@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Clients d'affichage seuls</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=Inter:wght@400;600&display=swap">
+<style>
+/* VOICE work : étude d'architecture pour décider, ton de bureau d'études
+   IDEA une note technique de revue d'architecture : constat, carte, options, décision, feuille de route
+   PICTURE la carte des modules avec zones de logique hors affichage et doublons marqués en rouge
+   COLOUR blanc, encre #14110f, outremer #1d2bd8 (cœur, recommandé), ocre #b7791f (hors affichage), rouge #c8102e (doublon, absent)
+   TYPE Spectral 500/700 pour les titres, Inter pour le texte
+   LAYOUT titre et chiffres en tête, carte pleine largeur, puis sections empilées ; tableaux en défilement horizontal sous 600px */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d0e18);--ink:light-dark(#14110f,#e9e8f2);--mute:light-dark(#5d6170,#a3a6b8);--rule:light-dark(#dfe1e8,#2a2d40);--soft:light-dark(#f3f4f8,#161827);--blue:light-dark(#1d2bd8,#8d97ff);--ochre:light-dark(#9a6412,#e0a94a);--red:light-dark(#c8102e,#ff6b7f);--blueBg:light-dark(#e8eafd,#1b1f4a);--ochreBg:light-dark(#fbf1df,#33280f);--redBg:light-dark(#fde7ea,#3a1219)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:64px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,3.5vw,52px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1,h2,h3{font-family:Spectral,Georgia,serif;letter-spacing:-.02em;line-height:1.08;text-wrap:balance;margin:0 0 .4em}
+h1{font-size:clamp(32px,4.4vw,50px);font-weight:700}
+h2{font-size:clamp(24px,2.6vw,32px);font-weight:700}
+h3{font-size:20px;font-weight:500}
+p{max-width:72ch;margin:.4em 0 .9em}
+.lead{font-size:17px}
+.muted{color:var(--mute);font-size:14px}
+.top{border-bottom:1px solid var(--rule)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(11em,1fr));gap:1px;background:var(--rule);border:1px solid var(--rule);margin-top:20px}
+.kpi{background:var(--bg);padding:14px 16px}
+.kpi b{display:block;font:700 clamp(26px,3vw,34px)/1.1 Spectral,Georgia,serif;white-space:nowrap}
+.kpi span{font-size:14px;color:var(--mute)}
+.kpi.r b{color:var(--red)}.kpi.o b{color:var(--ochre)}.kpi.b b{color:var(--blue)}
+nav.scroll{display:flex;gap:6px;padding:10px max(5vw,16px);border-bottom:1px solid var(--rule);background:var(--bg)}
+nav a{flex:none;color:var(--ink);text-decoration:none;padding:8px 12px;border-radius:6px;font-size:15px}
+nav a:hover,nav a:focus-visible{background:var(--soft);outline:2px solid var(--blue)}
+@media(min-width:900px){nav.scroll{position:sticky;top:0;z-index:5}}
+.scroll{overflow-x:auto}
+.dia{min-width:760px}
+.dia svg{display:block;width:100%;height:auto;font-family:Inter,system-ui,sans-serif}
+figure{margin:0}
+figcaption{font-size:14px;color:var(--mute);margin-top:8px;max-width:90ch}
+.legend{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:14px;margin:10px 0}
+.sw{display:inline-block;width:14px;height:14px;border-radius:3px;vertical-align:-2px;margin-right:6px;border:1.5px solid}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.chip{font-size:14px;padding:3px 9px;border-radius:999px;background:var(--redBg);color:var(--red)}
+.chip.o{background:var(--ochreBg);color:var(--ochre)}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--rule);vertical-align:top}
+th{font-weight:600;font-size:14px;color:var(--mute)}
+td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.st{display:inline-block;font-size:13px;font-weight:600;padding:2px 8px;border-radius:4px;white-space:nowrap}
+.st.fait{background:var(--blueBg);color:var(--blue)}.st.partiel{background:var(--ochreBg);color:var(--ochre)}.st.absent{background:var(--redBg);color:var(--red)}.st.seul{background:var(--soft);color:var(--mute)}
+.filters{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+button{font:inherit;font-size:15px;min-height:44px;padding:8px 14px;border-radius:8px;border:1px solid var(--rule);background:var(--bg);color:var(--ink);cursor:pointer}
+button:hover{background:var(--soft)}
+button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 18px}
+.sol{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:28px}
+@media(max-width:900px){.sol{grid-template-columns:minmax(0,1fr)}}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(9em,1fr));gap:10px;margin:12px 0}
+.fig1{border:1px solid var(--rule);border-radius:8px;padding:10px 12px}
+.fig1 b{display:block;font:700 24px/1.1 Spectral,Georgia,serif;white-space:nowrap}
+.fig1 span{font-size:13px;color:var(--mute)}
+.reco{border-left:4px solid var(--blue);background:var(--blueBg);padding:14px 18px;border-radius:0 8px 8px 0;margin:16px 0}
+.lvl{font-weight:600;white-space:nowrap}.lvl.h{color:var(--red)}.lvl.m{color:var(--ochre)}.lvl.f{color:var(--blue)}
+.lots{display:grid;gap:14px}
+.lot{border:1px solid var(--rule);border-radius:10px;padding:16px 18px}
+.lot h3{margin-bottom:4px}
+.lot ol{margin:8px 0 8px 1.2em;padding:0}
+.lot li{margin:3px 0}
+.m{display:inline-block;font-size:12px;font-weight:600;padding:1px 7px;border-radius:4px;margin-right:6px;white-space:nowrap}
+.m.s{background:var(--blueBg);color:var(--blue)}.m.h{background:var(--soft);color:var(--mute)}
+.dep{font-size:14px;color:var(--mute)}
+.chk{font-size:14px;background:var(--soft);padding:8px 12px;border-radius:6px;margin-top:8px}
+code{font-size:.9em;overflow-wrap:anywhere}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--rule)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0}.stack td::before{content:attr(data-l);color:var(--mute);flex:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="band top"><div class="wrap">
+<h1>Sortir la logique des clients : publier l'état par image et décrire la scène depuis le cœur</h1>
+<p class="lead">Godot porte encore environ 4 000 lignes de calculs hors affichage, Unreal en recopie environ 775, et l'import Unreal en Python refait les règles de classement de Godot. Recommandation : solution D (hybride). Le cœur publie l'état de présentation par image et décrit la scène statique, et les deux moteurs ne font plus qu'appliquer ces données.</p>
+<div class="kpis" id="kpis"></div>
+<p class="muted">Étude du 6 décembre 2026, sans modification du code. Les lignes viennent des inventaires par grep et lectures partielles (marge d'environ 30 %), les tailles de fichiers d'un comptage exact.</p>
+</div></header>
+<nav class="scroll" aria-label="Sections"><a href="#carte">Carte actuelle</a><a href="#parite">Parité Godot / Unreal</a><a href="#solutions">Solutions</a><a href="#comparatif">Comparatif</a><a href="#feuille">Feuille de route</a><a href="#decision">Décision</a></nav>
+
+<section class="band" id="carte"><div class="wrap">
+<h2>Trois copies de la présentation coexistent : Godot, Unreal et l'import Python</h2>
+<p>La frontière tient sur l'accès (le client ne lit que <code>RacingGame.Host</code>), mais pas sur la règle. Les formules de surface, de HUD, de tableau de bord, de météo et d'émissions vivent dans chaque client, et le contenu (<code>model.tscn</code>, JSON de piste) est relu par trois lecteurs.</p>
+<div class="legend"><span><i class="sw" style="border-color:var(--blue);background:var(--blueBg)"></i>Cœur .NET</span><span><i class="sw" style="border-color:var(--mute);background:var(--soft)"></i>Client ou outil</span><span><i class="sw" style="border-color:var(--ochre);background:var(--ochreBg)"></i>Logique hors affichage</span><span><i class="sw" style="border-color:var(--red);background:var(--redBg)"></i>Doublon (trait rouge pointillé)</span></div>
+<figure><div class="scroll"><div class="dia" id="mapNow"></div></div>
+<figcaption>Dépendances actuelles. Les clients dépendent du cœur seulement par <code>Host</code> (Godot dans le processus) ou par l'ABI C v13 (Unreal). Les traits rouges relient les règles codées deux fois.</figcaption></figure>
+<h3 style="margin-top:22px">Doublons relevés entre Unreal et Godot (25)</h3>
+<div class="chips" id="dups"></div>
+<h3>Plus grosses zones hors affichage dans Godot</h3>
+<div class="chips" id="hots"></div>
+<p class="muted">Certaines zones (porte-clés, essuie-glaces) appellent peut-être déjà des modèles de <code>Host/Presentation</code>. Le premier prompt de chaque lot recompte avant de déplacer.</p>
+</div></section>
+
+<section class="band" id="parite" style="background:var(--soft)"><div class="wrap">
+<h2 id="parTitle">Parité Unreal</h2>
+<p>Pour chaque fonction visible de Godot : l'état côté Unreal. Source : inventaire A, corrigé d'après le README Unreal, les bilans des plans 53 et 54 et des recherches ciblées (HUD FFB, porte-clés, ornières, déformation des pneus).</p>
+<div class="filters" id="filters" role="group" aria-label="Filtrer par état"></div>
+<div class="scroll"><table class="stack" id="parTable"><thead><tr><th>Domaine</th><th>Fonction</th><th>Godot</th><th>Unreal</th><th>État</th><th>Écart</th></tr></thead><tbody></tbody></table></div>
+</div></section>
+
+<section class="band" id="solutions"><div class="wrap">
+<h2>Quatre architectures, du contrat enrichi à la scène déclarative</h2>
+<p>Avant : la carte ci-dessus. Chaque onglet montre la cible, ses abstractions, ce qui sort des clients, le coût et les risques.</p>
+<div class="tabs" id="tabs" role="tablist"></div>
+<div id="solBody"></div>
+</div></section>
+
+<section class="band" id="comparatif" style="background:var(--soft)"><div class="wrap">
+<h2>D enlève presque autant que C, avec dix prompts de moins</h2>
+<div class="scroll"><table id="cmp"></table></div>
+<div class="reco"><b>Recommandation : D, hybride.</b> Elle garde la règle de frontière actuelle (le cœur calcule, le client applique) et l'étend au contenu statique, qui est aujourd'hui la plus grosse copie (import Python, placement de végétation, classement des matériaux). Elle évite le HUD déclaratif de C, cher et risqué pour le rendu, et l'ABI bavarde de B. Aucun nouveau projet : les publieurs vont dans <code>Host</code>, les descriptions de scène dans <code>Frontend</code>, qui porte déjà le contenu et les catalogues. Le graphe des dépendances ne bouge pas.</div>
+</div></section>
+
+<section class="band" id="feuille"><div class="wrap">
+<h2>Feuille de route de D : cinq plans, dont deux en parallèle au départ</h2>
+<p>Les plans 68 et 69 touchent des fichiers distincts (publieurs et <code>FrameView</code>, ou <code>Frontend</code> et <code>SessionInfo</code>) et peuvent tourner en même temps dans deux worktrees. Les versions d'ABI sont réservées d'avance : v14 pour l'image (plan 70), v15 pour la scène (plan 69). Chaque transfert ajoute un scénario « frontière : équivalence &lt;domaine&gt; » qui échoue avant le changement et réussit après.</p>
+<figure><div class="scroll"><div class="dia" id="gantt"></div></div><figcaption>Ordre des plans et dépendances. La parité Unreal attend le contrat natif et la description de scène.</figcaption></figure>
+<div class="lots" id="lots" style="margin-top:18px"></div>
+</div></section>
+
+<section class="band" id="decision" style="background:var(--soft)"><div class="wrap">
+<h2>Trois points à trancher</h2>
+<ol>
+<li><b>Solution</b> : D recommandée ; A si le contenu statique peut rester par moteur.</li>
+<li><b>Ordre des lots</b> : 68 et 69 en parallèle, puis 70, 71, 72 ; ou la parité Unreal (71) d'abord, sur le contrat actuel, au prix de nouveaux doublons.</li>
+<li><b>Hors périmètre proposé</b> : HUD déclaratif, shaders communs (<code>TireDeformation</code>, <code>AcMultilayer</code>, <code>TerrainSurface</code> restent par moteur), FMOD Studio sous Unreal (à reconfirmer séparément), rendu hors ligne de rejeu sous Godot.</li>
+</ol>
+</div></section>
+
+<script>
+{
+const P=[
+['Chargement','Circuit : géométrie, matériaux','StageMaterials*, SurfaceFamilies','import_content.py, rg_ground_import.py','fait','Classement recopié en Python'],
+['Chargement','Véhicule : modèle, nœuds','VehiclePackageLoader, VehicleAssembler','RacingCarModel, RacingTscn','fait','.tscn relu en C++'],
+['Menus','Menus et réglages','launcher','launcher','fait','Hors des clients par conception'],
+['HUD','Chrono, vitesse, rapport, essence','MinimalHud','RacingHud','fait','Formats recopiés'],
+['HUD','Pneus : formes, températures','MinimalHud','RacingHud','fait','Seuils de couleur recopiés'],
+['HUD','Pause, panne, refus de rapport','MinimalHud.Fault','RacingHud','fait','—'],
+['HUD','Télémétrie FFB, ligne et graphe','FfbTelemetryHud, ForceFeedbackGraph','—','absent','Aucun tracé FFB'],
+['HUD','Vue des suspensions','SuspensionHubView','—','absent','Non portée (plan 54)'],
+['HUD','Libellés du rejeu','ReplayController','—','absent','Touches seules, sans libellé'],
+['Tableau de bord','Écrans gt3 et lapTimer','Gt3DashboardScreen, LapTimerDashboardScreen','RacingDashboardLayouts','fait','Mise en page et formats recopiés'],
+['Tableau de bord','Écrans amg et generic','AmgDashboardScreen, GenericDashboardScreen','—','absent','Texture du modèle gardée'],
+['Tableau de bord','Voyants à LED','VehicleDashboardLights','RacingDashboard','partiel','À confirmer en jeu'],
+['Caméra','Poursuite, capot, intérieur, libre','ChaseCamera, VehicleView','RacingCarPawn','fait','Pose publiée par l\'hôte'],
+['Caméra','Mouvement de tête, réglage « mouvements de vue »','VehicleDriverMotion','RacingCarSoftParts','partiel','Fixé à 100 %, tête non portée'],
+['Caméra','Caméras de rejeu TV, poursuite, embarquée','—','RacingReplayCameras','seul','Logique dans le client Unreal'],
+['Habitacle','Rétroviseurs','VehicleMirrors','RacingMirrors','partiel','Réglages utilisateur non portés'],
+['Habitacle','Harnais et filet','VehicleHarness, VehicleWindowNet','RacingCarSoftParts','fait','—'],
+['Habitacle','Porte-clés','VehicleKeychain','—','absent','Non porté'],
+['Habitacle','Essuie-glaces, pare-brise','VehicleWiper, WindscreenRain','RacingCarWipers, RacingWindscreen','fait','Balayage recopié'],
+['Véhicule','Saleté, mouillé, disques incandescents','VehicleSurfaceState','RacingCarSurface, RacingCarWaterFilm','fait','Intégration recopiée'],
+['Véhicule','Déformation des pneus','VehicleTireDeformation','—','absent','Shader non porté'],
+['Véhicule','Dégâts du joueur','VehicleDamageVisualizer','RacingCarDamage','fait','—'],
+['Adversaires','Pose et roues','OpponentVehicleView','RacingOpponentPawn','fait','—'],
+['Adversaires','Surface, dégâts, habitacle','—','—','absent','Non publiés : les deux clients'],
+['Piste','Gomme, eau, flaques','RubberOverlay, RoadStateTextures','RacingRoadSurface, RacingRoadTextures','fait','—'],
+['Piste','Traces de pneus','SkidMarkRenderer','RacingSkidMarks','fait','—'],
+['Piste','Ornières, sol meuble, bas-côtés','SoilRutField, VergeField','—','absent','Non portés'],
+['Effets','Fumée, vapeur, poussière, débris','VehicleTireEmissions','RacingTireEmissions','fait','Budget recopié'],
+['Effets','Gerbes et brume','SprayView','RacingSpray','fait','Masse des bouffées recopiée'],
+['Effets','Pluie, abri sous les ponts','RainParticles','RacingRain','partiel','Abri non trouvé'],
+['Météo','Ciel, nuages, brouillard','WeatherLook, CloudField','RacingEnvironment, RacingCloudField','fait','Lissage météo recopié'],
+['Météo','Vent des arbres et de l\'herbe','WindField','RacingEnvironment','fait','—'],
+['Végétation','Arbres 3D','VegetationField*','RacingVegetation, rg_vegetation_import.py','fait','Placement relu en Python'],
+['Végétation','Herbe en brins','GrassBlades','RacingGrass','partiel','Rayon 90/80 m, densité 80/40 divergents'],
+['Végétation','Dégâts de l\'herbe','GrassDamageField','—','absent','Non portés'],
+['Végétation','Bord de piste, débris, rubans','TracksideField, RoadScatter, RoadRibbons','—','absent','Non portés'],
+['Végétation','Relief lointain','FarHeightBaker','—','absent','À confirmer (Unreal a-t-il besoin ?)'],
+['Rendu','Préréglages de qualité','RenderQualitySettings','RacingRenderQuality','fait','—'],
+['Rendu','Effets désactivables','RenderQualitySettings','RacingRender','partiel','7 effets sans équivalent'],
+['Rendu','Post-traitement : flou, mirage, grain, étalonnage','PostChain, HeatHazeEffect, FilmFinish','RacingEnvironment, RacingRender','fait','Mirage calculé côté client'],
+['Audio','Moteur FMOD Studio, vibreurs','hôte','hôte','partiel','Studio absent au plan 38, à reconfirmer'],
+['Rejeu','Rendu hors ligne d\'un rejeu','—','RacingReplayRenderer','seul','Unreal seulement']];
+const DUP=['Lissage météo','Saleté et mouillé','Rayures','Lueur des disques','Film d\'eau','Format du chrono','Libellé du rapport','Couleur des pneus','Bandes de pneus','Lignes d\'état du HUD','Usure et volant','Format temps et écart','Barre de delta','Formats du tableau','Litres consommés','Choix par page','Pagination','Lacet de poursuite','Pose de poursuite','Herbe : pavés et hachage','Herbe : triangles','Herbe : constantes','Style de débris','Budget de particules','Brume des gerbes'];
+const HOT=[['Placement végétation, débris, rubans',1500],['Matériaux et familles (JSON)',600],['Écrans de bord',350],['Émissions et herbe',275],['Essuie-glace et pare-brise',270],['HUD',180],['Rétroviseurs',150],['Porte-clés',120],['Lecture des manifestes',90],['Surface du véhicule',100],['Télémétrie FFB',60],['Rejeu',40]];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const LBL={fait:'fait',partiel:'partiel',absent:'absent',seul:'Unreal seul'};
+const cnt=k=>P.filter(r=>r[4]===k).length;
+document.getElementById('kpis').innerHTML=[
+['o','≈ 4 000','lignes hors affichage dans Godot (16 894 l)'],
+['r','25','règles recopiées dans Unreal (≈ 775 l)'],
+['o','≈ 3 900','lignes d\'import Python côté Unreal'],
+['r',cnt('absent'),'fonctions absentes côté Unreal'],
+['o',cnt('partiel'),'fonctions partielles'],
+['b','v13','ABI C, 27 exports, FrameView v10']].map(k=>`<div class="kpi ${k[0]}"><b>${esc(k[1])}</b><span>${esc(k[2])}</span></div>`).join('');
+document.getElementById('parTitle').textContent=`Parité Unreal : ${cnt('fait')} fonctions faites, ${cnt('partiel')} partielles, ${cnt('absent')} absentes`;
+document.getElementById('dups').innerHTML=DUP.map(d=>`<span class="chip">${esc(d)}</span>`).join('');
+document.getElementById('hots').innerHTML=HOT.map(h=>`<span class="chip o">${esc(h[0])} · ${h[1].toLocaleString('fr-FR')} l</span>`).join('');
+let filter='tous';
+const renderPar=()=>{document.querySelector('#parTable tbody').innerHTML=P.filter(r=>filter==='tous'||r[4]===filter).map(r=>`<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td><td>${esc(r[2])}</td><td>${esc(r[3])}</td><td><span class="st ${r[4]}">${LBL[r[4]]}</span></td><td>${esc(r[5])}</td></tr>`).join('');
+document.querySelectorAll('#filters button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.f===filter))};
+document.getElementById('filters').innerHTML=[['tous','Tous',P.length],['fait','Faits',cnt('fait')],['partiel','Partiels',cnt('partiel')],['absent','Absents',cnt('absent')],['seul','Unreal seul',cnt('seul')]].map(f=>`<button type="button" id="f-${f[0]}" data-f="${f[0]}" aria-pressed="false">${f[1]} (${f[2]})</button>`).join('');
+document.getElementById('filters').addEventListener('click',e=>{const b=e.target.closest('button');if(b){filter=b.dataset.f;renderPar()}});
+renderPar();
+
+const COL={core:['var(--blue)','var(--blueBg)'],cli:['var(--mute)','var(--soft)'],hot:['var(--ochre)','var(--ochreBg)'],dup:['var(--red)','var(--redBg)'],data:['var(--mute)','var(--bg)']};
+function dia(W,H,nodes,edges,label){
+const N={};nodes.forEach(n=>N[n.id]=n);
+const clip=(a,b)=>{const cx=a.x+a.w/2,cy=a.y+a.h/2,dx=b.x+b.w/2-cx,dy=b.y+b.h/2-cy;const t=Math.min(Math.abs((a.w/2)/(dx||1e-9)),Math.abs((a.h/2)/(dy||1e-9)));return[cx+dx*t,cy+dy*t]};
+let s=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(label)}"><defs><marker id="ar${W}${H}${nodes.length}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="currentColor"/></marker></defs>`;
+const mk=`ar${W}${H}${nodes.length}`;
+edges.forEach(e=>{const a=N[e[0]],b=N[e[1]];const p=clip(a,b),q=clip(b,a);const d=e[3]==='dup';
+s+=`<line x1="${p[0]}" y1="${p[1]}" x2="${q[0]}" y2="${q[1]}" stroke="${d?'var(--red)':'currentColor'}" stroke-width="${d?2:1.3}" ${d?'stroke-dasharray="6 4"':`marker-end="url(#${mk})"`} opacity="${d?1:.7}"/>`;
+if(e[2]){const mx=(p[0]+q[0])/2,my=(p[1]+q[1])/2;s+=`<text x="${mx+(e[4]||0)}" y="${my+(e[5]||-5)}" text-anchor="middle" font-size="12" fill="${d?'var(--red)':'currentColor'}" style="paint-order:stroke;stroke:var(--bg);stroke-width:4px">${esc(e[2])}</text>`}});
+nodes.forEach(n=>{const c=COL[n.k];s+=`<rect x="${n.x}" y="${n.y}" width="${n.w}" height="${n.h}" rx="7" fill="${c[1]}" stroke="${c[0]}" stroke-width="1.6"/>`;
+s+=`<text x="${n.x+10}" y="${n.y+20}" font-size="14" font-weight="600" fill="currentColor">${esc(n.t)}</text>`;
+(n.s||[]).forEach((l,i)=>{s+=`<text x="${n.x+10}" y="${n.y+38+i*16}" font-size="12" fill="${l[0]==='!'?'var(--red)':l[0]==='~'?'var(--ochre)':'currentColor'}">${esc(l.replace(/^[!~]/,''))}</text>`})});
+return s+'</svg>'}
+const nowNodes=[
+{id:'g',x:20,y:20,w:290,h:92,k:'hot',t:'Client.Godot · 16 894 l',s:['~≈ 4 000 l hors affichage','~piste 6 800 l, véhicule 5 800 l','applique FrameView, HostBuffers']},
+{id:'u',x:360,y:20,w:290,h:92,k:'hot',t:'Client.Unreal · 10 261 l',s:['~≈ 775 l hors affichage','!25 règles recopiées','RacingTscn relit model.tscn']},
+{id:'py',x:700,y:20,w:280,h:92,k:'hot',t:'tools/unreal (Python) · ≈ 3 900 l',s:['~classement des sols et de l\'herbe','~placement des arbres','import dans l\'éditeur']},
+{id:'n',x:360,y:170,w:290,h:62,k:'core',t:'Host.Native · ABI C v13',s:['27 exports, rg_frame_view 5,8 ko']},
+{id:'l',x:20,y:170,w:140,h:62,k:'cli',t:'Launcher',s:['Avalonia, lien']},
+{id:'c',x:700,y:170,w:280,h:62,k:'data',t:'content/',s:['vehicle.json, stage.json, model.tscn']},
+{id:'h',x:20,y:290,w:630,h:62,k:'core',t:'Host · 9 988 l',s:['GameHost, FrameView v10, SessionInfo, publieurs, Presentation/']},
+{id:'f',x:700,y:290,w:280,h:62,k:'core',t:'Frontend · 878 l',s:['repères, contenu, catalogues, réglages']},
+{id:'p',x:20,y:410,w:290,h:62,k:'core',t:'Physics, Session, AI',s:['solveur 1 000 Hz, Presentation/, Dashboard/']},
+{id:'x',x:360,y:410,w:290,h:62,k:'core',t:'Controls, ForceFeedback',s:['FFB 360 Hz, DirectInput']},
+{id:'a',x:700,y:410,w:280,h:62,k:'core',t:'Audio, Audio.Fmod',s:['FMOD Studio, DSP']}];
+const nowEdges=[['g','h','dans le processus'],['u','n','rg_host_*',0,40,0],['n','h','compose'],['l','h',''],['h','f',''],['h','p','compose'],['h','x',''],['f','a',''],['py','c','lit JSON, .tscn',0,52,0],['g','u','même règle ×25','dup',0,64],['u','py','règles d\'import','dup',0,64]];
+document.getElementById('mapNow').innerHTML=dia(1000,490,nowNodes,nowEdges,'Carte actuelle des modules avec logique hors affichage et doublons');
+
+const S=[
+{id:'A',n:'A · Contrat enrichi',idea:'Chaque calcul par image passe dans un publieur de Host et sort dans FrameView ; les clients deviennent des adaptateurs. Le contenu statique reste construit par chaque moteur.',
+nodes:[{id:'g',x:20,y:20,w:300,h:62,k:'cli',t:'Godot : adaptateur',s:['applique les vues']},{id:'u',x:350,y:20,w:300,h:62,k:'cli',t:'Unreal : adaptateur',s:['applique rg_frame_view v14']},{id:'py',x:680,y:20,w:300,h:62,k:'hot',t:'Import Python',s:['~règles de Godot, inchangé']},{id:'n',x:350,y:140,w:300,h:62,k:'core',t:'Host.Native v14',s:['rg_frame_view ≈ 8 ko']},{id:'h',x:20,y:260,w:630,h:80,k:'core',t:'Host · publieurs par image',s:['HudPublisher, DashboardPublisher, SurfacePublisher','CameraDirector, EffectsPublisher (IFramePublisher)']},{id:'c',x:680,y:260,w:300,h:62,k:'data',t:'content/',s:['lu par chaque moteur pour sa scène']}],
+edges:[['g','h','FrameView'],['u','n','rg_host_tick',0,48,0],['n','h',''],['py','c','lit',0,20,0]],
+abs:[['IFramePublisher','Une étape de GameHost.Tick par domaine','void Publish(in FrameContext ctx, ref FrameView view)'],['HudView','Textes formatés et tons du HUD','Utf8Text32 Lines[12]; HudTone Tones[12]; float Gauges[8]'],['DashboardScreenView','Page, lignes et barres de l\'écran de bord','byte Page; DashRow Rows[16]; float Delta'],['VehicleSurfaceView','Saleté, mouillé, poussière, lueur des disques','float Dirt, Wet, Dust; float DiscGlow[4]'],['CameraDirector','Vues de jeu et de rejeu','CameraView Resolve(in FrameContext ctx)'],['EffectsView','Particules à émettre par émetteur et image','ushort Spawn[Wheel, Kind]; float Speed[Wheel]']],
+out:[1900,620,0],prompts:25,sonnet:15,haiku:10,
+risks:[['Cadence','f','Publieurs sur le thread principal, hors boucle 1 000 Hz et FFB 360 Hz. Coût mesuré au banc.'],['Allocations','f','Textes dans des tampons fixes, formatage sans allocation ; « client factice » garde 0 octet par Tick.'],['ABI native','m','Une version par lot de champs ; rg_frame_view grossit d\'environ 40 %.'],['Simultané','f','Un hôte par processus, rien de partagé.'],['Contenu','h','Import Python et scène Godot restent deux copies.']],
+scen:'+6 « frontière : équivalence » (surface, HUD, écrans, météo de présentation, émissions, caméras de rejeu). « champs consommés » étendu. Graphe des dépendances inchangé.',third:'Élevé : environ 25 adaptateurs sans règle, plus toute la construction de la scène à réécrire (environ 4 000 l).'},
+{id:'B',n:'B · Bibliothèque appelée',idea:'Un projet RacingGame.Presentation de modèles à état que chaque client appelle : Godot par Host (réexport), Unreal par environ 40 fonctions rg_pres_*. Le client garde les poignées et l\'ordre des appels.',
+nodes:[{id:'g',x:20,y:20,w:300,h:62,k:'hot',t:'Godot : colle d\'appel',s:['~ordre des appels, état tenu']},{id:'u',x:350,y:20,w:300,h:62,k:'hot',t:'Unreal : colle d\'appel',s:['~≈ 40 appels par image']},{id:'n',x:350,y:140,w:300,h:62,k:'core',t:'Host.Native + rg_pres_*',s:['poignées, durée de vie']},{id:'h',x:20,y:260,w:300,h:62,k:'core',t:'Host (réexport)',s:['frontière à amender']},{id:'pr',x:350,y:260,w:300,h:62,k:'core',t:'RacingGame.Presentation',s:['modèles à état, nouveau projet']},{id:'c',x:680,y:140,w:300,h:62,k:'data',t:'content/',s:['inchangé']}],
+edges:[['g','h','appelle'],['u','n','rg_pres_*',0,40,0],['n','pr','appelle',0,40,0],['h','pr','']],
+abs:[['IPresentationModel','Modèle à état appelé par le client','void Step(float dt, in FrameView view, ref TOut result)'],['PresentationHandle','Poignée native d\'un modèle','rg_pres_create(kind) / rg_pres_step(h, dt) / rg_pres_destroy(h)'],['HudModel, DashboardModel…','Mêmes calculs que A, côté appelant','Format(in FrameView v, Span<byte> dst)']],
+out:[1200,350,0],prompts:24,sonnet:17,haiku:7,
+risks:[['Cadence','m','Appels traversant l\'ABI à chaque image ; coût faible mais multiplié.'],['Allocations','m','Marshaling de structures et de textes à chaque appel.'],['ABI native','h','Environ 40 fonctions nouvelles, poignées à libérer, versions multipliées.'],['Simultané','f','Sans partage entre processus.'],['Frontière','h','Godot référencerait un module hors Host : règle « références du client » à amender.']],
+scen:'« références du client » et ArchitectureScenarios.Graph modifiés (nouveau projet). Équivalences plus dures : le résultat dépend de l\'ordre d\'appel du client.',third:'Élevé : recâbler environ 40 appels et leurs durées de vie, en plus des adaptateurs.'},
+{id:'C',n:'C · Scène déclarative',idea:'Le cœur décrit tout : maillages, rôles de matériaux, instances, végétation, et aussi HUD et écrans de bord en arbre de widgets liés à des signaux. Chaque moteur interprète environ 15 primitives.',
+nodes:[{id:'g',x:20,y:20,w:300,h:62,k:'cli',t:'Godot : interprète',s:['≈ 15 primitives']},{id:'u',x:350,y:20,w:300,h:62,k:'cli',t:'Unreal : interprète',s:['≈ 15 primitives']},{id:'py',x:680,y:20,w:300,h:62,k:'cli',t:'Import Python',s:['lit la description']},{id:'n',x:350,y:140,w:300,h:62,k:'core',t:'Host.Native v14',s:['scène + liaisons']},{id:'sc',x:20,y:260,w:630,h:80,k:'core',t:'RacingGame.Scene (nouveau)',s:['SceneGraph, MaterialRole, InstanceSet','WidgetTree déclaratif du HUD et des écrans, liaisons aux signaux']},{id:'c',x:680,y:260,w:300,h:62,k:'data',t:'content/',s:['lu une seule fois']}],
+edges:[['g','sc','dans le processus'],['u','n',''],['n','sc',''],['py','n','ctypes'],['sc','c','']],
+abs:[['SceneGraph','Nœuds, maillages, rôles, instances','SceneNode[] Nodes; InstanceSet[] Instances'],['MaterialRole','Rôle sémantique d\'un matériau','enum MaterialRole { Paint, Glass, Tarmac, Grass… }'],['WidgetTree','HUD et écrans en arbre de widgets','Widget { Kind, Rect, SignalId, Format, Tone }'],['IScenePrimitive (contrat)','Ce qu\'un moteur doit savoir instancier','Mesh, Instances, Text, Gauge, Decal, Particles…']],
+out:[3800,770,600],prompts:42,sonnet:30,haiku:12,
+risks:[['Cadence','m','Liaisons de widgets évaluées à chaque image, par signal.'],['Allocations','m','Arbre de widgets à préallouer, textes liés.'],['ABI native','h','Format de description riche et versionné, gros chantier.'],['Simultané','f','Sans partage.'],['Rendu','h','Le HUD et les écrans générés perdent la finition faite à la main ; refonte en bloc.']],
+scen:'Nouveau projet (Graph), « client factice » instancie la scène, équivalences pour chaque primitive. Le plus de scénarios à écrire.',third:'Faible : environ 15 primitives (environ 1 500 l) plus les shaders du contrat de portage.'},
+{id:'D',n:'D · Hybride (recommandée)',reco:1,idea:'A pour l\'état par image, plus une description de scène limitée au contenu statique (matériaux, familles de sols, herbe, végétation, débris, rubans, nœuds du véhicule). L\'import Unreal la lit par la DLL. HUD et écrans : modèle calculé par l\'hôte, dessin laissé au moteur.',
+nodes:[{id:'g',x:20,y:20,w:300,h:62,k:'cli',t:'Godot : adaptateur',s:['applique vues et scène']},{id:'u',x:350,y:20,w:300,h:62,k:'cli',t:'Unreal : adaptateur',s:['applique vues et scène']},{id:'py',x:680,y:20,w:300,h:62,k:'cli',t:'Import Python',s:['instancie la description']},{id:'n',x:350,y:140,w:300,h:62,k:'core',t:'Host.Native v14 + v15',s:['image ; rg_content_describe_*']},{id:'h',x:20,y:260,w:300,h:80,k:'core',t:'Host · publieurs',s:['IFramePublisher par domaine','HudView, DashboardScreenView…']},{id:'f',x:350,y:260,w:300,h:80,k:'core',t:'Frontend · descriptions',s:['StageSceneDescription','VehicleSceneDescription (via SessionInfo)']},{id:'c',x:680,y:260,w:300,h:62,k:'data',t:'content/',s:['lu une seule fois, par Frontend']}],
+edges:[['g','h','FrameView'],['u','n',''],['n','h',''],['n','f',''],['py','n','ctypes'],['h','f',''],['f','c','']],
+abs:[['IFramePublisher','Une étape de GameHost.Tick par domaine','void Publish(in FrameContext ctx, ref FrameView view)'],['HudView, DashboardScreenView','Textes, tons et pages prêts à dessiner','Utf8Text32 Lines[n]; Tone Tones[n]; DashRow Rows[16]'],['VehicleSurfaceView, EffectsView','État de surface et particules à émettre','float Dirt, Wet; ushort Spawn[Wheel, Kind]'],['CameraDirector','Vues de jeu et caméras de rejeu','CameraView Resolve(in FrameContext ctx)'],['StageSceneDescription','Rôles de matériaux, familles, herbe, végétation, débris, rubans, abris','StageSceneDescription Describe(StagePackage p, ScatterSeed s)'],['VehicleSceneDescription','Rôles des nœuds, ancrages, cibles de dégâts','VehicleSceneDescription Describe(VehiclePackage p)'],['rg_content_describe_*','Description lue hors partie par l\'import','int rg_content_describe_stage(const char* id, rg_blob* out)'],['Contrat d\'adaptateur (doc)','Liste de ce qu\'un moteur applique et instancie','docs/portage-moteur.md, vérifié par « champs consommés »']],
+out:[3400,770,500],prompts:32,sonnet:18,haiku:14,
+risks:[['Cadence','f','Publieurs hors boucles 1 000 Hz et 360 Hz ; banc obligatoire (Host touché).'],['Allocations','f','Tampons fixes, 0 octet par Tick vérifié ; descriptions construites au chargement seulement.'],['ABI native','m','Deux versions réservées (v14 image, v15 scène) ; en-tête généré.'],['Simultané','f','La description se lit sans verrou ni dossier utilisateur ; un hôte par processus.'],['Import','m','DLL NativeAOT chargée par ctypes dans l\'éditeur Unreal : à prouver au premier prompt, repli par un fichier JSON écrit par la même DLL.']],
+scen:'Les 6 équivalences de A, plus « équivalence scène de piste » et « équivalence scène de véhicule », plus « frontière : client Unreal sans règle » (jetons interdits dans Source et tools/unreal) et « champs consommés » étendu à Unreal. Graphe inchangé.',third:'Moyen-faible : adaptateurs sans règle (environ 2 000 l) et instanciation de la description (environ 800 l), plus les shaders du contrat.'}];
+let cur='D';
+const fmt=n=>n.toLocaleString('fr-FR');
+const renderSol=()=>{const s=S.find(x=>x.id===cur);
+document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.s===cur));
+document.getElementById('solBody').innerHTML=`<div class="sol"><div><h3>${esc(s.n)}</h3><p>${esc(s.idea)}</p><figure><div class="scroll"><div class="dia">${dia(1000,360,s.nodes,s.edges,'Schéma cible '+s.n)}</div></div><figcaption>Cible de ${esc(s.n)}. En ocre : logique qui resterait hors du cœur.</figcaption></figure>
+<h3 style="margin-top:18px">Abstractions</h3><div class="scroll"><table class="stack"><thead><tr><th>Nom</th><th>Rôle</th><th>Interface</th></tr></thead><tbody>${s.abs.map(a=>`<tr><td><b>${esc(a[0])}</b></td><td>${esc(a[1])}</td><td><code>${esc(a[2])}</code></td></tr>`).join('')}</tbody></table></div></div>
+<div><div class="figs"><div class="fig1"><b>${fmt(s.out[0])}</b><span>lignes sortant de Godot</span></div><div class="fig1"><b>${fmt(s.out[1])}</b><span>lignes sortant d'Unreal</span></div><div class="fig1"><b>${fmt(s.out[2])}</b><span>lignes sortant du Python</span></div><div class="fig1"><b>${s.prompts}</b><span>prompts : ${s.sonnet} Sonnet, ${s.haiku} Haiku</span></div></div>
+<h3>Risques</h3><table><tbody>${s.risks.map(r=>`<tr><td>${esc(r[0])}</td><td><span class="lvl ${r[1]}">${{f:'faible',m:'moyen',h:'élevé'}[r[1]]}</span></td><td>${esc(r[2])}</td></tr>`).join('')}</tbody></table>
+<h3 style="margin-top:16px">Scénarios « frontière » et « architecture »</h3><p>${esc(s.scen)}</p><h3>Troisième moteur</h3><p>${esc(s.third)}</p></div></div>`};
+document.getElementById('tabs').innerHTML=S.map(s=>`<button type="button" role="tab" id="t-${s.id}" data-s="${s.id}" aria-pressed="false">${esc(s.n)}</button>`).join('');
+document.getElementById('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b){cur=b.dataset.s;renderSol()}});
+renderSol();
+
+const rows=[['Lignes sortant de Godot',s=>fmt(s.out[0])],['Lignes sortant d\'Unreal',s=>fmt(s.out[1])],['Lignes sortant du Python',s=>fmt(s.out[2])],['Prompts (Sonnet / Haiku)',s=>`${s.prompts} (${s.sonnet} / ${s.haiku})`],['Nouveau projet',s=>({A:'non',B:'oui',C:'oui',D:'non'})[s.id]],['Risque ABI',s=>s.risks[2][1]],['Risque allocations',s=>s.risks[1][1]],['Risque principal',s=>s.risks[4][0]+' : '+s.risks[4][1]],['Troisième moteur',s=>({A:'élevé',B:'élevé',C:'faible',D:'moyen-faible'})[s.id]]];
+const lv={f:'faible',m:'moyen',h:'élevé'};
+document.getElementById('cmp').innerHTML=`<thead><tr><th>Critère</th>${S.map(s=>`<th>${esc(s.n)}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr><td>${esc(r[0])}</td>${S.map(s=>{let v=String(r[1](s));v=v.replace(/\b([fmh])$/,m=>lv[m]);return`<td class="${/^\d/.test(v)?'n':''}"${s.reco?' style="background:var(--blueBg)"':''}>${esc(v)}</td>`}).join('')}</tr>`).join('')}</tbody>`;
+
+const L=[
+{n:68,t:'Cœur : état de présentation par image',dep:'aucune ; en parallèle avec 69',p:[['s','Socle IFramePublisher, ordre dans GameHost.Tick, FrameContext, 0 octet'],['s','Surface du véhicule : saleté, mouillé, poussière, disques, film d\'eau → VehicleSurfaceView'],['s','HUD : textes formatés, tons, bandes de pneus, volant, essence → HudView'],['s','Écrans de bord gt3, lapTimer, amg, generic : pages, lignes, delta → DashboardScreenView'],['s','Météo de présentation : dérive des nuages, mirage, abri de pluie, traînées'],['s','Émissions et herbe : style par surface, budgets (EmissionParticleBudget), dégâts d\'herbe → EffectsView'],['s','CameraDirector : capot, arrière, caméras de rejeu TV, poursuite, embarquée'],['h','Godot lit les vues, suppression des formules du client'],['h','Validation : suite headless complète, banc, verify-quick']],chk:'RG_ONLY « frontière : équivalence surface|hud|écrans|météo de présentation|émissions|caméras de rejeu », « client factice » (0 octet par Tick), « champs consommés » ; banc obligatoire (Host).'},
+{n:69,t:'Cœur : description de scène statique',dep:'aucune ; en parallèle avec 68 ; ABI v15 réservée',p:[['s','StageSceneDescription : rôles de matériaux, familles de sols, passages couverts, aspect'],['s','Placement : herbe (pavés, hachage), arbres, bord de piste, débris, rubans, relief lointain'],['s','VehicleSceneDescription : rôles des nœuds, normalisation, ancrages, cibles de dégâts'],['s','Exports rg_content_describe_* (v15) et lecture ctypes dans l\'import Python, repli JSON'],['h','Godot Track et Assembly consomment la description'],['h','Import Unreal consomme, suppression de RacingTscn et des règles Python'],['h','Validation complète']],chk:'« frontière : équivalence scène de piste » (Sebring, Imola, Daytona, Long Beach), « équivalence scène de véhicule » (toutes les voitures de content/vehicles), « architecture » (graphe inchangé, contenu hors de src).'},
+{n:70,t:'Contrat natif et bascule d\'Unreal',dep:'68',p:[['h','rg_frame_view v11 généré, ABI v14, exports des nouvelles vues'],['s','HUD et écrans Unreal sur HudView et DashboardScreenView'],['s','Surface, météo, émissions, gerbes, caméras de rejeu Unreal sur les vues'],['h','Suppression des 25 doublons C++, tests Unreal, prepare.ps1']],chk:'« natif : » (tailles, décalages, empreinte), « frontière : champs consommés » côté Unreal, test.ps1 ; banc natif run-bench.ps1.'},
+{n:71,t:'Parité Unreal',dep:'69 et 70',p:[['h','Télémétrie FFB et vue des suspensions dans le HUD'],['h','Écrans amg et generic (modèle déjà dans l\'hôte)'],['s','Porte-clés et déformation des pneus (matériau à déplacement)'],['s','Ornières, sol meuble, bas-côtés, dégâts de l\'herbe'],['s','Bord de piste, débris, rubans, relief lointain depuis la description'],['h','Réglages : mouvements de vue, rétroviseurs, mouvement de tête (champs publiés)'],['s','Adversaires : surface et dégâts publiés par l\'hôte, appliqués par les deux clients'],['h','Validation complète, -Client all, prepare.ps1 puis essai en jeu']],chk:'« frontière : adversaires » étendu (surface, dégâts), « champs consommés » des deux clients ; planches Unreal par fonction, un interrupteur par effet coûteux.'},
+{n:72,t:'Nettoyage et règles',dep:'68 à 71',p:[['s','Scénario « frontière : client Unreal sans règle » : jetons interdits dans Source et tools/unreal (FJsonSerializer, lecture de .tscn, FInterpTo sur l\'état)'],['h','« champs consommés » : chaque champ lu par les deux clients, liste d\'écarts vide'],['h','ARCHITECTURE.md, portage-moteur.md (contrat d\'adaptateur pour un troisième moteur), README'],['h','Validation finale complète']],chk:'Suite headless complète, verify-quick complet, -Client all.'}];
+document.getElementById('lots').innerHTML=L.map(l=>`<article class="lot"><h3>Plan ${l.n} · ${esc(l.t)}</h3><div class="dep">Dépend de : ${esc(l.dep)} · ${l.p.length} prompts, ${l.p.filter(p=>p[0]==='s').length} Sonnet, ${l.p.filter(p=>p[0]==='h').length} Haiku</div><ol>${l.p.map(p=>`<li><span class="m ${p[0]}">${p[0]==='s'?'Sonnet':'Haiku'}</span>${esc(p[1])}</li>`).join('')}</ol><div class="chk">Contrôles headless : ${esc(l.chk)}</div></article>`).join('');
+const gx={68:0,69:0,70:1,71:2,72:3},gy={68:0,69:1,70:0,71:1,72:0};
+const gn=L.map(l=>({id:'p'+l.n,x:20+gx[l.n]*245,y:20+gy[l.n]*78,w:220,h:58,k:l.n===72?'cli':'core',t:'Plan '+l.n,s:[l.t.length>30?l.t.slice(0,29)+'…':l.t]}));
+const ge=[['p68','p70',''],['p70','p71',''],['p69','p71',''],['p71','p72',''],['p70','p72','']];
+document.getElementById('gantt').innerHTML=dia(1000,180,gn,ge,'Ordre des plans 68 à 72');
+}
+</script>
+</body>
+</html>
