@@ -70,7 +70,7 @@ internal static partial class StageMaterials
         material.SetShaderParameter("use_normal", normal);
         if (normal)
         {
-            material.SetShaderParameter("normal_tex", original.NormalTexture);
+            material.SetShaderParameter("normal_tex", original.NormalTexture!);
             material.SetShaderParameter("normal_scale", original.NormalScale);
         }
         material.SetShaderParameter("use_vertex_color", original.VertexColorUseAsAlbedo);

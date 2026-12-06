@@ -278,7 +278,7 @@ internal sealed class VehicleSurfaceMaterials : IVehicleVisualExtension
             material.SetShaderParameter(UniformRubber, rubberSpecks);
             material.SetShaderParameter(UniformWet, wetness);
             material.SetShaderParameter(UniformSpeed, speedMps);
-            material.SetShaderParameter(UniformWaterFilm, waterFilm);
+            material.SetShaderParameter(UniformWaterFilm, waterFilm!);
             material.SetShaderParameter(UniformWaterFilmActive, waterFilm is not null);
         }
         for (int i = 0; i < _scratchable.Count; i++) _scratchable[i].SetShaderParameter(UniformScratch, scratch);

@@ -6,6 +6,8 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <Optimize>true</Optimize>
+    <!-- Every compiler/analyzer warning fails the build. -->
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <!-- NativeAOT publish only (RacingGame.Host.Native); the JIT already targets the running CPU. -->
     <IlcInstructionSet>x86-64-v3</IlcInstructionSet>
     <OptimizationPreference>Speed</OptimizationPreference>
