@@ -1,0 +1,9 @@
+{
+  "objects": {
+    "tyreMaxCell": [0.3, 0.95],
+    "families": {
+      "BARR_TWALL_NEW_001_DIFF": "tyres",
+      "CO_TIRE_002_DIFF": "tyres"
+    }
+  }
+}
