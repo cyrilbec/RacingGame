@@ -14,6 +14,9 @@ internal static class OptionsScenarios
     private const string ReferenceCompound = "slick";
     private static readonly HostConditions ReferenceConditions = new(HostWeatherPreset.Dry, 40f, 1u, 1d, HostInitialWater.FromWeather, ReferenceCompound);
 
+    // Partie lancée par l'hôte avec les défauts du catalogue : vent d'après la météo, 45°, graine 1, sur la voiture.
+    private static readonly HostConditions DefaultHostConditions = ReferenceConditions with { Wind = new HostWind(HostWindMode.FromWeather, 45f, 1u, true) };
+
     // Ordre attendu des groupes et des identifiants, `view.mirror.*` développés.
     private static readonly string[] Groups = ["session", "weather", "car", "controls", "ffb", "view", "render", "simulation"];
 
@@ -21,7 +24,7 @@ internal static class OptionsScenarios
     [
         "session.vehicle", "session.stage", "session.compound", "session.fuel", "session.driverMass", "session.rubber",
         "session.opponents", "session.opponentVehicle",
-        "weather.preset", "weather.intensity", "weather.seed", "weather.scale", "weather.water",
+        "weather.preset", "weather.intensity", "weather.seed", "weather.scale", "weather.water", "weather.wind", "weather.winddirection", "weather.windcar",
         "car.abs", "car.tc", "car.brakeBias", "car.throttle", "car.engineMap", "car.damage",
         "controls.transmission", "controls.clutch", "controls.wheelRange", "controls.inputHud", "controls.suspensionHub",
         "ffb.mode", "ffb.gain", "ffb.processor", "ffb.outputLimit", "ffb.lowForceTest", "ffb.sign", "ffb.referenceTorque",
@@ -120,7 +123,7 @@ internal static class OptionsScenarios
         Require(defaults.VehicleId == Path.GetFileName(Path.GetDirectoryName(firstVehicle.ManifestPath)) && defaults.StageId == HostSettings.Stages(content)[0].Id
             && (firstVehicle.FuelSimulated ? defaults.FuelLoadKg is { } fuel && MathF.Abs(fuel - defaultFuelKg) < 0.01f : defaults.FuelLoadKg is null)
             && defaults.DriverMassKg == firstVehicle.DefaultDriverKg
-            && defaults.RubberLevel == 0f && defaults.Opponents.Count == 0 && defaults.Conditions == ReferenceConditions,
+            && defaults.RubberLevel == 0f && defaults.Opponents.Count == 0 && defaults.Conditions == DefaultHostConditions,
             "LoadLast sans fichier = défauts du catalogue (premier véhicule et première spéciale, carburant et masse du véhicule)");
         HostOptions applied = request.ApplyTo(new HostOptions { Content = content, VehicleId = "x", StageId = "y" });
         Require(applied.VehicleId == ReferenceVehicle && applied.StageId == ReferenceStage && applied.FuelLoadKg == 55.5f && applied.DriverMassKg == 82f
@@ -283,6 +286,8 @@ internal static class OptionsScenarios
         string[] ids = [.. catalog.Descriptors.Select(d => d.Id)];
         Require(ids.Distinct().Count() == ids.Length, "identifiants uniques");
         Require(ids.SequenceEqual(ExpectedIds), "identifiants dans l'ordre attendu : " + string.Join(", ", ExpectedIds.Except(ids).Concat(ids.Except(ExpectedIds))));
+        Require(catalog.GetState("weather.wind").Value.Choice == "FromWeather" && catalog.GetState("weather.winddirection").Value.Number == 45
+            && catalog.GetState("weather.windcar").Value.AsBool, "défauts du vent : d'après la météo, 45°, sur la voiture");
         foreach (OptionDescriptor d in catalog.Descriptors)
         {
             Require(Groups.Contains(d.Group) && d.Id.StartsWith(d.Group + ".", StringComparison.Ordinal) && d.Label.Length > 0, d.Id + " : groupe et libellé");

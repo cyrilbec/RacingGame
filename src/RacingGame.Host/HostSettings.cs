@@ -16,6 +16,12 @@ public enum HostInitialWater : byte { Dry, Damp, Wet, Soaked, FromWeather }
 /// <summary>Jumelle de <c>DamageMode</c> (mêmes noms, mêmes valeurs).</summary>
 public enum HostDamageMode : byte { Off, VisualOnly, Full }
 
+/// <summary>Jumelle de <c>WindMode</c> (mêmes noms, mêmes valeurs).</summary>
+public enum HostWindMode : byte { FromWeather, Calm, Light, Strong, Storm }
+
+/// <summary>Jumelle de <c>WindSettings</c> : vent d'une partie (direction vers laquelle il souffle, en degrés, depuis le nord vers l'est).</summary>
+public readonly record struct HostWind(HostWindMode Mode, float AzimuthDegrees, uint Seed, bool ActsOnCar);
+
 /// <summary>Jumelle de <c>MirrorId</c> (mêmes noms, mêmes valeurs).</summary>
 public enum HostMirror { Left, Right, Center }
 
@@ -32,16 +38,21 @@ public readonly record struct SeatView(float ForwardMeters, float UpMeters, floa
 public readonly record struct HostConditions(HostWeatherPreset Preset, float Intensity, uint Seed, double TimeScale,
     HostInitialWater InitialWater, string? TireCompound)
 {
-    /// <summary>Sec, piste suivant la météo, composé par défaut du véhicule (équivaut à <c>ReplayConditions.Dry</c>).</summary>
+    /// <summary>Sec, piste suivant la météo, composé par défaut du véhicule, sans vent (équivaut à <c>ReplayConditions.Dry</c>).</summary>
     public static HostConditions Dry { get; } = new(HostWeatherPreset.Dry, 0f, 0, 1d, HostInitialWater.FromWeather, null);
+
+    /// <summary>Vent de la partie ; null = pas de vent (les parties lancées par l'hôte en ont toujours un, voir <see cref="HostSettings.Conditions"/>).</summary>
+    public HostWind? Wind { get; init; }
 
     internal ReplayConditions ToReplay() => new(
         Preset == HostWeatherPreset.Dry && TimeScale == 1d ? WeatherTimeline.Dry : WeatherPresets.Create((WeatherPreset)Preset, Intensity, Seed, TimeScale),
-        (InitialTrackWater)InitialWater, TireCompound);
+        (InitialTrackWater)InitialWater, TireCompound,
+        Wind is { } wind ? new WindSettings((WindMode)wind.Mode, wind.AzimuthDegrees, wind.Seed, wind.ActsOnCar) : null);
 }
 
 /// <summary>Jumelle de <c>WeatherSettings</c> (<c>weather-settings.json</c>).</summary>
-public sealed record WeatherSettingsView(int Preset, int Intensity, int Seed, int ScaleIndex, int InitialIndex, string Compound);
+public sealed record WeatherSettingsView(int Preset, int Intensity, int Seed, int ScaleIndex, int InitialIndex, string Compound,
+    int Wind = 0, int WindDirection = 45, bool WindCar = true);
 
 /// <summary>Jumelle de <c>RubberLevelSettingsStore</c> (<c>rubber-levels.json</c>) : niveau de gomme par spéciale.</summary>
 public sealed record RubberSettingsView(IReadOnlyDictionary<string, float> Levels)
@@ -116,7 +127,7 @@ public sealed partial class HostSettings
         _weather = new WeatherSettings
         {
             Preset = view.Preset, Intensity = view.Intensity, Seed = view.Seed, ScaleIndex = view.ScaleIndex,
-            InitialIndex = view.InitialIndex, Compound = view.Compound,
+            InitialIndex = view.InitialIndex, Compound = view.Compound, Wind = view.Wind, WindDirection = view.WindDirection, WindCar = view.WindCar,
         }.Normalized();
         return _weather.Save(_directory);
     }
@@ -126,7 +137,10 @@ public sealed partial class HostSettings
     {
         WeatherSettings s = _weather ??= WeatherSettings.Load(_directory);
         return new((HostWeatherPreset)s.Preset, s.Intensity, (uint)s.Seed, WeatherSettings.Scales[s.ScaleIndex],
-            (HostInitialWater)WeatherSettings.InitialWaters[s.InitialIndex], compound);
+            (HostInitialWater)WeatherSettings.InitialWaters[s.InitialIndex], compound)
+        {
+            Wind = new HostWind((HostWindMode)s.Wind, s.WindDirection, (uint)s.Seed, s.WindCar),
+        };
     }
 
     public RubberSettingsView Rubber => new((_rubber ??= RubberLevelSettingsStore.Load(_directory)).Levels);
@@ -245,7 +259,8 @@ public sealed partial class HostSettings
     /// <summary>Écrit les changements en attente puis relit les réglages du véhicule sur le disque.</summary>
     public void ReloadVehicleSettings() => Cockpit.Reload(_directory);
 
-    private static WeatherSettingsView ViewOf(WeatherSettings s) => new(s.Preset, s.Intensity, s.Seed, s.ScaleIndex, s.InitialIndex, s.Compound);
+    private static WeatherSettingsView ViewOf(WeatherSettings s) => new(s.Preset, s.Intensity, s.Seed, s.ScaleIndex, s.InitialIndex, s.Compound,
+        s.Wind, s.WindDirection, s.WindCar);
 
     private static SimulationSettingsView ViewOf(SimulationSettings s) =>
         new(s.FrequencyHz, s.ForceFeedbackHz, s.HighPriority, s.AffinityCore, s.MaxCatchUpBatches);
