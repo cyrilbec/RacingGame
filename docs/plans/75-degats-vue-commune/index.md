@@ -42,6 +42,7 @@ Objectif : les deux clients lisent le bloc `Damage` de `FrameView` (aucun champ 
 - Prompt 03 : Godot affiche les sept champs Damage dans le panneau de télémétrie FFB (deux libellés, recomposés seulement à changement) ; build Godot vert ; essai en jeu : choc frontal puis de roue, relevé des sept valeurs.
 - Prompt 04 : Unreal lit les sept champs damage dans DrawFfbPanel (même texte que Godot, non compilé) ; entrées Damage.* de ReadElsewhere et constante DamageReason retirées (UnrealNotRead absent : plan 72 non intégré) ; essai en jeu : mêmes valeurs qu'en Godot après le même choc.
 - Prompt 05 : section « Adversaires » de docs/degats.md (dégâts non calculés par la session, décision U2) et un point dans « Frontière client » d'ARCHITECTURE.md.
+- Prompt 06 : finalisation en mode rapide : builds Godot et Headless sans erreur, check_plans OK, hôte/physique/session inchangés ; suites, verify-quick, Unreal et archivage non faits (à faire après essai).
 
 ## Prompts
 
@@ -50,4 +51,4 @@ Objectif : les deux clients lisent le bloc `Damage` de `FrameView` (aucun champ 
 - [Prompt 03 — Godot affiche le bloc Damage](prompt-03.md) — Fait — dépend de 02 — essai en jeu
 - [Prompt 04 — Unreal lit le bloc Damage, exceptions retirées](prompt-04.md) — Fait — dépend de 03 — essai en jeu
 - [Prompt 05 — Dégâts des adversaires : constat documenté](prompt-05.md) — Fait — dépend de 02
-- [Prompt 06 — Finalisation](prompt-06.md) — À faire — dépend de 04, 05
+- [Prompt 06 — Finalisation](prompt-06.md) — Fait — dépend de 04, 05
