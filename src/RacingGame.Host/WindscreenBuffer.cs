@@ -5,22 +5,6 @@ using RacingGame.Physics.Presentation;
 
 namespace RacingGame.Host;
 
-/// <summary>Un balai dans le repère de la vitre : pivot (m), direction du bras modélisé (angle 0) et sens des angles croissants (+1 ou -1).</summary>
-public readonly record struct WindscreenBladeFrame(Vector2 PivotGlassMeters, Vector2 ZeroDirectionGlass, float Sense);
-
-/// <summary>
-/// Pare-brise lu par le client sur son modèle : rectangle [0 ; W] x [0 ; H] (origine en bas à gauche, y vers le haut de la pente),
-/// inclinaison au-dessus de l'horizontale, balais dans l'ordre de <c>visual.wipers</c> (aucun, ou tous).
-/// </summary>
-public sealed record WindscreenFrame(float WidthMeters, float HeightMeters, float InclinationRad, IReadOnlyList<WindscreenBladeFrame> Blades);
-
-/// <summary>Goutte posée sur le pare-brise : centre dans le repère de la vitre (m) et rayon de contact (m).</summary>
-[StructLayout(LayoutKind.Sequential)]
-public struct WindscreenDropView
-{
-    public float X, Y, RadiusMeters;
-}
-
 /// <summary>
 /// Eau du pare-brise d'un client qui ne fait pas tourner <see cref="WindscreenWater"/> lui-même : l'hôte l'avance au temps de
 /// présentation (comme <c>WindscreenRain</c> du client Godot) et publie les gouttes et le film. Existe après

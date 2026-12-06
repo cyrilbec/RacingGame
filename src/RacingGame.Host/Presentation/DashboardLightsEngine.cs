@@ -1,13 +1,5 @@
 namespace RacingGame.Host.Presentation;
 
-/// <summary>Resolved state of one LED. <see cref="Intensity"/> already holds the configured lit or unlit level.</summary>
-public struct LedState
-{
-    public bool Lit;
-    public float R, G, B;
-    public float Intensity;
-}
-
 /// <summary>
 /// Pure dashboard logic: signals and real time in, state of every LED out. No Godot dependency and no allocation
 /// per update. Blinking follows the time argument, never the number of calls.

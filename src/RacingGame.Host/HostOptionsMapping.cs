@@ -1,0 +1,34 @@
+namespace RacingGame.Host;
+
+/// <summary>Traduction des données de création du contrat (<see cref="HostLaunch"/>, <see cref="SessionStart"/>) en options de l'hôte.</summary>
+internal static class HostOptionsMapping
+{
+    public static HostContent ContentOf(in HostLaunch launch)
+    {
+        if (launch.Content is { } source) return HostContent.From(source);
+        string dir = launch.UserDataDirectory ?? HostPaths.UserDataDirectory(launch.Engine);
+        return new DirectoryHostContent(launch.ContentRoot, dir, launch.Engine);
+    }
+
+    public static HostOptions ToOptions(in HostLaunch launch, in SessionStart start) => new()
+    {
+        Content = ContentOf(in launch),
+        VehicleId = start.VehicleId,
+        StageId = start.StageId,
+        WindowHandle = launch.WindowHandle,
+        SimulatedControls = launch.SimulatedControls,
+        OwnsUserData = launch.OwnsUserData,
+        Audio = launch.Audio,
+        LinkName = launch.LinkName,
+        ReplayPath = start.ReplayPath,
+        ReplayStartsPaused = start.ReplayStartsPaused,
+        ReplayVerdictMessage = start.ReplayVerdictMessage,
+        ReplayCameras = start.ReplayCameras,
+        OfflineStep = start.OfflineStep,
+        FuelLoadKg = start.FuelLoadKg,
+        DriverMassKg = start.DriverMassKg,
+        RubberLevel = start.RubberLevel,
+        Conditions = start.Conditions ?? HostConditions.Dry,
+        Opponents = start.Opponents ?? [],
+    };
+}

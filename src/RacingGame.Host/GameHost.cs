@@ -451,10 +451,3 @@ public sealed partial class GameHost : IDisposable
         Terrain.TryQuery(in iso, out TrackSurfaceSample sample) ? sample.HeightMeters : null;
 }
 
-/// <summary>Gomme peinte par <see cref="GameHost.PaintRubberFixture"/> : grille, taille et pixels de la texture repliée, version.</summary>
-public sealed record RubberFixture(int StationCells, int LateralCells, float HalfWidthMeters, int Width, int Height, byte[] Pixels, int Version,
-    bool HasDebris);
-
-/// <summary>Eau publiée par <see cref="GameHost.PublishWaterFixture"/> : ciel, intensité, profondeur hors piste, texture repliée, version, point le plus creux (station, décalage en m, octet R8).</summary>
-public sealed record WaterFixture(float CloudCover01, float Intensity, float OffRoadDepthMeters, int Width, int Height, byte[] Pixels, int Version,
-    float DeepestStationMeters, float DeepestOffsetMeters, byte DeepestR8);
