@@ -411,7 +411,170 @@
       "offset": 0,
       "height": 1.1,
       "lookAhead": 25,
-      "pitchDeg": 0
+      "pitchDeg": 0,
+      "gpu": true
+    },
+    {
+      "name": "tour01",
+      "station": 150,
+      "offset": 0,
+      "height": 1.6,
+      "lookAhead": 45,
+      "pitchDeg": -3,
+      "gpu": true
+    },
+    {
+      "name": "tour02",
+      "station": 550,
+      "offset": 0,
+      "height": 1.6,
+      "lookAhead": 45,
+      "pitchDeg": -3,
+      "gpu": true
+    },
+    {
+      "name": "tour03",
+      "station": 950,
+      "offset": 0,
+      "height": 1.6,
+      "lookAhead": 45,
+      "pitchDeg": -3,
+      "gpu": true
+    },
+    {
+      "name": "tour04",
+      "station": 1350,
+      "offset": 0,
+      "height": 1.6,
+      "lookAhead": 45,
+      "pitchDeg": -3,
+      "gpu": true
+    },
+    {
+      "name": "tour05",
+      "station": 1750,
+      "offset": 0,
+      "height": 1.6,
+      "lookAhead": 45,
+      "pitchDeg": -3,
+      "gpu": true
+    },
+    {
+      "name": "tour06",
+      "station": 2150,
+      "offset": 0,
+      "height": 1.6,
+      "lookAhead": 45,
+      "pitchDeg": -3,
+      "gpu": true
+    },
+    {
+      "name": "tour07",
+      "station": 2550,
+      "offset": 0,
+      "height": 1.6,
+      "lookAhead": 45,
+      "pitchDeg": -3,
+      "gpu": true
+    },
+    {
+      "name": "tour08",
+      "station": 2950,
+      "offset": 0,
+      "height": 1.6,
+      "lookAhead": 45,
+      "pitchDeg": -3,
+      "gpu": true
+    },
+    {
+      "name": "tour09",
+      "station": 3350,
+      "offset": 0,
+      "height": 1.6,
+      "lookAhead": 45,
+      "pitchDeg": -3,
+      "gpu": true
+    },
+    {
+      "name": "tour10",
+      "station": 3750,
+      "offset": 0,
+      "height": 1.6,
+      "lookAhead": 45,
+      "pitchDeg": -3,
+      "gpu": true
+    },
+    {
+      "name": "tour11",
+      "station": 4150,
+      "offset": 0,
+      "height": 1.6,
+      "lookAhead": 45,
+      "pitchDeg": -3,
+      "gpu": true
+    },
+    {
+      "name": "tour12",
+      "station": 4550,
+      "offset": 0,
+      "height": 1.6,
+      "lookAhead": 45,
+      "pitchDeg": -3,
+      "gpu": true
+    },
+    {
+      "name": "tour13",
+      "station": 4950,
+      "offset": 0,
+      "height": 1.6,
+      "lookAhead": 45,
+      "pitchDeg": -3,
+      "gpu": true
+    },
+    {
+      "name": "tour14",
+      "station": 5350,
+      "offset": 0,
+      "height": 1.6,
+      "lookAhead": 45,
+      "pitchDeg": -3,
+      "gpu": true
+    },
+    {
+      "name": "virage1",
+      "station": 2600,
+      "offset": 0,
+      "height": 1.6,
+      "lookAhead": 60,
+      "pitchDeg": -3,
+      "gpu": true
+    },
+    {
+      "name": "chicane",
+      "station": 3985,
+      "offset": 0,
+      "height": 1.6,
+      "lookAhead": 60,
+      "pitchDeg": -3,
+      "gpu": true
+    },
+    {
+      "name": "stands",
+      "station": 300,
+      "offset": 0,
+      "height": 1.6,
+      "lookAhead": 45,
+      "pitchDeg": -3,
+      "gpu": true
+    },
+    {
+      "name": "tribunes",
+      "station": 1059,
+      "offset": 0,
+      "height": 1.6,
+      "lookAhead": 45,
+      "pitchDeg": -3,
+      "gpu": true
     }
   ],
   "long_beach": [
