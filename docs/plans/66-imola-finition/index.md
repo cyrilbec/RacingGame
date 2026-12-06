@@ -25,11 +25,13 @@ Objectif : porter Imola 2024 (`imola_2024`, modèle Sketchfab sans fichiers de f
 
 ## Acquis
 
-- Aucun prompt fait pour l'instant.
+- Prompt 01 : liaison chaîne = lot par nom `lots/imola_2024.json` (aucune recette), à créer au prompt 05 ; outils `check_flore.py --stage|--root`, `remap_species.py --stage --config` (clé `remap`, graine 67).
+- Prompt 01 : le modèle a tribunes, bâtiments, ponts, véhicules et cartes d'arbres (`trees_new2.001/.003`, `it_pines.001`, à remapper au prompt 08), sans public ; essences à créer = les 3 des prompts 16 à 18.
+- Prompt 01 : route = `artifacts/road-uv/imola_2024/road_frames.json` (2478 repères, 4940,4 m, anti-horaire) ; échecs préexistants trackside : `test_undergrowth_rural` (Daytona, Rural) et `test_config`.
 
 ## Prompts
 
-- [Prompt 01 — Base, worktree, inventaire et liaison de la chaîne](prompt-01.md) — À faire
+- [Prompt 01 — Base, worktree, inventaire et liaison de la chaîne](prompt-01.md) — Fait
 - [Prompt 02 — Murs de pneus instanciés](prompt-02.md) — À faire — dépend de 01 — vague 1, parallélisable
 - [Prompt 03 — Poteaux, clôtures et glissières](prompt-03.md) — À faire — dépend de 01 — vague 1, parallélisable
 - [Prompt 04 — Murs béton et affiches](prompt-04.md) — À faire — dépend de 01 — vague 1, parallélisable
