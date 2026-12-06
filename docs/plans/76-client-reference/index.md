@@ -37,13 +37,14 @@ Objectif : prouver qu'un troisième moteur se branche sans toucher à l'hôte : 
 - Prompt 01 : 74 besoins (14 familles), ignores [materiel]/[diag] ; manques déclarés : relief lointain (far_height.bin), bibliothèque de végétation (assets.json, species.json) ; besoins plan 74 : aspect des matériaux, ciel ; plan 75 : dégâts des adversaires ; docs/contrat-client.md écrit.
 - Prompt 02 : rg_binding.py (96 structures, 33 exports, 91 tailles et offsets égaux aux static_assert, vérifié en analyse seule) ; run.ps1 (production DLL si périmée, durée non mesurée : pas de production lancée) ; scénario liaison C écrit, non lancé.
 - Prompt 03 : scénarios couverture des vues, API seule, besoins couverts écrits (non lancés) ; couverture : 0 chemin non classé sur 75 besoins (vérifié par introspection, sans DLL) ; décision : la partie jouée va jusqu'à 31 s simulées quand le rejeu est demandé (l'hôte n'enregistre un essai qu'à partir de 30 s).
+- Prompt 04 : lectures génériques (chemins pointés, tableaux, textes, verdicts qualitatifs) pour frame, session_info, vehicle_visual et exports de réglage ; partie non lancée (aucun test), nombre de besoins absents inconnu.
 
 ## Prompts
 
 - [Prompt 01 — Inventaire des besoins et contrat client](prompt-01.md) — Fait
 - [Prompt 02 — Liaison C : ctypes depuis les en-têtes](prompt-02.md) — Fait — dépend de 01
 - [Prompt 03 — Scénarios « client de référence » (en échec) et squelette](prompt-03.md) — Fait — dépend de 02
-- [Prompt 04 — Client : lectures de l'image et de la session](prompt-04.md) — À faire — dépend de 03
+- [Prompt 04 — Client : lectures de l'image et de la session](prompt-04.md) — Fait — dépend de 03
 - [Prompt 05 — Client : route, traces, pare-brise, contenu, événements, commandes](prompt-05.md) — À faire — dépend de 04
 - [Prompt 06 — Client : parties pluie et rejeu, inventaire des manques](prompt-06.md) — À faire — dépend de 05
 - [Prompt 07 — Comblement, lot 1](prompt-07.md) — À faire — dépend de 06 — essai en jeu
