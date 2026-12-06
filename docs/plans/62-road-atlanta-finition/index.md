@@ -27,6 +27,7 @@ Objectif : porter Road Atlanta à la qualité graphique maximale (pneus, murs, g
 - Prompt 01 : base main 6fb10895 (archive 61 présente) ; inventaire 76 matériaux, 70 images, 2,87 M triangles ; road_frames road_atlanta 2049 repères.
 - Prompt 01 : stations médianes des virages T1 486, T2 799, T3 848, T5 1537, T6 2016, T7 2181, T10 3548, T12 3839 ; T4, T8, T9, T11 absents du GLB.
 - Prompt 01 : noms du contrat vérifiés et corrigés ; défauts 61 touchant les outils (mouchetis, palmiers sombres) notés pour le prompt 14.
+- Prompt 09 : fragment p09.materials_look.json (crepi 8, vehicule 3, vitrage 1, toile 1, metal 1) ; `support_objects` classé en toile (tentes), à trancher au prompt 12.
 
 ## Prompts
 
@@ -38,7 +39,7 @@ Objectif : porter Road Atlanta à la qualité graphique maximale (pneus, murs, g
 - [Prompt 06 — Herbe, gravier et terre](prompt-06.md) — À faire — dépend de 01 — vague 1, parallélisable
 - [Prompt 07 — Chaussée et voie des stands](prompt-07.md) — À faire — dépend de 01 — vague 1, parallélisable
 - [Prompt 08 — Buissons et conifères](prompt-08.md) — À faire — dépend de 01 — vague 1, parallélisable
-- [Prompt 09 — Bâtiments, véhicules et mobilier de bord](prompt-09.md) — À faire — dépend de 01 — vague 1, parallélisable
+- [Prompt 09 — Bâtiments, véhicules et mobilier de bord](prompt-09.md) — Fait — dépend de 01 — vague 1, parallélisable
 - [Prompt 10 — Ponts et tunnel](prompt-10.md) — À faire — dépend de 01 — vague 1, parallélisable
 - [Prompt 11 — Public, camping et paddock](prompt-11.md) — À faire — dépend de 01 — vague 1, parallélisable
 - [Prompt 13 — Forêt, sous-bois et horizon](prompt-13.md) — À faire — dépend de 01 — vague 1, parallélisable
