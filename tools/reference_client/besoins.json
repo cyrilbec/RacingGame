@@ -440,9 +440,23 @@
     "RG_ROAD_TEXTURE_RUBBER",
     "RG_ROAD_TEXTURE_WATER",
     "RG_ROAD_TEXTURE_GRASS_DAMAGE",
-    "RG_ROAD_TEXTURE_SOIL_RUTS"
+    "RG_ROAD_TEXTURE_SOIL_RUTS",
+    "RG_ROAD_TEXTURE_SCATTER"
    ],
    "controle": "appel",
+   "partie": "sec",
+   "plan": null,
+   "manque": null
+  },
+  {
+   "id": "piste.billes",
+   "famille": "piste",
+   "fonction": "instancier les billes et débris posés par l'hôte (révision, comptes, kind 6)",
+   "source": "frame",
+   "lectures": [
+    "scatter"
+   ],
+   "controle": "fini",
    "partie": "sec",
    "plan": null,
    "manque": null

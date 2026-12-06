@@ -19,7 +19,7 @@ Aucun type de `Physics`, `Session`, `Frontend`, `Controls`, `ForceFeedback` ou `
 ## Ajouter un champ à FrameView
 
 1. Ajouter le champ à la structure, l'écrire dans `FrameViewBuilder` ou le publisher concerné (`*Publisher`).
-2. Incrémenter `FrameView.CurrentVersion` (13 actuellement) si la disposition change.
+2. Incrémenter `FrameView.CurrentVersion` (14 actuellement) si la disposition change.
 3. Lire le champ dans un fichier du client, par `FrameView` seulement.
 4. Le scénario « frontière : champs consommés » échoue si un champ n'est jamais écrit (≠ 0 dans la session du client factice) ou jamais lu par le client ; les exceptions sont les tables `ZeroAllowed`, `Marginal` et `ReadElsewhere` de `FrontiereClientScenarios.cs`. Une exception de lecture est `[hôte]` (lue par un publieur, fichier cité) ou `[contrat]` ; toute autre est transitoire, nomme le plan qui la supprime et fait échouer le scénario « frontière : aucune exception transitoire » (plan 73).
 5. Relancer `dotnet run --project src/RacingGame.Physics.Headless -c Release -- --write-native-header` et versionner `rg_frame_view.h` (le scénario « natif : en-tête à jour » échoue sinon).
@@ -29,6 +29,7 @@ Aucun type de `Physics`, `Session`, `Frontend`, `Controls`, `ForceFeedback` ou `
 - `GameHost` : point d'entrée de la composition et de la boucle.
 - `HostOptions` : options de lancement (dont `--replay` et `Opponents`, 31 véhicules adverses au plus, sans effet pendant un rejeu ; l'hôte câble l'IA : un `AiDriver` par adversaire, créé une fois à la composition, à partir de la capacité de conduite fournie par `OpponentCapability` ; sans elle ni fabrique explicite, les adversaires restent immobiles). `RacingGame.Host` référence `RacingGame.AI` ; `Session` ne le référence pas.
 - `FrameView.Opponents` / `OpponentCount` et `SessionInfo.Opponents` : adversaires interpolés au même retard que le joueur, rotation des roues intégrée par l'hôte.
+- `FrameView.Scatter` / `HostBuffers.ScatterBlob` (kind 6 de `rg_host_copy_road_texture`) : billes et débris de bord de piste posés par `ScatterPublisher` (pavés de 8 m autour du véhicule, rayon selon le préréglage) ; `FrameView.OpponentExtras` porte aussi les dégâts des adversaires (poids de zone, roues cassées, aileron et splitter), tirés d'`OpponentState` par `OpponentPublisher`.
 - `FrameView.SprayCars` / `SprayPuffs` / `SprayPuffCount` / `WindscreenSprayKgPerM2PerS` : gerbes d'eau écrites par `SprayPublisher` (`SprayPlume`), joueur et adversaires.
 - `HostAction` : actions envoyées par le client (identifiants stables).
 - `OptionCatalog` (`IOptionCatalog`, `Options/`) : table d'`OptionEntry` (un descripteur par option : borne, défaut, visibilité, écriture) lue par le launcher (`OptionReader`) et par `SessionSetup` du client ; `OptionCatalog.Open(content)` hors partie, `OpenInGame` en partie. `IsReadOnly` quand un jeu tourne.
@@ -94,7 +95,7 @@ Pendant une partie liée, la pause se règle dans le launcher. `GameHost` (`Game
 
 ## Racine native (Host.Native)
 
-`RacingGame.Host.Native` donne l'hôte à un client non .NET par une DLL NativeAOT (34 exports `rg_*`, `RG_API_VERSION` 18 (le plan 76 converge sur la même valeur), `FrameView` version 13, dont `rg_host_set_tire_geometry` (géométrie des pneus mesurée par le client), `rg_host_set_keychain_contacts` (volumes de contact de la peluche mesurés par le client), `rg_ffb_sample` de 56 octets (couple mesuré, âge, essai, échantillons manqués, saturation, statut), `rg_content_describe_stage`, `rg_content_describe_vehicle` et `rg_content_free` (description de scène en JSON), en-tête `src/RacingGame.Host.Native/include/rg_host.h`). `NativeHost.Create` ne fait que traduire les options en `HostOptions`. L'API C, les options, les erreurs, les constantes et les touches sont décrites dans [portage](../../docs/portage-moteur.md#3-intégration-unreal-état-réel) ; la construction de la DLL est dans [tools/native](../../tools/native/README.md).
+`RacingGame.Host.Native` donne l'hôte à un client non .NET par une DLL NativeAOT (34 exports `rg_*`, `RG_API_VERSION` 18 (le plan 76 converge sur la même valeur), `FrameView` version 14, dont `rg_host_set_tire_geometry` (géométrie des pneus mesurée par le client), `rg_host_set_keychain_contacts` (volumes de contact de la peluche mesurés par le client), `rg_ffb_sample` de 56 octets (couple mesuré, âge, essai, échantillons manqués, saturation, statut), `rg_content_describe_stage`, `rg_content_describe_vehicle` et `rg_content_free` (description de scène en JSON), en-tête `src/RacingGame.Host.Native/include/rg_host.h`). `NativeHost.Create` ne fait que traduire les options en `HostOptions`. L'API C, les options, les erreurs, les constantes et les touches sont décrites dans [portage](../../docs/portage-moteur.md#3-intégration-unreal-état-réel) ; la construction de la DLL est dans [tools/native](../../tools/native/README.md).
 
 ## Règle de dépendance
 

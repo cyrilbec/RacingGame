@@ -20,7 +20,7 @@ def lire_route(partie, col, copier_textures):
     col.observer("road_overlay", info)
     if copier_textures:
         u8 = ctypes.POINTER(ctypes.c_uint8)
-        for nom in ("RG_ROAD_TEXTURE_RUBBER", "RG_ROAD_TEXTURE_WATER", "RG_ROAD_TEXTURE_GRASS_DAMAGE", "RG_ROAD_TEXTURE_SOIL_RUTS"):
+        for nom in ("RG_ROAD_TEXTURE_RUBBER", "RG_ROAD_TEXTURE_WATER", "RG_ROAD_TEXTURE_GRASS_DAMAGE", "RG_ROAD_TEXTURE_SOIL_RUTS", "RG_ROAD_TEXTURE_SCATTER"):
             kind = b.const[nom]
             taille = b.appel("rg_host_copy_road_texture", partie.h, kind, ctypes.cast(None, u8), 0)
             if taille > 0:

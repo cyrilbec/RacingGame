@@ -1,7 +1,7 @@
 """Description de scène du contenu (plan 69, contrat-natif-scene.md) : lue dans la DLL de l'hôte, jamais recalculée ici.
 
 describe_stage(id) et describe_vehicle(id) renvoient le JSON de rg_content_describe_stage et rg_content_describe_vehicle
-(exports sans hôte, API C 15). DLL : artifacts/native/bin (tools/native/publish-host.ps1). Repli si ctypes échoue dans
+(exports sans hôte, API C 18). DLL : artifacts/native/bin (tools/native/publish-host.ps1). Repli si ctypes échoue dans
 l'éditeur : rg_bench --describe-stage <id> <fichier> (même JSON). Positions de la description en mètres ISO 8855.
 """
 import ctypes

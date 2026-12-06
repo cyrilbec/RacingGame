@@ -103,11 +103,11 @@ Toutes sont des clés facultatives de `stages/<id>/materials_look.json` ; absent
 
 ## Billes et débris
 
-- `Track/RoadScatter.cs` instancie de vrais grains (`MultiMeshInstance3D`) là où la simulation publie des billes (canal G de la gomme) et des débris (canal B), en pavés de 8 m autour de la caméra, dans un rayon `RenderQualitySettings.ScatterRadius` (Moyen 15 m, Haut 30 m, Ultra 45 m ; aucun grain en Bas).
+- `Track/RoadScatter.cs` instancie de vrais grains (`MultiMeshInstance3D`, un par pavé de 8 m et par sorte, recyclés) : billes (canal G de la gomme) et débris (canal B) sont posés par l'hôte (`ScatterPublisher` : tirages, index des triangles, pavés autour du véhicule dans un rayon selon le préréglage), publiés par `FrameView.Scatter` et `IHostBuffers.ScatterBlob` ; le client n'applique que, et ne recharge un pavé que si son empreinte change.
 
 ### Construction des pavés en roulant
 
-- `GrassBlades` et `RoadScatter` construisent les pavés manquants le plus proche d'abord, dans un budget par image (herbe 1 ms et au moins un pavé, grains 0,15 ms). Tous d'un coup seulement au départ et après un saut de caméra de plus du rayon (replacement, plan du rejeu) : un retard pris en roulant ne s'emballe pas en figement.
+- `GrassBlades` construit les pavés manquants le plus proche d'abord, dans un budget par image (herbe 1 ms et au moins un pavé, grains 0,15 ms). Tous d'un coup seulement au départ et après un saut de caméra de plus du rayon (replacement, plan du rejeu) : un retard pris en roulant ne s'emballe pas en figement.
 - Coût d'un pavé d'herbe : `verify_stage_materials.gd` compte, sur chaque circuit, les paires point × triangle (herbe et vibreurs) du pavé le plus coûteux (`GrassBlades.ChunkWorkForVerification`), plafond 500 000. Mesure sur la machine : `tools/godot/hitch-lap.ps1`.
 - Le dépôt visuel de la surcouche reste dans `RoadState.gdshaderinc` ; les grains ne s'ajoutent qu'à proximité.
 - Essai en jeu restant : billes hors trajectoire après quelques tours.
