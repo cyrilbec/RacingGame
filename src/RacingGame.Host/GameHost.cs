@@ -77,6 +77,9 @@ public sealed partial class GameHost : IDisposable
         _audioProfile = audioProfile;
         _fuelDensityKgPerLiter = fuelDensityKgPerLiter;
         _replayFile = replayFile;
+        _hudPublisher.FuelDensityKgPerLiter = fuelDensityKgPerLiter;
+        _hudPublisher.ReplayDurationSeconds = replayFile?.DurationSeconds ?? 0d;
+        _hudPublisher.ReplayVerdictMessage = options.ReplayVerdictMessage;
         _conditions = conditions;
         _vehicleId = vehicleId;
         _stageId = stageId;

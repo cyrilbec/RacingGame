@@ -62,7 +62,6 @@ public partial class RacingGameRoot : Node3D
     private SprayView? _spray;
     private Vector3 _lastCameraPosition;
     private bool _hasCameraPosition;
-    private float _steeringLockRad;
 
     internal Error EnterWithPackages(SceneTree tree, string manifestPath, string stageId, float? fuelLoadKg = null, float? driverMassKg = null)
     {
@@ -94,6 +93,7 @@ public partial class RacingGameRoot : Node3D
             OwnsUserData = true,
             Audio = HostAudio.Fmod,
             ReplayStartsPaused = Replay?.Info.Verdict == HostReplayVerdict.Avertissement,
+            ReplayVerdictMessage = Replay?.Info.VerdictMessage ?? "",
             FuelLoadKg = FuelLoad,
             DriverMassKg = DriverMass,
             RubberLevel = RubberLevel,
@@ -204,7 +204,6 @@ public partial class RacingGameRoot : Node3D
         AddChild(_skidMarks);
 
         VehicleInfo vehicle = host.Info.Vehicle;
-        _steeringLockRad = vehicle.Dynamics.SteeringRatio * vehicle.Dynamics.MaxRoadWheelAngleRad;
         car.Bind(vehicle);
         AddChild(car);
         car.GlobalTransform = new Transform3D(
@@ -386,7 +385,7 @@ public partial class RacingGameRoot : Node3D
 
         ref readonly DashboardView dashboard = ref _view.Dashboard;
         car.PresentDashboard(in dashboard, Time.GetTicksUsec() / 1e6);
-        _hud?.PresentFuel(in dashboard, host.Info.Vehicle.Dynamics.FuelDensityKgPerLiter);
+        _hud?.PresentFuel(in _view.Hud);
         ref readonly TyresView tyres = ref _view.Tyres;
         car.PresentDisplay(new DashboardScreenData(dashboard, _view.Stage,
             (tyres.Presence & 1) != 0 ? tyres.TemperatureC : null, (tyres.Presence & (1 << 1)) != 0 ? tyres.PressureBar : null,

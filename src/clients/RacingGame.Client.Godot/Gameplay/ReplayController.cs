@@ -1,4 +1,3 @@
-using System.Globalization;
 using Godot;
 using RacingGame.Host;
 using HostReplayCommand = RacingGame.Host.ReplayCommand;
@@ -19,9 +18,11 @@ internal partial class ReplayController : CanvasLayer
     private readonly GameHost _host;
     private readonly ReplayPlayback _playback;
     private ReplayView _status = new() { TimeScale = 1d };
+    private HudView _hud;
     private Label _statusLabel = null!;
     private Label _warning = null!;
     private Label _endLabel = null!;
+    private Label _helpLabel = null!;
 
     public ReplayController(GameHost host, ReplayPlayback playback)
     {
@@ -77,8 +78,7 @@ internal partial class ReplayController : CanvasLayer
         _warning.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         _warning.CustomMinimumSize = new Vector2(560f, 0f);
         _warning.Visible = _playback.Info.Verdict == HostReplayVerdict.Avertissement;
-        AddLabel(rows, "Help", 12, new Color(.80f, .83f, .82f)).Text =
-            "Espace pause · Page haut / bas vitesse · Retour arrière : début · Échap : options";
+        _helpLabel = AddLabel(rows, "Help", 12, new Color(.80f, .83f, .82f));
 
         _endLabel = new Label
         {
@@ -109,7 +109,7 @@ internal partial class ReplayController : CanvasLayer
     /// </summary>
     public void Present(in FrameView view)
     {
-        if (view.Version != 0 && view.Replay.Active != 0) _status = view.Replay;
+        if (view.Version != 0 && view.Replay.Active != 0) { _status = view.Replay; _hud = view.Hud; }
         Refresh();
     }
 
@@ -130,17 +130,11 @@ internal partial class ReplayController : CanvasLayer
     private void Refresh()
     {
         if (_statusLabel is null) return;
-        string state = _status.Ended != 0 ? "TERMINÉ" : _status.UserPaused != 0 ? "PAUSE" : "LECTURE";
-        _statusLabel.Text = string.Create(CultureInfo.InvariantCulture,
-            $"REJEU · {state} · ×{_status.TimeScale:0.##} · {Clock(SimulationSeconds)} / {Clock(_playback.Info.DurationSeconds)}");
-        string warning = _playback.Info.VerdictMessage;
-        if (_status.AwaitingStart != 0)
-            warning += " Appuyez sur Espace pour lancer la lecture.";
-        _warning.Text = warning;
-        _endLabel.Visible = _status.Ended != 0;
-        if (_status.Ended != 0) _endLabel.Text = "Replay terminé\nRetour arrière ou R pour revoir";
+        _statusLabel.Text = _hud.ReplayStatus.Text();
+        _warning.Text = _hud.ReplayWarning.Text();
+        _helpLabel.Text = _hud.ReplayHelp.Text();
+        bool ended = _hud.ReplayEnded != 0;
+        _endLabel.Visible = ended;
+        if (ended) _endLabel.Text = "Replay terminé\nRetour arrière ou R pour revoir";
     }
-
-    private static string Clock(double seconds) =>
-        string.Create(CultureInfo.InvariantCulture, $"{(int)(seconds / 60)}:{seconds % 60:00.0}");
 }

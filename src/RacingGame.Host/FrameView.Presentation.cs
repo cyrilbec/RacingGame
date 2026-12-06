@@ -77,7 +77,9 @@ public struct HudView
 {
     public const int BandsPerTire = 3;
 
-    public Utf8Text32 Speed, Rpm, Gear, Stage, Steering, RoadWheels, Fuel, Weather;
+    public Utf8Text32 Speed, Rpm, Gear, Steering, RoadWheels, Fuel;
+    /// <summary>Ligne du chrono (jusqu'à 42 octets) et ligne météo : 64 octets.</summary>
+    public Utf8Text64 Stage, Weather;
     public HudColor FuelColor;
     /// <summary>−1 à 1.</summary>
     public float SteeringFraction;

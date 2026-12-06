@@ -301,7 +301,7 @@ internal static class FrontiereClientScenarios
     /// Champs ajoutés par le plan 68 (version 11) et pas encore écrits par l'hôte ni lus par le client : chaque prompt retire les siens,
     /// le prompt 09 vérifie que la table est vide et la supprime. Même effet que <see cref="ZeroAllowed"/>, sans contrôle d'exception périmée.
     /// </summary>
-    private static readonly string[] PendingPlan68 = ["Hud.", "DashScreen.", "WeatherFx.", "Effects.", "Camera.ReplayShot"];
+    private static readonly string[] PendingPlan68 = ["DashScreen.", "WeatherFx.", "Effects.", "Camera.ReplayShot"];
 
     private static bool IsPendingPlan68(string path) => PendingPlan68.Any(p => path.StartsWith(p, StringComparison.Ordinal));
 
@@ -340,6 +340,8 @@ internal static class FrontiereClientScenarios
     {
         ["Weather.WindVelocity"] = "vent publié (plan 63, prompt 04) : lu par les nuages des clients aux prompts suivants",
         ["Weather.WindMeanMps"] = "idem", ["Weather.WindScrollMeters"] = "idem",
+        ["Dynamics.Gear"] = "lu par l'hôte (HudPublisher, plan 68 prompt 04) : le client lit les textes de Hud", ["Tyres.Cells"] = "idem", ["Weather.HudVisible"] = "idem", ["Weather.HudTrend"] = "idem",
+        ["Weather.HudWaterLevel"] = "idem", ["Weather.TireCompound"] = "idem",
         ["Version"] = "contrat : version de la disposition", ["AttemptId"] = "contrat : rejeu et client factice", ["Tick"] = "contrat : rejeu et client factice",
         ["SimulatedSeconds"] = "contrat : rejeu et client factice",
         ["Wheels.Hub"] = "client Unreal (VerifyUnrealReference) : Godot place les roues par les nœuds de son modèle",
@@ -361,6 +363,7 @@ internal static class FrontiereClientScenarios
     {
         ["Surface.DiscGlow.R"] = "disques sous 450 °C en 10 s de roulage sous la pluie", ["Surface.DiscGlow.G"] = "idem", ["Surface.DiscGlow.B"] = "idem", ["Surface.DiscGlow.Energy"] = "idem",
         ["Surface.WaterFilm.AccelXMps2"] = "accélération latérale du film d'eau : 0 tant que la trame n'a pas de signal de lacet (comme le client)",
+        ["Hud.ReplayStatus"] = "libellés du rejeu : la session factice n'est pas un rejeu", ["Hud.ReplayWarning"] = "idem", ["Hud.ReplayHelp"] = "idem", ["Hud.ReplayEnded"] = "idem",
         ["Wipers.LiftRad"] = "essuie-glace : le ressort tient le balai sur la vitre dans toute la plage de roulage",
         ["Dynamics.BackfireActive"] = "postcombustion : le script ne lève pas les gaz à haut régime assez longtemps",
         ["Tyres.Emissions.RubberSmokeKg"] = "fumée de gomme : glissement sec prolongé, absent sous la pluie",

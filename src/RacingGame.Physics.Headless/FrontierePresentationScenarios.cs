@@ -234,7 +234,7 @@ internal static class FrontierePresentationScenarios
         c.Case("neutre, vitesse nulle, départ");
         HudView hud = Run(v => { v[0].Dynamics.EngineRpm = 850f; v[0].Dynamics.Gear = 0; });
         c.Text(hud.Speed.Text(), "000 km/h", "Speed"); c.Text(hud.Rpm.Text(), "RPM  0850", "Rpm"); c.Text(hud.Gear.Text(), "GEAR  N", "Gear");
-        c.Text(hud.Stage.Text(), "SPÉCIALE  Rejoindre le départ", "Stage");
+        c.Text(hud.Stage.Text(), "SPÉCIALE  Rejoindre le départ", "Stage", 64);
 
         c.Case("100 km/h, 3e, chrono en cours");
         hud = Run(v =>
@@ -243,7 +243,7 @@ internal static class FrontierePresentationScenarios
             v[0].Stage.State = 1; v[0].Stage.ElapsedSeconds = 65.43; v[0].Stage.Progress01 = 0.42f; v[0].Stage.CheckpointsPassed = 3; v[0].Stage.CheckpointCount = 8;
         });
         c.Text(hud.Speed.Text(), "100 km/h", "Speed"); c.Text(hud.Rpm.Text(), "RPM  7234", "Rpm"); c.Text(hud.Gear.Text(), "GEAR  3", "Gear");
-        c.Text(hud.Stage.Text(), "CHRONO  01:05.43  •  42%  •  3/8 CP", "Stage (ligne de 42 octets : tronquée à 31)");
+        c.Text(hud.Stage.Text(), "CHRONO  01:05.43  •  42%  •  3/8 CP", "Stage (ligne de 42 octets : tronquée à 31)", 64);
 
         c.Case("marche arrière, arrivée");
         hud = Run(v =>
@@ -252,9 +252,9 @@ internal static class FrontierePresentationScenarios
             v[0].Stage.State = 2; v[0].Stage.ElapsedSeconds = 123.456; v[0].Stage.BestSeconds = 121.2; v[0].Stage.Flags = 2;
         });
         c.Text(hud.Speed.Text(), "009 km/h", "Speed"); c.Text(hud.Gear.Text(), "GEAR  R", "Gear");
-        c.Text(hud.Stage.Text(), "ARRIVÉE  02:03.46  •  meilleur 02:01.20", "Stage meilleur");
+        c.Text(hud.Stage.Text(), "ARRIVÉE  02:03.46  •  meilleur 02:01.20", "Stage meilleur", 64);
         hud = Run(v => { v[0].Stage.State = 2; v[0].Stage.ElapsedSeconds = 123.456; });
-        c.Text(hud.Stage.Text(), "ARRIVÉE  02:03.46  •  meilleur 02:03.46", "Stage sans meilleur temps");
+        c.Text(hud.Stage.Text(), "ARRIVÉE  02:03.46  •  meilleur 02:03.46", "Stage sans meilleur temps", 64);
 
         // MinimalHud.cs 279-288 : L = kg / max(densité ; 0,1), orange (1 ; 0,55 ; 0,15) si LowFuel > 0,5, sinon (0,80 ; 0,83 ; 0,82).
         c.Case("essence normale");
@@ -317,16 +317,16 @@ internal static class FrontierePresentationScenarios
         // RacingGameRoot.Presentation.cs 38-43 ; MinimalHud.cs 213-228 : « PLUIE xx % » borné 0-100, flèche, état du sol, pneus ou « pneus par défaut ».
         c.Case("météo : pluie montante, sol mouillé");
         hud = Run(v => SetWeather(v, 45f, 0, 2, "pneus pluie"));
-        c.Equal(hud.WeatherVisible, 1, "WeatherVisible"); c.Text(hud.Weather.Text(), "PLUIE 45% ↗ · Mouillé · pneus pluie", "Weather");
+        c.Equal(hud.WeatherVisible, 1, "WeatherVisible"); c.Text(hud.Weather.Text(), "PLUIE 45% ↗ · Mouillé · pneus pluie", "Weather", 64);
         c.Case("météo : sec, stable, pneus par défaut");
         hud = Run(v => SetWeather(v, 0f, 1, 0, ""));
-        c.Text(hud.Weather.Text(), "PLUIE 0% → · Sec · pneus par défaut", "Weather");
+        c.Text(hud.Weather.Text(), "PLUIE 0% → · Sec · pneus par défaut", "Weather", 64);
         c.Case("météo : 130 % borné, décroissante, détrempé");
         hud = Run(v => SetWeather(v, 130f, 2, 3, "slick"));
-        c.Text(hud.Weather.Text(), "PLUIE 100% ↘ · Détrempé · slick", "Weather");
+        c.Text(hud.Weather.Text(), "PLUIE 100% ↘ · Détrempé · slick", "Weather", 64);
         c.Case("météo : humide, masquée sans chronologie");
         hud = Run(v => SetWeather(v, 12f, 1, 1, "x"));
-        c.Text(hud.Weather.Text(), "PLUIE 12% → · Humide · x", "Weather");
+        c.Text(hud.Weather.Text(), "PLUIE 12% → · Humide · x", "Weather", 64);
         hud = Run(v => { });
         c.Equal(hud.WeatherVisible, 0, "WeatherVisible sans météo");
 

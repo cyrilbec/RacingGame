@@ -25,23 +25,12 @@ public partial class RacingGameRoot
             _ => "Automatique"
         };
         _hud.Present(in _view, transmission, _host!.Buffers.GearDiagnostic);
-        PresentWeatherHud(in _view.Weather);
+        _hud.PresentWeather(in _view.Hud);
         for (int wheel = 0; wheel < 4; wheel++)
             _hud.PresentTireShape(wheel, in _view.Tyres.Shapes[wheel]);
-        float appliedSteering = _view.Inputs.SteeringWheelRadians;
-        float roadWheel = 0.5f * (_view.Wheels[0].SteerRadians + _view.Wheels[1].SteerRadians);
         _hud.PresentPause(_view.PauseState, _view.ResumeCountdown);
-        _hud.PresentSteering(appliedSteering, _steeringLockRad, roadWheel);
+        _hud.PresentSteering(in _view.Hud);
         _hud.PresentSuspensionHub(_view.Inputs.SuspensionHubVisible != 0, in _view, delta);
-    }
-
-    /// <summary>HUD weather line: intensity, trend over 2 min, state of the track under the car and mounted compound; hidden without weather.</summary>
-    private void PresentWeatherHud(in WeatherView weather)
-    {
-        if (weather.HudVisible == 0) { _hud.PresentWeather(null); return; }
-        string compound = weather.TireCompound.Text();
-        _hud.PresentWeather(MinimalHud.WeatherText(weather.HudIntensityPercent, (HostRainTrend)weather.HudTrend,
-            (HostWaterLevel)weather.HudWaterLevel, compound.Length == 0 ? null : compound));
     }
 
     /// <summary>Rain around the camera and water on the windscreen, from the smoothed intensity of the weather (nothing without weather).</summary>
