@@ -34,11 +34,12 @@ Objectif : Godot et Unreal lisent les mêmes rôles et valeurs de matériaux par
 ## Acquis
 
 - Prompt 01 : inventaire mesuré : P 11 (lots 03 et 04), V 12 (lots 05 et 06), R 1 (`vegetation.haut`), D 3, O 2 ; nœuds nommés avec `.` : le client teste le nom du GLB ou sa forme assainie.
+- Prompt 02 : scénarios A, B, B2, C, D écrits sans être lancés (listes et valeurs en dur relevées par script jetable ; FrontiereMateriauxScenarios.cs, FrontiereMateriauxAttendus.cs, NativeHostScenarios.Roles.cs)
 
 ## Prompts
 
 - [Prompt 01 — Inventaire mesuré des clés lues par Godot](prompt-01.md) — Fait
-- [Prompt 02 — Scénarios « rôles et valeurs » (en échec)](prompt-02.md) — À faire — dépend de 01
+- [Prompt 02 — Scénarios « rôles et valeurs » (en échec)](prompt-02.md) — Fait — dépend de 01
 - [Prompt 03 — Publier les rôles par matériau (lot 03)](prompt-03.md) — À faire — dépend de 02
 - [Prompt 04 — Publier les rôles de mur, de traînée, d'ouvrage et de nœud (lot 04)](prompt-04.md) — À faire — dépend de 03
 - [Prompt 05 — Publier les valeurs de sol, d'herbe, de mur et de qualité (lot 05)](prompt-05.md) — À faire — dépend de 04
