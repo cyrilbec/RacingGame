@@ -146,6 +146,13 @@ Relance : importer l'original dans Blender puis `import damage_morphs; damage_mo
 
 Mercedes-AMG GT3 : `damage_morphs.run(entrée, vehicle.json, sortie, MERCEDES)` ; formes `dmg_<zone>` sur 18 maillages extérieurs et nœud `dmg_wing` (aileron, dérives et supports de 4 maillages fusionnés), sans `dmg_splitter` (lèvre avant intégrée au pare-chocs). Licence inconnue : ne pas publier le GLB.
 
+## Adversaires
+
+- Dégâts non calculés par la session : `OpponentState` ne porte ni `DamageState` ni poids de zone, `OpponentWorkers` n'en calcule aucun.
+- `OpponentExtraView` ne porte que la surface (gerbe, avant, dessus, mouillé, poussière) ; `DamageMode` ne vaut que pour la voiture du joueur.
+- Décision U2 (non engagée) : calcul par la session, publication de `ZoneWeights` et `DetachedMask` dans `OpponentExtraView` ; coût du pas, banc obligatoire, empreinte du solveur, version d'API.
+- Gardé par « frontière : dégâts des adversaires ».
+
 ## Rendu, audio, tableau de bord, réglage
 
 - **Rendu** : `VehicleDamageVisualizer` (`IVehicleVisualExtension`, fabrique `null` sans forme ni pièce `dmg_*`) pose le poids de chaque forme `dmg_<zone>` à `ZoneWeight01` (`CrushMeters / maxCrushMeters`, calculé par l'hôte) et masque `dmg_splitter` / `dmg_wing` ; `Reset` remet tout à zéro. Il ne lit que `FrameView.Damage` (`DamageView`).
