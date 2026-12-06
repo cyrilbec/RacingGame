@@ -70,8 +70,6 @@ internal static partial class StageMaterials
     internal const uint GroundLayer = 1u << 10;
 
     private const string SoilShaderPath = "res://Track/SoilGround.gdshader";
-    private static readonly System.Text.RegularExpressions.Regex SoilName =
-        new("sand|sabbia|gravel|ghiaia|kies", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
 
     /// <summary>
     /// Passe en filtrage anisotrope les matériaux standard du décor filtrés avec mipmaps : l'import glTF n'en pose pas, si
@@ -122,9 +120,10 @@ internal static partial class StageMaterials
     /// grains et ornières, la texture d'origine gardant la teinte du circuit. Enregistre la teinte moyenne de chaque sol
     /// dans <see cref="SoilPalette"/> pour la couleur des projections. Retourne le nombre de surfaces remplacées.
     /// </summary>
-    internal static int ApplySoil(Node3D visual)
+    internal static int ApplySoil(Node3D visual, IReadOnlyList<string> soilMaterials)
     {
         SoilPalette.Clear();
+        HashSet<string> soilNames = [.. soilMaterials];
         Shader shader = GD.Load<Shader>(SoilShaderPath);
         Dictionary<Material, ShaderMaterial> converted = [];
         int replaced = 0;
@@ -135,7 +134,7 @@ internal static partial class StageMaterials
             {
                 Material? source = instance.GetSurfaceOverrideMaterial(surface) ?? mesh.SurfaceGetMaterial(surface);
                 if (source is not BaseMaterial3D { Transparency: BaseMaterial3D.TransparencyEnum.Disabled } original
-                    || !SoilName.IsMatch(original.ResourceName)) continue;
+                    || !soilNames.Contains(original.ResourceName)) continue;
                 if (!converted.TryGetValue(original, out ShaderMaterial? soil))
                     converted[original] = soil = Soil(shader, original);
                 instance.SetSurfaceOverrideMaterial(surface, soil);

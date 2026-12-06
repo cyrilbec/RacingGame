@@ -29,14 +29,14 @@ internal static class StageCatalog
                 StageMaterials.ApplyOpaque(visual, GodotContentStore.ResPath(location.PackageDirectory));
                 StageMaterials.ApplyHiddenNodes(visual, GodotContentStore.ResPath(location.PackageDirectory));
                 StageMaterials.LowerTyreMarkLayer(visual);
-                StageMaterials.ApplySoil(visual);
-                if (description is not null) StageMaterials.ApplyGrass(visual, GodotContentStore.ResPath(location.PackageDirectory), description.Grass);
+                StageMaterials.ApplySoil(visual, description?.SoilMaterials ?? []);
+                if (description is not null) StageMaterials.ApplyGrass(visual, GodotContentStore.ResPath(location.PackageDirectory), description.Grass, description.GrassMaterials);
                 if (StageMaterials.ApplyRoad(visual, GodotContentStore.ResPath(location.PackageDirectory)) > 0)
                     visual.SetMeta(StageMaterials.RoadStateMeta, true);
                 StageMaterials.ApplySlabLook(visual, GodotContentStore.ResPath(location.PackageDirectory));
                 if (description is not null) StageMaterials.ApplyFamilies(visual, GodotContentStore.ResPath(location.PackageDirectory), description.SurfaceFamilies);
                 StageMaterials.ApplyAlphaHash(visual);
-                StageMaterials.ApplyFoliage(visual, GodotContentStore.ResPath(location.PackageDirectory));
+                StageMaterials.ApplyFoliage(visual, GodotContentStore.ResPath(location.PackageDirectory), description?.FoliageMaterials ?? []);
                 StageMaterials.ApplyFlags(visual, GodotContentStore.ResPath(location.PackageDirectory));
                 StageMaterials.ApplyWater(visual, GodotContentStore.ResPath(location.PackageDirectory));
                 StageMaterials.ApplyFullDetail(visual, GodotContentStore.ResPath(location.PackageDirectory));

@@ -5,9 +5,9 @@ using RacingGame.Frontend.Content;
 namespace RacingGame.Frontend.Scene;
 
 /// <summary>
-/// Classement par nom des matériaux du GLB d'une spéciale en sol (sable, gravier), herbe et feuillage : mêmes expressions que Godot
-/// (<c>StageMaterials.SoilName</c>, <c>GrassName</c>, <c>PanelName</c>, <c>grass.names</c> de <c>materials_look.json</c>, <c>FoliageName</c>,
-/// <c>FoliageExcluded</c>). Herbe : nom, ou, pour un multicouche, nom du fichier de sa première couche active (<c>materials.json</c>).
+/// Classement par nom des matériaux du GLB d'une spéciale en sol (sable, gravier), herbe et feuillage : seule source des règles, lue par les clients
+/// (expressions de nom, panneaux exclus, <c>grass.names</c> de <c>materials_look.json</c>). Herbe : nom, ou, pour un multicouche, nom du fichier de sa
+/// première couche active (<c>materials.json</c>).
 /// Le feuillage ne retient que le nom : transparence et texture restent lues dans le GLB par le client.
 /// </summary>
 public sealed record MaterialClasses(IReadOnlyList<string> Soil, IReadOnlyList<string> Grass, IReadOnlyList<string> Foliage)

@@ -9,14 +9,8 @@ namespace RacingGame.Client.Godot.Track;
 internal static partial class StageMaterials
 {
     private const string GrassShaderPath = "res://Track/GrassGround.gdshader";
-    // « erba » seulement en début de mot : « TRUCK_TRAILERBACK » (Sebring) n'est pas de l'herbe.
-    private static readonly System.Text.RegularExpressions.Regex GrassName =
-        new("grass|(?<![a-z])erba", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
-    // Clé facultative `grass.names` (regex de noms de matériaux d'herbe sans « grass » dans leur nom) : relue à chaque ApplyGrass, absente = null.
-    private static System.Text.RegularExpressions.Regex? GrassNames;
-    // Panneaux posés dans l'herbe et nommés d'après elle : « grass_ad_boards » (Road Atlanta).
-    private static readonly System.Text.RegularExpressions.Regex PanelName =
-        new("board|banner|sponsor", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+    // Matériaux d'herbe : liste de la description du cœur (StageScene.GrassMaterials), posée à chaque ApplyGrass.
+    private static HashSet<string> GrassMaterials = [];
 
     /// <summary>
     /// Herbe des matériaux reconnus à leur nom ou à leur première couche (<see cref="IsGrass"/>) : les matériaux opaques passent à GrassGround.gdshader, ceux déjà remplacés
@@ -25,10 +19,10 @@ internal static partial class StageMaterials
     /// <see cref="ApplySoil"/>, qui la vide. Les vibreurs de <c>road_materials.json</c> écartent les brins qu'ils recouvrent.
     /// Retourne le nombre de surfaces couvertes de brins.
     /// </summary>
-    internal static int ApplyGrass(Node3D visual, string packageDirectory, GrassInfo grassInfo)
+    internal static int ApplyGrass(Node3D visual, string packageDirectory, GrassInfo grassInfo, IReadOnlyList<string> grassMaterials)
     {
         Shader groundShader = GD.Load<Shader>(GrassShaderPath), bladeShader = GD.Load<Shader>(GrassBlades.ShaderPath);
-        GrassNames = ReadGrassNames(packageDirectory);
+        GrassMaterials = [.. grassMaterials];
         int style = ReadGrassStyle(packageDirectory);
         ApplySoilLook(visual, packageDirectory);
         ApplyMatte(visual, packageDirectory);
@@ -118,15 +112,6 @@ internal static partial class StageMaterials
     private static float ReadGrassValue(string packageDirectory, string key) =>
         ReadLookObject(packageDirectory, "grass") is { } grass && grass.TryGetProperty(key, out JsonElement value)
             && value.ValueKind == JsonValueKind.Number ? value.GetSingle() : 0f;
-
-    /// <summary>Clé <c>grass.names</c> (regex) de <c>materials_look.json</c> : matériaux d'herbe dont le nom ne contient pas « grass ». Absente ou invalide : null.</summary>
-    private static System.Text.RegularExpressions.Regex? ReadGrassNames(string packageDirectory)
-    {
-        if (ReadLookObject(packageDirectory, "grass") is not { } grass || !grass.TryGetProperty("names", out JsonElement n)
-            || n.ValueKind != JsonValueKind.String || n.GetString() is not { Length: > 0 } pattern) return null;
-        try { return new System.Text.RegularExpressions.Regex(pattern); }
-        catch (ArgumentException) { GD.PushWarning($"grass.names invalide : {pattern}"); return null; }
-    }
 
     private static JsonElement? ReadLookObject(string packageDirectory, string name)
     {
@@ -251,15 +236,8 @@ internal static partial class StageMaterials
         return toRoot;
     }
 
-    /// <summary>
-    /// Herbe : nom du matériau, ou, pour un multicouche AC aux noms génériques (<c>ac_ml_8</c> à Sebring), nom du fichier
-    /// de sa première couche active (<c>Grass_Bermuda.jpg</c>). Un nom de panneau (<c>PanelName</c>) n'est jamais de l'herbe.
-    /// </summary>
-    private static bool IsGrass(Material material) =>
-        !PanelName.IsMatch(material.ResourceName)
-        && (GrassName.IsMatch(material.ResourceName) || GrassNames?.IsMatch(material.ResourceName) == true
-            || material is ShaderMaterial multilayer && multilayer.Shader?.ResourcePath == MultilayerShaderPath
-                && FirstLayer(multilayer) is { } layer && GrassName.IsMatch(layer.Texture.ResourcePath.GetFile()));
+    /// <summary>Herbe : matériau de la liste de la description du cœur (nom, grass.names, première couche d'un multicouche, panneaux exclus).</summary>
+    private static bool IsGrass(Material material) => GrassMaterials.Contains(material.ResourceName);
 
     private static void GrassLook(ShaderMaterial material, Texture2D? texture, Vector2 scale, Vector2 offset, Color tint)
     {
