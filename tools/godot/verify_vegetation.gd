@@ -119,8 +119,36 @@ func verify() -> void:
 	if inside > 0:
 		fail("%d couronne(s) coupent le couloir de l'axe (pire : %.2f m)." % [inside, worst])
 		return
+	var wind_error := check_wind(field)
+	if wind_error != "":
+		fail(wind_error)
+		return
 	print("PASS  Arbres 3D : %d arbres, %d noeuds MultiMesh, couloir dégagé." % [expected, stats["noeuds"]])
 	quit(0)
+
+# Vent (plan 63) : globales rg_wind / rg_wind_scroll declarees, uniformes `wind` et `height_m` poses sur les materiaux des arbres
+# et des imposteurs (ils suivent WindTrees / WindImpostors), et effet coupe -> geometrie d'origine (bloc de vent sous `if (wind)`).
+func check_wind(field: Node) -> String:
+	var names := RenderingServer.global_shader_parameter_get_list()
+	for id in ["rg_wind", "rg_wind_scroll"]:
+		if not names.has(StringName(id)):
+			return "Globale %s absente de [shader_globals]." % id
+	var u: Dictionary = field.call("WindUniforms")
+	print("INFO  vent : arbres=%d (vent %d) imposteurs=%d (vent %d) hauteurs=%d" % [u["arbres"], u["arbres_vent"], u["imposteurs"], u["imposteurs_vent"], u["hauteur_ok"]])
+	if u["arbres"] == 0 or u["hauteur_ok"] != u["arbres"] + u["imposteurs"]:
+		return "height_m manquant sur des materiaux d'arbres ou d'imposteurs."
+	if u["arbres_vent"] != 0 and u["arbres_vent"] != u["arbres"]:
+		return "wind pose sur une partie seulement des materiaux d'arbres."
+	if u["imposteurs_vent"] != 0 and u["imposteurs_vent"] != u["imposteurs"]:
+		return "wind pose sur une partie seulement des imposteurs."
+	for path in ["res://Track/Vegetation.gdshader", "res://Track/VegetationImpostor.gdshader"]:
+		var code := FileAccess.get_file_as_string(path)
+		if not code.contains("Wind.gdshaderinc") or not code.contains("if (wind)"):
+			return "%s : include Wind.gdshaderinc ou garde `if (wind)` absents." % path
+		var body := code.substr(code.find("void vertex()"))
+		if body.find("rgw_trunk") < body.find("if (wind)"):
+			return "%s : le mouvement n'est pas sous la garde `if (wind)`." % path
+	return ""
 
 func fail(message: String) -> void:
 	push_error(message)

@@ -55,6 +55,7 @@ public partial class RacingGameRoot : Node3D
     private RoadStateTextures? _roadState;
     private WeatherLook? _weatherLook;
     private CloudField? _cloudField;
+    private readonly WindField _windField = new();
     private PostChain? _postChain;
     private RainParticles? _rain;
     private SprayView? _spray;
@@ -364,7 +365,8 @@ public partial class RacingGameRoot : Node3D
         _replayController?.Present(in _view);
         if (_view.Version == 0) return;
         _weatherLook?.Present(in _view.Weather.Look);
-        _cloudField?.Present(_view.Weather.CloudCover01, delta);
+        _windField.Present(in _view.Weather);
+        _cloudField?.Present(_view.Weather.CloudCover01, delta, _windField.Direction, _windField.MeanMps);
         _reflectionProbes?.Present(_view.Weather.CloudCover01, _view.Weather.Rain01, _camera.GlobalPosition);
         _postChain?.Present(_view.Weather.Rain01, HeatHaze01(in _view.Weather));
         PresentInputs();

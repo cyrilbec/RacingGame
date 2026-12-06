@@ -12,6 +12,11 @@ uniform float specular_value : hint_range(0.0, 1.0) = 0.2;
 uniform float backlight_scale = 0.45;
 // Alpha rejeté sous ce seuil, sans trame : bords flous et mélange des deux vues (0 : rien ne change).
 uniform float alpha_floor : hint_range(0.0, 0.45) = 0.0;
+// Vent (WindImpostors) : le haut du quad se décale comme le tronc des arbres 3D.
+uniform bool wind = false;
+uniform float height_m = 10.0;
+
+#include "res://Track/Wind.gdshaderinc"
 
 varying float fade;
 varying float outgoing;
@@ -51,6 +56,11 @@ void vertex() {
 	// Panneau vertical tourné vers la caméra.
 	vec3 right = vec3(d.y, 0.0, -d.x);
 	vec3 front = vec3(d.x, 0.0, d.y);
+	if (wind) {
+		// Même déplacement que le tronc, projeté sur l'axe droit du quad, pondéré par la hauteur au carré.
+		float d = rgw_trunk(root, VERTEX.y * sc, height_m * sc, TIME);
+		VERTEX.x += d * dot(vec2(rg_wind.x, rg_wind.y), vec2(right.x, right.z)) / sc;
+	}
 	MODELVIEW_MATRIX = VIEW_MATRIX * mat4(vec4(right * sc, 0.0), vec4(0.0, sc, 0.0, 0.0), vec4(front * sc, 0.0), vec4(root, 1.0));
 	MODELVIEW_NORMAL_MATRIX = mat3(MODELVIEW_MATRIX);
 }

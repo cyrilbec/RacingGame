@@ -223,6 +223,8 @@ internal sealed partial class VegetationField : Node3D
             impostor.SetShaderParameter("atlas_tex", GD.Load<Texture2D>($"{atlas}.png"));
             impostor.SetShaderParameter("atlas_n_tex", GD.Load<Texture2D>($"{atlas}_n.png"));
             impostor.SetShaderParameter("use_hash", RenderQualitySettings.Has(RenderFeature.AlphaHash));
+            impostor.SetShaderParameter("wind", RenderQualitySettings.Has(RenderFeature.WindImpostors));
+            impostor.SetShaderParameter("height_m", height);
             meshes[Impostor] = new QuadMesh { Size = new Vector2(impostorSize, impostorSize), CenterOffset = new Vector3(0f, impostorSize * 0.5f, 0f), Material = impostor };
             return new Model { Species = species, Meshes = meshes, HeightM = height, CrownRadiusM = crown, ImpostorSizeM = impostorSize };
         }
@@ -432,6 +434,30 @@ internal sealed partial class VegetationField : Node3D
         global::Godot.Collections.Dictionary stats = new() { ["arbres"] = TreeCount, ["noeuds"] = MultiMeshCount };
         foreach ((string key, int value) in _counts) stats[key] = value;
         return stats;
+    }
+
+    /// <summary>
+    /// Pour le contrôle : uniformes de vent posés. <c>arbres</c> et <c>imposteurs</c> comptent les matériaux, <c>arbres_vent</c> et
+    /// <c>imposteurs_vent</c> ceux dont <c>wind</c> est vrai (suit WindTrees et WindImpostors), <c>hauteur_ok</c> ceux dont <c>height_m</c> est positif.
+    /// </summary>
+    public global::Godot.Collections.Dictionary WindUniforms()
+    {
+        int trees = 0, treesOn = 0, imps = 0, impsOn = 0, heights = 0;
+        foreach (ShaderMaterial material in MaterialCache.Values)
+        {
+            trees++;
+            if (material.GetShaderParameter("wind").AsBool()) treesOn++;
+            if (material.GetShaderParameter("height_m").AsSingle() > 0f) heights++;
+        }
+        HashSet<Material> seen = [];
+        foreach (Group group in _groups)
+        {
+            if (group.Nodes[Impostor].Multimesh.Mesh is not QuadMesh { Material: ShaderMaterial quad } || !seen.Add(quad)) continue;
+            imps++;
+            if (quad.GetShaderParameter("wind").AsBool()) impsOn++;
+            if (quad.GetShaderParameter("height_m").AsSingle() > 0f) heights++;
+        }
+        return new() { ["arbres"] = trees, ["arbres_vent"] = treesOn, ["imposteurs"] = imps, ["imposteurs_vent"] = impsOn, ["hauteur_ok"] = heights };
     }
 
     /// <summary>Pour le contrôle : un <c>Vector3(x, rayon, z)</c> par arbre posé (rayon de couronne mis à l'échelle).</summary>

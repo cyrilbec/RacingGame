@@ -19,17 +19,11 @@ uniform float backlight_scale = 0.45;
 uniform float alpha_mip_scale = 0.25;
 // Alpha rejeté sous ce seuil, sans trame (0 : rien ne change).
 uniform float alpha_floor : hint_range(0.0, 0.45) = 0.0;
-uniform vec2 wind_dir = vec2(0.707, -0.707);
-uniform float sway_amp = 0.15;
+
+#include "res://Track/Wind.gdshaderinc"
 
 varying float fade;
 varying float outgoing;
-
-float hash12(vec2 p) {
-	vec3 p3 = fract(vec3(p.xyx) * 0.1031);
-	p3 += dot(p3, p3.yzx + 33.33);
-	return fract((p3.x + p3.y) * p3.z);
-}
 
 float bayer4(vec2 frag) {
 	ivec2 p = ivec2(frag) & ivec2(3);
@@ -42,13 +36,19 @@ void vertex() {
 	fade = INSTANCE_CUSTOM.x;
 	outgoing = INSTANCE_CUSTOM.y;
 	if (wind) {
-		// Ancrage en repère modèle : le pied reste fixe, la cime bouge le plus.
-		float a = clamp(VERTEX.y / height_m, 0.0, 1.0);
-		a *= a;
-		vec3 root = MODEL_MATRIX[3].xyz;
-		float phase = hash12(floor(root.xz / 6.0)) * TAU;
-		vec3 sway = vec3(wind_dir.x, 0.0, wind_dir.y) * sway_amp * a * sin(TIME * 1.1 + phase);
-		VERTEX += inverse(mat3(MODEL_MATRIX)) * sway;
+		// Tronc : le pied reste fixe, la cime se penche et oscille (Wind.gdshaderinc). L'écorce suit sans frémir.
+		vec3 foot = MODEL_MATRIX[3].xyz;
+		float sc = length(MODEL_MATRIX[1].xyz);
+		float y = VERTEX.y * sc;
+		float d = rgw_trunk(foot, y, height_m * sc, TIME);
+		vec3 move = vec3(rg_wind.x, 0.0, rg_wind.y) * d;
+		move.y -= d * d / (2.0 * max(y, 1.0));
+		if (leaf) {
+			vec3 world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+			float dist = length(INV_VIEW_MATRIX[3].xyz - world);
+			move += normalize(mat3(MODEL_MATRIX) * NORMAL) * rgw_leaf(foot, world, dist, TIME);
+		}
+		VERTEX += inverse(mat3(MODEL_MATRIX)) * move;
 	}
 }
 
