@@ -44,6 +44,7 @@ Objectif : le client Unreal atteint le niveau de Godot fonction par fonction (HU
 - Prompt 05 : M_RgCarTire (déplacement de sommets), FRacingCarTires (géométrie mesurée envoyée par rg_host_set_tire_geometry, forme publiée appliquée, interrupteur rg.TireDeformation), FRacingCarKeychain (peluche et ficelle depuis view.keychain, keychain.json écrit par l'import), description lue par RacingVehicleScene ; non vérifié (mode rapide, aucun build ni import Unreal) : couleurs de poils de la peluche non reprises, matériaux à regénérer (build-materials), import à relancer.
 - Prompt 06 : textures d'herbe écrasée et d'ornières relues par révision (FRacingGroundFields, interrupteur rg.GroundFields), brins couchés ou arrachés (M_RgGrassBlade), sol (M_RgGroundSimple : herbe couchée, terre à nu, ornières en teinte et normale) ; écart : bas-côtés (Verge) non portés, la carte n'est ni publiée par la description ni exportée (SceneRules.BuildVergeMap) : contrat à ajouter (plan 72/76) ; sans relief procédural ni parallaxe de SoilGround ; non vérifié (aucun build ni matériau Unreal).
 - Prompt 07 : abri de pluie (camera_sheltered01 coupe ARacingRain), bord de piste (ARacingTrackside, import rg_trackside_import.py, LOD0, rg.Trackside), rubans (ARacingRibbons, M_RgRibbon, rg.Ribbons ; la description publie meshWidth et lift en plus, JSON v1 additif) ; écarts : débris et billes non portés (RoadScatter, ScatterHash non exporté par la DLL : contrat à ajouter), teinte par instance, eau et normale des rubans non portées ; non vérifié (aucun build, import ni matériau Unreal).
+- Prompt 08 : torse et tête lus dans view.driver (plus d'intégration locale du harnais, tête renvoyée à l'hôte par les ancrages), mouvements de vue à l'intensité de l'hôte, rétroviseurs réglés par view.view.mirrors (gauche, droit, central, écran) ; filet de vitre resté local (non publié). Non compilé ni testé (mode rapide).
 
 ## Prompts
 
@@ -58,6 +59,6 @@ Objectif : le client Unreal atteint le niveau de Godot fonction par fonction (HU
 - [Prompt 05 — Déformation des pneus et porte-clés](prompt-05.md) — Fait — dépend de 02, 13, 14 — essai en jeu
 - [Prompt 06 — Herbe écrasée, ornières et bas-côtés](prompt-06.md) — Fait — dépend de 02 — essai en jeu
 - [Prompt 07 — Bord de piste, débris, rubans, abri de pluie](prompt-07.md) — Fait — dépend de 02 — essai en jeu
-- [Prompt 08 — Tête, mouvements de vue et rétroviseurs](prompt-08.md) — À faire — dépend de 02 — essai en jeu
+- [Prompt 08 — Tête, mouvements de vue et rétroviseurs](prompt-08.md) — Fait — dépend de 02 — essai en jeu
 - [Prompt 09 — Adversaires : surface et dégâts](prompt-09.md) — À faire — dépend de 02 — essai en jeu
 - [Prompt 10 — Finalisation](prompt-10.md) — À faire — dépend de 03, 04, 05, 06, 07, 08, 09, 11, 12, 13, 14
