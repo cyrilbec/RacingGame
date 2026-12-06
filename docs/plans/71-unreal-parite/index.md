@@ -31,7 +31,7 @@ Objectif : le client Unreal atteint le niveau de Godot fonction par fonction (HU
 
 ## Acquis
 
-- Aucun prompt fait pour l'instant.
+- Prompt 01 : FrameView 12 (DriverMotionView, ViewSettingsView, KeychainView, OpponentExtras surface seule, CameraSheltered01), API 16 (32 exports, rg_host_copy_ffb_telemetry vide), 5 scénarios en échec sur valeur ; peluche = état du pendule ; assertion kind 2 devient kind 4.
 
 ## Prompts
 
