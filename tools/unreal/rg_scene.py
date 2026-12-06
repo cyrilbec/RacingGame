@@ -77,8 +77,31 @@ def describe_stage(stage_id):
 
 
 def describe_vehicle(vehicle_id):
-    """Racine véhicule : driverEye, steeringPivot, wheelNodes, groups, paintRoles, targetDimensions, steeringWheelGroup, nodes."""
+    """Racine véhicule : driverEye, steeringPivot, wheelNodes, groups, paintRoles, targetDimensions, steeringWheelGroup, nodes,
+    keychain ({enabled, model}), tireDeformation ({enabled, tireMeshes}) ; JSON v1, champs ajoutés (plan 71, prompt 14)."""
     return _describe("rg_content_describe_vehicle", "--describe-vehicle", vehicle_id)
+
+
+def _vehicle_block(description, key):
+    if key not in description:
+        raise RuntimeError(f"description du véhicule sans '{key}' : DLL de l'hôte périmée (tools/native/publish-host.ps1)")
+    return description[key]
+
+
+def keychain(description):
+    """Peluche publiée : (modèle relatif au dossier de la voiture, ex. props/capybara_plush.glb) ou None si absente ou désactivée.
+
+    Le pivot du marqueur « Keychain » de model.tscn est dans description["nodes"] (chemin « Keychain » ou « Asset/Keychain », origine et axes
+    locaux en repère Godot du parent, mètres) : ne jamais relire model.tscn."""
+    block = _vehicle_block(description, "keychain")
+    return block["model"] if block["enabled"] and block["model"] else None
+
+
+def tire_meshes(description):
+    """Pneus déformés publiés : [avant gauche, avant droit, arrière gauche, arrière droit], chemins relatifs au groupe de roue ; None si désactivée."""
+    block = _vehicle_block(description, "tireDeformation")
+    meshes = block["tireMeshes"]
+    return [meshes["frontLeft"], meshes["frontRight"], meshes["rearLeft"], meshes["rearRight"]] if block["enabled"] and meshes else None
 
 
 def godot_position(iso):

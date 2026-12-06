@@ -100,6 +100,12 @@ public readonly record struct VehicleNode(string Path, bool Placed, Vector3 Axis
 /// <summary>Réglages de la peinture (<c>visual.paint</c>).</summary>
 public readonly record struct VehiclePaintLook(float FlakeAmount, Vector3 FlipColor, float FlipAmount, float Clearcoat);
 
+/// <summary>Peluche du rétroviseur (<c>visual.keychain</c>) : activée si la clé ne la désactive pas et nomme un modèle (chemin relatif au dossier de la voiture).</summary>
+public readonly record struct VehicleKeychainLook(bool Enabled, string? Model);
+
+/// <summary>Déformation des pneus (<c>visual.tireDeformation</c>) : activée si la clé ne la désactive pas et nomme les quatre pneus (avant gauche, avant droit, arrière gauche, arrière droit ; chemins relatifs au groupe de roue).</summary>
+public readonly record struct VehicleTireDeformationLook(bool Enabled, IReadOnlyList<string?>? TireMeshes);
+
 /// <summary>Description statique d'un véhicule : nœuds de <c>model.tscn</c> (repère ISO, mètres) et réglages visuels du manifeste.</summary>
 public sealed class VehicleSceneDescription
 {
@@ -118,6 +124,9 @@ public sealed class VehicleSceneDescription
     public required IReadOnlyList<string> Groups { get; init; }
     public required IReadOnlyDictionary<string, string[]> PaintRoles { get; init; }
     public required VehiclePaintLook SurfaceSettings { get; init; }
+    /// <summary>Complément du plan 71 (prompt 14) : absent du manifeste, désactivé.</summary>
+    public VehicleKeychainLook Keychain { get; init; } = new(false, null);
+    public VehicleTireDeformationLook TireDeformation { get; init; } = new(false, null);
 
     public static VehicleSceneDescription Describe(IContentStore store, string vehicleId)
     {
@@ -132,6 +141,8 @@ public sealed class VehicleSceneDescription
 
         Dictionary<string, string[]> roles = [];
         VehiclePaintLook paint = new(0.6f, Vector3.One, 0f, 1f);
+        VehicleKeychainLook keychain = new(false, null);
+        VehicleTireDeformationLook tires = new(false, null);
         using (Stream stream = store.OpenRead(manifestPath))
         using (JsonDocument document = JsonDocument.Parse(stream))
             if (document.RootElement.TryGetProperty("visual", out JsonElement visual))
@@ -139,6 +150,8 @@ public sealed class VehicleSceneDescription
                 if (visual.TryGetProperty("materials", out JsonElement materials))
                     foreach (JsonProperty role in materials.EnumerateObject())
                         roles[role.Name] = [.. role.Value.EnumerateArray().Select(item => item.GetString() ?? "")];
+                keychain = ReadKeychain(visual);
+                tires = ReadTireDeformation(visual);
                 if (visual.TryGetProperty("paint", out JsonElement block))
                 {
                     Vector3 flip = Vector3.One;
@@ -164,7 +177,28 @@ public sealed class VehicleSceneDescription
             Groups = [.. scene.Nodes.SelectMany(n => n.Groups).Distinct(StringComparer.Ordinal)],
             PaintRoles = roles,
             SurfaceSettings = paint,
+            Keychain = keychain,
+            TireDeformation = tires,
         };
+    }
+
+    /// <summary>Même règle que <c>VehicleVisualConfiguration.KeychainEnabled</c> : <c>enabled</c> (vrai par défaut) et un modèle nommé.</summary>
+    private static VehicleKeychainLook ReadKeychain(JsonElement visual)
+    {
+        if (!visual.TryGetProperty("keychain", out JsonElement block) || block.ValueKind != JsonValueKind.Object) return new(false, null);
+        string? model = block.TryGetProperty("model", out JsonElement m) && m.ValueKind == JsonValueKind.String ? m.GetString() : null;
+        bool enabled = !block.TryGetProperty("enabled", out JsonElement e) || e.ValueKind != JsonValueKind.False;
+        return enabled && model is not null ? new(true, model) : new(false, null);
+    }
+
+    /// <summary>Même règle que le bloc <c>TireDeformation</c> de la session : <c>enabled</c> (vrai par défaut) et les quatre pneus nommés.</summary>
+    private static VehicleTireDeformationLook ReadTireDeformation(JsonElement visual)
+    {
+        if (!visual.TryGetProperty("tireDeformation", out JsonElement block) || block.ValueKind != JsonValueKind.Object) return new(false, null);
+        bool enabled = !block.TryGetProperty("enabled", out JsonElement e) || e.ValueKind != JsonValueKind.False;
+        if (!enabled || !block.TryGetProperty("tireMeshes", out JsonElement meshes) || meshes.ValueKind != JsonValueKind.Object) return new(false, null);
+        string? Mesh(string key) => meshes.TryGetProperty(key, out JsonElement v) && v.ValueKind == JsonValueKind.String ? v.GetString() : null;
+        return new(true, [Mesh("frontLeft"), Mesh("frontRight"), Mesh("rearLeft"), Mesh("rearRight")]);
     }
 
     /// <summary>Clé <c>Vector3(x, y, z)</c> de la racine ; nul si absente ou incomplète.</summary>

@@ -123,15 +123,14 @@ def vehicle_glb(vehicle):
 
 
 def import_keychain(vehicle):
-    """Peluche de la voiture (visual.keychain de vehicle.json, chemin relatif au dossier de la voiture) ; rien si absente ou désactivée.
+    """Peluche de la voiture (keychain de la description publiée par l'hôte, rg_scene.describe_vehicle ; chemin relatif au dossier de la voiture) ; rien si absente ou désactivée.
 
     Dossier d'import hors de Vehicles/ : vehicle_static_meshes et check_vehicle ne le parcourent pas. Retourne le dossier ou None."""
     folder = os.path.join(CONTENT, "vehicles", vehicle)
-    with open(os.path.join(folder, "vehicle.json"), encoding="utf-8") as f:
-        keychain = json.load(f)["visual"].get("keychain")
-    if not keychain or not keychain.get("enabled"):
+    model = rg_scene.keychain(rg_scene.describe_vehicle(vehicle))
+    if model is None:
         return None
-    glb = os.path.join(folder, keychain["model"])
+    glb = os.path.join(folder, model)
     destination = f"/Game/Imported/VehicleProps/{vehicle}/{os.path.splitext(os.path.basename(glb))[0]}"
     paths = import_glb(glb, destination, object_pipelines())
     log(f"keychain {vehicle} : {len(paths)} objets")
