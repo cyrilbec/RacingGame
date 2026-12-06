@@ -18,7 +18,7 @@ Un appel est valide depuis un seul thread, celui du moteur. Les exports `rg_host
 
 - `rg_frame_view` (rempli par `rg_host_tick`, `version` = `RG_FRAME_VIEW_VERSION`) : tout ce qui varie par image : caisse, roues, pneus, tableau, dégâts, balais, caméra, météo, rejeu, entrées, adversaires (31 au plus), projections, `hud`, `dash_screen`, `effects`, `view`. Les structures sont à alignement de 4 octets.
 - Tampons de l'hôte : traces de pneus (`rg_skid_point`, vidées à chaque tick), superposition de route (`rg_road_overlay_info`, maillage et textures de gomme et d'eau, champs d'herbe et d'ornières), eau du pare-brise (`rg_windscreen_water`), repère de route (`rg_host_road_frame`).
-- `rg_session_info` : véhicule et adversaires (noeuds de roue, volant, apparition, rayons, voies), spéciale (longueur, départ, arrivée, points de passage). `rg_vehicle_visual_info` (joueur = 0, adversaires = 1 à n) : noeuds du modèle, habitacle, limites des écrans de bord, géométrie de pose.
+- `rg_session_info` : véhicule et adversaires (noeuds de roue, volant, apparition, rayons, voies), spéciale (longueur, départ, arrivée, points de passage), `last_replay_path` (chemin de la copie du dernier essai enregistré, écrite à l'arrêt de l'hôte ; un essai de 30 s simulées au moins est enregistré ; à lire seulement si `struct_size` le couvre). `rg_vehicle_visual_info` (joueur = 0, adversaires = 1 à n) : noeuds du modèle, habitacle, limites des écrans de bord, géométrie de pose.
 - Un champ ajouté l'est en fin de structure ; la lecture d'une structure à taille variable teste `struct_size`.
 
 ## Descriptions de scène

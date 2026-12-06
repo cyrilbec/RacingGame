@@ -84,7 +84,7 @@ public sealed partial class GameHost
         _controls.Arbiter = _pause;
         _composed = composed;
         _info = SessionInfoBuilder.Build(_definition, in _specs, _fuelDensityKgPerLiter, composed.StaticSagMeters, composed.Spawn, _coordinates, _stageId, _stage,
-            composed.Rubber, composed.Water, _conditions, _store);
+            composed.Rubber, composed.Water, _conditions, _store) with { LastReplayPath = Path.Combine(ReplayDirectory, LastReplayName) };
         _cameraDirector.ConfigureRoad(_info.Stage.RoadFrameAt, _info.Stage.RoadLengthMeters, _info.Stage.StartStation, _coordinates);
         if (_opponentVehicles.Count > 0)
         {

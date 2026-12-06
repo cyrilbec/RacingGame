@@ -12,7 +12,7 @@
 
 #include "rg_frame_view.h"
 
-#define RG_API_VERSION 17
+#define RG_API_VERSION 18
 
 #define RG_EVENT_ACTION            0
 #define RG_EVENT_NOTICE            1
@@ -117,16 +117,17 @@ typedef struct rg_session_info {
     rg_stage_info stage;
     int32_t opponent_count;
     const rg_vehicle_info* opponents;
+    const char* last_replay_path;    /* API 18 : copie du dernier essai enregistre (last.rgreplay), ecrite a l'arret de l'hote ; NULL si absent ; lire seulement si struct_size le couvre */
 } rg_session_info;
 
 /* Tailles relevees par le scenario « natif : informations de session » (miroirs C#, plateforme 64 bits). */
 #if INTPTR_MAX == INT64_MAX
 #  ifdef __cplusplus
 static_assert(sizeof(rg_vehicle_info) == 144, "rg_vehicle_info");
-static_assert(sizeof(rg_session_info) == 200, "rg_session_info");
+static_assert(sizeof(rg_session_info) == 208, "rg_session_info");
 #  else
 _Static_assert(sizeof(rg_vehicle_info) == 144, "rg_vehicle_info");
-_Static_assert(sizeof(rg_session_info) == 200, "rg_session_info");
+_Static_assert(sizeof(rg_session_info) == 208, "rg_session_info");
 #  endif
 #endif
 

@@ -871,11 +871,13 @@
    "famille": "rejeu",
    "fonction": "retrouver le fichier du rejeu enregistré de la partie pour le rejouer",
    "source": "session_info",
-   "lectures": [],
+   "lectures": [
+    "last_replay_path"
+   ],
    "controle": "present",
    "partie": "sec",
    "plan": null,
-   "manque": "chemin du rejeu enregistré : aucune donnée de l'API (le client ne cherche pas dans le dossier utilisateur)"
+   "manque": null
   },
   {
    "id": "rejeu.cameras",

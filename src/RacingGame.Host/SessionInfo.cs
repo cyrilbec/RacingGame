@@ -13,6 +13,9 @@ public sealed record SessionInfo(VehicleInfo Vehicle, StageInfo Stage, Condition
 
     /// <summary>Description statique de la spéciale (matériaux, aspect, passages couverts, placement) ; lue une fois après la création.</summary>
     public StageSceneInfo? StageScene { get; init; }
+
+    /// <summary>Chemin de la copie du dernier essai enregistré (<c>last.rgreplay</c>), écrite en tâche de fond à l'arrêt de l'hôte ; null hors partie enregistrée.</summary>
+    public string? LastReplayPath { get; init; }
 }
 
 /// <summary>Spéciale de la session : identité, parcours, maillage de la superposition et grilles de gomme et d'eau.</summary>
