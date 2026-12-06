@@ -295,6 +295,9 @@ internal static class FrontiereClientScenarios
         string[] files = Directory.GetFiles(clientDirectory, "*.cs", SearchOption.AllDirectories)
             .Where(f => !f.Replace('\\', '/').Contains("/obj/") && !f.Replace('\\', '/').Contains("/bin/")).ToArray();
         string text = string.Join('\n', files.Select(File.ReadAllText));
+        // Une variable (alias) ne vaut que dans son groupe : fichiers d'une même classe partielle (même dossier, même nom avant le premier point),
+        // jamais d'un nom de variable commun à deux types dans deux classes sans lien. Le chemin entier depuis le bloc se cherche partout.
+        string[] groups = [.. files.GroupBy(f => Path.GetDirectoryName(f) + "/" + Path.GetFileName(f).Split('.')[0]).Select(g => string.Join('\n', g.Select(File.ReadAllText)))];
         List<string> neverWritten = [], neverRead = [], staleExceptions = [];
         HashSet<string> seen = [];
         foreach (Leaf leaf in Leaves(typeof(FrameView)))
@@ -303,7 +306,7 @@ internal static class FrontiereClientScenarios
             bool written = Leaves(typeof(FrameView)).Where(l => l.Path == leaf.Path).Any(l => played.Views.Any(v => NonZero(in v, l)));
             if (!written && !ZeroAllowed.ContainsKey(leaf.Path) && !Marginal.ContainsKey(leaf.Path)) neverWritten.Add(leaf.Path);
             if (written && ZeroAllowed.ContainsKey(leaf.Path)) staleExceptions.Add(leaf.Path + " (écrit : retirer l'exception d'écriture)");
-            bool read = leaf.Segments.Length == 1 || IsRead(text, leaf) || (Accessors.TryGetValue(leaf.Path, out string[]? alternatives) && alternatives.Any(a => IsRead(text, leaf with { Segments = a.Split('.') })));
+            bool read = leaf.Segments.Length == 1 || IsReadScoped(text, groups, leaf) || (Accessors.TryGetValue(leaf.Path, out string[]? alternatives) && alternatives.Any(a => IsReadScoped(text, groups, leaf with { Segments = a.Split('.') })));
             if (!read && !ReadElsewhere.ContainsKey(leaf.Path)) neverRead.Add(leaf.Path);
         }
         Require(neverWritten.Count == 0, $"{neverWritten.Count} champ(s) jamais écrit(s) par l'hôte : {string.Join(", ", neverWritten)}");
@@ -341,7 +344,7 @@ internal static class FrontiereClientScenarios
 
     /// <summary>Tables d'exceptions, lues par « contrat d'hôte : aucune exception sans plan » (plan 77).</summary>
     internal static IEnumerable<(string Table, IReadOnlyDictionary<string, string> Entries)> ExceptionTables() =>
-        [(nameof(ReadElsewhere), ReadElsewhere), (nameof(ZeroAllowed), ZeroAllowed)];
+        [(nameof(ReadElsewhere), ReadElsewhere), (nameof(ZeroAllowed), ZeroAllowed), (nameof(FrontiereUnrealScenarios.UnrealNotRead), FrontiereUnrealScenarios.UnrealNotRead)];
 
     // Champs lus hors du client : chemin depuis le bloc, raison. Vide (plan 72) : chaque champ de la vue est lu par le client Godot.
     internal static readonly Dictionary<string, string> ReadElsewhere = new();
@@ -413,6 +416,10 @@ internal static class FrontiereClientScenarios
     // Type d'un niveau du chemin : l'élément pour un tableau en ligne.
     private static Type Element(Type type) =>
         type.GetCustomAttribute<InlineArrayAttribute>() is not null ? type.GetFields(BindingFlags.NonPublic | BindingFlags.Instance)[0].FieldType : type;
+
+    /// <summary>Chemin entier lu quelque part, ou variable du type du niveau lue dans un groupe de fichiers.</summary>
+    internal static bool IsReadScoped(string all, string[] groups, Leaf leaf) =>
+        Regex.IsMatch(all, Pattern(leaf.Segments)) || groups.Any(group => IsRead(group, leaf));
 
     /// <summary>
     /// Lecture d'un champ par le code du client (variables et champs d'une classe partielle comptés sur l'ensemble des fichiers) : le chemin entier depuis le bloc (<c>view.Wheels[i].Hub</c>), ou, depuis un niveau du chemin,

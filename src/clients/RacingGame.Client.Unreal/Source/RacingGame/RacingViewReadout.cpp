@@ -40,6 +40,26 @@ namespace
 		}
 		UE_LOG(LogRacingHost, Log, TEXT("RG_VIEW brume %d bouffee(s), voiture emettrice de la premiere %d"), View->spray_puff_count,
 			View->spray_puff_count > 0 ? View->spray_puffs.items[0].car : -1);
+		// Autres grandeurs brutes de la vue (aucune règle : valeurs publiées par l'hôte, lues telles quelles) : le contrôle « champs consommés (Unreal) » les exige lues.
+		UE_LOG(LogRacingHost, Log, TEXT("RG_VIEW dynamique regime %.0f tr/min, postcombustion %d, feu stop %d, vitesse caisse %.2f %.2f %.2f m/s, braquage roue 0 %.3f rad"),
+			View->dynamics.engine_rpm, View->dynamics.backfire_active, View->dynamics.brake_light_on,
+			View->dynamics.motion.velocity.x, View->dynamics.motion.velocity.y, View->dynamics.motion.velocity.z, View->wheels.items[0].steer_radians);
+		UE_LOG(LogRacingHost, Log, TEXT("RG_VIEW camera libre vol %d, distance %.2f m, elevation %.1f deg, pivot %.2f %.2f %.2f ; retroviseur 0 personnalise %d, mouvement de vue %.0f %%"),
+			View->camera.free_flying, View->camera.free_distance_meters, View->camera.free_elevation_degrees,
+			View->camera.free_pivot.x, View->camera.free_pivot.y, View->camera.free_pivot.z, View->view.mirrors.items[0].custom, View->view.view_motion_percent);
+		UE_LOG(LogRacingHost, Log, TEXT("RG_VIEW ciel pluie %.2f mm/h, couverture %.2f, soleil %.2f, ambiance %.2f (%.2f %.2f %.2f %.2f), fond %.2f, brouillard %.2f %.2f %.2f %.2f (ciel %.2f), reglage %d, traits de pluie %.2f m"),
+			View->weather.rain_rate_mm_per_hour, View->weather.cloud_cover01, View->weather.look.sun_energy, View->weather.look.ambient_energy,
+			View->weather.look.ambient_color.x, View->weather.look.ambient_color.y, View->weather.look.ambient_color.z, View->weather.look.ambient_color.w,
+			View->weather.look.background_energy, View->weather.look.fog_color.x, View->weather.look.fog_color.y, View->weather.look.fog_color.z,
+			View->weather.look.fog_color.w, View->weather.look.fog_sky_affect, View->weather.look.adjustment_enabled, View->weather_fx.rain_streak_meters);
+		UE_LOG(LogRacingHost, Log, TEXT("RG_VIEW divers avancement du rejeu %.2f, direction %.3f, lots FFB hors budget %d, film d'eau gains pluie %.3f ecoulement %.3f fusion %.3f, billes %d debris %d pavés %d"),
+			View->replay.stage_progress, View->inputs.steering01, View->ffb.over_budget_batches, View->surface.water_film.rain_gain,
+			View->surface.water_film.flow_gain, View->surface.water_film.merge_gain, View->scatter.marble_count, View->scatter.debris_count, View->scatter.chunk_count);
+		UE_LOG(LogRacingHost, Log, TEXT("RG_VIEW ecran %d pages, case 0 '%hs' %.2f (%d) ; emissions roue 0 surface %d ; apparitions herbe %d feuilles %d mottes %d, brume %d ; style taille %.3f herbe %.4f kg"),
+			View->dash_screen.page_count, reinterpret_cast<const char*>(View->dash_screen.slots.items[0].text.items), View->dash_screen.slots.items[0].value,
+			View->dash_screen.slots.items[0].present, View->tyres.emissions.items[0].surface, View->effects.spawns.items[0].grass,
+			View->effects.spawns.items[0].sheets, View->effects.spawns.items[0].clods, View->effects.spray_puff_spawn,
+			View->effects.styles.items[0].size_meters, View->effects.styles.items[0].grass_grain_kg);
 	}
 
 	FAutoConsoleCommandWithWorld CmdViewReadout(TEXT("rg.ViewReadout"), TEXT("Journalise les grandeurs brutes de la vue (rapport, chrono, meteo, pneus, emissions, gerbe)."),
