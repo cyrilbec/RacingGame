@@ -35,10 +35,12 @@ Objectif : contrôles qui empêchent une règle de revenir dans Unreal ou l'impo
 
 - Prompt 03 : `TyresPublisher`, `WeatherPublisher` (`Sources` : chronologie, eau, route, compose, vent), `SprayPublisher` et `OpponentPublisher` (Fill puis PublishExtras) sous `IFramePublisher` ; un seul point d'appel dans `Tick` (boucle sur `_framePublishers`, refaite à la composition) ; `FrameContext` porte le véhicule interpolé (`Player`), `AdvancedSeconds` et `StepSeconds`. Les adversaires publient leurs extras juste après la météo (avant surface et effets, qui ne les lisent pas) ; ordre des écritures par champ inchangé. Non exécuté : « frontière : équivalence » et banc (mode rapide).
 
+- Prompt 04 : `ARCHITECTURE.md` (règle, deux contrôles, publieurs, descriptions), section « Contrat d'adaptateur » de `portage-moteur.md` (API 18, FrameView 14), tableau d'historique des versions du README de l'hôte (14 à 18), `contrat-client.md` complété ; `check_plans.py` ignorait déjà `etudes` et l'étude `clients-affichage-seuls.html` est déjà suivie par git sur la branche de campagne. `check_docs.py` : mêmes 2 erreurs qu'avant (préexistantes : titre « Complément Unreal (plan 71) », `keychain.json` du README d'Unreal).
+
 ## Prompts
 
 - [Prompt 01 — Scénario « client Unreal sans règle »](prompt-01.md) — Fait
 - [Prompt 02 — Champs consommés par Unreal](prompt-02.md) — Fait — dépend de 01
 - [Prompt 03 — Publieurs existants sous IFramePublisher](prompt-03.md) — Fait — dépend de 01
-- [Prompt 04 — Documentation, contrat d'adaptateur, étude versionnée](prompt-04.md) — À faire — dépend de 02, 03
+- [Prompt 04 — Documentation, contrat d'adaptateur, étude versionnée](prompt-04.md) — Fait — dépend de 02, 03
 - [Prompt 05 — Finalisation](prompt-05.md) — À faire — dépend de 04
