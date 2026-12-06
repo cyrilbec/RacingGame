@@ -33,11 +33,11 @@ Objectif : Godot et Unreal ne voient l'hôte que par `RacingGame.Host.Contract` 
 
 ## Acquis
 
-- Aucun prompt fait pour l'instant.
+- Prompt 01 : inventaire mesuré (251 types : 120 D, 11 I, 18 S, 102 H ; membres, fuites, risques) dans contrat-inventaire.md.
 
 ## Prompts
 
-- [Prompt 01 — Inventaire mesuré et découpage du contrat](prompt-01.md) — À faire
+- [Prompt 01 — Inventaire mesuré et découpage du contrat](prompt-01.md) — Fait
 - [Prompt 02 — Scénarios « contrat d'hôte » (en échec)](prompt-02.md) — À faire — dépend de 01
 - [Prompt 03 — Contrat : projet, vues, événements, session](prompt-03.md) — À faire — dépend de 02
 - [Prompt 04 — Contrat : commandes, réglages, rejeu, contenu, création](prompt-04.md) — À faire — dépend de 03
