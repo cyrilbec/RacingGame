@@ -11,14 +11,16 @@ internal sealed class SurfacePublisher : IFramePublisher
     private const float FrontSpeedThresholdMps = 15f;
     private const float RainGain = 0.25f, FlowGain = 0.6f, MergeGain = 0.15f;
 
-    private float _spray, _front, _top, _dust, _wet, _bugs, _rubber;
+    private SurfaceLevels _levels;
+    private float _bugs, _rubber;
     private float _prevSpeed = float.NaN;
     private float _accelY;
     private bool _cleared;
 
     public void Reset()
     {
-        _spray = _front = _top = _dust = _wet = _bugs = _rubber = 0f;
+        _levels = default;
+        _bugs = _rubber = 0f;
         _prevSpeed = float.NaN;
         _accelY = 0f;
         _cleared = false;
@@ -42,8 +44,8 @@ internal sealed class SurfacePublisher : IFramePublisher
         _prevSpeed = signedSpeed;
 
         ref VehicleSurfaceView surface = ref view.Surface;
-        surface.Spray = _spray; surface.Front = _front; surface.Top = _top; surface.Wet = _wet;
-        surface.Dust = _dust; surface.Bugs = _bugs; surface.Rubber = _rubber;
+        surface.Spray = _levels.Spray; surface.Front = _levels.Front; surface.Top = _levels.Top; surface.Wet = _levels.Wet;
+        surface.Dust = _levels.Dust; surface.Bugs = _bugs; surface.Rubber = _rubber;
 
         ref readonly DamageWeights10 crush = ref view.Damage.CrushMeters;
         float scratch = MathF.Max(MathF.Max(Scratch(crush[0], crush[1], crush[2]), Scratch(crush[7], crush[5], crush[6])),
@@ -77,19 +79,9 @@ internal sealed class SurfacePublisher : IFramePublisher
                 }
             }
         float offShare = valid == 0 ? 0f : (float)off / valid;
-        float wetTrack = wetTarmac || rain > 0.05f ? 1f : 0f;
-
-        float d = speed * dt;
-        _spray = Math.Clamp(_spray + d * (1f / 300000f + offShare / 400f + wetTrack / 40000f), 0f, 1f);
-        _front = Math.Clamp(_front + d / 150000f, 0f, 1f);
-        _top = Math.Clamp(_top + d * offShare / 2000f - dt * rain / 600f, 0f, 1f);
-        _dust = Math.Clamp(_dust + d / 100000f, 0f, 1f);
+        _levels.Step(speed, rain, offShare, wetTarmac, dt);
         _bugs = IntegrateAbove(_bugs, signedSpeed, dt, 150000f, false);
         _rubber = IntegrateAbove(_rubber, signedSpeed, dt, 300000f, off > 0);
-
-        float target = Math.Clamp(rain * 1.5f + offShare * wetTrack * 0.5f, 0f, 1f);
-        float tau = target > _wet ? 20f : 180f / (1f + speed / 30f);
-        _wet = Math.Clamp(_wet + (target - _wet) * (1f - MathF.Exp(-dt / tau)), 0f, 1f);
     }
 
     private static float IntegrateAbove(float level, float speedMps, float dt, float divisor, bool blocked)
@@ -125,5 +117,28 @@ internal sealed class SurfacePublisher : IFramePublisher
             r = 1f; gr = Lerp(0.35f, 0.65f, t); b = Lerp(0.05f, 0.3f, t);
         }
         return new HudColorF { R = r, G = gr, B = b, Energy = 6f * g * g };
+    }
+}
+
+/// <summary>
+/// Niveaux lents de salissure et de mouillé d'un véhicule (gerbe, avant, dessus, poussière, mouillé), transcrits de <c>VehicleSurfaceState</c> :
+/// partagés entre le joueur (<see cref="SurfacePublisher"/>) et chaque adversaire (<see cref="OpponentPublisher"/>).
+/// </summary>
+internal struct SurfaceLevels
+{
+    public float Spray, Front, Top, Dust, Wet;
+
+    /// <param name="offShare">Part des roues hors bitume (0 à 1).</param>
+    public void Step(float speed, float rain, float offShare, bool wetTarmac, float dt)
+    {
+        float wetTrack = wetTarmac || rain > 0.05f ? 1f : 0f;
+        float d = speed * dt;
+        Spray = Math.Clamp(Spray + d * (1f / 300000f + offShare / 400f + wetTrack / 40000f), 0f, 1f);
+        Front = Math.Clamp(Front + d / 150000f, 0f, 1f);
+        Top = Math.Clamp(Top + d * offShare / 2000f - dt * rain / 600f, 0f, 1f);
+        Dust = Math.Clamp(Dust + d / 100000f, 0f, 1f);
+        float target = Math.Clamp(rain * 1.5f + offShare * wetTrack * 0.5f, 0f, 1f);
+        float tau = target > Wet ? 20f : 180f / (1f + speed / 30f);
+        Wet = Math.Clamp(Wet + (target - Wet) * (1f - MathF.Exp(-dt / tau)), 0f, 1f);
     }
 }

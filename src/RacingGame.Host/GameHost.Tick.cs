@@ -110,6 +110,7 @@ public sealed partial class GameHost
             _bodyMotion.Reset();
             _tires?.Reset();
             _opponentPublisher.Reset();
+            _driverPublisher.Reset();
             _sprayPublisher.Reset();
             _windscreen?.Reset();
             _surfacePublisher.Reset();
@@ -159,6 +160,8 @@ public sealed partial class GameHost
         _effectsPublisher.Publish(in context, ref view);
         _effectsPublisher.CopyTextures(_buffers);
         _cameraDirector.Publish(in context, ref view);
+        if (_userSettings is { } userSettings) _driverPublisher.Publish(in context, ref view, userSettings);
+        _opponentPublisher.PublishExtras(in context, ref view);
         _windscreen?.Step((float)Math.Clamp(_interpolator.AdvancedSeconds, 0d, .1d), view.Weather.RainRateMmPerHour,
             view.WindscreenSprayKgPerM2PerS, in view.Wipers, _bodyMotion);
     }

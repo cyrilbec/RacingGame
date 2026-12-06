@@ -333,14 +333,24 @@ internal static unsafe partial class Exports
         {
             NativeHost host = Resolve(handle);
             if (kind is < 0 or > 3) return ExportErrors.Fail(ExportErrors.Argument, $"kind {kind} inconnu.");
-            if (kind >= 2) return 0;   // herbe écrasée et ornières : publiées au prompt 02 du plan 71
-            StageInfo stage = host.Host.Info.Stage;
-            bool rubber = kind == 0;
-            if ((rubber ? stage.RubberTexture : stage.WaterTexture) is not { } texture) return 0;
-            int size = texture.Width * texture.Height * (texture.Format == HostTextureFormat.Rgb8 ? 3 : 1);
+            ReadOnlySpan<byte> source;
+            int size;
+            if (kind >= 2)
+            {
+                // Herbe écrasée (2) et ornières (3) : RGBA8 de HostBuffers.GroundFieldTexels².
+                source = kind == 2 ? host.Host.Buffers.GrassDamage : host.Host.Buffers.SoilRuts;
+                size = source.Length;
+            }
+            else
+            {
+                StageInfo stage = host.Host.Info.Stage;
+                bool rubber = kind == 0;
+                if ((rubber ? stage.RubberTexture : stage.WaterTexture) is not { } texture) return 0;
+                size = texture.Width * texture.Height * (texture.Format == HostTextureFormat.Rgb8 ? 3 : 1);
+                source = rubber ? host.Host.Buffers.RubberTexture : host.Host.Buffers.WaterTexture;
+            }
             if (destination == null && capacity == 0) return size;
             if (destination == null || capacity < size) return ExportErrors.Fail(ExportErrors.Argument, $"destination nulle ou capacité {capacity} inférieure à {size}.");
-            ReadOnlySpan<byte> source = rubber ? host.Host.Buffers.RubberTexture : host.Host.Buffers.WaterTexture;
             source[..size].CopyTo(new Span<byte>(destination, capacity));
             return size;
         }

@@ -14,7 +14,18 @@ internal static unsafe partial class Exports
             NativeHost host = Resolve(handle);
             if (capacity < 0 || (destination == null && capacity > 0) || count == null)
                 return ExportErrors.Fail(ExportErrors.Argument, $"destination ou compteur nul, ou capacité {capacity} invalide.");
-            *count = 0;   // vide jusqu'au prompt 02 du plan 71
+            ReadOnlySpan<HostFfbPoint> points = host.Host.Buffers.FfbTelemetry;
+            int copied = Math.Min(capacity, points.Length);
+            for (int i = 0; i < copied; i++)
+            {
+                HostFfbPoint p = points[i];
+                destination[i] = new RgFfbSample
+                {
+                    SentNormalized = p.SentNormalized, LateralNm = p.LateralNm, VerticalNm = p.VerticalNm,
+                    LongitudinalNm = p.LongitudinalNm, RawTorqueNm = p.RawTorqueNm, ProcessedTorqueNm = p.ProcessedTorqueNm,
+                };
+            }
+            *count = copied;
             return ExportErrors.Ok;
         }
         catch (Exception e)
