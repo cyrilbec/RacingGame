@@ -16,3 +16,13 @@ Lu par les prompts 05, 11 et 12. Ajouts purement additifs, en fin de structure ;
 ## Complément du prompt 14 : description du véhicule
 
 Champs ajoutés à la racine du JSON de `rg_content_describe_vehicle` (version 1 inchangée, ni `RG_API_VERSION` ni `FrameView.CurrentVersion` touchés) : `keychain` {`enabled`, `model`} et `tireDeformation` {`enabled`, `tireMeshes` {`frontLeft`, `frontRight`, `rearLeft`, `rearRight`}}, sources `visual.keychain` et `visual.tireDeformation`. Chemins de pneus relatifs au groupe de roue ; modèle relatif au dossier de la voiture. Pivot du marqueur « Keychain » : entrée de `nodes` (`Keychain` ou `Asset/Keychain`). Lu par le prompt 05 (`rg_scene.tire_meshes`, `rg_scene.keychain`).
+
+## Complément du prompt 06 : carte des bas-côtés (hôte)
+
+Publiée par l'hôte (`VergePublisher`, `Host/Presentation`), sans changer `RG_API_VERSION` ni `FrameView.CurrentVersion` : `rg_host_copy_road_texture` accepte les kinds 4 (R8 512², distance au bitume et aux vibreurs, 5 m sur 255, fenêtre de 128 m, 0 octet sans carte) et 5 (12 octets : float origine X, float origine Z, uint32 révision, 0 = pas de carte). Triangles : asphalte et vibreurs de la physique, mêmes filtres que Godot (pente, arête courte) ; uniquement pour `grass.style` = 2 (`GrassLayout.ReadStyle`). Fenêtre recentrée à 28 m du centre, construite hors du fil principal. Le client Godot garde son calcul local (`VergeField`) jusqu'au plan 76.
+
+## Reste à publier (plan 76, API 18, FrameView 14)
+
+Ces deux ajouts changent la taille de structures figées par des assertions (interdit hors version) ; ils ne sont pas faits ici.
+- Billes et débris : l'hôte doit publier les instances (pavés de 8 m, positions et teintes) calculées avec `ScatterHash` et l'index des triangles de la superposition ; Unreal ne fait que les instancier. Aujourd'hui seul Godot les calcule (`RoadScatter.cs`).
+- Dégâts des adversaires : `OpponentState` ne porte pas `VehiclePresentation.Damage` ; l'ajouter (poids de zone, roues cassées, aileron) puis l'étendre dans `rg_opponent_extra_view`, lu par `ARacingOpponentPawn` avec `FRacingCarDamage`.
