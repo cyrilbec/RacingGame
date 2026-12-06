@@ -35,6 +35,7 @@ Objectif : porter Road Atlanta à la qualité graphique maximale (pneus, murs, g
 - Prompt 05 : vibreurs à dents sur RATL_KERB (16 bandes, 928 m, stations 86 à 3931) ; RATL_KERB2 exclu ; kerbs.json et recette trackside créés ; ligne stage:road_atlanta à recaler au prompt 12 ; dents au volant à valider en jeu.
 - Prompt 02 : murs de pneus instanciés (clé `objects.tyreMaxCell` [0,30 ; 0,95], défaut inchangé) ; 28 093 instances `tyre`, 91,5 % des triangles retirés ; p02.lot.json à fusionner au prompt 12.
 - Prompt 07 : 56 patches et 70 taches (ribbons.json, dressing/road_atlanta_patches.json) ; clé `roadLook` et fragment p07.materials_look.json à fusionner au prompt 12 ; README à documenter.
+- Prompt 08 : 2803 buissons ajoutés (4479 arbres au total), 222 conifères en slash_pine ; pieds recalés sur les cartes de buissons ; alphaFloor 0,25 (repris de Long Beach, non mesuré) à fusionner au prompt 12.
 - Prompt 09 : fragment p09.materials_look.json (crepi 8, vehicule 3, vitrage 1, toile 1, metal 1) ; `support_objects` classé en toile (tentes), à trancher au prompt 12.
 
 ## Prompts
@@ -46,7 +47,7 @@ Objectif : porter Road Atlanta à la qualité graphique maximale (pneus, murs, g
 - [Prompt 05 — Vibreurs à dents](prompt-05.md) — Fait — dépend de 01 — vague 1, parallélisable — essai en jeu
 - [Prompt 06 — Herbe, gravier et terre](prompt-06.md) — Fait — dépend de 01 — vague 1, parallélisable
 - [Prompt 07 — Chaussée et voie des stands](prompt-07.md) — Fait — dépend de 01 — vague 1, parallélisable
-- [Prompt 08 — Buissons et conifères](prompt-08.md) — À faire — dépend de 01 — vague 1, parallélisable
+- [Prompt 08 — Buissons et conifères](prompt-08.md) — Fait — dépend de 01 — vague 1, parallélisable
 - [Prompt 09 — Bâtiments, véhicules et mobilier de bord](prompt-09.md) — Fait — dépend de 01 — vague 1, parallélisable
 - [Prompt 10 — Ponts et tunnel](prompt-10.md) — Fait — dépend de 01 — vague 1, parallélisable
 - [Prompt 11 — Public, camping et paddock](prompt-11.md) — À faire — dépend de 01 — vague 1, parallélisable
