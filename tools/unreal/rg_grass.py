@@ -176,7 +176,8 @@ BRUIT_HLSL = """struct FRgGrass
 """
 
 # Couleur d'un sommet de brin (GrassBlades.gdshader, vertex). at : position Godot (m) de la racine.
-COULEUR_HLSL = BRUIT_HLSL + """float2 at = float2(RootY, -RootX) * 0.01;
+COULEUR_HLSL = BRUIT_HLSL + maitres.FIELD_NOISE_HLSL + """float2 at = float2(RootY, -RootX) * 0.01;
+float2 world = at;
 float3 base = PlainColor;
 if (UseTexture > 0.5)
 {
@@ -197,10 +198,13 @@ soil *= 0.83 + 0.34 * (rg.Noise(at * 3.1 + 5.0) * 0.6 + rg.Noise(at * 8.7) * 0.4
 float3 tip = soil * (1.2 + 0.25 * Seed);
 tip = lerp(tip, float3(1.35, 1.15, 0.65) * min(dot(soil, float3(0.299, 0.587, 0.114)), 0.22), step(0.88, frac(Seed * 7.31 + UV.x * 3.17)));
 float3 col = lerp(soil * 0.85, tip, UV.y) * (0.9 + 0.2 * UV.x);
-return col * min(1.0, 0.3 / max(dot(col, float3(0.299, 0.587, 0.114)), 1e-3));"""
+col *= min(1.0, 0.3 / max(dot(col, float3(0.299, 0.587, 0.114)), 1e-3));
+""" + maitres.GRASS_DAMAGE_HLSL + """// Brin couché : plus clair et jauni (blade_color de GrassBlades.gdshader).
+float lay = damage.x * (0.8 + 0.2 * Seed);
+return lerp(col, col * float3(0.78, 0.72, 0.52), lay);"""
 
 # Déplacement d'un sommet (cm) : éclaircissement avec la distance, élargissement des survivantes, vent.
-DEPLACEMENT_HLSL = (BRUIT_HLSL + maitres.WIND_HLSL + """float3 root = float3(RootX, RootY, RootZ);
+DEPLACEMENT_HLSL = (BRUIT_HLSL + maitres.FIELD_NOISE_HLSL + maitres.WIND_HLSL + """float3 root = float3(RootX, RootY, RootZ);
 float3 offset = P - root;
 float2 at = float2(RootY, -RootX) * 0.01;
 float d = distance(root.xy, Eye.xy) * 0.01;
@@ -210,22 +214,31 @@ float fade = 1.0 - smoothstep(Radius * 0.72, Radius, d);
 float2 lateral = float2(CosS * Width.x - SinS * Width.y, SinS * Width.x + CosS * Width.y);
 offset.xy += lateral * (1.0 / sqrt(density) - 1.0);
 offset.z *= 0.65 + 0.7 * rg.Noise(at * 0.9 + 3.0);
-float size = keep * fade;
+float2 world = at;
+""" + maitres.GRASS_DAMAGE_HLSL + """// Brins arrachés avec la terre à nu ; couchés dans le sens du passage, sinon balancés (GrassBlades.gdshader).
+float uprooted = smoothstep(0.1, 0.55 + 0.4 * Seed, bare);
+float size = keep * fade * (1.0 - uprooted);
 offset *= size;
+float lay = damage.x * (0.8 + 0.2 * Seed);
+float2 dirGodot = damage.zw / max(length(damage.zw), 1e-3);
+float2 dirUnreal = float2(-dirGodot.y, dirGodot.x);
+float height = max(offset.z, 0.0);
+offset.xy += dirUnreal * height * lay * 0.95;
+offset.z = lerp(offset.z, offset.z * 0.12 + 0.4 * size, lay);
 if (WindOn > 0.5)
 {
     // Contrat-shader.md : (y/h)^2 q (0,02 + 0,10 r) (0,6 + 0,4 sin(2 pi 1,8 t + phi)) le long du vent publié.
     float2 foot = root.xy * 0.01;
     float r = rgw.R(foot, float2(SX, SY) * 0.01, U);
     float sway = saturate(U) * (0.02 + 0.10 * r) * (0.6 + 0.4 * sin(6.2831853 * 1.8 * Time + rgw.Phase(foot)));
-    offset.xy += float2(DX, DY) * sway * Along * Along * size * 100.0;
+    offset.xy += float2(DX, DY) * sway * Along * Along * size * (1.0 - lay) * 100.0;
 }
 else
 {
     float2 wind = float2(0.83, 0.55);
     float gust = rg.Noise(at * 0.13 - wind * Time * 0.8);
     float flutter = sin(Time * (2.6 + Seed * 1.7) + Seed * 40.0 + dot(at, wind) * 1.3);
-    float2 push = wind * (gust * gust * 0.04 + flutter * 0.006) * Along * Along * (1.0 - 0.6 * Wet) * size;
+    float2 push = wind * (gust * gust * 0.04 + flutter * 0.006) * Along * Along * (1.0 - lay) * (1.0 - 0.6 * Wet) * size;
     offset.xy += float2(-push.y, push.x) * 100.0;
 }
 if (WakeOn > 0.5 && WakeCount > 0.5 && size > 0.0 && d < 60.0)
@@ -260,13 +273,17 @@ def build_blade(m):
     rg.connect(uv, "", along, "")
     wetness = maitres.offroad_wetness(m, 0)
     texture = maitres.texture_object(m, "GroundTexture", maitres.BLANC, 150)
+    # Herbe écrasée de l'hôte (champ global rg_grass_damage côté Godot) ; fenêtre de taille 0 : brins intacts.
+    damage_tex = maitres.field_texture(m, "DamageTex", 2600)
+    damage_window = maitres.vector4(m, "DamageWindow", (0, 0, 0, 0.08), 2700)
 
     color = rg.custom(m, COULEUR_HLSL, FLOAT3,
                       [("UV", uv, ""), ("GroundU", ground_u, ""), ("GroundV", ground_v, ""), ("Seed", seed, ""), ("RootX", root_x, ""),
                        ("RootY", root_y, ""), ("Ground", texture, ""), ("UseTexture", maitres.scalar(m, "UseTexture", 1.0, 300), ""),
                        ("T", maitres.vector4(m, "UvScaleOffset", (1, 1, 0, 0), 400), ""),
                        ("Tint", maitres.vector3(m, "Tint", (1, 1, 1, 1), 550), ""),
-                       ("PlainColor", maitres.vector3(m, "PlainColor", (0.089, 0.133, 0.027, 1), 700), "")], x=-900, y=-900)
+                       ("PlainColor", maitres.vector3(m, "PlainColor", (0.089, 0.133, 0.027, 1), 700), ""),
+                       ("G", damage_tex, ""), ("GW", damage_window, "")], x=-900, y=-900)
     interpolated = rg.add(m, unreal.MaterialExpressionVertexInterpolator, -600, -900)
     rg.connect(color, "", interpolated, "")
 
@@ -287,7 +304,8 @@ def build_blade(m):
                         ("Time", rg.add(m, unreal.MaterialExpressionTime, -1700, 1600), ""),
                         ("DX", maitres.wind_param(m, "WindDirX", 1700), ""), ("DY", maitres.wind_param(m, "WindDirY", 1800), ""),
                         ("U", maitres.wind_param(m, "WindU", 1900), ""), ("SX", maitres.wind_param(m, "WindScrollX", 2000), ""),
-                        ("SY", maitres.wind_param(m, "WindScrollY", 2100), ""), ("WindOn", maitres.wind_param(m, "WindGrass", 2200), "")]
+                        ("SY", maitres.wind_param(m, "WindScrollY", 2100), ""), ("WindOn", maitres.wind_param(m, "WindGrass", 2200), ""),
+                        ("G", damage_tex, ""), ("GW", damage_window, "")]
                        + maitres.wake_inputs(m, 2300), x=-900, y=900)
 
     rg.connect_property(wet, "CouleurHumide", unreal.MaterialProperty.MP_BASE_COLOR)
@@ -304,7 +322,7 @@ def build_all():
     m = rg.create_material(MATERIAU, unreal.MaterialDomain.MD_SURFACE, maitres.DOSSIER)
     m.set_editor_property("used_with_instanced_static_meshes", True)
     build_blade(m)
-    return rg.finish(m) and maitres.verify(MATERIAU, ("GroundTexture", "UvScaleOffset", "Tint", "Eye", "Radius", "FarDensity"))
+    return rg.finish(m) and maitres.verify(MATERIAU, ("GroundTexture", "UvScaleOffset", "Tint", "Eye", "Radius", "FarDensity", "DamageTex", "DamageWindow"))
 
 
 # --- Import ----------------------------------------------------------------------------------------------------------

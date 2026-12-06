@@ -1,6 +1,8 @@
 #include "RacingGrass.h"
 
 #include "RacingRender.h"
+#include "RacingRoadSurface.h"
+#include "EngineUtils.h"
 #include "RacingRenderQuality.h"
 #include "Camera/PlayerCameraManager.h"
 #include "Components/InstancedStaticMeshComponent.h"
@@ -131,8 +133,14 @@ void ARacingGrass::Tick(float DeltaSeconds)
 	if (Density != CurrentDensity) SetDensity(Density);
 	if (PointsPerSide == 0) return;
 	const FVector Eye = Controller->PlayerCameraManager->GetCameraLocation();
+	if (!RoadSurface.IsValid())
+		for (TActorIterator<ARacingRoadSurface> It(GetWorld()); It; ++It) { RoadSurface = *It; break; }
 	for (UMaterialInstanceDynamic* Material : Materials)
-		if (Material) Material->SetVectorParameterValue(TEXT("Eye"), FLinearColor(float(Eye.X), float(Eye.Y), float(Eye.Z)));
+	{
+		if (!Material) continue;
+		Material->SetVectorParameterValue(TEXT("Eye"), FLinearColor(float(Eye.X), float(Eye.Y), float(Eye.Z)));
+		if (RoadSurface.IsValid()) RoadSurface->GetFields().Apply(Material, false);   // herbe couchée ou arrachée (champ de l'hôte)
+	}
 	const FVector2f At(float(Eye.Y * 0.01), float(-Eye.X * 0.01));
 	Release(At);
 	Build(At);

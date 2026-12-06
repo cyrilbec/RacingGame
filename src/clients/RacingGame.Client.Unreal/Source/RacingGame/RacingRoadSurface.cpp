@@ -4,7 +4,10 @@
 #include "RacingRender.h"
 #include "RacingRenderQuality.h"
 #include "rg_frame_view.h"
+#include "Components/StaticMeshComponent.h"
 #include "Engine/Texture2D.h"
+#include "EngineUtils.h"
+#include "Materials/Material.h"
 #include "ProceduralMeshComponent.h"
 #include "Engine/GameInstance.h"
 #include "Materials/MaterialInstanceDynamic.h"
@@ -62,7 +65,45 @@ void ARacingRoadSurface::Tick(float DeltaSeconds)
 	Textures.Update(*Host, *View, Overlay, DeltaSeconds);
 	if (Textures.Rubber) RubberTexture = Textures.Rubber;
 	if (Textures.Water) WaterTexture = Textures.Water;
+	// Herbe écrasée et ornières : relues par révision, posées sur le sol (les brins les lisent par GetFields).
+	Fields.Update(*Host, *View, DeltaSeconds);
+	if (Fields.Grass) GrassFieldTexture = Fields.Grass;
+	if (Fields.Ruts) RutFieldTexture = Fields.Ruts;
+	if (!bGroundBound) BindGround();
+	for (UMaterialInstanceDynamic* Material : GroundMaterials) Fields.Apply(Material, true);
 	WriteParameters(*View);
+}
+
+void ARacingRoadSurface::BindGround()
+{
+	bGroundBound = true;
+	UWorld* World = GetWorld();
+	if (!World) return;
+	TMap<UMaterialInterface*, UMaterialInstanceDynamic*> Bound;
+	int32 Slots = 0;
+	for (TActorIterator<AActor> It(World); It; ++It)
+	{
+		TArray<UStaticMeshComponent*> Meshes;
+		It->GetComponents<UStaticMeshComponent>(Meshes);
+		for (UStaticMeshComponent* Mesh : Meshes)
+		{
+			for (int32 Slot = 0; Slot < Mesh->GetNumMaterials(); ++Slot)
+			{
+				UMaterialInterface* Source = Mesh->GetMaterial(Slot);
+				const UMaterial* Master = Source ? Source->GetMaterial() : nullptr;
+				if (!Master || Master->GetName() != TEXT("M_RgGroundSimple")) continue;
+				UMaterialInstanceDynamic*& Instance = Bound.FindOrAdd(Source);
+				if (!Instance)
+				{
+					Instance = UMaterialInstanceDynamic::Create(Source, this);
+					GroundMaterials.Add(Instance);
+				}
+				Mesh->SetMaterial(Slot, Instance);
+				++Slots;
+			}
+		}
+	}
+	UE_LOG(LogRacingRender, Log, TEXT("RG_GROUND champs : %d materiau(x) de sol dynamique(s), %d emplacement(s)"), GroundMaterials.Num(), Slots);
 }
 
 void ARacingRoadSurface::WriteParameters(const rg_frame_view& View)
