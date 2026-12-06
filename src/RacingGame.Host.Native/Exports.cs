@@ -333,10 +333,17 @@ internal static unsafe partial class Exports
         try
         {
             NativeHost host = Resolve(handle);
-            if (kind is < 0 or > 5) return ExportErrors.Fail(ExportErrors.Argument, $"kind {kind} inconnu.");
+            if (kind is < 0 or > 6) return ExportErrors.Fail(ExportErrors.Argument, $"kind {kind} inconnu.");
             ReadOnlySpan<byte> source;
             int size;
-            if (kind >= 4)
+            if (kind == 6)
+            {
+                // Billes et débris posés par l'hôte : en-tête, table de pavés, transformations (format de ScatterPublisher) ; vide sans révision.
+                source = host.Host.Buffers.ScatterBlob;
+                size = source.Length;
+                if (size == 0) return 0;
+            }
+            else if (kind >= 4)
             {
                 // Bas-côtés : carte R8 (4) ou son état, 12 octets little endian : origine X, origine Y (float, m), révision (uint32) (5).
                 if (kind == 4)

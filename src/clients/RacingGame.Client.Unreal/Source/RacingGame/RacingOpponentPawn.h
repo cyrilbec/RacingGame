@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "GameFramework/Pawn.h"
 #include "RacingHostApi.h"
+#include "RacingCarDamage.h"
 #include "RacingOpponentPawn.generated.h"
 
 class URacingHostSubsystem;
@@ -40,6 +41,8 @@ private:
 	UPROPERTY() TObjectPtr<USceneComponent> Steering[4];
 	UPROPERTY() TObjectPtr<USceneComponent> Spin[4];
 	UPROPERTY() TObjectPtr<URacingHostSubsystem> HostSubsystem;
+	/** Dégâts publiés par la session (rg_opponent_extra_view), mêmes cibles dmg_<zone> et pièces que le joueur. */
+	UPROPERTY() TObjectPtr<URacingCarDamage> Damage;
 
 	int32 OpponentIndex = INDEX_NONE;
 	FVector WheelRestCm[4];

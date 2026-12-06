@@ -1,13 +1,13 @@
-using Godot;
-using RacingGame.Host;
+using System.Numerics;
 
-namespace RacingGame.Client.Godot.Track;
+namespace RacingGame.Host;
 
 /// <summary>
 /// Index des triangles de la surcouche dans l'espace (station, décalage), en cases de 2 m × 1 m (rangées contiguës, sans allocation à la
-/// recherche). Les triangles qui enjambent le raccord de la boucle sont ignorés.
+/// recherche). Les triangles qui enjambent le raccord de la boucle sont ignorés. Anciennement dans le client Godot (<c>RoadScatterIndex</c>) :
+/// l'hôte seul pose les billes et les débris.
 /// </summary>
-internal sealed class RoadIndex
+internal sealed class ScatterRoadIndex
 {
     private const float StationCase = 2f, OffsetCase = 1f, MaxSpan = 100f;
 
@@ -16,15 +16,14 @@ internal sealed class RoadIndex
     private readonly int _sBase, _oBase, _sCases, _oCases;
 
     public int TriangleCount { get; }
-    public int CellCount => _sCases * _oCases;
 
-    private RoadIndex(OverlayMeshInfo mesh, int[] start, int[] triangles, int sBase, int oBase, int sCases, int oCases, int triangleCount)
+    private ScatterRoadIndex(OverlayMeshInfo mesh, int[] start, int[] triangles, int sBase, int oBase, int sCases, int oCases, int triangleCount)
     {
         _mesh = mesh; _start = start; _triangles = triangles;
         _sBase = sBase; _oBase = oBase; _sCases = sCases; _oCases = oCases; TriangleCount = triangleCount;
     }
 
-    public static RoadIndex Build(OverlayMeshInfo mesh)
+    public static ScatterRoadIndex Build(OverlayMeshInfo mesh)
     {
         int[] indices = mesh.Indices;
         int count = indices.Length / 3;
@@ -36,7 +35,7 @@ internal sealed class RoadIndex
             valid++;
             minS = MathF.Min(minS, s0); maxS = MathF.Max(maxS, s1); minO = MathF.Min(minO, o0); maxO = MathF.Max(maxO, o1);
         }
-        if (valid == 0) return new RoadIndex(mesh, [0, 0], [], 0, 0, 1, 1, 0);
+        if (valid == 0) return new ScatterRoadIndex(mesh, [0, 0], [], 0, 0, 1, 1, 0);
         int sBase = (int)MathF.Floor(minS / StationCase), oBase = (int)MathF.Floor(minO / OffsetCase);
         int sCases = (int)MathF.Floor(maxS / StationCase) - sBase + 1, oCases = (int)MathF.Floor(maxO / OffsetCase) - oBase + 1;
         int[] start = new int[sCases * oCases + 1];
@@ -61,20 +60,20 @@ internal sealed class RoadIndex
             {
                 for (int c = 0; c < sCases * oCases; c++) start[c + 1] += start[c];
             }
-            else return new RoadIndex(mesh, start, list, sBase, oBase, sCases, oCases, valid);
+            else return new ScatterRoadIndex(mesh, start, list, sBase, oBase, sCases, oCases, valid);
         }
         throw new InvalidOperationException();
     }
 
     private static bool Bounds(OverlayMeshInfo mesh, int[] indices, int t, out float s0, out float s1, out float o0, out float o1)
     {
-        var a = mesh.Uvs[indices[3 * t]]; var b = mesh.Uvs[indices[3 * t + 1]]; var c = mesh.Uvs[indices[3 * t + 2]];
+        Vector2 a = mesh.Uvs[indices[3 * t]], b = mesh.Uvs[indices[3 * t + 1]], c = mesh.Uvs[indices[3 * t + 2]];
         s0 = MathF.Min(a.X, MathF.Min(b.X, c.X)); s1 = MathF.Max(a.X, MathF.Max(b.X, c.X));
         o0 = MathF.Min(a.Y, MathF.Min(b.Y, c.Y)); o1 = MathF.Max(a.Y, MathF.Max(b.Y, c.Y));
         return s1 - s0 <= MaxSpan && o1 - o0 <= MaxSpan && MathF.Abs(o0) < 500f && MathF.Abs(o1) < 500f && s0 > -MaxSpan && s1 < 1e6f;
     }
 
-    /// <summary>Point de la route à (station, décalage), relevé de 3 mm le long de la normale, et sa normale.</summary>
+    /// <summary>Point de la route à (station, décalage) et sa normale, en repère moteur.</summary>
     public bool TryPoint(float s, float o, out Vector3 point, out Vector3 normal)
     {
         point = normal = default;
@@ -84,19 +83,17 @@ internal sealed class RoadIndex
         for (int n = _start[cell]; n < _start[cell + 1]; n++)
         {
             int t = _triangles[n], ia = _mesh.Indices[3 * t], ib = _mesh.Indices[3 * t + 1], ic = _mesh.Indices[3 * t + 2];
-            var a = _mesh.Uvs[ia]; var b = _mesh.Uvs[ib]; var c = _mesh.Uvs[ic];
+            Vector2 a = _mesh.Uvs[ia], b = _mesh.Uvs[ib], c = _mesh.Uvs[ic];
             float d = (b.Y - c.Y) * (a.X - c.X) + (c.X - b.X) * (a.Y - c.Y);
             if (MathF.Abs(d) < 1e-9f) continue;
             float w0 = ((b.Y - c.Y) * (s - c.X) + (c.X - b.X) * (o - c.Y)) / d;
             float w1 = ((c.Y - a.Y) * (s - c.X) + (a.X - c.X) * (o - c.Y)) / d;
             float w2 = 1f - w0 - w1;
             if (w0 < 0f || w1 < 0f || w2 < 0f) continue;
-            var pa = _mesh.Positions[ia]; var pb = _mesh.Positions[ib]; var pc = _mesh.Positions[ic];
-            var na = _mesh.Normals[ia]; var nb = _mesh.Normals[ib]; var nc = _mesh.Normals[ic];
-            Vector3 n3 = new(na.X * w0 + nb.X * w1 + nc.X * w2, na.Y * w0 + nb.Y * w1 + nc.Y * w2, na.Z * w0 + nb.Z * w1 + nc.Z * w2);
+            Vector3 n3 = _mesh.Normals[ia] * w0 + _mesh.Normals[ib] * w1 + _mesh.Normals[ic] * w2;
             if (n3.LengthSquared() < 1e-8f) continue;
-            normal = n3.Normalized();
-            point = new Vector3(pa.X * w0 + pb.X * w1 + pc.X * w2, pa.Y * w0 + pb.Y * w1 + pc.Y * w2, pa.Z * w0 + pb.Z * w1 + pc.Z * w2);
+            normal = Vector3.Normalize(n3);
+            point = _mesh.Positions[ia] * w0 + _mesh.Positions[ib] * w1 + _mesh.Positions[ic] * w2;
             return true;
         }
         return false;

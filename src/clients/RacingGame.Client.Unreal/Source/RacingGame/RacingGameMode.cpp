@@ -9,6 +9,7 @@
 #include "RacingEnvironment.h"
 #include "RacingRoadSurface.h"
 #include "RacingSkidMarks.h"
+#include "RacingScatter.h"
 #include "RacingCapture.h"
 #include "RacingParticleTest.h"
 #include "RacingReplayRenderer.h"
@@ -159,6 +160,7 @@ void ARacingGameMode::StartPlay()
 		{
 			World->SpawnActor<ARacingRoadSurface>();
 			World->SpawnActor<ARacingSkidMarks>();
+			World->SpawnActor<ARacingScatter>();
 			if (ARacingRain* RainActor = World->SpawnActor<ARacingRain>()) RainActor->SetEnvironment(Env);
 			World->SpawnActor<ARacingSpray>();
 			World->SpawnActor<ARacingTireEmissions>();

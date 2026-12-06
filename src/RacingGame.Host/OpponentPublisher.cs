@@ -1,5 +1,6 @@
 using System.Numerics;
 using RacingGame.Frontend;
+using RacingGame.Physics.Contracts;
 using RacingGame.Session;
 
 namespace RacingGame.Host;
@@ -12,6 +13,11 @@ internal sealed class OpponentPublisher
 {
     private readonly SurfaceLevels[] _levels = new SurfaceLevels[OpponentViews.MaxOpponents];
     private readonly float[] _spin = new float[OpponentViews.MaxOpponents * 4];
+    private float[][] _maxCrush = [];
+
+    /// <summary>Bornes d'écrasement de chaque zone pour le véhicule de chaque adversaire (<see cref="SessionInfoBuilder.DamageZones"/>) : base des poids de zone publiés.</summary>
+    public void Configure(IReadOnlyList<VehicleSpecs> opponents) =>
+        _maxCrush = [.. opponents.Select(o => SessionInfoBuilder.DamageZones(o.Damage))];
 
     /// <summary>Remet la rotation des roues à 0 (changement d'essai).</summary>
     public void Reset()
@@ -34,6 +40,14 @@ internal sealed class OpponentPublisher
             levels.Step(context.Latest.Opponents[i].LinearVelocityMps.Length(), rain, context.Latest.Opponents[i].OffRoadShare01, context.Latest.Opponents[i].WetTarmac, context.DeltaSeconds);
             ref OpponentExtraView extra = ref view.OpponentExtras[i];
             extra.Spray = levels.Spray; extra.Front = levels.Front; extra.Top = levels.Top; extra.Wet = levels.Wet; extra.Dust = levels.Dust;
+            // Dégâts : même formule que le joueur (écrasement / borne de la zone), bornes du véhicule de l'adversaire.
+            OpponentState state = context.Latest.Opponents[i];
+            float[]? bounds = i < _maxCrush.Length ? _maxCrush[i] : null;
+            for (int z = 0; z < DamageZoneValues.Length; z++)
+                extra.ZoneWeight01[z] = bounds is null ? 0f : Math.Clamp(state.CrushMeters[z] / MathF.Max(bounds[z], 1e-4f), 0f, 1f);
+            extra.BrokenWheelMask = state.BrokenWheelMask;
+            extra.SplitterDetached = state.SplitterDetached ? (byte)1 : (byte)0;
+            extra.WingDetached = state.WingDetached ? (byte)1 : (byte)0;
         }
     }
 

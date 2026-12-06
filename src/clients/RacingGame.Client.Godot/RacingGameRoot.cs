@@ -54,6 +54,7 @@ public partial class RacingGameRoot : Node3D
     private RoadReflectionProbes? _reflectionProbes;
     private RubberOverlay? _overlay;
     private RoadStateTextures? _roadState;
+    private RoadScatter? _roadScatter;
     private GroundFieldTextures? _groundFields;
     private WeatherLook? _weatherLook;
     private CloudField? _cloudField;
@@ -170,7 +171,7 @@ public partial class RacingGameRoot : Node3D
         if (stageInfo.Rubber is not null || stageInfo.Water is not null)
         {
             _roadState = new RoadStateTextures(stageInfo);
-            if (stageInfo.Rubber is not null && stageInfo.RubberTexture is not null) AddChild(new RoadScatter(stageInfo, _roadState));
+            if (stageInfo.Rubber is not null && stageInfo.RubberTexture is not null) AddChild(_roadScatter = new RoadScatter());
             if (!_stageVisual!.HasMeta(StageMaterials.RoadStateMeta))
             {
                 _overlay = new RubberOverlay(stageInfo, _roadState);
@@ -344,6 +345,7 @@ public partial class RacingGameRoot : Node3D
             if (_view.Version != 0 && host.Info.Stage.WaterTexture is not null) roadState.RainDensity01 = _view.Weather.HudIntensityPercent / 100f;
             roadState.Present(in _view, host.Buffers, delta);
         }
+        if (_view.Version != 0) _roadScatter?.Present(in _view, host.Buffers);
         if (_view.Version != 0) (_groundFields ??= new GroundFieldTextures()).Present(in _view, host.Buffers);
         if (host.Settings.VehicleRevision != _vehicleRevision)
         {

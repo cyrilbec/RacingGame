@@ -33,16 +33,21 @@ void URacingCarDamage::Bind(const TArray<TObjectPtr<USceneComponent>>& Candidate
 
 void URacingCarDamage::Present(const rg_damage_view& Damage)
 {
+	Present(Damage.zone_weight01.items, Damage.splitter_detached != 0, Damage.wing_detached != 0);
+}
+
+void URacingCarDamage::Present(const float* ZoneWeights, bool bSplitterDetachedPublished, bool bWingDetachedPublished)
+{
 	for (const FRacingDamageMorph& Morph : Morphs)
 	{
 		float Weight = FMath::IsFinite(ForcedWeight) ? ForcedWeight
-			: (Morph.Zone >= 0 && Morph.Zone < 10 && FMath::IsFinite(Damage.zone_weight01.items[Morph.Zone]) ? Damage.zone_weight01.items[Morph.Zone] : 0.f);
+			: (Morph.Zone >= 0 && Morph.Zone < 10 && FMath::IsFinite(ZoneWeights[Morph.Zone]) ? ZoneWeights[Morph.Zone] : 0.f);
 		Weight = FMath::Clamp(Weight, 0.f, 1.f);
 		if (Morph.Mesh) Morph.Mesh->SetMorphTarget(Morph.Target, Weight);
 	}
 	const bool bForcedDetach = FMath::IsFinite(ForcedDetach);
-	const bool bSplitterDetached = bForcedDetach ? ForcedDetach >= 0.5f : Damage.splitter_detached != 0;
-	const bool bWingDetached = bForcedDetach ? ForcedDetach >= 0.5f : Damage.wing_detached != 0;
+	const bool bSplitterDetached = bForcedDetach ? ForcedDetach >= 0.5f : bSplitterDetachedPublished;
+	const bool bWingDetached = bForcedDetach ? ForcedDetach >= 0.5f : bWingDetachedPublished;
 	if (Splitter) Splitter->SetVisibility(!bSplitterDetached, true);
 	if (Wing) Wing->SetVisibility(!bWingDetached, true);
 }

@@ -36,10 +36,12 @@ public readonly record struct VehicleStepResult(
     public float OffRoadShare01 { get; init; }
     /// <summary>True when a wheel in contact runs on wet tarmac.</summary>
     public bool WetTarmac { get; init; }
+    /// <summary>Damage state; null without a damage model (mode Off, or no <c>physics.damage</c> section).</summary>
+    public DamageState? Damage { get; init; }
 
     /// <summary>Fallback for a solver without <see cref="IVehicleStepSource"/>: field-by-field copy of the frame.</summary>
     public static VehicleStepResult From(in VehicleFrame frame) => new(
         frame.State, frame.Presentation.WheelSpeedsRadPerSec, frame.Presentation.WheelSteeringAnglesRad,
         frame.Presentation.CompressionMeters, frame.Presentation.BackfireActive,
-        frame.ForceFeedback, frame.GearChange);
+        frame.ForceFeedback, frame.GearChange) { Damage = frame.Presentation.Damage };
 }

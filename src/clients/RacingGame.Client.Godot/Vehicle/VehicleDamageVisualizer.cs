@@ -43,10 +43,16 @@ internal sealed class VehicleDamageVisualizer : IVehicleVisualExtension
     public void Present(in VehiclePresentContext context)
     {
         ref readonly DamageView damage = ref context.View.Damage;
+        Apply(in damage.ZoneWeight01, damage.SplitterDetached, damage.WingDetached);
+    }
+
+    /// <summary>Poids de zone et pièces arrachées publiés (joueur : <c>Damage</c> ; adversaire : <c>OpponentExtras[i]</c>).</summary>
+    internal void Apply(in DamageWeights10 weights, byte splitterDetached, byte wingDetached)
+    {
         foreach (Shape shape in _shapes)
-            shape.Mesh.SetBlendShapeValue(shape.Index, damage.ZoneWeight01[shape.Zone]);
-        if (_splitter is not null) _splitter.Visible = damage.SplitterDetached == 0;
-        if (_wing is not null) _wing.Visible = damage.WingDetached == 0;
+            shape.Mesh.SetBlendShapeValue(shape.Index, weights[shape.Zone]);
+        if (_splitter is not null) _splitter.Visible = splitterDetached == 0;
+        if (_wing is not null) _wing.Visible = wingDetached == 0;
     }
 
     public void Reset()

@@ -49,10 +49,11 @@ public partial class VehicleView
         }
         _lastMirrorSettings = mirrors;
         _mirrorSettingsApplied = true;
-        SetMirrorAdjustments((mirrors[0].Custom != 0, mirrors[0].YawDegrees, mirrors[0].PitchDegrees),
-            (mirrors[1].Custom != 0, mirrors[1].YawDegrees, mirrors[1].PitchDegrees),
-            (mirrors[2].Custom != 0, mirrors[2].YawDegrees, mirrors[2].PitchDegrees));
+        SetMirrorAdjustments(Aim(in mirrors[0]), Aim(in mirrors[1]), Aim(in mirrors[2]));
     }
+
+    private static (bool Custom, float Yaw, float Pitch) Aim(in RacingGame.Host.MirrorSettingView mirror) =>
+        (mirror.Custom != 0, mirror.YawDegrees, mirror.PitchDegrees);
 
     private void ApplyMirrorAdjustments()
     {

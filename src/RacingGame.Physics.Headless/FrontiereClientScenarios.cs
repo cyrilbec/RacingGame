@@ -308,10 +308,6 @@ internal static class FrontiereClientScenarios
         Console.WriteLine($"    champs consommés : {seen.Count} champs feuilles, {ReadElsewhere.Count} exceptions de lecture, {ZeroAllowed.Count} d'écriture");
     }
 
-    private const string HostEffects = "[hôte] EffectsPublisher.cs : idem";
-    private const string HostDashboard = "[hôte] DashboardPublisher.cs : idem";
-    private const string HostHud = "[hôte] HudPublisher.cs : idem";
-
     private const string PauseZeroReason = "la session factice ne met jamais en pause (Échap) ; couverte par « pause : échap » et « pause : reprise »";
     private const string SprayZeroReason = "gerbe nulle au sec ; couverte par « gerbe : publication des adversaires »";
 
@@ -344,28 +340,8 @@ internal static class FrontiereClientScenarios
     internal static IEnumerable<(string Table, IReadOnlyDictionary<string, string> Entries)> ExceptionTables() =>
         [(nameof(ReadElsewhere), ReadElsewhere), (nameof(ZeroAllowed), ZeroAllowed)];
 
-    // Champs lus hors du client : chemin depuis le bloc, raison.
-    internal static readonly Dictionary<string, string> ReadElsewhere = new()
-    {
-        ["Tyres.Emissions.RubberSmokeKg"] = "[hôte] EffectsPublisher.cs (plan 68 prompt 07) : le client lit les nombres de particules de Effects.Spawns", ["Tyres.Emissions.SteamKg"] = HostEffects,
-        ["Tyres.Emissions.SoilDustKg"] = HostEffects, ["Tyres.Emissions.SoilDebrisKg"] = HostEffects,
-        ["SprayCars.Wheels.BowKgPerS"] = "[hôte] EffectsPublisher.cs : le client lit Effects.SprayBowSpawns", ["SprayCars.Wheels.JetKgPerS"] = "[hôte] EffectsPublisher.cs : Effects.SprayJetSpawns",
-        ["Effects.Styles.GrainKg"] = "style de sol publié pour les clients natifs : le client Godot lit les nombres de particules de Effects.Spawns", ["Effects.Styles.Drag"] = "sans emploi dans le client Godot (toujours 0)",
-        ["Effects.Styles.Speed"] = "idem", ["Effects.Styles.Spread"] = "idem",
-        ["Weather.AirTemperatureC"] = "[hôte] WeatherFxPublisher.cs : le mirage est calculé par l'hôte, le client lit WeatherFx.HeatHaze01",
-        ["Tyres.PressureBar"] = "[hôte] DashboardPublisher.cs (plan 68 prompt 05) : le client lit les textes de DashScreen", ["Tyres.BrakeDiscTemperatureC"] = HostDashboard,
-        ["Stage.ElapsedSeconds"] = HostDashboard, ["Stage.DeltaSeconds"] = HostDashboard, ["Stage.BestSeconds"] = HostDashboard, ["Stage.Progress01"] = HostDashboard, ["Stage.CheckpointsPassed"] = HostDashboard,
-        ["Stage.CheckpointCount"] = HostDashboard, ["Stage.State"] = HostDashboard, ["Stage.Flags"] = HostDashboard,
-        ["Dynamics.Gear"] = "[hôte] HudPublisher.cs (plan 68 prompt 04) : le client lit les textes de Hud", ["Tyres.Cells"] = HostHud, ["Weather.HudVisible"] = HostHud, ["Weather.HudTrend"] = HostHud,
-        ["Weather.HudWaterLevel"] = HostHud, ["Weather.TireCompound"] = HostHud,
-        ["Version"] = "[contrat] version de la disposition", ["AttemptId"] = "[contrat] rejeu et client factice", ["Tick"] = "[contrat] rejeu et client factice",
-        ["SimulatedSeconds"] = "[contrat] rejeu et client factice",
-        ["Camera.FreeDistanceMeters"] = "tools/godot/verify_free_camera.gd par ChaseCamera", ["Camera.FreeElevationDegrees"] = "tools/godot/verify_free_camera.gd par ChaseCamera",
-        ["Camera.FreePivot"] = "tools/godot/verify_free_camera.gd par ChaseCamera", ["Camera.FreeFlying"] = "tools/godot/verify_free_camera.gd par ChaseCamera",
-        ["Replay.Active"] = "[hôte] CameraDirector.cs : le client sait déjà s'il rejoue ; le client factice le lit",
-        ["Tyres.Emissions.WaterSprayKg"] = "le client Godot lit les débits de SprayCars ; le cumul reste publié (disposition figée, client Unreal)",
-        ["SprayPuffs.Car"] = "indice de la voiture émettrice, non lu : position, taille et opacité suffisent au rendu",
-    };
+    // Champs lus hors du client : chemin depuis le bloc, raison. Vide (plan 72) : chaque champ de la vue est lu par le client Godot.
+    internal static readonly Dictionary<string, string> ReadElsewhere = new();
 
     // Champs qui valent 0 dans la session du client factice, avec la raison (état que le script ne provoque pas).
     internal static readonly Dictionary<string, string> ZeroAllowed = new()
@@ -379,7 +355,6 @@ internal static class FrontiereClientScenarios
         ["Tyres.Emissions.RubberSmokeKg"] = "fumée de gomme : glissement sec prolongé, absent sous la pluie",
         ["Effects.Spawns.Smoke"] = "fumée de gomme : glissement sec prolongé, absent sous la pluie (formule couverte par « équivalence émissions »)",
         ["Effects.Spawns.Steam"] = "vapeur : surface mouillée très chaude, absente de la session factice", ["Effects.Spawns.Dust"] = "poussière de sol : roues hors du bitume, absente de la session factice",
-        ["Effects.Styles.Drag"] = "sans emploi dans le client Godot : toujours 0", ["Effects.Styles.Speed"] = "idem", ["Effects.Styles.Spread"] = "idem",
         ["Tyres.AeroCount"] = "aucune voiture du dépôt n'a d'aérodynamique active", ["Tyres.AeroOpenings"] = "aucune voiture du dépôt n'a d'aérodynamique active",
         ["WeatherFx.HeatHaze01"] = "mirage : nul sous la pluie de la session factice (formule couverte par « équivalence météo de présentation »)",
         ["DashScreen.DeltaSeconds"] = "écart de l'écran de bord : demande un tour, plus de 10 s", ["DashScreen.DeltaPresent"] = "idem",

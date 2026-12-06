@@ -148,9 +148,9 @@ Mercedes-AMG GT3 : `damage_morphs.run(entrée, vehicle.json, sortie, MERCEDES)` 
 
 ## Adversaires
 
-- Dégâts non calculés par la session : `OpponentState` ne porte ni `DamageState` ni poids de zone, `OpponentWorkers` n'en calcule aucun.
-- `OpponentExtraView` ne porte que la surface (gerbe, avant, dessus, mouillé, poussière) ; `DamageMode` ne vaut que pour la voiture du joueur.
-- Décision U2 (non engagée) : calcul par la session, publication de poids de zone et masque de pièces détachées dans `OpponentExtraView` ; coût du pas, banc obligatoire, empreinte du solveur, version d'API.
+- Publiés par la session depuis FrameView 14 (plan 71, prompt 09) : `OpponentState` porte l'écrasement par zone, le masque de roues cassées et les pièces détachées ; l'hôte en tire `OpponentExtraView.ZoneWeight01` (écrasement / borne de la zone du véhicule de l'adversaire, même formule que le joueur), `BrokenWheelMask`, `SplitterDetached` et `WingDetached`. Godot (`OpponentVehicleView`) et Unreal (`ARacingOpponentPawn`, `URacingCarDamage`) les lisent.
+- Mode : les adversaires ont le modèle de dégâts en `VisualOnly` dès que le mode du joueur n'est pas « Désactivés » ; l'écrasement n'agit pas sur leur dynamique (`DamageMode` Full ne vaut que pour la voiture du joueur).
+- Historique : avant FrameView 14, dégâts non calculés par la session pour les adversaires ; la décision U2 (calcul par la session, publication de poids de zone et de pièces détachées) est exécutée par ce prompt.
 - Gardé par « frontière : dégâts des adversaires ».
 
 ## Rendu, audio, tableau de bord, réglage

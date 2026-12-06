@@ -46,11 +46,33 @@ public struct KeychainView
     public float LengthMeters;
 }
 
-/// <summary>Surface d'un adversaire : mêmes grandeurs que <see cref="VehicleSurfaceView"/> sans le détail par disque (version 12).</summary>
+/// <summary>
+/// Surface et dégâts d'un adversaire : mêmes grandeurs que <see cref="VehicleSurfaceView"/> sans le détail par disque (version 12), puis dégâts
+/// publiés par la session (version 14) : poids de zone 0 à 1 (écrasement / borne de la zone du véhicule de l'adversaire), roues cassées, aileron et
+/// splitter arrachés. Tout à 0 sans modèle de dégâts (mode Désactivés).
+/// </summary>
 [StructLayout(LayoutKind.Sequential, Pack = 4)]
 public struct OpponentExtraView
 {
     public float Spray, Front, Top, Wet, Dust;
+    /// <summary>Poids de chaque zone, 0 à 1, dans l'ordre de l'énumération DamageZone (version 14).</summary>
+    public DamageWeights10 ZoneWeight01;
+    /// <summary>Bit i = roue i arrachée (version 14).</summary>
+    public byte BrokenWheelMask;
+    /// <summary>0/1 (version 14).</summary>
+    public byte SplitterDetached, WingDetached;
+}
+
+/// <summary>
+/// Billes et débris posés sur la route autour du véhicule, calculés par l'hôte (version 14) : le client n'instancie que. Le contenu (en-tête, table
+/// de pavés de 8 m, transformations des billes puis des débris) se copie par <c>rg_host_copy_road_texture</c> kind 6 quand <see cref="Revision"/> change.
+/// </summary>
+[StructLayout(LayoutKind.Sequential, Pack = 4)]
+public struct ScatterView
+{
+    /// <summary>0 : rien de publié ; croît à chaque recalcul.</summary>
+    public uint Revision;
+    public int ChunkCount, MarbleCount, DebrisCount;
 }
 
 /// <summary>Surface de chaque adversaire, même indice que <see cref="FrameView.Opponents"/> (version 12).</summary>

@@ -22,6 +22,8 @@ internal partial class FfbTelemetryHud : CanvasLayer
     private Label _measuredTorque = null!;
     private Label _damage = null!;
     private Label _crush = null!;
+    private Label _readout = null!;
+    private int _readoutFrame;
     private DamageView _damageShown;
     private bool _damageComposed;
     private ForceFeedbackGraph _torqueGraph = null!;
@@ -70,6 +72,8 @@ internal partial class FfbTelemetryHud : CanvasLayer
         _crush = new Label { Name = "DamageCrush" };
         hub.AddChild(_damage);
         hub.AddChild(_crush);
+        _readout = new Label { Name = "ViewReadout" };
+        hub.AddChild(_readout);
     }
 
     public bool HubVisible => _hub.Visible;
@@ -82,6 +86,7 @@ internal partial class FfbTelemetryHud : CanvasLayer
     {
         if (!_hub.Visible) return;
         PresentDamage(in view.Damage);
+        if (++_readoutFrame % 15 == 0 || _readout.Text.Length == 0) PresentReadout(in view);
         PresentHistory(in view, buffers);
     }
 
@@ -95,6 +100,28 @@ internal partial class FfbTelemetryHud : CanvasLayer
         System.Text.StringBuilder crush = new("Écrasement (m) ");
         for (int zone = 0; zone < 10; zone++) crush.Append(' ').Append(' ').Append(damage.CrushMeters[zone].ToString("0.000"));
         _crush.Text = crush.ToString();
+    }
+
+    /// <summary>
+    /// Relevé des grandeurs brutes de la vue que les autres panneaux n'affichent qu'après calcul de l'hôte (textes, nombres de particules) :
+    /// rapport, pressions et disques, masses émises par roue, débits de gerbe, style de sol, chrono de spéciale, météo. Texte recomposé toutes les 15 images.
+    /// </summary>
+    private void PresentReadout(in FrameView view)
+    {
+        System.Text.StringBuilder text = new();
+        text.Append($"Vue  rapport {view.Dynamics.Gear}   ·   spéciale {view.Stage.State} (drapeaux {view.Stage.Flags})  {view.Stage.ElapsedSeconds:0.00} s");
+        text.Append($"   écart {view.Stage.DeltaSeconds:0.00}   meilleur {view.Stage.BestSeconds:0.00}   avancement {view.Stage.Progress01 * 100f:0} %   contrôles {view.Stage.CheckpointsPassed}/{view.Stage.CheckpointCount}\n");
+        text.Append($"Météo  air {view.Weather.AirTemperatureC:0.0} °C   composé {view.Weather.TireCompound}   HUD {view.Weather.HudVisible}  tendance {view.Weather.HudTrend}  eau {view.Weather.HudWaterLevel}\n");
+        text.Append($"Pneus  pression {view.Tyres.PressureBar.X:0.00} {view.Tyres.PressureBar.Y:0.00} {view.Tyres.PressureBar.Z:0.00} {view.Tyres.PressureBar.W:0.00} bar   ");
+        text.Append($"disques {view.Tyres.BrakeDiscTemperatureC.X:0} {view.Tyres.BrakeDiscTemperatureC.Y:0} {view.Tyres.BrakeDiscTemperatureC.Z:0} {view.Tyres.BrakeDiscTemperatureC.W:0} °C   cellule {view.Tyres.Cells[0].X:0.0}\n");
+        for (int wheel = 0; wheel < 4; wheel++)
+        {
+            text.Append($"Roue {wheel}  gomme {view.Tyres.Emissions[wheel].RubberSmokeKg:0.0000} kg  vapeur {view.Tyres.Emissions[wheel].SteamKg:0.0000}  eau {view.Tyres.Emissions[wheel].WaterSprayKg:0.0000}");
+            text.Append($"  poussière {view.Tyres.Emissions[wheel].SoilDustKg:0.0000}  débris {view.Tyres.Emissions[wheel].SoilDebrisKg:0.0000}");
+            text.Append($"   gerbe étrave {view.SprayCars[0].Wheels[wheel].BowKgPerS:0.000} jet {view.SprayCars[0].Wheels[wheel].JetKgPerS:0.000} kg/s   grain {view.Effects.Styles[wheel].GrainKg:0.0000} kg\n");
+        }
+        text.Append($"Brume  {view.SprayPuffCount} bouffée(s), voiture émettrice de la première {(view.SprayPuffCount > 0 ? view.SprayPuffs[0].Car : -1)}");
+        _readout.Text = text.ToString();
     }
 
     private void PresentHistory(in FrameView view, IHostBuffers buffers)

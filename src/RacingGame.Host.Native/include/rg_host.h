@@ -136,6 +136,7 @@ _Static_assert(sizeof(rg_session_info) == 208, "rg_session_info");
 #define RG_ROAD_TEXTURE_GRASS_DAMAGE 2   /* RGBA8 512 x 512 : couchee, arrachee, direction X et Z (128 = 0) ; API 16 */
 #define RG_ROAD_TEXTURE_SOIL_RUTS    3   /* R8 : ornieres ; API 16 */
 #define RG_ROAD_TEXTURE_VERGE        4   /* R8 512 x 512 : distance au bitume et aux vibreurs, 5 m sur 255, fenetre de 128 m ; 0 octet sans carte (ajout sans changement d'API) */
+#define RG_ROAD_TEXTURE_SCATTER      6   /* billes et debris poses par l'hote (rg_frame_view.scatter.revision) : en-tete de 32 octets (uint32 revision, int32 paves, billes, debris), table de paves de 48 octets (int32 pave, premiere bille, billes, premier debris, debris, reserve ; uint64 empreinte ; float centre X Y Z, reserve), puis billes (12 float : matrice 3 x 4 par lignes, repere moteur) puis debris (16 float : matrice 3 x 4 puis RGBA sRGB) ; FrameView 14 */
 #define RG_ROAD_TEXTURE_VERGE_STATE  5   /* 12 octets : float origine X, float origine Y (m, plan du sol du moteur), uint32 revision (0 = pas de carte) */
 
 #define RG_TEXTURE_R8   0          /* = HostTextureFormat.R8 */

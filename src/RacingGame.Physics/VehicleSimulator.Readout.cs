@@ -62,6 +62,7 @@ public sealed partial class VehicleSimulator
             _wheelTelemetry[2].WaterDepthMeters, _wheelTelemetry[3].WaterDepthMeters),
         OffRoadShare01 = OffRoadShare(out bool wetTarmac),
         WetTarmac = wetTarmac,
+        Damage = _damage is { } damage ? damage.State : null,
     };
 
     private float OffRoadShare(out bool wetTarmac)

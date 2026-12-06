@@ -68,6 +68,8 @@ public sealed partial class GameHost : IGameSession
     {
         _router = new InputRouter(this);
         _opponentVehicles = opponents;
+        _scatterPublisher = new ScatterPublisher(ScatterRadiusMeters);
+        _opponentPublisher.Configure(opponents.Select(o => o.Specs).ToArray());
         _sprayPublisher = new SprayPublisher(specs, opponents.Select(o => o.Specs).ToArray());
         _options = options;
         _commands = new HostCommands(this);
@@ -200,6 +202,12 @@ public sealed partial class GameHost : IGameSession
     /// <summary>Profils, commandes et retour de force ; valable après <see cref="Compose"/>.</summary>
     internal ControlsService Controls => _controls ?? throw new InvalidOperationException("Call Compose or Start first.");
     /// <summary>Réglages et menus (véhicule chargé, météo, gomme) ; valable après <see cref="Compose"/>.</summary>
+    /// <summary>Rayon des billes et débris (m) selon le préréglage de rendu ; 0 si l'effet « Scatter » est désactivé.</summary>
+    private float ScatterRadiusMeters() => !Settings.IsRenderEffectEnabled(HostRenderEffect.Scatter) ? 0f : Settings.RenderQuality switch
+    {
+        HostRenderQuality.Low => 10f, HostRenderQuality.Medium => 15f, HostRenderQuality.High => 30f, _ => 45f
+    };
+
     public HostSettings Settings => _settings ??= new HostSettings(_options.Content.UserDataDirectory, Controls.Cockpit);
     /// <summary>Caméra de vue (cycle, poursuite, regard, caméra libre) ; le moteur règle ses entrées avant chaque <see cref="Tick"/>.</summary>
     internal CameraRig Camera => _camera;

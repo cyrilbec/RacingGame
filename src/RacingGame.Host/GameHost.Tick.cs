@@ -23,6 +23,7 @@ public sealed partial class GameHost
     private readonly WeatherFxPublisher _weatherFxPublisher = new();
     private readonly EffectsPublisher _effectsPublisher = new();
     private readonly VergePublisher _vergePublisher = new();
+    private readonly ScatterPublisher _scatterPublisher;
     private readonly CameraDirector _cameraDirector = new();
     private (Vector3 Hood, Vector3 Rear)? _bodyAnchors;
     private bool _hasViewerPose;
@@ -120,6 +121,7 @@ public sealed partial class GameHost
             _weatherFxPublisher.Reset();
             _effectsPublisher.Reset();
             _vergePublisher.Reset();
+            _scatterPublisher.Reset();
             _cameraDirector.Reset();
         }
 
@@ -162,6 +164,8 @@ public sealed partial class GameHost
         _effectsPublisher.Publish(in context, ref view);
         _effectsPublisher.CopyTextures(_buffers);
         _vergePublisher.Update(VergePublisher.Ground(_coordinates, state.PositionMeters));
+        _scatterPublisher.Update(_buffers.RubberTexture, rubberRevision, _coordinates.Position(state.PositionMeters), (float)Math.Clamp(delta, 0.0, 0.1));
+        view.Scatter = new ScatterView { Revision = _scatterPublisher.Revision, ChunkCount = _scatterPublisher.ChunkCount, MarbleCount = _scatterPublisher.MarbleCount, DebrisCount = _scatterPublisher.DebrisCount };
         _cameraDirector.Publish(in context, ref view);
         if (_userSettings is { } userSettings) _driverPublisher.Publish(in context, ref view, userSettings);
         _opponentPublisher.PublishExtras(in context, ref view);

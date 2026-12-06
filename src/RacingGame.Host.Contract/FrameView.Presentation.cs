@@ -169,11 +169,11 @@ public struct EmissionSpawns4
     private EmissionSpawnView _element0;
 }
 
-/// <summary>Style du sol sous une roue : GrainKg = masse par grain, SizeMeters = échelle des mottes (sans unité), GrassGrainKg = masse par brin d'herbe (0 hors herbe) ; Drag, Speed et Spread sans emploi dans le client Godot, toujours 0.</summary>
+/// <summary>Style du sol sous une roue : GrainKg = masse par grain, SizeMeters = échelle des mottes (sans unité), GrassGrainKg = masse par brin d'herbe (0 hors herbe) </summary>
 [StructLayout(LayoutKind.Sequential, Pack = 4)]
 public struct SoilStyleView
 {
-    public float GrainKg, SizeMeters, Drag, Speed, Spread, GrassGrainKg;
+    public float GrainKg, SizeMeters, GrassGrainKg;
 }
 
 [InlineArray(4)]

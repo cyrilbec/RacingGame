@@ -17,12 +17,24 @@ public readonly record struct OpponentState(
     /// <summary>Share of the wheels in contact off the tarmac, in [0, 1].</summary>
     public float OffRoadShare01 { get; init; }
     public bool WetTarmac { get; init; }
+    /// <summary>Permanent crush of each zone (m); zero without a damage model.</summary>
+    public DamageZoneValues CrushMeters { get; init; }
+    /// <summary>Bit i = wheel i broken off.</summary>
+    public byte BrokenWheelMask { get; init; }
+    public bool SplitterDetached { get; init; }
+    public bool WingDetached { get; init; }
 
     public static OpponentState From(in VehicleFrame frame) => new(
         frame.State.PositionMeters, frame.State.Orientation, frame.State.LinearVelocityMps,
         frame.Presentation.WheelSpeedsRadPerSec ?? Vector4.Zero,
         frame.Presentation.WheelSteeringAnglesRad ?? Vector4.Zero,
-        frame.Presentation.CompressionMeters ?? Vector4.Zero);
+        frame.Presentation.CompressionMeters ?? Vector4.Zero)
+    {
+        CrushMeters = frame.Presentation.Damage?.CrushMeters ?? default,
+        BrokenWheelMask = frame.Presentation.Damage?.BrokenWheelMask ?? 0,
+        SplitterDetached = frame.Presentation.Damage?.SplitterDetached ?? false,
+        WingDetached = frame.Presentation.Damage?.WingDetached ?? false,
+    };
 
     public static OpponentState From(in VehicleStepResult result) => new(
         result.State.PositionMeters, result.State.Orientation, result.State.LinearVelocityMps,
@@ -34,6 +46,10 @@ public readonly record struct OpponentState(
         WaterDepthMeters = result.WaterDepthMeters,
         OffRoadShare01 = result.OffRoadShare01,
         WetTarmac = result.WetTarmac,
+        CrushMeters = result.Damage?.CrushMeters ?? default,
+        BrokenWheelMask = result.Damage?.BrokenWheelMask ?? 0,
+        SplitterDetached = result.Damage?.SplitterDetached ?? false,
+        WingDetached = result.Damage?.WingDetached ?? false,
     };
 }
 

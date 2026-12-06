@@ -9,7 +9,7 @@
 #  define RG_STATIC_ASSERT(cond, msg) _Static_assert(cond, msg)
 #endif
 
-#define RG_FRAME_VIEW_VERSION 13
+#define RG_FRAME_VIEW_VERSION 14
 
 #pragma pack(push, 4)
 
@@ -480,9 +480,6 @@ typedef struct rg_emission_spawns4 {
 typedef struct rg_soil_style_view {
     float grain_kg;
     float size_meters;
-    float drag;
-    float speed;
-    float spread;
     float grass_grain_kg;
 } rg_soil_style_view;
 
@@ -541,11 +538,22 @@ typedef struct rg_opponent_extra_view {
     float top;
     float wet;
     float dust;
+    rg_damage_weights10 zone_weight01;
+    uint8_t broken_wheel_mask;
+    uint8_t splitter_detached;
+    uint8_t wing_detached;
 } rg_opponent_extra_view;
 
 typedef struct rg_opponent_extras {
     rg_opponent_extra_view items[31];
 } rg_opponent_extras;
+
+typedef struct rg_scatter_view {
+    uint32_t revision;
+    int32_t chunk_count;
+    int32_t marble_count;
+    int32_t debris_count;
+} rg_scatter_view;
 
 typedef struct rg_frame_view {
     uint32_t version;
@@ -587,6 +595,7 @@ typedef struct rg_frame_view {
     rg_view_settings_view view;
     rg_keychain_view keychain;
     rg_opponent_extras opponent_extras;
+    rg_scatter_view scatter;
 } rg_frame_view;
 
 typedef struct rg_host_event {
@@ -943,26 +952,23 @@ RG_STATIC_ASSERT(offsetof(rg_emission_spawn_view, sheets) == 10, "rg_emission_sp
 RG_STATIC_ASSERT(offsetof(rg_emission_spawn_view, clods) == 12, "rg_emission_spawn_view.clods");
 RG_STATIC_ASSERT(sizeof(rg_emission_spawns4) == 56, "rg_emission_spawns4");
 RG_STATIC_ASSERT(offsetof(rg_emission_spawns4, items) == 0, "rg_emission_spawns4.items");
-RG_STATIC_ASSERT(sizeof(rg_soil_style_view) == 24, "rg_soil_style_view");
+RG_STATIC_ASSERT(sizeof(rg_soil_style_view) == 12, "rg_soil_style_view");
 RG_STATIC_ASSERT(offsetof(rg_soil_style_view, grain_kg) == 0, "rg_soil_style_view.grain_kg");
 RG_STATIC_ASSERT(offsetof(rg_soil_style_view, size_meters) == 4, "rg_soil_style_view.size_meters");
-RG_STATIC_ASSERT(offsetof(rg_soil_style_view, drag) == 8, "rg_soil_style_view.drag");
-RG_STATIC_ASSERT(offsetof(rg_soil_style_view, speed) == 12, "rg_soil_style_view.speed");
-RG_STATIC_ASSERT(offsetof(rg_soil_style_view, spread) == 16, "rg_soil_style_view.spread");
-RG_STATIC_ASSERT(offsetof(rg_soil_style_view, grass_grain_kg) == 20, "rg_soil_style_view.grass_grain_kg");
-RG_STATIC_ASSERT(sizeof(rg_soil_style4) == 96, "rg_soil_style4");
+RG_STATIC_ASSERT(offsetof(rg_soil_style_view, grass_grain_kg) == 8, "rg_soil_style_view.grass_grain_kg");
+RG_STATIC_ASSERT(sizeof(rg_soil_style4) == 48, "rg_soil_style4");
 RG_STATIC_ASSERT(offsetof(rg_soil_style4, items) == 0, "rg_soil_style4.items");
 RG_STATIC_ASSERT(sizeof(rg_spray_spawns) == 256, "rg_spray_spawns");
 RG_STATIC_ASSERT(offsetof(rg_spray_spawns, items) == 0, "rg_spray_spawns.items");
-RG_STATIC_ASSERT(sizeof(rg_effects_view) == 684, "rg_effects_view");
+RG_STATIC_ASSERT(sizeof(rg_effects_view) == 636, "rg_effects_view");
 RG_STATIC_ASSERT(offsetof(rg_effects_view, spawns) == 0, "rg_effects_view.spawns");
 RG_STATIC_ASSERT(offsetof(rg_effects_view, styles) == 56, "rg_effects_view.styles");
-RG_STATIC_ASSERT(offsetof(rg_effects_view, spray_puff_spawn) == 152, "rg_effects_view.spray_puff_spawn");
-RG_STATIC_ASSERT(offsetof(rg_effects_view, grass_damage_revision) == 156, "rg_effects_view.grass_damage_revision");
-RG_STATIC_ASSERT(offsetof(rg_effects_view, soil_rut_revision) == 160, "rg_effects_view.soil_rut_revision");
-RG_STATIC_ASSERT(offsetof(rg_effects_view, ground_field_origin_meters) == 164, "rg_effects_view.ground_field_origin_meters");
-RG_STATIC_ASSERT(offsetof(rg_effects_view, spray_bow_spawns) == 172, "rg_effects_view.spray_bow_spawns");
-RG_STATIC_ASSERT(offsetof(rg_effects_view, spray_jet_spawns) == 428, "rg_effects_view.spray_jet_spawns");
+RG_STATIC_ASSERT(offsetof(rg_effects_view, spray_puff_spawn) == 104, "rg_effects_view.spray_puff_spawn");
+RG_STATIC_ASSERT(offsetof(rg_effects_view, grass_damage_revision) == 108, "rg_effects_view.grass_damage_revision");
+RG_STATIC_ASSERT(offsetof(rg_effects_view, soil_rut_revision) == 112, "rg_effects_view.soil_rut_revision");
+RG_STATIC_ASSERT(offsetof(rg_effects_view, ground_field_origin_meters) == 116, "rg_effects_view.ground_field_origin_meters");
+RG_STATIC_ASSERT(offsetof(rg_effects_view, spray_bow_spawns) == 124, "rg_effects_view.spray_bow_spawns");
+RG_STATIC_ASSERT(offsetof(rg_effects_view, spray_jet_spawns) == 380, "rg_effects_view.spray_jet_spawns");
 RG_STATIC_ASSERT(sizeof(rg_driver_motion_view) == 32, "rg_driver_motion_view");
 RG_STATIC_ASSERT(offsetof(rg_driver_motion_view, torso_offset_meters) == 0, "rg_driver_motion_view.torso_offset_meters");
 RG_STATIC_ASSERT(offsetof(rg_driver_motion_view, head_offset_meters) == 12, "rg_driver_motion_view.head_offset_meters");
@@ -983,15 +989,24 @@ RG_STATIC_ASSERT(offsetof(rg_keychain_view, velocity_mps) == 12, "rg_keychain_vi
 RG_STATIC_ASSERT(offsetof(rg_keychain_view, twist_rad) == 24, "rg_keychain_view.twist_rad");
 RG_STATIC_ASSERT(offsetof(rg_keychain_view, squash) == 28, "rg_keychain_view.squash");
 RG_STATIC_ASSERT(offsetof(rg_keychain_view, length_meters) == 32, "rg_keychain_view.length_meters");
-RG_STATIC_ASSERT(sizeof(rg_opponent_extra_view) == 20, "rg_opponent_extra_view");
+RG_STATIC_ASSERT(sizeof(rg_opponent_extra_view) == 64, "rg_opponent_extra_view");
 RG_STATIC_ASSERT(offsetof(rg_opponent_extra_view, spray) == 0, "rg_opponent_extra_view.spray");
 RG_STATIC_ASSERT(offsetof(rg_opponent_extra_view, front) == 4, "rg_opponent_extra_view.front");
 RG_STATIC_ASSERT(offsetof(rg_opponent_extra_view, top) == 8, "rg_opponent_extra_view.top");
 RG_STATIC_ASSERT(offsetof(rg_opponent_extra_view, wet) == 12, "rg_opponent_extra_view.wet");
 RG_STATIC_ASSERT(offsetof(rg_opponent_extra_view, dust) == 16, "rg_opponent_extra_view.dust");
-RG_STATIC_ASSERT(sizeof(rg_opponent_extras) == 620, "rg_opponent_extras");
+RG_STATIC_ASSERT(offsetof(rg_opponent_extra_view, zone_weight01) == 20, "rg_opponent_extra_view.zone_weight01");
+RG_STATIC_ASSERT(offsetof(rg_opponent_extra_view, broken_wheel_mask) == 60, "rg_opponent_extra_view.broken_wheel_mask");
+RG_STATIC_ASSERT(offsetof(rg_opponent_extra_view, splitter_detached) == 61, "rg_opponent_extra_view.splitter_detached");
+RG_STATIC_ASSERT(offsetof(rg_opponent_extra_view, wing_detached) == 62, "rg_opponent_extra_view.wing_detached");
+RG_STATIC_ASSERT(sizeof(rg_opponent_extras) == 1984, "rg_opponent_extras");
 RG_STATIC_ASSERT(offsetof(rg_opponent_extras, items) == 0, "rg_opponent_extras.items");
-RG_STATIC_ASSERT(sizeof(rg_frame_view) == 23132, "rg_frame_view");
+RG_STATIC_ASSERT(sizeof(rg_scatter_view) == 16, "rg_scatter_view");
+RG_STATIC_ASSERT(offsetof(rg_scatter_view, revision) == 0, "rg_scatter_view.revision");
+RG_STATIC_ASSERT(offsetof(rg_scatter_view, chunk_count) == 4, "rg_scatter_view.chunk_count");
+RG_STATIC_ASSERT(offsetof(rg_scatter_view, marble_count) == 8, "rg_scatter_view.marble_count");
+RG_STATIC_ASSERT(offsetof(rg_scatter_view, debris_count) == 12, "rg_scatter_view.debris_count");
+RG_STATIC_ASSERT(sizeof(rg_frame_view) == 24464, "rg_frame_view");
 RG_STATIC_ASSERT(offsetof(rg_frame_view, version) == 0, "rg_frame_view.version");
 RG_STATIC_ASSERT(offsetof(rg_frame_view, attempt_id) == 4, "rg_frame_view.attempt_id");
 RG_STATIC_ASSERT(offsetof(rg_frame_view, tick) == 8, "rg_frame_view.tick");
@@ -1027,10 +1042,11 @@ RG_STATIC_ASSERT(offsetof(rg_frame_view, hud) == 19896, "rg_frame_view.hud");
 RG_STATIC_ASSERT(offsetof(rg_frame_view, dash_screen) == 20484, "rg_frame_view.dash_screen");
 RG_STATIC_ASSERT(offsetof(rg_frame_view, weather_fx) == 21664, "rg_frame_view.weather_fx");
 RG_STATIC_ASSERT(offsetof(rg_frame_view, effects) == 21708, "rg_frame_view.effects");
-RG_STATIC_ASSERT(offsetof(rg_frame_view, driver) == 22392, "rg_frame_view.driver");
-RG_STATIC_ASSERT(offsetof(rg_frame_view, view) == 22424, "rg_frame_view.view");
-RG_STATIC_ASSERT(offsetof(rg_frame_view, keychain) == 22476, "rg_frame_view.keychain");
-RG_STATIC_ASSERT(offsetof(rg_frame_view, opponent_extras) == 22512, "rg_frame_view.opponent_extras");
+RG_STATIC_ASSERT(offsetof(rg_frame_view, driver) == 22344, "rg_frame_view.driver");
+RG_STATIC_ASSERT(offsetof(rg_frame_view, view) == 22376, "rg_frame_view.view");
+RG_STATIC_ASSERT(offsetof(rg_frame_view, keychain) == 22428, "rg_frame_view.keychain");
+RG_STATIC_ASSERT(offsetof(rg_frame_view, opponent_extras) == 22464, "rg_frame_view.opponent_extras");
+RG_STATIC_ASSERT(offsetof(rg_frame_view, scatter) == 24448, "rg_frame_view.scatter");
 RG_STATIC_ASSERT(sizeof(rg_host_event) == 76, "rg_host_event");
 RG_STATIC_ASSERT(offsetof(rg_host_event, kind) == 0, "rg_host_event.kind");
 RG_STATIC_ASSERT(offsetof(rg_host_event, action) == 4, "rg_host_event.action");

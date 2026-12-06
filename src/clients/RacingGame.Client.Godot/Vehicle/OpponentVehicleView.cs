@@ -18,6 +18,7 @@ internal sealed partial class OpponentVehicleView : Node3D
     private readonly float[] _travel = new float[4];
     private readonly float[] _radius = new float[4];
     private VehicleSurfaceMaterials? _surfaces;
+    private VehicleDamageVisualizer? _damage;
 
     /// <summary>Builds the view from the vehicle package; nothing is in the tree yet. Frees the node on failure.</summary>
     internal static OpponentVehicleView Create(string packagePath, VehicleInfo vehicle, int index)
@@ -107,6 +108,8 @@ internal sealed partial class OpponentVehicleView : Node3D
         if (VehiclePackageLoader.ReadSurfaceSettings(packagePath) is var (surfaceRoles, surfacePaint))
             _surfaces = VehicleSurfaceMaterials.Create(model, surfaceRoles, surfacePaint, VehiclePackageLoader.LoadAo(packagePath),
                 _hubs, (specs.FrontWheelRadiusMeters + specs.WheelRadiusMeters) * 0.5f, vehicle.Visual.Nodes?.Windshield);
+        // Dégâts : mêmes formes de mélange et pièces que le joueur, poids publiés par l'hôte (OpponentExtras).
+        _damage = VehicleDamageVisualizer.Create(model, vehicle.Visual.DamageZoneNames);
         foreach (Node node in FindChildren("*", nameof(VisualInstance3D), owned: false))
             if (node is VisualInstance3D visual) visual.Layers = VehicleView.OpponentRenderLayer;
         if (model is VisualInstance3D root) root.Layers = VehicleView.OpponentRenderLayer;
@@ -139,6 +142,9 @@ internal sealed partial class OpponentVehicleView : Node3D
             _spin[i].Rotation = new Vector3(float.IsFinite(wheel.SpinRad) ? -wheel.SpinRad : 0f, 0f, 0f);
         }
         // Surface publiée par l'hôte (saleté, mouillé, poussière de frein), sans rayures ni film d'eau : la session ne les publie pas.
+        // Dégâts publiés : zones écrasées, aileron et splitter arrachés, roues cassées (moyeu masqué).
+        _damage?.Apply(in extra.ZoneWeight01, extra.SplitterDetached, extra.WingDetached);
+        for (int i = 0; i < 4; i++) _hubs[i].Visible = (extra.BrokenWheelMask & (1 << i)) == 0;
         _surfaces?.ApplySurfaceState(extra.Spray, extra.Front, extra.Top, extra.Wet, extra.Dust, Vector4.Zero, 0f, null);
         _surfaces?.Update();
     }

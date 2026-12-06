@@ -55,6 +55,11 @@ public sealed class HostBuffers(int skidCapacity, int rubberTextureBytes, int wa
     /// <summary>0 sans carte ; croît à chaque nouvelle fenêtre.</summary>
     public uint VergeRevision => Verge?.Revision ?? 0u;
 
+    /// <summary>Billes et débris de bord de piste (plan 71, prompt 07) : publieur possédé par l'hôte.</summary>
+    internal ScatterPublisher? Scatter { get; init; }
+    /// <summary>Billes et débris posés par l'hôte (format de <see cref="ScatterPublisher"/>), valables depuis <c>Scatter.Revision</c> de la vue ; vide sans révision.</summary>
+    public ReadOnlySpan<byte> ScatterBlob => Scatter is { } s ? s.Blob : default;
+
     public int SkidCapacity => _skid.Length;
 
     /// <summary>Eau du pare-brise ; null tant que le client n'a pas décrit sa vitre (<see cref="HostCommands.SetWindscreen"/>).</summary>

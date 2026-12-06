@@ -143,6 +143,27 @@ bool ARacingOpponentPawn::Build(const URacingHostSubsystem& Host, int32 Index)
 		if (Found != Nodes.end() && Found->second.Component) Found->second.Component->SetVisibility(false, true);
 	}
 
+	// Dégâts : cibles de morphing dmg_<zone> (visual.damage_zone_names) et pièces dmg_splitter, dmg_wing, comme le joueur.
+	if (Visual->damage_zone_count > 0 && Visual->damage_zone_names)
+	{
+		TArray<FString> Zones;
+		TArray<TObjectPtr<USceneComponent>> NodeComponents;
+		for (int32 i = 0; i < Visual->damage_zone_count; ++i)
+			Zones.Add(UTF8_TO_TCHAR(Visual->damage_zone_names[i] ? Visual->damage_zone_names[i] : ""));
+		for (const FString& Name : Order)
+		{
+			const auto Found = Nodes.find(Key(Name));
+			if (Found != Nodes.end() && Found->second.Component) NodeComponents.Add(Found->second.Component);
+		}
+		Damage = NewObject<URacingCarDamage>(this, TEXT("Damage"));
+		Damage->RegisterComponent();
+		Damage->Bind(NodeComponents, Zones, [&Nodes](const FString& Name) -> USceneComponent*
+		{
+			const auto Found = Nodes.find(Key(Name));
+			return Found != Nodes.end() ? Found->second.Component : nullptr;
+		});
+	}
+
 	HostSubsystem = const_cast<URacingHostSubsystem*>(&Host);
 	OpponentIndex = Index;
 	bBuilt = true;
@@ -211,6 +232,9 @@ void ARacingOpponentPawn::Present(const rg_opponent_view& View, const rg_opponen
 	}
 	if (Extra)
 	{
+		// Dégâts publiés : zones écrasées, pièces arrachées, roues cassées (moyeu masqué).
+		if (Damage) Damage->Present(Extra->zone_weight01.items, Extra->splitter_detached != 0, Extra->wing_detached != 0);
+		for (int32 i = 0; i < 4; ++i) Hub[i]->SetVisibility((Extra->broken_wheel_mask & (1 << i)) == 0, true);
 		// Même saleté unique que le joueur (FRacingCarSurfaceState::DirtLevel) ; les rayures et le film d'eau ne sont pas publiés.
 		FRacingCarSurfaceState Surface;
 		Surface.Spray = Extra->spray; Surface.Front = Extra->front; Surface.Top = Extra->top; Surface.Wet = Extra->wet; Surface.Dust = Extra->dust;

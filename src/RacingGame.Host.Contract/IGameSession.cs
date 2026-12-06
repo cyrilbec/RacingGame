@@ -78,6 +78,8 @@ public interface IHostBuffers
     Vector2 VergeOriginMeters { get; }
     /// <summary>Révision de la carte des bas-côtés ; 0 sans carte.</summary>
     uint VergeRevision { get; }
+    /// <summary>Billes et débris posés par l'hôte (en-tête, pavés, transformations ; <c>rg_host_copy_road_texture</c> kind 6), valables depuis <c>FrameView.Scatter.Revision</c> ; vide sans révision.</summary>
+    ReadOnlySpan<byte> ScatterBlob { get; }
     /// <summary>Eau du pare-brise ; nul tant que le client n'a pas décrit sa vitre.</summary>
     IWindscreenBuffer? Windscreen { get; }
 }
