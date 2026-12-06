@@ -40,6 +40,7 @@ Objectif : Godot et Unreal ne voient l'hôte que par `RacingGame.Host.Contract` 
 - Prompt 05 : IGameSession, IHostBuffers, IWindscreenBuffer, IHostEvents créées et implémentées (GameHost, HostBuffers, WindscreenBuffer, HostEvents) ; clients non rebranchés ; scénarios non lancés.
 - Prompt 06 : IHostCommands et IHostSimulatedControls créées et implémentées (dans le lot du prompt 05) ; IHostControls non créée (aucun appel client, décision dans contrat-interfaces.md).
 - Prompt 07 : IHostSettings, IHostCatalog, IHostFactory, IHostServices (CreateSession + callbacks HostCallbacks), IContentSource (SceneExists, Warn) ; HostFactory, HostServices, HostCatalog sealed dans l'hôte ; VehicleChanged remplacé par IHostSettings.VehicleRevision (le client relit par image, prompt 11) ; Replays/UserData/Presentation au prompt 08.
+- Prompt 08 : IHostReplays, IHostUserData, IHostMenuOptions, IPresentationServices et interfaces par objet créées et implémentées (PresentationServices, HostReplayService, HostUserDataService) ; configuration des voyants en données du contrat (validation dans l'hôte) ; SceneConstants et HostBufferLimits ; banc NON lancé (suspendu par la consigne : non vérifié).
 
 ## Prompts
 
@@ -50,7 +51,7 @@ Objectif : Godot et Unreal ne voient l'hôte que par `RacingGame.Host.Contract` 
 - [Prompt 05 — Interfaces, lot A : session, image, événements](prompt-05.md) — Fait — dépend de 04
 - [Prompt 06 — Interfaces, lot B : commandes, entrées, contrôles](prompt-06.md) — Fait — dépend de 05
 - [Prompt 07 — Interfaces, lot C : réglages, catalogues, contenu, fabrique](prompt-07.md) — Fait — dépend de 06
-- [Prompt 08 — Interfaces, lot D : rejeu, dossier utilisateur, présentation](prompt-08.md) — À faire — dépend de 07 — exclusif machine (banc)
+- [Prompt 08 — Interfaces, lot D : rejeu, dossier utilisateur, présentation](prompt-08.md) — Fait — dépend de 07 — exclusif machine (banc)
 - [Prompt 09 — Racine de composition et chargement](prompt-09.md) — À faire — dépend de 08
 - [Prompt 10 — Godot, lot 1 : racine, rejeu, contrôles, caméra](prompt-10.md) — À faire — dépend de 09 — essai en jeu
 - [Prompt 11 — Godot, lot 2 : assemblage, piste, catalogues, réglages](prompt-11.md) — À faire — dépend de 10 — essai en jeu
