@@ -301,7 +301,7 @@ internal static class FrontiereClientScenarios
     /// Champs ajoutés par le plan 68 (version 11) et pas encore écrits par l'hôte ni lus par le client : chaque prompt retire les siens,
     /// le prompt 09 vérifie que la table est vide et la supprime. Même effet que <see cref="ZeroAllowed"/>, sans contrôle d'exception périmée.
     /// </summary>
-    private static readonly string[] PendingPlan68 = ["WeatherFx.", "Effects.", "Camera.ReplayShot"];
+    private static readonly string[] PendingPlan68 = ["Effects.", "Camera.ReplayShot"];
 
     private static bool IsPendingPlan68(string path) => PendingPlan68.Any(p => path.StartsWith(p, StringComparison.Ordinal));
 
@@ -340,6 +340,7 @@ internal static class FrontiereClientScenarios
     {
         ["Weather.WindVelocity"] = "vent publié (plan 63, prompt 04) : lu par les nuages des clients aux prompts suivants",
         ["Weather.WindMeanMps"] = "idem", ["Weather.WindScrollMeters"] = "idem",
+        ["Weather.AirTemperatureC"] = "température de l'air : le mirage est calculé par l'hôte (WeatherFxPublisher), le client lit WeatherFx.HeatHaze01",
         ["Tyres.PressureBar"] = "lu par l'hôte (DashboardPublisher, plan 68 prompt 05) : le client lit les textes de DashScreen", ["Tyres.BrakeDiscTemperatureC"] = "idem",
         ["Stage.ElapsedSeconds"] = "idem", ["Stage.DeltaSeconds"] = "idem", ["Stage.BestSeconds"] = "idem", ["Stage.Progress01"] = "idem", ["Stage.CheckpointsPassed"] = "idem",
         ["Stage.CheckpointCount"] = "idem", ["Stage.State"] = "idem", ["Stage.Flags"] = "idem",
@@ -371,6 +372,7 @@ internal static class FrontiereClientScenarios
         ["Dynamics.BackfireActive"] = "postcombustion : le script ne lève pas les gaz à haut régime assez longtemps",
         ["Tyres.Emissions.RubberSmokeKg"] = "fumée de gomme : glissement sec prolongé, absent sous la pluie",
         ["Tyres.AeroCount"] = "aucune voiture du dépôt n'a d'aérodynamique active", ["Tyres.AeroOpenings"] = "aucune voiture du dépôt n'a d'aérodynamique active",
+        ["WeatherFx.HeatHaze01"] = "mirage : nul sous la pluie de la session factice (formule couverte par « équivalence météo de présentation »)",
         ["DashScreen.DeltaSeconds"] = "écart de l'écran de bord : demande un tour, plus de 10 s", ["DashScreen.DeltaPresent"] = "idem",
         ["DashScreen.Wheels.FlatSpot"] = "plat de pneu au-delà de 0,3 mm : demande un blocage de roue, absent d'une session de 10 s",
         ["Stage.DeltaSeconds"] = "écart et meilleur temps demandent un tour : plus de 10 s", ["Stage.BestSeconds"] = "demande un tour : plus de 10 s",

@@ -60,8 +60,6 @@ public partial class RacingGameRoot : Node3D
     private PostChain? _postChain;
     private RainParticles? _rain;
     private SprayView? _spray;
-    private Vector3 _lastCameraPosition;
-    private bool _hasCameraPosition;
 
     internal Error EnterWithPackages(SceneTree tree, string manifestPath, string stageId, float? fuelLoadKg = null, float? driverMassKg = null)
     {
@@ -367,9 +365,9 @@ public partial class RacingGameRoot : Node3D
         _weatherLook?.Present(in _view.Weather.Look);
         _windField.Present(in _view.Weather);
         _wakeField.Present(in _view, RenderQualitySettings.Has(RenderFeature.WindWake));
-        _cloudField?.Present(_view.Weather.CloudCover01, delta, _windField.Direction, _windField.MeanMps);
+        _cloudField?.Present(in _view.WeatherFx);
         _reflectionProbes?.Present(_view.Weather.CloudCover01, _view.Weather.Rain01, _camera.GlobalPosition);
-        _postChain?.Present(_view.Weather.Rain01, HeatHaze01(in _view.Weather));
+        _postChain?.Present(_view.Weather.Rain01, HeatHaze01(in _view.WeatherFx));
         PresentInputs();
 
         if (_view.AttemptId != _presentedAttempt)

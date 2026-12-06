@@ -36,17 +36,12 @@ public partial class RacingGameRoot
     /// <summary>Rain around the camera and water on the windscreen, from the smoothed intensity of the weather (nothing without weather).</summary>
     private void PresentRain(in WeatherView weather, float windscreenSprayKgPerM2PerS, VehicleView car, double delta)
     {
-        float intensity = weather.Rain01;
         car.SetRainRate(weather.RainRateMmPerHour);
         car.SetWindscreenSpray(windscreenSprayKgPerM2PerS);
         if (_rain is null) return;
         Vector3 position = _camera.GlobalPosition;
-        Vector3 velocity = _hasCameraPosition && delta > 1e-4 ? (position - _lastCameraPosition) / (float)delta : Vector3.Zero;
-        if (velocity.LengthSquared() > 150f * 150f) velocity = Vector3.Zero;
-        _lastCameraPosition = position;
-        _hasCameraPosition = true;
         var (carFromWorld, center, half) = car.RainRejectBox();
-        _rain.Present(position, velocity, intensity, carFromWorld, center, half);
+        _rain.Present(position, in _view.WeatherFx, carFromWorld, center, half);
     }
 
     /// <summary>Verification API for tools/godot/verify_rain_render.gd: imposes the rain intensity (0 to 1), or null to follow the weather.</summary>
@@ -54,18 +49,8 @@ public partial class RacingGameRoot
 
     private float _heatHazeOverride = -1f;
 
-    /// <summary>
-    /// Heat haze: hot, sunny and dry weather, 0 to 1.
-    /// (AirTemperatureC - 18) / 17 x SunEnergy / 1.4 x (1 - OffRoadWetness) x (1 - Rain01), each factor clamped.
-    /// </summary>
-    private float HeatHaze01(in WeatherView weather)
-    {
-        if (_heatHazeOverride >= 0f) return _heatHazeOverride;
-        return Mathf.Clamp((weather.AirTemperatureC - 18f) / 17f, 0f, 1f)
-            * Mathf.Clamp(weather.Look.SunEnergy / 1.4f, 0f, 1f)
-            * (1f - Mathf.Clamp(weather.Look.OffRoadWetness, 0f, 1f))
-            * (1f - Mathf.Clamp(weather.Rain01, 0f, 1f));
-    }
+    /// <summary>Heat haze published by the host (0 to 1), unless imposed by the verification API.</summary>
+    private float HeatHaze01(in WeatherFxView fx) => _heatHazeOverride >= 0f ? _heatHazeOverride : fx.HeatHaze01;
 
     /// <summary>Verification API for tools/godot/capture_track_render.gd: imposes the heat haze (0 to 1) in place of the computed one; a negative value follows the weather again.</summary>
     public void SetHeatHazeForVerification(float heat) => _heatHazeOverride = heat;
