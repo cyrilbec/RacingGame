@@ -19,11 +19,11 @@
     "massifs": {
       "ground": "^(ac_ml_0|ac_ml_5|ID11_soil_01|ID17_soil_01_ROAD_Longbeach_059)$",
       "range": [16, 125], "attempts": 12000, "clumps": 160, "clumpSpacing": 9, "each": [5, 11], "spread": 3.2, "gap": 0.9,
-      "species": [["scrub", 0.55, [0.8, 1.5], 1.8], ["saw_palmetto", 0.45, [0.8, 1.35], 1.8]]
+      "species": [["scrub", 1.0, [0.8, 1.5], 1.8]]
     },
     "farTrees": {
       "seed": 6117, "range": [330, 1600], "spacing": 24, "noiseM": 150, "mass": [0.52, 1.0], "marginM": 8, "keepM": 25, "maxCount": 1600,
-      "species": [["washingtonia", 0.3, [15, 23], 6.0], ["laurel_oak", 0.45, [9, 14], 9.0], ["slender_oak", 0.25, [8, 13], 6.0]]
+      "species": [["washingtonia", 0.3, [15, 23], 6.0], ["ficus", 0.3, [9, 14], 9.0], ["eucalyptus", 0.15, [14, 22], 7.0], ["jacaranda", 0.15, [8, 12], 6.0], ["canary_palm", 0.1, [10, 14], 5.0]]
     }
   }
 }

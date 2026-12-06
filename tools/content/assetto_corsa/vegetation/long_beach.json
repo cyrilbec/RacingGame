@@ -8,5 +8,6 @@
   "minHeightM": 4.0,
   "clearanceM": 2.0,
   "roadCheck": "Groove",
-  "thresholds": {"palmU": 1.0, "liveOakAspect": 1.15, "laurelAspect": 0.85}
+  "thresholds": {"palmU": 1.0, "liveOakAspect": 1.15, "laurelAspect": 0.85},
+  "remap": [{"from": ["washingtonia"], "maxHeightM": 14, "to": [["canary_palm", 0.5], ["washingtonia", 0.5]]}, {"from": ["sabal"], "to": [["canary_palm", 1]]}, {"from": ["laurel_oak"], "to": [["ficus", 0.4], ["eucalyptus", 0.25], ["jacaranda", 0.2], ["live_oak", 0.15]]}, {"from": ["slender_oak"], "to": [["jacaranda", 0.5], ["ficus", 0.5]]}, {"from": ["saw_palmetto"], "to": [["scrub", 1]]}]
 }
