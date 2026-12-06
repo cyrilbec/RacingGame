@@ -5,13 +5,32 @@ namespace RacingGame.Frontend.Scene;
 /// <summary>Description statique d'une spéciale, lue une fois dans le contenu.</summary>
 public sealed class StageSceneDescription
 {
-    public IReadOnlyDictionary<string, SurfaceFamily> Families => throw new NotImplementedException();
-    public StageLookSettings Look => throw new NotImplementedException();
-    public IReadOnlyList<Underpass> Underpasses => throw new NotImplementedException();
-    public GrassLayout Grass => throw new NotImplementedException();
-    public IReadOnlyList<PlantInstance> Plants => throw new NotImplementedException();
-    public IReadOnlyList<TracksideInstance> Trackside => throw new NotImplementedException();
-    public IReadOnlyList<Ribbon> Ribbons => throw new NotImplementedException();
+    public required IReadOnlyDictionary<string, SurfaceFamily> Families { get; init; }
+    public required StageLookSettings Look { get; init; }
+    public required IReadOnlyList<Underpass> Underpasses { get; init; }
+    public required GrassLayout Grass { get; init; }
+    public required IReadOnlyList<PlantInstance> Plants { get; init; }
+    public required IReadOnlyList<TracksideInstance> Trackside { get; init; }
+    public required IReadOnlyList<Ribbon> Ribbons { get; init; }
 
-    public static StageSceneDescription Describe(IContentStore store, string stageId) => throw new NotImplementedException();
+    /// <summary>Lit tout le contenu de la spéciale. Familles : matériaux du GLB de la spéciale (<c>&lt;id&gt;.glb</c>) classés par les règles.</summary>
+    public static StageSceneDescription Describe(IContentStore store, string stageId)
+    {
+        SurfaceFamilyRules rules = SurfaceFamilyRules.Read(store, stageId);
+        Dictionary<string, SurfaceFamily> families = [];
+        string dir = StageCatalog.PackageDirectory(stageId);
+        if (GlbInfo.Read(store, $"{dir}/{stageId}.glb") is { } glb)
+            foreach (string material in glb.MaterialNames())
+                if (rules.Classify(material) is { } family) families[material] = family;
+        return new StageSceneDescription
+        {
+            Families = families,
+            Look = StageLookSettings.Read(store, stageId),
+            Underpasses = Underpass.Read(store, stageId),
+            Grass = GrassLayout.Default,
+            Plants = VegetationLayout.Read(store, stageId),
+            Trackside = TracksideLayout.Read(store, stageId),
+            Ribbons = RibbonLayout.Read(store, stageId),
+        };
+    }
 }
