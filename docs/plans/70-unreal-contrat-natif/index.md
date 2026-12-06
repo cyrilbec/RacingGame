@@ -30,11 +30,11 @@ Objectif : le client Unreal applique les vues publiées par l'hôte depuis le pl
 
 ## Acquis
 
-- Aucun prompt fait pour l'instant.
+- Prompt 01 : RacingHud et les écrans gt3 et lapTimer d'Unreal lisent view.hud et view.dash_screen ; StepPage retiré (la page est portée par l'hôte) ; moyennes, usure, fenêtre optimale et aéro des pneus restent côté client Unreal (non publiés).
 
 ## Prompts
 
-- [Prompt 01 — HUD et écrans de bord sur les vues](prompt-01.md) — À faire — essai en jeu
+- [Prompt 01 — HUD et écrans de bord sur les vues](prompt-01.md) — Fait — essai en jeu
 - [Prompt 02 — Surface, film d'eau, météo et pluie sur les vues](prompt-02.md) — À faire — dépend de 01 — essai en jeu
 - [Prompt 03 — Émissions et gerbes sur les vues](prompt-03.md) — À faire — dépend de 01 — essai en jeu
 - [Prompt 04 — Caméras de rejeu, capot et arrière par l'hôte](prompt-04.md) — À faire — dépend de 01 — essai en jeu
