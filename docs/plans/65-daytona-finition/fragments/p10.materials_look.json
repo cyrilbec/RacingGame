@@ -1,0 +1,8 @@
+{
+  "families": [
+    {
+      "family": "metal",
+      "match": "(?i)^bldg_dayt_fandeckstairs_002_diff$"
+    }
+  ]
+}
