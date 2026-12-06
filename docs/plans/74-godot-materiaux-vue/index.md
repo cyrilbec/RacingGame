@@ -32,12 +32,11 @@ Objectif : Godot et Unreal lisent les mêmes rôles et valeurs de matériaux par
 - [contrat-preuves.md](contrat-preuves.md) : preuves par critère et « Essai final ».
 
 ## Acquis
-
-- Aucun prompt fait pour l'instant.
+- Prompt 01 : inventaire mesuré : P 11 (lots 03 et 04), V 12 (lots 05 et 06), R 1 (), D 3, O 2 ; noms de nœuds avec  : décision de test du nom du GLB ou assaini.
 
 ## Prompts
 
-- [Prompt 01 — Inventaire mesuré des clés lues par Godot](prompt-01.md) — À faire
+- [Prompt 01 — Inventaire mesuré des clés lues par Godot](prompt-01.md) — Fait
 - [Prompt 02 — Scénarios « rôles et valeurs » (en échec)](prompt-02.md) — À faire — dépend de 01
 - [Prompt 03 — Publier les rôles par matériau (lot 03)](prompt-03.md) — À faire — dépend de 02
 - [Prompt 04 — Publier les rôles de mur, de traînée, d'ouvrage et de nœud (lot 04)](prompt-04.md) — À faire — dépend de 03
