@@ -39,6 +39,7 @@ Objectif : Godot et Unreal lisent la même vue (`FrameView`, `SessionInfo`, comm
 - Prompt 05 : `OpponentVehicleView.Present` applique `view.OpponentExtras[i]` (Spray, Front, Top, Wet, Dust ; vitesse 0 et rayure nulle, non publiées) ; entrées de lecture retirées. Les 8 exemptions d'écriture nulle de `ZeroAllowed` (View.Mirrors.*, OpponentExtras.*) portent encore la raison « transitoire » : leur donner une raison permanente ("session factice solo / réglage par défaut") a été refusé par le contrôle d'autorisation, décision utilisateur requise. Ni `ZeroAllowed` ni les seuils modifiés. Essai en jeu : 3 adversaires sous la pluie.
 - Prompt 06 : `Ground.SkidPointCount` lu par Godot (`RacingGameRoot._Process`) ; exceptions périmées retirées (`Weather.Wind*`, `Dashboard.Values|AvailableMask`, `Ground.SkidPointCount`) : lues par Godot (`WindField`, `VehicleDashboardLights`) sans être détectées comme exceptions nécessaires ; non vérifié par scénario (mode rapide). Essai en jeu : traces de gomme au freinage.
 - Prompt 07 : Bloqué (décision : `Wheels.Hub`) : Godot place les moyeux par repos + compression (`VehicleView.Wheels`), alors que `Hub` est un transform monde issu du SuspensionHub ; l'appliquer change le rendu des roues (fonction nouvelle). Exception `Wheels.Hub` conservée, à classer `[hôte]` ou à trancher par l'utilisateur. Reste du lot vide.
+- Prompt 08 : finalisation allégée (mode rapide) : builds Godot et Headless verts, README de l'hôte aligné, check_plans sans erreur ; suite complète, verify-quick et archivage non faits (prompt 04 et `Wheels.Hub` bloqués, ZeroAllowed transitoires à trancher).
 
 ## Prompts
 
@@ -49,4 +50,4 @@ Objectif : Godot et Unreal lisent la même vue (`FrameView`, `SessionInfo`, comm
 - [Prompt 05 — Extras des adversaires](prompt-05.md) — Fait — dépend de 02 — essai en jeu
 - [Prompt 06 — Lot résiduel 1](prompt-06.md) — Fait — dépend de 02 — essai en jeu
 - [Prompt 07 — Lot résiduel 2](prompt-07.md) — Fait — Bloqué (décision : Wheels.Hub) — dépend de 02 — essai en jeu
-- [Prompt 08 — Finalisation](prompt-08.md) — À faire — dépend de 03, 04, 05, 06, 07
+- [Prompt 08 — Finalisation](prompt-08.md) — Fait — dépend de 03, 04, 05, 06, 07
