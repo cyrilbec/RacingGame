@@ -21,5 +21,16 @@
     },
     "axis": "component",
     "plainV": 0.5
+  },
+  "objects": {
+    "stationStart": 0,
+    "stationEnd": 5729,
+    "tyreMaxCell": [0.3, 0.95],
+    "families": {
+      "BARR_TWALL_NEW_001_DIFF": "tyres",
+      "CO_TIRE_002_DIFF": "tyres",
+      "BARR_DAYT_POLES_DIFF": "fence",
+      "BARR_DAYT_GUARDRAIL_001_WHITE_DIFF": "armco"
+    }
   }
 }

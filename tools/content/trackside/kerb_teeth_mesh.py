@@ -3,6 +3,7 @@ posée à 1 mm au-dessus des triangles d'origine, plus joint creusé entre blocs
 import json
 import math
 import os
+import re
 import sys
 
 import numpy as np
@@ -128,15 +129,29 @@ class TeethSurface:
         return z, u
 
 
+def kerb_materials(lot):
+    """Noms de matériaux de vibreur du lot (`kerbs.material` : chaîne ou liste)."""
+    material = lot["kerbs"]["material"]
+    return [material] if isinstance(material, str) else list(material)
+
+
 def collect_teeth(original, frames, lot):
     """Triangles de dents d'origine : ISO, UV et provenance (mesh, primitive, ligne)."""
     gltf, glb = original.gltf, original.glb
+    materials = kerb_materials(lot)
+    pattern = re.compile(lot["kerbs"]["nodes"]) if "nodes" in lot["kerbs"] else None  # facultatif : noms de nœuds retenus
+    named = {}
+    for node in gltf.get("nodes", []):
+        if "mesh" in node:
+            named.setdefault(node["mesh"], []).append(node.get("name", ""))
     worlds = bru.mesh_world_matrices(gltf)
     tris_all, uv_all, origin = [], [], []
     for mesh_index, mesh in enumerate(gltf["meshes"]):
         matrices = worlds.get(mesh_index, [])
+        if pattern and not any(pattern.search(name) for name in named.get(mesh_index, [])):
+            continue
         for prim_index, prim in enumerate(mesh["primitives"]):
-            if "material" not in prim or gltf["materials"][prim["material"]].get("name") != lot["kerbs"]["material"]:
+            if "material" not in prim or gltf["materials"][prim["material"]].get("name") not in materials:
                 continue
             if len(matrices) != 1 or prim.get("mode", 4) != 4 or "TEXCOORD_0" not in prim["attributes"]:
                 continue
@@ -151,7 +166,7 @@ def collect_teeth(original, frames, lot):
             tris, uv = iso[faces], tex[faces]
             if len(tris) == 0:
                 continue
-            mask = bk.tooth_mask(tris, uv, frames, lot)
+            mask = bk.tooth_mask(tris, uv, frames, lot, gltf["materials"][prim["material"]].get("name"))
             rows = np.nonzero(mask)[0]
             if not len(rows):
                 continue
@@ -285,7 +300,7 @@ def generate_factory(stage_dir, lot, frames, log=print):
         linear = to_local[:3, :3]
         normal_matrix = np.linalg.inv(linear).T
         material = next(p["material"] for p in original.gltf["meshes"][carrier]["primitives"]
-                        if "material" in p and original.gltf["materials"][p["material"]].get("name") == lot["kerbs"]["material"])
+                        if "material" in p and original.gltf["materials"][p["material"]].get("name") in kerb_materials(lot))
         positions, normals, uvs, indices = [], [], [], []
         offset = 0
         covered_rows = np.zeros(len(tris), dtype=bool)
