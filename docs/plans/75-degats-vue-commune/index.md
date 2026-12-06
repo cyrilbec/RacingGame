@@ -37,11 +37,11 @@ Objectif : les deux clients lisent le bloc `Damage` de `FrameView` (aucun champ 
 
 ## Acquis
 
-- Aucun prompt fait pour l'instant.
+- Prompt 01 : inventaire mesuré : sept champs en issue L (relevé en deux lignes dans le panneau de télémétrie des deux clients), aucun en U ; U1 (retrait de champ) et U2 (dégâts adversaires) non engagés. Plan 73 absent de la base : tables rendues internal au prompt 02.
 
 ## Prompts
 
-- [Prompt 01 — Inventaire mesuré et arbitrage des champs Damage](prompt-01.md) — À faire
+- [Prompt 01 — Inventaire mesuré et arbitrage des champs Damage](prompt-01.md) — Fait
 - [Prompt 02 — Scénarios « dégâts lus par les deux clients » (en échec)](prompt-02.md) — À faire — dépend de 01
 - [Prompt 03 — Godot affiche le bloc Damage](prompt-03.md) — À faire — dépend de 02 — essai en jeu
 - [Prompt 04 — Unreal lit le bloc Damage, exceptions retirées](prompt-04.md) — À faire — dépend de 03 — essai en jeu
