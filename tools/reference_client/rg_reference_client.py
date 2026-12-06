@@ -20,6 +20,7 @@ sys.path.insert(0, ICI)
 import rg_besoins  # noqa: E402
 import rg_binding  # noqa: E402
 import rg_lectures  # noqa: E402
+import rg_tampons  # noqa: E402
 
 VERSION_RAPPORT = 1
 SECONDES_PARTIE = 10.0          # etat attendu : simulated_seconds
@@ -166,6 +167,17 @@ class Partie:
             self.visuels.append(vis.contents)
             col.observer("vehicle_visual", vis.contents)
 
+    def verifier_versions(self):
+        """Versions de l'API et de la vue contre l'en-tete compile ; rg_last_error doit etre vide hors erreur."""
+        b = self.b
+        if b.appel("rg_api_version") != b.const["RG_API_VERSION"]:
+            raise RuntimeError("version d'API de la DLL differente de l'en-tete")
+        if self.view.version != b.const["RG_FRAME_VIEW_VERSION"]:
+            raise RuntimeError("version de la vue differente de l'en-tete")
+        if b.appel("rg_frame_view_size") != ctypes.sizeof(self.view):
+            raise RuntimeError("taille de la vue differente de l'en-tete")
+        b.derniere_erreur()
+
     def reglages(self):
         """Lectures des reglages courants de l'hote (qualite, effets actifs, mode d'affichage)."""
         b = self.b
@@ -214,6 +226,10 @@ def observateur(col):
     def appeler(partie, image):
         if image == 1:
             partie.reglages()
+            partie.verifier_versions()
+            rg_tampons.lire_repere(partie)
+            rg_tampons.lire_descriptions(partie, col)
+        rg_tampons.apres_tick(partie, col, image, image % 120 == 0)
         if image % 5 == 0 or partie.view.simulated_seconds >= SECONDES_PARTIE:
             col.observer("frame", partie.view)
     return appeler

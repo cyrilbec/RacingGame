@@ -185,6 +185,7 @@ class Binding:
     def derniere_erreur(self):
         tampon = ctypes.create_string_buffer(1024)
         self._fonctions["rg_last_error"][0](tampon, 1024)
+        self.appeles["rg_last_error"] = self.appeles.get("rg_last_error", 0) + 1
         return tampon.value.decode("utf-8", "replace")
 
     def __getattr__(self, nom):

@@ -1131,6 +1131,19 @@
    "manque": null
   },
   {
+   "id": "commandes.page-tableau",
+   "famille": "commandes",
+   "fonction": "changer de page du tableau de bord par une action",
+   "source": "frame",
+   "lectures": [
+    "dash_screen.page"
+   ],
+   "controle": "variable",
+   "partie": "sec",
+   "plan": null,
+   "manque": null
+  },
+  {
    "id": "contenu.spéciale",
    "famille": "contenu",
    "fonction": "décrire la spéciale sans fichier",
