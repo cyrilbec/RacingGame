@@ -30,6 +30,8 @@ Objectif : porter Imola 2024 (`imola_2024`, modèle Sketchfab sans fichiers de f
 - Prompt 01 : route = `artifacts/road-uv/imola_2024/road_frames.json` (2478 repères, 4940,4 m, anti-horaire) ; échecs préexistants trackside : `test_undergrowth_rural` (Daytona, Rural) et `test_config`.
 - Prompt 04 : fragment `walls` (`match` murs béton, `posters` brd/imola_paint, `look.exposure` 0.95 à fusionner au prompt 12 avec les autres `look`) ; `tyrewall.001`, `tower_wall.001` et `numbers.001` exclus.
 - Prompt 09 : fragment `p09.materials_look.json` (familles crepi, vitrage, tôle, véhicule, toile, métal) ; laissés : piste, enseignes, tribunes, ponts, grillages, personnages ; `verify_stage_materials.gd` reporté au prompt 12 ; classements Mobile_Shops (tôle) et metals.003 (métal) à confirmer à l'œil.
+- Prompt 06 : fragment `p06.materials_look.json` (herbe style 2, tint 0,3, `sand.001` en sable) ; `green.001` (bandes de 2,9 m) classé `road` faute de clé `grass.names` : code à poser au prompt 07 (`fragments/p06.demande.md`), puis `"names": "^green[.]001$"` dans le fragment ; réglages à valider au prompt 12.
+- Prompt 07 : `content/stages/imola_2024/ribbons.json` (127 réparations, 80 taches, patch/stain) via `dressing/imola_2024_patches.json` ; `roadLook` en fragment (asphalte, sans multicouche) ; joints des stands non lancés, `verify_ribbons.gd` et décision au prompt 12.
 
 ## Prompts
 
@@ -38,8 +40,8 @@ Objectif : porter Imola 2024 (`imola_2024`, modèle Sketchfab sans fichiers de f
 - [Prompt 03 — Poteaux, clôtures et glissières](prompt-03.md) — À faire — dépend de 01 — vague 1, parallélisable
 - [Prompt 04 — Murs béton et affiches](prompt-04.md) — Fait — dépend de 01 — vague 1, parallélisable
 - [Prompt 05 — Vibreurs à dents](prompt-05.md) — À faire — dépend de 01 — vague 1, parallélisable — essai en jeu
-- [Prompt 06 — Herbe, sable et sols](prompt-06.md) — À faire — dépend de 01 — vague 1, parallélisable
-- [Prompt 07 — Chaussée et voie des stands](prompt-07.md) — À faire — dépend de 01 — vague 1, parallélisable
+- [Prompt 06 — Herbe, sable et sols](prompt-06.md) — Fait — dépend de 01 — vague 1, parallélisable
+- [Prompt 07 — Chaussée et voie des stands](prompt-07.md) — Fait — dépend de 01 — vague 1, parallélisable
 - [Prompt 08 — Arbres, buissons et lisières du modèle](prompt-08.md) — À faire — dépend de 01 — vague 1, parallélisable
 - [Prompt 09 — Bâtiments, véhicules et mobilier de bord](prompt-09.md) — Fait — dépend de 01 — vague 1, parallélisable
 - [Prompt 10 — Passerelles et ouvrages](prompt-10.md) — À faire — dépend de 01 — vague 1, parallélisable
