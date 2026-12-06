@@ -1,0 +1,46 @@
+# Chantier « vegetation-lieux » — index
+
+Orchestrateur : Haiku, thinking low
+
+Objectif : la végétation de Long Beach (Californie) et de Road Atlanta (Géorgie, Piémont) est celle des lieux réels, avec huit nouvelles essences ; Daytona et Sebring sont ramenés à leur flore. Un contrôle (`check_flore.py`) l'impose et le skill `import-circuit` l'utilise.
+
+## Prompt de lancement (à coller dans une nouvelle session)
+
+> /launch-plan 67-vegetation-lieux
+
+## Règles communes
+
+- Branche `feature/vegetation-lieux`, un seul worktree. Les prompts parallèles ont des fichiers distincts ; builds Blender distincts par essence (au plus 4 à la fois), un seul Godot et un seul `dotnet build` (prompts 16 et 17). Les prompts 03 à 10 ne commitent pas (prompt 17) ; 13 et 14 commitent leurs seuls chemins, en réessayant si `index.lock` est pris.
+- Ordre : vague 1 (parallèle) 16, 01, 02, 11 ; vague 2 (parallèle) 03 à 10, 12, 13, 14 ; puis 17, puis 15. Aucune planche ni capture ouverte : contrôles chiffrés, l'utilisateur juge en jeu.
+- `species.json` : les 8 rangs sont inscrits d'avance (prompt 16), jamais de réordonnancement (le plan 66 y ajoute aussi trois essences : en cas de conflit, garder les deux blocs ; les GLB déjà construits ne se régénèrent pas).
+- Les GLB ne sont pas versionnés : rangés au magasin par `sync-assets.ps1 -Collect`. Rien vers `main` avant la finalisation.
+- Validation : exception à `AGENTS.md` : scénarios ciblés (tests Python, `verify-vegetation.ps1`) à chaque prompt ; suite headless complète et `verify-quick.ps1` au dernier prompt.
+
+## Contrats figés
+
+- [contrat-essences.md](contrat-essences.md) : dimensions, budgets et déroulé de création d'une essence (prompts 03 à 10, intégration au 17).
+- [contrat-lieux.md](contrat-lieux.md) : essences autorisées par circuit, règles de remplacement, interface de `remap_species.py` et `check_flore.py` (prompts 11 à 14).
+
+## Acquis
+
+- Aucun prompt fait pour l'instant.
+
+## Prompts
+
+- [Prompt 16 — Registre des rangs](prompt-16.md) — À faire — vague 1, parallélisable
+- [Prompt 01 — Photos de référence, Californie](prompt-01.md) — À faire — vague 1, parallélisable
+- [Prompt 02 — Photos de référence, Géorgie](prompt-02.md) — À faire — vague 1, parallélisable
+- [Prompt 11 — Tests de la flore et du remplacement](prompt-11.md) — À faire — vague 1, parallélisable
+- [Prompt 12 — Outils : contrôle de la flore et remplacement](prompt-12.md) — À faire — dépend de 11, 16 — vague 2, parallélisable
+- [Prompt 03 — Palmier des Canaries](prompt-03.md) — À faire — dépend de 01, 16 — vague 2, parallélisable
+- [Prompt 04 — Ficus](prompt-04.md) — À faire — dépend de 01, 16 — vague 2, parallélisable — essai en jeu
+- [Prompt 05 — Jacaranda](prompt-05.md) — À faire — dépend de 01, 16 — vague 2, parallélisable — essai en jeu
+- [Prompt 06 — Eucalyptus](prompt-06.md) — À faire — dépend de 01, 16 — vague 2, parallélisable — essai en jeu
+- [Prompt 07 — Pin à encens](prompt-07.md) — À faire — dépend de 02, 16 — vague 2, parallélisable
+- [Prompt 08 — Tulipier de Virginie](prompt-08.md) — À faire — dépend de 02, 16 — vague 2, parallélisable — essai en jeu
+- [Prompt 09 — Liquidambar](prompt-09.md) — À faire — dépend de 02, 16 — vague 2, parallélisable — essai en jeu
+- [Prompt 10 — Caryer](prompt-10.md) — À faire — dépend de 02, 16 — vague 2, parallélisable — essai en jeu
+- [Prompt 13 — Daytona, Sebring et Long Beach](prompt-13.md) — À faire — dépend de 12 — vague 2, parallélisable — essai en jeu
+- [Prompt 14 — Road Atlanta](prompt-14.md) — À faire — dépend de 12 — vague 2, parallélisable — essai en jeu
+- [Prompt 17 — Intégration des essences](prompt-17.md) — À faire — dépend de 03, 04, 05, 06, 07, 08, 09, 10
+- [Prompt 15 — Finalisation](prompt-15.md) — À faire — dépend de 13, 14, 17
