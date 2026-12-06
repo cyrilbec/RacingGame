@@ -42,6 +42,7 @@ Objectif : porter Daytona (`sportscar`) à la qualité graphique maximale (pneus
 - Prompt 05 : Daytona = 23 bandes de dents (627,8 m, 618,5 m², stations 673 à 4033, coude max 2,73°, 1 bande en dévers > 10°) ; `kerbs.teethV` accepte un dict matériau -> bandes. `rumble_square` exclu (bosses 3D), `beton` (crosshatch) gardé. Scénario `dents : daytona` ajouté ; ligne `stage:daytona` du scénario `json` à recaler au prompt 12.
 - Prompt 11 : 4187 instances (tribunes 3360, infield 5 grappes, paddock 2 grappes, foule 140, commissaires 5) ; plafond `cap` 650 par tribune montante, 90 par basse. Drapeaux en `p11.materials_look.json` (`flagNodes`). Stands à relire au prompt 12 (hauteurs jugées sur le sol du GLB).
 - Prompt 10 : aucun ouvrage ne couvre la piste de Daytona (`survey_overpasses.py`, relevé en moins de 5 s) ; tunnel à 47 m de l'axe, `fandeck` à 85-166 m : pas de clés `underpasses`, `lights`, `underpassCasters`. Fragment `p10.materials_look.json` (règle `metal`, `fandeckstairs_002`) à concaténer au prompt 12.
+- Prompt 12 : `trackside.json` 6 266 instances, 494 620 triangles retirés ; dents +486 046 triangles (23 bandes) ; `vegetation.json` +3 349 (sous-bois 539, non 1 200). Fragments fusionnés et supprimés. Échec `architecture` (taille des fichiers : `VehicleSimulator.Tires.cs`, `VehiclePackageDefinition.cs`, `GrassBlades.cs`, non touchés) annoncé préexistant, à vérifier. À surveiller au 14 : dalles `road_dayt_concrete_001` et `rumbconcrete_001` absentes de `road_materials.json`.
 
 ## Prompts
 
@@ -57,6 +58,6 @@ Objectif : porter Daytona (`sportscar`) à la qualité graphique maximale (pneus
 - [Prompt 10 — Tunnel, passerelles et ouvrages](prompt-10.md) — Fait — dépend de 01 — vague 1, parallélisable
 - [Prompt 11 — Tribunes, public, infield et paddock](prompt-11.md) — Fait — dépend de 01 — vague 1, parallélisable
 - [Prompt 13 — Lisières, sous-bois et horizon](prompt-13.md) — Fait — dépend de 01 — vague 1, parallélisable
-- [Prompt 12 — Intégration de la vague 1](prompt-12.md) — À faire — dépend de 02, 03, 04, 05, 06, 07, 08, 09, 10, 11, 13
+- [Prompt 12 — Intégration de la vague 1](prompt-12.md) — Fait — dépend de 02, 03, 04, 05, 06, 07, 08, 09, 10, 11, 13
 - [Prompt 14 — Preuves, performance et revue](prompt-14.md) — À faire — dépend de 12
 - [Prompt 15 — Finalisation, essai en jeu et rangement](prompt-15.md) — À faire — dépend de 14 — essai en jeu
