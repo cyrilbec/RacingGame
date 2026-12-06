@@ -22,9 +22,6 @@ class ARacingSpray : public AActor
 public:
 	ARacingSpray();
 
-	/** Forçage de capture : débit d'arc et de jet de chaque roue du joueur (kg/s), à une vitesse fictive ; NaN = pas de forçage. */
-	void SetForcedFlow(float KgPerS) { ForcedKgPerS = KgPerS; }
-
 	virtual void BeginPlay() override;
 	virtual void Tick(float DeltaSeconds) override;
 
@@ -40,10 +37,9 @@ private:
 	};
 
 	bool CarFrame(int32 Car, const rg_frame_view& View, const ARacingCarPawn& Pawn, FCarFrame& Out) const;
-	void EmitCar(int32 Car, const FCarFrame& Frame, const rg_spray_car_view& Flow, float Dt, float Now);
+	void EmitCar(int32 Car, const FCarFrame& Frame, const rg_frame_view& View, float Now);
 	void Emit(FRacingParticlePool& Pool, const FVector& OriginCm, const FVector& VelocityMps, const FVector& ObserverMps, float LifeS, float Now);
 	void PresentMist(const rg_frame_view& View, const FVector& Camera);
-	void PresentForcedMist(const ARacingCarPawn& Pawn, const FVector& Camera);
 	void SetPuff(int32 Index, const FVector& PositionCm, float RadiusM, float OpticalDepth, const FVector& Camera);
 	void HideMist(int32 From);
 	void ResetState();
@@ -57,10 +53,8 @@ private:
 
 	FRacingParticlePool BowPool, JetPool;
 	FRandomStream Random{ 40 };
-	float BowMass[32 * 4] = {}, JetMass[32 * 4] = {};
 	int32 SprayCapacity = 0, MistCapacity = 0, MistShown = 0;
 	int64 LastTick = 0;
-	float ForcedKgPerS = NAN;
 	bool bMistDirty = false;
 	bool bReported = false;
 };

@@ -15,10 +15,8 @@
 namespace
 {
 	// SprayView.cs : masses par particule, portée d'émission, plafond par image, brume.
-	constexpr float BowParticleKg = 0.5f, JetParticleKg = 0.3f;
 	constexpr double EmissionRangeCm = 8000.0;
 	constexpr float MistFadeStartM = 100.f, MistFadeEndM = 150.f;
-	constexpr int32 MaxEmitPerFrame = 64;
 	// Émetteurs : durée de vie (s, réduite au hasard de 30 % au plus), échelle du quad de 1 m, opacité au plateau.
 	constexpr float BowLife = 0.6f, JetLife = 0.5f, LifeRandomness = 0.3f;
 	constexpr float BowSizeMinCm = 35.f, BowSizeMaxCm = 70.f, BowOpacity = 0.45f;
@@ -27,24 +25,7 @@ namespace
 	// Brume : quad de 2,5 rayons, opacité (1 - exp(-épaisseur optique)) * 0,8.
 	constexpr float MistDiametersPerRadius = 2.5f, MistOpacity = 0.8f;
 	constexpr int32 MistFloats = 5;               // centre (cm, monde), diamètre (cm), opacité
-	// Forçage de capture : vitesse fictive, et bouffées calculées comme SprayPlume (mêmes réglages par défaut).
-	constexpr float ForcedSpeedMps = 30.f;
-	constexpr float ForcedMistFraction = 0.05f, PuffInterval = 0.1f, PuffWakeRatio = 0.6f, PuffVelocityDecay = 0.8f;
-	constexpr float PuffRadius0 = 0.5f, PuffDiffusivity = 0.5f, PuffMassDecay = 2.5f, PuffRise = 0.5f, PuffExtinction = 30.f;
-	constexpr int32 ForcedPuffs = 60;             // âge maximal de 6 s
-
 	FVector ToVector(const rg_vec3& V) { return FVector(V.x, V.y, V.z); }
-
-	float Rate(float KgPerS) { return FMath::IsFinite(KgPerS) && KgPerS > 0.f ? KgPerS : 0.f; }
-
-	/** Particules entières d'un accumulateur de masse (l'excédent au-delà du plafond par image est perdu). */
-	int32 Take(float& Mass, float ParticleKg)
-	{
-		const int32 Count = FMath::FloorToInt32(Mass / ParticleKg);
-		if (Count <= 0) return 0;
-		Mass -= Count * ParticleKg;
-		return FMath::Min(Count, MaxEmitPerFrame);
-	}
 
 	UInstancedStaticMeshComponent* MakeInstances(AActor* Owner, const TCHAR* Name)
 	{
@@ -108,8 +89,6 @@ void ARacingSpray::BeginPlay()
 
 void ARacingSpray::ResetState()
 {
-	FMemory::Memzero(BowMass);
-	FMemory::Memzero(JetMass);
 	SprayCapacity = 0;   // bassins refaits (particules effacées)
 	HideMist(0);
 }
@@ -182,15 +161,14 @@ void ARacingSpray::Emit(FRacingParticlePool& Pool, const FVector& OriginCm, cons
 	Pool.Emit(P);
 }
 
-void ARacingSpray::EmitCar(int32 Car, const FCarFrame& Frame, const rg_spray_car_view& Flow, float Dt, float Now)
+void ARacingSpray::EmitCar(int32 Car, const FCarFrame& Frame, const rg_frame_view& View, float Now)
 {
 	const double Speed = Frame.VelocityMps.Size();
 	for (int32 W = 0; W < 4; ++W)
 	{
 		const int32 Slot = Car * 4 + W;
-		BowMass[Slot] += Rate(Flow.wheels.items[W].bow_kg_per_s) * Dt;
-		JetMass[Slot] += Rate(Flow.wheels.items[W].jet_kg_per_s) * Dt;
-		const int32 Bows = Take(BowMass[Slot], BowParticleKg), Jets = Take(JetMass[Slot], JetParticleKg);
+		// Nombres de gerbes de l'image publiés par l'hôte (view.effects.spray_*_spawns).
+		const int32 Bows = View.effects.spray_bow_spawns.items[Slot], Jets = View.effects.spray_jet_spawns.items[Slot];
 		if (Bows + Jets == 0) continue;
 		const FVector Side = (W & 1) == 0 ? -Frame.Right : Frame.Right;   // la roue gauche projette à gauche
 		const FVector BowOrigin = Frame.Contact[W] + Frame.Forward * (0.9 * Frame.RadiusCm) + Side * 15.0;
@@ -243,28 +221,6 @@ void ARacingSpray::PresentMist(const rg_frame_view& View, const FVector& Camera)
 	MistShown = Count;
 }
 
-void ARacingSpray::PresentForcedMist(const ARacingCarPawn& Pawn, const FVector& Camera)
-{
-	// Traîne qu'aurait la voiture à la vitesse fictive, vue depuis elle (SprayPlume.Evaluate).
-	const FTransform Body = Pawn.GetActorTransform();
-	const FVector Forward = Body.GetUnitAxis(EAxis::X), Up = Body.GetUnitAxis(EAxis::Z);
-	const FVector Rear = (Pawn.GetWheelCenter(2) + Pawn.GetWheelCenter(3)) * 0.5 - Forward * Pawn.GetWheelRadiusCm();
-	const float TotalKgPerS = 8.f * ForcedKgPerS;   // arc et jet des quatre roues
-	const float PuffKg = TotalKgPerS * ForcedMistFraction / (1.f - ForcedMistFraction) * PuffInterval;
-	const int32 Count = FMath::Min(MistCapacity, ForcedPuffs);
-	for (int32 K = 0; K < Count; ++K)
-	{
-		const float Age = (K + 0.5f) * PuffInterval;
-		const float Sigma = PuffRadius0 + FMath::Sqrt(2.f * PuffDiffusivity * Age);
-		const float Mass = PuffKg * FMath::Exp(-Age / PuffMassDecay);
-		const float Back = ForcedSpeedMps * (Age - PuffWakeRatio * PuffVelocityDecay * (1.f - FMath::Exp(-Age / PuffVelocityDecay)));
-		const FVector Position = Rear - Forward * (Back * 100.0) + Up * (PuffRise * (Sigma - PuffRadius0) * 100.0);
-		SetPuff(K, Position, Sigma, PuffExtinction * Mass / (2.f * PI * Sigma * Sigma), Camera);
-	}
-	HideMist(Count);
-	MistShown = Count;
-}
-
 void ARacingSpray::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
@@ -301,8 +257,6 @@ void ARacingSpray::Tick(float DeltaSeconds)
 
 	PushCabinBox(*Pawn, View->camera.view_index == 2 && View->camera.free_active == 0);
 
-	const bool bForced = !FMath::IsNaN(ForcedKgPerS);
-	const float Dt = FMath::IsFinite(DeltaSeconds) ? FMath::Clamp(DeltaSeconds, 0.f, 0.25f) : 0.f;
 	const float Now = GetWorld()->GetTimeSeconds();
 	const int32 Cars = FMath::Min(1 + static_cast<int32>(View->opponent_count), 32);
 	for (int32 Car = 0; Car < 32; ++Car)
@@ -310,32 +264,21 @@ void ARacingSpray::Tick(float DeltaSeconds)
 		FCarFrame Frame;
 		bool bEmit = Car < Cars && CarFrame(Car, *View, *Pawn, Frame)
 			&& FVector::DistSquared((Frame.Contact[0] + Frame.Contact[3]) * 0.5, Camera) <= FMath::Square(EmissionRangeCm);
-		if (!bEmit)
-		{
-			for (int32 W = 0; W < 4; ++W) BowMass[Car * 4 + W] = JetMass[Car * 4 + W] = 0.f;
-			continue;
-		}
-		rg_spray_car_view Flow = View->spray_cars.items[Car];
+		if (!bEmit) continue;
+		const rg_spray_car_view& Flow = View->spray_cars.items[Car];
 		Frame.VelocityMps = ToVector(Flow.velocity);
 		if (Frame.VelocityMps.ContainsNaN()) Frame.VelocityMps = FVector::ZeroVector;
-		if (bForced && Car == 0)
-		{
-			Frame.VelocityMps = Frame.ObserverMps = Frame.Forward * ForcedSpeedMps;
-			for (int32 W = 0; W < 4; ++W) Flow.wheels.items[W].bow_kg_per_s = Flow.wheels.items[W].jet_kg_per_s = ForcedKgPerS;
-		}
-		const float Before = BowMass[Car * 4 + 2];
-		EmitCar(Car, Frame, Flow, Dt, Now);
-		if (!bReported && BowMass[Car * 4 + 2] != Before)
+		const int32 Bows = View->effects.spray_bow_spawns.items[Car * 4 + 2];
+		EmitCar(Car, Frame, *View, Now);
+		if (!bReported && Bows > 0)
 		{
 			bReported = true;
-			UE_LOG(LogRacingRender, Log, TEXT("RG_SPRAY premier debit voiture=%d vitesse_mps=%.1f arc_kg_s=%.2f jet_kg_s=%.2f force=%d"), Car,
-				Frame.VelocityMps.Size(), Flow.wheels.items[2].bow_kg_per_s, Flow.wheels.items[2].jet_kg_per_s, bForced ? 1 : 0);
+			UE_LOG(LogRacingRender, Log, TEXT("RG_SPRAY premiere gerbe voiture=%d vitesse_mps=%.1f arcs=%d"), Car, Frame.VelocityMps.Size(), Bows);
 		}
 	}
 	BowPool.Flush();
 	JetPool.Flush();
-	if (bForced) PresentForcedMist(*Pawn, Camera);
-	else PresentMist(*View, Camera);
+	PresentMist(*View, Camera);
 	if (bMistDirty)
 	{
 		bMistDirty = false;

@@ -15,28 +15,11 @@
 namespace
 {
 	// VehicleTireEmissions.cs : masses par particule (kg), durées de vie (s, réduites au hasard de 30 % au plus), dispersions.
-	constexpr double RubberSmokeKg = 0.00015, SteamKg = 0.002, SoilDustKg = 0.002, GrassDustKg = SoilDustKg * 3.0;
-	constexpr int32 MaxPerFrame = 48;   // EmissionParticleBudget.MaxPerFrame
 	constexpr float SmokeLife = 1.8f, SteamLife = 1.0f, DustLife = 4.0f, DebrisLife = 1.8f, LifeRandomness = 0.3f;
 	constexpr float PuffSpread = 0.35f, SteamSpread = 0.25f, SpeedFloorMps = 1.5f;
 	constexpr float TreadHalfWidthM = 0.16f;   // TreadHalfWidth + 0,03 pour les grains
-	// Surfaces : HostSurfaceKind (FrameView.Tyres.cs).
-	constexpr int32 SurfaceGrass = 2, SurfaceGravel = 3, SurfaceSand = 4, SurfaceDirt = 5;
-	// Part de chaque pool dans le nombre maximal du préréglage (contrat muet) : fumée 50 %, vapeur 10 %, poussière 25 %, débris le reste.
-	constexpr int32 SmokeShare = 50, SteamShare = 10, DustShare = 25;
-
-	/** Masse par grain de débris (VehicleTireEmissions.StyleOf, GrainKg) ; 0,004 kg hors sol meuble. */
-	double DebrisKgOf(int32 Surface)
-	{
-		switch (Surface)
-		{
-		case SurfaceSand: return 0.0012;
-		case SurfaceGravel: return 0.006;
-		case SurfaceDirt: return 0.0015;
-		case SurfaceGrass: return 0.008;
-		default: return 0.004;
-		}
-	}
+	// Les nombres de particules viennent de view.effects.spawns (hôte) ; le client ne garde que la répartition des bassins.
+	constexpr int32 SmokeShare = 50, SteamShare = 10, DustShare = 25;   // part du nombre maximal du préréglage ; débris le reste
 
 	FVector ToVector(const rg_vec3& V) { return FVector(V.x, V.y, V.z); }
 
@@ -53,28 +36,6 @@ namespace
 		Ism->bReceivesDecals = false;
 		return Ism;
 	}
-}
-
-int32 ARacingTireEmissions::FBudget::Take(double CounterKg, double ParticleKg)
-{
-	if (!FMath::IsFinite(CounterKg)) return 0;
-	if (!bHasReference || CounterKg < Reference)
-	{
-		Reference = CounterKg;
-		Remainder = 0.0;
-		bHasReference = true;
-		return 0;
-	}
-	Remainder += CounterKg - Reference;
-	Reference = CounterKg;
-	if (!(ParticleKg > 0.0))
-	{
-		Remainder = 0.0;
-		return 0;
-	}
-	const double Whole = FMath::Floor(Remainder / ParticleKg);
-	Remainder -= Whole * ParticleKg;
-	return static_cast<int32>(FMath::Min(Whole, static_cast<double>(MaxPerFrame)));
 }
 
 ARacingTireEmissions::ARacingTireEmissions()
@@ -125,9 +86,6 @@ void ARacingTireEmissions::BeginPlay()
 
 void ARacingTireEmissions::ResetState()
 {
-	for (auto& Wheel : Budgets)
-		for (FBudget& Budget : Wheel) Budget = FBudget{};
-	FMemory::Memzero(ForcedKg);
 	Capacity = 0;   // bassins refaits (particules effacées)
 }
 
@@ -156,15 +114,10 @@ void ARacingTireEmissions::Emit(EKind Kind, const FVector& OriginM, const FVecto
 	Pools[Kind].Emit(P);
 }
 
-void ARacingTireEmissions::EmitWheel(int32 Wheel, const rg_tire_emission_view& E, const FVector& ContactCm, const FVector& Forward, float Now)
+void ARacingTireEmissions::EmitWheel(const rg_emission_spawn_view& Spawns, const rg_tire_emission_view& E, const FVector& ContactCm, const FVector& Forward, float Now)
 {
-	const int32 Surface = E.surface;
-	const double DustKg = Surface == SurfaceGrass ? GrassDustKg : SoilDustKg;
-	// Chaque budget ne lit que la différence du compteur depuis l'image précédente (EmissionParticleBudget.Take).
-	const int32 Smoke = Budgets[Wheel][SmokeKind].Take(E.rubber_smoke_kg, RubberSmokeKg);
-	const int32 Steam = Budgets[Wheel][SteamKind].Take(E.steam_kg, SteamKg);
-	const int32 Dust = Budgets[Wheel][DustKind].Take(E.soil_dust_kg, DustKg);
-	const int32 Debris = Budgets[Wheel][DebrisKind].Take(E.soil_debris_kg, DebrisKgOf(Surface));
+	// Nombres de particules publiés par l'hôte (view.effects.spawns) ; herbe, nappes et mottes n'ont pas de bassin ici.
+	const int32 Smoke = Spawns.smoke, Steam = Spawns.steam, Dust = Spawns.dust, Debris = Spawns.debris;
 	if (Smoke + Steam + Dust + Debris == 0) return;
 
 	FVector Ejection = ToVector(E.ejection_velocity);
@@ -247,35 +200,23 @@ void ARacingTireEmissions::Tick(float DeltaSeconds)
 
 	PushCabinBox(*Pawn, View->camera.view_index == 2 && View->camera.free_active == 0);
 
-	const bool bForced = !FMath::IsNaN(ForcedSmokeKgPerS);
 	const bool bPublished = (View->tyres.presence & (1 << 7)) != 0;   // hôte : émissions publiées
-	const float Dt = FMath::IsFinite(DeltaSeconds) ? FMath::Clamp(DeltaSeconds, 0.f, 0.25f) : 0.f;
 	const float Now = GetWorld()->GetTimeSeconds();
-	if (bPublished || bForced)
+	if (bPublished)
 	{
 		const FTransform Body = Pawn->GetActorTransform();
 		const FVector Forward = Body.GetUnitAxis(EAxis::X), Up = Body.GetUnitAxis(EAxis::Z);
 		const float RadiusCm = Pawn->GetWheelRadiusCm();
 		for (int32 W = 0; W < 4; ++W)
 		{
-			rg_tire_emission_view E = View->tyres.emissions.items[W];
-			if (bForced)
-			{
-				// Pneu bloqué : compteur de fumée forcé, éjecté vers l'arrière à 6 m/s (sans éjection, la fumée reste au sol
-				// dans le fondu de profondeur et disparaît).
-				ForcedKg[W] += static_cast<double>(FMath::Max(0.f, ForcedSmokeKgPerS)) * Dt;
-				E.rubber_smoke_kg = ForcedKg[W];
-				E.steam_kg = E.soil_dust_kg = E.soil_debris_kg = 0.0;
-				const FVector Ejected = -Forward * 6.0 + FVector::UpVector * 0.5;
-				E.ejection_velocity = rg_vec3{ static_cast<float>(Ejected.X), static_cast<float>(Ejected.Y), static_cast<float>(Ejected.Z) };
-			}
+			const rg_tire_emission_view& E = View->tyres.emissions.items[W];
 			const FVector ContactCm = Pawn->GetWheelCenter(W) - Up * RadiusCm;
-			EmitWheel(W, E, ContactCm, Forward, Now);
-			if (!bReported && (E.rubber_smoke_kg > 0.0 || E.soil_dust_kg > 0.0))
+			EmitWheel(View->effects.spawns.items[W], E, ContactCm, Forward, Now);
+			if (!bReported && (View->effects.spawns.items[W].smoke > 0 || View->effects.spawns.items[W].dust > 0))
 			{
 				bReported = true;
-				UE_LOG(LogRacingRender, Log, TEXT("RG_TIRE premiere emission roue=%d fumee_kg=%.5f poussiere_kg=%.5f force=%d"), W,
-					E.rubber_smoke_kg, E.soil_dust_kg, bForced ? 1 : 0);
+				UE_LOG(LogRacingRender, Log, TEXT("RG_TIRE premiere emission roue=%d fumee=%d poussiere=%d"), W,
+					View->effects.spawns.items[W].smoke, View->effects.spawns.items[W].dust);
 			}
 		}
 	}
