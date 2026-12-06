@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using Godot;
+using RacingGame.Host;
 
 namespace RacingGame.Client.Godot.Track;
 
@@ -16,24 +17,41 @@ internal sealed partial class GrassBlades : Node3D
     internal const uint RenderLayer = 1u << 11;
 
     internal const string ShaderPath = "res://Track/GrassBlades.gdshader";
-    private const float ChunkMeters = 6f, RadiusMeters = 80f, ReleaseMarginMeters = 3f, ShadowMeters = 5f;
-    private const float FullDensityMeters = 9f, ThinDensityMeters = 40f, FarDensity = 0.25f;
-    private const float EdgeStartMeters = 40f, EdgeEndMeters = 70f, EdgeDensity = 0.1f;
-    // 48 touffes par côté de pavé (12,5 cm, 64 touffes/m²) × 8 brins : environ 510 brins/m² à pleine densité.
-    private const int PointsPerSide = 48, PointsPerChunk = PointsPerSide * PointsPerSide, Stride = 16;
-    private const float SpacingMeters = ChunkMeters / PointsPerSide;
+    // Constantes de placement : celles de SessionInfo.StageScene.Grass (une seule copie, dans la description du cœur), posées par le
+    // constructeur avant tout champ d'instance.
+    private static GrassInfo _grass = null!;
+    private static float ChunkMeters => _grass.ChunkMeters;
+    private static float RadiusMeters => _grass.RadiusMeters;
+    private static float ReleaseMarginMeters => _grass.MarginMeters;
+    private static float ShadowMeters => _grass.ShadowMeters;
+    private static float FullDensityMeters => _grass.FullDensityMeters;
+    private static float ThinDensityMeters => _grass.SparseDensityMeters;
+    private static float FarDensity => _grass.FarDensity;
+    private static float EdgeStartMeters => _grass.EdgeStartMeters;
+    private static float EdgeEndMeters => _grass.EdgeEndMeters;
+    private static float EdgeDensity => _grass.EdgeDensity;
+    private static int PointsPerSide => _grass.PointsPerSide;
+    private static int PointsPerChunk => _grass.PointsPerSide * _grass.PointsPerSide;
+    private static int Stride => _grass.Step;
+    private static int BladesPerTuft => _grass.BladesPerTuft;
+    private static float SpacingMeters => ChunkMeters / PointsPerSide;
     /// <summary>
     /// En roulant, pavés créés par image dans <see cref="BudgetMs"/> (au moins un, le plus proche d'abord) : un retard ne s'emballe
     /// jamais en figement. Tous d'un coup au départ et après un saut de caméra de plus de <see cref="RadiusMeters"/> (replacement, plan du rejeu).
     /// </summary>
     private const double BudgetMs = 1.0;
-    private const float MinUpNormal = 0.5f, MaxRoadEdgeMeters = 30f;
-    private const int BladesPerTuft = 8;
-    // Revêtement posé sur l'herbe : entre le pied de la touffe (à 5 mm près) et le sommet des plus hauts brins ; marge
-    // horizontale du rayon d'une touffe.
-    private const float CoverBelowMeters = 0.005f, CoverAboveMeters = 0.12f, CoverMarginMeters = 0.1f;
-    private static readonly Vector2[] CoverProbes =
-        [Vector2.Zero, new(CoverMarginMeters, 0f), new(-CoverMarginMeters, 0f), new(0f, CoverMarginMeters), new(0f, -CoverMarginMeters)];
+    private static float MinUpNormal => _grass.MinUpNormal;
+    private static float MaxRoadEdgeMeters => _grass.MaxRoadEdgeMeters;
+    private static float CoverBelowMeters => _grass.CoverBelowMeters;
+    private static float CoverAboveMeters => _grass.CoverAboveMeters;
+    private static float CoverMarginMeters => _grass.CoverMarginMeters;
+    private static Vector2[] _coverProbes = [];
+
+    private static GrassInfo Use(GrassInfo grass)
+    {
+        _coverProbes = [.. grass.CoverProbes.Select(p => new Vector2(p.X, p.Y))];
+        return _grass = grass;
+    }
 
     private readonly record struct Triangle(Vector3 A, Vector3 B, Vector3 C, Vector2 UvA, Vector2 UvB, Vector2 UvC, int Material);
 
@@ -69,7 +87,11 @@ internal sealed partial class GrassBlades : Node3D
     private readonly float[] _buffer = new float[PointsPerChunk * Stride];
 
     /// <summary>Un matériau de brins (GrassBlades.gdshader) par matériau de sol, dans l'ordre des indices de <see cref="AddSurface"/>.</summary>
-    internal GrassBlades(IReadOnlyList<ShaderMaterial> materials, int style = 0)
+    internal GrassBlades(IReadOnlyList<ShaderMaterial> materials, GrassInfo grass, int style = 0) : this(Use(grass), materials, style)
+    {
+    }
+
+    private GrassBlades(GrassInfo grass, IReadOnlyList<ShaderMaterial> materials, int style)
     {
         Name = "GrassBlades";
         _verge = style >= 2;
@@ -329,7 +351,7 @@ internal sealed partial class GrassBlades : Node3D
 
     private static bool Covers(Triangle t, float denominator, Vector3 point)
     {
-        foreach (Vector2 probe in CoverProbes)
+        foreach (Vector2 probe in _coverProbes)
         {
             float x = point.X + probe.X, z = point.Z + probe.Y;
             float a = ((t.B.Z - t.C.Z) * (x - t.C.X) + (t.C.X - t.B.X) * (z - t.C.Z)) / denominator;
@@ -451,14 +473,5 @@ internal sealed partial class GrassBlades : Node3D
     }
 
     /// <summary>Tirage stable dans [0, 1[ attaché à un point de la grille.</summary>
-    private static float Hash(int x, int z, int salt)
-    {
-        unchecked
-        {
-            uint h = (uint)(x * 374761393 + z * 668265263 + salt * 1274126177);
-            h = (h ^ (h >> 13)) * 1103515245u;
-            h ^= h >> 16;
-            return (h & 0xFFFFFF) / 16777216f;
-        }
-    }
+    private static float Hash(int x, int z, int salt) => SceneRules.Unit(x, z, salt);
 }

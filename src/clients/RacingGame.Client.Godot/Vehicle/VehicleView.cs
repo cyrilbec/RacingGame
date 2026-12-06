@@ -265,7 +265,11 @@ public partial class VehicleView : Node3D
             _surfaceState = Register(surfaceMaterials is null ? null : new VehicleSurfaceState(surfaceMaterials, WaterFilm.Create(this)));
         }
         ReportDisabledFeatures();
-        InteriorCameraPosition = _driverEye is null ? null : GlobalTransform.AffineInverse() * _driverEye.GlobalPosition;
+        // Œil du pilote : position du repère de la description du cœur (VehicleInfo.Scene), dans le repère du modèle puis du véhicule ;
+        // le nœud DriverEye ne sert plus qu'au contrôle de présence.
+        InteriorCameraPosition = _driverEye is null ? null : _info.Scene is { } scene
+            ? _model.Transform * CoordinateConverter.ToGodotPosition(scene.DriverEyeMeters)
+            : GlobalTransform.AffineInverse() * _driverEye.GlobalPosition;
         if (_steeringWheel is not null) _steeringWheelRest = _steeringWheel.Basis;
         _appliedCenterOfMass = _specs.CenterOfMassFromAxleMidpointMeters;
         _startModelPosition = _model.Position;

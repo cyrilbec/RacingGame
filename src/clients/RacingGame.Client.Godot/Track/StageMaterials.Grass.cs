@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Godot;
+using RacingGame.Host;
 using FileAccess = global::Godot.FileAccess;
 
 namespace RacingGame.Client.Godot.Track;
@@ -24,7 +25,7 @@ internal static partial class StageMaterials
     /// <see cref="ApplySoil"/>, qui la vide. Les vibreurs de <c>road_materials.json</c> écartent les brins qu'ils recouvrent.
     /// Retourne le nombre de surfaces couvertes de brins.
     /// </summary>
-    internal static int ApplyGrass(Node3D visual, string packageDirectory)
+    internal static int ApplyGrass(Node3D visual, string packageDirectory, GrassInfo grassInfo)
     {
         Shader groundShader = GD.Load<Shader>(GrassShaderPath), bladeShader = GD.Load<Shader>(GrassBlades.ShaderPath);
         GrassNames = ReadGrassNames(packageDirectory);
@@ -83,7 +84,7 @@ internal static partial class StageMaterials
             }
         }
         if (surfaces.Count == 0) return 0;
-        GrassBlades field = new(blades, style);
+        GrassBlades field = new(blades, grassInfo, style);
         foreach ((Mesh mesh, int surface, Transform3D toRoot, int material) in surfaces) field.AddSurface(mesh, surface, toRoot, material);
         AddKerbCovers(field, visual, packageDirectory);
         visual.AddChild(field);

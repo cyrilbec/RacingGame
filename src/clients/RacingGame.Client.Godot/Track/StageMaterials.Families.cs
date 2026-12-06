@@ -91,7 +91,7 @@ internal static partial class StageMaterials
     /// pneus) passent à TrackSurface.gdshader (détail biplanaire, pluie). Sans <see cref="RenderFeature.SurfaceFamilies"/> ou
     /// sans fichier, rien ne change. À appeler après <see cref="ApplyRoad"/>. Journal : <c>FAMILLES id beton=n metal=n pneus=n</c>.
     /// </summary>
-    internal static int ApplyFamilies(Node3D visual, string packageDirectory)
+    internal static int ApplyFamilies(Node3D visual, string packageDirectory, IReadOnlyDictionary<string, int> families)
     {
         // Clé familiesMinQuality du circuit : toutes les familles dès ce préréglage (défaut : Ultra seul).
         bool all = RenderQualitySettings.Has(RenderFeature.SurfaceFamilies)
@@ -99,10 +99,11 @@ internal static partial class StageMaterials
         // Grillages : actifs dès Haut (alpha net à toute distance), les autres familles seulement en Ultra.
         bool grillage = RenderQualitySettings.Current >= RenderQuality.Haut;
         if (!all && !grillage) return 0;
-        List<(SurfaceFamily Family, System.Text.RegularExpressions.Regex Match)> rules = SurfaceFamilies.Read(packageDirectory);
+        Dictionary<string, SurfaceFamily> rules = families.ToDictionary(pair => pair.Key, pair => (SurfaceFamily)pair.Value);
         // Clé walls : les murs béton reconnus sont traités dès Haut, même sans les autres familles.
         WallLook? walls = grillage ? ReadWalls(packageDirectory) : null;
-        if (!all) rules.RemoveAll(r => r.Family != SurfaceFamily.Grillage && !(walls is not null && r.Family == SurfaceFamily.Beton));
+        if (!all) foreach (string name in rules.Where(r => r.Value != SurfaceFamily.Grillage && !(walls is not null && r.Value == SurfaceFamily.Beton)).Select(r => r.Key).ToList())
+            rules.Remove(name);
         if (rules.Count == 0) return 0;
         Shader fence = GD.Load<Shader>(GrillageShaderPath);
         Dictionary<Material, ShaderMaterial> fences = [];

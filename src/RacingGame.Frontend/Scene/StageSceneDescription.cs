@@ -16,13 +16,26 @@ public sealed class StageSceneDescription
     /// <summary>Matériaux de carte remplacés par les arbres 3D (<c>replacesMaterials</c> de <c>vegetation.json</c>).</summary>
     public required IReadOnlyList<string> ReplacedMaterials { get; init; }
 
+    /// <summary>Scène visuelle déclarée par <c>stage.json</c> (<c>visual</c>, p. ex. <c>imola_circuit_2024_layout.glb</c>) ; à défaut <c>&lt;id&gt;.glb</c>.</summary>
+    private static string VisualGlb(IContentStore store, string stageId, string dir)
+    {
+        try
+        {
+            return StageCatalog.VisualPath(stageId, StageCatalog.ReadPackage(store, stageId));
+        }
+        catch (Exception ex) when (ex is IOException or InvalidDataException or System.Text.Json.JsonException)
+        {
+            return $"{dir}/{stageId}.glb";
+        }
+    }
+
     /// <summary>Lit tout le contenu de la spéciale. Familles : matériaux du GLB de la spéciale (<c>&lt;id&gt;.glb</c>) classés par les règles.</summary>
     public static StageSceneDescription Describe(IContentStore store, string stageId)
     {
         SurfaceFamilyRules rules = SurfaceFamilyRules.Read(store, stageId);
         Dictionary<string, SurfaceFamily> families = [];
         string dir = StageCatalog.PackageDirectory(stageId);
-        if (GlbInfo.Read(store, $"{dir}/{stageId}.glb") is { } glb)
+        if (GlbInfo.Read(store, VisualGlb(store, stageId, dir)) is { } glb)
             foreach (string material in glb.MaterialNames())
                 if (rules.Classify(material) is { } family) families[material] = family;
         return new StageSceneDescription
