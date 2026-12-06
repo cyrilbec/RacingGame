@@ -5,7 +5,7 @@ const Verify := preload("verify_vehicle.gd")
 # Verifie (Porsche par defaut, ou `--vehicle <id>` en dernier argument) que la voiture declare ses essuie-glaces (visual.wipers, marqueur WiperPivot) et que le balai bouge sous le vent et les accelerations :
 # immobile a l'arret, plaque sur la vitre a haute vitesse et au freinage, devie par un vent de travers ; puis le moteur : Off immobile, Low balaie son amplitude dans la vitre,
 # retour au repos en Off, un balayage depuis Off. Verifie aussi la peluche du retroviseur
-# (visual.keychain) : presente, reagit a ForceKeychain, absente quand l'option est desactivee ou que le marqueur manque.
+# (visual.keychain) : presente, dessinee depuis FrameView.Keychain, absente quand l'option est desactivee ou que le marqueur manque.
 
 func _initialize() -> void:
 	call_deferred("verify")
@@ -121,22 +121,9 @@ func verify() -> void:
 	if car.find_child("KeychainRoot", true, false) == null:
 		fail("La peluche est déclarée mais son nœud est absent.")
 		return
-	var hang: Dictionary = car.call("ForceKeychain", Vector3(0, 9.81, 0), 3.0)
-	var corner: Dictionary = car.call("ForceKeychain", Vector3(-14.7, 9.81, 0), 12.0)
-	var brake_tilt: Dictionary = car.call("ForceKeychain", Vector3(0, 9.81, 9.81), 12.0)
-	var hang_position: Vector3 = hang["position"]
-	var corner_position: Vector3 = corner["position"]
-	var brake_position: Vector3 = brake_tilt["position"]
-	# Les seuils sont proportionnels à la longueur du fil (0,09 m par défaut, KeychainPendulumSettings.LengthMeters).
-	var length := float(hang["distance"])
-	if length < 0.05 or length > 0.30:
-		fail("Longueur du fil de la peluche hors plage : %s" % [hang])
-		return
-	if hang_position.x != 0.0 and absf(hang_position.x) > 1e-3 or hang_position.y > -0.9 * length:
-		fail("La peluche doit pendre à la verticale à l'arrêt : %s" % [hang])
-		return
-	if corner_position.x < 0.67 * length or brake_position.z > -0.53 * length or float(corner["distance"]) > length + 1e-4:
-		fail("La peluche doit pencher vers l'extérieur du virage et vers l'avant au freinage : %s / %s" % [corner, brake_tilt])
+	# Le pendule est calculé par l'hôte (FrameView.Keychain, scénario « équivalence simulations ») : le client ne fait que le lire et le dessiner.
+	if car.find_child("KeychainRoot", true, false).get_child_count() < 2:
+		fail("La peluche doit porter son modèle et sa ficelle.")
 		return
 	car.call("RebuildKeychain", false)
 	if bool(car.call("HasKeychain")) or car.find_child("KeychainRoot", true, false) != null:
