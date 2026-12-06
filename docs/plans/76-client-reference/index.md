@@ -1,0 +1,49 @@
+# Chantier « client-reference » — index
+
+Orchestrateur : Haiku, thinking low
+
+Objectif : prouver qu'un troisième moteur se branche sans toucher à l'hôte : un client de référence minimal (Python, `ctypes`, en-têtes `rg_*.h` seuls) joue Imola 10 s, une partie sous la pluie et un rejeu par l'API C seule, sans fichier du jeu, sans règle, sans matériau classé ; chaque manque devient un champ additif de l'hôte.
+
+## Prompt de lancement (à coller dans une nouvelle session)
+
+> /launch-plan 76-client-reference
+
+## Règles communes
+
+- Démarre après l'intégration des plans 71 et 73 (idéalement 74 et 75) dans la branche de campagne, avant le plan 72 (rebase au prompt 01). Python 3 et MSVC sont nécessaires (DLL NativeAOT).
+- Le client de référence n'appelle que des exports `rg_*` et ne lit que les en-têtes ; une donnée manquante s'ajoute à l'hôte, jamais au client, en champ additif. Export nouveau : `Bloqué (décision : export …)`, question ouverte du compte rendu, jamais créé ici.
+- Une seule version d'API et de `FrameView` est prise par ce plan, au premier comblement qui change une disposition ; inscrite dans « Acquis ». Aucun test Godot ni Unreal ; audio FMOD, volant et retour de force hors périmètre.
+- Les scénarios du prompt 03 ne sont pas affaiblis ; ils restent rouges jusqu'aux prompts 05 (API seule) et 08 (besoins).
+- Validation : exception au règlement de `AGENTS.md` ; chaque prompt itère sur ses `RG_ONLY` ; suite complète, banc de l'hôte (si modifié) et `verify-quick.ps1 -HeadlessOnly` au prompt 09 seulement.
+
+## Campagne 68-72 (précisions du 6 décembre 2026)
+
+- Ordre : 68 et 69 en parallèle (fichiers distincts), 68 intégré le premier ; 70 après 68 ; 71 après 69 et 70 ; 73 après 71 ; 74 et 75 après 73 ; 76 après 71 et 73 (idéalement 74 et 75) ; 72 en dernier (il contrôle aussi le client de référence).
+- Versions d'API réservées, non réattribuables : v14 plan 68, v15 plan 69, v16 plan 71 ; les plans 70, 72 et 73 n'en changent pas. Le plan 76 n'en réserve pas d'avance : s'il ajoute un champ, il prend la suivante libre (v17 attendue, à vérifier sur la branche) une seule fois.
+- « Branche de campagne » : la branche d'intégration où les plans 68 à 76 s'intègrent (pas `main`). Tout préalable « rebase » vise elle ; la condition de version (`RG_API_VERSION`, `FrameView.CurrentVersion`) se vérifie sur elle.
+- Hors périmètre : FMOD Studio sous Unreal, shaders communs, rendu hors ligne de rejeu sous Godot.
+- Les mentions « essai en jeu » se listent dans `artifacts/campagne/<campagne>/essai-final.md` (dossier hors Git du dépôt principal) ; on ne les attend jamais.
+- Pas de fusion dans `main` ni de push sans demande de l'utilisateur.
+
+## Contrats figés
+
+- [contrat-besoins.md](contrat-besoins.md) : format de `besoins.json`, familles à couvrir, états d'un besoin.
+- [contrat-regles.md](contrat-regles.md) : règles du client de référence, quatre scénarios, règles de comblement d'un manque.
+- [contrat-manques.md](contrat-manques.md) : liste mesurée des manques, lots (écrite au prompt 06).
+- [contrat-preuves.md](contrat-preuves.md) : preuves par critère et « Essai final ».
+
+## Acquis
+
+- Aucun prompt fait pour l'instant.
+
+## Prompts
+
+- [Prompt 01 — Inventaire des besoins et contrat client](prompt-01.md) — À faire
+- [Prompt 02 — Liaison C : ctypes depuis les en-têtes](prompt-02.md) — À faire — dépend de 01
+- [Prompt 03 — Scénarios « client de référence » (en échec) et squelette](prompt-03.md) — À faire — dépend de 02
+- [Prompt 04 — Client : lectures de l'image et de la session](prompt-04.md) — À faire — dépend de 03
+- [Prompt 05 — Client : route, traces, pare-brise, contenu, événements, commandes](prompt-05.md) — À faire — dépend de 04
+- [Prompt 06 — Client : parties pluie et rejeu, inventaire des manques](prompt-06.md) — À faire — dépend de 05
+- [Prompt 07 — Comblement, lot 1](prompt-07.md) — À faire — dépend de 06 — essai en jeu
+- [Prompt 08 — Comblement, lot 2](prompt-08.md) — À faire — dépend de 07 — essai en jeu
+- [Prompt 09 — Finalisation](prompt-09.md) — À faire — dépend de 08

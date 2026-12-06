@@ -1,0 +1,12 @@
+# Prompt 03 — Scénarios « client de référence » (en échec) et squelette
+
+Modèle : Sonnet, thinking medium
+
+Contrats à lire : [contrat-regles.md](contrat-regles.md), [contrat-besoins.md](contrat-besoins.md), [contrat-preuves.md](contrat-preuves.md).
+
+- Objectif : écrire les scénarios « client de référence : couverture des vues », « client de référence : API seule » et « client de référence : besoins couverts » (libellés et contenu : `contrat-regles.md`) dans `ReferenceClientScenarios.cs`, enregistrés près de « client de référence : liaison C » de `Program.cs`.
+- Squelette de `tools/reference_client/rg_reference_client.py` : arguments `--dll`, `--sortie`, `--parties`, `--verifier-besoins` (sans DLL : couverture des vues par introspection de `_fields_` de `rg_binding.py` et lecture de `besoins.json`) ; crochet d'audit des ouvertures de fichier ; boucle de partie `sec` (création de l'hôte avec dossier utilisateur temporaire et requête de session écrite par le client, `rg_host_start`, `rg_host_tick` jusqu'à `simulated_seconds` ≥ 10, borne de 120 s, `rg_host_destroy`) ; écriture du rapport (format de `contrat-regles.md`). Aucune lecture de besoin : tous les besoins sont rapportés `absent` ou `manque`, aucun export hors cycle de vie n'est appelé.
+- Touches : rappel `is_key_down` renvoyant 1 pour la touche haut (accélérateur du profil `HostKeys.DefaultKeyboard`, `src/RacingGame.Host/HostKeys.cs` ~28 ; code `RG_KEY_UP` de `rg_keys.h` ; si absent de l'en-tête : `Bloqué (contrat : touche haut)`).
+- Fichiers de départ : `rg_binding.py` (prompt 02), `besoins.json` (prompt 01), `ReferenceClientScenarios.cs` (lanceur du prompt 02), `src/RacingGame.Host/Session/SessionRequest.cs` (format de la requête : `Conditions` ; le client l'écrit en JSON, `HostJsonContext` indique les noms de propriétés).
+- Ne pas modifier d'autre scénario ni seuil. Les scénarios « API seule » et « besoins couverts » échouent jusqu'aux prompts 05 et 08 : c'est voulu.
+- Scénarios d'itération : `RG_ONLY=client de référence|architecture`. Critère de sortie : « couverture des vues » passe ou liste précisément les chemins non classés (les corriger dans `besoins.json` par ajout d'un besoin ou d'un `ignores` motivé) ; « API seule » échoue sur les exports non appelés ; « besoins couverts » échoue en listant les besoins ; la partie `sec` se déroule (10 s simulées, rapport écrit). Compte rendu : durée de la partie, nombre de chemins non classés corrigés, nombre de besoins listés par le scénario 4 (rouge avant vert).
