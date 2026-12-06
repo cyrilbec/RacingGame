@@ -37,6 +37,7 @@ Objectif : une seule copie des règles de la scène statique (matériaux, aspect
 - Prompt 04 : TscnReader et VehicleSceneDescription (œil, pivot, rôles de matériaux, peinture) ; SessionInfo.StageScene et VehicleInfo.Scene remplis par SessionInfoBuilder (adversaires compris, null si contenu illisible).
 - Arbitrage prompt 06 : GrassLayout gagne EdgeStart/End/Density, Cover* et CoverProbes ; Host : GrassInfo, StageSceneInfo.Grass, SceneRules (Unit, HashChunk, BuildVergeMap, constantes rubans/bord de piste/bas-côtés, MaxUnderpasses) ; opaque, road, hiddenNodes, flagNodes, familiesMinQuality, streaks, casters, lights, lodMeters restent dans Godot (rendu).
 - Prompt 06 : Godot lit familles, herbe (hachage, carte des bas-côtés), plantes, bord de piste, rubans, passages couverts, look et œil dans SessionInfo ; comparaison à l'ancienne lecture JSON : 0 écart sur Imola et Sebring ; StageSceneDescription suit le visuel de stage.json (Imola avait 0 famille) ; pivot du volant non lu (Godot n'utilise que la rotation du nœud) ; œil non vérifié en jeu.
+- Prompt 05 : rg_content_describe_stage, rg_content_describe_vehicle, rg_content_free (sans hôte, JSON UTF-8 sans BOM alloué par la DLL) ; API C 15, 31 exports ; rg_vehicle_visual_info 432 octets (driver_eye_m, steering_pivot_m, mètres, axes moteur) ; scénario « natif : description de scène » ; repli rg_bench --describe-stage|--describe-vehicle ; Exports.Content.cs (limite 500 lignes) ; rebase sur campagne fait. Reste : build et test Unreal (RoadApiTest 15, static_assert 432) au prompt 07.
 
 ## Prompts
 
@@ -44,7 +45,7 @@ Objectif : une seule copie des règles de la scène statique (matériaux, aspect
 - [Prompt 02 — Matériaux, aspect, passages couverts, rubans](prompt-02.md) — Fait — dépend de 01
 - [Prompt 03 — Placement : hachage, herbe, végétation, bord de piste](prompt-03.md) — Fait — dépend de 02
 - [Prompt 04 — Description du véhicule et copie dans l'hôte](prompt-04.md) — Fait — dépend de 03
-- [Prompt 05 — Exports de description (API C version 15)](prompt-05.md) — À faire — dépend de 04
+- [Prompt 05 — Exports de description (API C version 15)](prompt-05.md) — Fait — dépend de 04
 - [Prompt 06 — Godot lit la description](prompt-06.md) — Fait — dépend de 04
 - [Prompt 07 — Import Unreal par la DLL, fin de RacingTscn](prompt-07.md) — À faire — dépend de 05 — essai en jeu
 - [Prompt 08 — Finalisation](prompt-08.md) — À faire — dépend de 06, 07
