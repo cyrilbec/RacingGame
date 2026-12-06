@@ -27,6 +27,7 @@ Objectif : porter Road Atlanta à la qualité graphique maximale (pneus, murs, g
 - Prompt 01 : base main 6fb10895 (archive 61 présente) ; inventaire 76 matériaux, 70 images, 2,87 M triangles ; road_frames road_atlanta 2049 repères.
 - Prompt 01 : stations médianes des virages T1 486, T2 799, T3 848, T5 1537, T6 2016, T7 2181, T10 3548, T12 3839 ; T4, T8, T9, T11 absents du GLB.
 - Prompt 01 : noms du contrat vérifiés et corrigés ; défauts 61 touchant les outils (mouchetis, palmiers sombres) notés pour le prompt 14.
+- Prompt 04 : fragment p04.materials_look.json (`walls` albedoMax 0.46, jointSpacing 3.0, top 1.1 ; `posters`) ; `RATL_bridge_conc` à retirer des murs au prompt 12.
 - Prompt 09 : fragment p09.materials_look.json (crepi 8, vehicule 3, vitrage 1, toile 1, metal 1) ; `support_objects` classé en toile (tentes), à trancher au prompt 12.
 
 ## Prompts
@@ -34,7 +35,7 @@ Objectif : porter Road Atlanta à la qualité graphique maximale (pneus, murs, g
 - [Prompt 01 — Base, worktree et inventaire](prompt-01.md) — Fait
 - [Prompt 02 — Murs de pneus instanciés](prompt-02.md) — À faire — dépend de 01 — vague 1, parallélisable
 - [Prompt 03 — Clôtures, poteaux et glissières](prompt-03.md) — À faire — dépend de 01 — vague 1, parallélisable
-- [Prompt 04 — Murs béton et affiches](prompt-04.md) — À faire — dépend de 01 — vague 1, parallélisable
+- [Prompt 04 — Murs béton et affiches](prompt-04.md) — Fait — dépend de 01 — vague 1, parallélisable
 - [Prompt 05 — Vibreurs à dents](prompt-05.md) — À faire — dépend de 01 — vague 1, parallélisable — essai en jeu
 - [Prompt 06 — Herbe, gravier et terre](prompt-06.md) — À faire — dépend de 01 — vague 1, parallélisable
 - [Prompt 07 — Chaussée et voie des stands](prompt-07.md) — À faire — dépend de 01 — vague 1, parallélisable
