@@ -484,7 +484,6 @@ public partial class RacingGameRoot : Node3D
     {
         if (_host is not { } host || _car is not { } car) return;
         UserSettingsView settings = host.Settings.Vehicle;
-        car.ViewMotionScale = settings.ViewMotionPercent / 100f;
         host.Settings.CenterMirrorAdjustable = car.HasCenterReflectionMirror;
         car.SetMirrorAdjustments(
             (settings.MirrorLeftCustom == true, settings.MirrorLeft.YawDegrees, settings.MirrorLeft.PitchDegrees),

@@ -10,10 +10,32 @@ namespace RacingGame.Host;
 /// </summary>
 internal sealed class OpponentPublisher
 {
+    private readonly SurfaceLevels[] _levels = new SurfaceLevels[OpponentViews.MaxOpponents];
     private readonly float[] _spin = new float[OpponentViews.MaxOpponents * 4];
 
     /// <summary>Remet la rotation des roues à 0 (changement d'essai).</summary>
-    public void Reset() => Array.Clear(_spin);
+    public void Reset()
+    {
+        Array.Clear(_spin);
+        Array.Clear(_levels);
+    }
+
+    /// <summary>
+    /// Surface de chaque adversaire (<see cref="FrameView.OpponentExtras"/>) : mêmes niveaux que le joueur (<see cref="SurfaceLevels"/>), sans détail par
+    /// disque ; la session ne publie ni la surface sous les roues ni les dégâts des adversaires, donc aucune part hors bitume et pas de masque de pièces.
+    /// </summary>
+    public void PublishExtras(in FrameContext context, ref FrameView view)
+    {
+        float rain = Math.Clamp(view.Weather.Rain01, 0f, 1f);
+        int count = Math.Min((int)context.Latest.OpponentCount, OpponentViews.MaxOpponents);
+        for (int i = 0; i < count; i++)
+        {
+            ref SurfaceLevels levels = ref _levels[i];
+            levels.Step(context.Latest.Opponents[i].LinearVelocityMps.Length(), rain, 0f, false, context.DeltaSeconds);
+            ref OpponentExtraView extra = ref view.OpponentExtras[i];
+            extra.Spray = levels.Spray; extra.Front = levels.Front; extra.Top = levels.Top; extra.Wet = levels.Wet; extra.Dust = levels.Dust;
+        }
+    }
 
     public void Fill(in PublishedStep previous, in PublishedStep latest, float blend, float deltaSeconds, EngineCoordinates coordinates, ref FrameView view)
     {

@@ -79,10 +79,10 @@ public partial class VehicleView : Node3D
 
     /// <summary>User intensity of the driver's motion (0 off, 1 nominal): scales the head of the interior view and the harness.</summary>
     internal float ViewMotionScale { get; set; } = 1f;
-    /// <summary>Head displacement in the vehicle frame (X right, Y up, Z back), already scaled by <see cref="ViewMotionScale"/> (m).</summary>
-    internal Vector3 HeadOffset => ToGodot(_driverMotion.HeadOffsetMeters * ViewMotionScale);
-    /// <summary>Head pitch (positive looks down), yaw and roll (positive leans left), scaled by <see cref="ViewMotionScale"/> (rad).</summary>
-    internal Vector3 HeadAngles => ToGodot(_driverMotion.HeadAnglesRad * ViewMotionScale);
+    /// <summary>Head displacement in the vehicle frame (X right, Y up, Z back), already scaled by the user's intensity, published by the host (m).</summary>
+    internal Vector3 HeadOffset => ToGodot(_driverMotion.HeadOffsetMeters);
+    /// <summary>Head pitch (positive looks down), yaw and roll (positive leans left), scaled by the user's intensity, published by the host (rad).</summary>
+    internal Vector3 HeadAngles => ToGodot(_driverMotion.HeadAnglesRad);
 
     private static Vector3 ToGodot(NVector3 v) => new(v.X, v.Y, v.Z);
     private static NVector3 ToNumerics(Vector3 v) => new(v.X, v.Y, v.Z);
@@ -378,6 +378,7 @@ public partial class VehicleView : Node3D
             UpdateWheel(_wheels[i], published.SuspensionMeters, published.SteerRadians, published.CamberRad, published.AngularSpeedRadPerSec, spinDt);
         }
         // After the Hub/Steering/Spin nodes are up to date: the tire deformation follows the wheel frame, not the spin.
+        ViewMotionScale = view.View.ViewMotionPercent / 100f;
         VehiclePresentContext context = new(in view, dt, ViewMotionScale);
         for (int i = 0; i < _extensions.Count; i++) _extensions[i].Present(in context);
     }

@@ -182,6 +182,594 @@ namespace
 			FVector2D(SectionCenter - Reach * Scale, Baseline + (Shape.ground_depth_positive_meters - R) * Scale), ColGround, 1.f);
 	}
 
+	// ---- Vue des suspensions (SuspensionHubView.cs) : mêmes proportions et constantes de dessin, points publiés seulement ----
+
+	constexpr double HubAttitudeGain = 2.0;     // amplification du roulis et du tangage (SuspensionHubView.AttitudeGain)
+	constexpr int32 HubSpringTurns = 7;
+	constexpr float HubPanelWidth = 216.f, HubPanelHeight = 170.f, HubGap = 6.f;
+	const FLinearColor HubBackground(0.035f, 0.045f, 0.05f, 0.82f);
+	const FLinearColor HubOk(0.36f, 0.80f, 0.50f, 1.f), HubWarn(0.95f, 0.68f, 0.30f, 1.f), HubCrit(0.92f, 0.34f, 0.30f, 1.f);
+	const FLinearColor HubBody(0.17f, 0.23f, 0.27f, 1.f), HubCabin(0.13f, 0.19f, 0.23f, 1.f), HubOutline(0.34f, 0.41f, 0.47f, 1.f);
+	const FLinearColor HubTire(0.04f, 0.05f, 0.06f, 1.f), HubSteel(0.66f, 0.74f, 0.80f, 1.f), HubGround(0.54f, 0.60f, 0.65f, 1.f);
+	const FLinearColor HubJoint(0.88f, 0.91f, 0.92f, 1.f), HubRim(0.76f, 0.82f, 0.85f, 1.f), HubArm(0.42f, 0.50f, 0.55f, 1.f);
+	const FLinearColor HubSpoke(0.29f, 0.35f, 0.40f, 1.f), HubTieRodDark(0.10f, 0.14f, 0.17f, 1.f);
+
+	enum class EHubView : uint8 { Rear, Top, Side };
+
+	FLinearColor HubLoadColor(float Compression01)
+	{
+		return Compression01 > 0.9f ? HubCrit : Compression01 > 0.5f ? HubWarn : HubOk;
+	}
+
+	/** Roulis et tangage du corps sans le cap, angle multiplié par HubAttitudeGain (AmplifiedAttitude). */
+	FQuat HubAttitude(const rg_quat& Q)
+	{
+		const FQuat Orientation(Q.x, Q.y, Q.z, Q.w);
+		const FVector Forward = Orientation.RotateVector(FVector(1.0, 0.0, 0.0));
+		const double Heading = FMath::Atan2(Forward.Y, Forward.X);
+		FQuat Level = FQuat(FVector(0.0, 0.0, 1.0), -Heading) * Orientation;
+		if (Level.W < 0.0) Level = FQuat(-Level.X, -Level.Y, -Level.Z, -Level.W);
+		const double SinHalf = FMath::Sqrt(Level.X * Level.X + Level.Y * Level.Y + Level.Z * Level.Z);
+		if (SinHalf < 1e-6) return FQuat::Identity;
+		const double Angle = 2.0 * FMath::Atan2(SinHalf, Level.W);
+		return FQuat(FVector(Level.X, Level.Y, Level.Z) / SinHalf, Angle * HubAttitudeGain);
+	}
+
+	/** Repère de dessin d'un panneau : origine et échelle en pixels d'écran, projection d'un point de la voiture. */
+	struct FHubCanvas
+	{
+		const FHudPainter& P;
+		FQuat Attitude;
+		EHubView View;
+		FVector2D Origin;
+		float PanelTop;
+		float HalfPanel;   // demi-largeur du panneau (pixels d'écran)
+		float Scale;       // pixels d'écran par mètre
+
+		FVector2D At(const FVector& Point) const
+		{
+			const FVector A = Attitude.RotateVector(Point);
+			switch (View)
+			{
+			case EHubView::Rear: return FVector2D(Origin.X - A.Y * Scale, Origin.Y - A.Z * Scale);
+			case EHubView::Top: return FVector2D(Origin.X - A.Y * Scale, Origin.Y - A.X * Scale);
+			default: return FVector2D(Origin.X + A.X * Scale, Origin.Y - A.Z * Scale);
+			}
+		}
+
+		void Link(const FVector& A, const FVector& B, const FLinearColor& C, float Width) const { P.Line(At(A), At(B), C, Width); }
+
+		void Fill(const TArray<FVector2D>& Pts, const FLinearColor& C) const
+		{
+			if (Pts.Num() < 3) return;
+			FVector2D Centre = FVector2D::ZeroVector;
+			for (const FVector2D& Pt : Pts) Centre += Pt;
+			Centre /= static_cast<double>(Pts.Num());
+			for (int32 I = 0; I < Pts.Num(); ++I) P.Triangle(Centre, Pts[I], Pts[(I + 1) % Pts.Num()], C);
+		}
+
+		void Path(const TArray<FVector2D>& Pts, const FLinearColor& C, float Width, bool bClosed) const
+		{
+			for (int32 I = 0; I + 1 < Pts.Num(); ++I) P.Line(Pts[I], Pts[I + 1], C, Width);
+			if (bClosed && Pts.Num() > 2) P.Line(Pts.Last(), Pts[0], C, Width);
+		}
+
+		/** Contour de cercle ; rayon en pixels d'écran, épaisseur en pixels de référence. */
+		void Ring(FVector2D Centre, float Radius, const FLinearColor& C, float Width, int32 Segments) const
+		{
+			TArray<FVector2D> Pts;
+			for (int32 I = 0; I < Segments; ++I)
+			{
+				const float A = 2.f * UE_PI * I / Segments;
+				Pts.Add(Centre + FVector2D(FMath::Cos(A), FMath::Sin(A)) * Radius);
+			}
+			Path(Pts, C, Width, true);
+		}
+
+		/** Disque plein ; rayon en pixels d'écran. */
+		void Disc(FVector2D Centre, float Radius, const FLinearColor& C, int32 Segments) const
+		{
+			TArray<FVector2D> Pts;
+			for (int32 I = 0; I < Segments; ++I)
+			{
+				const float A = 2.f * UE_PI * I / Segments;
+				Pts.Add(Centre + FVector2D(FMath::Cos(A), FMath::Sin(A)) * Radius);
+			}
+			Fill(Pts, C);
+		}
+
+		void Dashed(FVector2D From, FVector2D To, const FLinearColor& C, float Width, float DashRef) const
+		{
+			const FVector2D Delta = To - From;
+			const double Length = Delta.Size();
+			if (Length < 1e-3) return;
+			const FVector2D Unit = Delta / Length;
+			const double Dash = P.Px(DashRef);
+			for (double T = 0.0; T < Length; T += 2.0 * Dash)
+				P.Line(From + Unit * T, From + Unit * FMath::Min(T + Dash, Length), C, Width);
+		}
+
+		/** Ressort en zigzag entre deux points écran (SuspensionHubView.DrawSpring). */
+		void Spring(FVector2D From, FVector2D To, const FLinearColor& C) const
+		{
+			const FVector2D Delta = To - From;
+			const double Length = Delta.Size();
+			const FVector2D Normal = Length > 1e-3 ? FVector2D(-Delta.Y, Delta.X) / Length : FVector2D::ZeroVector;
+			TArray<FVector2D> Zig;
+			Zig.Add(From);
+			for (int32 I = 0; I < HubSpringTurns; ++I)
+			{
+				const double A = (I + 0.25) / HubSpringTurns, B = (I + 0.75) / HubSpringTurns;
+				const double Side = (I & 1) == 0 ? -P.Px(6.f) : P.Px(6.f);
+				Zig.Add(From + Delta * A + Normal * Side);
+				Zig.Add(From + Delta * B - Normal * Side);
+			}
+			Zig.Add(To);
+			Path(Zig, C, 3.f, false);
+		}
+
+		void Joint(const FVector& Point) const
+		{
+			const FVector2D Centre = At(Point);
+			Disc(Centre, P.Px(3.f), HubTire, 12);
+			Ring(Centre, P.Px(3.f), HubJoint, 1.2f, 10);
+		}
+
+		void Arm(const FVector& Inner0, const FVector& Inner1, const FVector& Outer, const FLinearColor& C, float Width) const
+		{
+			Link(Inner0, Outer, C, Width);
+			Link(Inner1, Outer, C, Width);
+		}
+
+		/** Pneu en rectangle : coins centre +- axe * demi-largeur +- autre * rayon (SuspensionHubView.DrawTire). */
+		void Tire(const FVector& Centre, const FVector& Axis, const FVector& Other, const FLinearColor& Outline, float Width,
+			const rg_suspension_hub_view& Hub) const
+		{
+			const FVector U = Axis * Hub.tire_half_width_meters, V = Other * Hub.wheel_radius_meters;
+			TArray<FVector2D> Quad = { At(Centre - U - V), At(Centre + U - V), At(Centre + U + V), At(Centre - U + V) };
+			Fill(Quad, HubTire);
+			Path(Quad, Outline, Width, true);
+		}
+	};
+
+	/** Étendue de la caisse à partir des roues et des coupelles de ressort (SuspensionHubView.BodyExtent). */
+	void HubExtent(const rg_suspension_hub_view& Hub, float& FrontX, float& RearX, float& HalfWidth, float& Bottom, float& Top)
+	{
+		const rg_suspension_hub_wheel_view* W = Hub.wheels.items;
+		FrontX = FMath::Max(W[0].wheel_center.x, W[1].wheel_center.x);
+		RearX = FMath::Min(W[2].wheel_center.x, W[3].wheel_center.x);
+		const float Wheelbase = FrontX - RearX;
+		FrontX += 0.30f * Wheelbase * 0.5f;
+		RearX -= 0.30f * Wheelbase * 0.5f;
+		HalfWidth = FMath::Max(FMath::Abs(W[0].wheel_center.y), FMath::Abs(W[2].wheel_center.y)) - 0.05f;
+		const float SpringTop = 0.25f * (W[0].spring_inner.z + W[1].spring_inner.z + W[2].spring_inner.z + W[3].spring_inner.z);
+		Bottom = SpringTop - 0.9f * Hub.wheel_radius_meters;
+		Top = SpringTop + 0.2f * Hub.wheel_radius_meters;
+	}
+
+	void DrawHubBody(const FHubCanvas& C, float FrontX, float RearX, float HalfWidth, float Bottom, float Top, float CabinTop)
+	{
+		TArray<FVector2D> BodyPts, CabinPts;
+		if (C.View == EHubView::Top)
+		{
+			BodyPts = { C.At(FVector(FrontX, HalfWidth, 0.0)), C.At(FVector(FrontX, -HalfWidth, 0.0)),
+				C.At(FVector(RearX, -HalfWidth, 0.0)), C.At(FVector(RearX, HalfWidth, 0.0)) };
+			const float CabinFront = FrontX - 0.42f * (FrontX - RearX), CabinRear = RearX + 0.22f * (FrontX - RearX), CabinHalf = HalfWidth * 0.78f;
+			CabinPts = { C.At(FVector(CabinFront, CabinHalf, 0.0)), C.At(FVector(CabinFront, -CabinHalf, 0.0)),
+				C.At(FVector(CabinRear, -CabinHalf, 0.0)), C.At(FVector(CabinRear, CabinHalf, 0.0)) };
+		}
+		else
+		{
+			BodyPts = { C.At(FVector(0.0, HalfWidth, Bottom)), C.At(FVector(0.0, -HalfWidth, Bottom)),
+				C.At(FVector(0.0, -HalfWidth, Top)), C.At(FVector(0.0, HalfWidth, Top)) };
+			CabinPts = { C.At(FVector(0.0, HalfWidth * 0.72, Top)), C.At(FVector(0.0, -HalfWidth * 0.72, Top)),
+				C.At(FVector(0.0, -HalfWidth * 0.48, CabinTop)), C.At(FVector(0.0, HalfWidth * 0.48, CabinTop)) };
+		}
+		C.Fill(BodyPts, HubBody);
+		C.Path(BodyPts, HubOutline, 1.5f, true);
+		C.Fill(CabinPts, HubCabin);
+		C.Path(CabinPts, HubOutline, 1.f, true);
+	}
+
+	/** Vue arrière de l'essieu avant (SuspensionHubView.DrawRear). */
+	void DrawHubRear(const FHubCanvas& C, const rg_suspension_hub_view& Hub, const FHudPainter& P)
+	{
+		const rg_suspension_hub_wheel_view& Left = Hub.wheels.items[0];
+		const rg_suspension_hub_wheel_view& Right = Hub.wheels.items[1];
+		float FrontX, RearX, HalfWidth, Bottom, Top;
+		HubExtent(Hub, FrontX, RearX, HalfWidth, Bottom, Top);
+		const FVector2D LeftContact = C.At(FVector(Left.contact.x, Left.contact.y, Left.contact.z));
+		const FVector2D RightContact = C.At(FVector(Right.contact.x, Right.contact.y, Right.contact.z));
+		TArray<FVector2D> Ground = { FVector2D(C.Origin.X - C.HalfPanel, LeftContact.Y), LeftContact, RightContact,
+			FVector2D(C.Origin.X + C.HalfPanel, RightContact.Y) };
+		C.Path(Ground, HubGround, 2.f, false);
+
+		DrawHubBody(C, FrontX, RearX, HalfWidth, Bottom, Top, Top + 0.75f * Hub.wheel_radius_meters);
+		for (int32 I = 0; I < 2; ++I)
+		{
+			const rg_suspension_hub_wheel_view& W = Hub.wheels.items[I];
+			const FVector Centre(W.wheel_center.x, W.wheel_center.y, W.wheel_center.z);
+			const FVector Axis = FVector(W.wheel_axis.x, W.wheel_axis.y, W.wheel_axis.z).GetSafeNormal();
+			FVector Up = FVector(0.0, 0.0, 1.0) - Axis * Axis.Z;
+			Up = Up.SizeSquared() > 1e-6 ? Up.GetSafeNormal() : FVector(0.0, 0.0, 1.0);
+			const FLinearColor Load = HubLoadColor(W.compression01);
+			C.Tire(Centre, Axis, Up, HubOutline, 1.5f, Hub);
+			const FVector SpringInner(W.spring_inner.x, W.spring_inner.y, W.spring_inner.z);
+			const FVector SpringOuter(W.spring_outer.x, W.spring_outer.y, W.spring_outer.z);
+			if (W.guided != 0)
+			{
+				const FVector LowerOuter(W.lower_outer.x, W.lower_outer.y, W.lower_outer.z);
+				const FVector UpperOuter(W.upper_outer.x, W.upper_outer.y, W.upper_outer.z);
+				const FVector UpperInner = (FVector(W.upper_inner0.x, W.upper_inner0.y, W.upper_inner0.z) + FVector(W.upper_inner1.x, W.upper_inner1.y, W.upper_inner1.z)) * 0.5;
+				const FVector LowerInner = (FVector(W.lower_inner0.x, W.lower_inner0.y, W.lower_inner0.z) + FVector(W.lower_inner1.x, W.lower_inner1.y, W.lower_inner1.z)) * 0.5;
+				C.Link(LowerOuter, UpperOuter, HubSteel, 4.f);
+				C.Link(UpperInner, UpperOuter, HubSteel, 2.5f);
+				C.Link(LowerInner, LowerOuter, HubSteel, 2.5f);
+				C.Spring(C.At(SpringInner), C.At(SpringOuter), Load);
+				C.Joint(UpperInner);
+				C.Joint(LowerInner);
+				C.Joint(UpperOuter);
+				C.Joint(LowerOuter);
+			}
+			else
+			{
+				C.Spring(C.At(SpringInner), C.At(SpringOuter), Load);
+				C.Dashed(C.At(Centre - FVector(0.0, 0.0, Hub.wheel_radius_meters)), C.At(Centre + FVector(0.0, 0.0, Hub.wheel_radius_meters)), HubSteel, 1.f, 4.f);
+			}
+			C.Disc(C.At(Centre), P.Px(2.5f), HubSteel, 10);
+		}
+		// Centre de roulis, sous la caisse sur l'axe médian.
+		if (!FMath::IsNaN(Left.roll_center_height_meters))
+		{
+			const FVector2D Mark = C.At(FVector(0.0, 0.0, Left.roll_center_height_meters));
+			C.Ring(Mark, P.Px(5.f), HubOk, 1.5f, 14);
+			P.Line(Mark + FVector2D(-P.Px(9.f), 0.0), Mark + FVector2D(P.Px(9.f), 0.0), HubOk, 1.f);
+			P.Line(Mark + FVector2D(0.0, -P.Px(9.f)), Mark + FVector2D(0.0, P.Px(9.f)), HubOk, 1.f);
+		}
+	}
+
+	/** Vue de dessus : crémaillère, biellettes, triangles inférieurs, pneus et flèche avant (SuspensionHubView.DrawTop). */
+	void DrawHubTop(const FHubCanvas& C, const rg_suspension_hub_view& Hub, const FHudPainter& P)
+	{
+		float FrontX, RearX, HalfWidth, Bottom, Top;
+		HubExtent(Hub, FrontX, RearX, HalfWidth, Bottom, Top);
+		DrawHubBody(C, FrontX, RearX, HalfWidth, Bottom, Top, Top);
+		const rg_suspension_hub_wheel_view& FrontLeft = Hub.wheels.items[0];
+		const rg_suspension_hub_wheel_view& FrontRight = Hub.wheels.items[1];
+		const FVector RackLeft(FrontLeft.tie_rod_inner.x, FrontLeft.tie_rod_inner.y, FrontLeft.tie_rod_inner.z);
+		const FVector RackRight(FrontRight.tie_rod_inner.x, FrontRight.tie_rod_inner.y, FrontRight.tie_rod_inner.z);
+		if (FrontLeft.guided != 0 && FrontRight.guided != 0)
+		{
+			C.Link(RackLeft, RackRight, HubTieRodDark, 9.f);
+			C.Link(RackLeft, RackRight, HubSteel, 4.f);
+		}
+		for (int32 I = 0; I < 4; ++I)
+		{
+			const rg_suspension_hub_wheel_view& W = Hub.wheels.items[I];
+			if (W.guided == 0) continue;
+			const FVector TieInner(W.tie_rod_inner.x, W.tie_rod_inner.y, W.tie_rod_inner.z);
+			const FVector TieOuter(W.tie_rod_outer.x, W.tie_rod_outer.y, W.tie_rod_outer.z);
+			C.Link(TieInner, TieOuter, HubSteel, 2.5f);
+			C.Joint(TieInner);
+			C.Joint(TieOuter);
+			C.Arm(FVector(W.lower_inner0.x, W.lower_inner0.y, W.lower_inner0.z), FVector(W.lower_inner1.x, W.lower_inner1.y, W.lower_inner1.z),
+				FVector(W.lower_outer.x, W.lower_outer.y, W.lower_outer.z), HubArm, 2.f);
+		}
+		for (int32 I = 0; I < 4; ++I)
+		{
+			const rg_suspension_hub_wheel_view& W = Hub.wheels.items[I];
+			const FVector Axis = FVector(W.wheel_axis.x, W.wheel_axis.y, 0.0).GetSafeNormal();
+			const double Side = Axis.Y >= 0.0 ? 1.0 : -1.0;
+			const FVector Forward(Side * Axis.Y, -Side * Axis.X, 0.0);
+			C.Tire(FVector(W.wheel_center.x, W.wheel_center.y, W.wheel_center.z), Axis, Forward, HubLoadColor(W.compression01), 2.5f, Hub);
+		}
+		// Flèche vers l'avant.
+		const FVector2D Tip(C.Origin.X, C.PanelTop + P.Px(8.f));
+		TArray<FVector2D> Arrow = { Tip, Tip + FVector2D(-P.Px(6.f), P.Px(12.f)), Tip + FVector2D(P.Px(6.f), P.Px(12.f)) };
+		C.Fill(Arrow, HubGround);
+	}
+
+	/** Vue de côté (SuspensionHubView.DrawSide) : silhouette, roues avec rayons animés, ressorts, triangle et axe de pivot. */
+	void DrawHubSide(const FHubCanvas& C, const rg_suspension_hub_view& Hub, const FHudPainter& P, const float (&Spin)[4])
+	{
+		float FrontX, RearX, HalfWidth, Bottom, Top;
+		HubExtent(Hub, FrontX, RearX, HalfWidth, Bottom, Top);
+		const float Length = FrontX - RearX, CabinTop = Top + 0.85f * Hub.wheel_radius_meters;
+		const rg_suspension_hub_wheel_view& Front = Hub.wheels.items[0];
+		const rg_suspension_hub_wheel_view& Rear = Hub.wheels.items[2];
+		const FVector2D RearContact = C.At(FVector(Rear.contact.x, Rear.contact.y, Rear.contact.z));
+		const FVector2D FrontContact = C.At(FVector(Front.contact.x, Front.contact.y, Front.contact.z));
+		TArray<FVector2D> Ground = { FVector2D(C.Origin.X - C.HalfPanel, RearContact.Y), RearContact, FrontContact,
+			FVector2D(C.Origin.X + C.HalfPanel, FrontContact.Y) };
+		C.Path(Ground, HubGround, 2.f, false);
+
+		const float R = Hub.wheel_radius_meters;
+		TArray<FVector2D> Silhouette = {
+			C.At(FVector(RearX, 0.0, Bottom)),
+			C.At(FVector(RearX, 0.0, Top)),
+			C.At(FVector(RearX + 0.20f * Length, 0.0, Top + 0.08f * R)),
+			C.At(FVector(RearX + 0.36f * Length, 0.0, CabinTop)),
+			C.At(FVector(RearX + 0.64f * Length, 0.0, CabinTop)),
+			C.At(FVector(RearX + 0.78f * Length, 0.0, Top + 0.06f * R)),
+			C.At(FVector(FrontX, 0.0, Top - 0.1f * R)),
+			C.At(FVector(FrontX, 0.0, Bottom)),
+		};
+		C.Fill(Silhouette, HubBody);
+		Silhouette.Add(Silhouette[0]);
+		C.Path(Silhouette, HubOutline, 1.5f, false);
+
+		for (int32 Slot = 0; Slot < 2; ++Slot)
+		{
+			const int32 Index = Slot * 2;
+			const rg_suspension_hub_wheel_view& W = Hub.wheels.items[Index];
+			const FVector2D Centre = C.At(FVector(W.wheel_center.x, W.wheel_center.y, W.wheel_center.z));
+			const float Radius = R * C.Scale;
+			const FVector SpringInner(W.spring_inner.x, W.spring_inner.y, W.spring_inner.z);
+			const FVector SpringOuter(W.spring_outer.x, W.spring_outer.y, W.spring_outer.z);
+			// Pneu en anneau, pour que le ressort reste visible.
+			C.Ring(Centre, Radius - P.Px(3.f), HubTire, 7.f, 28);
+			C.Ring(Centre, Radius - P.Px(7.f), HubRim, 1.5f, 28);
+			for (int32 Spoke = 0; Spoke < 5; ++Spoke)
+			{
+				const float Angle = Spin[Index] + Spoke * 2.f * UE_PI / 5.f;
+				P.Line(Centre, Centre + FVector2D(FMath::Cos(Angle), FMath::Sin(Angle)) * (Radius - P.Px(9.f)), HubSpoke, 1.5f);
+			}
+			C.Spring(C.At(SpringInner), C.At(SpringOuter), HubLoadColor(W.compression01));
+			C.Disc(Centre, P.Px(4.f), HubSteel, 12);
+			C.Disc(C.At(SpringInner), P.Px(3.f), HubJoint, 10);
+			if (W.guided == 0) continue;
+			C.Arm(FVector(W.lower_inner0.x, W.lower_inner0.y, W.lower_inner0.z), FVector(W.lower_inner1.x, W.lower_inner1.y, W.lower_inner1.z),
+				FVector(W.lower_outer.x, W.lower_outer.y, W.lower_outer.z), HubArm, 1.5f);
+			C.Arm(FVector(W.upper_inner0.x, W.upper_inner0.y, W.upper_inner0.z), FVector(W.upper_inner1.x, W.upper_inner1.y, W.upper_inner1.z),
+				FVector(W.upper_outer.x, W.upper_outer.y, W.upper_outer.z), HubArm, 1.5f);
+			if (Slot != 0) continue;
+			// Axe de pivot entre les deux rotules, jusqu'au sol : son pied et la chasse suivent le tangage.
+			const FVector2D Lower = C.At(FVector(W.lower_outer.x, W.lower_outer.y, W.lower_outer.z));
+			const FVector2D Upper = C.At(FVector(W.upper_outer.x, W.upper_outer.y, W.upper_outer.z));
+			const FVector2D Contact = C.At(FVector(W.contact.x, W.contact.y, W.contact.z));
+			const FVector2D Direction = Upper - Lower;
+			if (FMath::Abs(Direction.Y) > 1e-3)
+			{
+				const double T = (Contact.Y - Lower.Y) / Direction.Y;
+				const FVector2D Foot = Lower + Direction * T;
+				C.Dashed(Upper + Direction * -0.4, Foot, HubWarn, 1.5f, 5.f);
+				C.Ring(Foot, P.Px(4.f), HubWarn, 1.5f, 12);
+				C.Disc(Contact, P.Px(3.5f), HubJoint, 10);
+				P.Line(FVector2D(Contact.X, Contact.Y + P.Px(9.f)), FVector2D(Foot.X, Contact.Y + P.Px(9.f)), HubWarn, 1.5f);
+			}
+		}
+	}
+
+	/** Trois panneaux (arrière, dessus, côté) en haut à droite, comme SuspensionHubView ; rotation des roues avancée ici. */
+	void DrawHubSuspension(const FHudPainter& P, float W, const rg_frame_view& V, float (&Spin)[4], float Dt)
+	{
+		const rg_suspension_hub_view& Hub = V.dynamics.hub;
+		// Temps de rotation des roues : écoulé, ou figé en pause / rejeu arrêté (SpinSeconds).
+		float SpinDt = Dt;
+		if (V.replay.active != 0)
+		{
+			SpinDt = (V.replay.user_paused != 0 || V.replay.ended != 0 || V.replay.awaiting_start != 0 || !FMath::IsFinite(V.replay.time_scale))
+				? 0.f : Dt * static_cast<float>(FMath::Clamp(V.replay.time_scale, 0.0, 10.0));
+		}
+		if (V.dynamics.has_wheel_speeds != 0)
+			for (int32 Wheel = 0; Wheel < 4; ++Wheel)
+				Spin[Wheel] = FMath::Fmod(Spin[Wheel] + V.wheels.items[Wheel].angular_speed_rad_per_sec * SpinDt, 2.f * UE_PI);
+
+		const FQuat Attitude = HubAttitude(Hub.orientation_iso);
+		const float Left = W - P.Px(18.f) - P.Px(3.f * HubPanelWidth + 2.f * HubGap), Top = P.Px(18.f);
+		for (int32 Panel = 0; Panel < 3; ++Panel)
+		{
+			const float PanelLeft = Left + Panel * P.Px(HubPanelWidth + HubGap);
+			P.Rect(HubBackground, PanelLeft, Top, P.Px(HubPanelWidth), P.Px(HubPanelHeight));
+			const float OriginX = PanelLeft + P.Px(HubPanelWidth * 0.5f);
+			FHubCanvas C{ P, Attitude, EHubView::Rear, FVector2D(OriginX, 0.0), Top, P.Px(HubPanelWidth * 0.5f), 0.f };
+			switch (Panel)
+			{
+			case 0:
+				C.View = EHubView::Rear; C.Origin = FVector2D(OriginX, Top + P.Px(108.f)); C.Scale = P.Px(96.f);
+				DrawHubRear(C, Hub, P);
+				break;
+			case 1:
+				C.View = EHubView::Top; C.Origin = FVector2D(OriginX, Top + P.Px(HubPanelHeight * 0.5f)); C.Scale = P.Px(33.f);
+				DrawHubTop(C, Hub, P);
+				break;
+			default:
+				C.View = EHubView::Side; C.Origin = FVector2D(OriginX, Top + P.Px(98.f)); C.Scale = P.Px(43.f);
+				DrawHubSide(C, Hub, P, Spin);
+				break;
+			}
+		}
+	}
+
+	// ---- Télémétrie FFB (FfbTelemetryHud.cs, ForceFeedbackGraph.cs) : échantillons publiés (API 17 : âge, tentative, saturation, statut) ----
+
+	/** Capacité du tampon de l'hôte (HostBuffers.FfbTelemetryCapacity). */
+	constexpr int32 FfbSampleCapacity = 1200;
+	/** Fenêtre du graphe (ForceFeedbackGraph.WindowSeconds) et silence au-delà duquel le diagnostic est périmé (FfbTelemetryHud.MaxSampleAgeSeconds). */
+	constexpr float FfbWindowSeconds = 2.5f, FfbMaxSampleAgeSeconds = 0.25f;
+	const FLinearColor FfbClippingColor(1.f, 0.58f, 0.29f, 1.f);
+
+	/** Libellés de ForceFeedbackRuntime.Describe, dans l'ordre de ForceFeedbackStatus. */
+	FString FfbStatusLabel(uint8 Status)
+	{
+		static const TCHAR* const Labels[] = {
+			TEXT("FFB désactivé"), TEXT("Sortie prête"), TEXT("DirectInput actif"), TEXT("Sortie simulée"), TEXT("Base non détectée"),
+			TEXT("Actionneur FFB indisponible"), TEXT("Acquisition perdue"), TEXT("Fenêtre hors focus"), TEXT("En attente d’un nouvel échantillon"),
+			TEXT("Flux physique périmé"), TEXT("Session arrêtée"), TEXT("Couple physique indisponible"), TEXT("Force globale à 0 %"), TEXT("Échec d’envoi") };
+		return Status < UE_ARRAY_COUNT(Labels) ? FString(Labels[Status]) : FString(TEXT("Sortie prête"));
+	}
+	const FLinearColor FfbPanelColor(0.045f, 0.065f, 0.085f, 0.96f), FfbPlotColor(0.023f, 0.037f, 0.055f, 1.f);
+	const FLinearColor FfbGridColor(0.20f, 0.28f, 0.36f, 1.f), FfbAxisColor(0.72f, 0.78f, 0.83f, 1.f);
+	const FLinearColor FfbRawColor(0.43f, 0.75f, 1.f, 1.f), FfbProcessedColor(0.45f, 0.94f, 0.71f, 1.f), FfbCommandColor(0.79f, 0.72f, 1.f, 1.f);
+	const FLinearColor FfbLateralColor(0.98f, 0.85f, 0.35f, 1.f), FfbVerticalColor(0.55f, 0.85f, 0.40f, 1.f), FfbLongitudinalColor(0.95f, 0.50f, 0.75f, 1.f);
+
+	struct FFfbSeries
+	{
+		bool bHas = false;
+		FVector2D Prev;
+	};
+
+	/** Graphe : abscisse = âge publié sur 2,5 s, seuls les échantillons de la tentative du dernier ; la valeur NaN coupe la courbe. Échelle lue du panneau. */
+	void DrawFfbGraph(const FHudPainter& P, const rg_ffb_sample* Samples, int32 Count, float X, float Y, float Width, float Height,
+		bool bCommand, float Scale)
+	{
+		P.Rect(FfbPlotColor, X, Y, Width, Height);
+		const float PlotX = X + P.Px(48.f), PlotY = Y + P.Px(9.f);
+		const float PlotW = FMath::Max(1.f, Width - P.Px(55.f)), PlotH = FMath::Max(1.f, Height - P.Px(29.f));
+		const float Center = PlotY + PlotH * 0.5f;
+		P.Line(FVector2D(PlotX, Center), FVector2D(PlotX + PlotW, Center), FfbGridColor, 1.4f);
+		P.Line(FVector2D(PlotX, PlotY), FVector2D(PlotX, PlotY + PlotH), FfbGridColor, 1.f);
+		P.Line(FVector2D(PlotX, PlotY + PlotH), FVector2D(PlotX + PlotW, PlotY + PlotH), FfbGridColor, 1.f);
+
+		const FString Unit = bCommand ? TEXT("%") : TEXT("");
+		P.Text(FString::Printf(TEXT("+%g%s"), Scale, *Unit), X + P.Px(5.f), PlotY + P.Px(2.f), 11.f, FfbAxisColor);
+		P.Text(TEXT("0"), X + P.Px(5.f), Center, 11.f, FfbAxisColor);
+		P.Text(FString::Printf(TEXT("-%g%s"), Scale, *Unit), X + P.Px(5.f), PlotY + PlotH - P.Px(12.f), 11.f, FfbAxisColor);
+		P.Text(TEXT("-2,5 s"), PlotX, Y + Height - P.Px(16.f), 11.f, FfbAxisColor);
+		P.Text(TEXT("0 s"), PlotX + PlotW - P.Px(22.f), Y + Height - P.Px(16.f), 11.f, FfbAxisColor);
+
+		auto Draw = [&](FFfbSeries& Series, float Value, float Xp, const FLinearColor& Color)
+		{
+			if (FMath::IsNaN(Value))
+			{
+				Series.bHas = false;
+				return;
+			}
+			const float Yp = Center - FMath::Clamp(Value / Scale, -1.f, 1.f) * PlotH * 0.5f;
+			const FVector2D Point(Xp, Yp);
+			if (Series.bHas) P.Line(Series.Prev, Point, Color, 1.35f);
+			else P.Rect(Color, Xp - 1.f, Yp - 1.f, 2.f, 2.f);
+			Series.Prev = Point;
+			Series.bHas = true;
+		};
+
+		FFfbSeries Raw, Processed, Lateral, Vertical, Longitudinal, Command;
+		for (int32 I = 0; I < Count; ++I)
+		{
+			const rg_ffb_sample& S = Samples[I];
+			if (S.attempt != Samples[Count - 1].attempt || S.age_seconds > FfbWindowSeconds || S.age_seconds < 0.f) continue;
+			const float Xp = PlotX + PlotW - (S.age_seconds / FfbWindowSeconds) * PlotW;
+			if (bCommand)
+			{
+				Draw(Command, S.sent_normalized * 100.f, Xp, FfbCommandColor);
+				continue;
+			}
+			Draw(Lateral, S.lateral_nm, Xp, FfbLateralColor);
+			Draw(Vertical, S.vertical_nm, Xp, FfbVerticalColor);
+			Draw(Longitudinal, S.longitudinal_nm, Xp, FfbLongitudinalColor);
+			Draw(Raw, S.raw_torque_nm, Xp, FfbRawColor);
+			Draw(Processed, S.processed_torque_nm, Xp, S.saturated ? FfbClippingColor : FfbProcessedColor);
+		}
+	}
+
+	/** Panneau de télémétrie FFB, haut droite (FfbTelemetryHud.PresentHistory), sur les échantillons et le diagnostic publiés. */
+	void DrawFfbPanel(const FHudPainter& P, float W, const rg_frame_view& V, const rg_ffb_sample* Samples, int32 Count)
+	{
+		const float PanelW = P.Px(604.f), Left = W - P.Px(16.f) - PanelW, Top = P.Px(16.f);
+		const float Pad = P.Px(16.f), Inner = PanelW - 2.f * Pad;
+		const rg_ffb_view& M = V.ffb;
+
+		FString Cadence;
+		switch (M.loop_state)
+		{
+		case 2:
+			Cadence = FString::Printf(TEXT("Physique %.0f/%d Hz · lots %.0f Hz · calcul %.2f ms (max %.2f) · retard de réveil moy. %.3f / max %.2f ms · rattrapages %d · lots abandonnés %d · publication→envoi %.3f / max %.2f ms"),
+				M.achieved_hz, M.requested_hz, M.achieved_batch_hz, M.average_calculation_ms, M.max_calculation_ms,
+				M.average_lateness_ms, M.max_lateness_ms, M.catch_up_batches, M.dropped_batches,
+				M.publish_to_send_average_ms, M.publish_to_send_max_ms);
+			break;
+		case 1:
+			Cadence = FString::Printf(TEXT("Physique %d Hz · mesure en cours"), M.requested_hz);
+			break;
+		default:
+			Cadence = FString::Printf(TEXT("Sim arrêtée (%d Hz, FFB %d Hz)"), M.simulation_hz, M.feedback_hz);
+			break;
+		}
+		const rg_ffb_sample* Last = Count > 0 ? &Samples[Count - 1] : nullptr;
+		const bool bOutdated = Last && Last->age_seconds > FfbMaxSampleAgeSeconds;
+		const FString Head = !Last ? FString(TEXT("En attente du premier échantillon"))
+			: bOutdated ? FString(TEXT("Diagnostic périmé")) : FfbStatusLabel(Last->status);
+		const FString Status = FrNumber(Head + TEXT("   ·   ") + Cadence + FString::Printf(TEXT("   ·   FFB cible %d Hz"), M.effective_feedback_hz)
+			+ (Last ? FString::Printf(TEXT("   ·   Pas FFB sautés %lld"), static_cast<long long>(Last->missed_samples)) : FString()));
+		const TArray<FString> StatusLines = P.Wrap(Status, 12.f, Inner);
+
+		float RawPeak = 0.f, ProcessedPeak = 0.f;
+		int32 Valid = 0, Clipping = 0;
+		for (int32 I = 0; I < Count; ++I)
+		{
+			if (Samples[I].attempt != Last->attempt || Samples[I].age_seconds > FfbWindowSeconds) continue;
+			if (FMath::IsNaN(Samples[I].raw_torque_nm)) continue;
+			if (Samples[I].saturated) ++Clipping;
+			RawPeak = FMath::Max(RawPeak, FMath::Abs(Samples[I].raw_torque_nm));
+			const float Processed = Samples[I].processed_torque_nm;
+			ProcessedPeak = FMath::Max(ProcessedPeak, FMath::IsNaN(Processed) ? 0.f : FMath::Abs(Processed));
+			++Valid;
+		}
+		const FString Stats = Valid > 0
+			? FrNumber(FString::Printf(TEXT("Pics  %.2f brut / %.2f traité N·m   ·   Saturation  %.1f %%"), RawPeak, ProcessedPeak, 100.f * Clipping / Valid))
+			: TEXT("Pics et saturation en attente d’un couple valide");
+		const float TorqueScale = FMath::Max(1.f, FMath::CeilToFloat(FMath::Max(RawPeak, ProcessedPeak)));
+
+		const FString Command = Last && !bOutdated && !FMath::IsNaN(Last->sent_normalized)
+			? FrNumber(FString::Printf(TEXT("Consigne envoyée  %+.1f %%"), Last->sent_normalized * 100.f))
+			: FString(TEXT("Consigne envoyée  —  (indisponible ou périmée)"));
+		const FString Measured = Last && !bOutdated && !FMath::IsNaN(Last->measured_torque_nm)
+			? FrNumber(FString::Printf(TEXT("Couple mesuré à la base  %+.2f N·m"), Last->measured_torque_nm))
+			: FString(TEXT("Couple réel à la base indisponible avec cette sortie."));
+
+		const float TorqueH = P.Px(145.f), CommandH = P.Px(92.f);
+		const float Height = P.Px(12.f) + P.Px(32.f) + StatusLines.Num() * P.Px(17.f) + P.Px(17.f) + P.Px(17.f) + P.Px(17.f) + P.Px(6.f)
+			+ TorqueH + P.Px(6.f) + P.Px(17.f) + P.Px(6.f) + CommandH + P.Px(12.f);
+		P.Rect(FfbPanelColor, Left, Top, PanelW, Height);
+
+		float Y = Top + P.Px(12.f);
+		P.Text(TEXT("Télémétrie FFB"), Left + Pad, Y, 21.f, ColWhite);
+		Y += P.Px(32.f);
+		for (const FString& Line : StatusLines)
+		{
+			P.Text(Line, Left + Pad, Y, 12.f, ColGrey);
+			Y += P.Px(17.f);
+		}
+		P.Text(Stats, Left + Pad, Y, 12.f, ColGrey);
+		Y += P.Px(17.f);
+		P.Text(Measured, Left + Pad, Y, 12.f, ColGrey);
+		Y += P.Px(17.f);
+		P.Text(TEXT("Couple (N·m)   ·   brut en bleu, traité en vert   ·   efforts latéraux en jaune, charge et route en vert clair, freinage et motricité en rose"),
+			Left + Pad, Y, 11.f, ColLegend);
+		Y += P.Px(23.f);
+		DrawFfbGraph(P, Samples, Count, Left + Pad, Y, Inner, TorqueH, false, TorqueScale);		Y += TorqueH + P.Px(6.f);
+		P.Text(Command, Left + Pad, Y, 12.f, ColGrey);
+		Y += P.Px(23.f);
+		DrawFfbGraph(P, Samples, Count, Left + Pad, Y, Inner, CommandH, true, 100.f);
+	}
+
+	/** Bandeau du rejeu (ReplayController.cs) : état, avertissement et aide ; fin de rejeu au centre. Textes publiés par l'hôte. */
+	void DrawReplayBanner(const FHudPainter& P, float W, float H, const rg_frame_view& V)
+	{
+		if (V.replay.active == 0) return;
+		const FString Status = Utf8Field(V.hud.replay_status.items);
+		const FString Warning = Utf8Field(V.hud.replay_warning.items);
+		const FString Help = Utf8Field(V.hud.replay_help.items);
+		const float Width = P.Px(600.f), Left = (W - Width) * 0.5f, Top = P.Px(12.f), Pad = P.Px(14.f);
+		const TArray<FString> WarningLines = Warning.IsEmpty() ? TArray<FString>() : P.Wrap(Warning, 13.f, P.Px(560.f));
+		const float Height = P.Px(8.f) + P.Px(26.f) + WarningLines.Num() * P.Px(18.f) + (Help.IsEmpty() ? 0.f : P.Px(18.f)) + P.Px(8.f);
+		P.Rect(ColPanel, Left, Top, Width, Height);
+		float Y = Top + P.Px(8.f);
+		P.Text(Status, Left + Pad, Y, 18.f, FLinearColor(0.78f, 0.93f, 0.72f, 1.f));
+		Y += P.Px(26.f);
+		for (const FString& Line : WarningLines)
+		{
+			P.Text(Line, Left + Pad, Y, 13.f, FLinearColor(1.f, 0.76f, 0.61f, 1.f));
+			Y += P.Px(18.f);
+		}
+		if (!Help.IsEmpty()) P.Text(Help, Left + Pad, Y, 12.f, ColGrey);
+		if (V.hud.replay_ended != 0)
+		{
+			P.Text(TEXT("Replay terminé"), W * 0.5f, H * 0.5f - P.Px(42.f), 34.f, ColWhite, EHudAlign::Center, true);
+			P.Text(TEXT("Retour arrière ou R pour revoir"), W * 0.5f, H * 0.5f + P.Px(4.f), 34.f, ColWhite, EHudAlign::Center, true);
+		}
+	}
+
 	/** Valeur absente (équivalent du null de la publication du solveur côté Godot). */
 	const float NotANumber = std::numeric_limits<float>::quiet_NaN();
 }
@@ -225,6 +813,17 @@ void ARacingHud::DrawHUD()
 		P.Text(FString(TEXT("Simulation arrêtée — Maj+Échap : quitter")) + Step, W * 0.5f, P.Px(90.f), 20.f, ColOrange, EHudAlign::Center, true);
 		const FString Detail = Host->GetFaultDetail();
 		if (!Detail.IsEmpty()) P.Text(Detail, W * 0.5f, P.Px(116.f), 20.f, ColOrange, EHudAlign::Center, true);
+	}
+
+	// Rejeu (ReplayController.cs), suspensions (SuspensionHubView.cs), télémétrie FFB (FfbTelemetryHud.cs) : données publiées seulement.
+	DrawReplayBanner(P, W, H, V);
+	if (V.inputs.suspension_hub_visible != 0 && V.dynamics.hub.present != 0)
+		DrawHubSuspension(P, W, V, SpinRadians, GetWorld() ? GetWorld()->GetDeltaSeconds() : 0.f);
+	if (Host && Host->IsTelemetryPanelVisible())
+	{
+		if (FfbSamples.Num() != FfbSampleCapacity) FfbSamples.SetNumUninitialized(FfbSampleCapacity);
+		const int32 Count = FMath::Max(0, Host->CopyFfbTelemetry(FfbSamples.GetData(), FfbSamples.Num()));
+		DrawFfbPanel(P, W, V, FfbSamples.GetData(), Count);
 	}
 
 	// Panneau de télémétrie, haut gauche (MinimalHud.Present, PresentWeather, PresentFuel).

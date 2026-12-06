@@ -293,7 +293,7 @@ internal sealed class VehicleTireDeformation : IVehicleVisualExtension
             mesh.SetInstanceShaderParameter(UniformShape, new Vector4(
                 shape.Radial * scale, shape.Lateral * scale, shape.Longitudinal * scale, shape.GroundInclinationRad));
             mesh.SetInstanceShaderParameter(UniformGeometry, new Vector4(
-                meters.OuterRadius * scale, meters.RimRadius * scale, meters.HalfWidth * scale, shape.BulgeFactor));
+                meters.OuterRadius * scale, shape.RimRadiusMeters * scale, meters.HalfWidth * scale, shape.BulgeFactor));
             mesh.SetInstanceShaderParameter(UniformControl, new Vector4(1f, shape.CosInfluence, 0f, 0f));
         }
     }
