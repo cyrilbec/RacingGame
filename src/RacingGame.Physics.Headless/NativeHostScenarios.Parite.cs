@@ -101,7 +101,7 @@ internal static unsafe partial class NativeHostScenarios
                 fixed (byte* destination = actual) Require(copy(handle, kind, destination, size) == size, $"{name} : copie incomplète");
                 Require(actual.AsSpan().SequenceEqual(expected), $"{name} : octets différents de HostBuffers");
             }
-            Require(copy(handle, 7, null, 0) < 0, "kind 7 : erreur attendue");
+            Require(copy(handle, 4, null, 0) < 0, "kind 4 : erreur attendue");
             Console.WriteLine($"    champs au sol : herbe {cases[0].Expected.Length} octets, ornières {cases[1].Expected.Length} octets, identiques à HostBuffers");
         });
     }
