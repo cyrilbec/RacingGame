@@ -25,7 +25,7 @@ internal static class FrameViewScenarios
         RequireSize<StageView>(44);
         RequireSize<DamageView>(100);
         RequireSize<WipersView>(52);
-        RequireSize<CameraView>(68);
+        RequireSize<CameraView>(72);
         RequireSize<WeatherLookView>(64);
         RequireSize<WeatherView>(156);
         RequireSize<ReplayView>(32);
@@ -35,7 +35,12 @@ internal static class FrameViewScenarios
         RequireSize<OpponentWheel>(12);
         RequireSize<OpponentView>(76);
         RequireSize<OpponentViews>(2356);
-        RequireSize<FrameView>(19748);
+        RequireSize<VehicleSurfaceView>(128);
+        RequireSize<HudView>(524);
+        RequireSize<DashboardScreenView>(908);
+        RequireSize<WeatherFxView>(40);
+        RequireSize<EffectsView>(156);
+        RequireSize<FrameView>(21508);
         Require(Enum.GetValues<DashboardSignalId>().Length == 29 && (int)HostSurfaceKind.Curb == 6, "énumérations DashboardSignalId (29) et HostSurfaceKind (7)");
         Require(!RuntimeHelpers.IsReferenceOrContainsReferences<FrameView>(), "FrameView ne doit contenir aucune référence managée");
         Require(!RuntimeHelpers.IsReferenceOrContainsReferences<SkidPointView>(), "SkidPointView ne doit contenir aucune référence managée");

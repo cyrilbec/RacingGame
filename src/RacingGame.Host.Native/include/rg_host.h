@@ -12,7 +12,7 @@
 
 #include "rg_frame_view.h"
 
-#define RG_API_VERSION 13
+#define RG_API_VERSION 14
 
 #define RG_EVENT_ACTION            0
 #define RG_EVENT_NOTICE            1
@@ -79,6 +79,7 @@ typedef struct rg_host_options {
     const char* link_name;           /* tube du launcher ; NULL = partie non liee */
     uint8_t offline_step;            /* 0 ou 1 ; 1 = rg_host_tick avance la simulation de real_dt (fois la vitesse du rejeu) dans le thread
                                         appelant, sans boucle temps reel ; seulement avec un rejeu, sinon RG_E_ARGUMENT */
+    uint8_t replay_cameras;          /* 0 ou 1 ; 1 = l'hote gere les cameras de rejeu (TV, poursuite, embarquee), API 14 */
 } rg_host_options;
 
 RG_API int32_t rg_api_version(void);
@@ -381,6 +382,8 @@ RG_API int32_t rg_host_vehicle_visual(rg_host* h, int32_t vehicle, const rg_vehi
 /* Ancrages de camera du joueur, pris en compte a l'image suivante ; a rappeler quand ils changent (centre de masse, tete).
    Valeur non finie parmi les champs lus : RG_E_ARGUMENT, ancrages inchanges. Sans appel : capot et arriere par defaut, pas d'habitacle. */
 RG_API int32_t rg_host_set_anchors(rg_host* h, const rg_camera_anchors* anchors);
+/* Boite englobante de la caisse du joueur, repere du moteur comme rg_host_set_anchors, metres (API 14). Valeur non finie : RG_E_ARGUMENT. */
+RG_API int32_t rg_host_set_body_bounds(rg_host* h, const float min_meters[3], const float max_meters[3]);
 /* Geometrie des balais du joueur, entre rg_host_create et rg_host_start (apres : RG_E_STATE). Vehicule sans balais, blade_count
    different, valeur non finie ou quaternion non unitaire : RG_E_ARGUMENT. Sans appel : aucun balai (rg_wipers_view.blade_count = 0). */
 RG_API int32_t rg_host_set_wiper_geometry(rg_host* h, const rg_wiper_geometry* geometry);

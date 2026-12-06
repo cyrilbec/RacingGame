@@ -80,6 +80,14 @@ public sealed class HostCommands
 
     public void SetAnchors(in AnchorsCommand command) => _host.ApplyAnchors(in command);
 
+    /// <summary>Boîte englobante de la caisse, repère moteur (comme <see cref="SetAnchors"/>) ; sans effet avant le plan 70.</summary>
+    public void SetBodyBounds(Vector3 minMeters, Vector3 maxMeters)
+    {
+        if (!IsFinite(minMeters) || !IsFinite(maxMeters)) throw new ArgumentException("boîte englobante non finie.");
+    }
+
+    private static bool IsFinite(Vector3 v) => float.IsFinite(v.X) && float.IsFinite(v.Y) && float.IsFinite(v.Z);
+
     /// <summary>
     /// Pare-brise lu sur le modèle : dès l'image suivante l'hôte fait tourner son eau et publie <see cref="HostBuffers.Windscreen"/>
     /// (repartie à sec à chaque appel). Géométrie invalide : <see cref="ArgumentException"/>, rien ne change.

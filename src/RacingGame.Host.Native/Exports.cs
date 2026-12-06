@@ -1,3 +1,4 @@
+using System.Numerics;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 
@@ -9,7 +10,7 @@ namespace RacingGame.Host.Native;
 /// </summary>
 internal static unsafe class Exports
 {
-    internal const int ApiVersionValue = 13;
+    internal const int ApiVersionValue = 14;
 
     [UnmanagedCallersOnly(EntryPoint = "rg_api_version", CallConvs = [typeof(CallConvCdecl)])]
     internal static int ApiVersion() => ApiVersionValue;
@@ -393,6 +394,22 @@ internal static unsafe class Exports
             if (anchors->StructSize != (uint)sizeof(RgCameraAnchors))
                 return ExportErrors.Fail(ExportErrors.Argument, $"struct_size {anchors->StructSize} (attendu {sizeof(RgCameraAnchors)}).");
             host.Host.Commands.SetAnchors(anchors->ToCommand());
+            return ExportErrors.Ok;
+        }
+        catch (Exception e)
+        {
+            return ExportErrors.Fail(e);
+        }
+    }
+
+    [UnmanagedCallersOnly(EntryPoint = "rg_host_set_body_bounds", CallConvs = [typeof(CallConvCdecl)])]
+    internal static int SetBodyBounds(nint handle, float* minMeters, float* maxMeters)
+    {
+        try
+        {
+            NativeHost host = Resolve(handle);
+            if (minMeters == null || maxMeters == null) return ExportErrors.Fail(ExportErrors.Argument, "boîte nulle.");
+            host.Host.Commands.SetBodyBounds(new Vector3(minMeters[0], minMeters[1], minMeters[2]), new Vector3(maxMeters[0], maxMeters[1], maxMeters[2]));
             return ExportErrors.Ok;
         }
         catch (Exception e)

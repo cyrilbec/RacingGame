@@ -16,6 +16,8 @@ public struct CameraView
     public byte FreeActive, FreeFlying, LookingBack;
     public float FreeDistanceMeters, FreeElevationDegrees;
     public Vector3 FreePivot;
+    /// <summary>Plan de rejeu : 0 aucun, 1 TV, 2 poursuite, 3 embarquée (version 11).</summary>
+    public byte ReplayShot;
 }
 
 /// <summary>Texte UTF-8 de 32 octets, terminé par 0.</summary>

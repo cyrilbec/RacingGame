@@ -166,7 +166,7 @@ public struct SprayPuffViews
 public struct FrameView
 {
     /// <summary>Version de la disposition ; le champ <c>Version</c> interdit ce nom à la constante en C#.</summary>
-    public const uint CurrentVersion = 10;
+    public const uint CurrentVersion = 11;
 
     /// <summary>= CurrentVersion, écrit à chaque remplissage.</summary>
     public uint Version;
@@ -219,4 +219,14 @@ public struct FrameView
     public float SteeringLockRad;
     /// <summary>Motif du refus du rapport engagé, texte du HUD ; vide sans refus (version 8 ; 128 octets depuis la version 9).</summary>
     public Utf8Text128 GearDiagnostic;
+    /// <summary>État de surface du véhicule joueur (version 11).</summary>
+    public VehicleSurfaceView Surface;
+    /// <summary>Textes et couleurs du HUD (version 11).</summary>
+    public HudView Hud;
+    /// <summary>Écran de bord actif (version 11).</summary>
+    public DashboardScreenView DashScreen;
+    /// <summary>Météo de présentation (version 11).</summary>
+    public WeatherFxView WeatherFx;
+    /// <summary>Émissions, herbe écrasée et ornières (version 11).</summary>
+    public EffectsView Effects;
 }

@@ -78,6 +78,8 @@ public sealed record HostOptions
     /// (fois la vitesse de lecture) dans le thread appelant. Seulement avec un rejeu, sinon <see cref="GameHost.Create"/> refuse.
     /// </summary>
     public bool OfflineStep { get; init; }
+    /// <summary>Caméras de rejeu (TV, poursuite, embarquée) gérées par l'hôte ; sans effet avant le plan 68 prompt 08.</summary>
+    public bool ReplayCameras { get; init; }
     public float? FuelLoadKg { get; init; }
     public float? DriverMassKg { get; init; }
 
