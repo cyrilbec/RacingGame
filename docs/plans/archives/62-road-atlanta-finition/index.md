@@ -57,4 +57,4 @@ Objectif : porter Road Atlanta à la qualité graphique maximale (pneus, murs, g
 - [Prompt 13 — Forêt, sous-bois et horizon](prompt-13.md) — Fait — dépend de 01 — vague 1, parallélisable
 - [Prompt 12 — Intégration de la vague 1](prompt-12.md) — Fait — dépend de 02, 03, 04, 05, 06, 07, 08, 09, 10, 11, 13
 - [Prompt 14 — Preuves, performance et revue](prompt-14.md) — Fait — dépend de 12
-- [Prompt 15 — Finalisation et essai en jeu](prompt-15.md) — À faire — dépend de 14 — essai en jeu
+- [Prompt 15 — Finalisation et essai en jeu](prompt-15.md) — Fait — dépend de 14 — essai en jeu
