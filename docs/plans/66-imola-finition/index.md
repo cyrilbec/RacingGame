@@ -35,6 +35,7 @@ Objectif : porter Imola 2024 (`imola_2024`, modèle Sketchfab sans fichiers de f
 - Prompt 07 (suite, commit 5f5a2dc9) : clé `grass.names` codée dans `StageMaterials.Grass.cs`, fragment p06 `^green[.]001$` ; build OK, non exercée en jeu (à vérifier au prompt 12).
 - Prompt 02 : Imola n'a pas de pneus (`tyrewall.001` est une bâche, `tyres_add2.001` un décalque) ; aucune famille `tyres` ; essai sur image41 : 0,9 % des triangles visés (80 % demandés), écart p95 0,000 m ; 43 composantes en rubans conservées.
 - Prompt 08 : 16 602 arbres (plane_tree 14 959, scrub 686, slender_oak 636, lombardy_poplar 170, italian_cypress 151), pins parasols remplacés par plane_tree ; forêt dense conservée (718 arbres à moins de 1 m), à surveiller au budget GPU ; échec préexistant `test_species_foot_and_radius` (remap washingtonia→sabal de sebring.json, plan 67), non corrigé.
+- Prompt 16 : `plane_tree` (5 variantes, LOD0 ≈ 14 960 triangles, hauteur 27,5 m, couronne 11 m) entré en dernier au registre, après hickory ; 8 photos CC BY-SA dans `RacingGame-ressources/references/arbres/plane_tree/` ; pas de photo hivernale (composante signalée).
 - Prompt 03 : famille `fence` (`galvanized.001` 25 092 triangles retirés, `fences.001`), écart p95 0,025 m ; `grail.002` écarté d'`armco` (écart p95 global 0,191 m > 0,15 m) ; demande `armcoRails:false` dans `p03.demande.md` pour le prompt 02 ; famille `grillage` avec `fullDetail`.
 
 ## Prompts
@@ -50,7 +51,7 @@ Objectif : porter Imola 2024 (`imola_2024`, modèle Sketchfab sans fichiers de f
 - [Prompt 09 — Bâtiments, véhicules et mobilier de bord](prompt-09.md) — Fait — dépend de 01 — vague 1, parallélisable
 - [Prompt 10 — Passerelles et ouvrages](prompt-10.md) — À faire — dépend de 01 — vague 1, parallélisable
 - [Prompt 11 — Tribunes, public, paddock et bord de piste](prompt-11.md) — À faire — dépend de 01 — vague 1, parallélisable
-- [Prompt 16 — Essence platane (plane_tree)](prompt-16.md) — À faire — dépend de 01 — vague 1, parallélisable
+- [Prompt 16 — Essence platane (plane_tree)](prompt-16.md) — Fait — dépend de 01 — vague 1, parallélisable
 - [Prompt 17 — Essence peuplier d'Italie (lombardy_poplar)](prompt-17.md) — À faire — dépend de 16 — vague 1, chaîne 16 → 17 → 18
 - [Prompt 18 — Essence cyprès d'Italie (italian_cypress)](prompt-18.md) — À faire — dépend de 17 — vague 1, chaîne 16 → 17 → 18
 - [Prompt 13 — Lisières, sous-bois et horizon](prompt-13.md) — À faire — dépend de 01 — vague 1, parallélisable
