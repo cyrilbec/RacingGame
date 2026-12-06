@@ -1,0 +1,3 @@
+{
+  "flagNodes": "(?i)^(Us_flags_waving(_\\d+)?|FLAGS_LIT[1-3]|USA_Flag)$"
+}

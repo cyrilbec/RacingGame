@@ -134,6 +134,9 @@ class PlaceDressingTest(unittest.TestCase):
         self.assertEqual(run([z]), found)                                                                              # mêmes tirages
         some = len(run([dict(z, rows=dict(rows, keep=0.5))]))
         self.assertTrue(80 < some < 170)
+        capped = len(run([dict(z, rows=dict(rows, cap=50))]))                                                          # plafond : 50 places sur 250
+        self.assertTrue(20 < capped < 90)
+        self.assertEqual(run([dict(z, rows=dict(rows, cap=10000))]), found)                                            # plafond large : sans effet
         self.assertEqual(run([z], wall=False), [])                                                                     # sans obstacle
         far = pd.generate(pd.Axis(frames()), ground(), obstacles(), {"personMinAxisMeters": 31.0, "zones": [z]}, log=lambda *_: None)
         self.assertEqual(len(far), 3 * 50)                                                                             # rangs 0 et 1 trop près
