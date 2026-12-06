@@ -12,7 +12,7 @@ $expectedExports = @(
     'rg_session_resolve', 'rg_host_notify_pointer', 'rg_host_render_quality', 'rg_host_display_mode', 'rg_host_road_frame',
     'rg_host_road_overlay', 'rg_host_copy_road_texture', 'rg_host_skid_points', 'rg_host_vehicle_visual', 'rg_host_set_anchors',
     'rg_host_set_wiper_geometry', 'rg_host_set_windscreen', 'rg_host_windscreen_water', 'rg_host_render_effects', 'rg_host_set_body_bounds',
-    'rg_host_copy_ffb_telemetry', 'rg_host_set_tire_geometry',
+    'rg_host_copy_ffb_telemetry', 'rg_host_set_tire_geometry', 'rg_host_set_keychain_contacts',
     'rg_content_describe_stage', 'rg_content_describe_vehicle', 'rg_content_free')
 
 $out = Join-Path $root 'artifacts\native\bin'

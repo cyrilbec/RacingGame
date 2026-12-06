@@ -376,9 +376,13 @@ public partial class VehicleView : Node3D
         {
             ref readonly RacingGame.Host.WheelView published = ref view.Wheels[i];
             UpdateWheel(_wheels[i], published.SuspensionMeters, published.SteerRadians, published.CamberRad, published.AngularSpeedRadPerSec, spinDt);
+            // With a SuspensionHub the host publishes the wheel centre in the world (multi-link kinematics): it replaces rest pose + compression.
+            if (view.Dynamics.Hub.Present != 0)
+                _wheels[i].Hub.GlobalPosition = new Vector3(published.Hub.Position.X, published.Hub.Position.Y, published.Hub.Position.Z);
         }
         // After the Hub/Steering/Spin nodes are up to date: the tire deformation follows the wheel frame, not the spin.
         ViewMotionScale = view.View.ViewMotionPercent / 100f;
+        PresentMirrorSettings(in view.View.Mirrors);
         VehiclePresentContext context = new(in view, dt, ViewMotionScale);
         for (int i = 0; i < _extensions.Count; i++) _extensions[i].Present(in context);
     }

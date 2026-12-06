@@ -33,6 +33,27 @@ public partial class VehicleView
         ApplyMirrorAdjustments();
     }
 
+    private RacingGame.Host.MirrorSettings4 _lastMirrorSettings;
+    private bool _mirrorSettingsApplied;
+
+    /// <summary>Applies the mirror aim published in <c>FrameView.View.Mirrors</c> (left, right, center) when it changes.</summary>
+    private void PresentMirrorSettings(in RacingGame.Host.MirrorSettings4 mirrors)
+    {
+        if (_mirrorSettingsApplied)
+        {
+            bool same = true;
+            for (int i = 0; i < 3 && same; i++)
+                same = _lastMirrorSettings[i].Custom == mirrors[i].Custom && _lastMirrorSettings[i].YawDegrees == mirrors[i].YawDegrees
+                    && _lastMirrorSettings[i].PitchDegrees == mirrors[i].PitchDegrees;
+            if (same) return;
+        }
+        _lastMirrorSettings = mirrors;
+        _mirrorSettingsApplied = true;
+        SetMirrorAdjustments((mirrors[0].Custom != 0, mirrors[0].YawDegrees, mirrors[0].PitchDegrees),
+            (mirrors[1].Custom != 0, mirrors[1].YawDegrees, mirrors[1].PitchDegrees),
+            (mirrors[2].Custom != 0, mirrors[2].YawDegrees, mirrors[2].PitchDegrees));
+    }
+
     private void ApplyMirrorAdjustments()
     {
         if (_mirrors is null) return;
@@ -154,19 +175,8 @@ public partial class VehicleView
         CreateKeychain();
     }
 
-    /// <summary>Verification API: settles the plush under a constant specific force (model axes: X right, Y up, Z back); returns its position from the pivot (m), the string length and the twist (rad).</summary>
-    public global::Godot.Collections.Dictionary ForceKeychain(Vector3 specificForce, double seconds)
-    {
-        if (_keychain is null) return [];
-        _keychain.Reset();
-        for (int i = 0; i < (int)(seconds * 120.0); i++) _keychain.Step(1f / 120f, ToNumerics(specificForce));
-        _keychain.Present();
-        return new global::Godot.Collections.Dictionary
-        {
-            ["position"] = ToGodot(_keychain.Dynamics.PositionMeters), ["distance"] = _keychain.Dynamics.DistanceMeters,
-            ["twist"] = _keychain.Dynamics.TwistRad
-        };
-    }
+    /// <summary>Contact volumes of the plush measured on the model, sent to the host with the anchors; null without a plush.</summary>
+    internal RacingGame.Host.KeychainContactsCommand? KeychainContacts => _keychain?.Contacts;
 
     private void CreateKeychain() =>
         _keychain = Register(_keychainSettings is { } settings

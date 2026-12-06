@@ -391,6 +391,14 @@ bool ARacingCarPawn::BuildCar(const rg_session_info& Session)
 			EyeModelCm = ToModel(*Eye);
 			bHasEye = true;
 		}
+		if (const FVector* Plush = Tscn.Position(TEXT("Keychain")))
+		{
+			MeasureKeychainContacts(VisualInfo, Factor, Origin, ToModel(*Plush), [&Nodes](const FString& Name) -> USceneComponent*
+			{
+				const auto Found = Nodes.find(Key(Name));
+				return Found == Nodes.end() ? nullptr : Found->second.Component;
+			});
+		}
 		// Contrôle du repère : pivots de roue de model.tscn contre les nœuds de roue importés.
 		static const TCHAR* PivotNames[4] = { TEXT("WheelFrontLeft"), TEXT("WheelFrontRight"), TEXT("WheelRearLeft"), TEXT("WheelRearRight") };
 		double WheelGapCm = -1.0;
@@ -585,6 +593,72 @@ void ARacingCarPawn::CreateWindscreen(const rg_vehicle_visual_info* Visual, doub
 		if (UStaticMeshComponent* Mesh = Cast<UStaticMeshComponent>(C)) Panes.Add(Mesh);
 	if (!Windscreen.Create(this, Panes, Model, Factor, OriginCm, Wipers))
 		UE_LOG(LogRacingHost, Warning, TEXT("RG_WINDSCREEN noeud '%s' sans maillage exploitable"), *Path);
+}
+
+void ARacingCarPawn::MeasureKeychainContacts(const rg_vehicle_visual_info* Visual, double Factor, const FVector& OriginCm, const FVector& PivotModelCm,
+	TFunctionRef<USceneComponent*(const FString&)> FindNode)
+{
+	bKeychainBox = bKeychainGlass = bKeychainContactsDirty = false;
+	if (!Visual || !Model) return;
+	// Modele Unreal (cm, X avant, Y droite, Z haut) vers les axes du modele de Godot (+X droite, +Y haut, +Z arriere, m), inverse de ToModel.
+	const FTransform ModelInverse = Model->GetComponentTransform().Inverse();
+	const double ToMeters = Factor / 100.0;
+	auto ToGodotAxes = [&](const FVector& ModelCm) { const FVector D = ModelCm - OriginCm; return FVector(D.Y, D.Z, -D.X) * ToMeters; };
+	const FVector Pivot = ToGodotAxes(PivotModelCm);
+	// Boite, dans les axes de Godot, des maillages sous un noeud.
+	auto BoundsUnder = [&](USceneComponent* Root, FVector& OutMin, FVector& OutMax) -> bool
+	{
+		if (!Root) return false;
+		TArray<USceneComponent*> Parts;
+		Root->GetChildrenComponents(true, Parts);
+		Parts.Add(Root);
+		bool bAny = false;
+		OutMin = FVector(MAX_dbl); OutMax = FVector(-MAX_dbl);
+		for (const USceneComponent* Part : Parts)
+		{
+			const UMeshComponent* Mesh = Cast<UMeshComponent>(Part);
+			if (!Mesh) continue;
+			const FBox World = Mesh->Bounds.GetBox();
+			for (int32 Corner = 0; Corner < 8; ++Corner)
+			{
+				const FVector WorldCorner((Corner & 1) ? World.Max.X : World.Min.X, (Corner & 2) ? World.Max.Y : World.Min.Y, (Corner & 4) ? World.Max.Z : World.Min.Z);
+				const FVector G = ToGodotAxes(ModelInverse.TransformPosition(WorldCorner));
+				OutMin = OutMin.ComponentMin(G); OutMax = OutMax.ComponentMax(G);
+				bAny = true;
+			}
+		}
+		return bAny;
+	};
+	auto LastSegment = [](const char* Declared) -> FString
+	{
+		if (!Declared || !*Declared) return FString();
+		FString Path = UTF8_TO_TCHAR(Declared);
+		int32 Slash = INDEX_NONE;
+		if (Path.FindLastChar(TEXT('/'), Slash)) Path.RightChopInline(Slash + 1);
+		return Path;
+	};
+	FVector Min, Max;
+	if (const FString Mirror = LastSegment(Visual->center_mirror); !Mirror.IsEmpty() && BoundsUnder(FindNode(Mirror), Min, Max))
+	{
+		const FVector A = Min - Pivot, B = Max - Pivot;
+		KeychainBoxMin[0] = A.X; KeychainBoxMin[1] = A.Y; KeychainBoxMin[2] = A.Z;
+		KeychainBoxMax[0] = B.X; KeychainBoxMax[1] = B.Y; KeychainBoxMax[2] = B.Z;
+		bKeychainBox = true;
+	}
+	if (const FString Glass = LastSegment(Visual->windshield); !Glass.IsEmpty() && BoundsUnder(FindNode(Glass), Min, Max))
+	{
+		// La vitre monte de son bord avant bas a son bord arriere haut : l'habitacle est dessous et derriere cette diagonale (comme Godot).
+		const FVector Size = Max - Min;
+		if (Size.Y > 1e-3 && Size.Z > 1e-3)
+		{
+			const FVector Normal = FVector(0.0, -Size.Z, Size.Y).GetSafeNormal();
+			const FVector Point = (Min + Max) * 0.5 - Pivot;
+			KeychainGlassPoint[0] = Point.X; KeychainGlassPoint[1] = Point.Y; KeychainGlassPoint[2] = Point.Z;
+			KeychainGlassNormal[0] = Normal.X; KeychainGlassNormal[1] = Normal.Y; KeychainGlassNormal[2] = Normal.Z;
+			bKeychainGlass = true;
+		}
+	}
+	bKeychainContactsDirty = true;
 }
 
 void ARacingCarPawn::CreateSoftParts(const rg_vehicle_visual_info* Visual, double Factor, TFunctionRef<USceneComponent*(const FString&)> FindNode)
@@ -963,6 +1037,8 @@ void ARacingCarPawn::Tick(float DeltaSeconds)
 		PendingHostStep = -1.f;
 		if (bBodyBoundsDirty && HostSubsystem->SetBodyBounds(BodyMinIso, BodyMaxIso)) bBodyBoundsDirty = false;
 		if (bAnchorsDirty && HostSubsystem->SetAnchors(Anchors)) bAnchorsDirty = false;
+		if (bKeychainContactsDirty && HostSubsystem->SetKeychainContacts(bKeychainBox ? KeychainBoxMin : nullptr, bKeychainBox ? KeychainBoxMax : nullptr,
+			bKeychainGlass ? KeychainGlassPoint : nullptr, bKeychainGlass ? KeychainGlassNormal : nullptr)) bKeychainContactsDirty = false;
 		if (const rg_windscreen_frame* Frame = Windscreen.PendingFrame())
 			if (HostSubsystem->SetWindscreen(*Frame)) Windscreen.FrameSent();
 		if (const rg_frame_view* View = HostSubsystem->TickHost(Step))
@@ -1000,6 +1076,8 @@ void ARacingCarPawn::Tick(float DeltaSeconds)
 	// Ancrages lus sur le modèle (comme RacingGameRoot.PrepareFrame côté Godot) : pris par l'hôte à l'image suivante.
 	if (bBodyBoundsDirty && HostSubsystem->SetBodyBounds(BodyMinIso, BodyMaxIso)) bBodyBoundsDirty = false;
 	if (bAnchorsDirty && HostSubsystem->SetAnchors(Anchors)) bAnchorsDirty = false;
+	if (bKeychainContactsDirty && HostSubsystem->SetKeychainContacts(bKeychainBox ? KeychainBoxMin : nullptr, bKeychainBox ? KeychainBoxMax : nullptr,
+		bKeychainGlass ? KeychainGlassPoint : nullptr, bKeychainGlass ? KeychainGlassNormal : nullptr)) bKeychainContactsDirty = false;
 	if (const rg_windscreen_frame* Frame = Windscreen.PendingFrame())
 		if (HostSubsystem->SetWindscreen(*Frame)) Windscreen.FrameSent();
 	if (const rg_frame_view* View = HostSubsystem->TickHost(DeltaSeconds))

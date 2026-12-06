@@ -350,7 +350,12 @@ public partial class RacingGameRoot : Node3D
         PrepareFrame(host, car);
         _view.Version = 0; // stays 0 unless the host fills the view with a new interpolated frame
         host.Tick(delta, ref _view);
-        _skidMarks?.Drain(host.Buffers.SkidPoints);
+        if (_skidMarks is { } skidMarks)
+        {
+            // The view publishes how many points of the buffer are valid for this frame (Ground.SkidPointCount).
+            ReadOnlySpan<SkidPointView> skid = host.Buffers.SkidPoints;
+            skidMarks.Drain(_view.Version != 0 && _view.Ground.SkidPointCount < (uint)skid.Length ? skid[..(int)_view.Ground.SkidPointCount] : skid);
+        }
         if (_ffbPanel is { } ffbPanel)
         {
             host.Commands.SetTelemetryVisible(ffbPanel.HubVisible);
@@ -456,7 +461,7 @@ public partial class RacingGameRoot : Node3D
             CameraAnchors.Default.Rear,
             mirrors is { } m ? CoordinateConverter.ToIsoPosition(m.Left) : null,
             mirrors is { } n ? CoordinateConverter.ToIsoPosition(n.Right) : null,
-            CoordinateConverter.ToIsoPosition(car.HeadOffset), angles.X, angles.Z);
+            CoordinateConverter.ToIsoPosition(car.HeadOffset), angles.X, angles.Z, car.KeychainContacts);
     }
 
     private static NVector3 ToNumerics(Vector3 v) => new(v.X, v.Y, v.Z);
@@ -483,11 +488,6 @@ public partial class RacingGameRoot : Node3D
     private void ApplyCameraSettings()
     {
         if (_host is not { } host || _car is not { } car) return;
-        UserSettingsView settings = host.Settings.Vehicle;
         host.Settings.CenterMirrorAdjustable = car.HasCenterReflectionMirror;
-        car.SetMirrorAdjustments(
-            (settings.MirrorLeftCustom == true, settings.MirrorLeft.YawDegrees, settings.MirrorLeft.PitchDegrees),
-            (settings.MirrorRightCustom == true, settings.MirrorRight.YawDegrees, settings.MirrorRight.PitchDegrees),
-            (settings.MirrorCenterCustom == true, settings.MirrorCenter.YawDegrees, settings.MirrorCenter.PitchDegrees));
     }
 }

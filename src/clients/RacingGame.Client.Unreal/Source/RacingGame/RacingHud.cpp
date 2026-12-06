@@ -690,7 +690,8 @@ namespace
 		const FString Head = !Last ? FString(TEXT("En attente du premier échantillon"))
 			: bOutdated ? FString(TEXT("Diagnostic périmé")) : FfbStatusLabel(Last->status);
 		const FString Status = FrNumber(Head + TEXT("   ·   ") + Cadence + FString::Printf(TEXT("   ·   FFB cible %d Hz"), M.effective_feedback_hz)
-			+ (Last ? FString::Printf(TEXT("   ·   Pas FFB sautés %lld"), static_cast<long long>(Last->missed_samples)) : FString()));
+			+ (Last ? FString::Printf(TEXT("   ·   Pas FFB sautés %lld"), static_cast<long long>(Last->missed_samples)) : FString())
+			+ FString::Printf(TEXT("   ·   Peluche %.2f m/s"), FVector(V.keychain.velocity_mps.x, V.keychain.velocity_mps.y, V.keychain.velocity_mps.z).Size()));
 		const TArray<FString> StatusLines = P.Wrap(Status, 12.f, Inner);
 
 		float RawPeak = 0.f, ProcessedPeak = 0.f;

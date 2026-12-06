@@ -48,7 +48,10 @@ public sealed partial class GameHost
         _camera.HeadOffsetIso = command.HeadOffset;
         _camera.HeadPitchDownRadians = command.HeadPitchDownRad;
         _camera.HeadRollLeftRadians = command.HeadRollLeftRad;
+        if (command.KeychainContacts is { } contacts) _driverPublisher.SetContacts(contacts);
     }
+
+    internal void ApplyKeychainContacts(in KeychainContactsCommand command) => _driverPublisher.SetContacts(command);
 
     /// <summary>Capot et arrière déduits de la boîte de la caisse (ISO, m, repère de la voiture) par <see cref="CameraAnchorRules"/>.</summary>
     internal void ApplyBodyBounds(Vector3 min, Vector3 max)

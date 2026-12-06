@@ -122,7 +122,7 @@ internal sealed partial class OpponentVehicleView : Node3D
     /// <summary>Rolling radius of a wheel in metres.</summary>
     internal float WheelRadius(int wheel) => _radius[wheel & 3];
 
-    /// <summary>Applies the published pose and wheels.</summary>
+    /// <summary>Applies the published pose, wheels and surface (dirt, wetness, brake dust: <c>FrameView.OpponentExtras</c>, same index).</summary>
     internal void Present(in OpponentView opponent, in OpponentExtraView extra)
     {
         System.Numerics.Vector3 position = opponent.Body.Position;

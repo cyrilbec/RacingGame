@@ -22,7 +22,7 @@ internal sealed class OpponentPublisher
 
     /// <summary>
     /// Surface de chaque adversaire (<see cref="FrameView.OpponentExtras"/>) : mêmes niveaux que le joueur (<see cref="SurfaceLevels"/>), sans détail par
-    /// disque ; la session ne publie ni la surface sous les roues ni les dégâts des adversaires, donc aucune part hors bitume et pas de masque de pièces.
+    /// disque ; la part hors bitume vient de la surface sous les roues de l'adversaire (OpponentState.OffRoadShare01) ; pas de masque de pièces.
     /// </summary>
     public void PublishExtras(in FrameContext context, ref FrameView view)
     {
@@ -31,7 +31,7 @@ internal sealed class OpponentPublisher
         for (int i = 0; i < count; i++)
         {
             ref SurfaceLevels levels = ref _levels[i];
-            levels.Step(context.Latest.Opponents[i].LinearVelocityMps.Length(), rain, 0f, false, context.DeltaSeconds);
+            levels.Step(context.Latest.Opponents[i].LinearVelocityMps.Length(), rain, context.Latest.Opponents[i].OffRoadShare01, context.Latest.Opponents[i].WetTarmac, context.DeltaSeconds);
             ref OpponentExtraView extra = ref view.OpponentExtras[i];
             extra.Spray = levels.Spray; extra.Front = levels.Front; extra.Top = levels.Top; extra.Wet = levels.Wet; extra.Dust = levels.Dust;
         }
