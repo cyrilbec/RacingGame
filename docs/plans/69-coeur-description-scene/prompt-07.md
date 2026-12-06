@@ -1,4 +1,4 @@
-﻿# Prompt 07 — Import Unreal par la DLL, fin de RacingTscn
+# Prompt 07 — Import Unreal par la DLL, fin de RacingTscn
 
 Modèle : Sonnet, thinking low
 

@@ -1,4 +1,4 @@
-﻿# Prompt 01 — Types vides et scénarios d'équivalence
+# Prompt 01 — Types vides et scénarios d'équivalence
 
 Modèle : Sonnet, thinking medium
 
