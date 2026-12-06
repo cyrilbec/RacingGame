@@ -169,7 +169,13 @@ func verify() -> void:
 					if material.roughness < 0.5 and material.albedo_color.r > 1.5:
 						paint += 1
 		print("FAMILLES %s verif beton=%d metal=%d pneus=%d tole=%d toile=%d crepi=%d vitrage=%d vehicules=%d" % [stage, counts.get(0, 0), counts.get(1, 0), counts.get(2, 0), counts.get(4, 0), counts.get(5, 0), counts.get(6, 0), glass, paint])
+		var declared := []
+		for rule in look.get("families", []):
+			declared.append(str(rule.get("family", "")))
 		for family in [4, 5, 6]:
+			# Une famille n'est exigee que si le circuit la declare (Road Atlanta : ni tole ni toile).
+			if not declared.has(["tole", "toile", "crepi"][family - 4]) and family != 6:
+				continue
 			if int(counts.get(family, 0)) == 0 or glass == 0:
 				fail("%s : famille %d ou vitrage absents (familiesMinQuality)." % [stage, family])
 				return

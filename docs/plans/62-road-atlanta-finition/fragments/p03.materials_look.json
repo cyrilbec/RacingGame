@@ -1,6 +1,0 @@
-{
-  "fullDetail": "^(RATL_FENCE|RATL_FENCE2)$",
-  "families": [
-    { "family": "grillage", "match": "(?i)^RATL_FENCE2?$" }
-  ]
-}
