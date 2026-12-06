@@ -24,11 +24,13 @@ Objectif : porter Road Atlanta à la qualité graphique maximale (pneus, murs, g
 
 ## Acquis
 
-- Aucun prompt fait pour l'instant.
+- Prompt 01 : base main 6fb10895 (archive 61 présente) ; inventaire 76 matériaux, 70 images, 2,87 M triangles ; road_frames road_atlanta 2049 repères.
+- Prompt 01 : stations médianes des virages T1 486, T2 799, T3 848, T5 1537, T6 2016, T7 2181, T10 3548, T12 3839 ; T4, T8, T9, T11 absents du GLB.
+- Prompt 01 : noms du contrat vérifiés et corrigés ; défauts 61 touchant les outils (mouchetis, palmiers sombres) notés pour le prompt 14.
 
 ## Prompts
 
-- [Prompt 01 — Base, worktree et inventaire](prompt-01.md) — À faire
+- [Prompt 01 — Base, worktree et inventaire](prompt-01.md) — Fait
 - [Prompt 02 — Murs de pneus instanciés](prompt-02.md) — À faire — dépend de 01 — vague 1, parallélisable
 - [Prompt 03 — Clôtures, poteaux et glissières](prompt-03.md) — À faire — dépend de 01 — vague 1, parallélisable
 - [Prompt 04 — Murs béton et affiches](prompt-04.md) — À faire — dépend de 01 — vague 1, parallélisable
