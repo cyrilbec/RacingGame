@@ -42,6 +42,7 @@ Objectif : Godot et Unreal ne voient l'hôte que par `RacingGame.Host.Contract` 
 - Prompt 07 : IHostSettings, IHostCatalog, IHostFactory, IHostServices (CreateSession + callbacks HostCallbacks), IContentSource (SceneExists, Warn) ; HostFactory, HostServices, HostCatalog sealed dans l'hôte ; VehicleChanged remplacé par IHostSettings.VehicleRevision (le client relit par image, prompt 11) ; Replays/UserData/Presentation au prompt 08.
 - Prompt 08 : IHostReplays, IHostUserData, IHostMenuOptions, IPresentationServices et interfaces par objet créées et implémentées (PresentationServices, HostReplayService, HostUserDataService) ; configuration des voyants en données du contrat (validation dans l'hôte) ; SceneConstants et HostBufferLimits ; banc NON lancé (suspendu par la consigne : non vérifié).
 - Prompt 09 : RacingGame.Composition (HostComposer : IHostFactory, ajouté à la solution, au Graph d'architecture et à Headless) ; scénario « composition » et chargeur de test écrits (non lancés) ; à prévoir au prompt 13 : copie de RacingGame.Composition.dll et de l'hôte à côté de l'assembly du client Godot (le csproj du client ne les référence pas).
+- Prompt 10 : Godot lot 1 : racine, rejeu, contrôles, caméra rebranchés sur IGameSession/IHostBuffers/IHostCommands/IHostEvents/IHostReplays ; ClientHost et HostComposerLoader (fabrique chargée par nom) ; SessionStart/HostLaunch remplacent HostOptions ; VehicleChanged remplacé par VehicleRevision lue par image ; Godot non lancé.
 
 ## Prompts
 
@@ -54,7 +55,7 @@ Objectif : Godot et Unreal ne voient l'hôte que par `RacingGame.Host.Contract` 
 - [Prompt 07 — Interfaces, lot C : réglages, catalogues, contenu, fabrique](prompt-07.md) — Fait — dépend de 06
 - [Prompt 08 — Interfaces, lot D : rejeu, dossier utilisateur, présentation](prompt-08.md) — Fait — dépend de 07 — exclusif machine (banc)
 - [Prompt 09 — Racine de composition et chargement](prompt-09.md) — Fait — dépend de 08
-- [Prompt 10 — Godot, lot 1 : racine, rejeu, contrôles, caméra](prompt-10.md) — À faire — dépend de 09 — essai en jeu
+- [Prompt 10 — Godot, lot 1 : racine, rejeu, contrôles, caméra](prompt-10.md) — Fait — dépend de 09 — essai en jeu
 - [Prompt 11 — Godot, lot 2 : assemblage, piste, catalogues, réglages](prompt-11.md) — À faire — dépend de 10 — essai en jeu
 - [Prompt 12 — Godot, lot 3 : véhicule, tableau de bord, pare-brise](prompt-12.md) — À faire — dépend de 11 — essai en jeu
 - [Prompt 13 — Godot : référence unique au contrat, client factice](prompt-13.md) — À faire — dépend de 12 — essai en jeu
