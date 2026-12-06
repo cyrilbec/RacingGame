@@ -58,4 +58,4 @@ Objectif : un vent issu de la météo qui anime la végétation de Godot et d'Un
 - [Prompt 12 — Unreal : interrupteurs et vent de base](prompt-12.md) — Fait — dépend de 05, 07 — essai en jeu
 - [Prompt 13 — Unreal : branches et souffle](prompt-13.md) — Fait — dépend de 09, 11, 12 — essai en jeu
 - [Prompt 14 — Revue](prompt-14.md) — Fait — dépend de 13
-- [Prompt 15 — Finalisation et essai en jeu](prompt-15.md) — À faire — dépend de 14 — essai en jeu
+- [Prompt 15 — Finalisation et essai en jeu](prompt-15.md) — Fait — dépend de 14 — essai en jeu
