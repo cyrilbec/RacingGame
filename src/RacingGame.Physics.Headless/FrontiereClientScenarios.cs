@@ -286,24 +286,16 @@ internal static class FrontiereClientScenarios
         {
             if (!seen.Add(leaf.Path)) continue;
             bool written = Leaves(typeof(FrameView)).Where(l => l.Path == leaf.Path).Any(l => played.Views.Any(v => NonZero(in v, l)));
-            if (!written && !ZeroAllowed.ContainsKey(leaf.Path) && !Marginal.ContainsKey(leaf.Path) && !IsPendingPlan68(leaf.Path)) neverWritten.Add(leaf.Path);
+            if (!written && !ZeroAllowed.ContainsKey(leaf.Path) && !Marginal.ContainsKey(leaf.Path)) neverWritten.Add(leaf.Path);
             if (written && ZeroAllowed.ContainsKey(leaf.Path)) staleExceptions.Add(leaf.Path + " (écrit : retirer l'exception d'écriture)");
             bool read = leaf.Segments.Length == 1 || IsRead(text, leaf) || (Accessors.TryGetValue(leaf.Path, out string[]? alternatives) && alternatives.Any(a => IsRead(text, leaf with { Segments = a.Split('.') })));
-            if (!read && !ReadElsewhere.ContainsKey(leaf.Path) && !IsPendingPlan68(leaf.Path)) neverRead.Add(leaf.Path);
+            if (!read && !ReadElsewhere.ContainsKey(leaf.Path)) neverRead.Add(leaf.Path);
         }
         Require(neverWritten.Count == 0, $"{neverWritten.Count} champ(s) jamais écrit(s) par l'hôte : {string.Join(", ", neverWritten)}");
         Require(neverRead.Count == 0, $"{neverRead.Count} champ(s) jamais lu(s) par le client : {string.Join(", ", neverRead)}");
         Require(staleExceptions.Count == 0, $"exceptions périmées : {string.Join(", ", staleExceptions)}");
         Console.WriteLine($"    champs consommés : {seen.Count} champs feuilles, {ReadElsewhere.Count} exceptions de lecture, {ZeroAllowed.Count} d'écriture");
     }
-
-    /// <summary>
-    /// Champs ajoutés par le plan 68 (version 11) et pas encore écrits par l'hôte ni lus par le client : chaque prompt retire les siens,
-    /// le prompt 09 vérifie que la table est vide et la supprime. Même effet que <see cref="ZeroAllowed"/>, sans contrôle d'exception périmée.
-    /// </summary>
-    private static readonly string[] PendingPlan68 = [];
-
-    private static bool IsPendingPlan68(string path) => PendingPlan68.Any(p => path.StartsWith(p, StringComparison.Ordinal));
 
     private const string PauseZeroReason = "la session factice ne met jamais en pause (Échap) ; couverte par « pause : échap » et « pause : reprise »";
     private const string SprayZeroReason = "gerbe nulle au sec ; couverte par « gerbe : publication des adversaires »";
