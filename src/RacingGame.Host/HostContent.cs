@@ -24,6 +24,9 @@ public abstract class HostContent : IContentSource
         return false;
     }
 
+    public virtual bool SceneExists(string path) => true;
+    public virtual void Warn(string message) { }
+
     /// <summary>Le contenu d'un client, sous la forme que l'hôte consomme.</summary>
     internal static HostContent From(IContentSource source) => source as HostContent ?? new SourceContent(source);
 
@@ -35,6 +38,8 @@ public abstract class HostContent : IContentSource
         public override byte[] ReadBytes(string path) => source.ReadBytes(path);
         public override IReadOnlyList<string> ListDirectories(string path) => source.ListDirectories(path);
         public override bool TryGetDiskPath(string path, out string diskPath) => source.TryGetDiskPath(path, out diskPath);
+        public override bool SceneExists(string path) => source.SceneExists(path);
+        public override void Warn(string message) => source.Warn(message);
     }
 
     /// <summary>

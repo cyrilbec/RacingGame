@@ -19,9 +19,10 @@ public sealed record RubberSettingsView(IReadOnlyDictionary<string, float> Level
 /// <see cref="Open"/> donne l'accès aux seuls magasins JSON (menu, avant toute session) ; <see cref="GameHost.Settings"/> y ajoute les
 /// réglages du véhicule chargé.
 /// </summary>
-public sealed partial class HostSettings
+public sealed partial class HostSettings : IHostSettings
 {
     private readonly string _directory;
+    private int _vehicleRevision;
     private readonly VehicleSettingsSession? _cockpit;
     private WeatherSettings? _weather;
     private RubberLevelSettingsStore? _rubber;
@@ -30,6 +31,7 @@ public sealed partial class HostSettings
     {
         _directory = directory;
         _cockpit = cockpit;
+        if (cockpit is not null) cockpit.CameraSettingsChanged += () => _vehicleRevision++;
     }
 
     /// <summary>Accès aux magasins JSON du dossier utilisateur ; les réglages du véhicule ne sont pas disponibles.</summary>
@@ -170,6 +172,15 @@ public sealed partial class HostSettings
     }
 
     /// <summary>Levé quand le champ de vision intérieur, le siège, les rétroviseurs ou le mouvement de vue changent.</summary>
+    public int VehicleRevision => _vehicleRevision;
+
+    IReadOnlyList<double> IHostSettings.WeatherScales => WeatherScales;
+    int IHostSettings.InitialWaterCount => InitialWaterCount;
+    WeatherSettingsView IHostSettings.DefaultWeather => DefaultWeather;
+    SimulationSettingsView IHostSettings.DefaultSimulation => DefaultSimulation;
+    HostRenderQuality IHostSettings.DefaultRenderQuality => DefaultRenderQuality;
+    HostDisplayMode IHostSettings.DefaultDisplayMode => DefaultDisplayMode;
+
     public event Action? VehicleChanged
     {
         add => Cockpit.CameraSettingsChanged += value;

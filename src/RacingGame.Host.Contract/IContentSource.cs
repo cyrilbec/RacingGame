@@ -16,4 +16,8 @@ public interface IContentSource
     IReadOnlyList<string> ListDirectories(string path);
     /// <summary>Chemin absolu du fichier s'il existe sur le disque (banques audio lues en flux) ; faux sinon.</summary>
     bool TryGetDiskPath(string path, out string diskPath);
+    /// <summary>Le moteur sait instancier la scène (chemin relatif au contenu) ; vrai si le client ne valide rien.</summary>
+    bool SceneExists(string path);
+    /// <summary>Avertissement du catalogue (paquet ignoré) ; sans effet par défaut.</summary>
+    void Warn(string message);
 }

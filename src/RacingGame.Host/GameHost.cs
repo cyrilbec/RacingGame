@@ -191,6 +191,7 @@ public sealed partial class GameHost : IGameSession
     /// <summary>Entrées ponctuelles du client (actions, caméra, rejeu, fenêtre).</summary>
     public HostCommands Commands => _commands;
     IHostCommands IGameSession.Commands => _commands;
+    IHostSettings IGameSession.Settings => Settings;
     /// <summary>File des événements vers le client (actions sortantes, avis, messages de cockpit).</summary>
     public HostEvents Events => _events;
     IHostEvents IGameSession.Events => _events;

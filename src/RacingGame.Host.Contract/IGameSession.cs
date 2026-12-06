@@ -20,6 +20,8 @@ public interface IGameSession : IDisposable
     IHostBuffers Buffers { get; }
     IHostEvents Events { get; }
     IHostCommands Commands { get; }
+    /// <summary>Réglages du véhicule chargé et magasins du dossier utilisateur.</summary>
+    IHostSettings Settings { get; }
     /// <summary>Description statique de la partie ; valable après la composition.</summary>
     SessionInfo Info { get; }
     string VehicleId { get; }
