@@ -32,12 +32,15 @@ Objectif : porter Imola 2024 (`imola_2024`, modèle Sketchfab sans fichiers de f
 - Prompt 09 : fragment `p09.materials_look.json` (familles crepi, vitrage, tôle, véhicule, toile, métal) ; laissés : piste, enseignes, tribunes, ponts, grillages, personnages ; `verify_stage_materials.gd` reporté au prompt 12 ; classements Mobile_Shops (tôle) et metals.003 (métal) à confirmer à l'œil.
 - Prompt 06 : fragment `p06.materials_look.json` (herbe style 2, tint 0,3, `sand.001` en sable) ; `green.001` (bandes de 2,9 m) classé `road` faute de clé `grass.names` : code à poser au prompt 07 (`fragments/p06.demande.md`), puis `"names": "^green[.]001$"` dans le fragment ; réglages à valider au prompt 12.
 - Prompt 07 : `content/stages/imola_2024/ribbons.json` (127 réparations, 80 taches, patch/stain) via `dressing/imola_2024_patches.json` ; `roadLook` en fragment (asphalte, sans multicouche) ; joints des stands non lancés, `verify_ribbons.gd` et décision au prompt 12.
+- Prompt 07 (suite, commit 5f5a2dc9) : clé `grass.names` codée dans `StageMaterials.Grass.cs`, fragment p06 `^green[.]001$` ; build OK, non exercée en jeu (à vérifier au prompt 12).
+- Prompt 02 : Imola n'a pas de pneus (`tyrewall.001` est une bâche, `tyres_add2.001` un décalque) ; aucune famille `tyres` ; essai sur image41 : 0,9 % des triangles visés (80 % demandés), écart p95 0,000 m ; 43 composantes en rubans conservées.
+- Prompt 03 : famille `fence` (`galvanized.001` 25 092 triangles retirés, `fences.001`), écart p95 0,025 m ; `grail.002` écarté d'`armco` (écart p95 global 0,191 m > 0,15 m) ; demande `armcoRails:false` dans `p03.demande.md` pour le prompt 02 ; famille `grillage` avec `fullDetail`.
 
 ## Prompts
 
 - [Prompt 01 — Base, worktree, inventaire et liaison de la chaîne](prompt-01.md) — Fait
-- [Prompt 02 — Murs de pneus instanciés](prompt-02.md) — À faire — dépend de 01 — vague 1, parallélisable
-- [Prompt 03 — Poteaux, clôtures et glissières](prompt-03.md) — À faire — dépend de 01 — vague 1, parallélisable
+- [Prompt 02 — Murs de pneus instanciés](prompt-02.md) — Fait — dépend de 01 — vague 1, parallélisable
+- [Prompt 03 — Poteaux, clôtures et glissières](prompt-03.md) — Fait — dépend de 01 — vague 1, parallélisable
 - [Prompt 04 — Murs béton et affiches](prompt-04.md) — Fait — dépend de 01 — vague 1, parallélisable
 - [Prompt 05 — Vibreurs à dents](prompt-05.md) — À faire — dépend de 01 — vague 1, parallélisable — essai en jeu
 - [Prompt 06 — Herbe, sable et sols](prompt-06.md) — Fait — dépend de 01 — vague 1, parallélisable
