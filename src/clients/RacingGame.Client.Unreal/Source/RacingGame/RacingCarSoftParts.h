@@ -74,3 +74,47 @@ private:
 	double ModelCmPerMeter = 100.0;
 	FVector HarnessWorld = FVector::ZeroVector, NetWorld = FVector::ZeroVector;
 };
+
+class UStaticMeshComponent;
+
+/**
+ * Peluche du rétroviseur central : portage de VehicleKeychain.Present (Godot). L'état du pendule vient de view.keychain (calculé par
+ * l'hôte, KeychainPendulumDynamics) : le client pose la peluche (orientée selon la ficelle, tordue et écrasée par les contacts) et
+ * six segments de ficelle, courbés par le mou. Repère du modèle importé (cm) ; le pivot est celui du marqueur « Keychain » publié par la
+ * description du véhicule. Les maillages viennent de keychain.json (tools/unreal/import_content.py, import_keychain).
+ */
+class RACINGGAME_API FRacingCarKeychain
+{
+public:
+	static constexpr int32 StringSegments = 6;
+
+	/** Poses calculées, relatives au pivot (repère du modèle importé, cm). */
+	struct FPose
+	{
+		FTransform Plush;
+		FTransform Segment[StringSegments];
+		bool bSegment[StringSegments] = {};
+	};
+
+	/**
+	 * Pose de la peluche et de la ficelle pour un état publié. CmPerMeter : cm du repère du modèle par mètre (100 / facteur du
+	 * normaliseur) ; LoopToCenterM : distance de la boucle au centre de la peluche (m, 0 si elle dépasse 80 % de la ficelle).
+	 */
+	static void Compute(const rg_keychain_view& View, double CmPerMeter, float LoopToCenterM, FPose& Out);
+
+	/** Peluche et ficelle sous Model ; PivotGodotM : marqueur « Keychain » (repère Godot, m) ; OriginCm : origine du modèle normalisé dans le repère importé ; faux (journalisé) sans maillage. */
+	bool Create(UObject* Outer, USceneComponent* Model, const FString& VehicleId, const FVector& PivotGodotM, const FVector& OriginCm, double CmPerMeter);
+	void Present(const rg_keychain_view& View);
+	int32 NumPlushMeshes() const { return Plush.Num(); }
+	/** Dernière pose posée (essais). */
+	const FPose& LastPose() const { return Last; }
+
+private:
+	TArray<TWeakObjectPtr<UStaticMeshComponent>> Plush;
+	TWeakObjectPtr<USceneComponent> PlushNode;
+	TWeakObjectPtr<UStaticMeshComponent> Segments[StringSegments];
+	FVector PivotCm = FVector::ZeroVector;
+	double CmPerMeter = 100.0;
+	float LoopToCenterM = 0.f;
+	FPose Last;
+};

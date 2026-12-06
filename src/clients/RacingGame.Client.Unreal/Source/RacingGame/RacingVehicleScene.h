@@ -22,12 +22,32 @@ namespace RacingVehicleScene
 		FVector Dimensions = FVector::ZeroVector;   // targetDimensions : largeur, hauteur, longueur
 		FString SteeringWheelGroup;                 // steeringWheelGroup ; vide sans volant à rattacher
 		TMap<FString, FXform> Nodes;                // par chemin sous la racine (« DriverEye », « Asset/Body/WiperPivot »)
+		bool bKeychain = false;                     // keychain.enabled (peluche du rétroviseur)
+		FString KeychainModel;                      // keychain.model : GLB relatif au dossier de la voiture
+		bool bTireDeformation = false;              // tireDeformation.enabled
+		FString TireMeshes[4];                      // tireDeformation.tireMeshes : avant gauche, avant droit, arrière gauche, arrière droit (relatifs au groupe de roue)
 
 		/** Position déclarée d'un nœud ; nul si le nœud est absent ou sans position. */
 		const FVector* Position(const FString& Path) const
 		{
 			const FXform* Found = Nodes.Find(Path);
 			return Found && Found->bPlaced ? &Found->O : nullptr;
+		}
+
+		/** Pivot du marqueur « Keychain » (ou « Asset/Keychain ») dans le repère Godot de la racine du modèle, mètres, parent d'un niveau compris ; faux si absent. */
+		bool KeychainPivot(FVector& Out) const
+		{
+			for (const TCHAR* Path : { TEXT("Keychain"), TEXT("Asset/Keychain") })
+			{
+				const FXform* Marker = Nodes.Find(Path);
+				if (!Marker) continue;
+				Out = Marker->O;
+				FString Parent, Leaf;
+				if (FString(Path).Split(TEXT("/"), &Parent, &Leaf))
+					if (const FXform* Group = Nodes.Find(Parent)) Out = Group->O + Group->Linear(Marker->O);
+				return true;
+			}
+			return false;
 		}
 	};
 

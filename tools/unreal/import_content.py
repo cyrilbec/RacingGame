@@ -134,6 +134,13 @@ def import_keychain(vehicle):
     destination = f"/Game/Imported/VehicleProps/{vehicle}/{os.path.splitext(os.path.basename(glb))[0]}"
     paths = import_glb(glb, destination, object_pipelines())
     log(f"keychain {vehicle} : {len(paths)} objets")
+    # Manifeste lu par ARacingCarPawn (comme nodes.json) : maillages statiques de la peluche, tous à l'identité dans le repère de leur GLB.
+    meshes = [p for p in paths if isinstance(unreal.EditorAssetLibrary.load_asset(p.split(".")[0]), unreal.StaticMesh)]
+    outdir = os.path.join(unreal.Paths.project_content_dir(), "Imported", "Vehicles", vehicle)
+    os.makedirs(outdir, exist_ok=True)
+    with open(os.path.join(outdir, "keychain.json"), "w", encoding="utf-8") as f:
+        json.dump({"format": 1, "meshes": meshes}, f, indent=1)
+    log(f"keychain {vehicle} : {len(meshes)} maillages dans keychain.json")
     return destination
 
 
@@ -604,6 +611,7 @@ def check_vehicle(out, doc):
 CAR_MASTERS = {
     "paint": "M_RgCarPaint", "carbon": "M_RgCarCarbon", "metal": "M_RgCarMetal", "rim": "M_RgCarRim",
     "brakeDisc": "M_RgCarDisc", "glass": "M_RgCarGlass", "lampLens": "M_RgCarLens", "trim": "M_RgCarTrim",
+    "tire": "M_RgCarTire",   # rôle ajouté à l'import : matériaux des pneus déformés publiés par l'hôte (plan 71, prompt 05)
 }
 CAR_TEXTURE_SLOTS = {
     "baseColorTexture": "BaseColorTexture", "metallicRoughnessTexture": "MetallicRoughnessTexture",
@@ -642,6 +650,31 @@ def cabin_only_materials(doc, visual, roles):
     return result
 
 
+def tire_materials(doc, tire_paths, assigned):
+    """Matériaux opaques des pneus déformés (chemins publiés par la description, dernier segment = nom du nœud glTF) et de leurs descendants,
+    hors rôles déjà attribués : ils prennent le maître M_RgCarTire (déplacement de sommets)."""
+    nodes = doc.get("nodes", [])
+    names = {p.rsplit("/", 1)[-1] for p in tire_paths}
+    result, seen = [], set()
+    stack = [i for i, n in enumerate(nodes) if n.get("name") in names]
+    while stack:
+        i = stack.pop()
+        if i in seen:
+            continue
+        seen.add(i)
+        stack.extend(nodes[i].get("children", []))
+        if "mesh" not in nodes[i]:
+            continue
+        for primitive in doc["meshes"][nodes[i]["mesh"]].get("primitives", []):
+            if "material" not in primitive:
+                continue
+            material = doc["materials"][primitive["material"]]
+            name = material.get("name")
+            if name and name not in assigned and name not in result and material.get("alphaMode", "OPAQUE") == "OPAQUE":
+                result.append(name)
+    return result
+
+
 def reparent_car_materials(vehicle, doc):
     """Instances de la voiture (vehicle.json, visual.materials) : parent = maître du rôle ; textures et couleurs glTF reprises.
 
@@ -664,6 +697,11 @@ def reparent_car_materials(vehicle, doc):
         # ambiance d'habitacle (CabinAmbient, ARacingCarPawn::CreateSurfaceMaterials).
         roles["trim"] = list(roles.get("trim", [])) + cabin
     log(f"voiture habitacle hors role={len(cabin)} : {','.join(cabin) or 'aucun'}")
+    tires = rg_scene.tire_meshes(rg_scene.describe_vehicle(vehicle))   # chemins publiés par l'hôte, jamais vehicle.json
+    tire_names = tire_materials(doc, tires, {name for names_ in roles.values() for name in names_}) if tires else []
+    if tire_names:
+        roles["tire"] = tire_names
+    log(f"voiture pneus deformes materiaux={len(tire_names)} : {','.join(tire_names) or 'aucun'}")
     mel = unreal.MaterialEditingLibrary
     for role, names in roles.items():
         master = unreal.EditorAssetLibrary.load_asset(f"/Game/Generated/Materials/Car/{CAR_MASTERS[role]}")
