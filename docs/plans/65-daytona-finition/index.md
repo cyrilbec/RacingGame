@@ -39,6 +39,7 @@ Objectif : porter Daytona (`sportscar`) à la qualité graphique maximale (pneus
 - Prompt 03 : armco applicable seulement à `GUARDRAIL_001_WHITE_DIFF` (-37 908 triangles) ; images « NULL » non clé-ables, glissières bluewhite (224 k triangles) non traitées. Option écrite dans `p03.demande.md` pour le prompt 02 (petites pièces près des poteaux, flèches de virage).
 - Prompt 08 : `replacesMaterials` 6 -> 9 (+ feuillus `laurel_oak` hauteur mini 4 m, + `scrub` 3 m) ; 711 -> 819 arbres (+64 laurel_oak, +44 scrub), les 711 d'origine identiques. Clé `lateCards` dans l'extraction. `treewall_001` à `003` non remplacés (bandes d'horizon). Fragment `vegetation.alphaFloor` 0.25 à concaténer au prompt 12.
 - Prompt 13 : `daytona_horizon.json` (sous-bois `under`, `pines`, `ring` 2500 max, `treeRange` [12, 420]) ; `place_undergrowth.py` gagne `blockedGround` et `ringKeepOutM` (20 m). Essai sans `trackside.json` ni `dressing.json` : à refaire au prompt 12 (sous-bois 1200 buissons, anneau 2500 arbres).
+- Prompt 05 : Daytona = 23 bandes de dents (627,8 m, 618,5 m², stations 673 à 4033, coude max 2,73°, 1 bande en dévers > 10°) ; `kerbs.teethV` accepte un dict matériau -> bandes. `rumble_square` exclu (bosses 3D), `beton` (crosshatch) gardé. Scénario `dents : daytona` ajouté ; ligne `stage:daytona` du scénario `json` à recaler au prompt 12.
 
 ## Prompts
 
@@ -46,7 +47,7 @@ Objectif : porter Daytona (`sportscar`) à la qualité graphique maximale (pneus
 - [Prompt 02 — Murs de pneus instanciés](prompt-02.md) — Fait — dépend de 01 — vague 1, parallélisable
 - [Prompt 03 — Poteaux, clôtures et glissières](prompt-03.md) — Fait — dépend de 01 — vague 1, parallélisable
 - [Prompt 04 — Murs béton et affiches](prompt-04.md) — Fait — dépend de 01 — vague 1, parallélisable
-- [Prompt 05 — Vibreurs à dents](prompt-05.md) — À faire — dépend de 01 — vague 1, parallélisable — essai en jeu
+- [Prompt 05 — Vibreurs à dents](prompt-05.md) — Fait — dépend de 01 — vague 1, parallélisable — essai en jeu
 - [Prompt 06 — Herbe, sable et sols](prompt-06.md) — Fait — dépend de 01 — vague 1, parallélisable
 - [Prompt 07 — Chaussée et voie des stands](prompt-07.md) — Fait — dépend de 01 — vague 1, parallélisable
 - [Prompt 08 — Arbres, buissons et palmiers](prompt-08.md) — Fait — dépend de 01 — vague 1, parallélisable
