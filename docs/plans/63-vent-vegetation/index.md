@@ -32,6 +32,7 @@ Objectif : un vent issu de la météo qui anime la végétation de Godot et d'Un
 - Prompt 03 : options `weather.wind`, `weather.winddirection`, `weather.windcar` persistées ; `HostConditions.Wind` transmis au rejeu et à la composition ; rejeu garde le vent de son en-tête. Écart : défaut `HostSettings.Conditions` porte le vent `FromWeather`.
 - Prompt 04 : `WeatherView` publie `WindVelocity`, `WindMeanMps`, `WindScrollMeters` (nuls sans vent) ; `FrameView` version 10 ; défilement figé en pause. IA : `AiDriver` redémarre après 2 s à l'arrêt (commit 38d775de, partagé avec toutes les courses : banc et suite complète à lancer en finalisation). Exception `FrontiereClientScenarios` (trois champs lus par aucun client avant les prompts suivants) : à retirer quand les clients les lisent.
 - Prompt 05 : 22 interrupteurs `render.fx.*` (`HostRenderEffect`, actifs par défaut) ; `HostSettings.SetRenderEffect` / `IsRenderEffectEnabled` ; export natif `rg_host_render_effects` (27e) ; API version 13.
+- Prompt 06 : `RenderQualitySettings.Has` lit `HostSettings.RenderEffects` et `--fx-off` ; planchers Bas/Moyen en place ; `FoliageWind` remplacé par les cinq effets de vent. Validé : `verify_stage_materials.gd` Haut et Bas (après import Godot du worktree).
 
 ## Prompts
 
