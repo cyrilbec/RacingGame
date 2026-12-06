@@ -10,7 +10,7 @@ Objectif : Godot et Unreal lisent la même vue (`FrameView`, `SessionInfo`, comm
 
 ## Règles communes
 
-- Démarre après l'intégration des plans 71 et 72 dans la branche de campagne (rebase au prompt 01) ; aucune version d'API nouvelle, aucun champ ajouté ni retiré : une donnée manquante est un `Bloqué (contrat : …)`, jamais un calcul dans Godot.
+- Démarre après l'intégration du plan 71 dans la branche de campagne (rebase au prompt 01) ; aucune version d'API nouvelle, aucun champ ajouté ni retiré : une donnée manquante est un `Bloqué (contrat : …)`, jamais un calcul dans Godot.
 - Godot applique ce que la vue publie et ne calcule pas ; les valeurs affichées restent identiques (les scénarios « équivalence » de l'hôte les garantissent). Aucun test Godot : build du client seulement (`dotnet build src/clients/RacingGame.Client.Godot/RacingGame.Client.Godot.csproj -c Debug --nologo -v q`) ; les essais en jeu vont dans « Essai final » du [contrat-preuves.md](contrat-preuves.md).
 - Les scénarios A, B et C du prompt 02 restent rouges jusqu'au dernier lot ; chaque lot vérifie que ses champs ont disparu de leur liste. Aucun scénario ni seuil existant n'est modifié ; seules les entrées de tables du lot sont retirées de `FrontiereClientScenarios.cs`.
 - Validation : exception au règlement de `AGENTS.md` ; chaque prompt itère sur ses `RG_ONLY` ; suite complète et `verify-quick.ps1 -HeadlessOnly` au prompt 08 seulement.
@@ -18,7 +18,7 @@ Objectif : Godot et Unreal lisent la même vue (`FrameView`, `SessionInfo`, comm
 
 ## Campagne 68-72 (précisions du 6 décembre 2026)
 
-- Ordre : 68 et 69 en parallèle (fichiers distincts), 68 intégré le premier ; 70 après 68 ; 71 après 69 et 70 ; 72 après 71 ; 73 après 71 et 72 (le plan 72 contrôle les règles en double dans Unreal et Python).
+- Ordre : 68 et 69 en parallèle (fichiers distincts), 68 intégré le premier ; 70 après 68 ; 71 après 69 et 70 ; 73 après 71 ; 74, 75 et 76 après 71 et 73 ; 72 en dernier, après 71, 73, 74, 75 et 76 (il contrôle les règles en double dans Unreal et Python).
 - Versions d'API réservées, non réattribuables : v14 plan 68, v15 plan 69, v16 plan 71 ; les plans 70, 72 et 73 n'en changent pas.
 - « Branche de campagne » : la branche d'intégration où les plans 68 à 73 s'intègrent (pas `main`). Tout préalable « rebase » vise elle ; la condition de version (`RG_API_VERSION` 16) se vérifie sur elle.
 - Hors périmètre : FMOD Studio sous Unreal, shaders communs, rendu hors ligne de rejeu sous Godot.
