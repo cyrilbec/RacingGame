@@ -37,6 +37,7 @@ Objectif : Godot et Unreal lisent les mêmes rôles et valeurs de matériaux par
 - Prompt 02 : scénarios A, B, B2, C, D écrits sans être lancés (listes et valeurs en dur relevées par script jetable ; FrontiereMateriauxScenarios.cs, FrontiereMateriauxAttendus.cs, NativeHostScenarios.Roles.cs)
 - Prompt 03 : StageRoles (lot 03) publié : Frontend, copie Host, JSON ; non lancé
 - Prompt 04 : rôles du lot 04 publiés, GlbInfo.MeshNodeNames ; non lancé
+- Prompt 05 : StageValues (lot 05) publié ; non lancé
 
 ## Prompts
 
@@ -44,7 +45,7 @@ Objectif : Godot et Unreal lisent les mêmes rôles et valeurs de matériaux par
 - [Prompt 02 — Scénarios « rôles et valeurs » (en échec)](prompt-02.md) — Fait — dépend de 01
 - [Prompt 03 — Publier les rôles par matériau (lot 03)](prompt-03.md) — Fait — dépend de 02
 - [Prompt 04 — Publier les rôles de mur, de traînée, d'ouvrage et de nœud (lot 04)](prompt-04.md) — Fait — dépend de 03
-- [Prompt 05 — Publier les valeurs de sol, d'herbe, de mur et de qualité (lot 05)](prompt-05.md) — À faire — dépend de 04
+- [Prompt 05 — Publier les valeurs de sol, d'herbe, de mur et de qualité (lot 05)](prompt-05.md) — Fait — dépend de 04
 - [Prompt 06 — Publier les valeurs de route, de dalle, d'eau, de lumière et de végétation (lot 06)](prompt-06.md) — À faire — dépend de 05
 - [Prompt 07 — Godot lit les rôles de la description (lots 03 et 04)](prompt-07.md) — À faire — dépend de 04 — vague 1, parallélisable avec 09 — essai en jeu
 - [Prompt 08 — Godot lit les valeurs de la description (lots 05 et 06)](prompt-08.md) — À faire — dépend de 06, 07 — essai en jeu
