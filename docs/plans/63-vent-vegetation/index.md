@@ -30,13 +30,14 @@ Objectif : un vent issu de la météo qui anime la végétation de Godot et d'Un
 - Architecture : `VehicleSimulator.Tires`, `VehiclePackageDefinition` et `GrassBlades` découpés en fichiers voisins (sans changement de code) pour repasser sous 500 lignes.
 - Prompt 02 : `IWindReceiver.SetWind` (solveur joueur et adversaires) ; `PhysicsSession.ConfigureWind` évalué avant chaque pas, 0 allocation ; `ReplayConditions.Wind` (clés `wind.*`) prioritaire au rejeu ; sans vent, empreinte inchangée.
 - Prompt 03 : options `weather.wind`, `weather.winddirection`, `weather.windcar` persistées ; `HostConditions.Wind` transmis au rejeu et à la composition ; rejeu garde le vent de son en-tête. Écart : défaut `HostSettings.Conditions` porte le vent `FromWeather`.
+- Prompt 04 : `WeatherView` publie `WindVelocity`, `WindMeanMps`, `WindScrollMeters` (nuls sans vent) ; `FrameView` version 10 ; défilement figé en pause. IA : `AiDriver` redémarre après 2 s à l'arrêt (commit 38d775de, partagé avec toutes les courses : banc et suite complète à lancer en finalisation). Exception `FrontiereClientScenarios` (trois champs lus par aucun client avant les prompts suivants) : à retirer quand les clients les lisent.
 
 ## Prompts
 
 - [Prompt 01 — Modèle de vent et ses scénarios](prompt-01.md) — Fait
 - [Prompt 02 — Vent dans la physique, la session et le replay](prompt-02.md) — Fait — dépend de 01
 - [Prompt 03 — Options météo du vent](prompt-03.md) — Fait — dépend de 02
-- [Prompt 04 — Publication du vent et tenue de l'IA](prompt-04.md) — À faire — dépend de 03 — essai en jeu
+- [Prompt 04 — Publication du vent et tenue de l'IA](prompt-04.md) — Fait — dépend de 03 — essai en jeu
 - [Prompt 05 — Interrupteurs d'effets : hôte et API native](prompt-05.md) — À faire — dépend de 04
 - [Prompt 06 — Interrupteurs d'effets : client Godot](prompt-06.md) — À faire — dépend de 05
 - [Prompt 07 — Godot : arbres, imposteurs et nuages au vent](prompt-07.md) — À faire — dépend de 04, 06 — essai en jeu
