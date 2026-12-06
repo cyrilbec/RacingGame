@@ -145,6 +145,32 @@ class Partie:
     def demarrer(self):
         self.b.appel("rg_host_start", self.h)
 
+    def resoudre(self):
+        """rg_session_resolve : sans hote, depuis les options (requete de session)."""
+        b = self.b
+        vid, sid = ctypes.create_string_buffer(128), ctypes.create_string_buffer(128)
+        b.appel("rg_session_resolve", ctypes.byref(self._options), vid, 128, sid, 128)
+        return vid.value.decode("utf-8"), sid.value.decode("utf-8")
+
+    def lectures_initiales(self, col):
+        """Une fois apres rg_host_start : informations de session et visuels (joueur puis adversaires)."""
+        b, S = self.b, self.b.struct
+        info = ctypes.POINTER(S["rg_session_info"])()
+        b.appel("rg_host_session_info", self.h, ctypes.byref(info))
+        self.info = info.contents
+        col.observer("session_info", self.info)
+        self.visuels = []
+        for i in range(self.info.opponent_count + 1):
+            vis = ctypes.POINTER(S["rg_vehicle_visual_info"])()
+            b.appel("rg_host_vehicle_visual", self.h, i, ctypes.byref(vis))
+            self.visuels.append(vis.contents)
+            col.observer("vehicle_visual", vis.contents)
+
+    def reglages(self):
+        """Lectures des reglages courants de l'hote (qualite, effets actifs, mode d'affichage)."""
+        b = self.b
+        return (b.appel("rg_host_render_quality", self.h), b.appel("rg_host_render_effects", self.h), b.appel("rg_host_display_mode", self.h))
+
     def tick(self, dt):
         self.b.appel("rg_host_tick", self.h, dt, ctypes.byref(self.view))
 
@@ -171,6 +197,7 @@ def jouer(b, collecteur, partie, secondes, observer=None):
         images += 1
         if observer:
             observer(partie, images)
+        collecteur.appels.update(b.appeles)
         if partie.view.simulated_seconds >= secondes:
             break
         if maintenant - t0 > BORNE_SECURITE_S:
@@ -182,6 +209,16 @@ def jouer(b, collecteur, partie, secondes, observer=None):
 # ---------------------------------------------------------------------------------------------------------------
 # Rapport
 # ---------------------------------------------------------------------------------------------------------------
+def observateur(col):
+    """Rappel par image : lit la vue (une image sur cinq, et la derniere) ; la lecture ne calcule rien."""
+    def appeler(partie, image):
+        if image == 1:
+            partie.reglages()
+        if image % 5 == 0 or partie.view.simulated_seconds >= SECONDES_PARTIE:
+            col.observer("frame", partie.view)
+    return appeler
+
+
 def exemptions(donnees):
     return {ig["chemin"][len("export."):]: ig["raison"] for ig in donnees["ignores"] if ig["chemin"].startswith("export.")}
 
@@ -270,8 +307,10 @@ def main():
             collecteurs[nom] = col
             partie = Partie(b, nom, racine_temp, content_root).ouvrir(pluie=(nom == "pluie"))
             try:
+                partie.resoudre()
                 partie.demarrer()
-                images, duree = jouer(b, col, partie, SECONDES_PARTIE)
+                partie.lectures_initiales(col)
+                images, duree = jouer(b, col, partie, SECONDES_PARTIE, observateur(col))
             finally:
                 partie.fermer()
             jouees.append(nom)

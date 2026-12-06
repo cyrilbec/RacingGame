@@ -22,6 +22,8 @@ class Statistique:
 
     def ajouter(self, v):
         self.lu += 1
+        if v is None:
+            v = 0
         if isinstance(v, (bytes, str)):
             if len(v) > 0:
                 self.texte = True
