@@ -75,7 +75,7 @@ Créez `content/stages/<id>/`. L’identifiant est le nom du dossier, en minuscu
 
 Le [sélecteur](../src/RacingGame.Frontend/Content/StageCatalog.cs) découvre les dossiers à partir des manifestes valides et des ressources disponibles. Si un modèle texturé est autonome, utilisez l’option Godot d’intégration des images adaptée au projet et vérifiez le rendu importé. Imola garde ses textures dans le GLB avec `gltf/embedded_image_handling=3` dans le fichier `.glb.import` livré avec le stage.
 
-Les fichiers de rendu facultatifs (`road_materials.json` cuit par `tools/content/bake-road-uv.ps1`, `far_height.bin` cuit par `tools/godot/bake-far-height.ps1`, `materials_look.json` écrit à la main) et le rangement des GLB lourds hors de git se font comme pour un circuit Assetto Corsa : [guide d’import](import-circuit-assetto-corsa.md#cuissons-et-fichier-écrit-à-la-main) et [rangement](import-circuit-assetto-corsa.md#5-rangement-des-ressources).
+Les fichiers de rendu facultatifs (`road_materials.json` cuit par `tools/content/bake-road-uv.ps1`, `far_height.bin` cuit par `tools/godot/bake-far-height.ps1`, `materials_look.json` écrit à la main) ; l'hôte le lit une fois et publie ses clés comme rôles et valeurs de la description de scène et le rangement des GLB lourds hors de git se font comme pour un circuit Assetto Corsa : [guide d’import](import-circuit-assetto-corsa.md#cuissons-et-fichier-écrit-à-la-main) et [rangement](import-circuit-assetto-corsa.md#5-rangement-des-ressources).
 
 ### Carte de gomme de référence
 
