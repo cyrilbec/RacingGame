@@ -36,6 +36,7 @@ Objectif : porter Road Atlanta à la qualité graphique maximale (pneus, murs, g
 - Prompt 02 : murs de pneus instanciés (clé `objects.tyreMaxCell` [0,30 ; 0,95], défaut inchangé) ; 28 093 instances `tyre`, 91,5 % des triangles retirés ; p02.lot.json à fusionner au prompt 12.
 - Prompt 07 : 56 patches et 70 taches (ribbons.json, dressing/road_atlanta_patches.json) ; clé `roadLook` et fragment p07.materials_look.json à fusionner au prompt 12 ; README à documenter.
 - Prompt 08 : 2803 buissons ajoutés (4479 arbres au total), 222 conifères en slash_pine ; pieds recalés sur les cartes de buissons ; alphaFloor 0,25 (repris de Long Beach, non mesuré) à fusionner au prompt 12.
+- Prompt 11 : 1691 instances de public, camping, paddock, mobilier (1109 personnages) ; clé `groundWindow` par zone ; panneaux de freinage ajoutés ; fragment flagNodes (p11) à fusionner au prompt 12 ; aucun essai en jeu.
 - Prompt 09 : fragment p09.materials_look.json (crepi 8, vehicule 3, vitrage 1, toile 1, metal 1) ; `support_objects` classé en toile (tentes), à trancher au prompt 12.
 
 ## Prompts
@@ -50,7 +51,7 @@ Objectif : porter Road Atlanta à la qualité graphique maximale (pneus, murs, g
 - [Prompt 08 — Buissons et conifères](prompt-08.md) — Fait — dépend de 01 — vague 1, parallélisable
 - [Prompt 09 — Bâtiments, véhicules et mobilier de bord](prompt-09.md) — Fait — dépend de 01 — vague 1, parallélisable
 - [Prompt 10 — Ponts et tunnel](prompt-10.md) — Fait — dépend de 01 — vague 1, parallélisable
-- [Prompt 11 — Public, camping et paddock](prompt-11.md) — À faire — dépend de 01 — vague 1, parallélisable
+- [Prompt 11 — Public, camping et paddock](prompt-11.md) — Fait — dépend de 01 — vague 1, parallélisable
 - [Prompt 13 — Forêt, sous-bois et horizon](prompt-13.md) — Fait — dépend de 01 — vague 1, parallélisable
 - [Prompt 12 — Intégration de la vague 1](prompt-12.md) — À faire — dépend de 02, 03, 04, 05, 06, 07, 08, 09, 10, 11, 13
 - [Prompt 14 — Preuves, performance et revue](prompt-14.md) — À faire — dépend de 12
