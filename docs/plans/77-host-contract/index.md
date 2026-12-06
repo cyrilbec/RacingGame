@@ -38,6 +38,7 @@ Objectif : Godot et Unreal ne voient l'hôte que par `RacingGame.Host.Contract` 
 - Prompt 03 : projet RacingGame.Host.Contract créé ; vues (FrameView*), SessionInfo, SceneInfo, VehicleConfigurationInfo (données), HostEvent/Utf8Text, SkidPointView, HostFfbPoint, HostPointerEvent et HostPauseState déplacés ; DashboardSignalIds reste dans l'hôte (Physics) ; constantes de pages copiées. Builds Host, Native, Godot, Headless, Launcher OK.
 - Prompt 04 : commandes, options, réglages (vues), rejeu, catalogues, énumérations, données de présentation et du pare-brise déplacés dans le contrat ; HostLaunch, SessionStart, IContentSource créés ; HostOptionsMapping dans l'hôte (égalité des champs non testée : mode rapide) ; HostConditions.ToReplay devient une extension de l'hôte. Décision : IContentSource est la seule interface implémentée par un client.
 - Prompt 05 : IGameSession, IHostBuffers, IWindscreenBuffer, IHostEvents créées et implémentées (GameHost, HostBuffers, WindscreenBuffer, HostEvents) ; clients non rebranchés ; scénarios non lancés.
+- Prompt 06 : IHostCommands et IHostSimulatedControls créées et implémentées (dans le lot du prompt 05) ; IHostControls non créée (aucun appel client, décision dans contrat-interfaces.md).
 
 ## Prompts
 
@@ -46,7 +47,7 @@ Objectif : Godot et Unreal ne voient l'hôte que par `RacingGame.Host.Contract` 
 - [Prompt 03 — Contrat : projet, vues, événements, session](prompt-03.md) — Fait — dépend de 02
 - [Prompt 04 — Contrat : commandes, réglages, rejeu, contenu, création](prompt-04.md) — Fait — dépend de 03
 - [Prompt 05 — Interfaces, lot A : session, image, événements](prompt-05.md) — Fait — dépend de 04
-- [Prompt 06 — Interfaces, lot B : commandes, entrées, contrôles](prompt-06.md) — À faire — dépend de 05
+- [Prompt 06 — Interfaces, lot B : commandes, entrées, contrôles](prompt-06.md) — Fait — dépend de 05
 - [Prompt 07 — Interfaces, lot C : réglages, catalogues, contenu, fabrique](prompt-07.md) — À faire — dépend de 06
 - [Prompt 08 — Interfaces, lot D : rejeu, dossier utilisateur, présentation](prompt-08.md) — À faire — dépend de 07 — exclusif machine (banc)
 - [Prompt 09 — Racine de composition et chargement](prompt-09.md) — À faire — dépend de 08
