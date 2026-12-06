@@ -36,13 +36,14 @@ Objectif : Godot et Unreal ne voient l'hôte que par `RacingGame.Host.Contract` 
 - Prompt 01 : inventaire mesuré (251 types : 120 D, 11 I, 18 S, 102 H ; membres, fuites, risques) dans contrat-inventaire.md.
 - Prompt 02 : cinq scénarios « contrat d'hôte » écrits (non lancés : mode rapide), enregistrés dans Program.cs.
 - Prompt 03 : projet RacingGame.Host.Contract créé ; vues (FrameView*), SessionInfo, SceneInfo, VehicleConfigurationInfo (données), HostEvent/Utf8Text, SkidPointView, HostFfbPoint, HostPointerEvent et HostPauseState déplacés ; DashboardSignalIds reste dans l'hôte (Physics) ; constantes de pages copiées. Builds Host, Native, Godot, Headless, Launcher OK.
+- Prompt 04 : commandes, options, réglages (vues), rejeu, catalogues, énumérations, données de présentation et du pare-brise déplacés dans le contrat ; HostLaunch, SessionStart, IContentSource créés ; HostOptionsMapping dans l'hôte (égalité des champs non testée : mode rapide) ; HostConditions.ToReplay devient une extension de l'hôte. Décision : IContentSource est la seule interface implémentée par un client.
 
 ## Prompts
 
 - [Prompt 01 — Inventaire mesuré et découpage du contrat](prompt-01.md) — Fait
 - [Prompt 02 — Scénarios « contrat d'hôte » (en échec)](prompt-02.md) — Fait — dépend de 01
 - [Prompt 03 — Contrat : projet, vues, événements, session](prompt-03.md) — Fait — dépend de 02
-- [Prompt 04 — Contrat : commandes, réglages, rejeu, contenu, création](prompt-04.md) — À faire — dépend de 03
+- [Prompt 04 — Contrat : commandes, réglages, rejeu, contenu, création](prompt-04.md) — Fait — dépend de 03
 - [Prompt 05 — Interfaces, lot A : session, image, événements](prompt-05.md) — À faire — dépend de 04
 - [Prompt 06 — Interfaces, lot B : commandes, entrées, contrôles](prompt-06.md) — À faire — dépend de 05
 - [Prompt 07 — Interfaces, lot C : réglages, catalogues, contenu, fabrique](prompt-07.md) — À faire — dépend de 06
