@@ -1,0 +1,52 @@
+---
+name: fusionner
+description: Fusionne la branche de travail courante dans main, pousse main vers racinggame-github, puis met à jour la branche main locale si elle existe. Usage : /fusionner [<branche>].
+disable-model-invocation: true
+---
+
+# Fusionner, pousser, resynchroniser main
+
+Déclenché par l'utilisateur seulement : la commande vaut autorisation de fusionner et de pousser `main` vers `racinggame-github`, rien d'autre (ni autre branche, ni `--force`, ni suppression distante).
+
+Branche source : l'argument, sinon la branche courante (`git branch --show-current`). `main` ou HEAD détaché : s'arrêter et le dire.
+
+## 1. Préparer la source
+
+- `git status --short` dans le dossier de la source. Modifications non commitées : les lister puis commiter celles qui relèvent du travail en cours, chemins explicites (`git add <chemins>`, jamais `-A`), message `type(portée): sujet` ; fichiers douteux (secrets, `.env`, binaires, `artifacts/`) : ne pas les prendre, les signaler.
+- `git fetch racinggame-github`.
+- Le plan de la branche (`docs/plans/`) attend un essai en jeu non confirmé par l'utilisateur dans la conversation : le rappeler en une ligne et s'arrêter ; une confirmation de l'utilisateur lève l'arrêt.
+
+## 2. Fusionner sans toucher aux dossiers de travail
+
+Fusion dans un worktree jetable sur le `main` distant, pour ne dépendre ni d'un `main` local périmé ni d'un arbre sale :
+
+```powershell
+git worktree add --detach ../RacingGame-fusion racinggame-github/main
+git -C ../RacingGame-fusion merge --no-ff <branche> -m "merge: <sujet de la branche>"
+```
+
+- Conflit : `git -C ../RacingGame-fusion merge --abort`, retirer le worktree, lister les fichiers en conflit et s'arrêter. Aucune résolution sans l'utilisateur.
+- Fusion déjà faite (rien à fusionner) : le dire et passer à l'étape 4.
+- Contrôle léger avant de pousser, seulement si le diff touche des plans : `python -I tools/check_plans.py` dans le worktree jetable. Pas de suite headless ni `verify-quick` sans demande.
+
+## 3. Pousser
+
+```powershell
+git -C ../RacingGame-fusion push racinggame-github HEAD:main
+```
+
+Jamais `--force`. Refus (non fast-forward) : `fetch`, une seule nouvelle tentative de fusion ; encore refusé : s'arrêter avec le message. Puis `git worktree remove ../RacingGame-fusion`.
+
+## 4. Mettre à jour `main` local
+
+Seulement si `git show-ref --verify refs/heads/main` réussit :
+
+- `main` n'est extrait dans aucun worktree (`git worktree list --porcelain`) : `git fetch racinggame-github main:main` (refuse tout ce qui n'est pas un fast-forward).
+- `main` est extrait dans un worktree propre : `git -C <chemin> merge --ff-only racinggame-github/main`.
+- Worktree de `main` sale, ou `main` local qui a divergé : ne rien modifier, le signaler avec la cause.
+
+`main` local absent : ne pas le créer.
+
+## 5. Compte rendu
+
+5 lignes : branche fusionnée ; commit de fusion ; push ; état de `main` local ; reste à faire. Proposer sans le faire : supprimer la branche locale fusionnée et son worktree. Branche d'import de circuit (`feature/import-<id>`) : utiliser `/import-circuit --retour <id> réussi`, qui range le circuit avant de fusionner.
