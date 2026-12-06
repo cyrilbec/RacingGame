@@ -4,7 +4,8 @@
     "tint": 0.3,
     "maxLuma": 0.16,
     "backlight": 0.7,
-    "matte": "^(top_ext|imola_a|imola_c)[.]001$"
+    "matte": "^(top_ext|imola_a|imola_c)[.]001$",
+    "names": "^green[.]001$"
   },
   "soil": {
     "overrides": {
