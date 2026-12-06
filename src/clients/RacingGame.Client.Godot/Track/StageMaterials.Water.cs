@@ -1,11 +1,9 @@
-using System.Text.Json;
-using System.Text.RegularExpressions;
 using Godot;
-using FileAccess = global::Godot.FileAccess;
+using RacingGame.Host;
 
 namespace RacingGame.Client.Godot.Track;
 
-/// <summary>Eau (mer, piscine, bassin) et jets de fontaine de <see cref="StageMaterials"/>, pilotés par <c>materials_look.json</c>.</summary>
+/// <summary>Eau (mer, piscine, bassin) et jets de fontaine de <see cref="StageMaterials"/>, pilotés par la description de scène (rôle <c>Water</c>, valeurs <c>FountainJets</c>).</summary>
 internal static partial class StageMaterials
 {
     private const string WaterShaderPath = "res://Track/UrbanWater.gdshader";
@@ -24,14 +22,14 @@ internal static partial class StageMaterials
     private sealed record FountainJet(Vector3 At, float Height, Vector2 Lean);
 
     /// <summary>
-    /// Clé facultative <c>water</c> de <c>materials_look.json</c> (<c>[{"match":"expression","kind":"sea|pool|fountain"}]</c>) :
-    /// les matériaux opaques reconnus passent à UrbanWater.gdshader, tous préréglages. Sans clé, rien ne change.
+    /// Rôle <c>Water</c> de la description (matériau et genre <c>sea</c>, <c>pool</c> ou <c>fountain</c>) :
+    /// les matériaux opaques reconnus passent à UrbanWater.gdshader, tous préréglages. Rôle vide : rien ne change.
     /// Journal : <c>EAU id surfaces=n</c>.
     /// </summary>
-    internal static int ApplyWater(Node3D visual, string packageDirectory)
+    internal static int ApplyWater(Node3D visual, string packageDirectory, IReadOnlyList<WaterMaterialInfo> waterRole)
     {
-        List<(Regex Match, string Kind)> rules = ReadWater(packageDirectory);
-        if (rules.Count == 0) return 0;
+        if (waterRole.Count == 0) return 0;
+        Dictionary<string, string> kinds = waterRole.ToDictionary(w => w.Material, w => w.Kind);
         Shader shader = GD.Load<Shader>(WaterShaderPath);
         Dictionary<string, ShaderMaterial> materials = [];
         int replaced = 0;
@@ -43,8 +41,7 @@ internal static partial class StageMaterials
                 Material? source = instance.GetSurfaceOverrideMaterial(surface) ?? mesh.SurfaceGetMaterial(surface);
                 if (source is not BaseMaterial3D { Transparency: BaseMaterial3D.TransparencyEnum.Disabled } original) continue;
                 string name = original.ResourceName;
-                string? kind = rules.FirstOrDefault(r => r.Match.IsMatch(name)).Kind;
-                if (kind is null) continue;
+                if (!kinds.TryGetValue(name, out string? kind)) continue;
                 if (!materials.TryGetValue(name, out ShaderMaterial? water)) materials[name] = water = Water(shader, name, WaterKinds[kind]);
                 instance.SetSurfaceOverrideMaterial(surface, water);
                 replaced++;
@@ -69,15 +66,18 @@ internal static partial class StageMaterials
     }
 
     /// <summary>
-    /// Clé facultative <c>fountainJets</c> de <c>materials_look.json</c> (<c>[{"at":[x,y,z],"height":m,"lean":[dx,dz]}]</c>, repère
-    /// du circuit ; <c>lean</c> : déport horizontal du jet quand il repasse à la hauteur de sa buse) : jets de gouttes et brume,
-    /// dès le préréglage Moyen. À appeler après <see cref="MarkGround"/> : les gouttes ne sont pas un sol. Sans clé, rien ne
-    /// change. Journal : <c>FONTAINE id jets=n</c>.
+    /// Valeurs <c>FountainJets</c> de la description (position, hauteur, déport horizontal du jet quand il repasse à la hauteur de sa
+    /// buse, en repère ISO converti ici) : jets de gouttes et brume, dès le préréglage Moyen. À appeler après
+    /// <see cref="MarkGround"/> : les gouttes ne sont pas un sol. Valeur vide : rien ne change. Journal : <c>FONTAINE id jets=n</c>.
     /// </summary>
-    internal static int AttachFountain(Node3D visual, string packageDirectory)
+    internal static int AttachFountain(Node3D visual, string packageDirectory, IReadOnlyList<FountainJetInfo> description)
     {
         if (RenderQualitySettings.Current < RenderQuality.Moyen) return 0;
-        List<FountainJet> jets = ReadFountainJets(packageDirectory);
+        List<FountainJet> jets = [.. description.Select(j =>
+        {
+            Vector3 lean = CoordinateConverter.ToGodotPosition(j.LeanMeters);
+            return new FountainJet(CoordinateConverter.ToGodotPosition(j.AtMeters), j.HeightMeters, new Vector2(lean.X, lean.Z));
+        })];
         if (jets.Count == 0) return 0;
         Node3D fountain = new() { Name = "Fountain" };
         visual.AddChild(fountain);
@@ -189,41 +189,4 @@ internal static partial class StageMaterials
         FillTo = new Vector2(1f, 0.5f),
         Gradient = new Gradient { Offsets = [0f, 0.45f, 1f], Colors = [Colors.White, new Color(1f, 1f, 1f, 0.7f), new Color(1f, 1f, 1f, 0f)] }
     };
-
-    private static List<(Regex Match, string Kind)> ReadWater(string packageDirectory) =>
-        ReadLookList(packageDirectory, "water", entry =>
-        {
-            string kind = entry.GetProperty("kind").GetString() ?? "";
-            if (!WaterKinds.ContainsKey(kind)) throw new FormatException($"kind inconnu ({kind})");
-            return (new Regex(entry.GetProperty("match").GetString()!, RegexOptions.CultureInvariant), kind);
-        });
-
-    private static List<FountainJet> ReadFountainJets(string packageDirectory) =>
-        ReadLookList(packageDirectory, "fountainJets", entry =>
-        {
-            JsonElement at = entry.GetProperty("at");
-            Vector2 lean = entry.TryGetProperty("lean", out JsonElement l) ? new Vector2(l[0].GetSingle(), l[1].GetSingle()) : Vector2.Zero;
-            float height = entry.GetProperty("height").GetSingle();
-            if (!(height > 0f)) throw new FormatException("height doit être positif");
-            return new FountainJet(new Vector3(at[0].GetSingle(), at[1].GetSingle(), at[2].GetSingle()), height, lean);
-        });
-
-    /// <summary>Tableau <paramref name="key"/> de <c>materials_look.json</c>. Absent : liste vide ; illisible : avertissement et liste vide.</summary>
-    private static List<T> ReadLookList<T>(string packageDirectory, string key, Func<JsonElement, T> parse)
-    {
-        string path = packageDirectory.PathJoin(SurfaceFamilies.FileName);
-        if (!FileAccess.FileExists(path)) return [];
-        using FileAccess file = FileAccess.Open(path, FileAccess.ModeFlags.Read);
-        try
-        {
-            JsonElement root = JsonDocument.Parse(file.GetAsText()).RootElement;
-            return root.TryGetProperty(key, out JsonElement entries) ? entries.EnumerateArray().Select(parse).ToList() : [];
-        }
-        catch (Exception ex) when (ex is JsonException or ArgumentException or InvalidOperationException or FormatException
-            or KeyNotFoundException or IndexOutOfRangeException)
-        {
-            GD.PushWarning($"{path}: {key} is unreadable: {ex.Message}");
-            return [];
-        }
-    }
 }

@@ -33,11 +33,64 @@ def nom_asset(name):
     return re.sub(r"[^A-Za-z0-9_\-]", "_", name)
 
 
+# Rôles et valeurs de la description (plan 74) que ce script n'applique pas : lus, consignés, déclarés « [moteur] » dans le scénario
+# « frontière : Unreal lit la description de scène » (UnrealNotRead). Clé : section et nom JSON ; valeur : raison.
+NON_APPLIQUES = {
+    ("roles", "opaque"): "matériaux à transparence mélangée passés opaques : l'import glTF d'Unreal gère le mode alpha",
+    ("roles", "fullDetail"): "LOD automatiques propres à Godot : Nanite n'a pas de détail à conserver",
+    ("roles", "matte"): "rugosité et spéculaire du matériau glTF, sans équivalent testé",
+    ("roles", "water"): "eau de ville (shader UrbanWater de Godot) : pas de matériau d'eau Unreal",
+    ("roles", "walls"): "murs béton (shader TrackSurface de Godot) : pas d'équivalent Unreal",
+    ("roles", "posters"): "filtrage anisotrope des affiches : réglage de texture propre à Godot",
+    ("roles", "streaks"): "coulures du shader de famille de Godot : pas d'équivalent Unreal",
+    ("roles", "underpassCasters"): "ombres double face des ouvrages (Godot) : Virtual Shadow Maps sans fuite équivalente",
+    ("roles", "flagNodes"): "drapeaux animés par le shader de Godot : pas d'animation de tissu Unreal",
+    ("values", "grass"): "style, teinte et luminance de l'herbe de Godot : le matériau d'herbe Unreal lit les couches glTF",
+    ("values", "soilOverrides"): "relief et cailloux du shader de sol de Godot : pas de paramètre équivalent",
+    ("values", "walls"): "réglages du shader des murs de Godot",
+    ("values", "streakStrength"): "coulures du shader de famille de Godot",
+    ("values", "familiesMinQuality"): "préréglage de qualité propre à Godot",
+    ("values", "roadLook"): "la route Unreal garde le matériau glTF sous le calque de route : pas de facteur d'albédo ni de rugosité minimale",
+    ("values", "slabs"): "teinte par dalle du multicouche de Godot",
+    ("values", "fountainJets"): "jets de fontaine : particules de Godot",
+    ("values", "lights"): "luminaires d'ouvrage : lumières de Godot",
+    ("values", "vegetationAlphaFloor"): "seuil d'alpha des imposteurs de Godot",
+}
+
+
+def log_non_appliques(scene):
+    """Journal des clés publiées de roles et values que ce script n'applique pas (voir NON_APPLIQUES)."""
+    for (section, cle), raison in NON_APPLIQUES.items():
+        valeur = scene.get(section, {}).get(cle)
+        if valeur:
+            log(f"description {section}.{cle} lu, non applique [moteur] {raison}")
+
+
+def surcharges_multicouche(scene):
+    """values.multilayer de la description : par matériau, les valeurs qui priment sur materials.json (même clés que l'entrée)."""
+    surcharges = {}
+    for entree in scene.get("values", {}).get("multilayer", []):
+        valeurs = entree["values"]
+        surcharge = {}
+        if "replaceBase" in valeurs:
+            surcharge["replaceBase"] = valeurs["replaceBase"][0] != 0
+        if "layerTile" in valeurs:
+            surcharge["layerTile"] = valeurs["layerTile"]
+        for cle in ("detailStrength", "roughness"):
+            if cle in valeurs:
+                surcharge[cle] = valeurs[cle][0]
+        surcharges[entree["material"]] = surcharge
+    return surcharges
+
+
 def classify(doc, folder, scene):
-    """scene : description de la spéciale (rg_scene.describe_stage) ; familles, sol, herbe et feuillage y sont classés par nom, jamais recalculés ici."""
+    """scene : description de la spéciale (rg_scene.describe_stage) ; familles, sol, herbe, feuillage et rôles (roles.soilLook, roles.road) y sont classés par nom, jamais recalculés ici."""
     familles, sols, herbes, feuillages = scene["families"], set(scene["soilMaterials"]), set(scene["grassMaterials"]), set(scene["foliageMaterials"])
-    multilayer = {n: e for n, e in read_json(folder, "materials.json").get("materials", {}).items() if e.get("shader") == "multilayer"}
+    sols |= set(scene["roles"]["soilLook"])
+    surcharges = surcharges_multicouche(scene)
+    multilayer = {n: {**e, **surcharges.get(n, {})} for n, e in read_json(folder, "materials.json").get("materials", {}).items() if e.get("shader") == "multilayer"}
     routes = {e["name"] for e in read_json(folder, "road_materials.json").get("materials", []) if e.get("kind") in ("road", "kerb")}
+    routes |= set(scene["roles"]["road"])
     classes = {"multicouche": [], "sol": [], "route": [], "feuillage": []}
     vus = set()
     for material in doc.get("materials", []):
@@ -210,6 +263,7 @@ def fill_imported(instance, material, doc, textures, stem, family, missing, name
 def reparent_stage_materials(stage, folder, glb, doc, root, scene):
     """folder : content/stages/<id> ; root : dossier d'assets du GLB importé (Materials/, Textures/) ; scene : description de la spéciale."""
     classes = classify(doc, folder, scene)
+    log_non_appliques(scene)
     textures = textures_importees(root)
     stem = os.path.splitext(os.path.basename(glb))[0]
     couches = CouchesTextures(stage, folder)

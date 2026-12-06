@@ -129,46 +129,23 @@ internal static class WorldEnvironmentBuilder
     internal static IReadOnlyList<Underpass> Underpasses { get; private set; } = [];
 
     /// <summary>
-    /// Passages sous les ponts et le tunnel, selon <c>materials_look.json</c> du circuit : sondes de reflet intérieures (ambiance assombrie en
-    /// fondu, dès Moyen), luminaires visibles avec une lumière sans ombre (clé <c>lights</c> : <c>position</c>, <c>color</c>, <c>range</c>,
-    /// <c>energy</c>) et ombres double face des ouvrages (clé <c>underpassCasters</c>, expression des matériaux) contre les fuites de soleil.
-    /// Dossier null ou clés absentes : rien ne change. À appeler à chaque chargement de circuit.
+    /// Passages sous les ponts et le tunnel, selon la description de scène du circuit : sondes de reflet intérieures (ambiance assombrie en
+    /// fondu, dès Moyen), luminaires visibles avec une lumière sans ombre (valeurs <c>Lights</c> : position, couleur, portée, énergie)
+    /// et ombres double face des ouvrages (rôle <c>UnderpassCasters</c>, noms de matériaux) contre les fuites de soleil.
+    /// Dossier null ou rien de publié : rien ne change. À appeler à chaque chargement de circuit.
     /// </summary>
-    internal static void AddUnderpasses(Node3D visual, string? packageDirectory, IReadOnlyList<UnderpassInfo> description)
+    internal static void AddUnderpasses(Node3D visual, string? packageDirectory, IReadOnlyList<UnderpassInfo> description,
+        IReadOnlyList<string> casterMaterials, IReadOnlyList<StageLightInfo> lamps)
     {
         Underpasses = [];
         if (packageDirectory is null) return;
-        string path = packageDirectory.PathJoin(Track.SurfaceFamilies.FileName);
-        if (!global::Godot.FileAccess.FileExists(path)) return;
-        // Passages : description du cœur (repère ISO, converti ici) ; le reste de la clé (lampes, ombres) est propre à Godot.
+        // Passages : description du cœur (repère ISO, converti ici) ; lampes et ombres viennent de la même description.
         List<Underpass> passes = [.. description.Take(MaxUnderpasses).Select(u => new Underpass(u.Station, CoordinateConverter.ToGodotPosition(u.CenterMeters),
             CoordinateConverter.ToGodotPosition(u.Forward).Normalized(),
             u.LengthMeters, u.WidthMeters, u.CeilingMeters, u.SkewMeters, u.Ambient))];
-        List<(Vector3 Position, Color Color, float Range, float Energy)> lights = [];
-        System.Text.RegularExpressions.Regex? casters = null;
-        try
-        {
-            using global::Godot.FileAccess file = global::Godot.FileAccess.Open(path, global::Godot.FileAccess.ModeFlags.Read);
-            using JsonDocument document = JsonDocument.Parse(file.GetAsText());
-            JsonElement root = document.RootElement;
-            static float Number(JsonElement e, string name, float fallback) => e.TryGetProperty(name, out JsonElement v) ? v.GetSingle() : fallback;
-            static Vector3 Triple(JsonElement e) => new(e[0].GetSingle(), e[1].GetSingle(), e[2].GetSingle());
-            if (root.TryGetProperty("lights", out JsonElement lamps))
-                foreach (JsonElement e in lamps.EnumerateArray())
-                {
-                    Vector3 color = Triple(e.GetProperty("color"));
-                    lights.Add((Triple(e.GetProperty("position")), new Color(color.X, color.Y, color.Z), e.GetProperty("range").GetSingle(),
-                        Number(e, "energy", 1f)));
-                }
-            if (root.TryGetProperty("underpassCasters", out JsonElement pattern) && pattern.GetString() is { Length: > 0 } text)
-                casters = new System.Text.RegularExpressions.Regex(text, System.Text.RegularExpressions.RegexOptions.CultureInvariant);
-        }
-        catch (Exception ex) when (ex is JsonException or ArgumentException or InvalidOperationException or FormatException
-            or KeyNotFoundException or IndexOutOfRangeException)
-        {
-            GD.PushWarning($"{path}: underpasses is unreadable: {ex.Message}");
-            return;
-        }
+        List<(Vector3 Position, Color Color, float Range, float Energy)> lights = [.. lamps.Select(l =>
+            (CoordinateConverter.ToGodotPosition(l.PositionMeters), new Color(l.Color.X, l.Color.Y, l.Color.Z), l.RangeMeters, l.Energy))];
+        HashSet<string>? casters = casterMaterials.Count > 0 ? [.. casterMaterials] : null;
         if (passes.Count == 0 && lights.Count == 0 && casters is null) return;
         Underpasses = passes;
         int doubled = casters is null ? 0 : DoubleSidedShadows(visual, casters);
@@ -218,13 +195,13 @@ internal static class WorldEnvironmentBuilder
         GD.Print($"PASSAGES {packageDirectory.TrimEnd('/').GetFile()} passages={passes.Count} sondes={probes} lampes={lights.Count} ombres={doubled}");
     }
 
-    private static int DoubleSidedShadows(Node node, System.Text.RegularExpressions.Regex match)
+    private static int DoubleSidedShadows(Node node, HashSet<string> match)
     {
         int count = 0;
         if (node is MeshInstance3D { Mesh: { } mesh } instance && instance.CastShadow == GeometryInstance3D.ShadowCastingSetting.On)
             for (int surface = 0; surface < mesh.GetSurfaceCount(); surface++)
             {
-                if (instance.GetActiveMaterial(surface) is not { } material || !match.IsMatch(material.ResourceName)) continue;
+                if (instance.GetActiveMaterial(surface) is not { } material || !match.Contains(material.ResourceName)) continue;
                 instance.CastShadow = GeometryInstance3D.ShadowCastingSetting.DoubleSided;
                 count++;
                 break;

@@ -82,7 +82,7 @@ Feuillage : `StageMaterials.Foliage.cs` applique `Foliage.gdshader` (`FoliageTwo
 
 ## Clés de circuit en ville (Long Beach)
 
-Toutes sont des clés facultatives de `stages/<id>/materials_look.json` ; absentes, rien ne change.
+Toutes sont des clés facultatives de `stages/<id>/materials_look.json` ; absentes, rien ne change. Depuis le plan 74, Godot ne lit plus ce fichier : chaque fonction `Apply*` reçoit les rôles (`StageRolesInfo`) et valeurs (`StageValuesInfo`) de `view.StageScene` ; seule `vegetation.haut` (niveaux de détail et ombres des arbres) est encore lue par `VegetationField.Look.cs`.
 
 - `familiesMinQuality` (`"Haut"`) : familles actives dès Haut. Famille `coque` (bateaux) : réglage en place du matériau, comme `vehicule`.
 - `walls` (`match`, `posters`, `albedoMax`, `jointSpacing`, `top`, `wear` ; `StageMaterials.Walls.cs`) : blocs, joints et traces des murs béton, actifs dès Haut ; `posters` filtrés en anisotropie.

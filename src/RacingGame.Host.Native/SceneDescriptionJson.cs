@@ -8,7 +8,30 @@ namespace RacingGame.Host.Native;
 /// <summary>Racine JSON d'une spéciale (contrat-natif-scene.md) ; positions en mètres ISO, vecteurs en tableaux [x, y, z].</summary>
 internal sealed record StageSceneJson(int Version, Dictionary<string, string> Families, LookJson Look, UnderpassJson[] Underpasses, GrassJson Grass,
     PlantJson[] Plants, TracksideJson[] Trackside, RibbonJson[] Ribbons, string[] ReplacedMaterials,
-    string[] SoilMaterials, string[] GrassMaterials, string[] FoliageMaterials);
+    string[] SoilMaterials, string[] GrassMaterials, string[] FoliageMaterials, RolesJson Roles, ValuesJson Values);
+
+internal sealed record WaterJson(string Material, string Kind);
+
+internal sealed record RolesJson(string[] Opaque, string[] Road, string[] FullDetail, string[] SoilLook, string[] Matte, WaterJson[] Water,
+    string[] Walls, string[] Posters, string[] Streaks, string[] UnderpassCasters, string[] HiddenNodes, string[] FlagNodes);
+
+internal sealed record GrassValuesJson(int Style, float Tint, float MaxLuma, float Backlight);
+
+internal sealed record SoilOverrideJson(string Material, float? Tile, float? Relief, float? Pebble, float? TintScale);
+
+internal sealed record WallValuesJson(float AlbedoMax, float JointSpacing, float Top, float Wear);
+
+internal sealed record TuningJson(string Material, Dictionary<string, float[]> Values);
+
+internal sealed record SlabsJson(float Tint, Dictionary<string, float[]> Cells);
+
+internal sealed record FountainJetJson(float[] At, float Height, float[] Lean);
+
+internal sealed record LightJson(float[] Position, float[] Color, float Range, float Energy);
+
+internal sealed record ValuesJson(GrassValuesJson Grass, SoilOverrideJson[] SoilOverrides, WallValuesJson? Walls, float? StreakStrength,
+    string? FamiliesMinQuality, TuningJson[] RoadLook, TuningJson[] Multilayer, SlabsJson? Slabs, FountainJetJson[] FountainJets, LightJson[] Lights,
+    float? VegetationAlphaFloor);
 
 internal sealed record LookJson(float? Exposure, float? SsaoIntensity, float ContactShadows, int? ShadowAtlasHaut);
 
@@ -70,7 +93,22 @@ internal static class SceneDescriptionJson
         [.. s.Ribbons.Select(r => new RibbonJson(r.Kind, [.. r.PointsMeters.Select(V)], r.WidthMeters, r.Opacity,
             r.Road is null ? null : [.. r.Road.Select(p => new[] { p.X, p.Y })],
             r.Kind == 0 ? MathF.Max(r.WidthMeters, SceneRules.MinJointMeshMeters) : r.WidthMeters, SceneRules.RibbonLiftMeters))],
-        [.. s.ReplacedMaterials], [.. s.SoilMaterials], [.. s.GrassMaterials], [.. s.FoliageMaterials]), SceneJsonContext.Default.StageSceneJson);
+        [.. s.ReplacedMaterials], [.. s.SoilMaterials], [.. s.GrassMaterials], [.. s.FoliageMaterials], Roles(s.Roles), Values(s.Values)),
+        SceneJsonContext.Default.StageSceneJson);
+
+    private static RolesJson Roles(StageRolesInfo r) => new([.. r.Opaque], [.. r.Road], [.. r.FullDetail], [.. r.SoilLook], [.. r.Matte],
+        [.. r.Water.Select(w => new WaterJson(w.Material, w.Kind))], [.. r.Walls], [.. r.Posters], [.. r.Streaks], [.. r.UnderpassCasters],
+        [.. r.HiddenNodes], [.. r.FlagNodes]);
+
+    private static TuningJson[] Tunings(IReadOnlyList<MaterialTuningInfo> t) =>
+        [.. t.Select(x => new TuningJson(x.Material, x.Values.ToDictionary(p => p.Key, p => p.Value)))];
+
+    private static ValuesJson Values(StageValuesInfo v) => new(new GrassValuesJson(v.Grass.Style, v.Grass.Tint, v.Grass.MaxLuma, v.Grass.Backlight),
+        [.. v.SoilOverrides.Select(o => new SoilOverrideJson(o.Material, o.Tile, o.Relief, o.Pebble, o.TintScale))],
+        v.Walls is { } w ? new WallValuesJson(w.AlbedoMax, w.JointSpacing, w.Top, w.Wear) : null, v.StreakStrength, v.FamiliesMinQuality,
+        Tunings(v.RoadLook), Tunings(v.Multilayer), v.Slabs is { } s ? new SlabsJson(s.Tint, s.Cells.ToDictionary(p => p.Key, p => p.Value)) : null,
+        [.. v.FountainJets.Select(j => new FountainJetJson(V(j.AtMeters), j.HeightMeters, V(j.LeanMeters)))],
+        [.. v.Lights.Select(l => new LightJson(V(l.PositionMeters), V(l.Color), l.RangeMeters, l.Energy))], v.VegetationAlphaFloor);
 
     public static byte[] Vehicle(VehicleSceneInfo v) => JsonSerializer.SerializeToUtf8Bytes(new VehicleSceneJson(Version, V(v.DriverEyeMeters),
         V(v.SteeringPivotMeters), [.. v.WheelNodes], [.. v.Groups], v.PaintRoles.ToDictionary(p => p.Key, p => p.Value), v.FlakeAmount,

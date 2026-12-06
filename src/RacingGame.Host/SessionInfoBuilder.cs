@@ -80,6 +80,7 @@ internal static class SessionInfoBuilder
                 Ribbons = [.. d.Ribbons.Select(r => new RibbonInfo((int)r.Kind, r.PointsMeters, r.WidthMeters, r.Opacity) { Road = r.Road })],
                 ReplacedMaterials = [.. d.ReplacedMaterials],
                 SoilMaterials = [.. d.MaterialClasses.Soil], GrassMaterials = [.. d.MaterialClasses.Grass], FoliageMaterials = [.. d.MaterialClasses.Foliage],
+                Roles = Roles(d.Roles), Values = Values(d.Values),
             };
         }
         catch (Exception exception) when (exception is IOException or InvalidDataException or System.Text.Json.JsonException)
@@ -87,6 +88,27 @@ internal static class SessionInfoBuilder
             return null;
         }
     }
+
+    private static StageRolesInfo Roles(StageRoles r) => new()
+    {
+        Opaque = [.. r.Opaque], Road = [.. r.Road], FullDetail = [.. r.FullDetail], SoilLook = [.. r.SoilLook], Matte = [.. r.Matte],
+        Water = [.. r.Water.Select(w => new WaterMaterialInfo(w.Material, w.Kind))], Walls = [.. r.Walls], Posters = [.. r.Posters],
+        Streaks = [.. r.Streaks], UnderpassCasters = [.. r.UnderpassCasters], HiddenNodes = [.. r.HiddenNodes], FlagNodes = [.. r.FlagNodes],
+    };
+
+    private static StageValuesInfo Values(StageValues v) => new()
+    {
+        Grass = new GrassValuesInfo(v.Grass.Style, v.Grass.Tint, v.Grass.MaxLuma, v.Grass.Backlight),
+        SoilOverrides = [.. v.SoilOverrides.Select(o => new SoilOverrideInfo(o.Material, o.Tile, o.Relief, o.Pebble, o.TintScale))],
+        Walls = v.Walls is { } w ? new WallValuesInfo(w.AlbedoMax, w.JointSpacing, w.Top, w.Wear) : null,
+        StreakStrength = v.StreakStrength, FamiliesMinQuality = v.FamiliesMinQuality,
+        RoadLook = [.. v.RoadLook.Select(t => new MaterialTuningInfo(t.Material, t.Values))],
+        Multilayer = [.. v.Multilayer.Select(t => new MaterialTuningInfo(t.Material, t.Values))],
+        Slabs = v.Slabs is { } s ? new SlabValuesInfo(s.Tint, s.Cells) : null,
+        FountainJets = [.. v.FountainJets.Select(j => new FountainJetInfo(j.At, j.Height, j.Lean))],
+        Lights = [.. v.Lights.Select(l => new StageLightInfo(l.Position, l.Color, l.Range, l.Energy))],
+        VegetationAlphaFloor = v.VegetationAlphaFloor,
+    };
 
     private static StageInfo Stage(string id, StageSetup stage, TrackRubberState? rubber, TrackWaterState? water, EngineCoordinates coordinates)
     {

@@ -40,7 +40,7 @@ Aucun type de `Physics`, `Session`, `Frontend`, `Controls`, `ForceFeedback` ou `
 - `FrameView`, `HostBuffers`, `FrameViewBuilder` : disposition de l'image et son remplissage.
 - `HealthView` (`FrameView.Health`) : arrêt de la simulation sur une `SimulationFaultException` (`Faulted`, `FaultTick`), relu à chaque image.
 - `HostEventKind.SimulationFault` (`HostEvents`) : événement émis au passage en défaut, avec le message ; le client affiche le bandeau de défaut.
-- `SessionInfo`, `SessionInfoBuilder`, `GameHost.Info` : données de chargement du client (véhicule : dynamique, pose de départ, dégâts, section visuelle), lues une fois après `Compose`. `SceneRules` : règles pures de la scène statique (hachages, carte des bas-côtés, constantes), sans état.
+- `SessionInfo`, `SessionInfoBuilder`, `GameHost.Info` : données de chargement du client (véhicule : dynamique, pose de départ, dégâts, section visuelle), lues une fois après `Compose`. `SceneRules` : règles pures de la scène statique (hachages, carte des bas-côtés, constantes), sans état. `SessionInfo.StageScene.Roles` et `.Values` (`StageRolesInfo`, `StageValuesInfo`) : clés de `materials_look.json` publiées comme listes de noms et réglages de contenu, lues par Godot et Unreal (plan 74).
 
 ## Lien avec le launcher
 

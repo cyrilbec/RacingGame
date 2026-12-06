@@ -1,6 +1,6 @@
 using System.Text.Json;
-using System.Text.RegularExpressions;
 using Godot;
+using RacingGame.Host;
 using FileAccess = global::Godot.FileAccess;
 
 namespace RacingGame.Client.Godot.Track;
@@ -17,31 +17,16 @@ internal static partial class StageMaterials
     private const float WallGroundReachMeters = 24f;
     private const float WallGroundUnknown = -1000f;
 
-    private sealed record WallLook(Regex Match, Regex? Posters, float AlbedoMax, float JointSpacing, float Top, float Wear,
+    private sealed record WallLook(HashSet<string> Match, HashSet<string>? Posters, float AlbedoMax, float JointSpacing, float Top, float Wear,
         ImageTexture? Ground, Vector4 GroundRect);
 
-    private static WallLook? ReadWalls(string packageDirectory)
+    /// <summary>Murs de la description : rôle <c>Walls</c> (noms) et valeurs <c>Walls</c> ; sans réglage de mur, null.</summary>
+    private static WallLook? ReadWalls(string packageDirectory, StageRolesInfo roles, StageValuesInfo values)
     {
-        string path = packageDirectory.PathJoin(SurfaceFamilies.FileName);
-        if (!FileAccess.FileExists(path)) return null;
-        using FileAccess file = FileAccess.Open(path, FileAccess.ModeFlags.Read);
-        try
-        {
-            JsonElement root = JsonDocument.Parse(file.GetAsText()).RootElement;
-            if (!root.TryGetProperty("walls", out JsonElement walls) || !walls.TryGetProperty("match", out JsonElement match)
-                || match.GetString() is not { Length: > 0 } pattern) return null;
-            float Read(string name, float fallback) => walls.TryGetProperty(name, out JsonElement v) ? v.GetSingle() : fallback;
-            Regex? posters = walls.TryGetProperty("posters", out JsonElement p) && p.GetString() is { Length: > 0 } expression
-                ? new Regex(expression, RegexOptions.CultureInvariant) : null;
-            (ImageTexture? ground, Vector4 rect) = WallGround(packageDirectory);
-            return new WallLook(new Regex(pattern, RegexOptions.CultureInvariant), posters,
-                Read("albedoMax", 0f), Read("jointSpacing", 3f), Read("top", 1.05f), Read("wear", 1f), ground, rect);
-        }
-        catch (Exception ex) when (ex is JsonException or ArgumentException or InvalidOperationException or FormatException)
-        {
-            GD.PushWarning($"{path}: walls is unreadable: {ex.Message}");
-            return null;
-        }
+        if (values.Walls is not { } walls) return null;
+        (ImageTexture? ground, Vector4 rect) = WallGround(packageDirectory);
+        return new WallLook([.. roles.Walls], roles.Posters.Count > 0 ? [.. roles.Posters] : null,
+            walls.AlbedoMax, walls.JointSpacing, walls.Top, walls.Wear, ground, rect);
     }
 
     /// <summary>
@@ -114,7 +99,7 @@ internal static partial class StageMaterials
             if (instance.Mesh is not { } mesh) continue;
             for (int surface = 0; surface < mesh.GetSurfaceCount(); surface++)
                 if ((instance.GetSurfaceOverrideMaterial(surface) ?? mesh.SurfaceGetMaterial(surface)) is BaseMaterial3D material
-                    && match.IsMatch(material.ResourceName))
+                    && match.Contains(material.ResourceName))
                     material.TextureFilter = BaseMaterial3D.TextureFilterEnum.LinearWithMipmapsAnisotropic;
         }
     }
