@@ -2,22 +2,25 @@
 
 #include "CoreMinimal.h"
 
-/** Lecture de model.tscn : le seul lecteur du client (ancrages de la voiture, balais). Repère Godot, mètres. */
-namespace RacingTscn
+/**
+ * Description de scène du véhicule (JSON de rg_content_describe_vehicle, une lecture par véhicule) : le seul lecteur des
+ * données de model.tscn du client (ancrages de la voiture, balais). Repère Godot du parent du nœud, mètres, sans conversion.
+ */
+namespace RacingVehicleScene
 {
 	/** Transformation locale d'un nœud : images des axes X, Y, Z et origine (colonnes de Transform3D). */
 	struct FXform
 	{
 		FVector X = FVector(1.0, 0.0, 0.0), Y = FVector(0.0, 1.0, 0.0), Z = FVector(0.0, 0.0, 1.0), O = FVector::ZeroVector;
-		bool bPlaced = false;   // une ligne position ou transform a été lue
+		bool bPlaced = false;   // une ligne position ou transform existe dans model.tscn
 
 		FVector Linear(const FVector& V) const { return X * V.X + Y * V.Y + Z * V.Z; }
 	};
 
 	struct FScene
 	{
-		FVector Dimensions = FVector::ZeroVector;   // target_dimensions_meters de la racine : largeur, hauteur, longueur
-		FString SteeringWheelGroup;                 // steering_wheel_group_path de la racine ; vide sans volant à rattacher
+		FVector Dimensions = FVector::ZeroVector;   // targetDimensions : largeur, hauteur, longueur
+		FString SteeringWheelGroup;                 // steeringWheelGroup ; vide sans volant à rattacher
 		TMap<FString, FXform> Nodes;                // par chemin sous la racine (« DriverEye », « Asset/Body/WiperPivot »)
 
 		/** Position déclarée d'un nœud ; nul si le nœud est absent ou sans position. */
@@ -28,6 +31,6 @@ namespace RacingTscn
 		}
 	};
 
-	/** Faux si le fichier est illisible ou sans dimensions. */
-	bool Read(const FString& Path, FScene& Out);
+	/** Analyse le JSON de la description. Faux si le JSON est illisible ou sans dimensions. */
+	bool Parse(const FString& Json, FScene& Out);
 }

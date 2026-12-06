@@ -15,6 +15,7 @@ import unreal
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import rg_grass as grass  # noqa: E402
 import rg_ground_import as ground  # noqa: E402
+import rg_scene  # noqa: E402
 import rg_vegetation_import as vegetation  # noqa: E402
 
 CLIENT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "src", "clients", "RacingGame.Client.Godot"))
@@ -122,7 +123,7 @@ def vehicle_glb(vehicle):
 
 
 def build_map(stage, objects, trees, herbe):
-    """trees : (vegetation.json, modèles importés) d'une spéciale à arbres 3D, sinon None ; herbe : résultat de grass.prepare."""
+    """trees : (description de la spéciale, modèles importés) d'une spéciale à arbres 3D, sinon None ; herbe : résultat de grass.prepare."""
     name = "".join(p.capitalize() for p in stage.split("_")[:1])
     path = f"/Game/Maps/{name}"
     unreal.EditorAssetLibrary.make_directory("/Game/Maps")
@@ -144,7 +145,7 @@ def build_map(stage, objects, trees, herbe):
         meshes = [m for m in found if isinstance(m, unreal.StaticMesh)]
     placed, masked = 0, 0
     counts = {"nanite": 0, "nonNanite": 0}
-    replaced = {ground.nom_asset(n) for n in trees[0]["replacesMaterials"]} if trees else set()
+    replaced = {ground.nom_asset(n) for n in trees[0]["replacedMaterials"]} if trees else set()
     for mesh in meshes:
         body = mesh.get_editor_property("body_setup")
         if body:
@@ -164,7 +165,7 @@ def build_map(stage, objects, trees, herbe):
     report = None
     if trees:
         log(f"vegetation cartes_masquees={masked}")
-        report = vegetation.place(actors, trees[0], trees[1], to_unreal)
+        report = vegetation.place(actors, trees[0]["plants"], trees[1], to_unreal)
         report["maskedCardMeshes"] = masked
     blades = grass.place(actors, *herbe)
     level_system.save_current_level()
@@ -695,12 +696,15 @@ def main():
     glb = stage_glb(args.stage)
     objects = import_glb(glb, f"/Game/Imported/Stages/{args.stage}")
     # Avant la carte : le mode de mélange des nouveaux parents décide de Nanite.
+    scene = rg_scene.describe_stage(args.stage)   # règles de piste de la DLL (plan 69) : familles, herbe, arbres
     sols = ground.reparent_stage_materials(args.stage, os.path.join(CONTENT, "stages", args.stage), glb, load_gltf(glb),
-                                           mesh_asset_folder(f"/Game/Imported/Stages/{args.stage}"))
-    data = vegetation.read(os.path.join(CONTENT, "stages", args.stage))
-    trees = (data, vegetation.import_models(args.stage, data, os.path.join(CONTENT, "vegetation"), object_pipelines(), import_with_pipeline)) if data else None
+                                           mesh_asset_folder(f"/Game/Imported/Stages/{args.stage}"), scene)
+    trees = None
+    if scene["plants"] or scene["replacedMaterials"]:
+        models = vegetation.import_models(args.stage, scene["plants"], os.path.join(CONTENT, "vegetation"), object_pipelines(), import_with_pipeline)
+        trees = (scene, models)
     herbe = grass.prepare(args.stage, os.path.join(CONTENT, "stages", args.stage), glb, load_gltf(glb),
-                          mesh_asset_folder(f"/Game/Imported/Stages/{args.stage}"), world_matrices, apply, to_unreal)
+                          mesh_asset_folder(f"/Game/Imported/Stages/{args.stage}"), world_matrices, apply, to_unreal, scene["grass"])
     render = build_map(args.stage, objects, trees, herbe)
     stage_check = check_stage(args.stage, stage_glb(args.stage))
     voitures = {}

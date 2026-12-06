@@ -192,7 +192,9 @@ void URacingHostSubsystem::SendWiperGeometry()
 	if (!Api.SetWiperGeometry || Api.SessionInfo(Host, &Info) < 0 || !Info) return;
 	const rg_vehicle_visual_info* Visual = GetVehicleVisual(0);
 	rg_wiper_geometry Geometry;
-	if (!Visual || !ARacingCarPawn::ReadWiperGeometry(Info->vehicle, *Visual, Geometry)) return;
+	RacingVehicleScene::FScene Scene;
+	if (!Visual || !DescribeVehicle(UTF8_TO_TCHAR(Info->vehicle.id ? Info->vehicle.id : ""), Scene)
+		|| !ARacingCarPawn::ReadWiperGeometry(Info->vehicle, *Visual, Scene, Geometry)) return;
 	const int32 Rc = Api.SetWiperGeometry(Host, &Geometry);
 	if (Rc < 0)
 	{
@@ -315,6 +317,24 @@ int32 URacingHostSubsystem::CopyRoadTexture(int32 Kind, TArray<uint8>& Out) cons
 	}
 	Out.SetNum(FMath::Min(Written, Size));
 	return Out.Num();
+}
+
+bool URacingHostSubsystem::DescribeVehicle(const FString& VehicleId, RacingVehicleScene::FScene& Out)
+{
+	if (const RacingVehicleScene::FScene* Cached = VehicleScenes.Find(VehicleId))
+	{
+		Out = *Cached;
+		return true;
+	}
+	FString Json;
+	const FString ContentRoot = URacingHostSettings::ResolveProjectPath(GetDefault<URacingHostSettings>()->ContentRoot);
+	if (!Api.DescribeVehicle(ContentRoot, VehicleId, Json) || !RacingVehicleScene::Parse(Json, Out))
+	{
+		UE_LOG(LogRacingHost, Warning, TEXT("Description du vehicule '%s' illisible ou sans dimensions"), *VehicleId);
+		return false;
+	}
+	VehicleScenes.Add(VehicleId, Out);
+	return true;
 }
 
 const rg_vehicle_visual_info* URacingHostSubsystem::GetVehicleVisual(int32 Vehicle) const

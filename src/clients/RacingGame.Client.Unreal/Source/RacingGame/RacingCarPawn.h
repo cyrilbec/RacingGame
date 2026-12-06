@@ -8,9 +8,9 @@
 #include "RacingCarWipers.h"
 #include "RacingHostApi.h"
 #include "RacingWindscreen.h"
+#include "RacingVehicleScene.h"
 #include "RacingCarPawn.generated.h"
 
-namespace RacingTscn { struct FXform; }
 class UCameraComponent;
 class UMaterialInstanceDynamic;
 class URacingCarDamage;
@@ -37,10 +37,10 @@ public:
 	virtual void Tick(float DeltaSeconds) override;
 
 	/**
-	 * Géométrie des balais du joueur lue sur le modèle (nodes.json, maillages importés, model.tscn), sans voiture construite :
-	 * l'hôte la prend avant son départ. Faux si le véhicule n'a pas de balais ou si le modèle ne les place pas (journalisé).
+	 * Géométrie des balais du joueur lue sur le modèle (nodes.json, maillages importés, description de scène du véhicule), sans
+	 * voiture construite : l'hôte la prend avant son départ. Faux si le véhicule n'a pas de balais ou si le modèle ne les place pas (journalisé).
 	 */
-	static bool ReadWiperGeometry(const rg_vehicle_info& Vehicle, const rg_vehicle_visual_info& Visual, rg_wiper_geometry& Out);
+	static bool ReadWiperGeometry(const rg_vehicle_info& Vehicle, const rg_vehicle_visual_info& Visual, const RacingVehicleScene::FScene& Scene, rg_wiper_geometry& Out);
 
 	/** Hôte à utiliser (sinon celui de la GameInstance au BeginPlay). */
 	void BindHost(URacingHostSubsystem* InHost) { HostSubsystem = InHost; }
@@ -127,7 +127,7 @@ private:
 	UPROPERTY() TObjectPtr<UCameraComponent> Camera;
 	UPROPERTY() TObjectPtr<USceneComponent> CenterMirrorNode;
 	/** Crée le pivot du volant de model.tscn et y rattache le groupe de maillages, sans le déplacer. */
-	void AttachSteeringWheel(USceneComponent& Group, const RacingTscn::FXform& Pivot, const FVector& PivotModelCm);
+	void AttachSteeringWheel(USceneComponent& Group, const RacingVehicleScene::FXform& Pivot, const FVector& PivotModelCm);
 	/** Pivot du volant et sa rotation de repos, sauvegardée à la construction ; nul si absent. */
 	UPROPERTY() TObjectPtr<USceneComponent> SteeringWheelNode;
 	FQuat SteeringWheelRest = FQuat::Identity;

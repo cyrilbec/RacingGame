@@ -1,6 +1,7 @@
 """Arbres 3D d'une spéciale (contrat-sols.md, « Arbres ») : modèles importés en Nanite (LOD0 seul) et placés depuis vegetation.json.
 
-Placement et échelle de VegetationField.cs (client Godot), y compris la limite de couronne rMaxM. Journal : RG_IMPORT vegetation.
+Placement et échelle (limite de couronne comprise) : description de scène de la DLL (rg_scene.describe_stage, clé plants),
+aucune règle recopiée ici. Journal : RG_IMPORT vegetation.
 """
 import json
 import math
@@ -10,24 +11,14 @@ import struct
 import unreal
 
 import rg_ground_import as ground
+import rg_scene
 
 MEL = unreal.MaterialEditingLibrary
-FICHIER = "vegetation.json"
 REGISTRE = "species.json"
-ECHELLE_MIN, ECHELLE_MAX, ECHELLE_PLANCHER = 0.5, 1.5, 0.3
 
 
 def log(message):
     unreal.log("RG_IMPORT " + message)
-
-
-def read(folder):
-    """Contenu de vegetation.json, ou None pour une spéciale sans arbres."""
-    path = os.path.join(folder, FICHIER)
-    if not os.path.exists(path):
-        return None
-    with open(path, encoding="utf-8") as f:
-        return json.load(f)
 
 
 def foliage_stems(library):
@@ -155,7 +146,7 @@ def wind_layer(mesh, source):
     return (channels, best, "maillage") if best > 0.0 else (channels, glb_wind_max(source), "glb")
 
 
-def import_models(stage, data, library, pipelines, importer):
+def import_models(stage, plants, library, pipelines, importer):
     """Importe le LOD0 de chaque (essence, variante) utilisée ; renvoie {clé: (maillage, extras, écart de repère en cm)}."""
     foliage = foliage_stems(library)
     destination = f"/Game/Imported/Stages/{stage}/Vegetation"
@@ -166,7 +157,7 @@ def import_models(stage, data, library, pipelines, importer):
     masters = {bark: unreal.EditorAssetLibrary.load_asset(f"{ground.MAITRES}/{name}")
                for bark, name in ((True, "M_RgBark"), (False, "M_RgFoliage"))}
     models, missing, wind_log = {}, [], {}
-    for species, variant in sorted({(t["species"], t["variant"]) for t in data["trees"]}):
+    for species, variant in sorted({(p["species"], p["variant"]) for p in plants}):
         stem = f"{species}_v{variant}"
         source = os.path.join(library, species, stem + ".glb")
         if not os.path.exists(source):
@@ -207,18 +198,14 @@ def import_models(stage, data, library, pipelines, importer):
     return models
 
 
-def scale_of(tree, extras):
-    """Échelle de VegetationField.cs : hauteur voulue, couronne sous rMaxM ; 0 : arbre caché."""
-    crown, limit = extras["crownRadiusM"], tree["rMaxM"]
-    scale = max(ECHELLE_MIN, min(ECHELLE_MAX, min(tree["heightM"] / extras["heightM"], limit / crown)))
-    if crown * scale > limit:
-        scale = limit / crown if limit / crown >= ECHELLE_PLANCHER else 0.0
-    return scale
+def godot_tree(plant):
+    """Arbre de la description (mètres ISO, lacet en radians) : pied en repère glTF/Godot de to_unreal, lacet Godot en degrés."""
+    return {"at": rg_scene.godot_position(plant["position"]), "yawDeg": math.degrees(plant["yawRad"])}
 
 
 def instance_transform(tree, scale, to_unreal):
     # Lacet Godot (+Y) de yawDeg sur le modèle : en repère Unreal, lacet 90 - yawDeg appliqué au maillage (x, z, y).
-    return unreal.Transform(unreal.Vector(*to_unreal((tree["x"], tree["y"], tree["z"]))),
+    return unreal.Transform(unreal.Vector(*to_unreal(tree["at"])),
                             unreal.Rotator(0, 0, 90.0 - tree["yawDeg"]), unreal.Vector(scale, scale, scale))
 
 
@@ -226,25 +213,27 @@ def placement_gap(tree, scale, transform, to_unreal):
     """Écart (cm) entre l'instance et la formule de Godot appliquée au point modèle (3 ; 2 ; 1) m."""
     x, y, z = 3.0, 2.0, 1.0
     c, s = math.cos(math.radians(tree["yawDeg"])), math.sin(math.radians(tree["yawDeg"]))
-    world = (tree["x"] + scale * (c * x + s * z), tree["y"] + scale * y, tree["z"] + scale * (-s * x + c * z))
+    at = tree["at"]
+    world = (at[0] + scale * (c * x + s * z), at[1] + scale * y, at[2] + scale * (-s * x + c * z))
     got = transform.transform_location(unreal.Vector(100 * x, 100 * z, 100 * y))
     return math.dist(to_unreal(world), (got.x, got.y, got.z))
 
 
-def place(actors, data, models, to_unreal):
-    """Acteur RgVegetation de la carte courante. arbres : arbres lus avec un modèle, cachés compris (compte de Godot)."""
+def place(actors, plants, models, to_unreal):
+    """Acteur RgVegetation de la carte courante. arbres : arbres de la description avec un modèle, cachés compris (compte de Godot)."""
     actor = actors.spawn_actor_from_class(unreal.RacingVegetation, unreal.Vector(0, 0, 0), unreal.Rotator(0, 0, 0))
     actor.set_actor_label("RgVegetation")
     groups, total, hidden, worst = {}, 0, 0, 0.0
-    for tree in data["trees"]:
-        key = (tree["species"], tree["variant"])
+    for plant in plants:
+        key = (plant["species"], plant["variant"])
         if key not in models:
             continue
         total += 1
-        scale = scale_of(tree, models[key][1])
+        scale = plant["scale"]
         if scale <= 0.0:
             hidden += 1
             continue
+        tree = godot_tree(plant)
         transform = instance_transform(tree, scale, to_unreal)
         worst = max(worst, placement_gap(tree, scale, transform, to_unreal))
         groups.setdefault(key, []).append(transform)

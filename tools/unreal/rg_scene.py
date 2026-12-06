@@ -1,0 +1,86 @@
+"""Description de scène du contenu (plan 69, contrat-natif-scene.md) : lue dans la DLL de l'hôte, jamais recalculée ici.
+
+describe_stage(id) et describe_vehicle(id) renvoient le JSON de rg_content_describe_stage et rg_content_describe_vehicle
+(exports sans hôte, API C 15). DLL : artifacts/native/bin (tools/native/publish-host.ps1). Repli si ctypes échoue dans
+l'éditeur : rg_bench --describe-stage <id> <fichier> (même JSON). Positions de la description en mètres ISO 8855.
+"""
+import ctypes
+import json
+import os
+import subprocess
+import tempfile
+
+DEPOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
+CONTENT = os.path.join(DEPOT, "content")
+BIN = os.path.join(DEPOT, "artifacts", "native", "bin")
+DLL = os.path.join(BIN, "RacingGame.Host.Native.dll")
+BENCH = os.path.join(BIN, "rg_bench.exe")
+
+
+class _Blob(ctypes.Structure):
+    _fields_ = [("data", ctypes.c_void_p), ("length", ctypes.c_int32)]
+
+
+_library = None
+
+
+def _load():
+    global _library
+    if _library is None:
+        if hasattr(os, "add_dll_directory"):
+            os.add_dll_directory(BIN)
+        library = ctypes.CDLL(DLL)
+        for name in ("rg_content_describe_stage", "rg_content_describe_vehicle"):
+            function = getattr(library, name)
+            function.argtypes = [ctypes.c_char_p, ctypes.c_char_p, ctypes.POINTER(_Blob)]
+            function.restype = ctypes.c_int32
+        library.rg_content_free.argtypes = [ctypes.POINTER(_Blob)]
+        library.rg_content_free.restype = None
+        library.rg_last_error.argtypes = [ctypes.c_char_p, ctypes.c_int32]
+        library.rg_last_error.restype = ctypes.c_int32
+        _library = library
+    return _library
+
+
+def _describe_dll(export, identifier):
+    library = _load()
+    blob = _Blob()
+    code = getattr(library, export)(CONTENT.encode("utf-8"), identifier.encode("utf-8"), ctypes.byref(blob))
+    if code < 0:
+        message = ctypes.create_string_buffer(1024)
+        library.rg_last_error(message, len(message))
+        raise RuntimeError(f"{export}({identifier}) a échoué ({code}) : {message.value.decode('utf-8', 'replace')}")
+    try:
+        return json.loads(ctypes.string_at(blob.data, blob.length).decode("utf-8"))
+    finally:
+        library.rg_content_free(ctypes.byref(blob))
+
+
+def _describe_bench(option, identifier):
+    with tempfile.TemporaryDirectory() as folder:
+        target = os.path.join(folder, "description.json")
+        subprocess.run([BENCH, option, identifier, target, "--content", CONTENT], check=True, cwd=BIN)
+        with open(target, encoding="utf-8") as f:
+            return json.load(f)
+
+
+def _describe(export, option, identifier):
+    try:
+        return _describe_dll(export, identifier)
+    except OSError:   # ctypes indisponible ou DLL non chargeable dans l'éditeur : repli sur le banc
+        return _describe_bench(option, identifier)
+
+
+def describe_stage(stage_id):
+    """Racine piste : version, families, look, underpasses, grass, plants, trackside, ribbons, replacedMaterials."""
+    return _describe("rg_content_describe_stage", "--describe-stage", stage_id)
+
+
+def describe_vehicle(vehicle_id):
+    """Racine véhicule : driverEye, steeringPivot, wheelNodes, groups, paintRoles, targetDimensions, steeringWheelGroup, nodes."""
+    return _describe("rg_content_describe_vehicle", "--describe-vehicle", vehicle_id)
+
+
+def godot_position(iso):
+    """Mètres ISO 8855 (x avant, y gauche, z haut) vers le repère Godot (x droite, y haut, z arrière) de to_unreal."""
+    return (-iso[1], iso[2], -iso[0])

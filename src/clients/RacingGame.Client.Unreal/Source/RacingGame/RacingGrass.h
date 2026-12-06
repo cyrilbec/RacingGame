@@ -52,6 +52,10 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "RacingGame")
 	void SetTuft(UStaticMesh* Mesh);
 
+	/** Rayon, densités pleine et clairsemée (m) et densité lointaine, lus à l'import dans la description de scène (herbe). */
+	UFUNCTION(BlueprintCallable, Category = "RacingGame")
+	void SetLayout(float InRadiusMeters, float InFullDensityMeters, float InSparseDensityMeters, float InFarDensity);
+
 	/** Ajoute les triangles d'un matériau d'herbe (appelé à l'import) ; renvoie le nombre de triangles gardés. */
 	UFUNCTION(BlueprintCallable, Category = "RacingGame")
 	int32 AddSurface(UMaterialInterface* BladeMaterial, const TArray<FVector>& Corners, const TArray<FVector2D>& Uvs);
@@ -75,6 +79,18 @@ private:
 	void Fill(const FIntPoint& Cell, FRacingGrassChunk& Chunk);
 	void Recycle(FRacingGrassChunk& Chunk);
 	UInstancedStaticMeshComponent* Take();
+
+	UPROPERTY()
+	float RadiusMeters = 80.f;
+
+	UPROPERTY()
+	float FullDensityMeters = 9.f;
+
+	UPROPERTY()
+	float ThinDensityMeters = 40.f;
+
+	UPROPERTY()
+	float FarDensity = 0.25f;
 
 	UPROPERTY()
 	TObjectPtr<UStaticMesh> Tuft;

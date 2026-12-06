@@ -434,8 +434,9 @@ def blade_instance(stage, index, entry_of, doc, folder, glb, root):
     return instance, f"{name}:texture" if wanted and texture is None else None
 
 
-def prepare(stage, folder, glb, doc, root, world_matrices, apply, to_unreal):
-    """Avant la carte : (surfaces, manquants), une surface (nom, instance, coins, UV) par matériau d'herbe."""
+def prepare(stage, folder, glb, doc, root, world_matrices, apply, to_unreal, layout):
+    """Avant la carte : (surfaces, manquants, disposition), une surface (nom, instance, coins, UV) par matériau d'herbe.
+    layout : clé grass de la description de scène (rayon, densités), posée sur l'acteur par place."""
     found = grass_materials(doc, folder)
     triangles = collect(glb, doc, found, world_matrices, apply, to_unreal)
     surfaces, missing = [], []
@@ -448,11 +449,11 @@ def prepare(stage, folder, glb, doc, root, world_matrices, apply, to_unreal):
             missing.append(absent)
         if instance is not None:
             surfaces.append((found[index][0], instance, corners, uvs))
-    return surfaces, missing
+    return surfaces, missing, layout
 
 
-def place(actors, surfaces, missing):
-    """Acteur RgGrass de la carte courante."""
+def place(actors, surfaces, missing, layout):
+    """Acteur RgGrass de la carte courante, rayon et densités de la description (GrassLayout)."""
     total, tuft = 0, find_tuft()
     if tuft is None:
         missing = missing + [f"maillage:{TOUFFE}"]
@@ -460,8 +461,10 @@ def place(actors, surfaces, missing):
         actor = actors.spawn_actor_from_class(unreal.RacingGrass, unreal.Vector(0, 0, 0), unreal.Rotator(0, 0, 0))
         actor.set_actor_label("RgGrass")
         actor.set_tuft(tuft)
+        actor.set_layout(layout["radiusMeters"], layout["fullDensityMeters"], layout["sparseDensityMeters"], layout["farDensity"])
         for _, instance, corners, uvs in surfaces:
             total += actor.add_surface(instance, corners, uvs)
-    ground.log(f"herbe materiaux={len(surfaces)} triangles={total} manquants={','.join(missing) or 'aucun'}")
+    ground.log(f"herbe materiaux={len(surfaces)} triangles={total} rayon_m={layout['radiusMeters']} clairseme_m={layout['sparseDensityMeters']} "
+               f"manquants={','.join(missing) or 'aucun'}")
     ground.log(f"herbe noms : {','.join(s[0] for s in surfaces) or 'aucun'}")
     return {"materials": len(surfaces), "triangles": total, "missing": missing}
