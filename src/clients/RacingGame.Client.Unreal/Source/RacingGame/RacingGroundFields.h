@@ -19,8 +19,10 @@ class RACINGGAME_API FRacingGroundFields
 {
 public:
 	// Valeurs publiées par l'hôte (rg_host.h), jamais recopiées.
-	static constexpr int32 GrassTexels = RG_GROUND_FIELD_TEXELS, RutTexels = RG_SOIL_RUT_TEXELS;
-	static constexpr float GrassTexelMeters = RG_GRASS_TEXEL_MILLIMETERS * 0.001f, RutTexelMeters = RG_RUT_TEXEL_MILLIMETERS * 0.001f;
+	static const int32 GrassTexels;
+	static const int32 RutTexels;
+	static const float GrassTexelMeters;
+	static const float RutTexelMeters;
 
 	static bool EffectOn();
 
@@ -34,8 +36,9 @@ public:
 	UTexture2D* Ruts = nullptr;    // PF_G8, 1024 x 1024
 	UTexture2D* Verge = nullptr;   // PF_G8, 512 x 512 : distance au bitume et aux vibreurs (5 m sur 255), kind RG_ROAD_TEXTURE_VERGE
 	bool bHasGrass = false, bHasRuts = false, bHasVerge = false;
-	static constexpr int32 VergeTexels = RG_VERGE_TEXELS;
-	static constexpr float VergeWindowMeters = RG_VERGE_WINDOW_METERS, VergeMaxMeters = RG_VERGE_MAX_METERS;
+	static const int32 VergeTexels;
+	static const float VergeWindowMeters;
+	static const float VergeMaxMeters;
 	/** Fenêtre des bas-côtés (origine X, origine Z, taille, distance maximale codée) ; taille 0 : circuit sans bord de piste ou effet coupé. */
 	FLinearColor VergeWindow() const;
 

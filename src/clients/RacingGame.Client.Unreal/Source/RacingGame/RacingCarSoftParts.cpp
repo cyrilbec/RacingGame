@@ -309,9 +309,9 @@ void FRacingCarKeychain::Present(const rg_keychain_view& View)
 		if (Segment.IsValid()) Segment->SetVisibility(bPublished);
 	if (!bPublished) return;
 	Compute(View, CmPerMeter, LoopToCenterM < View.length_meters * 0.8f ? LoopToCenterM : 0.f, Last);
-	FTransform Plush = Last.Plush;
-	Plush.AddToTranslation(PivotCm);
-	PlushNode->SetRelativeTransform(Plush);
+	FTransform PlushPlaced = Last.Plush;
+	PlushPlaced.AddToTranslation(PivotCm);
+	PlushNode->SetRelativeTransform(PlushPlaced);
 	for (int32 i = 0; i < StringSegments; ++i)
 	{
 		UStaticMeshComponent* Segment = Segments[i].Get();

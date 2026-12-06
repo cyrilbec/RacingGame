@@ -35,7 +35,8 @@ public:
 private:
 	void BindSurfaceMaterials();
 
-	UPROPERTY() TArray<TObjectPtr<UMaterialInstanceDynamic>> BodyMaterials, RimMaterials;
+	UPROPERTY() TArray<TObjectPtr<UMaterialInstanceDynamic>> BodyMaterials;
+	UPROPERTY() TArray<TObjectPtr<UMaterialInstanceDynamic>> RimMaterials;
 	UPROPERTY() TObjectPtr<USceneComponent> Body;
 	UPROPERTY() TObjectPtr<USceneComponent> Hub[4];
 	UPROPERTY() TObjectPtr<USceneComponent> Steering[4];

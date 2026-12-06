@@ -5,6 +5,15 @@
 #include "HAL/IConsoleManager.h"
 #include "Materials/MaterialInstanceDynamic.h"
 
+// Constantes de classe définies hors de la classe exportée (C2487).
+const int32 FRacingGroundFields::GrassTexels = RG_GROUND_FIELD_TEXELS;
+const int32 FRacingGroundFields::RutTexels = RG_SOIL_RUT_TEXELS;
+const float FRacingGroundFields::GrassTexelMeters = RG_GRASS_TEXEL_MILLIMETERS * 0.001f;
+const float FRacingGroundFields::RutTexelMeters = RG_RUT_TEXEL_MILLIMETERS * 0.001f;
+const int32 FRacingGroundFields::VergeTexels = RG_VERGE_TEXELS;
+const float FRacingGroundFields::VergeWindowMeters = RG_VERGE_WINDOW_METERS;
+const float FRacingGroundFields::VergeMaxMeters = RG_VERGE_MAX_METERS;
+
 namespace
 {
 	TAutoConsoleVariable<int32> CVarGroundFields(TEXT("rg.GroundFields"), 1,

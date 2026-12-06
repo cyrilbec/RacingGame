@@ -54,7 +54,8 @@ internal static class FrontiereEntreesScenarios
     {
         Twin(typeof(FreeCameraInput), typeof(FreeCameraCommand), "Op", "A", "B");
         Twin(typeof(ViewerPose), typeof(ViewerCommand));
-        Twin(typeof(CameraAnchors), typeof(AnchorsCommand), "SideMirrorLeft", "SideMirrorRight", "HeadOffset", "HeadPitchDownRad", "HeadRollLeftRad");
+        // KeychainContacts (plan 73) est une commande de trousseau, pas une ancre de caméra.
+        Twin(typeof(CameraAnchors), typeof(AnchorsCommand), "SideMirrorLeft", "SideMirrorRight", "HeadOffset", "HeadPitchDownRad", "HeadRollLeftRad", "KeychainContacts");
         string[] names = Enum.GetNames<HostAction>();
         Require(names.Length == ActionReferences.Length, $"HostAction : {names.Length} valeurs au lieu de {ActionReferences.Length}");
         foreach ((string name, int value) in ActionReferences)

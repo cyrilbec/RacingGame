@@ -692,14 +692,14 @@ void ARacingCarPawn::CreateTiresAndKeychain(const RacingVehicleScene::FScene& Sc
 			int32 Slash = INDEX_NONE;
 			if (Path.FindLastChar(TEXT('/'), Slash)) Path.RightChopInline(Slash + 1);
 			USceneComponent* Node = Path.IsEmpty() ? nullptr : FindNode(Path);
-			if (!Node) UE_LOG(LogRacingHost, Warning, TEXT("RG_CAR pneu %d : noeud '%s' absent de nodes.json, pneu non deforme"), i, *Path);
+			if (!Node) { UE_LOG(LogRacingHost, Warning, TEXT("RG_CAR pneu %d : noeud '%s' absent de nodes.json, pneu non deforme"), i, *Path); }
 			else Tires.Create(this, i, Node);
 		}
 	}
 	FVector Pivot;
 	if (Scene.bKeychain && !Scene.KeychainModel.IsEmpty())
 	{
-		if (!Scene.KeychainPivot(Pivot)) UE_LOG(LogRacingHost, Warning, TEXT("RG_CAR peluche : marqueur Keychain absent de la description de %s"), *VehicleId);
+		if (!Scene.KeychainPivot(Pivot)) { UE_LOG(LogRacingHost, Warning, TEXT("RG_CAR peluche : marqueur Keychain absent de la description de %s"), *VehicleId); }
 		else Keychain.Create(this, Model, VehicleId, Pivot, Origin, 100.0 / Factor);
 	}
 }

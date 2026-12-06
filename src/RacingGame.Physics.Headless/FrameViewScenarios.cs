@@ -18,9 +18,9 @@ internal static class FrameViewScenarios
         RequireSize<BodyMotionView>(28);
         RequireSize<SuspensionHubWheelView>(168);
         RequireSize<SuspensionHubView>(700);
-        RequireSize<TireShapeView>(188);
+        RequireSize<TireShapeView>(192);
         RequireSize<TireEmissionView>(56);
-        RequireSize<TyresView>(1864);
+        RequireSize<TyresView>(1880);
         RequireSize<DashboardView>(124);
         RequireSize<StageView>(44);
         RequireSize<DamageView>(100);
@@ -38,7 +38,7 @@ internal static class FrameViewScenarios
         RequireSize<VehicleSurfaceView>(128);
         RequireSize<HudView>(588);
         RequireSize<DashboardScreenView>(1180);
-        RequireSize<WeatherFxView>(40);
+        RequireSize<WeatherFxView>(44);
         RequireSize<EffectsView>(636);
         RequireSize<FrameView>(24464);
         RequireSize<OpponentExtraView>(64);

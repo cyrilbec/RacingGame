@@ -42,7 +42,8 @@ private:
 	FSlot& NewSlot();
 
 	UPROPERTY() TObjectPtr<UStaticMesh> Sphere;
-	UPROPERTY() TObjectPtr<UMaterialInterface> MarbleMaterial, DebrisMaterial;
+	UPROPERTY() TObjectPtr<UMaterialInterface> MarbleMaterial;
+	UPROPERTY() TObjectPtr<UMaterialInterface> DebrisMaterial;
 	UPROPERTY() TArray<TObjectPtr<UInstancedStaticMeshComponent>> Components;   // tenus pour le ramasse-miettes
 	TMap<int32, int32> Live;       // pavé -> indice de FSlot
 	TArray<FSlot> Slots;
