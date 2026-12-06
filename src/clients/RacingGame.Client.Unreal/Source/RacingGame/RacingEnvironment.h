@@ -16,11 +16,11 @@ class UMaterialParameterCollection;
 class UTexture2D;
 
 /** Etat de meteo lisse, calcule sans rendu (contrat-environnement.md). */
-struct FRacingWeatherState { float Cover = 0.3f; float Excess = 0; float FogDensity = 0.0053f; float Saturation = 1.04f; float Heat = 0; bool bInitialized = false; };
+struct FRacingWeatherState { float Cover = 0.3f; float FogDensity = 0.0053f; float Saturation = 1.04f; float Heat = 0; };
 namespace RacingWeather
 {
-	/** Surcharges NaN = pas de forcage. */
-	void Step(FRacingWeatherState& State, const rg_weather_view& Weather, float CloudOverride, float RainOverride, float HeatOverride, float Dt);
+	/** Applique view.weather_fx (couverture, mirage) et règle brouillard et saturation. Surcharges NaN = pas de forcage. */
+	void Apply(FRacingWeatherState& State, const rg_weather_view& Weather, const rg_weather_fx_view& Fx, float CloudOverride, float RainOverride, float HeatOverride);
 }
 
 /** Eclairage physique du circuit : soleil, atmosphere, ciel, brouillard, exposition. Valeurs : contrat-environnement.md. */
@@ -40,8 +40,8 @@ public:
 
 	/** NaN = pas de forcage. Rangees sans effet avant la meteo. */
 	void SetOverrides(float CloudCover01, float Rain01, float Heat01);
-	/** Intensité de pluie (mm/h) de la dernière image ; une pluie forcée (capture) vaut 50 mm/h à 1. */
-	float GetRainRateMmPerHour() const { return RainRate; }
+	/** Paramètres de pluie de la dernière image (view.weather_fx) ; une pluie forcée (capture) fixe rain_amount01. */
+	const rg_weather_fx_view& GetRainFx() const { return RainFx; }
 	/** « couverture=<Cover> pluie=<rain> brouillard=<densite> chaleur=<Heat> », 3 decimales. */
 	FString Describe() const;
 
@@ -65,9 +65,8 @@ private:
 	/** Dernière direction horizontale unitaire du vent (plan x, y) ; repli 45° (celle des nuages) sans vent. */
 	FVector2D WindDirection = FVector2D(0.70710678, 0.70710678);
 	float LoggedWetness = -1.f;
-	FVector2D CloudOffset = FVector2D::ZeroVector;
 	FRacingWeatherState Weather;
 	float Rain = 0.f;
-	float RainRate = 0.f;
+	rg_weather_fx_view RainFx = {};
 };
 

@@ -19,8 +19,8 @@ struct RACINGGAME_API FRacingCarWaterFilm
 
 	/** Crée les cibles et les instances du pas. Faux (journalisé si le maître manque) : film inactif. */
 	bool Create(UObject* Owner);
-	/** Un pas par image : pluie de l'image, accélération longitudinale lissée déduite de la vitesse. */
-	void Step(UObject* WorldContext, const rg_frame_view& View, float Dt);
+	/** Un pas par image avec les paramètres publiés par l'hôte (view.surface.water_film). */
+	void Step(UObject* WorldContext, const rg_water_film_view& Film);
 	/** Vide les deux cibles (nouveau départ). */
 	void Reset(UObject* WorldContext);
 	/** Cible écrite en dernier ; nullptr si le film est inactif. */
@@ -31,6 +31,4 @@ private:
 	/** Passes[i] écrit Targets[i] et lit l'autre. */
 	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> Passes[2];
 	int32 Write = 0;
-	float PrevSpeedMps = NAN;
-	float LongAccelMps2 = 0.f;
 };

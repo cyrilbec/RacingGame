@@ -647,7 +647,7 @@ void ARacingCarPawn::PushSurfaceState()
 	}
 	for (int32 i = 0; i < DiscMaterials.Num(); ++i)
 	{
-		const FRacingDiscGlow Glow = IsFinite(ForcedDiscTempC) ? FRacingCarSurfaceState::DiscGlow(ForcedDiscTempC) : Surface.Glow[DiscWheels[i]];
+		const FRacingDiscGlow& Glow = Surface.Glow[DiscWheels[i]];
 		DiscMaterials[i]->SetVectorParameterValue(ColorName, Glow.Color);
 		DiscMaterials[i]->SetScalarParameterValue(EnergyName, Glow.Energy * DiscGlowLuminancePerEnergy);
 	}
@@ -782,8 +782,8 @@ void ARacingCarPawn::Present(const rg_frame_view& View, float Dt)
 	SoftParts.Present(View, Dt, Model->GetComponentTransform());
 	if (Damage) Damage->Present(View.damage);
 	Windscreen.Present(this, HostSubsystem ? HostSubsystem->GetWindscreenWater() : nullptr);
-	Surface.Step(View, Dt);
-	WaterFilm.Step(this, View, Dt);
+	Surface.Apply(View.surface);
+	WaterFilm.Step(this, View.surface.water_film);
 	PushSurfaceState();
 
 	// Caméra : pose et champ de vision publiés, sauf forçage (mode capture).
