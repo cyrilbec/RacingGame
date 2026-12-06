@@ -26,6 +26,7 @@ Objectif : la végétation de Long Beach (Californie) et de Road Atlanta (Géorg
 - Prompt 09 : liquidambar construit en tentative 2 (seed 27), 3 variantes dans le budget, hauteur 21,3 à 23,6 m, couronne 6,1 à 6,8 m. Photos non regardées, variantes peu contrastées : à juger en jeu. Non commité : GLB et textures sans .import à collecter au prompt 17.
 - Prompt 10 : caryer construit (seed 32, 3 variantes dans le budget, hauteur 24,7 à 27,3 m, couronne 8,5 à 9,1 m). Morphologie non vérifiée sur photos (sans feuillage) : à juger en jeu. Non commité : GLB et textures sans .import à collecter au prompt 17.
 - Prompt 14 : Road Atlanta passe check_flore (8369 arbres) par remap seul ; place_undergrowth.py non relancé (road_frames.json absent). TYPE_HEIGHT_M complété ; laurel_oak 18, slender_oak 15 et slash_pine 24 sont des estimations, à vérifier. Essai en jeu à faire.
+- Prompt 15 : docs de la flore commitées. verify-quick complet en échec : documentation (24 erreurs, dont 21 dans le README Unreal), suite headless (6 échecs), Godot paquet (fuel-menu, free-camera, center-mirror), Godot replay (stage-replay). Non vérifiés sur main ; signalés, non corrigés, à traiter dans un autre plan. Décision de l'utilisateur : clore malgré les échecs.
 - Prompt 17 : 8 essences intégrées (commit e91c37b7), verify-vegetation vert sur les 4 circuits. remap_trees retirait la clé variant, que le client exige : corrigé, vegetation.json de Daytona, Long Beach et Road Atlanta régénérés. Les GLB restent dans le worktree : sync-assets.ps1 -Collect refuse en worktree, à lancer depuis le dépôt principal.
 - Prompt 13 : Daytona, Sebring et Long Beach passent check_flore.py via la clé remap des configs AC (4168, 6606 et 3851 arbres). Long Beach contient canary_palm, ficus, eucalyptus et jacaranda sans leurs GLB (prompt 17). Essai en jeu à faire.
 - Prompt 07 : pin à encens construit (seed 28 ; seeds 23 à 27 échouent dans _fit_hexagon), 3 variantes dans le budget, hauteur 26,8 à 27,5 m, couronne 4,4 à 5,0 m. Photos non regardées : morphologie à juger en jeu. Non commité : GLB et .import à collecter au prompt 17.
@@ -58,4 +59,4 @@ Objectif : la végétation de Long Beach (Californie) et de Road Atlanta (Géorg
 - [Prompt 13 — Daytona, Sebring et Long Beach](prompt-13.md) — Fait — dépend de 12 — vague 2, parallélisable — essai en jeu
 - [Prompt 14 — Road Atlanta](prompt-14.md) — Fait — dépend de 12 — vague 2, parallélisable — essai en jeu
 - [Prompt 17 — Intégration des essences](prompt-17.md) — Fait — dépend de 03, 04, 05, 06, 07, 08, 09, 10
-- [Prompt 15 — Finalisation](prompt-15.md) — À faire — dépend de 13, 14, 17
+- [Prompt 15 — Finalisation](prompt-15.md) — Fait — échecs signalés, plan clos par l'utilisateur — dépend de 13, 14, 17
