@@ -40,6 +40,7 @@ Objectif : porter Daytona (`sportscar`) à la qualité graphique maximale (pneus
 - Prompt 08 : `replacesMaterials` 6 -> 9 (+ feuillus `laurel_oak` hauteur mini 4 m, + `scrub` 3 m) ; 711 -> 819 arbres (+64 laurel_oak, +44 scrub), les 711 d'origine identiques. Clé `lateCards` dans l'extraction. `treewall_001` à `003` non remplacés (bandes d'horizon). Fragment `vegetation.alphaFloor` 0.25 à concaténer au prompt 12.
 - Prompt 13 : `daytona_horizon.json` (sous-bois `under`, `pines`, `ring` 2500 max, `treeRange` [12, 420]) ; `place_undergrowth.py` gagne `blockedGround` et `ringKeepOutM` (20 m). Essai sans `trackside.json` ni `dressing.json` : à refaire au prompt 12 (sous-bois 1200 buissons, anneau 2500 arbres).
 - Prompt 05 : Daytona = 23 bandes de dents (627,8 m, 618,5 m², stations 673 à 4033, coude max 2,73°, 1 bande en dévers > 10°) ; `kerbs.teethV` accepte un dict matériau -> bandes. `rumble_square` exclu (bosses 3D), `beton` (crosshatch) gardé. Scénario `dents : daytona` ajouté ; ligne `stage:daytona` du scénario `json` à recaler au prompt 12.
+- Prompt 11 : 4187 instances (tribunes 3360, infield 5 grappes, paddock 2 grappes, foule 140, commissaires 5) ; plafond `cap` 650 par tribune montante, 90 par basse. Drapeaux en `p11.materials_look.json` (`flagNodes`). Stands à relire au prompt 12 (hauteurs jugées sur le sol du GLB).
 
 ## Prompts
 
@@ -53,7 +54,7 @@ Objectif : porter Daytona (`sportscar`) à la qualité graphique maximale (pneus
 - [Prompt 08 — Arbres, buissons et palmiers](prompt-08.md) — Fait — dépend de 01 — vague 1, parallélisable
 - [Prompt 09 — Bâtiments, véhicules et mobilier de bord](prompt-09.md) — Fait — dépend de 01 — vague 1, parallélisable
 - [Prompt 10 — Tunnel, passerelles et ouvrages](prompt-10.md) — À faire — dépend de 01 — vague 1, parallélisable
-- [Prompt 11 — Tribunes, public, infield et paddock](prompt-11.md) — À faire — dépend de 01 — vague 1, parallélisable
+- [Prompt 11 — Tribunes, public, infield et paddock](prompt-11.md) — Fait — dépend de 01 — vague 1, parallélisable
 - [Prompt 13 — Lisières, sous-bois et horizon](prompt-13.md) — Fait — dépend de 01 — vague 1, parallélisable
 - [Prompt 12 — Intégration de la vague 1](prompt-12.md) — À faire — dépend de 02, 03, 04, 05, 06, 07, 08, 09, 10, 11, 13
 - [Prompt 14 — Preuves, performance et revue](prompt-14.md) — À faire — dépend de 12
