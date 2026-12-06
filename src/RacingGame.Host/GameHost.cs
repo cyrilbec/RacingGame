@@ -97,6 +97,8 @@ public sealed partial class GameHost : IDisposable
         _store = options.Content.AsContentStore();
         Anchors = CameraAnchors.Default;
         Terrain = stage.Terrain;
+        // Bas-côtés : seulement pour les circuits de style d'herbe 2 (comme le client Godot).
+        _vergePublisher.Configure(RacingGame.Frontend.Scene.GrassLayout.ReadStyle(_store, stageId) == 2 ? stage.Terrain.Triangles : null, _coordinates);
         _camera.GroundHeightIso = GroundHeightIsoAt;
     }
 

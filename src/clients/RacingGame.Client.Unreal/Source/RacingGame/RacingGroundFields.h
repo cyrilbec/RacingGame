@@ -31,7 +31,12 @@ public:
 
 	UTexture2D* Grass = nullptr;   // PF_B8G8R8A8, 512 x 512 ; tenue par l'acteur qui l'appelle (ramasse-miettes)
 	UTexture2D* Ruts = nullptr;    // PF_G8, 1024 x 1024
-	bool bHasGrass = false, bHasRuts = false;
+	UTexture2D* Verge = nullptr;   // PF_G8, 512 x 512 : distance au bitume et aux vibreurs (5 m sur 255), kind RG_ROAD_TEXTURE_VERGE
+	bool bHasGrass = false, bHasRuts = false, bHasVerge = false;
+	static constexpr int32 VergeTexels = 512;
+	static constexpr float VergeWindowMeters = 128.f, VergeMaxMeters = 5.f;
+	/** Fenêtre des bas-côtés (origine X, origine Z, taille, distance maximale codée) ; taille 0 : circuit sans bord de piste ou effet coupé. */
+	FLinearColor VergeWindow() const;
 
 	/** Fenêtres (origine X, origine Z, taille, texel) en mètres Godot ; taille 0 : champ absent ou effet coupé. */
 	FLinearColor GrassWindow() const;
@@ -42,5 +47,7 @@ public:
 private:
 	uint32 GrassSent = 0, RutSent = 0;
 	float GrassSince = 1.f, RutSince = 1.f;
-	FVector2f Origin = FVector2f::ZeroVector;
+	FVector2f Origin = FVector2f::ZeroVector, VergeOrigin = FVector2f::ZeroVector;
+	uint32 VergeSent = 0;
+	float VergeSince = 1.f;
 };

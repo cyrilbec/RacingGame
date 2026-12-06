@@ -218,6 +218,13 @@ float2 world = at;
 """ + maitres.GRASS_DAMAGE_HLSL + """// Brins arrachés avec la terre à nu ; couchés dans le sens du passage, sinon balancés (GrassBlades.gdshader).
 float uprooted = smoothstep(0.1, 0.55 + 0.4 * Seed, bare);
 float size = keep * fade * (1.0 - uprooted);
+""" + maitres.VERGE_DISTANCE_HLSL + """if (VW.z > 0.0)
+{
+    // Bord de piste : aucune touffe dans la bande de terre, herbe rase et usée à côté, plus haute dans les zones vertes.
+    size *= 1.0 - smoothstep(Seed * 0.5 + 0.1, Seed * 0.5 + 0.55, vergeSoil);
+    size *= step(0.12, vd);
+    offset.z *= lerp(0.4, 1.0, vergeWear) * (0.8 + 0.5 * rgf.Noise(at * 0.12 + 11.0));
+}
 offset *= size;
 float lay = damage.x * (0.8 + 0.2 * Seed);
 float2 dirGodot = damage.zw / max(length(damage.zw), 1e-3);
@@ -276,6 +283,8 @@ def build_blade(m):
     # Herbe écrasée de l'hôte (champ global rg_grass_damage côté Godot) ; fenêtre de taille 0 : brins intacts.
     damage_tex = maitres.field_texture(m, "DamageTex", 2600)
     damage_window = maitres.vector4(m, "DamageWindow", (0, 0, 0, 0.08), 2700)
+    verge_tex = maitres.field_texture(m, "VergeTex", 2800)
+    verge_window = maitres.vector4(m, "VergeWindow", (0, 0, 0, 5.0), 2900)
 
     color = rg.custom(m, COULEUR_HLSL, FLOAT3,
                       [("UV", uv, ""), ("GroundU", ground_u, ""), ("GroundV", ground_v, ""), ("Seed", seed, ""), ("RootX", root_x, ""),
@@ -305,7 +314,7 @@ def build_blade(m):
                         ("DX", maitres.wind_param(m, "WindDirX", 1700), ""), ("DY", maitres.wind_param(m, "WindDirY", 1800), ""),
                         ("U", maitres.wind_param(m, "WindU", 1900), ""), ("SX", maitres.wind_param(m, "WindScrollX", 2000), ""),
                         ("SY", maitres.wind_param(m, "WindScrollY", 2100), ""), ("WindOn", maitres.wind_param(m, "WindGrass", 2200), ""),
-                        ("G", damage_tex, ""), ("GW", damage_window, "")]
+                        ("G", damage_tex, ""), ("GW", damage_window, ""), ("V", verge_tex, ""), ("VW", verge_window, "")]
                        + maitres.wake_inputs(m, 2300), x=-900, y=900)
 
     rg.connect_property(wet, "CouleurHumide", unreal.MaterialProperty.MP_BASE_COLOR)
@@ -322,7 +331,7 @@ def build_all():
     m = rg.create_material(MATERIAU, unreal.MaterialDomain.MD_SURFACE, maitres.DOSSIER)
     m.set_editor_property("used_with_instanced_static_meshes", True)
     build_blade(m)
-    return rg.finish(m) and maitres.verify(MATERIAU, ("GroundTexture", "UvScaleOffset", "Tint", "Eye", "Radius", "FarDensity", "DamageTex", "DamageWindow"))
+    return rg.finish(m) and maitres.verify(MATERIAU, ("GroundTexture", "UvScaleOffset", "Tint", "Eye", "Radius", "FarDensity", "DamageTex", "DamageWindow", "VergeTex", "VergeWindow"))
 
 
 # --- Import ----------------------------------------------------------------------------------------------------------

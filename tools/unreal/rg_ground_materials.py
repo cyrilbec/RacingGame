@@ -241,7 +241,60 @@ FIELD_NOISE_HLSL = """struct FRgField
         f = f * f * (3.0 - 2.0 * f);
         return lerp(lerp(Hash(i), Hash(i + float2(1.0, 0.0)), f.x), lerp(Hash(i + float2(0.0, 1.0)), Hash(i + float2(1.0, 1.0)), f.x), f.y);
     }
+    float Fbm(float2 p)
+    {
+        float s = 0.0;
+        float a = 0.5;
+        for (int k = 0; k < 3; k++)
+        {
+            s += a * Noise(p);
+            p = float2(p.x * 1.6 - p.y * 1.2, p.x * 1.2 + p.y * 1.6) + 17.1;
+            a *= 0.5;
+        }
+        return s / 0.875;
+    }
 } rgf;
+"""
+
+# Verge.gdshaderinc : distance au bitume et aux vibreurs (carte V, fenêtre VW = origine X, origine Z, taille, distance maximale codée) ;
+# entrées : world (plan Godot, m). Sorties : vd (m, 99 hors carte), vergeSoil (poids de la bande de terre), vergeWear (usure de l'herbe, 0 près de la piste).
+# Fenêtre de taille 0 (circuit sans bord de piste) : vd = 99, vergeSoil = 0, vergeWear = 1.
+VERGE_DISTANCE_HLSL = """float vd = 99.0;
+float vergeSoil = 0.0;
+float vergeWear = 1.0;
+if (VW.z > 0.0)
+{
+    float2 uvv = (world - VW.xy) / VW.z;
+    if (uvv.x >= 0.0 && uvv.y >= 0.0 && uvv.x <= 1.0 && uvv.y <= 1.0) vd = Texture2DSampleLevel(V, VSampler, uvv, 0).r * VW.w;
+    float reach = 0.2 + 0.75 * rgf.Noise(world * 0.8 + 5.0) + 0.3 * rgf.Noise(world * 3.7);
+    vergeSoil = vd > 2.4 ? 0.0 : 1.0 - smoothstep(reach * 0.3, reach * 1.2 + 0.12, vd);
+    vergeWear = smoothstep(0.3, 2.2 + 3.0 * rgf.Noise(world * 0.8), vd);
+}
+"""
+
+# verge_ground : macro-variations, usure puis bande de terre sur la couleur col (linéaire ; les teintes de Godot converties).
+VERGE_GROUND_HLSL = """if (VW.z > 0.0)
+{
+    float wide = rgf.Fbm(world * 0.035);
+    float patches = rgf.Noise(world * 0.22 + 31.0) * 0.65 + rgf.Noise(world * 0.51 + 7.0) * 0.35;
+    float dry = smoothstep(0.46, 0.66, wide * 0.7 + patches * 0.3);
+    float lush = smoothstep(0.46, 0.66, (1.0 - wide) * 0.7 + (1.0 - patches) * 0.3);
+    float luma0 = dot(col, float3(0.299, 0.587, 0.114));
+    col = lerp(col, float3(1.55, 1.2, 0.55) * luma0, dry * 0.75);
+    col = lerp(col, col * float3(0.7, 1.1, 0.62), lush * 0.7);
+    col *= 0.8 + 0.4 * (rgf.Noise(world * 2.7 + 5.0) * 0.6 + rgf.Noise(world * 7.9) * 0.4);
+    float luma1 = dot(col, float3(0.299, 0.587, 0.114));
+    col = lerp(float3(1.4, 1.15, 0.6) * luma1 * 0.95, col, vergeWear * 0.5 + 0.5);
+    if (vergeSoil > 0.0)
+    {
+        float vgrain = rgf.Noise(world * 38.0);
+        float vfine = rgf.Noise(world * 120.0);
+        float3 vsoil = float3(0.0546, 0.0331, 0.0168) * (0.62 + 0.7 * vgrain) * (0.8 + 0.4 * vfine);
+        float pebble = smoothstep(0.7, 0.85, rgf.Noise(world * 62.0 + 3.0));
+        vsoil = lerp(vsoil, float3(0.214, 0.18, 0.133) * (0.7 + 0.5 * vfine), pebble * 0.65);
+        col = lerp(col, vsoil, vergeSoil * 0.95);
+    }
+}
 """
 
 # GrassCommon.gdshaderinc : grass_damage et grass_bare ; renvoie (couchée, arrachée, directionX, directionZ) en repère Godot.
@@ -281,6 +334,8 @@ def build_ground_simple(m):
     grass_window = vector4(m, "GroundGrassWindow", (0, 0, 0, 0.08), 2100)
     rut_tex = field_texture(m, "GroundRutTex", 2300)
     rut_window = vector4(m, "GroundRutWindow", (0, 0, 0, 0.04), 2400)
+    verge_tex = field_texture(m, "GroundVergeTex", 2700)
+    verge_window = vector4(m, "GroundVergeWindow", (0, 0, 0, 5.0), 2800)
     position = rg.add(m, unreal.MaterialExpressionWorldPosition, -1700, 2600)
     position.set_editor_property("world_position_shader_offset", unreal.WorldPositionIncludedOffsets.WPT_EXCLUDE_ALL_SHADER_OFFSETS)
 
@@ -288,7 +343,7 @@ def build_ground_simple(m):
     fields = rg.custom(m, FIELD_NOISE_HLSL + """float2 world = float2(P.y, -P.x) * 0.01;
 """ + GRASS_DAMAGE_HLSL + """float crush = damage.x * (1.0 - bare);
 float3 col = C;
-col = lerp(col, col * float3(1.08, 1.0, 0.72), crush);
+""" + VERGE_DISTANCE_HLSL + VERGE_GROUND_HLSL + """col = lerp(col, col * float3(1.08, 1.0, 0.72), crush);
 col *= 1.0 - crush * 0.24;
 float grain = rgf.Noise(world * 35.0);
 float3 soil = float3(0.0646, 0.0409, 0.0225) * (0.65 + 0.7 * grain) * (0.82 + 0.36 * rgf.Noise(world * 110.0));
@@ -304,9 +359,9 @@ if (RW.z > 0.0)
 }
 float disturbed = saturate(-rut * 25.0);
 col = lerp(col, col * float3(0.736, 0.704, 0.678), disturbed);
-return float4(col, max(bare * 0.92, disturbed));""", FLOAT4,
+return float4(col, max(max(bare * 0.92, disturbed), vergeSoil * 0.8));""", FLOAT4,
                      [("C", color, ""), ("P", position, ""), ("G", grass_tex, ""), ("GW", grass_window, ""), ("R", rut_tex, ""),
-                      ("RW", rut_window, ""), ("Wet", wetness, "")], x=-300, y=2000)
+                      ("RW", rut_window, ""), ("Wet", wetness, ""), ("V", verge_tex, ""), ("VW", verge_window, "")], x=-300, y=2000)
     rgb = rg.add(m, unreal.MaterialExpressionComponentMask, -100, 2000)
     for canal, valeur in (("r", True), ("g", True), ("b", True), ("a", False)):
         rgb.set_editor_property(canal, valeur)
@@ -501,7 +556,7 @@ def build_foliage(m):
 MAITRES = (
     ("M_RgMultilayer", build_multilayer, ("Mask", "LayerR", "LayerG", "LayerB", "LayerA", "BaseTex", "DetailNormal", "LayerEnabled", "LayerTile")),
     ("M_RgGroundSimple", build_ground_simple, ("BaseColorTexture", "NormalTexture", "BaseColor", "UvScaleOffset", "RoughnessFactor",
-                                              "GroundGrassTex", "GroundGrassWindow", "GroundRutTex", "GroundRutWindow")),
+                                              "GroundGrassTex", "GroundGrassWindow", "GroundRutTex", "GroundRutWindow", "GroundVergeTex", "GroundVergeWindow")),
     ("M_RgFoliage", build_foliage, ("BaseColorTexture", "NormalTexture", "BaseColor", "UvScaleOffset", "BacklightScale", "VertexAO", "TreeHeight")),
     ("M_RgBark", build_bark, ("BaseColorTexture", "NormalTexture", "BaseColor", "UvScaleOffset", "VertexAO", "TreeHeight")),
 )

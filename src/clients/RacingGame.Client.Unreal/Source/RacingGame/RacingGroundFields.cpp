@@ -94,6 +94,37 @@ void FRacingGroundFields::Update(const URacingHostSubsystem& Host, const rg_fram
 			bChanged = true;
 		}
 	}
+	// Bas-côtés : état (12 octets : origine X, origine Y, révision), puis la carte quand la révision change.
+	VergeSince += RealDt;
+	if (VergeSince >= MinSendIntervalS)
+	{
+		VergeSince = 0.f;
+		TArray<uint8> State;
+		if (Host.CopyRoadTexture(RG_ROAD_TEXTURE_VERGE_STATE, State) == 12)
+		{
+			float Ox, Oy;
+			uint32 Revision;
+			FMemory::Memcpy(&Ox, State.GetData(), 4);
+			FMemory::Memcpy(&Oy, State.GetData() + 4, 4);
+			FMemory::Memcpy(&Revision, State.GetData() + 8, 4);
+			if (Revision != 0 && Revision != VergeSent)
+			{
+				TArray<uint8> Raw;
+				const int32 Pixels = VergeTexels * VergeTexels;
+				if (Host.CopyRoadTexture(RG_ROAD_TEXTURE_VERGE, Raw) == Pixels)
+				{
+					if (!Verge) Verge = CreateField(VergeTexels, PF_G8);
+					uint8* Copy = static_cast<uint8*>(FMemory::Malloc(static_cast<SIZE_T>(Pixels)));
+					FMemory::Memcpy(Copy, Raw.GetData(), Pixels);
+					Upload(Verge, Copy, VergeTexels, 1);
+					VergeSent = Revision;
+					VergeOrigin = FVector2f(Ox, Oy);
+					bHasVerge = true;
+					bChanged = true;
+				}
+			}
+		}
+	}
 	// Comme Godot : l'origine est reprise quand une texture est relue (les deux fenêtres partagent la même origine).
 	if (bChanged) Origin = FVector2f(Effects.ground_field_origin_meters.x, Effects.ground_field_origin_meters.y);
 }
@@ -110,9 +141,16 @@ FLinearColor FRacingGroundFields::RutWindow() const
 		: FLinearColor(0.f, 0.f, 0.f, RutTexelMeters);
 }
 
+FLinearColor FRacingGroundFields::VergeWindow() const
+{
+	return bHasVerge && Verge && EffectOn() ? FLinearColor(VergeOrigin.X, VergeOrigin.Y, VergeWindowMeters, VergeMaxMeters) : FLinearColor(0.f, 0.f, 0.f, VergeMaxMeters);
+}
+
 void FRacingGroundFields::Apply(UMaterialInstanceDynamic* Material, bool bGround) const
 {
 	if (!Material) return;
+	if (Verge) Material->SetTextureParameterValue(bGround ? TEXT("GroundVergeTex") : TEXT("VergeTex"), Verge);
+	Material->SetVectorParameterValue(bGround ? TEXT("GroundVergeWindow") : TEXT("VergeWindow"), VergeWindow());
 	if (Grass) Material->SetTextureParameterValue(bGround ? TEXT("GroundGrassTex") : TEXT("DamageTex"), Grass);
 	Material->SetVectorParameterValue(bGround ? TEXT("GroundGrassWindow") : TEXT("DamageWindow"), GrassWindow());
 	if (!bGround) return;

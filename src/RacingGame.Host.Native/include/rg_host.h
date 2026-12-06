@@ -134,6 +134,8 @@ _Static_assert(sizeof(rg_session_info) == 200, "rg_session_info");
 #define RG_ROAD_TEXTURE_WATER  1   /* R8 : octet v, profondeur h = 0,005 * (v / 255)^2 m */
 #define RG_ROAD_TEXTURE_GRASS_DAMAGE 2   /* RGBA8 512 x 512 : couchee, arrachee, direction X et Z (128 = 0) ; API 16 */
 #define RG_ROAD_TEXTURE_SOIL_RUTS    3   /* R8 : ornieres ; API 16 */
+#define RG_ROAD_TEXTURE_VERGE        4   /* R8 512 x 512 : distance au bitume et aux vibreurs, 5 m sur 255, fenetre de 128 m ; 0 octet sans carte (ajout sans changement d'API) */
+#define RG_ROAD_TEXTURE_VERGE_STATE  5   /* 12 octets : float origine X, float origine Y (m, plan du sol du moteur), uint32 revision (0 = pas de carte) */
 
 #define RG_TEXTURE_R8   0          /* = HostTextureFormat.R8 */
 #define RG_TEXTURE_RGB8 1          /* = HostTextureFormat.Rgb8 */
