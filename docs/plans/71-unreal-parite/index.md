@@ -2,7 +2,7 @@
 
 Orchestrateur : Haiku, thinking low
 
-Objectif : le client Unreal atteint le niveau de Godot fonction par fonction (HUD FFB, suspensions, écrans amg et generic, pneus, porte-clés, sol, bord de piste, rubans, abri de pluie, vue, adversaires), sur des données publiées par l'hôte (FrameView 12, API 16).
+Objectif : le client Unreal atteint le niveau de Godot fonction par fonction (HUD FFB, suspensions, écrans amg et generic, pneus, porte-clés, sol, bord de piste, rubans, abri de pluie, vue, adversaires), sur des données publiées par l'hôte (FrameView 12, API 16 ; FrameView 13 et API 17 après le complément des prompts 11 à 13).
 
 ## Prompt de lancement (à coller dans une nouvelle session)
 
@@ -18,7 +18,8 @@ Objectif : le client Unreal atteint le niveau de Godot fonction par fonction (HU
 ## Campagne 68-72 (précisions du 6 décembre 2026)
 
 - Ordre : 68 et 69 en parallèle (fichiers distincts), 68 intégré le premier ; 70 après 68 ; 71 après 69 et 70 ; 72 après 71.
-- Versions d'API réservées, non réattribuables : v14 plan 68, v15 plan 69, v16 plan 71 ; le plan 70 n'en change pas.
+- Versions d'API réservées, non réattribuables : v14 plan 68, v15 plan 69, v16 et v17 plan 71 (v17 : complément de contrat natif, prompt 11) ; le plan 76 passe à v18 ; le plan 70 n'en change pas.
+- Complément de contrat natif (prompts 11 à 13) : exécuté avant le prompt 05, qui est `Bloqué (contrat)` sans lui ; ordre 11 → 12 → 13 puis 05. Godot et Unreal passent par la même interface : Godot lit les nouveaux champs quand il affiche la fonction ; sinon exception transitoire « plan 73 » (`Keychain.LengthMeters`), demandée à l'utilisateur avant le prompt 11, jamais ajoutée seul.
 - « Branche de campagne » : la branche d'intégration où les plans 68 à 72 s'intègrent (pas `main`). Tout préalable « rebase » vise elle ; la condition de version (`RG_API_VERSION`, `FrameView.CurrentVersion`) se vérifie sur elle.
 - Une seule instance d'Unreal à la fois dans toute la campagne : les prompts Unreal des plans 69, 70 et 71 ne tournent jamais en parallèle entre eux.
 - Hors périmètre : FMOD Studio sous Unreal, shaders communs, rendu hors ligne de rejeu sous Godot.
@@ -28,12 +29,13 @@ Objectif : le client Unreal atteint le niveau de Godot fonction par fonction (HU
 
 - [contrat-publication.md](contrat-publication.md) : données nouvelles publiées par l'hôte, versions.
 - [contrat-portage.md](contrat-portage.md) : fonction par fonction, source Godot, données, cible Unreal.
+- [contrat-complement.md](contrat-complement.md) : complément du contrat natif (FrameView 13, API 17) : géométrie des pneus, rayon de jante, longueur du porte-clés, échantillon FFB complet.
 
 ## Acquis
 
 - Prompt 01 : FrameView 12 (DriverMotionView, ViewSettingsView, KeychainView, OpponentExtras surface seule, CameraSheltered01), API 16 (32 exports, rg_host_copy_ffb_telemetry vide), 5 scénarios en échec sur valeur ; peluche = état du pendule ; assertion kind 2 devient kind 4.
 - Prompt 02 : l'hôte publie pilote, vue, rétroviseurs, peluche, abri de pluie, télémétrie FFB et champs au sol ; Godot lit Driver, ViewMotionPercent et CameraSheltered01 ; PendingPlan71 remplacée par 21 exceptions transitoires « plan 73 » (Keychain, OpponentExtras, View.Mirrors) ; scénario d'abri recâblé par FrameInputs.Shelters (autorisé).
-- Prompt 03 : HUD Unreal (panneau FFB et graphe, vue des suspensions, bandeau de rejeu) ; rg_host_copy_ffb_telemetry lié ; écart : rg_ffb_sample sans horodatage, saturation, statut ni couple mesuré (graphe par échantillon, sans pourcentage de saturation) : champs à ajouter au contrat hôte (nouvelle version d'API, à traiter hors plan 71).
+- Prompt 03 : HUD Unreal (panneau FFB et graphe, vue des suspensions, bandeau de rejeu) ; rg_host_copy_ffb_telemetry lié ; écart : rg_ffb_sample sans horodatage, saturation, statut ni couple mesuré (graphe par échantillon, sans pourcentage de saturation) : champs ajoutés par le complément v17 (prompts 11 et 12).
 - Prompt 04 : mises en page amg et generic de l'écran de bord tracées par Unreal depuis view.dash_screen ; écart : largeur maximale du texte Godot non appliquée.
 
 ## Prompts
@@ -42,9 +44,12 @@ Objectif : le client Unreal atteint le niveau de Godot fonction par fonction (HU
 - [Prompt 02 — L'hôte publie, Godot lit](prompt-02.md) — Fait — dépend de 01 — essai en jeu
 - [Prompt 03 — HUD Unreal : télémétrie FFB, suspensions, rejeu](prompt-03.md) — Fait — dépend de 02 — essai en jeu
 - [Prompt 04 — Écrans amg et generic](prompt-04.md) — Fait — dépend de 02 — essai en jeu
-- [Prompt 05 — Déformation des pneus et porte-clés](prompt-05.md) — À faire — dépend de 02 — essai en jeu
+- [Prompt 11 — Complément de contrat natif (API v17)](prompt-11.md) — À faire — dépend de 02
+- [Prompt 12 — Liaison Unreal et HUD FFB du complément v17](prompt-12.md) — À faire — dépend de 11, 03 — essai en jeu
+- [Prompt 13 — Import de la peluche sous Unreal](prompt-13.md) — À faire — dépend de 12
+- [Prompt 05 — Déformation des pneus et porte-clés](prompt-05.md) — À faire — dépend de 02, 13 — essai en jeu
 - [Prompt 06 — Herbe écrasée, ornières et bas-côtés](prompt-06.md) — À faire — dépend de 02 — essai en jeu
 - [Prompt 07 — Bord de piste, débris, rubans, abri de pluie](prompt-07.md) — À faire — dépend de 02 — essai en jeu
 - [Prompt 08 — Tête, mouvements de vue et rétroviseurs](prompt-08.md) — À faire — dépend de 02 — essai en jeu
 - [Prompt 09 — Adversaires : surface et dégâts](prompt-09.md) — À faire — dépend de 02 — essai en jeu
-- [Prompt 10 — Finalisation](prompt-10.md) — À faire — dépend de 03, 04, 05, 06, 07, 08, 09
+- [Prompt 10 — Finalisation](prompt-10.md) — À faire — dépend de 03, 04, 05, 06, 07, 08, 09, 11, 12, 13
