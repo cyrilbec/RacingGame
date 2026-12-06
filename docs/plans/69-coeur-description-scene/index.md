@@ -34,13 +34,14 @@ Objectif : une seule copie des règles de la scène statique (matériaux, aspect
 - Prompt 01 : types vides de Frontend/Scene et de Host (SceneInfo, SessionInfo.StageScene, VehicleInfo.Scene) ; 3 scénarios « frontière : équivalence scène » en échec par NotImplementedException ; Classify renvoie SurfaceFamily?, Hash uint + Unit, HashChunk avec bornes.
 - Prompt 02 : SurfaceFamilyRules, StageLookSettings, Underpass (Max 16), RibbonLayout et VergeMap.Build(ReadOnlySpan<float>, Vector2) implémentés ; SceneJson (internal) lit le JSON via IContentStore (stages/<id>/<fichier>) et convertit en ISO ; VergeMap sans scénario d'équivalence.
 - Prompt 03 : ScatterHash, GrassLayout.Default, VegetationLayout.Read (6606 plantes Sebring), TracksideLayout.Read (57423), StageSceneDescription.Describe ; GlbInfo (internal) lit le JSON des GLB ; TracksideInstance.Cell = (cellX<<16)|(cellZ&0xFFFF), gagne ScaleXyz et Tint ; lodMeters par objet non repris (constantes 30 et 90 m seules).
+- Prompt 04 : TscnReader et VehicleSceneDescription (œil, pivot, rôles de matériaux, peinture) ; SessionInfo.StageScene et VehicleInfo.Scene remplis par SessionInfoBuilder (adversaires compris, null si contenu illisible).
 
 ## Prompts
 
 - [Prompt 01 — Types vides et scénarios d'équivalence](prompt-01.md) — Fait
 - [Prompt 02 — Matériaux, aspect, passages couverts, rubans](prompt-02.md) — Fait — dépend de 01
 - [Prompt 03 — Placement : hachage, herbe, végétation, bord de piste](prompt-03.md) — Fait — dépend de 02
-- [Prompt 04 — Description du véhicule et copie dans l'hôte](prompt-04.md) — À faire — dépend de 03
+- [Prompt 04 — Description du véhicule et copie dans l'hôte](prompt-04.md) — Fait — dépend de 03
 - [Prompt 05 — Exports de description (API C version 15)](prompt-05.md) — À faire — dépend de 04
 - [Prompt 06 — Godot lit la description](prompt-06.md) — À faire — dépend de 04
 - [Prompt 07 — Import Unreal par la DLL, fin de RacingTscn](prompt-07.md) — À faire — dépend de 05 — essai en jeu
