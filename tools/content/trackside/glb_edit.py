@@ -23,6 +23,12 @@ def restore(gltf, extras):
         del meshes[int(mesh_key)]["primitives"][-count:]
     for record in sorted(extras["removed"], key=lambda r: (r["mesh"], r["position"])):
         meshes[record["mesh"]]["primitives"].insert(record["position"], record["primitive"])
+    for record in extras.get("detached", []):
+        node = gltf["nodes"][record["node"]]
+        items = list(node.items())
+        items.insert(record["position"], ("mesh", record["mesh"]))
+        node.clear()
+        node.update(items)  # ordre des clés d'origine : mêmes octets après restauration
     for record in extras["modified"]:
         primitive = meshes[record["mesh"]]["primitives"][record["prim"]]
         if record["indices"] is None:
@@ -113,7 +119,17 @@ class Edits:
                 continue
             extras["modified"].append({"mesh": mesh, "prim": prim, "indices": primitive.get("indices")})
             primitive["indices"] = writer.add(keep.reshape(-1).astype(np.uint32), "SCALAR", 5125, 34963)
-        for mesh, prim in sorted(emptied, reverse=True):
+        # Maillage entièrement vidé sans ajout : un glTF n'admet pas `primitives` vide, ses nœuds perdent leur maillage.
+        added = {a[0] for a in self.additions}
+        count = {}
+        for mesh, _ in emptied:
+            count[mesh] = count.get(mesh, 0) + 1
+        whole = {m for m, n in count.items() if n == len(gltf["meshes"][m]["primitives"]) and m not in added}
+        for index, node in enumerate(gltf.get("nodes", [])):
+            if node.get("mesh") in whole:
+                extras.setdefault("detached", []).append({"node": index, "position": list(node).index("mesh"), "mesh": node.pop("mesh")})
+        stats["primitivesEmptied"] += sum(count[m] for m in whole)
+        for mesh, prim in sorted((e for e in emptied if e[0] not in whole), reverse=True):
             primitives = gltf["meshes"][mesh]["primitives"]
             extras["removed"].append({"mesh": mesh, "position": prim, "primitive": primitives.pop(prim)})
             stats["primitivesEmptied"] += 1

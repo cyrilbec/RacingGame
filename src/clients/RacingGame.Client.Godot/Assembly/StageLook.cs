@@ -6,11 +6,12 @@ using RacingGame.Client.Godot.Track;
 namespace RacingGame.Client.Godot;
 
 /// <summary>
-/// Clé facultative <c>look</c> de <c>materials_look.json</c> : <c>{"exposure":1.1,"ssaoIntensity":1.4,"contactShadows":0.6}</c>.
+/// Clé facultative <c>look</c> de <c>materials_look.json</c> : <c>{"exposure":1.1,"ssaoIntensity":1.4,"contactShadows":0.6,"shadowAtlasHaut":4096}</c>.
 /// Lue au chargement du circuit (<see cref="Load"/>), appliquée à l'environnement par <see cref="Apply"/>. Absente : rien ne change.
 /// <c>contactShadows</c> (0 à 1) resserre le rayon de l'occlusion ambiante et la rend plus nette (ombres de contact sous objets, véhicules, pneus).
+/// <c>shadowAtlasHaut</c> (4096 à 8192) : atlas des ombres du soleil en préréglage Haut seul, pour un circuit trop coûteux.
 /// </summary>
-internal sealed record StageLook(float? Exposure, float? SsaoIntensity, float ContactShadows)
+internal sealed record StageLook(float? Exposure, float? SsaoIntensity, float ContactShadows, int? ShadowAtlasHigh)
 {
     internal static StageLook? Current { get; private set; }
 
@@ -26,7 +27,8 @@ internal sealed record StageLook(float? Exposure, float? SsaoIntensity, float Co
             if (!root.TryGetProperty("look", out JsonElement look) || look.ValueKind != JsonValueKind.Object) return;
             float? Read(string name, float min, float max) =>
                 look.TryGetProperty(name, out JsonElement v) ? Math.Clamp(v.GetSingle(), min, max) : null;
-            Current = new StageLook(Read("exposure", 0.5f, 3f), Read("ssaoIntensity", 0f, 4f), Read("contactShadows", 0f, 1f) ?? 0f);
+            Current = new StageLook(Read("exposure", 0.5f, 3f), Read("ssaoIntensity", 0f, 4f), Read("contactShadows", 0f, 1f) ?? 0f,
+                (int?)Read("shadowAtlasHaut", 4096f, 8192f));
         }
         catch (Exception ex) when (ex is JsonException or InvalidOperationException or FormatException)
         {
@@ -49,5 +51,7 @@ internal sealed record StageLook(float? Exposure, float? SsaoIntensity, float Co
         }
         if (RenderQualitySettings.Current == RenderQuality.Ultra)
             env.SsrMaxSteps = 192;
+        if (RenderQualitySettings.Current == RenderQuality.Haut && look.ShadowAtlasHigh is { } atlas)
+            RenderingServer.DirectionalShadowAtlasSetSize(atlas, false);
     }
 }

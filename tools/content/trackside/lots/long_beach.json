@@ -1,0 +1,31 @@
+{
+  "stage": "long_beach",
+  "stationStart": 0,
+  "stationEnd": 3192,
+  "pitchMeters": 0.3,
+  "heightMeters": 0.006,
+  "kerbs": {
+    "material": "ac_ml_43",
+    "teethV": null,
+    "axis": "component",
+    "plainV": 0.5
+  },
+  "palms": {
+    "trunks": ["PalmTrunk", "PalmTrunk.014", "VEG_Tree_Palm_A_001_Bark_D"],
+    "crowns": ["Tree_Palm_G_001_a.001", "Tree_Palm_G_001_a.018", "VEG_Tree_Palm_Top_001_Leaves.001", "VEG_TreePalm_A_001_Leaf_D", "VEG_TreePalm_A_002_Leaf_D"],
+    "sabalBelowM": 11.0,
+    "attachM": 5.0
+  },
+  "objects": {
+    "stationStart": 500,
+    "stationEnd": 2850,
+    "families": {
+      "TIRES": "tyres",
+      "BARR_LB_CATCHFENCE_001_DIFF": "pole",
+      "OBJ_LB_FIREHYDRANT_001_DIFF": "hydrant",
+      "OBJ_SECA_LIGHTPOLEA_DIFF": "street_lamp",
+      "OBJ_SECA_LIGHTPOLEB_DIFF": "street_lamp",
+      "OBJ_LB_LIGHTPOLEB_DIFF": "traffic_light"
+    }
+  }
+}

@@ -49,7 +49,8 @@ internal sealed partial class VegetationField : Node3D
     }
 
     private readonly List<Group> _groups = [];
-    private readonly float[] _distances = RenderQualitySettings.VegetationLodDistances;
+    private float[] _distances = RenderQualitySettings.VegetationLodDistances;
+    private int _shadowLod = RenderQualitySettings.VegetationShadowLod;
     private readonly Dictionary<string, int> _counts = new() { ["lod0"] = 0, ["lod1"] = 0, ["lod2"] = 0, ["imp"] = 0, ["caches"] = 0 };
     private float _clock = UpdateSeconds;
     private Vector3 _lastEye = new(float.NaN, 0f, 0f);
@@ -82,7 +83,9 @@ internal sealed partial class VegetationField : Node3D
         MaskCards(visual, replaced);
 
         VegetationField field = new();
+        field.ReadHighTuning(packageDirectory);
         field.Build(root.GetProperty("trees"), Library);
+        field.SetAlphaFloor(ReadAlphaFloor(packageDirectory));
         visual.AddChild(field);
         GD.Print($"VEGETATION {packageDirectory.TrimEnd('/').GetFile()} arbres={field.TreeCount} noeuds={field.MultiMeshCount}");
         return field;
@@ -144,7 +147,6 @@ internal sealed partial class VegetationField : Node3D
             list.Add(new TreeData(foot, Mathf.DegToRad(tree.GetProperty("yawDeg").GetSingle()), scale, model.CrownRadiusM * scale));
         }
 
-        int shadowLod = RenderQualitySettings.VegetationShadowLod;
         foreach (((string species, int variant), List<TreeData> list) in byVariant)
         {
             Model model = models[(species, variant)]!;
@@ -169,7 +171,7 @@ internal sealed partial class VegetationField : Node3D
                 MultiMeshInstance3D node = new()
                 {
                     Name = $"{species}_v{variant}_{LevelNames[level]}", Multimesh = multimesh, Layers = GrassBlades.RenderLayer,
-                    CastShadow = level <= shadowLod && level < Impostor ? GeometryInstance3D.ShadowCastingSetting.On : GeometryInstance3D.ShadowCastingSetting.Off,
+                    CastShadow = level <= _shadowLod && level < Impostor ? GeometryInstance3D.ShadowCastingSetting.On : GeometryInstance3D.ShadowCastingSetting.Off,
                     CustomAabb = new Aabb(new Vector3(-4000f, -200f, -4000f), new Vector3(8000f, 600f, 8000f))
                 };
                 group.Nodes[level] = node;

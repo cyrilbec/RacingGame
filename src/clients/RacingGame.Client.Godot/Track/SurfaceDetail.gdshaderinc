@@ -53,6 +53,17 @@ uniform float family_porosity = 1.0;          // sensibilité à la pluie
 uniform float family_streak = 0.0;            // coulures et salissures verticales (0 : aucune)
 uniform vec4 family_rough_curve = vec4(0.95, 0.35, 0.55, 0.95);   // rugosité de base = clamp(a - b * lum, lo, hi)
 
+// Murs béton (clé walls de materials_look.json ; tout à 0 : sans effet).
+uniform float wall_albedo_max = 0.0;          // luminance linéaire vers laquelle le blanc est ramené (0 : inchangé)
+uniform float wall_joint_spacing = 0.0;       // m entre joints de blocs (0 : mur non traité)
+uniform float wall_top = 1.05;                // m au-dessus du sol : arête écaillée
+uniform float wall_wear = 1.0;                // force des éclats, coulures de joint, traces
+uniform sampler2D wall_ground : filter_linear, repeat_disable;   // altitude de la chaussée voisine (m)
+uniform vec4 wall_ground_rect = vec4(0.0);    // x, z mini ; inverses de l'étendue en x et z (0 : pas de traces à hauteur de roue)
+
+const float WALL_ALBEDO_KNEE = 0.2;
+const float WALL_JOINT_HALF_WIDTH = 0.008;    // m
+
 const float SURFACE_GRAIN_EXPONENT = 0.6;
 const vec2 SURFACE_RATIO_RANGE = vec2(0.7, 1.4);
 const float SURFACE_MARK_LUM = 0.7;           // au-dessus : marquage ou publicité, la base reste à 80 %
@@ -123,9 +134,78 @@ void surface_family_read(vec2 uv, vec2 dx, vec2 dy, out vec3 color, out float ro
 	}
 }
 
+// Bande [lo, hi] à bords adoucis.
+float surface_band(float x, float lo, float hi, float soft) {
+	return smoothstep(lo - soft, lo + soft, x) * (1.0 - smoothstep(hi - soft, hi + soft, x));
+}
+
+// Mur béton : joints, éclats des arêtes, coulures sous les joints, traces de pneus et de peinture à hauteur de roue.
+// face : normale géométrique monde ; stable sur une facette, contrairement à la normale lissée.
+void surface_wall_detail(vec3 pos, vec3 face, inout vec3 albedo, inout float roughness) {
+	float vertical = 1.0 - smoothstep(0.3, 0.7, abs(face.y));
+	// Coordonnée le long du mur : axe monde dominant, sans dérive dans les courbes.
+	float along = abs(face.x) > abs(face.z) ? pos.z : pos.x;
+	float footprint = max(length(fwidth(pos)), 1e-4);
+	float near = 1.0 - smoothstep(0.03, 0.12, footprint);
+	float cell = along / wall_joint_spacing;
+	float joint_dist = abs(cell - floor(cell + 0.5)) * wall_joint_spacing;
+	float joint = (1.0 - smoothstep(WALL_JOINT_HALF_WIDTH, WALL_JOINT_HALF_WIDTH + footprint, joint_dist))
+		* min(1.0, 2.0 * WALL_JOINT_HALF_WIDTH / footprint);
+	// Ton propre à chaque bloc.
+	albedo *= 1.0 + 0.14 * (surface_hash21(vec2(floor(cell), 3.7)) - 0.5);
+
+	bool grounded = wall_ground_rect.z > 0.0;
+	float h = 0.0;
+	if (grounded) {
+		h = pos.y - textureLod(wall_ground, (pos.xz - wall_ground_rect.xy) * wall_ground_rect.zw, 0.0).r;
+		grounded = h > -0.5 && h < 4.0;
+	}
+
+	// Éclats : le long des joints et de l'arête haute, béton frais plus clair au creux plus sombre.
+	float edge = 1.0 - smoothstep(0.01, 0.07, joint_dist);
+	if (grounded) edge = max(edge, surface_band(h, wall_top - 0.07, wall_top + 0.03, 0.02));
+	float chip_noise = surface_value_noise(vec2(along * 23.0, pos.y * 27.0)) * 0.65 + surface_value_noise(vec2(along * 61.0 + 4.0, pos.y * 53.0)) * 0.35;
+	float chip = edge * smoothstep(0.58, 0.68, chip_noise) * near * wall_wear;
+	albedo *= mix(1.0, mix(0.55, 1.25, smoothstep(0.68, 0.8, chip_noise)), chip);
+	roughness = mix(roughness, 0.95, chip);
+
+	// Coulures sous les joints.
+	float drip = (1.0 - smoothstep(0.02, 0.2, joint_dist)) * surface_value_noise(vec2(along * 31.0, pos.y * 1.3));
+	albedo *= 1.0 - 0.35 * wall_wear * vertical * drip;
+	albedo *= 1.0 - 0.7 * joint;
+
+	if (!grounded) return;
+	// Salissure du pied.
+	albedo *= 1.0 - 0.3 * wall_wear * vertical * (1.0 - smoothstep(0.0, 0.25, h));
+	// Traces de pneus : arcs noirs étirés, par tronçons.
+	float wavy = h + 0.12 * (surface_value_noise(vec2(along * 0.45, 1.3)) - 0.5);
+	float patches = smoothstep(0.52, 0.75, surface_value_noise(vec2(along * 0.22, 9.0)));
+	float lines = smoothstep(0.45, 0.8, surface_value_noise(vec2(along * 0.9, wavy * 34.0)));
+	float tyre = surface_band(wavy, 0.2, 0.62, 0.06) * patches * mix(0.4, lines, near) * wall_wear * vertical;
+	albedo = mix(albedo, vec3(0.025), 0.85 * tyre);
+	roughness = mix(roughness, 0.6, tyre);
+	// Frottements de peinture : rouge, bleu, jaune ou blanc, rares.
+	float segment = floor(along / 7.0);
+	float pick = surface_hash21(vec2(segment, 17.0));
+	if (pick < 0.22) {
+		float t = fract(along / 7.0);
+		float base_h = 0.3 + 0.35 * surface_hash21(vec2(segment, 5.0));
+		float scrape = surface_band(h + 0.08 * (t - 0.5), base_h - 0.04, base_h + 0.04, 0.025)
+			* surface_band(t, 0.2, 0.8, 0.18) * smoothstep(0.3, 0.7, surface_value_noise(vec2(along * 2.5, h * 70.0)));
+		vec3 paint = pick < 0.07 ? vec3(0.35, 0.02, 0.02) : (pick < 0.13 ? vec3(0.02, 0.06, 0.3) : (pick < 0.18 ? vec3(0.55, 0.35, 0.02) : vec3(0.6)));
+		albedo = mix(albedo, paint, 0.8 * scrape * wall_wear * vertical * near);
+	}
+}
+
 // Détail d'une famille hors route : albedo et rugosité modulés, normale de détail en repère monde.
 // pos, n : position et normale monde ; base_albedo : albedo de base (texture x couleur) ; wet : rg_offroad_wetness.
 void surface_family_detail(vec3 pos, vec3 n, vec3 base_albedo, float wet, out vec3 albedo, out float roughness, out vec3 detail_normal) {
+	// Fin du blanc brûlé : compression monotone des hautes luminances, les teintes sombres restent.
+	if (wall_albedo_max > 0.0) {
+		float source = surface_luma709(base_albedo);
+		if (source > WALL_ALBEDO_KNEE)
+			base_albedo *= (WALL_ALBEDO_KNEE + (source - WALL_ALBEDO_KNEE) * (wall_albedo_max - WALL_ALBEDO_KNEE) / (1.0 - WALL_ALBEDO_KNEE)) / source;
+	}
 	vec3 p = pos / family_tile;
 	vec3 dpdx = dFdx(p);
 	vec3 dpdy = dFdy(p);
@@ -176,6 +256,11 @@ void surface_family_detail(vec3 pos, vec3 n, vec3 base_albedo, float wet, out ve
 	// Rugosité : formule de la famille, modulée par la rugosité du détail.
 	float base_rough = clamp(family_rough_curve.x - family_rough_curve.y * lum, family_rough_curve.z, family_rough_curve.w);
 	roughness = clamp(base_rough * mix(1.0, detail_rough / 0.5, live), 0.05, 1.0);
+
+	if (wall_joint_spacing > 0.0) {
+		vec3 face = cross(dpdx, dpdy);
+		surface_wall_detail(pos, dot(face, face) > 0.0 ? normalize(face) : n, albedo, roughness);
+	}
 
 	// Normale : whiteout dans chacun des deux plans, mélange pondéré.
 	vec2 t_a = nxy_a * live * family_strength;

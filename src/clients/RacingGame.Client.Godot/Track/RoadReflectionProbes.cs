@@ -16,7 +16,7 @@ internal sealed partial class RoadReflectionProbes : Node3D
 {
     private const int CreatePerFrame = 4;
     private const float ChangeThreshold = 0.1f, HeightAboveRoad = 4f, LateralSize = 40f, HeightSize = 24f, LongFactor = 1.5f;
-    private const float BlendDistance = 10f, MaxDistance = 400f, MeshLodThreshold = 4f;
+    private const float BlendDistance = 10f, MaxDistance = 400f, MeshLodThreshold = 4f, InteriorMaxDistance = 150f, CoveredMargin = 10f;
     /// <summary>Calques des véhicules exclus des sondes (même masque que <see cref="VehicleSurfaceMaterials"/>).</summary>
     private const uint CullMask = 0xFFFFFu & ~(VehicleView.PlayerRenderLayer | VehicleView.OpponentRenderLayer);
     /// <summary>La voiture du joueur garde sa sonde vivante : elle n'est pas reflétée dans les sondes de piste.</summary>
@@ -36,9 +36,14 @@ internal sealed partial class RoadReflectionProbes : Node3D
     {
         Name = "RoadReflectionProbes";
         int count = (int)MathF.Floor(stage.RoadLengthMeters / spacing);
+        List<(float From, float To)> covered = CoveredStations();
         for (int k = 0; k < count; k++)
         {
-            RoadFrameInfo frame = stage.RoadFrameAt(k * spacing);
+            float station = k * spacing;
+            // Une sonde de piste sous un ouvrage y verrait le plafond et l'étendrait au dehors : elle est reculée à l'air libre.
+            foreach ((float from, float to) in covered)
+                if (station > from && station < to) station = station - from < to - station ? from : to;
+            RoadFrameInfo frame = stage.RoadFrameAt(station);
             Vector3 forward = new(frame.Forward.X, 0f, frame.Forward.Z);
             forward = forward.LengthSquared() > 1e-6f ? forward.Normalized() : Vector3.Forward;
             Vector3 centre = new(frame.Center.X, frame.Center.Y + HeightAboveRoad, frame.Center.Z);
@@ -46,6 +51,41 @@ internal sealed partial class RoadReflectionProbes : Node3D
         }
         _spacing = spacing;
         _creation.Start();
+    }
+
+    /// <summary>
+    /// Sonde de boîte intérieure d'un passage couvert : sans ciel, reflets projetés sur la boîte (route mouillée), ambiance sombre fondue
+    /// sur <paramref name="blend"/> m depuis les faces. <paramref name="captureHeight"/> : hauteur de capture par rapport au centre de la boîte.
+    /// </summary>
+    internal static ReflectionProbe CreateInterior(Vector3 size, float captureHeight, float blend, float ambient) => new()
+    {
+        Size = size,
+        OriginOffset = new Vector3(0f, captureHeight, 0f),
+        BlendDistance = blend,
+        Interior = true,
+        BoxProjection = true,
+        EnableShadows = false,
+        AmbientMode = ReflectionProbe.AmbientModeEnum.Color,
+        AmbientColor = new Color(0.52f, 0.55f, 0.6f),
+        AmbientColorEnergy = ambient,
+        MaxDistance = InteriorMaxDistance,
+        MeshLodThreshold = MeshLodThreshold,
+        UpdateMode = ReflectionProbe.UpdateModeEnum.Once,
+        CullMask = CullMask,
+        ReflectionMask = ReflectionMask
+    };
+
+    /// <summary>Plages de station des passages à sonde intérieure, élargies de <see cref="CoveredMargin"/> m et fusionnées si proches.</summary>
+    private static List<(float From, float To)> CoveredStations()
+    {
+        List<(float From, float To)> ranges = [];
+        foreach (WorldEnvironmentBuilder.Underpass pass in WorldEnvironmentBuilder.Underpasses.Where(p => p.Ambient > 0f).OrderBy(p => p.Station))
+        {
+            float from = pass.Station - 0.5f * pass.Length - CoveredMargin, to = pass.Station + 0.5f * pass.Length + CoveredMargin;
+            if (ranges.Count > 0 && from <= ranges[^1].To) ranges[^1] = (ranges[^1].From, MathF.Max(to, ranges[^1].To));
+            else ranges.Add((from, to));
+        }
+        return ranges;
     }
 
     /// <summary>Présente la couverture nuageuse et la pluie de la vue (lissées) et la position de la caméra, chaque image.</summary>

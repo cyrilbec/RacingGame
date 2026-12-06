@@ -164,6 +164,70 @@
         45,
         130
       ]
+    },
+    {
+      "id": "street_lamp",
+      "file": "street_lamp/street_lamp.glb",
+      "lodMeters": [
+        60,
+        200
+      ]
+    },
+    {
+      "id": "pole",
+      "file": "pole/pole.glb",
+      "lodMeters": [
+        30,
+        90
+      ]
+    },
+    {
+      "id": "traffic_light",
+      "file": "traffic_light/traffic_light.glb",
+      "lodMeters": [
+        50,
+        150
+      ]
+    },
+    {
+      "id": "hydrant",
+      "file": "hydrant/hydrant.glb",
+      "lodMeters": [
+        20,
+        60
+      ]
+    },
+    {
+      "id": "tower_far_a",
+      "file": "tower_far_a/tower_far_a.glb",
+      "lodMeters": [
+        1,
+        2
+      ]
+    },
+    {
+      "id": "tower_far_b",
+      "file": "tower_far_b/tower_far_b.glb",
+      "lodMeters": [
+        1,
+        2
+      ]
+    },
+    {
+      "id": "tower_far_c",
+      "file": "tower_far_c/tower_far_c.glb",
+      "lodMeters": [
+        1,
+        2
+      ]
+    },
+    {
+      "id": "tower_far_d",
+      "file": "tower_far_d/tower_far_d.glb",
+      "lodMeters": [
+        1,
+        2
+      ]
     }
   ]
 }

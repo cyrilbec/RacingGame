@@ -4,7 +4,7 @@ using Godot;
 namespace RacingGame.Client.Godot.Track;
 
 /// <summary>
-/// Rubans d'habillage de la chaussée (ribbons.json, contrat-rubans) : joints de dalles, réparations d'enrobé, taches d'huile.
+/// Rubans d'habillage de la chaussée (ribbons.json, contrat-rubans) : joints de dalles, réparations d'enrobé, taches d'huile, traces, plaques et grilles, marquages usés.
 /// Un maillage par (kind, cellule de 100 m), 2 mm au-dessus du sol, sans ombre portée ; fondu entre 120 et 150 m (Ultra : 200 à 250 m).
 /// Sans fichier : aucun nœud.
 /// </summary>
@@ -14,7 +14,7 @@ internal sealed partial class RoadRibbons : Node3D
     private const string ShaderPath = "res://Track/RoadRibbons.gdshader";
     private const float CellMeters = 100f, Lift = 0.002f, MinJointMesh = 0.12f, MaxPoint = 1.0f;
     /// <summary>Un ruban dont deux points consécutifs sont plus loin que cela est coupé (trou de maillage) : le contrat limite le pas à 1 m.</summary>
-    private static readonly string[] KindNames = ["joint", "patch", "stain", "skid"];
+    private static readonly string[] KindNames = ["joint", "patch", "stain", "skid", "manhole", "crosswalk"];
 
     private readonly Dictionary<string, int> _counts = [];
     private readonly Dictionary<string, ShaderMaterial> _materials = [];

@@ -296,6 +296,7 @@ Run("dents : stabilité (volant droit 2 s)", () => KerbTeethSolverScenarios.Stab
 Run("dents : sans fichier (état identique au bit)", () => KerbTeethSolverScenarios.SansFichier(LoadSpecs(VehicleManifest(ReferenceVehicle))));
 Run("dents : allocation (0 octet par pas)", () => KerbTeethSolverScenarios.Allocation(LoadSpecs(VehicleManifest(ReferenceVehicle))));
 Run("dents : sebring (champ chargé, contact et couverture aux milieux de bande)", () => KerbTeethScenarios.Sebring(stagesDirectory));
+Run("dents : long beach (champ chargé, contact, couverture, pas, hauteur et coude)", () => KerbTeethScenarios.LongBeach(stagesDirectory));
 Run("dalles : profil (valeurs de référence du contrat)", SlabJointScenarios.Profil);
 Run("dalles : lecture (bornes refusées)", SlabJointScenarios.Lecture);
 Run("dalles : allocation (0 octet sur 10 000 requêtes)", SlabJointScenarios.Allocation);

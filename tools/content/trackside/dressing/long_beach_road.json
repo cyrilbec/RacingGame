@@ -1,0 +1,17 @@
+{
+  "stage": "long_beach",
+  "comment": "Chaussée de ville (plan 61, prompt 08), lue par build_marks.py. Passages piétons : stations des rues croisées, relevées dans l'inventaire du GLB (lignes d'arrêt STOP_LINES) ; freinages : déduits de la courbure de route.json. surfaces : revêtements où poser ; avoid : marquages, plaques et grilles d'origine (pas de doublon) ; existingSkid : traces de freinage d'origine.",
+  "seed": 6108,
+  "surfaces": "^ac_ml_(7|9|10|11|12|16|17|19)$",
+  "avoid": "(?i)(_line|line_|lines|darkline|lineconcrete|blackedge|road_edge|road_seams|rdline|_road_longbeach|arrows|traffic_box|manhole|drain|water_cover|irrigation|startgrid|keep|clear|firestone|speedbumps|yellowblack|^ac_ml_(1|2|6|18|44)$)",
+  "existingSkid": "^(brakemarks_A|Tyremarks_start|tyremarks_big)$",
+  "crosswalks": {
+    "stations": [777, 1045, 1338, 1708, 1876, 2050, 2137, 2265, 2474, 2670],
+    "searchMeters": 20, "halfSpanMeters": 7.0, "depthMeters": 3.0, "pitchMeters": 1.1, "stripeWidthMeters": 0.5,
+    "minStripes": 5, "opacity": [0.35, 0.65], "stopLineGapMeters": 1.6, "stopLineWidthMeters": 0.4
+  },
+  "manholes": {"everyMeters": 34, "round": true, "lengthMeters": [0.65, 0.85], "maxOffsetMeters": 7.0, "opacity": [0.85, 1.0]},
+  "drains": {"everyMeters": 42, "lengthMeters": [0.85, 1.0], "widthMeters": [0.38, 0.48], "edge": [0.05, 0.5], "maxOffsetMeters": 9.0, "opacity": [0.85, 1.0]},
+  "patches": {"everyMeters": 28, "lengthMeters": [1.8, 6.5], "widthMeters": [0.7, 2.2], "maxOffsetMeters": 7.0, "opacity": [0.45, 0.75]},
+  "skid": {"halfWidthMeters": 6.5, "maxOverlap": 0.25}
+}

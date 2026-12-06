@@ -13,6 +13,8 @@ internal sealed partial class TracksideField : Node3D
     internal const string FileName = "trackside.json";
     /// <summary>Habillage (camping, panneaux, postes, écrans) : même schéma, généré par place_dressing.py.</summary>
     internal const string DressingFileName = "dressing.json";
+    /// <summary>Silhouettes d'immeubles lointaines : même schéma, généré par place_horizon.py.</summary>
+    internal const string HorizonFileName = "horizon.json";
     /// <summary>Bibliothèque commune : content/trackside, reliée au projet par une jonction.</summary>
     internal const string Library = "res://trackside";
     private const float CellMeters = 25f, Lod0End = 30f, Lod1End = 90f;
@@ -45,12 +47,12 @@ internal sealed partial class TracksideField : Node3D
 
     internal TracksideField() => Name = "TracksideField";
 
-    /// <summary>Sans trackside.json ni dressing.json : null et aucun effet. Appelé après la végétation.</summary>
+    /// <summary>Sans trackside.json, dressing.json ni horizon.json : null et aucun effet. Appelé après la végétation.</summary>
     public static TracksideField? TryAttach(Node3D visual, string packageDirectory)
     {
         List<JsonElement> instances = [];
         bool found = false;
-        foreach (string name in new[] { FileName, DressingFileName })
+        foreach (string name in new[] { FileName, DressingFileName, HorizonFileName })
         {
             string path = packageDirectory.PathJoin(name);
             if (!global::Godot.FileAccess.FileExists(path)) continue;

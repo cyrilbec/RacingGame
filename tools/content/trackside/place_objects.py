@@ -267,7 +267,9 @@ def image_name(gltf, material):
 
 
 def find_components(original, frames, lot):
-    """Composantes des familles dans le lot : (famille, mesh, prim, lignes de triangles, sommets monde, uv, image)."""
+    """Composantes des familles dans le lot : (famille, mesh, prim, lignes de triangles, sommets monde, uv, image).
+    Les familles de mobilier urbain relèvent de `street_furniture`."""
+    from street_furniture import FAMILIES as furniture
     gltf, glb = original.gltf, original.glb
     worlds = bru.mesh_world_matrices(gltf)
     a = frames.glb_to_iso
@@ -280,7 +282,7 @@ def find_components(original, frames, lot):
                 continue
             image = image_name(gltf, gltf["materials"][prim["material"]])
             family = lot["objects"]["families"].get(image)
-            if family is None:
+            if family is None or family in furniture:
                 continue
             attrs = prim["attributes"]
             pos = bru.to_float(bru.read_accessor(glb, attrs["POSITION"]), gltf["accessors"][attrs["POSITION"]])
@@ -443,6 +445,11 @@ def generate_factory(stage_dir, lot, frames, library_dir, log=print):
             instances.extend(found)
             edits.remove_triangles(mesh, prim, rows)
             removed_total += len(rows)
+        import street_furniture
+        furniture, furniture_gaps, furniture_removed = (street_furniture.place(original, edits, lot, boxes, road, footprint_gap, log)
+                                                        if "objects" in lot else ([], {}, 0))
+        instances.extend(furniture)
+        removed_total += furniture_removed
         instances.extend(getattr(edits, "extra_instances", []))  # bâtiments posés par replace_building (générateur exécuté avant)
         instances.sort(key=lambda i: (i["asset"], round(i["x"], 3), round(i["z"], 3), round(i["y"], 3), round(i["yawDeg"], 2)))
         changed = write_instances(os.path.join(stage_dir, "trackside.json"), instances)
@@ -451,6 +458,9 @@ def generate_factory(stage_dir, lot, frames, library_dir, log=print):
                 (family, entry["components"], entry["replaced"], entry["kept"], entry["removed"], json.dumps(entry["instances"], sort_keys=True),
                  percentile95(entry["gaps"]), max(entry["gaps"], default=0.0)))
         log("objets : %d instances, %d triangles retirés, trackside.json %s" % (len(instances), removed_total, "écrit" if changed else "inchangé"))
+        for family, gaps in furniture_gaps.items():
+            if percentile95(gaps) >= GAP_LIMIT:
+                raise ValueError("écart d'emprise p95 %.3f m >= %.2f m (famille %s)" % (percentile95(gaps), GAP_LIMIT, family))
         for family, entry in stats.items():
             if percentile95(entry["gaps"]) >= GAP_LIMIT:
                 raise ValueError("écart d'emprise p95 %.3f m >= %.2f m (famille %s)" % (percentile95(entry["gaps"]), GAP_LIMIT, family))

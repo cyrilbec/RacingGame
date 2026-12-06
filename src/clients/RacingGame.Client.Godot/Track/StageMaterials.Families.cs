@@ -100,7 +100,9 @@ internal static partial class StageMaterials
         bool grillage = RenderQualitySettings.Current >= RenderQuality.Haut;
         if (!all && !grillage) return 0;
         List<(SurfaceFamily Family, System.Text.RegularExpressions.Regex Match)> rules = SurfaceFamilies.Read(packageDirectory);
-        if (!all) rules.RemoveAll(r => r.Family != SurfaceFamily.Grillage);
+        // Clé walls : les murs béton reconnus sont traités dès Haut, même sans les autres familles.
+        WallLook? walls = grillage ? ReadWalls(packageDirectory) : null;
+        if (!all) rules.RemoveAll(r => r.Family != SurfaceFamily.Grillage && !(walls is not null && r.Family == SurfaceFamily.Beton));
         if (rules.Count == 0) return 0;
         Shader fence = GD.Load<Shader>(GrillageShaderPath);
         Dictionary<Material, ShaderMaterial> fences = [];
@@ -129,24 +131,31 @@ internal static partial class StageMaterials
                     counts[(int)SurfaceFamily.Vitrage]++;
                     continue;
                 }
-                if (source is BaseMaterial3D paintSource && SurfaceFamilies.Classify(rules, paintSource.ResourceName) == SurfaceFamily.Vehicule)
+                if (source is BaseMaterial3D paintSource
+                    && SurfaceFamilies.Classify(rules, paintSource.ResourceName) is { } painted and (SurfaceFamily.Vehicule or SurfaceFamily.Coque))
                 {
-                    if (paint.Add(paintSource)) PaintSurface(paintSource);
-                    counts[(int)SurfaceFamily.Vehicule]++;
+                    if (paint.Add(paintSource)) PaintSurface(paintSource, SurfaceFamilies.Of(painted));
+                    counts[(int)painted]++;
                     continue;
                 }
                 if (source is not BaseMaterial3D { Transparency: BaseMaterial3D.TransparencyEnum.Disabled } original
                     || SurfaceFamilies.Classify(rules, original.ResourceName) is not { } family) continue;
+                bool wall = family == SurfaceFamily.Beton && walls?.Match.IsMatch(original.ResourceName) == true;
+                if (!all && !wall) continue;
                 if (!converted.TryGetValue((original, family), out ShaderMaterial? replacement))
+                {
                     converted[(original, family)] = replacement = FamilySurface(
                         original.CullMode == BaseMaterial3D.CullModeEnum.Disabled ? twoSided : oneSided, original, SurfaceFamilies.Of(family),
                         streaks is { } s && s.Match.IsMatch(original.ResourceName) ? s.Strength : 0f);
+                    if (wall) ApplyWallLook(replacement, walls!);
+                }
                 instance.SetSurfaceOverrideMaterial(surface, replacement);
                 counts[(int)family]++;
             }
         }
+        if (walls is not null) SharpenPosters(visual, walls);
         string stage = packageDirectory.TrimEnd('/').GetFile();
-        GD.Print($"FAMILLES {stage} beton={counts[(int)SurfaceFamily.Beton]} metal={counts[(int)SurfaceFamily.Metal]} pneus={counts[(int)SurfaceFamily.Pneus]} grillage={counts[(int)SurfaceFamily.Grillage]} tole={counts[(int)SurfaceFamily.Tole]} toile={counts[(int)SurfaceFamily.Toile]} crepi={counts[(int)SurfaceFamily.Crepi]} vitrage={counts[(int)SurfaceFamily.Vitrage]} vehicule={counts[(int)SurfaceFamily.Vehicule]} materiaux={string.Join(',', fences.Keys.Select(m => m.ResourceName))}");
+        GD.Print($"FAMILLES {stage} beton={counts[(int)SurfaceFamily.Beton]} metal={counts[(int)SurfaceFamily.Metal]} pneus={counts[(int)SurfaceFamily.Pneus]} grillage={counts[(int)SurfaceFamily.Grillage]} tole={counts[(int)SurfaceFamily.Tole]} toile={counts[(int)SurfaceFamily.Toile]} crepi={counts[(int)SurfaceFamily.Crepi]} vitrage={counts[(int)SurfaceFamily.Vitrage]} vehicule={counts[(int)SurfaceFamily.Vehicule]} coque={counts[(int)SurfaceFamily.Coque]} materiaux={string.Join(',', fences.Keys.Select(m => m.ResourceName))}");
         return counts.Sum();
     }
 
@@ -159,10 +168,9 @@ internal static partial class StageMaterials
         material.RoughnessTexture = null;
     }
 
-    /// <summary>Véhicules du paddock : l'albédo du GLB est cuit avec l'ombre ambiante (moyenne 20-50/255) ; il est relevé, la peinture devient semi-brillante et reflète les sondes.</summary>
-    private static void PaintSurface(BaseMaterial3D material)
+    /// <summary>Véhicules du paddock et coques : l'albédo du GLB (cuit avec l'ombre ambiante pour les véhicules, moyenne 20-50/255) est relevé de la force de la famille, la peinture devient brillante et reflète les sondes.</summary>
+    private static void PaintSurface(BaseMaterial3D material, SurfaceFamilies.Definition family)
     {
-        SurfaceFamilies.Definition family = SurfaceFamilies.Of(SurfaceFamily.Vehicule);
         material.AlbedoColor = new Color(material.AlbedoColor.R * family.Strength, material.AlbedoColor.G * family.Strength, material.AlbedoColor.B * family.Strength, material.AlbedoColor.A);
         material.Roughness = family.RoughnessCurve.X;
         material.MetallicSpecular = 0.8f;

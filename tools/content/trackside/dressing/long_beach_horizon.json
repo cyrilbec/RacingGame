@@ -1,0 +1,29 @@
+{
+  "stage": "long_beach",
+  "comment": "Horizon et massifs de Long Beach (plan 61, prompt 15) : tours lointaines (place_horizon.py -> horizon.json), buissons et arbres lointains (place_undergrowth.py -> vegetation.json). Format : en-têtes de ces deux scripts.",
+  "output": "horizon.json",
+  "world": {"base": "^(Default|water_ocean)$", "water": "^water_ocean$", "ignore": "^(Material_003$|VEG_|Tree_|trees_|PalmTrunk)", "tallAboveM": 8.0},
+  "towers": {
+    "seed": 6115, "count": 70, "attempts": 40000, "range": [600, 1500], "spacing": 14, "marginM": 6, "sinkM": 1.5, "maxWaterM": 150,
+    "clusterM": 320, "clusterMin": 0.5, "scale": [0.85, 1.2], "gridYawDeg": 0,
+    "variants": [
+      {"asset": "tower_far_a", "weight": 0.3, "radius": 18.4},
+      {"asset": "tower_far_b", "weight": 0.3, "radius": 17.0},
+      {"asset": "tower_far_c", "weight": 0.15, "radius": 21.2},
+      {"asset": "tower_far_d", "weight": 0.25, "radius": 25.6}
+    ],
+    "tints": [[1, 1, 1], [1.15, 1.05, 0.9], [0.85, 0.95, 1.15], [0.8, 0.8, 0.8], [1.2, 1.18, 1.15]]
+  },
+  "undergrowth": {
+    "seed": 6116,
+    "massifs": {
+      "ground": "^(ac_ml_0|ac_ml_5|ID11_soil_01|ID17_soil_01_ROAD_Longbeach_059)$",
+      "range": [16, 125], "attempts": 12000, "clumps": 160, "clumpSpacing": 9, "each": [5, 11], "spread": 3.2, "gap": 0.9,
+      "species": [["scrub", 0.55, [0.8, 1.5], 1.8], ["saw_palmetto", 0.45, [0.8, 1.35], 1.8]]
+    },
+    "farTrees": {
+      "seed": 6117, "range": [330, 1600], "spacing": 24, "noiseM": 150, "mass": [0.52, 1.0], "marginM": 8, "keepM": 25, "maxCount": 1600,
+      "species": [["washingtonia", 0.3, [15, 23], 6.0], ["laurel_oak", 0.45, [9, 14], 9.0], ["slender_oak", 0.25, [8, 13], 6.0]]
+    }
+  }
+}

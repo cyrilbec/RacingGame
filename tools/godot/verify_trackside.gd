@@ -38,6 +38,14 @@ func verify() -> void:
 			fail("dressing.json est illisible.")
 			return
 		dressing = dressing_data["instances"]
+	# Tours lointaines (horizon.json) : memes regles que l'habillage (comptees avec lui).
+	var horizon_path := "res://stages/%s/horizon.json" % stage_id
+	if FileAccess.file_exists(horizon_path):
+		var horizon_data = JSON.parse_string(FileAccess.get_file_as_string(horizon_path))
+		if typeof(horizon_data) != TYPE_DICTIONARY or typeof(horizon_data.get("instances")) != TYPE_ARRAY:
+			fail("horizon.json est illisible.")
+			return
+		dressing = dressing + (horizon_data["instances"] as Array)
 	var files := {}
 	for asset in library["assets"]:
 		files[asset["id"]] = asset["file"]
