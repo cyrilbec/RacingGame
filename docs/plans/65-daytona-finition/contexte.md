@@ -22,6 +22,8 @@ Conception du plan : faits établis, constats, décisions. Jamais lu par un prom
 - Floride : palmiers autorisés (`washingtonia`, `sabal`, `saw_palmetto`, `slash_pine`, `scrub`) ; pas de chênes de Géorgie hors besoin.
 - Outils des plans 61 et 62 (`inventory_glb.py`, clés `walls`, `multilayer`, `underpasses`, `rural`, `kerbs.material` liste, `dressing/<id>_patches.json`) : présents dans `main` seulement après leur fusion ; le prompt 01 revérifie les noms.
 
+- Public d'AC (demande du 2026-12-06, tribunes vides) : `rt_daytona_crowds.kn5` = 18 plans invisibles sans texture (`null.dds`), AC fournit ses sprites ; AC absent de la machine. Réimport avec une option `showHidden` essayé puis abandonné (cartes transparentes, aucun gain) ; le public vient du prompt 11 (`rows`, personnages 3D), positionné d'après ces plans. L'étape `arbres` de l'import Daytona échoue d'ailleurs sur `roadCheck: ac_ml_1` (médiane 21,7 m ≥ 8 m) avec le GLB actuel : écart préexistant, à corriger si Daytona est réimporté.
+
 ## Options
 
 | Sujet | Retenu | Écarté |
