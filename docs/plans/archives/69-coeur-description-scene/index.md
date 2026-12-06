@@ -41,6 +41,7 @@ Objectif : une seule copie des règles de la scène statique (matériaux, aspect
 - Arbitrage prompt 07 : la description véhicule gagne TargetDimensionsMeters, SteeringWheelGroupPath et Nodes (VehicleNode : Path, Placed, AxisX/Y/Z, Origin) dans VehicleSceneDescription, VehicleSceneInfo et le JSON de rg_content_describe_vehicle (champs ajoutés, version JSON 1, API C 15 inchangée) ; nœuds en repère Godot du parent, mètres, sans conversion ISO (documenté) ; scénario FrontiereSceneVehiculeScenarios.cs ; le prompt 07 appelle rg_content_describe_vehicle depuis le C++ (RacingHostApi) et supprime RacingTscn.
 - Prompt 07 : tools/unreal/rg_scene.py (ctypes sur la DLL) alimente l'import (familles, plantes, herbe SetLayout 80 m / clairsemé 40 m) ; RacingTscn remplacé par RacingVehicleScene (JSON de rg_content_describe_vehicle) ; œil lu dans le nœud DriverEye des nodes ; import Sebring + Porsche Cup identique à la référence ; tests Unreal 20/20. Écart : regex de noms de matériaux sol/herbe/feuillage restent dans rg_ground_import.py et rg_grass.py (à lever par le correctif suivant).
 - Correctif prompt 07 : MaterialClasses (soilMaterials, grassMaterials, foliageMaterials) ajoutés à la description (JSON version 1, API C 15 inchangée) ; plus aucune regex de classement dans tools/unreal/*.py ; import Sebring + Porsche Cup identique à la référence ; tests Unreal 20/20.
+- Prompt 08 : suite headless complète 496 contrôles PASS, 0 FAIL ; verify-quick `-HeadlessOnly` OK (508 contrôles, banc sans AVERT) ; Unreal prepare, build OK, tests 20/20 au rerun (1er passage : échec intermittent « Wipers » temps réel, non reproduit) ; docs ARCHITECTURE, Frontend, Unreal, Host (API 15) ; plan archivé.
 
 ## Prompts
 
@@ -51,4 +52,4 @@ Objectif : une seule copie des règles de la scène statique (matériaux, aspect
 - [Prompt 05 — Exports de description (API C version 15)](prompt-05.md) — Fait — dépend de 04
 - [Prompt 06 — Godot lit la description](prompt-06.md) — Fait — dépend de 04
 - [Prompt 07 — Import Unreal par la DLL, fin de RacingTscn](prompt-07.md) — Fait — dépend de 05 — essai en jeu
-- [Prompt 08 — Finalisation](prompt-08.md) — À faire — dépend de 06, 07
+- [Prompt 08 — Finalisation](prompt-08.md) — Fait — dépend de 06, 07
