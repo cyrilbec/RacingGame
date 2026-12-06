@@ -9,7 +9,7 @@
 #  define RG_STATIC_ASSERT(cond, msg) _Static_assert(cond, msg)
 #endif
 
-#define RG_FRAME_VIEW_VERSION 12
+#define RG_FRAME_VIEW_VERSION 13
 
 #pragma pack(push, 4)
 
@@ -106,6 +106,7 @@ typedef struct rg_tire_shape_view {
     float half_width_meters;
     float ground_depth_negative_meters;
     float ground_depth_positive_meters;
+    float rim_radius_meters;
 } rg_tire_shape_view;
 
 typedef struct rg_tire_shapes4 {
@@ -531,6 +532,7 @@ typedef struct rg_keychain_view {
     rg_vec3 velocity_mps;
     float twist_rad;
     float squash;
+    float length_meters;
 } rg_keychain_view;
 
 typedef struct rg_opponent_extra_view {
@@ -654,7 +656,7 @@ RG_STATIC_ASSERT(sizeof(rg_tire_cells96) == 768, "rg_tire_cells96");
 RG_STATIC_ASSERT(offsetof(rg_tire_cells96, items) == 0, "rg_tire_cells96.items");
 RG_STATIC_ASSERT(sizeof(rg_profile_points9) == 72, "rg_profile_points9");
 RG_STATIC_ASSERT(offsetof(rg_profile_points9, items) == 0, "rg_profile_points9.items");
-RG_STATIC_ASSERT(sizeof(rg_tire_shape_view) == 188, "rg_tire_shape_view");
+RG_STATIC_ASSERT(sizeof(rg_tire_shape_view) == 192, "rg_tire_shape_view");
 RG_STATIC_ASSERT(offsetof(rg_tire_shape_view, enabled) == 0, "rg_tire_shape_view.enabled");
 RG_STATIC_ASSERT(offsetof(rg_tire_shape_view, radial) == 4, "rg_tire_shape_view.radial");
 RG_STATIC_ASSERT(offsetof(rg_tire_shape_view, lateral) == 8, "rg_tire_shape_view.lateral");
@@ -668,7 +670,8 @@ RG_STATIC_ASSERT(offsetof(rg_tire_shape_view, outer_radius_meters) == 172, "rg_t
 RG_STATIC_ASSERT(offsetof(rg_tire_shape_view, half_width_meters) == 176, "rg_tire_shape_view.half_width_meters");
 RG_STATIC_ASSERT(offsetof(rg_tire_shape_view, ground_depth_negative_meters) == 180, "rg_tire_shape_view.ground_depth_negative_meters");
 RG_STATIC_ASSERT(offsetof(rg_tire_shape_view, ground_depth_positive_meters) == 184, "rg_tire_shape_view.ground_depth_positive_meters");
-RG_STATIC_ASSERT(sizeof(rg_tire_shapes4) == 752, "rg_tire_shapes4");
+RG_STATIC_ASSERT(offsetof(rg_tire_shape_view, rim_radius_meters) == 188, "rg_tire_shape_view.rim_radius_meters");
+RG_STATIC_ASSERT(sizeof(rg_tire_shapes4) == 768, "rg_tire_shapes4");
 RG_STATIC_ASSERT(offsetof(rg_tire_shapes4, items) == 0, "rg_tire_shapes4.items");
 RG_STATIC_ASSERT(sizeof(rg_tire_emission_view) == 56, "rg_tire_emission_view");
 RG_STATIC_ASSERT(offsetof(rg_tire_emission_view, rubber_smoke_kg) == 0, "rg_tire_emission_view.rubber_smoke_kg");
@@ -680,7 +683,7 @@ RG_STATIC_ASSERT(offsetof(rg_tire_emission_view, ejection_velocity) == 40, "rg_t
 RG_STATIC_ASSERT(offsetof(rg_tire_emission_view, surface) == 52, "rg_tire_emission_view.surface");
 RG_STATIC_ASSERT(sizeof(rg_tire_emissions4) == 224, "rg_tire_emissions4");
 RG_STATIC_ASSERT(offsetof(rg_tire_emissions4, items) == 0, "rg_tire_emissions4.items");
-RG_STATIC_ASSERT(sizeof(rg_tyres_view) == 1864, "rg_tyres_view");
+RG_STATIC_ASSERT(sizeof(rg_tyres_view) == 1880, "rg_tyres_view");
 RG_STATIC_ASSERT(offsetof(rg_tyres_view, temperature_c) == 0, "rg_tyres_view.temperature_c");
 RG_STATIC_ASSERT(offsetof(rg_tyres_view, pressure_bar) == 16, "rg_tyres_view.pressure_bar");
 RG_STATIC_ASSERT(offsetof(rg_tyres_view, wear01) == 32, "rg_tyres_view.wear01");
@@ -690,9 +693,9 @@ RG_STATIC_ASSERT(offsetof(rg_tyres_view, flat_spot_depth_mm) == 80, "rg_tyres_vi
 RG_STATIC_ASSERT(offsetof(rg_tyres_view, presence) == 96, "rg_tyres_view.presence");
 RG_STATIC_ASSERT(offsetof(rg_tyres_view, cells) == 100, "rg_tyres_view.cells");
 RG_STATIC_ASSERT(offsetof(rg_tyres_view, shapes) == 868, "rg_tyres_view.shapes");
-RG_STATIC_ASSERT(offsetof(rg_tyres_view, emissions) == 1620, "rg_tyres_view.emissions");
-RG_STATIC_ASSERT(offsetof(rg_tyres_view, aero_count) == 1844, "rg_tyres_view.aero_count");
-RG_STATIC_ASSERT(offsetof(rg_tyres_view, aero_openings) == 1848, "rg_tyres_view.aero_openings");
+RG_STATIC_ASSERT(offsetof(rg_tyres_view, emissions) == 1636, "rg_tyres_view.emissions");
+RG_STATIC_ASSERT(offsetof(rg_tyres_view, aero_count) == 1860, "rg_tyres_view.aero_count");
+RG_STATIC_ASSERT(offsetof(rg_tyres_view, aero_openings) == 1864, "rg_tyres_view.aero_openings");
 RG_STATIC_ASSERT(sizeof(rg_dashboard_values29) == 116, "rg_dashboard_values29");
 RG_STATIC_ASSERT(offsetof(rg_dashboard_values29, items) == 0, "rg_dashboard_values29.items");
 RG_STATIC_ASSERT(sizeof(rg_dashboard_view) == 124, "rg_dashboard_view");
@@ -974,11 +977,12 @@ RG_STATIC_ASSERT(offsetof(rg_mirror_settings4, items) == 0, "rg_mirror_settings4
 RG_STATIC_ASSERT(sizeof(rg_view_settings_view) == 52, "rg_view_settings_view");
 RG_STATIC_ASSERT(offsetof(rg_view_settings_view, view_motion_percent) == 0, "rg_view_settings_view.view_motion_percent");
 RG_STATIC_ASSERT(offsetof(rg_view_settings_view, mirrors) == 4, "rg_view_settings_view.mirrors");
-RG_STATIC_ASSERT(sizeof(rg_keychain_view) == 32, "rg_keychain_view");
+RG_STATIC_ASSERT(sizeof(rg_keychain_view) == 36, "rg_keychain_view");
 RG_STATIC_ASSERT(offsetof(rg_keychain_view, position_meters) == 0, "rg_keychain_view.position_meters");
 RG_STATIC_ASSERT(offsetof(rg_keychain_view, velocity_mps) == 12, "rg_keychain_view.velocity_mps");
 RG_STATIC_ASSERT(offsetof(rg_keychain_view, twist_rad) == 24, "rg_keychain_view.twist_rad");
 RG_STATIC_ASSERT(offsetof(rg_keychain_view, squash) == 28, "rg_keychain_view.squash");
+RG_STATIC_ASSERT(offsetof(rg_keychain_view, length_meters) == 32, "rg_keychain_view.length_meters");
 RG_STATIC_ASSERT(sizeof(rg_opponent_extra_view) == 20, "rg_opponent_extra_view");
 RG_STATIC_ASSERT(offsetof(rg_opponent_extra_view, spray) == 0, "rg_opponent_extra_view.spray");
 RG_STATIC_ASSERT(offsetof(rg_opponent_extra_view, front) == 4, "rg_opponent_extra_view.front");
@@ -987,7 +991,7 @@ RG_STATIC_ASSERT(offsetof(rg_opponent_extra_view, wet) == 12, "rg_opponent_extra
 RG_STATIC_ASSERT(offsetof(rg_opponent_extra_view, dust) == 16, "rg_opponent_extra_view.dust");
 RG_STATIC_ASSERT(sizeof(rg_opponent_extras) == 620, "rg_opponent_extras");
 RG_STATIC_ASSERT(offsetof(rg_opponent_extras, items) == 0, "rg_opponent_extras.items");
-RG_STATIC_ASSERT(sizeof(rg_frame_view) == 23112, "rg_frame_view");
+RG_STATIC_ASSERT(sizeof(rg_frame_view) == 23132, "rg_frame_view");
 RG_STATIC_ASSERT(offsetof(rg_frame_view, version) == 0, "rg_frame_view.version");
 RG_STATIC_ASSERT(offsetof(rg_frame_view, attempt_id) == 4, "rg_frame_view.attempt_id");
 RG_STATIC_ASSERT(offsetof(rg_frame_view, tick) == 8, "rg_frame_view.tick");
@@ -996,37 +1000,37 @@ RG_STATIC_ASSERT(offsetof(rg_frame_view, body) == 24, "rg_frame_view.body");
 RG_STATIC_ASSERT(offsetof(rg_frame_view, wheels) == 52, "rg_frame_view.wheels");
 RG_STATIC_ASSERT(offsetof(rg_frame_view, dynamics) == 228, "rg_frame_view.dynamics");
 RG_STATIC_ASSERT(offsetof(rg_frame_view, tyres) == 984, "rg_frame_view.tyres");
-RG_STATIC_ASSERT(offsetof(rg_frame_view, dashboard) == 2848, "rg_frame_view.dashboard");
-RG_STATIC_ASSERT(offsetof(rg_frame_view, stage) == 2972, "rg_frame_view.stage");
-RG_STATIC_ASSERT(offsetof(rg_frame_view, damage) == 3016, "rg_frame_view.damage");
-RG_STATIC_ASSERT(offsetof(rg_frame_view, wipers) == 3116, "rg_frame_view.wipers");
-RG_STATIC_ASSERT(offsetof(rg_frame_view, camera) == 3168, "rg_frame_view.camera");
-RG_STATIC_ASSERT(offsetof(rg_frame_view, weather) == 3240, "rg_frame_view.weather");
-RG_STATIC_ASSERT(offsetof(rg_frame_view, replay) == 3396, "rg_frame_view.replay");
-RG_STATIC_ASSERT(offsetof(rg_frame_view, inputs) == 3428, "rg_frame_view.inputs");
-RG_STATIC_ASSERT(offsetof(rg_frame_view, ground) == 3456, "rg_frame_view.ground");
-RG_STATIC_ASSERT(offsetof(rg_frame_view, health) == 3468, "rg_frame_view.health");
-RG_STATIC_ASSERT(offsetof(rg_frame_view, opponents) == 3480, "rg_frame_view.opponents");
-RG_STATIC_ASSERT(offsetof(rg_frame_view, opponent_count) == 5836, "rg_frame_view.opponent_count");
-RG_STATIC_ASSERT(offsetof(rg_frame_view, spray_cars) == 5840, "rg_frame_view.spray_cars");
-RG_STATIC_ASSERT(offsetof(rg_frame_view, spray_puffs) == 7248, "rg_frame_view.spray_puffs");
-RG_STATIC_ASSERT(offsetof(rg_frame_view, spray_puff_count) == 19536, "rg_frame_view.spray_puff_count");
-RG_STATIC_ASSERT(offsetof(rg_frame_view, windscreen_spray_kg_per_m2_per_s) == 19540, "rg_frame_view.windscreen_spray_kg_per_m2_per_s");
-RG_STATIC_ASSERT(offsetof(rg_frame_view, pause_state) == 19544, "rg_frame_view.pause_state");
-RG_STATIC_ASSERT(offsetof(rg_frame_view, resume_countdown) == 19548, "rg_frame_view.resume_countdown");
-RG_STATIC_ASSERT(offsetof(rg_frame_view, transmission) == 19552, "rg_frame_view.transmission");
-RG_STATIC_ASSERT(offsetof(rg_frame_view, ffb) == 19556, "rg_frame_view.ffb");
-RG_STATIC_ASSERT(offsetof(rg_frame_view, steering_lock_rad) == 19620, "rg_frame_view.steering_lock_rad");
-RG_STATIC_ASSERT(offsetof(rg_frame_view, gear_diagnostic) == 19624, "rg_frame_view.gear_diagnostic");
-RG_STATIC_ASSERT(offsetof(rg_frame_view, surface) == 19752, "rg_frame_view.surface");
-RG_STATIC_ASSERT(offsetof(rg_frame_view, hud) == 19880, "rg_frame_view.hud");
-RG_STATIC_ASSERT(offsetof(rg_frame_view, dash_screen) == 20468, "rg_frame_view.dash_screen");
-RG_STATIC_ASSERT(offsetof(rg_frame_view, weather_fx) == 21648, "rg_frame_view.weather_fx");
-RG_STATIC_ASSERT(offsetof(rg_frame_view, effects) == 21692, "rg_frame_view.effects");
-RG_STATIC_ASSERT(offsetof(rg_frame_view, driver) == 22376, "rg_frame_view.driver");
-RG_STATIC_ASSERT(offsetof(rg_frame_view, view) == 22408, "rg_frame_view.view");
-RG_STATIC_ASSERT(offsetof(rg_frame_view, keychain) == 22460, "rg_frame_view.keychain");
-RG_STATIC_ASSERT(offsetof(rg_frame_view, opponent_extras) == 22492, "rg_frame_view.opponent_extras");
+RG_STATIC_ASSERT(offsetof(rg_frame_view, dashboard) == 2864, "rg_frame_view.dashboard");
+RG_STATIC_ASSERT(offsetof(rg_frame_view, stage) == 2988, "rg_frame_view.stage");
+RG_STATIC_ASSERT(offsetof(rg_frame_view, damage) == 3032, "rg_frame_view.damage");
+RG_STATIC_ASSERT(offsetof(rg_frame_view, wipers) == 3132, "rg_frame_view.wipers");
+RG_STATIC_ASSERT(offsetof(rg_frame_view, camera) == 3184, "rg_frame_view.camera");
+RG_STATIC_ASSERT(offsetof(rg_frame_view, weather) == 3256, "rg_frame_view.weather");
+RG_STATIC_ASSERT(offsetof(rg_frame_view, replay) == 3412, "rg_frame_view.replay");
+RG_STATIC_ASSERT(offsetof(rg_frame_view, inputs) == 3444, "rg_frame_view.inputs");
+RG_STATIC_ASSERT(offsetof(rg_frame_view, ground) == 3472, "rg_frame_view.ground");
+RG_STATIC_ASSERT(offsetof(rg_frame_view, health) == 3484, "rg_frame_view.health");
+RG_STATIC_ASSERT(offsetof(rg_frame_view, opponents) == 3496, "rg_frame_view.opponents");
+RG_STATIC_ASSERT(offsetof(rg_frame_view, opponent_count) == 5852, "rg_frame_view.opponent_count");
+RG_STATIC_ASSERT(offsetof(rg_frame_view, spray_cars) == 5856, "rg_frame_view.spray_cars");
+RG_STATIC_ASSERT(offsetof(rg_frame_view, spray_puffs) == 7264, "rg_frame_view.spray_puffs");
+RG_STATIC_ASSERT(offsetof(rg_frame_view, spray_puff_count) == 19552, "rg_frame_view.spray_puff_count");
+RG_STATIC_ASSERT(offsetof(rg_frame_view, windscreen_spray_kg_per_m2_per_s) == 19556, "rg_frame_view.windscreen_spray_kg_per_m2_per_s");
+RG_STATIC_ASSERT(offsetof(rg_frame_view, pause_state) == 19560, "rg_frame_view.pause_state");
+RG_STATIC_ASSERT(offsetof(rg_frame_view, resume_countdown) == 19564, "rg_frame_view.resume_countdown");
+RG_STATIC_ASSERT(offsetof(rg_frame_view, transmission) == 19568, "rg_frame_view.transmission");
+RG_STATIC_ASSERT(offsetof(rg_frame_view, ffb) == 19572, "rg_frame_view.ffb");
+RG_STATIC_ASSERT(offsetof(rg_frame_view, steering_lock_rad) == 19636, "rg_frame_view.steering_lock_rad");
+RG_STATIC_ASSERT(offsetof(rg_frame_view, gear_diagnostic) == 19640, "rg_frame_view.gear_diagnostic");
+RG_STATIC_ASSERT(offsetof(rg_frame_view, surface) == 19768, "rg_frame_view.surface");
+RG_STATIC_ASSERT(offsetof(rg_frame_view, hud) == 19896, "rg_frame_view.hud");
+RG_STATIC_ASSERT(offsetof(rg_frame_view, dash_screen) == 20484, "rg_frame_view.dash_screen");
+RG_STATIC_ASSERT(offsetof(rg_frame_view, weather_fx) == 21664, "rg_frame_view.weather_fx");
+RG_STATIC_ASSERT(offsetof(rg_frame_view, effects) == 21708, "rg_frame_view.effects");
+RG_STATIC_ASSERT(offsetof(rg_frame_view, driver) == 22392, "rg_frame_view.driver");
+RG_STATIC_ASSERT(offsetof(rg_frame_view, view) == 22424, "rg_frame_view.view");
+RG_STATIC_ASSERT(offsetof(rg_frame_view, keychain) == 22476, "rg_frame_view.keychain");
+RG_STATIC_ASSERT(offsetof(rg_frame_view, opponent_extras) == 22512, "rg_frame_view.opponent_extras");
 RG_STATIC_ASSERT(sizeof(rg_host_event) == 76, "rg_host_event");
 RG_STATIC_ASSERT(offsetof(rg_host_event, kind) == 0, "rg_host_event.kind");
 RG_STATIC_ASSERT(offsetof(rg_host_event, action) == 4, "rg_host_event.action");

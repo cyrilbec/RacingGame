@@ -12,7 +12,7 @@
 
 #include "rg_frame_view.h"
 
-#define RG_API_VERSION 16
+#define RG_API_VERSION 17
 
 #define RG_EVENT_ACTION            0
 #define RG_EVENT_NOTICE            1
@@ -159,8 +159,15 @@ typedef struct rg_road_overlay_info {
     int32_t water_width, water_height, water_format;
 } rg_road_overlay_info;
 
-typedef struct rg_ffb_sample {       /* miroir de RgFfbSample ; API 16 */
+typedef struct rg_ffb_sample {       /* miroir de RgFfbSample ; API 16, etendu en API 17 (56 octets) */
     float sent_normalized, lateral_nm, vertical_nm, longitudinal_nm, raw_torque_nm, processed_torque_nm;
+    float measured_torque_nm;        /* NaN sans mesure */
+    float age_seconds;               /* age de l'echantillon a l'appel (s) */
+    int64_t attempt;
+    int64_t missed_samples;
+    uint8_t saturated;
+    uint8_t status;                  /* ForceFeedbackStatus */
+    uint8_t reserved[6];             /* 0 */
 } rg_ffb_sample;
 
 typedef struct rg_skid_point {       /* miroir de SkidPointView (Pack 4) */
@@ -237,7 +244,10 @@ typedef struct rg_vehicle_visual_info {
 #  ifdef __cplusplus
 static_assert(sizeof(rg_road_overlay_info) == 104, "rg_road_overlay_info");
 static_assert(sizeof(rg_skid_point) == 36, "rg_skid_point");
-static_assert(sizeof(rg_ffb_sample) == 24, "rg_ffb_sample");
+static_assert(sizeof(rg_ffb_sample) == 56, "rg_ffb_sample");
+static_assert(offsetof(rg_ffb_sample, measured_torque_nm) == 24, "rg_ffb_sample.measured_torque_nm");
+static_assert(offsetof(rg_ffb_sample, attempt) == 32, "rg_ffb_sample.attempt");
+static_assert(offsetof(rg_ffb_sample, saturated) == 48, "rg_ffb_sample.saturated");
 static_assert(offsetof(rg_road_overlay_info, positions) == 16, "rg_road_overlay_info.positions");
 static_assert(offsetof(rg_road_overlay_info, road_length_m) == 48, "rg_road_overlay_info.road_length_m");
 static_assert(offsetof(rg_road_overlay_info, water_station_cells) == 76, "rg_road_overlay_info.water_station_cells");
@@ -245,7 +255,10 @@ static_assert(offsetof(rg_road_overlay_info, water_format) == 100, "rg_road_over
 #  else
 _Static_assert(sizeof(rg_road_overlay_info) == 104, "rg_road_overlay_info");
 _Static_assert(sizeof(rg_skid_point) == 36, "rg_skid_point");
-_Static_assert(sizeof(rg_ffb_sample) == 24, "rg_ffb_sample");
+_Static_assert(sizeof(rg_ffb_sample) == 56, "rg_ffb_sample");
+_Static_assert(offsetof(rg_ffb_sample, measured_torque_nm) == 24, "rg_ffb_sample.measured_torque_nm");
+_Static_assert(offsetof(rg_ffb_sample, attempt) == 32, "rg_ffb_sample.attempt");
+_Static_assert(offsetof(rg_ffb_sample, saturated) == 48, "rg_ffb_sample.saturated");
 _Static_assert(offsetof(rg_road_overlay_info, positions) == 16, "rg_road_overlay_info.positions");
 _Static_assert(offsetof(rg_road_overlay_info, road_length_m) == 48, "rg_road_overlay_info.road_length_m");
 _Static_assert(offsetof(rg_road_overlay_info, water_station_cells) == 76, "rg_road_overlay_info.water_station_cells");
@@ -388,7 +401,7 @@ RG_API int32_t rg_host_road_overlay(rg_host* h, rg_road_overlay_info* out);
 RG_API int32_t rg_host_copy_road_texture(rg_host* h, int32_t kind, uint8_t* dst, int32_t capacity);
 /* Copie les points de traces du dernier rg_host_tick (vides a chaque tick : appeler apres chaque tick).
    dst NULL et capacity 0 : renvoie le nombre disponible. Renvoie le nombre copie = min(capacity, disponible). */
-/* Echantillons de telemetrie FFB du dernier rg_host_tick (HUD de telemetrie actif, API 16). *count = nombre copie = min(capacity, disponible). */
+/* Echantillons de telemetrie FFB du dernier rg_host_tick (HUD de telemetrie actif, API 16 ; champs etendus API 17). *count = nombre copie = min(capacity, disponible). */
 RG_API int32_t rg_host_copy_ffb_telemetry(rg_host* h, rg_ffb_sample* out, int32_t capacity, int32_t* count);
 RG_API int32_t rg_host_skid_points(rg_host* h, rg_skid_point* dst, int32_t capacity);
 /* Visuel d'un vehicule : 0 = joueur, 1..opponent_count = adversaires (ordre de rg_session_info.opponents).
@@ -397,6 +410,9 @@ RG_API int32_t rg_host_vehicle_visual(rg_host* h, int32_t vehicle, const rg_vehi
 /* Ancrages de camera du joueur, pris en compte a l'image suivante ; a rappeler quand ils changent (centre de masse, tete).
    Valeur non finie parmi les champs lus : RG_E_ARGUMENT, ancrages inchanges. Sans appel : capot et arriere par defaut, pas d'habitacle. */
 RG_API int32_t rg_host_set_anchors(rg_host* h, const rg_camera_anchors* anchors);
+/* Geometrie du pneu d'une roue (0 a 3, ordre de rg_tyres_view), metres, mesuree par le client sur son maillage (API 17). Rayons et demi-largeur finis et > 0,
+   sinon RG_E_ARGUMENT ; effet a l'image suivante. Sans appel : view.tyres.shapes[i].enabled reste a 0. */
+RG_API int32_t rg_host_set_tire_geometry(rg_host* h, int32_t wheel, float outer_radius_m, float rim_radius_m, float half_width_m);
 /* Boite englobante de la caisse du joueur, repere du moteur comme rg_host_set_anchors, metres (API 14). Valeur non finie : RG_E_ARGUMENT. */
 RG_API int32_t rg_host_set_body_bounds(rg_host* h, const float min_meters[3], const float max_meters[3]);
 /* Geometrie des balais du joueur, entre rg_host_create et rg_host_start (apres : RG_E_STATE). Vehicule sans balais, blade_count

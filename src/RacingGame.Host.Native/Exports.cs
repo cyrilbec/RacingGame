@@ -10,7 +10,7 @@ namespace RacingGame.Host.Native;
 /// </summary>
 internal static unsafe partial class Exports
 {
-    internal const int ApiVersionValue = 16;
+    internal const int ApiVersionValue = 17;
 
     [UnmanagedCallersOnly(EntryPoint = "rg_api_version", CallConvs = [typeof(CallConvCdecl)])]
     internal static int ApiVersion() => ApiVersionValue;

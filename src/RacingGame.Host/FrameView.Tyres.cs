@@ -15,6 +15,8 @@ public struct TireShapeView
     public float OuterRadiusMeters, HalfWidthMeters;
     /// <summary>TireHudProfile.GroundDepth à l'abscisse -1,1 x HalfWidthMeters puis +1,1 x HalfWidthMeters : la ligne de sol du HUD.</summary>
     public float GroundDepthNegativeMeters, GroundDepthPositiveMeters;
+    /// <summary>Rayon de jante (m) de la géométrie portée par Side et Section ; sert à la déformation (rho &lt;= Rb), version 13.</summary>
+    public float RimRadiusMeters;
 }
 
 /// <summary>Masses cumulées en kg, jamais interpolées.</summary>

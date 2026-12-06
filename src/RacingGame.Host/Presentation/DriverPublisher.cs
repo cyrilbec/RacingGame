@@ -69,6 +69,7 @@ internal sealed class DriverPublisher
             view.Keychain.VelocityMps = plush.VelocityMps;
             view.Keychain.TwistRad = plush.TwistRad;
             view.Keychain.Squash = plush.Squash;
+            view.Keychain.LengthMeters = plush.LengthMeters;
         }
     }
 

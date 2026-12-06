@@ -423,6 +423,9 @@ Run("frontière : équivalence scène de véhicule (œil du pilote, pivot du vol
 Run("frontière : scène de véhicule : données de model.tscn pour Unreal (dimensions cibles, groupe de volant, transformations des nœuds ; valeurs en dur, chaque voiture)", FrontiereSceneVehiculeScenarios.Verify);
 Run("natif : télémétrie FFB (rg_host_copy_ffb_telemetry contre HostBuffers.FfbTelemetry)", NativeHostScenarios.VerifyFfbTelemetry);
 Run("natif : champs au sol (kinds 2 et 3 de rg_host_copy_road_texture contre HostBuffers)", NativeHostScenarios.VerifyGroundFields);
+Run("natif : télémétrie FFB complète (rg_ffb_sample de 56 octets contre HostFfbPoint)", NativeHostScenarios.VerifyFfbTelemetryComplete);
+Run("natif : géométrie des pneus (rg_host_set_tire_geometry, enabled et rim_radius_meters)", NativeHostScenarios.VerifyTireGeometry);
+Run("natif : longueur du porte-clés (keychain.length_meters contre SessionInfo.Keychain)", NativeHostScenarios.VerifyKeychainLength);
 Run("natif : composition (NativeHost : Porsche 992 Cup sur Imola, 240 images, double Dispose, échec de création sans thread résiduel)", NativeHostScenarios.VerifyComposition);
 Run("natif : API C (exports par pointeurs de fonctions : cycle, erreurs -1, -2, -3, journal)", NativeHostScenarios.VerifyApi);
 Run("natif : touches (62 éléments clavier aux codes Godot 4, profil clavier par défaut)", NativeHostScenarios.VerifyKeys);

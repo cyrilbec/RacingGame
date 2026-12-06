@@ -42,6 +42,8 @@ public struct KeychainView
 {
     public Vector3 PositionMeters, VelocityMps;
     public float TwistRad, Squash;
+    /// <summary>Longueur de la ficelle (m), version 13 ; 0 sans peluche.</summary>
+    public float LengthMeters;
 }
 
 /// <summary>Surface d'un adversaire : mêmes grandeurs que <see cref="VehicleSurfaceView"/> sans le détail par disque (version 12).</summary>
