@@ -32,6 +32,10 @@ public readonly record struct VehicleStepResult(
     public Vector4 WaterSprayKgPerS { get; init; }
     /// <summary>Water depth under each wheel (same order), m; zero without contact.</summary>
     public Vector4 WaterDepthMeters { get; init; }
+    /// <summary>Share of the wheels in contact that run on grass, gravel, sand or dirt, in [0, 1]; zero without contact.</summary>
+    public float OffRoadShare01 { get; init; }
+    /// <summary>True when a wheel in contact runs on wet tarmac.</summary>
+    public bool WetTarmac { get; init; }
 
     /// <summary>Fallback for a solver without <see cref="IVehicleStepSource"/>: field-by-field copy of the frame.</summary>
     public static VehicleStepResult From(in VehicleFrame frame) => new(

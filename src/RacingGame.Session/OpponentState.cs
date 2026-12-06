@@ -14,6 +14,9 @@ public readonly record struct OpponentState(
     public Vector4 WaterSprayKgPerS { get; init; }
     /// <summary>Water depth under each wheel, m; zero without contact.</summary>
     public Vector4 WaterDepthMeters { get; init; }
+    /// <summary>Share of the wheels in contact off the tarmac, in [0, 1].</summary>
+    public float OffRoadShare01 { get; init; }
+    public bool WetTarmac { get; init; }
 
     public static OpponentState From(in VehicleFrame frame) => new(
         frame.State.PositionMeters, frame.State.Orientation, frame.State.LinearVelocityMps,
@@ -29,6 +32,8 @@ public readonly record struct OpponentState(
     {
         WaterSprayKgPerS = result.WaterSprayKgPerS,
         WaterDepthMeters = result.WaterDepthMeters,
+        OffRoadShare01 = result.OffRoadShare01,
+        WetTarmac = result.WetTarmac,
     };
 }
 

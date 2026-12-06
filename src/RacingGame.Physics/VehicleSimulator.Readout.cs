@@ -1,3 +1,4 @@
+using RacingGame.Physics.Track;
 using System.Numerics;
 using RacingGame.Physics.Contracts;
 
@@ -59,7 +60,26 @@ public sealed partial class VehicleSimulator
             _wheelTelemetry[2].Emission.WaterSprayKgPerS, _wheelTelemetry[3].Emission.WaterSprayKgPerS),
         WaterDepthMeters = new Vector4(_wheelTelemetry[0].WaterDepthMeters, _wheelTelemetry[1].WaterDepthMeters,
             _wheelTelemetry[2].WaterDepthMeters, _wheelTelemetry[3].WaterDepthMeters),
+        OffRoadShare01 = OffRoadShare(out bool wetTarmac),
+        WetTarmac = wetTarmac,
     };
+
+    private float OffRoadShare(out bool wetTarmac)
+    {
+        int valid = 0, off = 0;
+        wetTarmac = false;
+        for (int wheel = 0; wheel < 4; wheel++)
+        {
+            if (!_wheelTelemetry[wheel].HasContact) continue;
+            valid++;
+            switch (_wheelTelemetry[wheel].Surface)
+            {
+                case SurfaceType.Grass or SurfaceType.Gravel or SurfaceType.Sand or SurfaceType.Dirt: off++; break;
+                case SurfaceType.TarmacWet: wetTarmac = true; break;
+            }
+        }
+        return valid == 0 ? 0f : (float)off / valid;
+    }
 
     public VehicleRenderSnapshot ReadSnapshot() => new()
     {
