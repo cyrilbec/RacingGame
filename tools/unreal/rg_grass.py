@@ -310,10 +310,11 @@ def build_all():
 # --- Import ----------------------------------------------------------------------------------------------------------
 
 
-def grass_materials(doc, folder):
-    """Matériaux d'herbe comme StageMaterials.ApplyGrass : nom, ou première couche active d'un multicouche (IsGrass).
+def grass_materials(doc, folder, scene):
+    """Matériaux d'herbe comme StageMaterials.ApplyGrass : ceux que classe la description de scène (grassMaterials ; sol écarté), avec, pour un multicouche, sa première couche active.
     Renvoie {indice : (nom, indice de couche ou None, entrée multicouche ou None)}."""
     multilayer = {n: e for n, e in ground.read_json(folder, "materials.json").get("materials", {}).items() if e.get("shader") == "multilayer"}
+    herbes, sols = set(scene["grassMaterials"]), set(scene["soilMaterials"])
     found = {}
     for index, material in enumerate(doc.get("materials", [])):
         name = material.get("name", "")
@@ -321,9 +322,9 @@ def grass_materials(doc, folder):
         if entry is not None:
             layers = entry.get("layers", [])
             first = next((i for i, on in enumerate(entry.get("layerEnabled", [1, 1, 1, 1])) if on > 0.5 and i < len(layers)), None)
-            if first is not None and (ground.HERBE.search(name) or ground.HERBE.search(os.path.basename(layers[first]))):
+            if first is not None and name in herbes:
                 found[index] = (name, first, entry)
-        elif ground.HERBE.search(name) and not ground.SOL.search(name) and material.get("alphaMode", "OPAQUE") == "OPAQUE":
+        elif name in herbes and name not in sols and material.get("alphaMode", "OPAQUE") == "OPAQUE":
             found[index] = (name, None, None)
     return found
 
@@ -434,9 +435,11 @@ def blade_instance(stage, index, entry_of, doc, folder, glb, root):
     return instance, f"{name}:texture" if wanted and texture is None else None
 
 
-def prepare(stage, folder, glb, doc, root, world_matrices, apply, to_unreal):
-    """Avant la carte : (surfaces, manquants), une surface (nom, instance, coins, UV) par matériau d'herbe."""
-    found = grass_materials(doc, folder)
+def prepare(stage, folder, glb, doc, root, world_matrices, apply, to_unreal, scene):
+    """Avant la carte : (surfaces, manquants, disposition), une surface (nom, instance, coins, UV) par matériau d'herbe.
+    scene : description de la spéciale ; sa clé grass (rayon, densités) est posée sur l'acteur par place."""
+    layout = scene["grass"]
+    found = grass_materials(doc, folder, scene)
     triangles = collect(glb, doc, found, world_matrices, apply, to_unreal)
     surfaces, missing = [], []
     for index in sorted(found):
@@ -448,11 +451,11 @@ def prepare(stage, folder, glb, doc, root, world_matrices, apply, to_unreal):
             missing.append(absent)
         if instance is not None:
             surfaces.append((found[index][0], instance, corners, uvs))
-    return surfaces, missing
+    return surfaces, missing, layout
 
 
-def place(actors, surfaces, missing):
-    """Acteur RgGrass de la carte courante."""
+def place(actors, surfaces, missing, layout):
+    """Acteur RgGrass de la carte courante, rayon et densités de la description (GrassLayout)."""
     total, tuft = 0, find_tuft()
     if tuft is None:
         missing = missing + [f"maillage:{TOUFFE}"]
@@ -460,8 +463,10 @@ def place(actors, surfaces, missing):
         actor = actors.spawn_actor_from_class(unreal.RacingGrass, unreal.Vector(0, 0, 0), unreal.Rotator(0, 0, 0))
         actor.set_actor_label("RgGrass")
         actor.set_tuft(tuft)
+        actor.set_layout(layout["radiusMeters"], layout["fullDensityMeters"], layout["sparseDensityMeters"], layout["farDensity"])
         for _, instance, corners, uvs in surfaces:
             total += actor.add_surface(instance, corners, uvs)
-    ground.log(f"herbe materiaux={len(surfaces)} triangles={total} manquants={','.join(missing) or 'aucun'}")
+    ground.log(f"herbe materiaux={len(surfaces)} triangles={total} rayon_m={layout['radiusMeters']} clairseme_m={layout['sparseDensityMeters']} "
+               f"manquants={','.join(missing) or 'aucun'}")
     ground.log(f"herbe noms : {','.join(s[0] for s in surfaces) or 'aucun'}")
     return {"materials": len(surfaces), "triangles": total, "missing": missing}

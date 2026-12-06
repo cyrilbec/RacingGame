@@ -4,7 +4,7 @@
 #include "RacingHostApi.h"
 
 class USceneComponent;
-namespace RacingTscn { struct FScene; }
+#include "RacingVehicleScene.h"
 
 /**
  * Balais d'essuie-glace de la voiture (plan 51, contrat-effets.md, « Balais ») : portage de VehicleWiper (Godot).
@@ -20,14 +20,14 @@ public:
 	 * VehicleModelNormalizer (p importé = repère Godot de la racine ramené par ce facteur et cette origine) ; NodeToModel :
 	 * pose d'un nœud du GLB dans le repère du modèle importé. Faux (journalisé) si un marqueur ou un pivot de roue manque.
 	 */
-	static bool ReadGeometry(const rg_vehicle_visual_info& Visual, const RacingTscn::FScene& Scene, double Factor, const FVector& OriginCm,
+	static bool ReadGeometry(const rg_vehicle_visual_info& Visual, const RacingVehicleScene::FScene& Scene, double Factor, const FVector& OriginCm,
 		TFunctionRef<bool(const FString&, FTransform&)> NodeToModel, rg_wiper_geometry& Out);
 
 	/**
 	 * Balais de visual.wipers. Marqueur : frère du balai dans model.tscn ; broche : axe Y de son enfant « Axis », sinon du marqueur.
 	 * Aucun balai (journalisé) si l'un d'eux ne trouve pas son nœud ou son marqueur. Model : parent des nœuds racines du GLB.
 	 */
-	void Create(const rg_vehicle_visual_info* Visual, const RacingTscn::FScene& Scene, const USceneComponent* Model,
+	void Create(const rg_vehicle_visual_info* Visual, const RacingVehicleScene::FScene& Scene, const USceneComponent* Model,
 		TFunctionRef<USceneComponent*(const FString&)> FindNode);
 
 	/** Pose publiée ; balai laissé à la pose modélisée tant que l'hôte n'en publie pas. */

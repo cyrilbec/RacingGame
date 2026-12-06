@@ -73,6 +73,8 @@ bool FRacingHostApi::Load(const FString& DllPath)
 	Resolve(SetWiperGeometry, "rg_host_set_wiper_geometry");
 	Resolve(SetWindscreen, "rg_host_set_windscreen");
 	Resolve(WindscreenWater, "rg_host_windscreen_water");
+	Resolve(ContentDescribeVehicle, "rg_content_describe_vehicle");
+	Resolve(ContentFree, "rg_content_free");
 	if (bOk && (ApiVersion() != RG_API_VERSION || FrameViewSize() != static_cast<int32>(sizeof(rg_frame_view))))
 	{
 		UE_LOG(LogRacingHost, Error, TEXT("Version ou taille incompatible : api %d (attendu %d), frame_view %d (attendu %d) : %s"),
@@ -100,7 +102,23 @@ void FRacingHostApi::Unload()
 	SessionInfo = nullptr; Destroy = nullptr; LastError = nullptr;
 	SessionResolve = nullptr; NotifyPointer = nullptr; RenderQuality = nullptr; RenderEffects = nullptr; DisplayMode = nullptr; RoadFrame = nullptr;
 	RoadOverlay = nullptr; CopyRoadTexture = nullptr; SkidPoints = nullptr; VehicleVisual = nullptr; SetAnchors = nullptr; SetWiperGeometry = nullptr;
-	SetWindscreen = nullptr; WindscreenWater = nullptr; SetBodyBounds = nullptr;
+	SetWindscreen = nullptr; WindscreenWater = nullptr; SetBodyBounds = nullptr; ContentDescribeVehicle = nullptr; ContentFree = nullptr;
+}
+
+bool FRacingHostApi::DescribeVehicle(const FString& ContentDir, const FString& VehicleId, FString& OutJson) const
+{
+	if (!ContentDescribeVehicle || !ContentFree) return false;
+	rg_blob Blob = {};
+	const FTCHARToUTF8 Dir(*ContentDir), Id(*VehicleId);
+	const int32 Rc = ContentDescribeVehicle(Dir.Get(), Id.Get(), &Blob);
+	if (Rc < 0)
+	{
+		UE_LOG(LogRacingHost, Error, TEXT("rg_content_describe_vehicle(%s) a echoue (%d) : %s"), *VehicleId, Rc, *GetLastError());
+		return false;
+	}
+	OutJson = FString(FUTF8ToTCHAR(reinterpret_cast<const ANSICHAR*>(Blob.data), Blob.length));
+	ContentFree(&Blob);
+	return true;
 }
 
 FString FRacingHostApi::GetLastError() const

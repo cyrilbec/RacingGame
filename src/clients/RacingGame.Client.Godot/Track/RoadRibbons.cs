@@ -1,5 +1,5 @@
-using System.Text.Json;
 using Godot;
+using RacingGame.Host;
 
 namespace RacingGame.Client.Godot.Track;
 
@@ -10,10 +10,8 @@ namespace RacingGame.Client.Godot.Track;
 /// </summary>
 internal sealed partial class RoadRibbons : Node3D
 {
-    internal const string FileName = "ribbons.json";
     private const string ShaderPath = "res://Track/RoadRibbons.gdshader";
-    private const float CellMeters = 100f, Lift = 0.002f, MinJointMesh = 0.12f, MaxPoint = 1.0f;
-    /// <summary>Un ruban dont deux points consécutifs sont plus loin que cela est coupé (trou de maillage) : le contrat limite le pas à 1 m.</summary>
+    private const float CellMeters = SceneRules.RibbonCellMeters, Lift = SceneRules.RibbonLiftMeters, MinJointMesh = SceneRules.MinJointMeshMeters;
     private static readonly string[] KindNames = ["joint", "patch", "stain", "skid", "manhole", "crosswalk"];
 
     private readonly Dictionary<string, int> _counts = [];
@@ -25,24 +23,12 @@ internal sealed partial class RoadRibbons : Node3D
 
     internal RoadRibbons() => Name = "RoadRibbons";
 
-    /// <summary>Sans ribbons.json : null et aucun effet. Appelé après les objets de bord de piste.</summary>
-    public static RoadRibbons? TryAttach(Node3D visual, string packageDirectory)
+    /// <summary>Sans ruban dans la description du circuit (<c>StageScene.Ribbons</c>) : null et aucun effet. Appelé après les objets de bord de piste.</summary>
+    public static RoadRibbons? TryAttach(Node3D visual, string packageDirectory, IReadOnlyList<RibbonInfo> items)
     {
-        string path = packageDirectory.PathJoin(FileName);
-        if (!global::Godot.FileAccess.FileExists(path)) return null;
-        JsonElement root;
-        try
-        {
-            using global::Godot.FileAccess file = global::Godot.FileAccess.Open(path, global::Godot.FileAccess.ModeFlags.Read);
-            root = JsonDocument.Parse(file.GetAsText()).RootElement.Clone();
-        }
-        catch (JsonException ex)
-        {
-            GD.PushWarning($"{path} is unreadable: {ex.Message}");
-            return null;
-        }
+        if (items.Count == 0) return null;
         RoadRibbons ribbons = new();
-        ribbons.Build(root.GetProperty("ribbons"));
+        ribbons.Build(items);
         visual.AddChild(ribbons);
         GD.Print($"RUBANS {packageDirectory.TrimEnd('/').GetFile()} total={ribbons.RibbonCount} {string.Join(' ', ribbons._counts.OrderBy(c => c.Key).Select(c => $"{c.Key}={c.Value}"))} noeuds={ribbons._meshCount}");
         return ribbons;
@@ -60,30 +46,20 @@ internal sealed partial class RoadRibbons : Node3D
         public readonly List<int> Indices = [];
     }
 
-    private void Build(JsonElement ribbons)
+    private void Build(IReadOnlyList<RibbonInfo> ribbons)
     {
         Dictionary<(string Kind, int Cx, int Cz), CellBuffers> cells = [];
         float roadLength = 0f;
-        foreach (JsonElement item in ribbons.EnumerateArray())
+        foreach (RibbonInfo item in ribbons)
         {
-            string kind = item.GetProperty("kind").GetString() ?? "";
-            int kindId = Array.IndexOf(KindNames, kind);
-            JsonElement pointsJson = item.GetProperty("points");
-            int count = pointsJson.GetArrayLength();
-            if (kindId < 0 || count < 2) continue;
-            Vector3[] points = new Vector3[count];
-            int index = 0;
-            foreach (JsonElement p in pointsJson.EnumerateArray()) points[index++] = new Vector3(p[0].GetSingle(), p[1].GetSingle(), p[2].GetSingle());
-            float width = item.GetProperty("widthMeters").GetSingle();
-            float opacity = item.TryGetProperty("opacity", out JsonElement o) ? o.GetSingle() : 1f;
-            Vector2[]? road = null;
-            if (item.TryGetProperty("road", out JsonElement roadJson) && roadJson.GetArrayLength() == count)
-            {
-                road = new Vector2[count];
-                index = 0;
-                foreach (JsonElement r in roadJson.EnumerateArray()) road[index++] = new Vector2(r[0].GetSingle(), r[1].GetSingle());
-                roadLength = Math.Max(roadLength, road.Max(r => r.X));
-            }
+            int kindId = item.Kind;
+            if (kindId < 0 || kindId >= KindNames.Length || item.PointsMeters.Length < 2) continue;
+            string kind = KindNames[kindId];
+            Vector3[] points = [.. item.PointsMeters.Select(CoordinateConverter.ToGodotPosition)];
+            float width = item.WidthMeters, opacity = item.Opacity;
+            Vector2[]? road = item.Road is { } pairs ? [.. pairs.Select(r => new Vector2(r.X, r.Y))] : null;
+            // Longueur de route : maximum courant des stations des rubans déjà lus (calcul de rendu).
+            if (road is not null) roadLength = Math.Max(roadLength, road.Max(r => r.X));
             var key = (kind, (int)MathF.Floor(points[0].X / CellMeters), (int)MathF.Floor(points[0].Z / CellMeters));
             if (!cells.TryGetValue(key, out CellBuffers? buffers)) cells[key] = buffers = new CellBuffers();
             float seed = (RibbonCount * 0.6180339f % 1f) * 97f;

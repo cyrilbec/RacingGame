@@ -1,5 +1,4 @@
 using Godot;
-using System.Text.RegularExpressions;
 
 namespace RacingGame.Client.Godot.Track;
 
@@ -8,10 +7,6 @@ internal static partial class StageMaterials
 {
     private const string FoliageShaderPath = "res://Track/Foliage.gdshader";
     private const string FoliageTwoSidedShaderPath = "res://Track/FoliageTwoSided.gdshader";
-
-    private static readonly Regex FoliageName = new("tree|leaf|leaves|foliage|bush|hedge|arbre|pine|palm|oak|veg", RegexOptions.IgnoreCase);
-    // Grillages et clôtures reconnus par erreur par FoliageName : à compléter au besoin (aucun à ce jour).
-    private static readonly Regex FoliageExcluded = new("fence|wire|grill|mesh|barrier", RegexOptions.IgnoreCase);
 
     private static readonly BaseMaterial3D.TransparencyEnum[] FoliageTransparencies =
     [
@@ -26,9 +21,10 @@ internal static partial class StageMaterials
     /// <see cref="ApplyAlphaHash"/>. Sans <see cref="RenderFeature.WindTrees"/>, rien ne change.
     /// Journal : <c>FEUILLAGE id surfaces=n materiaux=noms</c>. Retourne le nombre de surfaces converties.
     /// </summary>
-    internal static int ApplyFoliage(Node3D visual, string packageDirectory)
+    internal static int ApplyFoliage(Node3D visual, string packageDirectory, IReadOnlyList<string> foliageMaterials)
     {
         if (!RenderQualitySettings.Has(RenderFeature.WindTrees)) return 0;
+        HashSet<string> foliageNames = [.. foliageMaterials];
         Shader oneSided = GD.Load<Shader>(FoliageShaderPath), twoSided = GD.Load<Shader>(FoliageTwoSidedShaderPath);
         Dictionary<(BaseMaterial3D, int), ShaderMaterial> converted = [];
         Dictionary<string, ArrayMesh> anchored = [];
@@ -43,7 +39,7 @@ internal static partial class StageMaterials
                 Material? source = instance.GetSurfaceOverrideMaterial(surface) ?? mesh.SurfaceGetMaterial(surface);
                 if (source is not BaseMaterial3D material || Array.IndexOf(FoliageTransparencies, material.Transparency) < 0
                     || material.AlbedoTexture is null
-                    || !FoliageName.IsMatch(material.ResourceName) || FoliageExcluded.IsMatch(material.ResourceName)) continue;
+                    || !foliageNames.Contains(material.ResourceName)) continue;
                 selected[surface] = material;
             }
             if (selected.Count == 0) continue;

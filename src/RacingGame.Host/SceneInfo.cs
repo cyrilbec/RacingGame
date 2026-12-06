@@ -1,0 +1,78 @@
+using System.Numerics;
+
+namespace RacingGame.Host;
+
+/// <summary>Passage couvert, repère ISO, mètres (copie de la description du cœur).</summary>
+public readonly record struct UnderpassInfo(float Station, Vector3 CenterMeters, Vector3 Forward, float LengthMeters, float WidthMeters,
+    float CeilingMeters, float SkewMeters, float Ambient);
+
+public readonly record struct PlantInfo(string Species, int Variant, Vector3 PositionMeters, float YawRad, float Scale);
+
+public readonly record struct TracksideInfo(string Asset, Vector3 PositionMeters, float YawRad, float Scale, int Cell)
+{
+    /// <summary>Échelle sur les trois axes du modèle (<c>Scale</c> en est la première composante).</summary>
+    public Vector3 ScaleXyz { get; init; }
+
+    /// <summary>Teinte RGB multipliée à l'albédo.</summary>
+    public Vector3 Tint { get; init; }
+}
+
+public readonly record struct RibbonInfo(int Kind, Vector3[] PointsMeters, float WidthMeters, float Opacity)
+{
+    /// <summary>Un couple (station, décalage latéral) en mètres par point, dans la route ; null si absent du contenu.</summary>
+    public Vector2[]? Road { get; init; }
+}
+
+/// <summary>
+/// Constantes de placement de l'herbe (copie de la description du cœur) : pavé, rayon, densités, estompage au bord du rayon, pente et
+/// distance à la route, revêtement posé sur l'herbe. <c>CoverProbes</c> : points sondés autour d'une touffe, décalages horizontaux en mètres.
+/// </summary>
+public sealed record GrassInfo(float ChunkMeters, float RadiusMeters, float MarginMeters, float ShadowMeters, float FullDensityMeters,
+    float SparseDensityMeters, float FarDensity, float EdgeStartMeters, float EdgeEndMeters, float EdgeDensity, int PointsPerSide,
+    int BladesPerTuft, int Step, float MinUpNormal, float MaxRoadEdgeMeters, float CoverBelowMeters, float CoverAboveMeters,
+    float CoverMarginMeters, IReadOnlyList<Vector2> CoverProbes);
+
+/// <summary>Description statique de la spéciale, remplie une fois à la composition.</summary>
+public sealed record StageSceneInfo
+{
+    public required IReadOnlyDictionary<string, int> SurfaceFamilies { get; init; }
+    public required float? Exposure { get; init; }
+    public required float? SsaoIntensity { get; init; }
+    public required float ContactShadows { get; init; }
+    public required int? ShadowAtlasHaut { get; init; }
+    public required IReadOnlyList<UnderpassInfo> Underpasses { get; init; }
+    public required GrassInfo Grass { get; init; }
+    public required IReadOnlyList<PlantInfo> Plants { get; init; }
+    public required IReadOnlyList<TracksideInfo> Trackside { get; init; }
+    public required IReadOnlyList<RibbonInfo> Ribbons { get; init; }
+    /// <summary>Noms des matériaux de carte remplacés par les arbres 3D (clé <c>replacesMaterials</c> de <c>vegetation.json</c>).</summary>
+    public required IReadOnlyList<string> ReplacedMaterials { get; init; }
+    /// <summary>Matériaux du GLB de la spéciale classés par nom : sol (sable, gravier), herbe, feuillage (même classement que Godot).</summary>
+    public IReadOnlyList<string> SoilMaterials { get; init; } = [];
+    public IReadOnlyList<string> GrassMaterials { get; init; } = [];
+    public IReadOnlyList<string> FoliageMaterials { get; init; } = [];
+}
+
+/// <summary>Nœud de <c>model.tscn</c> (copie de <c>VehicleNode</c>) : transformation locale telle qu'écrite dans le fichier, repère Godot du parent, mètres.</summary>
+public sealed record VehicleNodeInfo(string Path, bool Placed, Vector3 AxisX, Vector3 AxisY, Vector3 AxisZ, Vector3 Origin);
+
+/// <summary>Description statique du véhicule, remplie une fois à la composition.</summary>
+public sealed record VehicleSceneInfo
+{
+    /// <summary>Largeur, hauteur, longueur cibles de <c>model.tscn</c>, mètres ; nul si absentes.</summary>
+    public required Vector3 TargetDimensionsMeters { get; init; }
+    /// <summary>Chemin du groupe de volant sous la racine du modèle ; vide si absent.</summary>
+    public required string SteeringWheelGroupPath { get; init; }
+    /// <summary>Nœuds de <c>model.tscn</c> hors racine, dans l'ordre du fichier.</summary>
+    public required IReadOnlyList<VehicleNodeInfo> Nodes { get; init; }
+    public required Vector3 DriverEyeMeters { get; init; }
+    public required Vector3 SteeringPivotMeters { get; init; }
+    public required IReadOnlyList<string> WheelNodes { get; init; }
+    public required IReadOnlyList<string> Groups { get; init; }
+    /// <summary>Rôle de matériau (paint, carbon, metal, trim...) vers noms exacts des matériaux.</summary>
+    public required IReadOnlyDictionary<string, string[]> PaintRoles { get; init; }
+    public required float FlakeAmount { get; init; }
+    public required Vector3 FlipColor { get; init; }
+    public required float FlipAmount { get; init; }
+    public required float Clearcoat { get; init; }
+}

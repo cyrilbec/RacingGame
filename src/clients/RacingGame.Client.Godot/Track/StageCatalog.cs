@@ -14,7 +14,7 @@ internal static class StageCatalog
             .Select(entry => new Entry(entry.Id, entry.DisplayName, entry.HasRubberMap)).ToArray();
 
     /// <summary>Scène visuelle seule : les données de la spéciale viennent de l'hôte.</summary>
-    public static Node3D LoadVisual(string id)
+    public static Node3D LoadVisual(string id, StageSceneInfo? description = null)
     {
         StageVisualLocation location = HostSettings.StageVisual(GodotContentStore.Instance, id);
         string visualPath = GodotContentStore.ResPath(location.ScenePath);
@@ -29,27 +29,31 @@ internal static class StageCatalog
                 StageMaterials.ApplyOpaque(visual, GodotContentStore.ResPath(location.PackageDirectory));
                 StageMaterials.ApplyHiddenNodes(visual, GodotContentStore.ResPath(location.PackageDirectory));
                 StageMaterials.LowerTyreMarkLayer(visual);
-                StageMaterials.ApplySoil(visual);
-                StageMaterials.ApplyGrass(visual, GodotContentStore.ResPath(location.PackageDirectory));
+                StageMaterials.ApplySoil(visual, description?.SoilMaterials ?? []);
+                if (description is not null) StageMaterials.ApplyGrass(visual, GodotContentStore.ResPath(location.PackageDirectory), description.Grass, description.GrassMaterials);
                 if (StageMaterials.ApplyRoad(visual, GodotContentStore.ResPath(location.PackageDirectory)) > 0)
                     visual.SetMeta(StageMaterials.RoadStateMeta, true);
                 StageMaterials.ApplySlabLook(visual, GodotContentStore.ResPath(location.PackageDirectory));
-                StageMaterials.ApplyFamilies(visual, GodotContentStore.ResPath(location.PackageDirectory));
+                if (description is not null) StageMaterials.ApplyFamilies(visual, GodotContentStore.ResPath(location.PackageDirectory), description.SurfaceFamilies);
                 StageMaterials.ApplyAlphaHash(visual);
-                StageMaterials.ApplyFoliage(visual, GodotContentStore.ResPath(location.PackageDirectory));
+                StageMaterials.ApplyFoliage(visual, GodotContentStore.ResPath(location.PackageDirectory), description?.FoliageMaterials ?? []);
                 StageMaterials.ApplyFlags(visual, GodotContentStore.ResPath(location.PackageDirectory));
                 StageMaterials.ApplyWater(visual, GodotContentStore.ResPath(location.PackageDirectory));
                 StageMaterials.ApplyFullDetail(visual, GodotContentStore.ResPath(location.PackageDirectory));
-                VegetationField.TryAttach(visual, GodotContentStore.ResPath(location.PackageDirectory));
-                TracksideField.TryAttach(visual, GodotContentStore.ResPath(location.PackageDirectory));
-                RoadRibbons.TryAttach(visual, GodotContentStore.ResPath(location.PackageDirectory));
+                if (description is not null)
+                {
+                    VegetationField.TryAttach(visual, GodotContentStore.ResPath(location.PackageDirectory), description);
+                    TracksideField.TryAttach(visual, GodotContentStore.ResPath(location.PackageDirectory), description.Trackside);
+                    RoadRibbons.TryAttach(visual, GodotContentStore.ResPath(location.PackageDirectory), description.Ribbons);
+                }
             }
-            StageLook.Load(GodotContentStore.ResPath(location.PackageDirectory), location.Shared);
+            StageLook.Load(description, location.Shared);
             StageMaterials.ApplyAnisotropicFiltering(visual);
             FarHeightField.Current = !location.Shared && RenderQualitySettings.Has(RenderFeature.FarShadows)
                 ? FarHeightField.Load(GodotContentStore.ResPath(location.PackageDirectory)) : null;
             StageMaterials.MarkGround(visual);
-            WorldEnvironmentBuilder.AddUnderpasses(visual, location.Shared ? null : GodotContentStore.ResPath(location.PackageDirectory));
+            WorldEnvironmentBuilder.AddUnderpasses(visual, location.Shared ? null : GodotContentStore.ResPath(location.PackageDirectory),
+                description?.Underpasses ?? []);
             if (!location.Shared) StageMaterials.AttachFountain(visual, GodotContentStore.ResPath(location.PackageDirectory));
             return visual;
         }

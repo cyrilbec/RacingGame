@@ -4,6 +4,7 @@
 #include "Containers/Queue.h"
 #include "Subsystems/GameInstanceSubsystem.h"
 #include "RacingHostApi.h"
+#include "RacingVehicleScene.h"
 #include "RacingHostSubsystem.generated.h"
 
 /** Possède l'hôte natif (une instance par partie). Tous les appels viennent du thread du jeu. */
@@ -53,6 +54,8 @@ public:
 	bool RoadFrame(float StationM, FVector& OutCenterCm, FVector& OutForward) const;
 	/** Visuel du véhicule (0 = joueur, 1..n = adversaires) : pointeur valable jusqu'à DestroyHost. Nul sans hôte ou sur erreur (journal LogRacingHost, une fois). */
 	const rg_vehicle_visual_info* GetVehicleVisual(int32 Vehicle) const;
+	/** Description de scène d'un véhicule (rg_content_describe_vehicle), lue une fois par véhicule puis gardée. Faux si illisible (journalisé). */
+	bool DescribeVehicle(const FString& VehicleId, RacingVehicleScene::FScene& Out);
 	/** Maillage et grilles de la superposition de route (pointeurs valables jusqu'à DestroyHost). Faux sans hôte ou sur erreur (journal LogRacingHost, une fois) ; ready = 0 rend vrai, l'appelant réessaie à une image suivante. */
 	bool GetRoadOverlay(rg_road_overlay_info& Out) const;
 	/** Texture de route Kind (RG_ROAD_TEXTURE_*) de la dernière image dans Out. Rend la taille écrite ; 0 = absente, < 0 = erreur. */
@@ -80,6 +83,7 @@ private:
 	void FillOptions(FOptionStrings& Strings, rg_host_options& Options, void* Hwnd, bool bAudio) const;
 
 	FRacingHostApi Api;
+	TMap<FString, RacingVehicleScene::FScene> VehicleScenes;
 	rg_host* Host = nullptr;
 	bool bStarted = false;
 	bool bFocused = true;

@@ -12,8 +12,8 @@
 namespace
 {
 	// Constantes de GrassBlades.cs.
-	constexpr float ChunkMeters = 6.f, RadiusMeters = 90.f, ReleaseMarginMeters = 3.f, ShadowMeters = 5.f;
-	constexpr float FullDensityMeters = 9.f, ThinDensityMeters = 80.f, FarDensity = 0.25f;
+	// Rayon, densité pleine et clairsemée, densité lointaine : lus de la description de scène à l'import (SetLayout).
+	constexpr float ChunkMeters = 6.f, ReleaseMarginMeters = 3.f, ShadowMeters = 5.f;
 	constexpr int32 GodotPointsPerSide = 48;   // 64 touffes/m² à la densité 1
 	constexpr int32 ChunksPerFrame = 3, JumpChunks = 24;
 	constexpr float MinUpNormal = 0.5f;
@@ -52,6 +52,15 @@ ARacingGrass::ARacingGrass()
 }
 
 void ARacingGrass::SetTuft(UStaticMesh* Mesh) { Tuft = Mesh; }
+
+void ARacingGrass::SetLayout(float InRadiusMeters, float InFullDensityMeters, float InSparseDensityMeters, float InFarDensity)
+{
+	Modify();
+	RadiusMeters = InRadiusMeters;
+	FullDensityMeters = InFullDensityMeters;
+	ThinDensityMeters = InSparseDensityMeters;
+	FarDensity = InFarDensity;
+}
 
 int32 ARacingGrass::AddSurface(UMaterialInterface* BladeMaterial, const TArray<FVector>& Corners, const TArray<FVector2D>& Uvs)
 {

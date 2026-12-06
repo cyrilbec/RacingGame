@@ -6,7 +6,7 @@
 #include "RacingHostSettings.h"
 #include "RacingKeyboard.h"
 #include "RacingMirrors.h"
-#include "RacingTscn.h"
+#include "RacingVehicleScene.h"
 #include "Camera/CameraComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/Engine.h"
@@ -45,28 +45,20 @@ namespace
 	bool ShowsInterior(const rg_camera_view& Camera) { return Camera.free_active == 0 && Camera.view_index == 2 && (Camera.replay_shot == 0 || Camera.replay_shot == 3); }
 	rg_vec3 ToIso(const FVector& BodyCm) { return rg_vec3{ float(BodyCm.X / 100.0), float(-BodyCm.Y / 100.0), float(BodyCm.Z / 100.0) }; }
 
-	/** model.tscn du véhicule sous la racine de contenu. */
-	FString ModelScenePath(const rg_vehicle_info& Vehicle, const FString& VehicleId)
-	{
-		const FString ContentRoot = URacingHostSettings::ResolveProjectPath(GetDefault<URacingHostSettings>()->ContentRoot);
-		const FString ModelFile = UTF8_TO_TCHAR(Vehicle.model && *Vehicle.model ? Vehicle.model : "model.tscn");
-		return FPaths::IsRelative(ModelFile) ? FPaths::Combine(ContentRoot, TEXT("vehicles"), VehicleId, ModelFile) : ModelFile;
-	}
-
 	/**
 	 * Repère de VehicleModelNormalizer.gd (GLB mis à l'échelle de la longueur documentée, centré, point le plus bas au sol) d'après
-	 * la boîte de tous les maillages dans le repère du modèle importé. Faux si model.tscn ou la boîte manque.
+	 * la boîte de tous les maillages dans le repère du modèle importé et les dimensions cibles de la description. Faux si la boîte manque.
 	 */
-	bool ReadNormalizedScene(const FString& TscnPath, const FBox& AllBox, RacingTscn::FScene& Scene, double& Factor, FVector& Origin)
+	bool ReadNormalizedScene(const RacingVehicleScene::FScene& Scene, const FBox& AllBox, double& Factor, FVector& Origin)
 	{
-		if (!AllBox.IsValid || !(AllBox.GetSize().X > 1.0) || !RacingTscn::Read(TscnPath, Scene)) return false;
+		if (!AllBox.IsValid || !(AllBox.GetSize().X > 1.0) || !(Scene.Dimensions.Z > 0.0)) return false;
 		Factor = Scene.Dimensions.Z * 100.0 / AllBox.GetSize().X;
 		Origin = FVector(AllBox.GetCenter().X, AllBox.GetCenter().Y, AllBox.Min.Z);
 		return true;
 	}
 }
 
-bool ARacingCarPawn::ReadWiperGeometry(const rg_vehicle_info& Vehicle, const rg_vehicle_visual_info& Visual, rg_wiper_geometry& Out)
+bool ARacingCarPawn::ReadWiperGeometry(const rg_vehicle_info& Vehicle, const rg_vehicle_visual_info& Visual, const RacingVehicleScene::FScene& Scene, rg_wiper_geometry& Out)
 {
 	if (Visual.wiper_count <= 0) return false;
 	FNodeMap Nodes;
@@ -79,13 +71,11 @@ bool ARacingCarPawn::ReadWiperGeometry(const rg_vehicle_info& Vehicle, const rg_
 		FBox Box;
 		if (MeshBox(Nodes[Key(Name)], Box)) AllBox += Box.TransformBy(ModelTransform(Nodes, Name));
 	}
-	RacingTscn::FScene Scene;
 	double Factor = 0.0;
 	FVector Origin;
-	const FString TscnPath = ModelScenePath(Vehicle, VehicleId);
-	if (!ReadNormalizedScene(TscnPath, AllBox, Scene, Factor, Origin))
+	if (!ReadNormalizedScene(Scene, AllBox, Factor, Origin))
 	{
-		UE_LOG(LogRacingHost, Warning, TEXT("visual.wipers : model.tscn illisible ou sans dimensions : %s (aucun balai)"), *TscnPath);
+		UE_LOG(LogRacingHost, Warning, TEXT("visual.wipers : description sans dimensions ou sans maillage : %s (aucun balai)"), *VehicleId);
 		return false;
 	}
 	return FRacingCarWipers::ReadGeometry(Visual, Scene, Factor, Origin, [&Nodes](const FString& Name, FTransform& Node)
@@ -358,11 +348,10 @@ bool ARacingCarPawn::BuildCar(const rg_session_info& Session)
 	// Marqueurs de model.tscn : repère de VehicleModelNormalizer.gd (GLB mis à l'échelle de la longueur documentée, centré,
 	// point le plus bas au sol), ramené au repère du modèle importé : p = (-z, x, y) * 100 / facteur + (centre x, centre y, bas).
 	bHasEye = false;
-	const FString TscnPath = ModelScenePath(Vehicle, VehicleId);
-	RacingTscn::FScene Tscn;
+	RacingVehicleScene::FScene Tscn;
 	double Factor = 0.0;
 	FVector Origin;
-	if (ReadNormalizedScene(TscnPath, AllBox, Tscn, Factor, Origin))
+	if (HostSubsystem && HostSubsystem->DescribeVehicle(VehicleId, Tscn) && ReadNormalizedScene(Tscn, AllBox, Factor, Origin))
 	{
 		auto ToModel = [&](const FVector& Q) { return FVector(-Q.Z, Q.X, Q.Y) * (100.0 / Factor) + Origin; };
 		if (Vehicle.steering_wheel && *Vehicle.steering_wheel)
@@ -372,7 +361,7 @@ bool ARacingCarPawn::BuildCar(const rg_session_info& Session)
 			int32 Slash = INDEX_NONE;
 			if (Leaf.FindLastChar(TEXT('/'), Slash)) Leaf.RightChopInline(Slash + 1);
 			const auto Found = Nodes.find(Key(Leaf));
-			const RacingTscn::FXform* Pivot = Tscn.Nodes.Find(PivotName);
+			const RacingVehicleScene::FXform* Pivot = Tscn.Nodes.Find(PivotName);
 			if (!Leaf.IsEmpty() && Found != Nodes.end() && Found->second.Component && Pivot && Pivot->bPlaced)
 				AttachSteeringWheel(*Found->second.Component, *Pivot, ToModel(Pivot->O));
 			else UE_LOG(LogRacingHost, Warning, TEXT("RG_CAR volant : groupe '%s' ou pivot '%s' introuvable"), *Tscn.SteeringWheelGroup, *PivotName);
@@ -403,12 +392,12 @@ bool ARacingCarPawn::BuildCar(const rg_session_info& Session)
 		for (int32 i = 0; i < 4; ++i)
 			if (const FVector* Pivot = Tscn.Position(PivotNames[i]))
 				WheelGapCm = FMath::Max(WheelGapCm, FVector::Dist(ToModel(*Pivot), ModelTransform(Nodes, WheelNames[i]).GetLocation()));
-		UE_LOG(LogRacingHost, Log, TEXT("RG_ANCHORS model.tscn facteur=%.4f oeil=%s ecart_roues_cm=%.1f (%s)"), Factor,
-			bHasEye ? *EyeModelCm.ToString() : TEXT("absent"), WheelGapCm, *TscnPath);
+		UE_LOG(LogRacingHost, Log, TEXT("RG_ANCHORS description facteur=%.4f oeil=%s ecart_roues_cm=%.1f (%s)"), Factor,
+			bHasEye ? *EyeModelCm.ToString() : TEXT("absent"), WheelGapCm, *VehicleId);
 	}
 	else
 	{
-		UE_LOG(LogRacingHost, Warning, TEXT("RG_ANCHORS model.tscn illisible ou sans dimensions : %s (pas de vue interieure)"), *TscnPath);
+		UE_LOG(LogRacingHost, Warning, TEXT("RG_ANCHORS description illisible ou sans dimensions : %s (pas de vue interieure)"), *VehicleId);
 	}
 	// Rétroviseurs de portière (rg_vehicle_visual_info.side_mirrors) : centre de la boîte, gauche = y négatif ; les deux ou aucun.
 	bHasMirrors = false;
@@ -438,7 +427,7 @@ bool ARacingCarPawn::BuildCar(const rg_session_info& Session)
 	return true;
 }
 
-void ARacingCarPawn::AttachSteeringWheel(USceneComponent& Group, const RacingTscn::FXform& Pivot, const FVector& PivotModelCm)
+void ARacingCarPawn::AttachSteeringWheel(USceneComponent& Group, const RacingVehicleScene::FXform& Pivot, const FVector& PivotModelCm)
 {
 	auto InModel = [this](const USceneComponent* Component)
 	{

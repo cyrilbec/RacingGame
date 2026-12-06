@@ -40,7 +40,7 @@ Aucun type de `Physics`, `Session`, `Frontend`, `Controls`, `ForceFeedback` ou `
 - `FrameView`, `HostBuffers`, `FrameViewBuilder` : disposition de l'image et son remplissage.
 - `HealthView` (`FrameView.Health`) : arrêt de la simulation sur une `SimulationFaultException` (`Faulted`, `FaultTick`), relu à chaque image.
 - `HostEventKind.SimulationFault` (`HostEvents`) : événement émis au passage en défaut, avec le message ; le client affiche le bandeau de défaut.
-- `SessionInfo`, `SessionInfoBuilder`, `GameHost.Info` : données de chargement du client (véhicule : dynamique, pose de départ, dégâts, section visuelle), lues une fois après `Compose`.
+- `SessionInfo`, `SessionInfoBuilder`, `GameHost.Info` : données de chargement du client (véhicule : dynamique, pose de départ, dégâts, section visuelle), lues une fois après `Compose`. `SceneRules` : règles pures de la scène statique (hachages, carte des bas-côtés, constantes), sans état.
 
 ## Lien avec le launcher
 
@@ -94,7 +94,7 @@ Pendant une partie liée, la pause se règle dans le launcher. `GameHost` (`Game
 
 ## Racine native (Host.Native)
 
-`RacingGame.Host.Native` donne l'hôte à un client non .NET par une DLL NativeAOT (28 exports `rg_*`, `RG_API_VERSION` 14, en-tête `src/RacingGame.Host.Native/include/rg_host.h`). `NativeHost.Create` ne fait que traduire les options en `HostOptions`. L'API C, les options, les erreurs, les constantes et les touches sont décrites dans [portage](../../docs/portage-moteur.md#3-intégration-unreal-état-réel) ; la construction de la DLL est dans [tools/native](../../tools/native/README.md).
+`RacingGame.Host.Native` donne l'hôte à un client non .NET par une DLL NativeAOT (31 exports `rg_*`, `RG_API_VERSION` 15, dont `rg_content_describe_stage`, `rg_content_describe_vehicle` et `rg_content_free` (description de scène en JSON), en-tête `src/RacingGame.Host.Native/include/rg_host.h`). `NativeHost.Create` ne fait que traduire les options en `HostOptions`. L'API C, les options, les erreurs, les constantes et les touches sont décrites dans [portage](../../docs/portage-moteur.md#3-intégration-unreal-état-réel) ; la construction de la DLL est dans [tools/native](../../tools/native/README.md).
 
 ## Règle de dépendance
 

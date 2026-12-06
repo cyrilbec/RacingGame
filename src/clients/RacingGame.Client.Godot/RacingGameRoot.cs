@@ -113,7 +113,7 @@ public partial class RacingGameRoot : Node3D
         {
             _host.Compose();
             _host.SetFocused(headless || DisplayServer.WindowIsFocused());
-            _stageVisual = StageCatalog.LoadVisual(_host.Info.Stage.Id);
+            _stageVisual = StageCatalog.LoadVisual(_host.Info.Stage.Id, _host.Info.StageScene);
             _car = VehicleAssembler.CreateView(VehiclePackagePath, _host.Info.Vehicle, _host);
             string vehiclesDirectory = VehiclePackagePath.GetBaseDir().GetBaseDir();
             IReadOnlyList<VehicleInfo> opponents = _host.Info.Opponents;

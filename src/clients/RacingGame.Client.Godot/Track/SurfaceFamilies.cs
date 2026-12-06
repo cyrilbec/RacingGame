@@ -9,8 +9,8 @@ namespace RacingGame.Client.Godot.Track;
 internal enum SurfaceFamily { Beton = 0, Metal = 1, Pneus = 2, Grillage = 3, Tole = 4, Toile = 5, Crepi = 6, Vitrage = 7, Vehicule = 8, Coque = 9 }
 
 /// <summary>
-/// Définition des familles (textures CC0, échelle, force, rugosité, porosité) et lecture de <c>stages/&lt;id&gt;/materials_look.json</c>,
-/// qui classe les matériaux du GLB d'un circuit par expression régulière. Fichier absent : aucune famille.
+/// Définition des familles (textures CC0, échelle, force, rugosité, porosité) et clés de rendu de <c>stages/&lt;id&gt;/materials_look.json</c>
+/// propres à Godot. Le classement des matériaux vient de la description du cœur.
 /// </summary>
 internal static class SurfaceFamilies
 {
@@ -41,38 +41,6 @@ internal static class SurfaceFamilies
     ];
 
     internal static Definition Of(SurfaceFamily family) => All[(int)family];
-
-    /// <summary>Familles du circuit dans l'ordre du fichier : la première dont l'expression trouve le nom l'emporte.</summary>
-    internal static List<(SurfaceFamily Family, Regex Match)> Read(string packageDirectory)
-    {
-        List<(SurfaceFamily, Regex)> rules = [];
-        string path = packageDirectory.PathJoin(FileName);
-        if (!FileAccess.FileExists(path)) return rules;
-        using FileAccess file = FileAccess.Open(path, FileAccess.ModeFlags.Read);
-        try
-        {
-            JsonElement root = JsonDocument.Parse(file.GetAsText()).RootElement;
-            if (!root.TryGetProperty("families", out JsonElement entries)) return rules;
-            foreach (JsonElement entry in entries.EnumerateArray())
-            {
-                string? name = entry.TryGetProperty("family", out JsonElement f) ? f.GetString() : null;
-                string? pattern = entry.TryGetProperty("match", out JsonElement m) ? m.GetString() : null;
-                Definition? definition = All.FirstOrDefault(d => d.Name == name);
-                if (definition is null || string.IsNullOrEmpty(pattern))
-                {
-                    GD.PushWarning($"{path}: famille ou expression invalide ({name}).");
-                    continue;
-                }
-                rules.Add((definition.Family, new Regex(pattern, RegexOptions.CultureInvariant)));
-            }
-        }
-        catch (Exception ex) when (ex is JsonException or ArgumentException)
-        {
-            GD.PushWarning($"{path} is unreadable: {ex.Message}");
-            rules.Clear();
-        }
-        return rules;
-    }
 
     /// <summary>
     /// Clé facultative <c>opaque</c> : expression des matériaux qu'AC dessine opaques mais que l'import a mis en transparence
@@ -206,10 +174,7 @@ internal static class SurfaceFamilies
         }
     }
 
-    internal static SurfaceFamily? Classify(IReadOnlyList<(SurfaceFamily Family, Regex Match)> rules, string materialName)
-    {
-        foreach ((SurfaceFamily family, Regex match) in rules)
-            if (match.IsMatch(materialName)) return family;
-        return null;
-    }
+    /// <summary>Famille d'un matériau selon la description du cœur (<c>SessionInfo.StageScene.SurfaceFamilies</c>) ; null si aucune.</summary>
+    internal static SurfaceFamily? Classify(IReadOnlyDictionary<string, SurfaceFamily> families, string materialName) =>
+        families.TryGetValue(materialName, out SurfaceFamily family) ? family : null;
 }

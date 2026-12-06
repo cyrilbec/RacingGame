@@ -19,9 +19,9 @@ internal static unsafe partial class NativeHostScenarios
         try
         {
             Require(code == 0 && handle != 0, $"création : {code} {LastError()}");
-            Require(sizeof(RgWiperBladeInfo) == 32 && sizeof(RgDisplayInfo) == 72 && sizeof(RgVehicleVisualInfo) == 408,
+            Require(sizeof(RgWiperBladeInfo) == 32 && sizeof(RgDisplayInfo) == 72 && sizeof(RgVehicleVisualInfo) == 432,
                 $"tailles : rg_wiper_blade_info {sizeof(RgWiperBladeInfo)} (32), rg_display_info {sizeof(RgDisplayInfo)} (72), " +
-                $"rg_vehicle_visual_info {sizeof(RgVehicleVisualInfo)} (408)");
+                $"rg_vehicle_visual_info {sizeof(RgVehicleVisualInfo)} (432)");
             SessionInfo session = reference.Host.Info;
             RgVehicleVisualInfo* info = null;
             Require(vehicleVisual(handle, 0, &info) == 0 && info != null, $"rg_host_vehicle_visual : {LastError()}");

@@ -456,17 +456,7 @@ internal sealed partial class RoadScatter : Node3D
         float cell = _stage.RoadLengthMeters / stationCells;
         int first = Math.Clamp((int)MathF.Floor(chunk * ChunkMeters / cell + 0.5f), 0, stationCells);
         int end = chunk == _centres.Length - 1 ? stationCells : Math.Clamp((int)MathF.Floor((chunk + 1) * ChunkMeters / cell + 0.5f), 0, stationCells);
-        ulong hash = 14695981039346656037UL;
-        for (int li = 0; li < lateralCells; li++)
-            for (int si = first; si < end;)
-            {
-                // Une rangée de la texture est un bloc de `width` stations : une division par rangée, pas par cellule.
-                int x = si % width, run = Math.Min(end - si, width - x), pixel = (((si / width) * lateralCells + li) * width + x) * 3;
-                for (int k = 0; k < run; k++, pixel += 3)
-                    hash = (hash ^ (uint)(bytes[pixel + 1] | bytes[pixel + 2] << 8)) * 1099511628211UL;
-                si += run;
-            }
-        return hash;
+        return SceneRules.HashChunk(bytes, first, end, lateralCells, width);
     }
 
     /// <summary>Un grain : sphère aplatie par la transformation de l'instance.</summary>
@@ -474,14 +464,5 @@ internal sealed partial class RoadScatter : Node3D
         new() { Radius = 0.5f, Height = 1f, RadialSegments = radialSegments, Rings = rings };
 
     /// <summary>Tirage stable dans [0, 1[ attaché à une cellule de gomme.</summary>
-    private static float Hash(int x, int z, int salt)
-    {
-        unchecked
-        {
-            uint h = (uint)(x * 374761393 + z * 668265263 + salt * 1274126177);
-            h = (h ^ (h >> 13)) * 1103515245u;
-            h ^= h >> 16;
-            return (h & 0xFFFFFF) / 16777216f;
-        }
-    }
+    private static float Hash(int x, int z, int salt) => SceneRules.Unit(x, z, salt);
 }

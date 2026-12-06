@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Godot;
+using RacingGame.Host;
 
 namespace RacingGame.Client.Godot;
 
@@ -121,7 +122,7 @@ internal static class WorldEnvironmentBuilder
     internal sealed record Underpass(float Station, Vector3 Center, Vector3 Forward, float Length, float Width, float Ceiling, float Skew, float Ambient);
 
     /// <summary>Taille du tableau de volumes abrités du shader de pluie.</summary>
-    internal const int MaxUnderpasses = 16;
+    internal const int MaxUnderpasses = SceneRules.MaxUnderpasses;
     private const float ProbeMargin = 3f, ProbeBlend = 4f, ProbeDepth = 4f, ProbeHeadroom = 1.5f, FixtureDrop = 0.3f;
 
     /// <summary>Passages du circuit chargé (vide sans la clé) ; posés par <see cref="AddUnderpasses"/>.</summary>
@@ -133,13 +134,16 @@ internal static class WorldEnvironmentBuilder
     /// <c>energy</c>) et ombres double face des ouvrages (clé <c>underpassCasters</c>, expression des matériaux) contre les fuites de soleil.
     /// Dossier null ou clés absentes : rien ne change. À appeler à chaque chargement de circuit.
     /// </summary>
-    internal static void AddUnderpasses(Node3D visual, string? packageDirectory)
+    internal static void AddUnderpasses(Node3D visual, string? packageDirectory, IReadOnlyList<UnderpassInfo> description)
     {
         Underpasses = [];
         if (packageDirectory is null) return;
         string path = packageDirectory.PathJoin(Track.SurfaceFamilies.FileName);
         if (!global::Godot.FileAccess.FileExists(path)) return;
-        List<Underpass> passes = [];
+        // Passages : description du cœur (repère ISO, converti ici) ; le reste de la clé (lampes, ombres) est propre à Godot.
+        List<Underpass> passes = [.. description.Take(MaxUnderpasses).Select(u => new Underpass(u.Station, CoordinateConverter.ToGodotPosition(u.CenterMeters),
+            CoordinateConverter.ToGodotPosition(u.Forward).Normalized(),
+            u.LengthMeters, u.WidthMeters, u.CeilingMeters, u.SkewMeters, u.Ambient))];
         List<(Vector3 Position, Color Color, float Range, float Energy)> lights = [];
         System.Text.RegularExpressions.Regex? casters = null;
         try
@@ -149,14 +153,6 @@ internal static class WorldEnvironmentBuilder
             JsonElement root = document.RootElement;
             static float Number(JsonElement e, string name, float fallback) => e.TryGetProperty(name, out JsonElement v) ? v.GetSingle() : fallback;
             static Vector3 Triple(JsonElement e) => new(e[0].GetSingle(), e[1].GetSingle(), e[2].GetSingle());
-            if (root.TryGetProperty("underpasses", out JsonElement entries))
-                foreach (JsonElement e in entries.EnumerateArray().Take(MaxUnderpasses))
-                {
-                    JsonElement forward = e.GetProperty("forward");
-                    passes.Add(new Underpass(Number(e, "station", 0f), Triple(e.GetProperty("center")),
-                        new Vector3(forward[0].GetSingle(), 0f, forward[1].GetSingle()).Normalized(), e.GetProperty("length").GetSingle(),
-                        e.GetProperty("width").GetSingle(), e.GetProperty("ceiling").GetSingle(), Number(e, "skew", 0f), Number(e, "ambient", 0f)));
-                }
             if (root.TryGetProperty("lights", out JsonElement lamps))
                 foreach (JsonElement e in lamps.EnumerateArray())
                 {

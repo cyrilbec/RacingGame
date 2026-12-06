@@ -84,7 +84,7 @@ public sealed partial class GameHost
         _controls.Arbiter = _pause;
         _composed = composed;
         _info = SessionInfoBuilder.Build(_definition, in _specs, _fuelDensityKgPerLiter, composed.StaticSagMeters, composed.Spawn, _coordinates, _stageId, _stage,
-            composed.Rubber, composed.Water, _conditions);
+            composed.Rubber, composed.Water, _conditions, _store);
         _cameraDirector.ConfigureRoad(_info.Stage.RoadFrameAt, _info.Stage.RoadLengthMeters, _info.Stage.StartStation, _coordinates);
         if (_opponentVehicles.Count > 0)
         {
@@ -95,7 +95,7 @@ public sealed partial class GameHost
                 VehicleSpecs opponentSpecs = _opponentVehicles[i].Specs;
                 _stage.GetSpawn(in opponentSpecs, out float sag);
                 infos[i] = SessionInfoBuilder.Vehicle(_opponentVehicles[i].Definition, in opponentSpecs,
-                    _opponentVehicles[i].Definition.Physics.Fuel?.DensityKgPerLiter ?? 0.745f, sag, grid[i], _coordinates);
+                    _opponentVehicles[i].Definition.Physics.Fuel?.DensityKgPerLiter ?? 0.745f, sag, grid[i], _coordinates, _store);
             }
             _info = _info with { Opponents = infos };
         }

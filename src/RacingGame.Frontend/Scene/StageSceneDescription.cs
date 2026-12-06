@@ -1,0 +1,62 @@
+using RacingGame.Frontend.Content;
+
+namespace RacingGame.Frontend.Scene;
+
+/// <summary>Description statique d'une spéciale, lue une fois dans le contenu.</summary>
+public sealed class StageSceneDescription
+{
+    public required IReadOnlyDictionary<string, SurfaceFamily> Families { get; init; }
+    public required StageLookSettings Look { get; init; }
+    public required IReadOnlyList<Underpass> Underpasses { get; init; }
+    public required GrassLayout Grass { get; init; }
+    public required IReadOnlyList<PlantInstance> Plants { get; init; }
+    public required IReadOnlyList<TracksideInstance> Trackside { get; init; }
+    public required IReadOnlyList<Ribbon> Ribbons { get; init; }
+
+    /// <summary>Matériaux de carte remplacés par les arbres 3D (<c>replacesMaterials</c> de <c>vegetation.json</c>).</summary>
+    public required IReadOnlyList<string> ReplacedMaterials { get; init; }
+
+    /// <summary>Matériaux du GLB de la spéciale classés par nom en sol, herbe et feuillage (<see cref="MaterialClasses"/>).</summary>
+    public MaterialClasses MaterialClasses { get; init; } = MaterialClasses.Empty;
+
+    /// <summary>Scène visuelle déclarée par <c>stage.json</c> (<c>visual</c>, p. ex. <c>imola_circuit_2024_layout.glb</c>) ; à défaut <c>&lt;id&gt;.glb</c>.</summary>
+    private static string VisualGlb(IContentStore store, string stageId, string dir)
+    {
+        try
+        {
+            return StageCatalog.VisualPath(stageId, StageCatalog.ReadPackage(store, stageId));
+        }
+        catch (Exception ex) when (ex is IOException or InvalidDataException or System.Text.Json.JsonException)
+        {
+            return $"{dir}/{stageId}.glb";
+        }
+    }
+
+    /// <summary>Lit tout le contenu de la spéciale. Familles : matériaux du GLB de la spéciale (<c>&lt;id&gt;.glb</c>) classés par les règles.</summary>
+    public static StageSceneDescription Describe(IContentStore store, string stageId)
+    {
+        SurfaceFamilyRules rules = SurfaceFamilyRules.Read(store, stageId);
+        Dictionary<string, SurfaceFamily> families = [];
+        string dir = StageCatalog.PackageDirectory(stageId);
+        MaterialClasses classes = MaterialClasses.Empty;
+        if (GlbInfo.Read(store, VisualGlb(store, stageId, dir)) is { } glb)
+        {
+            string[] names = [.. glb.MaterialNames()];
+            foreach (string material in names)
+                if (rules.Classify(material) is { } family) families[material] = family;
+            classes = MaterialClasses.Read(store, stageId, names);
+        }
+        return new StageSceneDescription
+        {
+            Families = families,
+            Look = StageLookSettings.Read(store, stageId),
+            Underpasses = Underpass.Read(store, stageId),
+            Grass = GrassLayout.Default,
+            Plants = VegetationLayout.Read(store, stageId),
+            Trackside = TracksideLayout.Read(store, stageId),
+            Ribbons = RibbonLayout.Read(store, stageId),
+            ReplacedMaterials = VegetationLayout.ReadReplacedMaterials(store, stageId),
+            MaterialClasses = classes,
+        };
+    }
+}

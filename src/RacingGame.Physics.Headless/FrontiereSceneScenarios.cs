@@ -1,0 +1,153 @@
+using System.Numerics;
+using RacingGame.Frontend.Content;
+using RacingGame.Frontend.Scene;
+
+namespace RacingGame.Physics.Headless;
+
+/// <summary>
+/// Équivalence de la description de scène du cœur (<c>RacingGame.Frontend.Scene</c>) avec les règles de Godot. Les valeurs attendues sont
+/// écrites en dur : relevées dans le contenu en appliquant à la main le code Godot cité en commentaire, jamais calculées par le code testé.
+/// Figées au prompt 01 du plan 69 ; ne pas les modifier ensuite.
+/// </summary>
+internal static class FrontiereSceneScenarios
+{
+    private const float Tolerance = 0.001f;
+
+    // Noms réels des matériaux des GLB de chaque circuit (JSON du GLB), classés à la main avec les expressions de materials_look.json
+    // (clé families, première expression qui trouve le nom, Regex CultureInvariant) : SurfaceFamilies.Read / Classify (Godot ~38, ~209).
+    private sealed record StageExpected(string Id, (string Name, SurfaceFamily? Family)[] Materials, float? Exposure, float? Ssao, float Contact,
+        int UnderpassCount, Underpass? FirstUnderpass, int RibbonCount);
+
+    private static readonly StageExpected[] Stages =
+    [
+        new("imola_2024",
+            [("windows.001", SurfaceFamily.Vitrage), ("tyrewall.001", SurfaceFamily.Pneus), ("Digiflag_pole.001", SurfaceFamily.Metal),
+             ("garages.001", SurfaceFamily.Crepi), ("curbs.001", null)],
+            // look : { "exposure": 0.95 } ; StageLook.Load ~18.
+            0.95f, null, 0f,
+            // underpasses : 7 entrées (limite 16) ; premier : AddUnderpasses ~136 (repère Godot -> ISO : x = -z, y = -x, z = y ; direction normalisée sur le plan).
+            7, new Underpass(51.7f, new Vector3(383.92f, -205.79f, -14.25f), new Vector3(-0.066798f, 0.997769f, 0f), 2.5f, 26f, 4.0f, 0f, 0f),
+            // ribbons.json : 207 rubans de type connu à 2 points ou plus (RoadRibbons.Build ~66).
+            207),
+        new("sebring",
+            [("SEBRINGWINDOWS_REFLEC_1", SurfaceFamily.Vitrage), ("SEBRING_ARMCO_1", SurfaceFamily.Metal), ("PITTENTS_1", SurfaceFamily.Toile),
+             ("SEBRING_TYREBARRIERFRONT_1", SurfaceFamily.Pneus), ("GRAVELYBANNER1", null)],
+            0.95f, 1.2f, 0.6f, 0, null, 820),
+        new("daytona",
+            [("barr_twall_new_001_diff", SurfaceFamily.Beton), ("co_tire_002_diff", SurfaceFamily.Pneus), ("bldg_dayt_roof_comn_002_diff", SurfaceFamily.Tole),
+             ("veh_na_firetruck_01_diff", SurfaceFamily.Vehicule), ("rgba051006ff", null)],
+            0.95f, null, 0f, 0, null, 169),
+    ];
+
+    public static void VerifyAppearance()
+    {
+        IContentStore store = Store();
+        foreach (StageExpected expected in Stages)
+        {
+            string id = expected.Id;
+            SurfaceFamilyRules rules = SurfaceFamilyRules.Read(store, id);
+            foreach ((string name, SurfaceFamily? family) in expected.Materials)
+                Require(rules.Classify(name) == family, $"{id} : famille de {name}");
+
+            StageLookSettings look = StageLookSettings.Read(store, id);
+            Require(Equal(look.Exposure, expected.Exposure), $"{id} : exposure");
+            Require(Equal(look.SsaoIntensity, expected.Ssao), $"{id} : ssaoIntensity");
+            Require(MathF.Abs(look.ContactShadows - expected.Contact) < 1e-6f, $"{id} : contactShadows");
+            Require(look.ShadowAtlasHaut is null, $"{id} : shadowAtlasHaut absent");
+
+            Underpass[] passes = Underpass.Read(store, id);
+            Require(passes.Length == expected.UnderpassCount, $"{id} : {passes.Length} passages au lieu de {expected.UnderpassCount}");
+            if (expected.FirstUnderpass is { } first)
+            {
+                Underpass got = passes[0];
+                Require(MathF.Abs(got.Station - first.Station) < 1e-4f, $"{id} : station du passage");
+                Require(Vector3.Distance(got.CenterMeters, first.CenterMeters) < Tolerance, $"{id} : centre du passage");
+                Require(Vector3.Distance(got.Forward, first.Forward) < 1e-4f, $"{id} : direction du passage");
+                Require(got.LengthMeters == first.LengthMeters && got.WidthMeters == first.WidthMeters && got.CeilingMeters == first.CeilingMeters
+                    && got.SkewMeters == first.SkewMeters && got.Ambient == first.Ambient, $"{id} : dimensions du passage");
+            }
+
+            Ribbon[] ribbons = RibbonLayout.Read(store, id);
+            Require(ribbons.Length == expected.RibbonCount, $"{id} : {ribbons.Length} rubans au lieu de {expected.RibbonCount}");
+        }
+    }
+
+    // Hachage : entrées fixes, valeurs calculées à la main avec GrassBlades.Hash ~454 (LCG 1103515245, masque 0xFFFFFF) en arithmétique 32 bits.
+    private static readonly (int X, int Z, int Salt, uint Hash)[] Hashes =
+    [
+        (0, 0, 0, 0u), (1, 2, 3, 16064359u), (-5, 7, 1, 3728457u), (100, -100, 4, 7600898u), (12345, -6789, 2, 13602107u), (-1, -1, -1, 6223173u),
+    ];
+
+    // HashChunk ~454 de RoadScatter : octets i -> (i * 37 + 11) & 0xFF, 2 stations de largeur 4, 2 cellules latérales ; FNV-1a 64 bits, 1099511628211.
+    private static readonly (int First, int End, ulong Hash)[] ChunkHashes =
+    [
+        (0, 8, 4785450659604973381UL), (2, 7, 8129291856818672433UL), (3, 3, 14695981039346656037UL),
+    ];
+
+    public static void VerifyPlacement()
+    {
+        foreach ((int x, int z, int salt, uint hash) in Hashes)
+        {
+            Require(ScatterHash.Hash(x, z, salt) == hash, $"Hash({x},{z},{salt}) au lieu de {hash}");
+            Require(ScatterHash.Unit(x, z, salt) == hash / 16777216f, $"Unit({x},{z},{salt})");
+        }
+        byte[] rgb = new byte[48];
+        for (int i = 0; i < rgb.Length; i++) rgb[i] = (byte)((i * 37 + 11) & 0xFF);
+        foreach ((int first, int end, ulong hash) in ChunkHashes)
+            Require(ScatterHash.HashChunk(rgb, first, end, 2, 4) == hash, $"HashChunk({first},{end})");
+
+        // GrassBlades.cs ~19-24 : constantes de l'herbe.
+        GrassLayout grass = GrassLayout.Default;
+        Require(grass.ChunkMeters == 6f && grass.RadiusMeters == 80f && grass.MarginMeters == 3f && grass.ShadowMeters == 5f
+            && grass.FullDensityMeters == 9f && grass.SparseDensityMeters == 40f && grass.FarDensity == 0.25f
+            && grass.PointsPerSide == 48 && grass.BladesPerTuft == 8 && grass.Step == 16, "GrassLayout.Default");
+
+        IContentStore store = Store();
+        // vegetation.json de sebring : 6606 arbres, tous modèles présents ; premier : laurel_oak v1, Godot (-763.92, -1.38, 298.94) -> ISO (-298.94, 763.92, -1.38).
+        PlantInstance[] plants = VegetationLayout.Read(store, "sebring");
+        Require(plants.Length == 6606, $"{plants.Length} plantes au lieu de 6606");
+        Require(plants[0].Species == "laurel_oak" && plants[0].Variant == 1, "première plante : espèce et variante");
+        Require(Vector3.Distance(plants[0].PositionMeters, new Vector3(-298.94f, 763.92f, -1.38f)) < Tolerance, "première plante : position");
+
+        // TracksideField.TryAttach ~51 : trackside.json (56 489) + dressing.json (934), aucun horizon.json ; tous les modèles existent ; LOD 30 et 90 (~20).
+        TracksideInstance[] trackside = TracksideLayout.Read(store, "sebring");
+        Require(trackside.Length == 57423, $"{trackside.Length} éléments de bord de piste au lieu de 57423");
+        Require(TracksideLayout.NearLodMeters == 30f && TracksideLayout.FarLodMeters == 90f, "LOD du bord de piste");
+    }
+
+    // Vehicle model.tscn, repère Godot -> ISO (x = -z, y = -x, z = y) : relevés à la main sur le fichier (nœuds DriverEye et SteeringWheel,
+    // position ou 3 dernières valeurs du Transform3D) ; noms de roue : VehicleModelNormalizer.gd WHEEL_NAMES (~17).
+    private static readonly Dictionary<string, (Vector3 Eye, Vector3 Steering)> Vehicles = new()
+    {
+        ["2024_porsche_992_gt3_r"] = (new Vector3(-0.32f, 0.285f, 0.93f), new Vector3(0.186f, 0.292f, 0.7f)),
+        ["mercedes_amg_gt3"] = (new Vector3(-0.55f, 0.4f, 0.93f), new Vector3(-0.2057f, 0.3984f, 0.7098f)),
+        ["porsche_992_gt3_cup"] = (new Vector3(-0.2295f, 0.3229f, 0.9578f), new Vector3(0.2516f, 0.341f, 0.7517f)),
+    };
+
+    private static readonly string[] WheelNames = ["WheelFrontLeft", "WheelFrontRight", "WheelRearLeft", "WheelRearRight"];
+
+    public static void VerifyVehicle()
+    {
+        IContentStore store = Store();
+        IReadOnlyList<string> folders = store.ListDirectories("vehicles");
+        Require(folders.Count == Vehicles.Count, $"{folders.Count} voitures au lieu de {Vehicles.Count}");
+        foreach (string id in folders)
+        {
+            Require(Vehicles.TryGetValue(id, out (Vector3 Eye, Vector3 Steering) expected), $"voiture inattendue : {id}");
+            VehicleSceneDescription scene = VehicleSceneDescription.Describe(store, id);
+            Require(Vector3.Distance(scene.DriverEyeMeters, expected.Eye) < Tolerance, $"{id} : DriverEye");
+            Require(Vector3.Distance(scene.SteeringPivotMeters, expected.Steering) < Tolerance, $"{id} : pivot du volant");
+            Require(scene.WheelNodes.SequenceEqual(WheelNames), $"{id} : nœuds de roue");
+        }
+    }
+
+    private static IContentStore Store() => new DirectoryContentStore(GameHostScenarios.FindClientRoot());
+
+    private static bool Equal(float? actual, float? expected) =>
+        actual is null ? expected is null : expected is not null && MathF.Abs(actual.Value - expected.Value) < 1e-6f;
+
+    private static void Require(bool condition, string message)
+    {
+        if (!condition) throw new InvalidOperationException(message);
+    }
+}

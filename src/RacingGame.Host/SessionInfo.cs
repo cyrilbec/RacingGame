@@ -10,6 +10,9 @@ public sealed record SessionInfo(VehicleInfo Vehicle, StageInfo Stage, Condition
 {
     /// <summary>Véhicules adverses (visuel, dimensions), dans l'ordre des indices de <c>FrameView.Opponents</c> ; vide en solo.</summary>
     public IReadOnlyList<VehicleInfo> Opponents { get; init; } = [];
+
+    /// <summary>Description statique de la spéciale (matériaux, aspect, passages couverts, placement) ; lue une fois après la création.</summary>
+    public StageSceneInfo? StageScene { get; init; }
 }
 
 /// <summary>Spéciale de la session : identité, parcours, maillage de la superposition et grilles de gomme et d'eau.</summary>
@@ -68,7 +71,11 @@ public readonly record struct WeatherKeyInfo(double TimeSeconds, float Intensity
 /// <param name="HasDamageSpecs">Vrai si le véhicule déclare une section de dégâts ; sinon chaque zone vaut 0,4 m.</param>
 /// <param name="Visual">Section visuelle du manifeste.</param>
 public sealed record VehicleInfo(string Id, string DisplayName, VehicleDynamicsInfo Dynamics, SpawnInfo Spawn,
-    IReadOnlyList<float> DamageZones, bool HasDamageSpecs, VehicleVisualInfo Visual);
+    IReadOnlyList<float> DamageZones, bool HasDamageSpecs, VehicleVisualInfo Visual)
+{
+    /// <summary>Description statique du véhicule (œil, volant, nœuds de roue) ; lue une fois après la création.</summary>
+    public VehicleSceneInfo? Scene { get; init; }
+}
 
 /// <summary>Nombres du véhicule lus par le client (VehicleSpecs, StaticSagMeters, FuelDensityKgPerLiter, ForwardGears).</summary>
 public sealed record VehicleDynamicsInfo

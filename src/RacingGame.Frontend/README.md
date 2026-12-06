@@ -12,6 +12,7 @@ Logique pure du client, sans moteur : caméra (`Camera/CameraRig`), contenu et c
 - `WeatherLookModel`, `RubberOverlayGeometry` : formules météo et géométrie de gomme.
 - Réglages JSON (`Settings/`) : `SimulationSettings` (cadences, priorité et affinité du thread physique), `WeatherSettings`, `RubberLevelSettingsStore`.
 - `VehicleCatalog`, `StageCatalog` et `DirectoryContentStore` (`Content/`) : lecture des paquets de véhicules et de spéciales.
+- `Scene/` : `StageSceneDescription` (herbe, végétation, bord de piste, rubans, passages couverts, look, œil) et `VehicleSceneDescription` (œil, pivot, rôles de matériaux, peinture, nœuds). Source unique lue par Godot et par l'import Unreal (API C version 15) ; ne pas recopier ces règles dans un client.
 
 ## Règle de dépendance
 
