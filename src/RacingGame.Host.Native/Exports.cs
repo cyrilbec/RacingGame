@@ -332,7 +332,8 @@ internal static unsafe partial class Exports
         try
         {
             NativeHost host = Resolve(handle);
-            if (kind is < 0 or > 1) return ExportErrors.Fail(ExportErrors.Argument, $"kind {kind} inconnu.");
+            if (kind is < 0 or > 3) return ExportErrors.Fail(ExportErrors.Argument, $"kind {kind} inconnu.");
+            if (kind >= 2) return 0;   // herbe écrasée et ornières : publiées au prompt 02 du plan 71
             StageInfo stage = host.Host.Info.Stage;
             bool rubber = kind == 0;
             if ((rubber ? stage.RubberTexture : stage.WaterTexture) is not { } texture) return 0;

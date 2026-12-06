@@ -135,6 +135,7 @@ internal static class FrontiereClientScenarios
                 DriverOverride = new ScriptedDriver(Script()),
                 Opponents = ids,
                 OpponentDriverFactory = _ => new AdversairesScenarios.ConstantDriver(new DriverInputs { RequestedGear = 1, Throttle = .6f }),
+                Conditions = new HostConditions(HostWeatherPreset.SettlingRain, 70f, 1, 120d, HostInitialWater.FromWeather, "wet"),
                 Log = (level, message) => { if (level == HostLogLevel.Error) Console.Error.WriteLine("host : " + message); },
             };
             using GameHost host = GameHost.Create(options);
@@ -150,10 +151,12 @@ internal static class FrontiereClientScenarios
 
             FrameView view = default;
             long tickBytes = 0;
-            for (int i = 0; i < 240; i++)
+            float surface = 0f;
+            for (int i = 0; i < 600; i++)
             {
                 long before = GC.GetAllocatedBytesForCurrentThread();
                 host.Tick(Frame, ref view);
+                for (int k = 0; k < 3; k++) surface = MathF.Max(surface, view.OpponentExtras[k].Spray + view.OpponentExtras[k].Wet);
                 long after = GC.GetAllocatedBytesForCurrentThread();
                 client.Apply(in view, host.Buffers, host.Events);
                 if (i >= 30) tickBytes += after - before;
@@ -176,7 +179,8 @@ internal static class FrontiereClientScenarios
                     Require(Vector3.Distance(opponent.Body.Position, view.Opponents[j].Body.Position) > 1f, $"adversaires {i} et {j} confondus");
             }
             Require(client.MaxOpponentSpinRad > 0f && client.MaxOpponentSuspensionMeters > 0f, $"roues immobiles : rotation {client.MaxOpponentSpinRad}, débattement {client.MaxOpponentSuspensionMeters}");
-            Require(tickBytes == 0, $"Tick : {tickBytes} octets alloués sur 210 images avec adversaires (attendu 0)");
+            Require(surface > 0f, $"surface des adversaires après 10 s de pluie : {surface} (attendu non nulle)");
+            Require(tickBytes == 0, $"Tick : {tickBytes} octets alloués sur 570 images avec adversaires (attendu 0)");
             Console.WriteLine($"    adversaires : 3 sur la frontière, rotation de roue max {client.MaxOpponentSpinRad:F2} rad, débattement max {client.MaxOpponentSuspensionMeters * 1000:F1} mm, 0 octet par Tick");
         }
         finally
@@ -284,6 +288,7 @@ internal static class FrontiereClientScenarios
         HashSet<string> seen = [];
         foreach (Leaf leaf in Leaves(typeof(FrameView)))
         {
+            if (PendingPlan71.Any(prefix => leaf.Path.StartsWith(prefix, StringComparison.Ordinal))) continue;
             if (!seen.Add(leaf.Path)) continue;
             bool written = Leaves(typeof(FrameView)).Where(l => l.Path == leaf.Path).Any(l => played.Views.Any(v => NonZero(in v, l)));
             if (!written && !ZeroAllowed.ContainsKey(leaf.Path) && !Marginal.ContainsKey(leaf.Path)) neverWritten.Add(leaf.Path);
@@ -296,6 +301,10 @@ internal static class FrontiereClientScenarios
         Require(staleExceptions.Count == 0, $"exceptions périmées : {string.Join(", ", staleExceptions)}");
         Console.WriteLine($"    champs consommés : {seen.Count} champs feuilles, {ReadElsewhere.Count} exceptions de lecture, {ZeroAllowed.Count} d'écriture");
     }
+
+    // Champs ajoutés par le plan 71 (prompt 01), vides jusqu'au prompt 02 (écriture et lecture par Godot) puis lus par Unreal.
+    // Table temporaire : le prompt 02 la vide ou la restreint aux champs que Godot ne lit pas.
+    private static readonly string[] PendingPlan71 = ["Driver.", "View.", "Keychain.", "OpponentExtras.", "WeatherFx.CameraSheltered01"];
 
     private const string PauseZeroReason = "la session factice ne met jamais en pause (Échap) ; couverte par « pause : échap » et « pause : reprise »";
     private const string SprayZeroReason = "gerbe nulle au sec ; couverte par « gerbe : publication des adversaires »";
