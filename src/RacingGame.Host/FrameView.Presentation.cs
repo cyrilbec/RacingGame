@@ -152,6 +152,8 @@ public struct WeatherFxView
     public float CloudCover01, HeatHaze01, RainAmount01, RainLifetimeSeconds, RainStreakMeters;
     /// <summary>Repère moteur, m/s.</summary>
     public Vector3 CameraAirVelocity;
+    /// <summary>Abri de la caméra sous un passage, 0 dehors, 1 dessous (version 12).</summary>
+    public float CameraSheltered01;
 }
 
 /// <summary>Nombres d'émissions de l'image par roue : Debris = grains, Sheets = nappes, Clods = mottes, Grass = brins d'herbe.</summary>

@@ -166,7 +166,7 @@ public struct SprayPuffViews
 public struct FrameView
 {
     /// <summary>Version de la disposition ; le champ <c>Version</c> interdit ce nom à la constante en C#.</summary>
-    public const uint CurrentVersion = 11;
+    public const uint CurrentVersion = 13;
 
     /// <summary>= CurrentVersion, écrit à chaque remplissage.</summary>
     public uint Version;
@@ -229,4 +229,12 @@ public struct FrameView
     public WeatherFxView WeatherFx;
     /// <summary>Émissions, herbe écrasée et ornières (version 11).</summary>
     public EffectsView Effects;
+    /// <summary>Mouvement du pilote (version 12).</summary>
+    public DriverMotionView Driver;
+    /// <summary>Réglages de vue et de rétroviseurs (version 12).</summary>
+    public ViewSettingsView View;
+    /// <summary>État de la peluche du rétroviseur (version 12).</summary>
+    public KeychainView Keychain;
+    /// <summary>Surface des adversaires (version 12).</summary>
+    public OpponentExtras OpponentExtras;
 }
