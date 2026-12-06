@@ -16,19 +16,32 @@ internal sealed class DriverPublisher
     private static readonly EngineCoordinates ModelAxes = new(EngineAxes.Godot);
 
     private readonly Presentation.DriverBodyDynamics _body = new();
-    private readonly Presentation.KeychainPendulumDynamics? _keychain;
+    private Presentation.KeychainPendulumDynamics? _keychain;
+    private Presentation.KeychainPendulumSettings? _keychainSettings;
 
     public DriverPublisher(VehicleKeychainConfiguration? keychain)
     {
         if (keychain is not { Enabled: true, Model: not null }) return;
         // Mêmes champs que le client Godot (VehicleView) : les autres gardent leur valeur par défaut.
         RacingGame.Physics.Presentation.KeychainPendulumSettings s = keychain.ToSettings();
-        _keychain = new Presentation.KeychainPendulumDynamics(new Presentation.KeychainPendulumSettings
+        _keychainSettings = new Presentation.KeychainPendulumSettings
         {
             LengthMeters = s.LengthMeters, MassKg = s.MassKg, DampingNsPerM = s.DampingNsPerM, StringRestitution = s.StringRestitution,
             TwistPeriodSeconds = s.TwistPeriodSeconds, TwistDampingRatio = s.TwistDampingRatio,
             ContactStiffnessNPerM = s.ContactStiffnessNPerM, ContactDampingNsPerM = s.ContactDampingNsPerM,
-        });
+        };
+        _keychain = new Presentation.KeychainPendulumDynamics(_keychainSettings);
+    }
+
+    /// <summary>Volumes de contact mesurés par le client sur le modèle : reconstruit le pendule (état remis à zéro, comme au départ).</summary>
+    public void SetContacts(in KeychainContactsCommand contacts)
+    {
+        if (_keychainSettings is not { } settings) return;
+        List<Presentation.KeychainPlane> planes = [];
+        List<Presentation.KeychainBox> boxes = [];
+        if (contacts.BoxMin is { } min && contacts.BoxMax is { } max) boxes.Add(new Presentation.KeychainBox(min, max));
+        if (contacts.GlassPoint is { } point && contacts.GlassNormal is { } normal) planes.Add(new Presentation.KeychainPlane(point, normal));
+        _keychain = new Presentation.KeychainPendulumDynamics(settings, planes, boxes);
     }
 
     public void Reset()

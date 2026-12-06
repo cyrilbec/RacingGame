@@ -43,8 +43,16 @@ public readonly record struct ViewerCommand(Vector3 Position, Vector3 Forward, V
 /// Jumelle de <c>CameraAnchors</c> (<c>Hood</c>, <c>Interior</c>, <c>Rear</c>) complétée par ce que le client lit sur le modèle : centres
 /// des rétroviseurs (les deux ou aucun), déplacement et angles de la tête. Tout en ISO (m, radians).
 /// </summary>
+/// <summary>
+/// Volumes de contact de la peluche du rétroviseur, mesurés par le client sur les maillages du modèle (m, repère du modèle +X droite, +Y haut, +Z arrière, comme FrameView.Keychain) :
+/// boîte du rétroviseur central et plan de la vitre (point et normale sortante), relatifs au pivot de la ficelle. L'hôte en déduit l'écrasement
+/// publié dans <c>FrameView.Keychain</c>.
+/// </summary>
+public readonly record struct KeychainContactsCommand(Vector3? BoxMin, Vector3? BoxMax, Vector3? GlassPoint, Vector3? GlassNormal);
+
 public readonly record struct AnchorsCommand(Vector3 Hood, Vector3? Interior, Vector3 Rear, Vector3? SideMirrorLeft = null,
-    Vector3? SideMirrorRight = null, Vector3 HeadOffset = default, float HeadPitchDownRad = 0f, float HeadRollLeftRad = 0f);
+    Vector3? SideMirrorRight = null, Vector3 HeadOffset = default, float HeadPitchDownRad = 0f, float HeadRollLeftRad = 0f,
+    KeychainContactsCommand? KeychainContacts = null);
 
 public enum ReplayCommandKind { TogglePause = 0, SpeedUp = 1, SpeedDown = 2, SetSpeed = 3, Restart = 4 }
 

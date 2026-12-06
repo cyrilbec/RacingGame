@@ -175,19 +175,8 @@ public partial class VehicleView
         CreateKeychain();
     }
 
-    /// <summary>Verification API: settles the plush under a constant specific force (model axes: X right, Y up, Z back); returns its position from the pivot (m), the string length and the twist (rad).</summary>
-    public global::Godot.Collections.Dictionary ForceKeychain(Vector3 specificForce, double seconds)
-    {
-        if (_keychain is null) return [];
-        _keychain.Reset();
-        for (int i = 0; i < (int)(seconds * 120.0); i++) _keychain.Step(1f / 120f, ToNumerics(specificForce));
-        _keychain.Present();
-        return new global::Godot.Collections.Dictionary
-        {
-            ["position"] = ToGodot(_keychain.Dynamics.PositionMeters), ["distance"] = _keychain.Dynamics.DistanceMeters,
-            ["twist"] = _keychain.Dynamics.TwistRad
-        };
-    }
+    /// <summary>Contact volumes of the plush measured on the model, sent to the host with the anchors; null without a plush.</summary>
+    internal RacingGame.Host.KeychainContactsCommand? KeychainContacts => _keychain?.Contacts;
 
     private void CreateKeychain() =>
         _keychain = Register(_keychainSettings is { } settings

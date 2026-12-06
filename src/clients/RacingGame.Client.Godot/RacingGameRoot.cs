@@ -461,7 +461,7 @@ public partial class RacingGameRoot : Node3D
             CameraAnchors.Default.Rear,
             mirrors is { } m ? CoordinateConverter.ToIsoPosition(m.Left) : null,
             mirrors is { } n ? CoordinateConverter.ToIsoPosition(n.Right) : null,
-            CoordinateConverter.ToIsoPosition(car.HeadOffset), angles.X, angles.Z);
+            CoordinateConverter.ToIsoPosition(car.HeadOffset), angles.X, angles.Z, car.KeychainContacts);
     }
 
     private static NVector3 ToNumerics(Vector3 v) => new(v.X, v.Y, v.Z);

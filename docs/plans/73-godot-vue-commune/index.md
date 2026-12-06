@@ -40,14 +40,15 @@ Objectif : Godot et Unreal lisent la même vue (`FrameView`, `SessionInfo`, comm
 - Prompt 06 : `Ground.SkidPointCount` lu par Godot (`RacingGameRoot._Process`) ; exceptions périmées retirées (`Weather.Wind*`, `Dashboard.Values|AvailableMask`, `Ground.SkidPointCount`) : lues par Godot (`WindField`, `VehicleDashboardLights`) sans être détectées comme exceptions nécessaires ; non vérifié par scénario (mode rapide). Essai en jeu : traces de gomme au freinage.
 - Prompt 07 : Bloqué (décision : `Wheels.Hub`) : Godot place les moyeux par repos + compression (`VehicleView.Wheels`), alors que `Hub` est un transform monde issu du SuspensionHub ; l'appliquer change le rendu des roues (fonction nouvelle). Exception `Wheels.Hub` conservée, à classer `[hôte]` ou à trancher par l'utilisateur. Reste du lot vide.
 - Prompt 08 : finalisation allégée (mode rapide) : builds Godot et Headless verts, README de l'hôte aligné, check_plans sans erreur ; suite complète, verify-quick et archivage non faits (prompt 04 et `Wheels.Hub` bloqués, ZeroAllowed transitoires à trancher).
+- Reprise (décision de l'utilisateur : aucune exception) : prompt 04 débloqué par `AnchorsCommand.KeychainContacts` (champ ajouté, volumes de contact mesurés par Godot, pendule de l'hôte reconstruit par `DriverPublisher.SetContacts`) ; Godot ne fait plus que lire `view.Keychain`. Prompt 07 : Godot applique `Wheels[i].Hub` quand `Dynamics.Hub.Present` (rendu des roues possiblement différent : essai en jeu). Session factice : réglages de rétroviseurs personnalisés et un adversaire qui braque ; toutes les exceptions transitoires et `OpponentZeroReason` supprimées. Restent sans lecteur ou nuls : `Keychain.VelocityMps` (aucun client), `OpponentExtras.Top` (l'hôte ne connaît pas la surface sous les roues des adversaires, donc toujours 0). Natif : `KeychainContacts` non transmis (struct `rg_camera_anchors` inchangée), Unreal n'envoie pas de volumes.
 
 ## Prompts
 
 - [Prompt 01 — Inventaire mesuré des exceptions](prompt-01.md) — Fait
 - [Prompt 02 — Scénarios « aucune exception transitoire » (en échec)](prompt-02.md) — Fait — dépend de 01
 - [Prompt 03 — Rétroviseurs et mouvements de vue](prompt-03.md) — Fait — dépend de 02 — essai en jeu
-- [Prompt 04 — Porte-clés](prompt-04.md) — À faire — Bloqué (contrat : volumes de contact de la peluche, voir Acquis) — dépend de 02 — essai en jeu
+- [Prompt 04 — Porte-clés](prompt-04.md) — Fait — dépend de 02 — essai en jeu
 - [Prompt 05 — Extras des adversaires](prompt-05.md) — Fait — dépend de 02 — essai en jeu
 - [Prompt 06 — Lot résiduel 1](prompt-06.md) — Fait — dépend de 02 — essai en jeu
-- [Prompt 07 — Lot résiduel 2](prompt-07.md) — Fait — Bloqué (décision : Wheels.Hub) — dépend de 02 — essai en jeu
+- [Prompt 07 — Lot résiduel 2](prompt-07.md) — Fait — dépend de 02 — essai en jeu
 - [Prompt 08 — Finalisation](prompt-08.md) — Fait — dépend de 03, 04, 05, 06, 07
