@@ -10,7 +10,7 @@ namespace RacingGame.Host.Native;
 /// </summary>
 internal static unsafe partial class Exports
 {
-    internal const int ApiVersionValue = 17;
+    internal const int ApiVersionValue = 18;
 
     [UnmanagedCallersOnly(EntryPoint = "rg_api_version", CallConvs = [typeof(CallConvCdecl)])]
     internal static int ApiVersion() => ApiVersionValue;
@@ -421,6 +421,29 @@ internal static unsafe partial class Exports
             NativeHost host = Resolve(handle);
             if (minMeters == null || maxMeters == null) return ExportErrors.Fail(ExportErrors.Argument, "boîte nulle.");
             host.Host.Commands.SetBodyBounds(new Vector3(minMeters[0], minMeters[1], minMeters[2]), new Vector3(maxMeters[0], maxMeters[1], maxMeters[2]));
+            return ExportErrors.Ok;
+        }
+        catch (Exception e)
+        {
+            return ExportErrors.Fail(e);
+        }
+    }
+
+    [UnmanagedCallersOnly(EntryPoint = "rg_host_set_keychain_contacts", CallConvs = [typeof(CallConvCdecl)])]
+    internal static int SetKeychainContacts(nint handle, float* boxMin, float* boxMax, float* glassPoint, float* glassNormal)
+    {
+        try
+        {
+            NativeHost host = Resolve(handle);
+            if ((boxMin == null) != (boxMax == null) || (glassPoint == null) != (glassNormal == null))
+                return ExportErrors.Fail(ExportErrors.Argument, "boîte ou plan incomplet (les deux pointeurs, ou aucun).");
+            for (int i = 0; i < 3; i++)
+                if ((boxMin != null && !(float.IsFinite(boxMin[i]) && float.IsFinite(boxMax[i]))) || (glassPoint != null && !(float.IsFinite(glassPoint[i]) && float.IsFinite(glassNormal[i]))))
+                    return ExportErrors.Fail(ExportErrors.Argument, "valeur non finie.");
+            host.Host.Commands.SetKeychainContacts(new KeychainContactsCommand(
+                boxMin == null ? null : new Vector3(boxMin[0], boxMin[1], boxMin[2]), boxMax == null ? null : new Vector3(boxMax[0], boxMax[1], boxMax[2]),
+                glassPoint == null ? null : new Vector3(glassPoint[0], glassPoint[1], glassPoint[2]),
+                glassNormal == null ? null : new Vector3(glassNormal[0], glassNormal[1], glassNormal[2])));
             return ExportErrors.Ok;
         }
         catch (Exception e)

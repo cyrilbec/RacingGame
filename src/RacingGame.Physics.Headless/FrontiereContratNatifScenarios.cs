@@ -5,7 +5,7 @@ using RacingGame.Host.Native;
 
 namespace RacingGame.Physics.Headless;
 
-/// <summary>Scénarios « natif : » du complément de contrat du plan 71 (FrameView 13, API 17) : télémétrie FFB complète, géométrie des pneus, longueur du porte-clés.</summary>
+/// <summary>Scénarios « natif : » du complément de contrat du plan 71 (FrameView 13, API 17, repris en API 18) : télémétrie FFB complète, géométrie des pneus, longueur du porte-clés.</summary>
 internal static unsafe partial class NativeHostScenarios
 {
     /// <summary>Comme <see cref="WithNativeHost"/>, avec la vue de l'image que remplit <c>rg_host_tick</c>.</summary>

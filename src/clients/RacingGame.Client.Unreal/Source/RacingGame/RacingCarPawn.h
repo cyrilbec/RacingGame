@@ -120,6 +120,9 @@ private:
 	void PresentDashboard(const rg_frame_view& View);
 	/** Harnais (visual.nodes.harness) et filet (visual.nodes.windowNet). */
 	void CreateSoftParts(const rg_vehicle_visual_info* Visual, double Factor, TFunctionRef<USceneComponent*(const FString&)> FindNode);
+	/** Boite du retroviseur central et plan de la vitre, mesures sur le modele comme VehicleKeychain.Create (Godot) : pivot = marqueur Keychain de model.tscn. */
+	void MeasureKeychainContacts(const rg_vehicle_visual_info* Visual, double Factor, const FVector& OriginCm, const FVector& PivotModelCm,
+		TFunctionRef<USceneComponent*(const FString&)> FindNode);
 	/** Vitre du pare-brise (visual.nodes.windshield) et ses gouttes. */
 	void CreateWindscreen(const rg_vehicle_visual_info* Visual, double Factor, const FVector& OriginCm,
 		TFunctionRef<USceneComponent*(const FString&)> FindNode);
@@ -195,6 +198,9 @@ private:
 	bool bAnchorsDirty = false;
 	rg_vec3 BodyMinIso = {}, BodyMaxIso = {};
 	bool bBodyBoundsDirty = false;
+	/** Volumes de contact de la peluche (repere du modele de Godot, m, relatifs au pivot) envoyes a l'hote (rg_host_set_keychain_contacts). */
+	float KeychainBoxMin[3] = {}, KeychainBoxMax[3] = {}, KeychainGlassPoint[3] = {}, KeychainGlassNormal[3] = {};
+	bool bKeychainBox = false, bKeychainGlass = false, bKeychainContactsDirty = false;
 
 	float SpeedKmh = 0.f;
 	int64 LastTick = 0;

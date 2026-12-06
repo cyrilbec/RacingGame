@@ -88,6 +88,9 @@ public sealed class HostCommands
 
     public void SetAnchors(in AnchorsCommand command) => _host.ApplyAnchors(in command);
 
+    /// <summary>Volumes de contact de la peluche mesurés par le client (voir <see cref="KeychainContactsCommand"/>) ; reconstruit le pendule.</summary>
+    public void SetKeychainContacts(in KeychainContactsCommand command) => _host.ApplyKeychainContacts(in command);
+
     /// <summary>
     /// Boîte englobante de la caisse, ISO en mètres dans le repère de la voiture (comme <see cref="SetAnchors"/>) : l'hôte en déduit les
     /// positions capot et arrière (règles de <c>VehicleView</c>) et la hauteur des plans de télévision du rejeu. Elle remplace

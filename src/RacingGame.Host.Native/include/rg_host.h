@@ -12,7 +12,7 @@
 
 #include "rg_frame_view.h"
 
-#define RG_API_VERSION 17
+#define RG_API_VERSION 18
 
 #define RG_EVENT_ACTION            0
 #define RG_EVENT_NOTICE            1
@@ -413,6 +413,10 @@ RG_API int32_t rg_host_set_anchors(rg_host* h, const rg_camera_anchors* anchors)
 /* Geometrie du pneu d'une roue (0 a 3, ordre de rg_tyres_view), metres, mesuree par le client sur son maillage (API 17). Rayons et demi-largeur finis et > 0,
    sinon RG_E_ARGUMENT ; effet a l'image suivante. Sans appel : view.tyres.shapes[i].enabled reste a 0. */
 RG_API int32_t rg_host_set_tire_geometry(rg_host* h, int32_t wheel, float outer_radius_m, float rim_radius_m, float half_width_m);
+/* Volumes de contact de la peluche du retroviseur central, mesures par le client sur son modele (API 18) : repere du modele (+X droite, +Y haut, +Z arriere),
+   metres, relatifs au pivot de la ficelle. Boite (min et max) et plan de la vitre (point et normale sortante) : les deux pointeurs d'un groupe ou NULL pour les deux
+   (groupe absent). Valeur non finie ou groupe incomplet : RG_E_ARGUMENT. L'hote recree le pendule ; sans appel, aucun contact (ecrasement nul). */
+RG_API int32_t rg_host_set_keychain_contacts(rg_host* h, const float box_min_m[3], const float box_max_m[3], const float glass_point_m[3], const float glass_normal_m[3]);
 /* Boite englobante de la caisse du joueur, repere du moteur comme rg_host_set_anchors, metres (API 14). Valeur non finie : RG_E_ARGUMENT. */
 RG_API int32_t rg_host_set_body_bounds(rg_host* h, const float min_meters[3], const float max_meters[3]);
 /* Geometrie des balais du joueur, entre rg_host_create et rg_host_start (apres : RG_E_STATE). Vehicule sans balais, blade_count
