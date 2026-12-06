@@ -23,8 +23,16 @@ func check_library(trees: Array) -> String:
 	for tree in trees:
 		if not known.has(tree["species"]):
 			return "Essence %s absente de species.json." % tree["species"]
+	var used := {}
+	for tree in trees:
+		used[tree["species"]] = true
 	for id in known:
 		var folder := "res://vegetation/%s" % id
+		if not DirAccess.dir_exists_absolute(folder):
+			# Essence inscrite d'avance (prompt 16) : dossier absent tant qu'aucun arbre ne l'utilise.
+			if used.has(id):
+				return "Essence %s utilisée sans dossier %s." % [id, folder]
+			continue
 		for file in DirAccess.get_files_at(folder):
 			if file.ends_with(".png.import") and FileAccess.get_file_as_string("%s/%s" % [folder, file]).contains("mipmaps/generate=false"):
 				return "%s/%s : mipmaps/generate=false (lancer build-vegetation.ps1 ou passer a true)." % [folder, file]
