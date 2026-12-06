@@ -9,14 +9,13 @@ internal static class StageCatalog
     internal readonly record struct Entry(string Id, string DisplayName, bool HasRubberMap);
 
     public static Entry[] Discover() =>
-        HostSettings.Stages(GodotContentStore.Instance,
-                path => ResourceLoader.Exists(GodotContentStore.ResPath(path), nameof(PackedScene)), GD.PushWarning)
+        ClientHost.Services.Catalog.Stages(GodotContentStore.Instance)
             .Select(entry => new Entry(entry.Id, entry.DisplayName, entry.HasRubberMap)).ToArray();
 
     /// <summary>Scène visuelle seule : les données de la spéciale viennent de l'hôte.</summary>
     public static Node3D LoadVisual(string id, StageSceneInfo? description = null)
     {
-        StageVisualLocation location = HostSettings.StageVisual(GodotContentStore.Instance, id);
+        StageVisualLocation location = ClientHost.Services.Catalog.StageVisual(GodotContentStore.Instance, id);
         string visualPath = GodotContentStore.ResPath(location.ScenePath);
         if (ResourceLoader.Load<PackedScene>(visualPath) is not { } scene || !scene.CanInstantiate())
             throw new InvalidDataException($"Cannot instantiate stage scene '{visualPath}'.");

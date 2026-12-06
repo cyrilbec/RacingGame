@@ -21,4 +21,5 @@ public static class HostBufferLimits
     public const int FfbTelemetryCapacity = 1200;
     public const int GroundFieldTexels = 512;
     public const int SoilRutTexels = 1024;
+    public const int EventCapacity = 64;
 }

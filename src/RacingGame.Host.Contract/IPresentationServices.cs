@@ -19,6 +19,14 @@ public interface IHostUserData
     int CopyMissing(string legacyDirectory, string userDataDirectory);
     /// <summary>Accès aux magasins JSON d'un dossier, avant toute partie.</summary>
     IHostSettings OpenSettings(string userDataDirectory);
+    /// <summary>Contenu d'un dossier du disque (le client y lit ses données hors ressources du moteur).</summary>
+    IContentSource OpenDiskContent(string root, string userDataDirectory, HostEngine engine);
+    /// <summary>
+    /// Requête de session du démarrage sans menu : celle de <c>--session &lt;chemin&gt;</c> dans <paramref name="userArguments"/>, sinon la dernière
+    /// partie du dossier utilisateur, sinon celle des options par défaut.
+    /// </summary>
+    /// <exception cref="InvalidDataException">Requête illisible.</exception>
+    SessionStart LoadSessionRequest(IContentSource content, IReadOnlyList<string> userArguments);
     /// <summary>Options du menu : le jeu est seul écrivain tant qu'il tourne (verrou du dossier).</summary>
     IHostMenuOptions OpenMenu(IContentSource content, nint window);
 }
@@ -139,6 +147,12 @@ public interface IPresentationServices
     int SelectWakeCars(in FrameView view, Span<WakeCar> output);
     WeatherLookView ComputeWeatherLook(in WeatherBaseCommand dry, float clouds, float rain, float ground);
     bool TryMeasureTire(ReadOnlySpan<Vector3> pointsAfd, out float outer, out float rim, out float half);
+    /// <summary>Tirage stable dans [0, 1[ attaché à une cellule (herbe, gomme) ; appelé par cellule au chargement, sans allocation.</summary>
+    float ScatterUnit(int x, int z, int salt);
+    /// <summary>Conversion ISO 8855 vers le repère du moteur Godot (positions et rotations).</summary>
+    Vector3 ToGodotPosition(Vector3 iso);
+    Vector3 ToIsoPosition(Vector3 godot);
+    Quaternion ToGodotRotation(Quaternion iso);
     ulong HashChunk(ReadOnlySpan<byte> rgb, int first, int end, int lateralCells, int width);
     byte[] BuildVergeMap(ReadOnlySpan<float> triangles, Vector2 origin);
 }

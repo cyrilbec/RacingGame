@@ -8,7 +8,7 @@ public partial class RubberOverlayVerifier : Node3D
 {
     private RubberOverlay _overlay = null!;
     private bool _debrisPresent;
-    private GameHost? _host;
+    private IGameSession? _host;
     private StageInfo _stage = null!;
     private Camera3D _camera = null!;
     private int _expected;
@@ -18,7 +18,7 @@ public partial class RubberOverlayVerifier : Node3D
         _host = WetTrackVerifier.OpenHost("imola_2024", rubberLevel: 1f);
         StageInfo stage = _stage = _host.Info.Stage;
         AddChild(StageCatalog.LoadVisual(stage.Id));
-        RubberFixture fixture = _host.PaintRubberFixture(offset => (
+        RubberFixture fixture = _host.PaintRubberFixture(offset => new RubberSample(
             MathF.Abs(offset) < 2 ? .9f : 0,
             offset > 4 && offset < 7 ? .9f : 0,
             offset < -4 && offset > -7 ? .9f : 0)) ?? throw new InvalidOperationException("No rubber state.");

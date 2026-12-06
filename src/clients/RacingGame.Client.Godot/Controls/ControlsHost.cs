@@ -6,12 +6,12 @@ namespace RacingGame.Client.Godot.Controls;
 
 /// <summary>
 /// Autoload Godot : transmet à l'hôte la fenêtre (focus), les touches, la souris et la mise à jour des commandes.
-/// Aucune règle ni réglage : l'hôte décide de tout. Les méthodes de vérification (scripts) passent par l'API de <see cref="GameHost"/>.
+/// Aucune règle ni réglage : l'hôte décide de tout. Les méthodes de vérification (scripts) passent par l'API de <see cref="IGameSession"/>.
 /// </summary>
 public partial class ControlsHost : Node
 {
     /// <summary>Partie en cours : touches, focus et souris passent par elle.</summary>
-    internal GameHost? Game { get; set; }
+    internal IGameSession? Game { get; set; }
 
     /// <summary>Vrai quand un panneau d'interface du client a le focus : la souris n'est alors pas transmise (les boutons sont relâchés).</summary>
     internal Func<bool>? PointerBlocked { get; set; }
@@ -50,7 +50,7 @@ public partial class ControlsHost : Node
         else ForwardPointer(host, @event);
     }
 
-    private void ForwardPointer(GameHost host, InputEvent @event)
+    private void ForwardPointer(IGameSession host, InputEvent @event)
     {
         if (PointerBlocked?.Invoke() == true)
         {

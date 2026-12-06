@@ -5,16 +5,16 @@ namespace RacingGame.Client.Godot.Gameplay;
 
 /// <summary>Nœud <see cref="Camera3D"/> de la caméra de vue : lit les nœuds du véhicule et les entrées de la caméra libre, et
 /// applique la pose de <see cref="FrameView"/> calculée par l'hôte (cycle des vues, poursuite, regard, FOV) ; il lui envoie ses
-/// entrées par <see cref="HostCommands"/>, sans calcul de pose ici.</summary>
+/// entrées par <see cref="IHostCommands"/>, sans calcul de pose ici.</summary>
 public partial class ChaseCamera : Camera3D
 {
     public enum CameraView { Chase, Hood, Interior }
 
-    private readonly HostCommands _commands;
+    private readonly IHostCommands _commands;
     private RacingGame.Host.CameraView _published;
 
-    /// <param name="commands">Entrées de l'hôte (<c>GameHost.Commands</c>) : le nœud en pilote le cycle des vues et la caméra libre.</param>
-    public ChaseCamera(HostCommands commands) => _commands = commands;
+    /// <param name="commands">Entrées de l'hôte (<c>IGameSession.Commands</c>) : le nœud en pilote le cycle des vues et la caméra libre.</param>
+    public ChaseCamera(IHostCommands commands) => _commands = commands;
 
     /// <summary>Active view index of the last published frame: 0 chase, 1 hood, 2 interior.</summary>
     public int ViewIndex => _published.ViewIndex;

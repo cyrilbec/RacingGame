@@ -13,7 +13,7 @@ internal partial class FfbTelemetryHud : CanvasLayer
     /// <summary>Au-delà de ce silence (s), le dernier point publié est dit périmé (l'hôte publie toutes les 0,05 s).</summary>
     private const double MaxSampleAgeSeconds = 0.25;
 
-    private readonly HostFfbPoint[] _points = new HostFfbPoint[HostBuffers.FfbTelemetryCapacity];
+    private readonly HostFfbPoint[] _points = new HostFfbPoint[HostBufferLimits.FfbTelemetryCapacity];
     private PanelContainer _hub = null!;
     private Label _status = null!;
     private Label _statistics = null!;
@@ -69,13 +69,13 @@ internal partial class FfbTelemetryHud : CanvasLayer
     public void ClosePanels() => _hub.Hide();
 
     /// <summary>Lit l'image et les tampons de l'hôte, jamais le service de commandes.</summary>
-    public void PresentTelemetry(in FrameView view, HostBuffers buffers)
+    public void PresentTelemetry(in FrameView view, IHostBuffers buffers)
     {
         if (!_hub.Visible) return;
         PresentHistory(in view, buffers);
     }
 
-    private void PresentHistory(in FrameView view, HostBuffers buffers)
+    private void PresentHistory(in FrameView view, IHostBuffers buffers)
     {
         long now = Stopwatch.GetTimestamp();
         int count = buffers.FfbTelemetryCount;
@@ -125,7 +125,7 @@ internal partial class FfbTelemetryHud : CanvasLayer
             1 => $"Physique {m.RequestedHz} Hz · mesure en cours",
             _ => $"Sim arrêtée ({m.SimulationHz} Hz, FFB {m.FeedbackHz} Hz)"
         };
-        _status.Text = $"{(outdated ? "Diagnostic périmé" : HostBuffers.DescribeFfbStatus(last.Status))}   ·   FFB envoyé {hz:0} Hz (cible {m.EffectiveFeedbackHz})   ·   {cadence}   ·   Pas FFB sautés {last.MissedSamples}";
+        _status.Text = $"{(outdated ? "Diagnostic périmé" : buffers.DescribeFfbStatus(last.Status))}   ·   FFB envoyé {hz:0} Hz (cible {m.EffectiveFeedbackHz})   ·   {cadence}   ·   Pas FFB sautés {last.MissedSamples}";
         _statistics.Text = valid > 0
             ? $"Pics  {rawPeak:0.00} brut / {processedPeak:0.00} traité N·m   ·   Saturation  {clipping / (float)valid:P1}"
             : "Pics et saturation en attente d’un couple valide";

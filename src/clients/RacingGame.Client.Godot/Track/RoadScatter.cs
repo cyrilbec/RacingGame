@@ -1,3 +1,4 @@
+using RacingGame.Client.Godot.Assembly;
 using System.Diagnostics;
 using System.Globalization;
 using Godot;
@@ -456,7 +457,7 @@ internal sealed partial class RoadScatter : Node3D
         float cell = _stage.RoadLengthMeters / stationCells;
         int first = Math.Clamp((int)MathF.Floor(chunk * ChunkMeters / cell + 0.5f), 0, stationCells);
         int end = chunk == _centres.Length - 1 ? stationCells : Math.Clamp((int)MathF.Floor((chunk + 1) * ChunkMeters / cell + 0.5f), 0, stationCells);
-        return SceneRules.HashChunk(bytes, first, end, lateralCells, width);
+        return ClientHost.Presentation.HashChunk(bytes, first, end, lateralCells, width);
     }
 
     /// <summary>Un grain : sphère aplatie par la transformation de l'instance.</summary>
@@ -464,5 +465,5 @@ internal sealed partial class RoadScatter : Node3D
         new() { Radius = 0.5f, Height = 1f, RadialSegments = radialSegments, Rings = rings };
 
     /// <summary>Tirage stable dans [0, 1[ attaché à une cellule de gomme.</summary>
-    private static float Hash(int x, int z, int salt) => SceneRules.Unit(x, z, salt);
+    private static float Hash(int x, int z, int salt) => ClientHost.Presentation.ScatterUnit(x, z, salt);
 }

@@ -1,3 +1,4 @@
+using RacingGame.Client.Godot.Assembly;
 using System.Diagnostics;
 using Godot;
 using RacingGame.Host;
@@ -473,5 +474,5 @@ internal sealed partial class GrassBlades : Node3D
     }
 
     /// <summary>Tirage stable dans [0, 1[ attaché à un point de la grille.</summary>
-    private static float Hash(int x, int z, int salt) => SceneRules.Unit(x, z, salt);
+    private static float Hash(int x, int z, int salt) => ClientHost.Presentation.ScatterUnit(x, z, salt);
 }

@@ -122,7 +122,7 @@ internal static class WorldEnvironmentBuilder
     internal sealed record Underpass(float Station, Vector3 Center, Vector3 Forward, float Length, float Width, float Ceiling, float Skew, float Ambient);
 
     /// <summary>Taille du tableau de volumes abrités du shader de pluie.</summary>
-    internal const int MaxUnderpasses = SceneRules.MaxUnderpasses;
+    internal const int MaxUnderpasses = SceneConstants.MaxUnderpasses;
     private const float ProbeMargin = 3f, ProbeBlend = 4f, ProbeDepth = 4f, ProbeHeadroom = 1.5f, FixtureDrop = 0.3f;
 
     /// <summary>Passages du circuit chargé (vide sans la clé) ; posés par <see cref="AddUnderpasses"/>.</summary>

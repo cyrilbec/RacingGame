@@ -10,8 +10,8 @@ using NVector3 = System.Numerics.Vector3;
 namespace RacingGame.Client.Godot;
 
 /// <summary>
-/// Builds the driving scene around a <see cref="GameHost"/> (data, solver, audio, commands, threads) and applies its
-/// <see cref="FrameView"/> and <see cref="HostBuffers"/> to the Godot nodes.
+/// Builds the driving scene around a <see cref="IGameSession"/> (data, solver, audio, commands, threads) and applies its
+/// <see cref="FrameView"/> and <see cref="IHostBuffers"/> to the Godot nodes.
 /// </summary>
 public partial class RacingGameRoot : Node3D
 {
@@ -37,8 +37,9 @@ public partial class RacingGameRoot : Node3D
     internal HostConditions Conditions { get; set; } = HostConditions.Dry;
 
     /// <summary>Requête de session du démarrage sans menu (<c>--session</c> ou dernière partie) ; nulle pour un rejeu ou un démarrage par code.</summary>
-    private SessionRequest? _request;
-    private GameHost? _host;
+    private SessionStart? _request;
+    private IGameSession? _host;
+    private int _vehicleRevision;
     private ControlsHost? _controls;
     private FrameView _view;
     private VehicleView? _car;
@@ -81,37 +82,20 @@ public partial class RacingGameRoot : Node3D
         if (!VehiclePackagePath.StartsWith("res://", StringComparison.Ordinal) || !VehiclePackagePath.EndsWith("/vehicle.json", StringComparison.Ordinal))
             throw new InvalidDataException("Vehicle package must point to a JSON resource under res://.");
         bool headless = DisplayServer.GetName() == "headless";
-        HostOptions options = new()
-        {
-            Content = GodotContentStore.Instance,
-            VehicleId = VehiclePackagePath.GetBaseDir().GetFile(),
-            StageId = StagePackageId,
-            WindowHandle = headless ? 0 : (nint)DisplayServer.WindowGetNativeHandle(DisplayServer.HandleType.WindowHandle, (int)DisplayServer.MainWindowId),
-            IsKeyDown = ControlsHost.IsKeyDown,
-            SimulatedControls = headless && OS.GetCmdlineUserArgs().Contains("--controls-simulator", StringComparer.Ordinal),
-            OwnsUserData = true,
-            Audio = HostAudio.Fmod,
-            ReplayStartsPaused = Replay?.Info.Verdict == HostReplayVerdict.Avertissement,
-            ReplayVerdictMessage = Replay?.Info.VerdictMessage ?? "",
-            ReplayCameras = OS.GetCmdlineUserArgs().Contains("--replay-cams", StringComparer.Ordinal),
-            FuelLoadKg = FuelLoad,
-            DriverMassKg = DriverMass,
-            RubberLevel = RubberLevel,
-            Conditions = Conditions,
-            WiperGeometryProvider = () => _car?.ResolveWiperGeometry(),
-            HoodMountProvider = () => _car is { } hoodCar ? CoordinateConverter.ToIsoPosition(hoodCar.HoodCameraPosition) : null,
-            LinkName = ReadLinkName(),
-            Log = Log
-        };
-        if (_request is { } request) options = request.ApplyTo(options);
-        // --replay et --opponents l'emportent sur la requête.
-        if (Replay is not null) options = options with { ReplayPath = Replay.FilePath };
-        if (ReadOpponentIds() is { } listed) options = options with { Opponents = listed };
-        _host = GameHost.Create(options);
+        bool simulated = headless && OS.GetCmdlineUserArgs().Contains("--controls-simulator", StringComparer.Ordinal);
+        nint window = headless ? 0 : (nint)DisplayServer.WindowGetNativeHandle(DisplayServer.HandleType.WindowHandle, (int)DisplayServer.MainWindowId);
+        HostLaunch launch = new(HostEngine.Godot, "", GodotContentStore.Instance.UserDataDirectory, window, HostAudio.Fmod, simulated, true,
+            ReadLinkName(), GodotContentStore.Instance);
+        SessionStart start = new(VehiclePackagePath.GetBaseDir().GetFile(), StagePackageId,
+            Replay?.FilePath, Replay?.Info.Verdict == HostReplayVerdict.Avertissement, Replay?.Info.VerdictMessage ?? "",
+            OS.GetCmdlineUserArgs().Contains("--replay-cams", StringComparer.Ordinal), false, FuelLoad, DriverMass, RubberLevel, Conditions,
+            ReadOpponentIds() ?? _request?.Opponents);
+        HostCallbacks callbacks = new(ControlsHost.IsKeyDown, Log, () => _car?.ResolveWiperGeometry(),
+            () => _car is { } hoodCar ? CoordinateConverter.ToIsoPosition(hoodCar.HoodCameraPosition) : null);
+        _host = ClientHost.Reopen(in launch).CreateSession(in start, in callbacks);
         controls.Game = _host;
         try
         {
-            _host.Compose();
             _host.SetFocused(headless || DisplayServer.WindowIsFocused());
             _stageVisual = StageCatalog.LoadVisual(_host.Info.Stage.Id, _host.Info.StageScene);
             _car = VehicleAssembler.CreateView(VehiclePackagePath, _host.Info.Vehicle, _host);
@@ -170,7 +154,7 @@ public partial class RacingGameRoot : Node3D
             return;
         }
 
-        GameHost host = _host!;
+        IGameSession host = _host!;
         VehicleView car = _car!;
         ControlsHost controls = _controls!;
         WeatherLook look = WorldEnvironmentBuilder.Add(this);
@@ -223,7 +207,7 @@ public partial class RacingGameRoot : Node3D
         _ffbPanel = new FfbTelemetryHud { Name = "FfbTelemetryHud" };
         AddChild(_ffbPanel);
         controls.PointerBlocked = () => _ffbPanel.HasOpenPanel;
-        host.Settings.VehicleChanged += ApplyCameraSettings;
+        _vehicleRevision = host.Settings.VehicleRevision;
 
         // The wiper is built by VehicleView._Ready (car in the tree): the host asks for its specs when it starts, before the loop.
         host.Commands.SetBodyBounds(_car!.BodyBounds.Min, _car.BodyBounds.Max);
@@ -250,22 +234,17 @@ public partial class RacingGameRoot : Node3D
 
     /// <summary>
     /// Démarrage sans menu : <c>--replay</c> (prioritaire), sinon la requête de <c>--session</c>, sinon la dernière partie
-    /// (<see cref="SessionRequest.LoadLast"/>). La requête d'un rejeu ne sert qu'à nommer le fichier.
+    /// (<see cref="IHostUserData.LoadSessionRequest"/>). La requête d'un rejeu ne sert qu'à nommer le fichier.
     /// </summary>
     private void ReadStartup()
     {
         string[] args = OS.GetCmdlineUserArgs();
         string? replayPath = ReplayLauncher.RequestedPath(args);
-        SessionRequest? request = null;
-        if (replayPath is null)
-        {
-            request = SessionRequest.TryFromCommandLine(args, out string? path) && path is not null
-                ? SessionRequest.Load(path)
-                : SessionRequest.LoadLast(GodotContentStore.Instance);
-        }
+        SessionStart? request = null;
+        if (replayPath is null) request = ClientHost.Factory.UserData.LoadSessionRequest(GodotContentStore.Instance, args);
 
         if (replayPath is not null) UseReplay(replayPath);
-        else Use(request!);
+        else Use(request!.Value);
     }
 
     private void UseReplay(string replayPath)
@@ -277,7 +256,7 @@ public partial class RacingGameRoot : Node3D
         StagePackageId = playback.StageId;
     }
 
-    private void Use(SessionRequest request)
+    private void Use(SessionStart request)
     {
         if (request.ReplayPath is { } replayPath)
         {
@@ -291,11 +270,11 @@ public partial class RacingGameRoot : Node3D
         FuelLoad = request.FuelLoadKg;
         DriverMass = request.DriverMassKg;
         RubberLevel = request.RubberLevel;
-        Conditions = request.Conditions;
+        Conditions = request.Conditions ?? HostConditions.Dry;
     }
 
     /// <summary>Entre dans la scène de course avec une requête de session (scripts, <c>SessionSetup</c>) ; rend le message d'erreur, vide si la scène est entrée.</summary>
-    internal string EnterWithRequest(SceneTree tree, SessionRequest request)
+    internal string EnterWithRequest(SceneTree tree, SessionStart request)
     {
         try
         {
@@ -335,7 +314,6 @@ public partial class RacingGameRoot : Node3D
     public override void _ExitTree()
     {
         if (_host is not { } host) return;
-        host.Settings.VehicleChanged -= ApplyCameraSettings;
         _roadState?.Clear();
         if (_controls is not null) _controls.Game = null;
         host.Dispose();
@@ -362,6 +340,11 @@ public partial class RacingGameRoot : Node3D
             roadState.Present(in _view, host.Buffers, delta);
         }
         if (_view.Version != 0) (_groundFields ??= new GroundFieldTextures()).Present(in _view, host.Buffers);
+        if (host.Settings.VehicleRevision != _vehicleRevision)
+        {
+            _vehicleRevision = host.Settings.VehicleRevision;
+            ApplyCameraSettings();
+        }
         while (host.Events.TryDequeueEvent(out HostEvent hostEvent)) RunEvent(in hostEvent, car);
         if (_view.Health.Faulted != 0) _hud?.ShowFault(string.Empty, _view.Health.FaultTick);
         _replayController?.Present(in _view);
@@ -433,9 +416,9 @@ public partial class RacingGameRoot : Node3D
     }
 
     /// <summary>Engine-side inputs of the host for the next frame: anchors and head motion of the vehicle model, free-camera input, listener.</summary>
-    private void PrepareFrame(GameHost host, VehicleView car)
+    private void PrepareFrame(IGameSession host, VehicleView car)
     {
-        HostCommands commands = host.Commands;
+        IHostCommands commands = host.Commands;
         commands.SetAnchors(ReadAnchors());
         _camera.SendFreeInput();
         if (GetViewport().GetCamera3D() is { } active)

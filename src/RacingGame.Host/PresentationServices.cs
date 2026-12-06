@@ -41,6 +41,14 @@ internal sealed class PresentationServices : IPresentationServices
     public bool TryMeasureTire(ReadOnlySpan<Vector3> pointsAfd, out float outer, out float rim, out float half) =>
         HostTireGeometry.TryMeasure(pointsAfd, out outer, out rim, out half);
 
+    public float ScatterUnit(int x, int z, int salt) => SceneRules.Unit(x, z, salt);
+
+    public Vector3 ToGodotPosition(Vector3 iso) => HostCoordinates.ToGodotPosition(iso);
+
+    public Vector3 ToIsoPosition(Vector3 godot) => HostCoordinates.ToIsoPosition(godot);
+
+    public Quaternion ToGodotRotation(Quaternion iso) => HostCoordinates.ToGodotRotation(iso);
+
     public ulong HashChunk(ReadOnlySpan<byte> rgb, int first, int end, int lateralCells, int width) => SceneRules.HashChunk(rgb, first, end, lateralCells, width);
 
     public byte[] BuildVergeMap(ReadOnlySpan<float> triangles, Vector2 origin) => SceneRules.BuildVergeMap(triangles, origin);
@@ -63,6 +71,16 @@ internal sealed class HostUserDataService : IHostUserData
     public int CopyMissing(string legacyDirectory, string userDataDirectory) => UserDataMigration.CopyMissing(legacyDirectory, userDataDirectory);
 
     public IHostSettings OpenSettings(string userDataDirectory) => HostSettings.Open(userDataDirectory);
+
+    public IContentSource OpenDiskContent(string root, string userDataDirectory, HostEngine engine) => new DirectoryHostContent(root, userDataDirectory, engine);
+
+    public SessionStart LoadSessionRequest(IContentSource content, IReadOnlyList<string> userArguments)
+    {
+        SessionRequest request = SessionRequest.TryFromCommandLine(userArguments, out string? path) && path is not null
+            ? SessionRequest.Load(path)
+            : SessionRequest.LoadLast(HostContent.From(content));
+        return request.ToStart();
+    }
 
     public IHostMenuOptions OpenMenu(IContentSource content, nint window) => new MenuOptions(HostUserData.Open(HostContent.From(content), window), content.UserDataDirectory);
 

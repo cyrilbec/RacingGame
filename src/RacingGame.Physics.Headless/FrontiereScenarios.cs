@@ -9,8 +9,8 @@ using System.Xml.Linq;
 /// </summary>
 internal static class FrontiereScenarios
 {
-    // Client project references: RacingGame.Host only.
-    private static readonly string[] ExpectedReferences = ["RacingGame.Host"];
+    // Client project references: RacingGame.Host.Contract only (plan 77).
+    private static readonly string[] ExpectedReferences = ["RacingGame.Host.Contract"];
 
     // Forbidden project tokens (namespaces and qualified names, comments included). Sub-projects count under their parent.
     private static readonly Regex Token = new(@"RacingGame\.(Physics|Session|Frontend|Controls|ForceFeedback|Audio)\b");

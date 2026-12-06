@@ -39,7 +39,7 @@ public partial class SkidMarkRenderer : Node3D
     }
 
     /// <summary>
-    /// Rubans de traces à partir des points de <see cref="HostBuffers"/> (repère moteur). Une bande est
+    /// Rubans de traces à partir des points de <see cref="IHostBuffers"/> (repère moteur). Une bande est
     /// une suite de points de même <see cref="SkidPointView.RibbonId"/> ; la direction de la bande est
     /// celle du segment entre deux points (cap horizontal), et le décalage au-dessus de la route est toujours celui de la route (1 cm).
     /// </summary>

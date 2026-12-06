@@ -1,3 +1,5 @@
+using RacingGame.Client.Godot.Assembly;
+using RacingGame.Host;
 using Godot;
 using RacingGame.Host.Presentation;
 using NVector3 = System.Numerics.Vector3;
@@ -7,7 +9,7 @@ namespace RacingGame.Client.Godot.Vehicle;
 /// <summary>
 /// Plush hung by a string from the interior mirror. The model's `Keychain` marker is the attachment point (under the stem of the
 /// central mirror, from the bounds of its mesh); vehicle.json gives the plush GLB (`visual.keychain.model`, origin at its
-/// loop) and the meshes the contact volumes come from (`visual.nodes.centerMirror` and `windshield`). <see cref="KeychainPendulumDynamics"/> moves it; this class only draws the result: a thin string
+/// loop) and the meshes the contact volumes come from (`visual.nodes.centerMirror` and `windshield`). <see cref="IKeychainDynamics"/> moves it; this class only draws the result: a thin string
 /// (slightly curved when slack) and the plush turned along the string, twisted and squashed by contacts. It is purely visual
 /// and stays on layer 1, so the mirror cameras (which hide layer 2) still see it.
 /// </summary>
@@ -21,9 +23,9 @@ internal sealed class VehicleKeychain : IVehicleVisualExtension
     private readonly Node3D[] _segments = new Node3D[StringSegments];
     private readonly float _loopToCenterMeters;
 
-    public KeychainPendulumDynamics Dynamics { get; }
+    public IKeychainDynamics Dynamics { get; }
 
-    private VehicleKeychain(KeychainPendulumDynamics dynamics, Node3D plush, float loopToCenter)
+    private VehicleKeychain(IKeychainDynamics dynamics, Node3D plush, float loopToCenter)
     {
         Dynamics = dynamics;
         _plush = plush;
@@ -86,7 +88,7 @@ internal sealed class VehicleKeychain : IVehicleVisualExtension
         if (!first) loopToCenter = MathF.Max(0f, -plushBounds.GetCenter().Y);
         if (loopToCenter >= settings.LengthMeters * 0.8f) loopToCenter = 0f;
 
-        VehicleKeychain keychain = new(new KeychainPendulumDynamics(settings, planes, boxes), plush, loopToCenter);
+        VehicleKeychain keychain = new(ClientHost.Presentation.CreateKeychain(settings, planes, boxes), plush, loopToCenter);
         model.AddChild(keychain._root);
         keychain._root.Position = pivot;
         keychain._root.AddChild(plush);
@@ -137,7 +139,7 @@ internal sealed class VehicleKeychain : IVehicleVisualExtension
         float slack = Dynamics.Slackness;
 
         // Plush: its up axis (the loop) points to the pivot, turned about the string by the twist, squashed by contacts.
-        (NVector3 e1, _) = KeychainPendulumDynamics.TwistFrame(ToNumerics(n));
+        (NVector3 e1, _) = ClientHost.Presentation.KeychainTwistFrame(ToNumerics(n));
         Vector3 up = -n;
         Vector3 x = new Basis(n, Dynamics.TwistRad) * ToGodot(e1);
         Vector3 z = x.Cross(up).Normalized();

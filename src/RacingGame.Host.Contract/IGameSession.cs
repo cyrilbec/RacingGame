@@ -16,6 +16,8 @@ public interface IGameSession : IDisposable
 {
     /// <summary>Un pas de présentation : remplit <paramref name="view"/> ; aucune allocation.</summary>
     void Tick(double realDeltaSeconds, ref FrameView view);
+    /// <summary>Démarre la boucle temps réel (après la composition et la pose des ancrages du modèle).</summary>
+    void Start();
 
     IHostBuffers Buffers { get; }
     IHostEvents Events { get; }

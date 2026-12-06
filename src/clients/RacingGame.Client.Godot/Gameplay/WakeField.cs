@@ -1,3 +1,4 @@
+using RacingGame.Client.Godot.Assembly;
 using Godot;
 using RacingGame.Host;
 
@@ -13,9 +14,9 @@ internal sealed class WakeField
     internal const string TextureParameter = "rg_wake";
     internal const string CountParameter = "rg_wake_count";
 
-    private readonly Image _image = Image.CreateEmpty(WakeSelector.MaxCars, 2, false, Image.Format.Rgbaf);
+    private readonly Image _image = Image.CreateEmpty(SceneConstants.WakeMaxCars, 2, false, Image.Format.Rgbaf);
     private readonly ImageTexture _texture;
-    private readonly WakeCar[] _cars = new WakeCar[WakeSelector.MaxCars];
+    private readonly WakeCar[] _cars = new WakeCar[SceneConstants.WakeMaxCars];
     private int _count = -1;
 
     internal WakeField()
@@ -34,7 +35,7 @@ internal sealed class WakeField
     /// <summary>Choisit les voitures de l'image ; effet coupé (<see cref="RenderFeature.WindWake"/>) ou sans image : compte nul.</summary>
     internal void Present(in FrameView view, bool enabled)
     {
-        int count = enabled ? WakeSelector.Select(in view, _cars) : 0;
+        int count = enabled ? ClientHost.Presentation.SelectWakeCars(in view, _cars) : 0;
         Present(count, _cars);
     }
 

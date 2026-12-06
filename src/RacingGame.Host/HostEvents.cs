@@ -7,7 +7,7 @@ namespace RacingGame.Host;
 /// </summary>
 public sealed class HostEvents : IHostEvents
 {
-    public const int Capacity = 64;
+    public const int Capacity = HostBufferLimits.EventCapacity;
 
     private readonly HostEvent[] _ring = new HostEvent[Capacity];
     private int _head, _count;

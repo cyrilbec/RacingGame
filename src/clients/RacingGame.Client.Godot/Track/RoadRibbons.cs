@@ -11,7 +11,7 @@ namespace RacingGame.Client.Godot.Track;
 internal sealed partial class RoadRibbons : Node3D
 {
     private const string ShaderPath = "res://Track/RoadRibbons.gdshader";
-    private const float CellMeters = SceneRules.RibbonCellMeters, Lift = SceneRules.RibbonLiftMeters, MinJointMesh = SceneRules.MinJointMeshMeters;
+    private const float CellMeters = SceneConstants.RibbonCellMeters, Lift = SceneConstants.RibbonLiftMeters, MinJointMesh = SceneConstants.MinJointMeshMeters;
     private static readonly string[] KindNames = ["joint", "patch", "stain", "skid", "manhole", "crosswalk"];
 
     private readonly Dictionary<string, int> _counts = [];

@@ -26,7 +26,7 @@ internal static class FrontiereClientScenarios
 
     private static Played? _played;
 
-    private static string ProbeSource => Path.Combine(Path.GetDirectoryName(Path.GetFullPath(SourcePath()))!, "ProbeClient.cs");
+    private static string ProbeSource => Path.Combine(Path.GetDirectoryName(Path.GetFullPath(SourcePath()))!, "..", "clients", "RacingGame.Client.Probe", "ProbeClient.cs");
 
     private static string SourcePath([CallerFilePath] string source = "") => source;
 

@@ -34,11 +34,11 @@ internal sealed class VehicleWiper : IVehicleVisualExtension
     private readonly Blade[] _blades;
     private readonly float[] _displayAngles;
     private readonly WipersInfo _configuration;
-    private readonly Func<WiperGeometry, WiperRehearsal?>? _rehearsal;
+    private readonly Func<WiperGeometry, IWiperRehearsal?>? _rehearsal;
     private readonly Node3D? _motorMarker;
     private readonly Node3D _model;
 
-    private VehicleWiper(Node3D model, WipersInfo configuration, Blade[] blades, Node3D? motorMarker, Func<WiperGeometry, WiperRehearsal?>? rehearsal)
+    private VehicleWiper(Node3D model, WipersInfo configuration, Blade[] blades, Node3D? motorMarker, Func<WiperGeometry, IWiperRehearsal?>? rehearsal)
     {
         _rehearsal = rehearsal;
         _model = model;
@@ -83,7 +83,7 @@ internal sealed class VehicleWiper : IVehicleVisualExtension
     }
 
     /// <summary>Null when <paramref name="configuration"/> is absent or a blade does not find its node and marker in the model.</summary>
-    public static VehicleWiper? Create(Node3D model, WipersInfo? configuration, Func<WiperGeometry, WiperRehearsal?>? rehearsal = null)
+    public static VehicleWiper? Create(Node3D model, WipersInfo? configuration, Func<WiperGeometry, IWiperRehearsal?>? rehearsal = null)
     {
         if (configuration is null) return null;
         List<Blade> blades = [];
@@ -159,7 +159,7 @@ internal sealed class VehicleWiper : IVehicleVisualExtension
     }
 
     /// <summary>A wiper system of the host on the geometry of the model (verification tools); null when the host has none.</summary>
-    public WiperRehearsal? CreateRehearsal() => _rehearsal?.Invoke(ResolveGeometry(Vector3.Zero));
+    public IWiperRehearsal? CreateRehearsal() => _rehearsal?.Invoke(ResolveGeometry(Vector3.Zero));
 
     public void Reset() => ApplyView(default);
 

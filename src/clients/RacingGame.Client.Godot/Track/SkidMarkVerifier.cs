@@ -8,7 +8,7 @@ namespace RacingGame.Client.Godot.Track;
 public partial class SkidMarkVerifier : Node3D
 {
     private SkidMarkRenderer _renderer = null!;
-    private GameHost? _host;
+    private IGameSession? _host;
 
     public override void _Ready()
     {

@@ -1,3 +1,4 @@
+using RacingGame.Client.Godot.Assembly;
 using Godot;
 using System.Runtime.InteropServices;
 using RacingGame.Host;
@@ -182,7 +183,7 @@ internal sealed class VehicleTireDeformation : IVehicleVisualExtension
 
         List<NVector3> points = [];
         foreach (MeshInstance3D mesh in tire.Meshes) CollectPoints(mesh, tire.Steering, points);
-        if (!HostTireGeometry.TryMeasure(CollectionsMarshal.AsSpan(points), out float outer, out float rim, out float half))
+        if (!ClientHost.Presentation.TryMeasureTire(CollectionsMarshal.AsSpan(points), out float outer, out float rim, out float half))
         {
             GD.PushWarning($"Tire '{tire.Path}' of {tire.Name}: its geometry cannot be measured, so it is not deformed.");
             Restore(wheel, tire);

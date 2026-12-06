@@ -6,7 +6,7 @@ using NVector3 = System.Numerics.Vector3;
 namespace RacingGame.Client.Godot.Gameplay;
 
 /// <summary>Caméra libre d'inspection : partie moteur seulement (capture du curseur). Toute la logique est dans
-/// l'hôte (<see cref="HostCommands"/>), sans dépendance Godot.</summary>
+/// l'hôte (<see cref="IHostCommands"/>), sans dépendance Godot.</summary>
 public partial class ChaseCamera
 {
     private Transform3D _lastPose = Transform3D.Identity;

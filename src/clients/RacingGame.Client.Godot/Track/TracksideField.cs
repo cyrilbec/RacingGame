@@ -14,8 +14,8 @@ internal sealed partial class TracksideField : Node3D
     /// <summary>Bibliothèque commune : content/trackside, reliée au projet par une jonction.</summary>
     internal const string Library = "res://trackside";
     // Cellule et fins de LOD par défaut : celles de la description du cœur (SceneRules).
-    private const float CellMeters = SceneRules.TracksideCellMeters;
-    private static readonly float Lod0End = SceneRules.TracksideNearLodMeters, Lod1End = SceneRules.TracksideFarLodMeters;
+    private const float CellMeters = SceneConstants.TracksideCellMeters;
+    private static readonly float Lod0End = SceneConstants.TracksideNearLodMeters, Lod1End = SceneConstants.TracksideFarLodMeters;
     /// <summary>Piles de pneus : (x, z) à 0,15 m près ; LOD0 jusqu'à 25 m, LOD1 jusqu'à 60 m, colonne au-delà (cellules de 100 m).</summary>
     private const float PileTolerance = 0.15f, PileLod0End = 25f, PileLod1End = 60f, StackCellMeters = 100f;
     private const string TyreAsset = "tyre", StackAsset = "tyre_stack";

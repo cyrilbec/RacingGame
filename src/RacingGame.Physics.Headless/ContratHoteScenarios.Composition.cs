@@ -51,6 +51,42 @@ internal static partial class ContratHoteCompositionScenarios
         }
     }
 
+    /// <summary>« 0 octet par Tick » : session ouverte par la fabrique, vue lue par le client factice (contrat seul), allocations nulles après échauffement.</summary>
+    public static void VerifyZeroAllocation()
+    {
+        IHostFactory factory = LoadFactory(AppContext.BaseDirectory);
+        string userData = Path.Combine(Path.GetTempPath(), HeadlessEnvironment.UniqueName("rg-zero-alloc-"));
+        Directory.CreateDirectory(userData);
+        try
+        {
+            HostLaunch launch = new(HostEngine.Godot, GameHostScenarios.FindClientRoot(), userData);
+            using IHostServices services = factory.Open(in launch);
+            SessionStart start = new("2024_porsche_992_gt3_r", "imola_2024", Conditions: new HostConditions(HostWeatherPreset.Constant, 40f, 0, 1d, HostInitialWater.FromWeather, null));
+            using IGameSession session = services.CreateSession(in start, default);
+            ProbeClient client = new(session.Info);
+            FrameView view = default;
+            long tickBytes = 0, readBytes = 0;
+            const int frames = 600, warmup = 60;
+            for (int i = 0; i < frames; i++)
+            {
+                long before = GC.GetAllocatedBytesForCurrentThread();
+                session.Tick(1.0 / 60.0, ref view);
+                long middle = GC.GetAllocatedBytesForCurrentThread();
+                client.Apply(in view, session.Buffers, session.Events);
+                long after = GC.GetAllocatedBytesForCurrentThread();
+                if (i < warmup) continue;
+                tickBytes += middle - before;
+                readBytes += after - middle;
+            }
+            Require(tickBytes == 0, $"Tick : {tickBytes} octets alloués sur {frames - warmup} images (attendu 0)");
+            Require(readBytes == 0, $"lecture de la vue : {readBytes} octets alloués sur {frames - warmup} images (attendu 0)");
+        }
+        finally
+        {
+            try { Directory.Delete(userData, true); } catch (IOException) { }
+        }
+    }
+
     // Contenu disque du lancement : la racine fabrique elle-même la source quand le client n'en fournit pas.
     private static IContentSource launchContent(in HostLaunch launch) => new DiskContent(launch.ContentRoot, launch.UserDataDirectory!, launch.Engine);
 

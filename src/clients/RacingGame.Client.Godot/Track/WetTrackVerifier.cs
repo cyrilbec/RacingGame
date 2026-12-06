@@ -7,7 +7,7 @@ namespace RacingGame.Client.Godot.Track;
 /// <summary>Scene fixture used by tools/godot/verify_wet_track.gd: Imola in three imposed states (dry, I 30 at equilibrium, I 100 with full basins).</summary>
 public partial class WetTrackVerifier : Node3D
 {
-    private GameHost? _host;
+    private IGameSession? _host;
     private StageInfo _stage = null!;
     private WeatherLook _look = null!;
     private RubberOverlay? _overlay;
@@ -16,19 +16,11 @@ public partial class WetTrackVerifier : Node3D
     private float _puddleStation, _puddleOffset, _puddleDepth;
 
     /// <summary>Fixture helper: composes (without starting) a host on the default vehicle and the given stage, dry unless weather is given.</summary>
-    internal static GameHost OpenHost(string stageId, HostConditions? conditions = null, float rubberLevel = 0f)
+    internal static IGameSession OpenHost(string stageId, HostConditions? conditions = null, float rubberLevel = 0f)
     {
-        GameHost host = GameHost.Create(new HostOptions
-        {
-            Content = GodotContentStore.Instance,
-            VehicleId = "2024_porsche_992_gt3_r",
-            StageId = stageId,
-            RubberLevel = rubberLevel,
-            Conditions = conditions ?? HostConditions.Dry,
-        });
-        try { host.Compose(); }
-        catch { host.Dispose(); throw; }
-        return host;
+        HostLaunch launch = new(HostEngine.Godot, "", GodotContentStore.Instance.UserDataDirectory, 0, HostAudio.None, false, false, null, GodotContentStore.Instance);
+        SessionStart start = new("2024_porsche_992_gt3_r", stageId, RubberLevel: rubberLevel, Conditions: conditions ?? HostConditions.Dry);
+        return ClientHost.Reopen(in launch).CreateSession(in start, default);
     }
 
     public override void _Ready()

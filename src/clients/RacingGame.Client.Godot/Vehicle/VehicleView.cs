@@ -1,3 +1,4 @@
+using RacingGame.Client.Godot.Assembly;
 using Godot;
 using RacingGame.Host;
 using RacingGame.Host.Presentation;
@@ -33,7 +34,7 @@ public partial class VehicleView : Node3D
     private string? _keychainModelPath;
     private VisualNodesInfo? _visualNodes;
     private WipersInfo? _wipersConfiguration;
-    private Func<WiperGeometry, WiperRehearsal?>? _wiperRehearsal;
+    private Func<WiperGeometry, IWiperRehearsal?>? _wiperRehearsal;
     private bool _centerMirrorIsCamera;
     private (float Yaw, float Pitch) _centerMirrorAim;
     private TireDeformationInfo? _tireDeformationConfiguration;
@@ -132,7 +133,7 @@ public partial class VehicleView : Node3D
     /// <summary>Link to the host for the tire deformation (measured geometry, shape imposed by the verification tools). Call before <see cref="SetModel"/>.</summary>
     internal void ConfigureTireHost(TireHostLink? host) => _tireHost = host;
 
-    internal void ConfigureVisual(VehicleVisualInfo visual, string packageDirectory, Func<WiperGeometry, WiperRehearsal?>? wiperRehearsal = null)
+    internal void ConfigureVisual(VehicleVisualInfo visual, string packageDirectory, Func<WiperGeometry, IWiperRehearsal?>? wiperRehearsal = null)
     {
         _visualNodes = visual.Nodes;
         _surfaceManifestPath = packageDirectory.PathJoin("vehicle.json");
@@ -325,7 +326,7 @@ public partial class VehicleView : Node3D
     /// <summary>Capot et arrière dans le repère de la voiture (Godot), par les règles de l'hôte appliquées à <see cref="BodyBounds"/>.</summary>
     private (Vector3 Hood, Vector3 Rear) CalculateCameraPositions()
     {
-        (NVector3 hood, NVector3 rear) = CameraAnchorRules.Compute(_specs.FrontAxleOffsetMeters, _specs.WheelbaseMeters, _specs.WheelRadiusMeters,
+        (NVector3 hood, NVector3 rear) = ClientHost.Presentation.ComputeCameraAnchors(_specs.FrontAxleOffsetMeters, _specs.WheelbaseMeters, _specs.WheelRadiusMeters,
             _specs.CenterOfMassHeightMeters, _staticSagMeters, _specs.CenterOfMassLateralOffsetMeters, BodyBounds.Min, BodyBounds.Max);
         return (CoordinateConverter.ToGodotPosition(hood), CoordinateConverter.ToGodotPosition(rear));
     }

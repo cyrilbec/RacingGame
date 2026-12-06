@@ -33,7 +33,7 @@ internal static class ReplayLauncher
     {
         string disk = path.StartsWith("res://", StringComparison.Ordinal) || path.StartsWith("user://", StringComparison.Ordinal)
             ? ProjectSettings.GlobalizePath(path) : path;
-        if (!HostReplays.TryPrepare(GodotContentStore.Instance, path, disk, out HostReplayPlayback? info, out error) || info is null)
+        if (!ClientHost.Factory.Replays.TryPrepare(GodotContentStore.Instance, path, disk, out HostReplayPlayback? info, out error) || info is null)
         {
             playback = null;
             return false;

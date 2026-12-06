@@ -16,11 +16,11 @@ internal static class LegacySettingsImporter
     private const string RenderQualityCfg = "user://render_quality.cfg";
 
     private static bool s_done;
-    private static HostSettings? s_settings;
+    private static IHostSettings? s_settings;
     private static string? s_directory;
 
     /// <summary>Magasins JSON du dossier utilisateur (météo, gomme) ; la migration des .cfg a eu lieu avant la première lecture.</summary>
-    public static HostSettings Settings
+    public static IHostSettings Settings
     {
         get
         {
@@ -44,10 +44,11 @@ internal static class LegacySettingsImporter
     {
         if (s_done) return;
         s_done = true;
-        string directory = HostPaths.UserDataDirectory(HostEngine.Godot);
+        IHostUserData userData = ClientHost.Factory.UserData;
+        string directory = userData.UserDataDirectory(HostEngine.Godot);
         s_directory = directory;
-        UserDataMigration.CopyMissing(ProjectSettings.GlobalizePath("user://"), directory);
-        s_settings = HostSettings.Open(directory);
+        userData.CopyMissing(ProjectSettings.GlobalizePath("user://"), directory);
+        s_settings = userData.OpenSettings(directory);
         if (!s_settings.HasSimulationFile) ImportSimulation(s_settings);
         if (!s_settings.HasWeatherFile) ImportWeather(s_settings);
         if (!s_settings.HasRubberFile) ImportRubber(s_settings);
@@ -62,17 +63,17 @@ internal static class LegacySettingsImporter
     }
 
     /// <summary>Importe le préréglage de <c>render_quality.cfg</c> (noms Bas, Moyen, Haut, Ultra) vers <c>render-settings.json</c> ; sans fichier, rien n'est écrit.</summary>
-    private static void ImportRenderQuality(HostSettings settings)
+    private static void ImportRenderQuality(IHostSettings settings)
     {
         if (RenderQualitySettings.TryParse(ReadRenderQualityName(), out RenderQuality quality))
             settings.ImportRenderQuality((HostRenderQuality)(int)quality);
     }
 
-    private static void ImportSimulation(HostSettings settings)
+    private static void ImportSimulation(IHostSettings settings)
     {
         using ConfigFile config = new();
         if (config.Load(SimulationCfg) != Error.Ok) return;
-        SimulationSettingsView defaults = HostSettings.DefaultSimulation;
+        SimulationSettingsView defaults = settings.DefaultSimulation;
         Variant frequency = config.GetValue("simulation", "frequency_hz", defaults.FrequencyHz);
         Variant core = config.GetValue("simulation", "affinity_core", -1);
         Variant catchUp = config.GetValue("simulation", "max_catch_up_batches", defaults.MaxCatchUpBatches);
@@ -86,11 +87,11 @@ internal static class LegacySettingsImporter
             catchUp.VariantType == Variant.Type.Int ? (int)Math.Clamp(catchUp.AsInt64(), 0L, 50L) : defaults.MaxCatchUpBatches));
     }
 
-    private static void ImportWeather(HostSettings settings)
+    private static void ImportWeather(IHostSettings settings)
     {
         using ConfigFile config = new();
         if (config.Load(WeatherCfg) != Error.Ok) return;
-        WeatherSettingsView defaults = HostSettings.DefaultWeather;
+        WeatherSettingsView defaults = settings.DefaultWeather;
         settings.ImportWeather(new WeatherSettingsView(
             config.GetValue("weather", "preset", defaults.Preset).AsInt32(),
             config.GetValue("weather", "intensity", defaults.Intensity).AsInt32(),
@@ -100,7 +101,7 @@ internal static class LegacySettingsImporter
             (string)config.GetValue("weather", "compound", defaults.Compound)));
     }
 
-    private static void ImportRubber(HostSettings settings)
+    private static void ImportRubber(IHostSettings settings)
     {
         using ConfigFile config = new();
         if (config.Load(RubberCfg) != Error.Ok) return;

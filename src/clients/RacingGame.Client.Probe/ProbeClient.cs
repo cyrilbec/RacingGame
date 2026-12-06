@@ -5,12 +5,12 @@ using RacingGame.Host;
 // SessionInfo, applique chaque FrameView et HostBuffers sans allocation et lit les événements. Le scénario « frontière : client factice »
 // vérifie que ce fichier ne contient aucun jeton interdit du contrat de frontière. Espace de noms global : le nom du projet de scénarios
 // contiendrait lui-même un jeton interdit.
-internal sealed class ProbeClient
+public sealed class ProbeClient
 {
     private readonly float _wheelRadius;
     private readonly float[] _zoneBounds;
     private readonly Vector3[] _wheelRest = new Vector3[4];
-    private readonly int _eventBudget = HostEvents.Capacity;
+    private readonly int _eventBudget = HostBufferLimits.EventCapacity;
 
     // Résultats lus par le scénario.
     public int Frames, Resets, Notices, Actions, SkidPointsSeen, RubberBytes, WaterBytes;
@@ -36,7 +36,7 @@ internal sealed class ProbeClient
     }
 
     // Image : corps, roues, dynamique, pneus, tableau de bord, spéciale, dégâts, essuie-glaces, caméra, météo, rejeu, commandes, sol.
-    public void Apply(in FrameView view, HostBuffers buffers, HostEvents events)
+    public void Apply(in FrameView view, IHostBuffers buffers, IHostEvents events)
     {
         Frames++;
         if (view.AttemptId != LastAttempt && Frames > 1) Resets++;
@@ -96,6 +96,6 @@ internal sealed class ProbeClient
     }
 
     // Réglages : lus une fois (allocation permise hors image).
-    public static float ReadSettings(HostSettings settings) =>
-        settings.Vehicle.InteriorFovDegrees + settings.Weather.Intensity + settings.Rubber.Get("imola_2024") + HostSettings.WeatherScales.Count;
+    public static float ReadSettings(IHostSettings settings) =>
+        settings.Vehicle.InteriorFovDegrees + settings.Weather.Intensity + settings.RubberLevel("imola_2024") + settings.WeatherScales.Count;
 }
