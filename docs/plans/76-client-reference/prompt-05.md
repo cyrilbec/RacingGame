@@ -1,0 +1,12 @@
+# Prompt 05 — Client : route, traces, pare-brise, contenu, événements, commandes
+
+Modèle : Sonnet, thinking low
+
+Contrats à lire : [contrat-besoins.md](contrat-besoins.md), [contrat-regles.md](contrat-regles.md).
+
+- Objectif : dans `rg_reference_client.py`, évaluer les sources restantes : `road_overlay` (`rg_host_road_overlay` jusqu'à `ready` = 1, pointeurs de maillage non nuls, comptes), `road_texture` (`rg_host_copy_road_texture` gomme et eau, capacité d'après `rg_road_overlay_info`), `skid_points` (`rg_host_skid_points`, après chaque tick), `road_frame` (`rg_host_road_frame` à quelques stations), `windscreen_water` (`rg_host_windscreen_water`), `describe_stage` et `describe_vehicle` (`rg_content_describe_*` puis `rg_content_free` ; chemins dans le JSON lu par `json`), `event` (`rg_host_next_event` vidée à chaque image, types vus).
+- Commandes : appeler `rg_host_notify_key`, `rg_host_set_focused`, `rg_host_notify_pointer`, `rg_host_send_action` (action de page de tableau de bord, `RG_ACTION_DASHBOARD_PAGE_NEXT`) pendant la partie, et noter l'effet attendu dans la vue (`dashboard`, `inputs`) comme besoin `variable` ou `non_nul` de `besoins.json` (ajouter le besoin s'il manque).
+- Exports de modèle : appeler `rg_host_set_anchors`, `rg_host_set_body_bounds`, `rg_host_set_wiper_geometry`, `rg_host_set_windscreen` avec des valeurs lues dans la description de véhicule et `rg_host_vehicle_visual` si elles s'y trouvent (`driver_eye_m`, `steering_pivot_m`, `wipers`) ; sinon les laisser exemptés `[modele]` dans le rapport avec la raison, et ajouter le besoin `manque` « donnée du modèle absente de la description » seulement si une valeur manque à l'hôte pour faire son travail (sans ancrages, pas de vue intérieure : le noter).
+- Fichiers de départ : `rg_reference_client.py` (moteur du prompt 04), `rg_binding.py`, `src/RacingGame.Host.Native/include/rg_host.h` (`rg_road_overlay_info` ~100, `rg_skid_point`, `rg_windscreen_water`, `rg_blob`), `docs/contrat-client.md` (ordre d'appel).
+- Ne pas modifier `ReferenceClientScenarios.cs` ni ses seuils ; `besoins.json` : ajouts seulement.
+- Scénarios d'itération : `RG_ONLY=client de référence : couverture|client de référence : API seule`. Critère de sortie : « API seule » ne liste plus que les exports de la partie `pluie` et du rejeu, ou aucun ; fichiers ouverts, symboles hors API et jetons : 0 ; nombre de besoins `absent` donné au compte rendu ; commit.

@@ -6,7 +6,8 @@ src/Directory.Build.props	*
 src/RacingGame.Physics.Headless/Runner/**	*
 src/RacingGame.Physics.Headless/VirtualClock.cs	*
 tools/native/bench/rg_win_keys.h	natif :
-src/RacingGame.Host.Native/include/**	natif :
+src/RacingGame.Host.Native/include/**	natif :|client de référence :
+tools/reference_client/**	client de référence :
 src/RacingGame.Host.Native/**	natif :|architecture
 src/RacingGame.Launcher/**	frontière : launcher|architecture
 **/*.csproj	*

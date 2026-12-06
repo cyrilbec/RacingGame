@@ -189,6 +189,8 @@ Les pièces et formes sont nommées dans le GLB ; un moteur doit retrouver ces n
 
 ## 3. Intégration Unreal (état réel)
 
+Contrat de l'API C commun à tout moteur : [contrat-client.md](contrat-client.md).
+
 ### API C
 
 - Racine de composition `RacingGame.Host.Native` (`src/RacingGame.Host.Native/`), publiée en DLL NativeAOT (`PublishAot`, `NativeLib=Shared`) par `tools/native/publish-host.ps1` ; construction, banc C++ et empreinte AOT : [tools/native/README.md](../tools/native/README.md). `NativeHost.Create` ne fait que traduire les options C en `HostOptions`.

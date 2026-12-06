@@ -1,0 +1,1242 @@
+{
+ "version": 1,
+ "besoins": [
+  {
+   "id": "vehicule.caisse",
+   "famille": "vehicule",
+   "fonction": "poser la caisse du joueur",
+   "source": "frame",
+   "lectures": [
+    "body"
+   ],
+   "controle": "variable",
+   "partie": "sec",
+   "plan": null,
+   "manque": null
+  },
+  {
+   "id": "vehicule.roues",
+   "famille": "vehicule",
+   "fonction": "poser et animer les quatre roues (position, rotation, direction, suspension, carrossage)",
+   "source": "frame",
+   "lectures": [
+    "wheels"
+   ],
+   "controle": "variable",
+   "partie": "sec",
+   "plan": null,
+   "manque": null
+  },
+  {
+   "id": "vehicule.dynamique",
+   "famille": "vehicule",
+   "fonction": "afficher vitesse, régime, rapport, centre de masse, marche arrière",
+   "source": "frame",
+   "lectures": [
+    "dynamics.speed_mps",
+    "dynamics.engine_rpm",
+    "dynamics.gear",
+    "dynamics.center_of_mass_from_axle_midpoint",
+    "dynamics.has_wheel_speeds"
+   ],
+   "controle": "non_nul",
+   "partie": "sec",
+   "plan": null,
+   "manque": null
+  },
+  {
+   "id": "vehicule.feux",
+   "famille": "vehicule",
+   "fonction": "allumer feux de freinage et flammes d'échappement",
+   "source": "frame",
+   "lectures": [
+    "dynamics.brake_light_on",
+    "dynamics.backfire_active"
+   ],
+   "controle": "fini",
+   "partie": "sec",
+   "plan": null,
+   "manque": null
+  },
+  {
+   "id": "vehicule.pneu-deformation",
+   "famille": "vehicule",
+   "fonction": "déformer le pneu (plats, cellules, forme) et choisir sa présence",
+   "source": "frame",
+   "lectures": [
+    "tyres.cells",
+    "tyres.shapes",
+    "tyres.flat_spot_depth_mm",
+    "tyres.presence"
+   ],
+   "controle": "fini",
+   "partie": "sec",
+   "plan": null,
+   "manque": null
+  },
+  {
+   "id": "vehicule.pneu-teinte",
+   "famille": "vehicule",
+   "fonction": "teinter le pneu selon température, pression, usure",
+   "source": "frame",
+   "lectures": [
+    "tyres.temperature_c",
+    "tyres.pressure_bar",
+    "tyres.wear01",
+    "tyres.optimal_temperature_c"
+   ],
+   "controle": "non_nul",
+   "partie": "sec",
+   "plan": null,
+   "manque": null
+  },
+  {
+   "id": "vehicule.pneu-geometrie",
+   "famille": "vehicule",
+   "fonction": "mesurer le pneu sur le maillage et le déclarer à l'hôte",
+   "source": "frame",
+   "lectures": [
+    "tyres.shapes"
+   ],
+   "controle": "fini",
+   "partie": "sec",
+   "plan": null,
+   "manque": null
+  },
+  {
+   "id": "vehicule.disques",
+   "famille": "vehicule",
+   "fonction": "afficher disques et étriers chauds",
+   "source": "frame",
+   "lectures": [
+    "tyres.brake_disc_temperature_c",
+    "surface.disc_glow"
+   ],
+   "controle": "fini",
+   "partie": "sec",
+   "plan": null,
+   "manque": null
+  },
+  {
+   "id": "vehicule.aero",
+   "famille": "vehicule",
+   "fonction": "ouvrir les éléments aérodynamiques mobiles",
+   "source": "frame",
+   "lectures": [
+    "tyres.aero_count",
+    "tyres.aero_openings"
+   ],
+   "controle": "fini",
+   "partie": "sec",
+   "plan": null,
+   "manque": null
+  },
+  {
+   "id": "vehicule.pilote",
+   "famille": "vehicule",
+   "fonction": "orienter volant, mains et pilote",
+   "source": "frame",
+   "lectures": [
+    "inputs.steering_wheel_radians",
+    "inputs.steering01",
+    "steering_lock_rad",
+    "driver"
+   ],
+   "controle": "variable",
+   "partie": "sec",
+   "plan": null,
+   "manque": null
+  },
+  {
+   "id": "vehicule.salissures",
+   "famille": "vehicule",
+   "fonction": "teinter la carrosserie : projections, mouillé, poussière, rayures, insectes, gomme",
+   "source": "frame",
+   "lectures": [
+    "surface.spray",
+    "surface.front",
+    "surface.top",
+    "surface.wet",
+    "surface.dust",
+    "surface.scratch",
+    "surface.bugs",
+    "surface.rubber"
+   ],
+   "controle": "fini",
+   "partie": "sec",
+   "plan": null,
+   "manque": null
+  },
+  {
+   "id": "vehicule.balais",
+   "famille": "vehicule",
+   "fonction": "animer les balais d'essuie-glace",
+   "source": "frame",
+   "lectures": [
+    "wipers"
+   ],
+   "controle": "fini",
+   "partie": "pluie",
+   "plan": null,
+   "manque": null
+  },
+  {
+   "id": "vehicule.noeuds",
+   "famille": "vehicule",
+   "fonction": "retrouver les noeuds du modèle (harnais, filet, rétroviseurs, pare-brise, écran arrière, feu de pluie)",
+   "source": "vehicle_visual",
+   "lectures": [
+    "harness",
+    "window_net",
+    "center_mirror",
+    "windshield",
+    "rear_camera_screen",
+    "side_mirror_count",
+    "side_mirrors",
+    "cabin_count",
+    "cabin",
+    "center_mirror_is_camera",
+    "center_mirror_yaw_deg",
+    "center_mirror_pitch_deg",
+    "rain_light_node",
+    "rain_light_blink",
+    "rain_light_hz"
+   ],
+   "controle": "fini",
+   "partie": "sec",
+   "plan": null,
+   "manque": null
+  },
+  {
+   "id": "vehicule.habitacle",
+   "famille": "vehicule",
+   "fonction": "éclairer l'habitacle",
+   "source": "vehicle_visual",
+   "lectures": [
+    "cabin_lighting",
+    "cabin_center_from_eye_m",
+    "cabin_size_m",
+    "cabin_ambient_rgb",
+    "cabin_ambient_energy",
+    "cabin_reflection_intensity"
+   ],
+   "controle": "fini",
+   "partie": "sec",
+   "plan": null,
+   "manque": null
+  },
+  {
+   "id": "vehicule.geometrie",
+   "famille": "vehicule",
+   "fonction": "poser un véhicule : rayons, hauteur du centre de masse, débattement",
+   "source": "vehicle_visual",
+   "lectures": [
+    "imported_wheel_radius_m",
+    "imported_front_wheel_radius_m",
+    "front_wheel_radius_m",
+    "cg_height_m",
+    "cg_lateral_offset_m",
+    "static_sag_m",
+    "suspension_travel_front_m",
+    "suspension_travel_rear_m",
+    "driver_eye_m",
+    "steering_pivot_m"
+   ],
+   "controle": "fini",
+   "partie": "sec",
+   "plan": null,
+   "manque": null
+  },
+  {
+   "id": "vehicule.limites",
+   "famille": "vehicule",
+   "fonction": "limites du véhicule pour les écrans de bord",
+   "source": "vehicle_visual",
+   "lectures": [
+    "idle_rpm",
+    "redline_rpm",
+    "water_alarm_c",
+    "oil_alarm_c",
+    "fuel_capacity_kg",
+    "fuel_density_kg_per_l",
+    "pit_limit_kph",
+    "engine_map_count",
+    "engine_map_names"
+   ],
+   "controle": "fini",
+   "partie": "sec",
+   "plan": null,
+   "manque": null
+  },
+  {
+   "id": "vehicule.balais-description",
+   "famille": "vehicule",
+   "fonction": "décrire les balais et leur moteur",
+   "source": "vehicle_visual",
+   "lectures": [
+    "wiper_count",
+    "wipers",
+    "wiper_motor_marker"
+   ],
+   "controle": "fini",
+   "partie": "pluie",
+   "plan": null,
+   "manque": null
+  },
+  {
+   "id": "vehicule.description",
+   "famille": "vehicule",
+   "fonction": "décrire le véhicule sans fichier : noeuds, groupes, peinture, dimensions",
+   "source": "describe_vehicle",
+   "lectures": [
+    "version",
+    "driverEye",
+    "steeringPivot",
+    "wheelNodes",
+    "groups",
+    "paintRoles",
+    "flakeAmount",
+    "flipColor",
+    "flipAmount",
+    "clearcoat",
+    "targetDimensions",
+    "steeringWheelGroup",
+    "nodes"
+   ],
+   "controle": "present",
+   "partie": "sec",
+   "plan": null,
+   "manque": null
+  },
+  {
+   "id": "degats.zones",
+   "famille": "degats",
+   "fonction": "afficher les zones de dégâts, panneaux détachés, moteur serré, alerte",
+   "source": "frame",
+   "lectures": [
+    "damage"
+   ],
+   "controle": "fini",
+   "partie": "sec",
+   "plan": null,
+   "manque": null
+  },
+  {
+   "id": "degats.noms-zones",
+   "famille": "degats",
+   "fonction": "nommer les zones de dégâts",
+   "source": "vehicle_visual",
+   "lectures": [
+    "damage_zone_count",
+    "damage_zone_names"
+   ],
+   "controle": "present",
+   "partie": "sec",
+   "plan": null,
+   "manque": null
+  },
+  {
+   "id": "degats.adversaires",
+   "famille": "degats",
+   "fonction": "afficher les dégâts des adversaires",
+   "source": "frame",
+   "lectures": [
+    "opponents"
+   ],
+   "controle": "fini",
+   "partie": "pluie",
+   "plan": "75",
+   "manque": null
+  },
+  {
+   "id": "piste.description",
+   "famille": "piste",
+   "fonction": "instancier la spéciale depuis la description : familles, aspect, passages, herbe, plantes, bords, rubans",
+   "source": "describe_stage",
+   "lectures": [
+    "version",
+    "families",
+    "look",
+    "underpasses",
+    "grass",
+    "plants",
+    "trackside",
+    "ribbons",
+    "replacedMaterials",
+    "soilMaterials",
+    "grassMaterials",
+    "foliageMaterials"
+   ],
+   "controle": "present",
+   "partie": "sec",
+   "plan": null,
+   "manque": null
+  },
+  {
+   "id": "piste.aspect-materiaux",
+   "famille": "piste",
+   "fonction": "donner l'aspect de chaque matériau de la spéciale (couleur, rugosité, détail) sans lire materials_look.json",
+   "source": "describe_stage",
+   "lectures": [
+    "families"
+   ],
+   "controle": "present",
+   "partie": "sec",
+   "plan": "74",
+   "manque": null
+  },
+  {
+   "id": "piste.superposition",
+   "famille": "piste",
+   "fonction": "poser le maillage de route",
+   "source": "road_overlay",
+   "lectures": [
+    "struct_size",
+    "ready",
+    "vertex_count",
+    "index_count",
+    "positions",
+    "normals",
+    "uvs",
+    "indices",
+    "road_length_m"
+   ],
+   "controle": "present",
+   "partie": "sec",
+   "plan": null,
+   "manque": null
+  },
+  {
+   "id": "piste.gomme-eau",
+   "famille": "piste",
+   "fonction": "dimensionner les textures de gomme et d'eau",
+   "source": "road_overlay",
+   "lectures": [
+    "rubber_station_cells",
+    "rubber_lateral_cells",
+    "rubber_half_width_m",
+    "rubber_width",
+    "rubber_height",
+    "rubber_format",
+    "water_station_cells",
+    "water_lateral_cells",
+    "water_half_width_m",
+    "water_wetness_reference_m",
+    "water_width",
+    "water_height",
+    "water_format"
+   ],
+   "controle": "fini",
+   "partie": "sec",
+   "plan": null,
+   "manque": null
+  },
+  {
+   "id": "piste.textures",
+   "famille": "piste",
+   "fonction": "copier les textures de gomme et d'eau, champs d'herbe et d'ornières",
+   "source": "road_texture",
+   "lectures": [
+    "RG_ROAD_TEXTURE_RUBBER",
+    "RG_ROAD_TEXTURE_WATER",
+    "RG_ROAD_TEXTURE_GRASS_DAMAGE",
+    "RG_ROAD_TEXTURE_SOIL_RUTS"
+   ],
+   "controle": "appel",
+   "partie": "sec",
+   "plan": null,
+   "manque": null
+  },
+  {
+   "id": "piste.traces",
+   "famille": "piste",
+   "fonction": "dessiner les traces de pneus",
+   "source": "skid_points",
+   "lectures": [
+    "position",
+    "normal",
+    "width",
+    "intensity01",
+    "ribbon_id"
+   ],
+   "controle": "fini",
+   "partie": "sec",
+   "plan": null,
+   "manque": null
+  },
+  {
+   "id": "piste.revisions",
+   "famille": "piste",
+   "fonction": "savoir quand relire gomme, eau, herbe et ornières",
+   "source": "frame",
+   "lectures": [
+    "ground",
+    "effects.grass_damage_revision",
+    "effects.soil_rut_revision",
+    "effects.ground_field_origin_meters"
+   ],
+   "controle": "fini",
+   "partie": "sec",
+   "plan": null,
+   "manque": null
+  },
+  {
+   "id": "piste.repere",
+   "famille": "piste",
+   "fonction": "lire le repère de la route à une station",
+   "source": "export",
+   "lectures": [
+    "rg_host_road_frame"
+   ],
+   "controle": "appel",
+   "partie": "sec",
+   "plan": null,
+   "manque": null
+  },
+  {
+   "id": "piste.spéciale",
+   "famille": "piste",
+   "fonction": "situer départ, arrivée et points de passage",
+   "source": "session_info",
+   "lectures": [
+    "stage"
+   ],
+   "controle": "present",
+   "partie": "sec",
+   "plan": null,
+   "manque": null
+  },
+  {
+   "id": "sol.styles",
+   "famille": "sol",
+   "fonction": "connaître le style du sol sous chaque roue (couleur, humidité, poussière, herbe, gravier) sans classer de matériau",
+   "source": "frame",
+   "lectures": [
+    "effects.styles",
+    "effects.spawns"
+   ],
+   "controle": "fini",
+   "partie": "sec",
+   "plan": null,
+   "manque": null
+  },
+  {
+   "id": "sol.humidite-hors-piste",
+   "famille": "sol",
+   "fonction": "humidité du hors-piste",
+   "source": "frame",
+   "lectures": [
+    "weather.look.off_road_wetness"
+   ],
+   "controle": "fini",
+   "partie": "pluie",
+   "plan": null,
+   "manque": null
+  },
+  {
+   "id": "meteo.lumiere",
+   "famille": "meteo",
+   "fonction": "régler soleil, ambiance, fond, brouillard, correction de couleur",
+   "source": "frame",
+   "lectures": [
+    "weather.look"
+   ],
+   "controle": "fini",
+   "partie": "sec",
+   "plan": null,
+   "manque": null
+  },
+  {
+   "id": "meteo.pluie",
+   "famille": "meteo",
+   "fonction": "régler pluie, intensité, tendance, niveau d'eau, compound, nuages, température, vent",
+   "source": "frame",
+   "lectures": [
+    "weather.rain01",
+    "weather.rain_rate_mm_per_hour",
+    "weather.hud_intensity_percent",
+    "weather.hud_trend",
+    "weather.hud_water_level",
+    "weather.tire_compound",
+    "weather.hud_visible",
+    "weather.cloud_cover01",
+    "weather.air_temperature_c",
+    "weather.wind_velocity",
+    "weather.wind_mean_mps",
+    "weather.wind_scroll_meters"
+   ],
+   "controle": "non_nul",
+   "partie": "pluie",
+   "plan": null,
+   "manque": null
+  },
+  {
+   "id": "meteo.effets",
+   "famille": "meteo",
+   "fonction": "animer nuages, brume de chaleur, pluie, air autour de la caméra",
+   "source": "frame",
+   "lectures": [
+    "weather_fx"
+   ],
+   "controle": "fini",
+   "partie": "pluie",
+   "plan": null,
+   "manque": null
+  },
+  {
+   "id": "meteo.ciel",
+   "famille": "meteo",
+   "fonction": "aspect du ciel (environnement) sans fichier du package",
+   "source": "describe_stage",
+   "lectures": [
+    "look"
+   ],
+   "controle": "present",
+   "partie": "sec",
+   "plan": "74",
+   "manque": null
+  },
+  {
+   "id": "meteo.vitre",
+   "famille": "meteo",
+   "fonction": "état de la vitre : film d'eau et gouttes",
+   "source": "windscreen_water",
+   "lectures": [
+    "struct_size",
+    "reserved",
+    "wet",
+    "drop_count",
+    "film_cells_x",
+    "film_cells_y",
+    "drops",
+    "film_um"
+   ],
+   "controle": "fini",
+   "partie": "pluie",
+   "plan": null,
+   "manque": null
+  },
+  {
+   "id": "meteo.vitre-projection",
+   "famille": "meteo",
+   "fonction": "alimenter l'eau du pare-brise par la projection",
+   "source": "frame",
+   "lectures": [
+    "windscreen_spray_kg_per_m2_per_s",
+    "surface.water_film"
+   ],
+   "controle": "fini",
+   "partie": "pluie",
+   "plan": null,
+   "manque": null
+  },
+  {
+   "id": "effets.projections",
+   "famille": "effets",
+   "fonction": "fumée, poussière, gerbes d'eau, particules de roue",
+   "source": "frame",
+   "lectures": [
+    "spray_cars",
+    "spray_puffs",
+    "spray_puff_count",
+    "effects.spray_puff_spawn",
+    "effects.spray_bow_spawns",
+    "effects.spray_jet_spawns"
+   ],
+   "controle": "fini",
+   "partie": "pluie",
+   "plan": null,
+   "manque": null
+  },
+  {
+   "id": "effets.emissions-pneu",
+   "famille": "effets",
+   "fonction": "émissions des pneus (fumée, étincelles)",
+   "source": "frame",
+   "lectures": [
+    "tyres.emissions"
+   ],
+   "controle": "fini",
+   "partie": "sec",
+   "plan": null,
+   "manque": null
+  },
+  {
+   "id": "hud.compteurs",
+   "famille": "hud",
+   "fonction": "afficher vitesse, régime, rapport, volant, route, carburant, spéciale, météo",
+   "source": "frame",
+   "lectures": [
+    "hud.speed",
+    "hud.rpm",
+    "hud.gear",
+    "hud.steering",
+    "hud.road_wheels",
+    "hud.fuel",
+    "hud.stage",
+    "hud.weather",
+    "hud.fuel_color",
+    "hud.steering_fraction",
+    "hud.weather_visible"
+   ],
+   "controle": "fini",
+   "partie": "sec",
+   "plan": null,
+   "manque": null
+  },
+  {
+   "id": "hud.pneus",
+   "famille": "hud",
+   "fonction": "afficher pneus et freins",
+   "source": "frame",
+   "lectures": [
+    "hud.tire_tiles",
+    "hud.tire_bands"
+   ],
+   "controle": "fini",
+   "partie": "sec",
+   "plan": null,
+   "manque": null
+  },
+  {
+   "id": "hud.rejeu-textes",
+   "famille": "hud",
+   "fonction": "textes du rejeu",
+   "source": "frame",
+   "lectures": [
+    "hud.replay_status",
+    "hud.replay_warning",
+    "hud.replay_help",
+    "hud.replay_ended"
+   ],
+   "controle": "fini",
+   "partie": "rejeu",
+   "plan": null,
+   "manque": null
+  },
+  {
+   "id": "hud.chrono",
+   "famille": "hud",
+   "fonction": "afficher chrono, secteurs, points de passage, état de la spéciale",
+   "source": "frame",
+   "lectures": [
+    "stage"
+   ],
+   "controle": "variable",
+   "partie": "sec",
+   "plan": null,
+   "manque": null
+  },
+  {
+   "id": "hud.pause",
+   "famille": "hud",
+   "fonction": "bandeau de pause et compte à rebours",
+   "source": "frame",
+   "lectures": [
+    "pause_state",
+    "resume_countdown"
+   ],
+   "controle": "fini",
+   "partie": "sec",
+   "plan": null,
+   "manque": null
+  },
+  {
+   "id": "hud.entrees",
+   "famille": "hud",
+   "fonction": "afficher les entrées (volant, pédales)",
+   "source": "frame",
+   "lectures": [
+    "inputs.throttle01",
+    "inputs.brake01",
+    "inputs.clutch01",
+    "inputs.handbrake01",
+    "inputs.input_hud_visible",
+    "transmission"
+   ],
+   "controle": "non_nul",
+   "partie": "sec",
+   "plan": null,
+   "manque": null
+  },
+  {
+   "id": "hud.voyants",
+   "famille": "hud",
+   "fonction": "voyants et diagnostics du tableau",
+   "source": "frame",
+   "lectures": [
+    "dashboard"
+   ],
+   "controle": "fini",
+   "partie": "sec",
+   "plan": null,
+   "manque": null
+  },
+  {
+   "id": "tableau.ecrans",
+   "famille": "tableau",
+   "fonction": "écrans de bord : valeurs, pages, glissières, roues, delta",
+   "source": "frame",
+   "lectures": [
+    "dash_screen"
+   ],
+   "controle": "fini",
+   "partie": "sec",
+   "plan": null,
+   "manque": null
+  },
+  {
+   "id": "tableau.description",
+   "famille": "tableau",
+   "fonction": "décrire écran de bord et chrono de bord",
+   "source": "vehicle_visual",
+   "lectures": [
+    "dashboard",
+    "lap_timer"
+   ],
+   "controle": "fini",
+   "partie": "sec",
+   "plan": null,
+   "manque": null
+  },
+  {
+   "id": "camera.reglages",
+   "famille": "camera",
+   "fonction": "poser la caméra : pose, champ, vue, siège, caméra libre, regard arrière, plan de rejeu",
+   "source": "frame",
+   "lectures": [
+    "camera"
+   ],
+   "controle": "fini",
+   "partie": "sec",
+   "plan": null,
+   "manque": null
+  },
+  {
+   "id": "camera.mouvements",
+   "famille": "camera",
+   "fonction": "mouvements de vue, rétroviseurs, porte-clés",
+   "source": "frame",
+   "lectures": [
+    "view",
+    "keychain"
+   ],
+   "controle": "fini",
+   "partie": "sec",
+   "plan": null,
+   "manque": null
+  },
+  {
+   "id": "camera.ancrages",
+   "famille": "camera",
+   "fonction": "déclarer les ancrages de caméra et la boîte de la caisse",
+   "source": "export",
+   "lectures": [
+    "rg_host_set_anchors",
+    "rg_host_set_body_bounds"
+   ],
+   "controle": "appel",
+   "partie": "sec",
+   "plan": null,
+   "manque": null
+  },
+  {
+   "id": "rejeu.etat",
+   "famille": "rejeu",
+   "fonction": "position, vitesse, pause et fin du rejeu",
+   "source": "frame",
+   "lectures": [
+    "replay"
+   ],
+   "controle": "fini",
+   "partie": "rejeu",
+   "plan": null,
+   "manque": null
+  },
+  {
+   "id": "rejeu.pilotage",
+   "famille": "rejeu",
+   "fonction": "piloter le rejeu (action, caméras)",
+   "source": "export",
+   "lectures": [
+    "rg_host_send_action"
+   ],
+   "controle": "appel",
+   "partie": "rejeu",
+   "plan": null,
+   "manque": null
+  },
+  {
+   "id": "rejeu.fichier",
+   "famille": "rejeu",
+   "fonction": "retrouver le fichier du rejeu enregistré de la partie pour le rejouer",
+   "source": "session_info",
+   "lectures": [
+    "last_replay_path"
+   ],
+   "controle": "present",
+   "partie": "sec",
+   "plan": null,
+   "manque": null
+  },
+  {
+   "id": "rejeu.cameras",
+   "famille": "rejeu",
+   "fonction": "caméras du rejeu et prise de vue",
+   "source": "frame",
+   "lectures": [
+    "camera.replay_shot",
+    "camera.pose",
+    "camera.fov_degrees"
+   ],
+   "controle": "fini",
+   "partie": "rejeu",
+   "plan": null,
+   "manque": null
+  },
+  {
+   "id": "adversaires.poses",
+   "famille": "adversaires",
+   "fonction": "poser et animer 31 véhicules au plus",
+   "source": "frame",
+   "lectures": [
+    "opponents",
+    "opponent_count"
+   ],
+   "controle": "fini",
+   "partie": "pluie",
+   "plan": null,
+   "manque": null
+  },
+  {
+   "id": "adversaires.extras",
+   "famille": "adversaires",
+   "fonction": "salissures des adversaires",
+   "source": "frame",
+   "lectures": [
+    "opponent_extras"
+   ],
+   "controle": "fini",
+   "partie": "pluie",
+   "plan": null,
+   "manque": null
+  },
+  {
+   "id": "adversaires.session",
+   "famille": "adversaires",
+   "fonction": "décrire les adversaires et leur visuel",
+   "source": "session_info",
+   "lectures": [
+    "opponent_count",
+    "opponents"
+   ],
+   "controle": "present",
+   "partie": "pluie",
+   "plan": null,
+   "manque": null
+  },
+  {
+   "id": "adversaires.visuel",
+   "famille": "adversaires",
+   "fonction": "visuel d'un adversaire",
+   "source": "vehicle_visual",
+   "lectures": [
+    "adversaire[0].struct_size"
+   ],
+   "controle": "present",
+   "partie": "pluie",
+   "plan": null,
+   "manque": null
+  },
+  {
+   "id": "session.vehicule",
+   "famille": "session",
+   "fonction": "véhicule de la session : identité, nœuds de roue, volant, apparition, voies",
+   "source": "session_info",
+   "lectures": [
+    "struct_size",
+    "vehicle"
+   ],
+   "controle": "present",
+   "partie": "sec",
+   "plan": null,
+   "manque": null
+  },
+  {
+   "id": "session.horloge",
+   "famille": "session",
+   "fonction": "identifier l'image : version, essai, tick, temps simulé",
+   "source": "frame",
+   "lectures": [
+    "version",
+    "attempt_id",
+    "tick",
+    "simulated_seconds"
+   ],
+   "controle": "variable",
+   "partie": "sec",
+   "plan": null,
+   "manque": null
+  },
+  {
+   "id": "session.sante",
+   "famille": "session",
+   "fonction": "détecter la panne de simulation",
+   "source": "frame",
+   "lectures": [
+    "health"
+   ],
+   "controle": "fini",
+   "partie": "sec",
+   "plan": null,
+   "manque": null
+  },
+  {
+   "id": "session.reglages",
+   "famille": "session",
+   "fonction": "qualité, mode d'affichage, effets actifs",
+   "source": "export",
+   "lectures": [
+    "rg_host_render_quality",
+    "rg_host_display_mode",
+    "rg_host_render_effects"
+   ],
+   "controle": "appel",
+   "partie": "sec",
+   "plan": null,
+   "manque": null
+  },
+  {
+   "id": "session.versions",
+   "famille": "session",
+   "fonction": "version de l'API et taille de la vue",
+   "source": "export",
+   "lectures": [
+    "rg_api_version",
+    "rg_frame_view_size",
+    "rg_last_error"
+   ],
+   "controle": "appel",
+   "partie": "sec",
+   "plan": null,
+   "manque": null
+  },
+  {
+   "id": "commandes.touches",
+   "famille": "commandes",
+   "fonction": "lire le clavier : rappel is_key_down, notification d'une touche",
+   "source": "export",
+   "lectures": [
+    "rg_host_notify_key",
+    "rg_host_set_focused"
+   ],
+   "controle": "appel",
+   "partie": "sec",
+   "plan": null,
+   "manque": null
+  },
+  {
+   "id": "commandes.souris",
+   "famille": "commandes",
+   "fonction": "envoyer les mouvements de souris",
+   "source": "export",
+   "lectures": [
+    "rg_host_notify_pointer"
+   ],
+   "controle": "appel",
+   "partie": "sec",
+   "plan": null,
+   "manque": null
+  },
+  {
+   "id": "commandes.evenements",
+   "famille": "commandes",
+   "fonction": "vider la file d'événements (action, avis, cockpit, panne, arrêt)",
+   "source": "event",
+   "lectures": [
+    "RG_EVENT_ACTION",
+    "RG_EVENT_NOTICE",
+    "RG_EVENT_COCKPIT",
+    "RG_EVENT_SIMULATION_FAULT",
+    "RG_EVENT_QUIT_REQUESTED",
+    "kind",
+    "action",
+    "value",
+    "text"
+   ],
+   "controle": "appel",
+   "partie": "sec",
+   "plan": null,
+   "manque": null
+  },
+  {
+   "id": "commandes.cycle",
+   "famille": "commandes",
+   "fonction": "créer, démarrer, avancer, lire la session, détruire",
+   "source": "export",
+   "lectures": [
+    "rg_host_create",
+    "rg_host_start",
+    "rg_host_tick",
+    "rg_host_session_info",
+    "rg_host_destroy",
+    "rg_host_next_event"
+   ],
+   "controle": "appel",
+   "partie": "sec",
+   "plan": null,
+   "manque": null
+  },
+  {
+   "id": "commandes.pare-brise",
+   "famille": "commandes",
+   "fonction": "déclarer pare-brise et balais mesurés sur le modèle",
+   "source": "export",
+   "lectures": [
+    "rg_host_set_windscreen",
+    "rg_host_set_wiper_geometry",
+    "rg_host_windscreen_water"
+   ],
+   "controle": "appel",
+   "partie": "pluie",
+   "plan": null,
+   "manque": null
+  },
+  {
+   "id": "commandes.pneu-geometrie",
+   "famille": "commandes",
+   "fonction": "déclarer la géométrie du pneu",
+   "source": "export",
+   "lectures": [
+    "rg_host_set_tire_geometry"
+   ],
+   "controle": "appel",
+   "partie": "sec",
+   "plan": null,
+   "manque": null
+  },
+  {
+   "id": "commandes.traces",
+   "famille": "commandes",
+   "fonction": "récupérer traces, superposition et textures",
+   "source": "export",
+   "lectures": [
+    "rg_host_skid_points",
+    "rg_host_road_overlay",
+    "rg_host_copy_road_texture",
+    "rg_host_vehicle_visual"
+   ],
+   "controle": "appel",
+   "partie": "sec",
+   "plan": null,
+   "manque": null
+  },
+  {
+   "id": "commandes.page-tableau",
+   "famille": "commandes",
+   "fonction": "changer de page du tableau de bord par une action",
+   "source": "frame",
+   "lectures": [
+    "dash_screen.page"
+   ],
+   "controle": "variable",
+   "partie": "sec",
+   "plan": null,
+   "manque": null
+  },
+  {
+   "id": "contenu.spéciale",
+   "famille": "contenu",
+   "fonction": "décrire la spéciale sans fichier",
+   "source": "export",
+   "lectures": [
+    "rg_content_describe_stage",
+    "rg_content_free"
+   ],
+   "controle": "appel",
+   "partie": "sec",
+   "plan": null,
+   "manque": null
+  },
+  {
+   "id": "contenu.vehicule",
+   "famille": "contenu",
+   "fonction": "décrire le véhicule sans fichier",
+   "source": "export",
+   "lectures": [
+    "rg_content_describe_vehicle"
+   ],
+   "controle": "appel",
+   "partie": "sec",
+   "plan": null,
+   "manque": null
+  },
+  {
+   "id": "contenu.session",
+   "famille": "contenu",
+   "fonction": "résoudre la session",
+   "source": "export",
+   "lectures": [
+    "rg_session_resolve"
+   ],
+   "controle": "appel",
+   "partie": "sec",
+   "plan": null,
+   "manque": null
+  }
+ ],
+ "ignores": [
+  {
+   "chemin": "frame.ffb",
+   "raison": "[materiel] retour de force : hors périmètre"
+  },
+  {
+   "chemin": "frame.gear_diagnostic",
+   "raison": "[diag] texte de diagnostic de boîte"
+  },
+  {
+   "chemin": "frame.dynamics.motion",
+   "raison": "[materiel] mouvement pour plate-forme : hors périmètre"
+  },
+  {
+   "chemin": "frame.dynamics.hub",
+   "raison": "[diag] hub de suspension, affichage de diagnostic"
+  },
+  {
+   "chemin": "frame.inputs.suspension_hub_visible",
+   "raison": "[diag] affichage du hub de suspension"
+  },
+  {
+   "chemin": "export.rg_host_copy_ffb_telemetry",
+   "raison": "[materiel] télémétrie du retour de force"
+  },
+  {
+   "chemin": "export.rg_diag_solver_hash",
+   "raison": "[diag] empreinte du solveur"
+  },
+  {
+   "chemin": "export.rg_host_set_anchors",
+   "raison": "[modele] ancrages mesurés sur le modèle propre au moteur"
+  },
+  {
+   "chemin": "export.rg_host_set_body_bounds",
+   "raison": "[modele] boîte englobante mesurée sur le modèle propre au moteur"
+  },
+  {
+   "chemin": "export.rg_host_set_wiper_geometry",
+   "raison": "[modele] géométrie des balais mesurée sur le modèle propre au moteur"
+  },
+  {
+   "chemin": "export.rg_host_set_windscreen",
+   "raison": "[modele] pare-brise mesuré sur le modèle propre au moteur"
+  },
+  {
+   "chemin": "export.rg_host_set_tire_geometry",
+   "raison": "[modele] rayons du pneu mesurés sur le maillage propre au moteur"
+  },
+  {
+   "chemin": "ffb_sample",
+   "raison": "[materiel] rg_ffb_sample : retour de force"
+  }
+ ]
+}

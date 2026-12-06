@@ -1,0 +1,112 @@
+"""Tampons de l'hote lus apres chaque tick : route, traces, pare-brise, descriptions de scene, evenements, commandes.
+
+Uniquement des exports rg_* ; les valeurs lues vont au collecteur, rien n'est combine.
+"""
+import ctypes
+import json
+
+
+def _vide(taille, ptr_type):
+    return ctypes.cast(None, ptr_type)
+
+
+def lire_route(partie, col, copier_textures):
+    b, S = partie.b, partie.b.struct
+    info = S["rg_road_overlay_info"]()
+    info.struct_size = ctypes.sizeof(info)
+    b.appel("rg_host_road_overlay", partie.h, ctypes.byref(info))
+    if not info.ready:
+        return False
+    col.observer("road_overlay", info)
+    if copier_textures:
+        u8 = ctypes.POINTER(ctypes.c_uint8)
+        for nom in ("RG_ROAD_TEXTURE_RUBBER", "RG_ROAD_TEXTURE_WATER", "RG_ROAD_TEXTURE_GRASS_DAMAGE", "RG_ROAD_TEXTURE_SOIL_RUTS"):
+            kind = b.const[nom]
+            taille = b.appel("rg_host_copy_road_texture", partie.h, kind, ctypes.cast(None, u8), 0)
+            if taille > 0:
+                tampon = (ctypes.c_uint8 * taille)()
+                b.appel("rg_host_copy_road_texture", partie.h, kind, ctypes.cast(tampon, u8), taille)
+    return True
+
+
+def lire_repere(partie):
+    """rg_host_road_frame a quelques stations (longueur de la spéciale lue dans rg_session_info)."""
+    b, S = partie.b, partie.b.struct
+    longueur = partie.info.stage.road_length_m
+    centre, avant = S["rg_vec3"](), S["rg_vec3"]()
+    for fraction in (0.0, 0.5, 1.0):
+        b.appel("rg_host_road_frame", partie.h, fraction * longueur, ctypes.byref(centre), ctypes.byref(avant))
+
+
+def lire_traces(partie, col):
+    b, S = partie.b, partie.b.struct
+    pt = ctypes.POINTER(S["rg_skid_point"])
+    disponible = b.appel("rg_host_skid_points", partie.h, ctypes.cast(None, pt), 0)
+    if disponible <= 0:
+        return 0
+    n = min(disponible, 4096)
+    tampon = (S["rg_skid_point"] * n)()
+    copies = b.appel("rg_host_skid_points", partie.h, ctypes.cast(tampon, pt), n)
+    for i in range(0, copies, max(1, copies // 64)):
+        col.observer("skid_points", tampon[i])
+    return copies
+
+
+def lire_eau_vitre(partie, col):
+    b, S = partie.b, partie.b.struct
+    eau = S["rg_windscreen_water"]()
+    eau.struct_size = ctypes.sizeof(eau)
+    b.appel("rg_host_windscreen_water", partie.h, ctypes.byref(eau))
+    col.observer("windscreen_water", eau)
+
+
+def lire_evenements(partie, col):
+    b, S = partie.b, partie.b.struct
+    ev = S["rg_host_event"]()
+    vus = []
+    while b.appel("rg_host_next_event", partie.h, ctypes.byref(ev)) == 1:
+        col.observer("event", ev)
+        vus.append(ev.kind)
+        if len(vus) > 256:
+            break
+    return vus
+
+
+def _decrire(b, nom_export, repertoire, identifiant):
+    blob = b.struct["rg_blob"]()
+    b.appel(nom_export, repertoire.encode("utf-8"), identifiant, ctypes.byref(blob))
+    try:
+        return json.loads(ctypes.string_at(blob.data, blob.length).decode("utf-8"))
+    finally:
+        b.appel("rg_content_free", ctypes.byref(blob))
+
+
+def lire_descriptions(partie, col):
+    """rg_content_describe_stage et _vehicle, puis rg_content_free ; JSON lu par json."""
+    b = partie.b
+    scene = _decrire(b, "rg_content_describe_stage", partie.content_root, partie.info.stage.id)
+    col.observer_json("describe_stage", scene)
+    vehicule = _decrire(b, "rg_content_describe_vehicle", partie.content_root, partie.info.vehicle.id)
+    col.observer_json("describe_vehicle", vehicule)
+    return scene, vehicule
+
+
+def commandes(partie, image):
+    """Commandes envoyees pendant la partie : focus, touche, souris, action de page de tableau de bord."""
+    b = partie.b
+    c = b.const
+    if image == 2:
+        b.appel("rg_host_set_focused", partie.h, 1)
+        b.appel("rg_host_notify_pointer", partie.h, c["RG_POINTER_MOVE"], 0.5, 0.5)
+    if image == 20:
+        b.appel("rg_host_notify_key", partie.h, c["RG_KEY_Z"])
+    if image == 60:
+        b.appel("rg_host_send_action", partie.h, c["RG_ACTION_DASHBOARD_PAGE_NEXT"])
+
+
+def apres_tick(partie, col, image, copier_textures):
+    commandes(partie, image)
+    lire_evenements(partie, col)
+    lire_traces(partie, col)
+    lire_eau_vitre(partie, col)
+    lire_route(partie, col, copier_textures)
