@@ -483,11 +483,6 @@ public partial class RacingGameRoot : Node3D
     private void ApplyCameraSettings()
     {
         if (_host is not { } host || _car is not { } car) return;
-        UserSettingsView settings = host.Settings.Vehicle;
         host.Settings.CenterMirrorAdjustable = car.HasCenterReflectionMirror;
-        car.SetMirrorAdjustments(
-            (settings.MirrorLeftCustom == true, settings.MirrorLeft.YawDegrees, settings.MirrorLeft.PitchDegrees),
-            (settings.MirrorRightCustom == true, settings.MirrorRight.YawDegrees, settings.MirrorRight.PitchDegrees),
-            (settings.MirrorCenterCustom == true, settings.MirrorCenter.YawDegrees, settings.MirrorCenter.PitchDegrees));
     }
 }

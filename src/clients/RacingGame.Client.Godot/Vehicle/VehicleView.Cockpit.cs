@@ -33,6 +33,27 @@ public partial class VehicleView
         ApplyMirrorAdjustments();
     }
 
+    private RacingGame.Host.MirrorSettings4 _lastMirrorSettings;
+    private bool _mirrorSettingsApplied;
+
+    /// <summary>Applies the mirror aim published in <c>FrameView.View.Mirrors</c> (left, right, center) when it changes.</summary>
+    private void PresentMirrorSettings(in RacingGame.Host.MirrorSettings4 mirrors)
+    {
+        if (_mirrorSettingsApplied)
+        {
+            bool same = true;
+            for (int i = 0; i < 3 && same; i++)
+                same = _lastMirrorSettings[i].Custom == mirrors[i].Custom && _lastMirrorSettings[i].YawDegrees == mirrors[i].YawDegrees
+                    && _lastMirrorSettings[i].PitchDegrees == mirrors[i].PitchDegrees;
+            if (same) return;
+        }
+        _lastMirrorSettings = mirrors;
+        _mirrorSettingsApplied = true;
+        SetMirrorAdjustments((mirrors[0].Custom != 0, mirrors[0].YawDegrees, mirrors[0].PitchDegrees),
+            (mirrors[1].Custom != 0, mirrors[1].YawDegrees, mirrors[1].PitchDegrees),
+            (mirrors[2].Custom != 0, mirrors[2].YawDegrees, mirrors[2].PitchDegrees));
+    }
+
     private void ApplyMirrorAdjustments()
     {
         if (_mirrors is null) return;

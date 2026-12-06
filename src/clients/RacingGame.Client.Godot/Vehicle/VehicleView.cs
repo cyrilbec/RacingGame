@@ -379,6 +379,7 @@ public partial class VehicleView : Node3D
         }
         // After the Hub/Steering/Spin nodes are up to date: the tire deformation follows the wheel frame, not the spin.
         ViewMotionScale = view.View.ViewMotionPercent / 100f;
+        PresentMirrorSettings(in view.View.Mirrors);
         VehiclePresentContext context = new(in view, dt, ViewMotionScale);
         for (int i = 0; i < _extensions.Count; i++) _extensions[i].Present(in context);
     }
