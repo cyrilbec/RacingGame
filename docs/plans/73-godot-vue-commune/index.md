@@ -35,13 +35,14 @@ Objectif : Godot et Unreal lisent la même vue (`FrameView`, `SessionInfo`, comm
 - Prompt 01 : inventaire écrit (21 entrées T « transitoire » : miroirs 3, porte-clés 4, adversaires 5 + 9 en ZeroAllowed ; 2 T sans le mot : `Ground.SkidPointCount`, `Wheels.Hub` ; 5 exceptions périmées ou à vérifier : vent, `Dashboard.*`). Mesure par grep, aucun test (mode rapide).
 - Prompt 02 : scénarios A, B, C écrits (`FrontiereVueCommuneScenarios.cs`, enregistrés dans `Program.cs`), tables `internal`, raisons H et C préfixées `[hôte]`/`[contrat]` ; build vert, scénarios non lancés (mode rapide : « rouge avant vert » non vérifié).
 - Prompt 03 : Godot applique `View.Mirrors` de la vue (`VehicleView.PresentMirrorSettings`), `ApplyCameraSettings` ne lit plus les réglages ; entrées `View.Mirrors.*` retirées. Build seulement. Essai en jeu : rétroviseurs réglés au launcher, mouvements de vue 0 et 200 %.
+- Prompt 04 : Bloqué (contrat : le pendule de l'hôte (`DriverPublisher`) est construit sans plans ni boîtes de contact ; seul Godot connaît les maillages du rétroviseur central et du pare-brise, donc `Keychain.Squash` vaut toujours 0 côté hôte et la peluche traverserait la vitre. Brancher Godot sur la vue changerait l'affichage. Exceptions `Keychain.*` conservées ; l'ajout des volumes au contrat (`KeychainInfo`, champs ajoutés seulement) est à décider.)
 
 ## Prompts
 
 - [Prompt 01 — Inventaire mesuré des exceptions](prompt-01.md) — Fait
 - [Prompt 02 — Scénarios « aucune exception transitoire » (en échec)](prompt-02.md) — Fait — dépend de 01
 - [Prompt 03 — Rétroviseurs et mouvements de vue](prompt-03.md) — Fait — dépend de 02 — essai en jeu
-- [Prompt 04 — Porte-clés](prompt-04.md) — À faire — dépend de 02 — essai en jeu
+- [Prompt 04 — Porte-clés](prompt-04.md) — Bloqué (contrat : volumes de contact de la peluche) — dépend de 02 — essai en jeu
 - [Prompt 05 — Extras des adversaires](prompt-05.md) — À faire — dépend de 02 — essai en jeu
 - [Prompt 06 — Lot résiduel 1](prompt-06.md) — À faire — dépend de 02 — essai en jeu
 - [Prompt 07 — Lot résiduel 2](prompt-07.md) — À faire — dépend de 02 — essai en jeu
