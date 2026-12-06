@@ -10,11 +10,20 @@ Objectif : le client Unreal applique les vues publiées par l'hôte depuis le pl
 
 ## Règles communes
 
-- Démarre après la fusion du plan 68 dans `main` (rebase au prompt 01). Une seule instance d'Unreal à la fois.
+- Démarre après l'intégration du plan 68 dans la branche de campagne (rebase au prompt 01). Une seule instance d'Unreal à la fois, y compris face aux plans 69 et 71.
 - Le client applique, il ne calcule pas : toute donnée manquante se signale `Bloqué (contrat : …)`, elle ne se recalcule pas dans le client.
 - Rien sous `Content/` n'est commité ; aucune capture ouverte, l'utilisateur juge à l'œil en jeu.
 - Validation : exception au règlement de `AGENTS.md` ; chaque prompt : `build.ps1` et `test.ps1` ; suite complète et `verify-quick.ps1 -Client all` au prompt 05.
 
+## Campagne 68-72 (précisions du 6 décembre 2026)
+
+- Ordre : 68 et 69 en parallèle (fichiers distincts), 68 intégré le premier ; 70 après 68 ; 71 après 69 et 70 ; 72 après 71.
+- Versions d'API réservées, non réattribuables : v14 plan 68, v15 plan 69, v16 plan 71 ; le plan 70 n'en change pas.
+- « Branche de campagne » : la branche d'intégration où les plans 68 à 72 s'intègrent (pas `main`). Tout préalable « rebase » vise elle ; la condition de version (`RG_API_VERSION`, `FrameView.CurrentVersion`) se vérifie sur elle.
+- Une seule instance d'Unreal à la fois dans toute la campagne : les prompts Unreal des plans 69, 70 et 71 ne tournent jamais en parallèle entre eux.
+- Hors périmètre : FMOD Studio sous Unreal, shaders communs, rendu hors ligne de rejeu sous Godot.
+- Les mentions « essai en jeu » se listent dans `artifacts/campagne/<campagne>/essai-final.md` (dossier hors Git du dépôt principal) ; on ne les attend jamais.
+- Pas de fusion dans `main` ni de push sans demande de l'utilisateur.
 ## Contrats figés
 
 - [contrat-bascule.md](contrat-bascule.md) : code Unreal à remplacer, champ de vue à lire, ce que le client garde.

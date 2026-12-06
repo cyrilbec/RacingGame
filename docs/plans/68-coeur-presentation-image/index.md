@@ -10,11 +10,20 @@ Objectif : l'hôte calcule et publie à chaque image l'état de présentation qu
 
 ## Règles communes
 
-- Parallèle au plan 69 (fichiers distincts) ; ce plan fusionne le premier et prend la v14.
+- Parallèle au plan 69 (fichiers distincts) ; ce plan s'intègre le premier dans la branche de campagne et prend la v14.
 - Transcription fidèle depuis le client : mêmes formules, même ordre, mêmes constantes ; un écart voulu se signale, il ne se décide pas dans le prompt.
 - Scénarios « frontière : équivalence » du prompt 02 intouchables ensuite. Publieurs sur le thread principal, jamais dans les boucles 1 000 Hz et 360 Hz.
 - Validation : exception au règlement de `AGENTS.md` ; chaque prompt itère sur ses `RG_ONLY` ; banc, suite complète et `verify-quick.ps1` au prompt 09.
 
+## Campagne 68-72 (précisions du 6 décembre 2026)
+
+- Ordre : 68 et 69 en parallèle (fichiers distincts), 68 intégré le premier ; 70 après 68 ; 71 après 69 et 70 ; 72 après 71.
+- Versions d'API réservées, non réattribuables : v14 plan 68, v15 plan 69, v16 plan 71 ; le plan 70 n'en change pas.
+- « Branche de campagne » : la branche d'intégration où les plans 68 à 72 s'intègrent (pas `main`). Tout préalable « rebase » vise elle ; la condition de version (`RG_API_VERSION`, `FrameView.CurrentVersion`) se vérifie sur elle.
+- Une seule instance d'Unreal à la fois dans toute la campagne : les prompts Unreal des plans 69, 70 et 71 ne tournent jamais en parallèle entre eux.
+- Hors périmètre : FMOD Studio sous Unreal, shaders communs, rendu hors ligne de rejeu sous Godot.
+- Les mentions « essai en jeu » se listent dans `artifacts/campagne/<campagne>/essai-final.md` (dossier hors Git du dépôt principal) ; on ne les attend jamais.
+- Pas de fusion dans `main` ni de push sans demande de l'utilisateur.
 ## Contrats figés
 
 - [contrat-socle.md](contrat-socle.md) : `IFramePublisher`, `FrameContext`, ordre dans `Tick`, versions, table `PendingPlan68`.

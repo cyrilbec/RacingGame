@@ -2,7 +2,7 @@
 
 Lu par les prompts 05 et 07.
 
-- `RG_API_VERSION` 14 → 15 (`src/RacingGame.Host.Native/include/rg_host.h` ~15). La v14 vient du plan 68, fusionné avant : se rebaser sur `main` avant de commencer. Mettre à jour les attentes de version (`NativeHostScenarios.Api2.cs` ~588, test Unreal `RoadApiTest.cpp` ~12).
+- `RG_API_VERSION` 14 → 15 (`src/RacingGame.Host.Native/include/rg_host.h` ~15). La v14 vient du plan 68, intégré avant : se rebaser sur la branche de campagne avant de commencer. Mettre à jour les attentes de version (`NativeHostScenarios.Api2.cs` ~588, test Unreal `RoadApiTest.cpp` ~12).
 - Exports sans hôte (pas de `rg_host_create`, pas de verrou du dossier utilisateur, utilisables pendant qu'un jeu tourne) :
   - `int rg_content_describe_stage(const char* content_dir, const char* stage_id, rg_blob* out)`
   - `int rg_content_describe_vehicle(const char* content_dir, const char* vehicle_id, rg_blob* out)`

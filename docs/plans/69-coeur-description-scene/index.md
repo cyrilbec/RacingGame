@@ -10,11 +10,20 @@ Objectif : une seule copie des règles de la scène statique (matériaux, aspect
 
 ## Règles communes
 
-- Parallèle au plan 68 (fichiers distincts). Le plan 68 fusionne d'abord : rebase sur `main` avant le prompt 05, qui prend la v15.
+- Parallèle au plan 68 (fichiers distincts). Le plan 68 s'intègre d'abord : rebase sur la branche de campagne avant le prompt 05, qui prend la v15.
 - Transcription fidèle depuis Godot : mêmes formules, même ordre, mêmes constantes ; un écart voulu se signale, il ne se décide pas dans le prompt.
 - Scénarios « frontière : équivalence scène … » intouchables après le prompt 01.
 - Validation : exception au règlement de `AGENTS.md` ; chaque prompt itère sur ses `RG_ONLY` ; suite complète et `verify-quick.ps1 -Client all` au prompt 08.
 
+## Campagne 68-72 (précisions du 6 décembre 2026)
+
+- Ordre : 68 et 69 en parallèle (fichiers distincts), 68 intégré le premier ; 70 après 68 ; 71 après 69 et 70 ; 72 après 71.
+- Versions d'API réservées, non réattribuables : v14 plan 68, v15 plan 69, v16 plan 71 ; le plan 70 n'en change pas.
+- « Branche de campagne » : la branche d'intégration où les plans 68 à 72 s'intègrent (pas `main`). Tout préalable « rebase » vise elle ; la condition de version (`RG_API_VERSION`, `FrameView.CurrentVersion`) se vérifie sur elle.
+- Une seule instance d'Unreal à la fois dans toute la campagne : les prompts Unreal des plans 69, 70 et 71 ne tournent jamais en parallèle entre eux.
+- Hors périmètre : FMOD Studio sous Unreal, shaders communs, rendu hors ligne de rejeu sous Godot.
+- Les mentions « essai en jeu » se listent dans `artifacts/campagne/<campagne>/essai-final.md` (dossier hors Git du dépôt principal) ; on ne les attend jamais.
+- Pas de fusion dans `main` ni de push sans demande de l'utilisateur.
 ## Contrats figés
 
 - [contrat-scene.md](contrat-scene.md) : types de `Frontend/Scene` et copies dans `Host`.
