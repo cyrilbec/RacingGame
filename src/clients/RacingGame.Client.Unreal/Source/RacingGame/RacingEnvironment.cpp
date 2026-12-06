@@ -22,23 +22,17 @@
 #include "Engine/Texture2D.h"
 #include "rg_host.h"
 
-void RacingWeather::Step(FRacingWeatherState& S, const rg_weather_view& W, float CloudOverride, float RainOverride, float HeatOverride, float Dt)
+void RacingWeather::Apply(FRacingWeatherState& S, const rg_weather_view& W, const rg_weather_fx_view& Fx, float CloudOverride, float RainOverride, float HeatOverride)
 {
-	float Target = FMath::IsNaN(CloudOverride) ? W.cloud_cover01 : CloudOverride;
-	if (FMath::IsNaN(Target)) Target = 0.3f;
-	Target = FMath::Clamp(Target, 0.f, 1.f);
-	if (!S.bInitialized) { S.Cover = Target; S.bInitialized = true; }
-	else S.Cover += (Target - S.Cover) * (1.f - FMath::Exp(-Dt / 10.f));
-	S.Excess = FMath::Clamp((S.Cover - 0.2f) / 0.8f, 0.f, 1.f);
+	// Couverture lissée et mirage : publiés par l'hôte (view.weather_fx) ; seuls les forçages de capture les remplacent.
+	S.Cover = FMath::Clamp(FMath::IsNaN(CloudOverride) ? Fx.cloud_cover01 : CloudOverride, 0.f, 1.f);
 	const float Rain = FMath::IsNaN(RainOverride) ? FMath::Clamp(W.rain01, 0.f, 1.f) : FMath::Clamp(RainOverride, 0.f, 1.f);
 	float D = W.look.fog_density > 0.f ? W.look.fog_density : 0.00053f;
 	if (!FMath::IsNaN(RainOverride)) D = 1.06f / FMath::Lerp(2000.f, 300.f, Rain);
 	S.FogDensity = FMath::Clamp(10.f * D, 0.002f, 0.05f);
 	const float Sat = W.look.adjustment_saturation > 0.f ? W.look.adjustment_saturation : 1.f;
 	S.Saturation = 1.04f * FMath::Lerp(1.f, Sat, 0.5f);
-	if (!FMath::IsNaN(HeatOverride)) S.Heat = FMath::Clamp(HeatOverride, 0.f, 1.f);
-	else S.Heat = FMath::Clamp((W.air_temperature_c - 18.f) / 17.f, 0.f, 1.f) * (1.f - 0.8f * S.Excess)
-		* (1.f - FMath::Clamp(W.look.off_road_wetness, 0.f, 1.f)) * (1.f - Rain);
+	S.Heat = FMath::Clamp(FMath::IsNaN(HeatOverride) ? Fx.heat_haze01 : HeatOverride, 0.f, 1.f);
 }
 
 ARacingEnvironment::ARacingEnvironment()
@@ -208,20 +202,23 @@ void ARacingEnvironment::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
 	rg_weather_view W = {};
-	W.cloud_cover01 = 0.3f;
+	rg_weather_fx_view Fx = {};
+	Fx.cloud_cover01 = 0.3f;
 	if (UWorld* World = GetWorld())
 	{
 		if (UGameInstance* GI = World->GetGameInstance())
 		{
 			if (URacingHostSubsystem* Host = GI->GetSubsystem<URacingHostSubsystem>())
 			{
-				if (const rg_frame_view* View = Host->GetLastView()) W = View->weather;
+				if (const rg_frame_view* View = Host->GetLastView()) { W = View->weather; Fx = View->weather_fx; }
 			}
 		}
 	}
-	RacingWeather::Step(Weather, W, OverrideCover, OverrideRain, OverrideHeat, DeltaSeconds);
+	RacingWeather::Apply(Weather, W, Fx, OverrideCover, OverrideRain, OverrideHeat);
 	Rain = FMath::IsNaN(OverrideRain) ? FMath::Clamp(W.rain01, 0.f, 1.f) : FMath::Clamp(OverrideRain, 0.f, 1.f);
-	RainRate = FMath::IsNaN(OverrideRain) ? FMath::Max(0.f, W.rain_rate_mm_per_hour) : Rain * 50.f;
+	// Pluie forcée (capture) : intensité = valeur forcée ; sinon quantité publiée par l'hôte.
+	if (!FMath::IsNaN(OverrideRain)) Fx.rain_amount01 = Rain;
+	RainFx = Fx;
 	// Humidite globale : look.off_road_wetness, 0 sec a 1 detrempe. Journal RG_ENV a chaque variation >= 0,05.
 	const float Wetness = FMath::Clamp(W.look.off_road_wetness, 0.f, 1.f);
 	if (WeatherCollection && GetWorld())
@@ -278,13 +275,8 @@ void ARacingEnvironment::Tick(float DeltaSeconds)
 			WriteWake(*Instance);
 		}
 	}
-	// Nuages : direction du vent publie, vitesse max(3 ; 1,5 Um). Le champ de couverture est lu en axes Godot (x, z) = (y, -x) du plan Unreal.
-	const FVector2D CloudDir(WindDirection.Y, -WindDirection.X);
-	const float CloudSpeed = FMath::Max(FRacingCloudField::MinimumWindSpeed, FRacingCloudField::WindSpeedFactor * W.wind_mean_mps);
-	CloudOffset -= CloudDir * (CloudSpeed * DeltaSeconds);
-	CloudOffset.X = FMath::Fmod(FMath::Fmod(CloudOffset.X, FRacingCloudField::PeriodMeters) + FRacingCloudField::PeriodMeters, FRacingCloudField::PeriodMeters);
-	CloudOffset.Y = FMath::Fmod(FMath::Fmod(CloudOffset.Y, FRacingCloudField::PeriodMeters) + FRacingCloudField::PeriodMeters, FRacingCloudField::PeriodMeters);
-	if (CloudMaterial) CloudMaterial->SetVectorParameterValue(TEXT("CloudParams"), FLinearColor((float)CloudOffset.X, (float)CloudOffset.Y, Cover, 0.f));
+	// Nuages : décalage et couverture publiés par l'hôte.
+	if (CloudMaterial) CloudMaterial->SetVectorParameterValue(TEXT("CloudParams"), FLinearColor(Fx.cloud_offset_meters.x, Fx.cloud_offset_meters.y, Cover, 0.f));
 }
 
 // Souffle des voitures (contrat-souffle.md), choix de WakeSelector.cs : les 8 plus proches de la camera au-dessus de 10 m/s.

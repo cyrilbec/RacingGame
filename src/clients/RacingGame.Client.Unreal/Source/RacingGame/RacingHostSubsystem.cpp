@@ -3,6 +3,7 @@
 #include "RacingHostSettings.h"
 #include "RacingKeyboard.h"
 #include "RacingRenderQuality.h"
+#include "RacingReplayCameras.h"
 #include "RacingReplayRenderer.h"
 #include "Misc/Paths.h"
 #include "Misc/CommandLine.h"
@@ -94,6 +95,8 @@ void URacingHostSubsystem::FillOptions(FOptionStrings& Strings, rg_host_options&
 	Options.owns_user_data = Hwnd ? 1 : 0;   // verrou du dossier seulement avec une fenetre (essais : 0)
 	// Rejeu a pas fixe (refuse sans rejeu), impose par le rendu hors ligne.
 	Options.offline_step = FParse::Param(FCommandLine::Get(), TEXT("rgofflinestep")) || RacingReplayRender::IsRequested() ? 1 : 0;
+	// Caméras de rejeu (TV, poursuite, embarquée) tenues par l'hôte (API 14) ; le rendu hors ligne les demande aussi.
+	Options.replay_cameras = RacingReplayCameras::IsRequested() || RacingReplayRender::IsRequested() ? 1 : 0;
 	Options.is_key_down = &URacingHostSubsystem::HostIsKeyDown;   // lit le clavier seulement si la fenetre a le focus
 	Options.log = &URacingHostSubsystem::HostLog;
 	Options.user = const_cast<URacingHostSubsystem*>(this);
@@ -409,6 +412,24 @@ bool URacingHostSubsystem::SetAnchors(const rg_camera_anchors& Anchors)
 		{
 			bErrorLogged = true;
 			UE_LOG(LogRacingHost, Error, TEXT("rg_host_set_anchors a echoue (%d) : %s"), Rc, *Api.GetLastError());
+		}
+		return false;
+	}
+	return true;
+}
+
+bool URacingHostSubsystem::SetBodyBounds(const rg_vec3& Min, const rg_vec3& Max)
+{
+	if (!Host || !Api.SetBodyBounds) return false;
+	const float MinM[3] = { Min.x, Min.y, Min.z }, MaxM[3] = { Max.x, Max.y, Max.z };
+	const int32 Rc = Api.SetBodyBounds(Host, MinM, MaxM);
+	if (Rc < 0)
+	{
+		static bool bErrorLogged = false;
+		if (!bErrorLogged)
+		{
+			bErrorLogged = true;
+			UE_LOG(LogRacingHost, Error, TEXT("rg_host_set_body_bounds a echoue (%d) : %s"), Rc, *Api.GetLastError());
 		}
 		return false;
 	}

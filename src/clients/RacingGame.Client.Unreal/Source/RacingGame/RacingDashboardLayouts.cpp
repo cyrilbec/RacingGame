@@ -17,13 +17,19 @@ namespace
 	const FLinearColor NoticeBlue(0.08f, 0.32f, 0.85f);
 	const FString NoValue(TEXT("—"));
 
+	/** Texte UTF-8 d'un champ de 16 octets de l'image (terminé par 0). */
+	FString Utf8Text(const uint8 (&Items)[16])
+	{
+		ANSICHAR Buffer[17] = {};
+		FMemory::Memcpy(Buffer, Items, 16);
+		return FString(UTF8_TO_TCHAR(Buffer));
+	}
+
 	constexpr float Gt3Margin = 10.f;
 	constexpr float Gt3LeftWidth = 250.f;
 	constexpr float Gt3RightWidth = 250.f;
 	constexpr float Gt3RowHeight = 34.f;
 	constexpr double Gt3BiasBarSeconds = 3.0;
-
-	FString GearText(int32 Gear) { return Gear < 0 ? FString(TEXT("R")) : Gear == 0 ? FString(TEXT("N")) : FString::FromInt(Gear); }
 
 	/** Mise en page « gt3 » : colonnes moteur, carburant et aides à gauche, vitesse, rapport et pneus au centre, tour et répartition à droite. */
 	class FGt3Layout final : public FRacingDashLayout
@@ -34,25 +40,18 @@ namespace
 	protected:
 		virtual void OnPresented() override
 		{
-			if (const TOptional<float> Bias = Signal(ERacingSignal::BrakeBiasFrontPercent))
+			// La barre de répartition s'affiche quelques secondes après un changement du texte publié.
+			if (SlotPresent(EDashSlot::BrakeBias))
 			{
-				if (LastBias.IsSet() && FMath::Abs(*Bias - *LastBias) > 0.001f) BiasBarUntil = Clock + Gt3BiasBarSeconds;
+				const FString Bias = SlotText(EDashSlot::BrakeBias);
+				if (!LastBias.IsEmpty() && Bias != LastBias) BiasBarUntil = Clock + Gt3BiasBarSeconds;
 				LastBias = Bias;
 			}
-			// Carburant consommé depuis les stands : le plus haut niveau vu, que relèvent un plein ou une remise à zéro.
-			if (const TOptional<float> Fuel = Signal(ERacingSignal::FuelKg))
-				if (!FuelReferenceKg.IsSet() || *Fuel > *FuelReferenceKg + 0.05f) FuelReferenceKg = Fuel;
-			if (StageFinished() && !bWasFinished)
-			{
-				LastRunSeconds = Data.Stage.elapsed_seconds;
-				LastRunFuelKg = FuelUsedKg();
-			}
-			bWasFinished = StageFinished();
 		}
 
 		virtual void DrawLayout(FRacingDashPainter& P) override
 		{
-			if (Active(ERacingSignal::PitLimiter))
+			if (SlotPresent(EDashSlot::Pit))
 			{
 				DrawPitOverlay(P);
 				return;
@@ -80,24 +79,24 @@ namespace
 			const bool bQual = Shown == TEXT("qual");
 			FString Labels[11] = { TEXT("MAP"), TEXT("AC"), TEXT("THR"), TEXT("FC1"), TEXT(""), TEXT(""), TEXT(""), TEXT(""),
 				TEXT("TC-LA"), TEXT("TC-LO"), TEXT("ABS") };
-			FString Values[11] = { Whole(ERacingSignal::EngineMap), TEXT("0"), Whole(ERacingSignal::ThrottleShape), TEXT("0"), TEXT(""), TEXT(""),
-				TEXT(""), TEXT(""), Whole(ERacingSignal::TcLevel), Whole(ERacingSignal::TcLevel), Whole(ERacingSignal::AbsLevel) };
+			FString Values[11] = { SlotText(EDashSlot::EngineMap), TEXT("0"), SlotText(EDashSlot::Throttle), TEXT("0"), TEXT(""), TEXT(""),
+				TEXT(""), TEXT(""), SlotText(EDashSlot::TractionControl), SlotText(EDashSlot::TractionControl), SlotText(EDashSlot::Abs) };
 			FLinearColor Colors[11];
 			for (FLinearColor& Color : Colors) Color = InkWhite;
 			if (Shown == TEXT("race2"))
 			{
 				Labels[4] = TEXT("FUEL USED"); Labels[5] = TEXT("FUEL P. LAP"); Labels[6] = TEXT("FUEL PRESS"); Labels[7] = TEXT("FUEL LEVEL");
-				Values[4] = Liters(FuelUsedKg());
-				Values[5] = LastRunFuelKg.IsSet() ? Liters(*LastRunFuelKg) : NoValue;
+				Values[4] = SlotText(EDashSlot::FuelUsed);
+				Values[5] = SlotText(EDashSlot::FuelPerLap);
 				Values[6] = NoValue;
-				Values[7] = Signal(ERacingSignal::FuelKg).IsSet() ? Liters(SignalOr0(ERacingSignal::FuelKg)) : NoValue;
+				Values[7] = SlotText(EDashSlot::FuelLiters);
 				if (Active(ERacingSignal::LowFuel)) Colors[7] = InkRed;
 			}
 			else if (!bQual)
 			{
 				Labels[4] = TEXT("OIL TEMP"); Labels[5] = TEXT("OIL PRESS"); Labels[6] = TEXT("WATER TEMP"); Labels[7] = TEXT("WATER PRESS");
-				Values[4] = Temperature(ERacingSignal::OilTempC); Values[5] = NoValue;
-				Values[6] = Temperature(ERacingSignal::WaterTempC); Values[7] = NoValue;
+				Values[4] = SlotText(EDashSlot::OilTemperature); Values[5] = NoValue;
+				Values[6] = SlotText(EDashSlot::WaterTemperature); Values[7] = NoValue;
 				if (Active(ERacingSignal::EngineAlarm) && Blink(3.f)) Colors[4] = Colors[6] = InkRed;
 			}
 			for (int32 i = 0; i < 11; ++i)
@@ -110,30 +109,22 @@ namespace
 				const float Top = Y + 4 * (Gt3RowHeight + 0.2f);
 				P.Rect(X, Top, W, 4 * Gt3RowHeight - 3.f, SlotFill);
 				P.Text(TEXT("LAPTIME"), X + 10.f, Top + 28.f, 18.f, InkLabel);
-				P.Text(LapTimeText(), X + W * 0.5f, Top + 96.f, 36.f, InkWhite, EAlign::Center);
+				P.Text(SlotText(EDashSlot::LapTime), X + W * 0.5f, Top + 96.f, 36.f, InkWhite, EAlign::Center);
 			}
-		}
-
-		/** Temps de la spéciale pendant le chrono (et final) ; sinon le passage précédent. */
-		FString LapTimeText() const
-		{
-			if (StageRunning() || StageFinished()) return FormatTime(Data.Stage.elapsed_seconds);
-			return LastRunSeconds.IsSet() ? FormatTime(*LastRunSeconds) : NoValue;
 		}
 
 		void DrawCenter(FRacingDashPainter& P, float X, float Y, float W, float H)
 		{
 			const float Cx = X + W * 0.5f;
-			P.Text(FString::FromInt(FMath::RoundToInt(SignalOr0(ERacingSignal::SpeedKph))), Cx - 20.f, 100.f, 96.f, InkWhite, EAlign::Center);
+			P.Text(SlotText(EDashSlot::Speed), Cx - 20.f, 100.f, 96.f, InkWhite, EAlign::Center);
 			P.Text(TEXT("km/h"), Cx + 92.f, 100.f, 22.f, InkLabel);
-			const FLinearColor GearColor = Active(ERacingSignal::RevLimiter) && Blink(8.f) ? InkRed : InkWhite;
-			P.Text(GearText(static_cast<int32>(SignalOr0(ERacingSignal::Gear))), Cx, 268.f, 205.f, GearColor, EAlign::Center);
+			const FLinearColor GearColor = SlotPresent(EDashSlot::Limiter) && Blink(8.f) ? InkRed : InkWhite;
+			P.Text(SlotText(EDashSlot::Gear), Cx, 268.f, 205.f, GearColor, EAlign::Center);
 			DrawTyreBox(P, X + 40.f, Y + H - 100.f, W - 80.f, 100.f);
 		}
 
 		void DrawRight(FRacingDashPainter& P, float X, float Y, float W, float End)
 		{
-			const TOptional<double> Delta = StageDelta();
 			if (CurrentPage() == TEXT("qual"))
 			{
 				DrawSplit(P, X, Y, W, 160.f);
@@ -142,30 +133,26 @@ namespace
 			else
 			{
 				Row(P, TEXT("LAP"), TEXT("1"), X, Y, W, 50.f, InkWhite, 30.f);
-				Row(P, TEXT("LAPTIME"), LapTimeText(), X, Y + 54.f, W, 50.f, InkWhite, 30.f);
-				Row(P, TEXT("TIME DIFF"), Delta.IsSet() ? FormatSplit(*Delta) : NoValue, X, Y + 108.f, W, 50.f,
-					Delta.IsSet() ? (*Delta <= 0.0 ? InkGreen : InkRed) : InkWhite, 30.f);
-				const TOptional<double> Best = StageBest();
-				Row(P, TEXT("PRED. TIME"), Best.IsSet() && Delta.IsSet() && StageRunning() ? FormatTime(*Best + *Delta) : NoValue,
-					X, Y + 162.f, W, 50.f, InkWhite, 30.f);
+				Row(P, TEXT("LAPTIME"), SlotText(EDashSlot::LapTime), X, Y + 54.f, W, 50.f, InkWhite, 30.f);
+				Row(P, TEXT("TIME DIFF"), SlotText(EDashSlot::Delta), X, Y + 108.f, W, 50.f, SlotColor(EDashSlot::Delta), 30.f);
+				Row(P, TEXT("PRED. TIME"), SlotText(EDashSlot::Predicted), X, Y + 162.f, W, 50.f, InkWhite, 30.f);
 			}
 			DrawBrakeBias(P, X, End - 140.f, W, 140.f);
 		}
 
 		void DrawSplit(FRacingDashPainter& P, float X, float Y, float W, float H)
 		{
-			const TOptional<double> Delta = StageDelta();
 			P.Rect(X, Y, W, H, SlotFill);
 			P.Text(TEXT("TIME DIFF"), X + 10.f, Y + 26.f, 18.f, InkLabel);
-			P.Text(Delta.IsSet() ? FormatSplit(*Delta) : NoValue, X + W * 0.5f, Y + 92.f, 54.f,
-				Delta.IsSet() ? (*Delta <= 0.0 ? InkGreen : InkRed) : InkWhite, EAlign::Center);
+			P.Text(SlotText(EDashSlot::Delta), X + W * 0.5f, Y + 92.f, 54.f, SlotColor(EDashSlot::Delta), EAlign::Center);
 			// Barre d'écart : au milieu le meilleur tour, plus vite à gauche (vert), plus lent à droite (rouge) ; une seconde au bord.
 			const float BarX = X + 12.f, BarY = Y + H - 38.f, BarW = W - 24.f, BarH = 16.f, Middle = BarX + BarW * 0.5f;
 			P.Rect(BarX, BarY, BarW, BarH, FLinearColor(1.f, 1.f, 1.f, 0.1f));
-			if (Delta.IsSet())
+			if (Data.Screen.delta_present != 0)
 			{
-				const float Length = FMath::Clamp(static_cast<float>(FMath::Abs(*Delta)), 0.f, 1.f) * BarW * 0.5f;
-				P.Rect(*Delta <= 0.0 ? Middle - Length : Middle, BarY, Length, BarH, *Delta <= 0.0 ? InkGreen : InkRed);
+				const float Delta = Data.Screen.delta_seconds;
+				const float Length = FMath::Clamp(FMath::Abs(Delta), 0.f, 1.f) * BarW * 0.5f;
+				P.Rect(Delta <= 0.f ? Middle - Length : Middle, BarY, Length, BarH, SlotColor(EDashSlot::Delta));
 			}
 			P.Rect(Middle - 1.5f, BarY - 4.f, 3.f, BarH + 8.f, InkWhite);
 		}
@@ -174,14 +161,12 @@ namespace
 		{
 			P.Rect(X, Y, W, H, SlotFill);
 			P.Text(TEXT("BRAKE BIAS"), X + 10.f, Y + 26.f, 18.f, InkLabel);
-			// Le manuel donne la répartition en écart à 50 %.
-			const TOptional<float> Bias = Signal(ERacingSignal::BrakeBiasFrontPercent);
-			P.Text(Bias.IsSet() ? FString::Printf(TEXT("%.2f"), *Bias - 50.f) : NoValue, X + W * 0.5f, Y + 76.f, 48.f, InkWhite, EAlign::Center);
-			if (Clock < BiasBarUntil && Bias.IsSet())
+			P.Text(SlotText(EDashSlot::BrakeBias), X + W * 0.5f, Y + 76.f, 48.f, InkWhite, EAlign::Center);
+			if (Clock < BiasBarUntil && SlotPresent(EDashSlot::BrakeBias))
 			{
 				// Barre de l'arrière vers l'avant, écarts de 0 à 25 points.
 				P.Rect(X + 12.f, Y + H - 38.f, W - 24.f, 16.f, FLinearColor(1.f, 1.f, 1.f, 0.1f));
-				P.Rect(X + 12.f, Y + H - 38.f, (W - 24.f) * FMath::Clamp((*Bias - 50.f) / 25.f, 0.f, 1.f), 16.f, InkCyan);
+				P.Rect(X + 12.f, Y + H - 38.f, (W - 24.f) * FMath::Clamp(SlotValue(EDashSlot::BrakeBias), 0.f, 1.f), 16.f, InkCyan);
 			}
 		}
 
@@ -190,23 +175,15 @@ namespace
 			P.Rect(X, Y, W, H, SlotFill);
 			P.Outline(X, Y, W, H, FLinearColor(InkLabel.R, InkLabel.G, InkLabel.B, 0.5f), 2.f);
 			P.Text(TEXT("kPa"), X + W * 0.5f, Y + 16.f, 14.f, InkLabel, EAlign::Center);
-			const uint8 Presence = Data.Tyres.presence;
-			const rg_vec4& Temperatures = Data.Tyres.temperature_c;
-			const rg_vec4& Pressures = Data.Tyres.pressure_bar;
-			const rg_vec4& Window = Data.Tyres.optimal_temperature_c;
-			const float Temp[4] = { Temperatures.x, Temperatures.y, Temperatures.z, Temperatures.w };
-			const float Pressure[4] = { Pressures.x, Pressures.y, Pressures.z, Pressures.w };
 			for (int32 Wheel = 0; Wheel < 4; ++Wheel)
 			{
 				const bool bLeft = Wheel % 2 == 0, bTop = Wheel < 2;
-				const bool bTemp = (Presence & 1) != 0, bPressure = (Presence & (1 << 1)) != 0, bWindow = (Presence & (1 << 4)) != 0;
-				FLinearColor Color = InkWhite;
-				if (bTemp && bWindow)
-					Color = Temp[Wheel] < (bTop ? Window.x : Window.z) ? InkBlue : Temp[Wheel] > (bTop ? Window.y : Window.w) ? InkRed : InkGreen;
-				P.Text(bTemp ? FString::Printf(TEXT("%.0f°"), Temp[Wheel]) : NoValue, bLeft ? X + 10.f : X + W - 10.f,
-					bTop ? Y + 28.f : Y + H - 12.f, 24.f, Color, bLeft ? EAlign::Left : EAlign::Right);
-				P.Text(bPressure ? FString::Printf(TEXT("%.0f"), Pressure[Wheel] * 100.f) : NoValue, X + W * 0.5f + (bLeft ? -58.f : 58.f),
-					bTop ? Y + 48.f : Y + H - 22.f, 26.f, InkWhite, EAlign::Center);
+				const rg_dash_wheel_view& View = Data.Screen.wheels.items[Wheel];
+				const FLinearColor Color(View.temp_color.r / 255.f, View.temp_color.g / 255.f, View.temp_color.b / 255.f, View.temp_color.a / 255.f);
+				P.Text(Utf8Text(View.temp.items), bLeft ? X + 10.f : X + W - 10.f, bTop ? Y + 28.f : Y + H - 12.f, 24.f, Color,
+					bLeft ? EAlign::Left : EAlign::Right);
+				P.Text(Utf8Text(View.pressure.items), X + W * 0.5f + (bLeft ? -58.f : 58.f), bTop ? Y + 48.f : Y + H - 22.f, 26.f, InkWhite,
+					EAlign::Center);
 			}
 		}
 
@@ -215,11 +192,11 @@ namespace
 			P.Rect(0.f, 0.f, P.Width, P.Height, Active(ERacingSignal::PitSpeeding) ? PitRed : PitGreen);
 			const float Cx = P.Width * 0.5f;
 			// Limiteur engagé : l'indicateur du haut montre le régime à la place de la vitesse.
-			P.Text(FString::Printf(TEXT("%d tr/min"), FMath::RoundToInt(SignalOr0(ERacingSignal::Rpm))), Cx, 56.f, 40.f, InkWhite, EAlign::Center);
-			P.Text(GearText(static_cast<int32>(SignalOr0(ERacingSignal::Gear))), Cx, 290.f, 250.f, InkWhite, EAlign::Center);
-			P.Text(FString::FromInt(FMath::RoundToInt(SignalOr0(ERacingSignal::SpeedKph))), 190.f, 200.f, 120.f, InkWhite, EAlign::Center);
+			P.Text(SlotText(EDashSlot::Rpm), Cx, 56.f, 40.f, InkWhite, EAlign::Center);
+			P.Text(SlotText(EDashSlot::Gear), Cx, 290.f, 250.f, InkWhite, EAlign::Center);
+			P.Text(SlotText(EDashSlot::Speed), 190.f, 200.f, 120.f, InkWhite, EAlign::Center);
 			P.Text(TEXT("km/h"), 190.f, 240.f, 26.f, InkWhite, EAlign::Center);
-			P.Text(FString::Printf(TEXT("%.0f"), Limits.PitLimitKph), P.Width - 190.f, 200.f, 120.f, InkWhite, EAlign::Center);
+			P.Text(SlotText(EDashSlot::Pit), P.Width - 190.f, 200.f, 120.f, InkWhite, EAlign::Center);
 			P.Text(TEXT("PIT LIMIT"), P.Width - 190.f, 240.f, 26.f, InkWhite, EAlign::Center);
 		}
 
@@ -228,8 +205,8 @@ namespace
 			const float Y = End - 140.f;
 			P.Rect(X, Y, W, 140.f, InkRed);
 			P.Text(TEXT("LOW FUEL"), X + W * 0.5f, Y + 58.f, 38.f, InkWhite, EAlign::Center);
-			if (const TOptional<float> Fuel = Signal(ERacingSignal::FuelKg))
-				P.Text(Liters(*Fuel), X + W * 0.5f, Y + 112.f, 44.f, InkWhite, EAlign::Center);
+			if (SlotPresent(EDashSlot::FuelLiters))
+				P.Text(SlotText(EDashSlot::FuelLiters), X + W * 0.5f, Y + 112.f, 44.f, InkWhite, EAlign::Center);
 		}
 
 		void Row(FRacingDashPainter& P, const FString& Name, const FString& Value, float X, float Y, float W, float H, const FLinearColor& Color,
@@ -248,33 +225,8 @@ namespace
 			}
 		}
 
-		FString Whole(ERacingSignal Id) const
-		{
-			const TOptional<float> Value = Signal(Id);
-			return Value.IsSet() ? FString::FromInt(static_cast<int32>(*Value)) : NoValue;
-		}
-
-		FString Temperature(ERacingSignal Id) const
-		{
-			const TOptional<float> Value = Signal(Id);
-			return Value.IsSet() ? FString::Printf(TEXT("%.0f°"), *Value) : NoValue;
-		}
-
-		FString Liters(float Kg) const
-		{
-			return Limits.FuelDensityKgPerLiter > 0.f ? FString::Printf(TEXT("%.1f L"), Kg / Limits.FuelDensityKgPerLiter) : NoValue;
-		}
-
-		float FuelUsedKg() const
-		{
-			const TOptional<float> Fuel = Signal(ERacingSignal::FuelKg);
-			return Fuel.IsSet() && FuelReferenceKg.IsSet() ? FMath::Max(0.f, *FuelReferenceKg - *Fuel) : 0.f;
-		}
-
-		TOptional<float> LastBias, FuelReferenceKg, LastRunFuelKg;
-		TOptional<double> LastRunSeconds;
+		FString LastBias;
 		double BiasBarUntil = 0.0;
-		bool bWasFinished = false;
 	};
 
 	/** Mise en page « lapTimer » : boîtier chrono, chiffres à sept segments italiques, segments éteints à peine visibles. */
@@ -286,12 +238,10 @@ namespace
 	protected:
 		virtual void DrawLayout(FRacingDashPainter& P) override
 		{
-			const double Shown = StageRunning() || StageFinished() ? Data.Stage.elapsed_seconds : 0.0;
-			SegmentText(P, FormatTime(Shown), P.Width * 0.5f, P.Height * 0.07f, P.Height * 0.56f, P.Width * 0.94f);
-			if (const TOptional<double> Delta = StageDelta())
-				SegmentText(P, FormatSplit(*Delta), P.Width * 0.5f, P.Height * 0.71f, P.Height * 0.22f, P.Width * 0.94f);
-			else if (!StageRunning())
-				SegmentText(P, StageFinished() ? TEXT("FIn") : TEXT("PrEt"), P.Width * 0.5f, P.Height * 0.71f, P.Height * 0.22f, P.Width * 0.94f);
+			SegmentText(P, SlotText(EDashSlot::TimerTime), P.Width * 0.5f, P.Height * 0.07f, P.Height * 0.56f, P.Width * 0.94f);
+			const FString Second = SlotText(EDashSlot::TimerDelta);
+			if (!Second.IsEmpty())
+				SegmentText(P, Second, P.Width * 0.5f, P.Height * 0.71f, P.Height * 0.22f, P.Width * 0.94f);
 		}
 
 	private:

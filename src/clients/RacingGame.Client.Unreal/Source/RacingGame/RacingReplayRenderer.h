@@ -53,7 +53,8 @@ private:
 	int32 Fps = 60, Width = 1920, Height = 1080, Samples = 256;
 	double StartSeconds = 0.0, DurationSeconds = 0.0;
 	bool bPathTracer = false;
-	TArray<RacingReplayCameras::FCut> Cameras;
+	/** Coupes de la tâche : l'hôte tient les caméras de rejeu et n'accepte pas de plan externe ; la liste est validée puis ignorée. */
+	int32 IgnoredCameraCuts = 0;
 
 	UPROPERTY() TObjectPtr<ARacingEnvironment> Env;
 

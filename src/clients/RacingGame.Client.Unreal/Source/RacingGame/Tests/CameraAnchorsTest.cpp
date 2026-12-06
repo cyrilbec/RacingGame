@@ -55,6 +55,8 @@ bool FRacingCameraAnchorsTest::RunTest(const FString& Parameters)
 		{
 			for (int32 i = 0; i < Count; ++i)
 			{
+				rg_vec3 BoxMin, BoxMax;
+				if (Car->GetBodyBoundsIso(BoxMin, BoxMax)) Host->SetBodyBounds(BoxMin, BoxMax);
 				Host->SetAnchors(Car->GetAnchors());
 				if (const rg_frame_view* View = Host->TickHost(1.0f / 60.0f)) { Car->Present(*View, 1.0f / 60.0f); Last = View; }
 				FPlatformProcess::Sleep(1.0f / 120.0f);
@@ -65,10 +67,12 @@ bool FRacingCameraAnchorsTest::RunTest(const FString& Parameters)
 		{
 			Frames(90, View);
 			const rg_camera_anchors& A = Car->GetAnchors();
-			AddInfo(FString::Printf(TEXT("%s : oeil ISO (%.3f, %.3f, %.3f) m, capot (%.3f, %.3f, %.3f), arriere (%.3f, %.3f, %.3f), retroviseurs %d"), *Id,
-				A.interior.x, A.interior.y, A.interior.z, A.hood.x, A.hood.y, A.hood.z, A.rear.x, A.rear.y, A.rear.z, (A.flags & RG_ANCHOR_SIDE_MIRRORS) ? 1 : 0));
-			// Siège à gauche (y ISO positif), entre l'arrière et le capot, à hauteur d'yeux au-dessus du centre de masse.
-			bCar &= TestTrue(*(Id + TEXT(" : oeil dans l'habitacle")), A.interior.x > A.rear.x && A.interior.x < A.hood.x
+			rg_vec3 BoxMin, BoxMax;
+			bCar &= TestTrue(*(Id + TEXT(" : boite de caisse publiee a l'hote")), Car->GetBodyBoundsIso(BoxMin, BoxMax));
+			AddInfo(FString::Printf(TEXT("%s : oeil ISO (%.3f, %.3f, %.3f) m, caisse (%.3f, %.3f, %.3f) a (%.3f, %.3f, %.3f), retroviseurs %d"), *Id,
+				A.interior.x, A.interior.y, A.interior.z, BoxMin.x, BoxMin.y, BoxMin.z, BoxMax.x, BoxMax.y, BoxMax.z, (A.flags & RG_ANCHOR_SIDE_MIRRORS) ? 1 : 0));
+			// Siège à gauche (y ISO positif), dans la boîte de la caisse, à hauteur d'yeux au-dessus du centre de masse.
+			bCar &= TestTrue(*(Id + TEXT(" : oeil dans l'habitacle")), A.interior.x > BoxMin.x && A.interior.x < BoxMax.x
 				&& A.interior.y > 0.1f && A.interior.y < 0.6f && A.interior.z > 0.2f && A.interior.z < 1.2f);
 			int32 Interior = -1;
 			for (int32 Step = 0; Step < 3 && View && View->camera.view_index != 2; ++Step)

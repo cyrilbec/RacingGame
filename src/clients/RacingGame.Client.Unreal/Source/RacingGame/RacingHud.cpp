@@ -19,7 +19,7 @@ namespace
 {
 	constexpr float ReferenceHeight = 1080.f;
 	constexpr float SideShare = 0.68f, SectionStart = 0.72f;
-	constexpr int32 Lanes = 3, Sectors = 8, CellsPerWheel = Lanes * Sectors, SidePoints = 9;
+	constexpr int32 Lanes = 3, Sectors = 8, SidePoints = 9;
 	const float SideHalfAngleRad = 80.f * UE_PI / 180.f;
 
 	const FLinearColor ColWhite(1.f, 1.f, 1.f, 1.f);
@@ -30,8 +30,6 @@ namespace
 	const FLinearColor ColSky(0.62f, 0.84f, 0.94f, 1.f);
 	const FLinearColor ColOrange(1.f, 0.55f, 0.15f, 1.f);
 	const FLinearColor ColWear(0.93f, 0.70f, 0.36f, 1.f);
-	const FLinearColor ColUnknown(0.67f, 0.69f, 0.70f, 1.f);
-	const FLinearColor ColCold(0.30f, 0.32f, 0.34f, 1.f);
 	const FLinearColor ColOptimal(0.52f, 0.91f, 0.56f, 1.f);
 	const FLinearColor ColLegend(0.78f, 0.81f, 0.80f, 1.f);
 	const FLinearColor ColTireTitle(0.92f, 0.94f, 0.93f, 1.f);
@@ -136,50 +134,10 @@ namespace
 		return Result;
 	}
 
-	FString FormatTime(double Seconds)
+	/** Couleur publiée par l'hôte (octets sRGB déjà décidés par la règle de l'hôte). */
+	FLinearColor HudColor(const rg_hud_color& C)
 	{
-		return FString::Printf(TEXT("%02d:%05.2f"), static_cast<int32>(Seconds / 60.0), FMath::Fmod(Seconds, 60.0));
-	}
-
-	FString FormatGear(int32 Gear)
-	{
-		return Gear == -1 ? TEXT("R") : Gear == 0 ? TEXT("N") : FString::Printf(TEXT("%d"), Gear);
-	}
-
-	bool Signal(const rg_frame_view& View, ERacingSignal Id, float& Value)
-	{
-		const int32 Index = static_cast<int32>(Id);
-		if ((View.dashboard.available_mask & (1ull << Index)) == 0) return false;
-		Value = View.dashboard.values.items[Index];
-		return true;
-	}
-
-	/** Couleur de la température d'une bande : bleu froid, vert optimal, rouge chaud (TireTemperatureColor du client Godot). */
-	FLinearColor TireTemperatureColor(float Temperature, float Minimum, float Maximum)
-	{
-		if (!FMath::IsFinite(Temperature) || !FMath::IsFinite(Minimum) || !FMath::IsFinite(Maximum) || Minimum >= Maximum)
-			return ColCold;
-		const FLinearColor Blue(0.24f, 0.53f, 0.93f), Green(0.30f, 0.90f, 0.46f), Red(0.96f, 0.25f, 0.18f);
-		const float Transition = FMath::Max((Maximum - Minimum) * 0.7f, 12.f);
-		if (Temperature < Minimum)
-			return Blue + (Green - Blue) * FMath::Clamp((Temperature - (Minimum - Transition)) / Transition, 0.f, 1.f);
-		if (Temperature > Maximum)
-			return Green + (Red - Green) * FMath::Clamp((Temperature - Maximum) / Transition, 0.f, 1.f);
-		return Green;
-	}
-
-	/** Maximum de la bande latérale `Lane` d'une roue ; couleur froide si la bande ou la fenêtre est absente. */
-	FLinearColor BandColor(const rg_frame_view& View, int32 Wheel, int32 Lane, bool bCells, float Minimum, float Maximum)
-	{
-		if (!bCells || !(FMath::IsFinite(Minimum) && FMath::IsFinite(Maximum) && Minimum < Maximum)) return ColCold;
-		float Hottest = -TNumericLimits<float>::Max();
-		for (int32 Sector = 0; Sector < Sectors; ++Sector)
-		{
-			const float Temperature = View.tyres.cells.items[Wheel * CellsPerWheel + Lane * Sectors + Sector].x;
-			if (!FMath::IsFinite(Temperature)) return ColCold;
-			Hottest = FMath::Max(Hottest, Temperature);
-		}
-		return TireTemperatureColor(Hottest, Minimum, Maximum);
+		return FLinearColor(C.r / 255.f, C.g / 255.f, C.b / 255.f, C.a / 255.f);
 	}
 
 	/** Dessin du pneu (TireUDisplay) : bande de roulement par voie et secteur, flanc et section, sol. */
@@ -272,18 +230,7 @@ void ARacingHud::DrawHUD()
 	// Panneau de télémétrie, haut gauche (MinimalHud.Present, PresentWeather, PresentFuel).
 	{
 		const rg_stage_view& Stage = V.stage;
-		const bool bFinished = Stage.state == 2, bRunning = Stage.state == 1;
 		const bool bSimulation = (Stage.flags & 4) != 0;
-		FString StageLine;
-		if (bFinished)
-			StageLine = FString::Printf(TEXT("ARRIVÉE  %s  •  meilleur %s"), *FormatTime(Stage.elapsed_seconds),
-				*FormatTime((Stage.flags & 2) ? Stage.best_seconds : Stage.elapsed_seconds));
-		else if (bRunning)
-			StageLine = FString::Printf(TEXT("CHRONO  %s  •  %.0f%%  •  %d/%d CP"), *FormatTime(Stage.elapsed_seconds),
-				Stage.progress01 * 100.f, Stage.checkpoints_passed, Stage.checkpoint_count);
-		else
-			StageLine = TEXT("SPÉCIALE  Rejoindre le départ");
-
 		const FString Transmission = V.transmission == 1 ? TEXT("Séquentielle") : V.transmission == 2 ? TEXT("Boîte en H") : TEXT("Automatique");
 		const FString Diagnostic = Utf8Field(V.gear_diagnostic.items);
 		const FString Status = !bSimulation ? TEXT("Physique inactive") : Diagnostic.IsEmpty() ? Transmission : Diagnostic;
@@ -297,33 +244,18 @@ void ARacingHud::DrawHUD()
 				Aero += FString::Printf(TEXT("  ·  %.0f %%"), Openings[Index] * 100.f);
 		}
 
-		float FuelKg = 0.f, LowFlag = 0.f;
-		const bool bFuel = Signal(V, ERacingSignal::FuelKg, FuelKg);
-		Signal(V, ERacingSignal::LowFuel, LowFlag);
-		const rg_vehicle_visual_info* Visual = Host ? Host->GetVehicleVisual(0) : nullptr;
-		const float Density = Visual ? Visual->fuel_density_kg_per_l : 0.8f;
-		const FString Fuel = FString::Printf(TEXT("ESSENCE  %.0f L"), FMath::Max(0.f, FuelKg) / FMath::Max(Density, 0.1f));
-
-		FString Weather;
-		if (V.weather.hud_visible != 0)
-		{
-			const FString Compound = Utf8Field(V.weather.tire_compound.items);
-			const TCHAR* Arrow = V.weather.hud_trend == 0 ? TEXT("↗") : V.weather.hud_trend == 2 ? TEXT("↘") : TEXT("→");
-			const TCHAR* Level = V.weather.hud_water_level == 0 ? TEXT("Sec") : V.weather.hud_water_level == 1 ? TEXT("Humide")
-				: V.weather.hud_water_level == 2 ? TEXT("Mouillé") : TEXT("Détrempé");
-			Weather = FString::Printf(TEXT("PLUIE %.0f%% %s · %s · %s"), FMath::Clamp(V.weather.hud_intensity_percent, 0.f, 100.f),
-				Arrow, Level, Compound.IsEmpty() ? TEXT("pneus par défaut") : *Compound);
-		}
+		const FString Fuel = Utf8Field(V.hud.fuel.items);
+		const FString Weather = V.hud.weather_visible != 0 ? Utf8Field(V.hud.weather.items) : FString();
 
 		struct FRow { FString Text; float Size; FLinearColor Color; };
 		TArray<FRow> Rows;
-		Rows.Add({ FString::Printf(TEXT("%03d km/h"), FMath::RoundToInt(V.dynamics.speed_mps * 3.6f)), 28.f, ColWhite });
-		Rows.Add({ FString::Printf(TEXT("RPM  %04d"), FMath::RoundToInt(V.dynamics.engine_rpm)), 16.f, ColAmber });
-		Rows.Add({ FString::Printf(TEXT("GEAR  %s"), *FormatGear(V.dynamics.gear)), 16.f, ColAmber });
-		Rows.Add({ StageLine, 16.f, ColMint });
+		Rows.Add({ Utf8Field(V.hud.speed.items), 28.f, ColWhite });
+		Rows.Add({ Utf8Field(V.hud.rpm.items), 16.f, ColAmber });
+		Rows.Add({ Utf8Field(V.hud.gear.items), 16.f, ColAmber });
+		Rows.Add({ Utf8Field(V.hud.stage.items), 16.f, ColMint });
 		for (const FString& Part : P.Wrap(Status, 12.f, P.Px(282.f))) Rows.Add({ Part, 12.f, ColGrey });
 		if (!Aero.IsEmpty()) Rows.Add({ Aero, 11.f, ColSky });
-		if (bFuel) Rows.Add({ Fuel, 12.f, LowFlag > 0.5f ? ColOrange : ColGrey });
+		if (!Fuel.IsEmpty()) Rows.Add({ Fuel, 12.f, HudColor(V.hud.fuel_color) });
 		if (!Weather.IsEmpty()) Rows.Add({ Weather, 12.f, ColSky });
 
 		const float PanelX = P.Px(18.f), PanelY = P.Px(18.f);
@@ -357,22 +289,18 @@ void ARacingHud::DrawHUD()
 
 		for (int32 Wheel = 0; Wheel < 4; ++Wheel)
 		{
-			const bool bFront = Wheel < 2;
-			const bool bValid = bFront ? bFrontWindow : bRearWindow;
-			const float Minimum = bValid ? (bFront ? Optimal[0] : Optimal[2]) : NotANumber;
-			const float Maximum = bValid ? (bFront ? Optimal[1] : Optimal[3]) : NotANumber;
 			const float RowY = PanelY + P.Px(24.f) + P.Px(34.f) * Wheel;
 
 			P.Text(TireNames[Wheel], PanelX + P.Px(10.f), RowY + P.Px(9.f), 9.f, ColTireCorner);
 
 			FLinearColor LaneColor[Lanes];
 			for (int32 Lane = 0; Lane < Lanes; ++Lane)
-				LaneColor[Lane] = BandColor(V, Wheel, Lane, bCells, Minimum, Maximum);
+				LaneColor[Lane] = HudColor(V.hud.tire_bands.items[Wheel * Lanes + Lane]);
 			DrawTire(P, V.tyres.shapes.items[Wheel], LaneColor, PanelX + P.Px(42.f), RowY + P.Px(2.f), P.Px(65.f), P.Px(28.f));
 
 			const float Mean = bMeans ? Temps[Wheel] : NotANumber;
 			const bool bMeanValid = FMath::IsFinite(Mean);
-			const FLinearColor MeanColor = bValid && bMeanValid ? TireTemperatureColor(Mean, Minimum, Maximum) : ColUnknown;
+			const FLinearColor MeanColor = HudColor(V.hud.tire_tiles.items[Wheel]);
 			P.Text(bMeanValid ? FString::Printf(TEXT("%.0f°"), Mean) : TEXT("—°"), PanelX + P.Px(148.f), RowY + P.Px(9.f), 9.f, MeanColor, EHudAlign::Right);
 
 			const float Wear = bWear && FMath::IsFinite(Wears[Wheel]) ? FMath::Clamp(Wears[Wheel], 0.f, 1.f) : NotANumber;
@@ -394,9 +322,7 @@ void ARacingHud::DrawHUD()
 	if (V.inputs.input_hud_visible != 0)
 	{
 		const float CenterX = W * 0.5f, TopY = H - P.Px(132.f);
-		const float Lock = V.steering_lock_rad;
-		const float Wheel = V.inputs.steering_wheel_radians;
-		const float Fraction = Lock > 0.f && FMath::IsFinite(Wheel) ? FMath::Clamp(Wheel / Lock, -1.f, 1.f) * 100.f : 0.f;
+		const float Fraction = V.hud.steering_fraction * 100.f;
 		const float StartX = CenterX - P.Px(77.f);
 
 		P.Text(TEXT("VOLANT"), StartX, TopY + P.Px(2.f), 9.f, ColWhite);
@@ -408,11 +334,7 @@ void ARacingHud::DrawHUD()
 		P.Rect(ColSteeringBar, RightBarX, TopY + P.Px(4.f), P.Px(RightFill), P.Px(10.f));
 		P.Rect(ColCenterMark, StartX + P.Px(100.f), TopY + P.Px(2.f), P.Px(2.f), P.Px(14.f));
 
-		const float RoadWheel = 0.5f * (V.wheels.items[0].steer_radians + V.wheels.items[1].steer_radians);
-		const float WheelDeg = FMath::IsFinite(Wheel) ? FMath::RoundToFloat(Wheel * 180.f / UE_PI) : 0.f;
-		const float RoadDeg = FMath::IsFinite(RoadWheel) ? FMath::RoundToFloat(RoadWheel * 1800.f / UE_PI) / 10.f : 0.f;
-		auto Side = [](float Value) { return Value > 0.f ? TEXT(" G") : Value < 0.f ? TEXT(" D") : TEXT(""); };
-		P.Text(FrNumber(FString::Printf(TEXT("VOLANT %.0f°%s · ROUES %.1f°%s"), FMath::Abs(WheelDeg), Side(WheelDeg), FMath::Abs(RoadDeg), Side(RoadDeg))),
+		P.Text(Utf8Field(V.hud.steering.items) + TEXT(" · ") + Utf8Field(V.hud.road_wheels.items),
 			CenterX, TopY + P.Px(23.f), 9.f, ColSteering, EHudAlign::Center);
 
 		const float PedalValues[4] = { V.inputs.throttle01, V.inputs.brake01, V.inputs.clutch01, V.inputs.handbrake01 };

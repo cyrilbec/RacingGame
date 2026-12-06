@@ -81,9 +81,7 @@ private:
 	// Forcages de carrosserie (disques en degres C, salete 0-1) : NaN = pas de forcage.
 	float DiscTempC = NAN, DirtForce = NAN;
 	// Forçage des gerbes (kg/s par roue, arc et jet) : NaN = débits de l'hôte.
-	float SprayKgPerS = NAN;
 	// Forçage de la fumée des pneus (kg/s par roue, à l'arrêt) : NaN = émissions de l'hôte.
-	float TireSmokeKgPerS = NAN;
 	// Forçage des balais (part du balayage, 0 = repos, 1 = fin de course) : NaN = pose publiée par l'hôte.
 	float WiperSweep = NAN;
 	// Forçages des dégâts (poids de toutes les zones 0-1, détachement lame et aileron) : NaN = données de l'hôte.

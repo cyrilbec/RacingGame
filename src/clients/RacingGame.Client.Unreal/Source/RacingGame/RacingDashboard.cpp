@@ -35,8 +35,6 @@ int32 URacingDashboard::Build(const rg_vehicle_visual_info& Visual, TFunctionRef
 	Master->EnsureIsComplete();
 	if (GShaderCompilingManager) GShaderCompilingManager->FinishAllCompilation();
 	FRacingDashLimits Limits;
-	Limits.FuelDensityKgPerLiter = Visual.fuel_density_kg_per_l;
-	Limits.PitLimitKph = Visual.pit_limit_kph;
 	AddScreen(Visual.dashboard, TEXT("dashboard"), true, Limits, FindNode);
 	AddScreen(Visual.lap_timer, TEXT("lap_timer"), false, Limits, FindNode);
 	return Layouts.Num();
@@ -111,20 +109,13 @@ void URacingDashboard::Present(const rg_frame_view& View, bool bInterior)
 	FRacingDashData Data;
 	Data.Signals = View.dashboard;
 	Data.Stage = View.stage;
-	Data.Tyres = View.tyres;
+	Data.Screen = View.dash_screen;
 	for (const TUniquePtr<FRacingDashLayout>& Layout : Layouts) Layout->Present(Data, Now);
 	if (bDrawn && Now < NextDrawSeconds) return;
 	// Cadence de 30 Hz sans rattrapage après une image longue.
 	NextDrawSeconds = FMath::Max(NextDrawSeconds + RedrawSeconds, Now);
 	bDrawn = true;
 	for (UCanvasRenderTarget2D* Target : Targets) Target->FastUpdateResource();
-}
-
-void URacingDashboard::StepPage(int32 Delta)
-{
-	if (!Layouts.IsValidIndex(MainScreen)) return;
-	Layouts[MainScreen]->StepPage(Delta);
-	UE_LOG(LogRacingHost, Log, TEXT("RG_DASH page '%s'"), *Layouts[MainScreen]->CurrentPage());
 }
 
 void URacingDashboard::Notify(const FString& Message)

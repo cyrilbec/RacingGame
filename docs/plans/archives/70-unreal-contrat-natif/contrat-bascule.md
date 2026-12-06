@@ -12,7 +12,7 @@ Lu par les prompts 01 à 05. Chemins sous `src/clients/RacingGame.Client.Unreal/
 | `RacingTireEmissions.cpp` 18-78, 162-210, 252-266 | `view.effects.spawns`, `view.effects.styles` | instances, matériaux, forçage `-TireSmoke` |
 | `RacingSpray.cpp` 236-262 | `view.effects.spray_puff_spawn` | brume, opacité à l'écran (205-209, rendu) |
 | `RacingReplayCameras.cpp` 27-146 et son test | `view.camera` (pose, `fov_degrees`, `replay_shot`) ; option `replay_cameras` | application de la pose à la caméra |
-| `RacingCarPawn.cpp` 686-701 (capot et arrière fixes) | `rg_host_set_body_bounds` avec la boîte de carrosserie déjà calculée (`GetBodyBox` ou équivalent), avant `rg_host_start` | ancrages de l'œil et des rétroviseurs (`rg_host_set_anchors`) |
+| `RacingCarPawn.cpp` 686-701 (capot et arrière fixes) | `rg_host_set_body_bounds` avec la boîte de carrosserie déjà calculée (boîte de carrosserie déjà calculée (champ BodyBoxModelCm de RacingCarPawn)), avant `rg_host_start` | ancrages de l'œil et des rétroviseurs (`rg_host_set_anchors`) |
 
-- Ajouter chaque fonction nouvellement appelée à `FRacingHostApi` (pointeur dans le `.h`, `Resolve` dans le `.cpp`).
+- Ajouter chaque fonction nouvellement appelée à la structure d'API hôte C++ (fichier RacingHostApi.h, pointeur dans le `.h`, `Resolve` dans le `.cpp`).
 - Après la bascule d'un domaine, aucune constante de règle de ce domaine ne reste dans le fichier (grep des valeurs de `docs/plans/archives/68-coeur-presentation-image/contrat-cas.md`).

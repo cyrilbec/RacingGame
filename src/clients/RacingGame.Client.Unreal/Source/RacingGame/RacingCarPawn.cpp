@@ -41,6 +41,8 @@ namespace
 	}
 	bool IsFinite(float V) { return FMath::IsFinite(V); }
 
+	/** Vue intérieure réellement affichée (comme ChaseCamera.ShowsInterior, Godot) : les plans de rejeu TV et poursuite (replay_shot 1 et 2) l'excluent. */
+	bool ShowsInterior(const rg_camera_view& Camera) { return Camera.free_active == 0 && Camera.view_index == 2 && (Camera.replay_shot == 0 || Camera.replay_shot == 3); }
 	rg_vec3 ToIso(const FVector& BodyCm) { return rg_vec3{ float(BodyCm.X / 100.0), float(-BodyCm.Y / 100.0), float(BodyCm.Z / 100.0) }; }
 
 	/** model.tscn du véhicule sous la racine de contenu. */
@@ -647,7 +649,7 @@ void ARacingCarPawn::PushSurfaceState()
 	}
 	for (int32 i = 0; i < DiscMaterials.Num(); ++i)
 	{
-		const FRacingDiscGlow Glow = IsFinite(ForcedDiscTempC) ? FRacingCarSurfaceState::DiscGlow(ForcedDiscTempC) : Surface.Glow[DiscWheels[i]];
+		const FRacingDiscGlow& Glow = Surface.Glow[DiscWheels[i]];
 		DiscMaterials[i]->SetVectorParameterValue(ColorName, Glow.Color);
 		DiscMaterials[i]->SetScalarParameterValue(EnergyName, Glow.Energy * DiscGlowLuminancePerEnergy);
 	}
@@ -683,23 +685,29 @@ void ARacingCarPawn::ApplyLayout(const FVector& InCenterOfMassM)
 
 void ARacingCarPawn::UpdateAnchors()
 {
-	// Formules de VehicleView.CalculateHoodCameraPosition / CalculateRearCameraPosition (repère de la caisse, cm) ; œil = DriverEye.
+	// Capot et arrière : l'hôte les déduit de la boîte de la caisse (rg_host_set_body_bounds, ISO m, repère de la voiture) ; œil = DriverEye.
 	const FTransform ModelPose = Model->GetRelativeTransform();
-	const double Lateral = CenterOfMassM.Y * 100.0;
-	const double Floor = ModelPose.GetLocation().Z + 2.75 * WheelRadiusCm;
-	FVector Hood(60.0, 0.0, 120.0), Rear(-260.0, 0.0, 140.0);   // CameraAnchors.Default sans maillage
-	if (BodyBoxModelCm.IsValid)
-	{
-		const FBox Box = BodyBoxModelCm.TransformBy(ModelPose);
-		Hood = FVector(WheelRestCm[0].X - 12.0 * WheelbaseM, Lateral, FMath::Max(Floor, Box.Max.Z - 10.0));
-		Rear = FVector(Box.Min.X - 5.0, Lateral, FMath::Max(Floor, Box.Max.Z) - 15.0);
-	}
-	RearCameraBodyCm = Rear;
+	bBodyBoundsDirty = false;
 	Anchors = {};
 	Anchors.struct_size = sizeof(rg_camera_anchors);
 	Anchors.flags = (bHasEye ? RG_ANCHOR_INTERIOR : 0) | (bHasMirrors ? RG_ANCHOR_SIDE_MIRRORS : 0);
-	Anchors.hood = ToIso(Hood);
-	Anchors.rear = ToIso(Rear);
+	if (BodyBoxModelCm.IsValid)
+	{
+		const FBox Box = BodyBoxModelCm.TransformBy(ModelPose);
+		BodyMinIso = ToIso(FVector(Box.Min.X, Box.Max.Y, Box.Min.Z));   // Y Unreal (droite) -> Y ISO (gauche) : min et max s'échangent
+		BodyMaxIso = ToIso(FVector(Box.Max.X, Box.Min.Y, Box.Max.Z));
+		bBodyBoundsDirty = true;
+		// Caméra du rétroviseur central : hors des vues de l'hôte, calée sur l'arrière de la caisse.
+		const double Floor = ModelPose.GetLocation().Z + 2.75 * WheelRadiusCm;
+		RearCameraBodyCm = FVector(Box.Min.X - 5.0, CenterOfMassM.Y * 100.0, FMath::Max(Floor, Box.Max.Z) - 15.0);
+	}
+	else
+	{
+		// Sans maillage : capot et arrière par défaut de l'hôte (CameraAnchors.Default).
+		RearCameraBodyCm = FVector(-260.0, 0.0, 140.0);
+		Anchors.hood = ToIso(FVector(60.0, 0.0, 120.0));
+		Anchors.rear = ToIso(RearCameraBodyCm);
+	}
 	if (bHasEye) Anchors.interior = ToIso(ModelPose.TransformPosition(EyeModelCm));
 	if (bHasMirrors)
 	{
@@ -782,8 +790,8 @@ void ARacingCarPawn::Present(const rg_frame_view& View, float Dt)
 	SoftParts.Present(View, Dt, Model->GetComponentTransform());
 	if (Damage) Damage->Present(View.damage);
 	Windscreen.Present(this, HostSubsystem ? HostSubsystem->GetWindscreenWater() : nullptr);
-	Surface.Step(View, Dt);
-	WaterFilm.Step(this, View, Dt);
+	Surface.Apply(View.surface);
+	WaterFilm.Step(this, View.surface.water_film);
 	PushSurfaceState();
 
 	// Caméra : pose et champ de vision publiés, sauf forçage (mode capture).
@@ -802,7 +810,7 @@ void ARacingCarPawn::PresentMirrors(const rg_frame_view& View)
 {
 	if (!Mirrors) return;
 	FRacingMirrorFrame Frame;
-	Frame.bActive = !bCameraOverride && View.camera.view_index == 2 && View.camera.free_active == 0 && View.camera.looking_back == 0;
+	Frame.bActive = !bCameraOverride && ShowsInterior(View.camera) && View.camera.looking_back == 0;
 	Frame.EyeWorld = ToFVector(View.camera.pose.position);
 	Frame.bHasRestingEye = bHasEye;
 	if (bHasEye)
@@ -818,10 +826,9 @@ void ARacingCarPawn::PresentDashboard(const rg_frame_view& View)
 	TArray<FString> Messages;
 	int32 PageSteps = 0;
 	if (HostSubsystem) HostSubsystem->TakeDashboardEvents(Messages, PageSteps);
-	if (PageSteps != 0) Dashboard->StepPage(PageSteps);
 	if (Messages.Num() > 0) Dashboard->Notify(Messages.Last());
 	// Comme Godot (ShowsInterior) : les écrans ne sont redessinés qu'en vue intérieure.
-	Dashboard->Present(View, View.camera.view_index == 2 && View.camera.free_active == 0);
+	Dashboard->Present(View, ShowsInterior(View.camera));
 }
 
 bool ARacingCarPawn::SetCenterMirrorView(float VerticalFovDeg)
@@ -902,6 +909,7 @@ void ARacingCarPawn::Tick(float DeltaSeconds)
 		if (PendingHostStep < 0.f) return;
 		const float Step = PendingHostStep;
 		PendingHostStep = -1.f;
+		if (bBodyBoundsDirty && HostSubsystem->SetBodyBounds(BodyMinIso, BodyMaxIso)) bBodyBoundsDirty = false;
 		if (bAnchorsDirty && HostSubsystem->SetAnchors(Anchors)) bAnchorsDirty = false;
 		if (const rg_windscreen_frame* Frame = Windscreen.PendingFrame())
 			if (HostSubsystem->SetWindscreen(*Frame)) Windscreen.FrameSent();
@@ -909,7 +917,7 @@ void ARacingCarPawn::Tick(float DeltaSeconds)
 		{
 			if (ReplayCameras)
 			{
-				ReplayCameras->Update(*this, *HostSubsystem, *View);
+				ReplayCameras->Update(*View);
 				// Changement de caméra : historique temporel et exposition repartent de la nouvelle vue.
 				APlayerController* Pc = GetWorld() ? GetWorld()->GetFirstPlayerController() : nullptr;
 				if (ReplayCameras->CutThisUpdate() && Pc && Pc->PlayerCameraManager) Pc->PlayerCameraManager->SetGameCameraCutThisFrame();
@@ -938,13 +946,14 @@ void ARacingCarPawn::Tick(float DeltaSeconds)
 		}
 	}
 	// Ancrages lus sur le modèle (comme RacingGameRoot.PrepareFrame côté Godot) : pris par l'hôte à l'image suivante.
+	if (bBodyBoundsDirty && HostSubsystem->SetBodyBounds(BodyMinIso, BodyMaxIso)) bBodyBoundsDirty = false;
 	if (bAnchorsDirty && HostSubsystem->SetAnchors(Anchors)) bAnchorsDirty = false;
 	if (const rg_windscreen_frame* Frame = Windscreen.PendingFrame())
 		if (HostSubsystem->SetWindscreen(*Frame)) Windscreen.FrameSent();
 	if (const rg_frame_view* View = HostSubsystem->TickHost(DeltaSeconds))
 	{
 		// Avant Present : la caméra forcée (ou rendue à l'hôte) vaut pour cette image.
-		if (ReplayCameras) ReplayCameras->Update(*this, *HostSubsystem, *View);
+		if (ReplayCameras) ReplayCameras->Update(*View);
 		Present(*View, DeltaSeconds);
 	}
 }

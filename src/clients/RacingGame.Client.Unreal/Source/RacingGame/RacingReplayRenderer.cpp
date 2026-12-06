@@ -76,7 +76,6 @@ ARacingReplayRenderer::ARacingReplayRenderer()
 
 bool ARacingReplayRenderer::LoadTask(const FString& Path)
 {
-	using namespace RacingReplayCameras;
 	FString Text, Mode;
 	TSharedPtr<FJsonObject> Root;
 	if (!FFileHelper::LoadFileToString(Text, *Path) || !FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Text), Root) || !Root.IsValid())
@@ -99,18 +98,18 @@ bool ARacingReplayRenderer::LoadTask(const FString& Path)
 		for (const TSharedPtr<FJsonValue>& V : *List)
 		{
 			const TSharedPtr<FJsonObject> O = V->AsObject();
-			FCut Cut;
+			double From = 0.0;
 			FString Name;
-			if (!O.IsValid() || !O->TryGetNumberField(TEXT("from"), Cut.FromSeconds) || !O->TryGetStringField(TEXT("camera"), Name)
+			if (!O.IsValid() || !O->TryGetNumberField(TEXT("from"), From) || !O->TryGetStringField(TEXT("camera"), Name)
 				|| !(Name == TEXT("tv") || Name == TEXT("chase") || Name == TEXT("onboard")))
 			{
 				UE_LOG(LogRacingRender, Error, TEXT("RG_REPLAYRENDER plan de camera invalide : %s"), *Path);
 				return false;
 			}
-			Cut.Camera = Name == TEXT("tv") ? EKind::Tv : Name == TEXT("chase") ? EKind::Chase : EKind::Onboard;
-			Cameras.Add(Cut);
+			++IgnoredCameraCuts;
 		}
-		Cameras.StableSort([](const FCut& A, const FCut& B) { return A.FromSeconds < B.FromSeconds; });
+		if (IgnoredCameraCuts > 0)
+			UE_LOG(LogRacingRender, Warning, TEXT("RG_REPLAYRENDER plan de %d coupes ignore : l'hote tient les cameras de rejeu (alternance TV, poursuite, embarquee)"), IgnoredCameraCuts);
 	}
 	FrameCount = FMath::RoundToInt(DurationSeconds * Fps);
 	bPathTracer = Mode == TEXT("pathtracer");
@@ -238,7 +237,6 @@ void ARacingReplayRenderer::Tick(float DeltaSeconds)
 	{
 		if (Host && Host->IsStarted() && Pawn && Pawn->IsBuilt() && Pawn->GetReplayCameras())
 		{
-			Pawn->GetReplayCameras()->SetPlan(Cameras);
 			if (!Setup()) { Fail(TEXT("reglages de rendu")); return; }
 			Counter = 0;
 			Stage = EStage::Settle;

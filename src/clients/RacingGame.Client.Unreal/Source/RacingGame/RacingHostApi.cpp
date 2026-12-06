@@ -69,6 +69,7 @@ bool FRacingHostApi::Load(const FString& DllPath)
 	Resolve(SkidPoints, "rg_host_skid_points");
 	Resolve(VehicleVisual, "rg_host_vehicle_visual");
 	Resolve(SetAnchors, "rg_host_set_anchors");
+	Resolve(SetBodyBounds, "rg_host_set_body_bounds");
 	Resolve(SetWiperGeometry, "rg_host_set_wiper_geometry");
 	Resolve(SetWindscreen, "rg_host_set_windscreen");
 	Resolve(WindscreenWater, "rg_host_windscreen_water");
@@ -99,7 +100,7 @@ void FRacingHostApi::Unload()
 	SessionInfo = nullptr; Destroy = nullptr; LastError = nullptr;
 	SessionResolve = nullptr; NotifyPointer = nullptr; RenderQuality = nullptr; RenderEffects = nullptr; DisplayMode = nullptr; RoadFrame = nullptr;
 	RoadOverlay = nullptr; CopyRoadTexture = nullptr; SkidPoints = nullptr; VehicleVisual = nullptr; SetAnchors = nullptr; SetWiperGeometry = nullptr;
-	SetWindscreen = nullptr; WindscreenWater = nullptr;
+	SetWindscreen = nullptr; WindscreenWater = nullptr; SetBodyBounds = nullptr;
 }
 
 FString FRacingHostApi::GetLastError() const

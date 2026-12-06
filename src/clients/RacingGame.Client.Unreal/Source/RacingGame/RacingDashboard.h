@@ -27,8 +27,6 @@ public:
 	int32 Build(const rg_vehicle_visual_info& Visual, TFunctionRef<USceneComponent*(const FString&)> FindNode);
 	/** Une image : suit les valeurs et redessine (30 Hz au plus) ; hors vue intérieure, la dernière image reste. */
 	void Present(const rg_frame_view& View, bool bInterior);
-	/** Page suivante (+1) ou précédente (-1) de l'écran principal. */
-	void StepPage(int32 Delta);
 	/** Message de l'habitacle (valeur changée par le pilote), sur l'écran principal. */
 	void Notify(const FString& Message);
 
