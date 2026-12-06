@@ -1,7 +1,0 @@
-{
-  "roadLook": {
-    "asphalt.001": { "albedo": 0.92, "roughness": 0.86 },
-    "asphalt_dark.001": { "albedo": 0.95, "roughness": 0.88 },
-    "asph_old.001": { "albedo": 0.9, "roughness": 0.9 }
-  }
-}

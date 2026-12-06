@@ -224,7 +224,7 @@ def footprint_gap(points, instances):
     return float(best.max())
 
 
-def classify(family, image_material, verts, boxes, tint, road, max_cell=TYRE_MAX_CELL):
+def classify(family, image_material, verts, boxes, tint, road, max_cell=TYRE_MAX_CELL, armco_rails=True):
     """(actif, instances, points de mesure d'écart) ; instances None : la composante reste d'origine."""
     if family == "tyres":
         found = tyre_instances(verts, boxes, tint, max_cell)
@@ -237,6 +237,8 @@ def classify(family, image_material, verts, boxes, tint, road, max_cell=TYRE_MAX
         plan = verts[:, [0, 2]]
         u, _, ur, _ = oriented_box(plan)
         if ur[1] - ur[0] >= RAIL_MIN_LENGTH:
+            if not armco_rails:  # clé de lot `objects.armcoRails: false` : lisses d'origine, seuls les poteaux sont remplacés
+                return "armco_rail", None, plan
             return "armco_rail", rail_instances(verts, boxes, tint, road), plan
         return "armco_post", post_instance(verts, boxes, tint, road, "armco_post"), plan
     return None, None, None
@@ -439,6 +441,7 @@ def generate_factory(stage_dir, lot, frames, library_dir, log=print):
     boxes = asset_boxes(library_dir)
     road = road_function(frames)
     max_cell = tuple(lot.get("objects", {}).get("tyreMaxCell", TYRE_MAX_CELL))
+    armco_rails = lot.get("objects", {}).get("armcoRails", True)
 
     def generate(original, edits):
         tints = Tints(stage_dir, library_dir, boxes, original)
@@ -452,7 +455,7 @@ def generate_factory(stage_dir, lot, frames, library_dir, log=print):
                 entry["kept"] += 1
                 continue
             tint = tints.tint(image, uv, asset)
-            _, found, points = classify(family, image, verts, boxes, tint, road, max_cell)
+            _, found, points = classify(family, image, verts, boxes, tint, road, max_cell, armco_rails)
             if not found:
                 entry["kept"] += 1
                 continue

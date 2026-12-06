@@ -98,6 +98,14 @@ class PlaceObjectsTest(unittest.TestCase):
         self.assertGreater(abs(yaws[-1] - yaws[0]), 10.0)  # la courbe se suit
         self.assertLess(po.footprint_gap(verts[:, [0, 2]], found), 0.15)
 
+    def test_armco_rails_disabled(self):
+        verts = arc_strip(30.0, 12.0, 4.0, 0.1, 0.5)
+        active, found, _ = po.classify("armco", "x", verts, BOXES, TINT, road_along_x, armco_rails=False)
+        self.assertEqual((active, found), ("armco_rail", None))  # lisse d'origine conservée
+        self.assertEqual(len(po.classify("armco", "x", verts, BOXES, TINT, road_along_x)[1]), 6)
+        post = cylinder(3.0, 2.0, 0.05, 0.0, 1.19, sides=8)
+        self.assertEqual(len(po.classify("armco", "x", post, BOXES, TINT, road_along_x, armco_rails=False)[1]), 1)
+
     def test_post_and_fence(self):
         post = cylinder(3.0, 2.0, 0.05, 0.0, 1.19, sides=8)
         found = po.post_instance(post, BOXES, TINT, road_along_x, "armco_post")
