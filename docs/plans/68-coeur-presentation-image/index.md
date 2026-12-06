@@ -36,6 +36,7 @@ Objectif : l'hôte calcule et publie à chaque image l'état de présentation qu
 - Prompt 02 : six scénarios « frontière : équivalence » (surface, HUD, écrans, météo de présentation, émissions, caméras) en échec par valeurs ; réglages internes de publieurs (FuelDensityKgPerLiter 0,745, ReplayDurationSeconds, ReplayVerdictMessage, CameraDirector.Enabled). À trancher au prompt concerné : chrono HUD de 42 octets tronqué par Utf8Text32 (élargir Stage/Weather au prompt 04 ?), Surface.Scratch = max des 4 rayures, Spawns.Debris = grains, Spawns.Grass = brins ; non couverts : plans TV, SprayPuffSpawn, GroundFieldOriginMeters, révisions herbe/ornières, carburant, Page/PageCount.
 - Prompt 03 : SurfacePublisher transcrit VehicleSurfaceState et WaterFilm.Step ; Godot applique view.Surface ; Scratch = max des 4 rayures appliqué aux 4 directions (directionnalité perdue, à signaler à l'essai) ; "Surface." retiré de PendingPlan68 et 5 exceptions ZeroAllowed ajoutées dans FrontiereClientScenarios (DiscGlow RGB+Energy, WaterFilm.AccelXMps2).
 - Prompt 04 : HudPublisher transcrit MinimalHud et ReplayController (0 octet par Tick) ; HudView.Stage et Weather en Utf8Text64 (HudView 588 octets, FrameView 21572, version 11) ; HostOptions.ReplayVerdictMessage ; "Hud." retiré de PendingPlan68 ; 4 exceptions ZeroAllowed (Hud.Replay*) et 6 ReadElsewhere (Dynamics.Gear, Tyres.Cells, Weather.Hud*, TireCompound) ajoutées ; températures moyennes, usure, plat, fenêtre optimale et aéro restent côté client.
+- Prompt 05 : DashboardPublisher remplit DashScreen (Page/PageCount, 28 DashSlot, Delta, Wheels) ; Godot ne fait plus que dessiner ; FrameView 21844, version 11 ; page = état de l'hôte (DashboardPageNext/Previous) ; 3 ZeroAllowed (DashScreen.DeltaSeconds, DeltaPresent, Wheels.FlatSpot) et 10 ReadElsewhere ajoutés ; textes limités à 15 octets (libellé « Points de passage » reste client) ; voyants booléens lus encore côté client.
 
 ## Prompts
 
@@ -43,7 +44,7 @@ Objectif : l'hôte calcule et publie à chaque image l'état de présentation qu
 - [Prompt 02 — Scénarios d'équivalence (en échec)](prompt-02.md) — Fait — dépend de 01
 - [Prompt 03 — Surface du véhicule et film d'eau](prompt-03.md) — Fait — dépend de 02 — essai en jeu
 - [Prompt 04 — HUD et libellés du rejeu](prompt-04.md) — Fait — dépend de 02 — essai en jeu
-- [Prompt 05 — Écrans de bord](prompt-05.md) — À faire — dépend de 02 — essai en jeu
+- [Prompt 05 — Écrans de bord](prompt-05.md) — Fait — dépend de 02 — essai en jeu
 - [Prompt 06 — Météo de présentation](prompt-06.md) — À faire — dépend de 02 — essai en jeu
 - [Prompt 07 — Émissions, gerbes, herbe écrasée et ornières](prompt-07.md) — À faire — dépend de 02 — essai en jeu
 - [Prompt 08 — CameraDirector : capot, arrière et caméras de rejeu](prompt-08.md) — À faire — dépend de 02 — essai en jeu
