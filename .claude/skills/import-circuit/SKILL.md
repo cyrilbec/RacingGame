@@ -9,7 +9,7 @@ L'utilisateur dépose le mod, lance le skill, puis ne revient que pour l'essai f
 
 Orchestrateur : il génère le plan, lance un sous-agent par prompt, tient l'index et applique les règles. Il ne code pas, ne lit ni diff, ni journal, ni image. Session conseillée : Sonnet, effort low ; jamais Opus ni Fable. Session plus forte : le dire en une ligne et continuer.
 
-Références lues par les sous-agents, pas par l'orchestrateur : [portes.md](portes.md), `tools/content/assetto_corsa/retours.md`, `tools/content/assetto_corsa/ameliorations.md`, `docs/import-circuit-assetto-corsa.md`.
+Références lues par les sous-agents, pas par l'orchestrateur : [portes.md](portes.md), [finition.md](finition.md), `tools/content/assetto_corsa/retours.md`, `tools/content/assetto_corsa/ameliorations.md`, `docs/import-circuit-assetto-corsa.md`.
 
 ## 0. Quel circuit
 
@@ -58,6 +58,15 @@ Suivre `.claude/skills/launch-plan/SKILL.md`, sections 1 à 3, avec ces écarts 
 
 Prompts : 01 inventaire et recette ; 02 contact et roulage ; 03 import complet et listes ; 04 habillage visuel ; 05 arbres 3D ; 06 recette indépendante ; 07 capitalisation ; 08 finalisation.
 
+### 3b. Phase de finition graphique (systématique)
+
+Après la recette (06 recevable) et la capitalisation (07), **avant le 08**, chaque circuit reçoit un plan `NN-finition-<id>` pour que tous atteignent le même niveau graphique. Ne jamais l'omettre, même si l'habillage du prompt 04 paraît suffisant.
+
+1. Rédaction : sous-agent `sonnet`, high, selon [finition.md](finition.md) et `write-plan`, dans le worktree, à partir des acquis de 01 à 07 et de l'inventaire du GLB ; `python -I tools/check_plans.py`, commit `docs(plan NN): création de la finition <id>`.
+2. Exécution : `launch-plan`, sections 1 à 3, mêmes écarts qu'à l'étape 3 (un worktree, aucune question, rien vers `main`, ni suite complète ni `verify-quick`) ; la vague 1 suit le plan (parallèle sur fichiers propres).
+3. Un chantier en échec après ses tentatives : parqué dans `contexte.md` et `retours.md` (étape 4), la phase continue. Budget GPU Haut non tenu après deux itérations : coût par poste noté, annoncé à l'essai final, sans blocage.
+4. Le prompt 08 de l'import n'est lancé qu'une fois la finition terminée ; il archive les deux plans.
+
 ## 4. Boucle de recette
 
 Le prompt 06 rend `Statut : Fait` (recevable) ou `Bloqué (échec : <porte> <mesure>)`.
@@ -83,7 +92,7 @@ Jamais seul, à parquer : élargir un seuil ou retirer une assertion ; modifier 
 
 ## 6. Essai final, seule sollicitation
 
-Le prompt 08 écrit `artifacts/ac-validation/<id>/essai-final.md` dans le worktree. Notifier (`PushNotification` si disponible) et rendre dix lignes au plus : portes passées, dérogations, défauts parqués, chemin de la planche et d'`essai-final.md`, commande de lancement du jeu depuis le worktree. Puis s'arrêter. Plusieurs circuits : une seule notification, à la fin du dernier.
+Le prompt 08 écrit `artifacts/ac-validation/<id>/essai-final.md` dans le worktree (finition comprise : chantiers faits, omis ou parqués, `gpu_ms`). Notifier (`PushNotification` si disponible) et rendre dix lignes au plus : portes passées, dérogations, défauts parqués, chemin de la planche et d'`essai-final.md`, commande de lancement du jeu depuis le worktree. Puis s'arrêter. Plusieurs circuits : une seule notification, à la fin du dernier.
 
 ## 7. Après l'essai (`--retour <id> <constats>`)
 
@@ -94,8 +103,8 @@ Le prompt 08 écrit `artifacts/ac-validation/<id>/essai-final.md` dans le worktr
 3. dépôt principal sur `main` à jour et propre : `git merge --no-ff feature/import-<id>`, `git push racinggame-github main` ;
 4. `./tools/content/sync-assets.ps1 -Check`, import Godot du dépôt principal (console, `--headless --import`), `git worktree remove`.
 
-**Défauts signalés** : un sous-agent (`sonnet`, high) traite chacun dans cet ordre : trouver la porte qui aurait dû l'attraper ; la créer ou la durcir jusqu'à ce qu'elle échoue (rouge) ; corriger (vert) ; entrée dans `retours.md` ; colonne « Défauts trouvés par l'utilisateur ». Puis prompts 06 et 08 à nouveau, et retour à l'étape 6.
+**Défauts signalés** (y compris de finition : sol, mur, végétation, horizon) : un sous-agent (`sonnet`, high) traite chacun dans cet ordre : trouver la porte qui aurait dû l'attraper ; la créer ou la durcir jusqu'à ce qu'elle échoue (rouge) ; corriger (vert) ; entrée dans `retours.md` ; colonne « Défauts trouvés par l'utilisateur ». Puis prompts 06 et 08 à nouveau (et le chantier de finition concerné), et retour à l'étape 6.
 
 ## 8. Reprise (`--reprendre <id>`)
 
-Lire l'index du plan dans `../RacingGame-import-<id>`, `git status --short` du worktree, puis reprendre au premier prompt `À faire` (`launch-plan`, tentative suivante si son arbre est modifié). Interruption par limite d'usage ou panne : ni essai compté, ni escalade ; programmer la reprise (`CronCreate`) si la session répond encore. Ne rien reconstituer de mémoire.
+Lire les index des plans `import-<id>` et `finition-<id>` (s'il existe) dans `../RacingGame-import-<id>`, `git status --short` du worktree, puis reprendre au premier prompt `À faire` (`launch-plan`, tentative suivante si son arbre est modifié). Interruption par limite d'usage ou panne : ni essai compté, ni escalade ; programmer la reprise (`CronCreate`) si la session répond encore. Ne rien reconstituer de mémoire.
