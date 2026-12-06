@@ -87,6 +87,26 @@ internal static class KerbTeethScenarios
         }
     }
 
+    /// <summary>Paquet Daytona : mêmes contrôles que Sebring, plus pas 0,30 m, hauteur 6 mm et coude entre points sous 3°.</summary>
+    public static void Daytona(string stagesDirectory)
+    {
+        Package(stagesDirectory, "daytona", "Daytona");
+        using JsonDocument json = JsonDocument.Parse(File.ReadAllText(Path.Combine(stagesDirectory, "daytona", "kerbs.json")));
+        foreach (JsonElement strip in json.RootElement.GetProperty("strips").EnumerateArray())
+        {
+            string id = strip.GetProperty("id").GetString()!;
+            Require(strip.GetProperty("pitchMeters").GetSingle() == .30f && strip.GetProperty("heightMeters").GetSingle() == .006f,
+                $"Daytona {id} : pas 0,30 m et hauteur 0,006 m attendus.");
+            Vector2[] points = [.. strip.GetProperty("points").EnumerateArray().Select(p => new Vector2(p[0].GetSingle(), p[1].GetSingle()))];
+            for (int i = 2; i < points.Length; i++)
+            {
+                Vector2 a = points[i - 1] - points[i - 2], b = points[i] - points[i - 1];
+                float turn = MathF.Abs(MathF.Atan2(a.X * b.Y - a.Y * b.X, Vector2.Dot(a, b))) * 180f / MathF.PI;
+                Require(turn < 3f, $"Daytona {id} : coude de {turn:F2}° au point {i - 1} (< 3° attendu).");
+            }
+        }
+    }
+
     private static void Package(string stagesDirectory, string stageId, string label)
     {
         string directory = Path.Combine(stagesDirectory, stageId);

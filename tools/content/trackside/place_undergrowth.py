@@ -10,6 +10,8 @@ Circuit rural (Road Atlanta) : si `dressing/<id>_horizon.json` a une clé `rural
 des constantes ci-dessous (clés de `settings`) : essences, probabilités, distances, plafonds `maxBushes` et `maxRing`, grappes de buissons
 sous les couverts (`each`), anneau commençant à `ringStartPercentile` des distances des arbres existants (au moins `ring.range[0]`),
 altitude de l'anneau interpolée sur le relief des arbres voisins. Sans cette clé, les octets de sortie sont ceux d'avant.
+Clés facultatives (Daytona) : `blockedGround` (expression des matériaux du GLB à traiter comme sol dur : aucun buisson ni arbre de lisière dessus)
+et `ringKeepOutM` (aucun arbre d'anneau à moins de cette distance d'un objet de `trackside.json` ou `dressing.json`).
 
 Circuit en ville : si `dressing/<id>_horizon.json` a une clé `undergrowth`, les zones ci-dessous sont remplacées par les siennes (Long
 Beach) : `massifs` (grappes de buissons sur les seuls matériaux de `ground` : pelouses et terre, mêmes rejets) et `farTrees` (arbres
@@ -77,7 +79,7 @@ def settings(rural):
          "pines": [(PINE[0], 1.0, PINE[1], PINE[2])], "pineTreeRange": PINE_TREE_RANGE, "pineProb": PINE_PROB, "pineBehind": PINE_BEHIND,
          "pineMaxNeighbours": PINE_MAX_NEIGHBOURS, "pineNeighbourRadius": PINE_NEIGHBOUR_RADIUS,
          "ring": RING, "ringRange": RING_RANGE, "ringSpacing": RING_SPACING, "ringMass": RING_MASS, "ringStartPercentile": None,
-         "ringRelief": False, "maxBushes": None, "maxRing": None}
+         "ringRelief": False, "maxBushes": None, "maxRing": None, "blockedGround": None, "ringKeepOutM": None}
     for key, value in (rural or {}).items():
         if key not in p:
             sys.exit("Clé `rural` inconnue : %s" % key)
@@ -264,6 +266,7 @@ def ring(axis, trees, rng, existing, p):
     spacing, mass_range, high_range = p["ringSpacing"], p["ringMass"], p["ringRange"][1]
 
     near = Neighbours([(t["x"], t["z"]) for t in trees], 40.0)
+    keep_out = Neighbours(list(existing), p["ringKeepOutM"]) if p["ringKeepOutM"] and existing else None
     xs, zs = [t["x"] for t in trees], [t["z"] for t in trees]
     lo_x, hi_x = min(xs) - high_range, max(xs) + high_range
     lo_z, hi_z = min(zs) - high_range, max(zs) + high_range
@@ -276,7 +279,8 @@ def ring(axis, trees, rng, existing, p):
             px, pz = x + rng.uniform(-0.4, 0.4) * spacing, z + rng.uniform(-0.4, 0.4) * spacing
             dist, _, _ = godot_dist_to_axis(axis, px, pz)
             mass = value_noise(px, pz, 160.0, SEED) * 0.65 + value_noise(px, pz, 45.0, SEED + 1) * 0.35
-            if low_range <= dist <= high_range and mass_range[0] <= mass <= mass_range[1] and near.count(px, pz, 35.0) == 0:
+            if low_range <= dist <= high_range and mass_range[0] <= mass <= mass_range[1] and near.count(px, pz, 35.0) == 0 \
+                    and (keep_out is None or keep_out.count(px, pz, p["ringKeepOutM"]) == 0):
                 species, height, r_max = pick(rng, p["ring"])
                 out.append({"species": species, "variant": rng.randrange(3), "x": round(px, 2), "y": round(altitude(px, pz), 2), "z": round(pz, 2),
                             "yawDeg": round(rng.uniform(0, 360), 1), "heightM": round(height, 2), "rMaxM": r_max})
@@ -469,11 +473,14 @@ def main():
         report(stage_id, added, summary, len(trees))
         return 0
 
+    p = settings(config.get("rural"))
+    if p["blockedGround"]:       # matériaux du GLB où rien ne pousse (infield, parkings) : traités comme de la chaussée
+        blocked = re.compile(p["blockedGround"])
+        hard |= {name for name in pd.glb_material_names(stage) if blocked.search(name)}
     ground = pd.load_ground(stage, frames, hard)
     obstacles = pd.Obstacles(read_json(os.path.join(stage, "obstacles.json")))
     planner = Planner(axis, ground, obstacles, trees, others, clearance)
     rng = random.Random(SEED)
-    p = settings(config.get("rural"))
     counts = {"sous-bois": around_trees(planner, rng, trees, p), "clôtures": along_fences(planner, rng, posts, p)}
     counts["lisière"] = pines(planner, rng, trees, Neighbours([(t["x"], t["z"]) for t in trees], 20.0), p)
     far = ring(axis, trees, rng, others, p)

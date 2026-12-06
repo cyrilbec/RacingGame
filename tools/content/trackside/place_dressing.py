@@ -20,7 +20,8 @@ Zones du fichier de configuration (`seed` obligatoire) :
   (`asset` peut être une liste ; `keep` : fraction des points retenus ; `yaw` `toward` : face à l'axe de la piste).
 - `rows` : public d'une tribune, rangée par rangée. `rows` : `start` et `end` ([x, y, z] Godot, extrémités du premier rang, y = hauteur
   de sa marche, qui peut varier d'un bout à l'autre), `count` (rangs), `step` (marche : recul par rang, à l'opposé de l'axe), `rise`
-  (hauteur par rang), `pitch` (m entre deux places), `keep` (fraction occupée). Face à la piste. Pas de test de sol (gradins du GLB) ;
+  (hauteur par rang), `pitch` (m entre deux places), `keep` (fraction occupée), `cap` (facultatif : personnes au plus avant tests ;
+  réduit `keep` d'autant). Face à la piste. Pas de test de sol (gradins du GLB) ;
   4 m du bord comme ailleurs ; derrière le premier obstacle sur au moins un rayon à ±1 m le long de l'axe (jours des murs).
 Clés facultatives du fichier : `personMinAxisMeters` (aucun `person_*` plus près de l'axe), `blockedGround` (expression des matériaux
 du GLB qui ne sont pas un sol : véhicules, toiles ; traités comme une surface en dur).
@@ -474,10 +475,13 @@ def run_rows(ctx, zone):
     toward = math.degrees(math.atan2(-outward[0], -outward[1]))   # +Z de l'objet vers la piste
     assets = assets_of(zone)
     seats = max(1, int(length / rows["pitch"]))
+    keep = rows.get("keep", 1.0)
+    if rows.get("cap"):                                           # plafond de personnes : fraction occupée réduite d'autant
+        keep = min(keep, rows["cap"] / float(seats * rows["count"]))
     placed = count = 0
     for row in range(rows["count"]):
         for seat in range(seats):
-            taken = rng.random() < rows.get("keep", 1.0)
+            taken = rng.random() < keep
             fraction = (seat + 0.5 + rng.uniform(-0.12, 0.12)) / seats
             asset = assets[rng.randrange(len(assets))]
             yaw = toward + rng.uniform(-10.0, 10.0)

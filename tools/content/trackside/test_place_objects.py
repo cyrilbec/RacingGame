@@ -71,6 +71,16 @@ class PlaceObjectsTest(unittest.TestCase):
         self.assertEqual(len(found), 4)
         self.assertLess(po.footprint_gap(wide[:, [0, 2]], found), 0.15)
 
+    def test_daytona_shapes(self):
+        """Pneu isolé de 0,72 x 0,20 (Daytona) : une instance, emprise < 0,15 m ; rondelle plate (< 0,1 m) et sangle de 1,5 x 3,3 m : conservées."""
+        tyre = cylinder(0.0, 0.0, 0.36, 0.0, 0.20, 16)
+        found = po.tyre_instances(tyre, BOXES, TINT, (0.30, 0.95))
+        self.assertEqual(len(found), 1)
+        self.assertLess(po.footprint_gap(tyre[:, [0, 2]], found), 0.15)
+        self.assertIsNone(po.tyre_instances(cylinder(0.0, 0.0, 0.31, 0.0, 0.08), BOXES, TINT, (0.30, 0.95)))
+        strap = np.array([[0, 0, 0], [1.5, 0, 0], [1.5, 0.84, 3.3], [0, 0.84, 3.3]], dtype=float)
+        self.assertIsNone(po.tyre_instances(strap, BOXES, TINT, (0.30, 0.95)))
+
     def test_wall_is_not_tyres(self):
         wall = np.array([[0, 0, 0], [50, 0, 0], [50, 1.5, 3], [0, 1.5, 3]], dtype=float)
         self.assertIsNone(po.tyre_instances(wall, BOXES, TINT))

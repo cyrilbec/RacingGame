@@ -152,6 +152,12 @@ func verify() -> void:
 		var counts := {}
 		var glass := 0
 		var paint := 0
+		var glass_rules: Array[RegEx] = []  # familles « vitrage » declarees par le circuit (materiaux hors nom WINDOWS, Daytona)
+		for rule in look.get("families", []):
+			if str(rule.get("family", "")) == "vitrage":
+				var glass_rule := RegEx.new()
+				glass_rule.compile(str(rule.get("match", "")))
+				glass_rules.append(glass_rule)
 		for node in current_scene.find_children("*", "MeshInstance3D", true, false):
 			var instance := node as MeshInstance3D
 			if instance.mesh == null:
@@ -162,7 +168,7 @@ func verify() -> void:
 					var family: int = override.get_shader_parameter("family")
 					counts[family] = int(counts.get(family, 0)) + 1
 				var material := instance.mesh.surface_get_material(surface) as BaseMaterial3D
-				if material != null and material.resource_name.to_upper().contains("WINDOWS") or material != null and material.resource_name.to_upper().contains("TRANSGLASS"):
+				if material != null and (material.resource_name.to_upper().contains("WINDOWS") or material.resource_name.to_upper().contains("TRANSGLASS") 						or glass_rules.any(func(rule: RegEx) -> bool: return rule.search(material.resource_name) != null)):
 					if material.roughness <= 0.06:
 						glass += 1
 				if material != null and stage == "sebring" and material.resource_name.to_upper() in ["CARS_1", "PICKUPTRUCK_1", "RV_VANS_1", "TRAILER_VAN1", "TRUCK_TRAILERBACK_1", "WHEELS_1", "GOLFKART_1"]:

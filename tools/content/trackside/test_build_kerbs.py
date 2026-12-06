@@ -42,6 +42,17 @@ class BuildKerbsTest(unittest.TestCase):
         uv[:, :, 1] = [[0.1], [0.9], [0.2]]
         self.assertEqual(bk.tooth_mask(tris, uv, frames, lot).tolist(), [True, False, True])
 
+    def test_tooth_mask_v_bands_per_material(self):
+        frames = frames_from([(0, 0), (10, 0)])
+        tris = np.array([[[1, 0, 0], [2, 0, 0], [1, 1, 0]], [[3, 0, 0], [4, 0, 0], [3, 1, 0]]], float)
+        uv = np.zeros((2, 3, 2))
+        uv[:, :, 1] = [[0.3], [0.8]]
+        lot = {"stationStart": 0, "stationEnd": 10, "kerbs": {"teethV": {"a": [[0.2, 0.4]], "b": [[0.7, 0.9]], "vide": []}}}
+        self.assertEqual(bk.tooth_mask(tris, uv, frames, lot, "a").tolist(), [True, False])
+        self.assertEqual(bk.tooth_mask(tris, uv, frames, lot, "b").tolist(), [False, True])
+        self.assertEqual(bk.tooth_mask(tris, uv, frames, lot, "vide").tolist(), [False, False])
+        self.assertEqual(bk.tooth_mask(tris, uv, frames, lot, "autre").tolist(), [True, True])  # matériau sans entrée : pas de filtre
+
     def test_straight_strip(self):
         xs = np.arange(0, 41, 0.25)
         center = np.stack([xs, np.zeros_like(xs)], axis=1)

@@ -271,6 +271,7 @@ def extract(stage, config):
         raise ExtractError(f"cardRegions : essence(s) absente(s) de content/vegetation/species.json : {', '.join(unknown)}")
     min_height = float(config.get("minHeightM", 0.0))
     min_height_by_material = {k: float(v) for k, v in config.get("minHeightByMaterialM", {}).items()}  # hauteur minimale propre à un matériau
+    late_cards = set(config.get("lateCards", []))  # matériaux de `cardSpecies` dont les arbres se rangent après les autres
     regions = config.get("cardRegions", [])  # [{material, species, box: [u0, v0, u1, v1]}] : essence imposée par la région d'atlas du centre de la carte
     with open(os.path.join(stage, "route.json"), encoding="utf-8") as f:
         axis = axis_godot(json.load(f))
@@ -316,7 +317,8 @@ def extract(stage, config):
             trees.append({
                 "x": pos[:, 0].mean(), "y": pos[:, 1].min() - FOOT_DROP_M, "z": pos[:, 2].mean(),
                 "heightM": pos[:, 1].max() - pos[:, 1].min(), "rect": rect, "card": True, "atlas": atlas,
-                "bush": bool(fixed) and fixed.get(material) == "scrub", "species": species, "sheetSpecies": None,
+                "bush": bool(fixed) and fixed.get(material) == "scrub", "late": material in late_cards,
+                "species": species, "sheetSpecies": None,
             })
     trunks = cards_of(glb, {config["palmTrunks"]}) if config.get("palmTrunks") else []
     for group in merge_cards(trunks) if trunks else []:
@@ -346,7 +348,8 @@ def extract(stage, config):
             flipped += 1
         kept.append(t)
     # Buissons après les arbres : les arbres gardent leur rang, donc leur variante et leur lacet (graine par rang).
-    kept.sort(key=lambda t: (t.get("bush", False), round(t["x"], 2), round(t["z"], 2)))
+    # `lateCards` : cartes ajoutées après coup, rangées après les arbres existants (même raison : variante et lacet par rang).
+    kept.sort(key=lambda t: (t.get("bush", False), t.get("late", False), round(t["x"], 2), round(t["z"], 2)))
     # Pieds en l'air (cartes posées au-dessus du terrain) : descendus sur le sol, sur demande de la configuration.
     snapped = []
     if "snapToGroundM" in config and kept:
