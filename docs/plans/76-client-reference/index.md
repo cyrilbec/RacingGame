@@ -34,11 +34,11 @@ Objectif : prouver qu'un troisième moteur se branche sans toucher à l'hôte : 
 
 ## Acquis
 
-- Aucun prompt fait pour l'instant.
+- Prompt 01 : 74 besoins (14 familles), ignores [materiel]/[diag] ; manques déclarés : relief lointain (far_height.bin), bibliothèque de végétation (assets.json, species.json) ; besoins plan 74 : aspect des matériaux, ciel ; plan 75 : dégâts des adversaires ; docs/contrat-client.md écrit.
 
 ## Prompts
 
-- [Prompt 01 — Inventaire des besoins et contrat client](prompt-01.md) — À faire
+- [Prompt 01 — Inventaire des besoins et contrat client](prompt-01.md) — Fait
 - [Prompt 02 — Liaison C : ctypes depuis les en-têtes](prompt-02.md) — À faire — dépend de 01
 - [Prompt 03 — Scénarios « client de référence » (en échec) et squelette](prompt-03.md) — À faire — dépend de 02
 - [Prompt 04 — Client : lectures de l'image et de la session](prompt-04.md) — À faire — dépend de 03
