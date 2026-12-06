@@ -23,6 +23,7 @@ Objectif : la végétation de Long Beach (Californie) et de Road Atlanta (Géorg
 
 ## Acquis
 
+- Prompt 10 : caryer construit (seed 32, 3 variantes dans le budget, hauteur 24,7 à 27,3 m, couronne 8,5 à 9,1 m). Morphologie non vérifiée sur photos (sans feuillage) : à juger en jeu. Non commité : GLB et textures sans .import à collecter au prompt 17.
 - Prompt 14 : Road Atlanta passe check_flore (8369 arbres) par remap seul ; place_undergrowth.py non relancé (road_frames.json absent). TYPE_HEIGHT_M complété ; laurel_oak 18, slender_oak 15 et slash_pine 24 sont des estimations, à vérifier. Essai en jeu à faire.
 - Prompt 13 : Daytona, Sebring et Long Beach passent check_flore.py via la clé remap des configs AC (4168, 6606 et 3851 arbres). Long Beach contient canary_palm, ficus, eucalyptus et jacaranda sans leurs GLB (prompt 17). Essai en jeu à faire.
 - Prompt 07 : pin à encens construit (seed 28 ; seeds 23 à 27 échouent dans _fit_hexagon), 3 variantes dans le budget, hauteur 26,8 à 27,5 m, couronne 4,4 à 5,0 m. Photos non regardées : morphologie à juger en jeu. Non commité : GLB et .import à collecter au prompt 17.
@@ -51,7 +52,7 @@ Objectif : la végétation de Long Beach (Californie) et de Road Atlanta (Géorg
 - [Prompt 07 — Pin à encens](prompt-07.md) — Fait — dépend de 02, 16 — vague 2, parallélisable
 - [Prompt 08 — Tulipier de Virginie](prompt-08.md) — Fait — dépend de 02, 16 — vague 2, parallélisable — essai en jeu
 - [Prompt 09 — Liquidambar](prompt-09.md) — À faire — dépend de 02, 16 — vague 2, parallélisable — essai en jeu
-- [Prompt 10 — Caryer](prompt-10.md) — À faire — dépend de 02, 16 — vague 2, parallélisable — essai en jeu
+- [Prompt 10 — Caryer](prompt-10.md) — Fait — dépend de 02, 16 — vague 2, parallélisable — essai en jeu
 - [Prompt 13 — Daytona, Sebring et Long Beach](prompt-13.md) — Fait — dépend de 12 — vague 2, parallélisable — essai en jeu
 - [Prompt 14 — Road Atlanta](prompt-14.md) — Fait — dépend de 12 — vague 2, parallélisable — essai en jeu
 - [Prompt 17 — Intégration des essences](prompt-17.md) — À faire — dépend de 03, 04, 05, 06, 07, 08, 09, 10
