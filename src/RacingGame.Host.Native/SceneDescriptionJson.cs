@@ -23,7 +23,8 @@ internal sealed record PlantJson(string Species, int Variant, float[] Position, 
 
 internal sealed record TracksideJson(string Asset, float[] Position, float YawRad, float Scale, int Cell, float[] ScaleXyz, float[] Tint);
 
-internal sealed record RibbonJson(int Kind, float[][] Points, float Width, float Opacity, float[][]? Road);
+/// <summary>Champs <c>meshWidth</c> (largeur du maillage, joints élargis) et <c>lift</c> (hauteur au-dessus du sol), ajoutés au plan 71 (prompt 07) : version 1 inchangée.</summary>
+internal sealed record RibbonJson(int Kind, float[][] Points, float Width, float Opacity, float[][]? Road, float MeshWidth, float Lift);
 
 /// <summary>
 /// Racine JSON d'un véhicule. <c>driverEye</c> et <c>steeringPivot</c> : mètres ISO. <c>targetDimensions</c> (largeur, hauteur, longueur) et
@@ -67,7 +68,8 @@ internal static class SceneDescriptionJson
         [.. s.Plants.Select(p => new PlantJson(p.Species, p.Variant, V(p.PositionMeters), p.YawRad, p.Scale))],
         [.. s.Trackside.Select(t => new TracksideJson(t.Asset, V(t.PositionMeters), t.YawRad, t.Scale, t.Cell, V(t.ScaleXyz), V(t.Tint)))],
         [.. s.Ribbons.Select(r => new RibbonJson(r.Kind, [.. r.PointsMeters.Select(V)], r.WidthMeters, r.Opacity,
-            r.Road is null ? null : [.. r.Road.Select(p => new[] { p.X, p.Y })]))],
+            r.Road is null ? null : [.. r.Road.Select(p => new[] { p.X, p.Y })],
+            r.Kind == 0 ? MathF.Max(r.WidthMeters, SceneRules.MinJointMeshMeters) : r.WidthMeters, SceneRules.RibbonLiftMeters))],
         [.. s.ReplacedMaterials], [.. s.SoilMaterials], [.. s.GrassMaterials], [.. s.FoliageMaterials]), SceneJsonContext.Default.StageSceneJson);
 
     public static byte[] Vehicle(VehicleSceneInfo v) => JsonSerializer.SerializeToUtf8Bytes(new VehicleSceneJson(Version, V(v.DriverEyeMeters),

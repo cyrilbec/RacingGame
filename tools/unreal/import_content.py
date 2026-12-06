@@ -16,6 +16,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import rg_grass as grass  # noqa: E402
 import rg_ground_import as ground  # noqa: E402
 import rg_scene  # noqa: E402
+import rg_trackside_import as trackside  # noqa: E402
 import rg_vegetation_import as vegetation  # noqa: E402
 
 CLIENT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "src", "clients", "RacingGame.Client.Godot"))
@@ -144,7 +145,7 @@ def import_keychain(vehicle):
     return destination
 
 
-def build_map(stage, objects, trees, herbe):
+def build_map(stage, objects, trees, herbe, side=None):
     """trees : (description de la spéciale, modèles importés) d'une spéciale à arbres 3D, sinon None ; herbe : résultat de grass.prepare."""
     name = "".join(p.capitalize() for p in stage.split("_")[:1])
     path = f"/Game/Maps/{name}"
@@ -190,10 +191,16 @@ def build_map(stage, objects, trees, herbe):
         report = vegetation.place(actors, trees[0]["plants"], trees[1], to_unreal)
         report["maskedCardMeshes"] = masked
     blades = grass.place(actors, *herbe)
+    # Bord de piste et rubans de la description (side = (description, modèles de bord de piste)) ; clés absentes : rien.
+    edge = None
+    if side:
+        scene_side, models_side = side
+        edge = {"trackside": trackside.place(actors, scene_side["trackside"], models_side, to_unreal) if scene_side["trackside"] else None,
+                "ribbons": trackside.place_ribbons(actors, scene_side["ribbons"], to_unreal) if scene_side["ribbons"] else None}
     level_system.save_current_level()
     log(f"carte {path} : {len(meshes)} maillages, {placed} acteurs placés")
     log(f"RG_IMPORT rendu {stage} : maillages={len(meshes)} nanite={counts['nanite']} sans_nanite={counts['nonNanite']}")
-    return {"meshes": len(meshes), "nanite": counts["nanite"], "nonNanite": counts["nonNanite"], "vegetation": report, "grass": blades}
+    return {"meshes": len(meshes), "nanite": counts["nanite"], "nonNanite": counts["nonNanite"], "vegetation": report, "grass": blades, "trackside": edge}
 
 
 def configure_stage_mesh(mesh):
@@ -758,7 +765,9 @@ def main():
         trees = (scene, models)
     herbe = grass.prepare(args.stage, os.path.join(CONTENT, "stages", args.stage), glb, load_gltf(glb),
                           mesh_asset_folder(f"/Game/Imported/Stages/{args.stage}"), world_matrices, apply, to_unreal, scene)
-    render = build_map(args.stage, objects, trees, herbe)
+    models_side = trackside.import_models(args.stage, scene["trackside"], os.path.join(CONTENT, "trackside"), object_pipelines(),
+                                          import_with_pipeline) if scene["trackside"] else {}
+    render = build_map(args.stage, objects, trees, herbe, (scene, models_side) if scene["trackside"] or scene["ribbons"] else None)
     stage_check = check_stage(args.stage, stage_glb(args.stage))
     voitures = {}
     for vehicle in args.vehicle:
