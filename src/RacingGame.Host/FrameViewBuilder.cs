@@ -15,7 +15,7 @@ internal readonly record struct FrameInputs(
     TyresPublisher? Tires = null, float DeltaSeconds = 0f,
     float Steering01 = 0f, float Handbrake01 = 0f, bool InputHudVisible = false, bool SuspensionHubVisible = false,
     bool SimulationRunning = false, IReadOnlyList<float>? DamageMaxCrushMeters = null,
-    bool Faulted = false, long FaultTick = 0)
+    bool Faulted = false, long FaultTick = 0, IReadOnlyList<UnderpassInfo>? Shelters = null)
 {
     /// <summary>Commandes affichées du HUD des entrées (braquage, gaz, frein, embrayage, frein à main).</summary>
     public FrameInputs WithCommands(in InputHudState hud) => this with
@@ -44,6 +44,7 @@ internal static class FrameViewBuilder
         view.Camera.Pose.Position = coordinates.Position(camera.PositionIso);
         view.Camera.Pose.Rotation = coordinates.Rotation(camera.RotationIso);
         view.Camera.FovDegrees = camera.FovDegrees;
+        view.WeatherFx.CameraSheltered01 = Sheltered(inputs.Shelters, camera.PositionIso);
 
         view.Dynamics.SpeedMps = state.LinearVelocityMps.Length();
         view.Dynamics.EngineRpm = state.EngineRpm;
@@ -70,6 +71,25 @@ internal static class FrameViewBuilder
         FillWipers(in presentation, ref view.Wipers);
         FillDashboard(in presentation, in status, ref view.Dashboard);
         FillTyres(in presentation, coordinates, inputs.Tires, inputs.DeltaSeconds, ref view.Tyres);
+    }
+
+    /// <summary>
+    /// 1 si la caméra est sous l'un des passages couverts, 0 sinon : règle du shader de pluie de Godot (<c>RainParticles</c>), |avance| &lt; demi-longueur,
+    /// |côté| &lt; demi-largeur et hauteur sous la sous-face, avance corrigée du biais. Repère ISO 8855 ; le côté est le produit vectoriel plan direction x décalage.
+    /// </summary>
+    internal static float Sheltered(IReadOnlyList<UnderpassInfo>? passes, Vector3 position)
+    {
+        if (passes is null) return 0f;
+        for (int i = 0; i < passes.Count; i++)
+        {
+            UnderpassInfo pass = passes[i];
+            float ox = position.X - pass.CenterMeters.X, oy = position.Y - pass.CenterMeters.Y;
+            float side = oy * pass.Forward.X - ox * pass.Forward.Y;
+            float along = ox * pass.Forward.X + oy * pass.Forward.Y - pass.SkewMeters * side;
+            if (MathF.Abs(along) < 0.5f * pass.LengthMeters && MathF.Abs(side) < 0.5f * pass.WidthMeters
+                && position.Z < pass.CenterMeters.Z + pass.CeilingMeters) return 1f;
+        }
+        return 0f;
     }
 
     private static void FillStage(in StageStatus status, bool simulationRunning, ref StageView stage)

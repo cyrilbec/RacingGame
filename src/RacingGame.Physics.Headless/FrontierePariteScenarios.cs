@@ -94,7 +94,8 @@ internal static class FrontierePariteScenarios
             ("dehors, derrière le bord (avance 1,35 m)", 1.35f, 2f, 0f),
             ("dehors, au-dessus du plafond", 0f, 4.5f, 0f),
         ];
-        FrameInputs inputs = default;
+        // Les passages sont fournis par le scénario (Fill ne lit aucune scène) : premier passage d'Imola, valeurs relevées ci-dessus.
+        FrameInputs inputs = new(Shelters: [new UnderpassInfo(51.7f, center, forward, 2.5f, 26f, 4.0f, 0f, 0f)]);
         foreach ((string name, float along, float height, float expected) in cases)
         {
             Vector3 position = center + forward * along + new Vector3(0f, 0f, height);
