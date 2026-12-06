@@ -33,10 +33,12 @@ Objectif : contrôles qui empêchent une règle de revenir dans Unreal ou l'impo
 
 - Prompt 02 : « frontière : champs consommés (Unreal) » (311 champs feuilles, chemin entier ou variable du type du niveau, commentaires retirés) ; 41 champs non lus au premier relevé (hors rendu : régime, ciel, caméra libre, gains du film d'eau, billes…), tous lus par `rg.ViewReadout` ; `UnrealNotRead` vide (la limite de 15 entrées n'est donc pas en jeu). Godot : l'alias d'une variable ne vaut que dans les fichiers de sa classe partielle (« champs consommés » durci, aucune assertion retirée).
 
+- Prompt 03 : `TyresPublisher`, `WeatherPublisher` (`Sources` : chronologie, eau, route, compose, vent), `SprayPublisher` et `OpponentPublisher` (Fill puis PublishExtras) sous `IFramePublisher` ; un seul point d'appel dans `Tick` (boucle sur `_framePublishers`, refaite à la composition) ; `FrameContext` porte le véhicule interpolé (`Player`), `AdvancedSeconds` et `StepSeconds`. Les adversaires publient leurs extras juste après la météo (avant surface et effets, qui ne les lisent pas) ; ordre des écritures par champ inchangé. Non exécuté : « frontière : équivalence » et banc (mode rapide).
+
 ## Prompts
 
 - [Prompt 01 — Scénario « client Unreal sans règle »](prompt-01.md) — Fait
 - [Prompt 02 — Champs consommés par Unreal](prompt-02.md) — Fait — dépend de 01
-- [Prompt 03 — Publieurs existants sous IFramePublisher](prompt-03.md) — À faire — dépend de 01
+- [Prompt 03 — Publieurs existants sous IFramePublisher](prompt-03.md) — Fait — dépend de 01
 - [Prompt 04 — Documentation, contrat d'adaptateur, étude versionnée](prompt-04.md) — À faire — dépend de 02, 03
 - [Prompt 05 — Finalisation](prompt-05.md) — À faire — dépend de 04
