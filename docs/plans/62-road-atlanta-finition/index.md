@@ -31,6 +31,7 @@ Objectif : porter Road Atlanta à la qualité graphique maximale (pneus, murs, g
 - Prompt 06 : herbe et terre en GrassGround/SoilGround ; pâleur due à grass_variation, verge_ground et au Fresnel rasant ; fragment p06.materials_look.json (grass, soil), à fusionner au prompt 12 ; code non compilé.
 - Prompt 10 : trois ouvrages (Michelin, Motul, bosse) ; tunnel T10 sous la piste, sans sonde ; fragment p10.materials_look.json (familles beton, underpassCasters) à fusionner au prompt 12.
 - Prompt 03 : grillages RATL_FENCE/FENCE2 en famille grillage (fullDetail) dans p03.materials_look.json ; armco, Wood_Fence et lot par nom écartés, demande à 02 (p03.demande.md).
+- Prompt 13 : place_undergrowth lit la clé `rural` ; dressing/road_atlanta_horizon.json créé ; essai 3389 ajouts (plafond anneau atteint), génération réelle au prompt 12.
 - Prompt 09 : fragment p09.materials_look.json (crepi 8, vehicule 3, vitrage 1, toile 1, metal 1) ; `support_objects` classé en toile (tentes), à trancher au prompt 12.
 
 ## Prompts
@@ -46,7 +47,7 @@ Objectif : porter Road Atlanta à la qualité graphique maximale (pneus, murs, g
 - [Prompt 09 — Bâtiments, véhicules et mobilier de bord](prompt-09.md) — Fait — dépend de 01 — vague 1, parallélisable
 - [Prompt 10 — Ponts et tunnel](prompt-10.md) — Fait — dépend de 01 — vague 1, parallélisable
 - [Prompt 11 — Public, camping et paddock](prompt-11.md) — À faire — dépend de 01 — vague 1, parallélisable
-- [Prompt 13 — Forêt, sous-bois et horizon](prompt-13.md) — À faire — dépend de 01 — vague 1, parallélisable
+- [Prompt 13 — Forêt, sous-bois et horizon](prompt-13.md) — Fait — dépend de 01 — vague 1, parallélisable
 - [Prompt 12 — Intégration de la vague 1](prompt-12.md) — À faire — dépend de 02, 03, 04, 05, 06, 07, 08, 09, 10, 11, 13
 - [Prompt 14 — Preuves, performance et revue](prompt-14.md) — À faire — dépend de 12
 - [Prompt 15 — Finalisation et essai en jeu](prompt-15.md) — À faire — dépend de 14 — essai en jeu
