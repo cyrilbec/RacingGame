@@ -8,9 +8,20 @@ public readonly record struct UnderpassInfo(float Station, Vector3 CenterMeters,
 
 public readonly record struct PlantInfo(string Species, int Variant, Vector3 PositionMeters, float YawRad, float Scale);
 
-public readonly record struct TracksideInfo(string Asset, Vector3 PositionMeters, float YawRad, float Scale, int Cell);
+public readonly record struct TracksideInfo(string Asset, Vector3 PositionMeters, float YawRad, float Scale, int Cell)
+{
+    /// <summary>Échelle sur les trois axes du modèle (<c>Scale</c> en est la première composante).</summary>
+    public Vector3 ScaleXyz { get; init; }
 
-public readonly record struct RibbonInfo(int Kind, Vector3[] PointsMeters, float WidthMeters, float Opacity);
+    /// <summary>Teinte RGB multipliée à l'albédo.</summary>
+    public Vector3 Tint { get; init; }
+}
+
+public readonly record struct RibbonInfo(int Kind, Vector3[] PointsMeters, float WidthMeters, float Opacity)
+{
+    /// <summary>Un couple (station, décalage latéral) en mètres par point, dans la route ; null si absent du contenu.</summary>
+    public Vector2[]? Road { get; init; }
+}
 
 /// <summary>
 /// Constantes de placement de l'herbe (copie de la description du cœur) : pavé, rayon, densités, estompage au bord du rayon, pente et
@@ -34,6 +45,8 @@ public sealed record StageSceneInfo
     public required IReadOnlyList<PlantInfo> Plants { get; init; }
     public required IReadOnlyList<TracksideInfo> Trackside { get; init; }
     public required IReadOnlyList<RibbonInfo> Ribbons { get; init; }
+    /// <summary>Noms des matériaux de carte remplacés par les arbres 3D (clé <c>replacesMaterials</c> de <c>vegetation.json</c>).</summary>
+    public required IReadOnlyList<string> ReplacedMaterials { get; init; }
 }
 
 /// <summary>Description statique du véhicule, remplie une fois à la composition.</summary>

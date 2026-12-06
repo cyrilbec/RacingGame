@@ -38,6 +38,14 @@ public static class VegetationLayout
         return plants.ToArray();
     }
 
+    /// <summary>Clé <c>replacesMaterials</c> de <c>vegetation.json</c> : noms des matériaux de carte retirés du décor (vide si le fichier ou la clé manque).</summary>
+    public static string[] ReadReplacedMaterials(IContentStore store, string stageId)
+    {
+        using JsonDocument? document = SceneJson.Open(store, stageId, "vegetation.json");
+        if (document is null || !document.RootElement.TryGetProperty("replacesMaterials", out JsonElement names)) return [];
+        return [.. names.EnumerateArray().Select(e => e.GetString() ?? "")];
+    }
+
     private static (float, float)? LoadModel(IContentStore store, string species, int variant)
     {
         GlbInfo? glb = GlbInfo.Read(store, $"{Library}/{species}/{species}_v{variant}.glb");

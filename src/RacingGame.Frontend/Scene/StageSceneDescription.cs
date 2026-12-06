@@ -13,6 +13,9 @@ public sealed class StageSceneDescription
     public required IReadOnlyList<TracksideInstance> Trackside { get; init; }
     public required IReadOnlyList<Ribbon> Ribbons { get; init; }
 
+    /// <summary>Matériaux de carte remplacés par les arbres 3D (<c>replacesMaterials</c> de <c>vegetation.json</c>).</summary>
+    public required IReadOnlyList<string> ReplacedMaterials { get; init; }
+
     /// <summary>Lit tout le contenu de la spéciale. Familles : matériaux du GLB de la spéciale (<c>&lt;id&gt;.glb</c>) classés par les règles.</summary>
     public static StageSceneDescription Describe(IContentStore store, string stageId)
     {
@@ -31,6 +34,7 @@ public sealed class StageSceneDescription
             Plants = VegetationLayout.Read(store, stageId),
             Trackside = TracksideLayout.Read(store, stageId),
             Ribbons = RibbonLayout.Read(store, stageId),
+            ReplacedMaterials = VegetationLayout.ReadReplacedMaterials(store, stageId),
         };
     }
 }
