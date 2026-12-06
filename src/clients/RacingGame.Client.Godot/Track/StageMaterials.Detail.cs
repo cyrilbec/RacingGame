@@ -10,10 +10,12 @@ namespace RacingGame.Client.Godot.Track;
 internal static partial class StageMaterials
 {
     private const float FullDetailLodBias = 128f;
+    // Au-delà, le maillage n'est plus dessiné : évite de payer le détail complet sur tout le circuit.
+    private const float FullDetailRangeM = 200f;
 
     /// <summary>
     /// Clé facultative <c>fullDetail</c> de <c>materials_look.json</c> : expression des noms de matériaux du GLB dont les maillages
-    /// gardent leur détail complet au loin. Les niveaux de détail automatiques de l'import suppriment très près les parterres
+    /// gardent leur détail complet jusqu'à 200 m. Les niveaux de détail automatiques de l'import suppriment très près les parterres
     /// faits de petites cartes disjointes (fleurs de la fontaine de Long Beach). Absente : rien ne change.
     /// Journal : <c>DETAIL id maillages=n</c>. Retourne le nombre de maillages concernés.
     /// </summary>
@@ -27,6 +29,8 @@ internal static partial class StageMaterials
             if (!Enumerable.Range(0, mesh.GetSurfaceCount())
                     .Any(surface => mesh.SurfaceGetMaterial(surface) is { } material && pattern.IsMatch(material.ResourceName))) continue;
             instance.LodBias = FullDetailLodBias;
+            instance.VisibilityRangeEnd = FullDetailRangeM;
+            instance.VisibilityRangeFadeMode = GeometryInstance3D.VisibilityRangeFadeModeEnum.Disabled;
             meshes++;
         }
         GD.Print($"DETAIL {packageDirectory.TrimEnd('/').GetFile()} maillages={meshes}");
