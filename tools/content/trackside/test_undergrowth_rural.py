@@ -104,5 +104,102 @@ class DaytonaTest(unittest.TestCase):
         self.assertEqual(kept, pu.ring(axis, trees, random.Random(1), [spot], pu.settings(dict(base, ringKeepOutM=20))))
 
 
+with open(os.path.join(HERE, "dressing", "imola_2024_horizon.json"), encoding="utf-8") as handle:
+    IMOLA = json.load(handle)
+NEW_SPECIES = {"plane_tree", "lombardy_poplar", "italian_cypress"}
+
+
+class ImolaTest(unittest.TestCase):
+    def tearDown(self):
+        pu.VARIANTS.clear()
+
+    def test_config(self):
+        self.assertNotIn("undergrowth", IMOLA)
+        p = pu.settings(IMOLA["rural"])
+        self.assertLessEqual(p["maxBushes"], 1200)
+        self.assertLessEqual(p["maxRing"], 2500)
+        self.assertTrue(p["ringTerrain"])
+        species = {row[0] for key in ("under", "pines", "ring") for row in p[key]}
+        self.assertEqual(species, NEW_SPECIES | {"slender_oak", "scrub"})
+        self.assertEqual({r[0] for r in p["ring"]}, NEW_SPECIES | {"slender_oak"})
+        re.compile(p["blockedGround"])
+
+    def test_variants_default_same_draws(self):
+        """Sans `variants`, `variant_of` tire comme `randrange(3)` : même suite du générateur."""
+        one, two = random.Random(9), random.Random(9)
+        self.assertEqual([pu.variant_of(one, "live_oak") for _ in range(50)], [two.randrange(3) for _ in range(50)])
+        self.assertEqual(one.random(), two.random())
+
+    def test_variants_from_registry(self):
+        path = os.path.join(HERE, "..", "..", "..", "content", "vegetation", "species.json")
+        self.assertEqual(pu.load_variants(path).get("live_oak", 3), 3)
+        pu.VARIANTS["plane_tree"] = 5
+        rng = random.Random(2)
+        self.assertEqual({pu.variant_of(rng, "plane_tree") for _ in range(200)}, {0, 1, 2, 3, 4})
+        self.assertLess(max(pu.variant_of(rng, "live_oak") for _ in range(200)), 3)
+
+    def test_decorrelate(self):
+        for species in NEW_SPECIES:
+            pu.VARIANTS[species] = 5
+        rng = random.Random(4)
+
+        def tree(species, spread):
+            return {"species": species, "variant": rng.randrange(5), "x": rng.uniform(0, spread), "z": rng.uniform(0, spread),
+                    "y": 0.0, "yawDeg": rng.choice([0.0, 10.0, 20.0, 190.0]), "heightM": 20, "rMaxM": 5}
+
+        fixed = [tree("plane_tree", 12) for _ in range(6)]
+        added = [tree(s, 12) for s in sorted(NEW_SPECIES) for _ in range(12)]
+        state = rng.getstate()
+        pu.decorrelate(fixed, added)
+        self.assertEqual(rng.getstate(), state)                  # aucun tirage
+        every = fixed + added
+        for a in every:
+            for b in every:
+                if a is b or a["species"] != b["species"] or a["variant"] != b["variant"]:
+                    continue
+                if math.hypot(a["x"] - b["x"], a["z"] - b["z"]) < 6.0:
+                    gap = abs(a["yawDeg"] - b["yawDeg"]) % 360.0
+                    self.assertGreaterEqual(min(gap, 360.0 - gap), 30.0)
+
+    def test_decorrelate_skips_three_variants(self):
+        a = {"species": "live_oak", "variant": 1, "x": 0.0, "z": 0.0, "y": 0, "yawDeg": 5.0, "heightM": 20, "rMaxM": 5}
+        b = dict(a, x=1.0)
+        pu.decorrelate([], [a, b])
+        self.assertEqual((a["variant"], b["variant"], b["yawDeg"]), (1, 1, 5.0))
+
+    def test_terrain_relief(self):
+        import struct
+        import tempfile
+        with tempfile.TemporaryDirectory() as folder:
+            vertices = [(0, 0, 3), (-200, 0, 3), (0, -200, 3), (-200, -200, 3)]       # ISO : x -> -z Godot, y -> -x Godot
+            blob = bytes([4]) + struct.pack("<I", 0x31545352) + struct.pack("<ii", 4, 2)
+            blob += b"".join(struct.pack("<6f", x, y, z, 0, 0, 0) for x, y, z in vertices)
+            blob += struct.pack("<3ib", 0, 1, 2, 2) + struct.pack("<3ib", 1, 2, 3, 2)
+            with open(os.path.join(folder, "terrain.bin"), "wb") as handle:
+                handle.write(blob)
+            relief = pu.TerrainRelief(folder, 0.0)
+            self.assertIsNone(relief.height(0.0, 0.0))                                # sans far_height.bin
+            self.assertTrue(relief.is_covered(100.0, 100.0))
+            self.assertFalse(relief.is_covered(900.0, 900.0))
+
+    def test_ring_outside_terrain(self):
+        class Fake:
+            def is_covered(self, x, z):
+                return abs(x) < 300 and abs(z) < 300
+
+            def height(self, x, z):
+                return 0.01 * x
+        axis = pd.Axis(frames())
+        p = pu.settings(dict(IMOLA["rural"], maxRing=400, ringRange=[0, 700], ringSpacing=40))
+        p["_relief"] = Fake()
+        one = pu.ring(axis, [], random.Random(1), [], p)
+        self.assertEqual(one, pu.ring(axis, [], random.Random(1), [], p))
+        self.assertTrue(one)
+        self.assertLessEqual(len(one), 400)
+        for tree in one:
+            self.assertFalse(abs(tree["x"]) < 300 and abs(tree["z"]) < 300)
+            self.assertAlmostEqual(tree["y"], 0.01 * tree["x"], delta=0.02)
+
+
 if __name__ == "__main__":
     unittest.main()

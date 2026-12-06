@@ -13,6 +13,12 @@ altitude de l'anneau interpolée sur le relief des arbres voisins. Sans cette cl
 Clés facultatives (Daytona) : `blockedGround` (expression des matériaux du GLB à traiter comme sol dur : aucun buisson ni arbre de lisière dessus)
 et `ringKeepOutM` (aucun arbre d'anneau à moins de cette distance d'un objet de `trackside.json` ou `dressing.json`).
 
+Imola (prompt 13) : clés `ringTerrain` (l'anneau commence au bord de `terrain.bin`, `ringEdgeM` de marge ; son altitude suit le relief lu dans
+`terrain.bin` et `far_height.bin`, jamais écrits ; sans arbre d'origine, les bornes viennent de l'axe) et `variants` du registre
+`content/vegetation/species.json` (défaut 3, option `--species`) : `rng.randrange(variants)` au même appel, donc mêmes octets sans la clé. Les
+essences à `variants` >= 5 passent une décorrélation sans tirage : deux arbres de même essence à moins de 6 m n'ont pas la même variante avec
+un lacet à moins de 30 degrés (variante suivante libre, sinon lacet tourné).
+
 Circuit en ville : si `dressing/<id>_horizon.json` a une clé `undergrowth`, les zones ci-dessous sont remplacées par les siennes (Long
 Beach) : `massifs` (grappes de buissons sur les seuls matériaux de `ground` : pelouses et terre, mêmes rejets) et `farTrees` (arbres
 lointains en masses sur le terrain de base hors d'eau, sans autre géométrie, relevé de `place_horizon.py`, à l'écart des tours de
@@ -34,6 +40,7 @@ import math
 import os
 import random
 import re
+import struct
 import sys
 
 import numpy as np
@@ -70,6 +77,13 @@ RING_SPACING = 35.0
 RING_MASS = (0.42, 0.95)        # seuil du bruit (au-dessus : peuplé)
 RING = [("slash_pine", 0.45, (22.0, 28.0), 8.0), ("laurel_oak", 0.55, (12.0, 17.0), 14.0)]
 RING_CELL = 100.0               # m : maille du relevé d'altitude
+DEFAULT_VARIANTS = 3
+VARIANTS = {}                   # essence -> nombre de variantes (registre) ; vide : 3 partout
+DECORRELATE_FROM = 5            # variantes : décorrélation à partir de ce nombre
+DECORRELATE_RADIUS = 6.0        # m
+DECORRELATE_YAW = 30.0          # degrés
+TERRAIN_CELL = 30.0             # m : maille de la couverture de terrain.bin
+FAR_BLOCK = 16                  # cellules de far_height.bin par bloc (minimum du bloc = sol sous les objets)
 
 
 def settings(rural):
@@ -79,13 +93,130 @@ def settings(rural):
          "pines": [(PINE[0], 1.0, PINE[1], PINE[2])], "pineTreeRange": PINE_TREE_RANGE, "pineProb": PINE_PROB, "pineBehind": PINE_BEHIND,
          "pineMaxNeighbours": PINE_MAX_NEIGHBOURS, "pineNeighbourRadius": PINE_NEIGHBOUR_RADIUS,
          "ring": RING, "ringRange": RING_RANGE, "ringSpacing": RING_SPACING, "ringMass": RING_MASS, "ringStartPercentile": None,
-         "ringRelief": False, "maxBushes": None, "maxRing": None, "blockedGround": None, "ringKeepOutM": None}
+         "ringRelief": False, "maxBushes": None, "maxRing": None, "blockedGround": None, "ringKeepOutM": None,
+         "ringTerrain": False, "ringEdgeM": 0.0}
     for key, value in (rural or {}).items():
         if key not in p:
             sys.exit("Clé `rural` inconnue : %s" % key)
         p[key] = tuple(tuple(v) if isinstance(v, list) else v for v in value) if isinstance(value, list) and key in ("under", "pines", "ring") else \
             (tuple(value) if isinstance(value, list) else value)
     return p
+
+
+def variant_of(rng, species):
+    """Variante tirée : `randrange(3)` sans entrée au registre (même appel du générateur qu'avant)."""
+    return rng.randrange(VARIANTS.get(species, DEFAULT_VARIANTS))
+
+
+def load_variants(path):
+    """Nombre de variantes par essence (`variants` de species.json) ; clé absente : 3."""
+    if not os.path.isfile(path):
+        return {}
+    return {s["id"]: int(s["variants"]) for s in read_json(path)["species"] if "variants" in s}
+
+
+def decorrelate(trees, added):
+    """Variante des essences à `variants` >= 5 : deux arbres de même essence à moins de 6 m ne partagent pas variante et lacet (< 30 degrés).
+    Aucun tirage : variante suivante libre, sinon lacet tourné par pas de 31 degrés. Seuls `added` changent ; `trees` reste fixe."""
+    grid, r2 = {}, DECORRELATE_RADIUS * DECORRELATE_RADIUS
+
+    def cell(t):
+        return math.floor(t["x"] / DECORRELATE_RADIUS), math.floor(t["z"] / DECORRELATE_RADIUS)
+
+    def clash(t, variant, yaw):
+        kx, kz = cell(t)
+        for dx in (-1, 0, 1):
+            for dz in (-1, 0, 1):
+                for o in grid.get((t["species"], kx + dx, kz + dz), ()):
+                    if o is t or o["variant"] != variant or (o["x"] - t["x"]) ** 2 + (o["z"] - t["z"]) ** 2 >= r2:
+                        continue
+                    gap = abs(o["yawDeg"] - yaw) % 360.0
+                    if min(gap, 360.0 - gap) < DECORRELATE_YAW:
+                        return True
+        return False
+
+    def remember(t):
+        kx, kz = cell(t)
+        grid.setdefault((t["species"], kx, kz), []).append(t)
+
+    for t in trees:
+        if VARIANTS.get(t["species"], DEFAULT_VARIANTS) >= DECORRELATE_FROM:
+            remember(t)
+    changed = 0
+    for t in added:
+        n = VARIANTS.get(t["species"], DEFAULT_VARIANTS)
+        if n < DECORRELATE_FROM:
+            continue
+        if clash(t, t["variant"], t["yawDeg"]):
+            changed += 1
+            for turn in range(12):
+                yaw = round((t["yawDeg"] + 31.0 * turn) % 360.0, 1)
+                free = [(t["variant"] + k) % n for k in range(1, n) if not clash(t, (t["variant"] + k) % n, yaw)]
+                if free:
+                    t["variant"], t["yawDeg"] = free[0], yaw
+                    break
+        remember(t)
+    return changed
+
+
+class TerrainRelief:
+    """Relief de l'anneau : bord de `terrain.bin` (couverture en mailles de 30 m, dilatée) et altitude de `far_height.bin` (minimum par bloc)."""
+
+    def __init__(self, stage, edge_m):
+        data = open(os.path.join(stage, "terrain.bin"), "rb").read()
+        if data[0] != 4 or struct.unpack_from("<I", data, 1)[0] != 0x31545352:
+            sys.exit("terrain.bin : en-tête RST1 attendu")
+        vc, fc = struct.unpack_from("<ii", data, 5)
+        v = np.frombuffer(data, dtype="<f4", count=vc * 6, offset=13).reshape(vc, 6)[:, :3].astype(np.float64)
+        faces = np.frombuffer(data, dtype=np.dtype([("i", "<i4", 3), ("m", "u1")]), count=fc, offset=13 + 24 * vc)["i"]
+        tri = v[faces]
+        pts = np.concatenate([v, tri.mean(axis=1), (tri[:, 0] + tri[:, 1]) / 2, (tri[:, 1] + tri[:, 2]) / 2, (tri[:, 2] + tri[:, 0]) / 2])
+        gx, gz = -pts[:, 1], -pts[:, 0]                      # ISO -> Godot
+        self.lo = (math.floor(gx.min() / TERRAIN_CELL) - 2, math.floor(gz.min() / TERRAIN_CELL) - 2)
+        ix = np.floor(gx / TERRAIN_CELL).astype(int) - self.lo[0]
+        iz = np.floor(gz / TERRAIN_CELL).astype(int) - self.lo[1]
+        grid = np.zeros((int(ix.max()) + 3, int(iz.max()) + 3), dtype=bool)
+        grid[ix, iz] = True
+        reach = 1 + int(math.ceil(max(edge_m, 0.0) / TERRAIN_CELL))
+        dil = np.zeros_like(grid)
+        w, h = grid.shape
+        for dx in range(-reach, reach + 1):
+            for dz in range(-reach, reach + 1):
+                if dx * dx + dz * dz <= reach * reach + 1:
+                    dil[max(dx, 0):w + min(dx, 0), max(dz, 0):h + min(dz, 0)] |= grid[max(-dx, 0):w + min(-dx, 0), max(-dz, 0):h + min(-dz, 0)]
+        self.covered = dil
+        self.far = None
+        path = os.path.join(stage, "far_height.bin")
+        if os.path.isfile(path):
+            raw = open(path, "rb").read()
+            if raw[:4] == b"RGFH":
+                width, height = struct.unpack_from("<ii", raw, 8)
+                self.far_origin = struct.unpack_from("<2f", raw, 16)
+                self.far_cell, base = struct.unpack_from("<2f", raw, 24)
+                values = np.frombuffer(raw, dtype="<f2", count=width * height, offset=32).reshape(height, width).astype(np.float32)
+                values = np.where(values < -1000.0, np.inf, values + base)
+                b = FAR_BLOCK
+                h2, w2 = height // b * b, width // b * b
+                blocks = values[:h2, :w2].reshape(h2 // b, b, w2 // b, b).min(axis=(1, 3))
+                self.far = np.where(np.isinf(blocks), np.nan, blocks)
+
+    def is_covered(self, x, z):
+        i, j = math.floor(x / TERRAIN_CELL) - self.lo[0], math.floor(z / TERRAIN_CELL) - self.lo[1]
+        return 0 <= i < self.covered.shape[0] and 0 <= j < self.covered.shape[1] and bool(self.covered[i, j])
+
+    def height(self, x, z):
+        """Sol d'après far_height.bin (minimum du bloc, blocs voisins si vide) ; None sans donnée."""
+        if self.far is None:
+            return None
+        size = self.far_cell * FAR_BLOCK
+        i, j = int((x - self.far_origin[0]) // size), int((z - self.far_origin[1]) // size)
+        for reach in range(0, 6):
+            found = [self.far[b, a] for b in range(j - reach, j + reach + 1) for a in range(i - reach, i + reach + 1)
+                     if max(abs(a - i), abs(b - j)) == reach and 0 <= a < self.far.shape[1] and 0 <= b < self.far.shape[0]
+                     and not math.isnan(self.far[b, a])]
+            if found:
+                return float(sum(found) / len(found))
+        return None
 
 
 def pick(rng, table):
@@ -157,7 +288,7 @@ class Planner:
             return False
         _, _, ground_y = found
         self.ctx._add_grid(x, z)
-        self.out.append({"species": species, "variant": rng.randrange(3), "x": round(x, 2), "y": round(float(ground_y), 2), "z": round(z, 2),
+        self.out.append({"species": species, "variant": variant_of(rng, species), "x": round(x, 2), "y": round(float(ground_y), 2), "z": round(z, 2),
                          "yawDeg": round(rng.uniform(0, 360), 1), "heightM": round(height, 2), "rMaxM": r_max})
         return True
 
@@ -258,16 +389,22 @@ def ring(axis, trees, rng, existing, p):
         weights = [1.0 / (math.sqrt(d) + RING_CELL) for d, _ in best]
         return sum(w * v for w, (_, v) in zip(weights, best)) / sum(weights)
 
+    relief_map = p.get("_relief")
     low_range = p["ringRange"][0]
     if p["ringStartPercentile"] is not None:
         distances = sorted(godot_dist_to_axis(axis, t["x"], t["z"])[0] for t in trees)
         low_range = max(low_range, distances[min(len(distances) - 1, int(len(distances) * p["ringStartPercentile"]))])
     altitude = relief if p["ringRelief"] else altitude
+    if relief_map is not None:
+        fallback = altitude if trees else (lambda x, z: -1.4)
+        altitude = lambda x, z: (lambda h: fallback(x, z) if h is None else h)(relief_map.height(x, z))   # noqa: E731
     spacing, mass_range, high_range = p["ringSpacing"], p["ringMass"], p["ringRange"][1]
 
     near = Neighbours([(t["x"], t["z"]) for t in trees], 40.0)
     keep_out = Neighbours(list(existing), p["ringKeepOutM"]) if p["ringKeepOutM"] and existing else None
     xs, zs = [t["x"] for t in trees], [t["z"] for t in trees]
+    if relief_map is not None:               # bornes de l'axe : un circuit sans arbre d'origine reste couvert
+        xs, zs = xs + [float(v) for v in -axis.p[:, 1]], zs + [float(v) for v in -axis.p[:, 0]]
     lo_x, hi_x = min(xs) - high_range, max(xs) + high_range
     lo_z, hi_z = min(zs) - high_range, max(zs) + high_range
     out = []
@@ -280,9 +417,10 @@ def ring(axis, trees, rng, existing, p):
             dist, _, _ = godot_dist_to_axis(axis, px, pz)
             mass = value_noise(px, pz, 160.0, SEED) * 0.65 + value_noise(px, pz, 45.0, SEED + 1) * 0.35
             if low_range <= dist <= high_range and mass_range[0] <= mass <= mass_range[1] and near.count(px, pz, 35.0) == 0 \
+                    and (relief_map is None or not relief_map.is_covered(px, pz)) \
                     and (keep_out is None or keep_out.count(px, pz, p["ringKeepOutM"]) == 0):
                 species, height, r_max = pick(rng, p["ring"])
-                out.append({"species": species, "variant": rng.randrange(3), "x": round(px, 2), "y": round(altitude(px, pz), 2), "z": round(pz, 2),
+                out.append({"species": species, "variant": variant_of(rng, species), "x": round(px, 2), "y": round(altitude(px, pz), 2), "z": round(pz, 2),
                             "yawDeg": round(rng.uniform(0, 360), 1), "heightM": round(height, 2), "rMaxM": r_max})
             z += spacing
         x += spacing
@@ -370,7 +508,7 @@ def far_trees(axis, world, rng, spec, trees, towers):
             if near.count(px, pz, spec["keepM"]) or any((px - a) ** 2 + (pz - b) ** 2 < (r + spec["marginM"]) ** 2 for a, b, r in towers):
                 continue
             species, height, r_max = pick(rng, spec["species"])
-            out.append({"species": species, "variant": rng.randrange(3), "x": round(px, 2), "y": round(float(found[1]) - 0.3, 2), "z": round(pz, 2),
+            out.append({"species": species, "variant": variant_of(rng, species), "x": round(px, 2), "y": round(float(found[1]) - 0.3, 2), "z": round(pz, 2),
                         "yawDeg": round(rng.uniform(0, 360), 1), "heightM": round(height, 2), "rMaxM": r_max})
         x += spec["spacing"]
     if len(out) > spec["maxCount"]:
@@ -436,6 +574,7 @@ def main():
     ap.add_argument("--stage", required=True)
     ap.add_argument("--frames")
     ap.add_argument("--config")
+    ap.add_argument("--species", help="registre des essences (défaut content/vegetation/species.json)")
     args = ap.parse_args()
     stage = args.stage if os.path.isabs(args.stage) else os.path.join(ROOT, args.stage)
     stage_id = os.path.basename(stage.rstrip("/\\"))
@@ -459,6 +598,8 @@ def main():
     hard = {m["name"] for m in read_json(os.path.join(stage, "road_materials.json"))["materials"] if m["kind"] in ("road", "kerb")}
     config_path = args.config or os.path.join(HERE, "dressing", stage_id + "_horizon.json")
     config = read_json(config_path) if os.path.isfile(config_path) else {}
+    VARIANTS.clear()
+    VARIANTS.update(load_variants(args.species or os.path.join(ROOT, "content", "vegetation", "species.json")))
 
     # Clôtures : seulement les objets de `trackside.json` du circuit ; leurs positions et celles de l'habillage restent à 1,2 m.
     objects = read_json(os.path.join(stage, "trackside.json"))["instances"] if os.path.isfile(os.path.join(stage, "trackside.json")) else []
@@ -474,6 +615,8 @@ def main():
         return 0
 
     p = settings(config.get("rural"))
+    if p["ringTerrain"]:
+        p["_relief"] = TerrainRelief(stage, p["ringEdgeM"])
     if p["blockedGround"]:       # matériaux du GLB où rien ne pousse (infield, parkings) : traités comme de la chaussée
         blocked = re.compile(p["blockedGround"])
         hard |= {name for name in pd.glb_material_names(stage) if blocked.search(name)}
@@ -485,6 +628,7 @@ def main():
     counts["lisière"] = pines(planner, rng, trees, Neighbours([(t["x"], t["z"]) for t in trees], 20.0), p)
     far = ring(axis, trees, rng, others, p)
     added = planner.out + far
+    decorrelate(trees, added)
     write(path, lines, first, close, eol, kept + [line(tree) for tree in added])
     report(stage_id, added, "%s ; anneau %d" % (", ".join("%s %d" % kv for kv in counts.items()), len(far)), len(trees))
     return 0
