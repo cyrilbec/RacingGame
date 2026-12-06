@@ -36,6 +36,7 @@ Objectif : porter Imola 2024 (`imola_2024`, modèle Sketchfab sans fichiers de f
 - Prompt 02 : Imola n'a pas de pneus (`tyrewall.001` est une bâche, `tyres_add2.001` un décalque) ; aucune famille `tyres` ; essai sur image41 : 0,9 % des triangles visés (80 % demandés), écart p95 0,000 m ; 43 composantes en rubans conservées.
 - Prompt 08 : 16 602 arbres (plane_tree 14 959, scrub 686, slender_oak 636, lombardy_poplar 170, italian_cypress 151), pins parasols remplacés par plane_tree ; forêt dense conservée (718 arbres à moins de 1 m), à surveiller au budget GPU ; échec préexistant `test_species_foot_and_radius` (remap washingtonia→sabal de sebring.json, plan 67), non corrigé.
 - Prompt 05 : lot `lots/imola_2024.json` en place ; `kerbs.json` = 48 bandes, 3278,5 m, stations 0-4940, scénario `dents : imola` vert (12/12) ; `curbs.001` et `curb_green.001` sont sans dents peintes (teethV null), `groove.001` est une trace de gomme non retenue ; à vérifier à l'œil : bandes vertes et bande hors piste à ~26 m côté stands.
+- Prompt 10 : fragment `p10.materials_look.json` : 7 ouvrages (stations 51,7 à 4468,6, 2,5 à 8,5 m de long, 3,4 à 4,8 m de haut) en `underpasses` sans sonde ni `lights` ; casters limités à `track_bridges` et consorts, `gstand.001` exclu (ouvrages 2177,8, 3047,8 et 4468,6 sans ombre double face) ; à concaténer au prompt 12, essai en jeu des ombres.
 - Prompt 13 : clés `rural` d'Imola (`under`, `pines`, `ring`, `ringTerrain`, `blockedGround`, `maxBushes` 1200, `maxRing` 2500) ; `variants` du registre `species.json` (défaut 3). Essai sur copie avec registre de substitution (500 arbres synthétiques) ; le vrai `vegetation.json` reste à produire au prompt 12 (`place_undergrowth.py --stage content/stages/imola_2024`). Les prompts 16 à 18 doivent écrire `"variants": 5` (fait pour 16).
 - Prompt 11 : `dressing/imola_2024.json` donne 3039 instances dont 2705 personnages (2457 en tribunes, plafond 180 par zone, à fixer au prompt 14) ; relevé des rangs fait par un script de scratchpad non versionné ; postes de commissaires 10 sur 28 demandés.
 - Prompt 16 : `plane_tree` (5 variantes, LOD0 ≈ 14 960 triangles, hauteur 27,5 m, couronne 11 m) entré en dernier au registre, après hickory ; 8 photos CC BY-SA dans `RacingGame-ressources/references/arbres/plane_tree/` ; pas de photo hivernale (composante signalée).
@@ -52,7 +53,7 @@ Objectif : porter Imola 2024 (`imola_2024`, modèle Sketchfab sans fichiers de f
 - [Prompt 07 — Chaussée et voie des stands](prompt-07.md) — Fait — dépend de 01 — vague 1, parallélisable
 - [Prompt 08 — Arbres, buissons et lisières du modèle](prompt-08.md) — Fait — dépend de 01 — vague 1, parallélisable
 - [Prompt 09 — Bâtiments, véhicules et mobilier de bord](prompt-09.md) — Fait — dépend de 01 — vague 1, parallélisable
-- [Prompt 10 — Passerelles et ouvrages](prompt-10.md) — À faire — dépend de 01 — vague 1, parallélisable
+- [Prompt 10 — Passerelles et ouvrages](prompt-10.md) — Fait — dépend de 01 — vague 1, parallélisable
 - [Prompt 11 — Tribunes, public, paddock et bord de piste](prompt-11.md) — Fait — dépend de 01 — vague 1, parallélisable
 - [Prompt 16 — Essence platane (plane_tree)](prompt-16.md) — Fait — dépend de 01 — vague 1, parallélisable
 - [Prompt 17 — Essence peuplier d'Italie (lombardy_poplar)](prompt-17.md) — À faire — dépend de 16 — vague 1, chaîne 16 → 17 → 18
