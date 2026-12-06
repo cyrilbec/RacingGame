@@ -350,7 +350,12 @@ public partial class RacingGameRoot : Node3D
         PrepareFrame(host, car);
         _view.Version = 0; // stays 0 unless the host fills the view with a new interpolated frame
         host.Tick(delta, ref _view);
-        _skidMarks?.Drain(host.Buffers.SkidPoints);
+        if (_skidMarks is { } skidMarks)
+        {
+            // The view publishes how many points of the buffer are valid for this frame (Ground.SkidPointCount).
+            ReadOnlySpan<SkidPointView> skid = host.Buffers.SkidPoints;
+            skidMarks.Drain(_view.Version != 0 && _view.Ground.SkidPointCount < (uint)skid.Length ? skid[..(int)_view.Ground.SkidPointCount] : skid);
+        }
         if (_ffbPanel is { } ffbPanel)
         {
             host.Commands.SetTelemetryVisible(ffbPanel.HubVisible);
