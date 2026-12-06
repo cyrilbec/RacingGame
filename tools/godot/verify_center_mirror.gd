@@ -64,8 +64,8 @@ func verify() -> void:
 		for i in 20:
 			await process_frame
 		DirAccess.make_dir_recursive_absolute(capture.get_base_dir())
-		var error := root.get_viewport().get_texture().get_image().save_png(capture)
-		if error != OK:
+		var save_error := root.get_viewport().get_texture().get_image().save_png(capture)
+		if save_error != OK:
 			fail("Capture impossible (%d) : %s" % [error, capture])
 			return
 		print("Capture : %s" % capture)

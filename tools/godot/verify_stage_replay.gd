@@ -72,6 +72,12 @@ func verify_refusals(replay_path: String, other_path: String) -> bool:
 
 func start_replay(path: String) -> Node:
 	var previous := current_scene
+	# Retour au menu : la partie précédente libère le verrou des réglages avant d'en lancer une autre.
+	if previous != null:
+		previous.queue_free()
+		await process_frame
+		await process_frame
+		previous = null
 	if not setup.StartReplay(path):
 		fail("Le replay devrait se lancer : " + setup.Status)
 		return null
