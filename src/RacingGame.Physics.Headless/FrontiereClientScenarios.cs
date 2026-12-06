@@ -333,7 +333,6 @@ internal static class FrontiereClientScenarios
         ["Stage.DeltaSeconds"] = ["Stage.Delta"], ["Stage.BestSeconds"] = ["Stage.Best"],
     };
 
-    private const string DamageReason = "bloc Damage pour un client natif : le client Godot ne lit que ZoneWeight01, SplitterDetached, WingDetached ; DamageView (100 octets) figé par « host : frameview »";
 
     // Champs lus hors du client : chemin depuis le bloc, raison.
     internal static readonly Dictionary<string, string> ReadElsewhere = new()
@@ -359,12 +358,9 @@ internal static class FrontiereClientScenarios
         ["Camera.FreeDistanceMeters"] = "tools/godot/verify_free_camera.gd par ChaseCamera", ["Camera.FreeElevationDegrees"] = "tools/godot/verify_free_camera.gd par ChaseCamera",
         ["Camera.FreePivot"] = "tools/godot/verify_free_camera.gd par ChaseCamera", ["Camera.FreeFlying"] = "tools/godot/verify_free_camera.gd par ChaseCamera",
         ["Replay.Active"] = "le client sait déjà s'il rejoue ; le client factice le lit",
-        ["Damage.EngineDamage01"] = DamageReason, ["Damage.CoolantFraction01"] = DamageReason, ["Damage.RackOffsetRad"] = DamageReason,
-        ["Damage.BrokenWheelMask"] = DamageReason, ["Damage.EngineSeized"] = DamageReason, ["Damage.DamageWarning"] = DamageReason,
         ["Ground.SkidPointCount"] = "client natif : le client Godot lit la longueur de HostBuffers.SkidPoints ; GroundView (12 octets) figé par « host : frameview »",
         ["Tyres.Emissions.WaterSprayKg"] = "le client Godot lit les débits de SprayCars ; le cumul reste publié (disposition figée, client Unreal)",
         ["SprayPuffs.Car"] = "indice de la voiture émettrice, non lu : position, taille et opacité suffisent au rendu",
-        ["Damage.CrushMeters"] = "client natif (écrasement absolu en mètres) ; la taille de DamageView (100 octets) est figée par « host : frameview »",
         ["View.Mirrors.YawDegrees"] = TransitionReason, ["View.Mirrors.PitchDegrees"] = TransitionReason, ["View.Mirrors.Custom"] = TransitionReason,
         ["Keychain.PositionMeters"] = TransitionReason, ["Keychain.VelocityMps"] = TransitionReason, ["Keychain.TwistRad"] = TransitionReason,
         ["Keychain.Squash"] = TransitionReason, ["OpponentExtras.Spray"] = TransitionReason, ["OpponentExtras.Front"] = TransitionReason,

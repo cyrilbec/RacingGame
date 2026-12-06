@@ -717,8 +717,17 @@ namespace
 			? FrNumber(FString::Printf(TEXT("Couple mesuré à la base  %+.2f N·m"), Last->measured_torque_nm))
 			: FString(TEXT("Couple réel à la base indisponible avec cette sortie."));
 
+		// Relevé des dégâts (FfbTelemetryHud.PresentDamage) : valeurs brutes du bloc damage de la vue, même texte que Godot.
+		const rg_damage_view& D = V.damage;
+		const FString DamageLine = FrNumber(FString::Printf(TEXT("Dégâts  moteur %.0f %%   ·   liquide %.0f %%   ·   crémaillère %.1f°   ·   roues cassées %d   ·   moteur serré %s   ·   voyant %s"),
+			D.engine_damage01 * 100.f, D.coolant_fraction01 * 100.f, FMath::RadiansToDegrees(D.rack_offset_rad), static_cast<int32>(D.broken_wheel_mask),
+			D.engine_seized != 0 ? TEXT("oui") : TEXT("non"), D.damage_warning != 0 ? TEXT("oui") : TEXT("non")));
+		FString CrushLine = TEXT("Écrasement (m) ");
+		for (int32 Zone = 0; Zone < 10; ++Zone) CrushLine += FString::Printf(TEXT("  %.3f"), D.crush_meters.items[Zone]);
+		CrushLine = FrNumber(CrushLine);
+
 		const float TorqueH = P.Px(145.f), CommandH = P.Px(92.f);
-		const float Height = P.Px(12.f) + P.Px(32.f) + StatusLines.Num() * P.Px(17.f) + P.Px(17.f) + P.Px(17.f) + P.Px(17.f) + P.Px(6.f)
+		const float Height = P.Px(12.f) + P.Px(32.f) + StatusLines.Num() * P.Px(17.f) + P.Px(17.f) + P.Px(17.f) + P.Px(17.f) + P.Px(17.f) + P.Px(17.f) + P.Px(6.f)
 			+ TorqueH + P.Px(6.f) + P.Px(17.f) + P.Px(6.f) + CommandH + P.Px(12.f);
 		P.Rect(FfbPanelColor, Left, Top, PanelW, Height);
 
@@ -733,6 +742,10 @@ namespace
 		P.Text(Stats, Left + Pad, Y, 12.f, ColGrey);
 		Y += P.Px(17.f);
 		P.Text(Measured, Left + Pad, Y, 12.f, ColGrey);
+		Y += P.Px(17.f);
+		P.Text(DamageLine, Left + Pad, Y, 12.f, ColGrey);
+		Y += P.Px(17.f);
+		P.Text(CrushLine, Left + Pad, Y, 12.f, ColGrey);
 		Y += P.Px(17.f);
 		P.Text(TEXT("Couple (N·m)   ·   brut en bleu, traité en vert   ·   efforts latéraux en jaune, charge et route en vert clair, freinage et motricité en rose"),
 			Left + Pad, Y, 11.f, ColLegend);
