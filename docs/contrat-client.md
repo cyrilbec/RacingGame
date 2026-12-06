@@ -39,6 +39,10 @@ Fichier JSON passé par `session_path` : véhicule, spéciale, rejeu éventuel e
 
 Chargement et pose des modèles (maillages, ancrages, balais, pare-brise : mesurés sur le modèle puis déclarés à l'hôte), shaders et matériaux, rendu, audio FMOD, entrées matériel (volant, DirectInput), retour de force, fenêtre et focus.
 
+## Ajouter un moteur
+
+`HostEngine` (contrat) est une énumération fermée : Godot, Unreal, Unity. Un moteur qui réutilise le repère, l'unité et les touches d'un moteur existant choisit sa valeur et ne touche pas l'hôte. Un nouveau repère demande un membre de `HostEngine`, un préréglage dans `EngineAxes` (`RacingGame.Frontend`), une branche de `HostContent.Coordinates`, la liste de repli de `HostPaths` (un dossier utilisateur par moteur) et le moteur par défaut de `NativeHostOptions`. Un identifiant ouvert fourni par le client toucherait la centaine d'usages de `HostEngine` (launcher, réglages, dossiers) : non fait, à planifier si un quatrième moteur arrive.
+
 ## Preuve
 
 Le client de référence (`tools/reference_client/`, Python et ctypes, construit des seuls en-têtes) joue Imola, une partie sous la pluie et un rejeu, sans fichier du jeu ni règle. Lancement : `./tools/reference_client/run.ps1` ; rapport `artifacts/reference-client/rapport.json` ; scénarios « client de référence : » de `RacingGame.Physics.Headless`. Les besoins d'un moteur sont dans `tools/reference_client/besoins.json`.
