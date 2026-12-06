@@ -19,7 +19,7 @@ Objectif : le client Unreal atteint le niveau de Godot fonction par fonction (HU
 
 - Ordre : 68 et 69 en parallèle (fichiers distincts), 68 intégré le premier ; 70 après 68 ; 71 après 69 et 70 ; 72 après 71.
 - Versions d'API réservées, non réattribuables : v14 plan 68, v15 plan 69, v16 et v17 plan 71 (v17 : complément de contrat natif, prompt 11) ; le plan 76 passe à v18 ; le plan 70 n'en change pas.
-- Complément de contrat natif (prompts 11 à 13) : exécuté avant le prompt 05, qui est `Bloqué (contrat)` sans lui ; ordre 11 → 12 → 13 puis 05. Godot et Unreal passent par la même interface : Godot lit les nouveaux champs quand il affiche la fonction ; sinon exception transitoire « plan 73 » (`Keychain.LengthMeters`), demandée à l'utilisateur avant le prompt 11, jamais ajoutée seul.
+- Complément de contrat natif (prompts 11 à 14) : exécuté avant le prompt 05, qui est `Bloqué (contrat)` sans lui ; ordre 11 → 12 → 13 → 14 puis 05. Godot et Unreal passent par la même interface : Godot lit les nouveaux champs quand il affiche la fonction ; sinon exception transitoire « plan 73 » (`Keychain.LengthMeters`), demandée à l'utilisateur avant le prompt 11, jamais ajoutée seul.
 - « Branche de campagne » : la branche d'intégration où les plans 68 à 72 s'intègrent (pas `main`). Tout préalable « rebase » vise elle ; la condition de version (`RG_API_VERSION`, `FrameView.CurrentVersion`) se vérifie sur elle.
 - Une seule instance d'Unreal à la fois dans toute la campagne : les prompts Unreal des plans 69, 70 et 71 ne tournent jamais en parallèle entre eux.
 - Hors périmètre : FMOD Studio sous Unreal, shaders communs, rendu hors ligne de rejeu sous Godot.
@@ -50,9 +50,10 @@ Objectif : le client Unreal atteint le niveau de Godot fonction par fonction (HU
 - [Prompt 11 — Complément de contrat natif (API v17)](prompt-11.md) — Fait — dépend de 02
 - [Prompt 12 — Liaison Unreal et HUD FFB du complément v17](prompt-12.md) — Fait — dépend de 11, 03 — essai en jeu
 - [Prompt 13 — Import de la peluche sous Unreal](prompt-13.md) — Fait — dépend de 12
-- [Prompt 05 — Déformation des pneus et porte-clés](prompt-05.md) — À faire — dépend de 02, 13 — essai en jeu
+- [Prompt 14 — Description du véhicule : pneus déformés et porte-clés](prompt-14.md) — À faire — dépend de 13
+- [Prompt 05 — Déformation des pneus et porte-clés](prompt-05.md) — À faire — dépend de 02, 13, 14 — essai en jeu
 - [Prompt 06 — Herbe écrasée, ornières et bas-côtés](prompt-06.md) — À faire — dépend de 02 — essai en jeu
 - [Prompt 07 — Bord de piste, débris, rubans, abri de pluie](prompt-07.md) — À faire — dépend de 02 — essai en jeu
 - [Prompt 08 — Tête, mouvements de vue et rétroviseurs](prompt-08.md) — À faire — dépend de 02 — essai en jeu
 - [Prompt 09 — Adversaires : surface et dégâts](prompt-09.md) — À faire — dépend de 02 — essai en jeu
-- [Prompt 10 — Finalisation](prompt-10.md) — À faire — dépend de 03, 04, 05, 06, 07, 08, 09, 11, 12, 13
+- [Prompt 10 — Finalisation](prompt-10.md) — À faire — dépend de 03, 04, 05, 06, 07, 08, 09, 11, 12, 13, 14
