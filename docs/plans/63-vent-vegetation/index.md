@@ -40,7 +40,7 @@ Objectif : un vent issu de la météo qui anime la végétation de Godot et d'Un
 - [Prompt 03 — Options météo du vent](prompt-03.md) — Fait — dépend de 02
 - [Prompt 04 — Publication du vent et tenue de l'IA](prompt-04.md) — Fait — dépend de 03 — essai en jeu
 - [Prompt 05 — Interrupteurs d'effets : hôte et API native](prompt-05.md) — Fait — dépend de 04
-- [Prompt 06 — Interrupteurs d'effets : client Godot](prompt-06.md) — À faire — dépend de 05
+- [Prompt 06 — Interrupteurs d'effets : client Godot](prompt-06.md) — Fait — dépend de 05
 - [Prompt 07 — Godot : arbres, imposteurs et nuages au vent](prompt-07.md) — À faire — dépend de 04, 06 — essai en jeu
 - [Prompt 08 — Godot : cartes AC et herbe au vent](prompt-08.md) — À faire — dépend de 07 — essai en jeu
 - [Prompt 09 — Attributs de vent dans les modèles d'arbres](prompt-09.md) — À faire
