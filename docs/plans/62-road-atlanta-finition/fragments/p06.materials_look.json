@@ -1,0 +1,16 @@
+{
+  "grass": {
+    "style": 2,
+    "tint": 0.25,
+    "maxLuma": 0.13,
+    "backlight": 0.7,
+    "matte": "^(outside_satmap|RATL_GRASS_DAMAGE2?)$"
+  },
+  "soil": {
+    "match": "^RATL_DIRT$",
+    "overrides": {
+      "RATL_MAINGRAVEL": { "tile": 0.9, "relief": 0.06, "pebble": 0.025, "tintScale": 0.8 },
+      "RATL_DIRT": { "tile": 0.5, "relief": 0.04, "pebble": 0.015, "tintScale": 0.9 }
+    }
+  }
+}

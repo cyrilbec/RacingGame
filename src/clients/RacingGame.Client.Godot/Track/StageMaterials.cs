@@ -145,7 +145,7 @@ internal static partial class StageMaterials
         return replaced;
     }
 
-    private static ShaderMaterial Soil(Shader shader, BaseMaterial3D original)
+    private static ShaderMaterial Soil(Shader shader, BaseMaterial3D original, bool register = true)
     {
         bool sand = original.ResourceName.Contains("sand", StringComparison.OrdinalIgnoreCase)
             || original.ResourceName.Contains("sabbia", StringComparison.OrdinalIgnoreCase);
@@ -158,7 +158,7 @@ internal static partial class StageMaterials
         // Texture d'origine : grain de gravier (cailloux) ; sans texture : sable procédural (ondulations).
         soil.SetShaderParameter("ripple_amp", texture is null ? 0.005f : 0f);
         soil.SetShaderParameter("pebble_amp", texture is null ? 0f : 0.012f);
-        if (texture is not null && MeanColor(texture) is { } mean)
+        if (register && texture is not null && MeanColor(texture) is { } mean)
             SoilPalette.Register(sand ? Host.HostSurfaceKind.Sand : Host.HostSurfaceKind.Gravel, mean * tint);
         return soil;
     }
@@ -208,6 +208,9 @@ internal static partial class StageMaterials
     {
         Shader groundShader = GD.Load<Shader>(GrassShaderPath), bladeShader = GD.Load<Shader>(GrassBlades.ShaderPath);
         int style = ReadGrassStyle(packageDirectory);
+        ApplySoilLook(visual, packageDirectory);
+        ApplyMatte(visual, packageDirectory);
+        float maxLuma = ReadGrassValue(packageDirectory, "maxLuma"), backlight = ReadGrassValue(packageDirectory, "backlight");
         RenderingServer.GlobalShaderParameterSet("rg_ground_tint", ReadGrassTint(packageDirectory));
         Dictionary<Material, (int Index, ShaderMaterial? Ground)> converted = [];
         List<ShaderMaterial> blades = [];
@@ -234,6 +237,8 @@ internal static partial class StageMaterials
                         Vector2 scale = new(original.Uv1Scale.X, original.Uv1Scale.Y), offset = new(original.Uv1Offset.X, original.Uv1Offset.Y);
                         GrassLook(ground, texture, scale, offset, tint);
                         GrassLook(blade, texture, scale, offset, tint);
+                        ground.SetShaderParameter("max_luma", Math.Clamp(maxLuma, 0f, 2f));
+                        ground.SetShaderParameter("backlight_specular", Math.Clamp(backlight, 0f, 1f));
                     }
                     else if (source is ShaderMaterial multilayer && multilayer.Shader?.ResourcePath == MultilayerShaderPath
                         && FirstLayer(multilayer) is { } layer)
@@ -283,6 +288,89 @@ internal static partial class StageMaterials
                     field.AddCover(mesh, surface, ToRoot(instance, visual));
                     field.AddRoad(mesh, surface, ToRoot(instance, visual));
                 }
+            }
+        }
+    }
+
+    /// <summary>Valeur numérique d'une clé de l'objet <c>grass</c> de <c>materials_look.json</c> (<c>maxLuma</c>, <c>backlight</c>). Absente : 0 (rien ne change).</summary>
+    private static float ReadGrassValue(string packageDirectory, string key) =>
+        ReadLookObject(packageDirectory, "grass") is { } grass && grass.TryGetProperty(key, out JsonElement value)
+            && value.ValueKind == JsonValueKind.Number ? value.GetSingle() : 0f;
+
+    private static JsonElement? ReadLookObject(string packageDirectory, string name)
+    {
+        string path = packageDirectory.PathJoin(SurfaceFamilies.FileName);
+        if (!FileAccess.FileExists(path)) return null;
+        using FileAccess file = FileAccess.Open(path, FileAccess.ModeFlags.Read);
+        try
+        {
+            JsonElement root = JsonDocument.Parse(file.GetAsText()).RootElement;
+            return root.TryGetProperty(name, out JsonElement value) && value.ValueKind == JsonValueKind.Object ? value.Clone() : null;
+        }
+        catch (Exception ex) when (ex is JsonException or InvalidOperationException or FormatException)
+        {
+            GD.PushWarning($"{path}: {name} is unreadable: {ex.Message}");
+            return null;
+        }
+    }
+
+    /// <summary>
+    /// Clé facultative <c>soil</c> de <c>materials_look.json</c>, après <see cref="ApplySoil"/> : <c>match</c> (regex) passe à SoilGround.gdshader des
+    /// matériaux opaques que le nom n'a pas reconnus (terre <c>RATL_DIRT</c> de Road Atlanta, sans palette de projection) ;
+    /// <c>overrides</c> règle par nom de matériau <c>tile</c> (répétitions/m), <c>relief</c>, <c>pebble</c> (m) et <c>tintScale</c>
+    /// (multiplicateur de la teinte). Sans clé, rien ne change.
+    /// </summary>
+    private static void ApplySoilLook(Node3D visual, string packageDirectory)
+    {
+        if (ReadLookObject(packageDirectory, "soil") is not { } soil) return;
+        System.Text.RegularExpressions.Regex? match = soil.TryGetProperty("match", out JsonElement m) && m.GetString() is { Length: > 0 } pattern
+            ? new(pattern) : null;
+        Shader shader = GD.Load<Shader>(SoilShaderPath);
+        Dictionary<Material, ShaderMaterial> converted = [];
+        HashSet<ShaderMaterial> tuned = [];
+        foreach (MeshInstance3D instance in Descendants(visual).OfType<MeshInstance3D>())
+        {
+            if (instance.Mesh is not { } mesh) continue;
+            for (int surface = 0; surface < mesh.GetSurfaceCount(); surface++)
+            {
+                Material? source = instance.GetSurfaceOverrideMaterial(surface) ?? mesh.SurfaceGetMaterial(surface);
+                ShaderMaterial? ground = source as ShaderMaterial;
+                if (source is BaseMaterial3D { Transparency: BaseMaterial3D.TransparencyEnum.Disabled } original && match?.IsMatch(original.ResourceName) == true)
+                {
+                    if (!converted.TryGetValue(original, out ground)) converted[original] = ground = Soil(shader, original, register: false);
+                    instance.SetSurfaceOverrideMaterial(surface, ground);
+                }
+                if (ground?.Shader?.ResourcePath != SoilShaderPath || !tuned.Add(ground)) continue;
+                if (!soil.TryGetProperty("overrides", out JsonElement overrides) || !overrides.TryGetProperty(ground.ResourceName, out JsonElement values)) continue;
+                if (values.TryGetProperty("tile", out JsonElement tile)) ground.SetShaderParameter("texture_tile", Math.Clamp(tile.GetSingle(), 0.05f, 8f));
+                if (values.TryGetProperty("relief", out JsonElement relief)) ground.SetShaderParameter("relief", Math.Clamp(relief.GetSingle(), 0f, 0.15f));
+                if (values.TryGetProperty("pebble", out JsonElement pebble)) ground.SetShaderParameter("pebble_amp", Math.Clamp(pebble.GetSingle(), 0f, 0.08f));
+                if (values.TryGetProperty("tintScale", out JsonElement scale) && ground.GetShaderParameter("tint").AsVector3() is var tint)
+                    ground.SetShaderParameter("tint", tint * Math.Clamp(scale.GetSingle(), 0.2f, 2f));
+            }
+        }
+    }
+
+    /// <summary>
+    /// Clé facultative <c>grass.matte</c> (regex) : matériaux standard opaques ou mélangés (photo satellite lointaine, décalques d'herbe abîmée) sans
+    /// reflet (rugosité 1, spéculaire 0), qui les délave à contre-jour. Sans clé, rien ne change.
+    /// </summary>
+    private static void ApplyMatte(Node3D visual, string packageDirectory)
+    {
+        if (ReadLookObject(packageDirectory, "grass") is not { } grass || !grass.TryGetProperty("matte", out JsonElement m)
+            || m.GetString() is not { Length: > 0 } pattern) return;
+        System.Text.RegularExpressions.Regex match = new(pattern);
+        HashSet<BaseMaterial3D> seen = [];
+        foreach (MeshInstance3D instance in Descendants(visual).OfType<MeshInstance3D>())
+        {
+            if (instance.Mesh is not { } mesh) continue;
+            for (int surface = 0; surface < mesh.GetSurfaceCount(); surface++)
+            {
+                if ((instance.GetSurfaceOverrideMaterial(surface) ?? mesh.SurfaceGetMaterial(surface)) is not BaseMaterial3D material
+                    || !match.IsMatch(material.ResourceName) || !seen.Add(material)) continue;
+                material.Roughness = 1f;
+                material.MetallicSpecular = 0f;
+                material.Metallic = 0f;
             }
         }
     }
