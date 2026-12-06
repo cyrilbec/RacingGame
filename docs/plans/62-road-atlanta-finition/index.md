@@ -33,12 +33,13 @@ Objectif : porter Road Atlanta à la qualité graphique maximale (pneus, murs, g
 - Prompt 03 : grillages RATL_FENCE/FENCE2 en famille grillage (fullDetail) dans p03.materials_look.json ; armco, Wood_Fence et lot par nom écartés, demande à 02 (p03.demande.md).
 - Prompt 13 : place_undergrowth lit la clé `rural` ; dressing/road_atlanta_horizon.json créé ; essai 3389 ajouts (plafond anneau atteint), génération réelle au prompt 12.
 - Prompt 05 : vibreurs à dents sur RATL_KERB (16 bandes, 928 m, stations 86 à 3931) ; RATL_KERB2 exclu ; kerbs.json et recette trackside créés ; ligne stage:road_atlanta à recaler au prompt 12 ; dents au volant à valider en jeu.
+- Prompt 02 : murs de pneus instanciés (clé `objects.tyreMaxCell` [0,30 ; 0,95], défaut inchangé) ; 28 093 instances `tyre`, 91,5 % des triangles retirés ; p02.lot.json à fusionner au prompt 12.
 - Prompt 09 : fragment p09.materials_look.json (crepi 8, vehicule 3, vitrage 1, toile 1, metal 1) ; `support_objects` classé en toile (tentes), à trancher au prompt 12.
 
 ## Prompts
 
 - [Prompt 01 — Base, worktree et inventaire](prompt-01.md) — Fait
-- [Prompt 02 — Murs de pneus instanciés](prompt-02.md) — À faire — dépend de 01 — vague 1, parallélisable
+- [Prompt 02 — Murs de pneus instanciés](prompt-02.md) — Fait — dépend de 01 — vague 1, parallélisable
 - [Prompt 03 — Clôtures, poteaux et glissières](prompt-03.md) — Fait — dépend de 01 — vague 1, parallélisable
 - [Prompt 04 — Murs béton et affiches](prompt-04.md) — Fait — dépend de 01 — vague 1, parallélisable
 - [Prompt 05 — Vibreurs à dents](prompt-05.md) — Fait — dépend de 01 — vague 1, parallélisable — essai en jeu
