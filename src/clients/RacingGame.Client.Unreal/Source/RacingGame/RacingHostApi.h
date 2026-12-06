@@ -46,6 +46,8 @@ public:
 	int32 (*SetWiperGeometry)(rg_host*, const rg_wiper_geometry*) = nullptr;
 	int32 (*SetWindscreen)(rg_host*, const rg_windscreen_frame*) = nullptr;
 	int32 (*WindscreenWater)(rg_host*, rg_windscreen_water*) = nullptr;
+	/** Échantillons FFB du dernier tick (API 16) : copie min(capacité, disponible) ; rend 0 ou négatif en cas d'erreur. */
+	int32 (*CopyFfbTelemetry)(rg_host*, rg_ffb_sample*, int32, int32*) = nullptr;
 
 	/** API 15, sans hôte : JSON de description (contrat-natif-scene.md), mémoire de la DLL libérée par ContentFree. */
 	int32 (*ContentDescribeVehicle)(const char*, const char*, rg_blob*) = nullptr;
