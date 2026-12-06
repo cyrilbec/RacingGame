@@ -12,7 +12,7 @@
 
 #include "rg_frame_view.h"
 
-#define RG_API_VERSION 14
+#define RG_API_VERSION 15
 
 #define RG_EVENT_ACTION            0
 #define RG_EVENT_NOTICE            1
@@ -59,6 +59,8 @@ extern "C" {
 #endif
 
 typedef struct rg_host rg_host;
+
+typedef struct rg_blob { const uint8_t* data; int32_t length; } rg_blob;   /* API 15 : memoire de la DLL, rg_content_free */
 
 typedef struct rg_host_options {
     uint32_t struct_size;            /* sizeof(rg_host_options) = 112 ; autre valeur -> RG_E_ARGUMENT */
@@ -220,6 +222,9 @@ typedef struct rg_vehicle_visual_info {
     float cg_height_m, cg_lateral_offset_m;  /* lateral : positif vers la droite */
     float static_sag_m;
     float suspension_travel_front_m, suspension_travel_rear_m;
+    /* Description de scene ; API v15. Metres, axes du moteur (EngineCoordinates.Direction) ; 0 si la description est absente. */
+    float driver_eye_m[3];                   /* oeil du pilote, repere du vehicule */
+    float steering_pivot_m[3];               /* pivot du volant, repere du vehicule */
 } rg_vehicle_visual_info;
 
 #if INTPTR_MAX == INT64_MAX
@@ -245,11 +250,11 @@ _Static_assert(offsetof(rg_road_overlay_info, water_format) == 100, "rg_road_ove
 #  ifdef __cplusplus
 static_assert(sizeof(rg_wiper_blade_info) == 32, "rg_wiper_blade_info");
 static_assert(sizeof(rg_display_info) == 72, "rg_display_info");
-static_assert(sizeof(rg_vehicle_visual_info) == 408, "rg_vehicle_visual_info");
+static_assert(sizeof(rg_vehicle_visual_info) == 432, "rg_vehicle_visual_info");
 #  else
 _Static_assert(sizeof(rg_wiper_blade_info) == 32, "rg_wiper_blade_info");
 _Static_assert(sizeof(rg_display_info) == 72, "rg_display_info");
-_Static_assert(sizeof(rg_vehicle_visual_info) == 408, "rg_vehicle_visual_info");
+_Static_assert(sizeof(rg_vehicle_visual_info) == 432, "rg_vehicle_visual_info");
 #  endif
 #endif
 
@@ -394,6 +399,13 @@ RG_API int32_t rg_host_set_windscreen(rg_host* h, const rg_windscreen_frame* fra
    Pointeurs valables jusqu'a rg_host_destroy ou au prochain rg_host_set_windscreen ; contenu reecrit a chaque appel. */
 RG_API int32_t rg_host_windscreen_water(rg_host* h, rg_windscreen_water* out);
 RG_API int32_t rg_last_error(char* buffer, int32_t capacity);
+
+/* Description de scene (API 15), sans hote : ni rg_host_create, ni verrou du dossier utilisateur ; utilisable pendant qu'un jeu tourne.
+   JSON UTF-8 sans BOM (version 1, contrat-natif-scene.md), memoire allouee par la DLL et liberee par rg_content_free. Echec : code
+   de l'API, blob vide, message dans rg_last_error. */
+RG_API int32_t rg_content_describe_stage(const char* content_dir, const char* stage_id, rg_blob* out);
+RG_API int32_t rg_content_describe_vehicle(const char* content_dir, const char* vehicle_id, rg_blob* out);
+RG_API void rg_content_free(rg_blob* blob);
 
 #ifdef __cplusplus
 }

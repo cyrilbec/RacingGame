@@ -23,6 +23,9 @@ static int32_t (*p_next_event)(rg_host*, rg_host_event*);
 static void (*p_destroy)(rg_host*);
 static int32_t (*p_last_error)(char*, int32_t);
 static int32_t (*p_diag_hash)(const char*, const char*, const char*, int32_t, uint64_t*);
+static int32_t (*p_describe_stage)(const char*, const char*, rg_blob*);
+static int32_t (*p_describe_vehicle)(const char*, const char*, rg_blob*);
+static void (*p_content_free)(rg_blob*);
 
 static void PrintError(const char* what, int32_t code) {
     char buf[1024] = {};
@@ -53,6 +56,9 @@ static bool LoadApi() {
     load(p_destroy, "rg_host_destroy");
     load(p_last_error, "rg_last_error");
     load(p_diag_hash, "rg_diag_solver_hash");
+    load(p_describe_stage, "rg_content_describe_stage");
+    load(p_describe_vehicle, "rg_content_describe_vehicle");
+    load(p_content_free, "rg_content_free");
     return ok;
 }
 
@@ -136,6 +142,7 @@ static int Drive(const std::string& content, const std::string& vehicle, const s
 
 int main(int argc, char** argv) {
     bool diag = false, drive = false;
+    std::string describe, describeId, describeFile;   // repli de tools/unreal/rg_scene.py
     std::string content, vehicle = "porsche_992_gt3_cup", stage = "imola_2024";
     int steps = 20000; double seconds = 0;
     for (int i = 1; i < argc; ++i) {
@@ -143,14 +150,16 @@ int main(int argc, char** argv) {
         auto next = [&]() -> const char* { return i + 1 < argc ? argv[++i] : ""; };
         if (a == "--diag") diag = true;
         else if (a == "--drive") drive = true;
+        else if (a == "--describe-stage" || a == "--describe-vehicle") { describe = a; describeId = next(); describeFile = next(); }
         else if (a == "--content") content = next();
         else if (a == "--vehicle") vehicle = next();
         else if (a == "--stage") stage = next();
         else if (a == "--steps") steps = std::atoi(next());
         else if (a == "--seconds") seconds = std::atof(next());
     }
+    if (!describe.empty()) diag = true;   // exclut --drive ; traitement propre plus bas
     if (diag == drive || content.empty()) {
-        std::fprintf(stderr, "usage : rg_bench (--diag [--steps N] | --drive [--vehicle id] [--stage id] [--seconds S]) --content <dossier>\n");
+        std::fprintf(stderr, "usage : rg_bench (--diag [--steps N] | --describe-stage|--describe-vehicle <id> <fichier> | --drive [--vehicle id] [--stage id] [--seconds S]) --content <dossier>\n");
         return 2;
     }
     if (!LoadApi()) return 2;
@@ -158,6 +167,18 @@ int main(int argc, char** argv) {
         std::fprintf(stderr, "version ou taille incompatible : api %d, frame_view %d / %d\n",
                      p_api_version(), p_frame_view_size(), (int)sizeof(rg_frame_view));
         return 2;
+    }
+    if (!describe.empty()) {
+        rg_blob blob = {};
+        int32_t rc2 = describe == "--describe-stage" ? p_describe_stage(content.c_str(), describeId.c_str(), &blob)
+                                                     : p_describe_vehicle(content.c_str(), describeId.c_str(), &blob);
+        if (rc2 < 0) { PrintError(describe.c_str(), rc2); return 1; }
+        FILE* f = std::fopen(describeFile.c_str(), "wb");
+        if (!f) { std::fprintf(stderr, "ecriture impossible : %s\n", describeFile.c_str()); p_content_free(&blob); return 1; }
+        std::fwrite(blob.data, 1, (size_t)blob.length, f);
+        std::fclose(f);
+        p_content_free(&blob);
+        return 0;
     }
     if (diag) {
         uint64_t h = 0;

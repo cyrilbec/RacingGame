@@ -8,9 +8,9 @@ namespace RacingGame.Host.Native;
 /// API C de l'hôte. Chaque export attrape toute exception, mémorise son message (<see cref="ExportErrors"/>) et rend
 /// un code ; aucune exception ne traverse la frontière.
 /// </summary>
-internal static unsafe class Exports
+internal static unsafe partial class Exports
 {
-    internal const int ApiVersionValue = 14;
+    internal const int ApiVersionValue = 15;
 
     [UnmanagedCallersOnly(EntryPoint = "rg_api_version", CallConvs = [typeof(CallConvCdecl)])]
     internal static int ApiVersion() => ApiVersionValue;

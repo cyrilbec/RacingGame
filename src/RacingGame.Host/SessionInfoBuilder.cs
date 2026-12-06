@@ -34,7 +34,7 @@ internal static class SessionInfoBuilder
         { Scene = VehicleScene(store, definition.Id) };
 
     /// <summary>Copie en types de l'hôte de la description du cœur ; absente si le contenu est illisible.</summary>
-    private static VehicleSceneInfo? VehicleScene(IContentStore store, string vehicleId)
+    internal static VehicleSceneInfo? VehicleScene(IContentStore store, string vehicleId)
     {
         try
         {
@@ -52,7 +52,7 @@ internal static class SessionInfoBuilder
         }
     }
 
-    private static StageSceneInfo? StageScene(IContentStore store, string stageId)
+    internal static StageSceneInfo? StageScene(IContentStore store, string stageId)
     {
         try
         {

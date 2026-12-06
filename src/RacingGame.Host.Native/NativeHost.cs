@@ -1,4 +1,5 @@
 using System.Runtime.CompilerServices;
+using RacingGame.Frontend;
 using RacingGame.Host;
 
 namespace RacingGame.Host.Native;
@@ -29,6 +30,9 @@ internal sealed class NativeHost : IDisposable
     /// <summary>Horloge qui date les appuis remis par <see cref="NotifyKey"/>.</summary>
     internal TimeProvider Clock { get; init; } = TimeProvider.System;
 
+    /// <summary>Repère du moteur cible, pour les champs du bloc visuel exprimés dans ce repère.</summary>
+    private HostEngine Engine { get; init; }
+
     public static NativeHost Create(NativeHostOptions o)
     {
         ArgumentNullException.ThrowIfNull(o);
@@ -41,7 +45,7 @@ internal sealed class NativeHost : IDisposable
             host = GameHost.Create(injection is { } injected ? injected.Configure(options) : options);
             host.Compose();
             host.SetFocused(o.Focused);
-            return new NativeHost(host, wipers) { Clock = injection?.Clock ?? TimeProvider.System };
+            return new NativeHost(host, wipers) { Clock = injection?.Clock ?? TimeProvider.System, Engine = options.Content.Engine };
         }
         catch
         {
@@ -108,7 +112,12 @@ internal sealed class NativeHost : IDisposable
             throw new ArgumentOutOfRangeException(nameof(vehicle), $"véhicule {vehicle} hors bornes (0 à {info.Opponents.Count}).");
         _visuals ??= new VehicleVisualBlock?[info.Opponents.Count + 1];
         VehicleInfo source = vehicle == 0 ? info.Vehicle : info.Opponents[vehicle - 1];
-        return (_visuals[vehicle] ??= VehicleVisualBlock.Build(source.Visual, source.Dynamics)).Info;
+        return (_visuals[vehicle] ??= VehicleVisualBlock.Build(source.Visual, source.Dynamics, source.Scene, new EngineCoordinates(Engine switch
+        {
+            HostEngine.Unreal => EngineAxes.Unreal,
+            HostEngine.Unity => EngineAxes.Unity,
+            _ => EngineAxes.Godot,
+        }))).Info;
     }
 
     /// <summary>Copie native du maillage de la superposition, faite à la première demande (<paramref name="mesh"/> construit) puis réutilisée.</summary>
