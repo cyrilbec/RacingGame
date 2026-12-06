@@ -16,6 +16,37 @@ namespace
 	const FLinearColor PitRed(0.5f, 0.02f, 0.02f);
 	const FLinearColor NoticeBlue(0.08f, 0.32f, 0.85f);
 	const FString NoValue(TEXT("—"));
+	const FLinearColor DashPanel(0.07f, 0.09f, 0.12f);
+	const FLinearColor DashDim(0.45f, 0.52f, 0.6f);
+	const FLinearColor DashAmber(1.f, 0.69f, 0.05f);
+	const FLinearColor DashBackground(0.015f, 0.02f, 0.03f);
+	const FLinearColor AmgSlot(0.06f, 0.08f, 0.1f);
+	const FLinearColor AmgLitCell(0.35f, 0.24f, 0.f);
+
+	/** Couleur d'un champ publié (octets 0-255 ramenés à 0-1). */
+	FLinearColor DashColor(const rg_hud_color& C)
+	{
+		return FLinearColor(C.r / 255.f, C.g / 255.f, C.b / 255.f, C.a / 255.f);
+	}
+
+	/** Barre de remplissage (Bar de Godot) : fond translucide, fraction bornée à 0..1. */
+	void DashBar(FRacingDashPainter& P, float X, float Y, float W, float H, float Fraction, const FLinearColor& Color)
+	{
+		P.Rect(X, Y, W, H, FLinearColor(1.f, 1.f, 1.f, 0.1f));
+		P.Rect(X, Y, W * FMath::Clamp(Fraction, 0.f, 1.f), H, Color);
+	}
+
+	/** Disque approché par un polygone convexe à 16 côtés (pastilles de pages). */
+	void DashDisc(FRacingDashPainter& P, float CenterX, float CenterY, float Radius, const FLinearColor& Color)
+	{
+		FVector2D Points[16];
+		for (int32 i = 0; i < 16; ++i)
+		{
+			const float Angle = 2.f * PI * i / 16.f;
+			Points[i] = FVector2D(CenterX + Radius * FMath::Cos(Angle), CenterY + Radius * FMath::Sin(Angle));
+		}
+		P.Polygon(MakeArrayView(Points, 16), Color);
+	}
 
 	/** Texte UTF-8 d'un champ de 16 octets de l'image (terminé par 0). */
 	FString Utf8Text(const uint8 (&Items)[16])
@@ -347,6 +378,364 @@ namespace
 			}
 		}
 	};
+
+	constexpr float AmgMargin = 12.f;
+	constexpr float AmgStripHeight = 74.f;
+
+	/** Mise en page « amg » (Godot : AmgDashboardScreen.cs) : bandeau d'état, rapport très grand, vitesse dessous, chrono et écart sur les côtés, eau, huile et carburant en bas. Pages : drive, tyres, timing. */
+	class FAmgLayout final : public FRacingDashLayout
+	{
+	public:
+		using FRacingDashLayout::FRacingDashLayout;
+
+	protected:
+		virtual void DrawLayout(FRacingDashPainter& P) override
+		{
+			if (SlotPresent(EDashSlot::Pit))
+			{
+				DrawPitOverlay(P);
+				return;
+			}
+			DrawStrip(P, AmgMargin, AmgMargin, P.Width - 2 * AmgMargin, AmgStripHeight);
+			const float BodyX = AmgMargin, BodyY = AmgMargin * 2 + AmgStripHeight, BodyW = P.Width - 2 * AmgMargin;
+			const float BodyH = P.Height - AmgStripHeight - 3 * AmgMargin;
+			const FString Shown = CurrentPage();
+			if (Shown == TEXT("tyres")) DrawTyres(P, BodyX, BodyY, BodyW, BodyH);
+			else if (Shown == TEXT("timing")) DrawTiming(P, BodyX, BodyY, BodyW, BodyH);
+			else DrawDrive(P, BodyX, BodyY, BodyW, BodyH);
+			if (Active(ERacingSignal::EngineAlarm) && Blink(3.f)) DrawBanner(P, TEXT("ENGINE"), InkRed);
+			else if (Active(ERacingSignal::LowFuel)) DrawBanner(P, FString(TEXT("LOW FUEL  ")) + SlotText(EDashSlot::FuelLiters), DashAmber);
+		}
+
+		/** Valeur changée par le pilote : bandeau bleu au milieu de l'écran. */
+		virtual void DrawNotice(FRacingDashPainter& P) override
+		{
+			const float X = P.Width * 0.1f, Y = P.Height * 0.38f, W = P.Width * 0.8f, H = 150.f;
+			P.Rect(X, Y, W, H, NoticeBlue);
+			P.Outline(X, Y, W, H, FLinearColor(1.f, 1.f, 1.f, 0.8f), 3.f);
+			P.Text(Notice, X + W * 0.5f, Y + H * 0.5f + 22.f, 56.f, InkWhite, EAlign::Center);
+		}
+
+	private:
+		void DrawStrip(FRacingDashPainter& P, float X, float Y, float W, float H)
+		{
+			const float Cell = (W - 3 * 8.f) / 4.f;
+			const bool bAbs = Active(ERacingSignal::AbsActive), bTc = Active(ERacingSignal::TcActive);
+			DrawCell(P, X, Y, Cell, H, TEXT("ABS"), SlotText(EDashSlot::Abs), bAbs ? DashAmber : InkWhite, bAbs);
+			DrawCell(P, X + (Cell + 8.f), Y, Cell, H, TEXT("TC"), SlotText(EDashSlot::TractionControl), bTc ? DashAmber : InkWhite, bTc);
+			DrawCell(P, X + 2 * (Cell + 8.f), Y, Cell, H, TEXT("MAP"), SlotText(EDashSlot::EngineMap), InkWhite, false);
+			DrawCell(P, X + 3 * (Cell + 8.f), Y, Cell, H, TEXT("BB"), SlotText(EDashSlot::BrakeBias), InkWhite, false);
+		}
+
+		void DrawCell(FRacingDashPainter& P, float X, float Y, float W, float H, const TCHAR* Label, const FString& Value,
+			const FLinearColor& Color, bool bLit)
+		{
+			P.Rect(X, Y, W, H, bLit ? AmgLitCell : AmgSlot);
+			P.Text(Label, X + 10.f, Y + 24.f, 18.f, InkLabel);
+			P.Text(Value, X + W - 10.f, Y + H - 12.f, 34.f, Color, EAlign::Right);
+		}
+
+		void DrawDrive(FRacingDashPainter& P, float X, float Y, float W, float H)
+		{
+			const float Cx = X + W * 0.5f, EndX = X + W, EndY = Y + H;
+			const FLinearColor GearColor = SlotPresent(EDashSlot::Limiter) && Blink(8.f) ? InkRed : InkWhite;
+			P.Text(SlotText(EDashSlot::Gear), Cx, Y + 300.f, 340.f, GearColor, EAlign::Center);
+			P.Text(SlotText(EDashSlot::Speed), Cx, EndY - 70.f, 120.f, InkWhite, EAlign::Center);
+			P.Text(TEXT("km/h"), Cx + 150.f, EndY - 70.f, 24.f, InkLabel);
+
+			P.Rect(X, Y + 20.f, 250.f, 150.f, AmgSlot);
+			P.Text(TEXT("LAP TIME"), X + 10.f, Y + 46.f, 18.f, InkLabel);
+			P.Text(SlotText(EDashSlot::LapTime), X + 10.f, Y + 120.f, 40.f, InkWhite);
+
+			P.Rect(EndX - 250.f, Y + 20.f, 250.f, 150.f, AmgSlot);
+			P.Text(TEXT("DELTA"), EndX - 240.f, Y + 46.f, 18.f, InkLabel);
+			P.Text(SlotText(EDashSlot::Delta), EndX - 10.f, Y + 120.f, 52.f, SlotColor(EDashSlot::Delta), EAlign::Right);
+
+			P.Rect(EndX - 250.f, EndY - 110.f, 250.f, 100.f, AmgSlot);
+			P.Text(TEXT("FUEL"), EndX - 240.f, EndY - 84.f, 18.f, InkLabel);
+			P.Text(SlotText(EDashSlot::FuelLiters), EndX - 10.f, EndY - 26.f, 40.f,
+				Active(ERacingSignal::LowFuel) ? DashAmber : InkWhite, EAlign::Right);
+
+			P.Rect(X, EndY - 110.f, 250.f, 100.f, AmgSlot);
+			P.Text(TEXT("WATER / OIL"), X + 10.f, EndY - 84.f, 18.f, InkLabel);
+			P.Text(SlotText(EDashSlot::WaterTemperature) + TEXT(" / ") + SlotText(EDashSlot::OilTemperature), X + 10.f, EndY - 26.f, 34.f,
+				Active(ERacingSignal::EngineAlarm) ? InkRed : InkWhite);
+		}
+
+		void DrawTyres(FRacingDashPainter& P, float X, float Y, float W, float H)
+		{
+			const float Half = (W - 12.f) / 2.f, High = (H - 12.f) / 2.f;
+			const TCHAR* Names[4] = { TEXT("FL"), TEXT("FR"), TEXT("RL"), TEXT("RR") };
+			for (int32 Wheel = 0; Wheel < 4; ++Wheel)
+			{
+				const float Cx = X + (Wheel % 2) * (Half + 12.f), Cy = Y + (Wheel / 2) * (High + 12.f);
+				P.Rect(Cx, Cy, Half, High, AmgSlot);
+				P.Text(Names[Wheel], Cx + 12.f, Cy + 30.f, 22.f, InkLabel);
+				const rg_dash_wheel_view& View = Data.Screen.wheels.items[Wheel];
+				P.Text(Utf8Text(View.temp.items), Cx + Half * 0.5f, Cy + High * 0.5f + 20.f, 84.f, DashColor(View.temp_color), EAlign::Center);
+				P.Text(Utf8Text(View.pressure.items), Cx + Half * 0.5f, Cy + High - 20.f, 32.f, InkWhite, EAlign::Center);
+			}
+		}
+
+		void DrawTiming(FRacingDashPainter& P, float X, float Y, float W, float H)
+		{
+			P.Rect(X, Y, W, H, AmgSlot);
+			P.Text(TEXT("LAP TIME"), X + 16.f, Y + 34.f, 22.f, InkLabel);
+			P.Text(SlotText(EDashSlot::LapTime), X + 16.f, Y + 130.f, 96.f, InkWhite);
+			P.Text(TEXT("BEST"), X + 16.f, Y + 220.f, 22.f, InkLabel);
+			P.Text(SlotText(EDashSlot::BestLap), X + 16.f, Y + 290.f, 64.f, InkWhite);
+			P.Text(TEXT("DELTA"), X + 16.f, Y + 380.f, 22.f, InkLabel);
+			P.Text(SlotText(EDashSlot::Delta), X + 16.f, Y + 460.f, 80.f, SlotColor(EDashSlot::Delta));
+		}
+
+		void DrawPitOverlay(FRacingDashPainter& P)
+		{
+			P.Rect(0.f, 0.f, P.Width, P.Height, Active(ERacingSignal::PitSpeeding) ? PitRed : PitGreen);
+			const float Cx = P.Width * 0.5f;
+			P.Text(TEXT("PIT LIMITER"), Cx, 90.f, 52.f, InkWhite, EAlign::Center);
+			P.Text(SlotText(EDashSlot::Gear), Cx, 420.f, 300.f, InkWhite, EAlign::Center);
+			P.Text(SlotText(EDashSlot::Speed) + TEXT(" / ") + SlotText(EDashSlot::Pit) + TEXT(" km/h"), Cx, P.Height - 50.f, 56.f, InkWhite,
+				EAlign::Center);
+		}
+
+		void DrawBanner(FRacingDashPainter& P, const FString& Text, const FLinearColor& Color)
+		{
+			const float X = AmgMargin, Y = P.Height * 0.5f - 50.f, W = P.Width - 2 * AmgMargin, H = 100.f;
+			P.Rect(X, Y, W, H, Color);
+			P.Text(Text, X + W * 0.5f, Y + H * 0.5f + 20.f, 56.f, DashBackground, EAlign::Center);
+		}
+	};
+
+	/** Mise en page « generic » (Godot : GenericDashboardScreen.cs) : cinq pages construites seulement à partir des signaux. Pied de page avec le nom et les pastilles de pages. */
+	class FGenericLayout final : public FRacingDashLayout
+	{
+	public:
+		using FRacingDashLayout::FRacingDashLayout;
+
+	protected:
+		virtual void DrawLayout(FRacingDashPainter& P) override
+		{
+			const float W = P.Width, H = P.Height - GenericFooterHeight;
+			if (SlotPresent(EDashSlot::EngineOff))
+			{
+				DrawEngineOff(P, W, H);
+			}
+			else
+			{
+				const FString Shown = CurrentPage();
+				if (Shown == TEXT("tyres")) DrawTyres(P, W, H);
+				else if (Shown == TEXT("engine")) DrawEngine(P, W, H);
+				else if (Shown == TEXT("timing")) DrawTiming(P, W, H);
+				else if (Shown == TEXT("setup")) DrawSetup(P, W, H);
+				else DrawRace(P, W, H);
+			}
+			DrawFooter(P);
+		}
+
+		/** Valeur changée par le pilote : cadre noir, contour cyan, fondu sur les 0,3 dernières secondes. */
+		virtual void DrawNotice(FRacingDashPainter& P) override
+		{
+			const float Fade = FMath::Clamp(static_cast<float>((NoticeUntil - Clock) / 0.3), 0.f, 1.f);
+			const float X = P.Width * 0.12f, Y = P.Height * 0.3f, W = P.Width * 0.76f, H = P.Height * 0.32f;
+			P.Rect(X, Y, W, H, FLinearColor(0.f, 0.f, 0.f, 0.88f * Fade));
+			P.Outline(X, Y, W, H, FLinearColor(InkCyan.R, InkCyan.G, InkCyan.B, Fade), 3.f);
+			P.Text(Notice, X + W * 0.5f, Y + H * 0.5f + 22.f, 56.f, FLinearColor(InkWhite.R, InkWhite.G, InkWhite.B, Fade), EAlign::Center);
+		}
+
+	private:
+		static constexpr float GenericFooterHeight = 30.f;
+
+		void DrawEngineOff(FRacingDashPainter& P, float W, float H)
+		{
+			P.Text(TEXT("MOTEUR COUPÉ"), W * 0.5f, H * 0.5f - 10.f, 64.f, DashAmber, EAlign::Center);
+			P.Text(TEXT("Commande « Démarrer le moteur » (embrayage débrayé ou point mort)"), W * 0.5f, H * 0.5f + 40.f, 24.f, DashDim,
+				EAlign::Center);
+		}
+
+		void DrawRace(FRacingDashPainter& P, float W, float H)
+		{
+			DrawRevBar(P, 16.f, 10.f, W - 32.f, 34.f);
+			const FLinearColor GearColor = SlotPresent(EDashSlot::Limiter) ? InkRed : InkWhite;
+			P.Text(SlotText(EDashSlot::Gear), 150.f, 250.f, 230.f, GearColor, EAlign::Center);
+			P.Text(TEXT("RAPPORT"), 150.f, 292.f, 20.f, DashDim, EAlign::Center);
+			P.Text(SlotText(EDashSlot::Speed), 520.f, 200.f, 140.f, InkWhite, EAlign::Center);
+			P.Text(TEXT("km/h"), 520.f, 235.f, 26.f, DashDim, EAlign::Center);
+			P.Text(SlotText(EDashSlot::Rpm), 520.f, 285.f, 32.f, InkCyan, EAlign::Center);
+
+			// Colonne des aides et réglages.
+			const float X = W - 290.f, Y = 60.f;
+			DrawChip(P, TEXT("ABS"), SlotText(EDashSlot::Abs), X, Y, 134.f, 70.f, Active(ERacingSignal::AbsActive), false);
+			DrawChip(P, TEXT("TC"), SlotText(EDashSlot::TractionControl), X + 146.f, Y, 134.f, 70.f, Active(ERacingSignal::TcActive), false);
+			DrawChip(P, TEXT("BB"), SlotText(EDashSlot::BrakeBias), X, Y + 82.f, 134.f, 70.f, false, false);
+			DrawChip(P, TEXT("MAP"), SlotText(EDashSlot::EngineMap), X + 146.f, Y + 82.f, 134.f, 70.f, false, false);
+			if (SlotPresent(EDashSlot::Pit))
+				DrawChip(P, TEXT("STAND"), SlotText(EDashSlot::Pit), X, Y + 164.f, 280.f, 62.f, true,
+					Active(ERacingSignal::PitSpeeding) && Blink(6.f));
+			else
+				DrawStageLine(P, X, Y + 164.f, 280.f);
+
+			// Rangée du bas : carburant et températures.
+			const float BaseY = H - 18.f;
+			DrawFuelMini(P, 16.f, BaseY - 36.f);
+			const bool bAlarm = Active(ERacingSignal::EngineAlarm) && Blink(3.f);
+			P.Text(SlotText(EDashSlot::WaterTemperature), 380.f, BaseY - 6.f, 28.f, bAlarm ? InkRed : InkWhite);
+			P.Text(SlotText(EDashSlot::OilTemperature), 560.f, BaseY - 6.f, 28.f, bAlarm ? InkRed : InkWhite);
+		}
+
+		void DrawStageLine(FRacingDashPainter& P, float X, float Y, float W)
+		{
+			P.Rect(X, Y, W, 62.f, DashPanel);
+			const int32 State = static_cast<int32>(SlotValue(EDashSlot::StageState));
+			if (State == 2)
+				P.Text(SlotText(EDashSlot::LapTime), X + W * 0.5f, Y + 44.f, 38.f, SlotColor(EDashSlot::LapTime), EAlign::Center);
+			else if (State == 1)
+			{
+				P.Text(SlotText(EDashSlot::LapTime), X + 12.f, Y + 44.f, 38.f, SlotColor(EDashSlot::LapTime));
+				if (SlotPresent(EDashSlot::Delta))
+					P.Text(SlotText(EDashSlot::Delta), X + W - 10.f, Y + 44.f, 30.f, SlotColor(EDashSlot::Delta), EAlign::Right);
+			}
+			else
+				P.Text(SlotText(EDashSlot::LapTime), X + W * 0.5f, Y + 44.f, 34.f, SlotColor(EDashSlot::LapTime), EAlign::Center);
+		}
+
+		void DrawFuelMini(FRacingDashPainter& P, float X, float Y)
+		{
+			const bool bLow = Active(ERacingSignal::LowFuel);
+			P.Text(TEXT("CARB"), X, Y + 26.f, 24.f, DashDim);
+			DashBar(P, X + 80.f, Y + 8.f, 150.f, 18.f, SlotValue(EDashSlot::FuelLiters), bLow ? InkRed : InkGreen);
+			P.Text(SlotText(EDashSlot::FuelLiters), X + 240.f, Y + 28.f, 28.f, bLow && Blink(2.f) ? InkRed : InkWhite);
+		}
+
+		void DrawChip(FRacingDashPainter& P, const TCHAR* Label, const FString& Value, float X, float Y, float W, float H, bool bAlert,
+			bool bFlash)
+		{
+			const FLinearColor& Base = bFlash ? InkRed : DashAmber;
+			P.Rect(X, Y, W, H, bAlert ? FLinearColor(Base.R, Base.G, Base.B, 0.9f) : DashPanel);
+			const FLinearColor ValueColor = bAlert ? FLinearColor(0.05f, 0.05f, 0.05f) : InkWhite;
+			P.Text(Label, X + 10.f, Y + 24.f, 20.f, bAlert ? ValueColor : DashDim);
+			P.Text(Value, X + W * 0.5f, Y + H - 12.f, H > 64.f ? 40.f : 34.f, ValueColor, EAlign::Center);
+		}
+
+		void DrawGauge(FRacingDashPainter& P, const TCHAR* Label, EDashSlot Slot, float X, float Y, float W, float H)
+		{
+			P.Rect(X, Y, W, H, DashPanel);
+			P.Text(Label, X + 14.f, Y + 30.f, 24.f, DashDim);
+			const FLinearColor Color = SlotColor(Slot);
+			P.Text(SlotText(Slot), X + W - 14.f, Y + 76.f, 52.f, Color, EAlign::Right);
+			DashBar(P, X + 14.f, Y + H - 22.f, W - 28.f, 12.f, SlotPresent(Slot) ? SlotValue(Slot) : 0.f, Color == InkRed ? InkRed : InkGreen);
+		}
+
+		void DrawRevBar(FRacingDashPainter& P, float X, float Y, float W, float H)
+		{
+			constexpr int32 Segments = 30;
+			constexpr float Gap = 3.f;
+			const float Fraction = SlotValue(EDashSlot::Rpm), Upshift = SlotValue(EDashSlot::Limiter);
+			const bool bLimiter = SlotPresent(EDashSlot::Limiter);
+			const float SegmentWidth = (W - Gap * (Segments - 1)) / Segments;
+			for (int32 i = 0; i < Segments; ++i)
+			{
+				const float Position = (i + 0.5f) / Segments;
+				const FLinearColor Base = Position > Upshift ? InkRed : Position > Upshift - 0.12f ? DashAmber : InkGreen;
+				const bool bLit = Position <= Fraction && (!bLimiter || Blink(8.f));
+				P.Rect(X + i * (SegmentWidth + Gap), Y, SegmentWidth, H, bLit ? Base : FLinearColor(Base.R, Base.G, Base.B, 0.12f));
+			}
+		}
+
+		void DrawTyres(FRacingDashPainter& P, float W, float H)
+		{
+			P.Text(TEXT("PNEUS · FREINS"), 16.f, 36.f, 28.f, InkCyan);
+			const TCHAR* Names[4] = { TEXT("AVG"), TEXT("AVD"), TEXT("ARG"), TEXT("ARD") };
+			const float CellW = (W - 48.f) / 2.f, CellH = (H - 60.f) / 2.f;
+			for (int32 Wheel = 0; Wheel < 4; ++Wheel)
+			{
+				const float Cx = 16.f + (Wheel % 2) * (CellW + 16.f), Cy = 50.f + (Wheel / 2) * (CellH + 8.f);
+				const rg_dash_wheel_view& View = Data.Screen.wheels.items[Wheel];
+				P.Rect(Cx, Cy, CellW, CellH, DashPanel);
+				P.Text(Names[Wheel], Cx + 12.f, Cy + 34.f, 28.f, DashDim);
+				P.Text(Utf8Text(View.temp.items), Cx + CellW * 0.5f, Cy + 92.f, 64.f, DashColor(View.temp_color), EAlign::Center);
+				P.Text(Utf8Text(View.pressure.items), Cx + 12.f, Cy + CellH - 14.f, 26.f, InkWhite);
+				P.Text(Utf8Text(View.brake.items), Cx + CellW - 10.f, Cy + CellH - 14.f, 26.f, DashColor(View.brake_color), EAlign::Right);
+				if (View.wear_present != 0)
+				{
+					const float BarX = Cx + CellW - 160.f, BarY = Cy + 12.f, BarW = 148.f, BarH = 12.f;
+					DashBar(P, BarX, BarY, BarW, BarH, View.wear_bar01, DashColor(View.wear_color));
+					if (View.flat_spot != 0) P.Rect(BarX + BarW - 6.f, BarY - 6.f, 6.f, BarH + 12.f, InkRed);
+				}
+			}
+		}
+
+		void DrawEngine(FRacingDashPainter& P, float W, float H)
+		{
+			P.Text(TEXT("MOTEUR · CARBURANT"), 16.f, 36.f, 28.f, InkCyan);
+			const float Half = (W - 48.f) / 2.f;
+			DrawGauge(P, TEXT("EAU"), EDashSlot::WaterTemperature, 16.f, 56.f, Half, 110.f);
+			DrawGauge(P, TEXT("HUILE"), EDashSlot::OilTemperature, 32.f + Half, 56.f, Half, 110.f);
+
+			P.Rect(16.f, 180.f, W - 32.f, H - 190.f, DashPanel);
+			const bool bLow = Active(ERacingSignal::LowFuel);
+			P.Text(TEXT("CARBURANT"), 32.f, 214.f, 24.f, DashDim);
+			P.Text(SlotText(EDashSlot::FuelLiters), 32.f, 292.f, 84.f, bLow && Blink(2.f) ? InkRed : InkWhite);
+			DashBar(P, 32.f, H - 50.f, 420.f, 22.f, SlotValue(EDashSlot::FuelLiters), bLow ? InkRed : InkGreen);
+			const float X = 520.f;
+			P.Text(TEXT("MASSE"), X, 206.f, 24.f, DashDim);
+			P.Text(SlotText(EDashSlot::FuelMass), X, 244.f, 36.f, InkWhite);
+			P.Text(TEXT("DÉBIT"), X + 200.f, 206.f, 24.f, DashDim);
+			P.Text(SlotText(EDashSlot::LitersPerMinute), X + 200.f, 244.f, 36.f, InkWhite);
+			P.Text(TEXT("AUTONOMIE"), X, 288.f, 24.f, DashDim);
+			P.Text(SlotText(EDashSlot::FuelRange), X, 326.f, 36.f, InkWhite);
+			P.Text(TEXT("RÉGIME MAX"), X + 200.f, 288.f, 24.f, DashDim);
+			P.Text(SlotText(EDashSlot::Redline), X + 200.f, 326.f, 36.f, InkWhite);
+		}
+
+		void DrawTiming(FRacingDashPainter& P, float W, float H)
+		{
+			P.Text(TEXT("CHRONO"), 16.f, 36.f, 28.f, InkCyan);
+			const int32 State = static_cast<int32>(SlotValue(EDashSlot::StageState));
+			const FString Label = State == 2 ? TEXT("TERMINÉ") : State == 1 ? TEXT("EN COURS") : TEXT("EN ATTENTE DU DÉPART");
+			const FLinearColor StateColor = SlotColor(EDashSlot::StageState);
+			P.Text(Label, W - 16.f, 36.f, 26.f, StateColor, EAlign::Right);
+			P.Text(SlotText(EDashSlot::LapTime), W * 0.5f, 150.f, 110.f, StateColor, EAlign::Center);
+			P.Text(TEXT("MEILLEUR"), 40.f, 220.f, 24.f, DashDim);
+			P.Text(SlotText(EDashSlot::BestLap), 40.f, 262.f, 46.f, InkWhite);
+			P.Text(TEXT("ÉCART"), W - 40.f, 220.f, 24.f, DashDim, EAlign::Right);
+			P.Text(SlotText(EDashSlot::Delta), W - 40.f, 262.f, 46.f, SlotColor(EDashSlot::Delta), EAlign::Right);
+			P.Text(TEXT("PROGRESSION"), 40.f, 312.f, 22.f, DashDim);
+			DashBar(P, 40.f, 322.f, W - 80.f, 16.f, SlotValue(EDashSlot::Checkpoints), InkCyan);
+			P.Text(FString(TEXT("Points de passage ")) + SlotText(EDashSlot::Checkpoints), W - 40.f, 312.f, 22.f, DashDim, EAlign::Right);
+		}
+
+		void DrawSetup(FRacingDashPainter& P, float W, float H)
+		{
+			P.Text(TEXT("RÉGLAGES"), 16.f, 36.f, 28.f, InkCyan);
+			const TCHAR* Labels[5] = { TEXT("ABS"), TEXT("ANTIPATINAGE (TC)"), TEXT("RÉPARTITION DE FREINAGE"), TEXT("CARTOGRAPHIE MOTEUR"),
+				TEXT("LIMITEUR DE STAND") };
+			const EDashSlot Slots[5] = { EDashSlot::Abs, EDashSlot::TractionControl, EDashSlot::BrakeBias, EDashSlot::EngineMap, EDashSlot::Pit };
+			const float RowH = (H - 56.f) / 5.f;
+			for (int32 Row = 0; Row < 5; ++Row)
+			{
+				const float Y = 52.f + Row * RowH;
+				P.Rect(16.f, Y, W - 32.f, RowH - 6.f, DashPanel);
+				P.Text(Labels[Row], 32.f, Y + RowH * 0.62f, 26.f, DashDim);
+				P.Text(SlotText(Slots[Row]), 560.f, Y + RowH * 0.66f, 34.f, InkWhite);
+				// La limite de stand n'a pas de barre.
+				if (Row < 4) DashBar(P, 32.f + 360.f, Y + RowH * 0.5f - 8.f, 150.f, 12.f, SlotValue(Slots[Row]), InkCyan);
+			}
+		}
+
+		void DrawFooter(FRacingDashPainter& P)
+		{
+			const float Y = P.Height - GenericFooterHeight;
+			P.Rect(0.f, Y, P.Width, GenericFooterHeight, DashPanel);
+			const FString Shown = CurrentPage();
+			const TCHAR* Title = Shown == TEXT("tyres") ? TEXT("PNEUS") : Shown == TEXT("engine") ? TEXT("MOTEUR")
+				: Shown == TEXT("timing") ? TEXT("CHRONO") : Shown == TEXT("setup") ? TEXT("RÉGLAGES") : TEXT("COURSE");
+			P.Text(Title, 16.f, Y + 22.f, 20.f, DashDim);
+			const int32 Count = PageCount();
+			for (int32 i = 0; i < Count; ++i)
+				DashDisc(P, P.Width - 24.f - (Count - 1 - i) * 22.f, Y + GenericFooterHeight * 0.5f, 6.f,
+					i == Data.Screen.page ? InkCyan : FLinearColor(DashDim.R, DashDim.G, DashDim.B, 0.5f));
+		}
+	};
 }
 
 TUniquePtr<FRacingDashLayout> FRacingDashLayout::Create(const FString& Layout, const TArray<FString>& Pages, const FString& FirstPage,
@@ -354,5 +743,7 @@ TUniquePtr<FRacingDashLayout> FRacingDashLayout::Create(const FString& Layout, c
 {
 	if (Layout == TEXT("gt3")) return MakeUnique<FGt3Layout>(Pages, FirstPage, Limits);
 	if (Layout == TEXT("lapTimer")) return MakeUnique<FLapTimerLayout>(Pages, FirstPage, Limits);
-	return nullptr;
+	if (Layout == TEXT("amg")) return MakeUnique<FAmgLayout>(Pages, FirstPage, Limits);
+	// Comme DashboardScreen.Create de Godot : « generic » est aussi la mise en page de repli.
+	return MakeUnique<FGenericLayout>(Pages, FirstPage, Limits);
 }
