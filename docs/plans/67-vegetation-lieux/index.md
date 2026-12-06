@@ -23,6 +23,7 @@ Objectif : la végétation de Long Beach (Californie) et de Road Atlanta (Géorg
 
 ## Acquis
 
+- Prompt 04 : ficus construit (seed 17, 3 variantes dans le budget, hauteur 13,4 à 15,0 m, couronne 8,9 à 10,1 m). Non commité. Une seule photo de référence regardée : la morphologie vient des repères du prompt, à juger en jeu. `_fit_hexagon` peut échouer selon la graine.
 - Prompt 06 : eucalyptus construit (seed 31, 3 variantes, budgets 12000/3500/800 respectés de peu). Non commité : GLB et .import à collecter au prompt 17. Essai en jeu à faire.
 - Prompt 12 : check_flore.py (--root, --stage ; essences autorisées par circuit en dur) et remap_species.py (remap_trees, seed 67) ; extract_card_trees.py applique remap_trees si la config a une clé remap. TYPE_HEIGHT_M ne couvre que 7 essences : à compléter (loblolly_pine, laurel_oak, tulip_poplar, sweetgum, hickory) avant le prompt 14. check_flore sur le dépôt réel échoue jusqu'aux prompts 13 et 14 (attendu).
 - Prompt 03 : canary_palm = données seules sur hd_palm (nfronds 36 à 44 ; au-delà de ~46 le LOD0 dépasse 10 000 triangles) ; palme pennée imitée par theta 34 et blade_r 2,3 à 2,9. Non commité : GLB et .import à collecter au prompt 17.
@@ -38,7 +39,7 @@ Objectif : la végétation de Long Beach (Californie) et de Road Atlanta (Géorg
 - [Prompt 11 — Tests de la flore et du remplacement](prompt-11.md) — Fait — vague 1, parallélisable
 - [Prompt 12 — Outils : contrôle de la flore et remplacement](prompt-12.md) — Fait — dépend de 11, 16 — vague 2, parallélisable
 - [Prompt 03 — Palmier des Canaries](prompt-03.md) — Fait — dépend de 01, 16 — vague 2, parallélisable
-- [Prompt 04 — Ficus](prompt-04.md) — À faire — dépend de 01, 16 — vague 2, parallélisable — essai en jeu
+- [Prompt 04 — Ficus](prompt-04.md) — Fait — dépend de 01, 16 — vague 2, parallélisable — essai en jeu
 - [Prompt 05 — Jacaranda](prompt-05.md) — À faire — dépend de 01, 16 — vague 2, parallélisable — essai en jeu
 - [Prompt 06 — Eucalyptus](prompt-06.md) — Fait — dépend de 01, 16 — vague 2, parallélisable — essai en jeu
 - [Prompt 07 — Pin à encens](prompt-07.md) — À faire — dépend de 02, 16 — vague 2, parallélisable
