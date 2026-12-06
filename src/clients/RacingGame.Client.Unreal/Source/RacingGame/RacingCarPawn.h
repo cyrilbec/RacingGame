@@ -85,6 +85,8 @@ public:
 	bool HasInterior() const { return bHasEye; }
 	/** Ancrages de caméra transmis à l'hôte (rg_host_set_anchors), ISO 8855, m, repère de la caisse. */
 	const rg_camera_anchors& GetAnchors() const { return Anchors; }
+	/** Boîte de la caisse (rg_host_set_body_bounds), ISO 8855, m, repère de la voiture ; faux sans maillage de carrosserie. */
+	bool GetBodyBoundsIso(rg_vec3& Min, rg_vec3& Max) const { Min = BodyMinIso; Max = BodyMaxIso; return BodyBoxModelCm.IsValid != 0; }
 	/** Balais construits sur le modèle (0 : véhicule sans balais ou modèle incomplet). */
 	int32 GetWiperCount() const { return Wipers.Num(); }
 	/** Pose relative du nœud du balai Index (essais). */
@@ -191,6 +193,8 @@ private:
 	bool bHasMirrors = false;
 	rg_camera_anchors Anchors = {};
 	bool bAnchorsDirty = false;
+	rg_vec3 BodyMinIso = {}, BodyMaxIso = {};
+	bool bBodyBoundsDirty = false;
 
 	float SpeedKmh = 0.f;
 	int64 LastTick = 0;

@@ -30,6 +30,8 @@ public:
 	bool SendAction(int32 Action);
 	/** Ancrages de caméra lus sur le modèle (rg_host_set_anchors). Faux sans hôte ou sur erreur (journalisé une fois). */
 	bool SetAnchors(const rg_camera_anchors& Anchors);
+	/** Boîte de la caisse (ISO 8855, m, repère de la voiture) : l'hôte en déduit capot et arrière (rg_host_set_body_bounds). */
+	bool SetBodyBounds(const rg_vec3& Min, const rg_vec3& Max);
 	/** Pare-brise lu sur le modèle (rg_host_set_windscreen). Faux sans hôte ou sur erreur (journalisé une fois). */
 	bool SetWindscreen(const rg_windscreen_frame& Frame);
 	/** Eau du pare-brise de la dernière image (rg_host_windscreen_water) ; nullptr sans hôte, avant le premier tick ou sur erreur. */
