@@ -274,6 +274,8 @@ void ARacingEnvironment::Tick(float DeltaSeconds)
 			Instance->SetScalarParameterValue(TEXT("WindScrollY"), W.wind_scroll_meters.y * 100.f);
 			Instance->SetScalarParameterValue(TEXT("WindTrees"), RacingRender::EffectActive(RacingRender::FxWindTrees) ? 1.f : 0.f);
 			Instance->SetScalarParameterValue(TEXT("WindGrass"), RacingRender::EffectActive(RacingRender::FxWindGrass) ? 1.f : 0.f);
+			Instance->SetScalarParameterValue(TEXT("WindBranches"), RacingRender::EffectActive(RacingRender::FxWindBranches) ? 1.f : 0.f);
+			WriteWake(*Instance);
 		}
 	}
 	// Nuages : direction du vent publie, vitesse max(3 ; 1,5 Um). Le champ de couverture est lu en axes Godot (x, z) = (y, -x) du plan Unreal.
@@ -283,6 +285,55 @@ void ARacingEnvironment::Tick(float DeltaSeconds)
 	CloudOffset.X = FMath::Fmod(FMath::Fmod(CloudOffset.X, FRacingCloudField::PeriodMeters) + FRacingCloudField::PeriodMeters, FRacingCloudField::PeriodMeters);
 	CloudOffset.Y = FMath::Fmod(FMath::Fmod(CloudOffset.Y, FRacingCloudField::PeriodMeters) + FRacingCloudField::PeriodMeters, FRacingCloudField::PeriodMeters);
 	if (CloudMaterial) CloudMaterial->SetVectorParameterValue(TEXT("CloudParams"), FLinearColor((float)CloudOffset.X, (float)CloudOffset.Y, Cover, 0.f));
+}
+
+// Souffle des voitures (contrat-souffle.md), choix de WakeSelector.cs : les 8 plus proches de la camera au-dessus de 10 m/s.
+// Effet WindWake coupe ou aucune voiture retenue : compte nul (les materiaux ne bouclent pas).
+void ARacingEnvironment::WriteWake(UMaterialParameterCollectionInstance& Instance) const
+{
+	const bool bOn = RacingRender::EffectActive(RacingRender::FxWindWake);
+	Instance.SetScalarParameterValue(TEXT("WindWake"), bOn ? 1.f : 0.f);
+	int32 Count = 0;
+	const rg_frame_view* View = nullptr;
+	if (bOn && GetWorld())
+		if (UGameInstance* GI = GetWorld()->GetGameInstance())
+			if (URacingHostSubsystem* Host = GI->GetSubsystem<URacingHostSubsystem>()) View = Host->GetLastView();
+	if (View && View->version != 0)
+	{
+		const FVector Camera(View->camera.pose.position.x, View->camera.pose.position.y, View->camera.pose.position.z);
+		const int32 Cars = FMath::Min(1 + static_cast<int32>(View->opponent_count), 32);
+		FVector Position[8], Direction[8];
+		double Distance[8] = {};
+		for (int32 Car = 0; Car < Cars; ++Car)
+		{
+			const rg_vec3& V = View->spray_cars.items[Car].velocity;
+			const FVector Velocity(V.x, V.y, V.z);
+			const double Speed = Velocity.Size();
+			if (!(Speed > 10.0)) continue;
+			const rg_vec3& P = Car == 0 ? View->body.position : View->opponents.items[Car - 1].body.position;
+			const FVector Pos(P.x, P.y, P.z);
+			const double D = FVector::DistSquared(Pos, Camera);
+			int32 Slot = Count < 8 ? Count : 7;
+			if (Count == 8 && D >= Distance[Slot]) continue;
+			while (Slot > 0 && Distance[Slot - 1] > D)
+			{
+				Distance[Slot] = Distance[Slot - 1];
+				Position[Slot] = Position[Slot - 1];
+				Direction[Slot] = Direction[Slot - 1];
+				--Slot;
+			}
+			Distance[Slot] = D;
+			Position[Slot] = Pos;
+			Direction[Slot] = FVector(Velocity.X / Speed, Velocity.Y / Speed, Speed);  // plan (x, y) du client : normalise par le shader, V en m/s
+			if (Count < 8) ++Count;
+		}
+		for (int32 I = 0; I < Count; ++I)
+		{
+			Instance.SetVectorParameterValue(*FString::Printf(TEXT("WakeP%d"), I), FLinearColor(Position[I].X, Position[I].Y, Position[I].Z, 0.f));
+			Instance.SetVectorParameterValue(*FString::Printf(TEXT("WakeD%d"), I), FLinearColor(Direction[I].X, Direction[I].Y, Direction[I].Z, 0.f));
+		}
+	}
+	Instance.SetScalarParameterValue(TEXT("WakeCount"), (float)Count);
 }
 
 void ARacingEnvironment::SetOverrides(float CloudCover01, float Rain01, float Heat01)

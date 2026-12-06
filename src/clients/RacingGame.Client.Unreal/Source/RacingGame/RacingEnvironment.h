@@ -50,6 +50,8 @@ protected:
 	virtual void Tick(float DeltaSeconds) override;
 
 private:
+	/** Ecrit WakeP0-7, WakeD0-7, WakeCount et WindWake de MPC_RgWind (contrat-souffle.md). */
+	void WriteWake(class UMaterialParameterCollectionInstance& Instance) const;
 	float OverrideCover = NAN;
 	float OverrideRain = NAN;
 	float OverrideHeat = NAN;

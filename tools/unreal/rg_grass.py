@@ -200,7 +200,7 @@ float3 col = lerp(soil * 0.85, tip, UV.y) * (0.9 + 0.2 * UV.x);
 return col * min(1.0, 0.3 / max(dot(col, float3(0.299, 0.587, 0.114)), 1e-3));"""
 
 # Déplacement d'un sommet (cm) : éclaircissement avec la distance, élargissement des survivantes, vent.
-DEPLACEMENT_HLSL = BRUIT_HLSL + maitres.WIND_HLSL + """float3 root = float3(RootX, RootY, RootZ);
+DEPLACEMENT_HLSL = (BRUIT_HLSL + maitres.WIND_HLSL + """float3 root = float3(RootX, RootY, RootZ);
 float3 offset = P - root;
 float2 at = float2(RootY, -RootX) * 0.01;
 float d = distance(root.xy, Eye.xy) * 0.01;
@@ -228,7 +228,15 @@ else
     float2 push = wind * (gust * gust * 0.04 + flutter * 0.006) * Along * Along * (1.0 - 0.6 * Wet) * size;
     offset.xy += float2(-push.y, push.x) * 100.0;
 }
-return root + offset - P;"""
+if (WakeOn > 0.5 && WakeCount > 0.5 && size > 0.0 && d < 60.0)
+{
+    // Contrat-souffle.md : poids (y/h)^2 ; pied de la touffe.
+    float ww = Along * Along;
+    float2 foot2 = root.xy * 0.01;
+"""
++ maitres.WAKE_CORE_HLSL + """    offset.xy += total * size * 100.0;
+}
+return root + offset - P;""")
 
 
 def build_blade(m):
@@ -279,8 +287,8 @@ def build_blade(m):
                         ("Time", rg.add(m, unreal.MaterialExpressionTime, -1700, 1600), ""),
                         ("DX", maitres.wind_param(m, "WindDirX", 1700), ""), ("DY", maitres.wind_param(m, "WindDirY", 1800), ""),
                         ("U", maitres.wind_param(m, "WindU", 1900), ""), ("SX", maitres.wind_param(m, "WindScrollX", 2000), ""),
-                        ("SY", maitres.wind_param(m, "WindScrollY", 2100), ""), ("WindOn", maitres.wind_param(m, "WindGrass", 2200), "")],
-                       x=-900, y=900)
+                        ("SY", maitres.wind_param(m, "WindScrollY", 2100), ""), ("WindOn", maitres.wind_param(m, "WindGrass", 2200), "")]
+                       + maitres.wake_inputs(m, 2300), x=-900, y=900)
 
     rg.connect_property(wet, "CouleurHumide", unreal.MaterialProperty.MP_BASE_COLOR)
     rg.connect_property(rough, "", unreal.MaterialProperty.MP_ROUGHNESS)

@@ -237,6 +237,50 @@ def vertex_occlusion(m, color):
                      [("C", color, ""), ("V", vertex, ""), ("A", scalar(m, "VertexAO", 0.0, -1000), "")], x=-300, y=-1000)
 
 
+# Souffle des voitures (contrat-souffle.md), même formule que rgw_wake (Wind.gdshaderinc) : poids = feuillage à la hauteur y (écorce : 0),
+# pieds à moins de 60 m de la caméra. Variables attendues : WP0-7, WD0-7 (MPC_RgWind), WakeCount, WakeOn, Time, P, Foot, Cam, y, Leaves, move.
+WAKE_CORE_HLSL = """    float4 WP[8] = {WP0, WP1, WP2, WP3, WP4, WP5, WP6, WP7};
+    float4 WD[8] = {WD0, WD1, WD2, WD3, WD4, WD5, WD6, WD7};
+    float2 total = float2(0.0, 0.0);
+    for (int i = 0; i < 8; i++)
+    {
+        if (i >= (int)(WakeCount + 0.5) || ww <= 0.0) break;
+        float2 n = WD[i].xy;
+        float nl = length(n);
+        if (nl < 1e-3) continue;
+        n /= nl;
+        float v = WD[i].z;
+        float2 rel = foot2 - WP[i].xy * 0.01;
+        float s = -dot(rel, n);
+        float reach = min(v, 40.0);
+        if (s < -2.0 || s > reach) continue;
+        float2 perp = rel - n * dot(rel, n);
+        float l2 = dot(perp, perp);
+        float qv = saturate(v / 70.0);
+        float k = qv * qv * exp(-l2 / 18.0) * (1.0 - saturate(s / max(reach, 1e-3)));
+        float2 lateral = perp / max(sqrt(l2), 1e-3);
+        total += 0.25 * k * ww * (0.6 + 0.4 * sin(6.2831853 * 6.0 * Time + s)) * normalize(0.6 * n + 0.4 * lateral);
+    }
+    float tl = length(total);
+    if (tl > 0.35) total *= 0.35 / tl;
+"""
+WAKE_HLSL = """if (WakeOn > 0.5 && WakeCount > 0.5 && Leaves > 0.5 && distance(Foot.xy, Cam.xy) < 6000.0)
+{
+    float ww = saturate(1.0 - y / 4.0) * saturate(y / 0.3);
+    float2 foot2 = Foot.xy * 0.01;
+""" + WAKE_CORE_HLSL + """    move.xy += total * 100.0;
+}"""
+
+
+def wake_inputs(m, y0):
+    """Entrées de la boucle de souffle : WakeOn, WakeCount, WP0-7 et WD0-7 de MPC_RgWind."""
+    entrees = [("WakeOn", wind_param(m, "WindWake", y0), ""), ("WakeCount", wind_param(m, "WakeCount", y0 + 100), "")]
+    for i in range(8):
+        entrees.append((f"WP{i}", wind_param(m, f"WakeP{i}", y0 + 200 + 100 * i), ""))
+        entrees.append((f"WD{i}", wind_param(m, f"WakeD{i}", y0 + 1000 + 100 * i), ""))
+    return entrees
+
+
 # Tronc (A) et feuilles (contrat-shader.md). Pied = position de l'instance (pivot au pied de l'arbre) ; hauteur monde = TreeHeight · échelle.
 TRONC_HLSL = WIND_HLSL + """float2 foot = Foot.xy * 0.01;
 float2 scroll = float2(SX, SY) * 0.01;
@@ -262,6 +306,17 @@ if (Leaves > 0.5 && Trees > 0.5)
     float amp = fade * q * (0.004 + 0.035 * r) * sin(6.2831853 * 4.0 * Time + dot(P * 0.01, float3(7.1, 5.3, 6.7)));
     move += normalize(N) * amp * 100.0;
 }
+if (Branches > 0.5 && Trees > 0.5)
+{
+    // Branches (contrat-shader.md) : poids = UV2.x, phase = UV2.y ; Unreal inverse le v du glTF à l'import.
+    float bw2 = UV2.x * UV2.x;
+    float fadeB = 1.0 - smoothstep(120.0, 180.0, distance(P, Cam) * 0.01);
+    float kB = fadeB * r * q * bw2;
+    float pB = 1.0 - UV2.y;
+    move.xy += dir * 0.18 * kB * sin(6.2831853 * 1.3 * Time + 6.2831853 * pB + phi) * 100.0;
+    move.z += 0.08 * kB * sin(6.2831853 * 1.7 * Time + 12.566371 * pB + phi) * 100.0;
+}
+""" + WAKE_HLSL + """
 return move;"""
 
 
@@ -279,15 +334,20 @@ def wind_offset(m, leaves):
     rg.connect(axis, "", scaled, "")
     scale = rg.add(m, unreal.MaterialExpressionLength, -900, 900)
     rg.connect(scaled, "", scale, "")
+    uv2 = rg.add(m, unreal.MaterialExpressionTextureCoordinate, -1000, 1000)
+    uv2.set_editor_property("coordinate_index", 1)
     entrees = [("P", position, ""), ("Foot", pivot, ""), ("Scale", scale, ""),
                ("N", rg.add(m, unreal.MaterialExpressionVertexNormalWS, -1000, 600), ""),
                ("Cam", rg.add(m, unreal.MaterialExpressionCameraPositionWS, -1000, 800), ""),
                ("Time", rg.add(m, unreal.MaterialExpressionTime, -1000, 700), ""),
                ("Height", scalar(m, "TreeHeight", 10.0, 1000), ""),
-               ("Leaves", constant(m, 1.0 if leaves else 0.0, 1100), "")]
+               ("Leaves", constant(m, 1.0 if leaves else 0.0, 1100), ""),
+               ("UV2", uv2, "")]
     for nom, parametre, y in (("DX", "WindDirX", 1200), ("DY", "WindDirY", 1300), ("U", "WindU", 1400),
-                              ("SX", "WindScrollX", 1500), ("SY", "WindScrollY", 1600), ("Trees", "WindTrees", 1700)):
+                              ("SX", "WindScrollX", 1500), ("SY", "WindScrollY", 1600), ("Trees", "WindTrees", 1700),
+                              ("Branches", "WindBranches", 1800)):
         entrees.append((nom, wind_param(m, parametre, y), ""))
+    entrees += wake_inputs(m, 1900)
     return rg.custom(m, TRONC_HLSL, FLOAT3, entrees, x=-650, y=500)
 
 

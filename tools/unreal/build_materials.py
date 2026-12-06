@@ -213,7 +213,9 @@ def verify_weather():
 
 
 VENT_PARAMETRES = (("WindDirX", 0.0), ("WindDirY", 0.0), ("WindU", 0.0), ("WindUm", 0.0), ("WindScrollX", 0.0), ("WindScrollY", 0.0),
-                   ("WindTrees", 1.0), ("WindGrass", 1.0))
+                   ("WindTrees", 1.0), ("WindGrass", 1.0), ("WindBranches", 1.0), ("WindWake", 1.0), ("WakeCount", 0.0))
+# Souffle des voitures (contrat-souffle.md) : 8 voitures ; WakeP = position (cm), WakeD = (direction x, direction y, V en m/s).
+SOUFFLE_VECTEURS = tuple(f"Wake{k}{i}" for k in "PD" for i in range(8))
 
 
 def build_wind():
@@ -232,6 +234,13 @@ def build_wind():
         p.set_editor_property("default_value", defaut)
         liste.append(p)
     collection.set_editor_property("scalar_parameters", liste)
+    vecteurs = []
+    for nom in SOUFFLE_VECTEURS:
+        v = unreal.CollectionVectorParameter()
+        v.set_editor_property("parameter_name", nom)
+        v.set_editor_property("default_value", unreal.LinearColor(0, 0, 0, 0))
+        vecteurs.append(v)
+    collection.set_editor_property("vector_parameters", vecteurs)
     unreal.EditorAssetLibrary.save_loaded_asset(collection)
     return True
 
@@ -242,8 +251,9 @@ def verify_wind():
         rg.log("MPC_RgWind erreur : introuvable au rechargement")
         return False
     noms = [str(p.get_editor_property("parameter_name")) for p in collection.get_editor_property("scalar_parameters")]
-    rg.log("MPC_RgWind parametres=" + ",".join(noms))
-    return all(n in noms for n, _ in VENT_PARAMETRES)
+    vecteurs = [str(p.get_editor_property("parameter_name")) for p in collection.get_editor_property("vector_parameters")]
+    rg.log("MPC_RgWind parametres=" + ",".join(noms) + " vecteurs=" + str(len(vecteurs)))
+    return all(n in noms for n, _ in VENT_PARAMETRES) and all(n in vecteurs for n in SOUFFLE_VECTEURS)
 
 
 def type_entree(nom):
