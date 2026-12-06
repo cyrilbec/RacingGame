@@ -63,7 +63,7 @@ public readonly record struct TracksideInstance(string Asset, Vector3 PositionMe
 public static class TracksideLayout
 {
     private const string Library = "trackside";
-    private const float CellMeters = 25f;
+    public const float CellMeters = 25f;
 
     /// <summary>Fin du LOD0 par défaut (m).</summary>
     public static float NearLodMeters => 30f;

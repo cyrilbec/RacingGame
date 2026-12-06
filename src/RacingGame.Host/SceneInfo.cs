@@ -12,6 +12,15 @@ public readonly record struct TracksideInfo(string Asset, Vector3 PositionMeters
 
 public readonly record struct RibbonInfo(int Kind, Vector3[] PointsMeters, float WidthMeters, float Opacity);
 
+/// <summary>
+/// Constantes de placement de l'herbe (copie de la description du cœur) : pavé, rayon, densités, estompage au bord du rayon, pente et
+/// distance à la route, revêtement posé sur l'herbe. <c>CoverProbes</c> : points sondés autour d'une touffe, décalages horizontaux en mètres.
+/// </summary>
+public sealed record GrassInfo(float ChunkMeters, float RadiusMeters, float MarginMeters, float ShadowMeters, float FullDensityMeters,
+    float SparseDensityMeters, float FarDensity, float EdgeStartMeters, float EdgeEndMeters, float EdgeDensity, int PointsPerSide,
+    int BladesPerTuft, int Step, float MinUpNormal, float MaxRoadEdgeMeters, float CoverBelowMeters, float CoverAboveMeters,
+    float CoverMarginMeters, IReadOnlyList<Vector2> CoverProbes);
+
 /// <summary>Description statique de la spéciale, remplie une fois à la composition.</summary>
 public sealed record StageSceneInfo
 {
@@ -21,6 +30,7 @@ public sealed record StageSceneInfo
     public required float ContactShadows { get; init; }
     public required int? ShadowAtlasHaut { get; init; }
     public required IReadOnlyList<UnderpassInfo> Underpasses { get; init; }
+    public required GrassInfo Grass { get; init; }
     public required IReadOnlyList<PlantInfo> Plants { get; init; }
     public required IReadOnlyList<TracksideInfo> Trackside { get; init; }
     public required IReadOnlyList<RibbonInfo> Ribbons { get; init; }
