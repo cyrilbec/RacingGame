@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Runtime.InteropServices;
 using Godot;
 using RacingGame.Host;
 
@@ -19,6 +20,10 @@ internal partial class FfbTelemetryHud : CanvasLayer
     private Label _statistics = null!;
     private Label _command = null!;
     private Label _measuredTorque = null!;
+    private Label _damage = null!;
+    private Label _crush = null!;
+    private DamageView _damageShown;
+    private bool _damageComposed;
     private ForceFeedbackGraph _torqueGraph = null!;
     private ForceFeedbackGraph _outputGraph = null!;
 
@@ -61,6 +66,10 @@ internal partial class FfbTelemetryHud : CanvasLayer
         hub.AddChild(_outputGraph);
         _measuredTorque = new Label { Text = "Couple réel à la base indisponible avec cette sortie." };
         hub.AddChild(_measuredTorque);
+        _damage = new Label { Name = "DamageStatus" };
+        _crush = new Label { Name = "DamageCrush" };
+        hub.AddChild(_damage);
+        hub.AddChild(_crush);
     }
 
     public bool HubVisible => _hub.Visible;
@@ -72,7 +81,20 @@ internal partial class FfbTelemetryHud : CanvasLayer
     public void PresentTelemetry(in FrameView view, HostBuffers buffers)
     {
         if (!_hub.Visible) return;
+        PresentDamage(in view.Damage);
         PresentHistory(in view, buffers);
+    }
+
+    /// <summary>Relevé des dégâts publiés (<c>FrameView.Damage</c>), valeurs brutes ; le texte n'est recomposé que si le bloc a changé.</summary>
+    private void PresentDamage(in DamageView damage)
+    {
+        if (_damageComposed && MemoryMarshal.AsBytes(MemoryMarshal.CreateReadOnlySpan(in damage, 1)).SequenceEqual(MemoryMarshal.AsBytes(MemoryMarshal.CreateReadOnlySpan(in _damageShown, 1)))) return;
+        _damageShown = damage;
+        _damageComposed = true;
+        _damage.Text = $"Dégâts  moteur {damage.EngineDamage01 * 100f:0} %   ·   liquide {damage.CoolantFraction01 * 100f:0} %   ·   crémaillère {damage.RackOffsetRad * (180f / MathF.PI):0.0}°   ·   roues cassées {damage.BrokenWheelMask}   ·   moteur serré {(damage.EngineSeized != 0 ? "oui" : "non")}   ·   voyant {(damage.DamageWarning != 0 ? "oui" : "non")}";
+        System.Text.StringBuilder crush = new("Écrasement (m) ");
+        for (int zone = 0; zone < 10; zone++) crush.Append(' ').Append(' ').Append(damage.CrushMeters[zone].ToString("0.000"));
+        _crush.Text = crush.ToString();
     }
 
     private void PresentHistory(in FrameView view, HostBuffers buffers)
