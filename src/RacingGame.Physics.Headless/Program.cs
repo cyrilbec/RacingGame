@@ -388,6 +388,7 @@ Run("contrat d'hôte : interfaces implémentées (une seule implémentation seal
 Run("contrat d'hôte : aucune exception sans plan (ReadElsewhere et ZeroAllowed)", ContratHoteScenarios.VerifyNoException);
 Run("contrat d'hôte : composition (racine chargée par nom, même identité de type, session ouverte par IHostFactory)", ContratHoteCompositionScenarios.VerifyComposition);
 Run("contrat d'hôte : 0 octet par Tick (session de la fabrique, client factice sur le contrat seul)", ContratHoteCompositionScenarios.VerifyZeroAllocation);
+Run("contrat d'hôte : adaptateur natif (contrat seul, 33 exports, racine NativeAOT)", ContratHoteScenarios.VerifyNative);
 Run("contrat d'hôte : constantes de scène (copies du contrat égales aux valeurs du cœur)", ContratHoteScenarios.VerifyConstants);
 Run("frontière : launcher (aucun jeton interdit, Host seule référence)", FrontiereScenarios.VerifyLauncher);
 Run("frontière : client image seule (aucune lecture de touche hors ControlsHost, aucun réglage, FMOD ni catalogue)", FrontiereScenarios.VerifyImageOnly);

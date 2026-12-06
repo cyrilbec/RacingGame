@@ -47,8 +47,8 @@ internal static class SceneDescriptionJson
 
     private static float[] V(Vector3 v) => [v.X, v.Y, v.Z];
 
-    public static byte[] Stage(StageSceneInfo s) => JsonSerializer.SerializeToUtf8Bytes(new StageSceneJson(Version,
-        s.SurfaceFamilies.ToDictionary(p => p.Key, p => HostSceneDescriptions.FamilyName(p.Value)),
+    public static byte[] Stage(StageSceneInfo s, Func<int, string> familyName) => JsonSerializer.SerializeToUtf8Bytes(new StageSceneJson(Version,
+        s.SurfaceFamilies.ToDictionary(p => p.Key, p => familyName(p.Value)),
         new LookJson(s.Exposure, s.SsaoIntensity, s.ContactShadows, s.ShadowAtlasHaut),
         [.. s.Underpasses.Select(u => new UnderpassJson(u.Station, V(u.CenterMeters), V(u.Forward), u.LengthMeters, u.WidthMeters, u.CeilingMeters,
             u.SkewMeters, u.Ambient))],

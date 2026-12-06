@@ -183,6 +183,22 @@ internal static class ContratHoteScenarios
         Require(failures.Count == 0, $"{failures.Count} exception(s) sans plan : {string.Join(", ", failures.Take(20))}");
     }
 
+    /// <summary>Adaptateur natif : ne référence que le contrat (et la BCL), garde ses 33 exports rg_*, et la racine native seule le relie à l'hôte.</summary>
+    public static void VerifyNative()
+    {
+        Assembly native = typeof(RacingGame.Host.Native.NativeHostFactory).Assembly;
+        string[] referenced = native.GetReferencedAssemblies().Select(a => a.Name ?? "").Where(n => n.StartsWith("RacingGame.", StringComparison.Ordinal)).ToArray();
+        Require(referenced.All(n => n == ContractName), $"l'adaptateur référence {string.Join(",", referenced)} au lieu du seul contrat");
+        string[] exports = SafeTypes(native).SelectMany(t => t.GetMethods(BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic))
+            .Select(m => m.GetCustomAttribute<System.Runtime.InteropServices.UnmanagedCallersOnlyAttribute>()?.EntryPoint)
+            .Where(e => e is not null).Select(e => e!).Order(StringComparer.Ordinal).ToArray();
+        Require(exports.Length == 33 && exports.All(e => e.StartsWith("rg_", StringComparison.Ordinal)) && exports.Distinct().Count() == exports.Length,
+            $"{exports.Length} export(s) rg_* (33 attendus)");
+        string root = File.ReadAllText(Path.Combine(SourceRoot(), "RacingGame.Composition.Native", "RacingGame.Composition.Native.csproj"));
+        Require(root.Contains("TrimmerRootAssembly Include=\"RacingGame.Host.Native\"", StringComparison.Ordinal) && root.Contains("<PublishAot>true</PublishAot>", StringComparison.Ordinal),
+            "la racine native doit publier en NativeAOT et garder les exports de l'adaptateur");
+    }
+
     public static void VerifyConstants()
     {
         // Les constantes du contrat sont des copies des valeurs du cœur : toute dérive échoue ici.

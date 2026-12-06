@@ -43,6 +43,13 @@ internal sealed class PresentationServices : IPresentationServices
 
     public float ScatterUnit(int x, int z, int salt) => SceneRules.Unit(x, z, salt);
 
+    public Vector3 ToEngineDirection(HostEngine engine, Vector3 iso) => new RacingGame.Frontend.EngineCoordinates(engine switch
+    {
+        HostEngine.Unreal => RacingGame.Frontend.EngineAxes.Unreal,
+        HostEngine.Unity => RacingGame.Frontend.EngineAxes.Unity,
+        _ => RacingGame.Frontend.EngineAxes.Godot,
+    }).Direction(iso);
+
     public Vector3 ToGodotPosition(Vector3 iso) => HostCoordinates.ToGodotPosition(iso);
 
     public Vector3 ToIsoPosition(Vector3 godot) => HostCoordinates.ToIsoPosition(godot);

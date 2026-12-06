@@ -94,7 +94,7 @@ internal static unsafe partial class NativeHostScenarios
         o.ReplayPath = s.Of(replayPath);
         o.OfflineStep = 1;
         VirtualClock clock = new();
-        NativeHost.Injection = (options => options with { LoopOptions = new(HighPriority: false, Clock: clock) }, clock);
+        NativeHost.Injection = (new HostFactory { Configure = options => options with { LoopOptions = new(HighPriority: false, Clock: clock) } }, clock);
         int code;
         nint handle;
         try { code = CreateHost(&o, out handle); }

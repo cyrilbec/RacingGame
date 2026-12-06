@@ -8,6 +8,7 @@ public sealed class HostComposer : IHostFactory
     public IHostReplays Replays => _factory.Replays;
     public IHostUserData UserData => _factory.UserData;
     public IPresentationServices Presentation => _factory.Presentation;
+    public IHostDescriptions Descriptions => _factory.Descriptions;
 
     public IHostServices Open(in HostLaunch launch) => _factory.Open(in launch);
 }

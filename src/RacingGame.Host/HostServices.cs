@@ -10,8 +10,12 @@ public sealed class HostFactory : IHostFactory
     public IHostReplays Replays => _replays;
     public IHostUserData UserData => _userData;
     public IPresentationServices Presentation => _presentation;
+    public IHostDescriptions Descriptions { get; } = new HostDescriptions();
 
-    public IHostServices Open(in HostLaunch launch) => new HostServices(launch);
+    /// <summary>Vérification : retouche des options de chaque partie créée par les services ouverts ; nulle en jeu.</summary>
+    internal Func<HostOptions, HostOptions>? Configure { get; init; }
+
+    public IHostServices Open(in HostLaunch launch) => new HostServices(launch, Configure);
 }
 
 /// <summary>Services d'un processus : crée des parties (<see cref="GameHost"/>), donne les réglages et les catalogues. Mince : délègue aux classes de l'hôte.</summary>
@@ -23,9 +27,12 @@ internal sealed class HostServices : IHostServices
     private HostSettings? _settings;
     private GameHost? _last;
 
-    internal HostServices(in HostLaunch launch)
+    private readonly Func<HostOptions, HostOptions>? _configure;
+
+    internal HostServices(in HostLaunch launch, Func<HostOptions, HostOptions>? configure = null)
     {
         _launch = launch;
+        _configure = configure;
         _content = HostOptionsMapping.ContentOf(in launch);
     }
 
@@ -39,7 +46,7 @@ internal sealed class HostServices : IHostServices
             WiperGeometryProvider = callbacks.WiperGeometry is { } wipers ? wipers.Invoke : null,
             HoodMountProvider = callbacks.HoodMount is { } hood ? hood.Invoke : null,
         };
-        GameHost host = GameHost.Create(options);
+        GameHost host = GameHost.Create(_configure is null ? options : _configure(options));
         try
         {
             host.Compose();

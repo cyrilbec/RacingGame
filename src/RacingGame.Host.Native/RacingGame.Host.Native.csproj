@@ -9,7 +9,9 @@
   </PropertyGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="RacingGame.Physics.Headless" />
+    <InternalsVisibleTo Include="RacingGame.Composition.Native" />
   </ItemGroup>
   <ItemGroup>
-    <ProjectReference Include="..\RacingGame.Host\RacingGame.Host.csproj" />  </ItemGroup>
+    <ProjectReference Include="..\RacingGame.Host.Contract\RacingGame.Host.Contract.csproj" />
+  </ItemGroup>
 </Project>

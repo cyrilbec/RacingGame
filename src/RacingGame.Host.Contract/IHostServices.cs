@@ -26,6 +26,21 @@ public interface IHostFactory
     IHostReplays Replays { get; }
     IHostUserData UserData { get; }
     IPresentationServices Presentation { get; }
+    /// <summary>Descriptions statiques et diagnostics, sans partie.</summary>
+    IHostDescriptions Descriptions { get; }
+}
+
+/// <summary>Description statique d'une spéciale ou d'un véhicule lue sans partie, et empreinte du solveur (exports de description, outils).</summary>
+public interface IHostDescriptions
+{
+    /// <exception cref="InvalidDataException">Contenu illisible.</exception>
+    StageSceneInfo Stage(IContentSource content, string stageId);
+    /// <exception cref="InvalidDataException">Contenu illisible.</exception>
+    VehicleSceneInfo Vehicle(IContentSource content, string vehicleId);
+    /// <summary>Nom de la famille de matériaux (minuscules, sans accent) ; ce que lit <c>materials_look.json</c>.</summary>
+    string FamilyName(int family);
+    /// <summary>Empreinte du solveur : session sans adversaire ni audio avancée de <paramref name="steps"/> pas sous un pilote scripté.</summary>
+    ulong SolverHash(IContentSource content, string vehicleId, string stageId, int steps);
 }
 
 /// <summary>Services de l'hôte ouverts pour un processus : parties, réglages, catalogues.</summary>

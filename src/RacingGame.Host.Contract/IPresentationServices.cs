@@ -150,6 +150,8 @@ public interface IPresentationServices
     /// <summary>Tirage stable dans [0, 1[ attaché à une cellule (herbe, gomme) ; appelé par cellule au chargement, sans allocation.</summary>
     float ScatterUnit(int x, int z, int salt);
     /// <summary>Conversion ISO 8855 vers le repère du moteur Godot (positions et rotations).</summary>
+    /// <summary>Direction ISO 8855 exprimée dans le repère du moteur donné (sans échelle).</summary>
+    Vector3 ToEngineDirection(HostEngine engine, Vector3 iso);
     Vector3 ToGodotPosition(Vector3 iso);
     Vector3 ToIsoPosition(Vector3 godot);
     Quaternion ToGodotRotation(Quaternion iso);

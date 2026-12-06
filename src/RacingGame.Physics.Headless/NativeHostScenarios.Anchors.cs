@@ -87,7 +87,7 @@ internal static unsafe partial class NativeHostScenarios
                 *(float*)(block + 84) = .05f;
             }
 
-            GameHost host = Exports.Resolve(handle).Host;
+            GameHost host = Exports.Resolve(handle).Host as GameHost ?? throw new InvalidCastException();
             Fill(AnchorsSize, 3);
             Require(setAnchors(handle, block) == 0, $"rg_host_set_anchors : {LastError()}");
             Require(host.Anchors == new CameraAnchors(hood, interior, rear), $"ancrages {host.Anchors}");
