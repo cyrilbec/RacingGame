@@ -1,6 +1,6 @@
 ---
 name: fusionner
-description: Fusionne la branche de travail courante dans main, pousse main vers racinggame-github, puis met à jour la branche main locale si elle existe. Usage : /fusionner [<branche>].
+description: Fusionne la branche du worktree de la session Claude Code en cours dans main, pousse main vers racinggame-github, puis met à jour la branche main locale si elle existe. Usage : /fusionner [<chantier>|<branche>|<chemin>].
 disable-model-invocation: true
 ---
 
@@ -8,7 +8,14 @@ disable-model-invocation: true
 
 Déclenché par l'utilisateur seulement : la commande vaut autorisation de fusionner et de pousser `main` vers `racinggame-github`, rien d'autre (ni autre branche, ni `--force`, ni suppression distante).
 
-Branche source : l'argument, sinon la branche courante (`git branch --show-current`). `main` ou HEAD détaché : s'arrêter et le dire.
+Source, même logique que `/ouvrir-vscode` :
+
+1. Argument absent : le worktree de la session courante (racine git du dossier de travail). Si la session tourne dans le dépôt principal alors qu'un worktree `feature/<chantier>` est actif, prendre celui-ci, et le dire.
+2. Argument `<chantier>` (ex. `vent-vegetation`) : la branche `feature/<chantier>` et son worktree `C:\Projets\RacingGame-<chantier>` (`git worktree list`).
+3. Argument `<branche>` ou `<chemin>` : celui donné.
+4. Aucun candidat, ou plusieurs : demander lequel, avec la liste de `git worktree list`.
+
+Branche source `main` ou HEAD détaché : s'arrêter et le dire.
 
 ## 1. Préparer la source
 
