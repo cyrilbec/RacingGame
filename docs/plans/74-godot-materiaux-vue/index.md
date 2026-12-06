@@ -32,7 +32,8 @@ Objectif : Godot et Unreal lisent les mêmes rôles et valeurs de matériaux par
 - [contrat-preuves.md](contrat-preuves.md) : preuves par critère et « Essai final ».
 
 ## Acquis
-- Prompt 01 : inventaire mesuré : P 11 (lots 03 et 04), V 12 (lots 05 et 06), R 1 (), D 3, O 2 ; noms de nœuds avec  : décision de test du nom du GLB ou assaini.
+
+- Prompt 01 : inventaire mesuré : P 11 (lots 03 et 04), V 12 (lots 05 et 06), R 1 (`vegetation.haut`), D 3, O 2 ; nœuds nommés avec `.` : le client teste le nom du GLB ou sa forme assainie.
 
 ## Prompts
 
