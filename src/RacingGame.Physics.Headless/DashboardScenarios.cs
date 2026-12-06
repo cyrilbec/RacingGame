@@ -385,7 +385,7 @@ internal static class DashboardScenarios
             maxJump = MathF.Max(maxJump, MathF.Abs(torque - last));
             last = torque;
         }
-        Require(maxJump < 25f && peak <= specs.EngineTorqueCurveNm.Max(point => point.TorqueNm) * (665f / 490f), $"Retour de puissance trop brutal : saut {maxJump:F1} N·m, pic {peak:F0} N·m.");
+        Require(maxJump < 25f && peak <= specs.EngineTorqueCurveNm!.Max(point => point.TorqueNm) * (665f / 490f), $"Retour de puissance trop brutal : saut {maxJump:F1} N·m, pic {peak:F0} N·m.");
         Require(limited.ReadTelemetry().PitLimiterThrottleCap > 0.99f, "Le plafond de papillon doit revenir à 1 après la désactivation.");
 
         // Neutral for a car that does not configure it, or that does not engage it.

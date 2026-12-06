@@ -374,7 +374,7 @@ public partial class RacingGameRoot : Node3D
 
         ref readonly DashboardView dashboard = ref _view.Dashboard;
         car.PresentDashboard(in dashboard, Time.GetTicksUsec() / 1e6);
-        _hud.PresentFuel(in dashboard, host.Info.Vehicle.Dynamics.FuelDensityKgPerLiter);
+        _hud?.PresentFuel(in dashboard, host.Info.Vehicle.Dynamics.FuelDensityKgPerLiter);
         ref readonly TyresView tyres = ref _view.Tyres;
         car.PresentDisplay(new DashboardScreenData(dashboard, _view.Stage,
             (tyres.Presence & 1) != 0 ? tyres.TemperatureC : null, (tyres.Presence & (1 << 1)) != 0 ? tyres.PressureBar : null,

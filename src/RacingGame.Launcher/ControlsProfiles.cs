@@ -10,7 +10,7 @@ internal sealed class ControlsProfiles : UserControl
     private readonly HostControls _controls;
     private readonly Action<HostControlsResult> _report;
     private readonly ListBox _list = new() { MaxHeight = 240 };
-    private readonly TextBox _name = new() { Width = 260, Watermark = "Nom du profil" };
+    private readonly TextBox _name = new() { Width = 260, PlaceholderText = "Nom du profil" };
     private IReadOnlyList<HostProfileInfo> _profiles = [];
     private long _revision = -1;
     private bool _updating;
