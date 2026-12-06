@@ -50,19 +50,19 @@ def sample_surface(tris, area, count, rng):
     return t[:, 0] + r1[:, None] * (t[:, 1] - t[:, 0]) + r2[:, None] * (t[:, 2] - t[:, 0])
 
 
-def pit_triangles(glb, frames):
+def pit_triangles(glb, frames, material=PIT_MATERIAL, stations=PIT_STATIONS):
     """Triangles plats du béton des stands, hors de la route (stations de la voie des stands)."""
     found = []
     for index in glb.mesh_nodes:
-        for material, tris, _ in glb.parts(index, with_uv=True):
-            if material == PIT_MATERIAL and len(tris):
+        for name, tris, _ in glb.parts(index, with_uv=True):
+            if name == material and len(tris):
                 found.append(tris.astype(np.float64))
     tris = np.concatenate(found)
     normal = np.cross(tris[:, 1] - tris[:, 0], tris[:, 2] - tris[:, 0])
     area = 0.5 * np.linalg.norm(normal, axis=1)
     station, offset, _ = project(tris.mean(axis=1), frames)
     keep = (area > 1e-6) & (normal[:, 2] > 1.4 * area) & (np.abs(offset) > frames.half_width + PIT_MARGIN) & (np.abs(offset) < 60)
-    keep &= np.any([(station >= a) & (station <= b) for a, b in PIT_STATIONS], axis=0)
+    keep &= np.any([(station >= a) & (station <= b) for a, b in stations], axis=0)
     return tris[keep], area[keep]
 
 

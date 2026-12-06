@@ -98,10 +98,13 @@ Le prompt 08 écrit `artifacts/ac-validation/<id>/essai-final.md` dans le worktr
 
 **Réussi** (l'utilisateur le dit) :
 
-1. dans le worktree : `./tools/content/store-stage.ps1 -Stage <id>` (seul moment du rangement) ;
-2. compléter la ligne du circuit dans l'historique d'`ameliorations.md`, commit ;
-3. dépôt principal sur `main` à jour et propre : `git merge --no-ff feature/import-<id>`, `git push racinggame-github main` ;
-4. `./tools/content/sync-assets.ps1 -Check`, import Godot du dépôt principal (console, `--headless --import`), `git worktree remove`.
+1. dans le worktree, après un import Godot à jour (`--headless --import`, qui extrait des textures à la racine du circuit) : `./tools/content/store-stage.ps1 -Stage <id>` (seul moment du rangement : GLB et textures `*.png`/`*.jpg` du circuit et de `materials/` vont dans le magasin `RacingGame-ressources`, au même chemin relatif) ;
+2. dans le worktree, committer tout ce que git suit dans `content/stages/<id>/` (`stage.json`, `route.json`, `terrain.bin`, `obstacles.json`, `attribution.json`, `rubber.bin`, `water.bin`, `far_height.bin`, `materials*.json`, `road_materials.json`, `vegetation.json`, `*.import`) et la recette `tools/content/assetto_corsa/recipes/<id>.json` ; `git status --short` doit être propre, sans fichier lourd non suivi hors du magasin ;
+3. compléter la ligne du circuit dans l'historique d'`ameliorations.md`, commit ;
+4. dépôt principal sur `main` à jour et propre : `git merge --no-ff feature/import-<id>`, `git push racinggame-github main` ;
+5. placer les fichiers lourds dans le `content/` du dépôt principal : `./tools/content/sync-assets.ps1` (les hooks de fusion le font aussi, mais le lancer explicitement) puis `./tools/content/link-content.ps1` (jonctions Godot) ;
+6. contrôler que le circuit est complet dans `content/stages/<id>/` du dépôt principal : le GLB, chaque texture référencée et les fichiers suivis sont présents (`Test-Path`, liste comparée à celle du worktree) ; `./tools/content/sync-assets.ps1 -Check` sans écart ; import Godot du dépôt principal (console, `--headless --import`) ; si l'import modifie des `.import`, les committer sur `main` et pousser ; si de nouvelles textures sont extraites, relancer `store-stage.ps1 -Stage <id>` depuis le dépôt principal puis `sync-assets.ps1 -Check` ;
+7. seulement alors : `git worktree remove ../RacingGame-import-<id>` et suppression de la branche locale `feature/import-<id>` fusionnée. Un contrôle en échec : ne pas retirer le worktree, le signaler.
 
 **Défauts signalés** (y compris de finition : sol, mur, végétation, horizon) : un sous-agent (`sonnet`, high) traite chacun dans cet ordre : trouver la porte qui aurait dû l'attraper ; la créer ou la durcir jusqu'à ce qu'elle échoue (rouge) ; corriger (vert) ; entrée dans `retours.md` ; colonne « Défauts trouvés par l'utilisateur ». Puis prompts 06 et 08 à nouveau (et le chantier de finition concerné), et retour à l'étape 6.
 
