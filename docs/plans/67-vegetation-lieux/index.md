@@ -23,6 +23,7 @@ Objectif : la végétation de Long Beach (Californie) et de Road Atlanta (Géorg
 
 ## Acquis
 
+- Prompt 05 : jacaranda construit (seed 7, 3 variantes dans le budget, hauteur 10,4 à 12,6 m, couronne 6,1 à 6,5 m). Non commité : 10 textures sans .import, à importer au prompt 17. Essai en jeu à faire.
 - Prompt 02 : photos Commons (CC) dans RacingGame-ressources/references/arbres/{loblolly_pine,tulip_poplar,sweetgum,hickory} avec SOURCES.md. Aucune photo datée de Géorgie ; hickory sans feuillage (Commons 429), à compléter au prompt 10 si besoin.
 - Prompt 04 : ficus construit (seed 17, 3 variantes dans le budget, hauteur 13,4 à 15,0 m, couronne 8,9 à 10,1 m). Non commité. Une seule photo de référence regardée : la morphologie vient des repères du prompt, à juger en jeu. `_fit_hexagon` peut échouer selon la graine.
 - Prompt 06 : eucalyptus construit (seed 31, 3 variantes, budgets 12000/3500/800 respectés de peu). Non commité : GLB et .import à collecter au prompt 17. Essai en jeu à faire.
@@ -41,7 +42,7 @@ Objectif : la végétation de Long Beach (Californie) et de Road Atlanta (Géorg
 - [Prompt 12 — Outils : contrôle de la flore et remplacement](prompt-12.md) — Fait — dépend de 11, 16 — vague 2, parallélisable
 - [Prompt 03 — Palmier des Canaries](prompt-03.md) — Fait — dépend de 01, 16 — vague 2, parallélisable
 - [Prompt 04 — Ficus](prompt-04.md) — Fait — dépend de 01, 16 — vague 2, parallélisable — essai en jeu
-- [Prompt 05 — Jacaranda](prompt-05.md) — À faire — dépend de 01, 16 — vague 2, parallélisable — essai en jeu
+- [Prompt 05 — Jacaranda](prompt-05.md) — Fait — dépend de 01, 16 — vague 2, parallélisable — essai en jeu
 - [Prompt 06 — Eucalyptus](prompt-06.md) — Fait — dépend de 01, 16 — vague 2, parallélisable — essai en jeu
 - [Prompt 07 — Pin à encens](prompt-07.md) — À faire — dépend de 02, 16 — vague 2, parallélisable
 - [Prompt 08 — Tulipier de Virginie](prompt-08.md) — À faire — dépend de 02, 16 — vague 2, parallélisable — essai en jeu
