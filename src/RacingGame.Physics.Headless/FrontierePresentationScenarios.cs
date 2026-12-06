@@ -243,7 +243,7 @@ internal static class FrontierePresentationScenarios
             v[0].Stage.State = 1; v[0].Stage.ElapsedSeconds = 65.43; v[0].Stage.Progress01 = 0.42f; v[0].Stage.CheckpointsPassed = 3; v[0].Stage.CheckpointCount = 8;
         });
         c.Text(hud.Speed.Text(), "100 km/h", "Speed"); c.Text(hud.Rpm.Text(), "RPM  7234", "Rpm"); c.Text(hud.Gear.Text(), "GEAR  3", "Gear");
-        c.Text(hud.Stage.Text(), "CHRONO  01:05.43  •  42%  •  3/8 CP", "Stage (ligne de 42 octets : tronquée à 31)", 64);
+        c.Text(hud.Stage.Text(), "CHRONO  01:05.43  •  42%  •  3/8 CP", "Stage (ligne de 42 octets : tronquée à capacityBytes)", 64);
 
         c.Case("marche arrière, arrivée");
         hud = Run(v =>

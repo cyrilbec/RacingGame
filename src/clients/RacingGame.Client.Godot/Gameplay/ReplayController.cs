@@ -19,6 +19,7 @@ internal partial class ReplayController : CanvasLayer
     private readonly ReplayPlayback _playback;
     private ReplayView _status = new() { TimeScale = 1d };
     private HudView _hud;
+    private bool _hasFrame;
     private Label _statusLabel = null!;
     private Label _warning = null!;
     private Label _endLabel = null!;
@@ -109,7 +110,7 @@ internal partial class ReplayController : CanvasLayer
     /// </summary>
     public void Present(in FrameView view)
     {
-        if (view.Version != 0 && view.Replay.Active != 0) { _status = view.Replay; _hud = view.Hud; }
+        if (view.Version != 0 && view.Replay.Active != 0) { _status = view.Replay; _hud = view.Hud; _hasFrame = true; }
         Refresh();
     }
 
@@ -131,7 +132,8 @@ internal partial class ReplayController : CanvasLayer
     {
         if (_statusLabel is null) return;
         _statusLabel.Text = _hud.ReplayStatus.Text();
-        _warning.Text = _hud.ReplayWarning.Text();
+        // Avant la première trame publiée par l'hôte (la boucle physique n'a pas encore produit de pas), le verdict vient du fichier.
+        _warning.Text = _hasFrame ? _hud.ReplayWarning.Text() : _playback.Info.VerdictMessage;
         _helpLabel.Text = _hud.ReplayHelp.Text();
         bool ended = _hud.ReplayEnded != 0;
         _endLabel.Visible = ended;
