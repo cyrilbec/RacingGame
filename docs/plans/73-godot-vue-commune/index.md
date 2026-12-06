@@ -18,7 +18,7 @@ Objectif : Godot et Unreal lisent la même vue (`FrameView`, `SessionInfo`, comm
 
 ## Campagne 68-72 (précisions du 6 décembre 2026)
 
-- Ordre : 68 et 69 en parallèle (fichiers distincts), 68 intégré le premier ; 70 après 68 ; 71 après 69 et 70 ; 73 après 71 ; 74, 75 et 76 après 71 et 73 ; 72 en dernier, après 71, 73, 74, 75 et 76 (il contrôle les règles en double dans Unreal et Python).
+- Ordre : 68 et 69 en parallèle (fichiers distincts), 68 intégré le premier ; 70 après 68 ; 71 après 69 et 70 ; 73 après 71 ; 74, 75 et 76 après 71 et 73 ; 77 après 71, 73, 74, 75 et 76 ; 72 en dernier, après 71, 73, 74, 75, 76 et 77 (il contrôle les règles en double dans Unreal et Python).
 - Versions d'API réservées, non réattribuables : v14 plan 68, v15 plan 69, v16 plan 71 ; les plans 70, 72 et 73 n'en changent pas.
 - « Branche de campagne » : la branche d'intégration où les plans 68 à 73 s'intègrent (pas `main`). Tout préalable « rebase » vise elle ; la condition de version (`RG_API_VERSION` 16) se vérifie sur elle.
 - Hors périmètre : FMOD Studio sous Unreal, shaders communs, rendu hors ligne de rejeu sous Godot.

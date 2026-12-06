@@ -16,7 +16,7 @@ Objectif : contrôles qui empêchent une règle de revenir dans Unreal ou l'impo
 
 ## Campagne 68-72 (précisions du 6 décembre 2026)
 
-- Ordre : 68 et 69 en parallèle (fichiers distincts), 68 intégré le premier ; 70 après 68 ; 71 après 69 et 70 ; 73 après 71 ; 74, 75 et 76 après 71 et 73 ; 72 en dernier, après 71, 73, 74, 75 et 76.
+- Ordre : 68 et 69 en parallèle (fichiers distincts), 68 intégré le premier ; 70 après 68 ; 71 après 69 et 70 ; 73 après 71 ; 74, 75 et 76 après 71 et 73 ; 77 après 71, 73, 74, 75 et 76 ; 72 en dernier, après 71, 73, 74, 75, 76 et 77 (ses scénarios « frontière » acceptent le contrat comme seule référence ; tools/reference_client/ est dans ses jetons interdits).
 - Versions d'API réservées, non réattribuables : v14 plan 68, v15 plan 69, v16 plan 71 ; le plan 70 n'en change pas.
 - « Branche de campagne » : la branche d'intégration où les plans 68 à 72 s'intègrent (pas `main`). Tout préalable « rebase » vise elle ; la condition de version (`RG_API_VERSION`, `FrameView.CurrentVersion`) se vérifie sur elle.
 - Une seule instance d'Unreal à la fois dans toute la campagne : les prompts Unreal des plans 69, 70 et 71 ne tournent jamais en parallèle entre eux.

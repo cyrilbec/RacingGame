@@ -18,7 +18,7 @@ Objectif : prouver qu'un troisième moteur se branche sans toucher à l'hôte : 
 
 ## Campagne 68-72 (précisions du 6 décembre 2026)
 
-- Ordre : 68 et 69 en parallèle (fichiers distincts), 68 intégré le premier ; 70 après 68 ; 71 après 69 et 70 ; 73 après 71 ; 74 et 75 après 73 ; 76 après 71 et 73 (idéalement 74 et 75) ; 72 en dernier (il contrôle aussi le client de référence).
+- Ordre : 68 et 69 en parallèle (fichiers distincts), 68 intégré le premier ; 70 après 68 ; 71 après 69 et 70 ; 73 après 71 ; 74 et 75 après 73 ; 76 après 71 et 73 (idéalement 74 et 75) ; 77 après 76 ; 72 en dernier (il contrôle aussi le client de référence).
 - Versions d'API réservées, non réattribuables : v14 plan 68, v15 plan 69, v16 plan 71 ; les plans 70, 72 et 73 n'en changent pas. Le plan 76 n'en réserve pas d'avance : s'il ajoute un champ, il prend la suivante libre (v17 attendue, à vérifier sur la branche) une seule fois.
 - « Branche de campagne » : la branche d'intégration où les plans 68 à 76 s'intègrent (pas `main`). Tout préalable « rebase » vise elle ; la condition de version (`RG_API_VERSION`, `FrameView.CurrentVersion`) se vérifie sur elle.
 - Hors périmètre : FMOD Studio sous Unreal, shaders communs, rendu hors ligne de rejeu sous Godot.
