@@ -14,3 +14,4 @@ Lu par les prompts 01, 02 et 08 à 10. Nouvelles sous-vues en fin de `FrameView`
 
 - Zéro allocation par `Tick` ; « client factice » et « adversaires » vérifient 0 octet.
 - Versions : `FrameView.CurrentVersion` 11 → 12, `RG_API_VERSION` 15 → 16, en-tête régénéré, attentes de version mises à jour (`NativeHostScenarios.Api2.cs`, `RoadApiTest.cpp`).
+- Complément ultérieur (FrameView 13, API 17) : [contrat-complement.md](contrat-complement.md).

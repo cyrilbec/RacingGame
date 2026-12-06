@@ -10,7 +10,7 @@ namespace RacingGame.Host.Native;
 /// </summary>
 internal static unsafe partial class Exports
 {
-    internal const int ApiVersionValue = 15;
+    internal const int ApiVersionValue = 17;
 
     [UnmanagedCallersOnly(EntryPoint = "rg_api_version", CallConvs = [typeof(CallConvCdecl)])]
     internal static int ApiVersion() => ApiVersionValue;
@@ -332,14 +332,25 @@ internal static unsafe partial class Exports
         try
         {
             NativeHost host = Resolve(handle);
-            if (kind is < 0 or > 1) return ExportErrors.Fail(ExportErrors.Argument, $"kind {kind} inconnu.");
-            StageInfo stage = host.Host.Info.Stage;
-            bool rubber = kind == 0;
-            if ((rubber ? stage.RubberTexture : stage.WaterTexture) is not { } texture) return 0;
-            int size = texture.Width * texture.Height * (texture.Format == HostTextureFormat.Rgb8 ? 3 : 1);
+            if (kind is < 0 or > 3) return ExportErrors.Fail(ExportErrors.Argument, $"kind {kind} inconnu.");
+            ReadOnlySpan<byte> source;
+            int size;
+            if (kind >= 2)
+            {
+                // Herbe écrasée (2) et ornières (3) : RGBA8 de HostBuffers.GroundFieldTexels².
+                source = kind == 2 ? host.Host.Buffers.GrassDamage : host.Host.Buffers.SoilRuts;
+                size = source.Length;
+            }
+            else
+            {
+                StageInfo stage = host.Host.Info.Stage;
+                bool rubber = kind == 0;
+                if ((rubber ? stage.RubberTexture : stage.WaterTexture) is not { } texture) return 0;
+                size = texture.Width * texture.Height * (texture.Format == HostTextureFormat.Rgb8 ? 3 : 1);
+                source = rubber ? host.Host.Buffers.RubberTexture : host.Host.Buffers.WaterTexture;
+            }
             if (destination == null && capacity == 0) return size;
             if (destination == null || capacity < size) return ExportErrors.Fail(ExportErrors.Argument, $"destination nulle ou capacité {capacity} inférieure à {size}.");
-            ReadOnlySpan<byte> source = rubber ? host.Host.Buffers.RubberTexture : host.Host.Buffers.WaterTexture;
             source[..size].CopyTo(new Span<byte>(destination, capacity));
             return size;
         }
