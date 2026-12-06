@@ -5,7 +5,7 @@ namespace RacingGame.Host;
 /// réglages, rejeu) et messages du cockpit, dans l'ordre de production. Les durées d'affichage restent dans le client. Tampon fixe :
 /// au-delà de <see cref="Capacity"/> événements non lus, le plus ancien est perdu. Thread du moteur uniquement ; aucune allocation.
 /// </summary>
-public sealed class HostEvents
+public sealed class HostEvents : IHostEvents
 {
     public const int Capacity = 64;
 

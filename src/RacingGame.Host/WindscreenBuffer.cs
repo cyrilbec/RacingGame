@@ -10,7 +10,7 @@ namespace RacingGame.Host;
 /// présentation (comme <c>WindscreenRain</c> du client Godot) et publie les gouttes et le film. Existe après
 /// <see cref="HostCommands.SetWindscreen"/> ; aucune allocation par image.
 /// </summary>
-public sealed class WindscreenBuffer
+public sealed class WindscreenBuffer : IWindscreenBuffer
 {
     private const int MaxBlades = 4;
     private const double DryVolumeM3 = 1e-9;

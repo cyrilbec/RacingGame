@@ -18,7 +18,7 @@ namespace RacingGame.Host;
 /// données, <see cref="Compose"/> assemble la session, <see cref="Start"/> lance les threads, <see cref="Tick"/> remplit l'image,
 /// <see cref="Dispose"/> arrête tout. Tous les appels sauf ceux de la boucle viennent du thread du moteur ; aucun verrou ici.
 /// </summary>
-public sealed partial class GameHost : IDisposable
+public sealed partial class GameHost : IGameSession
 {
     private const int StopTimeoutSeconds = 2;
 
@@ -187,10 +187,13 @@ public sealed partial class GameHost : IDisposable
     }
 
     public HostBuffers Buffers => _buffers;
+    IHostBuffers IGameSession.Buffers => _buffers;
     /// <summary>Entrées ponctuelles du client (actions, caméra, rejeu, fenêtre).</summary>
     public HostCommands Commands => _commands;
+    IHostCommands IGameSession.Commands => _commands;
     /// <summary>File des événements vers le client (actions sortantes, avis, messages de cockpit).</summary>
     public HostEvents Events => _events;
+    IHostEvents IGameSession.Events => _events;
     /// <summary>Profils, commandes et retour de force ; valable après <see cref="Compose"/>.</summary>
     internal ControlsService Controls => _controls ?? throw new InvalidOperationException("Call Compose or Start first.");
     /// <summary>Réglages et menus (véhicule chargé, météo, gomme) ; valable après <see cref="Compose"/>.</summary>
@@ -224,7 +227,11 @@ public sealed partial class GameHost : IDisposable
     /// Fixture de la scène tools/godot/verify_rubber_overlay.gd : peint la grille de gomme (gomme, billes, débris par décalage latéral en m),
     /// publie l'instantané et rend la texture repliée telle que la reçoit le client. Null sans état de gomme.
     /// </summary>
-    public RubberFixture? PaintRubberFixture(Func<float, (float Rubber, float Marbles, float Debris)> byLateralOffset)
+    public RubberFixture? PaintRubberFixture(Func<float, (float Rubber, float Marbles, float Debris)> byLateralOffset) =>
+        PaintRubberFixture(offset => { (float r, float m, float d) = byLateralOffset(offset); return new RubberSample(r, m, d); });
+
+    /// <inheritdoc cref="IGameSession.PaintRubberFixture"/>
+    public RubberFixture? PaintRubberFixture(RubberByLateralOffset byLateralOffset)
     {
         if (Composed.Rubber is not { } state) return null;
         RubberGrid grid = state.Grid;
@@ -233,7 +240,10 @@ public sealed partial class GameHost : IDisposable
             {
                 float offset = -grid.HalfWidthMeters + 2 * grid.HalfWidthMeters * l / (grid.LateralCells - 1);
                 int i = s * grid.LateralCells + l;
-                (grid.Rubber[i], grid.Marbles[i], grid.Debris[i]) = byLateralOffset(offset);
+                {
+                RubberSample sample = byLateralOffset(offset);
+                (grid.Rubber[i], grid.Marbles[i], grid.Debris[i]) = (sample.Rubber, sample.Marbles, sample.Debris);
+            }
             }
         state.RefreshDebrisPresence();
         state.PublishIfDue(0);
@@ -377,6 +387,7 @@ public sealed partial class GameHost : IDisposable
 
     /// <summary>Périphériques simulés (API de vérification) ; null sans <see cref="HostOptions.SimulatedControls"/>.</summary>
     public HostSimulatedControls? SimulatedControls => _simulated;
+    IHostSimulatedControls? IGameSession.SimulatedControls => _simulated;
     private HostSimulatedControls? _simulated;
 
     private System.Runtime.GCLatencyMode _previousLatencyMode;

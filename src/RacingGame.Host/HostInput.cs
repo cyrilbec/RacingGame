@@ -1,7 +1,7 @@
 namespace RacingGame.Host;
 
 /// <summary>Périphériques simulés pilotables par une vérification (fixtures : base, rim, pedals, handbrake, shifter).</summary>
-public sealed class HostSimulatedControls
+public sealed class HostSimulatedControls : IHostSimulatedControls
 {
     private static readonly (string Id, string Name, RacingGame.Controls.InputElement[] Inputs)[] Fixtures =
     [

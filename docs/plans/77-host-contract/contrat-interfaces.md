@@ -56,3 +56,10 @@ public interface IHostCommands   // mêmes méthodes que HostCommands : Send, Re
 ## Contrôles et profils (prompt 06, 08)
 
 `IHostControls` : surface de `HostControls` appelée par `ControlsHost.cs` (souris, focus, périphériques simulés) ; profils, capture et calibration restent au launcher (hors périmètre) tant que le prompt 01 ne trouve pas d'appel depuis Godot.
+
+## Décisions des prompts 05 à 07
+
+- `IHostControls` : aucun appel de Godot ni de l'adaptateur sur `HostControls` (seul le launcher l'utilise) ; non créée. Les appels de `ControlsHost.cs` passent par `IGameSession` (`UpdateControls`, `FlushControls`, `AdjustCockpitNamed`, `AdjustSeatNamed`, `DuplicateActiveProfileNamed`).
+- `PaintRubberFixture` : le profil latéral est le délégué nommé `RubberByLateralOffset` (vérification seule, appelé hors image) ; `GameHost` garde l'ancienne surcharge `Func` pour le harnais.
+- `IWindscreenBuffer` : lecture seule de `WindscreenBuffer`. `DescribeFfbStatus` existe en instance sur `IHostBuffers` (le statique reste public jusqu'au prompt 10).
+- `IContentSource` : seule interface implémentée par un client (`GodotContentStore`).

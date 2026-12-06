@@ -6,7 +6,7 @@ namespace RacingGame.Host;
 /// Entrées ponctuelles du client vers l'hôte : façade mince sur <see cref="GameHost"/>, sans règle ni copie de
 /// logique. Appels depuis le thread du moteur uniquement ; aucune allocation.
 /// </summary>
-public sealed class HostCommands
+public sealed class HostCommands : IHostCommands
 {
     private readonly GameHost _host;
     private CameraView _cameraState;
