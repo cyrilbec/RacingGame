@@ -386,33 +386,6 @@
    "manque": null
   },
   {
-   "id": "piste.hauteur-lointaine",
-   "famille": "piste",
-   "fonction": "poser le relief lointain (far_height.bin du package, lu par Godot : FarHeightField.cs ~33)",
-   "source": "describe_stage",
-   "lectures": [
-    "version"
-   ],
-   "controle": "present",
-   "partie": "sec",
-   "plan": null,
-   "manque": "relief lointain : fichier far_height.bin lu hors vue (FarHeightField.cs:33), aucune donnée de l'API"
-  },
-  {
-   "id": "piste.bibliotheque-vegetation",
-   "famille": "piste",
-   "fonction": "régler la végétation et les bords de piste (assets.json et species.json de la bibliothèque : VegetationField.cs:245, TracksideField.cs:249)",
-   "source": "describe_stage",
-   "lectures": [
-    "plants",
-    "trackside"
-   ],
-   "controle": "present",
-   "partie": "sec",
-   "plan": null,
-   "manque": "réglages de bibliothèque (LOD, espèces) lus hors vue (VegetationField.cs:245, TracksideField.cs:249), aucune donnée de l'API"
-  },
-  {
    "id": "piste.superposition",
    "famille": "piste",
    "fonction": "poser le maillage de route",
@@ -889,6 +862,32 @@
     "rg_host_send_action"
    ],
    "controle": "appel",
+   "partie": "rejeu",
+   "plan": null,
+   "manque": null
+  },
+  {
+   "id": "rejeu.fichier",
+   "famille": "rejeu",
+   "fonction": "retrouver le fichier du rejeu enregistré de la partie pour le rejouer",
+   "source": "session_info",
+   "lectures": [],
+   "controle": "present",
+   "partie": "sec",
+   "plan": null,
+   "manque": "chemin du rejeu enregistré : aucune donnée de l'API (le client ne cherche pas dans le dossier utilisateur)"
+  },
+  {
+   "id": "rejeu.cameras",
+   "famille": "rejeu",
+   "fonction": "caméras du rejeu et prise de vue",
+   "source": "frame",
+   "lectures": [
+    "camera.replay_shot",
+    "camera.pose",
+    "camera.fov_degrees"
+   ],
+   "controle": "fini",
    "partie": "rejeu",
    "plan": null,
    "manque": null

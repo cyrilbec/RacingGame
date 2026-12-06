@@ -93,7 +93,7 @@ def liaison(dll):
 class Partie:
     """Un hote ouvert par l'API C : requete de session ecrite dans un dossier temporaire, touches par rappel."""
 
-    def __init__(self, b, nom, racine_temp, content_root, rejeu_path=None):
+    def __init__(self, b, nom, racine_temp, content_root, rejeu_path=None, adversaire=None):
         self.b, self.nom = b, nom
         self.dossier = os.path.join(racine_temp, nom)
         os.makedirs(self.dossier, exist_ok=True)
@@ -101,6 +101,7 @@ class Partie:
         os.makedirs(self.user_data, exist_ok=True)
         self.content_root = content_root
         self.rejeu_path = rejeu_path
+        self.adversaire = adversaire
         self.h = ctypes.POINTER(b.struct["rg_host"])()
         self.view = b.struct["rg_frame_view"]()
         self.touches = {b.const["RG_KEY_UP"]}
@@ -111,7 +112,7 @@ class Partie:
                       "initialWater": 2 if pluie else 4, "tireCompound": None,
                       "wind": {"mode": 1, "azimuthDegrees": 0.0, "seed": 1, "actsOnCar": True}}
         requete = {"version": 1, "vehicleId": VEHICULE, "stageId": SPECIALE, "rubberLevel": 0.0,
-                   "opponents": [VEHICULE] * 3 if pluie else [], "conditions": conditions}
+                   "opponents": [self.adversaire or VEHICULE] * 3 if pluie else [], "conditions": conditions}
         chemin = os.path.join(self.dossier, "session-request.json")
         with open(chemin, "w", encoding="utf-8") as f:
             json.dump(requete, f)
@@ -178,6 +179,11 @@ class Partie:
             raise RuntimeError("taille de la vue differente de l'en-tete")
         b.derniere_erreur()
 
+    def chemin_rejeu(self):
+        """Chemin du rejeu enregistre, tel que l'hote le publie dans rg_session_info ; None si l'API ne le publie pas."""
+        champ = getattr(self.info, "last_replay_path", None)
+        return champ.decode("utf-8") if champ else None
+
     def reglages(self):
         """Lectures des reglages courants de l'hote (qualite, effets actifs, mode d'affichage)."""
         b = self.b
@@ -196,25 +202,37 @@ def _type_champ(structure, nom):
     return dict((n, t) for n, t in type(structure)._fields_)[nom]
 
 
-def jouer(b, collecteur, partie, secondes, observer=None):
-    """Tick jusqu'a l'etat attendu (simulated_seconds >= secondes) ; la borne de securite n'est pas un verdict."""
+def attendre_fichier(chemin):
+    """Attend l'ecriture du rejeu (tache de fond de l'hote apres rg_host_destroy) ; borne de securite seulement."""
+    t0 = time.perf_counter()
+    while not os.path.exists(chemin):
+        if time.perf_counter() - t0 > BORNE_SECURITE_S:
+            return False
+        time.sleep(0.25)
+    return True
+
+
+def jouer(b, collecteur, partie, secondes, observer=None, hors_ligne=False):
+    """Tick jusqu'a l'etat attendu (simulated_seconds >= secondes, ou fin du rejeu) ; la borne de securite n'est pas un verdict.
+    Hors ligne (rejeu a pas fixe) : real_dt = 1/60 s, aucune attente."""
     t0 = time.perf_counter()
     dernier = t0
     images = 0
     while True:
         maintenant = time.perf_counter()
-        dt = max(1e-4, min(0.1, maintenant - dernier))
+        dt = 1.0 / 60.0 if hors_ligne else max(1e-4, min(0.1, maintenant - dernier))
         dernier = maintenant
         partie.tick(dt)
         images += 1
         if observer:
             observer(partie, images)
         collecteur.appels.update(b.appeles)
-        if partie.view.simulated_seconds >= secondes:
+        if partie.view.simulated_seconds >= secondes or (hors_ligne and partie.view.replay.ended):
             break
         if maintenant - t0 > BORNE_SECURITE_S:
             raise TimeoutError("borne de securite : %.1f s simulees apres %.0f s" % (partie.view.simulated_seconds, BORNE_SECURITE_S))
-        time.sleep(0.004)
+        if not hors_ligne:
+            time.sleep(0.004)
     return images, time.perf_counter() - t0
 
 
@@ -318,19 +336,42 @@ def main():
     content_root = os.path.join(RACINE, "content")      # simple chemin transmis a l'hote : le client n'y ouvre rien
     code = 0
     try:
-        for nom in parties:
+        adversaire = None
+        chemin_rejeu = None
+        for nom in [p for p in parties if p != "rejeu"]:
             col = rg_lectures.Collecteur(donnees, nom)
             collecteurs[nom] = col
-            partie = Partie(b, nom, racine_temp, content_root).ouvrir(pluie=(nom == "pluie"))
+            partie = Partie(b, nom, racine_temp, content_root, adversaire=adversaire).ouvrir(pluie=(nom == "pluie"))
             try:
-                partie.resoudre()
+                vehicule_resolu, _ = partie.resoudre()
+                adversaire = adversaire or vehicule_resolu
                 partie.demarrer()
                 partie.lectures_initiales(col)
-                images, duree = jouer(b, col, partie, SECONDES_PARTIE, observateur(col))
+                fin = SECONDES_ENREGISTREMENT if (nom == "sec" and "rejeu" in parties) else SECONDES_PARTIE
+                images, duree = jouer(b, col, partie, fin, observateur(col))
+                if nom == "sec":
+                    chemin_rejeu = partie.chemin_rejeu()
             finally:
                 partie.fermer()
             jouees.append(nom)
             extras["parties_detail"][nom] = {"images": images, "duree_s": round(duree, 1)}
+        if "rejeu" in parties:
+            col = rg_lectures.Collecteur(donnees, "rejeu")
+            collecteurs["rejeu"] = col
+            if chemin_rejeu is None:
+                extras["rejeu"] = "non joué : chemin du rejeu enregistré absent de l'API"
+            elif not attendre_fichier(chemin_rejeu):
+                extras["rejeu"] = "non joué : fichier de rejeu non écrit"
+            else:
+                partie = Partie(b, "rejeu", racine_temp, content_root, rejeu_path=chemin_rejeu).ouvrir()
+                try:
+                    partie.demarrer()
+                    partie.lectures_initiales(col)
+                    images, duree = jouer(b, col, partie, SECONDES_PARTIE, observateur(col), hors_ligne=True)
+                finally:
+                    partie.fermer()
+                jouees.append("rejeu")
+                extras["parties_detail"]["rejeu"] = {"images": images, "duree_s": round(duree, 1)}
     except Exception as e:      # le rapport est ecrit meme en cas d'echec de partie
         extras["erreur"] = "%s: %s" % (type(e).__name__, e)
         code = 1
