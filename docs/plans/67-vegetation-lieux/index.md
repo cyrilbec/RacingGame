@@ -23,6 +23,7 @@ Objectif : la végétation de Long Beach (Californie) et de Road Atlanta (Géorg
 
 ## Acquis
 
+- Prompt 08 : tulipier construit (seed 23, 3 variantes dans le budget, hauteur 28,1 à 31,1 m, couronne 7,5 à 7,7 m). Les variantes ne diffèrent que de 1 à 2 triangles : distinctes mais peu contrastées, à juger en jeu. Non commité : GLB et .import à collecter au prompt 17.
 - Prompt 05 : jacaranda construit (seed 7, 3 variantes dans le budget, hauteur 10,4 à 12,6 m, couronne 6,1 à 6,5 m). Non commité : 10 textures sans .import, à importer au prompt 17. Essai en jeu à faire.
 - Prompt 02 : photos Commons (CC) dans RacingGame-ressources/references/arbres/{loblolly_pine,tulip_poplar,sweetgum,hickory} avec SOURCES.md. Aucune photo datée de Géorgie ; hickory sans feuillage (Commons 429), à compléter au prompt 10 si besoin.
 - Prompt 04 : ficus construit (seed 17, 3 variantes dans le budget, hauteur 13,4 à 15,0 m, couronne 8,9 à 10,1 m). Non commité. Une seule photo de référence regardée : la morphologie vient des repères du prompt, à juger en jeu. `_fit_hexagon` peut échouer selon la graine.
@@ -45,7 +46,7 @@ Objectif : la végétation de Long Beach (Californie) et de Road Atlanta (Géorg
 - [Prompt 05 — Jacaranda](prompt-05.md) — Fait — dépend de 01, 16 — vague 2, parallélisable — essai en jeu
 - [Prompt 06 — Eucalyptus](prompt-06.md) — Fait — dépend de 01, 16 — vague 2, parallélisable — essai en jeu
 - [Prompt 07 — Pin à encens](prompt-07.md) — À faire — dépend de 02, 16 — vague 2, parallélisable
-- [Prompt 08 — Tulipier de Virginie](prompt-08.md) — À faire — dépend de 02, 16 — vague 2, parallélisable — essai en jeu
+- [Prompt 08 — Tulipier de Virginie](prompt-08.md) — Fait — dépend de 02, 16 — vague 2, parallélisable — essai en jeu
 - [Prompt 09 — Liquidambar](prompt-09.md) — À faire — dépend de 02, 16 — vague 2, parallélisable — essai en jeu
 - [Prompt 10 — Caryer](prompt-10.md) — À faire — dépend de 02, 16 — vague 2, parallélisable — essai en jeu
 - [Prompt 13 — Daytona, Sebring et Long Beach](prompt-13.md) — À faire — dépend de 12 — vague 2, parallélisable — essai en jeu
