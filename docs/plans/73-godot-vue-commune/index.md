@@ -42,7 +42,7 @@ Objectif : Godot et Unreal lisent la même vue (`FrameView`, `SessionInfo`, comm
 - [Prompt 01 — Inventaire mesuré des exceptions](prompt-01.md) — Fait
 - [Prompt 02 — Scénarios « aucune exception transitoire » (en échec)](prompt-02.md) — Fait — dépend de 01
 - [Prompt 03 — Rétroviseurs et mouvements de vue](prompt-03.md) — Fait — dépend de 02 — essai en jeu
-- [Prompt 04 — Porte-clés](prompt-04.md) — Bloqué (contrat : volumes de contact de la peluche) — dépend de 02 — essai en jeu
+- [Prompt 04 — Porte-clés](prompt-04.md) — À faire — Bloqué (contrat : volumes de contact de la peluche, voir Acquis) — dépend de 02 — essai en jeu
 - [Prompt 05 — Extras des adversaires](prompt-05.md) — À faire — dépend de 02 — essai en jeu
 - [Prompt 06 — Lot résiduel 1](prompt-06.md) — À faire — dépend de 02 — essai en jeu
 - [Prompt 07 — Lot résiduel 2](prompt-07.md) — À faire — dépend de 02 — essai en jeu
