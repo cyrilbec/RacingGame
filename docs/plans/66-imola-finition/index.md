@@ -35,6 +35,7 @@ Objectif : porter Imola 2024 (`imola_2024`, modèle Sketchfab sans fichiers de f
 - Prompt 07 (suite, commit 5f5a2dc9) : clé `grass.names` codée dans `StageMaterials.Grass.cs`, fragment p06 `^green[.]001$` ; build OK, non exercée en jeu (à vérifier au prompt 12).
 - Prompt 02 : Imola n'a pas de pneus (`tyrewall.001` est une bâche, `tyres_add2.001` un décalque) ; aucune famille `tyres` ; essai sur image41 : 0,9 % des triangles visés (80 % demandés), écart p95 0,000 m ; 43 composantes en rubans conservées.
 - Prompt 08 : 16 602 arbres (plane_tree 14 959, scrub 686, slender_oak 636, lombardy_poplar 170, italian_cypress 151), pins parasols remplacés par plane_tree ; forêt dense conservée (718 arbres à moins de 1 m), à surveiller au budget GPU ; échec préexistant `test_species_foot_and_radius` (remap washingtonia→sabal de sebring.json, plan 67), non corrigé.
+- Prompt 05 : lot `lots/imola_2024.json` en place ; `kerbs.json` = 48 bandes, 3278,5 m, stations 0-4940, scénario `dents : imola` vert (12/12) ; `curbs.001` et `curb_green.001` sont sans dents peintes (teethV null), `groove.001` est une trace de gomme non retenue ; à vérifier à l'œil : bandes vertes et bande hors piste à ~26 m côté stands.
 - Prompt 11 : `dressing/imola_2024.json` donne 3039 instances dont 2705 personnages (2457 en tribunes, plafond 180 par zone, à fixer au prompt 14) ; relevé des rangs fait par un script de scratchpad non versionné ; postes de commissaires 10 sur 28 demandés.
 - Prompt 16 : `plane_tree` (5 variantes, LOD0 ≈ 14 960 triangles, hauteur 27,5 m, couronne 11 m) entré en dernier au registre, après hickory ; 8 photos CC BY-SA dans `RacingGame-ressources/references/arbres/plane_tree/` ; pas de photo hivernale (composante signalée).
 - Prompt 03 : famille `fence` (`galvanized.001` 25 092 triangles retirés, `fences.001`), écart p95 0,025 m ; `grail.002` écarté d'`armco` (écart p95 global 0,191 m > 0,15 m) ; demande `armcoRails:false` dans `p03.demande.md` pour le prompt 02 ; famille `grillage` avec `fullDetail`.
@@ -45,7 +46,7 @@ Objectif : porter Imola 2024 (`imola_2024`, modèle Sketchfab sans fichiers de f
 - [Prompt 02 — Murs de pneus instanciés](prompt-02.md) — Fait — dépend de 01 — vague 1, parallélisable
 - [Prompt 03 — Poteaux, clôtures et glissières](prompt-03.md) — Fait — dépend de 01 — vague 1, parallélisable
 - [Prompt 04 — Murs béton et affiches](prompt-04.md) — Fait — dépend de 01 — vague 1, parallélisable
-- [Prompt 05 — Vibreurs à dents](prompt-05.md) — À faire — dépend de 01 — vague 1, parallélisable — essai en jeu
+- [Prompt 05 — Vibreurs à dents](prompt-05.md) — Fait — dépend de 01 — vague 1, parallélisable — essai en jeu
 - [Prompt 06 — Herbe, sable et sols](prompt-06.md) — Fait — dépend de 01 — vague 1, parallélisable
 - [Prompt 07 — Chaussée et voie des stands](prompt-07.md) — Fait — dépend de 01 — vague 1, parallélisable
 - [Prompt 08 — Arbres, buissons et lisières du modèle](prompt-08.md) — Fait — dépend de 01 — vague 1, parallélisable
