@@ -140,12 +140,12 @@ internal static partial class StageMaterials
         road.SetShaderParameter("use_normal", normal);
         if (normal)
         {
-            road.SetShaderParameter("normal_tex", original.NormalTexture);
+            road.SetShaderParameter("normal_tex", original.NormalTexture!);
             road.SetShaderParameter("normal_scale", original.NormalScale);
         }
         bool roughnessTexture = original.RoughnessTexture is not null;
         road.SetShaderParameter("use_roughness_tex", roughnessTexture);
-        if (roughnessTexture) road.SetShaderParameter("roughness_tex", original.RoughnessTexture);
+        if (roughnessTexture) road.SetShaderParameter("roughness_tex", original.RoughnessTexture!);
         road.SetShaderParameter("roughness_value", Math.Max(original.Roughness, roughnessFloor));
         road.SetShaderParameter("metallic_value", original.Metallic);
         road.SetShaderParameter("road_kind", kerb ? 1f : 0f);

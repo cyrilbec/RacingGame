@@ -6,6 +6,7 @@
     <Nullable>disable</Nullable>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <Optimize>true</Optimize>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <Platforms>x64</Platforms>
     <NoWarn>$(NoWarn);CS8600;CS8603;CS8625;CS0649;CS0169</NoWarn>
   </PropertyGroup>
