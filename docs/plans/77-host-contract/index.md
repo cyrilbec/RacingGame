@@ -44,6 +44,7 @@ Objectif : Godot et Unreal ne voient l'hôte que par `RacingGame.Host.Contract` 
 - Prompt 09 : RacingGame.Composition (HostComposer : IHostFactory, ajouté à la solution, au Graph d'architecture et à Headless) ; scénario « composition » et chargeur de test écrits (non lancés) ; à prévoir au prompt 13 : copie de RacingGame.Composition.dll et de l'hôte à côté de l'assembly du client Godot (le csproj du client ne les référence pas).
 - Prompt 10 : Godot lot 1 : racine, rejeu, contrôles, caméra rebranchés sur IGameSession/IHostBuffers/IHostCommands/IHostEvents/IHostReplays ; ClientHost et HostComposerLoader (fabrique chargée par nom) ; SessionStart/HostLaunch remplacent HostOptions ; VehicleChanged remplacé par VehicleRevision lue par image ; Godot non lancé.
 - Prompt 11 : Godot lot 2 : Assembly et Track rebranchés (GodotContentStore : IContentSource avec SceneExists/Warn, catalogues et réglages par IHostCatalog/IHostSettings, SessionSetup par IHostMenuOptions, SceneConstants, ScatterUnit/HashChunk/BuildVergeMap par IPresentationServices) ; Godot non lancé.
+- Prompt 12 : Godot lot 3 : Vehicle et racine rebranchés sur les créations de IPresentationServices (keychain, driver, windowNet, windscreen, dashboard, wiper) ; conversions de repère par IPresentationServices ; Godot non lancé.
 
 ## Prompts
 
@@ -58,7 +59,7 @@ Objectif : Godot et Unreal ne voient l'hôte que par `RacingGame.Host.Contract` 
 - [Prompt 09 — Racine de composition et chargement](prompt-09.md) — Fait — dépend de 08
 - [Prompt 10 — Godot, lot 1 : racine, rejeu, contrôles, caméra](prompt-10.md) — Fait — dépend de 09 — essai en jeu
 - [Prompt 11 — Godot, lot 2 : assemblage, piste, catalogues, réglages](prompt-11.md) — Fait — dépend de 10 — essai en jeu
-- [Prompt 12 — Godot, lot 3 : véhicule, tableau de bord, pare-brise](prompt-12.md) — À faire — dépend de 11 — essai en jeu
+- [Prompt 12 — Godot, lot 3 : véhicule, tableau de bord, pare-brise](prompt-12.md) — Fait — dépend de 11 — essai en jeu
 - [Prompt 13 — Godot : référence unique au contrat, client factice](prompt-13.md) — À faire — dépend de 12 — essai en jeu
 - [Prompt 14 — Adaptateur natif : scission et racine NativeAOT](prompt-14.md) — À faire — dépend de 13 — essai en jeu
 - [Prompt 15 — Revue du diff de la branche](prompt-15.md) — À faire — dépend de 14
