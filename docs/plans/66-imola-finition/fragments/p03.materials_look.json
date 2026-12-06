@@ -1,0 +1,6 @@
+{
+  "families": [
+    { "family": "grillage", "match": "(?i)^(fences|box_fence|grilles|barbed)[.]" }
+  ],
+  "fullDetail": "(?i)^(fences|box_fence|grilles|barbed)[.]"
+}
