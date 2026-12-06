@@ -28,6 +28,8 @@ Objectif : porter Road Atlanta à la qualité graphique maximale (pneus, murs, g
 - Prompt 01 : stations médianes des virages T1 486, T2 799, T3 848, T5 1537, T6 2016, T7 2181, T10 3548, T12 3839 ; T4, T8, T9, T11 absents du GLB.
 - Prompt 01 : noms du contrat vérifiés et corrigés ; défauts 61 touchant les outils (mouchetis, palmiers sombres) notés pour le prompt 14.
 - Prompt 04 : fragment p04.materials_look.json (`walls` albedoMax 0.46, jointSpacing 3.0, top 1.1 ; `posters`) ; `RATL_bridge_conc` à retirer des murs au prompt 12.
+- Prompt 06 : herbe et terre en GrassGround/SoilGround ; pâleur due à grass_variation, verge_ground et au Fresnel rasant ; fragment p06.materials_look.json (grass, soil), à fusionner au prompt 12 ; code non compilé.
+- Prompt 10 : trois ouvrages (Michelin, Motul, bosse) ; tunnel T10 sous la piste, sans sonde ; fragment p10.materials_look.json (familles beton, underpassCasters) à fusionner au prompt 12.
 - Prompt 09 : fragment p09.materials_look.json (crepi 8, vehicule 3, vitrage 1, toile 1, metal 1) ; `support_objects` classé en toile (tentes), à trancher au prompt 12.
 
 ## Prompts
@@ -37,11 +39,11 @@ Objectif : porter Road Atlanta à la qualité graphique maximale (pneus, murs, g
 - [Prompt 03 — Clôtures, poteaux et glissières](prompt-03.md) — À faire — dépend de 01 — vague 1, parallélisable
 - [Prompt 04 — Murs béton et affiches](prompt-04.md) — Fait — dépend de 01 — vague 1, parallélisable
 - [Prompt 05 — Vibreurs à dents](prompt-05.md) — À faire — dépend de 01 — vague 1, parallélisable — essai en jeu
-- [Prompt 06 — Herbe, gravier et terre](prompt-06.md) — À faire — dépend de 01 — vague 1, parallélisable
+- [Prompt 06 — Herbe, gravier et terre](prompt-06.md) — Fait — dépend de 01 — vague 1, parallélisable
 - [Prompt 07 — Chaussée et voie des stands](prompt-07.md) — À faire — dépend de 01 — vague 1, parallélisable
 - [Prompt 08 — Buissons et conifères](prompt-08.md) — À faire — dépend de 01 — vague 1, parallélisable
 - [Prompt 09 — Bâtiments, véhicules et mobilier de bord](prompt-09.md) — Fait — dépend de 01 — vague 1, parallélisable
-- [Prompt 10 — Ponts et tunnel](prompt-10.md) — À faire — dépend de 01 — vague 1, parallélisable
+- [Prompt 10 — Ponts et tunnel](prompt-10.md) — Fait — dépend de 01 — vague 1, parallélisable
 - [Prompt 11 — Public, camping et paddock](prompt-11.md) — À faire — dépend de 01 — vague 1, parallélisable
 - [Prompt 13 — Forêt, sous-bois et horizon](prompt-13.md) — À faire — dépend de 01 — vague 1, parallélisable
 - [Prompt 12 — Intégration de la vague 1](prompt-12.md) — À faire — dépend de 02, 03, 04, 05, 06, 07, 08, 09, 10, 11, 13
