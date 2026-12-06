@@ -28,5 +28,6 @@
   },
   "minHeightByMaterialM": { "veg_nurb_x_bush_common_b_medium__001_diff_packmask": 3.0 },
   "minHeightM": 4.0,
-  "roadCheck": "ac_ml_3"
+  "roadCheck": "ac_ml_3",
+  "remap": [{"from": ["washingtonia"], "to": [["sabal", 1]]}]
 }
