@@ -10,9 +10,9 @@ struct FRacingCloudField
 	static constexpr int32 Size = 1024;
 	static constexpr float PeriodMeters = 12000.f;
 	static constexpr int32 Seed = 37;
-	/** Vitesse des nuages : max(MinimumWindSpeed ; WindSpeedFactor · Um) (contrat-publication.md). */
 	/** Vitesse de repli (pluie : inclinaison des gouttes). */
 	static constexpr float WindSpeed = 6.f;
+	/** Vitesse des nuages : max(MinimumWindSpeed ; WindSpeedFactor · Um) (contrat-publication.md). */
 	static constexpr float MinimumWindSpeed = 3.f;
 	static constexpr float WindSpeedFactor = 1.5f;
 	static constexpr float WindAzimuthDegrees = 45.f;

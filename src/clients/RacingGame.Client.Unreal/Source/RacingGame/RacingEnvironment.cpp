@@ -327,10 +327,22 @@ void ARacingEnvironment::WriteWake(UMaterialParameterCollectionInstance& Instanc
 			Direction[Slot] = FVector(Velocity.X / Speed, Velocity.Y / Speed, Speed);  // plan (x, y) du client : normalise par le shader, V en m/s
 			if (Count < 8) ++Count;
 		}
+		// Noms construits une fois : aucune FString par image.
+		static FName PositionNames[8], DirectionNames[8];
+		static bool bNamesReady = false;
+		if (!bNamesReady)
+		{
+			for (int32 I = 0; I < 8; ++I)
+			{
+				PositionNames[I] = FName(*FString::Printf(TEXT("WakeP%d"), I));
+				DirectionNames[I] = FName(*FString::Printf(TEXT("WakeD%d"), I));
+			}
+			bNamesReady = true;
+		}
 		for (int32 I = 0; I < Count; ++I)
 		{
-			Instance.SetVectorParameterValue(*FString::Printf(TEXT("WakeP%d"), I), FLinearColor(Position[I].X, Position[I].Y, Position[I].Z, 0.f));
-			Instance.SetVectorParameterValue(*FString::Printf(TEXT("WakeD%d"), I), FLinearColor(Direction[I].X, Direction[I].Y, Direction[I].Z, 0.f));
+			Instance.SetVectorParameterValue(PositionNames[I], FLinearColor(Position[I].X, Position[I].Y, Position[I].Z, 0.f));
+			Instance.SetVectorParameterValue(DirectionNames[I], FLinearColor(Direction[I].X, Direction[I].Y, Direction[I].Z, 0.f));
 		}
 	}
 	Instance.SetScalarParameterValue(TEXT("WakeCount"), (float)Count);

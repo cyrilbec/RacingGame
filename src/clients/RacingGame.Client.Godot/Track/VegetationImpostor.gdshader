@@ -58,8 +58,8 @@ void vertex() {
 	vec3 front = vec3(d.x, 0.0, d.y);
 	if (wind) {
 		// Même déplacement que le tronc, projeté sur l'axe droit du quad, pondéré par la hauteur au carré.
-		float d = rgw_trunk(root, VERTEX.y * sc, height_m * sc, TIME);
-		VERTEX.x += d * dot(vec2(rg_wind.x, rg_wind.y), vec2(right.x, right.z)) / sc;
+		float lean = rgw_trunk(root, VERTEX.y * sc, height_m * sc, TIME);
+		VERTEX.x += lean * dot(vec2(rg_wind.x, rg_wind.y), vec2(right.x, right.z)) / sc;
 	}
 	MODELVIEW_MATRIX = VIEW_MATRIX * mat4(vec4(right * sc, 0.0), vec4(0.0, sc, 0.0, 0.0), vec4(front * sc, 0.0), vec4(root, 1.0));
 	MODELVIEW_NORMAL_MATRIX = mat3(MODELVIEW_MATRIX);
