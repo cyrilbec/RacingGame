@@ -23,12 +23,14 @@ internal static class ArchitectureScenarios
         ["RacingGame.Audio"] = ["RacingGame.Physics", "RacingGame.Session"],
         ["RacingGame.Audio.Fmod"] = ["RacingGame.Audio"],
         ["RacingGame.Frontend"] = ["RacingGame.Controls", "RacingGame.Physics", "RacingGame.Session"],
-        ["RacingGame.Host"] = ["RacingGame.AI", "RacingGame.Audio", "RacingGame.Audio.Fmod", "RacingGame.Controls", "RacingGame.Controls.DirectInput", "RacingGame.ForceFeedback", "RacingGame.Frontend", "RacingGame.Physics", "RacingGame.Session"],
+        ["RacingGame.Host"] = ["RacingGame.Host.Contract", "RacingGame.AI", "RacingGame.Audio", "RacingGame.Audio.Fmod", "RacingGame.Controls", "RacingGame.Controls.DirectInput", "RacingGame.ForceFeedback", "RacingGame.Frontend", "RacingGame.Physics", "RacingGame.Session"],
+        ["RacingGame.Host.Contract"] = [],
+        ["RacingGame.Composition"] = ["RacingGame.Host", "RacingGame.Host.Contract"],
         ["RacingGame.Host.Native"] = ["RacingGame.Host"],
         ["RacingGame.Launcher"] = ["RacingGame.Host"],
         ["RacingGame.Client.Godot"] = ["RacingGame.Host"],
         ["RacingGame.Physics.Headless"] = ["RacingGame.AI", "RacingGame.Audio", "RacingGame.Controls", "RacingGame.Controls.DirectInput",
-            "RacingGame.ForceFeedback", "RacingGame.Physics", "RacingGame.Session", "RacingGame.Frontend", "RacingGame.Host", "RacingGame.Host.Native"],
+            "RacingGame.ForceFeedback", "RacingGame.Physics", "RacingGame.Session", "RacingGame.Frontend", "RacingGame.Host", "RacingGame.Host.Contract", "RacingGame.Composition", "RacingGame.Host.Native"],
     };
 
     // Only these projects may call native code: precise timers (Session), FMOD and DirectInput adapters.

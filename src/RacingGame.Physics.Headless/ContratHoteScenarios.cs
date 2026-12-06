@@ -153,7 +153,8 @@ internal static class ContratHoteScenarios
         foreach (Type i in interfaces)
         {
             Type[] impls = AppDomain.CurrentDomain.GetAssemblies().Where(a => !a.IsDynamic)
-                .SelectMany(SafeTypes).Where(t => t.IsClass && !t.IsAbstract && i.IsAssignableFrom(t)).ToArray();
+                .SelectMany(SafeTypes).Where(t => t.IsClass && !t.IsAbstract && i.IsAssignableFrom(t)
+                    && !(t.Assembly.GetName().Name ?? "").StartsWith("RacingGame.Composition", StringComparison.Ordinal)).ToArray();
             Type[] inHost = impls.Where(t => t.Assembly == host).ToArray();
             if (ClientImplemented.Contains(i.Name))
             {
