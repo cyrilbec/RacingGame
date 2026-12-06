@@ -38,6 +38,7 @@ Objectif : le client Unreal atteint le niveau de Godot fonction par fonction (HU
 - Prompt 03 : HUD Unreal (panneau FFB et graphe, vue des suspensions, bandeau de rejeu) ; rg_host_copy_ffb_telemetry lié ; écart : rg_ffb_sample sans horodatage, saturation, statut ni couple mesuré (graphe par échantillon, sans pourcentage de saturation) : champs ajoutés par le complément v17 (prompts 11 et 12).
 - Prompt 04 : mises en page amg et generic de l'écran de bord tracées par Unreal depuis view.dash_screen ; écart : largeur maximale du texte Godot non appliquée.
 - Prompt 11 : complément de contrat natif (API 17, FrameView 13, 33 exports) : rg_host_set_tire_geometry, rim_radius_meters, length_meters du porte-clés, rg_ffb_sample 56 octets ; scénarios FrontiereContratNatifScenarios.cs ; Godot lit le rayon de jante ; aucune exception ajoutée ; NativeHostScenarios rg_api_version 15 corrigé en 17.
+- Prompt 12 : liaison Unreal de rg_host_set_tire_geometry et HUD FFB (axe temps par age_seconds, saturation orange, statut, pas sautés, couple mesuré) ; écart : libellés de statut recopiés en constantes côté Unreal (à publier par l'hôte, plan 72/73).
 
 ## Prompts
 
@@ -46,7 +47,7 @@ Objectif : le client Unreal atteint le niveau de Godot fonction par fonction (HU
 - [Prompt 03 — HUD Unreal : télémétrie FFB, suspensions, rejeu](prompt-03.md) — Fait — dépend de 02 — essai en jeu
 - [Prompt 04 — Écrans amg et generic](prompt-04.md) — Fait — dépend de 02 — essai en jeu
 - [Prompt 11 — Complément de contrat natif (API v17)](prompt-11.md) — Fait — dépend de 02
-- [Prompt 12 — Liaison Unreal et HUD FFB du complément v17](prompt-12.md) — À faire — dépend de 11, 03 — essai en jeu
+- [Prompt 12 — Liaison Unreal et HUD FFB du complément v17](prompt-12.md) — Fait — dépend de 11, 03 — essai en jeu
 - [Prompt 13 — Import de la peluche sous Unreal](prompt-13.md) — À faire — dépend de 12
 - [Prompt 05 — Déformation des pneus et porte-clés](prompt-05.md) — À faire — dépend de 02, 13 — essai en jeu
 - [Prompt 06 — Herbe écrasée, ornières et bas-côtés](prompt-06.md) — À faire — dépend de 02 — essai en jeu
