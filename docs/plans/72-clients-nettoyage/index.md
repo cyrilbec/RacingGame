@@ -31,10 +31,12 @@ Objectif : contrôles qui empêchent une règle de revenir dans Unreal ou l'impo
 
 - Prompt 01 : « frontière : client Unreal sans règle » (`FrontiereUnrealScenarios.cs`) ; 61 occurrences de jetons dans Unreal et 10 lignes de noms de fichiers dans `tools/unreal` avant le plan 69 (`bd751a8d^`). Dettes résorbées par la vue : hachage et constantes de placement de l'herbe (`grass.hash` et constantes de la description, `ARacingGrass::SetPlacement`), libellés FFB (`rg_session_info.ffb_status_labels`, 216 octets), `materials.json`, `road_materials.json` et `species.json` (`multilayerMaterials`, `roadMaterials`, `speciesFoliage` de la description) ; peluche déjà lue dans la description (`rg_scene.keychain`) ; `soil.match` : rôle `soilLook` de la description.
 
+- Prompt 02 : « frontière : champs consommés (Unreal) » (311 champs feuilles, chemin entier ou variable du type du niveau, commentaires retirés) ; 41 champs non lus au premier relevé (hors rendu : régime, ciel, caméra libre, gains du film d'eau, billes…), tous lus par `rg.ViewReadout` ; `UnrealNotRead` vide (la limite de 15 entrées n'est donc pas en jeu). Godot : l'alias d'une variable ne vaut que dans les fichiers de sa classe partielle (« champs consommés » durci, aucune assertion retirée).
+
 ## Prompts
 
 - [Prompt 01 — Scénario « client Unreal sans règle »](prompt-01.md) — Fait
-- [Prompt 02 — Champs consommés par Unreal](prompt-02.md) — À faire — dépend de 01
+- [Prompt 02 — Champs consommés par Unreal](prompt-02.md) — Fait — dépend de 01
 - [Prompt 03 — Publieurs existants sous IFramePublisher](prompt-03.md) — À faire — dépend de 01
 - [Prompt 04 — Documentation, contrat d'adaptateur, étude versionnée](prompt-04.md) — À faire — dépend de 02, 03
 - [Prompt 05 — Finalisation](prompt-05.md) — À faire — dépend de 04
