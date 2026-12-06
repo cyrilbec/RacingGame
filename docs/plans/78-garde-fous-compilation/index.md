@@ -24,11 +24,11 @@ Objectif : remettre la branche de campagne au vert (suite headless, build Unreal
 
 ## Acquis
 
-- Aucun prompt fait pour l'instant.
+- Prompt 01 : valeurs périmées du contrat corrigées (TyresView 1880, WeatherFxView 44, SimulationFault 14, KeychainContacts exclu) ; build Unreal vert.
 
 ## Prompts
 
-- [Prompt 01 — Valeurs périmées et build Unreal](prompt-01.md) — À faire
+- [Prompt 01 — Valeurs périmées et build Unreal](prompt-01.md) — Fait
 - [Prompt 02 — Égalité sur les tableaux en ligne](prompt-02.md) — À faire — dépend de 01 — vague 1, parallélisable avec 03
 - [Prompt 03 — Publication native et client de référence](prompt-03.md) — À faire — dépend de 01 — vague 1, parallélisable avec 02
 - [Prompt 04 — Architecture et frontière](prompt-04.md) — À faire — dépend de 02, 03
