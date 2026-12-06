@@ -34,13 +34,14 @@ Objectif : le client Unreal atteint le niveau de Godot fonction par fonction (HU
 - Prompt 01 : FrameView 12 (DriverMotionView, ViewSettingsView, KeychainView, OpponentExtras surface seule, CameraSheltered01), API 16 (32 exports, rg_host_copy_ffb_telemetry vide), 5 scénarios en échec sur valeur ; peluche = état du pendule ; assertion kind 2 devient kind 4.
 - Prompt 02 : l'hôte publie pilote, vue, rétroviseurs, peluche, abri de pluie, télémétrie FFB et champs au sol ; Godot lit Driver, ViewMotionPercent et CameraSheltered01 ; PendingPlan71 remplacée par 21 exceptions transitoires « plan 73 » (Keychain, OpponentExtras, View.Mirrors) ; scénario d'abri recâblé par FrameInputs.Shelters (autorisé).
 - Prompt 03 : HUD Unreal (panneau FFB et graphe, vue des suspensions, bandeau de rejeu) ; rg_host_copy_ffb_telemetry lié ; écart : rg_ffb_sample sans horodatage, saturation, statut ni couple mesuré (graphe par échantillon, sans pourcentage de saturation) : champs à ajouter au contrat hôte (nouvelle version d'API, à traiter hors plan 71).
+- Prompt 04 : mises en page amg et generic de l'écran de bord tracées par Unreal depuis view.dash_screen ; écart : largeur maximale du texte Godot non appliquée.
 
 ## Prompts
 
 - [Prompt 01 — Vues vides, versions et scénarios (en échec)](prompt-01.md) — Fait
 - [Prompt 02 — L'hôte publie, Godot lit](prompt-02.md) — Fait — dépend de 01 — essai en jeu
 - [Prompt 03 — HUD Unreal : télémétrie FFB, suspensions, rejeu](prompt-03.md) — Fait — dépend de 02 — essai en jeu
-- [Prompt 04 — Écrans amg et generic](prompt-04.md) — À faire — dépend de 02 — essai en jeu
+- [Prompt 04 — Écrans amg et generic](prompt-04.md) — Fait — dépend de 02 — essai en jeu
 - [Prompt 05 — Déformation des pneus et porte-clés](prompt-05.md) — À faire — dépend de 02 — essai en jeu
 - [Prompt 06 — Herbe écrasée, ornières et bas-côtés](prompt-06.md) — À faire — dépend de 02 — essai en jeu
 - [Prompt 07 — Bord de piste, débris, rubans, abri de pluie](prompt-07.md) — À faire — dépend de 02 — essai en jeu
