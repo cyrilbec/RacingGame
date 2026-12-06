@@ -1,0 +1,42 @@
+# Chantier « hote-calcule-client-applique » — index
+
+Orchestrateur : Haiku, thinking low
+
+Objectif : Godot et Unreal reçoivent les mêmes résultats calculés par l'hôte et n'ont plus aucun menu ; `IPresentationServices` disparaît, le contrat du launcher est séparé, la parité contrat ↔ API C est complète.
+
+## Prompt de lancement (à coller dans une nouvelle session)
+
+> /launch-plan 79-hote-calcule-client-applique
+
+## Règles communes
+
+- Démarre après le plan 78 (base verte, garde-fous actifs) sur `campagne/clients-68-72`. Une seule montée de version, au prompt 02 : `RG_API_VERSION` 19, `FrameView` 15.
+- Le client applique, il ne calcule pas : une donnée manquante est un `Bloqué (contrat : …)` ; aucune dette nouvelle, aucune exception ; les scénarios du prompt 02 ne s'affaiblissent pas.
+- Aucun test Godot ni Unreal en jeu par les agents : builds seulement ; l'utilisateur teste à la fin du plan 80.
+- Validation : exception au règlement de `AGENTS.md` ; chaque prompt itère sur ses `RG_ONLY` ; banc au prompt 11 ; suite complète au prompt 12.
+- Pas de fusion dans `main` ni de push sans demande de l'utilisateur.
+
+## Contrats figés
+
+- [contrat-decisions.md](contrat-decisions.md) : devenir de chaque service de présentation et de menu, par lot.
+- [contrat-scission.md](contrat-scission.md) : contrat des clients et contrat du launcher.
+- [contrat-champs.md](contrat-champs.md) : champs publiés, commandes, valeurs de référence (écrit au prompt 01).
+
+## Acquis
+
+- Aucun prompt fait pour l'instant.
+
+## Prompts
+
+- [Prompt 01 — Inventaire mesuré : champs et commandes](prompt-01.md) — À faire
+- [Prompt 02 — Vues vides, versions et scénarios (en échec)](prompt-02.md) — À faire — dépend de 01
+- [Prompt 03 — Contrat du launcher séparé](prompt-03.md) — À faire — dépend de 02
+- [Prompt 04 — Godot sans menu](prompt-04.md) — À faire — dépend de 03 — vague 1, parallélisable avec 05
+- [Prompt 05 — Rejeu choisi par le launcher, rétroviseurs par action](prompt-05.md) — À faire — dépend de 03 — vague 1, parallélisable avec 04
+- [Prompt 06 — Lot A : porte-clés, pilote, filet](prompt-06.md) — À faire — dépend de 04, 05
+- [Prompt 07 — Lot B : pare-brise, voyants, répétitions](prompt-07.md) — À faire — dépend de 06
+- [Prompt 08 — Lot C : mesures sur le modèle](prompt-08.md) — À faire — dépend de 07
+- [Prompt 09 — Lot D : météo, sillage, bas-côtés, herbe](prompt-09.md) — À faire — dépend de 08
+- [Prompt 10 — Fin de IPresentationServices](prompt-10.md) — À faire — dépend de 09
+- [Prompt 11 — Revue du diff](prompt-11.md) — À faire — dépend de 10 — exclusif machine (banc)
+- [Prompt 12 — Finalisation](prompt-12.md) — À faire — dépend de 11

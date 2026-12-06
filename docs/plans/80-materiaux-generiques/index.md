@@ -1,0 +1,37 @@
+# Chantier « materiaux-generiques » — index
+
+Orchestrateur : Haiku, thinking low
+
+Objectif : remplacer les 18 clés de matériaux propres à Godot par un vocabulaire générique fermé (énumérations du contrat), appliqué par Godot et par l'import Unreal ; un type non traité fait échouer le build.
+
+## Prompt de lancement (à coller dans une nouvelle session)
+
+> /launch-plan 80-materiaux-generiques
+
+## Règles communes
+
+- Démarre après le plan 79 sur `campagne/clients-68-72`. Une seule montée de version, au prompt 02 : `RG_API_VERSION` 20.
+- Aucune exception, aucune clé de spéciale nouvelle : un effet manquant est un nouveau type du vocabulaire (`Bloqué (décision : …)`).
+- Aucun test Godot ni Unreal en jeu par les agents : builds et import en ligne de commande ; l'utilisateur juge le rendu à la fin.
+- Validation : exception au règlement de `AGENTS.md` ; chaque prompt itère sur ses `RG_ONLY` ; suite complète au prompt 08.
+- Pas de fusion dans `main` ni de push sans demande de l'utilisateur.
+
+## Contrats figés
+
+- [contrat-vocabulaire.md](contrat-vocabulaire.md) : types, énumérations, paramètres, JSON v2, gestionnaires Unreal.
+- [contrat-correspondance.md](contrat-correspondance.md) : ancienne clé → nouvelle forme, spéciales concernées.
+
+## Acquis
+
+- Aucun prompt fait pour l'instant.
+
+## Prompts
+
+- [Prompt 01 — Scénarios du vocabulaire (en échec)](prompt-01.md) — À faire
+- [Prompt 02 — Hôte : types, lecture v2, migration du contenu](prompt-02.md) — À faire — dépend de 01
+- [Prompt 03 — Godot applique le vocabulaire](prompt-03.md) — À faire — dépend de 02 — vague 1, parallélisable avec 04
+- [Prompt 04 — Unreal : matériaux, lumières, détail, qualité](prompt-04.md) — À faire — dépend de 02 — vague 1, parallélisable avec 03 — essai en jeu
+- [Prompt 05 — Unreal : calques de surface](prompt-05.md) — À faire — dépend de 04 — essai en jeu
+- [Prompt 06 — Unreal : sol herbeux, eau, jets, vent](prompt-06.md) — À faire — dépend de 05 — essai en jeu
+- [Prompt 07 — Garde-fou du vocabulaire, dettes supprimées](prompt-07.md) — À faire — dépend de 03, 06
+- [Prompt 08 — Finalisation](prompt-08.md) — À faire — dépend de 07

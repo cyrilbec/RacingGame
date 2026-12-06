@@ -1,0 +1,45 @@
+# Chantier « garde-fous-compilation » — index
+
+Orchestrateur : Haiku, thinking low
+
+Objectif : remettre la branche de campagne au vert (suite headless, build Unreal, aucune table d'exception), puis rendre l'architecture cible impossible à violer sans que le build échoue (garde-fous G1 à G7, prouvés par builds négatifs).
+
+## Prompt de lancement (à coller dans une nouvelle session)
+
+> /launch-plan 78-garde-fous-compilation
+
+## Règles communes
+
+- Branche `campagne/clients-68-72`, worktree `C:\Projets\RacingGame-campagne` ; plans suivants : 79 puis 80, dans cet ordre.
+- Les scénarios ne s'affaiblissent pas : seules les valeurs périmées listées dans [contrat-echecs.md](contrat-echecs.md) changent ; aucune entrée de table d'exception ajoutée ; une violation existante au moment de poser un garde-fou va dans `src/garde-fous-dettes.txt`, étiquetée `[plan 79-…]` ou `[plan 80-…]`.
+- Aucun test Godot ni Unreal en jeu par les agents : builds seulement (csproj Godot, `tools/unreal/build.ps1`) ; l'utilisateur teste à la fin du plan 80.
+- Validation : exception au règlement de `AGENTS.md` ; chaque prompt itère sur ses `RG_ONLY` ; suite complète aux prompts 08 et 15 ; banc aux prompts 05 et 15 (`exclusif machine`).
+- Pas de fusion dans `main` ni de push sans demande de l'utilisateur.
+
+## Contrats figés
+
+- [contrat-echecs.md](contrat-echecs.md) : les 31 échecs de la base, causes localisées, traitement et prompt.
+- [contrat-zero.md](contrat-zero.md) : sessions factices qui vident `ZeroAllowed`.
+- [contrat-gardes.md](contrat-gardes.md) : catégories de projets, garde-fous G1-G7, codes, dettes, preuves.
+
+## Acquis
+
+- Aucun prompt fait pour l'instant.
+
+## Prompts
+
+- [Prompt 01 — Valeurs périmées et build Unreal](prompt-01.md) — À faire
+- [Prompt 02 — Égalité sur les tableaux en ligne](prompt-02.md) — À faire — dépend de 01 — vague 1, parallélisable avec 03
+- [Prompt 03 — Publication native et client de référence](prompt-03.md) — À faire — dépend de 01 — vague 1, parallélisable avec 02
+- [Prompt 04 — Architecture et frontière](prompt-04.md) — À faire — dépend de 02, 03
+- [Prompt 05 — Zéro octet par Tick](prompt-05.md) — À faire — dépend de 04 — exclusif machine (banc)
+- [Prompt 06 — Sessions factices multiples (rejeu, tour, choc, défaut, caméra)](prompt-06.md) — À faire — dépend de 05
+- [Prompt 07 — Sessions factices (sec, pluie, aéro, divers), table supprimée](prompt-07.md) — À faire — dépend de 06
+- [Prompt 08 — Point vert](prompt-08.md) — À faire — dépend de 07
+- [Prompt 09 — Scénario « garde-fous » par builds négatifs (en échec)](prompt-09.md) — À faire — dépend de 08
+- [Prompt 10 — G1 : graphe des projets à la compilation](prompt-10.md) — À faire — dépend de 09
+- [Prompt 11 — G2 : chargeur commun, clients sans réflexion](prompt-11.md) — À faire — dépend de 10
+- [Prompt 12 — Analyseur, contrat sans logique (G5) et dettes](prompt-12.md) — À faire — dépend de 11
+- [Prompt 13 — Parité contrat ↔ API C et en-têtes (G3, G4)](prompt-13.md) — À faire — dépend de 12
+- [Prompt 14 — G6 et G7 : frontière Unreal, garde-fous actifs partout](prompt-14.md) — À faire — dépend de 13
+- [Prompt 15 — Finalisation](prompt-15.md) — À faire — dépend de 14 — exclusif machine (banc)
