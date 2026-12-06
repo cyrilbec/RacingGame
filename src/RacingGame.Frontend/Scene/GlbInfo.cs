@@ -39,6 +39,9 @@ internal sealed class GlbInfo
     /// <summary>Le nœud porte un maillage (comme <c>FindChild(nom)</c> sur un <c>MeshInstance3D</c> en Godot).</summary>
     public bool HasMesh(string node) => _nodes.TryGetValue(node, out JsonElement e) && e.TryGetProperty("mesh", out _);
 
+    /// <summary>Noms des nœuds qui portent un maillage : premier nom en cas de doublon, ordre du fichier.</summary>
+    public IEnumerable<string> MeshNodeNames() => _nodes.Where(p => p.Value.TryGetProperty("mesh", out _)).Select(p => p.Key);
+
     public float Extra(string node, string key) =>
         _nodes.TryGetValue(node, out JsonElement e) && e.TryGetProperty("extras", out JsonElement x) && x.TryGetProperty(key, out JsonElement v) ? v.GetSingle() : 0f;
 
