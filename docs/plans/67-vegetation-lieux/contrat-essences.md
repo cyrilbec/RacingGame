@@ -23,15 +23,18 @@ Triangles LOD0 / LOD1 / LOD2 ; `heightM`, `crownRadiusM`, `trunkRadiusM` à ±15
 - Feuillu : une branche par touffe, rameaux en cartes hexagonales (4 triangles LOD0, quads LOD1 et LOD2), bois simplifié (Douglas-Peucker). Cartes : normales identiques des deux côtés, triangles tournés vers un observateur au sol, `ao` en couleur de sommet.
 - Textures calculées (numpy, graine fixe, deux exécutions identiques). Plafonds : feuillage ou palmes et normale 2048 × 2048 ; écorce et normale 1024 × 2048.
 - Matériaux `Bark`, `Leaves` ; extras du LOD0 `heightM`, `crownRadiusM`, `trunkRadiusM`. 3 variantes nettement différentes.
-- `content/vegetation/species.json` : ajouter l'entrée **à la fin** (`id`, `kind`, `foliage`, `foliageNormal`, `"fixedCardNormals": true`, `"alphaMipScale": 0.04`). Le rang fixe la graine : ne rien réordonner.
+- `content/vegetation/species.json` : les 8 entrées sont inscrites d'avance par le prompt 16, dans l'ordre `canary_palm`, `ficus`, `jacaranda`, `eucalyptus`, `loblolly_pine`, `tulip_poplar`, `sweetgum`, `hickory` (le rang fixe la graine : ne rien réordonner, ne pas toucher au fichier).
 
-## Déroulé d'une essence
+## Déroulé d'une essence (prompts 03 à 10, en parallèle)
 
-1. Photos : `<dépôt>-ressources/references/arbres/<id>/` (prompts 01 et 02). Dossier vide ou absent : `Bloqué (information manquante : photos de <id>)`, rien de modifié. Lire ces photos ; les mesures viennent d'elles et du tableau.
+Chaque prompt ne touche que ses propres fichiers : `species/<id>.py` et le dossier de sortie de son essence. Ni `dotnet build`, ni import Godot, ni `verify-vegetation.ps1`, ni `species.json`, ni README, ni `sync-assets.ps1`, ni commit : tout cela est fait une fois par le prompt 17. Un changement de socle (`hd_tree.py`, `hd_palm.py`, `common.py`) est interdit en parallèle : s'il est indispensable, `Bloqué (échec : socle à modifier : <paramètre>)`.
+
+1. Photos : `<dépôt>-ressources/references/arbres/<id>/` (prompts 01 et 02). Dossier vide ou absent : `Bloqué (information manquante : photos de <id>)`, rien de modifié. Les lire ; les mesures viennent d'elles et du tableau.
 2. Écrire le module, puis `./tools/content/blender/vegetation/build-vegetation.ps1 -Species <id>`.
 3. Contrôle **chiffré, sans ouvrir de PNG** (ni planche ni capture) : triangles par niveau ≤ budget, `heightM`, `crownRadiusM`, `trunkRadiusM` à ±15 %, 3 variantes différentes (comptes de triangles distincts), deux builds identiques. Le rendu est jugé par l'utilisateur en jeu.
-4. `dotnet build RacingGame.sln -c Debug`, import Godot (`Godot_exe\Godot_v4.7.2-stable_mono_win64_console.exe --headless --path src/clients/RacingGame.Client.Godot --import`), puis `./tools/godot/verify-vegetation.ps1` : les 4 circuits réussissent.
-5. Ligne de l'essence au tableau de `tools/content/blender/vegetation/README.md`.
-6. Ranger les 3 GLB au magasin : `./tools/content/sync-assets.ps1 -Collect` (les GLB ne sont pas versionnés). Commit des modules, de `species.json`, du README et des `.import`/PNG de l'essence, chemins explicites.
 
-Compte rendu : triangles par niveau, mesures des variantes, résultat de `verify-vegetation.ps1`.
+Compte rendu : triangles par niveau, mesures des variantes, fichiers produits.
+
+## Intégration (prompt 17)
+
+`dotnet build RacingGame.sln -c Debug` ; import Godot (`Godot_exe\Godot_v4.7.2-stable_mono_win64_console.exe --headless --path src/clients/RacingGame.Client.Godot --import`, relancé si une texture n'a pas de `.import`) ; `./tools/godot/verify-vegetation.ps1` (4 circuits) ; une ligne par essence au tableau de `tools/content/blender/vegetation/README.md` ; `./tools/content/sync-assets.ps1 -Collect` ; commit unique des modules, README, `.import` et PNG des 8 essences, chemins explicites.
