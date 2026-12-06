@@ -4,7 +4,7 @@ Un seul worktree, `../RacingGame-imola-finition` (branche `feature/imola-finitio
 
 ## Vague 1 : interdits
 
-Godot, import, chaîne `build-trackside.ps1`, captures, mesures GPU ; README partagés. `dotnet` : réservé au prompt 05. Chaînes et imports : prompts 12, 14 et 15. Un contrôle impossible sans eux est reporté et dit, pas contourné.
+Godot, import, chaîne `build-trackside.ps1`, captures, mesures GPU ; README partagés. Blender : réservé aux prompts 16 à 18 (un seul à la fois, chaîne 16 → 17 → 18). `dotnet` : réservé au prompt 05. Chaînes et imports : prompts 12, 14 et 15. Un contrôle impossible sans eux est reporté et dit, pas contourné.
 
 ## Fichiers propres (un seul écrivain)
 
@@ -17,6 +17,7 @@ Godot, import, chaîne `build-trackside.ps1`, captures, mesures GPU ; README par
 | `build_patches.py`, `ribbons.json`, `dressing/imola_2024_patches.json`, `Track/RoadSurface.gdshader`, `StageMaterials.Road.cs` | 07 |
 | config de végétation du circuit, `extract_card_trees.py`, `content/stages/imola_2024/vegetation.json` (si le modèle a des cartes d'arbres) | 08 |
 | `content/trackside/` et scripts de la bibliothèque | 09 |
+| `tools/content/blender/vegetation/species/{plane_tree,lombardy_poplar,italian_cypress}.py`, `content/vegetation/species.json`, tableau du README des outils de végétation | 16, 17, 18 (dans l'ordre) |
 | `Track/RoadReflectionProbes.cs`, `Assembly/WorldEnvironmentBuilder.cs` | 10 |
 | `place_dressing.py`, `dressing/imola_2024.json`, `content/stages/imola_2024/dressing.json` | 11 |
 | `place_undergrowth.py`, `dressing/imola_2024_horizon.json` | 13 |

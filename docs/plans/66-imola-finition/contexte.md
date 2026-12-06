@@ -9,7 +9,7 @@ Conception du plan : faits établis, constats, décisions. Jamais lu par un prom
 - Zones demandées (utilisateur, 2026-12-06) : murs, pneus, glissières ; vibreurs à dents ; sols, herbe, chaussée ; tribunes, public, paddock, végétation. Aucune ne passe avant les autres.
 - Réussi si : (mesure) 3440×1440, RTX 5060 Ti, préréglage Haut, chaque vue mesurée ≤ 16,7 ms de GPU ; murs de pneus instanciés ; dents sur les vibreurs avec le scénario « dents : imola » ; (essai) un seul essai de l'utilisateur à la fin, qu'il mène lui-même.
 - Priorité : qualité visuelle sous le budget en Haut ; Ultra sans limite.
-- Hors périmètre : client Unreal ; ciel, heure, météo, nuit ; autres layouts ; autres circuits ; audio ; physique des sols hors vibreurs ; création de nouvelles essences d'arbres (Blender) ; oiseaux (plan 64).
+- Hors périmètre : client Unreal ; ciel, heure, météo, nuit ; autres layouts ; autres circuits ; audio ; physique des sols hors vibreurs ; oiseaux (plan 64).
 - Lancement : après la fusion du plan 65 dans `main` (décision utilisateur, 2026-12-06) : outils stabilisés par ses essais. Un seul essai, à la fin, rangement des fichiers lourds au prompt 15.
 
 ## Faits établis (2026-12-06)
@@ -19,7 +19,7 @@ Conception du plan : faits établis, constats, décisions. Jamais lu par un prom
 - Route : 2 478 repères, 0 à 4 940,36 m, sans dévers (clé `bank` absente), sens annoncé anti-horaire (README, à recouper). Arrivée 4 940,36 m, points de passage 1 016, 1 997, 2 978, 3 959 m.
 - Présents : `stage.json`, `route.json`, `obstacles.json`, `materials_look.json` (3 familles `pneus`, `metal`, `beton`), `road_materials.json`, `attribution.json`, `terrain.bin`, `far_height.bin`, `rubber.bin`, `water.bin`. Absents : `kerbs.json`, `trackside.json`, `dressing.json`, `vegetation.json`, lot, recette.
 - Outils présents : `inventory_glb.py`, `build_kerbs.py`, `place_objects.py`, `place_dressing.py`, `place_undergrowth.py`, `build_patches.py`, `build-trackside.ps1`, fixture `tools/content/road_uv/imola_road_frames.json`, `tools/godot/verify_imola_stage.gd`. Le lien entre chaîne `build-trackside.ps1` et lot passe par la recette des circuits AC : à résoudre au prompt 01 pour Imola sans recette.
-- Végétation : bibliothèque `content/vegetation/species.json` d'essences américaines (chênes, pins, palmiers) ; aucune essence propre à l'Émilie-Romagne. Pas de nouvelle essence ici : le plan utilise ce qui convient (`laurel_oak`, `slender_oak`, `scrub`…) et note l'écart.
+- Végétation : bibliothèque `content/vegetation/species.json` d'essences américaines (chênes, pins, palmiers) ; aucune essence propre à l'Émilie-Romagne. Demande de l'utilisateur (2026-12-06) : générer les arbres adaptés au lieu. Retenu : trois essences (prompts 16 à 18) : platane (parc des Acque Minerali), peuplier d'Italie (bordures de champs et de canaux), cyprès d'Italie (talus et enceintes) ; chênes existants (`slender_oak`) et `scrub` complètent. Méthode du plan 59 (photos libres par sous-agent, aucune sollicitation de l'utilisateur, pas de boucle d'aperçus).
 - Plans voisins : 63 (vent) et 64 (oiseaux) citent Imola (perchoirs, `wildlife.json`) : rien à y toucher.
 
 ## Options
@@ -29,7 +29,7 @@ Conception du plan : faits établis, constats, décisions. Jamais lu par un prom
 | Départ | après fusion du plan 65 | tout de suite : outils du 65 encore mouvants |
 | Gabarit | plan 65 transposé (vague 1 de 11 prompts parallèles, intégration, preuves, finalisation) | plan réduit : le circuit n'a aucun des fichiers de finition |
 | Contenu absent du modèle | relevé d'abord (prompt 01), puis habillage par la bibliothèque (`dressing`) | inventer des bâtiments dans le GLB |
-| Essences | existantes seulement | nouvelles essences par Blender : autre plan |
+| Essences | trois nouvelles (platane, peuplier d'Italie, cyprès d'Italie) + existantes | existantes seules : flore américaine incohérente en Émilie-Romagne ; pin parasol, charme, saule : notés, non faits (un tour complet de forêt d'Imola se contente de trois silhouettes) |
 | Parallélisme | un worktree, un propriétaire par fichier, fragments, une intégration | un worktree par prompt |
 
 ## Pré-mortem
@@ -39,6 +39,7 @@ Conception du plan : faits établis, constats, décisions. Jamais lu par un prom
 - Sans dévers : pas de cas de banking, mais repères de route à vérifier (sens, stations des virages).
 - Noms de matériaux à suffixe `.001` : expressions des familles à tester par script sur l'inventaire (un `.` est un caractère de regex).
 - Écritures simultanées et listes `families` qui s'écrasent : propriétaires de fichiers, fragments (leçon des 61 et 65).
+- Chaîne de trois essences longue (Blender) : sortie bornée, un aperçu au plus ; essence qui échoue après escalade : retirée et les autres essences servent (le 12 intègre le reste).
 - Rendu jugé sans captures : défauts découverts à l'essai final.
 - Fichiers lourds oubliés dans le worktree : prompt 15, rangement obligatoire et `sync-assets -Check`.
 

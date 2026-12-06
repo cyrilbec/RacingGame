@@ -13,7 +13,7 @@ Noms relevés le 2026-12-06 sur le plan 65 (fusionné au lancement), revérifié
 | Chaussée | `build_patches.py` (`patch`, `stain` de `ribbons.json`), `dressing/<id>_patches.json`, client `Track/RoadRibbons.cs` ; `dressing/<id>_road.json` déclenche le mode ville de `build_marks.py` : ne pas le créer |
 | Clés de `materials_look.json` | `families` (`family`, `match`), `familiesMinQuality`, `opaque`, `road`, `hiddenNodes`, `flagNodes`, `streaks`, `grass.tint`, `look`, `walls`, `multilayer`, `vegetation.alphaFloor`, `underpasses`, `lights`, `underpassCasters` ; familles `beton`, `metal`, `pneus`, `grillage`, `tole`, `toile`, `crepi`, `vitrage`, `vehicule` |
 | Bibliothèque d'objets | `content/trackside/assets.json` : `tyre`, `tyre_stack`, `armco_rail`, `armco_post`, `fence_post`, `pole`, `tent`, `canopy`, `table`, `chair`, `barbecue`, `flag_pole`, `brake_board_100/200/300`, `marshal_post`, `light_tower`, `screen`, `person_stand_a/b`, `person_sit_a/b`, `person_cheer_a/b`, `person_marshal_a/b` |
-| Végétation | `content/vegetation/species.json` : essences existantes seulement (chênes, pins, palmiers, `scrub`) ; aucune nouvelle essence |
+| Végétation | `content/vegetation/species.json` : existantes (`live_oak`, `laurel_oak`, `slender_oak`, `washingtonia`, `sabal`, `saw_palmetto`, `scrub`, `slash_pine`) et trois nouvelles d'Émilie-Romagne : `plane_tree` (platane), `lombardy_poplar` (peuplier d'Italie), `italian_cypress` (cyprès d'Italie) ; méthode : `content/vegetation/README.md`, lanceur `tools/content/blender/vegetation/build-vegetation.ps1 -Species <id> -NoPreview` |
 | Inventaire | `inventory_glb.py --stage <dossier> --output <tsv>` (lecture seule) |
 
 ## Inventaire du GLB
