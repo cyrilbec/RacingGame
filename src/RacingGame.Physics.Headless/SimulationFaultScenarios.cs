@@ -130,7 +130,7 @@ internal static class SimulationFaultScenarios
             Require(events == 1, $"événements SimulationFault : {events} (attendu 1)");
             Require(view.Health.Faulted == 1 && view.Health.FaultTick > 0, $"Health.Faulted = {view.Health.Faulted}, FaultTick = {view.Health.FaultTick}");
             Require(text.Contains("non fini", StringComparison.Ordinal), $"texte de l'événement : « {text} »");
-            Require(view.Version == FrameView.CurrentVersion && FrameView.CurrentVersion == 9, "FrameView.CurrentVersion doit valoir 9");
+            Require(view.Version == FrameView.CurrentVersion && FrameView.CurrentVersion == 10, "FrameView.CurrentVersion doit valoir 10");
         }
         finally
         {

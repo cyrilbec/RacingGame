@@ -237,7 +237,7 @@ internal static class FrontiereClientScenarios
             WindowHandle = 0,
             DriverOverride = new ScriptedDriver(Script()),
             // Pluie progressive : l'horloge météo est accélérée, 10 s de jeu parcourent 20 minutes de la chronologie.
-            Conditions = new HostConditions(HostWeatherPreset.SettlingRain, 70f, 1, 120d, HostInitialWater.FromWeather, "wet"),
+            Conditions = new HostConditions(HostWeatherPreset.SettlingRain, 70f, 1, 120d, HostInitialWater.FromWeather, "wet") { Wind = new HostWind(HostWindMode.FromWeather, 45f, 1u, true) },
             WiperGeometryProvider = () => new WiperGeometry([new WiperBladeGeometry(Quaternion.Identity, new Vector3(.6f, 0f, .9f))], new Vector3(.6f, .3f, .9f)),
             HoodMountProvider = () => new Vector3(.6f, 0f, 1f),
             RubberLevel = .5f,
@@ -330,6 +330,8 @@ internal static class FrontiereClientScenarios
     // Champs lus hors du client : chemin depuis le bloc, raison.
     private static readonly Dictionary<string, string> ReadElsewhere = new()
     {
+        ["Weather.WindVelocity"] = "vent publié (plan 63, prompt 04) : lu par les nuages des clients aux prompts suivants",
+        ["Weather.WindMeanMps"] = "idem", ["Weather.WindScrollMeters"] = "idem",
         ["Version"] = "contrat : version de la disposition", ["AttemptId"] = "contrat : rejeu et client factice", ["Tick"] = "contrat : rejeu et client factice",
         ["SimulatedSeconds"] = "contrat : rejeu et client factice",
         ["Wheels.Hub"] = "client Unreal (VerifyUnrealReference) : Godot place les roues par les nœuds de son modèle",

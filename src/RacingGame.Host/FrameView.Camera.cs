@@ -69,6 +69,12 @@ public struct WeatherView
     public float CloudCover01;
     /// <summary>Température de l'air en °C (mirage) ; 20 sans chronologie météo.</summary>
     public float AirTemperatureC;
+    /// <summary>Vitesse du vent avec rafales, m/s, axes moteur ; nul sans vent (Calm, replay ancien).</summary>
+    public Vector3 WindVelocity;
+    /// <summary>Vitesse moyenne du vent, m/s.</summary>
+    public float WindMeanMps;
+    /// <summary>Intégrale de <see cref="WindVelocity"/> depuis le début de l'essai, mètres, axes moteur (défilement des rafales).</summary>
+    public Vector3 WindScrollMeters;
 }
 
 [StructLayout(LayoutKind.Sequential, Pack = 4)]

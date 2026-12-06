@@ -136,7 +136,7 @@ public sealed partial class GameHost
         TrackWaterState? water = _composed?.Water;
         _weatherPublisher.Fill(ref view.Weather, _conditions.Weather, water is not null, water?.Latest, water?.Road,
             water?.Settings.WetnessReferenceMeters ?? 0f, new Vector2(state.PositionMeters.X, state.PositionMeters.Y),
-            published.SimulationTimeSeconds, _conditions.TireCompound);
+            published.SimulationTimeSeconds, _conditions.TireCompound, _conditions.Wind, _coordinates);
         _windscreen?.Step((float)Math.Clamp(_interpolator.AdvancedSeconds, 0d, .1d), view.Weather.RainRateMmPerHour,
             view.WindscreenSprayKgPerM2PerS, in view.Wipers, _bodyMotion);
     }
