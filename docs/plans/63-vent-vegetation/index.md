@@ -39,6 +39,7 @@ Objectif : un vent issu de la météo qui anime la végétation de Godot et d'Un
 - Prompt 10 : branches au vent (UV2 : largeur, phase) dans `Vegetation.gdshader`, coupées par `WindBranches` seul ; sans UV2, aucun mouvement. Validé : build, `verify-vegetation` sebring et long_beach. Non comparé à HEAD : ERROR « RID leaked at exit » de Godot après PASS. Essai en jeu restant : chênes et palmiers à 30 m puis 150 m.
 - Prompt 11 : `WakeSelector` (Host, 8 voitures les plus proches à plus de 10 m/s, sans allocation) ; `WakeField` écrit `rg_wake` et `rg_wake_count` ; `rgw_wake` branché sur arbres, cartes AC et herbe, coupé par `WindWake`. Validé : `vent : souffle`, `architecture`, `frontière`, build Godot. À vérifier : 5 « SCRIPT ERROR : Nil vers PackedVector2Array » de `verify_vegetation.gd` (Sebring), non comparés à HEAD. Essai en jeu restant : peloton le long d'une haie, caméra TV.
 - Prompt 12 : client Unreal lit `rg_host_render_effects` ; `MPC_RgWind` écrit à chaque image ; `M_RgBark`, `M_RgFoliage`, `M_RgGrassBlade` compilés. `publish-host.ps1` : export `rg_host_render_effects` ajouté. Réserve : `prepare.ps1` code 1 à cause de 14 maillages vides dans `content/stages/sebring/sebring.glb` (`Bad MeshDescription`), défaut préexistant sans effet visuel, hors branche. Essai en jeu restant : échelle d'instance du tronc, phase des feuilles.
+- Prompt 13 : Unreal anime branches (UV1) dans `M_RgBark` et `M_RgFoliage`, et reçoit le souffle des voitures (`WakeP0-7`/`WakeD0-7` dans `MPC_RgWind`). Validé : `build.ps1`, `build-materials.ps1` (0 erreur), `prepare.ps1 -Check`. Réserve : `bw` lu depuis le GLB source (API Python sans relecture UV). Essai en jeu restant : phase des branches (`p = 1 - UV.y`), amplitudes d'instance, souffle le long d'une haie.
 
 ## Prompts
 
@@ -54,6 +55,6 @@ Objectif : un vent issu de la météo qui anime la végétation de Godot et d'Un
 - [Prompt 10 — Godot : branches et feuilles](prompt-10.md) — Fait — dépend de 07, 09 — essai en jeu
 - [Prompt 11 — Godot : souffle des voitures](prompt-11.md) — Fait — dépend de 08, 10 — essai en jeu
 - [Prompt 12 — Unreal : interrupteurs et vent de base](prompt-12.md) — Fait — dépend de 05, 07 — essai en jeu
-- [Prompt 13 — Unreal : branches et souffle](prompt-13.md) — À faire — dépend de 09, 11, 12 — essai en jeu
+- [Prompt 13 — Unreal : branches et souffle](prompt-13.md) — Fait — dépend de 09, 11, 12 — essai en jeu
 - [Prompt 14 — Revue](prompt-14.md) — À faire — dépend de 13
 - [Prompt 15 — Finalisation et essai en jeu](prompt-15.md) — À faire — dépend de 14 — essai en jeu
