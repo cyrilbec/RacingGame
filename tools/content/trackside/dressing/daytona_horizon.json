@@ -1,13 +1,13 @@
 {
   "stage": "daytona",
-  "comment": "Lisières, sous-bois et horizon de Daytona (plan 65, prompt 13) : clé `rural` lue par place_undergrowth.py (en-tête du script), sans clé `undergrowth`. Essences de Floride : scrub et saw_palmetto en sous-bois, slash_pine, washingtonia et sabal en lisière et en anneau. Listes d'essences : [espèce, poids, [hauteur min, max], rMaxM]. `blockedGround` : matériaux du GLB sans végétation (asphalte, béton, parkings, véhicules, tentes, tribunes) ; `ringKeepOutM` : distance des objets de l'habillage.",
+  "comment": "Lisières, sous-bois et horizon de Daytona (plan 65, prompt 13) : clé `rural` lue par place_undergrowth.py (en-tête du script), sans clé `undergrowth`. Essences de Floride : scrub et saw_palmetto en sous-bois, slash_pine et sabal en lisière et en anneau. Listes d'essences : [espèce, poids, [hauteur min, max], rMaxM]. `blockedGround` : matériaux du GLB sans végétation (asphalte, béton, parkings, véhicules, tentes, tribunes) ; `ringKeepOutM` : distance des objets de l'habillage.",
   "rural": {
     "under": [["saw_palmetto", 0.55, [1.4, 1.9], 3.0], ["scrub", 0.45, [1.7, 2.6], 3.0]],
     "treeRange": [12, 420], "treeProb": 0.4, "each": [2, 5], "radius": [1.2, 5.5],
     "fenceProb": 0.12, "fenceBehind": [1.5, 4.0], "fenceLateral": 3.0,
-    "pines": [["slash_pine", 0.5, [22, 28], 6.0], ["washingtonia", 0.3, [14, 20], 4.0], ["sabal", 0.2, [7, 11], 4.0]],
+    "pines": [["slash_pine", 0.5, [22, 28], 6.0], ["sabal", 0.5, [7, 11], 4.0]],
     "pineTreeRange": [30, 600], "pineProb": 0.45, "pineBehind": [3.0, 10.0], "pineMaxNeighbours": 18, "pineNeighbourRadius": 12,
-    "ring": [["slash_pine", 0.5, [22, 28], 8.0], ["washingtonia", 0.3, [14, 20], 5.0], ["sabal", 0.2, [7, 11], 5.0]],
+    "ring": [["slash_pine", 0.5, [22, 28], 8.0], ["sabal", 0.5, [7, 11], 5.0]],
     "ringRange": [500, 1800], "ringSpacing": 24, "ringMass": [0.3, 1.0], "ringStartPercentile": 0.97, "ringRelief": true,
     "maxBushes": 1200, "maxRing": 2500,
     "blockedGround": "(?i)(asphalt|concrete|road|rumb|tarmac|parking|pit|veh_|vehicle|tent|grandstand|bldg_|infield|runoff|lake|redtile)",

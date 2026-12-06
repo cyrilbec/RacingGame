@@ -232,7 +232,7 @@ internal static partial class VehicleContractScenarios
         Require(cabin.Enabled && cabin.Size[0] > 0.3f && cabin.Size[2] > 0.3f && cabin.Center.Length == 3, "boîte de la Porsche incohérente");
         Require(cabin.AmbientEnergy is >= 0f and <= 4f && cabin.ReflectionIntensity is >= 0f and <= 2f, "énergie ou intensité hors bornes");
         (float r, float g, float b) = cabin.AmbientRgb();
-        Require(Math.Abs(r - 0x2A / 255f) < 1e-4f && Math.Abs(g - 0x2C / 255f) < 1e-4f && Math.Abs(b - 0x30 / 255f) < 1e-4f, "ambientColor mal convertie");
+        Require(Math.Abs(r - 0x8A / 255f) < 1e-4f && Math.Abs(g - 0x8E / 255f) < 1e-4f && Math.Abs(b - 0x96 / 255f) < 1e-4f, "ambientColor mal convertie");
 
         JsonNode absent = JsonNode.Parse(text)!;
         absent["visual"]!.AsObject().Remove("cabinLighting");

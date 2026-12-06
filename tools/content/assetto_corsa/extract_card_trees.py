@@ -23,7 +23,9 @@ import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(HERE))
+sys.path.insert(0, HERE)
 from glb_geometry import local_transform  # noqa: E402
+from remap_species import REMAP_SEED, remap_trees  # noqa: E402
 
 FOOT_DROP_M = 0.2
 MERGE_M = 1.0
@@ -369,6 +371,8 @@ def extract(stage, config):
             "yawDeg": round(rnd.uniform(0, 360), 1),
             "heightM": round(float(t["heightM"]), 2), "rMaxM": round(float(t["rMaxM"]), 2),
         })
+    if "remap" in config:  # plan 67 : même remplacement que remap_species.py, avant l'écriture
+        out = remap_trees(out, config["remap"], REMAP_SEED)
     document = {
         "schemaVersion": 1,
         **({"clearanceM": config["clearanceM"]} if "clearanceM" in config else {}),
@@ -379,7 +383,8 @@ def extract(stage, config):
     by_species = {s: {"count": 0, "variants": [0, 0, 0]} for s in SPECIES}
     for t in out:
         by_species[t["species"]]["count"] += 1
-        by_species[t["species"]]["variants"][t["variant"]] += 1
+        if "variant" in t:  # retiré par le remplacement (remap) : pas de variante
+            by_species[t["species"]]["variants"][t["variant"]] += 1
     report = {
         "total": len(out), "species": by_species,
         "heightM": {"p10": round(float(np.percentile(heights, 10)), 2),

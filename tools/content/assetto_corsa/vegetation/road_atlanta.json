@@ -2,14 +2,19 @@
   "cards": ["ratl_trees", "ratl_trees2", "alfie_bushes"],
   "cardSpecies": {"ratl_trees": null, "ratl_trees2": null, "alfie_bushes": "scrub"},
   "cardRegions": [
-    {"material": "ratl_trees2", "species": "slash_pine", "box": [0.5, 0.0, 0.75, 0.5]},
-    {"material": "ratl_trees2", "species": "slash_pine", "box": [0.0, 0.5, 0.25, 1.0]},
-    {"material": "ratl_trees2", "species": "slash_pine", "box": [0.75, 0.5, 1.0, 1.0]}
+    {"material": "ratl_trees2", "species": "loblolly_pine", "box": [0.5, 0.0, 0.75, 0.5]},
+    {"material": "ratl_trees2", "species": "loblolly_pine", "box": [0.0, 0.5, 0.25, 1.0]},
+    {"material": "ratl_trees2", "species": "loblolly_pine", "box": [0.75, 0.5, 1.0, 1.0]}
   ],
   "weldCards": true,
   "minHeightM": 4.0,
   "minHeightByMaterialM": {"alfie_bushes": 1.0},
   "snapToGroundM": 0.5,
+  "remap": [
+    {"from": ["slash_pine"], "to": [["loblolly_pine", 1]]},
+    {"from": ["live_oak", "laurel_oak"], "to": [["laurel_oak", 0.35], ["tulip_poplar", 0.25], ["sweetgum", 0.2], ["hickory", 0.2]]},
+    {"from": ["slender_oak"], "to": [["slender_oak", 0.3], ["sweetgum", 0.4], ["tulip_poplar", 0.2], ["hickory", 0.1]]}
+  ],
   "roadCheck": "GROOVE",
   "thresholds": {"palmU": 1.1, "liveOakAspect": 1.0, "laurelAspect": 0.75}
 }

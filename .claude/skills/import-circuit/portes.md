@@ -30,7 +30,7 @@ Pour les sous-agents du skill `/import-circuit`.
 | V3 | tour d'IA des trois voitures | tous terminés, 20 % du meilleur | situer l'arrêt (R20) |
 | V4 | import Godot | aucune erreur sur le circuit | ressource |
 | V5 | rejeu d'un tour dans le client | démarre, aucune ligne `ERROR` (`ROADUV` compris) | matériaux, cuisson |
-| V6 | arbres 3D | `verify_vegetation.gd` PASS ; chaque essence du `vegetation.json` figure dans la flore du lieu réel de `contexte.md` | configuration des arbres, essence manquante à générer |
+| V6 | arbres 3D | `verify_vegetation.gd` PASS ; `python -I tools/content/check_flore.py --stage <id>` OK ; chaque essence du `vegetation.json` figure dans la flore du lieu réel de `contexte.md` | configuration des arbres, essence manquante à générer |
 | V7 | captures sèches et mouillées, planche | produite, puis jugée | liste ci-dessous |
 | V8 | importeur sans régression | circuits livrés identiques | le changement de l'importeur |
 

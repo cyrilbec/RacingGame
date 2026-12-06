@@ -9,5 +9,6 @@
     "liveOakAspect": 1.15,
     "laurelAspect": 0.85,
     "bridgeWashingtoniaM": 7.0
-  }
+  },
+  "remap": [{"from": ["washingtonia"], "to": [["sabal", 1]]}]
 }

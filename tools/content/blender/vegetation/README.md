@@ -5,7 +5,7 @@ Génère les maillages des essences d'arbres des circuits : 3 variantes par esse
 ## Lanceur
 
 ```powershell
-./tools/content/blender/vegetation/build-vegetation.ps1 -Species live_oak|laurel_oak|slender_oak|washingtonia|sabal|slash_pine|tous [-Variants 3] [-NoPreview] [-NoImpostor]
+./tools/content/blender/vegetation/build-vegetation.ps1 -Species live_oak|laurel_oak|slender_oak|washingtonia|sabal|slash_pine|canary_palm|ficus|jacaranda|eucalyptus|loblolly_pine|tulip_poplar|sweetgum|hickory|tous [-Variants 3] [-NoPreview] [-NoImpostor]
 ```
 
 - `-Species` vaut `tous` par défaut (toutes les essences qui ont un module `species/<id>.py`) ; `-Variants` vaut 3 ; `-NoPreview` n'écrit pas les planches ; `-NoImpostor` ne construit pas les imposteurs.
@@ -23,6 +23,14 @@ Génère les maillages des essences d'arbres des circuits : 3 variantes par esse
 | `washingtonia` | `species/washingtonia.py` | palmier HD (`hd_palm.py` : tronc à cicatrices de gaine, palmes costapalmées pliées, jupe sèche ; `make_materials` et `build_variant`) |
 | `sabal` | `species/sabal.py` | palmier HD (`hd_palm.py`, données seules : tronc court à bourrelets de gaine, 22 palmes costapalmées rigides, jupe sèche) |
 | `slash_pine` | `species/slash_pine.py` | pin des marais (Pinus elliottii ; HD : `hd_tree.py`, socle feuillu sans ajout ; fût droit nu à 17 m, houppier haut et clair, aiguilles longues en cartes étroites) |
+| `canary_palm` | `species/canary_palm.py` | palmier des Canaries (Phoenix canariensis ; HD : `hd_palm.py`, données seules : stipe court et massif, couronne dense de 36 à 44 palmes arquées, cicatrices de gaine en losanges) |
+| `ficus` | `species/ficus.py` | ficus (Ficus microcarpa ; HD : `hd_tree.py`, socle feuillu : couronne en dôme bas très large, tronc court à contreforts, charpentières horizontales) |
+| `jacaranda` | `species/jacaranda.py` | jacaranda (J. mimosifolia, sans fleurs ; HD : `hd_tree.py` : parasol aplati sur fût court fourchu, feuillage bipenné fin et aéré) |
+| `eucalyptus` | `species/eucalyptus.py` | eucalyptus (E. globulus ; HD : `hd_tree.py`, socle feuillu sans ajout : fût droit très haut, houppier étroit et clair, feuilles en faux pendantes, écorce en lanières) |
+| `loblolly_pine` | `species/loblolly_pine.py` | pin à encens (Pinus taeda ; HD : `hd_tree.py`, socle feuillu sans ajout : fût droit nu sur 65 % de la hauteur, houppier étroit en dôme clair) |
+| `tulip_poplar` | `species/tulip_poplar.py` | tulipier de Virginie (Liriodendron tulipifera ; HD : `hd_tree.py` : fût très droit dégagé, couronne ovale haute et étroite, feuilles à quatre lobes) |
+| `sweetgum` | `species/sweetgum.py` | liquidambar (Liquidambar styraciflua ; HD : `hd_tree.py`, socle feuillu sans ajout : couronne conique à ovale dense, feuilles étoilées à cinq lobes) |
+| `hickory` | `species/hickory.py` | caryer (Carya, type shagbark ; HD : `hd_tree.py` : couronne ovale ouverte sur fût dégagé à 8-9 m, écorce en longues écailles) |
 
 ## Budgets
 
@@ -38,7 +46,7 @@ Contrôle des arbres sur les circuits (Godot importé, solution compilée) : `./
 
 ## Ajouter une essence
 
-1. Créer `species/<id>.py` avec `PARAMS` (et `PREVIEW` facultatif). Un feuillu s'appuie sur `common.py` ou sur le [procédé HD](#procédé-hd), un palmier sur `palm.py` (fonction `build_parts`) ou sur `hd_palm.py` (`make_materials` et `build_variant`, comme `washingtonia`).
+1. Créer `species/<id>.py` avec `PARAMS` (et `PREVIEW` facultatif). Un feuillu s'appuie sur `common.py` ou sur le [procédé HD](#procédé-hd), un palmier sur `hd_palm.py` (`make_materials` et `build_variant`, comme `washingtonia`).
 2. Ajouter l'essence à la fin de `content/vegetation/species.json` (`id`, `kind` : `broadleaf` ou `palm`, `foliage` : `leaves.png` ou `fronds.png`). Son rang fixe la graine : ne pas renommer ni réordonner les entrées existantes. `build.py` refuse un `kind` incohérent avec le module.
 3. Lancer le lanceur avec `-Species <id>`, puis contrôler la planche et les budgets.
 4. Importer dans Godot, puis relancer le lanceur pour les mipmaps (le contrôle `verify_vegetation.gd` échoue sinon).

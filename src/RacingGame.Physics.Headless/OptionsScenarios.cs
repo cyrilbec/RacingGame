@@ -330,7 +330,7 @@ internal static class OptionsScenarios
         catalog.Set("simulation.rate", OptionValue.Of("2000"));
         catalog.Flush();
         OptionCatalog reopened = OptionCatalog.Open(content);
-        Require(reopened.GetState("weather.seed").Value.Number == 1234 && reopened.GetState("session.stage").Value.Choice == ReferenceStage
+        Require(reopened.GetState("weather.seed").Value.Number == 1234
             && reopened.GetState("render.quality").Value.Choice == nameof(HostRenderQuality.Ultra)
             && reopened.GetState("render.display").Value.Choice == nameof(HostDisplayMode.Windowed)
             && reopened.GetState("simulation.rate").Value.Choice == "2000", "réouverture = même valeur (session, weather, render, simulation)");
@@ -369,6 +369,7 @@ internal static class OptionsScenarios
         OptionCatalog catalog = OptionCatalog.Open(content);
         catalog.Set("weather.preset", OptionValue.Of(nameof(HostWeatherPreset.Constant)));
         catalog.Set("weather.intensity", OptionValue.Of(66));
+        catalog.Set("session.stage", OptionValue.Of(ReferenceStage));
         catalog.Set("session.rubber", OptionValue.Of("practice"));
         catalog.Set("view.motion", OptionValue.Of(35));
         catalog.Flush();
