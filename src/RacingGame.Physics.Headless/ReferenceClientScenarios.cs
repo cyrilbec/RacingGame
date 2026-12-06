@@ -80,6 +80,61 @@ internal static class ReferenceClientScenarios
         Console.WriteLine($"    {launch.Output.Trim().Split('\n')[^1].Trim()}");
     }
 
+    /// <summary>Sans DLL : chaque feuille des vues, chaque export et chaque type d'événement est rattaché à un besoin ou à une exemption.</summary>
+    public static void VerifyCoverage()
+    {
+        string root = Path.GetDirectoryName(GameHostScenarios.FindClientRoot())!;
+        ProcessStartInfo info = new("python") { WorkingDirectory = root, RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false };
+        info.ArgumentList.Add("-I");
+        info.ArgumentList.Add(Path.Combine(root, "tools", "reference_client", "rg_reference_client.py"));
+        info.ArgumentList.Add("--verifier-besoins");
+        using Process process = Process.Start(info) ?? throw new InvalidOperationException("python : lancement impossible (Python requis)");
+        Task<string> output = process.StandardOutput.ReadToEndAsync();
+        Task<string> errors = process.StandardError.ReadToEndAsync();
+        if (!process.WaitForExit(SafetyBoundMilliseconds)) { process.Kill(entireProcessTree: true); throw new InvalidOperationException("couverture des vues : borne de sécurité dépassée"); }
+        process.WaitForExit();
+        Require(process.ExitCode == 0, $"chemins non classés : {Tail(output.Result)}{Tail(errors.Result)}");
+        Console.WriteLine($"    {output.Result.Trim().Split('\n')[^1].Trim()}");
+    }
+
+    private static JsonElement PlayAll()
+    {
+        Launch launch = Run("--parties", "sec,pluie,rejeu");
+        JsonElement report = Report(launch);
+        Require(launch.ExitCode == 0 || report.TryGetProperty("erreur", out _), $"client de référence : code {launch.ExitCode} {Tail(launch.Errors)}");
+        if (report.TryGetProperty("erreur", out JsonElement error)) throw new InvalidOperationException("partie échouée : " + error.GetString());
+        return report;
+    }
+
+    private static string Join(JsonElement array) => string.Join(", ", array.EnumerateArray().Select(e => e.ToString()));
+
+    /// <summary>Partie jouée : aucun fichier du jeu ouvert, aucun symbole hors API, aucun jeton de matériau, tous les exports appelés ou exemptés.</summary>
+    public static void VerifyApiOnly()
+    {
+        JsonElement report = PlayAll();
+        Require(report.GetProperty("fichiers_ouverts").GetArrayLength() == 0, "fichiers du jeu ouverts : " + Join(report.GetProperty("fichiers_ouverts")));
+        Require(report.GetProperty("symboles_hors_api").GetArrayLength() == 0, "symboles hors API : " + Join(report.GetProperty("symboles_hors_api")));
+        Require(report.GetProperty("jetons_interdits").GetArrayLength() == 0, "jetons de matériau interdits : " + Join(report.GetProperty("jetons_interdits")));
+        Require(report.GetProperty("exports_non_appeles").GetArrayLength() == 0, "exports non appelés ni exemptés : " + Join(report.GetProperty("exports_non_appeles")));
+        Console.WriteLine($"    API seule : {report.GetProperty("exports_appeles").GetArrayLength()} exports appelés, {report.GetProperty("exports_exemptes").EnumerateObject().Count()} exemptés");
+    }
+
+    /// <summary>Partie jouée : aucun besoin <c>absent</c> ni <c>manque</c>.</summary>
+    public static void VerifyNeeds()
+    {
+        JsonElement report = PlayAll();
+        List<string> failing = [];
+        int ok = 0;
+        foreach (JsonElement need in report.GetProperty("besoins").EnumerateArray())
+        {
+            string state = need.GetProperty("etat").GetString()!;
+            if (state == "ok" || state == "plan") { ok++; continue; }
+            failing.Add($"{need.GetProperty("id").GetString()} [{state}] {need.GetProperty("detail").GetString()}");
+        }
+        Require(failing.Count == 0, $"{failing.Count} besoin(s) sans donnée : " + string.Join(" ; ", failing));
+        Console.WriteLine($"    besoins couverts : {ok}");
+    }
+
     private static void Require(bool condition, string message)
     {
         if (!condition) throw new InvalidOperationException(message);

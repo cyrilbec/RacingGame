@@ -415,7 +415,7 @@
   {
    "id": "piste.superposition",
    "famille": "piste",
-   "fonction": "poser le maillage de route, la gomme et l'eau",
+   "fonction": "poser le maillage de route",
    "source": "road_overlay",
    "lectures": [
     "struct_size",
@@ -426,7 +426,19 @@
     "normals",
     "uvs",
     "indices",
-    "road_length_m",
+    "road_length_m"
+   ],
+   "controle": "present",
+   "partie": "sec",
+   "plan": null,
+   "manque": null
+  },
+  {
+   "id": "piste.gomme-eau",
+   "famille": "piste",
+   "fonction": "dimensionner les textures de gomme et d'eau",
+   "source": "road_overlay",
+   "lectures": [
     "rubber_station_cells",
     "rubber_lateral_cells",
     "rubber_half_width_m",
@@ -441,7 +453,7 @@
     "water_height",
     "water_format"
    ],
-   "controle": "present",
+   "controle": "fini",
    "partie": "sec",
    "plan": null,
    "manque": null
@@ -457,7 +469,7 @@
     "RG_ROAD_TEXTURE_GRASS_DAMAGE",
     "RG_ROAD_TEXTURE_SOIL_RUTS"
    ],
-   "controle": "present",
+   "controle": "appel",
    "partie": "sec",
    "plan": null,
    "manque": null
@@ -1187,6 +1199,26 @@
   {
    "chemin": "export.rg_diag_solver_hash",
    "raison": "[diag] empreinte du solveur"
+  },
+  {
+   "chemin": "export.rg_host_set_anchors",
+   "raison": "[modele] ancrages mesurés sur le modèle propre au moteur"
+  },
+  {
+   "chemin": "export.rg_host_set_body_bounds",
+   "raison": "[modele] boîte englobante mesurée sur le modèle propre au moteur"
+  },
+  {
+   "chemin": "export.rg_host_set_wiper_geometry",
+   "raison": "[modele] géométrie des balais mesurée sur le modèle propre au moteur"
+  },
+  {
+   "chemin": "export.rg_host_set_windscreen",
+   "raison": "[modele] pare-brise mesuré sur le modèle propre au moteur"
+  },
+  {
+   "chemin": "export.rg_host_set_tire_geometry",
+   "raison": "[modele] rayons du pneu mesurés sur le maillage propre au moteur"
   },
   {
    "chemin": "ffb_sample",

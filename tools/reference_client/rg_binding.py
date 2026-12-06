@@ -162,6 +162,7 @@ class Binding:
         self.const = self.entetes.constantes
         self.lib = ctypes.CDLL(dll_path)
         self._fonctions = {}
+        self.appeles = {}
         for nom, (ret, params) in self.entetes.exports.items():
             f = getattr(self.lib, nom)
             f.restype = self.entetes.type_export(ret) if ret != "void" else None
@@ -175,6 +176,8 @@ class Binding:
     def appel(self, nom, *args, brut=False):
         f, ret = self._fonctions[nom]
         r = f(*args)
+        if not (ret == "int32_t" and r < 0):
+            self.appeles[nom] = self.appeles.get(nom, 0) + 1
         if not brut and ret == "int32_t" and r < 0 and nom != "rg_last_error":
             raise ErreurRg(r, nom, self.derniere_erreur())
         return r

@@ -1,14 +1,81 @@
-"""Client de reference : joue le jeu par l'API C seule (en-tetes rg_*.h et DLL), sans fichier du jeu."""
+"""Client de reference : joue le jeu par l'API C seule (en-tetes rg_*.h et DLL), sans fichier du jeu, sans regle.
+
+Il ne lit que les en-tetes `rg_*.h` et la DLL, n'appelle que des exports `rg_*`, n'ouvre aucun fichier sous `content/` ni `src/`
+(crochet d'audit), ne classe aucun materiau et ne combine aucun champ : le verdict d'un besoin est qualitatif (rg_lectures.py).
+"""
 import argparse
+import ctypes
+import json
 import os
+import re
+import shutil
 import sys
+import tempfile
+import time
 
 RACINE = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+ICI = os.path.dirname(os.path.abspath(__file__))
 INCLUDE = os.path.join(RACINE, "src", "RacingGame.Host.Native", "include")
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, ICI)
+import rg_besoins  # noqa: E402
 import rg_binding  # noqa: E402
+import rg_lectures  # noqa: E402
+
+VERSION_RAPPORT = 1
+SECONDES_PARTIE = 10.0          # etat attendu : simulated_seconds
+SECONDES_ENREGISTREMENT = 31.0  # un essai de 30 s simulees au moins est enregistre par l'hote (rejeu)
+BORNE_SECURITE_S = 120.0        # borne de securite d'une partie (temps reel), pas un verdict
+VEHICULE = "porsche_992_gt3_cup"
+SPECIALE = "imola_2024"
+
+# ---------------------------------------------------------------------------------------------------------------
+# Crochet d'audit : aucune ouverture de fichier du jeu (contenu ou sources) hors en-tetes.
+# ---------------------------------------------------------------------------------------------------------------
+_ouverts = []
+_RACINES_INTERDITES = [os.path.normcase(os.path.join(RACINE, "content")), os.path.normcase(os.path.join(RACINE, "src"))]
+_AUTORISE = os.path.normcase(INCLUDE)
 
 
+def _audit(evenement, args):
+    if evenement != "open":
+        return
+    chemin = args[0]
+    if isinstance(chemin, bytes):
+        chemin = os.fsdecode(chemin)
+    if not isinstance(chemin, str):
+        return
+    absolu = os.path.normcase(os.path.abspath(chemin))
+    if absolu.startswith(_AUTORISE + os.sep):
+        return
+    if any(absolu.startswith(r + os.sep) or absolu == r for r in _RACINES_INTERDITES):
+        _ouverts.append(chemin)
+
+
+def installer_audit():
+    sys.addaudithook(_audit)
+
+
+# Jetons de materiaux interdits dans la source du client (ecrits a l'envers pour ne pas se declencher eux-memes).
+_JETONS = ["tlahpsa", "cramrat", "levarg", "ssarg", "dnas", "wons", "trid", "dum", "etercnoc", "bresk", "bruc"]
+
+
+def jetons_interdits():
+    trouves = []
+    for nom in sorted(os.listdir(ICI)):
+        if not nom.endswith(".py"):
+            continue
+        with open(os.path.join(ICI, nom), encoding="utf-8") as f:
+            texte = f.read().lower()
+        for j in _JETONS:
+            mot = j[::-1]
+            if re.search(r"\b%s\b" % re.escape(mot), texte):
+                trouves.append("%s : %s" % (nom, mot))
+    return trouves
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# Liaison seule
+# ---------------------------------------------------------------------------------------------------------------
 def liaison(dll):
     b = rg_binding.Binding.open(dll, INCLUDE)
     ecarts = b.verifier_tailles()
@@ -19,15 +86,204 @@ def liaison(dll):
     return 1 if ecarts else 0
 
 
+# ---------------------------------------------------------------------------------------------------------------
+# Parties
+# ---------------------------------------------------------------------------------------------------------------
+class Partie:
+    """Un hote ouvert par l'API C : requete de session ecrite dans un dossier temporaire, touches par rappel."""
+
+    def __init__(self, b, nom, racine_temp, content_root, rejeu_path=None):
+        self.b, self.nom = b, nom
+        self.dossier = os.path.join(racine_temp, nom)
+        os.makedirs(self.dossier, exist_ok=True)
+        self.user_data = os.path.join(racine_temp, "user")      # un seul dossier utilisateur : le rejeu y retrouve last.rgreplay
+        os.makedirs(self.user_data, exist_ok=True)
+        self.content_root = content_root
+        self.rejeu_path = rejeu_path
+        self.h = ctypes.POINTER(b.struct["rg_host"])()
+        self.view = b.struct["rg_frame_view"]()
+        self.touches = {b.const["RG_KEY_UP"]}
+        self.journal = []
+
+    def requete(self, pluie):
+        conditions = {"preset": 1 if pluie else 0, "intensity": 1.0, "seed": 1, "timeScale": 1.0,
+                      "initialWater": 2 if pluie else 4, "tireCompound": None,
+                      "wind": {"mode": 1, "azimuthDegrees": 0.0, "seed": 1, "actsOnCar": True}}
+        requete = {"version": 1, "vehicleId": VEHICULE, "stageId": SPECIALE, "rubberLevel": 0.0,
+                   "opponents": [VEHICULE] * 3 if pluie else [], "conditions": conditions}
+        chemin = os.path.join(self.dossier, "session-request.json")
+        with open(chemin, "w", encoding="utf-8") as f:
+            json.dump(requete, f)
+        return chemin
+
+    def ouvrir(self, pluie=False):
+        b, S = self.b, self.b.struct
+        o = S["rg_host_options"]()
+        o.struct_size = ctypes.sizeof(o)
+        o.content_root = self.content_root.encode("utf-8")
+        o.user_data_dir = self.user_data.encode("utf-8")
+        o.engine = 1
+        o.audio = 0
+        o.focused = 1
+        o.owns_user_data = 1
+        touches = self.touches
+        self._cb_touche = _type_champ(o, "is_key_down")(lambda code, _u: 1 if code in touches else 0)
+        self._cb_log = _type_champ(o, "log")(lambda niveau, msg, _u: self.journal.append((niveau, (msg or b"").decode("utf-8", "replace"))))
+        o.is_key_down = self._cb_touche
+        o.log = self._cb_log
+        if self.rejeu_path:
+            o.replay_path = self.rejeu_path.encode("utf-8")
+            o.offline_step = 1
+            o.replay_cameras = 1
+            o.session_path = None
+        else:
+            o.session_path = self.requete(pluie).encode("utf-8")
+        self._options = o
+        b.appel("rg_host_create", ctypes.byref(o), ctypes.byref(self.h))
+        return self
+
+    def demarrer(self):
+        self.b.appel("rg_host_start", self.h)
+
+    def tick(self, dt):
+        self.b.appel("rg_host_tick", self.h, dt, ctypes.byref(self.view))
+
+    def fermer(self):
+        if self.h:
+            self.b.appel("rg_host_destroy", self.h)
+            self.h = None
+
+
+def _type_champ(structure, nom):
+    return dict((n, t) for n, t in type(structure)._fields_)[nom]
+
+
+def jouer(b, collecteur, partie, secondes, observer=None):
+    """Tick jusqu'a l'etat attendu (simulated_seconds >= secondes) ; la borne de securite n'est pas un verdict."""
+    t0 = time.perf_counter()
+    dernier = t0
+    images = 0
+    while True:
+        maintenant = time.perf_counter()
+        dt = max(1e-4, min(0.1, maintenant - dernier))
+        dernier = maintenant
+        partie.tick(dt)
+        images += 1
+        if observer:
+            observer(partie, images)
+        if partie.view.simulated_seconds >= secondes:
+            break
+        if maintenant - t0 > BORNE_SECURITE_S:
+            raise TimeoutError("borne de securite : %.1f s simulees apres %.0f s" % (partie.view.simulated_seconds, BORNE_SECURITE_S))
+        time.sleep(0.004)
+    return images, time.perf_counter() - t0
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# Rapport
+# ---------------------------------------------------------------------------------------------------------------
+def exemptions(donnees):
+    return {ig["chemin"][len("export."):]: ig["raison"] for ig in donnees["ignores"] if ig["chemin"].startswith("export.")}
+
+
+def etats_besoins(donnees, collecteurs, b):
+    exemptes = exemptions(donnees)
+    res = []
+    for partie, col in collecteurs.items():
+        for besoin in col.besoins:
+            etat, detail = col.verdict(besoin, exemptes)
+            res.append({"id": besoin["id"], "etat": etat, "detail": detail, "partie": partie})
+    for besoin in donnees["besoins"]:
+        if besoin["partie"] not in collecteurs:
+            etat = "manque" if besoin["manque"] else ("plan" if besoin["plan"] else "absent")
+            res.append({"id": besoin["id"], "etat": etat, "detail": besoin["manque"] or "partie non jouée : " + besoin["partie"], "partie": besoin["partie"]})
+    return res
+
+
+def ecrire_rapport(sortie, b, donnees, collecteurs, parties_jouees, ouverts, extras):
+    exemptes = exemptions(donnees)
+    appeles = sorted(b.appeles)
+    non_appeles = sorted(n for n in b.entetes.exports if n not in b.appeles and n not in exemptes)
+    non_classes, invalides, doublons = rg_besoins.verifier(b.entetes, donnees)
+    rapport = {
+        "version": VERSION_RAPPORT,
+        "api": b.appel("rg_api_version"),
+        "frame_view": b.appel("rg_frame_view_size"),
+        "parties": parties_jouees,
+        "besoins": etats_besoins(donnees, collecteurs, b),
+        "exports_appeles": appeles,
+        "exports_non_appeles": non_appeles,
+        "exports_exemptes": exemptes,
+        "fichiers_ouverts": list(ouverts),
+        "symboles_hors_api": sorted(n for n in b.entetes.exports if not n.startswith("rg_")),
+        "jetons_interdits": jetons_interdits(),
+        "couverture": non_classes + invalides + doublons,
+    }
+    rapport.update(extras)
+    os.makedirs(sortie, exist_ok=True)
+    with open(os.path.join(sortie, "rapport.json"), "w", encoding="utf-8") as f:
+        json.dump(rapport, f, ensure_ascii=False, indent=1)
+    return rapport
+
+
+def verifier_besoins():
+    """Couverture des vues sans DLL : toute feuille classee, toute lecture resolue."""
+    entetes = rg_binding.lire_entetes(INCLUDE)
+    donnees = rg_besoins.charger()
+    non_classes, invalides, doublons = rg_besoins.verifier(entetes, donnees)
+    for c in non_classes:
+        print("NON CLASSE " + c)
+    for c in invalides:
+        print("LECTURE INVALIDE " + c)
+    for c in doublons:
+        print("DOUBLON " + c)
+    print("couverture : %d besoins, %d non classe(s), %d lecture(s) invalide(s)" % (len(donnees["besoins"]), len(non_classes), len(invalides) + len(doublons)))
+    return 1 if (non_classes or invalides or doublons) else 0
+
+
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--dll", required=True)
-    ap.add_argument("--sortie")
+    ap.add_argument("--dll")
+    ap.add_argument("--sortie", default=os.path.join(RACINE, "artifacts", "reference-client"))
+    ap.add_argument("--parties", default="sec")
     ap.add_argument("--liaison", action="store_true")
+    ap.add_argument("--verifier-besoins", action="store_true")
     a = ap.parse_args()
+    installer_audit()
+    if a.verifier_besoins:
+        return verifier_besoins()
+    if not a.dll:
+        ap.error("--dll requis")
     if a.liaison:
         return liaison(a.dll)
-    return 0
+
+    b = rg_binding.Binding.open(a.dll, INCLUDE)
+    donnees = rg_besoins.charger()
+    racine_temp = tempfile.mkdtemp(prefix="rg-refclient-")
+    parties = [p for p in a.parties.split(",") if p]
+    collecteurs, extras, jouees = {}, {"parties_detail": {}}, []
+    content_root = os.path.join(RACINE, "content")      # simple chemin transmis a l'hote : le client n'y ouvre rien
+    code = 0
+    try:
+        for nom in parties:
+            col = rg_lectures.Collecteur(donnees, nom)
+            collecteurs[nom] = col
+            partie = Partie(b, nom, racine_temp, content_root).ouvrir(pluie=(nom == "pluie"))
+            try:
+                partie.demarrer()
+                images, duree = jouer(b, col, partie, SECONDES_PARTIE)
+            finally:
+                partie.fermer()
+            jouees.append(nom)
+            extras["parties_detail"][nom] = {"images": images, "duree_s": round(duree, 1)}
+    except Exception as e:      # le rapport est ecrit meme en cas d'echec de partie
+        extras["erreur"] = "%s: %s" % (type(e).__name__, e)
+        code = 1
+    finally:
+        rapport = ecrire_rapport(a.sortie, b, donnees, collecteurs, jouees, _ouverts, extras)
+        shutil.rmtree(racine_temp, ignore_errors=True)
+    print("rapport : %s ; %d besoins, parties %s" % (os.path.join(a.sortie, "rapport.json"), len(rapport["besoins"]), ",".join(jouees)))
+    return code
 
 
 if __name__ == "__main__":
