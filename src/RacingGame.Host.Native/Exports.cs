@@ -9,7 +9,7 @@ namespace RacingGame.Host.Native;
 /// </summary>
 internal static unsafe class Exports
 {
-    internal const int ApiVersionValue = 12;
+    internal const int ApiVersionValue = 13;
 
     [UnmanagedCallersOnly(EntryPoint = "rg_api_version", CallConvs = [typeof(CallConvCdecl)])]
     internal static int ApiVersion() => ApiVersionValue;
@@ -231,6 +231,13 @@ internal static unsafe class Exports
     internal static int RenderQuality(nint handle)
     {
         try { return (int)Resolve(handle).Host.Settings.RenderQuality; }
+        catch (Exception e) { return ExportErrors.Fail(e); }
+    }
+
+    [UnmanagedCallersOnly(EntryPoint = "rg_host_render_effects", CallConvs = [typeof(CallConvCdecl)])]
+    internal static int RenderEffects(nint handle)
+    {
+        try { return Resolve(handle).Host.Settings.RenderEffects; }
         catch (Exception e) { return ExportErrors.Fail(e); }
     }
 

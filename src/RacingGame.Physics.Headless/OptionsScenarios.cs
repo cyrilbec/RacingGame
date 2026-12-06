@@ -34,7 +34,9 @@ internal static class OptionsScenarios
         "view.mirror.left.yaw", "view.mirror.left.pitch", "view.mirror.right.yaw", "view.mirror.right.pitch",
         "view.mirror.center.yaw", "view.mirror.center.pitch", "view.mirror.left.custom", "view.mirror.right.custom",
         "view.resetFov", "view.resetSeat", "view.resetMirrors",
-        "render.quality", "render.display", "simulation.rate",
+        "render.quality", "render.display",
+        .. Enum.GetValues<HostRenderEffect>().Select(e => "render.fx." + e.ToString().ToLowerInvariant()),
+        "simulation.rate",
     ];
 
     // Bornes de ForceFeedbackSettings.Validate attendues pour les options `ffb.*` numériques.
@@ -335,6 +337,36 @@ internal static class OptionsScenarios
             && reopened.GetState("render.display").Value.Choice == nameof(HostDisplayMode.Windowed)
             && reopened.GetState("simulation.rate").Value.Choice == "2000", "réouverture = même valeur (session, weather, render, simulation)");
         Require(reopened.Revision >= 0 && catalog.Revision > 0, "Revision incrémentée par les Set acceptés");
+        EffetsRendu();
+    }
+
+    /// <summary>Interrupteurs d'effets : défauts actifs, coupure d'un bit relue, bit inconnu conservé.</summary>
+    private static void EffetsRendu()
+    {
+        using Scope scope = new();
+        DirectoryHostContent content = scope.Content();
+        OptionCatalog catalog = OptionCatalog.Open(content);
+        const int All = (1 << 22) - 1;
+        Require(Enum.GetValues<HostRenderEffect>().Length == 22, "22 effets");
+        foreach (HostRenderEffect e in Enum.GetValues<HostRenderEffect>())
+        {
+            string id = "render.fx." + e.ToString().ToLowerInvariant();
+            OptionDescriptor d = catalog.Descriptors.Single(x => x.Id == id);
+            Require(d.Kind == OptionKind.Toggle && d.Group == "render" && d.Apply == OptionApply.NextStart
+                && catalog.GetState(id).Value.AsBool, $"{id} : Toggle render NextStart actif par défaut");
+        }
+        Require(HostSettings.Open(content.UserDataDirectory).RenderEffects == All, "RenderEffects : tous actifs par défaut");
+        Require(catalog.Set("render.fx.ssr", OptionValue.Of(false)).Status != OptionSetStatus.Rejected, "render.fx.ssr coupé");
+        catalog.Flush();
+        OptionCatalog reopened = OptionCatalog.Open(content);
+        Require(!reopened.GetState("render.fx.ssr").Value.AsBool && reopened.GetState("render.fx.ssao").Value.AsBool, "coupure d'un bit relue, les autres intacts");
+        string dir = scope.Sub("unknown");
+        Require((RenderSettingsFile.Load(dir) with { DisabledEffects = (1 << 30) | (1 << (int)HostRenderEffect.Ssao) }).Save(dir), "écriture du masque");
+        HostSettings settings = HostSettings.Open(dir);
+        Require(settings.SetRenderEffect(HostRenderEffect.Ssr, false) && settings.SetRenderEffect(HostRenderEffect.Ssao, true), "SetRenderEffect");
+        int disabled = RenderSettingsFile.Load(dir).DisabledEffects;
+        Require(disabled == ((1 << 30) | (1 << (int)HostRenderEffect.Ssr)), $"bit inconnu conservé, bit ssao rétabli : {disabled:X}");
+        Require(settings.RenderEffects == (All & ~(1 << (int)HostRenderEffect.Ssr)), "RenderEffects exclut les bits inconnus");
     }
 
     public static void EcritureProfil()

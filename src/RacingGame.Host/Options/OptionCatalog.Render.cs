@@ -20,5 +20,27 @@ public sealed partial class OptionCatalog
             () => OptionValue.Of(_settings.DisplayMode.ToString()),
             v => _settings.SetDisplayMode(Enum.Parse<HostDisplayMode>(v.Choice!)))
         { Choices = () => DisplayChoices });
+        foreach ((HostRenderEffect effect, string label) in EffectLabels)
+        {
+            HostRenderEffect fx = effect;
+            Add(new(new("render.fx." + fx.ToString().ToLowerInvariant(), "render", label, OptionKind.Toggle, OptionApply.NextStart, 0, 1, 1, ""),
+                () => OptionValue.Of(_settings.IsRenderEffectEnabled(fx)),
+                v => _settings.SetRenderEffect(fx, v.AsBool)));
+        }
     }
+
+    private static readonly (HostRenderEffect, string)[] EffectLabels =
+    [
+        (HostRenderEffect.AlphaHash, "Alpha haché"), (HostRenderEffect.AutoExposure, "Exposition automatique"),
+        (HostRenderEffect.VolumetricClouds, "Nuages volumétriques"), (HostRenderEffect.CloudShadows, "Ombres de nuages"),
+        (HostRenderEffect.Sdfgi, "Éclairage global"), (HostRenderEffect.VolumetricFog, "Brouillard volumétrique"),
+        (HostRenderEffect.MotionBlur, "Flou de mouvement"), (HostRenderEffect.HeatHaze, "Mirage de chaleur"),
+        (HostRenderEffect.Scatter, "Billes et débris"), (HostRenderEffect.RoadProbes, "Sondes de reflet"),
+        (HostRenderEffect.SurfaceFamilies, "Familles de surfaces"), (HostRenderEffect.FarShadows, "Ombres lointaines"),
+        (HostRenderEffect.ColorGrade, "Étalonnage"), (HostRenderEffect.FilmFinish, "Finition pellicule"),
+        (HostRenderEffect.Ssao, "Occlusion ambiante"), (HostRenderEffect.Ssil, "Lumière indirecte écran"),
+        (HostRenderEffect.Ssr, "Reflets écran"), (HostRenderEffect.WindTrees, "Vent : arbres"),
+        (HostRenderEffect.WindBranches, "Vent : branches et feuilles"), (HostRenderEffect.WindGrass, "Vent : herbe"),
+        (HostRenderEffect.WindImpostors, "Vent : arbres lointains"), (HostRenderEffect.WindWake, "Souffle des voitures"),
+    ];
 }

@@ -179,6 +179,27 @@ public sealed partial class HostSettings
 
     public bool SetDisplayMode(HostDisplayMode mode) => RenderSettingsFile.Load(_directory).With(display: mode).Save(_directory);
 
+    /// <summary>Masque des effets graphiques actifs (bit = <see cref="HostRenderEffect"/>), indépendant du préréglage.</summary>
+    public int RenderEffects
+    {
+        get
+        {
+            int all = 0;
+            foreach (HostRenderEffect e in Enum.GetValues<HostRenderEffect>()) all |= 1 << (int)e;
+            return ~RenderSettingsFile.Load(_directory).DisabledEffects & all;
+        }
+    }
+
+    public bool IsRenderEffectEnabled(HostRenderEffect effect) => (RenderEffects & (1 << (int)effect)) != 0;
+
+    /// <summary>Active ou coupe un effet sans toucher aux autres bits (inconnus compris).</summary>
+    public bool SetRenderEffect(HostRenderEffect effect, bool enabled)
+    {
+        RenderSettingsFile file = RenderSettingsFile.Load(_directory);
+        int bit = 1 << (int)effect;
+        return (file with { DisabledEffects = enabled ? file.DisabledEffects & ~bit : file.DisabledEffects | bit }).Save(_directory);
+    }
+
     /// <summary>Importe le préréglage de qualité de l'ancien <c>render_quality.cfg</c>, sans toucher au mode d'affichage.</summary>
     public void ImportRenderQuality(HostRenderQuality quality) => SetRenderQuality(quality);
 
