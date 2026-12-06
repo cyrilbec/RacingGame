@@ -38,6 +38,7 @@ Objectif : Godot et Unreal lisent la même vue (`FrameView`, `SessionInfo`, comm
 - Prompt 04 : Bloqué (contrat : le pendule de l'hôte (`DriverPublisher`) est construit sans plans ni boîtes de contact ; seul Godot connaît les maillages du rétroviseur central et du pare-brise, donc `Keychain.Squash` vaut toujours 0 côté hôte et la peluche traverserait la vitre. Brancher Godot sur la vue changerait l'affichage. Exceptions `Keychain.*` conservées ; l'ajout des volumes au contrat (`KeychainInfo`, champs ajoutés seulement) est à décider.)
 - Prompt 05 : `OpponentVehicleView.Present` applique `view.OpponentExtras[i]` (Spray, Front, Top, Wet, Dust ; vitesse 0 et rayure nulle, non publiées) ; entrées de lecture retirées. Les 8 exemptions d'écriture nulle de `ZeroAllowed` (View.Mirrors.*, OpponentExtras.*) portent encore la raison « transitoire » : leur donner une raison permanente ("session factice solo / réglage par défaut") a été refusé par le contrôle d'autorisation, décision utilisateur requise. Ni `ZeroAllowed` ni les seuils modifiés. Essai en jeu : 3 adversaires sous la pluie.
 - Prompt 06 : `Ground.SkidPointCount` lu par Godot (`RacingGameRoot._Process`) ; exceptions périmées retirées (`Weather.Wind*`, `Dashboard.Values|AvailableMask`, `Ground.SkidPointCount`) : lues par Godot (`WindField`, `VehicleDashboardLights`) sans être détectées comme exceptions nécessaires ; non vérifié par scénario (mode rapide). Essai en jeu : traces de gomme au freinage.
+- Prompt 07 : Bloqué (décision : `Wheels.Hub`) : Godot place les moyeux par repos + compression (`VehicleView.Wheels`), alors que `Hub` est un transform monde issu du SuspensionHub ; l'appliquer change le rendu des roues (fonction nouvelle). Exception `Wheels.Hub` conservée, à classer `[hôte]` ou à trancher par l'utilisateur. Reste du lot vide.
 
 ## Prompts
 
@@ -47,5 +48,5 @@ Objectif : Godot et Unreal lisent la même vue (`FrameView`, `SessionInfo`, comm
 - [Prompt 04 — Porte-clés](prompt-04.md) — À faire — Bloqué (contrat : volumes de contact de la peluche, voir Acquis) — dépend de 02 — essai en jeu
 - [Prompt 05 — Extras des adversaires](prompt-05.md) — Fait — dépend de 02 — essai en jeu
 - [Prompt 06 — Lot résiduel 1](prompt-06.md) — Fait — dépend de 02 — essai en jeu
-- [Prompt 07 — Lot résiduel 2](prompt-07.md) — À faire — dépend de 02 — essai en jeu
+- [Prompt 07 — Lot résiduel 2](prompt-07.md) — Fait — Bloqué (décision : Wheels.Hub) — dépend de 02 — essai en jeu
 - [Prompt 08 — Finalisation](prompt-08.md) — À faire — dépend de 03, 04, 05, 06, 07
