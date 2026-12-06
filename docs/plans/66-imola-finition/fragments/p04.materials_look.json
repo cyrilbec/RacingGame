@@ -1,0 +1,11 @@
+{
+  "walls": {
+    "match": "^(walls|whiteconc|pit_conc|box_wall)[.]001$",
+    "posters": "^(brd|imola_paint)[.]001$",
+    "albedoMax": 0.46,
+    "jointSpacing": 3.0,
+    "top": 0.85,
+    "wear": 1.0
+  },
+  "look": {"exposure": 0.95}
+}
