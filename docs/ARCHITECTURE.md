@@ -50,6 +50,8 @@ Le manifeste commun (`vehicle.json`) décrit la physique et référence le modè
 
 Stricte pour tous les projets du cœur, sans liste tolérée.
 
+Les deux clients lisent la même vue ; une exception de lecture ou d'écriture est transitoire et nomme le plan qui la supprime.
+
 - `Client` ne référence que `RacingGame.Host` et ne contient aucun jeton `RacingGame.Physics`, `Session`, `Frontend`, `Controls`, `ForceFeedback`, `Audio`, commentaires compris (vérifié : « frontière : accès directs », « frontière : références du client »).
 - Les clients affichent et transmettent : ni menu, ni écran de réglage, ni décision sur une touche, ni audio, ni écriture de réglages, ni composition. Dans `Client`, hors `Controls/ControlsHost.cs`, aucun jeton `InputEventKey`, `InputEventMouse*`, `PhysicalKeycode`, `Input.IsPhysicalKeyPressed`, `Input.IsKeyPressed` ; nulle part `AtomicJsonFile`, `SettingsFile`, `FmodCoreAudioBackend` ; `OptionCatalog` hors `Assembly/SessionSetup.cs` (vérifié : « frontière : client image seule »).
 - Tout le reste est dans `Host` : pause et reprise (`PauseArbiter`, un seul appelant de `RealtimePhysicsLoop.SetPaused`, vérifié : « pause : arbitre » et `ArchitectureScenarios`), touches du rejeu et de la caméra libre (`InputRouter`), clavier composé (`HostKeys`), commandes et retour de force (`HostControls`, `FfbTuner`), FMOD, options (`OptionCatalog`). Le launcher est un client de plus (voir « Launcher »).
