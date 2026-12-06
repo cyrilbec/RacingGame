@@ -16,6 +16,9 @@ public sealed class StageSceneDescription
     /// <summary>Matériaux de carte remplacés par les arbres 3D (<c>replacesMaterials</c> de <c>vegetation.json</c>).</summary>
     public required IReadOnlyList<string> ReplacedMaterials { get; init; }
 
+    /// <summary>Matériaux du GLB de la spéciale classés par nom en sol, herbe et feuillage (<see cref="MaterialClasses"/>).</summary>
+    public MaterialClasses MaterialClasses { get; init; } = MaterialClasses.Empty;
+
     /// <summary>Scène visuelle déclarée par <c>stage.json</c> (<c>visual</c>, p. ex. <c>imola_circuit_2024_layout.glb</c>) ; à défaut <c>&lt;id&gt;.glb</c>.</summary>
     private static string VisualGlb(IContentStore store, string stageId, string dir)
     {
@@ -35,9 +38,14 @@ public sealed class StageSceneDescription
         SurfaceFamilyRules rules = SurfaceFamilyRules.Read(store, stageId);
         Dictionary<string, SurfaceFamily> families = [];
         string dir = StageCatalog.PackageDirectory(stageId);
+        MaterialClasses classes = MaterialClasses.Empty;
         if (GlbInfo.Read(store, VisualGlb(store, stageId, dir)) is { } glb)
-            foreach (string material in glb.MaterialNames())
+        {
+            string[] names = [.. glb.MaterialNames()];
+            foreach (string material in names)
                 if (rules.Classify(material) is { } family) families[material] = family;
+            classes = MaterialClasses.Read(store, stageId, names);
+        }
         return new StageSceneDescription
         {
             Families = families,
@@ -48,6 +56,7 @@ public sealed class StageSceneDescription
             Trackside = TracksideLayout.Read(store, stageId),
             Ribbons = RibbonLayout.Read(store, stageId),
             ReplacedMaterials = VegetationLayout.ReadReplacedMaterials(store, stageId),
+            MaterialClasses = classes,
         };
     }
 }

@@ -94,6 +94,14 @@ internal static unsafe partial class NativeHostScenarios
                 Require((stage.Ribbons[i].Road is null) == (ribbons[i].GetProperty("road").ValueKind == JsonValueKind.Null), $"ruban {i} road");
             }
             Require(r.GetProperty("replacedMaterials").GetArrayLength() == stage.ReplacedMaterials.Count, "matériaux remplacés");
+            // Classement par nom (sol, herbe, feuillage) : JSON égal à la description, sans doublon, herbe et feuillage non vides à Sebring.
+            foreach ((string key, IReadOnlyList<string> want) in new[] { ("soilMaterials", stage.MaterialClasses.Soil), ("grassMaterials", stage.MaterialClasses.Grass), ("foliageMaterials", stage.MaterialClasses.Foliage) })
+            {
+                string[] got = [.. r.GetProperty(key).EnumerateArray().Select(e => e.GetString() ?? "")];
+                Require(got.SequenceEqual(want) && got.Distinct().Count() == got.Length, $"classement {key}");
+            }
+            Require(stage.MaterialClasses.Grass.Count > 0 && stage.MaterialClasses.Foliage.Count > 0, "herbe et feuillage de Sebring classés");
+            Console.WriteLine($"    classement : {stage.MaterialClasses.Soil.Count} sol, {stage.MaterialClasses.Grass.Count} herbe, {stage.MaterialClasses.Foliage.Count} feuillage");
             Console.WriteLine($"    spéciale sebring : {raw.Length} octets, {families.EnumerateObject().Count()} familles, {stage.Plants.Count} plantes, " +
                 $"{stage.Trackside.Count} objets de bord de piste, {stage.Ribbons.Count} rubans");
         }

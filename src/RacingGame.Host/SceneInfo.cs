@@ -47,6 +47,10 @@ public sealed record StageSceneInfo
     public required IReadOnlyList<RibbonInfo> Ribbons { get; init; }
     /// <summary>Noms des matériaux de carte remplacés par les arbres 3D (clé <c>replacesMaterials</c> de <c>vegetation.json</c>).</summary>
     public required IReadOnlyList<string> ReplacedMaterials { get; init; }
+    /// <summary>Matériaux du GLB de la spéciale classés par nom : sol (sable, gravier), herbe, feuillage (même classement que Godot).</summary>
+    public IReadOnlyList<string> SoilMaterials { get; init; } = [];
+    public IReadOnlyList<string> GrassMaterials { get; init; } = [];
+    public IReadOnlyList<string> FoliageMaterials { get; init; } = [];
 }
 
 /// <summary>Nœud de <c>model.tscn</c> (copie de <c>VehicleNode</c>) : transformation locale telle qu'écrite dans le fichier, repère Godot du parent, mètres.</summary>

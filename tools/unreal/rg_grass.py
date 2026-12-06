@@ -310,10 +310,11 @@ def build_all():
 # --- Import ----------------------------------------------------------------------------------------------------------
 
 
-def grass_materials(doc, folder):
-    """Matériaux d'herbe comme StageMaterials.ApplyGrass : nom, ou première couche active d'un multicouche (IsGrass).
+def grass_materials(doc, folder, scene):
+    """Matériaux d'herbe comme StageMaterials.ApplyGrass : ceux que classe la description de scène (grassMaterials ; sol écarté), avec, pour un multicouche, sa première couche active.
     Renvoie {indice : (nom, indice de couche ou None, entrée multicouche ou None)}."""
     multilayer = {n: e for n, e in ground.read_json(folder, "materials.json").get("materials", {}).items() if e.get("shader") == "multilayer"}
+    herbes, sols = set(scene["grassMaterials"]), set(scene["soilMaterials"])
     found = {}
     for index, material in enumerate(doc.get("materials", [])):
         name = material.get("name", "")
@@ -321,9 +322,9 @@ def grass_materials(doc, folder):
         if entry is not None:
             layers = entry.get("layers", [])
             first = next((i for i, on in enumerate(entry.get("layerEnabled", [1, 1, 1, 1])) if on > 0.5 and i < len(layers)), None)
-            if first is not None and (ground.HERBE.search(name) or ground.HERBE.search(os.path.basename(layers[first]))):
+            if first is not None and name in herbes:
                 found[index] = (name, first, entry)
-        elif ground.HERBE.search(name) and not ground.SOL.search(name) and material.get("alphaMode", "OPAQUE") == "OPAQUE":
+        elif name in herbes and name not in sols and material.get("alphaMode", "OPAQUE") == "OPAQUE":
             found[index] = (name, None, None)
     return found
 
@@ -434,10 +435,11 @@ def blade_instance(stage, index, entry_of, doc, folder, glb, root):
     return instance, f"{name}:texture" if wanted and texture is None else None
 
 
-def prepare(stage, folder, glb, doc, root, world_matrices, apply, to_unreal, layout):
+def prepare(stage, folder, glb, doc, root, world_matrices, apply, to_unreal, scene):
     """Avant la carte : (surfaces, manquants, disposition), une surface (nom, instance, coins, UV) par matériau d'herbe.
-    layout : clé grass de la description de scène (rayon, densités), posée sur l'acteur par place."""
-    found = grass_materials(doc, folder)
+    scene : description de la spéciale ; sa clé grass (rayon, densités) est posée sur l'acteur par place."""
+    layout = scene["grass"]
+    found = grass_materials(doc, folder, scene)
     triangles = collect(glb, doc, found, world_matrices, apply, to_unreal)
     surfaces, missing = [], []
     for index in sorted(found):

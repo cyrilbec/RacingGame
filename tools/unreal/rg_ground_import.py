@@ -13,10 +13,6 @@ import unreal
 MEL = unreal.MaterialEditingLibrary
 MAITRES = "/Game/Generated/Materials/Ground"
 
-SOL = re.compile("sand|sabbia|gravel|ghiaia|kies", re.IGNORECASE)
-HERBE = re.compile("grass|(?<![a-z])erba", re.IGNORECASE)
-FEUILLAGE = re.compile("tree|leaf|leaves|foliage|bush|hedge|arbre|pine|palm|oak|veg", re.IGNORECASE)
-FEUILLAGE_EXCLU = re.compile("fence|wire|grill|mesh|barrier", re.IGNORECASE)
 COUCHES = ("LayerR", "LayerG", "LayerB", "LayerA")
 
 
@@ -37,8 +33,9 @@ def nom_asset(name):
     return re.sub(r"[^A-Za-z0-9_\-]", "_", name)
 
 
-def classify(doc, folder, familles):
-    """familles : matériaux classés par la description de scène (rg_scene.describe_stage, clé families), jamais recalculés ici."""
+def classify(doc, folder, scene):
+    """scene : description de la spéciale (rg_scene.describe_stage) ; familles, sol, herbe et feuillage y sont classés par nom, jamais recalculés ici."""
+    familles, sols, herbes, feuillages = scene["families"], set(scene["soilMaterials"]), set(scene["grassMaterials"]), set(scene["foliageMaterials"])
     multilayer = {n: e for n, e in read_json(folder, "materials.json").get("materials", {}).items() if e.get("shader") == "multilayer"}
     routes = {e["name"] for e in read_json(folder, "road_materials.json").get("materials", []) if e.get("kind") in ("road", "kerb")}
     classes = {"multicouche": [], "sol": [], "route": [], "feuillage": []}
@@ -52,13 +49,13 @@ def classify(doc, folder, familles):
         textured = "baseColorTexture" in material.get("pbrMetallicRoughness", {})
         if name in multilayer:
             classes["multicouche"].append((material, multilayer[name]))
-        elif opaque and (SOL.search(name) or HERBE.search(name)):
+        elif opaque and (name in sols or name in herbes):
             classes["sol"].append((material, None))
         elif name in routes:
             classes["route"].append((material, None))
         elif opaque and name in familles:
             continue
-        elif not opaque and textured and FEUILLAGE.search(name) and not FEUILLAGE_EXCLU.search(name):
+        elif not opaque and textured and name in feuillages:
             classes["feuillage"].append((material, None))
     return classes
 
@@ -212,7 +209,7 @@ def fill_imported(instance, material, doc, textures, stem, family, missing, name
 
 def reparent_stage_materials(stage, folder, glb, doc, root, scene):
     """folder : content/stages/<id> ; root : dossier d'assets du GLB importé (Materials/, Textures/) ; scene : description de la spéciale."""
-    classes = classify(doc, folder, scene["families"])
+    classes = classify(doc, folder, scene)
     textures = textures_importees(root)
     stem = os.path.splitext(os.path.basename(glb))[0]
     couches = CouchesTextures(stage, folder)

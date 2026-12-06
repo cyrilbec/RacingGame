@@ -7,7 +7,8 @@ namespace RacingGame.Host.Native;
 
 /// <summary>Racine JSON d'une spéciale (contrat-natif-scene.md) ; positions en mètres ISO, vecteurs en tableaux [x, y, z].</summary>
 internal sealed record StageSceneJson(int Version, Dictionary<string, string> Families, LookJson Look, UnderpassJson[] Underpasses, GrassJson Grass,
-    PlantJson[] Plants, TracksideJson[] Trackside, RibbonJson[] Ribbons, string[] ReplacedMaterials);
+    PlantJson[] Plants, TracksideJson[] Trackside, RibbonJson[] Ribbons, string[] ReplacedMaterials,
+    string[] SoilMaterials, string[] GrassMaterials, string[] FoliageMaterials);
 
 internal sealed record LookJson(float? Exposure, float? SsaoIntensity, float ContactShadows, int? ShadowAtlasHaut);
 
@@ -59,7 +60,7 @@ internal static class SceneDescriptionJson
         [.. s.Trackside.Select(t => new TracksideJson(t.Asset, V(t.PositionMeters), t.YawRad, t.Scale, t.Cell, V(t.ScaleXyz), V(t.Tint)))],
         [.. s.Ribbons.Select(r => new RibbonJson(r.Kind, [.. r.PointsMeters.Select(V)], r.WidthMeters, r.Opacity,
             r.Road is null ? null : [.. r.Road.Select(p => new[] { p.X, p.Y })]))],
-        [.. s.ReplacedMaterials]), SceneJsonContext.Default.StageSceneJson);
+        [.. s.ReplacedMaterials], [.. s.SoilMaterials], [.. s.GrassMaterials], [.. s.FoliageMaterials]), SceneJsonContext.Default.StageSceneJson);
 
     public static byte[] Vehicle(VehicleSceneInfo v) => JsonSerializer.SerializeToUtf8Bytes(new VehicleSceneJson(Version, V(v.DriverEyeMeters),
         V(v.SteeringPivotMeters), [.. v.WheelNodes], [.. v.Groups], v.PaintRoles.ToDictionary(p => p.Key, p => p.Value), v.FlakeAmount,

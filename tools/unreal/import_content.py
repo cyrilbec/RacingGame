@@ -704,7 +704,7 @@ def main():
         models = vegetation.import_models(args.stage, scene["plants"], os.path.join(CONTENT, "vegetation"), object_pipelines(), import_with_pipeline)
         trees = (scene, models)
     herbe = grass.prepare(args.stage, os.path.join(CONTENT, "stages", args.stage), glb, load_gltf(glb),
-                          mesh_asset_folder(f"/Game/Imported/Stages/{args.stage}"), world_matrices, apply, to_unreal, scene["grass"])
+                          mesh_asset_folder(f"/Game/Imported/Stages/{args.stage}"), world_matrices, apply, to_unreal, scene)
     render = build_map(args.stage, objects, trees, herbe)
     stage_check = check_stage(args.stage, stage_glb(args.stage))
     voitures = {}

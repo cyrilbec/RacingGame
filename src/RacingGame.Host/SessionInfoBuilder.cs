@@ -77,6 +77,7 @@ internal static class SessionInfoBuilder
                 })],
                 Ribbons = [.. d.Ribbons.Select(r => new RibbonInfo((int)r.Kind, r.PointsMeters, r.WidthMeters, r.Opacity) { Road = r.Road })],
                 ReplacedMaterials = [.. d.ReplacedMaterials],
+                SoilMaterials = [.. d.MaterialClasses.Soil], GrassMaterials = [.. d.MaterialClasses.Grass], FoliageMaterials = [.. d.MaterialClasses.Foliage],
             };
         }
         catch (Exception exception) when (exception is IOException or InvalidDataException or System.Text.Json.JsonException)
