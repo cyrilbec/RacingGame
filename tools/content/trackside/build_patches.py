@@ -50,6 +50,14 @@ def sample_surface(tris, area, count, rng):
     return t[:, 0] + r1[:, None] * (t[:, 1] - t[:, 0]) + r2[:, None] * (t[:, 2] - t[:, 0])
 
 
+def load_config(stage_name):
+    """Réglages d'un circuit (`dressing/<circuit>_patches.json`, facultatif) ; sans fichier, les valeurs par défaut (Sebring)."""
+    path = Path(__file__).resolve().parent / "dressing" / f"{stage_name}_patches.json"
+    if not path.exists():
+        return {}
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
 def pit_triangles(glb, frames, material=PIT_MATERIAL, stations=PIT_STATIONS):
     """Triangles plats du béton des stands, hors de la route (stations de la voie des stands)."""
     found = []
@@ -66,7 +74,7 @@ def pit_triangles(glb, frames, material=PIT_MATERIAL, stations=PIT_STATIONS):
     return tris[keep], area[keep]
 
 
-def ribbon(surface, frames, centre, tangent, length, width, kind, opacity):
+def ribbon(surface, frames, centre, tangent, length, width, kind, opacity, flatness=MAX_FLATNESS):
     n = max(2, int(np.ceil(length / STEP)) + 1)
     pts = [centre + tangent * (s - length / 2) for s in np.linspace(0, length, n)]
     heights = []
@@ -75,13 +83,13 @@ def ribbon(surface, frames, centre, tangent, length, width, kind, opacity):
         if not len(z):
             return None
         heights.append(float(z.max()))
-    if max(heights) - min(heights) > MAX_FLATNESS:
+    if max(heights) - min(heights) > flatness:
         return None
     # Les bords du ruban doivent aussi reposer sur le béton.
     normal = np.array([-tangent[1], tangent[0]])
     for p in (centre + normal * width / 2, centre - normal * width / 2):
         _, z = surface.hits(p)
-        if not len(z) or abs(float(z.max()) - np.mean(heights)) > MAX_FLATNESS:
+        if not len(z) or abs(float(z.max()) - np.mean(heights)) > flatness:
             return None
     return {"kind": kind, "widthMeters": round(float(width), 3), "opacity": opacity,
             "points": [godot(p, h) for p, h in zip(pts, heights)]}
@@ -98,17 +106,23 @@ def main():
         sys.exit(f"Repères absents : {frames_path}")
     frames = RoadFrames.load(frames_path)
     glb = GlbGeometry(next(stage.glob("*.glb")), prepare=glb_edit.original_state)
-    data = slabs.load_triangles(glb, frames, slabs.MATERIALS)
-    tris = np.concatenate([data[m][0] for m in slabs.MATERIALS if len(data[m][0])])
-    area = np.concatenate([data[m][3] for m in slabs.MATERIALS if len(data[m][0])])
-    station = np.concatenate([data[m][2] for m in slabs.MATERIALS if len(data[m][0])])
-    pit_tris, pit_area = pit_triangles(glb, frames)
+    config = load_config(stage.name)
+    road_materials = tuple(config.get("roadMaterials", slabs.MATERIALS))
+    pit_material = config.get("pitMaterial", PIT_MATERIAL)
+    pit_stations = tuple(tuple(s) for s in config.get("pitStations", PIT_STATIONS))
+    patch_every = config.get("patchEvery", PATCH_EVERY)
+    stain_count = config.get("stainCount", STAIN_COUNT)
+    flatness = config.get("maxFlatness", MAX_FLATNESS)
+    data = slabs.load_triangles(glb, frames, road_materials)
+    tris = np.concatenate([data[m][0] for m in road_materials if len(data[m][0])])
+    area = np.concatenate([data[m][3] for m in road_materials if len(data[m][0])])
+    pit_tris, pit_area = pit_triangles(glb, frames, pit_material, pit_stations)
     surface = SurfaceIndex(np.concatenate([tris, pit_tris]))
     rng = np.random.default_rng(SEED)
 
     new = []
     # Réparations : alignées sur la route, sur la partie béton circulée.
-    wanted = int(area.sum() / (2 * frames.half_width) / PATCH_EVERY)
+    wanted = int(area.sum() / (2 * frames.half_width) / patch_every)
     for p in sample_surface(tris, area, wanted * 6, rng):
         if sum(r["kind"] == "patch" for r in new) >= wanted:
             break
@@ -117,19 +131,19 @@ def main():
             continue
         t = slabs.tangents(frames, s)[0]
         length, width = rng.uniform(*PATCH_LENGTH), rng.uniform(*PATCH_WIDTH)
-        r = ribbon(surface, frames, p[:2], t, length, width, "patch", round(float(rng.uniform(0.75, 0.95)), 2))
+        r = ribbon(surface, frames, p[:2], t, length, width, "patch", round(float(rng.uniform(0.75, 0.95)), 2), flatness)
         if r:
             new.append(r)
     # Taches d'huile : béton des stands (hors de la route, au-delà de la demi-largeur).
     stains = 0
     if len(pit_tris):
-        for p in sample_surface(pit_tris, pit_area, STAIN_COUNT * 8, rng):
-            if stains >= STAIN_COUNT:
+        for p in sample_surface(pit_tris, pit_area, stain_count * 8, rng):
+            if stains >= stain_count:
                 break
             angle = rng.uniform(0, 2 * np.pi)
             size = rng.uniform(*STAIN_SIZE)
             r = ribbon(surface, frames, p[:2], np.array([np.cos(angle), np.sin(angle)]), size * rng.uniform(1.0, 1.6), size,
-                       "stain", round(float(rng.uniform(0.5, 0.9)), 2))
+                       "stain", round(float(rng.uniform(0.5, 0.9)), 2), flatness)
             if r:
                 new.append(r)
                 stains += 1

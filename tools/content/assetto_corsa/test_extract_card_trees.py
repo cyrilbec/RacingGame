@@ -364,6 +364,35 @@ class TestExtractCardTrees(unittest.TestCase):
         self.assertEqual(self.tree_at(data, 40, -120)["species"], "slender_oak")
         self.assertEqual(self.tree_at(data, 50, -60)["species"], "washingtonia")
 
+    def test_card_regions_and_bush_material(self):
+        stage = build_stage(self.tmp / "regions")
+        glb = GlbBuilder()
+        glb.image()
+        card = glb.material("card", textured=True)
+        bush = glb.material("bush", textured=True)
+        asphalt = glb.material("ac_ml_27")
+        glb.mesh(card, *crossed_cards(30.0, -50.0, 0.0, 8.0, 3.0, RECTS["slender_oak"]))  # centre (0.55, 0.2) : région conifère
+        glb.mesh(card, *crossed_cards(60.0, -50.0, 0.0, 8.0, 3.0, RECTS["live_oak"]))     # hors région : classé par UV
+        glb.mesh(bush, *crossed_cards(-30.0, -50.0, 0.0, 2.5, 1.0, RECTS["live_oak"]))    # avant les arbres par la position
+        glb.mesh(bush, *crossed_cards(-60.0, -50.0, 0.0, 0.5, 1.0, RECTS["live_oak"]))    # sous la hauteur propre au buisson
+        glb.mesh(asphalt, [(-5, 0, 0), (5, 0, 0), (5, 0, -200), (-5, 0, -200)], [(0, 0)] * 4, [(0, 1, 2), (0, 2, 3)])
+        glb.save(stage / "stage.glb")
+        with open(CONFIG, encoding="utf-8") as f:
+            thresholds = json.load(f)["thresholds"]
+        config = {"cards": ["card", "bush"], "cardSpecies": {"card": None, "bush": "scrub"}, "minHeightM": 4.0,
+                  "roadCheck": "ac_ml_27", "thresholds": thresholds}
+        plain = self.run_config(stage, config)
+        self.assertEqual([t["species"] for t in plain["trees"]], ["slender_oak", "live_oak"])  # sans clé : buissons à 4 m, aucun
+        regions = [{"material": "card", "species": "slash_pine", "box": [0.5, 0.0, 0.75, 0.5]}]
+        data = self.run_config(stage, dict(config, cardRegions=regions, minHeightByMaterialM={"bush": 1.0}))
+        self.assertEqual(data["replacesMaterials"], ["card", "bush"])
+        self.assertEqual([t["species"] for t in data["trees"]], ["slash_pine", "live_oak", "scrub"])
+        # les arbres gardent rang, variante et lacet : seule l'essence change
+        for before, after in zip(plain["trees"], data["trees"]):
+            self.assertEqual({k: v for k, v in before.items() if k != "species"}, {k: v for k, v in after.items() if k != "species"})
+        self.assertAlmostEqual(data["trees"][2]["x"], -30.0, places=1)
+        self.assertAlmostEqual(data["trees"][2]["heightM"], 2.5, places=2)
+
     def test_clearance_override(self):
         stage = build_stage(self.tmp / "clear")
         with open(CONFIG, encoding="utf-8") as f:

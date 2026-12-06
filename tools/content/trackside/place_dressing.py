@@ -24,6 +24,8 @@ Zones du fichier de configuration (`seed` obligatoire) :
   4 m du bord comme ailleurs ; derrière le premier obstacle sur au moins un rayon à ±1 m le long de l'axe (jours des murs).
 Clés facultatives du fichier : `personMinAxisMeters` (aucun `person_*` plus près de l'axe), `blockedGround` (expression des matériaux
 du GLB qui ne sont pas un sol : véhicules, toiles ; traités comme une surface en dur).
+Clé facultative d'une zone (bande, grappes, virages, `beside`) : `groundWindow` [bas, haut] (m autour de la hauteur de l'axe, défaut -6 / +2),
+pour des buttes et gradins plus hauts que la piste.
 - `beside` : `each` [min, max] objets autour de chaque objet déjà placé de l'asset `beside` (rayon `radius` [min, max] m), `yaw` comme une bande.
 """
 import argparse
@@ -118,16 +120,16 @@ class Ground:
         self.material_ids = np.asarray(material_ids)
         self.hard = np.array([name in hard_names for name in material_names], dtype=bool)
 
-    def query(self, point_xy, reference_z):
+    def query(self, point_xy, reference_z, window=GROUND_WINDOW):
         """(hauteur du sol, dur?, couvert?) ou None sans sol dans la fenêtre."""
         ids, heights = self.index.hits(np.asarray(point_xy, dtype=np.float64))
         if not len(ids):
             return None
-        low, high = reference_z + GROUND_WINDOW[0], reference_z + GROUND_WINDOW[1]
-        window = (heights >= low) & (heights <= high)
-        if not window.any():
+        low, high = reference_z + window[0], reference_z + window[1]
+        inside = (heights >= low) & (heights <= high)
+        if not inside.any():
             return None
-        ground = float(heights[window].max())
+        ground = float(heights[inside].max())
         near = np.abs(heights - ground) < 0.15
         hard = bool(self.hard[self.material_ids[ids[near]]].any())
         covered = bool(((heights > ground + COVER_RANGE[0]) & (heights < ground + COVER_RANGE[1])).any())
@@ -233,12 +235,12 @@ class Context:
         edge = self.axis.half_width + EDGE_MARGIN
         return max(edge, self.person_min) if asset.startswith(PERSON_PREFIX) else edge
 
-    def valid(self, asset, iso_xy, gap=SPACING):
+    def valid(self, asset, iso_xy, gap=SPACING, window=GROUND_WINDOW):
         """(station, point d'axe, hauteur du sol) ou None."""
         station, foot, dist = self.axis.nearest(iso_xy)
         if dist < self.near_limit(asset):
             return None
-        found = self.ground.query(iso_xy, foot[2])
+        found = self.ground.query(iso_xy, foot[2], window)
         if found is None or found[1] or found[2]:
             return None
         height = found[0]
@@ -298,7 +300,7 @@ def candidate(rng, axis, zone, center=None, spread=0.0):
 
 
 def place_one(ctx, rng, zone, asset, iso_xy, gap=SPACING):
-    found = ctx.valid(asset, iso_xy, gap)
+    found = ctx.valid(asset, iso_xy, gap, tuple(zone.get("groundWindow", GROUND_WINDOW)))
     if found is None:
         return False
     station, foot, height = found
@@ -347,7 +349,7 @@ def run_camps(ctx, zone):
         center = None
         for _ in range(ATTEMPTS):
             point = candidate(rng, ctx.axis, zone)
-            if ctx.valid("tent", point, 0.0) is not None:
+            if ctx.valid("tent", point, 0.0, tuple(zone.get("groundWindow", GROUND_WINDOW))) is not None:
                 center = point
                 break
         if center is None:

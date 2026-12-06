@@ -622,6 +622,132 @@
       "height": 9,
       "lookAhead": 6,
       "pitchDeg": -20
+    },
+    {
+      "name": "tour01",
+      "station": 150,
+      "offset": 0,
+      "height": 1.6,
+      "lookAhead": 40,
+      "pitchDeg": 0,
+      "gpu": true
+    },
+    {
+      "name": "tour02",
+      "station": 550,
+      "offset": 0,
+      "height": 1.6,
+      "lookAhead": 40,
+      "pitchDeg": 0,
+      "gpu": true
+    },
+    {
+      "name": "tour03",
+      "station": 950,
+      "offset": 0,
+      "height": 1.6,
+      "lookAhead": 40,
+      "pitchDeg": 0,
+      "gpu": true
+    },
+    {
+      "name": "tour04",
+      "station": 1350,
+      "offset": 0,
+      "height": 1.6,
+      "lookAhead": 40,
+      "pitchDeg": 0,
+      "gpu": true
+    },
+    {
+      "name": "tour05",
+      "station": 1750,
+      "offset": 0,
+      "height": 1.6,
+      "lookAhead": 40,
+      "pitchDeg": 0,
+      "gpu": true
+    },
+    {
+      "name": "tour06",
+      "station": 2150,
+      "offset": 0,
+      "height": 1.6,
+      "lookAhead": 40,
+      "pitchDeg": 0,
+      "gpu": true
+    },
+    {
+      "name": "tour07",
+      "station": 2550,
+      "offset": 0,
+      "height": 1.6,
+      "lookAhead": 40,
+      "pitchDeg": 0,
+      "gpu": true
+    },
+    {
+      "name": "tour08",
+      "station": 2950,
+      "offset": 0,
+      "height": 1.6,
+      "lookAhead": 40,
+      "pitchDeg": 0,
+      "gpu": true
+    },
+    {
+      "name": "tour09",
+      "station": 3350,
+      "offset": 0,
+      "height": 1.6,
+      "lookAhead": 40,
+      "pitchDeg": 0,
+      "gpu": true
+    },
+    {
+      "name": "tour10",
+      "station": 3750,
+      "offset": 0,
+      "height": 1.6,
+      "lookAhead": 40,
+      "pitchDeg": 0,
+      "gpu": true
+    },
+    {
+      "name": "esses",
+      "station": 900,
+      "offset": 0,
+      "height": 1.8,
+      "lookAhead": 40,
+      "pitchDeg": 0,
+      "gpu": true
+    },
+    {
+      "name": "virage10",
+      "station": 3548,
+      "offset": 0,
+      "height": 1.8,
+      "lookAhead": 40,
+      "pitchDeg": 0,
+      "gpu": true
+    },
+    {
+      "name": "stands",
+      "station": "StartStation",
+      "offset": -8,
+      "height": 2.2,
+      "lookAhead": 40,
+      "pitchDeg": -2,
+      "gpu": true
+    },
+    {
+      "name": "buttes",
+      "station": 2181,
+      "offset": 0,
+      "height": 3,
+      "lookAhead": 60,
+      "pitchDeg": 0,
+      "gpu": true
     }
   ]
 }

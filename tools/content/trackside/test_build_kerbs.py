@@ -31,6 +31,17 @@ def ribbon(center, normal, offset, half, step=0.25):
 
 
 class BuildKerbsTest(unittest.TestCase):
+    def test_tooth_mask_u_bands_and_material_list(self):
+        frames = frames_from([(0, 0), (10, 0)])
+        tris = np.array([[[1, 0, 0], [2, 0, 0], [1, 1, 0]], [[3, 0, 0], [4, 0, 0], [3, 1, 0]], [[5, 0, 0], [6, 0, 0], [5, 1, 0]]], float)
+        uv = np.zeros((3, 3, 2))
+        uv[0, :, 0], uv[1, :, 0], uv[2, :, 0] = 0.03, 0.10, -0.04  # dents, lisse, dents (u mod 1 = 0.96)
+        lot = {"stationStart": 0, "stationEnd": 10, "kerbs": {"teethV": None, "teethU": [[0.0, 0.078], [0.9, 1.0]]}}
+        self.assertEqual(bk.tooth_mask(tris, uv, frames, lot).tolist(), [True, False, True])
+        lot["kerbs"] = {"teethV": [0.0, 0.5]}  # forme historique : une paire
+        uv[:, :, 1] = [[0.1], [0.9], [0.2]]
+        self.assertEqual(bk.tooth_mask(tris, uv, frames, lot).tolist(), [True, False, True])
+
     def test_straight_strip(self):
         xs = np.arange(0, 41, 0.25)
         center = np.stack([xs, np.zeros_like(xs)], axis=1)

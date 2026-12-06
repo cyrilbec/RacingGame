@@ -1,0 +1,8 @@
+{
+  "roadMaterials": ["ac_ml_2", "ac_ml_3", "ac_ml_4", "Material #19174"],
+  "pitMaterial": "RATL_CONC_PITS",
+  "pitStations": [[0.0, 420.0]],
+  "patchEvery": 30.0,
+  "stainCount": 70,
+  "maxFlatness": 0.05
+}

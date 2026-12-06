@@ -145,6 +145,17 @@ class PlaceDressingTest(unittest.TestCase):
         self.assertTrue(all(iso_y(i) >= 30.0 for i in found if i["asset"] == "person_stand_a"))
         self.assertTrue(any(iso_y(i) < 30.0 for i in found if i["asset"] == "chair"))
 
+    def test_ground_window(self):
+        tris = quad(-50, 450, -200, 200, 0.0) + quad(-50, 450, 22, 200, 8.0)      # herbe, puis butte à 8 m au-dessus de l'axe
+        raised = pd.Ground(np.array(tris, dtype=np.float64), [0, 0, 0, 0], ["grass"], set())
+        def count(**kw):
+            config = {"zones": [zone(offsetMin=26, offsetMax=40, count=60, **kw)]}
+            return len(pd.generate(pd.Axis(frames()), raised, obstacles(), config, log=lambda *_: None))
+        self.assertEqual(count(), 0)                                               # fenêtre par défaut : la butte est hors de portée
+        self.assertGreater(count(groundWindow=[-2, 10]), 20)
+        found = pd.generate(pd.Axis(frames()), raised, obstacles(), {"zones": [zone(offsetMin=26, offsetMax=40, groundWindow=[-2, 10])]}, log=lambda *_: None)
+        self.assertTrue(all(abs(i["y"] - 8.0) < 1e-6 for i in found))
+
     def test_yaw_modes(self):
         found = run([zone(yaw="facing", count=5)])
         for item in found:

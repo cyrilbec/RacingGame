@@ -10,6 +10,8 @@ render_mode diffuse_burley, specular_schlick_ggx, cull_disabled;
 
 uniform float fibre_relief = 0.0045;              // m
 uniform float tuft_relief = 0.018;                // m
+uniform float max_luma = 0.0;                     // clé grass.maxLuma : plafond doux de luminance du sol (0 : aucun)
+uniform float backlight_specular = 0.0;           // clé grass.backlight : reflet éteint aux angles rasants, contre-jour compris (0 : aucun)
 
 varying vec3 wpos;
 varying vec3 wnormal;
@@ -93,10 +95,21 @@ void fragment() {
 	}
 
 	if (verge_soil_weight > 0.0) grad = mix(grad, grass_noised(world * 45.0).yz * 45.0 * 0.007 * (1.0 - smoothstep(0.006, 0.03, fw)), verge_soil_weight);
+	if (max_luma > 0.0) {
+		// Les zones sèches (x1,45 de luminance) et la bande de bord de piste (x1,4) dépassent la texture : plafond doux.
+		float lum = dot(col, vec3(0.299, 0.587, 0.114));
+		col *= mix(1.0, max_luma / max(lum, 1e-3), smoothstep(max_luma * 0.85, max_luma * 1.3, lum));
+	}
 	float wet = rg_offroad_wetness;
 	ALBEDO = wet_ground(col, wet);
 	ROUGHNESS = mix(mix(0.93, 0.55, wet), mix(0.95, 0.18, wet), max(bare, verge_soil_weight));
 	SPECULAR = 0.2 + 0.25 * wet;
 	vec3 n = normalize(wnormal + vec3(-grad.x, 0.0, -grad.y));
+	if (backlight_specular > 0.0) {
+		// Fresnel rasant sur herbe rugueuse : voile blanc à contre-jour ; reflet et brillance retirés quand on s'approche du rasant.
+		float graze = pow(1.0 - clamp(dot(n, view), 0.0, 1.0), 2.0) * backlight_specular;
+		SPECULAR *= 1.0 - graze;
+		ROUGHNESS = mix(ROUGHNESS, 1.0, graze);
+	}
 	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
 }

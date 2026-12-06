@@ -145,7 +145,7 @@ internal static partial class StageMaterials
         return replaced;
     }
 
-    private static ShaderMaterial Soil(Shader shader, BaseMaterial3D original)
+    private static ShaderMaterial Soil(Shader shader, BaseMaterial3D original, bool register = true)
     {
         bool sand = original.ResourceName.Contains("sand", StringComparison.OrdinalIgnoreCase)
             || original.ResourceName.Contains("sabbia", StringComparison.OrdinalIgnoreCase);
@@ -158,7 +158,7 @@ internal static partial class StageMaterials
         // Texture d'origine : grain de gravier (cailloux) ; sans texture : sable procédural (ondulations).
         soil.SetShaderParameter("ripple_amp", texture is null ? 0.005f : 0f);
         soil.SetShaderParameter("pebble_amp", texture is null ? 0f : 0.012f);
-        if (texture is not null && MeanColor(texture) is { } mean)
+        if (register && texture is not null && MeanColor(texture) is { } mean)
             SoilPalette.Register(sand ? Host.HostSurfaceKind.Sand : Host.HostSurfaceKind.Gravel, mean * tint);
         return soil;
     }
@@ -187,199 +187,6 @@ internal static partial class StageMaterials
             }
         }
         return converted.Count;
-    }
-
-    private const string GrassShaderPath = "res://Track/GrassGround.gdshader";
-    // « erba » seulement en début de mot : « TRUCK_TRAILERBACK » (Sebring) n'est pas de l'herbe.
-    private static readonly System.Text.RegularExpressions.Regex GrassName =
-        new("grass|(?<![a-z])erba", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
-    // Panneaux posés dans l'herbe et nommés d'après elle : « grass_ad_boards » (Road Atlanta).
-    private static readonly System.Text.RegularExpressions.Regex PanelName =
-        new("board|banner|sponsor", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
-
-    /// <summary>
-    /// Herbe des matériaux reconnus à leur nom ou à leur première couche (<see cref="IsGrass"/>) : les matériaux opaques passent à GrassGround.gdshader, ceux déjà remplacés
-    /// par AcMultilayer.gdshader gardent leur shader ; tous reçoivent des brins (<see cref="GrassBlades"/>, ajouté à
-    /// <paramref name="visual"/>). Enregistre la teinte moyenne de l'herbe dans <see cref="SoilPalette"/> : à appeler après
-    /// <see cref="ApplySoil"/>, qui la vide. Les vibreurs de <c>road_materials.json</c> écartent les brins qu'ils recouvrent.
-    /// Retourne le nombre de surfaces couvertes de brins.
-    /// </summary>
-    internal static int ApplyGrass(Node3D visual, string packageDirectory)
-    {
-        Shader groundShader = GD.Load<Shader>(GrassShaderPath), bladeShader = GD.Load<Shader>(GrassBlades.ShaderPath);
-        int style = ReadGrassStyle(packageDirectory);
-        RenderingServer.GlobalShaderParameterSet("rg_ground_tint", ReadGrassTint(packageDirectory));
-        Dictionary<Material, (int Index, ShaderMaterial? Ground)> converted = [];
-        List<ShaderMaterial> blades = [];
-        List<(Mesh Mesh, int Surface, Transform3D ToRoot, int Material)> surfaces = [];
-        bool measured = false;
-        foreach (MeshInstance3D instance in Descendants(visual).OfType<MeshInstance3D>())
-        {
-            if (instance.Mesh is not { } mesh) continue;
-            for (int surface = 0; surface < mesh.GetSurfaceCount(); surface++)
-            {
-                Material? source = instance.GetSurfaceOverrideMaterial(surface) ?? mesh.SurfaceGetMaterial(surface);
-                if (source is null || !IsGrass(source)) continue;
-                if (!converted.TryGetValue(source, out (int Index, ShaderMaterial? Ground) grass))
-                {
-                    ShaderMaterial blade = new() { Shader = bladeShader, ResourceName = source.ResourceName };
-                    ShaderMaterial? ground = null;
-                    Texture2D? texture;
-                    Color tint = Colors.White;
-                    if (source is BaseMaterial3D { Transparency: BaseMaterial3D.TransparencyEnum.Disabled } original)
-                    {
-                        ground = new ShaderMaterial { Shader = groundShader, ResourceName = original.ResourceName };
-                        texture = original.AlbedoTexture;
-                        tint = original.AlbedoColor;
-                        Vector2 scale = new(original.Uv1Scale.X, original.Uv1Scale.Y), offset = new(original.Uv1Offset.X, original.Uv1Offset.Y);
-                        GrassLook(ground, texture, scale, offset, tint);
-                        GrassLook(blade, texture, scale, offset, tint);
-                    }
-                    else if (source is ShaderMaterial multilayer && multilayer.Shader?.ResourcePath == MultilayerShaderPath
-                        && FirstLayer(multilayer) is { } layer)
-                    {
-                        texture = layer.Texture;
-                        GrassLook(blade, texture, Vector2.One * layer.Tile, Vector2.Zero, tint);
-                        if (style >= 2) multilayer.SetShaderParameter("grass_ground", true);
-                    }
-                    else continue;
-                    // La mesure d'un matériau opaque prime sur celle d'une couche de détail.
-                    if (texture is not null && (ground is not null || !measured) && MeanColor(texture) is { } mean)
-                    {
-                        SoilPalette.Register(Host.HostSurfaceKind.Grass, mean * tint);
-                        measured = true;
-                    }
-                    converted[source] = grass = (blades.Count, ground);
-                    blades.Add(blade);
-                }
-                if (grass.Ground is not null) instance.SetSurfaceOverrideMaterial(surface, grass.Ground);
-                surfaces.Add((mesh, surface, ToRoot(instance, visual), grass.Index));
-            }
-        }
-        if (surfaces.Count == 0) return 0;
-        GrassBlades field = new(blades, style);
-        foreach ((Mesh mesh, int surface, Transform3D toRoot, int material) in surfaces) field.AddSurface(mesh, surface, toRoot, material);
-        AddKerbCovers(field, visual, packageDirectory);
-        visual.AddChild(field);
-        return surfaces.Count;
-    }
-
-    private static void AddKerbCovers(GrassBlades field, Node3D visual, string packageDirectory)
-    {
-        Dictionary<string, bool> kinds = ReadRoadMaterials(packageDirectory);
-        foreach (MeshInstance3D instance in Descendants(visual).OfType<MeshInstance3D>())
-        {
-            if (!instance.Visible || instance.Mesh is not { } mesh) continue;
-            for (int surface = 0; surface < mesh.GetSurfaceCount(); surface++)
-            {
-                if (mesh.SurfaceGetMaterial(surface) is not { } source || !kinds.TryGetValue(source.ResourceName, out bool kerb)) continue;
-                // Sol teinté ou herbe (classés route par la cuisson, matériau posé sur l'instance) : jamais du bitume.
-                Material shown = instance.GetSurfaceOverrideMaterial(surface) ?? source;
-                if (IsGrass(shown) || shown is ShaderMaterial { } soil && soil.Shader?.ResourcePath == MultilayerShaderPath
-                    && soil.GetShaderParameter("replace_base").AsBool()) continue;
-                if (!kerb) field.AddRoad(mesh, surface, ToRoot(instance, visual));
-                else
-                {
-                    field.AddCover(mesh, surface, ToRoot(instance, visual));
-                    field.AddRoad(mesh, surface, ToRoot(instance, visual));
-                }
-            }
-        }
-    }
-
-    /// <summary>Clé <c>grass.tint</c> de <c>materials_look.json</c> : amplitude des plages de teinte du sol, 0 à 0,5. Absente : 0 (rien ne change).</summary>
-    private static float ReadGrassTint(string packageDirectory)
-    {
-        string path = packageDirectory.PathJoin(SurfaceFamilies.FileName);
-        if (!FileAccess.FileExists(path)) return 0f;
-        using FileAccess file = FileAccess.Open(path, FileAccess.ModeFlags.Read);
-        try
-        {
-            JsonElement root = JsonDocument.Parse(file.GetAsText()).RootElement;
-            return root.TryGetProperty("grass", out JsonElement grass) && grass.TryGetProperty("tint", out JsonElement tint)
-                ? Math.Clamp(tint.GetSingle(), 0f, 0.5f) : 0f;
-        }
-        catch (Exception ex) when (ex is JsonException or InvalidOperationException or FormatException)
-        {
-            GD.PushWarning($"{path}: grass tint is unreadable: {ex.Message}");
-            return 0f;
-        }
-    }
-
-    /// <summary>Clé <c>grass.style</c> de <c>materials_look.json</c> : 2 = nouvelle herbe et bordure de terre. Absente : 0 (rien ne change).</summary>
-    private static int ReadGrassStyle(string packageDirectory)
-    {
-        string path = packageDirectory.PathJoin(SurfaceFamilies.FileName);
-        if (!FileAccess.FileExists(path)) return 0;
-        using FileAccess file = FileAccess.Open(path, FileAccess.ModeFlags.Read);
-        try
-        {
-            JsonElement root = JsonDocument.Parse(file.GetAsText()).RootElement;
-            return root.TryGetProperty("grass", out JsonElement grass) && grass.TryGetProperty("style", out JsonElement style) ? style.GetInt32() : 0;
-        }
-        catch (Exception ex) when (ex is JsonException or InvalidOperationException or FormatException)
-        {
-            GD.PushWarning($"{path}: grass is unreadable: {ex.Message}");
-            return 0;
-        }
-    }
-
-    private static Transform3D ToRoot(Node3D instance, Node3D root)
-    {
-        Transform3D toRoot = Transform3D.Identity;
-        for (Node? node = instance; node is Node3D node3D && node3D != root; node = node.GetParent())
-            toRoot = node3D.Transform * toRoot;
-        return toRoot;
-    }
-
-    /// <summary>
-    /// Herbe : nom du matériau, ou, pour un multicouche AC aux noms génériques (<c>ac_ml_8</c> à Sebring), nom du fichier
-    /// de sa première couche active (<c>Grass_Bermuda.jpg</c>). Un nom de panneau (<c>PanelName</c>) n'est jamais de l'herbe.
-    /// </summary>
-    private static bool IsGrass(Material material) =>
-        !PanelName.IsMatch(material.ResourceName)
-        && (GrassName.IsMatch(material.ResourceName)
-            || material is ShaderMaterial multilayer && multilayer.Shader?.ResourcePath == MultilayerShaderPath
-                && FirstLayer(multilayer) is { } layer && GrassName.IsMatch(layer.Texture.ResourcePath.GetFile()));
-
-    private static void GrassLook(ShaderMaterial material, Texture2D? texture, Vector2 scale, Vector2 offset, Color tint)
-    {
-        material.SetShaderParameter("use_texture", texture is not null);
-        if (texture is not null) material.SetShaderParameter("albedo_tex", texture);
-        material.SetShaderParameter("uv_scale", scale);
-        material.SetShaderParameter("uv_offset", offset);
-        material.SetShaderParameter("tint", tint);
-    }
-
-    /// <summary>Première couche active d'un matériau multicouche et sa répétition par UV : la teinte des brins.</summary>
-    private static (Texture2D Texture, float Tile)? FirstLayer(ShaderMaterial material)
-    {
-        Vector4 enabled = material.GetShaderParameter("layer_enabled").AsVector4();
-        Vector4 tile = material.GetShaderParameter("layer_tile").AsVector4();
-        string[] layers = ["layer_r", "layer_g", "layer_b", "layer_a"];
-        for (int i = 0; i < 4; i++)
-        {
-            float on = i switch { 0 => enabled.X, 1 => enabled.Y, 2 => enabled.Z, _ => enabled.W };
-            if (on > 0.5f && material.GetShaderParameter(layers[i]).As<Texture2D>() is { } texture)
-                return (texture, i switch { 0 => tile.X, 1 => tile.Y, 2 => tile.Z, _ => tile.W });
-        }
-        return null;
-    }
-
-    private static Color? MeanColor(Texture2D texture)
-    {
-        if (texture.GetImage() is not { } image || image.IsEmpty()) return null;
-        if (image.IsCompressed() && image.Decompress() != Error.Ok) return null;
-        image.ClearMipmaps();
-        image.Resize(8, 8, Image.Interpolation.Bilinear);
-        float r = 0f, g = 0f, b = 0f;
-        for (int y = 0; y < 8; y++)
-        for (int x = 0; x < 8; x++)
-        {
-            Color c = image.GetPixel(x, y);
-            r += c.R; g += c.G; b += c.B;
-        }
-        return new Color(r / 64f, g / 64f, b / 64f);
     }
 
     internal static Dictionary<string, ShaderMaterial> Read(string path, string packageDirectory)

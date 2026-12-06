@@ -266,7 +266,12 @@ def extract(stage, config):
     unknown = sorted({s for s in (fixed or {}).values() if s is not None and s not in SPECIES})
     if unknown:
         raise ExtractError(f"cardSpecies : essence(s) absente(s) de content/vegetation/species.json : {', '.join(unknown)}")
+    unknown = sorted({r["species"] for r in config.get("cardRegions", [])} - set(SPECIES))
+    if unknown:
+        raise ExtractError(f"cardRegions : essence(s) absente(s) de content/vegetation/species.json : {', '.join(unknown)}")
     min_height = float(config.get("minHeightM", 0.0))
+    min_height_by_material = {k: float(v) for k, v in config.get("minHeightByMaterialM", {}).items()}  # hauteur minimale propre à un matériau
+    regions = config.get("cardRegions", [])  # [{material, species, box: [u0, v0, u1, v1]}] : essence imposée par la région d'atlas du centre de la carte
     with open(os.path.join(stage, "route.json"), encoding="utf-8") as f:
         axis = axis_godot(json.load(f))
     with open(os.path.join(stage, "stage.json"), encoding="utf-8") as f:
@@ -297,15 +302,21 @@ def extract(stage, config):
         for group in merge_cards(cards):
             pos = np.concatenate([cards[i][0] for i in group])
             uv = np.concatenate([cards[i][1] for i in group])
-            if pos[:, 1].max() - pos[:, 1].min() < min_height:
+            if pos[:, 1].max() - pos[:, 1].min() < min_height_by_material.get(material, min_height):
                 continue
             rect = (uv[:, 0].min() * width, uv[:, 1].min() * height, uv[:, 0].max() * width, uv[:, 1].max() * height)
             uc = (rect[0] + rect[2]) / 2 / width
+            vc = (rect[1] + rect[3]) / 2 / height
             aspect = (rect[2] - rect[0]) / max(rect[3] - rect[1], 1e-9)
+            species = (fixed[material] if fixed else None) or classify_card(uc, aspect, thresholds)
+            for region in regions:
+                u0, v0, u1, v1 = region["box"]
+                if region["material"] == atlas and u0 <= uc < u1 and v0 <= vc < v1:
+                    species = region["species"]
             trees.append({
                 "x": pos[:, 0].mean(), "y": pos[:, 1].min() - FOOT_DROP_M, "z": pos[:, 2].mean(),
                 "heightM": pos[:, 1].max() - pos[:, 1].min(), "rect": rect, "card": True, "atlas": atlas,
-                "species": (fixed[material] if fixed else None) or classify_card(uc, aspect, thresholds), "sheetSpecies": None,
+                "bush": bool(fixed) and fixed.get(material) == "scrub", "species": species, "sheetSpecies": None,
             })
     trunks = cards_of(glb, {config["palmTrunks"]}) if config.get("palmTrunks") else []
     for group in merge_cards(trunks) if trunks else []:
@@ -334,11 +345,13 @@ def extract(stage, config):
             t["species"] = "slender_oak"
             flipped += 1
         kept.append(t)
-    kept.sort(key=lambda t: (round(t["x"], 2), round(t["z"], 2)))
+    # Buissons après les arbres : les arbres gardent leur rang, donc leur variante et leur lacet (graine par rang).
+    kept.sort(key=lambda t: (t.get("bush", False), round(t["x"], 2), round(t["z"], 2)))
     # Pieds en l'air (cartes posées au-dessus du terrain) : descendus sur le sol, sur demande de la configuration.
     snapped = []
     if "snapToGroundM" in config and kept:
-        replaced = [*config["cards"], *(config[k] for k in ("palmFronds", "palmTrunks") if config.get(k))]
+        # Matériaux à essence fixe « scrub » (buissons) : gardés comme sol, les pieds des arbres existants ne bougent pas.
+        replaced = [*(m for m in config["cards"] if not (fixed and fixed.get(m) == "scrub")), *(config[k] for k in ("palmFronds", "palmTrunks") if config.get(k))]
         ground = ground_below(glb, replaced, [(t["x"], t["y"], t["z"]) for t in kept])
         for t, g in zip(kept, ground):
             if t["y"] - g > float(config["snapToGroundM"]):  # NaN : aucun sol dessous, pied inchangé

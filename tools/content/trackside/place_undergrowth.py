@@ -6,6 +6,11 @@ python -I tools/content/trackside/place_undergrowth.py --stage content/stages/se
 Format de sortie : `content/stages/README.md#arbres-3d`. Les lignes ajoutées portent `"origin": "undergrowth"` : une relance les remplace,
 les autres lignes (et leurs fins de ligne) restent d'origine. Même entrées, mêmes octets (graine fixe, aucun ordre dépendant de l'horloge).
 
+Circuit rural (Road Atlanta) : si `dressing/<id>_horizon.json` a une clé `rural` (sans clé `undergrowth`), ses valeurs remplacent celles
+des constantes ci-dessous (clés de `settings`) : essences, probabilités, distances, plafonds `maxBushes` et `maxRing`, grappes de buissons
+sous les couverts (`each`), anneau commençant à `ringStartPercentile` des distances des arbres existants (au moins `ring.range[0]`),
+altitude de l'anneau interpolée sur le relief des arbres voisins. Sans cette clé, les octets de sortie sont ceux d'avant.
+
 Circuit en ville : si `dressing/<id>_horizon.json` a une clé `undergrowth`, les zones ci-dessous sont remplacées par les siennes (Long
 Beach) : `massifs` (grappes de buissons sur les seuls matériaux de `ground` : pelouses et terre, mêmes rejets) et `farTrees` (arbres
 lointains en masses sur le terrain de base hors d'eau, sans autre géométrie, relevé de `place_horizon.py`, à l'écart des tours de
@@ -65,6 +70,22 @@ RING = [("slash_pine", 0.45, (22.0, 28.0), 8.0), ("laurel_oak", 0.55, (12.0, 17.
 RING_CELL = 100.0               # m : maille du relevé d'altitude
 
 
+def settings(rural):
+    """Réglages du mode campagne : constantes par défaut, remplacées clé par clé par `rural` (liste -> tuple)."""
+    p = {"under": UNDER, "treeRange": UNDER_TREE_RANGE, "treeProb": UNDER_TREE_PROB, "each": UNDER_EACH, "radius": UNDER_RADIUS,
+         "fenceProb": FENCE_PROB, "fenceBehind": FENCE_BEHIND, "fenceLateral": FENCE_LATERAL,
+         "pines": [(PINE[0], 1.0, PINE[1], PINE[2])], "pineTreeRange": PINE_TREE_RANGE, "pineProb": PINE_PROB, "pineBehind": PINE_BEHIND,
+         "pineMaxNeighbours": PINE_MAX_NEIGHBOURS, "pineNeighbourRadius": PINE_NEIGHBOUR_RADIUS,
+         "ring": RING, "ringRange": RING_RANGE, "ringSpacing": RING_SPACING, "ringMass": RING_MASS, "ringStartPercentile": None,
+         "ringRelief": False, "maxBushes": None, "maxRing": None}
+    for key, value in (rural or {}).items():
+        if key not in p:
+            sys.exit("Clé `rural` inconnue : %s" % key)
+        p[key] = tuple(tuple(v) if isinstance(v, list) else v for v in value) if isinstance(value, list) and key in ("under", "pines", "ring") else \
+            (tuple(value) if isinstance(value, list) else value)
+    return p
+
+
 def pick(rng, table):
     """Espèce tirée selon les poids : (espèce, hauteur, rMaxM)."""
     x, acc = rng.random() * sum(t[1] for t in table), 0.0
@@ -121,6 +142,7 @@ class Planner:
         self.axis, self.clearance = axis, clearance
         self.ctx = pd.Context(axis, ground, obstacles, [(t["x"], t["z"]) for t in trees] + list(others))
         self.out = []
+        self.bushes = 0
 
     def place(self, rng, species, height, r_max, x, z, gap=GAP):
         """Ajoute la plante en (x, z) Godot si elle passe tous les rejets."""
@@ -138,23 +160,31 @@ class Planner:
         return True
 
 
-def around_trees(planner, rng, trees):
+def full(planner, p):
+    return p["maxBushes"] is not None and planner.bushes >= p["maxBushes"]
+
+
+def around_trees(planner, rng, trees, p):
     placed = 0
     for tree in trees:
         dist, _, _ = godot_dist_to_axis(planner.axis, tree["x"], tree["z"])
-        if not (UNDER_TREE_RANGE[0] <= dist <= UNDER_TREE_RANGE[1]) or rng.random() > UNDER_TREE_PROB:
+        if not (p["treeRange"][0] <= dist <= p["treeRange"][1]) or rng.random() > p["treeProb"]:
             continue
-        for _ in range(rng.randint(*UNDER_EACH)):
-            angle, radius = rng.uniform(0, 2 * math.pi), rng.uniform(*UNDER_RADIUS)
-            species, height, r_max = pick(rng, UNDER)
-            placed += planner.place(rng, species, height, r_max, tree["x"] + radius * math.cos(angle), tree["z"] + radius * math.sin(angle))
+        for _ in range(rng.randint(*p["each"])):
+            if full(planner, p):
+                return placed
+            angle, radius = rng.uniform(0, 2 * math.pi), rng.uniform(*p["radius"])
+            species, height, r_max = pick(rng, p["under"])
+            if planner.place(rng, species, height, r_max, tree["x"] + radius * math.cos(angle), tree["z"] + radius * math.sin(angle)):
+                placed += 1
+                planner.bushes += 1
     return placed
 
 
-def along_fences(planner, rng, posts):
+def along_fences(planner, rng, posts, p):
     placed = 0
     for post in posts:
-        if rng.random() > FENCE_PROB:
+        if rng.random() > p["fenceProb"]:
             continue
         dist, _, foot = godot_dist_to_axis(planner.axis, post[0], post[1])
         away = np.array([post[0], post[1]]) - np.array([-foot[1], -foot[0]])
@@ -164,30 +194,38 @@ def along_fences(planner, rng, posts):
         away /= norm
         side = np.array([-away[1], away[0]])
         for _ in range(rng.randint(1, 2)):
-            at = np.array(post) + away * rng.uniform(*FENCE_BEHIND) + side * rng.uniform(-FENCE_LATERAL, FENCE_LATERAL)
-            species, height, r_max = pick(rng, UNDER)
-            placed += planner.place(rng, species, height, r_max, float(at[0]), float(at[1]))
+            if full(planner, p):
+                return placed
+            at = np.array(post) + away * rng.uniform(*p["fenceBehind"]) + side * rng.uniform(-p["fenceLateral"], p["fenceLateral"])
+            species, height, r_max = pick(rng, p["under"])
+            if planner.place(rng, species, height, r_max, float(at[0]), float(at[1])):
+                placed += 1
+                planner.bushes += 1
     return placed
 
 
-def pines(planner, rng, trees, neighbours):
+def pines(planner, rng, trees, neighbours, p):
     placed = 0
     species, height_range, r_max = PINE
     for tree in trees:
         dist, _, foot = godot_dist_to_axis(planner.axis, tree["x"], tree["z"])
-        if not (PINE_TREE_RANGE[0] <= dist <= PINE_TREE_RANGE[1]) or rng.random() > PINE_PROB:
+        if not (p["pineTreeRange"][0] <= dist <= p["pineTreeRange"][1]) or rng.random() > p["pineProb"]:
             continue
-        if neighbours.count(tree["x"], tree["z"], PINE_NEIGHBOUR_RADIUS) > PINE_MAX_NEIGHBOURS:
+        if neighbours.count(tree["x"], tree["z"], p["pineNeighbourRadius"]) > p["pineMaxNeighbours"]:
             continue
         away = np.array([tree["x"], tree["z"]]) - np.array([-foot[1], -foot[0]])
         away /= max(np.linalg.norm(away), 1e-6)
         side = np.array([-away[1], away[0]])
-        at = np.array([tree["x"], tree["z"]]) + away * rng.uniform(*PINE_BEHIND) + side * rng.uniform(-3.0, 3.0)
-        placed += planner.place(rng, species, rng.uniform(*height_range), r_max, float(at[0]), float(at[1]), gap=4.0)
+        at = np.array([tree["x"], tree["z"]]) + away * rng.uniform(*p["pineBehind"]) + side * rng.uniform(-3.0, 3.0)
+        if p["pines"] == [(PINE[0], 1.0, PINE[1], PINE[2])]:      # Sebring : tirages d'origine
+            placed += planner.place(rng, species, rng.uniform(*height_range), r_max, float(at[0]), float(at[1]), gap=4.0)
+        else:
+            species, height, r_max = pick(rng, p["pines"])
+            placed += planner.place(rng, species, height, r_max, float(at[0]), float(at[1]), gap=4.0)
     return placed
 
 
-def ring(axis, trees, rng, existing):
+def ring(axis, trees, rng, existing, p):
     """Anneau lointain : maille décalée, masses de bruit, altitude du sol voisin des arbres existants."""
     cells = {}
     for t in trees:
@@ -203,25 +241,50 @@ def ring(axis, trees, rng, existing):
                 return sum(found) / len(found)
         return -1.4
 
+    def relief(x, z):
+        """Altitude suivant le relief : moyenne pondérée (1/d) des 6 cellules les plus proches portant des arbres."""
+        kx, kz = math.floor(x / RING_CELL), math.floor(z / RING_CELL)
+        best = []
+        for reach in range(0, 40):
+            best = sorted(((((k[0] + 0.5) * RING_CELL - x) ** 2 + ((k[1] + 0.5) * RING_CELL - z) ** 2, v) for k, v in mean.items()
+                           if max(abs(k[0] - kx), abs(k[1] - kz)) == reach)) + best
+            if len(best) >= 6 and reach >= 1:
+                break
+        best = sorted(best)[:6]
+        if not best:
+            return -1.4
+        weights = [1.0 / (math.sqrt(d) + RING_CELL) for d, _ in best]
+        return sum(w * v for w, (_, v) in zip(weights, best)) / sum(weights)
+
+    low_range = p["ringRange"][0]
+    if p["ringStartPercentile"] is not None:
+        distances = sorted(godot_dist_to_axis(axis, t["x"], t["z"])[0] for t in trees)
+        low_range = max(low_range, distances[min(len(distances) - 1, int(len(distances) * p["ringStartPercentile"]))])
+    altitude = relief if p["ringRelief"] else altitude
+    spacing, mass_range, high_range = p["ringSpacing"], p["ringMass"], p["ringRange"][1]
+
     near = Neighbours([(t["x"], t["z"]) for t in trees], 40.0)
     xs, zs = [t["x"] for t in trees], [t["z"] for t in trees]
-    lo_x, hi_x = min(xs) - RING_RANGE[1], max(xs) + RING_RANGE[1]
-    lo_z, hi_z = min(zs) - RING_RANGE[1], max(zs) + RING_RANGE[1]
+    lo_x, hi_x = min(xs) - high_range, max(xs) + high_range
+    lo_z, hi_z = min(zs) - high_range, max(zs) + high_range
     out = []
     ix = 0
     x = lo_x
     while x < hi_x:
         z = lo_z
         while z < hi_z:
-            px, pz = x + rng.uniform(-0.4, 0.4) * RING_SPACING, z + rng.uniform(-0.4, 0.4) * RING_SPACING
+            px, pz = x + rng.uniform(-0.4, 0.4) * spacing, z + rng.uniform(-0.4, 0.4) * spacing
             dist, _, _ = godot_dist_to_axis(axis, px, pz)
             mass = value_noise(px, pz, 160.0, SEED) * 0.65 + value_noise(px, pz, 45.0, SEED + 1) * 0.35
-            if RING_RANGE[0] <= dist <= RING_RANGE[1] and RING_MASS[0] <= mass <= RING_MASS[1] and near.count(px, pz, 35.0) == 0:
-                species, height, r_max = pick(rng, RING)
+            if low_range <= dist <= high_range and mass_range[0] <= mass <= mass_range[1] and near.count(px, pz, 35.0) == 0:
+                species, height, r_max = pick(rng, p["ring"])
                 out.append({"species": species, "variant": rng.randrange(3), "x": round(px, 2), "y": round(altitude(px, pz), 2), "z": round(pz, 2),
                             "yawDeg": round(rng.uniform(0, 360), 1), "heightM": round(height, 2), "rMaxM": r_max})
-            z += RING_SPACING
-        x += RING_SPACING
+            z += spacing
+        x += spacing
+    if p["maxRing"] is not None and len(out) > p["maxRing"]:
+        keep = sorted(random.Random(SEED + 7).sample(range(len(out)), p["maxRing"]))
+        out = [out[i] for i in keep]
     return out
 
 
@@ -410,9 +473,10 @@ def main():
     obstacles = pd.Obstacles(read_json(os.path.join(stage, "obstacles.json")))
     planner = Planner(axis, ground, obstacles, trees, others, clearance)
     rng = random.Random(SEED)
-    counts = {"sous-bois": around_trees(planner, rng, trees), "clôtures": along_fences(planner, rng, posts)}
-    counts["lisière"] = pines(planner, rng, trees, Neighbours([(t["x"], t["z"]) for t in trees], 20.0))
-    far = ring(axis, trees, rng, others)
+    p = settings(config.get("rural"))
+    counts = {"sous-bois": around_trees(planner, rng, trees, p), "clôtures": along_fences(planner, rng, posts, p)}
+    counts["lisière"] = pines(planner, rng, trees, Neighbours([(t["x"], t["z"]) for t in trees], 20.0), p)
+    far = ring(axis, trees, rng, others, p)
     added = planner.out + far
     write(path, lines, first, close, eol, kept + [line(tree) for tree in added])
     report(stage_id, added, "%s ; anneau %d" % (", ".join("%s %d" % kv for kv in counts.items()), len(far)), len(trees))

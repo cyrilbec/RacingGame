@@ -61,6 +61,7 @@ internal static partial class StageMaterials
         if (kinds.Count == 0) return 0;
         System.Text.RegularExpressions.Regex? added = SurfaceFamilies.ReadRoad(packageDirectory);
         Shader shader = GD.Load<Shader>(RoadSurfaceShaderPath);
+        Dictionary<string, JsonElement> roadLook = ReadRoadLook(packageDirectory);
         Shader? decalShader = null;
         Dictionary<Material, ShaderMaterial> converted = [];
         int recognised = 0;
@@ -84,7 +85,7 @@ internal static partial class StageMaterials
                 else if (source is BaseMaterial3D { Transparency: BaseMaterial3D.TransparencyEnum.Disabled } original)
                 {
                     if (!converted.TryGetValue(original, out ShaderMaterial? road))
-                        converted[original] = road = RoadSurface(shader, original, kerb);
+                        converted[original] = road = RoadSurface(shader, original, kerb, roadLook);
                     instance.SetSurfaceOverrideMaterial(surface, road);
                     recognised++;
                 }
@@ -100,11 +101,39 @@ internal static partial class StageMaterials
         return recognised;
     }
 
-    private static ShaderMaterial RoadSurface(Shader shader, BaseMaterial3D original, bool kerb)
+    /// <summary>Clé facultative <c>roadLook</c> de <c>materials_look.json</c> : par nom de matériau opaque de route, <c>albedo</c> (facteur
+    /// sur la teinte, 0,3 à 1,5) et <c>roughness</c> (rugosité minimale, 0 à 1 : surface non vernie à contre-jour). Absente : rien ne change.</summary>
+    private static Dictionary<string, JsonElement> ReadRoadLook(string packageDirectory)
+    {
+        string path = packageDirectory.PathJoin(SurfaceFamilies.FileName);
+        if (!FileAccess.FileExists(path)) return [];
+        try
+        {
+            using FileAccess file = FileAccess.Open(path, FileAccess.ModeFlags.Read);
+            using JsonDocument document = JsonDocument.Parse(file.GetAsText());
+            return document.RootElement.TryGetProperty("roadLook", out JsonElement entries)
+                ? entries.EnumerateObject().ToDictionary(e => e.Name, e => e.Value.Clone()) : [];
+        }
+        catch (Exception ex) when (ex is JsonException or InvalidOperationException)
+        {
+            GD.PushWarning($"{path}: roadLook is unreadable: {ex.Message}");
+            return [];
+        }
+    }
+
+    private static ShaderMaterial RoadSurface(Shader shader, BaseMaterial3D original, bool kerb, Dictionary<string, JsonElement> roadLook)
     {
         ShaderMaterial road = new() { Shader = shader, ResourceName = original.ResourceName };
         if (original.AlbedoTexture is { } albedo) road.SetShaderParameter("albedo_tex", albedo);
         road.SetShaderParameter("albedo_color", original.AlbedoColor);
+        float roughnessFloor = 0f;
+        if (roadLook.TryGetValue(original.ResourceName, out JsonElement look))
+        {
+            float factor = Math.Clamp(Number(look, "albedo", 1f), .3f, 1.5f);
+            Color tint = original.AlbedoColor;
+            road.SetShaderParameter("albedo_color", new Color(tint.R * factor, tint.G * factor, tint.B * factor, tint.A));
+            roughnessFloor = Math.Clamp(Number(look, "roughness", 0f), 0f, 1f);
+        }
         road.SetShaderParameter("uv1_scale", original.Uv1Scale);
         road.SetShaderParameter("uv1_offset", original.Uv1Offset);
         bool normal = original.NormalEnabled && original.NormalTexture is not null;
@@ -117,7 +146,7 @@ internal static partial class StageMaterials
         bool roughnessTexture = original.RoughnessTexture is not null;
         road.SetShaderParameter("use_roughness_tex", roughnessTexture);
         if (roughnessTexture) road.SetShaderParameter("roughness_tex", original.RoughnessTexture);
-        road.SetShaderParameter("roughness_value", original.Roughness);
+        road.SetShaderParameter("roughness_value", Math.Max(original.Roughness, roughnessFloor));
         road.SetShaderParameter("metallic_value", original.Metallic);
         road.SetShaderParameter("road_kind", kerb ? 1f : 0f);
         SetAsphaltTextures(road);
