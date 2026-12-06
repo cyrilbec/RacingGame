@@ -122,6 +122,15 @@ public sealed class VehicleSceneDescription
     /// <summary>Noms des quatre nœuds de roue : avant gauche, avant droite, arrière gauche, arrière droite.</summary>
     public required IReadOnlyList<string> WheelNodes { get; init; }
     public required IReadOnlyList<string> Groups { get; init; }
+    /// <summary>Modèle glTF de la voiture (<c>path="res://…"</c> de la scène <c>model.tscn</c>), relatif au contenu ; vide si la scène n'en nomme pas.</summary>
+    public string VisualModel { get; init; } = "";
+    /// <summary>Chemins des pièces de l'habitacle (<c>visual.nodes.cabin</c> du manifeste), relatifs à la racine du modèle ; vide si absent.</summary>
+    public IReadOnlyList<string> CabinNodes { get; init; } = [];
+    /// <summary>Scène du modèle (<c>visual.scene</c>), relative au dossier du véhicule.</summary>
+    public string ModelScene { get; init; } = "";
+    /// <summary>Rayons de roue dans le modèle importé (<c>visual.importedWheelRadiusMeters</c>, avant : <c>importedFrontWheelRadiusMeters</c> ou le rayon arrière).</summary>
+    public float ImportedWheelRadiusMeters { get; init; }
+    public float ImportedFrontWheelRadiusMeters { get; init; }
     public required IReadOnlyDictionary<string, string[]> PaintRoles { get; init; }
     public required VehiclePaintLook SurfaceSettings { get; init; }
     /// <summary>Complément du plan 71 (prompt 14) : absent du manifeste, désactivé.</summary>
@@ -131,10 +140,17 @@ public sealed class VehicleSceneDescription
     public static VehicleSceneDescription Describe(IContentStore store, string vehicleId)
     {
         string manifestPath = $"{VehicleCatalog.Root}/{vehicleId}/vehicle.json";
-        var (_, modelPath) = VehicleCatalog.ReadManifest(store, manifestPath);
+        var (definition, modelPath) = VehicleCatalog.ReadManifest(store, manifestPath);
         TscnScene scene;
+        string visualModel;
         using (Stream stream = store.OpenRead(modelPath))
-        using (StreamReader reader = new(stream)) scene = TscnReader.Read(reader.ReadToEnd());
+        using (StreamReader reader = new(stream))
+        {
+            string text = reader.ReadToEnd();
+            scene = TscnReader.Read(text);
+            System.Text.RegularExpressions.Match glb = System.Text.RegularExpressions.Regex.Match(text, @"path=""res://([^""]+\.glb)""");
+            visualModel = glb.Success ? glb.Groups[1].Value : "";
+        }
 
         Vector3 Position(string name) => scene.Nodes.FirstOrDefault(n => n.Path == name && n.Placed) is { Placed: true } node
             ? SceneJson.ToIso(node.Local.Translation) : Vector3.Zero;
@@ -143,6 +159,7 @@ public sealed class VehicleSceneDescription
         VehiclePaintLook paint = new(0.6f, Vector3.One, 0f, 1f);
         VehicleKeychainLook keychain = new(false, null);
         VehicleTireDeformationLook tires = new(false, null);
+        List<string> cabin = [];
         using (Stream stream = store.OpenRead(manifestPath))
         using (JsonDocument document = JsonDocument.Parse(stream))
             if (document.RootElement.TryGetProperty("visual", out JsonElement visual))
@@ -150,6 +167,9 @@ public sealed class VehicleSceneDescription
                 if (visual.TryGetProperty("materials", out JsonElement materials))
                     foreach (JsonProperty role in materials.EnumerateObject())
                         roles[role.Name] = [.. role.Value.EnumerateArray().Select(item => item.GetString() ?? "")];
+                if (visual.TryGetProperty("nodes", out JsonElement nodes) && nodes.ValueKind == JsonValueKind.Object
+                    && nodes.TryGetProperty("cabin", out JsonElement cabinNodes) && cabinNodes.ValueKind == JsonValueKind.Array)
+                    cabin = [.. cabinNodes.EnumerateArray().Select(item => item.GetString() ?? "")];
                 keychain = ReadKeychain(visual);
                 tires = ReadTireDeformation(visual);
                 if (visual.TryGetProperty("paint", out JsonElement block))
@@ -175,6 +195,11 @@ public sealed class VehicleSceneDescription
             SteeringPivotMeters = Position("SteeringWheel"),
             WheelNodes = WheelNames,
             Groups = [.. scene.Nodes.SelectMany(n => n.Groups).Distinct(StringComparer.Ordinal)],
+            VisualModel = visualModel,
+            CabinNodes = cabin,
+            ModelScene = definition.Visual.Scene,
+            ImportedWheelRadiusMeters = definition.Visual.ImportedWheelRadiusMeters,
+            ImportedFrontWheelRadiusMeters = definition.Visual.ResolveImportedFrontWheelRadiusMeters(),
             PaintRoles = roles,
             SurfaceSettings = paint,
             Keychain = keychain,

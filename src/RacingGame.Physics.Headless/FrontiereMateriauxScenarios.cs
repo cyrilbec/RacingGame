@@ -18,11 +18,8 @@ internal static class FrontiereMateriauxScenarios
 {
     private static readonly string[] Stages = ["imola_2024", "sebring", "road_atlanta", "daytona", "long_beach"];
 
-    /// <summary>Lectures de <c>materials_look.json</c> qui restent dans Godot (classe R de l'inventaire) : fichier relatif aux sources de Godot, jeton, raison.</summary>
-    private static readonly (string File, string Token, string Reason)[] RenduGodotPur =
-    [
-        ("Track/VegetationField.Look.cs", "materials_look", "vegetation.haut : niveaux de détail et ombres des arbres propres à Godot (Nanite côté Unreal, aucun équivalent)"),
-    ];
+    /// <summary>Lectures de <c>materials_look.json</c> qui restent dans Godot : fichier relatif aux sources de Godot, jeton, raison. Vide : Godot ne lit plus le fichier.</summary>
+    private static readonly (string File, string Token, string Reason)[] RenduGodotPur = [];
 
     /// <summary>Clés JSON de <c>roles</c> et <c>values</c> que les scripts Unreal ne lisent pas encore : clé, raison « [moteur] … » (relevée à l'essai final).</summary>
     private static readonly Dictionary<string, string> UnrealNotRead = new()
@@ -53,7 +50,8 @@ internal static class FrontiereMateriauxScenarios
     private static readonly string[] ValueKeys =
         ["grass", "soilOverrides", "walls", "streakStrength", "familiesMinQuality", "roadLook", "multilayer", "slabs", "fountainJets", "lights", "vegetationAlphaFloor"];
 
-    private static readonly string[] Tokens = ["materials_look", "SurfaceFamilies.FileName", "ReadLookObject"];
+    private static readonly string[] Tokens =
+        ["materials_look", "SurfaceFamilies.FileName", "ReadLookObject", "materials.json", "road_materials.json", "species.json", "assets.json"];
 
     private static IContentStore Store() => new DirectoryContentStore(GameHostScenarios.FindClientRoot());
 
@@ -64,7 +62,7 @@ internal static class FrontiereMateriauxScenarios
 
     // ---- A ----
 
-    /// <summary>Godot ne lit <c>materials_look.json</c> que dans les fichiers de la table ; chaque propriété de Roles et Values est lue par Godot.</summary>
+    /// <summary>Godot ne lit <c>materials_look.json</c>, <c>materials.json</c>, <c>road_materials.json</c>, <c>species.json</c> ni <c>assets.json</c> que dans les fichiers de la table (vide) ; chaque propriété de Roles et Values est lue par Godot.</summary>
     public static void VerifyGodotDoesNotRead()
     {
         string sources = GameHostScenarios.FindClientSources();
@@ -82,7 +80,7 @@ internal static class FrontiereMateriauxScenarios
                     if (!RenduGodotPur.Any(e => e.File == relative && e.Token == token)) reads.Add($"{relative} ({token})");
                 }
         }
-        Require(reads.Count == 0, $"{reads.Count} lecture(s) de materials_look.json par Godot hors liste justifiée : {string.Join(", ", reads)}");
+        Require(reads.Count == 0, $"{reads.Count} lecture(s) de fichiers de contenu (materials_look, materials, road_materials, species, assets) par Godot hors liste justifiée : {string.Join(", ", reads)}");
         string[] stale = [.. RenduGodotPur.Where(e => !found.Contains((e.File, e.Token))).Select(e => $"{e.File} ({e.Token})")];
         Require(stale.Length == 0, $"entrée(s) périmée(s) de RenduGodotPur : {string.Join(", ", stale)}");
 

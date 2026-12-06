@@ -19,6 +19,15 @@ public sealed class StageSceneDescription
     /// <summary>Texture de feuillage de chaque essence du registre commun <c>vegetation/species.json</c>.</summary>
     public IReadOnlyDictionary<string, string> SpeciesFoliage { get; init; } = new Dictionary<string, string>();
 
+    /// <summary>Autres clés de <c>species.json</c> par essence (<see cref="SpeciesLook"/>).</summary>
+    public IReadOnlyDictionary<string, SpeciesLook> SpeciesLooks { get; init; } = new Dictionary<string, SpeciesLook>();
+
+    /// <summary>Scène visuelle de la spéciale, relative au contenu (<c>stage.json</c>, clé <c>visual</c>).</summary>
+    public string VisualModel { get; init; } = "";
+
+    /// <summary>Modèle de chaque objet de bord de piste posé (<c>trackside/assets.json</c>).</summary>
+    public IReadOnlyDictionary<string, TracksideModel> TracksideModels { get; init; } = new Dictionary<string, TracksideModel>();
+
     /// <summary>Matériaux du GLB de la spéciale classés par nom en sol, herbe et feuillage (<see cref="MaterialClasses"/>).</summary>
     public MaterialClasses MaterialClasses { get; init; } = MaterialClasses.Empty;
 
@@ -57,14 +66,18 @@ public sealed class StageSceneDescription
             classes = MaterialClasses.Read(store, stageId, names);
             roles = StageRoles.Read(store, stageId, glb);
         }
+        TracksideInstance[] trackside = TracksideLayout.Read(store, stageId);
         return new StageSceneDescription
         {
+            VisualModel = VisualGlb(store, stageId, dir),
+            TracksideModels = TracksideLayout.ReadModels(store, trackside.Select(t => t.Asset)),
+            SpeciesLooks = VegetationLayout.ReadSpeciesLooks(store),
             Families = families,
             Look = StageLookSettings.Read(store, stageId),
             Underpasses = Underpass.Read(store, stageId),
             Grass = GrassLayout.Default,
             Plants = VegetationLayout.Read(store, stageId),
-            Trackside = TracksideLayout.Read(store, stageId),
+            Trackside = trackside,
             Ribbons = RibbonLayout.Read(store, stageId),
             ReplacedMaterials = VegetationLayout.ReadReplacedMaterials(store, stageId),
             MaterialClasses = classes,

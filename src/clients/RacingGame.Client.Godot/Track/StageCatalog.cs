@@ -28,13 +28,13 @@ internal static class StageCatalog
             if (!location.Shared)
             {
                 string package = GodotContentStore.ResPath(location.PackageDirectory);
-                StageMaterials.Apply(visual, package, values.Multilayer);
+                StageMaterials.Apply(visual, package, values.Multilayer, description?.MultilayerMaterials ?? []);
                 StageMaterials.ApplyOpaque(visual, package, roles.Opaque);
                 StageMaterials.ApplyHiddenNodes(visual, package, roles.HiddenNodes);
                 StageMaterials.LowerTyreMarkLayer(visual);
                 StageMaterials.ApplySoil(visual, description?.SoilMaterials ?? []);
-                if (description is not null) StageMaterials.ApplyGrass(visual, package, description.Grass, description.GrassMaterials, roles, values);
-                if (StageMaterials.ApplyRoad(visual, package, roles.Road, values.RoadLook) > 0)
+                if (description is not null) StageMaterials.ApplyGrass(visual, package, description.Grass, description.GrassMaterials, description.RoadMaterials, roles, values);
+                if (StageMaterials.ApplyRoad(visual, description?.RoadMaterials ?? [], roles.Road, values.RoadLook) > 0)
                     visual.SetMeta(StageMaterials.RoadStateMeta, true);
                 StageMaterials.ApplySlabLook(visual, values.Slabs);
                 if (description is not null) StageMaterials.ApplyFamilies(visual, package, description.SurfaceFamilies, roles, values);
@@ -46,7 +46,7 @@ internal static class StageCatalog
                 if (description is not null)
                 {
                     VegetationField.TryAttach(visual, package, description);
-                    TracksideField.TryAttach(visual, package, description.Trackside);
+                    TracksideField.TryAttach(visual, package, description.Trackside, description.TracksideModels);
                     RoadRibbons.TryAttach(visual, package, description.Ribbons);
                 }
             }

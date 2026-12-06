@@ -14,10 +14,10 @@ internal static partial class StageMaterials
     /// Herbe des matériaux reconnus à leur nom ou à leur première couche (<see cref="IsGrass"/>) : les matériaux opaques passent à GrassGround.gdshader, ceux déjà remplacés
     /// par AcMultilayer.gdshader gardent leur shader ; tous reçoivent des brins (<see cref="GrassBlades"/>, ajouté à
     /// <paramref name="visual"/>). Enregistre la teinte moyenne de l'herbe dans <see cref="SoilPalette"/> : à appeler après
-    /// <see cref="ApplySoil"/>, qui la vide. Les vibreurs de <c>road_materials.json</c> écartent les brins qu'ils recouvrent.
+    /// <see cref="ApplySoil"/>, qui la vide. Les vibreurs de la route cuite écartent les brins qu'ils recouvrent.
     /// Retourne le nombre de surfaces couvertes de brins.
     /// </summary>
-    internal static int ApplyGrass(Node3D visual, string packageDirectory, GrassInfo grassInfo, IReadOnlyList<string> grassMaterials, StageRolesInfo roles, StageValuesInfo values)
+    internal static int ApplyGrass(Node3D visual, string packageDirectory, GrassInfo grassInfo, IReadOnlyList<string> grassMaterials, IReadOnlyList<RoadMaterialInfo> baked, StageRolesInfo roles, StageValuesInfo values)
     {
         Shader groundShader = GD.Load<Shader>(GrassShaderPath), bladeShader = GD.Load<Shader>(GrassBlades.ShaderPath);
         GrassMaterials = [.. grassMaterials];
@@ -78,14 +78,14 @@ internal static partial class StageMaterials
         if (surfaces.Count == 0) return 0;
         GrassBlades field = new(blades, grassInfo, style);
         foreach ((Mesh mesh, int surface, Transform3D toRoot, int material) in surfaces) field.AddSurface(mesh, surface, toRoot, material);
-        AddKerbCovers(field, visual, packageDirectory);
+        AddKerbCovers(field, visual, baked);
         visual.AddChild(field);
         return surfaces.Count;
     }
 
-    private static void AddKerbCovers(GrassBlades field, Node3D visual, string packageDirectory)
+    private static void AddKerbCovers(GrassBlades field, Node3D visual, IReadOnlyList<RoadMaterialInfo> baked)
     {
-        Dictionary<string, bool> kinds = ReadRoadMaterials(packageDirectory);
+        Dictionary<string, bool> kinds = RoadKinds(baked);
         foreach (MeshInstance3D instance in Descendants(visual).OfType<MeshInstance3D>())
         {
             if (!instance.Visible || instance.Mesh is not { } mesh) continue;

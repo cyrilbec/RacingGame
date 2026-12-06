@@ -93,6 +93,25 @@ def species_foliage(scene):
     return {name: os.path.splitext(file)[0] for name, file in scene.get("speciesFoliage", {}).items()}
 
 
+def _stage_block(scene, key):
+    if key not in scene:
+        raise RuntimeError(f"description de la piste sans '{key}' : DLL de l'hôte périmée (tools/native/publish-host.ps1)")
+    return scene[key]
+
+
+def visual_model(description):
+    """Modèle glTF publié par l'hôte (visualModel d'une piste ou d'un véhicule) : chemin relatif au contenu, jamais relu dans les fichiers de contenu."""
+    model = _stage_block(description, "visualModel")
+    if not model:
+        raise RuntimeError("description sans modèle glTF (visualModel vide)")
+    return model
+
+
+def trackside_models(scene):
+    """{objet : {file, lod0EndMeters, lod1EndMeters}} publié par l'hôte (tracksideModels) : fichier relatif au contenu, jamais relu dans la bibliothèque."""
+    return _stage_block(scene, "tracksideModels")
+
+
 def describe_vehicle(vehicle_id):
     """Racine véhicule : driverEye, steeringPivot, wheelNodes, groups, paintRoles, targetDimensions, steeringWheelGroup, nodes,
     keychain ({enabled, model}), tireDeformation ({enabled, tireMeshes}) ; JSON v1, champs ajoutés (plan 71, prompt 14)."""
@@ -103,6 +122,16 @@ def _vehicle_block(description, key):
     if key not in description:
         raise RuntimeError(f"description du véhicule sans '{key}' : DLL de l'hôte périmée (tools/native/publish-host.ps1)")
     return description[key]
+
+
+def paint_roles(description):
+    """{rôle : [noms de matériaux]} publié par l'hôte (paintRoles), jamais relu dans le manifeste."""
+    return {role: list(names) for role, names in _vehicle_block(description, "paintRoles").items()}
+
+
+def cabin_nodes(description):
+    """Chemins des pièces de l'habitacle publiés par l'hôte (cabinNodes, relatifs à la racine du modèle)."""
+    return list(_vehicle_block(description, "cabinNodes"))
 
 
 def keychain(description):

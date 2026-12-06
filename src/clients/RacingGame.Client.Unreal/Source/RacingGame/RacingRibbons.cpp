@@ -1,4 +1,5 @@
 #include "RacingRibbons.h"
+#include "rg_host.h"
 #include "RacingRender.h"
 #include "HAL/IConsoleManager.h"
 #include "Materials/MaterialInstanceDynamic.h"
@@ -9,7 +10,7 @@ namespace
 	TAutoConsoleVariable<int32> CVarRibbons(TEXT("rg.Ribbons"), 1,
 		TEXT("Rubans de chaussee (joints, reparations, taches, plaques, passages pietons) : 1 actif (defaut), 0 coupe."), ECVF_Default);
 
-	constexpr float CellCm = 10000.f;   // cellule de 100 m (RibbonLayout.CellMeters)
+	constexpr float CellCm = RG_RIBBON_CELL_METERS * 100.f;   // cellule publiée par l'hôte (rg_host.h), en centimètres
 }
 
 ARacingRibbons::ARacingRibbons()

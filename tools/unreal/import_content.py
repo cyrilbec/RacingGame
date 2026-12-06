@@ -6,7 +6,6 @@ import argparse
 import json
 import math
 import os
-import re
 import struct
 import sys
 
@@ -19,7 +18,6 @@ import rg_scene  # noqa: E402
 import rg_trackside_import as trackside  # noqa: E402
 import rg_vegetation_import as vegetation  # noqa: E402
 
-CLIENT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "src", "clients", "RacingGame.Client.Godot"))
 CONTENT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "content"))
 
 
@@ -108,19 +106,14 @@ def import_glb(glb, destination, pipeline=None):
     return assets
 
 
-def stage_glb(stage):
-    with open(os.path.join(CONTENT, "stages", stage, "stage.json"), encoding="utf-8") as f:
-        return os.path.join(CONTENT, "stages", stage, json.load(f)["visual"])
+def stage_glb(scene):
+    """Scène visuelle de la piste : chemin publié par l'hôte (visualModel de la description), relatif au contenu."""
+    return os.path.join(CONTENT, rg_scene.visual_model(scene))
 
 
 def vehicle_glb(vehicle):
-    folder = os.path.join(CONTENT, "vehicles", vehicle)
-    with open(os.path.join(folder, "vehicle.json"), encoding="utf-8") as f:
-        scene = json.load(f)["visual"]["scene"]
-    with open(os.path.join(folder, scene), encoding="utf-8") as f:
-        match = re.search(r'path="res://([^"]+\.glb)"', f.read())
-    relative = match.group(1)
-    return os.path.join(CONTENT if relative.split("/")[0] in ("vehicles", "stages", "surfaces") else CLIENT, relative)
+    """Modèle glTF de la voiture : chemin publié par l'hôte (visualModel de la description), relatif au contenu."""
+    return os.path.join(CONTENT, rg_scene.visual_model(rg_scene.describe_vehicle(vehicle)))
 
 
 def import_keychain(vehicle):
@@ -629,12 +622,11 @@ CAR_TEXTURE_SLOTS = {
 }
 
 
-def cabin_only_materials(doc, visual, roles):
-    """Matériaux opaques sans rôle dont tous les usages sont sous les nœuds de visual.nodes.cabin (dernier segment du chemin
+def cabin_only_materials(doc, cabin_paths, roles):
+    """Matériaux opaques sans rôle dont tous les usages sont sous les nœuds de l'habitacle publiés par l'hôte (cabinNodes : dernier segment du chemin
     de la scène du modèle = nom du nœud glTF) : ils ne paraissent que dans l'habitacle, l'extérieur de la voiture n'en dépend pas."""
     nodes = doc.get("nodes", [])
-    paths = (visual.get("nodes") or {}).get("cabin") or []
-    names = {p.rsplit("/", 1)[-1] for p in paths}
+    names = {p.rsplit("/", 1)[-1] for p in cabin_paths}
     inside = set()
     stack = [i for i, n in enumerate(nodes) if n.get("name") in names]
     while stack:
@@ -686,7 +678,7 @@ def tire_materials(doc, tire_paths, assigned):
 
 
 def reparent_car_materials(vehicle, doc):
-    """Instances de la voiture (vehicle.json, visual.materials) : parent = maître du rôle ; textures et couleurs glTF reprises.
+    """Instances de la voiture (rôles de matériaux publiés par l'hôte, paintRoles) : parent = maître du rôle ; textures et couleurs glTF reprises.
 
     Interchange n'alimente pas les instances (aucune surcharge après import) : les textures sont retrouvées par le nom de
     l'image glTF (EXT_Disc_Colour.dds -> EXT_Disc_Colour_dds). Seuls les paramètres exposés par le maître sont repris.
@@ -698,16 +690,15 @@ def reparent_car_materials(vehicle, doc):
             package = path.split(".")[0]
             textures[package.rsplit("/", 1)[1]] = unreal.EditorAssetLibrary.load_asset(package)
     materials = {m.get("name"): m for m in doc.get("materials", [])}
-    with open(os.path.join(CONTENT, "vehicles", vehicle, "vehicle.json"), encoding="utf-8") as f:
-        visual = json.load(f)["visual"]
-    roles = dict(visual["materials"])
-    cabin = cabin_only_materials(doc, visual, roles)
+    description = rg_scene.describe_vehicle(vehicle)
+    roles = rg_scene.paint_roles(description)
+    cabin = cabin_only_materials(doc, rg_scene.cabin_nodes(description), roles)
     if cabin:
         # Pièces d'habitacle hors rôle : maître générique glTF (garniture), sinon le matériau importé reste sans texture ni
         # ambiance d'habitacle (CabinAmbient, ARacingCarPawn::CreateSurfaceMaterials).
         roles["trim"] = list(roles.get("trim", [])) + cabin
     log(f"voiture habitacle hors role={len(cabin)} : {','.join(cabin) or 'aucun'}")
-    tires = rg_scene.tire_meshes(rg_scene.describe_vehicle(vehicle))   # chemins publiés par l'hôte, jamais vehicle.json
+    tires = rg_scene.tire_meshes(description)   # chemins publiés par l'hôte
     tire_names = tire_materials(doc, tires, {name for names_ in roles.values() for name in names_}) if tires else []
     if tire_names:
         roles["tire"] = tire_names
@@ -756,10 +747,10 @@ def main():
     parser.add_argument("--stage", default="imola_2024")
     parser.add_argument("--vehicle", nargs="+", default=["porsche_992_gt3_cup"])
     args = parser.parse_args()
-    glb = stage_glb(args.stage)
+    scene = rg_scene.describe_stage(args.stage)   # règles de piste de la DLL (plan 69) : familles, herbe, arbres
+    glb = stage_glb(scene)
     objects = import_glb(glb, f"/Game/Imported/Stages/{args.stage}")
     # Avant la carte : le mode de mélange des nouveaux parents décide de Nanite.
-    scene = rg_scene.describe_stage(args.stage)   # règles de piste de la DLL (plan 69) : familles, herbe, arbres
     sols = ground.reparent_stage_materials(args.stage, os.path.join(CONTENT, "stages", args.stage), glb, load_gltf(glb),
                                            mesh_asset_folder(f"/Game/Imported/Stages/{args.stage}"), scene)
     trees = None
@@ -768,11 +759,11 @@ def main():
         trees = (scene, models)
     herbe = grass.prepare(args.stage, os.path.join(CONTENT, "stages", args.stage), glb, load_gltf(glb),
                           mesh_asset_folder(f"/Game/Imported/Stages/{args.stage}"), world_matrices, apply, to_unreal, scene)
-    models_side = trackside.import_models(args.stage, scene["trackside"], os.path.join(CONTENT, "trackside"), object_pipelines(),
+    models_side = trackside.import_models(args.stage, scene["trackside"], rg_scene.trackside_models(scene), CONTENT, object_pipelines(),
                                           import_with_pipeline) if scene["trackside"] else {}
     render = build_map(args.stage, objects, trees, herbe, (scene, models_side) if scene["trackside"] or scene["ribbons"] else None,
                        {ground.nom_asset(n) for n in scene["roles"]["hiddenNodes"]})
-    stage_check = check_stage(args.stage, stage_glb(args.stage))
+    stage_check = check_stage(args.stage, glb)
     voitures = {}
     for vehicle in args.vehicle:
         car = vehicle_glb(vehicle)

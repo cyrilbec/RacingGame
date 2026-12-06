@@ -1,9 +1,7 @@
 """Bord de piste et rubans d'une spéciale (plan 71, prompt 07) : objets importés en LOD0 et posés depuis la description de la DLL.
 
-Positions, lacets, échelles et rubans : rg_scene.describe_stage (clés trackside et ribbons), aucune règle de placement ici. La bibliothèque est content/trackside
-(assets.json) ; la teinte par instance n'est pas portée. Journal : RG_IMPORT trackside et RG_IMPORT rubans.
+Positions, lacets, échelles et rubans : rg_scene.describe_stage (clés trackside et ribbons), aucune règle de placement ici. Les fichiers des objets sont ceux de la description (tracksideModels) ; la teinte par instance n'est pas portée. Journal : RG_IMPORT trackside et RG_IMPORT rubans.
 """
-import json
 import math
 import os
 
@@ -17,13 +15,12 @@ def log(message):
     unreal.log("RG_IMPORT " + message)
 
 
-def import_models(stage, trackside, library, pipelines, importer):
-    """Importe le LOD0 de chaque objet utilisé ; renvoie {identifiant: maillage}."""
+def import_models(stage, trackside, model_files, content, pipelines, importer):
+    """Importe le LOD0 de chaque objet utilisé ; renvoie {identifiant: maillage}. model_files : tracksideModels de la description (fichier relatif à content)."""
     destination = f"/Game/Imported/Stages/{stage}/Trackside"
     if unreal.EditorAssetLibrary.does_directory_exist(destination):
         unreal.EditorAssetLibrary.delete_directory(destination)
-    with open(os.path.join(library, "assets.json"), encoding="utf-8") as f:
-        files = {a["id"]: a["file"] for a in json.load(f)["assets"]}
+    files = {asset: model["file"] for asset, model in model_files.items()}
     temp = os.path.join(unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_saved_dir()), "RgTrackside")
     models, missing = {}, []
     for asset in sorted({t["asset"] for t in trackside}):
@@ -31,7 +28,7 @@ def import_models(stage, trackside, library, pipelines, importer):
             missing.append(f"asset:{asset}")
             continue
         try:
-            vegetation.write_lod0(os.path.join(library, files[asset]), os.path.join(temp, asset + ".glb"))
+            vegetation.write_lod0(os.path.join(content, files[asset]), os.path.join(temp, asset + ".glb"))
         except StopIteration:
             missing.append(f"lod0:{asset}")
             continue

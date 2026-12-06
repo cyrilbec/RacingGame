@@ -5,10 +5,9 @@ using FileAccess = global::Godot.FileAccess;
 
 namespace RacingGame.Client.Godot.Track;
 
-/// <summary>Route et vibreurs cuits (<c>road_materials.json</c>) de <see cref="StageMaterials"/>.</summary>
+/// <summary>Route et vibreurs cuits (matériaux de route publiés par l'hôte) de <see cref="StageMaterials"/>.</summary>
 internal static partial class StageMaterials
 {
-    public const string RoadMaterialsFileName = "road_materials.json";
     /// <summary>Métadonnée posée sur le décor quand <see cref="ApplyRoad"/> a reconnu des matériaux : la surcouche de repli devient inutile.</summary>
     public const string RoadStateMeta = "road_state_applied";
     private const string RoadSurfaceShaderPath = "res://Track/RoadSurface.gdshader";
@@ -27,38 +26,20 @@ internal static partial class StageMaterials
         material.SetShaderParameter("asphalt_rough", asphaltRoughness);
     }
 
-    /// <summary>Noms des matériaux de route et de vibreur lus dans road_materials.json (cuisson UV2) et leur espèce.</summary>
-    internal static Dictionary<string, bool> ReadRoadMaterials(string packageDirectory)
-    {
-        Dictionary<string, bool> kinds = [];
-        string path = packageDirectory.PathJoin(RoadMaterialsFileName);
-        if (!FileAccess.FileExists(path)) return kinds;
-        using FileAccess file = FileAccess.Open(path, FileAccess.ModeFlags.Read);
-        try
-        {
-            JsonElement root = JsonDocument.Parse(file.GetAsText()).RootElement;
-            if (!root.TryGetProperty("materials", out JsonElement entries)) return kinds;
-            foreach (JsonElement entry in entries.EnumerateArray())
-            {
-                string? name = entry.TryGetProperty("name", out JsonElement n) ? n.GetString() : null;
-                string? kind = entry.TryGetProperty("kind", out JsonElement k) ? k.GetString() : null;
-                if (name is not null && kind is "road" or "kerb") kinds[name] = kind == "kerb";
-            }
-        }
-        catch (JsonException ex) { GD.PushWarning($"{path} is unreadable: {ex.Message}"); }
-        return kinds;
-    }
+    /// <summary>Matériaux de route et de vibreur publiés par l'hôte (cuisson UV2) et leur espèce : vrai pour un vibreur.</summary>
+    internal static Dictionary<string, bool> RoadKinds(IReadOnlyList<RoadMaterialInfo> baked) =>
+        baked.Where(m => m.Kind is "road" or "kerb").ToDictionary(m => m.Material, m => m.Kind == "kerb");
 
     /// <summary>
-    /// Route et vibreurs cuits (<c>road_materials.json</c>) : les matériaux AcMultilayer reçoivent <c>road_state</c>, les matériaux opaques du GLB
+    /// Route et vibreurs cuits (matériaux de route publiés par l'hôte) : les matériaux AcMultilayer reçoivent <c>road_state</c>, les matériaux opaques du GLB
     /// passent à RoadSurface.gdshader, les décalques (alpha à prépasse de profondeur : bords, dégagements, joints) à RoadDecal.gdshader
     /// (eau seulement) ; tous appliquent alors l'état de route. Le rôle <c>Road</c> de la description ajoute des
     /// matériaux en dur que la cuisson n'a pas classés. À appeler après <see cref="ApplyGrass"/>.
-    /// Retourne le nombre de surfaces reconnues ; 0 (fichier absent, aucun matériau reconnu) laisse la surcouche <see cref="RubberOverlay"/>.
+    /// Retourne le nombre de surfaces reconnues ; 0 (aucun matériau publié ou reconnu) laisse la surcouche <see cref="RubberOverlay"/>.
     /// </summary>
-    internal static int ApplyRoad(Node3D visual, string packageDirectory, IReadOnlyList<string> roadRole, IReadOnlyList<MaterialTuningInfo> roadLookValues)
+    internal static int ApplyRoad(Node3D visual, IReadOnlyList<RoadMaterialInfo> baked, IReadOnlyList<string> roadRole, IReadOnlyList<MaterialTuningInfo> roadLookValues)
     {
-        Dictionary<string, bool> kinds = ReadRoadMaterials(packageDirectory);
+        Dictionary<string, bool> kinds = RoadKinds(baked);
         if (kinds.Count == 0) return 0;
         HashSet<string> added = [.. roadRole];
         Shader shader = GD.Load<Shader>(RoadSurfaceShaderPath);

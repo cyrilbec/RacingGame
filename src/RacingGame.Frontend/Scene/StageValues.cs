@@ -29,6 +29,9 @@ public readonly record struct StageLight(Vector3 Position, Vector3 Color, float 
 /// Valeurs de contenu de <c>materials_look.json</c> utiles aux deux moteurs, avec les bornes et défauts du client Godot d'avant ce plan.
 /// Clé absente ou illisible : valeur par défaut (null, 0 ou liste vide).
 /// </summary>
+/// <summary>Réglages des arbres du préréglage Haut : fin des niveaux LOD0, LOD1 et LOD2 (m) et dernier niveau qui projette une ombre (0 à 2) ; nuls : réglages du préréglage.</summary>
+public sealed record VegetationHighValues(float[]? LodMeters, int? ShadowLod);
+
 public sealed record StageValues
 {
     public static StageValues Empty { get; } = new();
@@ -44,6 +47,8 @@ public sealed record StageValues
     public IReadOnlyList<FountainJet> FountainJets { get; init; } = [];
     public IReadOnlyList<StageLight> Lights { get; init; } = [];
     public float? VegetationAlphaFloor { get; init; }
+    /// <summary>Clé <c>vegetation.haut</c> (préréglage Haut seul) : niveaux de détail et ombres des arbres ; absente : réglages du préréglage.</summary>
+    public VegetationHighValues? VegetationHigh { get; init; }
 
     internal static StageValues Read(IContentStore store, string stageId)
     {
@@ -63,6 +68,7 @@ public sealed record StageValues
             FountainJets = Safe(() => ReadFountainJets(root), []),
             Lights = Safe(() => ReadLights(root), []),
             VegetationAlphaFloor = Safe(() => ReadAlphaFloor(root), null),
+            VegetationHigh = Safe(() => ReadVegetationHigh(root), null),
         };
     }
 
@@ -107,6 +113,14 @@ public sealed record StageValues
     private static float? ReadStreakStrength(JsonElement root) =>
         root.TryGetProperty("streaks", out JsonElement s) && s.TryGetProperty("match", out JsonElement match) && match.GetString() is { Length: > 0 }
             && s.TryGetProperty("strength", out JsonElement strength) ? strength.GetSingle() : null;
+
+    private static VegetationHighValues? ReadVegetationHigh(JsonElement root)
+    {
+        if (!root.TryGetProperty("vegetation", out JsonElement v) || !v.TryGetProperty("haut", out JsonElement tuning)) return null;
+        float[]? meters = tuning.TryGetProperty("lodMeters", out JsonElement m) ? [m[0].GetSingle(), m[1].GetSingle(), m[2].GetSingle()] : null;
+        int? shadow = tuning.TryGetProperty("shadowLod", out JsonElement s) ? Math.Clamp(s.GetInt32(), 0, 2) : null;
+        return meters is null && shadow is null ? null : new VegetationHighValues(meters, shadow);
+    }
 
     private static float? ReadAlphaFloor(JsonElement root) =>
         root.TryGetProperty("vegetation", out JsonElement v) && v.TryGetProperty("alphaFloor", out JsonElement f) ? Math.Clamp(f.GetSingle(), 0f, 0.45f) : null;

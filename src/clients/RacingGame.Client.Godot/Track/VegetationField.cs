@@ -13,7 +13,7 @@ namespace RacingGame.Client.Godot.Track;
 internal sealed partial class VegetationField : Node3D
 {
     /// <summary>Bibliothèque commune des essences : content/vegetation, reliée au projet par une jonction.</summary>
-    internal const string Library = "res://vegetation", SpeciesFile = "species.json";
+    internal const string Library = "res://vegetation";
     internal const string ShaderPath = "res://Track/Vegetation.gdshader", ImpostorShaderPath = "res://Track/VegetationImpostor.gdshader";
     private const float UpdateSeconds = 0.1f, MoveMeters = 4f, Hysteresis = 0.05f, FadeSeconds = 0.3f;
     private const int Levels = 4, Stride = 16, Impostor = 3;
@@ -70,8 +70,9 @@ internal sealed partial class VegetationField : Node3D
         HashSet<string> replaced = [.. scene.ReplacedMaterials];
         MaskCards(visual, replaced);
 
+        UseSpecies(scene);
         VegetationField field = new();
-        field.ReadHighTuning(packageDirectory);
+        field.UseHighTuning(scene.Values.VegetationHigh);
         field.Build(scene.Plants, Library);
         field.SetAlphaFloor(scene.Values.VegetationAlphaFloor ?? 0f);
         visual.AddChild(field);
@@ -228,35 +229,23 @@ internal sealed partial class VegetationField : Node3D
     }
 
     private static readonly Dictionary<string, ShaderMaterial> MaterialCache = [];
-    private static Dictionary<string, Foliage>? foliageBySpecies;
+    private static Dictionary<string, Foliage> foliageBySpecies = [];
 
-    /// <summary>Feuillage d'une essence dans species.json : texture (palmes ou feuilles), puis en option carte de normales,
-    /// <c>fixedCardNormals</c> (même normale sur les deux faces des cartes) et <c>alphaMipScale</c> (gain d'alpha par mipmap).</summary>
+    /// <summary>Feuillage d'une essence publié par l'hôte (<see cref="StageSceneInfo.SpeciesFoliage"/> et <see cref="StageSceneInfo.SpeciesLooks"/>) : texture (palmes ou feuilles),
+    /// puis en option carte de normales, <c>fixedCardNormals</c> (même normale sur les deux faces des cartes) et <c>alphaMipScale</c> (gain d'alpha par mipmap).</summary>
     private readonly record struct Foliage(string Texture, string? Normal, bool FixedCardNormals, float? AlphaMipScale);
+
+    private static void UseSpecies(StageSceneInfo scene) =>
+        foliageBySpecies = scene.SpeciesFoliage.ToDictionary(p => p.Key, p =>
+        {
+            scene.SpeciesLooks.TryGetValue(p.Key, out SpeciesLookInfo look);
+            return new Foliage(p.Value, look.Normal, look.FixedCardNormals, look.AlphaMipScale);
+        });
 
     private static Foliage FoliageOf(string species)
     {
-        if (foliageBySpecies is null)
-        {
-            foliageBySpecies = [];
-            string path = Library.PathJoin(SpeciesFile);
-            try
-            {
-                using global::Godot.FileAccess file = global::Godot.FileAccess.Open(path, global::Godot.FileAccess.ModeFlags.Read);
-                foreach (JsonElement entry in JsonDocument.Parse(file?.GetAsText() ?? "").RootElement.GetProperty("species").EnumerateArray())
-                    foliageBySpecies[entry.GetProperty("id").GetString() ?? ""] = new Foliage(
-                        entry.GetProperty("foliage").GetString() ?? "leaves.png",
-                        entry.TryGetProperty("foliageNormal", out JsonElement normal) ? normal.GetString() : null,
-                        entry.TryGetProperty("fixedCardNormals", out JsonElement fix) && fix.GetBoolean(),
-                        entry.TryGetProperty("alphaMipScale", out JsonElement gain) ? gain.GetSingle() : null);
-            }
-            catch (Exception ex) when (ex is JsonException or KeyNotFoundException or InvalidOperationException)
-            {
-                GD.PushWarning($"{path} is unreadable: {ex.Message}");
-            }
-        }
         if (foliageBySpecies.TryGetValue(species, out Foliage foliage)) return foliage;
-        GD.PushWarning($"{species} is missing from {Library.PathJoin(SpeciesFile)}: leaves.png used.");
+        GD.PushWarning($"{species} is missing from the published species: leaves.png used.");
         return new Foliage("leaves.png", null, false, null);
     }
 

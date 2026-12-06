@@ -13,7 +13,7 @@ internal sealed class GroundFieldTextures
 {
     public const string GrassTexture = "rg_grass_damage", GrassWindow = "rg_grass_damage_window";
     public const string RutTexture = "rg_soil_ruts", RutWindow = "rg_soil_ruts_window";
-    private const float GrassTexelMeters = 0.08f, RutTexelMeters = 0.04f;
+    private const float GrassTexelMeters = SceneConstants.GrassTexelMeters, RutTexelMeters = SceneConstants.RutTexelMeters;
 
     private readonly byte[] _grassBytes = new byte[HostBufferLimits.GroundFieldTexels * HostBufferLimits.GroundFieldTexels * 4];
     private readonly byte[] _rutBytes = new byte[HostBufferLimits.SoilRutTexels * HostBufferLimits.SoilRutTexels];

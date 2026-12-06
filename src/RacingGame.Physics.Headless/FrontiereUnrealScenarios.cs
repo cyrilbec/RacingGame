@@ -21,9 +21,11 @@ internal static class FrontiereUnrealScenarios
         "Actionneur FFB indisponible", "Acquisition perdue", "Couple physique indisponible",
     ];
 
-    /// <summary>Fichiers de contenu que seul l'hôte lit : leur nom ne paraît dans aucun script (les données viennent de <c>rg_scene.py</c>).</summary>
+    /// <summary>Fichiers de contenu que seul l'hôte lit (jeu complet des noms de <c>content/</c>) : leur nom ne paraît dans aucun script ni source C++ (les données viennent de <c>rg_scene.py</c>).</summary>
     private static readonly string[] ForbiddenFiles =
-        ["vegetation.json", "species.json", "materials.json", "materials_look.json", "road_materials.json", "ribbons.json", "trackside.json"];
+        ["vegetation.json", "species.json", "materials.json", "materials_look.json", "road_materials.json", "ribbons.json", "trackside.json",
+         "vehicle.json", "stage.json", "assets.json", "model.tscn", "route.json", "obstacles.json", "kerbs.json", "dressing.json", "horizon.json",
+         "slabs.json", "surfaces.json", "attribution.json"];
 
     /// <summary>Fichiers C++ qui ouvrent un fichier ou lisent du JSON, avec la raison (tâches d'outil, manifestes écrits par l'import d'Unreal, texte publié par l'hôte).</summary>
     private static readonly Dictionary<string, string> JsonReaders = new()

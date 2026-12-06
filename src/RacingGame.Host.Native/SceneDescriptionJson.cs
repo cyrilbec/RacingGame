@@ -14,7 +14,15 @@ internal sealed record StageSceneJson(int Version, Dictionary<string, string> Fa
     public MultilayerJson[] MultilayerMaterials { get; init; } = [];
     public RoadMaterialJson[] RoadMaterials { get; init; } = [];
     public Dictionary<string, string> SpeciesFoliage { get; init; } = [];
+    /// <summary>Champs ajoutés (plan 77), version 1 inchangée : scène visuelle, modèle de chaque objet de bord de piste, autres clés de <c>species.json</c>.</summary>
+    public string VisualModel { get; init; } = "";
+    public Dictionary<string, TracksideModelJson> TracksideModels { get; init; } = [];
+    public Dictionary<string, SpeciesLookJson> SpeciesLooks { get; init; } = [];
 }
+
+internal sealed record TracksideModelJson(string File, float? Lod0EndMeters, float? Lod1EndMeters);
+
+internal sealed record SpeciesLookJson(string? Normal, bool FixedCardNormals, float? AlphaMipScale);
 
 internal sealed record MultilayerJson(string Material, JsonElement Entry);
 
@@ -67,7 +75,13 @@ internal sealed record RibbonJson(int Kind, float[][] Points, float Width, float
 /// </summary>
 internal sealed record VehicleSceneJson(int Version, float[] DriverEye, float[] SteeringPivot, string[] WheelNodes, string[] Groups,
     Dictionary<string, string[]> PaintRoles, float FlakeAmount, float[] FlipColor, float FlipAmount, float Clearcoat,
-    float[] TargetDimensions, string SteeringWheelGroup, VehicleNodeJson[] Nodes, KeychainJson Keychain, TireDeformationJson TireDeformation);
+    float[] TargetDimensions, string SteeringWheelGroup, VehicleNodeJson[] Nodes, KeychainJson Keychain, TireDeformationJson TireDeformation)
+{
+    /// <summary>Champ ajouté (plan 77), version 1 inchangée : modèle glTF de la voiture, relatif au contenu.</summary>
+    public string VisualModel { get; init; } = "";
+    /// <summary>Chemins des pièces de l'habitacle (<c>visual.nodes.cabin</c>), relatifs à la racine du modèle.</summary>
+    public string[] CabinNodes { get; init; } = [];
+}
 
 /// <summary>Champ ajouté (plan 71, prompt 14), version 1 inchangée : <c>model</c> relatif au dossier de la voiture, nul sans peluche.</summary>
 internal sealed record KeychainJson(bool Enabled, string? Model);
@@ -111,6 +125,9 @@ internal static class SceneDescriptionJson
             MultilayerMaterials = [.. s.MultilayerMaterials.Select(m => new MultilayerJson(m.Material, JsonDocument.Parse(m.EntryJson).RootElement.Clone()))],
             RoadMaterials = [.. s.RoadMaterials.Select(m => new RoadMaterialJson(m.Material, m.Kind))],
             SpeciesFoliage = s.SpeciesFoliage.ToDictionary(p => p.Key, p => p.Value),
+            VisualModel = s.VisualModel,
+            TracksideModels = s.TracksideModels.ToDictionary(p => p.Key, p => new TracksideModelJson(p.Value.File, p.Value.Lod0EndMeters, p.Value.Lod1EndMeters)),
+            SpeciesLooks = s.SpeciesLooks.ToDictionary(p => p.Key, p => new SpeciesLookJson(p.Value.Normal, p.Value.FixedCardNormals, p.Value.AlphaMipScale)),
         },
         SceneJsonContext.Default.StageSceneJson);
 
@@ -133,6 +150,7 @@ internal static class SceneDescriptionJson
         V(v.FlipColor), v.FlipAmount, v.Clearcoat, V(v.TargetDimensionsMeters), v.SteeringWheelGroupPath,
         [.. v.Nodes.Select(n => new VehicleNodeJson(n.Path, n.Placed, V(n.AxisX), V(n.AxisY), V(n.AxisZ), V(n.Origin)))],
         new KeychainJson(v.Keychain.Enabled, v.Keychain.Model),
-        new TireDeformationJson(v.TireDeformation.Enabled, v.TireDeformation.TireMeshes is { Count: 4 } m ? new TireMeshesJson(m[0], m[1], m[2], m[3]) : null)),
+        new TireDeformationJson(v.TireDeformation.Enabled, v.TireDeformation.TireMeshes is { Count: 4 } m ? new TireMeshesJson(m[0], m[1], m[2], m[3]) : null))
+        { VisualModel = v.VisualModel, CabinNodes = [.. v.CabinNodes] },
         SceneJsonContext.Default.VehicleSceneJson);
 }

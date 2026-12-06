@@ -6,13 +6,11 @@ using FileAccess = global::Godot.FileAccess;
 namespace RacingGame.Client.Godot.Track;
 
 /// <summary>
-/// Remplace, après le chargement du GLB d'un circuit, les matériaux listés dans <c>materials.json</c>
-/// (écrit par tools/content/assetto_corsa/ac_visual.py) par les shaders Godot qui reproduisent ceux d'Assetto Corsa.
-/// Sans fichier, ou pour un matériau inconnu, le matériau PBR du GLB reste en place.
+/// Remplace, après le chargement du GLB d'un circuit, les matériaux multicouches publiés par l'hôte (<see cref="MultilayerMaterialInfo"/>)
+/// par les shaders Godot qui reproduisent ceux d'Assetto Corsa. Sans entrée, ou pour un matériau inconnu, le matériau PBR du GLB reste en place.
 /// </summary>
 internal static partial class StageMaterials
 {
-    public const string FileName = "materials.json";
     private const string MultilayerShaderPath = "res://Track/AcMultilayer.gdshader";
 
     /// <summary>Hauteur (m) dont la couche de traces de pneus d'Imola flotte au-dessus de l'asphalte (mesurée : 0,40 à 0,51 m, médiane 0,45).</summary>
@@ -46,11 +44,10 @@ internal static partial class StageMaterials
         return lowered;
     }
 
-    public static int Apply(Node3D visual, string packageDirectory, IReadOnlyList<MaterialTuningInfo> multilayer)
+    public static int Apply(Node3D visual, string packageDirectory, IReadOnlyList<MaterialTuningInfo> multilayer, IReadOnlyList<MultilayerMaterialInfo> entries)
     {
-        string path = packageDirectory.PathJoin(FileName);
-        if (!FileAccess.FileExists(path)) return 0;
-        Dictionary<string, ShaderMaterial> materials = Read(path, packageDirectory, multilayer);
+        if (entries.Count == 0) return 0;
+        Dictionary<string, ShaderMaterial> materials = Read(entries, packageDirectory, multilayer);
         if (materials.Count == 0) return 0;
         int replaced = 0;
         foreach (MeshInstance3D instance in Descendants(visual).OfType<MeshInstance3D>())
@@ -189,35 +186,31 @@ internal static partial class StageMaterials
         return converted.Count;
     }
 
-    internal static Dictionary<string, ShaderMaterial> Read(string path, string packageDirectory, IReadOnlyList<MaterialTuningInfo> multilayer)
+    internal static Dictionary<string, ShaderMaterial> Read(IReadOnlyList<MultilayerMaterialInfo> entries, string packageDirectory, IReadOnlyList<MaterialTuningInfo> multilayer)
     {
         Dictionary<string, ShaderMaterial> result = [];
-        using FileAccess file = FileAccess.Open(path, FileAccess.ModeFlags.Read);
-        JsonElement root;
-        try { root = JsonDocument.Parse(file.GetAsText()).RootElement; }
-        catch (JsonException ex)
-        {
-            GD.PushWarning($"{path} is unreadable: {ex.Message}");
-            return result;
-        }
-        if (!root.TryGetProperty("materials", out JsonElement entries)) return result;
         Shader shader = GD.Load<Shader>(MultilayerShaderPath);
         Dictionary<string, MaterialTuningInfo> overrides = multilayer.ToDictionary(t => t.Material);
-        foreach (JsonProperty entry in entries.EnumerateObject())
+        foreach (MultilayerMaterialInfo entry in entries)
         {
-            if (entry.Value.TryGetProperty("shader", out JsonElement kind) && kind.GetString() == "multilayer"
-                && Multilayer(shader, entry.Value, packageDirectory) is { } material)
+            try
             {
-                material.ResourceName = entry.Name;
-                if (overrides.TryGetValue(entry.Name, out MaterialTuningInfo? look)) Override(material, look);
-                result[entry.Name] = material;
+                using JsonDocument document = JsonDocument.Parse(entry.EntryJson);
+                if (Multilayer(shader, document.RootElement, packageDirectory) is not { } material) continue;
+                material.ResourceName = entry.Material;
+                if (overrides.TryGetValue(entry.Material, out MaterialTuningInfo? look)) Override(material, look);
+                result[entry.Material] = material;
+            }
+            catch (JsonException ex)
+            {
+                GD.PushWarning($"Multilayer entry '{entry.Material}' is unreadable: {ex.Message}");
             }
         }
         return result;
     }
 
     /// <summary>Valeurs <c>Multilayer</c> de la description : par nom de matériau, <c>replaceBase</c>, <c>layerTile</c>,
-    /// <c>detailStrength</c> ou <c>roughness</c> qui priment sur <c>materials.json</c> (écrit par l'import). Absentes : rien ne change.</summary>
+    /// <c>detailStrength</c> ou <c>roughness</c> qui priment sur l'entrée multicouche. Absentes : rien ne change.</summary>
     private static void Override(ShaderMaterial material, MaterialTuningInfo look)
     {
         if (look.Values.TryGetValue("replaceBase", out float[]? replace)) material.SetShaderParameter("replace_base", replace[0] != 0f);

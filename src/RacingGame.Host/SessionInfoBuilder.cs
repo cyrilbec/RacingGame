@@ -44,7 +44,8 @@ internal static class SessionInfoBuilder
                 TargetDimensionsMeters = d.TargetDimensionsMeters, SteeringWheelGroupPath = d.SteeringWheelGroupPath,
                 Nodes = [.. d.Nodes.Select(n => new VehicleNodeInfo(n.Path, n.Placed, n.AxisX, n.AxisY, n.AxisZ, n.Origin))],
                 DriverEyeMeters = d.DriverEyeMeters, SteeringPivotMeters = d.SteeringPivotMeters, WheelNodes = [.. d.WheelNodes],
-                Groups = [.. d.Groups], PaintRoles = d.PaintRoles, FlakeAmount = d.SurfaceSettings.FlakeAmount,
+                Groups = [.. d.Groups], VisualModel = d.VisualModel, CabinNodes = [.. d.CabinNodes], ModelScene = d.ModelScene,
+                ImportedWheelRadiusMeters = d.ImportedWheelRadiusMeters, ImportedFrontWheelRadiusMeters = d.ImportedFrontWheelRadiusMeters, PaintRoles = d.PaintRoles, FlakeAmount = d.SurfaceSettings.FlakeAmount,
                 FlipColor = d.SurfaceSettings.FlipColor, FlipAmount = d.SurfaceSettings.FlipAmount, Clearcoat = d.SurfaceSettings.Clearcoat,
                 Keychain = new KeychainSceneInfo(d.Keychain.Enabled, d.Keychain.Model),
                 TireDeformation = new TireDeformationSceneInfo(d.TireDeformation.Enabled, d.TireDeformation.TireMeshes),
@@ -86,6 +87,9 @@ internal static class SessionInfoBuilder
                 MultilayerMaterials = [.. d.MaterialClasses.Multilayer.Select(m => new MultilayerMaterialInfo(m.Name, m.EntryJson))],
                 RoadMaterials = [.. d.MaterialClasses.Road.Select(m => new RoadMaterialInfo(m.Name, m.Kind))],
                 SpeciesFoliage = d.SpeciesFoliage,
+                SpeciesLooks = d.SpeciesLooks.ToDictionary(p => p.Key, p => new SpeciesLookInfo(p.Value.Normal, p.Value.FixedCardNormals, p.Value.AlphaMipScale)),
+                VisualModel = d.VisualModel,
+                TracksideModels = d.TracksideModels.ToDictionary(p => p.Key, p => new TracksideModelInfo(p.Value.File, p.Value.Lod0EndMeters, p.Value.Lod1EndMeters)),
                 Roles = Roles(d.Roles), Values = Values(d.Values),
             };
         }
@@ -114,6 +118,7 @@ internal static class SessionInfoBuilder
         FountainJets = [.. v.FountainJets.Select(j => new FountainJetInfo(j.At, j.Height, j.Lean))],
         Lights = [.. v.Lights.Select(l => new StageLightInfo(l.Position, l.Color, l.Range, l.Energy))],
         VegetationAlphaFloor = v.VegetationAlphaFloor,
+        VegetationHigh = v.VegetationHigh is { } h ? new VegetationHighInfo(h.LodMeters, h.ShadowLod) : null,
     };
 
     private static StageInfo Stage(string id, StageSetup stage, TrackRubberState? rubber, TrackWaterState? water, EngineCoordinates coordinates)

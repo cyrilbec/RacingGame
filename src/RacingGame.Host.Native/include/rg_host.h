@@ -132,6 +132,16 @@ _Static_assert(sizeof(rg_session_info) == 216, "rg_session_info");
 #  endif
 #endif
 
+/* Constantes de la scene statique et des champs de sol (miroirs de SceneConstants et HostBufferLimits du contrat, comparees par « natif : constantes (rg_host.h = enumerations de Host) »). */
+#define RG_RIBBON_CELL_METERS    100   /* cote d'une cellule de regroupement des rubans (m) */
+#define RG_GROUND_FIELD_TEXELS   512   /* herbe ecrasee : texels par cote */
+#define RG_GRASS_TEXEL_MILLIMETERS 80  /* herbe ecrasee : cote d'un texel (mm) */
+#define RG_SOIL_RUT_TEXELS       1024  /* ornieres : texels par cote */
+#define RG_RUT_TEXEL_MILLIMETERS 40    /* ornieres : cote d'un texel (mm) */
+#define RG_VERGE_TEXELS          512   /* bas-cotes : texels par cote */
+#define RG_VERGE_WINDOW_METERS   128   /* bas-cotes : cote de la fenetre (m) */
+#define RG_VERGE_MAX_METERS      5     /* bas-cotes : distance codee au plus (m) */
+
 #define RG_ROAD_TEXTURE_RUBBER 0   /* RGB8 : gomme R, billes G, debris B ; stations repliees par blocs de 16 384 au plus */
 #define RG_ROAD_TEXTURE_WATER  1   /* R8 : octet v, profondeur h = 0,005 * (v / 255)^2 m */
 #define RG_ROAD_TEXTURE_GRASS_DAMAGE 2   /* RGBA8 512 x 512 : couchee, arrachee, direction X et Z (128 = 0) ; API 16 */

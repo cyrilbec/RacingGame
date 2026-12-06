@@ -7,6 +7,12 @@ namespace RacingGame.Frontend.Scene;
 /// <summary>Un arbre posé (Godot <c>VegetationField</c>), position ISO en mètres. <c>YawRad</c> : rotation autour de l'axe vertical, comme <c>yawDeg</c> du fichier.</summary>
 public readonly record struct PlantInstance(string Species, int Variant, Vector3 PositionMeters, float YawRad, float Scale);
 
+/// <summary>Clés de <c>species.json</c> hors texture de feuillage.</summary>
+public readonly record struct SpeciesLook(string? Normal, bool FixedCardNormals, float? AlphaMipScale);
+
+/// <summary>Modèle d'un objet de bord de piste : fichier relatif au contenu (clé <c>file</c> de <c>trackside/assets.json</c>) et distances de changement de niveau (<c>lodMeters</c> : fin du LOD0, fin du LOD1).</summary>
+public readonly record struct TracksideModel(string File, float? Lod0EndMeters, float? Lod1EndMeters);
+
 public static class VegetationLayout
 {
     private const string Library = "vegetation";
@@ -63,6 +69,28 @@ public static class VegetationLayout
             return result;
         }
         catch (JsonException) { return new Dictionary<string, string>(); }
+    }
+
+    /// <summary>Autres clés de <c>vegetation/species.json</c> par essence (carte de normales du feuillage, normales fixes, gain d'alpha par mipmap) ; vide si le registre manque.</summary>
+    public static IReadOnlyDictionary<string, SpeciesLook> ReadSpeciesLooks(IContentStore store)
+    {
+        const string path = Library + "/species.json";
+        if (!store.FileExists(path)) return new Dictionary<string, SpeciesLook>();
+        try
+        {
+            using Stream stream = store.OpenRead(path);
+            using JsonDocument document = JsonDocument.Parse(stream);
+            Dictionary<string, SpeciesLook> result = [];
+            if (document.RootElement.TryGetProperty("species", out JsonElement species))
+                foreach (JsonElement s in species.EnumerateArray())
+                    if (s.TryGetProperty("id", out JsonElement id) && id.GetString() is { } name)
+                        result[name] = new SpeciesLook(
+                            s.TryGetProperty("foliageNormal", out JsonElement n) && n.ValueKind == JsonValueKind.String ? n.GetString() : null,
+                            s.TryGetProperty("fixedCardNormals", out JsonElement fix) && fix.ValueKind == JsonValueKind.True,
+                            s.TryGetProperty("alphaMipScale", out JsonElement gain) && gain.ValueKind == JsonValueKind.Number ? gain.GetSingle() : null);
+            return result;
+        }
+        catch (JsonException) { return new Dictionary<string, SpeciesLook>(); }
     }
 
     private static (float, float)? LoadModel(IContentStore store, string species, int variant)
@@ -123,6 +151,29 @@ public static class TracksideLayout
             }
         }
         return result.ToArray();
+    }
+
+    /// <summary>Modèle de chaque objet de <paramref name="assets"/> d'après <c>trackside/assets.json</c> (fichier, distances de niveau) ; sans entrée : <c>&lt;objet&gt;/&lt;objet&gt;.glb</c>, distances par défaut.</summary>
+    public static IReadOnlyDictionary<string, TracksideModel> ReadModels(IContentStore store, IEnumerable<string> assets)
+    {
+        Dictionary<string, TracksideModel> listed = [];
+        const string path = Library + "/assets.json";
+        if (store.FileExists(path))
+            try
+            {
+                using Stream stream = store.OpenRead(path);
+                using JsonDocument document = JsonDocument.Parse(stream);
+                if (document.RootElement.TryGetProperty("assets", out JsonElement items))
+                    foreach (JsonElement item in items.EnumerateArray())
+                    {
+                        if (!item.TryGetProperty("id", out JsonElement id) || id.GetString() is not { } name) continue;
+                        string file = item.TryGetProperty("file", out JsonElement f) && f.GetString() is { } declared ? declared : $"{name}/{name}.glb";
+                        bool lod = item.TryGetProperty("lodMeters", out JsonElement l) && l.ValueKind == JsonValueKind.Array && l.GetArrayLength() == 2;
+                        listed[name] = new TracksideModel($"{Library}/{file}", lod ? item.GetProperty("lodMeters")[0].GetSingle() : null, lod ? item.GetProperty("lodMeters")[1].GetSingle() : null);
+                    }
+            }
+            catch (JsonException) { listed.Clear(); }
+        return assets.Distinct(StringComparer.Ordinal).ToDictionary(a => a, a => listed.TryGetValue(a, out TracksideModel m) ? m : new TracksideModel($"{Library}/{a}/{a}.glb", null, null));
     }
 
     private static bool ModelExists(IContentStore store, string asset) =>

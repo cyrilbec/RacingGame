@@ -216,6 +216,8 @@ internal static class ContratHoteScenarios
         Same("VergeTexelMeters", RacingGame.Host.SceneConstants.VergeTexelMeters, RacingGame.Host.SceneRules.VergeTexelMeters);
         Same("VergeMaxMeters", RacingGame.Host.SceneConstants.VergeMaxMeters, RacingGame.Host.SceneRules.VergeMaxMeters);
         Same("VergeWindowMeters", RacingGame.Host.SceneConstants.VergeWindowMeters, RacingGame.Host.SceneRules.VergeWindowMeters);
+        Same("GrassTexelMeters", RacingGame.Host.SceneConstants.GrassTexelMeters, RacingGame.Host.GrassDamageGrid.TexelMeters);
+        Same("RutTexelMeters", RacingGame.Host.SceneConstants.RutTexelMeters, RacingGame.Host.SoilRutGrid.TexelMeters);
         Same("WakeMaxCars", RacingGame.Host.SceneConstants.WakeMaxCars, RacingGame.Host.WakeSelector.MaxCars);
         Same("WakeMinSpeedMps", RacingGame.Host.SceneConstants.WakeMinSpeedMps, RacingGame.Host.WakeSelector.MinSpeedMps);
         Same("FfbTelemetryCapacity", RacingGame.Host.HostBufferLimits.FfbTelemetryCapacity, RacingGame.Host.HostBuffers.FfbTelemetryCapacity);

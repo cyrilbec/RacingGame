@@ -46,8 +46,20 @@ public readonly record struct MultilayerMaterialInfo(string Material, string Ent
 public readonly record struct RoadMaterialInfo(string Material, string Kind);
 
 /// <summary>Description statique de la spéciale, remplie une fois à la composition.</summary>
+/// <summary>Autres clés de <c>species.json</c> d'une essence : carte de normales du feuillage, normales fixes des cartes, gain d'alpha par mipmap.</summary>
+public readonly record struct SpeciesLookInfo(string? Normal, bool FixedCardNormals, float? AlphaMipScale);
+
+/// <summary>Modèle d'un objet de bord de piste : fichier relatif au contenu, fin du LOD0 et du LOD1 (mètres ; nuls : valeurs par défaut du client).</summary>
+public readonly record struct TracksideModelInfo(string File, float? Lod0EndMeters, float? Lod1EndMeters);
+
 public sealed record StageSceneInfo
 {
+    /// <summary>Scène visuelle (GLB) de la spéciale, chemin relatif au contenu.</summary>
+    public string VisualModel { get; init; } = "";
+    /// <summary>Modèle de chaque objet de bord de piste posé, par identifiant d'objet.</summary>
+    public IReadOnlyDictionary<string, TracksideModelInfo> TracksideModels { get; init; } = new Dictionary<string, TracksideModelInfo>();
+    /// <summary>Autres clés de <c>species.json</c> par essence ; <see cref="SpeciesFoliage"/> porte la texture de feuillage.</summary>
+    public IReadOnlyDictionary<string, SpeciesLookInfo> SpeciesLooks { get; init; } = new Dictionary<string, SpeciesLookInfo>();
     public required IReadOnlyDictionary<string, int> SurfaceFamilies { get; init; }
     public required float? Exposure { get; init; }
     public required float? SsaoIntensity { get; init; }
@@ -113,6 +125,8 @@ public readonly record struct FountainJetInfo(Vector3 AtMeters, float HeightMete
 public readonly record struct StageLightInfo(Vector3 PositionMeters, Vector3 Color, float RangeMeters, float Energy);
 
 /// <summary>Valeurs de contenu d'une spéciale ; défauts : valeur absente.</summary>
+public sealed record VegetationHighInfo(IReadOnlyList<float>? LodMeters, int? ShadowLod);
+
 public sealed record StageValuesInfo
 {
     public GrassValuesInfo Grass { get; init; }
@@ -126,6 +140,8 @@ public sealed record StageValuesInfo
     public IReadOnlyList<FountainJetInfo> FountainJets { get; init; } = [];
     public IReadOnlyList<StageLightInfo> Lights { get; init; } = [];
     public float? VegetationAlphaFloor { get; init; }
+    /// <summary>Préréglage Haut seul : fin des niveaux LOD0, LOD1 et LOD2 des arbres (m) et dernier niveau qui projette une ombre ; absent : réglages du préréglage.</summary>
+    public VegetationHighInfo? VegetationHigh { get; init; }
 }
 
 /// <summary>Nœud de <c>model.tscn</c> (copie de <c>VehicleNode</c>) : transformation locale telle qu'écrite dans le fichier, repère Godot du parent, mètres.</summary>
@@ -140,6 +156,15 @@ public readonly record struct TireDeformationSceneInfo(bool Enabled, IReadOnlyLi
 /// <summary>Description statique du véhicule, remplie une fois à la composition.</summary>
 public sealed record VehicleSceneInfo
 {
+    /// <summary>Modèle glTF de la voiture, chemin relatif au contenu ; vide si la scène n'en nomme pas.</summary>
+    public string VisualModel { get; init; } = "";
+    /// <summary>Chemins des pièces de l'habitacle (relatifs à la racine du modèle) ; vide si le manifeste n'en nomme pas.</summary>
+    public IReadOnlyList<string> CabinNodes { get; init; } = [];
+    /// <summary>Scène du modèle, relative au dossier du véhicule (outils de cuisson).</summary>
+    public string ModelScene { get; init; } = "";
+    /// <summary>Rayons des roues arrière et avant dans le modèle importé (m).</summary>
+    public float ImportedWheelRadiusMeters { get; init; }
+    public float ImportedFrontWheelRadiusMeters { get; init; }
     /// <summary>Largeur, hauteur, longueur cibles de <c>model.tscn</c>, mètres ; nul si absentes.</summary>
     public required Vector3 TargetDimensionsMeters { get; init; }
     /// <summary>Chemin du groupe de volant sous la racine du modèle ; vide si absent.</summary>

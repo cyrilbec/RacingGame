@@ -1,9 +1,9 @@
-using System.Text.Json;
 using Godot;
+using RacingGame.Host;
 
 namespace RacingGame.Client.Godot.Track;
 
-// Réglages d'aspect et de coût des arbres propres à un circuit : alphaFloor vient de la description (Values), vegetation.haut reste lue ici (rendu Godot pur).
+// Réglages d'aspect et de coût des arbres propres à un circuit : alphaFloor vient de la description (Values), vegetation.haut vient de la description aussi.
 internal sealed partial class VegetationField
 {
     // Les matériaux des essences sont partagés entre circuits (MaterialCache) : la valeur est reposée à chaque chargement, 0 compris.
@@ -19,26 +19,12 @@ internal sealed partial class VegetationField
         }
     }
 
-    /// <summary>Clé <c>vegetation.haut</c> de <c>materials_look.json</c>, en préréglage Haut seul : <c>lodMeters</c> (fin des niveaux LOD0, LOD1
-    /// et LOD2, m) et <c>shadowLod</c> (dernier niveau qui projette une ombre, 0 à 2). Absente : réglages du préréglage.</summary>
-    private void ReadHighTuning(string packageDirectory)
+    /// <summary>Réglages <c>vegetation.haut</c> publiés par l'hôte, en préréglage Haut seul : fin des niveaux LOD0, LOD1 et LOD2 (m) et dernier niveau qui projette
+    /// une ombre (0 à 2). Absents : réglages du préréglage.</summary>
+    private void UseHighTuning(VegetationHighInfo? tuning)
     {
-        if (RenderQualitySettings.Current != RenderQuality.Haut) return;
-        // Lecture conservée (classe R de l'inventaire du plan 74) : niveaux de détail et ombres propres à Godot, sans équivalent Unreal.
-        string path = packageDirectory.PathJoin("materials_look.json");
-        if (!global::Godot.FileAccess.FileExists(path)) return;
-        try
-        {
-            using global::Godot.FileAccess file = global::Godot.FileAccess.Open(path, global::Godot.FileAccess.ModeFlags.Read);
-            using JsonDocument document = JsonDocument.Parse(file.GetAsText());
-            if (!document.RootElement.TryGetProperty("vegetation", out JsonElement vegetation) || !vegetation.TryGetProperty("haut", out JsonElement tuning)) return;
-            if (tuning.TryGetProperty("lodMeters", out JsonElement meters))
-                _distances = [meters[0].GetSingle(), meters[1].GetSingle(), meters[2].GetSingle(), float.PositiveInfinity];
-            if (tuning.TryGetProperty("shadowLod", out JsonElement shadow)) _shadowLod = Math.Clamp(shadow.GetInt32(), 0, 2);
-        }
-        catch (Exception ex) when (ex is JsonException or InvalidOperationException or FormatException or IndexOutOfRangeException)
-        {
-            GD.PushWarning($"{path}: vegetation.haut is unreadable: {ex.Message}");
-        }
+        if (RenderQualitySettings.Current != RenderQuality.Haut || tuning is null) return;
+        if (tuning.LodMeters is { Count: 3 } meters) _distances = [meters[0], meters[1], meters[2], float.PositiveInfinity];
+        if (tuning.ShadowLod is { } shadow) _shadowLod = shadow;
     }
 }

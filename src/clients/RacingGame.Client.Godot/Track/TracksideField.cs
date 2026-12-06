@@ -25,7 +25,7 @@ internal sealed partial class TracksideField : Node3D
     private readonly record struct Instance(Transform3D Transform, Color Tint);
 
     private readonly Dictionary<string, Mesh[]?> _models = [];
-    /// <summary>Distances de changement de niveau par objet (clé <c>lodMeters</c> de assets.json : fin du LOD0, fin du LOD1) ; défaut : constantes ci-dessus.</summary>
+    /// <summary>Distances de changement de niveau par objet (<see cref="TracksideModelInfo"/> publié par l'hôte : fin du LOD0, fin du LOD1) ; défaut : constantes ci-dessus.</summary>
     private readonly Dictionary<string, (float Lod0, float Lod1)> _lodMeters = [];
     private readonly HashSet<string> _missing = [];
 
@@ -46,11 +46,11 @@ internal sealed partial class TracksideField : Node3D
     internal TracksideField() => Name = "TracksideField";
 
     /// <summary>Sans instance dans la description du circuit (<c>StageScene.Trackside</c>) : null et aucun effet. Appelé après la végétation.</summary>
-    public static TracksideField? TryAttach(Node3D visual, string packageDirectory, IReadOnlyList<TracksideInfo> instances)
+    public static TracksideField? TryAttach(Node3D visual, string packageDirectory, IReadOnlyList<TracksideInfo> instances, IReadOnlyDictionary<string, TracksideModelInfo> models)
     {
         if (instances.Count == 0) return null;
         TracksideField field = new();
-        field.ReadLodMeters();
+        field.UseLodMeters(models);
         field.Build(instances);
         visual.AddChild(field);
         GD.Print($"TRACKSIDE {packageDirectory.TrimEnd('/').GetFile()} instances={field.InstanceCount} noeuds={field.MultiMeshCount}");
@@ -243,23 +243,10 @@ internal sealed partial class TracksideField : Node3D
         }
     }
 
-    private void ReadLodMeters()
+    private void UseLodMeters(IReadOnlyDictionary<string, TracksideModelInfo> models)
     {
-        string path = $"{Library}/assets.json";
-        if (!global::Godot.FileAccess.FileExists(path)) return;
-        try
-        {
-            using global::Godot.FileAccess file = global::Godot.FileAccess.Open(path, global::Godot.FileAccess.ModeFlags.Read);
-            foreach (JsonElement asset in JsonDocument.Parse(file.GetAsText()).RootElement.GetProperty("assets").EnumerateArray())
-            {
-                if (!asset.TryGetProperty("lodMeters", out JsonElement lod) || lod.GetArrayLength() != 2) continue;
-                _lodMeters[asset.GetProperty("id").GetString() ?? ""] = (lod[0].GetSingle(), lod[1].GetSingle());
-            }
-        }
-        catch (JsonException ex)
-        {
-            GD.PushWarning($"{path} is unreadable: {ex.Message}");
-        }
+        foreach ((string asset, TracksideModelInfo model) in models)
+            if (model is { Lod0EndMeters: { } lod0, Lod1EndMeters: { } lod1 }) _lodMeters[asset] = (lod0, lod1);
     }
 
     private bool Models(string asset, out Mesh[]? meshes)

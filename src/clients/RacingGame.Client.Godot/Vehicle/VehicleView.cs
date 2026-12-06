@@ -38,7 +38,7 @@ public partial class VehicleView : Node3D
     private bool _centerMirrorIsCamera;
     private (float Yaw, float Pitch) _centerMirrorAim;
     private TireDeformationInfo? _tireDeformationConfiguration;
-    private string? _surfaceManifestPath;
+    private string? _packageDirectory;
     private VehicleTireDeformation? _tireDeformation;
     private TireHostLink? _tireHost;
     private VehicleTireEmissions? _tireEmissions;
@@ -127,7 +127,7 @@ public partial class VehicleView : Node3D
     }
 
     /// <summary>
-    /// Applies <c>visual.nodes</c>, <c>visual.centerMirrorMode</c> and <c>visual.keychain</c> of vehicle.json (the plush is off unless the section names a model);
+    /// Applies <c>visual.nodes</c>, <c>visual.centerMirrorMode</c> and <c>visual.keychain</c> of the published vehicle info (the plush is off unless the section names a model);
     /// <paramref name="packageDirectory"/> is the res:// folder of the package. Call before <see cref="SetModel"/>.
     /// </summary>
     /// <summary>Link to the host for the tire deformation (measured geometry, shape imposed by the verification tools). Call before <see cref="SetModel"/>.</summary>
@@ -136,7 +136,7 @@ public partial class VehicleView : Node3D
     internal void ConfigureVisual(VehicleVisualInfo visual, string packageDirectory, Func<WiperGeometry, IWiperRehearsal?>? wiperRehearsal = null)
     {
         _visualNodes = visual.Nodes;
-        _surfaceManifestPath = packageDirectory.PathJoin("vehicle.json");
+        _packageDirectory = packageDirectory;
         _wipersConfiguration = visual.Wipers;
         _wiperRehearsal = wiperRehearsal;
         _rainLightConfiguration = visual.RainLight;
@@ -257,10 +257,10 @@ public partial class VehicleView : Node3D
         _windowNet = Register(VehicleWindowNet.Create(_model, _visualNodes?.WindowNet));
         CreateKeychain();
         Register(VehicleDamageVisualizer.Create(_model, _info.Visual.DamageZoneNames));
-        if (_surfaceManifestPath is not null && VehiclePackageLoader.ReadSurfaceSettings(_surfaceManifestPath) is var (surfaceRoles, surfacePaint))
+        if (_packageDirectory is not null && VehiclePackageLoader.SurfaceSettings(_info.Scene) is var (surfaceRoles, surfacePaint))
         {
             VehicleSurfaceMaterials? surfaceMaterials = Register(VehicleSurfaceMaterials.Create(_model, surfaceRoles, surfacePaint,
-                VehiclePackageLoader.LoadAo(_surfaceManifestPath), [_wheels[0].Hub, _wheels[1].Hub, _wheels[2].Hub, _wheels[3].Hub],
+                VehiclePackageLoader.LoadAo(_packageDirectory), [_wheels[0].Hub, _wheels[1].Hub, _wheels[2].Hub, _wheels[3].Hub],
                 (_specs.FrontWheelRadiusMeters + _specs.WheelRadiusMeters) * 0.5f, _visualNodes?.Windshield));
             _surfaceMaterials = surfaceMaterials;
             _surfaceState = Register(surfaceMaterials is null ? null : new VehicleSurfaceState(surfaceMaterials, WaterFilm.Create(this)));
