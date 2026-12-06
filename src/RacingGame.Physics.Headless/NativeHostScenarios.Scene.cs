@@ -163,7 +163,7 @@ internal static unsafe partial class NativeHostScenarios
         foreach (EngineAxes axes in new[] { EngineAxes.Godot, EngineAxes.Unreal, EngineAxes.Unity })
         {
             EngineCoordinates c = new(axes);
-            using VehicleVisualBlock block = VehicleVisualBlock.Build(session.Vehicle.Visual, session.Vehicle.Dynamics, scene, c);
+            using VehicleVisualBlock block = VehicleVisualBlock.Build(session.Vehicle.Visual, session.Vehicle.Dynamics, scene, c.Direction);
             Vector3 eye = c.Direction(scene.DriverEyeMeters), pivot = c.Direction(scene.SteeringPivotMeters);
             for (int i = 0; i < 3; i++)
             {

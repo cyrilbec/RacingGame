@@ -6,8 +6,12 @@ namespace RacingGame.Host.Presentation;
 /// Persistent drops on the windscreen (Lagrangian) over an Eulerian film. Pure, no Godot, no allocation per step.
 /// This file: pool, RNG, substeps, order of the stages, removal and compaction; the stages are in the other partial files.
 /// </summary>
-public sealed partial class WindscreenDrops
+public sealed partial class WindscreenDrops : IWindscreenDrops
 {
+    ReadOnlySpan<float> IWindscreenDrops.FilmThickness => _film.Thickness;
+    double IWindscreenDrops.FilmVolume() => _film.Volume();
+    ReadOnlySpan<float> IWindscreenDrops.ContactRadius => ContactRadius;
+
     private const float MaxApparentGravityMps2 = 60f;
 
     private readonly WindscreenDropSpecs _specs;

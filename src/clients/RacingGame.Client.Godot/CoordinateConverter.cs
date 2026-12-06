@@ -1,4 +1,5 @@
 using System.Numerics;
+using RacingGame.Client.Godot.Assembly;
 using RacingGame.Host;
 using GVector3 = global::Godot.Vector3;
 using GQuaternion = global::Godot.Quaternion;
@@ -14,15 +15,15 @@ public static class CoordinateConverter
 
     public static GVector3 ToGodotPosition(Vector3 iso)
     {
-        Vector3 p = HostCoordinates.ToGodotPosition(iso);
+        Vector3 p = ClientHost.Presentation.ToGodotPosition(iso);
         return new GVector3(p.X, p.Y, p.Z);
     }
 
-    public static Vector3 ToIsoPosition(GVector3 godot) => HostCoordinates.ToIsoPosition(new Vector3(godot.X, godot.Y, godot.Z));
+    public static Vector3 ToIsoPosition(GVector3 godot) => ClientHost.Presentation.ToIsoPosition(new Vector3(godot.X, godot.Y, godot.Z));
 
     public static GQuaternion ToGodotRotation(Quaternion iso)
     {
-        Quaternion q = HostCoordinates.ToGodotRotation(iso);
+        Quaternion q = ClientHost.Presentation.ToGodotRotation(iso);
         return new GQuaternion(q.X, q.Y, q.Z, q.W);
     }
 }

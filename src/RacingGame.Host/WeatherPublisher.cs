@@ -7,10 +7,6 @@ using RacingGame.Physics.Weather;
 
 namespace RacingGame.Host;
 
-/// <summary>Aspect sec de la scène capturé par le client au démarrage (soleil, ambiance, ciel, brouillard), couleurs linéaires.</summary>
-public readonly record struct WeatherBaseCommand(float SunEnergy, float AmbientEnergy, float BackgroundEnergy, float SkyAffect,
-    Vector4 AmbientColor, Vector4 FogColor);
-
 /// <summary>
 /// Météo publiée par l'hôte : lissage de la pluie, des nuages et de l'humidité du sol (<see cref="WeatherLookModel"/>), aspect de la
 /// scène (<see cref="WeatherLookView"/>), débit de pluie, ligne de HUD (tendance, état de la piste sous la voiture).

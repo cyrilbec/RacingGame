@@ -1,6 +1,5 @@
 using System.Numerics;
 using System.Runtime.InteropServices;
-using RacingGame.Frontend;
 using System.Text;
 using RacingGame.Host;
 
@@ -79,16 +78,16 @@ internal sealed unsafe class VehicleVisualBlock : IDisposable
     public RgVehicleVisualInfo* Info => (RgVehicleVisualInfo*)_block;
 
     public static VehicleVisualBlock Build(VehicleVisualInfo visual, VehicleDynamicsInfo dynamics, VehicleSceneInfo? scene = null,
-        EngineCoordinates coordinates = default)
+        Func<Vector3, Vector3>? direction = null)
     {
         ArgumentNullException.ThrowIfNull(visual);
         ArgumentNullException.ThrowIfNull(dynamics);
-        nuint size = Write(visual, dynamics, scene, coordinates, null);
+        nuint size = Write(visual, dynamics, scene, direction, null);
         byte* block = (byte*)NativeMemory.AlignedAlloc(size, 16);
         try
         {
             NativeMemory.Clear(block, size);
-            Write(visual, dynamics, scene, coordinates, block);
+            Write(visual, dynamics, scene, direction, block);
         }
         catch
         {
@@ -99,7 +98,7 @@ internal sealed unsafe class VehicleVisualBlock : IDisposable
     }
 
     /// <summary>Écrit dans <paramref name="block"/> (ou compte seulement s'il est nul) et rend la taille totale.</summary>
-    private static nuint Write(VehicleVisualInfo v, VehicleDynamicsInfo d, VehicleSceneInfo? scene, EngineCoordinates coordinates, byte* block)
+    private static nuint Write(VehicleVisualInfo v, VehicleDynamicsInfo d, VehicleSceneInfo? scene, Func<Vector3, Vector3>? direction, byte* block)
     {
         nuint pos = 0;
         byte* Alloc(nuint size, nuint align)
@@ -222,7 +221,7 @@ internal sealed unsafe class VehicleVisualBlock : IDisposable
         }
         if (scene is not null)
         {
-            Vector3 eye = coordinates.Direction(scene.DriverEyeMeters), pivot = coordinates.Direction(scene.SteeringPivotMeters);
+            Vector3 eye = (direction ?? (v => v))(scene.DriverEyeMeters), pivot = (direction ?? (v => v))(scene.SteeringPivotMeters);
             info.DriverEyeM[0] = eye.X; info.DriverEyeM[1] = eye.Y; info.DriverEyeM[2] = eye.Z;
             info.SteeringPivotM[0] = pivot.X; info.SteeringPivotM[1] = pivot.Y; info.SteeringPivotM[2] = pivot.Z;
         }

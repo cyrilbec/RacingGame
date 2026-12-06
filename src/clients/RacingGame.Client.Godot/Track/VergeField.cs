@@ -1,3 +1,4 @@
+using RacingGame.Client.Godot.Assembly;
 using Godot;
 using RacingGame.Host;
 
@@ -12,8 +13,8 @@ namespace RacingGame.Client.Godot.Track;
 internal sealed class VergeField
 {
     public const string TextureParameter = "rg_verge", WindowParameter = "rg_verge_window";
-    public const int Texels = SceneRules.VergeTexels;
-    public const float TexelMeters = SceneRules.VergeTexelMeters, MaxMeters = SceneRules.VergeMaxMeters, WindowMeters = SceneRules.VergeWindowMeters,
+    public const int Texels = SceneConstants.VergeTexels;
+    public const float TexelMeters = SceneConstants.VergeTexelMeters, MaxMeters = SceneConstants.VergeMaxMeters, WindowMeters = SceneConstants.VergeWindowMeters,
         RecentreMeters = 28f;
 
     private readonly List<float> _triangles = [];
@@ -48,7 +49,7 @@ internal sealed class VergeField
         _buildOrigin = new Vector2(MathF.Floor((camera.X - WindowMeters * 0.5f) / TexelMeters), MathF.Floor((camera.Y - WindowMeters * 0.5f) / TexelMeters)) * TexelMeters;
         Vector2 origin = _buildOrigin;
         float[] triangles = [.. _triangles];
-        _building = Task.Run(() => SceneRules.BuildVergeMap(triangles, new System.Numerics.Vector2(origin.X, origin.Y)));
+        _building = Task.Run(() => ClientHost.Presentation.BuildVergeMap(triangles, new System.Numerics.Vector2(origin.X, origin.Y)));
     }
 
     /// <summary>Remet la fenêtre à zéro : les autres circuits ne voient aucun bord de piste.</summary>

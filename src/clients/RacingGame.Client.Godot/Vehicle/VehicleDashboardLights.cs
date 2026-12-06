@@ -1,3 +1,4 @@
+using RacingGame.Client.Godot.Assembly;
 using Godot;
 using RacingGame.Host;
 using RacingGame.Host.Presentation;
@@ -5,15 +6,15 @@ using RacingGame.Host.Presentation;
 namespace RacingGame.Client.Godot.Vehicle;
 
 /// <summary>
-/// Writes the emission of a model's dashboard LEDs from the pure <see cref="DashboardLightsEngine"/>.
+/// Writes the emission of a model's dashboard LEDs from the pure <see cref="IDashboardLights"/>.
 /// Nodes come from vehicle.json; nothing here is specific to a model. Each LED owns duplicated materials.
 /// </summary>
 internal sealed class VehicleDashboardLights
 {
-    private readonly DashboardLightsEngine _engine;
+    private readonly IDashboardLights _engine;
     private readonly Led[] _leds;
 
-    private VehicleDashboardLights(DashboardLightsEngine engine, Led[] leds, IReadOnlyList<string> missing)
+    private VehicleDashboardLights(IDashboardLights engine, Led[] leds, IReadOnlyList<string> missing)
     {
         _engine = engine;
         _leds = leds;
@@ -31,7 +32,7 @@ internal sealed class VehicleDashboardLights
     public static VehicleDashboardLights? Create(Node3D model, DashboardLightsConfiguration? configuration)
     {
         if (configuration is null) return null;
-        DashboardLightsEngine engine = new(configuration);
+        IDashboardLights engine = ClientHost.Presentation.CreateDashboardLights(configuration);
         List<string> missing = [];
         Led[] leds = new Led[engine.Nodes.Count];
         for (int i = 0; i < leds.Length; i++)

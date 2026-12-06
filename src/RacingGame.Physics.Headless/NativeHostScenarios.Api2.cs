@@ -229,7 +229,7 @@ internal static unsafe partial class NativeHostScenarios
                 fixed (byte* p = copy) Require(copyTexture(handle, kind, p, copy.Length) == copy.Length, $"texture {kind} : copie {LastError()}");
                 Require(copy.AsSpan().SequenceEqual(expected[..copy.Length]), $"texture {kind} : octets différents de l'hôte");
             }
-            SkidPointView[] points = new SkidPointView[host.Host.Buffers.SkidCapacity];
+            SkidPointView[] points = new SkidPointView[((GameHost)host.Host).Buffers.SkidCapacity];
             void CheckSkid(int expected)
             {
                 Require(skidPoints(handle, null, 0) == expected, $"traces disponibles : {skidPoints(handle, null, 0)} (attendu {expected})");
@@ -249,13 +249,13 @@ internal static unsafe partial class NativeHostScenarios
             Require(waterBytes.Any(b => b > 0), "texture d'eau vide");
 
             // La voiture à l'arrêt ne laisse pas de trace : points écrits dans les tampons de l'hôte pour comparer des octets non vides.
-            Span<SkidPointView> area = host.Host.Buffers.SkidWriteArea;
+            Span<SkidPointView> area = ((GameHost)host.Host).Buffers.SkidWriteArea;
             for (int i = 0; i < 3; i++)
                 area[i] = new SkidPointView
                 {
                     Position = new(i + 1, i + 2, i + 3), Normal = System.Numerics.Vector3.UnitZ, Width = 30f + i, Intensity01 = .25f * i, RibbonId = 4u + (uint)i,
                 };
-            host.Host.Buffers.CommitSkidPoints(3);
+            ((GameHost)host.Host).Buffers.CommitSkidPoints(3);
             CheckSkid(3);
             points.AsSpan().Clear();
             fixed (SkidPointView* p = points) Require(skidPoints(handle, p, 2) == 2 && p[1].RibbonId == 5u && p[2].RibbonId == 0u, "traces : copie limitée à la capacité");

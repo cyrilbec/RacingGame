@@ -26,7 +26,7 @@ internal static class FrontiereClientScenarios
 
     private static Played? _played;
 
-    private static string ProbeSource => Path.Combine(Path.GetDirectoryName(Path.GetFullPath(SourcePath()))!, "ProbeClient.cs");
+    private static string ProbeSource => Path.Combine(Path.GetDirectoryName(Path.GetFullPath(SourcePath()))!, "..", "clients", "RacingGame.Client.Probe", "ProbeClient.cs");
 
     private static string SourcePath([CallerFilePath] string source = "") => source;
 
@@ -339,6 +339,10 @@ internal static class FrontiereClientScenarios
         ["Stage.DeltaSeconds"] = ["Stage.Delta"], ["Stage.BestSeconds"] = ["Stage.Best"],
     };
 
+
+    /// <summary>Tables d'exceptions, lues par « contrat d'hôte : aucune exception sans plan » (plan 77).</summary>
+    internal static IEnumerable<(string Table, IReadOnlyDictionary<string, string> Entries)> ExceptionTables() =>
+        [(nameof(ReadElsewhere), ReadElsewhere), (nameof(ZeroAllowed), ZeroAllowed)];
 
     // Champs lus hors du client : chemin depuis le bloc, raison.
     internal static readonly Dictionary<string, string> ReadElsewhere = new()

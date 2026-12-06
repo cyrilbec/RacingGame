@@ -1,3 +1,5 @@
+using RacingGame.Client.Godot.Assembly;
+using RacingGame.Host;
 using Godot;
 using RacingGame.Host.Presentation;
 
@@ -6,7 +8,7 @@ namespace RacingGame.Client.Godot.Vehicle;
 /// <summary>
 /// Makes the window net sway. Its edges are bolted to the frame; a vertex shader moves the rest of the mesh with a
 /// bump weight (zero on the border of the mesh in height and length, one in the middle): the whole net billows and swings
-/// by the displacement of <c>WindowNetDynamics</c>, and a ripple runs along it. `visual.nodes.windowNet` of
+/// by the displacement of <c>IWindowNetDynamics</c>, and a ripple runs along it. `visual.nodes.windowNet` of
 /// vehicle.json is the path, from the model root, of the node holding the net meshes.
 /// </summary>
 internal sealed class VehicleWindowNet : IVehicleVisualExtension
@@ -44,7 +46,7 @@ internal sealed class VehicleWindowNet : IVehicleVisualExtension
     };
 
     private readonly List<(ShaderMaterial Material, Basis ModelToMesh)> _meshes = [];
-    private readonly WindowNetDynamics _dynamics = new();
+    private readonly IWindowNetDynamics _dynamics = ClientHost.Presentation.CreateWindowNet();
 
     private VehicleWindowNet() { }
 

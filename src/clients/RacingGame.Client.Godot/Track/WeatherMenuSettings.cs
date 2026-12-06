@@ -7,7 +7,7 @@ namespace RacingGame.Client.Godot.Track;
 /// <summary>Persisted weather choices of the menu (<c>weather-settings.json</c>, through the host): preset, intensity, seed, acceleration, initial track water, tire compound.</summary>
 internal static class WeatherMenuSettings
 {
-    public static IReadOnlyList<double> Scales => HostSettings.WeatherScales;
+    public static IReadOnlyList<double> Scales => LegacySettingsImporter.Settings.WeatherScales;
 
     public static int Preset { get => Current.Preset; set => Update(Current with { Preset = value }); }
     public static int Intensity { get => Current.Intensity; set => Update(Current with { Intensity = value }); }

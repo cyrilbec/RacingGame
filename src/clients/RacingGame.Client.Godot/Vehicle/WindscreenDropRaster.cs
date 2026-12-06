@@ -1,3 +1,4 @@
+using RacingGame.Host;
 using Godot;
 using RacingGame.Host.Presentation;
 
@@ -77,7 +78,7 @@ internal sealed class WindscreenDropRaster
     }
 
     /// <summary>Sends the drops (one MultiMesh buffer) and the film (rows reversed: image row 0 is the top of the glass) for this frame.</summary>
-    internal void Upload(WindscreenDrops drops)
+    internal void Upload(IWindscreenDrops drops)
     {
         int count = Math.Min(drops.Count, _multiMesh.InstanceCount);
         ReadOnlySpan<float> x = drops.X, y = drops.Y, radius = drops.ContactRadius;
@@ -103,7 +104,7 @@ internal sealed class WindscreenDropRaster
         _multiMesh.VisibleInstanceCount = count;
         RenderingServer.MultimeshSetBuffer(_multiMesh.GetRid(), _instances);
 
-        ReadOnlySpan<float> thickness = drops.Film.Thickness;
+        ReadOnlySpan<float> thickness = drops.FilmThickness;
         for (int j = 0; j < _cellsY; j++)
         {
             int source = (_cellsY - 1 - j) * _cellsX, target = j * _cellsX;

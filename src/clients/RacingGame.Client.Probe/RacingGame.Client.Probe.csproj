@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Client factice du harnais (plan 77) : ne référence que le contrat d'hôte. -->
+  <ItemGroup>
+    <ProjectReference Include="..\..\RacingGame.Host.Contract\RacingGame.Host.Contract.csproj" />
+  </ItemGroup>
+</Project>

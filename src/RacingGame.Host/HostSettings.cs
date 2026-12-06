@@ -7,82 +7,10 @@ using RacingGame.Session.Replay;
 
 namespace RacingGame.Host;
 
-/// <summary>Jumelle de <c>WeatherPreset</c> (mêmes noms, mêmes valeurs).</summary>
-public enum HostWeatherPreset : byte { Dry, Constant, PassingShower, SettlingRain, Drying, Random }
-
-/// <summary>Jumelle de <c>InitialTrackWater</c> (mêmes noms, mêmes valeurs).</summary>
-public enum HostInitialWater : byte { Dry, Damp, Wet, Soaked, FromWeather }
-
-/// <summary>Jumelle de <c>DamageMode</c> (mêmes noms, mêmes valeurs).</summary>
-public enum HostDamageMode : byte { Off, VisualOnly, Full }
-
-/// <summary>Jumelle de <c>WindMode</c> (mêmes noms, mêmes valeurs).</summary>
-public enum HostWindMode : byte { FromWeather, Calm, Light, Strong, Storm }
-
-/// <summary>Jumelle de <c>WindSettings</c> : vent d'une partie (direction vers laquelle il souffle, en degrés, depuis le nord vers l'est).</summary>
-public readonly record struct HostWind(HostWindMode Mode, float AzimuthDegrees, uint Seed, bool ActsOnCar);
-
-/// <summary>Jumelle de <c>MirrorId</c> (mêmes noms, mêmes valeurs).</summary>
-public enum HostMirror { Left, Right, Center }
-
-/// <summary>Jumelle de <c>MirrorAdjustment</c> (degrés de glace).</summary>
-public readonly record struct MirrorView(float YawDegrees, float PitchDegrees);
-
-/// <summary>Jumelle de <c>SeatAdjustment</c> (décalage du siège).</summary>
-public readonly record struct SeatView(float ForwardMeters, float UpMeters, float PitchDegrees);
-
-/// <summary>
-/// Jumelle de <c>ReplayConditions</c> : la chronologie météo (<c>Weather</c>) est décrite par ses paramètres de préréglage
-/// (<see cref="Preset"/>, <see cref="Intensity"/>, <see cref="Seed"/>, <see cref="TimeScale"/>) ; l'hôte la fabrique par <c>WeatherPresets.Create</c>.
-/// </summary>
-public readonly record struct HostConditions(HostWeatherPreset Preset, float Intensity, uint Seed, double TimeScale,
-    HostInitialWater InitialWater, string? TireCompound)
-{
-    /// <summary>Sec, piste suivant la météo, composé par défaut du véhicule, sans vent (équivaut à <c>ReplayConditions.Dry</c>).</summary>
-    public static HostConditions Dry { get; } = new(HostWeatherPreset.Dry, 0f, 0, 1d, HostInitialWater.FromWeather, null);
-
-    /// <summary>Vent de la partie ; null = pas de vent (les parties lancées par l'hôte en ont toujours un, voir <see cref="HostSettings.Conditions"/>).</summary>
-    public HostWind? Wind { get; init; }
-
-    internal ReplayConditions ToReplay() => new(
-        Preset == HostWeatherPreset.Dry && TimeScale == 1d ? WeatherTimeline.Dry : WeatherPresets.Create((WeatherPreset)Preset, Intensity, Seed, TimeScale),
-        (InitialTrackWater)InitialWater, TireCompound,
-        Wind is { } wind ? new WindSettings((WindMode)wind.Mode, wind.AzimuthDegrees, wind.Seed, wind.ActsOnCar) : null);
-}
-
-/// <summary>Jumelle de <c>WeatherSettings</c> (<c>weather-settings.json</c>).</summary>
-public sealed record WeatherSettingsView(int Preset, int Intensity, int Seed, int ScaleIndex, int InitialIndex, string Compound,
-    int Wind = 0, int WindDirection = 45, bool WindCar = true);
-
 /// <summary>Jumelle de <c>RubberLevelSettingsStore</c> (<c>rubber-levels.json</c>) : niveau de gomme par spéciale.</summary>
 public sealed record RubberSettingsView(IReadOnlyDictionary<string, float> Levels)
 {
     public float Get(string stageId) => Levels.TryGetValue(stageId, out float level) ? level : 0f;
-}
-
-/// <summary>Jumelle de <c>SimulationSettings</c> (<c>simulation-settings.json</c>), pour l'importation des anciens réglages.</summary>
-public sealed record SimulationSettingsView(int FrequencyHz, int ForceFeedbackHz, bool HighPriority, int? AffinityCore, int MaxCatchUpBatches);
-
-/// <summary>Jumelle de <c>VehicleUserSettings</c> (sans <c>Unknown</c> ni <c>IsDefault</c>, internes au magasin).</summary>
-public sealed record UserSettingsView
-{
-    public float InteriorFovDegrees { get; init; }
-    /// <summary>FOV de la vue capot choisi par l'utilisateur ; null = celui du manifeste.</summary>
-    public float? HoodFovDegrees { get; init; }
-    public float ViewMotionPercent { get; init; }
-    public SeatView Seat { get; init; }
-    public int? AbsLevel { get; init; }
-    public int? TcLevel { get; init; }
-    public float? BrakeBiasOffsetPercent { get; init; }
-    public int? ThrottleLevel { get; init; }
-    public int? EngineMap { get; init; }
-    public MirrorView MirrorLeft { get; init; }
-    public MirrorView MirrorRight { get; init; }
-    public MirrorView MirrorCenter { get; init; }
-    public bool? MirrorLeftCustom { get; init; }
-    public bool? MirrorRightCustom { get; init; }
-    public bool? MirrorCenterCustom { get; init; }
-    public HostDamageMode DamageMode { get; init; }
 }
 
 /// <summary>
@@ -91,9 +19,10 @@ public sealed record UserSettingsView
 /// <see cref="Open"/> donne l'accès aux seuls magasins JSON (menu, avant toute session) ; <see cref="GameHost.Settings"/> y ajoute les
 /// réglages du véhicule chargé.
 /// </summary>
-public sealed partial class HostSettings
+public sealed partial class HostSettings : IHostSettings
 {
     private readonly string _directory;
+    private int _vehicleRevision;
     private readonly VehicleSettingsSession? _cockpit;
     private WeatherSettings? _weather;
     private RubberLevelSettingsStore? _rubber;
@@ -102,6 +31,7 @@ public sealed partial class HostSettings
     {
         _directory = directory;
         _cockpit = cockpit;
+        if (cockpit is not null) cockpit.CameraSettingsChanged += () => _vehicleRevision++;
     }
 
     /// <summary>Accès aux magasins JSON du dossier utilisateur ; les réglages du véhicule ne sont pas disponibles.</summary>
@@ -242,6 +172,15 @@ public sealed partial class HostSettings
     }
 
     /// <summary>Levé quand le champ de vision intérieur, le siège, les rétroviseurs ou le mouvement de vue changent.</summary>
+    public int VehicleRevision => _vehicleRevision;
+
+    IReadOnlyList<double> IHostSettings.WeatherScales => WeatherScales;
+    int IHostSettings.InitialWaterCount => InitialWaterCount;
+    WeatherSettingsView IHostSettings.DefaultWeather => DefaultWeather;
+    SimulationSettingsView IHostSettings.DefaultSimulation => DefaultSimulation;
+    HostRenderQuality IHostSettings.DefaultRenderQuality => DefaultRenderQuality;
+    HostDisplayMode IHostSettings.DefaultDisplayMode => DefaultDisplayMode;
+
     public event Action? VehicleChanged
     {
         add => Cockpit.CameraSettingsChanged += value;

@@ -2,17 +2,6 @@ using System.Numerics;
 
 namespace RacingGame.Host;
 
-/// <summary>Voiture retenue pour le souffle de la végétation (contrat-souffle.md) : repère du moteur.</summary>
-public struct WakeCar
-{
-    /// <summary>Position de la voiture.</summary>
-    public Vector3 Position;
-    /// <summary>Vitesse (m/s).</summary>
-    public float Speed;
-    /// <summary>Direction unitaire de la vitesse (le client l'aplatit sur le sol).</summary>
-    public Vector3 Direction;
-}
-
 /// <summary>
 /// Choix des voitures qui soufflent la végétation : les <see cref="MaxCars"/> plus proches de la caméra dont la vitesse dépasse
 /// <see cref="MinSpeedMps"/>, lues dans <see cref="FrameView"/> seulement (<c>Body</c>, <c>Opponents</c>, <c>SprayCars</c>, <c>Camera</c>).

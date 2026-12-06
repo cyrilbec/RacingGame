@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Contrat d'hôte (plan 77) : données et interfaces seulement ; aucune référence hors BCL. -->
+  <PropertyGroup>
+    <IsAotCompatible>true</IsAotCompatible>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="RacingGame.Host" />
+    <InternalsVisibleTo Include="RacingGame.Physics.Headless" />
+  </ItemGroup>
+</Project>

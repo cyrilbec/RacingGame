@@ -3,18 +3,8 @@ using System.Runtime.InteropServices;
 
 namespace RacingGame.Host;
 
-[StructLayout(LayoutKind.Sequential, Pack = 4)]
-public struct SkidPointView
-{
-    public Vector3 Position;
-    public Vector3 Normal;
-    public float Width;
-    public float Intensity01;
-    public uint RibbonId;
-}
-
 /// <summary>Données variables d'une image, possédées par GameHost, valables jusqu'au Tick suivant. Tableaux préalloués.</summary>
-public sealed class HostBuffers(int skidCapacity, int rubberTextureBytes, int waterTextureBytes)
+public sealed class HostBuffers(int skidCapacity, int rubberTextureBytes, int waterTextureBytes) : IHostBuffers
 {
     private readonly SkidPointView[] _skid = new SkidPointView[skidCapacity];
     private readonly byte[] _rubber = new byte[rubberTextureBytes];
@@ -34,6 +24,7 @@ public sealed class HostBuffers(int skidCapacity, int rubberTextureBytes, int wa
     public ReadOnlySpan<HostFfbPoint> FfbTelemetry => _ffb.AsSpan(0, _ffbCount);
     public int FfbTelemetryCount => _ffbCount;
     /// <summary>Libellé d'un <see cref="HostFfbPoint.Status"/>.</summary>
+    string IHostBuffers.DescribeFfbStatus(byte status) => DescribeFfbStatus(status);
     public static string DescribeFfbStatus(byte status) => RacingGame.Controls.ForceFeedbackRuntime.Describe((RacingGame.ForceFeedback.ForceFeedbackStatus)status);
     internal Span<HostFfbPoint> FfbWriteArea => _ffb;
     internal void CommitFfb(int count) => _ffbCount = Math.Clamp(count, 0, _ffb.Length);
@@ -68,6 +59,7 @@ public sealed class HostBuffers(int skidCapacity, int rubberTextureBytes, int wa
 
     /// <summary>Eau du pare-brise ; null tant que le client n'a pas décrit sa vitre (<see cref="HostCommands.SetWindscreen"/>).</summary>
     public WindscreenBuffer? Windscreen { get; internal set; }
+    IWindscreenBuffer? IHostBuffers.Windscreen => Windscreen;
 
     /// <summary>Zone d'écriture des points ; publier ensuite le nombre valide par <see cref="CommitSkidPoints"/>.</summary>
     public Span<SkidPointView> SkidWriteArea => _skid;

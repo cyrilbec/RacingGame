@@ -6,7 +6,7 @@ namespace RacingGame.Client.Godot.Gameplay;
 
 /// <summary>
 /// Bandeau et touches du mode rejeu : pause et reprise, vitesse de lecture, redémarrage, fin de lecture. La logique (boucle
-/// temps réel ralentie ou accélérée, détection de la fin, pause voulue) est celle de <c>ReplayDirector</c> dans <see cref="GameHost"/> ;
+/// temps réel ralentie ou accélérée, détection de la fin, pause voulue) est celle de <c>ReplayDirector</c> dans <see cref="IGameSession"/> ;
 /// ce nœud ne fait que lire <see cref="FrameView.Replay"/>, envoyer les <see cref="HostAction"/> et afficher.
 /// Touches : Espace pause/reprise, Page haut / Page bas vitesse, Retour arrière (ou la touche « Recommencer » du profil) début.
 /// </summary>
@@ -15,7 +15,7 @@ internal partial class ReplayController : CanvasLayer
     /// <summary>Vitesses de lecture proposées, dans l'ordre des touches Page bas (plus lent) et Page haut (plus rapide).</summary>
     public static readonly double[] Speeds = [.25, .5, 1, 2, 4];
 
-    private readonly GameHost _host;
+    private readonly IGameSession _host;
     private readonly ReplayPlayback _playback;
     private ReplayView _status = new() { TimeScale = 1d };
     private HudView _hud;
@@ -25,7 +25,7 @@ internal partial class ReplayController : CanvasLayer
     private Label _endLabel = null!;
     private Label _helpLabel = null!;
 
-    public ReplayController(GameHost host, ReplayPlayback playback)
+    public ReplayController(IGameSession host, ReplayPlayback playback)
     {
         _host = host;
         _playback = playback;
@@ -106,7 +106,7 @@ internal partial class ReplayController : CanvasLayer
     }
 
     /// <summary>
-    /// Appelé à chaque image après <see cref="GameHost.Tick"/> : relit l'état du rejeu et rafraîchit le bandeau.
+    /// Appelé à chaque image après <see cref="IGameSession.Tick"/> : relit l'état du rejeu et rafraîchit le bandeau.
     /// </summary>
     public void Present(in FrameView view)
     {

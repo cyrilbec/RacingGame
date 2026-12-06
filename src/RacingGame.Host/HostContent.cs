@@ -3,14 +3,11 @@ using RacingGame.Frontend.Content;
 
 namespace RacingGame.Host;
 
-/// <summary>Moteur qui héberge le client : fixe le repère des positions publiées.</summary>
-public enum HostEngine : byte { Godot = 0, Unreal = 1, Unity = 2 }
-
 /// <summary>
 /// Contenu fourni par le client à l'hôte : octets et listage par chemin relatif au package, dossier utilisateur, moteur. L'hôte
 /// l'adapte aux types de Frontend ; le client n'importe ni <c>IContentStore</c> ni <c>EngineCoordinates</c>.
 /// </summary>
-public abstract class HostContent
+public abstract class HostContent : IContentSource
 {
     public abstract HostEngine Engine { get; }
     /// <summary>Chemin absolu du dossier des réglages utilisateur.</summary>
@@ -25,6 +22,24 @@ public abstract class HostContent
     {
         diskPath = "";
         return false;
+    }
+
+    public virtual bool SceneExists(string path) => true;
+    public virtual void Warn(string message) { }
+
+    /// <summary>Le contenu d'un client, sous la forme que l'hôte consomme.</summary>
+    internal static HostContent From(IContentSource source) => source as HostContent ?? new SourceContent(source);
+
+    private sealed class SourceContent(IContentSource source) : HostContent
+    {
+        public override HostEngine Engine => source.Engine;
+        public override string UserDataDirectory => source.UserDataDirectory;
+        public override bool Exists(string path) => source.Exists(path);
+        public override byte[] ReadBytes(string path) => source.ReadBytes(path);
+        public override IReadOnlyList<string> ListDirectories(string path) => source.ListDirectories(path);
+        public override bool TryGetDiskPath(string path, out string diskPath) => source.TryGetDiskPath(path, out diskPath);
+        public override bool SceneExists(string path) => source.SceneExists(path);
+        public override void Warn(string message) => source.Warn(message);
     }
 
     /// <summary>

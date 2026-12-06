@@ -61,9 +61,9 @@ internal sealed class RoadStateTextures
 
     /// <summary>
     /// Cartes de gomme et d'eau lues dans <paramref name="buffers"/> quand leur révision change (au plus tous les 0,25 s) ;
-    /// à appeler à chaque image après <see cref="GameHost.Tick"/>.
+    /// à appeler à chaque image après <see cref="IGameSession.Tick"/>.
     /// </summary>
-    internal void Present(in FrameView view, HostBuffers buffers, double delta)
+    internal void Present(in FrameView view, IHostBuffers buffers, double delta)
     {
         if (_stage is null) return;
         _elapsed += delta;

@@ -116,7 +116,7 @@ public partial class VehicleView
     public global::Godot.Collections.Dictionary DriveWindscreen(int mode, float rainMmPerH, double seconds)
     {
         if (_windscreen is not { } screen) return [];
-        WiperRehearsal? system = _wiper?.CreateRehearsal();
+        IWiperRehearsal? system = _wiper?.CreateRehearsal();
         NVector3 gravity = new(0f, 0f, 9.80665f);
         screen.RainRateMmPerH = rainMmPerH;
         for (int step = 0; step < (int)(seconds * 120d); step++)

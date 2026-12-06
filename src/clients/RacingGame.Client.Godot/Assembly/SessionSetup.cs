@@ -6,18 +6,18 @@ namespace RacingGame.Client.Godot.Assembly;
 
 /// <summary>
 /// Nœud sans interface pour les scripts : règle les options du catalogue, lance une partie ou un rejeu. Seul point du client qui lit
-/// le catalogue (<see cref="HostUserData.Open"/>) ; il le libère au lancement, le jeu étant seul écrivain tant qu'il tourne.
+/// le catalogue (<see cref="IHostUserData.OpenMenu"/>) ; il le libère au lancement, le jeu étant seul écrivain tant qu'il tourne.
 /// </summary>
 public partial class SessionSetup : Node
 {
     private const string DrivingScenePath = "res://Main.tscn";
 
-    private HostUserData? _data;
+    private IHostMenuOptions? _data;
 
     /// <summary>Texte de la dernière erreur de démarrage ; vide si aucune.</summary>
     public string Status { get; private set; } = "";
 
-    private HostUserData Data => _data ??= HostUserData.Open(GodotContentStore.Instance, 0);
+    private IHostMenuOptions Data => _data ??= ClientHost.Factory.UserData.OpenMenu(GodotContentStore.Instance, 0);
 
     /// <summary>Règle une option par son identifiant : nombre, booléen ou identifiant de choix (texte).</summary>
     public void SetOption(string id, Variant value)
@@ -28,7 +28,7 @@ public partial class SessionSetup : Node
             Variant.Type.String or Variant.Type.StringName => OptionValue.Of(value.AsString()),
             _ => OptionValue.Of(value.AsDouble())
         };
-        OptionSetResult result = Data.Options.Set(id, option);
+        OptionSetResult result = Data.Set(id, option);
         if (result.Status is OptionSetStatus.Rejected or OptionSetStatus.ReadOnly)
             GD.PushWarning($"Option {id} refusée ({result.Status}).");
     }
@@ -36,9 +36,9 @@ public partial class SessionSetup : Node
     /// <summary>Valeur courante d'une option : texte pour un choix, booléen pour un interrupteur, nombre sinon ; nul si l'option est inconnue.</summary>
     public Variant GetOptionValue(string id)
     {
-        OptionDescriptor? descriptor = Data.Options.Descriptors.FirstOrDefault(d => d.Id == id);
+        OptionDescriptor? descriptor = Data.Descriptors.FirstOrDefault(d => d.Id == id);
         if (descriptor is null) return default;
-        OptionValue value = Data.Options.GetState(id).Value;
+        OptionValue value = Data.GetState(id).Value;
         return descriptor.Kind switch
         {
             OptionKind.Choice => value.Choice ?? "",
@@ -50,11 +50,10 @@ public partial class SessionSetup : Node
     /// <summary>Lance la partie décrite par les options ; rend vrai une fois la scène de course entrée, sinon <see cref="Status"/> dit pourquoi.</summary>
     public bool StartSession()
     {
-        SessionRequest request;
+        SessionStart request;
         try
         {
-            request = Data.Options.BuildRequest();
-            request.Save(System.IO.Path.Combine(GodotContentStore.Instance.UserDataDirectory, SessionRequest.FileName));
+            request = Data.SaveSessionRequest();
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or InvalidDataException)
         {

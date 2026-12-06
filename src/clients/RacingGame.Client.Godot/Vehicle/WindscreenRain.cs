@@ -1,3 +1,5 @@
+using RacingGame.Client.Godot.Assembly;
+using RacingGame.Host;
 using Godot;
 using RacingGame.Host.Presentation;
 using NQuaternion = System.Numerics.Quaternion;
@@ -7,7 +9,7 @@ using NVector3 = System.Numerics.Vector3;
 namespace RacingGame.Client.Godot.Vehicle;
 
 /// <summary>
-/// Water on the windscreen: advances a <see cref="WindscreenWater"/> at the presentation time (the wipers' angles come from
+/// Water on the windscreen: advances a <see cref="IWindscreenWater"/> at the presentation time (the wipers' angles come from
 /// <see cref="VehicleWiper"/>) and feeds <c>WindscreenGlass.gdshader</c>, the material overlay of the glass mesh
 /// (<c>visual.nodes.windshield</c>). The overlay is removed while the glass is dry, so a dry session pays nothing.
 /// The exterior view has no drops on the lens.
@@ -24,7 +26,7 @@ internal sealed class WindscreenRain : IVehicleVisualExtension
 
     private readonly List<(MeshInstance3D Glass, ShaderMaterial Material)> _panes;
     private readonly VehicleWiper? _wiper;
-    private readonly WindscreenWater _water;
+    private readonly IWindscreenWater _water;
     private readonly WindscreenDropRaster _raster;
     private readonly int _blades, _sectors;
     private readonly float[] _bladeAngle = new float[MaxBlades], _noAngles = [0f];
@@ -46,7 +48,7 @@ internal sealed class WindscreenRain : IVehicleVisualExtension
         _glass = glass;
         _blades = Math.Clamp(wiper?.BladeCount ?? 0, 0, MaxBlades);
         _sectors = specs.SectorsPerBlade;
-        _water = new WindscreenWater(specs, Math.Max(_blades, 1), glass, dropSpecs);
+        _water = ClientHost.Presentation.CreateWindscreenWater(specs, Math.Max(_blades, 1), glass, dropSpecs);
         _raster = new WindscreenDropRaster(model, glass.WidthMeters, glass.HeightMeters, dropSpecs.Capacity, TexW, dropSpecs.FilmCellsX, dropSpecs.FilmCellsY);
     }
 
@@ -121,9 +123,9 @@ internal sealed class WindscreenRain : IVehicleVisualExtension
     internal int BladeCount => _blades;
     internal bool OverlayActive => _overlayOn;
     internal Rid HeightMapViewport => _raster.ViewportRid;
-    internal int DropCount => _water.Drops!.Count;
+    internal int DropCount => _water.Drops.Count;
     internal int RenderedDrops => _raster.InstanceCount;
-    internal double FilmVolume => _water.Drops!.Film.Volume();
+    internal double FilmVolume => _water.Drops.FilmVolume();
 
     /// <summary>
     /// Verification API: angle (rad) in the glass frame between the zero direction of the zone wiped by <paramref name="blade"/> and the direction
@@ -168,10 +170,10 @@ internal sealed class WindscreenRain : IVehicleVisualExtension
         _water.Step(dt, RainRateMmPerH, in air, in specificForce, angles, lo, hi, SprayKgPerM2PerS);
         bool wet = IsWet();
         Apply(wet);
-        if (wet && !_overlayDisabled) _raster.Upload(_water.Drops!);
+        if (wet && !_overlayDisabled) _raster.Upload(_water.Drops);
     }
 
-    private bool IsWet() => _water.Drops!.Count > 0 || _water.Drops.Film.Volume() >= DryVolumeM3;
+    private bool IsWet() => _water.Drops.Count > 0 || _water.Drops.FilmVolume() >= DryVolumeM3;
 
     /// <summary>The overlay is on and the height map renders only while the glass is wet (and not disabled for verification).</summary>
     private void Apply(bool wet)

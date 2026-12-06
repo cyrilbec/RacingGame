@@ -1,3 +1,4 @@
+using RacingGame.Client.Godot.Assembly;
 using Godot;
 using RacingGame.Host;
 
@@ -36,7 +37,7 @@ internal sealed partial class WeatherLook : Node
     internal WeatherBaseCommand Dry => _dry;
 
     /// <summary>Weather state (cloud excess 0..1, rain 0..1, ground wetness 0..1) turned into the scene look (verification).</summary>
-    internal void Apply(float clouds, float rain, float ground) => Apply(HostWeatherLook.Compute(in _dry, clouds, rain, ground));
+    internal void Apply(float clouds, float rain, float ground) => Apply(ClientHost.Presentation.ComputeWeatherLook(in _dry, clouds, rain, ground));
 
     internal void Apply(in WeatherLookView look)
     {

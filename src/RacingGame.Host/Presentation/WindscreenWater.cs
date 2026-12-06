@@ -2,37 +2,16 @@ using System.Numerics;
 
 namespace RacingGame.Host.Presentation;
 
-/// <summary>Water on the windscreen: the sectors the blades sweep, the rest of the glass, the drops' flow.</summary>
-public sealed record WindscreenWaterSpecs
-{
-    /// <summary>Angular sectors over the sweep of each blade. Default 32.</summary>
-    public int SectorsPerBlade { get; init; } = 32;
-    /// <summary>Coverage gained per mm of rain received. Default 2.5.</summary>
-    public float CoveragePerMm { get; init; } = 2.5f;
-    /// <summary>Air speed above which the air pushes the drops upward (m/s). Default 25.</summary>
-    public float BlowOffSpeedMps { get; init; } = 25f;
-    /// <summary>Coverage left on a sector the blade has just crossed. Default 0.05.</summary>
-    public float ResidualAfterWipe { get; init; } = .05f;
-    /// <summary>Drying time constant without rain (s). Default 90.</summary>
-    public float DryingSeconds { get; init; } = 90f;
-    /// <summary>Inclination of the glass above the horizontal (rad), bounded to [0.05 ; π/2 − 0.05]; not finite → 0.5. Default 0.5.</summary>
-    public float InclinationRad { get; init; } = .5f;
-    /// <summary>Acceleration that unpins a large drop (r ≈ 2 mm, m/s²). Default 3.</summary>
-    public float PinningMps2 { get; init; } = 3f;
-    /// <summary>Terminal speed per m/s² above the pinning (s). Default 0.05.</summary>
-    public float MobilitySeconds { get; init; } = .05f;
-    /// <summary>Maximum speed of a drop (m/s). Default 2.</summary>
-    public float MaxDropSpeedMps { get; init; } = 2f;
-}
-
 /// <summary>
 /// Water on the windscreen, pure presentation, no Godot, no allocation per step. Each blade owns <c>SectorsPerBlade</c>
 /// angular sectors over its sweep; a blade that crosses a sector between two steps (not only one that sits on it) wipes it.
 /// The coverage (0 to 1) is what the viewer shows; the film (0 to 1) is the water the rubber slides on
 /// (<see cref="WetnessUnderBlade"/>). The glass outside the swept zone is a single <see cref="UnsweptCoverage"/>.
 /// </summary>
-public sealed class WindscreenWater
+public sealed class WindscreenWater : IWindscreenWater
 {
+    IWindscreenDrops IWindscreenWater.Drops => Drops!;
+
     /// <summary>Share of the water of the glass left as a film on a freshly wiped sector.</summary>
     private const float FilmAfterWipe = .7f;
     /// <summary>Speed at which a rain rate under this value (mm/h) counts as no rain: the glass dries.</summary>

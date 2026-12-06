@@ -54,8 +54,8 @@ public partial class RubberOverlay : MeshInstance3D
         Visible = _state.RubberShown || _state.WaterShown;
     }
 
-    /// <summary>Si la surcouche possède son état : lit les cartes comme <see cref="RoadStateTextures.Present"/> (à appeler après <see cref="GameHost.Tick"/>).</summary>
-    internal void Present(in FrameView view, HostBuffers buffers, double delta)
+    /// <summary>Si la surcouche possède son état : lit les cartes comme <see cref="RoadStateTextures.Present"/> (à appeler après <see cref="IGameSession.Tick"/>).</summary>
+    internal void Present(in FrameView view, IHostBuffers buffers, double delta)
     {
         if (OwnsState) _state.Present(in view, buffers, delta);
     }

@@ -79,8 +79,8 @@ internal static class SceneDescriptionJson
 
     private static float[] V(Vector3 v) => [v.X, v.Y, v.Z];
 
-    public static byte[] Stage(StageSceneInfo s) => JsonSerializer.SerializeToUtf8Bytes(new StageSceneJson(Version,
-        s.SurfaceFamilies.ToDictionary(p => p.Key, p => HostSceneDescriptions.FamilyName(p.Value)),
+    public static byte[] Stage(StageSceneInfo s, Func<int, string> familyName) => JsonSerializer.SerializeToUtf8Bytes(new StageSceneJson(Version,
+        s.SurfaceFamilies.ToDictionary(p => p.Key, p => familyName(p.Value)),
         new LookJson(s.Exposure, s.SsaoIntensity, s.ContactShadows, s.ShadowAtlasHaut),
         [.. s.Underpasses.Select(u => new UnderpassJson(u.Station, V(u.CenterMeters), V(u.Forward), u.LengthMeters, u.WidthMeters, u.CeilingMeters,
             u.SkewMeters, u.Ambient))],
@@ -92,7 +92,7 @@ internal static class SceneDescriptionJson
         [.. s.Trackside.Select(t => new TracksideJson(t.Asset, V(t.PositionMeters), t.YawRad, t.Scale, t.Cell, V(t.ScaleXyz), V(t.Tint)))],
         [.. s.Ribbons.Select(r => new RibbonJson(r.Kind, [.. r.PointsMeters.Select(V)], r.WidthMeters, r.Opacity,
             r.Road is null ? null : [.. r.Road.Select(p => new[] { p.X, p.Y })],
-            r.Kind == 0 ? MathF.Max(r.WidthMeters, SceneRules.MinJointMeshMeters) : r.WidthMeters, SceneRules.RibbonLiftMeters))],
+            r.Kind == 0 ? MathF.Max(r.WidthMeters, SceneConstants.MinJointMeshMeters) : r.WidthMeters, SceneConstants.RibbonLiftMeters))],
         [.. s.ReplacedMaterials], [.. s.SoilMaterials], [.. s.GrassMaterials], [.. s.FoliageMaterials], Roles(s.Roles), Values(s.Values)),
         SceneJsonContext.Default.StageSceneJson);
 

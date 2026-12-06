@@ -16,8 +16,8 @@ internal static unsafe partial class Exports
                 return ExportErrors.Fail(ExportErrors.Argument, $"destination ou compteur nul, ou capacité {capacity} invalide.");
             ReadOnlySpan<HostFfbPoint> points = host.Host.Buffers.FfbTelemetry;
             int copied = Math.Min(capacity, points.Length);
-            long now = GameHost.FfbTimestamp();
-            double frequency = GameHost.FfbTimestampFrequency;
+            long now = System.Diagnostics.Stopwatch.GetTimestamp();
+            double frequency = System.Diagnostics.Stopwatch.Frequency;
             for (int i = 0; i < copied; i++)
             {
                 HostFfbPoint p = points[i];

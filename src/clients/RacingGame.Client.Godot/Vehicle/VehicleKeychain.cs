@@ -1,5 +1,6 @@
-using Godot;
+using RacingGame.Client.Godot.Assembly;
 using RacingGame.Host;
+using Godot;
 using RacingGame.Host.Presentation;
 using NVector3 = System.Numerics.Vector3;
 
@@ -149,7 +150,7 @@ internal sealed class VehicleKeychain : IVehicleVisualExtension
         float slack = _length > 0f ? Math.Clamp(1f - distance / _length, 0f, 1f) : 0f;
 
         // Plush: its up axis (the loop) points to the pivot, turned about the string by the twist, squashed by contacts.
-        (NVector3 e1, _) = KeychainPendulumDynamics.TwistFrame(ToNumerics(n));
+        (NVector3 e1, _) = ClientHost.Presentation.KeychainTwistFrame(ToNumerics(n));
         Vector3 up = -n;
         Vector3 x = new Basis(n, _twist) * ToGodot(e1);
         Vector3 z = x.Cross(up).Normalized();

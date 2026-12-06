@@ -20,11 +20,11 @@ internal static partial class NativeHostScenarios
         public IDisposable Inject()
         {
             Injected injected = new(_stepped);
-            NativeHost.Injection = (injected.Configure, _stepped.Clock);
+            NativeHost.Injection = (new HostFactory { Configure = injected.Configure }, _stepped.Clock);
             return injected;
         }
 
-        public void Attach(NativeHost host) => _stepped.Attach(host.Host);
+        public void Attach(NativeHost host) => _stepped.Attach((GameHost)host.Host);
 
         public void Advance(double seconds) => _stepped.Advance(seconds);
 

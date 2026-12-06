@@ -1,3 +1,4 @@
+using RacingGame.Client.Godot.Assembly;
 using Godot;
 using RacingGame.Host;
 using RacingGame.Host.Presentation;
@@ -66,7 +67,7 @@ public partial class VehicleView
 
     private bool _dashboardForced;
     private int _forcedPage;
-    private DashboardRehearsal? _rehearsal;
+    private IDashboardRehearsal? _rehearsal;
 
     // Verification API for tools/godot/verify_dashboard_leds.gd: GDScript cannot call internal members or pass structs.
     public int DashboardLedCount() => _dashboardLights?.LedCount ?? 0;
@@ -98,7 +99,7 @@ public partial class VehicleView
                 case "tireOptimalC": tireOptimal = ToNumerics(pair.Value.AsVector4()); break;
                 case "brakeTempC": brakeTemp = ToNumerics(pair.Value.AsVector4()); break;
                 default:
-                    if (DashboardSignalIds.TryGetIndex(pair.Key.AsString(), out int index))
+                    if (ClientHost.Presentation.TryGetDashboardSignalIndex(pair.Key.AsString(), out int index))
                     {
                         signals.Values[index] = pair.Value.AsSingle();
                         signals.AvailableMask |= 1UL << index;
@@ -113,7 +114,7 @@ public partial class VehicleView
             Flags = (byte)((delta.HasValue ? 1 : 0) | (best.HasValue ? 2 : 0))
         };
         DashboardScreenLimits limits = _displayLimits ?? new DashboardScreenLimits(1000f, 8000f, 105f, 140f, 0f, 0.745f, 80f, []);
-        _rehearsal ??= new DashboardRehearsal(_displayConfiguration, limits.IdleRpm, limits.RedlineRpm, limits.WaterAlarmC, limits.OilAlarmC,
+        _rehearsal ??= ClientHost.Presentation.CreateDashboardRehearsal(_displayConfiguration, limits.IdleRpm, limits.RedlineRpm, limits.WaterAlarmC, limits.OilAlarmC,
             limits.FuelDensityKgPerLiter, limits.PitLimitKph, limits.EngineMapNames);
         DashboardScreenView forced = _rehearsal.Present(in signals, in stage, _forcedPage, 0d, tireTemp, tirePressure, brakeTemp, tireOptimal);
         _display?.Present(in signals, in forced, timeSeconds, true);

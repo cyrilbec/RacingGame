@@ -81,7 +81,7 @@ public partial class RacingGameRoot
         _postChain?.SetFarDebug(mode == "lointain");
         // "grains" : gomme, billes et débris peints par bandes de décalage (billes hors trace, débris près des bords) pour juger RoadScatter.
         if (mode == "grains")
-            host.PaintRubberFixture(offset => (MathF.Abs(offset) < 2f ? 1f : .3f, MathF.Abs(offset) is > 2f and < 6f ? 1f : .1f, MathF.Abs(offset) > 5f ? .8f : 0f));
+            host.PaintRubberFixture(offset => new RubberSample(MathF.Abs(offset) < 2f ? 1f : .3f, MathF.Abs(offset) is > 2f and < 6f ? 1f : .1f, MathF.Abs(offset) > 5f ? .8f : 0f));
         if (value == 1) CheckRoadCoordinates(host.Info.Stage);
     }
 

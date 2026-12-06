@@ -12,8 +12,7 @@ internal static class VehicleCatalog
         IReadOnlyList<TireCompoundView> TireCompounds, string DefaultTireCompound);
 
     public static Entry[] Discover() =>
-        HostSettings.Vehicles(GodotContentStore.Instance,
-                path => ResourceLoader.Exists(GodotContentStore.ResPath(path), nameof(PackedScene)), GD.PushWarning)
+        ClientHost.Services.Catalog.Vehicles(GodotContentStore.Instance)
             .Select(entry => new Entry(entry.DisplayName, GodotContentStore.ResPath(entry.ManifestPath), entry.ForwardGearCount,
                 entry.FuelCapacityKg, entry.DefaultFuelKg, entry.FuelDensityKgPerLiter, entry.FuelSimulated, entry.DefaultDriverKg,
                 entry.TireCompounds, entry.DefaultTireCompound))

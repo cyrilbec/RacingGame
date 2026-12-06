@@ -1,4 +1,5 @@
-# Publie RacingGame.Host.Native en NativeAOT (DLL avec 34 exports rg_*, API 18) dans artifacts/native/bin.
+# Publie la racine de composition RacingGame.Composition.Native (adaptateur RacingGame.Host.Native, 34 exports rg_*, API 18) en NativeAOT
+# dans artifacts/native/bin ; la DLL garde le nom RacingGame.Host.Native.dll (chemin attendu par les clients et le banc).
 # Lancer depuis la racine du depot. Code 0 seulement si la publication et le controle des exports passent.
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
@@ -16,7 +17,8 @@ $expectedExports = @(
     'rg_content_describe_stage', 'rg_content_describe_vehicle', 'rg_content_free')
 
 $out = Join-Path $root 'artifacts\native\bin'
-$project = 'src\RacingGame.Host.Native'
+$project = 'src\RacingGame.Composition.Native'
+$published = Join-Path $out 'RacingGame.Composition.Native.dll'
 $dll = Join-Path $out 'RacingGame.Host.Native.dll'
 
 # 1. Outillage MSVC
@@ -32,6 +34,7 @@ $sw = [Diagnostics.Stopwatch]::StartNew()
 cmd /c "call `"$vcvars`" && dotnet publish $project -c Release -r win-x64 -o $out"
 if ($LASTEXITCODE -ne 0) { [Console]::Error.WriteLine('dotnet publish a echoue.'); exit 1 }
 $sw.Stop()
+Move-Item -LiteralPath $published -Destination $dll -Force
 
 # 3. Copie des DLL FMOD chargees par FmodCoreAudioBackend (fmod.dll, fmodstudio.dll)
 foreach ($name in 'fmod.dll', 'fmodstudio.dll') {

@@ -7,7 +7,7 @@ namespace RacingGame.Host;
 /// Écran de bord joué hors boucle pour les outils de vérification du client : un <see cref="DashboardPublisher"/> alimenté par des signaux
 /// et des valeurs de pneus donnés, publié en <see cref="DashboardScreenView"/>. Le jeu normal lit la vue publiée par l'hôte.
 /// </summary>
-public sealed class DashboardRehearsal
+public sealed class DashboardRehearsal : IDashboardRehearsal
 {
     private readonly DashboardPublisher _publisher = new();
     private FrameView _view;
