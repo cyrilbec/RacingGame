@@ -25,9 +25,13 @@ public partial class RacingGameRoot : Node3D
     internal ReplayPlayback? Replay { get; set; }
 
     /// <summary>Fuel load chosen at the menu (kg); null keeps the manifest's default (half tank).</summary>
-    public float? FuelLoadKg { get; set; }
+    internal float? FuelLoad { get; set; }
     /// <summary>Driver mass chosen at the menu (kg); null keeps the manifest's driver.</summary>
-    public float? DriverMassKg { get; set; }
+    internal float? DriverMass { get; set; }
+    /// <summary>Godot cannot expose a nullable float to scripts: <see cref="FuelLoad"/> as read by the verification scripts (NaN = manifest default).</summary>
+    public float FuelLoadKg => FuelLoad ?? float.NaN;
+    /// <summary>See <see cref="FuelLoadKg"/>, for <see cref="DriverMass"/>.</summary>
+    public float DriverMassKg => DriverMass ?? float.NaN;
     public float RubberLevel { get; set; }
     /// <summary>Weather, initial track water and tire compound chosen at the menu; a replay brings its own.</summary>
     internal HostConditions Conditions { get; set; } = HostConditions.Dry;
@@ -62,8 +66,8 @@ public partial class RacingGameRoot : Node3D
     {
         VehiclePackagePath = manifestPath;
         StagePackageId = stageId;
-        FuelLoadKg = fuelLoadKg;
-        DriverMassKg = driverMassKg;
+        FuelLoad = fuelLoadKg;
+        DriverMass = driverMassKg;
         Prepare(ControlsHost.Get(tree.Root));
         Error result = tree.ChangeSceneToNode(this);
         if (result != Error.Ok) Release();
@@ -88,8 +92,8 @@ public partial class RacingGameRoot : Node3D
             OwnsUserData = true,
             Audio = HostAudio.Fmod,
             ReplayStartsPaused = Replay?.Info.Verdict == HostReplayVerdict.Avertissement,
-            FuelLoadKg = FuelLoadKg,
-            DriverMassKg = DriverMassKg,
+            FuelLoadKg = FuelLoad,
+            DriverMassKg = DriverMass,
             RubberLevel = RubberLevel,
             Conditions = Conditions,
             WiperGeometryProvider = () => _car?.ResolveWiperGeometry(),
@@ -282,6 +286,10 @@ public partial class RacingGameRoot : Node3D
         _request = request;
         VehiclePackagePath = $"res://vehicles/{request.VehicleId}/vehicle.json";
         StagePackageId = request.StageId;
+        FuelLoad = request.FuelLoadKg;
+        DriverMass = request.DriverMassKg;
+        RubberLevel = request.RubberLevel;
+        Conditions = request.Conditions;
     }
 
     /// <summary>Entre dans la scène de course avec une requête de session (scripts, <c>SessionSetup</c>) ; rend le message d'erreur, vide si la scène est entrée.</summary>
