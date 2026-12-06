@@ -288,7 +288,7 @@ internal sealed partial class VegetationField : Node3D
                 material.SetShaderParameter("albedo_tex", GD.Load<Texture2D>($"{folder}/{texture}"));
                 material.SetShaderParameter("leaf", !bark);
                 material.SetShaderParameter("use_hash", RenderQualitySettings.Has(RenderFeature.AlphaHash));
-                material.SetShaderParameter("wind", RenderQualitySettings.Has(RenderFeature.FoliageWind));
+                material.SetShaderParameter("wind", RenderQualitySettings.Has(RenderFeature.WindTrees));
                 material.SetShaderParameter("height_m", heightM);
                 material.SetShaderParameter("fixed_card_normals", !bark && foliage.FixedCardNormals);
                 if (!bark && foliage.AlphaMipScale is { } mipGain) material.SetShaderParameter("alpha_mip_scale", mipGain);

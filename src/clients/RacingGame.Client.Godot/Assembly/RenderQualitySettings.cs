@@ -6,11 +6,12 @@ namespace RacingGame.Client.Godot;
 
 internal enum RenderQuality { Bas = 0, Moyen = 1, Haut = 2, Ultra = 3 }
 
-/// <summary>Effets activables selon le préréglage.</summary>
+/// <summary>Effets graphiques activables (masque HostSettings.RenderEffects, `--fx-off`).</summary>
 internal enum RenderFeature
 {
     AlphaHash, AutoExposure, VolumetricClouds, CloudShadows, Sdfgi, VolumetricFog, MotionBlur, HeatHaze,
-    Scatter, RoadProbes, SurfaceFamilies, FoliageWind, FarShadows, ColorGrade, FilmFinish
+    Scatter, RoadProbes, SurfaceFamilies, FarShadows, ColorGrade, FilmFinish,
+    Ssao, Ssil, Ssr, WindTrees, WindBranches, WindGrass, WindImpostors, WindWake
 }
 
 /// <summary>Préréglage de qualité graphique : `--quality` (prioritaire), sinon render-settings.json (HostSettings.RenderQuality), sinon Haut. Client seul.</summary>
@@ -38,43 +39,71 @@ internal static class RenderQualitySettings
 
     internal static void Save(RenderQuality quality) => LegacySettingsImporter.Settings.SetRenderQuality((HostRenderQuality)(int)quality);
 
-    /// <summary>Effet actif dans le préréglage courant.</summary>
+    private static int? _mask;
+
+    /// <summary>Masque des effets actifs : HostSettings.RenderEffects, moins les effets coupés par `--fx-off nom1,nom2`.</summary>
+    private static int Mask => _mask ??= LoadMask();
+
+    private static int LoadMask()
+    {
+        int mask = LegacySettingsImporter.Settings.RenderEffects;
+        string[] args = OS.GetCmdlineUserArgs();
+        for (int i = 0; i + 1 < args.Length; i++)
+        {
+            if (args[i] != "--fx-off") continue;
+            foreach (string name in args[i + 1].Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+                if (Enum.TryParse(name, true, out HostRenderEffect e) && Enum.IsDefined(e)) mask &= ~(1 << (int)e);
+        }
+        return mask;
+    }
+
+    private static bool On(HostRenderEffect e) => (Mask & (1 << (int)e)) != 0;
+
+    /// <summary>Effet actif : son bit l'est, quel que soit le préréglage (qui ne règle que l'intensité).</summary>
     internal static bool Has(RenderFeature feature) => feature switch
     {
-        RenderFeature.AlphaHash or RenderFeature.AutoExposure => Current != RenderQuality.Bas,
-        RenderFeature.VolumetricClouds => Current >= RenderQuality.Haut,
-        RenderFeature.CloudShadows => Current >= RenderQuality.Moyen,
-        RenderFeature.Sdfgi => Current >= RenderQuality.Ultra,
-        RenderFeature.VolumetricFog => Current >= RenderQuality.Haut,
-        RenderFeature.MotionBlur => Current >= RenderQuality.Haut,
-        RenderFeature.HeatHaze => Current >= RenderQuality.Haut,
-        RenderFeature.Scatter => Current >= RenderQuality.Moyen,
-        RenderFeature.RoadProbes => Current >= RenderQuality.Haut,
-        RenderFeature.SurfaceFamilies => Current == RenderQuality.Ultra,
-        RenderFeature.FoliageWind => Current == RenderQuality.Ultra,
-        RenderFeature.FarShadows => Current >= RenderQuality.Haut,
-        RenderFeature.ColorGrade => true,
-        RenderFeature.FilmFinish => Current >= RenderQuality.Haut,
+        RenderFeature.AlphaHash => On(HostRenderEffect.AlphaHash),
+        RenderFeature.AutoExposure => On(HostRenderEffect.AutoExposure),
+        RenderFeature.VolumetricClouds => On(HostRenderEffect.VolumetricClouds),
+        RenderFeature.CloudShadows => On(HostRenderEffect.CloudShadows),
+        RenderFeature.Sdfgi => On(HostRenderEffect.Sdfgi),
+        RenderFeature.VolumetricFog => On(HostRenderEffect.VolumetricFog),
+        RenderFeature.MotionBlur => On(HostRenderEffect.MotionBlur),
+        RenderFeature.HeatHaze => On(HostRenderEffect.HeatHaze),
+        RenderFeature.Scatter => On(HostRenderEffect.Scatter),
+        RenderFeature.RoadProbes => On(HostRenderEffect.RoadProbes),
+        RenderFeature.SurfaceFamilies => On(HostRenderEffect.SurfaceFamilies),
+        RenderFeature.FarShadows => On(HostRenderEffect.FarShadows),
+        RenderFeature.ColorGrade => On(HostRenderEffect.ColorGrade),
+        RenderFeature.FilmFinish => On(HostRenderEffect.FilmFinish),
+        RenderFeature.Ssao => On(HostRenderEffect.Ssao),
+        RenderFeature.Ssil => On(HostRenderEffect.Ssil),
+        RenderFeature.Ssr => On(HostRenderEffect.Ssr),
+        RenderFeature.WindTrees => On(HostRenderEffect.WindTrees),
+        RenderFeature.WindBranches => On(HostRenderEffect.WindBranches),
+        RenderFeature.WindGrass => On(HostRenderEffect.WindGrass),
+        RenderFeature.WindImpostors => On(HostRenderEffect.WindImpostors),
+        RenderFeature.WindWake => On(HostRenderEffect.WindWake),
         _ => false
     };
 
-    /// <summary>Pas de marche des nuages (ligne « Ciel » de la table) : 0 sans nuages volumétriques.</summary>
-    internal static int CloudSteps => Current switch { RenderQuality.Haut => 24, RenderQuality.Ultra => 64, _ => 0 };
+    /// <summary>Pas de marche des nuages : 0 si l'effet est coupé, plancher Bas/Moyen sinon.</summary>
+    internal static int CloudSteps => !Has(RenderFeature.VolumetricClouds) ? 0 : Current switch { RenderQuality.Bas => 16, RenderQuality.Moyen => 20, RenderQuality.Haut => 24, _ => 64 };
 
-    /// <summary>Échantillons du flou de mouvement (ligne « Flou de mouvement » de la table) : 0 sans flou.</summary>
-    internal static int MotionBlurSamples => Current switch { RenderQuality.Haut => 12, RenderQuality.Ultra => 16, _ => 0 };
+    /// <summary>Échantillons du flou de mouvement : 0 si coupé.</summary>
+    internal static int MotionBlurSamples => !Has(RenderFeature.MotionBlur) ? 0 : Current switch { RenderQuality.Bas => 8, RenderQuality.Moyen => 10, RenderQuality.Haut => 12, _ => 16 };
 
-    /// <summary>Rayon (m) des billes et débris instanciés (ligne « Billes et débris » de la table) : 0 sans grains.</summary>
-    internal static float ScatterRadius => Current switch { RenderQuality.Moyen => 15f, RenderQuality.Haut => 30f, RenderQuality.Ultra => 45f, _ => 0f };
+    /// <summary>Rayon (m) des billes et débris instanciés : 0 si coupé.</summary>
+    internal static float ScatterRadius => !Has(RenderFeature.Scatter) ? 0f : Current switch { RenderQuality.Bas => 10f, RenderQuality.Moyen => 15f, RenderQuality.Haut => 30f, _ => 45f };
 
-    /// <summary>Écart (m) entre sondes de reflet de piste (ligne « Sondes de reflet » de la table) : 0 sans sondes.</summary>
-    internal static float ReflectionProbeSpacing => Current switch { RenderQuality.Haut => 100f, RenderQuality.Ultra => 60f, _ => 0f };
+    /// <summary>Écart (m) entre sondes de reflet de piste : 0 si coupé.</summary>
+    internal static float ReflectionProbeSpacing => !Has(RenderFeature.RoadProbes) ? 0f : Current switch { RenderQuality.Bas => 150f, RenderQuality.Moyen => 120f, RenderQuality.Haut => 100f, _ => 60f };
 
-    /// <summary>Pas de marche de l'ombre lointaine vers le soleil (ligne « Ombres lointaines » de la table) : 0 sans ombre lointaine.</summary>
-    internal static int FarShadowSteps => Current switch { RenderQuality.Haut => 24, RenderQuality.Ultra => 48, _ => 0 };
+    /// <summary>Pas de marche de l'ombre lointaine vers le soleil : 0 si coupé.</summary>
+    internal static int FarShadowSteps => !Has(RenderFeature.FarShadows) ? 0 : Current switch { RenderQuality.Bas => 16, RenderQuality.Moyen => 20, RenderQuality.Haut => 24, _ => 48 };
 
-    /// <summary>Pas de marche vers le soleil dans les nuages.</summary>
-    internal static int CloudLightSteps => Current switch { RenderQuality.Haut => 4, RenderQuality.Ultra => 8, _ => 0 };
+    /// <summary>Pas de marche vers le soleil dans les nuages : 0 si les nuages sont coupés.</summary>
+    internal static int CloudLightSteps => !Has(RenderFeature.VolumetricClouds) ? 0 : Current switch { RenderQuality.Bas => 3, RenderQuality.Moyen => 4, RenderQuality.Haut => 4, _ => 8 };
 
     /// <summary>
     /// Distances (m) de changement de niveau des arbres 3D : LOD0, LOD1, LOD2, imposteur. L'imposteur n'a pas de limite :
@@ -104,9 +133,9 @@ internal static class RenderQualitySettings
         look.Sun.DirectionalShadowMaxDistance = q switch { RenderQuality.Bas => 200f, RenderQuality.Ultra => 500f, _ => 325f };
 
         global::Godot.Environment env = look.Environment;
-        env.SsaoEnabled = true;
-        env.SsilEnabled = q >= RenderQuality.Haut;
-        env.SsrEnabled = !bas;
+        env.SsaoEnabled = Has(RenderFeature.Ssao);
+        env.SsilEnabled = Has(RenderFeature.Ssil);
+        env.SsrEnabled = Has(RenderFeature.Ssr);
         env.SsrMaxSteps = q switch { RenderQuality.Moyen => 32, RenderQuality.Ultra => 128, _ => 64 };
         WorldEnvironmentBuilder.ApplySky(env);
         StageLook.Apply(env);

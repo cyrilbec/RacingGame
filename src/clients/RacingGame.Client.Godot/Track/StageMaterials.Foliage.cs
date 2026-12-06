@@ -30,12 +30,12 @@ internal static partial class StageMaterials
     /// <summary>
     /// Arbres en plans d'AC : les <c>BaseMaterial3D</c> à alpha (haché, scissor, mélangé) dont le nom est celui d'un feuillage
     /// passent à Foliage.gdshader (alpha haché, lumière traversante, vent des nuages). À appeler après
-    /// <see cref="ApplyAlphaHash"/>. Sans <see cref="RenderFeature.FoliageWind"/>, rien ne change.
+    /// <see cref="ApplyAlphaHash"/>. Sans <see cref="RenderFeature.WindTrees"/>, rien ne change.
     /// Journal : <c>FEUILLAGE id surfaces=n materiaux=noms</c>. Retourne le nombre de surfaces converties.
     /// </summary>
     internal static int ApplyFoliage(Node3D visual, string packageDirectory)
     {
-        if (!RenderQualitySettings.Has(RenderFeature.FoliageWind)) return 0;
+        if (!RenderQualitySettings.Has(RenderFeature.WindTrees)) return 0;
         Shader oneSided = GD.Load<Shader>(FoliageShaderPath), twoSided = GD.Load<Shader>(FoliageTwoSidedShaderPath);
         Dictionary<BaseMaterial3D, ShaderMaterial> converted = [];
         int surfaces = 0;
