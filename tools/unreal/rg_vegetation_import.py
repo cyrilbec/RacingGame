@@ -87,7 +87,7 @@ class Textures:
         return self.done[key]
 
 
-def dress(instance, species, foliage, name, textures, masters, missing):
+def dress(instance, species, foliage, name, textures, masters, missing, height_m=10.0):
     """Instance d'une surface d'arbre : Bark opaque (M_RgBark), Leaves et Moss masqués (M_RgFoliage)."""
     bark = name == "Bark"
     stem = "bark" if bark else "moss" if name == "Moss" else foliage
@@ -107,6 +107,7 @@ def dress(instance, species, foliage, name, textures, masters, missing):
     for param, texture in wanted.items():
         ground.set_texture(instance, param, texture)
     ground.set_scalar(instance, "VertexAO", 1.0)
+    ground.set_scalar(instance, "TreeHeight", height_m)  # hauteur du modèle (m, échelle 1) : amplitude du vent (contrat-shader.md)
     ground.set_scalar(instance, "RoughnessFactor", 0.85 if name == "Moss" else 0.9)
     ground.set_scalar(instance, "Specular", 0.08)  # SPECULAR 0,2 de Godot : F0 = 0,16 s²
     MEL.update_material_instance(instance)
@@ -155,7 +156,7 @@ def import_models(stage, data, library, pipelines, importer):
             if name is None:
                 missing.append(f"instance:{stem}:{slot.material_slot_name}")
                 continue
-            dress(instance, species, foliage.get(species, "leaves"), name, textures, masters, missing)
+            dress(instance, species, foliage.get(species, "leaves"), name, textures, masters, missing, float(node["extras"].get("heightM", 10.0)))
         configure_mesh(mesh)
         # Repère attendu d'un maillage importé non cuit : point glTF (x, y, z) m -> (x, z, y) cm.
         acc = [doc["accessors"][p["attributes"]["POSITION"]] for p in doc["meshes"][0]["primitives"]]

@@ -33,6 +33,8 @@ public:
 	int32 (*SessionResolve)(const rg_host_options*, char*, int32, char*, int32) = nullptr;
 	int32 (*NotifyPointer)(rg_host*, int32, float, float) = nullptr;
 	int32 (*RenderQuality)(rg_host*) = nullptr;
+	/** Masque des effets graphiques actifs (bit = HostRenderEffect, contrat-effets.md) ; négatif = erreur. */
+	int32 (*RenderEffects)(rg_host*) = nullptr;
 	int32 (*DisplayMode)(rg_host*) = nullptr;
 	int32 (*RoadFrame)(rg_host*, float, rg_vec3*, rg_vec3*) = nullptr;
 	int32 (*RoadOverlay)(rg_host*, rg_road_overlay_info*) = nullptr;

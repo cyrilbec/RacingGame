@@ -197,6 +197,9 @@ void ARacingEnvironment::BeginPlay()
 	if (UMaterialParameterCollection* Collection = LoadObject<UMaterialParameterCollection>(nullptr, TEXT("/Game/Generated/Materials/MPC_RgWeather.MPC_RgWeather")))
 		WeatherCollection = Collection;
 	else UE_LOG(LogRacingRender, Error, TEXT("RG_ENV materiau absent : MPC_RgWeather (tools/unreal/build-materials.ps1)"));
+	if (UMaterialParameterCollection* Collection = LoadObject<UMaterialParameterCollection>(nullptr, TEXT("/Game/Generated/Materials/MPC_RgWind.MPC_RgWind")))
+		WindCollection = Collection;
+	else UE_LOG(LogRacingRender, Error, TEXT("RG_ENV materiau absent : MPC_RgWind (tools/unreal/build-materials.ps1)"));
 	RacingRender::ApplyQuality(RacingRender::CurrentQuality(), this);
 	UE_LOG(LogRacingRender, Log, TEXT("RG_ENV pret %s"), *Describe());
 }
@@ -232,7 +235,8 @@ void ARacingEnvironment::Tick(float DeltaSeconds)
 	const float Cover = Weather.Cover;
 	Fog->SetFogDensity(Weather.FogDensity);
 	Post->Settings.bOverride_ColorSaturation = true;
-	Post->Settings.ColorSaturation = FVector4(Weather.Saturation, Weather.Saturation, Weather.Saturation, 1.f);
+	const float Saturation = RacingRender::EffectActive(RacingRender::FxColorGrade) ? Weather.Saturation : 1.f;
+	Post->Settings.ColorSaturation = FVector4(Saturation, Saturation, Saturation, 1.f);
 
 	if (HazeMaterial && Post->Settings.WeightedBlendables.Array.Num() > 0)
 	{
@@ -254,9 +258,28 @@ void ARacingEnvironment::Tick(float DeltaSeconds)
 		HazeMaterial->SetScalarParameterValue(TEXT("RoadZ"), RoadZ);
 	}
 
-	// Vent : 6 m/s, azimut 45 deg ; decalage ramene dans [0, 12000[.
-	const float Az = FMath::DegreesToRadians(FRacingCloudField::WindAzimuthDegrees);
-	CloudOffset += FVector2D(-FMath::Sin(Az), FMath::Cos(Az)) * (FRacingCloudField::WindSpeed * DeltaSeconds);
+	// Vent publie (contrat-publication.md) : plan (x, y), metres ; repli sans vent = direction 45 deg des nuages.
+	const FVector2D Horizontal(W.wind_velocity.x, W.wind_velocity.y);
+	const float WindSpeed = (float)Horizontal.Size();
+	if (WindSpeed > 1e-4f) WindDirection = Horizontal / WindSpeed;
+	if (WindCollection && GetWorld())
+	{
+		if (UMaterialParameterCollectionInstance* Instance = GetWorld()->GetParameterCollectionInstance(WindCollection))
+		{
+			Instance->SetScalarParameterValue(TEXT("WindDirX"), (float)WindDirection.X);
+			Instance->SetScalarParameterValue(TEXT("WindDirY"), (float)WindDirection.Y);
+			Instance->SetScalarParameterValue(TEXT("WindU"), WindSpeed);
+			Instance->SetScalarParameterValue(TEXT("WindUm"), W.wind_mean_mps);
+			Instance->SetScalarParameterValue(TEXT("WindScrollX"), W.wind_scroll_meters.x * 100.f);
+			Instance->SetScalarParameterValue(TEXT("WindScrollY"), W.wind_scroll_meters.y * 100.f);
+			Instance->SetScalarParameterValue(TEXT("WindTrees"), RacingRender::EffectActive(RacingRender::FxWindTrees) ? 1.f : 0.f);
+			Instance->SetScalarParameterValue(TEXT("WindGrass"), RacingRender::EffectActive(RacingRender::FxWindGrass) ? 1.f : 0.f);
+		}
+	}
+	// Nuages : direction du vent publie, vitesse max(3 ; 1,5 Um). Le champ de couverture est lu en axes Godot (x, z) = (y, -x) du plan Unreal.
+	const FVector2D CloudDir(WindDirection.Y, -WindDirection.X);
+	const float CloudSpeed = FMath::Max(FRacingCloudField::MinimumWindSpeed, FRacingCloudField::WindSpeedFactor * W.wind_mean_mps);
+	CloudOffset -= CloudDir * (CloudSpeed * DeltaSeconds);
 	CloudOffset.X = FMath::Fmod(FMath::Fmod(CloudOffset.X, FRacingCloudField::PeriodMeters) + FRacingCloudField::PeriodMeters, FRacingCloudField::PeriodMeters);
 	CloudOffset.Y = FMath::Fmod(FMath::Fmod(CloudOffset.Y, FRacingCloudField::PeriodMeters) + FRacingCloudField::PeriodMeters, FRacingCloudField::PeriodMeters);
 	if (CloudMaterial) CloudMaterial->SetVectorParameterValue(TEXT("CloudParams"), FLinearColor((float)CloudOffset.X, (float)CloudOffset.Y, Cover, 0.f));

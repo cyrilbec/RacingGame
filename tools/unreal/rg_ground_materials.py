@@ -75,6 +75,39 @@ def offroad_wetness(m, y):
     return node
 
 
+def wind_param(m, name, y):
+    """Paramètre scalaire de MPC_RgWind (contrat-shader.md), écrit à chaque image par ARacingEnvironment::Tick."""
+    node = rg.add(m, unreal.MaterialExpressionCollectionParameter, -2000, y)
+    node.set_editor_property("collection", unreal.load_asset(f"{rg.DOSSIER}/MPC_RgWind"))
+    node.set_editor_property("parameter_name", name)
+    return node
+
+
+# Vent (contrat-shader.md) : unités du client Unreal en cm ; les formules du contrat sont en mètres.
+WIND_HLSL = """struct FRgWind
+{
+    float Hash(float2 p)
+    {
+        float3 q = frac(p.xyx * 0.1031);
+        q += dot(q, q.yzx + 33.33);
+        return frac((q.x + q.y) * q.z);
+    }
+    float Noise(float2 p)
+    {
+        float2 i = floor(p);
+        float2 f = frac(p);
+        f = f * f * (3.0 - 2.0 * f);
+        return lerp(lerp(Hash(i), Hash(i + float2(1.0, 0.0)), f.x), lerp(Hash(i + float2(0.0, 1.0)), Hash(i + float2(1.0, 1.0)), f.x), f.y) * 2.0 - 1.0;
+    }
+    float R(float2 foot, float2 scroll, float u)
+    {
+        return clamp(u * (1.0 + 0.35 * Noise((foot - scroll) / 35.0)) / 18.0, 0.0, 1.4);
+    }
+    float Phase(float2 foot) { return Hash(floor(foot / 6.0)) * 6.2831853; }
+} rgw;
+"""
+
+
 def constant(m, value, y):
     node = rg.add(m, unreal.MaterialExpressionConstant, -300, y)
     node.set_editor_property("r", value)
@@ -204,12 +237,67 @@ def vertex_occlusion(m, color):
                      [("C", color, ""), ("V", vertex, ""), ("A", scalar(m, "VertexAO", 0.0, -1000), "")], x=-300, y=-1000)
 
 
+# Tronc (A) et feuilles (contrat-shader.md). Pied = position de l'instance (pivot au pied de l'arbre) ; hauteur monde = TreeHeight · échelle.
+TRONC_HLSL = WIND_HLSL + """float2 foot = Foot.xy * 0.01;
+float2 scroll = float2(SX, SY) * 0.01;
+float2 dir = float2(DX, DY);
+float q = saturate(U);
+float r = rgw.R(foot, scroll, U);
+float phi = rgw.Phase(foot);
+float3 move = float3(0.0, 0.0, 0.0);
+float h = max(Height * Scale, 0.1);
+float y = max(P.z - Foot.z, 0.0) * 0.01;
+if (Trees > 0.5 && h >= 0.5)
+{
+    float a = saturate(y / h);
+    a *= a;
+    float f = clamp(1.6 / sqrt(h), 0.2, 1.2);
+    float d = a * q * h * (0.035 * pow(r, 1.5) + 0.015 * (0.15 + r) * sin(6.2831853 * f * Time + phi));
+    move.xy += dir * d * 100.0;
+    move.z -= d * d / (2.0 * max(y, 1.0)) * 100.0;
+}
+if (Leaves > 0.5 && Trees > 0.5)
+{
+    float fade = 1.0 - smoothstep(40.0, 70.0, distance(P, Cam) * 0.01);
+    float amp = fade * q * (0.004 + 0.035 * r) * sin(6.2831853 * 4.0 * Time + dot(P * 0.01, float3(7.1, 5.3, 6.7)));
+    move += normalize(N) * amp * 100.0;
+}
+return move;"""
+
+
+def wind_offset(m, leaves):
+    """Déplacement de sommet (cm, monde) : tronc, et feuilles si leaves."""
+    position = rg.add(m, unreal.MaterialExpressionWorldPosition, -1000, 400)
+    position.set_editor_property("world_position_shader_offset", unreal.WorldPositionIncludedOffsets.WPT_EXCLUDE_ALL_SHADER_OFFSETS)
+    pivot = rg.add(m, unreal.MaterialExpressionObjectPositionWS, -1000, 500)
+    # Échelle de l'instance : longueur de l'axe Z local transformé dans le monde.
+    axis = rg.add(m, unreal.MaterialExpressionConstant3Vector, -1300, 900)
+    axis.set_editor_property("constant", unreal.LinearColor(0, 0, 1, 0))
+    scaled = rg.add(m, unreal.MaterialExpressionTransform, -1100, 900)
+    scaled.set_editor_property("transform_source_type", unreal.MaterialVectorCoordTransformSource.TRANSFORMSOURCE_LOCAL)
+    scaled.set_editor_property("transform_type", unreal.MaterialVectorCoordTransform.TRANSFORM_WORLD)
+    rg.connect(axis, "", scaled, "")
+    scale = rg.add(m, unreal.MaterialExpressionLength, -900, 900)
+    rg.connect(scaled, "", scale, "")
+    entrees = [("P", position, ""), ("Foot", pivot, ""), ("Scale", scale, ""),
+               ("N", rg.add(m, unreal.MaterialExpressionVertexNormalWS, -1000, 600), ""),
+               ("Cam", rg.add(m, unreal.MaterialExpressionCameraPositionWS, -1000, 800), ""),
+               ("Time", rg.add(m, unreal.MaterialExpressionTime, -1000, 700), ""),
+               ("Height", scalar(m, "TreeHeight", 10.0, 1000), ""),
+               ("Leaves", constant(m, 1.0 if leaves else 0.0, 1100), "")]
+    for nom, parametre, y in (("DX", "WindDirX", 1200), ("DY", "WindDirY", 1300), ("U", "WindU", 1400),
+                              ("SX", "WindScrollX", 1500), ("SY", "WindScrollY", 1600), ("Trees", "WindTrees", 1700)):
+        entrees.append((nom, wind_param(m, parametre, y), ""))
+    return rg.custom(m, TRONC_HLSL, FLOAT3, entrees, x=-650, y=500)
+
+
 def build_bark(m):
     """Écorce des arbres 3D : opaque, couleur · occlusion, normale (Vegetation.gdshader, leaf = false)."""
     _, _, tint = imported_inputs(m)
     rg.connect_property(vertex_occlusion(m, tint), "", unreal.MaterialProperty.MP_BASE_COLOR)
     rg.connect_property(scalar(m, "RoughnessFactor", 0.9, 100), "", unreal.MaterialProperty.MP_ROUGHNESS)
     rg.connect_property(scalar(m, "Specular", 0.08, 200), "", unreal.MaterialProperty.MP_SPECULAR)
+    rg.connect_property(wind_offset(m, leaves=False), "", unreal.MaterialProperty.MP_WORLD_POSITION_OFFSET)
 
 
 def build_foliage(m):
@@ -223,16 +311,7 @@ def build_foliage(m):
     mask = rg.custom(m, "return A;", FLOAT1, [("A", base, "A")], x=-300, y=-800)
     # BACKLIGHT de Godot : base · 0,45.
     through = rg.custom(m, "return C * S;", FLOAT3, [("C", color, ""), ("S", scalar(m, "BacklightScale", 0.45, 0), "")], x=-300, y=-400)
-    position = rg.add(m, unreal.MaterialExpressionWorldPosition, -1000, 400)
-    position.set_editor_property("world_position_shader_offset", unreal.WorldPositionIncludedOffsets.WPT_EXCLUDE_ALL_SHADER_OFFSETS)
-    # Vent léger : 3 cm le long de la normale, 0,6 Hz, phase variable dans l'espace.
-    wind = rg.custom(m, """float2 p = P.xy * 0.01;
-float3 q = frac(floor(p / 6.0).xyx * 0.1031);
-q += dot(q, q.yzx + 33.33);
-float phase = 6.2831853 * frac((q.x + q.y) * q.z) + dot(p, float2(0.7, 0.9));
-return N * 3.0 * sin(6.2831853 * 0.6 * Time + phase);""", FLOAT3,
-                     [("P", position, ""), ("N", rg.add(m, unreal.MaterialExpressionVertexNormalWS, -1000, 600), ""),
-                      ("Time", rg.add(m, unreal.MaterialExpressionTime, -1000, 700), "")], x=-650, y=500)
+    wind = wind_offset(m, leaves=True)
     rg.connect_property(color, "", unreal.MaterialProperty.MP_BASE_COLOR)
     rg.connect_property(mask, "", unreal.MaterialProperty.MP_OPACITY_MASK)
     rg.connect_property(through, "", unreal.MaterialProperty.MP_SUBSURFACE_COLOR)
@@ -244,8 +323,8 @@ return N * 3.0 * sin(6.2831853 * 0.6 * Time + phase);""", FLOAT3,
 MAITRES = (
     ("M_RgMultilayer", build_multilayer, ("Mask", "LayerR", "LayerG", "LayerB", "LayerA", "BaseTex", "DetailNormal", "LayerEnabled", "LayerTile")),
     ("M_RgGroundSimple", build_ground_simple, ("BaseColorTexture", "NormalTexture", "BaseColor", "UvScaleOffset", "RoughnessFactor")),
-    ("M_RgFoliage", build_foliage, ("BaseColorTexture", "NormalTexture", "BaseColor", "UvScaleOffset", "BacklightScale", "VertexAO")),
-    ("M_RgBark", build_bark, ("BaseColorTexture", "NormalTexture", "BaseColor", "UvScaleOffset", "VertexAO")),
+    ("M_RgFoliage", build_foliage, ("BaseColorTexture", "NormalTexture", "BaseColor", "UvScaleOffset", "BacklightScale", "VertexAO", "TreeHeight")),
+    ("M_RgBark", build_bark, ("BaseColorTexture", "NormalTexture", "BaseColor", "UvScaleOffset", "VertexAO", "TreeHeight")),
 )
 
 

@@ -1,4 +1,5 @@
 #include "RacingVegetation.h"
+#include "RacingRenderQuality.h"
 
 #include "Components/HierarchicalInstancedStaticMeshComponent.h"
 #include "Components/SceneComponent.h"
@@ -18,8 +19,9 @@ int32 ARacingVegetation::AddSpecies(FName ComponentName, UStaticMesh* Mesh, cons
 	Trees->SetMobility(EComponentMobility::Static);
 	Trees->SetStaticMesh(Mesh);
 	Trees->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-	// Le vent (3 cm) est invisible au-delà : les arbres lointains restent immobiles et leurs ombres en cache.
-	Trees->WorldPositionOffsetDisableDistance = 6000;
+	// Le vent est coupé au-delà (contrat-shader.md, feuilles fondues à 70 m) : 150 m si le vent des arbres est actif, sinon 60 m.
+	// Pas d'imposteurs côté Unreal (Nanite) : WindImpostors sans objet.
+	Trees->WorldPositionOffsetDisableDistance = RacingRender::EffectActive(RacingRender::FxWindTrees) ? 15000 : 6000;
 	Trees->SetupAttachment(GetRootComponent());
 	AddInstanceComponent(Trees);
 	Trees->RegisterComponent();

@@ -363,8 +363,11 @@ void URacingHostSubsystem::ApplyDisplaySettings()
 	User->SetFullscreenMode(Mode == RG_DISPLAY_FULLSCREEN ? EWindowMode::WindowedFullscreen : EWindowMode::Windowed);   // jamais Fullscreen
 	User->SetOverallScalabilityLevel(FMath::Clamp(Quality, (int32)RG_QUALITY_LOW, (int32)RG_QUALITY_ULTRA));
 	User->ApplySettings(false);
+	const int32 Effects = Api.RenderEffects ? Api.RenderEffects(Host) : -1;
+	if (Effects >= 0) RacingRender::SetEffects(Effects);
+	else UE_LOG(LogRacingHost, Warning, TEXT("Effets graphiques de l'hote illisibles (%d) : tous actifs"), Effects);
 	RacingRender::ApplyQuality(Quality, nullptr);
-	UE_LOG(LogRacingHost, Log, TEXT("Affichage : mode %d, qualite %d"), Mode, Quality);
+	UE_LOG(LogRacingHost, Log, TEXT("Affichage : mode %d, qualite %d, effets 0x%x"), Mode, Quality, RacingRender::EffectMask());
 }
 
 bool URacingHostSubsystem::RoadFrame(float StationM, FVector& OutCenterCm, FVector& OutForward) const
