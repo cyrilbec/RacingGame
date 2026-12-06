@@ -31,7 +31,7 @@ internal static class ContratHoteScenarios
     // Conversions de représentation sans règle tolérées dans les types de données du contrat (contrat-inventaire.md).
     private static readonly HashSet<string> TolerableMethods = new(StringComparer.Ordinal)
     {
-        "Utf8Text64.From", "Utf8Text64.Text", "Utf8Text128.From", "Utf8Text128.Text",
+        "Utf8Text64.From", "Utf8Text64.Text", "Utf8Text128.From", "Utf8Text128.Text", "Utf8Text.Write", "Utf8Text.Read",
     };
 
     private static readonly Regex ForbiddenToken = new(@"RacingGame\.(Physics|Session|Frontend|Controls|ForceFeedback|Audio|AI)\b");
@@ -62,12 +62,12 @@ internal static class ContratHoteScenarios
             bool data = type.IsValueType || type.IsEnum || type.IsInterface || typeof(Delegate).IsAssignableFrom(type) || IsRecordClass(type);
             bool constants = type.IsAbstract && type.IsSealed
                 && type.GetFields(all).All(f => f.IsLiteral || (f.IsInitOnly && f.IsStatic && f.FieldType.IsValueType))
-                && type.GetMethods(all).All(m => m.IsSpecialName || m.IsDefined(typeof(CompilerGeneratedAttribute), false));
+                && type.GetMethods(all).All(m => m.IsSpecialName || m.IsDefined(typeof(CompilerGeneratedAttribute), false) || TolerableMethods.Contains($"{type.Name}.{m.Name}"));
             if (!data && !constants) { violations.Add($"{type.FullName} : classe avec état ou logique"); continue; }
             if (type.IsInterface || type.IsEnum || typeof(Delegate).IsAssignableFrom(type)) continue;
             foreach (MethodInfo m in type.GetMethods(all))
             {
-                if (m.IsSpecialName || m.IsDefined(typeof(CompilerGeneratedAttribute), false) || type.IsAbstract && type.IsSealed) continue;
+                if (m.IsSpecialName || m.IsDefined(typeof(CompilerGeneratedAttribute), false) || (type.IsAbstract && type.IsSealed)) continue;
                 if (IsRecordSynthesised(m.Name)) continue;
                 if (!TolerableMethods.Contains($"{type.Name}.{m.Name}")) violations.Add($"{type.FullName}.{m.Name} : méthode hors liste tolérée");
             }

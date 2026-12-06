@@ -7,6 +7,7 @@
     <InternalsVisibleTo Include="RacingGame.Physics.Headless" />
   </ItemGroup>
   <ItemGroup>
+    <ProjectReference Include="..\RacingGame.Host.Contract\RacingGame.Host.Contract.csproj" />
     <ProjectReference Include="..\RacingGame.AI\RacingGame.AI.csproj" />
     <ProjectReference Include="..\RacingGame.Audio\RacingGame.Audio.csproj" />
     <ProjectReference Include="..\RacingGame.Audio.Fmod\RacingGame.Audio.Fmod.csproj" />
