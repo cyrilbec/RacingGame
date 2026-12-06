@@ -288,7 +288,7 @@ internal static unsafe partial class NativeHostScenarios
         }
     }
 
-    /// <summary>Contrat : 33 exports, dont ceux de la version 2, le repère de route, les trois de la version 3, un par version de 4 à 6 et les deux de la 7.</summary>
+    /// <summary>Contrat : 34 exports, dont ceux de la version 2, le repère de route, les trois de la version 3, un par version de 4 à 6 et les deux de la 7.</summary>
     private static void RequireExports()
     {
         string[] names =

@@ -1,4 +1,4 @@
-# Publie RacingGame.Host.Native en NativeAOT (DLL avec 33 exports rg_*, API 18) dans artifacts/native/bin.
+# Publie RacingGame.Host.Native en NativeAOT (DLL avec 34 exports rg_*, API 18) dans artifacts/native/bin.
 # Lancer depuis la racine du depot. Code 0 seulement si la publication et le controle des exports passent.
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
