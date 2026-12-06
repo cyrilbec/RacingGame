@@ -32,11 +32,11 @@ Objectif : l'hôte calcule et publie à chaque image l'état de présentation qu
 
 ## Acquis
 
-- Aucun prompt fait pour l'instant.
+- Prompt 01 : socle IFramePublisher/FrameContext, 6 publieurs vides, FrameView 11, API C 14 (rg_host_set_body_bounds, replay_cameras), PendingPlan68 par préfixes ; WaterFilmView = 8 floats (AccelXMps2, AccelYMps2, Dt, Wet, RainGain, FlowGain, MergeGain, ClearFilm) ; HudView.BandsPerTire = 3 ; DashSlot (18 valeurs) provisoire jusqu'au prompt 05.
 
 ## Prompts
 
-- [Prompt 01 — Socle, vues vides, FrameView 11 et API 14](prompt-01.md) — À faire
+- [Prompt 01 — Socle, vues vides, FrameView 11 et API 14](prompt-01.md) — Fait
 - [Prompt 02 — Scénarios d'équivalence (en échec)](prompt-02.md) — À faire — dépend de 01
 - [Prompt 03 — Surface du véhicule et film d'eau](prompt-03.md) — À faire — dépend de 02 — essai en jeu
 - [Prompt 04 — HUD et libellés du rejeu](prompt-04.md) — À faire — dépend de 02 — essai en jeu
