@@ -35,6 +35,7 @@ Objectif : une seule copie des règles de la scène statique (matériaux, aspect
 - Prompt 02 : SurfaceFamilyRules, StageLookSettings, Underpass (Max 16), RibbonLayout et VergeMap.Build(ReadOnlySpan<float>, Vector2) implémentés ; SceneJson (internal) lit le JSON via IContentStore (stages/<id>/<fichier>) et convertit en ISO ; VergeMap sans scénario d'équivalence.
 - Prompt 03 : ScatterHash, GrassLayout.Default, VegetationLayout.Read (6606 plantes Sebring), TracksideLayout.Read (57423), StageSceneDescription.Describe ; GlbInfo (internal) lit le JSON des GLB ; TracksideInstance.Cell = (cellX<<16)|(cellZ&0xFFFF), gagne ScaleXyz et Tint ; lodMeters par objet non repris (constantes 30 et 90 m seules).
 - Prompt 04 : TscnReader et VehicleSceneDescription (œil, pivot, rôles de matériaux, peinture) ; SessionInfo.StageScene et VehicleInfo.Scene remplis par SessionInfoBuilder (adversaires compris, null si contenu illisible).
+- Arbitrage prompt 06 : GrassLayout gagne EdgeStart/End/Density, Cover* et CoverProbes ; Host : GrassInfo, StageSceneInfo.Grass, SceneRules (Unit, HashChunk, BuildVergeMap, constantes rubans/bord de piste/bas-côtés, MaxUnderpasses) ; opaque, road, hiddenNodes, flagNodes, familiesMinQuality, streaks, casters, lights, lodMeters restent dans Godot (rendu).
 
 ## Prompts
 
