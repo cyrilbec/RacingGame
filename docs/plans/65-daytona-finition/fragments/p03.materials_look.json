@@ -1,0 +1,8 @@
+{
+  "families": [
+    {
+      "family": "grillage",
+      "match": "(?i)^(barr_dayt_(rope|chainlink_00[12]|squarefence|bolts|fenceframe_001)_diff|chainlink_001_diff|barr_chainlink_001_diff|bldg_dayt_(chainlink_001|grandstand_fence_00[123])_diff)$"
+    }
+  ]
+}
