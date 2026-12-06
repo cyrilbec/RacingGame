@@ -2,7 +2,7 @@ shader_type spatial;
 render_mode diffuse_burley, specular_schlick_ggx;
 
 // Sol meuble (sable, gravier) des circuits importés : relief procédural en parallax occlusion mapping
-// (bosses, ondulations, grains, paillettes), ornières lues dans le champ global rg_soil_ruts (SoilRutField).
+// (bosses, ondulations, grains, paillettes), ornières lues dans le champ global rg_soil_ruts (GroundFieldTextures).
 // Projection en coordonnées monde (XZ) : les bacs sont quasi plats, le maillage AC n'a ni tangentes ni densité
 // suffisante pour un déplacement réel. Mode texture : la texture d'origine du circuit garde sa teinte.
 
@@ -23,7 +23,7 @@ global uniform vec4 rg_soil_ruts_window;          // origine X, origine Z, taill
 global uniform float rg_offroad_wetness;
 #include "res://Track/WetGround.gdshaderinc"
 
-const float RUT_ZERO = 191.0 / 255.0;             // octet 191 : hauteur nulle (voir SoilRutField)
+const float RUT_ZERO = 191.0 / 255.0;             // octet 191 : hauteur nulle (voir SoilRutGrid de l'hôte)
 const float RUT_RANGE = 0.2;                      // m couverts par 0..1 : -0,15 à +0,05
 
 varying vec3 wpos;

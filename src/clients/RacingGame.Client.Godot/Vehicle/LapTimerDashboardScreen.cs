@@ -1,4 +1,5 @@
 using Godot;
+using RacingGame.Host;
 
 namespace RacingGame.Client.Godot.Vehicle;
 
@@ -20,14 +21,10 @@ internal sealed partial class LapTimerDashboardScreen(IReadOnlyList<string> page
 
     protected override void DrawLayout(Rect2 bounds)
     {
-        var stage = _data.Stage;
-        double shown = stage.IsRunning || stage.IsFinished ? stage.ElapsedSeconds : 0d;
         float width = bounds.Size.X, height = bounds.Size.Y;
-        SegmentText(FormatTime(shown), width / 2f, height * 0.07f, height * 0.56f, width * 0.94f, White);
-        if (stage.Delta is { } delta)
-            SegmentText($"{delta:+0.00;-0.00;0.00}", width / 2f, height * 0.71f, height * 0.22f, width * 0.94f, White);
-        else if (!stage.IsRunning)
-            SegmentText(stage.IsFinished ? "FIn" : "PrEt", width / 2f, height * 0.71f, height * 0.22f, width * 0.94f, White);
+        SegmentText(SlotText(DashSlot.TimerTime), width / 2f, height * 0.07f, height * 0.56f, width * 0.94f, White);
+        string second = SlotText(DashSlot.TimerDelta);
+        if (second.Length > 0) SegmentText(second, width / 2f, height * 0.71f, height * 0.22f, width * 0.94f, White);
     }
 
     /// <summary>Draws centred seven-segment text whose digits are <paramref name="height"/> tall, shrunk to fit <paramref name="maxWidth"/>.</summary>

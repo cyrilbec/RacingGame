@@ -85,6 +85,7 @@ public sealed partial class GameHost
         _composed = composed;
         _info = SessionInfoBuilder.Build(_definition, in _specs, _fuelDensityKgPerLiter, composed.StaticSagMeters, composed.Spawn, _coordinates, _stageId, _stage,
             composed.Rubber, composed.Water, _conditions);
+        _cameraDirector.ConfigureRoad(_info.Stage.RoadFrameAt, _info.Stage.RoadLengthMeters, _info.Stage.StartStation, _coordinates);
         if (_opponentVehicles.Count > 0)
         {
             VehicleSpawn[] grid = GridSpawns.Behind(_stage, composed.Spawn, _opponentVehicles.Count);
@@ -232,8 +233,8 @@ public sealed partial class GameHost
             case RacingGame.Controls.ControlActionKind.FfbTuneNext or RacingGame.Controls.ControlActionKind.FfbTunePrevious
                 or RacingGame.Controls.ControlActionKind.FfbTuneIncrease or RacingGame.Controls.ControlActionKind.FfbTuneDecrease:
                 _ffbTuner.Run(kind); break;
-            case RacingGame.Controls.ControlActionKind.DashboardPageNext: _events.EnqueueAction(HostAction.DashboardPageNext); break;
-            case RacingGame.Controls.ControlActionKind.DashboardPagePrevious: _events.EnqueueAction(HostAction.DashboardPagePrevious); break;
+            case RacingGame.Controls.ControlActionKind.DashboardPageNext: _dashboardPublisher.StepPage(1); _events.EnqueueAction(HostAction.DashboardPageNext); break;
+            case RacingGame.Controls.ControlActionKind.DashboardPagePrevious: _dashboardPublisher.StepPage(-1); _events.EnqueueAction(HostAction.DashboardPagePrevious); break;
         }
     }
 

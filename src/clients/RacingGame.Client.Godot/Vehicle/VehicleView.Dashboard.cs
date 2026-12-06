@@ -25,14 +25,13 @@ public partial class VehicleView
     }
 
     /// <summary>Draws the dashboard screen; it is only rendered while <paramref name="visible"/> (interior view).</summary>
-    internal void PresentDisplay(in DashboardScreenData data, double timeSeconds, bool visible)
+    internal void PresentDisplay(in DashboardView signals, in DashboardScreenView screen, double timeSeconds, bool visible)
     {
         if (_dashboardForced) return;
-        _display?.Present(in data, timeSeconds, visible);
-        _timer?.Present(in data, timeSeconds, visible);
+        _display?.Present(in signals, in screen, timeSeconds, visible);
+        _timer?.Present(in signals, in screen, timeSeconds, visible);
     }
 
-    internal void StepDisplayPage(int delta) => _display?.StepPage(delta);
     internal void NotifyDisplay(string text, double timeSeconds) => _display?.Notify(text, timeSeconds);
 
     // Verification API for tools/godot/verify_dashboard_display.gd.
@@ -40,8 +39,22 @@ public partial class VehicleView
     public int DashboardDisplaySurfaceCount() => _display?.SurfaceCount ?? 0;
     public global::Godot.Collections.Array<string> DashboardDisplayPages() => [.. _display?.Pages ?? []];
     public string DashboardDisplayPage() => _display?.CurrentPage ?? "";
-    public bool ShowDashboardDisplayPage(string page) => _display?.ShowPage(page) ?? false;
-    public void StepDashboardDisplayPage(int delta) => _display?.StepPage(delta);
+    public bool ShowDashboardDisplayPage(string page)
+    {
+        int index = _display?.Pages.ToList().IndexOf(page) ?? -1;
+        if (index < 0) return false;
+        _forcedPage = index;
+        _display?.SetPage(index);
+        return true;
+    }
+    /// <summary>Verification only: the live page comes from the host (<c>view.DashScreen.Page</c>), this one holds until the next frame.</summary>
+    public void StepDashboardDisplayPage(int delta)
+    {
+        int count = _display?.Pages.Count ?? 0;
+        if (count == 0) return;
+        _forcedPage = ((_forcedPage + delta) % count + count) % count;
+        _display?.SetPage(_forcedPage);
+    }
     public Texture2D? DashboardDisplayTexture() => _display?.Texture;
     public int LapTimerDisplaySurfaceCount() => _timer?.SurfaceCount ?? 0;
 
@@ -52,6 +65,8 @@ public partial class VehicleView
     }
 
     private bool _dashboardForced;
+    private int _forcedPage;
+    private DashboardRehearsal? _rehearsal;
 
     // Verification API for tools/godot/verify_dashboard_leds.gd: GDScript cannot call internal members or pass structs.
     public int DashboardLedCount() => _dashboardLights?.LedCount ?? 0;
@@ -97,9 +112,12 @@ public partial class VehicleView
             State = finished ? 2 : running ? 1 : 0, ElapsedSeconds = elapsed, BestSeconds = best ?? 0d, DeltaSeconds = delta ?? 0d,
             Flags = (byte)((delta.HasValue ? 1 : 0) | (best.HasValue ? 2 : 0))
         };
-        DashboardScreenData forced = new(signals, stage, tireTemp, tirePressure, null, brakeTemp, tireOptimal);
-        _display?.Present(in forced, timeSeconds, true);
-        _timer?.Present(in forced, timeSeconds, true);
+        DashboardScreenLimits limits = _displayLimits ?? new DashboardScreenLimits(1000f, 8000f, 105f, 140f, 0f, 0.745f, 80f, []);
+        _rehearsal ??= new DashboardRehearsal(_displayConfiguration, limits.IdleRpm, limits.RedlineRpm, limits.WaterAlarmC, limits.OilAlarmC,
+            limits.FuelDensityKgPerLiter, limits.PitLimitKph, limits.EngineMapNames);
+        DashboardScreenView forced = _rehearsal.Present(in signals, in stage, _forcedPage, 0d, tireTemp, tirePressure, brakeTemp, tireOptimal);
+        _display?.Present(in signals, in forced, timeSeconds, true);
+        _timer?.Present(in signals, in forced, timeSeconds, true);
     }
 
     private static System.Numerics.Vector4 ToNumerics(Vector4 v) => new(v.X, v.Y, v.Z, v.W);

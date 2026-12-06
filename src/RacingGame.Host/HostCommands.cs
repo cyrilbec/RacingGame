@@ -81,6 +81,19 @@ public sealed class HostCommands
     public void SetAnchors(in AnchorsCommand command) => _host.ApplyAnchors(in command);
 
     /// <summary>
+    /// Boîte englobante de la caisse, ISO en mètres dans le repère de la voiture (comme <see cref="SetAnchors"/>) : l'hôte en déduit les
+    /// positions capot et arrière (règles de <c>VehicleView</c>) et la hauteur des plans de télévision du rejeu. Elle remplace
+    /// <see cref="AnchorsCommand.Hood"/> et <see cref="AnchorsCommand.Rear"/> dès qu'elle est envoyée.
+    /// </summary>
+    public void SetBodyBounds(Vector3 minMeters, Vector3 maxMeters)
+    {
+        if (!IsFinite(minMeters) || !IsFinite(maxMeters)) throw new ArgumentException("boîte englobante non finie.");
+        _host.ApplyBodyBounds(minMeters, maxMeters);
+    }
+
+    private static bool IsFinite(Vector3 v) => float.IsFinite(v.X) && float.IsFinite(v.Y) && float.IsFinite(v.Z);
+
+    /// <summary>
     /// Pare-brise lu sur le modèle : dès l'image suivante l'hôte fait tourner son eau et publie <see cref="HostBuffers.Windscreen"/>
     /// (repartie à sec à chaque appel). Géométrie invalide : <see cref="ArgumentException"/>, rien ne change.
     /// </summary>

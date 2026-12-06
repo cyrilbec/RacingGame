@@ -66,6 +66,7 @@ internal sealed class NativeHost : IDisposable
             Audio = o.Audio ? HostAudio.Fmod : HostAudio.None,
             ReplayPath = o.ReplayPath ?? options.ReplayPath,
             OfflineStep = o.OfflineStep,
+            ReplayCameras = o.ReplayCameras,
             Log = o.Log,
             OwnsUserData = o.OwnsUserData,
             LinkName = o.LinkName,

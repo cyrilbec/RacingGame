@@ -19,6 +19,8 @@ public sealed class HostBuffers(int skidCapacity, int rubberTextureBytes, int wa
     private readonly SkidPointView[] _skid = new SkidPointView[skidCapacity];
     private readonly byte[] _rubber = new byte[rubberTextureBytes];
     private readonly byte[] _water = new byte[waterTextureBytes];
+    private readonly byte[] _grassDamage = new byte[GroundFieldTexels * GroundFieldTexels * 4];
+    private readonly byte[] _soilRuts = new byte[SoilRutTexels * SoilRutTexels];
     private int _skidCount;
     private readonly HostFfbPoint[] _ffb = new HostFfbPoint[FfbTelemetryCapacity];
     private int _ffbCount;
@@ -41,6 +43,17 @@ public sealed class HostBuffers(int skidCapacity, int rubberTextureBytes, int wa
     public ReadOnlySpan<byte> RubberTexture => _rubber;
     /// <summary>Texture d'eau prête (R8), format dans <see cref="StageInfo.WaterTexture"/> ; vide sans eau.</summary>
     public ReadOnlySpan<byte> WaterTexture => _water;
+
+    /// <summary>Côté (texels) de la texture d'herbe écrasée ; 0,08 m par texel (plan 68).</summary>
+    public const int GroundFieldTexels = 512;
+    /// <summary>Côté (texels) de la texture d'ornières ; 0,04 m par texel, soit la même étendue (40,96 m) que l'herbe.</summary>
+    public const int SoilRutTexels = 1024;
+    /// <summary>Herbe écrasée (RGBA8, <see cref="GroundFieldTexels"/>² : couchée, arrachée, direction X et Z, 128 = 0), réécrite quand <c>Effects.GrassDamageRevision</c> change.</summary>
+    public ReadOnlySpan<byte> GrassDamage => _grassDamage;
+    /// <summary>Ornières (R8, <see cref="SoilRutTexels"/>², 191 = sol intact), réécrites quand <c>Effects.SoilRutRevision</c> change.</summary>
+    public ReadOnlySpan<byte> SoilRuts => _soilRuts;
+    internal Span<byte> GrassDamageWriteArea => _grassDamage;
+    internal Span<byte> SoilRutsWriteArea => _soilRuts;
 
     public int SkidCapacity => _skid.Length;
 

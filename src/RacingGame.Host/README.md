@@ -19,7 +19,7 @@ Aucun type de `Physics`, `Session`, `Frontend`, `Controls`, `ForceFeedback` ou `
 ## Ajouter un champ à FrameView
 
 1. Ajouter le champ à la structure, l'écrire dans `FrameViewBuilder` ou le publisher concerné (`*Publisher`).
-2. Incrémenter `FrameView.CurrentVersion` (9 actuellement) si la disposition change.
+2. Incrémenter `FrameView.CurrentVersion` (11 actuellement) si la disposition change.
 3. Lire le champ dans un fichier du client, par `FrameView` seulement.
 4. Le scénario « frontière : champs consommés » échoue si un champ n'est jamais écrit (≠ 0 dans la session du client factice) ou jamais lu par le client ; les exceptions sont les tables `ZeroAllowed`, `Marginal` et `ReadElsewhere` de `FrontiereClientScenarios.cs`.
 5. Relancer `dotnet run --project src/RacingGame.Physics.Headless -c Release -- --write-native-header` et versionner `rg_frame_view.h` (le scénario « natif : en-tête à jour » échoue sinon).
@@ -94,7 +94,7 @@ Pendant une partie liée, la pause se règle dans le launcher. `GameHost` (`Game
 
 ## Racine native (Host.Native)
 
-`RacingGame.Host.Native` donne l'hôte à un client non .NET par une DLL NativeAOT (26 exports `rg_*`, `RG_API_VERSION` 12, en-tête `src/RacingGame.Host.Native/include/rg_host.h`). `NativeHost.Create` ne fait que traduire les options en `HostOptions`. L'API C, les options, les erreurs, les constantes et les touches sont décrites dans [portage](../../docs/portage-moteur.md#3-intégration-unreal-état-réel) ; la construction de la DLL est dans [tools/native](../../tools/native/README.md).
+`RacingGame.Host.Native` donne l'hôte à un client non .NET par une DLL NativeAOT (28 exports `rg_*`, `RG_API_VERSION` 14, en-tête `src/RacingGame.Host.Native/include/rg_host.h`). `NativeHost.Create` ne fait que traduire les options en `HostOptions`. L'API C, les options, les erreurs, les constantes et les touches sont décrites dans [portage](../../docs/portage-moteur.md#3-intégration-unreal-état-réel) ; la construction de la DLL est dans [tools/native](../../tools/native/README.md).
 
 ## Règle de dépendance
 
@@ -105,6 +105,8 @@ Pendant une partie liée, la pause se règle dans le launcher. `GameHost` (`Game
 ## Présentation (Host/Presentation)
 
 Calculs de présentation purs (sans Godot, sans allocation par pas), faits par l’hôte à partir des états publiés par le solveur. Chaque composant est documenté par son `/// <summary>`.
+
+- Publieurs `IFramePublisher` (plan 68, `FrameView` version 11, API C 14) : `SurfacePublisher` (remplit `view.Surface`, film d'eau), `HudPublisher` (`view.Hud`, libellés du rejeu), `DashboardPublisher` (`view.Dashboard`), `WeatherFxPublisher` (`view.WeatherFx`), `EffectsPublisher` (`view.Effects`), `CameraDirector` (`view.Camera` : poursuite, postes TV, embarquée, capot, arrière, caméras de rejeu). Ils tournent sur le thread principal, une fois par image, jamais dans les boucles 1 000 Hz et 360 Hz.
 
 - `DriverBodyDynamics` : tête et torse du pilote retenus par le harnais (ressorts amortis sur trois axes, déplacement borné). Pilote la caméra intérieure et les sangles d’épaule ; l’intensité utilisateur est appliquée côté client.
 - `KeychainPendulumDynamics` (+ `KeychainPendulumSettings`) : peluche suspendue au rétroviseur, pendule sphérique à fil unilatéral, visuel seul.

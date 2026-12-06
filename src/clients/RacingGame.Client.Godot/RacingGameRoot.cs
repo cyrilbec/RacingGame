@@ -53,6 +53,7 @@ public partial class RacingGameRoot : Node3D
     private RoadReflectionProbes? _reflectionProbes;
     private RubberOverlay? _overlay;
     private RoadStateTextures? _roadState;
+    private GroundFieldTextures? _groundFields;
     private WeatherLook? _weatherLook;
     private CloudField? _cloudField;
     private readonly WindField _windField = new();
@@ -60,9 +61,6 @@ public partial class RacingGameRoot : Node3D
     private PostChain? _postChain;
     private RainParticles? _rain;
     private SprayView? _spray;
-    private Vector3 _lastCameraPosition;
-    private bool _hasCameraPosition;
-    private float _steeringLockRad;
 
     internal Error EnterWithPackages(SceneTree tree, string manifestPath, string stageId, float? fuelLoadKg = null, float? driverMassKg = null)
     {
@@ -94,6 +92,8 @@ public partial class RacingGameRoot : Node3D
             OwnsUserData = true,
             Audio = HostAudio.Fmod,
             ReplayStartsPaused = Replay?.Info.Verdict == HostReplayVerdict.Avertissement,
+            ReplayVerdictMessage = Replay?.Info.VerdictMessage ?? "",
+            ReplayCameras = OS.GetCmdlineUserArgs().Contains("--replay-cams", StringComparer.Ordinal),
             FuelLoadKg = FuelLoad,
             DriverMassKg = DriverMass,
             RubberLevel = RubberLevel,
@@ -204,7 +204,6 @@ public partial class RacingGameRoot : Node3D
         AddChild(_skidMarks);
 
         VehicleInfo vehicle = host.Info.Vehicle;
-        _steeringLockRad = vehicle.Dynamics.SteeringRatio * vehicle.Dynamics.MaxRoadWheelAngleRad;
         car.Bind(vehicle);
         AddChild(car);
         car.GlobalTransform = new Transform3D(
@@ -227,6 +226,7 @@ public partial class RacingGameRoot : Node3D
         host.Settings.VehicleChanged += ApplyCameraSettings;
 
         // The wiper is built by VehicleView._Ready (car in the tree): the host asks for its specs when it starts, before the loop.
+        host.Commands.SetBodyBounds(_car!.BodyBounds.Min, _car.BodyBounds.Max);
         host.Commands.SetAnchors(ReadAnchors());
         host.Start();
         ApplyCameraSettings();
@@ -361,6 +361,7 @@ public partial class RacingGameRoot : Node3D
             if (_view.Version != 0 && host.Info.Stage.WaterTexture is not null) roadState.RainDensity01 = _view.Weather.HudIntensityPercent / 100f;
             roadState.Present(in _view, host.Buffers, delta);
         }
+        if (_view.Version != 0) (_groundFields ??= new GroundFieldTextures()).Present(in _view, host.Buffers);
         while (host.Events.TryDequeueEvent(out HostEvent hostEvent)) RunEvent(in hostEvent, car);
         if (_view.Health.Faulted != 0) _hud?.ShowFault(string.Empty, _view.Health.FaultTick);
         _replayController?.Present(in _view);
@@ -368,9 +369,9 @@ public partial class RacingGameRoot : Node3D
         _weatherLook?.Present(in _view.Weather.Look);
         _windField.Present(in _view.Weather);
         _wakeField.Present(in _view, RenderQualitySettings.Has(RenderFeature.WindWake));
-        _cloudField?.Present(_view.Weather.CloudCover01, delta, _windField.Direction, _windField.MeanMps);
+        _cloudField?.Present(in _view.WeatherFx);
         _reflectionProbes?.Present(_view.Weather.CloudCover01, _view.Weather.Rain01, _camera.GlobalPosition);
-        _postChain?.Present(_view.Weather.Rain01, HeatHaze01(in _view.Weather));
+        _postChain?.Present(_view.Weather.Rain01, HeatHaze01(in _view.WeatherFx));
         PresentInputs();
 
         if (_view.AttemptId != _presentedAttempt)
@@ -386,13 +387,8 @@ public partial class RacingGameRoot : Node3D
 
         ref readonly DashboardView dashboard = ref _view.Dashboard;
         car.PresentDashboard(in dashboard, Time.GetTicksUsec() / 1e6);
-        _hud?.PresentFuel(in dashboard, host.Info.Vehicle.Dynamics.FuelDensityKgPerLiter);
-        ref readonly TyresView tyres = ref _view.Tyres;
-        car.PresentDisplay(new DashboardScreenData(dashboard, _view.Stage,
-            (tyres.Presence & 1) != 0 ? tyres.TemperatureC : null, (tyres.Presence & (1 << 1)) != 0 ? tyres.PressureBar : null,
-            (tyres.Presence & (1 << 2)) != 0 ? tyres.Wear01 : null, (tyres.Presence & (1 << 3)) != 0 ? tyres.BrakeDiscTemperatureC : null,
-            (tyres.Presence & (1 << 4)) != 0 ? tyres.OptimalTemperatureC : null, (tyres.Presence & (1 << 5)) != 0 ? tyres.FlatSpotDepthMm : null),
-            Time.GetTicksUsec() / 1e6, _camera.ShowsInterior);
+        _hud?.PresentFuel(in _view.Hud);
+        car.PresentDisplay(in dashboard, in _view.DashScreen, Time.GetTicksUsec() / 1e6, _camera.ShowsInterior);
         PresentRain(in _view.Weather, _view.WindscreenSprayKgPerM2PerS, car, delta);
         car.PresentMirrors(_camera.GlobalPosition, _camera.ShowsInterior && !_camera.IsLookingBack,
             car.InteriorCameraPosition is { } seatEye
@@ -454,9 +450,10 @@ public partial class RacingGameRoot : Node3D
         VehicleView car = _car!;
         (Vector3 Left, Vector3 Right)? mirrors = car.SideMirrorCenters;
         Vector3 angles = car.HeadAngles;
-        return new AnchorsCommand(CoordinateConverter.ToIsoPosition(car.HoodCameraPosition),
+        // Capot et arrière : l'hôte les déduit de SetBodyBounds (envoyée au démarrage) ; les valeurs ci-dessous ne servent pas.
+        return new AnchorsCommand(CameraAnchors.Default.Hood,
             car.InteriorCameraPosition is { } seat ? CoordinateConverter.ToIsoPosition(seat) : null,
-            CoordinateConverter.ToIsoPosition(car.RearCameraPosition),
+            CameraAnchors.Default.Rear,
             mirrors is { } m ? CoordinateConverter.ToIsoPosition(m.Left) : null,
             mirrors is { } n ? CoordinateConverter.ToIsoPosition(n.Right) : null,
             CoordinateConverter.ToIsoPosition(car.HeadOffset), angles.X, angles.Z);
@@ -476,8 +473,6 @@ public partial class RacingGameRoot : Node3D
                 switch ((HostAction)e.Action)
                 {
                     case HostAction.ToggleTelemetryPanel: _ffbPanel?.ToggleHub(); break;
-                    case HostAction.DashboardPageNext: car.StepDisplayPage(1); break;
-                    case HostAction.DashboardPagePrevious: car.StepDisplayPage(-1); break;
                 }
                 break;
         }

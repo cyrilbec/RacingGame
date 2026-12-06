@@ -409,6 +409,12 @@ Run("frontière : équivalence entrées (actions, caméra libre, ancrages, pose 
 Run("frontière : équivalence réglages et menus (météo, gomme, simulation, importation, réglages du véhicule, conditions de session, jumelles par réflexion)", FrontiereReglagesScenarios.Verify);
 Run("frontière : équivalence simulations (corps du pilote, peluche, filet de vitre, eau du pare-brise, voyants ; hachés des bits, 1 200 pas)", FrontiereSimulationsScenarios.Verify);
 Run("frontière : équivalence rejeu et catalogues (véhicules, spéciales, scène visuelle, repère de Godot, verdicts de rejeu : exact, 2 avertissements, 2 refus, 5 erreurs)", FrontiereRejeuScenarios.Verify);
+Run("frontière : équivalence surface (état de surface, disques, film d'eau : repos, 50 m/s, gravier, pluie, bitume mouillé, marche arrière, freinage, rayures, Reset)", FrontierePresentationScenarios.Surface);
+Run("frontière : équivalence HUD (textes, essence, volant, pneus et bandes, météo, rejeu)", FrontierePresentationScenarios.Hud);
+Run("frontière : équivalence écrans (créneaux de l'écran de bord : temps, écart, prédit, vitesse, rapport, essence)", FrontierePresentationScenarios.Ecrans);
+Run("frontière : équivalence météo de présentation (mirage, pluie et vitesse de caméra, nuages, couverture lissée)", FrontierePresentationScenarios.MeteoPresentation);
+Run("frontière : équivalence émissions (compteurs en particules, plafonds, reliquat, styles de sol)", FrontierePresentationScenarios.Emissions);
+Run("frontière : équivalence caméras (plan de rejeu, poursuite, cap lissé, embarquée)", FrontierePresentationScenarios.Cameras);
 Run("natif : composition (NativeHost : Porsche 992 Cup sur Imola, 240 images, double Dispose, échec de création sans thread résiduel)", NativeHostScenarios.VerifyComposition);
 Run("natif : API C (exports par pointeurs de fonctions : cycle, erreurs -1, -2, -3, journal)", NativeHostScenarios.VerifyApi);
 Run("natif : touches (62 éléments clavier aux codes Godot 4, profil clavier par défaut)", NativeHostScenarios.VerifyKeys);

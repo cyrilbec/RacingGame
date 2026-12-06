@@ -12,8 +12,7 @@ internal sealed partial class RainParticles : Node3D
 {
     internal const float BoxMeters = 30f;
     internal const int DefaultMaxParticles = 20000;
-    private const float FallSpeedMps = 9f, MinLifetimeSeconds = 0.12f, MaxLifetimeSeconds = 3.5f, StreakSecondsOfMotion = 1f / 40f;
-    private const float MinStreakMeters = 0.3f, MaxStreakMeters = 2.2f;
+    private const float FallSpeedMps = 9f;
 
     private const string StreakShader = """
         shader_type spatial;
@@ -128,11 +127,10 @@ internal sealed partial class RainParticles : Node3D
     /// <summary>
     /// Places the box on the camera and sets the count and the tilt.
     /// </summary>
-    /// <param name="intensity01">Rain intensity, 0 to 1 (0 hides everything and stops the emitter).</param>
-    /// <param name="cameraVelocity">Velocity of the camera in the world (m/s).</param>
-    internal void Present(Vector3 cameraPosition, Vector3 cameraVelocity, float intensity01, Transform3D carFromWorld, Vector3 rejectCenter, Vector3 rejectHalf)
+    /// <param name="fx">Weather of presentation published by the host: amount (0 hides everything and stops the emitter), lifetime, streak length and camera air velocity.</param>
+    internal void Present(Vector3 cameraPosition, in RacingGame.Host.WeatherFxView fx, Transform3D carFromWorld, Vector3 rejectCenter, Vector3 rejectHalf)
     {
-        _intensity = float.IsFinite(intensity01) ? Math.Clamp(intensity01, 0f, 1f) : 0f;
+        _intensity = fx.RainAmount01;
         bool raining = _intensity > 0.001f;
         if (_particles.Emitting != raining)
         {
@@ -142,7 +140,7 @@ internal sealed partial class RainParticles : Node3D
         if (!raining) return;
         GlobalPosition = cameraPosition;
         _particles.AmountRatio = _intensity;
-        Vector3 relative = new Vector3(0f, -FallSpeedMps, 0f) - cameraVelocity;
+        Vector3 relative = new Vector3(0f, -FallSpeedMps, 0f) - new Vector3(fx.CameraAirVelocity.X, fx.CameraAirVelocity.Y, fx.CameraAirVelocity.Z);
         float speed = MathF.Max(relative.Length(), 1e-3f);
         if (!_lastRelative.IsFinite() || (relative - _lastRelative).LengthSquared() > 0.04f * 0.04f * speed * speed)
         {
@@ -150,9 +148,9 @@ internal sealed partial class RainParticles : Node3D
             Vector3 direction = relative / speed;
             _process.Direction = direction;
             _process.InitialVelocityMin = _process.InitialVelocityMax = speed;
-            _particles.Lifetime = Math.Clamp(BoxMeters / speed, MinLifetimeSeconds, MaxLifetimeSeconds);
+            _particles.Lifetime = fx.RainLifetimeSeconds;
             _material.SetShaderParameter(UniformDirection, direction);
-            _material.SetShaderParameter(UniformLength, Math.Clamp(speed * StreakSecondsOfMotion, MinStreakMeters, MaxStreakMeters));
+            _material.SetShaderParameter(UniformLength, fx.RainStreakMeters);
         }
         _material.SetShaderParameter(UniformCarFromWorld, new Projection(carFromWorld));
         _material.SetShaderParameter(UniformCenter, rejectCenter);

@@ -288,7 +288,7 @@ internal static unsafe partial class NativeHostScenarios
         }
     }
 
-    /// <summary>Contrat : 26 exports, dont ceux de la version 2, le repère de route, les trois de la version 3, un par version de 4 à 6 et les deux de la 7.</summary>
+    /// <summary>Contrat : 28 exports, dont ceux de la version 2, le repère de route, les trois de la version 3, un par version de 4 à 6 et les deux de la 7.</summary>
     private static void RequireExports()
     {
         string[] names =
@@ -296,17 +296,17 @@ internal static unsafe partial class NativeHostScenarios
             .. typeof(Exports).GetMethods(BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public)
                 .Select(m => m.GetCustomAttribute<UnmanagedCallersOnlyAttribute>()?.EntryPoint).OfType<string>(),
         ];
-        Require(names.Length == 27, $"{names.Length} exports (attendu 27)");
+        Require(names.Length == 28, $"{names.Length} exports (attendu 28)");
         foreach (string added in new[]
         {
             "rg_session_resolve", "rg_host_notify_pointer", "rg_host_render_quality", "rg_host_display_mode", "rg_host_road_frame",
             "rg_host_road_overlay", "rg_host_copy_road_texture", "rg_host_skid_points", "rg_host_vehicle_visual", "rg_host_set_anchors",
-            "rg_host_set_wiper_geometry", "rg_host_set_windscreen", "rg_host_windscreen_water",
+            "rg_host_set_wiper_geometry", "rg_host_set_windscreen", "rg_host_windscreen_water", "rg_host_set_body_bounds",
         })
             Require(names.Contains(added), $"export {added} absent");
         string header = File.ReadAllText(Path.Combine(Path.GetDirectoryName(NativeHeaderWriter.HeaderPath())!, "rg_host.h"));
         int declared = Regex.Matches(header, @"^RG_API\s", RegexOptions.Multiline).Count;
-        Require(declared == 27, $"rg_host.h déclare {declared} fonctions (attendu 27)");
+        Require(declared == 28, $"rg_host.h déclare {declared} fonctions (attendu 28)");
     }
 
     /// <summary>Choix de la partie : session_path, dernière partie, identifiants seuls ; rg_session_resolve sans hôte ni verrou.</summary>
@@ -585,7 +585,7 @@ internal static unsafe partial class NativeHostScenarios
 
     private static readonly (string Name, int Value)[] HeaderConstants =
     [
-        ("RG_API_VERSION", 13),("RG_MAX_WIPER_BLADES", RgWiperGeometry.MaxBlades), ("RG_MAX_WINDSCREEN_DROPS", 4096),
+        ("RG_API_VERSION", 14),("RG_MAX_WIPER_BLADES", RgWiperGeometry.MaxBlades), ("RG_MAX_WINDSCREEN_DROPS", 4096),
         ("RG_ANCHOR_INTERIOR", (int)RgCameraAnchors.Interior), ("RG_ANCHOR_SIDE_MIRRORS", (int)RgCameraAnchors.SideMirrors),
         ("RG_ROAD_TEXTURE_RUBBER", 0), ("RG_ROAD_TEXTURE_WATER", 1),
         ("RG_TEXTURE_R8", (int)HostTextureFormat.R8), ("RG_TEXTURE_RGB8", (int)HostTextureFormat.Rgb8),
@@ -612,8 +612,8 @@ internal static unsafe partial class NativeHostScenarios
             Require(m.Success, $"{name} absent de rg_host.h");
             Require(int.Parse(m.Groups[1].Value) == expected, $"{name} = {m.Groups[1].Value} (attendu {expected})");
         }
-        Require(Regex.IsMatch(header, @"rg_host_options\s*\{[^}]*uint8_t\s+owns_user_data;[^}]*const char\*\s+session_path;[^}]*const char\*\s+link_name;[^}]*uint8_t\s+offline_step;"),
-            "rg_host_options : owns_user_data, session_path, link_name et offline_step absents");
+        Require(Regex.IsMatch(header, @"rg_host_options\s*\{[^}]*uint8_t\s+owns_user_data;[^}]*const char\*\s+session_path;[^}]*const char\*\s+link_name;[^}]*uint8_t\s+offline_step;[^}]*uint8_t\s+replay_cameras;"),
+            "rg_host_options : owns_user_data, session_path, link_name, offline_step et replay_cameras absents");
         Console.WriteLine($"    constantes : {HeaderConstants.Length} valeurs égales aux énumérations de Host");
     }
 

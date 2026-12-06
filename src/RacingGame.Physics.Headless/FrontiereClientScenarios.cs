@@ -257,7 +257,7 @@ internal static class FrontiereClientScenarios
         for (int i = 0; i < Frames; i++)
         {
             if (i == ResetFrame) host.Commands.Send(HostAction.ResetAttempt);
-            if (i == 20) { host.Commands.Send(HostAction.ToggleInputHud); host.Commands.Send(HostAction.ToggleSuspensionHub); host.Commands.Send(HostAction.NextCameraView); }
+            if (i == 20) { host.Commands.Send(HostAction.DashboardPageNext); host.Commands.Send(HostAction.ToggleInputHud); host.Commands.Send(HostAction.ToggleSuspensionHub); host.Commands.Send(HostAction.NextCameraView); }
             if (i == 200) host.Commands.SetFreeCamera(new FreeCameraCommand(Op: FreeCameraOp.ToggleFree));
             if (i == 300) host.Commands.SetFreeCamera(new FreeCameraCommand(Op: FreeCameraOp.SetMode, A: 1f));
             long before = GC.GetAllocatedBytesForCurrentThread();
@@ -330,8 +330,19 @@ internal static class FrontiereClientScenarios
     // Champs lus hors du client : chemin depuis le bloc, raison.
     private static readonly Dictionary<string, string> ReadElsewhere = new()
     {
+        ["Tyres.Emissions.RubberSmokeKg"] = "lu par l'hôte (EffectsPublisher, plan 68 prompt 07) : le client lit les nombres de particules de Effects.Spawns", ["Tyres.Emissions.SteamKg"] = "idem",
+        ["Tyres.Emissions.SoilDustKg"] = "idem", ["Tyres.Emissions.SoilDebrisKg"] = "idem",
+        ["SprayCars.Wheels.BowKgPerS"] = "lu par l'hôte (EffectsPublisher) : le client lit Effects.SprayBowSpawns", ["SprayCars.Wheels.JetKgPerS"] = "idem : Effects.SprayJetSpawns",
+        ["Effects.Styles.GrainKg"] = "style de sol publié pour les clients natifs : le client Godot lit les nombres de particules de Effects.Spawns", ["Effects.Styles.Drag"] = "sans emploi dans le client Godot (toujours 0)",
+        ["Effects.Styles.Speed"] = "idem", ["Effects.Styles.Spread"] = "idem",
         ["Weather.WindVelocity"] = "vent publié (plan 63, prompt 04) : lu par les nuages des clients aux prompts suivants",
         ["Weather.WindMeanMps"] = "idem", ["Weather.WindScrollMeters"] = "idem",
+        ["Weather.AirTemperatureC"] = "température de l'air : le mirage est calculé par l'hôte (WeatherFxPublisher), le client lit WeatherFx.HeatHaze01",
+        ["Tyres.PressureBar"] = "lu par l'hôte (DashboardPublisher, plan 68 prompt 05) : le client lit les textes de DashScreen", ["Tyres.BrakeDiscTemperatureC"] = "idem",
+        ["Stage.ElapsedSeconds"] = "idem", ["Stage.DeltaSeconds"] = "idem", ["Stage.BestSeconds"] = "idem", ["Stage.Progress01"] = "idem", ["Stage.CheckpointsPassed"] = "idem",
+        ["Stage.CheckpointCount"] = "idem", ["Stage.State"] = "idem", ["Stage.Flags"] = "idem",
+        ["Dynamics.Gear"] = "lu par l'hôte (HudPublisher, plan 68 prompt 04) : le client lit les textes de Hud", ["Tyres.Cells"] = "idem", ["Weather.HudVisible"] = "idem", ["Weather.HudTrend"] = "idem",
+        ["Weather.HudWaterLevel"] = "idem", ["Weather.TireCompound"] = "idem",
         ["Version"] = "contrat : version de la disposition", ["AttemptId"] = "contrat : rejeu et client factice", ["Tick"] = "contrat : rejeu et client factice",
         ["SimulatedSeconds"] = "contrat : rejeu et client factice",
         ["Wheels.Hub"] = "client Unreal (VerifyUnrealReference) : Godot place les roues par les nœuds de son modèle",
@@ -351,10 +362,20 @@ internal static class FrontiereClientScenarios
     // Champs qui valent 0 dans la session du client factice, avec la raison (état que le script ne provoque pas).
     private static readonly Dictionary<string, string> ZeroAllowed = new()
     {
+        ["Surface.DiscGlow.R"] = "disques sous 450 °C en 10 s de roulage sous la pluie", ["Surface.DiscGlow.G"] = "idem", ["Surface.DiscGlow.B"] = "idem", ["Surface.DiscGlow.Energy"] = "idem",
+        ["Surface.WaterFilm.AccelXMps2"] = "accélération latérale du film d'eau : 0 tant que la trame n'a pas de signal de lacet (comme le client)",
+        ["Hud.ReplayStatus"] = "libellés du rejeu : la session factice n'est pas un rejeu", ["Hud.ReplayWarning"] = "idem", ["Hud.ReplayHelp"] = "idem", ["Hud.ReplayEnded"] = "idem",
+        ["Camera.ReplayShot"] = "plan de rejeu : nul hors rejeu et sans ReplayCameras (session factice)",
         ["Wipers.LiftRad"] = "essuie-glace : le ressort tient le balai sur la vitre dans toute la plage de roulage",
         ["Dynamics.BackfireActive"] = "postcombustion : le script ne lève pas les gaz à haut régime assez longtemps",
         ["Tyres.Emissions.RubberSmokeKg"] = "fumée de gomme : glissement sec prolongé, absent sous la pluie",
+        ["Effects.Spawns.Smoke"] = "fumée de gomme : glissement sec prolongé, absent sous la pluie (formule couverte par « équivalence émissions »)",
+        ["Effects.Spawns.Steam"] = "vapeur : surface mouillée très chaude, absente de la session factice", ["Effects.Spawns.Dust"] = "poussière de sol : roues hors du bitume, absente de la session factice",
+        ["Effects.Styles.Drag"] = "sans emploi dans le client Godot : toujours 0", ["Effects.Styles.Speed"] = "idem", ["Effects.Styles.Spread"] = "idem",
         ["Tyres.AeroCount"] = "aucune voiture du dépôt n'a d'aérodynamique active", ["Tyres.AeroOpenings"] = "aucune voiture du dépôt n'a d'aérodynamique active",
+        ["WeatherFx.HeatHaze01"] = "mirage : nul sous la pluie de la session factice (formule couverte par « équivalence météo de présentation »)",
+        ["DashScreen.DeltaSeconds"] = "écart de l'écran de bord : demande un tour, plus de 10 s", ["DashScreen.DeltaPresent"] = "idem",
+        ["DashScreen.Wheels.FlatSpot"] = "plat de pneu au-delà de 0,3 mm : demande un blocage de roue, absent d'une session de 10 s",
         ["Stage.DeltaSeconds"] = "écart et meilleur temps demandent un tour : plus de 10 s", ["Stage.BestSeconds"] = "demande un tour : plus de 10 s",
         ["Stage.CheckpointsPassed"] = "premier point de contrôle au-delà de la sortie de piste du script",
         ["Damage.EngineDamage01"] = "le choc du script écrase la caisse sans casser le moteur", ["Damage.RackOffsetRad"] = "choc de roue : non provoqué",

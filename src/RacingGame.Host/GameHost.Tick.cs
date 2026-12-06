@@ -17,6 +17,13 @@ public sealed partial class GameHost
     private long _displayedAttempt = -1;
     private FreeCameraInput _freeInput;
     private readonly WeatherPublisher _weatherPublisher = new();
+    private readonly SurfacePublisher _surfacePublisher = new();
+    private readonly HudPublisher _hudPublisher = new();
+    private readonly DashboardPublisher _dashboardPublisher = new();
+    private readonly WeatherFxPublisher _weatherFxPublisher = new();
+    private readonly EffectsPublisher _effectsPublisher = new();
+    private readonly CameraDirector _cameraDirector = new();
+    private (Vector3 Hood, Vector3 Rear)? _bodyAnchors;
     private bool _hasViewerPose;
     private ViewerPose _viewerPose;
     private Vector3 _lastListenerPosition;
@@ -105,6 +112,12 @@ public sealed partial class GameHost
             _opponentPublisher.Reset();
             _sprayPublisher.Reset();
             _windscreen?.Reset();
+            _surfacePublisher.Reset();
+            _hudPublisher.Reset();
+            _dashboardPublisher.Reset();
+            _weatherFxPublisher.Reset();
+            _effectsPublisher.Reset();
+            _cameraDirector.Reset();
         }
 
         VehicleFrame frame = presentation.Vehicle;
@@ -137,6 +150,15 @@ public sealed partial class GameHost
         _weatherPublisher.Fill(ref view.Weather, _conditions.Weather, water is not null, water?.Latest, water?.Road,
             water?.Settings.WetnessReferenceMeters ?? 0f, new Vector2(state.PositionMeters.X, state.PositionMeters.Y),
             published.SimulationTimeSeconds, _conditions.TireCompound, _conditions.Wind, _coordinates);
+        FrameContext context = new(in _interpolator.Previous, in published, (float)_interpolator.Blend, delta, _coordinates,
+            _replayDirector is not null, (float)(_replayDirector?.TimeScale ?? 1d), ref view);
+        _surfacePublisher.Publish(in context, ref view);
+        _hudPublisher.Publish(in context, ref view);
+        _dashboardPublisher.Publish(in context, ref view);
+        _weatherFxPublisher.Publish(in context, ref view);
+        _effectsPublisher.Publish(in context, ref view);
+        _effectsPublisher.CopyTextures(_buffers);
+        _cameraDirector.Publish(in context, ref view);
         _windscreen?.Step((float)Math.Clamp(_interpolator.AdvancedSeconds, 0d, .1d), view.Weather.RainRateMmPerHour,
             view.WindscreenSprayKgPerM2PerS, in view.Wipers, _bodyMotion);
     }
@@ -150,6 +172,13 @@ public sealed partial class GameHost
         _camera.HoodMountRollRad = hoodMount.Y;
         _camera.HoodMountHeaveMeters = hoodMount.Z;
         CameraAnchors anchors = Anchors;
+        if (_bodyAnchors is { } body)
+        {
+            // Le centre de masse bouge avec le carburant : le modèle, et donc capot et arrière, le suivent (VehicleView.ApplyCenterOfMass).
+            Vector3 com = latestStep.Vehicle.Presentation.CenterOfMassFromAxleMidpointMeters;
+            Vector3 shift = com == default ? Vector3.Zero : _specs.CenterOfMassFromAxleMidpointMeters - com;
+            anchors = new CameraAnchors(body.Hood + shift, anchors.Interior, body.Rear + shift);
+        }
         CameraFrame cameraFrame = new(state.PositionMeters, state.Orientation, state.LinearVelocityMps, anchors.Hood, anchors.Interior, anchors.Rear);
         CameraPose pose = _camera.Update(in cameraFrame, in _freeInput, delta);
         _lastCameraPose = pose;

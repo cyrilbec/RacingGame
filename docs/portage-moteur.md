@@ -192,7 +192,7 @@ Les pièces et formes sont nommées dans le GLB ; un moteur doit retrouver ces n
 ### API C
 
 - Racine de composition `RacingGame.Host.Native` (`src/RacingGame.Host.Native/`), publiée en DLL NativeAOT (`PublishAot`, `NativeLib=Shared`) par `tools/native/publish-host.ps1` ; construction, banc C++ et empreinte AOT : [tools/native/README.md](../tools/native/README.md). `NativeHost.Create` ne fait que traduire les options C en `HostOptions`.
-- API C version 12 (`RG_API_VERSION`, `rg_api_version`), exportée par `[UnmanagedCallersOnly]` : 26 exports `rg_*`. En-têtes dans `src/RacingGame.Host.Native/include/` : `rg_host.h` (fonctions et options), `rg_frame_view.h` (image, version de disposition `RG_FRAME_VIEW_VERSION`, régénéré par `--write-native-header`), `rg_keys.h` (codes clavier, ceux de `HostKeys`).
+- API C version 14 (`RG_API_VERSION`, `rg_api_version`), exportée par `[UnmanagedCallersOnly]` : 28 exports `rg_*`. En-têtes dans `src/RacingGame.Host.Native/include/` : `rg_host.h` (fonctions et options), `rg_frame_view.h` (image, version de disposition `RG_FRAME_VIEW_VERSION`, régénéré par `--write-native-header`), `rg_keys.h` (codes clavier, ceux de `HostKeys`).
 - Cycle de vie : `rg_host_create(options)`, `rg_host_start`, `rg_host_tick(dt, FrameView*)`, `rg_host_destroy`.
 - Entrées : `rg_host_notify_key`, `rg_host_set_focused`, `rg_host_notify_pointer`, `rg_host_send_action`, `rg_host_set_anchors` (ancrages de caméra ISO, `HostCommands.SetAnchors` ; sans eux, pas de vue intérieure), `rg_host_set_wiper_geometry` (géométrie des balais ISO lue sur le modèle, `HostOptions.WiperGeometryProvider`, entre `rg_host_create` et `rg_host_start` ; sans elle, aucun balai), `rg_host_set_windscreen` (pare-brise lu sur le modèle, `HostCommands.SetWindscreen` ; l'hôte fait alors tourner l'eau de la vitre, lue après chaque tick par `rg_host_windscreen_water` : gouttes et film, `HostBuffers.Windscreen`).
 - Sorties : `rg_host_next_event` (file d'événements), `rg_host_session_info` (informations de session à plat), `rg_host_render_quality`, `rg_host_display_mode`, `rg_host_road_frame` (repère de route à une station), `rg_host_road_overlay` (maillage de la superposition, grilles et textures de gomme et d'eau ; `ready` = 0 tant que le maillage se construit, pointeurs ensuite fixes jusqu'à `rg_host_destroy`), `rg_host_copy_road_texture` (texture de gomme ou d'eau de la dernière image), `rg_host_skid_points` (points de traces du dernier `rg_host_tick`, à lire après chaque tick), `rg_host_vehicle_visual` (visuel d'un véhicule, 0 = joueur puis adversaires : rayons de roue importés, nœuds du modèle, rétroviseur central, zones de dégâts, essuie-glaces, écrans, feu de pluie, ambiance de l'habitacle `cabin_*` ajoutée en fin de structure, à lire si `struct_size` la couvre ; même pointeur jusqu'à `rg_host_destroy`), `rg_frame_view_size`.
@@ -233,7 +233,7 @@ Client Unreal 5 dans `src/clients/RacingGame.Client.Unreal/` ([README](../src/cl
 
 ## 4. Unity
 
-Même DLL, appelée par P/Invoke, avec le préréglage `EngineAxes.Unity`. Même API C version 12 et mêmes options que pour Unreal (section 3).
+Même DLL, appelée par P/Invoke, avec le préréglage `EngineAxes.Unity`. Même API C version 14 et mêmes options que pour Unreal (section 3).
 
 ## 5. Points ouverts
 

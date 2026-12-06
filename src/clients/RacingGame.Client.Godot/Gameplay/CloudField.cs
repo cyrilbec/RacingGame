@@ -19,10 +19,7 @@ internal sealed class CloudField
     internal const float ThicknessMeters = 1000f;
     internal const float Density = 0.04f;
     internal const int Seed = 37;
-    internal const float MinimumWindSpeed = 3f;
-    internal const float WindSpeedFactor = 1.5f;
     internal const float WindAzimuthDegrees = 45f;
-    private const float SmoothingSeconds = 10f;
 
     /// <summary>Direction du vent dans le plan XZ (x, z) : azimut depuis le nord (-Z) vers l'est (+X). Lue par le feuillage.</summary>
     internal static Vector2 WindDirection { get; } = new(Mathf.Sin(Mathf.DegToRad(WindAzimuthDegrees)), -Mathf.Cos(Mathf.DegToRad(WindAzimuthDegrees)));
@@ -30,7 +27,6 @@ internal sealed class CloudField
     private readonly DirectionalLight3D _sun;
     private Vector2 _offset;
     private float _coverage = 0.2f;
-    private bool _coverageKnown;
     private float _sunY = 0.74f;
 
     internal CloudField(DirectionalLight3D sun)
@@ -54,21 +50,12 @@ internal sealed class CloudField
     internal Vector2 Offset => _offset;
 
     /// <summary>
-    /// À appeler à chaque image présentée ; <paramref name="cloudCover01"/> vient de la vue de l'hôte (NaN : inchangée). Les nuages dérivent
-    /// dans la direction du vent publié, à max(3 ; 1,5 Um) m/s ; le décalage de lecture est opposé au sens du vent.
+    /// À appeler à chaque image présentée ; décalage de dérive et couverture lissée viennent de <c>FrameView.WeatherFx</c> (calculés par l'hôte).
     /// </summary>
-    internal void Present(float cloudCover01, double delta, Vector2 windDirection, float windMeanMps)
+    internal void Present(in RacingGame.Host.WeatherFxView fx)
     {
-        float step = (float)delta;
-        _offset -= windDirection * Mathf.Max(MinimumWindSpeed, WindSpeedFactor * windMeanMps) * step;
-        // Le décalage reste borné (précision flottante) : la texture est périodique.
-        _offset = new Vector2(Mathf.PosMod(_offset.X, PeriodMeters), Mathf.PosMod(_offset.Y, PeriodMeters));
-        if (!float.IsNaN(cloudCover01))
-        {
-            float target = Mathf.Clamp(cloudCover01, 0f, 1f);
-            _coverage = !_coverageKnown ? target : Mathf.Lerp(_coverage, target, 1f - Mathf.Exp(-step / SmoothingSeconds));
-            _coverageKnown = true;
-        }
+        _offset = new Vector2(fx.CloudOffsetMeters.X, fx.CloudOffsetMeters.Y);
+        _coverage = fx.CloudCover01;
         SunDirection = _sun.GlobalTransform.Basis.Z.Normalized();
         _sunY = SunDirection.Y;
         Publish();

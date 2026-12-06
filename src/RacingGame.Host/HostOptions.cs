@@ -78,6 +78,8 @@ public sealed record HostOptions
     /// (fois la vitesse de lecture) dans le thread appelant. Seulement avec un rejeu, sinon <see cref="GameHost.Create"/> refuse.
     /// </summary>
     public bool OfflineStep { get; init; }
+    /// <summary>Caméras de rejeu (TV, poursuite, embarquée) gérées par l'hôte ; sans effet avant le plan 68 prompt 08.</summary>
+    public bool ReplayCameras { get; init; }
     public float? FuelLoadKg { get; init; }
     public float? DriverMassKg { get; init; }
 
@@ -101,6 +103,8 @@ public sealed record HostOptions
     public Func<int, bool>? IsKeyDown { get; init; }
     /// <summary>Le rejeu attend l'accord de l'utilisateur (verdict « avertissement ») : pause au premier pas publié.</summary>
     public bool ReplayStartsPaused { get; init; }
+    /// <summary>Message du verdict de compatibilité du rejeu, affiché dans le bandeau de rejeu (le client le lit du fichier ; vide = aucun).</summary>
+    public string ReplayVerdictMessage { get; init; } = "";
 
     /// <summary>L'hôte ajoute lui-même le backend de commandes simulé (aucun matériel) : fixtures base, rim, pedals, handbrake, shifter.</summary>
     public bool SimulatedControls { get; init; }
