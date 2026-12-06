@@ -39,12 +39,13 @@ Objectif : les deux clients lisent le bloc `Damage` de `FrameView` (aucun champ 
 
 - Prompt 01 : inventaire mesuré : sept champs en issue L (relevé en deux lignes dans le panneau de télémétrie des deux clients), aucun en U ; U1 (retrait de champ) et U2 (dégâts adversaires) non engagés. Plan 73 absent de la base : tables rendues internal au prompt 02.
 - Prompt 02 : scénarios D (dégâts lus par les deux clients) et E (dégâts des adversaires) écrits et enregistrés, non lancés (mode rapide) ; Leaf, Leaves, IsRead, ReadElsewhere en internal ; pas de UnrealNotRead (plan 72 absent) : lecture Unreal par snake_case sur Source hors Tests.
+- Prompt 03 : Godot affiche les sept champs Damage dans le panneau de télémétrie FFB (deux libellés, recomposés seulement à changement) ; build Godot vert ; essai en jeu : choc frontal puis de roue, relevé des sept valeurs.
 
 ## Prompts
 
 - [Prompt 01 — Inventaire mesuré et arbitrage des champs Damage](prompt-01.md) — Fait
 - [Prompt 02 — Scénarios « dégâts lus par les deux clients » (en échec)](prompt-02.md) — Fait — dépend de 01
-- [Prompt 03 — Godot affiche le bloc Damage](prompt-03.md) — À faire — dépend de 02 — essai en jeu
+- [Prompt 03 — Godot affiche le bloc Damage](prompt-03.md) — Fait — dépend de 02 — essai en jeu
 - [Prompt 04 — Unreal lit le bloc Damage, exceptions retirées](prompt-04.md) — À faire — dépend de 03 — essai en jeu
 - [Prompt 05 — Dégâts des adversaires : constat documenté](prompt-05.md) — À faire — dépend de 02
 - [Prompt 06 — Finalisation](prompt-06.md) — À faire — dépend de 04, 05
