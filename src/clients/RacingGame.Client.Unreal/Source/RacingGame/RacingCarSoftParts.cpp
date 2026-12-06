@@ -150,16 +150,17 @@ void FRacingCarSoftParts::Present(const rg_frame_view& View, float Dt, const FTr
 	if (View.dynamics.motion.is_valid)
 	{
 		const float Step = FMath::Clamp(Dt, 0.f, 0.1f);
-		const FVector3f Force = ForceInModel(View.dynamics.motion.specific_force);
-		Driver.Step(Step, Force);
-		NetMotion.Step(Step, Force);
+		NetMotion.Step(Step, ForceInModel(View.dynamics.motion.specific_force));
 	}
+	// Torse : déplacement publié par l'hôte (ISO m : x avant, y gauche, z haut), déjà multiplié par l'intensité réglée ; le filet reste local.
+	const rg_vec3& Torso = View.driver.torso_offset_meters;
+	TorsoIso = FVector3f(Torso.x, Torso.y, Torso.z);
 	Push(Model);
 }
 
 void FRacingCarSoftParts::Reset(const FTransform& Model)
 {
-	Driver.Reset();
+	TorsoIso = FVector3f::ZeroVector;
 	NetMotion.Reset();
 	Push(Model);
 }
@@ -168,7 +169,9 @@ void FRacingCarSoftParts::Push(const FTransform& Model)
 {
 	// Mètres dans les axes du modèle Godot -> repère du modèle importé (cm) -> monde.
 	auto ToWorld = [&](const FVector3f& G) { return Model.TransformVector(FVector(-G.Z, G.X, G.Y) * ModelCmPerMeter); };
-	HarnessWorld = ToWorld(Driver.TorsoOffset());
+	if (!TorsoIso.ContainsNaN())
+		HarnessWorld = Model.TransformVectorNoScale(FVector(TorsoIso.X, -TorsoIso.Y, TorsoIso.Z) * 100.0);
+	else HarnessWorld = FVector::ZeroVector;
 	NetWorld = ToWorld(NetMotion.CenterOffset());
 	const FVector Ripple = ToWorld(FVector3f(NetMotion.Ripple(), 0.f, 0.f));   // en travers du filet (X du modèle)
 	for (const TWeakObjectPtr<UMaterialInstanceDynamic>& Piece : Harness)

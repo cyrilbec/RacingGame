@@ -734,7 +734,7 @@ void ARacingCarPawn::UpdateAnchors()
 		Anchors.side_mirror_left = ToIso(ModelPose.TransformPosition(MirrorModelCm[0]));
 		Anchors.side_mirror_right = ToIso(ModelPose.TransformPosition(MirrorModelCm[1]));
 	}
-	// Mouvement de la tête (DriverBodyDynamics côté Godot) : non porté, nul.
+	// Mouvement de la tête : publié par l'hôte (view.driver), repris à chaque image par Present.
 	bAnchorsDirty = true;
 }
 
@@ -823,6 +823,7 @@ void ARacingCarPawn::Present(const rg_frame_view& View, float Dt)
 	Keychain.Present(View.keychain);
 	Wipers.Present(View.wipers);
 	SoftParts.Present(View, Dt, Model->GetComponentTransform());
+	PushHeadMotion(View.driver);
 	if (Damage) Damage->Present(View.damage);
 	Windscreen.Present(this, HostSubsystem ? HostSubsystem->GetWindscreenWater() : nullptr);
 	Surface.Apply(View.surface);
@@ -841,6 +842,19 @@ void ARacingCarPawn::Present(const rg_frame_view& View, float Dt)
 	PresentDashboard(View);
 }
 
+void ARacingCarPawn::PushHeadMotion(const rg_driver_motion_view& Driver)
+{
+	// Tête du pilote (ISO m, rad) : repris tel quel de l'hôte, qui applique déjà l'intensité de mouvement réglée.
+	const rg_vec3& Head = Driver.head_offset_meters;
+	if (Anchors.head_offset.x == Head.x && Anchors.head_offset.y == Head.y && Anchors.head_offset.z == Head.z
+		&& Anchors.head_pitch_down_rad == Driver.head_pitch_rad && Anchors.head_roll_left_rad == Driver.head_roll_rad)
+		return;
+	Anchors.head_offset = Head;
+	Anchors.head_pitch_down_rad = Driver.head_pitch_rad;
+	Anchors.head_roll_left_rad = Driver.head_roll_rad;
+	bAnchorsDirty = true;
+}
+
 void ARacingCarPawn::PresentMirrors(const rg_frame_view& View)
 {
 	if (!Mirrors) return;
@@ -852,6 +866,9 @@ void ARacingCarPawn::PresentMirrors(const rg_frame_view& View)
 		Frame.RestingEyeBody = Model->GetRelativeTransform().TransformPosition(EyeModelCm)
 			+ FVector(View.camera.seat_forward_meters * 100.0, 0.0, View.camera.seat_up_meters * 100.0);
 	Frame.RearCameraBody = RearCameraBodyCm;
+	// Réglages utilisateur (0 gauche, 1 droite, 2 centre) : valeurs de l'hôte, sans reprise locale.
+	Frame.Settings = View.view.mirrors;
+	Frame.bHasSettings = true;
 	Mirrors->Present(Frame);
 }
 

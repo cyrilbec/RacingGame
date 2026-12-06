@@ -51,7 +51,7 @@ public:
 	 */
 	void Create(UObject* Outer, USceneComponent* Root, bool bNet, double Factor,
 		TArray<TObjectPtr<UMaterialInstanceDynamic>>& Body, TArray<TObjectPtr<UMaterialInstanceDynamic>>& Cabin);
-	/** Intègre le mouvement sur l'image (si le mouvement publié est valide) et pose les paramètres ; Model : composant du modèle importé. */
+	/** Torse : view.driver (hôte, déjà à l'intensité réglée) ; filet : intégré ici. Pose les paramètres ; Model : composant du modèle importé. */
 	void Present(const rg_frame_view& View, float Dt, const FTransform& Model);
 	/** Retour au repos (nouveau départ). */
 	void Reset(const FTransform& Model);
@@ -68,7 +68,7 @@ public:
 private:
 	void Push(const FTransform& Model);
 
-	FRacingDriverBody Driver;
+	FVector3f TorsoIso = FVector3f::ZeroVector;   // déplacement du torse publié (view.driver), ISO m
 	FRacingWindowNet NetMotion;
 	TArray<TWeakObjectPtr<UMaterialInstanceDynamic>> Harness, Net;
 	double ModelCmPerMeter = 100.0;

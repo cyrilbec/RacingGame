@@ -42,6 +42,8 @@ struct FRacingMirrorFrame
 	FVector RestingEyeBody = FVector::ZeroVector;  // œil au repos (DriverEye + siège)
 	bool bHasRestingEye = false;
 	FVector RearCameraBody = FVector::ZeroVector;  // ancrage de caméra arrière
+	rg_mirror_settings4 Settings = {};             // réglages utilisateur de l'hôte : gauche, droit, central, écran
+	bool bHasSettings = false;                     // faux : valeurs du véhicule (visual)
 };
 
 /**
@@ -72,7 +74,9 @@ private:
 
 	UPROPERTY() TArray<FRacingMirror> Mirrors;
 	UPROPERTY() TObjectPtr<UMaterialInterface> Master;
-	float CenterYawDeg = 0.f, CenterPitchDeg = 0.f;
+	float CenterYawDeg = 0.f, CenterPitchDeg = 0.f;   // réglage du véhicule, remplacé par view.view.mirrors quand l'hôte les publie
+	/** Visée (lacet, tangage, deg) réglée par l'utilisateur pour un miroir : 0 gauche, 1 droit, 2 central, 3 écran. */
+	void AimOf(const FRacingMirror& Mirror, double CenterBodyY, const FRacingMirrorFrame& Frame, double& Yaw, double& Pitch) const;
 	int32 AppliedQuality = -1;
 	uint32 Images = 0;
 	bool bEnabled = true;

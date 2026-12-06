@@ -119,6 +119,7 @@ private:
 	void CreateSurfaceMaterials(const TSet<const USceneComponent*>& CabinRoots, const rg_vehicle_visual_info* Visual);
 	void PushSurfaceState();
 	/** Rétroviseurs : actifs en vue intérieure de l'hôte, sans caméra libre, regard arrière ni pose forcée. */
+	void PushHeadMotion(const rg_driver_motion_view& Driver);
 	void PresentMirrors(const rg_frame_view& View);
 	/** Écrans de bord : valeurs de l'image et événements de l'hôte ; redessinés en vue intérieure. */
 	void PresentDashboard(const rg_frame_view& View);
