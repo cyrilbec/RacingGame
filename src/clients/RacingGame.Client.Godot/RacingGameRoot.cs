@@ -386,12 +386,7 @@ public partial class RacingGameRoot : Node3D
         ref readonly DashboardView dashboard = ref _view.Dashboard;
         car.PresentDashboard(in dashboard, Time.GetTicksUsec() / 1e6);
         _hud?.PresentFuel(in _view.Hud);
-        ref readonly TyresView tyres = ref _view.Tyres;
-        car.PresentDisplay(new DashboardScreenData(dashboard, _view.Stage,
-            (tyres.Presence & 1) != 0 ? tyres.TemperatureC : null, (tyres.Presence & (1 << 1)) != 0 ? tyres.PressureBar : null,
-            (tyres.Presence & (1 << 2)) != 0 ? tyres.Wear01 : null, (tyres.Presence & (1 << 3)) != 0 ? tyres.BrakeDiscTemperatureC : null,
-            (tyres.Presence & (1 << 4)) != 0 ? tyres.OptimalTemperatureC : null, (tyres.Presence & (1 << 5)) != 0 ? tyres.FlatSpotDepthMm : null),
-            Time.GetTicksUsec() / 1e6, _camera.ShowsInterior);
+        car.PresentDisplay(in dashboard, in _view.DashScreen, Time.GetTicksUsec() / 1e6, _camera.ShowsInterior);
         PresentRain(in _view.Weather, _view.WindscreenSprayKgPerM2PerS, car, delta);
         car.PresentMirrors(_camera.GlobalPosition, _camera.ShowsInterior && !_camera.IsLookingBack,
             car.InteriorCameraPosition is { } seatEye
@@ -475,8 +470,6 @@ public partial class RacingGameRoot : Node3D
                 switch ((HostAction)e.Action)
                 {
                     case HostAction.ToggleTelemetryPanel: _ffbPanel?.ToggleHub(); break;
-                    case HostAction.DashboardPageNext: car.StepDisplayPage(1); break;
-                    case HostAction.DashboardPagePrevious: car.StepDisplayPage(-1); break;
                 }
                 break;
         }

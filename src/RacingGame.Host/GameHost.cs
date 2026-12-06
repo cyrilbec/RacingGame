@@ -78,6 +78,11 @@ public sealed partial class GameHost : IDisposable
         _fuelDensityKgPerLiter = fuelDensityKgPerLiter;
         _replayFile = replayFile;
         _hudPublisher.FuelDensityKgPerLiter = fuelDensityKgPerLiter;
+        _dashboardPublisher.FuelDensityKgPerLiter = fuelDensityKgPerLiter;
+        _dashboardPublisher.Configure(VehicleConfigurationInfo.Display(definition.DashboardDisplay), new DashboardLimits(specs.EngineIdleRpm,
+            specs.EngineRedlineRpm, specs.EngineThermal?.WaterAlarmC ?? EngineThermalSpecs.DefaultWaterAlarmC,
+            specs.EngineThermal?.OilAlarmC ?? EngineThermalSpecs.DefaultOilAlarmC, specs.PitLimiter?.SpeedLimitKph ?? PitLimiterSpecs.DefaultSpeedLimitKph,
+            [.. specs.Cockpit?.EngineMaps?.Select(map => map.Name) ?? []]));
         _hudPublisher.ReplayDurationSeconds = replayFile?.DurationSeconds ?? 0d;
         _hudPublisher.ReplayVerdictMessage = options.ReplayVerdictMessage;
         _conditions = conditions;
@@ -282,6 +287,8 @@ public sealed partial class GameHost : IDisposable
             case HostAction.ReplayTogglePause: _replayDirector?.TogglePause(); break;
             case HostAction.ReplaySpeedUp: _replayDirector?.SpeedUp(); break;
             case HostAction.ReplaySpeedDown: _replayDirector?.SpeedDown(); break;
+            case HostAction.DashboardPageNext: _dashboardPublisher.StepPage(1); break;
+            case HostAction.DashboardPagePrevious: _dashboardPublisher.StepPage(-1); break;
         }
     }
 

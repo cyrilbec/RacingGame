@@ -232,8 +232,8 @@ public sealed partial class GameHost
             case RacingGame.Controls.ControlActionKind.FfbTuneNext or RacingGame.Controls.ControlActionKind.FfbTunePrevious
                 or RacingGame.Controls.ControlActionKind.FfbTuneIncrease or RacingGame.Controls.ControlActionKind.FfbTuneDecrease:
                 _ffbTuner.Run(kind); break;
-            case RacingGame.Controls.ControlActionKind.DashboardPageNext: _events.EnqueueAction(HostAction.DashboardPageNext); break;
-            case RacingGame.Controls.ControlActionKind.DashboardPagePrevious: _events.EnqueueAction(HostAction.DashboardPagePrevious); break;
+            case RacingGame.Controls.ControlActionKind.DashboardPageNext: _dashboardPublisher.StepPage(1); _events.EnqueueAction(HostAction.DashboardPageNext); break;
+            case RacingGame.Controls.ControlActionKind.DashboardPagePrevious: _dashboardPublisher.StepPage(-1); _events.EnqueueAction(HostAction.DashboardPagePrevious); break;
         }
     }
 

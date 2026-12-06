@@ -238,7 +238,7 @@ internal sealed class HudPublisher : IFramePublisher
     }
 
     /// <summary>Ligne UTF-8 construite dans un tampon de pile, copiée tronquée sur une frontière de caractère.</summary>
-    private ref struct Utf8Line
+    internal ref struct Utf8Line
     {
         private readonly Span<byte> _buffer;
         private int _length;

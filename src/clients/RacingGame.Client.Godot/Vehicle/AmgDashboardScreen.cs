@@ -26,7 +26,7 @@ internal sealed partial class AmgDashboardScreen(IReadOnlyList<string> pages, st
 
     protected override void DrawLayout(Rect2 bounds)
     {
-        if (Active(DashboardSignalId.PitLimiter))
+        if (SlotOf(DashSlot.Pit).Present != 0)
         {
             DrawPitOverlay(bounds);
             return;
@@ -40,7 +40,7 @@ internal sealed partial class AmgDashboardScreen(IReadOnlyList<string> pages, st
             default: DrawDrive(body); break;
         }
         if (Active(DashboardSignalId.EngineAlarm) && Blink(3)) DrawBanner(bounds, "ENGINE", Red);
-        else if (Active(DashboardSignalId.LowFuel)) DrawBanner(bounds, $"LOW FUEL  {FuelText()}", Amber);
+        else if (Active(DashboardSignalId.LowFuel)) DrawBanner(bounds, $"LOW FUEL  {SlotText(DashSlot.FuelLiters)}", Amber);
     }
 
     // ---------------------------------------------------------------- pieces
@@ -49,10 +49,10 @@ internal sealed partial class AmgDashboardScreen(IReadOnlyList<string> pages, st
     {
         float cell = (area.Size.X - 3 * 8f) / 4f;
         bool abs = Active(DashboardSignalId.AbsActive), tc = Active(DashboardSignalId.TcActive);
-        Cell(area.Position.X, area.Position.Y, cell, area.Size.Y, "ABS", AidText(DashboardSignalId.AbsLevel), abs ? Amber : White, abs);
-        Cell(area.Position.X + (cell + 8f), area.Position.Y, cell, area.Size.Y, "TC", AidText(DashboardSignalId.TcLevel), tc ? Amber : White, tc);
-        Cell(area.Position.X + 2 * (cell + 8f), area.Position.Y, cell, area.Size.Y, "MAP", EngineMapText(false), White, false);
-        Cell(area.Position.X + 3 * (cell + 8f), area.Position.Y, cell, area.Size.Y, "BB", BrakeBiasText(), White, false);
+        Cell(area.Position.X, area.Position.Y, cell, area.Size.Y, "ABS", SlotText(DashSlot.Abs), abs ? Amber : White, abs);
+        Cell(area.Position.X + (cell + 8f), area.Position.Y, cell, area.Size.Y, "TC", SlotText(DashSlot.TractionControl), tc ? Amber : White, tc);
+        Cell(area.Position.X + 2 * (cell + 8f), area.Position.Y, cell, area.Size.Y, "MAP", SlotText(DashSlot.EngineMap), White, false);
+        Cell(area.Position.X + 3 * (cell + 8f), area.Position.Y, cell, area.Size.Y, "BB", SlotText(DashSlot.BrakeBias), White, false);
     }
 
     private void Cell(float x, float y, float w, float h, string label, string value, Color color, bool lit)
@@ -65,29 +65,26 @@ internal sealed partial class AmgDashboardScreen(IReadOnlyList<string> pages, st
     private void DrawDrive(Rect2 area)
     {
         float cx = area.Position.X + area.Size.X / 2f;
-        int gear = (int)Signal(DashboardSignalId.Gear);
-        Color gearColor = Active(DashboardSignalId.RevLimiter) && Blink(8) ? Red : White;
-        Text(GearText(gear), cx, area.Position.Y + 300, 340, gearColor, HorizontalAlignment.Center, 420);
-        Text(Mathf.RoundToInt(Signal(DashboardSignalId.SpeedKph)).ToString(), cx, area.End.Y - 70, 120, White, HorizontalAlignment.Center, 420);
+        Color gearColor = SlotOf(DashSlot.Limiter).Present != 0 && Blink(8) ? Red : White;
+        Text(SlotText(DashSlot.Gear), cx, area.Position.Y + 300, 340, gearColor, HorizontalAlignment.Center, 420);
+        Text(SlotText(DashSlot.Speed), cx, area.End.Y - 70, 120, White, HorizontalAlignment.Center, 420);
         Text("km/h", cx + 150, area.End.Y - 70, 24, Label);
         Rect2 left = new(area.Position.X, area.Position.Y + 20, 250, 150);
         DrawRect(left, Slot);
         Text("LAP TIME", left.Position.X + 10, left.Position.Y + 26, 18, Label);
-        Text(LapTimeText(), left.Position.X + 10, left.Position.Y + 100, 40, White);
+        Text(SlotText(DashSlot.LapTime), left.Position.X + 10, left.Position.Y + 100, 40, White);
         Rect2 right = new(area.End.X - 250, area.Position.Y + 20, 250, 150);
         DrawRect(right, Slot);
         Text("DELTA", right.Position.X + 10, right.Position.Y + 26, 18, Label);
-        double? delta = _data.Stage.Delta;
-        Text(delta is { } d ? $"{d:+0.00;-0.00;0.00}" : "—", right.End.X - 10, right.Position.Y + 100, 52,
-            delta is { } v ? (v <= 0 ? Green : Red) : White, HorizontalAlignment.Right, 230);
+        Text(SlotText(DashSlot.Delta), right.End.X - 10, right.Position.Y + 100, 52, SlotColor(DashSlot.Delta), HorizontalAlignment.Right, 230);
         Rect2 fuel = new(area.End.X - 250, area.End.Y - 110, 250, 100);
         DrawRect(fuel, Slot);
         Text("FUEL", fuel.Position.X + 10, fuel.Position.Y + 26, 18, Label);
-        Text(FuelText(), fuel.End.X - 10, fuel.End.Y - 16, 40, Active(DashboardSignalId.LowFuel) ? Amber : White, HorizontalAlignment.Right, 230);
+        Text(SlotText(DashSlot.FuelLiters), fuel.End.X - 10, fuel.End.Y - 16, 40, Active(DashboardSignalId.LowFuel) ? Amber : White, HorizontalAlignment.Right, 230);
         Rect2 water = new(area.Position.X, area.End.Y - 110, 250, 100);
         DrawRect(water, Slot);
         Text("WATER / OIL", water.Position.X + 10, water.Position.Y + 26, 18, Label);
-        Text($"{Temp(DashboardSignalId.WaterTempC)} / {Temp(DashboardSignalId.OilTempC)}", water.Position.X + 10, water.End.Y - 16, 34,
+        Text($"{SlotText(DashSlot.WaterTemperature)} / {SlotText(DashSlot.OilTemperature)}", water.Position.X + 10, water.End.Y - 16, 34,
             Active(DashboardSignalId.EngineAlarm) ? Red : White);
     }
 
@@ -100,13 +97,9 @@ internal sealed partial class AmgDashboardScreen(IReadOnlyList<string> pages, st
             float x = area.Position.X + (wheel % 2) * (half + 12f), y = area.Position.Y + (wheel / 2) * (high + 12f);
             DrawRect(new Rect2(x, y, half, high), Slot);
             Text(names[wheel], x + 12, y + 30, 22, Label);
-            float temp = Element(_data.TireTempC, wheel, float.NaN);
-            float min = _data.TireOptimalC is { } w ? (wheel < 2 ? w.X : w.Z) : float.NaN;
-            float max = _data.TireOptimalC is { } w2 ? (wheel < 2 ? w2.Y : w2.W) : float.NaN;
-            Color color = float.IsNaN(temp) || float.IsNaN(min) ? White : temp < min ? Blue : temp > max ? Red : Green;
-            Text(float.IsNaN(temp) ? "—" : $"{temp:0}°", x + half / 2f, y + high / 2f + 20, 84, color, HorizontalAlignment.Center, half);
-            float pressure = Element(_data.TirePressureBar, wheel, float.NaN);
-            Text(float.IsNaN(pressure) ? "—" : $"{pressure:0.00} bar", x + half / 2f, y + high - 20, 32, White, HorizontalAlignment.Center, half);
+            ref readonly DashWheelView wheelView = ref _screen.Wheels[wheel];
+            Text(wheelView.Temp.Text(), x + half / 2f, y + high / 2f + 20, 84, ToColor(wheelView.TempColor), HorizontalAlignment.Center, half);
+            Text(wheelView.Pressure.Text(), x + half / 2f, y + high - 20, 32, White, HorizontalAlignment.Center, half);
         }
     }
 
@@ -114,13 +107,11 @@ internal sealed partial class AmgDashboardScreen(IReadOnlyList<string> pages, st
     {
         DrawRect(area, Slot);
         Text("LAP TIME", area.Position.X + 16, area.Position.Y + 34, 22, Label);
-        Text(LapTimeText(), area.Position.X + 16, area.Position.Y + 130, 96, White);
+        Text(SlotText(DashSlot.LapTime), area.Position.X + 16, area.Position.Y + 130, 96, White);
         Text("BEST", area.Position.X + 16, area.Position.Y + 220, 22, Label);
-        Text(_data.Stage.Best is { } best ? FormatTime(best) : "—", area.Position.X + 16, area.Position.Y + 290, 64, White);
+        Text(SlotText(DashSlot.BestLap), area.Position.X + 16, area.Position.Y + 290, 64, White);
         Text("DELTA", area.Position.X + 16, area.Position.Y + 380, 22, Label);
-        double? delta = _data.Stage.Delta;
-        Text(delta is { } d ? $"{d:+0.00;-0.00;0.00}" : "—", area.Position.X + 16, area.Position.Y + 460, 80,
-            delta is { } v ? (v <= 0 ? Green : Red) : White);
+        Text(SlotText(DashSlot.Delta), area.Position.X + 16, area.Position.Y + 460, 80, SlotColor(DashSlot.Delta));
     }
 
     private void DrawPitOverlay(Rect2 bounds)
@@ -129,8 +120,8 @@ internal sealed partial class AmgDashboardScreen(IReadOnlyList<string> pages, st
         DrawRect(bounds, speeding ? PitRed : PitGreen);
         float cx = bounds.Size.X / 2f;
         Text("PIT LIMITER", cx, 90, 52, White, HorizontalAlignment.Center, bounds.Size.X);
-        Text(GearText((int)Signal(DashboardSignalId.Gear)), cx, 420, 300, White, HorizontalAlignment.Center, bounds.Size.X);
-        Text($"{Mathf.RoundToInt(Signal(DashboardSignalId.SpeedKph))} / {_limits.PitLimitKph:0} km/h", cx, bounds.Size.Y - 50, 56, White,
+        Text(SlotText(DashSlot.Gear), cx, 420, 300, White, HorizontalAlignment.Center, bounds.Size.X);
+        Text($"{SlotText(DashSlot.Speed)} / {SlotText(DashSlot.Pit)} km/h", cx, bounds.Size.Y - 50, 56, White,
             HorizontalAlignment.Center, bounds.Size.X);
     }
 
@@ -149,17 +140,4 @@ internal sealed partial class AmgDashboardScreen(IReadOnlyList<string> pages, st
         DrawRect(box, new Color(1, 1, 1, 0.8f), false, 3f);
         Text(_notice, box.GetCenter().X, box.GetCenter().Y + 22, 56, White, HorizontalAlignment.Center, box.Size.X);
     }
-
-    // ---------------------------------------------------------------- values
-
-    private static string GearText(int gear) => gear switch { < 0 => "R", 0 => "N", _ => gear.ToString() };
-
-    private string AidText(DashboardSignalId levelSignal) => Signals(levelSignal) is { } level ? (level < 0.5f ? "OFF" : ((int)level).ToString()) : "—";
-
-    private string Temp(DashboardSignalId signal) => Signals(signal) is { } value ? $"{value:0}°" : "—";
-
-    private string FuelText() => Signals(DashboardSignalId.FuelKg) is { } kg && _limits.FuelDensityKgPerLiter > 0f
-        ? $"{kg / _limits.FuelDensityKgPerLiter:0.0} L" : "—";
-
-    private string LapTimeText() => _data.Stage.IsRunning || _data.Stage.IsFinished ? FormatTime(_data.Stage.ElapsedSeconds) : "—";
 }

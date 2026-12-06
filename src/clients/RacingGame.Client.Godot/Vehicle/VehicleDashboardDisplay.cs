@@ -84,17 +84,17 @@ internal sealed partial class VehicleDashboardDisplay : Node
     }
 
     /// <summary>The screen is only drawn while it can be seen (interior view); a hidden screen costs nothing.</summary>
-    public void Present(in DashboardScreenData data, double clock, bool visible)
+    public void Present(in DashboardView signals, in DashboardScreenView screen, double clock, bool visible)
     {
         if (visible != _active)
         {
             _active = visible;
             _viewport.RenderTargetUpdateMode = visible ? SubViewport.UpdateMode.Always : SubViewport.UpdateMode.Disabled;
         }
-        if (visible) _screen.Present(in data, clock);
+        if (visible) _screen.Present(in signals, in screen, clock);
     }
 
-    public void StepPage(int delta) => _screen.StepPage(delta);
+    public void SetPage(int index) => _screen.SetPage(index);
     public bool ShowPage(string page) => _screen.ShowPage(page);
     public void Notify(string text, double clock) => _screen.Notify(text, clock);
 }

@@ -257,7 +257,7 @@ internal static class FrontiereClientScenarios
         for (int i = 0; i < Frames; i++)
         {
             if (i == ResetFrame) host.Commands.Send(HostAction.ResetAttempt);
-            if (i == 20) { host.Commands.Send(HostAction.ToggleInputHud); host.Commands.Send(HostAction.ToggleSuspensionHub); host.Commands.Send(HostAction.NextCameraView); }
+            if (i == 20) { host.Commands.Send(HostAction.DashboardPageNext); host.Commands.Send(HostAction.ToggleInputHud); host.Commands.Send(HostAction.ToggleSuspensionHub); host.Commands.Send(HostAction.NextCameraView); }
             if (i == 200) host.Commands.SetFreeCamera(new FreeCameraCommand(Op: FreeCameraOp.ToggleFree));
             if (i == 300) host.Commands.SetFreeCamera(new FreeCameraCommand(Op: FreeCameraOp.SetMode, A: 1f));
             long before = GC.GetAllocatedBytesForCurrentThread();
@@ -301,7 +301,7 @@ internal static class FrontiereClientScenarios
     /// Champs ajoutés par le plan 68 (version 11) et pas encore écrits par l'hôte ni lus par le client : chaque prompt retire les siens,
     /// le prompt 09 vérifie que la table est vide et la supprime. Même effet que <see cref="ZeroAllowed"/>, sans contrôle d'exception périmée.
     /// </summary>
-    private static readonly string[] PendingPlan68 = ["DashScreen.", "WeatherFx.", "Effects.", "Camera.ReplayShot"];
+    private static readonly string[] PendingPlan68 = ["WeatherFx.", "Effects.", "Camera.ReplayShot"];
 
     private static bool IsPendingPlan68(string path) => PendingPlan68.Any(p => path.StartsWith(p, StringComparison.Ordinal));
 
@@ -340,6 +340,9 @@ internal static class FrontiereClientScenarios
     {
         ["Weather.WindVelocity"] = "vent publié (plan 63, prompt 04) : lu par les nuages des clients aux prompts suivants",
         ["Weather.WindMeanMps"] = "idem", ["Weather.WindScrollMeters"] = "idem",
+        ["Tyres.PressureBar"] = "lu par l'hôte (DashboardPublisher, plan 68 prompt 05) : le client lit les textes de DashScreen", ["Tyres.BrakeDiscTemperatureC"] = "idem",
+        ["Stage.ElapsedSeconds"] = "idem", ["Stage.DeltaSeconds"] = "idem", ["Stage.BestSeconds"] = "idem", ["Stage.Progress01"] = "idem", ["Stage.CheckpointsPassed"] = "idem",
+        ["Stage.CheckpointCount"] = "idem", ["Stage.State"] = "idem", ["Stage.Flags"] = "idem",
         ["Dynamics.Gear"] = "lu par l'hôte (HudPublisher, plan 68 prompt 04) : le client lit les textes de Hud", ["Tyres.Cells"] = "idem", ["Weather.HudVisible"] = "idem", ["Weather.HudTrend"] = "idem",
         ["Weather.HudWaterLevel"] = "idem", ["Weather.TireCompound"] = "idem",
         ["Version"] = "contrat : version de la disposition", ["AttemptId"] = "contrat : rejeu et client factice", ["Tick"] = "contrat : rejeu et client factice",
@@ -368,6 +371,8 @@ internal static class FrontiereClientScenarios
         ["Dynamics.BackfireActive"] = "postcombustion : le script ne lève pas les gaz à haut régime assez longtemps",
         ["Tyres.Emissions.RubberSmokeKg"] = "fumée de gomme : glissement sec prolongé, absent sous la pluie",
         ["Tyres.AeroCount"] = "aucune voiture du dépôt n'a d'aérodynamique active", ["Tyres.AeroOpenings"] = "aucune voiture du dépôt n'a d'aérodynamique active",
+        ["DashScreen.DeltaSeconds"] = "écart de l'écran de bord : demande un tour, plus de 10 s", ["DashScreen.DeltaPresent"] = "idem",
+        ["DashScreen.Wheels.FlatSpot"] = "plat de pneu au-delà de 0,3 mm : demande un blocage de roue, absent d'une session de 10 s",
         ["Stage.DeltaSeconds"] = "écart et meilleur temps demandent un tour : plus de 10 s", ["Stage.BestSeconds"] = "demande un tour : plus de 10 s",
         ["Stage.CheckpointsPassed"] = "premier point de contrôle au-delà de la sortie de piste du script",
         ["Damage.EngineDamage01"] = "le choc du script écrase la caisse sans casser le moteur", ["Damage.RackOffsetRad"] = "choc de roue : non provoqué",

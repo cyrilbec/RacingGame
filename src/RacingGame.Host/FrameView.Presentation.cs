@@ -90,11 +90,15 @@ public struct HudView
     public byte ReplayEnded;
 }
 
-/// <summary>Donnée affichée par au moins un écran de bord ; indice dans <see cref="DashboardScreenView.Slots"/> (au plus 32).</summary>
+/// <summary>
+/// Donnée affichée par au moins un écran de bord ; indice dans <see cref="DashboardScreenView.Slots"/> (au plus 32). Texte, couleur et
+/// <c>Value</c> (fraction de jauge ou valeur brute, voir <c>DashboardPublisher</c>) dépendent de la mise en page et de la page courantes.
+/// </summary>
 public enum DashSlot : byte
 {
     Speed = 0, Gear, Rpm, FuelLiters, FuelUsed, LitersPerMinute, WaterTemperature, OilTemperature, BrakeBias, Abs, TractionControl,
     EngineMap, Limiter, LapTime, BestLap, Delta, Predicted, Pit,
+    FuelPerLap, FuelMass, FuelRange, Throttle, Redline, TimerTime, TimerDelta, StageState, Checkpoints, EngineOff,
 }
 
 [StructLayout(LayoutKind.Sequential, Pack = 4)]
@@ -112,6 +116,23 @@ public struct DashSlots
     private DashSlotView _element0;
 }
 
+/// <summary>Valeurs d'une roue de l'écran de bord (températures, pressions, freins, usure), formatées pour la mise en page courante.</summary>
+[StructLayout(LayoutKind.Sequential, Pack = 4)]
+public struct DashWheelView
+{
+    public Utf8Text16 Temp, Pressure, Brake;
+    public HudColor TempColor, BrakeColor, WearColor;
+    /// <summary>Barre d'usure restante (1 − usure), 0 à 1.</summary>
+    public float WearBar01;
+    public byte WearPresent, FlatSpot;
+}
+
+[InlineArray(4)]
+public struct DashWheels
+{
+    private DashWheelView _element0;
+}
+
 /// <summary>Écran de bord actif et ses valeurs prêtes à afficher (version 11).</summary>
 [StructLayout(LayoutKind.Sequential, Pack = 4)]
 public struct DashboardScreenView
@@ -120,6 +141,7 @@ public struct DashboardScreenView
     public DashSlots Slots;
     public float DeltaSeconds;
     public byte DeltaPresent;
+    public DashWheels Wheels;
 }
 
 /// <summary>Météo de présentation (version 11).</summary>
