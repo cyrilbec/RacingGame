@@ -41,6 +41,7 @@ Objectif : prouver qu'un troisième moteur se branche sans toucher à l'hôte : 
 - Prompt 05 : rg_tampons.py : route et textures, traces, repère, eau de vitre, descriptions JSON, événements, commandes (focus, touche, souris, action de page) ; exports de modèle exemptés [modele] (set_anchors, set_body_bounds, set_wiper_geometry, set_windscreen, set_tire_geometry : valeurs mesurées sur le modèle du moteur, aucune dans la description) ; besoin ajouté commandes.page-tableau ; non lancé.
 - Prompt 06 : parties pluie (3 adversaires, id résolu par rg_session_resolve) et rejeu (pas fixe 1/60, offline_step et replay_cameras) écrites, non lancées ; manques : 1 (rejeu.fichier, lot 07 : champ session_info last_replay_path), 0 question ouverte, 5 propres au moteur ou plan (74 : aspect, ciel ; 75 : dégâts adversaires ; relief lointain et bibliothèque de végétation reclassés [modele], besoins retirés) ; la partie sec va à 31 s quand le rejeu est joué.
 - Prompt 07 : version d'API prise : 18 (v17 : plan 71) ; FrameView.CurrentVersion inchangé (13) ; champ ajouté en fin de rg_session_info : last_replay_path (rg_session_info 200 -> 208 octets), écrit par GameHost.Compose, lu par le client de référence (rejeu.fichier passe de manque à lu) ; scénarios existants touchés : seulement les constantes de version (17 -> 18) dans NativeHostScenarios ; aucune entrée [contrat] (la table de FrontiereClientScenarios ne porte que les feuilles de FrameView) ; non lancé. Essai en jeu : Unreal se reconstruit sur le nouvel en-tête ; Godot inchangé.
+- Prompt 08 : lot 08 vide (aucune ligne dans contrat-manques.md) : fait sans changement ; version d'API 18 déjà prise au prompt 07.
 
 ## Prompts
 
@@ -51,5 +52,5 @@ Objectif : prouver qu'un troisième moteur se branche sans toucher à l'hôte : 
 - [Prompt 05 — Client : route, traces, pare-brise, contenu, événements, commandes](prompt-05.md) — Fait — dépend de 04
 - [Prompt 06 — Client : parties pluie et rejeu, inventaire des manques](prompt-06.md) — Fait — dépend de 05
 - [Prompt 07 — Comblement, lot 1](prompt-07.md) — Fait — dépend de 06 — essai en jeu
-- [Prompt 08 — Comblement, lot 2](prompt-08.md) — À faire — dépend de 07 — essai en jeu
+- [Prompt 08 — Comblement, lot 2](prompt-08.md) — Fait — dépend de 07 — essai en jeu
 - [Prompt 09 — Finalisation](prompt-09.md) — À faire — dépend de 08
