@@ -72,7 +72,8 @@ def _describe(export, option, identifier):
 
 
 def describe_stage(stage_id):
-    """Racine piste : version, families, look, underpasses, grass, plants, trackside, ribbons, replacedMaterials."""
+    """Racine piste : version, families, look, underpasses, grass, plants, trackside, ribbons, replacedMaterials, soilMaterials, grassMaterials, foliageMaterials,
+    roles (listes de noms de matériaux et de nœuds du GLB) et values (réglages de contenu) : plan 74, jamais relus dans materials_look.json."""
     return _describe("rg_content_describe_stage", "--describe-stage", stage_id)
 
 

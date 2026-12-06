@@ -138,8 +138,9 @@ def import_keychain(vehicle):
     return destination
 
 
-def build_map(stage, objects, trees, herbe):
-    """trees : (description de la spéciale, modèles importés) d'une spéciale à arbres 3D, sinon None ; herbe : résultat de grass.prepare."""
+def build_map(stage, objects, trees, herbe, hidden=frozenset()):
+    """trees : (description de la spéciale, modèles importés) d'une spéciale à arbres 3D, sinon None ; herbe : résultat de grass.prepare ;
+    hidden : noms d'assets des nœuds du rôle hiddenNodes de la description (maillages en double), sans acteur."""
     name = "".join(p.capitalize() for p in stage.split("_")[:1])
     path = f"/Game/Maps/{name}"
     unreal.EditorAssetLibrary.make_directory("/Game/Maps")
@@ -168,6 +169,8 @@ def build_map(stage, objects, trees, herbe):
             body.set_editor_property("collision_trace_flag", unreal.CollisionTraceFlag.CTF_USE_COMPLEX_AS_SIMPLE)
         counts["nanite" if configure_stage_mesh(mesh) else "nonNanite"] += 1
         unreal.EditorAssetLibrary.save_loaded_asset(mesh)
+        if mesh.get_name() in hidden:
+            continue  # rôle hiddenNodes : nœud masqué comme sous Godot, jamais placé
         hit, slots = vegetation.card_slots(mesh, replaced)
         if hit and hit == slots:
             masked += 1  # cartes d'arbres remplacées par les arbres 3D : pas d'acteur
@@ -721,7 +724,7 @@ def main():
         trees = (scene, models)
     herbe = grass.prepare(args.stage, os.path.join(CONTENT, "stages", args.stage), glb, load_gltf(glb),
                           mesh_asset_folder(f"/Game/Imported/Stages/{args.stage}"), world_matrices, apply, to_unreal, scene)
-    render = build_map(args.stage, objects, trees, herbe)
+    render = build_map(args.stage, objects, trees, herbe, {ground.nom_asset(n) for n in scene["roles"]["hiddenNodes"]})
     stage_check = check_stage(args.stage, stage_glb(args.stage))
     voitures = {}
     for vehicle in args.vehicle:

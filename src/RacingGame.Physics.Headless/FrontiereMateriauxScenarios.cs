@@ -25,7 +25,27 @@ internal static class FrontiereMateriauxScenarios
     ];
 
     /// <summary>Clés JSON de <c>roles</c> et <c>values</c> que les scripts Unreal ne lisent pas encore : clé, raison « [moteur] … » (relevée à l'essai final).</summary>
-    private static readonly Dictionary<string, string> UnrealNotRead = new();
+    private static readonly Dictionary<string, string> UnrealNotRead = new()
+    {
+        ["opaque"] = "[moteur] l'import glTF d'Unreal gère le mode alpha des matériaux",
+        ["fullDetail"] = "[moteur] LOD automatiques propres à Godot, Nanite sans détail à conserver",
+        ["matte"] = "[moteur] rugosité et spéculaire du matériau glTF, sans équivalent testé",
+        ["water"] = "[moteur] eau de ville : shader UrbanWater de Godot",
+        ["posters"] = "[moteur] filtrage anisotrope des affiches propre à Godot",
+        ["streaks"] = "[moteur] coulures du shader de famille de Godot",
+        ["underpassCasters"] = "[moteur] ombres double face des ouvrages (Godot)",
+        ["flagNodes"] = "[moteur] drapeaux animés par le shader de Godot",
+        ["soilOverrides"] = "[moteur] relief et cailloux du shader de sol de Godot",
+        ["streakStrength"] = "[moteur] coulures du shader de famille de Godot",
+        ["familiesMinQuality"] = "[moteur] préréglage de qualité propre à Godot",
+        ["roadLook"] = "[moteur] route Unreal : matériau glTF sous le calque de route",
+        ["slabs"] = "[moteur] teinte par dalle du multicouche de Godot",
+        ["fountainJets"] = "[moteur] jets de fontaine : particules de Godot",
+        ["lights"] = "[moteur] luminaires d'ouvrage : lumières de Godot",
+        ["vegetationAlphaFloor"] = "[moteur] seuil d'alpha des imposteurs de Godot",
+        ["grass"] = "[moteur] style, teinte et luminance de l'herbe de Godot",
+        ["walls"] = "[moteur] murs béton (shader TrackSurface de Godot)",
+    };
 
     private static readonly string[] RoleKeys =
         ["opaque", "road", "fullDetail", "soilLook", "matte", "water", "walls", "posters", "streaks", "underpassCasters", "hiddenNodes", "flagNodes"];
