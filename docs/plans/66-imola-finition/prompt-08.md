@@ -1,0 +1,12 @@
+# Prompt 08 — Arbres, buissons et lisières du modèle
+
+Modèle : Sonnet, thinking medium
+
+Contrats à lire : [contrat-parallele.md](contrat-parallele.md), [contrat-outils.md](contrat-outils.md).
+
+- Objectif : si le modèle contient des cartes d'arbres ou de buissons (relevé du prompt 01), les remplacer par des arbres 3D d'essences existantes (`laurel_oak`, `slender_oak`, `scrub`… : choisir les plus proches de la flore d'Émilie-Romagne ; aucune nouvelle essence, écart noté) ; sinon constater l'absence et ne rien créer : les arbres viendront du prompt 13 et de l'intégration.
+- Fichiers de départ : `extract_card_trees.py` (en-tête, `cardSpecies`, `minHeightM`), `tools/content/assetto_corsa/vegetation/daytona.json` (modèle de configuration), `content/stages/daytona/vegetation.json`. Imola n'a pas de configuration : en créer une seulement si des cartes existent et que l'outil peut les lire (sinon `fragments/p08.demande.md`).
+- Relever par script les cartes (nombre, taille, matériau). Essence par carte : par matériau ou région d'atlas (2 images au plus à ouvrir) ; non séparables : le dire, ne pas deviner.
+- Halos dans le ciel et ombres de cartes : `hiddenNodes` et `vegetation.alphaFloor` en fragment `materials_look`.
+- Contrôles : tests Python de l'extraction ; extraction lancée deux fois : mêmes octets. `verify_vegetation.gd` : prompt 12.
+- Critère de sortie : arbres ajoutés ou absence constatée, essences dans « Acquis ».
