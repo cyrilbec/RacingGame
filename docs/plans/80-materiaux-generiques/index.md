@@ -23,11 +23,12 @@ Objectif : remplacer les 18 clés de matériaux propres à Godot par un vocabula
 
 ## Acquis
 
-- Aucun prompt fait pour l'instant.
+- Prompt 01 : propriété `StageSceneInfo.Look` ; paramètres de `SurfaceLayer` à plat et nullables, noms du contrat (`At`, `Position`) ; `KeepFullDetail.Nodes` porte des noms de matériaux ; `MinQuality` sur `Streaks` et `WallBlocks` ; valeurs de `GroundStyle` = `grass.style`.
+- Prompt 01 : formes exigées : `case Enum.Valeur` dans Godot (switch-expression non compté), `("Enum", "Valeur"):` dans `HANDLERS`, `"Enum": ("Valeur", …)` dans `rg_vocab.py` ; Godot a déjà un `record StageLook` homonyme. Fragment : `frontière : rôles`.
 
 ## Prompts
 
-- [Prompt 01 — Scénarios du vocabulaire (en échec)](prompt-01.md) — À faire
+- [Prompt 01 — Scénarios du vocabulaire (en échec)](prompt-01.md) — Fait
 - [Prompt 02 — Hôte : types, lecture v2, migration du contenu](prompt-02.md) — À faire — dépend de 01
 - [Prompt 03 — Godot applique le vocabulaire](prompt-03.md) — À faire — dépend de 02 — vague 1, parallélisable avec 04
 - [Prompt 04 — Unreal : matériaux, lumières, détail, qualité](prompt-04.md) — À faire — dépend de 02 — vague 1, parallélisable avec 03 — essai en jeu
