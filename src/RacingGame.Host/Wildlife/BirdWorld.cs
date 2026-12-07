@@ -13,36 +13,119 @@ internal readonly record struct BirdPose(Vector3 PositionMeters, float YawRad, f
 
 /// <summary>
 /// Comportement des oiseaux (plan 64, <c>contrat-comportement.md</c>) : fonction des seuls échantillons de trafic et du temps, sans horloge ni
-/// <c>System.Random</c>. Coquille : l'API est complète, aucun oiseau n'est encore produit.
+/// <c>System.Random</c>. <c>Step</c> décide (menace, plans de vol) aux temps des échantillons ; <c>Evaluate</c> est une fonction pure du temps
+/// d'après les plans en cours. Aucune allocation après le constructeur.
 /// </summary>
 internal sealed partial class BirdWorld
 {
+    private const float OrbitRadius = 40f;
+    private const float Gravity = 9.81f;
+    private const double TimeEpsilon = 1e-6;
+
     private readonly BirdWorldDefinition _definition;
     private readonly HostBirdDensity _density;
+    private readonly int _groupCount;
+    private readonly int _unitCount;
+    private readonly int _birdCount;
+    private readonly BirdConst[] _birds;
+    private readonly Plan[] _plans;
+    private readonly bool[] _present;
+    private readonly UnitInfo[] _units;
+    private readonly GroupRun[] _groups;
+    private readonly Vector3[] _spotPos;
+    private readonly float[] _spotYaw;
+    private readonly Vector3[] _siteCenter;
+    private readonly float[] _siteRho;
+    private readonly int[] _order;
+    private readonly float[] _orderDistance;
+    private double _lastStep;
+    private bool _haveStep;
 
     public BirdWorld(BirdWorldDefinition definition, HostBirdDensity density)
     {
         ArgumentNullException.ThrowIfNull(definition);
         _definition = definition;
         _density = density;
+        _groupCount = definition.Groups.Count;
+        _unitCount = _groupCount + definition.Soar.Count;
+        int total = 0;
+        foreach (BirdGroup group in definition.Groups) total += group.Home.Spots.Count;
+        foreach (SoarArea area in definition.Soar) total += Math.Max(0, area.Count);
+        _birdCount = total;
+        _birds = new BirdConst[total];
+        _plans = new Plan[total];
+        _present = new bool[total];
+        _units = new UnitInfo[_unitCount];
+        _groups = new GroupRun[_groupCount];
+        _spotPos = new Vector3[total * 2];
+        _spotYaw = new float[total * 2];
+        _siteCenter = new Vector3[_groupCount * 2];
+        _siteRho = new float[_groupCount * 2];
+        _order = new int[_unitCount];
+        _orderDistance = new float[_unitCount];
+        Build();
+        Reset(0f);
     }
 
     /// <summary>Nouvel essai ; la densité d'abri de pluie est fixée ici.</summary>
     public void Reset(float rainPercent)
     {
+        _haveStep = false;
+        _lastStep = 0;
+        ResetState();
+        ComputePresence(rainPercent);
     }
 
-    /// <summary>Un échantillon de trafic (20 Hz de temps simulé), pluie et vent (ISO, m/s) à ce temps.</summary>
-    public void Step(in WildlifeTrafficSample sample, float rainPercent, Vector3 windMps)
+    public BirdGroupState State(int group) => _groups[group].State;
+
+    public int FlushCount(int group) => _groups[group].FlushCount;
+
+    public float Habituation(int group) => _groups[group].Habituation;
+
+    private void ResetState()
     {
+        for (int g = 0; g < _groupCount; g++) _groups[g] = default;
+        for (int b = 0; b < _birdCount; b++) _plans[b] = default;
     }
 
-    /// <summary>Poses au temps donné, groupes les plus proches d'abord ; ne modifie rien. Rend le nombre écrit.</summary>
-    public int Evaluate(double timeSeconds, Vector3 viewerMeters, Span<BirdPose> destination) => 0;
+    private bool UnitActive(int unit) => _density switch
+    {
+        HostBirdDensity.None => false,
+        HostBirdDensity.Few => unit >= _groupCount || (unit & 1) == 0,
+        _ => true,
+    };
 
-    public BirdGroupState State(int group) => BirdGroupState.Calm;
-
-    public int FlushCount(int group) => 0;
-
-    public float Habituation(int group) => 0f;
+    private void ComputePresence(float rain)
+    {
+        for (int u = 0; u < _unitCount; u++)
+        {
+            UnitInfo unit = _units[u];
+            bool sheltered = rain > _definition.Species[unit.Species].RainShelterPercent;
+            bool active = UnitActive(u);
+            int count = unit.Count;
+            int visible = count;
+            if (u >= _groupCount && _density == HostBirdDensity.Few) visible = (count + 1) / 2;
+            if (sheltered) visible = u >= _groupCount ? 0 : Math.Min(count, Math.Max(1, (int)MathF.Ceiling(count * .3f)));
+            for (int j = 0; j < count; j++)
+            {
+                int b = unit.First + j;
+                bool keep;
+                if (!active) keep = false;
+                else if (u >= _groupCount) keep = j < visible;
+                else if (sheltered)
+                {
+                    int rank = 0;
+                    ulong mine = _birds[b].ShelterKey;
+                    for (int k = 0; k < count; k++)
+                    {
+                        ulong other = _birds[unit.First + k].ShelterKey;
+                        if (other < mine || (other == mine && k < j)) rank++;
+                    }
+                    keep = rank < visible;
+                }
+                else keep = true;
+                _present[b] = keep;
+            }
+        }
+    }
 }
