@@ -24,7 +24,7 @@ internal static class FrontiereUnrealScenarios
     ];
 
     /// <summary>Fichiers de contenu que seul l'hôte lit (jeu complet des noms de <c>content/</c>) : leur nom ne paraît dans aucun script ni source C++ (les données viennent de <c>rg_scene.py</c>).</summary>
-    private static readonly string[] ForbiddenFiles =
+    internal static readonly string[] ForbiddenFiles =
         ["vegetation.json", "species.json", "materials.json", "materials_look.json", "road_materials.json", "ribbons.json", "trackside.json",
          "vehicle.json", "stage.json", "assets.json", "model.tscn", "route.json", "obstacles.json", "kerbs.json", "dressing.json", "horizon.json",
          "slabs.json", "surfaces.json", "attribution.json"];
