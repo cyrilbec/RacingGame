@@ -34,6 +34,7 @@ Objectif : des oiseaux crédibles (posés, apeurés par les voitures, de retour)
 - Prompt 07 : BirdField (MultiMesh par espèce, ombre du seul groupe ground lod0, déformations d'ailes et de tête dans Bird.gdshader) ; créé seulement si StageScene.Birds.Species n'est pas vide ; jeu d'essai BirdFieldProbe. `.gitignore` (prompt 01) ignore `Wildlife/` du client Godot : à ancrer au prompt 10.
 - Prompt 09 : option « Oiseaux » (wildlife.birds, groupe « Faune », None/Few/Normal, défaut Normal, persistée dans wildlife-settings.json, champ SessionRequest.Birds) ; scénario « options : oiseaux » vert. `SessionRequest.Birds` non relié à HostOptions (ApplyTo) : à faire au prompt 10.
 - Prompt 06 : `build-wildlife.ps1` produit `<id>.glb` (ground_lod0/1, fly_lod0/1 ; 216/48/256/56 triangles), `rig.json` et `SOURCES.md` pour white_ibis, cattle_egret, grackle, turkey_vulture, et `check_glb.py` les contrôle ; une espèce nouvelle = un fichier `species/<id>.py`. Aspect non regardé (à l'œil, utilisateur).
+- Prompt 05 : `place_birds.py --stage <id|dossier> --recipe <json>` (générique, graine déterministe) ; recette `sebring.json` ; `test_place_birds.py` (10 tests OK). Sebring : 17 groupes, 246 oiseaux. Réserve : cimes d'arbres non vérifiées au sol.
 - Prompt 01 : régression à corriger au prompt 10 : `host : gamehost` attend Version 15, la valeur est 17 (GameHostScenarios.cs).
 
 ## Prompts
@@ -42,7 +43,7 @@ Objectif : des oiseaux crédibles (posés, apeurés par les voitures, de retour)
 - [Prompt 02 — Scénarios du comportement](prompt-02.md) — Fait — dépend de 01 — vague 1, parallélisable
 - [Prompt 03 — Comportement des oiseaux](prompt-03.md) — À faire — dépend de 02 — vague 1, parallélisable
 - [Prompt 04 — Prélèvement des voitures dans la session](prompt-04.md) — Fait — dépend de 01 — vague 1, parallélisable
-- [Prompt 05 — Perchoirs de Sebring](prompt-05.md) — À faire — dépend de 01 — vague 1, parallélisable
+- [Prompt 05 — Perchoirs de Sebring](prompt-05.md) — Fait — dépend de 01 — vague 1, parallélisable
 - [Prompt 06 — Modèles Blender des oiseaux de Sebring](prompt-06.md) — Fait — dépend de 01 — vague 1, parallélisable
 - [Prompt 07 — Rendu Godot](prompt-07.md) — Fait — dépend de 01 — vague 1, parallélisable
 - [Prompt 08 — Rendu Unreal](prompt-08.md) — À faire — dépend de 01 — vague 1, parallélisable
