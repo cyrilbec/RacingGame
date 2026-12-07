@@ -1,4 +1,4 @@
-using System.Text.RegularExpressions;
+﻿using System.Text.RegularExpressions;
 
 namespace RacingGame.Physics.Headless;
 
@@ -26,15 +26,6 @@ internal static class FrontiereCouvertureScenarios
         ["rg_host_set_simulated_connected"] = "plan 84, prompt 09 : commandes testées",
         ["rg_host_set_simulated_axis"] = "plan 84, prompt 09 : commandes testées",
         ["rg_host_set_simulated_button"] = "plan 84, prompt 09 : commandes testées",
-        ["rg_host_present_free"] = "plan 84, prompt 10 : présentation testée",
-        ["rg_host_ground_height"] = "plan 84, prompt 10 : présentation testée",
-        ["rg_host_force_tire_shape"] = "plan 84, prompt 10 : présentation testée",
-        ["rg_host_settle_soft_parts"] = "plan 84, prompt 10 : présentation testée",
-        ["rg_host_rehearse_dashboard"] = "plan 84, prompt 10 : présentation testée",
-        ["rg_host_rehearse_wipers"] = "plan 84, prompt 10 : présentation testée",
-        ["rg_host_paint_rubber_fixture"] = "plan 84, prompt 10 : présentation testée",
-        ["rg_host_publish_water_fixture"] = "plan 84, prompt 10 : présentation testée",
-        ["rg_host_set_rain_override"] = "plan 84, prompt 10 : présentation testée",
     };
 
     internal static IEnumerable<(string Table, IReadOnlyDictionary<string, string> Entries)> ExceptionTables() =>
