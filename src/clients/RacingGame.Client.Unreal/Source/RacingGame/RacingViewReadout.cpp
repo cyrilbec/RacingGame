@@ -38,6 +38,10 @@ namespace
 			UE_LOG(LogRacingHost, Log, TEXT("RG_VIEW roue %d gomme %.4f kg, vapeur %.4f, eau %.4f, poussiere %.4f, debris %.4f, gerbe etrave %.3f jet %.3f kg/s, grain %.4f kg"),
 				Wheel, E.rubber_smoke_kg, E.steam_kg, E.water_spray_kg, E.soil_dust_kg, E.soil_debris_kg, Spray.bow_kg_per_s, Spray.jet_kg_per_s,
 				View->effects.styles.items[Wheel].grain_kg);
+			// Publiés par l'hôte, plus lus pour émettre (les particules viennent de rg_host_particle_spawns) : relus ici pour le contrôle « champs consommés ».
+			const rg_emission_spawn_view& Spawns = View->effects.spawns.items[Wheel];
+			UE_LOG(LogRacingHost, Log, TEXT("RG_VIEW roue %d apparitions fumee %d vapeur %d poussiere %d debris %d, ejection %.2f %.2f %.2f m/s"),
+				Wheel, Spawns.smoke, Spawns.steam, Spawns.dust, Spawns.debris, E.ejection_velocity.x, E.ejection_velocity.y, E.ejection_velocity.z);
 		}
 		UE_LOG(LogRacingHost, Log, TEXT("RG_VIEW brume %d bouffee(s), voiture emettrice de la premiere %d"), View->spray_puff_count,
 			View->spray_puff_count > 0 ? View->spray_puffs.items[0].car : -1);
@@ -59,11 +63,12 @@ namespace
 		UE_LOG(LogRacingHost, Log, TEXT("RG_VIEW divers avancement du rejeu %.2f, direction %.3f, lots FFB hors budget %d, film d'eau gains pluie %.3f ecoulement %.3f fusion %.3f, billes %d debris %d pavés %d"),
 			View->replay.stage_progress, View->inputs.steering01, View->ffb.over_budget_batches, View->surface.water_film.rain_gain,
 			View->surface.water_film.flow_gain, View->surface.water_film.merge_gain, View->scatter.marble_count, View->scatter.debris_count, View->scatter.chunk_count);
-		UE_LOG(LogRacingHost, Log, TEXT("RG_VIEW ecran %d pages, case 0 '%hs' %.2f (%d) ; emissions roue 0 surface %d ; apparitions herbe %d feuilles %d mottes %d, brume %d ; style taille %.3f herbe %.4f kg"),
+		UE_LOG(LogRacingHost, Log, TEXT("RG_VIEW ecran %d pages, case 0 '%hs' %.2f (%d) ; emissions roue 0 surface %d ; apparitions herbe %d feuilles %d mottes %d, brume %d, proue %d jet %d, flux voiture 0 %.1f %.1f %.1f ; style taille %.3f herbe %.4f kg"),
 			View->dash_screen.page_count, reinterpret_cast<const char*>(View->dash_screen.slots.items[0].text.items), View->dash_screen.slots.items[0].value,
 			View->dash_screen.slots.items[0].present, View->tyres.emissions.items[0].surface, View->effects.spawns.items[0].grass,
 			View->effects.spawns.items[0].sheets, View->effects.spawns.items[0].clods, View->effects.spray_puff_spawn,
-			View->effects.styles.items[0].size_meters, View->effects.styles.items[0].grass_grain_kg);
+			View->effects.spray_bow_spawns.items[0], View->effects.spray_jet_spawns.items[0],
+			View->spray_cars.items[0].velocity.x, View->spray_cars.items[0].velocity.y, View->spray_cars.items[0].velocity.z, View->effects.styles.items[0].size_meters, View->effects.styles.items[0].grass_grain_kg);
 	}
 
 	FAutoConsoleCommandWithWorld CmdViewReadout(TEXT("rg.ViewReadout"), TEXT("Journalise les grandeurs brutes de la vue (rapport, chrono, meteo, pneus, emissions, gerbe)."),

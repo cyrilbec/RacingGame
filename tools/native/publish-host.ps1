@@ -19,6 +19,7 @@ $expectedExports = @(
     'rg_host_set_weather_base', 'rg_host_set_rain_override', 'rg_host_force_tire_shape', 'rg_host_paint_rubber_fixture', 'rg_host_publish_water_fixture',
     'rg_host_present_free', 'rg_host_ground_height', 'rg_host_adjust_cockpit', 'rg_host_adjust_seat', 'rg_host_duplicate_profile',
     'rg_host_set_simulated_connected', 'rg_host_set_simulated_axis', 'rg_host_set_simulated_button',
+    'rg_host_particle_spawns', 'rg_host_particle_looks',
     'rg_content_describe_stage', 'rg_content_describe_vehicle', 'rg_content_free')
 
 $out = Join-Path $root 'artifacts\native\bin'

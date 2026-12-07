@@ -36,4 +36,5 @@ public static class HostBufferLimits
     public const int GroundFieldTexels = 512;
     public const int SoilRutTexels = 1024;
     public const int EventCapacity = 64;
+    public const int ParticleSpawnCapacity = 4096;
 }

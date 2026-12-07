@@ -93,17 +93,20 @@ public partial class VehicleView
     /// <summary>Verification API: presents one frame as the host publishes it (rubber smoke and soil dust particles to emit per wheel; ejection upward; <paramref name="surface"/> is a SurfaceType).</summary>
     public void PresentTireEmissions(Vector4 smokeParticles, Vector4 dustParticles, int surface)
     {
-        TyresView tyres = default;
-        EffectsView effects = default;
-        tyres.Presence = 1 << 7;
+        List<ParticleSpawnView> particles = [];
         for (int wheel = 0; wheel < 4; wheel++)
         {
-            tyres.Emissions[wheel] = new TireEmissionView { EjectionVelocity = new NVector3(0f, 2f, 0f), Surface = surface };
-            effects.Spawns[wheel].Smoke = (ushort)smokeParticles[wheel];
-            effects.Spawns[wheel].Dust = (ushort)dustParticles[wheel];
+            for (int i = 0; i < (int)smokeParticles[wheel]; i++) particles.Add(InjectedParticle(ParticleKind.Smoke, wheel, surface, (uint)i));
+            for (int i = 0; i < (int)dustParticles[wheel]; i++) particles.Add(InjectedParticle(ParticleKind.Dust, wheel, surface, (uint)i));
         }
-        _tireEmissions?.Advance(in tyres, in effects);
+        _tireEmissions?.Advance(System.Runtime.InteropServices.CollectionsMarshal.AsSpan(particles));
     }
+
+    private ParticleSpawnView InjectedParticle(ParticleKind kind, int wheel, int surface, uint seed) => new()
+    {
+        Position = new NVector3(0f, 0.3f, 0f), Velocity = new NVector3(0f, 2f, 0f), Scale = 1f, Seed = seed + 1,
+        Kind = (byte)kind, Car = 0, Wheel = (byte)wheel, Surface = (byte)surface
+    };
 
     /// <summary>Verification API: the reset of a new attempt.</summary>
     public void ResetPresentationForVerification() => ResetPresentation();

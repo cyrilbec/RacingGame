@@ -397,6 +397,7 @@ Run("frontière : champs consommés (chaque champ feuille de FrameView écrit pa
 Run("frontière : client Unreal sans règle (aucun jeton supprimé, aucun fichier de contenu lu par un script, JSON lu par les seuls fichiers admis ; Unreal, tools/unreal, tools/reference_client)", FrontiereUnrealScenarios.VerifyNoRule);
 Run("frontière : client Godot sans fichier de contenu (aucun nom de content/ hors liste admise, JSON lu par les seuls fichiers admis ; src/clients/RacingGame.Client.Godot hors jonctions de contenu)", FrontiereGodotScenarios.VerifyNoContentFile);
 Run("frontière : champs consommés (Unreal) (chaque champ feuille de FrameView lu par son chemin dans le code d'Unreal, table UnrealNotRead vide)", FrontiereUnrealScenarios.VerifyFields);
+Run("frontière : particules (rendus des deux clients alimentés par ParticleSpawns seul ; témoin EjectionVelocity détecté)", FrontiereParticulesScenarios.Verify);
 Run("frontière : aucune exception transitoire (aucune valeur de table ne contient « transitoire », aucune table PendingPlan*)", FrontiereVueCommuneScenarios.VerifyNoTransient);
 Run("l'hôte calcule : équivalence (valeurs publiées = références du plan 79, session Base+ image 400 et commandes hors image)", FrontiereClientScenarios.VerifyHostComputed);
 Run("l'hôte calcule : Godot (aucune source ne cite un membre de IPresentationServices ni un service de menu)", HoteCalculeScenarios.VerifyGodot);
@@ -438,6 +439,11 @@ Run("frontière : équivalence HUD (textes, essence, volant, pneus et bandes, m�
 Run("frontière : équivalence écrans (créneaux de l'écran de bord : temps, écart, prédit, vitesse, rapport, essence)", FrontierePresentationScenarios.Ecrans);
 Run("frontière : équivalence météo de présentation (mirage, pluie et vitesse de caméra, nuages, couverture lissée)", FrontierePresentationScenarios.MeteoPresentation);
 Run("frontière : équivalence émissions (compteurs en particules, plafonds, reliquat, styles de sol)", FrontierePresentationScenarios.Emissions);
+Run("particules : pneus (genres, nombres, enveloppes)", ParticuleScenarios.Pneus);
+Run("particules : repères Godot et Unreal", ParticuleScenarios.Reperes);
+Run("particules : gerbes (proue et jet, toutes voitures, portée)", ParticuleScenarios.Gerbes);
+Run("particules : déterminisme, capacité, reset, sans allocation", ParticuleScenarios.Etat);
+Run("particules : apparences (table de l'hôte)", ParticuleScenarios.Apparences);
 Run("frontière : équivalence caméras (plan de rejeu, poursuite, cap lissé, embarquée)", FrontierePresentationScenarios.Cameras);
 Run("frontière : équivalence scène de piste : matériaux et aspect (familles, look, passages couverts, rubans ; imola_2024, sebring, daytona)", FrontiereSceneScenarios.VerifyAppearance);
 Run("frontière : équivalence scène de piste : placement (hachages, herbe, plantes et bord de piste de Sebring)", FrontiereSceneScenarios.VerifyPlacement);
@@ -450,6 +456,7 @@ Run("vocabulaire : équivalence (anciennes valeurs retrouvées dans StageLook ; 
 Run("vocabulaire : deux clients (case Godot, HANDLERS Unreal, rg_vocab.py à jour)", VocabulaireScenarios.VerifyBothClients);
 Run("frontière : scène de véhicule : données de model.tscn pour Unreal (dimensions cibles, groupe de volant, transformations des nœuds ; valeurs en dur, chaque voiture)", FrontiereSceneVehiculeScenarios.Verify);
 Run("natif : télémétrie FFB (rg_host_copy_ffb_telemetry contre HostBuffers.FfbTelemetry)", NativeHostScenarios.VerifyFfbTelemetry);
+Run("natif : particules (rg_host_particle_spawns et rg_host_particle_looks contre HostBuffers)", NativeHostScenarios.VerifyParticles);
 Run("natif : champs au sol (kinds 2 et 3 de rg_host_copy_road_texture contre HostBuffers)", NativeHostScenarios.VerifyGroundFields);
 Run("natif : télémétrie FFB complète (rg_ffb_sample de 56 octets contre HostFfbPoint)", NativeHostScenarios.VerifyFfbTelemetryComplete);
 Run("natif : géométrie des pneus (rg_host_set_tire_points, enabled et rim_radius_meters)", NativeHostScenarios.VerifyTireGeometry);

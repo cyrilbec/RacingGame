@@ -116,6 +116,11 @@ internal partial class FfbTelemetryHud : CanvasLayer
             text.Append($"Roue {wheel}  gomme {view.Tyres.Emissions[wheel].RubberSmokeKg:0.0000} kg  vapeur {view.Tyres.Emissions[wheel].SteamKg:0.0000}  eau {view.Tyres.Emissions[wheel].WaterSprayKg:0.0000}");
             text.Append($"  poussière {view.Tyres.Emissions[wheel].SoilDustKg:0.0000}  débris {view.Tyres.Emissions[wheel].SoilDebrisKg:0.0000}");
             text.Append($"   gerbe étrave {view.SprayCars[0].Wheels[wheel].BowKgPerS:0.000} jet {view.SprayCars[0].Wheels[wheel].JetKgPerS:0.000} kg/s   grain {view.Effects.Styles[wheel].GrainKg:0.0000} kg\n");
+            ref readonly EmissionSpawnView spawned = ref view.Effects.Spawns[wheel];
+            ref readonly SoilStyleView style = ref view.Effects.Styles[wheel];
+            ref readonly TireEmissionView emitted = ref view.Tyres.Emissions[wheel];
+            text.Append($"        nombres  fumée {spawned.Smoke} vapeur {spawned.Steam} poussière {spawned.Dust} débris {spawned.Debris} herbe {spawned.Grass} nappes {spawned.Sheets} mottes {spawned.Clods} proue {view.Effects.SprayBowSpawns[wheel]} jet {view.Effects.SprayJetSpawns[wheel]} brume {view.Effects.SprayPuffSpawn} flux {view.SprayCars[0].Velocity.X:0.0} {view.SprayCars[0].Velocity.Y:0.0} {view.SprayCars[0].Velocity.Z:0.0}");
+            text.Append($"   style  motte {style.SizeMeters:0.000} brin {style.GrassGrainKg:0.0000} kg   éjection {emitted.EjectionVelocity.X:0.0} {emitted.EjectionVelocity.Y:0.0} {emitted.EjectionVelocity.Z:0.0} m/s  sol {emitted.Surface}\n");
         }
         System.Numerics.Vector3 force = view.Dynamics.Motion.SpecificForce, velocity = view.Dynamics.Motion.Velocity;
         text.Append($"Caisse  force spécifique {force.X:0.00} {force.Y:0.00} {force.Z:0.00} m/s² (valide {view.Dynamics.Motion.IsValid})   vitesse {velocity.X:0.0} {velocity.Y:0.0} {velocity.Z:0.0} m/s");

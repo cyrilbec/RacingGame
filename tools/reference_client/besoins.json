@@ -1238,6 +1238,20 @@
    "manque": null
   },
   {
+   "id": "particules.pneus",
+   "famille": "particules",
+   "fonction": "lire les particules de pneus de l'image et les apparences des genres",
+   "source": "export",
+   "lectures": [
+    "rg_host_particle_spawns",
+    "rg_host_particle_looks"
+   ],
+   "controle": "appel",
+   "partie": "sec",
+   "plan": null,
+   "manque": null
+  },
+  {
    "id": "commandes.traces",
    "famille": "commandes",
    "fonction": "récupérer traces, superposition et textures",

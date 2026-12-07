@@ -341,6 +341,38 @@ int32 URacingHostSubsystem::CopyFfbTelemetry(rg_ffb_sample* Out, int32 Capacity)
 	return FMath::Clamp(Count, 0, Capacity);
 }
 
+int32 URacingHostSubsystem::CopyParticleSpawns(TArray<rg_particle_spawn>& Out) const
+{
+	Out.Reset();
+	if (!Host || !Api.ParticleSpawns) return 0;
+	Out.SetNumUninitialized(RG_PARTICLE_SPAWN_CAPACITY);
+	const int32 Count = Api.ParticleSpawns(Host, Out.GetData(), Out.Num(), nullptr);
+	if (Count < 0)
+	{
+		Out.Reset();
+		UE_LOG(LogRacingHost, Error, TEXT("rg_host_particle_spawns a echoue (%d) : %s"), Count, *Api.GetLastError());
+		return Count;
+	}
+	Out.SetNum(FMath::Min(Count, Out.Num()), EAllowShrinking::No);
+	return Out.Num();
+}
+
+int32 URacingHostSubsystem::CopyParticleLooks(TArray<rg_particle_look>& Out) const
+{
+	Out.Reset();
+	if (!Host || !Api.ParticleLooks) return 0;
+	Out.SetNumZeroed(RG_PARTICLE_KIND_COUNT);
+	const int32 Count = Api.ParticleLooks(Host, Out.GetData(), Out.Num());
+	if (Count < 0)
+	{
+		Out.Reset();
+		UE_LOG(LogRacingHost, Error, TEXT("rg_host_particle_looks a echoue (%d) : %s"), Count, *Api.GetLastError());
+		return Count;
+	}
+	Out.SetNum(FMath::Min(Count, Out.Num()), EAllowShrinking::No);
+	return Out.Num();
+}
+
 bool URacingHostSubsystem::SetTirePoints(int32 Wheel, TConstArrayView<rg_vec3> PointsAfd, rg_tire_geometry_view& OutGeometry) const
 {
 	OutGeometry = {};

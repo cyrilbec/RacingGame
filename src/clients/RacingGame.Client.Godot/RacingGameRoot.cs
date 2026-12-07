@@ -170,7 +170,9 @@ public partial class RacingGameRoot : Node3D
         _weatherLook = look;
         _rain = new RainParticles();
         AddChild(_rain);
-        _spray = new SprayView();
+        ParticleLookView[] sprayLooks = new ParticleLookView[ParticleKinds.Count];
+        host.ParticleLooks(sprayLooks);
+        _spray = new SprayView(sprayLooks);
         AddChild(_spray);
         _skidMarks = new SkidMarkRenderer();
         AddChild(_skidMarks);
@@ -184,7 +186,6 @@ public partial class RacingGameRoot : Node3D
 
         foreach (OpponentVehicleView? opponent in _opponents)
             if (opponent is not null) AddChild(opponent);
-        _spray.Bind(car, _opponents);
 
         _camera = new ChaseCamera(host.Commands) { Name = "ChaseCamera" };
         AddChild(_camera);
@@ -317,9 +318,9 @@ public partial class RacingGameRoot : Node3D
             car.ResetPresentation();
             _spray?.Reset();
         }
-        car.Present(in _view, delta);
+        car.Present(in _view, delta, host.Buffers.ParticleSpawns);
         PresentOpponents();
-        _spray?.Present(in _view, _camera.GlobalPosition, delta);
+        _spray?.Present(in _view, host.Buffers.ParticleSpawns, _camera.GlobalPosition);
         _camera.Apply(in _view, car.GlobalTransform);
 
         ref readonly DashboardView dashboard = ref _view.Dashboard;

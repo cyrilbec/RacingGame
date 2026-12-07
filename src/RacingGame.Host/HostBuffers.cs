@@ -4,7 +4,7 @@ using System.Runtime.InteropServices;
 namespace RacingGame.Host;
 
 /// <summary>Données variables d'une image, possédées par GameHost, valables jusqu'au Tick suivant. Tableaux préalloués.</summary>
-public sealed class HostBuffers(int skidCapacity, int rubberTextureBytes, int waterTextureBytes) : IHostBuffers
+public sealed class HostBuffers(int skidCapacity, int rubberTextureBytes, int waterTextureBytes, int particleCapacity = HostBufferLimits.ParticleSpawnCapacity) : IHostBuffers
 {
     private readonly SkidPointView[] _skid = new SkidPointView[skidCapacity];
     private readonly byte[] _rubber = new byte[rubberTextureBytes];
@@ -30,6 +30,19 @@ public sealed class HostBuffers(int skidCapacity, int rubberTextureBytes, int wa
     internal void CommitFfb(int count) => _ffbCount = Math.Clamp(count, 0, _ffb.Length);
 
     public ReadOnlySpan<SkidPointView> SkidPoints => _skid.AsSpan(0, _skidCount);
+
+    private readonly ParticleSpawnView[] _particles = new ParticleSpawnView[particleCapacity];
+    private int _particleCount;
+    /// <summary>Particules de la dernière image présentée (plan 81 : rempli au prompt 04, vide pour l'instant).</summary>
+    public ReadOnlySpan<ParticleSpawnView> ParticleSpawns => _particles.AsSpan(0, _particleCount);
+    /// <summary>Particules abandonnées faute de capacité à cette image.</summary>
+    public int ParticleSpawnsDropped { get; private set; }
+    internal Span<ParticleSpawnView> ParticleWriteArea => _particles;
+    internal void CommitParticles(int count, int dropped)
+    {
+        _particleCount = Math.Clamp(count, 0, _particles.Length);
+        ParticleSpawnsDropped = Math.Max(dropped, 0);
+    }
     /// <summary>Texture de gomme prête (RGB8 : gomme RG, débris B), format dans <see cref="StageInfo.RubberTexture"/> ; vide sans état de gomme.</summary>
     public ReadOnlySpan<byte> RubberTexture => _rubber;
     /// <summary>Texture d'eau prête (R8), format dans <see cref="StageInfo.WaterTexture"/> ; vide sans eau.</summary>
