@@ -30,6 +30,8 @@ Objectif : Godot et Unreal utilisent exactement les mêmes fonctions de l'hôte,
 - Prompt 01 : libellés « frontière : champs consommés (<client>) », « frontière : dégâts lus par tous les clients », « vocabulaire : tous les clients ».
 - Prompt 02 : « frontière : couverture du contrat (<client>) » (`FrontiereCouvertureScenarios.cs`) ; tables `Derogation` par client (Unreal 22, Godot 2), format « plan 84, prompt NN : raison », lues par « aucune exception sans plan ».
 - Prompt 02 : `CsClientReader.DataEquivalents` rempli ; dérogations hors liste : Unreal `rg_content_describe_stage` → prompt 08 ; Godot `ReplayCameras` → prompt 07.
+- Prompt 03 : `WeatherLookView` en facteurs (vue 16) et `FrameView.TelemetryPanelVisible` ; exports `rg_host_set_weather_base` et `rg_host_set_telemetry_visible` supprimés (56 exports) ; constantes `CloudAmbient*`, `CloudFog*`, `CloudSkyAffect` (`RG_CLOUD_*`).
+- Prompt 03 : table `FrontiereConstantesScenarios.UnrealDerogation` (7 entrées, « plan 84, prompt 04 ») à vider au prompt 04 ; Godot lit la télémétrie dans la vue (`FfbTelemetryHud.ShowPanel`). Banc non lancé : obligatoire après modification de `RacingGame.Host`.
 - Prompt 07 : `tools/godot/render-replay.ps1` (Movie Maker + `--replay --offline-step --replay-cams`, images `frame_%06d.png`) ; `OfflineStep` et `ReplayCameras` ne sont plus des dérogations Godot ; `-Start` non pris en charge. ffmpeg absent : pas de `video.mp4`.
 - Prompt 06 : `TracksideBehaviorKind {None, PersonSway, FlagWave}` dans `TracksideModelInfo.Behavior` (clé `behavior` de `assets.json`) ; 11 constantes de présentation (17 au total) ; scripts Unreal lisent les macros via `tools/unreal/rg_constants.py`. Non exécuté côté Unreal : essai en jeu requis.
 
@@ -37,7 +39,7 @@ Objectif : Godot et Unreal utilisent exactement les mêmes fonctions de l'hôte,
 
 - [Prompt 01 — Registre des clients et preuve de lecture sans relevé](prompt-01.md) — Fait
 - [Prompt 02 — Scénario « couverture du contrat »](prompt-02.md) — Fait — dépend de 01
-- [Prompt 03 — Météo en facteurs et télémétrie tenue par l'hôte](prompt-03.md) — À faire — dépend de 02
+- [Prompt 03 — Météo en facteurs et télémétrie tenue par l'hôte](prompt-03.md) — Fait — dépend de 02
 - [Prompt 04 — Unreal : météo, télémétrie, écoute audio, relevé à l'écran](prompt-04.md) — À faire — dépend de 03 — essai en jeu
 - [Prompt 05 — Unreal : caméra libre](prompt-05.md) — À faire — dépend de 02 — essai en jeu
 - [Prompt 06 — Personnages et drapeaux : règle dans le cœur](prompt-06.md) — Fait — dépend de 01 — essai en jeu
