@@ -897,7 +897,7 @@ void ARacingCarPawn::Present(const rg_frame_view& View, float Dt)
 	Tires.Present(View.tyres, SteeringNodes);
 	Keychain.Present(View.keychain);
 	Wipers.Present(View.wipers);
-	SoftParts.Present(View, Dt, Model->GetComponentTransform());
+	SoftParts.Present(View, Model->GetComponentTransform());
 	PushHeadMotion(View.driver);
 	if (Damage) Damage->Present(View.damage);
 	Windscreen.Present(this, HostSubsystem ? HostSubsystem->GetWindscreenWater() : nullptr);
@@ -1039,7 +1039,7 @@ void ARacingCarPawn::Tick(float DeltaSeconds)
 		if (bBodyBoundsDirty && HostSubsystem->SetBodyBounds(BodyMinIso, BodyMaxIso)) bBodyBoundsDirty = false;
 		if (bAnchorsDirty && HostSubsystem->SetAnchors(Anchors)) bAnchorsDirty = false;
 		if (bKeychainContactsDirty && HostSubsystem->SetKeychainContacts(bKeychainBox ? KeychainBoxMin : nullptr, bKeychainBox ? KeychainBoxMax : nullptr,
-			bKeychainGlass ? KeychainGlassPoint : nullptr, bKeychainGlass ? KeychainGlassNormal : nullptr)) bKeychainContactsDirty = false;
+			bKeychainGlass ? KeychainGlassPoint : nullptr, bKeychainGlass ? KeychainGlassNormal : nullptr, Keychain.LoopToCenterMeters())) bKeychainContactsDirty = false;
 		if (const rg_windscreen_frame* Frame = Windscreen.PendingFrame())
 			if (HostSubsystem->SetWindscreen(*Frame)) Windscreen.FrameSent();
 		if (const rg_frame_view* View = HostSubsystem->TickHost(Step))
@@ -1078,7 +1078,7 @@ void ARacingCarPawn::Tick(float DeltaSeconds)
 	if (bBodyBoundsDirty && HostSubsystem->SetBodyBounds(BodyMinIso, BodyMaxIso)) bBodyBoundsDirty = false;
 	if (bAnchorsDirty && HostSubsystem->SetAnchors(Anchors)) bAnchorsDirty = false;
 	if (bKeychainContactsDirty && HostSubsystem->SetKeychainContacts(bKeychainBox ? KeychainBoxMin : nullptr, bKeychainBox ? KeychainBoxMax : nullptr,
-		bKeychainGlass ? KeychainGlassPoint : nullptr, bKeychainGlass ? KeychainGlassNormal : nullptr)) bKeychainContactsDirty = false;
+		bKeychainGlass ? KeychainGlassPoint : nullptr, bKeychainGlass ? KeychainGlassNormal : nullptr, Keychain.LoopToCenterMeters())) bKeychainContactsDirty = false;
 	if (const rg_windscreen_frame* Frame = Windscreen.PendingFrame())
 		if (HostSubsystem->SetWindscreen(*Frame)) Windscreen.FrameSent();
 	if (const rg_frame_view* View = HostSubsystem->TickHost(DeltaSeconds))

@@ -44,8 +44,11 @@ bool FRacingTiresKeychainTest::RunTest(const FString& Parameters)
 	rg_keychain_view View = {};
 	View.position_meters = rg_vec3{ 0.f, -0.09f, 0.f };
 	View.length_meters = 0.09f;
+	View.direction = rg_vec3{ 0.f, -1.f, 0.f };
+	View.axis_x = rg_vec3{ 1.f, 0.f, 0.f };
+	View.loop_distance_meters = 0.09f;
 	FRacingCarKeychain::FPose Pose;
-	FRacingCarKeychain::Compute(View, 100.0, 0.f, Pose);
+	FRacingCarKeychain::Compute(View, 100.0, Pose);
 	TestTrue(TEXT("peluche 9 cm sous le pivot"), Pose.Plush.GetLocation().Equals(FVector(0.0, 0.0, -9.0), 1e-3));
 	TestTrue(TEXT("sa boucle vers le haut"), Pose.Plush.TransformVectorNoScale(FVector::UpVector).Equals(FVector::UpVector, 1e-4));
 	TestTrue(TEXT("sans ecrasement"), Pose.Plush.GetScale3D().Equals(FVector::OneVector, 1e-5));
@@ -55,7 +58,7 @@ bool FRacingTiresKeychainTest::RunTest(const FString& Parameters)
 	TestNearlyEqual(TEXT("longueur d'un segment"), static_cast<float>(Pose.Segment[0].GetScale3D().Z * 100.0), 1.5f, 1e-3f);
 	// Ecrasement : 0,5 -> 1,2 en travers, 0,5 en hauteur.
 	View.squash = 0.5f;
-	FRacingCarKeychain::Compute(View, 100.0, 0.f, Pose);
+	FRacingCarKeychain::Compute(View, 100.0, Pose);
 	TestTrue(TEXT("ecrasement"), Pose.Plush.GetScale3D().Equals(FVector(1.2, 1.2, 0.5), 1e-5));
 	return true;
 }

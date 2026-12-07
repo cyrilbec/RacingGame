@@ -11,86 +11,6 @@
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
 
-namespace
-{
-	constexpr float Gravity = 9.80665f;
-	constexpr float MaxSubstepSeconds = 1.f / 240.f;
-	constexpr float MaxAcceleration = 50.f;
-
-	bool IsFiniteVector(const FVector3f& V) { return FMath::IsFinite(V.X) && FMath::IsFinite(V.Y) && FMath::IsFinite(V.Z); }
-
-	/** Écart à la force au repos, borné par axe. */
-	FVector3f Dynamic(const FVector3f& Force)
-	{
-		return FVector3f(FMath::Clamp(Force.X, -MaxAcceleration, MaxAcceleration),
-			FMath::Clamp(Force.Y - Gravity, -MaxAcceleration, MaxAcceleration), FMath::Clamp(Force.Z, -MaxAcceleration, MaxAcceleration));
-	}
-
-	/** Un pas d'oscillateur par axe, arrêté en butée (vitesse perdue). */
-	void Oscillate(FVector3f& Offset, FVector3f& Velocity, const FVector3f& Drive, const FVector3f& Omega, float Damping, float Limit, float Dt)
-	{
-		for (int32 Axis = 0; Axis < 3; ++Axis)
-		{
-			const float W = Omega[Axis];
-			Velocity[Axis] += (Drive[Axis] - W * W * Offset[Axis] - 2.f * Damping * W * Velocity[Axis]) * Dt;
-			Offset[Axis] += Velocity[Axis] * Dt;
-			const float Clamped = FMath::Clamp(Offset[Axis], -Limit, Limit);
-			if (Clamped != Offset[Axis])
-			{
-				Velocity[Axis] = 0.f;
-				Offset[Axis] = Clamped;
-			}
-		}
-	}
-}
-
-void FRacingDriverBody::Reset()
-{
-	Head = Velocity = FVector3f::ZeroVector;
-}
-
-void FRacingDriverBody::Step(float DeltaSeconds, const FVector3f& SpecificForce)
-{
-	if (!(DeltaSeconds > 0.f) || !FMath::IsFinite(DeltaSeconds)) return;
-	if (!IsFiniteVector(SpecificForce)) { Reset(); return; }
-	const FVector3f Drive = -Dynamic(SpecificForce) * 0.6f;   // la tête retarde sur la voiture
-	// Fréquences : latérale 2 Hz, verticale 3,5 Hz, longitudinale 2,5 Hz.
-	const FVector3f Omega(UE_TWO_PI * 2.f, UE_TWO_PI * 3.5f, UE_TWO_PI * 2.5f);
-	const int32 Steps = FMath::Max(1, FMath::CeilToInt(DeltaSeconds / MaxSubstepSeconds));
-	for (int32 i = 0; i < Steps; ++i) Oscillate(Head, Velocity, Drive, Omega, 0.45f, 0.12f, DeltaSeconds / Steps);
-}
-
-void FRacingWindowNet::Reset()
-{
-	Center = Velocity = PreviousDynamic = FVector3f::ZeroVector;
-	RippleM = RippleVelocity = 0.f;
-	bHasPrevious = false;
-}
-
-void FRacingWindowNet::Step(float DeltaSeconds, const FVector3f& SpecificForce)
-{
-	if (!(DeltaSeconds > 0.f) || !FMath::IsFinite(DeltaSeconds)) return;
-	if (!IsFiniteVector(SpecificForce)) { Reset(); return; }
-	const FVector3f Force = Dynamic(SpecificForce);
-	const FVector3f Drive = -Force * 0.3f;
-	const FVector3f Omega(UE_TWO_PI * 4.f, UE_TWO_PI * 6.f, UE_TWO_PI * 5.f);
-	// L'ondulation est excitée par la variation de la force (bosses, vibreurs), pas par son niveau.
-	const FVector3f Jerk = bHasPrevious ? (Force - PreviousDynamic) / DeltaSeconds : FVector3f::ZeroVector;
-	PreviousDynamic = Force;
-	bHasPrevious = true;
-	const float Excitation = FMath::Clamp(Jerk.Y * 0.6f + Jerk.X * 0.3f, -600.f, 600.f) * 0.00004f;
-	const float RippleOmega = UE_TWO_PI * 12.f;
-	const int32 Steps = FMath::Max(1, FMath::CeilToInt(DeltaSeconds / MaxSubstepSeconds));
-	const float Dt = DeltaSeconds / Steps;
-	for (int32 i = 0; i < Steps; ++i)
-	{
-		Oscillate(Center, Velocity, Drive, Omega, 0.25f, 0.02f, Dt);
-		RippleVelocity += (RippleOmega * RippleOmega * Excitation - RippleOmega * RippleOmega * RippleM
-			- 2.f * 0.10f * RippleOmega * RippleVelocity) * Dt;
-		RippleM = FMath::Clamp(RippleM + RippleVelocity * Dt, -0.006f, 0.006f);
-	}
-}
-
 void FRacingCarSoftParts::Create(UObject* Outer, USceneComponent* Root, bool bNet, double Factor,
 	TArray<TObjectPtr<UMaterialInstanceDynamic>>& Body, TArray<TObjectPtr<UMaterialInstanceDynamic>>& Cabin)
 {
@@ -146,23 +66,21 @@ void FRacingCarSoftParts::Create(UObject* Outer, USceneComponent* Root, bool bNe
 	UE_LOG(LogRacingHost, Log, TEXT("RG_CAR %s : %d emplacement(s) deformable(s), %d rigide(s)"), What, Pieces.Num(), Rigid);
 }
 
-void FRacingCarSoftParts::Present(const rg_frame_view& View, float Dt, const FTransform& Model)
+void FRacingCarSoftParts::Present(const rg_frame_view& View, const FTransform& Model)
 {
-	if (View.dynamics.motion.is_valid)
-	{
-		const float Step = FMath::Clamp(Dt, 0.f, 0.1f);
-		NetMotion.Step(Step, ForceInModel(View.dynamics.motion.specific_force));
-	}
-	// Torse : déplacement publié par l'hôte (ISO m : x avant, y gauche, z haut), déjà multiplié par l'intensité réglée ; le filet reste local.
+	// Torse : ISO m (x avant, y gauche, z haut), déjà multiplié par l'intensité réglée. Filet : axes du modèle Godot, m.
 	const rg_vec3& Torso = View.driver.torso_offset_meters;
 	TorsoIso = FVector3f(Torso.x, Torso.y, Torso.z);
+	const rg_window_net_view& Published = View.window_net;
+	NetCenter = FVector3f(Published.center_offset_meters.x, Published.center_offset_meters.y, Published.center_offset_meters.z);
+	NetRipple = Published.ripple_meters;
 	Push(Model);
 }
 
 void FRacingCarSoftParts::Reset(const FTransform& Model)
 {
-	TorsoIso = FVector3f::ZeroVector;
-	NetMotion.Reset();
+	TorsoIso = NetCenter = FVector3f::ZeroVector;
+	NetRipple = 0.f;
 	Push(Model);
 }
 
@@ -173,8 +91,8 @@ void FRacingCarSoftParts::Push(const FTransform& Model)
 	if (!TorsoIso.ContainsNaN())
 		HarnessWorld = Model.TransformVectorNoScale(FVector(TorsoIso.X, -TorsoIso.Y, TorsoIso.Z) * 100.0);
 	else HarnessWorld = FVector::ZeroVector;
-	NetWorld = ToWorld(NetMotion.CenterOffset());
-	const FVector Ripple = ToWorld(FVector3f(NetMotion.Ripple(), 0.f, 0.f));   // en travers du filet (X du modèle)
+	NetWorld = ToWorld(NetCenter);
+	const FVector Ripple = ToWorld(FVector3f(NetRipple, 0.f, 0.f));   // en travers du filet (X du modèle)
 	for (const TWeakObjectPtr<UMaterialInstanceDynamic>& Piece : Harness)
 		if (Piece.IsValid()) Piece->SetVectorParameterValue(TEXT("SoftOffset"), FLinearColor(HarnessWorld));
 	for (const TWeakObjectPtr<UMaterialInstanceDynamic>& Piece : Net)
@@ -194,22 +112,14 @@ namespace
 	constexpr double PlushWorldCmPerMeter = 100.0;   // maillages de la peluche importés en cm : 1 m vaut 100 unités
 }
 
-void FRacingCarKeychain::Compute(const rg_keychain_view& View, double CmPerMeter, float LoopToCenterM, FPose& Out)
+void FRacingCarKeychain::Compute(const rg_keychain_view& View, double CmPerMeter, FPose& Out)
 {
-	// Mêmes étapes que VehicleKeychain.Present (Godot), en mètres dans les axes du modèle Godot.
-	const FVector Position(View.position_meters.x, View.position_meters.y, View.position_meters.z);
-	const double Distance = Position.Size();
-	const FVector N = Distance > 1e-6 ? Position / Distance : FVector(0.0, -1.0, 0.0);
-	const double StringLength = FMath::Max(Distance - LoopToCenterM, 1e-4);
+	// Mêmes étapes que VehicleKeychain (Godot), en mètres dans les axes du modèle Godot : direction, axe X et longueur de ficelle publiés.
+	const FVector N(View.direction.x, View.direction.y, View.direction.z);
+	const double StringLength = View.loop_distance_meters;
 	const FVector Loop = N * StringLength;
-	const double Slack = View.length_meters > 0.f ? FMath::Clamp(1.0 - Distance / View.length_meters, 0.0, 1.0) : 0.0;
-
-	// Repère de torsion de KeychainPendulumDynamics.TwistFrame, tourné autour de la ficelle par la torsion publiée.
-	const FVector Reference = FMath::Abs(N.X) > 0.9 ? FVector(0.0, 0.0, 1.0) : FVector(1.0, 0.0, 0.0);
-	const FVector E1 = (Reference - (Reference | N) * N).GetSafeNormal();
-	const double Twist = View.twist_rad, Cos = FMath::Cos(Twist), Sin = FMath::Sin(Twist);
 	const FVector Up = -N;
-	FVector X = E1 * Cos + (N ^ E1) * Sin + N * ((N | E1) * (1.0 - Cos));
+	FVector X(View.axis_x.x, View.axis_x.y, View.axis_x.z);
 	const FVector Z = (X ^ Up).GetSafeNormal();
 	X = (Up ^ Z).GetSafeNormal();
 
@@ -222,7 +132,7 @@ void FRacingCarKeychain::Compute(const rg_keychain_view& View, double CmPerMeter
 
 	// Ficelle : courbe quadratique qui s'affaisse sur le côté en proportion du mou, tracée par segments droits (cylindre de 100 cm de haut, 50 cm de rayon).
 	const FVector Side = (N ^ FVector(1.0, 0.0, 0.0)).SizeSquared() > 1e-6 ? (N ^ FVector(1.0, 0.0, 0.0)).GetSafeNormal() : FVector(0.0, 0.0, -1.0);
-	const FVector Sag = Side * (0.35 * Slack * StringLength);
+	const FVector Sag = Side * (0.35 * View.slackness * StringLength);
 	FVector Previous = FVector::ZeroVector;
 	for (int32 i = 0; i < StringSegments; ++i)
 	{
@@ -303,13 +213,14 @@ bool FRacingCarKeychain::Create(UObject* Outer, USceneComponent* Model, const FS
 void FRacingCarKeychain::Present(const rg_keychain_view& View)
 {
 	if (!PlushNode.IsValid()) return;
+	// Rien à poser sans peluche chez l'hôte (longueur nulle) ou avec un état non fini.
 	const bool bPublished = View.length_meters > 0.f && FMath::IsFinite(View.position_meters.x) && FMath::IsFinite(View.position_meters.y)
-		&& FMath::IsFinite(View.position_meters.z);
+		&& FMath::IsFinite(View.position_meters.z) && FMath::IsFinite(View.twist_rad);
 	PlushNode->SetVisibility(bPublished, true);
 	for (const TWeakObjectPtr<UStaticMeshComponent>& Segment : Segments)
 		if (Segment.IsValid()) Segment->SetVisibility(bPublished);
 	if (!bPublished) return;
-	Compute(View, CmPerMeter, LoopToCenterM < View.length_meters * 0.8f ? LoopToCenterM : 0.f, Last);
+	Compute(View, CmPerMeter, Last);
 	FTransform PlushPlaced = Last.Plush;
 	PlushPlaced.AddToTranslation(PivotCm);
 	PlushNode->SetRelativeTransform(PlushPlaced);

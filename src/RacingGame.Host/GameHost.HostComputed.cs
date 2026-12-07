@@ -5,7 +5,8 @@ namespace RacingGame.Host;
 // Commandes déclarées au prompt 02 du plan 79 (contrat-champs.md), remplies par les lots 06 à 09 : d'ici là elles refusent.
 public sealed partial class GameHost
 {
-    public SoftPartsView SettleSoftParts(Vector3 force, float seconds) => throw NotYet("rg_host_settle_soft_parts");
+    public SoftPartsView SettleSoftParts(Vector3 force, float seconds) =>
+        DriverPublisher.Settle(force, seconds, _coordinates, _userSettings?.ViewMotionPercent ?? 100f);
 
     public DashboardScreenView RehearseDashboard(in DashboardRehearsalCommand command) => throw NotYet("rg_host_rehearse_dashboard");
 

@@ -1,7 +1,5 @@
-using RacingGame.Client.Godot.Assembly;
 using RacingGame.Host;
 using Godot;
-using RacingGame.Host.Presentation;
 using NVector3 = System.Numerics.Vector3;
 
 namespace RacingGame.Client.Godot.Vehicle;
@@ -9,9 +7,11 @@ namespace RacingGame.Client.Godot.Vehicle;
 /// <summary>
 /// Plush hung by a string from the interior mirror. The model's `Keychain` marker is the attachment point (under the stem of the
 /// central mirror, from the bounds of its mesh); vehicle.json gives the plush GLB (`visual.keychain.model`, origin at its
-/// loop) and the meshes the contact volumes come from (`visual.nodes.centerMirror` and `windshield`). the host moves it (<c>FrameView.Keychain</c>, from the contact volumes this class measures on the model); this class only draws the result: a thin string
-/// (slightly curved when slack) and the plush turned along the string, twisted and squashed by contacts. It is purely visual
-/// and stays on layer 1, so the mirror cameras (which hide layer 2) still see it.
+/// loop) and the meshes the contact volumes come from (`visual.nodes.centerMirror` and `windshield`). The host moves it
+/// (<c>FrameView.Keychain</c>, from the contact volumes and the loop-to-centre distance this class measures on the model); this class
+/// only draws the result: a thin string (slightly curved when slack) and the plush turned along the string, twisted and squashed by
+/// contacts. It is hidden until the host publishes it. It is purely visual and stays on layer 1, so the mirror cameras (which hide
+/// layer 2) still see it.
 /// </summary>
 internal sealed class VehicleKeychain : IVehicleVisualExtension
 {
@@ -21,23 +21,18 @@ internal sealed class VehicleKeychain : IVehicleVisualExtension
     private readonly Node3D _root = new() { Name = "KeychainRoot" };
     private readonly Node3D _plush;
     private readonly Node3D[] _segments = new Node3D[StringSegments];
-    private readonly float _loopToCenterMeters;
 
-    /// <summary>Contact volumes (mirror box, windshield plane) relative to the pivot, in model axes: sent to the host with the anchors.</summary>
+    /// <summary>Contact volumes (mirror box, windshield plane) relative to the pivot, in model axes, and loop-to-centre distance of the plush: sent to the host with the anchors.</summary>
     public KeychainContactsCommand Contacts { get; }
 
-    private NVector3 _position = -NVector3.UnitY;
-    private float _twist, _squash, _length;
-
-    private VehicleKeychain(KeychainContactsCommand contacts, Node3D plush, float loopToCenter)
+    private VehicleKeychain(KeychainContactsCommand contacts, Node3D plush)
     {
         Contacts = contacts;
         _plush = plush;
-        _loopToCenterMeters = loopToCenter;
     }
 
     /// <summary>Null when the model has no marker, <paramref name="modelPath"/> (res://) is not declared, or the plush model cannot be loaded.</summary>
-    public static VehicleKeychain? Create(Node3D model, KeychainPendulumSettings settings, string? modelPath, string? mirrorPath, string? windshieldPath)
+    public static VehicleKeychain? Create(Node3D model, string? modelPath, string? mirrorPath, string? windshieldPath)
     {
         if (modelPath is null || model.FindChild("Keychain", true, false) is not Node3D marker)
             return null;
@@ -93,9 +88,8 @@ internal sealed class VehicleKeychain : IVehicleVisualExtension
             first = false;
         }
         if (!first) loopToCenter = MathF.Max(0f, -plushBounds.GetCenter().Y);
-        if (loopToCenter >= settings.LengthMeters * 0.8f) loopToCenter = 0f;
 
-        VehicleKeychain keychain = new(new KeychainContactsCommand(boxMin, boxMax, glassPoint, glassNormal), plush, loopToCenter);
+        VehicleKeychain keychain = new(new KeychainContactsCommand(boxMin, boxMax, glassPoint, glassNormal, loopToCenter), plush);
         model.AddChild(keychain._root);
         keychain._root.Position = pivot;
         keychain._root.AddChild(plush);
@@ -114,8 +108,7 @@ internal sealed class VehicleKeychain : IVehicleVisualExtension
             keychain._segments[i] = segment;
             keychain._root.AddChild(segment);
         }
-        keychain._length = settings.LengthMeters;
-        keychain.Present();
+        keychain._root.Visible = false;
         return keychain;
     }
 
@@ -126,41 +119,32 @@ internal sealed class VehicleKeychain : IVehicleVisualExtension
     void IVehicleVisualExtension.Present(in VehiclePresentContext context)
     {
         ref readonly KeychainView published = ref context.View.Keychain;
-        _position = published.PositionMeters;
-        _twist = published.TwistRad;
-        _squash = published.Squash;
-        if (published.LengthMeters > 0f) _length = published.LengthMeters;
-        Present();
+        // Nothing to place without a plush in the host (zero length) or with a state that is not finite.
+        bool valid = published.LengthMeters > 0f && ToGodot(published.PositionMeters).IsFinite() && float.IsFinite(published.TwistRad);
+        _root.Visible = valid;
+        if (valid) Place(in published);
     }
 
-    public void Reset()
-    {
-        _position = -NVector3.UnitY * _length;
-        _twist = _squash = 0f;
-        Present();
-    }
+    public void Reset() => _root.Visible = false;
 
-    /// <summary>Places the string and the plush from the current state of the host.</summary>
-    public void Present()
+    /// <summary>Places the string and the plush from the state published by the host.</summary>
+    private void Place(in KeychainView published)
     {
-        float distance = _position.Length();
-        Vector3 n = ToGodot(distance > 1e-6f ? _position / distance : -NVector3.UnitY);
-        float stringLength = MathF.Max(distance - _loopToCenterMeters, 1e-4f);
+        Vector3 n = ToGodot(published.Direction);
+        float stringLength = published.LoopDistanceMeters;
         Vector3 loop = n * stringLength;
-        float slack = _length > 0f ? Math.Clamp(1f - distance / _length, 0f, 1f) : 0f;
 
-        // Plush: its up axis (the loop) points to the pivot, turned about the string by the twist, squashed by contacts.
-        (NVector3 e1, _) = ClientHost.Presentation.KeychainTwistFrame(ToNumerics(n));
+        // Plush: its up axis (the loop) points to the pivot, its X axis carries the twist, squashed by contacts.
         Vector3 up = -n;
-        Vector3 x = new Basis(n, _twist) * ToGodot(e1);
+        Vector3 x = ToGodot(published.AxisX);
         Vector3 z = x.Cross(up).Normalized();
         x = up.Cross(z).Normalized();
-        float squash = _squash;
+        float squash = published.Squash;
         Basis orientation = new Basis(x, up, z) * Basis.FromScale(new Vector3(1f + 0.4f * squash, 1f - squash, 1f + 0.4f * squash));
         _plush.Transform = new Transform3D(orientation, loop);
 
         // String: a quadratic curve that sags sideways in proportion to the slack, drawn with short straight pieces.
-        Vector3 sag = (n.Cross(Vector3.Right).LengthSquared() > 1e-6f ? n.Cross(Vector3.Right).Normalized() : Vector3.Forward) * (0.35f * slack * stringLength);
+        Vector3 sag = (n.Cross(Vector3.Right).LengthSquared() > 1e-6f ? n.Cross(Vector3.Right).Normalized() : Vector3.Forward) * (0.35f * published.Slackness * stringLength);
         Vector3 previous = Vector3.Zero;
         for (int i = 0; i < StringSegments; i++)
         {

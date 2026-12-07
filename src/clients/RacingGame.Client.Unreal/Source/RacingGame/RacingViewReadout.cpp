@@ -42,9 +42,10 @@ namespace
 		UE_LOG(LogRacingHost, Log, TEXT("RG_VIEW brume %d bouffee(s), voiture emettrice de la premiere %d"), View->spray_puff_count,
 			View->spray_puff_count > 0 ? View->spray_puffs.items[0].car : -1);
 		// Autres grandeurs brutes de la vue (aucune règle : valeurs publiées par l'hôte, lues telles quelles) : le contrôle « champs consommés (Unreal) » les exige lues.
-		UE_LOG(LogRacingHost, Log, TEXT("RG_VIEW dynamique regime %.0f tr/min, postcombustion %d, feu stop %d, vitesse caisse %.2f %.2f %.2f m/s, braquage roue 0 %.3f rad"),
+		UE_LOG(LogRacingHost, Log, TEXT("RG_VIEW dynamique regime %.0f tr/min, postcombustion %d, feu stop %d, vitesse caisse %.2f %.2f %.2f m/s, force specifique %.2f %.2f %.2f m/s2 (valide %d), braquage roue 0 %.3f rad"),
 			View->dynamics.engine_rpm, View->dynamics.backfire_active, View->dynamics.brake_light_on,
-			View->dynamics.motion.velocity.x, View->dynamics.motion.velocity.y, View->dynamics.motion.velocity.z, View->wheels.items[0].steer_radians);
+			View->dynamics.motion.velocity.x, View->dynamics.motion.velocity.y, View->dynamics.motion.velocity.z,
+			View->dynamics.motion.specific_force.x, View->dynamics.motion.specific_force.y, View->dynamics.motion.specific_force.z, View->dynamics.motion.is_valid, View->wheels.items[0].steer_radians);
 		UE_LOG(LogRacingHost, Log, TEXT("RG_VIEW camera libre vol %d, distance %.2f m, elevation %.1f deg, pivot %.2f %.2f %.2f ; retroviseur 0 personnalise %d, mouvement de vue %.0f %%"),
 			View->camera.free_flying, View->camera.free_distance_meters, View->camera.free_elevation_degrees,
 			View->camera.free_pivot.x, View->camera.free_pivot.y, View->camera.free_pivot.z, View->view.mirrors.items[0].custom, View->view.view_motion_percent);

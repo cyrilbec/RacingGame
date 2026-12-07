@@ -169,16 +169,16 @@ public partial class VehicleView
             _keychain.Free();
             _keychain = null;
         }
-        _keychainSettings = enabled ? _keychainSettings ?? new KeychainPendulumSettings() : null;
-        CreateKeychain();
+        _keychainEnabled = enabled;
+        BuildKeychain();
     }
 
     /// <summary>Contact volumes of the plush measured on the model, sent to the host with the anchors; null without a plush.</summary>
     internal RacingGame.Host.KeychainContactsCommand? KeychainContacts => _keychain?.Contacts;
 
-    private void CreateKeychain() =>
-        _keychain = Register(_keychainSettings is { } settings
-            ? VehicleKeychain.Create(_model, settings, _keychainModelPath, _visualNodes?.CenterMirror, _visualNodes?.Windshield)
+    private void BuildKeychain() =>
+        _keychain = Register(_keychainEnabled
+            ? VehicleKeychain.Create(_model, _keychainModelPath, _visualNodes?.CenterMirror, _visualNodes?.Windshield)
             : null);
 
     /// <summary>Adds an effect to the list driven by <see cref="Present"/>; null (the model lacks what it needs) is ignored.</summary>
@@ -191,10 +191,10 @@ public partial class VehicleView
     /// <summary>Verification API: false when the model has no window net.</summary>
     public bool HasWindowNet() => _windowNet is not null;
 
-    /// <summary>Settles the driver's head under a constant specific force (model axes: X right, Y up, Z back); returns its offset, scaled by the user intensity.</summary>
+    /// <summary>Verification API: the host settles the driver under a constant specific force (model axes: X right, Y up, Z back); shows it on the harness and returns the head offset, scaled by the user intensity.</summary>
     public Vector3 ForceDriver(Vector3 specificForce, double seconds)
     {
-        _driverMotion.Force(ToNumerics(specificForce), seconds, ViewMotionScale);
+        if (_settleSoftParts is { } settle) _driverMotion.Show(settle(ToNumerics(specificForce), (float)seconds).Driver);
         return HeadOffset;
     }
 

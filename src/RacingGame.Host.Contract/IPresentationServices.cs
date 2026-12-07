@@ -3,40 +3,6 @@ using RacingGame.Host.Presentation;
 
 namespace RacingGame.Host;
 
-public interface IKeychainDynamics
-{
-    IReadOnlyList<KeychainPlane> Planes { get; }
-    IReadOnlyList<KeychainBox> Boxes { get; }
-    Vector3 PositionMeters { get; }
-    Vector3 VelocityMps { get; }
-    float TwistRad { get; }
-    float DistanceMeters { get; }
-    Vector3 Direction { get; }
-    float Slackness { get; }
-    bool IsTaut { get; }
-    float Squash { get; }
-    float LengthMeters { get; }
-    void Reset();
-    void Step(float dt, Vector3 specificForce);
-}
-
-public interface IDriverBodyDynamics
-{
-    Vector3 HeadOffsetMeters { get; }
-    Vector3 HeadAnglesRad { get; }
-    Vector3 TorsoOffsetMeters { get; }
-    void Reset();
-    void Step(float deltaSeconds, Vector3 specificForceMps2);
-}
-
-public interface IWindowNetDynamics
-{
-    Vector3 CenterOffsetMeters { get; }
-    float Ripple { get; }
-    void Reset();
-    void Step(float deltaSeconds, Vector3 specificForceMps2);
-}
-
 /// <summary>Gouttes du pare-brise d'une eau simulée par le client (vues par <c>ReadOnlySpan</c>).</summary>
 public interface IWindscreenDrops
 {
@@ -89,11 +55,6 @@ public interface IWiperRehearsal
 /// </summary>
 public interface IPresentationServices
 {
-    IKeychainDynamics CreateKeychain(KeychainPendulumSettings? settings, IReadOnlyList<KeychainPlane>? planes, IReadOnlyList<KeychainBox>? boxes);
-    /// <summary>Base du repère de torsion d'une direction de chaîne (tirée de <c>KeychainPendulumDynamics.TwistFrame</c>).</summary>
-    (Vector3 E1, Vector3 E2) KeychainTwistFrame(Vector3 direction);
-    IDriverBodyDynamics CreateDriverBody();
-    IWindowNetDynamics CreateWindowNet();
     IWindscreenWater CreateWindscreenWater(WindscreenWaterSpecs specs, int bladeCount, WindscreenGlass glass, WindscreenDropSpecs dropSpecs);
     IDashboardLights CreateDashboardLights(DashboardLightsConfiguration configuration);
     IDashboardRehearsal CreateDashboardRehearsal(DashboardDisplayInfo? display, float idleRpm, float redlineRpm, float waterAlarmC, float oilAlarmC,

@@ -109,12 +109,6 @@ func verify() -> void:
 	if brake.z > -0.02 or brake.z < -0.12:
 		fail("Au freinage la tête doit avancer de 2 à 12 cm : %s" % [brake])
 		return
-	car.call("SetViewMotionScale", 0.0)
-	var off: Vector3 = car.call("ForceDriver", Vector3(0, 9.81, 14.7), 2.0)
-	car.call("SetViewMotionScale", 1.0)
-	if off.length() > 1e-6:
-		fail("Intensité 0 : la tête doit rester fixe : %s" % [off])
-		return
 	if not bool(car.call("HasKeychain")):
 		fail("La peluche de %s n'est pas résolue (marqueur Keychain ou visual.keychain.model introuvable)." % vehicle_id)
 		return

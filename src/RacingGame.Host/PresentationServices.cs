@@ -6,15 +6,6 @@ namespace RacingGame.Host;
 /// <summary>Services de présentation : fabrique des objets de logique et fonctions pures de l'hôte, sans état partagé.</summary>
 internal sealed class PresentationServices : IPresentationServices
 {
-    public IKeychainDynamics CreateKeychain(KeychainPendulumSettings? settings, IReadOnlyList<KeychainPlane>? planes, IReadOnlyList<KeychainBox>? boxes) =>
-        new KeychainPendulumDynamics(settings, planes, boxes);
-
-    public (Vector3 E1, Vector3 E2) KeychainTwistFrame(Vector3 direction) => KeychainPendulumDynamics.TwistFrame(direction);
-
-    public IDriverBodyDynamics CreateDriverBody() => new DriverBodyDynamics();
-
-    public IWindowNetDynamics CreateWindowNet() => new WindowNetDynamics();
-
     public IWindscreenWater CreateWindscreenWater(WindscreenWaterSpecs specs, int bladeCount, WindscreenGlass glass, WindscreenDropSpecs dropSpecs) =>
         new WindscreenWater(specs, bladeCount, glass, dropSpecs);
 

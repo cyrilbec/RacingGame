@@ -34,7 +34,7 @@ public sealed record WindowNetSettings
 /// +Z backwards. The net's edges are fixed to the frame; <see cref="CenterOffsetMeters"/> is how far its middle has moved,
 /// and <see cref="Ripple"/> the amplitude of a travelling wave (m) excited by bumps and by changes of acceleration.
 /// </summary>
-public sealed class WindowNetDynamics(WindowNetSettings? settings = null) : IWindowNetDynamics
+public sealed class WindowNetDynamics(WindowNetSettings? settings = null)
 {
     private const float MaxSubstepSeconds = 1f / 240f;
 

@@ -30,7 +30,7 @@ public partial class VehicleView : Node3D
     private WindscreenRain? _windscreen;
     private VehicleWindowNet? _windowNet;
     private VehicleKeychain? _keychain;
-    private KeychainPendulumSettings? _keychainSettings;
+    private bool _keychainEnabled;
     private string? _keychainModelPath;
     private VisualNodesInfo? _visualNodes;
     private WipersInfo? _wipersConfiguration;
@@ -41,6 +41,7 @@ public partial class VehicleView : Node3D
     private string? _packageDirectory;
     private VehicleTireDeformation? _tireDeformation;
     private TireHostLink? _tireHost;
+    private Func<NVector3, float, SoftPartsView>? _settleSoftParts;
     private VehicleTireEmissions? _tireEmissions;
     private readonly VehicleDriverMotion _driverMotion = new();
     // Visual effects driven by the presented frame; see IVehicleVisualExtension. The typed fields above keep a handle
@@ -133,6 +134,9 @@ public partial class VehicleView : Node3D
     /// <summary>Link to the host for the tire deformation (measured geometry, shape imposed by the verification tools). Call before <see cref="SetModel"/>.</summary>
     internal void ConfigureTireHost(TireHostLink? host) => _tireHost = host;
 
+    /// <summary>Host command that settles the driver's body for the verification tools (<c>IGameSession.SettleSoftParts</c>).</summary>
+    internal void ConfigureSoftParts(Func<NVector3, float, SoftPartsView>? settle) => _settleSoftParts = settle;
+
     internal void ConfigureVisual(VehicleVisualInfo visual, string packageDirectory, Func<WiperGeometry, IWiperRehearsal?>? wiperRehearsal = null)
     {
         _visualNodes = visual.Nodes;
@@ -145,13 +149,7 @@ public partial class VehicleView : Node3D
         _centerMirrorAim = (visual.CenterMirror.YawDegrees, visual.CenterMirror.PitchDegrees);
         _tireDeformationConfiguration = visual.TireDeformation;
         KeychainInfo? keychain = visual.Keychain;
-        _keychainSettings = keychain is null ? null : new KeychainPendulumSettings
-        {
-            LengthMeters = keychain.LengthMeters, MassKg = keychain.MassKg, DampingNsPerM = keychain.DampingNsPerM,
-            StringRestitution = keychain.StringRestitution, TwistPeriodSeconds = keychain.TwistPeriodSeconds,
-            TwistDampingRatio = keychain.TwistDampingRatio, ContactStiffnessNPerM = keychain.ContactStiffnessNPerM,
-            ContactDampingNsPerM = keychain.ContactDampingNsPerM
-        };
+        _keychainEnabled = keychain is not null;
         _keychainModelPath = keychain is null ? null : packageDirectory.PathJoin(keychain.Model);
     }
 
@@ -255,7 +253,7 @@ public partial class VehicleView : Node3D
         _windscreen = Register(WindscreenRain.Create(_model, _visualNodes?.Windshield, _wiper));
         _driverMotion.Harness = VehicleHarness.Create(_model, _visualNodes?.Harness);
         _windowNet = Register(VehicleWindowNet.Create(_model, _visualNodes?.WindowNet));
-        CreateKeychain();
+        BuildKeychain();
         Register(VehicleDamageVisualizer.Create(_model, _info.Visual.DamageZoneNames));
         if (_packageDirectory is not null && VehiclePackageLoader.SurfaceSettings(_info.Scene) is var (surfaceRoles, surfacePaint))
         {

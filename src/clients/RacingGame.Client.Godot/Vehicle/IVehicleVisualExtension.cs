@@ -12,15 +12,6 @@ internal readonly struct VehicleMotion(NVector3 specificForce, NVector3 velocity
     public NVector3 Velocity { get; } = velocity;
     /// <summary>True once two states have been seen: the acceleration is then meaningful.</summary>
     public bool IsValid { get; } = isValid;
-    /// <summary>The specific force in the model axes (X right, Y up, Z back), the input of the visual dynamics.</summary>
-    public NVector3 SpecificForceInModel
-    {
-        get
-        {
-            Vector3 model = CoordinateConverter.ToGodotPosition(SpecificForce);
-            return new NVector3(model.X, model.Y, model.Z);
-        }
-    }
 }
 
 /// <summary>What a visual extension reads at each presentation step. A ref struct: nothing is copied, nothing is allocated.</summary>

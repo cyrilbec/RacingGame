@@ -353,10 +353,10 @@ bool URacingHostSubsystem::SetTireGeometry(int32 Wheel, float OuterRadiusM, floa
 	return true;
 }
 
-bool URacingHostSubsystem::SetKeychainContacts(const float* BoxMin, const float* BoxMax, const float* GlassPoint, const float* GlassNormal) const
+bool URacingHostSubsystem::SetKeychainContacts(const float* BoxMin, const float* BoxMax, const float* GlassPoint, const float* GlassNormal, float LoopToCenterM) const
 {
 	if (!Host || !Api.SetKeychainContacts) return false;
-	const int32 Rc = Api.SetKeychainContacts(Host, BoxMin, BoxMax, GlassPoint, GlassNormal, 0.f);   // boucle-centre : plan 79, lot 06
+	const int32 Rc = Api.SetKeychainContacts(Host, BoxMin, BoxMax, GlassPoint, GlassNormal, LoopToCenterM);
 	if (Rc < 0)
 	{
 		UE_LOG(LogRacingHost, Error, TEXT("rg_host_set_keychain_contacts a echoue (%d) : %s"), Rc, *Api.GetLastError());
