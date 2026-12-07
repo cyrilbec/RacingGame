@@ -1,3 +1,4 @@
+#include "RacingGameStrict.h"
 #include "RacingRoadComposite.h"
 
 namespace

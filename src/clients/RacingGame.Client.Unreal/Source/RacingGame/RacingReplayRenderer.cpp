@@ -1,3 +1,4 @@
+#include "RacingGameStrict.h"
 #include "RacingReplayRenderer.h"
 #include "RacingCarPawn.h"
 #include "RacingEnvironment.h"
@@ -316,6 +317,7 @@ void ARacingReplayRenderer::Tick(float DeltaSeconds)
 		else if (++Counter > MaxWaitFileFrames) Fail(TEXT("PNG non ecrit"));
 		break;
 	}
+	case EStage::WaitHost: case EStage::Done: break;
 	default: break;
 	}
 }

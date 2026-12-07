@@ -1,3 +1,4 @@
+#include "../RacingGameStrict.h"
 #include "Misc/AutomationTest.h"
 #include "../RacingHostSubsystem.h"
 #include "HostTestSettings.h"

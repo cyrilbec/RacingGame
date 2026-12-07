@@ -1,3 +1,4 @@
+#include "RacingGameStrict.h"
 #include "RacingOpponentPawn.h"
 #include "RacingCarModel.h"
 #include "RacingHostSubsystem.h"

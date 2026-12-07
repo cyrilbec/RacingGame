@@ -1,3 +1,4 @@
+#include "RacingGameStrict.h"
 #include "RacingCarWipers.h"
 #include "RacingHostSettings.h"
 #include "Components/StaticMeshComponent.h"

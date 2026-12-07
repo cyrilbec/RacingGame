@@ -1,3 +1,4 @@
+#include "RacingGameStrict.h"
 #include "RacingDashboardScreen.h"
 #include "CanvasItem.h"
 #include "Engine/Canvas.h"

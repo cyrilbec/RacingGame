@@ -1,3 +1,4 @@
+#include "RacingGameStrict.h"
 #include "RacingKeyboard.h"
 
 #include "Windows/AllowWindowsPlatformTypes.h"

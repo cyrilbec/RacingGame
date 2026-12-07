@@ -1,3 +1,4 @@
+#include "RacingGameStrict.h"
 #include "RacingCarSurface.h"
 
 float FRacingCarSurfaceState::DirtLevel() const

@@ -1,3 +1,4 @@
+#include "RacingGameStrict.h"
 #include "RacingEnvironment.h"
 #include "RacingHostSubsystem.h"
 #include "Components/DirectionalLightComponent.h"

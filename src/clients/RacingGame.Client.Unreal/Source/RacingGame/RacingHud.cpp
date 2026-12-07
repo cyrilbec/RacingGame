@@ -1,3 +1,4 @@
+#include "RacingGameStrict.h"
 #include "RacingHud.h"
 #include "Engine/Canvas.h"
 #include "Engine/Engine.h"
@@ -233,6 +234,7 @@ namespace
 			{
 			case EHubView::Rear: return FVector2D(Origin.X - A.Y * Scale, Origin.Y - A.Z * Scale);
 			case EHubView::Top: return FVector2D(Origin.X - A.Y * Scale, Origin.Y - A.X * Scale);
+			case EHubView::Side:
 			default: return FVector2D(Origin.X + A.X * Scale, Origin.Y - A.Z * Scale);
 			}
 		}

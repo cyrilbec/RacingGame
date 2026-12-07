@@ -1,3 +1,4 @@
+#include "RacingGameStrict.h"
 #include "RacingCarWaterFilm.h"
 #include "RacingHostSettings.h"
 #include "Engine/TextureRenderTarget2D.h"

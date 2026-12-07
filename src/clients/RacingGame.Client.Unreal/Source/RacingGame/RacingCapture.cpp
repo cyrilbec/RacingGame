@@ -1,3 +1,4 @@
+#include "RacingGameStrict.h"
 #include "RacingCapture.h"
 #include "RacingSpray.h"
 #include "RacingTireEmissions.h"
@@ -394,6 +395,7 @@ void ARacingCaptureDirector::Tick(float DeltaSeconds)
 		}
 		break;
 	}
+	case EStage::Done: break;
 	default: break;
 	}
 }

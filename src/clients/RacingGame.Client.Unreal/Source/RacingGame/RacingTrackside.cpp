@@ -1,3 +1,4 @@
+#include "RacingGameStrict.h"
 #include "RacingTrackside.h"
 #include "Components/HierarchicalInstancedStaticMeshComponent.h"
 #include "Components/SceneComponent.h"

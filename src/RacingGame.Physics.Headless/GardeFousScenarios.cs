@@ -198,9 +198,66 @@ internal static class GardeFousScenarios
 
     /// <summary>
     /// G7 : violations d'un dépôt (src/ et docs/plans/) : suppression de RG*/RS0030, ImportDirectoryBuild*, dette d'un plan
-    /// absent, dettes au-delà du maximum. Chaque ligne nomme le fichier fautif (ou le plan absent). Non écrit : prompt 14.
+    /// absent, dettes au-delà du maximum. Chaque ligne nomme le fichier fautif (ou le plan absent).
     /// </summary>
-    private static IReadOnlyList<string> Violations(string repositoryRoot) => [];
+    private static IReadOnlyList<string> Violations(string repositoryRoot)
+    {
+        List<string> found = [];
+        string src = Path.Combine(repositoryRoot, "src");
+        if (!Directory.Exists(src)) return found;
+        foreach (string file in ProjectFiles(src))
+        {
+            string relative = Path.GetRelativePath(repositoryRoot, file).Replace('\\', '/');
+            string text = File.ReadAllText(file);
+            if (Path.GetExtension(file).ToLowerInvariant() == ".cs")
+            {
+                foreach (Match pragma in Regex.Matches(text, @"#pragma\s+warning\s+disable\b([^\r\n]*)"))
+                {
+                    string codes = pragma.Groups[1].Value.Split("//")[0];
+                    if (codes.Trim().Length == 0 || Regex.IsMatch(codes, @"\b(RG\d{4}|RS0030)\b")) found.Add($"{relative} : {pragma.Value.Trim()}");
+                }
+                if (Regex.IsMatch(text, @"SuppressMessage\s*\([^\]]*?\b(RG\d{4}|RS0030)\b")) found.Add($"{relative} : SuppressMessage sur RG*/RS0030");
+            }
+            else
+            {
+                if (text.Contains("ImportDirectoryBuild", StringComparison.Ordinal)) found.Add($"{relative} : ImportDirectoryBuild*");
+                foreach (Match element in Regex.Matches(text, @"<(NoWarn|WarningsNotAsErrors)>([^<]*)</\1>"))
+                    if (Regex.IsMatch(element.Groups[2].Value, @"\b(RG\d{4}|RS0030)\b")) found.Add($"{relative} : {element.Groups[1].Value} {element.Groups[2].Value.Trim()}");
+            }
+        }
+
+        string debts = Path.Combine(src, "garde-fous-dettes.txt");
+        if (!File.Exists(debts)) return found;
+        string[] lines = File.ReadAllLines(debts).Where(l => l.Trim().Length > 0).ToArray();
+        int? maximum = MaxDebts(repositoryRoot);
+        if (maximum is null) found.Add("docs/plans/78-garde-fous-compilation/index.md : maximum de dettes (« dettes : N lignes au maximum ») introuvable");
+        else if (lines.Length > maximum) found.Add($"src/garde-fous-dettes.txt : {lines.Length} lignes, maximum {maximum} (index du plan 78)");
+        foreach (string line in lines)
+        {
+            Match plan = Regex.Match(line, @"\[plan ([^\]]+)\]");
+            if (plan.Success && !Directory.Exists(Path.Combine(repositoryRoot, "docs", "plans", plan.Groups[1].Value)))
+                found.Add($"src/garde-fous-dettes.txt : plan absent hors archives : {plan.Groups[1].Value}");
+        }
+        return found;
+    }
+
+    private static int? MaxDebts(string root)
+    {
+        string index = Path.Combine(root, "docs", "plans", "78-garde-fous-compilation", "index.md");
+        if (!File.Exists(index)) return null;
+        Match maximum = Regex.Match(File.ReadAllText(index), @"dettes : (\d+) lignes au maximum");
+        return maximum.Success ? int.Parse(maximum.Groups[1].Value) : null;
+    }
+
+    // Fichiers lus par G7 : projets, Directory.Build.*, sources C#. Hors bin/obj et hors liens (jonctions vers content/).
+    private static IEnumerable<string> ProjectFiles(string directory)
+    {
+        foreach (string file in Directory.GetFiles(directory))
+            if (Path.GetExtension(file).ToLowerInvariant() is ".csproj" or ".props" or ".targets" or ".cs") yield return file;
+        foreach (DirectoryInfo child in new DirectoryInfo(directory).GetDirectories())
+            if (child.Name is not ("bin" or "obj") && !child.Attributes.HasFlag(FileAttributes.ReparsePoint))
+                foreach (string file in ProjectFiles(child.FullName)) yield return file;
+    }
 
     private static string? ActiveEverywhere(string repo, string root)
     {
@@ -225,6 +282,8 @@ internal static class GardeFousScenarios
             (string name, string path, string text, string expected) = violations[i];
             string tree = Path.Combine(root, $"v{i}");
             Write(tree, $"docs/plans/{Plan}/index.md", "# plan\n");
+            // Le maximum de dettes se lit dans l'index du plan 78 : chaque arbre temporaire en reçoit le vrai.
+            Write(tree, "docs/plans/78-garde-fous-compilation/index.md", File.ReadAllText(Path.Combine(repo, "docs", "plans", "78-garde-fous-compilation", "index.md")));
             Write(tree, path, text);
             if (!Violations(tree).Any(v => v.Contains(expected, StringComparison.Ordinal))) missed.Add(name);
         }

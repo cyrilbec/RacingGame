@@ -1,3 +1,4 @@
+#include "../RacingGameStrict.h"
 #include "Misc/AutomationTest.h"
 #include "../RacingEnvironment.h"
 #include "Components/DirectionalLightComponent.h"

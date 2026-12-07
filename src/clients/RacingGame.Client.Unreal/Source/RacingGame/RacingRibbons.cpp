@@ -1,3 +1,4 @@
+#include "RacingGameStrict.h"
 #include "RacingRibbons.h"
 #include "rg_host.h"
 #include "RacingRender.h"

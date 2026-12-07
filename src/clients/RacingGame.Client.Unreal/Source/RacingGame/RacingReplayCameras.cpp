@@ -1,3 +1,4 @@
+#include "RacingGameStrict.h"
 #include "RacingReplayCameras.h"
 #include "RacingRender.h"
 #include "Misc/CommandLine.h"

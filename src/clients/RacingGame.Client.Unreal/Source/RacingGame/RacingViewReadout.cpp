@@ -1,3 +1,4 @@
+#include "RacingGameStrict.h"
 #include "RacingHostSubsystem.h"
 #include "RacingHostSettings.h"
 #include "Engine/GameInstance.h"

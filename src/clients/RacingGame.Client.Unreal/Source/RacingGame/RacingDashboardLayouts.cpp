@@ -1,3 +1,4 @@
+#include "RacingGameStrict.h"
 // Portages de Gt3DashboardScreen.cs et LapTimerDashboardScreen.cs (Godot) : mêmes positions, tailles et couleurs.
 #include "RacingDashboardScreen.h"
 

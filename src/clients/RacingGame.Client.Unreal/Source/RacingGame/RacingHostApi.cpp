@@ -1,3 +1,4 @@
+#include "RacingGameStrict.h"
 #include "RacingHostApi.h"
 #include "RacingHostSettings.h"
 #include "HAL/PlatformProcess.h"
