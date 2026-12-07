@@ -28,12 +28,14 @@ Objectif : Godot et Unreal reçoivent les mêmes résultats calculés par l'hôt
 - Prompt 01 : filet, voyants, eau du pare-brise et sillage encore calculés côté client ; pose du pilote, peluche, carte des bas-côtés et aspect météo déjà publiés.
 - Prompt 02 : API 19, `FrameView` 15 ; types dans `FrameView.HostComputed.cs`, refus dans `GameHost.HostComputed.cs` ; `StageInfo.OverlayReady` inchangé (lot 09) ; Unreal envoie boucle-centre 0 (lot 06).
 - Prompt 02 : scénarios « l'hôte calcule : » rouges comme prévu ; 4 anciens contrôles rouges jusqu'au prompt 09 (« champs consommés » Godot et Unreal, « client de référence » ×2), admis par l'orchestrateur sans les modifier.
+- Prompt 03 : clients = `IHostFactory` et `IHostRenderSettings` ; launcher = `ILauncherFactory` ; `LoadSessionRequest` résout `--replay` ; 138 dettes retirées (111 restantes).
+- Prompt 03 : scripts `verify_vehicle.gd`, `verify_stage_replay.gd`, `hitch_lap.gd`, `verify_dashboard_display.gd`, `verify_imola_stage.gd` cassés par les retraits : à rebrancher au prompt 04 ; `StageCatalog.LoadVisual` reste, à renommer.
 
 ## Prompts
 
 - [Prompt 01 — Inventaire mesuré : champs et commandes](prompt-01.md) — Fait
 - [Prompt 02 — Vues vides, versions et scénarios (en échec)](prompt-02.md) — Fait — dépend de 01
-- [Prompt 03 — Contrat du launcher séparé](prompt-03.md) — À faire — dépend de 02
+- [Prompt 03 — Contrat du launcher séparé](prompt-03.md) — Fait — dépend de 02
 - [Prompt 04 — Godot sans menu](prompt-04.md) — À faire — dépend de 03 — vague 1, parallélisable avec 05
 - [Prompt 05 — Rejeu choisi par le launcher, rétroviseurs par action](prompt-05.md) — À faire — dépend de 03 — vague 1, parallélisable avec 04
 - [Prompt 06 — Lot A : porte-clés, pilote, filet](prompt-06.md) — À faire — dépend de 04, 05
