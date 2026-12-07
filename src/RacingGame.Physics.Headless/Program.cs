@@ -396,6 +396,8 @@ Run("frontière : surface de l'hôte (réflexion : aucun type de Physics, Sessio
 Run("frontière : champs consommés : écrits par l'hôte (chaque champ feuille de FrameView, sessions factices)", FrontiereClientScenarios.VerifyWritten);
 foreach (ClientSource client in ClientRegistry.All)
     Run($"frontière : champs consommés ({client.Name}) (chaque champ feuille de FrameView lu par son chemin depuis le bloc, hors NotRead)", () => FrontiereClientScenarios.VerifyFields(client));
+foreach (ClientSource client in ClientRegistry.All)
+    Run($"frontière : couverture du contrat ({client.Name}) (chaque export de rg_host.h et chaque option de session utilisés, hors catégories fermées et dérogations)", () => FrontiereCouvertureScenarios.Verify(client));
 Run("frontière : client Unreal sans règle (aucun jeton supprimé, aucun fichier de contenu lu par un script, JSON lu par les seuls fichiers admis ; Unreal, tools/unreal, tools/reference_client)", FrontiereUnrealScenarios.VerifyNoRule);
 Run("frontière : client Godot sans fichier de contenu (aucun nom de content/ hors liste admise, JSON lu par les seuls fichiers admis ; src/clients/RacingGame.Client.Godot hors jonctions de contenu)", FrontiereGodotScenarios.VerifyNoContentFile);
 Run("frontière : particules (rendus des deux clients alimentés par ParticleSpawns seul ; témoin EjectionVelocity détecté)", FrontiereParticulesScenarios.Verify);
