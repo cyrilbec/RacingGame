@@ -31,6 +31,7 @@ Objectif : des oiseaux crédibles (posés, apeurés par les voitures, de retour)
 - Prompt 04 : `PhysicsSession.WildlifeTraffic` (null tant que `ConfigureWildlifeTraffic()` non appelé) reçoit un `WildlifeTrafficSample` au Reset puis à 20 Hz (joueur indice 0, puis adversaires) ; solveur identique au bit, 0 allocation, scénarios « trafic : … » dans WildlifeTrafficScenarios.cs.
 - Prompt 02 : `BirdScenarios.cs` donne 11 scénarios `RG_ONLY=oiseaux` en échec sur la coquille (critère du prompt), plus le banc `oiseaux : coût par image`.
 - Prompt 02 : définitions de test en code (white_ibis, groupe de 12 centré en (0, 15, 0), site alternatif en (60, 45, 0)) ; oiseaux lus à l'indice de leur point, échantillons à 20 Hz.
+- Prompt 07 : BirdField (MultiMesh par espèce, ombre du seul groupe ground lod0, déformations d'ailes et de tête dans Bird.gdshader) ; créé seulement si StageScene.Birds.Species n'est pas vide ; jeu d'essai BirdFieldProbe. `.gitignore` (prompt 01) ignore `Wildlife/` du client Godot : à ancrer au prompt 10.
 - Prompt 01 : régression à corriger au prompt 10 : `host : gamehost` attend Version 15, la valeur est 17 (GameHostScenarios.cs).
 
 ## Prompts
@@ -41,7 +42,7 @@ Objectif : des oiseaux crédibles (posés, apeurés par les voitures, de retour)
 - [Prompt 04 — Prélèvement des voitures dans la session](prompt-04.md) — Fait — dépend de 01 — vague 1, parallélisable
 - [Prompt 05 — Perchoirs de Sebring](prompt-05.md) — À faire — dépend de 01 — vague 1, parallélisable
 - [Prompt 06 — Modèles Blender des oiseaux de Sebring](prompt-06.md) — À faire — dépend de 01 — vague 1, parallélisable
-- [Prompt 07 — Rendu Godot](prompt-07.md) — À faire — dépend de 01 — vague 1, parallélisable
+- [Prompt 07 — Rendu Godot](prompt-07.md) — Fait — dépend de 01 — vague 1, parallélisable
 - [Prompt 08 — Rendu Unreal](prompt-08.md) — À faire — dépend de 01 — vague 1, parallélisable
 - [Prompt 09 — Option « Oiseaux » du launcher](prompt-09.md) — À faire — dépend de 01 — vague 1, parallélisable
 - [Prompt 10 — Intégration de la vague 1](prompt-10.md) — À faire — dépend de 03, 04, 05, 06, 07, 08, 09
