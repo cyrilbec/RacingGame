@@ -1,7 +1,5 @@
-using System.Text.Json;
 using Godot;
 using RacingGame.Host;
-using FileAccess = global::Godot.FileAccess;
 
 namespace RacingGame.Client.Godot.Track;
 
@@ -11,68 +9,27 @@ namespace RacingGame.Client.Godot.Track;
 /// </summary>
 internal static partial class StageMaterials
 {
-    private const float WallGroundCellMeters = 2f;
-    private const float WallGroundReachMeters = 24f;
-    private const float WallGroundUnknown = -1000f;
-
     private sealed record WallLook(IReadOnlyDictionary<string, SurfaceLayer> Match, ImageTexture? Ground, Vector4 GroundRect);
 
     /// <summary>Murs de la description (calque par nom de matériau) ; sans calque, null.</summary>
-    private static WallLook? ReadWalls(string packageDirectory, IReadOnlyDictionary<string, SurfaceLayer> walls)
+    private static WallLook? ReadWalls(WallGroundInfo? grid, IReadOnlyDictionary<string, SurfaceLayer> walls)
     {
         if (walls.Count == 0) return null;
-        (ImageTexture? ground, Vector4 rect) = WallGround(packageDirectory);
+        (ImageTexture? ground, Vector4 rect) = WallGround(grid);
         return new WallLook(walls, ground, rect);
     }
 
     /// <summary>
-    /// Altitude de la chaussée voisine, en grille de <see cref="WallGroundCellMeters"/> tirée de l'axe de <c>route.json</c>
-    /// (repère physique : X monde = -y, Z monde = -x, altitude = z). Fichier absent ou illisible : pas de traces à hauteur de roue.
+    /// Altitude de la chaussée voisine : grille publiée par l'hôte (<see cref="WallGroundInfo"/>, calculée une fois par le cœur).
+    /// Sans grille : pas de traces à hauteur de roue.
     /// </summary>
-    private static (ImageTexture? Texture, Vector4 Rect) WallGround(string packageDirectory)
+    private static (ImageTexture? Texture, Vector4 Rect) WallGround(WallGroundInfo? grid)
     {
-        string path = packageDirectory.PathJoin("route.json");
-        if (!FileAccess.FileExists(path)) return (null, Vector4.Zero);
-        using FileAccess file = FileAccess.Open(path, FileAccess.ModeFlags.Read);
-        List<Vector3> axis = [];
-        try
-        {
-            foreach (JsonElement frame in JsonDocument.Parse(file.GetAsText()).RootElement.GetProperty("frames").EnumerateArray())
-            {
-                JsonElement c = frame.GetProperty("center");
-                axis.Add(new Vector3(-c.GetProperty("y").GetSingle(), c.GetProperty("z").GetSingle(), -c.GetProperty("x").GetSingle()));
-            }
-        }
-        catch (Exception ex) when (ex is JsonException or KeyNotFoundException or InvalidOperationException or FormatException)
-        {
-            GD.PushWarning($"{path} is unreadable: {ex.Message}");
-            return (null, Vector4.Zero);
-        }
-        if (axis.Count == 0) return (null, Vector4.Zero);
-        float minX = axis.Min(a => a.X) - WallGroundReachMeters, minZ = axis.Min(a => a.Z) - WallGroundReachMeters;
-        int width = Mathf.CeilToInt((axis.Max(a => a.X) + WallGroundReachMeters - minX) / WallGroundCellMeters);
-        int height = Mathf.CeilToInt((axis.Max(a => a.Z) + WallGroundReachMeters - minZ) / WallGroundCellMeters);
-        float[] altitude = new float[width * height], nearest = new float[width * height];
-        Array.Fill(altitude, WallGroundUnknown);
-        Array.Fill(nearest, WallGroundReachMeters * WallGroundReachMeters);
-        int reach = Mathf.CeilToInt(WallGroundReachMeters / WallGroundCellMeters);
-        foreach (Vector3 point in axis)
-        {
-            int cx = (int)((point.X - minX) / WallGroundCellMeters), cz = (int)((point.Z - minZ) / WallGroundCellMeters);
-            for (int z = Math.Max(cz - reach, 0); z <= Math.Min(cz + reach, height - 1); z++)
-                for (int x = Math.Max(cx - reach, 0); x <= Math.Min(cx + reach, width - 1); x++)
-                {
-                    float dx = minX + (x + 0.5f) * WallGroundCellMeters - point.X, dz = minZ + (z + 0.5f) * WallGroundCellMeters - point.Z;
-                    float distance = dx * dx + dz * dz;
-                    if (distance >= nearest[z * width + x]) continue;
-                    nearest[z * width + x] = distance;
-                    altitude[z * width + x] = point.Y;
-                }
-        }
-        byte[] data = new byte[altitude.Length * sizeof(float)];
-        Buffer.BlockCopy(altitude, 0, data, 0, data.Length);
-        ImageTexture texture = ImageTexture.CreateFromImage(Image.CreateFromData(width, height, false, Image.Format.Rf, data));
-        return (texture, new Vector4(minX, minZ, 1f / (width * WallGroundCellMeters), 1f / (height * WallGroundCellMeters)));
+        if (grid is null) return (null, Vector4.Zero);
+        byte[] data = new byte[grid.AltitudesMeters.Length * sizeof(float)];
+        Buffer.BlockCopy(grid.AltitudesMeters, 0, data, 0, data.Length);
+        ImageTexture texture = ImageTexture.CreateFromImage(Image.CreateFromData(grid.Width, grid.Height, false, Image.Format.Rf, data));
+        return (texture, new Vector4(grid.OriginX, grid.OriginZ, 1f / (grid.Width * grid.CellMeters), 1f / (grid.Height * grid.CellMeters)));
     }
 
     private static void ApplyWallLook(ShaderMaterial material, WallLook walls, SurfaceLayer layer)

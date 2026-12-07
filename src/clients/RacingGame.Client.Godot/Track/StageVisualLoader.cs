@@ -38,7 +38,7 @@ internal static class StageVisualLoader
                 if (StageMaterials.ApplyRoad(visual, description?.RoadMaterials ?? [], roles.Road, layers.RoadTone) > 0)
                     visual.SetMeta(StageMaterials.RoadStateMeta, true);
                 StageMaterials.ApplySlabLook(visual, layers.SlabTint);
-                if (description is not null) StageMaterials.ApplyFamilies(visual, package, description.SurfaceFamilies, layers);
+                if (description is not null) StageMaterials.ApplyFamilies(visual, package, description.SurfaceFamilies, layers, description.WallGround);
                 StageMaterials.ApplyAlphaHash(visual);
                 StageMaterials.ApplyFoliage(visual, package, description?.FoliageMaterials ?? []);
                 StageMaterials.ApplyNodeBehaviors(visual, package, look.Nodes);

@@ -84,7 +84,7 @@ internal static partial class StageMaterials
     /// pneus) passent à TrackSurface.gdshader (détail biplanaire, pluie). Sans <see cref="RenderFeature.SurfaceFamilies"/> ou
     /// sans fichier, rien ne change. À appeler après <see cref="ApplyRoad"/>. Journal : <c>FAMILLES id beton=n metal=n pneus=n</c>.
     /// </summary>
-    internal static int ApplyFamilies(Node3D visual, string packageDirectory, IReadOnlyDictionary<string, int> families, SurfaceLayers layers)
+    internal static int ApplyFamilies(Node3D visual, string packageDirectory, IReadOnlyDictionary<string, int> families, SurfaceLayers layers, WallGroundInfo? wallGround)
     {
         // Calques de coulures et de murs : leur préréglage minimal vaut pour toutes les familles (sans eux : Ultra seul).
         bool all = RenderQualitySettings.Has(RenderFeature.SurfaceFamilies)
@@ -94,7 +94,7 @@ internal static partial class StageMaterials
         if (!all && !grillage) return 0;
         Dictionary<string, SurfaceFamily> rules = families.ToDictionary(pair => pair.Key, pair => (SurfaceFamily)pair.Value);
         // Calques WallBlocks : les murs béton reconnus sont traités dès Haut, même sans les autres familles.
-        WallLook? walls = grillage ? ReadWalls(packageDirectory, layers.WallBlocks) : null;
+        WallLook? walls = grillage ? ReadWalls(wallGround, layers.WallBlocks) : null;
         if (!all) foreach (string name in rules.Where(r => r.Value != SurfaceFamily.Grillage && !(walls is not null && r.Value == SurfaceFamily.Beton)).Select(r => r.Key).ToList())
             rules.Remove(name);
         if (rules.Count == 0) return 0;
