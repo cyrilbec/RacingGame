@@ -24,11 +24,12 @@ Objectif : Godot et Unreal reçoivent les mêmes résultats calculés par l'hôt
 
 ## Acquis
 
-- Aucun prompt fait pour l'instant.
+- Prompt 01 : `contrat-champs.md` fait foi (noms, tailles, exports, références) ; Unreal n'a ni voyants ni répétitions, et refait le tirage d'herbe dans un autre ordre que Godot.
+- Prompt 01 : filet, voyants, eau du pare-brise et sillage encore calculés côté client ; pose du pilote, peluche, carte des bas-côtés et aspect météo déjà publiés.
 
 ## Prompts
 
-- [Prompt 01 — Inventaire mesuré : champs et commandes](prompt-01.md) — À faire
+- [Prompt 01 — Inventaire mesuré : champs et commandes](prompt-01.md) — Fait
 - [Prompt 02 — Vues vides, versions et scénarios (en échec)](prompt-02.md) — À faire — dépend de 01
 - [Prompt 03 — Contrat du launcher séparé](prompt-03.md) — À faire — dépend de 02
 - [Prompt 04 — Godot sans menu](prompt-04.md) — À faire — dépend de 03 — vague 1, parallélisable avec 05
