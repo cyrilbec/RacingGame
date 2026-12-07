@@ -25,25 +25,8 @@ internal static class ClientRegistry
         ["Godot"] = [],
         ["Unreal"] = new(
         [
-            .. Pending("plan 84, prompt 04 : météo, aspect appliqué par le jeu",
-                "Weather.Look.SunFactor Weather.Look.AmbientEnergyFactor Weather.Look.BackgroundFactor Weather.Look.AmbientColorWeight " +
-                "Weather.Look.CloudWeight Weather.Look.AdjustmentEnabled"),
             .. Pending("plan 84, prompt 05 : caméra libre",
                 "Camera.FreeFlying Camera.FreeDistanceMeters Camera.FreeElevationDegrees Camera.FreePivot"),
-            .. Pending("plan 84, prompt 04 : affichage dans le panneau de télémétrie",
-                "Wheels.SteerRadians Inputs.Steering01 Dynamics.EngineRpm Dynamics.Gear Dynamics.BackfireActive Dynamics.BrakeLightOn " +
-                "Dynamics.Motion.SpecificForce Dynamics.Motion.Velocity Dynamics.Motion.IsValid Tyres.PressureBar Tyres.BrakeDiscTemperatureC " +
-                "Tyres.Cells Tyres.Emissions.RubberSmokeKg Tyres.Emissions.SteamKg Tyres.Emissions.WaterSprayKg Tyres.Emissions.SoilDustKg " +
-                "Tyres.Emissions.SoilDebrisKg Tyres.Emissions.EjectionVelocity Tyres.Emissions.Surface Stage.ElapsedSeconds Stage.DeltaSeconds " +
-                "Stage.BestSeconds Stage.Progress01 Stage.CheckpointsPassed Stage.CheckpointCount Stage.State Stage.HasDelta Stage.HasBest " +
-                "Replay.StageProgress Weather.RainRateMmPerHour Weather.HudTrend Weather.HudWaterLevel Weather.TireCompound Weather.HudVisible " +
-                "Weather.CloudCover01 Weather.AirTemperatureC WeatherFx.RainStreakMeters Surface.WaterFilm.RainGain Surface.WaterFilm.FlowGain " +
-                "Surface.WaterFilm.MergeGain SprayCars.Wheels.BowKgPerS SprayCars.Wheels.JetKgPerS SprayCars.Velocity SprayPuffs.Car " +
-                "Effects.Spawns.Smoke Effects.Spawns.Steam Effects.Spawns.Dust Effects.Spawns.Debris Effects.Spawns.Grass Effects.Spawns.Sheets " +
-                "Effects.Spawns.Clods Effects.Styles.GrainKg Effects.Styles.SizeMeters Effects.Styles.GrassGrainKg Effects.SprayPuffSpawn " +
-                "Effects.SprayBowSpawns Effects.SprayJetSpawns DashScreen.PageCount DashScreen.Slots.Text DashScreen.Slots.Value " +
-                "DashScreen.Slots.Present Ffb.OverBudgetBatches View.ViewMotionPercent View.Mirrors.Custom BodyAnchors.Hood Scatter.ChunkCount " +
-                "Scatter.MarbleCount Scatter.DebrisCount"),
         ]),
     };
 

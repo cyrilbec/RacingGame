@@ -31,6 +31,8 @@ public:
 	bool SendAction(int32 Action);
 	/** Ancrages de caméra lus sur le modèle (rg_host_set_anchors). Faux sans hôte ou sur erreur (journalisé une fois). */
 	bool SetAnchors(const rg_camera_anchors& Anchors);
+	/** Pose de la caméra affichée (rg_host_set_viewer) : repère du moteur, cm ; écouteur audio de l'image suivante. Faux sans hôte ou sur erreur (journalisé une fois). */
+	bool SetViewer(const FVector& Position, const FVector& Forward, const FVector& Up);
 	/** Boîte de la caisse (ISO 8855, m, repère de la voiture) : l'hôte en déduit capot et arrière (rg_host_set_body_bounds). */
 	bool SetBodyBounds(const rg_vec3& Min, const rg_vec3& Max);
 	/** Volumes de contact de la peluche (rg_host_set_keychain_contacts, API 18) : repere du modele, metres, relatifs au pivot ; un pointeur nul retire le groupe. */
@@ -72,8 +74,6 @@ public:
 	int32 CopyParticleSpawns(TArray<rg_particle_spawn>& Out) const;
 	/** Table d'apparences (rg_host_particle_looks), indexée par genre ; rend le nombre de lignes écrites, 0 sans hôte. */
 	int32 CopyParticleLooks(TArray<rg_particle_look>& Out) const;
-	/** Panneau de télémétrie FFB visible : basculé par l'action 3 de l'hôte (ToggleTelemetryPanel), faux au départ. */
-	bool IsTelemetryPanelVisible() const { return bTelemetryPanelVisible; }
 	/** Écrans de bord : messages de l'habitacle (RG_EVENT_COCKPIT) et pages demandées depuis le dernier appel (vidés ensuite). */
 	void TakeDashboardEvents(TArray<FString>& OutMessages, int32& OutPageSteps);
 	/** Déplace les points de traces accumulés depuis le dernier appel dans Out (vide ensuite). */
@@ -102,7 +102,6 @@ private:
 	bool bStarted = false;
 	bool bFocused = true;
 	bool bKeyboardEnabled = false;
-	bool bTelemetryPanelVisible = false;
 	FString StatusMessage;
 	int64 TickCount = 0;
 	bool bHasView = false;

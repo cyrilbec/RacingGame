@@ -14,17 +14,8 @@ internal static class FrontiereConstantesScenarios
     private static readonly string[] OldGodot = ["WindowSeconds", "MaxSampleAgeSeconds", "AttitudeGain", "NoticeSeconds", "BiasBarSeconds"];
     private static readonly string[] OldUnreal = ["FfbWindowSeconds", "FfbMaxSampleAgeSeconds", "HubAttitudeGain", "NoticeSeconds", "Gt3BiasBarSeconds", "FfbSampleCapacity"];
 
-    /// <summary>Constantes météo qu'Unreal ne lit pas encore (lues par « aucune exception sans plan ») ; le prompt nommé retire l'entrée.</summary>
-    internal static readonly Dictionary<string, string> UnrealDerogation = new()
-    {
-        ["CloudAmbientColorR"] = "plan 84, prompt 04 : météo appliquée par Unreal",
-        ["CloudAmbientColorG"] = "plan 84, prompt 04 : météo appliquée par Unreal",
-        ["CloudAmbientColorB"] = "plan 84, prompt 04 : météo appliquée par Unreal",
-        ["CloudFogColorR"] = "plan 84, prompt 04 : météo appliquée par Unreal",
-        ["CloudFogColorG"] = "plan 84, prompt 04 : météo appliquée par Unreal",
-        ["CloudFogColorB"] = "plan 84, prompt 04 : météo appliquée par Unreal",
-        ["CloudSkyAffect"] = "plan 84, prompt 04 : Unreal n'a pas d'équivalent de la part du ciel dans le brouillard (contrat-meteo-telemetrie.md)",
-    };
+    /// <summary>Constantes qu'Unreal ne lit pas (lues par « aucune exception sans plan ») ; vide depuis le plan 84, prompt 04.</summary>
+    internal static readonly Dictionary<string, string> UnrealDerogation = new();
 
     private static string Macro(string name) => "RG_" + Regex.Replace(name, "(?<=[a-z0-9])(?=[A-Z])", "_").ToUpperInvariant();
 

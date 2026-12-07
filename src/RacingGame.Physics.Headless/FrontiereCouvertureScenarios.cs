@@ -20,7 +20,6 @@ internal static class FrontiereCouvertureScenarios
 
     private static readonly Dictionary<string, string> UnrealDerogation = new()
     {
-        ["rg_host_set_viewer"] = "plan 84, prompt 04 : viewer",
         ["rg_host_set_free_camera"] = "plan 84, prompt 05 : caméra libre et rejeu",
         ["rg_host_free_camera_dragging"] = "plan 84, prompt 05 : caméra libre et rejeu",
         ["rg_host_replay_command"] = "plan 84, prompt 05 : caméra libre et rejeu",

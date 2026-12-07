@@ -11,6 +11,9 @@
 #include "Misc/Parse.h"
 #include "Misc/FileHelper.h"
 #include "Engine/Engine.h"
+#include "Engine/GameInstance.h"
+#include "GameFramework/PlayerController.h"
+#include "Camera/PlayerCameraManager.h"
 #include "GameFramework/GameUserSettings.h"
 
 void URacingHostSubsystem::Deinitialize()
@@ -217,6 +220,14 @@ void URacingHostSubsystem::SendWiperGeometry()
 const rg_frame_view* URacingHostSubsystem::TickHost(float Dt)
 {
 	if (!Host || !bStarted) return nullptr;
+	// Écouteur audio : pose de la caméra active, avant chaque tick (comme les ancrages, repère du moteur).
+	if (const UGameInstance* Instance = GetGameInstance())
+		if (const APlayerController* Controller = Instance->GetFirstLocalPlayerController())
+			if (const APlayerCameraManager* Camera = Controller->PlayerCameraManager)
+			{
+				const FRotator Rotation = Camera->GetCameraRotation();
+				SetViewer(Camera->GetCameraLocation(), Rotation.RotateVector(FVector::ForwardVector), Rotation.RotateVector(FVector::UpVector));
+			}
 	const int32 Rc = Api.Tick(Host, Dt, View.Get());
 	if (Rc < 0)
 	{
@@ -259,8 +270,7 @@ const rg_frame_view* URacingHostSubsystem::TickHost(float Dt)
 		}
 		else if (Event.kind == RG_EVENT_ACTION && Event.action == 3)
 		{
-			// HostAction.ToggleTelemetryPanel (RacingGame.Host/HostOptions.cs) : le panneau FFB est tenu par le client, comme Godot.
-			bTelemetryPanelVisible = !bTelemetryPanelVisible;
+			// HostAction.ToggleTelemetryPanel : l'hôte tient l'état du panneau (view.telemetry_panel_visible) ; l'événement n'a pas d'autre effet.
 		}
 		else
 		{
@@ -516,6 +526,26 @@ bool URacingHostSubsystem::SetAnchors(const rg_camera_anchors& Anchors)
 		{
 			bErrorLogged = true;
 			UE_LOG(LogRacingHost, Error, TEXT("rg_host_set_anchors a echoue (%d) : %s"), Rc, *Api.GetLastError());
+		}
+		return false;
+	}
+	return true;
+}
+
+bool URacingHostSubsystem::SetViewer(const FVector& Position, const FVector& Forward, const FVector& Up)
+{
+	if (!Host || !Api.SetViewer) return false;
+	const float P[3] = { float(Position.X), float(Position.Y), float(Position.Z) };
+	const float F[3] = { float(Forward.X), float(Forward.Y), float(Forward.Z) };
+	const float U[3] = { float(Up.X), float(Up.Y), float(Up.Z) };
+	const int32 Rc = Api.SetViewer(Host, P, F, U);
+	if (Rc < 0)
+	{
+		static bool bErrorLogged = false;
+		if (!bErrorLogged)
+		{
+			bErrorLogged = true;
+			UE_LOG(LogRacingHost, Error, TEXT("rg_host_set_viewer a echoue (%d) : %s"), Rc, *Api.GetLastError());
 		}
 		return false;
 	}

@@ -42,6 +42,7 @@ public:
 	int32 (*SkidPoints)(rg_host*, rg_skid_point*, int32) = nullptr;
 	int32 (*VehicleVisual)(rg_host*, int32, const rg_vehicle_visual_info**) = nullptr;
 	int32 (*SetAnchors)(rg_host*, const rg_camera_anchors*) = nullptr;
+	int32 (*SetViewer)(rg_host*, const float[3], const float[3], const float[3]) = nullptr;
 	int32 (*SetBodyBounds)(rg_host*, const float[3], const float[3]) = nullptr;
 	int32 (*SetKeychainContacts)(rg_host*, const float*, const float*, const float*, const float*, float) = nullptr;
 	int32 (*SetWiperGeometry)(rg_host*, const rg_wiper_geometry*) = nullptr;
