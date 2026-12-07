@@ -29,6 +29,7 @@ Objectif : remettre la branche de campagne au vert (suite headless, build Unreal
 - Prompt 03 : publication NativeAOT réparée (exports, racine Composition.Native) ; client de référence conduit au clavier ; besoins reclassés sans seuil affaibli (constantes en non_nul, contrôle `nul` pour embrayage et boîte par défaut) ; kind 7 inconnu ; 33 contrôles verts.
 - Prompt 04 : plus d'`InternalsVisibleTo` dans le contrat ni dans Host.Native ; architecture, rôles et 0 octet par Tick verts ; fichiers scindés sous le plafond ; AOT des 3 projets ; `Keychain.Squash` publié ; attente `long_beach/water` réordonnée (même contenu). Reporté à 06-07 (session factice dédiée) : `OpponentExtras.WingDetached` et `Scatter.DebrisCount` ; `frontière : champs consommés` et `aucune exception sans plan` restent rouges jusque-là.
 - Prompt 05 : 0 octet par Tick (gerbe et bas-côtés sur un travailleur réutilisé, préréglage lu hors du fil du moteur, pendule du porte-clés sans énumérateur) ; banc 10/10 sans AVERT (physique 1000,1 pas/s, FFB 360/s). Régression FFB du prompt 04 corrigée (horloge de l'hôte partagée par les points et l'export, `9406b190`).
+- Prompt 06 : sessions factices Replay, Lap, Crash, Heat, Fault, Camera (cache par script, chacune sous 30 s de calcul) ; ZeroAllowed réduite de 30 à 14 entrées ; WingDetached et DebrisCount écrits par Crash ; champs protégés de base lus par « champs consommés » ; session Heat par contenu de test (seuils de surchauffe abaissés, session seule).
 
 ## Prompts
 
