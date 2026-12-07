@@ -112,6 +112,11 @@ def trackside_models(scene):
     return _stage_block(scene, "tracksideModels")
 
 
+def bird_species(scene):
+    """Espèces d'oiseaux publiées par l'hôte (birds.species de la description de la piste, plan 64) ; liste vide : rien à charger."""
+    return list(scene.get("birds", {}).get("species", []))
+
+
 def describe_vehicle(vehicle_id):
     """Racine véhicule : driverEye, steeringPivot, wheelNodes, groups, paintRoles, targetDimensions, steeringWheelGroup, nodes,
     keychain ({enabled, model}), tireDeformation ({enabled, tireMeshes}) ; JSON v1, champs ajoutés (plan 71, prompt 14)."""

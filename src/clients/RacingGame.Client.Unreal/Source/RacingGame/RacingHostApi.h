@@ -63,6 +63,8 @@ public:
 	/** Particules (API 21) : spawns de la dernière image (dst nul et capacité 0 : nombre disponible ; abandonnées en dernier) et apparences par genre. */
 	int32 (*ParticleSpawns)(rg_host*, rg_particle_spawn*, int32, int32*) = nullptr;
 	int32 (*ParticleLooks)(rg_host*, rg_particle_look*, int32) = nullptr;
+	/** Oiseaux de l'image (API 23, liaison a la main) : dst nul et capacite 0 = nombre disponible ; sinon min(capacite, disponible) copies. */
+	int32 (*Birds)(rg_host*, rg_bird*, int32) = nullptr;
 
 	/** Exports de verification (API 19) : hors image, sert aux tests Unreal (Source/RacingGame/Tests). */
 	int32 (*SetSimulatedConnected)(rg_host*, const char*, int32) = nullptr;
