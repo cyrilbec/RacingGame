@@ -115,6 +115,16 @@ public sealed partial class GameHost
         _scatterPublisher.Configure(_info.Stage, _coordinates, _buffers.RubberTexture.Length);
         _particlePublisher.Configure(0, _info.Vehicle.Dynamics.FrontWheelRadiusMeters, _info.Vehicle.Dynamics.WheelRadiusMeters);
         {
+            // Lecture unique à l'ouverture de la session : le pas ne lit aucun fichier.
+            HostSettings settings = Settings;
+            HostRenderQuality quality = settings.RenderQuality;
+            int Effective(HostRenderSetting s) => RenderSettingTable.Effective(s, quality, settings.RenderSetting(s));
+            _effectsPublisher.ConfigureDensity(Effective(HostRenderSetting.ParticleDensity));
+            _particlePublisher.ConfigureSprayRange(Effective(HostRenderSetting.SprayRange));
+            _emitterCapacityPercent = Effective(HostRenderSetting.EmitterCapacity);
+            _particleLighting = Effective(HostRenderSetting.ParticleLighting) != 0;
+        }
+        {
             IReadOnlyList<VehicleInfo> opponentInfos = _info.Opponents;
             for (int i = 0; i < opponentInfos.Count && i + 1 < FrameView.MaxSprayCars; i++)
             {

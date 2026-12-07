@@ -29,9 +29,7 @@ public sealed partial class GameHost
     /// <summary>Apparences des genres de particules (plan 81) ; 0 tant que le catalogue n'est pas branché (prompt 03).</summary>
     public int ParticleLooks(Span<ParticleLookView> looks)
     {
-        int count = Math.Min(looks.Length, ParticleKinds.Count);
-        global::RacingGame.Host.ParticleLooks.All[..count].CopyTo(looks);
-        return count;
+        return global::RacingGame.Host.ParticleLooks.Fill(looks[..Math.Min(looks.Length, ParticleKinds.Count)], _emitterCapacityPercent, _particleLighting);
     }
 
     public int GrassChunk(int cellX, int cellZ, Span<GrassPointView> points)
