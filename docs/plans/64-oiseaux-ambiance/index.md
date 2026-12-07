@@ -26,11 +26,12 @@ Objectif : des oiseaux crédibles (posés, apeurés par les voitures, de retour)
 
 ## Acquis
 
-- Aucun prompt fait pour l'instant.
+- Prompt 01 : socle commité (FrameView v17, API 23, rg_host_birds, rg_bird, BirdWorld coquille internal, WildlifeData.TryLoad(IContentStore, stageId), WildlifeTrafficQueue, HostBirdDensity).
+- Prompt 01 : en vague 1 aucune table de frontière à toucher (exceptions marquées BirdPlanTag, retirées au 10) ; « host : frameview » échoue déjà sur WeatherLookView (préexistant).
 
 ## Prompts
 
-- [Prompt 01 — Socle : données, types et frontière](prompt-01.md) — À faire
+- [Prompt 01 — Socle : données, types et frontière](prompt-01.md) — Fait
 - [Prompt 02 — Scénarios du comportement](prompt-02.md) — À faire — dépend de 01 — vague 1, parallélisable
 - [Prompt 03 — Comportement des oiseaux](prompt-03.md) — À faire — dépend de 02 — vague 1, parallélisable
 - [Prompt 04 — Prélèvement des voitures dans la session](prompt-04.md) — À faire — dépend de 01 — vague 1, parallélisable
