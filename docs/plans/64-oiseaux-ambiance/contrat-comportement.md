@@ -1,6 +1,6 @@
 # Contrat — comportement
 
-`RacingGame.Host/Wildlife/`. Repère physique, SI. Aucune horloge, aucun `System.Random` : tirages par hachage SplitMix64 de (graine, groupe, numéro d'envol, oiseau, usage). Aucune allocation après le constructeur.
+Comportement : `RacingGame.Host/Wildlife/` ; types de définition : `RacingGame.Frontend/Wildlife/` (lecteur des fichiers) ; `HostBirdDensity` : `Host.Contract.Launcher`. Repère physique, SI. Aucune horloge, aucun `System.Random` : tirages par hachage SplitMix64 de (graine, groupe, numéro d'envol, oiseau, usage). Aucune allocation après le constructeur.
 
 ## API
 

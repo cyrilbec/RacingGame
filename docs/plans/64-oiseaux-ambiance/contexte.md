@@ -12,8 +12,10 @@ Conception du plan (rédigé le 2026-12-06). Jamais lu par un prompt.
 
 ## Faits établis
 
-- Frontière : donnée par image dans `FrameView`, tableau variable dans `HostBuffers` ; `FrameView.CurrentVersion` = 9, `RG_API_VERSION` = 12 ; « frontière : champs consommés » échoue sur un champ non écrit ou non lu.
-- Vent absent de l'hôte ; le plan 63 (non fusionné) le publie et incrémente aussi les versions.
+- Frontière (état du 2026-12-07, après les plans 68 à 83) : contrat dans `RacingGame.Host.Contract` seul (données sans logique, `RG1005` ; `[NativeExport]` sur chaque membre d'interface, `RG1003` ; en-têtes vérifiés, `RG1004`/`RG0004`) ; donnée par image dans `FrameView`, tableau variable par `IHostBuffers` ; `FrameView.CurrentVersion` = 15, `RG_API_VERSION` = 20 ; « champs consommés » vérifié pour Godot et pour Unreal (tables vides, exception transitoire seulement avec `[plan NN-…]`) ; client de référence : chaque feuille rattachée à un besoin.
+- Présentation par publieurs `IFramePublisher` (plan 68/72), une boucle ordonnée dans `GameHost.Tick` ; données statiques par la description de scène (`StageSceneInfo`, JSON de `rg_content_describe_stage`), fichiers de contenu lus par `Frontend` seul ; constantes de règle des deux clients dans `PresentationConstants`.
+- Vent publié par l'hôte (plan 63 fusionné) : `WindModel.Evaluate(t)`, fonction du temps simulé.
+- Plans 81 (particules) et 82 (réglages graphiques) rédigés, non exécutés : ils incrémentent aussi les versions et touchent `GameHost.Tick`, `EffectsPublisher`, `OptionCatalog.Render.cs`.
 - Sebring : `terrain.bin`, `route.json` (repère physique), `vegetation.json` (repère Godot), `trackside.json`, `obstacles.json`.
 - Banques FMOD : FMOD Studio à la main seulement.
 - Aucune instrumentation globale du temps du thread principal.
@@ -46,7 +48,19 @@ Conception du plan (rédigé le 2026-12-06). Jamais lu par un prompt.
 | flottants ou enterrés | contrôle de l'outil : écart au contact < 2 cm |
 | le jeu rame | « Aucun » à coût nul, LOD, aucune ombre au-delà de 40 m, mesures au prompt 11 |
 | axes faux sous Unreal | contrôle d'axes à l'import, prompt 08 |
-| conflit avec le plan 63 | versions incrémentées depuis la valeur trouvée ; vent branché au prompt 19 |
+| conflit avec les plans 81 et 82 | versions incrémentées depuis la valeur trouvée ; option dans son propre fichier, hors `render.` |
+| règle recopiée dans un client | niveau de détail choisi par l'hôte, constantes dans `PresentationConstants`, revue de frontière au prompt 12 |
+
+## Mise à jour du 2026-12-07 (architecture des plans 68 à 83)
+
+Aucun prompt n'était fait ; le besoin, les options et le comportement sont inchangés. Seul le raccordement change :
+- espèces, modèles et paramètres de forme publiés par la description de scène (`StageSceneInfo.Birds`, objet `birds` du JSON) au lieu de `SessionInfo.BirdSpecies` et de deux exports dédiés : l'import Unreal ne lit aucun fichier de contenu (G6) et Godot aucun nom de fichier (« client Godot sans fichier de contenu ») ;
+- lecture de `species.json`, `rig.json`, `wildlife.json` dans `Frontend/Wildlife/` (seul lecteur des fichiers de scène), comportement inchangé dans `Host/Wildlife/` ;
+- publication par `BirdPublisher` (`IFramePublisher`), au lieu d'un appel ajouté dans `GameHost.Tick` ;
+- niveau de détail choisi par l'hôte (`BirdInstanceView.Lod`) et constantes des formules dans `PresentationConstants` : un client applique, il ne calcule pas ;
+- vent branché dès le prompt 10 (plan 63 fusionné) ; scénario de vent ajouté au prompt 02 ;
+- option : vue de réglage dans `Host.Contract.Launcher`, groupe `OptionCatalog.Wildlife.cs` ;
+- fichiers proches de 500 lignes (`PhysicsSession.cs`, `Exports.cs`, `GameHost.cs`) : code nouveau dans des partiels.
 
 ## Suite possible
 

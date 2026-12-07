@@ -1,5 +1,7 @@
 # Contrat — données
 
+Seul lecteur de ces fichiers : `RacingGame.Frontend/Wildlife/` (`WildlifeData`, par `SceneJson`). Aucun client ni script d'import ne les ouvre : ils reçoivent espèces, modèles et `rig.json` par la description de scène ([contrat-frontiere.md](contrat-frontiere.md)).
+
 ## `content/wildlife/species.json`
 
 `{"schemaVersion":1,"species":[{...}]}` ; champs : `id`, `kind` (`ground`, `perch`, `soar`), `flushHorizonSeconds` (H), `flushRadiusMeters` (Rf), `nearRadiusMeters` (Rn), `cruiseMps` (Vc), `climbMeters` (Hc ; altitude pour `soar`), `staggerSeconds`, `calmMinSeconds`, `calmMaxSeconds`, `flapHz`, `glide01`, `rainShelterPercent`, `wingspanMeters`, `lengthMeters`.
