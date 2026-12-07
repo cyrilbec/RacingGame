@@ -37,6 +37,8 @@ Objectif : remettre la branche de campagne au vert (suite headless, build Unreal
 - Prompt 11 : G2 actif (`RS0030` sur la catégorie client), chargeur commun `RacingGame.Host.Loader`, réglages du launcher passés par `ILauncherServices` (2 exports de plus à prévoir au prompt 13), aucune dette ; exception au seul `SetDllImportResolver` pour le projet Godot (code généré par le SDK), interdit dans les sources écrites par « architecture ».
 - Prompt 12 : G5 actif (`RacingGame.Analyzers` sur contrat et natif, `RG1005` non désactivable, `contrat-utilitaires.txt` fermé, dettes lues par `Debts.cs`) ; « garde-fous » 13/20 verts.
 - Prompt 12 : 8 dettes `RG1005` (`DashboardView`, `StageView`, `StageInfo.OverlayReady`) au lieu de `IPresentationServices` (aucun membre à corps) ; elles et les 4 dettes FMOD ne sont reprises par aucun prompt du plan 79 : à y ajouter avant de le lancer.
+- Prompt 13 : G3 et G4 actifs (`[NativeExport]`, `RG1003`/`RG1004` sur `Host.Native`, `RG0004` ; régénérer par `dotnet run --project src/RacingGame.HeaderGenerator -c Release -- --write`) ; dettes : 249 lignes au maximum (G7).
+- Prompt 13 : 237 dettes `RG1003` au plan 79, dont launcher, commandes et contenu client (`IHostControls`, `ILauncher*`, `IContentSource`) : couverture par le plan 79 à vérifier avant de le lancer.
 
 ## Prompts
 
@@ -52,6 +54,6 @@ Objectif : remettre la branche de campagne au vert (suite headless, build Unreal
 - [Prompt 10 — G1 : graphe des projets à la compilation](prompt-10.md) — Fait — dépend de 09
 - [Prompt 11 — G2 : chargeur commun, clients sans réflexion](prompt-11.md) — Fait — dépend de 10
 - [Prompt 12 — Analyseur, contrat sans logique (G5) et dettes](prompt-12.md) — Fait — dépend de 11
-- [Prompt 13 — Parité contrat ↔ API C et en-têtes (G3, G4)](prompt-13.md) — À faire — dépend de 12
+- [Prompt 13 — Parité contrat ↔ API C et en-têtes (G3, G4)](prompt-13.md) — Fait — dépend de 12
 - [Prompt 14 — G6 et G7 : frontière Unreal, garde-fous actifs partout](prompt-14.md) — À faire — dépend de 13
 - [Prompt 15 — Finalisation](prompt-15.md) — À faire — dépend de 14 — exclusif machine (banc)
