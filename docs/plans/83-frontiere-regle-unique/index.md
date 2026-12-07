@@ -23,11 +23,13 @@ Objectif : chaque règle de présentation codée une fois, dans le cœur : grill
 
 - Prompt 01 : `WallGroundGrid` (Frontend/Scene) calcule la grille (long_beach 249 x 633, JSON de la description 5 717 174 octets) ; publiée via `StageSceneInfo.WallGround` (`WallGroundInfo`) et la clé `wallGround` du JSON (altitudes en base64 float32 petit-boutiste, `frame` = "sol-tampons"). Clients non modifiés.
 - Prompt 01 : le contrôle « murs : grille » (`WallGroundScenarios.cs`) contient la copie de test de l'ancien calcul Godot ; à supprimer ou garder après le prompt 02.
+- Prompt 02 : Godot ne lit plus `route.json` ni ne calcule la grille ; `StageMaterials` reçoit la grille publiée (`StageSceneInfo.WallGround`, null = pas de traces) et `ApplyFamilies` prend le paramètre `wallGround`. Essai en jeu à faire (dernier Godot seulement).
+- Prompt 02 : `WallGroundScenarios` (copie de l'ancien calcul) reste dans Physics.Headless ; à retirer ou garder au prompt 08.
 
 ## Prompts
 
 - [Prompt 01 — Grille des murs calculée par le cœur et publiée](prompt-01.md) — Fait
-- [Prompt 02 — Godot applique la grille publiée](prompt-02.md) — À faire — dépend de 01 — essai en jeu
+- [Prompt 02 — Godot applique la grille publiée](prompt-02.md) — Fait — dépend de 01 — essai en jeu
 - [Prompt 03 — L'import Unreal lit la grille de la description](prompt-03.md) — À faire — dépend de 01 — essai en jeu
 - [Prompt 04 — Godot sous le contrôle « aucun fichier de contenu »](prompt-04.md) — À faire — dépend de 02
 - [Prompt 05 — Inventaire des constantes de règle recopiées](prompt-05.md) — À faire
