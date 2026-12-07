@@ -44,7 +44,6 @@ RG1003 RacingGame.Host.IHostSimulatedControls.SetConnected(string,bool) [plan 79
 RG1003 RacingGame.Host.IHostFactory.Presentation [plan 79-hote-calcule-client-applique] services sans partie non exposés
 RG1003 RacingGame.Host.IHostServices.Presentation [plan 79-hote-calcule-client-applique] réglages et catalogues du processus sans export
 RG1003 RacingGame.Host.IPresentationServices.BuildVergeMap(System.ReadOnlySpan<float>,System.Numerics.Vector2) [plan 79-hote-calcule-client-applique] présentation calculée hors de l'API C
-RG1003 RacingGame.Host.IPresentationServices.ComputeCameraAnchors(float,float,float,float,float,float,System.Numerics.Vector3,System.Numerics.Vector3) [plan 79-hote-calcule-client-applique] présentation calculée hors de l'API C
 RG1003 RacingGame.Host.IPresentationServices.ComputeWeatherLook(RacingGame.Host.WeatherBaseCommand,float,float,float) [plan 79-hote-calcule-client-applique] présentation calculée hors de l'API C
 RG1003 RacingGame.Host.IPresentationServices.HashChunk(System.ReadOnlySpan<byte>,int,int,int,int) [plan 79-hote-calcule-client-applique] présentation calculée hors de l'API C
 RG1003 RacingGame.Host.IPresentationServices.ScatterUnit(int,int,int) [plan 79-hote-calcule-client-applique] présentation calculée hors de l'API C
@@ -53,5 +52,3 @@ RG1003 RacingGame.Host.IPresentationServices.ToEngineDirection(RacingGame.Host.H
 RG1003 RacingGame.Host.IPresentationServices.ToGodotPosition(System.Numerics.Vector3) [plan 79-hote-calcule-client-applique] présentation calculée hors de l'API C
 RG1003 RacingGame.Host.IPresentationServices.ToGodotRotation(System.Numerics.Quaternion) [plan 79-hote-calcule-client-applique] présentation calculée hors de l'API C
 RG1003 RacingGame.Host.IPresentationServices.ToIsoPosition(System.Numerics.Vector3) [plan 79-hote-calcule-client-applique] présentation calculée hors de l'API C
-RG1003 RacingGame.Host.IPresentationServices.TryGetDashboardSignalIndex(string,int) [plan 79-hote-calcule-client-applique] présentation calculée hors de l'API C
-RG1003 RacingGame.Host.IPresentationServices.TryMeasureTire(System.ReadOnlySpan<System.Numerics.Vector3>,float,float,float) [plan 79-hote-calcule-client-applique] présentation calculée hors de l'API C

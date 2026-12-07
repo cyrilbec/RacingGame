@@ -40,6 +40,11 @@ int32 URacingDashboard::Build(const rg_vehicle_visual_info& Visual, TFunctionRef
 	Master->EnsureIsComplete();
 	if (GShaderCompilingManager) GShaderCompilingManager->FinishAllCompilation();
 	FRacingDashLimits Limits;
+	// Ordre de ERacingDashFlag.
+	const char* const FlagNames[] = { "lowFuel", "engineAlarm", "pitSpeeding", "absActive", "tcActive" };
+	for (int32 Flag = 0; Flag < static_cast<int32>(ERacingDashFlag::Count); ++Flag)
+		for (int32 i = 0; i < Visual.dashboard_signal_count; ++i)
+			if (FCStringAnsi::Strcmp(Visual.dashboard_signal_names[i], FlagNames[Flag]) == 0) Limits.FlagIndex[Flag] = i;
 	AddScreen(Visual.dashboard, TEXT("dashboard"), true, Limits, FindNode);
 	AddScreen(Visual.lap_timer, TEXT("lap_timer"), false, Limits, FindNode);
 	return Layouts.Num();

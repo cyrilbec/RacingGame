@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Numerics;
 using System.Runtime.InteropServices;
 using RacingGame.Host;
 using RacingGame.Host.Native;
@@ -94,23 +95,36 @@ internal static unsafe partial class NativeHostScenarios
         });
     }
 
-    /// <summary>« natif : géométrie des pneus » : <c>enabled</c> à 0 sans appel puis à 1 après <c>rg_host_set_tire_geometry</c>, rayon de jante publié, arguments invalides refusés.</summary>
+    /// <summary>« natif : géométrie des pneus » : <c>enabled</c> à 0 sans appel puis à 1 après <c>rg_host_set_tire_points</c>, rayon de jante publié, arguments invalides refusés, pneu non mesurable remis à 0.</summary>
     public static void VerifyTireGeometry()
     {
-        var set = (delegate* unmanaged[Cdecl]<nint, int, float, float, float, int>)&Exports.SetTireGeometry;
+        var set = (delegate* unmanaged[Cdecl]<nint, int, Vector3*, int, TireGeometryView*, int>)&Exports.SetTirePoints;
         WithNativeView((handle, host, viewPointer, frames) =>
         {
             FrameView* view = (FrameView*)viewPointer;
+            int Send(int wheel, Vector3[] points, out TireGeometryView geometry)
+            {
+                TireGeometryView output = default;
+                int code;
+                fixed (Vector3* data = points) code = set(handle, wheel, data, points.Length, &output);
+                geometry = output;
+                return code;
+            }
+            Vector3[] tire = FrontiereClientScenarios.TirePoints(.3475f, .22f, .15f);
             frames(10);
             for (int i = 0; i < 4; i++) Require(view->Tyres.Shapes[i].Enabled == 0, $"roue {i} : enabled sans appel (attendu 0)");
-            Require(set(handle, -1, .3475f, .22f, .15f) < 0 && set(handle, 4, .3475f, .22f, .15f) < 0, "roue hors de 0 à 3 : erreur attendue");
-            Require(set(handle, 0, 0f, .22f, .15f) < 0 && set(handle, 0, .3475f, 0f, .15f) < 0 && set(handle, 0, .3475f, .22f, 0f) < 0, "valeur nulle : erreur attendue");
-            Require(set(handle, 0, float.NaN, .22f, .15f) < 0 && set(handle, 0, .3475f, float.PositiveInfinity, .15f) < 0
-                && set(handle, 0, .3475f, .22f, -.1f) < 0, "valeur non finie ou négative : erreur attendue");
+            Require(Send(-1, tire, out _) < 0 && Send(4, tire, out _) < 0, "roue hors de 0 à 3 : erreur attendue");
+            TireGeometryView ignored = default;
+            Require(set(handle, 0, null, 16, &ignored) < 0 && set(handle, 0, null, -1, &ignored) < 0, "points nuls ou compte négatif : erreur attendue");
+            Require(Send(0, tire[..8], out TireGeometryView few) == 0 && few.Measured == 0, "moins de 16 points : non mesuré attendu");
             frames(2);
-            Require(view->Tyres.Shapes[0].Enabled == 0, "arguments refusés : la roue 0 reste à enabled 0");
+            Require(view->Tyres.Shapes[0].Enabled == 0, "pneu non mesurable : la roue 0 reste à enabled 0");
             float[] rims = [.22f, .221f, .222f, .223f];
-            for (int i = 0; i < 4; i++) Require(set(handle, i, .3475f, rims[i], .15f) == 0, $"rg_host_set_tire_geometry roue {i} : {LastError()}");
+            for (int i = 0; i < 4; i++)
+            {
+                Require(Send(i, FrontiereClientScenarios.TirePoints(.3475f, rims[i], .15f), out TireGeometryView measured) == 0, $"rg_host_set_tire_points roue {i} : {LastError()}");
+                Require(measured.Measured == 1 && Bits(measured.RimRadiusMeters) == Bits(rims[i]) && Bits(measured.HalfWidthMeters) == Bits(.15f), $"roue {i} : mesure rendue");
+            }
             frames(10);
             for (int i = 0; i < 4; i++)
             {
@@ -118,6 +132,9 @@ internal static unsafe partial class NativeHostScenarios
                 Require(Bits(view->Tyres.Shapes[i].RimRadiusMeters) == Bits(rims[i]), $"roue {i} : rim_radius_meters {view->Tyres.Shapes[i].RimRadiusMeters} (attendu {rims[i]})");
                 Require(Bits(view->Tyres.Shapes[i].OuterRadiusMeters) == Bits(.3475f), $"roue {i} : rayon extérieur {view->Tyres.Shapes[i].OuterRadiusMeters}");
             }
+            Require(Send(0, [], out TireGeometryView none) == 0 && none.Measured == 0, "aucun point : non mesuré attendu");
+            frames(2);
+            Require(view->Tyres.Shapes[0].Enabled == 0 && view->Tyres.Shapes[1].Enabled == 1, "aucun point : seule la roue 0 revient au repos");
             Console.WriteLine("    géométrie des pneus : enabled 0 puis 1, rayons de jante publiés par roue, arguments invalides refusés");
         });
     }

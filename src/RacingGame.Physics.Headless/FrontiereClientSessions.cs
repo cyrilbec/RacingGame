@@ -162,9 +162,19 @@ internal static partial class FrontiereClientScenarios
         host.Settings.SetMirror(HostMirror.Center, 2f, -1f); host.Settings.SetMirrorCustom(HostMirror.Center, true);
         // Ce que le client envoie avant le départ : aspect sec de la scène, géométrie des pneus mesurée sur le modèle.
         host.SetWeatherBase(new WeatherBaseCommand(1.5f, .8f, 1f, .5f, new Vector4(.3f, .4f, .5f, 1f), new Vector4(.6f, .6f, .7f, 1f)));
-        for (int wheel = 0; wheel < 4; wheel++) host.SetTireGeometry(wheel, .3475f, .22f, .15f);
+        for (int wheel = 0; wheel < 4; wheel++) host.SetTirePoints(wheel, TirePoints(.3475f, .22f, .15f), out _);
         // Volumes de contact de la peluche mesurés sur le modèle : une vitre juste sous elle, qu'elle écrase au repos (Keychain.Squash).
         host.Commands.SetKeychainContacts(new KeychainContactsCommand(null, null, new Vector3(0f, -.1f, 0f), Vector3.UnitY));
+    }
+
+    // Sommets d'un pneu aux dimensions données (repère de la roue), dans les axes pour que l'hôte les mesure au bit près.
+    internal static Vector3[] TirePoints(float outer, float rim, float half)
+    {
+        List<Vector3> points = [];
+        foreach (float axial in (float[])[-half, half])
+            foreach (float radius in (float[])[outer, rim])
+                points.AddRange([new(axial, radius, 0f), new(axial, 0f, radius), new(axial, -radius, 0f), new(axial, 0f, -radius)]);
+        return [.. points];
     }
 
     private static void BaseStep(GameHost host, int i, ref long keys)
@@ -388,6 +398,8 @@ internal static partial class FrontiereClientScenarios
             draft.SetBindings(draft.GetBindings(ControlActionKind.LookBack) with { Primary = new DigitalBinding(ControlDefaults.KeyboardDevice, HostKeys.B) });
             string? error = host.Controls.Apply(draft);
             if (error is not null) throw new InvalidOperationException($"profil refusé : {error}");
+            // Boîte de la caisse mesurée sur le modèle : l'hôte publie les ancres capot et arrière.
+            host.Commands.SetBodyBounds(new Vector3(-2.30f, -1.02f, -.45f), new Vector3(2.20f, 1.02f, .85f));
         }, (GameHost host, int i, in FrameView _) =>
         {
             host.UpdateControls(Frame); // lecture des périphériques, comme le client à chaque image

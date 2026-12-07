@@ -5,14 +5,8 @@
 
 class UCanvas;
 
-/** Jumelle de DashboardSignalId (FrameView.Dashboard.cs) : indices de rg_dashboard_view.values et bits de available_mask. */
-enum class ERacingSignal : int32
-{
-	EngineRunning = 0, RevLimiter = 1, AbsActive = 2, TcActive = 3, PitLimiter = 4, PitSpeeding = 5, LowFuel = 6, EngineAlarm = 7,
-	RainLight = 8, Rpm = 9, Gear = 10, SpeedKph = 11, UpshiftRpm = 12, FuelFraction = 13, FuelKg = 14, WaterTempC = 15, OilTempC = 16,
-	TireTempMaxC = 17, TirePressureMaxBar = 18, BrakeTempMaxC = 19, AbsLevel = 20, TcLevel = 21, BrakeBiasFrontPercent = 22,
-	ThrottleShape = 23, EngineMap = 24, LapDeltaSeconds = 25, StageState = 26, EngineDamage01 = 27, DamageWarning = 28
-};
+/** Signaux que les mises en page testent ; leur indice vient de rg_vehicle_visual_info.dashboard_signal_names. */
+enum class ERacingDashFlag : int32 { LowFuel, EngineAlarm, PitSpeeding, AbsActive, TcActive, Count };
 
 /** Jumelle de DashSlot (FrameView.Presentation.cs) : indices de rg_dashboard_screen_view.slots. */
 enum class EDashSlot : int32
@@ -33,6 +27,8 @@ struct FRacingDashData
 /** Constantes du véhicule lues par les mises en page (DashboardScreenLimits de Godot), tirées de rg_vehicle_visual_info. */
 struct FRacingDashLimits
 {
+	/** Indice de chaque signal testé dans rg_dashboard_view.values ; -1 si l'hôte ne le publie pas. */
+	int32 FlagIndex[static_cast<int32>(ERacingDashFlag::Count)] = { -1, -1, -1, -1, -1 };
 };
 
 /**
@@ -88,10 +84,8 @@ protected:
 	virtual void OnPresented() {}
 	virtual void DrawNotice(FRacingDashPainter& Painter) {}
 
-	bool Available(ERacingSignal Id) const { return (Data.Signals.available_mask & (1ull << static_cast<int32>(Id))) != 0; }
-	TOptional<float> Signal(ERacingSignal Id) const;
-	float SignalOr0(ERacingSignal Id) const { return Signal(Id).Get(0.f); }
-	bool Active(ERacingSignal Id) const { return SignalOr0(Id) > 0.5f; }
+	/** Signal publié et à plus de 0,5. */
+	bool Active(ERacingDashFlag Flag) const;
 	bool Blink(float Hertz) const { return static_cast<int64>(Clock * Hertz * 2.0) % 2 == 0; }
 	const rg_dash_slot_view& SlotOf(EDashSlot Slot) const { return Data.Screen.slots.items[static_cast<int32>(Slot)]; }
 	bool SlotPresent(EDashSlot Slot) const { return SlotOf(Slot).present != 0; }

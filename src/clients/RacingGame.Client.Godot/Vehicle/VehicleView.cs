@@ -23,8 +23,6 @@ public partial class VehicleView : Node3D
     private float _staticSagMeters;
     private NVector3 _appliedCenterOfMass;
     private Vector3 _startModelPosition;
-    private Vector3 _startHoodCamera;
-    private Vector3 _startRearCamera;
     private VehicleMirrors? _mirrors;
     private VehicleWiper? _wiper;
     private WindscreenRain? _windscreen;
@@ -73,7 +71,6 @@ public partial class VehicleView : Node3D
     private ReflectionProbe? _bodyProbe;
     private Basis _steeringWheelRest = Basis.Identity;
 
-    internal Vector3 HoodCameraPosition { get; private set; }
     /// <summary>Camera at the rear edge of the body, in the vehicle frame; looks backwards for the look-behind command.</summary>
     internal Vector3 RearCameraPosition { get; private set; }
 
@@ -251,7 +248,6 @@ public partial class VehicleView : Node3D
             BuildWheel(3, false, 1f)
         ];
         BodyBounds = MeasureBodyBounds();
-        (HoodCameraPosition, RearCameraPosition) = CalculateCameraPositions();
         _mirrors = VehicleMirrors.Create(_model, _visualNodes?.CenterMirror, _visualNodes?.SideMirrors, _centerMirrorIsCamera, _visualNodes?.RearCameraScreen);
         if (_mirrors is not null)
         {
@@ -281,8 +277,6 @@ public partial class VehicleView : Node3D
         if (_steeringWheel is not null) _steeringWheelRest = _steeringWheel.Basis;
         _appliedCenterOfMass = _specs.CenterOfMassFromAxleMidpointMeters;
         _startModelPosition = _model.Position;
-        _startHoodCamera = HoodCameraPosition;
-        _startRearCamera = RearCameraPosition;
         _startInteriorCamera = InteriorCameraPosition;
         // The body probe first: it puts every piece on the player's layer, to which the cabin probe adds its own layer.
         CreateReflectionProbe();
@@ -329,14 +323,6 @@ public partial class VehicleView : Node3D
         return min.X > max.X ? (NVector3.Zero, new NVector3(0f, 0f, -1000f)) : (min, max);
     }
 
-    /// <summary>Capot et arrière dans le repère de la voiture (Godot), par les règles de l'hôte appliquées à <see cref="BodyBounds"/>.</summary>
-    private (Vector3 Hood, Vector3 Rear) CalculateCameraPositions()
-    {
-        (NVector3 hood, NVector3 rear) = ClientHost.Presentation.ComputeCameraAnchors(_specs.FrontAxleOffsetMeters, _specs.WheelbaseMeters, _specs.WheelRadiusMeters,
-            _specs.CenterOfMassHeightMeters, _staticSagMeters, _specs.CenterOfMassLateralOffsetMeters, BodyBounds.Min, BodyBounds.Max);
-        return (CoordinateConverter.ToGodotPosition(hood), CoordinateConverter.ToGodotPosition(rear));
-    }
-
     /// <summary>
     /// Body pose, steering wheel (positive to the left, counter-clockwise for the driver), each wheel's compression, steering,
     /// camber and spin, the centre of mass, the lamps and the body motion all come from <paramref name="view"/>.
@@ -363,6 +349,7 @@ public partial class VehicleView : Node3D
                 float.IsFinite(steeringWheelAngleRad) ? steeringWheelAngleRad : 0f);
         ref readonly DynamicsView dynamics = ref view.Dynamics;
         ApplyCenterOfMass(dynamics.CenterOfMassFromAxleMidpoint);
+        ApplyRearCamera(in view.BodyAnchors);
 
         float dt = (float)Math.Clamp(delta, 0.0, 0.1);
         if (dynamics.BackfireActive != 0 && dynamics.EngineRpm > _specs.EngineIdleRpm + 500f)

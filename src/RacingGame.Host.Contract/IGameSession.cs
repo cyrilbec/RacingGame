@@ -63,8 +63,6 @@ public interface IGameSession : IDisposable
     // Vérification et chargement : appelés hors image.
     void SetWeatherBase(in WeatherBaseCommand dry);
     void SetRainOverride(float intensity01);
-    [NativeExport("rg_host_set_tire_geometry")]
-    void SetTireGeometry(int wheel, float outer, float rim, float half);
     TireShapeView ForceTireShape(int wheel, float radial, float lateral, float longitudinal, float inclinationRad);
     RubberFixture? PaintRubberFixture(RubberByLateralOffset byLateralOffset);
     WaterFixture? PublishWaterFixture();

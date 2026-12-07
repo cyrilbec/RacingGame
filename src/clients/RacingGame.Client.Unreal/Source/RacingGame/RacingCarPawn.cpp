@@ -433,6 +433,13 @@ bool ARacingCarPawn::BuildCar(const rg_session_info& Session)
 		bHasMirrors = bLeft && bRight;
 	}
 
+	// Pose du modèle au centre de masse du véhicule, repère des ancres publiées (rg_frame_view.body_anchors).
+	if (const rg_vehicle_visual_info* Visual = HostSubsystem ? HostSubsystem->GetVehicleVisual(0) : nullptr)
+		AnchorModelCm = FVector(
+			(Vehicle.front_axle_offset_m + Vehicle.rear_axle_offset_m) * 50.0 - ModelAxleMidpointCm.X * ModelScale.X,
+			Visual->cg_lateral_offset_m * 100.0 - ModelAxleMidpointCm.Y * ModelScale.Y,
+			-(Visual->cg_height_m - Visual->static_sag_m) * 100.0);
+
 	bBuilt = true;
 	ApplyLayout(FVector::ZeroVector);
 	bLayoutApplied = false;   // refait à la première image (centre de masse publié)
@@ -792,13 +799,10 @@ void ARacingCarPawn::UpdateAnchors()
 		BodyMinIso = ToIso(FVector(Box.Min.X, Box.Max.Y, Box.Min.Z));   // Y Unreal (droite) -> Y ISO (gauche) : min et max s'échangent
 		BodyMaxIso = ToIso(FVector(Box.Max.X, Box.Min.Y, Box.Max.Z));
 		bBodyBoundsDirty = true;
-		// Caméra du rétroviseur central : hors des vues de l'hôte, calée sur l'arrière de la caisse.
-		const double Floor = ModelPose.GetLocation().Z + 2.75 * WheelRadiusCm;
-		RearCameraBodyCm = FVector(Box.Min.X - 5.0, CenterOfMassM.Y * 100.0, FMath::Max(Floor, Box.Max.Z) - 15.0);
 	}
 	else
 	{
-		// Sans maillage : capot et arrière par défaut de l'hôte (CameraAnchors.Default).
+		// Sans maillage : capot et arrière par défaut de l'hôte (CameraAnchors.Default), rétroviseur central compris.
 		RearCameraBodyCm = FVector(-260.0, 0.0, 140.0);
 		Anchors.hood = ToIso(FVector(60.0, 0.0, 120.0));
 		Anchors.rear = ToIso(RearCameraBodyCm);
@@ -847,6 +851,10 @@ void ARacingCarPawn::Present(const rg_frame_view& View, float Dt)
 		bLayoutApplied = true;
 	}
 
+	// Caméra du rétroviseur central : ancre arrière de l'hôte (boîte de la caisse), déplacée avec le modèle comme le centre de masse.
+	if (View.body_anchors.valid)
+		RearCameraBodyCm = ToFVector(View.body_anchors.rear) + Model->GetRelativeLocation() - AnchorModelCm;
+
 	// Roues : mêmes champs et même composition que VehicleView.UpdateWheel.
 	const float ClampedDt = FMath::Clamp(Dt, 0.f, 0.1f);
 	const rg_replay_view& Replay = View.replay;
@@ -882,17 +890,13 @@ void ARacingCarPawn::Present(const rg_frame_view& View, float Dt)
 		SteeringWheelNode->SetRelativeRotation(SteeringWheelRest * FQuat(FVector(1, 0, 0), WheelAngle));
 	}
 
-	// Pneus : géométrie mesurée une fois sur les maillages en place, puis forme publiée par l'hôte appliquée.
+	// Pneus : sommets des maillages en place envoyés une fois à l'hôte qui les mesure, puis forme publiée appliquée.
 	USceneComponent* const SteeringNodes[4] = { Steering[0], Steering[1], Steering[2], Steering[3] };
-	if (!bTireGeometrySent && bLayoutApplied)
+	if (!bTireGeometrySent && bLayoutApplied && HostSubsystem)
 	{
 		bTireGeometrySent = true;
 		for (int32 i = 0; i < 4; ++i)
-		{
-			float Outer, Rim, Half;
-			if (SteeringNodes[i] && Tires.Measure(i, *SteeringNodes[i], Outer, Rim, Half) && HostSubsystem)
-				HostSubsystem->SetTireGeometry(i, Outer, Rim, Half);
-		}
+			if (SteeringNodes[i]) Tires.SendPoints(i, *SteeringNodes[i], *HostSubsystem);
 	}
 	Tires.Present(View.tyres, SteeringNodes);
 	Keychain.Present(View.keychain);

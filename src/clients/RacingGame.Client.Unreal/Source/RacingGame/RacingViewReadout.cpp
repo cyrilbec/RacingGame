@@ -46,6 +46,8 @@ namespace
 			View->dynamics.engine_rpm, View->dynamics.backfire_active, View->dynamics.brake_light_on,
 			View->dynamics.motion.velocity.x, View->dynamics.motion.velocity.y, View->dynamics.motion.velocity.z,
 			View->dynamics.motion.specific_force.x, View->dynamics.motion.specific_force.y, View->dynamics.motion.specific_force.z, View->dynamics.motion.is_valid, View->wheels.items[0].steer_radians);
+		UE_LOG(LogRacingHost, Log, TEXT("RG_VIEW ancre capot %.1f %.1f %.1f (valide %d)"),
+			View->body_anchors.hood.x, View->body_anchors.hood.y, View->body_anchors.hood.z, View->body_anchors.valid);
 		UE_LOG(LogRacingHost, Log, TEXT("RG_VIEW camera libre vol %d, distance %.2f m, elevation %.1f deg, pivot %.2f %.2f %.2f ; retroviseur 0 personnalise %d, mouvement de vue %.0f %%"),
 			View->camera.free_flying, View->camera.free_distance_meters, View->camera.free_elevation_degrees,
 			View->camera.free_pivot.x, View->camera.free_pivot.y, View->camera.free_pivot.z, View->view.mirrors.items[0].custom, View->view.view_motion_percent);

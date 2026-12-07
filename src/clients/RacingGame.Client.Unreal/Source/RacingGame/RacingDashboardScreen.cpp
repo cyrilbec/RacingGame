@@ -159,9 +159,10 @@ void FRacingDashLayout::Draw(FRacingDashPainter& Painter)
 	if (Clock < NoticeUntil) DrawNotice(Painter);
 }
 
-TOptional<float> FRacingDashLayout::Signal(ERacingSignal Id) const
+bool FRacingDashLayout::Active(ERacingDashFlag Flag) const
 {
-	return Available(Id) ? TOptional<float>(Data.Signals.values.items[static_cast<int32>(Id)]) : TOptional<float>();
+	const int32 Index = Limits.FlagIndex[static_cast<int32>(Flag)];
+	return Index >= 0 && (Data.Signals.available_mask & (1ull << Index)) != 0 && Data.Signals.values.items[Index] > 0.5f;
 }
 
 FString FRacingDashLayout::SlotText(EDashSlot Slot) const

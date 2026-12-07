@@ -62,11 +62,15 @@ public partial class VehicleView
                 (front ? _specs.FrontWheelRadiusMeters : _specs.WheelRadiusMeters) - centerOfMass.Z, -axleOffset);
         }
         Vector3 shift = _model.Position - _startModelPosition;
-        HoodCameraPosition = _startHoodCamera + shift;
-        RearCameraPosition = _startRearCamera + shift;
         InteriorCameraPosition = _startInteriorCamera is { } interior ? interior + shift : null;
         if (_cabinProbe is not null && _cabinLighting is { } cabin && InteriorCameraPosition is { } eye)
             _cabinProbe.Position = eye + new Vector3(cabin.Center[0], cabin.Center[1], cabin.Center[2]);
+    }
+
+    /// <summary>Rear camera of the interior screen: the host's anchor (from the body bounds), moved with the model as the centre of mass moves.</summary>
+    private void ApplyRearCamera(in BodyAnchorsView anchors)
+    {
+        if (anchors.Valid != 0) RearCameraPosition = new Vector3(anchors.Rear.X, anchors.Rear.Y, anchors.Rear.Z) + _model.Position - _startModelPosition;
     }
 
     /// <summary>Verification API for tools/godot/verify_tire_emissions.gd: wheels with their four emitters.</summary>

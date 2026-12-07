@@ -11,12 +11,10 @@ public delegate void HostLogSink(HostLogLevel level, string message);
 /// <summary>Géométrie des essuie-glaces relevée sur le modèle ; nulle si le modèle n'est pas encore chargé.</summary>
 public delegate WiperGeometry? HostWiperGeometrySource();
 
-/// <summary>Position de l'œil de la caméra capot en repère caisse ISO ; nulle si indisponible.</summary>
-public delegate Vector3? HostHoodMountSource();
 
 /// <summary>Rappels du client vers l'hôte, fixés une fois à la création de la partie (hors du contrat de cadence : jamais par image sauf <see cref="IsKeyDown"/>).</summary>
 public readonly record struct HostCallbacks(HostKeyState? IsKeyDown = null, HostLogSink? Log = null,
-    HostWiperGeometrySource? WiperGeometry = null, HostHoodMountSource? HoodMount = null);
+    HostWiperGeometrySource? WiperGeometry = null);
 
 /// <summary>Fabrique de l'hôte : le client ne construit aucun type de l'hôte, il reçoit une fabrique (racine de composition).</summary>
 public interface IHostFactory

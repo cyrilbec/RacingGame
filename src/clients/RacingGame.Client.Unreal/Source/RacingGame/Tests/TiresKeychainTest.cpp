@@ -8,27 +8,9 @@
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FRacingTiresKeychainTest, "RacingGame.Car.TiresKeychain",
 	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
 
-/** Mesure d'un pneu, repère de roue dans le maillage, pose de la peluche et de la ficelle au repos. */
+/** Repère de roue dans le maillage, pose de la peluche et de la ficelle au repos. */
 bool FRacingTiresKeychainTest::RunTest(const FString& Parameters)
 {
-	// Pneu cylindrique : 24 sommets sur deux cercles (rayons 0,30 et 0,20, demi-largeur 0,15 m), axe a.
-	TArray<FVector3f> Points;
-	for (int32 i = 0; i < 12; ++i)
-	{
-		const float Angle = UE_TWO_PI * i / 12.f;
-		Points.Add(FVector3f(0.15f, 0.30f * FMath::Cos(Angle), 0.30f * FMath::Sin(Angle)));
-		Points.Add(FVector3f(-0.10f, 0.20f * FMath::Cos(Angle), 0.20f * FMath::Sin(Angle)));
-	}
-	float Outer = 0.f, Rim = 0.f, Half = 0.f;
-	TestTrue(TEXT("mesure"), FRacingCarTires::TryMeasure(Points, Outer, Rim, Half));
-	TestNearlyEqual(TEXT("rayon exterieur"), Outer, 0.30f, 1e-5f);
-	TestNearlyEqual(TEXT("rayon de jante"), Rim, 0.20f, 1e-5f);
-	TestNearlyEqual(TEXT("demi-largeur"), Half, 0.15f, 1e-5f);
-	TestFalse(TEXT("trop peu de points"), FRacingCarTires::TryMeasure(TArrayView<const FVector3f>(Points.GetData(), 8), Outer, Rim, Half));
-	TArray<FVector3f> Thin = Points;
-	for (FVector3f& P : Thin) { const float K = 0.97f / FMath::Sqrt(P.Y * P.Y + P.Z * P.Z) * 0.30f; P.Y *= K; P.Z *= K; }
-	TestFalse(TEXT("jante a plus de 95 % du rayon"), FRacingCarTires::TryMeasure(Thin, Outer, Rim, Half));
-
 	// Maillage a l'echelle 2 (unites locales par cm du monde 0,5), tourne de 90 degres autour de Z : gauche (monde -Y) devient l'axe local +X ou -X.
 	FVector Axle, Ahead, Below;
 	double LocalPerMeter = 0.0;

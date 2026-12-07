@@ -45,6 +45,7 @@ public sealed partial class GameHost
     private readonly ScatterPublisher _scatterPublisher;
     private readonly CameraDirector _cameraDirector = new();
     private (Vector3 Hood, Vector3 Rear)? _bodyAnchors;
+    private BodyAnchorsView _bodyAnchorsView;
     private bool _hasViewerPose;
     private ViewerPose _viewerPose;
     private Vector3 _lastListenerPosition;
@@ -69,9 +70,6 @@ public sealed partial class GameHost
 
     /// <summary>Vérification : intensité de pluie imposée de 0 à 1 ; négatif, la pluie suit la météo.</summary>
     public void SetRainOverride(float intensity01) => _weatherPublisher.SetRainOverride(intensity01);
-
-    /// <summary>Géométrie du pneu d'une roue mesurée par le client sur son maillage (m) ; rayon nul : roue non déformée. Sans effet si le véhicule ne déclare pas de déformation.</summary>
-    public void SetTireGeometry(int wheel, float outer, float rim, float half) => _tires?.SetGeometry(wheel, outer, rim, half);
 
     /// <summary>Vérification : déformation imposée d'un coup à une roue (sans lissage) ; forme au repos si la roue n'est pas déformée.</summary>
     public TireShapeView ForceTireShape(int wheel, float radial, float lateral, float longitudinal, float inclinationRad) =>
@@ -159,6 +157,7 @@ public sealed partial class GameHost
         FrameViewBuilder.FillReplay(_replayDirector?.Status, ref view.Replay);
         // Avant les publieurs : la surface et l'eau du pare-brise suivent les balais publiés.
         if (_wiperRehearsalActive) view.Wipers = _rehearsedWipers.View;
+        view.BodyAnchors = _bodyAnchorsView;
         view.PauseState = (byte)PauseState;
         view.ResumeCountdown = ResumeCountdown;
         view.SteeringLockRad = _specs.SteeringRatio * _specs.EffectiveMaximumRoadWheelAngleRadians;

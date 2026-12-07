@@ -1190,7 +1190,7 @@
    "fonction": "déclarer la géométrie du pneu",
    "source": "export",
    "lectures": [
-    "rg_host_set_tire_geometry"
+    "rg_host_set_tire_points"
    ],
    "controle": "appel",
    "partie": "sec",
@@ -1383,10 +1383,6 @@
   {
    "chemin": "export.rg_host_set_keychain_contacts",
    "raison": "[modele] volumes de contact de la peluche mesurés sur le modèle propre au moteur"
-  },
-  {
-   "chemin": "export.rg_host_set_tire_geometry",
-   "raison": "[modele] rayons du pneu mesurés sur le maillage propre au moteur"
   },
   {
    "chemin": "export.rg_host_set_tire_points",

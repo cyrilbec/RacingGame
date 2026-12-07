@@ -92,7 +92,7 @@ namespace
 			DrawCenter(P, Gt3Margin * 2 + Gt3LeftWidth, Gt3Margin, P.Width - Gt3LeftWidth - Gt3RightWidth - Gt3Margin * 4, P.Height - 2 * Gt3Margin);
 			const float RightX = P.Width - Gt3RightWidth - Gt3Margin, RightEnd = P.Height - Gt3Margin;
 			DrawRight(P, RightX, Gt3Margin, Gt3RightWidth, RightEnd);
-			if (Active(ERacingSignal::LowFuel)) DrawLowFuel(P, RightX, Gt3RightWidth, RightEnd);
+			if (Active(ERacingDashFlag::LowFuel)) DrawLowFuel(P, RightX, Gt3RightWidth, RightEnd);
 		}
 
 		/** Valeur changée par le pilote : cadre bleu à droite. */
@@ -122,14 +122,14 @@ namespace
 				Values[5] = SlotText(EDashSlot::FuelPerLap);
 				Values[6] = NoValue;
 				Values[7] = SlotText(EDashSlot::FuelLiters);
-				if (Active(ERacingSignal::LowFuel)) Colors[7] = InkRed;
+				if (Active(ERacingDashFlag::LowFuel)) Colors[7] = InkRed;
 			}
 			else if (!bQual)
 			{
 				Labels[4] = TEXT("OIL TEMP"); Labels[5] = TEXT("OIL PRESS"); Labels[6] = TEXT("WATER TEMP"); Labels[7] = TEXT("WATER PRESS");
 				Values[4] = SlotText(EDashSlot::OilTemperature); Values[5] = NoValue;
 				Values[6] = SlotText(EDashSlot::WaterTemperature); Values[7] = NoValue;
-				if (Active(ERacingSignal::EngineAlarm) && Blink(3.f)) Colors[4] = Colors[6] = InkRed;
+				if (Active(ERacingDashFlag::EngineAlarm) && Blink(3.f)) Colors[4] = Colors[6] = InkRed;
 			}
 			for (int32 i = 0; i < 11; ++i)
 			{
@@ -221,7 +221,7 @@ namespace
 
 		void DrawPitOverlay(FRacingDashPainter& P)
 		{
-			P.Rect(0.f, 0.f, P.Width, P.Height, Active(ERacingSignal::PitSpeeding) ? PitRed : PitGreen);
+			P.Rect(0.f, 0.f, P.Width, P.Height, Active(ERacingDashFlag::PitSpeeding) ? PitRed : PitGreen);
 			const float Cx = P.Width * 0.5f;
 			// Limiteur engagé : l'indicateur du haut montre le régime à la place de la vitesse.
 			P.Text(SlotText(EDashSlot::Rpm), Cx, 56.f, 40.f, InkWhite, EAlign::Center);
@@ -404,8 +404,8 @@ namespace
 			if (Shown == TEXT("tyres")) DrawTyres(P, BodyX, BodyY, BodyW, BodyH);
 			else if (Shown == TEXT("timing")) DrawTiming(P, BodyX, BodyY, BodyW, BodyH);
 			else DrawDrive(P, BodyX, BodyY, BodyW, BodyH);
-			if (Active(ERacingSignal::EngineAlarm) && Blink(3.f)) DrawBanner(P, TEXT("ENGINE"), InkRed);
-			else if (Active(ERacingSignal::LowFuel)) DrawBanner(P, FString(TEXT("LOW FUEL  ")) + SlotText(EDashSlot::FuelLiters), DashAmber);
+			if (Active(ERacingDashFlag::EngineAlarm) && Blink(3.f)) DrawBanner(P, TEXT("ENGINE"), InkRed);
+			else if (Active(ERacingDashFlag::LowFuel)) DrawBanner(P, FString(TEXT("LOW FUEL  ")) + SlotText(EDashSlot::FuelLiters), DashAmber);
 		}
 
 		/** Valeur changée par le pilote : bandeau bleu au milieu de l'écran. */
@@ -421,7 +421,7 @@ namespace
 		void DrawStrip(FRacingDashPainter& P, float X, float Y, float W, float H)
 		{
 			const float Cell = (W - 3 * 8.f) / 4.f;
-			const bool bAbs = Active(ERacingSignal::AbsActive), bTc = Active(ERacingSignal::TcActive);
+			const bool bAbs = Active(ERacingDashFlag::AbsActive), bTc = Active(ERacingDashFlag::TcActive);
 			DrawCell(P, X, Y, Cell, H, TEXT("ABS"), SlotText(EDashSlot::Abs), bAbs ? DashAmber : InkWhite, bAbs);
 			DrawCell(P, X + (Cell + 8.f), Y, Cell, H, TEXT("TC"), SlotText(EDashSlot::TractionControl), bTc ? DashAmber : InkWhite, bTc);
 			DrawCell(P, X + 2 * (Cell + 8.f), Y, Cell, H, TEXT("MAP"), SlotText(EDashSlot::EngineMap), InkWhite, false);
@@ -455,12 +455,12 @@ namespace
 			P.Rect(EndX - 250.f, EndY - 110.f, 250.f, 100.f, AmgSlot);
 			P.Text(TEXT("FUEL"), EndX - 240.f, EndY - 84.f, 18.f, InkLabel);
 			P.Text(SlotText(EDashSlot::FuelLiters), EndX - 10.f, EndY - 26.f, 40.f,
-				Active(ERacingSignal::LowFuel) ? DashAmber : InkWhite, EAlign::Right);
+				Active(ERacingDashFlag::LowFuel) ? DashAmber : InkWhite, EAlign::Right);
 
 			P.Rect(X, EndY - 110.f, 250.f, 100.f, AmgSlot);
 			P.Text(TEXT("WATER / OIL"), X + 10.f, EndY - 84.f, 18.f, InkLabel);
 			P.Text(SlotText(EDashSlot::WaterTemperature) + TEXT(" / ") + SlotText(EDashSlot::OilTemperature), X + 10.f, EndY - 26.f, 34.f,
-				Active(ERacingSignal::EngineAlarm) ? InkRed : InkWhite);
+				Active(ERacingDashFlag::EngineAlarm) ? InkRed : InkWhite);
 		}
 
 		void DrawTyres(FRacingDashPainter& P, float X, float Y, float W, float H)
@@ -491,7 +491,7 @@ namespace
 
 		void DrawPitOverlay(FRacingDashPainter& P)
 		{
-			P.Rect(0.f, 0.f, P.Width, P.Height, Active(ERacingSignal::PitSpeeding) ? PitRed : PitGreen);
+			P.Rect(0.f, 0.f, P.Width, P.Height, Active(ERacingDashFlag::PitSpeeding) ? PitRed : PitGreen);
 			const float Cx = P.Width * 0.5f;
 			P.Text(TEXT("PIT LIMITER"), Cx, 90.f, 52.f, InkWhite, EAlign::Center);
 			P.Text(SlotText(EDashSlot::Gear), Cx, 420.f, 300.f, InkWhite, EAlign::Center);
@@ -565,20 +565,20 @@ namespace
 
 			// Colonne des aides et réglages.
 			const float X = W - 290.f, Y = 60.f;
-			DrawChip(P, TEXT("ABS"), SlotText(EDashSlot::Abs), X, Y, 134.f, 70.f, Active(ERacingSignal::AbsActive), false);
-			DrawChip(P, TEXT("TC"), SlotText(EDashSlot::TractionControl), X + 146.f, Y, 134.f, 70.f, Active(ERacingSignal::TcActive), false);
+			DrawChip(P, TEXT("ABS"), SlotText(EDashSlot::Abs), X, Y, 134.f, 70.f, Active(ERacingDashFlag::AbsActive), false);
+			DrawChip(P, TEXT("TC"), SlotText(EDashSlot::TractionControl), X + 146.f, Y, 134.f, 70.f, Active(ERacingDashFlag::TcActive), false);
 			DrawChip(P, TEXT("BB"), SlotText(EDashSlot::BrakeBias), X, Y + 82.f, 134.f, 70.f, false, false);
 			DrawChip(P, TEXT("MAP"), SlotText(EDashSlot::EngineMap), X + 146.f, Y + 82.f, 134.f, 70.f, false, false);
 			if (SlotPresent(EDashSlot::Pit))
 				DrawChip(P, TEXT("STAND"), SlotText(EDashSlot::Pit), X, Y + 164.f, 280.f, 62.f, true,
-					Active(ERacingSignal::PitSpeeding) && Blink(6.f));
+					Active(ERacingDashFlag::PitSpeeding) && Blink(6.f));
 			else
 				DrawStageLine(P, X, Y + 164.f, 280.f);
 
 			// Rangée du bas : carburant et températures.
 			const float BaseY = H - 18.f;
 			DrawFuelMini(P, 16.f, BaseY - 36.f);
-			const bool bAlarm = Active(ERacingSignal::EngineAlarm) && Blink(3.f);
+			const bool bAlarm = Active(ERacingDashFlag::EngineAlarm) && Blink(3.f);
 			P.Text(SlotText(EDashSlot::WaterTemperature), 380.f, BaseY - 6.f, 28.f, bAlarm ? InkRed : InkWhite);
 			P.Text(SlotText(EDashSlot::OilTemperature), 560.f, BaseY - 6.f, 28.f, bAlarm ? InkRed : InkWhite);
 		}
@@ -601,7 +601,7 @@ namespace
 
 		void DrawFuelMini(FRacingDashPainter& P, float X, float Y)
 		{
-			const bool bLow = Active(ERacingSignal::LowFuel);
+			const bool bLow = Active(ERacingDashFlag::LowFuel);
 			P.Text(TEXT("CARB"), X, Y + 26.f, 24.f, DashDim);
 			DashBar(P, X + 80.f, Y + 8.f, 150.f, 18.f, SlotValue(EDashSlot::FuelLiters), bLow ? InkRed : InkGreen);
 			P.Text(SlotText(EDashSlot::FuelLiters), X + 240.f, Y + 28.f, 28.f, bLow && Blink(2.f) ? InkRed : InkWhite);
@@ -673,7 +673,7 @@ namespace
 			DrawGauge(P, TEXT("HUILE"), EDashSlot::OilTemperature, 32.f + Half, 56.f, Half, 110.f);
 
 			P.Rect(16.f, 180.f, W - 32.f, H - 190.f, DashPanel);
-			const bool bLow = Active(ERacingSignal::LowFuel);
+			const bool bLow = Active(ERacingDashFlag::LowFuel);
 			P.Text(TEXT("CARBURANT"), 32.f, 214.f, 24.f, DashDim);
 			P.Text(SlotText(EDashSlot::FuelLiters), 32.f, 292.f, 84.f, bLow && Blink(2.f) ? InkRed : InkWhite);
 			DashBar(P, 32.f, H - 50.f, 420.f, 22.f, SlotValue(EDashSlot::FuelLiters), bLow ? InkRed : InkGreen);

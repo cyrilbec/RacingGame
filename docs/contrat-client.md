@@ -6,7 +6,7 @@ Ce qu'un moteur lit et appelle pour dessiner et piloter le jeu par l'API C seule
 
 1. `rg_api_version` et `rg_frame_view_size` : comparés à l'en-tête compilé ; un écart interdit de continuer.
 2. `rg_host_create(rg_host_options*, rg_host**)` : `struct_size`, `content_root` obligatoire, `user_data_dir`, `engine`, rappel `is_key_down`, rappel `log`, session par `session_path` (requête JSON) ou par `vehicle_id` et `stage_id`, rejeu par `replay_path`, `offline_step` et `replay_cameras` pour un rejeu pas à pas. `rg_session_resolve` résout véhicule et spéciale sans hôte.
-3. Entre création et `rg_host_start` : `rg_host_set_wiper_geometry`, `rg_host_set_windscreen` (mesures sur le modèle du moteur) ; `rg_host_set_anchors`, `rg_host_set_body_bounds`, `rg_host_set_tire_geometry` tant que le modèle change.
+3. Entre création et `rg_host_start` : `rg_host_set_wiper_geometry`, `rg_host_set_windscreen` (mesures sur le modèle du moteur) ; `rg_host_set_anchors`, `rg_host_set_body_bounds`, `rg_host_set_tire_points` tant que le modèle change (`view.body_anchors` rend les ancres capot et arrière).
 4. `rg_host_start`, puis `rg_host_tick(h, real_dt, view)` à chaque image ; après chaque tick : lire la vue, `rg_host_next_event` jusqu'à 0, `rg_host_skid_points`, `rg_host_road_overlay` (jusqu'à `ready` = 1), `rg_host_copy_road_texture`, `rg_host_windscreen_water`.
 5. `rg_host_session_info` et `rg_host_vehicle_visual` une fois après le démarrage (pointeurs valables jusqu'à `rg_host_destroy`).
 6. Commandes à la demande : `rg_host_notify_key`, `rg_host_set_focused`, `rg_host_send_action`, `rg_host_notify_pointer` ; lectures de réglages : `rg_host_render_quality`, `rg_host_render_effects`, `rg_host_display_mode`.

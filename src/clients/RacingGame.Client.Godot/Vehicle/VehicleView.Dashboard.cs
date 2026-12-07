@@ -100,7 +100,9 @@ public partial class VehicleView
                 case "tireOptimalC": tireOptimal = ToNumerics(pair.Value.AsVector4()); break;
                 case "brakeTempC": brakeTemp = ToNumerics(pair.Value.AsVector4()); break;
                 default:
-                    if (ClientHost.Presentation.TryGetDashboardSignalIndex(pair.Key.AsString(), out int index))
+                    // Indice = position du nom dans la description du véhicule.
+                    int index = _info.Visual.DashboardSignals.TakeWhile(name => name != pair.Key.AsString()).Count();
+                    if (index < _info.Visual.DashboardSignals.Count)
                     {
                         signals.Values[index] = pair.Value.AsSingle();
                         signals.AvailableMask |= 1UL << index;

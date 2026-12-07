@@ -60,6 +60,7 @@ public sealed partial class GameHost
         (Vector3 hood, Vector3 rear) = CameraAnchorRules.Compute(s.FrontAxleOffsetMeters, s.WheelbaseMeters, s.WheelRadiusMeters, s.CenterOfMassHeightMeters,
             StaticSagMeters, s.CenterOfMassLateralOffsetMeters, min, max);
         _bodyAnchors = (hood, rear);
+        _bodyAnchorsView = new BodyAnchorsView { Hood = _coordinates.Position(hood), Rear = _coordinates.Position(rear), Valid = 1 };
         Anchors = new CameraAnchors(hood, Anchors.Interior, rear);
         _cameraDirector.SetCarHeight(max.Z - min.Z);
     }

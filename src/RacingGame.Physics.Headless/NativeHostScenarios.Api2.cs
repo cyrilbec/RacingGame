@@ -288,7 +288,7 @@ internal static unsafe partial class NativeHostScenarios
         }
     }
 
-    /// <summary>Contrat : 39 exports, dont ceux de la version 2, le repère de route, les trois de la version 3, un par version de 4 à 6 et les deux de la 7.</summary>
+    /// <summary>Contrat : 38 exports, dont ceux de la version 2, le repère de route, les trois de la version 3, un par version de 4 à 6 et les deux de la 7.</summary>
     private static void RequireExports()
     {
         string[] names =
@@ -296,19 +296,19 @@ internal static unsafe partial class NativeHostScenarios
             .. typeof(Exports).GetMethods(BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public)
                 .Select(m => m.GetCustomAttribute<UnmanagedCallersOnlyAttribute>()?.EntryPoint).OfType<string>(),
         ];
-        Require(names.Length == 39, $"{names.Length} exports (attendu 39)");
+        Require(names.Length == 38, $"{names.Length} exports (attendu 38)");
         foreach (string added in new[]
         {
             "rg_session_resolve", "rg_host_notify_pointer", "rg_host_render_quality", "rg_host_display_mode", "rg_host_road_frame",
             "rg_host_road_overlay", "rg_host_copy_road_texture", "rg_host_skid_points", "rg_host_copy_ffb_telemetry", "rg_host_vehicle_visual", "rg_host_set_anchors",
-            "rg_host_set_tire_geometry", "rg_host_set_keychain_contacts", "rg_host_set_wiper_geometry", "rg_host_set_windscreen", "rg_host_windscreen_water", "rg_host_set_body_bounds",
+            "rg_host_set_keychain_contacts", "rg_host_set_wiper_geometry", "rg_host_set_windscreen", "rg_host_windscreen_water", "rg_host_set_body_bounds",
             "rg_host_settle_soft_parts", "rg_host_rehearse_dashboard", "rg_host_rehearse_wipers", "rg_host_set_tire_points", "rg_host_grass_chunk",
             "rg_content_describe_stage", "rg_content_describe_vehicle", "rg_content_free",
         })
             Require(names.Contains(added), $"export {added} absent");
         string header = File.ReadAllText(Path.Combine(Path.GetDirectoryName(NativeHeaderWriter.HeaderPath())!, "rg_host.h"));
         int declared = Regex.Matches(header, @"^RG_API\s", RegexOptions.Multiline).Count;
-        Require(declared == 39, $"rg_host.h déclare {declared} fonctions (attendu 39)");
+        Require(declared == 38, $"rg_host.h déclare {declared} fonctions (attendu 38)");
     }
 
     /// <summary>Choix de la partie : session_path, dernière partie, identifiants seuls ; rg_session_resolve sans hôte ni verrou.</summary>

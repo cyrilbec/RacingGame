@@ -341,13 +341,14 @@ int32 URacingHostSubsystem::CopyFfbTelemetry(rg_ffb_sample* Out, int32 Capacity)
 	return FMath::Clamp(Count, 0, Capacity);
 }
 
-bool URacingHostSubsystem::SetTireGeometry(int32 Wheel, float OuterRadiusM, float RimRadiusM, float HalfWidthM) const
+bool URacingHostSubsystem::SetTirePoints(int32 Wheel, TConstArrayView<rg_vec3> PointsAfd, rg_tire_geometry_view& OutGeometry) const
 {
-	if (!Host || !Api.SetTireGeometry) return false;
-	const int32 Rc = Api.SetTireGeometry(Host, Wheel, OuterRadiusM, RimRadiusM, HalfWidthM);
+	OutGeometry = {};
+	if (!Host || !Api.SetTirePoints) return false;
+	const int32 Rc = Api.SetTirePoints(Host, Wheel, PointsAfd.GetData(), PointsAfd.Num(), &OutGeometry);
 	if (Rc < 0)
 	{
-		UE_LOG(LogRacingHost, Error, TEXT("rg_host_set_tire_geometry a echoue (%d) : %s"), Rc, *Api.GetLastError());
+		UE_LOG(LogRacingHost, Error, TEXT("rg_host_set_tire_points a echoue (%d) : %s"), Rc, *Api.GetLastError());
 		return false;
 	}
 	return true;

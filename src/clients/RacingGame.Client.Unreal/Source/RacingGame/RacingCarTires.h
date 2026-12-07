@@ -6,19 +6,17 @@
 class UMaterialInstanceDynamic;
 class UStaticMeshComponent;
 class USceneComponent;
+class URacingHostSubsystem;
 
 /**
  * Déformation visuelle des quatre pneus : portage de VehicleTireDeformation (Godot). Le client applique la forme publiée par l'hôte
- * (view.tyres.shapes) et mesure chaque pneu sur son maillage pour la lui rendre (rg_host_set_tire_geometry) ; il ne calcule pas la forme.
+ * (view.tyres.shapes) et lui envoie les sommets de chaque pneu, qu'il mesure (rg_host_set_tire_points) ; il ne calcule ni la mesure ni la forme.
  * Les emplacements de matériau des pneus reçoivent chacun une instance de M_RgCarTire (déplacement des sommets, build_tire de
  * rg_car_materials.py) ; les paramètres sont en unités locales du maillage. Interrupteur : variable de console rg.TireDeformation (1 par défaut).
  */
 class RACINGGAME_API FRacingCarTires
 {
 public:
-	/** Mesure d'un pneu sur ses sommets (a axial, f avant, d bas ; mètres) : mêmes règles que TireVisualGeometry.TryMeasure. */
-	static bool TryMeasure(TArrayView<const FVector3f> PointsAfd, float& Outer, float& Rim, float& Half);
-
 	/**
 	 * Convertit une forme (mètres, repère de roue) en paramètres de matériau pour un maillage : Axle, Ahead, Below unitaires et
 	 * LocalPerMeter (unités locales par mètre) dans l'espace local du maillage. Faux si l'échelle n'est pas uniforme (écart > 1 %),
@@ -33,10 +31,10 @@ public:
 	/** Maillages sous Root (compris) du pneu de la roue : leurs matériaux deviennent des instances de M_RgCarTire. Rien sans le maître. */
 	void Create(UObject* Outer, int32 Wheel, USceneComponent* Root);
 	/**
-	 * Mesure le pneu de la roue dans le repère de la roue (Steering : origine au moyeu, X avant, Y droite, Z haut) au repos.
-	 * Vrai et géométrie en mètres si le pneu est mesurable ; il est alors déformé.
+	 * Envoie à l'hôte les sommets du pneu de la roue, dans le repère de la roue (Steering : origine au moyeu, X avant, Y droite,
+	 * Z haut) au repos ; mesuré par lui, le pneu est ensuite déformé.
 	 */
-	bool Measure(int32 Wheel, const USceneComponent& Steering, float& Outer, float& Rim, float& Half);
+	void SendPoints(int32 Wheel, const USceneComponent& Steering, const URacingHostSubsystem& Host);
 	/** Pose les paramètres des quatre pneus depuis l'image (formes, usure, température). Steering : repère de chaque roue. */
 	void Present(const rg_tyres_view& Tyres, USceneComponent* const* Steering);
 	/** Pneus au repos (nouveau départ). */

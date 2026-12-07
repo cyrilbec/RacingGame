@@ -78,8 +78,7 @@ public partial class RacingGameRoot : Node3D
             _replay?.ReplayPath, _replay?.ReplayStartsPaused ?? false, _replay?.ReplayVerdictMessage ?? "",
             OS.GetCmdlineUserArgs().Contains("--replay-cams", StringComparer.Ordinal), false, FuelLoad, DriverMass, RubberLevel, Conditions,
             ReadOpponentIds() ?? _request?.Opponents);
-        HostCallbacks callbacks = new(ControlsHost.IsKeyDown, Log, () => _car?.ResolveWiperGeometry(),
-            () => _car is { } hoodCar ? CoordinateConverter.ToIsoPosition(hoodCar.HoodCameraPosition) : null);
+        HostCallbacks callbacks = new(ControlsHost.IsKeyDown, Log, () => _car?.ResolveWiperGeometry());
         _host = ClientHost.Reopen(in launch).CreateSession(in start, in callbacks);
         controls.Game = _host;
         try

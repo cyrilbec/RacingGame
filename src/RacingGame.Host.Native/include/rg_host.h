@@ -497,7 +497,6 @@ RG_API int32_t rg_host_vehicle_visual(rg_host* h, int32_t vehicle, const rg_vehi
 RG_API int32_t rg_host_set_anchors(rg_host* h, const rg_camera_anchors* anchors);
 /* Geometrie du pneu d'une roue (0 a 3, ordre de rg_tyres_view), metres, mesuree par le client sur son maillage (API 17). Rayons et demi-largeur finis et > 0,
    sinon RG_E_ARGUMENT ; effet a l'image suivante. Sans appel : view.tyres.shapes[i].enabled reste a 0. */
-RG_API int32_t rg_host_set_tire_geometry(rg_host* h, int32_t wheel, float outer_radius_m, float rim_radius_m, float half_width_m);
 /* Volumes de contact de la peluche du retroviseur central, mesures par le client sur son modele (API 18) : repere du modele (+X droite, +Y haut, +Z arriere),
    metres, relatifs au pivot de la ficelle. Boite (min et max) et plan de la vitre (point et normale sortante) : les deux pointeurs d'un groupe ou NULL pour les deux
    (groupe absent). loop_to_center_m (API 19) : distance de la boucle au centre mesuree sur la peluche, 0 si inconnue.

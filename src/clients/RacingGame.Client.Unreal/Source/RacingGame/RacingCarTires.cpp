@@ -1,6 +1,7 @@
 #include "RacingGameStrict.h"
 #include "RacingCarTires.h"
 #include "RacingHostSettings.h"
+#include "RacingHostSubsystem.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
 #include "HAL/IConsoleManager.h"
@@ -24,26 +25,6 @@ namespace
 bool FRacingCarTires::EffectOn()
 {
 	return CVarTireDeformation.GetValueOnGameThread() != 0;
-}
-
-bool FRacingCarTires::TryMeasure(TArrayView<const FVector3f> PointsAfd, float& Outer, float& Rim, float& Half)
-{
-	Outer = Rim = Half = 0.f;
-	if (PointsAfd.Num() < 16) return false;
-	float MaxRho = -MAX_flt, MinRho = MAX_flt, MaxA = 0.f;
-	for (const FVector3f& P : PointsAfd)
-	{
-		const float Rho = FMath::Sqrt(P.Y * P.Y + P.Z * P.Z);
-		if (!FMath::IsFinite(Rho) || !FMath::IsFinite(P.X)) return false;
-		MaxRho = FMath::Max(MaxRho, Rho);
-		MinRho = FMath::Min(MinRho, Rho);
-		MaxA = FMath::Max(MaxA, FMath::Abs(P.X));
-	}
-	if (!(MaxRho > 0.f) || !(MaxA > 0.f) || MinRho >= 0.95f * MaxRho) return false;
-	Outer = MaxRho;
-	Rim = MinRho;
-	Half = MaxA;
-	return true;
 }
 
 bool FRacingCarTires::WheelFrameInMesh(const FTransform& MeshWorld, const FVector& WorldLeft, const FVector& WorldForward, const FVector& WorldDown,
@@ -99,17 +80,16 @@ void FRacingCarTires::Create(UObject* Outer, int32 Wheel, USceneComponent* Root)
 	if (Tire.Meshes.IsEmpty()) UE_LOG(LogRacingHost, Warning, TEXT("RG_CAR pneu %d : aucun maillage statique sous le noeud, pneu non deforme"), Wheel);
 }
 
-bool FRacingCarTires::Measure(int32 Wheel, const USceneComponent& Steering, float& Outer, float& Rim, float& Half)
+void FRacingCarTires::SendPoints(int32 Wheel, const USceneComponent& Steering, const URacingHostSubsystem& Host)
 {
-	Outer = Rim = Half = 0.f;
-	if ((uint32)Wheel >= 4u) return false;
+	if ((uint32)Wheel >= 4u) return;
 	FTire& Tire = Tires[Wheel];
 	Tire.bActive = false;
-	if (Tire.Meshes.IsEmpty()) return false;
+	if (Tire.Meshes.IsEmpty()) return;
 	const FQuat Rotation = Steering.GetComponentQuat();
 	const FVector Origin = Steering.GetComponentLocation();
 	const FVector Left = -Rotation.GetAxisY(), Forward = Rotation.GetAxisX(), Down = -Rotation.GetAxisZ();
-	TArray<FVector3f> Points;
+	TArray<rg_vec3> Points;
 	for (const FTireMesh& Entry : Tire.Meshes)
 	{
 		const UStaticMeshComponent* Mesh = Entry.Mesh.Get();
@@ -122,19 +102,21 @@ bool FRacingCarTires::Measure(int32 Wheel, const USceneComponent& Steering, floa
 		{
 			const FVector P = World.TransformPosition(FVector(Buffer.VertexPosition(i))) - Origin;
 			// Centimètres du monde vers mètres, dans le repère de la roue.
-			Points.Add(FVector3f(static_cast<float>((P | Left) * 0.01), static_cast<float>((P | Forward) * 0.01), static_cast<float>((P | Down) * 0.01)));
+			Points.Add(rg_vec3{ static_cast<float>((P | Left) * 0.01), static_cast<float>((P | Forward) * 0.01), static_cast<float>((P | Down) * 0.01) });
 		}
 	}
-	if (!TryMeasure(Points, Outer, Rim, Half))
+	rg_tire_geometry_view Geometry = {};
+	if (!Host.SetTirePoints(Wheel, Points, Geometry)) return;
+	if (!Geometry.measured)
 	{
 		UE_LOG(LogRacingHost, Warning, TEXT("RG_CAR pneu %d : geometrie non mesurable (%d sommets), pneu non deforme"), Wheel, Points.Num());
-		return false;
+		return;
 	}
-	Tire.Outer = Outer;
-	Tire.Half = Half;
+	Tire.Outer = Geometry.outer_radius_meters;
+	Tire.Half = Geometry.half_width_meters;
 	Tire.bActive = true;
-	UE_LOG(LogRacingHost, Log, TEXT("RG_CAR pneu %d : %d maillage(s), R=%.3f Rb=%.3f W=%.3f m"), Wheel, Tire.Meshes.Num(), Outer, Rim, Half);
-	return true;
+	UE_LOG(LogRacingHost, Log, TEXT("RG_CAR pneu %d : %d maillage(s), R=%.3f Rb=%.3f W=%.3f m"), Wheel, Tire.Meshes.Num(),
+		Geometry.outer_radius_meters, Geometry.rim_radius_meters, Geometry.half_width_meters);
 }
 
 void FRacingCarTires::SetControlOff(FTire& Tire)

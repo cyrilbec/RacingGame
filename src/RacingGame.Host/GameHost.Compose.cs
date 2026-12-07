@@ -143,7 +143,8 @@ public sealed partial class GameHost
         if (_definition.Visual.ResolveHoodCamera() is { } hoodCamera)
         {
             _camera.HoodPitchDownDegrees = hoodCamera.PitchDownDegrees;
-            if (hoodCamera.Mount is { } mount && _options.HoodMountProvider?.Invoke() is { } mountPosition)
+            // Sans position imposée (essais), l'œil capot est celui que l'hôte déduit de la boîte de la caisse reçue avant le départ.
+            if (hoodCamera.Mount is { } mount && (_options.HoodMountProvider?.Invoke() ?? _bodyAnchors?.Hood) is { } mountPosition)
                 composed.Session.ConfigureHoodMount(mount, mountPosition);
         }
 

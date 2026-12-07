@@ -152,6 +152,8 @@ private:
 	UPROPERTY() TObjectPtr<URacingReplayCameras> ReplayCameras;
 	/** Ancrage de caméra arrière, repère de la caisse (cm). */
 	FVector RearCameraBodyCm = FVector::ZeroVector;
+	/** Position du modèle au centre de masse du démarrage, celui des ancres publiées par l'hôte (cm). */
+	FVector AnchorModelCm = FVector::ZeroVector;
 	/** Champ vertical de la vue « retro » (0 : inactive). */
 	float MirrorViewFovDeg = 0.f;
 	UPROPERTY() TArray<TObjectPtr<USceneComponent>> NodeComponents;

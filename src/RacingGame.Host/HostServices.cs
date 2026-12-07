@@ -47,7 +47,6 @@ internal sealed class HostServices : IHostServices
             IsKeyDown = callbacks.IsKeyDown is { } keyState ? keyState.Invoke : null,
             Log = callbacks.Log is { } log ? log.Invoke : null,
             WiperGeometryProvider = callbacks.WiperGeometry is { } wipers ? wipers.Invoke : null,
-            HoodMountProvider = callbacks.HoodMount is { } hood ? hood.Invoke : null,
         };
         GameHost host = GameHost.Create(_configure is null ? options : _configure(options));
         try

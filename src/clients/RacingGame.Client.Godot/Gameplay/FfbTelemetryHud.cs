@@ -123,6 +123,8 @@ internal partial class FfbTelemetryHud : CanvasLayer
         System.Numerics.Vector3 force = view.Dynamics.Motion.SpecificForce, velocity = view.Dynamics.Motion.Velocity;
         text.Append($"Caisse  force spécifique {force.X:0.00} {force.Y:0.00} {force.Z:0.00} m/s² (valide {view.Dynamics.Motion.IsValid})   vitesse {velocity.X:0.0} {velocity.Y:0.0} {velocity.Z:0.0} m/s");
         text.Append($"   ·   gerbe reçue par le pare-brise {view.WindscreenSprayKgPerM2PerS:0.0000} kg/m²/s\n");
+        System.Numerics.Vector3 hood = view.BodyAnchors.Hood;
+        text.Append($"Ancre capot  {hood.X:0.00} {hood.Y:0.00} {hood.Z:0.00} (valide {view.BodyAnchors.Valid})\n");
         text.Append($"Brume  {view.SprayPuffCount} bouffée(s), voiture émettrice de la première {(view.SprayPuffCount > 0 ? view.SprayPuffs[0].Car : -1)}");
         _readout.Text = text.ToString();
     }

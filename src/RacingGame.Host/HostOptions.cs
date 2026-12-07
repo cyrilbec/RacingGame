@@ -55,7 +55,7 @@ public sealed record HostOptions
     public Func<WiperGeometry?>? WiperGeometryProvider { get; init; }
     /// <summary>Retouche des spécifications des essuie-glaces résolues par l'hôte (essais : ressort affaibli pour provoquer le soulèvement du balai) ; null = celles du manifeste.</summary>
     internal Func<WiperSpecs, WiperSpecs>? WiperSpecsOverride { get; init; }
-    /// <summary>Position de l'œil de la caméra capot en repère caisse ISO (marqueur <c>HoodCamera</c> ou position heuristique) ; nul si indisponible.</summary>
+    /// <summary>Essais : position imposée de l'œil de la caméra capot (repère caisse ISO) ; nul = celle déduite de la boîte de la caisse.</summary>
     public Func<System.Numerics.Vector3?>? HoodMountProvider { get; init; }
     public Action<HostLogLevel, string>? Log { get; init; }
     internal ControlsService? Controls { get; init; }

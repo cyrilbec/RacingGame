@@ -9,13 +9,8 @@ namespace RacingGame.Host;
 /// </summary>
 public interface IPresentationServices
 {
-    bool TryGetDashboardSignalIndex(string name, out int index);
-
-    (Vector3 Hood, Vector3 Rear) ComputeCameraAnchors(float frontAxleOffsetMeters, float wheelbaseMeters, float wheelRadiusMeters, float centerOfMassHeightMeters,
-        float staticSagMeters, float centerOfMassLateralOffsetMeters, Vector3 minMeters, Vector3 maxMeters);
     int SelectWakeCars(in FrameView view, Span<WakeCar> output);
     WeatherLookView ComputeWeatherLook(in WeatherBaseCommand dry, float clouds, float rain, float ground);
-    bool TryMeasureTire(ReadOnlySpan<Vector3> pointsAfd, out float outer, out float rim, out float half);
     /// <summary>Tirage stable dans [0, 1[ attaché à une cellule (herbe, gomme) ; appelé par cellule au chargement, sans allocation.</summary>
     float ScatterUnit(int x, int z, int salt);
     /// <summary>Conversion ISO 8855 vers le repère du moteur Godot (positions et rotations).</summary>

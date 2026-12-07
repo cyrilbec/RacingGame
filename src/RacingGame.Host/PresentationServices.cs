@@ -6,19 +6,9 @@ namespace RacingGame.Host;
 /// <summary>Services de présentation : fabrique des objets de logique et fonctions pures de l'hôte, sans état partagé.</summary>
 internal sealed class PresentationServices : IPresentationServices
 {
-    public bool TryGetDashboardSignalIndex(string name, out int index) => DashboardSignalIds.TryGetIndex(name, out index);
-
-    public (Vector3 Hood, Vector3 Rear) ComputeCameraAnchors(float frontAxleOffsetMeters, float wheelbaseMeters, float wheelRadiusMeters,
-        float centerOfMassHeightMeters, float staticSagMeters, float centerOfMassLateralOffsetMeters, Vector3 minMeters, Vector3 maxMeters) =>
-        CameraAnchorRules.Compute(frontAxleOffsetMeters, wheelbaseMeters, wheelRadiusMeters, centerOfMassHeightMeters, staticSagMeters,
-            centerOfMassLateralOffsetMeters, minMeters, maxMeters);
-
     public int SelectWakeCars(in FrameView view, Span<WakeCar> output) => WakeSelector.Select(in view, output);
 
     public WeatherLookView ComputeWeatherLook(in WeatherBaseCommand dry, float clouds, float rain, float ground) => HostWeatherLook.Compute(in dry, clouds, rain, ground);
-
-    public bool TryMeasureTire(ReadOnlySpan<Vector3> pointsAfd, out float outer, out float rim, out float half) =>
-        HostTireGeometry.TryMeasure(pointsAfd, out outer, out rim, out half);
 
     public float ScatterUnit(int x, int z, int salt) => SceneRules.Unit(x, z, salt);
 

@@ -30,7 +30,8 @@ internal static class SessionInfoBuilder
             {
                 DamageZoneNames = DamageZoneNames(), DashboardDisplay = VehicleConfigurationInfo.Display(definition.DashboardDisplay),
                 LapTimerDisplay = VehicleConfigurationInfo.Display(definition.LapTimerDisplay),
-                DashboardLightNodes = DashboardLightNodes(definition)
+                DashboardLightNodes = DashboardLightNodes(definition),
+                DashboardSignals = RacingGame.Physics.Dashboard.DashboardSignal.All
             })
         { Scene = VehicleScene(store, definition.Id) };
 
