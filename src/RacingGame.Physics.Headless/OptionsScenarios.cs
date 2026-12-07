@@ -18,7 +18,7 @@ internal static class OptionsScenarios
     private static readonly HostConditions DefaultHostConditions = ReferenceConditions with { Wind = new HostWind(HostWindMode.FromWeather, 45f, 1u, true) };
 
     // Ordre attendu des groupes et des identifiants, `view.mirror.*` développés.
-    private static readonly string[] Groups = ["session", "weather", "car", "controls", "ffb", "view", "render", "simulation"];
+    private static readonly string[] Groups = ["session", "weather", "car", "controls", "ffb", "view", "render", "render-image", "render-light", "render-world", "simulation"];
 
     private static readonly string[] ExpectedIds =
     [
@@ -36,6 +36,7 @@ internal static class OptionsScenarios
         "view.resetFov", "view.resetSeat", "view.resetMirrors",
         "render.quality", "render.display",
         .. Enum.GetValues<HostRenderEffect>().Select(e => "render.fx." + e.ToString().ToLowerInvariant()),
+        .. Enum.GetValues<HostRenderSetting>().Select(RenderSettingTable.OptionId),
         "simulation.rate",
     ];
 
@@ -292,7 +293,7 @@ internal static class OptionsScenarios
             && catalog.GetState("weather.windcar").Value.AsBool, "défauts du vent : d'après la météo, 45°, sur la voiture");
         foreach (OptionDescriptor d in catalog.Descriptors)
         {
-            Require(Groups.Contains(d.Group) && d.Id.StartsWith(d.Group + ".", StringComparison.Ordinal) && d.Label.Length > 0, d.Id + " : groupe et libellé");
+            Require(Groups.Contains(d.Group) && d.Id.StartsWith(d.Group.Split('-')[0] + ".", StringComparison.Ordinal) && d.Label.Length > 0, d.Id + " : groupe et libellé");
             OptionState state = catalog.GetState(d.Id);
             if (d.Kind is OptionKind.Integer or OptionKind.Real)
                 Require(d.Min <= d.Max && d.Step > 0 && state.Value.Number >= d.Min && state.Value.Number <= d.Max || !state.Visible, d.Id + " : bornes et défaut");
