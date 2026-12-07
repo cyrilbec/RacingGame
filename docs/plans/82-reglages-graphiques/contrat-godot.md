@@ -1,10 +1,10 @@
 # Contrat — application des réglages par Godot
 
-Lu par les prompts 04 et 06. Valeur lue par `ClientHost.Services.Render.RenderSetting(s)` ; `HostRenderSettingValues.Auto` (-1) = ne rien changer au préréglage. Une valeur inconnue = `Auto`.
+Lu par le prompt 04. Valeur lue par `ClientHost.Services.Render.RenderSetting(s)` ; `HostRenderSettingValues.Auto` (-1) = ne rien changer au préréglage. Une valeur inconnue = `Auto`.
 
 ## Forme exigée par le garde-fou
 
-Un fichier `Assembly/RenderSettingsApply.cs`, classe `internal static class RenderSettingsApply`, une instruction `switch` avec un `case HostRenderSetting.<Nom>:` par réglage commun ou préfixé `Godot` (aucun `case` pour un réglage `Unreal*`). Appelée à la fin de `RenderQualitySettings.Apply`, après `StageLook.Apply`. Une ligne `GD.Print("RG_RENDER_SETTINGS " + "<Nom>=<valeur|auto> …")` pour tous les réglages Godot.
+Un fichier `Assembly/RenderSettingsApply.cs`, classe `internal static class RenderSettingsApply`, une instruction `switch` avec un `case HostRenderSetting.<Nom>:` par réglage commun ou préfixé `Godot` appliqué par les clients (aucun `case` pour un réglage `Unreal*` ni pour un réglage appliqué par l'hôte : `ParticleDensity`, `SprayRange`, `EmitterCapacity`, `ParticleLighting`). Appelée à la fin de `RenderQualitySettings.Apply`, après `StageLook.Apply`. Une ligne `GD.Print("RG_RENDER_SETTINGS " + "<Nom>=<valeur|auto> …")` pour les réglages du `switch`.
 
 ## Correspondances
 
@@ -16,7 +16,8 @@ Un fichier `Assembly/RenderSettingsApply.cs`, classe `internal static class Rend
 | `ReflectionQuality` | `env.SsrMaxSteps = [16, 32, 64, 128][v]` (l'interrupteur `Ssr` garde la main sur `SsrEnabled`) |
 | `VegetationDistance` | `VegetationLodDistances` : chaque distance finie × `v / 100f` |
 | `GrassDensity` | `GrassBlades.Refresh` : `limit = MathF.Min(1f, density * 1.08f * v / 100f)` (`v = 100` si `Auto`) |
-| `ParticleDensity` | prompt 06 : budgets de particules (voir les acquis du plan 81) × `v / 100f`, arrondis, au moins 1 si le budget du préréglage l'est |
+| `ParticleCollision` | champ de hauteur `SoilLanding` des grains et mottes (plan 81, `Vehicle/VehicleTireEmissions.cs`) : 0 aucun, 1 résolution 256, 2 résolution 512 |
+| `ParticleSoftFade` | `ProximityFadeEnabled = v == 1` sur les matériaux des particules du plan 81 (`Vehicle/VehicleTireEmissions.cs`, `Gameplay/SprayView.cs`) |
 | `FrameRateLimit` | `Engine.MaxFps = v` (0 = aucune) |
 | `VerticalSync` | `DisplayServer.WindowSetVsyncMode(v == 1 ? DisplayServer.VSyncMode.Enabled : DisplayServer.VSyncMode.Disabled)` |
 | `GodotShadowDistance` | `look.Sun.DirectionalShadowMaxDistance = v` |

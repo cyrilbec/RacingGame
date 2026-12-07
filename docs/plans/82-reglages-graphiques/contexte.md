@@ -56,6 +56,17 @@ Plan rédigé sans pouvoir interroger l'utilisateur : la fiche (étape A) et le 
 - Plan 81 renomme les budgets → le prompt 06 part de ses acquis et s'arrête `Bloqué` si le plan 81 n'est pas fusionné.
 - Rendu jugé faux → essai en jeu par moteur à la finalisation (liste dans le prompt 07).
 
+## Alignement sur le plan 81 (2026-12-07, `feature/particules-natives` 25253617)
+
+Source : `contrat-reglages-82.md` du plan 81. Le plan 81 fait passer l'API C de 20 à 21 : le 82 vise 22 (prompt 01, valeur vérifiée). Les particules des pneus et des gerbes sont placées par l'hôte et rendues par `GpuParticles3D` (Godot) et Niagara `NS_RgParticles` (Unreal), avec une table d'apparences publiée (`ParticleLookView` : `Collision`, `Lit`, `Fade`, `CapacityPerEmitter`).
+
+- Retenus, appliqués par l'hôte (une règle, deux moteurs) : `ParticleDensity` (masse par particule ÷ densité dans `EffectsPublisher`, valeurs 25/50/100/150 % ; « Préréglage » = Bas 25, Moyen 50, Haut 100, Ultra 150), `SprayRange` (40/80/120 m, défaut 80 dans `ParticlePublisher`), `EmitterCapacity` (× 0,5/1/1/2 de `CapacityPerEmitter` selon le préréglage, choix 50/100/200 %, écrit dans la table publiée au lieu d'être recalculé par chaque client), `ParticleLighting` (force `Lit = 0` pour poussière et débris dans la table publiée). Le plan 81 situait la capacité et l'éclairage « au moteur » ; les appliquer dans la table publiée suit la règle « l'hôte calcule, le client applique », sans travail client.
+- Retenus, appliqués par les clients : `ParticleCollision` (Godot `SoilLanding` aucun/256/512 ; Niagara collision de profondeur coupée/active : Simple et Complète identiques sous Unreal), `ParticleSoftFade` (Godot `ProximityFadeEnabled` ; Unreal `DepthFade` des matériaux par un paramètre de collection).
+- Plafonds Unreal hérités `MaxTireEmissions`, `MaxSprayParticles` : supprimés au prompt 05 (plus lus après le plan 81).
+- Écarté : simulation CPU/GPU de Niagara (réglage Unreal seul proposé par le 81). Raison : la cible de simulation est une propriété de l'émetteur fixée à la production de `NS_RgParticles` selon la voie d'alimentation retenue par la sonde du 81 ; la basculer exigerait deux systèmes produits et alimentés, sans effet visible (coût seulement). À reprendre si la sonde montre les deux voies possibles et un besoin de performance mesuré.
+- Écarté : unification de la pluie (`MaxRainDrops` d'Unreal, `RainParticles.DefaultMaxParticles` fixe de Godot) et de la brume (`MaxMistPuffs`). Raison : hors du chemin commun des particules (le 81 les exclut) ; un facteur commun appliqué par chaque client recopierait la table de préréglage de l'hôte ; il faut d'abord les publier par l'hôte comme le 81 l'a fait pour les pneus (plan à part).
+- L'ancien prompt 06 (densité appliquée par les clients aux budgets) est remplacé par « L'hôte applique les réglages de particules » ; collision et fondu entrent dans les prompts 04 et 05.
+
 ## Décisions à confirmer par l'utilisateur
 
 1. Application au prochain lancement seulement (pas en direct pendant la partie, même par le lien du launcher).
@@ -65,3 +76,6 @@ Plan rédigé sans pouvoir interroger l'utilisateur : la fiche (étape A) et le 
 5. Les 7 effets sans équivalent Unreal sont cachés pour Unreal, non transposés (par exemple `Sdfgi` n'est pas mappé sur Lumen : l'éclairage global Unreal passe par le réglage `GlobalIllumination`).
 6. Page « Graphismes » séparée ; le groupe `render` quitte « Partie ».
 7. Priorité de la génération d'images : `-rgfg=` > launcher > `URacingHostSettings`.
+8. Densité des particules « Préréglage » = 25/50/100/150 % de Bas à Ultra : sous Godot, Bas et Moyen émettent moins qu'avant (nombres fixes jusqu'ici) ; Unreal retrouve l'échelle de ses anciens plafonds.
+9. Capacité des émetteurs et éclairage des poussières appliqués par l'hôte dans la table publiée (et non par chaque client comme le proposait le plan 81).
+10. Simulation CPU/GPU de Niagara non exposée ; pluie et brume hors des réglages de particules (voir « Alignement sur le plan 81 »).

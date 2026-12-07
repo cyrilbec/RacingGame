@@ -12,8 +12,8 @@ Contrats à lire : [contrat-reglages.md](contrat-reglages.md).
   - chaque `HostRenderEffect` : `render.fx.<nom en minuscules>` visible sauf s'il est dans `GodotOnlyEffects` et que le moteur n'est pas Godot ;
   - écriture : `Set(OptionId(ResolutionScale), "85")` puis `HostSettings` du même dossier relit 85 ; `"auto"` relit -1.
 - Scénario « rendu : réglages traités par les deux clients » (sources sans commentaires) :
-  - Godot (`*.cs` du client, hors `obj`/`bin`) : `case HostRenderSetting.<Nom>` présent si `AppliesTo(s, Godot)`, absent sinon ; `HostRenderEffect.<Nom>` présent pour chaque effet ;
-  - Unreal (`src/clients/RacingGame.Client.Unreal/Source/**/*.cpp|.h`, commentaires `//`) : `case RG_HOST_RENDER_SETTING_<NOM>` présent si `AppliesTo(s, Unreal)`, absent sinon ; `RG_HOST_RENDER_EFFECT_<NOM>` présent pour chaque effet hors `GodotOnlyEffects`, absent pour ceux-ci ;
+  - Godot (`*.cs` du client, hors `obj`/`bin`) : `case HostRenderSetting.<Nom>` présent si `AppliesTo(s, Godot) && !AppliedByHost(s)`, absent sinon ; `HostRenderEffect.<Nom>` présent pour chaque effet ;
+  - Unreal (`src/clients/RacingGame.Client.Unreal/Source/**/*.cpp|.h`, commentaires `//`) : `case RG_HOST_RENDER_SETTING_<NOM>` présent si `AppliesTo(s, Unreal) && !AppliedByHost(s)`, absent sinon ; `RG_HOST_RENDER_EFFECT_<NOM>` présent pour chaque effet hors `GodotOnlyEffects`, absent pour ceux-ci ;
   - `src/RacingGame.Host.Native/include/rg_frame_view.h` définit `RG_HOST_RENDER_SETTING_<NOM>` et `RG_HOST_RENDER_EFFECT_<NOM>` à leur rang ;
   - `<NOM>` : majuscules de la règle `NativeHeaderWriter.Snake` (recopier la règle dans le scénario, 10 lignes) ;
   - message d'échec : la liste « sans case Godot », « case Godot en trop », « sans case Unreal », « en trop Unreal ».

@@ -11,7 +11,8 @@ Modèle : Haiku, thinking low
   - anticrénelage (Godot FXAA, SMAA, TAA ; Unreal TSR, TAA, Aucun) : bords des barrières ;
   - ombres Bas puis Ultra ; Godot distance d'ombre 150 m puis 800 m ; Unreal ombres virtuelles coupées ;
   - éclairage global Coupé ; reflets Bas puis Ultra sur route mouillée ;
-  - herbe 0 % puis 100 % ; végétation 50 % puis 200 % ; particules 25 % puis 150 % (fumée de pneus, gerbes) ;
+  - herbe 0 % puis 100 % ; végétation 50 % puis 200 % ;
+  - particules : densité 25 % puis 150 %, portée des gerbes 40 m, capacité 200 %, collision Aucune puis Complète (grains, mottes), éclairage des poussières coupé, fondu de proximité coupé (bord dur contre le sol) ;
   - limite 60 i/s et synchronisation verticale ; Unreal génération d'images x2 (si DLSS présent) ;
   - les effets réservés à Godot n'apparaissent pas dans la page sous Unreal ;
   - tout à « Préréglage » : rendu identique à avant le plan.
