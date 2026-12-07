@@ -24,7 +24,6 @@ internal abstract partial class DashboardScreen : Control
     protected static readonly Color Blue = new(0.25f, 0.6f, 1f);
     protected static readonly Color Cyan = new(0.3f, 0.9f, 0.95f);
 
-    protected const float NoticeSeconds = 1.6f;
 
     protected readonly IReadOnlyList<string> _pages;
     protected readonly DashboardScreenLimits _limits;
@@ -79,7 +78,7 @@ internal abstract partial class DashboardScreen : Control
     public void Notify(string text, double clock)
     {
         _notice = text;
-        _noticeUntil = clock + NoticeSeconds;
+        _noticeUntil = clock + PresentationConstants.DashboardNoticeSeconds;
     }
 
     /// <summary>Stores the frame the host published: the page, the slots to draw and the raw signals for the lights.</summary>
@@ -142,7 +141,7 @@ internal abstract partial class DashboardScreen : Control
 
     protected virtual void DrawNotice(Vector2 size)
     {
-        float fade = Mathf.Clamp((float)(_noticeUntil - _clock) / 0.3f, 0f, 1f);
+        float fade = Mathf.Clamp((float)(_noticeUntil - _clock) / (float)PresentationConstants.DashboardNoticeFadeSeconds, 0f, 1f);
         Rect2 box = new(size.X * 0.12f, size.Y * 0.3f, size.X * 0.76f, size.Y * 0.32f);
         DrawRect(box, new Color(0f, 0f, 0f, 0.88f * fade));
         DrawRect(box, new Color(Cyan, fade), false, 3f);

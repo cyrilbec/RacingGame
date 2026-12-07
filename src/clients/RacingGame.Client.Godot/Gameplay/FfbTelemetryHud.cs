@@ -11,9 +11,6 @@ namespace RacingGame.Client.Godot.Gameplay;
 /// </summary>
 internal partial class FfbTelemetryHud : CanvasLayer
 {
-    /// <summary>Au-delà de ce silence (s), le dernier point publié est dit périmé (l'hôte publie toutes les 0,05 s).</summary>
-    private const double MaxSampleAgeSeconds = 0.25;
-
     private readonly HostFfbPoint[] _points = new HostFfbPoint[HostBufferLimits.FfbTelemetryCapacity];
     private PanelContainer _hub = null!;
     private Label _status = null!;
@@ -142,7 +139,7 @@ internal partial class FfbTelemetryHud : CanvasLayer
 
         HostFfbPoint last = _points[count - 1];
         double silence = (now - last.Timestamp) / (double)Stopwatch.Frequency;
-        bool outdated = silence > MaxSampleAgeSeconds;
+        bool outdated = silence > PresentationConstants.FfbMaxSampleAgeSeconds;
         float rawPeak = 0f;
         float processedPeak = 0f;
         int valid = 0;
@@ -154,7 +151,7 @@ internal partial class FfbTelemetryHud : CanvasLayer
         {
             HostFfbPoint point = _points[i];
             double age = (now - point.Timestamp) / (double)Stopwatch.Frequency;
-            if (point.Attempt != last.Attempt || age > ForceFeedbackGraph.WindowSeconds) continue;
+            if (point.Attempt != last.Attempt || age > PresentationConstants.FfbGraphWindowSeconds) continue;
             if (!float.IsNaN(point.RawTorqueNm))
             {
                 rawPeak = MathF.Max(rawPeak, MathF.Abs(point.RawTorqueNm));

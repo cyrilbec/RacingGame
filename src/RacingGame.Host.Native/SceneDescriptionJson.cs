@@ -18,7 +18,13 @@ internal sealed record StageSceneJson(int Version, Dictionary<string, string> Fa
     public string VisualModel { get; init; } = "";
     public Dictionary<string, TracksideModelJson> TracksideModels { get; init; } = [];
     public Dictionary<string, SpeciesLookJson> SpeciesLooks { get; init; } = [];
+    /// <summary>Champ ajouté (plan 83), version 1 inchangée : grille d'altitude au pied des murs, absente sans route lisible.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public WallGroundJson? WallGround { get; init; }
 }
+
+/// <summary><c>frame</c> : plan du sol des tampons ; <c>altitudes</c> : float32 petit-boutistes en base64, <c>index = z * width + x</c>.</summary>
+internal sealed record WallGroundJson(string Frame, float OriginX, float OriginZ, float CellMeters, int Width, int Height, float UnknownMeters, string Altitudes);
 
 internal sealed record TracksideModelJson(string File, float? Lod0EndMeters, float? Lod1EndMeters);
 
@@ -139,8 +145,16 @@ internal static class SceneDescriptionJson
             VisualModel = s.VisualModel,
             TracksideModels = s.TracksideModels.ToDictionary(p => p.Key, p => new TracksideModelJson(p.Value.File, p.Value.Lod0EndMeters, p.Value.Lod1EndMeters)),
             SpeciesLooks = s.SpeciesLooks.ToDictionary(p => p.Key, p => new SpeciesLookJson(p.Value.Normal, p.Value.FixedCardNormals, p.Value.AlphaMipScale)),
+            WallGround = s.WallGround is { } g ? new WallGroundJson("sol-tampons", g.OriginX, g.OriginZ, g.CellMeters, g.Width, g.Height, g.UnknownMeters, Altitudes(g.AltitudesMeters)) : null,
         },
         SceneJsonContext.Default.StageSceneJson);
+
+    private static string Altitudes(float[] values)
+    {
+        byte[] bytes = new byte[values.Length * sizeof(float)];
+        for (int i = 0; i < values.Length; i++) System.Buffers.Binary.BinaryPrimitives.WriteSingleLittleEndian(bytes.AsSpan(i * sizeof(float)), values[i]);
+        return Convert.ToBase64String(bytes);
+    }
 
     private static LookJson Look(StageSceneInfo s) => new(s.Exposure, s.SsaoIntensity, s.ContactShadows, s.ShadowAtlasHaut)
     {

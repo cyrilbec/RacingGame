@@ -365,6 +365,7 @@ class StageLook:
         if "look" not in scene or "materials" not in scene["look"]:
             raise RuntimeError("description de la piste sans vocabulaire (look) : DLL de l'hôte périmée (tools/native/publish-host.ps1)")
         self.look = scene["look"]
+        self.description = scene
         self.stage, self.root, self.doc, self.stem = stage, root, doc, stem
         self.to_unreal = to_unreal
         self.glb, self.world_matrices, self.apply = glb, world_matrices, apply
@@ -441,8 +442,7 @@ class StageLook:
     def wall_ground(self):
         """Texture d'altitude de la chaussée, construite au premier mur (None sans chaussée)."""
         if self._wall_ground is False:
-            self._wall_ground = rg_wall_ground.build(self.glb, self.doc, self.axis_roads, f"{self.root}/RgWallGround", self.stem,
-                                                     self.world_matrices, self.apply)
+            self._wall_ground = rg_wall_ground.build(self.description, f"{self.root}/RgWallGround", self.stem)
             if self._wall_ground is None:
                 self.missing.append("altitude-chaussee")
         return self._wall_ground

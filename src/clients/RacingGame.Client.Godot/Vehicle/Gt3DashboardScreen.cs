@@ -27,7 +27,6 @@ internal sealed partial class Gt3DashboardScreen(IReadOnlyList<string> pages, st
     private const float LeftWidth = 250f;
     private const float RightWidth = 250f;
     private const float RowHeight = 34f;
-    private const double BiasBarSeconds = 3d;
 
     private string _lastBias = "";
     private double _biasBarUntil;
@@ -38,7 +37,7 @@ internal sealed partial class Gt3DashboardScreen(IReadOnlyList<string> pages, st
         string bias = SlotText(DashSlot.BrakeBias);
         if (SlotPresent(DashSlot.BrakeBias))
         {
-            if (_lastBias.Length > 0 && bias != _lastBias) _biasBarUntil = _clock + BiasBarSeconds;
+            if (_lastBias.Length > 0 && bias != _lastBias) _biasBarUntil = _clock + PresentationConstants.Gt3BiasBarSeconds;
             _lastBias = bias;
         }
     }

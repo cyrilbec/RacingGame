@@ -59,7 +59,8 @@ public partial class VehicleAoBaker : Node
         string vehicleId = manifestPath.GetBaseDir().GetFile();
         VehicleSceneInfo description = ClientHost.Factory.Descriptions.Vehicle(GodotContentStore.ContentRoot, vehicleId);
         float rearRadius = description.ImportedWheelRadiusMeters, frontRadius = description.ImportedFrontWheelRadiusMeters;
-        Node3D model = VehiclePackageLoader.LoadScene(manifestPath, description.ModelScene.Length > 0 ? description.ModelScene : "model.tscn").Instantiate<Node3D>();
+        if (description.ModelScene.Length == 0) throw new InvalidDataException($"The description of vehicle '{vehicleId}' names no model scene.");
+        Node3D model = VehiclePackageLoader.LoadScene(manifestPath, description.ModelScene).Instantiate<Node3D>();
         model.Transform = Transform3D.Identity;
 
         Setup(model);

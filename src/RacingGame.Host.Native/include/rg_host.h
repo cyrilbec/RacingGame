@@ -143,8 +143,17 @@ _Static_assert(sizeof(rg_session_info) == 216, "rg_session_info");
 #define RG_VERGE_TEXELS          512   /* bas-cotes : texels par cote */
 #define RG_VERGE_WINDOW_METERS   128   /* bas-cotes : cote de la fenetre (m) */
 #define RG_VERGE_MAX_METERS      5     /* bas-cotes : distance codee au plus (m) */
+#define RG_FFB_TELEMETRY_CAPACITY 1200 /* telemetrie FFB : echantillons du tampon (HostBufferLimits.FfbTelemetryCapacity) */
 
-#define RG_ROAD_TEXTURE_RUBBER 0   /* RGB8 : gomme R, billes G, debris B ; stations repliees par blocs de 16 384 au plus */
+/* Regles de presentation communes aux deux clients (miroirs de PresentationConstants du contrat, comparees par « natif : constantes »). */
+#define RG_FFB_GRAPH_WINDOW_SECONDS      2.5   /* graphe FFB : fenetre de temps (s) */
+#define RG_FFB_MAX_SAMPLE_AGE_SECONDS    0.25  /* telemetrie FFB : age au-dela duquel l'echantillon est perime (s) */
+#define RG_HUB_ATTITUDE_GAIN             2.0   /* moyeu de suspension : amplification du roulis et du tangage */
+#define RG_DASHBOARD_NOTICE_SECONDS      1.6   /* ecran de bord : duree d'une notice (s) */
+#define RG_DASHBOARD_NOTICE_FADE_SECONDS 0.3   /* ecran de bord : duree du fondu de la notice (s) */
+#define RG_GT3_BIAS_BAR_SECONDS          3.0   /* ecran GT3 : duree d'affichage de la barre de repartition de frein (s) */
+
+#define RG_ROAD_TEXTURE_RUBBER 0  /* RGB8 : gomme R, billes G, debris B ; stations repliees par blocs de 16 384 au plus */
 #define RG_ROAD_TEXTURE_WATER  1   /* R8 : octet v, profondeur h = 0,005 * (v / 255)^2 m */
 #define RG_ROAD_TEXTURE_GRASS_DAMAGE 2   /* RGBA8 512 x 512 : couchee, arrachee, direction X et Z (128 = 0) ; API 16 */
 #define RG_ROAD_TEXTURE_SOIL_RUTS    3   /* R8 : ornieres ; API 16 */

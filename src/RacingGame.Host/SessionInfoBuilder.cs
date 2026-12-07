@@ -100,6 +100,7 @@ internal static class SessionInfoBuilder
                 VisualModel = d.VisualModel,
                 TracksideModels = d.TracksideModels.ToDictionary(p => p.Key, p => new TracksideModelInfo(p.Value.File, p.Value.Lod0EndMeters, p.Value.Lod1EndMeters)),
                 Look = Look(d.Vocabulary), Roles = Roles(d.Roles), Values = Values(d.Values),
+                WallGround = d.WallGround is { } w ? new WallGroundInfo(w.OriginX, w.OriginZ, WallGroundGrid.CellMeters, w.Width, w.Height, WallGroundGrid.UnknownMeters, w.AltitudesMeters) : null,
             };
         }
         catch (Exception exception) when (exception is IOException or InvalidDataException or System.Text.Json.JsonException)
