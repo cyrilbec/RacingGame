@@ -25,11 +25,13 @@ Objectif : l'hôte publie chaque particule (genre, position, vitesse) et leurs a
 
 ## Acquis
 
-- Aucun prompt fait pour l'instant.
+- Prompt 01 : verdict = alimentation voie 2 (tableaux utilisateur + compte) et production voie 2 (module éditeur C++ `RacingGameEditor` + commandlet `RgBuildNiagara`) ; le Python d'éditeur ne peut ni ajouter émetteur, module ni paramètre utilisateur.
+- Prompt 01 : émetteur `SpawnPerFrame` (Spawn Count lié à `User.*_Count`) + module SetParameters `Particles.Position` = `SelectPositionFromArray` ; avancer par `AdvanceSimulation` et tester sans `-nullrhi` (pas par `test.ps1`).
+- Prompt 01 : pièges — tableau Data Interface par `GetExposedParameters().AddParameter` ; nouveau `FNiagaraExternalEditContext` après interrupteur statique ; setters de `FNiagaraExt_StackItemReference` non exportés.
 
 ## Prompts
 
-- [Prompt 01 — Sonde : Niagara est-il productible par script ?](prompt-01.md) — À faire
+- [Prompt 01 — Sonde : Niagara est-il productible par script ?](prompt-01.md) — Fait
 - [Prompt 02 — Contrat et API C des particules](prompt-02.md) — À faire
 - [Prompt 03 — Scénarios des particules (tests d'abord)](prompt-03.md) — À faire — dépend de 02
 - [Prompt 04 — L'hôte place les particules des pneus](prompt-04.md) — À faire — dépend de 03
