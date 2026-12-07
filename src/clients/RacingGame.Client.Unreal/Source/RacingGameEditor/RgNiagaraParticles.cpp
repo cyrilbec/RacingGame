@@ -269,7 +269,15 @@ namespace
 					SetEnumByLabel(Ref, In.Type.GetEnum(), TEXT("Trace"), 0, Fresh);
 				}
 				// Réglage ParticleCollision (plan 82) : 0 coupe la collision en profondeur de scène, 1 et 2 l'activent.
-				else if (Name.Contains(TEXT("Enable"))) SetHlsl(Ref, TEXT("User.ParticleCollision > 0"), Fresh, Name);
+				else if (Name == TEXT("Module.EnableMaxCollisionCount"))
+					{
+						// Condition d'édition en ligne : seule une valeur locale booléenne est acceptée (ni lien, ni HLSL).
+						FNiagaraExt_StackInputValue Off;
+						Off.InitializeAs<FNiagaraBool>(FNiagaraBool{false});
+						UNiagaraExternalEditUtilities::SetStackInputData(Ref, Off, Fresh);
+						Report(Fresh, TEXT("valeur locale ") + Name);
+					}
+					else if (Name == TEXT("Collision Enabled")) SetLinked(Ref, TEXT("User.ParticleCollisionOn"), FNiagaraTypeDefinition::GetBoolDef(), Fresh, Name);   // condition d'édition en ligne : booléen exigé, pas de HLSL
 				else if (Name == TEXT("Restitution")) SetLinked(Ref, TEXT("Particles.RgRestitution"), FNiagaraTypeDefinition::GetFloatDef(), Fresh, Name);
 				else if (Name == TEXT("Friction")) SetLinked(Ref, TEXT("Particles.RgFriction"), FNiagaraTypeDefinition::GetFloatDef(), Fresh, Name);
 			}
@@ -353,6 +361,7 @@ int32 URgBuildNiagaraCommandlet::BuildParticles()
 	FNiagaraExternalEditContext Edit(System);
 	int32 Built = 0;
 	AddUser(System, TEXT("User.ParticleCollision"), FNiagaraTypeDefinition::GetIntDef(), Val(FNiagaraInt32{2}), Edit);
+	AddUser(System, TEXT("User.ParticleCollisionOn"), FNiagaraTypeDefinition::GetBoolDef(), Val(FNiagaraBool{true}), Edit);
 	for (const FKindRow& Row : Kinds)
 	{
 		AddUser(System, UserName(Row, TEXT("Life")), FNiagaraTypeDefinition::GetFloatDef(), Val(FNiagaraFloat{Row.Life}), Edit);
