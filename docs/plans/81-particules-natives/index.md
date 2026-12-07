@@ -34,6 +34,8 @@ Objectif : l'hôte publie chaque particule (genre, position, vitesse) et leurs a
 - Prompt 03 : mottes et nappes : élévation et cap vérifiés sur la vitesse publiée (non bruitée) ; grains : seuls boîte, nombres et ordre sont vérifiés (bruit ajouté).
 - Prompt 04 : `ParticlePublisher` publie les pneus du joueur (SplitMix64 en champ, 0 allocation) ; `ParticleLooks.All` = 11 lignes ; `GameHost` appelle `Publish` après `CopyTextures`. `GameHost.Tick.cs` touché : banc à faire (dernier prompt).
 - Prompt 04 : suite headless complète verte (527) ; les 4 échecs du prompt 02 (exports) corrigés ici. Exports particules dans `Exports.Particles.cs`.
+- Prompt 05 : émetteurs de pneus construits depuis `IGameSession.ParticleLooks` ; `Advance` émet les particules de `Car == 0`. Écart : les angles des bouffées sont tirés par le matériau GPU (±180°), pas par `Seed` ; la boue vient du bit 1 de `Flags` (plus de seuil de mouillage client).
+- Prompt 05 : `verify_tire_emissions.gd` et essai en jeu (burnout bitume, gravier, herbe ; Porsche 992, Imola) à faire au dernier prompt / par l'utilisateur.
 
 ## Prompts
 
@@ -41,7 +43,7 @@ Objectif : l'hôte publie chaque particule (genre, position, vitesse) et leurs a
 - [Prompt 02 — Contrat et API C des particules](prompt-02.md) — Fait
 - [Prompt 03 — Scénarios des particules (tests d'abord)](prompt-03.md) — Fait — dépend de 02
 - [Prompt 04 — L'hôte place les particules des pneus](prompt-04.md) — Fait — dépend de 03
-- [Prompt 05 — Godot : émissions des pneus depuis les particules de l'hôte](prompt-05.md) — À faire — dépend de 04 — essai en jeu
+- [Prompt 05 — Godot : émissions des pneus depuis les particules de l'hôte](prompt-05.md) — Fait — dépend de 04 — essai en jeu
 - [Prompt 06 — Unreal : production de NS_RgParticles](prompt-06.md) — À faire — dépend de 01
 - [Prompt 07 — Unreal : émissions des pneus par Niagara](prompt-07.md) — À faire — dépend de 04, 06 — essai en jeu
 - [Prompt 08 — L'hôte place les gerbes de proue et de jet](prompt-08.md) — À faire — dépend de 04
