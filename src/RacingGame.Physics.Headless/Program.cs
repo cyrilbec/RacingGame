@@ -310,6 +310,18 @@ Run("drainage : carte d'Imola (chargement, cuvettes, dévers)", () => DrainageSc
 Run("eau sur la piste : bilan de masse, équilibre, cuvette, séchage, trajectoire des roues, états initiaux, déterminisme", TrackWaterScenarios.Verify);
 Run("eau sur la piste : zéro allocation de Step et du passage des roues", TrackWaterScenarios.Allocation);
 Bench("eau sur la piste : coût de Step et zéro allocation", CostBench.TrackWater);
+Run("oiseaux : envol (voiture à 55 m/s, x entre -85 et -65 m, tous en vol après stagger + 0,2 s)", BirdScenarios.Envol);
+Run("oiseaux : passages à y = -100 (ni alerte ni envol) et y = -15 (alerte sans envol)", BirdScenarios.Passages);
+Run("oiseaux : fuite (1,5 s après l'envol, chaque oiseau au-delà de son point)", BirdScenarios.Fuite);
+Run("oiseaux : vent (déplacement moyen selon x plus faible avec 8 m/s de vent)", BirdScenarios.Vent);
+Run("oiseaux : retour (Calm avant calmMax + 25 s, points à 0,05 m, avec et sans alternate)", BirdScenarios.Retour);
+Run("oiseaux : accoutumance (3 envols de 60 s d'intervalle, h entre 0,3 et 0,6)", BirdScenarios.Accoutumance);
+Run("oiseaux : continuité (aucun saut > 0,4 m en 1/120 s, second passage à l'atterrissage compris)", BirdScenarios.Continuite);
+Run("oiseaux : déterminisme (bit à bit ; Evaluate et point de vue sans effet)", BirdScenarios.Determinisme);
+Run("oiseaux : densité Few et pluie à 90 %", BirdScenarios.DensiteEtPluie);
+Run("oiseaux : vol plané (toujours en vol, rayon et altitude)", BirdScenarios.VolPlane);
+Run("oiseaux : allocation (20 groupes, 300 oiseaux, 32 voitures : 0 octet par Step + Evaluate)", BirdScenarios.Allocation);
+Bench("oiseaux : coût par image (1 Step + 1 Evaluate, AVERT au-delà de 0,2 ms)", BirdScenarios.Cost);
 Run("adhérence mouillée : eau continue, freinage, virage, aquaplanage par roue, passage des roues, allocation", () => WetGripScenarios.Verify(LoadSpecs(porscheConfigPath)));
 RunTuned("pneus pluie : composés par nom, grip sous I 50 et sur le sec, aquaplanage à 1,5 mm (Porsche)", () => WetTireScenarios.Verify("Porsche", porscheConfigPath));
 RunTuned("pneus pluie : composés par nom, fenêtre de température après 120 s d'appui (Porsche)", () => WetTireScenarios.VerifyThermal("Porsche", porscheConfigPath));
