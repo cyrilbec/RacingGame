@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using System.Numerics;
 using RacingGame.Frontend.Wildlife;
 using RacingGame.Host;
@@ -13,10 +12,10 @@ namespace RacingGame.Physics.Headless;
 /// </summary>
 internal static class BirdScenarios
 {
-    private const double Dt = .05;
+    internal const double Dt = .05;
     private const float Speed = 55f;
     private const int Ibis = 0, Vulture = 1;
-    private static readonly Vector3 Viewer = new(0f, 0f, 1.5f);
+    internal static readonly Vector3 Viewer = new(0f, 0f, 1.5f);
 
     private static readonly BirdSpecies[] Species =
     [
@@ -24,7 +23,7 @@ internal static class BirdScenarios
         new("turkey_vulture", BirdKind.Soar, 0f, 0f, 0f, 11f, 90f, 0f, 0f, 0f, 1.5f, .9f, 30f, 1.70f, .70f),
     ];
 
-    private delegate WildlifeCar CarAt(double time, int index);
+    internal delegate WildlifeCar CarAt(double time, int index);
 
     /// <summary>Un site de <paramref name="count"/> points à moins de 3 m de <paramref name="center"/>.</summary>
     private static BirdSite Site(Vector3 center, int count)
@@ -57,7 +56,7 @@ internal static class BirdScenarios
         ? new WildlifeCar(new(-300f + Speed * (float)(t - start), y, 0f), new(Speed, 0f, 0f))
         : new WildlifeCar(new(-5000f, 5000f, 0f), Vector3.Zero);
 
-    private static void StepOnce(BirdWorld world, ref WildlifeTrafficSample sample, int tick, int cars, CarAt car, float rain, Vector3 wind)
+    internal static void StepOnce(BirdWorld world, ref WildlifeTrafficSample sample, int tick, int cars, CarAt car, float rain, Vector3 wind)
     {
         double t = tick * Dt;
         sample.Attempt = 1;
@@ -262,7 +261,7 @@ internal static class BirdScenarios
 
     public static void Determinisme()
     {
-        BirdWorldDefinition definition = Definition(4, 12, true, 100f, new SoarArea(Vulture, new(200f, 300f, 0f), 150f, 5));
+        BirdWorldDefinition definition = Definition(4, 12, false, 100f, new SoarArea(Vulture, new(200f, 300f, 0f), 150f, 5));
         BirdWorld a = NewWorld(definition), b = NewWorld(definition);
         CarAt car = (t, i) => Pass(0f, Math.Floor(t / 40) * 40)(t, i);
         BirdPose[] pa = new BirdPose[256], pb = new BirdPose[256], extra = new BirdPose[256];
@@ -350,7 +349,7 @@ internal static class BirdScenarios
     }
 
     /// <summary>20 groupes de 15 oiseaux, 32 voitures qui bouclent sur 2 400 m : de quoi envoler et reposer des groupes en permanence.</summary>
-    private static (BirdWorld World, CarAt Car, BirdPose[] Poses) Crowd()
+    internal static (BirdWorld World, CarAt Car, BirdPose[] Poses) Crowd()
     {
         BirdWorld world = NewWorld(Definition(20, 15, true, 100f));
         CarAt car = (t, i) => new WildlifeCar(new(-200f + (float)((t * Speed + i * 75.0) % 2400.0), -3f * (i % 5), 0f), new(Speed, 0f, 0f));
@@ -380,31 +379,7 @@ internal static class BirdScenarios
         Require(bytes == 0, $"Step et Evaluate allouent {bytes} octets (attendu 0)");
     }
 
-    /// <summary>Banc : 1 pas + 1 évaluation par image, 300 oiseaux, 32 voitures ; AVERT au-delà de 0,2 ms.</summary>
-    public static void Cost()
-    {
-        (BirdWorld world, CarAt car, BirdPose[] poses) = Crowd();
-        WildlifeTrafficSample sample = default;
-        int tick = 0, shown = 0;
-        double Window(int images)
-        {
-            long start = Stopwatch.GetTimestamp();
-            for (int k = 0; k < images; k++, tick++)
-            {
-                StepOnce(world, ref sample, tick, 32, car, 0f, default);
-                shown += world.Evaluate(tick * Dt, Viewer, poses);
-            }
-            return Stopwatch.GetElapsedTime(start).TotalMilliseconds / images;
-        }
-        Window(2000);
-        double best = double.MaxValue;
-        for (int w = 0; w < 5; w++) best = Math.Min(best, Window(4000));
-        Console.WriteLine($"  ~ oiseaux : {best * 1000:F1} µs par image (1 Step + 1 Evaluate, 300 oiseaux, 32 voitures)");
-        Require(shown > 0, "aucune pose produite");
-        if (best > .2) throw new BenchThresholdException($"coût {best:F3} ms par image au-delà de 0,2 ms");
-    }
-
-    private static void Require(bool condition, string message)
+    internal static void Require(bool condition, string message)
     {
         if (!condition) throw new InvalidOperationException(message);
     }
