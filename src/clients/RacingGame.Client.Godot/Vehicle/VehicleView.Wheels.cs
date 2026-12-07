@@ -204,7 +204,8 @@ public partial class VehicleView
 
     private void PresentRainLight(in DashboardView dashboard, float dt)
     {
-        ApplyRainLight(dashboard.TryGet(DashboardSignalId.RainLight, out float value) && value > 0.5f, dt);
+        int rainLight = (int)DashboardSignalId.RainLight;
+        ApplyRainLight((dashboard.AvailableMask & (1UL << rainLight)) != 0 && dashboard.Values[rainLight] > 0.5f, dt);
     }
 
     /// <summary>Verification only: applies the rain light signal as the solver would, for <paramref name="seconds"/> of presentation time.</summary>

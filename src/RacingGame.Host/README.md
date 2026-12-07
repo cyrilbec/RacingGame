@@ -124,7 +124,7 @@ Calculs de présentation purs (sans Godot, sans allocation par pas), faits par l
 - `DriverBodyDynamics` : tête et torse du pilote retenus par le harnais (ressorts amortis sur trois axes, déplacement borné). Pilote la caméra intérieure et les sangles d’épaule ; l’hôte applique l’intensité utilisateur et publie `FrameView.Driver`.
 - `KeychainPendulumDynamics` (+ `KeychainPendulumSettings`) : peluche suspendue au rétroviseur, pendule sphérique à fil unilatéral, visuel seul.
 - `WindowNetDynamics` : filet de vitre, ressorts peu amortis et ondulation excitée par la variation d’accélération. Publié dans `FrameView.WindowNet`, appliqué par le shader de `VehicleWindowNet` et son pendant Unreal.
-- `DashboardLightsEngine` : logique pure, signaux et temps réel en entrée, état de chaque LED en sortie. Le clignotement suit l’argument temps, jamais le nombre d’appels.
+- `DashboardLightsEngine` : logique pure, signaux et temps réel en entrée, état de chaque LED en sortie. Le clignotement suit l’argument temps, jamais le nombre d’appels. `DashboardPublisher` publie les voyants dans `DashScreen.Lights` (ordre de `VehicleVisualInfo.DashboardLightNodes`, 32 au plus) ; `RehearseDashboard` et `RehearseWipers` les rejouent hors partie, publiés par `Tick` tant qu’ils sont actifs.
 - Pare-brise : `WindscreenDrops`, `WindscreenFilm`, `WindscreenWater`, `WindscreenAirflow` et `WindscreenGlass` (section suivante).
 
 ### Pare-brise : gouttes simulées

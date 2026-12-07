@@ -6,13 +6,14 @@ using RacingGame.Physics.Presentation;
 namespace RacingGame.Host;
 
 /// <summary>
-/// Essuie-glaces joués hors boucle pour les outils de vérification du client : un <see cref="WiperSystem"/> construit des
+/// Essuie-glaces joués hors boucle (<see cref="IGameSession.RehearseWipers"/>) : un <see cref="WiperSystem"/> construit des
 /// spécifications de l'hôte, publié en <see cref="WipersView"/>.
 /// </summary>
-public sealed class WiperRehearsal : IWiperRehearsal
+public sealed class WiperRehearsal
 {
     private readonly WiperSystem _system;
     private readonly WiperSpecs _specs;
+    private WiperDynamics? _passive;
 
     internal WiperRehearsal(WiperSpecs specs)
     {
@@ -35,12 +36,12 @@ public sealed class WiperRehearsal : IWiperRehearsal
         return new WipersView { BladeCount = p.BladeCount, YawRad = p.YawRad, DriveAnglesRad = p.DriveAnglesRad, LiftRad = p.LiftRad };
     }
 
-    /// <summary>Dynamique passive de la première lame sous un air et une force spécifique constants, à 120 Hz ; renvoie l'état publié (lacet, soulèvement).</summary>
-    public WipersView Settle(Vector3 air, Vector3 specificForce, float seconds)
+    /// <summary>Un pas de la dynamique passive de la première lame, sans moteur ; renvoie l'état publié (lacet, soulèvement).</summary>
+    public WipersView StepPassive(float seconds, Vector3 air, Vector3 specificForce)
     {
-        WiperDynamics dynamics = new(_specs.Dynamics);
-        for (int i = 0; i < (int)(seconds * 120f); i++) dynamics.Step(1f / 120f, air, specificForce);
-        return new WipersView { BladeCount = 1, YawRad = new Vector4(dynamics.YawRad, 0f, 0f, 0f), LiftRad = new Vector4(dynamics.LiftRad, 0f, 0f, 0f) };
+        _passive ??= new WiperDynamics(_specs.Dynamics);
+        _passive.Step(seconds, air, specificForce);
+        return new WipersView { BladeCount = 1, YawRad = new Vector4(_passive.YawRad, 0f, 0f, 0f), LiftRad = new Vector4(_passive.LiftRad, 0f, 0f, 0f) };
     }
 }
 

@@ -157,6 +157,8 @@ public sealed partial class GameHost
             in pose, _coordinates, ref view, in inputs);
         FrameViewBuilder.FillCamera(_camera, _coordinates, ref view.Camera);
         FrameViewBuilder.FillReplay(_replayDirector?.Status, ref view.Replay);
+        // Avant les publieurs : la surface et l'eau du pare-brise suivent les balais publiés.
+        if (_wiperRehearsalActive) view.Wipers = _rehearsedWipers.View;
         view.PauseState = (byte)PauseState;
         view.ResumeCountdown = ResumeCountdown;
         view.SteeringLockRad = _specs.SteeringRatio * _specs.EffectiveMaximumRoadWheelAngleRadians;
@@ -165,6 +167,7 @@ public sealed partial class GameHost
             _replayDirector is not null, (float)(_replayDirector?.TimeScale ?? 1d), ref view, frame, (float)_interpolator.AdvancedSeconds);
         // Publieurs de présentation, dans l'ordre des dépendances (pneus et adversaires avant la surface et les effets, météo avant la surface et les adversaires).
         foreach (IFramePublisher publisher in _framePublishers) publisher.Publish(in context, ref view);
+        if (_dashboardRehearsal is not null) view.DashScreen = _rehearsedScreen;
         _effectsPublisher.CopyTextures(_buffers);
         _vergePublisher.Update(VergePublisher.Ground(_coordinates, state.PositionMeters));
         _scatterPublisher.Update(_buffers.RubberTexture, rubberRevision, _coordinates.Position(state.PositionMeters), (float)Math.Clamp(delta, 0.0, 0.1));

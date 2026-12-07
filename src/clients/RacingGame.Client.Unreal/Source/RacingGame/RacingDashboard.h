@@ -16,6 +16,8 @@ class USceneComponent;
  * `lap_timer` de rg_vehicle_visual_info, une toile width_px × height_px dessinée à 30 Hz en vue intérieure et posée par
  * M_RgDashScreen sur les maillages sous `node`. Un écran dont la mise en page n'est pas portée garde la texture du modèle.
  * -rgdashdebug=1 : damier numéroté sur tous les écrans ; -rgdashnits=<n> : luminance (250 par défaut). Journal : RG_DASH.
+ * Voyants : les nœuds de `dashboard_light_nodes` reçoivent chacun une instance de M_RgCarTrim, émission recopiée de
+ * view.dash_screen.lights (même ordre), à chaque changement.
  */
 UCLASS()
 class RACINGGAME_API URacingDashboard : public UActorComponent
@@ -31,6 +33,8 @@ public:
 	void Notify(const FString& Message);
 
 private:
+	void BuildLights(const rg_vehicle_visual_info& Visual, TFunctionRef<USceneComponent*(const FString&)> FindNode);
+	void PresentLights(const rg_frame_view& View);
 	bool AddScreen(const rg_display_info& Info, const TCHAR* Label, bool bMain, const FRacingDashLimits& Limits,
 		TFunctionRef<USceneComponent*(const FString&)> FindNode);
 	void Paint(int32 Screen, UCanvas* Canvas, int32 Width, int32 Height);
@@ -40,6 +44,9 @@ private:
 	UPROPERTY() TArray<TObjectPtr<UCanvasRenderTarget2D>> Targets;
 	UPROPERTY() TArray<TObjectPtr<UMaterialInstanceDynamic>> Materials;
 	UPROPERTY() TObjectPtr<UMaterialInterface> Master;
+	/** Un élément par voyant de la description, nul si son nœud n'a pas de maillage. */
+	UPROPERTY() TArray<TObjectPtr<UMaterialInstanceDynamic>> LightMaterials;
+	TArray<rg_dash_led_view> LightsShown;
 	TArray<TUniquePtr<FRacingDashLayout>> Layouts;
 	int32 MainScreen = INDEX_NONE;
 	double NextDrawSeconds = 0.0;

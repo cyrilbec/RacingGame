@@ -33,11 +33,9 @@ public partial class RacingGameRoot
         _hud.PresentSuspensionHub(_view.Inputs.SuspensionHubVisible != 0, in _view, delta);
     }
 
-    /// <summary>Rain around the camera and water on the windscreen, from the smoothed intensity of the weather (nothing without weather).</summary>
-    private void PresentRain(in WeatherView weather, float windscreenSprayKgPerM2PerS, VehicleView car, double delta)
+    /// <summary>Rain around the camera, from the smoothed intensity of the weather (nothing without weather).</summary>
+    private void PresentRain(VehicleView car)
     {
-        car.SetRainRate(weather.RainRateMmPerHour);
-        car.SetWindscreenSpray(windscreenSprayKgPerM2PerS);
         if (_rain is null) return;
         Vector3 position = _camera.GlobalPosition;
         var (carFromWorld, center, half) = car.RainRejectBox();

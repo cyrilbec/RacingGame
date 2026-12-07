@@ -2,8 +2,6 @@ RG0001 RacingGame.Audio.Fmod:../../fmod/fmod.cs [plan 79-hote-calcule-client-app
 RG0001 RacingGame.Audio.Fmod:../../fmod/fmod_dsp.cs [plan 79-hote-calcule-client-applique] liaisons du SDK FMOD compilées depuis fmod/, hors du dossier du projet
 RG0001 RacingGame.Audio.Fmod:../../fmod/fmod_errors.cs [plan 79-hote-calcule-client-applique] liaisons du SDK FMOD compilées depuis fmod/, hors du dossier du projet
 RG0001 RacingGame.Audio.Fmod:../../fmod/fmod_studio.cs [plan 79-hote-calcule-client-applique] liaisons du SDK FMOD compilées depuis fmod/, hors du dossier du projet
-RG1005 RacingGame.Host.DashboardView.IsAvailable(RacingGame.Host.DashboardSignalId) [plan 79-hote-calcule-client-applique] disponibilité d'un signal du tableau de bord décodée dans le contrat
-RG1005 RacingGame.Host.DashboardView.TryGet(RacingGame.Host.DashboardSignalId,float) [plan 79-hote-calcule-client-applique] valeur d'un signal du tableau de bord décodée dans le contrat
 RG1005 RacingGame.Host.StageView.IsRunning [plan 79-hote-calcule-client-applique] état de la spéciale décodé dans le contrat
 RG1005 RacingGame.Host.StageView.IsFinished [plan 79-hote-calcule-client-applique] état de la spéciale décodé dans le contrat
 RG1005 RacingGame.Host.StageView.SimulationActive [plan 79-hote-calcule-client-applique] drapeau de la spéciale décodé dans le contrat
@@ -20,7 +18,6 @@ RG1003 RacingGame.Host.IContentSource.UserDataDirectory [plan 79-hote-calcule-cl
 RG1003 RacingGame.Host.IContentSource.Warn(string) [plan 79-hote-calcule-client-applique] contenu fourni par le client, l'API C lit un dossier
 RG1003 RacingGame.Host.IGameSession.AdjustCockpitNamed(string) [plan 79-hote-calcule-client-applique] état de partie, réglages du cockpit et vérification sans export
 RG1003 RacingGame.Host.IGameSession.AdjustSeatNamed(string) [plan 79-hote-calcule-client-applique] état de partie, réglages du cockpit et vérification sans export
-RG1003 RacingGame.Host.IGameSession.CreateWiperRehearsal(RacingGame.Host.WiperGeometry) [plan 79-hote-calcule-client-applique] état de partie, réglages du cockpit et vérification sans export
 RG1003 RacingGame.Host.IGameSession.DuplicateActiveProfileNamed(string) [plan 79-hote-calcule-client-applique] état de partie, réglages du cockpit et vérification sans export
 RG1003 RacingGame.Host.IGameSession.ForceTireShape(int,float,float,float,float) [plan 79-hote-calcule-client-applique] état de partie, réglages du cockpit et vérification sans export
 RG1003 RacingGame.Host.IGameSession.IsRunning [plan 79-hote-calcule-client-applique] état de partie, réglages du cockpit et vérification sans export
@@ -49,11 +46,7 @@ RG1003 RacingGame.Host.IHostServices.Presentation [plan 79-hote-calcule-client-a
 RG1003 RacingGame.Host.IPresentationServices.BuildVergeMap(System.ReadOnlySpan<float>,System.Numerics.Vector2) [plan 79-hote-calcule-client-applique] présentation calculée hors de l'API C
 RG1003 RacingGame.Host.IPresentationServices.ComputeCameraAnchors(float,float,float,float,float,float,System.Numerics.Vector3,System.Numerics.Vector3) [plan 79-hote-calcule-client-applique] présentation calculée hors de l'API C
 RG1003 RacingGame.Host.IPresentationServices.ComputeWeatherLook(RacingGame.Host.WeatherBaseCommand,float,float,float) [plan 79-hote-calcule-client-applique] présentation calculée hors de l'API C
-RG1003 RacingGame.Host.IPresentationServices.CreateDashboardLights(RacingGame.Host.Presentation.DashboardLightsConfiguration) [plan 79-hote-calcule-client-applique] présentation calculée hors de l'API C
-RG1003 RacingGame.Host.IPresentationServices.CreateDashboardRehearsal(RacingGame.Host.DashboardDisplayInfo?,float,float,float,float,float,float,System.Collections.Generic.IReadOnlyList<string>) [plan 79-hote-calcule-client-applique] présentation calculée hors de l'API C
-RG1003 RacingGame.Host.IPresentationServices.CreateWindscreenWater(RacingGame.Host.Presentation.WindscreenWaterSpecs,int,RacingGame.Host.Presentation.WindscreenGlass,RacingGame.Host.Presentation.WindscreenDropSpecs) [plan 79-hote-calcule-client-applique] présentation calculée hors de l'API C
 RG1003 RacingGame.Host.IPresentationServices.HashChunk(System.ReadOnlySpan<byte>,int,int,int,int) [plan 79-hote-calcule-client-applique] présentation calculée hors de l'API C
-RG1003 RacingGame.Host.IPresentationServices.ReadDashboardLights(RacingGame.Host.IContentSource,string) [plan 79-hote-calcule-client-applique] présentation calculée hors de l'API C
 RG1003 RacingGame.Host.IPresentationServices.ScatterUnit(int,int,int) [plan 79-hote-calcule-client-applique] présentation calculée hors de l'API C
 RG1003 RacingGame.Host.IPresentationServices.SelectWakeCars(RacingGame.Host.FrameView,System.Span<RacingGame.Host.WakeCar>) [plan 79-hote-calcule-client-applique] présentation calculée hors de l'API C
 RG1003 RacingGame.Host.IPresentationServices.ToEngineDirection(RacingGame.Host.HostEngine,System.Numerics.Vector3) [plan 79-hote-calcule-client-applique] présentation calculée hors de l'API C
@@ -62,24 +55,3 @@ RG1003 RacingGame.Host.IPresentationServices.ToGodotRotation(System.Numerics.Qua
 RG1003 RacingGame.Host.IPresentationServices.ToIsoPosition(System.Numerics.Vector3) [plan 79-hote-calcule-client-applique] présentation calculée hors de l'API C
 RG1003 RacingGame.Host.IPresentationServices.TryGetDashboardSignalIndex(string,int) [plan 79-hote-calcule-client-applique] présentation calculée hors de l'API C
 RG1003 RacingGame.Host.IPresentationServices.TryMeasureTire(System.ReadOnlySpan<System.Numerics.Vector3>,float,float,float) [plan 79-hote-calcule-client-applique] présentation calculée hors de l'API C
-RG1003 RacingGame.Host.IWindscreenDrops.ContactRadius [plan 79-hote-calcule-client-applique] présentation calculée hors de l'API C
-RG1003 RacingGame.Host.IWindscreenDrops.Count [plan 79-hote-calcule-client-applique] présentation calculée hors de l'API C
-RG1003 RacingGame.Host.IWindscreenDrops.FilmThickness [plan 79-hote-calcule-client-applique] présentation calculée hors de l'API C
-RG1003 RacingGame.Host.IWindscreenDrops.FilmVolume() [plan 79-hote-calcule-client-applique] présentation calculée hors de l'API C
-RG1003 RacingGame.Host.IWindscreenDrops.X [plan 79-hote-calcule-client-applique] présentation calculée hors de l'API C
-RG1003 RacingGame.Host.IWindscreenDrops.Y [plan 79-hote-calcule-client-applique] présentation calculée hors de l'API C
-RG1003 RacingGame.Host.IWindscreenWater.Coverage(int) [plan 79-hote-calcule-client-applique] présentation calculée hors de l'API C
-RG1003 RacingGame.Host.IWindscreenWater.Drops [plan 79-hote-calcule-client-applique] présentation calculée hors de l'API C
-RG1003 RacingGame.Host.IWindscreenWater.Reset() [plan 79-hote-calcule-client-applique] présentation calculée hors de l'API C
-RG1003 RacingGame.Host.IWindscreenWater.Step(float,float,System.Numerics.Vector3,System.Numerics.Vector3,System.ReadOnlySpan<float>,float,float,float) [plan 79-hote-calcule-client-applique] présentation calculée hors de l'API C
-RG1003 RacingGame.Host.IWindscreenWater.UnsweptCoverage [plan 79-hote-calcule-client-applique] présentation calculée hors de l'API C
-RG1003 RacingGame.Host.IDashboardLights.Nodes [plan 79-hote-calcule-client-applique] présentation calculée hors de l'API C
-RG1003 RacingGame.Host.IDashboardLights.Reset() [plan 79-hote-calcule-client-applique] présentation calculée hors de l'API C
-RG1003 RacingGame.Host.IDashboardLights.States [plan 79-hote-calcule-client-applique] présentation calculée hors de l'API C
-RG1003 RacingGame.Host.IDashboardLights.Update(System.ReadOnlySpan<float>,ulong,double) [plan 79-hote-calcule-client-applique] présentation calculée hors de l'API C
-RG1003 RacingGame.Host.IDashboardRehearsal.Present(RacingGame.Host.DashboardView,RacingGame.Host.StageView,int,double,System.Numerics.Vector4?,System.Numerics.Vector4?,System.Numerics.Vector4?,System.Numerics.Vector4?) [plan 79-hote-calcule-client-applique] répétition de présentation sans export
-RG1003 RacingGame.Host.IWiperRehearsal.DriveAngleRad(int) [plan 79-hote-calcule-client-applique] répétition de présentation sans export
-RG1003 RacingGame.Host.IWiperRehearsal.IsParked [plan 79-hote-calcule-client-applique] répétition de présentation sans export
-RG1003 RacingGame.Host.IWiperRehearsal.Settle(System.Numerics.Vector3,System.Numerics.Vector3,float) [plan 79-hote-calcule-client-applique] répétition de présentation sans export
-RG1003 RacingGame.Host.IWiperRehearsal.Step(float,int,bool,System.Numerics.Vector3,System.Numerics.Vector3) [plan 79-hote-calcule-client-applique] répétition de présentation sans export
-RG1003 RacingGame.Host.IWiperRehearsal.View() [plan 79-hote-calcule-client-applique] répétition de présentation sans export

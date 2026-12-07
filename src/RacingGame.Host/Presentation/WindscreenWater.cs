@@ -8,10 +8,8 @@ namespace RacingGame.Host.Presentation;
 /// The coverage (0 to 1) is what the viewer shows; the film (0 to 1) is the water the rubber slides on
 /// (<see cref="WetnessUnderBlade"/>). The glass outside the swept zone is a single <see cref="UnsweptCoverage"/>.
 /// </summary>
-public sealed class WindscreenWater : IWindscreenWater
+public sealed class WindscreenWater
 {
-    IWindscreenDrops IWindscreenWater.Drops => Drops!;
-
     /// <summary>Share of the water of the glass left as a film on a freshly wiped sector.</summary>
     private const float FilmAfterWipe = .7f;
     /// <summary>Speed at which a rain rate under this value (mm/h) counts as no rain: the glass dries.</summary>

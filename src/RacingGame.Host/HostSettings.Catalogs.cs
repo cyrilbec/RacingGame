@@ -39,13 +39,6 @@ public sealed partial class HostSettings
     /// </summary>
     internal static VehiclePackageDefinition ReadVehiclePackage(HostContent content, string manifestPath) =>
         FrontendVehicleCatalog.ReadManifest(content.AsContentStore(), manifestPath).Definition;
-
-    /// <summary>
-    /// Voyants du tableau de bord déclarés par le manifeste (<c>dashboardLights</c>), en jumeau de l'hôte ; null sans voyants.
-    /// <paramref name="manifestPath"/> est relatif au contenu.
-    /// </summary>
-    public static Presentation.DashboardLightsConfiguration? ReadDashboardLights(HostContent content, string manifestPath) =>
-        Presentation.DashboardLightsConversion.From(FrontendVehicleCatalog.ReadManifest(content.AsContentStore(), manifestPath).Definition.DashboardLights);
 }
 
 /// <summary>Conversion ISO 8855 vers le repère de Godot (positions et rotations) : façade de <c>EngineCoordinates</c>.</summary>

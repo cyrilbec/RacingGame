@@ -1,6 +1,5 @@
 using Godot;
 using RacingGame.Host;
-using RacingGame.Host.Presentation;
 using NQuaternion = System.Numerics.Quaternion;
 using NVector3 = System.Numerics.Vector3;
 using NVector4 = System.Numerics.Vector4;
@@ -76,24 +75,6 @@ public partial class VehicleView
     /// <summary>Verification API for tools/godot/verify_wiper.gd: false when the model has no wiper.</summary>
     public bool HasWiper() => _wiper is not null;
 
-    /// <summary>Rain rate received by the windscreen (mm/h); set each frame by the owner of the weather. Without a windshield node it is ignored.</summary>
-    internal void SetRainRate(float millimetersPerHour)
-    {
-        if (_windscreen is not null) _windscreen.RainRateMmPerH = millimetersPerHour;
-    }
-
-    /// <summary>Spray received by the windscreen (kg/m²/s, 1 kg/m² = 1 mm); set each frame from the host. Without a windshield node it is ignored.</summary>
-    internal void SetWindscreenSpray(float kgPerM2PerS)
-    {
-        if (_windscreen is not null) _windscreen.SprayKgPerM2PerS = kgPerM2PerS;
-    }
-
-    /// <summary>Wind in the world frame (ISO, m/s) seen by the windscreen; zero by default. Without a windshield node it is ignored.</summary>
-    internal void SetWind(System.Numerics.Vector3 windWorldMps)
-    {
-        if (_windscreen is not null) _windscreen.WindWorldMps = windWorldMps;
-    }
-
     /// <summary>
     /// Box of the car body in which no raindrop is drawn (the cabin and the bodywork): world-to-car transform, centre and half extents in the car frame.
     /// </summary>
@@ -107,33 +88,28 @@ public partial class VehicleView
     }
 
     /// <summary>
-    /// Verification API for tools/godot/verify_rain_render.gd: runs a wiper system in <paramref name="mode"/> (0 Off, 1 Intermittent, 2 Low, 3 High) under
-    /// <paramref name="rainMmPerH"/> for <paramref name="seconds"/> at 120 Hz, the glass fed as in play; returns the coverage the model computed, the number of drops
+    /// Verification API for tools/godot/verify_rain_render.gd: the host rehearses the wipers in <paramref name="mode"/> (0 Off, 1 Intermittent, 2 Low, 3 High) under
+    /// <paramref name="rainMmPerH"/> for <paramref name="seconds"/> at 120 Hz, the glass fed as in play; returns the coverage it published, the number of drops
     /// and of height-map instances, the film volume and whether the overlay is on. Empty without windscreen.
     /// </summary>
     public global::Godot.Collections.Dictionary DriveWindscreen(int mode, float rainMmPerH, double seconds)
     {
-        if (_windscreen is not { } screen) return [];
-        IWiperRehearsal? system = _wiper?.CreateRehearsal();
-        NVector3 gravity = new(0f, 0f, 9.80665f);
-        screen.RainRateMmPerH = rainMmPerH;
-        for (int step = 0; step < (int)(seconds * 120d); step++)
+        if (_windscreen is not { } screen || _session is not { } session) return [];
+        WiperRehearsalCommand command = new()
         {
-            if (system is not null)
-            {
-                system.Step(1f / 120f, mode, false, NVector3.Zero, gravity);
-                _wiper!.Apply(system.View());
-            }
-            screen.Step(1f / 120f, NVector3.Zero, gravity);
-        }
-        double modelSwept = 0d;
-        int count = screen.BladeCount * screen.Sectors;
-        for (int b = 0; b < screen.BladeCount; b++)
-            for (int s = 0; s < screen.Sectors; s++) modelSwept += screen.ModelCoverage(b, s);
+            Active = 1, Restart = 1, Mode = mode, SpecificForce = new NVector3(0f, 0f, 9.80665f), StepSeconds = 1f / 120f,
+            Steps = (int)(seconds * 120d), RainRateMmPerH = rainMmPerH
+        };
+        WiperRehearsalView rehearsed = session.RehearseWipers(in command);
+        _wiper?.Apply(rehearsed.View);
+        command = default;
+        session.RehearseWipers(in command);
+        if (session.Buffers.Windscreen is not { } water) return [];
+        screen.Show(water);
         return new global::Godot.Collections.Dictionary
         {
-            ["model_swept"] = count > 0 ? modelSwept / count : 0d, ["model_unswept"] = screen.ModelUnswept,
-            ["drops"] = screen.DropCount, ["instances"] = screen.RenderedDrops, ["film_volume"] = screen.FilmVolume, ["overlay"] = screen.OverlayActive
+            ["model_swept"] = water.SweptCoverage, ["model_unswept"] = water.UnsweptCoverage,
+            ["drops"] = water.Drops.Length, ["instances"] = screen.RenderedDrops, ["film_volume"] = water.FilmVolumeM3, ["overlay"] = screen.OverlayActive
         };
     }
 
@@ -204,7 +180,8 @@ public partial class VehicleView
     public global::Godot.Collections.Dictionary ForceWiper(Vector3 air, Vector3 specificForce, double seconds)
     {
         if (_wiper is null) return [];
-        var (yaw, lift, tip) = _wiper.Force(air, specificForce, (float)seconds);
+        if (_session is not { } session) return [];
+        var (yaw, lift, tip) = _wiper.Force(session, air, specificForce, (float)seconds);
         return new global::Godot.Collections.Dictionary { ["yaw"] = yaw, ["lift"] = lift, ["tip"] = tip };
     }
 
@@ -216,7 +193,7 @@ public partial class VehicleView
     /// 2 Low, 3 High) for <paramref name="seconds"/> then in Off for <paramref name="settleSeconds"/>; per blade: max_angle (range swept), final_angle (from park), max_tip (from park), limit; and parked.
     /// </summary>
     public global::Godot.Collections.Dictionary SimulateWipers(int mode, double seconds, bool sweepFirst, double settleSeconds) =>
-        _wiper?.Simulate(mode, seconds, sweepFirst, settleSeconds) ?? [];
+        _wiper is { } wiper && _session is { } session ? wiper.Simulate(session, mode, seconds, sweepFirst, settleSeconds) : [];
 
     /// <summary>
     /// Verification API for tools/godot/verify_wiper.gd: per blade, drift (m: largest change of the gap between the blade and the glass over the sweep,

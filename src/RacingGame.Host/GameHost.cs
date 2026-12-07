@@ -52,6 +52,7 @@ public sealed partial class GameHost : IGameSession
     private readonly DriverPublisher _driverPublisher;
     private readonly SprayPublisher _sprayPublisher;
     private WindscreenBuffer? _windscreen;
+    private DashboardLimits _dashboardLimits = DashboardLimits.Default;
     private ReplayDirector? _replayDirector;
     private PauseArbiter? _pause;
     private float _resumeRemaining;
@@ -83,7 +84,8 @@ public sealed partial class GameHost : IGameSession
         _replayFile = replayFile;
         _hudPublisher.FuelDensityKgPerLiter = fuelDensityKgPerLiter;
         _dashboardPublisher.FuelDensityKgPerLiter = fuelDensityKgPerLiter;
-        _dashboardPublisher.Configure(VehicleConfigurationInfo.Display(definition.DashboardDisplay), new DashboardLimits(specs.EngineIdleRpm,
+        _dashboardPublisher.ConfigureLights(Presentation.DashboardLightsConversion.From(definition.DashboardLights));
+        _dashboardPublisher.Configure(VehicleConfigurationInfo.Display(definition.DashboardDisplay), _dashboardLimits = new DashboardLimits(specs.EngineIdleRpm,
             specs.EngineRedlineRpm, specs.EngineThermal?.WaterAlarmC ?? EngineThermalSpecs.DefaultWaterAlarmC,
             specs.EngineThermal?.OilAlarmC ?? EngineThermalSpecs.DefaultOilAlarmC, specs.PitLimiter?.SpeedLimitKph ?? PitLimiterSpecs.DefaultSpeedLimitKph,
             [.. specs.Cockpit?.EngineMaps?.Select(map => map.Name) ?? []]));

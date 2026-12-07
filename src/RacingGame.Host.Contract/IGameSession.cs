@@ -68,8 +68,6 @@ public interface IGameSession : IDisposable
     TireShapeView ForceTireShape(int wheel, float radial, float lateral, float longitudinal, float inclinationRad);
     RubberFixture? PaintRubberFixture(RubberByLateralOffset byLateralOffset);
     WaterFixture? PublishWaterFixture();
-    /// <summary>Essuie-glaces joués hors boucle (vérification) pour la géométrie relevée sur le modèle ; nul sans essuie-glaces.</summary>
-    IWiperRehearsal? CreateWiperRehearsal(WiperGeometry geometry);
     /// <summary>Pilote et filet stabilisés depuis le repos sous une force spécifique du modèle (m/s²), à 120 Hz, sans toucher à la partie.</summary>
     [NativeExport("rg_host_settle_soft_parts")]
     SoftPartsView SettleSoftParts(Vector3 force, float seconds);

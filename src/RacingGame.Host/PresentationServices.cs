@@ -6,18 +6,6 @@ namespace RacingGame.Host;
 /// <summary>Services de présentation : fabrique des objets de logique et fonctions pures de l'hôte, sans état partagé.</summary>
 internal sealed class PresentationServices : IPresentationServices
 {
-    public IWindscreenWater CreateWindscreenWater(WindscreenWaterSpecs specs, int bladeCount, WindscreenGlass glass, WindscreenDropSpecs dropSpecs) =>
-        new WindscreenWater(specs, bladeCount, glass, dropSpecs);
-
-    public IDashboardLights CreateDashboardLights(DashboardLightsConfiguration configuration) => new DashboardLightsEngine(configuration);
-
-    public IDashboardRehearsal CreateDashboardRehearsal(DashboardDisplayInfo? display, float idleRpm, float redlineRpm, float waterAlarmC, float oilAlarmC,
-        float fuelDensityKgPerLiter, float pitLimitKph, IReadOnlyList<string> engineMapNames) =>
-        new DashboardRehearsal(display, idleRpm, redlineRpm, waterAlarmC, oilAlarmC, fuelDensityKgPerLiter, pitLimitKph, engineMapNames);
-
-    public DashboardLightsConfiguration? ReadDashboardLights(IContentSource content, string manifestPath) =>
-        HostSettings.ReadDashboardLights(HostContent.From(content), manifestPath);
-
     public bool TryGetDashboardSignalIndex(string name, out int index) => DashboardSignalIds.TryGetIndex(name, out index);
 
     public (Vector3 Hood, Vector3 Rear) ComputeCameraAnchors(float frontAxleOffsetMeters, float wheelbaseMeters, float wheelRadiusMeters,

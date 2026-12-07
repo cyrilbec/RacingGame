@@ -1,4 +1,5 @@
 using System.Globalization;
+using RacingGame.Host.Presentation;
 
 namespace RacingGame.Host;
 
@@ -52,13 +53,35 @@ internal sealed partial class DashboardPublisher : IFramePublisher
         _page = display.FirstPage is null ? 0 : Math.Max(0, Array.IndexOf(_pages, display.FirstPage));
     }
 
+    private DashboardLightsEngine? _lights;
+
+    /// <summary>Voyants du véhicule, nuls sans <c>dashboardLights</c> ; clignotement sur le cumul des temps réels publiés.</summary>
+    internal void ConfigureLights(DashboardLightsConfiguration? lights) => _lights = lights is null ? null : new DashboardLightsEngine(lights);
+
+    /// <summary>Avance les voyants à <paramref name="timeSeconds"/> et les écrit dans <paramref name="screen"/> ; sans allocation.</summary>
+    internal static void WriteLights(DashboardLightsEngine lights, in DashboardView signals, double timeSeconds, ref DashboardScreenView screen)
+    {
+        ReadOnlySpan<LedState> states = lights.Update(signals.Values, signals.AvailableMask, timeSeconds);
+        int count = Math.Min(states.Length, DashLeds.MaxLights);
+        for (int i = 0; i < count; i++)
+            screen.Lights[i] = new DashLedView
+            {
+                R = states[i].R, G = states[i].G, B = states[i].B, Intensity = states[i].Intensity, Lit = (byte)(states[i].Lit ? 1 : 0),
+            };
+        screen.LightCount = (byte)count;
+    }
+
     /// <summary>Demande de changement de page (commande du pilote), appliquée à l'image suivante ; sûre entre fils.</summary>
     internal void StepPage(int delta) => Interlocked.Add(ref _pendingSteps, delta);
 
     /// <summary>Fixe la page (outils de vérification) ; borné aux pages de la mise en page.</summary>
     internal void SetPage(int page) => _page = _pages.Length == 0 ? 0 : Math.Clamp(page, 0, _pages.Length - 1);
 
-    public void Reset() => _wasFinished = false;
+    public void Reset()
+    {
+        _wasFinished = false;
+        _lights?.Reset();
+    }
 
     public void Publish(in FrameContext context, ref FrameView view)
     {
@@ -69,6 +92,7 @@ internal sealed partial class DashboardPublisher : IFramePublisher
         screen = default;
         screen.Page = (byte)_page;
         screen.PageCount = (byte)_pages.Length;
+        if (_lights is not null) WriteLights(_lights, in view.Dashboard, _clock, ref screen);
         string page = _pages.Length == 0 ? "" : _pages[_page];
         ref readonly DashboardView signals = ref view.Dashboard;
         ref readonly StageView stage = ref view.Stage;

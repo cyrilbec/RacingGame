@@ -200,6 +200,8 @@ public partial class RacingGameRoot : Node3D
         // The wiper is built by VehicleView._Ready (car in the tree): the host asks for its specs when it starts, before the loop.
         host.Commands.SetBodyBounds(_car!.BodyBounds.Min, _car.BodyBounds.Max);
         host.Commands.SetAnchors(ReadAnchors());
+        // L'eau du pare-brise est simulée par l'hôte sur la vitre mesurée ici.
+        if (_car.WindscreenFrame is { } windscreen) host.Commands.SetWindscreen(windscreen);
         host.Start();
         _hud.PresentInputs(0f, 0f, 0f, 0f, 0f, false);
         if (_replay is { } playback)
@@ -321,10 +323,10 @@ public partial class RacingGameRoot : Node3D
         _camera.Apply(in _view, car.GlobalTransform);
 
         ref readonly DashboardView dashboard = ref _view.Dashboard;
-        car.PresentDashboard(in dashboard, Time.GetTicksUsec() / 1e6);
+        car.PresentDashboard(in _view.DashScreen);
         _hud?.PresentFuel(in _view.Hud);
         car.PresentDisplay(in dashboard, in _view.DashScreen, Time.GetTicksUsec() / 1e6, _camera.ShowsInterior);
-        PresentRain(in _view.Weather, _view.WindscreenSprayKgPerM2PerS, car, delta);
+        PresentRain(car);
         car.PresentMirrors(_camera.GlobalPosition, _camera.ShowsInterior && !_camera.IsLookingBack,
             car.InteriorCameraPosition is { } seatEye
                 ? seatEye + new Vector3(0f, _camera.SeatUpMeters, -_camera.SeatForwardMeters) : null);

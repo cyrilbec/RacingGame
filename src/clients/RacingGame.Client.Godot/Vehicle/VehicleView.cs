@@ -34,13 +34,13 @@ public partial class VehicleView : Node3D
     private string? _keychainModelPath;
     private VisualNodesInfo? _visualNodes;
     private WipersInfo? _wipersConfiguration;
-    private Func<WiperGeometry, IWiperRehearsal?>? _wiperRehearsal;
     private bool _centerMirrorIsCamera;
     private (float Yaw, float Pitch) _centerMirrorAim;
     private TireDeformationInfo? _tireDeformationConfiguration;
     private string? _packageDirectory;
     private VehicleTireDeformation? _tireDeformation;
     private TireHostLink? _tireHost;
+    private IGameSession? _session;
     private Func<NVector3, float, SoftPartsView>? _settleSoftParts;
     private VehicleTireEmissions? _tireEmissions;
     private readonly VehicleDriverMotion _driverMotion = new();
@@ -55,7 +55,7 @@ public partial class VehicleView : Node3D
     private OmniLight3D? _backfireLight;
     private float _backfireRemaining;
 
-    private DashboardLightsConfiguration? _dashboardConfiguration;
+    private IReadOnlyList<string> _dashboardLightNodes = [];
     private VehicleDashboardLights? _dashboardLights;
     private DashboardDisplayInfo? _displayConfiguration;
     private DashboardScreenLimits? _displayLimits;
@@ -137,12 +137,21 @@ public partial class VehicleView : Node3D
     /// <summary>Host command that settles the driver's body for the verification tools (<c>IGameSession.SettleSoftParts</c>).</summary>
     internal void ConfigureSoftParts(Func<NVector3, float, SoftPartsView>? settle) => _settleSoftParts = settle;
 
-    internal void ConfigureVisual(VehicleVisualInfo visual, string packageDirectory, Func<WiperGeometry, IWiperRehearsal?>? wiperRehearsal = null)
+    /// <summary>
+    /// Host of the player's car: rehearsals of the verification tools (dashboard, wipers) and published windscreen water. Absent for an
+    /// opponent. Call before <see cref="SetModel"/>.
+    /// </summary>
+    internal void ConfigureSession(IGameSession session) => _session = session;
+
+    /// <summary>The glass measured on the model, for <c>IHostCommands.SetWindscreen</c>; null without a windshield.</summary>
+    internal WindscreenFrame? WindscreenFrame => _windscreen?.Frame;
+
+    internal void ConfigureVisual(VehicleVisualInfo visual, string packageDirectory)
     {
         _visualNodes = visual.Nodes;
         _packageDirectory = packageDirectory;
         _wipersConfiguration = visual.Wipers;
-        _wiperRehearsal = wiperRehearsal;
+        _dashboardLightNodes = visual.DashboardLightNodes;
         _rainLightConfiguration = visual.RainLight;
         _cabinLighting = visual.CabinLighting;
         _centerMirrorIsCamera = visual.CenterMirror.IsCamera;
@@ -196,7 +205,7 @@ public partial class VehicleView : Node3D
         ConfigureRainLight();
         try
         {
-            _dashboardLights = VehicleDashboardLights.Create(_model, _dashboardConfiguration);
+            _dashboardLights = VehicleDashboardLights.Create(_model, _dashboardLightNodes);
             if (_dashboardLights is { MissingNodes.Count: > 0 } lights)
                 GD.PushWarning($"Dashboard LED nodes not found in the model: {string.Join(", ", lights.MissingNodes)}");
         }
@@ -249,8 +258,8 @@ public partial class VehicleView : Node3D
             ApplyMirrorAdjustments();
             AddChild(_mirrors);
         }
-        _wiper = Register(VehicleWiper.Create(_model, _wipersConfiguration, _wiperRehearsal));
-        _windscreen = Register(WindscreenRain.Create(_model, _visualNodes?.Windshield, _wiper));
+        _wiper = Register(VehicleWiper.Create(_model, _wipersConfiguration));
+        _windscreen = Register(WindscreenRain.Create(_model, _visualNodes?.Windshield, _wiper, () => _session?.Buffers.Windscreen));
         _driverMotion.Harness = VehicleHarness.Create(_model, _visualNodes?.Harness);
         _windowNet = Register(VehicleWindowNet.Create(_model, _visualNodes?.WindowNet));
         BuildKeychain();
@@ -291,7 +300,6 @@ public partial class VehicleView : Node3D
     {
         _backfireRemaining = 0f;
         for (int i = 0; i < _extensions.Count; i++) _extensions[i].Reset();
-        _dashboardLights?.Reset();
         if (_steeringWheel is not null) _steeringWheel.Basis = _steeringWheelRest;
         foreach (WheelView wheel in _wheels)
         {

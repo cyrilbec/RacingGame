@@ -110,7 +110,7 @@ internal abstract partial class DashboardScreen : Control
 
     // ---------------------------------------------------------------- values
 
-    protected bool Active(DashboardSignalId id) => _signals.TryGet(id, out float value) && value > 0.5f;
+    protected bool Active(DashboardSignalId id) => (_signals.AvailableMask & (1UL << (int)id)) != 0 && _signals.Values[(int)id] > 0.5f;
     protected bool Blink(float hertz) => (int)(_clock * hertz * 2d) % 2 == 0;
 
     protected ref readonly DashSlotView SlotOf(DashSlot slot) => ref _screen.Slots[(int)slot];

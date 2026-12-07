@@ -29,7 +29,8 @@ internal static class SessionInfoBuilder
             DamageZones(specs.Damage), specs.Damage is not null, Visual(definition.Visual) with
             {
                 DamageZoneNames = DamageZoneNames(), DashboardDisplay = VehicleConfigurationInfo.Display(definition.DashboardDisplay),
-                LapTimerDisplay = VehicleConfigurationInfo.Display(definition.LapTimerDisplay)
+                LapTimerDisplay = VehicleConfigurationInfo.Display(definition.LapTimerDisplay),
+                DashboardLightNodes = DashboardLightNodes(definition)
             })
         { Scene = VehicleScene(store, definition.Id) };
 
@@ -193,6 +194,16 @@ internal static class SessionInfoBuilder
         string[] names = new string[DamageZoneValues.Length];
         for (int z = 0; z < names.Length; z++) names[z] = DamageSpecs.ZoneName((DamageZone)z);
         return names;
+    }
+
+    /// <summary>Nœuds des voyants, dans l'ordre publié par <c>DashScreen.Lights</c> ; refus au-delà de la capacité de la vue.</summary>
+    private static IReadOnlyList<string> DashboardLightNodes(VehiclePackageDefinition definition)
+    {
+        if (Presentation.DashboardLightsConversion.From(definition.DashboardLights) is not { } configuration) return [];
+        IReadOnlyList<string> nodes = new Presentation.DashboardLightsEngine(configuration).Nodes;
+        if (nodes.Count > DashLeds.MaxLights)
+            throw new InvalidDataException($"{definition.Id} : {nodes.Count} voyants (au plus {DashLeds.MaxLights}).");
+        return nodes;
     }
 
     private static VehicleVisualInfo Visual(VehicleVisualConfiguration visual) => new()

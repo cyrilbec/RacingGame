@@ -1,22 +1,19 @@
-using RacingGame.Client.Godot.Assembly;
 using Godot;
 using RacingGame.Host;
-using RacingGame.Host.Presentation;
 
 namespace RacingGame.Client.Godot.Vehicle;
 
 /// <summary>
-/// Writes the emission of a model's dashboard LEDs from the pure <see cref="IDashboardLights"/>.
-/// Nodes come from vehicle.json; nothing here is specific to a model. Each LED owns duplicated materials.
+/// Writes the emission of a model's dashboard LEDs from the states the host publishes (<c>FrameView.DashScreen.Lights</c>).
+/// Nodes come from the vehicle description, same order; nothing here is specific to a model. Each LED owns duplicated materials.
 /// </summary>
 internal sealed class VehicleDashboardLights
 {
-    private readonly IDashboardLights _engine;
     private readonly Led[] _leds;
 
-    private VehicleDashboardLights(IDashboardLights engine, Led[] leds, IReadOnlyList<string> missing)
+    private VehicleDashboardLights(IReadOnlyList<string> nodes, Led[] leds, IReadOnlyList<string> missing)
     {
-        _engine = engine;
+        Nodes = nodes;
         _leds = leds;
         MissingNodes = missing;
     }
@@ -27,21 +24,20 @@ internal sealed class VehicleDashboardLights
 
     /// <summary>Distinct emissive materials of an LED, for diagnostics and tests.</summary>
     public IReadOnlyList<BaseMaterial3D> MaterialsOf(int led) => _leds[led].Materials;
-    public IReadOnlyList<string> Nodes => _engine.Nodes;
+    public IReadOnlyList<string> Nodes { get; }
 
-    public static VehicleDashboardLights? Create(Node3D model, DashboardLightsConfiguration? configuration)
+    public static VehicleDashboardLights? Create(Node3D model, IReadOnlyList<string> nodes)
     {
-        if (configuration is null) return null;
-        IDashboardLights engine = ClientHost.Presentation.CreateDashboardLights(configuration);
+        if (nodes.Count == 0) return null;
         List<string> missing = [];
-        Led[] leds = new Led[engine.Nodes.Count];
+        Led[] leds = new Led[nodes.Count];
         for (int i = 0; i < leds.Length; i++)
         {
             leds[i] = new Led();
-            Node3D? node = model.GetNodeOrNull<Node3D>(engine.Nodes[i]);
+            Node3D? node = model.GetNodeOrNull<Node3D>(nodes[i]);
             if (node is null)
             {
-                missing.Add(engine.Nodes[i]);
+                missing.Add(nodes[i]);
                 continue;
             }
             IEnumerable<Node> candidates = node.FindChildren("*", nameof(MeshInstance3D), owned: false).Prepend(node);
@@ -67,21 +63,18 @@ internal sealed class VehicleDashboardLights
                     leds[i].Materials.Add(material);
                 }
             }
-            if (leds[i].Materials.Count == 0) missing.Add(engine.Nodes[i]);
+            if (leds[i].Materials.Count == 0) missing.Add(nodes[i]);
         }
-        return new VehicleDashboardLights(engine, leds, missing);
+        return new VehicleDashboardLights(nodes, leds, missing);
     }
 
-    public void Reset() => _engine.Reset();
-
-    /// <param name="timeSeconds">Real time, so that blinking does not depend on the frame rate.</param>
-    public void Present(in DashboardView dashboard, double timeSeconds)
+    public void Present(in DashboardScreenView screen)
     {
-        ReadOnlySpan<LedState> states = _engine.Update(dashboard.Values, dashboard.AvailableMask, timeSeconds);
-        for (int i = 0; i < _leds.Length; i++)
+        int count = Math.Min(_leds.Length, screen.LightCount);
+        for (int i = 0; i < count; i++)
         {
             Led led = _leds[i];
-            LedState state = states[i];
+            DashLedView state = screen.Lights[i];
             if (led.Written && led.Last.Lit == state.Lit && led.Last.Intensity == state.Intensity &&
                 led.Last.R == state.R && led.Last.G == state.G && led.Last.B == state.B)
                 continue;
@@ -99,7 +92,7 @@ internal sealed class VehicleDashboardLights
     private sealed class Led
     {
         public readonly List<BaseMaterial3D> Materials = [];
-        public LedState Last;
+        public DashLedView Last;
         public bool Written;
     }
 }

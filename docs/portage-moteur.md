@@ -118,7 +118,7 @@ Le fichier déclare 20 uniformes, dont `tyre_wear01` et `tyre_temp_c`. Les unifo
 
 ### 2.6 `src/clients/RacingGame.Client.Godot/Vehicle/WindscreenGlass.gdshader` et `WindscreenDrops.gdshader`
 
-L'exécution se trouve dans `WindscreenRain.cs` et `WindscreenDropRaster.cs` (`WindscreenWater.Drops`, présentation). Les gouttes sont rastérisées dans un `SubViewport` (`WindscreenDrops.gdshader`, un quad par goutte, R hauteur en mm, G masque) que `WindscreenGlass.gdshader` lit comme calque de la vitre.
+L'hôte simule l'eau (`WindscreenBuffer`, décrit par `SetWindscreen`) ; `WindscreenRain.cs` et `WindscreenDropRaster.cs` lisent `IHostBuffers.Windscreen`. Les gouttes sont rastérisées dans un `SubViewport` (`WindscreenDrops.gdshader`, un quad par goutte, R hauteur en mm, G masque) que `WindscreenGlass.gdshader` lit comme calque de la vitre.
 
 | Uniforme | Type | Unité | Source | Rôle |
 |---|---|---|---|---|

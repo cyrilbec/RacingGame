@@ -1,7 +1,6 @@
 using RacingGame.Client.Godot.Assembly;
 using Godot;
 using RacingGame.Host;
-using RacingGame.Host.Presentation;
 using NQuaternion = System.Numerics.Quaternion;
 using NVector3 = System.Numerics.Vector3;
 using NVector4 = System.Numerics.Vector4;
@@ -11,9 +10,6 @@ namespace RacingGame.Client.Godot.Vehicle;
 /// <summary>Dashboard of the view: LEDs and screens, with their verification API.</summary>
 public partial class VehicleView
 {
-    /// <summary>Dashboard LEDs from the vehicle package. Null leaves the model untouched. Resolved when the view enters the tree.</summary>
-    internal void ConfigureDashboard(DashboardLightsConfiguration? configuration) => _dashboardConfiguration = configuration;
-
     internal VehicleDashboardLights? DashboardLights => _dashboardLights;
 
     /// <summary>Dashboard screen from the vehicle package. Null leaves the model's screen texture. Resolved when the view enters the tree.</summary>
@@ -59,26 +55,31 @@ public partial class VehicleView
     public Texture2D? DashboardDisplayTexture() => _display?.Texture;
     public int LapTimerDisplaySurfaceCount() => _timer?.SurfaceCount ?? 0;
 
-    /// <summary>Drives the dashboard LEDs. Does nothing for a vehicle without <c>dashboardLights</c>.</summary>
-    internal void PresentDashboard(in DashboardView dashboard, double timeSeconds)
+    /// <summary>Drives the dashboard LEDs from the published states. Does nothing for a vehicle without LEDs.</summary>
+    internal void PresentDashboard(in DashboardScreenView screen)
     {
-        if (!_dashboardForced) _dashboardLights?.Present(in dashboard, timeSeconds);
+        if (!_dashboardForced) _dashboardLights?.Present(in screen);
     }
 
     private bool _dashboardForced;
     private int _forcedPage;
-    private IDashboardRehearsal? _rehearsal;
 
     // Verification API for tools/godot/verify_dashboard_leds.gd: GDScript cannot call internal members or pass structs.
     public int DashboardLedCount() => _dashboardLights?.LedCount ?? 0;
 
     public global::Godot.Collections.Array<string> DashboardMissingNodes() => [.. _dashboardLights?.MissingNodes ?? []];
 
-    /// <summary>Freezes the live LEDs and drives them from named signals (an empty dictionary releases them).</summary>
+    /// <summary>Freezes the live LEDs and screens and rehearses them in the host from named signals (an empty dictionary releases them).</summary>
     public void ForceDashboardSignals(global::Godot.Collections.Dictionary values, double timeSeconds)
     {
+        if (_session is not { } session) return;
         _dashboardForced = values.Count > 0;
-        if (!_dashboardForced) return;
+        if (!_dashboardForced)
+        {
+            DashboardRehearsalCommand release = default;
+            session.RehearseDashboard(in release);
+            return;
+        }
         DashboardView signals = default;
         bool running = false, finished = false;
         double elapsed = 0d;
@@ -107,16 +108,20 @@ public partial class VehicleView
                     break;
             }
         }
-        _dashboardLights?.Present(in signals, timeSeconds);
         StageView stage = new()
         {
             State = finished ? 2 : running ? 1 : 0, ElapsedSeconds = elapsed, BestSeconds = best ?? 0d, DeltaSeconds = delta ?? 0d,
             Flags = (byte)((delta.HasValue ? 1 : 0) | (best.HasValue ? 2 : 0))
         };
-        DashboardScreenLimits limits = _displayLimits ?? new DashboardScreenLimits(1000f, 8000f, 105f, 140f, 0f, 0.745f, 80f, []);
-        _rehearsal ??= ClientHost.Presentation.CreateDashboardRehearsal(_displayConfiguration, limits.IdleRpm, limits.RedlineRpm, limits.WaterAlarmC, limits.OilAlarmC,
-            limits.FuelDensityKgPerLiter, limits.PitLimitKph, limits.EngineMapNames);
-        DashboardScreenView forced = _rehearsal.Present(in signals, in stage, _forcedPage, 0d, tireTemp, tirePressure, brakeTemp, tireOptimal);
+        DashboardRehearsalCommand command = new()
+        {
+            Active = 1, Signals = signals, Stage = stage, Page = _forcedPage, TimeSeconds = timeSeconds,
+            TyrePresence = (byte)((tireTemp.HasValue ? 1 : 0) | (tirePressure.HasValue ? 2 : 0) | (brakeTemp.HasValue ? 4 : 0) | (tireOptimal.HasValue ? 8 : 0)),
+            TyreTemperatureC = tireTemp ?? default, TyrePressureBar = tirePressure ?? default, DiscTemperatureC = brakeTemp ?? default,
+            OptimalTemperatureC = tireOptimal ?? default
+        };
+        DashboardScreenView forced = session.RehearseDashboard(in command);
+        _dashboardLights?.Present(in forced);
         _display?.Present(in signals, in forced, timeSeconds, true);
         _timer?.Present(in signals, in forced, timeSeconds, true);
     }

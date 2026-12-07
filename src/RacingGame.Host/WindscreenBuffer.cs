@@ -6,8 +6,7 @@ using RacingGame.Physics.Presentation;
 namespace RacingGame.Host;
 
 /// <summary>
-/// Eau du pare-brise d'un client qui ne fait pas tourner <see cref="WindscreenWater"/> lui-même : l'hôte l'avance au temps de
-/// présentation (comme <c>WindscreenRain</c> du client Godot) et publie les gouttes et le film. Existe après
+/// Eau du pare-brise : l'hôte l'avance au temps de présentation et publie les gouttes, le film et les couvertures. Existe après
 /// <see cref="HostCommands.SetWindscreen"/> ; aucune allocation par image.
 /// </summary>
 public sealed class WindscreenBuffer : IWindscreenBuffer
@@ -23,6 +22,7 @@ public sealed class WindscreenBuffer : IWindscreenBuffer
     private readonly float[] _rest;
     private readonly float[] _angles;
     private readonly float _sweepMin, _sweepMax;
+    private readonly int _sectors;
     private int _count;
 
     internal WindscreenBuffer(WindscreenFrame frame, WipersInfo? wipers)
@@ -60,6 +60,7 @@ public sealed class WindscreenBuffer : IWindscreenBuffer
         };
         WindscreenDropSpecs drops = new();
         _water = new WindscreenWater(specs, Math.Max(blades, 1), glass, drops);
+        _sectors = specs.SectorsPerBlade;
         WidthMeters = frame.WidthMeters;
         HeightMeters = frame.HeightMeters;
         FilmCellsX = drops.FilmCellsX;
@@ -77,7 +78,6 @@ public sealed class WindscreenBuffer : IWindscreenBuffer
     public ReadOnlySpan<WindscreenDropView> Drops => _drops.AsSpan(0, _count);
     /// <summary>Épaisseur du film (µm), <see cref="FilmCellsX"/> x <see cref="FilmCellsY"/>, première rangée en haut de la vitre.</summary>
     public ReadOnlySpan<float> FilmMicrometers => _film;
-    // Déclarées au plan 79 (contrat-champs.md), écrites par le lot 07.
     public float SweptCoverage { get; private set; }
     public float UnsweptCoverage { get; private set; }
     public float FilmVolumeM3 { get; private set; }
@@ -87,19 +87,37 @@ public sealed class WindscreenBuffer : IWindscreenBuffer
         _water.Reset();
         _count = 0;
         Wet = false;
+        SweptCoverage = UnsweptCoverage = FilmVolumeM3 = 0f;
         Array.Clear(_film);
     }
 
     internal void Step(float dt, float rainRateMmPerH, float sprayKgPerM2PerS, in WipersView wipers, VehicleBodyMotion motion)
     {
         if (!(dt > 0f)) return;
+        // Air relatif au véhicule, repère de la caisse : l'opposé du mouvement (vent nul).
+        Vector3 force = motion.IsValid ? motion.SpecificForce : new Vector3(0f, 0f, 9.80665f);
+        Advance(dt, rainRateMmPerH, sprayKgPerM2PerS, in wipers, -motion.Velocity, force);
+        Publish();
+    }
+
+    /// <summary>Un pas de l'eau sous un air et une force spécifique donnés, sans publication (<see cref="Publish"/>).</summary>
+    internal void Advance(float dt, float rainRateMmPerH, float sprayKgPerM2PerS, in WipersView wipers, Vector3 air, Vector3 force)
+    {
         for (int i = 0; i < _rest.Length; i++)
             _angles[i] = _rest[i] + (i < wipers.BladeCount ? wipers.YawRad[i] + wipers.DriveAnglesRad[i] : 0f);
-        // Air relatif au véhicule, repère de la caisse : l'opposé du mouvement (vent nul, comme le client Godot).
-        Vector3 air = -motion.Velocity;
-        Vector3 force = motion.IsValid ? motion.SpecificForce : new Vector3(0f, 0f, 9.80665f);
         _water.Step(dt, rainRateMmPerH, in air, in force, _angles, _sweepMin, _sweepMax, sprayKgPerM2PerS);
+    }
+
+    /// <summary>Recopie l'état de l'eau dans les tampons lus par le client.</summary>
+    internal void Publish()
+    {
         WindscreenDrops drops = _water.Drops!;
+        float swept = 0f;
+        for (int blade = 0; blade < _rest.Length; blade++)
+            foreach (float coverage in _water.Coverage(blade)) swept += coverage;
+        SweptCoverage = _rest.Length > 0 ? swept / (_rest.Length * _sectors) : 0f;
+        UnsweptCoverage = _water.UnsweptCoverage;
+        FilmVolumeM3 = (float)drops.Film.Volume();
         Wet = drops.Count > 0 || drops.Film.Volume() >= DryVolumeM3;
         _count = Math.Min(drops.Count, _drops.Length);
         ReadOnlySpan<float> x = drops.X, y = drops.Y, radius = drops.ContactRadius;

@@ -38,7 +38,7 @@ internal static class ContratHoteScenarios
     private static readonly HashSet<string> TolerableMethods = new(StringComparer.Ordinal)
     {
         "Utf8Text64.From", "Utf8Text64.Text", "Utf8Text128.From", "Utf8Text128.Text", "Utf8Text.Write", "Utf8Text.Read", "Utf8Text16.From", "Utf8Text16.Text", "Utf8Text32Extensions.Text",
-        "DashboardView.IsAvailable", "DashboardView.TryGet", "OptionValue.Of",
+        "OptionValue.Of",
     };
 
     // Interfaces implémentées aussi par un client (décision du prompt 04).

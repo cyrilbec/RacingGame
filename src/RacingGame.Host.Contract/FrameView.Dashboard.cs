@@ -17,17 +17,6 @@ public struct DashboardView
     public DashboardValues29 Values;
     /// <summary>Bit i = signal i disponible.</summary>
     public ulong AvailableMask;
-
-    public readonly bool IsAvailable(DashboardSignalId id) => (AvailableMask & (1UL << (int)id)) != 0;
-
-    /// <summary>Valeur du signal et sa disponibilité ; 0 quand le signal n'est pas disponible.</summary>
-    public readonly bool TryGet(DashboardSignalId id, out float value)
-    {
-        ReadOnlySpan<float> values = Values;
-        bool available = IsAvailable(id);
-        value = available ? values[(int)id] : 0f;
-        return available;
-    }
 }
 
 /// <summary>Jumelle de DashboardSignal (Physics/Dashboard/DashboardSignals.cs), mêmes valeurs ; Count = 29.</summary>

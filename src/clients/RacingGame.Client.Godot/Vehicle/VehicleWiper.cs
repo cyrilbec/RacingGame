@@ -32,39 +32,19 @@ internal sealed class VehicleWiper : IVehicleVisualExtension
     }
 
     private readonly Blade[] _blades;
-    private readonly float[] _displayAngles;
     private readonly WipersInfo _configuration;
-    private readonly Func<WiperGeometry, IWiperRehearsal?>? _rehearsal;
     private readonly Node3D? _motorMarker;
     private readonly Node3D _model;
 
-    private VehicleWiper(Node3D model, WipersInfo configuration, Blade[] blades, Node3D? motorMarker, Func<WiperGeometry, IWiperRehearsal?>? rehearsal)
+    private VehicleWiper(Node3D model, WipersInfo configuration, Blade[] blades, Node3D? motorMarker)
     {
-        _rehearsal = rehearsal;
         _model = model;
         _configuration = configuration;
         _blades = blades;
         _motorMarker = motorMarker;
-        _displayAngles = new float[blades.Length];
     }
 
     public int BladeCount => _blades.Length;
-
-    /// <summary>Displayed angle of each blade about the glass normal (rad), as last applied: what <see cref="RacingGame.Host.Presentation.WindscreenWater"/> reads.</summary>
-    internal ReadOnlySpan<float> DisplayAnglesRad => _displayAngles;
-
-    /// <summary>Range swept by all the blades (rad): from the parked angle to the end of the sweep, widened over the blades.</summary>
-    internal (float Min, float Max) SweepRangeRad()
-    {
-        float lo = float.MaxValue, hi = float.MinValue;
-        foreach (WiperBladeInfo blade in _configuration.Blades)
-        {
-            float a = blade.RestAngleDeg * MathF.PI / 180f, b = (blade.RestAngleDeg + blade.SweepAngleDeg) * MathF.PI / 180f;
-            lo = MathF.Min(lo, MathF.Min(a, b));
-            hi = MathF.Max(hi, MathF.Max(a, b));
-        }
-        return (lo, hi);
-    }
 
     /// <summary>Effective radius of the blade (m).</summary>
     internal float RadiusMeters(int blade) => _configuration.Blades[blade].RadiusMeters;
@@ -73,7 +53,7 @@ internal sealed class VehicleWiper : IVehicleVisualExtension
     internal Transform3D PivotInModel(int blade) => _blades[blade].PivotInModel;
 
     /// <summary>
-    /// Direction of the arm in the model frame when the blade is displayed at <paramref name="angleRad"/> (as in <see cref="DisplayAnglesRad"/>).
+    /// Direction of the arm in the model frame when the blade is displayed at <paramref name="angleRad"/> (rest angle, yaw and driven angle).
     /// Angle 0 is the modelled pose, read on the mesh, so a wiped zone follows the blade whatever the marker's +Z.
     /// </summary>
     internal Vector3 ArmDirection(int blade, float angleRad)
@@ -83,7 +63,7 @@ internal sealed class VehicleWiper : IVehicleVisualExtension
     }
 
     /// <summary>Null when <paramref name="configuration"/> is absent or a blade does not find its node and marker in the model.</summary>
-    public static VehicleWiper? Create(Node3D model, WipersInfo? configuration, Func<WiperGeometry, IWiperRehearsal?>? rehearsal = null)
+    public static VehicleWiper? Create(Node3D model, WipersInfo? configuration)
     {
         if (configuration is null) return null;
         List<Blade> blades = [];
@@ -105,7 +85,7 @@ internal sealed class VehicleWiper : IVehicleVisualExtension
                 ArmAngle(node, spindle.AffineInverse() * toParent)));
         }
         Node3D? motor = configuration.MotorMarker is { } name ? model.FindChild(name, true, false) as Node3D : null;
-        return new VehicleWiper(model, configuration, [.. blades], motor, rehearsal);
+        return new VehicleWiper(model, configuration, [.. blades], motor);
     }
 
     /// <summary>Vertices of the meshes of <paramref name="node"/> (itself and its descendants), taken from world space through <paramref name="fromWorld"/>.</summary>
@@ -158,9 +138,6 @@ internal sealed class VehicleWiper : IVehicleVisualExtension
         return new WiperGeometry(resolved, motor);
     }
 
-    /// <summary>A wiper system of the host on the geometry of the model (verification tools); null when the host has none.</summary>
-    public IWiperRehearsal? CreateRehearsal() => _rehearsal?.Invoke(ResolveGeometry(Vector3.Zero));
-
     public void Reset() => ApplyView(default);
 
     void IVehicleVisualExtension.Present(in VehiclePresentContext context) =>
@@ -176,7 +153,6 @@ internal sealed class VehicleWiper : IVehicleVisualExtension
             float rest = _configuration.Blades[i].RestAngleDeg * MathF.PI / 180f;
             float yaw = rest + (i < wipers.BladeCount ? wipers.YawRad[i] + wipers.DriveAnglesRad[i] : 0f);
             float lift = i < wipers.BladeCount ? wipers.LiftRad[i] : 0f;
-            _displayAngles[i] = yaw;
             _blades[i].Node.Transform = Pose(_blades[i], yaw, lift);
         }
     }
@@ -274,14 +250,20 @@ internal sealed class VehicleWiper : IVehicleVisualExtension
         return (gaps[gaps.Count / 2], (float)gaps.Count / points.Count);
     }
 
-    /// <summary>Diagnostics: runs the passive dynamics of the first blade under constant glass-frame inputs, as if the vehicle had been driven so.</summary>
-    public (float YawRad, float LiftRad, float TipDisplacementMeters) Force(Vector3 air, Vector3 specificForce, float seconds)
+    /// <summary>Diagnostics: the host runs the passive dynamics of the first blade under constant glass-frame inputs, as if the vehicle had been driven so.</summary>
+    public (float YawRad, float LiftRad, float TipDisplacementMeters) Force(IGameSession session, Vector3 air, Vector3 specificForce, float seconds)
     {
-        if (CreateRehearsal() is not { } rehearsal) return (0f, 0f, 0f);
         Blade blade = _blades[0];
         Apply(default);
         Vector3 before = blade.Node.Transform * TipOffset(blade);
-        WipersView settled = rehearsal.Settle(new NVector3(air.X, air.Y, air.Z), new NVector3(specificForce.X, specificForce.Y, specificForce.Z), seconds);
+        WiperRehearsalCommand command = new()
+        {
+            Active = 1, Restart = 1, Passive = 1, Air = new NVector3(air.X, air.Y, air.Z),
+            SpecificForce = new NVector3(specificForce.X, specificForce.Y, specificForce.Z), StepSeconds = 1f / 120f, Steps = (int)(seconds * 120f)
+        };
+        WipersView settled = session.RehearseWipers(in command).View;
+        command = default;
+        session.RehearseWipers(in command);
         Apply(settled);
         float tip = (blade.Node.Transform * TipOffset(blade) - before).Length();
         Apply(default);
@@ -289,38 +271,51 @@ internal sealed class VehicleWiper : IVehicleVisualExtension
     }
 
     /// <summary>
-    /// Diagnostics: runs a wiper system of the host built from the resolved specs at 400 Hz in the given mode for
-    /// <paramref name="seconds"/> (with an optional one-shot sweep), then in Off for <paramref name="settleSeconds"/>, and reports, per blade, the range of driven
-    /// angle covered (parked angle included), the final driven angle relative to the parked one and the largest displacement of its tip from the parked pose.
+    /// Diagnostics: the host rehearses the wipers at 400 Hz in the given mode for <paramref name="seconds"/> (with an optional one-shot
+    /// sweep), then in Off for <paramref name="settleSeconds"/>; reports, per blade, the range of driven angle covered (parked angle
+    /// included), the final driven angle relative to the parked one and the largest displacement of its tip from the parked pose.
     /// The parked driven angle is not zero when <c>phaseDeg</c> parks the crank mid-stroke (the rest angle then brings the blade back to the modelled pose).
+    /// Empty when the host has no wiper.
     /// </summary>
-    public global::Godot.Collections.Dictionary Simulate(int mode, double seconds, bool sweepFirst, double settleSeconds)
+    public global::Godot.Collections.Dictionary Simulate(IGameSession session, int mode, double seconds, bool sweepFirst, double settleSeconds)
     {
-        if (CreateRehearsal() is not { } system) return [];
-        Apply(system.View());
-        double[] park = [.. Enumerable.Range(0, _blades.Length).Select(i => (double)system.DriveAngleRad(i))];
+        WiperRehearsalCommand command = new() { Active = 1, Restart = 1, SpecificForce = new NVector3(0f, 0f, 9.80665f), StepSeconds = 1f / 400f };
+        WiperRehearsalView state = session.RehearseWipers(in command);
+        if (state.View.BladeCount < _blades.Length)
+        {
+            command = default;
+            session.RehearseWipers(in command);
+            return [];
+        }
+        Apply(state.View);
+        double[] park = [.. Enumerable.Range(0, _blades.Length).Select(i => (double)state.View.DriveAnglesRad[i])];
         double[] lowest = [.. park], highest = [.. park];
         Vector3[] before = [.. _blades.Select(blade => blade.Node.Transform * TipOffset(blade))];
         double[] peakTip = new double[_blades.Length];
-        NVector3 gravity = new(0f, 0f, 9.80665f);
         int steps = (int)((seconds + settleSeconds) * 400d), driven = (int)(seconds * 400d);
+        command.Restart = 0;
+        command.Steps = 1;
         for (int step = 0; step < steps; step++)
         {
-            system.Step(1f / 400f, step < driven ? mode : 0, sweepFirst && step == 0, NVector3.Zero, gravity);
-            Apply(system.View());
+            command.Mode = step < driven ? mode : 0;
+            command.SweepFirst = (byte)(sweepFirst && step == 0 ? 1 : 0);
+            state = session.RehearseWipers(in command);
+            Apply(state.View);
             for (int i = 0; i < _blades.Length; i++)
             {
-                double angle = system.DriveAngleRad(i);
+                double angle = state.View.DriveAnglesRad[i];
                 lowest[i] = Math.Min(lowest[i], angle);
                 highest[i] = Math.Max(highest[i], angle);
                 peakTip[i] = Math.Max(peakTip[i], (_blades[i].Node.Transform * TipOffset(_blades[i]) - before[i]).Length());
             }
         }
+        command = default;
+        session.RehearseWipers(in command);
         global::Godot.Collections.Array<double> maxAngle = [], finalAngle = [], maxTip = [], limit = [];
         for (int i = 0; i < _blades.Length; i++)
         {
             maxAngle.Add(highest[i] - lowest[i]);
-            finalAngle.Add(system.DriveAngleRad(i) - park[i]);
+            finalAngle.Add(state.View.DriveAnglesRad[i] - park[i]);
             maxTip.Add(peakTip[i]);
             limit.Add(Math.Abs(_configuration.Blades[i].SweepAngleDeg) * Math.PI / 180d);
         }
@@ -328,7 +323,7 @@ internal sealed class VehicleWiper : IVehicleVisualExtension
         return new global::Godot.Collections.Dictionary
         {
             ["max_angle"] = maxAngle, ["final_angle"] = finalAngle, ["max_tip"] = maxTip, ["limit"] = limit,
-            ["parked"] = system.IsParked
+            ["parked"] = state.Parked != 0
         };
     }
 }
