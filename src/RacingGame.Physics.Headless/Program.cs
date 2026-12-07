@@ -395,6 +395,7 @@ Run("frontière : surface de l'hôte (réflexion : aucun type de Physics, Sessio
 Run("frontière : champs consommés (chaque champ feuille de FrameView écrit par l'hôte et lu par le client, chemin depuis le bloc ; session de 10 s)", FrontiereClientScenarios.VerifyFields);
 Run("frontière : client Unreal sans règle (aucun jeton supprimé, aucun fichier de contenu lu par un script, JSON lu par les seuls fichiers admis ; Unreal, tools/unreal, tools/reference_client)", FrontiereUnrealScenarios.VerifyNoRule);
 Run("frontière : champs consommés (Unreal) (chaque champ feuille de FrameView lu par son chemin dans le code d'Unreal, table UnrealNotRead vide)", FrontiereUnrealScenarios.VerifyFields);
+Run("frontière : particules (rendus des deux clients alimentés par ParticleSpawns seul ; témoin EjectionVelocity détecté)", FrontiereParticulesScenarios.Verify);
 Run("frontière : aucune exception transitoire (aucune valeur de table ne contient « transitoire », aucune table PendingPlan*)", FrontiereVueCommuneScenarios.VerifyNoTransient);
 Run("l'hôte calcule : équivalence (valeurs publiées = références du plan 79, session Base+ image 400 et commandes hors image)", FrontiereClientScenarios.VerifyHostComputed);
 Run("l'hôte calcule : Godot (aucune source ne cite un membre de IPresentationServices ni un service de menu)", HoteCalculeScenarios.VerifyGodot);

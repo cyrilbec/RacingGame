@@ -25,7 +25,7 @@ internal sealed partial class SprayView : Node3D
     /// <summary>Bow and jet particles emitted since the creation (verification).</summary>
     internal int EmittedCount => _emitted;
 
-    internal SprayView(ReadOnlySpan<ParticleLookView> looks)
+    internal SprayView(ReadOnlySpan<ParticleLookView> ParticleLooks)
     {
         Name = "SprayView";
         ImageTexture puff = VehicleTireEmissions.CreatePuffTexture();
@@ -45,8 +45,8 @@ internal sealed partial class SprayView : Node3D
                 TextureFilter = BaseMaterial3D.TextureFilterEnum.LinearWithMipmaps
             }
         };
-        _bow = AddEmitter("SprayBow", mesh, looks[(int)ParticleKind.SprayBow]);
-        _jet = AddEmitter("SprayJet", mesh, looks[(int)ParticleKind.SprayJet]);
+        _bow = AddEmitter("SprayBow", mesh, ParticleLooks[(int)ParticleKind.SprayBow]);
+        _jet = AddEmitter("SprayJet", mesh, ParticleLooks[(int)ParticleKind.SprayJet]);
 
         _mistMesh = new MultiMesh
         {
@@ -124,9 +124,9 @@ internal sealed partial class SprayView : Node3D
         _visiblePuffs = 0;
     }
 
-    internal void Present(in FrameView view, ReadOnlySpan<ParticleSpawnView> spawns, Vector3 cameraPosition)
+    internal void Present(in FrameView view, ReadOnlySpan<ParticleSpawnView> ParticleSpawns, Vector3 cameraPosition)
     {
-        foreach (ref readonly ParticleSpawnView spawn in spawns)
+        foreach (ref readonly ParticleSpawnView spawn in ParticleSpawns)
         {
             GpuParticles3D? emitter = spawn.Kind == (byte)ParticleKind.SprayBow ? _bow : spawn.Kind == (byte)ParticleKind.SprayJet ? _jet : null;
             if (emitter is null) continue;
