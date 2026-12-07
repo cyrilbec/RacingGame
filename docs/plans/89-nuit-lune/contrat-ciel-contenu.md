@@ -1,0 +1,6 @@
+# Contrat : étoiles et lune (contenu, `content/sky/`)
+
+- `content/sky/stars_equatorial.exr` : carte équirectangulaire 8192×4096, RGB demi-flottant, en coordonnées équatoriales J2000 (abscisse = ascension droite 0 → 360° vers la gauche vue de l'intérieur, ordonnée = déclinaison +90 → −90). Générée par `tools/content/sky/make_starfield.py` depuis le Yale Bright Star Catalog 5e éd. (domaine public, fichier mis en cache dans `tools/content/sky/cache/`). Étoiles jusqu'à la magnitude 6,5 ; luminance ∝ `10^(−0.4·mag)`, couleur d'après l'indice B−V (corps noir) ; tache gaussienne d'un texel ; Voie lactée faible facultative (non requise).
+- `content/sky/moon_albedo.png` : albédo lunaire 1024×512 équirectangulaire, d'après le NASA SVS CGI Moon Kit (domaine public), réduit et converti en sRGB ; face visible centrée sur la longitude 0.
+- `content/sky/ATTRIBUTION.md` : sources, licences, commandes de génération.
+- Rendu (clients) : étoiles × `StarVisibility`, tournées par `CelestialRotation`, masquées par les nuages et le relief (dessinées derrière eux) ; disque lunaire de 0,52° éclairé par `SunDirection` (la phase en découle), luminance × `MoonIlluminanceRel` × compensation d'exposition, lumière cendrée 0,002 × éclat de la pleine lune.

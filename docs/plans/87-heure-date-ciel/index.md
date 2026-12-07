@@ -1,0 +1,43 @@
+# Chantier « heure, date et ciel » — index
+
+Orchestrateur : Haiku, thinking low
+
+Objectif : choisir la date et l'heure locale du circuit dans le launcher ; l'hôte calcule le soleil et l'éclairage, et Godot comme Unreal les appliquent, de jour, à l'aube et au crépuscule. « Actuel » (défaut) garde le rendu d'aujourd'hui. Étape 1 de 4 (nuit, temps qui avance et saisons suivront).
+
+## Prompt de lancement (à coller dans une nouvelle session)
+
+> /launch-plan 87-heure-date-ciel
+
+## Règles communes
+
+- « Actuel » (mode 0) ne change rien : chaque chemin client neuf est gardé par `Sky.Mode == 0`.
+- Ne pas toucher au brouillard volumétrique, à la LUT, au post-traitement hors exposition ni aux réglages graphiques : ils relèvent du plan 85. Code neuf dans des fichiers neufs, accroches courtes.
+- Validation : exception au règlement de `AGENTS.md` ; ce plan : `RG_ONLY` du prompt à chaque prompt, puis suite complète et Godot au prompt 12. La frontière client peut échouer entre les prompts 06 et 08, sans exception déclarée.
+
+## Contrats figés
+
+- [contrat-site.md](contrat-site.md) : `site.json` (coordonnées, fuseau, nord), outils de recalage OSM et de contrôle.
+- [contrat-ephemeride.md](contrat-ephemeride.md) : horloge du site, soleil, lune, cas de référence.
+- [contrat-eclairage-ciel.md](contrat-eclairage-ciel.md) : modèle d'éclairage relatif à 48°, exposition perceptive, application par moteur.
+- [contrat-vue-ciel.md](contrat-vue-ciel.md) : bloc `SkyView`, `SkyPublisher`, scénarios.
+- [contrat-options-heure.md](contrat-options-heure.md) : genres `Date` et `Time`, options `time.*`, launcher.
+- [contrat-sondes.md](contrat-sondes.md) : sondes des lumières de nuit et de la végétation saisonnière (préalables des plans 89 et 91).
+
+## Acquis
+
+- Aucun prompt fait pour l'instant.
+
+## Prompts
+
+- [Prompt 01 — Données de site des cinq circuits](prompt-01.md) — À faire
+- [Prompt 02 — Scénarios de l'horloge, de l'éphéméride et de l'éclairage du ciel](prompt-02.md) — À faire
+- [Prompt 10 — Sonde : végétation saisonnière et lointaine](prompt-10.md) — À faire — vague 1, parallélisable avec 01 à 05 (lecture seule)
+- [Prompt 03 — Horloge du site et éphéméride](prompt-03.md) — À faire — dépend de 02
+- [Prompt 04 — Modèle d'éclairage du ciel](prompt-04.md) — À faire — dépend de 02
+- [Prompt 05 — Options « Heure » du launcher](prompt-05.md) — À faire — dépend de 01, 03
+- [Prompt 06 — Bloc `SkyView` dans la vue commune](prompt-06.md) — À faire — dépend de 03, 04, 05
+- [Prompt 07 — Godot : ciel, soleil et exposition à l'heure choisie](prompt-07.md) — À faire — dépend de 06 — essai en jeu
+- [Prompt 08 — Unreal : soleil, atmosphère et exposition à l'heure choisie](prompt-08.md) — À faire — dépend de 06 — essai en jeu
+- [Prompt 11 — Import de circuit : données de site](prompt-11.md) — À faire — dépend de 01
+- [Prompt 09 — Sonde : coût des lumières la nuit](prompt-09.md) — À faire — dépend de 07, 08
+- [Prompt 12 — Finalisation](prompt-12.md) — À faire — dépend de 09, 10, 11
