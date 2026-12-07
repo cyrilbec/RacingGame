@@ -40,6 +40,7 @@ Objectif : l'hôte publie chaque particule (genre, position, vitesse) et leurs a
 - Prompt 07 : `FRacingNiagaraFeed` pousse les particules `car == 0`, genres ≤ 7, vers `User.<Kind>_*` ; bassins et `MaxTireEmissions` retirés de `ARacingTireEmissions`. Écart : `PushCabinBox` supprimé (matériaux `M_RgNiagaraPuff`/`Grain` sans masque d'habitacle : à rajouter si la fumée gêne en cockpit). `RG_NIAGARA premier lot` jamais vu avec de vraies particules.
 - Prompt 07 : essai en jeu (burnout, gravier, herbe ; Porsche 992, Imola ; comparaison Godot) à faire par l'utilisateur.
 - Prompt 06 : `build-materials.ps1` affiche « Failed to compile Material » sur d'anciens matériaux (`M_RgRain`, `M_RgSpray`, `M_RgTire*`) : préexistant, non traité.
+- Prompt 08 : `ParticlePublisher` publie SprayBow et SprayJet pour toutes les voitures (portée 80 m) ; roues des adversaires placées par `ConfigureWheelOffsets` (formules de `VehicleSpecs.GetWheelOffset`). Scénario `Gerbes` ajouté ; suite complète 528 verte. Essai en jeu des gerbes à faire par l'utilisateur.
 
 ## Prompts
 
@@ -50,7 +51,7 @@ Objectif : l'hôte publie chaque particule (genre, position, vitesse) et leurs a
 - [Prompt 05 — Godot : émissions des pneus depuis les particules de l'hôte](prompt-05.md) — Fait — dépend de 04 — essai en jeu
 - [Prompt 06 — Unreal : production de NS_RgParticles](prompt-06.md) — Fait — dépend de 01
 - [Prompt 07 — Unreal : émissions des pneus par Niagara](prompt-07.md) — Fait — dépend de 04, 06 — essai en jeu
-- [Prompt 08 — L'hôte place les gerbes de proue et de jet](prompt-08.md) — À faire — dépend de 04
+- [Prompt 08 — L'hôte place les gerbes de proue et de jet](prompt-08.md) — Fait — dépend de 04
 - [Prompt 09 — Clients : gerbes par les systèmes natifs](prompt-09.md) — À faire — dépend de 05, 07, 08 — essai en jeu
 - [Prompt 10 — Garde-fou : frontière des particules](prompt-10.md) — À faire — dépend de 09
 - [Prompt 11 — Finalisation](prompt-11.md) — À faire — dépend de 10
