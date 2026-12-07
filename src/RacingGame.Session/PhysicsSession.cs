@@ -297,6 +297,7 @@ public sealed partial class PhysicsSession(
             hoodAtReset.Reset();
             _vehicle = _vehicle with { Presentation = _vehicle.Presentation with { HoodMount = hoodAtReset.Presentation() } };
         }
+        SampleWildlifeTraffic();
         SteeringTorqueSample resetSample = new(Attempt, 0, Clock.GetTimestamp(), false, 0f);
         _steering.TryPublish(resetSample);
         _steeringBatches.Write(in resetSample);
@@ -375,6 +376,7 @@ public sealed partial class PhysicsSession(
         if (SimulationHealth.FirstNonFinite(in _playerStep) is { } nonFinite)
             throw new SimulationFaultException(nextTick, nonFinite);
         if (_opponentCount > 0) { AdvanceOpponents(nextTick); ResolveCarContacts(); }
+        SampleWildlifeTraffic();
         if (_wipers is { } wipers) AdvanceWipers(wipers, in command);
         if (_hoodMount is { } hoodMount)
             hoodMount.Step(Rate.StepDeltaSeconds, _hoodMountFromReference, _playerStep.State.Orientation,
