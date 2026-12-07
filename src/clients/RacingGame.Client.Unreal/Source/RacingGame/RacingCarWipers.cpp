@@ -1,6 +1,6 @@
+#include "RacingGameStrict.h"
 #include "RacingCarWipers.h"
 #include "RacingHostSettings.h"
-#include "RacingTscn.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
 #include "Math/RotationMatrix.h"
@@ -44,14 +44,14 @@ namespace
 	}
 }
 
-bool FRacingCarWipers::ReadGeometry(const rg_vehicle_visual_info& Visual, const RacingTscn::FScene& Scene, double Factor,
+bool FRacingCarWipers::ReadGeometry(const rg_vehicle_visual_info& Visual, const RacingVehicleScene::FScene& Scene, double Factor,
 	const FVector& OriginCm, TFunctionRef<bool(const FString&, FTransform&)> NodeToModel, rg_wiper_geometry& Out)
 {
 	Out = {};
 	Out.struct_size = sizeof(rg_wiper_geometry);
 	if (Visual.wiper_count <= 0 || Visual.wiper_count > RG_MAX_WIPER_BLADES || !Visual.wipers || !(Factor > 0.0)) return false;
 
-	// Milieu des essieux au sol : pivots de roue déclarés par model.tscn (VehicleView.SetModel), repère Godot de la racine.
+	// Milieu des essieux au sol : pivots de roue déclarés par la scène du modèle (VehicleView.SetModel), repère Godot de la racine.
 	static const TCHAR* PivotNames[4] = { TEXT("WheelFrontLeft"), TEXT("WheelFrontRight"), TEXT("WheelRearLeft"), TEXT("WheelRearRight") };
 	FVector Mid = FVector::ZeroVector;
 	for (const TCHAR* Name : PivotNames)
@@ -59,14 +59,14 @@ bool FRacingCarWipers::ReadGeometry(const rg_vehicle_visual_info& Visual, const 
 		const FVector* Pivot = Scene.Position(Name);
 		if (!Pivot)
 		{
-			UE_LOG(LogRacingHost, Warning, TEXT("visual.wipers : pivot de roue '%s' absent de model.tscn, aucun balai."), Name);
+			UE_LOG(LogRacingHost, Warning, TEXT("visual.wipers : pivot de roue '%s' absent de la scène du modèle, aucun balai."), Name);
 			return false;
 		}
 		Mid += *Pivot * 0.25;
 	}
 	Mid.Y = 0.0;
 
-	// Point et direction d'un nœud de model.tscn (repère glTF de son parent) vers le repère Godot de la racine du modèle.
+	// Point et direction d'un nœud de la scène du modèle (repère glTF de son parent) vers le repère Godot de la racine du modèle.
 	auto ToRoot = [&](const FString& Parent, const FVector& Local, bool bPoint, FVector& Result)
 	{
 		if (Parent.IsEmpty()) { Result = Local; return true; }   // marqueur directement sous la racine
@@ -102,7 +102,7 @@ bool FRacingCarWipers::ReadGeometry(const rg_vehicle_visual_info& Visual, const 
 		FString Dir, Leaf;
 		if (!NodePath.Split(TEXT("/"), &Dir, &Leaf, ESearchCase::CaseSensitive, ESearchDir::FromEnd)) Dir.Empty();
 		const FString MarkerName = UTF8_TO_TCHAR(Info.pivot_marker ? Info.pivot_marker : "");
-		const RacingTscn::FXform* Marker = Scene.Nodes.Find(Dir.IsEmpty() ? MarkerName : Dir + TEXT("/") + MarkerName);
+		const RacingVehicleScene::FXform* Marker = Scene.Nodes.Find(Dir.IsEmpty() ? MarkerName : Dir + TEXT("/") + MarkerName);
 		FVector Pivot, X, Y, Z;
 		if (!Marker || !ToRoot(Dir, Marker->O, true, Pivot) || !ToRoot(Dir, Marker->X, false, X) || !ToRoot(Dir, Marker->Y, false, Y)
 			|| !ToRoot(Dir, Marker->Z, false, Z))
@@ -127,7 +127,7 @@ bool FRacingCarWipers::ReadGeometry(const rg_vehicle_visual_info& Visual, const 
 	Out.motor_body_m = Out.blades[0].pivot_body_m;
 	const FString MotorName = UTF8_TO_TCHAR(Visual.wiper_motor_marker ? Visual.wiper_motor_marker : "");
 	if (!MotorName.IsEmpty())
-		for (const TPair<FString, RacingTscn::FXform>& Entry : Scene.Nodes)
+		for (const TPair<FString, RacingVehicleScene::FXform>& Entry : Scene.Nodes)
 		{
 			FString Dir, Leaf;
 			if (!Entry.Key.Split(TEXT("/"), &Dir, &Leaf, ESearchCase::CaseSensitive, ESearchDir::FromEnd)) Leaf = Entry.Key;
@@ -141,7 +141,7 @@ bool FRacingCarWipers::ReadGeometry(const rg_vehicle_visual_info& Visual, const 
 	return true;
 }
 
-void FRacingCarWipers::Create(const rg_vehicle_visual_info* Visual, const RacingTscn::FScene& Scene, const USceneComponent* Model,
+void FRacingCarWipers::Create(const rg_vehicle_visual_info* Visual, const RacingVehicleScene::FScene& Scene, const USceneComponent* Model,
 	TFunctionRef<USceneComponent*(const FString&)> FindNode)
 {
 	Blades.Empty();
@@ -154,14 +154,14 @@ void FRacingCarWipers::Create(const rg_vehicle_visual_info* Visual, const Racing
 		if (!NodePath.Split(TEXT("/"), &Dir, &Leaf, ESearchCase::CaseSensitive, ESearchDir::FromEnd)) Leaf = NodePath;
 		const FString MarkerPath = Dir + TEXT("/") + UTF8_TO_TCHAR(Info.pivot_marker ? Info.pivot_marker : "");
 		USceneComponent* Node = FindNode(Leaf);
-		const RacingTscn::FXform* Marker = Scene.Nodes.Find(MarkerPath);
+		const RacingVehicleScene::FXform* Marker = Scene.Nodes.Find(MarkerPath);
 		if (!Node || !Marker)
 		{
 			UE_LOG(LogRacingHost, Warning, TEXT("visual.wipers : balai '%s' ou marqueur '%s' introuvable, essuie-glaces desactives."), *NodePath, *MarkerPath);
 			Blades.Empty();
 			return;
 		}
-		const RacingTscn::FXform* Axis = Scene.Nodes.Find(MarkerPath + TEXT("/Axis"));
+		const RacingVehicleScene::FXform* Axis =Scene.Nodes.Find(MarkerPath + TEXT("/Axis"));
 		const FVector SpindleY = Axis ? Marker->Linear(Axis->Y) : Marker->Y;
 		const FVector SpindleX = Axis ? Marker->Linear(Axis->X) : Marker->X;
 

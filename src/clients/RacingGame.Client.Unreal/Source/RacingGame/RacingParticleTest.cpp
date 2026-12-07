@@ -1,3 +1,4 @@
+#include "RacingGameStrict.h"
 #include "RacingParticleTest.h"
 #include "RacingRender.h"
 #include "Camera/PlayerCameraManager.h"

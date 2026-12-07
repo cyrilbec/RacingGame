@@ -51,6 +51,14 @@ def create_function(name, dossier=DOSSIER):
     return unreal.AssetToolsHelpers.get_asset_tools().create_asset(name, dossier, unreal.MaterialFunction, unreal.MaterialFunctionFactoryNew())
 
 
+def function_input_type(nom):
+    """Type d'entrée de fonction (unreal.FunctionInputType) : le nom exact des valeurs varie selon la version du moteur."""
+    for candidat in (nom, nom.replace("FUNCTION_INPUT", "FUNCTIONINPUT")):
+        if hasattr(unreal.FunctionInputType, candidat):
+            return getattr(unreal.FunctionInputType, candidat)
+    raise RuntimeError(f"FunctionInputType : aucune valeur {nom}")
+
+
 def add(material, cls, x, y):
     if isinstance(material, unreal.MaterialFunction):
         return MEL.create_material_expression_in_function(material, cls, x, y)

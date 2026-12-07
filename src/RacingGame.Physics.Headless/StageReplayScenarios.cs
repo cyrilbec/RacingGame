@@ -159,7 +159,7 @@ internal static class StageReplayScenarios
                 recording.Add(snapshot);
                 latest.TryPublish(in snapshot);
                 if (recording.Count != nextRead) return;
-                if (!latest.TryRead(out PublishedStep presented) || presented != snapshot)
+                if (!latest.TryRead(out PublishedStep presented) || !presented.SameAs(in snapshot))
                     throw new InvalidOperationException("Le lecteur doit obtenir la publication complète la plus récente.");
                 interval = (interval + 1) % schedule.Length;
                 nextRead += schedule[interval];

@@ -7,20 +7,6 @@ using FrontendVehicleCatalog = RacingGame.Frontend.Content.VehicleCatalog;
 
 namespace RacingGame.Host;
 
-/// <summary>Jumelle de <c>TireCompoundOption</c> (nom de fichier et libellé).</summary>
-public readonly record struct TireCompoundView(string Name, string Label);
-
-/// <summary>Jumelle de <c>VehicleCatalog.Entry</c> ; <see cref="ManifestPath"/> et <see cref="ModelPath"/> sont relatifs au contenu.</summary>
-public sealed record VehicleOption(string DisplayName, string ManifestPath, string ModelPath, int ForwardGearCount,
-    float FuelCapacityKg, float DefaultFuelKg, float FuelDensityKgPerLiter, bool FuelSimulated, float DefaultDriverKg,
-    IReadOnlyList<TireCompoundView> TireCompounds, string DefaultTireCompound);
-
-/// <summary>Jumelle de <c>StageCatalog.Entry</c>.</summary>
-public sealed record StageOption(string Id, string DisplayName, bool HasRubberMap);
-
-/// <summary>Où trouver la scène visuelle d'une spéciale : chemin relatif au contenu, dossier du paquet, scène partagée ou non.</summary>
-public readonly record struct StageVisualLocation(string ScenePath, string PackageDirectory, bool Shared);
-
 // Catalogues de véhicules et de spéciales du menu (HostSettings) : façade des catalogues de Frontend.
 public sealed partial class HostSettings
 {
@@ -53,13 +39,6 @@ public sealed partial class HostSettings
     /// </summary>
     internal static VehiclePackageDefinition ReadVehiclePackage(HostContent content, string manifestPath) =>
         FrontendVehicleCatalog.ReadManifest(content.AsContentStore(), manifestPath).Definition;
-
-    /// <summary>
-    /// Voyants du tableau de bord déclarés par le manifeste (<c>dashboardLights</c>), en jumeau de l'hôte ; null sans voyants.
-    /// <paramref name="manifestPath"/> est relatif au contenu.
-    /// </summary>
-    public static Presentation.DashboardLightsConfiguration? ReadDashboardLights(HostContent content, string manifestPath) =>
-        Presentation.DashboardLightsConversion.From(FrontendVehicleCatalog.ReadManifest(content.AsContentStore(), manifestPath).Definition.DashboardLights);
 }
 
 /// <summary>Conversion ISO 8855 vers le repère de Godot (positions et rotations) : façade de <c>EngineCoordinates</c>.</summary>

@@ -1,3 +1,4 @@
+#include "RacingGameStrict.h"
 #include "RacingParticlePool.h"
 #include "Components/InstancedStaticMeshComponent.h"
 

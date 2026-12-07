@@ -3,7 +3,7 @@ using RacingGame.Controls;
 namespace RacingGame.Host;
 
 /// <summary>Réglages d'un moteur côté launcher. Un seul <see cref="ControlsService"/> interne, sans boucle.</summary>
-public sealed class HostUserData : IDisposable
+public sealed class HostUserData : ILauncherUserData
 {
     private readonly ControlsService _controls;
     private readonly string _directory;
@@ -41,6 +41,10 @@ public sealed class HostUserData : IDisposable
 
     /// <summary>Commandes du launcher, sur le <see cref="ControlsService"/> de ce <see cref="HostUserData"/>.</summary>
     public HostControls Controls => _hostControls;
+
+    IOptionCatalog ILauncherUserData.Options => LauncherOptions.For(Options);
+
+    IHostControls ILauncherUserData.Controls => _hostControls;
 
     /// <summary>Lecture seule quand un jeu de ce moteur tourne.</summary>
     public bool IsReadOnly => _readOnly;

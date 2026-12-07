@@ -54,11 +54,16 @@ try {
         }
     }
 
+    # Requete de session du rejeu, ecrite comme par le launcher dans le dossier utilisateur isole.
+    $written = & dotnet run --project src/RacingGame.Physics.Headless -c Release -- --write-session '-' '-' --content $client --replay $Replay
+    if ($LASTEXITCODE -ne 0) { throw "Rejeu refuse : $($written | Select-Object -Last 1)" }
+    $session = $written | Select-Object -Last 1
+
     $log = Join-Path $output "$Stage-$Vehicle-$Quality.log"
     if (Test-Path -LiteralPath $log) { Remove-Item -LiteralPath $log -Force }
     $extra = @(if ($Off) { '--off', $Off })
     $arguments = @('--path', $client, '--log-file', $log, '--script', (Join-Path $PSScriptRoot 'hitch_lap.gd'), '--',
-        '--hitch-lap', $Replay, '--quality', $Quality, '--threshold', "$ThresholdMs", '--fail', "$FailMs", '--warmup', "$WarmupSeconds") + $extra
+        '--hitch-lap', $Replay, '--session', $session, '--quality', $Quality, '--threshold', "$ThresholdMs", '--fail', "$FailMs", '--warmup', "$WarmupSeconds") + $extra
     $process = Start-Process $godot -NoNewWindow -PassThru -Wait -RedirectStandardOutput "$log.out" -RedirectStandardError "$log.err" `
         -ArgumentList ($arguments | ForEach-Object { '"' + $_ + '"' })
     $code = $process.ExitCode

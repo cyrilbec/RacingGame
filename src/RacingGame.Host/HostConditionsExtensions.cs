@@ -1,0 +1,15 @@
+using RacingGame.Physics.Track;
+using RacingGame.Physics.Weather;
+using RacingGame.Session;
+using RacingGame.Session.Replay;
+
+namespace RacingGame.Host;
+
+/// <summary>Traduction des conditions du contrat vers celles du cœur (la logique reste dans l'hôte).</summary>
+internal static class HostConditionsExtensions
+{
+    public static ReplayConditions ToReplay(this HostConditions c) => new(
+        c.Preset == HostWeatherPreset.Dry && c.TimeScale == 1d ? WeatherTimeline.Dry : WeatherPresets.Create((WeatherPreset)c.Preset, c.Intensity, c.Seed, c.TimeScale),
+        (InitialTrackWater)c.InitialWater, c.TireCompound,
+        c.Wind is { } wind ? new WindSettings((WindMode)wind.Mode, wind.AzimuthDegrees, wind.Seed, wind.ActsOnCar) : null);
+}

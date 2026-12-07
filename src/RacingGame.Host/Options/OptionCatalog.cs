@@ -6,7 +6,7 @@ namespace RacingGame.Host;
 /// Catalogue d'options : table statique de descripteurs, lecture et écriture par délégués vers les magasins.
 /// Façade mince : les règles sont celles des magasins, les groupes sont dans <c>OptionCatalog.*.cs</c>. Thread de l'interface ou du moteur.
 /// </summary>
-public sealed partial class OptionCatalog : IOptionCatalog
+public sealed partial class OptionCatalog : IOptionSource
 {
     private static readonly string[] AllGroups = ["session", "weather", "car", "controls", "ffb", "view", "render", "simulation"];
 

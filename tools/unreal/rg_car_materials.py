@@ -315,6 +315,63 @@ return (Offset + Ripple * wave) * bump;""", FLOAT3,
     rg.connect_property(offset, "", unreal.MaterialProperty.MP_WORLD_POSITION_OFFSET)
 
 
+def build_tire(m, s):
+    """Pneu déformable (plan 71, prompt 05 ; VehicleTireDeformation.cs et TireDeformation.gdshader, mêmes étapes dans le même ordre).
+
+    Sommets déplacés selon leur position locale (PreSkinnedPosition, unités locales du maillage) : repère de roue TireCenter, TireAxle (vers la
+    gauche du véhicule), TireForward, TireDown (unitaires, repère local) ; TireShape = écrasement radial, décalage latéral, longitudinal, inclinaison ;
+    TireGeometry = R, Rb, W, kb ; TireControl = actif (0 ou 1), cInf. Tout en unités locales : l'exécution convertit les mètres publiés par l'hôte.
+    TyreWear01 assombrit l'albédo (jusqu'à -15 %), TyreTempC rend la gomme chaude plus brillante (rugosité x 0,8 entre 60 et 100 degrés).
+    Contrôle à 0 : aucun déplacement (pneu au repos)."""
+    metallic, roughness = metallic_roughness(m, 0.0, 0.9)
+    wear = scalar(m, "TyreWear01", 0.0, 3800)
+    temperature = scalar(m, "TyreTempC", 0.0, 3900)
+    tinted = rg.custom(m, "return C * (1.0 - 0.15 * saturate(W));", FLOAT3, [("C", base_color(m), ""), ("W", wear, "")], x=-850, y=-500)
+    glossy = rg.custom(m, "return R * lerp(1.0, 0.8, smoothstep(60.0, 100.0, T));", FLOAT1,
+                       [("R", roughness, ""), ("T", temperature, "")], x=-850, y=200)
+    front(metal_slab(m, s, s.color(tinted, -600), metallic, s.rough(glossy, 0)))
+    m.set_editor_property("two_sided", True)
+    m.set_editor_property("max_world_position_offset_displacement", 30.0)
+    position = rg.add(m, unreal.MaterialExpressionPreSkinnedPosition, -900, 4000)
+    shape = vector(m, "TireShape", (0, 0, 0), 4100)
+    geometry = vector(m, "TireGeometry", (35, 23, 15), 4300)
+    control = vector(m, "TireControl", (0, 0, 0), 4500)
+    local = rg.custom(m, """if (Control.x < 0.5) return float3(0.0, 0.0, 0.0);
+float delta = Shape.x, vy = Shape.y, vx = Shape.z, phi = ShapeW;
+float R = Geo.x, Rb = Geo.y, W = Geo.z, kb = GeoW;
+float cInf = Control.y;
+float3 q = P - Center;
+float a = dot(q, Axle);
+float f = dot(q, Forward);
+float d = dot(q, Down);
+float rho = sqrt(f * f + d * d);
+if (rho <= Rb || rho < 1e-6) return float3(0.0, 0.0, 0.0);
+float s = saturate((rho - Rb) / max(R - Rb, 1e-6));
+float wr = s * s * (3.0 - 2.0 * s);
+float cosTheta = d / rho;
+float wc = smoothstep(cInf, 1.0, cosTheta);
+float tanPhi = tan(phi);
+float t = 0.5 * (delta + W * abs(tanPhi));
+float h = R - delta - t * 0.5 - a * tanPhi;
+float e = d - h;
+float c = (t < 1e-6) ? max(e, 0.0) : (e >= t ? e - t * 0.5 : (e > 0.0 ? e * e / (2.0 * t) : 0.0));
+float dPrime = d - c;
+float cTheta = max(0.0, R * cosTheta - (R - delta));
+float aPrime = a + sign(a) * kb * cTheta * sin(3.14159265 * s);
+aPrime += vy * wr * wc;
+float fPrime = f + vx * wr * wc;
+return Center + Axle * aPrime + Forward * fPrime + Down * dPrime - P;""", FLOAT3,
+                     [("P", position, ""), ("Center", vector(m, "TireCenter", (0, 0, 0), 3950), ""), ("Axle", vector(m, "TireAxle", (0, 1, 0), 4000), ""),
+                      ("Forward", vector(m, "TireForward", (1, 0, 0), 4050), ""), ("Down", vector(m, "TireDown", (0, 0, -1), 4075), ""),
+                      ("Shape", shape, ""), ("ShapeW", shape, "A"), ("Geo", geometry, ""), ("GeoW", geometry, "A"), ("Control", control, "")],
+                     x=-300, y=4000)
+    world = rg.add(m, unreal.MaterialExpressionTransform, -100, 4000)
+    world.set_editor_property("transform_source_type", unreal.MaterialVectorCoordTransformSource.TRANSFORMSOURCE_LOCAL)
+    world.set_editor_property("transform_type", unreal.MaterialVectorCoordTransform.TRANSFORM_WORLD)
+    rg.connect(local, "", world, "")
+    rg.connect_property(world, "", unreal.MaterialProperty.MP_WORLD_POSITION_OFFSET)
+
+
 def build_glass(m, s, emissive=False):
     """Surface fine translucide : teinte transmise, opacité 0,15 portée à 0,55 par la saleté."""
     m.set_editor_property("blend_mode", unreal.BlendMode.BLEND_TRANSLUCENT_COLORED_TRANSMITTANCE)
@@ -356,6 +413,8 @@ MAITRES = (
     ("M_RgCarTrim", build_trim, ("BaseColorTexture", "MetallicRoughnessTexture", "RoughnessFactor", "EmissiveTexture")),
     ("M_RgCarTrimSoft", build_soft_trim, ("BaseColorTexture", "SoftNet", "SoftHeightMin", "SoftHeightRange", "SoftBox", "SoftOffset",
                                          "SoftRipple")),
+    ("M_RgCarTire", build_tire, ("BaseColorTexture", "MetallicRoughnessTexture", "TireCenter", "TireAxle", "TireForward", "TireDown",
+                                 "TireShape", "TireGeometry", "TireControl", "TyreWear01", "TyreTempC")),
 )
 
 

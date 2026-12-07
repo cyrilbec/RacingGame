@@ -1,17 +1,16 @@
 using System.Text.Json;
 using Godot;
+using RacingGame.Host;
 using FileAccess = global::Godot.FileAccess;
 
 namespace RacingGame.Client.Godot.Track;
 
 /// <summary>
-/// Remplace, après le chargement du GLB d'un circuit, les matériaux listés dans <c>materials.json</c>
-/// (écrit par tools/content/assetto_corsa/ac_visual.py) par les shaders Godot qui reproduisent ceux d'Assetto Corsa.
-/// Sans fichier, ou pour un matériau inconnu, le matériau PBR du GLB reste en place.
+/// Remplace, après le chargement du GLB d'un circuit, les matériaux multicouches publiés par l'hôte (<see cref="MultilayerMaterialInfo"/>)
+/// par les shaders Godot qui reproduisent ceux d'Assetto Corsa. Sans entrée, ou pour un matériau inconnu, le matériau PBR du GLB reste en place.
 /// </summary>
 internal static partial class StageMaterials
 {
-    public const string FileName = "materials.json";
     private const string MultilayerShaderPath = "res://Track/AcMultilayer.gdshader";
 
     /// <summary>Hauteur (m) dont la couche de traces de pneus d'Imola flotte au-dessus de l'asphalte (mesurée : 0,40 à 0,51 m, médiane 0,45).</summary>
@@ -45,11 +44,10 @@ internal static partial class StageMaterials
         return lowered;
     }
 
-    public static int Apply(Node3D visual, string packageDirectory)
+    public static int Apply(Node3D visual, string packageDirectory, IReadOnlyList<MaterialTuningInfo> multilayer, IReadOnlyList<MultilayerMaterialInfo> entries)
     {
-        string path = packageDirectory.PathJoin(FileName);
-        if (!FileAccess.FileExists(path)) return 0;
-        Dictionary<string, ShaderMaterial> materials = Read(path, packageDirectory);
+        if (entries.Count == 0) return 0;
+        Dictionary<string, ShaderMaterial> materials = Read(entries, packageDirectory, multilayer);
         if (materials.Count == 0) return 0;
         int replaced = 0;
         foreach (MeshInstance3D instance in Descendants(visual).OfType<MeshInstance3D>())
@@ -70,8 +68,6 @@ internal static partial class StageMaterials
     internal const uint GroundLayer = 1u << 10;
 
     private const string SoilShaderPath = "res://Track/SoilGround.gdshader";
-    private static readonly System.Text.RegularExpressions.Regex SoilName =
-        new("sand|sabbia|gravel|ghiaia|kies", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
 
     /// <summary>
     /// Passe en filtrage anisotrope les matériaux standard du décor filtrés avec mipmaps : l'import glTF n'en pose pas, si
@@ -122,9 +118,10 @@ internal static partial class StageMaterials
     /// grains et ornières, la texture d'origine gardant la teinte du circuit. Enregistre la teinte moyenne de chaque sol
     /// dans <see cref="SoilPalette"/> pour la couleur des projections. Retourne le nombre de surfaces remplacées.
     /// </summary>
-    internal static int ApplySoil(Node3D visual)
+    internal static int ApplySoil(Node3D visual, IReadOnlyList<string> soilMaterials)
     {
         SoilPalette.Clear();
+        HashSet<string> soilNames = [.. soilMaterials];
         Shader shader = GD.Load<Shader>(SoilShaderPath);
         Dictionary<Material, ShaderMaterial> converted = [];
         int replaced = 0;
@@ -135,7 +132,7 @@ internal static partial class StageMaterials
             {
                 Material? source = instance.GetSurfaceOverrideMaterial(surface) ?? mesh.SurfaceGetMaterial(surface);
                 if (source is not BaseMaterial3D { Transparency: BaseMaterial3D.TransparencyEnum.Disabled } original
-                    || !SoilName.IsMatch(original.ResourceName)) continue;
+                    || !soilNames.Contains(original.ResourceName)) continue;
                 if (!converted.TryGetValue(original, out ShaderMaterial? soil))
                     converted[original] = soil = Soil(shader, original);
                 instance.SetSurfaceOverrideMaterial(surface, soil);
@@ -189,59 +186,37 @@ internal static partial class StageMaterials
         return converted.Count;
     }
 
-    internal static Dictionary<string, ShaderMaterial> Read(string path, string packageDirectory)
+    internal static Dictionary<string, ShaderMaterial> Read(IReadOnlyList<MultilayerMaterialInfo> entries, string packageDirectory, IReadOnlyList<MaterialTuningInfo> multilayer)
     {
         Dictionary<string, ShaderMaterial> result = [];
-        using FileAccess file = FileAccess.Open(path, FileAccess.ModeFlags.Read);
-        JsonElement root;
-        try { root = JsonDocument.Parse(file.GetAsText()).RootElement; }
-        catch (JsonException ex)
-        {
-            GD.PushWarning($"{path} is unreadable: {ex.Message}");
-            return result;
-        }
-        if (!root.TryGetProperty("materials", out JsonElement entries)) return result;
         Shader shader = GD.Load<Shader>(MultilayerShaderPath);
-        Dictionary<string, JsonElement> overrides = ReadMultilayerOverrides(packageDirectory);
-        foreach (JsonProperty entry in entries.EnumerateObject())
+        Dictionary<string, MaterialTuningInfo> overrides = multilayer.ToDictionary(t => t.Material);
+        foreach (MultilayerMaterialInfo entry in entries)
         {
-            if (entry.Value.TryGetProperty("shader", out JsonElement kind) && kind.GetString() == "multilayer"
-                && Multilayer(shader, entry.Value, packageDirectory) is { } material)
+            try
             {
-                material.ResourceName = entry.Name;
-                if (overrides.TryGetValue(entry.Name, out JsonElement look)) Override(material, look);
-                result[entry.Name] = material;
+                using JsonDocument document = JsonDocument.Parse(entry.EntryJson);
+                if (Multilayer(shader, document.RootElement, packageDirectory) is not { } material) continue;
+                material.ResourceName = entry.Material;
+                if (overrides.TryGetValue(entry.Material, out MaterialTuningInfo? look)) Override(material, look);
+                result[entry.Material] = material;
+            }
+            catch (JsonException ex)
+            {
+                GD.PushWarning($"Multilayer entry '{entry.Material}' is unreadable: {ex.Message}");
             }
         }
         return result;
     }
 
-    /// <summary>Clé <c>multilayer</c> de <c>materials_look.json</c> : par nom de matériau, <c>replaceBase</c>, <c>layerTile</c>,
-    /// <c>detailStrength</c> ou <c>roughness</c> qui priment sur <c>materials.json</c> (écrit par l'import). Absente : rien ne change.</summary>
-    private static Dictionary<string, JsonElement> ReadMultilayerOverrides(string packageDirectory)
+    /// <summary>Valeurs <c>Multilayer</c> de la description : par nom de matériau, <c>replaceBase</c>, <c>layerTile</c>,
+    /// <c>detailStrength</c> ou <c>roughness</c> qui priment sur l'entrée multicouche. Absentes : rien ne change.</summary>
+    private static void Override(ShaderMaterial material, MaterialTuningInfo look)
     {
-        string path = packageDirectory.PathJoin(SurfaceFamilies.FileName);
-        if (!FileAccess.FileExists(path)) return [];
-        try
-        {
-            using FileAccess file = FileAccess.Open(path, FileAccess.ModeFlags.Read);
-            using JsonDocument document = JsonDocument.Parse(file.GetAsText());
-            return document.RootElement.TryGetProperty("multilayer", out JsonElement entries)
-                ? entries.EnumerateObject().ToDictionary(e => e.Name, e => e.Value.Clone()) : [];
-        }
-        catch (Exception ex) when (ex is JsonException or InvalidOperationException)
-        {
-            GD.PushWarning($"{path}: multilayer is unreadable: {ex.Message}");
-            return [];
-        }
-    }
-
-    private static void Override(ShaderMaterial material, JsonElement look)
-    {
-        if (look.TryGetProperty("replaceBase", out _)) material.SetShaderParameter("replace_base", Bool(look, "replaceBase", true));
-        if (look.TryGetProperty("layerTile", out _)) material.SetShaderParameter("layer_tile", Vector4Of(look, "layerTile", Vector4.One));
-        if (look.TryGetProperty("detailStrength", out _)) material.SetShaderParameter("detail_strength", Number(look, "detailStrength", .8f));
-        if (look.TryGetProperty("roughness", out _)) material.SetShaderParameter("roughness_base", Number(look, "roughness", .9f));
+        if (look.Values.TryGetValue("replaceBase", out float[]? replace)) material.SetShaderParameter("replace_base", replace[0] != 0f);
+        if (look.Values.TryGetValue("layerTile", out float[]? tile)) material.SetShaderParameter("layer_tile", new Vector4(tile[0], tile[1], tile[2], tile[3]));
+        if (look.Values.TryGetValue("detailStrength", out float[]? detail)) material.SetShaderParameter("detail_strength", detail[0]);
+        if (look.Values.TryGetValue("roughness", out float[]? roughness)) material.SetShaderParameter("roughness_base", roughness[0]);
     }
 
     private static ShaderMaterial? Multilayer(Shader shader, JsonElement entry, string packageDirectory)

@@ -1,5 +1,7 @@
 using System.Numerics;
 using RacingGame.Frontend;
+using RacingGame.Frontend.Content;
+using RacingGame.Frontend.Scene;
 using RacingGame.Frontend.Track;
 using RacingGame.Physics.Configuration;
 using RacingGame.Physics.Contracts;
@@ -14,20 +16,142 @@ internal static class SessionInfoBuilder
 {
     public static SessionInfo Build(VehiclePackageDefinition definition, in VehicleSpecs specs, float fuelDensityKgPerLiter,
         float staticSagMeters, in VehicleSpawn spawn, EngineCoordinates coordinates, string stageId, StageSetup stage,
-        TrackRubberState? rubber, TrackWaterState? water, ReplayConditions conditions) =>
-        new(Vehicle(definition, in specs, fuelDensityKgPerLiter, staticSagMeters, in spawn, coordinates),
-            Stage(stageId, stage, rubber, water, coordinates), Conditions(conditions));
+        TrackRubberState? rubber, TrackWaterState? water, ReplayConditions conditions, IContentStore store) =>
+        new(Vehicle(definition, in specs, fuelDensityKgPerLiter, staticSagMeters, in spawn, coordinates, store),
+            Stage(stageId, stage, rubber, water, coordinates), Conditions(conditions))
+        { StageScene = StageScene(store, stageId) };
 
     /// <summary>Véhicule du joueur ou d'un adversaire : identité, dynamique, pose de départ, zones de dégâts, section visuelle.</summary>
     public static VehicleInfo Vehicle(VehiclePackageDefinition definition, in VehicleSpecs specs, float fuelDensityKgPerLiter,
-        float staticSagMeters, in VehicleSpawn spawn, EngineCoordinates coordinates) =>
-        new(definition.Id, definition.DisplayName, Dynamics(definition, in specs, fuelDensityKgPerLiter, staticSagMeters),
+        float staticSagMeters, in VehicleSpawn spawn, EngineCoordinates coordinates, IContentStore store)
+    {
+        VehicleSceneInfo? scene = VehicleScene(store, definition.Id);
+        return new(definition.Id, definition.DisplayName, Dynamics(definition, in specs, fuelDensityKgPerLiter, staticSagMeters),
             new SpawnInfo(coordinates.Position(spawn.PositionMeters), coordinates.Rotation(spawn.Orientation)),
             DamageZones(specs.Damage), specs.Damage is not null, Visual(definition.Visual) with
             {
                 DamageZoneNames = DamageZoneNames(), DashboardDisplay = VehicleConfigurationInfo.Display(definition.DashboardDisplay),
-                LapTimerDisplay = VehicleConfigurationInfo.Display(definition.LapTimerDisplay)
-            });
+                LapTimerDisplay = VehicleConfigurationInfo.Display(definition.LapTimerDisplay),
+                DashboardLightNodes = DashboardLightNodes(definition),
+                DashboardSignals = RacingGame.Physics.Dashboard.DashboardSignal.All
+            })
+        {
+            Scene = scene,
+            DriverEyeEngine = scene is null ? default : coordinates.Direction(scene.DriverEyeMeters),
+            SteeringPivotEngine = scene is null ? default : coordinates.Direction(scene.SteeringPivotMeters),
+        };
+    }
+
+    /// <summary>Copie en types de l'hôte de la description du cœur ; absente si le contenu est illisible.</summary>
+    internal static VehicleSceneInfo? VehicleScene(IContentStore store, string vehicleId)
+    {
+        try
+        {
+            VehicleSceneDescription d = VehicleSceneDescription.Describe(store, vehicleId);
+            return new VehicleSceneInfo
+            {
+                TargetDimensionsMeters = d.TargetDimensionsMeters, SteeringWheelGroupPath = d.SteeringWheelGroupPath,
+                Nodes = [.. d.Nodes.Select(n => new VehicleNodeInfo(n.Path, n.Placed, n.AxisX, n.AxisY, n.AxisZ, n.Origin))],
+                DriverEyeMeters = d.DriverEyeMeters, SteeringPivotMeters = d.SteeringPivotMeters, WheelNodes = [.. d.WheelNodes],
+                Groups = [.. d.Groups], VisualModel = d.VisualModel, CabinNodes = [.. d.CabinNodes], ModelScene = d.ModelScene,
+                ImportedWheelRadiusMeters = d.ImportedWheelRadiusMeters, ImportedFrontWheelRadiusMeters = d.ImportedFrontWheelRadiusMeters, PaintRoles = d.PaintRoles, FlakeAmount = d.SurfaceSettings.FlakeAmount,
+                FlipColor = d.SurfaceSettings.FlipColor, FlipAmount = d.SurfaceSettings.FlipAmount, Clearcoat = d.SurfaceSettings.Clearcoat,
+                Keychain = new KeychainSceneInfo(d.Keychain.Enabled, d.Keychain.Model),
+                TireDeformation = new TireDeformationSceneInfo(d.TireDeformation.Enabled, d.TireDeformation.TireMeshes),
+            };
+        }
+        catch (Exception exception) when (exception is IOException or InvalidDataException or System.Text.Json.JsonException)
+        {
+            return null;
+        }
+    }
+
+    internal static StageSceneInfo? StageScene(IContentStore store, string stageId)
+    {
+        try
+        {
+            StageSceneDescription d = StageSceneDescription.Describe(store, stageId);
+            return new StageSceneInfo
+            {
+                SurfaceFamilies = d.Families.ToDictionary(pair => pair.Key, pair => (int)pair.Value),
+                Exposure = d.Look.Exposure, SsaoIntensity = d.Look.SsaoIntensity, ContactShadows = d.Look.ContactShadows,
+                ShadowAtlasHaut = d.Look.ShadowAtlasHaut,
+                Underpasses = [.. d.Underpasses.Select(u => new UnderpassInfo(u.Station, u.CenterMeters, u.Forward, u.LengthMeters, u.WidthMeters,
+                    u.CeilingMeters, u.SkewMeters, u.Ambient))],
+                Grass = new GrassInfo(d.Grass.ChunkMeters, d.Grass.RadiusMeters, d.Grass.MarginMeters, d.Grass.ShadowMeters,
+                    d.Grass.FullDensityMeters, d.Grass.SparseDensityMeters, d.Grass.FarDensity, d.Grass.EdgeStartMeters, d.Grass.EdgeEndMeters,
+                    d.Grass.EdgeDensity, d.Grass.PointsPerSide, d.Grass.BladesPerTuft, d.Grass.Step, d.Grass.MinUpNormal, d.Grass.MaxRoadEdgeMeters,
+                    d.Grass.CoverBelowMeters, d.Grass.CoverAboveMeters, d.Grass.CoverMarginMeters, d.Grass.CoverProbes())
+                {
+                    PointOrder = GrassPointOrder(d.Grass.PointsPerSide),
+                },
+                Plants = [.. d.Plants.Select(p => new PlantInfo(p.Species, p.Variant, p.PositionMeters, p.YawRad, p.Scale))],
+                Trackside = [.. d.Trackside.Select(t => new TracksideInfo(t.Asset, t.PositionMeters, t.YawRad, t.Scale, t.Cell)
+                {
+                    ScaleXyz = t.ScaleXyz, Tint = t.Tint,
+                })],
+                Ribbons = [.. d.Ribbons.Select(r => new RibbonInfo((int)r.Kind, r.PointsMeters, r.WidthMeters, r.Opacity) { Road = r.Road })],
+                ReplacedMaterials = [.. d.ReplacedMaterials],
+                SoilMaterials = [.. d.MaterialClasses.Soil], GrassMaterials = [.. d.MaterialClasses.Grass], FoliageMaterials = [.. d.MaterialClasses.Foliage],
+                MultilayerMaterials = [.. d.MaterialClasses.Multilayer.Select(m => new MultilayerMaterialInfo(m.Name, m.EntryJson))],
+                RoadMaterials = [.. d.MaterialClasses.Road.Select(m => new RoadMaterialInfo(m.Name, m.Kind))],
+                SpeciesFoliage = d.SpeciesFoliage,
+                SpeciesLooks = d.SpeciesLooks.ToDictionary(p => p.Key, p => new SpeciesLookInfo(p.Value.Normal, p.Value.FixedCardNormals, p.Value.AlphaMipScale)),
+                VisualModel = d.VisualModel,
+                TracksideModels = d.TracksideModels.ToDictionary(p => p.Key, p => new TracksideModelInfo(p.Value.File, p.Value.Lod0EndMeters, p.Value.Lod1EndMeters)),
+                Look = Look(d.Vocabulary), Roles = Roles(d.Roles), Values = Values(d.Values),
+            };
+        }
+        catch (Exception exception) when (exception is IOException or InvalidDataException or System.Text.Json.JsonException)
+        {
+            return null;
+        }
+    }
+
+    // Ordre fixe et mélangé des points d'un pavé : tout préfixe couvre le pavé uniformément.
+    private static int[] GrassPointOrder(int side)
+    {
+        int[] order = [.. Enumerable.Range(0, side * side)];
+        new Random(5).Shuffle(order);
+        return order;
+    }
+
+    // Les noms d'énumération de la lecture sont ceux du contrat.
+    private static StageLook Look(StageVocabulary v) => new()
+    {
+        Materials = [.. v.Materials.Select(m => new MaterialOverride
+        {
+            Match = m.Match, AlphaMode = m.AlphaMode is { } a ? Enum.Parse<GltfAlphaMode>(a) : null, AlphaCutoff = m.AlphaCutoff,
+            RoughnessFactor = m.RoughnessFactor, SpecularFactor = m.SpecularFactor, DoubleSided = m.DoubleSided,
+            Shadows = m.Shadows is { } s ? Enum.Parse<ShadowMode>(s) : null, Anisotropic = m.Anisotropic,
+        })],
+        Layers = [.. v.Layers.Select(l => new SurfaceLayer
+        {
+            Kind = Enum.Parse<SurfaceLayerKind>(l.Kind), Match = l.Match, MinQuality = Enum.Parse<HostRenderQuality>(l.MinQuality),
+            Strength = l.Strength, Tint = l.Tint, Cells = l.Cells, AlbedoMax = l.AlbedoMax, JointSpacing = l.JointSpacing, Top = l.Top,
+            Wear = l.Wear, Tile = l.Tile, Relief = l.Relief, Pebble = l.Pebble, TintScale = l.TintScale, Albedo = l.Albedo, Roughness = l.Roughness,
+        })],
+        Ground = v.Ground is { } g ? new GroundLook((GroundStyle)g.Style, g.Tint, g.MaxLuma, g.Backlight) : null,
+        Vegetation = v.AlphaCutoffFloor is { } floor ? new VegetationLook(floor) : null,
+        Water = [.. v.Water.Select(w => new WaterSurface { Kind = Enum.Parse<WaterKind>(w.Kind), Match = w.Match })],
+        Nodes = [.. v.Nodes.Select(n => new NodeBehavior
+        {
+            Kind = Enum.Parse<NodeBehaviorKind>(n.Kind), Nodes = n.Nodes, Amplitude = n.Amplitude, Frequency = n.Frequency,
+        })],
+        Emitters = [.. v.Emitters.Select(j => new Emitter(EmitterKind.WaterJet, j.At, j.Height, j.Lean))],
+        Lights = [.. v.Lights.Select(l => new PunctualLight(LightKind.Point, l.Position, l.Color, l.Range, l.Energy, l.CastsShadows))],
+    };
+
+    private static StageRolesInfo Roles(StageRoles r) => new()
+    {
+        Road = [.. r.Road], SoilLook = [.. r.SoilLook], HiddenNodes = [.. r.HiddenNodes],
+    };
+
+    private static StageValuesInfo Values(StageValues v) => new()
+    {
+        Multilayer = [.. v.Multilayer.Select(t => new MaterialTuningInfo(t.Material, t.Values))],
+        VegetationHigh = v.VegetationHigh is { } h ? new VegetationHighInfo(h.LodMeters, h.ShadowLod) : null,
+    };
 
     private static StageInfo Stage(string id, StageSetup stage, TrackRubberState? rubber, TrackWaterState? water, EngineCoordinates coordinates)
     {
@@ -101,6 +225,16 @@ internal static class SessionInfoBuilder
         string[] names = new string[DamageZoneValues.Length];
         for (int z = 0; z < names.Length; z++) names[z] = DamageSpecs.ZoneName((DamageZone)z);
         return names;
+    }
+
+    /// <summary>Nœuds des voyants, dans l'ordre publié par <c>DashScreen.Lights</c> ; refus au-delà de la capacité de la vue.</summary>
+    private static IReadOnlyList<string> DashboardLightNodes(VehiclePackageDefinition definition)
+    {
+        if (Presentation.DashboardLightsConversion.From(definition.DashboardLights) is not { } configuration) return [];
+        IReadOnlyList<string> nodes = new Presentation.DashboardLightsEngine(configuration).Nodes;
+        if (nodes.Count > DashLeds.MaxLights)
+            throw new InvalidDataException($"{definition.Id} : {nodes.Count} voyants (au plus {DashLeds.MaxLights}).");
+        return nodes;
     }
 
     private static VehicleVisualInfo Visual(VehicleVisualConfiguration visual) => new()

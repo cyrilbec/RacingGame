@@ -3,22 +3,14 @@ using System.Runtime.InteropServices;
 
 namespace RacingGame.Host;
 
-[StructLayout(LayoutKind.Sequential, Pack = 4)]
-public struct SkidPointView
-{
-    public Vector3 Position;
-    public Vector3 Normal;
-    public float Width;
-    public float Intensity01;
-    public uint RibbonId;
-}
-
 /// <summary>Données variables d'une image, possédées par GameHost, valables jusqu'au Tick suivant. Tableaux préalloués.</summary>
-public sealed class HostBuffers(int skidCapacity, int rubberTextureBytes, int waterTextureBytes)
+public sealed class HostBuffers(int skidCapacity, int rubberTextureBytes, int waterTextureBytes) : IHostBuffers
 {
     private readonly SkidPointView[] _skid = new SkidPointView[skidCapacity];
     private readonly byte[] _rubber = new byte[rubberTextureBytes];
     private readonly byte[] _water = new byte[waterTextureBytes];
+    private readonly byte[] _grassDamage = new byte[GroundFieldTexels * GroundFieldTexels * 4];
+    private readonly byte[] _soilRuts = new byte[SoilRutTexels * SoilRutTexels];
     private int _skidCount;
     private readonly HostFfbPoint[] _ffb = new HostFfbPoint[FfbTelemetryCapacity];
     private int _ffbCount;
@@ -32,6 +24,7 @@ public sealed class HostBuffers(int skidCapacity, int rubberTextureBytes, int wa
     public ReadOnlySpan<HostFfbPoint> FfbTelemetry => _ffb.AsSpan(0, _ffbCount);
     public int FfbTelemetryCount => _ffbCount;
     /// <summary>Libellé d'un <see cref="HostFfbPoint.Status"/>.</summary>
+    string IHostBuffers.DescribeFfbStatus(byte status) => DescribeFfbStatus(status);
     public static string DescribeFfbStatus(byte status) => RacingGame.Controls.ForceFeedbackRuntime.Describe((RacingGame.ForceFeedback.ForceFeedbackStatus)status);
     internal Span<HostFfbPoint> FfbWriteArea => _ffb;
     internal void CommitFfb(int count) => _ffbCount = Math.Clamp(count, 0, _ffb.Length);
@@ -42,10 +35,36 @@ public sealed class HostBuffers(int skidCapacity, int rubberTextureBytes, int wa
     /// <summary>Texture d'eau prête (R8), format dans <see cref="StageInfo.WaterTexture"/> ; vide sans eau.</summary>
     public ReadOnlySpan<byte> WaterTexture => _water;
 
+    /// <summary>Côté (texels) de la texture d'herbe écrasée ; 0,08 m par texel (plan 68).</summary>
+    public const int GroundFieldTexels = 512;
+    /// <summary>Côté (texels) de la texture d'ornières ; 0,04 m par texel, soit la même étendue (40,96 m) que l'herbe.</summary>
+    public const int SoilRutTexels = 1024;
+    /// <summary>Herbe écrasée (RGBA8, <see cref="GroundFieldTexels"/>² : couchée, arrachée, direction X et Z, 128 = 0), réécrite quand <c>Effects.GrassDamageRevision</c> change.</summary>
+    public ReadOnlySpan<byte> GrassDamage => _grassDamage;
+    /// <summary>Ornières (R8, <see cref="SoilRutTexels"/>², 191 = sol intact), réécrites quand <c>Effects.SoilRutRevision</c> change.</summary>
+    public ReadOnlySpan<byte> SoilRuts => _soilRuts;
+    internal Span<byte> GrassDamageWriteArea => _grassDamage;
+    internal Span<byte> SoilRutsWriteArea => _soilRuts;
+
+    /// <summary>Carte des bas-côtés (plan 71, prompt 06) : publieur possédé par l'hôte.</summary>
+    internal VergePublisher? Verge { get; init; }
+    /// <summary>Distance au bitume et aux vibreurs (R8, <see cref="RacingGame.Frontend.Scene.VergeMap.Texels"/>², 5 m sur 255), valable depuis <see cref="VergeRevision"/> ; vide sans carte.</summary>
+    public ReadOnlySpan<byte> VergeMap => Verge is { Revision: > 0 } v ? v.Map : default;
+    /// <summary>Origine de la fenêtre des bas-côtés dans le plan du sol du moteur (m) ; fenêtre de <see cref="RacingGame.Frontend.Scene.VergeMap.WindowMeters"/> m.</summary>
+    public System.Numerics.Vector2 VergeOriginMeters => Verge?.Origin ?? default;
+    /// <summary>0 sans carte ; croît à chaque nouvelle fenêtre.</summary>
+    public uint VergeRevision => Verge?.Revision ?? 0u;
+
+    /// <summary>Billes et débris de bord de piste (plan 71, prompt 07) : publieur possédé par l'hôte.</summary>
+    internal ScatterPublisher? Scatter { get; init; }
+    /// <summary>Billes et débris posés par l'hôte (format de <see cref="ScatterPublisher"/>), valables depuis <c>Scatter.Revision</c> de la vue ; vide sans révision.</summary>
+    public ReadOnlySpan<byte> ScatterBlob => Scatter is { } s ? s.Blob : default;
+
     public int SkidCapacity => _skid.Length;
 
     /// <summary>Eau du pare-brise ; null tant que le client n'a pas décrit sa vitre (<see cref="HostCommands.SetWindscreen"/>).</summary>
     public WindscreenBuffer? Windscreen { get; internal set; }
+    IWindscreenBuffer? IHostBuffers.Windscreen => Windscreen;
 
     /// <summary>Zone d'écriture des points ; publier ensuite le nombre valide par <see cref="CommitSkidPoints"/>.</summary>
     public Span<SkidPointView> SkidWriteArea => _skid;

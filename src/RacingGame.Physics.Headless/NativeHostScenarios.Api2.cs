@@ -229,7 +229,7 @@ internal static unsafe partial class NativeHostScenarios
                 fixed (byte* p = copy) Require(copyTexture(handle, kind, p, copy.Length) == copy.Length, $"texture {kind} : copie {LastError()}");
                 Require(copy.AsSpan().SequenceEqual(expected[..copy.Length]), $"texture {kind} : octets différents de l'hôte");
             }
-            SkidPointView[] points = new SkidPointView[host.Host.Buffers.SkidCapacity];
+            SkidPointView[] points = new SkidPointView[((GameHost)host.Host).Buffers.SkidCapacity];
             void CheckSkid(int expected)
             {
                 Require(skidPoints(handle, null, 0) == expected, $"traces disponibles : {skidPoints(handle, null, 0)} (attendu {expected})");
@@ -249,13 +249,13 @@ internal static unsafe partial class NativeHostScenarios
             Require(waterBytes.Any(b => b > 0), "texture d'eau vide");
 
             // La voiture à l'arrêt ne laisse pas de trace : points écrits dans les tampons de l'hôte pour comparer des octets non vides.
-            Span<SkidPointView> area = host.Host.Buffers.SkidWriteArea;
+            Span<SkidPointView> area = ((GameHost)host.Host).Buffers.SkidWriteArea;
             for (int i = 0; i < 3; i++)
                 area[i] = new SkidPointView
                 {
                     Position = new(i + 1, i + 2, i + 3), Normal = System.Numerics.Vector3.UnitZ, Width = 30f + i, Intensity01 = .25f * i, RibbonId = 4u + (uint)i,
                 };
-            host.Host.Buffers.CommitSkidPoints(3);
+            ((GameHost)host.Host).Buffers.CommitSkidPoints(3);
             CheckSkid(3);
             points.AsSpan().Clear();
             fixed (SkidPointView* p = points) Require(skidPoints(handle, p, 2) == 2 && p[1].RibbonId == 5u && p[2].RibbonId == 0u, "traces : copie limitée à la capacité");
@@ -263,7 +263,7 @@ internal static unsafe partial class NativeHostScenarios
             RgRoadOverlayInfo wrong = new() { StructSize = 100 };
             Require(roadOverlay(handle, &wrong) == -1, "struct_size 100 : -1 attendu");
             Require(roadOverlay(handle, null) == -1, "out NULL : -1 attendu");
-            Require(copyTexture(handle, 2, null, 0) == -1, "kind 2 : -1 attendu");
+            Require(copyTexture(handle, 7, null, 0) == -1, "kind 7 : -1 attendu");
             fixed (byte* p = waterBytes)
             {
                 Require(copyTexture(handle, 1, p, waterBytes.Length - 1) == -1, "capacité trop petite : -1 attendu");
@@ -288,7 +288,7 @@ internal static unsafe partial class NativeHostScenarios
         }
     }
 
-    /// <summary>Contrat : 26 exports, dont ceux de la version 2, le repère de route, les trois de la version 3, un par version de 4 à 6 et les deux de la 7.</summary>
+    /// <summary>Contrat : 56 exports, dont ceux de la version 2, le repère de route, les trois de la version 3, un par version de 4 à 6 et les deux de la 7.</summary>
     private static void RequireExports()
     {
         string[] names =
@@ -296,17 +296,23 @@ internal static unsafe partial class NativeHostScenarios
             .. typeof(Exports).GetMethods(BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public)
                 .Select(m => m.GetCustomAttribute<UnmanagedCallersOnlyAttribute>()?.EntryPoint).OfType<string>(),
         ];
-        Require(names.Length == 27, $"{names.Length} exports (attendu 27)");
+        Require(names.Length == 56, $"{names.Length} exports (attendu 56)");
         foreach (string added in new[]
         {
             "rg_session_resolve", "rg_host_notify_pointer", "rg_host_render_quality", "rg_host_display_mode", "rg_host_road_frame",
-            "rg_host_road_overlay", "rg_host_copy_road_texture", "rg_host_skid_points", "rg_host_vehicle_visual", "rg_host_set_anchors",
-            "rg_host_set_wiper_geometry", "rg_host_set_windscreen", "rg_host_windscreen_water",
+            "rg_host_road_overlay", "rg_host_copy_road_texture", "rg_host_skid_points", "rg_host_copy_ffb_telemetry", "rg_host_vehicle_visual", "rg_host_set_anchors",
+            "rg_host_set_keychain_contacts", "rg_host_set_wiper_geometry", "rg_host_set_windscreen", "rg_host_windscreen_water", "rg_host_set_body_bounds",
+            "rg_host_settle_soft_parts", "rg_host_rehearse_dashboard", "rg_host_rehearse_wipers", "rg_host_set_tire_points", "rg_host_grass_chunk",
+            "rg_host_set_telemetry_visible", "rg_host_free_camera_dragging", "rg_host_set_free_camera", "rg_host_set_viewer", "rg_host_replay_command",
+            "rg_host_set_weather_base", "rg_host_set_rain_override", "rg_host_force_tire_shape", "rg_host_paint_rubber_fixture", "rg_host_publish_water_fixture",
+            "rg_host_present_free", "rg_host_ground_height", "rg_host_adjust_cockpit", "rg_host_adjust_seat", "rg_host_duplicate_profile",
+            "rg_host_set_simulated_connected", "rg_host_set_simulated_axis", "rg_host_set_simulated_button",
+            "rg_content_describe_stage", "rg_content_describe_vehicle", "rg_content_free",
         })
             Require(names.Contains(added), $"export {added} absent");
         string header = File.ReadAllText(Path.Combine(Path.GetDirectoryName(NativeHeaderWriter.HeaderPath())!, "rg_host.h"));
         int declared = Regex.Matches(header, @"^RG_API\s", RegexOptions.Multiline).Count;
-        Require(declared == 27, $"rg_host.h déclare {declared} fonctions (attendu 27)");
+        Require(declared == 56, $"rg_host.h déclare {declared} fonctions (attendu 56)");
     }
 
     /// <summary>Choix de la partie : session_path, dernière partie, identifiants seuls ; rg_session_resolve sans hôte ni verrou.</summary>
@@ -585,9 +591,13 @@ internal static unsafe partial class NativeHostScenarios
 
     private static readonly (string Name, int Value)[] HeaderConstants =
     [
-        ("RG_API_VERSION", 13),("RG_MAX_WIPER_BLADES", RgWiperGeometry.MaxBlades), ("RG_MAX_WINDSCREEN_DROPS", 4096),
+        ("RG_API_VERSION", 20),("RG_MAX_WIPER_BLADES", RgWiperGeometry.MaxBlades), ("RG_MAX_WINDSCREEN_DROPS", 4096),
         ("RG_ANCHOR_INTERIOR", (int)RgCameraAnchors.Interior), ("RG_ANCHOR_SIDE_MIRRORS", (int)RgCameraAnchors.SideMirrors),
         ("RG_ROAD_TEXTURE_RUBBER", 0), ("RG_ROAD_TEXTURE_WATER", 1),
+        ("RG_RIBBON_CELL_METERS", (int)SceneConstants.RibbonCellMeters), ("RG_GROUND_FIELD_TEXELS", HostBufferLimits.GroundFieldTexels),
+        ("RG_GRASS_TEXEL_MILLIMETERS", (int)MathF.Round(SceneConstants.GrassTexelMeters * 1000f)), ("RG_SOIL_RUT_TEXELS", HostBufferLimits.SoilRutTexels),
+        ("RG_RUT_TEXEL_MILLIMETERS", (int)MathF.Round(SceneConstants.RutTexelMeters * 1000f)), ("RG_VERGE_TEXELS", SceneConstants.VergeTexels),
+        ("RG_VERGE_WINDOW_METERS", (int)SceneConstants.VergeWindowMeters), ("RG_VERGE_MAX_METERS", (int)SceneConstants.VergeMaxMeters),
         ("RG_TEXTURE_R8", (int)HostTextureFormat.R8), ("RG_TEXTURE_RGB8", (int)HostTextureFormat.Rgb8),
         ("RG_EVENT_ACTION", (int)HostEventKind.Action), ("RG_EVENT_NOTICE", (int)HostEventKind.Notice), ("RG_EVENT_COCKPIT", (int)HostEventKind.Cockpit),
         ("RG_EVENT_SIMULATION_FAULT", (int)HostEventKind.SimulationFault), ("RG_EVENT_QUIT_REQUESTED", (int)HostEventKind.QuitRequested),
@@ -612,8 +622,8 @@ internal static unsafe partial class NativeHostScenarios
             Require(m.Success, $"{name} absent de rg_host.h");
             Require(int.Parse(m.Groups[1].Value) == expected, $"{name} = {m.Groups[1].Value} (attendu {expected})");
         }
-        Require(Regex.IsMatch(header, @"rg_host_options\s*\{[^}]*uint8_t\s+owns_user_data;[^}]*const char\*\s+session_path;[^}]*const char\*\s+link_name;[^}]*uint8_t\s+offline_step;"),
-            "rg_host_options : owns_user_data, session_path, link_name et offline_step absents");
+        Require(Regex.IsMatch(header, @"rg_host_options\s*\{[^}]*uint8_t\s+owns_user_data;[^}]*const char\*\s+session_path;[^}]*const char\*\s+link_name;[^}]*uint8_t\s+offline_step;[^}]*uint8_t\s+replay_cameras;"),
+            "rg_host_options : owns_user_data, session_path, link_name, offline_step et replay_cameras absents");
         Console.WriteLine($"    constantes : {HeaderConstants.Length} valeurs égales aux énumérations de Host");
     }
 

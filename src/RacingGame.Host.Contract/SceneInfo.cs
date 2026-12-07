@@ -1,0 +1,150 @@
+using System.Numerics;
+
+namespace RacingGame.Host;
+
+/// <summary>Passage couvert, repère ISO, mètres (copie de la description du cœur).</summary>
+public readonly record struct UnderpassInfo(float Station, Vector3 CenterMeters, Vector3 Forward, float LengthMeters, float WidthMeters,
+    float CeilingMeters, float SkewMeters, float Ambient);
+
+public readonly record struct PlantInfo(string Species, int Variant, Vector3 PositionMeters, float YawRad, float Scale);
+
+public readonly record struct TracksideInfo(string Asset, Vector3 PositionMeters, float YawRad, float Scale, int Cell)
+{
+    /// <summary>Échelle sur les trois axes du modèle (<c>Scale</c> en est la première composante).</summary>
+    public Vector3 ScaleXyz { get; init; }
+
+    /// <summary>Teinte RGB multipliée à l'albédo.</summary>
+    public Vector3 Tint { get; init; }
+}
+
+public readonly record struct RibbonInfo(int Kind, Vector3[] PointsMeters, float WidthMeters, float Opacity)
+{
+    /// <summary>Un couple (station, décalage latéral) en mètres par point, dans la route ; null si absent du contenu.</summary>
+    public Vector2[]? Road { get; init; }
+}
+
+/// <summary>
+/// Constantes de placement de l'herbe (copie de la description du cœur) : pavé, rayon, densités, estompage au bord du rayon, pente et
+/// distance à la route, revêtement posé sur l'herbe. <c>CoverProbes</c> : points sondés autour d'une touffe, décalages horizontaux en mètres.
+/// </summary>
+public sealed record GrassInfo(float ChunkMeters, float RadiusMeters, float MarginMeters, float ShadowMeters, float FullDensityMeters,
+    float SparseDensityMeters, float FarDensity, float EdgeStartMeters, float EdgeEndMeters, float EdgeDensity, int PointsPerSide,
+    int BladesPerTuft, int Step, float MinUpNormal, float MaxRoadEdgeMeters, float CoverBelowMeters, float CoverAboveMeters,
+    float CoverMarginMeters, IReadOnlyList<Vector2> CoverProbes)
+{
+    /// <summary>Ordre mélangé des <c>PointsPerSide²</c> points d'un pavé (indices de <see cref="IGameSession.GrassChunk"/>) : tout préfixe couvre le pavé uniformément.</summary>
+    public IReadOnlyList<int> PointOrder { get; init; } = [];
+}
+
+/// <summary>Entrée multicouche de <c>materials.json</c> (objet JSON brut) ; les clients n'ouvrent pas ce fichier.</summary>
+public readonly record struct MultilayerMaterialInfo(string Material, string EntryJson);
+
+/// <summary>Matériau de route de <c>road_materials.json</c> : espèce <c>road</c> ou <c>kerb</c>.</summary>
+public readonly record struct RoadMaterialInfo(string Material, string Kind);
+
+/// <summary>Description statique de la spéciale, remplie une fois à la composition.</summary>
+/// <summary>Autres clés de <c>species.json</c> d'une essence : carte de normales du feuillage, normales fixes des cartes, gain d'alpha par mipmap.</summary>
+public readonly record struct SpeciesLookInfo(string? Normal, bool FixedCardNormals, float? AlphaMipScale);
+
+/// <summary>Modèle d'un objet de bord de piste : fichier relatif au contenu, fin du LOD0 et du LOD1 (mètres ; nuls : valeurs par défaut du client).</summary>
+public readonly record struct TracksideModelInfo(string File, float? Lod0EndMeters, float? Lod1EndMeters);
+
+public sealed record StageSceneInfo
+{
+    /// <summary>Scène visuelle (GLB) de la spéciale, chemin relatif au contenu.</summary>
+    public string VisualModel { get; init; } = "";
+    /// <summary>Modèle de chaque objet de bord de piste posé, par identifiant d'objet.</summary>
+    public IReadOnlyDictionary<string, TracksideModelInfo> TracksideModels { get; init; } = new Dictionary<string, TracksideModelInfo>();
+    /// <summary>Autres clés de <c>species.json</c> par essence ; <see cref="SpeciesFoliage"/> porte la texture de feuillage.</summary>
+    public IReadOnlyDictionary<string, SpeciesLookInfo> SpeciesLooks { get; init; } = new Dictionary<string, SpeciesLookInfo>();
+    public required IReadOnlyDictionary<string, int> SurfaceFamilies { get; init; }
+    public required float? Exposure { get; init; }
+    public required float? SsaoIntensity { get; init; }
+    public required float ContactShadows { get; init; }
+    public required int? ShadowAtlasHaut { get; init; }
+    public required IReadOnlyList<UnderpassInfo> Underpasses { get; init; }
+    public required GrassInfo Grass { get; init; }
+    public required IReadOnlyList<PlantInfo> Plants { get; init; }
+    public required IReadOnlyList<TracksideInfo> Trackside { get; init; }
+    public required IReadOnlyList<RibbonInfo> Ribbons { get; init; }
+    /// <summary>Noms des matériaux de carte remplacés par les arbres 3D (clé <c>replacesMaterials</c> de <c>vegetation.json</c>).</summary>
+    public required IReadOnlyList<string> ReplacedMaterials { get; init; }
+    /// <summary>Matériaux du GLB de la spéciale classés par nom : sol (sable, gravier), herbe, feuillage (même classement que Godot).</summary>
+    public IReadOnlyList<string> SoilMaterials { get; init; } = [];
+    public IReadOnlyList<string> GrassMaterials { get; init; } = [];
+    public IReadOnlyList<string> FoliageMaterials { get; init; } = [];
+    /// <summary>Multicouches de <c>materials.json</c>, matériaux de route de <c>road_materials.json</c>, feuillage par essence de <c>species.json</c>.</summary>
+    public IReadOnlyList<MultilayerMaterialInfo> MultilayerMaterials { get; init; } = [];
+    public IReadOnlyList<RoadMaterialInfo> RoadMaterials { get; init; } = [];
+    public IReadOnlyDictionary<string, string> SpeciesFoliage { get; init; } = new Dictionary<string, string>();
+    /// <summary>Aspect de la spéciale dans le vocabulaire générique (<c>materials_look.json</c> v2).</summary>
+    public StageLook Look { get; init; } = new();
+    /// <summary>Rôles hors vocabulaire (noms du GLB) : route, sol, nœuds cachés.</summary>
+    public StageRolesInfo Roles { get; init; } = new();
+    /// <summary>Valeurs hors vocabulaire : multicouches et réglages des arbres du préréglage Haut.</summary>
+    public StageValuesInfo Values { get; init; } = new();
+}
+
+/// <summary>Rôles hors vocabulaire d'une spéciale (noms du GLB) ; listes vides par défaut.</summary>
+public sealed record StageRolesInfo
+{
+    public IReadOnlyList<string> Road { get; init; } = [];
+    public IReadOnlyList<string> SoilLook { get; init; } = [];
+    public IReadOnlyList<string> HiddenNodes { get; init; } = [];
+}
+
+/// <summary>Valeurs nommées d'un matériau (scalaire : 1 élément ; booléen : 0 ou 1 ; <c>layerTile</c> : 4).</summary>
+public sealed record MaterialTuningInfo(string Material, IReadOnlyDictionary<string, float[]> Values);
+
+/// <summary>Réglages des arbres du préréglage Haut ; défauts : valeur absente.</summary>
+public sealed record VegetationHighInfo(IReadOnlyList<float>? LodMeters, int? ShadowLod);
+
+/// <summary>Valeurs hors vocabulaire d'une spéciale ; valeur absente : liste vide ou null.</summary>
+public sealed record StageValuesInfo
+{
+    public IReadOnlyList<MaterialTuningInfo> Multilayer { get; init; } = [];
+    /// <summary>Préréglage Haut seul : fin des niveaux LOD0, LOD1 et LOD2 des arbres (m) et dernier niveau qui projette une ombre ; absent : réglages du préréglage.</summary>
+    public VegetationHighInfo? VegetationHigh { get; init; }
+}
+
+/// <summary>Nœud de <c>model.tscn</c> (copie de <c>VehicleNode</c>) : transformation locale telle qu'écrite dans le fichier, repère Godot du parent, mètres.</summary>
+public sealed record VehicleNodeInfo(string Path, bool Placed, Vector3 AxisX, Vector3 AxisY, Vector3 AxisZ, Vector3 Origin);
+
+/// <summary>Peluche (<c>visual.keychain</c>) : activée et modèle relatif au dossier de la voiture ; sans peluche, <c>Enabled</c> faux et modèle nul. Le marqueur « Keychain » de <c>model.tscn</c> est dans <see cref="VehicleSceneInfo.Nodes"/>.</summary>
+public readonly record struct KeychainSceneInfo(bool Enabled, string? Model);
+
+/// <summary>Déformation des pneus (<c>visual.tireDeformation</c>) : activée et nœud de chaque pneu (avant gauche, avant droit, arrière gauche, arrière droit), relatif au groupe de roue ; gains et seuils restent côté hôte.</summary>
+public readonly record struct TireDeformationSceneInfo(bool Enabled, IReadOnlyList<string?>? TireMeshes);
+
+/// <summary>Description statique du véhicule, remplie une fois à la composition.</summary>
+public sealed record VehicleSceneInfo
+{
+    /// <summary>Modèle glTF de la voiture, chemin relatif au contenu ; vide si la scène n'en nomme pas.</summary>
+    public string VisualModel { get; init; } = "";
+    /// <summary>Chemins des pièces de l'habitacle (relatifs à la racine du modèle) ; vide si le manifeste n'en nomme pas.</summary>
+    public IReadOnlyList<string> CabinNodes { get; init; } = [];
+    /// <summary>Scène du modèle, relative au dossier du véhicule (outils de cuisson).</summary>
+    public string ModelScene { get; init; } = "";
+    /// <summary>Rayons des roues arrière et avant dans le modèle importé (m).</summary>
+    public float ImportedWheelRadiusMeters { get; init; }
+    public float ImportedFrontWheelRadiusMeters { get; init; }
+    /// <summary>Largeur, hauteur, longueur cibles de <c>model.tscn</c>, mètres ; nul si absentes.</summary>
+    public required Vector3 TargetDimensionsMeters { get; init; }
+    /// <summary>Chemin du groupe de volant sous la racine du modèle ; vide si absent.</summary>
+    public required string SteeringWheelGroupPath { get; init; }
+    /// <summary>Nœuds de <c>model.tscn</c> hors racine, dans l'ordre du fichier.</summary>
+    public required IReadOnlyList<VehicleNodeInfo> Nodes { get; init; }
+    public required Vector3 DriverEyeMeters { get; init; }
+    public required Vector3 SteeringPivotMeters { get; init; }
+    public required IReadOnlyList<string> WheelNodes { get; init; }
+    public required IReadOnlyList<string> Groups { get; init; }
+    /// <summary>Rôle de matériau (paint, carbon, metal, trim...) vers noms exacts des matériaux.</summary>
+    public required IReadOnlyDictionary<string, string[]> PaintRoles { get; init; }
+    public required float FlakeAmount { get; init; }
+    public required Vector3 FlipColor { get; init; }
+    public required float FlipAmount { get; init; }
+    public required float Clearcoat { get; init; }
+    /// <summary>Complément du plan 71 (prompt 14), champs ajoutés : désactivés si le manifeste ne les porte pas.</summary>
+    public KeychainSceneInfo Keychain { get; init; } = new(false, null);
+    public TireDeformationSceneInfo TireDeformation { get; init; } = new(false, null);
+}

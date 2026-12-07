@@ -16,7 +16,7 @@ internal static class FrontiereSurfaceScenarios
     public static void Verify()
     {
         List<string> violations = [];
-        foreach (Type type in typeof(GameHost).Assembly.GetExportedTypes())
+        foreach (Type type in new[] { typeof(GameHost).Assembly, typeof(IGameSession).Assembly }.SelectMany(a => a.GetExportedTypes()))
         {
             Check(type, "base", type.BaseType, violations);
             foreach (Type face in type.GetInterfaces()) Check(type, "interface", face, violations);

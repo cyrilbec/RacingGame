@@ -72,7 +72,7 @@ internal sealed partial class ControlsService : IDisposable
         _userData = options.UserDataDirectory;
         _isKeyDown = options.IsKeyDown;
         _escapeKeyCode = options.EscapeKeyCode ?? HostKeys.Escape;
-        _keyboard = new(ControlDefaults.KeyboardDevice, options.KeyboardElements ?? HostKeys.Elements, []);
+        _keyboard = new(ControlDefaults.KeyboardDevice, options.KeyboardElements ?? HostKeyboard.Elements, []);
         _store = new(Path.Combine(_userData, "controls"));
         var loaded = _store.Load();
         ProfileNotice = loaded.Warning;
@@ -80,7 +80,7 @@ internal sealed partial class ControlsService : IDisposable
             Library = library;
         else
         {
-            ControlProfile profile = ControlDefaults.Keyboard("Clavier", options.DefaultKeyboard ?? HostKeys.DefaultKeyboard);
+            ControlProfile profile = ControlDefaults.Keyboard("Clavier", options.DefaultKeyboard ?? HostKeyboard.Default);
             Library = new ProfileLibrary { ActiveProfileId = profile.Id, Profiles = [profile] };
             if (loaded.Warning is null)
             {

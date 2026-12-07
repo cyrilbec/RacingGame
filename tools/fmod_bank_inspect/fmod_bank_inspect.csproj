@@ -11,10 +11,10 @@
     <NoWarn>$(NoWarn);CS8600;CS8603;CS8625;CS0649;CS0169</NoWarn>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="..\..\fmod\fmod.cs" Link="Bindings\fmod.cs" />
-    <Compile Include="..\..\fmod\fmod_dsp.cs" Link="Bindings\fmod_dsp.cs" />
-    <Compile Include="..\..\fmod\fmod_errors.cs" Link="Bindings\fmod_errors.cs" />
-    <Compile Include="..\..\fmod\fmod_studio.cs" Link="Bindings\fmod_studio.cs" />
+    <Compile Include="..\..\src\RacingGame.Audio.Fmod\Bindings\fmod.cs" Link="Bindings\fmod.cs" />
+    <Compile Include="..\..\src\RacingGame.Audio.Fmod\Bindings\fmod_dsp.cs" Link="Bindings\fmod_dsp.cs" />
+    <Compile Include="..\..\src\RacingGame.Audio.Fmod\Bindings\fmod_errors.cs" Link="Bindings\fmod_errors.cs" />
+    <Compile Include="..\..\src\RacingGame.Audio.Fmod\Bindings\fmod_studio.cs" Link="Bindings\fmod_studio.cs" />
     <None Include="..\..\fmod\fmod.dll" Link="fmod.dll" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\..\fmod\fmodstudio.dll" Link="fmodstudio.dll" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>

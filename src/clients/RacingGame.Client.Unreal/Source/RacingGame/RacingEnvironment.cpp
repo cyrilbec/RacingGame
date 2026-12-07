@@ -1,3 +1,4 @@
+#include "RacingGameStrict.h"
 #include "RacingEnvironment.h"
 #include "RacingHostSubsystem.h"
 #include "Components/DirectionalLightComponent.h"
@@ -22,23 +23,17 @@
 #include "Engine/Texture2D.h"
 #include "rg_host.h"
 
-void RacingWeather::Step(FRacingWeatherState& S, const rg_weather_view& W, float CloudOverride, float RainOverride, float HeatOverride, float Dt)
+void RacingWeather::Apply(FRacingWeatherState& S, const rg_weather_view& W, const rg_weather_fx_view& Fx, float CloudOverride, float RainOverride, float HeatOverride)
 {
-	float Target = FMath::IsNaN(CloudOverride) ? W.cloud_cover01 : CloudOverride;
-	if (FMath::IsNaN(Target)) Target = 0.3f;
-	Target = FMath::Clamp(Target, 0.f, 1.f);
-	if (!S.bInitialized) { S.Cover = Target; S.bInitialized = true; }
-	else S.Cover += (Target - S.Cover) * (1.f - FMath::Exp(-Dt / 10.f));
-	S.Excess = FMath::Clamp((S.Cover - 0.2f) / 0.8f, 0.f, 1.f);
+	// Couverture lissée et mirage : publiés par l'hôte (view.weather_fx) ; seuls les forçages de capture les remplacent.
+	S.Cover = FMath::Clamp(FMath::IsNaN(CloudOverride) ? Fx.cloud_cover01 : CloudOverride, 0.f, 1.f);
 	const float Rain = FMath::IsNaN(RainOverride) ? FMath::Clamp(W.rain01, 0.f, 1.f) : FMath::Clamp(RainOverride, 0.f, 1.f);
 	float D = W.look.fog_density > 0.f ? W.look.fog_density : 0.00053f;
 	if (!FMath::IsNaN(RainOverride)) D = 1.06f / FMath::Lerp(2000.f, 300.f, Rain);
 	S.FogDensity = FMath::Clamp(10.f * D, 0.002f, 0.05f);
 	const float Sat = W.look.adjustment_saturation > 0.f ? W.look.adjustment_saturation : 1.f;
 	S.Saturation = 1.04f * FMath::Lerp(1.f, Sat, 0.5f);
-	if (!FMath::IsNaN(HeatOverride)) S.Heat = FMath::Clamp(HeatOverride, 0.f, 1.f);
-	else S.Heat = FMath::Clamp((W.air_temperature_c - 18.f) / 17.f, 0.f, 1.f) * (1.f - 0.8f * S.Excess)
-		* (1.f - FMath::Clamp(W.look.off_road_wetness, 0.f, 1.f)) * (1.f - Rain);
+	S.Heat = FMath::Clamp(FMath::IsNaN(HeatOverride) ? Fx.heat_haze01 : HeatOverride, 0.f, 1.f);
 }
 
 ARacingEnvironment::ARacingEnvironment()
@@ -208,25 +203,32 @@ void ARacingEnvironment::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
 	rg_weather_view W = {};
-	W.cloud_cover01 = 0.3f;
+	rg_weather_fx_view Fx = {};
+	Fx.cloud_cover01 = 0.3f;
 	if (UWorld* World = GetWorld())
 	{
 		if (UGameInstance* GI = World->GetGameInstance())
 		{
 			if (URacingHostSubsystem* Host = GI->GetSubsystem<URacingHostSubsystem>())
 			{
-				if (const rg_frame_view* View = Host->GetLastView()) W = View->weather;
+				if (const rg_frame_view* View = Host->GetLastView()) { W = View->weather; Fx = View->weather_fx; }
 			}
 		}
 	}
-	RacingWeather::Step(Weather, W, OverrideCover, OverrideRain, OverrideHeat, DeltaSeconds);
+	RacingWeather::Apply(Weather, W, Fx, OverrideCover, OverrideRain, OverrideHeat);
 	Rain = FMath::IsNaN(OverrideRain) ? FMath::Clamp(W.rain01, 0.f, 1.f) : FMath::Clamp(OverrideRain, 0.f, 1.f);
-	RainRate = FMath::IsNaN(OverrideRain) ? FMath::Max(0.f, W.rain_rate_mm_per_hour) : Rain * 50.f;
+	// Pluie forcée (capture) : intensité = valeur forcée ; sinon quantité publiée par l'hôte.
+	if (!FMath::IsNaN(OverrideRain)) Fx.rain_amount01 = Rain;
+	RainFx = Fx;
 	// Humidite globale : look.off_road_wetness, 0 sec a 1 detrempe. Journal RG_ENV a chaque variation >= 0,05.
 	const float Wetness = FMath::Clamp(W.look.off_road_wetness, 0.f, 1.f);
 	if (WeatherCollection && GetWorld())
 		if (UMaterialParameterCollectionInstance* Instance = GetWorld()->GetParameterCollectionInstance(WeatherCollection))
+		{
 			Instance->SetScalarParameterValue(TEXT("OffRoadWetness"), Wetness);
+			// MinQuality des calques de surface (vocabulaire de la spéciale) : comparé par leurs matériaux.
+			Instance->SetScalarParameterValue(TEXT("RenderQuality"), static_cast<float>(RacingRender::CurrentQuality()));
+		}
 	if (FMath::Abs(Wetness - LoggedWetness) >= 0.05f)
 	{
 		LoggedWetness = Wetness;
@@ -278,16 +280,11 @@ void ARacingEnvironment::Tick(float DeltaSeconds)
 			WriteWake(*Instance);
 		}
 	}
-	// Nuages : direction du vent publie, vitesse max(3 ; 1,5 Um). Le champ de couverture est lu en axes Godot (x, z) = (y, -x) du plan Unreal.
-	const FVector2D CloudDir(WindDirection.Y, -WindDirection.X);
-	const float CloudSpeed = FMath::Max(FRacingCloudField::MinimumWindSpeed, FRacingCloudField::WindSpeedFactor * W.wind_mean_mps);
-	CloudOffset -= CloudDir * (CloudSpeed * DeltaSeconds);
-	CloudOffset.X = FMath::Fmod(FMath::Fmod(CloudOffset.X, FRacingCloudField::PeriodMeters) + FRacingCloudField::PeriodMeters, FRacingCloudField::PeriodMeters);
-	CloudOffset.Y = FMath::Fmod(FMath::Fmod(CloudOffset.Y, FRacingCloudField::PeriodMeters) + FRacingCloudField::PeriodMeters, FRacingCloudField::PeriodMeters);
-	if (CloudMaterial) CloudMaterial->SetVectorParameterValue(TEXT("CloudParams"), FLinearColor((float)CloudOffset.X, (float)CloudOffset.Y, Cover, 0.f));
+	// Nuages : décalage et couverture publiés par l'hôte.
+	if (CloudMaterial) CloudMaterial->SetVectorParameterValue(TEXT("CloudParams"), FLinearColor(Fx.cloud_offset_meters.x, Fx.cloud_offset_meters.y, Cover, 0.f));
 }
 
-// Souffle des voitures (contrat-souffle.md), choix de WakeSelector.cs : les 8 plus proches de la camera au-dessus de 10 m/s.
+// Souffle des voitures (contrat-souffle.md) : voitures choisies et publiées par l'hôte (view.wake).
 // Effet WindWake coupe ou aucune voiture retenue : compte nul (les materiaux ne bouclent pas).
 void ARacingEnvironment::WriteWake(UMaterialParameterCollectionInstance& Instance) const
 {
@@ -300,33 +297,8 @@ void ARacingEnvironment::WriteWake(UMaterialParameterCollectionInstance& Instanc
 			if (URacingHostSubsystem* Host = GI->GetSubsystem<URacingHostSubsystem>()) View = Host->GetLastView();
 	if (View && View->version != 0)
 	{
-		const FVector Camera(View->camera.pose.position.x, View->camera.pose.position.y, View->camera.pose.position.z);
-		const int32 Cars = FMath::Min(1 + static_cast<int32>(View->opponent_count), 32);
-		FVector Position[8], Direction[8];
-		double Distance[8] = {};
-		for (int32 Car = 0; Car < Cars; ++Car)
-		{
-			const rg_vec3& V = View->spray_cars.items[Car].velocity;
-			const FVector Velocity(V.x, V.y, V.z);
-			const double Speed = Velocity.Size();
-			if (!(Speed > 10.0)) continue;
-			const rg_vec3& P = Car == 0 ? View->body.position : View->opponents.items[Car - 1].body.position;
-			const FVector Pos(P.x, P.y, P.z);
-			const double D = FVector::DistSquared(Pos, Camera);
-			int32 Slot = Count < 8 ? Count : 7;
-			if (Count == 8 && D >= Distance[Slot]) continue;
-			while (Slot > 0 && Distance[Slot - 1] > D)
-			{
-				Distance[Slot] = Distance[Slot - 1];
-				Position[Slot] = Position[Slot - 1];
-				Direction[Slot] = Direction[Slot - 1];
-				--Slot;
-			}
-			Distance[Slot] = D;
-			Position[Slot] = Pos;
-			Direction[Slot] = FVector(Velocity.X / Speed, Velocity.Y / Speed, Speed);  // plan (x, y) du client : normalise par le shader, V en m/s
-			if (Count < 8) ++Count;
-		}
+		const rg_wake_view& Wake = View->wake;
+		Count = Wake.count;
 		// Noms construits une fois : aucune FString par image.
 		static FName PositionNames[8], DirectionNames[8];
 		static bool bNamesReady = false;
@@ -341,8 +313,10 @@ void ARacingEnvironment::WriteWake(UMaterialParameterCollectionInstance& Instanc
 		}
 		for (int32 I = 0; I < Count; ++I)
 		{
-			Instance.SetVectorParameterValue(PositionNames[I], FLinearColor(Position[I].X, Position[I].Y, Position[I].Z, 0.f));
-			Instance.SetVectorParameterValue(DirectionNames[I], FLinearColor(Direction[I].X, Direction[I].Y, Direction[I].Z, 0.f));
+			const rg_wake_car& Car = Wake.cars.items[I];
+			Instance.SetVectorParameterValue(PositionNames[I], FLinearColor(Car.position.x, Car.position.y, Car.position.z, 0.f));
+			// Plan (x, y) du client : normalise par le shader, V en m/s dans la troisieme composante.
+			Instance.SetVectorParameterValue(DirectionNames[I], FLinearColor(Car.direction.x, Car.direction.y, Car.speed, 0.f));
 		}
 	}
 	Instance.SetScalarParameterValue(TEXT("WakeCount"), (float)Count);

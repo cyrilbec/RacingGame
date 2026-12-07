@@ -146,6 +146,13 @@ Relance : importer l'original dans Blender puis `import damage_morphs; damage_mo
 
 Mercedes-AMG GT3 : `damage_morphs.run(entrée, vehicle.json, sortie, MERCEDES)` ; formes `dmg_<zone>` sur 18 maillages extérieurs et nœud `dmg_wing` (aileron, dérives et supports de 4 maillages fusionnés), sans `dmg_splitter` (lèvre avant intégrée au pare-chocs). Licence inconnue : ne pas publier le GLB.
 
+## Adversaires
+
+- Publiés par la session depuis FrameView 14 (plan 71, prompt 09) : `OpponentState` porte l'écrasement par zone, le masque de roues cassées et les pièces détachées ; l'hôte en tire `OpponentExtraView.ZoneWeight01` (écrasement / borne de la zone du véhicule de l'adversaire, même formule que le joueur), `BrokenWheelMask`, `SplitterDetached` et `WingDetached`. Godot (`OpponentVehicleView`) et Unreal (`ARacingOpponentPawn`, `URacingCarDamage`) les lisent.
+- Mode : les adversaires ont le modèle de dégâts en `VisualOnly` dès que le mode du joueur n'est pas « Désactivés » ; l'écrasement n'agit pas sur leur dynamique (`DamageMode` Full ne vaut que pour la voiture du joueur).
+- Historique : avant FrameView 14, dégâts non calculés par la session pour les adversaires ; la décision U2 (calcul par la session, publication de poids de zone et de pièces détachées) est exécutée par ce prompt.
+- Gardé par « frontière : dégâts des adversaires ».
+
 ## Rendu, audio, tableau de bord, réglage
 
 - **Rendu** : `VehicleDamageVisualizer` (`IVehicleVisualExtension`, fabrique `null` sans forme ni pièce `dmg_*`) pose le poids de chaque forme `dmg_<zone>` à `ZoneWeight01` (`CrushMeters / maxCrushMeters`, calculé par l'hôte) et masque `dmg_splitter` / `dmg_wing` ; `Reset` remet tout à zéro. Il ne lit que `FrameView.Damage` (`DamageView`).

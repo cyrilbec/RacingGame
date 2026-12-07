@@ -1,6 +1,5 @@
 using Godot;
 using RacingGame.Host;
-using RacingGame.Host.Presentation;
 using NQuaternion = System.Numerics.Quaternion;
 using NVector3 = System.Numerics.Vector3;
 using NVector4 = System.Numerics.Vector4;
@@ -33,6 +32,28 @@ public partial class VehicleView
         ApplyMirrorAdjustments();
     }
 
+    private RacingGame.Host.MirrorSettings4 _lastMirrorSettings;
+    private bool _mirrorSettingsApplied;
+
+    /// <summary>Applies the mirror aim published in <c>FrameView.View.Mirrors</c> (left, right, center) when it changes.</summary>
+    private void PresentMirrorSettings(in RacingGame.Host.MirrorSettings4 mirrors)
+    {
+        if (_mirrorSettingsApplied)
+        {
+            bool same = true;
+            for (int i = 0; i < 3 && same; i++)
+                same = _lastMirrorSettings[i].Custom == mirrors[i].Custom && _lastMirrorSettings[i].YawDegrees == mirrors[i].YawDegrees
+                    && _lastMirrorSettings[i].PitchDegrees == mirrors[i].PitchDegrees;
+            if (same) return;
+        }
+        _lastMirrorSettings = mirrors;
+        _mirrorSettingsApplied = true;
+        SetMirrorAdjustments(Aim(in mirrors[0]), Aim(in mirrors[1]), Aim(in mirrors[2]));
+    }
+
+    private static (bool Custom, float Yaw, float Pitch) Aim(in RacingGame.Host.MirrorSettingView mirror) =>
+        (mirror.Custom != 0, mirror.YawDegrees, mirror.PitchDegrees);
+
     private void ApplyMirrorAdjustments()
     {
         if (_mirrors is null) return;
@@ -46,9 +67,6 @@ public partial class VehicleView
     private const float MaxMirrorTotalDegrees = 45f;
     private (float Yaw, float Pitch) _mirrorLeft, _mirrorRight, _mirrorCenter;
 
-    /// <summary>True when the model has a central mirror drawn as a reflection (the only kind the user can aim).</summary>
-    internal bool HasCenterReflectionMirror => _mirrors?.CenterKind == "mirror";
-
     /// <summary>Centres of the left and right door mirrors in the vehicle frame, or null when the model has none.</summary>
     internal (Vector3 Left, Vector3 Right)? SideMirrorCenters => _mirrors?.SideMirrorCenters(GlobalTransform.AffineInverse());
     /// <summary>Driver's eye in the vehicle frame, or null when the model has no `DriverEye` marker.</summary>
@@ -56,24 +74,6 @@ public partial class VehicleView
 
     /// <summary>Verification API for tools/godot/verify_wiper.gd: false when the model has no wiper.</summary>
     public bool HasWiper() => _wiper is not null;
-
-    /// <summary>Rain rate received by the windscreen (mm/h); set each frame by the owner of the weather. Without a windshield node it is ignored.</summary>
-    internal void SetRainRate(float millimetersPerHour)
-    {
-        if (_windscreen is not null) _windscreen.RainRateMmPerH = millimetersPerHour;
-    }
-
-    /// <summary>Spray received by the windscreen (kg/m²/s, 1 kg/m² = 1 mm); set each frame from the host. Without a windshield node it is ignored.</summary>
-    internal void SetWindscreenSpray(float kgPerM2PerS)
-    {
-        if (_windscreen is not null) _windscreen.SprayKgPerM2PerS = kgPerM2PerS;
-    }
-
-    /// <summary>Wind in the world frame (ISO, m/s) seen by the windscreen; zero by default. Without a windshield node it is ignored.</summary>
-    internal void SetWind(System.Numerics.Vector3 windWorldMps)
-    {
-        if (_windscreen is not null) _windscreen.WindWorldMps = windWorldMps;
-    }
 
     /// <summary>
     /// Box of the car body in which no raindrop is drawn (the cabin and the bodywork): world-to-car transform, centre and half extents in the car frame.
@@ -88,33 +88,28 @@ public partial class VehicleView
     }
 
     /// <summary>
-    /// Verification API for tools/godot/verify_rain_render.gd: runs a wiper system in <paramref name="mode"/> (0 Off, 1 Intermittent, 2 Low, 3 High) under
-    /// <paramref name="rainMmPerH"/> for <paramref name="seconds"/> at 120 Hz, the glass fed as in play; returns the coverage the model computed, the number of drops
+    /// Verification API for tools/godot/verify_rain_render.gd: the host rehearses the wipers in <paramref name="mode"/> (0 Off, 1 Intermittent, 2 Low, 3 High) under
+    /// <paramref name="rainMmPerH"/> for <paramref name="seconds"/> at 120 Hz, the glass fed as in play; returns the coverage it published, the number of drops
     /// and of height-map instances, the film volume and whether the overlay is on. Empty without windscreen.
     /// </summary>
     public global::Godot.Collections.Dictionary DriveWindscreen(int mode, float rainMmPerH, double seconds)
     {
-        if (_windscreen is not { } screen) return [];
-        WiperRehearsal? system = _wiper?.CreateRehearsal();
-        NVector3 gravity = new(0f, 0f, 9.80665f);
-        screen.RainRateMmPerH = rainMmPerH;
-        for (int step = 0; step < (int)(seconds * 120d); step++)
+        if (_windscreen is not { } screen || _session is not { } session) return [];
+        WiperRehearsalCommand command = new()
         {
-            if (system is not null)
-            {
-                system.Step(1f / 120f, mode, false, NVector3.Zero, gravity);
-                _wiper!.Apply(system.View());
-            }
-            screen.Step(1f / 120f, NVector3.Zero, gravity);
-        }
-        double modelSwept = 0d;
-        int count = screen.BladeCount * screen.Sectors;
-        for (int b = 0; b < screen.BladeCount; b++)
-            for (int s = 0; s < screen.Sectors; s++) modelSwept += screen.ModelCoverage(b, s);
+            Active = 1, Restart = 1, Mode = mode, SpecificForce = new NVector3(0f, 0f, 9.80665f), StepSeconds = 1f / 120f,
+            Steps = (int)(seconds * 120d), RainRateMmPerH = rainMmPerH
+        };
+        WiperRehearsalView rehearsed = session.RehearseWipers(in command);
+        _wiper?.Apply(rehearsed.View);
+        command = default;
+        session.RehearseWipers(in command);
+        if (session.Buffers.Windscreen is not { } water) return [];
+        screen.Show(water);
         return new global::Godot.Collections.Dictionary
         {
-            ["model_swept"] = count > 0 ? modelSwept / count : 0d, ["model_unswept"] = screen.ModelUnswept,
-            ["drops"] = screen.DropCount, ["instances"] = screen.RenderedDrops, ["film_volume"] = screen.FilmVolume, ["overlay"] = screen.OverlayActive
+            ["model_swept"] = water.SweptCoverage, ["model_unswept"] = water.UnsweptCoverage,
+            ["drops"] = water.Drops.Length, ["instances"] = screen.RenderedDrops, ["film_volume"] = water.FilmVolumeM3, ["overlay"] = screen.OverlayActive
         };
     }
 
@@ -150,27 +145,16 @@ public partial class VehicleView
             _keychain.Free();
             _keychain = null;
         }
-        _keychainSettings = enabled ? _keychainSettings ?? new KeychainPendulumSettings() : null;
-        CreateKeychain();
+        _keychainEnabled = enabled;
+        BuildKeychain();
     }
 
-    /// <summary>Verification API: settles the plush under a constant specific force (model axes: X right, Y up, Z back); returns its position from the pivot (m), the string length and the twist (rad).</summary>
-    public global::Godot.Collections.Dictionary ForceKeychain(Vector3 specificForce, double seconds)
-    {
-        if (_keychain is null) return [];
-        _keychain.Reset();
-        for (int i = 0; i < (int)(seconds * 120.0); i++) _keychain.Step(1f / 120f, ToNumerics(specificForce));
-        _keychain.Present();
-        return new global::Godot.Collections.Dictionary
-        {
-            ["position"] = ToGodot(_keychain.Dynamics.PositionMeters), ["distance"] = _keychain.Dynamics.DistanceMeters,
-            ["twist"] = _keychain.Dynamics.TwistRad
-        };
-    }
+    /// <summary>Contact volumes of the plush measured on the model, sent to the host with the anchors; null without a plush.</summary>
+    internal RacingGame.Host.KeychainContactsCommand? KeychainContacts => _keychain?.Contacts;
 
-    private void CreateKeychain() =>
-        _keychain = Register(_keychainSettings is { } settings
-            ? VehicleKeychain.Create(_model, settings, _keychainModelPath, _visualNodes?.CenterMirror, _visualNodes?.Windshield)
+    private void BuildKeychain() =>
+        _keychain = Register(_keychainEnabled
+            ? VehicleKeychain.Create(_model, _keychainModelPath, _visualNodes?.CenterMirror, _visualNodes?.Windshield)
             : null);
 
     /// <summary>Adds an effect to the list driven by <see cref="Present"/>; null (the model lacks what it needs) is ignored.</summary>
@@ -183,10 +167,10 @@ public partial class VehicleView
     /// <summary>Verification API: false when the model has no window net.</summary>
     public bool HasWindowNet() => _windowNet is not null;
 
-    /// <summary>Settles the driver's head under a constant specific force (model axes: X right, Y up, Z back); returns its offset, scaled by the user intensity.</summary>
+    /// <summary>Verification API: the host settles the driver under a constant specific force (model axes: X right, Y up, Z back); shows it on the harness and returns the head offset, scaled by the user intensity.</summary>
     public Vector3 ForceDriver(Vector3 specificForce, double seconds)
     {
-        _driverMotion.Force(ToNumerics(specificForce), seconds, ViewMotionScale);
+        if (_settleSoftParts is { } settle) _driverMotion.Show(settle(ToNumerics(specificForce), (float)seconds).Driver);
         return HeadOffset;
     }
 
@@ -196,7 +180,8 @@ public partial class VehicleView
     public global::Godot.Collections.Dictionary ForceWiper(Vector3 air, Vector3 specificForce, double seconds)
     {
         if (_wiper is null) return [];
-        var (yaw, lift, tip) = _wiper.Force(air, specificForce, (float)seconds);
+        if (_session is not { } session) return [];
+        var (yaw, lift, tip) = _wiper.Force(session, air, specificForce, (float)seconds);
         return new global::Godot.Collections.Dictionary { ["yaw"] = yaw, ["lift"] = lift, ["tip"] = tip };
     }
 
@@ -208,7 +193,7 @@ public partial class VehicleView
     /// 2 Low, 3 High) for <paramref name="seconds"/> then in Off for <paramref name="settleSeconds"/>; per blade: max_angle (range swept), final_angle (from park), max_tip (from park), limit; and parked.
     /// </summary>
     public global::Godot.Collections.Dictionary SimulateWipers(int mode, double seconds, bool sweepFirst, double settleSeconds) =>
-        _wiper?.Simulate(mode, seconds, sweepFirst, settleSeconds) ?? [];
+        _wiper is { } wiper && _session is { } session ? wiper.Simulate(session, mode, seconds, sweepFirst, settleSeconds) : [];
 
     /// <summary>
     /// Verification API for tools/godot/verify_wiper.gd: per blade, drift (m: largest change of the gap between the blade and the glass over the sweep,

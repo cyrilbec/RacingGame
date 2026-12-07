@@ -64,7 +64,7 @@ internal static unsafe partial class NativeHostScenarios
     /// <summary>62 éléments clavier aux codes de Godot 4 et profil par défaut identique à celui du client Godot.</summary>
     public static void VerifyKeys()
     {
-        InputElement[] elements = [.. HostKeys.Elements];
+        InputElement[] elements = [.. HostKeyboard.Elements];
         Require(elements.Length == 62, $"{elements.Length} éléments clavier (attendu 62)");
         Require(elements.All(e => e.Kind == InputKind.Key), "tous les éléments doivent être des touches");
         Require(elements.Select(e => e.Code).Distinct().Count() == 62, "codes en double");
@@ -84,7 +84,7 @@ internal static unsafe partial class NativeHostScenarios
         // Godot.Key : Left, Right, Up, Down, Space, R, C, F7, F8, I, V, KpAdd, KpSubtract, F9, F10 (DefaultKeyboardKeys.Keys).
         KeyboardBindings expected = new(4194319, 4194321, 4194320, 4194322, 32, 82, 67, 4194338, 4194339, 73, 86,
             4194437, 4194435, 4194340, 4194341);
-        Require(HostKeys.DefaultKeyboard == expected, $"DefaultKeyboard {HostKeys.DefaultKeyboard} différent de {expected}");
+        Require(HostKeyboard.Default == expected, $"DefaultKeyboard {HostKeyboard.Default} différent de {expected}");
         Console.WriteLine("    touches natives : 62 éléments, profil clavier par défaut identique à DefaultKeyboardKeys");
     }
 
@@ -176,10 +176,10 @@ internal static unsafe partial class NativeHostScenarios
     public static void VerifyHeader()
     {
         string path = NativeHeaderWriter.HeaderPath();
-        Require(File.Exists(path), $"{path} absent : lancer --write-native-header");
+        Require(File.Exists(path), $"{path} absent : lancer RacingGame.HeaderGenerator -- --write");
         string actual = File.ReadAllText(path).Replace("\r\n", "\n");
         string expected = NativeHeaderWriter.Generate();
-        Require(actual == expected, "rg_frame_view.h différent du texte généré : relancer --write-native-header");
+        Require(actual == expected, "rg_frame_view.h différent du texte généré : relancer RacingGame.HeaderGenerator -- --write");
         Console.WriteLine($"    en-tête natif : {expected.Length} caractères, à jour");
     }
 
@@ -222,7 +222,7 @@ internal static unsafe partial class NativeHostScenarios
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
     private static void LogCallback(int level, byte* message, nint user) => Interlocked.Increment(ref _logLines);
 
-    /// <summary>API C (version 13) appelée par pointeurs de fonctions, comme le ferait du C : cycle complet et codes d'erreur.</summary>
+    /// <summary>API C (version 15) appelée par pointeurs de fonctions, comme le ferait du C : cycle complet et codes d'erreur.</summary>
     public static void VerifyApi()
     {
         var apiVersion = (delegate* unmanaged[Cdecl]<int>)&Exports.ApiVersion;
@@ -236,7 +236,7 @@ internal static unsafe partial class NativeHostScenarios
         var destroy = (delegate* unmanaged[Cdecl]<nint, void>)&Exports.Destroy;
         var lastError = (delegate* unmanaged[Cdecl]<byte*, int, int>)&Exports.LastError;
 
-        Require(apiVersion() == 13, $"rg_api_version {apiVersion()} (attendu 13)");
+        Require(apiVersion() == 20, $"rg_api_version {apiVersion()} (attendu 20)");
         Require(sizeof(RgHostOptions) == 112, $"rg_host_options : {sizeof(RgHostOptions)} octets (attendu 112)");
         RequireExports();
         Require(frameViewSize() == Unsafe.SizeOf<FrameView>(), "rg_frame_view_size != Unsafe.SizeOf<FrameView>()");

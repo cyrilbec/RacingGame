@@ -1,8 +1,11 @@
+#include "RacingGameStrict.h"
 #include "RacingOpponentPawn.h"
 #include "RacingCarModel.h"
 #include "RacingHostSubsystem.h"
 #include "RacingHostSettings.h"
 #include "Components/MeshComponent.h"
+#include "Materials/MaterialInstanceDynamic.h"
+#include "RacingCarSurface.h"
 
 using namespace RacingCarModel;
 
@@ -141,9 +144,31 @@ bool ARacingOpponentPawn::Build(const URacingHostSubsystem& Host, int32 Index)
 		if (Found != Nodes.end() && Found->second.Component) Found->second.Component->SetVisibility(false, true);
 	}
 
+	// Dégâts : cibles de morphing dmg_<zone> (visual.damage_zone_names) et pièces dmg_splitter, dmg_wing, comme le joueur.
+	if (Visual->damage_zone_count > 0 && Visual->damage_zone_names)
+	{
+		TArray<FString> Zones;
+		TArray<TObjectPtr<USceneComponent>> NodeComponents;
+		for (int32 i = 0; i < Visual->damage_zone_count; ++i)
+			Zones.Add(UTF8_TO_TCHAR(Visual->damage_zone_names[i] ? Visual->damage_zone_names[i] : ""));
+		for (const FString& Name : Order)
+		{
+			const auto Found = Nodes.find(Key(Name));
+			if (Found != Nodes.end() && Found->second.Component) NodeComponents.Add(Found->second.Component);
+		}
+		Damage = NewObject<URacingCarDamage>(this, TEXT("Damage"));
+		Damage->RegisterComponent();
+		Damage->Bind(NodeComponents, Zones, [&Nodes](const FString& Name) -> USceneComponent*
+		{
+			const auto Found = Nodes.find(Key(Name));
+			return Found != Nodes.end() ? Found->second.Component : nullptr;
+		});
+	}
+
 	HostSubsystem = const_cast<URacingHostSubsystem*>(&Host);
 	OpponentIndex = Index;
 	bBuilt = true;
+	BindSurfaceMaterials();
 	SetActorLocationAndRotation(FVector(Vehicle.spawn_position.x, Vehicle.spawn_position.y, Vehicle.spawn_position.z),
 		FQuat(Vehicle.spawn_rotation.x, Vehicle.spawn_rotation.y, Vehicle.spawn_rotation.z, Vehicle.spawn_rotation.w).GetNormalized());
 	UE_LOG(LogRacingHost, Log, TEXT("RG_OPPONENT %d %s construit : %d maillages, %d introuvables, echelle modele (%.4f, %.4f)"),
@@ -151,7 +176,41 @@ bool ARacingOpponentPawn::Build(const URacingHostSubsystem& Host, int32 Index)
 	return true;
 }
 
-void ARacingOpponentPawn::Present(const rg_opponent_view& View)
+void ARacingOpponentPawn::BindSurfaceMaterials()
+{
+	// Mêmes maîtres et mêmes règles que le joueur (BuildCar) : carrosserie sur toutes les pièces M_RgCar*, jantes sur les roues ;
+	// verre, disques et lentilles restent tels quels. Une instance par matériau source.
+	TMap<UMaterialInterface*, UMaterialInstanceDynamic*> Shared;
+	TArray<USceneComponent*> All;
+	Body->GetChildrenComponents(true, All);
+	for (USceneComponent* Node : All)
+	{
+		UMeshComponent* Mesh = Cast<UMeshComponent>(Node);
+		if (!Mesh) continue;
+		bool bWheel = false;
+		for (const USceneComponent* P = Mesh->GetAttachParent(); P && !bWheel; P = P->GetAttachParent())
+			for (int32 i = 0; i < 4; ++i) bWheel |= (P == Spin[i] || P == Steering[i]);
+		for (int32 Slot = 0; Slot < Mesh->GetNumMaterials(); ++Slot)
+		{
+			UMaterialInterface* Source = Mesh->GetMaterial(Slot);
+			const UMaterial* Master = Source ? Source->GetMaterial() : nullptr;
+			if (!Master) continue;
+			const FString Name = Master->GetName();
+			const bool bRim = Name == TEXT("M_RgCarRim");
+			if (!Name.StartsWith(TEXT("M_RgCar")) || Name == TEXT("M_RgCarLens") || Name == TEXT("M_RgCarDisc") || Name == TEXT("M_RgCarGlass")) continue;
+			if (bWheel && !bRim) continue;
+			UMaterialInstanceDynamic*& Instance = Shared.FindOrAdd(Source);
+			if (!Instance)
+			{
+				Instance = UMaterialInstanceDynamic::Create(Source, this);
+				(bRim ? RimMaterials : BodyMaterials).Add(Instance);
+			}
+			Mesh->SetMaterial(Slot, Instance);
+		}
+	}
+}
+
+void ARacingOpponentPawn::Present(const rg_opponent_view& View, const rg_opponent_extra_view* Extra)
 {
 	if (!bBuilt) return;
 	const rg_vec3& L = View.body.position;
@@ -172,6 +231,27 @@ void ARacingOpponentPawn::Present(const rg_opponent_view& View)
 		const float Angle = FMath::IsFinite(Wheel.spin_rad) ? Wheel.spin_rad : 0.f;
 		Spin[i]->SetRelativeRotation(FQuat(FVector(0, 1, 0), Angle));
 	}
+	if (Extra)
+	{
+		// Dégâts publiés : zones écrasées, pièces arrachées, roues cassées (moyeu masqué).
+		if (Damage) Damage->Present(Extra->zone_weight01.items, Extra->splitter_detached != 0, Extra->wing_detached != 0);
+		for (int32 i = 0; i < 4; ++i) Hub[i]->SetVisibility((Extra->broken_wheel_mask & (1 << i)) == 0, true);
+		// Même saleté unique que le joueur (FRacingCarSurfaceState::DirtLevel) ; les rayures et le film d'eau ne sont pas publiés.
+		FRacingCarSurfaceState Surface;
+		Surface.Spray = Extra->spray; Surface.Front = Extra->front; Surface.Top = Extra->top; Surface.Wet = Extra->wet; Surface.Dust = Extra->dust;
+		static const FName DirtName(TEXT("Dirt")), WetName(TEXT("Wet")), DustName(TEXT("BrakeDust"));
+		const float Dirt = Surface.DirtLevel();
+		for (UMaterialInstanceDynamic* Material : BodyMaterials)
+		{
+			Material->SetScalarParameterValue(DirtName, Dirt);
+			Material->SetScalarParameterValue(WetName, Surface.Wet);
+		}
+		for (UMaterialInstanceDynamic* Material : RimMaterials)
+		{
+			Material->SetScalarParameterValue(DustName, Surface.Dust);
+			Material->SetScalarParameterValue(WetName, Surface.Wet);
+		}
+	}
 }
 
 FVector ARacingOpponentPawn::GetWheelCenter(int32 Wheel) const
@@ -183,5 +263,5 @@ void ARacingOpponentPawn::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
 	const rg_frame_view* View = HostSubsystem ? HostSubsystem->GetLastView() : nullptr;
-	if (View && OpponentIndex >= 0 && OpponentIndex < static_cast<int32>(View->opponent_count)) Present(View->opponents.items[OpponentIndex]);
+	if (View && OpponentIndex >= 0 && OpponentIndex < static_cast<int32>(View->opponent_count)) Present(View->opponents.items[OpponentIndex], &View->opponent_extras.items[OpponentIndex]);
 }

@@ -8,7 +8,7 @@ namespace RacingGame.Launcher;
 /// <summary>Page Retour de force : groupe <c>ffb</c> par le lecteur générique, état du volant, sortie et actionneur, test d'effet. Aucune règle.</summary>
 public sealed class FeedbackPage : UserControl
 {
-    private readonly HostControls _controls;
+    private readonly IHostControls _controls;
     private readonly IOptionCatalog _catalog;
     private readonly OptionReader _reader;
     private readonly TextBlock _status = new() { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(12, 8) };
@@ -21,7 +21,7 @@ public sealed class FeedbackPage : UserControl
     private long _revision = -1;
     private bool _updating;
 
-    public FeedbackPage(HostControls controls, IOptionCatalog catalog)
+    public FeedbackPage(IHostControls controls, IOptionCatalog catalog)
     {
         _controls = controls;
         _catalog = catalog;

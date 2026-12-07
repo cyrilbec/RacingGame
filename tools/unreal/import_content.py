@@ -6,7 +6,6 @@ import argparse
 import json
 import math
 import os
-import re
 import struct
 import sys
 
@@ -15,9 +14,11 @@ import unreal
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import rg_grass as grass  # noqa: E402
 import rg_ground_import as ground  # noqa: E402
+import rg_look_import as look_import  # noqa: E402
+import rg_scene  # noqa: E402
+import rg_trackside_import as trackside  # noqa: E402
 import rg_vegetation_import as vegetation  # noqa: E402
 
-CLIENT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "src", "clients", "RacingGame.Client.Godot"))
 CONTENT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "content"))
 
 
@@ -106,23 +107,42 @@ def import_glb(glb, destination, pipeline=None):
     return assets
 
 
-def stage_glb(stage):
-    with open(os.path.join(CONTENT, "stages", stage, "stage.json"), encoding="utf-8") as f:
-        return os.path.join(CONTENT, "stages", stage, json.load(f)["visual"])
+def stage_glb(scene):
+    """Scène visuelle de la piste : chemin publié par l'hôte (visualModel de la description), relatif au contenu."""
+    return os.path.join(CONTENT, rg_scene.visual_model(scene))
 
 
 def vehicle_glb(vehicle):
+    """Modèle glTF de la voiture : chemin publié par l'hôte (visualModel de la description), relatif au contenu."""
+    return os.path.join(CONTENT, rg_scene.visual_model(rg_scene.describe_vehicle(vehicle)))
+
+
+def import_keychain(vehicle):
+    """Peluche de la voiture (keychain de la description publiée par l'hôte, rg_scene.describe_vehicle ; chemin relatif au dossier de la voiture) ; rien si absente ou désactivée.
+
+    Dossier d'import hors de Vehicles/ : vehicle_static_meshes et check_vehicle ne le parcourent pas. Retourne le dossier ou None."""
     folder = os.path.join(CONTENT, "vehicles", vehicle)
-    with open(os.path.join(folder, "vehicle.json"), encoding="utf-8") as f:
-        scene = json.load(f)["visual"]["scene"]
-    with open(os.path.join(folder, scene), encoding="utf-8") as f:
-        match = re.search(r'path="res://([^"]+\.glb)"', f.read())
-    relative = match.group(1)
-    return os.path.join(CONTENT if relative.split("/")[0] in ("vehicles", "stages", "surfaces") else CLIENT, relative)
+    model = rg_scene.keychain(rg_scene.describe_vehicle(vehicle))
+    if model is None:
+        return None
+    glb = os.path.join(folder, model)
+    destination = f"/Game/Imported/VehicleProps/{vehicle}/{os.path.splitext(os.path.basename(glb))[0]}"
+    paths = import_glb(glb, destination, object_pipelines())
+    log(f"keychain {vehicle} : {len(paths)} objets")
+    # Manifeste lu par ARacingCarPawn (comme nodes.json) : maillages statiques de la peluche, tous à l'identité dans le repère de leur GLB.
+    meshes = [p for p in paths if isinstance(unreal.EditorAssetLibrary.load_asset(p.split(".")[0]), unreal.StaticMesh)]
+    outdir = os.path.join(unreal.Paths.project_content_dir(), "Imported", "Vehicles", vehicle)
+    os.makedirs(outdir, exist_ok=True)
+    with open(os.path.join(outdir, "keychain.json"), "w", encoding="utf-8") as f:
+        json.dump({"format": 1, "meshes": meshes}, f, indent=1)
+    log(f"keychain {vehicle} : {len(meshes)} maillages dans keychain.json")
+    return destination
 
 
-def build_map(stage, objects, trees, herbe):
-    """trees : (vegetation.json, modèles importés) d'une spéciale à arbres 3D, sinon None ; herbe : résultat de grass.prepare."""
+def build_map(stage, objects, trees, herbe, look, side=None, hidden=frozenset()):
+    """look : vocabulaire de la description (rg_look_import.StageLook) : détail complet, ombres, lumières, vent, jets d'eau ;
+    trees : (description de la spéciale, modèles importés) d'une spéciale à arbres 3D, sinon None ; herbe : résultat de grass.prepare ;
+    side : (description, modèles du bord de piste) ou None ; hidden : noms d'assets des nœuds du rôle hiddenNodes de la description (maillages en double), sans acteur."""
     name = "".join(p.capitalize() for p in stage.split("_")[:1])
     path = f"/Game/Maps/{name}"
     unreal.EditorAssetLibrary.make_directory("/Game/Maps")
@@ -144,13 +164,18 @@ def build_map(stage, objects, trees, herbe):
         meshes = [m for m in found if isinstance(m, unreal.StaticMesh)]
     placed, masked = 0, 0
     counts = {"nanite": 0, "nonNanite": 0}
-    replaced = {ground.nom_asset(n) for n in trees[0]["replacesMaterials"]} if trees else set()
+    replaced = {ground.nom_asset(n) for n in trees[0]["replacedMaterials"]} if trees else set()
     for mesh in meshes:
         body = mesh.get_editor_property("body_setup")
         if body:
             body.set_editor_property("collision_trace_flag", unreal.CollisionTraceFlag.CTF_USE_COMPLEX_AS_SIMPLE)
-        counts["nanite" if configure_stage_mesh(mesh) else "nonNanite"] += 1
+        nanite = configure_stage_mesh(mesh)
+        if look.finish_mesh(mesh):
+            nanite = False
+        counts["nanite" if nanite else "nonNanite"] += 1
         unreal.EditorAssetLibrary.save_loaded_asset(mesh)
+        if mesh.get_name() in hidden:
+            continue  # rôle hiddenNodes : nœud masqué comme sous Godot, jamais placé
         hit, slots = vegetation.card_slots(mesh, replaced)
         if hit and hit == slots:
             masked += 1  # cartes d'arbres remplacées par les arbres 3D : pas d'acteur
@@ -160,17 +185,26 @@ def build_map(stage, objects, trees, herbe):
         actor = actors.spawn_actor_from_class(unreal.StaticMeshActor, unreal.Vector(0, 0, 0), unreal.Rotator(0, 0, 90))
         if actor is not None:
             actor.static_mesh_component.set_static_mesh(mesh)
+            look.finish_actor(actor.static_mesh_component, mesh)
             placed += 1
+    look.lights(actors)
+    look.emitters(actors)
     report = None
     if trees:
         log(f"vegetation cartes_masquees={masked}")
-        report = vegetation.place(actors, trees[0], trees[1], to_unreal)
+        report = vegetation.place(actors, trees[0]["plants"], trees[1], to_unreal)
         report["maskedCardMeshes"] = masked
     blades = grass.place(actors, *herbe)
+    # Bord de piste et rubans de la description (side = (description, modèles de bord de piste)) ; clés absentes : rien.
+    edge = None
+    if side:
+        scene_side, models_side = side
+        edge = {"trackside": trackside.place(actors, scene_side["trackside"], models_side, to_unreal) if scene_side["trackside"] else None,
+                "ribbons": trackside.place_ribbons(actors, scene_side["ribbons"], to_unreal) if scene_side["ribbons"] else None}
     level_system.save_current_level()
     log(f"carte {path} : {len(meshes)} maillages, {placed} acteurs placés")
     log(f"RG_IMPORT rendu {stage} : maillages={len(meshes)} nanite={counts['nanite']} sans_nanite={counts['nonNanite']}")
-    return {"meshes": len(meshes), "nanite": counts["nanite"], "nonNanite": counts["nonNanite"], "vegetation": report, "grass": blades}
+    return {"meshes": len(meshes), "nanite": counts["nanite"], "nonNanite": counts["nonNanite"], "vegetation": report, "grass": blades, "trackside": edge}
 
 
 def configure_stage_mesh(mesh):
@@ -588,6 +622,7 @@ def check_vehicle(out, doc):
 CAR_MASTERS = {
     "paint": "M_RgCarPaint", "carbon": "M_RgCarCarbon", "metal": "M_RgCarMetal", "rim": "M_RgCarRim",
     "brakeDisc": "M_RgCarDisc", "glass": "M_RgCarGlass", "lampLens": "M_RgCarLens", "trim": "M_RgCarTrim",
+    "tire": "M_RgCarTire",   # rôle ajouté à l'import : matériaux des pneus déformés publiés par l'hôte (plan 71, prompt 05)
 }
 CAR_TEXTURE_SLOTS = {
     "baseColorTexture": "BaseColorTexture", "metallicRoughnessTexture": "MetallicRoughnessTexture",
@@ -595,12 +630,11 @@ CAR_TEXTURE_SLOTS = {
 }
 
 
-def cabin_only_materials(doc, visual, roles):
-    """Matériaux opaques sans rôle dont tous les usages sont sous les nœuds de visual.nodes.cabin (dernier segment du chemin
-    de model.tscn = nom du nœud glTF) : ils ne paraissent que dans l'habitacle, l'extérieur de la voiture n'en dépend pas."""
+def cabin_only_materials(doc, cabin_paths, roles):
+    """Matériaux opaques sans rôle dont tous les usages sont sous les nœuds de l'habitacle publiés par l'hôte (cabinNodes : dernier segment du chemin
+    de la scène du modèle = nom du nœud glTF) : ils ne paraissent que dans l'habitacle, l'extérieur de la voiture n'en dépend pas."""
     nodes = doc.get("nodes", [])
-    paths = (visual.get("nodes") or {}).get("cabin") or []
-    names = {p.rsplit("/", 1)[-1] for p in paths}
+    names = {p.rsplit("/", 1)[-1] for p in cabin_paths}
     inside = set()
     stack = [i for i, n in enumerate(nodes) if n.get("name") in names]
     while stack:
@@ -626,8 +660,33 @@ def cabin_only_materials(doc, visual, roles):
     return result
 
 
+def tire_materials(doc, tire_paths, assigned):
+    """Matériaux opaques des pneus déformés (chemins publiés par la description, dernier segment = nom du nœud glTF) et de leurs descendants,
+    hors rôles déjà attribués : ils prennent le maître M_RgCarTire (déplacement de sommets)."""
+    nodes = doc.get("nodes", [])
+    names = {p.rsplit("/", 1)[-1] for p in tire_paths}
+    result, seen = [], set()
+    stack = [i for i, n in enumerate(nodes) if n.get("name") in names]
+    while stack:
+        i = stack.pop()
+        if i in seen:
+            continue
+        seen.add(i)
+        stack.extend(nodes[i].get("children", []))
+        if "mesh" not in nodes[i]:
+            continue
+        for primitive in doc["meshes"][nodes[i]["mesh"]].get("primitives", []):
+            if "material" not in primitive:
+                continue
+            material = doc["materials"][primitive["material"]]
+            name = material.get("name")
+            if name and name not in assigned and name not in result and material.get("alphaMode", "OPAQUE") == "OPAQUE":
+                result.append(name)
+    return result
+
+
 def reparent_car_materials(vehicle, doc):
-    """Instances de la voiture (vehicle.json, visual.materials) : parent = maître du rôle ; textures et couleurs glTF reprises.
+    """Instances de la voiture (rôles de matériaux publiés par l'hôte, paintRoles) : parent = maître du rôle ; textures et couleurs glTF reprises.
 
     Interchange n'alimente pas les instances (aucune surcharge après import) : les textures sont retrouvées par le nom de
     l'image glTF (EXT_Disc_Colour.dds -> EXT_Disc_Colour_dds). Seuls les paramètres exposés par le maître sont repris.
@@ -639,15 +698,19 @@ def reparent_car_materials(vehicle, doc):
             package = path.split(".")[0]
             textures[package.rsplit("/", 1)[1]] = unreal.EditorAssetLibrary.load_asset(package)
     materials = {m.get("name"): m for m in doc.get("materials", [])}
-    with open(os.path.join(CONTENT, "vehicles", vehicle, "vehicle.json"), encoding="utf-8") as f:
-        visual = json.load(f)["visual"]
-    roles = dict(visual["materials"])
-    cabin = cabin_only_materials(doc, visual, roles)
+    description = rg_scene.describe_vehicle(vehicle)
+    roles = rg_scene.paint_roles(description)
+    cabin = cabin_only_materials(doc, rg_scene.cabin_nodes(description), roles)
     if cabin:
         # Pièces d'habitacle hors rôle : maître générique glTF (garniture), sinon le matériau importé reste sans texture ni
         # ambiance d'habitacle (CabinAmbient, ARacingCarPawn::CreateSurfaceMaterials).
         roles["trim"] = list(roles.get("trim", [])) + cabin
     log(f"voiture habitacle hors role={len(cabin)} : {','.join(cabin) or 'aucun'}")
+    tires = rg_scene.tire_meshes(description)   # chemins publiés par l'hôte
+    tire_names = tire_materials(doc, tires, {name for names_ in roles.values() for name in names_}) if tires else []
+    if tire_names:
+        roles["tire"] = tire_names
+    log(f"voiture pneus deformes materiaux={len(tire_names)} : {','.join(tire_names) or 'aucun'}")
     mel = unreal.MaterialEditingLibrary
     for role, names in roles.items():
         master = unreal.EditorAssetLibrary.load_asset(f"/Game/Generated/Materials/Car/{CAR_MASTERS[role]}")
@@ -692,17 +755,30 @@ def main():
     parser.add_argument("--stage", default="imola_2024")
     parser.add_argument("--vehicle", nargs="+", default=["porsche_992_gt3_cup"])
     args = parser.parse_args()
-    glb = stage_glb(args.stage)
+    scene = rg_scene.describe_stage(args.stage)   # règles de piste de la DLL (plan 69) : familles, herbe, arbres
+    glb = stage_glb(scene)
     objects = import_glb(glb, f"/Game/Imported/Stages/{args.stage}")
     # Avant la carte : le mode de mélange des nouveaux parents décide de Nanite.
     sols = ground.reparent_stage_materials(args.stage, os.path.join(CONTENT, "stages", args.stage), glb, load_gltf(glb),
-                                           mesh_asset_folder(f"/Game/Imported/Stages/{args.stage}"))
-    data = vegetation.read(os.path.join(CONTENT, "stages", args.stage))
-    trees = (data, vegetation.import_models(args.stage, data, os.path.join(CONTENT, "vegetation"), object_pipelines(), import_with_pipeline)) if data else None
+                                           mesh_asset_folder(f"/Game/Imported/Stages/{args.stage}"), scene)
+    # Après les sols (les surcharges priment sur les maîtres), avant la carte (Nanite).
+    look = look_import.StageLook(scene, args.stage, mesh_asset_folder(f"/Game/Imported/Stages/{args.stage}"), load_gltf(glb),
+                                 os.path.splitext(os.path.basename(glb))[0], glb, world_matrices, apply, to_unreal)
+    look.materials()
+    trees = None
+    if scene["plants"] or scene["replacedMaterials"]:
+        models = vegetation.import_models(args.stage, scene["plants"], os.path.join(CONTENT, "vegetation"), object_pipelines(), import_with_pipeline, scene)
+        look.vegetation(models)
+        trees = (scene, models)
     herbe = grass.prepare(args.stage, os.path.join(CONTENT, "stages", args.stage), glb, load_gltf(glb),
-                          mesh_asset_folder(f"/Game/Imported/Stages/{args.stage}"), world_matrices, apply, to_unreal)
-    render = build_map(args.stage, objects, trees, herbe)
-    stage_check = check_stage(args.stage, stage_glb(args.stage))
+                          mesh_asset_folder(f"/Game/Imported/Stages/{args.stage}"), world_matrices, apply, to_unreal, scene)
+    look.ground(herbe[0])
+    models_side = trackside.import_models(args.stage, scene["trackside"], rg_scene.trackside_models(scene), CONTENT, object_pipelines(),
+                                          import_with_pipeline) if scene["trackside"] else {}
+    render = build_map(args.stage, objects, trees, herbe, look, (scene, models_side) if scene["trackside"] or scene["ribbons"] else None,
+                       {ground.nom_asset(n) for n in scene["roles"]["hiddenNodes"]})
+    applied = look.report()
+    stage_check = check_stage(args.stage, glb)
     voitures = {}
     for vehicle in args.vehicle:
         car = vehicle_glb(vehicle)
@@ -711,10 +787,10 @@ def main():
         reparent_car_materials(vehicle, doc)
         # Après le changement de parents : le mode de mélange décide de Nanite (translucides hors Nanite, 32 cartes Lumen).
         log_vehicle_lods(vehicle, configure_vehicle_meshes(vehicle), doc)
-        voitures[vehicle] = {"vehicleNodes": len(out), "vehicleCheck": check_vehicle(out, doc)}
+        voitures[vehicle] = {"vehicleNodes": len(out), "vehicleCheck": check_vehicle(out, doc), "keychain": import_keychain(vehicle)}
     # Les clés vehicleNodes et vehicleCheck restent celles de la première voiture.
     report = {"stageRootTransform": {"yawDegrees": 90}, "vehicleRootTransform": {"yawDegrees": 90, "appliedTo": "noeuds sans parent"},
-              "stageRender": render, "stageGround": sols, "stageCheck": stage_check, **voitures[args.vehicle[0]], "vehicles": voitures}
+              "stageRender": render, "stageGround": sols, "stageLook": applied,"stageCheck": stage_check, **voitures[args.vehicle[0]], "vehicles": voitures}
     folder = os.path.join(unreal.Paths.project_content_dir(), "Imported")
     os.makedirs(folder, exist_ok=True)
     with open(os.path.join(folder, "import-report.json"), "w", encoding="utf-8") as f:

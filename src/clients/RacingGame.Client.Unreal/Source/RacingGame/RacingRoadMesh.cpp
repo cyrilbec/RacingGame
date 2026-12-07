@@ -1,3 +1,4 @@
+#include "RacingGameStrict.h"
 #include "RacingRoadMesh.h"
 
 TArray<FRacingRoadChunk> RacingRoad::BuildChunks(const rg_vec3* Positions, const rg_vec3* Normals, const rg_vec2* Uvs,

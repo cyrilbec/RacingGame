@@ -1,3 +1,4 @@
+#include "RacingGameStrict.h"
 #include "RacingCapture.h"
 #include "RacingSpray.h"
 #include "RacingTireEmissions.h"
@@ -95,8 +96,6 @@ bool ARacingCaptureDirector::LoadTask(const FString& Path)
 	if (Root->TryGetNumberField(TEXT("heat"), N)) Heat = static_cast<float>(N);
 	if (Root->TryGetNumberField(TEXT("discC"), N)) DiscTempC = static_cast<float>(N);
 	if (Root->TryGetNumberField(TEXT("dirt"), N)) DirtForce = static_cast<float>(N);
-	if (Root->TryGetNumberField(TEXT("spray"), N)) SprayKgPerS = static_cast<float>(N);
-	if (Root->TryGetNumberField(TEXT("tireSmoke"), N)) TireSmokeKgPerS = static_cast<float>(N);
 	if (Root->TryGetNumberField(TEXT("wiper"), N)) WiperSweep = static_cast<float>(N);
 	if (Root->TryGetNumberField(TEXT("damage"), N)) DamageWeight = static_cast<float>(N);
 	if (Root->TryGetNumberField(TEXT("detach"), N)) DamageDetach = static_cast<float>(N);
@@ -123,6 +122,7 @@ bool ARacingCaptureDirector::LoadTask(const FString& Path)
 			if (O->TryGetNumberField(TEXT("pitchDeg"), D)) View.PitchDeg = static_cast<float>(D);
 			O->TryGetBoolField(TEXT("cockpit"), View.bCockpit);
 			O->TryGetBoolField(TEXT("retro"), View.bRetro);
+			if (O->TryGetNumberField(TEXT("viewIndex"), D)) View.HostViewIndex = static_cast<int32>(D);
 			if (View.bRetro) View.bCockpit = true;
 			const TSharedPtr<FJsonObject>* Car = nullptr;
 			if (O->TryGetObjectField(TEXT("car"), Car) && Car->IsValid())
@@ -285,9 +285,6 @@ void ARacingCaptureDirector::Tick(float DeltaSeconds)
 			if (ARacingCarPawn* Pawn = FindPawn()) Pawn->SetSurfaceOverrides(DiscTempC, DirtForce);
 			if (ARacingCarPawn* Pawn = FindPawn()) Pawn->SetWiperOverride(WiperSweep);
 			if (ARacingCarPawn* Pawn = FindPawn()) Pawn->SetDamageOverride(DamageWeight, DamageDetach);
-			if (ARacingSpray* Spray = Cast<ARacingSpray>(UGameplayStatics::GetActorOfClass(this, ARacingSpray::StaticClass()))) Spray->SetForcedFlow(SprayKgPerS);
-			if (ARacingTireEmissions* Tire = Cast<ARacingTireEmissions>(UGameplayStatics::GetActorOfClass(this, ARacingTireEmissions::StaticClass())))
-				Tire->SetForcedSmoke(TireSmokeKgPerS);
 			ViewIndex = 0;
 			Stage = EStage::Pose;
 		}
@@ -303,7 +300,7 @@ void ARacingCaptureDirector::Tick(float DeltaSeconds)
 		// « Vue suivante » (HostAction 1) jusqu'à la vue intérieure, comme la touche caméra du joueur.
 		URacingHostSubsystem* Host = GetHostSubsystem();
 		const rg_frame_view* Last = Host ? Host->GetLastView() : nullptr;
-		if (Last && Last->camera.view_index == 2 && Last->camera.free_active == 0)
+		if (Last && Last->camera.view_index == Views[ViewIndex].HostViewIndex && Last->camera.free_active == 0)
 		{
 			UE_LOG(LogRacingRender, Log, TEXT("RG_CAPTURE %s vue interieure champ=%.1f deg position=(%.0f, %.0f, %.0f)"), *Views[ViewIndex].Name,
 				Last->camera.fov_degrees, Last->camera.pose.position.x, Last->camera.pose.position.y, Last->camera.pose.position.z);
@@ -399,6 +396,7 @@ void ARacingCaptureDirector::Tick(float DeltaSeconds)
 		}
 		break;
 	}
+	case EStage::Done: break;
 	default: break;
 	}
 }

@@ -9,7 +9,7 @@ namespace RacingGame.Host;
 /// La géométrie de chaque pneu est mesurée par le client sur son maillage (<see cref="SetGeometry"/>) ; une roue sans géométrie
 /// reste au repos avec la géométrie générique du HUD.
 /// </summary>
-internal sealed class TyresPublisher(TireDeformationVisualSettings settings)
+internal sealed class TyresPublisher(TireDeformationVisualSettings settings) : IFramePublisher
 {
     private const int Wheels = 4;
     private readonly TireDeformationVisualizer _visualizer = new(settings);
@@ -27,6 +27,14 @@ internal sealed class TyresPublisher(TireDeformationVisualSettings settings)
 
     /// <summary>Remet les quatre pneus au repos (nouvel essai).</summary>
     public void Reset() => _visualizer.Reset();
+
+    /// <summary>Formes des quatre pneus et bit de présence 6, après <c>FrameViewBuilder.Fill</c> (même valeurs que l'ancien appel par le constructeur de vue).</summary>
+    public void Publish(in FrameContext context, ref FrameView view)
+    {
+        VehiclePresentation presentation = context.Player.Presentation;
+        Fill(in presentation, context.StepSeconds, ref view.Tyres.Shapes);
+        view.Tyres.Presence |= 1 << 6;
+    }
 
     /// <summary>Forme des quatre pneus pour cette image. Sans allocation.</summary>
     public void Fill(in VehiclePresentation presentation, float dt, ref TireShapes4 shapes)
@@ -74,6 +82,7 @@ internal sealed class TyresPublisher(TireDeformationVisualSettings settings)
         TireHudProfile.Section(in shape, in geometry, section);
         view.OuterRadiusMeters = geometry.OuterRadius;
         view.HalfWidthMeters = geometry.HalfWidth;
+        view.RimRadiusMeters = geometry.RimRadius;
         float reach = 1.1f * geometry.HalfWidth;
         view.GroundDepthNegativeMeters = TireHudProfile.GroundDepth(in shape, in geometry, -reach);
         view.GroundDepthPositiveMeters = TireHudProfile.GroundDepth(in shape, in geometry, reach);

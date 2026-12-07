@@ -1,3 +1,4 @@
+#include "RacingGameStrict.h"
 #include "RacingMirrors.h"
 #include "RacingGrass.h"
 #include "RacingHostSettings.h"
@@ -169,6 +170,30 @@ int32 URacingMirrors::Build(const rg_vehicle_visual_info& Visual, TFunctionRef<U
 	return Mirrors.Num();
 }
 
+void URacingMirrors::AimOf(const FRacingMirror& Mirror, double CenterBodyY, const FRacingMirrorFrame& Frame, double& Yaw, double& Pitch) const
+{
+	// Réglages publiés (view.view.mirrors) ; sans eux (test, hôte ancien), réglage du véhicule pour le central seulement.
+	Yaw = Pitch = 0.0;
+	if (Frame.bHasSettings && !Mirror.bScreen)
+	{
+		// Portière : le côté se lit sur la position du miroir (Y de la caisse, négatif à gauche).
+		const int32 Index = Mirror.bCenter ? 2 : (CenterBodyY < 0.0 ? 0 : 1);
+		const rg_mirror_setting_view& Setting = Frame.Settings.items[Index];
+		if (FMath::IsFinite(Setting.yaw_degrees) && FMath::IsFinite(Setting.pitch_degrees))
+		{
+			Yaw = Setting.yaw_degrees;
+			Pitch = Setting.pitch_degrees;
+		}
+	}
+	else if (Mirror.bCenter)
+	{
+		Yaw = CenterYawDeg;
+		Pitch = CenterPitchDeg;
+	}
+	Yaw = FMath::Clamp(Yaw, -MaxCenterTotalDeg, MaxCenterTotalDeg);
+	Pitch = FMath::Clamp(Pitch, -MaxCenterTotalDeg, MaxCenterTotalDeg);
+}
+
 void URacingMirrors::AddHolder(USceneComponent* Holder, bool bCenter, bool bDoor, bool bScreen)
 {
 	if (!Holder) return;
@@ -330,8 +355,8 @@ bool URacingMirrors::UpdateReflection(FRacingMirror& Mirror, const FRacingMirror
 	const FVector Aimed = (FVector::BackwardVector - ToMirror.GetSafeNormal()).GetSafeNormal();
 	if (!ToMirror.IsNearlyZero() && !Aimed.IsNearlyZero())
 	{
-		const double Yaw = Mirror.bCenter ? FMath::Clamp<double>(CenterYawDeg, -MaxCenterTotalDeg, MaxCenterTotalDeg) : 0.0;
-		const double Pitch = Mirror.bCenter ? FMath::Clamp<double>(CenterPitchDeg, -MaxCenterTotalDeg, MaxCenterTotalDeg) : 0.0;
+		double Yaw = 0.0, Pitch = 0.0;
+		AimOf(Mirror, CenterBody.Y, Frame, Yaw, Pitch);
 		const FQuat Turn = FQuat(FVector::UpVector, -FMath::DegreesToRadians(Yaw)) * FQuat(FVector::RightVector, FMath::DegreesToRadians(Pitch));
 		Normal = Body.TransformVectorNoScale(Turn.RotateVector(Aimed)).GetSafeNormal();
 	}
@@ -395,7 +420,13 @@ bool URacingMirrors::UpdateScreen(FRacingMirror& Mirror, const FRacingMirrorFram
 	if ((V | FVector::UpVector) < 0.0) V = -V;
 
 	// Caméra arrière : visée vers l'arrière, 6 deg vers le bas ; lacet positif vers la droite, tangage positif vers le haut.
-	const FRotator Local(ScreenBasePitchDeg + CenterPitchDeg, 180.0 - CenterYawDeg, 0.0);
+	double ScreenYaw = CenterYawDeg, ScreenPitch = CenterPitchDeg;
+	if (Frame.bHasSettings)
+	{
+		const rg_mirror_setting_view& Setting = Frame.Settings.items[3];
+		if (FMath::IsFinite(Setting.yaw_degrees) && FMath::IsFinite(Setting.pitch_degrees)) { ScreenYaw = Setting.yaw_degrees; ScreenPitch = Setting.pitch_degrees; }
+	}
+	const FRotator Local(ScreenBasePitchDeg + ScreenPitch, 180.0 - ScreenYaw, 0.0);
 	Mirror.Capture->SetWorldLocationAndRotation(Body.TransformPositionNoScale(Frame.RearCameraBody), Body.GetRotation() * Local.Quaternion());
 	const double HalfH = FMath::Tan(FMath::DegreesToRadians(ScreenVerticalFovDeg) * 0.5), HalfW = HalfH * HalfU / HalfV;
 	Mirror.Capture->FOVAngle = static_cast<float>(FMath::RadiansToDegrees(2.0 * FMath::Atan(HalfW)));

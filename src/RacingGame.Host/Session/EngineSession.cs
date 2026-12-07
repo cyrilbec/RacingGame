@@ -2,8 +2,6 @@ using System.Diagnostics;
 
 namespace RacingGame.Host;
 
-public sealed record EngineLaunchSettings(HostEngine Engine, string ExecutablePath, string Arguments, string ContentDirectory);
-
 public static class EngineLaunch
 {
     public static (string FileName, string Arguments) Build(EngineLaunchSettings s, string sessionPath)
@@ -81,8 +79,6 @@ public static class EngineLaunch
     }
 }
 
-public enum EngineSessionState : byte { Ready = 0, Running = 1, Paused = 2 }
-
 /// <summary>Processus d'un moteur lancé ; remplaçable dans les scénarios.</summary>
 internal interface IEngineProcess : IDisposable
 {
@@ -95,7 +91,7 @@ internal sealed class SystemEngineProcess(Process process) : IEngineProcess
     public void Dispose() => process.Dispose();
 }
 
-public sealed partial class EngineSession : IDisposable
+public sealed partial class EngineSession : ILauncherSession
 {
     private readonly HostUserData _data;
     private readonly EngineLaunchSettings _settings;
@@ -130,6 +126,9 @@ public sealed partial class EngineSession : IDisposable
 
     public string? Error { get; private set; }
 
+    /// <summary>Rejeu choisi sur la page Partie ; nul ou vide = partie normale. Vérifié au lancement par <see cref="HostReplays.TryPrepare"/>.</summary>
+    public string? ReplayPath { get; set; }
+
     public bool Launch()
     {
         Error = null;
@@ -142,8 +141,20 @@ public sealed partial class EngineSession : IDisposable
         try
         {
             _data.Flush();
+            SessionRequest request = _data.Options.BuildRequest();
+            if (ReplayPath is { Length: > 0 } replay)
+            {
+                // Verdict à la création : un refus reste sur la page Partie, sans requête écrite ni processus démarré.
+                if (!HostReplays.TryPrepare(new DirectoryHostContent(_settings.ContentDirectory, Directory, _settings.Engine), replay, replay,
+                        out _, out string verdict))
+                {
+                    Error = verdict;
+                    return false;
+                }
+                request = request with { ReplayPath = replay };
+            }
             string sessionPath = Path.Combine(Directory, SessionRequest.FileName);
-            _data.Options.BuildRequest().Save(sessionPath);
+            request.Save(sessionPath);
             (string file, string arguments) = StartLink(sessionPath);
             try { _process = _start(file, arguments); }
             catch { EndLink(); throw; }

@@ -7,19 +7,6 @@ using RacingGame.Physics.Track;
 
 namespace RacingGame.Session;
 
-/// <summary>One authoritative state and stage result from a single attempt and tick.</summary>
-public readonly record struct PublishedStep(
-    long Attempt, long Tick, double SimulationTimeSeconds, VehicleFrame Vehicle, StageStatus Stage)
-{
-    public PhysicsTelemetry? Telemetry { get; init; }
-    /// <summary>Opponent cars at this step, indices below <see cref="OpponentCount"/>; the others are zero.</summary>
-    public OpponentStates Opponents { get; init; }
-    public byte OpponentCount { get; init; }
-    public float Throttle01 { get; init; }
-    /// <summary>Steering-wheel angle applied to the solver at this step, in radians (positive to the left).</summary>
-    public float SteeringWheelAngleRad { get; init; }
-}
-
 public enum SimulationAudioEventKind : byte { GearShift, Backfire, Impact }
 public readonly record struct SimulationAudioEvent(long Attempt, long Tick, SimulationAudioEventKind Kind, float Strength);
 

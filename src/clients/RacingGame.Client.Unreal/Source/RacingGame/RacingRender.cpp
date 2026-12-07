@@ -1,3 +1,4 @@
+#include "RacingGameStrict.h"
 #include "RacingRender.h"
 #include "HAL/IConsoleManager.h"
 #include "RHI.h"

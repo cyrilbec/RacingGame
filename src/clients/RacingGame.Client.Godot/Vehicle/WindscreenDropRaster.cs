@@ -1,5 +1,6 @@
+using System.Runtime.InteropServices;
+using RacingGame.Host;
 using Godot;
-using RacingGame.Host.Presentation;
 
 namespace RacingGame.Client.Godot.Vehicle;
 
@@ -17,7 +18,7 @@ internal sealed class WindscreenDropRaster
     private readonly MultiMesh _multiMesh;
     private readonly Image _filmImage;
     private readonly ImageTexture _filmTexture;
-    private readonly float[] _instances, _filmMicrometers;
+    private readonly float[] _instances;
     private readonly byte[] _filmBytes;
     private readonly int _texW, _texH, _cellsX, _cellsY;
     private readonly float _width, _height;
@@ -54,8 +55,7 @@ internal sealed class WindscreenDropRaster
         });
         parent.AddChild(_viewport);
         _instances = new float[capacity * FloatsPerInstance];
-        _filmMicrometers = new float[_cellsX * _cellsY];
-        _filmBytes = new byte[_filmMicrometers.Length * sizeof(float)];
+        _filmBytes = new byte[_cellsX * _cellsY * sizeof(float)];
         _filmImage = Image.CreateFromData(_cellsX, _cellsY, false, Image.Format.Rf, _filmBytes);
         _filmTexture = ImageTexture.CreateFromImage(_filmImage);
     }
@@ -76,25 +76,25 @@ internal sealed class WindscreenDropRaster
         _viewport.RenderTargetUpdateMode = active ? SubViewport.UpdateMode.Always : SubViewport.UpdateMode.Disabled;
     }
 
-    /// <summary>Sends the drops (one MultiMesh buffer) and the film (rows reversed: image row 0 is the top of the glass) for this frame.</summary>
-    internal void Upload(WindscreenDrops drops)
+    /// <summary>Sends the published drops (one MultiMesh buffer) and film (µm, first row at the top of the glass) of this frame.</summary>
+    internal void Upload(IWindscreenBuffer water)
     {
-        int count = Math.Min(drops.Count, _multiMesh.InstanceCount);
-        ReadOnlySpan<float> x = drops.X, y = drops.Y, radius = drops.ContactRadius;
+        ReadOnlySpan<WindscreenDropView> drops = water.Drops;
+        int count = Math.Min(drops.Length, _multiMesh.InstanceCount);
         float pixelsPerMeter = _texW / _width;
         for (int i = 0; i < count; i++)
         {
             int o = i * FloatsPerInstance;
-            float a = radius[i];
+            float a = drops[i].RadiusMeters;
             float s = 2f * a * pixelsPerMeter;
             _instances[o] = s;
             _instances[o + 1] = 0f;
             _instances[o + 2] = 0f;
-            _instances[o + 3] = x[i] * pixelsPerMeter;
+            _instances[o + 3] = drops[i].X * pixelsPerMeter;
             _instances[o + 4] = 0f;
             _instances[o + 5] = s;
             _instances[o + 6] = 0f;
-            _instances[o + 7] = (1f - y[i] / _height) * _texH;
+            _instances[o + 7] = (1f - drops[i].Y / _height) * _texH;
             _instances[o + 8] = 1000f * a;
             _instances[o + 9] = 0f;
             _instances[o + 10] = 0f;
@@ -103,13 +103,7 @@ internal sealed class WindscreenDropRaster
         _multiMesh.VisibleInstanceCount = count;
         RenderingServer.MultimeshSetBuffer(_multiMesh.GetRid(), _instances);
 
-        ReadOnlySpan<float> thickness = drops.Film.Thickness;
-        for (int j = 0; j < _cellsY; j++)
-        {
-            int source = (_cellsY - 1 - j) * _cellsX, target = j * _cellsX;
-            for (int i = 0; i < _cellsX; i++) _filmMicrometers[target + i] = thickness[source + i] * 1e6f;
-        }
-        Buffer.BlockCopy(_filmMicrometers, 0, _filmBytes, 0, _filmBytes.Length);
+        MemoryMarshal.AsBytes(water.FilmMicrometers).CopyTo(_filmBytes);
         _filmImage.SetData(_cellsX, _cellsY, false, Image.Format.Rf, _filmBytes);
         _filmTexture.Update(_filmImage);
     }

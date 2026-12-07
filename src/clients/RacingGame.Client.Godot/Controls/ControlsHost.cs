@@ -6,12 +6,12 @@ namespace RacingGame.Client.Godot.Controls;
 
 /// <summary>
 /// Autoload Godot : transmet à l'hôte la fenêtre (focus), les touches, la souris et la mise à jour des commandes.
-/// Aucune règle ni réglage : l'hôte décide de tout. Les méthodes de vérification (scripts) passent par l'API de <see cref="GameHost"/>.
+/// Aucune règle ni réglage : l'hôte décide de tout. Les méthodes de vérification (scripts) passent par l'API de <see cref="IGameSession"/>.
 /// </summary>
 public partial class ControlsHost : Node
 {
     /// <summary>Partie en cours : touches, focus et souris passent par elle.</summary>
-    internal GameHost? Game { get; set; }
+    internal IGameSession? Game { get; set; }
 
     /// <summary>Vrai quand un panneau d'interface du client a le focus : la souris n'est alors pas transmise (les boutons sont relâchés).</summary>
     internal Func<bool>? PointerBlocked { get; set; }
@@ -50,7 +50,7 @@ public partial class ControlsHost : Node
         else ForwardPointer(host, @event);
     }
 
-    private void ForwardPointer(GameHost host, InputEvent @event)
+    private void ForwardPointer(IGameSession host, InputEvent @event)
     {
         if (PointerBlocked?.Invoke() == true)
         {
@@ -85,32 +85,10 @@ public partial class ControlsHost : Node
     /// <summary>Applies a copy of the active profile under another name, for GDScript checks. Returns an error message or null.</summary>
     public string? DuplicateActiveProfileNamed(string name) => Game?.DuplicateActiveProfileNamed(name);
 
-    /// <summary>Flushes, then reloads the vehicle settings from disk, as after a restart.</summary>
-    public void ReloadVehicleSettings()
-    {
-        Game?.FlushControls();
-        Game?.Settings.ReloadVehicleSettings();
-    }
-
-    /// <summary>Selection sent to the solver, for GDScript checks: -1 (or NaN for the bias) means the vehicle's default.</summary>
-    public global::Godot.Collections.Dictionary DescribeCockpit()
-    {
-        UserSettingsView selection = Game!.Settings.Vehicle;
-        return new()
-        {
-            ["abs"] = selection.AbsLevel ?? -1, ["tc"] = selection.TcLevel ?? -1,
-            ["bias"] = selection.BrakeBiasOffsetPercent ?? float.NaN, ["map"] = selection.EngineMap ?? -1,
-            ["throttle"] = selection.ThrottleLevel ?? -1
-        };
-    }
-
     /// <summary>Applies a cockpit action by its control-action name, for GDScript checks.</summary>
     public string AdjustCockpitNamed(string action) => Game!.AdjustCockpitNamed(action);
 
     /// <summary>Applies a seat action by its control-action name, for GDScript checks.</summary>
     public void AdjustSeatNamed(string action) => Game!.AdjustSeatNamed(action);
 
-    /// <summary>Sets a mirror's turn, for GDScript checks (0 left, 1 right, 2 centre).</summary>
-    public void SetMirrorNamed(int mirror, float yawDegrees, float pitchDegrees) =>
-        Game!.Settings.SetMirror((HostMirror)Math.Clamp(mirror, 0, 2), yawDegrees, pitchDegrees);
 }

@@ -62,11 +62,15 @@ public partial class VehicleView
                 (front ? _specs.FrontWheelRadiusMeters : _specs.WheelRadiusMeters) - centerOfMass.Z, -axleOffset);
         }
         Vector3 shift = _model.Position - _startModelPosition;
-        HoodCameraPosition = _startHoodCamera + shift;
-        RearCameraPosition = _startRearCamera + shift;
         InteriorCameraPosition = _startInteriorCamera is { } interior ? interior + shift : null;
         if (_cabinProbe is not null && _cabinLighting is { } cabin && InteriorCameraPosition is { } eye)
             _cabinProbe.Position = eye + new Vector3(cabin.Center[0], cabin.Center[1], cabin.Center[2]);
+    }
+
+    /// <summary>Rear camera of the interior screen: the host's anchor (from the body bounds), moved with the model as the centre of mass moves.</summary>
+    private void ApplyRearCamera(in BodyAnchorsView anchors)
+    {
+        if (anchors.Valid != 0) RearCameraPosition = new Vector3(anchors.Rear.X, anchors.Rear.Y, anchors.Rear.Z) + _model.Position - _startModelPosition;
     }
 
     /// <summary>Verification API for tools/godot/verify_tire_emissions.gd: wheels with their four emitters.</summary>
@@ -86,17 +90,19 @@ public partial class VehicleView
     /// <summary>Verification API: particles emitted by this wheel since the last reset.</summary>
     public int TireEmissionParticles(int wheel) => _tireEmissions?.EmittedCount(wheel) ?? 0;
 
-    /// <summary>Verification API: presents cumulative counters as one frame would (rubber smoke and dust per wheel, kg; ejection upward; <paramref name="surface"/> is a SurfaceType).</summary>
-    public void PresentTireEmissions(Vector4 rubberSmokeKg, Vector4 soilDustKg, int surface)
+    /// <summary>Verification API: presents one frame as the host publishes it (rubber smoke and soil dust particles to emit per wheel; ejection upward; <paramref name="surface"/> is a SurfaceType).</summary>
+    public void PresentTireEmissions(Vector4 smokeParticles, Vector4 dustParticles, int surface)
     {
         TyresView tyres = default;
+        EffectsView effects = default;
         tyres.Presence = 1 << 7;
         for (int wheel = 0; wheel < 4; wheel++)
-            tyres.Emissions[wheel] = new TireEmissionView
-            {
-                RubberSmokeKg = rubberSmokeKg[wheel], SoilDustKg = soilDustKg[wheel], EjectionVelocity = new NVector3(0f, 2f, 0f), Surface = surface
-            };
-        _tireEmissions?.Advance(in tyres);
+        {
+            tyres.Emissions[wheel] = new TireEmissionView { EjectionVelocity = new NVector3(0f, 2f, 0f), Surface = surface };
+            effects.Spawns[wheel].Smoke = (ushort)smokeParticles[wheel];
+            effects.Spawns[wheel].Dust = (ushort)dustParticles[wheel];
+        }
+        _tireEmissions?.Advance(in tyres, in effects);
     }
 
     /// <summary>Verification API: the reset of a new attempt.</summary>
@@ -202,7 +208,8 @@ public partial class VehicleView
 
     private void PresentRainLight(in DashboardView dashboard, float dt)
     {
-        ApplyRainLight(dashboard.TryGet(DashboardSignalId.RainLight, out float value) && value > 0.5f, dt);
+        int rainLight = (int)DashboardSignalId.RainLight;
+        ApplyRainLight((dashboard.AvailableMask & (1UL << rainLight)) != 0 && dashboard.Values[rainLight] > 0.5f, dt);
     }
 
     /// <summary>Verification only: applies the rain light signal as the solver would, for <paramref name="seconds"/> of presentation time.</summary>

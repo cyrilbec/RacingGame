@@ -8,7 +8,7 @@ public partial class RubberOverlayVerifier : Node3D
 {
     private RubberOverlay _overlay = null!;
     private bool _debrisPresent;
-    private GameHost? _host;
+    private IGameSession? _host;
     private StageInfo _stage = null!;
     private Camera3D _camera = null!;
     private int _expected;
@@ -17,14 +17,14 @@ public partial class RubberOverlayVerifier : Node3D
     {
         _host = WetTrackVerifier.OpenHost("imola_2024", rubberLevel: 1f);
         StageInfo stage = _stage = _host.Info.Stage;
-        AddChild(StageCatalog.LoadVisual(stage.Id));
-        RubberFixture fixture = _host.PaintRubberFixture(offset => (
+        AddChild(StageVisualLoader.Load(stage.Id, _host.Info.StageScene!.VisualModel));
+        RubberFixture fixture = _host.PaintRubberFixture(offset => new RubberSample(
             MathF.Abs(offset) < 2 ? .9f : 0,
             offset > 4 && offset < 7 ? .9f : 0,
             offset < -4 && offset > -7 ? .9f : 0)) ?? throw new InvalidOperationException("No rubber state.");
         _debrisPresent = fixture.HasDebris;
         _expected = stage.OverlayMesh.GetAwaiter().GetResult().Indices.Length / 3;
-        _overlay = new(stage);
+        _overlay = new(stage) { WithoutTick = true };
         _overlay.ShowRubber(fixture.StationCells, fixture.LateralCells, fixture.HalfWidthMeters, fixture.Width, fixture.Height, fixture.Pixels, fixture.Version);
         AddChild(_overlay);
         AddChild(new DirectionalLight3D { RotationDegrees = new(-50, 30, 0) });

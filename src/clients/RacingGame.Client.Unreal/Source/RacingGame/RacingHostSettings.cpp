@@ -1,3 +1,4 @@
+#include "RacingGameStrict.h"
 #include "RacingHostSettings.h"
 #include "Misc/Paths.h"
 

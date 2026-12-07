@@ -2,7 +2,7 @@
 # Contrat : docs/plans/archives/46-unreal-lumiere/contrat-capture.md. Code 1 si echec. Ne lance jamais Godot.
 param(
     [Parameter(Mandatory = $true)][string]$Tag,
-    [ValidateSet('imola_2024', 'sebring')][string]$Stage = 'imola_2024',
+    [ValidateSet('imola_2024', 'sebring', 'long_beach', 'daytona', 'road_atlanta')][string]$Stage = 'imola_2024',
     [ValidateSet('track', 'car')][string]$Views = 'track',
     [ValidateSet('sec', 'couvert', 'pluie', 'gomme', 'humide', 'mouille', 'route', 'tous')][string]$State = 'sec',
     [ValidateSet(0, 1)][int]$RoadDebug = 0,
@@ -33,6 +33,8 @@ param(
     [string]$ListCVars = '',
     # Arguments ajoutes a la ligne de commande du client (ex. -rgparticletest=1).
     [string]$Extra = '',
+    # Rejeu joue pendant la capture (vehicule et circuit du rejeu a donner aussi) : montre la voiture en mouvement.
+    [string]$Replay,
     [string]$Compare
 )
 
@@ -165,6 +167,7 @@ try {
             version = 1; vehicleId = $Vehicle; stageId = $Stage; rubberLevel = $cond.rubberLevel; opponents = $listeAdversaires
             conditions = [ordered]@{ preset = $cond.preset; intensity = $cond.intensity; seed = 0; timeScale = 1; initialWater = $cond.initialWater; tireCompound = $null }
         }
+        if ($Replay) { $requete.replayPath = (Resolve-Path -LiteralPath $Replay).ProviderPath }
         $requete | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $session -Encoding ascii
 
         # Tache de capture (fichier temporaire).

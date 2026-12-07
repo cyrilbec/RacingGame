@@ -1,3 +1,4 @@
+using RacingGame.Client.Godot.Assembly;
 using Godot;
 using RacingGame.Host;
 using RacingGame.Host.Presentation;
@@ -22,24 +23,23 @@ public partial class VehicleView : Node3D
     private float _staticSagMeters;
     private NVector3 _appliedCenterOfMass;
     private Vector3 _startModelPosition;
-    private Vector3 _startHoodCamera;
-    private Vector3 _startRearCamera;
     private VehicleMirrors? _mirrors;
     private VehicleWiper? _wiper;
     private WindscreenRain? _windscreen;
     private VehicleWindowNet? _windowNet;
     private VehicleKeychain? _keychain;
-    private KeychainPendulumSettings? _keychainSettings;
+    private bool _keychainEnabled;
     private string? _keychainModelPath;
     private VisualNodesInfo? _visualNodes;
     private WipersInfo? _wipersConfiguration;
-    private Func<WiperGeometry, WiperRehearsal?>? _wiperRehearsal;
     private bool _centerMirrorIsCamera;
     private (float Yaw, float Pitch) _centerMirrorAim;
     private TireDeformationInfo? _tireDeformationConfiguration;
-    private string? _surfaceManifestPath;
+    private string? _packageDirectory;
     private VehicleTireDeformation? _tireDeformation;
     private TireHostLink? _tireHost;
+    private IGameSession? _session;
+    private Func<NVector3, float, SoftPartsView>? _settleSoftParts;
     private VehicleTireEmissions? _tireEmissions;
     private readonly VehicleDriverMotion _driverMotion = new();
     // Visual effects driven by the presented frame; see IVehicleVisualExtension. The typed fields above keep a handle
@@ -53,7 +53,7 @@ public partial class VehicleView : Node3D
     private OmniLight3D? _backfireLight;
     private float _backfireRemaining;
 
-    private DashboardLightsConfiguration? _dashboardConfiguration;
+    private IReadOnlyList<string> _dashboardLightNodes = [];
     private VehicleDashboardLights? _dashboardLights;
     private DashboardDisplayInfo? _displayConfiguration;
     private DashboardScreenLimits? _displayLimits;
@@ -71,7 +71,6 @@ public partial class VehicleView : Node3D
     private ReflectionProbe? _bodyProbe;
     private Basis _steeringWheelRest = Basis.Identity;
 
-    internal Vector3 HoodCameraPosition { get; private set; }
     /// <summary>Camera at the rear edge of the body, in the vehicle frame; looks backwards for the look-behind command.</summary>
     internal Vector3 RearCameraPosition { get; private set; }
 
@@ -79,10 +78,10 @@ public partial class VehicleView : Node3D
 
     /// <summary>User intensity of the driver's motion (0 off, 1 nominal): scales the head of the interior view and the harness.</summary>
     internal float ViewMotionScale { get; set; } = 1f;
-    /// <summary>Head displacement in the vehicle frame (X right, Y up, Z back), already scaled by <see cref="ViewMotionScale"/> (m).</summary>
-    internal Vector3 HeadOffset => ToGodot(_driverMotion.HeadOffsetMeters * ViewMotionScale);
-    /// <summary>Head pitch (positive looks down), yaw and roll (positive leans left), scaled by <see cref="ViewMotionScale"/> (rad).</summary>
-    internal Vector3 HeadAngles => ToGodot(_driverMotion.HeadAnglesRad * ViewMotionScale);
+    /// <summary>Head displacement in the vehicle frame (X right, Y up, Z back), already scaled by the user's intensity, published by the host (m).</summary>
+    internal Vector3 HeadOffset => ToGodot(_driverMotion.HeadOffsetMeters);
+    /// <summary>Head pitch (positive looks down), yaw and roll (positive leans left), scaled by the user's intensity, published by the host (rad).</summary>
+    internal Vector3 HeadAngles => ToGodot(_driverMotion.HeadAnglesRad);
 
     private static Vector3 ToGodot(NVector3 v) => new(v.X, v.Y, v.Z);
     private static NVector3 ToNumerics(Vector3 v) => new(v.X, v.Y, v.Z);
@@ -126,31 +125,37 @@ public partial class VehicleView : Node3D
     }
 
     /// <summary>
-    /// Applies <c>visual.nodes</c>, <c>visual.centerMirrorMode</c> and <c>visual.keychain</c> of vehicle.json (the plush is off unless the section names a model);
+    /// Applies <c>visual.nodes</c>, <c>visual.centerMirrorMode</c> and <c>visual.keychain</c> of the published vehicle info (the plush is off unless the section names a model);
     /// <paramref name="packageDirectory"/> is the res:// folder of the package. Call before <see cref="SetModel"/>.
     /// </summary>
     /// <summary>Link to the host for the tire deformation (measured geometry, shape imposed by the verification tools). Call before <see cref="SetModel"/>.</summary>
     internal void ConfigureTireHost(TireHostLink? host) => _tireHost = host;
 
-    internal void ConfigureVisual(VehicleVisualInfo visual, string packageDirectory, Func<WiperGeometry, WiperRehearsal?>? wiperRehearsal = null)
+    /// <summary>Host command that settles the driver's body for the verification tools (<c>IGameSession.SettleSoftParts</c>).</summary>
+    internal void ConfigureSoftParts(Func<NVector3, float, SoftPartsView>? settle) => _settleSoftParts = settle;
+
+    /// <summary>
+    /// Host of the player's car: rehearsals of the verification tools (dashboard, wipers) and published windscreen water. Absent for an
+    /// opponent. Call before <see cref="SetModel"/>.
+    /// </summary>
+    internal void ConfigureSession(IGameSession session) => _session = session;
+
+    /// <summary>The glass measured on the model, for <c>IHostCommands.SetWindscreen</c>; null without a windshield.</summary>
+    internal WindscreenFrame? WindscreenFrame => _windscreen?.Frame;
+
+    internal void ConfigureVisual(VehicleVisualInfo visual, string packageDirectory)
     {
         _visualNodes = visual.Nodes;
-        _surfaceManifestPath = packageDirectory.PathJoin("vehicle.json");
+        _packageDirectory = packageDirectory;
         _wipersConfiguration = visual.Wipers;
-        _wiperRehearsal = wiperRehearsal;
+        _dashboardLightNodes = visual.DashboardLightNodes;
         _rainLightConfiguration = visual.RainLight;
         _cabinLighting = visual.CabinLighting;
         _centerMirrorIsCamera = visual.CenterMirror.IsCamera;
         _centerMirrorAim = (visual.CenterMirror.YawDegrees, visual.CenterMirror.PitchDegrees);
         _tireDeformationConfiguration = visual.TireDeformation;
         KeychainInfo? keychain = visual.Keychain;
-        _keychainSettings = keychain is null ? null : new KeychainPendulumSettings
-        {
-            LengthMeters = keychain.LengthMeters, MassKg = keychain.MassKg, DampingNsPerM = keychain.DampingNsPerM,
-            StringRestitution = keychain.StringRestitution, TwistPeriodSeconds = keychain.TwistPeriodSeconds,
-            TwistDampingRatio = keychain.TwistDampingRatio, ContactStiffnessNPerM = keychain.ContactStiffnessNPerM,
-            ContactDampingNsPerM = keychain.ContactDampingNsPerM
-        };
+        _keychainEnabled = keychain is not null;
         _keychainModelPath = keychain is null ? null : packageDirectory.PathJoin(keychain.Model);
     }
 
@@ -197,7 +202,7 @@ public partial class VehicleView : Node3D
         ConfigureRainLight();
         try
         {
-            _dashboardLights = VehicleDashboardLights.Create(_model, _dashboardConfiguration);
+            _dashboardLights = VehicleDashboardLights.Create(_model, _dashboardLightNodes);
             if (_dashboardLights is { MissingNodes.Count: > 0 } lights)
                 GD.PushWarning($"Dashboard LED nodes not found in the model: {string.Join(", ", lights.MissingNodes)}");
         }
@@ -242,35 +247,36 @@ public partial class VehicleView : Node3D
             BuildWheel(2, false, -1f),
             BuildWheel(3, false, 1f)
         ];
-        HoodCameraPosition = CalculateHoodCameraPosition();
-        RearCameraPosition = CalculateRearCameraPosition();
+        BodyBounds = MeasureBodyBounds();
         _mirrors = VehicleMirrors.Create(_model, _visualNodes?.CenterMirror, _visualNodes?.SideMirrors, _centerMirrorIsCamera, _visualNodes?.RearCameraScreen);
         if (_mirrors is not null)
         {
             ApplyMirrorAdjustments();
             AddChild(_mirrors);
         }
-        _wiper = Register(VehicleWiper.Create(_model, _wipersConfiguration, _wiperRehearsal));
-        _windscreen = Register(WindscreenRain.Create(_model, _visualNodes?.Windshield, _wiper));
+        _wiper = Register(VehicleWiper.Create(_model, _wipersConfiguration));
+        _windscreen = Register(WindscreenRain.Create(_model, _visualNodes?.Windshield, _wiper, () => _session?.Buffers.Windscreen));
         _driverMotion.Harness = VehicleHarness.Create(_model, _visualNodes?.Harness);
         _windowNet = Register(VehicleWindowNet.Create(_model, _visualNodes?.WindowNet));
-        CreateKeychain();
+        BuildKeychain();
         Register(VehicleDamageVisualizer.Create(_model, _info.Visual.DamageZoneNames));
-        if (_surfaceManifestPath is not null && VehiclePackageLoader.ReadSurfaceSettings(_surfaceManifestPath) is var (surfaceRoles, surfacePaint))
+        if (_packageDirectory is not null && VehiclePackageLoader.SurfaceSettings(_info.Scene) is var (surfaceRoles, surfacePaint))
         {
             VehicleSurfaceMaterials? surfaceMaterials = Register(VehicleSurfaceMaterials.Create(_model, surfaceRoles, surfacePaint,
-                VehiclePackageLoader.LoadAo(_surfaceManifestPath), [_wheels[0].Hub, _wheels[1].Hub, _wheels[2].Hub, _wheels[3].Hub],
+                VehiclePackageLoader.LoadAo(_packageDirectory), [_wheels[0].Hub, _wheels[1].Hub, _wheels[2].Hub, _wheels[3].Hub],
                 (_specs.FrontWheelRadiusMeters + _specs.WheelRadiusMeters) * 0.5f, _visualNodes?.Windshield));
             _surfaceMaterials = surfaceMaterials;
             _surfaceState = Register(surfaceMaterials is null ? null : new VehicleSurfaceState(surfaceMaterials, WaterFilm.Create(this)));
         }
         ReportDisabledFeatures();
-        InteriorCameraPosition = _driverEye is null ? null : GlobalTransform.AffineInverse() * _driverEye.GlobalPosition;
+        // Œil du pilote : position du repère de la description du cœur (VehicleInfo.Scene), dans le repère du modèle puis du véhicule ;
+        // le nœud DriverEye ne sert plus qu'au contrôle de présence.
+        InteriorCameraPosition = _driverEye is null ? null : _info.Scene is { } scene
+            ? _model.Transform * CoordinateConverter.ToGodotPosition(scene.DriverEyeMeters)
+            : GlobalTransform.AffineInverse() * _driverEye.GlobalPosition;
         if (_steeringWheel is not null) _steeringWheelRest = _steeringWheel.Basis;
         _appliedCenterOfMass = _specs.CenterOfMassFromAxleMidpointMeters;
         _startModelPosition = _model.Position;
-        _startHoodCamera = HoodCameraPosition;
-        _startRearCamera = RearCameraPosition;
         _startInteriorCamera = InteriorCameraPosition;
         // The body probe first: it puts every piece on the player's layer, to which the cabin probe adds its own layer.
         CreateReflectionProbe();
@@ -288,7 +294,6 @@ public partial class VehicleView : Node3D
     {
         _backfireRemaining = 0f;
         for (int i = 0; i < _extensions.Count; i++) _extensions[i].Reset();
-        _dashboardLights?.Reset();
         if (_steeringWheel is not null) _steeringWheel.Basis = _steeringWheelRest;
         foreach (WheelView wheel in _wheels)
         {
@@ -297,40 +302,25 @@ public partial class VehicleView : Node3D
         }
     }
 
-    private Vector3 CalculateHoodCameraPosition()
+    /// <summary>Boîte englobante des maillages visibles dans le repère de la voiture, ISO en mètres ; sans maillage : hauteur négative, l'hôte retient le plancher.</summary>
+    internal (NVector3 Min, NVector3 Max) BodyBounds { get; private set; }
+
+    private (NVector3 Min, NVector3 Max) MeasureBodyBounds()
     {
-        // Place the camera just behind the front axle. Use the fitted body height so
-        // low sports cars and tall SUVs can share the same framing.
-        float height = _model.Position.Y + 2.75f * _specs.WheelRadiusMeters;
+        NVector3 min = new(float.MaxValue), max = new(float.MinValue);
         Transform3D worldToCar = GlobalTransform.AffineInverse();
         foreach (Node node in _model.FindChildren("*", nameof(MeshInstance3D), owned: false).Prepend(_model))
         {
-            if (node is MeshInstance3D { Mesh: not null } mesh && mesh.IsVisibleInTree())
+            if (node is not MeshInstance3D { Mesh: not null } mesh || !mesh.IsVisibleInTree()) continue;
+            Aabb bounds = (worldToCar * mesh.GlobalTransform) * mesh.GetAabb();
+            for (int corner = 0; corner < 8; corner++)
             {
-                Aabb bounds = (worldToCar * mesh.GlobalTransform) * mesh.GetAabb();
-                height = MathF.Max(height, bounds.End.Y - 0.10f);
+                NVector3 iso = CoordinateConverter.ToIsoPosition(bounds.GetEndpoint(corner));
+                min = NVector3.Min(min, iso);
+                max = NVector3.Max(max, iso);
             }
         }
-
-        return new Vector3(_specs.CenterOfMassLateralOffsetMeters, height,
-            -_specs.FrontAxleOffsetMeters + 0.12f * _specs.WheelbaseMeters);
-    }
-
-    private Vector3 CalculateRearCameraPosition()
-    {
-        // Just behind the rearmost point of the body (wing included), at roof height.
-        float top = _model.Position.Y + 2.75f * _specs.WheelRadiusMeters, rear = 0f;
-        Transform3D worldToCar = GlobalTransform.AffineInverse();
-        foreach (Node node in _model.FindChildren("*", nameof(MeshInstance3D), owned: false).Prepend(_model))
-        {
-            if (node is MeshInstance3D { Mesh: not null } mesh && mesh.IsVisibleInTree())
-            {
-                Aabb bounds = (worldToCar * mesh.GlobalTransform) * mesh.GetAabb();
-                top = MathF.Max(top, bounds.End.Y);
-                rear = MathF.Max(rear, bounds.End.Z);
-            }
-        }
-        return new Vector3(_specs.CenterOfMassLateralOffsetMeters, top - 0.15f, rear + 0.05f);
+        return min.X > max.X ? (NVector3.Zero, new NVector3(0f, 0f, -1000f)) : (min, max);
     }
 
     /// <summary>
@@ -359,6 +349,7 @@ public partial class VehicleView : Node3D
                 float.IsFinite(steeringWheelAngleRad) ? steeringWheelAngleRad : 0f);
         ref readonly DynamicsView dynamics = ref view.Dynamics;
         ApplyCenterOfMass(dynamics.CenterOfMassFromAxleMidpoint);
+        ApplyRearCamera(in view.BodyAnchors);
 
         float dt = (float)Math.Clamp(delta, 0.0, 0.1);
         if (dynamics.BackfireActive != 0 && dynamics.EngineRpm > _specs.EngineIdleRpm + 500f)
@@ -379,8 +370,13 @@ public partial class VehicleView : Node3D
         {
             ref readonly RacingGame.Host.WheelView published = ref view.Wheels[i];
             UpdateWheel(_wheels[i], published.SuspensionMeters, published.SteerRadians, published.CamberRad, published.AngularSpeedRadPerSec, spinDt);
+            // With a SuspensionHub the host publishes the wheel centre in the world (multi-link kinematics): it replaces rest pose + compression.
+            if (view.Dynamics.Hub.Present != 0)
+                _wheels[i].Hub.GlobalPosition = new Vector3(published.Hub.Position.X, published.Hub.Position.Y, published.Hub.Position.Z);
         }
         // After the Hub/Steering/Spin nodes are up to date: the tire deformation follows the wheel frame, not the spin.
+        ViewMotionScale = view.View.ViewMotionPercent / 100f;
+        PresentMirrorSettings(in view.View.Mirrors);
         VehiclePresentContext context = new(in view, dt, ViewMotionScale);
         for (int i = 0; i < _extensions.Count; i++) _extensions[i].Present(in context);
     }

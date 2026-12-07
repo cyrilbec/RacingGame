@@ -1,3 +1,4 @@
+#include "RacingGameStrict.h"
 #include "RacingCarPawn.h"
 #include "RacingCarDamage.h"
 #include "RacingCarModel.h"
@@ -6,7 +7,7 @@
 #include "RacingHostSettings.h"
 #include "RacingKeyboard.h"
 #include "RacingMirrors.h"
-#include "RacingTscn.h"
+#include "RacingVehicleScene.h"
 #include "Camera/CameraComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/Engine.h"
@@ -41,30 +42,24 @@ namespace
 	}
 	bool IsFinite(float V) { return FMath::IsFinite(V); }
 
+	/** Vue intérieure réellement affichée (comme ChaseCamera.ShowsInterior, Godot) : les plans de rejeu TV et poursuite (replay_shot 1 et 2) l'excluent. */
+	bool ShowsInterior(const rg_camera_view& Camera) { return Camera.free_active == 0 && Camera.view_index == 2 && (Camera.replay_shot == 0 || Camera.replay_shot == 3); }
 	rg_vec3 ToIso(const FVector& BodyCm) { return rg_vec3{ float(BodyCm.X / 100.0), float(-BodyCm.Y / 100.0), float(BodyCm.Z / 100.0) }; }
-
-	/** model.tscn du véhicule sous la racine de contenu. */
-	FString ModelScenePath(const rg_vehicle_info& Vehicle, const FString& VehicleId)
-	{
-		const FString ContentRoot = URacingHostSettings::ResolveProjectPath(GetDefault<URacingHostSettings>()->ContentRoot);
-		const FString ModelFile = UTF8_TO_TCHAR(Vehicle.model && *Vehicle.model ? Vehicle.model : "model.tscn");
-		return FPaths::IsRelative(ModelFile) ? FPaths::Combine(ContentRoot, TEXT("vehicles"), VehicleId, ModelFile) : ModelFile;
-	}
 
 	/**
 	 * Repère de VehicleModelNormalizer.gd (GLB mis à l'échelle de la longueur documentée, centré, point le plus bas au sol) d'après
-	 * la boîte de tous les maillages dans le repère du modèle importé. Faux si model.tscn ou la boîte manque.
+	 * la boîte de tous les maillages dans le repère du modèle importé et les dimensions cibles de la description. Faux si la boîte manque.
 	 */
-	bool ReadNormalizedScene(const FString& TscnPath, const FBox& AllBox, RacingTscn::FScene& Scene, double& Factor, FVector& Origin)
+	bool ReadNormalizedScene(const RacingVehicleScene::FScene& Scene, const FBox& AllBox, double& Factor, FVector& Origin)
 	{
-		if (!AllBox.IsValid || !(AllBox.GetSize().X > 1.0) || !RacingTscn::Read(TscnPath, Scene)) return false;
+		if (!AllBox.IsValid || !(AllBox.GetSize().X > 1.0) || !(Scene.Dimensions.Z > 0.0)) return false;
 		Factor = Scene.Dimensions.Z * 100.0 / AllBox.GetSize().X;
 		Origin = FVector(AllBox.GetCenter().X, AllBox.GetCenter().Y, AllBox.Min.Z);
 		return true;
 	}
 }
 
-bool ARacingCarPawn::ReadWiperGeometry(const rg_vehicle_info& Vehicle, const rg_vehicle_visual_info& Visual, rg_wiper_geometry& Out)
+bool ARacingCarPawn::ReadWiperGeometry(const rg_vehicle_info& Vehicle, const rg_vehicle_visual_info& Visual, const RacingVehicleScene::FScene& Scene, rg_wiper_geometry& Out)
 {
 	if (Visual.wiper_count <= 0) return false;
 	FNodeMap Nodes;
@@ -77,13 +72,11 @@ bool ARacingCarPawn::ReadWiperGeometry(const rg_vehicle_info& Vehicle, const rg_
 		FBox Box;
 		if (MeshBox(Nodes[Key(Name)], Box)) AllBox += Box.TransformBy(ModelTransform(Nodes, Name));
 	}
-	RacingTscn::FScene Scene;
 	double Factor = 0.0;
 	FVector Origin;
-	const FString TscnPath = ModelScenePath(Vehicle, VehicleId);
-	if (!ReadNormalizedScene(TscnPath, AllBox, Scene, Factor, Origin))
+	if (!ReadNormalizedScene(Scene, AllBox, Factor, Origin))
 	{
-		UE_LOG(LogRacingHost, Warning, TEXT("visual.wipers : model.tscn illisible ou sans dimensions : %s (aucun balai)"), *TscnPath);
+		UE_LOG(LogRacingHost, Warning, TEXT("visual.wipers : description sans dimensions ou sans maillage : %s (aucun balai)"), *VehicleId);
 		return false;
 	}
 	return FRacingCarWipers::ReadGeometry(Visual, Scene, Factor, Origin, [&Nodes](const FString& Name, FTransform& Node)
@@ -270,7 +263,7 @@ bool ARacingCarPawn::BuildCar(const rg_session_info& Session)
 		return Component;
 	};
 	for (const FString& Name : Order) Create(Name);
-	// Pièces d'habitacle (visual.nodes.cabin) : chemins de model.tscn, nœuds de nodes.json nommés par le dernier segment.
+	// Pièces d'habitacle (visual.nodes.cabin) : chemins de la scène du modèle, nœuds de nodes.json nommés par le dernier segment.
 	const rg_vehicle_visual_info* VisualInfo = HostSubsystem ? HostSubsystem->GetVehicleVisual(0) : nullptr;
 	TSet<const USceneComponent*> CabinRoots;
 	int32 CabinMissing = 0;
@@ -312,7 +305,7 @@ bool ARacingCarPawn::BuildCar(const rg_session_info& Session)
 		if (!CenterMirrorNode) UE_LOG(LogRacingHost, Warning, TEXT("RG_CAR retroviseur central : noeud '%s' absent de nodes.json"), *Path);
 	}
 	WaterFilm.Create(this);
-	SteeringWheelNode = nullptr;   // créé après la lecture de model.tscn
+	SteeringWheelNode = nullptr;   // créé après la lecture de la scène du modèle
 	SteeringWheelRest = FQuat::Identity;
 	if (VisualInfo)
 	{
@@ -353,14 +346,13 @@ bool ARacingCarPawn::BuildCar(const rg_session_info& Session)
 		AllBox += Box;
 		if (!UnderWheel(Name)) BodyBoxModelCm += Box;
 	}
-	// Marqueurs de model.tscn : repère de VehicleModelNormalizer.gd (GLB mis à l'échelle de la longueur documentée, centré,
+	// Marqueurs de la scène du modèle : repère de VehicleModelNormalizer.gd (GLB mis à l'échelle de la longueur documentée, centré,
 	// point le plus bas au sol), ramené au repère du modèle importé : p = (-z, x, y) * 100 / facteur + (centre x, centre y, bas).
 	bHasEye = false;
-	const FString TscnPath = ModelScenePath(Vehicle, VehicleId);
-	RacingTscn::FScene Tscn;
+	RacingVehicleScene::FScene Tscn;
 	double Factor = 0.0;
 	FVector Origin;
-	if (ReadNormalizedScene(TscnPath, AllBox, Tscn, Factor, Origin))
+	if (HostSubsystem && HostSubsystem->DescribeVehicle(VehicleId, Tscn) && ReadNormalizedScene(Tscn, AllBox, Factor, Origin))
 	{
 		auto ToModel = [&](const FVector& Q) { return FVector(-Q.Z, Q.X, Q.Y) * (100.0 / Factor) + Origin; };
 		if (Vehicle.steering_wheel && *Vehicle.steering_wheel)
@@ -370,7 +362,7 @@ bool ARacingCarPawn::BuildCar(const rg_session_info& Session)
 			int32 Slash = INDEX_NONE;
 			if (Leaf.FindLastChar(TEXT('/'), Slash)) Leaf.RightChopInline(Slash + 1);
 			const auto Found = Nodes.find(Key(Leaf));
-			const RacingTscn::FXform* Pivot = Tscn.Nodes.Find(PivotName);
+			const RacingVehicleScene::FXform* Pivot = Tscn.Nodes.Find(PivotName);
 			if (!Leaf.IsEmpty() && Found != Nodes.end() && Found->second.Component && Pivot && Pivot->bPlaced)
 				AttachSteeringWheel(*Found->second.Component, *Pivot, ToModel(Pivot->O));
 			else UE_LOG(LogRacingHost, Warning, TEXT("RG_CAR volant : groupe '%s' ou pivot '%s' introuvable"), *Tscn.SteeringWheelGroup, *PivotName);
@@ -390,23 +382,36 @@ bool ARacingCarPawn::BuildCar(const rg_session_info& Session)
 			const auto Found = Nodes.find(Key(Name));
 			return Found == Nodes.end() ? nullptr : Found->second.Component;
 		});
+		CreateTiresAndKeychain(Tscn, VehicleId, Factor, Origin, [&Nodes](const FString& Name) -> USceneComponent*
+		{
+			const auto Found = Nodes.find(Key(Name));
+			return Found == Nodes.end() ? nullptr : Found->second.Component;
+		});
 		if (const FVector* Eye = Tscn.Position(TEXT("DriverEye")))
 		{
 			EyeModelCm = ToModel(*Eye);
 			bHasEye = true;
 		}
-		// Contrôle du repère : pivots de roue de model.tscn contre les nœuds de roue importés.
+		if (const FVector* Plush = Tscn.Position(TEXT("Keychain")))
+		{
+			MeasureKeychainContacts(VisualInfo, Factor, Origin, ToModel(*Plush), [&Nodes](const FString& Name) -> USceneComponent*
+			{
+				const auto Found = Nodes.find(Key(Name));
+				return Found == Nodes.end() ? nullptr : Found->second.Component;
+			});
+		}
+		// Contrôle du repère : pivots de roue de la scène du modèle contre les nœuds de roue importés.
 		static const TCHAR* PivotNames[4] = { TEXT("WheelFrontLeft"), TEXT("WheelFrontRight"), TEXT("WheelRearLeft"), TEXT("WheelRearRight") };
 		double WheelGapCm = -1.0;
 		for (int32 i = 0; i < 4; ++i)
 			if (const FVector* Pivot = Tscn.Position(PivotNames[i]))
 				WheelGapCm = FMath::Max(WheelGapCm, FVector::Dist(ToModel(*Pivot), ModelTransform(Nodes, WheelNames[i]).GetLocation()));
-		UE_LOG(LogRacingHost, Log, TEXT("RG_ANCHORS model.tscn facteur=%.4f oeil=%s ecart_roues_cm=%.1f (%s)"), Factor,
-			bHasEye ? *EyeModelCm.ToString() : TEXT("absent"), WheelGapCm, *TscnPath);
+		UE_LOG(LogRacingHost, Log, TEXT("RG_ANCHORS description facteur=%.4f oeil=%s ecart_roues_cm=%.1f (%s)"), Factor,
+			bHasEye ? *EyeModelCm.ToString() : TEXT("absent"), WheelGapCm, *VehicleId);
 	}
 	else
 	{
-		UE_LOG(LogRacingHost, Warning, TEXT("RG_ANCHORS model.tscn illisible ou sans dimensions : %s (pas de vue interieure)"), *TscnPath);
+		UE_LOG(LogRacingHost, Warning, TEXT("RG_ANCHORS description illisible ou sans dimensions : %s (pas de vue interieure)"), *VehicleId);
 	}
 	// Rétroviseurs de portière (rg_vehicle_visual_info.side_mirrors) : centre de la boîte, gauche = y négatif ; les deux ou aucun.
 	bHasMirrors = false;
@@ -428,6 +433,13 @@ bool ARacingCarPawn::BuildCar(const rg_session_info& Session)
 		bHasMirrors = bLeft && bRight;
 	}
 
+	// Pose du modèle au centre de masse du véhicule, repère des ancres publiées (rg_frame_view.body_anchors).
+	if (const rg_vehicle_visual_info* Visual = HostSubsystem ? HostSubsystem->GetVehicleVisual(0) : nullptr)
+		AnchorModelCm = FVector(
+			(Vehicle.front_axle_offset_m + Vehicle.rear_axle_offset_m) * 50.0 - ModelAxleMidpointCm.X * ModelScale.X,
+			Visual->cg_lateral_offset_m * 100.0 - ModelAxleMidpointCm.Y * ModelScale.Y,
+			-(Visual->cg_height_m - Visual->static_sag_m) * 100.0);
+
 	bBuilt = true;
 	ApplyLayout(FVector::ZeroVector);
 	bLayoutApplied = false;   // refait à la première image (centre de masse publié)
@@ -436,7 +448,7 @@ bool ARacingCarPawn::BuildCar(const rg_session_info& Session)
 	return true;
 }
 
-void ARacingCarPawn::AttachSteeringWheel(USceneComponent& Group, const RacingTscn::FXform& Pivot, const FVector& PivotModelCm)
+void ARacingCarPawn::AttachSteeringWheel(USceneComponent& Group, const RacingVehicleScene::FXform& Pivot, const FVector& PivotModelCm)
 {
 	auto InModel = [this](const USceneComponent* Component)
 	{
@@ -444,12 +456,12 @@ void ARacingCarPawn::AttachSteeringWheel(USceneComponent& Group, const RacingTsc
 		for (const USceneComponent* C = Component; C && C != Model; C = C->GetAttachParent()) Result = Result * C->GetRelativeTransform();
 		return Result;
 	};
-	// Pivot de model.tscn dans le repère du modèle : X = colonne (-Z Godot, vers l'avant), Z = Y Godot.
+	// Pivot de la scène du modèle dans le repère du modèle : X = colonne (-Z Godot, vers l'avant), Z = Y Godot.
 	auto Axis = [](const FVector& G) { return FVector(-G.Z, G.X, G.Y); };
 	const FQuat Rotation = FRotationMatrix::MakeFromXZ(-Axis(Pivot.Z), Axis(Pivot.Y)).ToQuat();
 
 	// VehicleModelNormalizer.gd (_attach_steering_wheel) : pivot recentré sur la boîte des maillages du groupe, perpendiculairement
-	// à la colonne ; sa position le long de la colonne reste celle de model.tscn.
+	// à la colonne ; sa position le long de la colonne reste celle de la scène du modèle.
 	TArray<USceneComponent*> Parts;
 	Group.GetChildrenComponents(true, Parts);
 	Parts.Add(&Group);
@@ -591,6 +603,72 @@ void ARacingCarPawn::CreateWindscreen(const rg_vehicle_visual_info* Visual, doub
 		UE_LOG(LogRacingHost, Warning, TEXT("RG_WINDSCREEN noeud '%s' sans maillage exploitable"), *Path);
 }
 
+void ARacingCarPawn::MeasureKeychainContacts(const rg_vehicle_visual_info* Visual, double Factor, const FVector& OriginCm, const FVector& PivotModelCm,
+	TFunctionRef<USceneComponent*(const FString&)> FindNode)
+{
+	bKeychainBox = bKeychainGlass = bKeychainContactsDirty = false;
+	if (!Visual || !Model) return;
+	// Modele Unreal (cm, X avant, Y droite, Z haut) vers les axes du modele de Godot (+X droite, +Y haut, +Z arriere, m), inverse de ToModel.
+	const FTransform ModelInverse = Model->GetComponentTransform().Inverse();
+	const double ToMeters = Factor / 100.0;
+	auto ToGodotAxes = [&](const FVector& ModelCm) { const FVector D = ModelCm - OriginCm; return FVector(D.Y, D.Z, -D.X) * ToMeters; };
+	const FVector Pivot = ToGodotAxes(PivotModelCm);
+	// Boite, dans les axes de Godot, des maillages sous un noeud.
+	auto BoundsUnder = [&](USceneComponent* Root, FVector& OutMin, FVector& OutMax) -> bool
+	{
+		if (!Root) return false;
+		TArray<USceneComponent*> Parts;
+		Root->GetChildrenComponents(true, Parts);
+		Parts.Add(Root);
+		bool bAny = false;
+		OutMin = FVector(MAX_dbl); OutMax = FVector(-MAX_dbl);
+		for (const USceneComponent* Part : Parts)
+		{
+			const UMeshComponent* Mesh = Cast<UMeshComponent>(Part);
+			if (!Mesh) continue;
+			const FBox World = Mesh->Bounds.GetBox();
+			for (int32 Corner = 0; Corner < 8; ++Corner)
+			{
+				const FVector WorldCorner((Corner & 1) ? World.Max.X : World.Min.X, (Corner & 2) ? World.Max.Y : World.Min.Y, (Corner & 4) ? World.Max.Z : World.Min.Z);
+				const FVector G = ToGodotAxes(ModelInverse.TransformPosition(WorldCorner));
+				OutMin = OutMin.ComponentMin(G); OutMax = OutMax.ComponentMax(G);
+				bAny = true;
+			}
+		}
+		return bAny;
+	};
+	auto LastSegment = [](const char* Declared) -> FString
+	{
+		if (!Declared || !*Declared) return FString();
+		FString Path = UTF8_TO_TCHAR(Declared);
+		int32 Slash = INDEX_NONE;
+		if (Path.FindLastChar(TEXT('/'), Slash)) Path.RightChopInline(Slash + 1);
+		return Path;
+	};
+	FVector Min, Max;
+	if (const FString Mirror = LastSegment(Visual->center_mirror); !Mirror.IsEmpty() && BoundsUnder(FindNode(Mirror), Min, Max))
+	{
+		const FVector A = Min - Pivot, B = Max - Pivot;
+		KeychainBoxMin[0] = A.X; KeychainBoxMin[1] = A.Y; KeychainBoxMin[2] = A.Z;
+		KeychainBoxMax[0] = B.X; KeychainBoxMax[1] = B.Y; KeychainBoxMax[2] = B.Z;
+		bKeychainBox = true;
+	}
+	if (const FString Glass = LastSegment(Visual->windshield); !Glass.IsEmpty() && BoundsUnder(FindNode(Glass), Min, Max))
+	{
+		// La vitre monte de son bord avant bas a son bord arriere haut : l'habitacle est dessous et derriere cette diagonale (comme Godot).
+		const FVector Size = Max - Min;
+		if (Size.Y > 1e-3 && Size.Z > 1e-3)
+		{
+			const FVector Normal = FVector(0.0, -Size.Z, Size.Y).GetSafeNormal();
+			const FVector Point = (Min + Max) * 0.5 - Pivot;
+			KeychainGlassPoint[0] = Point.X; KeychainGlassPoint[1] = Point.Y; KeychainGlassPoint[2] = Point.Z;
+			KeychainGlassNormal[0] = Normal.X; KeychainGlassNormal[1] = Normal.Y; KeychainGlassNormal[2] = Normal.Z;
+			bKeychainGlass = true;
+		}
+	}
+	bKeychainContactsDirty = true;
+}
+
 void ARacingCarPawn::CreateSoftParts(const rg_vehicle_visual_info* Visual, double Factor, TFunctionRef<USceneComponent*(const FString&)> FindNode)
 {
 	SoftParts = FRacingCarSoftParts();
@@ -605,6 +683,32 @@ void ARacingCarPawn::CreateSoftParts(const rg_vehicle_visual_info* Visual, doubl
 		USceneComponent* Root = FindNode(Path);
 		if (!Root) UE_LOG(LogRacingHost, Warning, TEXT("RG_CAR %s : noeud '%s' absent de nodes.json"), bNet ? TEXT("filet") : TEXT("harnais"), *Path);
 		SoftParts.Create(this, Root, bNet, Factor, BodyMaterials, CabinMaterials);
+	}
+}
+
+void ARacingCarPawn::CreateTiresAndKeychain(const RacingVehicleScene::FScene& Scene, const FString& VehicleId, double Factor, const FVector& Origin,
+	TFunctionRef<USceneComponent*(const FString&)> FindNode)
+{
+	Tires = FRacingCarTires();
+	Keychain = FRacingCarKeychain();
+	bTireGeometrySent = false;
+	if (Scene.bTireDeformation)
+	{
+		for (int32 i = 0; i < 4; ++i)
+		{
+			FString Path = Scene.TireMeshes[i];
+			int32 Slash = INDEX_NONE;
+			if (Path.FindLastChar(TEXT('/'), Slash)) Path.RightChopInline(Slash + 1);
+			USceneComponent* Node = Path.IsEmpty() ? nullptr : FindNode(Path);
+			if (!Node) { UE_LOG(LogRacingHost, Warning, TEXT("RG_CAR pneu %d : noeud '%s' absent de nodes.json, pneu non deforme"), i, *Path); }
+			else Tires.Create(this, i, Node);
+		}
+	}
+	FVector Pivot;
+	if (Scene.bKeychain && !Scene.KeychainModel.IsEmpty())
+	{
+		if (!Scene.KeychainPivot(Pivot)) { UE_LOG(LogRacingHost, Warning, TEXT("RG_CAR peluche : marqueur Keychain absent de la description de %s"), *VehicleId); }
+		else Keychain.Create(this, Model, VehicleId, Pivot, Origin, 100.0 / Factor);
 	}
 }
 
@@ -647,7 +751,7 @@ void ARacingCarPawn::PushSurfaceState()
 	}
 	for (int32 i = 0; i < DiscMaterials.Num(); ++i)
 	{
-		const FRacingDiscGlow Glow = IsFinite(ForcedDiscTempC) ? FRacingCarSurfaceState::DiscGlow(ForcedDiscTempC) : Surface.Glow[DiscWheels[i]];
+		const FRacingDiscGlow& Glow = Surface.Glow[DiscWheels[i]];
 		DiscMaterials[i]->SetVectorParameterValue(ColorName, Glow.Color);
 		DiscMaterials[i]->SetScalarParameterValue(EnergyName, Glow.Energy * DiscGlowLuminancePerEnergy);
 	}
@@ -683,30 +787,33 @@ void ARacingCarPawn::ApplyLayout(const FVector& InCenterOfMassM)
 
 void ARacingCarPawn::UpdateAnchors()
 {
-	// Formules de VehicleView.CalculateHoodCameraPosition / CalculateRearCameraPosition (repère de la caisse, cm) ; œil = DriverEye.
+	// Capot et arrière : l'hôte les déduit de la boîte de la caisse (rg_host_set_body_bounds, ISO m, repère de la voiture) ; œil = DriverEye.
 	const FTransform ModelPose = Model->GetRelativeTransform();
-	const double Lateral = CenterOfMassM.Y * 100.0;
-	const double Floor = ModelPose.GetLocation().Z + 2.75 * WheelRadiusCm;
-	FVector Hood(60.0, 0.0, 120.0), Rear(-260.0, 0.0, 140.0);   // CameraAnchors.Default sans maillage
-	if (BodyBoxModelCm.IsValid)
-	{
-		const FBox Box = BodyBoxModelCm.TransformBy(ModelPose);
-		Hood = FVector(WheelRestCm[0].X - 12.0 * WheelbaseM, Lateral, FMath::Max(Floor, Box.Max.Z - 10.0));
-		Rear = FVector(Box.Min.X - 5.0, Lateral, FMath::Max(Floor, Box.Max.Z) - 15.0);
-	}
-	RearCameraBodyCm = Rear;
+	bBodyBoundsDirty = false;
 	Anchors = {};
 	Anchors.struct_size = sizeof(rg_camera_anchors);
 	Anchors.flags = (bHasEye ? RG_ANCHOR_INTERIOR : 0) | (bHasMirrors ? RG_ANCHOR_SIDE_MIRRORS : 0);
-	Anchors.hood = ToIso(Hood);
-	Anchors.rear = ToIso(Rear);
+	if (BodyBoxModelCm.IsValid)
+	{
+		const FBox Box = BodyBoxModelCm.TransformBy(ModelPose);
+		BodyMinIso = ToIso(FVector(Box.Min.X, Box.Max.Y, Box.Min.Z));   // Y Unreal (droite) -> Y ISO (gauche) : min et max s'échangent
+		BodyMaxIso = ToIso(FVector(Box.Max.X, Box.Min.Y, Box.Max.Z));
+		bBodyBoundsDirty = true;
+	}
+	else
+	{
+		// Sans maillage : capot et arrière par défaut de l'hôte (CameraAnchors.Default), rétroviseur central compris.
+		RearCameraBodyCm = FVector(-260.0, 0.0, 140.0);
+		Anchors.hood = ToIso(FVector(60.0, 0.0, 120.0));
+		Anchors.rear = ToIso(RearCameraBodyCm);
+	}
 	if (bHasEye) Anchors.interior = ToIso(ModelPose.TransformPosition(EyeModelCm));
 	if (bHasMirrors)
 	{
 		Anchors.side_mirror_left = ToIso(ModelPose.TransformPosition(MirrorModelCm[0]));
 		Anchors.side_mirror_right = ToIso(ModelPose.TransformPosition(MirrorModelCm[1]));
 	}
-	// Mouvement de la tête (DriverBodyDynamics côté Godot) : non porté, nul.
+	// Mouvement de la tête : publié par l'hôte (view.driver), repris à chaque image par Present.
 	bAnchorsDirty = true;
 }
 
@@ -718,6 +825,7 @@ void ARacingCarPawn::Present(const rg_frame_view& View, float Dt)
 		Surface.Reset();
 		WaterFilm.Reset(this);
 		SoftParts.Reset(Model ? Model->GetComponentTransform() : FTransform::Identity);
+		Tires.Reset();
 	}
 	LastTick = View.tick;
 	SpeedKmh = View.dynamics.speed_mps * 3.6f;
@@ -742,6 +850,10 @@ void ARacingCarPawn::Present(const rg_frame_view& View, float Dt)
 		ApplyLayout(CenterOfMass);
 		bLayoutApplied = true;
 	}
+
+	// Caméra du rétroviseur central : ancre arrière de l'hôte (boîte de la caisse), déplacée avec le modèle comme le centre de masse.
+	if (View.body_anchors.valid)
+		RearCameraBodyCm = ToFVector(View.body_anchors.rear) + Model->GetRelativeLocation() - AnchorModelCm;
 
 	// Roues : mêmes champs et même composition que VehicleView.UpdateWheel.
 	const float ClampedDt = FMath::Clamp(Dt, 0.f, 0.1f);
@@ -778,12 +890,23 @@ void ARacingCarPawn::Present(const rg_frame_view& View, float Dt)
 		SteeringWheelNode->SetRelativeRotation(SteeringWheelRest * FQuat(FVector(1, 0, 0), WheelAngle));
 	}
 
+	// Pneus : sommets des maillages en place envoyés une fois à l'hôte qui les mesure, puis forme publiée appliquée.
+	USceneComponent* const SteeringNodes[4] = { Steering[0], Steering[1], Steering[2], Steering[3] };
+	if (!bTireGeometrySent && bLayoutApplied && HostSubsystem)
+	{
+		bTireGeometrySent = true;
+		for (int32 i = 0; i < 4; ++i)
+			if (SteeringNodes[i]) Tires.SendPoints(i, *SteeringNodes[i], *HostSubsystem);
+	}
+	Tires.Present(View.tyres, SteeringNodes);
+	Keychain.Present(View.keychain);
 	Wipers.Present(View.wipers);
-	SoftParts.Present(View, Dt, Model->GetComponentTransform());
+	SoftParts.Present(View, Model->GetComponentTransform());
+	PushHeadMotion(View.driver);
 	if (Damage) Damage->Present(View.damage);
 	Windscreen.Present(this, HostSubsystem ? HostSubsystem->GetWindscreenWater() : nullptr);
-	Surface.Step(View, Dt);
-	WaterFilm.Step(this, View, Dt);
+	Surface.Apply(View.surface);
+	WaterFilm.Step(this, View.surface.water_film);
 	PushSurfaceState();
 
 	// Caméra : pose et champ de vision publiés, sauf forçage (mode capture).
@@ -798,17 +921,33 @@ void ARacingCarPawn::Present(const rg_frame_view& View, float Dt)
 	PresentDashboard(View);
 }
 
+void ARacingCarPawn::PushHeadMotion(const rg_driver_motion_view& Driver)
+{
+	// Tête du pilote (ISO m, rad) : repris tel quel de l'hôte, qui applique déjà l'intensité de mouvement réglée.
+	const rg_vec3& Head = Driver.head_offset_meters;
+	if (Anchors.head_offset.x == Head.x && Anchors.head_offset.y == Head.y && Anchors.head_offset.z == Head.z
+		&& Anchors.head_pitch_down_rad == Driver.head_pitch_rad && Anchors.head_roll_left_rad == Driver.head_roll_rad)
+		return;
+	Anchors.head_offset = Head;
+	Anchors.head_pitch_down_rad = Driver.head_pitch_rad;
+	Anchors.head_roll_left_rad = Driver.head_roll_rad;
+	bAnchorsDirty = true;
+}
+
 void ARacingCarPawn::PresentMirrors(const rg_frame_view& View)
 {
 	if (!Mirrors) return;
 	FRacingMirrorFrame Frame;
-	Frame.bActive = !bCameraOverride && View.camera.view_index == 2 && View.camera.free_active == 0 && View.camera.looking_back == 0;
+	Frame.bActive = !bCameraOverride && ShowsInterior(View.camera) && View.camera.looking_back == 0;
 	Frame.EyeWorld = ToFVector(View.camera.pose.position);
 	Frame.bHasRestingEye = bHasEye;
 	if (bHasEye)
 		Frame.RestingEyeBody = Model->GetRelativeTransform().TransformPosition(EyeModelCm)
 			+ FVector(View.camera.seat_forward_meters * 100.0, 0.0, View.camera.seat_up_meters * 100.0);
 	Frame.RearCameraBody = RearCameraBodyCm;
+	// Réglages utilisateur (0 gauche, 1 droite, 2 centre) : valeurs de l'hôte, sans reprise locale.
+	Frame.Settings = View.view.mirrors;
+	Frame.bHasSettings = true;
 	Mirrors->Present(Frame);
 }
 
@@ -818,10 +957,9 @@ void ARacingCarPawn::PresentDashboard(const rg_frame_view& View)
 	TArray<FString> Messages;
 	int32 PageSteps = 0;
 	if (HostSubsystem) HostSubsystem->TakeDashboardEvents(Messages, PageSteps);
-	if (PageSteps != 0) Dashboard->StepPage(PageSteps);
 	if (Messages.Num() > 0) Dashboard->Notify(Messages.Last());
 	// Comme Godot (ShowsInterior) : les écrans ne sont redessinés qu'en vue intérieure.
-	Dashboard->Present(View, View.camera.view_index == 2 && View.camera.free_active == 0);
+	Dashboard->Present(View, ShowsInterior(View.camera));
 }
 
 bool ARacingCarPawn::SetCenterMirrorView(float VerticalFovDeg)
@@ -902,14 +1040,17 @@ void ARacingCarPawn::Tick(float DeltaSeconds)
 		if (PendingHostStep < 0.f) return;
 		const float Step = PendingHostStep;
 		PendingHostStep = -1.f;
+		if (bBodyBoundsDirty && HostSubsystem->SetBodyBounds(BodyMinIso, BodyMaxIso)) bBodyBoundsDirty = false;
 		if (bAnchorsDirty && HostSubsystem->SetAnchors(Anchors)) bAnchorsDirty = false;
+		if (bKeychainContactsDirty && HostSubsystem->SetKeychainContacts(bKeychainBox ? KeychainBoxMin : nullptr, bKeychainBox ? KeychainBoxMax : nullptr,
+			bKeychainGlass ? KeychainGlassPoint : nullptr, bKeychainGlass ? KeychainGlassNormal : nullptr, Keychain.LoopToCenterMeters())) bKeychainContactsDirty = false;
 		if (const rg_windscreen_frame* Frame = Windscreen.PendingFrame())
 			if (HostSubsystem->SetWindscreen(*Frame)) Windscreen.FrameSent();
 		if (const rg_frame_view* View = HostSubsystem->TickHost(Step))
 		{
 			if (ReplayCameras)
 			{
-				ReplayCameras->Update(*this, *HostSubsystem, *View);
+				ReplayCameras->Update(*View);
 				// Changement de caméra : historique temporel et exposition repartent de la nouvelle vue.
 				APlayerController* Pc = GetWorld() ? GetWorld()->GetFirstPlayerController() : nullptr;
 				if (ReplayCameras->CutThisUpdate() && Pc && Pc->PlayerCameraManager) Pc->PlayerCameraManager->SetGameCameraCutThisFrame();
@@ -938,13 +1079,16 @@ void ARacingCarPawn::Tick(float DeltaSeconds)
 		}
 	}
 	// Ancrages lus sur le modèle (comme RacingGameRoot.PrepareFrame côté Godot) : pris par l'hôte à l'image suivante.
+	if (bBodyBoundsDirty && HostSubsystem->SetBodyBounds(BodyMinIso, BodyMaxIso)) bBodyBoundsDirty = false;
 	if (bAnchorsDirty && HostSubsystem->SetAnchors(Anchors)) bAnchorsDirty = false;
+	if (bKeychainContactsDirty && HostSubsystem->SetKeychainContacts(bKeychainBox ? KeychainBoxMin : nullptr, bKeychainBox ? KeychainBoxMax : nullptr,
+		bKeychainGlass ? KeychainGlassPoint : nullptr, bKeychainGlass ? KeychainGlassNormal : nullptr, Keychain.LoopToCenterMeters())) bKeychainContactsDirty = false;
 	if (const rg_windscreen_frame* Frame = Windscreen.PendingFrame())
 		if (HostSubsystem->SetWindscreen(*Frame)) Windscreen.FrameSent();
 	if (const rg_frame_view* View = HostSubsystem->TickHost(DeltaSeconds))
 	{
 		// Avant Present : la caméra forcée (ou rendue à l'hôte) vaut pour cette image.
-		if (ReplayCameras) ReplayCameras->Update(*this, *HostSubsystem, *View);
+		if (ReplayCameras) ReplayCameras->Update(*View);
 		Present(*View, DeltaSeconds);
 	}
 }

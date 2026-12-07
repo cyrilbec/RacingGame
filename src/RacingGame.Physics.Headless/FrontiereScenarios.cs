@@ -9,8 +9,10 @@ using System.Xml.Linq;
 /// </summary>
 internal static class FrontiereScenarios
 {
-    // Client project references: RacingGame.Host only.
-    private static readonly string[] ExpectedReferences = ["RacingGame.Host"];
+    // Client project references: the host contract and the common loader only (plans 77 and 78).
+    private static readonly string[] ExpectedReferences = ["RacingGame.Host.Contract", "RacingGame.Host.Loader"];
+
+    private static readonly string[] ExpectedLauncherReferences = ["RacingGame.Host.Contract", "RacingGame.Host.Contract.Launcher", "RacingGame.Host.Loader"];
 
     // Forbidden project tokens (namespaces and qualified names, comments included). Sub-projects count under their parent.
     private static readonly Regex Token = new(@"RacingGame\.(Physics|Session|Frontend|Controls|ForceFeedback|Audio)\b");
@@ -72,7 +74,7 @@ internal static class FrontiereScenarios
 
     public static void VerifyLauncher() => VerifyLauncher(SourceRoot());
 
-    // Launcher boundary: no project token, no native call, no process start; Host is the only reference.
+    // Launcher boundary: no project token, no native call, no process start; the client contract, the launcher contract and the loader are the only references.
     private static readonly Regex LauncherToken = new(@"RacingGame\.(Physics|Session|Frontend|Controls|ForceFeedback|Audio)|Host\.Native|DllImport|LibraryImport|Process\.Start");
 
     private static void VerifyLauncher(string src)
@@ -92,13 +94,12 @@ internal static class FrontiereScenarios
         XDocument project = XDocument.Load(Path.Combine(launcher, "RacingGame.Launcher.csproj"));
         string[] references = project.Descendants("ProjectReference")
             .Select(r => Path.GetFileNameWithoutExtension(((string)r.Attribute("Include")!).Replace('\\', '/'))).ToArray();
-        Require(references.SequenceEqual(["RacingGame.Host"]), $"références du launcher [{string.Join(", ", references)}], attendu [RacingGame.Host]");
+        Require(references.Order(StringComparer.Ordinal).SequenceEqual(ExpectedLauncherReferences), $"références du launcher [{string.Join(", ", references)}], attendu [{string.Join(", ", ExpectedLauncherReferences)}]");
     }
 
     // Client image only: keys and mouse are read only by Controls/ControlsHost.cs; settings,
-    // FMOD and the option catalog are never touched by the client (the catalog only through Assembly/SessionSetup.cs).
+    // FMOD and the option catalog are never touched by the client.
     private const string KeyOwner = "Controls/ControlsHost.cs";
-    private const string CatalogOwner = "Assembly/SessionSetup.cs";
     private static readonly Regex InputToken = new(@"\b(InputEventKey|InputEventMouse\w*|PhysicalKeycode|Input\.IsPhysicalKeyPressed|Input\.IsKeyPressed)\b");
     private static readonly Regex WriterToken = new(@"\b(AtomicJsonFile|SettingsFile|FmodCoreAudioBackend)\b");
     private static readonly Regex CatalogToken = new(@"\bOptionCatalog\b");
@@ -111,8 +112,7 @@ internal static class FrontiereScenarios
         if (relative != KeyOwner)
             foreach (Match match in InputToken.Matches(text)) yield return match.Value;
         foreach (Match match in WriterToken.Matches(text)) yield return match.Value;
-        if (relative != CatalogOwner)
-            foreach (Match match in CatalogToken.Matches(text)) yield return match.Value;
+        foreach (Match match in CatalogToken.Matches(text)) yield return match.Value;
     }
 
     private static void VerifyImageOnly(string src)

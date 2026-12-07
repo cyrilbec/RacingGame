@@ -43,9 +43,9 @@ internal static class FrontiereTableauScenarios
             Require(Enum.TryParse(field.Name, out DashboardSignalId id), $"{field.Name} absent de DashboardSignalId");
             string text = (string)field.GetRawConstantValue()!;
             Require((int)id == DashboardSignal.IndexOf(text), $"{field.Name} : valeur {(int)id} au lieu de {DashboardSignal.IndexOf(text)}");
-            Require(DashboardSignalIds.TryGetIndex(text, out int index) && index == (int)id, $"TryGetIndex({text})");
+            Require(DashboardSignal.TryGetIndex(text, out int index) && index == (int)id, $"TryGetIndex({text})");
         }
-        Require(!DashboardSignalIds.TryGetIndex("inconnu", out _), "TryGetIndex d'un nom inconnu doit échouer");
+        Require(!DashboardSignal.TryGetIndex("inconnu", out _), "TryGetIndex d'un nom inconnu doit échouer");
     }
 
     private static void VerifyDashboard(VehicleSpecs specs)

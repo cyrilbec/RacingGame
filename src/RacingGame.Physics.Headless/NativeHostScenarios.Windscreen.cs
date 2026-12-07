@@ -12,7 +12,7 @@ internal static unsafe partial class NativeHostScenarios
     /// </summary>
     public static void VerifyWindscreen()
     {
-        const int FrameSize = 100, WaterSize = 40, BladeStride = 20;
+        const int FrameSize = 100, WaterSize = 56, BladeStride = 20;
         const float Width = 1.4f, Height = .8f;
         var start = (delegate* unmanaged[Cdecl]<nint, int>)&Exports.Start;
         var tick = (delegate* unmanaged[Cdecl]<nint, double, FrameView*, int>)&Exports.Tick;

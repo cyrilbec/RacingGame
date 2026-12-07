@@ -68,7 +68,9 @@ public static class SessionComposer
         {
             // Même piste, même eau, même gomme que le joueur ; seul le solveur du joueur fait avancer l'eau.
             SimulationSetup opponentSetup = new(opponent.Specs, stage.Terrain, stage.Terrain, PitLimitKph: stage.PitLimitKph,
-                Rubber: rubber, Water: water, AdvancesTrackState: false);
+                Rubber: rubber, Water: water, AdvancesTrackState: false,
+                // Dégâts visuels seulement : la caisse des adversaires s'écrase (publiée dans la vue), sans effet sur leur dynamique.
+                Damage: setup.Damage == DamageMode.Off ? DamageMode.Off : DamageMode.VisualOnly);
             IVehicleSimulation opponentSolver = request.SimulationFactory is { } opponentFactory
                 ? opponentFactory(opponentSetup) ?? throw new InvalidOperationException("The simulation factory returned no solver.")
                 : new VehicleSimulator(opponentSetup);

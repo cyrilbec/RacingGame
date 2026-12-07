@@ -116,7 +116,8 @@ internal static class FrontiereConfigurationScenarios
         WiperDynamics dynamics = new(specs.Dynamics);
         Vector3 air = new(25f, 0f, 3f), force = new(2f, 1f, 9.8f);
         for (int i = 0; i < 240; i++) dynamics.Step(1f / 120f, air, force);
-        WipersView settled = rehearsal.Settle(air, force, 2f);
+        WipersView settled = default;
+        for (int i = 0; i < 240; i++) settled = rehearsal.StepPassive(1f / 120f, air, force);
         Require(Bits(settled.YawRad.X) == Bits(dynamics.YawRad) && Bits(settled.LiftRad.X) == Bits(dynamics.LiftRad) && settled.BladeCount == 1, "dynamique passive");
     }
 

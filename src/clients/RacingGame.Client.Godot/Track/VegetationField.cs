@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Godot;
+using RacingGame.Host;
 
 namespace RacingGame.Client.Godot.Track;
 
@@ -11,11 +12,10 @@ namespace RacingGame.Client.Godot.Track;
 /// </summary>
 internal sealed partial class VegetationField : Node3D
 {
-    internal const string FileName = "vegetation.json";
     /// <summary>Bibliothèque commune des essences : content/vegetation, reliée au projet par une jonction.</summary>
-    internal const string Library = "res://vegetation", SpeciesFile = "species.json";
+    internal const string Library = "res://vegetation";
     internal const string ShaderPath = "res://Track/Vegetation.gdshader", ImpostorShaderPath = "res://Track/VegetationImpostor.gdshader";
-    private const float UpdateSeconds = 0.1f, MoveMeters = 4f, Hysteresis = 0.05f, MinScale = 0.5f, MaxScale = 1.5f, MinHardScale = 0.3f, FadeSeconds = 0.3f;
+    private const float UpdateSeconds = 0.1f, MoveMeters = 4f, Hysteresis = 0.05f, FadeSeconds = 0.3f;
     private const int Levels = 4, Stride = 16, Impostor = 3;
     private const int Hidden = -1;
     // Emplacement libre d'un tampon : arbre de taille nulle, sous le sol (fini, pour le balancement du shader).
@@ -64,28 +64,17 @@ internal sealed partial class VegetationField : Node3D
     internal VegetationField() => Name = "VegetationField";
 
     /// <summary>Sans vegetation.json : null et aucun effet. Appelé après les matériaux du circuit.</summary>
-    public static VegetationField? TryAttach(Node3D visual, string packageDirectory)
+    public static VegetationField? TryAttach(Node3D visual, string packageDirectory, StageSceneInfo scene)
     {
-        string path = packageDirectory.PathJoin(FileName);
-        if (!global::Godot.FileAccess.FileExists(path)) return null;
-        JsonElement root;
-        try
-        {
-            using global::Godot.FileAccess file = global::Godot.FileAccess.Open(path, global::Godot.FileAccess.ModeFlags.Read);
-            root = JsonDocument.Parse(file.GetAsText()).RootElement.Clone();
-        }
-        catch (JsonException ex)
-        {
-            GD.PushWarning($"{path} is unreadable: {ex.Message}");
-            return null;
-        }
-        HashSet<string> replaced = [.. root.GetProperty("replacesMaterials").EnumerateArray().Select(e => e.GetString() ?? "")];
+        if (scene.Plants.Count == 0 && scene.ReplacedMaterials.Count == 0) return null;
+        HashSet<string> replaced = [.. scene.ReplacedMaterials];
         MaskCards(visual, replaced);
 
+        UseSpecies(scene);
         VegetationField field = new();
-        field.ReadHighTuning(packageDirectory);
-        field.Build(root.GetProperty("trees"), Library);
-        field.SetAlphaFloor(ReadAlphaFloor(packageDirectory));
+        field.UseHighTuning(scene.Values.VegetationHigh);
+        field.Build(scene.Plants, Library);
+        field.SetAlphaFloor(scene.Look.Vegetation?.AlphaCutoffFloor ?? 0f);
         visual.AddChild(field);
         GD.Print($"VEGETATION {packageDirectory.TrimEnd('/').GetFile()} arbres={field.TreeCount} noeuds={field.MultiMeshCount}");
         return field;
@@ -127,24 +116,22 @@ internal sealed partial class VegetationField : Node3D
         return over != "" ? over : mesh.SurfaceGetMaterial(surface)?.ResourceName ?? "";
     }
 
-    private void Build(JsonElement trees, string library)
+    private void Build(IReadOnlyList<PlantInfo> trees, string library)
     {
         Dictionary<(string Species, int Variant), List<TreeData>> byVariant = [];
         Dictionary<(string, int), Model?> models = [];
-        foreach (JsonElement tree in trees.EnumerateArray())
+        foreach (PlantInfo tree in trees)
         {
-            string species = tree.GetProperty("species").GetString() ?? "";
-            int variant = tree.GetProperty("variant").GetInt32();
+            string species = tree.Species;
+            int variant = tree.Variant;
             if (!models.TryGetValue((species, variant), out Model? model))
                 models[(species, variant)] = model = LoadModel(library, species, variant);
             if (model is null) continue;
-            float height = tree.GetProperty("heightM").GetSingle(), rMax = tree.GetProperty("rMaxM").GetSingle();
-            float scale = Math.Clamp(MathF.Min(height / model.HeightM, rMax / model.CrownRadiusM), MinScale, MaxScale);
-            // Le plancher d'échelle ne doit pas rentrer la couronne dans le couloir : on réduit encore, ou l'arbre reste caché.
-            if (model.CrownRadiusM * scale > rMax) scale = rMax / model.CrownRadiusM >= MinHardScale ? rMax / model.CrownRadiusM : 0f;
-            Vector3 foot = new(tree.GetProperty("x").GetSingle(), tree.GetProperty("y").GetSingle(), tree.GetProperty("z").GetSingle());
+            // Échelle (plancher compris) et pose : calculées par la description du cœur.
+            float scale = tree.Scale;
+            Vector3 foot = CoordinateConverter.ToGodotPosition(tree.PositionMeters);
             if (!byVariant.TryGetValue((species, variant), out List<TreeData>? list)) byVariant[(species, variant)] = list = [];
-            list.Add(new TreeData(foot, Mathf.DegToRad(tree.GetProperty("yawDeg").GetSingle()), scale, model.CrownRadiusM * scale));
+            list.Add(new TreeData(foot, tree.YawRad, scale, model.CrownRadiusM * scale));
         }
 
         foreach (((string species, int variant), List<TreeData> list) in byVariant)
@@ -242,35 +229,23 @@ internal sealed partial class VegetationField : Node3D
     }
 
     private static readonly Dictionary<string, ShaderMaterial> MaterialCache = [];
-    private static Dictionary<string, Foliage>? foliageBySpecies;
+    private static Dictionary<string, Foliage> foliageBySpecies = [];
 
-    /// <summary>Feuillage d'une essence dans species.json : texture (palmes ou feuilles), puis en option carte de normales,
-    /// <c>fixedCardNormals</c> (même normale sur les deux faces des cartes) et <c>alphaMipScale</c> (gain d'alpha par mipmap).</summary>
+    /// <summary>Feuillage d'une essence publié par l'hôte (<see cref="StageSceneInfo.SpeciesFoliage"/> et <see cref="StageSceneInfo.SpeciesLooks"/>) : texture (palmes ou feuilles),
+    /// puis en option carte de normales, <c>fixedCardNormals</c> (même normale sur les deux faces des cartes) et <c>alphaMipScale</c> (gain d'alpha par mipmap).</summary>
     private readonly record struct Foliage(string Texture, string? Normal, bool FixedCardNormals, float? AlphaMipScale);
+
+    private static void UseSpecies(StageSceneInfo scene) =>
+        foliageBySpecies = scene.SpeciesFoliage.ToDictionary(p => p.Key, p =>
+        {
+            scene.SpeciesLooks.TryGetValue(p.Key, out SpeciesLookInfo look);
+            return new Foliage(p.Value, look.Normal, look.FixedCardNormals, look.AlphaMipScale);
+        });
 
     private static Foliage FoliageOf(string species)
     {
-        if (foliageBySpecies is null)
-        {
-            foliageBySpecies = [];
-            string path = Library.PathJoin(SpeciesFile);
-            try
-            {
-                using global::Godot.FileAccess file = global::Godot.FileAccess.Open(path, global::Godot.FileAccess.ModeFlags.Read);
-                foreach (JsonElement entry in JsonDocument.Parse(file?.GetAsText() ?? "").RootElement.GetProperty("species").EnumerateArray())
-                    foliageBySpecies[entry.GetProperty("id").GetString() ?? ""] = new Foliage(
-                        entry.GetProperty("foliage").GetString() ?? "leaves.png",
-                        entry.TryGetProperty("foliageNormal", out JsonElement normal) ? normal.GetString() : null,
-                        entry.TryGetProperty("fixedCardNormals", out JsonElement fix) && fix.GetBoolean(),
-                        entry.TryGetProperty("alphaMipScale", out JsonElement gain) ? gain.GetSingle() : null);
-            }
-            catch (Exception ex) when (ex is JsonException or KeyNotFoundException or InvalidOperationException)
-            {
-                GD.PushWarning($"{path} is unreadable: {ex.Message}");
-            }
-        }
         if (foliageBySpecies.TryGetValue(species, out Foliage foliage)) return foliage;
-        GD.PushWarning($"{species} is missing from {Library.PathJoin(SpeciesFile)}: leaves.png used.");
+        GD.PushWarning($"{species} is missing from the published species: leaves.png used.");
         return new Foliage("leaves.png", null, false, null);
     }
 

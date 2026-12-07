@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Générateur de rg_frame_view.h (et de tools/unreal/rg_vocab.py) par réflexion sur le contrat (garde-fou G4, plan 78) : outil de build et de vérification,
+       jamais publié avec le jeu ; lancé par la cible RgCheckFrameViewHeader de src/Directory.Build.targets. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\RacingGame.Host.Contract\RacingGame.Host.Contract.csproj" />
+  </ItemGroup>
+</Project>

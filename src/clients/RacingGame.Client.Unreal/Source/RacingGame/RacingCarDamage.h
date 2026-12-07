@@ -37,6 +37,8 @@ public:
 		TFunctionRef<USceneComponent*(const FString&)> FindNode);
 	/** Applique une image de dégâts ; les forçages de capture remplacent les valeurs publiées. */
 	void Present(const rg_damage_view& Damage);
+	/** Même application pour un adversaire : poids de zone (10, rg_opponent_extra_view.zone_weight01) et pièces arrachées. */
+	void Present(const float* ZoneWeights, bool bSplitterDetached, bool bWingDetached);
 	/** Forçages de capture : poids imposé à toutes les zones (0-1) et détachement (>= 0,5 = détaché) ; NaN = pas de forçage. */
 	void SetOverrides(float Weight, float Detach);
 

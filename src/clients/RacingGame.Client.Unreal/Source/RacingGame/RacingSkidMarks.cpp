@@ -1,3 +1,4 @@
+#include "RacingGameStrict.h"
 #include "RacingSkidMarks.h"
 #include "RacingHostSubsystem.h"
 #include "RacingRender.h"

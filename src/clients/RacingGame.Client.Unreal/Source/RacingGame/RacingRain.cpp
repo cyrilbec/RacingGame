@@ -1,3 +1,4 @@
+#include "RacingGameStrict.h"
 #include "RacingRain.h"
 #include "RacingCarPawn.h"
 #include "RacingCloudField.h"
@@ -16,9 +17,7 @@ namespace
 {
 	constexpr float BoxCm = 3000.f;                            // RainParticles.BoxMeters (le contrat disait 40 m : densité 2,4 fois moindre)
 	constexpr float FallCmPerS = 900.f;
-	constexpr float MinLife = 0.12f, MaxLife = 3.5f;           // RainParticles.cs
-	constexpr float FullRateMmPerHour = 50.f;
-	constexpr double MaxCameraCmPerS = 15000.0;                // au-delà : saut de caméra
+	constexpr double MaxCameraCmPerS = 15000.0;                // au-delà : saut de caméra (remplissage de la boîte)
 
 	FVector DropVelocity()
 	{
@@ -97,13 +96,11 @@ void ARacingRain::Tick(float DeltaSeconds)
 	const APlayerCameraManager* Manager = UGameplayStatics::GetPlayerCameraManager(this, 0);
 	if (!Manager || !Env || !Material) return;
 	const FVector Camera = Manager->GetCameraLocation();
-	FVector CameraVelocity = bHasCamera && DeltaSeconds > 1e-4f ? (Camera - LastCamera) / DeltaSeconds : FVector::ZeroVector;
+	const rg_weather_fx_view& Fx = Env->GetRainFx();
+	// Vitesse de l'air relatif à la caméra : publiée par l'hôte, en m/s.
+	const FVector CameraVelocity = FVector(Fx.camera_air_velocity.x, Fx.camera_air_velocity.y, Fx.camera_air_velocity.z) * 100.0;
 	bool bRefill = !bHasCamera;
-	if (CameraVelocity.SizeSquared() > FMath::Square(MaxCameraCmPerS))
-	{
-		CameraVelocity = FVector::ZeroVector;
-		bRefill = true;
-	}
+	if (bHasCamera && DeltaSeconds > 1e-4f && FVector::DistSquared(Camera, LastCamera) > FMath::Square(MaxCameraCmPerS * DeltaSeconds)) bRefill = true;
 	LastCamera = Camera;
 	bHasCamera = true;
 
@@ -114,7 +111,8 @@ void ARacingRain::Tick(float DeltaSeconds)
 		Pool.Init(Drops, Capacity);
 		bRefill = true;
 	}
-	const float Intensity = FMath::Clamp(Env->GetRainRateMmPerHour() / FullRateMmPerHour, 0.f, 1.f);
+	// Sous un passage couvert la caméra est abritée (publié par l'hôte) : plus aucune goutte (RainParticles.cs, Godot).
+	const float Intensity = FMath::Clamp(Fx.rain_amount01, 0.f, 1.f) * (1.f - FMath::Clamp(Fx.camera_sheltered01, 0.f, 1.f));
 	const int32 Active = FMath::RoundToInt(Capacity * Intensity);
 	// Les bornes sont fixes autour du composant (200 m) : il suit la caméra.
 	if (FVector::DistSquared(Camera, GetActorLocation()) > FMath::Square(5000.0)) SetActorLocation(Camera);
@@ -125,13 +123,12 @@ void ARacingRain::Tick(float DeltaSeconds)
 		return;
 	}
 	PushCarBox();
-	// Traînées le long de l'air relatif à la caméra (flou de mouvement, comme RainParticles.cs) : longues et inclinées en roulant.
-	// Lissée sur ~0,1 s : les à-coups de la caméra (secousses, images irrégulières) ne font pas tourner les traînées.
-	StreakVelocity = bRefill ? CameraVelocity : FMath::Lerp(StreakVelocity, CameraVelocity, 1.f - FMath::Exp(-10.f * DeltaSeconds));
+	// Traînées le long de l'air relatif à la caméra (publié par l'hôte).
+	StreakVelocity = CameraVelocity;
 	Material->SetVectorParameterValue(TEXT("CameraVelocity"), FLinearColor(StreakVelocity));
 
-	const float RelativeSpeed = static_cast<float>((DropVelocity() - CameraVelocity).Size());
-	const float Life = FMath::Clamp(BoxCm / FMath::Max(RelativeSpeed, 1.f), MinLife, MaxLife);
+	// Sans image de l'hôte (capture) : durée de chute de la boîte à l'arrêt.
+	const float Life = Fx.rain_lifetime_seconds > 1e-3f ? Fx.rain_lifetime_seconds : BoxCm / FallCmPerS;
 	const float Now = GetWorld()->GetTimeSeconds();
 	if (bRefill || LastActive == 0)
 	{

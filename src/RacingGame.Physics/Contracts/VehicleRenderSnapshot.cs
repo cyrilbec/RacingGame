@@ -8,6 +8,14 @@ public struct TireSpatialCells
 {
     private Vector2 _element0;
 
+    /// <summary>Same value in every cell; the built-in equality is invalid on an inline array.</summary>
+    public readonly bool SameAs(in TireSpatialCells other)
+    {
+        for (int i = 0; i < 96; i++)
+            if (this[i] != other[i]) return false;
+        return true;
+    }
+
     public override readonly bool Equals(object? obj)
     {
         if (obj is not TireSpatialCells other) return false;

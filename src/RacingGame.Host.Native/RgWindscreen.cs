@@ -52,9 +52,11 @@ internal unsafe struct RgWindscreenWater
     private int _reserved;
     public WindscreenDropView* Drops;
     public float* FilmMicrometers;
+    public float SweptCoverage, UnsweptCoverage, FilmVolumeM3;
+    private int _reserved2;
 }
 
-/// <summary>Copie native de <see cref="WindscreenBuffer"/> : mêmes pointeurs tant que le pare-brise n'est pas redécrit.</summary>
+/// <summary>Copie native de <see cref="IWindscreenBuffer"/> : mêmes pointeurs tant que le pare-brise n'est pas redécrit.</summary>
 internal sealed unsafe class WindscreenWaterBlock : IDisposable
 {
     private const int MaxDrops = 4096;
@@ -62,7 +64,7 @@ internal sealed unsafe class WindscreenWaterBlock : IDisposable
     private float* _film;
     private int _filmCells;
 
-    public void Fill(WindscreenBuffer? source, RgWindscreenWater* output)
+    public void Fill(IWindscreenBuffer? source, RgWindscreenWater* output)
     {
         uint size = output->StructSize;
         *output = default;
@@ -85,6 +87,9 @@ internal sealed unsafe class WindscreenWaterBlock : IDisposable
         output->FilmCellsY = source.FilmCellsY;
         output->Drops = _drops;
         output->FilmMicrometers = _film;
+        output->SweptCoverage = source.SweptCoverage;
+        output->UnsweptCoverage = source.UnsweptCoverage;
+        output->FilmVolumeM3 = source.FilmVolumeM3;
     }
 
     public void Dispose()

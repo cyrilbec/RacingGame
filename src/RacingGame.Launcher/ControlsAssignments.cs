@@ -7,7 +7,7 @@ namespace RacingGame.Launcher;
 /// <summary>Volet « Affectations » : groupe <c>controls</c>, assistant, actions, détail d'une action.</summary>
 internal sealed class ControlsAssignments : UserControl
 {
-    private readonly HostControls _controls;
+    private readonly IHostControls _controls;
     private readonly Action<HostControlsResult> _report;
     private readonly OptionReader _options;
     private readonly ListBox _list = new() { MaxHeight = 260 };
@@ -16,7 +16,7 @@ internal sealed class ControlsAssignments : UserControl
     private long _revision = -1;
     private bool _updating;
 
-    public ControlsAssignments(HostControls controls, IOptionCatalog catalog, Action<HostControlsResult> report)
+    public ControlsAssignments(IHostControls controls, IOptionCatalog catalog, Action<HostControlsResult> report)
     {
         _controls = controls;
         _report = report;

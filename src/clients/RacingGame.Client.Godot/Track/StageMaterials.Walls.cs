@@ -1,15 +1,13 @@
 using System.Text.Json;
-using System.Text.RegularExpressions;
 using Godot;
+using RacingGame.Host;
 using FileAccess = global::Godot.FileAccess;
 
 namespace RacingGame.Client.Godot.Track;
 
 /// <summary>
-/// Murs béton : clé facultative <c>walls</c> de <c>materials_look.json</c>
-/// (<c>{"match":"expression","posters":"expression","albedoMax":0.48,"jointSpacing":3.0,"top":1.05,"wear":1.0}</c>).
-/// <c>match</c> : matériaux de la famille béton qui reçoivent blocs, joints, éclats et traces (TrackSurface.gdshader) ;
-/// <c>posters</c> : matériaux d'affiches, texture inchangée mais filtrée en anisotropie. Absente ou invalide : rien ne change.
+/// Murs béton : calques <c>WallBlocks</c> de la description. Leurs matériaux de la famille béton reçoivent blocs, joints, éclats et
+/// traces (TrackSurface.gdshader). Aucun calque : rien ne change.
 /// </summary>
 internal static partial class StageMaterials
 {
@@ -17,31 +15,14 @@ internal static partial class StageMaterials
     private const float WallGroundReachMeters = 24f;
     private const float WallGroundUnknown = -1000f;
 
-    private sealed record WallLook(Regex Match, Regex? Posters, float AlbedoMax, float JointSpacing, float Top, float Wear,
-        ImageTexture? Ground, Vector4 GroundRect);
+    private sealed record WallLook(IReadOnlyDictionary<string, SurfaceLayer> Match, ImageTexture? Ground, Vector4 GroundRect);
 
-    private static WallLook? ReadWalls(string packageDirectory)
+    /// <summary>Murs de la description (calque par nom de matériau) ; sans calque, null.</summary>
+    private static WallLook? ReadWalls(string packageDirectory, IReadOnlyDictionary<string, SurfaceLayer> walls)
     {
-        string path = packageDirectory.PathJoin(SurfaceFamilies.FileName);
-        if (!FileAccess.FileExists(path)) return null;
-        using FileAccess file = FileAccess.Open(path, FileAccess.ModeFlags.Read);
-        try
-        {
-            JsonElement root = JsonDocument.Parse(file.GetAsText()).RootElement;
-            if (!root.TryGetProperty("walls", out JsonElement walls) || !walls.TryGetProperty("match", out JsonElement match)
-                || match.GetString() is not { Length: > 0 } pattern) return null;
-            float Read(string name, float fallback) => walls.TryGetProperty(name, out JsonElement v) ? v.GetSingle() : fallback;
-            Regex? posters = walls.TryGetProperty("posters", out JsonElement p) && p.GetString() is { Length: > 0 } expression
-                ? new Regex(expression, RegexOptions.CultureInvariant) : null;
-            (ImageTexture? ground, Vector4 rect) = WallGround(packageDirectory);
-            return new WallLook(new Regex(pattern, RegexOptions.CultureInvariant), posters,
-                Read("albedoMax", 0f), Read("jointSpacing", 3f), Read("top", 1.05f), Read("wear", 1f), ground, rect);
-        }
-        catch (Exception ex) when (ex is JsonException or ArgumentException or InvalidOperationException or FormatException)
-        {
-            GD.PushWarning($"{path}: walls is unreadable: {ex.Message}");
-            return null;
-        }
+        if (walls.Count == 0) return null;
+        (ImageTexture? ground, Vector4 rect) = WallGround(packageDirectory);
+        return new WallLook(walls, ground, rect);
     }
 
     /// <summary>
@@ -94,28 +75,14 @@ internal static partial class StageMaterials
         return (texture, new Vector4(minX, minZ, 1f / (width * WallGroundCellMeters), 1f / (height * WallGroundCellMeters)));
     }
 
-    private static void ApplyWallLook(ShaderMaterial material, WallLook walls)
+    private static void ApplyWallLook(ShaderMaterial material, WallLook walls, SurfaceLayer layer)
     {
-        material.SetShaderParameter("wall_albedo_max", walls.AlbedoMax);
-        material.SetShaderParameter("wall_joint_spacing", walls.JointSpacing);
-        material.SetShaderParameter("wall_top", walls.Top);
-        material.SetShaderParameter("wall_wear", walls.Wear);
+        material.SetShaderParameter("wall_albedo_max", layer.AlbedoMax!.Value);
+        material.SetShaderParameter("wall_joint_spacing", layer.JointSpacing!.Value);
+        material.SetShaderParameter("wall_top", layer.Top!.Value);
+        material.SetShaderParameter("wall_wear", layer.Wear!.Value);
         if (walls.Ground is null) return;
         material.SetShaderParameter("wall_ground", walls.Ground);
         material.SetShaderParameter("wall_ground_rect", walls.GroundRect);
-    }
-
-    /// <summary>Affiches des murs : le matériau du GLB garde sa texture, filtrée en anisotropie (nette en vue rasante).</summary>
-    private static void SharpenPosters(Node3D visual, WallLook walls)
-    {
-        if (walls.Posters is not { } match) return;
-        foreach (MeshInstance3D instance in Descendants(visual).OfType<MeshInstance3D>())
-        {
-            if (instance.Mesh is not { } mesh) continue;
-            for (int surface = 0; surface < mesh.GetSurfaceCount(); surface++)
-                if ((instance.GetSurfaceOverrideMaterial(surface) ?? mesh.SurfaceGetMaterial(surface)) is BaseMaterial3D material
-                    && match.IsMatch(material.ResourceName))
-                    material.TextureFilter = BaseMaterial3D.TextureFilterEnum.LinearWithMipmapsAnisotropic;
-        }
     }
 }

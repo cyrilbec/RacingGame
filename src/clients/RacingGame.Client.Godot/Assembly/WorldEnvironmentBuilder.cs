@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Godot;
+using RacingGame.Host;
 
 namespace RacingGame.Client.Godot;
 
@@ -121,61 +122,40 @@ internal static class WorldEnvironmentBuilder
     internal sealed record Underpass(float Station, Vector3 Center, Vector3 Forward, float Length, float Width, float Ceiling, float Skew, float Ambient);
 
     /// <summary>Taille du tableau de volumes abrités du shader de pluie.</summary>
-    internal const int MaxUnderpasses = 16;
+    internal const int MaxUnderpasses = SceneConstants.MaxUnderpasses;
     private const float ProbeMargin = 3f, ProbeBlend = 4f, ProbeDepth = 4f, ProbeHeadroom = 1.5f, FixtureDrop = 0.3f;
 
     /// <summary>Passages du circuit chargé (vide sans la clé) ; posés par <see cref="AddUnderpasses"/>.</summary>
     internal static IReadOnlyList<Underpass> Underpasses { get; private set; } = [];
 
     /// <summary>
-    /// Passages sous les ponts et le tunnel, selon <c>materials_look.json</c> du circuit : sondes de reflet intérieures (ambiance assombrie en
-    /// fondu, dès Moyen), luminaires visibles avec une lumière sans ombre (clé <c>lights</c> : <c>position</c>, <c>color</c>, <c>range</c>,
-    /// <c>energy</c>) et ombres double face des ouvrages (clé <c>underpassCasters</c>, expression des matériaux) contre les fuites de soleil.
-    /// Dossier null ou clés absentes : rien ne change. À appeler à chaque chargement de circuit.
+    /// Passages sous les ponts et le tunnel, selon la description de scène du circuit : sondes de reflet intérieures (ambiance assombrie en
+    /// fondu, dès Moyen), luminaires visibles avec leur lumière (<c>Look.Lights</c> : position, couleur, portée, énergie, ombres)
+    /// et ombres des matériaux nommés (<see cref="MaterialOverride.Shadows"/> : double face des ouvrages contre les fuites de soleil).
+    /// Dossier null ou rien de publié : rien ne change. À appeler à chaque chargement de circuit.
     /// </summary>
-    internal static void AddUnderpasses(Node3D visual, string? packageDirectory)
+    internal static void AddUnderpasses(Node3D visual, string? packageDirectory, IReadOnlyList<UnderpassInfo> description,
+        IReadOnlyList<MaterialOverride> overrides, IReadOnlyList<PunctualLight> lamps)
     {
         Underpasses = [];
         if (packageDirectory is null) return;
-        string path = packageDirectory.PathJoin(Track.SurfaceFamilies.FileName);
-        if (!global::Godot.FileAccess.FileExists(path)) return;
-        List<Underpass> passes = [];
-        List<(Vector3 Position, Color Color, float Range, float Energy)> lights = [];
-        System.Text.RegularExpressions.Regex? casters = null;
-        try
-        {
-            using global::Godot.FileAccess file = global::Godot.FileAccess.Open(path, global::Godot.FileAccess.ModeFlags.Read);
-            using JsonDocument document = JsonDocument.Parse(file.GetAsText());
-            JsonElement root = document.RootElement;
-            static float Number(JsonElement e, string name, float fallback) => e.TryGetProperty(name, out JsonElement v) ? v.GetSingle() : fallback;
-            static Vector3 Triple(JsonElement e) => new(e[0].GetSingle(), e[1].GetSingle(), e[2].GetSingle());
-            if (root.TryGetProperty("underpasses", out JsonElement entries))
-                foreach (JsonElement e in entries.EnumerateArray().Take(MaxUnderpasses))
-                {
-                    JsonElement forward = e.GetProperty("forward");
-                    passes.Add(new Underpass(Number(e, "station", 0f), Triple(e.GetProperty("center")),
-                        new Vector3(forward[0].GetSingle(), 0f, forward[1].GetSingle()).Normalized(), e.GetProperty("length").GetSingle(),
-                        e.GetProperty("width").GetSingle(), e.GetProperty("ceiling").GetSingle(), Number(e, "skew", 0f), Number(e, "ambient", 0f)));
-                }
-            if (root.TryGetProperty("lights", out JsonElement lamps))
-                foreach (JsonElement e in lamps.EnumerateArray())
-                {
-                    Vector3 color = Triple(e.GetProperty("color"));
-                    lights.Add((Triple(e.GetProperty("position")), new Color(color.X, color.Y, color.Z), e.GetProperty("range").GetSingle(),
-                        Number(e, "energy", 1f)));
-                }
-            if (root.TryGetProperty("underpassCasters", out JsonElement pattern) && pattern.GetString() is { Length: > 0 } text)
-                casters = new System.Text.RegularExpressions.Regex(text, System.Text.RegularExpressions.RegexOptions.CultureInvariant);
-        }
-        catch (Exception ex) when (ex is JsonException or ArgumentException or InvalidOperationException or FormatException
-            or KeyNotFoundException or IndexOutOfRangeException)
-        {
-            GD.PushWarning($"{path}: underpasses is unreadable: {ex.Message}");
-            return;
-        }
-        if (passes.Count == 0 && lights.Count == 0 && casters is null) return;
+        // Passages : description du cœur (repère ISO, converti ici) ; lampes et ombres viennent de la même description.
+        List<Underpass> passes = [.. description.Take(MaxUnderpasses).Select(u => new Underpass(u.Station, CoordinateConverter.ToGodotPosition(u.CenterMeters),
+            CoordinateConverter.ToGodotPosition(u.Forward).Normalized(),
+            u.LengthMeters, u.WidthMeters, u.CeilingMeters, u.SkewMeters, u.Ambient))];
+        List<(Vector3 Position, Color Color, float Range, float Energy, bool Shadows)> lights = [];
+        foreach (PunctualLight lamp in lamps)
+            switch (lamp.Kind)
+            {
+                case LightKind.Point:
+                    lights.Add((CoordinateConverter.ToGodotPosition(lamp.Position), new Color(lamp.Color.X, lamp.Color.Y, lamp.Color.Z),
+                        lamp.Range, lamp.Energy, lamp.CastsShadows));
+                    break;
+            }
+        Dictionary<string, GeometryInstance3D.ShadowCastingSetting> casters = ShadowCasters(overrides);
+        if (passes.Count == 0 && lights.Count == 0 && casters.Count == 0) return;
         Underpasses = passes;
-        int doubled = casters is null ? 0 : DoubleSidedShadows(visual, casters);
+        int changed = casters.Count == 0 ? 0 : ApplyShadows(visual, casters);
         Node3D group = new() { Name = "Underpasses" };
         visual.AddChild(group);
         int probes = 0;
@@ -193,7 +173,7 @@ internal static class WorldEnvironmentBuilder
                 group.AddChild(probe);
             }
         Dictionary<Color, BoxMesh> fixtures = [];
-        foreach ((Vector3 position, Color color, float range, float energy) in lights)
+        foreach ((Vector3 position, Color color, float range, float energy, bool shadows) in lights)
         {
             if (!fixtures.TryGetValue(color, out BoxMesh? fixture))
                 fixtures[color] = fixture = new BoxMesh
@@ -215,25 +195,49 @@ internal static class WorldEnvironmentBuilder
             {
                 Position = position + Vector3.Down * FixtureDrop,
                 LightColor = color, LightEnergy = energy, OmniRange = range, OmniAttenuation = 1.2f, LightSpecular = 0.4f,
-                ShadowEnabled = false, LightIndirectEnergy = 0.3f, LightVolumetricFogEnergy = 0f,
+                ShadowEnabled = shadows, LightIndirectEnergy = 0.3f, LightVolumetricFogEnergy = 0f,
                 DistanceFadeEnabled = true, DistanceFadeBegin = 150f, DistanceFadeLength = 40f
             });
         }
-        GD.Print($"PASSAGES {packageDirectory.TrimEnd('/').GetFile()} passages={passes.Count} sondes={probes} lampes={lights.Count} ombres={doubled}");
+        GD.Print($"PASSAGES {packageDirectory.TrimEnd('/').GetFile()} passages={passes.Count} sondes={probes} lampes={lights.Count} ombres={changed}");
     }
 
-    private static int DoubleSidedShadows(Node node, System.Text.RegularExpressions.Regex match)
+    private static Dictionary<string, GeometryInstance3D.ShadowCastingSetting> ShadowCasters(IReadOnlyList<MaterialOverride> overrides)
+    {
+        Dictionary<string, GeometryInstance3D.ShadowCastingSetting> casters = [];
+        foreach (MaterialOverride entry in overrides)
+        {
+            if (entry.Shadows is not { } mode) continue;
+            GeometryInstance3D.ShadowCastingSetting? setting = null;
+            switch (mode)
+            {
+                case ShadowMode.Default:
+                    break;
+                case ShadowMode.TwoSided:
+                    setting = GeometryInstance3D.ShadowCastingSetting.DoubleSided;
+                    break;
+                case ShadowMode.Off:
+                    setting = GeometryInstance3D.ShadowCastingSetting.Off;
+                    break;
+            }
+            if (setting is { } value)
+                foreach (string name in entry.Match) casters[name] = value;
+        }
+        return casters;
+    }
+
+    private static int ApplyShadows(Node node, Dictionary<string, GeometryInstance3D.ShadowCastingSetting> casters)
     {
         int count = 0;
         if (node is MeshInstance3D { Mesh: { } mesh } instance && instance.CastShadow == GeometryInstance3D.ShadowCastingSetting.On)
             for (int surface = 0; surface < mesh.GetSurfaceCount(); surface++)
             {
-                if (instance.GetActiveMaterial(surface) is not { } material || !match.IsMatch(material.ResourceName)) continue;
-                instance.CastShadow = GeometryInstance3D.ShadowCastingSetting.DoubleSided;
+                if (instance.GetActiveMaterial(surface) is not { } material || !casters.TryGetValue(material.ResourceName, out var setting)) continue;
+                instance.CastShadow = setting;
                 count++;
                 break;
             }
-        foreach (Node child in node.GetChildren()) count += DoubleSidedShadows(child, match);
+        foreach (Node child in node.GetChildren()) count += ApplyShadows(child, casters);
         return count;
     }
 

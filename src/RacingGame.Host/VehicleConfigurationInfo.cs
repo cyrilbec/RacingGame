@@ -5,56 +5,15 @@ using RacingGame.Physics.Presentation;
 
 namespace RacingGame.Host;
 
-/// <summary>Essuie-glaces du manifeste (<c>visual.wipers</c>), partie géométrie lue par le client ; moteur et friction restent à l'hôte.</summary>
-/// <param name="Blades">1 à 4 lames.</param>
-/// <param name="MotorMarker">Marqueur du modèle qui place le moteur pour le son ; absent = le pivot de la première lame.</param>
-public sealed record WipersInfo(IReadOnlyList<WiperBladeInfo> Blades, string? MotorMarker);
-
-/// <summary>Une lame : nœud, marqueur du pivot, balayage et position de repos (degrés), phase (degrés), rayon (m).</summary>
-public sealed record WiperBladeInfo(string Node, string PivotMarker, float SweepAngleDeg, float RestAngleDeg, float PhaseDeg, float RadiusMeters);
-
-/// <summary>Écran de tableau de bord du manifeste (<c>dashboardDisplay</c>, <c>lapTimerDisplay</c>) ; pages effectives résolues.</summary>
-public sealed record DashboardDisplayInfo(string Node, int WidthPixels, int HeightPixels, IReadOnlyList<float> UvOrigin, IReadOnlyList<float> UvSize,
-    bool UvTransposed, string Layout, IReadOnlyList<string> Pages, string? FirstPage);
-
-/// <summary>Noms des pages de tableau de bord (jumeau de <c>DashboardPage</c>).</summary>
-public static class DashboardPageId
-{
-    public const string Race = DashboardPage.Race;
-    public const string Tyres = DashboardPage.Tyres;
-    public const string Engine = DashboardPage.Engine;
-    public const string Timing = DashboardPage.Timing;
-    public const string Setup = DashboardPage.Setup;
-    public const string Race1 = DashboardPage.Race1;
-    public const string Race2 = DashboardPage.Race2;
-    public const string Qual = DashboardPage.Qual;
-    public const string Drive = DashboardPage.Drive;
-    public const string Timer = DashboardPage.Timer;
-}
-
-/// <summary>Noms des mises en page de tableau de bord (jumeau de <c>DashboardLayout</c>).</summary>
-public static class DashboardLayoutId
-{
-    public const string Generic = DashboardLayout.Generic;
-    public const string Gt3 = DashboardLayout.Gt3;
-    public const string Amg = DashboardLayout.Amg;
-    public const string LapTimer = DashboardLayout.LapTimer;
-}
-
-/// <summary>Une lame placée sur le modèle : repère de la vitre (rotation du repère ISO du corps vers la vitre) et pivot dans le repère du corps (m).</summary>
-public readonly record struct WiperBladeGeometry(Quaternion GlassFromBody, Vector3 PivotBodyMeters);
-
-/// <summary>Ce que le client résout sur le modèle (jumeau de la partie « repères » de <c>WiperSpecs</c>) : lames et moteur dans le repère ISO du corps.</summary>
-public sealed record WiperGeometry(IReadOnlyList<WiperBladeGeometry> Blades, Vector3 MotorBodyMeters);
-
 /// <summary>
-/// Essuie-glaces joués hors boucle pour les outils de vérification du client : un <see cref="WiperSystem"/> construit des
+/// Essuie-glaces joués hors boucle (<see cref="IGameSession.RehearseWipers"/>) : un <see cref="WiperSystem"/> construit des
 /// spécifications de l'hôte, publié en <see cref="WipersView"/>.
 /// </summary>
 public sealed class WiperRehearsal
 {
     private readonly WiperSystem _system;
     private readonly WiperSpecs _specs;
+    private WiperDynamics? _passive;
 
     internal WiperRehearsal(WiperSpecs specs)
     {
@@ -77,12 +36,12 @@ public sealed class WiperRehearsal
         return new WipersView { BladeCount = p.BladeCount, YawRad = p.YawRad, DriveAnglesRad = p.DriveAnglesRad, LiftRad = p.LiftRad };
     }
 
-    /// <summary>Dynamique passive de la première lame sous un air et une force spécifique constants, à 120 Hz ; renvoie l'état publié (lacet, soulèvement).</summary>
-    public WipersView Settle(Vector3 air, Vector3 specificForce, float seconds)
+    /// <summary>Un pas de la dynamique passive de la première lame, sans moteur ; renvoie l'état publié (lacet, soulèvement).</summary>
+    public WipersView StepPassive(float seconds, Vector3 air, Vector3 specificForce)
     {
-        WiperDynamics dynamics = new(_specs.Dynamics);
-        for (int i = 0; i < (int)(seconds * 120f); i++) dynamics.Step(1f / 120f, air, specificForce);
-        return new WipersView { BladeCount = 1, YawRad = new Vector4(dynamics.YawRad, 0f, 0f, 0f), LiftRad = new Vector4(dynamics.LiftRad, 0f, 0f, 0f) };
+        _passive ??= new WiperDynamics(_specs.Dynamics);
+        _passive.Step(seconds, air, specificForce);
+        return new WipersView { BladeCount = 1, YawRad = new Vector4(_passive.YawRad, 0f, 0f, 0f), LiftRad = new Vector4(_passive.LiftRad, 0f, 0f, 0f) };
     }
 }
 

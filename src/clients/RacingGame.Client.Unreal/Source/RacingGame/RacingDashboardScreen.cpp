@@ -1,3 +1,4 @@
+#include "RacingGameStrict.h"
 #include "RacingDashboardScreen.h"
 #include "CanvasItem.h"
 #include "Engine/Canvas.h"
@@ -133,7 +134,6 @@ void FRacingDashPainter::MultilineCentered(const FString& Value, float CenterX, 
 FRacingDashLayout::FRacingDashLayout(const TArray<FString>& InPages, const FString& FirstPage, const FRacingDashLimits& InLimits)
 	: Limits(InLimits), Pages(InPages)
 {
-	Page = FMath::Max(0, Pages.IndexOfByKey(FirstPage));
 }
 
 TUniquePtr<FRacingDashLayout> FRacingDashLayout::CreateChecker() { return MakeUnique<FCheckerLayout>(); }
@@ -143,11 +143,6 @@ void FRacingDashLayout::Present(const FRacingDashData& InData, double InClock)
 	Data = InData;
 	Clock = InClock;
 	OnPresented();
-}
-
-void FRacingDashLayout::StepPage(int32 Delta)
-{
-	if (Pages.Num() > 0) Page = ((Page + Delta) % Pages.Num() + Pages.Num()) % Pages.Num();
 }
 
 void FRacingDashLayout::Notify(const FString& Text, double InClock)
@@ -164,19 +159,22 @@ void FRacingDashLayout::Draw(FRacingDashPainter& Painter)
 	if (Clock < NoticeUntil) DrawNotice(Painter);
 }
 
-TOptional<float> FRacingDashLayout::Signal(ERacingSignal Id) const
+bool FRacingDashLayout::Active(ERacingDashFlag Flag) const
 {
-	return Available(Id) ? TOptional<float>(Data.Signals.values.items[static_cast<int32>(Id)]) : TOptional<float>();
+	const int32 Index = Limits.FlagIndex[static_cast<int32>(Flag)];
+	return Index >= 0 && (Data.Signals.available_mask & (1ull << Index)) != 0 && Data.Signals.values.items[Index] > 0.5f;
 }
 
-FString FRacingDashLayout::FormatTime(double Seconds)
+FString FRacingDashLayout::SlotText(EDashSlot Slot) const
 {
-	const int32 Minutes = static_cast<int32>(Seconds / 60.0);
-	return FString::Printf(TEXT("%d:%06.3f"), Minutes, Seconds - Minutes * 60.0);
+	const uint8 (&Items)[16] = SlotOf(Slot).text.items;
+	ANSICHAR Buffer[17] = {};
+	FMemory::Memcpy(Buffer, Items, 16);
+	return FString(UTF8_TO_TCHAR(Buffer));
 }
 
-FString FRacingDashLayout::FormatSplit(double Seconds)
+FLinearColor FRacingDashLayout::SlotColor(EDashSlot Slot) const
 {
-	if (FMath::Abs(Seconds) < 0.005) return TEXT("0.00");
-	return FString::Printf(TEXT("%s%.2f"), Seconds > 0.0 ? TEXT("+") : TEXT("-"), FMath::Abs(Seconds));
+	const rg_hud_color& C = SlotOf(Slot).color;
+	return FLinearColor(C.r / 255.f, C.g / 255.f, C.b / 255.f, C.a / 255.f);
 }

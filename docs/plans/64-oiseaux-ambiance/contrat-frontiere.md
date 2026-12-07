@@ -14,7 +14,7 @@
 - `BirdInstanceView` (Pack 4, 48 octets) : `Vector3 Position` (moteur), `Quaternion Orientation` (moteur), `float Scale`, `float FlapPhase01`, `float FlapAmplitude01`, `float Head01`, `byte Species`, `byte Mesh` (0 posé, 1 vol), `ushort Reserved`.
 - `HostBuffers.Birds` (`ReadOnlySpan<BirdInstanceView>`, capacité 256), `BirdWriteArea`, `CommitBirds(int)` ; `FrameView.BirdCount` (uint).
 - `SessionInfo.BirdSpecies` : `IReadOnlyList<BirdSpeciesInfo>` (`string Id`) ; l'indice est `BirdInstanceView.Species`. **Vide = le client ne charge rien.**
-- Export C : `rg_bird`, `rg_host_birds(h, dst, capacity)` (modèle : `rg_host_skid_points`), `rg_host_bird_species_count(h)`, `rg_host_bird_species(h, index, buffer, capacity)`. `FrameView.CurrentVersion` et `RG_API_VERSION` : +1 sur la valeur trouvée ; en-tête régénéré (`--write-native-header`).
+- Export C : `rg_bird`, `rg_host_birds(h, dst, capacity)` (modèle : `rg_host_skid_points`), `rg_host_bird_species_count(h)`, `rg_host_bird_species(h, index, buffer, capacity)`. `FrameView.CurrentVersion` et `RG_API_VERSION` : +1 sur la valeur trouvée ; en-tête régénéré (`dotnet run --project src/RacingGame.HeaderGenerator -c Release -- --write`).
 
 ## Désactivation totale
 

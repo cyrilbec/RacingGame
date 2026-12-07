@@ -5,16 +5,13 @@ using RacingGame.Host;
 namespace RacingGame.Client.Godot.Vehicle;
 
 /// <summary>
-/// Herbe : passage des roues dans <see cref="GrassDamageField"/> (brins couchés, arrachés quand la roue patine), mottes de
-/// terre et de gazon qui rebondissent, lambeaux de brins qui tournoient et retombent lentement, peu de poussière au sec,
+/// Herbe : mottes de terre et de gazon qui rebondissent, lambeaux de brins qui tournoient et retombent lentement, peu de poussière au sec,
 /// gerbes de boue quand le sol hors piste est très mouillé.
 /// </summary>
 internal sealed partial class VehicleTireEmissions
 {
     private const string DebrisShaderPath = "res://Vehicle/GrassDebris.gdshader";
-    private const float MuddyWetness = 0.35f, GrassHalfWidth = 0.15f, GrassSlipSeconds = 0.25f;
-    /// <summary>Au sec, la poussière de l'herbe est trois fois moins dense que celle des sols nus.</summary>
-    private const double GrassDustParticleKg = SoilDustParticleKg * 3.0;
+    private const float MuddyWetness = 0.35f;
 
     private static readonly Color Earth = new(0.30f, 0.22f, 0.14f), Mud = new(0.19f, 0.14f, 0.09f);
 
@@ -37,20 +34,6 @@ internal sealed partial class VehicleTireEmissions
         wheel.Turf.DrawOrder = GpuParticles3D.DrawOrderEnum.Index;
         wheel.Shreds = AddEmitter(steering, "TireShreds", _shredMesh, wheel.ShredProcess = ShredMaterial(), 3000, 2.4);
         wheel.Shreds.DrawOrder = GpuParticles3D.DrawOrderEnum.Index;
-    }
-
-    /// <summary>Un passage sur l'herbe : couchée dans le sens du déplacement, arrachée selon la vitesse de glissement.</summary>
-    private static void DamageGrass(GrassDamageField grass, Wheel wheel, Vector3 from, Vector3 contact, float slip, float deltaSeconds)
-    {
-        Vector3 travel = (contact - from) with { Y = 0f };
-        if (travel.LengthSquared() < 1e-5f) travel = -wheel.Hub!.GlobalBasis.Z with { Y = 0f };
-        // Glissement lissé : les pulsations de l'ABS laisseraient sinon une file de taches isolées.
-        wheel.GrassSlip += (slip - wheel.GrassSlip) * (1f - MathF.Exp(-deltaSeconds / GrassSlipSeconds));
-        slip = wheel.GrassSlip;
-        float soft = 1f + 0.5f * WeatherLook.OffRoadWetness;
-        float tear = Math.Clamp((slip - 2f) / 6f * soft, 0f, 1f) * 0.85f;
-        float dig = Math.Clamp((slip - 1.5f) / 8f * soft, 0f, 1f) * deltaSeconds * 1.5f;
-        grass.Stamp(from, contact, travel, GrassHalfWidth, 0.92f, tear, dig);
     }
 
     /// <summary>Vitesse de lancer sur l'herbe : même sans patinage, un pneu rapide arrache et soulève (la composante

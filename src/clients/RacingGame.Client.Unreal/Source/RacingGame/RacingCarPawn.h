@@ -4,13 +4,14 @@
 #include "GameFramework/Pawn.h"
 #include "RacingCarSoftParts.h"
 #include "RacingCarSurface.h"
+#include "RacingCarTires.h"
 #include "RacingCarWaterFilm.h"
 #include "RacingCarWipers.h"
 #include "RacingHostApi.h"
 #include "RacingWindscreen.h"
+#include "RacingVehicleScene.h"
 #include "RacingCarPawn.generated.h"
 
-namespace RacingTscn { struct FXform; }
 class UCameraComponent;
 class UMaterialInstanceDynamic;
 class URacingCarDamage;
@@ -37,10 +38,10 @@ public:
 	virtual void Tick(float DeltaSeconds) override;
 
 	/**
-	 * Géométrie des balais du joueur lue sur le modèle (nodes.json, maillages importés, model.tscn), sans voiture construite :
-	 * l'hôte la prend avant son départ. Faux si le véhicule n'a pas de balais ou si le modèle ne les place pas (journalisé).
+	 * Géométrie des balais du joueur lue sur le modèle (nodes.json, maillages importés, description de scène du véhicule), sans
+	 * voiture construite : l'hôte la prend avant son départ. Faux si le véhicule n'a pas de balais ou si le modèle ne les place pas (journalisé).
 	 */
-	static bool ReadWiperGeometry(const rg_vehicle_info& Vehicle, const rg_vehicle_visual_info& Visual, rg_wiper_geometry& Out);
+	static bool ReadWiperGeometry(const rg_vehicle_info& Vehicle, const rg_vehicle_visual_info& Visual, const RacingVehicleScene::FScene& Scene, rg_wiper_geometry& Out);
 
 	/** Hôte à utiliser (sinon celui de la GameInstance au BeginPlay). */
 	void BindHost(URacingHostSubsystem* InHost) { HostSubsystem = InHost; }
@@ -81,16 +82,21 @@ public:
 	bool IsBuilt() const { return bBuilt; }
 	/** Hauteur hors tout (cm) : sol sous les roues au repos -> haut de la carrosserie ; 130 sans modèle. */
 	float GetHeightCm() const;
-	/** Le modèle a un œil de pilote (marqueur DriverEye de model.tscn) : vue intérieure offerte par l'hôte. */
+	/** Le modèle a un œil de pilote (marqueur DriverEye de la scène du modèle) : vue intérieure offerte par l'hôte. */
 	bool HasInterior() const { return bHasEye; }
 	/** Ancrages de caméra transmis à l'hôte (rg_host_set_anchors), ISO 8855, m, repère de la caisse. */
 	const rg_camera_anchors& GetAnchors() const { return Anchors; }
+	/** Boîte de la caisse (rg_host_set_body_bounds), ISO 8855, m, repère de la voiture ; faux sans maillage de carrosserie. */
+	bool GetBodyBoundsIso(rg_vec3& Min, rg_vec3& Max) const { Min = BodyMinIso; Max = BodyMaxIso; return BodyBoxModelCm.IsValid != 0; }
 	/** Balais construits sur le modèle (0 : véhicule sans balais ou modèle incomplet). */
 	int32 GetWiperCount() const { return Wipers.Num(); }
 	/** Pose relative du nœud du balai Index (essais). */
 	FTransform GetWiperPose(int32 Index) const { return Wipers.Pose(Index); }
 	/** Harnais et filet déformables. */
 	const FRacingCarSoftParts& GetSoftParts() const { return SoftParts; }
+	/** Pneus déformés et peluche du rétroviseur (essais). */
+	const FRacingCarTires& GetTires() const { return Tires; }
+	const FRacingCarKeychain& GetKeychain() const { return Keychain; }
 	/** Boîte de la carrosserie sans pluie (repère de la caisse, cm), celle de VehicleView.RainRejectBox (Godot). */
 	void GetRainRejectBox(FVector& Center, FVector& HalfExtent) const;
 	/** Centre de roue (monde, cm) de la roue 0..3 (AvG, AvD, ArG, ArD), d'après les composants. */
@@ -113,11 +119,18 @@ private:
 	void CreateSurfaceMaterials(const TSet<const USceneComponent*>& CabinRoots, const rg_vehicle_visual_info* Visual);
 	void PushSurfaceState();
 	/** Rétroviseurs : actifs en vue intérieure de l'hôte, sans caméra libre, regard arrière ni pose forcée. */
+	void PushHeadMotion(const rg_driver_motion_view& Driver);
 	void PresentMirrors(const rg_frame_view& View);
 	/** Écrans de bord : valeurs de l'image et événements de l'hôte ; redessinés en vue intérieure. */
 	void PresentDashboard(const rg_frame_view& View);
 	/** Harnais (visual.nodes.harness) et filet (visual.nodes.windowNet). */
 	void CreateSoftParts(const rg_vehicle_visual_info* Visual, double Factor, TFunctionRef<USceneComponent*(const FString&)> FindNode);
+	/** Pneus déformés (tireDeformation) et peluche (keychain) de la description du véhicule ; Origin : origine du modèle normalisé (cm). */
+	void CreateTiresAndKeychain(const RacingVehicleScene::FScene& Scene, const FString& VehicleId, double Factor, const FVector& Origin,
+		TFunctionRef<USceneComponent*(const FString&)> FindNode);
+	/** Boite du retroviseur central et plan de la vitre, mesures sur le modele comme VehicleKeychain.Create (Godot) : pivot = marqueur Keychain de la scène du modèle. */
+	void MeasureKeychainContacts(const rg_vehicle_visual_info* Visual, double Factor, const FVector& OriginCm, const FVector& PivotModelCm,
+		TFunctionRef<USceneComponent*(const FString&)> FindNode);
 	/** Vitre du pare-brise (visual.nodes.windshield) et ses gouttes. */
 	void CreateWindscreen(const rg_vehicle_visual_info* Visual, double Factor, const FVector& OriginCm,
 		TFunctionRef<USceneComponent*(const FString&)> FindNode);
@@ -126,8 +139,8 @@ private:
 	UPROPERTY() TObjectPtr<USceneComponent> Model;
 	UPROPERTY() TObjectPtr<UCameraComponent> Camera;
 	UPROPERTY() TObjectPtr<USceneComponent> CenterMirrorNode;
-	/** Crée le pivot du volant de model.tscn et y rattache le groupe de maillages, sans le déplacer. */
-	void AttachSteeringWheel(USceneComponent& Group, const RacingTscn::FXform& Pivot, const FVector& PivotModelCm);
+	/** Crée le pivot du volant de la scène du modèle et y rattache le groupe de maillages, sans le déplacer. */
+	void AttachSteeringWheel(USceneComponent& Group, const RacingVehicleScene::FXform& Pivot, const FVector& PivotModelCm);
 	/** Pivot du volant et sa rotation de repos, sauvegardée à la construction ; nul si absent. */
 	UPROPERTY() TObjectPtr<USceneComponent> SteeringWheelNode;
 	FQuat SteeringWheelRest = FQuat::Identity;
@@ -139,6 +152,8 @@ private:
 	UPROPERTY() TObjectPtr<URacingReplayCameras> ReplayCameras;
 	/** Ancrage de caméra arrière, repère de la caisse (cm). */
 	FVector RearCameraBodyCm = FVector::ZeroVector;
+	/** Position du modèle au centre de masse du démarrage, celui des ancres publiées par l'hôte (cm). */
+	FVector AnchorModelCm = FVector::ZeroVector;
 	/** Champ vertical de la vue « retro » (0 : inactive). */
 	float MirrorViewFovDeg = 0.f;
 	UPROPERTY() TArray<TObjectPtr<USceneComponent>> NodeComponents;
@@ -161,6 +176,10 @@ private:
 	float ForcedDiscTempC = NAN, ForcedDirt = NAN;
 	FRacingCarWipers Wipers;
 	FRacingCarSoftParts SoftParts;
+	FRacingCarKeychain Keychain;
+	FRacingCarTires Tires;
+	/** Géométrie des pneus envoyée à l'hôte (une fois, à la première image après la mise en place). */
+	bool bTireGeometrySent = false;
 	UPROPERTY() FRacingWindscreen Windscreen;
 
 	bool bCameraOverride = false;
@@ -191,6 +210,11 @@ private:
 	bool bHasMirrors = false;
 	rg_camera_anchors Anchors = {};
 	bool bAnchorsDirty = false;
+	rg_vec3 BodyMinIso = {}, BodyMaxIso = {};
+	bool bBodyBoundsDirty = false;
+	/** Volumes de contact de la peluche (repere du modele de Godot, m, relatifs au pivot) envoyes a l'hote (rg_host_set_keychain_contacts). */
+	float KeychainBoxMin[3] = {}, KeychainBoxMax[3] = {}, KeychainGlassPoint[3] = {}, KeychainGlassNormal[3] = {};
+	bool bKeychainBox = false, bKeychainGlass = false, bKeychainContactsDirty = false;
 
 	float SpeedKmh = 0.f;
 	int64 LastTick = 0;

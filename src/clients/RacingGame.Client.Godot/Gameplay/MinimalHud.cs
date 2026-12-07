@@ -208,24 +208,13 @@ public partial class MinimalHud : CanvasLayer
         }
     }
 
-    /// <summary>Weather line: intensity, trend, state of the track under the car and mounted compound. Hidden when <paramref name="text"/> is null.</summary>
-    internal void PresentWeather(string? text)
+    /// <summary>Weather line published by the host (<see cref="HudView.Weather"/>); hidden when <see cref="HudView.WeatherVisible"/> is 0.</summary>
+    internal void PresentWeather(in HudView hud)
     {
         if (_weather is null) return;
-        _weather.Visible = text is not null;
-        if (text is not null) _weather.Text = text;
+        _weather.Visible = hud.WeatherVisible != 0;
+        if (hud.WeatherVisible != 0) _weather.Text = hud.Weather.Text();
     }
-
-    /// <summary>Text of the weather line, e.g. <c>PLUIE 45% ↗ · Mouillé · pneus pluie</c>.</summary>
-    internal static string WeatherText(float intensity, HostRainTrend trend, HostWaterLevel level, string? compound)
-        => $"PLUIE {Math.Clamp(intensity, 0f, 100f):0}% {Arrow(trend)} · {Label(level)} · {(string.IsNullOrEmpty(compound) ? "pneus par défaut" : compound)}";
-
-    private static string Arrow(HostRainTrend trend) => trend switch { HostRainTrend.Rising => "↗", HostRainTrend.Falling => "↘", _ => "→" };
-
-    private static string Label(HostWaterLevel level) => level switch
-    {
-        HostWaterLevel.Dry => "Sec", HostWaterLevel.Damp => "Humide", HostWaterLevel.Wet => "Mouillé", _ => "Détrempé"
-    };
 
     internal void PresentInputs(float steering, float throttle, float brake, float clutch, float handbrake, bool visible)
     {
@@ -238,53 +227,28 @@ public partial class MinimalHud : CanvasLayer
         }
     }
 
-    /// <param name="steeringWheelAngleRad">Steering-wheel angle applied to the solver, positive to the left.</param>
-    /// <param name="vehicleLockRad">Steering-wheel angle at the vehicle's maximum lock.</param>
-    /// <param name="roadWheelAngleRad">Mean front road-wheel angle from the solver.</param>
-    internal void PresentSteering(float steeringWheelAngleRad, float vehicleLockRad, float roadWheelAngleRad)
+    /// <summary>Steering bars and angle text published by the host (<see cref="HudView.SteeringFraction"/>, <see cref="HudView.Steering"/>, <see cref="HudView.RoadWheels"/>).</summary>
+    internal void PresentSteering(in HudView hud)
     {
-        float fraction = vehicleLockRad > 0f && float.IsFinite(steeringWheelAngleRad)
-            ? Math.Clamp(steeringWheelAngleRad / vehicleLockRad, -1f, 1f) * 100f : 0f;
+        float fraction = hud.SteeringFraction * 100f;
         if (_steeringLeft is not null) _steeringLeft.Value = Math.Max(0f, fraction);
         if (_steeringRight is not null) _steeringRight.Value = Math.Max(0f, -fraction);
-        if (_steeringAngle is not null) _steeringAngle.Text = SteeringText(steeringWheelAngleRad, roadWheelAngleRad);
-    }
-
-    internal static string SteeringText(float steeringWheelAngleRad, float roadWheelAngleRad)
-    {
-        float wheel = float.IsFinite(steeringWheelAngleRad) ? MathF.Round(steeringWheelAngleRad * 180f / MathF.PI) : 0f;
-        float road = float.IsFinite(roadWheelAngleRad) ? MathF.Round(roadWheelAngleRad * 1800f / MathF.PI) / 10f : 0f;
-        return string.Create(System.Globalization.CultureInfo.GetCultureInfo("fr-FR"),
-            $"VOLANT {MathF.Abs(wheel):0}°{Side(wheel)} · ROUES {MathF.Abs(road):0.0}°{Side(road)}");
-
-        static string Side(float value) => value > 0f ? " G" : value < 0f ? " D" : "";
+        if (_steeringAngle is not null) _steeringAngle.Text = $"{hud.Steering.Text()} · {hud.RoadWheels.Text()}";
     }
 
     private static StyleBoxFlat Flat(Color color) => new() { BgColor = color, CornerRadiusTopLeft = 2, CornerRadiusTopRight = 2, CornerRadiusBottomLeft = 2, CornerRadiusBottomRight = 2 };
 
-    internal static Color TireTemperatureColor(float temperature, float minimum, float maximum)
-    {
-        if (!float.IsFinite(temperature) || !float.IsFinite(minimum) || !float.IsFinite(maximum) || minimum >= maximum)
-            return new Color(0.30f, 0.32f, 0.34f);
-        Color blue = new(0.24f, 0.53f, 0.93f);
-        Color green = new(0.30f, 0.90f, 0.46f);
-        Color red = new(0.96f, 0.25f, 0.18f);
-        float transition = MathF.Max((maximum - minimum) * 0.7f, 12f);
-        if (temperature < minimum) return blue.Lerp(green, Math.Clamp((temperature - (minimum - transition)) / transition, 0f, 1f));
-        if (temperature > maximum) return green.Lerp(red, Math.Clamp((temperature - maximum) / transition, 0f, 1f));
-        return green;
-    }
+    internal static Color ToColor(HudColor c) => Color.Color8(c.R, c.G, c.B, c.A);
 
-    /// <summary>Fuel line, in litres; hidden without a <c>fuelKg</c> signal, orange while the low-fuel signal is active.</summary>
-    internal void PresentFuel(in DashboardView signals, float densityKgPerLiter)
+    /// <summary>Fuel line published by the host; hidden when empty, orange while the low-fuel signal is active.</summary>
+    internal void PresentFuel(in HudView hud)
     {
         if (_fuel is null) return;
-        bool available = signals.TryGet(DashboardSignalId.FuelKg, out float kg);
-        _fuel.Visible = available;
-        if (!available) return;
-        _fuel.Text = $"ESSENCE  {MathF.Max(0f, kg) / MathF.Max(densityKgPerLiter, 0.1f):0} L";
-        bool low = signals.TryGet(DashboardSignalId.LowFuel, out float lowFlag) && lowFlag > 0.5f;
-        _fuel.AddThemeColorOverride("font_color", low ? new Color(1f, 0.55f, 0.15f) : new Color(0.80f, 0.83f, 0.82f));
+        string text = hud.Fuel.Text();
+        _fuel.Visible = text.Length > 0;
+        if (text.Length == 0) return;
+        _fuel.Text = text;
+        _fuel.AddThemeColorOverride("font_color", ToColor(hud.FuelColor));
     }
 
     internal void Present(in FrameView view, string transmission, string? diagnostic)
@@ -298,13 +262,12 @@ public partial class MinimalHud : CanvasLayer
             tireFlatSpotDepthMm = tyres.FlatSpotDepthMm;
 
         if (_speed is null || _rpm is null || _gear is null || _status is null || _stageLine is null) return;
-        _speed.Text = $"{MathF.Round(view.Dynamics.SpeedMps * 3.6f):000} km/h";
-        _rpm.Text = $"RPM  {MathF.Round(view.Dynamics.EngineRpm):0000}";
-        _gear.Text = $"GEAR  {FormatGear(view.Dynamics.Gear)}";
-        _stageLine.Text = stage.IsFinished ? $"ARRIVÉE  {FormatTime(stage.ElapsedSeconds)}  •  meilleur {FormatTime(stage.Best ?? stage.ElapsedSeconds)}"
-            : stage.IsRunning ? $"CHRONO  {FormatTime(stage.ElapsedSeconds)}  •  {stage.Progress01 * 100f:0}%  •  {stage.CheckpointsPassed}/{stage.CheckpointCount} CP"
-            : "SPÉCIALE  Rejoindre le départ";
-        _status.Text = !stage.SimulationActive ? "Physique inactive" : diagnostic ?? transmission;
+        ref readonly HudView hud = ref view.Hud;
+        _speed.Text = hud.Speed.Text();
+        _rpm.Text = hud.Rpm.Text();
+        _gear.Text = hud.Gear.Text();
+        _stageLine.Text = hud.Stage.Text();
+        _status.Text = (stage.Flags & 4) == 0 ? "Physique inactive" : diagnostic ?? transmission;
         if (_activeAero is not null)
         {
             _activeAero.Visible = tyres.AeroCount > 0;
@@ -323,14 +286,10 @@ public partial class MinimalHud : CanvasLayer
             float.IsFinite(windowValues.W) && windowValues.Z < windowValues.W;
         for (int i = 0; i < _tireDrawings.Length; i++)
         {
-            bool front = i < 2;
-            bool validWindow = front ? frontWindowValid : rearWindowValid;
-            float min = validWindow ? (front ? windowValues.X : windowValues.Z) : float.NaN;
-            float max = validWindow ? (front ? windowValues.Y : windowValues.W) : float.NaN;
-            _tireDrawings[i].SetTireData(in tyres.Cells, hasCells, i, min, max);
+            _tireDrawings[i].SetTireBands(in hud, i);
             float mean = hasMeans ? tireTemperaturesC[i] : float.NaN;
             bool validMean = float.IsFinite(mean);
-            Color meanColor = validWindow && validMean ? TireTemperatureColor(mean, min, max) : new Color(0.67f, 0.69f, 0.70f);
+            Color meanColor = ToColor(hud.TireTiles[i]);
             _tireTempLabels[i].Text = validMean ? $"{mean:0}°" : "—°";
             _tireTempLabels[i].AddThemeColorOverride("font_color", meanColor);
             float normalizedWear = hasWear && float.IsFinite(tireWear01[i]) ? Math.Clamp(tireWear01[i], 0f, 1f) : float.NaN;
@@ -364,15 +323,6 @@ public partial class MinimalHud : CanvasLayer
         parent.AddChild(label);
         return label;
     }
-
-    private static string FormatGear(int gear) => gear switch
-    {
-        -1 => "R",
-        0 => "N",
-        _ => gear.ToString()
-    };
-
-    private static string FormatTime(double seconds) => $"{(int)(seconds / 60):00}:{seconds % 60:00.00}";
 }
 
 /// <summary>
@@ -393,36 +343,17 @@ internal partial class TireUDisplay : Control
     private float _outerRadius, _halfWidth, _groundDepthNegative, _groundDepthPositive;
     private bool _hasShape;
 
-    internal void SetTireData(in TireCells96 allCells, bool published, int wheel, float minimum, float maximum)
+    /// <summary>Colors of the three lateral bands of a wheel, computed by the host (<see cref="HudView.TireBands"/>).</summary>
+    internal void SetTireBands(in HudView hud, int wheel)
     {
-        bool validWindow = float.IsFinite(minimum) && float.IsFinite(maximum) && minimum < maximum;
-        bool hasCells = published && (uint)wheel < 4;
+        if ((uint)wheel >= 4) return;
         for (int lane = 0; lane < Lanes; lane++)
         {
-            float maximumTemperature = hasCells
-                ? MaximumBandTemperatureC(in allCells, wheel, lane)
-                : float.NaN;
-            Color bandColor = validWindow && float.IsFinite(maximumTemperature)
-                ? MinimalHud.TireTemperatureColor(maximumTemperature, minimum, maximum)
-                : new Color(0.30f, 0.32f, 0.34f);
+            Color bandColor = MinimalHud.ToColor(hud.TireBands[wheel * HudView.BandsPerTire + lane]);
             for (int sector = 0; sector < Sectors; sector++)
                 _cellColors[lane * Sectors + sector] = bandColor;
         }
         QueueRedraw();
-    }
-
-    /// <summary>Maximum tread temperature of one lateral band, independent of the circumferential rotation; NaN when a cell is not finite.</summary>
-    private static float MaximumBandTemperatureC(in TireCells96 cells, int wheel, int lane)
-    {
-        int start = wheel * CellsPerWheel + lane * Sectors;
-        float maximum = float.NegativeInfinity;
-        for (int sector = 0; sector < Sectors; sector++)
-        {
-            float temperature = cells[start + sector].X;
-            if (!float.IsFinite(temperature)) return float.NaN;
-            maximum = MathF.Max(maximum, temperature);
-        }
-        return maximum;
     }
 
     /// <summary>Outlines, geometry and ground line of the tire, as computed by the host.</summary>

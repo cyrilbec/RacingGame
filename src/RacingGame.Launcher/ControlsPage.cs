@@ -5,10 +5,10 @@ using RacingGame.Host;
 
 namespace RacingGame.Launcher;
 
-/// <summary>Page Commandes : quatre volets sur <see cref="HostControls"/>. Affiche états et résultats tels quels, sans règle.</summary>
+/// <summary>Page Commandes : quatre volets sur <see cref="IHostControls"/>. Affiche états et résultats tels quels, sans règle.</summary>
 public sealed class ControlsPage : UserControl
 {
-    private readonly HostControls _controls;
+    private readonly IHostControls _controls;
     private readonly IOptionCatalog _catalog;
     private readonly CapturePanel _capture;
     private readonly TextBlock _status = new() { Foreground = Brushes.OrangeRed, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(12, 4) };
@@ -20,7 +20,7 @@ public sealed class ControlsPage : UserControl
     private string _result = "";
     private long _revision = -1;
 
-    public ControlsPage(HostControls controls, IOptionCatalog catalog)
+    public ControlsPage(IHostControls controls, IOptionCatalog catalog)
     {
         _controls = controls;
         _catalog = catalog;

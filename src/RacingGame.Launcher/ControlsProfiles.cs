@@ -7,7 +7,7 @@ namespace RacingGame.Launcher;
 /// <summary>Volet « Profils » : liste, nouveau, dupliquer, renommer, restaurer. Les refus passent par <c>Messages</c>.</summary>
 internal sealed class ControlsProfiles : UserControl
 {
-    private readonly HostControls _controls;
+    private readonly IHostControls _controls;
     private readonly Action<HostControlsResult> _report;
     private readonly ListBox _list = new() { MaxHeight = 240 };
     private readonly TextBox _name = new() { Width = 260, PlaceholderText = "Nom du profil" };
@@ -15,7 +15,7 @@ internal sealed class ControlsProfiles : UserControl
     private long _revision = -1;
     private bool _updating;
 
-    public ControlsProfiles(HostControls controls, Action<HostControlsResult> report)
+    public ControlsProfiles(IHostControls controls, Action<HostControlsResult> report)
     {
         _controls = controls;
         _report = report;

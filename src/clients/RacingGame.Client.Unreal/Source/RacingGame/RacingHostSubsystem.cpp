@@ -1,8 +1,10 @@
+#include "RacingGameStrict.h"
 #include "RacingHostSubsystem.h"
 #include "RacingCarPawn.h"
 #include "RacingHostSettings.h"
 #include "RacingKeyboard.h"
 #include "RacingRenderQuality.h"
+#include "RacingReplayCameras.h"
 #include "RacingReplayRenderer.h"
 #include "Misc/Paths.h"
 #include "Misc/CommandLine.h"
@@ -94,6 +96,8 @@ void URacingHostSubsystem::FillOptions(FOptionStrings& Strings, rg_host_options&
 	Options.owns_user_data = Hwnd ? 1 : 0;   // verrou du dossier seulement avec une fenetre (essais : 0)
 	// Rejeu a pas fixe (refuse sans rejeu), impose par le rendu hors ligne.
 	Options.offline_step = FParse::Param(FCommandLine::Get(), TEXT("rgofflinestep")) || RacingReplayRender::IsRequested() ? 1 : 0;
+	// Caméras de rejeu (TV, poursuite, embarquée) tenues par l'hôte (API 14) ; le rendu hors ligne les demande aussi.
+	Options.replay_cameras = RacingReplayCameras::IsRequested() || RacingReplayRender::IsRequested() ? 1 : 0;
 	Options.is_key_down = &URacingHostSubsystem::HostIsKeyDown;   // lit le clavier seulement si la fenetre a le focus
 	Options.log = &URacingHostSubsystem::HostLog;
 	Options.user = const_cast<URacingHostSubsystem*>(this);
@@ -192,7 +196,9 @@ void URacingHostSubsystem::SendWiperGeometry()
 	if (!Api.SetWiperGeometry || Api.SessionInfo(Host, &Info) < 0 || !Info) return;
 	const rg_vehicle_visual_info* Visual = GetVehicleVisual(0);
 	rg_wiper_geometry Geometry;
-	if (!Visual || !ARacingCarPawn::ReadWiperGeometry(Info->vehicle, *Visual, Geometry)) return;
+	RacingVehicleScene::FScene Scene;
+	if (!Visual || !DescribeVehicle(UTF8_TO_TCHAR(Info->vehicle.id ? Info->vehicle.id : ""), Scene)
+		|| !ARacingCarPawn::ReadWiperGeometry(Info->vehicle, *Visual, Scene, Geometry)) return;
 	const int32 Rc = Api.SetWiperGeometry(Host, &Geometry);
 	if (Rc < 0)
 	{
@@ -250,6 +256,11 @@ const rg_frame_view* URacingHostSubsystem::TickHost(float Dt)
 		else if (Event.kind == RG_EVENT_ACTION && (Event.action == RG_ACTION_DASHBOARD_PAGE_NEXT || Event.action == RG_ACTION_DASHBOARD_PAGE_PREVIOUS))
 		{
 			PendingPageSteps += Event.action == RG_ACTION_DASHBOARD_PAGE_NEXT ? 1 : -1;
+		}
+		else if (Event.kind == RG_EVENT_ACTION && Event.action == 3)
+		{
+			// HostAction.ToggleTelemetryPanel (RacingGame.Host/HostOptions.cs) : le panneau FFB est tenu par le client, comme Godot.
+			bTelemetryPanelVisible = !bTelemetryPanelVisible;
 		}
 		else
 		{
@@ -315,6 +326,70 @@ int32 URacingHostSubsystem::CopyRoadTexture(int32 Kind, TArray<uint8>& Out) cons
 	}
 	Out.SetNum(FMath::Min(Written, Size));
 	return Out.Num();
+}
+
+int32 URacingHostSubsystem::CopyFfbTelemetry(rg_ffb_sample* Out, int32 Capacity) const
+{
+	if (!Host || !Api.CopyFfbTelemetry || !Out || Capacity <= 0) return 0;
+	int32 Count = 0;
+	const int32 Rc = Api.CopyFfbTelemetry(Host, Out, Capacity, &Count);
+	if (Rc < 0)
+	{
+		UE_LOG(LogRacingHost, Error, TEXT("rg_host_copy_ffb_telemetry a echoue (%d) : %s"), Rc, *Api.GetLastError());
+		return Rc;
+	}
+	return FMath::Clamp(Count, 0, Capacity);
+}
+
+bool URacingHostSubsystem::SetTirePoints(int32 Wheel, TConstArrayView<rg_vec3> PointsAfd, rg_tire_geometry_view& OutGeometry) const
+{
+	OutGeometry = {};
+	if (!Host || !Api.SetTirePoints) return false;
+	const int32 Rc = Api.SetTirePoints(Host, Wheel, PointsAfd.GetData(), PointsAfd.Num(), &OutGeometry);
+	if (Rc < 0)
+	{
+		UE_LOG(LogRacingHost, Error, TEXT("rg_host_set_tire_points a echoue (%d) : %s"), Rc, *Api.GetLastError());
+		return false;
+	}
+	return true;
+}
+
+bool URacingHostSubsystem::GrassChunk(int32 CellX, int32 CellZ, TArray<rg_grass_point_view>& Out) const
+{
+	if (!Host || !Api.GrassChunk) return false;
+	const int32 Rc = Api.GrassChunk(Host, CellX, CellZ, Out.GetData(), Out.Num());
+	if (Rc < 0) UE_LOG(LogRacingHost, Error, TEXT("rg_host_grass_chunk a echoue (%d) : %s"), Rc, *Api.GetLastError());
+	return Rc == Out.Num();
+}
+
+bool URacingHostSubsystem::SetKeychainContacts(const float* BoxMin, const float* BoxMax, const float* GlassPoint, const float* GlassNormal, float LoopToCenterM) const
+{
+	if (!Host || !Api.SetKeychainContacts) return false;
+	const int32 Rc = Api.SetKeychainContacts(Host, BoxMin, BoxMax, GlassPoint, GlassNormal, LoopToCenterM);
+	if (Rc < 0)
+	{
+		UE_LOG(LogRacingHost, Error, TEXT("rg_host_set_keychain_contacts a echoue (%d) : %s"), Rc, *Api.GetLastError());
+		return false;
+	}
+	return true;
+}
+
+bool URacingHostSubsystem::DescribeVehicle(const FString& VehicleId, RacingVehicleScene::FScene& Out)
+{
+	if (const RacingVehicleScene::FScene* Cached = VehicleScenes.Find(VehicleId))
+	{
+		Out = *Cached;
+		return true;
+	}
+	FString Json;
+	const FString ContentRoot = URacingHostSettings::ResolveProjectPath(GetDefault<URacingHostSettings>()->ContentRoot);
+	if (!Api.DescribeVehicle(ContentRoot, VehicleId, Json) || !RacingVehicleScene::Parse(Json, Out))
+	{
+		UE_LOG(LogRacingHost, Warning, TEXT("Description du vehicule '%s' illisible ou sans dimensions"), *VehicleId);
+		return false;
+	}
+	VehicleScenes.Add(VehicleId, Out);
+	return true;
 }
 
 const rg_vehicle_visual_info* URacingHostSubsystem::GetVehicleVisual(int32 Vehicle) const
@@ -409,6 +484,24 @@ bool URacingHostSubsystem::SetAnchors(const rg_camera_anchors& Anchors)
 		{
 			bErrorLogged = true;
 			UE_LOG(LogRacingHost, Error, TEXT("rg_host_set_anchors a echoue (%d) : %s"), Rc, *Api.GetLastError());
+		}
+		return false;
+	}
+	return true;
+}
+
+bool URacingHostSubsystem::SetBodyBounds(const rg_vec3& Min, const rg_vec3& Max)
+{
+	if (!Host || !Api.SetBodyBounds) return false;
+	const float MinM[3] = { Min.x, Min.y, Min.z }, MaxM[3] = { Max.x, Max.y, Max.z };
+	const int32 Rc = Api.SetBodyBounds(Host, MinM, MaxM);
+	if (Rc < 0)
+	{
+		static bool bErrorLogged = false;
+		if (!bErrorLogged)
+		{
+			bErrorLogged = true;
+			UE_LOG(LogRacingHost, Error, TEXT("rg_host_set_body_bounds a echoue (%d) : %s"), Rc, *Api.GetLastError());
 		}
 		return false;
 	}

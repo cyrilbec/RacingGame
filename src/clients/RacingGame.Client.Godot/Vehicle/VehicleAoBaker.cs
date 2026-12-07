@@ -1,6 +1,8 @@
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 using Godot;
+using RacingGame.Client.Godot.Assembly;
+using RacingGame.Host;
 
 namespace RacingGame.Client.Godot.Vehicle;
 
@@ -54,11 +56,10 @@ public partial class VehicleAoBaker : Node
     private async Task<string> BakeAsync(string manifestPath)
     {
         Stopwatch clock = Stopwatch.StartNew();
-        using System.Text.Json.JsonDocument document = System.Text.Json.JsonDocument.Parse(global::Godot.FileAccess.GetFileAsString(manifestPath));
-        System.Text.Json.JsonElement visual = document.RootElement.GetProperty("visual");
-        float rearRadius = visual.GetProperty("importedWheelRadiusMeters").GetSingle();
-        float frontRadius = visual.TryGetProperty("importedFrontWheelRadiusMeters", out System.Text.Json.JsonElement front) ? front.GetSingle() : rearRadius;
-        Node3D model = VehiclePackageLoader.LoadScene(manifestPath, visual.GetProperty("scene").GetString() ?? "model.tscn").Instantiate<Node3D>();
+        string vehicleId = manifestPath.GetBaseDir().GetFile();
+        VehicleSceneInfo description = ClientHost.Factory.Descriptions.Vehicle(GodotContentStore.ContentRoot, vehicleId);
+        float rearRadius = description.ImportedWheelRadiusMeters, frontRadius = description.ImportedFrontWheelRadiusMeters;
+        Node3D model = VehiclePackageLoader.LoadScene(manifestPath, description.ModelScene.Length > 0 ? description.ModelScene : "model.tscn").Instantiate<Node3D>();
         model.Transform = Transform3D.Identity;
 
         Setup(model);

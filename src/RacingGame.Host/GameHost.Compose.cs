@@ -41,6 +41,8 @@ public sealed partial class GameHost
                 IsKeyDown = _options.IsKeyDown,
                 Backends = backends,
                 Processors = _options.ForceFeedbackProcessors,
+                // Horloge des horodatages de couple : celle de la boucle injectée (vérification), Stopwatch en jeu.
+                Clock = _options.LoopOptions?.Clock,
             });
             _ownsControls = true;
         }
@@ -50,6 +52,8 @@ public sealed partial class GameHost
         _controls.Cockpit.VehicleId = _vehicleId;
         // Les réglages de cockpit (ABS, antipatinage…) sont utilisables dès Compose, par GameHost.Options.
         _controls.Cockpit.ConfigureCockpit(_specs.Cockpit, _specs.DefaultFrontBrakeSharePercent);
+        // Seul un rétroviseur central en reflet se règle (un écran de caméra ne se vise pas).
+        _controls.Cockpit.CenterMirrorAdjustable = _definition.Visual is { Nodes.CenterMirror: not null, CenterMirrorIsCamera: false };
 
         // 2. Fréquence : en-tête du rejeu, sinon réglage.
         SimulationRate rate = _replayFile is { } header ? new SimulationRate(header.Header.PhysicsHz) : _controls.SimulationRate;
@@ -84,7 +88,12 @@ public sealed partial class GameHost
         _controls.Arbiter = _pause;
         _composed = composed;
         _info = SessionInfoBuilder.Build(_definition, in _specs, _fuelDensityKgPerLiter, composed.StaticSagMeters, composed.Spawn, _coordinates, _stageId, _stage,
-            composed.Rubber, composed.Water, _conditions);
+            composed.Rubber, composed.Water, _conditions, _store) with
+        {
+            LastReplayPath = Path.Combine(ReplayDirectory, LastReplayName),
+            FfbStatusLabels = string.Join('\n', Enum.GetValues<RacingGame.ForceFeedback.ForceFeedbackStatus>().Select(s => HostBuffers.DescribeFfbStatus((byte)s))),
+        };
+        _cameraDirector.ConfigureRoad(_info.Stage.RoadFrameAt, _info.Stage.RoadLengthMeters, _info.Stage.StartStation, _coordinates);
         if (_opponentVehicles.Count > 0)
         {
             VehicleSpawn[] grid = GridSpawns.Behind(_stage, composed.Spawn, _opponentVehicles.Count);
@@ -94,7 +103,7 @@ public sealed partial class GameHost
                 VehicleSpecs opponentSpecs = _opponentVehicles[i].Specs;
                 _stage.GetSpawn(in opponentSpecs, out float sag);
                 infos[i] = SessionInfoBuilder.Vehicle(_opponentVehicles[i].Definition, in opponentSpecs,
-                    _opponentVehicles[i].Definition.Physics.Fuel?.DensityKgPerLiter ?? 0.745f, sag, grid[i], _coordinates);
+                    _opponentVehicles[i].Definition.Physics.Fuel?.DensityKgPerLiter ?? 0.745f, sag, grid[i], _coordinates, _store);
             }
             _info = _info with { Opponents = infos };
         }
@@ -102,7 +111,9 @@ public sealed partial class GameHost
             ? new TyresPublisher(new TireDeformationVisualSettings(tireVisual.RadialGain, tireVisual.LateralGain, tireVisual.LongitudinalGain,
                 tireVisual.BulgeFactor, tireVisual.InfluenceAngleDegrees * MathF.PI / 180f, tireVisual.MaxDeflectionFraction, tireVisual.SmoothingSeconds))
             : null;
-        _buffers = new HostBuffers(SkidMarkQueue.DefaultCapacity, RubberCapacity(composed), WaterCapacity(composed)) { Windscreen = _windscreen };
+        _buffers = new HostBuffers(SkidMarkQueue.DefaultCapacity, RubberCapacity(composed), WaterCapacity(composed)) { Windscreen = _windscreen, Verge = _vergePublisher, Scatter = _scatterPublisher };
+        _scatterPublisher.Configure(_info.Stage, _coordinates, _buffers.RubberTexture.Length);
+        BuildFramePublishers();
     }
 
     /// <summary>
@@ -123,6 +134,7 @@ public sealed partial class GameHost
         if (_definition.Visual.Wipers is { } wipers && _options.WiperGeometryProvider?.Invoke() is { } geometry)
         {
             WiperSpecs wiperSpecs = VehicleConfigurationInfo.ResolveSpecs(wipers, geometry);
+            if (_options.WiperSpecsOverride is { } adjust) wiperSpecs = adjust(wiperSpecs);
             composed.Session.ConfigureWipers(wiperSpecs, _audioProfile.Wipers is not null);
             _audio!.ConfigureWipers([wiperSpecs.MotorBodyMeters, .. wiperSpecs.Blades.Select(blade => blade.PivotBodyMeters)]);
         }
@@ -131,7 +143,8 @@ public sealed partial class GameHost
         if (_definition.Visual.ResolveHoodCamera() is { } hoodCamera)
         {
             _camera.HoodPitchDownDegrees = hoodCamera.PitchDownDegrees;
-            if (hoodCamera.Mount is { } mount && _options.HoodMountProvider?.Invoke() is { } mountPosition)
+            // Sans position imposée (essais), l'œil capot est celui que l'hôte déduit de la boîte de la caisse reçue avant le départ.
+            if (hoodCamera.Mount is { } mount && (_options.HoodMountProvider?.Invoke() ?? _bodyAnchors?.Hood) is { } mountPosition)
                 composed.Session.ConfigureHoodMount(mount, mountPosition);
         }
 
@@ -211,11 +224,16 @@ public sealed partial class GameHost
         return new NullAudioBackend();
     }
 
+    private RacingGame.Controls.VehicleUserSettings? _userSettings;
+
     private void ApplyCameraSettings()
     {
         if (_controls is null) return;
-        _camera.ApplySettings(_controls.Cockpit.Current);
-        _camera.HoodFovDegrees = _controls.Cockpit.Current.HoodFovDegrees ?? _controls.Cockpit.DefaultHoodFovDegrees;
+        // Lecture unique : Current copie les réglages (allocation), le Tick lit la copie.
+        RacingGame.Controls.VehicleUserSettings user = _controls.Cockpit.Current;
+        _userSettings = user;
+        _camera.ApplySettings(user);
+        _camera.HoodFovDegrees = user.HoodFovDegrees ?? _controls.Cockpit.DefaultHoodFovDegrees;
     }
 
     private FfbTuner? _ffbTunerValue;
@@ -232,8 +250,8 @@ public sealed partial class GameHost
             case RacingGame.Controls.ControlActionKind.FfbTuneNext or RacingGame.Controls.ControlActionKind.FfbTunePrevious
                 or RacingGame.Controls.ControlActionKind.FfbTuneIncrease or RacingGame.Controls.ControlActionKind.FfbTuneDecrease:
                 _ffbTuner.Run(kind); break;
-            case RacingGame.Controls.ControlActionKind.DashboardPageNext: _events.EnqueueAction(HostAction.DashboardPageNext); break;
-            case RacingGame.Controls.ControlActionKind.DashboardPagePrevious: _events.EnqueueAction(HostAction.DashboardPagePrevious); break;
+            case RacingGame.Controls.ControlActionKind.DashboardPageNext: _dashboardPublisher.StepPage(1); _events.EnqueueAction(HostAction.DashboardPageNext); break;
+            case RacingGame.Controls.ControlActionKind.DashboardPagePrevious: _dashboardPublisher.StepPage(-1); _events.EnqueueAction(HostAction.DashboardPagePrevious); break;
         }
     }
 

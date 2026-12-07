@@ -1,0 +1,33 @@
+<Project>
+  <!-- Source unique du graphe des projets de src/ (garde-fou G1, plan 78) : lu par Directory.Build.targets (RG0001) et par le
+       scénario « architecture ». References et Packages sont les seuls autorisés ; docs/ARCHITECTURE.md suit le même changement. -->
+  <ItemGroup>
+    <!-- Analyseur des garde-fous : branché sur les catégories contrat et natif par Directory.Build.targets, hors références. -->
+    <RgProject Include="RacingGame.Analyzers" Category="outils" References="" Packages="Microsoft.CodeAnalysis.CSharp" />
+    <!-- Générateur de rg_frame_view.h : lancé au build de l'API native par Directory.Build.targets, hors références. -->
+    <RgProject Include="RacingGame.HeaderGenerator" Category="outils" References="RacingGame.Host.Contract" Packages="" />
+    <RgProject Include="RacingGame.Host.Contract" Category="contrat" References="" Packages="" />
+    <RgProject Include="RacingGame.Host.Contract.Launcher" Category="contrat du launcher" References="RacingGame.Host.Contract" Packages="" />
+    <RgProject Include="RacingGame.Host.Loader" Category="chargeur" References="RacingGame.Host.Contract" Packages="" />
+
+    <RgProject Include="RacingGame.Client.Godot" Category="client" References="RacingGame.Host.Contract;RacingGame.Host.Loader" Packages="Microsoft.CodeAnalysis.BannedApiAnalyzers" />
+    <RgProject Include="RacingGame.Client.Probe" Category="client" References="RacingGame.Host.Contract" Packages="Microsoft.CodeAnalysis.BannedApiAnalyzers" />
+    <RgProject Include="RacingGame.Launcher" Category="client" References="RacingGame.Host.Contract;RacingGame.Host.Contract.Launcher;RacingGame.Host.Loader" Packages="Avalonia;Avalonia.Desktop;Avalonia.Themes.Fluent;Avalonia.Fonts.Inter;Microsoft.CodeAnalysis.BannedApiAnalyzers" />
+
+    <RgProject Include="RacingGame.Physics" Category="cœur" References="" Packages="" />
+    <RgProject Include="RacingGame.Session" Category="cœur" References="RacingGame.Physics" Packages="" />
+    <RgProject Include="RacingGame.AI" Category="cœur" References="RacingGame.Session" Packages="" />
+    <RgProject Include="RacingGame.ForceFeedback" Category="cœur" References="RacingGame.Session" Packages="" />
+    <RgProject Include="RacingGame.Controls" Category="cœur" References="RacingGame.ForceFeedback;RacingGame.Physics;RacingGame.Session" Packages="" />
+    <RgProject Include="RacingGame.Controls.DirectInput" Category="cœur" References="RacingGame.Controls;RacingGame.ForceFeedback;RacingGame.Session" Packages="" />
+    <RgProject Include="RacingGame.Audio" Category="cœur" References="RacingGame.Physics;RacingGame.Session" Packages="" />
+    <RgProject Include="RacingGame.Audio.Fmod" Category="cœur" References="RacingGame.Audio" Packages="" />
+    <RgProject Include="RacingGame.Frontend" Category="cœur" References="RacingGame.Controls;RacingGame.Physics;RacingGame.Session" Packages="" />
+
+    <RgProject Include="RacingGame.Host" Category="hôte" References="RacingGame.Host.Contract;RacingGame.Host.Contract.Launcher;RacingGame.AI;RacingGame.Audio;RacingGame.Audio.Fmod;RacingGame.Controls;RacingGame.Controls.DirectInput;RacingGame.ForceFeedback;RacingGame.Frontend;RacingGame.Physics;RacingGame.Session" Packages="" />
+    <RgProject Include="RacingGame.Composition" Category="composition" References="RacingGame.Host;RacingGame.Host.Contract;RacingGame.Host.Contract.Launcher" Packages="" />
+    <RgProject Include="RacingGame.Composition.Native" Category="composition" References="RacingGame.Host;RacingGame.Host.Contract;RacingGame.Host.Native" Packages="" />
+    <RgProject Include="RacingGame.Host.Native" Category="natif" References="RacingGame.Host.Contract" Packages="" />
+    <RgProject Include="RacingGame.Physics.Headless" Category="outils" References="RacingGame.AI;RacingGame.Audio;RacingGame.Controls;RacingGame.Controls.DirectInput;RacingGame.ForceFeedback;RacingGame.Physics;RacingGame.Session;RacingGame.Frontend;RacingGame.Host;RacingGame.Host.Contract;RacingGame.Host.Loader;RacingGame.Composition;RacingGame.Client.Probe;RacingGame.Host.Native;RacingGame.HeaderGenerator" Packages="" />
+  </ItemGroup>
+</Project>

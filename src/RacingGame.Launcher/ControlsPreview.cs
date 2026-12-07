@@ -7,13 +7,13 @@ namespace RacingGame.Launcher;
 /// <summary>Volet « Aperçu » : direction, pédales, boîte en H, rapports, diagnostic, confirmation de position.</summary>
 internal sealed class ControlsPreview : UserControl
 {
-    private readonly HostControls _controls;
+    private readonly IHostControls _controls;
     private readonly ProgressBar _steering = new() { Minimum = -1, Maximum = 1, Width = 300 };
     private readonly ProgressBar _throttle = Bar(), _brake = Bar(), _clutch = Bar(), _handbrake = Bar();
     private readonly TextBlock _position = new(), _gears = new(), _diagnostic = new() { TextWrapping = Avalonia.Media.TextWrapping.Wrap };
     private readonly Button _confirm;
 
-    public ControlsPreview(HostControls controls)
+    public ControlsPreview(IHostControls controls)
     {
         _controls = controls;
         _confirm = ControlsUi.Btn("Confirmer la position", _controls.ConfirmGearPosition);

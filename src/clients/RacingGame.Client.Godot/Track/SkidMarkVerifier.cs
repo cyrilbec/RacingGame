@@ -8,13 +8,13 @@ namespace RacingGame.Client.Godot.Track;
 public partial class SkidMarkVerifier : Node3D
 {
     private SkidMarkRenderer _renderer = null!;
-    private GameHost? _host;
+    private IGameSession? _host;
 
     public override void _Ready()
     {
         _host = WetTrackVerifier.OpenHost("imola_2024");
         StageInfo stage = _host.Info.Stage;
-        AddChild(StageCatalog.LoadVisual(stage.Id));
+        AddChild(StageVisualLoader.Load(stage.Id, _host.Info.StageScene!.VisualModel));
         AddChild(new DirectionalLight3D { RotationDegrees = new(-50, 30, 0) });
         RoadFrameInfo frame = stage.RoadFrameAt(stage.RoadLengthMeters * .25f);
         NVector3 center = new(frame.Center.X, frame.Center.Y, frame.Center.Z);

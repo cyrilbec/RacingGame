@@ -7,7 +7,7 @@ namespace RacingGame.Client.Godot.Track;
 /// <summary>Scene fixture used by tools/godot/verify_wet_track.gd: Imola in three imposed states (dry, I 30 at equilibrium, I 100 with full basins).</summary>
 public partial class WetTrackVerifier : Node3D
 {
-    private GameHost? _host;
+    private IGameSession? _host;
     private StageInfo _stage = null!;
     private WeatherLook _look = null!;
     private RubberOverlay? _overlay;
@@ -16,26 +16,18 @@ public partial class WetTrackVerifier : Node3D
     private float _puddleStation, _puddleOffset, _puddleDepth;
 
     /// <summary>Fixture helper: composes (without starting) a host on the default vehicle and the given stage, dry unless weather is given.</summary>
-    internal static GameHost OpenHost(string stageId, HostConditions? conditions = null, float rubberLevel = 0f)
+    internal static IGameSession OpenHost(string stageId, HostConditions? conditions = null, float rubberLevel = 0f)
     {
-        GameHost host = GameHost.Create(new HostOptions
-        {
-            Content = GodotContentStore.Instance,
-            VehicleId = "2024_porsche_992_gt3_r",
-            StageId = stageId,
-            RubberLevel = rubberLevel,
-            Conditions = conditions ?? HostConditions.Dry,
-        });
-        try { host.Compose(); }
-        catch { host.Dispose(); throw; }
-        return host;
+        HostLaunch launch = new(HostEngine.Godot, GodotContentStore.ContentRoot, null, 0, HostAudio.None);
+        SessionStart start = new("2024_porsche_992_gt3_r", stageId, RubberLevel: rubberLevel, Conditions: conditions ?? HostConditions.Dry);
+        return ClientHost.Reopen(in launch).CreateSession(in start, default);
     }
 
     public override void _Ready()
     {
         _host = OpenHost("imola_2024");
         _stage = _host.Info.Stage;
-        Node3D visual = StageCatalog.LoadVisual(_stage.Id);
+        Node3D visual = StageVisualLoader.Load(_stage.Id, _host.Info.StageScene!.VisualModel);
         _look = WorldEnvironmentBuilder.Add(this);
         AddChild(_look);
         AddChild(visual);
@@ -57,15 +49,16 @@ public partial class WetTrackVerifier : Node3D
         _host?.Dispose();
         _host = OpenHost(_stage.Id, conditions);
         _stage = _host.Info.Stage;
+        _host.SetWeatherBase(_look.Dry);
         WaterFixture? water = _host.PublishWaterFixture();
         _hasWater = water != null;
-        if (water == null) { _look.Apply(0, 0, 0); return; }
-        _look.Apply(Mathf.Clamp((water.CloudCover01 - .2f) / .8f, 0, 1), water.Intensity / 100f, Mathf.Clamp(water.OffRoadDepthMeters / .001f, 0, 1));
+        if (water == null) { _look.Restore(); return; }
+        _look.Apply(water.Look);
         float v = water.DeepestR8 / 255f;
         _puddleStation = water.DeepestStationMeters;
         _puddleOffset = water.DeepestOffsetMeters;
         _puddleDepth = .005f * v * v;
-        _overlay = new RubberOverlay(_stage) { RainDensity01 = water.Intensity / 100f };
+        _overlay = new RubberOverlay(_stage) { RainDensity01 = water.Intensity / 100f, WithoutTick = true };
         _overlay.ShowWater(_stage.Water!.Value, water.Width, water.Height, water.Pixels, water.Version);
         AddChild(_overlay);
     }

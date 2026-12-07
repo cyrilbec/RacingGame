@@ -222,16 +222,16 @@ func verify_interior() -> bool:
 	if not is_equal_approx(camera.fov, fov_before + 1.0):
 		fail("FovIncrease doit ajouter 1° (%s)." % camera.fov)
 		return false
-	# Vehicle settings persist per vehicle: reload the store as after a restart, then change profile.
+	# Vehicle settings persist per vehicle: check what the store wrote (read back at the next start), then change profile.
 	adjust_seat(controls, car, "SeatForward")
 	var saved_fov: float = camera.fov
-	controls.call("ReloadVehicleSettings")
+	var stored := Verify.saved_settings(controls, Verify.REFERENCE)
 	car.call("SetViewMotionScale", 0.0)
 	await process_frame
 	await process_frame
 	offset = inverse * camera.global_position - inverse * eye.global_position
-	if not is_equal_approx(camera.fov, saved_fov) or absf(offset.z + 0.01) > 0.003:
-		fail("FOV et siège doivent être retrouvés après rechargement du magasin (%s, %s)." % [camera.fov, offset])
+	if absf(float(stored.get("interiorFovDegrees", 0.0)) - saved_fov) > 0.001 			or absf(absf(float(stored.get("seat", {}).get("forwardMeters", 0.0))) - 0.01) > 0.001:
+		fail("FOV et siège doivent être enregistrés pour le véhicule (%s)." % [stored])
 		return false
 	var apply_error = controls.call("DuplicateActiveProfileNamed", "Autre profil")
 	car.call("SetViewMotionScale", 0.0)

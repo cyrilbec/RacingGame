@@ -1,7 +1,7 @@
 namespace RacingGame.Host;
 
 /// <summary>Catalogue du jeu vu du launcher : descripteurs du dernier <c>state</c>, états du dernier <c>state</c>, <c>Set</c> par le tube.</summary>
-internal sealed class RemoteOptionCatalog : IOptionCatalog
+internal sealed class RemoteOptionCatalog : IOptionSource
 {
     private static readonly IReadOnlyList<OptionChoice> NoChoices = [];
 

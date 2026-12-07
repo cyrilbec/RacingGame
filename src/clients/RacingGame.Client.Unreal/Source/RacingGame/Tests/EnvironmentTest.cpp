@@ -1,3 +1,4 @@
+#include "../RacingGameStrict.h"
 #include "Misc/AutomationTest.h"
 #include "../RacingEnvironment.h"
 #include "Components/DirectionalLightComponent.h"
@@ -32,40 +33,28 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FRacingEnvironmentWeatherTest, "RacingGame.Envi
 bool FRacingEnvironmentWeatherTest::RunTest(const FString& Parameters)
 {
 	const float N = NAN;
+	// Le lissage de couverture et le mirage sont testés par l'hôte ; ici : application de view.weather_fx, forçages et brouillard.
 	rg_weather_view W = {};
+	rg_weather_fx_view Fx = {};
 	{
-		FRacingWeatherState S; W.cloud_cover01 = 0.6f;
-		RacingWeather::Step(S, W, N, N, N, 0.01f);
-		TestEqual(TEXT("Cover premiere image"), S.Cover, 0.6f, 1e-4f);
-		TestEqual(TEXT("Excess"), S.Excess, 0.5f, 1e-4f);
+		FRacingWeatherState S; Fx.cloud_cover01 = 0.6f; Fx.heat_haze01 = 0.4f;
+		RacingWeather::Apply(S, W, Fx, N, N, N);
+		TestEqual(TEXT("Cover publiee"), S.Cover, 0.6f, 1e-4f);
+		TestEqual(TEXT("Heat publie"), S.Heat, 0.4f, 1e-4f);
+		RacingWeather::Apply(S, W, Fx, 0.2f, N, 0.7f);
+		TestEqual(TEXT("Cover forcee"), S.Cover, 0.2f, 1e-4f);
+		TestEqual(TEXT("Heat force"), S.Heat, 0.7f, 1e-4f);
 	}
 	{
-		FRacingWeatherState S; W.cloud_cover01 = 0.f;
-		RacingWeather::Step(S, W, N, N, N, 0.01f);
-		W.cloud_cover01 = 1.f;
-		RacingWeather::Step(S, W, N, N, N, 10.f);
-		TestEqual(TEXT("Cover lissee"), S.Cover, 0.632f, 0.001f);
-	}
-	{
-		FRacingWeatherState S; W.cloud_cover01 = 0.f; W.look.fog_density = 0.f;
-		RacingWeather::Step(S, W, N, N, N, 0.01f);
+		FRacingWeatherState S; W.look.fog_density = 0.f;
+		RacingWeather::Apply(S, W, Fx, N, N, N);
 		TestEqual(TEXT("brouillard defaut"), S.FogDensity, 0.0053f, 1e-5f);
 		W.look.fog_density = 0.00353f;
-		RacingWeather::Step(S, W, N, N, N, 0.01f);
+		RacingWeather::Apply(S, W, Fx, N, N, N);
 		TestEqual(TEXT("brouillard hote"), S.FogDensity, 0.0353f, 1e-4f);
 		W.look.fog_density = 0.f;
-		RacingWeather::Step(S, W, N, 1.f, N, 0.01f);
+		RacingWeather::Apply(S, W, Fx, N, 1.f, N);
 		TestEqual(TEXT("brouillard pluie"), S.FogDensity, 0.0353f, 0.0005f);
-	}
-	{
-		FRacingWeatherState S; W = {}; W.air_temperature_c = 35.f;
-		RacingWeather::Step(S, W, N, N, N, 0.01f);
-		TestEqual(TEXT("Heat"), S.Heat, 1.f, 1e-4f);
-		FRacingWeatherState S2;
-		RacingWeather::Step(S2, W, 1.f, N, N, 0.01f);
-		TestEqual(TEXT("Heat couvert"), S2.Heat, 0.2f, 1e-4f);
-		RacingWeather::Step(S, W, N, N, 0.7f, 0.01f);
-		TestEqual(TEXT("Heat force"), S.Heat, 0.7f, 1e-4f);
 	}
 	return true;
 }

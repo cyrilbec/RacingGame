@@ -91,13 +91,13 @@ internal static class TracksideFlag
     }
 
     /// <summary>
-    /// Drapeau du GLB d'un circuit (nœud retenu par <see cref="StageMaterials.ApplyFlags"/>), maillage statique en coordonnées de la
+    /// Drapeau du GLB d'un circuit (nœud retenu par <see cref="StageMaterials.ApplyNodeBehaviors"/>), maillage statique en coordonnées de la
     /// scène : ramené dans le repère du drapeau (x horizontal le long du tissu, de la hampe, côté u = 0, au bord libre ; y vertical ;
     /// z normal au tissu ; origine au pied de la hampe), subdivisé jusqu'à des arêtes de <see cref="StageEdgeMeters"/> au plus, nœud
     /// replacé sur ce repère. Matériau : ce shader, texture d'albédo d'origine, ondes à l'échelle de la longueur. Rend false (rien ne
     /// change) sans triangles ou pour un tissu de moins de 5 cm. <paramref name="parentToVisual"/> : repère du parent dans la scène.
     /// </summary>
-    internal static bool Animate(MeshInstance3D node, Transform3D parentToVisual)
+    internal static bool Animate(MeshInstance3D node, Transform3D parentToVisual, float? amplitude = null, float? frequency = null)
     {
         if (node.Mesh is not ArrayMesh source || source.GetSurfaceCount() == 0) return false;
         Transform3D toVisual = parentToVisual * node.Transform;
@@ -132,6 +132,8 @@ internal static class TracksideFlag
             if (original is BaseMaterial3D { AlbedoTexture: { } texture }) material.SetShaderParameter("albedo_tex", texture);
             material.SetShaderParameter("flag_length", length);
             material.SetShaderParameter("weight_from_x", true);
+            if (amplitude is { } flap) material.SetShaderParameter("flap", flap);
+            if (frequency is { } speed) material.SetShaderParameter("flap_speed", speed);
             mesh.SurfaceSetMaterial(s, material);
         }
         mesh.CustomAabb = mesh.GetAabb().Grow(MaxSwayMeters * length / ReferenceLength);

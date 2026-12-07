@@ -1,3 +1,4 @@
+using System.Numerics;
 using System.Runtime.InteropServices;
 using System.Text;
 using RacingGame.Host;
@@ -58,6 +59,12 @@ internal unsafe struct RgVehicleVisualInfo
     public int EngineMapCount;
     public byte** EngineMapNames;
     public float FrontWheelRadiusM, CgHeightM, CgLateralOffsetM, StaticSagM, SuspensionTravelFrontM, SuspensionTravelRearM;
+    // API v15 : description de scène du véhicule, mètres, repère du moteur (axes seuls) ; zéro si la description est absente.
+    public fixed float DriverEyeM[3];
+    public fixed float SteeringPivotM[3];
+    // API v19 : voyants et signaux du tableau de bord.
+    public int DashboardLightCount, DashboardSignalCount;
+    public byte** DashboardLightNodes, DashboardSignalNames;
 }
 
 /// <summary>
@@ -73,16 +80,18 @@ internal sealed unsafe class VehicleVisualBlock : IDisposable
     /// <summary>Pointeur de la structure ; valable jusqu'à <see cref="Dispose"/>.</summary>
     public RgVehicleVisualInfo* Info => (RgVehicleVisualInfo*)_block;
 
-    public static VehicleVisualBlock Build(VehicleVisualInfo visual, VehicleDynamicsInfo dynamics)
+    /// <param name="driverEye">Œil du conducteur dans le repère du moteur (<see cref="VehicleInfo.DriverEyeEngine"/>).</param>
+    public static VehicleVisualBlock Build(VehicleVisualInfo visual, VehicleDynamicsInfo dynamics, Vector3 driverEye = default,
+        Vector3 steeringPivot = default)
     {
         ArgumentNullException.ThrowIfNull(visual);
         ArgumentNullException.ThrowIfNull(dynamics);
-        nuint size = Write(visual, dynamics, null);
+        nuint size = Write(visual, dynamics, driverEye, steeringPivot, null);
         byte* block = (byte*)NativeMemory.AlignedAlloc(size, 16);
         try
         {
             NativeMemory.Clear(block, size);
-            Write(visual, dynamics, block);
+            Write(visual, dynamics, driverEye, steeringPivot, block);
         }
         catch
         {
@@ -93,7 +102,7 @@ internal sealed unsafe class VehicleVisualBlock : IDisposable
     }
 
     /// <summary>Écrit dans <paramref name="block"/> (ou compte seulement s'il est nul) et rend la taille totale.</summary>
-    private static nuint Write(VehicleVisualInfo v, VehicleDynamicsInfo d, byte* block)
+    private static nuint Write(VehicleVisualInfo v, VehicleDynamicsInfo d, Vector3 eye, Vector3 pivot, byte* block)
     {
         nuint pos = 0;
         byte* Alloc(nuint size, nuint align)
@@ -199,6 +208,10 @@ internal sealed unsafe class VehicleVisualBlock : IDisposable
             StaticSagM = d.StaticSagMeters,
             SuspensionTravelFrontM = d.SuspensionTravelFrontMeters,
             SuspensionTravelRearM = d.SuspensionTravelRearMeters,
+            DashboardLightCount = v.DashboardLightNodes.Count,
+            DashboardLightNodes = Strings(v.DashboardLightNodes),
+            DashboardSignalCount = v.DashboardSignals.Count,
+            DashboardSignalNames = Strings(v.DashboardSignals),
         };
         if (v.CabinLighting is { } cabin)
         {
@@ -214,6 +227,8 @@ internal sealed unsafe class VehicleVisualBlock : IDisposable
             info.CabinAmbientEnergy = cabin.AmbientEnergy;
             info.CabinReflectionIntensity = cabin.ReflectionIntensity;
         }
+        info.DriverEyeM[0] = eye.X; info.DriverEyeM[1] = eye.Y; info.DriverEyeM[2] = eye.Z;
+        info.SteeringPivotM[0] = pivot.X; info.SteeringPivotM[1] = pivot.Y; info.SteeringPivotM[2] = pivot.Z;
         if (head != null) *(RgVehicleVisualInfo*)head = info;
         return pos;
     }

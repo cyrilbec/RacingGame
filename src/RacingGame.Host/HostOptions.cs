@@ -11,46 +11,8 @@ using RacingGame.Session.Replay;
 
 namespace RacingGame.Host;
 
-public enum HostLogLevel : byte { Info = 0, Warning = 1, Error = 2 }
-
 /// <summary>Ce que le moteur fournit à une fabrique audio : profil de la voiture, banques Studio trouvées, canal d'avertissement.</summary>
 public readonly record struct AudioBackendContext(AudioProfile Profile, StudioBankSource? Banks, Action<string> Warn);
-
-/// <summary>Actions du moteur vers l'hôte (0 à 2, 5, 6, 9 à 13) ; 3, 4, 7 et 8 sortent par <see cref="HostEvents.TryDequeueEvent"/>.</summary>
-public enum HostAction : int
-{
-    ResetAttempt = 0,
-    NextCameraView = 1,
-    ToggleFreeCamera = 2,
-    ToggleTelemetryPanel = 3,
-    ToggleFfbPanel = 4,
-    ToggleSuspensionHub = 5,
-    ToggleInputHud = 6,
-    DashboardPageNext = 7,
-    DashboardPagePrevious = 8,
-    BeginEditing = 9,
-    EndEditing = 10,
-    ReplayTogglePause = 11,
-    ReplaySpeedUp = 12,
-    ReplaySpeedDown = 13,
-}
-
-/// <summary>Pose de la caméra réellement affichée par le moteur, en repère moteur : sert d'écouteur audio à l'image suivante.</summary>
-public readonly record struct ViewerPose(Vector3 Position, Vector3 Forward, Vector3 Up);
-
-/// <summary>Points d'ancrage des caméras dans le repère de la caisse (ISO, m) ; le moteur les lit sur le modèle visuel.</summary>
-public readonly record struct CameraAnchors(Vector3 Hood, Vector3? Interior, Vector3 Rear)
-{
-    /// <summary>Valeurs de repli tant que le moteur n'a pas fourni celles du modèle : capot, pas d'habitacle, arrière.</summary>
-    public static CameraAnchors Default { get; } = new(new Vector3(0.6f, 0f, 1.2f), null, new Vector3(-2.6f, 0f, 1.4f));
-}
-
-/// <summary>État du rejeu en cours (lecture, pause, fin, vitesse, avancement).</summary>
-public readonly record struct ReplayStatus(bool UserPaused, bool Ended, double TimeScale, double SimulationSeconds,
-    double DurationSeconds, int StepCount, long LatestTick, float StageProgress, bool AwaitingStart);
-
-/// <summary>Backend audio composé par l'hôte.</summary>
-public enum HostAudio { None = 0, Fmod = 1 }
 
 /// <summary>Tout ce que <see cref="GameHost"/> reçoit du moteur ; aucun type du moteur, aucun chemin « res:// ».</summary>
 public sealed record HostOptions
@@ -78,6 +40,8 @@ public sealed record HostOptions
     /// (fois la vitesse de lecture) dans le thread appelant. Seulement avec un rejeu, sinon <see cref="GameHost.Create"/> refuse.
     /// </summary>
     public bool OfflineStep { get; init; }
+    /// <summary>Caméras de rejeu (TV, poursuite, embarquée) gérées par l'hôte ; sans effet avant le plan 68 prompt 08.</summary>
+    public bool ReplayCameras { get; init; }
     public float? FuelLoadKg { get; init; }
     public float? DriverMassKg { get; init; }
 
@@ -89,7 +53,9 @@ public sealed record HostOptions
     /// <summary>Backend audio composé par l'hôte : <see cref="HostAudio.None"/> = silence, <see cref="HostAudio.Fmod"/> = FMOD Core + Studio.</summary>
     public HostAudio Audio { get; init; } = HostAudio.None;
     public Func<WiperGeometry?>? WiperGeometryProvider { get; init; }
-    /// <summary>Position de l'œil de la caméra capot en repère caisse ISO (marqueur <c>HoodCamera</c> ou position heuristique) ; nul si indisponible.</summary>
+    /// <summary>Retouche des spécifications des essuie-glaces résolues par l'hôte (essais : ressort affaibli pour provoquer le soulèvement du balai) ; null = celles du manifeste.</summary>
+    internal Func<WiperSpecs, WiperSpecs>? WiperSpecsOverride { get; init; }
+    /// <summary>Essais : position imposée de l'œil de la caméra capot (repère caisse ISO) ; nul = celle déduite de la boîte de la caisse.</summary>
     public Func<System.Numerics.Vector3?>? HoodMountProvider { get; init; }
     public Action<HostLogLevel, string>? Log { get; init; }
     internal ControlsService? Controls { get; init; }
@@ -101,6 +67,8 @@ public sealed record HostOptions
     public Func<int, bool>? IsKeyDown { get; init; }
     /// <summary>Le rejeu attend l'accord de l'utilisateur (verdict « avertissement ») : pause au premier pas publié.</summary>
     public bool ReplayStartsPaused { get; init; }
+    /// <summary>Message du verdict de compatibilité du rejeu, affiché dans le bandeau de rejeu (le client le lit du fichier ; vide = aucun).</summary>
+    public string ReplayVerdictMessage { get; init; } = "";
 
     /// <summary>L'hôte ajoute lui-même le backend de commandes simulé (aucun matériel) : fixtures base, rim, pedals, handbrake, shifter.</summary>
     public bool SimulatedControls { get; init; }

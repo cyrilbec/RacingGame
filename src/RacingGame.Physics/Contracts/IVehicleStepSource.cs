@@ -32,10 +32,29 @@ public readonly record struct VehicleStepResult(
     public Vector4 WaterSprayKgPerS { get; init; }
     /// <summary>Water depth under each wheel (same order), m; zero without contact.</summary>
     public Vector4 WaterDepthMeters { get; init; }
+    /// <summary>Share of the wheels in contact that run on grass, gravel, sand or dirt, in [0, 1]; zero without contact.</summary>
+    public float OffRoadShare01 { get; init; }
+    /// <summary>True when a wheel in contact runs on wet tarmac.</summary>
+    public bool WetTarmac { get; init; }
+    /// <summary>Damage state; null without a damage model (mode Off, or no <c>physics.damage</c> section).</summary>
+    public DamageState? Damage { get; init; }
+
+    /// <summary>Same value in every field. The built-in equality is invalid on the inline arrays of the damage state, so the
+    /// generated equality delegates here.</summary>
+    public readonly bool SameAs(in VehicleStepResult other) =>
+        State == other.State && WheelSpeedsRadPerSec == other.WheelSpeedsRadPerSec &&
+        WheelSteeringAnglesRad == other.WheelSteeringAnglesRad && CompressionMeters == other.CompressionMeters &&
+        BackfireActive == other.BackfireActive && ForceFeedback == other.ForceFeedback && GearChange == other.GearChange &&
+        WaterSprayKgPerS == other.WaterSprayKgPerS && WaterDepthMeters == other.WaterDepthMeters &&
+        OffRoadShare01 == other.OffRoadShare01 && WetTarmac == other.WetTarmac &&
+        (Damage is { } damage ? other.Damage is { } otherDamage && damage.SameAs(in otherDamage) : other.Damage is null);
+
+    public readonly bool Equals(VehicleStepResult other) => SameAs(in other);
+    public override readonly int GetHashCode() => HashCode.Combine(State, WheelSpeedsRadPerSec, CompressionMeters, WetTarmac);
 
     /// <summary>Fallback for a solver without <see cref="IVehicleStepSource"/>: field-by-field copy of the frame.</summary>
     public static VehicleStepResult From(in VehicleFrame frame) => new(
         frame.State, frame.Presentation.WheelSpeedsRadPerSec, frame.Presentation.WheelSteeringAnglesRad,
         frame.Presentation.CompressionMeters, frame.Presentation.BackfireActive,
-        frame.ForceFeedback, frame.GearChange);
+        frame.ForceFeedback, frame.GearChange) { Damage = frame.Presentation.Damage };
 }

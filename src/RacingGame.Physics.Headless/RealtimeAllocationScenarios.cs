@@ -42,7 +42,7 @@ internal static class RealtimeAllocationScenarios
             };
             using GameHost host = GameHost.Create(options);
             host.Compose();
-            for (int wheel = 0; wheel < 4; wheel++) host.SetTireGeometry(wheel, .3475f, .22f, .15f);
+            for (int wheel = 0; wheel < 4; wheel++) host.SetTirePoints(wheel, FrontiereClientScenarios.TirePoints(.3475f, .22f, .15f), out _);
             host.Start();
             FrameView view = default;
             const double frame = 1d / 60d;

@@ -10,6 +10,22 @@
     <PackageReference Include="Avalonia.Fonts.Inter" Version="12.2.1" />
   </ItemGroup>
   <ItemGroup>
-    <ProjectReference Include="..\RacingGame.Host\RacingGame.Host.csproj" />
+    <ProjectReference Include="..\RacingGame.Host.Contract\RacingGame.Host.Contract.csproj" />
+    <ProjectReference Include="..\RacingGame.Host.Contract.Launcher\RacingGame.Host.Contract.Launcher.csproj" />
+    <ProjectReference Include="..\RacingGame.Host.Loader\RacingGame.Host.Loader.csproj" />
   </ItemGroup>
+  <!-- Racine de composition (plan 77) : chargée par nom à l'exécution, jamais référencée. On la construit et on copie sa sortie (hôte et dépendances compris)
+       à côté de l'exécutable ; le contrat et l'assembly du launcher ne sont pas recopiés (même identité de type). -->
+  <Target Name="CopyHostComposition" AfterTargets="Build" Condition="'$(DesignTimeBuild)' != 'true'">
+    <PropertyGroup>
+      <CompositionConfiguration Condition="'$(Configuration)' == 'Debug'">Debug</CompositionConfiguration>
+      <CompositionConfiguration Condition="'$(CompositionConfiguration)' == ''">Release</CompositionConfiguration>
+      <CompositionOutput>$(MSBuildProjectDirectory)\..\RacingGame.Composition\bin\$(CompositionConfiguration)\net10.0\</CompositionOutput>
+    </PropertyGroup>
+    <MSBuild Projects="..\RacingGame.Composition\RacingGame.Composition.csproj" Targets="Build" Properties="Configuration=$(CompositionConfiguration)" />
+    <ItemGroup>
+      <CompositionFiles Include="$(CompositionOutput)**\*.*" Exclude="$(CompositionOutput)RacingGame.Host.Contract.*;$(CompositionOutput)RacingGame.Launcher.*" />
+    </ItemGroup>
+    <Copy SourceFiles="@(CompositionFiles)" DestinationFiles="@(CompositionFiles->'$(OutDir)%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
+  </Target>
 </Project>

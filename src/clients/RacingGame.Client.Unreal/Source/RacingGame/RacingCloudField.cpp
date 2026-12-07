@@ -1,3 +1,4 @@
+#include "RacingGameStrict.h"
 #include "RacingCloudField.h"
 #include "Engine/Texture2D.h"
 #include "Algo/Sort.h"

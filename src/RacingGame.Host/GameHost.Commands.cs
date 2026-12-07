@@ -43,11 +43,26 @@ public sealed partial class GameHost
 
     internal void ApplyAnchors(in AnchorsCommand command)
     {
-        Anchors = new CameraAnchors(command.Hood, command.Interior, command.Rear);
+        Anchors = _bodyAnchors is { } body ? new CameraAnchors(body.Hood, command.Interior, body.Rear) : new CameraAnchors(command.Hood, command.Interior, command.Rear);
         _camera.SideMirrorsIso = command.SideMirrorLeft is { } left && command.SideMirrorRight is { } right ? (left, right) : null;
         _camera.HeadOffsetIso = command.HeadOffset;
         _camera.HeadPitchDownRadians = command.HeadPitchDownRad;
         _camera.HeadRollLeftRadians = command.HeadRollLeftRad;
+        if (command.KeychainContacts is { } contacts) _driverPublisher.SetContacts(contacts);
+    }
+
+    internal void ApplyKeychainContacts(in KeychainContactsCommand command) => _driverPublisher.SetContacts(command);
+
+    /// <summary>Capot et arrière déduits de la boîte de la caisse (ISO, m, repère de la voiture) par <see cref="CameraAnchorRules"/>.</summary>
+    internal void ApplyBodyBounds(Vector3 min, Vector3 max)
+    {
+        var s = _specs;
+        (Vector3 hood, Vector3 rear) = CameraAnchorRules.Compute(s.FrontAxleOffsetMeters, s.WheelbaseMeters, s.WheelRadiusMeters, s.CenterOfMassHeightMeters,
+            StaticSagMeters, s.CenterOfMassLateralOffsetMeters, min, max);
+        _bodyAnchors = (hood, rear);
+        _bodyAnchorsView = new BodyAnchorsView { Hood = _coordinates.Position(hood), Rear = _coordinates.Position(rear), Valid = 1 };
+        Anchors = new CameraAnchors(hood, Anchors.Interior, rear);
+        _cameraDirector.SetCarHeight(max.Z - min.Z);
     }
 
     internal void ApplyWindscreen(WindscreenFrame frame)

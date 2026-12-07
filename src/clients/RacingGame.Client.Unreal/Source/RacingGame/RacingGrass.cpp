@@ -1,6 +1,11 @@
+#include "RacingGameStrict.h"
 #include "RacingGrass.h"
 
+#include "RacingHostSubsystem.h"
+#include "Engine/GameInstance.h"
 #include "RacingRender.h"
+#include "RacingRoadSurface.h"
+#include "EngineUtils.h"
 #include "RacingRenderQuality.h"
 #include "Camera/PlayerCameraManager.h"
 #include "Components/InstancedStaticMeshComponent.h"
@@ -11,35 +16,22 @@
 
 namespace
 {
-	// Constantes de GrassBlades.cs.
-	constexpr float ChunkMeters = 6.f, RadiusMeters = 90.f, ReleaseMarginMeters = 3.f, ShadowMeters = 5.f;
-	constexpr float FullDensityMeters = 9.f, ThinDensityMeters = 80.f, FarDensity = 0.25f;
-	constexpr int32 GodotPointsPerSide = 48;   // 64 touffes/m² à la densité 1
+	// Budget propre à Unreal (Godot n'a pas d'ISM). Pavé, marge, ombre, points par côté, pente et ordre des points : décrits par l'hôte (SetPlacement) ; tirages : rg_host_grass_chunk.
 	constexpr int32 ChunksPerFrame = 3, JumpChunks = 24;
-	constexpr float MinUpNormal = 0.5f;
 	// Un ISM n'a pas de nombre d'instances visibles : les rangs sont répartis en tranches, masquées entières avec la distance.
 	constexpr int32 Bands = 4;
 	constexpr float BandStart[Bands + 1] = { 0.f, 0.28f, 0.48f, 0.72f, 1.f };
 	constexpr int32 CustomFloats = 9;
+}
 
-	FIntPoint CellOf(float X, float Z) { return FIntPoint(FMath::FloorToInt32(X / ChunkMeters), FMath::FloorToInt32(Z / ChunkMeters)); }
+FIntPoint ARacingGrass::CellOf(float X, float Z) const { return FIntPoint(FMath::FloorToInt32(X / ChunkMeters), FMath::FloorToInt32(Z / ChunkMeters)); }
 
-	/** Distance horizontale d'un point au pavé (m), 0 à l'intérieur. */
-	float DistanceTo(const FIntPoint& Cell, const FVector2f& At)
-	{
-		const float Dx = FMath::Max3(0.f, Cell.X * ChunkMeters - At.X, At.X - (Cell.X + 1) * ChunkMeters);
-		const float Dz = FMath::Max3(0.f, Cell.Y * ChunkMeters - At.Y, At.Y - (Cell.Y + 1) * ChunkMeters);
-		return FMath::Sqrt(Dx * Dx + Dz * Dz);
-	}
-
-	/** Tirage stable dans [0, 1[ attaché à un point de la grille. */
-	float Hash(int32 X, int32 Z, int32 Salt)
-	{
-		uint32 H = uint32(X) * 374761393u + uint32(Z) * 668265263u + uint32(Salt) * 1274126177u;
-		H = (H ^ (H >> 13)) * 1103515245u;
-		H ^= H >> 16;
-		return float(H & 0xFFFFFFu) / 16777216.f;
-	}
+/** Distance horizontale d'un point au pavé (m), 0 à l'intérieur. */
+float ARacingGrass::DistanceTo(const FIntPoint& Cell, const FVector2f& At) const
+{
+	const float Dx = FMath::Max3(0.f, Cell.X * ChunkMeters - At.X, At.X - (Cell.X + 1) * ChunkMeters);
+	const float Dz = FMath::Max3(0.f, Cell.Y * ChunkMeters - At.Y, At.Y - (Cell.Y + 1) * ChunkMeters);
+	return FMath::Sqrt(Dx * Dx + Dz * Dz);
 }
 
 ARacingGrass::ARacingGrass()
@@ -52,6 +44,26 @@ ARacingGrass::ARacingGrass()
 }
 
 void ARacingGrass::SetTuft(UStaticMesh* Mesh) { Tuft = Mesh; }
+
+void ARacingGrass::SetPlacement(float InChunkMeters, float InMarginMeters, float InShadowMeters, int32 InPointsPerSide, float InMinUpNormal, const TArray<int32>& InPointOrder)
+{
+	Modify();
+	ChunkMeters = InChunkMeters;
+	ReleaseMarginMeters = InMarginMeters;
+	ShadowMeters = InShadowMeters;
+	FullPointsPerSide = InPointsPerSide;
+	MinUpNormal = InMinUpNormal;
+	PointOrder = InPointOrder;
+}
+
+void ARacingGrass::SetLayout(float InRadiusMeters, float InFullDensityMeters, float InSparseDensityMeters, float InFarDensity)
+{
+	Modify();
+	RadiusMeters = InRadiusMeters;
+	FullDensityMeters = InFullDensityMeters;
+	ThinDensityMeters = InSparseDensityMeters;
+	FarDensity = InFarDensity;
+}
 
 int32 ARacingGrass::AddSurface(UMaterialInterface* BladeMaterial, const TArray<FVector>& Corners, const TArray<FVector2D>& Uvs)
 {
@@ -117,13 +129,19 @@ void ARacingGrass::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
 	const APlayerController* Controller = GetWorld() ? GetWorld()->GetFirstPlayerController() : nullptr;
-	if (!Tuft || Triangles.IsEmpty() || !Controller || !Controller->PlayerCameraManager) return;
+	if (!Tuft || Triangles.IsEmpty() || ChunkMeters <= 0.f || !Controller || !Controller->PlayerCameraManager) return;
 	const float Density = RacingRender::GrassDensity();
 	if (Density != CurrentDensity) SetDensity(Density);
-	if (PointsPerSide == 0) return;
+	if (UsedPoints == 0) return;
 	const FVector Eye = Controller->PlayerCameraManager->GetCameraLocation();
+	if (!RoadSurface.IsValid())
+		for (TActorIterator<ARacingRoadSurface> It(GetWorld()); It; ++It) { RoadSurface = *It; break; }
 	for (UMaterialInstanceDynamic* Material : Materials)
-		if (Material) Material->SetVectorParameterValue(TEXT("Eye"), FLinearColor(float(Eye.X), float(Eye.Y), float(Eye.Z)));
+	{
+		if (!Material) continue;
+		Material->SetVectorParameterValue(TEXT("Eye"), FLinearColor(float(Eye.X), float(Eye.Y), float(Eye.Z)));
+		if (RoadSurface.IsValid()) RoadSurface->GetFields().Apply(Material, false);   // herbe couchée ou arrachée (champ de l'hôte)
+	}
 	const FVector2f At(float(Eye.Y * 0.01), float(-Eye.X * 0.01));
 	Release(At);
 	Build(At);
@@ -135,17 +153,15 @@ void ARacingGrass::SetDensity(float Density)
 	CurrentDensity = Density;
 	for (TPair<FIntPoint, FRacingGrassChunk>& Pair : Live) Recycle(Pair.Value);
 	Live.Reset();
-	PointsPerSide = Density > 0.f ? FMath::RoundToInt32(GodotPointsPerSide * FMath::Sqrt(Density)) : 0;
-	const int32 Count = PointsPerSide * PointsPerSide;
-	// Ordre fixe et mélangé des points d'un pavé : tout préfixe couvre le pavé uniformément.
-	Order.SetNumUninitialized(Count);
-	for (int32 I = 0; I < Count; ++I) Order[I] = I;
-	FRandomStream Random(5);
-	for (int32 I = Count - 1; I > 0; --I) Order.Swap(I, Random.RandRange(0, I));
+	const int32 Count = FullPointsPerSide * FullPointsPerSide;
+	const bool bOrdered = PointOrder.Num() == Count;
+	if (!bOrdered) UE_LOG(LogRacingRender, Error, TEXT("RG_GRASS ordre des points absent ou perime (tools/unreal/prepare.ps1 -Force)"));
+	UsedPoints = bOrdered ? FMath::Clamp(FMath::RoundToInt32(Count * Density), 0, Count) : 0;
+	Draws.SetNumUninitialized(Count);
 	Points.SetNumUninitialized(Count);
 	PointUvs.SetNumUninitialized(Count);
 	SurfaceAt.SetNumUninitialized(Count);
-	UE_LOG(LogRacingRender, Log, TEXT("RG_GRASS densite=%.2f points_par_pave=%d"), Density, Count);
+	UE_LOG(LogRacingRender, Log, TEXT("RG_GRASS densite=%.2f points_par_pave=%d"), Density, UsedPoints);
 }
 
 void ARacingGrass::Release(const FVector2f& At)
@@ -186,7 +202,8 @@ void ARacingGrass::Build(const FVector2f& At)
 	const bool bJump = Missing.Num() > JumpChunks;
 	const int32 Count = bJump ? Missing.Num() : FMath::Min(ChunksPerFrame, Missing.Num());
 	const double Start = FPlatformTime::Seconds();
-	for (int32 I = 0; I < Count; ++I) Fill(Missing[I].Value, Live.Add(Missing[I].Value));
+	for (int32 I = 0; I < Count; ++I)
+		if (!Fill(Missing[I].Value, Live.Add(Missing[I].Value))) { Live.Remove(Missing[I].Value); return; }
 	if (bJump)
 	{
 		int32 Components = 0, Instances = 0;
@@ -218,10 +235,13 @@ void ARacingGrass::Refresh(const FVector2f& At)
 	}
 }
 
-/** Pose les touffes d'un pavé : grille tirée au hasard, chaque point sur le triangle le plus haut qui le contient. */
-void ARacingGrass::Fill(const FIntPoint& Cell, FRacingGrassChunk& Chunk)
+/** Pose les touffes d'un pavé : grille tirée par l'hôte, chaque point sur le triangle le plus haut qui le contient. */
+bool ARacingGrass::Fill(const FIntPoint& Cell, FRacingGrassChunk& Chunk)
 {
-	const int32 Side = PointsPerSide, Count = Side * Side;
+	const UGameInstance* Instance = GetWorld() ? GetWorld()->GetGameInstance() : nullptr;
+	const URacingHostSubsystem* Host = Instance ? Instance->GetSubsystem<URacingHostSubsystem>() : nullptr;
+	if (!Host || !Host->GrassChunk(Cell.X, Cell.Y, Draws)) return false;
+	const int32 Side = FullPointsPerSide, Count = UsedPoints;
 	const float Spacing = ChunkMeters / Side;
 	for (int32& Surface : SurfaceAt) Surface = INDEX_NONE;
 	const float X0 = Cell.X * ChunkMeters, Z0 = Cell.Y * ChunkMeters;
@@ -237,14 +257,13 @@ void ARacingGrass::Fill(const FIntPoint& Cell, FRacingGrassChunk& Chunk)
 		for (int32 J = J0; J <= J1; ++J)
 			for (int32 I = I0; I <= I1; ++I)
 			{
-				const int32 Gi = Cell.X * Side + I, Gj = Cell.Y * Side + J;
-				const float X = X0 + (I + Hash(Gi, Gj, 0)) * Spacing, Z = Z0 + (J + Hash(Gi, Gj, 1)) * Spacing;
+				const int32 K = J * Side + I;
+				const float X = X0 + Draws[K].offset_x_meters, Z = Z0 + Draws[K].offset_z_meters;
 				const float A = ((T.B.Z - T.C.Z) * (X - T.C.X) + (T.C.X - T.B.X) * (Z - T.C.Z)) / Denominator;
 				const float B = ((T.C.Z - T.A.Z) * (X - T.C.X) + (T.A.X - T.C.X) * (Z - T.C.Z)) / Denominator;
 				const float C = 1.f - A - B;
 				if (A < 0.f || B < 0.f || C < 0.f) continue;
 				const float Y = A * T.A.Y + B * T.B.Y + C * T.C.Y;
-				const int32 K = J * Side + I;
 				if (SurfaceAt[K] != INDEX_NONE && Y <= Points[K].Y) continue;
 				Points[K] = FVector3f(X, Y, Z);
 				PointUvs[K] = T.UvA * A + T.UvB * B + T.UvC * C;
@@ -264,14 +283,13 @@ void ARacingGrass::Fill(const FIntPoint& Cell, FRacingGrassChunk& Chunk)
 			const int32 End = FMath::Min(Count, FMath::CeilToInt32(BandStart[Band + 1] * Count - 0.5f));
 			for (int32 Rank = First; Rank < End; ++Rank)
 			{
-				const int32 K = Order[Rank];
+				const int32 K = PointOrder[Rank];
 				if (SurfaceAt[K] != Surface) continue;
-				const int32 Gi = Cell.X * Side + K % Side, Gj = Cell.Y * Side + K / Side;
-				const float Yaw = Hash(Gi, Gj, 2) * UE_TWO_PI, Scale = 0.8f + 0.45f * Hash(Gi, Gj, 3);
+				const float Yaw = Draws[K].yaw_rad, Scale = Draws[K].scale;
 				const FVector3f& P = Points[K];
 				const FVector Root(-100.0 * P.Z, 100.0 * P.X, 100.0 * P.Y);
 				Transforms.Emplace(FRotator(0.0, FMath::RadiansToDegrees(Yaw), 0.0), Root, FVector(Scale));
-				const float Values[CustomFloats] = { PointUvs[K].X, PointUvs[K].Y, (Rank + 0.5f) / Count, Hash(Gi, Gj, 4),
+				const float Values[CustomFloats] = { PointUvs[K].X, PointUvs[K].Y, (Rank + 0.5f) / Count, Draws[K].draw,
 					float(Root.X), float(Root.Y), float(Root.Z), FMath::Cos(Yaw) * Scale, FMath::Sin(Yaw) * Scale };
 				Data.Append(Values, CustomFloats);
 			}
@@ -284,6 +302,7 @@ void ARacingGrass::Fill(const FIntPoint& Cell, FRacingGrassChunk& Chunk)
 			Component->MarkRenderStateDirty();
 			Chunk.Parts.Add({ Component, Band });
 		}
+	return true;
 }
 
 UInstancedStaticMeshComponent* ARacingGrass::Take()

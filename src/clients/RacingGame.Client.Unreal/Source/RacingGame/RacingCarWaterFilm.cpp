@@ -1,3 +1,4 @@
+#include "RacingGameStrict.h"
 #include "RacingCarWaterFilm.h"
 #include "RacingHostSettings.h"
 #include "Engine/TextureRenderTarget2D.h"
@@ -8,9 +9,7 @@
 namespace
 {
 	constexpr int32 FilmSize = 256;
-	// Les gains (pluie 0,25, écoulement 0,6, fusion 0,15) sont dans M_RgCarWaterFilmStep (tools/unreal/rg_car_materials.py).
-	constexpr float MaxDt = 1.f / 30.f;
-	constexpr float AccelTimeConstantSeconds = 0.08f;
+	// Les gains publiés (rain_gain, flow_gain, merge_gain) sont fixés dans M_RgCarWaterFilmStep (tools/unreal/rg_car_materials.py).
 }
 
 bool FRacingCarWaterFilm::Create(UObject* Owner)
@@ -43,32 +42,20 @@ bool FRacingCarWaterFilm::Create(UObject* Owner)
 	return true;
 }
 
-void FRacingCarWaterFilm::Step(UObject* WorldContext, const rg_frame_view& View, float Dt)
+void FRacingCarWaterFilm::Step(UObject* WorldContext, const rg_water_film_view& Film)
 {
 	if (!Passes[Write]) return;
-	if (!FMath::IsFinite(Dt) || Dt < 0.f) Dt = 0.f;
-	// Accélération comme VehicleSurfaceState.AccelFromSpeed : (vitesse - précédente) / dt, passe-bas de 0,08 s ; latérale nulle.
-	const float Speed = FMath::IsFinite(View.dynamics.speed_mps) ? View.dynamics.speed_mps : 0.f;
-	if (Dt > 0.f)
-	{
-		const float Raw = FMath::IsFinite(PrevSpeedMps) ? (Speed - PrevSpeedMps) / Dt : 0.f;
-		LongAccelMps2 += (Raw - LongAccelMps2) * (1.f - FMath::Exp(-Dt / AccelTimeConstantSeconds));
-	}
-	PrevSpeedMps = Speed;
-
-	const float Rain = FMath::IsFinite(View.weather.rain01) ? FMath::Clamp(View.weather.rain01, 0.f, 1.f) : 0.f;
+	if (Film.clear_film > 0.5f) Reset(WorldContext);
 	UMaterialInstanceDynamic* Pass = Passes[Write];
-	Pass->SetScalarParameterValue(TEXT("Rain"), Rain);
-	Pass->SetVectorParameterValue(TEXT("Accel"), FLinearColor(0.f, LongAccelMps2, 0.f));
-	Pass->SetScalarParameterValue(TEXT("Dt"), FMath::Min(Dt, MaxDt));
+	Pass->SetScalarParameterValue(TEXT("Rain"), Film.wet);
+	Pass->SetVectorParameterValue(TEXT("Accel"), FLinearColor(Film.accel_x_mps2, Film.accel_y_mps2, 0.f));
+	Pass->SetScalarParameterValue(TEXT("Dt"), Film.dt);
 	UKismetRenderingLibrary::DrawMaterialToRenderTarget(WorldContext, Targets[Write], Pass);
 	Write = 1 - Write;
 }
 
 void FRacingCarWaterFilm::Reset(UObject* WorldContext)
 {
-	PrevSpeedMps = NAN;
-	LongAccelMps2 = 0.f;
 	for (UTextureRenderTarget2D* Target : Targets)
 		if (Target) UKismetRenderingLibrary::ClearRenderTarget2D(WorldContext, Target, FLinearColor::Black);
 }

@@ -12,7 +12,7 @@ Les événements Studio produisent le crissement et les transitoires (passage de
 
 ## Backend FMOD réellement livré
 
-`RacingGame.Audio.Fmod` est composé par l'hôte (`HostOptions.Audio = HostAudio.Fmod`, `GameHost.CreateAudioBackend`) ; le client ne le référence pas. Il lie les fichiers C# déposés dans `fmod/` (fmod.cs, fmod_dsp.cs, fmod_errors.cs, fmod_studio.cs) et copie les binaires natifs x64 `fmod.dll` et `fmodstudio.dll` quand ils existent. Les bindings identifient FMOD Core 2.04 (`VERSION.number = 0x00020400`); les DLL sont natives, pas des assemblies managés. Seul `RacingGame.Host` référence cet adaptateur; Headless référence seulement `RacingGame.Audio`.
+`RacingGame.Audio.Fmod` est composé par l'hôte (`HostOptions.Audio = HostAudio.Fmod`, `GameHost.CreateAudioBackend`) ; le client ne le référence pas. Il compile les liaisons C# du SDK rangées dans son dossier `Bindings/` (fmod.cs, fmod_dsp.cs, fmod_errors.cs, fmod_studio.cs) et copie depuis `fmod/` les binaires natifs x64 `fmod.dll` et `fmodstudio.dll` quand ils existent. Les bindings identifient FMOD Core 2.04 (`VERSION.number = 0x00020400`); les DLL sont natives, pas des assemblies managés. Seul `RacingGame.Host` référence cet adaptateur; Headless référence seulement `RacingGame.Audio`.
 
 Le backend crée un générateur FMOD Core DSP stéréo dans un groupe `RacingGame Core` fils du master. Le callback mélange les vibrations, les essuie-glaces, la pluie et les sons de sol, sans allocation managée, verrou ni I/O, puis borne la sortie à [-1, 1]. Sans banque Studio (`audio.bank` absent, `fmodstudio.dll` absente ou initialisation Studio en échec), le backend fonctionne en Core seul : **pas de son moteur**. Le limiteur FMOD du master n'est posé que lorsque Studio est actif.
 
@@ -159,7 +159,7 @@ Mesure sur la Porsche 992 GT3 R en slicks, virage de 100 m de rayon : saturation
 
 ## FMOD Studio et manifeste véhicule
 
-`FmodCoreAudioBackend` encapsule un seul système Core. Si le manifeste véhicule déclare `audio.bank`, il crée à la place un système Studio (seule source du son moteur) (`fmodstudio.dll` 2.04, `fmod/fmod_studio.cs`) qui possède ce même système Core, puis charge les banques maîtres en mode normal et la banque du véhicule **sans bloquer** (`LOAD_BANK_FLAGS.NONBLOCKING`, `ALLOW_MISSING_PLUGINS` à l'initialisation car les banques Assetto Corsa citent des plugins absents).
+`FmodCoreAudioBackend` encapsule un seul système Core. Si le manifeste véhicule déclare `audio.bank`, il crée à la place un système Studio (seule source du son moteur) (`fmodstudio.dll` 2.04, `src/RacingGame.Audio.Fmod/Bindings/fmod_studio.cs`) qui possède ce même système Core, puis charge les banques maîtres en mode normal et la banque du véhicule **sans bloquer** (`LOAD_BANK_FLAGS.NONBLOCKING`, `ALLOW_MISSING_PLUGINS` à l'initialisation car les banques Assetto Corsa citent des plugins absents).
 
 - L'hôte résout les banques par le magasin de contenu (`StudioBankLocator`) : un fichier réel est streamé par FMOD, sinon les octets sont copiés depuis le magasin et chargés en mémoire (export PCK : `StudioBankSource`).
 - Une **Master bank 2.04 est nécessaire pour entendre quoi que ce soit** : sans le bus master qu'elle définit, les événements passent de `STARTING` à `STOPPED` sans son (constaté avec `fmod_bank_inspect --play`). La banque voiture seule se charge et s'instancie, mais reste muette.

@@ -1,22 +1,19 @@
 """Classement et re-parentage des matériaux de sol et de feuillage d'une spéciale (contrat-sols.md, « Re-parentage »).
 
-Même classement que Godot (StageCatalog.cs : Apply, ApplySoil, ApplyGrass, ApplyRoad, ApplyFamilies, ApplyFoliage) :
+Même classement que Godot (StageVisualLoader.cs : Apply, ApplySoil, ApplyGrass, ApplyRoad, ApplyFamilies, ApplyFoliage) :
 multicouche, puis sol (nom de sable, gravier ou herbe, opaque), puis route (inchangée), familles (inchangées), feuillage.
 Journal : RG_IMPORT sols famille=<f> materiaux=<n> manquants=<liste>.
 """
-import json
 import os
 import re
 
 import unreal
 
+import rg_scene
+
 MEL = unreal.MaterialEditingLibrary
 MAITRES = "/Game/Generated/Materials/Ground"
 
-SOL = re.compile("sand|sabbia|gravel|ghiaia|kies", re.IGNORECASE)
-HERBE = re.compile("grass|(?<![a-z])erba", re.IGNORECASE)
-FEUILLAGE = re.compile("tree|leaf|leaves|foliage|bush|hedge|arbre|pine|palm|oak|veg", re.IGNORECASE)
-FEUILLAGE_EXCLU = re.compile("fence|wire|grill|mesh|barrier", re.IGNORECASE)
 COUCHES = ("LayerR", "LayerG", "LayerB", "LayerA")
 
 
@@ -24,23 +21,35 @@ def log(message):
     unreal.log("RG_IMPORT " + message)
 
 
-def read_json(folder, name):
-    path = os.path.join(folder, name)
-    if not os.path.exists(path):
-        return {}
-    with open(path, encoding="utf-8") as f:
-        return json.load(f)
-
-
 def nom_asset(name):
     """Nom d'asset donné par Interchange à partir d'un nom glTF."""
     return re.sub(r"[^A-Za-z0-9_\-]", "_", name)
 
 
-def classify(doc, folder):
-    multilayer = {n: e for n, e in read_json(folder, "materials.json").get("materials", {}).items() if e.get("shader") == "multilayer"}
-    routes = {e["name"] for e in read_json(folder, "road_materials.json").get("materials", []) if e.get("kind") in ("road", "kerb")}
-    familles = [re.compile(f["match"]) for f in read_json(folder, "materials_look.json").get("families", []) if f.get("match")]
+def surcharges_multicouche(scene):
+    """values.multilayer de la description : par matériau, les valeurs qui priment sur l'entrée multicouche de la description (même clés que l'entrée)."""
+    surcharges = {}
+    for entree in scene.get("values", {}).get("multilayer", []):
+        valeurs = entree["values"]
+        surcharge = {}
+        if "replaceBase" in valeurs:
+            surcharge["replaceBase"] = valeurs["replaceBase"][0] != 0
+        if "layerTile" in valeurs:
+            surcharge["layerTile"] = valeurs["layerTile"]
+        for cle in ("detailStrength", "roughness"):
+            if cle in valeurs:
+                surcharge[cle] = valeurs[cle][0]
+        surcharges[entree["material"]] = surcharge
+    return surcharges
+
+
+def classify(doc, folder, scene):
+    """scene : description de la spéciale (rg_scene.describe_stage) ; familles, sol, herbe, feuillage et rôles (roles.soilLook, roles.road) y sont classés par nom, jamais recalculés ici."""
+    familles, sols, herbes, feuillages = scene["families"], set(scene["soilMaterials"]), set(scene["grassMaterials"]), set(scene["foliageMaterials"])
+    sols |= set(scene["roles"]["soilLook"])
+    surcharges = surcharges_multicouche(scene)
+    multilayer = {n: {**e, **surcharges.get(n, {})} for n, e in rg_scene.multilayer_entries(scene).items()}
+    routes = rg_scene.road_names(scene) | set(scene["roles"]["road"])
     classes = {"multicouche": [], "sol": [], "route": [], "feuillage": []}
     vus = set()
     for material in doc.get("materials", []):
@@ -52,13 +61,13 @@ def classify(doc, folder):
         textured = "baseColorTexture" in material.get("pbrMetallicRoughness", {})
         if name in multilayer:
             classes["multicouche"].append((material, multilayer[name]))
-        elif opaque and (SOL.search(name) or HERBE.search(name)):
+        elif opaque and (name in sols or name in herbes):
             classes["sol"].append((material, None))
         elif name in routes:
             classes["route"].append((material, None))
-        elif opaque and any(r.search(name) for r in familles):
+        elif opaque and name in familles:
             continue
-        elif not opaque and textured and FEUILLAGE.search(name) and not FEUILLAGE_EXCLU.search(name):
+        elif not opaque and textured and name in feuillages:
             classes["feuillage"].append((material, None))
     return classes
 
@@ -210,9 +219,9 @@ def fill_imported(instance, material, doc, textures, stem, family, missing, name
     return apply
 
 
-def reparent_stage_materials(stage, folder, glb, doc, root):
-    """folder : content/stages/<id> ; root : dossier d'assets du GLB importé (Materials/, Textures/)."""
-    classes = classify(doc, folder)
+def reparent_stage_materials(stage, folder, glb, doc, root, scene):
+    """folder : content/stages/<id> ; root : dossier d'assets du GLB importé (Materials/, Textures/) ; scene : description de la spéciale."""
+    classes = classify(doc, folder, scene)
     textures = textures_importees(root)
     stem = os.path.splitext(os.path.basename(glb))[0]
     couches = CouchesTextures(stage, folder)

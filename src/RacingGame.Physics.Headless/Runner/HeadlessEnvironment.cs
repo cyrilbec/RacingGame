@@ -30,6 +30,7 @@ internal static class HeadlessEnvironment
 
     public static void Apply()
     {
+        RacingGame.Host.Native.NativeHostFactory.Install(new RacingGame.Host.HostFactory());
         string? name = Environment.GetEnvironmentVariable("RG_CULTURE");
         CultureInfo culture = string.IsNullOrWhiteSpace(name) ? CultureInfo.InvariantCulture : CultureInfo.GetCultureInfo(name);
         CultureInfo.DefaultThreadCurrentCulture = culture;

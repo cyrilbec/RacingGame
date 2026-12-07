@@ -3,9 +3,9 @@ extends SceneTree
 const Verify := preload("verify_vehicle.gd")
 
 # Verifie le rendu des emissions de pneus (Porsche par defaut, ou `--vehicle <id>`) : quatre roues equipees, aucune particule
-# a l'arret ni en roulage sur bitume sec (compteurs constants), fumee a l'avant seulement pendant un blocage scripte (compteurs
-# croissants des roues avant), aucune emission a la premiere image apres un reset. Les compteurs sont injectes par
-# PresentTireEmissions, comme une image presentee ; la conversion elle-meme est testee en headless.
+# a l'arret ni en roulage sur bitume sec (aucune particule comptee), fumee a l'avant seulement pendant un blocage scripte (particules
+# comptees sur les roues avant). Les nombres de particules sont injectes par PresentTireEmissions, comme une image presentee ; la
+# conversion des compteurs en particules (budgets, reset) est faite par l'hote et testee en headless.
 
 const TARMAC_DRY := 0
 
@@ -38,7 +38,7 @@ func verify() -> void:
 		fail("Les quatre roues doivent porter leurs émetteurs : %d." % int(car.call("TireEmissionWheelCount")))
 		return
 
-	# 2. À l'arrêt : le solveur publie des compteurs constants, rien ne sort.
+	# 2. À l'arrêt : l'hôte ne compte aucune particule, rien ne sort.
 	for i in 10:
 		await process_frame
 	for wheel in 4:
@@ -50,7 +50,7 @@ func verify() -> void:
 	var zero := Vector4.ZERO
 	car.call("ResetPresentationForVerification")
 	car.call("PresentTireEmissions", zero, zero, TARMAC_DRY)
-	# 3. Roulage sur bitume sec : compteurs inchangés d'une image à l'autre.
+	# 3. Roulage sur bitume sec : aucune particule comptée.
 	for i in 5:
 		car.call("PresentTireEmissions", zero, zero, TARMAC_DRY)
 	for wheel in 4:
@@ -58,11 +58,9 @@ func verify() -> void:
 			fail("Particules en roulage sur bitume sec sur la roue %d." % wheel)
 			return
 
-	# 4. Blocage des roues avant : la gomme du train avant augmente, pas celle de l'arrière.
-	var smoke := Vector4.ZERO
+	# 4. Blocage des roues avant : l'hôte compte de la fumée au train avant, pas à l'arrière.
+	var smoke := Vector4(1.0, 1.0, 0.0, 0.0)
 	for i in 10:
-		smoke.x += 0.001
-		smoke.y += 0.001
 		car.call("PresentTireEmissions", smoke, zero, TARMAC_DRY)
 	var front_left := int(car.call("TireEmissionParticles", 0))
 	var front_right := int(car.call("TireEmissionParticles", 1))
@@ -73,21 +71,13 @@ func verify() -> void:
 		fail("L'arrière ne bloque pas : il ne doit rien émettre.")
 		return
 
-	# 5. Un reset ne laisse rien partir à la première image, même si les compteurs sont déjà élevés.
-	car.call("ResetPresentationForVerification")
-	car.call("PresentTireEmissions", Vector4(5.0, 5.0, 5.0, 5.0), Vector4(5.0, 5.0, 5.0, 5.0), TARMAC_DRY)
-	for wheel in 4:
-		if int(car.call("TireEmissionParticles", wheel)) != 0:
-			fail("Émission à la première image après un reset sur la roue %d." % wheel)
-			return
-
-	# 6. Gerbes d'eau : la vue existe et ne dessine aucune brume au sec.
+	# 5. Gerbes d'eau : la vue existe et ne dessine aucune brume au sec.
 	var spray: Dictionary = current_scene.call("SprayState")
 	if not bool(spray["exists"]) or int(spray["visible_puffs"]) != 0:
 		fail("SprayView doit exister et ne dessiner aucune brume au sec : %s." % str(spray))
 		return
 
-	print("PASS  [%s] émissions de pneus : 4 roues, rien à l'arrêt ni en roulage sec, fumée avant au blocage (%d / %d particules), rien après reset" % [
+	print("PASS  [%s] émissions de pneus : 4 roues, rien à l'arrêt ni en roulage sec, fumée avant au blocage (%d / %d particules)" % [
 		vehicle_id, front_left, front_right])
 	quit(0)
 

@@ -4,6 +4,7 @@
 #include "Containers/Queue.h"
 #include "Subsystems/GameInstanceSubsystem.h"
 #include "RacingHostApi.h"
+#include "RacingVehicleScene.h"
 #include "RacingHostSubsystem.generated.h"
 
 /** Possède l'hôte natif (une instance par partie). Tous les appels viennent du thread du jeu. */
@@ -30,6 +31,10 @@ public:
 	bool SendAction(int32 Action);
 	/** Ancrages de caméra lus sur le modèle (rg_host_set_anchors). Faux sans hôte ou sur erreur (journalisé une fois). */
 	bool SetAnchors(const rg_camera_anchors& Anchors);
+	/** Boîte de la caisse (ISO 8855, m, repère de la voiture) : l'hôte en déduit capot et arrière (rg_host_set_body_bounds). */
+	bool SetBodyBounds(const rg_vec3& Min, const rg_vec3& Max);
+	/** Volumes de contact de la peluche (rg_host_set_keychain_contacts, API 18) : repere du modele, metres, relatifs au pivot ; un pointeur nul retire le groupe. */
+	bool SetKeychainContacts(const float* BoxMin, const float* BoxMax, const float* GlassPoint, const float* GlassNormal, float LoopToCenterM) const;
 	/** Pare-brise lu sur le modèle (rg_host_set_windscreen). Faux sans hôte ou sur erreur (journalisé une fois). */
 	bool SetWindscreen(const rg_windscreen_frame& Frame);
 	/** Eau du pare-brise de la dernière image (rg_host_windscreen_water) ; nullptr sans hôte, avant le premier tick ou sur erreur. */
@@ -51,10 +56,20 @@ public:
 	bool RoadFrame(float StationM, FVector& OutCenterCm, FVector& OutForward) const;
 	/** Visuel du véhicule (0 = joueur, 1..n = adversaires) : pointeur valable jusqu'à DestroyHost. Nul sans hôte ou sur erreur (journal LogRacingHost, une fois). */
 	const rg_vehicle_visual_info* GetVehicleVisual(int32 Vehicle) const;
+	/** Description de scène d'un véhicule (rg_content_describe_vehicle), lue une fois par véhicule puis gardée. Faux si illisible (journalisé). */
+	bool DescribeVehicle(const FString& VehicleId, RacingVehicleScene::FScene& Out);
 	/** Maillage et grilles de la superposition de route (pointeurs valables jusqu'à DestroyHost). Faux sans hôte ou sur erreur (journal LogRacingHost, une fois) ; ready = 0 rend vrai, l'appelant réessaie à une image suivante. */
 	bool GetRoadOverlay(rg_road_overlay_info& Out) const;
 	/** Texture de route Kind (RG_ROAD_TEXTURE_*) de la dernière image dans Out. Rend la taille écrite ; 0 = absente, < 0 = erreur. */
 	int32 CopyRoadTexture(int32 Kind, TArray<uint8>& Out) const;
+	/** Échantillons FFB du dernier tick dans Out[0..Capacity) (rg_host_copy_ffb_telemetry) ; rend le nombre écrit, 0 sans hôte, négatif en cas d'erreur. */
+	int32 CopyFfbTelemetry(rg_ffb_sample* Out, int32 Capacity) const;
+	/** Sommets d'un pneu (rg_host_set_tire_points) : roue 0 à 3, repère de la roue, mètres ; l'hôte les mesure, effet à l'image suivante. */
+	bool SetTirePoints(int32 Wheel, TConstArrayView<rg_vec3> PointsAfd, rg_tire_geometry_view& OutGeometry) const;
+	/** Tirages d'un pavé d'herbe (rg_host_grass_chunk) dans Out, déjà dimensionné au nombre de points du pavé. Faux sans hôte ou sur erreur. */
+	bool GrassChunk(int32 CellX, int32 CellZ, TArray<rg_grass_point_view>& Out) const;
+	/** Panneau de télémétrie FFB visible : basculé par l'action 3 de l'hôte (ToggleTelemetryPanel), faux au départ. */
+	bool IsTelemetryPanelVisible() const { return bTelemetryPanelVisible; }
 	/** Écrans de bord : messages de l'habitacle (RG_EVENT_COCKPIT) et pages demandées depuis le dernier appel (vidés ensuite). */
 	void TakeDashboardEvents(TArray<FString>& OutMessages, int32& OutPageSteps);
 	/** Déplace les points de traces accumulés depuis le dernier appel dans Out (vide ensuite). */
@@ -78,10 +93,12 @@ private:
 	void FillOptions(FOptionStrings& Strings, rg_host_options& Options, void* Hwnd, bool bAudio) const;
 
 	FRacingHostApi Api;
+	TMap<FString, RacingVehicleScene::FScene> VehicleScenes;
 	rg_host* Host = nullptr;
 	bool bStarted = false;
 	bool bFocused = true;
 	bool bKeyboardEnabled = false;
+	bool bTelemetryPanelVisible = false;
 	FString StatusMessage;
 	int64 TickCount = 0;
 	bool bHasView = false;

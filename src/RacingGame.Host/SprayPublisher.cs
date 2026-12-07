@@ -11,7 +11,7 @@ namespace RacingGame.Host;
 /// fait tourner <see cref="SprayPlume"/> sur les débits d'eau publiés par le solveur du joueur et des adversaires.
 /// Tableaux préalloués, aucune allocation par image.
 /// </summary>
-internal sealed class SprayPublisher
+internal sealed class SprayPublisher : IFramePublisher
 {
     /// <summary>Hauteur et recul (m) du point de pare-brise du joueur, depuis l'essieu avant.</summary>
     private const float WindscreenBackMeters = 0.9f, WindscreenHeightMeters = 0.9f;
@@ -39,6 +39,13 @@ internal sealed class SprayPublisher
 
     /// <summary>Vide les bouffées (changement d'essai).</summary>
     public void Reset() => _plume.Reset();
+
+    public void Publish(in FrameContext context, ref FrameView view)
+    {
+        PublishedStep previous = context.Previous, latest = context.Latest;
+        VehicleState player = context.Player.State;
+        Fill(in previous, in latest, in player, context.Blend, context.AdvancedSeconds, context.Coordinates, ref view);
+    }
 
     public void Fill(in PublishedStep previous, in PublishedStep latest, in VehicleState playerState, float blend, float deltaSeconds,
         EngineCoordinates coordinates, ref FrameView view)

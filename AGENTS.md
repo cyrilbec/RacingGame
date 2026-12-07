@@ -20,7 +20,7 @@ Fait foi pour tous les agents. `CLAUDE.md` l'importe et ajoute les règles propr
 - Ciblées : jamais de réécriture d'un fichier entier pour une retouche.
 - Avant de modifier le jeu : énoncer le résultat attendu et les comportements existants touchés.
 - Respecter la section « Règles » de `docs/ARCHITECTURE.md` ; le scénario headless « architecture » en vérifie une partie.
-- Client : aucune lecture hors de `RacingGame.Host` (`FrameView`, `HostBuffers`, `SessionInfo`, commandes). Règle stricte, vérifiée par les scénarios « frontière » (`docs/ARCHITECTURE.md`, « Frontière client »). Une donnée manquante s'ajoute au contrat de frontière, jamais par un accès direct à `Physics`, `Session`, `Frontend`, `Controls`, `ForceFeedback` ou `Audio`.
+- Client : aucune lecture hors de `RacingGame.Host.Contract` (`FrameView`, `HostBuffers`, `SessionInfo`, commandes, interfaces de l'hôte). Règle stricte, vérifiée par les scénarios « frontière » (`docs/ARCHITECTURE.md`, « Frontière client »). Une donnée manquante s'ajoute au contrat de frontière, jamais par un accès direct à `Physics`, `Session`, `Frontend`, `Controls`, `ForceFeedback` ou `Audio`. Le contrat est `RacingGame.Host.Contract` seul : il ne porte pas de logique (`RG1005`), chaque membre d'interface publique a son `[NativeExport]` (`RG1003`), et les clients ne réfléchissent ni ne chargent de code natif (garde-fous de compilation G1-G7, `docs/ARCHITECTURE.md`, « Règles »).
 - Échec après changement : vérifier s'il est préexistant (`git stash`) ; si oui, le signaler sans le corriger.
 - Correctif : reproduire le bug par un scénario `RacingGame.Physics.Headless` qui échoue avant et réussit après.
 

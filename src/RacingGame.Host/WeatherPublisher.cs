@@ -7,16 +7,31 @@ using RacingGame.Physics.Weather;
 
 namespace RacingGame.Host;
 
-/// <summary>Aspect sec de la scène capturé par le client au démarrage (soleil, ambiance, ciel, brouillard), couleurs linéaires.</summary>
-public readonly record struct WeatherBaseCommand(float SunEnergy, float AmbientEnergy, float BackgroundEnergy, float SkyAffect,
-    Vector4 AmbientColor, Vector4 FogColor);
+/// <summary>Ce que l'hôte fournit à la météo à chaque image : chronologie, état d'eau, route, compose, vent.</summary>
+internal readonly record struct WeatherSources(WeatherTimeline? Timeline, bool HasWater, WaterSnapshot? Snapshot, RoadAlignment? Road,
+    float WetnessReferenceMeters, string? TireCompound, WindSettings? Wind);
 
 /// <summary>
 /// Météo publiée par l'hôte : lissage de la pluie, des nuages et de l'humidité du sol (<see cref="WeatherLookModel"/>), aspect de la
 /// scène (<see cref="WeatherLookView"/>), débit de pluie, ligne de HUD (tendance, état de la piste sous la voiture).
 /// </summary>
-internal sealed class WeatherPublisher
+internal sealed class WeatherPublisher : IFramePublisher
 {
+    /// <summary>Lecteur des sources de l'image, posé par l'hôte une fois ; sans lecteur, <see cref="Publish"/> n'écrit rien.</summary>
+    public Func<WeatherSources>? Sources { get; set; }
+
+    /// <summary>Le lissage de la météo survit au changement d'essai : rien à remettre à zéro.</summary>
+    public void Reset() { }
+
+    public void Publish(in FrameContext context, ref FrameView view)
+    {
+        if (Sources is not { } read) return;
+        WeatherSources s = read();
+        Fill(ref view.Weather, s.Timeline, s.HasWater, s.Snapshot, s.Road, s.WetnessReferenceMeters,
+            new Vector2(context.Player.State.PositionMeters.X, context.Player.State.PositionMeters.Y), context.Latest.SimulationTimeSeconds,
+            s.TireCompound, s.Wind, context.Coordinates);
+    }
+
     private WeatherLookBase _dry;
     private WeatherInputs _weather;
     private float _rainOverride = -1f;
@@ -39,7 +54,11 @@ internal sealed class WeatherPublisher
         _weather = WeatherLookModel.Smooth(_weather, target, delta);
     }
 
-    /// <summary>Aspect de la scène pour une météo donnée (clients sans hôte : vérifications).</summary>
+    /// <summary>Aspect de la scène (base de <see cref="SetBase"/>) pour un ciel, une pluie et un sol donnés, sans lissage (fixture d'eau).</summary>
+    public WeatherLookView LookAt(float cloudCover01, float intensity, float offRoadDepthMeters) =>
+        ToView(WeatherLookModel.Compute(in _dry, WeatherLookModel.Target(true, cloudCover01, intensity, offRoadDepthMeters)));
+
+    /// <summary>Aspect de la scène pour une météo donnée (scénarios).</summary>
     public static WeatherLookView Look(in WeatherBaseCommand dry, float clouds, float rain, float ground)
     {
         WeatherLookBase reference = new(dry.SunEnergy, dry.AmbientEnergy, dry.BackgroundEnergy, dry.SkyAffect, dry.AmbientColor, dry.FogColor);
@@ -144,7 +163,7 @@ internal sealed class WeatherPublisher
     }
 }
 
-/// <summary>Aspect de la scène pour des nuages, une pluie et une humidité du sol imposés (bancs de vérification du client).</summary>
+/// <summary>Aspect de la scène pour des nuages, une pluie et une humidité du sol imposés (référence des scénarios).</summary>
 public static class HostWeatherLook
 {
     public static WeatherLookView Compute(in WeatherBaseCommand dry, float clouds, float rain, float ground) =>

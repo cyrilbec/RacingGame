@@ -1,0 +1,129 @@
+<Project>
+  <!-- Garde-fou G1 (plan 78) : le graphe de ProjectGraph.props est vérifié à chaque build, erreur RG0001 (aucune dette admise). -->
+  <Import Project="$(MSBuildThisFileDirectory)ProjectGraph.props" />
+
+  <!-- Garde-fou G2 (plan 78) : sur la catégorie client, les API de BannedSymbols.Clients.txt sont l'erreur RS0030. -->
+  <ItemGroup>
+    <_RgClient Include="@(RgProject->WithMetadataValue('Category', 'client')->WithMetadataValue('Identity', '$(MSBuildProjectName)'))" />
+  </ItemGroup>
+  <ItemGroup Condition="'@(_RgClient)' != ''">
+    <PackageReference Include="Microsoft.CodeAnalysis.BannedApiAnalyzers" Version="4.14.0" PrivateAssets="all" />
+    <AdditionalFiles Include="$(MSBuildThisFileDirectory)BannedSymbols.Clients.txt" />
+    <!-- Seule exception de G2 : le code que le SDK Godot génère (GodotPlugins.Game.generated.cs) appelle
+         NativeLibrary.SetDllImportResolver. Le client Godot reçoit donc la liste des autres membres de NativeLibrary, les autres
+         clients l'interdiction du type entier ; « architecture » refuse ce membre dans les sources écrites du client Godot. -->
+    <AdditionalFiles Include="$(MSBuildThisFileDirectory)BannedSymbols.NativeLibrary.txt" Condition="'$(MSBuildProjectName)' != 'RacingGame.Client.Godot'" />
+    <AdditionalFiles Include="$(MSBuildThisFileDirectory)BannedSymbols.Godot.txt" Condition="'$(MSBuildProjectName)' == 'RacingGame.Client.Godot'" />
+  </ItemGroup>
+  <PropertyGroup>
+    <WarningsAsErrors>$(WarningsAsErrors);RS0030</WarningsAsErrors>
+  </PropertyGroup>
+
+  <!-- Garde-fou G5 (plan 78) : RacingGame.Analyzers (RG1005) sur le contrat et l'API native. Chargé par le
+       compilateur seul : ni référence d'assemblage ni dépendance transmise. -->
+  <ItemGroup>
+    <_RgAnalyzed Include="@(RgProject->WithMetadataValue('Category', 'contrat')->WithMetadataValue('Identity', '$(MSBuildProjectName)'))" />
+    <_RgAnalyzed Include="@(RgProject->WithMetadataValue('Category', 'natif')->WithMetadataValue('Identity', '$(MSBuildProjectName)'))" />
+  </ItemGroup>
+  <ItemGroup Condition="'@(_RgAnalyzed)' != ''">
+    <ProjectReference Include="$(MSBuildThisFileDirectory)RacingGame.Analyzers\RacingGame.Analyzers.csproj" OutputItemType="Analyzer"
+                      ReferenceOutputAssembly="false" PrivateAssets="all" UndefineProperties="RuntimeIdentifier;SelfContained" />
+    <AdditionalFiles Include="$(MSBuildThisFileDirectory)contrat-utilitaires.txt" />
+  </ItemGroup>
+
+  <!-- Garde-fous G3 et G4 (plan 78), sur l'API native : rg_host.h donné à l'analyseur (RG1003, RG1004) et rg_frame_view.h
+       régénéré en mémoire par RacingGame.HeaderGenerator puis comparé au fichier suivi (RG0004). -->
+  <ItemGroup Condition="'$(MSBuildProjectName)' == 'RacingGame.Host.Native'">
+    <AdditionalFiles Include="$(MSBuildProjectDirectory)\include\rg_host.h" />
+    <ProjectReference Include="$(MSBuildThisFileDirectory)RacingGame.HeaderGenerator\RacingGame.HeaderGenerator.csproj" OutputItemType="_RgHeaderGenerator"
+                      ReferenceOutputAssembly="false" PrivateAssets="all" UndefineProperties="RuntimeIdentifier;SelfContained" />
+  </ItemGroup>
+  <Target Name="RgCheckFrameViewHeader" BeforeTargets="CoreCompile" DependsOnTargets="ResolveProjectReferences"
+          Condition="'$(MSBuildProjectName)' == 'RacingGame.Host.Native' And '$(DesignTimeBuild)' != 'true'">
+    <PropertyGroup>
+      <_RgDotnet>$(DOTNET_HOST_PATH)</_RgDotnet>
+      <_RgDotnet Condition="'$(_RgDotnet)' == ''">dotnet</_RgDotnet>
+    </PropertyGroup>
+    <Exec Command="&quot;$(_RgDotnet)&quot; &quot;@(_RgHeaderGenerator)&quot; --check &quot;$(MSBuildProjectDirectory)\include\rg_frame_view.h&quot;"
+          IgnoreExitCode="true" StandardOutputImportance="low">
+      <Output TaskParameter="ExitCode" PropertyName="_RgHeaderExit" />
+    </Exec>
+    <Error Condition="'$(_RgHeaderExit)' != '0'" Code="RG0004" File="$(MSBuildProjectDirectory)\include\rg_frame_view.h"
+           Text="rg_frame_view.h différent du texte généré (code $(_RgHeaderExit)) : dotnet run --project src/RacingGame.HeaderGenerator -c Release -- --write" />
+  </Target>
+
+  <UsingTask TaskName="RgProjectGraphTask" TaskFactory="RoslynCodeTaskFactory" AssemblyFile="$(MSBuildToolsPath)\Microsoft.Build.Tasks.Core.dll">
+    <ParameterGroup>
+      <ProjectName ParameterType="System.String" Required="true" />
+      <ProjectDirectory ParameterType="System.String" Required="true" />
+      <Root ParameterType="System.String" Required="true" />
+      <Tooling ParameterType="System.String[]" Required="true" />
+      <Graph ParameterType="Microsoft.Build.Framework.ITaskItem[]" Required="true" />
+      <ProjectReferences ParameterType="Microsoft.Build.Framework.ITaskItem[]" />
+      <Packages ParameterType="Microsoft.Build.Framework.ITaskItem[]" />
+      <References ParameterType="Microsoft.Build.Framework.ITaskItem[]" />
+      <Sources ParameterType="Microsoft.Build.Framework.ITaskItem[]" />
+    </ParameterGroup>
+    <Task>
+      <Using Namespace="System" />
+      <Using Namespace="System.Collections.Generic" />
+      <Using Namespace="System.IO" />
+      <Using Namespace="System.Linq" />
+      <Using Namespace="System.Text.RegularExpressions" />
+      <Code Type="Fragment" Language="cs"><![CDATA[
+        string root = Path.GetFullPath(Root);
+        string here = Path.GetFullPath(ProjectDirectory).TrimEnd('\\', '/') + Path.DirectorySeparatorChar;
+        Action<string, string, string> error = (code, file, message) => Log.LogError(null, code, null, file, 0, 0, 0, 0, message);
+        // Éléments ajoutés par MSBuild, un SDK ou un paquet (références transitives, cadres) : pas un choix du projet.
+        // Tout ce qui est défini ailleurs, dans src/ ou par un fichier importé, est contrôlé.
+        Func<ITaskItem, bool> tooling = item => Tooling.Where(t => t.Trim().Length > 0).Any(t => item.GetMetadata("DefiningProjectFullPath")
+            .StartsWith(Path.GetFullPath(t.Trim()).TrimEnd('\\', '/') + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase));
+
+        ITaskItem declared = Graph.FirstOrDefault(g => string.Equals(g.ItemSpec, ProjectName, StringComparison.OrdinalIgnoreCase));
+        if (declared == null)
+        {
+            error("RG0001", Path.Combine(root, "ProjectGraph.props"), ProjectName + " : projet absent de ProjectGraph.props");
+            return false;
+        }
+        Func<string, HashSet<string>> list = name => new HashSet<string>(
+            declared.GetMetadata(name).Split(';').Select(v => v.Trim()).Where(v => v.Length > 0), StringComparer.OrdinalIgnoreCase);
+        HashSet<string> allowedReferences = list("References"), allowedPackages = list("Packages");
+
+        var violations = new List<KeyValuePair<string, string>>();
+        Action<string, string> violation = (element, message) => violations.Add(new KeyValuePair<string, string>(element.Replace('\\', '/'), message));
+        foreach (ITaskItem item in ProjectReferences ?? new ITaskItem[0])
+        {
+            if (tooling(item)) continue;
+            string name = Path.GetFileNameWithoutExtension(item.ItemSpec.Replace('\\', '/'));
+            // Outils des garde-fous (analyseur, générateur d'en-tête), branchés par ce fichier et lui seul : ils n'entrent pas dans l'assemblage.
+            bool guardTool = name == "RacingGame.Analyzers" && item.GetMetadata("OutputItemType") == "Analyzer"
+                || name == "RacingGame.HeaderGenerator" && item.GetMetadata("OutputItemType") == "_RgHeaderGenerator" && ProjectName == "RacingGame.Host.Native";
+            if (guardTool && item.GetMetadata("ReferenceOutputAssembly") == "false"
+                && string.Equals(item.GetMetadata("DefiningProjectFullPath"), Path.Combine(root, "Directory.Build.targets"), StringComparison.OrdinalIgnoreCase)) continue;
+            if (!allowedReferences.Contains(name)) violation(name, "référence de projet interdite : " + name);
+        }
+        foreach (ITaskItem item in Packages ?? new ITaskItem[0])
+        {
+            if (tooling(item) && string.Equals(item.GetMetadata("IsImplicitlyDefined"), "true", StringComparison.OrdinalIgnoreCase)) continue;
+            if (!allowedPackages.Contains(item.ItemSpec)) violation(item.ItemSpec, "paquet non listé : " + item.ItemSpec);
+        }
+        foreach (ITaskItem item in References ?? new ITaskItem[0])
+            if (!tooling(item)) violation(item.ItemSpec, "référence binaire interdite (Reference/HintPath) : " + item.ItemSpec);
+        foreach (ITaskItem item in Sources ?? new ITaskItem[0])
+            if (!item.GetMetadata("FullPath").StartsWith(here, StringComparison.OrdinalIgnoreCase))
+                violation(item.ItemSpec, "source compilée hors du dossier du projet : " + item.ItemSpec);
+
+        foreach (var found in violations)
+            error("RG0001", Path.Combine(here, ProjectName + ".csproj"), ProjectName + " : " + found.Value + " (src/ProjectGraph.props)");
+        Success = !Log.HasLoggedErrors;
+      ]]></Code>
+    </Task>
+  </UsingTask>
+
+  <Target Name="RgCheckProjectGraph" BeforeTargets="ResolveProjectReferences">
+    <RgProjectGraphTask ProjectName="$(MSBuildProjectName)" ProjectDirectory="$(MSBuildProjectDirectory)" Root="$(MSBuildThisFileDirectory)"
+                        Tooling="$(MSBuildToolsPath);$(MSBuildSDKsPath);$(NuGetPackageRoot)"
+                        Graph="@(RgProject)" ProjectReferences="@(ProjectReference)" Packages="@(PackageReference)"
+                        References="@(Reference)" Sources="@(Compile)" />
+  </Target>
+</Project>

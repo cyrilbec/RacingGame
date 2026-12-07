@@ -1,3 +1,4 @@
+using RacingGame.Client.Godot.Assembly;
 using Godot;
 using RacingGame.Host;
 
@@ -17,6 +18,8 @@ internal sealed partial class WeatherLook : Node
     private readonly global::Godot.Environment _environment;
     private readonly DirectionalLight3D _sun;
     private readonly WeatherBaseCommand _dry;
+    private readonly float _dryFogDensity, _drySaturation;
+    private readonly bool _dryAdjustment;
     private bool _applied;
     private WeatherLookView _last;
 
@@ -26,6 +29,9 @@ internal sealed partial class WeatherLook : Node
         _environment = environment; _sun = sun;
         _dry = new(sun.LightEnergy, environment.AmbientLightEnergy, environment.BackgroundEnergyMultiplier, environment.FogSkyAffect,
             ToVector4(environment.AmbientLightColor), ToVector4(environment.FogLightColor));
+        _dryFogDensity = environment.FogDensity;
+        _drySaturation = environment.AdjustmentSaturation;
+        _dryAdjustment = environment.AdjustmentEnabled;
     }
 
     internal global::Godot.Environment Environment => _environment;
@@ -35,8 +41,13 @@ internal sealed partial class WeatherLook : Node
     /// <summary>Dry look of the scene, sent to the host before it starts.</summary>
     internal WeatherBaseCommand Dry => _dry;
 
-    /// <summary>Weather state (cloud excess 0..1, rain 0..1, ground wetness 0..1) turned into the scene look (verification).</summary>
-    internal void Apply(float clouds, float rain, float ground) => Apply(HostWeatherLook.Compute(in _dry, clouds, rain, ground));
+    /// <summary>Puts back the dry look captured at construction, ground dry (verification: a state without water publishes none).</summary>
+    internal void Restore() => Apply(new WeatherLookView
+    {
+        SunEnergy = _dry.SunEnergy, AmbientColor = _dry.AmbientColor, AmbientEnergy = _dry.AmbientEnergy, BackgroundEnergy = _dry.BackgroundEnergy,
+        FogColor = _dry.FogColor, FogSkyAffect = _dry.SkyAffect, FogDensity = _dryFogDensity,
+        AdjustmentEnabled = _dryAdjustment ? (byte)1 : (byte)0, AdjustmentSaturation = _drySaturation
+    });
 
     internal void Apply(in WeatherLookView look)
     {

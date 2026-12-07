@@ -8,13 +8,13 @@ namespace RacingGame.Launcher;
 /// <summary>Fenêtre de capture : affiche <see cref="HostCaptureState"/> (consigne, candidats, mesure, conflit). Aucune minuterie.</summary>
 internal sealed class CapturePanel : UserControl
 {
-    private readonly HostControls _controls;
+    private readonly IHostControls _controls;
     private readonly Action<HostControlsResult> _report;
     private readonly StackPanel _body = new() { Spacing = 6 };
     private readonly List<ProgressBar> _levels = [];
     private (HostCapturePhase, string, int, int, string?) _key;
 
-    public CapturePanel(HostControls controls, Action<HostControlsResult> report)
+    public CapturePanel(IHostControls controls, Action<HostControlsResult> report)
     {
         _controls = controls;
         _report = report;

@@ -42,9 +42,24 @@ public:
 	int32 (*SkidPoints)(rg_host*, rg_skid_point*, int32) = nullptr;
 	int32 (*VehicleVisual)(rg_host*, int32, const rg_vehicle_visual_info**) = nullptr;
 	int32 (*SetAnchors)(rg_host*, const rg_camera_anchors*) = nullptr;
+	int32 (*SetBodyBounds)(rg_host*, const float[3], const float[3]) = nullptr;
+	int32 (*SetKeychainContacts)(rg_host*, const float*, const float*, const float*, const float*, float) = nullptr;
 	int32 (*SetWiperGeometry)(rg_host*, const rg_wiper_geometry*) = nullptr;
 	int32 (*SetWindscreen)(rg_host*, const rg_windscreen_frame*) = nullptr;
 	int32 (*WindscreenWater)(rg_host*, rg_windscreen_water*) = nullptr;
+	/** Échantillons FFB du dernier tick (API 16) : copie min(capacité, disponible) ; rend 0 ou négatif en cas d'erreur. */
+	int32 (*CopyFfbTelemetry)(rg_host*, rg_ffb_sample*, int32, int32*) = nullptr;
+	/** Géométrie d'un pneu mesurée sur le maillage (API 17) : roue 0 à 3, rayons et demi-largeur en mètres. */
+	int32 (*SetTirePoints)(rg_host*, int32, const rg_vec3*, int32, rg_tire_geometry_view*) = nullptr;
+	/** Points d'un pavé d'herbe (API 19) : rend leur nombre, négatif en cas d'erreur. */
+	int32 (*GrassChunk)(rg_host*, int32, int32, rg_grass_point_view*, int32) = nullptr;
+
+	/** API 15, sans hôte : JSON de description (contrat-natif-scene.md), mémoire de la DLL libérée par ContentFree. */
+	int32 (*ContentDescribeVehicle)(const char*, const char*, rg_blob*) = nullptr;
+	void (*ContentFree)(rg_blob*) = nullptr;
+
+	/** JSON UTF-8 de rg_content_describe_vehicle lu et libéré (rg_content_free). Faux sur erreur (journalisée). */
+	bool DescribeVehicle(const FString& ContentDir, const FString& VehicleId, FString& OutJson) const;
 
 	/** Dernier message d'erreur de l'hôte (thread appelant). */
 	FString GetLastError() const;

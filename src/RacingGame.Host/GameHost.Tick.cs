@@ -17,6 +17,36 @@ public sealed partial class GameHost
     private long _displayedAttempt = -1;
     private FreeCameraInput _freeInput;
     private readonly WeatherPublisher _weatherPublisher = new();
+
+    /// <summary>Publieurs sous <see cref="IFramePublisher"/>, dans l'ordre d'appel ; refait à la composition (les pneus n'existent qu'avec une déformation).</summary>
+    private IFramePublisher[] _framePublishers = [];
+
+    private void BuildFramePublishers()
+    {
+        List<IFramePublisher> list = [];
+        if (_tires is not null) list.Add(_tires);
+        list.AddRange([_opponentPublisher, _sprayPublisher, _weatherPublisher, _surfacePublisher, _hudPublisher, _dashboardPublisher, _weatherFxPublisher, _effectsPublisher]);
+        _framePublishers = [.. list];
+        _weatherPublisher.Sources = WeatherSourcesOfFrame;
+    }
+
+    private WeatherSources WeatherSourcesOfFrame()
+    {
+        TrackWaterState? water = _composed?.Water;
+        return new WeatherSources(_conditions.Weather, water is not null, water?.Latest, water?.Road,
+            water?.Settings.WetnessReferenceMeters ?? 0f, _conditions.TireCompound, _conditions.Wind);
+    }
+    private readonly SurfacePublisher _surfacePublisher = new();
+    private readonly HudPublisher _hudPublisher = new();
+    private readonly DashboardPublisher _dashboardPublisher = new();
+    private readonly WeatherFxPublisher _weatherFxPublisher = new();
+    private readonly EffectsPublisher _effectsPublisher = new();
+    private readonly VergePublisher _vergePublisher = new();
+    private readonly ScatterPublisher _scatterPublisher;
+    private readonly CameraDirector _cameraDirector = new();
+    private readonly WakePublisher _wakePublisher = new();
+    private (Vector3 Hood, Vector3 Rear)? _bodyAnchors;
+    private BodyAnchorsView _bodyAnchorsView;
     private bool _hasViewerPose;
     private ViewerPose _viewerPose;
     private Vector3 _lastListenerPosition;
@@ -42,9 +72,6 @@ public sealed partial class GameHost
     /// <summary>Vérification : intensité de pluie imposée de 0 à 1 ; négatif, la pluie suit la météo.</summary>
     public void SetRainOverride(float intensity01) => _weatherPublisher.SetRainOverride(intensity01);
 
-    /// <summary>Géométrie du pneu d'une roue mesurée par le client sur son maillage (m) ; rayon nul : roue non déformée. Sans effet si le véhicule ne déclare pas de déformation.</summary>
-    public void SetTireGeometry(int wheel, float outer, float rim, float half) => _tires?.SetGeometry(wheel, outer, rim, half);
-
     /// <summary>Vérification : déformation imposée d'un coup à une roue (sans lissage) ; forme au repos si la roue n'est pas déformée.</summary>
     public TireShapeView ForceTireShape(int wheel, float radial, float lateral, float longitudinal, float inclinationRad) =>
         _tires?.Force(wheel, radial, lateral, longitudinal, inclinationRad) ?? default;
@@ -66,6 +93,7 @@ public sealed partial class GameHost
         RealtimePhysicsLoop loop = _loop!;
         _router.Tick();
         PumpLink();
+        if (_info?.Stage is { OverlayReady: false, OverlayMesh.IsCompletedSuccessfully: true } built) built.OverlayReady = true;
         double delta = double.IsFinite(realDeltaSeconds) && realDeltaSeconds > 0d ? realDeltaSeconds : 0d;
         if (_pause is { } pause && pause.IsRaised(PauseReason.Countdown))
         {
@@ -101,10 +129,12 @@ public sealed partial class GameHost
         {
             _camera.ResetPresentation();
             _bodyMotion.Reset();
-            _tires?.Reset();
-            _opponentPublisher.Reset();
-            _sprayPublisher.Reset();
+            foreach (IFramePublisher publisher in _framePublishers) publisher.Reset();
+            _driverPublisher.Reset();
             _windscreen?.Reset();
+            _vergePublisher.Reset();
+            _scatterPublisher.Reset();
+            _cameraDirector.Reset();
         }
 
         VehicleFrame frame = presentation.Vehicle;
@@ -118,25 +148,34 @@ public sealed partial class GameHost
         InputHudState commands = ReadCommands(in published);
         FrameInputs inputs = new FrameInputs(SteeringWheelRadians: published.SteeringWheelAngleRad,
             SkidPointCount: (uint)skidCount, RubberRevision: rubberRevision, WaterRevision: waterRevision, WheelRadiusMeters: _specs.WheelRadiusMeters, FrontWheelRadiusMeters: _specs.FrontWheelRadiusMeters,
-            BodyMotion: _bodyMotion, Tires: _tires, DeltaSeconds: (float)Math.Clamp(delta, 0.0, 0.1),
+            BodyMotion: _bodyMotion, DeltaSeconds: (float)Math.Clamp(delta, 0.0, 0.1),
             InputHudVisible: _controls?.InputHudVisible ?? false, SuspensionHubVisible: _controls?.SuspensionHubVisible ?? false,
             SimulationRunning: IsRunning, DamageMaxCrushMeters: _damageMaxCrush,
-            Faulted: _faulted, FaultTick: _faultTick).WithCommands(in commands);
+            Faulted: _faulted, FaultTick: _faultTick, Shelters: _info?.StageScene?.Underpasses).WithCommands(in commands);
         StageStatus stageStatus = published.Stage;
         FrameViewBuilder.Fill(in frame, in stageStatus, published.Tick, (uint)published.Attempt, published.SimulationTimeSeconds,
             in pose, _coordinates, ref view, in inputs);
-        _opponentPublisher.Fill(in _interpolator.Previous, in published, _interpolator.Blend, (float)_interpolator.AdvancedSeconds, _coordinates, ref view);
-        _sprayPublisher.Fill(in _interpolator.Previous, in published, in state, _interpolator.Blend, (float)_interpolator.AdvancedSeconds, _coordinates, ref view);
         FrameViewBuilder.FillCamera(_camera, _coordinates, ref view.Camera);
         FrameViewBuilder.FillReplay(_replayDirector?.Status, ref view.Replay);
+        // Avant les publieurs : la surface et l'eau du pare-brise suivent les balais publiés.
+        if (_wiperRehearsalActive) view.Wipers = _rehearsedWipers.View;
+        view.BodyAnchors = _bodyAnchorsView;
         view.PauseState = (byte)PauseState;
         view.ResumeCountdown = ResumeCountdown;
         view.SteeringLockRad = _specs.SteeringRatio * _specs.EffectiveMaximumRoadWheelAngleRadians;
         FillControlsPresentation(ref view);
-        TrackWaterState? water = _composed?.Water;
-        _weatherPublisher.Fill(ref view.Weather, _conditions.Weather, water is not null, water?.Latest, water?.Road,
-            water?.Settings.WetnessReferenceMeters ?? 0f, new Vector2(state.PositionMeters.X, state.PositionMeters.Y),
-            published.SimulationTimeSeconds, _conditions.TireCompound, _conditions.Wind, _coordinates);
+        FrameContext context = new(in _interpolator.Previous, in published, (float)_interpolator.Blend, delta, _coordinates,
+            _replayDirector is not null, (float)(_replayDirector?.TimeScale ?? 1d), ref view, frame, (float)_interpolator.AdvancedSeconds);
+        // Publieurs de présentation, dans l'ordre des dépendances (pneus et adversaires avant la surface et les effets, météo avant la surface et les adversaires).
+        foreach (IFramePublisher publisher in _framePublishers) publisher.Publish(in context, ref view);
+        if (_dashboardRehearsal is not null) view.DashScreen = _rehearsedScreen;
+        _effectsPublisher.CopyTextures(_buffers);
+        _vergePublisher.Update(VergePublisher.Ground(_coordinates, state.PositionMeters));
+        _scatterPublisher.Update(_buffers.RubberTexture, rubberRevision, _coordinates.Position(state.PositionMeters), (float)Math.Clamp(delta, 0.0, 0.1));
+        view.Scatter = new ScatterView { Revision = _scatterPublisher.Revision, ChunkCount = _scatterPublisher.ChunkCount, MarbleCount = _scatterPublisher.MarbleCount, DebrisCount = _scatterPublisher.DebrisCount };
+        _cameraDirector.Publish(in context, ref view);
+        _wakePublisher.Publish(in context, ref view);
+        if (_userSettings is { } userSettings) _driverPublisher.Publish(in context, ref view, userSettings);
         _windscreen?.Step((float)Math.Clamp(_interpolator.AdvancedSeconds, 0d, .1d), view.Weather.RainRateMmPerHour,
             view.WindscreenSprayKgPerM2PerS, in view.Wipers, _bodyMotion);
     }
@@ -150,6 +189,13 @@ public sealed partial class GameHost
         _camera.HoodMountRollRad = hoodMount.Y;
         _camera.HoodMountHeaveMeters = hoodMount.Z;
         CameraAnchors anchors = Anchors;
+        if (_bodyAnchors is { } body)
+        {
+            // Le centre de masse bouge avec le carburant : le modèle, et donc capot et arrière, le suivent (VehicleView.ApplyCenterOfMass).
+            Vector3 com = latestStep.Vehicle.Presentation.CenterOfMassFromAxleMidpointMeters;
+            Vector3 shift = com == default ? Vector3.Zero : _specs.CenterOfMassFromAxleMidpointMeters - com;
+            anchors = new CameraAnchors(body.Hood + shift, anchors.Interior, body.Rear + shift);
+        }
         CameraFrame cameraFrame = new(state.PositionMeters, state.Orientation, state.LinearVelocityMps, anchors.Hood, anchors.Interior, anchors.Rear);
         CameraPose pose = _camera.Update(in cameraFrame, in _freeInput, delta);
         _lastCameraPose = pose;

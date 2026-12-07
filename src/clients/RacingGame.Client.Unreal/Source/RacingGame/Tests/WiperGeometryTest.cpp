@@ -1,3 +1,4 @@
+#include "../RacingGameStrict.h"
 #include "Misc/AutomationTest.h"
 #include "../RacingHostSubsystem.h"
 #include "HostTestSettings.h"
@@ -64,7 +65,9 @@ bool FRacingWiperGeometryTest::RunTest(const FString& Parameters)
 		}
 		const int32 Declared = Visual->wiper_count;
 		rg_wiper_geometry Geometry;
-		bool bCar = TestTrue(*(Id + TEXT(" : geometrie lue sur le modele")), ARacingCarPawn::ReadWiperGeometry(Session->vehicle, *Visual, Geometry));
+		RacingVehicleScene::FScene Scene;
+		bool bCar = TestTrue(*(Id + TEXT(" : description du vehicule lue")), Host->DescribeVehicle(Id, Scene))
+			&& TestTrue(*(Id + TEXT(" : geometrie lue sur le modele")), ARacingCarPawn::ReadWiperGeometry(Session->vehicle, *Visual, Scene, Geometry));
 		for (int32 i = 0; bCar && i < Geometry.blade_count; ++i)
 		{
 			const rg_wiper_blade_geometry& Blade = Geometry.blades[i];

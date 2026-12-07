@@ -1,3 +1,4 @@
+using System.Numerics;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 
@@ -7,9 +8,9 @@ namespace RacingGame.Host.Native;
 /// API C de l'hôte. Chaque export attrape toute exception, mémorise son message (<see cref="ExportErrors"/>) et rend
 /// un code ; aucune exception ne traverse la frontière.
 /// </summary>
-internal static unsafe class Exports
+internal static unsafe partial class Exports
 {
-    internal const int ApiVersionValue = 13;
+    internal const int ApiVersionValue = 20;
 
     [UnmanagedCallersOnly(EntryPoint = "rg_api_version", CallConvs = [typeof(CallConvCdecl)])]
     internal static int ApiVersion() => ApiVersionValue;
@@ -175,8 +176,8 @@ internal static unsafe class Exports
         {
             if (contentRoot == null || vehicleId == null || stageId == null || output == null || steps <= 0)
                 return ExportErrors.Fail(ExportErrors.Argument, "argument nul ou nombre de pas invalide.");
-            DirectoryHostContent content = new(Marshal.PtrToStringUTF8((nint)contentRoot)!, Path.GetTempPath(), HostEngine.Godot);
-            *output = HostDiagnostics.SolverHash(content, Marshal.PtrToStringUTF8((nint)vehicleId)!, Marshal.PtrToStringUTF8((nint)stageId)!, steps);
+            IHostFactory factory = NativeHostFactory.Current;
+            *output = factory.Descriptions.SolverHash(Marshal.PtrToStringUTF8((nint)contentRoot)!, Marshal.PtrToStringUTF8((nint)vehicleId)!, Marshal.PtrToStringUTF8((nint)stageId)!, steps);
             return ExportErrors.Ok;
         }
         catch (Exception e)
@@ -230,21 +231,21 @@ internal static unsafe class Exports
     [UnmanagedCallersOnly(EntryPoint = "rg_host_render_quality", CallConvs = [typeof(CallConvCdecl)])]
     internal static int RenderQuality(nint handle)
     {
-        try { return (int)Resolve(handle).Host.Settings.RenderQuality; }
+        try { return (int)Resolve(handle).Host.Render.RenderQuality; }
         catch (Exception e) { return ExportErrors.Fail(e); }
     }
 
     [UnmanagedCallersOnly(EntryPoint = "rg_host_render_effects", CallConvs = [typeof(CallConvCdecl)])]
     internal static int RenderEffects(nint handle)
     {
-        try { return Resolve(handle).Host.Settings.RenderEffects; }
+        try { return Resolve(handle).Host.Render.RenderEffects; }
         catch (Exception e) { return ExportErrors.Fail(e); }
     }
 
     [UnmanagedCallersOnly(EntryPoint = "rg_host_display_mode", CallConvs = [typeof(CallConvCdecl)])]
     internal static int DisplayMode(nint handle)
     {
-        try { return (int)Resolve(handle).Host.Settings.DisplayMode; }
+        try { return (int)Resolve(handle).Host.Render.DisplayMode; }
         catch (Exception e) { return ExportErrors.Fail(e); }
     }
 
@@ -331,14 +332,54 @@ internal static unsafe class Exports
         try
         {
             NativeHost host = Resolve(handle);
-            if (kind is < 0 or > 1) return ExportErrors.Fail(ExportErrors.Argument, $"kind {kind} inconnu.");
-            StageInfo stage = host.Host.Info.Stage;
-            bool rubber = kind == 0;
-            if ((rubber ? stage.RubberTexture : stage.WaterTexture) is not { } texture) return 0;
-            int size = texture.Width * texture.Height * (texture.Format == HostTextureFormat.Rgb8 ? 3 : 1);
+            if (kind is < 0 or > 6) return ExportErrors.Fail(ExportErrors.Argument, $"kind {kind} inconnu.");
+            ReadOnlySpan<byte> source;
+            int size;
+            if (kind == 6)
+            {
+                // Billes et débris posés par l'hôte : en-tête, table de pavés, transformations (format de ScatterPublisher) ; vide sans révision.
+                source = host.Host.Buffers.ScatterBlob;
+                size = source.Length;
+                if (size == 0) return 0;
+            }
+            else if (kind >= 4)
+            {
+                // Bas-côtés : carte R8 (4) ou son état, 12 octets little endian : origine X, origine Y (float, m), révision (uint32) (5).
+                if (kind == 4)
+                {
+                    source = host.Host.Buffers.VergeMap;
+                    size = source.Length;
+                    if (size == 0) return 0;
+                }
+                else
+                {
+                    Span<byte> state = stackalloc byte[12];
+                    System.Numerics.Vector2 origin = host.Host.Buffers.VergeOriginMeters;
+                    BitConverter.TryWriteBytes(state[..4], origin.X);
+                    BitConverter.TryWriteBytes(state.Slice(4, 4), origin.Y);
+                    BitConverter.TryWriteBytes(state.Slice(8, 4), host.Host.Buffers.VergeRevision);
+                    if (destination == null && capacity == 0) return 12;
+                    if (destination == null || capacity < 12) return ExportErrors.Fail(ExportErrors.Argument, $"destination nulle ou capacité {capacity} inférieure à 12.");
+                    state.CopyTo(new Span<byte>(destination, capacity));
+                    return 12;
+                }
+            }
+            else if (kind >= 2)
+            {
+                // Herbe écrasée (2) et ornières (3) : RGBA8 de HostBuffers.GroundFieldTexels².
+                source = kind == 2 ? host.Host.Buffers.GrassDamage : host.Host.Buffers.SoilRuts;
+                size = source.Length;
+            }
+            else
+            {
+                StageInfo stage = host.Host.Info.Stage;
+                bool rubber = kind == 0;
+                if ((rubber ? stage.RubberTexture : stage.WaterTexture) is not { } texture) return 0;
+                size = texture.Width * texture.Height * (texture.Format == HostTextureFormat.Rgb8 ? 3 : 1);
+                source = rubber ? host.Host.Buffers.RubberTexture : host.Host.Buffers.WaterTexture;
+            }
             if (destination == null && capacity == 0) return size;
             if (destination == null || capacity < size) return ExportErrors.Fail(ExportErrors.Argument, $"destination nulle ou capacité {capacity} inférieure à {size}.");
-            ReadOnlySpan<byte> source = rubber ? host.Host.Buffers.RubberTexture : host.Host.Buffers.WaterTexture;
             source[..size].CopyTo(new Span<byte>(destination, capacity));
             return size;
         }
@@ -401,16 +442,14 @@ internal static unsafe class Exports
         }
     }
 
-    [UnmanagedCallersOnly(EntryPoint = "rg_host_set_wiper_geometry", CallConvs = [typeof(CallConvCdecl)])]
-    internal static int SetWiperGeometry(nint handle, RgWiperGeometry* geometry)
+    [UnmanagedCallersOnly(EntryPoint = "rg_host_set_body_bounds", CallConvs = [typeof(CallConvCdecl)])]
+    internal static int SetBodyBounds(nint handle, float* minMeters, float* maxMeters)
     {
         try
         {
             NativeHost host = Resolve(handle);
-            if (geometry == null) return ExportErrors.Fail(ExportErrors.Argument, "géométrie nulle.");
-            if (geometry->StructSize != (uint)sizeof(RgWiperGeometry))
-                return ExportErrors.Fail(ExportErrors.Argument, $"struct_size {geometry->StructSize} (attendu {sizeof(RgWiperGeometry)}).");
-            host.SetWiperGeometry(in *geometry);
+            if (minMeters == null || maxMeters == null) return ExportErrors.Fail(ExportErrors.Argument, "boîte nulle.");
+            host.Host.Commands.SetBodyBounds(new Vector3(minMeters[0], minMeters[1], minMeters[2]), new Vector3(maxMeters[0], maxMeters[1], maxMeters[2]));
             return ExportErrors.Ok;
         }
         catch (Exception e)
@@ -419,34 +458,22 @@ internal static unsafe class Exports
         }
     }
 
-    [UnmanagedCallersOnly(EntryPoint = "rg_host_set_windscreen", CallConvs = [typeof(CallConvCdecl)])]
-    internal static int SetWindscreen(nint handle, RgWindscreenFrame* frame)
+    [UnmanagedCallersOnly(EntryPoint = "rg_host_set_keychain_contacts", CallConvs = [typeof(CallConvCdecl)])]
+    internal static int SetKeychainContacts(nint handle, float* boxMin, float* boxMax, float* glassPoint, float* glassNormal, float loopToCenterMeters)
     {
         try
         {
             NativeHost host = Resolve(handle);
-            if (frame == null) return ExportErrors.Fail(ExportErrors.Argument, "pare-brise nul.");
-            if (frame->StructSize != (uint)sizeof(RgWindscreenFrame))
-                return ExportErrors.Fail(ExportErrors.Argument, $"struct_size {frame->StructSize} (attendu {sizeof(RgWindscreenFrame)}).");
-            host.Host.Commands.SetWindscreen(frame->ToFrame());
-            return ExportErrors.Ok;
-        }
-        catch (Exception e)
-        {
-            return ExportErrors.Fail(e);
-        }
-    }
-
-    [UnmanagedCallersOnly(EntryPoint = "rg_host_windscreen_water", CallConvs = [typeof(CallConvCdecl)])]
-    internal static int WindscreenWater(nint handle, RgWindscreenWater* output)
-    {
-        try
-        {
-            NativeHost host = Resolve(handle);
-            if (output == null) return ExportErrors.Fail(ExportErrors.Argument, "sortie nulle.");
-            if (output->StructSize != (uint)sizeof(RgWindscreenWater))
-                return ExportErrors.Fail(ExportErrors.Argument, $"struct_size {output->StructSize} (attendu {sizeof(RgWindscreenWater)}).");
-            host.WindscreenWater(output);
+            if ((boxMin == null) != (boxMax == null) || (glassPoint == null) != (glassNormal == null))
+                return ExportErrors.Fail(ExportErrors.Argument, "boîte ou plan incomplet (les deux pointeurs, ou aucun).");
+            for (int i = 0; i < 3; i++)
+                if ((boxMin != null && !(float.IsFinite(boxMin[i]) && float.IsFinite(boxMax[i]))) || (glassPoint != null && !(float.IsFinite(glassPoint[i]) && float.IsFinite(glassNormal[i]))))
+                    return ExportErrors.Fail(ExportErrors.Argument, "valeur non finie.");
+            if (!float.IsFinite(loopToCenterMeters)) return ExportErrors.Fail(ExportErrors.Argument, "boucle-centre non finie.");
+            host.Host.Commands.SetKeychainContacts(new KeychainContactsCommand(
+                boxMin == null ? null : new Vector3(boxMin[0], boxMin[1], boxMin[2]), boxMax == null ? null : new Vector3(boxMax[0], boxMax[1], boxMax[2]),
+                glassPoint == null ? null : new Vector3(glassPoint[0], glassPoint[1], glassPoint[2]),
+                glassNormal == null ? null : new Vector3(glassNormal[0], glassNormal[1], glassNormal[2]), loopToCenterMeters));
             return ExportErrors.Ok;
         }
         catch (Exception e)

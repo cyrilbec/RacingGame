@@ -1,0 +1,52 @@
+using System.Numerics;
+using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
+
+namespace RacingGame.Host;
+
+[InlineArray(29)]
+public struct DashboardValues29
+{
+    private float _element0;
+}
+
+[StructLayout(LayoutKind.Sequential, Pack = 4)]
+public struct DashboardView
+{
+    /// <summary>Indexés par <see cref="DashboardSignalId"/>.</summary>
+    public DashboardValues29 Values;
+    /// <summary>Bit i = signal i disponible.</summary>
+    public ulong AvailableMask;
+}
+
+/// <summary>Jumelle de DashboardSignal (Physics/Dashboard/DashboardSignals.cs), mêmes valeurs ; Count = 29.</summary>
+public enum DashboardSignalId
+{
+    EngineRunning = 0, RevLimiter = 1, AbsActive = 2, TcActive = 3, PitLimiter = 4, PitSpeeding = 5, LowFuel = 6, EngineAlarm = 7,
+    RainLight = 8, Rpm = 9, Gear = 10, SpeedKph = 11, UpshiftRpm = 12, FuelFraction = 13, FuelKg = 14, WaterTempC = 15, OilTempC = 16,
+    TireTempMaxC = 17, TirePressureMaxBar = 18, BrakeTempMaxC = 19, AbsLevel = 20, TcLevel = 21, BrakeBiasFrontPercent = 22,
+    ThrottleShape = 23, EngineMap = 24, LapDeltaSeconds = 25, StageState = 26, EngineDamage01 = 27, DamageWarning = 28
+}
+
+[StructLayout(LayoutKind.Sequential, Pack = 4)]
+public struct StageView
+{
+    public double ElapsedSeconds, DeltaSeconds, BestSeconds;
+    public float Progress01;
+    public int CheckpointsPassed, CheckpointCount;
+    /// <summary>0 non démarrée, 1 en cours, 2 terminée.</summary>
+    public int State;
+    /// <summary>Bit 0 a un delta, bit 1 a un meilleur temps, bit 2 simulation active.</summary>
+    public byte Flags;
+    /// <summary>0/1 : un écart au meilleur tour est publié dans <see cref="DeltaSeconds"/> (version 15).</summary>
+    public byte HasDelta;
+    /// <summary>0/1 : un meilleur temps est publié dans <see cref="BestSeconds"/> (version 15).</summary>
+    public byte HasBest;
+}
+
+[StructLayout(LayoutKind.Sequential, Pack = 4)]
+public struct WipersView
+{
+    public int BladeCount;
+    public Vector4 YawRad, DriveAnglesRad, LiftRad;
+}

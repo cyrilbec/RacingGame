@@ -15,8 +15,16 @@
     <ProjectReference Include="..\RacingGame.Audio\RacingGame.Audio.csproj" />
     <ProjectReference Include="..\RacingGame.AI\RacingGame.AI.csproj" />
     <ProjectReference Include="..\RacingGame.Frontend\RacingGame.Frontend.csproj" />
+    <ProjectReference Include="..\RacingGame.Host.Contract\RacingGame.Host.Contract.csproj" />
+    <ProjectReference Include="..\RacingGame.Host.Loader\RacingGame.Host.Loader.csproj" />
     <ProjectReference Include="..\RacingGame.Host\RacingGame.Host.csproj" />
+    <ProjectReference Include="..\RacingGame.Composition\RacingGame.Composition.csproj" />
+    <ProjectReference Include="..\clients\RacingGame.Client.Probe\RacingGame.Client.Probe.csproj" />
     <ProjectReference Include="..\RacingGame.Host.Native\RacingGame.Host.Native.csproj" />
+    <ProjectReference Include="..\RacingGame.HeaderGenerator\RacingGame.HeaderGenerator.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <Using Include="RacingGame.HeaderGenerator" />
   </ItemGroup>
   <ItemGroup>
     <None Include="..\..\content\surfaces\surfaces.json"

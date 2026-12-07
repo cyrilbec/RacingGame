@@ -1,4 +1,5 @@
-# Publie RacingGame.Host.Native en NativeAOT (DLL avec 26 exports) dans artifacts/native/bin.
+# Publie la racine de composition RacingGame.Composition.Native (adaptateur RacingGame.Host.Native, 56 exports rg_*, API 20) en NativeAOT
+# dans artifacts/native/bin ; la DLL garde le nom RacingGame.Host.Native.dll (chemin attendu par les clients et le banc).
 # Lancer depuis la racine du depot. Code 0 seulement si la publication et le controle des exports passent.
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
@@ -11,10 +12,18 @@ $expectedExports = @(
     'rg_last_error', 'rg_host_session_info', 'rg_diag_solver_hash',
     'rg_session_resolve', 'rg_host_notify_pointer', 'rg_host_render_quality', 'rg_host_display_mode', 'rg_host_road_frame',
     'rg_host_road_overlay', 'rg_host_copy_road_texture', 'rg_host_skid_points', 'rg_host_vehicle_visual', 'rg_host_set_anchors',
-    'rg_host_set_wiper_geometry', 'rg_host_set_windscreen', 'rg_host_windscreen_water', 'rg_host_render_effects')
+    'rg_host_set_wiper_geometry', 'rg_host_set_windscreen', 'rg_host_windscreen_water', 'rg_host_render_effects', 'rg_host_set_body_bounds',
+    'rg_host_copy_ffb_telemetry', 'rg_host_set_keychain_contacts',
+    'rg_host_settle_soft_parts', 'rg_host_rehearse_dashboard', 'rg_host_rehearse_wipers', 'rg_host_set_tire_points', 'rg_host_grass_chunk',
+    'rg_host_set_telemetry_visible', 'rg_host_free_camera_dragging', 'rg_host_set_free_camera', 'rg_host_set_viewer', 'rg_host_replay_command',
+    'rg_host_set_weather_base', 'rg_host_set_rain_override', 'rg_host_force_tire_shape', 'rg_host_paint_rubber_fixture', 'rg_host_publish_water_fixture',
+    'rg_host_present_free', 'rg_host_ground_height', 'rg_host_adjust_cockpit', 'rg_host_adjust_seat', 'rg_host_duplicate_profile',
+    'rg_host_set_simulated_connected', 'rg_host_set_simulated_axis', 'rg_host_set_simulated_button',
+    'rg_content_describe_stage', 'rg_content_describe_vehicle', 'rg_content_free')
 
 $out = Join-Path $root 'artifacts\native\bin'
-$project = 'src\RacingGame.Host.Native'
+$project = 'src\RacingGame.Composition.Native'
+$published = Join-Path $out 'RacingGame.Composition.Native.dll'
 $dll = Join-Path $out 'RacingGame.Host.Native.dll'
 
 # 1. Outillage MSVC
@@ -30,6 +39,7 @@ $sw = [Diagnostics.Stopwatch]::StartNew()
 cmd /c "call `"$vcvars`" && dotnet publish $project -c Release -r win-x64 -o $out"
 if ($LASTEXITCODE -ne 0) { [Console]::Error.WriteLine('dotnet publish a echoue.'); exit 1 }
 $sw.Stop()
+Move-Item -LiteralPath $published -Destination $dll -Force
 
 # 3. Copie des DLL FMOD chargees par FmodCoreAudioBackend (fmod.dll, fmodstudio.dll)
 foreach ($name in 'fmod.dll', 'fmodstudio.dll') {

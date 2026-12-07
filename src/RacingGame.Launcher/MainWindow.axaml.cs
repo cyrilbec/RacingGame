@@ -45,6 +45,9 @@ public sealed partial class MainWindow : Window
         QuitButton.Click += (_, _) => _model.Session?.Quit();
         BrowseButton.Click += OnBrowse;
         ExecutableBox.TextChanged += (_, _) => _model.SetExecutablePath(ExecutableBox.Text ?? "");
+        ReplayBrowseButton.Click += OnBrowseReplay;
+        ReplayClearButton.Click += (_, _) => ReplayBox.Text = "";
+        ReplayBox.TextChanged += (_, _) => { if (_model.Session is { } s) s.ReplayPath = string.IsNullOrWhiteSpace(ReplayBox.Text) ? null : ReplayBox.Text.Trim(); };
         _timer.Tick += OnTick;
     }
 
@@ -53,6 +56,7 @@ public sealed partial class MainWindow : Window
         _model.Open(TryGetPlatformHandle()?.Handle ?? 0);
         EngineBox.SelectedIndex = _model.Engine == HostEngine.Unreal ? 1 : 0;
         ExecutableBox.Text = _model.ExecutablePath;
+        ReplayBox.Text = _model.Session?.ReplayPath ?? "";
         BuildPages();
         _last = _clock.Elapsed.TotalSeconds;
         _timer.Start();
@@ -69,6 +73,7 @@ public sealed partial class MainWindow : Window
         }
         _model.OpenEngine(engine);
         ExecutableBox.Text = _model.ExecutablePath;
+        ReplayBox.Text = _model.Session?.ReplayPath ?? "";
         BuildPages();
     }
 
@@ -81,7 +86,7 @@ public sealed partial class MainWindow : Window
 
     private void BuildPages()
     {
-        HostUserData? data = _model.Data;
+        ILauncherUserData? data = _model.Data;
         _controlsPage = data is null ? null : new ControlsPage(data.Controls, data.Options);
         BindOptions();
     }
@@ -89,7 +94,7 @@ public sealed partial class MainWindow : Window
     /// <summary>Pages Partie et Retour de force liées au catalogue de la session ; reprises quand il change (état, lien, descripteurs reçus).</summary>
     private void BindOptions()
     {
-        HostUserData? data = _model.Data;
+        ILauncherUserData? data = _model.Data;
         IOptionCatalog? catalog = _model.Session?.Options ?? data?.Options;
         _bound = catalog;
         _boundCount = catalog?.Descriptors.Count ?? -1;
@@ -104,7 +109,7 @@ public sealed partial class MainWindow : Window
         int index = PageList.SelectedIndex;
         if (_shown == 2 && index != 2) _feedbackPage?.Leave();
         _shown = index;
-        EngineSession? session = _model.Session;
+        ILauncherSession? session = _model.Session;
         bool paused = session?.State == EngineSessionState.Paused;
         if (paused) index = session!.PausedPage == "ffb" ? 2 : 0;
         Control? page = index switch { 1 => _controlsPage, 2 => _feedbackPage, _ => _gamePage };
@@ -117,14 +122,14 @@ public sealed partial class MainWindow : Window
         double now = _clock.Elapsed.TotalSeconds;
         _model.Update(now - _last);
         _last = now;
-        EngineSession? session = _model.Session;
+        ILauncherSession? session = _model.Session;
         EngineSessionState state = session?.State ?? EngineSessionState.Ready;
         bool ready = state == EngineSessionState.Ready;
         bool paused = state == EngineSessionState.Paused;
         bool running = !ready;
         if (session is not null && (!ReferenceEquals(session.Options, _bound) || session.Options.Descriptors.Count != _boundCount)) BindOptions();
         if (running != _inGame) SetInGame(running);
-        if (paused != PauseBar.IsVisible) { PauseBar.IsVisible = paused; PageList.IsVisible = !paused; ExecutableRow.IsVisible = !paused; ShowPage(); }
+        if (paused != PauseBar.IsVisible) { PauseBar.IsVisible = paused; PageList.IsVisible = !paused; ExecutableRow.IsVisible = !paused; ReplayRow.IsVisible = !paused; ShowPage(); }
         else if (paused && _shown != (session!.PausedPage == "ffb" ? 2 : 0)) ShowPage();
         if (_controlsPage is not null) _controlsPage.IsEnabled = ready;
         if (_feedbackPage is not null) _feedbackPage.DevicesActive = ready;
@@ -137,6 +142,9 @@ public sealed partial class MainWindow : Window
         ErrorText.Text = session?.Error ?? _model.OpenError ?? "";
         ExecutableBox.IsEnabled = session is not null && !running;
         BrowseButton.IsEnabled = ExecutableBox.IsEnabled;
+        ReplayBox.IsEnabled = ExecutableBox.IsEnabled;
+        ReplayBrowseButton.IsEnabled = ExecutableBox.IsEnabled;
+        ReplayClearButton.IsEnabled = ExecutableBox.IsEnabled;
         EngineBox.IsEnabled = !running;
     }
 
@@ -166,5 +174,12 @@ public sealed partial class MainWindow : Window
     {
         IReadOnlyList<IStorageFile> files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions { Title = "Exécutable du moteur" });
         if (files.Count > 0) ExecutableBox.Text = files[0].Path.LocalPath;
+    }
+
+    private async void OnBrowseReplay(object? sender, RoutedEventArgs e)
+    {
+        var filter = new FilePickerFileType("Rejeu RacingGame") { Patterns = ["*.rgreplay"] };
+        IReadOnlyList<IStorageFile> files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions { Title = "Rejeu", FileTypeFilter = [filter] });
+        if (files.Count > 0) ReplayBox.Text = files[0].Path.LocalPath;
     }
 }

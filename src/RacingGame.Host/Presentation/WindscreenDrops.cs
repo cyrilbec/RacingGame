@@ -8,6 +8,7 @@ namespace RacingGame.Host.Presentation;
 /// </summary>
 public sealed partial class WindscreenDrops
 {
+
     private const float MaxApparentGravityMps2 = 60f;
 
     private readonly WindscreenDropSpecs _specs;

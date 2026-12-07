@@ -20,7 +20,9 @@ public sealed partial class EngineSession
     public bool IsLinked => _link is { IsConnected: true } link && link.GamePid != 0;
 
     /// <summary>Prêt : options du dossier utilisateur ; lié : catalogue à distance ; partie hors lien : lecture seule.</summary>
-    public IOptionCatalog Options =>
+    public IOptionCatalog Options => LauncherOptions.For(Source);
+
+    private IOptionSource Source =>
         State == EngineSessionState.Ready ? _data.Options
         : IsLinked && _remote is not null ? _remote
         : _localReadOnly ??= new ReadOnlyOptionCatalog(_data.Options);
@@ -103,7 +105,7 @@ public sealed partial class EngineSession
 }
 
 /// <summary>Options locales d'une partie hors lien (ou lien rompu) : lecture seule, quel que soit le verrou.</summary>
-internal sealed class ReadOnlyOptionCatalog(IOptionCatalog inner) : IOptionCatalog
+internal sealed class ReadOnlyOptionCatalog(IOptionSource inner) : IOptionSource
 {
     public IReadOnlyList<string> Groups => inner.Groups;
     public string GroupLabel(string group) => inner.GroupLabel(group);

@@ -1,13 +1,13 @@
 using System.Text.Json;
 using Godot;
+using RacingGame.Host;
 using FileAccess = global::Godot.FileAccess;
 
 namespace RacingGame.Client.Godot.Track;
 
-/// <summary>Route et vibreurs cuits (<c>road_materials.json</c>) de <see cref="StageMaterials"/>.</summary>
+/// <summary>Route et vibreurs cuits (matériaux de route publiés par l'hôte) de <see cref="StageMaterials"/>.</summary>
 internal static partial class StageMaterials
 {
-    public const string RoadMaterialsFileName = "road_materials.json";
     /// <summary>Métadonnée posée sur le décor quand <see cref="ApplyRoad"/> a reconnu des matériaux : la surcouche de repli devient inutile.</summary>
     public const string RoadStateMeta = "road_state_applied";
     private const string RoadSurfaceShaderPath = "res://Track/RoadSurface.gdshader";
@@ -26,42 +26,26 @@ internal static partial class StageMaterials
         material.SetShaderParameter("asphalt_rough", asphaltRoughness);
     }
 
-    /// <summary>Noms des matériaux de route et de vibreur lus dans road_materials.json (cuisson UV2) et leur espèce.</summary>
-    internal static Dictionary<string, bool> ReadRoadMaterials(string packageDirectory)
-    {
-        Dictionary<string, bool> kinds = [];
-        string path = packageDirectory.PathJoin(RoadMaterialsFileName);
-        if (!FileAccess.FileExists(path)) return kinds;
-        using FileAccess file = FileAccess.Open(path, FileAccess.ModeFlags.Read);
-        try
-        {
-            JsonElement root = JsonDocument.Parse(file.GetAsText()).RootElement;
-            if (!root.TryGetProperty("materials", out JsonElement entries)) return kinds;
-            foreach (JsonElement entry in entries.EnumerateArray())
-            {
-                string? name = entry.TryGetProperty("name", out JsonElement n) ? n.GetString() : null;
-                string? kind = entry.TryGetProperty("kind", out JsonElement k) ? k.GetString() : null;
-                if (name is not null && kind is "road" or "kerb") kinds[name] = kind == "kerb";
-            }
-        }
-        catch (JsonException ex) { GD.PushWarning($"{path} is unreadable: {ex.Message}"); }
-        return kinds;
-    }
+    /// <summary>Matériaux de route et de vibreur publiés par l'hôte (cuisson UV2) et leur espèce : vrai pour un vibreur.</summary>
+    internal static Dictionary<string, bool> RoadKinds(IReadOnlyList<RoadMaterialInfo> baked) =>
+        baked.Where(m => m.Kind is "road" or "kerb").ToDictionary(m => m.Material, m => m.Kind == "kerb");
 
     /// <summary>
-    /// Route et vibreurs cuits (<c>road_materials.json</c>) : les matériaux AcMultilayer reçoivent <c>road_state</c>, les matériaux opaques du GLB
+    /// Route et vibreurs cuits (matériaux de route publiés par l'hôte) : les matériaux AcMultilayer reçoivent <c>road_state</c>, les matériaux opaques du GLB
     /// passent à RoadSurface.gdshader, les décalques (alpha à prépasse de profondeur : bords, dégagements, joints) à RoadDecal.gdshader
-    /// (eau seulement) ; tous appliquent alors l'état de route. La clé <c>road</c> de <c>materials_look.json</c> ajoute des
+    /// (eau seulement) ; tous appliquent alors l'état de route. Le rôle <c>Road</c> de la description ajoute des
     /// matériaux en dur que la cuisson n'a pas classés. À appeler après <see cref="ApplyGrass"/>.
-    /// Retourne le nombre de surfaces reconnues ; 0 (fichier absent, aucun matériau reconnu) laisse la surcouche <see cref="RubberOverlay"/>.
+    /// Retourne le nombre de surfaces reconnues ; 0 (aucun matériau publié ou reconnu) laisse la surcouche <see cref="RubberOverlay"/>.
     /// </summary>
-    internal static int ApplyRoad(Node3D visual, string packageDirectory)
+    internal static int ApplyRoad(Node3D visual, IReadOnlyList<RoadMaterialInfo> baked, IReadOnlyList<string> roadRole, IReadOnlyDictionary<string, SurfaceLayer> tones)
     {
-        Dictionary<string, bool> kinds = ReadRoadMaterials(packageDirectory);
+        Dictionary<string, bool> kinds = RoadKinds(baked);
         if (kinds.Count == 0) return 0;
-        System.Text.RegularExpressions.Regex? added = SurfaceFamilies.ReadRoad(packageDirectory);
+        HashSet<string> added = [.. roadRole];
         Shader shader = GD.Load<Shader>(RoadSurfaceShaderPath);
-        Dictionary<string, JsonElement> roadLook = ReadRoadLook(packageDirectory);
+        // Calques RoadTone (déjà bornés par l'hôte) : facteur d'albédo (1 par défaut) et rugosité minimale (0 par défaut).
+        Dictionary<string, (float Albedo, float Roughness)> roadLook = tones.ToDictionary(t => t.Key,
+            t => (t.Value.Albedo ?? 1f, t.Value.Roughness ?? 0f));
         Shader? decalShader = null;
         Dictionary<Material, ShaderMaterial> converted = [];
         int recognised = 0;
@@ -71,7 +55,7 @@ internal static partial class StageMaterials
             for (int surface = 0; surface < mesh.GetSurfaceCount(); surface++)
             {
                 Material? source = instance.GetSurfaceOverrideMaterial(surface) ?? mesh.SurfaceGetMaterial(surface);
-                if (source is null || !kinds.TryGetValue(source.ResourceName, out bool kerb) && added?.IsMatch(source.ResourceName) != true) continue;
+                if (source is null || !kinds.TryGetValue(source.ResourceName, out bool kerb) && !added.Contains(source.ResourceName)) continue;
                 if (source is ShaderMaterial multilayer && multilayer.Shader?.ResourcePath == MultilayerShaderPath)
                 {
                     // Sol teinté (herbe, terre : mode replace) : jamais route, même proche de l'axe (ac_ml_26 de Sebring,
@@ -101,38 +85,18 @@ internal static partial class StageMaterials
         return recognised;
     }
 
-    /// <summary>Clé facultative <c>roadLook</c> de <c>materials_look.json</c> : par nom de matériau opaque de route, <c>albedo</c> (facteur
-    /// sur la teinte, 0,3 à 1,5) et <c>roughness</c> (rugosité minimale, 0 à 1 : surface non vernie à contre-jour). Absente : rien ne change.</summary>
-    private static Dictionary<string, JsonElement> ReadRoadLook(string packageDirectory)
-    {
-        string path = packageDirectory.PathJoin(SurfaceFamilies.FileName);
-        if (!FileAccess.FileExists(path)) return [];
-        try
-        {
-            using FileAccess file = FileAccess.Open(path, FileAccess.ModeFlags.Read);
-            using JsonDocument document = JsonDocument.Parse(file.GetAsText());
-            return document.RootElement.TryGetProperty("roadLook", out JsonElement entries)
-                ? entries.EnumerateObject().ToDictionary(e => e.Name, e => e.Value.Clone()) : [];
-        }
-        catch (Exception ex) when (ex is JsonException or InvalidOperationException)
-        {
-            GD.PushWarning($"{path}: roadLook is unreadable: {ex.Message}");
-            return [];
-        }
-    }
-
-    private static ShaderMaterial RoadSurface(Shader shader, BaseMaterial3D original, bool kerb, Dictionary<string, JsonElement> roadLook)
+    private static ShaderMaterial RoadSurface(Shader shader, BaseMaterial3D original, bool kerb, Dictionary<string, (float Albedo, float Roughness)> roadLook)
     {
         ShaderMaterial road = new() { Shader = shader, ResourceName = original.ResourceName };
         if (original.AlbedoTexture is { } albedo) road.SetShaderParameter("albedo_tex", albedo);
         road.SetShaderParameter("albedo_color", original.AlbedoColor);
         float roughnessFloor = 0f;
-        if (roadLook.TryGetValue(original.ResourceName, out JsonElement look))
+        if (roadLook.TryGetValue(original.ResourceName, out (float Albedo, float Roughness) look))
         {
-            float factor = Math.Clamp(Number(look, "albedo", 1f), .3f, 1.5f);
+            float factor = look.Albedo;
             Color tint = original.AlbedoColor;
             road.SetShaderParameter("albedo_color", new Color(tint.R * factor, tint.G * factor, tint.B * factor, tint.A));
-            roughnessFloor = Math.Clamp(Number(look, "roughness", 0f), 0f, 1f);
+            roughnessFloor = look.Roughness;
         }
         road.SetShaderParameter("uv1_scale", original.Uv1Scale);
         road.SetShaderParameter("uv1_offset", original.Uv1Offset);

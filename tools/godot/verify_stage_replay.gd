@@ -7,7 +7,6 @@ extends SceneTree
 
 const Verify := preload("verify_vehicle.gd")
 
-var setup
 var pending_error := ""
 
 func _initialize() -> void:
@@ -24,8 +23,6 @@ func verify() -> void:
 	var warning_path: String = args[3]
 	var other_path: String = args[4]
 
-	if not open_setup():
-		return
 	if not await verify_refusals(warning_path, other_path):
 		return
 	if not await verify_exact(exact_path):
@@ -34,11 +31,6 @@ func verify() -> void:
 		return
 	print("PASS  Rejeu : refus sans crash, véhicule et circuit de l'en-tête, avancée sur l'axe, pause, reprise, vitesse, redémarrage, avertissement et fin")
 	quit()
-
-func open_setup() -> bool:
-	setup = load("res://Assembly/SessionSetup.cs").new()
-	root.add_child(setup)
-	return true
 
 func verify_refusals(replay_path: String, other_path: String) -> bool:
 	var cases := {
@@ -60,7 +52,8 @@ func verify_refusals(replay_path: String, other_path: String) -> bool:
 	cases["fichier qui n'est pas un replay"] = ["user://texte.rgreplay", "illisible"]
 	for label in cases:
 		var expected: Array = cases[label]
-		var message: String = "" if setup.StartReplay(expected[0]) else setup.Status
+		# Refus du rejeu par l'hote avant l'ecriture de la requete (meme controle qu'au demarrage du jeu).
+		var message := Verify.write_session("-", "-", {}, expected[0])
 		await process_frame
 		if message == "" or not message.contains(expected[1]):
 			fail("Refus attendu (%s) avec « %s » : %s" % [label, expected[1], message])
@@ -78,9 +71,11 @@ func start_replay(path: String) -> Node:
 		await process_frame
 		await process_frame
 		previous = null
-	if not setup.StartReplay(path):
-		fail("Le replay devrait se lancer : " + setup.Status)
+	var error := Verify.write_session("-", "-", {}, path)
+	if error != "":
+		fail("Le replay devrait se lancer : " + error)
 		return null
+	Verify.enter_race(root)
 	for frame in 60:
 		await process_frame
 		if current_scene != null and current_scene != previous:
@@ -213,13 +208,14 @@ func verify_warning_and_end(path: String) -> bool:
 	if absf(controller.get("TimeScale") - 4.0) > 0.001:
 		fail("Page haut doit passer de x1 à x2 puis x4 (%s)." % controller.get("TimeScale"))
 		return false
+	var step_count: int = Verify.replay_step_count
 	if not await wait_until(func(): return controller.get("HasEnded"), 20.0):
-		fail("Le rejeu doit se terminer (pas %s sur %s)." % [controller.get("LatestTick"), controller.get("StepCount")])
+		fail("Le rejeu doit se terminer (pas %s sur %s)." % [controller.get("LatestTick"), step_count])
 		return false
 	await create_timer(0.3).timeout
 	var end_tick: int = controller.get("LatestTick")
-	if end_tick < controller.get("StepCount") or not controller.get("IsPaused"):
-		fail("À la fin, le rejeu doit être en pause au dernier pas (%s sur %s)." % [end_tick, controller.get("StepCount")])
+	if step_count < 1 or end_tick < step_count or not controller.get("IsPaused"):
+		fail("À la fin, le rejeu doit être en pause au dernier pas (%s sur %s)." % [end_tick, step_count])
 		return false
 	var ended := game.find_child("Ended", true, false) as Label
 	if ended == null or not ended.visible or not ended.text.contains("Replay terminé"):

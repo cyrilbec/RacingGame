@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Racine de composition du client Godot (plan 77) : charge l'hôte derrière le contrat ; le client ne la référence pas, il la charge par nom. -->
+  <PropertyGroup>
+    <EnableDynamicLoading>true</EnableDynamicLoading>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <IsAotCompatible>true</IsAotCompatible>
+    <WarningsAsErrors>$(WarningsAsErrors);IL2026;IL2046;IL2057;IL2067;IL2070;IL2072;IL2075;IL2087;IL2090;IL2091;IL3050;IL3051</WarningsAsErrors>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\RacingGame.Host.Contract\RacingGame.Host.Contract.csproj" />
+    <ProjectReference Include="..\RacingGame.Host.Contract.Launcher\RacingGame.Host.Contract.Launcher.csproj" />
+    <ProjectReference Include="..\RacingGame.Host\RacingGame.Host.csproj" />
+  </ItemGroup>
+</Project>

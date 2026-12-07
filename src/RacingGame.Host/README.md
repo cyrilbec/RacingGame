@@ -16,22 +16,37 @@ Trois surfaces, toutes dans `RacingGame.Host` ; la règle complète est dans [do
 
 Aucun type de `Physics`, `Session`, `Frontend`, `Controls`, `ForceFeedback` ou `Audio` dans une signature publique, sans exception (scénario « frontière : surface de l'hôte »).
 
+## Historique des versions d'API C et de FrameView
+
+| API C | `FrameView` | Plan | Apport |
+|---|---|---|---|
+| 14 | 11 | 68 | publieurs de présentation sous `IFramePublisher` (surface, HUD, tableau de bord, météo de présentation, effets, caméra) |
+| 15 | 11 | 69 | `rg_content_describe_stage`, `rg_content_describe_vehicle`, `rg_content_free` (description de scène en JSON) |
+| 16 | 12 | 71 | sous-vues de parité Unreal, textures d'herbe écrasée et d'ornières de `rg_host_copy_road_texture` |
+| 17 | 13 | 71 | complément de contrat natif (prompt 11) |
+| 18 | 14 | 71 et 76 | `rg_session_info.last_replay_path`, `rg_host_set_keychain_contacts`, dégâts des adversaires, bloc `scatter` (kind 6) |
+| 19 | 15 | 79 | calculs de présentation tenus par l'hôte (pare-brise, voyants, pneus, signaux, météo, sillage, bas-côtés, herbe), exports de commandes et de vérification |
+| 20 | 15 | 80 | `materials_look.json` version 2 en vocabulaire générique fermé : objet `look` du JSON de description (`StageSceneInfo.Look`), rôles et valeurs dérivés ; les clés de la version 1 ne sont plus lues |
+
+Sans changer ces versions (champs ajoutés en fin de structure, testés par `struct_size`, ou clés ajoutées au JSON de description) : plan 72, `rg_session_info.ffb_status_labels` (libellés du retour de force) et, dans la description de spéciale, `grass.pointOrder` (à la place du hachage publié), `multilayerMaterials`, `roadMaterials`, `speciesFoliage`. Le plan 72 range aussi `TyresPublisher`, `WeatherPublisher`, `SprayPublisher` et `OpponentPublisher` sous `IFramePublisher`.
+
 ## Ajouter un champ à FrameView
 
 1. Ajouter le champ à la structure, l'écrire dans `FrameViewBuilder` ou le publisher concerné (`*Publisher`).
-2. Incrémenter `FrameView.CurrentVersion` (9 actuellement) si la disposition change.
+2. Incrémenter `FrameView.CurrentVersion` (15 actuellement) si la disposition change.
 3. Lire le champ dans un fichier du client, par `FrameView` seulement.
-4. Le scénario « frontière : champs consommés » échoue si un champ n'est jamais écrit (≠ 0 dans la session du client factice) ou jamais lu par le client ; les exceptions sont les tables `ZeroAllowed`, `Marginal` et `ReadElsewhere` de `FrontiereClientScenarios.cs`.
-5. Relancer `dotnet run --project src/RacingGame.Physics.Headless -c Release -- --write-native-header` et versionner `rg_frame_view.h` (le scénario « natif : en-tête à jour » échoue sinon).
+4. Le scénario « frontière : champs consommés » échoue si un champ n'est jamais écrit (≠ 0 dans la session du client factice) ou jamais lu par le client ; il n'existe aucune exception d'écriture : des sessions factices (`FrontiereClientSessions*.cs`) provoquent chaque état, véhicule de test sous `testdata/vehicules/` compris ; les exceptions de lecture sont la table `ReadElsewhere` de `FrontiereClientScenarios.cs`. Une exception de lecture est `[hôte]` (lue par un publieur, fichier cité) ou `[contrat]` ; toute autre est transitoire, nomme le plan qui la supprime et fait échouer le scénario « frontière : aucune exception transitoire » (plan 73).
+5. Relancer `dotnet run --project src/RacingGame.HeaderGenerator -c Release -- --write` et versionner `rg_frame_view.h` (le build de `Host.Native` échoue sinon, `RG0004`).
 
 ## Types publics principaux
 
 - `GameHost` : point d'entrée de la composition et de la boucle.
 - `HostOptions` : options de lancement (dont `--replay` et `Opponents`, 31 véhicules adverses au plus, sans effet pendant un rejeu ; l'hôte câble l'IA : un `AiDriver` par adversaire, créé une fois à la composition, à partir de la capacité de conduite fournie par `OpponentCapability` ; sans elle ni fabrique explicite, les adversaires restent immobiles). `RacingGame.Host` référence `RacingGame.AI` ; `Session` ne le référence pas.
 - `FrameView.Opponents` / `OpponentCount` et `SessionInfo.Opponents` : adversaires interpolés au même retard que le joueur, rotation des roues intégrée par l'hôte.
+- `FrameView.Scatter` / `HostBuffers.ScatterBlob` (kind 6 de `rg_host_copy_road_texture`) : billes et débris de bord de piste posés par `ScatterPublisher` (pavés de 8 m autour du véhicule, rayon selon le préréglage ; la carte des bas-côtés de `VergePublisher` et lui calculent sur un `BackgroundWorker` réutilisé, lecture du préréglage comprise, donc 0 octet par `Tick`) ; `FrameView.OpponentExtras` porte aussi les dégâts des adversaires (poids de zone, roues cassées, aileron et splitter), tirés d'`OpponentState` par `OpponentPublisher`.
 - `FrameView.SprayCars` / `SprayPuffs` / `SprayPuffCount` / `WindscreenSprayKgPerM2PerS` : gerbes d'eau écrites par `SprayPublisher` (`SprayPlume`), joueur et adversaires.
 - `HostAction` : actions envoyées par le client (identifiants stables).
-- `OptionCatalog` (`IOptionCatalog`, `Options/`) : table d'`OptionEntry` (un descripteur par option : borne, défaut, visibilité, écriture) lue par le launcher (`OptionReader`) et par `SessionSetup` du client ; `OptionCatalog.Open(content)` hors partie, `OpenInGame` en partie. `IsReadOnly` quand un jeu tourne.
+- `OptionCatalog` (`IOptionCatalog`, `Options/`) : table d'`OptionEntry` (un descripteur par option : borne, défaut, visibilité, écriture) lue par le launcher (`OptionReader`) ; `OptionCatalog.Open(content)` hors partie, `OpenInGame` en partie. `IsReadOnly` quand un jeu tourne.
 - `HostUserData` : dossier utilisateur par moteur (`HostPaths`, `UserDataLock`), migration et copie des commandes, `SessionRequest` (fichier de requête de session) ; `GameHost.Create` prend le verrou, `Dispose` le libère. `EngineSession` lance le jeu depuis le launcher, ouvre le lien ([lien avec le launcher](#lien-avec-le-launcher)).
 - `HostControls` (`Controls/`) : périphériques, profils, liaisons, capture, calibration, assistant et réglage du retour de force (`FfbTuner`) ; `ControlsService` reste interne.
 - `PauseArbiter` : seul appelant de `RealtimePhysicsLoop.SetPaused` (raisons Editing, Replay, User, Countdown) ; Échap en pause, Maj+Échap quitte, reprise en deux temps (décompte de 3 s) ; `InputRouter` traite les touches du rejeu et de la caméra libre.
@@ -40,7 +55,7 @@ Aucun type de `Physics`, `Session`, `Frontend`, `Controls`, `ForceFeedback` ou `
 - `FrameView`, `HostBuffers`, `FrameViewBuilder` : disposition de l'image et son remplissage.
 - `HealthView` (`FrameView.Health`) : arrêt de la simulation sur une `SimulationFaultException` (`Faulted`, `FaultTick`), relu à chaque image.
 - `HostEventKind.SimulationFault` (`HostEvents`) : événement émis au passage en défaut, avec le message ; le client affiche le bandeau de défaut.
-- `SessionInfo`, `SessionInfoBuilder`, `GameHost.Info` : données de chargement du client (véhicule : dynamique, pose de départ, dégâts, section visuelle), lues une fois après `Compose`.
+- `SessionInfo`, `SessionInfoBuilder`, `GameHost.Info` : données de chargement du client (véhicule : dynamique, pose de départ, dégâts, section visuelle), lues une fois après `Compose`. `SceneRules` : constantes de la scène statique (bas-côtés, rubans, bord de piste), jumelles de `SceneConstants`. `SessionInfo.StageScene.Look` (`StageLook`) : `materials_look.json` v2 en vocabulaire générique (plan 80). `.Roles` et `.Values` (`StageRolesInfo`, `StageValuesInfo`, plan 74) : mêmes données en listes de noms et réglages, dérivées du vocabulaire, encore lues par Godot et Unreal.
 
 ## Lien avec le launcher
 
@@ -94,7 +109,7 @@ Pendant une partie liée, la pause se règle dans le launcher. `GameHost` (`Game
 
 ## Racine native (Host.Native)
 
-`RacingGame.Host.Native` donne l'hôte à un client non .NET par une DLL NativeAOT (26 exports `rg_*`, `RG_API_VERSION` 12, en-tête `src/RacingGame.Host.Native/include/rg_host.h`). `NativeHost.Create` ne fait que traduire les options en `HostOptions`. L'API C, les options, les erreurs, les constantes et les touches sont décrites dans [portage](../../docs/portage-moteur.md#3-intégration-unreal-état-réel) ; la construction de la DLL est dans [tools/native](../../tools/native/README.md).
+`RacingGame.Host.Native` donne l'hôte à un client non .NET par une DLL NativeAOT (56 exports `rg_*`, `RG_API_VERSION` 20, `FrameView` version 15, dont `rg_host_settle_soft_parts` (pilote et filet stabilisés), `rg_host_rehearse_dashboard`, `rg_host_rehearse_wipers`, `rg_host_grass_chunk`, `rg_host_set_tire_points` (sommets des pneus envoyés par le client, mesurés par l'hôte), `rg_host_set_keychain_contacts` (volumes de contact de la peluche mesurés par le client), `rg_ffb_sample` de 56 octets (couple mesuré, âge, essai, échantillons manqués, saturation, statut), `rg_content_describe_stage`, `rg_content_describe_vehicle` et `rg_content_free` (description de scène en JSON), en-tête `src/RacingGame.Host.Native/include/rg_host.h`). `NativeHost.Create` ne fait que traduire les options en `HostOptions`. L'API C, les options, les erreurs, les constantes et les touches sont décrites dans [portage](../../docs/portage-moteur.md#3-intégration-unreal-état-réel) ; la construction de la DLL est dans [tools/native](../../tools/native/README.md).
 
 ## Règle de dépendance
 
@@ -106,10 +121,12 @@ Pendant une partie liée, la pause se règle dans le launcher. `GameHost` (`Game
 
 Calculs de présentation purs (sans Godot, sans allocation par pas), faits par l’hôte à partir des états publiés par le solveur. Chaque composant est documenté par son `/// <summary>`.
 
-- `DriverBodyDynamics` : tête et torse du pilote retenus par le harnais (ressorts amortis sur trois axes, déplacement borné). Pilote la caméra intérieure et les sangles d’épaule ; l’intensité utilisateur est appliquée côté client.
+- Publieurs `IFramePublisher` (plan 68, `FrameView` version 11, API C 14) : `SurfacePublisher` (remplit `view.Surface`, film d'eau), `HudPublisher` (`view.Hud`, libellés du rejeu), `DashboardPublisher` (`view.Dashboard`), `WeatherFxPublisher` (`view.WeatherFx`), `EffectsPublisher` (`view.Effects`), `CameraDirector` (`view.Camera` : poursuite, postes TV, embarquée, capot, arrière, caméras de rejeu). Ils tournent sur le thread principal, une fois par image, jamais dans les boucles 1 000 Hz et 360 Hz.
+
+- `DriverBodyDynamics` : tête et torse du pilote retenus par le harnais (ressorts amortis sur trois axes, déplacement borné). Pilote la caméra intérieure et les sangles d’épaule ; l’hôte applique l’intensité utilisateur et publie `FrameView.Driver`.
 - `KeychainPendulumDynamics` (+ `KeychainPendulumSettings`) : peluche suspendue au rétroviseur, pendule sphérique à fil unilatéral, visuel seul.
-- `WindowNetDynamics` : filet de vitre, ressorts peu amortis et ondulation excitée par la variation d’accélération. Pilote le shader de `VehicleWindowNet` côté client.
-- `DashboardLightsEngine` : logique pure, signaux et temps réel en entrée, état de chaque LED en sortie. Le clignotement suit l’argument temps, jamais le nombre d’appels.
+- `WindowNetDynamics` : filet de vitre, ressorts peu amortis et ondulation excitée par la variation d’accélération. Publié dans `FrameView.WindowNet`, appliqué par le shader de `VehicleWindowNet` et son pendant Unreal.
+- `DashboardLightsEngine` : logique pure, signaux et temps réel en entrée, état de chaque LED en sortie. Le clignotement suit l’argument temps, jamais le nombre d’appels. `DashboardPublisher` publie les voyants dans `DashScreen.Lights` (ordre de `VehicleVisualInfo.DashboardLightNodes`, 32 au plus) ; `RehearseDashboard` et `RehearseWipers` les rejouent hors partie, publiés par `Tick` tant qu’ils sont actifs.
 - Pare-brise : `WindscreenDrops`, `WindscreenFilm`, `WindscreenWater`, `WindscreenAirflow` et `WindscreenGlass` (section suivante).
 
 ### Pare-brise : gouttes simulées

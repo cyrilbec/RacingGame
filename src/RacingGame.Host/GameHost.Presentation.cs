@@ -6,7 +6,7 @@ namespace RacingGame.Host;
 // Lectures de présentation tirées des commandes : transmission, cadences FFB, diagnostic de boîte, télémétrie FFB.
 public sealed partial class GameHost
 {
-    private ForceFeedbackTelemetry[]? _telemetryScratch;
+    private readonly ForceFeedbackTelemetry[] _telemetryScratch = new ForceFeedbackTelemetry[HostBuffers.FfbTelemetryCapacity];
     private long _telemetryNext;
 
     /// <summary>Le HUD de télémétrie FFB est affiché (posé par le client, basculé par l'action de télémétrie).</summary>
@@ -51,12 +51,18 @@ public sealed partial class GameHost
         long now = clock.GetTimestamp();
         if (now < _telemetryNext) return;
         _telemetryNext = now + clock.TimestampFrequency / 20;
-        ForceFeedbackTelemetry[] scratch = _telemetryScratch ??= new ForceFeedbackTelemetry[HostBuffers.FfbTelemetryCapacity];
+        ForceFeedbackTelemetry[] scratch = _telemetryScratch;
         int count = controls.Feedback.History.CopyLatest(scratch);
         Span<HostFfbPoint> area = _buffers.FfbWriteArea;
         for (int i = 0; i < count; i++) area[i] = ToPoint(in scratch[i]);
         _buffers.CommitFfb(count);
     }
+
+    /// <summary>Horloge des horodatages de <see cref="HostFfbPoint.Timestamp"/> (celle du retour de force, Stopwatch) : instant courant.</summary>
+    public static long FfbTimestamp() => System.Diagnostics.Stopwatch.GetTimestamp();
+
+    /// <summary>Fréquence de <see cref="FfbTimestamp"/>, en ticks par seconde.</summary>
+    public static double FfbTimestampFrequency => System.Diagnostics.Stopwatch.Frequency;
 
     private static HostFfbPoint ToPoint(in ForceFeedbackTelemetry p) => new(p.Timestamp, p.Attempt, p.Tick,
         p.RawTorqueNm ?? float.NaN, p.FilteredTorqueNm ?? float.NaN, p.BeforeLimitNm ?? float.NaN, p.ProcessedTorqueNm ?? float.NaN,

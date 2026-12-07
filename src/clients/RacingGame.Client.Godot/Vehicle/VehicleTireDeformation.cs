@@ -8,14 +8,17 @@ namespace RacingGame.Client.Godot.Vehicle;
 /// <summary>Tire geometry measured on the mesh (m), in the wheel frame.</summary>
 internal readonly record struct TireMeters(float OuterRadius, float RimRadius, float HalfWidth);
 
-/// <summary>What the tire deformation asks of the host: the measured geometry of a tire, and (verification) a shape imposed at once.</summary>
-internal sealed record TireHostLink(Action<int, float, float, float> SetGeometry, Func<int, float, float, float, float, TireShapeView> Force);
+/// <summary>Raw vertices of a tire in the wheel frame, measured by the host (<c>IGameSession.SetTirePoints</c>).</summary>
+internal delegate void TirePointsSender(int wheel, ReadOnlySpan<NVector3> pointsAfd, out TireGeometryView geometry);
+
+/// <summary>What the tire deformation asks of the host: the measure of a tire from its vertices, and (verification) a shape imposed at once.</summary>
+internal sealed record TireHostLink(TirePointsSender SetPoints, Func<int, float, float, float, float, TireShapeView> Force);
 
 /// <summary>
 /// Draws the visual deformation of the four tires. Knows only the <see cref="TireShapeView"/> published by the host and the visual
 /// configuration: it swaps the tire materials for <c>TireDeformation.gdshader</c> and feeds its instance uniforms, in the
 /// local space of each tire mesh, from the wheel frame (<c>Steering</c> node: follows steering and camber, not the spin of the wheel).
-/// It measures each tire on its mesh and reports the geometry to the host, which computes the shape.
+/// It sends each tire's vertices to the host, which measures the tire and computes the shape.
 /// </summary>
 internal sealed class VehicleTireDeformation : IVehicleVisualExtension
 {
@@ -182,15 +185,16 @@ internal sealed class VehicleTireDeformation : IVehicleVisualExtension
 
         List<NVector3> points = [];
         foreach (MeshInstance3D mesh in tire.Meshes) CollectPoints(mesh, tire.Steering, points);
-        if (!HostTireGeometry.TryMeasure(CollectionsMarshal.AsSpan(points), out float outer, out float rim, out float half))
+        TireGeometryView geometry = default;
+        _host?.SetPoints(wheel, CollectionsMarshal.AsSpan(points), out geometry);
+        if (geometry.Measured == 0)
         {
             GD.PushWarning($"Tire '{tire.Path}' of {tire.Name}: its geometry cannot be measured, so it is not deformed.");
             Restore(wheel, tire);
             return;
         }
-        tire.Meters = new TireMeters(outer, rim, half);
+        tire.Meters = new TireMeters(geometry.OuterRadiusMeters, geometry.RimRadiusMeters, geometry.HalfWidthMeters);
         tire.Active = true;
-        _host?.SetGeometry(wheel, outer, rim, half);
     }
 
     private static Node3D? Resolve(Tire tire) =>
@@ -243,7 +247,7 @@ internal sealed class VehicleTireDeformation : IVehicleVisualExtension
     /// <summary>Gives the tire its original materials back.</summary>
     private void Restore(int wheel, Tire tire)
     {
-        _host?.SetGeometry(wheel, 0f, 0f, 0f);
+        _host?.SetPoints(wheel, [], out _);
         foreach (var (mesh, surface, original) in tire.Surfaces)
             if (GodotObject.IsInstanceValid(mesh)) mesh.SetSurfaceOverrideMaterial(surface, original);
         foreach (MeshInstance3D mesh in tire.Meshes)
@@ -293,7 +297,7 @@ internal sealed class VehicleTireDeformation : IVehicleVisualExtension
             mesh.SetInstanceShaderParameter(UniformShape, new Vector4(
                 shape.Radial * scale, shape.Lateral * scale, shape.Longitudinal * scale, shape.GroundInclinationRad));
             mesh.SetInstanceShaderParameter(UniformGeometry, new Vector4(
-                meters.OuterRadius * scale, meters.RimRadius * scale, meters.HalfWidth * scale, shape.BulgeFactor));
+                meters.OuterRadius * scale, shape.RimRadiusMeters * scale, meters.HalfWidth * scale, shape.BulgeFactor));
             mesh.SetInstanceShaderParameter(UniformControl, new Vector4(1f, shape.CosInfluence, 0f, 0f));
         }
     }

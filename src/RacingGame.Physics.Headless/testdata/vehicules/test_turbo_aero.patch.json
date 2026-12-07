@@ -1,0 +1,23 @@
+{
+  "_commentaire": "Contenu de test (jamais dans content/) : le manifeste de 2024_porsche_992_gt3_r, fusionné avec ce fichier (fusion JSON : un objet fusionne, le reste remplace). Ajoute un turbo à antiretard (postcombustion) et un groupe d'aérodynamique active automatique, qu'aucune voiture du dépôt n'a.",
+  "id": "test_turbo_aero",
+  "displayName": "Véhicule de test turbo et aéro active",
+  "physics": {
+    "engine": {
+      "turbo": {
+        "displacementLiters": 4,
+        "maximumBoostAbsoluteBar": 2.2,
+        "turboSpoolTimeSeconds": 0.4,
+        "antiLagBoostRetentionPercent": 0.9,
+        "antiLagEngineBrakingScale": 0.5,
+        "antiLagEnabled": true
+      }
+    },
+    "aerodynamics": {
+      "activeAero": [
+        { "id": "volet", "activation": "automatic", "slewTimeSeconds": 0.2, "dragMultiplier": 0.8, "downforceMultiplier": 0.9 }
+      ],
+      "aeroMap": { "activeGroup": "volet" }
+    }
+  }
+}

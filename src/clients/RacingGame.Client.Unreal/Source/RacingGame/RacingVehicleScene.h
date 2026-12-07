@@ -1,0 +1,56 @@
+#pragma once
+
+#include "CoreMinimal.h"
+
+/**
+ * Description de scène du véhicule (JSON de rg_content_describe_vehicle, une lecture par véhicule) : le seul lecteur des
+ * données de la scène du modèle du client (ancrages de la voiture, balais). Repère Godot du parent du nœud, mètres, sans conversion.
+ */
+namespace RacingVehicleScene
+{
+	/** Transformation locale d'un nœud : images des axes X, Y, Z et origine (colonnes de Transform3D). */
+	struct FXform
+	{
+		FVector X = FVector(1.0, 0.0, 0.0), Y = FVector(0.0, 1.0, 0.0), Z = FVector(0.0, 0.0, 1.0), O = FVector::ZeroVector;
+		bool bPlaced = false;   // une ligne position ou transform existe dans la scène du modèle
+
+		FVector Linear(const FVector& V) const { return X * V.X + Y * V.Y + Z * V.Z; }
+	};
+
+	struct FScene
+	{
+		FVector Dimensions = FVector::ZeroVector;   // targetDimensions : largeur, hauteur, longueur
+		FString SteeringWheelGroup;                 // steeringWheelGroup ; vide sans volant à rattacher
+		TMap<FString, FXform> Nodes;                // par chemin sous la racine (« DriverEye », « Asset/Body/WiperPivot »)
+		bool bKeychain = false;                     // keychain.enabled (peluche du rétroviseur)
+		FString KeychainModel;                      // keychain.model : GLB relatif au dossier de la voiture
+		bool bTireDeformation = false;              // tireDeformation.enabled
+		FString TireMeshes[4];                      // tireDeformation.tireMeshes : avant gauche, avant droit, arrière gauche, arrière droit (relatifs au groupe de roue)
+
+		/** Position déclarée d'un nœud ; nul si le nœud est absent ou sans position. */
+		const FVector* Position(const FString& Path) const
+		{
+			const FXform* Found = Nodes.Find(Path);
+			return Found && Found->bPlaced ? &Found->O : nullptr;
+		}
+
+		/** Pivot du marqueur « Keychain » (ou « Asset/Keychain ») dans le repère Godot de la racine du modèle, mètres, parent d'un niveau compris ; faux si absent. */
+		bool KeychainPivot(FVector& Out) const
+		{
+			for (const TCHAR* Path : { TEXT("Keychain"), TEXT("Asset/Keychain") })
+			{
+				const FXform* Marker = Nodes.Find(Path);
+				if (!Marker) continue;
+				Out = Marker->O;
+				FString Parent, Leaf;
+				if (FString(Path).Split(TEXT("/"), &Parent, &Leaf))
+					if (const FXform* Group = Nodes.Find(Parent)) Out = Group->O + Group->Linear(Marker->O);
+				return true;
+			}
+			return false;
+		}
+	};
+
+	/** Analyse le JSON de la description. Faux si le JSON est illisible ou sans dimensions. */
+	bool Parse(const FString& Json, FScene& Out);
+}

@@ -1,12 +1,12 @@
+using RacingGame.Host;
 using Godot;
-using RacingGame.Host.Presentation;
 
 namespace RacingGame.Client.Godot.Vehicle;
 
 /// <summary>
 /// Makes the window net sway. Its edges are bolted to the frame; a vertex shader moves the rest of the mesh with a
 /// bump weight (zero on the border of the mesh in height and length, one in the middle): the whole net billows and swings
-/// by the displacement of <c>WindowNetDynamics</c>, and a ripple runs along it. `visual.nodes.windowNet` of
+/// by the displacement the host publishes (<c>FrameView.WindowNet</c>), and a ripple runs along it. `visual.nodes.windowNet` of
 /// vehicle.json is the path, from the model root, of the node holding the net meshes.
 /// </summary>
 internal sealed class VehicleWindowNet : IVehicleVisualExtension
@@ -44,7 +44,6 @@ internal sealed class VehicleWindowNet : IVehicleVisualExtension
     };
 
     private readonly List<(ShaderMaterial Material, Basis ModelToMesh)> _meshes = [];
-    private readonly WindowNetDynamics _dynamics = new();
 
     private VehicleWindowNet() { }
 
@@ -91,14 +90,10 @@ internal sealed class VehicleWindowNet : IVehicleVisualExtension
 
     void IVehicleVisualExtension.Present(in VehiclePresentContext context)
     {
-        if (context.Motion.IsValid) _dynamics.Step(context.DeltaSeconds, context.Motion.SpecificForceInModel);
-        System.Numerics.Vector3 center = _dynamics.CenterOffsetMeters;
-        Present(new Vector3(center.X, center.Y, center.Z), _dynamics.Ripple);
+        ref readonly WindowNetView published = ref context.View.WindowNet;
+        System.Numerics.Vector3 center = published.CenterOffsetMeters;
+        Present(new Vector3(center.X, center.Y, center.Z), published.RippleMeters);
     }
 
-    public void Reset()
-    {
-        _dynamics.Reset();
-        Present(Vector3.Zero, 0f);
-    }
+    public void Reset() => Present(Vector3.Zero, 0f);
 }

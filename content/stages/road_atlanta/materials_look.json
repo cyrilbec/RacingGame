@@ -1,156 +1,46 @@
 {
-  "version": 1,
+  "version": 2,
   "hiddenNodes": "^TREESHADOWS",
   "road": "^RATL_CONC_PITS$",
   "families": [
-    {
-      "family": "grillage",
-      "match": "(?i)^RATL_FENCE2?$"
-    },
-    {
-      "family": "vitrage",
-      "match": "(?i)^ratl_windows$"
-    },
-    {
-      "family": "crepi",
-      "match": "(?i)^(ratl_buildings_1|RATL_BUILDINGS_[234]|ratl_newbuilding(_interior)?|RATL_brickwall|RATL_Left_pits)$"
-    },
-    {
-      "family": "vehicule",
-      "match": "(?i)^(vehicles_1|ratl_vehicles2|vehicles_traffic)$"
-    },
-    {
-      "family": "metal",
-      "match": "(?i)^(portablelight|support_objects)$"
-    },
-    {
-      "family": "beton",
-      "match": "^(RATL_bridges|RATL_bridge_conc|RATL_T10_Tunnel)$"
-    },
-    {
-      "family": "pneus",
-      "match": "(?i)^(tire_stack|tire_cover)$"
-    },
-    {
-      "family": "metal",
-      "match": "(?i)^(RATL_GUARDRAILS|RATL_FENCE_POLE)$"
-    },
-    {
-      "family": "beton",
-      "match": "(?i)^(WALLS|WALLS2|WALLS3|WALLS_SPONSORS)$"
-    }
+    {"family": "grillage", "match": "(?i)^RATL_FENCE2?$"},
+    {"family": "vitrage", "match": "(?i)^ratl_windows$"},
+    {"family": "crepi", "match": "(?i)^(ratl_buildings_1|RATL_BUILDINGS_[234]|ratl_newbuilding(_interior)?|RATL_brickwall|RATL_Left_pits)$"},
+    {"family": "vehicule", "match": "(?i)^(vehicles_1|ratl_vehicles2|vehicles_traffic)$"},
+    {"family": "metal", "match": "(?i)^(portablelight|support_objects)$"},
+    {"family": "beton", "match": "^(RATL_bridges|RATL_bridge_conc|RATL_T10_Tunnel)$"},
+    {"family": "pneus", "match": "(?i)^(tire_stack|tire_cover)$"},
+    {"family": "metal", "match": "(?i)^(RATL_GUARDRAILS|RATL_FENCE_POLE)$"},
+    {"family": "beton", "match": "(?i)^(WALLS|WALLS2|WALLS3|WALLS_SPONSORS)$"}
   ],
-  "fullDetail": "^(RATL_FENCE|RATL_FENCE2)$",
-  "walls": {
-    "match": "^(WALLS|WALLS2|WALLS3|walls4)$",
-    "posters": "^(WALLS_SPONSORS|(?i:RATL_SIGNAGE_?[0-9]*)|grass_ad_boards|RATL_winning_cars_[0-9]+)$",
-    "albedoMax": 0.46,
-    "jointSpacing": 3.0,
-    "top": 1.1,
-    "wear": 1.0
-  },
-  "look": {
-    "exposure": 0.95
-  },
-  "grass": {
-    "style": 2,
-    "tint": 0.25,
-    "maxLuma": 0.13,
-    "backlight": 0.7,
-    "matte": "^(outside_satmap|RATL_GRASS_DAMAGE2?)$"
-  },
-  "soil": {
-    "match": "^RATL_DIRT$",
-    "overrides": {
-      "RATL_MAINGRAVEL": {
-        "tile": 0.9,
-        "relief": 0.06,
-        "pebble": 0.025,
-        "tintScale": 0.8
-      },
-      "RATL_DIRT": {
-        "tile": 0.5,
-        "relief": 0.04,
-        "pebble": 0.015,
-        "tintScale": 0.9
-      }
-    }
-  },
-  "roadLook": {
-    "RATL_CONC_PITS": {
-      "albedo": 0.78,
-      "roughness": 0.88
-    },
-    "Material #19174": {
-      "roughness": 0.9
-    }
-  },
+  "look": {"exposure": 0.95},
   "multilayer": {
-    "ac_ml_2": {
-      "detailStrength": 1.3,
-      "roughness": 0.86
-    },
-    "ac_ml_3": {
-      "detailStrength": 1.3,
-      "roughness": 0.86
-    },
-    "ac_ml_4": {
-      "detailStrength": 1.3,
-      "roughness": 0.86
-    }
+    "ac_ml_2": {"detailStrength": 1.3, "roughness": 0.86},
+    "ac_ml_3": {"detailStrength": 1.3, "roughness": 0.86},
+    "ac_ml_4": {"detailStrength": 1.3, "roughness": 0.86}
   },
-  "vegetation": {
-    "alphaFloor": 0.25
-  },
-  "familiesMinQuality": "Haut",
-  "underpassCasters": "^(RATL_bridges|RATL_bridge_conc)$",
   "underpasses": [
-    {
-      "station": 43.3,
-      "center": [
-        -124.54,
-        -24.84,
-        284.22
-      ],
-      "forward": [
-        0.5157,
-        -0.8568
-      ],
-      "length": 4,
-      "width": 26,
-      "ceiling": 5.8
-    },
-    {
-      "station": 2548.3,
-      "center": [
-        1073.35,
-        -13.83,
-        633.91
-      ],
-      "forward": [
-        -0.9941,
-        0.1081
-      ],
-      "length": 4.5,
-      "width": 26,
-      "ceiling": 5.5
-    },
-    {
-      "station": 3715.2,
-      "center": [
-        -55.12,
-        0.92,
-        617.54
-      ],
-      "forward": [
-        -0.8179,
-        -0.5753
-      ],
-      "length": 15,
-      "width": 26,
-      "ceiling": 4.0,
-      "ambient": 0.45
-    }
+    {"station": 43.3, "center": [-124.54, -24.84, 284.22], "forward": [0.5157, -0.8568], "length": 4, "width": 26, "ceiling": 5.8},
+    {"station": 2548.3, "center": [1073.35, -13.83, 633.91], "forward": [-0.9941, 0.1081], "length": 4.5, "width": 26, "ceiling": 5.5},
+    {"station": 3715.2, "center": [-55.12, 0.92, 617.54], "forward": [-0.8179, -0.5753], "length": 15, "width": 26, "ceiling": 4.0, "ambient": 0.45}
   ],
-  "flagNodes": "(?i)^ballon_string_flags(\\.\\d+)?$"
+  "materials": [
+    {"match": "^(outside_satmap|RATL_GRASS_DAMAGE2?)$", "roughnessFactor": 1, "specularFactor": 0},
+    {"match": "^(WALLS_SPONSORS|(?i:RATL_SIGNAGE_?[0-9]*)|grass_ad_boards|RATL_winning_cars_[0-9]+)$", "anisotropic": true},
+    {"match": "^(RATL_bridges|RATL_bridge_conc)$", "shadows": "TwoSided"}
+  ],
+  "layers": [
+    {"kind": "WallBlocks", "match": "^(WALLS|WALLS2|WALLS3|walls4)$", "minQuality": "High", "albedoMax": 0.46, "jointSpacing": 3.0, "top": 1.1, "wear": 1.0},
+    {"kind": "SoilDetail", "match": ["RATL_MAINGRAVEL"], "tile": 0.9, "relief": 0.06, "pebble": 0.025, "tintScale": 0.8},
+    {"kind": "SoilDetail", "match": ["RATL_DIRT"], "tile": 0.5, "relief": 0.04, "pebble": 0.015, "tintScale": 0.9},
+    {"kind": "RoadTone", "match": ["RATL_CONC_PITS"], "albedo": 0.78, "roughness": 0.88},
+    {"kind": "RoadTone", "match": ["Material #19174"], "roughness": 0.9}
+  ],
+  "soil": {"match": "^RATL_DIRT$"},
+  "ground": {"style": "Varied", "tint": 0.25, "maxLuma": 0.13, "backlight": 0.7},
+  "vegetation": {"alphaCutoffFloor": 0.25},
+  "nodes": [
+    {"kind": "WindSway", "nodes": "(?i)^ballon_string_flags(\\.\\d+)?$"},
+    {"kind": "KeepFullDetail", "nodes": "^(RATL_FENCE|RATL_FENCE2)$"}
+  ]
 }

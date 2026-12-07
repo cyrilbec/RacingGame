@@ -18,14 +18,14 @@ internal static class FrameViewScenarios
         RequireSize<BodyMotionView>(28);
         RequireSize<SuspensionHubWheelView>(168);
         RequireSize<SuspensionHubView>(700);
-        RequireSize<TireShapeView>(188);
+        RequireSize<TireShapeView>(192);
         RequireSize<TireEmissionView>(56);
-        RequireSize<TyresView>(1864);
+        RequireSize<TyresView>(1880);
         RequireSize<DashboardView>(124);
         RequireSize<StageView>(44);
         RequireSize<DamageView>(100);
         RequireSize<WipersView>(52);
-        RequireSize<CameraView>(68);
+        RequireSize<CameraView>(72);
         RequireSize<WeatherLookView>(64);
         RequireSize<WeatherView>(156);
         RequireSize<ReplayView>(32);
@@ -35,7 +35,20 @@ internal static class FrameViewScenarios
         RequireSize<OpponentWheel>(12);
         RequireSize<OpponentView>(76);
         RequireSize<OpponentViews>(2356);
-        RequireSize<FrameView>(19748);
+        RequireSize<VehicleSurfaceView>(128);
+        RequireSize<HudView>(588);
+        RequireSize<DashboardScreenView>(1824);
+        RequireSize<WeatherFxView>(44);
+        RequireSize<EffectsView>(636);
+        RequireSize<FrameView>(25412);
+        RequireSize<OpponentExtraView>(64);
+        RequireSize<ScatterView>(16);
+        RequireSize<KeychainView>(68);
+        RequireSize<DashLedView>(20);
+        RequireSize<WindowNetView>(16);
+        RequireSize<BodyAnchorsView>(28);
+        RequireSize<WakeCar>(28);
+        RequireSize<WakeView>(228);
         Require(Enum.GetValues<DashboardSignalId>().Length == 29 && (int)HostSurfaceKind.Curb == 6, "énumérations DashboardSignalId (29) et HostSurfaceKind (7)");
         Require(!RuntimeHelpers.IsReferenceOrContainsReferences<FrameView>(), "FrameView ne doit contenir aucune référence managée");
         Require(!RuntimeHelpers.IsReferenceOrContainsReferences<SkidPointView>(), "SkidPointView ne doit contenir aucune référence managée");
@@ -45,7 +58,7 @@ internal static class FrameViewScenarios
         VerifyNoAllocation();
     }
 
-    private static VehicleFrame Frame(Vector3 position, Vector4? compression = null)
+    internal static VehicleFrame Frame(Vector3 position, Vector4? compression = null)
     {
         VehiclePresentation presentation = new(CompressionMeters: compression)
         {

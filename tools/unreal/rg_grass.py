@@ -16,6 +16,7 @@ import unreal
 import rg_ground_import as ground
 import rg_ground_materials as maitres
 import rg_materials as rg
+import rg_scene
 
 MEL = unreal.MaterialEditingLibrary
 MAILLAGES = "/Game/Generated/Grass"
@@ -176,7 +177,8 @@ BRUIT_HLSL = """struct FRgGrass
 """
 
 # Couleur d'un sommet de brin (GrassBlades.gdshader, vertex). at : position Godot (m) de la racine.
-COULEUR_HLSL = BRUIT_HLSL + """float2 at = float2(RootY, -RootX) * 0.01;
+COULEUR_HLSL = BRUIT_HLSL + maitres.FIELD_NOISE_HLSL + """float2 at = float2(RootY, -RootX) * 0.01;
+float2 world = at;
 float3 base = PlainColor;
 if (UseTexture > 0.5)
 {
@@ -194,13 +196,22 @@ float luma = dot(base, float3(0.299, 0.587, 0.114));
 float3 soil = lerp(base, float3(1.45, 1.12, 0.55) * luma, dry * 0.55);
 soil = lerp(soil, base * float3(0.78, 1.04, 0.72), lush * 0.6);
 soil *= 0.83 + 0.34 * (rg.Noise(at * 3.1 + 5.0) * 0.6 + rg.Noise(at * 8.7) * 0.4);
+// grass.tint (GrassCommon.gdshaderinc) : plages de centaines de mètres ; sans effet sous le bord de piste, comme Godot.
+if (GroundTint > 0.0 && VW.z <= 0.0)
+{
+    float k = (rg.Fbm(at * 0.0042 + 71.0) * 0.65 + rg.Fbm(at * 0.013 + 13.0) * 0.35 - 0.5) * 2.0;
+    soil *= 1.0 + GroundTint * k * float3(0.55, 0.3, -0.2);
+}
 float3 tip = soil * (1.2 + 0.25 * Seed);
 tip = lerp(tip, float3(1.35, 1.15, 0.65) * min(dot(soil, float3(0.299, 0.587, 0.114)), 0.22), step(0.88, frac(Seed * 7.31 + UV.x * 3.17)));
 float3 col = lerp(soil * 0.85, tip, UV.y) * (0.9 + 0.2 * UV.x);
-return col * min(1.0, 0.3 / max(dot(col, float3(0.299, 0.587, 0.114)), 1e-3));"""
+col *= min(1.0, 0.3 / max(dot(col, float3(0.299, 0.587, 0.114)), 1e-3));
+""" + maitres.GRASS_DAMAGE_HLSL + """// Brin couché : plus clair et jauni (blade_color de GrassBlades.gdshader).
+float lay = damage.x * (0.8 + 0.2 * Seed);
+return lerp(col, col * float3(0.78, 0.72, 0.52), lay);"""
 
 # Déplacement d'un sommet (cm) : éclaircissement avec la distance, élargissement des survivantes, vent.
-DEPLACEMENT_HLSL = (BRUIT_HLSL + maitres.WIND_HLSL + """float3 root = float3(RootX, RootY, RootZ);
+DEPLACEMENT_HLSL = (BRUIT_HLSL + maitres.FIELD_NOISE_HLSL + maitres.WIND_HLSL + """float3 root = float3(RootX, RootY, RootZ);
 float3 offset = P - root;
 float2 at = float2(RootY, -RootX) * 0.01;
 float d = distance(root.xy, Eye.xy) * 0.01;
@@ -210,22 +221,38 @@ float fade = 1.0 - smoothstep(Radius * 0.72, Radius, d);
 float2 lateral = float2(CosS * Width.x - SinS * Width.y, SinS * Width.x + CosS * Width.y);
 offset.xy += lateral * (1.0 / sqrt(density) - 1.0);
 offset.z *= 0.65 + 0.7 * rg.Noise(at * 0.9 + 3.0);
-float size = keep * fade;
+float2 world = at;
+""" + maitres.GRASS_DAMAGE_HLSL + """// Brins arrachés avec la terre à nu ; couchés dans le sens du passage, sinon balancés (GrassBlades.gdshader).
+float uprooted = smoothstep(0.1, 0.55 + 0.4 * Seed, bare);
+float size = keep * fade * (1.0 - uprooted);
+""" + maitres.VERGE_DISTANCE_HLSL + """if (VW.z > 0.0)
+{
+    // Bord de piste : aucune touffe dans la bande de terre, herbe rase et usée à côté, plus haute dans les zones vertes.
+    size *= 1.0 - smoothstep(Seed * 0.5 + 0.1, Seed * 0.5 + 0.55, vergeSoil);
+    size *= step(0.12, vd);
+    offset.z *= lerp(0.4, 1.0, vergeWear) * (0.8 + 0.5 * rgf.Noise(at * 0.12 + 11.0));
+}
 offset *= size;
+float lay = damage.x * (0.8 + 0.2 * Seed);
+float2 dirGodot = damage.zw / max(length(damage.zw), 1e-3);
+float2 dirUnreal = float2(-dirGodot.y, dirGodot.x);
+float height = max(offset.z, 0.0);
+offset.xy += dirUnreal * height * lay * 0.95;
+offset.z = lerp(offset.z, offset.z * 0.12 + 0.4 * size, lay);
 if (WindOn > 0.5)
 {
     // Contrat-shader.md : (y/h)^2 q (0,02 + 0,10 r) (0,6 + 0,4 sin(2 pi 1,8 t + phi)) le long du vent publié.
     float2 foot = root.xy * 0.01;
     float r = rgw.R(foot, float2(SX, SY) * 0.01, U);
     float sway = saturate(U) * (0.02 + 0.10 * r) * (0.6 + 0.4 * sin(6.2831853 * 1.8 * Time + rgw.Phase(foot)));
-    offset.xy += float2(DX, DY) * sway * Along * Along * size * 100.0;
+    offset.xy += float2(DX, DY) * sway * Along * Along * size * (1.0 - lay) * 100.0;
 }
 else
 {
     float2 wind = float2(0.83, 0.55);
     float gust = rg.Noise(at * 0.13 - wind * Time * 0.8);
     float flutter = sin(Time * (2.6 + Seed * 1.7) + Seed * 40.0 + dot(at, wind) * 1.3);
-    float2 push = wind * (gust * gust * 0.04 + flutter * 0.006) * Along * Along * (1.0 - 0.6 * Wet) * size;
+    float2 push = wind * (gust * gust * 0.04 + flutter * 0.006) * Along * Along * (1.0 - lay) * (1.0 - 0.6 * Wet) * size;
     offset.xy += float2(-push.y, push.x) * 100.0;
 }
 if (WakeOn > 0.5 && WakeCount > 0.5 && size > 0.0 && d < 60.0)
@@ -260,13 +287,20 @@ def build_blade(m):
     rg.connect(uv, "", along, "")
     wetness = maitres.offroad_wetness(m, 0)
     texture = maitres.texture_object(m, "GroundTexture", maitres.BLANC, 150)
+    # Herbe écrasée de l'hôte (champ global rg_grass_damage côté Godot) ; fenêtre de taille 0 : brins intacts.
+    damage_tex = maitres.field_texture(m, "DamageTex", 2600)
+    damage_window = maitres.vector4(m, "DamageWindow", (0, 0, 0, 0.08), 2700)
+    verge_tex = maitres.field_texture(m, "VergeTex", 2800)
+    verge_window = maitres.vector4(m, "VergeWindow", (0, 0, 0, 5.0), 2900)
 
     color = rg.custom(m, COULEUR_HLSL, FLOAT3,
                       [("UV", uv, ""), ("GroundU", ground_u, ""), ("GroundV", ground_v, ""), ("Seed", seed, ""), ("RootX", root_x, ""),
                        ("RootY", root_y, ""), ("Ground", texture, ""), ("UseTexture", maitres.scalar(m, "UseTexture", 1.0, 300), ""),
                        ("T", maitres.vector4(m, "UvScaleOffset", (1, 1, 0, 0), 400), ""),
                        ("Tint", maitres.vector3(m, "Tint", (1, 1, 1, 1), 550), ""),
-                       ("PlainColor", maitres.vector3(m, "PlainColor", (0.089, 0.133, 0.027, 1), 700), "")], x=-900, y=-900)
+                       ("PlainColor", maitres.vector3(m, "PlainColor", (0.089, 0.133, 0.027, 1), 700), ""),
+                       ("G", damage_tex, ""), ("GW", damage_window, ""), ("VW", verge_window, ""),
+                       ("GroundTint", maitres.scalar(m, "GroundTint", 0.0, 3000), "")], x=-900, y=-900)
     interpolated = rg.add(m, unreal.MaterialExpressionVertexInterpolator, -600, -900)
     rg.connect(color, "", interpolated, "")
 
@@ -287,7 +321,8 @@ def build_blade(m):
                         ("Time", rg.add(m, unreal.MaterialExpressionTime, -1700, 1600), ""),
                         ("DX", maitres.wind_param(m, "WindDirX", 1700), ""), ("DY", maitres.wind_param(m, "WindDirY", 1800), ""),
                         ("U", maitres.wind_param(m, "WindU", 1900), ""), ("SX", maitres.wind_param(m, "WindScrollX", 2000), ""),
-                        ("SY", maitres.wind_param(m, "WindScrollY", 2100), ""), ("WindOn", maitres.wind_param(m, "WindGrass", 2200), "")]
+                        ("SY", maitres.wind_param(m, "WindScrollY", 2100), ""), ("WindOn", maitres.wind_param(m, "WindGrass", 2200), ""),
+                        ("G", damage_tex, ""), ("GW", damage_window, ""), ("V", verge_tex, ""), ("VW", verge_window, "")]
                        + maitres.wake_inputs(m, 2300), x=-900, y=900)
 
     rg.connect_property(wet, "CouleurHumide", unreal.MaterialProperty.MP_BASE_COLOR)
@@ -304,16 +339,17 @@ def build_all():
     m = rg.create_material(MATERIAU, unreal.MaterialDomain.MD_SURFACE, maitres.DOSSIER)
     m.set_editor_property("used_with_instanced_static_meshes", True)
     build_blade(m)
-    return rg.finish(m) and maitres.verify(MATERIAU, ("GroundTexture", "UvScaleOffset", "Tint", "Eye", "Radius", "FarDensity"))
+    return rg.finish(m) and maitres.verify(MATERIAU, ("GroundTexture", "UvScaleOffset", "Tint", "Eye", "Radius", "FarDensity", "DamageTex", "DamageWindow", "VergeTex", "VergeWindow", "GroundTint"))
 
 
 # --- Import ----------------------------------------------------------------------------------------------------------
 
 
-def grass_materials(doc, folder):
-    """Matériaux d'herbe comme StageMaterials.ApplyGrass : nom, ou première couche active d'un multicouche (IsGrass).
+def grass_materials(doc, folder, scene):
+    """Matériaux d'herbe comme StageMaterials.ApplyGrass : ceux que classe la description de scène (grassMaterials ; sol écarté), avec, pour un multicouche, sa première couche active.
     Renvoie {indice : (nom, indice de couche ou None, entrée multicouche ou None)}."""
-    multilayer = {n: e for n, e in ground.read_json(folder, "materials.json").get("materials", {}).items() if e.get("shader") == "multilayer"}
+    multilayer = rg_scene.multilayer_entries(scene)
+    herbes, sols = set(scene["grassMaterials"]), set(scene["soilMaterials"])
     found = {}
     for index, material in enumerate(doc.get("materials", [])):
         name = material.get("name", "")
@@ -321,9 +357,9 @@ def grass_materials(doc, folder):
         if entry is not None:
             layers = entry.get("layers", [])
             first = next((i for i, on in enumerate(entry.get("layerEnabled", [1, 1, 1, 1])) if on > 0.5 and i < len(layers)), None)
-            if first is not None and (ground.HERBE.search(name) or ground.HERBE.search(os.path.basename(layers[first]))):
+            if first is not None and name in herbes:
                 found[index] = (name, first, entry)
-        elif ground.HERBE.search(name) and not ground.SOL.search(name) and material.get("alphaMode", "OPAQUE") == "OPAQUE":
+        elif name in herbes and name not in sols and material.get("alphaMode", "OPAQUE") == "OPAQUE":
             found[index] = (name, None, None)
     return found
 
@@ -434,9 +470,11 @@ def blade_instance(stage, index, entry_of, doc, folder, glb, root):
     return instance, f"{name}:texture" if wanted and texture is None else None
 
 
-def prepare(stage, folder, glb, doc, root, world_matrices, apply, to_unreal):
-    """Avant la carte : (surfaces, manquants), une surface (nom, instance, coins, UV) par matériau d'herbe."""
-    found = grass_materials(doc, folder)
+def prepare(stage, folder, glb, doc, root, world_matrices, apply, to_unreal, scene):
+    """Avant la carte : (surfaces, manquants, disposition), une surface (nom, instance, coins, UV) par matériau d'herbe.
+    scene : description de la spéciale ; sa clé grass (rayon, densités) est posée sur l'acteur par place."""
+    layout = scene["grass"]
+    found = grass_materials(doc, folder, scene)
     triangles = collect(glb, doc, found, world_matrices, apply, to_unreal)
     surfaces, missing = [], []
     for index in sorted(found):
@@ -448,11 +486,11 @@ def prepare(stage, folder, glb, doc, root, world_matrices, apply, to_unreal):
             missing.append(absent)
         if instance is not None:
             surfaces.append((found[index][0], instance, corners, uvs))
-    return surfaces, missing
+    return surfaces, missing, layout
 
 
-def place(actors, surfaces, missing):
-    """Acteur RgGrass de la carte courante."""
+def place(actors, surfaces, missing, layout):
+    """Acteur RgGrass de la carte courante, rayon et densités de la description (GrassLayout)."""
     total, tuft = 0, find_tuft()
     if tuft is None:
         missing = missing + [f"maillage:{TOUFFE}"]
@@ -460,8 +498,13 @@ def place(actors, surfaces, missing):
         actor = actors.spawn_actor_from_class(unreal.RacingGrass, unreal.Vector(0, 0, 0), unreal.Rotator(0, 0, 0))
         actor.set_actor_label("RgGrass")
         actor.set_tuft(tuft)
+        actor.set_layout(layout["radiusMeters"], layout["fullDensityMeters"], layout["sparseDensityMeters"], layout["farDensity"])
+        # Placement décrit par l'hôte (les tirages de chaque pavé viennent de lui en jeu) : le client n'en recopie aucune constante.
+        actor.set_placement(layout["chunkMeters"], layout["marginMeters"], layout["shadowMeters"], layout["pointsPerSide"], layout["minUpNormal"],
+                            layout["pointOrder"])
         for _, instance, corners, uvs in surfaces:
             total += actor.add_surface(instance, corners, uvs)
-    ground.log(f"herbe materiaux={len(surfaces)} triangles={total} manquants={','.join(missing) or 'aucun'}")
+    ground.log(f"herbe materiaux={len(surfaces)} triangles={total} rayon_m={layout['radiusMeters']} clairseme_m={layout['sparseDensityMeters']} "
+               f"manquants={','.join(missing) or 'aucun'}")
     ground.log(f"herbe noms : {','.join(s[0] for s in surfaces) or 'aucun'}")
     return {"materials": len(surfaces), "triangles": total, "missing": missing}
