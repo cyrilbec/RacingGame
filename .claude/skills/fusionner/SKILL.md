@@ -42,7 +42,7 @@ git -C ../RacingGame-fusion merge --no-ff <branche> -m "merge: <sujet de la bran
 git -C ../RacingGame-fusion push racinggame-github HEAD:main
 ```
 
-Jamais `--force`. Refus (non fast-forward) : `fetch`, une seule nouvelle tentative de fusion ; encore refusé : s'arrêter avec le message. Puis `git worktree remove ../RacingGame-fusion`.
+Jamais `--force`. Refus (non fast-forward) : `fetch`, une seule nouvelle tentative de fusion ; encore refusé : s'arrêter avec le message. Puis `./tools/worktree-remove.ps1 -Path ../RacingGame-fusion`.
 
 ## 4. Mettre à jour `main` local
 
