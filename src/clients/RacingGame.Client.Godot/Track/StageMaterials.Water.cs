@@ -3,7 +3,7 @@ using RacingGame.Host;
 
 namespace RacingGame.Client.Godot.Track;
 
-/// <summary>Eau (mer, piscine, bassin) et jets de fontaine de <see cref="StageMaterials"/>, pilotés par la description de scène (rôle <c>Water</c>, valeurs <c>FountainJets</c>).</summary>
+/// <summary>Eau (mer, piscine, bassin) et jets de fontaine de <see cref="StageMaterials"/>, pilotés par la description de scène (<c>Look.Water</c>, <c>Look.Emitters</c>).</summary>
 internal static partial class StageMaterials
 {
     private const string WaterShaderPath = "res://Track/UrbanWater.gdshader";
@@ -12,24 +12,37 @@ internal static partial class StageMaterials
 
     private sealed record WaterLook(Color Deep, Color Shallow, float WaveLength, float WaveSlope, float WaveSpeed, float PatchSize, float Roughness, float Foam);
 
-    private static readonly Dictionary<string, WaterLook> WaterKinds = new()
+    private static WaterLook LookOf(WaterKind kind)
     {
-        ["sea"] = new(new Color(0.045f, 0.16f, 0.21f), new Color(0.10f, 0.31f, 0.33f), 7f, 0.16f, 1f, 45f, 0.05f, 0f),
-        ["pool"] = new(new Color(0.05f, 0.38f, 0.50f), new Color(0.30f, 0.72f, 0.76f), 1.2f, 0.07f, 0.5f, 6f, 0.03f, 0f),
-        ["fountain"] = new(new Color(0.07f, 0.26f, 0.31f), new Color(0.24f, 0.50f, 0.53f), 0.9f, 0.22f, 1.4f, 3f, 0.06f, 0.75f),
-    };
+        WaterLook look = null!;
+        switch (kind)
+        {
+            case WaterKind.Sea:
+                look = new(new Color(0.045f, 0.16f, 0.21f), new Color(0.10f, 0.31f, 0.33f), 7f, 0.16f, 1f, 45f, 0.05f, 0f);
+                break;
+            case WaterKind.Pool:
+                look = new(new Color(0.05f, 0.38f, 0.50f), new Color(0.30f, 0.72f, 0.76f), 1.2f, 0.07f, 0.5f, 6f, 0.03f, 0f);
+                break;
+            case WaterKind.Fountain:
+                look = new(new Color(0.07f, 0.26f, 0.31f), new Color(0.24f, 0.50f, 0.53f), 0.9f, 0.22f, 1.4f, 3f, 0.06f, 0.75f);
+                break;
+        }
+        return look;
+    }
 
     private sealed record FountainJet(Vector3 At, float Height, Vector2 Lean);
 
     /// <summary>
-    /// Rôle <c>Water</c> de la description (matériau et genre <c>sea</c>, <c>pool</c> ou <c>fountain</c>) :
-    /// les matériaux opaques reconnus passent à UrbanWater.gdshader, tous préréglages. Rôle vide : rien ne change.
+    /// Eaux de la description (matériaux et genre <see cref="WaterKind"/>) :
+    /// les matériaux opaques reconnus passent à UrbanWater.gdshader, tous préréglages. Aucune entrée : rien ne change.
     /// Journal : <c>EAU id surfaces=n</c>.
     /// </summary>
-    internal static int ApplyWater(Node3D visual, string packageDirectory, IReadOnlyList<WaterMaterialInfo> waterRole)
+    internal static int ApplyWater(Node3D visual, string packageDirectory, IReadOnlyList<WaterSurface> waters)
     {
-        if (waterRole.Count == 0) return 0;
-        Dictionary<string, string> kinds = waterRole.ToDictionary(w => w.Material, w => w.Kind);
+        if (waters.Count == 0) return 0;
+        Dictionary<string, WaterKind> kinds = [];
+        foreach (WaterSurface entry in waters)
+            foreach (string match in entry.Match) kinds.TryAdd(match, entry.Kind);
         Shader shader = GD.Load<Shader>(WaterShaderPath);
         Dictionary<string, ShaderMaterial> materials = [];
         int replaced = 0;
@@ -41,8 +54,8 @@ internal static partial class StageMaterials
                 Material? source = instance.GetSurfaceOverrideMaterial(surface) ?? mesh.SurfaceGetMaterial(surface);
                 if (source is not BaseMaterial3D { Transparency: BaseMaterial3D.TransparencyEnum.Disabled } original) continue;
                 string name = original.ResourceName;
-                if (!kinds.TryGetValue(name, out string? kind)) continue;
-                if (!materials.TryGetValue(name, out ShaderMaterial? water)) materials[name] = water = Water(shader, name, WaterKinds[kind]);
+                if (!kinds.TryGetValue(name, out WaterKind kind)) continue;
+                if (!materials.TryGetValue(name, out ShaderMaterial? water)) materials[name] = water = Water(shader, name, LookOf(kind));
                 instance.SetSurfaceOverrideMaterial(surface, water);
                 replaced++;
             }
@@ -66,18 +79,22 @@ internal static partial class StageMaterials
     }
 
     /// <summary>
-    /// Valeurs <c>FountainJets</c> de la description (position, hauteur, déport horizontal du jet quand il repasse à la hauteur de sa
+    /// Émetteurs <c>WaterJet</c> de la description (position, hauteur, déport horizontal du jet quand il repasse à la hauteur de sa
     /// buse, en repère ISO converti ici) : jets de gouttes et brume, dès le préréglage Moyen. À appeler après
     /// <see cref="MarkGround"/> : les gouttes ne sont pas un sol. Valeur vide : rien ne change. Journal : <c>FONTAINE id jets=n</c>.
     /// </summary>
-    internal static int AttachFountain(Node3D visual, string packageDirectory, IReadOnlyList<FountainJetInfo> description)
+    internal static int AttachFountain(Node3D visual, string packageDirectory, IReadOnlyList<Emitter> emitters)
     {
         if (RenderQualitySettings.Current < RenderQuality.Moyen) return 0;
-        List<FountainJet> jets = [.. description.Select(j =>
-        {
-            Vector3 lean = CoordinateConverter.ToGodotPosition(j.LeanMeters);
-            return new FountainJet(CoordinateConverter.ToGodotPosition(j.AtMeters), j.HeightMeters, new Vector2(lean.X, lean.Z));
-        })];
+        List<FountainJet> jets = [];
+        foreach (Emitter emitter in emitters)
+            switch (emitter.Kind)
+            {
+                case EmitterKind.WaterJet:
+                    Vector3 lean = CoordinateConverter.ToGodotPosition(emitter.Lean);
+                    jets.Add(new FountainJet(CoordinateConverter.ToGodotPosition(emitter.At), emitter.Height, new Vector2(lean.X, lean.Z)));
+                    break;
+            }
         if (jets.Count == 0) return 0;
         Node3D fountain = new() { Name = "Fountain" };
         visual.AddChild(fountain);

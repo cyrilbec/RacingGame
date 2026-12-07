@@ -130,12 +130,12 @@ internal static class WorldEnvironmentBuilder
 
     /// <summary>
     /// Passages sous les ponts et le tunnel, selon la description de scène du circuit : sondes de reflet intérieures (ambiance assombrie en
-    /// fondu, dès Moyen), luminaires visibles avec une lumière sans ombre (valeurs <c>Lights</c> : position, couleur, portée, énergie)
-    /// et ombres double face des ouvrages (rôle <c>UnderpassCasters</c>, noms de matériaux) contre les fuites de soleil.
+    /// fondu, dès Moyen), luminaires visibles avec leur lumière (<c>Look.Lights</c> : position, couleur, portée, énergie, ombres)
+    /// et ombres des matériaux nommés (<see cref="MaterialOverride.Shadows"/> : double face des ouvrages contre les fuites de soleil).
     /// Dossier null ou rien de publié : rien ne change. À appeler à chaque chargement de circuit.
     /// </summary>
     internal static void AddUnderpasses(Node3D visual, string? packageDirectory, IReadOnlyList<UnderpassInfo> description,
-        IReadOnlyList<string> casterMaterials, IReadOnlyList<StageLightInfo> lamps)
+        IReadOnlyList<MaterialOverride> overrides, IReadOnlyList<PunctualLight> lamps)
     {
         Underpasses = [];
         if (packageDirectory is null) return;
@@ -143,12 +143,19 @@ internal static class WorldEnvironmentBuilder
         List<Underpass> passes = [.. description.Take(MaxUnderpasses).Select(u => new Underpass(u.Station, CoordinateConverter.ToGodotPosition(u.CenterMeters),
             CoordinateConverter.ToGodotPosition(u.Forward).Normalized(),
             u.LengthMeters, u.WidthMeters, u.CeilingMeters, u.SkewMeters, u.Ambient))];
-        List<(Vector3 Position, Color Color, float Range, float Energy)> lights = [.. lamps.Select(l =>
-            (CoordinateConverter.ToGodotPosition(l.PositionMeters), new Color(l.Color.X, l.Color.Y, l.Color.Z), l.RangeMeters, l.Energy))];
-        HashSet<string>? casters = casterMaterials.Count > 0 ? [.. casterMaterials] : null;
-        if (passes.Count == 0 && lights.Count == 0 && casters is null) return;
+        List<(Vector3 Position, Color Color, float Range, float Energy, bool Shadows)> lights = [];
+        foreach (PunctualLight lamp in lamps)
+            switch (lamp.Kind)
+            {
+                case LightKind.Point:
+                    lights.Add((CoordinateConverter.ToGodotPosition(lamp.Position), new Color(lamp.Color.X, lamp.Color.Y, lamp.Color.Z),
+                        lamp.Range, lamp.Energy, lamp.CastsShadows));
+                    break;
+            }
+        Dictionary<string, GeometryInstance3D.ShadowCastingSetting> casters = ShadowCasters(overrides);
+        if (passes.Count == 0 && lights.Count == 0 && casters.Count == 0) return;
         Underpasses = passes;
-        int doubled = casters is null ? 0 : DoubleSidedShadows(visual, casters);
+        int changed = casters.Count == 0 ? 0 : ApplyShadows(visual, casters);
         Node3D group = new() { Name = "Underpasses" };
         visual.AddChild(group);
         int probes = 0;
@@ -166,7 +173,7 @@ internal static class WorldEnvironmentBuilder
                 group.AddChild(probe);
             }
         Dictionary<Color, BoxMesh> fixtures = [];
-        foreach ((Vector3 position, Color color, float range, float energy) in lights)
+        foreach ((Vector3 position, Color color, float range, float energy, bool shadows) in lights)
         {
             if (!fixtures.TryGetValue(color, out BoxMesh? fixture))
                 fixtures[color] = fixture = new BoxMesh
@@ -188,25 +195,49 @@ internal static class WorldEnvironmentBuilder
             {
                 Position = position + Vector3.Down * FixtureDrop,
                 LightColor = color, LightEnergy = energy, OmniRange = range, OmniAttenuation = 1.2f, LightSpecular = 0.4f,
-                ShadowEnabled = false, LightIndirectEnergy = 0.3f, LightVolumetricFogEnergy = 0f,
+                ShadowEnabled = shadows, LightIndirectEnergy = 0.3f, LightVolumetricFogEnergy = 0f,
                 DistanceFadeEnabled = true, DistanceFadeBegin = 150f, DistanceFadeLength = 40f
             });
         }
-        GD.Print($"PASSAGES {packageDirectory.TrimEnd('/').GetFile()} passages={passes.Count} sondes={probes} lampes={lights.Count} ombres={doubled}");
+        GD.Print($"PASSAGES {packageDirectory.TrimEnd('/').GetFile()} passages={passes.Count} sondes={probes} lampes={lights.Count} ombres={changed}");
     }
 
-    private static int DoubleSidedShadows(Node node, HashSet<string> match)
+    private static Dictionary<string, GeometryInstance3D.ShadowCastingSetting> ShadowCasters(IReadOnlyList<MaterialOverride> overrides)
+    {
+        Dictionary<string, GeometryInstance3D.ShadowCastingSetting> casters = [];
+        foreach (MaterialOverride entry in overrides)
+        {
+            if (entry.Shadows is not { } mode) continue;
+            GeometryInstance3D.ShadowCastingSetting? setting = null;
+            switch (mode)
+            {
+                case ShadowMode.Default:
+                    break;
+                case ShadowMode.TwoSided:
+                    setting = GeometryInstance3D.ShadowCastingSetting.DoubleSided;
+                    break;
+                case ShadowMode.Off:
+                    setting = GeometryInstance3D.ShadowCastingSetting.Off;
+                    break;
+            }
+            if (setting is { } value)
+                foreach (string name in entry.Match) casters[name] = value;
+        }
+        return casters;
+    }
+
+    private static int ApplyShadows(Node node, Dictionary<string, GeometryInstance3D.ShadowCastingSetting> casters)
     {
         int count = 0;
         if (node is MeshInstance3D { Mesh: { } mesh } instance && instance.CastShadow == GeometryInstance3D.ShadowCastingSetting.On)
             for (int surface = 0; surface < mesh.GetSurfaceCount(); surface++)
             {
-                if (instance.GetActiveMaterial(surface) is not { } material || !match.Contains(material.ResourceName)) continue;
-                instance.CastShadow = GeometryInstance3D.ShadowCastingSetting.DoubleSided;
+                if (instance.GetActiveMaterial(surface) is not { } material || !casters.TryGetValue(material.ResourceName, out var setting)) continue;
+                instance.CastShadow = setting;
                 count++;
                 break;
             }
-        foreach (Node child in node.GetChildren()) count += DoubleSidedShadows(child, match);
+        foreach (Node child in node.GetChildren()) count += ApplyShadows(child, casters);
         return count;
     }
 

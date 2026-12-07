@@ -37,15 +37,15 @@ internal static partial class StageMaterials
     /// matériaux en dur que la cuisson n'a pas classés. À appeler après <see cref="ApplyGrass"/>.
     /// Retourne le nombre de surfaces reconnues ; 0 (aucun matériau publié ou reconnu) laisse la surcouche <see cref="RubberOverlay"/>.
     /// </summary>
-    internal static int ApplyRoad(Node3D visual, IReadOnlyList<RoadMaterialInfo> baked, IReadOnlyList<string> roadRole, IReadOnlyList<MaterialTuningInfo> roadLookValues)
+    internal static int ApplyRoad(Node3D visual, IReadOnlyList<RoadMaterialInfo> baked, IReadOnlyList<string> roadRole, IReadOnlyDictionary<string, SurfaceLayer> tones)
     {
         Dictionary<string, bool> kinds = RoadKinds(baked);
         if (kinds.Count == 0) return 0;
         HashSet<string> added = [.. roadRole];
         Shader shader = GD.Load<Shader>(RoadSurfaceShaderPath);
-        // Valeurs roadLook de la description (déjà bornées par l'hôte) : facteur d'albédo (1 par défaut) et rugosité minimale (0 par défaut).
-        Dictionary<string, (float Albedo, float Roughness)> roadLook = roadLookValues.ToDictionary(t => t.Material,
-            t => (t.Values.TryGetValue("albedo", out float[]? a) ? a[0] : 1f, t.Values.TryGetValue("roughness", out float[]? ro) ? ro[0] : 0f));
+        // Calques RoadTone (déjà bornés par l'hôte) : facteur d'albédo (1 par défaut) et rugosité minimale (0 par défaut).
+        Dictionary<string, (float Albedo, float Roughness)> roadLook = tones.ToDictionary(t => t.Key,
+            t => (t.Value.Albedo ?? 1f, t.Value.Roughness ?? 0f));
         Shader? decalShader = null;
         Dictionary<Material, ShaderMaterial> converted = [];
         int recognised = 0;

@@ -6,10 +6,8 @@ using FileAccess = global::Godot.FileAccess;
 namespace RacingGame.Client.Godot.Track;
 
 /// <summary>
-/// Murs béton : clé facultative <c>walls</c> de <c>materials_look.json</c>
-/// (<c>{"match":"expression","posters":"expression","albedoMax":0.48,"jointSpacing":3.0,"top":1.05,"wear":1.0}</c>).
-/// <c>match</c> : matériaux de la famille béton qui reçoivent blocs, joints, éclats et traces (TrackSurface.gdshader) ;
-/// <c>posters</c> : matériaux d'affiches, texture inchangée mais filtrée en anisotropie. Absente ou invalide : rien ne change.
+/// Murs béton : calques <c>WallBlocks</c> de la description. Leurs matériaux de la famille béton reçoivent blocs, joints, éclats et
+/// traces (TrackSurface.gdshader). Aucun calque : rien ne change.
 /// </summary>
 internal static partial class StageMaterials
 {
@@ -17,16 +15,14 @@ internal static partial class StageMaterials
     private const float WallGroundReachMeters = 24f;
     private const float WallGroundUnknown = -1000f;
 
-    private sealed record WallLook(HashSet<string> Match, HashSet<string>? Posters, float AlbedoMax, float JointSpacing, float Top, float Wear,
-        ImageTexture? Ground, Vector4 GroundRect);
+    private sealed record WallLook(IReadOnlyDictionary<string, SurfaceLayer> Match, ImageTexture? Ground, Vector4 GroundRect);
 
-    /// <summary>Murs de la description : rôle <c>Walls</c> (noms) et valeurs <c>Walls</c> ; sans réglage de mur, null.</summary>
-    private static WallLook? ReadWalls(string packageDirectory, StageRolesInfo roles, StageValuesInfo values)
+    /// <summary>Murs de la description (calque par nom de matériau) ; sans calque, null.</summary>
+    private static WallLook? ReadWalls(string packageDirectory, IReadOnlyDictionary<string, SurfaceLayer> walls)
     {
-        if (values.Walls is not { } walls) return null;
+        if (walls.Count == 0) return null;
         (ImageTexture? ground, Vector4 rect) = WallGround(packageDirectory);
-        return new WallLook([.. roles.Walls], roles.Posters.Count > 0 ? [.. roles.Posters] : null,
-            walls.AlbedoMax, walls.JointSpacing, walls.Top, walls.Wear, ground, rect);
+        return new WallLook(walls, ground, rect);
     }
 
     /// <summary>
@@ -79,28 +75,14 @@ internal static partial class StageMaterials
         return (texture, new Vector4(minX, minZ, 1f / (width * WallGroundCellMeters), 1f / (height * WallGroundCellMeters)));
     }
 
-    private static void ApplyWallLook(ShaderMaterial material, WallLook walls)
+    private static void ApplyWallLook(ShaderMaterial material, WallLook walls, SurfaceLayer layer)
     {
-        material.SetShaderParameter("wall_albedo_max", walls.AlbedoMax);
-        material.SetShaderParameter("wall_joint_spacing", walls.JointSpacing);
-        material.SetShaderParameter("wall_top", walls.Top);
-        material.SetShaderParameter("wall_wear", walls.Wear);
+        material.SetShaderParameter("wall_albedo_max", layer.AlbedoMax!.Value);
+        material.SetShaderParameter("wall_joint_spacing", layer.JointSpacing!.Value);
+        material.SetShaderParameter("wall_top", layer.Top!.Value);
+        material.SetShaderParameter("wall_wear", layer.Wear!.Value);
         if (walls.Ground is null) return;
         material.SetShaderParameter("wall_ground", walls.Ground);
         material.SetShaderParameter("wall_ground_rect", walls.GroundRect);
-    }
-
-    /// <summary>Affiches des murs : le matériau du GLB garde sa texture, filtrée en anisotropie (nette en vue rasante).</summary>
-    private static void SharpenPosters(Node3D visual, WallLook walls)
-    {
-        if (walls.Posters is not { } match) return;
-        foreach (MeshInstance3D instance in Descendants(visual).OfType<MeshInstance3D>())
-        {
-            if (instance.Mesh is not { } mesh) continue;
-            for (int surface = 0; surface < mesh.GetSurfaceCount(); surface++)
-                if ((instance.GetSurfaceOverrideMaterial(surface) ?? mesh.SurfaceGetMaterial(surface)) is BaseMaterial3D material
-                    && match.Contains(material.ResourceName))
-                    material.TextureFilter = BaseMaterial3D.TextureFilterEnum.LinearWithMipmapsAnisotropic;
-        }
     }
 }

@@ -39,7 +39,15 @@ internal static class FrontiereMateriauxScenarios
 
     // ---- A ----
 
-    /// <summary>Godot ne lit <c>materials_look.json</c>, <c>materials.json</c>, <c>road_materials.json</c>, <c>species.json</c> ni <c>assets.json</c> que dans les fichiers de la table (vide) ; chaque propriété de Roles et Values est lue par Godot.</summary>
+    /// <summary>Doublons temporaires de <c>StageSceneInfo.Look</c> (plan 80) : Godot lit leur forme du vocabulaire, exigée à leur place. Retirés avec le pont au prompt 07.</summary>
+    private static readonly string[] PontLook =
+    [
+        "Roles.Opaque", "Roles.FullDetail", "Roles.Matte", "Roles.Water", "Roles.Walls", "Roles.Posters", "Roles.Streaks", "Roles.UnderpassCasters", "Roles.FlagNodes",
+        "Values.Grass", "Values.SoilOverrides", "Values.Walls", "Values.StreakStrength", "Values.FamiliesMinQuality", "Values.RoadLook", "Values.Slabs",
+        "Values.FountainJets", "Values.Lights", "Values.VegetationAlphaFloor",
+    ];
+
+    /// <summary>Godot ne lit <c>materials_look.json</c>, <c>materials.json</c>, <c>road_materials.json</c>, <c>species.json</c> ni <c>assets.json</c> que dans les fichiers de la table (vide) ; chaque propriété de Roles, de Values et du vocabulaire (<c>Look</c>) est lue par Godot, hors pont <see cref="PontLook"/>.</summary>
     public static void VerifyGodotDoesNotRead()
     {
         string sources = GameHostScenarios.FindClientSources();
@@ -62,8 +70,12 @@ internal static class FrontiereMateriauxScenarios
         Require(stale.Length == 0, $"entrée(s) périmée(s) de RenduGodotPur : {string.Join(", ", stale)}");
 
         string text = string.Join('\n', files.SelectMany(f => CodeLines(f, "//")));
+        Type[] vocabulary = [typeof(StageLook), typeof(MaterialOverride), typeof(SurfaceLayer), typeof(GroundLook), typeof(VegetationLook),
+            typeof(WaterSurface), typeof(NodeBehavior), typeof(Emitter), typeof(PunctualLight)];
         string[] unread = [.. typeof(StageRolesInfo).GetProperties().Select(p => "Roles." + p.Name)
             .Concat(typeof(StageValuesInfo).GetProperties().Select(p => "Values." + p.Name))
+            .Except(PontLook)
+            .Concat(vocabulary.SelectMany(t => t.GetProperties().Select(p => t.Name + "." + p.Name)))
             .Where(path => !Regex.IsMatch(text, @"\." + Regex.Escape(path[(path.IndexOf('.') + 1)..]) + @"\b"))];
         Require(unread.Length == 0, $"{unread.Length} propriété(s) de la description jamais lue(s) par Godot : {string.Join(", ", unread)}");
     }

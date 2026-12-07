@@ -14,12 +14,12 @@ internal static partial class StageMaterials
     private const float FullDetailRangeM = 200f;
 
     /// <summary>
-    /// Rôle <c>FullDetail</c> de la description : noms de matériaux du GLB dont les maillages
+    /// Comportement <c>KeepFullDetail</c> de la description : noms de matériaux du GLB dont les maillages
     /// gardent leur détail complet jusqu'à 200 m. Les niveaux de détail automatiques de l'import suppriment très près les parterres
-    /// faits de petites cartes disjointes (fleurs de la fontaine de Long Beach). Rôle vide : rien ne change.
+    /// faits de petites cartes disjointes (fleurs de la fontaine de Long Beach). Aucun nom : rien ne change.
     /// Journal : <c>DETAIL id maillages=n</c>. Retourne le nombre de maillages concernés.
     /// </summary>
-    internal static int ApplyFullDetail(Node3D visual, string packageDirectory, IReadOnlyList<string> fullDetail)
+    private static int ApplyFullDetail(Node3D visual, string packageDirectory, IReadOnlyList<string> fullDetail)
     {
         if (fullDetail.Count == 0) return 0;
         HashSet<string> pattern = [.. fullDetail];

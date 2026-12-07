@@ -42,11 +42,27 @@ internal static partial class StageMaterials
     }
 
     /// <summary>
-    /// Drapeaux du GLB (nœuds du rôle <c>FlagNodes</c> de la description), statiques à l'import :
-    /// animés par le shader de <see cref="TracksideFlag"/> (<see cref="TracksideFlag.Animate"/>). Rôle vide : rien ne change.
-    /// Retourne le nombre de nœuds animés.
+    /// Comportements de nœuds de la description. <c>WindSway</c> : drapeaux du GLB, statiques à l'import, animés par le shader de
+    /// <see cref="TracksideFlag"/> (<see cref="TracksideFlag.Animate"/>). <c>KeepFullDetail</c> : <see cref="ApplyFullDetail"/>.
+    /// Aucune entrée : rien ne change.
     /// </summary>
-    internal static int ApplyFlags(Node3D visual, string packageDirectory, IReadOnlyList<string> nodes)
+    internal static void ApplyNodeBehaviors(Node3D visual, string packageDirectory, IReadOnlyList<NodeBehavior> behaviors)
+    {
+        List<string> fullDetail = [];
+        foreach (NodeBehavior behavior in behaviors)
+            switch (behavior.Kind)
+            {
+                case NodeBehaviorKind.WindSway:
+                    ApplyFlags(visual, packageDirectory, behavior.Nodes, behavior.Amplitude, behavior.Frequency);
+                    break;
+                case NodeBehaviorKind.KeepFullDetail:
+                    fullDetail.AddRange(behavior.Nodes);
+                    break;
+            }
+        ApplyFullDetail(visual, packageDirectory, fullDetail);
+    }
+
+    private static int ApplyFlags(Node3D visual, string packageDirectory, IReadOnlyList<string> nodes, float? amplitude, float? frequency)
     {
         if (nodes.Count == 0) return 0;
         HashSet<string> match = SurfaceFamilies.NodeNames(nodes);
@@ -57,37 +73,10 @@ internal static partial class StageMaterials
             Transform3D parentToVisual = Transform3D.Identity;
             for (Node? parent = instance.GetParent(); parent is not null && parent != visual; parent = parent.GetParent())
                 if (parent is Node3D node) parentToVisual = node.Transform * parentToVisual;
-            if (TracksideFlag.Animate(instance, parentToVisual)) animated++;
+            if (TracksideFlag.Animate(instance, parentToVisual, amplitude, frequency)) animated++;
         }
         GD.Print($"DRAPEAUX {packageDirectory.TrimEnd('/').GetFile()} noeuds={animated}");
         return animated;
-    }
-
-    /// <summary>
-    /// Matériaux à transparence mélangée (<c>Alpha</c>, <c>AlphaDepthPrePass</c>) du rôle <c>Opaque</c> de la description :
-    /// passés opaques, en place. Rôle vide : rien ne change. À appeler avant les autres passes,
-    /// qui ne traitent que les matériaux opaques. Retourne le nombre de matériaux rendus opaques.
-    /// </summary>
-    internal static int ApplyOpaque(Node3D visual, string packageDirectory, IReadOnlyList<string> opaque)
-    {
-        if (opaque.Count == 0) return 0;
-        HashSet<string> match = [.. opaque];
-        HashSet<BaseMaterial3D> converted = [];
-        foreach (MeshInstance3D instance in Descendants(visual).OfType<MeshInstance3D>())
-        {
-            if (instance.Mesh is not { } mesh) continue;
-            for (int surface = 0; surface < mesh.GetSurfaceCount(); surface++)
-            {
-                Material? source = instance.GetSurfaceOverrideMaterial(surface) ?? mesh.SurfaceGetMaterial(surface);
-                if (source is not BaseMaterial3D { Transparency: BaseMaterial3D.TransparencyEnum.Alpha or BaseMaterial3D.TransparencyEnum.AlphaDepthPrePass } material
-                    || !match.Contains(material.ResourceName) || !converted.Add(material)) continue;
-                material.Transparency = BaseMaterial3D.TransparencyEnum.Disabled;
-                material.AlbedoColor = material.AlbedoColor with { A = 1f };
-            }
-        }
-        string stage = packageDirectory.TrimEnd('/').GetFile();
-        GD.Print($"OPAQUES {stage} materiaux={converted.Count}");
-        return converted.Count;
     }
 
     /// <summary>
@@ -95,17 +84,17 @@ internal static partial class StageMaterials
     /// pneus) passent à TrackSurface.gdshader (détail biplanaire, pluie). Sans <see cref="RenderFeature.SurfaceFamilies"/> ou
     /// sans fichier, rien ne change. À appeler après <see cref="ApplyRoad"/>. Journal : <c>FAMILLES id beton=n metal=n pneus=n</c>.
     /// </summary>
-    internal static int ApplyFamilies(Node3D visual, string packageDirectory, IReadOnlyDictionary<string, int> families, StageRolesInfo roles, StageValuesInfo values)
+    internal static int ApplyFamilies(Node3D visual, string packageDirectory, IReadOnlyDictionary<string, int> families, SurfaceLayers layers)
     {
-        // Valeur familiesMinQuality du circuit : toutes les familles dès ce préréglage (défaut : Ultra seul).
+        // Calques de coulures et de murs : leur préréglage minimal vaut pour toutes les familles (sans eux : Ultra seul).
         bool all = RenderQualitySettings.Has(RenderFeature.SurfaceFamilies)
-            || (values.FamiliesMinQuality == "Haut" && RenderQualitySettings.Current >= RenderQuality.Haut);
+            || (layers.FamiliesFromHigh && RenderQualitySettings.Current >= RenderQuality.Haut);
         // Grillages : actifs dès Haut (alpha net à toute distance), les autres familles seulement en Ultra.
         bool grillage = RenderQualitySettings.Current >= RenderQuality.Haut;
         if (!all && !grillage) return 0;
         Dictionary<string, SurfaceFamily> rules = families.ToDictionary(pair => pair.Key, pair => (SurfaceFamily)pair.Value);
-        // Clé walls : les murs béton reconnus sont traités dès Haut, même sans les autres familles.
-        WallLook? walls = grillage ? ReadWalls(packageDirectory, roles, values) : null;
+        // Calques WallBlocks : les murs béton reconnus sont traités dès Haut, même sans les autres familles.
+        WallLook? walls = grillage ? ReadWalls(packageDirectory, layers.WallBlocks) : null;
         if (!all) foreach (string name in rules.Where(r => r.Value != SurfaceFamily.Grillage && !(walls is not null && r.Value == SurfaceFamily.Beton)).Select(r => r.Key).ToList())
             rules.Remove(name);
         if (rules.Count == 0) return 0;
@@ -113,8 +102,6 @@ internal static partial class StageMaterials
         Dictionary<Material, ShaderMaterial> fences = [];
         Shader oneSided = GD.Load<Shader>(TrackSurfaceShaderPath), twoSided = GD.Load<Shader>(TrackSurfaceTwoSidedShaderPath);
         Dictionary<(Material, SurfaceFamily), ShaderMaterial> converted = [];
-        HashSet<string> streakNames = [.. roles.Streaks];
-        float? streakStrength = streakNames.Count > 0 ? values.StreakStrength : null;
         int[] counts = new int[SurfaceFamilies.All.Length];
         HashSet<BaseMaterial3D> glass = [], paint = [];
         foreach (MeshInstance3D instance in Descendants(visual).OfType<MeshInstance3D>())
@@ -146,20 +133,19 @@ internal static partial class StageMaterials
                 }
                 if (source is not BaseMaterial3D { Transparency: BaseMaterial3D.TransparencyEnum.Disabled } original
                     || SurfaceFamilies.Classify(rules, original.ResourceName) is not { } family) continue;
-                bool wall = family == SurfaceFamily.Beton && walls?.Match.Contains(original.ResourceName) == true;
+                bool wall = family == SurfaceFamily.Beton && walls?.Match.ContainsKey(original.ResourceName) == true;
                 if (!all && !wall) continue;
                 if (!converted.TryGetValue((original, family), out ShaderMaterial? replacement))
                 {
                     converted[(original, family)] = replacement = FamilySurface(
                         original.CullMode == BaseMaterial3D.CullModeEnum.Disabled ? twoSided : oneSided, original, SurfaceFamilies.Of(family),
-                        streakStrength is { } strength && streakNames.Contains(original.ResourceName) ? strength : 0f);
-                    if (wall) ApplyWallLook(replacement, walls!);
+                        layers.Streaks.TryGetValue(original.ResourceName, out SurfaceLayer? streak) ? streak.Strength ?? 0f : 0f);
+                    if (wall) ApplyWallLook(replacement, walls!, walls!.Match[original.ResourceName]);
                 }
                 instance.SetSurfaceOverrideMaterial(surface, replacement);
                 counts[(int)family]++;
             }
         }
-        if (walls is not null) SharpenPosters(visual, walls);
         string stage = packageDirectory.TrimEnd('/').GetFile();
         GD.Print($"FAMILLES {stage} beton={counts[(int)SurfaceFamily.Beton]} metal={counts[(int)SurfaceFamily.Metal]} pneus={counts[(int)SurfaceFamily.Pneus]} grillage={counts[(int)SurfaceFamily.Grillage]} tole={counts[(int)SurfaceFamily.Tole]} toile={counts[(int)SurfaceFamily.Toile]} crepi={counts[(int)SurfaceFamily.Crepi]} vitrage={counts[(int)SurfaceFamily.Vitrage]} vehicule={counts[(int)SurfaceFamily.Vehicule]} coque={counts[(int)SurfaceFamily.Coque]} materiaux={string.Join(',', fences.Keys.Select(m => m.ResourceName))}");
         return counts.Sum();

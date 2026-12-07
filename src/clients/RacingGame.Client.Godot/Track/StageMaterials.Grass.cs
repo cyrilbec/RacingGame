@@ -3,7 +3,7 @@ using RacingGame.Host;
 
 namespace RacingGame.Client.Godot.Track;
 
-/// <summary>Herbe et sol (rôles et valeurs de la description) de <see cref="StageMaterials"/>.</summary>
+/// <summary>Herbe et sol (aspect et calques de terre de la description) de <see cref="StageMaterials"/>.</summary>
 internal static partial class StageMaterials
 {
     private const string GrassShaderPath = "res://Track/GrassGround.gdshader";
@@ -17,15 +17,23 @@ internal static partial class StageMaterials
     /// <see cref="ApplySoil"/>, qui la vide. Les vibreurs de la route cuite écartent les brins qu'ils recouvrent.
     /// Retourne le nombre de surfaces couvertes de brins.
     /// </summary>
-    internal static int ApplyGrass(IGameSession session, Node3D visual, string packageDirectory, GrassInfo grassInfo, IReadOnlyList<string> grassMaterials, IReadOnlyList<RoadMaterialInfo> baked, StageRolesInfo roles, StageValuesInfo values)
+    internal static int ApplyGrass(IGameSession session, Node3D visual, string packageDirectory, GrassInfo grassInfo, IReadOnlyList<string> grassMaterials, IReadOnlyList<RoadMaterialInfo> baked, IReadOnlyList<string> soilRole, GroundLook? look, SurfaceLayers layers)
     {
         Shader groundShader = GD.Load<Shader>(GrassShaderPath), bladeShader = GD.Load<Shader>(GrassBlades.ShaderPath);
         GrassMaterials = [.. grassMaterials];
-        int style = values.Grass.Style;
-        ApplySoilLook(visual, roles.SoilLook, values.SoilOverrides);
-        ApplyMatte(visual, roles.Matte);
-        float maxLuma = values.Grass.MaxLuma, backlight = values.Grass.Backlight;
-        RenderingServer.GlobalShaderParameterSet("rg_ground_tint", values.Grass.Tint);
+        GroundStyle style = look?.Style ?? GroundStyle.Classic;
+        bool varied = false;
+        switch (style)
+        {
+            case GroundStyle.Classic:
+                break;
+            case GroundStyle.Varied:
+                varied = true;
+                break;
+        }
+        ApplySoilLook(visual, soilRole, layers.SoilDetail);
+        float maxLuma = look?.MaxLuma ?? 0f, backlight = look?.Backlight ?? 0f;
+        RenderingServer.GlobalShaderParameterSet("rg_ground_tint", look?.Tint ?? 0f);
         Dictionary<Material, (int Index, ShaderMaterial? Ground)> converted = [];
         List<ShaderMaterial> blades = [];
         List<(Mesh Mesh, int Surface, Transform3D ToRoot, int Material)> surfaces = [];
@@ -59,7 +67,7 @@ internal static partial class StageMaterials
                     {
                         texture = layer.Texture;
                         GrassLook(blade, texture, Vector2.One * layer.Tile, Vector2.Zero, tint);
-                        if (style >= 2) multilayer.SetShaderParameter("grass_ground", true);
+                        if (varied) multilayer.SetShaderParameter("grass_ground", true);
                     }
                     else continue;
                     // La mesure d'un matériau opaque prime sur celle d'une couche de détail.
@@ -76,7 +84,7 @@ internal static partial class StageMaterials
             }
         }
         if (surfaces.Count == 0) return 0;
-        GrassBlades field = new(session, blades, grassInfo, style);
+        GrassBlades field = new(session, blades, grassInfo, (int)style);
         foreach ((Mesh mesh, int surface, Transform3D toRoot, int material) in surfaces) field.AddSurface(mesh, surface, toRoot, material);
         AddKerbCovers(field, visual, baked);
         visual.AddChild(field);
@@ -103,14 +111,13 @@ internal static partial class StageMaterials
 
     /// <summary>
     /// Rôle <c>SoilLook</c> de la description, après <see cref="ApplySoil"/> : ses matériaux opaques que le nom n'a pas reconnus passent à
-    /// SoilGround.gdshader (terre <c>RATL_DIRT</c> de Road Atlanta, sans palette de projection) ; les valeurs <c>SoilOverrides</c> règlent par nom de
+    /// SoilGround.gdshader (terre <c>RATL_DIRT</c> de Road Atlanta, sans palette de projection) ; les calques <c>SoilDetail</c> règlent par nom de
     /// matériau <c>tile</c> (répétitions/m), <c>relief</c>, <c>pebble</c> (m) et <c>tintScale</c> (multiplicateur de la teinte). Rien de publié : rien ne change.
     /// </summary>
-    private static void ApplySoilLook(Node3D visual, IReadOnlyList<string> soilRole, IReadOnlyList<SoilOverrideInfo> soilOverrides)
+    private static void ApplySoilLook(Node3D visual, IReadOnlyList<string> soilRole, IReadOnlyDictionary<string, SurfaceLayer> overrides)
     {
-        if (soilRole.Count == 0 && soilOverrides.Count == 0) return;
+        if (soilRole.Count == 0 && overrides.Count == 0) return;
         HashSet<string> match = [.. soilRole];
-        Dictionary<string, SoilOverrideInfo> overrides = soilOverrides.ToDictionary(o => o.Material);
         Shader shader = GD.Load<Shader>(SoilShaderPath);
         Dictionary<Material, ShaderMaterial> converted = [];
         HashSet<ShaderMaterial> tuned = [];
@@ -127,34 +134,11 @@ internal static partial class StageMaterials
                     instance.SetSurfaceOverrideMaterial(surface, ground);
                 }
                 if (ground?.Shader?.ResourcePath != SoilShaderPath || !tuned.Add(ground)) continue;
-                if (!overrides.TryGetValue(ground.ResourceName, out SoilOverrideInfo values)) continue;
+                if (!overrides.TryGetValue(ground.ResourceName, out SurfaceLayer? values)) continue;
                 if (values.Tile is { } tile) ground.SetShaderParameter("texture_tile", tile);
                 if (values.Relief is { } relief) ground.SetShaderParameter("relief", relief);
                 if (values.Pebble is { } pebble) ground.SetShaderParameter("pebble_amp", pebble);
                 if (values.TintScale is { } scale && ground.GetShaderParameter("tint").AsVector3() is var tint) ground.SetShaderParameter("tint", tint * scale);
-            }
-        }
-    }
-
-    /// <summary>
-    /// Rôle <c>Matte</c> de la description : matériaux standard opaques ou mélangés (photo satellite lointaine, décalques d'herbe abîmée) sans
-    /// reflet (rugosité 1, spéculaire 0), qui les délave à contre-jour. Rôle vide : rien ne change.
-    /// </summary>
-    private static void ApplyMatte(Node3D visual, IReadOnlyList<string> matteRole)
-    {
-        if (matteRole.Count == 0) return;
-        HashSet<string> match = [.. matteRole];
-        HashSet<BaseMaterial3D> seen = [];
-        foreach (MeshInstance3D instance in Descendants(visual).OfType<MeshInstance3D>())
-        {
-            if (instance.Mesh is not { } mesh) continue;
-            for (int surface = 0; surface < mesh.GetSurfaceCount(); surface++)
-            {
-                if ((instance.GetSurfaceOverrideMaterial(surface) ?? mesh.SurfaceGetMaterial(surface)) is not BaseMaterial3D material
-                    || !match.Contains(material.ResourceName) || !seen.Add(material)) continue;
-                material.Roughness = 1f;
-                material.MetallicSpecular = 0f;
-                material.Metallic = 0f;
             }
         }
     }
