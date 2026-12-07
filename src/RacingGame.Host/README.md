@@ -128,6 +128,7 @@ Calculs de présentation purs (sans Godot, sans allocation par pas), faits par l
 - `WindowNetDynamics` : filet de vitre, ressorts peu amortis et ondulation excitée par la variation d’accélération. Publié dans `FrameView.WindowNet`, appliqué par le shader de `VehicleWindowNet` et son pendant Unreal.
 - `DashboardLightsEngine` : logique pure, signaux et temps réel en entrée, état de chaque LED en sortie. Le clignotement suit l’argument temps, jamais le nombre d’appels. `DashboardPublisher` publie les voyants dans `DashScreen.Lights` (ordre de `VehicleVisualInfo.DashboardLightNodes`, 32 au plus) ; `RehearseDashboard` et `RehearseWipers` les rejouent hors partie, publiés par `Tick` tant qu’ils sont actifs.
 - Pare-brise : `WindscreenDrops`, `WindscreenFilm`, `WindscreenWater`, `WindscreenAirflow` et `WindscreenGlass` (section suivante).
+- Particules (plan 81) : `ParticlePublisher` publie chaque particule dans `FrameView` (`rg_host_particle_spawns`, cm et cm/s, portée des gerbes 80 m) ; `ParticleLooks` publie la table d'apparences par genre (`rg_host_particle_looks`). `EffectsPublisher` fixe les masses et plafonds par image. Les clients (Godot `GpuParticles3D`, Unreal Niagara `NS_RgParticles`) ne font qu'émettre ces nombres.
 
 ### Pare-brise : gouttes simulées
 
