@@ -2,6 +2,8 @@
 
 Client Godot .NET : il affiche l'image de `RacingGame.Host` et transmet les entrées, sans règle, sans menu ni réglage (voir [frontière client](../../../docs/ARCHITECTURE.md#frontière-client)).
 
+Au lancement, un écran avec barre de progression couvre le chargement ; les scènes du circuit et des voitures y sont lues en tâche de fond, sur plusieurs fils. Sans fenêtre ou sous `--script`, la partie se charge d'un bloc, prête dès `_Ready`.
+
 ## Arguments de ligne de commande
 
 Passés après `--` (`godot --path src/clients/RacingGame.Client.Godot -- …`) :
