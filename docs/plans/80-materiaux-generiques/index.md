@@ -28,12 +28,14 @@ Objectif : remplacer les 18 clés de matériaux propres à Godot par un vocabula
 - Prompt 02 : JSON v2 (`content/stages/README.md`), lecture `Frontend/Scene/StageVocabulary.cs`, JSON natif dans l'objet `look`, `rg_vocab.py` (`VOCABULARY`) régénéré par `HeaderGenerator --write` ; `GroundStyle` = `Classic` 0, `Varied` 2 ; API 20.
 - Prompt 02 : `Roles`/`Values` = pont temporaire dérivé de `Look` ; à retirer au prompt 07 avec leur lecture (Godot, Unreal, scénarios qui les lisent migrés vers `Look` sans les affaiblir).
 - Prompt 02 : qualité des familles portée par les seuls calques `Streaks`/`WallBlocks` ; `WindSway` reçoit `Amplitude` 0,25 et `Frequency` 7 ; `verify_stage_materials.gd` adapté, non exécuté.
+- Prompt 03 : Godot lit `Look` ; du pont il ne lit plus que `Road`, `SoilLook`, `HiddenNodes`, `Multilayer`, `VegetationHigh` ; `PontLook` (`FrontiereMateriauxScenarios`) part avec le pont au prompt 07.
+- Prompt 03 : sémantique à reprendre dans Unreal : `AlphaMode.Opaque` ne vise que les matériaux mélangés ; `SpecularFactor` 0 met aussi le métal à 0 ; `Anisotropic` et `MinQuality` par entrée ; un `Streaks`/`WallBlocks` sous Ultra active toutes les familles dès High.
 
 ## Prompts
 
 - [Prompt 01 — Scénarios du vocabulaire (en échec)](prompt-01.md) — Fait
 - [Prompt 02 — Hôte : types, lecture v2, migration du contenu](prompt-02.md) — Fait — dépend de 01
-- [Prompt 03 — Godot applique le vocabulaire](prompt-03.md) — À faire — dépend de 02 — vague 1, parallélisable avec 04
+- [Prompt 03 — Godot applique le vocabulaire](prompt-03.md) — Fait — dépend de 02 — vague 1, parallélisable avec 04
 - [Prompt 04 — Unreal : matériaux, lumières, détail, qualité](prompt-04.md) — À faire — dépend de 02 — vague 1, parallélisable avec 03 — essai en jeu
 - [Prompt 05 — Unreal : calques de surface](prompt-05.md) — À faire — dépend de 04 — essai en jeu
 - [Prompt 06 — Unreal : sol herbeux, eau, jets, vent](prompt-06.md) — À faire — dépend de 05 — essai en jeu
