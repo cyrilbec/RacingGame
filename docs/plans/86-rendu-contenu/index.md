@@ -26,11 +26,12 @@ Objectif : circuits plus crédibles sous Unreal (matériaux scannés Poly Haven,
 ## Acquis
 
 - Prompt 01 : S6 positive, API Poly Haven utilisable sans identifiant (cartes et résolutions dans `contrat-sondes.md`) ; S5 négative : noms `r.Nanite.Tessellation`, `r.Nanite.DicingRate`, `Material.displacement_scaling`, mais aucun déplacement visible en capture (cause non établie, à rejouer au prompt 05).
+- Prompt 02 : F=24 ; réglages 36 UnrealScannedSurfaces, 39 UnrealTracksideScatter, 40 UnrealLeafTransmission, 41 GrassVariation déclarés ; 37 et 38 réservés (S5 négative) ; rangs 24 à 35 non contigus, `RenderSettingTable` passé en dictionnaire ; Unreal itère 0..PARTICLE_SOFT_FADE et ne voit pas les nouveaux rangs (à traiter dans les prompts Unreal) ; `RG_API_VERSION` inchangé.
 
 ## Prompts
 
 - [Prompt 01 — Sondes : tessellation et Poly Haven](prompt-01.md) — Fait — exclusif fenêtre
-- [Prompt 02 — Socle : déclaration des réglages](prompt-02.md) — À faire — dépend de 01
+- [Prompt 02 — Socle : déclaration des réglages](prompt-02.md) — Fait — dépend de 01
 - [Prompt 03 — Ressources Poly Haven](prompt-03.md) — À faire — dépend de 01 — parallélisable
 - [Prompt 04 — Unreal : matériaux scannés du sol](prompt-04.md) — À faire — dépend de 02, 03 — essai en jeu
 - [Prompt 05 — Unreal : relief Nanite](prompt-05.md) — À faire — dépend de 04 — essai en jeu
