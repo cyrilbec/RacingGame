@@ -296,7 +296,7 @@ internal static unsafe partial class NativeHostScenarios
             .. typeof(Exports).GetMethods(BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public)
                 .Select(m => m.GetCustomAttribute<UnmanagedCallersOnlyAttribute>()?.EntryPoint).OfType<string>(),
         ];
-        Require(names.Length == 58, $"{names.Length} exports (attendu 58)");
+        Require(names.Length == 59, $"{names.Length} exports (attendu 59)");
         foreach (string added in new[]
         {
             "rg_session_resolve", "rg_host_notify_pointer", "rg_host_render_quality", "rg_host_display_mode", "rg_host_road_frame",
@@ -312,7 +312,7 @@ internal static unsafe partial class NativeHostScenarios
             Require(names.Contains(added), $"export {added} absent");
         string header = File.ReadAllText(Path.Combine(Path.GetDirectoryName(NativeHeaderWriter.HeaderPath())!, "rg_host.h"));
         int declared = Regex.Matches(header, @"^RG_API\s", RegexOptions.Multiline).Count;
-        Require(declared == 58, $"rg_host.h déclare {declared} fonctions (attendu 58)");
+        Require(declared == 59, $"rg_host.h déclare {declared} fonctions (attendu 59)");
     }
 
     /// <summary>Choix de la partie : session_path, dernière partie, identifiants seuls ; rg_session_resolve sans hôte ni verrou.</summary>
@@ -511,6 +511,7 @@ internal static unsafe partial class NativeHostScenarios
         var renderQuality = (delegate* unmanaged[Cdecl]<nint, int>)&Exports.RenderQuality;
         var displayMode = (delegate* unmanaged[Cdecl]<nint, int>)&Exports.DisplayMode;
         var renderEffects = (delegate* unmanaged[Cdecl]<nint, int>)&Exports.RenderEffects;
+        var renderSetting = (delegate* unmanaged[Cdecl]<nint, int, int>)&Exports.RenderSetting;
         string clientRoot = GameHostScenarios.FindClientRoot();
         using UserScope scope = new();
         using Utf8 s = new();
@@ -542,6 +543,13 @@ internal static unsafe partial class NativeHostScenarios
             Require(renderEffects(0) < 0, "rg_host_render_effects : poignée nulle, valeur négative attendue");
             int expectedEffects = ((1 << 22) - 1) & ~(1 << (int)HostRenderEffect.Ssr);
             Require(renderEffects(handle) == expectedEffects, $"rg_host_render_effects : {renderEffects(handle)} (attendu {expectedEffects})");
+
+            const int Scale = (int)HostRenderSetting.ResolutionScale;
+            Require(renderSetting(0, Scale) == -2, "rg_host_render_setting : poignée nulle, -2 attendu");
+            Require(renderSetting(handle, 999) == -2, "rg_host_render_setting : rang 999, -2 attendu");
+            Require(renderSetting(handle, Scale) == -1, $"rg_host_render_setting sans choix : {renderSetting(handle, Scale)} (attendu -1)");
+            Require(HostSettings.Open(userData).SetRenderSetting(HostRenderSetting.ResolutionScale, 85), "SetRenderSetting");
+            Require(renderSetting(handle, Scale) == 85, $"rg_host_render_setting : {renderSetting(handle, Scale)} (attendu 85)");
 
             void Frames(int count)
             {
@@ -591,7 +599,7 @@ internal static unsafe partial class NativeHostScenarios
 
     private static readonly (string Name, int Value)[] HeaderConstants =
     [
-        ("RG_API_VERSION", 21), ("RG_PARTICLE_KIND_COUNT", ParticleKinds.Count), ("RG_PARTICLE_SPAWN_CAPACITY", HostBufferLimits.ParticleSpawnCapacity),("RG_MAX_WIPER_BLADES", RgWiperGeometry.MaxBlades), ("RG_MAX_WINDSCREEN_DROPS", 4096),
+        ("RG_API_VERSION", 22), ("RG_RENDER_AUTO", HostRenderSettingValues.Auto), ("RG_PARTICLE_KIND_COUNT", ParticleKinds.Count), ("RG_PARTICLE_SPAWN_CAPACITY", HostBufferLimits.ParticleSpawnCapacity),("RG_MAX_WIPER_BLADES", RgWiperGeometry.MaxBlades), ("RG_MAX_WINDSCREEN_DROPS", 4096),
         ("RG_ANCHOR_INTERIOR", (int)RgCameraAnchors.Interior), ("RG_ANCHOR_SIDE_MIRRORS", (int)RgCameraAnchors.SideMirrors),
         ("RG_ROAD_TEXTURE_RUBBER", 0), ("RG_ROAD_TEXTURE_WATER", 1),
         ("RG_RIBBON_CELL_METERS", (int)SceneConstants.RibbonCellMeters), ("RG_GROUND_FIELD_TEXELS", HostBufferLimits.GroundFieldTexels),

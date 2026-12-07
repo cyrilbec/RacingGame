@@ -1103,12 +1103,13 @@
   {
    "id": "session.reglages",
    "famille": "session",
-   "fonction": "qualité, mode d'affichage, effets actifs",
+   "fonction": "qualité, mode d'affichage, effets actifs, réglages fins",
    "source": "export",
    "lectures": [
     "rg_host_render_quality",
     "rg_host_display_mode",
-    "rg_host_render_effects"
+    "rg_host_render_effects",
+    "rg_host_render_setting"
    ],
    "controle": "appel",
    "partie": "sec",

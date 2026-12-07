@@ -340,6 +340,7 @@ Run("options : catalogue (ids, groupes, bornes, défauts)", OptionsScenarios.Cat
 Run("options : écriture (groupes session, weather, render, simulation)", OptionsScenarios.Ecriture);
 Run("options : écriture du profil (groupes car, view, controls, ffb)", OptionsScenarios.EcritureProfil);
 Run("options : équivalence magasins (valeur relue par le magasin source)", OptionsScenarios.Equivalence);
+Run("options : réglages graphiques (magasin, préréglage, valeur périmée)", OptionsScenarios.ReglagesGraphiques);
 Run("options : application en partie (car.abs et ffb.gain sur l'hôte headless)", OptionsScenarios.EnPartie);
 Run("options : réglage au volant (FfbTune)", OptionsScenarios.ReglageVolant);
 Run("options : dossier utilisateur (variable, dossiers par moteur, CopyMissing)", OptionsScenarios.Dossier);

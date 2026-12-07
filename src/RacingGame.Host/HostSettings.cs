@@ -130,6 +130,23 @@ public sealed partial class HostSettings : IHostSettings
         return (file with { DisabledEffects = enabled ? file.DisabledEffects & ~bit : file.DisabledEffects | bit }).Save(_directory);
     }
 
+    /// <summary>Valeur choisie ; <see cref="HostRenderSettingValues.Auto"/> si absente ou hors des choix proposés.</summary>
+    public int RenderSetting(HostRenderSetting setting) =>
+        RenderSettingsFile.Load(_directory).Settings is { } settings && settings.TryGetValue(setting.ToString(), out int value)
+        && RenderSettingTable.IsAllowed(setting, value) ? value : HostRenderSettingValues.Auto;
+
+    /// <summary><see cref="HostRenderSettingValues.Auto"/> retire le choix ; faux si la valeur est refusée ou le fichier non écrit.</summary>
+    public bool SetRenderSetting(HostRenderSetting setting, int value)
+    {
+        bool auto = value == HostRenderSettingValues.Auto;
+        if (!auto && !RenderSettingTable.IsAllowed(setting, value)) return false;
+        RenderSettingsFile file = RenderSettingsFile.Load(_directory);
+        Dictionary<string, int> settings = file.Settings is null ? [] : new(file.Settings);
+        if (auto) settings.Remove(setting.ToString());
+        else settings[setting.ToString()] = value;
+        return (file with { Settings = settings.Count > 0 ? settings : null }).Save(_directory);
+    }
+
     /// <summary>Importe le préréglage de qualité de l'ancien <c>render_quality.cfg</c>, sans toucher au mode d'affichage.</summary>
     public void ImportRenderQuality(HostRenderQuality quality) => SetRenderQuality(quality);
 

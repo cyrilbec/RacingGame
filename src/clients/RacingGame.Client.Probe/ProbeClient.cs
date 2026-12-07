@@ -96,6 +96,10 @@ public sealed class ProbeClient
     }
 
     // Réglages : lus une fois (allocation permise hors image).
-    public static float ReadSettings(IHostRenderSettings settings) =>
-        (int)settings.RenderQuality + (int)settings.DisplayMode + System.Numerics.BitOperations.PopCount((uint)settings.RenderEffects);
+    public static float ReadSettings(IHostRenderSettings settings)
+    {
+        float sum = (int)settings.RenderQuality + (int)settings.DisplayMode + System.Numerics.BitOperations.PopCount((uint)settings.RenderEffects);
+        for (HostRenderSetting s = HostRenderSetting.ResolutionScale; s <= HostRenderSetting.ParticleSoftFade; s++) sum += settings.RenderSetting(s);
+        return sum;
+    }
 }

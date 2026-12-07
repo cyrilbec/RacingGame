@@ -1,0 +1,110 @@
+using System.Globalization;
+using System.Text;
+
+namespace RacingGame.Host;
+
+/// <summary>Réglages graphiques fins : groupe, libellé, choix, moteur concerné et valeurs de préréglage tenues par l'hôte.</summary>
+internal static class RenderSettingTable
+{
+    private sealed record Row(string Group, string Label, IReadOnlyList<OptionChoice> Choices);
+
+    private const string Image = "render-image", Light = "render-light", World = "render-world";
+
+    // Rang = valeur de HostRenderSetting.
+    private static readonly Row[] Rows =
+    [
+        new(Image, "Échelle de rendu", Format("{0} %", 50, 59, 67, 77, 85, 100)),
+        new(Light, "Qualité des ombres", Levels("Bas", "Moyen", "Haut", "Ultra")),
+        new(Light, "Éclairage global", Levels("Coupé", "Bas", "Haut", "Ultra")),
+        new(Light, "Qualité des reflets", Levels("Bas", "Moyen", "Haut", "Ultra")),
+        new(World, "Distance de la végétation", Format("{0} % du préréglage", 50, 75, 100, 150, 200)),
+        new(World, "Densité de l'herbe", Format("{0} % du préréglage", 0, 25, 50, 75, 100)),
+        new(World, "Densité des particules", Format("{0} %", 25, 50, 100, 150)),
+        new(Image, "Limite d'images", [new("0", "Aucune"), .. Format("{0} i/s", 30, 60, 90, 120, 144, 165, 240)]),
+        new(Image, "Synchronisation verticale", Levels("Coupée", "Active")),
+        new(Light, "Distance des ombres", Format("{0} m", 150, 200, 325, 500, 800)),
+        new(Image, "Mise à l'échelle", Levels("Bilinéaire", "FSR 1", "FSR 2")),
+        new(Image, "Anticrénelage", Levels("Aucun", "FXAA", "SMAA", "MSAA 2x", "MSAA 4x", "TAA")),
+        new(Image, "Anticrénelage", [new("0", "Aucun"), new("1", "FXAA"), new("2", "TAA"), new("4", "TSR")]),
+        new(Image, "DLSS (si présent)", Levels("Coupé", "Actif")),
+        new(Image, "Génération d'images", [new("1", "Coupée"), new("2", "x2"), new("3", "x3"), new("4", "x4")]),
+        new(Light, "Lancer de rayons matériel", Levels("Coupé", "Actif")),
+        new(Light, "Ombres virtuelles", Levels("Coupées", "Actives")),
+        new(Image, "Qualité des textures", Levels("Bas", "Moyen", "Haut", "Ultra")),
+        new(Image, "Qualité du post-traitement", Levels("Bas", "Moyen", "Haut", "Ultra")),
+        new(World, "Portée des gerbes", Format("{0} m", 40, 80, 120)),
+        new(World, "Capacité des émetteurs", Format("{0} %", 50, 100, 200)),
+        new(World, "Collision des grains et mottes", Levels("Aucune", "Simple", "Complète")),
+        new(World, "Éclairage des poussières et débris", Levels("Coupé", "Actif")),
+        new(World, "Fondu de proximité des particules", Levels("Coupé", "Actif")),
+    ];
+
+    /// <summary>Effets sans équivalent hors de Godot.</summary>
+    public static IReadOnlyList<HostRenderEffect> GodotOnlyEffects { get; } =
+    [
+        HostRenderEffect.AlphaHash, HostRenderEffect.Sdfgi, HostRenderEffect.RoadProbes, HostRenderEffect.SurfaceFamilies,
+        HostRenderEffect.FarShadows, HostRenderEffect.Ssil, HostRenderEffect.WindImpostors,
+    ];
+
+    public static string Group(HostRenderSetting setting) => Rows[(int)setting].Group;
+
+    public static string Label(HostRenderSetting setting) => Rows[(int)setting].Label;
+
+    /// <summary>Choix proposés (identifiant = valeur en texte invariant), sans « Préréglage ».</summary>
+    public static IReadOnlyList<OptionChoice> Choices(HostRenderSetting setting) => Rows[(int)setting].Choices;
+
+    /// <summary><c>render.set.&lt;snake&gt;</c>, même découpage que les constantes C générées.</summary>
+    public static string OptionId(HostRenderSetting setting)
+    {
+        string name = setting.ToString();
+        StringBuilder id = new("render.set.");
+        for (int i = 0; i < name.Length; i++)
+        {
+            if (i > 0 && char.IsUpper(name[i])) id.Append('_');
+            id.Append(char.ToLowerInvariant(name[i]));
+        }
+        return id.ToString();
+    }
+
+    /// <summary>Le préfixe du nom réserve le réglage à un moteur.</summary>
+    public static bool AppliesTo(HostRenderSetting setting, HostEngine engine)
+    {
+        string name = setting.ToString();
+        if (name.StartsWith(nameof(HostEngine.Godot), StringComparison.Ordinal)) return engine == HostEngine.Godot;
+        if (name.StartsWith(nameof(HostEngine.Unreal), StringComparison.Ordinal)) return engine == HostEngine.Unreal;
+        return true;
+    }
+
+    public static bool IsAllowed(HostRenderSetting setting, int value) =>
+        Enum.IsDefined(setting) && Rows[(int)setting].Choices.Any(c => c.Id == value.ToString(CultureInfo.InvariantCulture));
+
+    public static bool AppliedByHost(HostRenderSetting setting) => setting is HostRenderSetting.ParticleDensity
+        or HostRenderSetting.SprayRange or HostRenderSetting.EmitterCapacity or HostRenderSetting.ParticleLighting;
+
+    /// <summary>
+    /// Le choix enregistré, sinon la valeur du préréglage pour les réglages appliqués par l'hôte ; les autres restent à
+    /// <see cref="HostRenderSettingValues.Auto"/> (préréglage tenu par le client).
+    /// </summary>
+    public static int Effective(HostRenderSetting setting, HostRenderQuality quality, int stored)
+    {
+        if (stored != HostRenderSettingValues.Auto) return stored;
+        return setting switch
+        {
+            HostRenderSetting.ParticleDensity => quality switch
+            {
+                HostRenderQuality.Low => 25, HostRenderQuality.Medium => 50, HostRenderQuality.Ultra => 150, _ => 100,
+            },
+            HostRenderSetting.EmitterCapacity => quality switch { HostRenderQuality.Low => 50, HostRenderQuality.Ultra => 200, _ => 100 },
+            HostRenderSetting.SprayRange => 80,
+            HostRenderSetting.ParticleLighting => 1,
+            _ => HostRenderSettingValues.Auto,
+        };
+    }
+
+    private static OptionChoice[] Format(string format, params int[] values) =>
+        [.. values.Select(v => new OptionChoice(v.ToString(CultureInfo.InvariantCulture), string.Format(CultureInfo.InvariantCulture, format, v)))];
+
+    // Valeurs 0, 1, 2... dans l'ordre des libellés.
+    private static OptionChoice[] Levels(params string[] labels) =>
+        [.. labels.Select((label, i) => new OptionChoice(i.ToString(CultureInfo.InvariantCulture), label))];
+}
