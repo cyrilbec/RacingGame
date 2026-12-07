@@ -152,7 +152,9 @@ class Sebring(unittest.TestCase):
     def test_committed_file_matches(self):
         committed = SEBRING / "wildlife.json"
         if committed.exists():
-            self.assertEqual(committed.read_bytes(), self.data)
+            self.assertEqual(committed.read_bytes().replace(b"
+", b"
+"), self.data)  # autocrlf
 
 
 if __name__ == "__main__":
