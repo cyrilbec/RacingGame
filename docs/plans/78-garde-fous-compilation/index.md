@@ -35,6 +35,8 @@ Objectif : remettre la branche de campagne au vert (suite headless, build Unreal
 - Prompt 09 : scénario « garde-fous : » (20 cas, 30 s) posé, témoins verts, 17 cas rouges attendus jusqu'au prompt 14 ; interfaces fixées pour 14 : `check-boundary.ps1 -Path` et `GardeFousScenarios.Violations(racine)` ; garde-fous C# à placer sous `src/`.
 - Prompt 10 : G1 actif (`ProjectGraph.props` source unique, `RG0001` au build, `RG1000` pour dette mal formée ou périmée) ; garde-fous 9/20 verts. 4 dettes FMOD (liaisons du SDK compilées depuis fmod/) étiquetées plan 79, qu'aucun prompt du 79 ne retire : à traiter au plan 79.
 - Prompt 11 : G2 actif (`RS0030` sur la catégorie client), chargeur commun `RacingGame.Host.Loader`, réglages du launcher passés par `ILauncherServices` (2 exports de plus à prévoir au prompt 13), aucune dette ; exception au seul `SetDllImportResolver` pour le projet Godot (code généré par le SDK), interdit dans les sources écrites par « architecture ».
+- Prompt 12 : G5 actif (`RacingGame.Analyzers` sur contrat et natif, `RG1005` non désactivable, `contrat-utilitaires.txt` fermé, dettes lues par `Debts.cs`) ; « garde-fous » 13/20 verts.
+- Prompt 12 : 8 dettes `RG1005` (`DashboardView`, `StageView`, `StageInfo.OverlayReady`) au lieu de `IPresentationServices` (aucun membre à corps) ; elles et les 4 dettes FMOD ne sont reprises par aucun prompt du plan 79 : à y ajouter avant de le lancer.
 
 ## Prompts
 
@@ -49,7 +51,7 @@ Objectif : remettre la branche de campagne au vert (suite headless, build Unreal
 - [Prompt 09 — Scénario « garde-fous » par builds négatifs (en échec)](prompt-09.md) — Fait — dépend de 08
 - [Prompt 10 — G1 : graphe des projets à la compilation](prompt-10.md) — Fait — dépend de 09
 - [Prompt 11 — G2 : chargeur commun, clients sans réflexion](prompt-11.md) — Fait — dépend de 10
-- [Prompt 12 — Analyseur, contrat sans logique (G5) et dettes](prompt-12.md) — À faire — dépend de 11
+- [Prompt 12 — Analyseur, contrat sans logique (G5) et dettes](prompt-12.md) — Fait — dépend de 11
 - [Prompt 13 — Parité contrat ↔ API C et en-têtes (G3, G4)](prompt-13.md) — À faire — dépend de 12
 - [Prompt 14 — G6 et G7 : frontière Unreal, garde-fous actifs partout](prompt-14.md) — À faire — dépend de 13
 - [Prompt 15 — Finalisation](prompt-15.md) — À faire — dépend de 14 — exclusif machine (banc)
