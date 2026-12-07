@@ -1,0 +1,1 @@
+T:System.Runtime.InteropServices.NativeLibrary;G2 : un client ne passe ni par la réflexion, ni par le natif, ni par les fichiers (src/RacingGame.Host.Loader, contrat d'hôte)

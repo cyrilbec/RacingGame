@@ -1,4 +1,5 @@
 using RacingGame.Host;
+using RacingGame.Host.Loader;
 
 namespace RacingGame.Client.Godot.Assembly;
 
@@ -11,7 +12,10 @@ internal static class ClientHost
     private static IHostFactory? s_factory;
     private static IHostServices? s_services;
 
-    internal static IHostFactory Factory => s_factory ??= HostComposerLoader.Load();
+    internal static IHostFactory Factory => s_factory ??= HostFactoryLoader.Load(CompositionDirectory, "RacingGame.Composition");
+
+    // La composition est copiée à côté de l'assembly du client (cible CopyHostComposition).
+    private static string CompositionDirectory => Path.GetDirectoryName(typeof(ClientHost).Assembly.Location) ?? AppContext.BaseDirectory;
 
     /// <summary>Services ouverts ; le premier appel de <see cref="Open"/> les crée.</summary>
     internal static IHostServices Services => s_services ?? Open();

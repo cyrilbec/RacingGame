@@ -9,15 +9,13 @@ public sealed class LauncherSettings
     public HostEngine Engine { get; set; } = HostEngine.Godot;
     public Dictionary<HostEngine, EngineLaunchSettings> Engines { get; set; } = [];
 
-    private static string FilePath => Path.Combine(LauncherHost.Services.UserDataRoot(), "launcher", "launcher-settings.json");
-
     public static LauncherSettings Load()
     {
         LauncherSettings settings;
         try
         {
-            settings = File.Exists(FilePath)
-                ? JsonSerializer.Deserialize<LauncherSettings>(File.ReadAllText(FilePath)) ?? new()
+            settings = LauncherHost.Services.ReadLauncherSettings() is { } text
+                ? JsonSerializer.Deserialize<LauncherSettings>(text) ?? new()
                 : new();
         }
         catch (Exception e) when (e is IOException or JsonException or UnauthorizedAccessException)
@@ -30,11 +28,8 @@ public sealed class LauncherSettings
         return settings;
     }
 
-    public void Save()
-    {
-        Directory.CreateDirectory(Path.GetDirectoryName(FilePath)!);
-        File.WriteAllText(FilePath, JsonSerializer.Serialize(this, new JsonSerializerOptions { WriteIndented = true }));
-    }
+    public void Save() =>
+        LauncherHost.Services.WriteLauncherSettings(JsonSerializer.Serialize(this, new JsonSerializerOptions { WriteIndented = true }));
 
     public EngineLaunchSettings For(HostEngine engine) =>
         Engines.TryGetValue(engine, out EngineLaunchSettings? s) ? s : new EngineLaunchSettings(engine, "", "", "");

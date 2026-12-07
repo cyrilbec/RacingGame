@@ -11,6 +11,7 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\RacingGame.Host.Contract\RacingGame.Host.Contract.csproj" />
+    <ProjectReference Include="..\RacingGame.Host.Loader\RacingGame.Host.Loader.csproj" />
   </ItemGroup>
   <!-- Racine de composition (plan 77) : chargée par nom à l'exécution, jamais référencée. On la construit et on copie sa sortie (hôte et dépendances compris)
        à côté de l'exécutable ; le contrat et l'assembly du launcher ne sont pas recopiés (même identité de type). -->

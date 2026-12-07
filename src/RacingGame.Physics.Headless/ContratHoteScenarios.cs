@@ -11,22 +11,24 @@ using System.Xml.Linq;
 internal static class ContratHoteScenarios
 {
     private const string ContractName = "RacingGame.Host.Contract";
+    private const string LoaderName = "RacingGame.Host.Loader";
 
     // Références de projet attendues (fermeture comprise exclue : voir Closure) par projet, d'après contrat-regles.md.
     private static readonly (string Project, string Path, string[] Closure)[] Table =
     [
         (ContractName, "RacingGame.Host.Contract/RacingGame.Host.Contract.csproj", []),
-        ("RacingGame.Client.Godot", "clients/RacingGame.Client.Godot/RacingGame.Client.Godot.csproj", [ContractName]),
+        (LoaderName, "RacingGame.Host.Loader/RacingGame.Host.Loader.csproj", [ContractName]),
+        ("RacingGame.Client.Godot", "clients/RacingGame.Client.Godot/RacingGame.Client.Godot.csproj", [ContractName, LoaderName]),
         ("RacingGame.Client.Probe", "clients/RacingGame.Client.Probe/RacingGame.Client.Probe.csproj", [ContractName]),
         ("RacingGame.Host.Native", "RacingGame.Host.Native/RacingGame.Host.Native.csproj", [ContractName]),
-        ("RacingGame.Launcher", "RacingGame.Launcher/RacingGame.Launcher.csproj", [ContractName]),
+        ("RacingGame.Launcher", "RacingGame.Launcher/RacingGame.Launcher.csproj", [ContractName, LoaderName]),
         ("RacingGame.Composition", "RacingGame.Composition/RacingGame.Composition.csproj", [ContractName, "RacingGame.Host"]),
         ("RacingGame.Composition.Native", "RacingGame.Composition.Native/RacingGame.Composition.Native.csproj", [ContractName, "RacingGame.Host", "RacingGame.Host.Native"]),
     ];
 
     private static readonly string[] ClientProjects =
     [
-        "RacingGame.Client.Godot", "RacingGame.Client.Probe", "RacingGame.Host.Native", "RacingGame.Launcher",
+        "RacingGame.Client.Godot", "RacingGame.Client.Probe", "RacingGame.Host.Native", "RacingGame.Launcher", LoaderName,
     ];
 
     // Conversions de représentation sans règle tolérées dans les types de données du contrat (contrat-inventaire.md).
@@ -125,7 +127,7 @@ internal static class ContratHoteScenarios
         string[] folders =
         [
             "RacingGame.Host.Contract", Path.Combine("clients", "RacingGame.Client.Godot"),
-            Path.Combine("clients", "RacingGame.Client.Probe"), "RacingGame.Host.Native", "RacingGame.Launcher",
+            Path.Combine("clients", "RacingGame.Client.Probe"), "RacingGame.Host.Native", "RacingGame.Launcher", LoaderName,
         ];
         List<string> hits = [];
         foreach (string folder in folders)

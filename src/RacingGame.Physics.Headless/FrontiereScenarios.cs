@@ -9,8 +9,8 @@ using System.Xml.Linq;
 /// </summary>
 internal static class FrontiereScenarios
 {
-    // Client project references: RacingGame.Host.Contract only (plan 77).
-    private static readonly string[] ExpectedReferences = ["RacingGame.Host.Contract"];
+    // Client project references: the host contract and the common loader only (plans 77 and 78).
+    private static readonly string[] ExpectedReferences = ["RacingGame.Host.Contract", "RacingGame.Host.Loader"];
 
     // Forbidden project tokens (namespaces and qualified names, comments included). Sub-projects count under their parent.
     private static readonly Regex Token = new(@"RacingGame\.(Physics|Session|Frontend|Controls|ForceFeedback|Audio)\b");
@@ -72,7 +72,7 @@ internal static class FrontiereScenarios
 
     public static void VerifyLauncher() => VerifyLauncher(SourceRoot());
 
-    // Launcher boundary: no project token, no native call, no process start; the host contract is the only reference.
+    // Launcher boundary: no project token, no native call, no process start; the host contract and the loader are the only references.
     private static readonly Regex LauncherToken = new(@"RacingGame\.(Physics|Session|Frontend|Controls|ForceFeedback|Audio)|Host\.Native|DllImport|LibraryImport|Process\.Start");
 
     private static void VerifyLauncher(string src)
@@ -92,7 +92,7 @@ internal static class FrontiereScenarios
         XDocument project = XDocument.Load(Path.Combine(launcher, "RacingGame.Launcher.csproj"));
         string[] references = project.Descendants("ProjectReference")
             .Select(r => Path.GetFileNameWithoutExtension(((string)r.Attribute("Include")!).Replace('\\', '/'))).ToArray();
-        Require(references.SequenceEqual(["RacingGame.Host.Contract"]), $"références du launcher [{string.Join(", ", references)}], attendu [RacingGame.Host.Contract]");
+        Require(references.Order(StringComparer.Ordinal).SequenceEqual(ExpectedReferences), $"références du launcher [{string.Join(", ", references)}], attendu [{string.Join(", ", ExpectedReferences)}]");
     }
 
     // Client image only: keys and mouse are read only by Controls/ControlsHost.cs; settings,

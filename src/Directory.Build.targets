@@ -4,6 +4,23 @@
        formée ou une dette sans violation est l'erreur RG1000. -->
   <Import Project="$(MSBuildThisFileDirectory)ProjectGraph.props" />
 
+  <!-- Garde-fou G2 (plan 78) : sur la catégorie client, les API de BannedSymbols.Clients.txt sont l'erreur RS0030. -->
+  <ItemGroup>
+    <_RgClient Include="@(RgProject->WithMetadataValue('Category', 'client')->WithMetadataValue('Identity', '$(MSBuildProjectName)'))" />
+  </ItemGroup>
+  <ItemGroup Condition="'@(_RgClient)' != ''">
+    <PackageReference Include="Microsoft.CodeAnalysis.BannedApiAnalyzers" Version="4.14.0" PrivateAssets="all" />
+    <AdditionalFiles Include="$(MSBuildThisFileDirectory)BannedSymbols.Clients.txt" />
+    <!-- Seule exception de G2 : le code que le SDK Godot génère (GodotPlugins.Game.generated.cs) appelle
+         NativeLibrary.SetDllImportResolver. Le client Godot reçoit donc la liste des autres membres de NativeLibrary, les autres
+         clients l'interdiction du type entier ; « architecture » refuse ce membre dans les sources écrites du client Godot. -->
+    <AdditionalFiles Include="$(MSBuildThisFileDirectory)BannedSymbols.NativeLibrary.txt" Condition="'$(MSBuildProjectName)' != 'RacingGame.Client.Godot'" />
+    <AdditionalFiles Include="$(MSBuildThisFileDirectory)BannedSymbols.Godot.txt" Condition="'$(MSBuildProjectName)' == 'RacingGame.Client.Godot'" />
+  </ItemGroup>
+  <PropertyGroup>
+    <WarningsAsErrors>$(WarningsAsErrors);RS0030</WarningsAsErrors>
+  </PropertyGroup>
+
   <UsingTask TaskName="RgProjectGraphTask" TaskFactory="RoslynCodeTaskFactory" AssemblyFile="$(MSBuildToolsPath)\Microsoft.Build.Tasks.Core.dll">
     <ParameterGroup>
       <ProjectName ParameterType="System.String" Required="true" />

@@ -1,7 +1,7 @@
 using System.Globalization;
 using System.Text;
 using Godot;
-using FileAccess = System.IO.FileAccess;
+using FileAccess = global::Godot.FileAccess;
 
 namespace RacingGame.Client.Godot.Track;
 
@@ -104,7 +104,7 @@ internal static class FarHeightBaker
         }
         if (baseY == float.MaxValue) throw new InvalidOperationException("Aucune cellule remplie.");
 
-        using (FileStream stream = new(outputPath, FileMode.Create, FileAccess.Write))
+        using (MemoryStream stream = new())
         using (BinaryWriter writer = new(stream))
         {
             writer.Write(Encoding.ASCII.GetBytes("RGFH"));
@@ -117,6 +117,9 @@ internal static class FarHeightBaker
             writer.Write(baseY);
             foreach (float value in grid)
                 writer.Write(BitConverter.HalfToUInt16Bits(value <= Empty ? (Half)Empty : (Half)(value - baseY)));
+            writer.Flush();
+            using FileAccess? file = FileAccess.Open(outputPath, FileAccess.ModeFlags.Write);
+            if (file is null || !file.StoreBuffer(stream.ToArray())) throw new IOException($"Impossible d'enregistrer {outputPath}");
         }
         if (pngPath is not null) WritePreview(grid, width, height, baseY, maxY, pngPath);
         clock.Stop();
@@ -130,7 +133,7 @@ internal static class FarHeightBaker
     public static string? Verify(string path, float x, float z, float expectedY, out string detail)
     {
         detail = "";
-        byte[] bytes = File.ReadAllBytes(path);
+        byte[] bytes = FileAccess.GetFileAsBytes(path);
         if (bytes.Length < HeaderBytes || Encoding.ASCII.GetString(bytes, 0, 4) != "RGFH") return "en-tête invalide (RGFH attendu)";
         if (BitConverter.ToInt32(bytes, 4) != Version) return $"version {BitConverter.ToInt32(bytes, 4)} au lieu de {Version}";
         int width = BitConverter.ToInt32(bytes, 8), height = BitConverter.ToInt32(bytes, 12);
@@ -235,7 +238,7 @@ internal static class FarHeightBaker
         byte[] pixels = new byte[grid.Length];
         for (int n = 0; n < grid.Length; n++)
             pixels[n] = grid[n] <= Empty ? (byte)0 : (byte)(20 + 235f * MathF.Min(1f, (grid[n] - baseY) / range));
-        Directory.CreateDirectory(Path.GetDirectoryName(pngPath)!);
+        DirAccess.MakeDirRecursiveAbsolute(Path.GetDirectoryName(pngPath)!);
         using Image image = Image.CreateFromData(width, height, false, Image.Format.L8, pixels);
         if (image.SavePng(pngPath) != Error.Ok) throw new IOException($"Impossible d'enregistrer {pngPath}");
     }

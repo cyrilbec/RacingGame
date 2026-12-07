@@ -36,6 +36,24 @@ internal static class GardeFousScenarios
         ("InterditFile", "public static bool M() => System.IO.File.Exists(\"x\");"),
         ("InterditDirectory", "public static bool M() => System.IO.Directory.Exists(\"x\");"),
         ("InterditFileStream", "public static object M() => new System.IO.FileStream(\"x\", System.IO.FileMode.Open);"),
+        // Exception du seul projet Godot : les autres clients gardent le type entier interdit.
+        ("InterditResolver", "public static void M() => System.Runtime.InteropServices.NativeLibrary.SetDllImportResolver(typeof(object).Assembly, null!);"),
+    ];
+
+    private const string Library = "System.Runtime.InteropServices.NativeLibrary.";
+
+    // Tout NativeLibrary sauf SetDllImportResolver (appelé par le code généré du SDK Godot) reste interdit au client Godot.
+    private static readonly (string File, string Member)[] BannedGodot =
+    [
+        ("InterditFile", "public static bool M() => System.IO.File.Exists(\"x\");"),
+        ("InterditLoad", $"public static nint M() => {Library}Load(\"x\");"),
+        ("InterditLoadAssembly", $"public static nint M() => {Library}Load(\"x\", typeof(object).Assembly, null);"),
+        ("InterditTryLoad", $"public static bool M() => {Library}TryLoad(\"x\", out _);"),
+        ("InterditTryLoadAssembly", $"public static bool M() => {Library}TryLoad(\"x\", typeof(object).Assembly, null, out _);"),
+        ("InterditFree", $"public static void M() => {Library}Free(0);"),
+        ("InterditGetExport", $"public static nint M() => {Library}GetExport(0, \"x\");"),
+        ("InterditTryGetExport", $"public static bool M() => {Library}TryGetExport(0, \"x\", out _);"),
+        ("InterditMainProgram", $"public static nint M() => {Library}GetMainProgramHandle();"),
     ];
 
     private static IEnumerable<Case> Cases()
@@ -66,8 +84,11 @@ internal static class GardeFousScenarios
             // Sans les analyseurs d'élagage du client factice (IL2026, IL2057) : seul G2 doit refuser ces fichiers.
             AddProperty(src, Probe, "IsAotCompatible", "false");
         }, Banned.Select(b => b.File + ".cs").ToArray());
-        yield return new("G2 API interdite (Godot)", "RS0030", Godot,
-            src => Write(src, $"{Godot}/InterditFile.cs", $"public static class InterditFile {{ {Banned[7].Member} }}\n"), "InterditFile.cs");
+        yield return new("G2 API interdite (Godot)", "RS0030", Godot, src =>
+        {
+            foreach ((string file, string member) in BannedGodot)
+                Write(src, $"{Godot}/{file}.cs", $"public static class {file} {{ {member} }}\n");
+        }, BannedGodot.Select(b => b.File + ".cs").ToArray());
 
         yield return new("G3 membre de contrat sans export", "RG1003", Native,
             src => Write(src, $"{Contract}/RgPreuve.cs", "namespace RacingGame.Host;\n\npublic interface IRgPreuve { void RgSansExport(); }\n"), "RgSansExport");

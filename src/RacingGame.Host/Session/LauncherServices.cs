@@ -5,7 +5,18 @@ internal sealed class LauncherServices : ILauncherServices
 {
     public string UserDataRoot() => HostPaths.UserDataRoot();
 
-    public string? ResolveContentRoot(string? explicitRoot) => HostPaths.ResolveContentRoot(explicitRoot);
+    public string? ResolveContentRoot(string? explicitRoot) =>
+        HostPaths.ResolveContentRoot(explicitRoot) is { } root && Directory.Exists(root) ? root : null;
+
+    private static string SettingsPath => Path.Combine(HostPaths.UserDataRoot(), "launcher", "launcher-settings.json");
+
+    public string? ReadLauncherSettings() => File.Exists(SettingsPath) ? File.ReadAllText(SettingsPath) : null;
+
+    public void WriteLauncherSettings(string text)
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(SettingsPath)!);
+        File.WriteAllText(SettingsPath, text);
+    }
 
     public string? FindRepositoryRoot(string startDirectory) => EngineLaunch.FindRepositoryRoot(startDirectory);
 

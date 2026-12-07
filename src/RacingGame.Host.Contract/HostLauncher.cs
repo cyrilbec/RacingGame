@@ -137,8 +137,13 @@ public interface ILauncherServices
 {
     /// <summary>Dossier racine des données utilisateur (un sous-dossier par moteur).</summary>
     string UserDataRoot();
-    /// <summary>Dossier de contenu : <paramref name="explicitRoot"/>, sinon la variable d'environnement, sinon le contenu livré ou celui du dépôt ; null si introuvable.</summary>
+    /// <summary>Dossier de contenu : <paramref name="explicitRoot"/>, sinon la variable d'environnement, sinon le contenu livré ou celui du dépôt ; null si introuvable ou si le dossier n'existe pas.</summary>
     string? ResolveContentRoot(string? explicitRoot);
+    /// <summary>Texte des réglages propres au launcher (sous <see cref="UserDataRoot"/>) ; null s'ils n'ont jamais été écrits.</summary>
+    /// <exception cref="IOException">Fichier illisible.</exception>
+    string? ReadLauncherSettings();
+    /// <exception cref="IOException">Écriture impossible.</exception>
+    void WriteLauncherSettings(string text);
     /// <summary>Remonte jusqu'au dossier qui contient <c>RacingGame.sln</c> ; null hors dépôt.</summary>
     string? FindRepositoryRoot(string startDirectory);
     /// <summary>Éditeur Unreal installé ; null si absent.</summary>

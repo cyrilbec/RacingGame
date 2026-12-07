@@ -25,6 +25,8 @@ Lu par les prompts 09 à 15. Un garde-fou = une erreur de build (code de diagnos
 | G6 | Unreal n'inclut que `rg_*.h` du dossier `include/` généré ou suivi, ne lit aucun fichier de `content/` ; `switch` sur une énumération du contrat sans `default` et C4061/C4062 en erreur | étape préalable de `tools/unreal/build.ps1` (`tools/unreal/check-boundary.ps1`) ; en-tête forcé du module | code de sortie ≠ 0 |
 | G7 | G1-G6 actifs partout : `Directory.Build.targets` importé (aucun `ImportDirectoryBuild*`), analyseurs référencés par chaque projet de sa catégorie, aucune suppression de `RG*`/`RS0030`, dettes en baisse | scénario headless « garde-fous » | échec du scénario |
 
+G2, seule exception : le projet Godot peut appeler `NativeLibrary.SetDllImportResolver`, parce que le code généré par son SDK (`GodotPlugins.Game.generated.cs`) l'appelle ; les autres membres de `NativeLibrary` y restent interdits (`src/BannedSymbols.Godot.txt`), les autres clients gardent le type interdit (`src/BannedSymbols.NativeLibrary.txt`) et « architecture » refuse ce membre dans les sources C# écrites du client Godot.
+
 ## Dettes (`src/garde-fous-dettes.txt`)
 
 - Une ligne : `<code> <symbole ou chemin> [plan NN-slug] <raison>` ; `NN` ∈ {79, 80}. Lue en `AdditionalFiles` par l'analyseur et par la cible G1.

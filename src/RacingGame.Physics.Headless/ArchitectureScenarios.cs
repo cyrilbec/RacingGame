@@ -80,6 +80,37 @@ internal static class ArchitectureScenarios
         VerifyGearboxKind(src);
         VerifyAot(src);
         VerifySinglePauseCaller(src);
+        VerifyGodotResolverException(src);
+    }
+
+    // G2 : seule exception, NativeLibrary.SetDllImportResolver pour le projet Godot, appelé par le code que son SDK génère. Les
+    // sources écrites à la main ne l'appellent pas, et la liste Godot interdit tous les autres membres de NativeLibrary.
+    private const string ResolverException = "SetDllImportResolver";
+
+    private static void VerifyGodotResolverException(string src)
+    {
+        string godot = Path.Combine(src, "clients", "RacingGame.Client.Godot");
+        // Seuls les dossiers de sortie à la racine du projet sont ignorés : MSBuild compile un « bin » plus profond.
+        string[] hits = Directory.GetFiles(godot, "*.cs", SearchOption.AllDirectories)
+            .Select(path => Path.GetRelativePath(godot, path).Replace('\\', '/'))
+            .Where(relative => !(relative.StartsWith("bin/") || relative.StartsWith("obj/") || relative.StartsWith(".godot/")))
+            .Where(relative => File.ReadAllText(Path.Combine(godot, relative)).Contains(ResolverException, StringComparison.Ordinal))
+            .ToArray();
+        Require(hits.Length == 0, $"{ResolverException} dans les sources écrites du client Godot (réservé au code généré par le SDK) : " + string.Join(", ", hits));
+
+        const string Prefix = "M:System.Runtime.InteropServices.NativeLibrary.";
+        string[] banned = File.ReadAllLines(Path.Combine(src, "BannedSymbols.Godot.txt")).Where(l => l.Length > 0)
+            .Select(l => l.Split(';')[0]).ToArray();
+        Require(banned.All(l => l.StartsWith(Prefix, StringComparison.Ordinal)), "BannedSymbols.Godot.txt ne liste que des membres de NativeLibrary");
+        string[] listed = banned.Select(l => l[Prefix.Length..].Split('(')[0]).Order(StringComparer.Ordinal).ToArray();
+        string[] expected = typeof(System.Runtime.InteropServices.NativeLibrary)
+            .GetMethods(BindingFlags.Public | BindingFlags.Static | BindingFlags.DeclaredOnly)
+            .Select(m => m.Name).Where(name => name != ResolverException).Order(StringComparer.Ordinal).ToArray();
+        Require(listed.SequenceEqual(expected),
+            $"BannedSymbols.Godot.txt interdit [{string.Join(", ", listed)}], attendu [{string.Join(", ", expected)}]");
+        Require(File.ReadAllLines(Path.Combine(src, "BannedSymbols.NativeLibrary.txt"))
+                .Any(l => l.StartsWith("T:System.Runtime.InteropServices.NativeLibrary;", StringComparison.Ordinal)),
+            "BannedSymbols.NativeLibrary.txt n'interdit plus le type NativeLibrary aux autres clients");
     }
 
     // pause : RealtimePhysicsLoop.SetPaused has one caller (the host's PauseArbiter); the loop and its own tests are excluded.

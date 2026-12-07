@@ -32,8 +32,8 @@ public sealed class LauncherModel : IDisposable
         _settings.Save();
         EngineLaunchSettings launch = _settings.For(engine);
         ILauncherServices services = LauncherHost.Services;
-        string? content = string.IsNullOrEmpty(launch.ContentDirectory) ? services.ResolveContentRoot(null) : launch.ContentDirectory;
-        if (content is null || !Directory.Exists(content))
+        string? content = services.ResolveContentRoot(launch.ContentDirectory);
+        if (content is null)
         {
             OpenError = "Contenu du jeu introuvable.";
             return;
