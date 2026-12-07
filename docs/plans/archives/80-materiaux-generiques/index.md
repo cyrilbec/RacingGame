@@ -39,6 +39,7 @@ Objectif : remplacer les 18 clés de matériaux propres à Godot par un vocabula
 - Prompt 06 : écarts avec Godot : drapeaux non subdivisés, pas de bande de bord de piste sur les multicouches ; rendu non vu, à juger en jeu.
 - Prompt 07 : garde-fou du vocabulaire (`check-boundary.ps1 -DossierUnreal`, `HeaderGenerator --check-vocab`, `HANDLERS` vérifié à l'import) ; plus aucune dette admise (`garde-fous-dettes.txt` supprimé) ; pont `Roles`/`Values` réduit à `road`, `soilLook`, `hiddenNodes`, `multilayer`, `vegetation.haut`.
 - Prompt 07 : le contrôle « natif : rôles, valeurs et vocabulaire » vérifie l'objet `look` du JSON natif sur les 5 circuits (9a15b98e) ; banc à passer au prompt 08 (`RacingGame.Host` modifié).
+- Prompt 08 : suite 522 sans échec, banc 10/10 sans AVERT, build Unreal et `verify-quick -HeadlessOnly` réussis, documentation alignée ; essais en jeu dans `artifacts/campagne/clients/essai-final.md`.
 
 ## Prompts
 
@@ -49,4 +50,4 @@ Objectif : remplacer les 18 clés de matériaux propres à Godot par un vocabula
 - [Prompt 05 — Unreal : calques de surface](prompt-05.md) — Fait — dépend de 04 — essai en jeu
 - [Prompt 06 — Unreal : sol herbeux, eau, jets, vent](prompt-06.md) — Fait — dépend de 05 — essai en jeu
 - [Prompt 07 — Garde-fou du vocabulaire, dettes supprimées](prompt-07.md) — Fait — dépend de 03, 06
-- [Prompt 08 — Finalisation](prompt-08.md) — À faire — dépend de 07
+- [Prompt 08 — Finalisation](prompt-08.md) — Fait — dépend de 07
