@@ -7,7 +7,7 @@ namespace RacingGame.Client.Godot.Assembly;
 /// <summary>Réglages graphiques fins (plan 82) : valeurs lues une fois par `ClientHost.Services.Render.RenderSetting`, `Auto` = préréglage inchangé.</summary>
 internal static class RenderSettingsApply
 {
-    private static readonly int[] Cache = Enumerable.Repeat(int.MinValue, Enum.GetValues<HostRenderSetting>().Length).ToArray();
+    private static readonly int[] Cache = Enumerable.Repeat(int.MinValue, (int)Enum.GetValues<HostRenderSetting>().Max() + 1).ToArray();
 
     /// <summary>Valeur du réglage, ou `HostRenderSettingValues.Auto`.</summary>
     internal static int Value(HostRenderSetting setting)
