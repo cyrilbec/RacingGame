@@ -8,6 +8,11 @@
 			"Name": "RacingGame",
 			"Type": "Runtime",
 			"LoadingPhase": "Default"
+		},
+		{
+			"Name": "RacingGameEditor",
+			"Type": "Editor",
+			"LoadingPhase": "Default"
 		}
 	],
 	"Plugins": [
@@ -15,6 +20,7 @@
 		{ "Name": "EditorScriptingUtilities", "Enabled": true },
 		{ "Name": "Interchange", "Enabled": true },
 		{ "Name": "ProceduralMeshComponent", "Enabled": true },
+		{ "Name": "Niagara", "Enabled": true },
 		{ "Name": "DLSS", "Enabled": true, "Optional": true },
 		{ "Name": "StreamlineCore", "Enabled": true, "Optional": true },
 		{ "Name": "StreamlineDLSSG", "Enabled": true, "Optional": true },
