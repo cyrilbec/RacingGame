@@ -44,6 +44,8 @@ Objectif : Godot et Unreal reçoivent les mêmes résultats calculés par l'hôt
 - Prompt 09 : `OverlayReady` écrit au `Tick` ; essai Unreal : `./tools/unreal/prepare.ps1 -Force` obligatoire, sinon pas d'herbe sur les cartes déjà importées.
 - Prompt 10 : 0 dette, 56 exports (API 19, option `simulated_controls`) ; les clients nomment un dossier de contenu (`IContentSource` au launcher, `OpenDiskContent` retiré) ; œil et pivot en repère moteur dans `VehicleInfo`.
 - Prompt 10 : liaisons FMOD dans `RacingGame.Audio.Fmod/Bindings/`, hors règle des 500 lignes comme code tiers (accord de l'utilisateur) ; `verify_*.gd` non exécutés.
+- Prompt 11 : diff relu sans correction (contrat relu sur son premier tiers seulement) ; banc 10/10, ni `FAIL` ni `AVERT`.
+- Prompt 11 : au prompt 12, réparer `tools/godot/verify_stage_replay.gd` (lit `ReplayController.StepCount`, supprimé) sans l'affaiblir, et les commentaires périmés de `rg_host.h` / `RacingHostApi.h`.
 
 ## Prompts
 
@@ -57,5 +59,5 @@ Objectif : Godot et Unreal reçoivent les mêmes résultats calculés par l'hôt
 - [Prompt 08 — Lot C : mesures sur le modèle](prompt-08.md) — Fait — dépend de 07
 - [Prompt 09 — Lot D : météo, sillage, bas-côtés, herbe](prompt-09.md) — Fait — dépend de 08
 - [Prompt 10 — Fin de IPresentationServices](prompt-10.md) — Fait — dépend de 09
-- [Prompt 11 — Revue du diff](prompt-11.md) — À faire — dépend de 10 — exclusif machine (banc)
+- [Prompt 11 — Revue du diff](prompt-11.md) — Fait — dépend de 10 — exclusif machine (banc)
 - [Prompt 12 — Finalisation](prompt-12.md) — À faire — dépend de 11
