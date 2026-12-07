@@ -201,12 +201,11 @@ internal static partial class FrontiereClientScenarios
 
     private static void VerifyWeatherLook(Gaps gaps, GameHost host)
     {
-        // Base de la session (BaseSetup), reprise pour recalculer l'aspect attendu de la fixture.
-        WeatherBaseCommand dry = new(1.5f, .8f, 1f, .5f, new Vector4(.3f, .4f, .5f, 1f), new Vector4(.6f, .6f, .7f, 1f));
-        WeatherLookView look = HostWeatherLook.Compute(in dry, .5f, .7f, 1f);
-        gaps.Near("aspect (0.5, 0.7, 1) : soleil", look.SunEnergy, .9, 5e-4);
-        gaps.Near("aspect (0.5, 0.7, 1) : ambiante", look.AmbientEnergy, .752, 5e-4);
-        gaps.Near("aspect (0.5, 0.7, 1) : fond", look.BackgroundEnergy, .775, 5e-4);
+        WeatherLookView look = HostWeatherLook.Compute(.5f, .7f, 1f);
+        gaps.Near("aspect (0.5, 0.7, 1) : soleil", look.SunFactor, .6, 5e-4);
+        gaps.Near("aspect (0.5, 0.7, 1) : ambiante", look.AmbientEnergyFactor, .94, 5e-4);
+        gaps.Near("aspect (0.5, 0.7, 1) : fond", look.BackgroundFactor, .775, 5e-4);
+        gaps.Near("aspect (0.5, 0.7, 1) : poids de la couleur ambiante", look.AmbientColorWeight, .275, 5e-4);
         gaps.Near("aspect (0.5, 0.7, 1) : densité du brouillard", look.FogDensity, .0013086, 1e-6);
         WaterFixture? water = host.PublishWaterFixture();
         if (water is null)
@@ -214,12 +213,12 @@ internal static partial class FrontiereClientScenarios
             gaps.Add(false, "PublishWaterFixture : aucun état d'eau sous la pluie");
             return;
         }
-        WeatherLookView expected = HostWeatherLook.Compute(in dry, Math.Clamp((water.CloudCover01 - .2f) / .8f, 0f, 1f),
+        WeatherLookView expected = HostWeatherLook.Compute(Math.Clamp((water.CloudCover01 - .2f) / .8f, 0f, 1f),
             Math.Clamp(water.Intensity / 100f, 0f, 1f), Math.Clamp(water.OffRoadDepthMeters / .001f, 0f, 1f));
         WeatherLookView actual = water.Look;
-        gaps.Near("WaterFixture.Look.SunEnergy", actual.SunEnergy, expected.SunEnergy);
-        gaps.Near("WaterFixture.Look.AmbientEnergy", actual.AmbientEnergy, expected.AmbientEnergy);
-        gaps.Near("WaterFixture.Look.BackgroundEnergy", actual.BackgroundEnergy, expected.BackgroundEnergy);
+        gaps.Near("WaterFixture.Look.SunFactor", actual.SunFactor, expected.SunFactor);
+        gaps.Near("WaterFixture.Look.AmbientEnergyFactor", actual.AmbientEnergyFactor, expected.AmbientEnergyFactor);
+        gaps.Near("WaterFixture.Look.BackgroundFactor", actual.BackgroundFactor, expected.BackgroundFactor);
         gaps.Near("WaterFixture.Look.FogDensity", actual.FogDensity, expected.FogDensity, 1e-6);
     }
 

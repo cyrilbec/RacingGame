@@ -14,6 +14,18 @@ internal static class FrontiereConstantesScenarios
     private static readonly string[] OldGodot = ["WindowSeconds", "MaxSampleAgeSeconds", "AttitudeGain", "NoticeSeconds", "BiasBarSeconds"];
     private static readonly string[] OldUnreal = ["FfbWindowSeconds", "FfbMaxSampleAgeSeconds", "HubAttitudeGain", "NoticeSeconds", "Gt3BiasBarSeconds", "FfbSampleCapacity"];
 
+    /// <summary>Constantes météo qu'Unreal ne lit pas encore (lues par « aucune exception sans plan ») ; le prompt nommé retire l'entrée.</summary>
+    internal static readonly Dictionary<string, string> UnrealDerogation = new()
+    {
+        ["CloudAmbientColorR"] = "plan 84, prompt 04 : météo appliquée par Unreal",
+        ["CloudAmbientColorG"] = "plan 84, prompt 04 : météo appliquée par Unreal",
+        ["CloudAmbientColorB"] = "plan 84, prompt 04 : météo appliquée par Unreal",
+        ["CloudFogColorR"] = "plan 84, prompt 04 : météo appliquée par Unreal",
+        ["CloudFogColorG"] = "plan 84, prompt 04 : météo appliquée par Unreal",
+        ["CloudFogColorB"] = "plan 84, prompt 04 : météo appliquée par Unreal",
+        ["CloudSkyAffect"] = "plan 84, prompt 04 : Unreal n'a pas d'équivalent de la part du ciel dans le brouillard (contrat-meteo-telemetrie.md)",
+    };
+
     private static string Macro(string name) => "RG_" + Regex.Replace(name, "(?<=[a-z0-9])(?=[A-Z])", "_").ToUpperInvariant();
 
     private static string ReadAll(string root, params string[] extensions)
@@ -40,12 +52,14 @@ internal static class FrontiereConstantesScenarios
         string unrealRoot = Path.Combine(Path.GetDirectoryName(GameHostScenarios.FindClientRoot())!, "src", "clients", "RacingGame.Client.Unreal");
         string unreal = ReadAll(Path.Combine(unrealRoot, "Source"), ".cpp", ".h") + ReadAll(Path.Combine(Path.GetDirectoryName(GameHostScenarios.FindClientRoot())!, "tools", "unreal"), ".py");
         FieldInfo[] fields = typeof(PresentationConstants).GetFields(BindingFlags.Public | BindingFlags.Static).Where(f => f.IsLiteral).ToArray();
-        Require(fields.Length == 17, $"{fields.Length} constantes de PresentationConstants (attendu 17)");
+        Require(fields.Length == 24, $"{fields.Length} constantes de PresentationConstants (attendu 24)");
         List<string> missing = [];
         foreach (FieldInfo f in fields)
         {
             if (!godot.Contains("PresentationConstants." + f.Name, StringComparison.Ordinal)) missing.Add($"Godot ne lit pas PresentationConstants.{f.Name}");
-            if (!HasWord(unreal, Macro(f.Name))) missing.Add($"Unreal ne lit pas {Macro(f.Name)}");
+            bool unrealReads = HasWord(unreal, Macro(f.Name));
+            if (!unrealReads && !UnrealDerogation.ContainsKey(f.Name)) missing.Add($"Unreal ne lit pas {Macro(f.Name)}");
+            if (unrealReads && UnrealDerogation.ContainsKey(f.Name)) missing.Add($"dérogation périmée : Unreal lit {Macro(f.Name)}");
         }
         foreach (string old in OldGodot) if (HasWord(godot, old)) missing.Add($"ancien nom Godot présent : {old}");
         foreach (string old in OldUnreal) if (HasWord(unreal, old)) missing.Add($"ancien nom Unreal présent : {old}");

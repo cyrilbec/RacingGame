@@ -31,17 +31,6 @@ internal static unsafe partial class Exports
 {
     private const int TextCapacity = 512;
 
-    [UnmanagedCallersOnly(EntryPoint = "rg_host_set_telemetry_visible", CallConvs = [typeof(CallConvCdecl)])]
-    internal static int SetTelemetryVisible(nint handle, int visible)
-    {
-        try
-        {
-            Resolve(handle).Host.Commands.SetTelemetryVisible(visible != 0);
-            return ExportErrors.Ok;
-        }
-        catch (Exception e) { return ExportErrors.Fail(e); }
-    }
-
     [UnmanagedCallersOnly(EntryPoint = "rg_host_free_camera_dragging", CallConvs = [typeof(CallConvCdecl)])]
     internal static int FreeCameraDragging(nint handle)
     {
@@ -84,20 +73,6 @@ internal static unsafe partial class Exports
             NativeHost host = Resolve(handle);
             if (!Enum.IsDefined((ReplayCommandKind)kind)) return ExportErrors.Fail(ExportErrors.Argument, $"kind {kind} inconnu.");
             host.Host.Commands.Replay(new ReplayCommand((ReplayCommandKind)kind, value));
-            return ExportErrors.Ok;
-        }
-        catch (Exception e) { return ExportErrors.Fail(e); }
-    }
-
-    [UnmanagedCallersOnly(EntryPoint = "rg_host_set_weather_base", CallConvs = [typeof(CallConvCdecl)])]
-    internal static int SetWeatherBase(nint handle, float* energies, float* ambientColor, float* fogColor)
-    {
-        try
-        {
-            NativeHost host = Resolve(handle);
-            if (energies == null || ambientColor == null || fogColor == null) return ExportErrors.Fail(ExportErrors.Argument, "valeurs nulles.");
-            host.Host.SetWeatherBase(new WeatherBaseCommand(energies[0], energies[1], energies[2], energies[3],
-                *(Vector4*)ambientColor, *(Vector4*)fogColor));
             return ExportErrors.Ok;
         }
         catch (Exception e) { return ExportErrors.Fail(e); }

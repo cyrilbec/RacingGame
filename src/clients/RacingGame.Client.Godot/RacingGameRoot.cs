@@ -166,7 +166,6 @@ public partial class RacingGameRoot : Node3D
                 AddChild(_overlay);
             }
         }
-        host.SetWeatherBase(look.Dry);
         AddChild(look);
         _weatherLook = look;
         _rain = new RainParticles();
@@ -291,7 +290,7 @@ public partial class RacingGameRoot : Node3D
         }
         if (_ffbPanel is { } ffbPanel)
         {
-            host.Commands.SetTelemetryVisible(ffbPanel.HubVisible);
+            ffbPanel.ShowPanel(_view.Version != 0 && _view.TelemetryPanelVisible != 0);
             if (_view.Version != 0) ffbPanel.PresentTelemetry(in _view, host.Buffers);
         }
         if (_roadState is { } roadState)
@@ -409,10 +408,7 @@ public partial class RacingGameRoot : Node3D
             case HostEventKind.Cockpit: OnCockpitMessage(e.Text.Text()); break;
             case HostEventKind.SimulationFault: _hud?.ShowFault(e.Text.Text(), _view.Health.FaultTick); break;
             case HostEventKind.Action:
-                switch ((HostAction)e.Action)
-                {
-                    case HostAction.ToggleTelemetryPanel: _ffbPanel?.ToggleHub(); break;
-                }
+                // Le panneau de télémétrie suit FrameView.TelemetryPanelVisible : l'événement ne sert pas à l'affichage.
                 break;
         }
     }

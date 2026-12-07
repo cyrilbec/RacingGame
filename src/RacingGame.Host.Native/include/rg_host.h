@@ -163,6 +163,13 @@ _Static_assert(sizeof(rg_session_info) == 216, "rg_session_info");
 #define RG_FLAG_WAVE_RIPPLE_SPEED        16.0  /* drapeau : vitesse des plis (rad/s) */
 #define RG_FLAG_WAVE_RIPPLE_WAVELENGTH_METERS 0.8 /* drapeau : longueur d'onde des plis (m) */
 #define RG_FLAG_WAVE_REFERENCE_LENGTH_METERS 1.5  /* drapeau : longueur de reference des ondes (m) */
+#define RG_CLOUD_AMBIENT_COLOR_R         0.62  /* meteo : couleur ambiante lineaire vers laquelle tirent les nuages (poids ambient_color_weight) */
+#define RG_CLOUD_AMBIENT_COLOR_G         0.69
+#define RG_CLOUD_AMBIENT_COLOR_B         0.78
+#define RG_CLOUD_FOG_COLOR_R             0.50  /* meteo : couleur lineaire du brouillard nuageux (poids cloud_weight) */
+#define RG_CLOUD_FOG_COLOR_G             0.53
+#define RG_CLOUD_FOG_COLOR_B             0.57
+#define RG_CLOUD_SKY_AFFECT              0.9   /* meteo : part du ciel dans le brouillard sous nuages (poids cloud_weight) */
 
 #define RG_ROAD_TEXTURE_RUBBER 0  /* RGB8 : gomme R, billes G, debris B ; stations repliees par blocs de 16 384 au plus */
 #define RG_ROAD_TEXTURE_WATER  1   /* R8 : octet v, profondeur h = 0,005 * (v / 255)^2 m */
@@ -581,15 +588,12 @@ RG_API int32_t rg_host_particle_spawns(rg_host* h, rg_particle_spawn* dst, int32
 /* Apparences par kind (RG_PARTICLE_KIND_COUNT lignes au plus), constantes pendant une session ; renvoie le nombre ecrit. */
 RG_API int32_t rg_host_particle_looks(rg_host* h, rg_particle_look* dst, int32_t capacity);
 
-/* API 19 : commandes du client (camera, rejeu, telemetrie, meteo de base). Vecteurs et positions en repere du moteur. */
-RG_API int32_t rg_host_set_telemetry_visible(rg_host* h, int32_t visible);   /* HUD de telemetrie FFB affiche : l'hote remplit son tampon */
+/* API 19 : commandes du client (camera, rejeu). Vecteurs et positions en repere du moteur. */
 RG_API int32_t rg_host_free_camera_dragging(rg_host* h);   /* 1 pendant un glisser de la camera libre (capturer la souris), 0 sinon */
 /* Entrees de vol continues (gardees pour l'image suivante quand op = 0) ou operation ponctuelle (op = FreeCameraOp, 1 a 14 ; a, b). */
 RG_API int32_t rg_host_set_free_camera(rg_host* h, int32_t fly, const float fly_axes[3], int32_t fast, int32_t slow, int32_t op, float a, float b);
 RG_API int32_t rg_host_set_viewer(rg_host* h, const float position[3], const float forward[3], const float up[3]);   /* camera affichee : ecouteur audio */
 RG_API int32_t rg_host_replay_command(rg_host* h, int32_t kind, float value);   /* 0 pause, 1 plus vite, 2 moins vite, 3 vitesse d'indice value, 4 redemarrer */
-/* Aspect sec de la scene : energies = soleil, ambiance, fond, influence du ciel ; couleurs RGBA. */
-RG_API int32_t rg_host_set_weather_base(rg_host* h, const float energies[4], const float ambient_color[4], const float fog_color[4]);
 
 /* API 19 : verification (scripts), hors image. */
 typedef void (*rg_rubber_profile)(float offset_m, float* rubber, float* marbles, float* debris, void* user);

@@ -1455,14 +1455,6 @@
    "raison": "[diag] vérification des essuie-glaces hors boucle"
   },
   {
-   "chemin": "export.rg_host_set_telemetry_visible",
-   "raison": "[materiel] affiche la télémétrie du retour de force"
-  },
-  {
-   "chemin": "export.rg_host_set_weather_base",
-   "raison": "[modele] aspect sec lu sur la scène propre au moteur"
-  },
-  {
    "chemin": "export.rg_host_set_rain_override",
    "raison": "[diag] pluie imposée par une vérification"
   },

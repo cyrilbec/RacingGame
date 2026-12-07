@@ -32,6 +32,10 @@ public static class PresentationConstants
     /// <summary>Ondes du drapeau (<see cref="TracksideBehaviorKind.FlagWave"/>), données pour un drapeau de <c>FlagWaveReferenceLengthMeters</c> et proportionnelles à sa longueur : battement et plis (amplitude m, vitesse rad/s, longueur d'onde m).</summary>
     public const double FlagWaveFlapMeters = 0.25, FlagWaveFlapSpeed = 7.0, FlagWaveFlapWavelengthMeters = 3.0,
         FlagWaveRippleMeters = 0.08, FlagWaveRippleSpeed = 16.0, FlagWaveRippleWavelengthMeters = 0.8, FlagWaveReferenceLengthMeters = 1.5;
+    // Météo (contrat-meteo-telemetrie.md) : couleurs linéaires vers lesquelles les nuages tirent l'ambiance et le brouillard, part du ciel.
+    public const double CloudAmbientColorR = 0.62, CloudAmbientColorG = 0.69, CloudAmbientColorB = 0.78;
+    public const double CloudFogColorR = 0.50, CloudFogColorG = 0.53, CloudFogColorB = 0.57;
+    public const double CloudSkyAffect = 0.9;
 }
 
 /// <summary>Tailles des tampons publiés (mêmes valeurs que les tampons de l'hôte).</summary>
