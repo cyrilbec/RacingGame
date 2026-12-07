@@ -762,7 +762,7 @@ def main():
                                            mesh_asset_folder(f"/Game/Imported/Stages/{args.stage}"), scene)
     # Après les sols (les surcharges priment sur les maîtres), avant la carte (Nanite).
     look = look_import.StageLook(scene, mesh_asset_folder(f"/Game/Imported/Stages/{args.stage}"), load_gltf(glb),
-                                 os.path.splitext(os.path.basename(glb))[0])
+                                 os.path.splitext(os.path.basename(glb))[0], glb, world_matrices, apply)
     look.materials()
     trees = None
     if scene["plants"] or scene["replacedMaterials"]:

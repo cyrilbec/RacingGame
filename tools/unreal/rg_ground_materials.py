@@ -58,14 +58,45 @@ def vector4(m, name, value, y):
     return append
 
 
-def wet(m, color, rough, w, y):
-    """Appel de MF_RgWetGround ; renvoie le nœud (sorties CouleurHumide et RugositeHumide)."""
+def function_call(m, name, inputs, y):
+    """Appel de la fonction de matériau name ; inputs : (entrée, expression, sortie)."""
     call = rg.add(m, unreal.MaterialExpressionMaterialFunctionCall, -300, y)
-    call.set_editor_property("material_function", unreal.load_asset(f"{rg.DOSSIER}/MF_RgWetGround"))
-    rg.connect(color, "", call, "Couleur")
-    rg.connect(rough, "", call, "Rugosite")
-    rg.connect(w, "", call, "W")
+    call.set_editor_property("material_function", unreal.load_asset(f"{rg.DOSSIER}/{name}"))
+    for entree, expression, sortie in inputs:
+        rg.connect(expression, sortie, call, entree)
     return call
+
+
+def wet(m, color, rough, w, y, color_out=""):
+    """Appel de MF_RgWetGround ; renvoie le nœud (sorties CouleurHumide et RugositeHumide)."""
+    return function_call(m, "MF_RgWetGround", [("Couleur", color, color_out), ("Rugosite", rough, ""), ("W", w, "")], y)
+
+
+def layer_active(m, y, condition=None):
+    """Actif d'un calque (plan 80) : qualité RenderQuality de MPC_RgWeather au moins égale à MinQuality, et condition (0 ou 1) du maître."""
+    quality = rg.add(m, unreal.MaterialExpressionCollectionParameter, -1700, y)
+    quality.set_editor_property("collection", unreal.load_asset(f"{rg.DOSSIER}/MPC_RgWeather"))
+    quality.set_editor_property("parameter_name", "RenderQuality")
+    inputs = [("Quality", quality, ""), ("MinQuality", scalar(m, "MinQuality", 0.0, y + 100), "")]
+    code = "return step(MinQuality - 0.5, Quality)"
+    if condition is not None:
+        inputs.append(("C", condition, ""))
+        code += " * C"
+    return rg.custom(m, code + ";", FLOAT1, inputs, x=-900, y=y)
+
+
+def two_components(m, source, y):
+    node = rg.add(m, unreal.MaterialExpressionComponentMask, -1300, y)
+    for canal in "rgba":
+        node.set_editor_property(canal, canal in "rg")
+    rg.connect(source, "", node, "")
+    return node
+
+
+def world_position(m, y):
+    node = rg.add(m, unreal.MaterialExpressionWorldPosition, -1700, y)
+    node.set_editor_property("world_position_shader_offset", unreal.WorldPositionIncludedOffsets.WPT_EXCLUDE_ALL_SHADER_OFFSETS)
+    return node
 
 
 def offroad_wetness(m, y):
@@ -179,7 +210,14 @@ def build_multilayer(m):
     rough = rg.custom(m, "return Base - FresnelC * pow(1.0 - saturate(dot(normalize(N), V)), FresnelExp);", FLOAT1,
                       [("Base", scalar(m, "RoughnessBase", 0.9, 1000), ""), ("FresnelC", scalar(m, "FresnelC", 0.0, 1100), ""),
                        ("FresnelExp", scalar(m, "FresnelExp", 6.0, 1200), ""), ("N", normal_ws, ""), ("V", view, "")], x=-900, y=300)
-    humide = wet(m, albedo, rough, w, 0)
+    # Calque SlabTint (surfaces en dur seulement, comme Godot) ; teinte 0 : sans effet.
+    paved = rg.custom(m, "return (UseBase > 0.5 && ReplaceBase < 0.5) ? 1.0 : 0.0;", FLOAT1,
+                      [("UseBase", use_base, ""), ("ReplaceBase", replace_base, "")], x=-1300, y=1900)
+    slab = function_call(m, "MF_RgSlabTint", [("Couleur", albedo, ""), ("UV", uv, ""),
+                                              ("Cellules", two_components(m, vector3(m, "SlabCells", (0, 0, 0, 0), 2000), 2000), ""),
+                                              ("Teinte", scalar(m, "SlabTint", 0.0, 2100), ""),
+                                              ("Actif", layer_active(m, 2200, paved), "")], -300)
+    humide = wet(m, slab, rough, w, 0, color_out="Couleur")
     # Même F0 que Godot (0,16 s²) : spéculaire Unreal (F0 = 0,08 s) = 2 s².
     specular = rg.custom(m, "float s = min(1.0, Level + 0.12 * W); return 2.0 * s * s;", FLOAT1,
                          [("Level", scalar(m, "SpecularLevel", 0.3, 1300), ""), ("W", w, "")], x=-300, y=400)
@@ -336,8 +374,15 @@ def build_ground_simple(m):
     rut_window = vector4(m, "GroundRutWindow", (0, 0, 0, 0.04), 2400)
     verge_tex = field_texture(m, "GroundVergeTex", 2700)
     verge_window = vector4(m, "GroundVergeWindow", (0, 0, 0, 5.0), 2800)
-    position = rg.add(m, unreal.MaterialExpressionWorldPosition, -1700, 2600)
-    position.set_editor_property("world_position_shader_offset", unreal.WorldPositionIncludedOffsets.WPT_EXCLUDE_ALL_SHADER_OFFSETS)
+    position = world_position(m, 2600)
+
+    # Calque SoilDetail (relief, cailloux, texture projetée en monde) avant les champs ; SoilDetail 0 : couleur et rugosité du glTF.
+    soil = function_call(m, "MF_RgSoilDetail", [
+        ("Couleur", color, ""), ("Rugosite", rough, ""), ("Position", position, ""),
+        ("Grain", texture_object(m, "SoilTexture", BLANC, 3100), ""), ("Teinte", vector3(m, "BaseColor", (1, 1, 1, 1), 3200), ""),
+        ("Tuile", scalar(m, "SoilTile", 0.5, 3300), ""), ("Relief", scalar(m, "SoilRelief", 0.03, 3400), ""),
+        ("Cailloux", scalar(m, "SoilPebble", 0.012, 3500), ""), ("TintScale", scalar(m, "SoilTintScale", 1.0, 3600), ""),
+        ("Actif", layer_active(m, 3700, scalar(m, "SoilDetail", 0.0, 3900)), "")], 3100)
 
     # Sol : (couleur, poids de terre à nu ou remuée) ; herbe couchée plus claire et jaunie, terre brune granuleuse, sol remué plus sombre.
     fields = rg.custom(m, FIELD_NOISE_HLSL + """float2 world = float2(P.y, -P.x) * 0.01;
@@ -360,7 +405,7 @@ if (RW.z > 0.0)
 float disturbed = saturate(-rut * 25.0);
 col = lerp(col, col * float3(0.736, 0.704, 0.678), disturbed);
 return float4(col, max(max(bare * 0.92, disturbed), vergeSoil * 0.8));""", FLOAT4,
-                     [("C", color, ""), ("P", position, ""), ("G", grass_tex, ""), ("GW", grass_window, ""), ("R", rut_tex, ""),
+                     [("C", soil, "Couleur"), ("P", position, ""), ("G", grass_tex, ""), ("GW", grass_window, ""), ("R", rut_tex, ""),
                       ("RW", rut_window, ""), ("Wet", wetness, ""), ("V", verge_tex, ""), ("VW", verge_window, "")], x=-300, y=2000)
     rgb = rg.add(m, unreal.MaterialExpressionComponentMask, -100, 2000)
     for canal, valeur in (("r", True), ("g", True), ("b", True), ("a", False)):
@@ -370,7 +415,7 @@ return float4(col, max(max(bare * 0.92, disturbed), vergeSoil * 0.8));""", FLOAT
     for canal, valeur in (("r", False), ("g", False), ("b", False), ("a", True)):
         weight.set_editor_property(canal, valeur)
     rg.connect(fields, "", weight, "")
-    scuffed = rg.custom(m, "return lerp(R, 0.95, saturate(K));", FLOAT1, [("R", rough, ""), ("K", weight, "")], x=-300, y=2300)
+    scuffed = rg.custom(m, "return lerp(R, 0.95, saturate(K));", FLOAT1, [("R", soil, "Rugosite"), ("K", weight, "")], x=-300, y=2300)
 
     # Ornières : pente de la hauteur (différences centrées au pas d'un texel) en perturbation de la normale, repère tangent.
     slope = rg.custom(m, """float2 world = float2(P.y, -P.x) * 0.01;
@@ -392,7 +437,10 @@ return float3(rz / (2.0 * er), -rx / (2.0 * er), 0.0);""", FLOAT3,
     tangent = rg.add(m, unreal.MaterialExpressionTransform, -100, 2500)
     tangent.set_editor_property("transform_source_type", unreal.MaterialVectorCoordTransformSource.TRANSFORMSOURCE_WORLD)
     tangent.set_editor_property("transform_type", unreal.MaterialVectorCoordTransform.TRANSFORM_TANGENT)
-    rg.connect(slope, "", tangent, "")
+    slopes = rg.add(m, unreal.MaterialExpressionAdd, -200, 2500)
+    rg.connect(slope, "", slopes, "A")
+    rg.connect(soil, "Pente", slopes, "B")
+    rg.connect(slopes, "", tangent, "")
     normal = rg.custom(m, "return normalize(N + float3(D.xy, 0.0));", FLOAT3, [("N", normal_nodes[0], ""), ("D", tangent, "")], x=100, y=2500)
     rg.connect_property(normal, "", unreal.MaterialProperty.MP_NORMAL)
 
@@ -400,6 +448,33 @@ return float3(rz / (2.0 * er), -rx / (2.0 * er), 0.0);""", FLOAT3,
     rg.connect_property(humide, "CouleurHumide", unreal.MaterialProperty.MP_BASE_COLOR)
     rg.connect_property(humide, "RugositeHumide", unreal.MaterialProperty.MP_ROUGHNESS)
     rg.connect_property(scalar(m, "Specular", 0.5, 500), "", unreal.MaterialProperty.MP_SPECULAR)
+
+
+def build_surface_layers(m):
+    """Surface opaque du glTF sous les calques RoadTone, WallBlocks et Streaks (plan 80) ; paramètres par défaut : calques sans effet."""
+    sample, _, color = imported_inputs(m)
+    metal_rough = sample("MetallicRoughnessTexture", BLANC, 0)
+    position = world_position(m, 600)
+    normal_ws = rg.add(m, unreal.MaterialExpressionVertexNormalWS, -1700, 700)
+    actif = layer_active(m, 800)
+    tone = function_call(m, "MF_RgRoadTone", [
+        ("Couleur", color, ""), ("Rugosite", scalar(m, "RoughnessFactor", 1.0, 100), ""),
+        ("Albedo", scalar(m, "RoadAlbedo", 1.0, 1000), ""), ("Plancher", scalar(m, "RoadRoughness", 0.0, 1100), ""), ("Actif", actif, "")], 0)
+    rough = rg.custom(m, "return T * F;", FLOAT1, [("T", metal_rough, "G"), ("F", tone, "Rugosite")], x=-100, y=100)
+    wall = function_call(m, "MF_RgWallBlocks", [
+        ("Couleur", tone, "Couleur"), ("Rugosite", rough, ""), ("Position", position, ""), ("Normale", normal_ws, ""),
+        ("AlbedoMax", scalar(m, "WallAlbedoMax", 0.0, 1200), ""), ("Joint", scalar(m, "WallJointSpacing", 0.0, 1300), ""),
+        ("Haut", scalar(m, "WallTop", 1.05, 1400), ""), ("Usure", scalar(m, "WallWear", 0.0, 1500), ""),
+        ("Sol", field_texture(m, "WallGroundTex", 1600), ""), ("SolFenetre", vector4(m, "WallGroundRect", (0, 0, 0, 0), 1700), ""),
+        ("SolAltitude", vector4(m, "WallGroundAltitude", (0, 0, 0, 0), 1800), ""), ("Actif", actif, "")], 400)
+    streaks = function_call(m, "MF_RgStreaks", [
+        ("Couleur", wall, "Couleur"), ("Position", position, ""), ("Normale", normal_ws, ""),
+        ("Force", scalar(m, "StreakStrength", 0.0, 1900), ""), ("Actif", actif, "")], 800)
+    metallic = rg.custom(m, "return T * F;", FLOAT1, [("T", metal_rough, "B"), ("F", scalar(m, "MetallicFactor", 0.0, 200), "")], x=-100, y=200)
+    rg.connect_property(streaks, "Couleur", unreal.MaterialProperty.MP_BASE_COLOR)
+    rg.connect_property(wall, "Rugosite", unreal.MaterialProperty.MP_ROUGHNESS)
+    rg.connect_property(metallic, "", unreal.MaterialProperty.MP_METALLIC)
+    rg.connect_property(scalar(m, "Specular", 0.5, 300), "", unreal.MaterialProperty.MP_SPECULAR)
 
 
 def vertex_occlusion(m, color):
@@ -554,9 +629,15 @@ def build_foliage(m):
 
 
 MAITRES = (
-    ("M_RgMultilayer", build_multilayer, ("Mask", "LayerR", "LayerG", "LayerB", "LayerA", "BaseTex", "DetailNormal", "LayerEnabled", "LayerTile")),
+    ("M_RgMultilayer", build_multilayer, ("Mask", "LayerR", "LayerG", "LayerB", "LayerA", "BaseTex", "DetailNormal", "LayerEnabled", "LayerTile",
+                                          "SlabCells", "SlabTint", "MinQuality")),
     ("M_RgGroundSimple", build_ground_simple, ("BaseColorTexture", "NormalTexture", "BaseColor", "UvScaleOffset", "RoughnessFactor",
-                                              "GroundGrassTex", "GroundGrassWindow", "GroundRutTex", "GroundRutWindow", "GroundVergeTex", "GroundVergeWindow")),
+                                              "GroundGrassTex", "GroundGrassWindow", "GroundRutTex", "GroundRutWindow", "GroundVergeTex", "GroundVergeWindow",
+                                              "SoilTexture", "SoilDetail", "SoilTile", "SoilRelief", "SoilPebble", "SoilTintScale", "MinQuality")),
+    ("M_RgSurfaceLayers", build_surface_layers, ("BaseColorTexture", "NormalTexture", "MetallicRoughnessTexture", "BaseColor", "UvScaleOffset",
+                                                "RoughnessFactor", "MetallicFactor", "Specular", "StreakStrength", "WallAlbedoMax",
+                                                "WallJointSpacing", "WallTop", "WallWear", "WallGroundTex", "WallGroundRect",
+                                                "WallGroundAltitude", "RoadAlbedo", "RoadRoughness", "MinQuality")),
     ("M_RgFoliage", build_foliage, ("BaseColorTexture", "NormalTexture", "BaseColor", "UvScaleOffset", "BacklightScale", "VertexAO", "TreeHeight")),
     ("M_RgBark", build_bark, ("BaseColorTexture", "NormalTexture", "BaseColor", "UvScaleOffset", "VertexAO", "TreeHeight")),
 )

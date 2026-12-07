@@ -30,16 +30,8 @@ def nom_asset(name):
 # « frontière : Unreal lit la description de scène » (UnrealNotRead). Clé : section et nom JSON ; valeur : raison.
 NON_APPLIQUES = {
     ("roles", "water"): "eau de ville (shader UrbanWater de Godot) : pas de matériau d'eau Unreal",
-    ("roles", "walls"): "murs béton (shader TrackSurface de Godot) : pas d'équivalent Unreal",
-    ("roles", "streaks"): "coulures du shader de famille de Godot : pas d'équivalent Unreal",
     ("roles", "flagNodes"): "drapeaux animés par le shader de Godot : pas d'animation de tissu Unreal",
     ("values", "grass"): "style, teinte et luminance de l'herbe de Godot : le matériau d'herbe Unreal lit les couches glTF",
-    ("values", "soilOverrides"): "relief et cailloux du shader de sol de Godot : pas de paramètre équivalent",
-    ("values", "walls"): "réglages du shader des murs de Godot",
-    ("values", "streakStrength"): "coulures du shader de famille de Godot",
-    ("values", "familiesMinQuality"): "préréglage de qualité propre à Godot",
-    ("values", "roadLook"): "la route Unreal garde le matériau glTF sous le calque de route : pas de facteur d'albédo ni de rugosité minimale",
-    ("values", "slabs"): "teinte par dalle du multicouche de Godot",
     ("values", "fountainJets"): "jets de fontaine : particules de Godot",
 }
 

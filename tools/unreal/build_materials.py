@@ -8,6 +8,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import rg_car_materials as car  # noqa: E402
 import rg_grass as grass  # noqa: E402
 import rg_ground_materials as ground  # noqa: E402
+import rg_layer_materials as layers  # noqa: E402
 import rg_materials as rg  # noqa: E402
 import rg_particles as particles  # noqa: E402
 import rg_ribbon_materials as ribbons  # noqa: E402
@@ -261,26 +262,18 @@ def verify_wind():
     return all(n in noms for n, _ in VENT_PARAMETRES) and all(n in vecteurs for n in SOUFFLE_VECTEURS)
 
 
-def type_entree(nom):
-    """Type d'entrée de fonction (unreal.FunctionInputType) : le nom exact des valeurs varie selon la version du moteur."""
-    for candidat in (nom, nom.replace("FUNCTION_INPUT", "FUNCTIONINPUT")):
-        if hasattr(unreal.FunctionInputType, candidat):
-            return getattr(unreal.FunctionInputType, candidat)
-    raise RuntimeError(f"FunctionInputType : aucune valeur {nom}")
-
-
 def build_wet_ground():
     """MF_RgWetGround(Couleur, Rugosite, W) : portage de WetGround.gdshaderinc (l.3-6) et de la rugosité d'AcMultilayer.gdshader (l.111)."""
     fn = rg.create_function("MF_RgWetGround")
     couleur = rg.add(fn, unreal.MaterialExpressionFunctionInput, -900, -200)
     couleur.set_editor_property("input_name", "Couleur")
-    couleur.set_editor_property("input_type", type_entree("FUNCTION_INPUT_VECTOR3"))
+    couleur.set_editor_property("input_type", rg.function_input_type("FUNCTION_INPUT_VECTOR3"))
     rugosite = rg.add(fn, unreal.MaterialExpressionFunctionInput, -900, 100)
     rugosite.set_editor_property("input_name", "Rugosite")
-    rugosite.set_editor_property("input_type", type_entree("FUNCTION_INPUT_SCALAR"))
+    rugosite.set_editor_property("input_type", rg.function_input_type("FUNCTION_INPUT_SCALAR"))
     w = rg.add(fn, unreal.MaterialExpressionFunctionInput, -900, 400)
     w.set_editor_property("input_name", "W")
-    w.set_editor_property("input_type", type_entree("FUNCTION_INPUT_SCALAR"))
+    w.set_editor_property("input_type", rg.function_input_type("FUNCTION_INPUT_SCALAR"))
     # Couleur : luminance, mélange vers la couleur saturée (1 + 0,25 w), puis assombrissement (1 - 0,5 w), comme WetGround.gdshaderinc.
     couleur_humide = rg.custom(fn, """float luma = dot(Couleur, float3(0.299, 0.587, 0.114));
 return max(lerp(float3(luma, luma, luma), Couleur, 1.0 + 0.25 * W), float3(0.0, 0.0, 0.0)) * (1.0 - 0.5 * W);""",
@@ -427,6 +420,7 @@ ok = (build_weather() and verify_weather() and build_wind() and verify_wind() an
       and build_road_color() and build_road_surface() and build_road_normal() and verify_road()
       and build_skid() and verify_skid()
       and car.build_all()
+      and layers.build_all()
       and ground.build_all()
       and grass.build_all()
       and particles.build_all()

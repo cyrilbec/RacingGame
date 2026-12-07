@@ -1,7 +1,8 @@
 """Vocabulaire générique de la description de spéciale (clé look de rg_scene.describe_stage, plan 80) appliqué à l'import Unreal.
 
 Un gestionnaire par valeur d'énumération ou par champ : HANDLERS. Sémantique reprise de Godot : le mode opaque ne vise que les
-matériaux mélangés ; un spéculaire nul annule aussi le métal ; ombres et détail complet valent pour le maillage entier.
+matériaux mélangés ; un spéculaire nul annule aussi le métal ; ombres et détail complet valent pour le maillage entier ; un calque
+de surface ne vise que les matériaux que Godot passe au shader qui le porte (les autres sont journalisés « ignores »).
 Journal : RG_IMPORT applied <Enum>.<Valeur> <nombre> (matériaux, acteurs, maillages ou lumières), pour chaque valeur du contenu.
 """
 import unreal
@@ -9,8 +10,14 @@ import unreal
 import rg_ground_import as ground
 import rg_scene
 import rg_vocab
+import rg_wall_ground
 
 MEL = unreal.MaterialEditingLibrary
+
+# Familles de surface que Godot passe à TrackSurface (les autres gardent le matériau du glTF ou ont leur propre shader).
+DETAILED_FAMILIES = ("beton", "metal", "pneus", "tole", "toile", "crepi")
+SOIL_SPECULAR = 0.18   # SoilGround.gdshader : SPECULAR 0,3, même F0 en spéculaire Unreal (2 s²)
+ROAD_SPECULAR = 0.5    # RoadSurface.gdshader : SPECULAR 0,5
 
 FULL_DETAIL_CULL_CM = 20000.0   # Godot : maillages à détail complet dessinés jusqu'à 200 m
 
@@ -95,6 +102,65 @@ def anisotropic(instance, material, textures):
     return bool(textures)
 
 
+# --- calques de surface : (StageLook, instance, nom glTF, entrée layers) -> True si posé ---
+
+def parent_name(instance):
+    parent = instance.get_editor_property("parent")
+    return parent.get_name() if parent is not None else ""
+
+
+def layer_streaks(look, instance, name, layer):
+    if look.families.get(name) not in DETAILED_FAMILIES or not look.surface(instance, name):
+        return False
+    ground.set_scalar(instance, "StreakStrength", layer["strength"] or 0.0)
+    return True
+
+
+def layer_wall_blocks(look, instance, name, layer):
+    if look.families.get(name) != "beton" or not look.surface(instance, name):
+        return False
+    for parameter, key in (("WallAlbedoMax", "albedoMax"), ("WallJointSpacing", "jointSpacing"), ("WallTop", "top"), ("WallWear", "wear")):
+        ground.set_scalar(instance, parameter, layer[key])
+    wall_ground = look.wall_ground()
+    if wall_ground is not None:
+        texture, rect, altitude = wall_ground
+        ground.set_texture(instance, "WallGroundTex", texture)
+        ground.set_vector(instance, "WallGroundRect", rect)
+        ground.set_vector(instance, "WallGroundAltitude", altitude)
+    return True
+
+
+def layer_slab_tint(look, instance, name, layer):
+    if parent_name(instance) != "M_RgMultilayer" or not layer["tint"] or MEL.get_material_instance_scalar_parameter_value(instance, "ReplaceBase") > 0.5:
+        return False
+    ground.set_scalar(instance, "SlabTint", layer["tint"])
+    ground.set_vector(instance, "SlabCells", [layer["cells"][0], layer["cells"][1], 0.0, 0.0])
+    return True
+
+
+def layer_soil_detail(look, instance, name, layer):
+    ref = look.gltf.get(name, {}).get("pbrMetallicRoughness", {}).get("baseColorTexture")
+    texture = ground.texture_gltf(look.doc, look.textures, look.stem, ref) if ref else None
+    if name not in look.soils or parent_name(instance) != "M_RgGroundSimple" or texture is None:
+        return False
+    ground.set_texture(instance, "SoilTexture", texture)
+    ground.set_scalar(instance, "SoilDetail", 1.0)
+    ground.set_scalar(instance, "Specular", SOIL_SPECULAR)
+    for parameter, key in (("SoilTile", "tile"), ("SoilRelief", "relief"), ("SoilPebble", "pebble"), ("SoilTintScale", "tintScale")):
+        if layer[key] is not None:   # absent : défaut du maître, celui de Godot
+            ground.set_scalar(instance, parameter, layer[key])
+    return True
+
+
+def layer_road_tone(look, instance, name, layer):
+    if name not in look.roads or not look.surface(instance, name):
+        return False
+    ground.set_scalar(instance, "Specular", ROAD_SPECULAR)
+    ground.set_scalar(instance, "RoadAlbedo", 1.0 if layer["albedo"] is None else layer["albedo"])
+    ground.set_scalar(instance, "RoadRoughness", layer["roughness"] or 0.0)
+    return True
+
+
 # --- ombres : (composant du maillage) ---
 
 def shadows_default(component):
@@ -170,6 +236,11 @@ HANDLERS = {
     ("MaterialOverride", "SpecularFactor"): specular_factor,
     ("MaterialOverride", "DoubleSided"): double_sided,
     ("MaterialOverride", "Anisotropic"): anisotropic,
+    ("SurfaceLayerKind", "Streaks"): layer_streaks,
+    ("SurfaceLayerKind", "SlabTint"): layer_slab_tint,
+    ("SurfaceLayerKind", "WallBlocks"): layer_wall_blocks,
+    ("SurfaceLayerKind", "SoilDetail"): layer_soil_detail,
+    ("SurfaceLayerKind", "RoadTone"): layer_road_tone,
     ("ShadowMode", "Default"): shadows_default,
     ("ShadowMode", "TwoSided"): shadows_two_sided,
     ("ShadowMode", "Off"): shadows_off,
@@ -184,13 +255,24 @@ HANDLERS = {
 
 
 class StageLook:
-    """Application du vocabulaire à une spéciale importée. root : dossier d'assets du GLB ; doc : GLB lu."""
+    """Application du vocabulaire à une spéciale importée. root : dossier d'assets du GLB ; doc : GLB lu ;
+    world_matrices et apply : transformations des nœuds glTF (import_content.py), pour l'altitude de chaussée des murs."""
 
-    def __init__(self, scene, root, doc, stem):
+    def __init__(self, scene, root, doc, stem, glb, world_matrices, apply):
         if "look" not in scene or "materials" not in scene["look"]:
             raise RuntimeError("description de la piste sans vocabulaire (look) : DLL de l'hôte périmée (tools/native/publish-host.ps1)")
         self.look = scene["look"]
         self.root, self.doc, self.stem = root, doc, stem
+        self.glb, self.world_matrices, self.apply = glb, world_matrices, apply
+        self.gltf = {m.get("name"): m for m in doc.get("materials", [])}
+        self.textures = ground.textures_importees(root)
+        self.families = scene["families"]
+        self.soils = set(scene["soilMaterials"]) | set(scene["roles"]["soilLook"])
+        self.roads = rg_scene.road_names(scene) | set(scene["roles"]["road"])
+        self.axis_roads = rg_scene.road_names(scene, ("road",)) | set(scene["roles"]["road"])
+        self.grounds = set(rg_scene.multilayer_entries(scene)) | self.soils | set(scene["grassMaterials"])
+        self.surfaces = set()
+        self._wall_ground = False
         self.counts = {}
         self.missing = []
         self.shadows = {ground.nom_asset(name): entry["shadows"] for entry in self.look["materials"] if entry["shadows"]
@@ -221,15 +303,64 @@ class StageLook:
         MEL.update_material_instance(instance)
         unreal.EditorAssetLibrary.save_loaded_asset(instance)
 
-    def material_textures(self, textures, material):
+    def material_textures(self, material):
         pbr = material.get("pbrMetallicRoughness", {})
         refs = (pbr.get("baseColorTexture"), pbr.get("metallicRoughnessTexture"), material.get("normalTexture"))
-        return [t for t in (ground.texture_gltf(self.doc, textures, self.stem, ref) for ref in refs if ref) if t is not None]
+        return [t for t in (ground.texture_gltf(self.doc, self.textures, self.stem, ref) for ref in refs if ref) if t is not None]
+
+    def surface(self, instance, name):
+        """Matériau opaque hors sols : re-parenté une fois sur M_RgSurfaceLayers avec les valeurs du glTF. False : non éligible."""
+        material = self.gltf.get(name, {})
+        if name in self.grounds or material.get("alphaMode", "OPAQUE") != "OPAQUE":
+            return False
+        if name in self.surfaces:
+            return True
+        master = unreal.EditorAssetLibrary.load_asset(f"{ground.MAITRES}/M_RgSurfaceLayers")
+        if master is None:
+            self.missing.append("maitre:M_RgSurfaceLayers")
+            return False
+        fill = ground.fill_imported(instance, material, self.doc, self.textures, self.stem, "sol", self.missing, name)
+        ground.reparent(instance, master, material.get("doubleSided", False))
+        fill()
+        ground.set_scalar(instance, "MetallicFactor", material.get("pbrMetallicRoughness", {}).get("metallicFactor", 1.0))
+        self.surfaces.add(name)
+        return True
+
+    def wall_ground(self):
+        """Texture d'altitude de la chaussée, construite au premier mur (None sans chaussée)."""
+        if self._wall_ground is False:
+            self._wall_ground = rg_wall_ground.build(self.glb, self.doc, self.axis_roads, f"{self.root}/RgWallGround", self.stem,
+                                                     self.world_matrices, self.apply)
+            if self._wall_ground is None:
+                self.missing.append("altitude-chaussee")
+        return self._wall_ground
+
+    def layers(self):
+        """Calques de surface, puis leur qualité minimale (un seul scalaire par matériau : la dernière entrée prime)."""
+        ignored = []
+        for layer in self.look["layers"]:
+            key = ("SurfaceLayerKind", layer["kind"])
+            quality = ("HostRenderQuality", layer["minQuality"])
+            self.count(*key, 0)
+            self.count(*quality, 0)
+            for name in layer["match"]:
+                instance = self.instance(name)
+                if instance is None:
+                    continue
+                if not HANDLERS[key](self, instance, name, layer):
+                    ignored.append(f"{layer['kind']}:{name}")
+                    continue
+                self.count(*key)
+                if HANDLERS[quality](instance):
+                    self.count(*quality)
+                self.save(instance)
+        if ignored:
+            log(f"description look.layers ignores={','.join(ignored)}")
 
     def materials(self):
-        """Après le re-parentage des sols et avant la carte : le mode de mélange décide de Nanite."""
-        gltf = {m.get("name"): m for m in self.doc.get("materials", [])}
-        textures = ground.textures_importees(self.root)
+        """Après le re-parentage des sols et avant la carte : le mode de mélange décide de Nanite. Les calques d'abord :
+        leur re-parentage efface les paramètres, les réglages materials viennent ensuite."""
+        self.layers()
         fields = (("alphaCutoff", "AlphaCutoff"), ("roughnessFactor", "RoughnessFactor"), ("specularFactor", "SpecularFactor"),
                   ("doubleSided", "DoubleSided"), ("anisotropic", "Anisotropic"))
         for entry in self.look["materials"]:
@@ -243,20 +374,12 @@ class StageLook:
                 if instance is None:
                     continue
                 for enum, value, parameter in wanted:
-                    material = gltf.get(name, {})
+                    material = self.gltf.get(name, {})
                     if value == "Anisotropic":
-                        parameter = self.material_textures(textures, material) if parameter else []
+                        parameter = self.material_textures(material) if parameter else []
                     if HANDLERS[(enum, value)](instance, material, parameter):
                         self.count(enum, value)
                 self.save(instance)
-        for layer in self.look["layers"]:
-            key = ("HostRenderQuality", layer["minQuality"])
-            self.count(*key, 0)
-            for name in layer["match"]:
-                instance = self.instance(name)
-                if instance is not None and HANDLERS[key](instance):
-                    self.count(*key)
-                    self.save(instance)
 
     def vegetation(self, models):
         """models : {clé : (maillage, extras, écart)} des arbres 3D importés."""
