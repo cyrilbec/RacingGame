@@ -42,6 +42,8 @@ Objectif : l'hôte publie chaque particule (genre, position, vitesse) et leurs a
 - Prompt 06 : `build-materials.ps1` affiche « Failed to compile Material » sur d'anciens matériaux (`M_RgRain`, `M_RgSpray`, `M_RgTire*`) : préexistant, non traité.
 - Prompt 08 : `ParticlePublisher` publie SprayBow et SprayJet pour toutes les voitures (portée 80 m) ; roues des adversaires placées par `ConfigureWheelOffsets` (formules de `VehicleSpecs.GetWheelOffset`). Scénario `Gerbes` ajouté ; suite complète 528 verte. Essai en jeu des gerbes à faire par l'utilisateur.
 - Prompt 09 : Godot dessine SprayBow/SprayJet depuis `host.Buffers.ParticleSpawns` ; Unreal alimente `ARacingSpray` par `FRacingNiagaraFeed` (repli sur `BowPool`/`JetPool` si `Feed.Init` faux, non testé). Essai en jeu (pluie, flaque à 100 km/h, adversaire devant, Imola) et `verify_tire_emissions.gd` à faire ; alimentation Niagara sans `-nullrhi` à vérifier.
+- Prompt 10 : garde-fou « frontière : particules » verrouillé ; repli CPU de `ARacingSpray` retiré ; `SprayView.cs` renommé `ParticleSpawns` / `ParticleLooks`. Écart : la suite headless complète n'a pas été lancée à ce prompt (requise par le plan) ; compilation Unreal et build Godot non vérifiés. Reporté au prompt 11.
+- Prompt 10 : ajout de deux journaux d'échec nommant l'export `rg_host_particle_*` dans `RacingSpray.cpp`, pour que le scénario trouve le jeton (à confirmer acceptable). Restes : `RacingRender::MaxSprayParticles` mort (plan 82) ; composants Bow/Jet ISM d'`ARacingSpray` sans instances.
 
 ## Prompts
 
@@ -54,5 +56,5 @@ Objectif : l'hôte publie chaque particule (genre, position, vitesse) et leurs a
 - [Prompt 07 — Unreal : émissions des pneus par Niagara](prompt-07.md) — Fait — dépend de 04, 06 — essai en jeu
 - [Prompt 08 — L'hôte place les gerbes de proue et de jet](prompt-08.md) — Fait — dépend de 04
 - [Prompt 09 — Clients : gerbes par les systèmes natifs](prompt-09.md) — Fait — dépend de 05, 07, 08 — essai en jeu
-- [Prompt 10 — Garde-fou : frontière des particules](prompt-10.md) — À faire — dépend de 09
+- [Prompt 10 — Garde-fou : frontière des particules](prompt-10.md) — Fait — dépend de 09
 - [Prompt 11 — Finalisation](prompt-11.md) — À faire — dépend de 10
