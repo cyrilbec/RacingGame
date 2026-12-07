@@ -36,6 +36,8 @@ Objectif : Godot et Unreal reçoivent les mêmes résultats calculés par l'hôt
 - Prompt 05 : aucune action de rétroviseur ajoutée : `SetMirrorNamed` ne servait qu'aux scripts de vérification, le réglage reste sur la page Partie.
 - Prompt 06 : filet et peluche publiés (`DriverPublisher`), `SettleSoftParts` rempli, port Unreal des pièces souples supprimé ; des volumes de contact inchangés ne recréent plus le pendule ; 26 dettes retirées.
 - Prompt 06 : au lot 07, retirer `WindscreenRain` laissera Godot sans lecteur de `Dynamics.Motion.SpecificForce` et `IsValid` : les lire dans le relevé de diagnostic (`FfbTelemetryHud`), comme Unreal (`RacingViewReadout`).
+- Prompt 07 : eau, voyants et répétitions tenus par l'hôte (`GameHost.Rehearsals.cs`) ; Godot envoie `SetWindscreen` ; voyants ajoutés à Unreal ; 28 dettes retirées.
+- Prompt 07 : force spécifique, vitesse de caisse et gerbe du pare-brise lues par Godot dans `FfbTelemetryHud` seulement ; `verify_*.gd` des voyants, essuie-glaces et pluie non exécutés.
 
 ## Prompts
 
@@ -45,7 +47,7 @@ Objectif : Godot et Unreal reçoivent les mêmes résultats calculés par l'hôt
 - [Prompt 04 — Godot sans menu](prompt-04.md) — Fait — dépend de 03 — vague 1, parallélisable avec 05
 - [Prompt 05 — Rejeu choisi par le launcher, rétroviseurs par action](prompt-05.md) — Fait — dépend de 03 — vague 1, parallélisable avec 04
 - [Prompt 06 — Lot A : porte-clés, pilote, filet](prompt-06.md) — Fait — dépend de 04, 05
-- [Prompt 07 — Lot B : pare-brise, voyants, répétitions](prompt-07.md) — À faire — dépend de 06
+- [Prompt 07 — Lot B : pare-brise, voyants, répétitions](prompt-07.md) — Fait — dépend de 06
 - [Prompt 08 — Lot C : mesures sur le modèle](prompt-08.md) — À faire — dépend de 07
 - [Prompt 09 — Lot D : météo, sillage, bas-côtés, herbe](prompt-09.md) — À faire — dépend de 08
 - [Prompt 10 — Fin de IPresentationServices](prompt-10.md) — À faire — dépend de 09
