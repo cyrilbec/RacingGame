@@ -25,11 +25,11 @@ Objectif : circuits plus crédibles sous Unreal (matériaux scannés Poly Haven,
 
 ## Acquis
 
-- Aucun prompt fait pour l'instant.
+- Prompt 01 : S6 positive, API Poly Haven utilisable sans identifiant (cartes et résolutions dans `contrat-sondes.md`) ; S5 négative : noms `r.Nanite.Tessellation`, `r.Nanite.DicingRate`, `Material.displacement_scaling`, mais aucun déplacement visible en capture (cause non établie, à rejouer au prompt 05).
 
 ## Prompts
 
-- [Prompt 01 — Sondes : tessellation et Poly Haven](prompt-01.md) — À faire — exclusif fenêtre
+- [Prompt 01 — Sondes : tessellation et Poly Haven](prompt-01.md) — Fait — exclusif fenêtre
 - [Prompt 02 — Socle : déclaration des réglages](prompt-02.md) — À faire — dépend de 01
 - [Prompt 03 — Ressources Poly Haven](prompt-03.md) — À faire — dépend de 01 — parallélisable
 - [Prompt 04 — Unreal : matériaux scannés du sol](prompt-04.md) — À faire — dépend de 02, 03 — essai en jeu
