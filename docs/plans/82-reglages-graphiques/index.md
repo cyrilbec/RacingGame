@@ -30,6 +30,8 @@ Objectif : régler finement dans le launcher (page « Graphismes ») l'affichage
 - Prompt 02 : le scénario clients vérifie que `rg_frame_view.h` définit chaque `RG_HOST_RENDER_SETTING_*` et `RG_HOST_RENDER_EFFECT_*` à son rang ; il n'exige aucun `case` Godot ou Unreal pour les rangs 6, 19, 20 et 22 (`AppliedByHost`).
 - Prompt 04 : `RenderSettingsApply` (`Value`, `Percent`, `LandingResolution`, `SoftFade`) lit `Services.Render.RenderSetting` une fois ; `Auto` ne change rien ; `ParticleCollision` = 0 ne crée pas le champ de hauteur `SoilLanding`.
 - Prompt 04 : `ParticleSoftFade` et `ParticleCollision` sont lus à la création des émetteurs (pas de changement à chaud).
+- Prompt 06 : `EffectsPublisher.ConfigureDensity(%)` divise la masse par particule (pneus et gerbes) ; `ParticlePublisher.ConfigureSprayRange(m)` ; `ParticleLooks.Fill(span, capacité%, éclairage)`.
+- Prompt 06 : scénario `ParticuleScenarios.Reglages` (« rendu : particules réglées par l'hôte ») vert ; banc non lancé (à faire avant la fin).
 
 ## Prompts
 
@@ -38,5 +40,5 @@ Objectif : régler finement dans le launcher (page « Graphismes ») l'affichage
 - [Prompt 03 — Catalogue par moteur et page « Graphismes » du launcher](prompt-03.md) — À faire — dépend de 02
 - [Prompt 04 — Godot applique les réglages fins](prompt-04.md) — Fait — dépend de 02 — vague 1, parallélisable avec 05 — essai en jeu
 - [Prompt 05 — Unreal applique les réglages fins](prompt-05.md) — À faire — dépend de 02 — vague 1, parallélisable avec 04 — essai en jeu
-- [Prompt 06 — L'hôte applique les réglages de particules](prompt-06.md) — À faire — dépend de 02 — essai en jeu
+- [Prompt 06 — L'hôte applique les réglages de particules](prompt-06.md) — Fait — dépend de 02 — essai en jeu
 - [Prompt 07 — Finalisation](prompt-07.md) — À faire — dépend de 03, 04, 05, 06
