@@ -29,6 +29,7 @@ Objectif : chaque règle de présentation codée une fois, dans le cœur : grill
 - Prompt 04 : le client Godot ne code plus de nom de fichier de contenu ; la scène du modèle vient de `VehicleSceneInfo.ModelScene` (valeur vide = erreur explicite). Le contrôle « client Godot sans fichier de contenu » vérifie 97 fichiers C#, 19 noms interdits, 2 entrées admises.
 - Prompt 05 : `contrat-constantes.md` rempli : 6 constantes « règle », 1 « déjà au contrat » (capacité FFB 1200, `RG_*` à créer dans `rg_host.h`), 2 écarts non tranchés (notice HUD : Godot 1,5 s / Unreal 2,0 s ; gouttes du pare-brise : Godot 4096 / préréglage Unreal).
 - Prompt 06 : `PresentationConstants` (6 `double`) au contrat ; `rg_host.h` porte les 6 `RG_*` et `RG_FFB_TELEMETRY_CAPACITY` (1200). « frontière : constantes de présentation » reste rouge jusqu'au prompt 07 (24 écarts attendus). Les deux littéraux 0,3 s (fondu de notice) restent à remplacer au prompt 07.
+- Prompt 07 : Godot lit `PresentationConstants` (5 règles, littéraux 0,3 s remplacés) ; Unreal lit les `RG_*` de `rg_host.h` ; capacité FFB 1200 via `RG_FFB_TELEMETRY_CAPACITY`. Valeurs inchangées ; écarts non touchés. « constantes de présentation » vert (6 lues par les deux clients, 11 anciens noms absents).
 
 ## Prompts
 
@@ -38,5 +39,5 @@ Objectif : chaque règle de présentation codée une fois, dans le cœur : grill
 - [Prompt 04 — Godot sous le contrôle « aucun fichier de contenu »](prompt-04.md) — Fait — dépend de 02
 - [Prompt 05 — Inventaire des constantes de règle recopiées](prompt-05.md) — Fait
 - [Prompt 06 — Constantes de présentation au contrat et contrôle](prompt-06.md) — Fait — dépend de 05
-- [Prompt 07 — Les deux clients lisent les constantes du contrat](prompt-07.md) — À faire — dépend de 06
+- [Prompt 07 — Les deux clients lisent les constantes du contrat](prompt-07.md) — Fait — dépend de 06
 - [Prompt 08 — Finalisation](prompt-08.md) — À faire — dépend de 03, 04, 07
