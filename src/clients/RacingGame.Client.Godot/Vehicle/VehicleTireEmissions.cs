@@ -55,7 +55,7 @@ internal sealed partial class VehicleTireEmissions : IVehicleVisualExtension
                 BillboardMode = BaseMaterial3D.BillboardModeEnum.Particles,
                 BillboardKeepScale = true,
                 VertexColorUseAsAlbedo = true,
-                ProximityFadeEnabled = true,
+                ProximityFadeEnabled = Assembly.RenderSettingsApply.SoftFade,
                 ProximityFadeDistance = 0.4f,
                 TextureFilter = BaseMaterial3D.TextureFilterEnum.LinearWithMipmaps
             }
@@ -71,7 +71,7 @@ internal sealed partial class VehicleTireEmissions : IVehicleVisualExtension
                 BillboardMode = BaseMaterial3D.BillboardModeEnum.Particles,
                 BillboardKeepScale = true,
                 VertexColorUseAsAlbedo = true,
-                ProximityFadeEnabled = true,
+                ProximityFadeEnabled = Assembly.RenderSettingsApply.SoftFade,
                 ProximityFadeDistance = 0.5f,
                 DiffuseMode = BaseMaterial3D.DiffuseModeEnum.LambertWrap,
                 BacklightEnabled = true,
@@ -122,14 +122,14 @@ internal sealed partial class VehicleTireEmissions : IVehicleVisualExtension
         wheel.Sheets = AddEmitter(steering, "TireSheets", _sheetMesh, ParticleKind.Sheet, out wheel.SheetProcess);
         wheel.Clods = AddEmitter(steering, "TireClods", _clodMesh, ParticleKind.Clod, out wheel.ClodProcess);
         AttachGrass(wheel, steering);
-        if (_landing is null)
+        if (_landing is null && Assembly.RenderSettingsApply.LandingResolution is { } landingResolution)
         {
             _landing = new GpuParticlesCollisionHeightField3D
             {
                 Name = "SoilLanding",
                 TopLevel = true,
                 Size = new Vector3(24f, 8f, 24f),
-                Resolution = GpuParticlesCollisionHeightField3D.ResolutionEnum.Resolution512,
+                Resolution = landingResolution,
                 UpdateMode = GpuParticlesCollisionHeightField3D.UpdateModeEnum.Always,
                 CullMask = StageMaterials.GroundLayer
             };

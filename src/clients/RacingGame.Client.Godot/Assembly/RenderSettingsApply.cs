@@ -1,0 +1,113 @@
+using System.Text;
+using Godot;
+using RacingGame.Host;
+
+namespace RacingGame.Client.Godot.Assembly;
+
+/// <summary>Réglages graphiques fins (plan 82) : valeurs lues une fois par `ClientHost.Services.Render.RenderSetting`, `Auto` = préréglage inchangé.</summary>
+internal static class RenderSettingsApply
+{
+    private static readonly int[] Cache = Enumerable.Repeat(int.MinValue, Enum.GetValues<HostRenderSetting>().Length).ToArray();
+
+    /// <summary>Valeur du réglage, ou `HostRenderSettingValues.Auto`.</summary>
+    internal static int Value(HostRenderSetting setting)
+    {
+        int index = (int)setting;
+        if ((uint)index >= Cache.Length) return HostRenderSettingValues.Auto;
+        if (Cache[index] == int.MinValue)
+        {
+            int v = ClientHost.Services.Render.RenderSetting(setting);
+            Cache[index] = v < 0 ? HostRenderSettingValues.Auto : v;
+        }
+        return Cache[index];
+    }
+
+    /// <summary>Valeur en pour cent : `v`, ou 100 si `Auto`.</summary>
+    internal static int Percent(HostRenderSetting setting)
+    {
+        int v = Value(setting);
+        return v == HostRenderSettingValues.Auto ? 100 : v;
+    }
+
+    /// <summary>Résolution du champ de hauteur d'atterrissage des grains : null = aucun (collision coupée), préréglage = 512.</summary>
+    internal static GpuParticlesCollisionHeightField3D.ResolutionEnum? LandingResolution => Value(HostRenderSetting.ParticleCollision) switch
+    {
+        0 => null,
+        1 => GpuParticlesCollisionHeightField3D.ResolutionEnum.Resolution256,
+        _ => GpuParticlesCollisionHeightField3D.ResolutionEnum.Resolution512
+    };
+
+    /// <summary>Fondu de proximité des matériaux de particules : actif sauf si le réglage le coupe (`Auto` = actif).</summary>
+    internal static bool SoftFade => Value(HostRenderSetting.ParticleSoftFade) != 0;
+
+    private static T Pick<T>(int v, T[] table) => table[Math.Clamp(v, 0, table.Length - 1)];
+
+    internal static void Apply(Viewport viewport, WeatherLook look)
+    {
+        global::Godot.Environment env = look.Environment;
+        StringBuilder log = new("RG_RENDER_SETTINGS");
+        foreach (HostRenderSetting setting in Enum.GetValues<HostRenderSetting>())
+        {
+            int v = Value(setting);
+            bool auto = v == HostRenderSettingValues.Auto;
+            switch (setting)
+            {
+                case HostRenderSetting.ResolutionScale:
+                    if (!auto) viewport.Scaling3DScale = v / 100f;
+                    break;
+                case HostRenderSetting.ShadowQuality:
+                    if (auto) break;
+                    RenderingServer.DirectionalShadowAtlasSetSize(Pick(v, [2048, 4096, 8192, 8192]), false);
+                    RenderingServer.DirectionalSoftShadowFilterSetQuality(Pick(v, [
+                        RenderingServer.ShadowQuality.SoftVeryLow, RenderingServer.ShadowQuality.SoftLow,
+                        RenderingServer.ShadowQuality.SoftMedium, RenderingServer.ShadowQuality.SoftHigh]));
+                    break;
+                case HostRenderSetting.GlobalIllumination:
+                    if (auto) break;
+                    env.SdfgiEnabled = v > 0 && RenderQualitySettings.Has(RenderFeature.Sdfgi);
+                    if (v > 0) env.SdfgiCascades = Pick(v, [4, 4, 6, 8]);
+                    break;
+                case HostRenderSetting.ReflectionQuality:
+                    if (!auto) env.SsrMaxSteps = Pick(v, [16, 32, 64, 128]);
+                    break;
+                case HostRenderSetting.VegetationDistance:
+                case HostRenderSetting.GrassDensity:
+                    break; // lus là où la valeur sert (Percent)
+                case HostRenderSetting.ParticleCollision:
+                case HostRenderSetting.ParticleSoftFade:
+                    break; // lus à la création des émetteurs (LandingResolution, SoftFade)
+                case HostRenderSetting.FrameRateLimit:
+                    if (!auto) Engine.MaxFps = v;
+                    break;
+                case HostRenderSetting.VerticalSync:
+                    if (!auto) DisplayServer.WindowSetVsyncMode(v == 1 ? DisplayServer.VSyncMode.Enabled : DisplayServer.VSyncMode.Disabled);
+                    break;
+                case HostRenderSetting.GodotShadowDistance:
+                    if (!auto) look.Sun.DirectionalShadowMaxDistance = v;
+                    break;
+                case HostRenderSetting.GodotUpscaler:
+                    if (!auto) viewport.Scaling3DMode = Pick(v, [
+                        Viewport.Scaling3DModeEnum.Bilinear, Viewport.Scaling3DModeEnum.Fsr, Viewport.Scaling3DModeEnum.Fsr2]);
+                    break;
+                case HostRenderSetting.GodotAntiAliasing:
+                    if (auto) break;
+                    viewport.Msaa3D = Viewport.Msaa.Disabled;
+                    viewport.ScreenSpaceAA = Viewport.ScreenSpaceAAEnum.Disabled;
+                    viewport.UseTaa = false;
+                    switch (v)
+                    {
+                        case 1: viewport.ScreenSpaceAA = Viewport.ScreenSpaceAAEnum.Fxaa; break;
+                        case 2: viewport.ScreenSpaceAA = Viewport.ScreenSpaceAAEnum.Smaa; break;
+                        case 3: viewport.Msaa3D = Viewport.Msaa.Msaa2X; break;
+                        case 4: viewport.Msaa3D = Viewport.Msaa.Msaa4X; break;
+                        case 5: viewport.UseTaa = true; break;
+                    }
+                    break;
+                default:
+                    continue; // Unreal* ou appliqué par l'hôte
+            }
+            log.Append(' ').Append(setting).Append('=').Append(auto ? "auto" : v.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        }
+        GD.Print(log.ToString());
+    }
+}

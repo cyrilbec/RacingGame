@@ -44,6 +44,9 @@ public static class NativeHeaderWriter
         HashSet<Type> enumsSeen = [];
         Visit(typeof(FrameView));
         Visit(typeof(HostEvent));
+        // Absentes des structures : constantes demandées par les clients natifs.
+        Visit(typeof(HostRenderSetting));
+        Visit(typeof(HostRenderEffect));
 
         StringBuilder text = new();
         void Line(string value = "") => text.Append(value).Append('\n');

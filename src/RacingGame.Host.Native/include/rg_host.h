@@ -12,7 +12,7 @@
 
 #include "rg_frame_view.h"
 
-#define RG_API_VERSION 21
+#define RG_API_VERSION 22
 
 #define RG_EVENT_ACTION            0
 #define RG_EVENT_NOTICE            1
@@ -42,6 +42,8 @@
 
 #define RG_DISPLAY_WINDOWED        0
 #define RG_DISPLAY_FULLSCREEN      1
+
+#define RG_RENDER_AUTO           (-1)  /* reglage fin : le prereglage decide */
 
 #define RG_E_ARGUMENT (-1)
 #define RG_E_STATE    (-2)
@@ -513,6 +515,9 @@ RG_API int32_t rg_host_notify_pointer(rg_host* h, int32_t kind, float x, float y
 RG_API int32_t rg_host_render_quality(rg_host* h);   /* RG_QUALITY_*, 0 a 3 ; negatif = erreur */
 RG_API int32_t rg_host_render_effects(rg_host* h);   /* masque des effets actifs, bit = rang de HostRenderEffect (0 a 21) ; negatif = erreur */
 RG_API int32_t rg_host_display_mode(rg_host* h);     /* RG_DISPLAY_* ; negatif = erreur */
+/* Reglage graphique fin, setting = RG_HOST_RENDER_SETTING_*. Valeur >= 0, RG_RENDER_AUTO (-1) = prereglage,
+   -2 = erreur (poignee nulle, rang hors enumeration). */
+RG_API int32_t rg_host_render_setting(rg_host* h, int32_t setting);
 /* Repere de route a une station (m). center : centre de la route, repere du moteur (Unreal : cm).
    forward : direction horizontale unitaire. Station hors bornes : calee sur la premiere ou la derniere section. */
 RG_API int32_t rg_host_road_frame(rg_host* h, float station_m, rg_vec3* center, rg_vec3* forward);

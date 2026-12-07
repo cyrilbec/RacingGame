@@ -45,8 +45,12 @@ internal sealed class EffectsPublisher : IFramePublisher
     private readonly GrassDamageGrid _grass = new();
     private readonly SoilRutGrid _ruts = new();
     private readonly float[] _bowMass = new float[SprayCars * 4], _jetMass = new float[SprayCars * 4];
+    private double _massFactor = 1.0;
     private int _originTileX, _originTileZ;
     private bool _placed;
+
+    /// <summary>Densité des particules en % (réglage <c>ParticleDensity</c>) : masse par particule divisée par <c>pourcent / 100</c> ; 100 = inchangé.</summary>
+    public void ConfigureDensity(int percent) => _massFactor = percent > 0 ? 100.0 / percent : 1.0;
     private uint _grassRevision, _rutRevision;
     private bool _grassDirty, _rutDirty;
     private uint _grassCopied, _rutCopied;
@@ -143,13 +147,14 @@ internal sealed class EffectsPublisher : IFramePublisher
         bool muddy = grassy && wetness > MuddyWetness;
         // Les budgets sont lus à chaque image, contact ou non : un compteur n'accumule jamais d'écart caché.
         ref EmissionSpawnView spawn = ref fx.Spawns[index];
-        spawn.Smoke = (ushort)wheel.Smoke.Take(emission.RubberSmokeKg, RubberSmokeParticleKg);
-        spawn.Steam = (ushort)wheel.Steam.Take(emission.SteamKg, SteamParticleKg);
-        spawn.Dust = (ushort)wheel.Dust.Take(emission.SoilDustKg, !grassy ? SoilDustParticleKg : muddy ? 0.0 : GrassDustParticleKg);
-        spawn.Debris = (ushort)wheel.Grain.Take(emission.SoilDebrisKg, style.GrainKg, 160);
-        spawn.Sheets = (ushort)wheel.Sheet.Take(emission.SoilDebrisKg, grassy && !muddy ? 0.0 : style.SheetKg, 24);
-        spawn.Clods = (ushort)wheel.Clod.Take(emission.SoilDebrisKg, style.ClodKg, 24);
-        spawn.Grass = (ushort)wheel.Shred.Take(emission.SoilDebrisKg, style.ShredKg, 60);
+        double f = _massFactor;
+        spawn.Smoke = (ushort)wheel.Smoke.Take(emission.RubberSmokeKg, RubberSmokeParticleKg * f);
+        spawn.Steam = (ushort)wheel.Steam.Take(emission.SteamKg, SteamParticleKg * f);
+        spawn.Dust = (ushort)wheel.Dust.Take(emission.SoilDustKg, (!grassy ? SoilDustParticleKg : muddy ? 0.0 : GrassDustParticleKg) * f);
+        spawn.Debris = (ushort)wheel.Grain.Take(emission.SoilDebrisKg, style.GrainKg * f, 160);
+        spawn.Sheets = (ushort)wheel.Sheet.Take(emission.SoilDebrisKg, (grassy && !muddy ? 0.0 : style.SheetKg) * f, 24);
+        spawn.Clods = (ushort)wheel.Clod.Take(emission.SoilDebrisKg, style.ClodKg * f, 24);
+        spawn.Grass = (ushort)wheel.Shred.Take(emission.SoilDebrisKg, style.ShredKg * f, 60);
         ref SoilStyleView styleView = ref fx.Styles[index];
         styleView.GrainKg = (float)style.GrainKg;
         styleView.SizeMeters = style.ClodScale;
@@ -213,7 +218,7 @@ internal sealed class EffectsPublisher : IFramePublisher
             float jetRate = float.IsFinite(flow.JetKgPerS) && flow.JetKgPerS > 0f ? flow.JetKgPerS : 0f;
             _bowMass[slot] += bowRate * dt;
             _jetMass[slot] += jetRate * dt;
-            int bows = Take(ref _bowMass[slot], BowParticleKg), jets = Take(ref _jetMass[slot], JetParticleKg);
+            int bows = Take(ref _bowMass[slot], BowParticleKg * (float)_massFactor), jets = Take(ref _jetMass[slot], JetParticleKg * (float)_massFactor);
             fx.SprayBowSpawns[slot] = (ushort)bows;
             fx.SprayJetSpawns[slot] = (ushort)jets;
             total += bows + jets;

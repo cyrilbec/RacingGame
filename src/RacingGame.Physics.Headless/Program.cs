@@ -340,6 +340,7 @@ Run("options : catalogue (ids, groupes, bornes, défauts)", OptionsScenarios.Cat
 Run("options : écriture (groupes session, weather, render, simulation)", OptionsScenarios.Ecriture);
 Run("options : écriture du profil (groupes car, view, controls, ffb)", OptionsScenarios.EcritureProfil);
 Run("options : équivalence magasins (valeur relue par le magasin source)", OptionsScenarios.Equivalence);
+Run("options : réglages graphiques (magasin, préréglage, valeur périmée)", OptionsScenarios.ReglagesGraphiques);
 Run("options : application en partie (car.abs et ffb.gain sur l'hôte headless)", OptionsScenarios.EnPartie);
 Run("options : réglage au volant (FfbTune)", OptionsScenarios.ReglageVolant);
 Run("options : dossier utilisateur (variable, dossiers par moteur, CopyMissing)", OptionsScenarios.Dossier);
@@ -454,6 +455,9 @@ Run("frontière : valeurs de la description (champs égaux aux valeurs de Godot 
 Run("frontière : Unreal ne lit pas materials_look.json (tools/unreal/*.py)", FrontiereMateriauxScenarios.VerifyUnrealReads);
 Run("vocabulaire : équivalence (anciennes valeurs retrouvées dans StageLook ; imola_2024, sebring, road_atlanta, daytona, long_beach)", VocabulaireScenarios.VerifyEquivalence);
 Run("vocabulaire : deux clients (case Godot, HANDLERS Unreal, rg_vocab.py à jour)", VocabulaireScenarios.VerifyBothClients);
+Run("rendu : catalogue par moteur (groupes, render.set.*, render.fx.*, écriture de render-settings.json)", RenduReglagesScenarios.VerifyCatalog);
+Run("rendu : réglages traités par les deux clients (case Godot, case Unreal, rg_frame_view.h)", RenduReglagesScenarios.VerifyBothClients);
+Run("rendu : particules réglées par l'hôte (densité, portée des gerbes, capacité, éclairage, Auto en Haut)", ParticuleScenarios.Reglages);
 Run("frontière : scène de véhicule : données de model.tscn pour Unreal (dimensions cibles, groupe de volant, transformations des nœuds ; valeurs en dur, chaque voiture)", FrontiereSceneVehiculeScenarios.Verify);
 Run("natif : télémétrie FFB (rg_host_copy_ffb_telemetry contre HostBuffers.FfbTelemetry)", NativeHostScenarios.VerifyFfbTelemetry);
 Run("natif : particules (rg_host_particle_spawns et rg_host_particle_looks contre HostBuffers)", NativeHostScenarios.VerifyParticles);
