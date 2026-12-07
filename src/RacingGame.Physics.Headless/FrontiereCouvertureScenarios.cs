@@ -20,7 +20,6 @@ internal static class FrontiereCouvertureScenarios
 
     private static readonly Dictionary<string, string> UnrealDerogation = new()
     {
-        ["rg_host_set_viewer"] = "plan 84, prompt 04 : viewer",
         ["rg_content_describe_stage"] = "plan 84, prompt 08 : liaison des exports de vérification",
         ["rg_host_adjust_cockpit"] = "plan 84, prompt 09 : commandes testées",
         ["rg_host_adjust_seat"] = "plan 84, prompt 09 : commandes testées",

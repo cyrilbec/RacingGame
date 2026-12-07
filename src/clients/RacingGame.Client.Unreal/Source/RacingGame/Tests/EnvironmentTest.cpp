@@ -46,6 +46,16 @@ bool FRacingEnvironmentWeatherTest::RunTest(const FString& Parameters)
 		TestEqual(TEXT("Heat force"), S.Heat, 0.7f, 1e-4f);
 	}
 	{
+		FRacingWeatherState S; RacingWeather::Apply(S, W, Fx, N, N, N);
+		TestEqual(TEXT("vue absente : soleil sec"), S.SunFactor, 1.f, 1e-5f);
+		W.look.sun_factor = 0.6f; W.look.cloud_weight = 0.5f; W.look.ambient_color_weight = 0.275f;
+		RacingWeather::Apply(S, W, Fx, N, N, N);
+		TestEqual(TEXT("facteur soleil publie"), S.SunFactor, 0.6f, 1e-5f);
+		TestEqual(TEXT("poids des nuages publie"), S.CloudWeight, 0.5f, 1e-5f);
+		TestEqual(TEXT("poids de la couleur ambiante publie"), S.AmbientColorWeight, 0.275f, 1e-5f);
+		W.look = {};
+	}
+	{
 		FRacingWeatherState S; W.look.fog_density = 0.f;
 		RacingWeather::Apply(S, W, Fx, N, N, N);
 		TestEqual(TEXT("brouillard defaut"), S.FogDensity, 0.0053f, 1e-5f);
