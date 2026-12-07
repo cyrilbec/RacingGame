@@ -223,7 +223,7 @@ internal static partial class FrontiereClientScenarios
         {
             if (!seen.Add(leaf.Path)) continue;
             bool written = Leaves(typeof(FrameView)).Where(l => l.Path == leaf.Path).Any(l => sessions.Any(s => NonZero(s.Written, l)));
-            if (!written && !NotWrittenYet.ContainsKey(leaf.Path)) neverWritten.Add(leaf.Path);
+            if (!written) neverWritten.Add(leaf.Path);
         }
         Require(neverWritten.Count == 0, $"{neverWritten.Count} champ(s) jamais écrit(s) par l'hôte : {string.Join(", ", neverWritten)}");
         Console.WriteLine($"    champs consommés : {seen.Count} champs feuilles écrits, aucune exception, {sessions.Length} sessions factices");
@@ -243,7 +243,7 @@ internal static partial class FrontiereClientScenarios
             if (!seen.Add(leaf.Path)) continue;
             bool read = reader.ReadsViewField(leaf.Path);
             if (!read && !notRead.ContainsKey(leaf.Path) && !elsewhere.ContainsKey(leaf.Path)) unread.Add(leaf.Path);
-            if (read && notRead.TryGetValue(leaf.Path, out string? reason) && !reason.StartsWith(BirdPlanTag, StringComparison.Ordinal)) stale.Add(leaf.Path);
+            if (read && notRead.TryGetValue(leaf.Path, out _)) stale.Add(leaf.Path);
         }
         foreach (string key in notRead.Keys)
             if (!seen.Contains(key)) stale.Add(key + " (champ inconnu)");
@@ -254,17 +254,10 @@ internal static partial class FrontiereClientScenarios
 
     /// <summary>Tables d'exceptions, lues par « contrat d'hôte : aucune exception sans plan » (plan 77).</summary>
     internal static IEnumerable<(string Table, IReadOnlyDictionary<string, string> Entries)> ExceptionTables() =>
-        [(nameof(ReadElsewhere), ReadElsewhere), .. ClientRegistry.NotRead.Select(t => ($"NotRead[{t.Key}]", (IReadOnlyDictionary<string, string>)t.Value)), .. FrontiereCouvertureScenarios.ExceptionTables(), ("UnrealConstantes", FrontiereConstantesScenarios.UnrealDerogation), ("ConstantesAttendues", FrontiereConstantesScenarios.AwaitedByClients), (nameof(NotWrittenYet), NotWrittenYet)];
+        [(nameof(ReadElsewhere), ReadElsewhere), .. ClientRegistry.NotRead.Select(t => ($"NotRead[{t.Key}]", (IReadOnlyDictionary<string, string>)t.Value)), .. FrontiereCouvertureScenarios.ExceptionTables(), ("UnrealConstantes", FrontiereConstantesScenarios.UnrealDerogation)];
 
     // Champs lus hors du client : chemin depuis le bloc, raison. Vide (plan 72) : chaque champ de la vue est lu par le client .NET.
-    // Plan 64 : BirdCount attend ses lecteurs (prompts 07 et 08), retiré au prompt 10.
-    internal static readonly Dictionary<string, string> ReadElsewhere = new() { ["BirdCount"] = BirdPlanTag + " lu par les prompts 07 et 08" };
-
-    /// <summary>Marque des exceptions du plan 64, retirées à son prompt 10 ; tolérées périmées tant que ses branches sont parallèles.</summary>
-    internal const string BirdPlanTag = "[plan 64-oiseaux-ambiance]";
-
-    /// <summary>Champs que l'hôte n'écrit pas encore : <c>BirdCount</c> jusqu'au publieur des oiseaux (plan 64, prompt 10).</summary>
-    internal static readonly Dictionary<string, string> NotWrittenYet = new() { ["BirdCount"] = BirdPlanTag + " écrit par le publieur du prompt 10" };
+    internal static readonly Dictionary<string, string> ReadElsewhere = new();
 
     internal readonly record struct Leaf(string Path, string[] Segments, Type[] Types, int Offset, int Size);
 

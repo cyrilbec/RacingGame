@@ -54,7 +54,7 @@ internal static class FrontiereVueCommuneScenarios
         {
             string[] segments = field.Split('.');
             string leaf = segments[^1];
-            if (reason.StartsWith("[contrat]", StringComparison.Ordinal) || reason.StartsWith(FrontiereClientScenarios.BirdPlanTag, StringComparison.Ordinal)) continue;
+            if (reason.StartsWith("[contrat]", StringComparison.Ordinal)) continue;
             if (reason.StartsWith("[hôte]", StringComparison.Ordinal))
             {
                 Match cited = Regex.Match(reason, @"([\w/]+\.cs)");

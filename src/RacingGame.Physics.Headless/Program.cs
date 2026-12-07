@@ -321,6 +321,10 @@ Run("oiseaux : déterminisme (bit à bit ; Evaluate et point de vue sans effet)"
 Run("oiseaux : densité Few et pluie à 90 %", BirdScenarios.DensiteEtPluie);
 Run("oiseaux : vol plané (toujours en vol, rayon et altitude)", BirdScenarios.VolPlane);
 Run("oiseaux : allocation (20 groupes, 300 oiseaux, 32 voitures : 0 octet par Step + Evaluate)", BirdScenarios.Allocation);
+Run("oiseaux : hôte (Sebring publie, Lod selon la distance, 0 allocation par Tick)", OiseauxHoteScenarios.Hote);
+Run("oiseaux : désactivés (None et circuit sans fichier : ni file, ni publieur, tampon 0, vue identique au bit)", OiseauxHoteScenarios.Desactives);
+Run("oiseaux : rejeu (30, 60 et 144 Hz : mêmes envols aux mêmes instants)", OiseauxHoteScenarios.Rejeu);
+Run("oiseaux : vent (vent de la météo transmis à Step)", OiseauxHoteScenarios.Vent);
 Bench("oiseaux : coût par image (1 Step + 1 Evaluate, AVERT au-delà de 0,2 ms)", BirdBench.Cost);
 Run("adhérence mouillée : eau continue, freinage, virage, aquaplanage par roue, passage des roues, allocation", () => WetGripScenarios.Verify(LoadSpecs(porscheConfigPath)));
 RunTuned("pneus pluie : composés par nom, grip sous I 50 et sur le sec, aquaplanage à 1,5 mm (Porsche)", () => WetTireScenarios.Verify("Porsche", porscheConfigPath));

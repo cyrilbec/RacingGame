@@ -14,15 +14,9 @@ internal static class FrontiereCouvertureScenarios
 
     private static IReadOnlyDictionary<string, string> Derogation(string client) => client == "Unreal" ? UnrealDerogation : GodotDerogation;
 
-    private static readonly Dictionary<string, string> GodotDerogation = new()
-    {
-        ["rg_host_birds"] = FrontiereClientScenarios.BirdPlanTag + " lu par le prompt 07",
-    };
+    private static readonly Dictionary<string, string> GodotDerogation = new();
 
-    private static readonly Dictionary<string, string> UnrealDerogation = new()
-    {
-        ["rg_host_birds"] = FrontiereClientScenarios.BirdPlanTag + " lu par le prompt 08",
-    };
+    private static readonly Dictionary<string, string> UnrealDerogation = new();
 
     internal static IEnumerable<(string Table, IReadOnlyDictionary<string, string> Entries)> ExceptionTables() =>
         ClientRegistry.All.Select(c => ($"Derogation[{c.Name}]", Derogation(c.Name)));
@@ -42,7 +36,7 @@ internal static class FrontiereCouvertureScenarios
             bool used = reader.UsesEntryPoint(export);
             bool derogated = derogations.ContainsKey(export);
             if (!used && !exempt && !derogated) unused.Add(export);
-            if (used && derogated && !derogations[export].StartsWith(FrontiereClientScenarios.BirdPlanTag, StringComparison.Ordinal)) stale.Add($"{export} (utilisé)");
+            if (used && derogated) stale.Add($"{export} (utilisé)");
         }
         foreach (string option in SessionOptions)
         {

@@ -68,6 +68,7 @@ public sealed record SessionRequest
         RubberLevel = RubberLevel,
         Opponents = Opponents,
         Conditions = Conditions,
+        Birds = Birds,
     };
 
     /// <summary>Cherche <c>--session &lt;chemin&gt;</c> dans les arguments utilisateur.</summary>

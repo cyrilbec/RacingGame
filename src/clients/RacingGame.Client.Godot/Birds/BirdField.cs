@@ -12,7 +12,7 @@ namespace RacingGame.Client.Godot.Wildlife;
 /// </summary>
 internal sealed partial class BirdField : Node3D
 {
-    internal const string ShaderPath = "res://Wildlife/Bird.gdshader";
+    internal const string ShaderPath = "res://Birds/Bird.gdshader";
     private const int Meshes = 2, Levels = 2;
     private static readonly string[] MeshNames = ["ground", "fly"];
 

@@ -3,6 +3,7 @@ using RacingGame.Audio;
 using RacingGame.Frontend;
 using RacingGame.Frontend.Settings;
 using RacingGame.Frontend.Track;
+using RacingGame.Host.Wildlife;
 using RacingGame.Physics.Contracts;
 using RacingGame.Physics.Presentation;
 using RacingGame.Session;
@@ -111,7 +112,8 @@ public sealed partial class GameHost
             ? new TyresPublisher(new TireDeformationVisualSettings(tireVisual.RadialGain, tireVisual.LateralGain, tireVisual.LongitudinalGain,
                 tireVisual.BulgeFactor, tireVisual.InfluenceAngleDegrees * MathF.PI / 180f, tireVisual.MaxDeflectionFraction, tireVisual.SmoothingSeconds))
             : null;
-        _buffers = new HostBuffers(SkidMarkQueue.DefaultCapacity, RubberCapacity(composed), WaterCapacity(composed)) { Windscreen = _windscreen, Verge = _vergePublisher, Scatter = _scatterPublisher };
+        ConfigureWildlife(composed);
+        _buffers = new HostBuffers(SkidMarkQueue.DefaultCapacity, RubberCapacity(composed), WaterCapacity(composed), birdCapacity: _birdDefinition is null ? 0 : HostBufferLimits.BirdCapacity) { Windscreen = _windscreen, Verge = _vergePublisher, Scatter = _scatterPublisher };
         _scatterPublisher.Configure(_info.Stage, _coordinates, _buffers.RubberTexture.Length);
         _particlePublisher.Configure(0, _info.Vehicle.Dynamics.FrontWheelRadiusMeters, _info.Vehicle.Dynamics.WheelRadiusMeters);
         {
@@ -136,6 +138,23 @@ public sealed partial class GameHost
             }
         }
         BuildFramePublishers();
+        if (_birdDefinition is { } birds)
+            _birdPublisher = new BirdPublisher(new BirdWorld(birds, WildlifeDensity), birds, composed.Session.WildlifeTraffic!, _buffers, WeatherSourcesOfFrame);
+    }
+
+    private RacingGame.Frontend.Wildlife.BirdWorldDefinition? _birdDefinition;
+    private HostBirdDensity WildlifeDensity => _options.Birds ?? Settings.Wildlife.Birds;
+
+    /// <summary>Oiseaux (plan 64) : actifs seulement avec un <c>wildlife.json</c> et une densité autre que <c>None</c> ; sinon rien n'est alloué.</summary>
+    private void ConfigureWildlife(ComposedSession composed)
+    {
+        _birdDefinition = null;
+        _birdPublisher = null;
+        if (WildlifeDensity != HostBirdDensity.None)
+            _birdDefinition = RacingGame.Frontend.Wildlife.WildlifeData.TryLoad(_store, _stageId);
+        if (_birdDefinition is not null) composed.Session.ConfigureWildlifeTraffic();
+        // Désactivation totale : le client ne reçoit aucune espèce, donc ne charge rien.
+        else if (_info?.StageScene is { } scene && scene.Birds.Species.Count > 0) _info = _info with { StageScene = scene with { Birds = new BirdSceneInfo([]) } };
     }
 
     private static System.Numerics.Vector3 WheelOffset(VehicleDynamicsInfo d, bool front, bool left)

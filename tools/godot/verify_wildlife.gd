@@ -4,7 +4,7 @@ extends SceneTree
 # aucun noeud sans espece, groupes par (espece, maillage, niveau), instances reparties selon Mesh et Lod publies, ombre du seul groupe
 # (BirdShadowMesh, BirdShadowLod) et compilation du shader (uniformes lus par le moteur). Affiche WILDLIFE groupes=<n>.
 
-const SHADER := "res://Wildlife/Bird.gdshader"
+const SHADER := "res://Birds/Bird.gdshader"
 const SPECIES := 2
 const COUNT := 40
 # PresentationConstants.BirdShadowMesh / BirdShadowLod.
@@ -27,7 +27,7 @@ func verify() -> void:
 		if not names.has(needed):
 			fail("Le shader ne compile pas ou n'a pas l'uniforme %s." % needed)
 			return
-	var probe = load("res://Wildlife/BirdFieldProbe.cs").new()
+	var probe = load("res://Birds/BirdFieldProbe.cs").new()
 	if not probe.call("EmptyCreatesNothing"):
 		fail("Une liste d'especes vide a cree un champ.")
 		return

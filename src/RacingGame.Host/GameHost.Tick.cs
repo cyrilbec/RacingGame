@@ -6,6 +6,7 @@ using RacingGame.Frontend.Weather;
 using RacingGame.Physics.Contracts;
 using RacingGame.Physics.Presentation;
 using RacingGame.Physics.Track;
+using RacingGame.Host.Wildlife;
 using RacingGame.Session;
 
 namespace RacingGame.Host;
@@ -20,6 +21,11 @@ public sealed partial class GameHost
 
     /// <summary>Publieurs sous <see cref="IFramePublisher"/>, dans l'ordre d'appel ; refait à la composition (les pneus n'existent qu'avec une déformation).</summary>
     private IFramePublisher[] _framePublishers = [];
+    /// <summary>Oiseaux (plan 64) : null sans circuit à oiseaux ou densité <c>None</c> ; appelé après <see cref="CameraDirector"/>.</summary>
+    private BirdPublisher? _birdPublisher;
+    internal BirdPublisher? Birds => _birdPublisher;
+    /// <summary>La file de prélèvement des oiseaux existe (scénarios : absente sans oiseaux).</summary>
+    internal bool HasWildlifeTraffic => _composed?.Session.WildlifeTraffic is not null;
 
     private void BuildFramePublishers()
     {
@@ -136,6 +142,7 @@ public sealed partial class GameHost
             _vergePublisher.Reset();
             _scatterPublisher.Reset();
             _cameraDirector.Reset();
+            _birdPublisher?.Reset();
         }
 
         VehicleFrame frame = presentation.Vehicle;
@@ -176,6 +183,7 @@ public sealed partial class GameHost
         _scatterPublisher.Update(_buffers.RubberTexture, rubberRevision, _coordinates.Position(state.PositionMeters), (float)Math.Clamp(delta, 0.0, 0.1));
         view.Scatter = new ScatterView { Revision = _scatterPublisher.Revision, ChunkCount = _scatterPublisher.ChunkCount, MarbleCount = _scatterPublisher.MarbleCount, DebrisCount = _scatterPublisher.DebrisCount };
         _cameraDirector.Publish(in context, ref view);
+        _birdPublisher?.Publish(in context, ref view);
         _wakePublisher.Publish(in context, ref view);
         if (_userSettings is { } userSettings) _driverPublisher.Publish(in context, ref view, userSettings);
         _windscreen?.Step((float)Math.Clamp(_interpolator.AdvancedSeconds, 0d, .1d), view.Weather.RainRateMmPerHour,
