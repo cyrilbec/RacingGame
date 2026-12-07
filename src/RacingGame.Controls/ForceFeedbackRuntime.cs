@@ -226,8 +226,9 @@ public sealed class ForceFeedbackRuntime : IDisposable
             bool read = _followsBatches ? source.TryReadSteeringTorque(out var torque) : source.TryReadSteeringTorqueMean(out torque);
             if (read) sample = torque;
         }
-        // Le traitement lit le temps sur l'horloge de la boucle servie (Stopwatch en jeu), celle des horodatages de couple.
-        long updateNow = current.Loop is { } clocked ? clocked.Clock.GetTimestamp() : Math.Max(now, Stopwatch.GetTimestamp());
+        // Le traitement lit le temps sur l'horloge de la boucle servie (Stopwatch en jeu), celle des horodatages de couple ; sans boucle,
+        // sur Stopwatch, ou sur l'horloge fournie à la construction (vérification) : les points gardent ainsi une seule base de temps.
+        long updateNow = current.Loop is { } clocked ? clocked.Clock.GetTimestamp() : TestNow(Math.Max(now, Stopwatch.GetTimestamp()));
         var point = _processor.Update(sample, attempt, raceActive, updateNow, output, current.Focused, _permitRaceSend);
         History.Publish(point);
         if (sample is { } sent && sent.Tick > _sentTick && point.Status is ForceFeedbackStatus.Active or ForceFeedbackStatus.Simulated)

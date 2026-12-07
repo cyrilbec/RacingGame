@@ -41,6 +41,8 @@ public sealed partial class GameHost
                 IsKeyDown = _options.IsKeyDown,
                 Backends = backends,
                 Processors = _options.ForceFeedbackProcessors,
+                // Horloge des horodatages de couple : celle de la boucle injectée (vérification), Stopwatch en jeu.
+                Clock = _options.LoopOptions?.Clock,
             });
             _ownsControls = true;
         }
