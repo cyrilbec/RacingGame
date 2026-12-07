@@ -59,10 +59,13 @@ internal static class ArchitectureScenarios
         Require(found.Count == 0, "données de jeu sous src/ (à placer dans content/) : " + string.Join(", ", found.Take(5)));
     }
 
+    // Compiler plug-in (netstandard2.0): loaded by the compiler only, never referenced, loaded or published by the game.
+    private const string Analyzers = "RacingGame.Analyzers";
+
     // Assemblies whose IL is analysed: production and the headless runner. Composition.Native is a NativeAOT root published on its own
     // (nothing references it, so it is not in the output folder; its module initializer would also install the native factory at load).
     private static List<Assembly> LoadAssemblies() =>
-        Graph.Keys.Where(name => name is not "RacingGame.Client.Godot" and not "RacingGame.Audio.Fmod" and not "RacingGame.Launcher" and not "RacingGame.Composition.Native")
+        Graph.Keys.Where(name => name is not "RacingGame.Client.Godot" and not "RacingGame.Audio.Fmod" and not "RacingGame.Launcher" and not "RacingGame.Composition.Native" and not Analyzers)
             .Select(name => Assembly.Load(new AssemblyName(name))).ToList();
 
     public static void Verify()
@@ -313,7 +316,7 @@ internal static class ArchitectureScenarios
         foreach (string path in Directory.GetFiles(src, "*.csproj", SearchOption.AllDirectories))
         {
             string name = Path.GetFileNameWithoutExtension(path);
-            if (IsBuildOutput(path) || name is "RacingGame.Client.Godot" or "RacingGame.Launcher" or Headless) continue;
+            if (IsBuildOutput(path) || name is "RacingGame.Client.Godot" or "RacingGame.Launcher" or Headless or Analyzers) continue;
             XDocument project = XDocument.Load(path);
             bool aot = project.Descendants("IsAotCompatible").Any(e => (string)e == "true");
             bool warnings = project.Descendants("WarningsAsErrors").Any(e => (string)e == AotWarnings);

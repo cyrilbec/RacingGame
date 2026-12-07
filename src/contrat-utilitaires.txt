@@ -1,0 +1,8 @@
+# Garde-fou G5 (plan 78) : types du contrat d'hôte autorisés à porter des méthodes à corps (RG1005). « type raison », liste
+# fermée : un type sans logique est refusé. Une logique ailleurs se déplace hors du contrat, elle ne s'ajoute pas ici.
+RacingGame.Host.Utf8Text écriture et lecture communes des textes UTF-8 de taille fixe
+RacingGame.Host.Utf8Text16 conversion d'un tampon de texte de 16 octets de la vue plate
+RacingGame.Host.Utf8Text32Extensions lecture d'un tampon de texte de 32 octets de la vue plate
+RacingGame.Host.Utf8Text64 conversion d'un tampon de texte de 64 octets des événements
+RacingGame.Host.Utf8Text128 conversion d'un tampon de texte de 128 octets des événements
+RacingGame.Host.OptionValue fabriques et lecture de la valeur d'option (nombre, booléen ou choix)

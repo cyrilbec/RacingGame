@@ -21,6 +21,19 @@
     <WarningsAsErrors>$(WarningsAsErrors);RS0030</WarningsAsErrors>
   </PropertyGroup>
 
+  <!-- Garde-fou G5 (plan 78) : RacingGame.Analyzers (RG1005, dettes RG1000) sur le contrat et l'API native. Chargé par le
+       compilateur seul : ni référence d'assemblage ni dépendance transmise. -->
+  <ItemGroup>
+    <_RgAnalyzed Include="@(RgProject->WithMetadataValue('Category', 'contrat')->WithMetadataValue('Identity', '$(MSBuildProjectName)'))" />
+    <_RgAnalyzed Include="@(RgProject->WithMetadataValue('Category', 'natif')->WithMetadataValue('Identity', '$(MSBuildProjectName)'))" />
+  </ItemGroup>
+  <ItemGroup Condition="'@(_RgAnalyzed)' != ''">
+    <ProjectReference Include="$(MSBuildThisFileDirectory)RacingGame.Analyzers\RacingGame.Analyzers.csproj" OutputItemType="Analyzer"
+                      ReferenceOutputAssembly="false" PrivateAssets="all" UndefineProperties="RuntimeIdentifier;SelfContained" />
+    <AdditionalFiles Include="$(MSBuildThisFileDirectory)garde-fous-dettes.txt" />
+    <AdditionalFiles Include="$(MSBuildThisFileDirectory)contrat-utilitaires.txt" />
+  </ItemGroup>
+
   <UsingTask TaskName="RgProjectGraphTask" TaskFactory="RoslynCodeTaskFactory" AssemblyFile="$(MSBuildToolsPath)\Microsoft.Build.Tasks.Core.dll">
     <ParameterGroup>
       <ProjectName ParameterType="System.String" Required="true" />
@@ -54,7 +67,8 @@
         var known = new HashSet<string>(Graph.Select(g => g.ItemSpec), StringComparer.OrdinalIgnoreCase);
         foreach (string line in (File.Exists(debtFile) ? File.ReadAllLines(debtFile) : new string[0]).Select(l => l.Trim()).Where(l => l.Length > 0))
         {
-            Match match = Regex.Match(line, @"^(RG\d{4}|RS0030) (\S+) \[plan (79|80)-[a-z0-9-]+\] \S.*$");
+            // Seuls les codes dont les dettes sont lues (ici : RG0001 ; analyseur : les autres) : une ligne d'un autre code ne serait jamais refusée.
+            Match match = Regex.Match(line, @"^(RG0001|RG1003|RG1004|RG1005) (\S+) \[plan (79|80)-[a-z0-9-]+\] \S.*$");
             if (!match.Success) { error("RG1000", debtFile, "dette mal formée : " + line); continue; }
             if (match.Groups[1].Value != "RG0001") continue;
             string[] parts = match.Groups[2].Value.Split(new[] { ':' }, 2);
@@ -78,6 +92,9 @@
         {
             if (tooling(item)) continue;
             string name = Path.GetFileNameWithoutExtension(item.ItemSpec.Replace('\\', '/'));
+            // L'analyseur des garde-fous, branché par ce fichier et lui seul : il n'entre pas dans l'assemblage.
+            if (name == "RacingGame.Analyzers" && item.GetMetadata("OutputItemType") == "Analyzer" && item.GetMetadata("ReferenceOutputAssembly") == "false"
+                && string.Equals(item.GetMetadata("DefiningProjectFullPath"), Path.Combine(root, "Directory.Build.targets"), StringComparison.OrdinalIgnoreCase)) continue;
             if (!allowedReferences.Contains(name)) violation(name, "référence de projet interdite : " + name);
         }
         foreach (ITaskItem item in Packages ?? new ITaskItem[0])

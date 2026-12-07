@@ -2,6 +2,8 @@
   <!-- Source unique du graphe des projets de src/ (garde-fou G1, plan 78) : lu par Directory.Build.targets (RG0001) et par le
        scénario « architecture ». References et Packages sont les seuls autorisés ; docs/ARCHITECTURE.md suit le même changement. -->
   <ItemGroup>
+    <!-- Analyseur des garde-fous : branché sur les catégories contrat et natif par Directory.Build.targets, hors références. -->
+    <RgProject Include="RacingGame.Analyzers" Category="outils" References="" Packages="Microsoft.CodeAnalysis.CSharp" />
     <RgProject Include="RacingGame.Host.Contract" Category="contrat" References="" Packages="" />
     <RgProject Include="RacingGame.Host.Loader" Category="chargeur" References="RacingGame.Host.Contract" Packages="" />
 

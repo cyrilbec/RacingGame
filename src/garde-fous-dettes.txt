@@ -2,3 +2,11 @@ RG0001 RacingGame.Audio.Fmod:../../fmod/fmod.cs [plan 79-hote-calcule-client-app
 RG0001 RacingGame.Audio.Fmod:../../fmod/fmod_dsp.cs [plan 79-hote-calcule-client-applique] liaisons du SDK FMOD compilées depuis fmod/, hors du dossier du projet
 RG0001 RacingGame.Audio.Fmod:../../fmod/fmod_errors.cs [plan 79-hote-calcule-client-applique] liaisons du SDK FMOD compilées depuis fmod/, hors du dossier du projet
 RG0001 RacingGame.Audio.Fmod:../../fmod/fmod_studio.cs [plan 79-hote-calcule-client-applique] liaisons du SDK FMOD compilées depuis fmod/, hors du dossier du projet
+RG1005 RacingGame.Host.DashboardView.IsAvailable(RacingGame.Host.DashboardSignalId) [plan 79-hote-calcule-client-applique] disponibilité d'un signal du tableau de bord décodée dans le contrat
+RG1005 RacingGame.Host.DashboardView.TryGet(RacingGame.Host.DashboardSignalId,float) [plan 79-hote-calcule-client-applique] valeur d'un signal du tableau de bord décodée dans le contrat
+RG1005 RacingGame.Host.StageView.IsRunning [plan 79-hote-calcule-client-applique] état de la spéciale décodé dans le contrat
+RG1005 RacingGame.Host.StageView.IsFinished [plan 79-hote-calcule-client-applique] état de la spéciale décodé dans le contrat
+RG1005 RacingGame.Host.StageView.SimulationActive [plan 79-hote-calcule-client-applique] drapeau de la spéciale décodé dans le contrat
+RG1005 RacingGame.Host.StageView.Delta [plan 79-hote-calcule-client-applique] écart au meilleur tour dérivé des drapeaux dans le contrat
+RG1005 RacingGame.Host.StageView.Best [plan 79-hote-calcule-client-applique] meilleur temps dérivé des drapeaux dans le contrat
+RG1005 RacingGame.Host.StageInfo.OverlayReady [plan 79-hote-calcule-client-applique] état du maillage de superposition dérivé dans le contrat
