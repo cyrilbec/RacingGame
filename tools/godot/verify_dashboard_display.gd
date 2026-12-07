@@ -79,58 +79,58 @@ func verify() -> void:
 
 	# 3. Les commandes de cockpit changent la sélection envoyée au solveur, bornée par la voiture.
 	var host := root.get_node("/root/ControlsHost")
-	var start: Dictionary = host.call("DescribeCockpit")
+	var start: Dictionary = Verify.describe_cockpit(host, vehicle_id)
 	if start["abs"] != -1 or start["tc"] != -1 or start["map"] != -1 or not is_nan(start["bias"]):
 		fail("Au départ, la sélection doit garder les valeurs par défaut de la voiture : %s" % [start])
 		return
 	var message: String = host.call("AdjustCockpitNamed", "TcIncrease")
 	if not expected.get("driverAids", true):
 		# Pas d'antipatinage ni d'ABS réglables (configuration de course, SPECIFICATIONS.md) : les commandes sont refusées, les niveaux restent par défaut.
-		if not message.contains("non réglable") or int(host.call("DescribeCockpit")["tc"]) != -1:
-			fail("Antipatinage non réglable attendu : « %s » %s" % [message, host.call("DescribeCockpit")])
+		if not message.contains("non réglable") or int(Verify.describe_cockpit(host, vehicle_id)["tc"]) != -1:
+			fail("Antipatinage non réglable attendu : « %s » %s" % [message, Verify.describe_cockpit(host, vehicle_id)])
 			return
 		message = host.call("AdjustCockpitNamed", "AbsIncrease")
-		if not message.contains("non réglable") or int(host.call("DescribeCockpit")["abs"]) != -1:
-			fail("ABS non réglable attendu : « %s » %s" % [message, host.call("DescribeCockpit")])
+		if not message.contains("non réglable") or int(Verify.describe_cockpit(host, vehicle_id)["abs"]) != -1:
+			fail("ABS non réglable attendu : « %s » %s" % [message, Verify.describe_cockpit(host, vehicle_id)])
 			return
 	else:
-		if not message.begins_with("Antipatinage 7") or int(host.call("DescribeCockpit")["tc"]) != 7:
-			fail("TC + : niveau 7 attendu : « %s » %s" % [message, host.call("DescribeCockpit")])
+		if not message.begins_with("Antipatinage 7") or int(Verify.describe_cockpit(host, vehicle_id)["tc"]) != 7:
+			fail("TC + : niveau 7 attendu : « %s » %s" % [message, Verify.describe_cockpit(host, vehicle_id)])
 			return
 		for i in 12:
 			message = host.call("AdjustCockpitNamed", "TcDecrease")
-		if message != "Antipatinage coupé" or int(host.call("DescribeCockpit")["tc"]) != 0:
-			fail("TC - répété : coupé et borné à 0 attendu : « %s » %s" % [message, host.call("DescribeCockpit")])
+		if message != "Antipatinage coupé" or int(Verify.describe_cockpit(host, vehicle_id)["tc"]) != 0:
+			fail("TC - répété : coupé et borné à 0 attendu : « %s » %s" % [message, Verify.describe_cockpit(host, vehicle_id)])
 			return
 		message = host.call("AdjustCockpitNamed", "AbsIncrease")
-		if not message.begins_with("ABS 9") or int(host.call("DescribeCockpit")["abs"]) != 9:
+		if not message.begins_with("ABS 9") or int(Verify.describe_cockpit(host, vehicle_id)["abs"]) != 9:
 			fail("ABS + depuis le niveau par défaut 8 : niveau 9 attendu : « %s »" % message)
 			return
 	host.call("AdjustCockpitNamed", "BrakeBiasForward")
 	host.call("AdjustCockpitNamed", "BrakeBiasForward")
-	if abs(float(host.call("DescribeCockpit")["bias"]) - 1.0) > 0.001:
-		fail("Deux pas de répartition vers l'avant : +1,0 point attendu : %s" % [host.call("DescribeCockpit")])
+	if abs(float(Verify.describe_cockpit(host, vehicle_id)["bias"]) - 1.0) > 0.001:
+		fail("Deux pas de répartition vers l'avant : +1,0 point attendu : %s" % [Verify.describe_cockpit(host, vehicle_id)])
 		return
 	for i in 20:
 		host.call("AdjustCockpitNamed", "BrakeBiasRearward")
-	if abs(float(host.call("DescribeCockpit")["bias"]) + 6.0) > 0.001:
-		fail("La répartition doit être bornée à -6 points : %s" % [host.call("DescribeCockpit")])
+	if abs(float(Verify.describe_cockpit(host, vehicle_id)["bias"]) + 6.0) > 0.001:
+		fail("La répartition doit être bornée à -6 points : %s" % [Verify.describe_cockpit(host, vehicle_id)])
 		return
 	message = host.call("AdjustCockpitNamed", "EngineMapNext")
 	if int(expected["maps"]) == 1:
-		if not message.contains("non réglable") or int(host.call("DescribeCockpit")["map"]) != -1:
-			fail("Une seule cartographie fixe : réglage refusé attendu : « %s » %s" % [message, host.call("DescribeCockpit")])
+		if not message.contains("non réglable") or int(Verify.describe_cockpit(host, vehicle_id)["map"]) != -1:
+			fail("Une seule cartographie fixe : réglage refusé attendu : « %s » %s" % [message, Verify.describe_cockpit(host, vehicle_id)])
 			return
-	elif message.contains("non réglable") or int(host.call("DescribeCockpit")["map"]) != 1:
-		fail("%d cartographies : la suivante (1) doit être choisie : « %s » %s" % [expected["maps"], message, host.call("DescribeCockpit")])
+	elif message.contains("non réglable") or int(Verify.describe_cockpit(host, vehicle_id)["map"]) != 1:
+		fail("%d cartographies : la suivante (1) doit être choisie : « %s » %s" % [expected["maps"], message, Verify.describe_cockpit(host, vehicle_id)])
 		return
 	message = host.call("AdjustCockpitNamed", "ThrottleShapeIncrease")
-	if not message.begins_with("Pédale THR 1") or int(host.call("DescribeCockpit")["throttle"]) != 1:
-		fail("THR + : niveau 1 attendu : « %s » %s" % [message, host.call("DescribeCockpit")])
+	if not message.begins_with("Pédale THR 1") or int(Verify.describe_cockpit(host, vehicle_id)["throttle"]) != 1:
+		fail("THR + : niveau 1 attendu : « %s » %s" % [message, Verify.describe_cockpit(host, vehicle_id)])
 		return
 	host.call("AdjustCockpitNamed", "ThrottleShapeDecrease")
-	if int(host.call("DescribeCockpit")["throttle"]) != -1:
-		fail("THR de retour au niveau 0 (défaut) ne doit plus être sélectionné : %s" % [host.call("DescribeCockpit")])
+	if int(Verify.describe_cockpit(host, vehicle_id)["throttle"]) != -1:
+		fail("THR de retour au niveau 0 (défaut) ne doit plus être sélectionné : %s" % [Verify.describe_cockpit(host, vehicle_id)])
 		return
 
 	# 4. Revenir aux niveaux par défaut retire le choix.
@@ -138,8 +138,8 @@ func verify() -> void:
 	for i in 5:
 		host.call("AdjustCockpitNamed", "TcIncrease")
 	host.call("AdjustCockpitNamed", "AbsDecrease")
-	if int(host.call("DescribeCockpit")["tc"]) != -1 or int(host.call("DescribeCockpit")["abs"]) != -1:
-		fail("TC (6) et ABS (8) de retour au niveau par défaut ne doivent plus être sélectionnés : %s" % [host.call("DescribeCockpit")])
+	if int(Verify.describe_cockpit(host, vehicle_id)["tc"]) != -1 or int(Verify.describe_cockpit(host, vehicle_id)["abs"]) != -1:
+		fail("TC (6) et ABS (8) de retour au niveau par défaut ne doivent plus être sélectionnés : %s" % [Verify.describe_cockpit(host, vehicle_id)])
 		return
 	# 5. Feu de pluie : nœud visual.rainLight absent toléré (aucune erreur, aucune émission), signal visible, ligne météo du HUD masquée sans météo.
 	var rain_materials := int(car.call("RainLightMaterialCount"))

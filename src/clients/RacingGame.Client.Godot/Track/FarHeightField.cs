@@ -10,7 +10,7 @@ namespace RacingGame.Client.Godot.Track;
 /// </summary>
 internal sealed class FarHeightField
 {
-    /// <summary>Champ du circuit chargé (nul sans fichier) ; posé par <see cref="StageCatalog.LoadVisual"/>.</summary>
+    /// <summary>Champ du circuit chargé (nul sans fichier) ; posé par <see cref="StageVisualLoader.Load"/>.</summary>
     internal static FarHeightField? Current { get; set; }
 
     internal int Width { get; }

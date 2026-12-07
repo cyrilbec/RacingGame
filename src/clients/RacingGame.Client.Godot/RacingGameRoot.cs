@@ -86,7 +86,7 @@ public partial class RacingGameRoot : Node3D
         {
             _host.SetFocused(headless || DisplayServer.WindowIsFocused());
             StageSceneInfo scene = _host.Info.StageScene ?? throw new InvalidDataException($"Description de la spéciale '{_host.Info.Stage.Id}' illisible.");
-            _stageVisual = StageCatalog.LoadVisual(_host.Info.Stage.Id, scene.VisualModel, scene);
+            _stageVisual = StageVisualLoader.Load(_host.Info.Stage.Id, scene.VisualModel, scene);
             _car = VehicleAssembler.CreateView(VehiclePackagePath, _host.Info.Vehicle, _host);
             string vehiclesDirectory = VehiclePackagePath.GetBaseDir().GetBaseDir();
             IReadOnlyList<VehicleInfo> opponents = _host.Info.Opponents;

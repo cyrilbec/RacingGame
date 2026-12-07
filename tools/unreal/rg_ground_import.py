@@ -1,6 +1,6 @@
 """Classement et re-parentage des matériaux de sol et de feuillage d'une spéciale (contrat-sols.md, « Re-parentage »).
 
-Même classement que Godot (StageCatalog.cs : Apply, ApplySoil, ApplyGrass, ApplyRoad, ApplyFamilies, ApplyFoliage) :
+Même classement que Godot (StageVisualLoader.cs : Apply, ApplySoil, ApplyGrass, ApplyRoad, ApplyFamilies, ApplyFoliage) :
 multicouche, puis sol (nom de sable, gravier ou herbe, opaque), puis route (inchangée), familles (inchangées), feuillage.
 Journal : RG_IMPORT sols famille=<f> materiaux=<n> manquants=<liste>.
 """

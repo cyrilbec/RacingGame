@@ -6,7 +6,7 @@ extends SceneTree
 # --off coupe des noeuds de la scene de course par nom (process et affichage) pour isoler une cause : GrassBlades, RoadScatter,
 # VegetationField, TracksideField, RoadReflectionProbes...
 
-var setup
+const Verify := preload("verify_vehicle.gd")
 
 func _initialize() -> void:
 	call_deferred("run")
@@ -25,12 +25,9 @@ func run() -> void:
 	var fail_ms := float(arg(raw, "--fail", "250"))
 	var warmup := float(arg(raw, "--warmup", "15"))
 
-	setup = load("res://Assembly/SessionSetup.cs").new()
-	root.add_child(setup)
+	# La requete de session (`--session`, ecrite par hitch-lap.ps1) porte le rejeu.
 	var previous := current_scene
-	if not setup.StartReplay(path):
-		fail("Rejeu refuse : " + str(setup.Status))
-		return
+	Verify.enter_race(root)
 	for i in 240:
 		await process_frame
 		if current_scene != null and current_scene != previous and current_scene.get_node_or_null("ReplayController") != null:

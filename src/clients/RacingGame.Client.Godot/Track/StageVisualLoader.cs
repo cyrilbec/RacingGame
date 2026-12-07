@@ -4,10 +4,10 @@ using RacingGame.Host;
 
 namespace RacingGame.Client.Godot.Track;
 
-internal static class StageCatalog
+internal static class StageVisualLoader
 {
     /// <summary>Scène visuelle seule : les données de la spéciale viennent de l'hôte (<paramref name="visualModel"/> : <see cref="StageSceneInfo.VisualModel"/>).</summary>
-    public static Node3D LoadVisual(string id, string visualModel, StageSceneInfo? description = null)
+    public static Node3D Load(string id, string visualModel, StageSceneInfo? description = null)
     {
         // Une scène hors du paquet de la spéciale est partagée (« assets/ ») : ni matériaux ni champs propres à la spéciale.
         string packageDirectory = $"stages/{id}";

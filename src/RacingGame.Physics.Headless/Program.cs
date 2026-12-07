@@ -21,6 +21,10 @@ const string SecondVehicle = "mercedes_amg_gt3";
 Console.OutputEncoding = Encoding.UTF8;
 HeadlessEnvironment.Apply();
 
+// --write-session : requête de session des scripts tools/godot (SessionWriter).
+if (args.FirstOrDefault() == SessionWriter.Flag)
+    return SessionWriter.Run(args[1..]);
+
 // --run-check <libellé> : processus d'un seul contrôle, lancé par SuiteRunner ; --bench : banc de mesure (temps réel, coût).
 string? runCheck = null;
 int runCheckAt = Array.IndexOf(args, SuiteRunner.RunCheckFlag);

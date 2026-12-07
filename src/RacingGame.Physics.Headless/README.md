@@ -62,6 +62,7 @@ Chacun s’exécute seul, sans suite, et rend `0` (`2` pour un usage invalide) ;
 - **`--offtrack-calibration`** : tableau de la décélération, de la distance d’arrêt, du g latéral et de l’enfoncement sur herbe, gravier, sable et terre, puis les mesures d’adhérence hors piste (`SoilScenarios.ReportCalibration`, `OffTrackGripScenarios.ReportCalibration`).
 - **`--calibrate <véhicule>`** avec `CAL_BALANCE=1` (`ReportBalance` : cercles de 80, 160 et 300 m à plusieurs vitesses) ou `CAL_TRAIL=1` (`ReportTrailBrake` : freinage dégressif en virage) : rapport seul, sans les contrôles d’aides. `CAL_BALANCE_DEBUG=<rayon>/<km/h>` et `CAL_TRAIL_DEBUG=<g latéral>/<frein>` (nombres formatés comme dans le code) trace un pas sur 20 du cas désigné ; avec `CAL_TRAIL=1`, `CAL_TRAIL_CLOSED=1` compare des amortissements de lacet et `CAL_TRAIL_VARIANTS=1` des variantes de véhicule.
 - **`RG_DUMP_SIMS=1`** : `FrontiereSimulationsScenarios` affiche les hachés de référence des simulations (`DUMP <nom> 0x…UL`) avant de les comparer.
+- `--write-session <véhicule|-> <spéciale|-> [--replay fichier] [--content racine] [--set option=valeur]` : écrit la requête de session du dossier utilisateur Godot (`SessionWriter`), comme le launcher ; utilisé par les scripts `tools/godot` (qui entrent ensuite `Main.tscn`) et `hitch-lap.ps1` (`--session`). La dernière ligne de la sortie est le chemin écrit.
 
 ## Véhicules : Porsche 992 et Mercedes-AMG GT3
 
