@@ -1,7 +1,7 @@
 extends SceneTree
 
 # Verifie (--headless, sans partie) l'application Godot des reglages du plan 85 (contrat-godot.md) : pour chaque choix, applique et relit les proprietes.
-# Lignes ajoutees ici : LensEffects, DepthOfField, VolumetricFogQuality, LightShafts. Sortie PASS/FAIL par ligne, code de retour non nul au premier echec.
+# Lignes ajoutees ici : LensEffects, DepthOfField, VolumetricFogQuality, LightShafts, ExhaustHaze. Sortie PASS/FAIL par ligne, code de retour non nul au premier echec.
 
 var failures := 0
 
@@ -51,6 +51,22 @@ func verify() -> void:
 	check(is_equal_approx(sun.light_volumetric_fog_energy, 1.6) and is_equal_approx(env.volumetric_fog_anisotropy, 0.6), "LightShafts 1 : energie 1.6, anisotropie 0.6")
 	fog.call("ApplyShafts", env, sun, 1, false)
 	check(is_equal_approx(sun.light_volumetric_fog_energy, 0.0), "LightShafts 1 avec brouillard coupe : energie 0")
+
+	var haze: MeshInstance3D = load("res://Vehicle/ExhaustHaze.cs").new()
+	root.add_child(haze)
+	haze.call("Set", 0)
+	haze.call("Present", 1.0, 5000.0, 30.0)
+	check(not haze.visible, "ExhaustHaze 0 : quad cache")
+	haze.call("Set", 1)
+	check(haze.visible and haze.mesh is QuadMesh and haze.mesh.size.is_equal_approx(Vector2(0.35, 0.6)) and haze.mesh.size.is_equal_approx(Vector2(0.35, 0.6)), "ExhaustHaze 1 : quad 0.35 x 0.6 visible")
+	check(is_equal_approx(float(haze.get("Strength")), 1.0), "ExhaustHaze : k = 1 plein gaz")
+	haze.call("Present", 0.0, 5000.0, 30.0)
+	check(is_equal_approx(float(haze.get("Strength")), 0.25) and haze.visible, "ExhaustHaze : k = 0.25 au ralenti de l'accelerateur")
+	haze.call("Present", 1.0, 5000.0, 0.0)
+	check(not haze.visible, "ExhaustHaze : v = 0 m/s, cache")
+	haze.call("Present", 1.0, 0.0, 30.0)
+	check(not haze.visible, "ExhaustHaze : regime 0, cache")
+	check(is_equal_approx(haze.position.z, 0.1), "ExhaustHaze : origine 0.1 m derriere le noeud")
 
 	var grade: RefCounted = load("res://Look/LookGrade.cs").new()
 	var genv := Environment.new()

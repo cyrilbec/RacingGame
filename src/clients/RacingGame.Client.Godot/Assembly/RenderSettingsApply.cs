@@ -127,6 +127,8 @@ internal static class RenderSettingsApply
                 case HostRenderSetting.LightShafts:
                     Fog.ApplyShafts(env, look.Sun, Effective(setting, [0, 1, 1, 1]), env.VolumetricFogEnabled);
                     break;
+                case HostRenderSetting.ExhaustHaze:
+                    break; // lu à la création du véhicule (ExhaustHaze.Set)
                 case HostRenderSetting.ColorLut:
                     Grade.Apply(env, !RenderQualitySettings.Has(RenderFeature.ColorGrade) ? 0 : auto ? 1 : v); // Auto = Diffusion (préréglages : 1 partout)
                     break;

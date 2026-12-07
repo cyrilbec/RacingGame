@@ -50,6 +50,7 @@ public partial class VehicleView : Node3D
     private readonly List<StandardMaterial3D> _brakeLamps = [];
     private readonly List<OmniLight3D> _brakeLights = [];
     private MeshInstance3D? _backfireFlame;
+    private ExhaustHaze? _exhaustHaze;
     private OmniLight3D? _backfireLight;
     private float _backfireRemaining;
 
@@ -233,7 +234,13 @@ public partial class VehicleView : Node3D
         }
         AddHeadlight(_model.GetNodeOrNull<Node3D>("HeadlightLeft"));
         AddHeadlight(_model.GetNodeOrNull<Node3D>("HeadlightRight"));
-        if (_model.GetNodeOrNull<Node3D>("Exhaust") is { } exhaust) AddBackfireEffect(exhaust);
+        if (_model.GetNodeOrNull<Node3D>("Exhaust") is { } exhaust) 
+        {
+            AddBackfireEffect(exhaust);
+            _exhaustHaze = new ExhaustHaze();
+            _exhaustHaze.Set(RenderSettingsApply.Effective(HostRenderSetting.ExhaustHaze, [0, 0, 1, 1]));
+            exhaust.AddChild(_exhaustHaze);
+        }
 
         // Effects that need the wheels (AttachWheel) are registered before BuildWheel.
         Register(_driverMotion);
@@ -362,6 +369,7 @@ public partial class VehicleView : Node3D
         _backfireRemaining = MathF.Max(0f, _backfireRemaining - dt);
         if (_backfireFlame is not null && _backfireLight is not null)
             _backfireFlame.Visible = _backfireLight.Visible = _backfireRemaining > 0f;
+        _exhaustHaze?.Present(view.Inputs.Throttle01, dynamics.EngineRpm, dynamics.SpeedMps);
         bool brakeLightOn = dynamics.BrakeLightOn != 0;
         foreach (StandardMaterial3D lamp in _brakeLamps)
             lamp.EmissionEnergyMultiplier = brakeLightOn ? 2.8f : 0.12f;

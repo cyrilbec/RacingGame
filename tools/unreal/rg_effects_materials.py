@@ -280,8 +280,55 @@ return Alpha * dotAlpha * ramp * step(0.5, Quality);""", FLOAT1,
     return rg.finish(m)
 
 
+# --- Air chaud des échappements (plan 85, prompt 07) -------------------------------------------------------------------
+
+# Bruit de valeur animé (ExhaustHaze, Godot) : fréquence 18 par mètre, montée 1,2 m/s ; la normale de pixel perturbée par ce bruit fait réfracter
+# le fond (refraction_method = RM_PIXEL_NORMAL_OFFSET), fondue sur les bords du quad (lissage 0,15). Position monde en cm.
+HAZE_HLSL = """struct FRgHaze
+{
+    float Hash(float3 p)
+    {
+        p = frac(p * 0.3183099 + float3(0.1, 0.2, 0.3));
+        p *= 17.0;
+        return frac(p.x * p.y * p.z * (p.x + p.y + p.z));
+    }
+    float Noise(float3 p)
+    {
+        float3 i = floor(p);
+        float3 f = frac(p);
+        f = f * f * (3.0 - 2.0 * f);
+        return lerp(lerp(lerp(Hash(i), Hash(i + float3(1, 0, 0)), f.x), lerp(Hash(i + float3(0, 1, 0)), Hash(i + float3(1, 1, 0)), f.x), f.y),
+                    lerp(lerp(Hash(i + float3(0, 0, 1)), Hash(i + float3(1, 0, 1)), f.x), lerp(Hash(i + float3(0, 1, 1)), Hash(i + float3(1, 1, 1)), f.x), f.y), f.z);
+    }
+} rgh;
+float3 p = Position * 0.01 * Frequency - float3(0.0, 0.0, Rise * Frequency * Time);
+float2 n = float2(rgh.Noise(p), rgh.Noise(p + float3(37.1, 11.7, 5.3))) * 2.0 - 1.0;
+float2 e = min(UV, 1.0 - UV);
+float fade = smoothstep(0.0, 0.15, e.x) * smoothstep(0.0, 0.15, e.y);
+return normalize(float3(n * Strength * fade, 1.0));"""
+
+
+def build_exhaust_haze():
+    m = rg.create_material("M_RgExhaustHaze", unreal.MaterialDomain.MD_SURFACE)
+    m.set_editor_property("blend_mode", unreal.BlendMode.BLEND_TRANSLUCENT)
+    m.set_editor_property("two_sided", True)
+    m.set_editor_property("refraction_method", unreal.RefractionMode.RM_PIXEL_NORMAL_OFFSET)
+    position = maitres.world_position(m, 0)
+    uv = rg.add(m, unreal.MaterialExpressionTextureCoordinate, -1700, 300)
+    time = rg.add(m, unreal.MaterialExpressionTime, -1700, 400)
+    normal = rg.custom(m, HAZE_HLSL, FLOAT3,
+                       [("Position", position, ""), ("UV", uv, ""), ("Time", time, ""), ("Strength", maitres.scalar(m, "Strength", 0.0, 500), ""),
+                        ("Frequency", maitres.constant(m, 18.0, 600), ""), ("Rise", maitres.constant(m, 1.2, 700), "")], x=-700, y=300)
+    rg.connect_property(normal, "", unreal.MaterialProperty.MP_NORMAL)
+    rg.connect_property(maitres.constant(m, 1.04, 800), "", unreal.MaterialProperty.MP_REFRACTION)
+    rg.connect_property(maitres.constant(m, 0.0, 900), "", unreal.MaterialProperty.MP_SPECULAR)
+    rg.connect_property(maitres.constant(m, 0.001, 1000), "", unreal.MaterialProperty.MP_OPACITY)
+    return rg.finish(m) and maitres_check(m, ("Strength",))
+
+
 def build_all():
     ok = build_water()
     ok = build_flag() and ok
     ok = build_person_sway() and ok
-    return build_fountain() and ok
+    ok = build_fountain() and ok
+    return build_exhaust_haze() and ok

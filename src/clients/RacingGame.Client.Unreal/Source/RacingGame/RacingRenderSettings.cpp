@@ -62,6 +62,7 @@ namespace RacingRender
 			{ RG_HOST_RENDER_SETTING_PARTICLE_COLLISION, TEXT("PARTICLE_COLLISION") },
 			{ RG_HOST_RENDER_SETTING_PARTICLE_SOFT_FADE, TEXT("PARTICLE_SOFT_FADE") },
 			{ RG_HOST_RENDER_SETTING_COLOR_LUT, TEXT("COLOR_LUT") },
+			{ RG_HOST_RENDER_SETTING_EXHAUST_HAZE, TEXT("EXHAUST_HAZE") },
 		};
 		FString Journal;
 		for (const FApplied& Row : Applied)
@@ -90,6 +91,7 @@ namespace RacingRender
 				case RG_HOST_RENDER_SETTING_UNREAL_POST_PROCESS_QUALITY: SetCVar(TEXT("sg.PostProcessQuality"), F); break;
 				case RG_HOST_RENDER_SETTING_PARTICLE_COLLISION: break;   // lu par FRacingNiagaraFeed::Init (User.ParticleCollision)
 				case RG_HOST_RENDER_SETTING_PARTICLE_SOFT_FADE: break;   // ParticleSoftFade() écrit dans MPC_RgWeather par ARacingEnvironment::Tick
+				case RG_HOST_RENDER_SETTING_EXHAUST_HAZE: break;   // lu à la construction de la voiture (URacingExhaustHaze::EffectiveSetting)
 				case RG_HOST_RENDER_SETTING_COLOR_LUT: if (Env && Env->Post) RacingLook::ApplyGrade(Env->Post->Settings, V); break;   // Auto : Diffusion
 				default: break;
 				}

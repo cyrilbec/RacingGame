@@ -7,6 +7,7 @@
 #include "RacingCarTires.h"
 #include "RacingCarWaterFilm.h"
 #include "RacingCarWipers.h"
+#include "RacingExhaustHaze.h"
 #include "RacingHostApi.h"
 #include "RacingWindscreen.h"
 #include "RacingVehicleScene.h"
@@ -157,6 +158,8 @@ private:
 	UPROPERTY() TObjectPtr<USceneComponent> SteeringWheelNode;
 	FQuat SteeringWheelRest = FQuat::Identity;
 	UPROPERTY() TObjectPtr<URacingMirrors> Mirrors;
+	/** Air chaud du point Exhaust de la scène du modèle ; nul sans point, réglage coupé ou matériau absent. */
+	UPROPERTY() TObjectPtr<URacingExhaustHaze> ExhaustHaze;
 	UPROPERTY() TObjectPtr<URacingDashboard> Dashboard;
 	/** Dégâts visibles (cibles dmg_<zone>, pièces détachables) ; nul si le véhicule n'a pas de zones de dégâts. */
 	UPROPERTY() TObjectPtr<URacingCarDamage> Damage;
