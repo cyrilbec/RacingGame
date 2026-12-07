@@ -226,6 +226,8 @@ int32 URgBuildNiagaraCommandlet::Feed(const FString& Full)
 
 int32 URgBuildNiagaraCommandlet::Main(const FString& Params)
 {
+	// Sans -probe : système de production NS_RgParticles ; avec -probe : sonde du prompt 01 (NS_RgProbe).
+	if (!Params.Contains(TEXT("probe"))) return Params.Contains(TEXT("verify")) ? VerifyParticles() : BuildParticles();
 	FNiagaraExternalEditContext Context;
 	const FString Full = FString(ProbePath) / ProbeName;
 	const FString File = FPackageName::LongPackageNameToFilename(Full, FPackageName::GetAssetPackageExtension());

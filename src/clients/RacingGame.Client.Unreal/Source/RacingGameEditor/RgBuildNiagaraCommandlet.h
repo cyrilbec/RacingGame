@@ -16,6 +16,11 @@ public:
 	/** Alimentation par lot (tableaux utilisateur + compte) : 0 si les nombres de particules vivantes attendus sont observés. */
 	static int32 Feed(const FString& Full);
 
+	/** Construit /Game/Generated/Niagara/NS_RgParticles : un émetteur E_<Kind> par genre de pneu (RgNiagaraParticles.cpp). */
+	static int32 BuildParticles();
+	/** Recharge NS_RgParticles (autre processus) et vérifie les émetteurs et paramètres utilisateur du contrat. */
+	static int32 VerifyParticles();
+
 private:
 	int32 Verify(const FString& Full);
 };

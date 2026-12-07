@@ -481,6 +481,65 @@ def build_tire_emitters():
             and build_tire_emitter("M_RgTireDebris", True, ochre, (1.0, 1.0, 1.0), 1.0, (2, 5), 0.5, 1.0))
 
 
+def build_niagara_puff(name, lit):
+    """Matériau des bouffées de NS_RgParticles (plan 81, contrat-niagara.md) : sprite face caméra, couleur et opacité de la
+    particule Niagara (« Particle Color » : RGB teinte, A opacité calculée par l'émetteur), silhouette de bouffée tirée par
+    le hasard de la particule, fondu de profondeur de 30 cm. lit : éclairé en volume ; sinon non éclairé (émission / exposition)."""
+    m = rg.create_material(name, unreal.MaterialDomain.MD_SURFACE)
+    m.set_editor_property("blend_mode", unreal.BlendMode.BLEND_TRANSLUCENT)
+    if lit:
+        m.set_editor_property("translucency_lighting_mode", unreal.TranslucencyLightingMode.TLM_VOLUMETRIC_NON_DIRECTIONAL)
+    else:
+        m.set_editor_property("shading_model", unreal.MaterialShadingModel.MSM_UNLIT)
+    m.set_editor_property("two_sided", True)
+    color = rg.add(m, unreal.MaterialExpressionParticleColor, -1100, 0)
+    random = rg.add(m, unreal.MaterialExpressionParticleRandom, -1100, 300)
+    uv = rg.add(m, unreal.MaterialExpressionTextureCoordinate, -1100, 600)
+    opacity = rg.custom(m, NOISE + """float2 q = UV * 2.0 - 1.0;
+float angle = Seed * 6.2831853;
+float2 turned = float2(q.x * cos(angle) - q.y * sin(angle), q.x * sin(angle) + q.y * cos(angle));
+float3 at = float3(turned * 2.4, Seed * 61.0);
+float swirls = N.Fractal(at);
+float detail = N.Fractal(at * 2.8 + float3(41.0, 0.0, 0.0));
+float radius = length(q);
+float silhouette = 1.0 - smoothstep(0.22, 0.89, radius - swirls * 0.44);
+float edges = 1.0 - smoothstep(0.78, 1.0, radius);
+float density = saturate(0.67 + swirls * 0.62 + detail * 0.23);
+return Alpha * silhouette * edges * density;""", FLOAT1,
+                        [("UV", uv, ""), ("Seed", random, ""), ("Alpha", color, "A")], x=-600, y=300)
+    rg.connect_property(depth_fade(m, opacity, 30.0, 300), "", unreal.MaterialProperty.MP_OPACITY)
+    if lit:
+        rg.connect_property(color, "", unreal.MaterialProperty.MP_BASE_COLOR)
+        specular = rg.add(m, unreal.MaterialExpressionConstant, -500, -200)
+        specular.set_editor_property("r", 0.0)
+        rg.connect_property(specular, "", unreal.MaterialProperty.MP_SPECULAR)
+    else:
+        exposure = rg.add(m, unreal.MaterialExpressionEyeAdaptation, -800, -100)
+        emissive = rg.custom(m, "return Color.rgb * Luminance / max(Exposure, 1e-8);", FLOAT3,
+                             [("Color", color, ""), ("Luminance", scalar(m, "Luminance", 1.0, -300), ""), ("Exposure", exposure, "")],
+                             x=-500, y=-200)
+        rg.connect_property(emissive, "", unreal.MaterialProperty.MP_EMISSIVE_COLOR)
+    return rg.finish(m)
+
+
+def build_niagara_grain():
+    """Matériau des grains, plaques, mottes et lambeaux de NS_RgParticles : opaque, éclairé, couleur de la particule."""
+    m = rg.create_material("M_RgNiagaraGrain", unreal.MaterialDomain.MD_SURFACE)
+    m.set_editor_property("blend_mode", unreal.BlendMode.BLEND_OPAQUE)
+    m.set_editor_property("two_sided", True)
+    color = rg.add(m, unreal.MaterialExpressionParticleColor, -500, 0)
+    rg.connect_property(color, "", unreal.MaterialProperty.MP_BASE_COLOR)
+    rough = rg.add(m, unreal.MaterialExpressionConstant, -500, 200)
+    rough.set_editor_property("r", 0.9)
+    rg.connect_property(rough, "", unreal.MaterialProperty.MP_ROUGHNESS)
+    return rg.finish(m)
+
+
+def build_niagara_materials():
+    return (build_niagara_puff("M_RgNiagaraPuff", False) and build_niagara_puff("M_RgNiagaraPuffLit", True)
+            and build_niagara_grain())
+
+
 def build_all():
     return (build_quad() and build_function() and build_debug() and build_rain() and build_spray() and build_mist()
-            and build_tire_emitters())
+            and build_tire_emitters() and build_niagara_materials())
