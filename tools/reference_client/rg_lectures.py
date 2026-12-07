@@ -162,6 +162,8 @@ class Collecteur:
             st = self.stats[b["id"]].get(normaliser_visuel(lec) if b["source"] == "vehicle_visual" else lec)
             if st is None or st.lu == 0:
                 mauvais.append("%s : jamais lu" % lec)
+            elif ctrl == "nul" and st.non_nul:
+                mauvais.append("%s : non nul" % lec)
             elif ctrl == "fini" and not st.fini:
                 mauvais.append("%s : non fini" % lec)
             elif ctrl == "non_nul" and not st.non_nul:

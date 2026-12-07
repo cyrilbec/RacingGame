@@ -132,6 +132,19 @@
    "manque": null
   },
   {
+   "id": "vehicule.braquage-max",
+   "famille": "vehicule",
+   "fonction": "course du volant (constante de la voiture)",
+   "source": "frame",
+   "lectures": [
+    "steering_lock_rad"
+   ],
+   "controle": "non_nul",
+   "partie": "sec",
+   "plan": null,
+   "manque": null
+  },
+  {
    "id": "vehicule.pilote",
    "famille": "vehicule",
    "fonction": "orienter volant, mains et pilote",
@@ -139,7 +152,6 @@
    "lectures": [
     "inputs.steering_wheel_radians",
     "inputs.steering01",
-    "steering_lock_rad",
     "driver"
    ],
    "controle": "variable",
@@ -758,6 +770,21 @@
    "manque": null
   },
   {
+   "id": "hud.entrees-defaut",
+   "famille": "hud",
+   "fonction": "embrayage, boîte et HUD des entrées : nuls avec le profil clavier par défaut (boîte automatique, aucune touche d'embrayage ni de HUD)",
+   "source": "frame",
+   "lectures": [
+    "inputs.clutch01",
+    "inputs.input_hud_visible",
+    "transmission"
+   ],
+   "controle": "nul",
+   "partie": "sec",
+   "plan": null,
+   "manque": null
+  },
+  {
    "id": "hud.entrees",
    "famille": "hud",
    "fonction": "afficher les entrées (volant, pédales)",
@@ -765,10 +792,7 @@
    "lectures": [
     "inputs.throttle01",
     "inputs.brake01",
-    "inputs.clutch01",
-    "inputs.handbrake01",
-    "inputs.input_hud_visible",
-    "transmission"
+    "inputs.handbrake01"
    ],
    "controle": "non_nul",
    "partie": "sec",
@@ -992,13 +1016,25 @@
    "manque": null
   },
   {
+   "id": "session.version-essai",
+   "famille": "session",
+   "fonction": "identifier la disposition de la vue et l'essai (constants pendant une partie)",
+   "source": "frame",
+   "lectures": [
+    "version",
+    "attempt_id"
+   ],
+   "controle": "non_nul",
+   "partie": "sec",
+   "plan": null,
+   "manque": null
+  },
+  {
    "id": "session.horloge",
    "famille": "session",
    "fonction": "identifier l'image : version, essai, tick, temps simulé",
    "source": "frame",
    "lectures": [
-    "version",
-    "attempt_id",
     "tick",
     "simulated_seconds"
    ],
