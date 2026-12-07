@@ -33,6 +33,7 @@ Objectif : remettre la branche de campagne au vert (suite headless, build Unreal
 - Prompt 07 : sessions factices Hot (rejeu chaud, véhicule de test sous testdata/vehicules), Controls (clavier, rapport refusé) et Rain (piste détrempée, IA, balai au ressort abaissé, FFB simulé) ; `ZeroAllowed` et `Marginal` supprimées ; `Surface.WaterFilm.AccelXMps2` calculé depuis la force spécifique latérale ; hook interne `HostOptions.WiperSpecsOverride`. À surveiller : `PublishToSend*` dépend de l'ordonnancement des fils.
 - Prompt 08 : point vert atteint : suite headless complète 513/513 (180 s), build Unreal vert, `check_docs` à 0 erreur.
 - Prompt 09 : scénario « garde-fous : » (20 cas, 30 s) posé, témoins verts, 17 cas rouges attendus jusqu'au prompt 14 ; interfaces fixées pour 14 : `check-boundary.ps1 -Path` et `GardeFousScenarios.Violations(racine)` ; garde-fous C# à placer sous `src/`.
+- Prompt 10 : G1 actif (`ProjectGraph.props` source unique, `RG0001` au build, `RG1000` pour dette mal formée ou périmée) ; garde-fous 9/20 verts. 4 dettes FMOD (liaisons du SDK compilées depuis fmod/) étiquetées plan 79, qu'aucun prompt du 79 ne retire : à traiter au plan 79.
 
 ## Prompts
 
@@ -45,7 +46,7 @@ Objectif : remettre la branche de campagne au vert (suite headless, build Unreal
 - [Prompt 07 — Sessions factices (sec, pluie, aéro, divers), table supprimée](prompt-07.md) — Fait — dépend de 06
 - [Prompt 08 — Point vert](prompt-08.md) — Fait — dépend de 07
 - [Prompt 09 — Scénario « garde-fous » par builds négatifs (en échec)](prompt-09.md) — Fait — dépend de 08
-- [Prompt 10 — G1 : graphe des projets à la compilation](prompt-10.md) — À faire — dépend de 09
+- [Prompt 10 — G1 : graphe des projets à la compilation](prompt-10.md) — Fait — dépend de 09
 - [Prompt 11 — G2 : chargeur commun, clients sans réflexion](prompt-11.md) — À faire — dépend de 10
 - [Prompt 12 — Analyseur, contrat sans logique (G5) et dettes](prompt-12.md) — À faire — dépend de 11
 - [Prompt 13 — Parité contrat ↔ API C et en-têtes (G3, G4)](prompt-13.md) — À faire — dépend de 12
