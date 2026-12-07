@@ -229,9 +229,7 @@ internal static class GardeFousScenarios
         string debts = Path.Combine(src, "garde-fous-dettes.txt");
         if (!File.Exists(debts)) return found;
         string[] lines = File.ReadAllLines(debts).Where(l => l.Trim().Length > 0).ToArray();
-        int? maximum = MaxDebts(repositoryRoot);
-        if (maximum is null) found.Add("docs/plans/78-garde-fous-compilation/index.md : maximum de dettes (« dettes : N lignes au maximum ») introuvable");
-        else if (lines.Length > maximum) found.Add($"src/garde-fous-dettes.txt : {lines.Length} lignes, maximum {maximum} (index du plan 78)");
+        if (lines.Length > MaximumDebts) found.Add($"src/garde-fous-dettes.txt : {lines.Length} lignes, maximum {MaximumDebts} (constante du scénario, index du plan 78)");
         foreach (string line in lines)
         {
             Match plan = Regex.Match(line, @"\[plan ([^\]]+)\]");
@@ -241,13 +239,8 @@ internal static class GardeFousScenarios
         return found;
     }
 
-    private static int? MaxDebts(string root)
-    {
-        string index = Path.Combine(root, "docs", "plans", "78-garde-fous-compilation", "index.md");
-        if (!File.Exists(index)) return null;
-        Match maximum = Regex.Match(File.ReadAllText(index), @"dettes : (\d+) lignes au maximum");
-        return maximum.Success ? int.Parse(maximum.Groups[1].Value) : null;
-    }
+    // Maximum de dettes (G7) : valeur inscrite dans l'index du plan 78 (« dettes : 249 lignes au maximum »), figée ici.
+    private const int MaximumDebts = 249;
 
     // Fichiers lus par G7 : projets, Directory.Build.*, sources C#. Hors bin/obj et hors liens (jonctions vers content/).
     private static IEnumerable<string> ProjectFiles(string directory)
@@ -282,8 +275,6 @@ internal static class GardeFousScenarios
             (string name, string path, string text, string expected) = violations[i];
             string tree = Path.Combine(root, $"v{i}");
             Write(tree, $"docs/plans/{Plan}/index.md", "# plan\n");
-            // Le maximum de dettes se lit dans l'index du plan 78 : chaque arbre temporaire en reçoit le vrai.
-            Write(tree, "docs/plans/78-garde-fous-compilation/index.md", File.ReadAllText(Path.Combine(repo, "docs", "plans", "78-garde-fous-compilation", "index.md")));
             Write(tree, path, text);
             if (!Violations(tree).Any(v => v.Contains(expected, StringComparison.Ordinal))) missed.Add(name);
         }

@@ -47,6 +47,7 @@ Le manifeste commun (`vehicle.json`) décrit la physique et référence le modè
 - Code natif (P/Invoke) seulement dans `Session` (minuteries, affinité), `Audio.Fmod` et `Controls.DirectInput` (vérifié).
 - `InternalsVisibleTo` seulement vers `RacingGame.Physics.Headless` (vérifié). L'API publique du solveur passe par `Physics/Contracts`.
 - Compatibilité AOT : chaque projet hors `Client`, `Physics.Headless` et les outils de build (`Analyzers`, `HeaderGenerator`) déclare `IsAotCompatible` et la liste d'avertissements IL traités comme erreurs (vérifié).
+- Garde-fous de compilation (G1-G7, codes `RG0001`, `RG1000`, `RG1003` à `RG1005`, `RG0004`, `RS0030`) : G1 graphe des projets (`src/Directory.Build.targets`), G2 clients sans réflexion ni chargement natif (`BannedApiAnalyzers`, `src/BannedSymbols.Clients.txt`), G3 et G4 parité contrat ↔ API C et en-têtes (`RacingGame.Analyzers`, `HeaderGenerator`), G5 contrat sans logique (`RacingGame.Analyzers`, `src/contrat-utilitaires.txt`), G6 frontière Unreal (`tools/unreal/check-boundary.ps1`, en tête de `build.ps1`), G7 garde-fous actifs partout (scénario « garde-fous »). Dettes tolérées : `src/garde-fous-dettes.txt`, une ligne par violation, étiquetée `[plan 79-…]` ou `[plan 80-…]` ; une dette sans violation ou mal formée est `RG1000`. Un garde-fou ne se contourne ni par une suppression de `RG*`/`RS0030`, ni par un `ImportDirectoryBuild*`. Contrat et preuves : [contrat-gardes.md](../docs/plans/archives/78-garde-fous-compilation/contrat-gardes.md).
 
 ### Cœur et client
 
