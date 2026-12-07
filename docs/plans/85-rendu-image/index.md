@@ -28,6 +28,7 @@ Objectif : image et lumière nettement meilleures sous Unreal (débruitage DLSS,
 
 - Prompt 01 : S1 positive (r.NGX.DLSS.DenoiserMode=1, +3,2 ms) ; S2 négative (Python ne peut pas ajouter de rendu Niagara, API C++ AddRenderer possible) ; S3 positive (BloomMethod=BM_FFT, noyau moteur par défaut, +0,23 ms) ; S4 positive (LumenRayLightingMode=HitLighting, r.Lumen.HardwareRayTracing.HitLighting.Allowed=1 requis, +0,2 ms).
 - Prompt 02 : F=24 ; réglages aux rangs 24 à 34 ; rang 35 UnrealVolumetricParticles réservé (S2 négative) ; plan 86 : rangs 36 à 41 ; garde-fou « deux clients » rouge jusqu'au prompt 09.
+- Prompt 06 : `LensEffects` (calque -2), `DepthOfFieldView.Configure`, `FogQuality.ApplyQuality/ApplyShafts` et `RenderSettingsApply.Effective` en place ; `verify_render_look.gd` lit les classes par `.get("Propriété")` ; reste l'essai en jeu (ralenti, vue intérieure, aberration hors HUD).
 
 ## Prompts
 
@@ -36,7 +37,7 @@ Objectif : image et lumière nettement meilleures sous Unreal (débruitage DLSS,
 - [Prompt 03 — Unreal : reflets et débruitage](prompt-03.md) — À faire — dépend de 02 — parallélisable — essai en jeu
 - [Prompt 04 — Étalonnage commun (LUT)](prompt-04.md) — À faire — dépend de 02 — parallélisable — essai en jeu
 - [Prompt 05 — Unreal : optique et atmosphère](prompt-05.md) — À faire — dépend de 02 — parallélisable — essai en jeu
-- [Prompt 06 — Godot : optique et atmosphère](prompt-06.md) — À faire — dépend de 02 — parallélisable — essai en jeu
+- [Prompt 06 — Godot : optique et atmosphère](prompt-06.md) — Fait — dépend de 02 — parallélisable — essai en jeu
 - [Prompt 07 — Air chaud des échappements](prompt-07.md) — À faire — dépend de 02 — parallélisable — essai en jeu
 - [Prompt 08 — Unreal : fumée volumétrique](prompt-08.md) — À faire — dépend de 02 — parallélisable — essai en jeu
 - [Prompt 09 — Synchro](prompt-09.md) — À faire — dépend de 03, 04, 05, 06, 07, 08 — synchro
