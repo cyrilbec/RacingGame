@@ -29,6 +29,8 @@ Aucun type de `Physics`, `Session`, `Frontend`, `Controls`, `ForceFeedback` ou `
 | 20 | 15 | 80 | `materials_look.json` version 2 en vocabulaire générique fermé : objet `look` du JSON de description (`StageSceneInfo.Look`), rôles et valeurs dérivés ; les clés de la version 1 ne sont plus lues |
 | 22 | 15 | 82 | réglages graphiques fins : `rg_host_render_setting`, `RG_RENDER_AUTO`, constantes `RG_HOST_RENDER_SETTING_*` et `RG_HOST_RENDER_EFFECT_*`, champ `settings` de `render-settings.json` |
 
+Réglages fins (API C 22) : `HostSettings.RenderSetting` et `SetRenderSetting` lisent et écrivent le champ `settings` de `render-settings.json`. `rg_host_render_setting` renvoie `-1` pour le préréglage et `-2` en cas d'erreur ; `Auto` (`RG_RENDER_AUTO`) ne change rien.
+
 Sans changer ces versions (champs ajoutés en fin de structure, testés par `struct_size`, ou clés ajoutées au JSON de description) : plan 72, `rg_session_info.ffb_status_labels` (libellés du retour de force) et, dans la description de spéciale, `grass.pointOrder` (à la place du hachage publié), `multilayerMaterials`, `roadMaterials`, `speciesFoliage`. Le plan 72 range aussi `TyresPublisher`, `WeatherPublisher`, `SprayPublisher` et `OpponentPublisher` sous `IFramePublisher`.
 
 ## Ajouter un champ à FrameView
