@@ -455,6 +455,8 @@ Run("frontière : valeurs de la description (champs égaux aux valeurs de Godot 
 Run("frontière : Unreal ne lit pas materials_look.json (tools/unreal/*.py)", FrontiereMateriauxScenarios.VerifyUnrealReads);
 Run("vocabulaire : équivalence (anciennes valeurs retrouvées dans StageLook ; imola_2024, sebring, road_atlanta, daytona, long_beach)", VocabulaireScenarios.VerifyEquivalence);
 Run("vocabulaire : deux clients (case Godot, HANDLERS Unreal, rg_vocab.py à jour)", VocabulaireScenarios.VerifyBothClients);
+Run("rendu : catalogue par moteur (groupes, render.set.*, render.fx.*, écriture de render-settings.json)", RenduReglagesScenarios.VerifyCatalog);
+Run("rendu : réglages traités par les deux clients (case Godot, case Unreal, rg_frame_view.h)", RenduReglagesScenarios.VerifyBothClients);
 Run("frontière : scène de véhicule : données de model.tscn pour Unreal (dimensions cibles, groupe de volant, transformations des nœuds ; valeurs en dur, chaque voiture)", FrontiereSceneVehiculeScenarios.Verify);
 Run("natif : télémétrie FFB (rg_host_copy_ffb_telemetry contre HostBuffers.FfbTelemetry)", NativeHostScenarios.VerifyFfbTelemetry);
 Run("natif : particules (rg_host_particle_spawns et rg_host_particle_looks contre HostBuffers)", NativeHostScenarios.VerifyParticles);
