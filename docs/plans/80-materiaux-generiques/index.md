@@ -37,6 +37,8 @@ Objectif : remplacer les 18 clés de matériaux propres à Godot par un vocabula
 - Prompt 05 : `build-materials.ps1` puis `import-content.ps1 -Stage <id>` se lancent en agent (≈ 2 min chacun) ; résultats `RG_IMPORT` dans `Saved/Logs/RacingGame.log` ; pas de parallax du sol ni de textures de détail des familles (écart avec Godot).
 - Prompt 06 : eau, vent, jets, herbe dans `rg_look_import.py` (`rg_effects_materials.py`, `rg_look_effects.py`) ; `NON_APPLIQUES` supprimé ; jets sans Niagara (acteur `ARacingFountain`, écart au plan) ; ne pas lancer la suite headless pendant un import Unreal (mémoire).
 - Prompt 06 : écarts avec Godot : drapeaux non subdivisés, pas de bande de bord de piste sur les multicouches ; rendu non vu, à juger en jeu.
+- Prompt 07 : garde-fou du vocabulaire (`check-boundary.ps1 -DossierUnreal`, `HeaderGenerator --check-vocab`, `HANDLERS` vérifié à l'import) ; plus aucune dette admise (`garde-fous-dettes.txt` supprimé) ; pont `Roles`/`Values` réduit à `road`, `soilLook`, `hiddenNodes`, `multilayer`, `vegetation.haut`.
+- Prompt 07 : le contrôle « natif : rôles, valeurs et vocabulaire » vérifie l'objet `look` du JSON natif sur les 5 circuits (9a15b98e) ; banc à passer au prompt 08 (`RacingGame.Host` modifié).
 
 ## Prompts
 
@@ -46,5 +48,5 @@ Objectif : remplacer les 18 clés de matériaux propres à Godot par un vocabula
 - [Prompt 04 — Unreal : matériaux, lumières, détail, qualité](prompt-04.md) — Fait — dépend de 02 — vague 1, parallélisable avec 03 — essai en jeu
 - [Prompt 05 — Unreal : calques de surface](prompt-05.md) — Fait — dépend de 04 — essai en jeu
 - [Prompt 06 — Unreal : sol herbeux, eau, jets, vent](prompt-06.md) — Fait — dépend de 05 — essai en jeu
-- [Prompt 07 — Garde-fou du vocabulaire, dettes supprimées](prompt-07.md) — À faire — dépend de 03, 06
+- [Prompt 07 — Garde-fou du vocabulaire, dettes supprimées](prompt-07.md) — Fait — dépend de 03, 06
 - [Prompt 08 — Finalisation](prompt-08.md) — À faire — dépend de 07
