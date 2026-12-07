@@ -8,13 +8,13 @@ namespace RacingGame.Host;
 /// </summary>
 public sealed partial class OptionCatalog : IOptionSource
 {
-    private static readonly string[] AllGroups = ["session", "weather", "car", "controls", "ffb", "view", "render", "render-image", "render-light", "render-world", "simulation"];
+    private static readonly string[] AllGroups = ["session", "weather", "car", "controls", "ffb", "view", "render", "render-image", "render-light", "render-world", "simulation", "wildlife"];
 
     private static readonly Dictionary<string, string> GroupLabels = new()
     {
         ["session"] = "Partie", ["weather"] = "Météo", ["car"] = "Voiture", ["controls"] = "Commandes", ["ffb"] = "Retour de force",
         ["view"] = "Vue", ["render"] = "Rendu", ["render-image"] = "Image", ["render-light"] = "Lumière et ombres",
-        ["render-world"] = "Décor et particules", ["simulation"] = "Simulation",
+        ["render-world"] = "Décor et particules", ["simulation"] = "Simulation", ["wildlife"] = "Faune",
     };
 
     private static readonly IReadOnlyList<OptionChoice> NoChoices = [];
@@ -36,6 +36,7 @@ public sealed partial class OptionCatalog : IOptionSource
         BuildSession();
         if (game is not null) _vehicleIndex = Math.Max(0, Array.IndexOf(_vehicleIds, game.VehicleId));
         BuildWeather();
+        BuildWildlife();
         BuildCar();
         BuildControls();
         BuildFfb();

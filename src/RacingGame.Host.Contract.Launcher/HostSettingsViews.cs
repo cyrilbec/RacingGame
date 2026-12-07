@@ -6,6 +6,9 @@ public enum HostDamageMode : byte { Off, VisualOnly, Full }
 /// <summary>Réglage « Oiseaux » (plan 64).</summary>
 public enum HostBirdDensity { None, Few, Normal }
 
+/// <summary>Jumelle de <c>wildlife-settings.json</c> : densité des oiseaux.</summary>
+public sealed record WildlifeSettingsView(HostBirdDensity Birds);
+
 /// <summary>Jumelle de <c>MirrorId</c> (mêmes noms, mêmes valeurs).</summary>
 public enum HostMirror { Left, Right, Center }
 

@@ -18,14 +18,14 @@ internal static class OptionsScenarios
     private static readonly HostConditions DefaultHostConditions = ReferenceConditions with { Wind = new HostWind(HostWindMode.FromWeather, 45f, 1u, true) };
 
     // Ordre attendu des groupes et des identifiants, `view.mirror.*` développés.
-    private static readonly string[] Groups = ["session", "weather", "car", "controls", "ffb", "view", "render", "render-image", "render-light", "render-world", "simulation"];
+    private static readonly string[] Groups = ["session", "weather", "car", "controls", "ffb", "view", "render", "render-image", "render-light", "render-world", "simulation", "wildlife"];
 
     private static readonly string[] ExpectedIds =
     [
         "session.vehicle", "session.stage", "session.compound", "session.fuel", "session.driverMass", "session.rubber",
         "session.opponents", "session.opponentVehicle",
         "weather.preset", "weather.intensity", "weather.seed", "weather.scale", "weather.water", "weather.wind", "weather.winddirection", "weather.windcar",
-        "car.abs", "car.tc", "car.brakeBias", "car.throttle", "car.engineMap", "car.damage",
+        "wildlife.birds", "car.abs", "car.tc", "car.brakeBias", "car.throttle", "car.engineMap", "car.damage",
         "controls.transmission", "controls.clutch", "controls.wheelRange", "controls.inputHud", "controls.suspensionHub",
         "ffb.mode", "ffb.gain", "ffb.processor", "ffb.outputLimit", "ffb.lowForceTest", "ffb.sign", "ffb.referenceTorque",
         "ffb.nominalGain", "ffb.lateral", "ffb.vertical", "ffb.longitudinal", "ffb.steeringSystem", "ffb.detail", "ffb.filter",
@@ -502,6 +502,30 @@ internal static class OptionsScenarios
     }
 
     /// <summary>Dossier temporaire ; RACINGGAME_USERDATA y pointe jusqu'à la fin du scénario.</summary>
+    // ---- oiseaux (plan 64) ----
+
+    public static void Oiseaux()
+    {
+        using Scope scope = new();
+        DirectoryHostContent content = scope.Content();
+        string file = Path.Combine(content.UserDataDirectory, HostSettings.WildlifeFileName);
+        OptionCatalog catalog = OptionCatalog.Open(content);
+        OptionState defaults = catalog.GetState("wildlife.birds");
+        Require(defaults.Visible && defaults.Enabled && defaults.Value.Choice == "Normal", "défaut : Normal");
+        Require(defaults.Choices.Select(c => c.Id).SequenceEqual(new[] { "None", "Few", "Normal" }), "trois choix : None, Few, Normal");
+        Require(!File.Exists(file) && catalog.BuildRequest().Birds == HostBirdDensity.Normal, "sans fichier : Normal, requête Normal");
+        Require(catalog.Set("wildlife.birds", OptionValue.Of("Bogus")).Status == OptionSetStatus.Rejected, "choix inconnu refusé");
+        Require(catalog.Set("wildlife.birds", OptionValue.Of("None")).Status == OptionSetStatus.Applied, "None appliqué");
+        Require(File.Exists(file), "écriture de wildlife-settings.json");
+        Require(OptionCatalog.Open(content).GetState("wildlife.birds").Value.Choice == "None", "persisté : relu par un nouveau catalogue");
+        Require(OptionCatalog.Open(content).BuildRequest().Birds == HostBirdDensity.None, "requête : None");
+        Require(SessionRequest.LoadLast(content).Birds == HostBirdDensity.None, "session-request.json écrit au changement");
+        Require(catalog.Set("wildlife.birds", OptionValue.Of("Few")).Status == OptionSetStatus.Applied, "Few appliqué");
+        Require(OptionCatalog.Open(content).BuildRequest().Birds == HostBirdDensity.Few, "Few relu et requête");
+        File.WriteAllText(file, "{ pas du json");
+        Require(OptionCatalog.Open(content).GetState("wildlife.birds").Value.Choice == "Normal", "fichier illisible : Normal");
+    }
+
     private sealed class Scope : IDisposable
     {
         private readonly string? _previous = Environment.GetEnvironmentVariable(HostPaths.UserDataVariable);
