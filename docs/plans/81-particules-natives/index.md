@@ -41,6 +41,7 @@ Objectif : l'hôte publie chaque particule (genre, position, vitesse) et leurs a
 - Prompt 07 : essai en jeu (burnout, gravier, herbe ; Porsche 992, Imola ; comparaison Godot) à faire par l'utilisateur.
 - Prompt 06 : `build-materials.ps1` affiche « Failed to compile Material » sur d'anciens matériaux (`M_RgRain`, `M_RgSpray`, `M_RgTire*`) : préexistant, non traité.
 - Prompt 08 : `ParticlePublisher` publie SprayBow et SprayJet pour toutes les voitures (portée 80 m) ; roues des adversaires placées par `ConfigureWheelOffsets` (formules de `VehicleSpecs.GetWheelOffset`). Scénario `Gerbes` ajouté ; suite complète 528 verte. Essai en jeu des gerbes à faire par l'utilisateur.
+- Prompt 09 : Godot dessine SprayBow/SprayJet depuis `host.Buffers.ParticleSpawns` ; Unreal alimente `ARacingSpray` par `FRacingNiagaraFeed` (repli sur `BowPool`/`JetPool` si `Feed.Init` faux, non testé). Essai en jeu (pluie, flaque à 100 km/h, adversaire devant, Imola) et `verify_tire_emissions.gd` à faire ; alimentation Niagara sans `-nullrhi` à vérifier.
 
 ## Prompts
 
@@ -52,6 +53,6 @@ Objectif : l'hôte publie chaque particule (genre, position, vitesse) et leurs a
 - [Prompt 06 — Unreal : production de NS_RgParticles](prompt-06.md) — Fait — dépend de 01
 - [Prompt 07 — Unreal : émissions des pneus par Niagara](prompt-07.md) — Fait — dépend de 04, 06 — essai en jeu
 - [Prompt 08 — L'hôte place les gerbes de proue et de jet](prompt-08.md) — Fait — dépend de 04
-- [Prompt 09 — Clients : gerbes par les systèmes natifs](prompt-09.md) — À faire — dépend de 05, 07, 08 — essai en jeu
+- [Prompt 09 — Clients : gerbes par les systèmes natifs](prompt-09.md) — Fait — dépend de 05, 07, 08 — essai en jeu
 - [Prompt 10 — Garde-fou : frontière des particules](prompt-10.md) — À faire — dépend de 09
 - [Prompt 11 — Finalisation](prompt-11.md) — À faire — dépend de 10
