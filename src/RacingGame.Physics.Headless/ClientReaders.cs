@@ -27,7 +27,7 @@ internal abstract class ClientReader : IClientReader
         FrontiereClientScenarios.Leaves(typeof(FrameView)).DistinctBy(l => l.Path).ToDictionary(l => l.Path);
 
     // Valeur constante : un littéral seul jusqu'à la fin de l'affectation.
-    private const string Constant = @"(?:true|false|null|nullptr|default|-?\d[\w.]*|""[^""]*"")\s*(?:[,;}]|$)";
+    protected const string Constant = @"(?:true|false|null|nullptr|default|-?\d[\w.]*|""[^""]*"")\s*(?:[,;}]|$)";
 
     internal static IClientReader For(ClientSource client) => client.Language switch
     {
@@ -82,7 +82,13 @@ internal sealed class CsClientReader : ClientReader
     };
 
     /// <summary>Export de l'API C qu'un client .NET obtient par des données : export, puis symbole du contrat lu à sa place.</summary>
-    internal static readonly Dictionary<string, string> DataEquivalents = new();
+    internal static readonly Dictionary<string, string> DataEquivalents = new()
+    {
+        ["rg_host_road_frame"] = "RoadFrameAt", ["rg_host_road_overlay"] = "OverlayMesh",
+        ["rg_host_vehicle_visual"] = "VehicleVisualInfo", ["rg_host_set_wiper_geometry"] = "WiperGeometry",
+        // Les contacts de peluche voyagent dans AnchorsCommand.KeychainContacts.
+        ["rg_host_set_keychain_contacts"] = "KeychainContacts",
+    };
 
     private readonly string[] _files;
     private readonly string _text;
@@ -109,10 +115,12 @@ internal sealed class CsClientReader : ClientReader
         const BindingFlags Members = BindingFlags.Public | BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly;
         return typeof(FrameView).Assembly.GetExportedTypes().SelectMany(t => t.GetMembers(Members))
             .Where(m => m.GetCustomAttributes<NativeExportAttribute>().Any(a => a.EntryPoint == entryPoint))
-            .Any(m => Regex.IsMatch(_text, $@"\.\s*{Regex.Escape(m.Name)}" + (m is MethodInfo ? @"\s*(?:<[^>()]*>)?\s*\(" : @"\b")));
+            .Any(m => Regex.IsMatch(_text, $@"\.\s*{Regex.Escape(m.Name)}" + (m is MethodInfo ? @"\s*(?:(?:<[^>()]*>)?\s*\(|\s*[,)])" : @"\b")));
     }
 
-    public override bool SetsSessionOption(string option) => Assigns(_text, option);
+    /// <summary>Affectation ou argument non constant : <c>Option = x</c>, <c>Option: x</c>, ou la valeur d'une autre source (<c>request?.Option,</c>) passée à <c>SessionStart</c>.</summary>
+    public override bool SetsSessionOption(string option) =>
+        Assigns(_text, option) || Regex.IsMatch(_text, @"\w\??\.\s*" + option + @"\s*[,)]") || Regex.IsMatch(_text, @"\b" + option + @"\s*:(?!\s*" + Constant + ")");
 
     /// <summary>Un <c>case Enum.Valeur</c> par valeur.</summary>
     public override IReadOnlyList<string> VocabularyErrors(IReadOnlyList<(string Name, string[] Values)> vocabulary)
@@ -137,11 +145,13 @@ internal sealed class CppClientReader : ClientReader
     private readonly string[] _sources;
     private readonly string[] _scripts;
     private readonly string _code;
+    private readonly string _requests;
 
     internal CppClientReader(ClientSource client)
     {
         _sources = Files(client, ".h", ".cpp");
         _scripts = Files(client, ".py");
+        _requests = string.Join('\n', Files(client, ".ps1").Select(f => string.Join('\n', FrontiereMateriauxScenarios.CodeLines(f, "#"))));
         _code = string.Join('\n', _sources.Where(f => !f.Replace('\\', '/').Contains("/Tests/", StringComparison.Ordinal))
             .Select(f => StripComments(File.ReadAllText(f))));
     }
@@ -172,17 +182,29 @@ internal sealed class CppClientReader : ClientReader
         return false;
     }
 
-    /// <summary>L'export est résolu dans un champ de <c>RacingHostApi.cpp</c> et ce champ est appelé dans un autre fichier (tests compris).</summary>
+    /// <summary>
+    /// L'export est résolu dans un champ de <c>RacingHostApi.cpp</c> et ce champ est appelé dans un autre fichier (tests compris), ou dans une
+    /// fonction de <c>RacingHostApi.cpp</c> (enveloppe) elle-même appelée dans un autre fichier.
+    /// </summary>
     public override bool UsesEntryPoint(string entryPoint)
     {
         string api = _sources.Single(f => Path.GetFileName(f) == ApiFile);
-        Match resolved = Regex.Match(StripComments(File.ReadAllText(api)), $@"\bResolve\s*\(\s*(\w+)\s*,\s*""{Regex.Escape(entryPoint)}""\s*\)");
+        string apiCode = StripComments(File.ReadAllText(api));
+        Match resolved = Regex.Match(apiCode, $@"\bResolve\s*\(\s*(\w+)\s*,\s*""{Regex.Escape(entryPoint)}""\s*\)");
         if (!resolved.Success) return false;
-        Regex call = new($@"(?:\.|->)\s*{resolved.Groups[1].Value}\s*\(");
-        return _sources.Any(f => f != api && call.IsMatch(StripComments(File.ReadAllText(f))));
+        string[] others = [.. _sources.Where(f => f != api).Select(f => StripComments(File.ReadAllText(f)))];
+        if (others.Any(code => Regex.IsMatch(code, $@"(?:\.|->)\s*{resolved.Groups[1].Value}\s*\(") )) return true;
+        // Enveloppes : fonctions de l'API qui appellent le champ (définition en colonne 0, « Classe::Nom( »).
+        Match[] definitions = [.. Regex.Matches(apiCode, @"^[\w:<>&*\s]*?\b\w+::(\w+)\s*\([^;{}]*\)[^;{}]*\{", RegexOptions.Multiline).Cast<Match>()];
+        HashSet<string> wrappers = [];
+        foreach (Match call in Regex.Matches(apiCode, $@"\b{resolved.Groups[1].Value}\s*\("))
+            if (definitions.LastOrDefault(d => d.Index < call.Index) is { } owner) wrappers.Add(owner.Groups[1].Value);
+        return wrappers.Any(name => others.Any(code => Regex.IsMatch(code, $@"(?:\.|->)\s*{name}\s*\(")));
     }
 
-    public override bool SetsSessionOption(string option) => Assigns(_code, NativeHeaderWriter.Snake(option));
+    /// <summary>Champ de <c>rg_session_start</c> en C++, ou clé de la requête JSON que les scripts PowerShell du client composent (<c>replayPath</c>).</summary>
+    public override bool SetsSessionOption(string option) =>
+        Assigns(_code, NativeHeaderWriter.Snake(option)) || Assigns(_requests, char.ToLowerInvariant(option[0]) + option[1..]);
 
     /// <summary>
     /// Une clé <c>("Enum", "Valeur")</c> dans <c>HANDLERS</c> par valeur ; <c>rg_vocab.py</c> : une entrée <c>"Enum": ("Valeur", …)</c> par
