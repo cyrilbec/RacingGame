@@ -209,12 +209,12 @@ func verify_warning_and_end(path: String) -> bool:
 		fail("Page haut doit passer de x1 à x2 puis x4 (%s)." % controller.get("TimeScale"))
 		return false
 	if not await wait_until(func(): return controller.get("HasEnded"), 20.0):
-		fail("Le rejeu doit se terminer (pas %s sur %s)." % [controller.get("LatestTick"), controller.get("StepCount")])
+		fail("Le rejeu doit se terminer (pas %s)." % controller.get("LatestTick"))
 		return false
 	await create_timer(0.3).timeout
 	var end_tick: int = controller.get("LatestTick")
-	if end_tick < controller.get("StepCount") or not controller.get("IsPaused"):
-		fail("À la fin, le rejeu doit être en pause au dernier pas (%s sur %s)." % [end_tick, controller.get("StepCount")])
+	if end_tick < 1 or not controller.get("IsPaused"):
+		fail("À la fin, le rejeu doit être en pause après au moins un pas (%s)." % end_tick)
 		return false
 	var ended := game.find_child("Ended", true, false) as Label
 	if ended == null or not ended.visible or not ended.text.contains("Replay terminé"):

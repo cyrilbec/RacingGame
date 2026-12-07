@@ -517,7 +517,7 @@ RG_API int32_t rg_host_set_windscreen(rg_host* h, const rg_windscreen_frame* fra
 RG_API int32_t rg_host_windscreen_water(rg_host* h, rg_windscreen_water* out);
 RG_API int32_t rg_last_error(char* buffer, int32_t capacity);
 
-/* API 19 : calculs de presentation tenus par l'hote. Tant qu'ils ne sont pas remplis : RG_E_INTERNAL, message « non implemente ». */
+/* API 19 : calculs de presentation tenus par l'hote (le client applique ces resultats sans les recalculer). */
 /* Pilote et filet stabilises depuis le repos (120 Hz) sous une force specifique du modele (m/s2), sans toucher a la partie. */
 RG_API int32_t rg_host_settle_soft_parts(rg_host* h, const float specific_force_mps2[3], float seconds, rg_soft_parts_view* out);
 /* Repetition du tableau de bord : tant qu'elle est active, rg_host_tick publie ce resultat dans view.dash_screen. */

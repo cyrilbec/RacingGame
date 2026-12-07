@@ -18,7 +18,7 @@ internal static class RoadFramesTool
         float length = road.Length;
         float half = stage.RubberBaseline?.HalfWidthMeters ?? stage.Drainage.Layout.HalfWidthMeters;
 
-        // StageCatalog.LoadVisual poses no transform on the decor node: the GLB scene is in Godot axes (identity node transform).
+        // StageVisualLoader.Load poses no transform on the decor node: the GLB scene is in Godot axes (identity node transform).
         // The matrix is the inverse of the host conversion (row-major, column vectors), taken from the images of the Godot axes.
         EngineCoordinates godot = new(EngineAxes.Godot);
         Vector3 x = godot.ToIsoPosition(Vector3.UnitX), y = godot.ToIsoPosition(Vector3.UnitY), z = godot.ToIsoPosition(Vector3.UnitZ);
