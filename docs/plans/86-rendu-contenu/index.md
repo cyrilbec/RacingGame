@@ -1,0 +1,42 @@
+# Chantier « rendu-contenu » — index
+
+Orchestrateur : Haiku, thinking low
+
+Objectif : circuits plus crédibles sous Unreal (matériaux scannés Poly Haven, relief Nanite borné, cailloux en bord de piste, feuilles translucides) et herbe variée dans les deux moteurs, chaque effet réglable dans la page « Graphismes » (plan 82).
+
+## Prompt de lancement (à coller dans une nouvelle session)
+
+> /launch-plan 86-rendu-contenu
+
+## Règles communes
+
+- Démarre après l'intégration du plan 82 à `main` (vérifié au prompt 01). Parallèle au plan 85 (`rendu-image`) : rangs `F` à `F+11` de `HostRenderSetting` à lui ; ce plan n'utilise que `F+12` à `F+17`.
+- Ne modifier ni `content/` ni la physique : tout passe par `tools/unreal/`, le client Unreal et le shader d'herbe Godot. Relief de la piste ≤ 3 mm (le contact des roues reste celui de l'hôte).
+- Chaque réglage : logique dans le fichier propre au prompt, un `case` d'une ligne dans les `switch` du plan 82. Garde-fou « deux clients » rouge du prompt 02 à la synchro (09) pour ces seuls réglages ; ne jamais le modifier.
+- Unreal absent : validation Unreal partielle signalée (`AVERT`) ; aucun essai en jeu par les agents.
+- Validation : règle de `AGENTS.md` ; contrôles ciblés par prompt ; suite complète et `verify-quick -Client all` au prompt 11.
+
+## Contrats figés
+
+- [contrat-sondes.md](contrat-sondes.md) : sondes tessellation Nanite et API Poly Haven, remplies au prompt 01.
+- [contrat-reglages.md](contrat-reglages.md) : rangs, noms, choix et préréglages des 6 réglages.
+- [contrat-polyhaven.md](contrat-polyhaven.md) : manifeste, rôles, sélection, magasin, import.
+- [contrat-sol.md](contrat-sol.md) : classes de surface, jumeaux scannés, anti-répétition, relief borné.
+
+## Acquis
+
+- Aucun prompt fait pour l'instant.
+
+## Prompts
+
+- [Prompt 01 — Sondes : tessellation et Poly Haven](prompt-01.md) — À faire — exclusif fenêtre
+- [Prompt 02 — Socle : déclaration des réglages](prompt-02.md) — À faire — dépend de 01
+- [Prompt 03 — Ressources Poly Haven](prompt-03.md) — À faire — dépend de 01 — parallélisable
+- [Prompt 04 — Unreal : matériaux scannés du sol](prompt-04.md) — À faire — dépend de 02, 03 — essai en jeu
+- [Prompt 05 — Unreal : relief Nanite](prompt-05.md) — À faire — dépend de 04 — essai en jeu
+- [Prompt 06 — Unreal : cailloux et débris en bord de piste](prompt-06.md) — À faire — dépend de 02, 03 — parallélisable — essai en jeu
+- [Prompt 07 — Unreal : lumière à travers les feuilles](prompt-07.md) — À faire — dépend de 02 — parallélisable — essai en jeu
+- [Prompt 08 — Herbe variée (Godot et Unreal)](prompt-08.md) — À faire — dépend de 02 — parallélisable — essai en jeu
+- [Prompt 09 — Synchro](prompt-09.md) — À faire — dépend de 05, 06, 07, 08 — synchro
+- [Prompt 10 — Mesure des coûts](prompt-10.md) — À faire — dépend de 09 — exclusif machine
+- [Prompt 11 — Finalisation](prompt-11.md) — À faire — dépend de 10
