@@ -4,6 +4,7 @@
 # Blender) n'est jamais copie. Resolution et rangement : AssetStore.psm1.
 # Depot principal et worktrees : copies simples, jamais de liens (une ecriture dans un arbre ne touche ni le magasin ni
 # les autres arbres) ; -Collect est refuse dans un worktree.
+# Dans un worktree de travail (ni HEAD detache, ni redaction de plan), amorce aussi les caches d'import (seed-caches.ps1).
 # Usage : ./tools/content/sync-assets.ps1                 met chaque fichier range a sa place dans l'arbre courant
 #         ./tools/content/sync-assets.ps1 -Collect        range d'abord les fichiers lourds nouveaux ou modifies du depot
 #                                                 principal (export Blender, banque reconstruite), puis copie
@@ -157,5 +158,12 @@ $junctionOutput = & (Join-Path $PSScriptRoot 'link-content.ps1') -Root $root
 $junctionCode = $LASTEXITCODE
 $junctionOutput | ForEach-Object { Write-Output $_ }
 if ($junctionCode -ne 0) { $conflicts++ }
+# Caches d'import (Godot, Unreal) d'un worktree neuf. Aucun client ne tourne en HEAD detache (fusion) ni dans un worktree
+# de redaction de plan (branche plan/* ou dossier *-plan-*, skill write-plan).
+$branch = if ($context.IsWorktree) { & git -C $root symbolic-ref --short -q HEAD }
+if ($branch -and $branch -notlike 'plan/*' -and (Split-Path -Leaf $root) -notlike '*-plan-*') {
+    try { & (Join-Path $PSScriptRoot 'seed-caches.ps1') -Target $root -Quiet }
+    catch { Write-Output "seed-caches : $($_.Exception.Message) (relancer ./tools/content/seed-caches.ps1)" }
+}
 if ($conflicts -gt 0) { exit 1 }
 exit 0

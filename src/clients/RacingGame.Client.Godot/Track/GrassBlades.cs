@@ -216,7 +216,7 @@ internal sealed partial class GrassBlades : Node3D
             float distance = Distance(cell, at);
             float density = 1f - (1f - FarDensity) * Mathf.SmoothStep(FullDensityMeters, ThinDensityMeters, distance);
             density *= 1f - (1f - EdgeDensity / FarDensity) * Mathf.SmoothStep(EdgeStartMeters, EdgeEndMeters, distance);
-            float limit = MathF.Min(1f, density * 1.08f);
+            float limit = MathF.Min(1f, density * 1.08f * RenderSettingsApply.Percent(HostRenderSetting.GrassDensity) / 100f);
             bool shadow = distance < ShadowMeters;
             foreach (Slot slot in slots)
             {

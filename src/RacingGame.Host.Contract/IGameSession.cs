@@ -71,9 +71,6 @@ public interface IGameSession : IDisposable
     void SetSimulatedButton(string fixture, int code, bool down);
 
     // Vérification et chargement : appelés hors image.
-    /// <summary>Aspect sec de la scène (soleil, ambiance, ciel, brouillard), capturé par le client avant le démarrage.</summary>
-    [NativeExport("rg_host_set_weather_base")]
-    void SetWeatherBase(in WeatherBaseCommand dry);
     /// <summary>Intensité de pluie imposée de 0 à 1 ; négatif, la pluie suit la météo.</summary>
     [NativeExport("rg_host_set_rain_override")]
     void SetRainOverride(float intensity01);
@@ -101,6 +98,9 @@ public interface IGameSession : IDisposable
     /// <summary>Placements d'herbe d'un pavé, indice <c>j * côté + i</c> ; rend le nombre de points écrits. Chargement et streaming, sans allocation.</summary>
     [NativeExport("rg_host_grass_chunk")]
     int GrassChunk(int cellX, int cellZ, Span<GrassPointView> points);
+    /// <summary>Écrit <c>min(looks.Length, ParticleKinds.Count)</c> apparences indexées par <see cref="ParticleLookView.Kind"/> ; rend le nombre écrit ; constant pendant une session.</summary>
+    [NativeExport("rg_host_particle_looks")]
+    int ParticleLooks(Span<ParticleLookView> looks);
 }
 
 /// <summary>Données variables d'une image, valables jusqu'au <see cref="IGameSession.Tick"/> suivant ; lecture seule, sans copie.</summary>
@@ -108,6 +108,12 @@ public interface IHostBuffers
 {
     [NativeExport("rg_host_skid_points")]
     ReadOnlySpan<SkidPointView> SkidPoints { get; }
+    /// <summary>Particules de la dernière image présentée, vide entre deux images sans émission ; ordre : voiture, roue, genre, puis tirage.</summary>
+    [NativeExport("rg_host_particle_spawns")]
+    ReadOnlySpan<ParticleSpawnView> ParticleSpawns { get; }
+    /// <summary>Particules abandonnées faute de capacité à cette image.</summary>
+    [NativeExport("rg_host_particle_spawns")]
+    int ParticleSpawnsDropped { get; }
     [NativeExport("rg_host_copy_road_texture")]
     ReadOnlySpan<byte> RubberTexture { get; }
     [NativeExport("rg_host_copy_road_texture")]
@@ -182,8 +188,6 @@ public interface IHostCommands
 {
     [NativeExport("rg_host_send_action")]
     void Send(HostAction action);
-    [NativeExport("rg_host_set_telemetry_visible")]
-    void SetTelemetryVisible(bool visible);
     [NativeExport("rg_host_set_focused")]
     void SetFocused(bool focused);
     [NativeExport("rg_host_notify_key")]

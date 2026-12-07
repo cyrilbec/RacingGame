@@ -55,7 +55,7 @@ internal sealed class WeatherFxPublisher : IFramePublisher
 
         // Mirage.
         fx.HeatHaze01 = Math.Clamp((weather.AirTemperatureC - 18f) / 17f, 0f, 1f)
-            * Math.Clamp(weather.Look.SunEnergy / 1.4f, 0f, 1f)
+            * Math.Clamp(weather.Look.SunFactor, 0f, 1f)
             * (1f - Math.Clamp(weather.Look.OffRoadWetness, 0f, 1f))
             * (1f - Math.Clamp(weather.Rain01, 0f, 1f));
 

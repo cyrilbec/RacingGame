@@ -78,6 +78,6 @@ Plan qui touche la physique ou le FFB : avant-dernier prompt « Revue » (lit `g
 1. Ordre : `contexte.md` (prose de conception, sources, décisions), contrats, prompts, index en dernier.
 2. `python -I tools/check_plans.py` depuis le worktree : zéro erreur, avertissements traités ou justifiés.
 3. Commit avec chemins explicites : `docs(plan NN): création du plan <chantier>` (ou `docs(plan NN): mise à jour`).
-4. Retirer le worktree (`git worktree remove ../RacingGame-plan-NN`) ; la branche reste. Mise à jour : `feature/<chantier>` est souvent ouverte dans un autre worktree (`git worktree list`), où elle seule peut recevoir la fusion. Ne pas la fusionner soi-même : donner à l'utilisateur la commande `git merge --no-ff plan/NN-maj` à lancer dans ce worktree une fois son arbre propre (`git status` vide), ou la lancer sur sa demande explicite.
+4. Retirer le worktree (`./tools/worktree-remove.ps1 -Path ../RacingGame-plan-NN`) ; la branche reste. Mise à jour : `feature/<chantier>` est souvent ouverte dans un autre worktree (`git worktree list`), où elle seule peut recevoir la fusion. Ne pas la fusionner soi-même : donner à l'utilisateur la commande `git merge --no-ff plan/NN-maj` à lancer dans ce worktree une fois son arbre propre (`git status` vide), ou la lancer sur sa demande explicite.
 
 Compte rendu, 5 lignes au plus : branche et commit ; nombre de prompts par modèle (Haiku / Sonnet / Opus) ; contrôles ; questions ouvertes ; lancement : session `Haiku, thinking low`, `/launch-plan NN-<chantier>`.

@@ -28,6 +28,8 @@ internal sealed partial class TracksideField : Node3D
     /// <summary>Distances de changement de niveau par objet (<see cref="TracksideModelInfo"/> publié par l'hôte : fin du LOD0, fin du LOD1) ; défaut : constantes ci-dessus.</summary>
     private readonly Dictionary<string, (float Lod0, float Lod1)> _lodMeters = [];
     private readonly HashSet<string> _missing = [];
+    /// <summary>Comportement animé par objet (<see cref="TracksideModelInfo.Behavior"/>) ; absent : aucun.</summary>
+    private readonly Dictionary<string, TracksideBehaviorKind> _behaviors = [];
 
     /// <summary>Nombre total d'instances posées.</summary>
     internal int InstanceCount { get; private set; }
@@ -51,6 +53,7 @@ internal sealed partial class TracksideField : Node3D
         if (instances.Count == 0) return null;
         TracksideField field = new();
         field.UseLodMeters(models);
+        foreach ((string asset, TracksideModelInfo model) in models) field._behaviors[asset] = model.Behavior;
         field.Build(instances);
         visual.AddChild(field);
         GD.Print($"TRACKSIDE {packageDirectory.TrimEnd('/').GetFile()} instances={field.InstanceCount} noeuds={field.MultiMeshCount}");
@@ -252,11 +255,11 @@ internal sealed partial class TracksideField : Node3D
     private bool Models(string asset, out Mesh[]? meshes)
     {
         if (_models.TryGetValue(asset, out meshes)) return meshes is not null;
-        meshes = _models[asset] = Load(asset);
+        meshes = _models[asset] = Load(asset, _behaviors.GetValueOrDefault(asset));
         return meshes is not null;
     }
 
-    private static Mesh[]? Load(string asset)
+    private static Mesh[]? Load(string asset, TracksideBehaviorKind behavior)
     {
         string path = $"{Library}/{asset}/{asset}.glb";
         if (ResourceLoader.Load<PackedScene>(path) is not { } scene)
@@ -275,18 +278,19 @@ internal sealed partial class TracksideField : Node3D
                     GD.PushWarning($"TRACKSIDE niveau {LevelNames[level]} absent : {path}");
                     return null;
                 }
-                ArrayMesh copy = asset == TracksideFlag.Asset ? TracksideFlag.AnimatedCopy(source) : (ArrayMesh)source.Duplicate();
+                ArrayMesh copy = behavior == TracksideBehaviorKind.FlagWave ? TracksideFlag.AnimatedCopy(source) : (ArrayMesh)source.Duplicate();
                 for (int s = 0; s < copy.GetSurfaceCount(); s++)
                 {
-                    if (asset == TracksideFlag.Asset && copy.SurfaceGetMaterial(s)?.ResourceName == TracksideFlag.MaterialName)
+                    switch (behavior)
                     {
-                        copy.SurfaceSetMaterial(s, TracksideFlag.Create(Library));
-                        continue;
-                    }
-                    if (TracksideSway.Applies(asset))
-                    {
-                        copy.SurfaceSetMaterial(s, TracksideSway.Create(Library, asset));
-                        continue;
+                        case TracksideBehaviorKind.FlagWave when copy.SurfaceGetMaterial(s)?.ResourceName == TracksideFlag.MaterialName(asset):
+                            copy.SurfaceSetMaterial(s, TracksideFlag.Create(Library, asset));
+                            continue;
+                        case TracksideBehaviorKind.PersonSway:
+                            copy.SurfaceSetMaterial(s, TracksideSway.Create(Library, asset));
+                            continue;
+                        case TracksideBehaviorKind.None:
+                            break;
                     }
                     if (copy.SurfaceGetMaterial(s) is BaseMaterial3D material)
                     {

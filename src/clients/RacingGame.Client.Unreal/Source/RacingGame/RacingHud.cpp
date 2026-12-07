@@ -671,8 +671,8 @@ namespace
 		switch (M.loop_state)
 		{
 		case 2:
-			Cadence = FString::Printf(TEXT("Physique %.0f/%d Hz · lots %.0f Hz · calcul %.2f ms (max %.2f) · retard de réveil moy. %.3f / max %.2f ms · rattrapages %d · lots abandonnés %d · publication→envoi %.3f / max %.2f ms"),
-				M.achieved_hz, M.requested_hz, M.achieved_batch_hz, M.average_calculation_ms, M.max_calculation_ms,
+			Cadence = FString::Printf(TEXT("Physique %.0f/%d Hz · lots %.0f Hz · calcul %.2f ms (max %.2f, hors budget %d) · retard de réveil moy. %.3f / max %.2f ms · rattrapages %d · lots abandonnés %d · publication→envoi %.3f / max %.2f ms"),
+				M.achieved_hz, M.requested_hz, M.achieved_batch_hz, M.average_calculation_ms, M.max_calculation_ms, M.over_budget_batches,
 				M.average_lateness_ms, M.max_lateness_ms, M.catch_up_batches, M.dropped_batches,
 				M.publish_to_send_average_ms, M.publish_to_send_max_ms);
 			break;
@@ -755,6 +755,74 @@ namespace
 		DrawFfbGraph(P, Samples, Count, Left + Pad, Y, Inner, CommandH, true, 100.f);
 	}
 
+	/**
+	 * Relevé des grandeurs brutes de la vue (FfbTelemetryHud.PresentReadout) que les autres panneaux n'affichent qu'après calcul de l'hôte :
+	 * rapport, régime, braquage, chrono de spéciale, météo, pneus, masses émises et débits de gerbe par roue, caisse, cadran du tableau de bord.
+	 * Affiché avec le panneau de télémétrie, sous le panneau de gauche.
+	 */
+	void DrawViewReadout(const FHudPainter& P, const rg_frame_view& V)
+	{
+		TArray<FString> Lines;
+		const rg_stage_view& Stage = V.stage;
+		Lines.Add(FString::Printf(TEXT("Vue  rapport %d   ·   régime %.0f   ·   braquage %.2f   ·   volant %.1f°   ·   échappement %d   ·   feu stop %d   ·   spéciale %d (drapeaux %d, écart %d, meilleur %d)  %.2f s"),
+			V.dynamics.gear, V.dynamics.engine_rpm, V.inputs.steering01, FMath::RadiansToDegrees(V.wheels.items[0].steer_radians),
+			static_cast<int32>(V.dynamics.backfire_active), static_cast<int32>(V.dynamics.brake_light_on),
+			Stage.state, static_cast<int32>(Stage.flags), static_cast<int32>(Stage.has_delta), static_cast<int32>(Stage.has_best), Stage.elapsed_seconds));
+		Lines.Add(FString::Printf(TEXT("Spéciale  écart %.2f   meilleur %.2f   avancement %.0f %%   contrôles %d/%d   rejeu %.0f %%"),
+			Stage.delta_seconds, Stage.best_seconds, Stage.progress01 * 100.f, Stage.checkpoints_passed, Stage.checkpoint_count, V.replay.stage_progress * 100.f));
+		const rg_weather_view& Weather = V.weather;
+		Lines.Add(FString::Printf(TEXT("Météo  air %.1f °C   pluie %.1f mm/h   ciel couvert %.2f   composé %s   HUD %d  tendance %d  eau %d   strie %.2f m   film : pluie %.2f flux %.2f fusion %.2f"),
+			Weather.air_temperature_c, Weather.rain_rate_mm_per_hour, Weather.cloud_cover01, *Utf8Field(Weather.tire_compound.items),
+			static_cast<int32>(Weather.hud_visible), Weather.hud_trend, Weather.hud_water_level, V.weather_fx.rain_streak_meters,
+			V.surface.water_film.rain_gain, V.surface.water_film.flow_gain, V.surface.water_film.merge_gain));
+		const rg_tyres_view& Tyres = V.tyres;
+		Lines.Add(FString::Printf(TEXT("Pneus  pression %.2f %.2f %.2f %.2f bar   disques %.0f %.0f %.0f %.0f °C   cellule %.1f"),
+			Tyres.pressure_bar.x, Tyres.pressure_bar.y, Tyres.pressure_bar.z, Tyres.pressure_bar.w,
+			Tyres.brake_disc_temperature_c.x, Tyres.brake_disc_temperature_c.y, Tyres.brake_disc_temperature_c.z, Tyres.brake_disc_temperature_c.w,
+			Tyres.cells.items[0].x));
+		for (int32 Wheel = 0; Wheel < 4; ++Wheel)
+		{
+			const rg_tire_emission_view& Emitted = V.tyres.emissions.items[Wheel];
+			const rg_emission_spawn_view& Spawned = V.effects.spawns.items[Wheel];
+			const rg_soil_style_view& Style = V.effects.styles.items[Wheel];
+			const rg_spray_wheel_view& Spray = V.spray_cars.items[0].wheels.items[Wheel];
+			Lines.Add(FString::Printf(TEXT("Roue %d  gomme %.4f kg  vapeur %.4f  eau %.4f  poussière %.4f  débris %.4f   gerbe étrave %.3f jet %.3f kg/s   grain %.4f kg"),
+				Wheel, Emitted.rubber_smoke_kg, Emitted.steam_kg, Emitted.water_spray_kg, Emitted.soil_dust_kg, Emitted.soil_debris_kg,
+				Spray.bow_kg_per_s, Spray.jet_kg_per_s, Style.grain_kg));
+			Lines.Add(FString::Printf(TEXT("        nombres  fumée %d vapeur %d poussière %d débris %d herbe %d nappes %d mottes %d proue %d jet %d brume %d   style  motte %.3f brin %.4f kg   éjection %.1f %.1f %.1f m/s  sol %d"),
+				Spawned.smoke, Spawned.steam, Spawned.dust, Spawned.debris, Spawned.grass, Spawned.sheets, Spawned.clods,
+				V.effects.spray_bow_spawns.items[Wheel], V.effects.spray_jet_spawns.items[Wheel], V.effects.spray_puff_spawn,
+				Style.size_meters, Style.grass_grain_kg, Emitted.ejection_velocity.x, Emitted.ejection_velocity.y, Emitted.ejection_velocity.z, Emitted.surface));
+		}
+		const rg_body_motion_view& Motion = V.dynamics.motion;
+		const rg_vec3& Flow = V.spray_cars.items[0].velocity;
+		Lines.Add(FString::Printf(TEXT("Caisse  force spécifique %.2f %.2f %.2f m/s² (valide %d)   vitesse %.1f %.1f %.1f m/s   flux %.1f %.1f %.1f   ancre capot %.2f %.2f %.2f"),
+			Motion.specific_force.x, Motion.specific_force.y, Motion.specific_force.z, static_cast<int32>(Motion.is_valid),
+			Motion.velocity.x, Motion.velocity.y, Motion.velocity.z, Flow.x, Flow.y, Flow.z,
+			V.body_anchors.hood.x, V.body_anchors.hood.y, V.body_anchors.hood.z));
+		Lines.Add(FString::Printf(TEXT("Brume  %d bouffée(s), voiture émettrice de la première %d   semis  blocs %d billes %d débris %d   vue  mouvement %.0f %%  rétroviseur personnalisé %d"),
+			V.spray_puff_count, V.spray_puff_count > 0 ? V.spray_puffs.items[0].car : -1, V.scatter.chunk_count, V.scatter.marble_count, V.scatter.debris_count,
+			V.view.view_motion_percent, static_cast<int32>(V.view.mirrors.items[0].custom)));
+		FString Dash = FString::Printf(TEXT("Tableau de bord  %d page(s) :"), static_cast<int32>(V.dash_screen.page_count));
+		for (int32 Slot = 0, Shown = 0; Slot < 32 && Shown < 8; ++Slot)
+		{
+			const rg_dash_slot_view& Item = V.dash_screen.slots.items[Slot];
+			if (Item.present == 0) continue;
+			Dash += FString::Printf(TEXT("  %s=%.1f"), *Utf8Field(Item.text.items), Item.value);
+			++Shown;
+		}
+		Lines.Add(Dash);
+
+		const float Left = P.Px(18.f), Top = P.Px(360.f), Step = P.Px(15.f), Width = P.Px(1180.f);
+		P.Rect(FfbPanelColor, Left, Top, Width, Step * Lines.Num() + P.Px(12.f));
+		float Y = Top + P.Px(6.f);
+		for (const FString& Line : Lines)
+		{
+			P.Text(FrNumber(Line), Left + P.Px(8.f), Y, 11.f, ColGrey);
+			Y += Step;
+		}
+	}
+
 	/** Bandeau du rejeu (ReplayController.cs) : état, avertissement et aide ; fin de rejeu au centre. Textes publiés par l'hôte. */
 	void DrawReplayBanner(const FHudPainter& P, float W, float H, const rg_frame_view& V)
 	{
@@ -784,6 +852,39 @@ namespace
 
 	/** Valeur absente (équivalent du null de la publication du solveur côté Godot). */
 	const float NotANumber = std::numeric_limits<float>::quiet_NaN();
+}
+
+namespace
+{
+	/** Vitesses de lecture proposées, dans l'ordre des touches Page bas (plus lent) et Page haut (plus rapide). */
+	constexpr double ReplaySpeeds[] = {0.25, 0.5, 1.0, 2.0, 4.0};
+	constexpr int32 ReplayPause = 0, ReplayFaster = 1, ReplaySlower = 2, ReplayRestartKind = 4;
+}
+
+void ARacingHud::ReplayTogglePause()
+{
+	if (const UGameInstance* Instance = GetWorld() ? GetWorld()->GetGameInstance() : nullptr)
+		if (URacingHostSubsystem* Host = Instance->GetSubsystem<URacingHostSubsystem>()) Host->SendReplayCommand(ReplayPause);
+}
+
+void ARacingHud::ReplaySetSpeed(int32 Index)
+{
+	const UGameInstance* Instance = GetWorld() ? GetWorld()->GetGameInstance() : nullptr;
+	URacingHostSubsystem* Host = Instance ? Instance->GetSubsystem<URacingHostSubsystem>() : nullptr;
+	const rg_frame_view* View = Host ? Host->GetLastView() : nullptr;
+	if (!View) return;
+	Index = FMath::Clamp(Index, 0, UE_ARRAY_COUNT(ReplaySpeeds) - 1);
+	int32 Current = INDEX_NONE;
+	for (int32 I = 0; I < UE_ARRAY_COUNT(ReplaySpeeds); ++I)
+		if (FMath::Abs(ReplaySpeeds[I] - View->replay.time_scale) < 1e-9) Current = I;
+	for (; Current >= 0 && Current < Index; ++Current) Host->SendReplayCommand(ReplayFaster);
+	for (; Current > Index; --Current) Host->SendReplayCommand(ReplaySlower);
+}
+
+void ARacingHud::ReplayRestart()
+{
+	if (const UGameInstance* Instance = GetWorld() ? GetWorld()->GetGameInstance() : nullptr)
+		if (URacingHostSubsystem* Host = Instance->GetSubsystem<URacingHostSubsystem>()) Host->SendReplayCommand(ReplayRestartKind);
 }
 
 void ARacingHud::DrawHUD()
@@ -831,11 +932,12 @@ void ARacingHud::DrawHUD()
 	DrawReplayBanner(P, W, H, V);
 	if (V.inputs.suspension_hub_visible != 0 && V.dynamics.hub.present != 0)
 		DrawHubSuspension(P, W, V, SpinRadians, GetWorld() ? GetWorld()->GetDeltaSeconds() : 0.f);
-	if (Host && Host->IsTelemetryPanelVisible())
+	if (V.telemetry_panel_visible != 0)
 	{
 		if (FfbSamples.Num() != RG_FFB_TELEMETRY_CAPACITY) FfbSamples.SetNumUninitialized(RG_FFB_TELEMETRY_CAPACITY);
 		const int32 Count = FMath::Max(0, Host->CopyFfbTelemetry(FfbSamples.GetData(), FfbSamples.Num()));
 		DrawFfbPanel(P, W, V, Host->GetSessionInfo(), FfbSamples.GetData(), Count);
+		DrawViewReadout(P, V);
 	}
 
 	// Panneau de télémétrie, haut gauche (MinimalHud.Present, PresentWeather, PresentFuel).

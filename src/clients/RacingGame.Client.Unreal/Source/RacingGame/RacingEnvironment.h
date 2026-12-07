@@ -16,7 +16,12 @@ class UMaterialParameterCollection;
 class UTexture2D;
 
 /** Etat de meteo lisse, calcule sans rendu (contrat-environnement.md). */
-struct FRacingWeatherState { float Cover = 0.3f; float FogDensity = 0.0053f; float Saturation = 1.04f; float Heat = 0; };
+struct FRacingWeatherState
+{
+	float Cover = 0.3f; float FogDensity = 0.0053f; float Saturation = 1.04f; float Heat = 0;
+	/** Facteurs de view.weather.look (contrat-meteo-telemetrie.md), appliqués à la base sèche des composants. */
+	float SunFactor = 1.f; float AmbientEnergyFactor = 1.f; float BackgroundFactor = 1.f; float AmbientColorWeight = 0.f; float CloudWeight = 0.f;
+};
 namespace RacingWeather
 {
 	/** Applique view.weather_fx (couverture, mirage) et règle brouillard et saturation. Surcharges NaN = pas de forcage. */
@@ -65,6 +70,13 @@ private:
 	/** Dernière direction horizontale unitaire du vent (plan x, y) ; repli 45° (celle des nuages) sans vent. */
 	FVector2D WindDirection = FVector2D(0.70710678, 0.70710678);
 	float LoggedWetness = -1.f;
+	/** Base sèche relevée sur les composants au démarrage (BeginPlay) ; les facteurs de la météo s'y appliquent à chaque image. */
+	float DrySunIntensity = 100000.f;
+	float DrySkyIntensity = 1.f;
+	FLinearColor DrySkyColor = FLinearColor::White;
+	FLinearColor DryBackground = FLinearColor::White;
+	FLinearColor DryFogColor = FLinearColor::Black;
+	float DryFogSkyAffect = 1.f;
 	FRacingWeatherState Weather;
 	float Rain = 0.f;
 	rg_weather_fx_view RainFx = {};

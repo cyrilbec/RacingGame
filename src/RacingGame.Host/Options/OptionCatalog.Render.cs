@@ -1,3 +1,5 @@
+using System.Globalization;
+
 namespace RacingGame.Host;
 
 // Groupe « render » : qualité et mode d'affichage (HostSettings, render-settings.json).
@@ -25,9 +27,22 @@ public sealed partial class OptionCatalog
             HostRenderEffect fx = effect;
             Add(new(new("render.fx." + fx.ToString().ToLowerInvariant(), "render", label, OptionKind.Toggle, OptionApply.NextStart, 0, 1, 1, ""),
                 () => OptionValue.Of(_settings.IsRenderEffectEnabled(fx)),
-                v => _settings.SetRenderEffect(fx, v.AsBool)));
+                v => _settings.SetRenderEffect(fx, v.AsBool))
+                { Visible = () => _content.Engine == HostEngine.Godot || !RenderSettingTable.GodotOnlyEffects.Contains(fx) });
+        }
+        foreach (HostRenderSetting setting in Enum.GetValues<HostRenderSetting>())
+        {
+            HostRenderSetting s = setting;
+            IReadOnlyList<OptionChoice> choices = [new(AutoChoice, "Préréglage"), .. RenderSettingTable.Choices(s)];
+            Add(new(new(RenderSettingTable.OptionId(s), RenderSettingTable.Group(s), RenderSettingTable.Label(s), OptionKind.Choice, OptionApply.NextStart, 0, 0, 0, ""),
+                () => OptionValue.Of(_settings.RenderSetting(s) is var value && value != HostRenderSettingValues.Auto ? Invariant(value) : AutoChoice),
+                v => v.Choice == AutoChoice ? _settings.SetRenderSetting(s, HostRenderSettingValues.Auto)
+                    : _settings.SetRenderSetting(s, int.Parse(v.Choice!, CultureInfo.InvariantCulture)))
+            { Choices = () => choices, Visible = () => RenderSettingTable.AppliesTo(s, _content.Engine) });
         }
     }
+
+    private const string AutoChoice = "auto";
 
     private static readonly (HostRenderEffect, string)[] EffectLabels =
     [

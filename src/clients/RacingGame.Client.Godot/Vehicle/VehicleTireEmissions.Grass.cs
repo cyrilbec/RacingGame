@@ -11,7 +11,6 @@ namespace RacingGame.Client.Godot.Vehicle;
 internal sealed partial class VehicleTireEmissions
 {
     private const string DebrisShaderPath = "res://Vehicle/GrassDebris.gdshader";
-    private const float MuddyWetness = 0.35f;
 
     private static readonly Color Earth = new(0.30f, 0.22f, 0.14f), Mud = new(0.19f, 0.14f, 0.09f);
 
@@ -30,24 +29,10 @@ internal sealed partial class VehicleTireEmissions
             shredDraw.SetShaderParameter("shred", true);
             _shredMesh = new QuadMesh { Size = new Vector2(0.01f, 0.07f), Material = shredDraw };
         }
-        wheel.Turf = AddEmitter(steering, "TireTurf", _turfMesh, wheel.TurfProcess = TurfMaterial(), 400, 3.0);
+        wheel.Turf = AddEmitter(steering, "TireTurf", _turfMesh, ParticleKind.Turf, out wheel.TurfProcess);
         wheel.Turf.DrawOrder = GpuParticles3D.DrawOrderEnum.Index;
-        wheel.Shreds = AddEmitter(steering, "TireShreds", _shredMesh, wheel.ShredProcess = ShredMaterial(), 3000, 2.4);
+        wheel.Shreds = AddEmitter(steering, "TireShreds", _shredMesh, ParticleKind.Shred, out wheel.ShredProcess);
         wheel.Shreds.DrawOrder = GpuParticles3D.DrawOrderEnum.Index;
-    }
-
-    /// <summary>Vitesse de lancer sur l'herbe : même sans patinage, un pneu rapide arrache et soulève (la composante
-    /// verticale de l'éjection publiée croît avec la vitesse de la bande).</summary>
-    private static float GrassThrowSpeed(float speed, Vector3 ejection) => MathF.Max(speed, Math.Clamp(ejection.Y * 0.7f, 0f, 5f));
-
-    private void EmitShreds(Wheel wheel, int count, Vector3 contact, Vector3 dir, Vector3 side, float speed)
-    {
-        for (int i = 0; i < count; i++)
-        {
-            Vector3 origin = contact + dir * Range(0.02f, 0.35f) + side * Range(-TreadHalfWidth, TreadHalfWidth) + Vector3.Up * Range(0.02f, 0.15f);
-            Vector3 v = Throw(dir, speed, 0.3f, 1f, 20f, 68f) + new Vector3(Gauss(), Gauss() * 0.5f, Gauss()) * 0.5f;
-            wheel.Shreds!.EmitParticle(new Transform3D(Basis.Identity, origin), v, Colors.White, Colors.White, EmitFlags);
-        }
     }
 
     /// <summary>Teintes des projections d'herbe d'une roue : terre ou boue, gazon et brins à la teinte du circuit.</summary>
@@ -66,29 +51,4 @@ internal sealed partial class VehicleTireEmissions
         wheel.ImpactProcess!.Color = soil.Lightened(0.3f) with { A = muddy ? 0f : 0.4f };
         _turfDraw?.SetShaderParameter("turf_color", turf.Darkened(0.25f));
     }
-
-    private static CurveTexture ShrinkAtEnd()
-    {
-        Curve shrink = new();
-        shrink.AddPoint(new Vector2(0f, 1f));
-        shrink.AddPoint(new Vector2(0.85f, 1f));
-        shrink.AddPoint(new Vector2(1f, 0f));
-        return new CurveTexture { Curve = shrink };
-    }
-
-    private static ParticleProcessMaterial TurfMaterial() => new()
-    {
-        Gravity = new Vector3(0f, -9.81f, 0f), DampingMin = 0.1f, DampingMax = 0.8f,
-        ScaleCurve = ShrinkAtEnd(), ColorInitialRamp = Shades(0.7f, 1.15f), LifetimeRandomness = 0.2f,
-        CollisionMode = ParticleProcessMaterial.CollisionModeEnum.Rigid, CollisionBounce = 0.42f, CollisionFriction = 0.6f,
-        CollisionUseScale = true
-    };
-
-    // Traînée forte mais inférieure à la pesanteur : le lambeau perd vite son élan puis descend en flottant.
-    private static ParticleProcessMaterial ShredMaterial() => new()
-    {
-        Gravity = new Vector3(0f, -9.81f, 0f), DampingMin = 7.2f, DampingMax = 9f,
-        ScaleMin = 0.6f, ScaleMax = 1.5f, ScaleCurve = ShrinkAtEnd(), ColorInitialRamp = Shades(0.75f, 1.25f), LifetimeRandomness = 0.3f,
-        CollisionMode = ParticleProcessMaterial.CollisionModeEnum.HideOnContact
-    };
 }

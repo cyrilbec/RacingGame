@@ -9,11 +9,12 @@ public sealed partial class GameHost
     private readonly ForceFeedbackTelemetry[] _telemetryScratch = new ForceFeedbackTelemetry[HostBuffers.FfbTelemetryCapacity];
     private long _telemetryNext;
 
-    /// <summary>Le HUD de télémétrie FFB est affiché (posé par le client, basculé par l'action de télémétrie).</summary>
+    /// <summary>Le HUD de télémétrie FFB est affiché (basculé par la seule touche de télémétrie, publié dans <see cref="FrameView.TelemetryPanelVisible"/>).</summary>
     internal bool TelemetryVisible { get; set; }
 
     private void FillControlsPresentation(ref FrameView view)
     {
+        view.TelemetryPanelVisible = TelemetryVisible ? (byte)1 : (byte)0;
         if (_controls is not { } controls) return;
         view.Transmission = (byte)controls.ActiveProfile.Transmission;
         view.GearDiagnostic = Utf8Text128.From(controls.GearDiagnostic);

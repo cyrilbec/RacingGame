@@ -1,9 +1,11 @@
+using System.Globalization;
 using Godot;
+using RacingGame.Host;
 
 namespace RacingGame.Client.Godot.Track;
 
 /// <summary>
-/// Drapeau animé par le vent : matériau <c>flag_pole_flag</c> de la bibliothèque d'ambiance et drapeaux du GLB d'un circuit
+/// Drapeau animé par le vent (<see cref="TracksideBehaviorKind.FlagWave"/>) : matériau <c>&lt;objet&gt;_flag</c> de la bibliothèque d'ambiance et drapeaux du GLB d'un circuit
 /// (<see cref="Animate"/>). L'ondulation se fait au shader (aucun coût CPU) ; son amplitude suit la coordonnée u du maillage (0 au
 /// mât, 1 au bord libre), ou x / <c>flag_length</c> pour les drapeaux du circuit. Deux ondes remontent du mât vers le bord libre,
 /// valeurs données pour un drapeau de 1,5 m et proportionnelles à <c>flag_length</c> : battement (0,25 m, longueur d'onde 3 m,
@@ -12,31 +14,36 @@ namespace RacingGame.Client.Godot.Track;
 /// </summary>
 internal static class TracksideFlag
 {
-    internal const string Asset = "flag_pole", MaterialName = "flag_pole_flag";
+    /// <summary>Nom du matériau du tissu dans le modèle <paramref name="asset"/>.</summary>
+    internal static string MaterialName(string asset) => asset + "_flag";
+
+    private const string StageMaterialName = "flag";
+
+    private static string F(double value) => value.ToString("0.0###", CultureInfo.InvariantCulture);
 
     /// <summary>Écart maximal du tissu à sa position de repos (battement + plis + relèvement), marge comprise, pour 1,5 m de long.</summary>
     private const float MaxSwayMeters = 0.4f;
 
     /// <summary>Longueur du drapeau de l'habillage, à laquelle se rapportent les ondes du shader.</summary>
-    private const float ReferenceLength = 1.5f;
+    private const float ReferenceLength = (float)PresentationConstants.FlagWaveReferenceLengthMeters;
 
     /// <summary>Arête la plus longue tolérée sur un drapeau du circuit : au-delà, subdivision (plis de 0,8 m sans crénelage).</summary>
     private const float StageEdgeMeters = 0.25f;
 
-    private const string Code = """
+    private static readonly string Code = $$"""
         shader_type spatial;
         render_mode cull_disabled;
         uniform sampler2D albedo_tex : source_color, filter_linear_mipmap, repeat_enable;
-        uniform float flap = 0.25;
-        uniform float flap_speed = 7.0;
-        uniform float flap_wavelength = 3.0;
-        uniform float ripple = 0.08;
-        uniform float ripple_speed = 16.0;
-        uniform float ripple_wavelength = 0.8;
-        uniform float flag_length = 1.5;
+        uniform float flap = {{F(PresentationConstants.FlagWaveFlapMeters)}};
+        uniform float flap_speed = {{F(PresentationConstants.FlagWaveFlapSpeed)}};
+        uniform float flap_wavelength = {{F(PresentationConstants.FlagWaveFlapWavelengthMeters)}};
+        uniform float ripple = {{F(PresentationConstants.FlagWaveRippleMeters)}};
+        uniform float ripple_speed = {{F(PresentationConstants.FlagWaveRippleSpeed)}};
+        uniform float ripple_wavelength = {{F(PresentationConstants.FlagWaveRippleWavelengthMeters)}};
+        uniform float flag_length = {{F(PresentationConstants.FlagWaveReferenceLengthMeters)}};
         uniform bool weight_from_x = false;
         void vertex() {
-            float size = flag_length / 1.5;
+            float size = flag_length / {{F(PresentationConstants.FlagWaveReferenceLengthMeters)}};
             float k = clamp(weight_from_x ? VERTEX.x / flag_length : UV.x, 0.0, 1.0);
             float side = NORMAL.z < 0.0 ? -1.0 : 1.0;
             vec3 origin = (MODEL_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
@@ -63,11 +70,11 @@ internal static class TracksideFlag
 
     private static Shader? _shader;
 
-    internal static ShaderMaterial Create(string library)
+    internal static ShaderMaterial Create(string library, string asset)
     {
         _shader ??= new Shader { Code = Code };
-        ShaderMaterial material = new() { Shader = _shader, ResourceName = MaterialName };
-        string texture = $"{library}/{Asset}/{MaterialName}_albedo.png";
+        ShaderMaterial material = new() { Shader = _shader, ResourceName = MaterialName(asset) };
+        string texture = $"{library}/{asset}/{MaterialName(asset)}_albedo.png";
         if (ResourceLoader.Exists(texture)) material.SetShaderParameter("albedo_tex", ResourceLoader.Load<Texture2D>(texture));
         return material;
     }
@@ -128,7 +135,7 @@ internal static class TracksideFlag
             mesh.SurfaceSetName(s, source.SurfaceGetName(s));
             Material? original = node.GetSurfaceOverrideMaterial(s) ?? source.SurfaceGetMaterial(s);
             _shader ??= new Shader { Code = Code };
-            ShaderMaterial material = new() { Shader = _shader, ResourceName = original?.ResourceName ?? MaterialName };
+            ShaderMaterial material = new() { Shader = _shader, ResourceName = original?.ResourceName ?? StageMaterialName };
             if (original is BaseMaterial3D { AlbedoTexture: { } texture }) material.SetShaderParameter("albedo_tex", texture);
             material.SetShaderParameter("flag_length", length);
             material.SetShaderParameter("weight_from_x", true);

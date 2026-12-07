@@ -5,20 +5,21 @@ using RacingGame.Host;
 namespace RacingGame.Client.Godot.Vehicle;
 
 /// <summary>
-/// Draws the tire emissions of each wheel from the particle counts the host publishes (<see cref="EffectsView.Spawns"/>): the host turns
-/// the cumulative masses into whole particles per wheel and type, this class only places and throws them.
+/// Draws the tire emissions of the player's wheels from the particles the host publishes (<see cref="ParticleSpawnView"/>: position, velocity,
+/// scale, seed): this class places nothing of its own, it emits each particle in the emitter of its kind and builds the process materials
+/// from the host's appearance table (<see cref="ParticleLookView"/>).
 /// Rubber smoke and steam are puffs (water spray: SprayView). Soil (sand, gravel, dirt, grass) is thrown as a veil of fine grains,
 /// dense sheets near the tire, a few clods and a lit dust cloud; grains land on the ground (height field that follows the
 /// car, track layer only) and lift small puffs. The ruts and the crushed grass are textures of the host (<see cref="GroundFieldTextures"/>);
 /// grass has its own debris (VehicleTireEmissions.Grass.cs).
 /// The colour of a ParticleProcessMaterial overrides the one given to EmitParticle: the soil tint is therefore set on each
-/// wheel's process materials, from the measured track textures (<see cref="SoilPalette"/>).
+/// wheel's process materials, from the measured track textures (<see cref="SoilPalette"/>), when the surface or the flags of a particle change.
 /// </summary>
 internal sealed partial class VehicleTireEmissions : IVehicleVisualExtension
 {
     private const uint EmitFlags = (uint)(GpuParticles3D.EmitFlags.Position | GpuParticles3D.EmitFlags.Velocity | GpuParticles3D.EmitFlags.Color);
     private const uint ClodFlags = EmitFlags | (uint)GpuParticles3D.EmitFlags.RotationScale;
-    private const float TreadHalfWidth = 0.13f;
+    private const byte FlagGrass = 1, FlagMud = 2;
 
     private static bool IsSoil(HostSurfaceKind surface) =>
         surface is HostSurfaceKind.Sand or HostSurfaceKind.Gravel or HostSurfaceKind.Dirt or HostSurfaceKind.Grass;
@@ -29,21 +30,19 @@ internal sealed partial class VehicleTireEmissions : IVehicleVisualExtension
         public GpuParticles3D? Smoke, Steam, Dust, Grains, Sheets, Clods, Impacts, Turf, Shreds;
         public ParticleProcessMaterial? DustProcess, GrainProcess, SheetProcess, ClodProcess, ImpactProcess, TurfProcess, ShredProcess;
         public int Surface = -1;
-        public bool Muddy;
+        public bool Muddy, Grassy;
         public int Emitted;
     }
 
     private readonly Wheel[] _wheels = [new(), new(), new(), new()];
-    private readonly float _frontWheelRadius, _rearWheelRadius;
-    private readonly Random _random = new(1847);
+    private readonly ParticleLookView[] _looks = new ParticleLookView[ParticleKinds.Count];
     private readonly QuadMesh _puffMesh, _litPuffMesh, _grainMesh, _sheetMesh;
     private readonly SphereMesh _clodMesh;
     private GpuParticlesCollisionHeightField3D? _landing;
 
-    private VehicleTireEmissions(float frontWheelRadiusMeters, float wheelRadiusMeters)
+    private VehicleTireEmissions(ReadOnlySpan<ParticleLookView> looks)
     {
-        _frontWheelRadius = frontWheelRadiusMeters;
-        _rearWheelRadius = wheelRadiusMeters;
+        looks[..Math.Min(looks.Length, _looks.Length)].CopyTo(_looks);
         ImageTexture puff = CreatePuffTexture();
         _puffMesh = new QuadMesh
         {
@@ -56,7 +55,7 @@ internal sealed partial class VehicleTireEmissions : IVehicleVisualExtension
                 BillboardMode = BaseMaterial3D.BillboardModeEnum.Particles,
                 BillboardKeepScale = true,
                 VertexColorUseAsAlbedo = true,
-                ProximityFadeEnabled = true,
+                ProximityFadeEnabled = Assembly.RenderSettingsApply.SoftFade,
                 ProximityFadeDistance = 0.4f,
                 TextureFilter = BaseMaterial3D.TextureFilterEnum.LinearWithMipmaps
             }
@@ -72,7 +71,7 @@ internal sealed partial class VehicleTireEmissions : IVehicleVisualExtension
                 BillboardMode = BaseMaterial3D.BillboardModeEnum.Particles,
                 BillboardKeepScale = true,
                 VertexColorUseAsAlbedo = true,
-                ProximityFadeEnabled = true,
+                ProximityFadeEnabled = Assembly.RenderSettingsApply.SoftFade,
                 ProximityFadeDistance = 0.5f,
                 DiffuseMode = BaseMaterial3D.DiffuseModeEnum.LambertWrap,
                 BacklightEnabled = true,
@@ -99,7 +98,7 @@ internal sealed partial class VehicleTireEmissions : IVehicleVisualExtension
         };
     }
 
-    public static VehicleTireEmissions Create(float frontWheelRadiusMeters, float wheelRadiusMeters) => new(frontWheelRadiusMeters, wheelRadiusMeters);
+    public static VehicleTireEmissions Create(ReadOnlySpan<ParticleLookView> looks) => new(looks);
 
     /// <summary>Verification API: number of wheels with all their emitters.</summary>
     public int EquippedWheels => _wheels.Count(wheel => wheel.Smoke is not null && wheel.Steam is not null && wheel.Dust is not null
@@ -113,24 +112,24 @@ internal sealed partial class VehicleTireEmissions : IVehicleVisualExtension
     {
         Wheel wheel = _wheels[index];
         wheel.Hub = steering;
-        wheel.Smoke = AddEmitter(steering, "TireSmoke", _puffMesh, SmokeMaterial(), 220, 1.8);
-        wheel.Steam = AddEmitter(steering, "TireSteam", _puffMesh, SteamMaterial(), 120, 1.0);
-        wheel.Dust = AddEmitter(steering, "TireDust", _litPuffMesh, wheel.DustProcess = DustMaterial(), 400, 4.0);
-        wheel.Impacts = AddEmitter(steering, "TireImpacts", _litPuffMesh, wheel.ImpactProcess = ImpactMaterial(), 600, 1.4);
-        wheel.Grains = AddEmitter(steering, "TireGrains", _grainMesh, wheel.GrainProcess = GrainMaterial(), 12000, 1.8);
+        wheel.Smoke = AddEmitter(steering, "TireSmoke", _puffMesh, ParticleKind.Smoke, out _);
+        wheel.Steam = AddEmitter(steering, "TireSteam", _puffMesh, ParticleKind.Steam, out _);
+        wheel.Dust = AddEmitter(steering, "TireDust", _litPuffMesh, ParticleKind.Dust, out wheel.DustProcess);
+        wheel.Impacts = AddEmitter(steering, "TireImpacts", _litPuffMesh, ParticleKind.Impact, out wheel.ImpactProcess);
+        wheel.Grains = AddEmitter(steering, "TireGrains", _grainMesh, ParticleKind.Grain, out wheel.GrainProcess);
         wheel.Grains.SubEmitter = new NodePath("../TireImpacts");
         wheel.Grains.CollisionBaseSize = 0.002f;
-        wheel.Sheets = AddEmitter(steering, "TireSheets", _sheetMesh, wheel.SheetProcess = SheetMaterial(), 1500, 0.8);
-        wheel.Clods = AddEmitter(steering, "TireClods", _clodMesh, wheel.ClodProcess = ClodMaterial(), 1500, 3.0);
+        wheel.Sheets = AddEmitter(steering, "TireSheets", _sheetMesh, ParticleKind.Sheet, out wheel.SheetProcess);
+        wheel.Clods = AddEmitter(steering, "TireClods", _clodMesh, ParticleKind.Clod, out wheel.ClodProcess);
         AttachGrass(wheel, steering);
-        if (_landing is null)
+        if (_landing is null && Assembly.RenderSettingsApply.LandingResolution is { } landingResolution)
         {
             _landing = new GpuParticlesCollisionHeightField3D
             {
                 Name = "SoilLanding",
                 TopLevel = true,
                 Size = new Vector3(24f, 8f, 24f),
-                Resolution = GpuParticlesCollisionHeightField3D.ResolutionEnum.Resolution512,
+                Resolution = landingResolution,
                 UpdateMode = GpuParticlesCollisionHeightField3D.UpdateModeEnum.Always,
                 CullMask = StageMaterials.GroundLayer
             };
@@ -146,12 +145,12 @@ internal sealed partial class VehicleTireEmissions : IVehicleVisualExtension
         }
     }
 
-    public void Present(in VehiclePresentContext context) => Advance(in context.View.Tyres, in context.View.Effects);
+    public void Present(in VehiclePresentContext context) => Advance(context.ParticleSpawns);
 
-    /// <summary>One presented frame: emits the particles the host counted for it. Nothing when the host publishes no emissions.</summary>
-    internal void Advance(in TyresView tyres, in EffectsView effects)
+    /// <summary>One presented frame: emits each particle of the player's wheels in the emitter of its kind. Nothing when the host publishes none.</summary>
+    internal void Advance(ReadOnlySpan<ParticleSpawnView> particles)
     {
-        if ((tyres.Presence & (1 << 7)) == 0) return;
+        if (particles.IsEmpty) return;
         Vector3 center = Vector3.Zero;
         int hubs = 0;
         foreach (Wheel wheel in _wheels)
@@ -163,70 +162,62 @@ internal sealed partial class VehicleTireEmissions : IVehicleVisualExtension
         if (hubs == 0) return;
         center /= hubs;
         if (_landing is not null) _landing.GlobalPosition = center + Vector3.Up * 2f;
-        for (int wheel = 0; wheel < _wheels.Length; wheel++)
-            Emit(_wheels[wheel], wheel < 2 ? _frontWheelRadius : _rearWheelRadius, in tyres.Emissions[wheel], in effects.Spawns[wheel], in effects.Styles[wheel]);
+        foreach (ref readonly ParticleSpawnView particle in particles)
+        {
+            if (particle.Car != 0 || particle.Wheel >= _wheels.Length) continue;
+            Emit(_wheels[particle.Wheel], in particle);
+        }
     }
 
-    private void Emit(Wheel wheel, float wheelRadius, in TireEmissionView emission, in EmissionSpawnView spawn, in SoilStyleView style)
+    private static uint Next(ref uint state)
+    {
+        state ^= state << 13;
+        state ^= state >> 17;
+        state ^= state << 5;
+        return state;
+    }
+
+    private static float Unit(ref uint state) => (Next(ref state) >> 8) * (1f / (1 << 24));
+
+    private void Emit(Wheel wheel, in ParticleSpawnView particle)
     {
         if (wheel.Hub is null) return;
-        HostSurfaceKind surface = (HostSurfaceKind)emission.Surface;
-        bool grassy = style.GrassGrainKg > 0f;
-        bool muddy = grassy && WeatherLook.OffRoadWetness > MuddyWetness;
-        int smoke = spawn.Smoke, steam = spawn.Steam, dust = spawn.Dust, grains = spawn.Debris, sheets = spawn.Sheets, clods = spawn.Clods, shreds = spawn.Grass;
-
-        Vector3 contact = wheel.Hub.GlobalPosition + Vector3.Down * wheelRadius;
-        Vector3 velocity = new(emission.EjectionVelocity.X, emission.EjectionVelocity.Y, emission.EjectionVelocity.Z);
-        if (!velocity.IsFinite()) velocity = Vector3.Up;
-        Vector3 horizontal = new(velocity.X, 0f, velocity.Z);
-        float slip = horizontal.Length();
-        Vector3 backward = wheel.Hub.GlobalBasis.Z with { Y = 0f };
-        Vector3 dir = slip > 0.3f ? horizontal / slip : backward.LengthSquared() > 1e-6f ? backward.Normalized() : Vector3.Back;
-        Vector3 side = Vector3.Up.Cross(dir).Normalized();
-
-        if (smoke + steam + dust + grains + sheets + clods + shreds == 0) return;
-        if (IsSoil(surface) && (wheel.Surface != emission.Surface || wheel.Muddy != muddy))
+        ParticleKind kind = (ParticleKind)particle.Kind;
+        GpuParticles3D? emitter = kind switch
         {
-            if (grassy) SetGrassTint(wheel, muddy);
-            else SetSoilTint(wheel, SoilPalette.For(surface));
+            ParticleKind.Smoke => wheel.Smoke, ParticleKind.Steam => wheel.Steam, ParticleKind.Dust => wheel.Dust,
+            ParticleKind.Grain => wheel.Grains, ParticleKind.Sheet => wheel.Sheets, ParticleKind.Clod => wheel.Clods,
+            ParticleKind.Turf => wheel.Turf, ParticleKind.Shred => wheel.Shreds, _ => null
+        };
+        if (emitter is null) return;
+        if (kind is not (ParticleKind.Smoke or ParticleKind.Steam))
+        {
+            HostSurfaceKind surface = (HostSurfaceKind)particle.Surface;
+            bool grassy = (particle.Flags & FlagGrass) != 0, muddy = (particle.Flags & FlagMud) != 0;
+            if (IsSoil(surface) && (wheel.Surface != particle.Surface || wheel.Muddy != muddy || wheel.Grassy != grassy))
+            {
+                if (grassy) SetGrassTint(wheel, muddy);
+                else SetSoilTint(wheel, SoilPalette.For(surface));
+                wheel.Surface = particle.Surface;
+                wheel.Muddy = muddy;
+                wheel.Grassy = grassy;
+            }
         }
-        wheel.Surface = emission.Surface;
-        wheel.Muddy = muddy;
-
-        Spawn(wheel, wheel.Smoke, smoke, contact, velocity, 0.35f);
-        Spawn(wheel, wheel.Steam, steam, contact, velocity * 0.5f + Vector3.Up * 0.6f, 0.25f);
-        float speed = MathF.Max(slip, 1.5f);
-        if (grassy) speed = GrassThrowSpeed(speed, velocity);
-        for (int i = 0; i < grains; i++)
+        Vector3 origin = new(particle.Position.X, particle.Position.Y, particle.Position.Z);
+        Vector3 velocity = new(particle.Velocity.X, particle.Velocity.Y, particle.Velocity.Z);
+        if (!origin.IsFinite() || !velocity.IsFinite()) return;
+        Basis basis = Basis.Identity;
+        uint flags = EmitFlags;
+        if (kind is ParticleKind.Clod or ParticleKind.Turf)
         {
-            Vector3 origin = contact + dir * Range(0.05f, 0.3f) + side * Range(-TreadHalfWidth - 0.03f, TreadHalfWidth + 0.03f)
-                + Vector3.Up * (Range(0f, 1f) * Range(0f, 1f) * 0.35f);
-            Vector3 v = Throw(dir, speed, 0.35f, 1.1f, 4f, 42f) + new Vector3(Gauss(), Gauss() * 0.5f, Gauss()) * 0.35f;
-            wheel.Grains!.EmitParticle(new Transform3D(Basis.Identity, origin), v, Colors.White, Colors.White, EmitFlags);
-        }
-        for (int i = 0; i < sheets; i++)
-        {
-            Vector3 origin = contact + dir * Range(0.1f, 0.3f) + side * Range(-TreadHalfWidth, TreadHalfWidth) + Vector3.Up * Range(0.02f, 0.25f);
-            wheel.Sheets!.EmitParticle(new Transform3D(Basis.Identity, origin), Throw(dir, speed, 0.45f, 0.95f, 8f, 38f),
-                Colors.White, Colors.White, EmitFlags);
-        }
-        for (int i = 0; i < clods; i++)
-        {
-            Vector3 origin = contact + dir * 0.18f + side * Range(-TreadHalfWidth, TreadHalfWidth) + Vector3.Up * 0.03f;
-            Vector3 axis = new Vector3(Range(-1f, 1f), Range(-1f, 1f), Range(-1f, 1f));
+            uint state = particle.Seed | 1u;
+            Vector3 axis = new(Unit(ref state) * 2f - 1f, Unit(ref state) * 2f - 1f, Unit(ref state) * 2f - 1f);
             axis = axis.LengthSquared() > 1e-4f ? axis.Normalized() : Vector3.Up;
-            Basis spin = new Basis(axis, Range(0f, Mathf.Tau)).Scaled(Vector3.One * style.SizeMeters * Range(0.6f, 2.2f));
-            (grassy ? wheel.Turf : wheel.Clods)!.EmitParticle(new Transform3D(spin, origin),
-                Throw(dir, speed, 0.3f, 0.8f, 15f, grassy ? 58f : 45f), Colors.White, Colors.White, ClodFlags);
+            basis = new Basis(axis, Unit(ref state) * Mathf.Tau).Scaled(Vector3.One * (particle.Scale > 0f ? particle.Scale : 1f));
+            flags = ClodFlags;
         }
-        EmitShreds(wheel, shreds, contact, dir, side, speed);
-        for (int i = 0; i < dust; i++)
-        {
-            Vector3 origin = contact + dir * 0.3f + side * Range(-0.2f, 0.2f) + Vector3.Up * 0.15f;
-            Vector3 v = dir * speed * Range(0.1f, 0.35f) + Vector3.Up * Range(0.3f, 1f) + side * Range(-0.5f, 0.5f);
-            wheel.Dust!.EmitParticle(new Transform3D(Basis.Identity, origin), v, Colors.White, Colors.White, EmitFlags);
-        }
-        wheel.Emitted += grains + sheets + clods + dust + shreds;
+        emitter.EmitParticle(new Transform3D(basis, origin), velocity, Colors.White, Colors.White, flags);
+        wheel.Emitted++;
     }
 
     private static void SetSoilTint(Wheel wheel, Color soil)
@@ -238,43 +229,16 @@ internal sealed partial class VehicleTireEmissions : IVehicleVisualExtension
         wheel.ImpactProcess!.Color = soil.Lightened(0.15f);
     }
 
-    private void Spawn(Wheel wheel, GpuParticles3D? emitter, int count, Vector3 origin, Vector3 velocity, float spread)
+    /// <summary>Emitter of a kind: amount and lifetime from the appearance table, process material built from the same row.</summary>
+    private GpuParticles3D AddEmitter(Node3D parent, string name, Mesh mesh, ParticleKind kind, out ParticleProcessMaterial process)
     {
-        if (emitter is null) return;
-        for (int i = 0; i < count; i++)
-        {
-            Vector3 jitter = new(Jitter(), Jitter() * 0.6f, Jitter());
-            emitter.EmitParticle(new Transform3D(Basis.Identity, origin + jitter * 0.04f), velocity + jitter * spread * (1f + velocity.Length() * 0.2f),
-                Colors.White, Colors.White, EmitFlags);
-        }
-        wheel.Emitted += count;
-    }
-
-    /// <summary>Throw velocity: along the slip direction, at a random elevation (degrees) and a small random azimuth.</summary>
-    private Vector3 Throw(Vector3 dir, float speed, float minScale, float maxScale, float minElevation, float maxElevation)
-    {
-        float elevation = Mathf.DegToRad(Range(minElevation, maxElevation));
-        float s = speed * Range(minScale, maxScale);
-        Vector3 h = dir.Rotated(Vector3.Up, Range(-0.3f, 0.3f));
-        return h * MathF.Cos(elevation) * s + Vector3.Up * MathF.Sin(elevation) * s;
-    }
-
-    private float Jitter() => (float)(_random.NextDouble() * 2.0 - 1.0);
-    private float Range(float min, float max) => min + (float)_random.NextDouble() * (max - min);
-
-    private float Gauss()
-    {
-        double u = 1.0 - _random.NextDouble(), v = _random.NextDouble();
-        return (float)(Math.Sqrt(-2.0 * Math.Log(u)) * Math.Cos(2.0 * Math.PI * v));
-    }
-
-    private static GpuParticles3D AddEmitter(Node3D parent, string name, Mesh mesh, ParticleProcessMaterial process, int amount, double lifetime)
-    {
+        ref readonly ParticleLookView look = ref _looks[(int)kind];
+        process = Material(in look);
         GpuParticles3D emitter = new()
         {
             Name = name,
-            Amount = amount,
-            Lifetime = lifetime,
+            Amount = Math.Max(look.CapacityPerEmitter, 1),
+            Lifetime = Math.Max(look.LifetimeSeconds, 0.1f),
             LocalCoords = false,
             Emitting = false,
             DrawOrder = GpuParticles3D.DrawOrderEnum.ViewDepth,
@@ -287,23 +251,24 @@ internal sealed partial class VehicleTireEmissions : IVehicleVisualExtension
         return emitter;
     }
 
-    private static CurveTexture Expansion(float start, float mid, float end)
+    /// <summary>Size factor over the normalised lifetime: <c>start</c> at 0, <c>mid</c> at <c>midT</c>, <c>end</c> at 1.</summary>
+    private static CurveTexture Expansion(float start, float midT, float mid, float end)
     {
-        Curve curve = new() { MaxValue = 4f };
+        Curve curve = new() { MaxValue = MathF.Max(4f, MathF.Max(start, MathF.Max(mid, end))) };
         curve.AddPoint(new Vector2(0f, start));
-        curve.AddPoint(new Vector2(0.35f, mid));
+        curve.AddPoint(new Vector2(midT, mid));
         curve.AddPoint(new Vector2(1f, end));
         return new CurveTexture { Curve = curve };
     }
 
-    private static GradientTexture1D Fade(float peak)
+    /// <summary>Opacity ramp of <see cref="ParticleLookView.Fade"/> 0 (puff) or 1 (spray); null for 2 (opaque).</summary>
+    private static GradientTexture1D? Fade(byte fade, float peak)
     {
-        Gradient opacity = new()
-        {
-            Offsets = [0f, 0.10f, 0.35f, 0.7f, 1f],
-            Colors = [new Color(1f, 1f, 1f, 0f), new Color(1f, 1f, 1f, peak), new Color(1f, 1f, 1f, peak * 0.7f),
-                new Color(1f, 1f, 1f, peak * 0.27f), new Color(1f, 1f, 1f, 0f)]
-        };
+        if (fade >= 2) return null;
+        Color Alpha(float a) => new(1f, 1f, 1f, a);
+        Gradient opacity = fade == 0
+            ? new Gradient { Offsets = [0f, 0.10f, 0.35f, 0.7f, 1f], Colors = [Alpha(0f), Alpha(peak), Alpha(peak * 0.7f), Alpha(peak * 0.27f), Alpha(0f)] }
+            : new Gradient { Offsets = [0f, 0.10f, 0.40f, 1f], Colors = [Alpha(0f), Alpha(peak), Alpha(peak * 0.6f), Alpha(0f)] };
         return new GradientTexture1D { Gradient = opacity };
     }
 
@@ -312,55 +277,45 @@ internal sealed partial class VehicleTireEmissions : IVehicleVisualExtension
         Gradient = new Gradient { Offsets = [0f, 1f], Colors = [new Color(low, low, low), new Color(high, high, high)] }
     };
 
-    private static ParticleProcessMaterial SmokeMaterial() => new()
+    /// <summary>Process material of an appearance row: gravity, damping, scale, size and opacity curves, shade, spin, collision.</summary>
+    private static ParticleProcessMaterial Material(in ParticleLookView look)
     {
-        Gravity = new Vector3(0f, 0.7f, 0f), DampingMin = 0.8f, DampingMax = 1.6f,
-        ScaleMin = 0.5f, ScaleMax = 0.9f, ScaleCurve = Expansion(0.4f, 1.6f, 3.2f), ColorRamp = Fade(0.8f),
-        AngleMin = -180f, AngleMax = 180f, AngularVelocityMin = -20f, AngularVelocityMax = 20f, LifetimeRandomness = 0.3f
-    };
-
-    /// <summary>Steam: a thin white veil that rises and evaporates within a second, unlike the dense rubber smoke.</summary>
-    private static ParticleProcessMaterial SteamMaterial() => new()
-    {
-        Gravity = new Vector3(0f, 1.2f, 0f), DampingMin = 1.2f, DampingMax = 2f, Color = new Color(0.95f, 0.97f, 1f),
-        ScaleMin = 0.4f, ScaleMax = 0.7f, ScaleCurve = Expansion(0.4f, 1.3f, 2.2f), ColorRamp = Fade(0.3f),
-        AngleMin = -180f, AngleMax = 180f, AngularVelocityMin = -30f, AngularVelocityMax = 30f, LifetimeRandomness = 0.3f
-    };
-
-    private static ParticleProcessMaterial DustMaterial() => new()
-    {
-        Gravity = new Vector3(0f, 0.15f, 0f), DampingMin = 1.2f, DampingMax = 2.4f,
-        ScaleMin = 0.35f, ScaleMax = 0.8f, ScaleCurve = Expansion(0.25f, 1.5f, 3.6f), ColorRamp = Fade(0.28f),
-        AngleMin = -180f, AngleMax = 180f, AngularVelocityMin = -15f, AngularVelocityMax = 15f, LifetimeRandomness = 0.3f
-    };
-
-    private static ParticleProcessMaterial ImpactMaterial() => new()
-    {
-        Gravity = new Vector3(0f, 0.1f, 0f), DampingMin = 0.5f, DampingMax = 1f,
-        ScaleMin = 0.12f, ScaleMax = 0.3f, ScaleCurve = Expansion(0.4f, 1f, 2f), ColorRamp = Fade(0.06f),
-        AngleMin = -180f, AngleMax = 180f
-    };
-
-    private static ParticleProcessMaterial GrainMaterial() => new()
-    {
-        Gravity = new Vector3(0f, -9.81f, 0f), DampingMin = 0.5f, DampingMax = 4f, ParticleFlagAlignY = true,
-        ScaleMin = 0.5f, ScaleMax = 1.8f, LifetimeRandomness = 0.3f, ColorInitialRamp = Shades(0.7f, 1.2f),
-        CollisionMode = ParticleProcessMaterial.CollisionModeEnum.HideOnContact,
-        SubEmitterMode = ParticleProcessMaterial.SubEmitterModeEnum.AtCollision, SubEmitterAmountAtCollision = 1
-    };
-
-    private static ParticleProcessMaterial SheetMaterial() => new()
-    {
-        Gravity = new Vector3(0f, -9.81f, 0f), DampingMin = 1f, DampingMax = 3f, ParticleFlagAlignY = true,
-        ScaleMin = 0.6f, ScaleMax = 1.5f, ScaleCurve = Expansion(0.5f, 1f, 1.5f), ColorRamp = Fade(0.85f),
-        ColorInitialRamp = Shades(0.8f, 1.1f), LifetimeRandomness = 0.3f,
-        CollisionMode = ParticleProcessMaterial.CollisionModeEnum.HideOnContact
-    };
-
-    private static ParticleProcessMaterial ClodMaterial() => new()
-    {
-        Gravity = new Vector3(0f, -9.81f, 0f), ScaleCurve = ShrinkAtEnd(), ColorInitialRamp = Shades(0.75f, 1.15f),
-        CollisionMode = ParticleProcessMaterial.CollisionModeEnum.Rigid, CollisionBounce = 0.12f, CollisionFriction = 0.9f,
-        CollisionUseScale = true
-    };
+        ParticleProcessMaterial material = new()
+        {
+            Gravity = new Vector3(0f, look.GravityMps2, 0f),
+            DampingMin = look.DampingMin, DampingMax = look.DampingMax,
+            ScaleMin = look.ScaleMin, ScaleMax = look.ScaleMax,
+            ScaleCurve = Expansion(look.SizeStart, look.SizeMidT, look.SizeMid, look.SizeEnd),
+            ColorRamp = Fade(look.Fade, look.OpacityPeak),
+            LifetimeRandomness = look.LifetimeRandomness01,
+            Color = new Color(look.ColorLinear.X, look.ColorLinear.Y, look.ColorLinear.Z)
+        };
+        if (look.Shape == 0)
+        {
+            material.AngleMin = -180f;
+            material.AngleMax = 180f;
+            material.AngularVelocityMin = -look.SpinDegPerSecondMax;
+            material.AngularVelocityMax = look.SpinDegPerSecondMax;
+        }
+        else if (look.Shape == 1) material.ParticleFlagAlignY = true;
+        if (look.ShadeMin != look.ShadeMax || look.ShadeMin != 1f) material.ColorInitialRamp = Shades(look.ShadeMin, look.ShadeMax);
+        switch (look.Collision)
+        {
+            case 1:
+                material.CollisionMode = ParticleProcessMaterial.CollisionModeEnum.HideOnContact;
+                break;
+            case 2:
+                material.CollisionMode = ParticleProcessMaterial.CollisionModeEnum.Rigid;
+                material.CollisionBounce = look.Bounce;
+                material.CollisionFriction = look.Friction;
+                material.CollisionUseScale = true;
+                break;
+        }
+        if (look.Kind == (byte)ParticleKind.Grain)
+        {
+            material.SubEmitterMode = ParticleProcessMaterial.SubEmitterModeEnum.AtCollision;
+            material.SubEmitterAmountAtCollision = 1;
+        }
+        return material;
+    }
 }

@@ -1,5 +1,4 @@
 using System.Reflection;
-using System.Text.RegularExpressions;
 using RacingGame.Host;
 using RacingGame.Physics.Contracts;
 using RacingGame.Session;
@@ -7,7 +6,7 @@ using RacingGame.Session;
 namespace RacingGame.Physics.Headless;
 
 /// <summary>
-/// Plan 75 : chaque champ du bloc <c>Damage</c> de la vue est lu par les deux clients (Godot et Unreal) ou figure dans une liste
+/// Plan 75 : chaque champ du bloc <c>Damage</c> de la vue est lu par tous les clients du registre ou figure dans une liste
 /// de décisions utilisateur nommée ; l'absence de dégâts d'adversaires est documentée et gardée.
 /// </summary>
 internal static class FrontiereDegatsClientsScenarios
@@ -17,32 +16,28 @@ internal static class FrontiereDegatsClientsScenarios
 
     private const string Prefix = "décision utilisateur U";
 
-    /// <summary>D : chaque feuille de <c>DamageView</c> est lue par Godot et par Unreal, ou en décision en attente.</summary>
+    /// <summary>D : chaque feuille de <c>DamageView</c> est lue par tous les clients du registre, ou en décision ou lecture en attente.</summary>
     public static void VerifyRead()
     {
-        string godotText = ReadAll(GameHostScenarios.FindClientSources(), "*.cs");
-        string unrealDirectory = Path.Combine(Path.GetDirectoryName(GameHostScenarios.FindClientSources())!, "RacingGame.Client.Unreal", "Source");
-        string unrealText = Directory.Exists(unrealDirectory) ? ReadAll(unrealDirectory, "*.h", "*.cpp") : "";
+        (string Name, IClientReader Reader)[] clients = [.. ClientRegistry.All.Select(c => (c.Name, ClientReader.For(c)))];
         List<string> missing = [], stale = [];
         HashSet<string> seen = [];
         foreach (FrontiereClientScenarios.Leaf leaf in FrontiereClientScenarios.Leaves(typeof(FrameView)))
         {
             if (leaf.Segments[0] != nameof(FrameView.Damage) || !seen.Add(leaf.Path)) continue;
-            bool godot = FrontiereClientScenarios.IsRead(godotText, leaf);
-            bool unreal = Regex.IsMatch(unrealText, @"\b" + NativeHeaderWriter.Snake(leaf.Segments[^1]) + @"\b");
+            string[] unread = [.. clients.Where(c => !c.Reader.ReadsViewField(leaf.Path)).Select(c => c.Name)];
             if (DecisionUtilisateur.TryGetValue(leaf.Path, out string? decision))
             {
                 if (!decision.StartsWith(Prefix, StringComparison.Ordinal)) stale.Add($"{leaf.Path} (sans le préfixe « {Prefix}<n> : »)");
-                if (godot && unreal) stale.Add($"{leaf.Path} (lu par les deux clients : retirer la décision)");
+                if (unread.Length == 0) stale.Add($"{leaf.Path} (lu par tous les clients : retirer la décision)");
                 continue;
             }
             if (FrontiereClientScenarios.ReadElsewhere.ContainsKey(leaf.Path)) missing.Add($"{leaf.Path} (exception ReadElsewhere à retirer)");
-            if (!godot) missing.Add($"{leaf.Path} (Godot)");
-            if (!unreal) missing.Add($"{leaf.Path} (Unreal)");
+            missing.AddRange(unread.Where(name => !ClientRegistry.NotRead[name].ContainsKey(leaf.Path)).Select(name => $"{leaf.Path} ({name})"));
         }
         if (missing.Count > 0) throw new InvalidOperationException($"{missing.Count} lecture(s) manquante(s) du bloc Damage : {string.Join(", ", missing)}");
         if (stale.Count > 0) throw new InvalidOperationException($"décisions périmées : {string.Join(", ", stale)}");
-        Console.WriteLine($"    {seen.Count} champs Damage lus par les deux clients ou décidés ; décisions en attente : {DecisionUtilisateur.Count}");
+        Console.WriteLine($"    {seen.Count} champs Damage lus par tous les clients ou décidés ; décisions en attente : {DecisionUtilisateur.Count}");
     }
 
     /// <summary>E : la session ne calcule aucun dégât d'adversaire (ou la vue le publie) et <c>docs/degats.md</c> le dit.</summary>
@@ -75,9 +70,4 @@ internal static class FrontiereDegatsClientsScenarios
         if (broken.Count > 0) throw new InvalidOperationException(string.Join(" ; ", broken));
     }
 
-    private static string ReadAll(string directory, params string[] patterns) =>
-        string.Join('\n', patterns.SelectMany(p => Directory.GetFiles(directory, p, SearchOption.AllDirectories))
-            .Select(f => f.Replace("\\", "/"))
-            .Where(f => !f.Contains("/obj/") && !f.Contains("/bin/") && !f.Contains("/Tests/"))
-            .Select(File.ReadAllText));
 }

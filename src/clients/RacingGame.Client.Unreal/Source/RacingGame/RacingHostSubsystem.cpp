@@ -4,6 +4,7 @@
 #include "RacingHostSettings.h"
 #include "RacingKeyboard.h"
 #include "RacingRenderQuality.h"
+#include "RacingRenderSettings.h"
 #include "RacingReplayCameras.h"
 #include "RacingReplayRenderer.h"
 #include "Misc/Paths.h"
@@ -11,6 +12,9 @@
 #include "Misc/Parse.h"
 #include "Misc/FileHelper.h"
 #include "Engine/Engine.h"
+#include "Engine/GameInstance.h"
+#include "GameFramework/PlayerController.h"
+#include "Camera/PlayerCameraManager.h"
 #include "GameFramework/GameUserSettings.h"
 
 void URacingHostSubsystem::Deinitialize()
@@ -98,6 +102,7 @@ void URacingHostSubsystem::FillOptions(FOptionStrings& Strings, rg_host_options&
 	Options.offline_step = FParse::Param(FCommandLine::Get(), TEXT("rgofflinestep")) || RacingReplayRender::IsRequested() ? 1 : 0;
 	// Caméras de rejeu (TV, poursuite, embarquée) tenues par l'hôte (API 14) ; le rendu hors ligne les demande aussi.
 	Options.replay_cameras = RacingReplayCameras::IsRequested() || RacingReplayRender::IsRequested() ? 1 : 0;
+	Options.simulated_controls = bSimulatedControls ? 1 : 0;
 	Options.is_key_down = &URacingHostSubsystem::HostIsKeyDown;   // lit le clavier seulement si la fenetre a le focus
 	Options.log = &URacingHostSubsystem::HostLog;
 	Options.user = const_cast<URacingHostSubsystem*>(this);
@@ -217,6 +222,14 @@ void URacingHostSubsystem::SendWiperGeometry()
 const rg_frame_view* URacingHostSubsystem::TickHost(float Dt)
 {
 	if (!Host || !bStarted) return nullptr;
+	// Écouteur audio : pose de la caméra active, avant chaque tick (comme les ancrages, repère du moteur).
+	if (const UGameInstance* Instance = GetGameInstance())
+		if (const APlayerController* Controller = Instance->GetFirstLocalPlayerController())
+			if (const APlayerCameraManager* Camera = Controller->PlayerCameraManager)
+			{
+				const FRotator Rotation = Camera->GetCameraRotation();
+				SetViewer(Camera->GetCameraLocation(), Rotation.RotateVector(FVector::ForwardVector), Rotation.RotateVector(FVector::UpVector));
+			}
 	const int32 Rc = Api.Tick(Host, Dt, View.Get());
 	if (Rc < 0)
 	{
@@ -259,8 +272,7 @@ const rg_frame_view* URacingHostSubsystem::TickHost(float Dt)
 		}
 		else if (Event.kind == RG_EVENT_ACTION && Event.action == 3)
 		{
-			// HostAction.ToggleTelemetryPanel (RacingGame.Host/HostOptions.cs) : le panneau FFB est tenu par le client, comme Godot.
-			bTelemetryPanelVisible = !bTelemetryPanelVisible;
+			// HostAction.ToggleTelemetryPanel : l'hôte tient l'état du panneau (view.telemetry_panel_visible) ; l'événement n'a pas d'autre effet.
 		}
 		else
 		{
@@ -341,6 +353,38 @@ int32 URacingHostSubsystem::CopyFfbTelemetry(rg_ffb_sample* Out, int32 Capacity)
 	return FMath::Clamp(Count, 0, Capacity);
 }
 
+int32 URacingHostSubsystem::CopyParticleSpawns(TArray<rg_particle_spawn>& Out) const
+{
+	Out.Reset();
+	if (!Host || !Api.ParticleSpawns) return 0;
+	Out.SetNumUninitialized(RG_PARTICLE_SPAWN_CAPACITY);
+	const int32 Count = Api.ParticleSpawns(Host, Out.GetData(), Out.Num(), nullptr);
+	if (Count < 0)
+	{
+		Out.Reset();
+		UE_LOG(LogRacingHost, Error, TEXT("rg_host_particle_spawns a echoue (%d) : %s"), Count, *Api.GetLastError());
+		return Count;
+	}
+	Out.SetNum(FMath::Min(Count, Out.Num()), EAllowShrinking::No);
+	return Out.Num();
+}
+
+int32 URacingHostSubsystem::CopyParticleLooks(TArray<rg_particle_look>& Out) const
+{
+	Out.Reset();
+	if (!Host || !Api.ParticleLooks) return 0;
+	Out.SetNumZeroed(RG_PARTICLE_KIND_COUNT);
+	const int32 Count = Api.ParticleLooks(Host, Out.GetData(), Out.Num());
+	if (Count < 0)
+	{
+		Out.Reset();
+		UE_LOG(LogRacingHost, Error, TEXT("rg_host_particle_looks a echoue (%d) : %s"), Count, *Api.GetLastError());
+		return Count;
+	}
+	Out.SetNum(FMath::Min(Count, Out.Num()), EAllowShrinking::No);
+	return Out.Num();
+}
+
 bool URacingHostSubsystem::SetTirePoints(int32 Wheel, TConstArrayView<rg_vec3> PointsAfd, rg_tire_geometry_view& OutGeometry) const
 {
 	OutGeometry = {};
@@ -352,6 +396,130 @@ bool URacingHostSubsystem::SetTirePoints(int32 Wheel, TConstArrayView<rg_vec3> P
 		return false;
 	}
 	return true;
+}
+
+namespace
+{
+	/** Journalise un code de retour négatif de l'hôte ; vrai si l'appel a réussi. */
+	bool CheckHostCall(const FRacingHostApi& Api, const TCHAR* Name, int32 Rc)
+	{
+		if (Rc < 0) UE_LOG(LogRacingHost, Error, TEXT("%s a echoue (%d) : %s"), Name, Rc, *Api.GetLastError());
+		return Rc >= 0;
+	}
+}
+
+bool URacingHostSubsystem::SetSimulatedConnected(const FString& Fixture, bool bConnected) const
+{
+	if (!Host || !Api.SetSimulatedConnected) return false;
+	const FTCHARToUTF8 Name(*Fixture);
+	return CheckHostCall(Api, TEXT("rg_host_set_simulated_connected"), Api.SetSimulatedConnected(Host, Name.Get(), bConnected ? 1 : 0));
+}
+
+bool URacingHostSubsystem::SetSimulatedAxis(const FString& Fixture, int32 Code, float Value) const
+{
+	if (!Host || !Api.SetSimulatedAxis) return false;
+	const FTCHARToUTF8 Name(*Fixture);
+	return CheckHostCall(Api, TEXT("rg_host_set_simulated_axis"), Api.SetSimulatedAxis(Host, Name.Get(), Code, Value));
+}
+
+bool URacingHostSubsystem::SetSimulatedButton(const FString& Fixture, int32 Code, bool bDown) const
+{
+	if (!Host || !Api.SetSimulatedButton) return false;
+	const FTCHARToUTF8 Name(*Fixture);
+	return CheckHostCall(Api, TEXT("rg_host_set_simulated_button"), Api.SetSimulatedButton(Host, Name.Get(), Code, bDown ? 1 : 0));
+}
+
+FString URacingHostSubsystem::AdjustCockpit(const FString& Action) const
+{
+	if (!Host || !Api.AdjustCockpit) return TEXT("hote absent");
+	const FTCHARToUTF8 Name(*Action);
+	char Refusal[512] = {};
+	const int32 Rc = Api.AdjustCockpit(Host, Name.Get(), Refusal, sizeof Refusal);
+	if (!CheckHostCall(Api, TEXT("rg_host_adjust_cockpit"), Rc)) return FString::Printf(TEXT("erreur (%d) : %s"), Rc, *Api.GetLastError());
+	return FString(UTF8_TO_TCHAR(Refusal));
+}
+
+bool URacingHostSubsystem::AdjustSeat(const FString& Action) const
+{
+	if (!Host || !Api.AdjustSeat) return false;
+	const FTCHARToUTF8 Name(*Action);
+	return CheckHostCall(Api, TEXT("rg_host_adjust_seat"), Api.AdjustSeat(Host, Name.Get()));
+}
+
+FString URacingHostSubsystem::DuplicateProfile(const FString& Name) const
+{
+	if (!Host || !Api.DuplicateProfile) return TEXT("hote absent");
+	const FTCHARToUTF8 Utf8(*Name);
+	char Error[512] = {};
+	const int32 Rc = Api.DuplicateProfile(Host, Utf8.Get(), Error, sizeof Error);
+	if (!CheckHostCall(Api, TEXT("rg_host_duplicate_profile"), Rc)) return FString::Printf(TEXT("erreur (%d) : %s"), Rc, *Api.GetLastError());
+	return FString(UTF8_TO_TCHAR(Error));
+}
+
+bool URacingHostSubsystem::ForceTireShape(int32 Wheel, float Radial, float Lateral, float Longitudinal, float InclinationRad, rg_tire_shape_view& Out) const
+{
+	Out = {};
+	if (!Host || !Api.ForceTireShape) return false;
+	return CheckHostCall(Api, TEXT("rg_host_force_tire_shape"), Api.ForceTireShape(Host, Wheel, Radial, Lateral, Longitudinal, InclinationRad, &Out));
+}
+
+bool URacingHostSubsystem::SettleSoftParts(const FVector3f& Force, float Seconds, rg_soft_parts_view& Out) const
+{
+	Out = {};
+	if (!Host || !Api.SettleSoftParts) return false;
+	const float Specific[3] = {Force.X, Force.Y, Force.Z};
+	return CheckHostCall(Api, TEXT("rg_host_settle_soft_parts"), Api.SettleSoftParts(Host, Specific, Seconds, &Out));
+}
+
+bool URacingHostSubsystem::RehearseDashboard(const rg_dashboard_rehearsal& Command, rg_dashboard_screen_view& Out) const
+{
+	Out = {};
+	if (!Host || !Api.RehearseDashboard) return false;
+	return CheckHostCall(Api, TEXT("rg_host_rehearse_dashboard"), Api.RehearseDashboard(Host, &Command, &Out));
+}
+
+bool URacingHostSubsystem::RehearseWipers(const rg_wiper_rehearsal& Command, rg_wiper_rehearsal_view& Out) const
+{
+	Out = {};
+	if (!Host || !Api.RehearseWipers) return false;
+	return CheckHostCall(Api, TEXT("rg_host_rehearse_wipers"), Api.RehearseWipers(Host, &Command, &Out));
+}
+
+bool URacingHostSubsystem::PaintRubberFixture(rg_rubber_profile Profile, void* User, rg_rubber_fixture& Out) const
+{
+	Out = {};
+	if (!Host || !Api.PaintRubberFixture) return false;
+	const int32 Rc = Api.PaintRubberFixture(Host, Profile, User, &Out);
+	return CheckHostCall(Api, TEXT("rg_host_paint_rubber_fixture"), Rc) && Rc == 1;
+}
+
+bool URacingHostSubsystem::PublishWaterFixture(rg_water_fixture& Out) const
+{
+	Out = {};
+	if (!Host || !Api.PublishWaterFixture) return false;
+	const int32 Rc = Api.PublishWaterFixture(Host, &Out);
+	return CheckHostCall(Api, TEXT("rg_host_publish_water_fixture"), Rc) && Rc == 1;
+}
+
+bool URacingHostSubsystem::SetRainOverride(float Intensity01) const
+{
+	if (!Host || !Api.SetRainOverride) return false;
+	return CheckHostCall(Api, TEXT("rg_host_set_rain_override"), Api.SetRainOverride(Host, Intensity01));
+}
+
+bool URacingHostSubsystem::PresentFree(const float CarPosition[3], const float CarRotation[4], double DeltaSeconds, rg_camera_view& Out) const
+{
+	Out = {};
+	if (!Host || !Api.PresentFree) return false;
+	return CheckHostCall(Api, TEXT("rg_host_present_free"), Api.PresentFree(Host, CarPosition, CarRotation, DeltaSeconds, &Out));
+}
+
+bool URacingHostSubsystem::GroundHeight(const float Position[3], float& OutHeight) const
+{
+	OutHeight = 0.f;
+	if (!Host || !Api.GroundHeight) return false;
+	const int32 Rc = Api.GroundHeight(Host, Position, &OutHeight);
+	return CheckHostCall(Api, TEXT("rg_host_ground_height"), Rc);
 }
 
 bool URacingHostSubsystem::GrassChunk(int32 CellX, int32 CellZ, TArray<rg_grass_point_view>& Out) const
@@ -441,6 +609,9 @@ void URacingHostSubsystem::ApplyDisplaySettings()
 	const int32 Effects = Api.RenderEffects ? Api.RenderEffects(Host) : -1;
 	if (Effects >= 0) RacingRender::SetEffects(Effects);
 	else UE_LOG(LogRacingHost, Warning, TEXT("Effets graphiques de l'hote illisibles (%d) : tous actifs"), Effects);
+	if (Api.RenderSetting)
+		for (int32 Setting = 0; Setting <= RG_HOST_RENDER_SETTING_PARTICLE_SOFT_FADE; ++Setting)
+			RacingRender::SetSetting(Setting, Api.RenderSetting(Host, Setting));
 	RacingRender::ApplyQuality(Quality, nullptr);
 	UE_LOG(LogRacingHost, Log, TEXT("Affichage : mode %d, qualite %d, effets 0x%x"), Mode, Quality, RacingRender::EffectMask());
 }
@@ -465,6 +636,22 @@ void URacingHostSubsystem::NotifyPointer(int32 Kind, float X, float Y)
 	if (Host && bStarted && Api.NotifyPointer) Api.NotifyPointer(Host, Kind, X, Y);
 }
 
+bool URacingHostSubsystem::SetFreeCameraOp(int32 Op, float A, float B)
+{
+	const float NoAxes[3] = {0.f, 0.f, 0.f};
+	return Host && bStarted && Api.SetFreeCamera && Api.SetFreeCamera(Host, 0, NoAxes, 0, 0, Op, A, B) >= 0;
+}
+
+bool URacingHostSubsystem::IsFreeCameraDragging() const
+{
+	return Host && bStarted && Api.FreeCameraDragging && Api.FreeCameraDragging(Host) == 1;
+}
+
+bool URacingHostSubsystem::SendReplayCommand(int32 Kind, float Value)
+{
+	return Host && bStarted && Api.ReplayCommand && Api.ReplayCommand(Host, Kind, Value) >= 0;
+}
+
 bool URacingHostSubsystem::SendAction(int32 Action)
 {
 	if (!Host || !Api.SendAction) return false;
@@ -484,6 +671,26 @@ bool URacingHostSubsystem::SetAnchors(const rg_camera_anchors& Anchors)
 		{
 			bErrorLogged = true;
 			UE_LOG(LogRacingHost, Error, TEXT("rg_host_set_anchors a echoue (%d) : %s"), Rc, *Api.GetLastError());
+		}
+		return false;
+	}
+	return true;
+}
+
+bool URacingHostSubsystem::SetViewer(const FVector& Position, const FVector& Forward, const FVector& Up)
+{
+	if (!Host || !Api.SetViewer) return false;
+	const float P[3] = { float(Position.X), float(Position.Y), float(Position.Z) };
+	const float F[3] = { float(Forward.X), float(Forward.Y), float(Forward.Z) };
+	const float U[3] = { float(Up.X), float(Up.Y), float(Up.Z) };
+	const int32 Rc = Api.SetViewer(Host, P, F, U);
+	if (Rc < 0)
+	{
+		static bool bErrorLogged = false;
+		if (!bErrorLogged)
+		{
+			bErrorLogged = true;
+			UE_LOG(LogRacingHost, Error, TEXT("rg_host_set_viewer a echoue (%d) : %s"), Rc, *Api.GetLastError());
 		}
 		return false;
 	}

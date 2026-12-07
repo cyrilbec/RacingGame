@@ -12,7 +12,7 @@
 
 #include "rg_frame_view.h"
 
-#define RG_API_VERSION 20
+#define RG_API_VERSION 22
 
 #define RG_EVENT_ACTION            0
 #define RG_EVENT_NOTICE            1
@@ -42,6 +42,8 @@
 
 #define RG_DISPLAY_WINDOWED        0
 #define RG_DISPLAY_FULLSCREEN      1
+
+#define RG_RENDER_AUTO           (-1)  /* reglage fin : le prereglage decide */
 
 #define RG_E_ARGUMENT (-1)
 #define RG_E_STATE    (-2)
@@ -152,6 +154,24 @@ _Static_assert(sizeof(rg_session_info) == 216, "rg_session_info");
 #define RG_DASHBOARD_NOTICE_SECONDS      1.6   /* ecran de bord : duree d'une notice (s) */
 #define RG_DASHBOARD_NOTICE_FADE_SECONDS 0.3   /* ecran de bord : duree du fondu de la notice (s) */
 #define RG_GT3_BIAS_BAR_SECONDS          3.0   /* ecran GT3 : duree d'affichage de la barre de repartition de frein (s) */
+#define RG_PERSON_SWAY_AMPLITUDE_METERS  0.025 /* personnage de bord de piste : amplitude du balancement a la tete (m) */
+#define RG_PERSON_SWAY_SPEED             1.4   /* personnage : vitesse angulaire (rad/s) */
+#define RG_PERSON_SWAY_HEIGHT_METERS     1.6   /* personnage : hauteur dont le carre pondere le decalage (m) */
+#define RG_PERSON_SWAY_PHASE_PER_INSTANCE 1.7  /* personnage : dephasage par instance (rad) */
+#define RG_FLAG_WAVE_FLAP_METERS         0.25  /* drapeau : amplitude du battement pour la longueur de reference (m) */
+#define RG_FLAG_WAVE_FLAP_SPEED          7.0   /* drapeau : vitesse du battement (rad/s) */
+#define RG_FLAG_WAVE_FLAP_WAVELENGTH_METERS 3.0  /* drapeau : longueur d'onde du battement (m) */
+#define RG_FLAG_WAVE_RIPPLE_METERS       0.08  /* drapeau : amplitude des plis (m) */
+#define RG_FLAG_WAVE_RIPPLE_SPEED        16.0  /* drapeau : vitesse des plis (rad/s) */
+#define RG_FLAG_WAVE_RIPPLE_WAVELENGTH_METERS 0.8 /* drapeau : longueur d'onde des plis (m) */
+#define RG_FLAG_WAVE_REFERENCE_LENGTH_METERS 1.5  /* drapeau : longueur de reference des ondes (m) */
+#define RG_CLOUD_AMBIENT_COLOR_R         0.62  /* meteo : couleur ambiante lineaire vers laquelle tirent les nuages (poids ambient_color_weight) */
+#define RG_CLOUD_AMBIENT_COLOR_G         0.69
+#define RG_CLOUD_AMBIENT_COLOR_B         0.78
+#define RG_CLOUD_FOG_COLOR_R             0.50  /* meteo : couleur lineaire du brouillard nuageux (poids cloud_weight) */
+#define RG_CLOUD_FOG_COLOR_G             0.53
+#define RG_CLOUD_FOG_COLOR_B             0.57
+#define RG_CLOUD_SKY_AFFECT              0.9   /* meteo : part du ciel dans le brouillard sous nuages (poids cloud_weight) */
 
 #define RG_ROAD_TEXTURE_RUBBER 0  /* RGB8 : gomme R, billes G, debris B ; stations repliees par blocs de 16 384 au plus */
 #define RG_ROAD_TEXTURE_WATER  1   /* R8 : octet v, profondeur h = 0,005 * (v / 255)^2 m */
@@ -203,6 +223,28 @@ typedef struct rg_skid_point {       /* miroir de SkidPointView (Pack 4) */
     float intensity01;
     uint32_t ribbon_id;              /* compteur * 4 + roue ; un nouveau ruban commence quand il change */
 } rg_skid_point;
+
+/* API 21 : particules publiees par l'hote (plan 81). Miroirs de ParticleSpawnView et ParticleLookView (Pack 4). */
+typedef struct rg_particle_spawn {
+    rg_vec3 position;                /* repere du moteur (Unreal : cm) */
+    rg_vec3 velocity;                /* unites du moteur par seconde */
+    float scale;                     /* > 0 : echelle imposee ; 1 : tirage du client */
+    uint32_t seed;
+    uint8_t kind, car, wheel, surface, flags, reserved0;   /* kind : RG_PARTICLE_* ; car : 0 = joueur ; flags : bit 0 herbe, bit 1 boue */
+    uint16_t reserved1;
+} rg_particle_spawn;
+
+typedef struct rg_particle_look {    /* longueurs en metres (Unreal x 100) */
+    uint8_t kind, shape, collision, lit, fade, reserved0;
+    uint16_t reserved1;
+    float lifetime_s, lifetime_randomness, gravity_mps2, damping_min, damping_max, base_size_m, scale_min, scale_max,
+          size_start, size_mid_t, size_mid, size_end, opacity_peak, spin_deg_per_s_max, shade_min, shade_max, bounce, friction;
+    rg_vec3 color_linear;
+    int32_t capacity_per_emitter;
+} rg_particle_look;
+
+#define RG_PARTICLE_KIND_COUNT 11
+#define RG_PARTICLE_SPAWN_CAPACITY 4096
 
 typedef struct rg_wiper_blade_info {
     const char* node;                /* WiperBladeInfo.Node */
@@ -275,6 +317,8 @@ typedef struct rg_vehicle_visual_info {
 #  ifdef __cplusplus
 static_assert(sizeof(rg_road_overlay_info) == 104, "rg_road_overlay_info");
 static_assert(sizeof(rg_skid_point) == 36, "rg_skid_point");
+static_assert(sizeof(rg_particle_spawn) == 40, "rg_particle_spawn");
+static_assert(sizeof(rg_particle_look) == 96, "rg_particle_look");
 static_assert(sizeof(rg_ffb_sample) == 56, "rg_ffb_sample");
 static_assert(offsetof(rg_ffb_sample, measured_torque_nm) == 24, "rg_ffb_sample.measured_torque_nm");
 static_assert(offsetof(rg_ffb_sample, attempt) == 32, "rg_ffb_sample.attempt");
@@ -286,6 +330,8 @@ static_assert(offsetof(rg_road_overlay_info, water_format) == 100, "rg_road_over
 #  else
 _Static_assert(sizeof(rg_road_overlay_info) == 104, "rg_road_overlay_info");
 _Static_assert(sizeof(rg_skid_point) == 36, "rg_skid_point");
+_Static_assert(sizeof(rg_particle_spawn) == 40, "rg_particle_spawn");
+_Static_assert(sizeof(rg_particle_look) == 96, "rg_particle_look");
 _Static_assert(sizeof(rg_ffb_sample) == 56, "rg_ffb_sample");
 _Static_assert(offsetof(rg_ffb_sample, measured_torque_nm) == 24, "rg_ffb_sample.measured_torque_nm");
 _Static_assert(offsetof(rg_ffb_sample, attempt) == 32, "rg_ffb_sample.attempt");
@@ -487,6 +533,9 @@ RG_API int32_t rg_host_notify_pointer(rg_host* h, int32_t kind, float x, float y
 RG_API int32_t rg_host_render_quality(rg_host* h);   /* RG_QUALITY_*, 0 a 3 ; negatif = erreur */
 RG_API int32_t rg_host_render_effects(rg_host* h);   /* masque des effets actifs, bit = rang de HostRenderEffect (0 a 21) ; negatif = erreur */
 RG_API int32_t rg_host_display_mode(rg_host* h);     /* RG_DISPLAY_* ; negatif = erreur */
+/* Reglage graphique fin, setting = RG_HOST_RENDER_SETTING_*. Valeur >= 0, RG_RENDER_AUTO (-1) = prereglage,
+   -2 = erreur (poignee nulle, rang hors enumeration). */
+RG_API int32_t rg_host_render_setting(rg_host* h, int32_t setting);
 /* Repere de route a une station (m). center : centre de la route, repere du moteur (Unreal : cm).
    forward : direction horizontale unitaire. Station hors bornes : calee sur la premiere ou la derniere section. */
 RG_API int32_t rg_host_road_frame(rg_host* h, float station_m, rg_vec3* center, rg_vec3* forward);
@@ -539,15 +588,17 @@ RG_API int32_t rg_host_set_tire_points(rg_host* h, int32_t wheel, const rg_vec3*
 /* Placements d'herbe d'un pave, indice j * cote + i. Renvoie le nombre de points ecrits. */
 RG_API int32_t rg_host_grass_chunk(rg_host* h, int32_t cell_x, int32_t cell_z, rg_grass_point_view* out, int32_t capacity);
 
-/* API 19 : commandes du client (camera, rejeu, telemetrie, meteo de base). Vecteurs et positions en repere du moteur. */
-RG_API int32_t rg_host_set_telemetry_visible(rg_host* h, int32_t visible);   /* HUD de telemetrie FFB affiche : l'hote remplit son tampon */
+/* API 21 : particules. dst NULL et capacity 0 : nombre disponible ; sinon min(capacity, disponible) copies ; *dropped (peut etre NULL) = abandonnees. */
+RG_API int32_t rg_host_particle_spawns(rg_host* h, rg_particle_spawn* dst, int32_t capacity, int32_t* dropped);
+/* Apparences par kind (RG_PARTICLE_KIND_COUNT lignes au plus), constantes pendant une session ; renvoie le nombre ecrit. */
+RG_API int32_t rg_host_particle_looks(rg_host* h, rg_particle_look* dst, int32_t capacity);
+
+/* API 19 : commandes du client (camera, rejeu). Vecteurs et positions en repere du moteur. */
 RG_API int32_t rg_host_free_camera_dragging(rg_host* h);   /* 1 pendant un glisser de la camera libre (capturer la souris), 0 sinon */
 /* Entrees de vol continues (gardees pour l'image suivante quand op = 0) ou operation ponctuelle (op = FreeCameraOp, 1 a 14 ; a, b). */
 RG_API int32_t rg_host_set_free_camera(rg_host* h, int32_t fly, const float fly_axes[3], int32_t fast, int32_t slow, int32_t op, float a, float b);
 RG_API int32_t rg_host_set_viewer(rg_host* h, const float position[3], const float forward[3], const float up[3]);   /* camera affichee : ecouteur audio */
 RG_API int32_t rg_host_replay_command(rg_host* h, int32_t kind, float value);   /* 0 pause, 1 plus vite, 2 moins vite, 3 vitesse d'indice value, 4 redemarrer */
-/* Aspect sec de la scene : energies = soleil, ambiance, fond, influence du ciel ; couleurs RGBA. */
-RG_API int32_t rg_host_set_weather_base(rg_host* h, const float energies[4], const float ambient_color[4], const float fog_color[4]);
 
 /* API 19 : verification (scripts), hors image. */
 typedef void (*rg_rubber_profile)(float offset_m, float* rubber, float* marbles, float* debris, void* user);

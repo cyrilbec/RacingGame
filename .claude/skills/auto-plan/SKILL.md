@@ -72,7 +72,7 @@ Autant que nécessaire, créés sans redemander :
 | `../RacingGame-<chantier>-pNN` | `wip/<chantier>-pNN`, depuis la branche du plan | jusqu'à la synchro |
 | `../RacingGame-recette-…` | détaché, base de comparaison | la recette |
 
-Le premier sous-agent qui compile ou lance Godot dans un worktree neuf le prépare : `tools/content/link-content.ps1`, `tools/content/sync-assets.ps1 -Target <worktree>`, import Godot si besoin. Retirer un worktree (`git worktree remove`) seulement si son travail est commité et fusionné ; sinon le garder et le noter. La limite porte sur les sous-agents qui compilent en même temps, pas sur le nombre de worktrees.
+Un worktree neuf est préparé à sa création (ressources, jonctions, caches d'import Godot et Unreal : `docs/regles-agents.md`, « Worktrees et caches d'import »). Le premier sous-agent qui lance Godot y fait un import (`--headless --import`, différences seules). Retirer un worktree (`./tools/worktree-remove.ps1 -Path <chemin>`) seulement si son travail est commité et fusionné ; sinon le garder et le noter. La limite porte sur les sous-agents qui compilent en même temps, pas sur le nombre de worktrees.
 
 ## 4. Rédiger et contre-lire
 

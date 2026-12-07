@@ -57,5 +57,5 @@ Un prompt lit l'index, son fichier et ses contrats : tout ce qui est dans l'inde
   2. **Obligatoire à la fin du dernier prompt** : `git mv` du dossier du plan vers `docs/plans/archives/`, liens qui le citent corrigés, puis commit. Ne jamais archiver un plan partiellement fait.
   3. Demander à l'utilisateur de tester la branche en jeu, en indiquant quoi tester et comment la lancer.
   4. Merger vers `main` puis pousser : dans le dépôt principal, sur `main` à jour et arbre propre, `git merge --no-ff feature/<chantier>` puis `git push racinggame-github main`.
-  5. Nettoyer : `git worktree remove <chemin du worktree>`. La branche `feature/<chantier>` reste.
+  5. Nettoyer : `./tools/worktree-remove.ps1 -Path <chemin du worktree>`. La branche `feature/<chantier>` reste.
   Une fois ces étapes faites, lister à l'utilisateur ce qui reste à tester en jeu.

@@ -267,6 +267,10 @@ if ($ImportGodot) {
             Select-String -LiteralPath $log -Pattern 'ERROR' | Select-Object -First 10 | ForEach-Object { Write-Host $_.Line }
         }
         if ($code -ne 0) { throw "import Godot en échec (code $code, journal : $log)" }
+        # Le premier import crée les .import des textures (sans compression GPU) : réglage, puis second import.
+        & (Join-Path $repository 'tools/content/set-stage-texture-import.ps1') -Stage $Id -Gpu -Mipmaps
+        $code = Invoke-Journal $godot @('--headless', '--path', (Join-Path $repository 'src/clients/RacingGame.Client.Godot'), '--import') (Join-Path $outDir 'godot-textures.log')
+        if ($code -ne 0) { throw "réimport des textures en échec (code $code, journal : $outDir\godot-textures.log)" }
     }
 }
 

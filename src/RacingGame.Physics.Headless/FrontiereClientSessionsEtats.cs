@@ -52,8 +52,7 @@ internal static partial class FrontiereClientScenarios
             ReplayPath = path,
             ReplayVerdictMessage = "Rejeu possible, mais le résultat peut différer : essai factice.",
         };
-        return Drive(ProbeScript.Hot, options, pace, 60 * 13, host =>
-            host.SetWeatherBase(new WeatherBaseCommand(1.5f, .8f, 1f, .5f, new Vector4(.3f, .4f, .5f, 1f), new Vector4(.6f, .6f, .7f, 1f))), null);
+        return Drive(ProbeScript.Hot, options, pace, 60 * 13, null, null);
     }
 
     // ---- Commandes : pédales, volant et frein à main tenus par le clavier, rapport refusé -----------------------------------------------
@@ -79,6 +78,7 @@ internal static partial class FrontiereClientScenarios
             // Boîte au point mort au départ : le rétrogradage accélérateur enfoncé demande la marche arrière, refusée.
             if (i == 100) { held.Add(HostKeys.Z); host.NotifyKeyPress(HostKeys.Z, host.Loop!.Clock.GetTimestamp()); }
             if (i == 140) held.Remove(HostKeys.Z);
+            if (i == 200) host.OnSideAction(ControlActionKind.Telemetry); // la touche de télémétrie : l'hôte publie TelemetryPanelVisible
             return true;
         });
     }

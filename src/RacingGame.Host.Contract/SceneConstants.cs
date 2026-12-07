@@ -27,6 +27,15 @@ public static class PresentationConstants
     public const double HubAttitudeGain = 2.0;
     public const double DashboardNoticeSeconds = 1.6, DashboardNoticeFadeSeconds = 0.3;
     public const double Gt3BiasBarSeconds = 3.0;
+    /// <summary>Balancement des personnages de bord de piste (<see cref="TracksideBehaviorKind.PersonSway"/>) : décalage horizontal = amplitude × k × sin(t × vitesse + id × phase), k = (hauteur / <c>PersonSwayHeightMeters</c>)².</summary>
+    public const double PersonSwayAmplitudeMeters = 0.025, PersonSwaySpeed = 1.4, PersonSwayHeightMeters = 1.6, PersonSwayPhasePerInstance = 1.7;
+    /// <summary>Ondes du drapeau (<see cref="TracksideBehaviorKind.FlagWave"/>), données pour un drapeau de <c>FlagWaveReferenceLengthMeters</c> et proportionnelles à sa longueur : battement et plis (amplitude m, vitesse rad/s, longueur d'onde m).</summary>
+    public const double FlagWaveFlapMeters = 0.25, FlagWaveFlapSpeed = 7.0, FlagWaveFlapWavelengthMeters = 3.0,
+        FlagWaveRippleMeters = 0.08, FlagWaveRippleSpeed = 16.0, FlagWaveRippleWavelengthMeters = 0.8, FlagWaveReferenceLengthMeters = 1.5;
+    // Météo (contrat-meteo-telemetrie.md) : couleurs linéaires vers lesquelles les nuages tirent l'ambiance et le brouillard, part du ciel.
+    public const double CloudAmbientColorR = 0.62, CloudAmbientColorG = 0.69, CloudAmbientColorB = 0.78;
+    public const double CloudFogColorR = 0.50, CloudFogColorG = 0.53, CloudFogColorB = 0.57;
+    public const double CloudSkyAffect = 0.9;
 }
 
 /// <summary>Tailles des tampons publiés (mêmes valeurs que les tampons de l'hôte).</summary>
@@ -36,4 +45,5 @@ public static class HostBufferLimits
     public const int GroundFieldTexels = 512;
     public const int SoilRutTexels = 1024;
     public const int EventCapacity = 64;
+    public const int ParticleSpawnCapacity = 4096;
 }

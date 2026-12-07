@@ -49,7 +49,7 @@ internal static unsafe partial class NativeHostScenarios
         var copy = (delegate* unmanaged[Cdecl]<nint, RgFfbSample*, int, int*, int>)&Exports.CopyFfbTelemetry;
         WithNativeHost((handle, host, frames) =>
         {
-            host.Host.Commands.SetTelemetryVisible(true);
+            ((GameHost)host.Host).OnSideAction(RacingGame.Controls.ControlActionKind.Telemetry);
             frames(40);
             HeadlessEnvironment.Until(() => { frames(1); return host.Host.Buffers.FfbTelemetryCount > 0; }, "points de télémétrie FFB publiés");
             int available = host.Host.Buffers.FfbTelemetryCount;
@@ -78,6 +78,31 @@ internal static unsafe partial class NativeHostScenarios
             Require(copy(handle, null, 0, &count) == 0 && count == 0, "capacité 0 : aucun point copié");
             Require(copy(handle, samples, 8, null) < 0, "compteur nul : erreur attendue");
             Console.WriteLine($"    télémétrie FFB : {count} échantillons copiés sur {available} disponibles, champs identiques au bit près");
+        });
+    }
+
+    /// <summary>« natif : particules » : <c>rg_host_particle_spawns</c> (taille, abandonnées, octets) et <c>rg_host_particle_looks</c> (onze lignes) rendent <c>HostBuffers</c> et <c>ParticleLooks</c>.</summary>
+    public static void VerifyParticles()
+    {
+        var spawns = (delegate* unmanaged[Cdecl]<nint, ParticleSpawnView*, int, int*, int>)&Exports.ParticleSpawns;
+        var looks = (delegate* unmanaged[Cdecl]<nint, ParticleLookView*, int, int>)&Exports.ParticleLooks;
+        WithNativeHost((handle, host, frames) =>
+        {
+            frames(120);
+            ParticleSpawnView[] expected = host.Host.Buffers.ParticleSpawns.ToArray();
+            int dropped = host.Host.Buffers.ParticleSpawnsDropped, droppedNative = -1;
+            int available = spawns(handle, null, 0, &droppedNative);
+            Require(available == expected.Length, $"particules : {available} disponibles (attendu {expected.Length})");
+            Require(droppedNative == dropped, $"particules : {droppedNative} abandonnées (attendu {dropped})");
+            ParticleSpawnView[] actual = new ParticleSpawnView[Math.Max(expected.Length, 1)];
+            fixed (ParticleSpawnView* destination = actual) Require(spawns(handle, destination, actual.Length, null) == expected.Length, "particules : copie incomplète");
+            Require(System.Runtime.InteropServices.MemoryMarshal.AsBytes(actual.AsSpan(0, expected.Length)).SequenceEqual(System.Runtime.InteropServices.MemoryMarshal.AsBytes(expected.AsSpan())), "particules : octets différents de HostBuffers");
+
+            ParticleLookView[] rows = new ParticleLookView[ParticleKinds.Count];
+            fixed (ParticleLookView* destination = rows) Require(looks(handle, destination, rows.Length) == ParticleKinds.Count, "apparences : nombre de lignes");
+            Require(System.Runtime.InteropServices.MemoryMarshal.AsBytes(rows.AsSpan()).SequenceEqual(System.Runtime.InteropServices.MemoryMarshal.AsBytes(ParticleLooks.All)), "apparences : octets différents de ParticleLooks");
+            for (int i = 0; i < rows.Length; i++) Require(rows[i].Kind == i, $"apparences : ligne {i} Kind {rows[i].Kind}");
+            Console.WriteLine($"    particules : {expected.Length} copiées, {dropped} abandonnées, {rows.Length} apparences, identiques à HostBuffers");
         });
     }
 

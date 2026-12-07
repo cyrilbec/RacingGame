@@ -7,6 +7,7 @@ import os
 
 import unreal
 
+import rg_look_import
 import rg_scene
 import rg_vegetation_import as vegetation
 
@@ -38,6 +39,10 @@ def import_models(stage, trackside, model_files, content, pipelines, importer):
             missing.append(f"maillage:{asset}={len(meshes)}")
             continue
         models[asset] = meshes[0]
+        behavior = model_files[asset].get("behavior", "None")
+        posed = rg_look_import.HANDLERS[("TracksideBehaviorKind", behavior)](meshes[0], asset, missing)
+        if behavior != "None":
+            log(f"trackside comportement {asset}={behavior} materiaux={posed}")
     log(f"trackside modeles={len(models)} manquants={','.join(missing) or 'aucun'}")
     return models
 
