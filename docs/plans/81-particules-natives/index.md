@@ -30,12 +30,14 @@ Objectif : l'hôte publie chaque particule (genre, position, vitesse) et leurs a
 - Prompt 01 : pièges — tableau Data Interface par `GetExposedParameters().AddParameter` ; nouveau `FNiagaraExternalEditContext` après interrupteur statique ; setters de `FNiagaraExt_StackItemReference` non exportés.
 - Prompt 02 : API 21, `Particles.cs`, `rg_host_particle_spawns` et `rg_host_particle_looks` ; l'hôte rend 0 tant que les prompts 03 et 04 n'ont pas branché le catalogue et le remplissage.
 - Prompt 02 : tampon `HostBuffers.ParticleSpawns` (capacité 4096) avec `ParticleWriteArea` et `CommitParticles(count, dropped)` pour le prompt 04.
+- Prompt 03 : 4 scénarios `particules :` (`Pneus`, `Reperes`, `Etat`, `Apparences`) échouent par contenu jusqu'au prompt 04 ; squelettes `ParticlePublisher` et `ParticleLooks.All` vides ; `HostBuffers` prend `particleCapacity` en 4e paramètre facultatif.
+- Prompt 03 : mottes et nappes : élévation et cap vérifiés sur la vitesse publiée (non bruitée) ; grains : seuls boîte, nombres et ordre sont vérifiés (bruit ajouté).
 
 ## Prompts
 
 - [Prompt 01 — Sonde : Niagara est-il productible par script ?](prompt-01.md) — Fait
 - [Prompt 02 — Contrat et API C des particules](prompt-02.md) — Fait
-- [Prompt 03 — Scénarios des particules (tests d'abord)](prompt-03.md) — À faire — dépend de 02
+- [Prompt 03 — Scénarios des particules (tests d'abord)](prompt-03.md) — Fait — dépend de 02
 - [Prompt 04 — L'hôte place les particules des pneus](prompt-04.md) — À faire — dépend de 03
 - [Prompt 05 — Godot : émissions des pneus depuis les particules de l'hôte](prompt-05.md) — À faire — dépend de 04 — essai en jeu
 - [Prompt 06 — Unreal : production de NS_RgParticles](prompt-06.md) — À faire — dépend de 01
