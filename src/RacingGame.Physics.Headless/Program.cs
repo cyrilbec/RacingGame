@@ -385,7 +385,7 @@ Run("contrat d'hôte : assemblage de données (aucune référence, types de donn
 Run("contrat d'hôte : références des clients (fermeture des ProjectReference, interdits du csproj)", ContratHoteScenarios.VerifyReferences);
 Run("contrat d'hôte : jetons interdits (contrat, client Godot, client factice, adaptateur)", ContratHoteScenarios.VerifyTokens);
 Run("contrat d'hôte : interfaces implémentées (une seule implémentation sealed dans l'hôte)", ContratHoteScenarios.VerifyInterfaces);
-Run("contrat d'hôte : aucune exception sans plan (ReadElsewhere et ZeroAllowed)", ContratHoteScenarios.VerifyNoException);
+Run("contrat d'hôte : aucune exception sans plan (ReadElsewhere et UnrealNotRead)", ContratHoteScenarios.VerifyNoException);
 Run("contrat d'hôte : composition (racine chargée par nom, même identité de type, session ouverte par IHostFactory)", ContratHoteCompositionScenarios.VerifyComposition);
 Run("contrat d'hôte : 0 octet par Tick (session de la fabrique, client factice sur le contrat seul)", ContratHoteCompositionScenarios.VerifyZeroAllocation);
 Run("contrat d'hôte : adaptateur natif (contrat seul, 34 exports, racine NativeAOT)", ContratHoteScenarios.VerifyNative);

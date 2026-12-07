@@ -19,7 +19,7 @@ namespace RacingGame.Physics.Headless;
 internal static partial class FrontiereClientScenarios
 {
     /// <summary>Sessions factices : le script de base (10 s sous la pluie), puis une session par état que le script de base ne provoque pas.</summary>
-    internal enum ProbeScript { Base, Replay, Lap, Crash, Heat, Fault, Camera }
+    internal enum ProbeScript { Base, Replay, Lap, Crash, Heat, Fault, Camera, Hot, Controls, Rain }
 
     private sealed record Played(ProbeScript Script, ProbeClient Client, byte[] Written, long TickAllocation, long ReadAllocation, float Settings, TimeSpan Elapsed);
 
@@ -46,6 +46,9 @@ internal static partial class FrontiereClientScenarios
                 ProbeScript.Heat => RunHeat(clientRoot, userData),
                 ProbeScript.Fault => RunFault(clientRoot, userData),
                 ProbeScript.Camera => RunCamera(clientRoot, userData),
+                ProbeScript.Hot => RunHot(clientRoot, userData),
+                ProbeScript.Controls => RunControls(clientRoot, userData),
+                ProbeScript.Rain => RunRain(clientRoot, userData),
                 _ => throw new ArgumentOutOfRangeException(nameof(script)),
             };
             return Sessions[script] = played with { Elapsed = TimeSpan.FromSeconds(timer.Seconds) };
@@ -58,11 +61,14 @@ internal static partial class FrontiereClientScenarios
         }
     }
 
-    private static HostOptions Options(string clientRoot, string userData, SteppedHost? pace, IDriverCommandSource? driver) => new()
+    /// <summary>Véhicule de test : celui du dépôt avec un turbo à antiretard et un groupe d'aérodynamique active (<c>testdata/vehicules/</c>).</summary>
+    private const string TurboAeroId = "test_turbo_aero";
+
+    private static HostOptions Options(string clientRoot, string userData, SteppedHost? pace, IDriverCommandSource? driver, string vehicleId = VehicleId) => new()
     {
         LoopOptions = pace?.LoopOptions,
-        Content = new DirectoryHostContent(clientRoot, userData, HostEngine.Godot),
-        VehicleId = VehicleId,
+        Content = new TestVehicleContent(clientRoot, userData),
+        VehicleId = vehicleId,
         StageId = StageId,
         WindowHandle = 0,
         DriverOverride = driver,

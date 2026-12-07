@@ -132,6 +132,7 @@ public sealed partial class GameHost
         if (_definition.Visual.Wipers is { } wipers && _options.WiperGeometryProvider?.Invoke() is { } geometry)
         {
             WiperSpecs wiperSpecs = VehicleConfigurationInfo.ResolveSpecs(wipers, geometry);
+            if (_options.WiperSpecsOverride is { } adjust) wiperSpecs = adjust(wiperSpecs);
             composed.Session.ConfigureWipers(wiperSpecs, _audioProfile.Wipers is not null);
             _audio!.ConfigureWipers([wiperSpecs.MotorBodyMeters, .. wiperSpecs.Blades.Select(blade => blade.PivotBodyMeters)]);
         }

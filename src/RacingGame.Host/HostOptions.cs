@@ -53,6 +53,8 @@ public sealed record HostOptions
     /// <summary>Backend audio composé par l'hôte : <see cref="HostAudio.None"/> = silence, <see cref="HostAudio.Fmod"/> = FMOD Core + Studio.</summary>
     public HostAudio Audio { get; init; } = HostAudio.None;
     public Func<WiperGeometry?>? WiperGeometryProvider { get; init; }
+    /// <summary>Retouche des spécifications des essuie-glaces résolues par l'hôte (essais : ressort affaibli pour provoquer le soulèvement du balai) ; null = celles du manifeste.</summary>
+    internal Func<WiperSpecs, WiperSpecs>? WiperSpecsOverride { get; init; }
     /// <summary>Position de l'œil de la caméra capot en repère caisse ISO (marqueur <c>HoodCamera</c> ou position heuristique) ; nul si indisponible.</summary>
     public Func<System.Numerics.Vector3?>? HoodMountProvider { get; init; }
     public Action<HostLogLevel, string>? Log { get; init; }

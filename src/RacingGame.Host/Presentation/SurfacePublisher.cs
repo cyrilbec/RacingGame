@@ -14,7 +14,7 @@ internal sealed class SurfacePublisher : IFramePublisher
     private SurfaceLevels _levels;
     private float _bugs, _rubber;
     private float _prevSpeed = float.NaN;
-    private float _accelY;
+    private float _accelX, _accelY;
     private bool _cleared;
 
     public void Reset()
@@ -22,7 +22,7 @@ internal sealed class SurfacePublisher : IFramePublisher
         _levels = default;
         _bugs = _rubber = 0f;
         _prevSpeed = float.NaN;
-        _accelY = 0f;
+        _accelX = _accelY = 0f;
         _cleared = false;
     }
 
@@ -39,7 +39,11 @@ internal sealed class SurfacePublisher : IFramePublisher
         if (dt > 0f)
         {
             float raw = float.IsNaN(_prevSpeed) ? 0f : (signedSpeed - _prevSpeed) / dt;
-            _accelY += (raw - _accelY) * (1f - MathF.Exp(-dt / AccelTimeConstantSeconds));
+            float blend = 1f - MathF.Exp(-dt / AccelTimeConstantSeconds);
+            _accelY += (raw - _accelY) * blend;
+            // Latéral (droite positif) : force spécifique de la caisse (repère ISO, Y à gauche), 0 tant qu'elle n'est pas valide.
+            float lateral = view.Dynamics.Motion.IsValid != 0 && float.IsFinite(view.Dynamics.Motion.SpecificForce.Y) ? -view.Dynamics.Motion.SpecificForce.Y : 0f;
+            _accelX += (lateral - _accelX) * blend;
         }
         _prevSpeed = signedSpeed;
 
@@ -54,7 +58,7 @@ internal sealed class SurfacePublisher : IFramePublisher
 
         surface.WaterFilm = new WaterFilmView
         {
-            AccelXMps2 = 0f, AccelYMps2 = _accelY, Dt = dt, Wet = rain,
+            AccelXMps2 = _accelX, AccelYMps2 = _accelY, Dt = dt, Wet = rain,
             RainGain = RainGain, FlowGain = FlowGain, MergeGain = MergeGain, ClearFilm = _cleared ? 0f : 1f,
         };
         _cleared = true;

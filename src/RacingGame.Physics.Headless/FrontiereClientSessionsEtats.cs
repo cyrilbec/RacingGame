@@ -1,0 +1,142 @@
+using System.Numerics;
+using RacingGame.AI;
+using RacingGame.Controls;
+using RacingGame.Host;
+using RacingGame.Physics.Contracts;
+using RacingGame.Physics.Presentation;
+using RacingGame.Physics.Track;
+using RacingGame.Physics.Weather;
+using RacingGame.Session;
+using RacingGame.Session.Replay;
+
+namespace RacingGame.Physics.Headless;
+
+// Sessions factices des états que ni la base ni les premières sessions ne provoquent : journée chaude, commandes du pilote, pluie derrière un adversaire.
+internal static partial class FrontiereClientScenarios
+{
+    // ---- Chaud : rejeu d'une journée chaude et claire, voiture turbo à aéro active, relevé de pied à haut régime, freinage -------------
+
+    private static DriverInputs[] HotScript()
+    {
+        // Gaz et rapports montants jusqu'à haut régime, relevé de pied (postcombustion de l'antiretard), puis freinage avec embrayage et frein à main.
+        DriverInputs[] commands = new DriverInputs[12_000];
+        for (int i = 0; i < commands.Length; i++)
+        {
+            double seconds = i / 1000d;
+            commands[i] = new DriverInputs
+            {
+                RequestedGear = seconds < 1.5 ? 1 : seconds < 3.5 ? 2 : 3,
+                Throttle = seconds < .2 || seconds is > 7 and < 9 || seconds > 10 ? 0f : 1f,
+                AntiLagEnabled = true,
+                Brake = seconds is > 9.2 and < 10 ? .6f : 0f,
+                Clutch = seconds is > 10.2 and < 11 ? .5f : 0f,
+                Handbrake = seconds is > 10.5 and < 11.5 ? .4f : 0f,
+            };
+        }
+        return commands;
+    }
+
+    private static Played RunHot(string clientRoot, string userData)
+    {
+        string path = Path.Combine(userData, "chaud.rgreplay");
+        // Journée chaude et claire : aucune chronologie des préréglages ne dépasse 18 °C, la météo vient donc de l'en-tête du rejeu.
+        ReplayConditions hot = new(new WeatherTimeline([new WeatherKey(0, 0, .1f, 32f)]), InitialTrackWater.Dry, null);
+        using (GameHost probe = GameHost.Create(Options(clientRoot, Path.Combine(userData, "enregistrement"), null, null, TurboAeroId)))
+        {
+            probe.Compose();
+            new ReplayFile(new ReplayHeader { VehicleId = TurboAeroId, StageId = StageId, PhysicsHz = 1000 }.With(in hot), probe.Spawn, HotScript()).Save(path);
+        }
+        SteppedHost pace = new();
+        HostOptions options = Options(clientRoot, Path.Combine(userData, "lecture"), pace, null, TurboAeroId) with
+        {
+            ReplayPath = path,
+            ReplayVerdictMessage = "Rejeu possible, mais le résultat peut différer : essai factice.",
+        };
+        return Drive(ProbeScript.Hot, options, pace, 60 * 13, host =>
+            host.SetWeatherBase(new WeatherBaseCommand(1.5f, .8f, 1f, .5f, new Vector4(.3f, .4f, .5f, 1f), new Vector4(.6f, .6f, .7f, 1f))), null);
+    }
+
+    // ---- Commandes : pédales, volant et frein à main tenus par le clavier, rapport refusé -----------------------------------------------
+
+    private static Played RunControls(string clientRoot, string userData)
+    {
+        SteppedHost pace = new();
+        HashSet<int> held = [];
+        HostOptions options = Options(clientRoot, userData, pace, null) with { IsKeyDown = held.Contains };
+        return Drive(ProbeScript.Controls, options, pace, 400, host =>
+        {
+            ControlProfile draft = host.Controls.ActiveProfile.Clone();
+            draft.Transmission = TransmissionMode.Sequential;
+            draft.Bindings.Add(new ActionBindings(ControlActionKind.ShiftDown, Primary: new DigitalBinding(ControlDefaults.KeyboardDevice, HostKeys.Z)));
+            draft.SetBindings(draft.GetBindings(ControlActionKind.Clutch) with { Primary = new DigitalBinding(ControlDefaults.KeyboardDevice, HostKeys.K) });
+            string? error = host.Controls.Apply(draft);
+            if (error is not null) throw new InvalidOperationException($"profil refusé : {error}");
+        }, (GameHost host, int i, in FrameView _) =>
+        {
+            host.UpdateControls(Frame); // lecture des périphériques, comme le client à chaque image
+            if (i == 10) { held.Add(HostKeys.Left); held.Add(HostKeys.Down); held.Add(HostKeys.Space); held.Add(HostKeys.K); }
+            if (i == 60) { held.Remove(HostKeys.Down); held.Add(HostKeys.Up); }
+            // Boîte au point mort au départ : le rétrogradage accélérateur enfoncé demande la marche arrière, refusée.
+            if (i == 100) { held.Add(HostKeys.Z); host.NotifyKeyPress(HostKeys.Z, host.Loop!.Clock.GetTimestamp()); }
+            if (i == 140) held.Remove(HostKeys.Z);
+            return true;
+        });
+    }
+
+    /// <summary>
+    /// Pilote qui « calcule » 1,5 ms de temps virtuel tous les 50 pas (budget d'un lot : 1 ms) : durée de calcul, lots hors budget et
+    /// retard de la boucle deviennent non nuls sans dépendre de la vitesse de la machine.
+    /// </summary>
+    private sealed class CostlyDriver(IDriverCommandSource inner, VirtualClock clock) : IDriverCommandSource
+    {
+        public bool ReadsSharedTrackState => inner.ReadsSharedTrackState;
+        public void Reset() => inner.Reset();
+
+        public DriverInputs GetCommand(in DriverStep step, in DriverObservation observation)
+        {
+            if (step.StepNumber % 50 == 0) clock.Consume(clock.Ticks(.0015));
+            return inner.GetCommand(in step, in observation);
+        }
+    }
+
+    // ---- Pluie : piste détrempée, départ en patinage, adversaire de l'IA qui double sous la pluie, balai au ressort affaibli -----------
+
+    private static Played RunRain(string clientRoot, string userData)
+    {
+        SteppedHost pace = new();
+        DriverInputs[] commands = new DriverInputs[60_000];
+        for (int i = 0; i < commands.Length; i++)
+        {
+            double seconds = i / 1000d;
+            commands[i] = new DriverInputs
+            {
+                RequestedGear = seconds < 4 ? 1 : seconds < 6 ? 2 : 3,
+                // Départ retenu par les freins avant (répartition tout à l'avant), gaz à fond : les roues arrière patinent sur l'eau.
+                Brake = seconds < 3 ? 1f : 0f,
+                Cockpit = seconds < 3 ? new CockpitSelection { AbsLevel = 0, TcLevel = 0, BrakeBiasOffsetPercent = 100f } : default,
+                Throttle = seconds < 4 ? 1f : .3f,
+                SteeringWheelAngleRad = seconds < 6 ? 0f : .5f * MathF.Sin((float)(seconds * 2)),
+                RainLight = true,
+                Wipers = WiperMode.High,
+            };
+        }
+        HostOptions options = Options(clientRoot, userData, pace, new CostlyDriver(new ScriptedDriver(commands), pace.Clock)) with
+        {
+            Opponents = [VehicleId],
+            OpponentCapability = (id, specs) => AiDriverScenarios.CapabilityOf(id, in specs),
+            Conditions = new HostConditions(HostWeatherPreset.Constant, 90f, 1, 1d, HostInitialWater.Soaked, "wet"),
+            WiperGeometryProvider = () => new WiperGeometry([new WiperBladeGeometry(Quaternion.Identity, new Vector3(.6f, 0f, .9f))], new Vector3(.6f, .3f, .9f)),
+            // Ressort du balai de 5 rad/s² au lieu de 220 : la portance de l'air et l'inertie le soulèvent à vitesse de roulage (celui du manifeste ne le soulève jamais jusqu'à 340 km/h).
+            WiperSpecsOverride = specs => specs with { Dynamics = specs.Dynamics with { SpringPreloadRadPerSec2 = 5f } },
+        };
+        return Drive(ProbeScript.Rain, options, pace, 60 * 30, host =>
+        {
+            // Retour de force simulé : le travailleur envoie les couples, le délai de publication à l'envoi est mesuré.
+            ControlProfile draft = host.Controls.ActiveProfile.Clone();
+            draft.Ffb = draft.Ffb with { Mode = FfbMode.Simulated, Gain = 100 };
+            string? error = host.Controls.Apply(draft);
+            if (error is not null) throw new InvalidOperationException($"profil refusé : {error}");
+            host.SetFocused(true);
+        }, null);
+    }
+}

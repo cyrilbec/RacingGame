@@ -163,6 +163,19 @@ internal static class FrontierePresentationScenarios
         c.Near(braking.WaterFilm.AccelYMps2, -2.21199217, "AccelY"); c.Near(braking.WaterFilm.AccelXMps2, 0, "AccelX (pas de lacet)");
         c.Near(braking.WaterFilm.ClearFilm, 0, "ClearFilm");
 
+        c.Case("virage à gauche 8 m/s², 2 images");   // force spécifique ISO (Y à gauche) -> accélération latérale, droite positive : -8 · (1 - exp(-0,5)) après deux lissages de tau 0,08 s
+        {
+            FrameView[] view = new FrameView[1];
+            SurfacePublisher publisher = new();
+            for (int i = 0; i < 2; i++)
+            {
+                view[0].Dynamics.Motion.IsValid = 1;
+                view[0].Dynamics.Motion.SpecificForce = new Vector3(0f, 8f, 9.80665f);
+                Publish(publisher, view, Dt);
+            }
+            c.Near(view[0].Surface.WaterFilm.AccelXMps2, -8 * (1 - Math.Exp(-0.5)), "AccelX");
+        }
+
         c.Case("image longue : dt borné");
         VehicleSurfaceView longFrame = RunSurface(1, _ => 0f, 0f, dry, dt: 0.05f);
         c.Near(longFrame.WaterFilm.Dt, 1.0 / 30.0, "Dt borné à 1/30 s");

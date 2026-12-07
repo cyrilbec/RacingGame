@@ -21,8 +21,6 @@ internal static class FrontiereVueCommuneScenarios
     private static IEnumerable<(string Table, IReadOnlyDictionary<string, string> Entries)> Tables() =>
     [
         ("ReadElsewhere", FrontiereClientScenarios.ReadElsewhere),
-        ("ZeroAllowed", FrontiereClientScenarios.ZeroAllowed),
-        ("Marginal", FrontiereClientScenarios.Marginal),
     ];
 
     /// <summary>A : aucune valeur de table ne contient « transitoire » et aucune table PendingPlan* n'existe.</summary>

@@ -226,41 +226,20 @@ internal static partial class FrontiereClientScenarios
         // Les champs protégés d'une classe de base sont visibles de ses classes dérivées, d'un autre fichier (_screen de DashboardScreen dans Gt3DashboardScreen).
         string inherited = string.Join('\n', files.SelectMany(File.ReadLines).Where(l => l.TrimStart().StartsWith("protected ", StringComparison.Ordinal) && l.TrimEnd().EndsWith(';')));
         string[] groups = [.. files.GroupBy(f => Path.GetDirectoryName(f) + "/" + Path.GetFileName(f).Split('.')[0]).Select(g => string.Join('\n', g.Select(File.ReadAllText)) + "\n" + inherited)];
-        List<string> neverWritten = [], neverRead = [], staleExceptions = [];
+        List<string> neverWritten = [], neverRead = [];
         HashSet<string> seen = [];
         foreach (Leaf leaf in Leaves(typeof(FrameView)))
         {
             if (!seen.Add(leaf.Path)) continue;
             bool written = Leaves(typeof(FrameView)).Where(l => l.Path == leaf.Path).Any(l => sessions.Any(s => NonZero(s.Written, l)));
-            if (!written && !ZeroAllowed.ContainsKey(leaf.Path) && !Marginal.ContainsKey(leaf.Path)) neverWritten.Add(leaf.Path);
-            if (written && ZeroAllowed.ContainsKey(leaf.Path)) staleExceptions.Add(leaf.Path + " (écrit : retirer l'exception d'écriture)");
+            if (!written) neverWritten.Add(leaf.Path);
             bool read = leaf.Segments.Length == 1 || IsReadScoped(text, groups, leaf) || (Accessors.TryGetValue(leaf.Path, out string[]? alternatives) && alternatives.Any(a => IsReadScoped(text, groups, leaf with { Segments = a.Split('.') })));
             if (!read && !ReadElsewhere.ContainsKey(leaf.Path)) neverRead.Add(leaf.Path);
         }
         Require(neverWritten.Count == 0, $"{neverWritten.Count} champ(s) jamais écrit(s) par l'hôte : {string.Join(", ", neverWritten)}");
         Require(neverRead.Count == 0, $"{neverRead.Count} champ(s) jamais lu(s) par le client : {string.Join(", ", neverRead)}");
-        Require(staleExceptions.Count == 0, $"exceptions périmées : {string.Join(", ", staleExceptions)}");
-        Console.WriteLine($"    champs consommés : {seen.Count} champs feuilles, {ReadElsewhere.Count} exceptions de lecture, {ZeroAllowed.Count} d'écriture, {sessions.Length} sessions factices");
+        Console.WriteLine($"    champs consommés : {seen.Count} champs feuilles, {ReadElsewhere.Count} exceptions de lecture, aucune d'écriture, {sessions.Length} sessions factices");
     }
-
-    private const string SprayZeroReason = "gerbe nulle au sec ; couverte par « gerbe : publication des adversaires »";
-
-    // Champs au seuil dans la session factice : écrits sur 0 à quelques images selon la charge, donc ni exigés ni exemptés
-    // (pas de contrôle d'exception périmée). Réservé à un seuil physique que le script ne peut pas franchir nettement.
-    internal static readonly Dictionary<string, string> Marginal = new()
-    {
-        ["Ffb.LoopState"] = "mesure de la boucle (0 à 2), fenêtre complète après 1 s de simulation",
-        ["Ffb.RequestedHz"] = "boucle de la session factice", ["Ffb.AchievedHz"] = "mesure de la boucle",
-        ["Ffb.AchievedBatchHz"] = "mesure de la boucle", ["Ffb.AverageCalculationMs"] = "mesure de la boucle",
-        ["Ffb.MaxCalculationMs"] = "mesure de la boucle", ["Ffb.AverageLatenessMs"] = "mesure de la boucle",
-        ["Ffb.MaxLatenessMs"] = "mesure de la boucle", ["Ffb.PublishToSendAverageMs"] = "délai publication vers envoi, nul sans sortie FFB",
-        ["Ffb.PublishToSendMaxMs"] = "délai publication vers envoi, nul sans sortie FFB",
-        ["Ffb.OverBudgetBatches"] = "compteur, nul si la charge est tenue", ["Ffb.CatchUpBatches"] = "compteur, nul si la charge est tenue",
-        ["Ffb.DroppedBatches"] = "compteur, nul si la charge est tenue",
-        ["Transmission"] = "0 = automatique par défaut ; le scénario « contrôles : présentation » le compare au profil",
-        ["SprayCars.Wheels.BowKgPerS"] = "vague d'étrave si profondeur × vitesse > drainage des rainures (0,05 m²/s), "
-            + "0 à 1 image sur 600 même sur piste détrempée ; répartition couverte par « gerbe : répartition »",
-    };
 
     // Champs que le client lit par une propriété calculée de l'hôte (FrameView.Dashboard.cs, StageView) : le chemin lu à la place.
     private static readonly Dictionary<string, string[]> Accessors = new()
@@ -271,26 +250,10 @@ internal static partial class FrontiereClientScenarios
 
     /// <summary>Tables d'exceptions, lues par « contrat d'hôte : aucune exception sans plan » (plan 77).</summary>
     internal static IEnumerable<(string Table, IReadOnlyDictionary<string, string> Entries)> ExceptionTables() =>
-        [(nameof(ReadElsewhere), ReadElsewhere), (nameof(ZeroAllowed), ZeroAllowed), (nameof(FrontiereUnrealScenarios.UnrealNotRead), FrontiereUnrealScenarios.UnrealNotRead)];
+        [(nameof(ReadElsewhere), ReadElsewhere), (nameof(FrontiereUnrealScenarios.UnrealNotRead), FrontiereUnrealScenarios.UnrealNotRead)];
 
     // Champs lus hors du client : chemin depuis le bloc, raison. Vide (plan 72) : chaque champ de la vue est lu par le client Godot.
     internal static readonly Dictionary<string, string> ReadElsewhere = new();
-
-    // Champs qui valent 0 dans la session du client factice, avec la raison (état que le script ne provoque pas).
-    internal static readonly Dictionary<string, string> ZeroAllowed = new()
-    {
-        ["Surface.WaterFilm.AccelXMps2"] = "accélération latérale du film d'eau : 0 tant que la trame n'a pas de signal de lacet (comme le client)",
-        ["Wipers.LiftRad"] = "essuie-glace : le ressort tient le balai sur la vitre dans toute la plage de roulage",
-        ["Dynamics.BackfireActive"] = "postcombustion : le script ne lève pas les gaz à haut régime assez longtemps",
-        ["Effects.Spawns.Steam"] = "vapeur : surface mouillée très chaude, absente de la session factice",
-        ["Tyres.AeroCount"] = "aucune voiture du dépôt n'a d'aérodynamique active", ["Tyres.AeroOpenings"] = "aucune voiture du dépôt n'a d'aérodynamique active",
-        ["WeatherFx.HeatHaze01"] = "mirage : nul sous la pluie de la session factice (formule couverte par « équivalence météo de présentation »)",
-        ["SprayPuffs.Car"] = SprayZeroReason, ["WindscreenSprayKgPerM2PerS"] = SprayZeroReason,
-
-        ["Inputs.Steering01"] = "commandes lues par un périphérique : le pilote scripté les court-circuite",
-        ["Inputs.Brake01"] = "idem", ["Inputs.Clutch01"] = "idem", ["Inputs.Handbrake01"] = "idem",
-        ["GearDiagnostic"] = "aucun rapport refusé : le pilote scripté court-circuite la boîte ; refus provoqué par « frontière : refus de rapport »",
-    };
 
     internal readonly record struct Leaf(string Path, string[] Segments, Type[] Types, int Offset, int Size);
 
