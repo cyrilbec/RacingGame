@@ -1,6 +1,7 @@
 using System.Collections;
 using System.Numerics;
 using System.Runtime.CompilerServices;
+using System.Text.Json;
 using System.Text.RegularExpressions;
 using RacingGame.Frontend.Content;
 using RacingGame.Host;
@@ -32,21 +33,29 @@ internal static class VocabulaireScenarios
         {
             StageSceneInfo scene = SessionInfoBuilder.StageScene(store, id) ?? throw new InvalidOperationException($"{id} : description illisible");
             object look = property.GetValue(scene) ?? throw new InvalidOperationException($"{id} : StageSceneInfo.Look est null");
-            Dictionary<string, List<string>> expected = Expected(id), actual = Actual(look);
-            foreach (string key in expected.Keys.Union(actual.Keys))
-            {
-                List<string> e = expected.GetValueOrDefault(key, []), a = actual.GetValueOrDefault(key, []);
-                if (!Ordered.Contains(key))
-                {
-                    e.Sort(StringComparer.Ordinal);
-                    a.Sort(StringComparer.Ordinal);
-                }
-                if (e.SequenceEqual(a)) continue;
-                errors.Add($"{id} : {key} ({a.Count} au lieu de {e.Count} ; manque « {e.Except(a).FirstOrDefault()} », en trop « {a.Except(e).FirstOrDefault()} »)");
-            }
+            errors.AddRange(Differences(id, look));
         }
         Require(errors.Count == 0, string.Join(" ; ", errors));
         Console.WriteLine($"    vocabulaire : {FrontiereMateriauxAttendus.Roles.Count} circuits, écart zéro");
+    }
+
+    /// <summary>Écarts entre les attendus et un vocabulaire : l'objet du cœur ou l'objet <c>look</c> du JSON natif.</summary>
+    internal static List<string> Differences(string id, object look)
+    {
+        List<string> errors = [];
+        Dictionary<string, List<string>> expected = Expected(id), actual = Actual(look);
+        foreach (string key in expected.Keys.Union(actual.Keys))
+        {
+            List<string> e = expected.GetValueOrDefault(key, []), a = actual.GetValueOrDefault(key, []);
+            if (!Ordered.Contains(key))
+            {
+                e.Sort(StringComparer.Ordinal);
+                a.Sort(StringComparer.Ordinal);
+            }
+            if (e.SequenceEqual(a)) continue;
+            errors.Add($"{id} : {key} ({a.Count} au lieu de {e.Count} ; manque « {e.Except(a).FirstOrDefault()} », en trop « {a.Except(e).FirstOrDefault()} »)");
+        }
+        return errors;
     }
 
     private static void Add(Dictionary<string, List<string>> into, string key, string line)
@@ -123,7 +132,7 @@ internal static class VocabulaireScenarios
             foreach (string m in Names(layer, "Match")) Add(result, "layers." + kind, $"{m}|{values}");
         }
         if (Get(look, "Ground") is { } ground)
-            Add(result, "ground", $"{Convert.ToInt32(Get(ground, "Style"))}|{Text(Get(ground, "Tint"))}|{Text(Get(ground, "MaxLuma"))}|{Text(Get(ground, "Backlight"))}");
+            Add(result, "ground", $"{StyleNumber(Get(ground, "Style"))}|{Text(Get(ground, "Tint"))}|{Text(Get(ground, "MaxLuma"))}|{Text(Get(ground, "Backlight"))}");
         if (Get(look, "Vegetation") is { } vegetation && Get(vegetation, "AlphaCutoffFloor") is { } floor) Add(result, "vegetation", Text(floor));
         foreach (object water in Items(look, "Water"))
             foreach (string m in Names(water, "Match")) Add(result, "water", $"{m}|{Text(Get(water, "Kind")).ToLowerInvariant()}");
@@ -134,8 +143,27 @@ internal static class VocabulaireScenarios
         return result;
     }
 
-    private static object? Get(object target, string name) =>
-        (target.GetType().GetProperty(name) ?? throw new InvalidOperationException($"propriété {target.GetType().Name}.{name} absente")).GetValue(target);
+    /// <summary>Le JSON natif écrit le nom du style, le cœur porte l'énumération ; les attendus, son numéro.</summary>
+    private static int StyleNumber(object? style) => Convert.ToInt32(style is string name ? Enum.Parse<GroundStyle>(name) : style);
+
+    private static object? Get(object target, string name)
+    {
+        if (target is JsonElement json)
+            return json.TryGetProperty(JsonNamingPolicy.CamelCase.ConvertName(name), out JsonElement member) ? FromJson(member)
+                : throw new InvalidOperationException($"clé JSON {name} absente");
+        return (target.GetType().GetProperty(name) ?? throw new InvalidOperationException($"propriété {target.GetType().Name}.{name} absente")).GetValue(target);
+    }
+
+    internal static object? FromJson(JsonElement value) => value.ValueKind switch
+    {
+        JsonValueKind.Null => null,
+        JsonValueKind.Number => value.GetSingle(),
+        JsonValueKind.String => value.GetString(),
+        JsonValueKind.True => true,
+        JsonValueKind.False => false,
+        JsonValueKind.Array => value.EnumerateArray().Select(FromJson).ToList(),
+        _ => value,
+    };
 
     private static IEnumerable<object> Items(object target, string name) =>
         Get(target, name) is IEnumerable list ? list.Cast<object>() : throw new InvalidOperationException($"{target.GetType().Name}.{name} n'est pas une liste");
@@ -145,7 +173,7 @@ internal static class VocabulaireScenarios
     private static string Fields(object target, params string[] names) => string.Join(",", names.Select(n => Text(Get(target, n))));
 
     /// <summary>Même forme que les attendus : nombre, vecteur, couple ou liste séparés par des virgules ; absent : « - ».</summary>
-    private static string Text(object? value) => value switch
+    internal static string Text(object? value) => value switch
     {
         null => "-",
         float f => FrontiereMateriauxScenarios.N(f),
