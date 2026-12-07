@@ -30,6 +30,7 @@ Objectif : Godot et Unreal utilisent exactement les mêmes fonctions de l'hôte,
 - Prompt 01 : libellés « frontière : champs consommés (<client>) », « frontière : dégâts lus par tous les clients », « vocabulaire : tous les clients ».
 - Prompt 02 : « frontière : couverture du contrat (<client>) » (`FrontiereCouvertureScenarios.cs`) ; tables `Derogation` par client (Unreal 22, Godot 2), format « plan 84, prompt NN : raison », lues par « aucune exception sans plan ».
 - Prompt 02 : `CsClientReader.DataEquivalents` rempli ; dérogations hors liste : Unreal `rg_content_describe_stage` → prompt 08 ; Godot `ReplayCameras` → prompt 07.
+- Prompt 06 : `TracksideBehaviorKind {None, PersonSway, FlagWave}` dans `TracksideModelInfo.Behavior` (clé `behavior` de `assets.json`) ; 11 constantes de présentation (17 au total) ; scripts Unreal lisent les macros via `tools/unreal/rg_constants.py`. Non exécuté côté Unreal : essai en jeu requis.
 
 ## Prompts
 
@@ -38,7 +39,7 @@ Objectif : Godot et Unreal utilisent exactement les mêmes fonctions de l'hôte,
 - [Prompt 03 — Météo en facteurs et télémétrie tenue par l'hôte](prompt-03.md) — À faire — dépend de 02
 - [Prompt 04 — Unreal : météo, télémétrie, écoute audio, relevé à l'écran](prompt-04.md) — À faire — dépend de 03 — essai en jeu
 - [Prompt 05 — Unreal : caméra libre](prompt-05.md) — À faire — dépend de 02 — essai en jeu
-- [Prompt 06 — Personnages et drapeaux : règle dans le cœur](prompt-06.md) — À faire — dépend de 01 — essai en jeu
+- [Prompt 06 — Personnages et drapeaux : règle dans le cœur](prompt-06.md) — Fait — dépend de 01 — essai en jeu
 - [Prompt 07 — Godot : rendu d'un rejeu en images](prompt-07.md) — À faire — dépend de 02
 - [Prompt 08 — Unreal : liaison des exports de vérification](prompt-08.md) — À faire — dépend de 05
 - [Prompt 09 — Tests Unreal : commandes](prompt-09.md) — À faire — dépend de 08
