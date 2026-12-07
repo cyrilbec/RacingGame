@@ -35,7 +35,7 @@ Objectif : des oiseaux crédibles (posés, apeurés par les voitures, de retour)
 - Prompt 09 : option « Oiseaux » (wildlife.birds, groupe « Faune », None/Few/Normal, défaut Normal, persistée dans wildlife-settings.json, champ SessionRequest.Birds) ; scénario « options : oiseaux » vert. `SessionRequest.Birds` non relié à HostOptions (ApplyTo) : à faire au prompt 10.
 - Prompt 06 : `build-wildlife.ps1` produit `<id>.glb` (ground_lod0/1, fly_lod0/1 ; 216/48/256/56 triangles), `rig.json` et `SOURCES.md` pour white_ibis, cattle_egret, grackle, turkey_vulture, et `check_glb.py` les contrôle ; une espèce nouvelle = un fichier `species/<id>.py`. Aspect non regardé (à l'œil, utilisateur).
 - Prompt 05 : `place_birds.py --stage <id|dossier> --recipe <json>` (générique, graine déterministe) ; recette `sebring.json` ; `test_place_birds.py` (10 tests OK). Sebring : 17 groupes, 246 oiseaux. Réserve : cimes d'arbres non vérifiées au sol.
-- Prompt 08 : RacingWildlife (ISM par espèce/Mesh/Lod, 3 floats par instance, ombre du seul groupe) + Birds dans FRacingHostApi + rg_wildlife.py (import GLB, matériaux WPO, acteur posé) ; build et test Wildlife verts ; import réel non exercé faux de GLB dans le worktree au moment du rapport.
+- Prompt 08 : RacingWildlife (ISM par espèce/Mesh/Lod, 3 floats par instance, ombre du seul groupe) + Birds dans FRacingHostApi + rg_wildlife.py (import GLB, matériaux WPO, acteur posé) ; build et test Wildlife verts ; import réel non exercé, faute de GLB dans le worktree au moment du rapport.
 - Prompt 01 : régression à corriger au prompt 10 : `host : gamehost` attend Version 15, la valeur est 17 (GameHostScenarios.cs).
 
 ## Prompts
