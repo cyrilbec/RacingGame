@@ -1,4 +1,4 @@
-# Contrat : sondes des plans 88 et 90
+# Contrat : sondes des plans 89 et 91
 
 Résultats écrits dans `docs/plans/etudes/heure-nuit-saisons-sondes.md` (une section par sonde, chiffres et conclusion en 10 lignes au plus). Aucun code de jeu conservé : scènes et scripts de mesure dans `tools/` seulement, ou supprimés.
 
@@ -15,4 +15,4 @@ Résultats écrits dans `docs/plans/etudes/heure-nuit-saisons-sondes.md` (une se
 - Outil de cuisson des imposteurs : réutilisable pour un état « nu » sans changement (oui ou non, fichier et fonction).
 - Forêts lointaines : comment Road Atlanta et Imola représentent la végétation au-delà des arbres placés (textures du terrain lointain, `far_height.bin`, `dressing.json`, `horizon.json`) ; ce qu'il faudrait changer pour l'automne et l'hiver.
 - Herbe : surfaces d'herbe identifiables (`MaterialClasses`, `ground.names`, `GrassBlades`) ; point d'injection d'un facteur de verdeur global.
-- Sortie : tableau par essence (état actuel, travail pour « nu », « automne », « floraison ») et estimation corrigée du contenu (à comparer aux 22 variantes nues et 7 palettes de `contexte.md` du plan 87).
+- Sortie : tableau par essence (état actuel, travail pour « nu », « automne », « floraison ») et estimation corrigée du contenu (à comparer aux 22 variantes nues et 7 palettes des plans 91 et 92).
