@@ -105,14 +105,10 @@ def commandes(partie, image):
 
 
 def lire_herbe(partie):
-    """rg_host_grass_chunk du pave (0, 0). Refus « non implemente » tolere : l'export reste alors compte comme non appele."""
+    """rg_host_grass_chunk du pave (0, 0)."""
     b, S = partie.b, partie.b.struct
     points = (S["rg_grass_point_view"] * 4096)()
-    try:
-        b.appel("rg_host_grass_chunk", partie.h, 0, 0, ctypes.cast(points, ctypes.POINTER(S["rg_grass_point_view"])), len(points))
-    except RuntimeError as e:
-        if "non impl" not in str(e):
-            raise
+    b.appel("rg_host_grass_chunk", partie.h, 0, 0, ctypes.cast(points, ctypes.POINTER(S["rg_grass_point_view"])), len(points))
 
 
 def apres_tick(partie, col, image, copier_textures):

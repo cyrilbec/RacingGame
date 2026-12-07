@@ -28,8 +28,6 @@ internal sealed record MultilayerJson(string Material, JsonElement Entry);
 
 internal sealed record RoadMaterialJson(string Material, string Kind);
 
-internal sealed record HashJson(int MulX, int MulZ, int MulSalt, uint MulMix, int ShiftA, int ShiftB, uint Mask);
-
 internal sealed record WaterJson(string Material, string Kind);
 
 internal sealed record RolesJson(string[] Opaque, string[] Road, string[] FullDetail, string[] SoilLook, string[] Matte, WaterJson[] Water,
@@ -60,7 +58,7 @@ internal sealed record UnderpassJson(float Station, float[] Center, float[] Forw
 internal sealed record GrassJson(float ChunkMeters, float RadiusMeters, float MarginMeters, float ShadowMeters, float FullDensityMeters,
     float SparseDensityMeters, float FarDensity, float EdgeStartMeters, float EdgeEndMeters, float EdgeDensity, int PointsPerSide,
     int BladesPerTuft, int Step, float MinUpNormal, float MaxRoadEdgeMeters, float CoverBelowMeters, float CoverAboveMeters,
-    float CoverMarginMeters, float[][] CoverProbes, HashJson Hash);
+    float CoverMarginMeters, float[][] CoverProbes, int[] PointOrder);
 
 internal sealed record PlantJson(string Species, int Variant, float[] Position, float YawRad, float Scale);
 
@@ -114,7 +112,7 @@ internal static class SceneDescriptionJson
             s.Grass.SparseDensityMeters, s.Grass.FarDensity, s.Grass.EdgeStartMeters, s.Grass.EdgeEndMeters, s.Grass.EdgeDensity,
             s.Grass.PointsPerSide, s.Grass.BladesPerTuft, s.Grass.Step, s.Grass.MinUpNormal, s.Grass.MaxRoadEdgeMeters, s.Grass.CoverBelowMeters,
             s.Grass.CoverAboveMeters, s.Grass.CoverMarginMeters, [.. s.Grass.CoverProbes.Select(p => new[] { p.X, p.Y })],
-            new HashJson(s.Grass.Hash.MulX, s.Grass.Hash.MulZ, s.Grass.Hash.MulSalt, s.Grass.Hash.MulMix, s.Grass.Hash.ShiftA, s.Grass.Hash.ShiftB, s.Grass.Hash.Mask)),
+            [.. s.Grass.PointOrder]),
         [.. s.Plants.Select(p => new PlantJson(p.Species, p.Variant, V(p.PositionMeters), p.YawRad, p.Scale))],
         [.. s.Trackside.Select(t => new TracksideJson(t.Asset, V(t.PositionMeters), t.YawRad, t.Scale, t.Cell, V(t.ScaleXyz), V(t.Tint)))],
         [.. s.Ribbons.Select(r => new RibbonJson(r.Kind, [.. r.PointsMeters.Select(V)], r.WidthMeters, r.Opacity,

@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
+#include "RacingHostApi.h"
 #include "RacingGrass.generated.h"
 
 class ARacingRoadSurface;
@@ -38,9 +39,9 @@ struct FRacingGrassChunk
 	TArray<FPart> Parts;
 };
 
-/** Brins d'herbe autour de la caméra, portage de GrassBlades.cs (contrat-sols.md, « Herbe ») : touffes posées sur les
- *  triangles d'herbe lus à l'import (tools/unreal/rg_grass.py), par pavés de 6 m dans un rayon de 45 m. La disposition
- *  ne dépend que de la position. Densité : préréglage de qualité (RacingRender::GrassDensity). */
+/** Brins d'herbe autour de la caméra, comme GrassBlades.cs (contrat-sols.md, « Herbe ») : touffes posées sur les
+ *  triangles d'herbe lus à l'import (tools/unreal/rg_grass.py), par pavés de 6 m dans un rayon de 45 m. Les tirages d'un
+ *  pavé viennent de l'hôte (rg_host_grass_chunk). Densité : préréglage de qualité (RacingRender::GrassDensity). */
 UCLASS()
 class ARacingGrass : public AActor
 {
@@ -57,9 +58,9 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "RacingGame")
 	void SetLayout(float InRadiusMeters, float InFullDensityMeters, float InSparseDensityMeters, float InFarDensity);
 
-	/** Pavé, marge de libération, rayon d'ombre (m), points par côté à la densité 1, pente minimale et paramètres du hachage (7 entiers : grass de la description de scène, rien n'est écrit ici). */
+	/** Pavé, marge de libération, rayon d'ombre (m), points par côté à la densité 1, pente minimale et ordre des points d'un pavé (grass de la description de scène, rien n'est écrit ici). */
 	UFUNCTION(BlueprintCallable, Category = "RacingGame")
-	void SetPlacement(float InChunkMeters, float InMarginMeters, float InShadowMeters, int32 InPointsPerSide, float InMinUpNormal, const TArray<int32>& InHashParameters);
+	void SetPlacement(float InChunkMeters, float InMarginMeters, float InShadowMeters, int32 InPointsPerSide, float InMinUpNormal, const TArray<int32>& InPointOrder);
 
 	/** Ajoute les triangles d'un matériau d'herbe (appelé à l'import) ; renvoie le nombre de triangles gardés. */
 	UFUNCTION(BlueprintCallable, Category = "RacingGame")
@@ -79,12 +80,12 @@ private:
 
 	FIntPoint CellOf(float X, float Z) const;
 	float DistanceTo(const FIntPoint& Cell, const FVector2f& At) const;
-	float Hash(int32 X, int32 Z, int32 Salt) const;
 	void SetDensity(float Density);
 	void Release(const FVector2f& At);
 	void Build(const FVector2f& At);
 	void Refresh(const FVector2f& At);
-	void Fill(const FIntPoint& Cell, FRacingGrassChunk& Chunk);
+	/** Pose les touffes d'un pavé ; faux sans les tirages de l'hôte (pavé réessayé à une image suivante). */
+	bool Fill(const FIntPoint& Cell, FRacingGrassChunk& Chunk);
 	void Recycle(FRacingGrassChunk& Chunk);
 	UInstancedStaticMeshComponent* Take();
 
@@ -116,8 +117,9 @@ private:
 	UPROPERTY()
 	float MinUpNormal = 0.f;
 
+	/** Ordre mélangé des points d'un pavé, publié par la description : tout préfixe couvre le pavé uniformément. */
 	UPROPERTY()
-	TArray<int32> HashParameters;
+	TArray<int32> PointOrder;
 
 	UPROPERTY()
 	TObjectPtr<UStaticMesh> Tuft;
@@ -136,10 +138,12 @@ private:
 	TArray<FTriangle> Triangles;
 	TMap<FIntPoint, TArray<int32>> Cells;
 	TMap<FIntPoint, FRacingGrassChunk> Live;
-	TArray<int32> Order;
+	/** Tirages du pavé en cours (rg_host_grass_chunk). */
+	TArray<rg_grass_point_view> Draws;
 	TArray<FVector3f> Points;
 	TArray<FVector2f> PointUvs;
 	TArray<int32> SurfaceAt;
 	float CurrentDensity = -1.f;
-	int32 PointsPerSide = 0;
+	/** Points retenus par pavé à la densité courante : préfixe de PointOrder. */
+	int32 UsedPoints = 0;
 };

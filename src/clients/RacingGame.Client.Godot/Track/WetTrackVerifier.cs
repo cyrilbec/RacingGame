@@ -49,15 +49,16 @@ public partial class WetTrackVerifier : Node3D
         _host?.Dispose();
         _host = OpenHost(_stage.Id, conditions);
         _stage = _host.Info.Stage;
+        _host.SetWeatherBase(_look.Dry);
         WaterFixture? water = _host.PublishWaterFixture();
         _hasWater = water != null;
-        if (water == null) { _look.Apply(0, 0, 0); return; }
-        _look.Apply(Mathf.Clamp((water.CloudCover01 - .2f) / .8f, 0, 1), water.Intensity / 100f, Mathf.Clamp(water.OffRoadDepthMeters / .001f, 0, 1));
+        if (water == null) { _look.Restore(); return; }
+        _look.Apply(water.Look);
         float v = water.DeepestR8 / 255f;
         _puddleStation = water.DeepestStationMeters;
         _puddleOffset = water.DeepestOffsetMeters;
         _puddleDepth = .005f * v * v;
-        _overlay = new RubberOverlay(_stage) { RainDensity01 = water.Intensity / 100f };
+        _overlay = new RubberOverlay(_stage) { RainDensity01 = water.Intensity / 100f, WithoutTick = true };
         _overlay.ShowWater(_stage.Water!.Value, water.Width, water.Height, water.Pixels, water.Version);
         AddChild(_overlay);
     }

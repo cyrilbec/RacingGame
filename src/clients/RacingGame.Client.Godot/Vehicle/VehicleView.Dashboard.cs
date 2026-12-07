@@ -113,7 +113,8 @@ public partial class VehicleView
         StageView stage = new()
         {
             State = finished ? 2 : running ? 1 : 0, ElapsedSeconds = elapsed, BestSeconds = best ?? 0d, DeltaSeconds = delta ?? 0d,
-            Flags = (byte)((delta.HasValue ? 1 : 0) | (best.HasValue ? 2 : 0))
+            Flags = (byte)((delta.HasValue ? 1 : 0) | (best.HasValue ? 2 : 0)),
+            HasDelta = delta.HasValue ? (byte)1 : (byte)0, HasBest = best.HasValue ? (byte)1 : (byte)0
         };
         DashboardRehearsalCommand command = new()
         {

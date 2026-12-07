@@ -100,11 +100,13 @@ internal static class FrontiereGommeScenarios
         using SteppedHost running = pace.Start(host);
 
         // Le maillage se construit hors du thread du moteur : prêt peu après Compose.
-        HeadlessEnvironment.Until(() => info.OverlayReady || info.OverlayMesh.IsFaulted, "OverlayReady après la construction du maillage");
-        Require(info.OverlayReady, "OverlayReady après la construction du maillage");
+        HeadlessEnvironment.Until(() => info.OverlayMesh.IsCompleted, "construction du maillage de superposition");
+        Require(!info.OverlayReady, "OverlayReady écrit avant le premier Tick");
 
         FrameView view = default;
         const double frame = 1d / 60d;
+        host.Tick(frame, ref view);
+        Require(info.OverlayReady, "OverlayReady au Tick qui suit la construction du maillage");
         int rubberChecks = 0, waterChecks = 0;
         bool Compared(bool rubberSide)
         {

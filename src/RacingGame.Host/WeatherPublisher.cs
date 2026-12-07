@@ -54,7 +54,11 @@ internal sealed class WeatherPublisher : IFramePublisher
         _weather = WeatherLookModel.Smooth(_weather, target, delta);
     }
 
-    /// <summary>Aspect de la scène pour une météo donnée (clients sans hôte : vérifications).</summary>
+    /// <summary>Aspect de la scène (base de <see cref="SetBase"/>) pour un ciel, une pluie et un sol donnés, sans lissage (fixture d'eau).</summary>
+    public WeatherLookView LookAt(float cloudCover01, float intensity, float offRoadDepthMeters) =>
+        ToView(WeatherLookModel.Compute(in _dry, WeatherLookModel.Target(true, cloudCover01, intensity, offRoadDepthMeters)));
+
+    /// <summary>Aspect de la scène pour une météo donnée (scénarios).</summary>
     public static WeatherLookView Look(in WeatherBaseCommand dry, float clouds, float rain, float ground)
     {
         WeatherLookBase reference = new(dry.SunEnergy, dry.AmbientEnergy, dry.BackgroundEnergy, dry.SkyAffect, dry.AmbientColor, dry.FogColor);
@@ -159,7 +163,7 @@ internal sealed class WeatherPublisher : IFramePublisher
     }
 }
 
-/// <summary>Aspect de la scène pour des nuages, une pluie et une humidité du sol imposés (bancs de vérification du client).</summary>
+/// <summary>Aspect de la scène pour des nuages, une pluie et une humidité du sol imposés (référence des scénarios).</summary>
 public static class HostWeatherLook
 {
     public static WeatherLookView Compute(in WeatherBaseCommand dry, float clouds, float rain, float ground) =>

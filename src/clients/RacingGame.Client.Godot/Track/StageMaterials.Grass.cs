@@ -17,7 +17,7 @@ internal static partial class StageMaterials
     /// <see cref="ApplySoil"/>, qui la vide. Les vibreurs de la route cuite écartent les brins qu'ils recouvrent.
     /// Retourne le nombre de surfaces couvertes de brins.
     /// </summary>
-    internal static int ApplyGrass(Node3D visual, string packageDirectory, GrassInfo grassInfo, IReadOnlyList<string> grassMaterials, IReadOnlyList<RoadMaterialInfo> baked, StageRolesInfo roles, StageValuesInfo values)
+    internal static int ApplyGrass(IGameSession session, Node3D visual, string packageDirectory, GrassInfo grassInfo, IReadOnlyList<string> grassMaterials, IReadOnlyList<RoadMaterialInfo> baked, StageRolesInfo roles, StageValuesInfo values)
     {
         Shader groundShader = GD.Load<Shader>(GrassShaderPath), bladeShader = GD.Load<Shader>(GrassBlades.ShaderPath);
         GrassMaterials = [.. grassMaterials];
@@ -76,7 +76,7 @@ internal static partial class StageMaterials
             }
         }
         if (surfaces.Count == 0) return 0;
-        GrassBlades field = new(blades, grassInfo, style);
+        GrassBlades field = new(session, blades, grassInfo, style);
         foreach ((Mesh mesh, int surface, Transform3D toRoot, int material) in surfaces) field.AddSurface(mesh, surface, toRoot, material);
         AddKerbCovers(field, visual, baked);
         visual.AddChild(field);
@@ -96,12 +96,7 @@ internal static partial class StageMaterials
                 Material shown = instance.GetSurfaceOverrideMaterial(surface) ?? source;
                 if (IsGrass(shown) || shown is ShaderMaterial { } soil && soil.Shader?.ResourcePath == MultilayerShaderPath
                     && soil.GetShaderParameter("replace_base").AsBool()) continue;
-                if (!kerb) field.AddRoad(mesh, surface, ToRoot(instance, visual));
-                else
-                {
-                    field.AddCover(mesh, surface, ToRoot(instance, visual));
-                    field.AddRoad(mesh, surface, ToRoot(instance, visual));
-                }
+                if (kerb) field.AddCover(mesh, surface, ToRoot(instance, visual));
             }
         }
     }

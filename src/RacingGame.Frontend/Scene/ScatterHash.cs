@@ -4,7 +4,7 @@ namespace RacingGame.Frontend.Scene;
 public static class ScatterHash
 {
     /// <summary>
-    /// Paramètres du hachage, publiés dans la description de la spéciale (<c>grass.hash</c>) : <c>h = x*MulX + z*MulZ + salt*MulSalt</c> (32 bits),
+    /// Paramètres du hachage : <c>h = x*MulX + z*MulZ + salt*MulSalt</c> (32 bits),
     /// <c>h = (h ^ (h >> ShiftA)) * MulMix</c>, <c>h ^= h >> ShiftB</c>, résultat <c>h &amp; Mask</c>.
     /// </summary>
     public const int MulX = 374761393, MulZ = 668265263, MulSalt = 1274126177, ShiftA = 13, ShiftB = 16;

@@ -32,14 +32,9 @@ public sealed record GrassInfo(float ChunkMeters, float RadiusMeters, float Marg
     int BladesPerTuft, int Step, float MinUpNormal, float MaxRoadEdgeMeters, float CoverBelowMeters, float CoverAboveMeters,
     float CoverMarginMeters, IReadOnlyList<Vector2> CoverProbes)
 {
-    /// <summary>Hachage stable du placement des touffes : les clients qui placent eux-mêmes les touffes l'évaluent avec ces paramètres, sans le recopier.</summary>
-    public ScatterHashInfo Hash { get; init; } = new(0, 0, 0, 0, 0, 0, 0);
-    /// <summary>Ordre mélangé des <c>PointsPerSide²</c> points d'un pavé ; vide tant que l'hôte ne le publie pas.</summary>
+    /// <summary>Ordre mélangé des <c>PointsPerSide²</c> points d'un pavé (indices de <see cref="IGameSession.GrassChunk"/>) : tout préfixe couvre le pavé uniformément.</summary>
     public IReadOnlyList<int> PointOrder { get; init; } = [];
 }
-
-/// <summary>Paramètres du hachage <c>h = x*MulX + z*MulZ + salt*MulSalt ; h = (h ^ (h &gt;&gt; ShiftA)) * MulMix ; h ^= h &gt;&gt; ShiftB ; h &amp; Mask</c> (arithmétique 32 bits non signée).</summary>
-public readonly record struct ScatterHashInfo(int MulX, int MulZ, int MulSalt, uint MulMix, int ShiftA, int ShiftB, uint Mask);
 
 /// <summary>Entrée multicouche de <c>materials.json</c> (objet JSON brut) ; les clients n'ouvrent pas ce fichier.</summary>
 public readonly record struct MultilayerMaterialInfo(string Material, string EntryJson);

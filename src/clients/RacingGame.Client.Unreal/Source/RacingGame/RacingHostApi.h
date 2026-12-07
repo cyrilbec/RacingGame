@@ -51,6 +51,8 @@ public:
 	int32 (*CopyFfbTelemetry)(rg_host*, rg_ffb_sample*, int32, int32*) = nullptr;
 	/** Géométrie d'un pneu mesurée sur le maillage (API 17) : roue 0 à 3, rayons et demi-largeur en mètres. */
 	int32 (*SetTirePoints)(rg_host*, int32, const rg_vec3*, int32, rg_tire_geometry_view*) = nullptr;
+	/** Points d'un pavé d'herbe (API 19) : rend leur nombre, négatif en cas d'erreur. */
+	int32 (*GrassChunk)(rg_host*, int32, int32, rg_grass_point_view*, int32) = nullptr;
 
 	/** API 15, sans hôte : JSON de description (contrat-natif-scene.md), mémoire de la DLL libérée par ContentFree. */
 	int32 (*ContentDescribeVehicle)(const char*, const char*, rg_blob*) = nullptr;

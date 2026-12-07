@@ -66,6 +66,8 @@ public:
 	int32 CopyFfbTelemetry(rg_ffb_sample* Out, int32 Capacity) const;
 	/** Sommets d'un pneu (rg_host_set_tire_points) : roue 0 à 3, repère de la roue, mètres ; l'hôte les mesure, effet à l'image suivante. */
 	bool SetTirePoints(int32 Wheel, TConstArrayView<rg_vec3> PointsAfd, rg_tire_geometry_view& OutGeometry) const;
+	/** Tirages d'un pavé d'herbe (rg_host_grass_chunk) dans Out, déjà dimensionné au nombre de points du pavé. Faux sans hôte ou sur erreur. */
+	bool GrassChunk(int32 CellX, int32 CellZ, TArray<rg_grass_point_view>& Out) const;
 	/** Panneau de télémétrie FFB visible : basculé par l'action 3 de l'hôte (ToggleTelemetryPanel), faux au départ. */
 	bool IsTelemetryPanelVisible() const { return bTelemetryPanelVisible; }
 	/** Écrans de bord : messages de l'habitacle (RG_EVENT_COCKPIT) et pages demandées depuis le dernier appel (vidés ensuite). */

@@ -6,12 +6,6 @@ namespace RacingGame.Host;
 /// <summary>Services de présentation : fabrique des objets de logique et fonctions pures de l'hôte, sans état partagé.</summary>
 internal sealed class PresentationServices : IPresentationServices
 {
-    public int SelectWakeCars(in FrameView view, Span<WakeCar> output) => WakeSelector.Select(in view, output);
-
-    public WeatherLookView ComputeWeatherLook(in WeatherBaseCommand dry, float clouds, float rain, float ground) => HostWeatherLook.Compute(in dry, clouds, rain, ground);
-
-    public float ScatterUnit(int x, int z, int salt) => SceneRules.Unit(x, z, salt);
-
     public Vector3 ToEngineDirection(HostEngine engine, Vector3 iso) => new RacingGame.Frontend.EngineCoordinates(engine switch
     {
         HostEngine.Unreal => RacingGame.Frontend.EngineAxes.Unreal,
@@ -24,10 +18,6 @@ internal sealed class PresentationServices : IPresentationServices
     public Vector3 ToIsoPosition(Vector3 godot) => HostCoordinates.ToIsoPosition(godot);
 
     public Quaternion ToGodotRotation(Quaternion iso) => HostCoordinates.ToGodotRotation(iso);
-
-    public ulong HashChunk(ReadOnlySpan<byte> rgb, int first, int end, int lateralCells, int width) => SceneRules.HashChunk(rgb, first, end, lateralCells, width);
-
-    public byte[] BuildVergeMap(ReadOnlySpan<float> triangles, Vector2 origin) => SceneRules.BuildVergeMap(triangles, origin);
 }
 
 /// <summary>Lecture d'un rejeu : délègue à <see cref="HostReplays"/>.</summary>

@@ -492,9 +492,9 @@ def place(actors, surfaces, missing, layout):
         actor.set_actor_label("RgGrass")
         actor.set_tuft(tuft)
         actor.set_layout(layout["radiusMeters"], layout["fullDensityMeters"], layout["sparseDensityMeters"], layout["farDensity"])
-        h = layout["hash"]   # placement et hachage décrits par l'hôte : le client n'en recopie aucune constante
+        # Placement décrit par l'hôte (les tirages de chaque pavé viennent de lui en jeu) : le client n'en recopie aucune constante.
         actor.set_placement(layout["chunkMeters"], layout["marginMeters"], layout["shadowMeters"], layout["pointsPerSide"], layout["minUpNormal"],
-                            [h["mulX"], h["mulZ"], h["mulSalt"], h["mulMix"], h["shiftA"], h["shiftB"], h["mask"]])
+                            layout["pointOrder"])
         for _, instance, corners, uvs in surfaces:
             total += actor.add_surface(instance, corners, uvs)
     ground.log(f"herbe materiaux={len(surfaces)} triangles={total} rayon_m={layout['radiusMeters']} clairseme_m={layout['sparseDensityMeters']} "

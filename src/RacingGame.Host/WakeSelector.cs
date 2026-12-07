@@ -5,7 +5,7 @@ namespace RacingGame.Host;
 /// <summary>
 /// Choix des voitures qui soufflent la végétation : les <see cref="MaxCars"/> plus proches de la caméra dont la vitesse dépasse
 /// <see cref="MinSpeedMps"/>, lues dans <see cref="FrameView"/> seulement (<c>Body</c>, <c>Opponents</c>, <c>SprayCars</c>, <c>Camera</c>).
-/// Aucune allocation. Un client écrit le résultat dans ses globales (Godot) ou ses paramètres de matériau (Unreal).
+/// Aucune allocation. Publié dans <see cref="FrameView.Wake"/> : un client l'écrit dans ses globales (Godot) ou ses paramètres de matériau (Unreal).
 /// </summary>
 public static class WakeSelector
 {

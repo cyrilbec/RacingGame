@@ -2,12 +2,6 @@ RG0001 RacingGame.Audio.Fmod:../../fmod/fmod.cs [plan 79-hote-calcule-client-app
 RG0001 RacingGame.Audio.Fmod:../../fmod/fmod_dsp.cs [plan 79-hote-calcule-client-applique] liaisons du SDK FMOD compilées depuis fmod/, hors du dossier du projet
 RG0001 RacingGame.Audio.Fmod:../../fmod/fmod_errors.cs [plan 79-hote-calcule-client-applique] liaisons du SDK FMOD compilées depuis fmod/, hors du dossier du projet
 RG0001 RacingGame.Audio.Fmod:../../fmod/fmod_studio.cs [plan 79-hote-calcule-client-applique] liaisons du SDK FMOD compilées depuis fmod/, hors du dossier du projet
-RG1005 RacingGame.Host.StageView.IsRunning [plan 79-hote-calcule-client-applique] état de la spéciale décodé dans le contrat
-RG1005 RacingGame.Host.StageView.IsFinished [plan 79-hote-calcule-client-applique] état de la spéciale décodé dans le contrat
-RG1005 RacingGame.Host.StageView.SimulationActive [plan 79-hote-calcule-client-applique] drapeau de la spéciale décodé dans le contrat
-RG1005 RacingGame.Host.StageView.Delta [plan 79-hote-calcule-client-applique] écart au meilleur tour dérivé des drapeaux dans le contrat
-RG1005 RacingGame.Host.StageView.Best [plan 79-hote-calcule-client-applique] meilleur temps dérivé des drapeaux dans le contrat
-RG1005 RacingGame.Host.StageInfo.OverlayReady [plan 79-hote-calcule-client-applique] état du maillage de superposition dérivé dans le contrat
 RG1003 RacingGame.Host.IContentSource.Engine [plan 79-hote-calcule-client-applique] contenu fourni par le client, l'API C lit un dossier
 RG1003 RacingGame.Host.IContentSource.Exists(string) [plan 79-hote-calcule-client-applique] contenu fourni par le client, l'API C lit un dossier
 RG1003 RacingGame.Host.IContentSource.ListDirectories(string) [plan 79-hote-calcule-client-applique] contenu fourni par le client, l'API C lit un dossier
@@ -43,11 +37,6 @@ RG1003 RacingGame.Host.IHostSimulatedControls.SetButton(string,int,bool) [plan 7
 RG1003 RacingGame.Host.IHostSimulatedControls.SetConnected(string,bool) [plan 79-hote-calcule-client-applique] périphériques simulés de vérification sans export
 RG1003 RacingGame.Host.IHostFactory.Presentation [plan 79-hote-calcule-client-applique] services sans partie non exposés
 RG1003 RacingGame.Host.IHostServices.Presentation [plan 79-hote-calcule-client-applique] réglages et catalogues du processus sans export
-RG1003 RacingGame.Host.IPresentationServices.BuildVergeMap(System.ReadOnlySpan<float>,System.Numerics.Vector2) [plan 79-hote-calcule-client-applique] présentation calculée hors de l'API C
-RG1003 RacingGame.Host.IPresentationServices.ComputeWeatherLook(RacingGame.Host.WeatherBaseCommand,float,float,float) [plan 79-hote-calcule-client-applique] présentation calculée hors de l'API C
-RG1003 RacingGame.Host.IPresentationServices.HashChunk(System.ReadOnlySpan<byte>,int,int,int,int) [plan 79-hote-calcule-client-applique] présentation calculée hors de l'API C
-RG1003 RacingGame.Host.IPresentationServices.ScatterUnit(int,int,int) [plan 79-hote-calcule-client-applique] présentation calculée hors de l'API C
-RG1003 RacingGame.Host.IPresentationServices.SelectWakeCars(RacingGame.Host.FrameView,System.Span<RacingGame.Host.WakeCar>) [plan 79-hote-calcule-client-applique] présentation calculée hors de l'API C
 RG1003 RacingGame.Host.IPresentationServices.ToEngineDirection(RacingGame.Host.HostEngine,System.Numerics.Vector3) [plan 79-hote-calcule-client-applique] présentation calculée hors de l'API C
 RG1003 RacingGame.Host.IPresentationServices.ToGodotPosition(System.Numerics.Vector3) [plan 79-hote-calcule-client-applique] présentation calculée hors de l'API C
 RG1003 RacingGame.Host.IPresentationServices.ToGodotRotation(System.Numerics.Quaternion) [plan 79-hote-calcule-client-applique] présentation calculée hors de l'API C

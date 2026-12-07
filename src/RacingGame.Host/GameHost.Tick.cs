@@ -44,6 +44,7 @@ public sealed partial class GameHost
     private readonly VergePublisher _vergePublisher = new();
     private readonly ScatterPublisher _scatterPublisher;
     private readonly CameraDirector _cameraDirector = new();
+    private readonly WakePublisher _wakePublisher = new();
     private (Vector3 Hood, Vector3 Rear)? _bodyAnchors;
     private BodyAnchorsView _bodyAnchorsView;
     private bool _hasViewerPose;
@@ -92,6 +93,7 @@ public sealed partial class GameHost
         RealtimePhysicsLoop loop = _loop!;
         _router.Tick();
         PumpLink();
+        if (_info?.Stage is { OverlayReady: false, OverlayMesh.IsCompletedSuccessfully: true } built) built.OverlayReady = true;
         double delta = double.IsFinite(realDeltaSeconds) && realDeltaSeconds > 0d ? realDeltaSeconds : 0d;
         if (_pause is { } pause && pause.IsRaised(PauseReason.Countdown))
         {
@@ -172,6 +174,7 @@ public sealed partial class GameHost
         _scatterPublisher.Update(_buffers.RubberTexture, rubberRevision, _coordinates.Position(state.PositionMeters), (float)Math.Clamp(delta, 0.0, 0.1));
         view.Scatter = new ScatterView { Revision = _scatterPublisher.Revision, ChunkCount = _scatterPublisher.ChunkCount, MarbleCount = _scatterPublisher.MarbleCount, DebrisCount = _scatterPublisher.DebrisCount };
         _cameraDirector.Publish(in context, ref view);
+        _wakePublisher.Publish(in context, ref view);
         if (_userSettings is { } userSettings) _driverPublisher.Publish(in context, ref view, userSettings);
         _windscreen?.Step((float)Math.Clamp(_interpolator.AdvancedSeconds, 0d, .1d), view.Weather.RainRateMmPerHour,
             view.WindscreenSprayKgPerM2PerS, in view.Wipers, _bodyMotion);

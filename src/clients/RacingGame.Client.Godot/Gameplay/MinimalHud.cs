@@ -267,7 +267,7 @@ public partial class MinimalHud : CanvasLayer
         _rpm.Text = hud.Rpm.Text();
         _gear.Text = hud.Gear.Text();
         _stageLine.Text = hud.Stage.Text();
-        _status.Text = !stage.SimulationActive ? "Physique inactive" : diagnostic ?? transmission;
+        _status.Text = (stage.Flags & 4) == 0 ? "Physique inactive" : diagnostic ?? transmission;
         if (_activeAero is not null)
         {
             _activeAero.Visible = tyres.AeroCount > 0;

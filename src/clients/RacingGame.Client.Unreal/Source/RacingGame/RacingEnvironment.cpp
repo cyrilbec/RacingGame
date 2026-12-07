@@ -280,7 +280,7 @@ void ARacingEnvironment::Tick(float DeltaSeconds)
 	if (CloudMaterial) CloudMaterial->SetVectorParameterValue(TEXT("CloudParams"), FLinearColor(Fx.cloud_offset_meters.x, Fx.cloud_offset_meters.y, Cover, 0.f));
 }
 
-// Souffle des voitures (contrat-souffle.md), choix de WakeSelector.cs : les 8 plus proches de la camera au-dessus de 10 m/s.
+// Souffle des voitures (contrat-souffle.md) : voitures choisies et publiées par l'hôte (view.wake).
 // Effet WindWake coupe ou aucune voiture retenue : compte nul (les materiaux ne bouclent pas).
 void ARacingEnvironment::WriteWake(UMaterialParameterCollectionInstance& Instance) const
 {
@@ -293,33 +293,8 @@ void ARacingEnvironment::WriteWake(UMaterialParameterCollectionInstance& Instanc
 			if (URacingHostSubsystem* Host = GI->GetSubsystem<URacingHostSubsystem>()) View = Host->GetLastView();
 	if (View && View->version != 0)
 	{
-		const FVector Camera(View->camera.pose.position.x, View->camera.pose.position.y, View->camera.pose.position.z);
-		const int32 Cars = FMath::Min(1 + static_cast<int32>(View->opponent_count), 32);
-		FVector Position[8], Direction[8];
-		double Distance[8] = {};
-		for (int32 Car = 0; Car < Cars; ++Car)
-		{
-			const rg_vec3& V = View->spray_cars.items[Car].velocity;
-			const FVector Velocity(V.x, V.y, V.z);
-			const double Speed = Velocity.Size();
-			if (!(Speed > 10.0)) continue;
-			const rg_vec3& P = Car == 0 ? View->body.position : View->opponents.items[Car - 1].body.position;
-			const FVector Pos(P.x, P.y, P.z);
-			const double D = FVector::DistSquared(Pos, Camera);
-			int32 Slot = Count < 8 ? Count : 7;
-			if (Count == 8 && D >= Distance[Slot]) continue;
-			while (Slot > 0 && Distance[Slot - 1] > D)
-			{
-				Distance[Slot] = Distance[Slot - 1];
-				Position[Slot] = Position[Slot - 1];
-				Direction[Slot] = Direction[Slot - 1];
-				--Slot;
-			}
-			Distance[Slot] = D;
-			Position[Slot] = Pos;
-			Direction[Slot] = FVector(Velocity.X / Speed, Velocity.Y / Speed, Speed);  // plan (x, y) du client : normalise par le shader, V en m/s
-			if (Count < 8) ++Count;
-		}
+		const rg_wake_view& Wake = View->wake;
+		Count = Wake.count;
 		// Noms construits une fois : aucune FString par image.
 		static FName PositionNames[8], DirectionNames[8];
 		static bool bNamesReady = false;
@@ -334,8 +309,10 @@ void ARacingEnvironment::WriteWake(UMaterialParameterCollectionInstance& Instanc
 		}
 		for (int32 I = 0; I < Count; ++I)
 		{
-			Instance.SetVectorParameterValue(PositionNames[I], FLinearColor(Position[I].X, Position[I].Y, Position[I].Z, 0.f));
-			Instance.SetVectorParameterValue(DirectionNames[I], FLinearColor(Direction[I].X, Direction[I].Y, Direction[I].Z, 0.f));
+			const rg_wake_car& Car = Wake.cars.items[I];
+			Instance.SetVectorParameterValue(PositionNames[I], FLinearColor(Car.position.x, Car.position.y, Car.position.z, 0.f));
+			// Plan (x, y) du client : normalise par le shader, V en m/s dans la troisieme composante.
+			Instance.SetVectorParameterValue(DirectionNames[I], FLinearColor(Car.direction.x, Car.direction.y, Car.speed, 0.f));
 		}
 	}
 	Instance.SetScalarParameterValue(TEXT("WakeCount"), (float)Count);

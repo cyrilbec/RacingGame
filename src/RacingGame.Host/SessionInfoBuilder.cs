@@ -76,7 +76,7 @@ internal static class SessionInfoBuilder
                     d.Grass.EdgeDensity, d.Grass.PointsPerSide, d.Grass.BladesPerTuft, d.Grass.Step, d.Grass.MinUpNormal, d.Grass.MaxRoadEdgeMeters,
                     d.Grass.CoverBelowMeters, d.Grass.CoverAboveMeters, d.Grass.CoverMarginMeters, d.Grass.CoverProbes())
                 {
-                    Hash = new ScatterHashInfo(ScatterHash.MulX, ScatterHash.MulZ, ScatterHash.MulSalt, ScatterHash.MulMix, ScatterHash.ShiftA, ScatterHash.ShiftB, ScatterHash.Mask),
+                    PointOrder = GrassPointOrder(d.Grass.PointsPerSide),
                 },
                 Plants = [.. d.Plants.Select(p => new PlantInfo(p.Species, p.Variant, p.PositionMeters, p.YawRad, p.Scale))],
                 Trackside = [.. d.Trackside.Select(t => new TracksideInfo(t.Asset, t.PositionMeters, t.YawRad, t.Scale, t.Cell)
@@ -99,6 +99,14 @@ internal static class SessionInfoBuilder
         {
             return null;
         }
+    }
+
+    // Ordre fixe et mélangé des points d'un pavé : tout préfixe couvre le pavé uniformément.
+    private static int[] GrassPointOrder(int side)
+    {
+        int[] order = [.. Enumerable.Range(0, side * side)];
+        new Random(5).Shuffle(order);
+        return order;
     }
 
     private static StageRolesInfo Roles(StageRoles r) => new()

@@ -109,9 +109,9 @@ internal partial class FfbTelemetryHud : CanvasLayer
     private void PresentReadout(in FrameView view)
     {
         System.Text.StringBuilder text = new();
-        text.Append($"Vue  rapport {view.Dynamics.Gear}   ·   spéciale {view.Stage.State} (drapeaux {view.Stage.Flags})  {view.Stage.ElapsedSeconds:0.00} s");
+        text.Append($"Vue  rapport {view.Dynamics.Gear}   ·   spéciale {view.Stage.State} (drapeaux {view.Stage.Flags}, écart {view.Stage.HasDelta}, meilleur {view.Stage.HasBest})  {view.Stage.ElapsedSeconds:0.00} s");
         text.Append($"   écart {view.Stage.DeltaSeconds:0.00}   meilleur {view.Stage.BestSeconds:0.00}   avancement {view.Stage.Progress01 * 100f:0} %   contrôles {view.Stage.CheckpointsPassed}/{view.Stage.CheckpointCount}\n");
-        text.Append($"Météo  air {view.Weather.AirTemperatureC:0.0} °C   composé {view.Weather.TireCompound}   HUD {view.Weather.HudVisible}  tendance {view.Weather.HudTrend}  eau {view.Weather.HudWaterLevel}\n");
+        text.Append($"Météo  air {view.Weather.AirTemperatureC:0.0} °C   pluie {view.Weather.RainRateMmPerHour:0.0} mm/h   composé {view.Weather.TireCompound}   HUD {view.Weather.HudVisible}  tendance {view.Weather.HudTrend}  eau {view.Weather.HudWaterLevel}\n");
         text.Append($"Pneus  pression {view.Tyres.PressureBar.X:0.00} {view.Tyres.PressureBar.Y:0.00} {view.Tyres.PressureBar.Z:0.00} {view.Tyres.PressureBar.W:0.00} bar   ");
         text.Append($"disques {view.Tyres.BrakeDiscTemperatureC.X:0} {view.Tyres.BrakeDiscTemperatureC.Y:0} {view.Tyres.BrakeDiscTemperatureC.Z:0} {view.Tyres.BrakeDiscTemperatureC.W:0} °C   cellule {view.Tyres.Cells[0].X:0.0}\n");
         for (int wheel = 0; wheel < 4; wheel++)

@@ -42,7 +42,6 @@ internal sealed partial class GrassBlades : Node3D
     /// </summary>
     private const double BudgetMs = 1.0;
     private static float MinUpNormal => _grass.MinUpNormal;
-    private static float MaxRoadEdgeMeters => _grass.MaxRoadEdgeMeters;
     private static float CoverBelowMeters => _grass.CoverBelowMeters;
     private static float CoverAboveMeters => _grass.CoverAboveMeters;
     private static float CoverMarginMeters => _grass.CoverMarginMeters;
@@ -79,22 +78,26 @@ internal sealed partial class GrassBlades : Node3D
     private Vector2? _lastAt;
     private readonly ArrayMesh _tuft;
     private readonly bool _verge;
-    private readonly List<Vector3> _roads = [];
     private VergeField? _field;
-    private readonly int[] _order = CreateOrder();
+    private readonly IGameSession _session;
+    /// <summary>Ordre mélangé des points d'un pavé, publié par la description.</summary>
+    private readonly int[] _order = [.. _grass.PointOrder];
+    /// <summary>Tirages du dernier pavé demandé à l'hôte (<see cref="IGameSession.GrassChunk"/>).</summary>
+    private readonly GrassPointView[] _draws = new GrassPointView[PointsPerChunk];
     private readonly Vector3[] _points = new Vector3[PointsPerChunk];
     private readonly Vector2[] _uvs = new Vector2[PointsPerChunk];
     private readonly int[] _materialAt = new int[PointsPerChunk];
     private readonly float[] _buffer = new float[PointsPerChunk * Stride];
 
     /// <summary>Un matériau de brins (GrassBlades.gdshader) par matériau de sol, dans l'ordre des indices de <see cref="AddSurface"/>.</summary>
-    internal GrassBlades(IReadOnlyList<ShaderMaterial> materials, GrassInfo grass, int style = 0) : this(Use(grass), materials, style)
+    internal GrassBlades(IGameSession session, IReadOnlyList<ShaderMaterial> materials, GrassInfo grass, int style = 0) : this(Use(grass), session, materials, style)
     {
     }
 
-    private GrassBlades(GrassInfo grass, IReadOnlyList<ShaderMaterial> materials, int style)
+    private GrassBlades(GrassInfo grass, IGameSession session, IReadOnlyList<ShaderMaterial> materials, int style)
     {
         Name = "GrassBlades";
+        _session = session;
         _verge = style >= 2;
         _tuft = _verge ? CreateCurvedTuft() : CreateTuft();
         _materials = [.. materials];
@@ -115,40 +118,9 @@ internal sealed partial class GrassBlades : Node3D
     /// <summary>Ajoute un revêtement (vibreur) qui recouvre l'herbe : aucune touffe n'est posée juste dessous.</summary>
     internal void AddCover(Mesh mesh, int surface, Transform3D toLocal) => Index(mesh, surface, toLocal, -1, _covers, _coverCells);
 
-    /// <summary>Style 2 : ajoute un triangle de bitume ou de vibreur à la distance de bord de piste (<see cref="VergeField"/>), sans toucher aux brins.</summary>
-    internal void AddRoad(Mesh mesh, int surface, Transform3D toLocal)
-    {
-        if (!_verge) return;
-        global::Godot.Collections.Array arrays = mesh.SurfaceGetArrays(surface);
-        Vector3[] vertices = arrays[(int)Mesh.ArrayType.Vertex].AsVector3Array();
-        Variant indexArray = arrays[(int)Mesh.ArrayType.Index];
-        int[] indices = indexArray.VariantType == Variant.Type.Nil ? [] : indexArray.AsInt32Array();
-        int corners = indices.Length > 0 ? indices.Length : vertices.Length;
-        for (int t = 0; t + 2 < corners; t += 3)
-        {
-            Vector3 a = toLocal * vertices[indices.Length > 0 ? indices[t] : t], b = toLocal * vertices[indices.Length > 0 ? indices[t + 1] : t + 1],
-                c = toLocal * vertices[indices.Length > 0 ? indices[t + 2] : t + 2];
-            Vector3 normal = (b - a).Cross(c - a);
-            if (normal.Length() < 1e-6f || MathF.Abs(normal.Y) < MinUpNormal * normal.Length()) continue;
-            // Les bords de piste sont de petits triangles : un éventail qui couvre le circuit (remplissage d'un contour) n'est pas du bord.
-            if ((a - b).LengthSquared() > MaxRoadEdgeMeters * MaxRoadEdgeMeters || (b - c).LengthSquared() > MaxRoadEdgeMeters * MaxRoadEdgeMeters
-                || (c - a).LengthSquared() > MaxRoadEdgeMeters * MaxRoadEdgeMeters) continue;
-            _roads.AddRange([a, b, c]);
-        }
-    }
-
     public override void _EnterTree()
     {
-        if (!_verge || _roads.Count == 0 || _field is not null) return;
-        _field = new VergeField();
-        Transform3D toWorld = GlobalTransform;
-        for (int i = 0; i + 2 < _roads.Count; i += 3)
-        {
-            Vector3 a = toWorld * _roads[i], b = toWorld * _roads[i + 1], c = toWorld * _roads[i + 2];
-            _field.Add(new Vector2(a.X, a.Z), new Vector2(b.X, b.Z), new Vector2(c.X, c.Z));
-        }
-        _roads.Clear();
-        _roads.TrimExcess();
+        if (_verge) _field ??= new VergeField();
     }
 
     public override void _ExitTree() => _field?.Release();
@@ -191,7 +163,7 @@ internal sealed partial class GrassBlades : Node3D
         if (GetViewport()?.GetCamera3D() is not { } camera) return;
         Vector3 eye = camera.GlobalPosition;
         foreach (ShaderMaterial material in _materials) material.SetShaderParameter("eye", eye);
-        _field?.Update(new Vector2(eye.X, eye.Z));
+        _field?.Present(_session.Buffers);
         Vector3 local = ToLocal(eye);
         Vector2 at = new(local.X, local.Z);
         Release(at);
@@ -264,6 +236,7 @@ internal sealed partial class GrassBlades : Node3D
         Array.Fill(_materialAt, -1);
         if (!_cells.TryGetValue(cell, out List<int>? ids)) return;
         float x0 = cell.X * ChunkMeters, z0 = cell.Y * ChunkMeters;
+        _session.GrassChunk(cell.X, cell.Y, _draws);
         foreach (int id in ids)
         {
             Triangle t = _triangles[id];
@@ -273,14 +246,13 @@ internal sealed partial class GrassBlades : Node3D
             for (int j = j0; j <= j1; j++)
             for (int i = i0; i <= i1; i++)
             {
-                int gi = cell.X * PointsPerSide + i, gj = cell.Y * PointsPerSide + j;
-                float x = x0 + (i + Hash(gi, gj, 0)) * SpacingMeters, z = z0 + (j + Hash(gi, gj, 1)) * SpacingMeters;
+                int k = j * PointsPerSide + i;
+                float x = x0 + _draws[k].OffsetXMeters, z = z0 + _draws[k].OffsetZMeters;
                 float a = ((t.B.Z - t.C.Z) * (x - t.C.X) + (t.C.X - t.B.X) * (z - t.C.Z)) / denominator;
                 float b = ((t.C.Z - t.A.Z) * (x - t.C.X) + (t.A.X - t.C.X) * (z - t.C.Z)) / denominator;
                 float c = 1f - a - b;
                 if (a < 0f || b < 0f || c < 0f) continue;
                 float y = a * t.A.Y + b * t.B.Y + c * t.C.Y;
-                int k = j * PointsPerSide + i;
                 if (_materialAt[k] >= 0 && y <= _points[k].Y) continue;
                 _points[k] = new Vector3(x, y, z);
                 _uvs[k] = t.UvA * a + t.UvB * b + t.UvC * c;
@@ -407,16 +379,13 @@ internal sealed partial class GrassBlades : Node3D
                 int k = _order[rank];
                 if (_materialAt[k] != material) continue;
                 slot ??= Take();
-                int gi = cell.X * PointsPerSide + k % PointsPerSide, gj = cell.Y * PointsPerSide + k / PointsPerSide;
-                float yaw = Hash(gi, gj, 2) * Mathf.Tau, scale = 0.8f + 0.45f * Hash(gi, gj, 3);
-                // Style 2 : touffes de tailles très variées (petites nombreuses, quelques grandes).
-                if (_verge) scale = 0.5f + 1.05f * MathF.Pow(Hash(gi, gj, 3), 1.7f);
+                float yaw = _draws[k].YawRad, scale = _draws[k].Scale;
                 float cos = MathF.Cos(yaw) * scale, sin = MathF.Sin(yaw) * scale;
                 Vector3 p = _points[k];
                 float order = (rank + 0.5f) / PointsPerChunk;
                 // Tampon MultiMesh : transformation par lignes (3 × 4), puis données d'instance (UV du sol, rang, tirage).
                 ReadOnlySpan<float> instance = [cos, 0f, sin, p.X, 0f, scale, 0f, p.Y, -sin, 0f, cos, p.Z,
-                    _uvs[k].X, _uvs[k].Y, order, Hash(gi, gj, 4)];
+                    _uvs[k].X, _uvs[k].Y, order, _draws[k].Draw];
                 instance.CopyTo(_buffer.AsSpan(slot.Count * Stride, Stride));
                 slot.Ranks[slot.Count++] = order;
                 low = MathF.Min(low, p.Y);
@@ -453,14 +422,6 @@ internal sealed partial class GrassBlades : Node3D
         return new Slot { Node = node };
     }
 
-    /// <summary>Ordre fixe et mélangé des points d'un pavé : tout préfixe couvre le pavé uniformément.</summary>
-    private static int[] CreateOrder()
-    {
-        int[] order = [.. Enumerable.Range(0, PointsPerChunk)];
-        new Random(5).Shuffle(order);
-        return order;
-    }
-
     private static Vector2I CellOf(float x, float z) => new((int)MathF.Floor(x / ChunkMeters), (int)MathF.Floor(z / ChunkMeters));
 
     private static int Point(float offsetMeters) => (int)MathF.Floor(offsetMeters / SpacingMeters);
@@ -472,7 +433,4 @@ internal sealed partial class GrassBlades : Node3D
         float dz = MathF.Max(0f, MathF.Max(cell.Y * ChunkMeters - at.Y, at.Y - (cell.Y + 1) * ChunkMeters));
         return MathF.Sqrt(dx * dx + dz * dz);
     }
-
-    /// <summary>Tirage stable dans [0, 1[ attaché à un point de la grille.</summary>
-    private static float Hash(int x, int z, int salt) => ClientHost.Presentation.ScatterUnit(x, z, salt);
 }

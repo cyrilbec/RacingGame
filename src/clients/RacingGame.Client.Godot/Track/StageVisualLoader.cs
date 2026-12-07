@@ -6,8 +6,11 @@ namespace RacingGame.Client.Godot.Track;
 
 internal static class StageVisualLoader
 {
-    /// <summary>Scène visuelle seule : les données de la spéciale viennent de l'hôte (<paramref name="visualModel"/> : <see cref="StageSceneInfo.VisualModel"/>).</summary>
-    public static Node3D Load(string id, string visualModel, StageSceneInfo? description = null)
+    /// <summary>
+    /// Scène visuelle seule : les données de la spéciale viennent de l'hôte (<paramref name="visualModel"/> : <see cref="StageSceneInfo.VisualModel"/>).
+    /// L'herbe en brins demande la partie (<paramref name="session"/>) : ses tirages et sa carte des bas-côtés en viennent.
+    /// </summary>
+    public static Node3D Load(string id, string visualModel, StageSceneInfo? description = null, IGameSession? session = null)
     {
         // Une scène hors du paquet de la spéciale est partagée (« assets/ ») : ni matériaux ni champs propres à la spéciale.
         string packageDirectory = $"stages/{id}";
@@ -29,7 +32,7 @@ internal static class StageVisualLoader
                 StageMaterials.ApplyHiddenNodes(visual, package, roles.HiddenNodes);
                 StageMaterials.LowerTyreMarkLayer(visual);
                 StageMaterials.ApplySoil(visual, description?.SoilMaterials ?? []);
-                if (description is not null) StageMaterials.ApplyGrass(visual, package, description.Grass, description.GrassMaterials, description.RoadMaterials, roles, values);
+                if (description is not null && session is not null) StageMaterials.ApplyGrass(session, visual, package, description.Grass, description.GrassMaterials, description.RoadMaterials, roles, values);
                 if (StageMaterials.ApplyRoad(visual, description?.RoadMaterials ?? [], roles.Road, values.RoadLook) > 0)
                     visual.SetMeta(StageMaterials.RoadStateMeta, true);
                 StageMaterials.ApplySlabLook(visual, values.Slabs);

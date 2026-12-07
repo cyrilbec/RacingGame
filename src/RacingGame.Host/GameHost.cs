@@ -281,7 +281,8 @@ public sealed partial class GameHost : IGameSession
         int station = deepest / layout.LateralCells, lateral = deepest % layout.LateralCells;
         return new WaterFixture(snapshot.CloudCover01, snapshot.Intensity, snapshot.OffRoadDepthMeters, width, height, pixels, snapshot.Version,
             station * layout.LengthMeters / layout.StationCells,
-            -layout.HalfWidthMeters + 2 * layout.HalfWidthMeters * lateral / (layout.LateralCells - 1), snapshot.R8[deepest]);
+            -layout.HalfWidthMeters + 2 * layout.HalfWidthMeters * lateral / (layout.LateralCells - 1), snapshot.R8[deepest])
+        { Look = _weatherPublisher.LookAt(snapshot.CloudCover01, snapshot.Intensity, snapshot.OffRoadDepthMeters) };
     }
 
     internal ReplayStatus? Replay => _replayDirector?.Status;

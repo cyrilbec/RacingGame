@@ -354,6 +354,14 @@ bool URacingHostSubsystem::SetTirePoints(int32 Wheel, TConstArrayView<rg_vec3> P
 	return true;
 }
 
+bool URacingHostSubsystem::GrassChunk(int32 CellX, int32 CellZ, TArray<rg_grass_point_view>& Out) const
+{
+	if (!Host || !Api.GrassChunk) return false;
+	const int32 Rc = Api.GrassChunk(Host, CellX, CellZ, Out.GetData(), Out.Num());
+	if (Rc < 0) UE_LOG(LogRacingHost, Error, TEXT("rg_host_grass_chunk a echoue (%d) : %s"), Rc, *Api.GetLastError());
+	return Rc == Out.Num();
+}
+
 bool URacingHostSubsystem::SetKeychainContacts(const float* BoxMin, const float* BoxMax, const float* GlassPoint, const float* GlassNormal, float LoopToCenterM) const
 {
 	if (!Host || !Api.SetKeychainContacts) return false;

@@ -12,6 +12,9 @@ public partial class RubberOverlay : MeshInstance3D
     private Action? _pending;
 
     public int TriangleCount { get; private set; }
+
+    /// <summary>Banc de vérification : partie composée sans <c>Tick</c>, l'hôte n'écrit pas <see cref="StageInfo.OverlayReady"/>.</summary>
+    internal bool WithoutTick { get; init; }
     public float Wetness { get => _state.Wetness; set => _state.Wetness = value; }
     /// <summary>Rain density 0 to 1 sent to the shader (weather intensity / 100, set by the scene).</summary>
     public float RainDensity01 { get => _state.RainDensity01; set => _state.RainDensity01 = value; }
@@ -46,7 +49,7 @@ public partial class RubberOverlay : MeshInstance3D
                 SetProcess(false);
                 return;
             }
-            if (!_stage.OverlayReady) return;
+            if (!(WithoutTick ? _stage.OverlayMesh.IsCompletedSuccessfully : _stage.OverlayReady)) return;
             Install(_stage.OverlayMesh.Result);
         }
         _pending?.Invoke();

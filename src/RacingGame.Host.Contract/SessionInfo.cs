@@ -37,8 +37,8 @@ public sealed record StageInfo(string Id, float RoadLengthMeters, float StartSta
     IReadOnlyList<float> CheckpointStations, Task<OverlayMeshInfo> OverlayMesh, RubberGridInfo? Rubber, WaterGridInfo? Water,
     Func<float, RoadFrameInfo> RoadFrameAt, RubberTextureInfo? RubberTexture = null, RubberTextureInfo? WaterTexture = null)
 {
-    /// <summary>Vrai quand le maillage de la superposition est construit (hors du thread du moteur, au <c>Compose</c>) et sans erreur ; le client l'installe alors sans attendre.</summary>
-    public bool OverlayReady => OverlayMesh.IsCompletedSuccessfully;
+    /// <summary>Écrit par l'hôte : vrai à partir du <c>Tick</c> où le maillage de la superposition est construit et sans erreur ; le client l'installe alors sans attendre.</summary>
+    public bool OverlayReady { get; set; }
 }
 
 /// <summary>Format d'une texture publiée par <see cref="HostBuffers"/>.</summary>

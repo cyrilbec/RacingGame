@@ -102,6 +102,8 @@ internal static class FrameViewBuilder
         stage.CheckpointCount = status.CheckpointCount;
         stage.State = status.IsFinished ? 2 : status.IsRunning ? 1 : 0;
         stage.Flags = (byte)((status.DeltaSeconds.HasValue ? 1 : 0) | (status.BestSeconds.HasValue ? 2 : 0) | (simulationRunning ? 4 : 0));
+        stage.HasDelta = status.DeltaSeconds.HasValue ? (byte)1 : (byte)0;
+        stage.HasBest = status.BestSeconds.HasValue ? (byte)1 : (byte)0;
     }
 
     /// <summary>29 signaux du solveur ; l'hôte ajoute l'état de la spéciale et l'écart au meilleur tour, que le client écrivait avant la publication.</summary>

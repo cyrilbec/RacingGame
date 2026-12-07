@@ -26,7 +26,7 @@ Aucun type de `Physics`, `Session`, `Frontend`, `Controls`, `ForceFeedback` ou `
 | 17 | 13 | 71 | complément de contrat natif (prompt 11) |
 | 18 | 14 | 71 et 76 | `rg_session_info.last_replay_path`, `rg_host_set_keychain_contacts`, dégâts des adversaires, bloc `scatter` (kind 6) |
 
-Sans changer ces versions (champs ajoutés en fin de structure, testés par `struct_size`, ou clés ajoutées au JSON de description) : plan 72, `rg_session_info.ffb_status_labels` (libellés du retour de force) et, dans la description de spéciale, `grass.hash`, `multilayerMaterials`, `roadMaterials`, `speciesFoliage`. Le plan 72 range aussi `TyresPublisher`, `WeatherPublisher`, `SprayPublisher` et `OpponentPublisher` sous `IFramePublisher`.
+Sans changer ces versions (champs ajoutés en fin de structure, testés par `struct_size`, ou clés ajoutées au JSON de description) : plan 72, `rg_session_info.ffb_status_labels` (libellés du retour de force) et, dans la description de spéciale, `grass.pointOrder` (à la place du hachage publié), `multilayerMaterials`, `roadMaterials`, `speciesFoliage`. Le plan 72 range aussi `TyresPublisher`, `WeatherPublisher`, `SprayPublisher` et `OpponentPublisher` sous `IFramePublisher`.
 
 ## Ajouter un champ à FrameView
 
@@ -53,7 +53,7 @@ Sans changer ces versions (champs ajoutés en fin de structure, testés par `str
 - `FrameView`, `HostBuffers`, `FrameViewBuilder` : disposition de l'image et son remplissage.
 - `HealthView` (`FrameView.Health`) : arrêt de la simulation sur une `SimulationFaultException` (`Faulted`, `FaultTick`), relu à chaque image.
 - `HostEventKind.SimulationFault` (`HostEvents`) : événement émis au passage en défaut, avec le message ; le client affiche le bandeau de défaut.
-- `SessionInfo`, `SessionInfoBuilder`, `GameHost.Info` : données de chargement du client (véhicule : dynamique, pose de départ, dégâts, section visuelle), lues une fois après `Compose`. `SceneRules` : règles pures de la scène statique (hachages, carte des bas-côtés, constantes), sans état. `SessionInfo.StageScene.Roles` et `.Values` (`StageRolesInfo`, `StageValuesInfo`) : clés de `materials_look.json` publiées comme listes de noms et réglages de contenu, lues par Godot et Unreal (plan 74).
+- `SessionInfo`, `SessionInfoBuilder`, `GameHost.Info` : données de chargement du client (véhicule : dynamique, pose de départ, dégâts, section visuelle), lues une fois après `Compose`. `SceneRules` : constantes de la scène statique (bas-côtés, rubans, bord de piste), jumelles de `SceneConstants`. `SessionInfo.StageScene.Roles` et `.Values` (`StageRolesInfo`, `StageValuesInfo`) : clés de `materials_look.json` publiées comme listes de noms et réglages de contenu, lues par Godot et Unreal (plan 74).
 
 ## Lien avec le launcher
 

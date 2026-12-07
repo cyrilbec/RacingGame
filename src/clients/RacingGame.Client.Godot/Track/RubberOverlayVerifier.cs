@@ -24,7 +24,7 @@ public partial class RubberOverlayVerifier : Node3D
             offset < -4 && offset > -7 ? .9f : 0)) ?? throw new InvalidOperationException("No rubber state.");
         _debrisPresent = fixture.HasDebris;
         _expected = stage.OverlayMesh.GetAwaiter().GetResult().Indices.Length / 3;
-        _overlay = new(stage);
+        _overlay = new(stage) { WithoutTick = true };
         _overlay.ShowRubber(fixture.StationCells, fixture.LateralCells, fixture.HalfWidthMeters, fixture.Width, fixture.Height, fixture.Pixels, fixture.Version);
         AddChild(_overlay);
         AddChild(new DirectionalLight3D { RotationDegrees = new(-50, 30, 0) });

@@ -42,14 +42,6 @@ public struct StageView
     public byte HasDelta;
     /// <summary>0/1 : un meilleur temps est publié dans <see cref="BestSeconds"/> (version 15).</summary>
     public byte HasBest;
-
-    public readonly bool IsRunning => State == 1;
-    public readonly bool IsFinished => State == 2;
-    public readonly bool SimulationActive => (Flags & 4) != 0;
-    /// <summary>Écart au meilleur tour ; null sans référence.</summary>
-    public readonly double? Delta => (Flags & 1) != 0 ? DeltaSeconds : null;
-    /// <summary>Meilleur temps ; null sans temps.</summary>
-    public readonly double? Best => (Flags & 2) != 0 ? BestSeconds : null;
 }
 
 [StructLayout(LayoutKind.Sequential, Pack = 4)]

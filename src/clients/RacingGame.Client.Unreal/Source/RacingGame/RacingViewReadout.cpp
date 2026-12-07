@@ -20,8 +20,8 @@ namespace
 			return;
 		}
 		const rg_stage_view& Stage = View->stage;
-		UE_LOG(LogRacingHost, Log, TEXT("RG_VIEW rapport %d, speciale %d (drapeaux %d) %.2f s, ecart %.2f, meilleur %.2f, avancement %.0f %%, controles %d/%d"),
-			View->dynamics.gear, Stage.state, Stage.flags, Stage.elapsed_seconds, Stage.delta_seconds, Stage.best_seconds,
+		UE_LOG(LogRacingHost, Log, TEXT("RG_VIEW rapport %d, speciale %d (drapeaux %d, ecart %d, meilleur %d) %.2f s, ecart %.2f, meilleur %.2f, avancement %.0f %%, controles %d/%d"),
+			View->dynamics.gear, Stage.state, Stage.flags, Stage.has_delta, Stage.has_best, Stage.elapsed_seconds, Stage.delta_seconds, Stage.best_seconds,
 			Stage.progress01 * 100.f, Stage.checkpoints_passed, Stage.checkpoint_count);
 		const rg_weather_view& Weather = View->weather;
 		UE_LOG(LogRacingHost, Log, TEXT("RG_VIEW meteo air %.1f C, compose %hs, HUD %d tendance %d eau %d"),
