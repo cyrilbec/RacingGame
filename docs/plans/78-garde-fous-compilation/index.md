@@ -31,6 +31,7 @@ Objectif : remettre la branche de campagne au vert (suite headless, build Unreal
 - Prompt 05 : 0 octet par Tick (gerbe et bas-côtés sur un travailleur réutilisé, préréglage lu hors du fil du moteur, pendule du porte-clés sans énumérateur) ; banc 10/10 sans AVERT (physique 1000,1 pas/s, FFB 360/s). Régression FFB du prompt 04 corrigée (horloge de l'hôte partagée par les points et l'export, `9406b190`).
 - Prompt 06 : sessions factices Replay, Lap, Crash, Heat, Fault, Camera (cache par script, chacune sous 30 s de calcul) ; ZeroAllowed réduite de 30 à 14 entrées ; WingDetached et DebrisCount écrits par Crash ; champs protégés de base lus par « champs consommés » ; session Heat par contenu de test (seuils de surchauffe abaissés, session seule).
 - Prompt 07 : sessions factices Hot (rejeu chaud, véhicule de test sous testdata/vehicules), Controls (clavier, rapport refusé) et Rain (piste détrempée, IA, balai au ressort abaissé, FFB simulé) ; `ZeroAllowed` et `Marginal` supprimées ; `Surface.WaterFilm.AccelXMps2` calculé depuis la force spécifique latérale ; hook interne `HostOptions.WiperSpecsOverride`. À surveiller : `PublishToSend*` dépend de l'ordonnancement des fils.
+- Prompt 08 : point vert atteint : suite headless complète 513/513 (180 s), build Unreal vert, `check_docs` à 0 erreur.
 
 ## Prompts
 
@@ -41,7 +42,7 @@ Objectif : remettre la branche de campagne au vert (suite headless, build Unreal
 - [Prompt 05 — Zéro octet par Tick](prompt-05.md) — Fait — dépend de 04 — exclusif machine (banc)
 - [Prompt 06 — Sessions factices multiples (rejeu, tour, choc, défaut, caméra)](prompt-06.md) — Fait — dépend de 05
 - [Prompt 07 — Sessions factices (sec, pluie, aéro, divers), table supprimée](prompt-07.md) — Fait — dépend de 06
-- [Prompt 08 — Point vert](prompt-08.md) — À faire — dépend de 07
+- [Prompt 08 — Point vert](prompt-08.md) — Fait — dépend de 07
 - [Prompt 09 — Scénario « garde-fous » par builds négatifs (en échec)](prompt-09.md) — À faire — dépend de 08
 - [Prompt 10 — G1 : graphe des projets à la compilation](prompt-10.md) — À faire — dépend de 09
 - [Prompt 11 — G2 : chargeur commun, clients sans réflexion](prompt-11.md) — À faire — dépend de 10
