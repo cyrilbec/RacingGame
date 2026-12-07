@@ -42,6 +42,8 @@ Objectif : Godot et Unreal reçoivent les mêmes résultats calculés par l'hôt
 - Prompt 08 : deux liens cassés depuis le prompt 04 (`README.md` vers `VehicleCatalog.cs`, `content/stages/README.md` vers `StageCatalog.cs`), à corriger au prompt 09.
 - Prompt 09 : sillage, tirages d'herbe et carte des bas-côtés publiés et lus par les clients ; les quatre contrôles transitoires sont verts ; il reste 43 dettes (35 `RG1003`, 4 conversions, 4 FMOD).
 - Prompt 09 : `OverlayReady` écrit au `Tick` ; essai Unreal : `./tools/unreal/prepare.ps1 -Force` obligatoire, sinon pas d'herbe sur les cartes déjà importées.
+- Prompt 10 : 0 dette, 56 exports (API 19, option `simulated_controls`) ; les clients nomment un dossier de contenu (`IContentSource` au launcher, `OpenDiskContent` retiré) ; œil et pivot en repère moteur dans `VehicleInfo`.
+- Prompt 10 : liaisons FMOD dans `RacingGame.Audio.Fmod/Bindings/`, hors règle des 500 lignes comme code tiers (accord de l'utilisateur) ; `verify_*.gd` non exécutés.
 
 ## Prompts
 
@@ -54,6 +56,6 @@ Objectif : Godot et Unreal reçoivent les mêmes résultats calculés par l'hôt
 - [Prompt 07 — Lot B : pare-brise, voyants, répétitions](prompt-07.md) — Fait — dépend de 06
 - [Prompt 08 — Lot C : mesures sur le modèle](prompt-08.md) — Fait — dépend de 07
 - [Prompt 09 — Lot D : météo, sillage, bas-côtés, herbe](prompt-09.md) — Fait — dépend de 08
-- [Prompt 10 — Fin de IPresentationServices](prompt-10.md) — À faire — dépend de 09
+- [Prompt 10 — Fin de IPresentationServices](prompt-10.md) — Fait — dépend de 09
 - [Prompt 11 — Revue du diff](prompt-11.md) — À faire — dépend de 10 — exclusif machine (banc)
 - [Prompt 12 — Finalisation](prompt-12.md) — À faire — dépend de 11
