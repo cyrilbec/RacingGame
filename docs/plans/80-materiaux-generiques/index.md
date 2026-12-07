@@ -33,6 +33,8 @@ Objectif : remplacer les 18 clés de matériaux propres à Godot par un vocabula
 - Prompt 04 : gestionnaires dans `tools/unreal/rg_look_import.py` (`HANDLERS`, `StageLook`, compte rendu `stageLook` d'`import-report.json`) ; les calques et comportements suivants s'y ajoutent.
 - Prompt 04 : qualité d'un calque = scalaire `MinQuality` (0-3) exposé par son maître, comparé à `RenderQuality` de `MPC_RgWeather` ; le prompt 05 retire de `NON_APPLIQUES` ce qu'il applique.
 - Prompt 04 : build et import Long Beach verts ; un avertissement C4701 dans `WiperGeometryTest.cpp`, non touché ; « deux clients » reste rouge pour les prompts 05 et 06.
+- Prompt 05 : calques dans `tools/unreal/rg_layer_materials.py`, appliqués avant les réglages `materials` (un re-parentage les effacerait) ; `NON_APPLIQUES` ne garde que eau, drapeaux, herbe, jets.
+- Prompt 05 : `build-materials.ps1` puis `import-content.ps1 -Stage <id>` se lancent en agent (≈ 2 min chacun) ; résultats `RG_IMPORT` dans `Saved/Logs/RacingGame.log` ; pas de parallax du sol ni de textures de détail des familles (écart avec Godot).
 
 ## Prompts
 
@@ -40,7 +42,7 @@ Objectif : remplacer les 18 clés de matériaux propres à Godot par un vocabula
 - [Prompt 02 — Hôte : types, lecture v2, migration du contenu](prompt-02.md) — Fait — dépend de 01
 - [Prompt 03 — Godot applique le vocabulaire](prompt-03.md) — Fait — dépend de 02 — vague 1, parallélisable avec 04
 - [Prompt 04 — Unreal : matériaux, lumières, détail, qualité](prompt-04.md) — Fait — dépend de 02 — vague 1, parallélisable avec 03 — essai en jeu
-- [Prompt 05 — Unreal : calques de surface](prompt-05.md) — À faire — dépend de 04 — essai en jeu
+- [Prompt 05 — Unreal : calques de surface](prompt-05.md) — Fait — dépend de 04 — essai en jeu
 - [Prompt 06 — Unreal : sol herbeux, eau, jets, vent](prompt-06.md) — À faire — dépend de 05 — essai en jeu
 - [Prompt 07 — Garde-fou du vocabulaire, dettes supprimées](prompt-07.md) — À faire — dépend de 03, 06
 - [Prompt 08 — Finalisation](prompt-08.md) — À faire — dépend de 07
