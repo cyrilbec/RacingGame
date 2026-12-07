@@ -10,8 +10,8 @@ namespace RacingGame.Physics.Headless;
 
 /// <summary>
 /// Plan 80 : vocabulaire générique de la description de spéciale (<c>StageSceneInfo.Look</c>). L'équivalence compare, matériau par
-/// matériau, ce vocabulaire aux anciennes valeurs de <see cref="FrontiereMateriauxAttendus"/> ; « deux clients » exige que chaque valeur
-/// de chaque énumération soit traitée par Godot et par l'import Unreal. Les types du vocabulaire sont lus par réflexion.
+/// matériau, ce vocabulaire aux anciennes valeurs de <see cref="FrontiereMateriauxAttendus"/> ; « tous les clients » exige que chaque valeur
+/// de chaque énumération soit traitée par chaque client du registre. Les types du vocabulaire sont lus par réflexion.
 /// </summary>
 internal static class VocabulaireScenarios
 {
@@ -185,55 +185,24 @@ internal static class VocabulaireScenarios
         _ => value.ToString() ?? "-",
     };
 
-    // ---- deux clients ----
+    // ---- tous les clients ----
 
-    /// <summary>
-    /// Godot : un <c>case Enum.Valeur</c> par valeur. Unreal : une clé <c>("Enum", "Valeur")</c> dans <c>HANDLERS</c>.
-    /// <c>tools/unreal/rg_vocab.py</c> : une entrée <c>"Enum": ("Valeur", …)</c> par énumération, dans l'ordre de déclaration.
-    /// </summary>
-    public static void VerifyBothClients()
+    /// <summary>Chaque valeur de chaque énumération est traitée par chaque client du registre (<see cref="IClientReader.VocabularyErrors"/>).</summary>
+    public static void VerifyAllClients()
     {
-        string unreal = Path.Combine(FrontiereMateriauxScenarios.RepoRoot(), "tools", "unreal");
-        string vocabFile = Path.Combine(unreal, "rg_vocab.py");
-        string sources = GameHostScenarios.FindClientSources();
-        string godot = string.Join('\n', Directory.GetFiles(sources, "*.cs", SearchOption.AllDirectories)
-            .Where(f => !f.Replace('\\', '/').Contains("/obj/") && !f.Replace('\\', '/').Contains("/bin/"))
-            .SelectMany(f => FrontiereMateriauxScenarios.CodeLines(f, "//")));
-        string handlers = string.Join('\n', Directory.GetFiles(unreal, "*.py").Where(f => Path.GetFileName(f) != "rg_vocab.py")
-            .Select(f => string.Join('\n', FrontiereMateriauxScenarios.CodeLines(f, "#")))
-            .Where(code => code.Contains("HANDLERS", StringComparison.Ordinal)));
-        Dictionary<string, string[]> vocab = [];
-        if (File.Exists(vocabFile))
-            foreach (Match entry in Regex.Matches(string.Join('\n', FrontiereMateriauxScenarios.CodeLines(vocabFile, "#")), @"[""'](\w+)[""']\s*:\s*[\(\[]([^\)\]]*)[\)\]]"))
-                vocab[entry.Groups[1].Value] = [.. Regex.Matches(entry.Groups[2].Value, @"\w+").Select(m => m.Value)];
-
-        List<string> errors = [];
-        if (!File.Exists(vocabFile)) errors.Add("tools/unreal/rg_vocab.py absent");
-        List<string> absent = [], noCase = [], noHandler = [];
+        List<string> errors = [], absent = [];
+        List<(string Name, string[] Values)> vocabulary = [];
         Type contract = typeof(StageSceneInfo);
         foreach (string name in Enums)
         {
-            if (contract.Assembly.GetType($"{contract.Namespace}.{name}") is not { IsEnum: true } type)
-            {
-                absent.Add(name);
-                continue;
-            }
-            string[] values = Enum.GetNames(type);
-            if (File.Exists(vocabFile) && (!vocab.TryGetValue(name, out string[]? listed) || !listed.SequenceEqual(values)))
-                errors.Add($"rg_vocab.py périmé pour {name}");
-            foreach (string value in values)
-            {
-                if (!Regex.IsMatch(godot, $@"\bcase\b[^:\n]*\b{name}\.{value}\b")) noCase.Add($"{name}.{value}");
-                if (!Regex.IsMatch(handlers, $@"\(\s*[""']{name}[""']\s*,\s*[""']{value}[""']\s*\)\s*(:|\]\s*=)")) noHandler.Add($"{name}.{value}");
-            }
+            if (contract.Assembly.GetType($"{contract.Namespace}.{name}") is { IsEnum: true } type) vocabulary.Add((name, Enum.GetNames(type)));
+            else absent.Add(name);
         }
-        string[] stale = [.. vocab.Keys.Except(Enums)];
-        if (stale.Length > 0) errors.Add($"rg_vocab.py : énumération(s) hors vocabulaire : {string.Join(", ", stale)}");
         if (absent.Count > 0) errors.Add($"énumération(s) absente(s) du contrat : {string.Join(", ", absent)}");
-        if (noCase.Count > 0) errors.Add($"sans case dans Godot : {string.Join(", ", noCase)}");
-        if (noHandler.Count > 0) errors.Add($"sans entrée HANDLERS dans l'import Unreal : {string.Join(", ", noHandler)}");
+        foreach (ClientSource client in ClientRegistry.All)
+            errors.AddRange(ClientReader.For(client).VocabularyErrors(vocabulary).Select(e => $"{client.Name} : {e}"));
         Require(errors.Count == 0, string.Join(" ; ", errors));
-        Console.WriteLine($"    vocabulaire : {Enums.Length} énumérations traitées par Godot et Unreal");
+        Console.WriteLine($"    vocabulaire : {Enums.Length} énumérations traitées par {string.Join(", ", ClientRegistry.All.Select(c => c.Name))}");
     }
 
     private static void Require(bool condition, string message)

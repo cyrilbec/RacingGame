@@ -45,7 +45,7 @@ internal static class ContratHoteScenarios
     private static readonly HashSet<string> ClientImplemented = ["IContentSource"];
 
     private static readonly Regex ForbiddenToken = new(@"RacingGame\.(Physics|Session|Frontend|Controls|ForceFeedback|Audio|AI)\b");
-    private static readonly Regex PlanTag = new(@"^\[plan (\d+-[a-z0-9-]+)\]");
+    private static readonly Regex PlanTag = new(@"^(?:\[plan (\d+-[a-z0-9-]+)\]|plan (\d+), prompt \d+ : )");
 
     public static void VerifyAssembly()
     {
@@ -188,7 +188,8 @@ internal static class ContratHoteScenarios
             foreach ((string key, string reason) in entries)
             {
                 Match m = PlanTag.Match(reason);
-                if (!m.Success || !existing.Contains(m.Groups[1].Value)) failures.Add($"{table}[{key}]");
+                bool planned = m.Success && (m.Groups[1].Success ? existing.Contains(m.Groups[1].Value) : existing.Any(p => p.StartsWith(m.Groups[2].Value + "-", StringComparison.Ordinal)));
+                if (!planned) failures.Add($"{table}[{key}]");
             }
         Require(failures.Count == 0, $"{failures.Count} exception(s) sans plan : {string.Join(", ", failures.Take(20))}");
     }

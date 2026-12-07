@@ -210,49 +210,53 @@ internal static partial class FrontiereClientScenarios
         return commands;
     }
 
-    /// <summary>Champs consommés : chaque champ feuille de FrameView est écrit par l'hôte et lu par un fichier du client.</summary>
-    public static void VerifyFields()
+    /// <summary>Champs consommés, côté hôte : chaque champ feuille de FrameView est écrit.</summary>
+    public static void VerifyWritten()
     {
         // Chaque session factice écrit ses images ; un champ est écrit s'il est non nul dans au moins une image d'au moins une session.
         Played[] sessions = [.. Enum.GetValues<ProbeScript>().Select(Play)];
         foreach (Played session in sessions)
             Console.WriteLine($"  ~ session {session.Script} : {session.Client.Frames} images, {session.Elapsed.TotalSeconds:F1} s de calcul");
-        string clientDirectory = GameHostScenarios.FindClientSources();
-        string[] files = Directory.GetFiles(clientDirectory, "*.cs", SearchOption.AllDirectories)
-            .Where(f => !f.Replace('\\', '/').Contains("/obj/") && !f.Replace('\\', '/').Contains("/bin/")).ToArray();
-        string text = string.Join('\n', files.Select(File.ReadAllText));
-        // Une variable (alias) ne vaut que dans son groupe : fichiers d'une même classe partielle (même dossier, même nom avant le premier point),
-        // jamais d'un nom de variable commun à deux types dans deux classes sans lien. Le chemin entier depuis le bloc se cherche partout.
-        // Les champs protégés d'une classe de base sont visibles de ses classes dérivées, d'un autre fichier (_screen de DashboardScreen dans Gt3DashboardScreen).
-        string inherited = string.Join('\n', files.SelectMany(File.ReadLines).Where(l => l.TrimStart().StartsWith("protected ", StringComparison.Ordinal) && l.TrimEnd().EndsWith(';')));
-        string[] groups = [.. files.GroupBy(f => Path.GetDirectoryName(f) + "/" + Path.GetFileName(f).Split('.')[0]).Select(g => string.Join('\n', g.Select(File.ReadAllText)) + "\n" + inherited)];
-        List<string> neverWritten = [], neverRead = [];
+        List<string> neverWritten = [];
         HashSet<string> seen = [];
         foreach (Leaf leaf in Leaves(typeof(FrameView)))
         {
             if (!seen.Add(leaf.Path)) continue;
             bool written = Leaves(typeof(FrameView)).Where(l => l.Path == leaf.Path).Any(l => sessions.Any(s => NonZero(s.Written, l)));
             if (!written) neverWritten.Add(leaf.Path);
-            bool read = leaf.Segments.Length == 1 || IsReadScoped(text, groups, leaf) || (Accessors.TryGetValue(leaf.Path, out string[]? alternatives) && alternatives.Any(a => IsReadScoped(text, groups, leaf with { Segments = a.Split('.') })));
-            if (!read && !ReadElsewhere.ContainsKey(leaf.Path)) neverRead.Add(leaf.Path);
         }
         Require(neverWritten.Count == 0, $"{neverWritten.Count} champ(s) jamais écrit(s) par l'hôte : {string.Join(", ", neverWritten)}");
-        Require(neverRead.Count == 0, $"{neverRead.Count} champ(s) jamais lu(s) par le client : {string.Join(", ", neverRead)}");
-        Console.WriteLine($"    champs consommés : {seen.Count} champs feuilles, {ReadElsewhere.Count} exceptions de lecture, aucune d'écriture, {sessions.Length} sessions factices");
+        Console.WriteLine($"    champs consommés : {seen.Count} champs feuilles écrits, aucune exception, {sessions.Length} sessions factices");
     }
 
-    // Champs que le client lit par une propriété calculée de l'hôte (FrameView.Dashboard.cs, StageView) : le chemin lu à la place.
-    private static readonly Dictionary<string, string[]> Accessors = new()
+    /// <summary>Champs consommés : chaque champ feuille de FrameView est lu par le client, hors table <see cref="ClientRegistry.NotRead"/>.</summary>
+    public static void VerifyFields(ClientSource client)
     {
-        ["Stage.State"] = ["Stage.IsRunning", "Stage.IsFinished"], ["Stage.Flags"] = ["Stage.Delta", "Stage.Best"],
-    };
-
+        IClientReader reader = ClientReader.For(client);
+        IReadOnlyDictionary<string, string> notRead = ClientRegistry.NotRead[client.Name];
+        // Les lectures hors client ne valent que pour un client .NET (propriétés et publieurs de l'hôte).
+        IReadOnlyDictionary<string, string> elsewhere = client.Language == "cs" ? ReadElsewhere : new Dictionary<string, string>();
+        List<string> unread = [], stale = [];
+        HashSet<string> seen = [];
+        foreach (Leaf leaf in Leaves(typeof(FrameView)))
+        {
+            if (!seen.Add(leaf.Path)) continue;
+            bool read = reader.ReadsViewField(leaf.Path);
+            if (!read && !notRead.ContainsKey(leaf.Path) && !elsewhere.ContainsKey(leaf.Path)) unread.Add(leaf.Path);
+            if (read && notRead.ContainsKey(leaf.Path)) stale.Add(leaf.Path);
+        }
+        foreach (string key in notRead.Keys)
+            if (!seen.Contains(key)) stale.Add(key + " (champ inconnu)");
+        Require(unread.Count == 0, $"{unread.Count} champ(s) de FrameView non lu(s) par {client.Name} : {string.Join(", ", unread)}");
+        Require(stale.Count == 0, $"entrées périmées de NotRead[{client.Name}] : {string.Join(", ", stale)}");
+        Console.WriteLine($"    champs consommés ({client.Name}) : {seen.Count - notRead.Count - elsewhere.Count} champs feuilles lus, {notRead.Count + elsewhere.Count} exceptions");
+    }
 
     /// <summary>Tables d'exceptions, lues par « contrat d'hôte : aucune exception sans plan » (plan 77).</summary>
     internal static IEnumerable<(string Table, IReadOnlyDictionary<string, string> Entries)> ExceptionTables() =>
-        [(nameof(ReadElsewhere), ReadElsewhere), (nameof(FrontiereUnrealScenarios.UnrealNotRead), FrontiereUnrealScenarios.UnrealNotRead)];
+        [(nameof(ReadElsewhere), ReadElsewhere), .. ClientRegistry.NotRead.Select(t => ($"NotRead[{t.Key}]", (IReadOnlyDictionary<string, string>)t.Value))];
 
-    // Champs lus hors du client : chemin depuis le bloc, raison. Vide (plan 72) : chaque champ de la vue est lu par le client Godot.
+    // Champs lus hors du client : chemin depuis le bloc, raison. Vide (plan 72) : chaque champ de la vue est lu par le client .NET.
     internal static readonly Dictionary<string, string> ReadElsewhere = new();
 
     internal readonly record struct Leaf(string Path, string[] Segments, Type[] Types, int Offset, int Size);

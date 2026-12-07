@@ -384,7 +384,7 @@ Run("contrat d'hôte : assemblage de données (aucune référence, types de donn
 Run("contrat d'hôte : références des clients (fermeture des ProjectReference, interdits du csproj)", ContratHoteScenarios.VerifyReferences);
 Run("contrat d'hôte : jetons interdits (contrat, client Godot, client factice, adaptateur)", ContratHoteScenarios.VerifyTokens);
 Run("contrat d'hôte : interfaces implémentées (une seule implémentation sealed dans l'hôte)", ContratHoteScenarios.VerifyInterfaces);
-Run("contrat d'hôte : aucune exception sans plan (ReadElsewhere et UnrealNotRead)", ContratHoteScenarios.VerifyNoException);
+Run("contrat d'hôte : aucune exception sans plan (ReadElsewhere et NotRead)", ContratHoteScenarios.VerifyNoException);
 Run("contrat d'hôte : composition (racine chargée par nom, même identité de type, session ouverte par IHostFactory)", ContratHoteCompositionScenarios.VerifyComposition);
 Run("contrat d'hôte : 0 octet par Tick (session de la fabrique, client factice sur le contrat seul)", ContratHoteCompositionScenarios.VerifyZeroAllocation);
 Run("contrat d'hôte : adaptateur natif (contrat seul, 56 exports, racine NativeAOT)", ContratHoteScenarios.VerifyNative);
@@ -393,10 +393,11 @@ Run("murs : grille (altitude au pied des murs : cas du contrat, long_beach égal
 Run("frontière : launcher (aucun jeton interdit, Host seule référence)", FrontiereScenarios.VerifyLauncher);
 Run("frontière : client image seule (aucune lecture de touche hors ControlsHost, aucun réglage, FMOD ni catalogue)", FrontiereScenarios.VerifyImageOnly);
 Run("frontière : surface de l'hôte (réflexion : aucun type de Physics, Session, Frontend dans une signature publique)", FrontiereSurfaceScenarios.Verify);
-Run("frontière : champs consommés (chaque champ feuille de FrameView écrit par l'hôte et lu par le client, chemin depuis le bloc ; session de 10 s)", FrontiereClientScenarios.VerifyFields);
+Run("frontière : champs consommés : écrits par l'hôte (chaque champ feuille de FrameView, sessions factices)", FrontiereClientScenarios.VerifyWritten);
+foreach (ClientSource client in ClientRegistry.All)
+    Run($"frontière : champs consommés ({client.Name}) (chaque champ feuille de FrameView lu par son chemin depuis le bloc, hors NotRead)", () => FrontiereClientScenarios.VerifyFields(client));
 Run("frontière : client Unreal sans règle (aucun jeton supprimé, aucun fichier de contenu lu par un script, JSON lu par les seuls fichiers admis ; Unreal, tools/unreal, tools/reference_client)", FrontiereUnrealScenarios.VerifyNoRule);
 Run("frontière : client Godot sans fichier de contenu (aucun nom de content/ hors liste admise, JSON lu par les seuls fichiers admis ; src/clients/RacingGame.Client.Godot hors jonctions de contenu)", FrontiereGodotScenarios.VerifyNoContentFile);
-Run("frontière : champs consommés (Unreal) (chaque champ feuille de FrameView lu par son chemin dans le code d'Unreal, table UnrealNotRead vide)", FrontiereUnrealScenarios.VerifyFields);
 Run("frontière : particules (rendus des deux clients alimentés par ParticleSpawns seul ; témoin EjectionVelocity détecté)", FrontiereParticulesScenarios.Verify);
 Run("frontière : aucune exception transitoire (aucune valeur de table ne contient « transitoire », aucune table PendingPlan*)", FrontiereVueCommuneScenarios.VerifyNoTransient);
 Run("l'hôte calcule : équivalence (valeurs publiées = références du plan 79, session Base+ image 400 et commandes hors image)", FrontiereClientScenarios.VerifyHostComputed);
@@ -416,7 +417,7 @@ Run("frontière : équivalence caisse (vitesse angulaire et carrossage des roues
 RunTuned("frontière : équivalence pneus (six vecteurs, 96 cellules, masque de présence, formes et profils du HUD, émissions cumulées, aéro active ; 600 images)", () => FrontierePneusScenarios.Verify(LoadSpecs(porscheConfigPath)));
 Run("frontière : équivalence tableau de bord (29 signaux et masque, identifiants jumeaux par réflexion, chrono, entrées ; 600 images)", () => FrontiereTableauScenarios.Verify(LoadSpecs(porscheConfigPath)));
 Run("frontière : équivalence dégâts et essuie-glaces (poids de zone, becquet et aileron, quatre lames ; 200 images)", FrontiereDegatsScenarios.Verify);
-Run("frontière : dégâts lus par les deux clients (bloc Damage, décisions en attente)", FrontiereDegatsClientsScenarios.VerifyRead);
+Run("frontière : dégâts lus par tous les clients (bloc Damage, décisions en attente)", FrontiereDegatsClientsScenarios.VerifyRead);
 Run("frontière : dégâts des adversaires (non calculés par la session, documentés)", FrontiereDegatsClientsScenarios.VerifyOpponents);
 Run("frontière : équivalence configuration et tableau de bord (essuie-glaces, écrans, noms de pages ; Porsche et AMG)", () => FrontiereConfigurationScenarios.Verify(porscheConfigPath, VehicleManifest(SecondVehicle)));
 Run("frontière : équivalence gomme et eau (textures publiées contre FoldRubber et FoldWater, taille et format, maillage prêt, Tick sans allocation)", FrontiereGommeScenarios.Verify);
@@ -453,7 +454,7 @@ Run("frontière : rôles de la description (listes égales aux anciennes express
 Run("frontière : valeurs de la description (champs égaux aux valeurs de Godot ; imola_2024, sebring, road_atlanta, daytona, long_beach)", FrontiereMateriauxScenarios.VerifyValues);
 Run("frontière : Unreal ne lit pas materials_look.json (tools/unreal/*.py)", FrontiereMateriauxScenarios.VerifyUnrealReads);
 Run("vocabulaire : équivalence (anciennes valeurs retrouvées dans StageLook ; imola_2024, sebring, road_atlanta, daytona, long_beach)", VocabulaireScenarios.VerifyEquivalence);
-Run("vocabulaire : deux clients (case Godot, HANDLERS Unreal, rg_vocab.py à jour)", VocabulaireScenarios.VerifyBothClients);
+Run("vocabulaire : tous les clients (chaque valeur traitée par chaque client du registre, vocabulaire importé à jour)", VocabulaireScenarios.VerifyAllClients);
 Run("frontière : scène de véhicule : données de model.tscn pour Unreal (dimensions cibles, groupe de volant, transformations des nœuds ; valeurs en dur, chaque voiture)", FrontiereSceneVehiculeScenarios.Verify);
 Run("natif : télémétrie FFB (rg_host_copy_ffb_telemetry contre HostBuffers.FfbTelemetry)", NativeHostScenarios.VerifyFfbTelemetry);
 Run("natif : particules (rg_host_particle_spawns et rg_host_particle_looks contre HostBuffers)", NativeHostScenarios.VerifyParticles);
