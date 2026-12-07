@@ -37,6 +37,8 @@ Objectif : Godot et Unreal utilisent exactement les mêmes fonctions de l'hôte,
 - Prompt 05 : build Unreal sérialisé entre worktrees (« Build.bat is already running ») : compter ~17 min.
 - Fusion 05 : `telemetrie.panneau-visible` ajouté à `besoins.json` (plan 84) pour classer `frame.telemetry_panel_visible` ; l'entrée reste en attente jusqu'au prompt 04.
 - Prompt 08 : liaison des exports de vérification Unreal (pointeurs API de vérification, enveloppes avec journalisation) ; le lecteur de couverture reconnaît l'export lié par ctypes dans `tools/unreal/rg_scene.py` ; `rg_content_describe_stage` sort de `Derogation` Unreal (22 → 20). Non vérifié (consigne : aucun build ni test).
+- Prompt 09 : `URacingHostSubsystem::bSimulatedControls` (à fixer avant CreateHost) active les périphériques simulés ; tests Commandes dans `VerificationCommandsTest.cpp` ; dérogations Unreal « prompt 09 » retirées. Non vérifié.
+- Prompt 10 : `VerificationPresentationTest.cpp` (7 tests `RacingGame.Verification.Presentation.*`) ; dérogations « prompt 10 » retirées. Non vérifié. Seuils des assertions déduits des headers, non confirmés.
 - Prompt 07 : `tools/godot/render-replay.ps1` (Movie Maker + `--replay --offline-step --replay-cams`, images `frame_%06d.png`) ; `OfflineStep` et `ReplayCameras` ne sont plus des dérogations Godot ; `-Start` non pris en charge. ffmpeg absent : pas de `video.mp4`.
 - Prompt 06 : `TracksideBehaviorKind {None, PersonSway, FlagWave}` dans `TracksideModelInfo.Behavior` (clé `behavior` de `assets.json`) ; 11 constantes de présentation (17 au total) ; scripts Unreal lisent les macros via `tools/unreal/rg_constants.py`. Non exécuté côté Unreal : essai en jeu requis.
 
@@ -50,6 +52,6 @@ Objectif : Godot et Unreal utilisent exactement les mêmes fonctions de l'hôte,
 - [Prompt 06 — Personnages et drapeaux : règle dans le cœur](prompt-06.md) — Fait — dépend de 01 — essai en jeu
 - [Prompt 07 — Godot : rendu d'un rejeu en images](prompt-07.md) — Fait — dépend de 02
 - [Prompt 08 — Unreal : liaison des exports de vérification](prompt-08.md) — Fait — dépend de 05
-- [Prompt 09 — Tests Unreal : commandes](prompt-09.md) — À faire — dépend de 08
-- [Prompt 10 — Tests Unreal : présentation et caméra libre](prompt-10.md) — À faire — dépend de 08
-- [Prompt 11 — Finalisation](prompt-11.md) — À faire — dépend de 04, 05, 06, 07, 09, 10
+- [Prompt 09 — Tests Unreal : commandes](prompt-09.md) — Fait — dépend de 08 — non vérifié
+- [Prompt 10 — Tests Unreal : présentation et caméra libre](prompt-10.md) — Fait — dépend de 08 — non vérifié
+- [Prompt 11 — Finalisation](prompt-11.md) — Fait — dépend de 04, 05, 06, 07, 09, 10 — sans verify, docs à jour à faire
