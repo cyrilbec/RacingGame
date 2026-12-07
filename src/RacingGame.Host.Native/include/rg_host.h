@@ -12,7 +12,7 @@
 
 #include "rg_frame_view.h"
 
-#define RG_API_VERSION 20
+#define RG_API_VERSION 21
 
 #define RG_EVENT_ACTION            0
 #define RG_EVENT_NOTICE            1
@@ -195,6 +195,28 @@ typedef struct rg_skid_point {       /* miroir de SkidPointView (Pack 4) */
     uint32_t ribbon_id;              /* compteur * 4 + roue ; un nouveau ruban commence quand il change */
 } rg_skid_point;
 
+/* API 21 : particules publiees par l'hote (plan 81). Miroirs de ParticleSpawnView et ParticleLookView (Pack 4). */
+typedef struct rg_particle_spawn {
+    rg_vec3 position;                /* repere du moteur (Unreal : cm) */
+    rg_vec3 velocity;                /* unites du moteur par seconde */
+    float scale;                     /* > 0 : echelle imposee ; 1 : tirage du client */
+    uint32_t seed;
+    uint8_t kind, car, wheel, surface, flags, reserved0;   /* kind : RG_PARTICLE_* ; car : 0 = joueur ; flags : bit 0 herbe, bit 1 boue */
+    uint16_t reserved1;
+} rg_particle_spawn;
+
+typedef struct rg_particle_look {    /* longueurs en metres (Unreal x 100) */
+    uint8_t kind, shape, collision, lit, fade, reserved0;
+    uint16_t reserved1;
+    float lifetime_s, lifetime_randomness, gravity_mps2, damping_min, damping_max, base_size_m, scale_min, scale_max,
+          size_start, size_mid_t, size_mid, size_end, opacity_peak, spin_deg_per_s_max, shade_min, shade_max, bounce, friction;
+    rg_vec3 color_linear;
+    int32_t capacity_per_emitter;
+} rg_particle_look;
+
+#define RG_PARTICLE_KIND_COUNT 11
+#define RG_PARTICLE_SPAWN_CAPACITY 4096
+
 typedef struct rg_wiper_blade_info {
     const char* node;                /* WiperBladeInfo.Node */
     const char* pivot_marker;
@@ -266,6 +288,8 @@ typedef struct rg_vehicle_visual_info {
 #  ifdef __cplusplus
 static_assert(sizeof(rg_road_overlay_info) == 104, "rg_road_overlay_info");
 static_assert(sizeof(rg_skid_point) == 36, "rg_skid_point");
+static_assert(sizeof(rg_particle_spawn) == 40, "rg_particle_spawn");
+static_assert(sizeof(rg_particle_look) == 96, "rg_particle_look");
 static_assert(sizeof(rg_ffb_sample) == 56, "rg_ffb_sample");
 static_assert(offsetof(rg_ffb_sample, measured_torque_nm) == 24, "rg_ffb_sample.measured_torque_nm");
 static_assert(offsetof(rg_ffb_sample, attempt) == 32, "rg_ffb_sample.attempt");
@@ -277,6 +301,8 @@ static_assert(offsetof(rg_road_overlay_info, water_format) == 100, "rg_road_over
 #  else
 _Static_assert(sizeof(rg_road_overlay_info) == 104, "rg_road_overlay_info");
 _Static_assert(sizeof(rg_skid_point) == 36, "rg_skid_point");
+_Static_assert(sizeof(rg_particle_spawn) == 40, "rg_particle_spawn");
+_Static_assert(sizeof(rg_particle_look) == 96, "rg_particle_look");
 _Static_assert(sizeof(rg_ffb_sample) == 56, "rg_ffb_sample");
 _Static_assert(offsetof(rg_ffb_sample, measured_torque_nm) == 24, "rg_ffb_sample.measured_torque_nm");
 _Static_assert(offsetof(rg_ffb_sample, attempt) == 32, "rg_ffb_sample.attempt");
@@ -529,6 +555,11 @@ RG_API int32_t rg_host_rehearse_wipers(rg_host* h, const rg_wiper_rehearsal* com
 RG_API int32_t rg_host_set_tire_points(rg_host* h, int32_t wheel, const rg_vec3* points_afd, int32_t count, rg_tire_geometry_view* out);
 /* Placements d'herbe d'un pave, indice j * cote + i. Renvoie le nombre de points ecrits. */
 RG_API int32_t rg_host_grass_chunk(rg_host* h, int32_t cell_x, int32_t cell_z, rg_grass_point_view* out, int32_t capacity);
+
+/* API 21 : particules. dst NULL et capacity 0 : nombre disponible ; sinon min(capacity, disponible) copies ; *dropped (peut etre NULL) = abandonnees. */
+RG_API int32_t rg_host_particle_spawns(rg_host* h, rg_particle_spawn* dst, int32_t capacity, int32_t* dropped);
+/* Apparences par kind (RG_PARTICLE_KIND_COUNT lignes au plus), constantes pendant une session ; renvoie le nombre ecrit. */
+RG_API int32_t rg_host_particle_looks(rg_host* h, rg_particle_look* dst, int32_t capacity);
 
 /* API 19 : commandes du client (camera, rejeu, telemetrie, meteo de base). Vecteurs et positions en repere du moteur. */
 RG_API int32_t rg_host_set_telemetry_visible(rg_host* h, int32_t visible);   /* HUD de telemetrie FFB affiche : l'hote remplit son tampon */

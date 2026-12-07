@@ -101,6 +101,9 @@ public interface IGameSession : IDisposable
     /// <summary>Placements d'herbe d'un pavé, indice <c>j * côté + i</c> ; rend le nombre de points écrits. Chargement et streaming, sans allocation.</summary>
     [NativeExport("rg_host_grass_chunk")]
     int GrassChunk(int cellX, int cellZ, Span<GrassPointView> points);
+    /// <summary>Écrit <c>min(looks.Length, ParticleKinds.Count)</c> apparences indexées par <see cref="ParticleLookView.Kind"/> ; rend le nombre écrit ; constant pendant une session.</summary>
+    [NativeExport("rg_host_particle_looks")]
+    int ParticleLooks(Span<ParticleLookView> looks);
 }
 
 /// <summary>Données variables d'une image, valables jusqu'au <see cref="IGameSession.Tick"/> suivant ; lecture seule, sans copie.</summary>
@@ -108,6 +111,12 @@ public interface IHostBuffers
 {
     [NativeExport("rg_host_skid_points")]
     ReadOnlySpan<SkidPointView> SkidPoints { get; }
+    /// <summary>Particules de la dernière image présentée, vide entre deux images sans émission ; ordre : voiture, roue, genre, puis tirage.</summary>
+    [NativeExport("rg_host_particle_spawns")]
+    ReadOnlySpan<ParticleSpawnView> ParticleSpawns { get; }
+    /// <summary>Particules abandonnées faute de capacité à cette image.</summary>
+    [NativeExport("rg_host_particle_spawns")]
+    int ParticleSpawnsDropped { get; }
     [NativeExport("rg_host_copy_road_texture")]
     ReadOnlySpan<byte> RubberTexture { get; }
     [NativeExport("rg_host_copy_road_texture")]

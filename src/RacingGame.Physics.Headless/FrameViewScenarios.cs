@@ -13,6 +13,8 @@ internal static class FrameViewScenarios
     public static void Verify()
     {
         Require(Unsafe.SizeOf<EngineTransform>() == 28, $"taille : EngineTransform = {Unsafe.SizeOf<EngineTransform>()} (attendu 28)");
+        RequireSize<ParticleSpawnView>(40);
+        RequireSize<ParticleLookView>(96);
         RequireSize<WheelView>(44);
         RequireSize<DynamicsView>(756);
         RequireSize<BodyMotionView>(28);

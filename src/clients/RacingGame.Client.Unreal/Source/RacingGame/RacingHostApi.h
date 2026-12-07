@@ -53,6 +53,9 @@ public:
 	int32 (*SetTirePoints)(rg_host*, int32, const rg_vec3*, int32, rg_tire_geometry_view*) = nullptr;
 	/** Points d'un pavé d'herbe (API 19) : rend leur nombre, négatif en cas d'erreur. */
 	int32 (*GrassChunk)(rg_host*, int32, int32, rg_grass_point_view*, int32) = nullptr;
+	/** Particules (API 21) : spawns de la dernière image (dst nul et capacité 0 : nombre disponible ; abandonnées en dernier) et apparences par genre. */
+	int32 (*ParticleSpawns)(rg_host*, rg_particle_spawn*, int32, int32*) = nullptr;
+	int32 (*ParticleLooks)(rg_host*, rg_particle_look*, int32) = nullptr;
 
 	/** API 15, sans hôte : JSON de description (contrat-natif-scene.md), mémoire de la DLL libérée par ContentFree. */
 	int32 (*ContentDescribeVehicle)(const char*, const char*, rg_blob*) = nullptr;
