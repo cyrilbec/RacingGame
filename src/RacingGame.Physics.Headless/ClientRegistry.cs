@@ -28,8 +28,6 @@ internal static class ClientRegistry
             .. Pending("plan 84, prompt 04 : météo, aspect appliqué par le jeu",
                 "Weather.Look.SunFactor Weather.Look.AmbientEnergyFactor Weather.Look.BackgroundFactor Weather.Look.AmbientColorWeight " +
                 "Weather.Look.CloudWeight Weather.Look.AdjustmentEnabled"),
-            .. Pending("plan 84, prompt 05 : caméra libre",
-                "Camera.FreeFlying Camera.FreeDistanceMeters Camera.FreeElevationDegrees Camera.FreePivot"),
             .. Pending("plan 84, prompt 04 : affichage dans le panneau de télémétrie",
                 "Wheels.SteerRadians Inputs.Steering01 Dynamics.EngineRpm Dynamics.Gear Dynamics.BackfireActive Dynamics.BrakeLightOn " +
                 "Dynamics.Motion.SpecificForce Dynamics.Motion.Velocity Dynamics.Motion.IsValid Tyres.PressureBar Tyres.BrakeDiscTemperatureC " +

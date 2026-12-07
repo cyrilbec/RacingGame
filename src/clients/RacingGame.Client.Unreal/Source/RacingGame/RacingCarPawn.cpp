@@ -919,6 +919,31 @@ void ARacingCarPawn::Present(const rg_frame_view& View, float Dt)
 	else if (!bCameraOverride) ApplyCamera(ToFVector(View.camera.pose.position), ToFQuat(View.camera.pose.rotation), View.camera.fov_degrees);
 	PresentMirrors(View);
 	PresentDashboard(View);
+	PresentFreeCamera(View.camera);
+}
+
+void ARacingCarPawn::PresentFreeCamera(const rg_camera_view& CameraView)
+{
+	bFreeActive = CameraView.free_active != 0;
+	bFreeFlying = CameraView.free_flying != 0;
+	FreeDistanceMeters = CameraView.free_distance_meters;
+	FreeElevationDegrees = CameraView.free_elevation_degrees;
+	FreePivot = ToFVector(CameraView.free_pivot);
+	// Souris capturée seulement pendant un glisser décidé par l'hôte ; rendue au relâchement et à la sortie.
+	const bool bDragging = HostSubsystem && HostSubsystem->IsFreeCameraDragging();
+	if (bDragging == bMouseCaptured) return;
+	bMouseCaptured = bDragging;
+	if (APlayerController* Pc = GetWorld() ? GetWorld()->GetFirstPlayerController() : nullptr) Pc->bShowMouseCursor = !bDragging;
+}
+
+void ARacingCarPawn::ToggleFreeCamera()
+{
+	if (HostSubsystem) HostSubsystem->SetFreeCameraOp(2);
+}
+
+void ARacingCarPawn::ResetFreeCamera()
+{
+	if (HostSubsystem) HostSubsystem->SetFreeCameraOp(5);
 }
 
 void ARacingCarPawn::PushHeadMotion(const rg_driver_motion_view& Driver)

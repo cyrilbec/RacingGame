@@ -27,6 +27,12 @@ public:
 	void NotifyKey(int32 KeyCode);
 	/** Souris : kind = RG_POINTER_*, x et y bruts (pixels ou crans) ; le sens est donné par l'hôte. */
 	void NotifyPointer(int32 Kind, float X, float Y);
+	/** Caméra libre : opération ponctuelle de l'hôte (FreeCameraOp, rg_host_set_free_camera) ; les entrées de vol viennent des touches notifiées. */
+	bool SetFreeCameraOp(int32 Op, float A = 0.f, float B = 0.f);
+	/** Vrai pendant un glisser de la caméra libre : souris à capturer (rg_host_free_camera_dragging). */
+	bool IsFreeCameraDragging() const;
+	/** Commande de rejeu (ReplayCommandKind : 0 pause, 1 plus vite, 2 moins vite, 3 vitesse d'indice Value, 4 redémarrer ; rg_host_replay_command). */
+	bool SendReplayCommand(int32 Kind, float Value = 0.f);
 	/** Action de l'hôte (HostAction : 1 = vue suivante...). Faux sans hôte ou sur erreur. */
 	bool SendAction(int32 Action);
 	/** Ancrages de caméra lus sur le modèle (rg_host_set_anchors). Faux sans hôte ou sur erreur (journalisé une fois). */

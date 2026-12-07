@@ -497,6 +497,22 @@ void URacingHostSubsystem::NotifyPointer(int32 Kind, float X, float Y)
 	if (Host && bStarted && Api.NotifyPointer) Api.NotifyPointer(Host, Kind, X, Y);
 }
 
+bool URacingHostSubsystem::SetFreeCameraOp(int32 Op, float A, float B)
+{
+	const float NoAxes[3] = {0.f, 0.f, 0.f};
+	return Host && bStarted && Api.SetFreeCamera && Api.SetFreeCamera(Host, 0, NoAxes, 0, 0, Op, A, B) >= 0;
+}
+
+bool URacingHostSubsystem::IsFreeCameraDragging() const
+{
+	return Host && bStarted && Api.FreeCameraDragging && Api.FreeCameraDragging(Host) == 1;
+}
+
+bool URacingHostSubsystem::SendReplayCommand(int32 Kind, float Value)
+{
+	return Host && bStarted && Api.ReplayCommand && Api.ReplayCommand(Host, Kind, Value) >= 0;
+}
+
 bool URacingHostSubsystem::SendAction(int32 Action)
 {
 	if (!Host || !Api.SendAction) return false;

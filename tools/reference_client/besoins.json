@@ -1387,6 +1387,19 @@
    "partie": "sec",
    "plan": null,
    "manque": null
+  },
+  {
+   "id": "telemetrie.panneau-visible",
+   "famille": "telemetrie",
+   "fonction": "afficher le panneau de télémétrie si et seulement si l'hôte le demande (touche de télémétrie)",
+   "source": "frame",
+   "lectures": [
+    "telemetry_panel_visible"
+   ],
+   "controle": "present",
+   "partie": "sec",
+   "plan": "84",
+   "manque": null
   }
  ],
  "ignores": [
