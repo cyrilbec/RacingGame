@@ -37,7 +37,7 @@ Objectif : remettre la branche de campagne au vert (suite headless, build Unreal
 - [Prompt 03 — Publication native et client de référence](prompt-03.md) — Fait — dépend de 01 — vague 1, parallélisable avec 02
 - [Prompt 04 — Architecture et frontière](prompt-04.md) — Fait — dépend de 02, 03
 - [Prompt 05 — Zéro octet par Tick](prompt-05.md) — Fait — dépend de 04 — exclusif machine (banc)
-- [Prompt 06 — Sessions factices multiples (rejeu, tour, choc, défaut, caméra)](prompt-06.md) — À faire — dépend de 05
+- [Prompt 06 — Sessions factices multiples (rejeu, tour, choc, défaut, caméra)](prompt-06.md) — Fait — dépend de 05
 - [Prompt 07 — Sessions factices (sec, pluie, aéro, divers), table supprimée](prompt-07.md) — À faire — dépend de 06
 - [Prompt 08 — Point vert](prompt-08.md) — À faire — dépend de 07
 - [Prompt 09 — Scénario « garde-fous » par builds négatifs (en échec)](prompt-09.md) — À faire — dépend de 08
