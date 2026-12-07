@@ -25,14 +25,14 @@ public sealed record GrassLayout(float ChunkMeters, float RadiusMeters, float Ma
     public float CoverMarginMeters { get; init; } = 0.1f;
 
     /// <summary>Points sondés autour d'une touffe pour le revêtement : centre puis +X, -X, +Y, -Y de <see cref="CoverMarginMeters"/> (jeu symétrique, indépendant du repère).</summary>
-    /// <summary>Clé <c>grass.style</c> de <c>materials_look.json</c> : 2 = nouvelle herbe et bordure de terre (carte des bas-côtés). Absente ou illisible : 0.</summary>
+    /// <summary>Clé <c>ground.style</c> de <c>materials_look.json</c> : <c>Varied</c> (2) = nouvelle herbe et bordure de terre (carte des bas-côtés). Absente ou illisible : 0.</summary>
     public static int ReadStyle(Content.IContentStore store, string stageId)
     {
         using System.Text.Json.JsonDocument? document = SceneJson.Open(store, stageId, SceneJson.LookFileName);
         try
         {
-            return document is not null && document.RootElement.TryGetProperty("grass", out System.Text.Json.JsonElement grass)
-                && grass.TryGetProperty("style", out System.Text.Json.JsonElement style) ? style.GetInt32() : 0;
+            return document is not null && document.RootElement.TryGetProperty("ground", out System.Text.Json.JsonElement ground)
+                && ground.TryGetProperty("style", out System.Text.Json.JsonElement style) && style.GetString() == "Varied" ? 2 : 0;
         }
         catch (Exception ex) when (ex is InvalidOperationException or FormatException)
         {

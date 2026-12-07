@@ -12,7 +12,7 @@
 
 #include "rg_frame_view.h"
 
-#define RG_API_VERSION 19
+#define RG_API_VERSION 20
 
 #define RG_EVENT_ACTION            0
 #define RG_EVENT_NOTICE            1
@@ -580,6 +580,7 @@ RG_API int32_t rg_host_set_simulated_button(rg_host* h, const char* fixture, int
 /* Description de scene (API 15), sans hote : ni rg_host_create, ni verrou du dossier utilisateur ; utilisable pendant qu'un jeu tourne.
    JSON UTF-8 sans BOM (version 1, contrat-natif-scene.md), memoire allouee par la DLL et liberee par rg_content_free. Echec : code
    de l'API, blob vide, message dans rg_last_error. */
+/* API 20 : l'objet look porte aussi le vocabulaire generique (materials, layers, ground, vegetation, water, nodes, emitters, lights). */
 RG_API int32_t rg_content_describe_stage(const char* content_dir, const char* stage_id, rg_blob* out);
 RG_API int32_t rg_content_describe_vehicle(const char* content_dir, const char* vehicle_id, rg_blob* out);
 RG_API void rg_content_free(rg_blob* blob);

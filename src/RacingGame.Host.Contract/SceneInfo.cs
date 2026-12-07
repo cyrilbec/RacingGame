@@ -77,7 +77,9 @@ public sealed record StageSceneInfo
     public IReadOnlyList<MultilayerMaterialInfo> MultilayerMaterials { get; init; } = [];
     public IReadOnlyList<RoadMaterialInfo> RoadMaterials { get; init; } = [];
     public IReadOnlyDictionary<string, string> SpeciesFoliage { get; init; } = new Dictionary<string, string>();
-    /// <summary>Rôles par nom des clés de <c>materials_look.json</c> (listes de noms de matériaux et de nœuds du GLB).</summary>
+    /// <summary>Aspect de la spéciale dans le vocabulaire générique (<c>materials_look.json</c> v2).</summary>
+    public StageLook Look { get; init; } = new();
+    /// <summary>Rôles par nom (listes de noms de matériaux et de nœuds du GLB), dérivés de <see cref="Look"/> sauf Road, SoilLook et HiddenNodes.</summary>
     public StageRolesInfo Roles { get; init; } = new();
     /// <summary>Valeurs de contenu de <c>materials_look.json</c> (bornes et défauts du client Godot d'avant le plan 74).</summary>
     public StageValuesInfo Values { get; init; } = new();

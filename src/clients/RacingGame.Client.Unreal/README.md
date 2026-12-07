@@ -1,6 +1,6 @@
 # RacingGame.Client.Unreal
 
-Client Unreal minimal, sans menu ni réglage (comme Godot ; les calculs de présentation viennent de l'hôte, API C version 19), lancé par le launcher ou en ligne de commande. Seuls les fichiers texte sont versionnés.
+Client Unreal minimal, sans menu ni réglage (comme Godot ; les calculs de présentation viennent de l'hôte, API C version 20), lancé par le launcher ou en ligne de commande. Seuls les fichiers texte sont versionnés.
 
 - Prérequis : Unreal Engine 5.5 ou plus récent (testé 5.8), Visual Studio avec « Développement de jeux en C++ » et le SDK .NET Framework 4.6+ (composant « .NET Framework 4.8 SDK »). Carte graphique compatible ray tracing, DirectX 12 ; plugin DLSS facultatif (seulement pour la génération d'images, `FrameGeneration`).
 - Moteur : `./tools/unreal/find-unreal.ps1` (ou `RACINGGAME_UNREAL`).

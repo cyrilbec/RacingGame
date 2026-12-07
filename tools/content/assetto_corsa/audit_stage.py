@@ -334,9 +334,9 @@ def check_visual(audit, directory, stage, route, ground, look):
 
     document = glb.document
     blended = sorted(m.get("name", "?") for m in document.get("materials", []) if m.get("alphaMode") == "BLEND")
-    decided = "opaque" in look
+    decided = any(entry.get("alphaMode") == "Opaque" for entry in look.get("materials", []))
     audit.check("C11", not blended or decided,
-                f"matériaux en transparence mélangée : {len(blended)}, clé opaque de materials_look.json "
+                f"matériaux en transparence mélangée : {len(blended)}, entrée alphaMode Opaque de materials_look.json "
                 f"{'présente' if decided else 'absente'}", len(blended), blended, level="AVERT")
 
 

@@ -51,7 +51,37 @@ internal sealed record ValuesJson(GrassValuesJson Grass, SoilOverrideJson[] Soil
     string? FamiliesMinQuality, TuningJson[] RoadLook, TuningJson[] Multilayer, SlabsJson? Slabs, FountainJetJson[] FountainJets, LightJson[] Lights,
     float? VegetationAlphaFloor);
 
-internal sealed record LookJson(float? Exposure, float? SsaoIntensity, float ContactShadows, int? ShadowAtlasHaut);
+/// <summary>Réglages d'image et, depuis l'API 20, vocabulaire générique de la spéciale (énumérations : noms du contrat).</summary>
+internal sealed record LookJson(float? Exposure, float? SsaoIntensity, float ContactShadows, int? ShadowAtlasHaut)
+{
+    public MaterialOverrideJson[] Materials { get; init; } = [];
+    public SurfaceLayerJson[] Layers { get; init; } = [];
+    public GroundLookJson? Ground { get; init; }
+    public VegetationLookJson? Vegetation { get; init; }
+    public WaterSurfaceJson[] Water { get; init; } = [];
+    public NodeBehaviorJson[] Nodes { get; init; } = [];
+    public EmitterJson[] Emitters { get; init; } = [];
+    public PunctualLightJson[] Lights { get; init; } = [];
+}
+
+internal sealed record MaterialOverrideJson(string[] Match, string? AlphaMode, float? AlphaCutoff, float? RoughnessFactor, float? SpecularFactor,
+    bool? DoubleSided, string? Shadows, bool? Anisotropic);
+
+internal sealed record SurfaceLayerJson(string Kind, string[] Match, string MinQuality, float? Strength, float? Tint, float[]? Cells,
+    float? AlbedoMax, float? JointSpacing, float? Top, float? Wear, float? Tile, float? Relief, float? Pebble, float? TintScale, float? Albedo,
+    float? Roughness);
+
+internal sealed record GroundLookJson(string Style, float Tint, float MaxLuma, float Backlight);
+
+internal sealed record VegetationLookJson(float? AlphaCutoffFloor);
+
+internal sealed record WaterSurfaceJson(string Kind, string[] Match);
+
+internal sealed record NodeBehaviorJson(string Kind, string[] Nodes, float? Amplitude, float? Frequency);
+
+internal sealed record EmitterJson(string Kind, float[] At, float Height, float[] Lean);
+
+internal sealed record PunctualLightJson(string Kind, float[] Position, float[] Color, float Range, float Energy, bool CastsShadows);
 
 internal sealed record UnderpassJson(float Station, float[] Center, float[] Forward, float Length, float Width, float Ceiling, float Skew, float Ambient);
 
@@ -105,7 +135,7 @@ internal static class SceneDescriptionJson
 
     public static byte[] Stage(StageSceneInfo s, Func<int, string> familyName) => JsonSerializer.SerializeToUtf8Bytes(new StageSceneJson(Version,
         s.SurfaceFamilies.ToDictionary(p => p.Key, p => familyName(p.Value)),
-        new LookJson(s.Exposure, s.SsaoIntensity, s.ContactShadows, s.ShadowAtlasHaut),
+        Look(s),
         [.. s.Underpasses.Select(u => new UnderpassJson(u.Station, V(u.CenterMeters), V(u.Forward), u.LengthMeters, u.WidthMeters, u.CeilingMeters,
             u.SkewMeters, u.Ambient))],
         new GrassJson(s.Grass.ChunkMeters, s.Grass.RadiusMeters, s.Grass.MarginMeters, s.Grass.ShadowMeters, s.Grass.FullDensityMeters,
@@ -128,6 +158,21 @@ internal static class SceneDescriptionJson
             SpeciesLooks = s.SpeciesLooks.ToDictionary(p => p.Key, p => new SpeciesLookJson(p.Value.Normal, p.Value.FixedCardNormals, p.Value.AlphaMipScale)),
         },
         SceneJsonContext.Default.StageSceneJson);
+
+    private static LookJson Look(StageSceneInfo s) => new(s.Exposure, s.SsaoIntensity, s.ContactShadows, s.ShadowAtlasHaut)
+    {
+        Materials = [.. s.Look.Materials.Select(m => new MaterialOverrideJson([.. m.Match], m.AlphaMode?.ToString(), m.AlphaCutoff,
+            m.RoughnessFactor, m.SpecularFactor, m.DoubleSided, m.Shadows?.ToString(), m.Anisotropic))],
+        Layers = [.. s.Look.Layers.Select(l => new SurfaceLayerJson(l.Kind.ToString(), [.. l.Match], l.MinQuality.ToString(), l.Strength, l.Tint,
+            l.Cells is { } c ? [c.X, c.Y] : null, l.AlbedoMax, l.JointSpacing, l.Top, l.Wear, l.Tile, l.Relief, l.Pebble, l.TintScale, l.Albedo,
+            l.Roughness))],
+        Ground = s.Look.Ground is { } g ? new GroundLookJson(g.Style.ToString(), g.Tint, g.MaxLuma, g.Backlight) : null,
+        Vegetation = s.Look.Vegetation is { } v ? new VegetationLookJson(v.AlphaCutoffFloor) : null,
+        Water = [.. s.Look.Water.Select(w => new WaterSurfaceJson(w.Kind.ToString(), [.. w.Match]))],
+        Nodes = [.. s.Look.Nodes.Select(n => new NodeBehaviorJson(n.Kind.ToString(), [.. n.Nodes], n.Amplitude, n.Frequency))],
+        Emitters = [.. s.Look.Emitters.Select(e => new EmitterJson(e.Kind.ToString(), V(e.At), e.Height, V(e.Lean)))],
+        Lights = [.. s.Look.Lights.Select(l => new PunctualLightJson(l.Kind.ToString(), V(l.Position), V(l.Color), l.Range, l.Energy, l.CastsShadows))],
+    };
 
     private static RolesJson Roles(StageRolesInfo r) => new([.. r.Opaque], [.. r.Road], [.. r.FullDetail], [.. r.SoilLook], [.. r.Matte],
         [.. r.Water.Select(w => new WaterJson(w.Material, w.Kind))], [.. r.Walls], [.. r.Posters], [.. r.Streaks], [.. r.UnderpassCasters],

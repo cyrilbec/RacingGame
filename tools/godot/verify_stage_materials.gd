@@ -140,7 +140,8 @@ func verify() -> void:
 		return
 	for stage in DirAccess.get_directories_at("res://stages"):
 		var look = JSON.parse_string(FileAccess.get_file_as_string("res://stages/%s/materials_look.json" % stage)) if FileAccess.file_exists("res://stages/%s/materials_look.json" % stage) else null
-		if typeof(look) != TYPE_DICTIONARY or not look.has("familiesMinQuality"):
+		# Familles actives dès Haut : calque de famille (coulures, murs) sous le préréglage Ultra.
+		if typeof(look) != TYPE_DICTIONARY or not look.get("layers", []).any(func(l) -> bool: return l.get("kind") in ["Streaks", "WallBlocks"] and l.get("minQuality", "Low") != "Ultra"):
 			continue
 		await close_session()
 		var error := Verify.start(root, {"session.stage": stage})
@@ -183,7 +184,7 @@ func verify() -> void:
 			if not declared.has(["tole", "toile", "crepi"][family - 4]) and family != 6:
 				continue
 			if int(counts.get(family, 0)) == 0 or glass == 0:
-				fail("%s : famille %d ou vitrage absents (familiesMinQuality)." % [stage, family])
+				fail("%s : famille %d ou vitrage absents (familles des Haut)." % [stage, family])
 				return
 		if stage == "sebring" and paint == 0:
 			fail("sebring : materiaux vehicule non releves (famille vehicule).")

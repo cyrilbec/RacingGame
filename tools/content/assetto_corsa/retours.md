@@ -41,7 +41,7 @@ Règle d'ajout : un défaut déjà listé se complète, il ne se duplique pas. U
 | --- | --- | --- | --- |
 | R30 | Herbe, vibreurs ou stands invisibles | Le mod n'a ce sol qu'en maillage physique : `visualKeepPhysical`, ancré sur les clés voulues. Daytona : `1ROAD`, `1GRASS`, `1KERB`, `1OUT`, `1SAND`, `1PITLANE` | C10 |
 | R31 | Route doublée après R30 | Un regex large garde `ROAD_PATCH_WET` ou un calque : compter les maillages gardés dans `import.log` | Œil |
-| R32 | Véhicules, grues, logos au sol à moitié transparents | Shader `ksPerPixelReflection` sans mélange alpha importé à alpha 0,5 : clé `opaque` de `materials_look.json`. Les vitres et les bords de piste restent transparents | C11, Œil |
+| R32 | Véhicules, grues, logos au sol à moitié transparents | Shader `ksPerPixelReflection` sans mélange alpha importé à alpha 0,5 : entrée `materials` (`match`, `alphaMode` `Opaque`) de `materials_look.json`. Les vitres et les bords de piste restent transparents | C11, Œil |
 | R33 | Traces de pneus noires ou maillages visuels en double | Clé `hiddenNodes` de `materials_look.json` (Daytona : `^SKIDS-`) | Œil |
 | R34 | Couche de gomme flottant 40 cm au-dessus de l'asphalte | Matériau `tyres_add2` : abaissé par le client. Tout autre calque flottant se traite de même | Œil, Essai |
 | R35 | Dégagements secs sous la pluie | La carte d'eau couvre ±12 m ; au-delà, film humide du client. Vérifier aussi les calques et l'herbe multicouche À Road Atlanta, une dalle en béton sur la trajectoire (`RATL_CONC_PITS`) restait sèche : la cuisson ne classe pas `road` un matériau dont la plupart des sommets sont hors de la route ; clé `road` de `materials_look.json` | Œil (planche mouillée) : comparer la luminance sec et mouillé à celle de la route voisine |

@@ -8,9 +8,8 @@ namespace RacingGame.Frontend.Scene;
 public readonly record struct WaterMaterial(string Material, string Kind);
 
 /// <summary>
-/// Rôles par nom des clés de <c>materials_look.json</c> : les expressions sont appliquées ici, une fois, aux noms de matériaux et de nœuds du GLB
-/// de la spéciale (mêmes expressions et mêmes options que le client Godot avant ce plan). Les clients ne reçoivent que des listes de noms.
-/// Clé absente, vide ou expression invalide : liste vide (aucun effet).
+/// Rôles par nom de la spéciale, en listes de noms du GLB. <c>road</c>, <c>soil.match</c> et <c>hiddenNodes</c> viennent de
+/// <c>materials_look.json</c> ; les autres sont dérivés du vocabulaire générique (<see cref="StageVocabulary"/>).
 /// </summary>
 public sealed record StageRoles
 {
@@ -29,29 +28,43 @@ public sealed record StageRoles
     public IReadOnlyList<string> HiddenNodes { get; init; } = [];
     public IReadOnlyList<string> FlagNodes { get; init; } = [];
 
-    private static readonly HashSet<string> WaterKinds = ["sea", "pool", "fountain"];
-
-    internal static StageRoles Read(IContentStore store, string stageId, GlbInfo glb)
+    internal static StageRoles Read(IContentStore store, string stageId, GlbInfo glb, StageVocabulary vocabulary)
     {
         using JsonDocument? look = SceneJson.Open(store, stageId, SceneJson.LookFileName);
         if (look is null || look.RootElement.ValueKind != JsonValueKind.Object) return Empty;
         JsonElement root = look.RootElement;
         string[] materials = [.. glb.MaterialNames().Distinct()];
         string[] nodes = [.. glb.MeshNodeNames()];
+
+        // Noms du GLB, dans son ordre, retenus par au moins une entrée.
+        static string[] Among(string[] names, IEnumerable<IReadOnlyList<string>> matches)
+        {
+            HashSet<string> kept = [.. matches.SelectMany(m => m)];
+            return [.. names.Where(kept.Contains)];
+        }
+        string[] Where(Func<LookMaterial, bool> test) => Among(materials, vocabulary.Materials.Where(test).Select(m => m.Match));
+        string[] Layer(string kind) => Among(materials, vocabulary.Layers.Where(l => l.Kind == kind).Select(l => l.Match));
+        string[] Behavior(string[] names, string kind) => Among(names, vocabulary.Nodes.Where(n => n.Kind == kind).Select(n => n.Nodes));
+
+        List<WaterMaterial> water = [];
+        foreach (string name in materials)
+            if (vocabulary.Water.FirstOrDefault(w => w.Match.Contains(name)) is { } entry)
+                water.Add(new WaterMaterial(name, entry.Kind.ToLowerInvariant()));
+
         return new StageRoles
         {
-            Opaque = Select(Text(root, "opaque"), materials),
+            Opaque = Where(m => m.AlphaMode == "Opaque"),
             Road = Select(Text(root, "road"), materials),
-            FullDetail = Select(Text(root, "fullDetail"), materials),
+            FullDetail = Behavior(materials, "KeepFullDetail"),
             SoilLook = Select(Text(root, "soil", "match"), materials),
-            Matte = Select(Text(root, "grass", "matte"), materials),
-            Water = ReadWater(root, materials),
-            Walls = Select(Text(root, "walls", "match"), materials),
-            Posters = Select(Text(root, "walls", "posters"), materials),
-            Streaks = Select(Text(root, "streaks", "match"), materials),
-            UnderpassCasters = Select(Text(root, "underpassCasters"), materials),
+            Matte = Where(m => m.RoughnessFactor == 1f && m.SpecularFactor == 0f),
+            Water = water,
+            Walls = Layer("WallBlocks"),
+            Posters = Where(m => m.Anisotropic == true),
+            Streaks = Layer("Streaks"),
+            UnderpassCasters = Where(m => m.Shadows == "TwoSided"),
             HiddenNodes = Select(Text(root, "hiddenNodes"), nodes),
-            FlagNodes = Select(Text(root, "flagNodes"), nodes),
+            FlagNodes = Behavior(nodes, "WindSway"),
         };
     }
 
@@ -73,35 +86,6 @@ public sealed record StageRoles
             return [.. names.Where(n => match.IsMatch(n))];
         }
         catch (ArgumentException)
-        {
-            return [];
-        }
-    }
-
-    /// <summary>Entrées <c>{match, kind}</c> : un nom reçoit le genre de la première entrée qui le retient ; une entrée illisible annule toute la clé.</summary>
-    private static WaterMaterial[] ReadWater(JsonElement root, string[] materials)
-    {
-        if (!root.TryGetProperty("water", out JsonElement entries) || entries.ValueKind != JsonValueKind.Array) return [];
-        try
-        {
-            List<(Regex Match, string Kind)> rules = [];
-            foreach (JsonElement entry in entries.EnumerateArray())
-            {
-                string kind = entry.GetProperty("kind").GetString() ?? "";
-                if (!WaterKinds.Contains(kind)) return [];
-                rules.Add((new Regex(entry.GetProperty("match").GetString()!, RegexOptions.CultureInvariant), kind));
-            }
-            List<WaterMaterial> result = [];
-            foreach (string name in materials)
-                foreach ((Regex match, string kind) in rules)
-                    if (match.IsMatch(name))
-                    {
-                        result.Add(new WaterMaterial(name, kind));
-                        break;
-                    }
-            return [.. result];
-        }
-        catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or KeyNotFoundException)
         {
             return [];
         }

@@ -1,20 +1,26 @@
 {
-  "version": 1,
-  "familiesMinQuality": "Haut",
-  "flagNodes": "(?i)flags_waving",
+  "version": 2,
   "families": [
-    { "family": "pneus", "match": "(?i)^SEBRING_(TYREBARRIERFRONT|TYRESTACKS)_" },
-    { "family": "metal", "match": "(?i)^SEBRING_ARMCO(POSTS)?_" },
-    { "family": "beton", "match": "(?i)^(SEBRING_(CONCBARRIERS(_ADVERTS)?_|BRIDGE_GRATEBLUE)|CONCBARRENDS$)" },
-    { "family": "grillage", "match": "(?i)^(SEBRING_5WIREFENCE_|SEBRING_OUTERFENCE_LOW_|SEBRING_METALBARS_)" },
-    { "family": "vitrage", "match": "(?i)^(SEBRINGWINDOWS_REFLEC_|SEBRING_TRANSGLASS_|SEBRING_HOTELWINDOWS_)" },
-    { "family": "vehicule", "match": "(?i)^(CARS_1|PICKUPTRUCK_1|RV_VANS_1|TRAILER_VAN1|TRUCK_TRAILERBACK_1|WHEELS_1|GOLFKART_1)$" },
-    { "family": "toile", "match": "(?i)^(PITTENTS_|RACEDAY_TENTS|MARQUEE_TENTS|TRUCK_TENTSSIDE_)" },
-    { "family": "tole", "match": "(?i)^SEBRING_(OUTBUILDING_BLUECORRU_|OUTBUILDINGS_BLUE_|OUTBUILDINGBLUE_VAR_|OUTBUILDINGS_BAIGEGREEN_|OUTBUILDINGSBLACK_|OUTBUILDINGVAR_|OUTBUILDINGS_(1|OPT)$|GASOMETERS_)" },
-    { "family": "crepi", "match": "(?i)^SEBRING_(PITBUILDING_MAIN_|HOTELWALL_|TOWER_|MARSHALLHUT_|OUTBUILDINGS_MISC_|GRAVELYBRIDGE_)" }
+    {"family": "pneus", "match": "(?i)^SEBRING_(TYREBARRIERFRONT|TYRESTACKS)_"},
+    {"family": "metal", "match": "(?i)^SEBRING_ARMCO(POSTS)?_"},
+    {"family": "beton", "match": "(?i)^(SEBRING_(CONCBARRIERS(_ADVERTS)?_|BRIDGE_GRATEBLUE)|CONCBARRENDS$)"},
+    {"family": "grillage", "match": "(?i)^(SEBRING_5WIREFENCE_|SEBRING_OUTERFENCE_LOW_|SEBRING_METALBARS_)"},
+    {"family": "vitrage", "match": "(?i)^(SEBRINGWINDOWS_REFLEC_|SEBRING_TRANSGLASS_|SEBRING_HOTELWINDOWS_)"},
+    {"family": "vehicule", "match": "(?i)^(CARS_1|PICKUPTRUCK_1|RV_VANS_1|TRAILER_VAN1|TRUCK_TRAILERBACK_1|WHEELS_1|GOLFKART_1)$"},
+    {"family": "toile", "match": "(?i)^(PITTENTS_|RACEDAY_TENTS|MARQUEE_TENTS|TRUCK_TENTSSIDE_)"},
+    {"family": "tole", "match": "(?i)^SEBRING_(OUTBUILDING_BLUECORRU_|OUTBUILDINGS_BLUE_|OUTBUILDINGBLUE_VAR_|OUTBUILDINGS_BAIGEGREEN_|OUTBUILDINGSBLACK_|OUTBUILDINGVAR_|OUTBUILDINGS_(1|OPT)$|GASOMETERS_)"},
+    {"family": "crepi", "match": "(?i)^SEBRING_(PITBUILDING_MAIN_|HOTELWALL_|TOWER_|MARSHALLHUT_|OUTBUILDINGS_MISC_|GRAVELYBRIDGE_)"}
   ],
-  "streaks": { "strength": 0.3, "match": "(?i)^(SEBRING_(CONCBARRIERS(_ADVERTS)?_|PITBUILDING_MAIN_)|CONCBARRENDS$)" },
-  "grass": { "style": 2, "tint": 0.3 },
-  "look": { "exposure": 0.95, "ssaoIntensity": 1.2, "contactShadows": 0.6 },
-  "slabs": { "tint": 0.08, "cells": { "ac_ml_7": [4, 8], "ac_ml_11": [6, 3], "ac_ml_19": [6, 3], "ac_ml_28": [4, 8] } }
+  "look": {"exposure": 0.95, "ssaoIntensity": 1.2, "contactShadows": 0.6},
+  "layers": [
+    {"kind": "Streaks", "match": "(?i)^(SEBRING_(CONCBARRIERS(_ADVERTS)?_|PITBUILDING_MAIN_)|CONCBARRENDS$)", "minQuality": "High", "strength": 0.3},
+    {"kind": "SlabTint", "match": ["ac_ml_7"], "tint": 0.08, "cells": [4, 8]},
+    {"kind": "SlabTint", "match": ["ac_ml_11"], "tint": 0.08, "cells": [6, 3]},
+    {"kind": "SlabTint", "match": ["ac_ml_19"], "tint": 0.08, "cells": [6, 3]},
+    {"kind": "SlabTint", "match": ["ac_ml_28"], "tint": 0.08, "cells": [4, 8]}
+  ],
+  "ground": {"style": "Varied", "tint": 0.3},
+  "nodes": [
+    {"kind": "WindSway", "nodes": "(?i)flags_waving"}
+  ]
 }

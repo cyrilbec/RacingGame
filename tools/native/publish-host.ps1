@@ -1,4 +1,4 @@
-# Publie la racine de composition RacingGame.Composition.Native (adaptateur RacingGame.Host.Native, 56 exports rg_*, API 19) en NativeAOT
+# Publie la racine de composition RacingGame.Composition.Native (adaptateur RacingGame.Host.Native, 56 exports rg_*, API 20) en NativeAOT
 # dans artifacts/native/bin ; la DLL garde le nom RacingGame.Host.Native.dll (chemin attendu par les clients et le banc).
 # Lancer depuis la racine du depot. Code 0 seulement si la publication et le controle des exports passent.
 $ErrorActionPreference = 'Stop'

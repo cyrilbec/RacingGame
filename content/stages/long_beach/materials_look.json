@@ -1,6 +1,5 @@
 {
-  "version": 1,
-  "familiesMinQuality": "Haut",
+  "version": 2,
   "families": [
     {"family": "pneus", "match": "^TIRES[.][0-9]+$"},
     {"family": "metal", "match": "^(Rail_TERR_LB_007|Rail01_TERR_LB_006|ID15_Rail_TERR_LB_007|Metal_metal_galvanized_002_diff|Metal_girders|Metal_piping|Metal_superstructure_white(_B)?|Metal_toprails_blue(_B)?|RCEDAY_ShortRail_001|RCEDAY_Tent_W_001_Tent_C_Poles|RCEDAY_LightGen_001_Aluminum|pole)$"},
@@ -15,14 +14,7 @@
     {"family": "beton", "match": "^(concrete5|floor|bridge_new_deck_[AB]|BridgeB1_Top|Bottom_Floor)$"},
     {"family": "vehicule", "match": "(?i)^(VEH_Semi_001_.+|VEH_SemiTent_Only_001_Trailer|VEH_RV_A_001_body|VEH_RV_Awning_A_Mirrored_001_paint|VEH_(Flatbed|Trailer|NA_Ambulance_A|News_A|BMW_135iCoupe_09|CHE_Express2500Cargo_05)_001_paint|car_?paint(_veh_.+)?|paint_veh_.+)$"}
   ],
-  "flagNodes": "(?i)^flag(-(red|blue|white|green|black|yellow)|-[12])([._]\\d+)?$",
-  "opaque": "^(MaiTaiFront|AmericanFront|MotegiFront|PatronFront|TamiyaFront|AAAFront|Forza_Big|FirestoneFront|FirestoneFront\\.003|GEHLFront|KingTacoFront|ToyotaFront|front_Tecate|KingTaco|front_Firestone|front_Toyota|Firestone|Forza_sIGN|tamiya|Kingface|motorracing|GEHL_front|SIGN_LB_Barriers_BToyota_front_Toyota|tecate|toyota|TecateFront\\.008|SIGN_LB_Barriers_base_KingTaco_sign_lb_barriers_king_taco_diff)$",
-  "walls": {"match": "^(BARR_variaton[1-5]|clean)$", "posters": "^BARR_(Plastic|PlasticLong|LB_Black)", "albedoMax": 0.46, "jointSpacing": 3.0, "top": 1.05, "wear": 1.0},
-  "streaks": {"strength": 0.22, "match": "^(BARR_variaton[1-5]|clean|Concrete_wall)$"},
   "look": {"exposure": 0.95, "shadowAtlasHaut": 4096},
-  "grass": {"style": 2, "tint": 0.3},
-  "fullDetail": "^(ROAD_Longbeach__flower|HedgeTopper)$",
-  "vegetation": {"alphaFloor": 0.25, "haut": {"lodMeters": [25, 70, 180], "shadowLod": 1}},
   "multilayer": {
     "ac_ml_1": {"layerTile": [3.0, 3.0, 3.0, 3.0], "detailStrength": 1.6},
     "ac_ml_5": {"replaceBase": true},
@@ -37,22 +29,6 @@
     "ac_ml_40": {"layerTile": [5.0, 5.0, 5.0, 5.0], "detailStrength": 1.6},
     "ac_ml_41": {"detailStrength": 1.3}
   },
-  "water": [
-    {"match": "^water_ocean$", "kind": "sea"},
-    {"match": "^ROAD_Longbeach__Fountain_water$", "kind": "fountain"}
-  ],
-  "fountainJets": [
-    {"at": [85.36, 2.08, 497.33], "height": 4.5},
-    {"at": [88.86, 1.55, 497.33], "height": 2.0, "lean": [-2.2, 0.0]},
-    {"at": [87.83, 1.55, 499.8], "height": 2.0, "lean": [-1.56, -1.56]},
-    {"at": [85.36, 1.55, 500.83], "height": 2.0, "lean": [0.0, -2.2]},
-    {"at": [82.89, 1.55, 499.8], "height": 2.0, "lean": [1.56, -1.56]},
-    {"at": [81.86, 1.55, 497.33], "height": 2.0, "lean": [2.2, 0.0]},
-    {"at": [82.89, 1.55, 494.86], "height": 2.0, "lean": [1.56, 1.56]},
-    {"at": [85.36, 1.55, 493.83], "height": 2.0, "lean": [0.0, 2.2]},
-    {"at": [87.83, 1.55, 494.86], "height": 2.0, "lean": [-1.56, 1.56]}
-  ],
-  "underpassCasters": "^(concrete5|floor|bridge_new_deck_[AB]|BridgeB1_Top|Bottom_Floor(_bldg_bridgea3_bottom_floor_diff)?|BridgeA[23]_Top_Floor|SecB_BridgeB1_decord|BldgU3a_wall03|wall[1-4]_bldg_lb_seca_bldgbridgea1_0[1-4]_diff)$",
   "underpasses": [
     {"station": 467, "center": [148.48, -1.21, 91.31], "forward": [-0.4361, 0.8999], "length": 11, "width": 26, "ceiling": 6.5, "skew": -0.5, "ambient": 0.45},
     {"station": 856, "center": [70.92, -0.25, 432.18], "forward": [0.3634, 0.9316], "length": 3, "width": 26, "ceiling": 5.4},
@@ -66,26 +42,59 @@
     {"station": 2932, "center": [23.51, 0.13, -532.59], "forward": [0.59, 0.8074], "length": 3, "width": 26, "ceiling": 5.4},
     {"station": 3093, "center": [117.21, 0.23, -401.67], "forward": [0.5731, 0.8195], "length": 4.5, "width": 26, "ceiling": 5.2}
   ],
+  "materials": [
+    {"match": "^(MaiTaiFront|AmericanFront|MotegiFront|PatronFront|TamiyaFront|AAAFront|Forza_Big|FirestoneFront|FirestoneFront\\.003|GEHLFront|KingTacoFront|ToyotaFront|front_Tecate|KingTaco|front_Firestone|front_Toyota|Firestone|Forza_sIGN|tamiya|Kingface|motorracing|GEHL_front|SIGN_LB_Barriers_BToyota_front_Toyota|tecate|toyota|TecateFront\\.008|SIGN_LB_Barriers_base_KingTaco_sign_lb_barriers_king_taco_diff)$", "alphaMode": "Opaque"},
+    {"match": "^BARR_(Plastic|PlasticLong|LB_Black)", "anisotropic": true},
+    {"match": "^(concrete5|floor|bridge_new_deck_[AB]|BridgeB1_Top|Bottom_Floor(_bldg_bridgea3_bottom_floor_diff)?|BridgeA[23]_Top_Floor|SecB_BridgeB1_decord|BldgU3a_wall03|wall[1-4]_bldg_lb_seca_bldgbridgea1_0[1-4]_diff)$", "shadows": "TwoSided"}
+  ],
+  "layers": [
+    {"kind": "Streaks", "match": "^(BARR_variaton[1-5]|clean|Concrete_wall)$", "minQuality": "High", "strength": 0.22},
+    {"kind": "WallBlocks", "match": "^(BARR_variaton[1-5]|clean)$", "minQuality": "High", "albedoMax": 0.46, "jointSpacing": 3.0, "top": 1.05, "wear": 1.0}
+  ],
+  "ground": {"style": "Varied", "tint": 0.3},
+  "vegetation": {
+    "alphaCutoffFloor": 0.25,
+    "haut": {"lodMeters": [25, 70, 180], "shadowLod": 1}
+  },
+  "water": [
+    {"kind": "Sea", "match": "^water_ocean$"},
+    {"kind": "Fountain", "match": "^ROAD_Longbeach__Fountain_water$"}
+  ],
+  "nodes": [
+    {"kind": "WindSway", "nodes": "(?i)^flag(-(red|blue|white|green|black|yellow)|-[12])([._]\\d+)?$"},
+    {"kind": "KeepFullDetail", "nodes": "^(ROAD_Longbeach__flower|HedgeTopper)$"}
+  ],
+  "emitters": [
+    {"kind": "WaterJet", "at": [85.36, 2.08, 497.33], "height": 4.5},
+    {"kind": "WaterJet", "at": [88.86, 1.55, 497.33], "height": 2.0, "lean": [-2.2, 0.0]},
+    {"kind": "WaterJet", "at": [87.83, 1.55, 499.8], "height": 2.0, "lean": [-1.56, -1.56]},
+    {"kind": "WaterJet", "at": [85.36, 1.55, 500.83], "height": 2.0, "lean": [0.0, -2.2]},
+    {"kind": "WaterJet", "at": [82.89, 1.55, 499.8], "height": 2.0, "lean": [1.56, -1.56]},
+    {"kind": "WaterJet", "at": [81.86, 1.55, 497.33], "height": 2.0, "lean": [2.2, 0.0]},
+    {"kind": "WaterJet", "at": [82.89, 1.55, 494.86], "height": 2.0, "lean": [1.56, 1.56]},
+    {"kind": "WaterJet", "at": [85.36, 1.55, 493.83], "height": 2.0, "lean": [0.0, 2.2]},
+    {"kind": "WaterJet", "at": [87.83, 1.55, 494.86], "height": 2.0, "lean": [-1.56, 1.56]}
+  ],
   "lights": [
-    {"position": [141.78, 5.16, 91.39], "color": [1.0, 0.86, 0.66], "range": 10.5, "energy": 1.6},
-    {"position": [155.19, 5.16, 91.22], "color": [1.0, 0.86, 0.66], "range": 10.5, "energy": 1.6},
-    {"position": [-24.13, 4.48, 387.53], "color": [1.0, 0.86, 0.66], "range": 9.1, "energy": 1.6},
-    {"position": [-34.19, 4.95, 380.99], "color": [1.0, 0.86, 0.66], "range": 9.6, "energy": 1.6},
-    {"position": [-223.05, 5.02, 93.97], "color": [1.0, 0.86, 0.66], "range": 11.1, "energy": 1.6},
-    {"position": [-235.05, 4.72, 93.97], "color": [1.0, 0.86, 0.66], "range": 10.8, "energy": 1.6},
-    {"position": [-223.01, 5.02, 88.04], "color": [1.0, 0.86, 0.66], "range": 11.2, "energy": 1.6},
-    {"position": [-235.01, 4.72, 87.9], "color": [1.0, 0.86, 0.66], "range": 10.9, "energy": 1.6},
-    {"position": [-221.47, 1.97, -83.94], "color": [1.0, 0.86, 0.66], "range": 8.3, "energy": 1.6},
-    {"position": [-233.47, 1.97, -84.1], "color": [1.0, 0.86, 0.66], "range": 8.3, "energy": 1.6},
-    {"position": [-221.19, 4.95, -103.93], "color": [1.0, 0.86, 0.66], "range": 11.2, "energy": 1.6},
-    {"position": [-233.19, 4.95, -104.11], "color": [1.0, 0.86, 0.66], "range": 11.2, "energy": 1.6},
-    {"position": [-221.02, 4.52, -114.92], "color": [1.0, 0.86, 0.66], "range": 10.7, "energy": 1.6},
-    {"position": [-233.02, 4.52, -115.12], "color": [1.0, 0.86, 0.66], "range": 10.7, "energy": 1.6},
-    {"position": [-220.83, 4.52, -125.91], "color": [1.0, 0.86, 0.66], "range": 10.7, "energy": 1.6},
-    {"position": [-232.83, 4.52, -126.12], "color": [1.0, 0.86, 0.66], "range": 10.7, "energy": 1.6},
-    {"position": [-220.63, 4.95, -136.9], "color": [1.0, 0.86, 0.66], "range": 11.1, "energy": 1.6},
-    {"position": [-232.62, 4.95, -137.12], "color": [1.0, 0.86, 0.66], "range": 11.1, "energy": 1.6},
-    {"position": [-220.27, 1.97, -156.91], "color": [1.0, 0.86, 0.66], "range": 8.2, "energy": 1.6},
-    {"position": [-232.26, 1.97, -157.12], "color": [1.0, 0.86, 0.66], "range": 8.2, "energy": 1.6}
+    {"kind": "Point", "position": [141.78, 5.16, 91.39], "color": [1.0, 0.86, 0.66], "range": 10.5, "energy": 1.6},
+    {"kind": "Point", "position": [155.19, 5.16, 91.22], "color": [1.0, 0.86, 0.66], "range": 10.5, "energy": 1.6},
+    {"kind": "Point", "position": [-24.13, 4.48, 387.53], "color": [1.0, 0.86, 0.66], "range": 9.1, "energy": 1.6},
+    {"kind": "Point", "position": [-34.19, 4.95, 380.99], "color": [1.0, 0.86, 0.66], "range": 9.6, "energy": 1.6},
+    {"kind": "Point", "position": [-223.05, 5.02, 93.97], "color": [1.0, 0.86, 0.66], "range": 11.1, "energy": 1.6},
+    {"kind": "Point", "position": [-235.05, 4.72, 93.97], "color": [1.0, 0.86, 0.66], "range": 10.8, "energy": 1.6},
+    {"kind": "Point", "position": [-223.01, 5.02, 88.04], "color": [1.0, 0.86, 0.66], "range": 11.2, "energy": 1.6},
+    {"kind": "Point", "position": [-235.01, 4.72, 87.9], "color": [1.0, 0.86, 0.66], "range": 10.9, "energy": 1.6},
+    {"kind": "Point", "position": [-221.47, 1.97, -83.94], "color": [1.0, 0.86, 0.66], "range": 8.3, "energy": 1.6},
+    {"kind": "Point", "position": [-233.47, 1.97, -84.1], "color": [1.0, 0.86, 0.66], "range": 8.3, "energy": 1.6},
+    {"kind": "Point", "position": [-221.19, 4.95, -103.93], "color": [1.0, 0.86, 0.66], "range": 11.2, "energy": 1.6},
+    {"kind": "Point", "position": [-233.19, 4.95, -104.11], "color": [1.0, 0.86, 0.66], "range": 11.2, "energy": 1.6},
+    {"kind": "Point", "position": [-221.02, 4.52, -114.92], "color": [1.0, 0.86, 0.66], "range": 10.7, "energy": 1.6},
+    {"kind": "Point", "position": [-233.02, 4.52, -115.12], "color": [1.0, 0.86, 0.66], "range": 10.7, "energy": 1.6},
+    {"kind": "Point", "position": [-220.83, 4.52, -125.91], "color": [1.0, 0.86, 0.66], "range": 10.7, "energy": 1.6},
+    {"kind": "Point", "position": [-232.83, 4.52, -126.12], "color": [1.0, 0.86, 0.66], "range": 10.7, "energy": 1.6},
+    {"kind": "Point", "position": [-220.63, 4.95, -136.9], "color": [1.0, 0.86, 0.66], "range": 11.1, "energy": 1.6},
+    {"kind": "Point", "position": [-232.62, 4.95, -137.12], "color": [1.0, 0.86, 0.66], "range": 11.1, "energy": 1.6},
+    {"kind": "Point", "position": [-220.27, 1.97, -156.91], "color": [1.0, 0.86, 0.66], "range": 8.2, "energy": 1.6},
+    {"kind": "Point", "position": [-232.26, 1.97, -157.12], "color": [1.0, 0.86, 0.66], "range": 8.2, "energy": 1.6}
   ]
 }

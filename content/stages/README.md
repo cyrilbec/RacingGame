@@ -23,7 +23,7 @@ Les noms ci-dessous sont ceux des packages fournis. Le manifeste référence par
 | `rubber.bin`, `water.bin` | Cartes de gomme (RRB1) et de drainage (RWB1), référencées par `rubber.map` et `water.map`. Voir [Gomme optionnelle](#gomme-optionnelle) et [Eau et drainage optionnels](#eau-et-drainage-optionnels). |
 | `far_height.bin` | Champ de hauteur des ombres lointaines, cuit par `tools/godot/bake-far-height.ps1`. Voir [Ombres lointaines](../../src/clients/RacingGame.Client.Godot/Track/README.md#ombres-lointaines). |
 | `road_materials.json` | Matériaux de route (`road`) et de vibreur (`kerb`) du GLB, avec leurs `TEXCOORD_1` cuits par [bake_road_uv.py](../../tools/content/road_uv/bake_road_uv.py). Lu par `StageMaterials.ApplyRoad`. Voir [État de route dans les matériaux](../../src/clients/RacingGame.Client.Godot/Track/README.md#état-de-route-dans-les-matériaux). |
-| `materials_look.json` | Écrit à la main : classe les matériaux opaques en familles (béton, métal, pneus) par regex ; clés facultatives `fullDetail` (matériaux dont les maillages ignorent les niveaux de détail automatiques jusqu'à 200 m), `opaque`, `hiddenNodes`, `road` et `flagNodes` (drapeaux du GLB à animer), `look` (`exposure`, `ssaoIntensity`, `contactShadows` : réglages d'environnement propres au circuit, `StageLook.cs`) et `grass.tint` (0 à 0,5 : variation de teinte de l'herbe, Sebring 0,3) et `grass.names` (regex de matériaux d'herbe dont le nom ne contient pas « grass » ; Imola `green.001`). Imola reprend `grass`, `soil`, `roadLook` et les familles de Road Atlanta (plan 66) et ajoute `fullDetail`, `walls.posters`, `underpasses` et `underpassCasters`. Road Atlanta ajoute `grass` (`style`, `tint`, `maxLuma`, `backlight`, `matte`), `soil` (`match`, `overrides` par matériau : `tile`, `relief`, `pebble`, `tintScale`), `roadLook` (par matériau de route : `albedo`, `roughness`) et les familles `grillage`, `crepi`, `vehicule`, `vitrage`, `toile`. Long Beach ajoute `familiesMinQuality`, `walls`, `streaks`, `multilayer`, `vegetation.alphaFloor`, `vegetation.haut`, `look.shadowAtlasHaut`, `water`, `fountainJets`, `underpasses`, `lights` et `underpassCasters` ([clés de circuit en ville](../../src/clients/RacingGame.Client.Godot/Track/README.md#clés-de-circuit-en-ville-long-beach)). Voir [Familles de matériaux et feuillage](../../src/clients/RacingGame.Client.Godot/Track/README.md#familles-de-matériaux-et-feuillage). |
+| `materials_look.json` | Écrit à la main, `"version": 2` : familles de matériaux par regex et aspect dans le vocabulaire générique. Voir [materials_look.json](#materials_lookjson-version-2). |
 | `materials.json`, `materials/` | Paramètres et textures des sols multicouches d’un circuit Assetto Corsa. Voir [Shaders Assetto Corsa](#shaders-assetto-corsa-sols-multicouches). |
 | `vegetation.json` | Arbres 3D qui remplacent des cartes d’arbres. Voir [Arbres 3D](#arbres-3d). |
 | `slabs.json` | Relevé des joints de dalles béton (facultatif, Sebring : 625 joints sur 4 matériaux). Lu par la physique (`SlabJointField`, `RacingGame.Physics`) ; écrit par `build_slabs.py`. |
@@ -139,6 +139,28 @@ Commande (depuis la racine du dépôt ; options dans la recette [road_atlanta.js
 Exclusions : deux fichiers de commissaires du mod, absents du package. Cinq clés de surface sont confirmées par la recette.
 
 Finition graphique (plan 62, [lots et outils](../../tools/content/trackside/README.md)) : `kerbs.json` porte 16 bandes de vibreurs à dents sur `RATL_KERB` (928 m, stations 86 à 3931 ; `RATL_KERB2` exclu) ; `ribbons.json` et `tools/content/trackside/dressing/road_atlanta_patches.json` portent 56 réparations et 70 taches, avec la clé `roadLook` (`materials_look.json`) ; `dressing.json` place 28 093 pneus instanciés (`objects.tyreMaxCell` [0,30 ; 0,95]), 2 803 buissons (4 479 arbres au total, 222 conifères en `slash_pine`), 1 691 instances de public, camping, paddock et mobilier, et la fenêtre de sol `groundWindow` par zone ; `tools/content/trackside/dressing/road_atlanta_horizon.json` porte la clé `rural` lue par `place_undergrowth.py` (anneau de sous-bois hors ville). Les grillages `RATL_FENCE` et `RATL_FENCE2` sont en famille `grillage`. Les GLB de végétation `slash_pine`, `scrub` et `saw_palmetto` sont générés hors git. Défauts non traités : mouchetis et palmiers sombres, `support_objects` (tentes) classé en toile à trancher. Les dents au volant restent à valider en jeu.
+
+## materials_look.json (version 2)
+
+Lu par l'hôte seul ; une autre version est refusée (conversion : `python -I tools/content/migrate_materials_look.py [fichier]`). Toutes les clés hors `version` sont facultatives. Les rubriques par circuit ci-dessus gardent les noms de la version 1 : la dernière colonne donne la correspondance.
+
+`match` et `nodes` : une expression appliquée aux noms du GLB de la spéciale, ou une liste de noms exacts. Positions en repère Godot (l'hôte les convertit). Les valeurs de `kind`, `alphaMode`, `shadows`, `style` et `minQuality` sont celles des énumérations du contrat (`RacingGame.Host.Contract/StageLook.cs`) : **un nouvel effet = un nouveau type du contrat**, traité par les deux clients, jamais une clé propre à une spéciale.
+
+| Clé | Contenu | Version 1 |
+|---|---|---|
+| `families` | `family`, `match` : familles de matériaux, première règle gagnante ([familles](../../src/clients/RacingGame.Client.Godot/Track/README.md#familles-de-matériaux-et-feuillage)) | inchangée |
+| `road`, `soil.match`, `hiddenNodes` | surfaces en dur, sols meubles, nœuds masqués | inchangées |
+| `multilayer`, `look`, `underpasses`, `vegetation.haut` | réglages multicouches, environnement, passages couverts, arbres en Haut | inchangées |
+| `materials` | `match` et `alphaMode`, `alphaCutoff`, `roughnessFactor`, `specularFactor`, `doubleSided`, `shadows`, `anisotropic` | `opaque`, `grass.matte` (`roughnessFactor` 1 et `specularFactor` 0), `walls.posters`, `underpassCasters` |
+| `layers` | `kind`, `match`, `minQuality` et : `Streaks` (`strength`), `SlabTint` (`tint`, `cells`), `WallBlocks` (`albedoMax`, `jointSpacing`, `top`, `wear`), `SoilDetail` (`tile`, `relief`, `pebble`, `tintScale`), `RoadTone` (`albedo`, `roughness`) | `streaks`, `slabs`, `walls`, `soil.overrides`, `roadLook` ; `familiesMinQuality` devient le `minQuality` des calques `Streaks` et `WallBlocks` |
+| `ground` | `style` (`Classic`, `Varied`), `tint`, `maxLuma`, `backlight`, `names` (regex de matériaux d'herbe sans « grass » dans le nom) | `grass` |
+| `vegetation.alphaCutoffFloor` | alpha sous lequel le feuillage est effacé (0 à 0,45) | `vegetation.alphaFloor` |
+| `water` | `kind` (`Sea`, `Pool`, `Fountain`), `match` | `water` |
+| `nodes` | `kind`, `nodes` : `WindSway` (nœuds, `amplitude`, `frequency`), `KeepFullDetail` (noms de matériaux) | `flagNodes`, `fullDetail` |
+| `emitters` | `kind` `WaterJet`, `at`, `height`, `lean` | `fountainJets` |
+| `lights` | `kind` `Point`, `position`, `color`, `range`, `energy`, `castsShadows` | `lights` |
+
+Les familles sont actives dès Haut quand un calque `Streaks` ou `WallBlocks` a un `minQuality` inférieur à `Ultra` ; sinon en Ultra seul.
 
 ## Importer un circuit Assetto Corsa
 

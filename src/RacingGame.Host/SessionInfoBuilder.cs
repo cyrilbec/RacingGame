@@ -99,7 +99,7 @@ internal static class SessionInfoBuilder
                 SpeciesLooks = d.SpeciesLooks.ToDictionary(p => p.Key, p => new SpeciesLookInfo(p.Value.Normal, p.Value.FixedCardNormals, p.Value.AlphaMipScale)),
                 VisualModel = d.VisualModel,
                 TracksideModels = d.TracksideModels.ToDictionary(p => p.Key, p => new TracksideModelInfo(p.Value.File, p.Value.Lod0EndMeters, p.Value.Lod1EndMeters)),
-                Roles = Roles(d.Roles), Values = Values(d.Values),
+                Look = Look(d.Vocabulary), Roles = Roles(d.Roles), Values = Values(d.Values),
             };
         }
         catch (Exception exception) when (exception is IOException or InvalidDataException or System.Text.Json.JsonException)
@@ -115,6 +115,32 @@ internal static class SessionInfoBuilder
         new Random(5).Shuffle(order);
         return order;
     }
+
+    // Les noms d'énumération de la lecture sont ceux du contrat.
+    private static StageLook Look(StageVocabulary v) => new()
+    {
+        Materials = [.. v.Materials.Select(m => new MaterialOverride
+        {
+            Match = m.Match, AlphaMode = m.AlphaMode is { } a ? Enum.Parse<GltfAlphaMode>(a) : null, AlphaCutoff = m.AlphaCutoff,
+            RoughnessFactor = m.RoughnessFactor, SpecularFactor = m.SpecularFactor, DoubleSided = m.DoubleSided,
+            Shadows = m.Shadows is { } s ? Enum.Parse<ShadowMode>(s) : null, Anisotropic = m.Anisotropic,
+        })],
+        Layers = [.. v.Layers.Select(l => new SurfaceLayer
+        {
+            Kind = Enum.Parse<SurfaceLayerKind>(l.Kind), Match = l.Match, MinQuality = Enum.Parse<HostRenderQuality>(l.MinQuality),
+            Strength = l.Strength, Tint = l.Tint, Cells = l.Cells, AlbedoMax = l.AlbedoMax, JointSpacing = l.JointSpacing, Top = l.Top,
+            Wear = l.Wear, Tile = l.Tile, Relief = l.Relief, Pebble = l.Pebble, TintScale = l.TintScale, Albedo = l.Albedo, Roughness = l.Roughness,
+        })],
+        Ground = v.Ground is { } g ? new GroundLook((GroundStyle)g.Style, g.Tint, g.MaxLuma, g.Backlight) : null,
+        Vegetation = v.AlphaCutoffFloor is { } floor ? new VegetationLook(floor) : null,
+        Water = [.. v.Water.Select(w => new WaterSurface { Kind = Enum.Parse<WaterKind>(w.Kind), Match = w.Match })],
+        Nodes = [.. v.Nodes.Select(n => new NodeBehavior
+        {
+            Kind = Enum.Parse<NodeBehaviorKind>(n.Kind), Nodes = n.Nodes, Amplitude = n.Amplitude, Frequency = n.Frequency,
+        })],
+        Emitters = [.. v.Emitters.Select(j => new Emitter(EmitterKind.WaterJet, j.At, j.Height, j.Lean))],
+        Lights = [.. v.Lights.Select(l => new PunctualLight(LightKind.Point, l.Position, l.Color, l.Range, l.Energy, l.CastsShadows))],
+    };
 
     private static StageRolesInfo Roles(StageRoles r) => new()
     {

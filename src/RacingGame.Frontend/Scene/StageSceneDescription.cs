@@ -31,10 +31,13 @@ public sealed class StageSceneDescription
     /// <summary>Matériaux du GLB de la spéciale classés par nom en sol, herbe et feuillage (<see cref="MaterialClasses"/>).</summary>
     public MaterialClasses MaterialClasses { get; init; } = MaterialClasses.Empty;
 
-    /// <summary>Rôles par nom des clés de <c>materials_look.json</c> (<see cref="StageRoles"/>).</summary>
+    /// <summary>Aspect dans le vocabulaire générique (<c>materials_look.json</c> v2).</summary>
+    public StageVocabulary Vocabulary { get; init; } = StageVocabulary.Empty;
+
+    /// <summary>Rôles par nom (<see cref="StageRoles"/>).</summary>
     public StageRoles Roles { get; init; } = StageRoles.Empty;
 
-    /// <summary>Valeurs de contenu de <c>materials_look.json</c> (<see cref="StageValues"/>).</summary>
+    /// <summary>Valeurs de contenu (<see cref="StageValues"/>).</summary>
     public StageValues Values { get; init; } = StageValues.Empty;
 
     /// <summary>Scène visuelle déclarée par <c>stage.json</c> (<c>visual</c>, p. ex. <c>imola_circuit_2024_layout.glb</c>) ; à défaut <c>&lt;id&gt;.glb</c>.</summary>
@@ -51,6 +54,7 @@ public sealed class StageSceneDescription
     }
 
     /// <summary>Lit tout le contenu de la spéciale. Familles : matériaux du GLB de la spéciale (<c>&lt;id&gt;.glb</c>) classés par les règles.</summary>
+    /// <exception cref="NotSupportedException"><c>materials_look.json</c> d'une autre version ou hors vocabulaire.</exception>
     public static StageSceneDescription Describe(IContentStore store, string stageId)
     {
         SurfaceFamilyRules rules = SurfaceFamilyRules.Read(store, stageId);
@@ -58,13 +62,16 @@ public sealed class StageSceneDescription
         string dir = StageCatalog.PackageDirectory(stageId);
         MaterialClasses classes = MaterialClasses.Empty;
         StageRoles roles = StageRoles.Empty;
-        if (GlbInfo.Read(store, VisualGlb(store, stageId, dir)) is { } glb)
+        GlbInfo? model = GlbInfo.Read(store, VisualGlb(store, stageId, dir));
+        StageVocabulary vocabulary = StageVocabulary.Read(store, stageId,
+            model is null ? [] : [.. model.MaterialNames().Distinct()], model is null ? [] : [.. model.MeshNodeNames()]);
+        if (model is { } glb)
         {
             string[] names = [.. glb.MaterialNames()];
             foreach (string material in names)
                 if (rules.Classify(material) is { } family) families[material] = family;
             classes = MaterialClasses.Read(store, stageId, names);
-            roles = StageRoles.Read(store, stageId, glb);
+            roles = StageRoles.Read(store, stageId, glb, vocabulary);
         }
         TracksideInstance[] trackside = TracksideLayout.Read(store, stageId);
         return new StageSceneDescription
@@ -83,7 +90,8 @@ public sealed class StageSceneDescription
             MaterialClasses = classes,
             SpeciesFoliage = VegetationLayout.ReadSpeciesFoliage(store),
             Roles = roles,
-            Values = StageValues.Read(store, stageId),
+            Vocabulary = vocabulary,
+            Values = StageValues.Read(store, stageId, vocabulary),
         };
     }
 }

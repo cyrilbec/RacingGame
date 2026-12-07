@@ -12,7 +12,7 @@ public readonly record struct RoadMaterial(string Name, string Kind);
 
 /// <summary>
 /// Classement par nom des matériaux du GLB d'une spéciale en sol (sable, gravier), herbe et feuillage : seule source des règles, lue par les clients
-/// (expressions de nom, panneaux exclus, <c>grass.names</c> de <c>materials_look.json</c>). Herbe : nom, ou, pour un multicouche, nom du fichier de sa
+/// (expressions de nom, panneaux exclus, <c>ground.names</c> de <c>materials_look.json</c>). Herbe : nom, ou, pour un multicouche, nom du fichier de sa
 /// première couche active (<c>materials.json</c>).
 /// Le feuillage ne retient que le nom : transparence et texture restent lues dans le GLB par le client.
 /// </summary>
@@ -70,7 +70,7 @@ public sealed record MaterialClasses(IReadOnlyList<string> Soil, IReadOnlyList<s
     private static Regex? ReadGrassNames(IContentStore store, string stageId)
     {
         using JsonDocument? look = SceneJson.Open(store, stageId, SceneJson.LookFileName);
-        if (look is null || !look.RootElement.TryGetProperty("grass", out JsonElement grass) || grass.ValueKind != JsonValueKind.Object
+        if (look is null || !look.RootElement.TryGetProperty("ground", out JsonElement grass) || grass.ValueKind != JsonValueKind.Object
             || !grass.TryGetProperty("names", out JsonElement n) || n.ValueKind != JsonValueKind.String || n.GetString() is not { Length: > 0 } pattern) return null;
         try { return new Regex(pattern); }
         catch (ArgumentException) { return null; }
