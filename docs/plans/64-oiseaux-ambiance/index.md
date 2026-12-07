@@ -29,12 +29,14 @@ Objectif : des oiseaux crédibles (posés, apeurés par les voitures, de retour)
 - Prompt 01 : socle commité (FrameView v17, API 23, rg_host_birds, rg_bird, BirdWorld coquille internal, WildlifeData.TryLoad(IContentStore, stageId), WildlifeTrafficQueue, HostBirdDensity).
 - Prompt 01 : en vague 1 aucune table de frontière à toucher (exceptions marquées BirdPlanTag, retirées au 10) ; « host : frameview » échoue déjà sur WeatherLookView (préexistant).
 - Prompt 04 : `PhysicsSession.WildlifeTraffic` (null tant que `ConfigureWildlifeTraffic()` non appelé) reçoit un `WildlifeTrafficSample` au Reset puis à 20 Hz (joueur indice 0, puis adversaires) ; solveur identique au bit, 0 allocation, scénarios « trafic : … » dans WildlifeTrafficScenarios.cs.
+- Prompt 02 : `BirdScenarios.cs` donne 11 scénarios `RG_ONLY=oiseaux` en échec sur la coquille (critère du prompt), plus le banc `oiseaux : coût par image`.
+- Prompt 02 : définitions de test en code (white_ibis, groupe de 12 centré en (0, 15, 0), site alternatif en (60, 45, 0)) ; oiseaux lus à l'indice de leur point, échantillons à 20 Hz.
 - Prompt 01 : régression à corriger au prompt 10 : `host : gamehost` attend Version 15, la valeur est 17 (GameHostScenarios.cs).
 
 ## Prompts
 
 - [Prompt 01 — Socle : données, types et frontière](prompt-01.md) — Fait
-- [Prompt 02 — Scénarios du comportement](prompt-02.md) — À faire — dépend de 01 — vague 1, parallélisable
+- [Prompt 02 — Scénarios du comportement](prompt-02.md) — Fait — dépend de 01 — vague 1, parallélisable
 - [Prompt 03 — Comportement des oiseaux](prompt-03.md) — À faire — dépend de 02 — vague 1, parallélisable
 - [Prompt 04 — Prélèvement des voitures dans la session](prompt-04.md) — Fait — dépend de 01 — vague 1, parallélisable
 - [Prompt 05 — Perchoirs de Sebring](prompt-05.md) — À faire — dépend de 01 — vague 1, parallélisable
