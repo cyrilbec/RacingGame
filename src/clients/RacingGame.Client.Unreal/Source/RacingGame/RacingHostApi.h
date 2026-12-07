@@ -62,6 +62,23 @@ public:
 	int32 (*ParticleSpawns)(rg_host*, rg_particle_spawn*, int32, int32*) = nullptr;
 	int32 (*ParticleLooks)(rg_host*, rg_particle_look*, int32) = nullptr;
 
+	/** Exports de verification (API 19) : hors image, sert aux tests Unreal (Source/RacingGame/Tests). */
+	int32 (*SetSimulatedConnected)(rg_host*, const char*, int32) = nullptr;
+	int32 (*SetSimulatedAxis)(rg_host*, const char*, int32, float) = nullptr;
+	int32 (*SetSimulatedButton)(rg_host*, const char*, int32, int32) = nullptr;
+	int32 (*AdjustCockpit)(rg_host*, const char*, char*, int32) = nullptr;
+	int32 (*AdjustSeat)(rg_host*, const char*) = nullptr;
+	int32 (*DuplicateProfile)(rg_host*, const char*, char*, int32) = nullptr;
+	int32 (*ForceTireShape)(rg_host*, int32, float, float, float, float, rg_tire_shape_view*) = nullptr;
+	int32 (*SettleSoftParts)(rg_host*, const float[3], float, rg_soft_parts_view*) = nullptr;
+	int32 (*RehearseDashboard)(rg_host*, const rg_dashboard_rehearsal*, rg_dashboard_screen_view*) = nullptr;
+	int32 (*RehearseWipers)(rg_host*, const rg_wiper_rehearsal*, rg_wiper_rehearsal_view*) = nullptr;
+	int32 (*PaintRubberFixture)(rg_host*, rg_rubber_profile, void*, rg_rubber_fixture*) = nullptr;
+	int32 (*PublishWaterFixture)(rg_host*, rg_water_fixture*) = nullptr;
+	int32 (*SetRainOverride)(rg_host*, float) = nullptr;
+	int32 (*PresentFree)(rg_host*, const float[3], const float[4], double, rg_camera_view*) = nullptr;
+	int32 (*GroundHeight)(rg_host*, const float[3], float*) = nullptr;
+
 	/** API 15, sans hôte : JSON de description (contrat-natif-scene.md), mémoire de la DLL libérée par ContentFree. */
 	int32 (*ContentDescribeVehicle)(const char*, const char*, rg_blob*) = nullptr;
 	void (*ContentFree)(rg_blob*) = nullptr;

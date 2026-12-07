@@ -74,6 +74,24 @@ public:
 	int32 CopyFfbTelemetry(rg_ffb_sample* Out, int32 Capacity) const;
 	/** Sommets d'un pneu (rg_host_set_tire_points) : roue 0 à 3, repère de la roue, mètres ; l'hôte les mesure, effet à l'image suivante. */
 	bool SetTirePoints(int32 Wheel, TConstArrayView<rg_vec3> PointsAfd, rg_tire_geometry_view& OutGeometry) const;
+	/** Exports de verification (API 19, hors image) : faux sans hote ou sur erreur (journalise). Les textes rendus sont vides si la commande est acceptee. */
+	bool SetSimulatedConnected(const FString& Fixture, bool bConnected) const;
+	bool SetSimulatedAxis(const FString& Fixture, int32 Code, float Value) const;
+	bool SetSimulatedButton(const FString& Fixture, int32 Code, bool bDown) const;
+	FString AdjustCockpit(const FString& Action) const;
+	bool AdjustSeat(const FString& Action) const;
+	FString DuplicateProfile(const FString& Name) const;
+	bool ForceTireShape(int32 Wheel, float Radial, float Lateral, float Longitudinal, float InclinationRad, rg_tire_shape_view& Out) const;
+	bool SettleSoftParts(const FVector3f& Force, float Seconds, rg_soft_parts_view& Out) const;
+	bool RehearseDashboard(const rg_dashboard_rehearsal& Command, rg_dashboard_screen_view& Out) const;
+	bool RehearseWipers(const rg_wiper_rehearsal& Command, rg_wiper_rehearsal_view& Out) const;
+	/** Vrai si l'hote a rempli la fixture (0 = pas d'etat de gomme). */
+	bool PaintRubberFixture(rg_rubber_profile Profile, void* User, rg_rubber_fixture& Out) const;
+	bool PublishWaterFixture(rg_water_fixture& Out) const;
+	bool SetRainOverride(float Intensity01) const;
+	bool PresentFree(const float CarPosition[3], const float CarRotation[4], double DeltaSeconds, rg_camera_view& Out) const;
+	/** Altitude du sol sous Position ; NaN sans echantillon (a verifier par l'appelant). */
+	bool GroundHeight(const float Position[3], float& OutHeight) const;
 	/** Tirages d'un pavé d'herbe (rg_host_grass_chunk) dans Out, déjà dimensionné au nombre de points du pavé. Faux sans hôte ou sur erreur. */
 	bool GrassChunk(int32 CellX, int32 CellZ, TArray<rg_grass_point_view>& Out) const;
 	/** Particules de la dernière image (rg_host_particle_spawns, cm et cm/s) dans Out ; rend le nombre copié, 0 sans hôte, négatif en cas d'erreur. */

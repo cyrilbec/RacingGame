@@ -188,6 +188,8 @@ internal sealed class CppClientReader : ClientReader
     /// </summary>
     public override bool UsesEntryPoint(string entryPoint)
     {
+        // Script Python qui charge la DLL par ctypes (tools/unreal/rg_scene.py) et lie l'export par son nom.
+        if (_scripts.Any(f => { string code = File.ReadAllText(f); return code.Contains("ctypes", StringComparison.Ordinal) && Regex.IsMatch(code, $@"""{Regex.Escape(entryPoint)}"""); })) return true;
         string api = _sources.Single(f => Path.GetFileName(f) == ApiFile);
         string apiCode = StripComments(File.ReadAllText(api));
         Match resolved = Regex.Match(apiCode, $@"\bResolve\s*\(\s*(\w+)\s*,\s*""{Regex.Escape(entryPoint)}""\s*\)");
