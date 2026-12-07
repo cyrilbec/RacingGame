@@ -26,7 +26,7 @@ foreach ($file in Get-ChildItem -LiteralPath $directory -Recurse -File -Filter *
     if ($Mipmaps) { $new = $new -replace 'mipmaps/generate=false', 'mipmaps/generate=true' }
     if ($Gpu) {
         $new = $new -replace 'compress/mode=\d', 'compress/mode=2' -replace 'detect_3d/compress_to=\d', 'detect_3d/compress_to=0'
-        if ($file.Name -match '_nor(_gl)?(_\dk)?\.|_n\.(png|jpg)\.') { $new = $new -replace 'compress/high_quality=false', 'compress/high_quality=true' }
+        if ($file.Name -match '(_nor(_gl)?(_\dk)?|_nm(_[^.]*)?|normal[^.]*|_n)\.(png|jpg)\.import$') { $new = $new -replace 'compress/high_quality=false', 'compress/high_quality=true' }
     }
     if ($new -ne $text) { [IO.File]::WriteAllText($file.FullName, $new); $changed++ }
     elseif (-not $Force) { continue }
