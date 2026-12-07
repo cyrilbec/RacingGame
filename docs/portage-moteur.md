@@ -255,6 +255,6 @@ Même DLL, appelée par P/Invoke, avec le préréglage `EngineAxes.Unity`. Même
 - Le client Unreal ne reprend pas encore la déformation des pneus du contrat de rendu (cible prévue : World Position Offset en Material).
 - Sources à identifier : `TerrainSurface.gdshader` (shader non chargé par le client) et `RubberOverlay.wetness` (aucune affectation trouvée).
 
-## Complément Unreal (plan 71)
+## Champs au sol et bord de piste pour les moteurs externes
 
 `rg_host_copy_road_texture` : kinds 2 (herbe écrasée), 3 (ornières), 4 (carte des bas-côtés R8 512², fenêtre de 128 m, 5 m sur 255, circuits de style d'herbe 2) et 5 (12 octets : origine X, origine Z en mètres du plan du sol du moteur, révision uint32), ajoutés sans changer `RG_API_VERSION` ; kind 6 (billes et débris posés par l'hôte : en-tête de 32 octets, table de pavés de 48 octets, billes puis débris ; à relire quand `view.scatter.revision` change ; Godot et Unreal n'instancient que), `FrameView` 14 (taille 24 464 octets : `scatter` en fin de structure, `opponent_extras[i]` de 64 octets avec poids de zone, roues cassées, aileron et splitter arrachés). Shaders portés côté Unreal : `TireDeformation`, `GrassGround` et `SoilGround` (champs de l'hôte), `Verge` (bande de terre, usure, macro-variations), rubans de route. La description du véhicule porte `keychain` et `tireDeformation`, celle de la spéciale `meshWidth` et `lift` des rubans.
