@@ -75,7 +75,7 @@ internal static class FrontiereMateriauxAttendus
             ["fullDetail"] = ["HedgeTopper", "ROAD_Longbeach__flower"],
             ["soilLook"] = [],
             ["matte"] = [],
-            ["water"] = ["water_ocean|sea", "ROAD_Longbeach__Fountain_water|fountain"],
+            ["water"] = ["ROAD_Longbeach__Fountain_water|fountain", "water_ocean|sea"],
             ["walls"] = ["clean", "BARR_variaton5", "BARR_variaton3", "BARR_variaton4", "BARR_variaton1", "BARR_variaton2"],
             ["posters"] = ["BARR_PlasticLong_001", "BARR_Plastic_001", "BARR_LB_Black_004", "BARR_LB_Black_001", "BARR_LB_Black_001.002"],
             ["streaks"] = ["clean", "BARR_variaton5", "BARR_variaton3", "BARR_variaton4", "BARR_variaton1", "BARR_variaton2", "Concrete_wall"],

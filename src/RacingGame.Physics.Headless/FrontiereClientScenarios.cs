@@ -261,6 +261,8 @@ internal static class FrontiereClientScenarios
         // Ce que le client envoie avant le départ : aspect sec de la scène, géométrie des pneus mesurée sur le modèle.
         host.SetWeatherBase(new WeatherBaseCommand(1.5f, .8f, 1f, .5f, new Vector4(.3f, .4f, .5f, 1f), new Vector4(.6f, .6f, .7f, 1f)));
         for (int wheel = 0; wheel < 4; wheel++) host.SetTireGeometry(wheel, .3475f, .22f, .15f);
+        // Volumes de contact de la peluche mesurés sur le modèle : une vitre juste sous elle, qu'elle écrase au repos (Keychain.Squash).
+        host.Commands.SetKeychainContacts(new KeychainContactsCommand(null, null, new Vector3(0f, -.1f, 0f), Vector3.UnitY));
         using SteppedHost running = pace.Start(host);
         List<FrameView> views = new(Frames);
         FrameView view = default;

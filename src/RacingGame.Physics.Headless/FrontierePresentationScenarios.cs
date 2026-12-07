@@ -73,7 +73,11 @@ internal static class FrontierePresentationScenarios
         return result.ToString();
     }
 
-    private static string Read(ReadOnlySpan<byte> bytes) => Utf8Text.Read(bytes);
+    private static string Read(ReadOnlySpan<byte> bytes)
+    {
+        int end = bytes.IndexOf((byte)0);
+        return System.Text.Encoding.UTF8.GetString(end < 0 ? bytes : bytes[..end]);
+    }
 
     private static void Publish(IFramePublisher publisher, FrameView[] view, float dt, EngineAxes axes = EngineAxes.Godot, bool replay = false, float timeScale = 1f)
     {
@@ -376,7 +380,7 @@ internal static class FrontierePresentationScenarios
         static void SetWeather(FrameView[] v, float percent, int trend, int level, string compound)
         {
             v[0].Weather.HudVisible = 1; v[0].Weather.HudIntensityPercent = percent; v[0].Weather.HudTrend = trend; v[0].Weather.HudWaterLevel = level;
-            Utf8Text.Write(compound, v[0].Weather.TireCompound);
+            System.Text.Encoding.UTF8.GetBytes(compound, v[0].Weather.TireCompound);
         }
     }
 

@@ -105,7 +105,7 @@ internal static class FrontiereMateriauxScenarios
             foreach (string key in RoleKeys)
             {
                 string[] actual = RoleList(roles, key);
-                if (!actual.SequenceEqual(expected[key])) errors.Add($"{id} : liste {key} ({actual.Length} noms au lieu de {expected[key].Length})");
+                if (!actual.SequenceEqual(expected[key])) errors.Add($"{id} : liste {key} ({actual.Length} noms au lieu de {expected[key].Length}) : [{string.Join(", ", actual)}] au lieu de [{string.Join(", ", expected[key])}]");
             }
         }
         Require(errors.Count == 0, string.Join(" ; ", errors));

@@ -55,7 +55,7 @@ internal sealed class NativeHost : IDisposable
             host = services.CreateSession(in start, new HostCallbacks(o.IsKeyDown is { } keys ? keys.Invoke : _ => false, o.Log is { } log ? log.Invoke : null,
                 () => wipers.Value));
             host.SetFocused(o.Focused);
-            return new NativeHost(services, host, wipers) { Clock = NativeHostFactory.Clock, Engine = o.Engine, _presentation = factory.Presentation };
+            return new NativeHost(services, host, wipers) { Clock = NativeHostFactory.InjectedClock ?? TimeProvider.System, Engine = o.Engine, _presentation = factory.Presentation };
         }
         catch
         {
