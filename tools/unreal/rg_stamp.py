@@ -47,6 +47,9 @@ def assets(folder):
 def add_file(digest, path):
     digest.update(os.path.relpath(path, rg_scene.DEPOT).replace(os.sep, "/").encode("utf-8") + b"\0")
     with open(path, "rb") as f:
+        if path.endswith(".py"):
+            # Fins de ligne neutralisées : CRLF ou LF selon l'arbre, pour un même script.
+            digest.update(f.read().replace(b"\r\n", b"\n"))
         while block := f.read(1 << 20):
             digest.update(block)
 
