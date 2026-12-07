@@ -30,13 +30,16 @@ Objectif : remplacer les 18 clés de matériaux propres à Godot par un vocabula
 - Prompt 02 : qualité des familles portée par les seuls calques `Streaks`/`WallBlocks` ; `WindSway` reçoit `Amplitude` 0,25 et `Frequency` 7 ; `verify_stage_materials.gd` adapté, non exécuté.
 - Prompt 03 : Godot lit `Look` ; du pont il ne lit plus que `Road`, `SoilLook`, `HiddenNodes`, `Multilayer`, `VegetationHigh` ; `PontLook` (`FrontiereMateriauxScenarios`) part avec le pont au prompt 07.
 - Prompt 03 : sémantique à reprendre dans Unreal : `AlphaMode.Opaque` ne vise que les matériaux mélangés ; `SpecularFactor` 0 met aussi le métal à 0 ; `Anisotropic` et `MinQuality` par entrée ; un `Streaks`/`WallBlocks` sous Ultra active toutes les familles dès High.
+- Prompt 04 : gestionnaires dans `tools/unreal/rg_look_import.py` (`HANDLERS`, `StageLook`, compte rendu `stageLook` d'`import-report.json`) ; les calques et comportements suivants s'y ajoutent.
+- Prompt 04 : qualité d'un calque = scalaire `MinQuality` (0-3) exposé par son maître, comparé à `RenderQuality` de `MPC_RgWeather` ; le prompt 05 retire de `NON_APPLIQUES` ce qu'il applique.
+- Prompt 04 : build et import Long Beach verts ; un avertissement C4701 dans `WiperGeometryTest.cpp`, non touché ; « deux clients » reste rouge pour les prompts 05 et 06.
 
 ## Prompts
 
 - [Prompt 01 — Scénarios du vocabulaire (en échec)](prompt-01.md) — Fait
 - [Prompt 02 — Hôte : types, lecture v2, migration du contenu](prompt-02.md) — Fait — dépend de 01
 - [Prompt 03 — Godot applique le vocabulaire](prompt-03.md) — Fait — dépend de 02 — vague 1, parallélisable avec 04
-- [Prompt 04 — Unreal : matériaux, lumières, détail, qualité](prompt-04.md) — À faire — dépend de 02 — vague 1, parallélisable avec 03 — essai en jeu
+- [Prompt 04 — Unreal : matériaux, lumières, détail, qualité](prompt-04.md) — Fait — dépend de 02 — vague 1, parallélisable avec 03 — essai en jeu
 - [Prompt 05 — Unreal : calques de surface](prompt-05.md) — À faire — dépend de 04 — essai en jeu
 - [Prompt 06 — Unreal : sol herbeux, eau, jets, vent](prompt-06.md) — À faire — dépend de 05 — essai en jeu
 - [Prompt 07 — Garde-fou du vocabulaire, dettes supprimées](prompt-07.md) — À faire — dépend de 03, 06
