@@ -15,6 +15,9 @@ internal sealed class ParticlePublisher
     private static readonly ParticleKind[] TyreKinds =
         [ParticleKind.Smoke, ParticleKind.Steam, ParticleKind.Dust, ParticleKind.Grain, ParticleKind.Sheet, ParticleKind.Clod, ParticleKind.Turf, ParticleKind.Shred];
 
+    private const float SprayRangeMeters = 80f;
+    private readonly Vector3[] _wheelOffset = new Vector3[FrameView.MaxSprayCars * 4];
+    private readonly bool[] _hasOffsets = new bool[FrameView.MaxSprayCars];
     private readonly float[] _frontRadius = new float[FrameView.MaxSprayCars], _rearRadius = new float[FrameView.MaxSprayCars];
 
     private struct SplitMix
@@ -70,7 +73,68 @@ internal sealed class ParticlePublisher
         Span<ParticleSpawnView> area = buffers.ParticleWriteArea;
         if ((view.Tyres.Presence & (1 << 7)) != 0)
             for (int w = 0; w < 4; w++) EmitWheel(w, in view, coordinates, area);
+        if (view.Effects.SprayPuffSpawn > 0) EmitSpray(in view, coordinates, area);
         buffers.CommitParticles(_count, _dropped);
+    }
+
+    /// <summary>Centres de roue d'une voiture dans le repère de sa caisse (ISO, mètres), pour les adversaires dont la vue ne porte que la caisse.</summary>
+    public void ConfigureWheelOffsets(int car, ReadOnlySpan<Vector3> isoOffsets)
+    {
+        if ((uint)car >= (uint)FrameView.MaxSprayCars || isoOffsets.Length < 4) return;
+        for (int w = 0; w < 4; w++) _wheelOffset[car * 4 + w] = isoOffsets[w];
+        _hasOffsets[car] = true;
+    }
+
+    private void EmitSpray(in FrameView view, EngineCoordinates coordinates, Span<ParticleSpawnView> area)
+    {
+        float unit = coordinates.MetersToEngineUnits;
+        Vector3 camera = coordinates.ToIsoPosition(view.Camera.Pose.Position);
+        int cars = Math.Min(1 + view.OpponentCount, FrameView.MaxSprayCars);
+        for (int c = 0; c < cars; c++)
+        {
+            ref readonly EngineTransform bodyPose = ref (c == 0 ? ref view.Body : ref view.Opponents[c - 1].Body);
+            Vector3 centre = coordinates.ToIsoPosition(bodyPose.Position);
+            if (!(Vector3.DistanceSquared(centre, camera) <= SprayRangeMeters * SprayRangeMeters)) continue;
+            Quaternion rotation = bodyPose.Rotation.LengthSquared() >= 1e-12f ? coordinates.ToIsoRotation(bodyPose.Rotation) : Quaternion.Identity;
+            Vector3 forward = Vector3.Transform(Vector3.UnitX, rotation), up = Vector3.Transform(Vector3.UnitZ, rotation);
+            Vector3 right = -Vector3.Transform(Vector3.UnitY, rotation);
+            Vector3 vel = coordinates.ToIsoPosition(view.SprayCars[c].Velocity * unit);
+            if (!float.IsFinite(vel.X) || !float.IsFinite(vel.Y) || !float.IsFinite(vel.Z)) vel = default;
+            float speed = vel.Length();
+            for (int w = 0; w < 4; w++)
+            {
+                int slot = 4 * c + w;
+                int bows = view.Effects.SprayBowSpawns[slot], jets = view.Effects.SprayJetSpawns[slot];
+                if (bows + jets == 0) continue;
+                float r = (w < 2 ? _frontRadius[c] : _rearRadius[c]);
+                if (!(r > 0f)) r = DefaultRadius;
+                Vector3 wheelCentre = c == 0 ? coordinates.ToIsoPosition(view.Wheels[w].Hub.Position)
+                    : centre + Vector3.Transform(_hasOffsets[c] ? _wheelOffset[slot] : new Vector3(0f, 0f, r), rotation);
+                Vector3 contact = wheelCentre - up * r;
+                Vector3 side = (w & 1) == 0 ? -right : right;
+                Vector3 bowOrigin = contact + forward * (0.9f * r) + side * 0.15f;
+                Vector3 bowBase = vel * 0.3f + side * (2f + 0.15f * speed) + up * (1f + 0.05f * speed);
+                for (int i = 0; i < bows; i++) EmitSprayParticle(ParticleKind.SprayBow, c, w, bowOrigin, bowBase, coordinates, area);
+                Vector3 jetOrigin = contact - forward * (0.4f * r) + up * (0.6f * r);
+                Vector3 jetBase = vel * 0.85f + up * (0.08f * speed);
+                for (int i = 0; i < jets; i++) EmitSprayParticle(ParticleKind.SprayJet, c, w, jetOrigin, jetBase, coordinates, area);
+            }
+        }
+    }
+
+    private void EmitSprayParticle(ParticleKind kind, int car, int wheel, Vector3 origin, Vector3 baseVelocity, EngineCoordinates coordinates, Span<ParticleSpawnView> area)
+    {
+        if (_count >= area.Length) { _dropped++; return; }
+        float k = 1f + 0.15f * _rng.J();
+        Vector3 v = baseVelocity * k + new Vector3(0.5f * _rng.J(), 0.5f * _rng.J(), 0.5f * _rng.J()) * (0.15f * baseVelocity.Length());
+        area[_count++] = new ParticleSpawnView
+        {
+            Position = coordinates.Position(origin),
+            Velocity = coordinates.Direction(v) * coordinates.MetersToEngineUnits,
+            Scale = 1f,
+            Seed = (uint)_rng.Next(),
+            Kind = (byte)kind, Car = (byte)car, Wheel = (byte)wheel,
+        };
     }
 
     private void EmitWheel(int w, in FrameView view, EngineCoordinates coordinates, Span<ParticleSpawnView> area)

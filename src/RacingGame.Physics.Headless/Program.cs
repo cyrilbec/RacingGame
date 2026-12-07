@@ -437,6 +437,7 @@ Run("frontière : équivalence météo de présentation (mirage, pluie et vitess
 Run("frontière : équivalence émissions (compteurs en particules, plafonds, reliquat, styles de sol)", FrontierePresentationScenarios.Emissions);
 Run("particules : pneus (genres, nombres, enveloppes)", ParticuleScenarios.Pneus);
 Run("particules : repères Godot et Unreal", ParticuleScenarios.Reperes);
+Run("particules : gerbes (proue et jet, toutes voitures, portée)", ParticuleScenarios.Gerbes);
 Run("particules : déterminisme, capacité, reset, sans allocation", ParticuleScenarios.Etat);
 Run("particules : apparences (table de l'hôte)", ParticuleScenarios.Apparences);
 Run("frontière : équivalence caméras (plan de rejeu, poursuite, cap lissé, embarquée)", FrontierePresentationScenarios.Cameras);

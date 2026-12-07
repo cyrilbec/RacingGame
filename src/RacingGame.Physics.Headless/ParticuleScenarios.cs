@@ -242,6 +242,141 @@ internal static class ParticuleScenarios
             if (dp > 1e-3) { c.True(false, $"indice {i} position à {dp:0.####} cm"); break; }
             if (dv > 1e-3 + 1e-6 * expectedVelocity.Length()) { c.True(false, $"indice {i} vitesse à {dv:0.####} cm/s"); break; }
         }
+        c.Case("gerbes Godot et Unreal");
+        {
+            FrameView[] vg = SprayFrame(EngineAxes.Godot, out EngineCoordinates cg, 20f), vu = SprayFrame(EngineAxes.Unreal, out EngineCoordinates cu, 20f);
+            HostBuffers sg = NewBuffers(), su = NewBuffers();
+            ParticlePublisher pg = new(), pu = new();
+            ConfigureSpray(pg); ConfigureSpray(pu);
+            pg.Publish(in vg[0], cg, sg);
+            pu.Publish(in vu[0], cu, su);
+            ParticleSpawnView[] a = Snapshot(sg), b = Snapshot(su);
+            c.True(a.Length > 0, "aucune gerbe (montage)");
+            c.Equal(b.Length, a.Length, "nombre de gerbes");
+            for (int i = 0; i < Math.Min(a.Length, b.Length); i++)
+            {
+                if (a[i].Kind != b[i].Kind || a[i].Car != b[i].Car || a[i].Wheel != b[i].Wheel || a[i].Seed != b[i].Seed)
+                { c.True(false, $"gerbe {i} : genre, graine ou étiquette différents"); break; }
+                double dp = (b[i].Position - cu.Position(cg.ToIsoPosition(a[i].Position))).Length();
+                double dv = (b[i].Velocity - cu.Direction(cg.ToIsoPosition(a[i].Velocity)) * cu.MetersToEngineUnits).Length();
+                if (dp > 1e-3 || dv > 1e-3 + 1e-6 * b[i].Velocity.Length()) { c.True(false, $"gerbe {i} : position à {dp:0.####}, vitesse à {dv:0.####}"); break; }
+            }
+        }
+        c.Done();
+    }
+
+    // ------------------------------------------------------------------ gerbes
+
+    private static readonly int[][] SprayBows = [[3, 0, 2, 1], [2, 2, 2, 2]];
+    private static readonly int[][] SprayJets = [[1, 2, 0, 4], [1, 1, 1, 1]];
+    private static readonly Vector3 OpponentIso = new(20f, 5f, 0f);
+
+    private static void ConfigureSpray(ParticlePublisher publisher)
+    {
+        publisher.Configure(0, 0.31f, 0.34f);
+        publisher.Configure(1, 0.30f, 0.36f);
+        publisher.ConfigureWheelOffsets(1, HubIso);
+    }
+
+    /// <summary>Joueur à l'origine, adversaire à <paramref name="opponentDistance"/> m devant (cap 0,5 rad), caméra à 1,5 m au-dessus du joueur.</summary>
+    private static FrameView[] SprayFrame(EngineAxes axes, out EngineCoordinates coordinates, float opponentDistance, bool puff = true)
+    {
+        coordinates = new EngineCoordinates(axes);
+        FrameView[] views = new FrameView[1];
+        ref FrameView v = ref views[0];
+        Quaternion yaw = Quaternion.CreateFromAxisAngle(Up, 0.5f);
+        v.Body.Position = coordinates.Position(new Vector3(0, 0, 0.5f));
+        v.Body.Rotation = coordinates.Rotation(yaw);
+        v.Camera.Pose.Position = coordinates.Position(new Vector3(0, 0, 1.5f));
+        v.Camera.Pose.Rotation = coordinates.Rotation(Quaternion.Identity);
+        for (int w = 0; w < 4; w++) v.Wheels[w].Hub.Position = coordinates.Position(Vector3.Transform(HubIso[w], yaw));
+        v.OpponentCount = 1;
+        v.Opponents[0].Body.Position = coordinates.Position(new Vector3(opponentDistance, 5f, 0f));
+        v.Opponents[0].Body.Rotation = coordinates.Rotation(yaw);
+        int total = 0;
+        for (int car = 0; car < 2; car++)
+        {
+            v.SprayCars[car].Velocity = coordinates.Direction(car == 0 ? new Vector3(-12, 3, 0.4f) : new Vector3(-20, -2, 1));
+            for (int w = 0; w < 4; w++)
+            {
+                v.Effects.SprayBowSpawns[4 * car + w] = (ushort)SprayBows[car][w];
+                v.Effects.SprayJetSpawns[4 * car + w] = (ushort)SprayJets[car][w];
+                total += SprayBows[car][w] + SprayJets[car][w];
+            }
+        }
+        v.Effects.SprayPuffSpawn = puff ? (ushort)total : (ushort)0;
+        return views;
+    }
+
+    public static void Gerbes()
+    {
+        Checks c = new("gerbes");
+        Quaternion yaw = Quaternion.CreateFromAxisAngle(Up, 0.5f);
+        Vector3 forward = Vector3.Transform(Vector3.UnitX, yaw), right = -Vector3.Transform(Vector3.UnitY, yaw);
+        foreach ((string name, float distance) in new[] { ("adversaire à 100 m", 100f), ("adversaire à 20 m", 20f) })
+        {
+            c.Case(name);
+            FrameView[] views = SprayFrame(EngineAxes.Godot, out EngineCoordinates co, distance);
+            HostBuffers buffers = NewBuffers();
+            ParticlePublisher publisher = new();
+            ConfigureSpray(publisher);
+            publisher.Publish(in views[0], co, buffers);
+            ParticleSpawnView[] all = Snapshot(buffers);
+            int cars = distance > 80f ? 1 : 2, expected = 0;
+            for (int car = 0; car < 2; car++)
+                for (int w = 0; w < 4; w++)
+                    foreach (ParticleKind kind in new[] { ParticleKind.SprayBow, ParticleKind.SprayJet })
+                    {
+                        int n = car < cars ? (kind == ParticleKind.SprayBow ? SprayBows : SprayJets)[car][w] : 0;
+                        expected += n;
+                        c.Equal(all.Count(p => p.Car == car && p.Wheel == w && p.Kind == (byte)kind), n, $"voiture {car} roue {w} {kind}");
+                    }
+            c.True(expected > 0, "entrée sans gerbe (montage)");
+            c.Equal(all.Length, expected, "total publié");
+            c.Equal(buffers.ParticleSpawnsDropped, 0, "abandonnées");
+
+            foreach (ParticleSpawnView p in all)
+            {
+                ParticleKind kind = (ParticleKind)p.Kind;
+                int car = p.Car, w = p.Wheel;
+                string tag = $"voiture {car} roue {w} {kind}";
+                c.True(Finite(p.Position) && Finite(p.Velocity), $"{tag} valeurs non finies");
+                c.Near(p.Scale, 1, $"{tag} Scale");
+                c.Equal(p.Flags, 0, $"{tag} Flags");
+                float r = car == 0 ? (w < 2 ? 0.31f : 0.34f) : (w < 2 ? 0.30f : 0.36f);
+                Vector3 centre = car == 0 ? Vector3.Transform(HubIso[w], yaw) : OpponentIso + Vector3.Transform(HubIso[w], yaw);
+                Vector3 contact = centre - Up * r;
+                Vector3 side = (w & 1) == 0 ? -right : right;
+                Vector3 vel = car == 0 ? new Vector3(-12, 3, 0.4f) : new Vector3(-20, -2, 1);
+                float speed = vel.Length();
+                Vector3 origin, baseV;
+                if (kind == ParticleKind.SprayBow)
+                {
+                    origin = contact + forward * (0.9f * r) + side * 0.15f;
+                    baseV = vel * 0.3f + side * (2f + 0.15f * speed) + Up * (1f + 0.05f * speed);
+                }
+                else
+                {
+                    origin = contact - forward * (0.4f * r) + Up * (0.6f * r);
+                    baseV = vel * 0.85f + Up * (0.08f * speed);
+                }
+                c.Near((co.ToIsoPosition(p.Position) - origin).Length(), 0, $"{tag} origine", Margin);
+                Vector3 v = co.ToIsoPosition(p.Velocity);
+                float len = baseV.Length();
+                // k libre dans [0,85 ; 1,15] : le meilleur k borné doit laisser un écart dans la dispersion
+                float k = Math.Clamp(Vector3.Dot(v, baseV) / (len * len), 0.85f, 1.15f);
+                c.Between((v - k * baseV).Length(), 0, 0.15 * len * Math.Sqrt(3) * 0.5 + 1e-4, $"{tag} k·base + dispersion");
+            }
+        }
+
+        c.Case("SprayPuffSpawn nul");
+        {
+            FrameView[] views = SprayFrame(EngineAxes.Godot, out EngineCoordinates co, 20f, puff: false);
+            HostBuffers buffers = NewBuffers();
+            ParticlePublisher publisher = new();
+            publisher.Publish(in views[0], co, buffers);
+            c.Equal(buffers.ParticleSpawns.Length, 0, "gerbes sans SprayPuffSpawn");
+        }
         c.Done();
     }
 

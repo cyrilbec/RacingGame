@@ -114,7 +114,25 @@ public sealed partial class GameHost
         _buffers = new HostBuffers(SkidMarkQueue.DefaultCapacity, RubberCapacity(composed), WaterCapacity(composed)) { Windscreen = _windscreen, Verge = _vergePublisher, Scatter = _scatterPublisher };
         _scatterPublisher.Configure(_info.Stage, _coordinates, _buffers.RubberTexture.Length);
         _particlePublisher.Configure(0, _info.Vehicle.Dynamics.FrontWheelRadiusMeters, _info.Vehicle.Dynamics.WheelRadiusMeters);
+        {
+            IReadOnlyList<VehicleInfo> opponentInfos = _info.Opponents;
+            for (int i = 0; i < opponentInfos.Count && i + 1 < FrameView.MaxSprayCars; i++)
+            {
+                VehicleDynamicsInfo d = opponentInfos[i].Dynamics;
+                _particlePublisher.Configure(i + 1, d.FrontWheelRadiusMeters, d.WheelRadiusMeters);
+                // Centres de roue dans le repère de la caisse (ISO) : mêmes formules que VehicleSpecs.GetWheelOffset.
+                _particlePublisher.ConfigureWheelOffsets(i + 1, [
+                    WheelOffset(d, true, true), WheelOffset(d, true, false), WheelOffset(d, false, true), WheelOffset(d, false, false)]);
+            }
+        }
         BuildFramePublishers();
+    }
+
+    private static System.Numerics.Vector3 WheelOffset(VehicleDynamicsInfo d, bool front, bool left)
+    {
+        float half = (front ? d.FrontTrackMeters : d.RearTrackMeters) * 0.5f;
+        return new(front ? d.FrontAxleOffsetMeters : d.RearAxleOffsetMeters, (left ? half : -half) - d.CenterOfMassLateralOffsetMeters,
+            (front ? d.FrontWheelRadiusMeters : d.WheelRadiusMeters) - d.CenterOfMassHeightMeters);
     }
 
     /// <summary>
