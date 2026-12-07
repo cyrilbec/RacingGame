@@ -107,13 +107,20 @@ internal static class RenderQualitySettings
     /// Distances (m) de changement de niveau des arbres 3D : LOD0, LOD1, LOD2, imposteur. L'imposteur n'a pas de limite :
     /// un arbre caché au loin apparaîtrait en fondu tramé à l'horizon, ce qui scintille en roulant.
     /// </summary>
-    internal static float[] VegetationLodDistances => Current switch
+    internal static float[] VegetationLodDistances => ScaleFinite(Current switch
     {
         RenderQuality.Bas => [0f, 60f, 150f, float.PositiveInfinity],
         RenderQuality.Moyen => [25f, 90f, 200f, float.PositiveInfinity],
         RenderQuality.Ultra => [60f, 160f, 350f, float.PositiveInfinity],
         _ => [40f, 110f, 250f, float.PositiveInfinity]
-    };
+    }, RenderSettingsApply.Percent(HostRenderSetting.VegetationDistance) / 100f);
+
+    private static float[] ScaleFinite(float[] distances, float factor)
+    {
+        for (int i = 0; i < distances.Length; i++)
+            if (float.IsFinite(distances[i])) distances[i] *= factor;
+        return distances;
+    }
 
     /// <summary>Dernier niveau (0 à 2) des arbres 3D qui projette une ombre.</summary>
     internal static int VegetationShadowLod => Current == RenderQuality.Bas ? 1 : 2;
@@ -137,5 +144,6 @@ internal static class RenderQualitySettings
         env.SsrMaxSteps = q switch { RenderQuality.Moyen => 32, RenderQuality.Ultra => 128, _ => 64 };
         WorldEnvironmentBuilder.ApplySky(env);
         StageLook.Apply(env);
+        RenderSettingsApply.Apply(viewport, look);
     }
 }

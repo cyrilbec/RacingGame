@@ -40,7 +40,7 @@ internal sealed partial class SprayView : Node3D
                 BillboardMode = BaseMaterial3D.BillboardModeEnum.Particles,
                 BillboardKeepScale = true,
                 VertexColorUseAsAlbedo = true,
-                ProximityFadeEnabled = true,
+                ProximityFadeEnabled = Assembly.RenderSettingsApply.SoftFade,
                 ProximityFadeDistance = 0.4f,
                 TextureFilter = BaseMaterial3D.TextureFilterEnum.LinearWithMipmaps
             }
@@ -65,7 +65,7 @@ internal sealed partial class SprayView : Node3D
                     BillboardMode = BaseMaterial3D.BillboardModeEnum.Enabled,
                     BillboardKeepScale = true,
                     VertexColorUseAsAlbedo = true,
-                    ProximityFadeEnabled = true,
+                    ProximityFadeEnabled = Assembly.RenderSettingsApply.SoftFade,
                     ProximityFadeDistance = 1f,
                     TextureFilter = BaseMaterial3D.TextureFilterEnum.LinearWithMipmaps
                 }
