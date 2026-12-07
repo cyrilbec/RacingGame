@@ -2,7 +2,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         x:Class="RacingGame.Launcher.MainWindow"
         Title="RacingGame" Width="1100" Height="720">
-  <Grid RowDefinitions="Auto,*,Auto">
+  <Grid RowDefinitions="Auto,*,Auto,Auto">
     <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="16" Margin="12">
       <TextBlock Text="Moteur" VerticalAlignment="Center" />
       <ComboBox x:Name="EngineBox" Width="160" />
@@ -28,6 +28,12 @@
       <TextBlock Grid.Column="0" Text="Exécutable" VerticalAlignment="Center" Margin="0,0,12,0" />
       <TextBox x:Name="ExecutableBox" Grid.Column="1" />
       <Button x:Name="BrowseButton" Grid.Column="2" Content="Parcourir" Margin="12,0,0,0" />
+    </Grid>
+    <Grid x:Name="ReplayRow" Grid.Row="3" ColumnDefinitions="Auto,*,Auto,Auto" Margin="12,0,12,12">
+      <TextBlock Grid.Column="0" Text="Rejeu" VerticalAlignment="Center" Margin="0,0,12,0" />
+      <TextBox x:Name="ReplayBox" Grid.Column="1" PlaceholderText="Aucun (partie normale)" />
+      <Button x:Name="ReplayBrowseButton" Grid.Column="2" Content="Choisir" Margin="12,0,0,0" />
+      <Button x:Name="ReplayClearButton" Grid.Column="3" Content="Aucun" Margin="12,0,0,0" />
     </Grid>
   </Grid>
 </Window>

@@ -126,6 +126,9 @@ public sealed partial class EngineSession : ILauncherSession
 
     public string? Error { get; private set; }
 
+    /// <summary>Rejeu choisi sur la page Partie ; nul ou vide = partie normale. Vérifié au lancement par <see cref="HostReplays.TryPrepare"/>.</summary>
+    public string? ReplayPath { get; set; }
+
     public bool Launch()
     {
         Error = null;
@@ -138,8 +141,20 @@ public sealed partial class EngineSession : ILauncherSession
         try
         {
             _data.Flush();
+            SessionRequest request = _data.Options.BuildRequest();
+            if (ReplayPath is { Length: > 0 } replay)
+            {
+                // Verdict à la création : un refus reste sur la page Partie, sans requête écrite ni processus démarré.
+                if (!HostReplays.TryPrepare(new DirectoryHostContent(_settings.ContentDirectory, Directory, _settings.Engine), replay, replay,
+                        out _, out string verdict))
+                {
+                    Error = verdict;
+                    return false;
+                }
+                request = request with { ReplayPath = replay };
+            }
             string sessionPath = Path.Combine(Directory, SessionRequest.FileName);
-            _data.Options.BuildRequest().Save(sessionPath);
+            request.Save(sessionPath);
             (string file, string arguments) = StartLink(sessionPath);
             try { _process = _start(file, arguments); }
             catch { EndLink(); throw; }

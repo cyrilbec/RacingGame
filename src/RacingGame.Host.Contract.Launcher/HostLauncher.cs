@@ -124,6 +124,8 @@ public interface ILauncherSession : IDisposable
     string? PausedPage { get; }
     /// <summary>Fenêtre du launcher, transmise au jeu pour qu'il la ramène devant.</summary>
     nint WindowHandle { get; set; }
+    /// <summary>Rejeu choisi sur la page Partie (fichier <c>.rgreplay</c>) ; nul = partie normale. Refusé par <see cref="Launch"/> s'il est incompatible.</summary>
+    string? ReplayPath { get; set; }
     bool Launch();
     void Update();
     void Resume();

@@ -183,6 +183,45 @@ internal static class FrontiereRejeuScenarios
     }
 
     /// <summary>Le verdict de l'hôte égale celui que calculait <c>ReplayLauncher</c> : <c>ReplayCompatibility</c> sur les empreintes des fichiers.</summary>
+    /// <summary>Rejeu refusé au lancement du launcher : <see cref="EngineSession.ReplayPath"/> rend l'erreur de <see cref="HostReplays.TryPrepare"/>, sans processus ni requête.</summary>
+    public static void LancementRefuse()
+    {
+        string clientRoot = FindClientRoot();
+        string root = Path.Combine(Path.GetTempPath(), HeadlessEnvironment.UniqueName("rg-frontiere-lancement-"));
+        Directory.CreateDirectory(root);
+        string? previous = Environment.GetEnvironmentVariable(HostPaths.UserDataVariable);
+        Environment.SetEnvironmentVariable(HostPaths.UserDataVariable, root);
+        try
+        {
+            string vehicleSha = ReplayHash.Sha256Hex(File.ReadAllBytes(Path.Combine(clientRoot, "vehicles", VehicleId, "vehicle.json")));
+            string stageSha = ReplayHash.Sha256Hex(File.ReadAllBytes(Path.Combine(clientRoot, "stages", StageId, "stage.json")));
+            string rate = WriteReplay(root, "lancement", Header(VehicleId, StageId, 123, vehicleSha, stageSha, ReplayHeader.CurrentSolverVersion), 4);
+            string exe = Path.Combine(root, "moteur.exe");
+            File.WriteAllText(exe, "");
+            int started = 0;
+            using HostUserData data = HostUserData.Open(new DirectoryHostContent(clientRoot, root), 0);
+            using EngineSession session = new(data, new EngineLaunchSettings(HostEngine.Godot, exe, "--session {session}", clientRoot),
+                (_, _) => { started++; return new NoProcess(); });
+            session.ReplayPath = rate;
+            Require(!session.Launch(), "rejeu refusé : Launch rend faux");
+            Require(session.Error == RefusalRateReference, $"rejeu refusé : erreur publiée « {session.Error} »");
+            Require(started == 0 && session.State == EngineSessionState.Ready, "rejeu refusé : aucun processus démarré, toujours prêt");
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable(HostPaths.UserDataVariable, previous);
+            try { Directory.Delete(root, recursive: true); }
+            catch (IOException) { }
+            catch (UnauthorizedAccessException) { }
+        }
+    }
+
+    private sealed class NoProcess : IEngineProcess
+    {
+        public bool HasExited => false;
+        public void Dispose() { }
+    }
+
     private static void Same(DirectoryHostContent content, HostReplayPlayback playback, string vehicleSha, string stageSha, int hz)
     {
         ReplayFile file = ReplayFile.Load(playback.FilePath);
