@@ -17,6 +17,15 @@ internal static class FrontiereConstantesScenarios
     /// <summary>Constantes qu'Unreal ne lit pas (lues par « aucune exception sans plan ») ; vide depuis le plan 84, prompt 04.</summary>
     internal static readonly Dictionary<string, string> UnrealDerogation = new();
 
+    /// <summary>
+    /// Constantes <c>Bird*</c> que les clients ne lisent pas encore (plan 64) ; retirées à son prompt 10. Pas de contrôle de péremption : les deux
+    /// clients les lisent dans des branches parallèles.
+    /// </summary>
+    internal static readonly Dictionary<string, string> AwaitedByClients = new[]
+    {
+        "BirdWingFlapDeg", "BirdWingTipFlapDeg", "BirdWingTipLagRad", "BirdNeckBlendMeters", "BirdNeckMarginMeters", "BirdShadowMesh", "BirdShadowLod",
+    }.ToDictionary(name => name, _ => FrontiereClientScenarios.BirdPlanTag + " rendu des oiseaux, prompts 07 et 08");
+
     private static string Macro(string name) => "RG_" + Regex.Replace(name, "(?<=[a-z0-9])(?=[A-Z])", "_").ToUpperInvariant();
 
     private static string ReadAll(string root, params string[] extensions)
@@ -27,7 +36,7 @@ internal static class FrontiereConstantesScenarios
             string relative = Path.GetRelativePath(root, file).Replace('\\', '/');
             string[] parts = relative.Split('/');
             if (parts.Any(p => p is "obj" or "bin" or ".godot" or "Binaries" or "Intermediate" or "Saved")) continue;
-            if (parts[0] is "vehicles" or "stages" or "surfaces" or "vegetation" or "trackside") continue;
+            if (parts[0] is "vehicles" or "stages" or "surfaces" or "vegetation" or "trackside" or "wildlife") continue;
             if (!extensions.Contains(Path.GetExtension(file), StringComparer.OrdinalIgnoreCase)) continue;
             foreach (string line in File.ReadAllLines(file))
                 if (!line.TrimStart(' ', '\t').StartsWith("//", StringComparison.Ordinal)) all.AppendLine(line);
@@ -43,13 +52,14 @@ internal static class FrontiereConstantesScenarios
         string unrealRoot = Path.Combine(Path.GetDirectoryName(GameHostScenarios.FindClientRoot())!, "src", "clients", "RacingGame.Client.Unreal");
         string unreal = ReadAll(Path.Combine(unrealRoot, "Source"), ".cpp", ".h") + ReadAll(Path.Combine(Path.GetDirectoryName(GameHostScenarios.FindClientRoot())!, "tools", "unreal"), ".py");
         FieldInfo[] fields = typeof(PresentationConstants).GetFields(BindingFlags.Public | BindingFlags.Static).Where(f => f.IsLiteral).ToArray();
-        Require(fields.Length == 24, $"{fields.Length} constantes de PresentationConstants (attendu 24)");
+        Require(fields.Length == 31, $"{fields.Length} constantes de PresentationConstants (attendu 31)");
         List<string> missing = [];
         foreach (FieldInfo f in fields)
         {
-            if (!godot.Contains("PresentationConstants." + f.Name, StringComparison.Ordinal)) missing.Add($"Godot ne lit pas PresentationConstants.{f.Name}");
+            bool awaited = AwaitedByClients.ContainsKey(f.Name);
+            if (!awaited && !godot.Contains("PresentationConstants." + f.Name, StringComparison.Ordinal)) missing.Add($"Godot ne lit pas PresentationConstants.{f.Name}");
             bool unrealReads = HasWord(unreal, Macro(f.Name));
-            if (!unrealReads && !UnrealDerogation.ContainsKey(f.Name)) missing.Add($"Unreal ne lit pas {Macro(f.Name)}");
+            if (!unrealReads && !awaited && !UnrealDerogation.ContainsKey(f.Name)) missing.Add($"Unreal ne lit pas {Macro(f.Name)}");
             if (unrealReads && UnrealDerogation.ContainsKey(f.Name)) missing.Add($"dérogation périmée : Unreal lit {Macro(f.Name)}");
         }
         foreach (string old in OldGodot) if (HasWord(godot, old)) missing.Add($"ancien nom Godot présent : {old}");

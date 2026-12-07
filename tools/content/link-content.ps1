@@ -1,4 +1,4 @@
-# Relie le contenu commun (content/vehicles, stages, surfaces, vegetation) au projet Godot par des jonctions :
+# Relie le contenu commun (content/vehicles, stages, surfaces, vegetation, trackside, wildlife) au projet Godot par des jonctions :
 # les chemins res://vehicles/... et res://stages/... restent valides, les .import s'ecrivent dans content/.
 # Idempotent. Refuse un vrai dossier a la place d'une jonction (a deplacer ou supprimer a la main).
 # Usage : ./tools/content/link-content.ps1 [-Root <arbre de travail>]
@@ -10,7 +10,7 @@ $Root = (Resolve-Path -LiteralPath $Root).ProviderPath.TrimEnd('\')
 $godotProject = Join-Path $Root 'src\clients\RacingGame.Client.Godot'
 $failed = 0
 
-foreach ($name in 'vehicles', 'stages', 'surfaces', 'vegetation', 'trackside') {
+foreach ($name in 'vehicles', 'stages', 'surfaces', 'vegetation', 'trackside', 'wildlife') {
     $target = Join-Path $Root "content\$name"
     $link = Join-Path $godotProject $name
     if (-not (Test-Path -LiteralPath $target)) { Write-Output "content\$name absent : jonction ignoree."; continue }

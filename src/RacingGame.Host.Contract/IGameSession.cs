@@ -108,6 +108,9 @@ public interface IHostBuffers
 {
     [NativeExport("rg_host_skid_points")]
     ReadOnlySpan<SkidPointView> SkidPoints { get; }
+    /// <summary>Oiseaux à dessiner à cette image (<see cref="FrameView.BirdCount"/>) ; vide si les oiseaux sont désactivés.</summary>
+    [NativeExport("rg_host_birds")]
+    ReadOnlySpan<BirdInstanceView> Birds { get; }
     /// <summary>Particules de la dernière image présentée, vide entre deux images sans émission ; ordre : voiture, roue, genre, puis tirage.</summary>
     [NativeExport("rg_host_particle_spawns")]
     ReadOnlySpan<ParticleSpawnView> ParticleSpawns { get; }

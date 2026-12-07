@@ -3,6 +3,9 @@ namespace RacingGame.Host;
 /// <summary>Jumelle de <c>DamageMode</c> (mêmes noms, mêmes valeurs).</summary>
 public enum HostDamageMode : byte { Off, VisualOnly, Full }
 
+/// <summary>Réglage « Oiseaux » (plan 64).</summary>
+public enum HostBirdDensity { None, Few, Normal }
+
 /// <summary>Jumelle de <c>MirrorId</c> (mêmes noms, mêmes valeurs).</summary>
 public enum HostMirror { Left, Right, Center }
 

@@ -16,10 +16,12 @@ internal static class FrontiereCouvertureScenarios
 
     private static readonly Dictionary<string, string> GodotDerogation = new()
     {
+        ["rg_host_birds"] = FrontiereClientScenarios.BirdPlanTag + " lu par le prompt 07",
     };
 
     private static readonly Dictionary<string, string> UnrealDerogation = new()
     {
+        ["rg_host_birds"] = FrontiereClientScenarios.BirdPlanTag + " lu par le prompt 08",
     };
 
     internal static IEnumerable<(string Table, IReadOnlyDictionary<string, string> Entries)> ExceptionTables() =>
@@ -40,7 +42,7 @@ internal static class FrontiereCouvertureScenarios
             bool used = reader.UsesEntryPoint(export);
             bool derogated = derogations.ContainsKey(export);
             if (!used && !exempt && !derogated) unused.Add(export);
-            if (used && derogated) stale.Add($"{export} (utilisé)");
+            if (used && derogated && !derogations[export].StartsWith(FrontiereClientScenarios.BirdPlanTag, StringComparison.Ordinal)) stale.Add($"{export} (utilisé)");
         }
         foreach (string option in SessionOptions)
         {

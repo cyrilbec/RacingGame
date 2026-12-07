@@ -44,6 +44,8 @@ public static class NativeHeaderWriter
         HashSet<Type> enumsSeen = [];
         Visit(typeof(FrameView));
         Visit(typeof(HostEvent));
+        // Tampon variable (rg_host_birds), hors de l'image.
+        Visit(typeof(BirdInstanceView));
         // Absentes des structures : constantes demandées par les clients natifs.
         Visit(typeof(HostRenderSetting));
         Visit(typeof(HostRenderEffect));
@@ -116,7 +118,7 @@ public static class NativeHeaderWriter
                 throw new InvalidOperationException($"Type non pris en charge : {type}.");
             if (layouts.TryGetValue(type, out Layout? done)) return (done.CName, done.Size, done.Align);
 
-            string cName = "rg_" + Snake(type.Name);
+            string cName = type == typeof(BirdInstanceView) ? "rg_bird" : "rg_" + Snake(type.Name);
             if (names.TryGetValue(cName, out Type? other) && other != type)
                 throw new InvalidOperationException($"Nom C en double {cName} : {other} et {type}.");
             names[cName] = type;
