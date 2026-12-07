@@ -55,6 +55,7 @@ bool FRacingNiagaraFeed::Init(AActor& Owner, TConstArrayView<rg_particle_look> L
 	}
 	// Collision en profondeur de scène des grains, plaques et mottes (0 coupée, 1 et 2 active) : réglage ParticleCollision.
 	Spawned->SetVariableInt(FName(TEXT("User.ParticleCollision")), RacingRender::ParticleCollision());
+	Spawned->SetVariableBool(FName(TEXT("User.ParticleCollisionOn")), RacingRender::ParticleCollision() > 0);
 	Component = Spawned;
 	bReported = false;
 	return true;
