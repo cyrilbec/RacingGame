@@ -4,7 +4,7 @@ using System.Runtime.InteropServices;
 namespace RacingGame.Host;
 
 /// <summary>Données variables d'une image, possédées par GameHost, valables jusqu'au Tick suivant. Tableaux préalloués.</summary>
-public sealed class HostBuffers(int skidCapacity, int rubberTextureBytes, int waterTextureBytes) : IHostBuffers
+public sealed class HostBuffers(int skidCapacity, int rubberTextureBytes, int waterTextureBytes, int particleCapacity = HostBufferLimits.ParticleSpawnCapacity) : IHostBuffers
 {
     private readonly SkidPointView[] _skid = new SkidPointView[skidCapacity];
     private readonly byte[] _rubber = new byte[rubberTextureBytes];
@@ -31,7 +31,7 @@ public sealed class HostBuffers(int skidCapacity, int rubberTextureBytes, int wa
 
     public ReadOnlySpan<SkidPointView> SkidPoints => _skid.AsSpan(0, _skidCount);
 
-    private readonly ParticleSpawnView[] _particles = new ParticleSpawnView[HostBufferLimits.ParticleSpawnCapacity];
+    private readonly ParticleSpawnView[] _particles = new ParticleSpawnView[particleCapacity];
     private int _particleCount;
     /// <summary>Particules de la dernière image présentée (plan 81 : rempli au prompt 04, vide pour l'instant).</summary>
     public ReadOnlySpan<ParticleSpawnView> ParticleSpawns => _particles.AsSpan(0, _particleCount);

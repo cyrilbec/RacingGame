@@ -435,6 +435,10 @@ Run("frontière : équivalence HUD (textes, essence, volant, pneus et bandes, m�
 Run("frontière : équivalence écrans (créneaux de l'écran de bord : temps, écart, prédit, vitesse, rapport, essence)", FrontierePresentationScenarios.Ecrans);
 Run("frontière : équivalence météo de présentation (mirage, pluie et vitesse de caméra, nuages, couverture lissée)", FrontierePresentationScenarios.MeteoPresentation);
 Run("frontière : équivalence émissions (compteurs en particules, plafonds, reliquat, styles de sol)", FrontierePresentationScenarios.Emissions);
+Run("particules : pneus (genres, nombres, enveloppes)", ParticuleScenarios.Pneus);
+Run("particules : repères Godot et Unreal", ParticuleScenarios.Reperes);
+Run("particules : déterminisme, capacité, reset, sans allocation", ParticuleScenarios.Etat);
+Run("particules : apparences (table de l'hôte)", ParticuleScenarios.Apparences);
 Run("frontière : équivalence caméras (plan de rejeu, poursuite, cap lissé, embarquée)", FrontierePresentationScenarios.Cameras);
 Run("frontière : équivalence scène de piste : matériaux et aspect (familles, look, passages couverts, rubans ; imola_2024, sebring, daytona)", FrontiereSceneScenarios.VerifyAppearance);
 Run("frontière : équivalence scène de piste : placement (hachages, herbe, plantes et bord de piste de Sebring)", FrontiereSceneScenarios.VerifyPlacement);
