@@ -31,12 +31,13 @@ Objectif : image et lumière nettement meilleures sous Unreal (débruitage DLSS,
 - Prompt 06 : `LensEffects` (calque -2), `DepthOfFieldView.Configure`, `FogQuality.ApplyQuality/ApplyShafts` et `RenderSettingsApply.Effective` en place ; `verify_render_look.gd` lit les classes par `.get("Propriété")` ; reste l'essai en jeu (ralenti, vue intérieure, aberration hors HUD).
 - Prompt 04 : LUT 16³ (`grading.json` → `tools/look/build_luts.py` → `content/look/luts/*.png`) ; Godot `Look/LookGrade.cs` (jonction `Look/luts`, import `3d_texture`) ; Unreal `T_RgLut_Diffusion|Film` + `RacingLook::ApplyGrade` ; Auto = Diffusion ; srgb faux côté Unreal (`TC_VectorDisplacementmap`).
 - Prompt 07 : `ExhaustHaze` posé sur le nœud `Exhaust` (Godot `Vehicle/ExhaustHaze.cs`, Unreal `URacingExhaustHaze` + `M_RgExhaustHaze`) ; k = clamp(0,25 + 0,75 × `Throttle01`), nul si `EngineRpm` ou `SpeedMps` est nul ; préréglage 0/0/1/1 ; sans nouveau champ de contrat.
+- Prompt 03 : `RacingRender::ApplyLight`/`ApplyLightTo` (RacingLookLight.cpp) ; Rows de RacingRenderQuality.cpp = préréglages du contrat ; `r.NGX.DLSS.DenoiserMode`=1 seulement si DLSS actif ; mode d'éclairage 0/1/2 = SurfaceCache/HitLightingForReflections/HitLighting (2 pose `r.Lumen.HardwareRayTracing.HitLighting.Allowed`=1, Bas ne l'applique pas) ; vitrages = `r.Lumen.TranslucencyReflections.FrontLayer.Enable` ; test `RacingGame.Render.Light`.
 
 ## Prompts
 
 - [Prompt 01 — Sondes Unreal](prompt-01.md) — Fait — exclusif fenêtre
 - [Prompt 02 — Socle : déclaration des réglages](prompt-02.md) — Fait — dépend de 01
-- [Prompt 03 — Unreal : reflets et débruitage](prompt-03.md) — À faire — dépend de 02 — parallélisable — essai en jeu
+- [Prompt 03 — Unreal : reflets et débruitage](prompt-03.md) — Fait — dépend de 02 — parallélisable — essai en jeu
 - [Prompt 04 — Étalonnage commun (LUT)](prompt-04.md) — Fait — dépend de 02 — parallélisable — essai en jeu
 - [Prompt 05 — Unreal : optique et atmosphère](prompt-05.md) — À faire — dépend de 02 — parallélisable — essai en jeu
 - [Prompt 06 — Godot : optique et atmosphère](prompt-06.md) — Fait — dépend de 02 — parallélisable — essai en jeu
