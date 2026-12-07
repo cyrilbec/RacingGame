@@ -1,6 +1,6 @@
 # Chantier « heure, date et ciel » — contexte
 
-Conception du plan : faits établis, constats, décisions. Jamais lu par un prompt. Ce plan est le premier des quatre du chantier « heure, date, nuit et saisons » ; la suite (88 à 90, numéros indicatifs, pris à leur création) est esquissée en fin de fichier.
+Conception du plan : faits établis, constats, décisions. Jamais lu par un prompt. Ce plan est le premier des quatre du chantier « heure, date, nuit et saisons » ; la suite est rédigée dans les plans 89 (nuit et lune), 90 (temps qui avance), 91 et 92 (saisons) ; chacun vérifie ses hypothèses à son premier prompt.
 
 ## Fiche de cadrage (2026-12-07)
 
@@ -38,7 +38,7 @@ Références : Meeus, *Astronomical Algorithms* 2e éd. (ch. 12, 13, 16, 25, 47,
 - 2026-12-07 : site absent (`site.json`) : mode « Actuel » forcé, journal `SITE absent`. Couvre les circuits importés avant le prompt 11.
 - 2026-12-07 : fuseaux par `TimeZoneInfo` (identifiants IANA, ICU sous Windows) ; heure inexistante (passage à l'heure d'été) décalée d'une heure, heure ambiguë prise en heure d'été.
 - 2026-12-07 : entre les prompts 06 et 08, la frontière client échoue (champs pas encore lus) ; aucun prompt de cette fenêtre ne l'inclut dans `RG_ONLY`, et le prompt 08 la remet au vert. Pas d'exception de frontière.
-- 2026-12-07 : ordre avec les autres plans. 87 peut partir tout de suite : son code va dans des fichiers neufs (`SkyDriver.cs`, `RacingSky.cpp`) ; les points d'accroche dans `WeatherLook.cs`, `RacingEnvironment.cpp`, `WorldEnvironmentBuilder.cs` sont de quelques lignes, et le brouillard, la LUT et le post-traitement ne sont pas touchés. 88 (nuit) attend la fusion du plan 85 (reflets, LUT, brouillard, exposition). 90 (saisons) attend celle du plan 86 (herbe variée, feuilles translucides). 64 (oiseaux) est indépendant ; les oiseaux se posent la nuit, ligne prévue au plan 88 si 64 est fusionné. Réglages graphiques nouveaux : rangs `F+18` et suivants de `HostRenderSetting` (85 : F à F+11, 86 : F+12 à F+17). Ajouts à `FrameView` en fin de structure, version renumérotée à la fusion par le second arrivé.
+- 2026-12-07 : ordre avec les autres plans. 87 peut partir tout de suite : son code va dans des fichiers neufs (`SkyDriver.cs`, `RacingSky.cpp`) ; les points d'accroche dans `WeatherLook.cs`, `RacingEnvironment.cpp`, `WorldEnvironmentBuilder.cs` sont de quelques lignes, et le brouillard, la LUT et le post-traitement ne sont pas touchés. 89 (nuit) attend la fusion du plan 85 (reflets, LUT, brouillard, exposition). 91 et 92 (saisons) attendent celle du plan 86 (herbe variée, feuilles translucides). 64 (oiseaux) est indépendant ; les oiseaux se posent la nuit, ligne prévue au plan 89 si 64 est fusionné. Réglages graphiques nouveaux : rangs `F+18` et suivants de `HostRenderSetting` (85 : F à F+11, 86 : F+12 à F+17). Ajouts à `FrameView` en fin de structure, version renumérotée à la fusion par le second arrivé.
 
 ## Pré-mortem (plan 87)
 
@@ -49,16 +49,15 @@ Références : Meeus, *Astronomical Algorithms* 2e éd. (ch. 12, 13, 16, 25, 47,
 
 ## Budget de coût (chantier)
 
-Mesuré au banc par les sondes (prompt 09) puis tenu par les plans 88 à 90 ; 3440×1440, préréglage Haut.
+Mesuré au banc par les sondes (prompt 09) puis tenu par les plans 89 à 92 ; 3440×1440, préréglage Haut.
 - Hôte : éphéméride et modèle d'éclairage ≤ 20 µs par image publiée, hors fil physique ; aucune allocation par image.
 - Jour (87) : surcoût GPU nul attendu (mêmes lumières, ciel recalculé seulement au changement d'heure).
 - Nuit, cas courant (joueur et 5 adversaires visibles, sec) : ≤ +1,0 ms GPU par rapport au même circuit de jour.
 - Nuit, pire cas (31 adversaires dans le champ, pluie forte, Long Beach éclairé) : ≤ +2,5 ms GPU, aucun `AVERT` de cadence physique ni FFB.
 - Plafonds de départ, à confirmer par la sonde : Unreal (MegaLights) phares du joueur avec ombres, adversaires à une projection chacun, feux arrière en émission ; circuit ≤ 128 lumières. Godot : phares du joueur dont un avec ombre, 8 adversaires les plus proches en projection sans ombre, les autres en émission et halo au sol ; circuit ≤ 48 lumières visibles, coupées à 150 m.
 
-## Suite : plans 88 à 90 (esquisse, à détailler par `/write-plan` après l'essai du plan précédent)
+## Suite
 
-- **88 Nuit et lune** (après 85). Données : `LunarEphemeris` (codée au plan 87), éclairement lunaire perceptif (fraction éclairée, hauteur, renfort à calibrer), visibilité des étoiles, lueur du ciel. Vue : `MoonDirection`, `MoonIlluminanceRel`, `StarVisibility`, phares et feux par voiture (`HeadlightsOn` décidé par l'hôte selon la hauteur du soleil et la météo), lumières de circuit (`site.json`, clé `lights`, panneaux et fenêtres émissifs). Contenu : ancrages de phares et de feux des trois voitures (rôle des phares de la GT3 R à confirmer), éclairage réel de chaque circuit (recherche, puis correction en jeu). Interrupteurs : ombres des phares, lumières des adversaires, lumières de circuit, étoiles. Essai : Long Beach et Sebring de nuit, pleine lune et nouvelle lune, pluie de nuit.
-- **89 Temps qui avance** (après 88). Horloge de séance (instant initial + `SimulatedSeconds` × multiplicateur 1, 2, 5, 10, 30, 60 ; arrêt en pause), heure locale au HUD des deux clients, mise à jour progressive du ciel, des ombres et du `SkyLight` Unreal (capture temps réel ou recapture bornée, interrupteur). Rejeu : instant porté par la vue. Essai : crépuscule complet en ×30 à Road Atlanta.
-- **90 Saisons et climat** (après 86). Données par circuit : normales mensuelles (température, nébulosité, jours de pluie, brume, trouble d'Ångström) dans `site.json` ; météo et température proposées d'après la date, modifiables ; brume matinale, limpidité, air chaud selon soleil et température. Phénologie par essence (débourrement, plein feuillage, coloration, chute, floraison), décalée par site. Contenu chiffré : environ 22 variantes nues (tulipier, liquidambar, caryer, chêne élancé : 12 ; platane et peuplier d'Italie : 10), chacune en 3 LOD avec un atlas d'imposteur ; 7 palettes d'automne ; floraison du jacaranda ; 5 courbes de verdeur de l'herbe ; feuillage progressif par seuil de transparence (sans contenu). Floride : pousse printanière du chêne de Virginie, herbe un peu jaunie l'hiver ; Long Beach : jacaranda seulement. Validation d'abord sur Road Atlanta, puis Imola, puis les autres. Préalable : sonde du prompt 10.
-- `import-circuit` : `site.json` dès le plan 87 (prompt 11) ; climat, lumières et phénologie ajoutés au skill par les plans 88 et 90.
+- 2026-12-07 : le numéro 88 a été pris par un autre chantier (88-acoustique-chocs) ; la suite est devenue 89 (nuit et lune), 90 (temps qui avance), 91 (saisons, Road Atlanta) et 92 (saisons, autres circuits). Les saisons ont été coupées en deux plans pour que Road Atlanta soit jugé en jeu avant les autres circuits.
+- Les quatre plans ont été écrits en entier le 2026-12-07, à la demande de l'utilisateur ; leur prompt 01 vérifie au démarrage qu'ils restent exécutables (noms, versions, sondes, retours d'essai), sinon /write-plan NN.
+- import-circuit : site.json au plan 87 (prompt 11) ; éclairage de nuit au plan 89 ; climat et phénologie aux plans 91 et 92.

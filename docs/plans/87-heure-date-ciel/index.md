@@ -21,7 +21,7 @@ Objectif : choisir la date et l'heure locale du circuit dans le launcher ; l'hô
 - [contrat-eclairage-ciel.md](contrat-eclairage-ciel.md) : modèle d'éclairage relatif à 48°, exposition perceptive, application par moteur.
 - [contrat-vue-ciel.md](contrat-vue-ciel.md) : bloc `SkyView`, `SkyPublisher`, scénarios.
 - [contrat-options-heure.md](contrat-options-heure.md) : genres `Date` et `Time`, options `time.*`, launcher.
-- [contrat-sondes.md](contrat-sondes.md) : sondes des lumières de nuit et de la végétation saisonnière (préalables des plans 88 et 90).
+- [contrat-sondes.md](contrat-sondes.md) : sondes des lumières de nuit et de la végétation saisonnière (préalables des plans 89 et 91).
 
 ## Acquis
 
