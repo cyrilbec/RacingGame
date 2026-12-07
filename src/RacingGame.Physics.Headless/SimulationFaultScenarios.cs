@@ -147,7 +147,7 @@ internal static class SimulationFaultScenarios
     }
 
     /// <summary>Modèle à brosses qui rend NaN à partir du n-ième appel de <see cref="Evaluate"/>.</summary>
-    private sealed class NanModel(int healthyCalls) : ITireForceModel
+    internal sealed class NanModel(int healthyCalls) : ITireForceModel
     {
         private int _calls;
 

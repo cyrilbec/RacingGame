@@ -15,16 +15,12 @@ namespace RacingGame.Physics.Headless;
 /// sortie de piste contre un obstacle, reset) est jouée par <see cref="ProbeClient"/>, qui ne connaît que <c>RacingGame.Host</c> ; chaque image
 /// est conservée pour que « champs consommés » établisse quels champs de <see cref="FrameView"/> l'hôte écrit.
 /// </summary>
-internal static class FrontiereClientScenarios
+internal static partial class FrontiereClientScenarios
 {
     private const string VehicleId = "2024_porsche_992_gt3_r";
     private const string StageId = "imola_2024";
     private const double Frame = 1d / 60d;
     private const int Frames = 820, ResetFrame = 700;
-
-    private sealed record Played(ProbeClient Client, List<FrameView> Views, long TickAllocation, long ReadAllocation, float Settings);
-
-    private static Played? _played;
 
     private static string ProbeSource => Path.Combine(Path.GetDirectoryName(Path.GetFullPath(SourcePath()))!, "..", "clients", "RacingGame.Client.Probe", "ProbeClient.cs");
 
@@ -32,7 +28,7 @@ internal static class FrontiereClientScenarios
 
     public static void VerifyDummy()
     {
-        Played played = Play();
+        Played played = Play(ProbeScript.Base);
         ProbeClient client = played.Client;
         Require(client.Frames == Frames, $"images appliquées : {client.Frames} sur {Frames}");
         Require(client.Resets >= 1, $"le reset doit changer l'essai vu par le client : {client.Resets}");
@@ -193,21 +189,6 @@ internal static class FrontiereClientScenarios
 
     private static bool IsFinite(Vector3 v) => float.IsFinite(v.X) && float.IsFinite(v.Y) && float.IsFinite(v.Z);
 
-    private static Played Play()
-    {
-        if (_played is not null) return _played;
-        string clientRoot = GameHostScenarios.FindClientRoot();
-        string userData = Path.Combine(Path.GetTempPath(), HeadlessEnvironment.UniqueName("rg-probe-"));
-        Directory.CreateDirectory(userData);
-        try { return _played = Run(clientRoot, userData); }
-        finally
-        {
-            try { Directory.Delete(userData, recursive: true); }
-            catch (IOException) { }
-            catch (UnauthorizedAccessException) { }
-        }
-    }
-
     private static DriverInputs[] Script()
     {
         // Gaz et rapports montants, puis braquage contre le bord de la piste ; essuie-glaces et feu de pluie dès le départ.
@@ -229,83 +210,28 @@ internal static class FrontiereClientScenarios
         return commands;
     }
 
-    private static Played Run(string clientRoot, string userData)
-    {
-        SteppedHost pace = new();
-        HostOptions options = new()
-        {
-            LoopOptions = pace.LoopOptions,
-            Content = new DirectoryHostContent(clientRoot, userData, HostEngine.Godot),
-            VehicleId = VehicleId,
-            StageId = StageId,
-            WindowHandle = 0,
-            DriverOverride = new ScriptedDriver(Script()),
-            // Un adversaire qui roule et braque : la vue publie la pose, les roues et la surface des adversaires.
-            Opponents = [VehicleId],
-            OpponentDriverFactory = _ => new AdversairesScenarios.ConstantDriver(new DriverInputs { RequestedGear = 1, Throttle = .6f, SteeringWheelAngleRad = .6f }),
-            // Pluie progressive : l'horloge météo est accélérée, 10 s de jeu parcourent 20 minutes de la chronologie.
-            Conditions = new HostConditions(HostWeatherPreset.SettlingRain, 70f, 1, 120d, HostInitialWater.FromWeather, "wet") { Wind = new HostWind(HostWindMode.FromWeather, 45f, 1u, true) },
-            WiperGeometryProvider = () => new WiperGeometry([new WiperBladeGeometry(Quaternion.Identity, new Vector3(.6f, 0f, .9f))], new Vector3(.6f, .3f, .9f)),
-            HoodMountProvider = () => new Vector3(.6f, 0f, 1f),
-            RubberLevel = .5f,
-            Log = (level, message) => { if (level == HostLogLevel.Error) Console.Error.WriteLine("host : " + message); },
-        };
-        using GameHost host = GameHost.Create(options);
-        host.Compose();
-        // Réglages de rétroviseurs de l'utilisateur : visée personnalisée publiée par View.Mirrors.
-        host.Settings.SetMirror(HostMirror.Left, 4f, 2f); host.Settings.SetMirrorCustom(HostMirror.Left, true);
-        host.Settings.SetMirror(HostMirror.Right, -3f, 1.5f); host.Settings.SetMirrorCustom(HostMirror.Right, true);
-        host.Settings.SetMirror(HostMirror.Center, 2f, -1f); host.Settings.SetMirrorCustom(HostMirror.Center, true);
-        ProbeClient client = new(host.Info);
-        float settings = ProbeClient.ReadSettings(host.Settings);
-        // Ce que le client envoie avant le départ : aspect sec de la scène, géométrie des pneus mesurée sur le modèle.
-        host.SetWeatherBase(new WeatherBaseCommand(1.5f, .8f, 1f, .5f, new Vector4(.3f, .4f, .5f, 1f), new Vector4(.6f, .6f, .7f, 1f)));
-        for (int wheel = 0; wheel < 4; wheel++) host.SetTireGeometry(wheel, .3475f, .22f, .15f);
-        // Volumes de contact de la peluche mesurés sur le modèle : une vitre juste sous elle, qu'elle écrase au repos (Keychain.Squash).
-        host.Commands.SetKeychainContacts(new KeychainContactsCommand(null, null, new Vector3(0f, -.1f, 0f), Vector3.UnitY));
-        using SteppedHost running = pace.Start(host);
-        List<FrameView> views = new(Frames);
-        FrameView view = default;
-        long tickBytes = 0, readBytes = 0;
-        long keyStamp = 0;
-        for (int i = 0; i < Frames; i++)
-        {
-            // Échap deux fois : pause (Paused) puis reprise par le décompte de 3 s (Resuming), par l'entrée clavier de l'hôte ; la simulation s'arrête
-            // environ 200 images, d'où le reset plus tard et la session plus longue.
-            if (i == 100 || i == 120) host.NotifyKeyPress(HostKeys.Escape, ++keyStamp);
-            if (i == ResetFrame) host.Commands.Send(HostAction.ResetAttempt);
-            if (i == 20) { host.Commands.Send(HostAction.DashboardPageNext); host.Commands.Send(HostAction.ToggleInputHud); host.Commands.Send(HostAction.ToggleSuspensionHub); host.Commands.Send(HostAction.NextCameraView); }
-            if (i == 200) host.Commands.SetFreeCamera(new FreeCameraCommand(Op: FreeCameraOp.ToggleFree));
-            if (i == 300) host.Commands.SetFreeCamera(new FreeCameraCommand(Op: FreeCameraOp.SetMode, A: 1f));
-            long before = GC.GetAllocatedBytesForCurrentThread();
-            host.Tick(Frame, ref view);
-            long middle = GC.GetAllocatedBytesForCurrentThread();
-            client.Apply(in view, host.Buffers, host.Events);
-            long after = GC.GetAllocatedBytesForCurrentThread();
-            if (i >= 30) { tickBytes += middle - before; readBytes += after - middle; }
-            views.Add(view);
-            pace.Advance(Frame);
-        }
-        return new Played(client, views, tickBytes, readBytes, settings);
-    }
-
     /// <summary>Champs consommés : chaque champ feuille de FrameView est écrit par l'hôte et lu par un fichier du client.</summary>
     public static void VerifyFields()
     {
-        Played played = Play();
+        // Chaque session factice écrit ses images ; un champ est écrit s'il est non nul dans au moins une image d'au moins une session.
+        Played[] sessions = [.. Enum.GetValues<ProbeScript>().Select(Play)];
+        foreach (Played session in sessions)
+            Console.WriteLine($"  ~ session {session.Script} : {session.Client.Frames} images, {session.Elapsed.TotalSeconds:F1} s de calcul");
         string clientDirectory = GameHostScenarios.FindClientSources();
         string[] files = Directory.GetFiles(clientDirectory, "*.cs", SearchOption.AllDirectories)
             .Where(f => !f.Replace('\\', '/').Contains("/obj/") && !f.Replace('\\', '/').Contains("/bin/")).ToArray();
         string text = string.Join('\n', files.Select(File.ReadAllText));
         // Une variable (alias) ne vaut que dans son groupe : fichiers d'une même classe partielle (même dossier, même nom avant le premier point),
         // jamais d'un nom de variable commun à deux types dans deux classes sans lien. Le chemin entier depuis le bloc se cherche partout.
-        string[] groups = [.. files.GroupBy(f => Path.GetDirectoryName(f) + "/" + Path.GetFileName(f).Split('.')[0]).Select(g => string.Join('\n', g.Select(File.ReadAllText)))];
+        // Les champs protégés d'une classe de base sont visibles de ses classes dérivées, d'un autre fichier (_screen de DashboardScreen dans Gt3DashboardScreen).
+        string inherited = string.Join('\n', files.SelectMany(File.ReadLines).Where(l => l.TrimStart().StartsWith("protected ", StringComparison.Ordinal) && l.TrimEnd().EndsWith(';')));
+        string[] groups = [.. files.GroupBy(f => Path.GetDirectoryName(f) + "/" + Path.GetFileName(f).Split('.')[0]).Select(g => string.Join('\n', g.Select(File.ReadAllText)) + "\n" + inherited)];
         List<string> neverWritten = [], neverRead = [], staleExceptions = [];
         HashSet<string> seen = [];
         foreach (Leaf leaf in Leaves(typeof(FrameView)))
         {
             if (!seen.Add(leaf.Path)) continue;
-            bool written = Leaves(typeof(FrameView)).Where(l => l.Path == leaf.Path).Any(l => played.Views.Any(v => NonZero(in v, l)));
+            bool written = Leaves(typeof(FrameView)).Where(l => l.Path == leaf.Path).Any(l => sessions.Any(s => NonZero(s.Written, l)));
             if (!written && !ZeroAllowed.ContainsKey(leaf.Path) && !Marginal.ContainsKey(leaf.Path)) neverWritten.Add(leaf.Path);
             if (written && ZeroAllowed.ContainsKey(leaf.Path)) staleExceptions.Add(leaf.Path + " (écrit : retirer l'exception d'écriture)");
             bool read = leaf.Segments.Length == 1 || IsReadScoped(text, groups, leaf) || (Accessors.TryGetValue(leaf.Path, out string[]? alternatives) && alternatives.Any(a => IsReadScoped(text, groups, leaf with { Segments = a.Split('.') })));
@@ -314,7 +240,7 @@ internal static class FrontiereClientScenarios
         Require(neverWritten.Count == 0, $"{neverWritten.Count} champ(s) jamais écrit(s) par l'hôte : {string.Join(", ", neverWritten)}");
         Require(neverRead.Count == 0, $"{neverRead.Count} champ(s) jamais lu(s) par le client : {string.Join(", ", neverRead)}");
         Require(staleExceptions.Count == 0, $"exceptions périmées : {string.Join(", ", staleExceptions)}");
-        Console.WriteLine($"    champs consommés : {seen.Count} champs feuilles, {ReadElsewhere.Count} exceptions de lecture, {ZeroAllowed.Count} d'écriture");
+        Console.WriteLine($"    champs consommés : {seen.Count} champs feuilles, {ReadElsewhere.Count} exceptions de lecture, {ZeroAllowed.Count} d'écriture, {sessions.Length} sessions factices");
     }
 
     private const string SprayZeroReason = "gerbe nulle au sec ; couverte par « gerbe : publication des adversaires »";
@@ -340,7 +266,6 @@ internal static class FrontiereClientScenarios
     private static readonly Dictionary<string, string[]> Accessors = new()
     {
         ["Stage.State"] = ["Stage.IsRunning", "Stage.IsFinished"], ["Stage.Flags"] = ["Stage.Delta", "Stage.Best"],
-        ["Stage.DeltaSeconds"] = ["Stage.Delta"], ["Stage.BestSeconds"] = ["Stage.Best"],
     };
 
 
@@ -354,33 +279,15 @@ internal static class FrontiereClientScenarios
     // Champs qui valent 0 dans la session du client factice, avec la raison (état que le script ne provoque pas).
     internal static readonly Dictionary<string, string> ZeroAllowed = new()
     {
-        ["Surface.DiscGlow.R"] = "disques sous 450 °C en 10 s de roulage sous la pluie", ["Surface.DiscGlow.G"] = "idem", ["Surface.DiscGlow.B"] = "idem", ["Surface.DiscGlow.Energy"] = "idem",
         ["Surface.WaterFilm.AccelXMps2"] = "accélération latérale du film d'eau : 0 tant que la trame n'a pas de signal de lacet (comme le client)",
-        ["Hud.ReplayStatus"] = "libellés du rejeu : la session factice n'est pas un rejeu", ["Hud.ReplayWarning"] = "idem", ["Hud.ReplayHelp"] = "idem", ["Hud.ReplayEnded"] = "idem",
-        ["Camera.ReplayShot"] = "plan de rejeu : nul hors rejeu et sans ReplayCameras (session factice)",
         ["Wipers.LiftRad"] = "essuie-glace : le ressort tient le balai sur la vitre dans toute la plage de roulage",
         ["Dynamics.BackfireActive"] = "postcombustion : le script ne lève pas les gaz à haut régime assez longtemps",
-        ["Tyres.Emissions.RubberSmokeKg"] = "fumée de gomme : glissement sec prolongé, absent sous la pluie",
-        ["Effects.Spawns.Smoke"] = "fumée de gomme : glissement sec prolongé, absent sous la pluie (formule couverte par « équivalence émissions »)",
-        ["Effects.Spawns.Steam"] = "vapeur : surface mouillée très chaude, absente de la session factice", ["Effects.Spawns.Dust"] = "poussière de sol : roues hors du bitume, absente de la session factice",
+        ["Effects.Spawns.Steam"] = "vapeur : surface mouillée très chaude, absente de la session factice",
         ["Tyres.AeroCount"] = "aucune voiture du dépôt n'a d'aérodynamique active", ["Tyres.AeroOpenings"] = "aucune voiture du dépôt n'a d'aérodynamique active",
         ["WeatherFx.HeatHaze01"] = "mirage : nul sous la pluie de la session factice (formule couverte par « équivalence météo de présentation »)",
-        ["DashScreen.DeltaSeconds"] = "écart de l'écran de bord : demande un tour, plus de 10 s", ["DashScreen.DeltaPresent"] = "idem",
-        ["DashScreen.Wheels.FlatSpot"] = "plat de pneu au-delà de 0,3 mm : demande un blocage de roue, absent d'une session de 10 s",
-        ["Stage.DeltaSeconds"] = "écart et meilleur temps demandent un tour : plus de 10 s", ["Stage.BestSeconds"] = "demande un tour : plus de 10 s",
-        ["Stage.CheckpointsPassed"] = "premier point de contrôle au-delà de la sortie de piste du script",
-        ["Damage.EngineDamage01"] = "le choc du script écrase la caisse sans casser le moteur", ["Damage.RackOffsetRad"] = "choc de roue : non provoqué",
-        ["Damage.WingDetached"] = "arrachement : énergie du choc insuffisante", ["Damage.EngineSeized"] = "moteur serré : non provoqué",
-        ["Health.Faulted"] = "défaut de simulation : la session factice n'en provoque pas", ["Health.FaultTick"] = "idem",
-        ["Camera.SeatForwardMeters"] ="réglage de siège du profil : 0 par défaut", ["Camera.SeatUpMeters"] = "réglage de siège du profil : 0 par défaut",
-        ["Camera.LookingBack"] = "regard arrière : commande d'un périphérique",
-        ["Replay.Active"] = "rejeu : la session factice n'en joue pas", ["Replay.UserPaused"] = "rejeu : la session factice n'en joue pas",
-        ["Replay.Ended"] = "rejeu : la session factice n'en joue pas", ["Replay.AwaitingStart"] = "rejeu : la session factice n'en joue pas",
-        ["Replay.TimeScale"] = "rejeu : la session factice n'en joue pas", ["Replay.LatestTick"] = "rejeu : la session factice n'en joue pas",
-        ["Replay.SimulationSeconds"] = "rejeu : la session factice n'en joue pas", ["Replay.StageProgress"] = "rejeu : la session factice n'en joue pas",
         ["SprayPuffs.Car"] = SprayZeroReason, ["WindscreenSprayKgPerM2PerS"] = SprayZeroReason,
 
-        ["Inputs.Steering01"] = "commandes lues par un périphérique : le pilote scripté les court-circuite", ["Inputs.Throttle01"] = "idem",
+        ["Inputs.Steering01"] = "commandes lues par un périphérique : le pilote scripté les court-circuite",
         ["Inputs.Brake01"] = "idem", ["Inputs.Clutch01"] = "idem", ["Inputs.Handbrake01"] = "idem",
         ["GearDiagnostic"] = "aucun rapport refusé : le pilote scripté court-circuite la boîte ; refus provoqué par « frontière : refus de rapport »",
     };
@@ -453,10 +360,10 @@ internal static class FrontiereClientScenarios
 
     private static int SizeOf(Type type) => (int)typeof(Unsafe).GetMethod(nameof(Unsafe.SizeOf))!.MakeGenericMethod(type).Invoke(null, null)!;
 
-    private static bool NonZero(in FrameView view, Leaf leaf)
+    /// <summary>Le champ est non nul dans au moins une image : octets du champ dans le OU de toutes les images d'une session.</summary>
+    private static bool NonZero(byte[] written, Leaf leaf)
     {
-        ReadOnlySpan<byte> bytes = MemoryMarshal.AsBytes(MemoryMarshal.CreateReadOnlySpan(in view, 1));
-        foreach (byte b in bytes.Slice(leaf.Offset, leaf.Size)) if (b != 0) return true;
+        foreach (byte b in written.AsSpan(leaf.Offset, leaf.Size)) if (b != 0) return true;
         return false;
     }
 
