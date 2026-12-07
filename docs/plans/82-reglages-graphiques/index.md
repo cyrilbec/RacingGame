@@ -26,11 +26,13 @@ Objectif : régler finement dans le launcher (page « Graphismes ») l'affichage
 
 - Prompt 01 : `HostRenderSetting` (24 rangs) et `HostRenderSettingValues.Auto` sont dans le contrat ; `rg_host_render_setting` (-1 = préréglage, -2 = erreur), `RG_RENDER_AUTO`, `RG_HOST_RENDER_SETTING_*` et `RG_HOST_RENDER_EFFECT_*` sont générés ; API C 22, 59 exports.
 - Prompt 01 : `RenderSettingTable` (`Choices`, `Label`, `Group`, `OptionId`, `AppliesTo`, `IsAllowed`, `Effective`, `GodotOnlyEffects`) et `HostSettings.RenderSetting`/`SetRenderSetting` (champ `settings` de `render-settings.json`) prêts pour le catalogue du prompt 03.
+- Prompt 02 : `RenduReglagesScenarios.VerifyCatalog` et `VerifyBothClients` inscrits (« rendu : catalogue par moteur », « rendu : réglages traités par les deux clients »), rouges jusqu'aux prompts 03 à 05.
+- Prompt 02 : le scénario clients vérifie que `rg_frame_view.h` définit chaque `RG_HOST_RENDER_SETTING_*` et `RG_HOST_RENDER_EFFECT_*` à son rang ; il n'exige aucun `case` Godot ou Unreal pour les rangs 6, 19, 20 et 22 (`AppliedByHost`).
 
 ## Prompts
 
 - [Prompt 01 — Contrat, magasin et API C des réglages fins](prompt-01.md) — Fait
-- [Prompt 02 — Garde-fou : catalogue par moteur et deux clients (en échec)](prompt-02.md) — À faire — dépend de 01
+- [Prompt 02 — Garde-fou : catalogue par moteur et deux clients (en échec)](prompt-02.md) — Fait — dépend de 01
 - [Prompt 03 — Catalogue par moteur et page « Graphismes » du launcher](prompt-03.md) — À faire — dépend de 02
 - [Prompt 04 — Godot applique les réglages fins](prompt-04.md) — À faire — dépend de 02 — vague 1, parallélisable avec 05 — essai en jeu
 - [Prompt 05 — Unreal applique les réglages fins](prompt-05.md) — À faire — dépend de 02 — vague 1, parallélisable avec 04 — essai en jeu
