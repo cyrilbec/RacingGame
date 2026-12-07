@@ -1,0 +1,27 @@
+<Project>
+  <!-- Source unique du graphe des projets de src/ (garde-fou G1, plan 78) : lu par Directory.Build.targets (RG0001) et par le
+       scénario « architecture ». References et Packages sont les seuls autorisés ; docs/ARCHITECTURE.md suit le même changement. -->
+  <ItemGroup>
+    <RgProject Include="RacingGame.Host.Contract" Category="contrat" References="" Packages="" />
+
+    <RgProject Include="RacingGame.Client.Godot" Category="client" References="RacingGame.Host.Contract" Packages="" />
+    <RgProject Include="RacingGame.Client.Probe" Category="client" References="RacingGame.Host.Contract" Packages="" />
+    <RgProject Include="RacingGame.Launcher" Category="client" References="RacingGame.Host.Contract" Packages="Avalonia;Avalonia.Desktop;Avalonia.Themes.Fluent;Avalonia.Fonts.Inter" />
+
+    <RgProject Include="RacingGame.Physics" Category="cœur" References="" Packages="" />
+    <RgProject Include="RacingGame.Session" Category="cœur" References="RacingGame.Physics" Packages="" />
+    <RgProject Include="RacingGame.AI" Category="cœur" References="RacingGame.Session" Packages="" />
+    <RgProject Include="RacingGame.ForceFeedback" Category="cœur" References="RacingGame.Session" Packages="" />
+    <RgProject Include="RacingGame.Controls" Category="cœur" References="RacingGame.ForceFeedback;RacingGame.Physics;RacingGame.Session" Packages="" />
+    <RgProject Include="RacingGame.Controls.DirectInput" Category="cœur" References="RacingGame.Controls;RacingGame.ForceFeedback;RacingGame.Session" Packages="" />
+    <RgProject Include="RacingGame.Audio" Category="cœur" References="RacingGame.Physics;RacingGame.Session" Packages="" />
+    <RgProject Include="RacingGame.Audio.Fmod" Category="cœur" References="RacingGame.Audio" Packages="" />
+    <RgProject Include="RacingGame.Frontend" Category="cœur" References="RacingGame.Controls;RacingGame.Physics;RacingGame.Session" Packages="" />
+
+    <RgProject Include="RacingGame.Host" Category="hôte" References="RacingGame.Host.Contract;RacingGame.AI;RacingGame.Audio;RacingGame.Audio.Fmod;RacingGame.Controls;RacingGame.Controls.DirectInput;RacingGame.ForceFeedback;RacingGame.Frontend;RacingGame.Physics;RacingGame.Session" Packages="" />
+    <RgProject Include="RacingGame.Composition" Category="composition" References="RacingGame.Host;RacingGame.Host.Contract" Packages="" />
+    <RgProject Include="RacingGame.Composition.Native" Category="composition" References="RacingGame.Host;RacingGame.Host.Contract;RacingGame.Host.Native" Packages="" />
+    <RgProject Include="RacingGame.Host.Native" Category="natif" References="RacingGame.Host.Contract" Packages="" />
+    <RgProject Include="RacingGame.Physics.Headless" Category="outils" References="RacingGame.AI;RacingGame.Audio;RacingGame.Controls;RacingGame.Controls.DirectInput;RacingGame.ForceFeedback;RacingGame.Physics;RacingGame.Session;RacingGame.Frontend;RacingGame.Host;RacingGame.Host.Contract;RacingGame.Composition;RacingGame.Client.Probe;RacingGame.Host.Native" Packages="" />
+  </ItemGroup>
+</Project>

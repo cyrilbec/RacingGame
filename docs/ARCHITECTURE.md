@@ -22,7 +22,7 @@ Le jeu doit pouvoir changer de client en conservant la physique, les règles de 
 | `RacingGame.Host.Native` | Adaptateur natif : API C (34 exports `rg_*`) pour un client non .NET (Unreal), écrite sur le seul contrat ; traduit les options C en `HostLaunch` et `SessionStart`. [README](../src/RacingGame.Host/README.md#racine-native-hostnative) | Host.Contract |
 | `RacingGame.Composition` | Racine de composition du client Godot et du launcher : seul `HostComposer` (`IHostFactory`), chargé par nom ; voit le contrat et l'hôte. | Host.Contract, Host |
 | `RacingGame.Composition.Native` | Racine de composition de la DLL NativeAOT : relie l'adaptateur natif à l'hôte. | Host.Contract, Host, Host.Native |
-| `RacingGame.Client.Godot` | Godot : affiche l'image et transmet les entrées (assemblage `RacingGameRoot`, chargement des ressources, caméra, HUD, rendu) ; ni menu, ni réglage, ni décision sur une touche. Charge `Composition` par nom (tâche MSBuild, jamais `ProjectReference` : vérifié par `Graph`). | Host.Contract |
+| `RacingGame.Client.Godot` | Godot : affiche l'image et transmet les entrées (assemblage `RacingGameRoot`, chargement des ressources, caméra, HUD, rendu) ; ni menu, ni réglage, ni décision sur une touche. Charge `Composition` par nom (tâche MSBuild, jamais `ProjectReference` : vérifié par `ArchitectureScenarios.BuildTasks`). | Host.Contract |
 | `RacingGame.Client.Probe` | Client factice : lit les vues par le contrat seul (scénarios « frontière »). | Host.Contract |
 | `RacingGame.Launcher` | Launcher Avalonia (`WinExe`) : seule interface d'avant-partie (partie, options, commandes, retour de force), client de l'hôte comme un autre par `ILauncherServices` ; aucune règle dans le projet. Charge `Composition` par nom (tâche MSBuild). Seul projet avec des paquets NuGet (`Avalonia*`). | Host.Contract |
 | `RacingGame.Physics.Headless` | Validation sans Godot (scénarios, empreinte du solveur). | tous sauf Client.Godot, Launcher, Audio.Fmod et Composition.Native |
@@ -35,8 +35,8 @@ Le manifeste commun (`vehicle.json`) décrit la physique et référence le modè
 
 ### Dépendances
 
-- Les références de projet sont exactement celles du tableau (vérifié : `ArchitectureScenarios.Graph`). Ajouter un projet ou une référence modifie la table et ce document dans le même changement.
-- `Session` ne référence pas `AI` : l'IA est câblée par l'hôte (`Host` → `AI`), la composition reçoit la fabrique de pilotes par `SessionCompositionRequest.OpponentDriverFactory` (vérifié : `Graph`).
+- Les références de projet sont exactement celles du tableau (source unique : `src/ProjectGraph.props` ; vérifié au build par `src/Directory.Build.targets`, erreur `RG0001`, et par le scénario « architecture »). Ajouter un projet, une référence ou un paquet modifie ce fichier et ce document dans le même changement. Les violations tolérées sont dans `src/garde-fous-dettes.txt` (`RG1000` si une ligne est mal formée ou sans violation).
+- `Session` ne référence pas `AI` : l'IA est câblée par l'hôte (`Host` → `AI`), la composition reçoit la fabrique de pilotes par `SessionCompositionRequest.OpponentDriverFactory` (vérifié : `ProjectGraph.props`).
 - Godot seulement dans `Client` (seul projet en `Godot.NET.Sdk`) ; aucune référence binaire ; `PackageReference` seulement dans `Launcher`, noms commençant par `Avalonia` (vérifié). `Launcher` n'a aucun jeton `Physics`, `Session`, `Frontend`, `Controls`, `ForceFeedback`, `Audio`, `Host.Native`, ni `DllImport`, `LibraryImport`, `Process.Start` (vérifié : scénario « frontière : launcher »).
 - Seules les racines de composition voient l'hôte : un projet construit par une tâche MSBuild (jamais par `ProjectReference`) figure dans `ArchitectureScenarios.BuildTasks` (Godot et Launcher : `Composition` seulement), sinon « architecture » échoue.
 - Code natif (P/Invoke) seulement dans `Session` (minuteries, affinité), `Audio.Fmod` et `Controls.DirectInput` (vérifié).

@@ -1,0 +1,96 @@
+<Project>
+  <!-- Garde-fou G1 (plan 78) : le graphe de ProjectGraph.props est vérifié à chaque build, erreur RG0001. Les violations
+       listées dans garde-fous-dettes.txt (« RG0001 <Projet>:<élément> [plan NN-slug] raison ») sont tolérées ; une ligne mal
+       formée ou une dette sans violation est l'erreur RG1000. -->
+  <Import Project="$(MSBuildThisFileDirectory)ProjectGraph.props" />
+
+  <UsingTask TaskName="RgProjectGraphTask" TaskFactory="RoslynCodeTaskFactory" AssemblyFile="$(MSBuildToolsPath)\Microsoft.Build.Tasks.Core.dll">
+    <ParameterGroup>
+      <ProjectName ParameterType="System.String" Required="true" />
+      <ProjectDirectory ParameterType="System.String" Required="true" />
+      <Root ParameterType="System.String" Required="true" />
+      <Tooling ParameterType="System.String[]" Required="true" />
+      <Graph ParameterType="Microsoft.Build.Framework.ITaskItem[]" Required="true" />
+      <ProjectReferences ParameterType="Microsoft.Build.Framework.ITaskItem[]" />
+      <Packages ParameterType="Microsoft.Build.Framework.ITaskItem[]" />
+      <References ParameterType="Microsoft.Build.Framework.ITaskItem[]" />
+      <Sources ParameterType="Microsoft.Build.Framework.ITaskItem[]" />
+    </ParameterGroup>
+    <Task>
+      <Using Namespace="System" />
+      <Using Namespace="System.Collections.Generic" />
+      <Using Namespace="System.IO" />
+      <Using Namespace="System.Linq" />
+      <Using Namespace="System.Text.RegularExpressions" />
+      <Code Type="Fragment" Language="cs"><![CDATA[
+        string root = Path.GetFullPath(Root);
+        string here = Path.GetFullPath(ProjectDirectory).TrimEnd('\\', '/') + Path.DirectorySeparatorChar;
+        string debtFile = Path.Combine(root, "garde-fous-dettes.txt");
+        Action<string, string, string> error = (code, file, message) => Log.LogError(null, code, null, file, 0, 0, 0, 0, message);
+        // Éléments ajoutés par MSBuild, un SDK ou un paquet (références transitives, cadres) : pas un choix du projet.
+        // Tout ce qui est défini ailleurs, dans src/ ou par un fichier importé, est contrôlé.
+        Func<ITaskItem, bool> tooling = item => Tooling.Where(t => t.Trim().Length > 0).Any(t => item.GetMetadata("DefiningProjectFullPath")
+            .StartsWith(Path.GetFullPath(t.Trim()).TrimEnd('\\', '/') + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase));
+
+        // Dettes RG0001 de ce projet : élément → ligne.
+        var debts = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        var known = new HashSet<string>(Graph.Select(g => g.ItemSpec), StringComparer.OrdinalIgnoreCase);
+        foreach (string line in (File.Exists(debtFile) ? File.ReadAllLines(debtFile) : new string[0]).Select(l => l.Trim()).Where(l => l.Length > 0))
+        {
+            Match match = Regex.Match(line, @"^(RG\d{4}|RS0030) (\S+) \[plan (79|80)-[a-z0-9-]+\] \S.*$");
+            if (!match.Success) { error("RG1000", debtFile, "dette mal formée : " + line); continue; }
+            if (match.Groups[1].Value != "RG0001") continue;
+            string[] parts = match.Groups[2].Value.Split(new[] { ':' }, 2);
+            if (parts.Length != 2 || !known.Contains(parts[0])) error("RG1000", debtFile, "dette RG0001 sans projet du graphe : " + line);
+            else if (string.Equals(parts[0], ProjectName, StringComparison.OrdinalIgnoreCase)) debts[parts[1]] = line;
+        }
+
+        ITaskItem declared = Graph.FirstOrDefault(g => string.Equals(g.ItemSpec, ProjectName, StringComparison.OrdinalIgnoreCase));
+        if (declared == null)
+        {
+            error("RG0001", debtFile.Replace("garde-fous-dettes.txt", "ProjectGraph.props"), ProjectName + " : projet absent de ProjectGraph.props");
+            return false;
+        }
+        Func<string, HashSet<string>> list = name => new HashSet<string>(
+            declared.GetMetadata(name).Split(';').Select(v => v.Trim()).Where(v => v.Length > 0), StringComparer.OrdinalIgnoreCase);
+        HashSet<string> allowedReferences = list("References"), allowedPackages = list("Packages");
+
+        var violations = new List<KeyValuePair<string, string>>();
+        Action<string, string> violation = (element, message) => violations.Add(new KeyValuePair<string, string>(element.Replace('\\', '/'), message));
+        foreach (ITaskItem item in ProjectReferences ?? new ITaskItem[0])
+        {
+            if (tooling(item)) continue;
+            string name = Path.GetFileNameWithoutExtension(item.ItemSpec.Replace('\\', '/'));
+            if (!allowedReferences.Contains(name)) violation(name, "référence de projet interdite : " + name);
+        }
+        foreach (ITaskItem item in Packages ?? new ITaskItem[0])
+        {
+            if (tooling(item) && string.Equals(item.GetMetadata("IsImplicitlyDefined"), "true", StringComparison.OrdinalIgnoreCase)) continue;
+            if (!allowedPackages.Contains(item.ItemSpec)) violation(item.ItemSpec, "paquet non listé : " + item.ItemSpec);
+        }
+        foreach (ITaskItem item in References ?? new ITaskItem[0])
+            if (!tooling(item)) violation(item.ItemSpec, "référence binaire interdite (Reference/HintPath) : " + item.ItemSpec);
+        foreach (ITaskItem item in Sources ?? new ITaskItem[0])
+            if (!item.GetMetadata("FullPath").StartsWith(here, StringComparison.OrdinalIgnoreCase))
+                violation(item.ItemSpec, "source compilée hors du dossier du projet : " + item.ItemSpec);
+
+        var used = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var found in violations)
+        {
+            if (debts.ContainsKey(found.Key)) used.Add(found.Key);
+            else error("RG0001", Path.Combine(here, ProjectName + ".csproj"), ProjectName + " : " + found.Value + " (src/ProjectGraph.props)");
+        }
+        foreach (var debt in debts.Where(d => !used.Contains(d.Key)))
+            error("RG1000", debtFile, "dette sans violation, à retirer : " + debt.Value);
+        Success = !Log.HasLoggedErrors;
+      ]]></Code>
+    </Task>
+  </UsingTask>
+
+  <Target Name="RgCheckProjectGraph" BeforeTargets="ResolveProjectReferences">
+    <RgProjectGraphTask ProjectName="$(MSBuildProjectName)" ProjectDirectory="$(MSBuildProjectDirectory)" Root="$(MSBuildThisFileDirectory)"
+                        Tooling="$(MSBuildToolsPath);$(MSBuildSDKsPath);$(NuGetPackageRoot)"
+                        Graph="@(RgProject)" ProjectReferences="@(ProjectReference)" Packages="@(PackageReference)"
+                        References="@(Reference)" Sources="@(Compile)" />
+  </Target>
+</Project>

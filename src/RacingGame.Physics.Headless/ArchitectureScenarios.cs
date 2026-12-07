@@ -11,29 +11,13 @@ using System.Xml.Linq;
 /// </summary>
 internal static class ArchitectureScenarios
 {
-    // Allowed project references (exact set) of every project under src/. A new project must be added here.
-    private static readonly Dictionary<string, string[]> Graph = new()
-    {
-        ["RacingGame.Physics"] = [],
-        ["RacingGame.Session"] = ["RacingGame.Physics"],
-        ["RacingGame.AI"] = ["RacingGame.Session"],
-        ["RacingGame.ForceFeedback"] = ["RacingGame.Session"],
-        ["RacingGame.Controls"] = ["RacingGame.ForceFeedback", "RacingGame.Physics", "RacingGame.Session"],
-        ["RacingGame.Controls.DirectInput"] = ["RacingGame.Controls", "RacingGame.ForceFeedback", "RacingGame.Session"],
-        ["RacingGame.Audio"] = ["RacingGame.Physics", "RacingGame.Session"],
-        ["RacingGame.Audio.Fmod"] = ["RacingGame.Audio"],
-        ["RacingGame.Frontend"] = ["RacingGame.Controls", "RacingGame.Physics", "RacingGame.Session"],
-        ["RacingGame.Host"] = ["RacingGame.Host.Contract", "RacingGame.AI", "RacingGame.Audio", "RacingGame.Audio.Fmod", "RacingGame.Controls", "RacingGame.Controls.DirectInput", "RacingGame.ForceFeedback", "RacingGame.Frontend", "RacingGame.Physics", "RacingGame.Session"],
-        ["RacingGame.Host.Contract"] = [],
-        ["RacingGame.Client.Probe"] = ["RacingGame.Host.Contract"],
-        ["RacingGame.Composition"] = ["RacingGame.Host", "RacingGame.Host.Contract"],
-        ["RacingGame.Host.Native"] = ["RacingGame.Host.Contract"],
-        ["RacingGame.Composition.Native"] = ["RacingGame.Host", "RacingGame.Host.Contract", "RacingGame.Host.Native"],
-        ["RacingGame.Launcher"] = ["RacingGame.Host.Contract"],
-        ["RacingGame.Client.Godot"] = ["RacingGame.Host.Contract"],
-        ["RacingGame.Physics.Headless"] = ["RacingGame.AI", "RacingGame.Audio", "RacingGame.Controls", "RacingGame.Controls.DirectInput",
-            "RacingGame.ForceFeedback", "RacingGame.Physics", "RacingGame.Session", "RacingGame.Frontend", "RacingGame.Host", "RacingGame.Host.Contract", "RacingGame.Composition", "RacingGame.Client.Probe", "RacingGame.Host.Native"],
-    };
+    // Références (ensemble exact) et paquets de chaque projet de src/ : src/ProjectGraph.props, aussi lu au build (RG0001).
+    private static readonly Dictionary<string, (string[] References, string[] Packages)> Graph =
+        XDocument.Load(Path.Combine(SourceRoot(), "ProjectGraph.props")).Descendants("RgProject").ToDictionary(
+            p => (string)p.Attribute("Include")!, p => (Names(p, "References"), Names(p, "Packages")));
+
+    private static string[] Names(XElement project, string attribute) =>
+        ((string?)project.Attribute(attribute) ?? "").Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
 
     // Projets construits par une tâche MSBuild (jamais par ProjectReference) : seuls les clients qui chargent la racine de composition par nom
     // y ont droit, et seulement pour elle. Un projet absent de la table n'a aucune tâche MSBuild.
@@ -118,14 +102,14 @@ internal static class ArchitectureScenarios
         var found = Directory.GetFiles(src, "*.csproj", SearchOption.AllDirectories)
             .Where(path => !IsBuildOutput(path)).ToDictionary(path => Path.GetFileNameWithoutExtension(path));
         Require(found.Keys.Order().SequenceEqual(Graph.Keys.Order()),
-            $"projets de src/ ({string.Join(", ", found.Keys.Order())}) différents de la table des dépendances autorisées");
+            $"projets de src/ ({string.Join(", ", found.Keys.Order())}) différents de ceux de ProjectGraph.props");
         foreach ((string name, string path) in found)
         {
             XDocument project = XDocument.Load(path);
             string[] references = project.Descendants("ProjectReference")
                 .Select(r => Path.GetFileNameWithoutExtension((string)r.Attribute("Include")!.Value.Replace('\\', '/'))).Order().ToArray();
-            Require(references.SequenceEqual(Graph[name].Order()),
-                $"{name} référence [{string.Join(", ", references)}], attendu [{string.Join(", ", Graph[name])}]");
+            Require(references.SequenceEqual(Graph[name].References.Order()),
+                $"{name} référence [{string.Join(", ", references)}], attendu [{string.Join(", ", Graph[name].References)}]");
             string[] built = project.Descendants("MSBuild").Where(t => t.Attribute("Projects") is not null)
                 .Select(t => Path.GetFileNameWithoutExtension(((string)t.Attribute("Projects")!).Replace('\\', '/'))).Order().ToArray();
             string[] allowedBuilt = BuildTasks.TryGetValue(name, out string[]? tasks) ? tasks : [];
@@ -135,10 +119,9 @@ internal static class ArchitectureScenarios
             string sdk = (string?)project.Root!.Attribute("Sdk") ?? "";
             Require(name == "RacingGame.Client.Godot" ? sdk.StartsWith("Godot.NET.Sdk/") : sdk == "Microsoft.NET.Sdk",
                 $"{name} utilise le SDK « {sdk} » : Godot.NET.Sdk réservé à RacingGame.Client.Godot, Microsoft.NET.Sdk ailleurs");
-            bool avalonia = name == "RacingGame.Launcher";
-            Require(project.Descendants("PackageReference").All(p => avalonia && ((string?)p.Attribute("Include") ?? "").StartsWith("Avalonia", StringComparison.Ordinal))
+            Require(project.Descendants("PackageReference").All(p => Graph[name].Packages.Contains((string?)p.Attribute("Include")))
                 && !project.Descendants("Reference").Any(),
-                $"{name} déclare un paquet ou une référence binaire : PackageReference permis seulement dans RacingGame.Launcher (noms Avalonia*)");
+                $"{name} déclare une référence binaire ou un paquet absent de ProjectGraph.props");
             foreach (string friend in project.Descendants("InternalsVisibleTo").Select(i => (string)i.Attribute("Include")!))
                 Require(friend == Headless, $"{name} ouvre ses types internes à {friend} : seul {Headless} y a droit");
         }

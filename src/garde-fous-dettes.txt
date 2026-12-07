@@ -1,0 +1,4 @@
+RG0001 RacingGame.Audio.Fmod:../../fmod/fmod.cs [plan 79-hote-calcule-client-applique] liaisons du SDK FMOD compilées depuis fmod/, hors du dossier du projet
+RG0001 RacingGame.Audio.Fmod:../../fmod/fmod_dsp.cs [plan 79-hote-calcule-client-applique] liaisons du SDK FMOD compilées depuis fmod/, hors du dossier du projet
+RG0001 RacingGame.Audio.Fmod:../../fmod/fmod_errors.cs [plan 79-hote-calcule-client-applique] liaisons du SDK FMOD compilées depuis fmod/, hors du dossier du projet
+RG0001 RacingGame.Audio.Fmod:../../fmod/fmod_studio.cs [plan 79-hote-calcule-client-applique] liaisons du SDK FMOD compilées depuis fmod/, hors du dossier du projet
