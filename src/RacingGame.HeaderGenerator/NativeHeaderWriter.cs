@@ -4,13 +4,13 @@ using System.Runtime.CompilerServices;
 using System.Text;
 using RacingGame.Host;
 
-namespace RacingGame.Physics.Headless;
+namespace RacingGame.HeaderGenerator;
 
 /// <summary>
 /// Génère <c>rg_frame_view.h</c> par réflexion à partir de <see cref="FrameView"/> et <see cref="HostEvent"/>.
 /// Disposition séquentielle, Pack = 4 ; chaque taille est vérifiée par <see cref="Unsafe.SizeOf{T}"/>.
 /// </summary>
-internal static class NativeHeaderWriter
+public static class NativeHeaderWriter
 {
     private const int Pack = 4;
     private const string RelativePath = "src/RacingGame.Host.Native/include/rg_frame_view.h";
@@ -47,7 +47,7 @@ internal static class NativeHeaderWriter
 
         StringBuilder text = new();
         void Line(string value = "") => text.Append(value).Append('\n');
-        Line("/* Fichier genere par `dotnet run --project src/RacingGame.Physics.Headless -c Release -- --write-native-header`. Ne pas modifier. */");
+        Line("/* Fichier genere par `dotnet run --project src/RacingGame.HeaderGenerator -c Release -- --write`. Ne pas modifier. */");
         Line("#pragma once");
         Line("#include <stdint.h>");
         Line("#include <stddef.h>");
@@ -163,7 +163,7 @@ internal static class NativeHeaderWriter
     }
 
     /// <summary>FrameView → frame_view ; HubWheels4 → hub_wheels4 ; Utf8Text64 → utf8_text64.</summary>
-    internal static string Snake(string name)
+    public static string Snake(string name)
     {
         StringBuilder result = new();
         for (int i = 0; i < name.Length; i++)
@@ -193,4 +193,7 @@ internal static class NativeHeaderWriter
     }
 
     public static void Write() => File.WriteAllText(HeaderPath(), Generate(), new UTF8Encoding(false));
+
+    /// <summary>Vrai si le fichier suivi est celui que produit le générateur (fins de ligne ignorées).</summary>
+    public static bool IsCurrent(string path) => File.Exists(path) && File.ReadAllText(path).Replace("\r\n", "\n") == Generate();
 }

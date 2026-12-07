@@ -176,10 +176,10 @@ internal static unsafe partial class NativeHostScenarios
     public static void VerifyHeader()
     {
         string path = NativeHeaderWriter.HeaderPath();
-        Require(File.Exists(path), $"{path} absent : lancer --write-native-header");
+        Require(File.Exists(path), $"{path} absent : lancer RacingGame.HeaderGenerator -- --write");
         string actual = File.ReadAllText(path).Replace("\r\n", "\n");
         string expected = NativeHeaderWriter.Generate();
-        Require(actual == expected, "rg_frame_view.h différent du texte généré : relancer --write-native-header");
+        Require(actual == expected, "rg_frame_view.h différent du texte généré : relancer RacingGame.HeaderGenerator -- --write");
         Console.WriteLine($"    en-tête natif : {expected.Length} caractères, à jour");
     }
 

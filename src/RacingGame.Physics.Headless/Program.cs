@@ -35,13 +35,6 @@ if (benchMode) args = args.Where(argument => argument != "--bench").ToArray();
 // Arguments qui reconstruisent le même registre dans chaque processus de contrôle.
 string[] workerArguments = args;
 
-if (args.FirstOrDefault() == "--write-native-header")
-{
-    NativeHeaderWriter.Write();
-    Console.WriteLine($"En-tête écrit : {NativeHeaderWriter.HeaderPath()}");
-    return 0;
-}
-
 if (args.FirstOrDefault() == "--ffb-replay")
     return FfbReplay.Run(args[1..]);
 

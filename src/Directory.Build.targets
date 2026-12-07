@@ -34,6 +34,27 @@
     <AdditionalFiles Include="$(MSBuildThisFileDirectory)contrat-utilitaires.txt" />
   </ItemGroup>
 
+  <!-- Garde-fous G3 et G4 (plan 78), sur l'API native : rg_host.h donné à l'analyseur (RG1003, RG1004) et rg_frame_view.h
+       régénéré en mémoire par RacingGame.HeaderGenerator puis comparé au fichier suivi (RG0004). -->
+  <ItemGroup Condition="'$(MSBuildProjectName)' == 'RacingGame.Host.Native'">
+    <AdditionalFiles Include="$(MSBuildProjectDirectory)\include\rg_host.h" />
+    <ProjectReference Include="$(MSBuildThisFileDirectory)RacingGame.HeaderGenerator\RacingGame.HeaderGenerator.csproj" OutputItemType="_RgHeaderGenerator"
+                      ReferenceOutputAssembly="false" PrivateAssets="all" UndefineProperties="RuntimeIdentifier;SelfContained" />
+  </ItemGroup>
+  <Target Name="RgCheckFrameViewHeader" BeforeTargets="CoreCompile" DependsOnTargets="ResolveProjectReferences"
+          Condition="'$(MSBuildProjectName)' == 'RacingGame.Host.Native' And '$(DesignTimeBuild)' != 'true'">
+    <PropertyGroup>
+      <_RgDotnet>$(DOTNET_HOST_PATH)</_RgDotnet>
+      <_RgDotnet Condition="'$(_RgDotnet)' == ''">dotnet</_RgDotnet>
+    </PropertyGroup>
+    <Exec Command="&quot;$(_RgDotnet)&quot; &quot;@(_RgHeaderGenerator)&quot; --check &quot;$(MSBuildProjectDirectory)\include\rg_frame_view.h&quot;"
+          IgnoreExitCode="true" StandardOutputImportance="low">
+      <Output TaskParameter="ExitCode" PropertyName="_RgHeaderExit" />
+    </Exec>
+    <Error Condition="'$(_RgHeaderExit)' != '0'" Code="RG0004" File="$(MSBuildProjectDirectory)\include\rg_frame_view.h"
+           Text="rg_frame_view.h différent du texte généré (code $(_RgHeaderExit)) : dotnet run --project src/RacingGame.HeaderGenerator -c Release -- --write" />
+  </Target>
+
   <UsingTask TaskName="RgProjectGraphTask" TaskFactory="RoslynCodeTaskFactory" AssemblyFile="$(MSBuildToolsPath)\Microsoft.Build.Tasks.Core.dll">
     <ParameterGroup>
       <ProjectName ParameterType="System.String" Required="true" />
@@ -92,8 +113,10 @@
         {
             if (tooling(item)) continue;
             string name = Path.GetFileNameWithoutExtension(item.ItemSpec.Replace('\\', '/'));
-            // L'analyseur des garde-fous, branché par ce fichier et lui seul : il n'entre pas dans l'assemblage.
-            if (name == "RacingGame.Analyzers" && item.GetMetadata("OutputItemType") == "Analyzer" && item.GetMetadata("ReferenceOutputAssembly") == "false"
+            // Outils des garde-fous (analyseur, générateur d'en-tête), branchés par ce fichier et lui seul : ils n'entrent pas dans l'assemblage.
+            bool guardTool = name == "RacingGame.Analyzers" && item.GetMetadata("OutputItemType") == "Analyzer"
+                || name == "RacingGame.HeaderGenerator" && item.GetMetadata("OutputItemType") == "_RgHeaderGenerator" && ProjectName == "RacingGame.Host.Native";
+            if (guardTool && item.GetMetadata("ReferenceOutputAssembly") == "false"
                 && string.Equals(item.GetMetadata("DefiningProjectFullPath"), Path.Combine(root, "Directory.Build.targets"), StringComparison.OrdinalIgnoreCase)) continue;
             if (!allowedReferences.Contains(name)) violation(name, "référence de projet interdite : " + name);
         }

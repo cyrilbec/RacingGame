@@ -26,6 +26,7 @@ public interface IHostUserData
     /// partie du dossier utilisateur, sinon celle des options par défaut.
     /// </summary>
     /// <exception cref="InvalidDataException">Requête illisible.</exception>
+    [NativeExport("rg_session_resolve")]
     SessionStart LoadSessionRequest(IContentSource content, IReadOnlyList<string> userArguments);
     /// <summary>Options du menu : le jeu est seul écrivain tant qu'il tourne (verrou du dossier).</summary>
     IHostMenuOptions OpenMenu(IContentSource content, nint window);

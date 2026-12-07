@@ -21,6 +21,10 @@
     <ProjectReference Include="..\RacingGame.Composition\RacingGame.Composition.csproj" />
     <ProjectReference Include="..\clients\RacingGame.Client.Probe\RacingGame.Client.Probe.csproj" />
     <ProjectReference Include="..\RacingGame.Host.Native\RacingGame.Host.Native.csproj" />
+    <ProjectReference Include="..\RacingGame.HeaderGenerator\RacingGame.HeaderGenerator.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <Using Include="RacingGame.HeaderGenerator" />
   </ItemGroup>
   <ItemGroup>
     <None Include="..\..\content\surfaces\surfaces.json"

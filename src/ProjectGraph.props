@@ -4,6 +4,8 @@
   <ItemGroup>
     <!-- Analyseur des garde-fous : branché sur les catégories contrat et natif par Directory.Build.targets, hors références. -->
     <RgProject Include="RacingGame.Analyzers" Category="outils" References="" Packages="Microsoft.CodeAnalysis.CSharp" />
+    <!-- Générateur de rg_frame_view.h : lancé au build de l'API native par Directory.Build.targets, hors références. -->
+    <RgProject Include="RacingGame.HeaderGenerator" Category="outils" References="RacingGame.Host.Contract" Packages="" />
     <RgProject Include="RacingGame.Host.Contract" Category="contrat" References="" Packages="" />
     <RgProject Include="RacingGame.Host.Loader" Category="chargeur" References="RacingGame.Host.Contract" Packages="" />
 
@@ -25,6 +27,6 @@
     <RgProject Include="RacingGame.Composition" Category="composition" References="RacingGame.Host;RacingGame.Host.Contract" Packages="" />
     <RgProject Include="RacingGame.Composition.Native" Category="composition" References="RacingGame.Host;RacingGame.Host.Contract;RacingGame.Host.Native" Packages="" />
     <RgProject Include="RacingGame.Host.Native" Category="natif" References="RacingGame.Host.Contract" Packages="" />
-    <RgProject Include="RacingGame.Physics.Headless" Category="outils" References="RacingGame.AI;RacingGame.Audio;RacingGame.Controls;RacingGame.Controls.DirectInput;RacingGame.ForceFeedback;RacingGame.Physics;RacingGame.Session;RacingGame.Frontend;RacingGame.Host;RacingGame.Host.Contract;RacingGame.Host.Loader;RacingGame.Composition;RacingGame.Client.Probe;RacingGame.Host.Native" Packages="" />
+    <RgProject Include="RacingGame.Physics.Headless" Category="outils" References="RacingGame.AI;RacingGame.Audio;RacingGame.Controls;RacingGame.Controls.DirectInput;RacingGame.ForceFeedback;RacingGame.Physics;RacingGame.Session;RacingGame.Frontend;RacingGame.Host;RacingGame.Host.Contract;RacingGame.Host.Loader;RacingGame.Composition;RacingGame.Client.Probe;RacingGame.Host.Native;RacingGame.HeaderGenerator" Packages="" />
   </ItemGroup>
 </Project>

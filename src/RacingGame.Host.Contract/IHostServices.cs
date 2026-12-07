@@ -21,12 +21,15 @@ public readonly record struct HostCallbacks(HostKeyState? IsKeyDown = null, Host
 /// <summary>Fabrique de l'hôte : le client ne construit aucun type de l'hôte, il reçoit une fabrique (racine de composition).</summary>
 public interface IHostFactory
 {
+    [NativeExport("rg_host_create")]
     IHostServices Open(in HostLaunch launch);
     /// <summary>Services sans partie : disponibles avant <see cref="Open"/> (chemins du dossier utilisateur, première composition).</summary>
     IHostReplays Replays { get; }
+    [NativeExport("rg_session_resolve")]
     IHostUserData UserData { get; }
     IPresentationServices Presentation { get; }
     /// <summary>Descriptions statiques et diagnostics, sans partie.</summary>
+    [NativeExport("rg_content_describe_stage")]
     IHostDescriptions Descriptions { get; }
     /// <summary>Services du launcher (chemins, ouverture d'un moteur, lancement) : sans partie.</summary>
     ILauncherServices Launcher { get; }
@@ -36,12 +39,16 @@ public interface IHostFactory
 public interface IHostDescriptions
 {
     /// <exception cref="InvalidDataException">Contenu illisible.</exception>
+    [NativeExport("rg_content_describe_stage")]
     StageSceneInfo Stage(IContentSource content, string stageId);
     /// <exception cref="InvalidDataException">Contenu illisible.</exception>
+    [NativeExport("rg_content_describe_vehicle")]
     VehicleSceneInfo Vehicle(IContentSource content, string vehicleId);
     /// <summary>Nom de la famille de matériaux (minuscules, sans accent) ; ce que lit <c>materials_look.json</c>.</summary>
+    [NativeExport("rg_content_describe_stage")]
     string FamilyName(int family);
     /// <summary>Empreinte du solveur : session sans adversaire ni audio avancée de <paramref name="steps"/> pas sous un pilote scripté.</summary>
+    [NativeExport("rg_diag_solver_hash")]
     ulong SolverHash(IContentSource content, string vehicleId, string stageId, int steps);
 }
 
@@ -49,6 +56,7 @@ public interface IHostDescriptions
 public interface IHostServices : IDisposable
 {
     /// <summary>Crée et compose une partie.</summary>
+    [NativeExport("rg_host_create")]
     IGameSession CreateSession(in SessionStart start, in HostCallbacks callbacks);
     IHostSettings Settings { get; }
     IHostCatalog Catalog { get; }
@@ -79,11 +87,15 @@ public interface IHostSettings
 
     // Rendu.
     bool HasRenderFile { get; }
+    [NativeExport("rg_host_render_quality")]
     HostRenderQuality RenderQuality { get; }
+    [NativeExport("rg_host_display_mode")]
     HostDisplayMode DisplayMode { get; }
     bool SetRenderQuality(HostRenderQuality quality);
     bool SetDisplayMode(HostDisplayMode mode);
+    [NativeExport("rg_host_render_effects")]
     int RenderEffects { get; }
+    [NativeExport("rg_host_render_effects")]
     bool IsRenderEffectEnabled(HostRenderEffect effect);
     bool SetRenderEffect(HostRenderEffect effect, bool enabled);
     void ImportRenderQuality(HostRenderQuality quality);

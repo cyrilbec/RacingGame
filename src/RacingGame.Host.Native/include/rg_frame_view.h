@@ -1,4 +1,4 @@
-/* Fichier genere par `dotnet run --project src/RacingGame.Physics.Headless -c Release -- --write-native-header`. Ne pas modifier. */
+/* Fichier genere par `dotnet run --project src/RacingGame.HeaderGenerator -c Release -- --write`. Ne pas modifier. */
 #pragma once
 #include <stdint.h>
 #include <stddef.h>

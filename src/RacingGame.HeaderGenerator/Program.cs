@@ -1,0 +1,16 @@
+using RacingGame.HeaderGenerator;
+
+// --check <fichier> : cible RgCheckFrameViewHeader au build de RacingGame.Host.Native (RG0004), code 1 si le fichier diffère.
+// --write : régénère l'en-tête suivi ; ce projet ne dépend que du contrat et se construit donc quand l'en-tête est périmé.
+switch (args)
+{
+    case ["--check", string path]:
+        return NativeHeaderWriter.IsCurrent(path) ? 0 : 1;
+    case ["--write"]:
+        NativeHeaderWriter.Write();
+        Console.WriteLine($"En-tête écrit : {NativeHeaderWriter.HeaderPath()}");
+        return 0;
+    default:
+        Console.Error.WriteLine("usage : --check <rg_frame_view.h> | --write");
+        return 2;
+}

@@ -70,6 +70,8 @@ internal static class ContratHoteScenarios
             bool constants = type.IsAbstract && type.IsSealed
                 && type.GetFields(all).All(f => f.IsLiteral || (f.IsInitOnly && f.IsStatic && f.FieldType.IsValueType))
                 && type.GetMethods(all).All(m => m.IsSpecialName || m.IsDefined(typeof(CompilerGeneratedAttribute), false) || TolerableMethods.Contains($"{type.Name}.{m.Name}"));
+            // Attribut de donnée (contrat-gardes.md, G5) : scellé, champs en lecture seule ; ses méthodes restent jugées ci-dessous.
+            data |= typeof(Attribute).IsAssignableFrom(type) && type.IsSealed && type.GetFields(all).All(f => f.IsInitOnly);
             if (!data && !constants) { violations.Add($"{type.FullName} : classe avec état ou logique"); continue; }
             if (type.IsInterface || type.IsEnum || typeof(Delegate).IsAssignableFrom(type)) continue;
             foreach (MethodInfo m in type.GetMethods(all))

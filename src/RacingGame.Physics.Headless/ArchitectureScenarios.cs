@@ -306,7 +306,10 @@ internal static class ArchitectureScenarios
         Require(hits.Count == 0, "ConfigFile hors de LegacySettingsImporter.cs : " + string.Join(", ", hits));
     }
 
-    // AOT: every production project except the client and the headless runner declares the analysis and the
+    // Build and check tool (reflection over the contract), never published with the game.
+    private const string HeaderGenerator = "RacingGame.HeaderGenerator";
+
+    // AOT: every production project except the client, the headless runner and the build tools declares the analysis and the
     // warnings-as-errors list below.
     private const string AotWarnings = "$(WarningsAsErrors);IL2026;IL2046;IL2057;IL2067;IL2070;IL2072;IL2075;IL2087;IL2090;IL2091;IL3050;IL3051";
 
@@ -316,7 +319,7 @@ internal static class ArchitectureScenarios
         foreach (string path in Directory.GetFiles(src, "*.csproj", SearchOption.AllDirectories))
         {
             string name = Path.GetFileNameWithoutExtension(path);
-            if (IsBuildOutput(path) || name is "RacingGame.Client.Godot" or "RacingGame.Launcher" or Headless or Analyzers) continue;
+            if (IsBuildOutput(path) || name is "RacingGame.Client.Godot" or "RacingGame.Launcher" or Headless or Analyzers or HeaderGenerator) continue;
             XDocument project = XDocument.Load(path);
             bool aot = project.Descendants("IsAotCompatible").Any(e => (string)e == "true");
             bool warnings = project.Descendants("WarningsAsErrors").Any(e => (string)e == AotWarnings);
