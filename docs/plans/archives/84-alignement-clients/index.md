@@ -54,4 +54,4 @@ Objectif : Godot et Unreal utilisent exactement les mêmes fonctions de l'hôte,
 - [Prompt 08 — Unreal : liaison des exports de vérification](prompt-08.md) — Fait — dépend de 05
 - [Prompt 09 — Tests Unreal : commandes](prompt-09.md) — Fait — dépend de 08 — non vérifié
 - [Prompt 10 — Tests Unreal : présentation et caméra libre](prompt-10.md) — Fait — dépend de 08 — non vérifié
-- [Prompt 11 — Finalisation](prompt-11.md) — Fait — dépend de 04, 05, 06, 07, 09, 10 — sans verify, docs à jour à faire
+- [Prompt 11 — Finalisation](prompt-11.md) — Fait — dépend de 04, 05, 06, 07, 09, 10
