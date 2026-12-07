@@ -317,7 +317,7 @@ public partial class RacingGameRoot : Node3D
             car.ResetPresentation();
             _spray?.Reset();
         }
-        car.Present(in _view, delta);
+        car.Present(in _view, delta, host.Buffers.ParticleSpawns);
         PresentOpponents();
         _spray?.Present(in _view, _camera.GlobalPosition, delta);
         _camera.Apply(in _view, car.GlobalTransform);
