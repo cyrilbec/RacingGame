@@ -122,6 +122,7 @@ bool ARacingCaptureDirector::LoadTask(const FString& Path)
 			if (O->TryGetNumberField(TEXT("pitchDeg"), D)) View.PitchDeg = static_cast<float>(D);
 			O->TryGetBoolField(TEXT("cockpit"), View.bCockpit);
 			O->TryGetBoolField(TEXT("retro"), View.bRetro);
+			if (O->TryGetNumberField(TEXT("viewIndex"), D)) View.HostViewIndex = static_cast<int32>(D);
 			if (View.bRetro) View.bCockpit = true;
 			const TSharedPtr<FJsonObject>* Car = nullptr;
 			if (O->TryGetObjectField(TEXT("car"), Car) && Car->IsValid())
@@ -299,7 +300,7 @@ void ARacingCaptureDirector::Tick(float DeltaSeconds)
 		// « Vue suivante » (HostAction 1) jusqu'à la vue intérieure, comme la touche caméra du joueur.
 		URacingHostSubsystem* Host = GetHostSubsystem();
 		const rg_frame_view* Last = Host ? Host->GetLastView() : nullptr;
-		if (Last && Last->camera.view_index == 2 && Last->camera.free_active == 0)
+		if (Last && Last->camera.view_index == Views[ViewIndex].HostViewIndex && Last->camera.free_active == 0)
 		{
 			UE_LOG(LogRacingRender, Log, TEXT("RG_CAPTURE %s vue interieure champ=%.1f deg position=(%.0f, %.0f, %.0f)"), *Views[ViewIndex].Name,
 				Last->camera.fov_degrees, Last->camera.pose.position.x, Last->camera.pose.position.y, Last->camera.pose.position.z);
