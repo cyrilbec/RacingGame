@@ -27,11 +27,12 @@ Objectif : image et lumière nettement meilleures sous Unreal (débruitage DLSS,
 ## Acquis
 
 - Prompt 01 : S1 positive (r.NGX.DLSS.DenoiserMode=1, +3,2 ms) ; S2 négative (Python ne peut pas ajouter de rendu Niagara, API C++ AddRenderer possible) ; S3 positive (BloomMethod=BM_FFT, noyau moteur par défaut, +0,23 ms) ; S4 positive (LumenRayLightingMode=HitLighting, r.Lumen.HardwareRayTracing.HitLighting.Allowed=1 requis, +0,2 ms).
+- Prompt 02 : F=24 ; réglages aux rangs 24 à 34 ; rang 35 UnrealVolumetricParticles réservé (S2 négative) ; plan 86 : rangs 36 à 41 ; garde-fou « deux clients » rouge jusqu'au prompt 09.
 
 ## Prompts
 
 - [Prompt 01 — Sondes Unreal](prompt-01.md) — Fait — exclusif fenêtre
-- [Prompt 02 — Socle : déclaration des réglages](prompt-02.md) — À faire — dépend de 01
+- [Prompt 02 — Socle : déclaration des réglages](prompt-02.md) — Fait — dépend de 01
 - [Prompt 03 — Unreal : reflets et débruitage](prompt-03.md) — À faire — dépend de 02 — parallélisable — essai en jeu
 - [Prompt 04 — Étalonnage commun (LUT)](prompt-04.md) — À faire — dépend de 02 — parallélisable — essai en jeu
 - [Prompt 05 — Unreal : optique et atmosphère](prompt-05.md) — À faire — dépend de 02 — parallélisable — essai en jeu
