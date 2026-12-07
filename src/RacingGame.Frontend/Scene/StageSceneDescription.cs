@@ -40,6 +40,9 @@ public sealed class StageSceneDescription
     /// <summary>Valeurs de contenu (<see cref="StageValues"/>).</summary>
     public StageValues Values { get; init; } = StageValues.Empty;
 
+    /// <summary>Altitude de la chaussée au pied des murs (<see cref="WallGroundGrid"/>) ; null sans route lisible.</summary>
+    public WallGroundGrid? WallGround { get; init; }
+
     /// <summary>Scène visuelle déclarée par <c>stage.json</c> (<c>visual</c>, p. ex. <c>imola_circuit_2024_layout.glb</c>) ; à défaut <c>&lt;id&gt;.glb</c>.</summary>
     private static string VisualGlb(IContentStore store, string stageId, string dir)
     {
@@ -92,6 +95,7 @@ public sealed class StageSceneDescription
             Roles = roles,
             Vocabulary = vocabulary,
             Values = StageValues.Read(store, stageId),
+            WallGround = WallGroundGrid.Read(store, stageId),
         };
     }
 }

@@ -83,7 +83,12 @@ public sealed record StageSceneInfo
     public StageRolesInfo Roles { get; init; } = new();
     /// <summary>Valeurs hors vocabulaire : multicouches et réglages des arbres du préréglage Haut.</summary>
     public StageValuesInfo Values { get; init; } = new();
+    /// <summary>Altitude de la chaussée au pied des murs ; null sans route lisible.</summary>
+    public WallGroundInfo? WallGround { get; init; }
 }
+
+/// <summary>Grille d'altitude (m) de la chaussée voisine, plan du sol des tampons, rangée selon Z (<c>index = z * Width + x</c>) ; rectangle d'échantillonnage (OriginX, OriginZ, 1 / (Width * CellMeters), 1 / (Height * CellMeters)).</summary>
+public sealed record WallGroundInfo(float OriginX, float OriginZ, float CellMeters, int Width, int Height, float UnknownMeters, float[] AltitudesMeters);
 
 /// <summary>Rôles hors vocabulaire d'une spéciale (noms du GLB) ; listes vides par défaut.</summary>
 public sealed record StageRolesInfo

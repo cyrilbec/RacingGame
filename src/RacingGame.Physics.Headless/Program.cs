@@ -389,6 +389,7 @@ Run("contrat d'hôte : composition (racine chargée par nom, même identité de 
 Run("contrat d'hôte : 0 octet par Tick (session de la fabrique, client factice sur le contrat seul)", ContratHoteCompositionScenarios.VerifyZeroAllocation);
 Run("contrat d'hôte : adaptateur natif (contrat seul, 56 exports, racine NativeAOT)", ContratHoteScenarios.VerifyNative);
 Run("contrat d'hôte : constantes de scène (copies du contrat égales aux valeurs du cœur)", ContratHoteScenarios.VerifyConstants);
+Run("murs : grille (altitude au pied des murs : cas du contrat, long_beach égal à l'ancien calcul de Godot, JSON décodé)", WallGroundScenarios.Verify);
 Run("frontière : launcher (aucun jeton interdit, Host seule référence)", FrontiereScenarios.VerifyLauncher);
 Run("frontière : client image seule (aucune lecture de touche hors ControlsHost, aucun réglage, FMOD ni catalogue)", FrontiereScenarios.VerifyImageOnly);
 Run("frontière : surface de l'hôte (réflexion : aucun type de Physics, Session, Frontend dans une signature publique)", FrontiereSurfaceScenarios.Verify);
