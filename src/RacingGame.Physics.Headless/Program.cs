@@ -463,7 +463,7 @@ Run("natif : particules (rg_host_particle_spawns et rg_host_particle_looks contr
 Run("natif : champs au sol (kinds 2 et 3 de rg_host_copy_road_texture contre HostBuffers)", NativeHostScenarios.VerifyGroundFields);
 Run("natif : télémétrie FFB complète (rg_ffb_sample de 56 octets contre HostFfbPoint)", NativeHostScenarios.VerifyFfbTelemetryComplete);
 Run("natif : géométrie des pneus (rg_host_set_tire_points, enabled et rim_radius_meters)", NativeHostScenarios.VerifyTireGeometry);
-Run("natif : commandes du client (caméra, rejeu, météo de base, vérifications et périphériques simulés : 18 exports)", NativeHostScenarios.VerifyClientCommands);
+Run("natif : commandes du client (caméra, rejeu, vérifications et périphériques simulés : 16 exports)", NativeHostScenarios.VerifyClientCommands);
 Run("natif : longueur du porte-clés (keychain.length_meters contre SessionInfo.Keychain)", NativeHostScenarios.VerifyKeychainLength);
 Run("natif : description du véhicule : pneus déformés et porte-clés (keychain, tireDeformation et marqueur Keychain, chaque voiture)", NativeHostScenarios.VerifyVehicleDescriptionAddons);
 Run("natif : composition (NativeHost : Porsche 992 Cup sur Imola, 240 images, double Dispose, échec de création sans thread résiduel)", NativeHostScenarios.VerifyComposition);

@@ -27,6 +27,10 @@ public static class PresentationConstants
     public const double HubAttitudeGain = 2.0;
     public const double DashboardNoticeSeconds = 1.6, DashboardNoticeFadeSeconds = 0.3;
     public const double Gt3BiasBarSeconds = 3.0;
+    // Météo (contrat-meteo-telemetrie.md) : couleurs linéaires vers lesquelles les nuages tirent l'ambiance et le brouillard, part du ciel.
+    public const double CloudAmbientColorR = 0.62, CloudAmbientColorG = 0.69, CloudAmbientColorB = 0.78;
+    public const double CloudFogColorR = 0.50, CloudFogColorG = 0.53, CloudFogColorB = 0.57;
+    public const double CloudSkyAffect = 0.9;
 }
 
 /// <summary>Tailles des tampons publiés (mêmes valeurs que les tampons de l'hôte).</summary>

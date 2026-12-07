@@ -26,8 +26,8 @@ internal static class ClientRegistry
         ["Unreal"] = new(
         [
             .. Pending("plan 84, prompt 04 : météo, aspect appliqué par le jeu",
-                "Weather.Look.SunEnergy Weather.Look.AmbientColor Weather.Look.AmbientEnergy Weather.Look.BackgroundEnergy Weather.Look.FogColor " +
-                "Weather.Look.FogSkyAffect Weather.Look.AdjustmentEnabled"),
+                "Weather.Look.SunFactor Weather.Look.AmbientEnergyFactor Weather.Look.BackgroundFactor Weather.Look.AmbientColorWeight " +
+                "Weather.Look.CloudWeight Weather.Look.AdjustmentEnabled"),
             .. Pending("plan 84, prompt 05 : caméra libre",
                 "Camera.FreeFlying Camera.FreeDistanceMeters Camera.FreeElevationDegrees Camera.FreePivot"),
             .. Pending("plan 84, prompt 04 : affichage dans le panneau de télémétrie",

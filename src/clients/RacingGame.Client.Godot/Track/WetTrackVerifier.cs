@@ -49,7 +49,6 @@ public partial class WetTrackVerifier : Node3D
         _host?.Dispose();
         _host = OpenHost(_stage.Id, conditions);
         _stage = _host.Info.Stage;
-        _host.SetWeatherBase(_look.Dry);
         WaterFixture? water = _host.PublishWaterFixture();
         _hasWater = water != null;
         if (water == null) { _look.Restore(); return; }

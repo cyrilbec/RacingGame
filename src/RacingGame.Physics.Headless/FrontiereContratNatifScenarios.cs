@@ -59,7 +59,7 @@ internal static unsafe partial class NativeHostScenarios
             && Marshal.OffsetOf<RgFfbSample>(nameof(RgFfbSample.Status)) == 49, "décalages de RgFfbSample");
         WithNativeHost((handle, host, frames) =>
         {
-            host.Host.Commands.SetTelemetryVisible(true);
+            ((GameHost)host.Host).OnSideAction(RacingGame.Controls.ControlActionKind.Telemetry);
             frames(40);
             HeadlessEnvironment.Until(() => { frames(1); return host.Host.Buffers.FfbTelemetryCount > 1; }, "au moins deux points de télémétrie FFB");
             RgFfbSample* samples = stackalloc RgFfbSample[8];

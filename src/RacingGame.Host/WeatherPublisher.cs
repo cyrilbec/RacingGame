@@ -32,15 +32,11 @@ internal sealed class WeatherPublisher : IFramePublisher
             s.TireCompound, s.Wind, context.Coordinates);
     }
 
-    private WeatherLookBase _dry;
     private WeatherInputs _weather;
     private float _rainOverride = -1f;
 
     /// <summary>Météo lissée (nuages, pluie, humidité du sol), lue par l'audio.</summary>
     public WeatherInputs Smoothed => _weather;
-
-    public void SetBase(in WeatherBaseCommand dry) =>
-        _dry = new WeatherLookBase(dry.SunEnergy, dry.AmbientEnergy, dry.BackgroundEnergy, dry.SkyAffect, dry.AmbientColor, dry.FogColor);
 
     /// <summary>Intensité de pluie imposée de 0 à 1 (particules, pare-brise) ; négatif : suit la météo.</summary>
     public void SetRainOverride(float intensity01) => _rainOverride = intensity01 < 0f ? -1f : intensity01;
@@ -54,16 +50,13 @@ internal sealed class WeatherPublisher : IFramePublisher
         _weather = WeatherLookModel.Smooth(_weather, target, delta);
     }
 
-    /// <summary>Aspect de la scène (base de <see cref="SetBase"/>) pour un ciel, une pluie et un sol donnés, sans lissage (fixture d'eau).</summary>
-    public WeatherLookView LookAt(float cloudCover01, float intensity, float offRoadDepthMeters) =>
-        ToView(WeatherLookModel.Compute(in _dry, WeatherLookModel.Target(true, cloudCover01, intensity, offRoadDepthMeters)));
+    /// <summary>Aspect de la scène pour un ciel, une pluie et un sol donnés, sans lissage (fixture d'eau).</summary>
+    public static WeatherLookView LookAt(float cloudCover01, float intensity, float offRoadDepthMeters) =>
+        ToView(WeatherLookModel.Compute(WeatherLookModel.Target(true, cloudCover01, intensity, offRoadDepthMeters)));
 
     /// <summary>Aspect de la scène pour une météo donnée (scénarios).</summary>
-    public static WeatherLookView Look(in WeatherBaseCommand dry, float clouds, float rain, float ground)
-    {
-        WeatherLookBase reference = new(dry.SunEnergy, dry.AmbientEnergy, dry.BackgroundEnergy, dry.SkyAffect, dry.AmbientColor, dry.FogColor);
-        return ToView(WeatherLookModel.Compute(in reference, new WeatherInputs(clouds, rain, ground)));
-    }
+    public static WeatherLookView Look(float clouds, float rain, float ground) =>
+        ToView(WeatherLookModel.Compute(new WeatherInputs(clouds, rain, ground)));
 
     /// <summary>Remplit <paramref name="target"/> ; la position de la voiture (plan de la piste, repère ISO) donne l'état de la piste. Sans allocation.</summary>
     public void Fill(ref WeatherView target, WeatherTimeline? timeline, bool hasWater, WaterSnapshot? snapshot, RoadAlignment? road,
@@ -74,7 +67,7 @@ internal sealed class WeatherPublisher : IFramePublisher
         float rain = _rainOverride >= 0f ? _rainOverride : _weather.Rain;
         target.Rain01 = rain;
         target.RainRateMmPerHour = RainIntensity.ToMillimetersPerHour(rain * 100f);
-        target.Look = ToView(WeatherLookModel.Compute(in _dry, _weather));
+        target.Look = ToView(WeatherLookModel.Compute(_weather));
         target.HudVisible = timeline is null || (timeline.IsDry && !hasWater) ? (byte)0 : (byte)1;
         WeatherSample sky = timeline?.Evaluate(simulatedSeconds) ?? new WeatherSample(0f, 0f, 0.2f, 20f);
         target.HudIntensityPercent = sky.Intensity;
@@ -140,8 +133,8 @@ internal sealed class WeatherPublisher : IFramePublisher
 
     private static WeatherLookView ToView(in WeatherLookState look) => new()
     {
-        SunEnergy = look.SunEnergy, AmbientColor = look.AmbientColor, AmbientEnergy = look.AmbientEnergy,
-        BackgroundEnergy = look.BackgroundEnergy, FogColor = look.FogColor, FogSkyAffect = look.FogSkyAffect, FogDensity = look.FogDensity,
+        SunFactor = look.SunFactor, AmbientEnergyFactor = look.AmbientEnergyFactor, BackgroundFactor = look.BackgroundFactor,
+        AmbientColorWeight = look.AmbientColorWeight, CloudWeight = look.CloudWeight, FogDensity = look.FogDensity,
         AdjustmentEnabled = look.AdjustmentEnabled ? (byte)1 : (byte)0, AdjustmentSaturation = look.AdjustmentSaturation,
         OffRoadWetness = look.OffRoadWetness
     };
@@ -166,6 +159,5 @@ internal sealed class WeatherPublisher : IFramePublisher
 /// <summary>Aspect de la scène pour des nuages, une pluie et une humidité du sol imposés (référence des scénarios).</summary>
 public static class HostWeatherLook
 {
-    public static WeatherLookView Compute(in WeatherBaseCommand dry, float clouds, float rain, float ground) =>
-        WeatherPublisher.Look(in dry, clouds, rain, ground);
+    public static WeatherLookView Compute(float clouds, float rain, float ground) => WeatherPublisher.Look(clouds, rain, ground);
 }

@@ -296,15 +296,15 @@ internal static unsafe partial class NativeHostScenarios
             .. typeof(Exports).GetMethods(BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public)
                 .Select(m => m.GetCustomAttribute<UnmanagedCallersOnlyAttribute>()?.EntryPoint).OfType<string>(),
         ];
-        Require(names.Length == 58, $"{names.Length} exports (attendu 58)");
+        Require(names.Length == 56, $"{names.Length} exports (attendu 56)");
         foreach (string added in new[]
         {
             "rg_session_resolve", "rg_host_notify_pointer", "rg_host_render_quality", "rg_host_display_mode", "rg_host_road_frame",
             "rg_host_road_overlay", "rg_host_copy_road_texture", "rg_host_skid_points", "rg_host_copy_ffb_telemetry", "rg_host_vehicle_visual", "rg_host_set_anchors",
             "rg_host_set_keychain_contacts", "rg_host_set_wiper_geometry", "rg_host_set_windscreen", "rg_host_windscreen_water", "rg_host_set_body_bounds",
             "rg_host_settle_soft_parts", "rg_host_rehearse_dashboard", "rg_host_rehearse_wipers", "rg_host_set_tire_points", "rg_host_grass_chunk",
-            "rg_host_set_telemetry_visible", "rg_host_free_camera_dragging", "rg_host_set_free_camera", "rg_host_set_viewer", "rg_host_replay_command",
-            "rg_host_set_weather_base", "rg_host_set_rain_override", "rg_host_force_tire_shape", "rg_host_paint_rubber_fixture", "rg_host_publish_water_fixture",
+            "rg_host_free_camera_dragging", "rg_host_set_free_camera", "rg_host_set_viewer", "rg_host_replay_command",
+            "rg_host_set_rain_override", "rg_host_force_tire_shape", "rg_host_paint_rubber_fixture", "rg_host_publish_water_fixture",
             "rg_host_present_free", "rg_host_ground_height", "rg_host_adjust_cockpit", "rg_host_adjust_seat", "rg_host_duplicate_profile",
             "rg_host_set_simulated_connected", "rg_host_set_simulated_axis", "rg_host_set_simulated_button",
             "rg_host_particle_spawns", "rg_host_particle_looks", "rg_content_describe_stage", "rg_content_describe_vehicle", "rg_content_free",
@@ -312,7 +312,7 @@ internal static unsafe partial class NativeHostScenarios
             Require(names.Contains(added), $"export {added} absent");
         string header = File.ReadAllText(Path.Combine(Path.GetDirectoryName(NativeHeaderWriter.HeaderPath())!, "rg_host.h"));
         int declared = Regex.Matches(header, @"^RG_API\s", RegexOptions.Multiline).Count;
-        Require(declared == 58, $"rg_host.h déclare {declared} fonctions (attendu 58)");
+        Require(declared == 56, $"rg_host.h déclare {declared} fonctions (attendu 56)");
     }
 
     /// <summary>Choix de la partie : session_path, dernière partie, identifiants seuls ; rg_session_resolve sans hôte ni verrou.</summary>

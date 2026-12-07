@@ -49,9 +49,6 @@ internal partial class FfbTelemetryHud : CanvasLayer
         Label title = new() { Text = "Télémétrie FFB", SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
         title.AddThemeFontSizeOverride("font_size", 21);
         heading.AddChild(title);
-        Button close = new() { Text = "Fermer" };
-        close.Pressed += _hub.Hide;
-        heading.AddChild(close);
         _status = new Label { Name = "OutputStatus" };
         _statistics = new Label { Name = "TorqueStatistics" };
         _command = new Label { Name = "SentCommand" };
@@ -73,10 +70,10 @@ internal partial class FfbTelemetryHud : CanvasLayer
         hub.AddChild(_readout);
     }
 
-    public bool HubVisible => _hub.Visible;
     public bool HasOpenPanel => _hub.Visible;
-    public void ToggleHub() => _hub.Visible = !_hub.Visible;
-    public void ClosePanels() => _hub.Hide();
+
+    /// <summary>Montre le panneau si et seulement si l'hôte le publie ouvert (<c>FrameView.TelemetryPanelVisible</c>).</summary>
+    public void ShowPanel(bool visible) => _hub.Visible = visible;
 
     /// <summary>Lit l'image et les tampons de l'hôte, jamais le service de commandes.</summary>
     public void PresentTelemetry(in FrameView view, IHostBuffers buffers)

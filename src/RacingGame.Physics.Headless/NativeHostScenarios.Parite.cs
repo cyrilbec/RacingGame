@@ -49,7 +49,7 @@ internal static unsafe partial class NativeHostScenarios
         var copy = (delegate* unmanaged[Cdecl]<nint, RgFfbSample*, int, int*, int>)&Exports.CopyFfbTelemetry;
         WithNativeHost((handle, host, frames) =>
         {
-            host.Host.Commands.SetTelemetryVisible(true);
+            ((GameHost)host.Host).OnSideAction(RacingGame.Controls.ControlActionKind.Telemetry);
             frames(40);
             HeadlessEnvironment.Until(() => { frames(1); return host.Host.Buffers.FfbTelemetryCount > 0; }, "points de télémétrie FFB publiés");
             int available = host.Host.Buffers.FfbTelemetryCount;

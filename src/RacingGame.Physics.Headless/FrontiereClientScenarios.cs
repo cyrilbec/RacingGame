@@ -254,7 +254,7 @@ internal static partial class FrontiereClientScenarios
 
     /// <summary>Tables d'exceptions, lues par « contrat d'hôte : aucune exception sans plan » (plan 77).</summary>
     internal static IEnumerable<(string Table, IReadOnlyDictionary<string, string> Entries)> ExceptionTables() =>
-        [(nameof(ReadElsewhere), ReadElsewhere), .. ClientRegistry.NotRead.Select(t => ($"NotRead[{t.Key}]", (IReadOnlyDictionary<string, string>)t.Value)), .. FrontiereCouvertureScenarios.ExceptionTables()];
+        [(nameof(ReadElsewhere), ReadElsewhere), .. ClientRegistry.NotRead.Select(t => ($"NotRead[{t.Key}]", (IReadOnlyDictionary<string, string>)t.Value)), .. FrontiereCouvertureScenarios.ExceptionTables(), ("UnrealConstantes", FrontiereConstantesScenarios.UnrealDerogation)];
 
     // Champs lus hors du client : chemin depuis le bloc, raison. Vide (plan 72) : chaque champ de la vue est lu par le client .NET.
     internal static readonly Dictionary<string, string> ReadElsewhere = new();
