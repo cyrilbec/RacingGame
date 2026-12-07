@@ -23,8 +23,10 @@ internal static class SessionInfoBuilder
 
     /// <summary>Véhicule du joueur ou d'un adversaire : identité, dynamique, pose de départ, zones de dégâts, section visuelle.</summary>
     public static VehicleInfo Vehicle(VehiclePackageDefinition definition, in VehicleSpecs specs, float fuelDensityKgPerLiter,
-        float staticSagMeters, in VehicleSpawn spawn, EngineCoordinates coordinates, IContentStore store) =>
-        new(definition.Id, definition.DisplayName, Dynamics(definition, in specs, fuelDensityKgPerLiter, staticSagMeters),
+        float staticSagMeters, in VehicleSpawn spawn, EngineCoordinates coordinates, IContentStore store)
+    {
+        VehicleSceneInfo? scene = VehicleScene(store, definition.Id);
+        return new(definition.Id, definition.DisplayName, Dynamics(definition, in specs, fuelDensityKgPerLiter, staticSagMeters),
             new SpawnInfo(coordinates.Position(spawn.PositionMeters), coordinates.Rotation(spawn.Orientation)),
             DamageZones(specs.Damage), specs.Damage is not null, Visual(definition.Visual) with
             {
@@ -33,7 +35,12 @@ internal static class SessionInfoBuilder
                 DashboardLightNodes = DashboardLightNodes(definition),
                 DashboardSignals = RacingGame.Physics.Dashboard.DashboardSignal.All
             })
-        { Scene = VehicleScene(store, definition.Id) };
+        {
+            Scene = scene,
+            DriverEyeEngine = scene is null ? default : coordinates.Direction(scene.DriverEyeMeters),
+            SteeringPivotEngine = scene is null ? default : coordinates.Direction(scene.SteeringPivotMeters),
+        };
+    }
 
     /// <summary>Copie en types de l'hôte de la description du cœur ; absente si le contenu est illisible.</summary>
     internal static VehicleSceneInfo? VehicleScene(IContentStore store, string vehicleId)

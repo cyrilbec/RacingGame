@@ -72,8 +72,8 @@ public partial class RacingGameRoot : Node3D
         bool headless = DisplayServer.GetName() == "headless";
         bool simulated = headless && OS.GetCmdlineUserArgs().Contains("--controls-simulator", StringComparer.Ordinal);
         nint window = headless ? 0 : (nint)DisplayServer.WindowGetNativeHandle(DisplayServer.HandleType.WindowHandle, (int)DisplayServer.MainWindowId);
-        HostLaunch launch = new(HostEngine.Godot, "", GodotContentStore.Instance.UserDataDirectory, window, HostAudio.Fmod, simulated, true,
-            ReadLinkName(), GodotContentStore.Instance);
+        HostLaunch launch = new(HostEngine.Godot, GodotContentStore.ContentRoot, null, window, HostAudio.Fmod, simulated, true,
+            ReadLinkName());
         SessionStart start = new(VehiclePackagePath.GetBaseDir().GetFile(), StagePackageId,
             _replay?.ReplayPath, _replay?.ReplayStartsPaused ?? false, _replay?.ReplayVerdictMessage ?? "",
             OS.GetCmdlineUserArgs().Contains("--replay-cams", StringComparer.Ordinal), false, FuelLoad, DriverMass, RubberLevel, Conditions,
@@ -223,7 +223,8 @@ public partial class RacingGameRoot : Node3D
     /// Démarrage sans menu : la requête résolue par l'hôte (<see cref="IHostStartup.LoadSessionRequest"/> : <c>--replay</c>, <c>--session</c>
     /// ou la dernière partie).
     /// </summary>
-    private void ReadStartup() => Use(ClientHost.Factory.Startup.LoadSessionRequest(GodotContentStore.Instance, OS.GetCmdlineUserArgs()));
+    private void ReadStartup() => Use(ClientHost.Factory.Startup.LoadSessionRequest(GodotContentStore.ContentRoot, null, HostEngine.Godot,
+        OS.GetCmdlineUserArgs()));
 
     private void Use(SessionStart request)
     {

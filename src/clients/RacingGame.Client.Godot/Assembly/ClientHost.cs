@@ -5,7 +5,7 @@ namespace RacingGame.Client.Godot.Assembly;
 
 /// <summary>
 /// Détenteur des services de l'hôte du client : la fabrique est chargée au premier accès, les services sont ouverts une fois au démarrage
-/// (<see cref="Open"/>), avec la source de contenu du client. Les clients de l'hôte ne passent que par le contrat.
+/// (<see cref="Open"/>), sur le dossier de contenu du client. Les clients de l'hôte ne passent que par le contrat.
 /// </summary>
 internal static class ClientHost
 {
@@ -20,13 +20,10 @@ internal static class ClientHost
     /// <summary>Services ouverts ; le premier appel de <see cref="Open"/> les crée.</summary>
     internal static IHostServices Services => s_services ?? Open();
 
-    internal static IPresentationServices Presentation => Factory.Presentation;
-
     internal static IHostServices Open()
     {
         if (s_services is not null) return s_services;
-        GodotContentStore content = GodotContentStore.Instance;
-        HostLaunch launch = new(HostEngine.Godot, "", content.UserDataDirectory, 0, HostAudio.Fmod, false, true, null, content);
+        HostLaunch launch = new(HostEngine.Godot, GodotContentStore.ContentRoot, null, 0, HostAudio.Fmod, false, true);
         return s_services = Factory.Open(in launch);
     }
 

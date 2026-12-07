@@ -24,29 +24,25 @@ public interface IHostFactory
     /// <summary>Démarrage sans partie : disponible avant <see cref="Open"/>.</summary>
     [NativeExport("rg_session_resolve")]
     IHostStartup Startup { get; }
-    IPresentationServices Presentation { get; }
     /// <summary>Descriptions statiques et diagnostics, sans partie.</summary>
     [NativeExport("rg_content_describe_stage")]
     IHostDescriptions Descriptions { get; }
 }
 
-/// <summary>Démarrage d'un client, sans partie : racine du contenu, contenu d'un dossier du disque, requête de la partie à lancer.</summary>
+/// <summary>Démarrage d'un client, sans partie : racine du contenu et requête de la partie à lancer.</summary>
 public interface IHostStartup
 {
     /// <summary>Dossier de contenu : <paramref name="explicitRoot"/>, sinon la variable d'environnement, sinon le contenu livré ou celui du dépôt ; null si introuvable.</summary>
     [NativeExport("rg_session_resolve")]
     string? ResolveContentRoot(string? explicitRoot);
-    /// <summary>Contenu d'un dossier du disque (le client y lit ses données hors ressources du moteur) ; dossier utilisateur nul = celui du moteur.</summary>
-    [NativeExport("rg_host_create")]
-    IContentSource OpenDiskContent(string root, string? userDataDirectory, HostEngine engine);
     /// <summary>
     /// Requête de session du démarrage sans menu : le rejeu de <c>--replay &lt;fichier&gt;</c> dans <paramref name="userArguments"/>, sinon la requête de
     /// <c>--session &lt;chemin&gt;</c>, sinon la dernière partie du dossier utilisateur, sinon celle des options par défaut. Un rejeu est vérifié ici :
-    /// véhicule et spéciale de son en-tête, départ en pause et message du verdict.
+    /// véhicule et spéciale de son en-tête, départ en pause et message du verdict. Dossier utilisateur nul = celui du moteur.
     /// </summary>
     /// <exception cref="InvalidDataException">Requête ou rejeu illisible ou refusé.</exception>
     [NativeExport("rg_session_resolve")]
-    SessionStart LoadSessionRequest(IContentSource content, IReadOnlyList<string> userArguments);
+    SessionStart LoadSessionRequest(string contentRoot, string? userDataDirectory, HostEngine engine, IReadOnlyList<string> userArguments);
 }
 
 /// <summary>Description statique d'une spéciale ou d'un véhicule lue sans partie, et empreinte du solveur (exports de description, outils).</summary>
@@ -54,16 +50,16 @@ public interface IHostDescriptions
 {
     /// <exception cref="InvalidDataException">Contenu illisible.</exception>
     [NativeExport("rg_content_describe_stage")]
-    StageSceneInfo Stage(IContentSource content, string stageId);
+    StageSceneInfo Stage(string contentRoot, string stageId);
     /// <exception cref="InvalidDataException">Contenu illisible.</exception>
     [NativeExport("rg_content_describe_vehicle")]
-    VehicleSceneInfo Vehicle(IContentSource content, string vehicleId);
+    VehicleSceneInfo Vehicle(string contentRoot, string vehicleId);
     /// <summary>Nom de la famille de matériaux (minuscules, sans accent) ; ce que lit <c>materials_look.json</c>.</summary>
     [NativeExport("rg_content_describe_stage")]
     string FamilyName(int family);
     /// <summary>Empreinte du solveur : session sans adversaire ni audio avancée de <paramref name="steps"/> pas sous un pilote scripté.</summary>
     [NativeExport("rg_diag_solver_hash")]
-    ulong SolverHash(IContentSource content, string vehicleId, string stageId, int steps);
+    ulong SolverHash(string contentRoot, string vehicleId, string stageId, int steps);
 }
 
 /// <summary>Services de l'hôte ouverts pour un processus : parties et réglages de rendu.</summary>
@@ -75,5 +71,4 @@ public interface IHostServices : IDisposable
     /// <summary>Réglages de rendu du dossier utilisateur du lancement.</summary>
     [NativeExport("rg_host_create")]
     IHostRenderSettings Render { get; }
-    IPresentationServices Presentation { get; }
 }

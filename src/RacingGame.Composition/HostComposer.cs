@@ -10,7 +10,6 @@ public sealed class HostComposer : IHostFactory, ILauncherFactory
     public IHostUserData UserData => _factory.UserData;
     public IHostCatalog Catalog => _factory.Catalog;
     public IHostSettings Settings(string userDataDirectory) => _factory.Settings(userDataDirectory);
-    public IPresentationServices Presentation => _factory.Presentation;
     public IHostDescriptions Descriptions => _factory.Descriptions;
     public ILauncherServices Launcher => _factory.Launcher;
 

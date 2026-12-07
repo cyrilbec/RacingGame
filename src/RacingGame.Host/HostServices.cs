@@ -5,14 +5,12 @@ public sealed class HostFactory : IHostFactory, ILauncherFactory
 {
     private readonly HostReplayService _replays = new();
     private readonly HostUserDataService _userData = new();
-    private readonly PresentationServices _presentation = new();
 
     public IHostStartup Startup => _userData;
     public IHostReplays Replays => _replays;
     public IHostUserData UserData => _userData;
     public IHostCatalog Catalog { get; } = new HostCatalog();
     public IHostSettings Settings(string userDataDirectory) => HostSettings.Open(userDataDirectory);
-    public IPresentationServices Presentation => _presentation;
     public IHostDescriptions Descriptions { get; } = new HostDescriptions();
     public ILauncherServices Launcher { get; } = new LauncherServices();
 
@@ -63,8 +61,6 @@ internal sealed class HostServices : IHostServices
     }
 
     public IHostRenderSettings Render => _last?.Settings ?? (_settings ??= HostSettings.Open(_content.UserDataDirectory));
-
-    public IPresentationServices Presentation { get; } = new PresentationServices();
 
     public void Dispose() => _last = null;
 }

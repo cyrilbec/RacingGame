@@ -18,7 +18,7 @@ public partial class WetTrackVerifier : Node3D
     /// <summary>Fixture helper: composes (without starting) a host on the default vehicle and the given stage, dry unless weather is given.</summary>
     internal static IGameSession OpenHost(string stageId, HostConditions? conditions = null, float rubberLevel = 0f)
     {
-        HostLaunch launch = new(HostEngine.Godot, "", GodotContentStore.Instance.UserDataDirectory, 0, HostAudio.None, false, false, null, GodotContentStore.Instance);
+        HostLaunch launch = new(HostEngine.Godot, GodotContentStore.ContentRoot, null, 0, HostAudio.None);
         SessionStart start = new("2024_porsche_992_gt3_r", stageId, RubberLevel: rubberLevel, Conditions: conditions ?? HostConditions.Dry);
         return ClientHost.Reopen(in launch).CreateSession(in start, default);
     }

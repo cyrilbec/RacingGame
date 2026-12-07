@@ -57,7 +57,7 @@ public partial class VehicleAoBaker : Node
     {
         Stopwatch clock = Stopwatch.StartNew();
         string vehicleId = manifestPath.GetBaseDir().GetFile();
-        VehicleSceneInfo description = ClientHost.Factory.Descriptions.Vehicle(GodotContentStore.Instance, vehicleId);
+        VehicleSceneInfo description = ClientHost.Factory.Descriptions.Vehicle(GodotContentStore.ContentRoot, vehicleId);
         float rearRadius = description.ImportedWheelRadiusMeters, frontRadius = description.ImportedFrontWheelRadiusMeters;
         Node3D model = VehiclePackageLoader.LoadScene(manifestPath, description.ModelScene.Length > 0 ? description.ModelScene : "model.tscn").Instantiate<Node3D>();
         model.Transform = Transform3D.Identity;

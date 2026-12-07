@@ -147,32 +147,29 @@ internal static unsafe partial class NativeHostScenarios
 
         // Bloc visuel : œil et pivot en mètres, axes du moteur.
         VehicleSceneInfo scene = HostSceneDescriptions.Vehicle(content, VehicleId);
-        SessionInfo session;
-        using (UserScope scope = new())
+        foreach ((HostEngine engine, EngineAxes axes) in new[] { (HostEngine.Godot, EngineAxes.Godot), (HostEngine.Unreal, EngineAxes.Unreal), (HostEngine.Unity, EngineAxes.Unity) })
         {
+            EngineCoordinates c = new(axes);
+            using UserScope scope = new();
             using Utf8 o = new();
             RgHostOptions options = Make(o, root, scope.Sub("user"), VehicleId, StageId);
+            options.Engine = (byte)engine;
             NativeHost host = NativeHost.Create(options.ToManaged());
             try
             {
-                session = host.Host.Info;
-                Require(session.Vehicle.Scene is not null, "VehicleInfo.Scene attendu");
+                // Chemin réel : rg_host_vehicle_visual rend les valeurs que l'hôte a mises dans le repère du moteur.
+                RgVehicleVisualInfo* info = host.VehicleVisual(0);
+                Vector3 eye = c.Direction(scene.DriverEyeMeters), pivot = c.Direction(scene.SteeringPivotMeters);
+                for (int i = 0; i < 3; i++)
+                {
+                    RequireBits(info->DriverEyeM[i], eye[i], $"driver_eye_m[{i}] {axes}");
+                    RequireBits(info->SteeringPivotM[i], pivot[i], $"steering_pivot_m[{i}] {axes}");
+                }
+                using VehicleVisualBlock empty = VehicleVisualBlock.Build(host.Host.Info.Vehicle.Visual, host.Host.Info.Vehicle.Dynamics);
+                Require(empty.Info->DriverEyeM[0] == 0 && empty.Info->SteeringPivotM[2] == 0, "sans description : zéros attendus");
             }
             finally { host.Dispose(); }
         }
-        foreach (EngineAxes axes in new[] { EngineAxes.Godot, EngineAxes.Unreal, EngineAxes.Unity })
-        {
-            EngineCoordinates c = new(axes);
-            using VehicleVisualBlock block = VehicleVisualBlock.Build(session.Vehicle.Visual, session.Vehicle.Dynamics, scene, c.Direction);
-            Vector3 eye = c.Direction(scene.DriverEyeMeters), pivot = c.Direction(scene.SteeringPivotMeters);
-            for (int i = 0; i < 3; i++)
-            {
-                RequireBits(block.Info->DriverEyeM[i], eye[i], $"driver_eye_m[{i}] {axes}");
-                RequireBits(block.Info->SteeringPivotM[i], pivot[i], $"steering_pivot_m[{i}] {axes}");
-            }
-        }
-        using (VehicleVisualBlock empty = VehicleVisualBlock.Build(session.Vehicle.Visual, session.Vehicle.Dynamics))
-            Require(empty.Info->DriverEyeM[0] == 0 && empty.Info->SteeringPivotM[2] == 0, "sans description : zéros attendus");
         Console.WriteLine($"    bloc visuel : œil ({scene.DriverEyeMeters.X:F3}, {scene.DriverEyeMeters.Y:F3}, {scene.DriverEyeMeters.Z:F3}) m ISO, trois repères moteur égaux au bit près");
     }
 }

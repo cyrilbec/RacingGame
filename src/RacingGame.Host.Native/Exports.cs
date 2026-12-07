@@ -177,8 +177,7 @@ internal static unsafe partial class Exports
             if (contentRoot == null || vehicleId == null || stageId == null || output == null || steps <= 0)
                 return ExportErrors.Fail(ExportErrors.Argument, "argument nul ou nombre de pas invalide.");
             IHostFactory factory = NativeHostFactory.Current;
-            IContentSource content = factory.Startup.OpenDiskContent(Marshal.PtrToStringUTF8((nint)contentRoot)!, Path.GetTempPath(), HostEngine.Godot);
-            *output = factory.Descriptions.SolverHash(content, Marshal.PtrToStringUTF8((nint)vehicleId)!, Marshal.PtrToStringUTF8((nint)stageId)!, steps);
+            *output = factory.Descriptions.SolverHash(Marshal.PtrToStringUTF8((nint)contentRoot)!, Marshal.PtrToStringUTF8((nint)vehicleId)!, Marshal.PtrToStringUTF8((nint)stageId)!, steps);
             return ExportErrors.Ok;
         }
         catch (Exception e)

@@ -35,8 +35,6 @@ public interface IGameSession : IDisposable
     SessionInfo Info { get; }
     [NativeExport("rg_host_session_info")]
     string VehicleId { get; }
-    bool IsRunning { get; }
-    bool StoppedCleanly { get; }
     [NativeExport("rg_host_tick")]
     HostPauseState PauseState { get; }
     [NativeExport("rg_host_tick")]
@@ -53,18 +51,40 @@ public interface IGameSession : IDisposable
     void UpdateControls(double deltaSeconds);
     [NativeExport("rg_host_destroy")]
     void FlushControls();
+    /// <summary>Vérification : applique une action de cockpit par son nom ; rend le refus, vide si appliquée.</summary>
+    [NativeExport("rg_host_adjust_cockpit")]
     string AdjustCockpitNamed(string action);
+    /// <summary>Vérification : applique une action de siège par son nom.</summary>
+    [NativeExport("rg_host_adjust_seat")]
     void AdjustSeatNamed(string action);
+    /// <summary>Vérification : copie le profil de commandes actif sous un autre nom ; rend le message d'erreur ou null.</summary>
+    [NativeExport("rg_host_duplicate_profile")]
     string? DuplicateActiveProfileNamed(string name);
 
-    /// <summary>Périphériques simulés pour les scripts de vérification ; nul sinon.</summary>
-    IHostSimulatedControls? SimulatedControls { get; }
+    // Périphériques simulés des vérifications (base, rim, pedals, handbrake, shifter) : <see cref="InvalidOperationException"/>
+    // si la partie n'a pas été ouverte avec <see cref="HostLaunch.SimulatedControls"/>.
+    [NativeExport("rg_host_set_simulated_connected")]
+    void SetSimulatedConnected(string fixture, bool connected);
+    [NativeExport("rg_host_set_simulated_axis")]
+    void SetSimulatedAxis(string fixture, int code, float value);
+    [NativeExport("rg_host_set_simulated_button")]
+    void SetSimulatedButton(string fixture, int code, bool down);
 
     // Vérification et chargement : appelés hors image.
+    /// <summary>Aspect sec de la scène (soleil, ambiance, ciel, brouillard), capturé par le client avant le démarrage.</summary>
+    [NativeExport("rg_host_set_weather_base")]
     void SetWeatherBase(in WeatherBaseCommand dry);
+    /// <summary>Intensité de pluie imposée de 0 à 1 ; négatif, la pluie suit la météo.</summary>
+    [NativeExport("rg_host_set_rain_override")]
     void SetRainOverride(float intensity01);
+    /// <summary>Déformation imposée d'un coup à une roue ; forme au repos si la roue n'est pas déformée.</summary>
+    [NativeExport("rg_host_force_tire_shape")]
     TireShapeView ForceTireShape(int wheel, float radial, float lateral, float longitudinal, float inclinationRad);
+    /// <summary>Peint la grille de gomme et rend la texture repliée ; nul sans état de gomme.</summary>
+    [NativeExport("rg_host_paint_rubber_fixture")]
     RubberFixture? PaintRubberFixture(RubberByLateralOffset byLateralOffset);
+    /// <summary>Publie l'eau à t = 0 et rend ses mesures et la texture repliée ; nul sans état d'eau.</summary>
+    [NativeExport("rg_host_publish_water_fixture")]
     WaterFixture? PublishWaterFixture();
     /// <summary>Pilote et filet stabilisés depuis le repos sous une force spécifique du modèle (m/s²), à 120 Hz, sans toucher à la partie.</summary>
     [NativeExport("rg_host_settle_soft_parts")]
@@ -100,8 +120,6 @@ public interface IHostBuffers
     ReadOnlySpan<HostFfbPoint> FfbTelemetry { get; }
     [NativeExport("rg_host_copy_ffb_telemetry")]
     int FfbTelemetryCount { get; }
-    /// <summary>État de la sortie du retour de force.</summary>
-    string FfbStatus { get; }
     /// <summary>Texte de refus de changement de rapport ; même référence tant que le texte ne change pas.</summary>
     [NativeExport("rg_host_tick")]
     string? GearDiagnostic { get; }
@@ -128,8 +146,6 @@ public interface IHostBuffers
 /// <summary>Eau du pare-brise publiée par l'hôte, lue par le client.</summary>
 public interface IWindscreenBuffer
 {
-    float WidthMeters { get; }
-    float HeightMeters { get; }
     [NativeExport("rg_host_windscreen_water")]
     int FilmCellsX { get; }
     [NativeExport("rg_host_windscreen_water")]
@@ -166,13 +182,17 @@ public interface IHostCommands
 {
     [NativeExport("rg_host_send_action")]
     void Send(HostAction action);
+    [NativeExport("rg_host_set_telemetry_visible")]
     void SetTelemetryVisible(bool visible);
     [NativeExport("rg_host_set_focused")]
     void SetFocused(bool focused);
     [NativeExport("rg_host_notify_key")]
     void NotifyKey(int physicalKeyCode, long timestamp);
+    [NativeExport("rg_host_free_camera_dragging")]
     bool FreeCameraDragging { get; }
+    [NativeExport("rg_host_set_free_camera")]
     void SetFreeCamera(in FreeCameraCommand command);
+    [NativeExport("rg_host_set_viewer")]
     void SetViewer(in ViewerCommand command);
     [NativeExport("rg_host_set_anchors")]
     void SetAnchors(in AnchorsCommand command);
@@ -182,18 +202,12 @@ public interface IHostCommands
     void SetBodyBounds(Vector3 minMeters, Vector3 maxMeters);
     [NativeExport("rg_host_set_windscreen")]
     void SetWindscreen(WindscreenFrame frame);
+    [NativeExport("rg_host_replay_command")]
     void Replay(in ReplayCommand command);
-    void SetTimeScale(float scale);
     [NativeExport("rg_host_tick")]
     CameraView CameraState { get; }
+    [NativeExport("rg_host_present_free")]
     CameraView PresentFree(Vector3 carPosition, Quaternion carRotation, double delta);
+    [NativeExport("rg_host_ground_height")]
     float GroundHeight(Vector3 position);
-}
-
-/// <summary>Périphériques simulés pilotables par une vérification (base, rim, pedals, handbrake, shifter).</summary>
-public interface IHostSimulatedControls
-{
-    void SetConnected(string fixture, bool connected);
-    void SetAxis(string fixture, int code, float value);
-    void SetButton(string fixture, int code, bool down);
 }

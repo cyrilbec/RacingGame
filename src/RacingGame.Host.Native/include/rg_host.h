@@ -82,6 +82,8 @@ typedef struct rg_host_options {
     uint8_t offline_step;            /* 0 ou 1 ; 1 = rg_host_tick avance la simulation de real_dt (fois la vitesse du rejeu) dans le thread
                                         appelant, sans boucle temps reel ; seulement avec un rejeu, sinon RG_E_ARGUMENT */
     uint8_t replay_cameras;          /* 0 ou 1 ; 1 = l'hote gere les cameras de rejeu (TV, poursuite, embarquee), API 14 */
+    uint8_t simulated_controls;      /* 0 ou 1 ; 1 = peripheriques simules des verifications (rg_host_set_simulated_*), API 19 ;
+                                        dans le bourrage de la structure, taille inchangee */
 } rg_host_options;
 
 RG_API int32_t rg_api_version(void);
@@ -527,6 +529,53 @@ RG_API int32_t rg_host_rehearse_wipers(rg_host* h, const rg_wiper_rehearsal* com
 RG_API int32_t rg_host_set_tire_points(rg_host* h, int32_t wheel, const rg_vec3* points_afd, int32_t count, rg_tire_geometry_view* out);
 /* Placements d'herbe d'un pave, indice j * cote + i. Renvoie le nombre de points ecrits. */
 RG_API int32_t rg_host_grass_chunk(rg_host* h, int32_t cell_x, int32_t cell_z, rg_grass_point_view* out, int32_t capacity);
+
+/* API 19 : commandes du client (camera, rejeu, telemetrie, meteo de base). Vecteurs et positions en repere du moteur. */
+RG_API int32_t rg_host_set_telemetry_visible(rg_host* h, int32_t visible);   /* HUD de telemetrie FFB affiche : l'hote remplit son tampon */
+RG_API int32_t rg_host_free_camera_dragging(rg_host* h);   /* 1 pendant un glisser de la camera libre (capturer la souris), 0 sinon */
+/* Entrees de vol continues (gardees pour l'image suivante quand op = 0) ou operation ponctuelle (op = FreeCameraOp, 1 a 14 ; a, b). */
+RG_API int32_t rg_host_set_free_camera(rg_host* h, int32_t fly, const float fly_axes[3], int32_t fast, int32_t slow, int32_t op, float a, float b);
+RG_API int32_t rg_host_set_viewer(rg_host* h, const float position[3], const float forward[3], const float up[3]);   /* camera affichee : ecouteur audio */
+RG_API int32_t rg_host_replay_command(rg_host* h, int32_t kind, float value);   /* 0 pause, 1 plus vite, 2 moins vite, 3 vitesse d'indice value, 4 redemarrer */
+/* Aspect sec de la scene : energies = soleil, ambiance, fond, influence du ciel ; couleurs RGBA. */
+RG_API int32_t rg_host_set_weather_base(rg_host* h, const float energies[4], const float ambient_color[4], const float fog_color[4]);
+
+/* API 19 : verification (scripts), hors image. */
+typedef void (*rg_rubber_profile)(float offset_m, float* rubber, float* marbles, float* debris, void* user);
+typedef struct rg_rubber_fixture {
+    int32_t station_cells, lateral_cells;
+    float half_width_m;
+    int32_t width, height;           /* texture repliee RGB8 */
+    int32_t version;
+    int32_t has_debris;
+    int32_t pixel_bytes;
+    const uint8_t* pixels;           /* memoire de la DLL, jusqu'a la fixture suivante ou rg_host_destroy */
+} rg_rubber_fixture;
+typedef struct rg_water_fixture {
+    float cloud_cover01, intensity, off_road_depth_m;
+    int32_t width, height;           /* texture repliee R8 */
+    int32_t version;
+    float deepest_station_m, deepest_offset_m;
+    int32_t deepest_r8;
+    int32_t pixel_bytes;
+    const uint8_t* pixels;           /* memoire de la DLL, jusqu'a la fixture suivante ou rg_host_destroy */
+    rg_weather_look_view look;       /* aspect de la scene pour ce ciel, cette pluie et ce sol */
+} rg_water_fixture;
+
+RG_API int32_t rg_host_set_rain_override(rg_host* h, float intensity01);   /* negatif : la pluie suit la meteo */
+RG_API int32_t rg_host_force_tire_shape(rg_host* h, int32_t wheel, float radial, float lateral, float longitudinal, float inclination_rad, rg_tire_shape_view* out);
+RG_API int32_t rg_host_paint_rubber_fixture(rg_host* h, rg_rubber_profile profile, void* user, rg_rubber_fixture* out);   /* 1 = rempli, 0 = pas d'etat de gomme */
+RG_API int32_t rg_host_publish_water_fixture(rg_host* h, rg_water_fixture* out);   /* 1 = rempli, 0 = pas d'etat d'eau */
+RG_API int32_t rg_host_present_free(rg_host* h, const float car_position[3], const float car_rotation[4], double delta_seconds, rg_camera_view* out);
+RG_API int32_t rg_host_ground_height(rg_host* h, const float position[3], float* out);   /* NaN sans echantillon */
+/* Actions de cockpit et de siege par leur nom (ControlActionKind) ; nom inconnu : RG_E_ARGUMENT. Textes UTF-8 d'au moins 512 octets. */
+RG_API int32_t rg_host_adjust_cockpit(rg_host* h, const char* action, char* refusal, int32_t capacity);   /* refusal vide si appliquee */
+RG_API int32_t rg_host_adjust_seat(rg_host* h, const char* action);
+RG_API int32_t rg_host_duplicate_profile(rg_host* h, const char* name, char* error, int32_t capacity);   /* error vide si applique */
+/* Peripheriques simules (base, rim, pedals, handbrake, shifter) ; sans rg_host_options.simulated_controls : RG_E_STATE. */
+RG_API int32_t rg_host_set_simulated_connected(rg_host* h, const char* fixture, int32_t connected);
+RG_API int32_t rg_host_set_simulated_axis(rg_host* h, const char* fixture, int32_t code, float value);
+RG_API int32_t rg_host_set_simulated_button(rg_host* h, const char* fixture, int32_t code, int32_t down);
 
 /* Description de scene (API 15), sans hote : ni rg_host_create, ni verrou du dossier utilisateur ; utilisable pendant qu'un jeu tourne.
    JSON UTF-8 sans BOM (version 1, contrat-natif-scene.md), memoire allouee par la DLL et liberee par rg_content_free. Echec : code

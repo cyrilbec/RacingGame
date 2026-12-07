@@ -143,13 +143,15 @@ internal static class FrontiereRejeuScenarios
 
         // Démarrage d'un client (--replay) : l'hôte rend la requête complète, ou refuse.
         IHostStartup startup = new HostFactory().Startup;
-        SessionStart started = startup.LoadSessionRequest(content, ["--replay", stage.FilePath]);
+        SessionStart Load(params string[] arguments) =>
+            startup.LoadSessionRequest(clientRoot, content.UserDataDirectory, content.Engine, arguments);
+        SessionStart started = Load("--replay", stage.FilePath);
         Require(started.ReplayPath == stage.FilePath && started.VehicleId == VehicleId && started.StageId == StageId
                 && started.ReplayStartsPaused && started.ReplayVerdictMessage == WarningStageReference, "--replay : requête de la partie");
-        Require(!startup.LoadSessionRequest(content, ["--replay", exact.FilePath]).ReplayStartsPaused, "--replay exact : sans pause");
+        Require(!Load("--replay", exact.FilePath).ReplayStartsPaused, "--replay exact : sans pause");
         try
         {
-            startup.LoadSessionRequest(content, ["--replay"]);
+            Load("--replay");
             Require(false, "--replay sans fichier : refus attendu");
         }
         catch (InvalidDataException exception)

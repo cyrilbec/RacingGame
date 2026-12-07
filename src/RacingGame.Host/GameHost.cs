@@ -401,8 +401,13 @@ public sealed partial class GameHost : IGameSession
 
     /// <summary>Périphériques simulés (API de vérification) ; null sans <see cref="HostOptions.SimulatedControls"/>.</summary>
     public HostSimulatedControls? SimulatedControls => _simulated;
-    IHostSimulatedControls? IGameSession.SimulatedControls => _simulated;
     private HostSimulatedControls? _simulated;
+    private HostSimulatedControls Simulated => _simulated
+        ?? throw new InvalidOperationException("partie ouverte sans périphériques simulés.");
+
+    public void SetSimulatedConnected(string fixture, bool connected) => Simulated.SetConnected(fixture, connected);
+    public void SetSimulatedAxis(string fixture, int code, float value) => Simulated.SetAxis(fixture, code, value);
+    public void SetSimulatedButton(string fixture, int code, bool down) => Simulated.SetButton(fixture, code, down);
 
     private System.Runtime.GCLatencyMode _previousLatencyMode;
     private bool _latencyModeSet;

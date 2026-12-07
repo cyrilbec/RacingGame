@@ -35,6 +35,15 @@ internal static class ArchitectureScenarios
     // Production files allowed above MaxLines, with the reason. A file back under the limit must leave the list.
     private static readonly Dictionary<string, string> LargeFiles = new();
 
+    // Code tiers (liaisons du SDK FMOD, copiées telles quelles) hors de la règle de taille, fichier par fichier : une entrée sans fichier est une erreur.
+    private static readonly string[] ThirdPartyFiles =
+    [
+        "RacingGame.Audio.Fmod/Bindings/fmod.cs",
+        "RacingGame.Audio.Fmod/Bindings/fmod_dsp.cs",
+        "RacingGame.Audio.Fmod/Bindings/fmod_errors.cs",
+        "RacingGame.Audio.Fmod/Bindings/fmod_studio.cs",
+    ];
+
     private const string Headless = "RacingGame.Physics.Headless";
 
     // Axis swap ISO → Godot written by hand, e.g. (-a.Z, -a.X, a.Y) or (-a.Y, a.Z, -a.X), same identifier a.
@@ -221,7 +230,7 @@ internal static class ArchitectureScenarios
         foreach (string path in Directory.GetFiles(src, "*.cs", SearchOption.AllDirectories))
         {
             string relative = Path.GetRelativePath(src, path).Replace('\\', '/');
-            if (IsBuildOutput(path) || relative.StartsWith(Headless + "/")) continue;
+            if (IsBuildOutput(path) || relative.StartsWith(Headless + "/") || ThirdPartyFiles.Contains(relative)) continue;
             int lines = File.ReadLines(path).Count();
             bool allowed = LargeFiles.ContainsKey(relative);
             if (lines > MaxLines && !allowed) errors.Add($"{relative} : {lines} lignes (> {MaxLines})");
@@ -229,6 +238,8 @@ internal static class ArchitectureScenarios
         }
         foreach (string missing in LargeFiles.Keys.Where(file => !File.Exists(Path.Combine(src, file))))
             errors.Add($"{missing} : exception sans fichier");
+        foreach (string missing in ThirdPartyFiles.Where(file => !File.Exists(Path.Combine(src, file))))
+            errors.Add($"{missing} : code tiers sans fichier");
         Require(errors.Count == 0, "taille des fichiers : " + string.Join(" ; ", errors));
     }
 

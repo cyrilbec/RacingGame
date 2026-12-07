@@ -41,6 +41,7 @@ class Entetes:
         self.tailles = {}           # nom -> taille attendue (static_assert)
         self.offsets = {}           # (nom, champ) -> offset attendu
         self.callbacks = {}         # nom de champ -> type CFUNCTYPE
+        self.rappels = {}           # nom de typedef de rappel -> type CFUNCTYPE
         for nom in _ORDRE_ENTETES:
             with open(os.path.join(dossier_include, nom), encoding="utf-8") as f:
                 self._analyser(f.read())
@@ -68,6 +69,9 @@ class Entetes:
                 self._structure(m.group(5), m.group(4), pack)
             elif m.group(6):
                 self.structures.setdefault(m.group(7), type(m.group(7), (ctypes.Structure,), {}))
+        # types de rappel : typedef <type> (*nom)(params);
+        for m in re.finditer(r"typedef[ 	]+(\w[\w 	\*]*?)[ 	]*\(\s*\*\s*(\w+)\s*\)\s*\(([^;{}]*?)\)\s*;", texte):
+            self.rappels[m.group(2)] = ctypes.CFUNCTYPE(self._type_c(m.group(1)), *[self._type_c(p[0]) for p in self._params(m.group(3))])
         # exports : RG_API <type> nom(params);  (hors #define)
         sans_directives = re.sub(r"^[ \t]*#.*$", " ", texte, flags=re.M)
         for m in re.finditer(r"\bRG_API\s+([\w\s\*]+?)\s*\b(\w+)\s*\(([^;{}]*?)\)\s*;", sans_directives, flags=re.S):
@@ -124,7 +128,7 @@ class Entetes:
             return ctypes.c_void_p if etoiles else None
         if base == "char" and etoiles == 1:
             return ctypes.c_char_p
-        t = _SCALAIRES.get(base) or self.structures.get(base)
+        t = _SCALAIRES.get(base) or self.structures.get(base) or self.rappels.get(base)
         if t is None:
             raise KeyError("type inconnu : " + base)
         for _ in range(etoiles):

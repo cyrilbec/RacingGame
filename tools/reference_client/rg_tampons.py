@@ -111,8 +111,25 @@ def lire_herbe(partie):
     b.appel("rg_host_grass_chunk", partie.h, 0, 0, ctypes.cast(points, ctypes.POINTER(S["rg_grass_point_view"])), len(points))
 
 
+def camera_et_rejeu(partie, image):
+    """Camera libre (bascule aller et retour), pose de la camera affichee ; rejeu : vitesse montee puis redescendue."""
+    b, S = partie.b, partie.b.struct
+    if partie.rejeu_path:
+        if image in (3, 4):
+            b.appel("rg_host_replay_command", partie.h, 1 if image == 3 else 2, 0.0)
+        return
+    if image in (4, 8):
+        axes = (ctypes.c_float * 3)()
+        b.appel("rg_host_set_free_camera", partie.h, 0, ctypes.cast(axes, ctypes.POINTER(ctypes.c_float)), 0, 0, 2, 0.0, 0.0)
+        b.appel("rg_host_free_camera_dragging", partie.h)
+    if image == 5:
+        pose = [(ctypes.c_float * 3)(*v) for v in ((0.0, 0.0, 1.0), (1.0, 0.0, 0.0), (0.0, 0.0, 1.0))]
+        b.appel("rg_host_set_viewer", partie.h, *(ctypes.cast(v, ctypes.POINTER(ctypes.c_float)) for v in pose))
+
+
 def apres_tick(partie, col, image, copier_textures):
     commandes(partie, image)
+    camera_et_rejeu(partie, image)
     if image == 3:
         lire_herbe(partie)
     lire_evenements(partie, col)

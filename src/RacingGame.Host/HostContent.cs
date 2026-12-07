@@ -4,8 +4,8 @@ using RacingGame.Frontend.Content;
 namespace RacingGame.Host;
 
 /// <summary>
-/// Contenu fourni par le client à l'hôte : octets et listage par chemin relatif au package, dossier utilisateur, moteur. L'hôte
-/// l'adapte aux types de Frontend ; le client n'importe ni <c>IContentStore</c> ni <c>EngineCoordinates</c>.
+/// Contenu lu par l'hôte : octets et listage par chemin relatif au package, dossier utilisateur, moteur. L'hôte
+/// l'adapte aux types de Frontend ; le launcher n'importe ni <c>IContentStore</c> ni <c>EngineCoordinates</c>.
 /// </summary>
 public abstract class HostContent : IContentSource
 {
@@ -27,7 +27,7 @@ public abstract class HostContent : IContentSource
     public virtual bool SceneExists(string path) => true;
     public virtual void Warn(string message) { }
 
-    /// <summary>Le contenu d'un client, sous la forme que l'hôte consomme.</summary>
+    /// <summary>Le contenu fourni par le launcher, sous la forme que l'hôte consomme.</summary>
     internal static HostContent From(IContentSource source) => source as HostContent ?? new SourceContent(source);
 
     private sealed class SourceContent(IContentSource source) : HostContent

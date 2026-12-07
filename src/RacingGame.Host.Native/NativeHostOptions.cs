@@ -25,4 +25,6 @@ internal sealed record NativeHostOptions
     public bool OfflineStep { get; init; }
     /// <summary>Caméras de rejeu gérées par l'hôte (API 14).</summary>
     public bool ReplayCameras { get; init; }
+    /// <summary>Périphériques simulés des vérifications (rg_host_set_simulated_*).</summary>
+    public bool SimulatedControls { get; init; }
 }

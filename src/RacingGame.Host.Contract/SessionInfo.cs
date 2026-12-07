@@ -81,6 +81,9 @@ public sealed record VehicleInfo(string Id, string DisplayName, VehicleDynamicsI
 {
     /// <summary>Description statique du véhicule (œil, volant, nœuds de roue) ; lue une fois après la création.</summary>
     public VehicleSceneInfo? Scene { get; init; }
+    /// <summary>Œil du conducteur et pivot du volant de <see cref="Scene"/> dans le repère du moteur (m, sans échelle) ; zéros sans description.</summary>
+    public System.Numerics.Vector3 DriverEyeEngine { get; init; }
+    public System.Numerics.Vector3 SteeringPivotEngine { get; init; }
 }
 
 /// <summary>Nombres du véhicule lus par le client (VehicleSpecs, StaticSagMeters, FuelDensityKgPerLiter, ForwardGears).</summary>

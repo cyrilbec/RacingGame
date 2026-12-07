@@ -1,24 +1,4 @@
-using System.Numerics;
-using RacingGame.Host.Presentation;
-
 namespace RacingGame.Host;
-
-/// <summary>Services de présentation : fabrique des objets de logique et fonctions pures de l'hôte, sans état partagé.</summary>
-internal sealed class PresentationServices : IPresentationServices
-{
-    public Vector3 ToEngineDirection(HostEngine engine, Vector3 iso) => new RacingGame.Frontend.EngineCoordinates(engine switch
-    {
-        HostEngine.Unreal => RacingGame.Frontend.EngineAxes.Unreal,
-        HostEngine.Unity => RacingGame.Frontend.EngineAxes.Unity,
-        _ => RacingGame.Frontend.EngineAxes.Godot,
-    }).Direction(iso);
-
-    public Vector3 ToGodotPosition(Vector3 iso) => HostCoordinates.ToGodotPosition(iso);
-
-    public Vector3 ToIsoPosition(Vector3 godot) => HostCoordinates.ToIsoPosition(godot);
-
-    public Quaternion ToGodotRotation(Quaternion iso) => HostCoordinates.ToGodotRotation(iso);
-}
 
 /// <summary>Lecture d'un rejeu : délègue à <see cref="HostReplays"/>.</summary>
 internal sealed class HostReplayService : IHostReplays
@@ -36,17 +16,15 @@ internal sealed class HostUserDataService : IHostUserData, IHostStartup
 
     public int CopyMissing(string legacyDirectory, string userDataDirectory) => UserDataMigration.CopyMissing(legacyDirectory, userDataDirectory);
 
-    public IContentSource OpenDiskContent(string root, string? userDataDirectory, HostEngine engine) =>
-        new DirectoryHostContent(root, userDataDirectory ?? HostPaths.UserDataDirectory(engine), engine);
-
-    public SessionStart LoadSessionRequest(IContentSource content, IReadOnlyList<string> userArguments)
+    public SessionStart LoadSessionRequest(string contentRoot, string? userDataDirectory, HostEngine engine, IReadOnlyList<string> userArguments)
     {
+        DirectoryHostContent content = new(contentRoot, userDataDirectory ?? HostPaths.UserDataDirectory(engine), engine);
         for (int i = 0; i < userArguments.Count; i++)
             if (userArguments[i] == "--replay")
                 return ReplayStart(content, i + 1 < userArguments.Count ? userArguments[i + 1] : "");
         SessionRequest request = SessionRequest.TryFromCommandLine(userArguments, out string? path) && path is not null
             ? SessionRequest.Load(path)
-            : SessionRequest.LoadLast(HostContent.From(content));
+            : SessionRequest.LoadLast(content);
         return request.ReplayPath is { } replay ? ReplayStart(content, replay) : request.ToStart();
     }
 

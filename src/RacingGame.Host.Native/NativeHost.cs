@@ -4,7 +4,7 @@ using RacingGame.Host;
 namespace RacingGame.Host.Native;
 
 /// <summary>Racine de composition sans moteur : ouvre une partie par la fabrique de l'hôte (<see cref="IHostFactory"/>) comme le client Godot ; l'hôte compose lui-même les commandes.</summary>
-internal sealed class NativeHost : IDisposable
+internal sealed partial class NativeHost : IDisposable
 {
     private bool _disposed;
     private SessionInfoBlock? _sessionInfo;
@@ -36,11 +36,6 @@ internal sealed class NativeHost : IDisposable
     /// <summary>Horloge qui date les appuis remis par <see cref="NotifyKey"/>.</summary>
     internal TimeProvider Clock { get; init; } = TimeProvider.System;
 
-    /// <summary>Repère du moteur cible, pour les champs du bloc visuel exprimés dans ce repère.</summary>
-    private HostEngine Engine { get; init; }
-
-    private IPresentationServices? _presentation;
-
     public static NativeHost Create(NativeHostOptions o)
     {
         ArgumentNullException.ThrowIfNull(o);
@@ -55,7 +50,7 @@ internal sealed class NativeHost : IDisposable
             host = services.CreateSession(in start, new HostCallbacks(o.IsKeyDown is { } keys ? keys.Invoke : _ => false, o.Log is { } log ? log.Invoke : null,
                 () => wipers.Value));
             host.SetFocused(o.Focused);
-            return new NativeHost(services, host, wipers) { Clock = NativeHostFactory.InjectedClock ?? TimeProvider.System, Engine = o.Engine, _presentation = factory.Presentation };
+            return new NativeHost(services, host, wipers) { Clock = NativeHostFactory.InjectedClock ?? TimeProvider.System };
         }
         catch
         {
@@ -68,18 +63,19 @@ internal sealed class NativeHost : IDisposable
     /// <summary>Ouverture et partie : dossier (celui du moteur si absent) et choix de la partie ; aucune règle propre.</summary>
     private static (HostLaunch Launch, SessionStart Start) Plan(IHostFactory factory, NativeHostOptions o)
     {
-        IContentSource content = factory.Startup.OpenDiskContent(o.ContentRoot, o.UserDataDirectory, o.Engine);
-        string dir = content.UserDataDirectory;
-        SessionStart start = Choose(factory, o, content);
-        HostLaunch launch = new(o.Engine, o.ContentRoot, dir, o.WindowHandle, o.Audio ? HostAudio.Fmod : HostAudio.None, false, o.OwnsUserData, o.LinkName, content);
+        SessionStart start = Choose(factory, o);
+        HostLaunch launch = new(o.Engine, o.ContentRoot, o.UserDataDirectory, o.WindowHandle, o.Audio ? HostAudio.Fmod : HostAudio.None,
+            o.SimulatedControls, o.OwnsUserData, o.LinkName);
         return (launch, start with { ReplayPath = o.ReplayPath ?? start.ReplayPath, OfflineStep = o.OfflineStep, ReplayCameras = o.ReplayCameras });
     }
 
     /// <summary>Choix de la partie : chemin de requête, sinon dernière partie si aucun identifiant, sinon identifiants ; un seul identifiant est refusé.</summary>
-    private static SessionStart Choose(IHostFactory factory, NativeHostOptions o, IContentSource content)
+    private static SessionStart Choose(IHostFactory factory, NativeHostOptions o)
     {
-        if (o.SessionPath is not null) return factory.Startup.LoadSessionRequest(content, ["--session", o.SessionPath]);
-        if (o.VehicleId is null && o.StageId is null) return factory.Startup.LoadSessionRequest(content, []);
+        SessionStart Load(IReadOnlyList<string> arguments) =>
+            factory.Startup.LoadSessionRequest(o.ContentRoot, o.UserDataDirectory, o.Engine, arguments);
+        if (o.SessionPath is not null) return Load(["--session", o.SessionPath]);
+        if (o.VehicleId is null && o.StageId is null) return Load([]);
         if (o.VehicleId is null || o.StageId is null) throw new ArgumentException("vehicle_id et stage_id vont ensemble.");
         return new SessionStart(o.VehicleId, o.StageId);
     }
@@ -88,8 +84,7 @@ internal sealed class NativeHost : IDisposable
     public static (string Vehicle, string Stage) Resolve(NativeHostOptions o)
     {
         ArgumentNullException.ThrowIfNull(o);
-        IHostFactory factory = NativeHostFactory.Current;
-        SessionStart start = Choose(factory, o, factory.Startup.OpenDiskContent(o.ContentRoot, o.UserDataDirectory, o.Engine));
+        SessionStart start = Choose(NativeHostFactory.Current, o);
         return (start.VehicleId, start.StageId);
     }
 
@@ -107,7 +102,7 @@ internal sealed class NativeHost : IDisposable
             throw new ArgumentOutOfRangeException(nameof(vehicle), $"véhicule {vehicle} hors bornes (0 à {info.Opponents.Count}).");
         _visuals ??= new VehicleVisualBlock?[info.Opponents.Count + 1];
         VehicleInfo source = vehicle == 0 ? info.Vehicle : info.Opponents[vehicle - 1];
-        return (_visuals[vehicle] ??= VehicleVisualBlock.Build(source.Visual, source.Dynamics, source.Scene, direction => _presentation!.ToEngineDirection(Engine, direction))).Info;
+        return (_visuals[vehicle] ??= VehicleVisualBlock.Build(source.Visual, source.Dynamics, source.DriverEyeEngine, source.SteeringPivotEngine)).Info;
     }
 
     /// <summary>Copie native du maillage de la superposition, faite à la première demande (<paramref name="mesh"/> construit) puis réutilisée.</summary>
@@ -149,6 +144,7 @@ internal sealed class NativeHost : IDisposable
         _sessionInfo?.Dispose();
         _roadMesh?.Dispose();
         _windscreen?.Dispose();
+        FreeFixturePixels();
         foreach (VehicleVisualBlock? visual in _visuals ?? []) visual?.Dispose();
         // Flush des contrôles, puis l'hôte (qui libère les commandes et arrête le retour de force : volant sans couple résiduel).
         try { Host.FlushControls(); }

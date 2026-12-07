@@ -80,17 +80,18 @@ internal sealed unsafe class VehicleVisualBlock : IDisposable
     /// <summary>Pointeur de la structure ; valable jusqu'à <see cref="Dispose"/>.</summary>
     public RgVehicleVisualInfo* Info => (RgVehicleVisualInfo*)_block;
 
-    public static VehicleVisualBlock Build(VehicleVisualInfo visual, VehicleDynamicsInfo dynamics, VehicleSceneInfo? scene = null,
-        Func<Vector3, Vector3>? direction = null)
+    /// <param name="driverEye">Œil du conducteur dans le repère du moteur (<see cref="VehicleInfo.DriverEyeEngine"/>).</param>
+    public static VehicleVisualBlock Build(VehicleVisualInfo visual, VehicleDynamicsInfo dynamics, Vector3 driverEye = default,
+        Vector3 steeringPivot = default)
     {
         ArgumentNullException.ThrowIfNull(visual);
         ArgumentNullException.ThrowIfNull(dynamics);
-        nuint size = Write(visual, dynamics, scene, direction, null);
+        nuint size = Write(visual, dynamics, driverEye, steeringPivot, null);
         byte* block = (byte*)NativeMemory.AlignedAlloc(size, 16);
         try
         {
             NativeMemory.Clear(block, size);
-            Write(visual, dynamics, scene, direction, block);
+            Write(visual, dynamics, driverEye, steeringPivot, block);
         }
         catch
         {
@@ -101,7 +102,7 @@ internal sealed unsafe class VehicleVisualBlock : IDisposable
     }
 
     /// <summary>Écrit dans <paramref name="block"/> (ou compte seulement s'il est nul) et rend la taille totale.</summary>
-    private static nuint Write(VehicleVisualInfo v, VehicleDynamicsInfo d, VehicleSceneInfo? scene, Func<Vector3, Vector3>? direction, byte* block)
+    private static nuint Write(VehicleVisualInfo v, VehicleDynamicsInfo d, Vector3 eye, Vector3 pivot, byte* block)
     {
         nuint pos = 0;
         byte* Alloc(nuint size, nuint align)
@@ -226,12 +227,8 @@ internal sealed unsafe class VehicleVisualBlock : IDisposable
             info.CabinAmbientEnergy = cabin.AmbientEnergy;
             info.CabinReflectionIntensity = cabin.ReflectionIntensity;
         }
-        if (scene is not null)
-        {
-            Vector3 eye = (direction ?? (v => v))(scene.DriverEyeMeters), pivot = (direction ?? (v => v))(scene.SteeringPivotMeters);
-            info.DriverEyeM[0] = eye.X; info.DriverEyeM[1] = eye.Y; info.DriverEyeM[2] = eye.Z;
-            info.SteeringPivotM[0] = pivot.X; info.SteeringPivotM[1] = pivot.Y; info.SteeringPivotM[2] = pivot.Z;
-        }
+        info.DriverEyeM[0] = eye.X; info.DriverEyeM[1] = eye.Y; info.DriverEyeM[2] = eye.Z;
+        info.SteeringPivotM[0] = pivot.X; info.SteeringPivotM[1] = pivot.Y; info.SteeringPivotM[2] = pivot.Z;
         if (head != null) *(RgVehicleVisualInfo*)head = info;
         return pos;
     }

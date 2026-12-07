@@ -5,7 +5,6 @@ internal static class HostOptionsMapping
 {
     public static HostContent ContentOf(in HostLaunch launch)
     {
-        if (launch.Content is { } source) return HostContent.From(source);
         string dir = launch.UserDataDirectory ?? HostPaths.UserDataDirectory(launch.Engine);
         return new DirectoryHostContent(launch.ContentRoot, dir, launch.Engine);
     }

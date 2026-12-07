@@ -16,11 +16,11 @@ internal static unsafe partial class Exports
 
     [UnmanagedCallersOnly(EntryPoint = "rg_content_describe_stage", CallConvs = [typeof(CallConvCdecl)])]
     internal static int ContentDescribeStage(byte* contentDir, byte* stageId, RgBlob* output) =>
-        Describe(contentDir, stageId, output, (descriptions, content, id) => SceneDescriptionJson.Stage(descriptions.Stage(content, id), descriptions.FamilyName));
+        Describe(contentDir, stageId, output, (descriptions, root, id) => SceneDescriptionJson.Stage(descriptions.Stage(root, id), descriptions.FamilyName));
 
     [UnmanagedCallersOnly(EntryPoint = "rg_content_describe_vehicle", CallConvs = [typeof(CallConvCdecl)])]
     internal static int ContentDescribeVehicle(byte* contentDir, byte* vehicleId, RgBlob* output) =>
-        Describe(contentDir, vehicleId, output, (descriptions, content, id) => SceneDescriptionJson.Vehicle(descriptions.Vehicle(content, id)));
+        Describe(contentDir, vehicleId, output, (descriptions, root, id) => SceneDescriptionJson.Vehicle(descriptions.Vehicle(root, id)));
 
     [UnmanagedCallersOnly(EntryPoint = "rg_content_free", CallConvs = [typeof(CallConvCdecl)])]
     internal static void ContentFree(RgBlob* blob)
@@ -32,15 +32,14 @@ internal static unsafe partial class Exports
     }
 
     /// <summary>Sans hôte : ni verrou du dossier utilisateur, ni thread ; la sortie reste vide en cas d'échec.</summary>
-    private static int Describe(byte* contentDir, byte* id, RgBlob* output, Func<IHostDescriptions, IContentSource, string, byte[]> describe)
+    private static int Describe(byte* contentDir, byte* id, RgBlob* output, Func<IHostDescriptions, string, string, byte[]> describe)
     {
         try
         {
             if (contentDir == null || id == null || output == null) return ExportErrors.Fail(ExportErrors.Argument, "argument nul.");
             *output = default;
             IHostFactory factory = NativeHostFactory.Current;
-            IContentSource content = factory.Startup.OpenDiskContent(Marshal.PtrToStringUTF8((nint)contentDir)!, Path.GetTempPath(), HostEngine.Godot);
-            byte[] json = describe(factory.Descriptions, content, Marshal.PtrToStringUTF8((nint)id)!);
+            byte[] json = describe(factory.Descriptions, Marshal.PtrToStringUTF8((nint)contentDir)!, Marshal.PtrToStringUTF8((nint)id)!);
             byte* data = (byte*)NativeMemory.Alloc((nuint)Math.Max(json.Length, 1));
             Marshal.Copy(json, 0, (nint)data, json.Length);
             output->Data = data;

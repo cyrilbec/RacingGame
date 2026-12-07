@@ -2,6 +2,46 @@
  "version": 1,
  "besoins": [
   {
+   "id": "camera.libre",
+   "famille": "camera",
+   "fonction": "entrer dans la caméra libre, en sortir et capturer la souris pendant un glisser",
+   "source": "export",
+   "lectures": [
+    "rg_host_set_free_camera",
+    "rg_host_free_camera_dragging"
+   ],
+   "controle": "appel",
+   "partie": "sec",
+   "plan": null,
+   "manque": null
+  },
+  {
+   "id": "commandes.ecouteur",
+   "famille": "commandes",
+   "fonction": "déclarer la pose de la caméra réellement affichée (écouteur audio)",
+   "source": "export",
+   "lectures": [
+    "rg_host_set_viewer"
+   ],
+   "controle": "appel",
+   "partie": "sec",
+   "plan": null,
+   "manque": null
+  },
+  {
+   "id": "rejeu.commandes",
+   "famille": "rejeu",
+   "fonction": "piloter la lecture du rejeu (pause, vitesse, redémarrage)",
+   "source": "export",
+   "lectures": [
+    "rg_host_replay_command"
+   ],
+   "controle": "appel",
+   "partie": "rejeu",
+   "plan": null,
+   "manque": null
+  },
+  {
    "id": "vehicule.caisse",
    "famille": "vehicule",
    "fonction": "poser la caisse du joueur",
@@ -1399,6 +1439,62 @@
   {
    "chemin": "export.rg_host_rehearse_wipers",
    "raison": "[diag] vérification des essuie-glaces hors boucle"
+  },
+  {
+   "chemin": "export.rg_host_set_telemetry_visible",
+   "raison": "[materiel] affiche la télémétrie du retour de force"
+  },
+  {
+   "chemin": "export.rg_host_set_weather_base",
+   "raison": "[modele] aspect sec lu sur la scène propre au moteur"
+  },
+  {
+   "chemin": "export.rg_host_set_rain_override",
+   "raison": "[diag] pluie imposée par une vérification"
+  },
+  {
+   "chemin": "export.rg_host_force_tire_shape",
+   "raison": "[diag] déformation de pneu imposée par une vérification"
+  },
+  {
+   "chemin": "export.rg_host_paint_rubber_fixture",
+   "raison": "[diag] gomme peinte pour vérifier le rendu de la piste"
+  },
+  {
+   "chemin": "export.rg_host_publish_water_fixture",
+   "raison": "[diag] eau publiée à t = 0 pour vérifier le rendu mouillé"
+  },
+  {
+   "chemin": "export.rg_host_present_free",
+   "raison": "[diag] pose de caméra libre pour une caisse imposée par une vérification"
+  },
+  {
+   "chemin": "export.rg_host_ground_height",
+   "raison": "[diag] hauteur du sol relue par une vérification"
+  },
+  {
+   "chemin": "export.rg_host_adjust_cockpit",
+   "raison": "[diag] réglage de cockpit par son nom pour les scripts ; en jeu, par les commandes de l'hôte"
+  },
+  {
+   "chemin": "export.rg_host_adjust_seat",
+   "raison": "[diag] réglage de siège par son nom pour les scripts ; en jeu, par les commandes de l'hôte"
+  },
+  {
+   "chemin": "export.rg_host_duplicate_profile",
+   "raison": "[diag] copie de profil par un script de vérification"
+  },
+  {
+   "chemin": "export.rg_host_set_simulated_connected",
+   "raison": "[diag] périphériques simulés des vérifications : aucun en jeu"
+  },
+  {
+   "chemin": "export.rg_host_set_simulated_axis",
+   "raison": "[diag] périphériques simulés des vérifications : aucun en jeu"
+  },
+  {
+   "chemin": "export.rg_host_set_simulated_button",
+   "raison": "[diag] périphériques simulés des vérifications : aucun en jeu"
   },
   {
    "chemin": "ffb_sample",
