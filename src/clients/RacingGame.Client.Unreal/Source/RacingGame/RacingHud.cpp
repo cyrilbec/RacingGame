@@ -786,6 +786,39 @@ namespace
 	const float NotANumber = std::numeric_limits<float>::quiet_NaN();
 }
 
+namespace
+{
+	/** Vitesses de lecture proposées, dans l'ordre des touches Page bas (plus lent) et Page haut (plus rapide). */
+	constexpr double ReplaySpeeds[] = {0.25, 0.5, 1.0, 2.0, 4.0};
+	constexpr int32 ReplayPause = 0, ReplayFaster = 1, ReplaySlower = 2, ReplayRestartKind = 4;
+}
+
+void ARacingHud::ReplayTogglePause()
+{
+	if (const UGameInstance* Instance = GetWorld() ? GetWorld()->GetGameInstance() : nullptr)
+		if (URacingHostSubsystem* Host = Instance->GetSubsystem<URacingHostSubsystem>()) Host->SendReplayCommand(ReplayPause);
+}
+
+void ARacingHud::ReplaySetSpeed(int32 Index)
+{
+	const UGameInstance* Instance = GetWorld() ? GetWorld()->GetGameInstance() : nullptr;
+	URacingHostSubsystem* Host = Instance ? Instance->GetSubsystem<URacingHostSubsystem>() : nullptr;
+	const rg_frame_view* View = Host ? Host->GetLastView() : nullptr;
+	if (!View) return;
+	Index = FMath::Clamp(Index, 0, UE_ARRAY_COUNT(ReplaySpeeds) - 1);
+	int32 Current = INDEX_NONE;
+	for (int32 I = 0; I < UE_ARRAY_COUNT(ReplaySpeeds); ++I)
+		if (FMath::Abs(ReplaySpeeds[I] - View->replay.time_scale) < 1e-9) Current = I;
+	for (; Current >= 0 && Current < Index; ++Current) Host->SendReplayCommand(ReplayFaster);
+	for (; Current > Index; --Current) Host->SendReplayCommand(ReplaySlower);
+}
+
+void ARacingHud::ReplayRestart()
+{
+	if (const UGameInstance* Instance = GetWorld() ? GetWorld()->GetGameInstance() : nullptr)
+		if (URacingHostSubsystem* Host = Instance->GetSubsystem<URacingHostSubsystem>()) Host->SendReplayCommand(ReplayRestartKind);
+}
+
 void ARacingHud::DrawHUD()
 {
 	Super::DrawHUD();

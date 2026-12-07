@@ -32,6 +32,10 @@ public:
 	int32 (*LastError)(char*, int32) = nullptr;
 	int32 (*SessionResolve)(const rg_host_options*, char*, int32, char*, int32) = nullptr;
 	int32 (*NotifyPointer)(rg_host*, int32, float, float) = nullptr;
+	/** Caméra libre : opération ponctuelle (op = FreeCameraOp) ; entrées de vol continues décidées par l'hôte (rg_host.h). */
+	int32 (*SetFreeCamera)(rg_host*, int32, const float*, int32, int32, int32, float, float) = nullptr;
+	int32 (*FreeCameraDragging)(rg_host*) = nullptr;
+	int32 (*ReplayCommand)(rg_host*, int32, float) = nullptr;
 	int32 (*RenderQuality)(rg_host*) = nullptr;
 	/** Masque des effets graphiques actifs (bit = HostRenderEffect, contrat-effets.md) ; négatif = erreur. */
 	int32 (*RenderEffects)(rg_host*) = nullptr;
