@@ -14,6 +14,7 @@
 #include "EngineUtils.h"
 #include "RacingRender.h"
 #include "RacingRenderQuality.h"
+#include "RacingRenderSettings.h"
 #include "RacingCloudField.h"
 #include "ShaderCompiler.h"
 #include "Components/VolumetricCloudComponent.h"
@@ -228,6 +229,8 @@ void ARacingEnvironment::Tick(float DeltaSeconds)
 			Instance->SetScalarParameterValue(TEXT("OffRoadWetness"), Wetness);
 			// MinQuality des calques de surface (vocabulaire de la spéciale) : comparé par leurs matériaux.
 			Instance->SetScalarParameterValue(TEXT("RenderQuality"), static_cast<float>(RacingRender::CurrentQuality()));
+			// Fondu de proximité des particules (DepthFade des matériaux de particules, tools/unreal/rg_particles.py).
+			Instance->SetScalarParameterValue(TEXT("ParticleSoftFade"), RacingRender::ParticleSoftFade());
 		}
 	if (FMath::Abs(Wetness - LoggedWetness) >= 0.05f)
 	{
@@ -237,7 +240,7 @@ void ARacingEnvironment::Tick(float DeltaSeconds)
 	const float Cover = Weather.Cover;
 	Fog->SetFogDensity(Weather.FogDensity);
 	Post->Settings.bOverride_ColorSaturation = true;
-	const float Saturation = RacingRender::EffectActive(RacingRender::FxColorGrade) ? Weather.Saturation : 1.f;
+	const float Saturation = RacingRender::EffectActive(RG_HOST_RENDER_EFFECT_COLOR_GRADE) ? Weather.Saturation : 1.f;
 	Post->Settings.ColorSaturation = FVector4(Saturation, Saturation, Saturation, 1.f);
 
 	if (HazeMaterial && Post->Settings.WeightedBlendables.Array.Num() > 0)
@@ -274,9 +277,9 @@ void ARacingEnvironment::Tick(float DeltaSeconds)
 			Instance->SetScalarParameterValue(TEXT("WindUm"), W.wind_mean_mps);
 			Instance->SetScalarParameterValue(TEXT("WindScrollX"), W.wind_scroll_meters.x * 100.f);
 			Instance->SetScalarParameterValue(TEXT("WindScrollY"), W.wind_scroll_meters.y * 100.f);
-			Instance->SetScalarParameterValue(TEXT("WindTrees"), RacingRender::EffectActive(RacingRender::FxWindTrees) ? 1.f : 0.f);
-			Instance->SetScalarParameterValue(TEXT("WindGrass"), RacingRender::EffectActive(RacingRender::FxWindGrass) ? 1.f : 0.f);
-			Instance->SetScalarParameterValue(TEXT("WindBranches"), RacingRender::EffectActive(RacingRender::FxWindBranches) ? 1.f : 0.f);
+			Instance->SetScalarParameterValue(TEXT("WindTrees"), RacingRender::EffectActive(RG_HOST_RENDER_EFFECT_WIND_TREES) ? 1.f : 0.f);
+			Instance->SetScalarParameterValue(TEXT("WindGrass"), RacingRender::EffectActive(RG_HOST_RENDER_EFFECT_WIND_GRASS) ? 1.f : 0.f);
+			Instance->SetScalarParameterValue(TEXT("WindBranches"), RacingRender::EffectActive(RG_HOST_RENDER_EFFECT_WIND_BRANCHES) ? 1.f : 0.f);
 			WriteWake(*Instance);
 		}
 	}
@@ -288,7 +291,7 @@ void ARacingEnvironment::Tick(float DeltaSeconds)
 // Effet WindWake coupe ou aucune voiture retenue : compte nul (les materiaux ne bouclent pas).
 void ARacingEnvironment::WriteWake(UMaterialParameterCollectionInstance& Instance) const
 {
-	const bool bOn = RacingRender::EffectActive(RacingRender::FxWindWake);
+	const bool bOn = RacingRender::EffectActive(RG_HOST_RENDER_EFFECT_WIND_WAKE);
 	Instance.SetScalarParameterValue(TEXT("WindWake"), bOn ? 1.f : 0.f);
 	int32 Count = 0;
 	const rg_frame_view* View = nullptr;

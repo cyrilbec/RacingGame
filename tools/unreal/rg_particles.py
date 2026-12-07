@@ -507,7 +507,14 @@ float edges = 1.0 - smoothstep(0.78, 1.0, radius);
 float density = saturate(0.67 + swirls * 0.62 + detail * 0.23);
 return Alpha * silhouette * edges * density;""", FLOAT1,
                         [("UV", uv, ""), ("Seed", random, ""), ("Alpha", color, "A")], x=-600, y=300)
-    rg.connect_property(depth_fade(m, opacity, 30.0, 300), "", unreal.MaterialProperty.MP_OPACITY)
+    # Fondu de proximité réglable (ParticleSoftFade de MPC_RgWeather) : 0 sans fondu, 1 fondu de 30 cm.
+    soft = rg.add(m, unreal.MaterialExpressionCollectionParameter, -800, 500)
+    soft.set_editor_property("collection", unreal.load_asset(f"{rg.DOSSIER}/MPC_RgWeather"))
+    soft.set_editor_property("parameter_name", "ParticleSoftFade")
+    faded = depth_fade(m, opacity, 30.0, 300)
+    gated = rg.custom(m, "return lerp(Plain, Faded, saturate(Soft));", FLOAT1,
+                      [("Plain", opacity, ""), ("Faded", faded, ""), ("Soft", soft, "")], x=-100, y=400)
+    rg.connect_property(gated, "", unreal.MaterialProperty.MP_OPACITY)
     if lit:
         rg.connect_property(color, "", unreal.MaterialProperty.MP_BASE_COLOR)
         specular = rg.add(m, unreal.MaterialExpressionConstant, -500, -200)
