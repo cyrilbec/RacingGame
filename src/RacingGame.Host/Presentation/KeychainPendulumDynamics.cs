@@ -16,6 +16,9 @@ public sealed class KeychainPendulumDynamics : IKeychainDynamics
     private const int MaxSubsteps = 120;
 
     private readonly KeychainPendulumSettings _settings;
+    // Tableaux (et non IReadOnlyList) pour les parcours : un foreach par l'interface alloue un énumérateur à chaque sous-pas.
+    private readonly KeychainPlane[] _planes;
+    private readonly KeychainBox[] _boxes;
     private readonly float _dragPerSecond, _contactStiffness, _contactDamping, _twistStiffness, _twistDamping;
     private Vector3 _specificForceMemory;
     private float _twistVelocity;
@@ -28,8 +31,8 @@ public sealed class KeychainPendulumDynamics : IKeychainDynamics
     {
         _settings = settings ?? new KeychainPendulumSettings();
         _settings.Validate();
-        Planes = [.. (planes ?? []).Select(p => p with { Normal = Vector3.Normalize(p.Normal) })];
-        Boxes = [.. boxes ?? []];
+        _planes = [.. (planes ?? []).Select(p => p with { Normal = Vector3.Normalize(p.Normal) })];
+        _boxes = [.. boxes ?? []];
         _dragPerSecond = _settings.DampingNsPerM / _settings.MassKg;
         _contactStiffness = _settings.ContactStiffnessNPerM / _settings.MassKg;
         _contactDamping = _settings.ContactDampingNsPerM / _settings.MassKg;
@@ -39,8 +42,8 @@ public sealed class KeychainPendulumDynamics : IKeychainDynamics
         Reset();
     }
 
-    public IReadOnlyList<KeychainPlane> Planes { get; }
-    public IReadOnlyList<KeychainBox> Boxes { get; }
+    public IReadOnlyList<KeychainPlane> Planes => _planes;
+    public IReadOnlyList<KeychainBox> Boxes => _boxes;
 
     /// <summary>Centre of the plush relative to the pivot (m).</summary>
     public Vector3 PositionMeters { get; private set; }
@@ -158,12 +161,12 @@ public sealed class KeychainPendulumDynamics : IKeychainDynamics
     {
         float radius = _settings.ContactRadiusMeters;
         Vector3 total = Vector3.Zero;
-        foreach (KeychainPlane plane in Planes)
+        foreach (KeychainPlane plane in _planes)
         {
             float depth = radius - Vector3.Dot(position - plane.Point, plane.Normal);
             if (depth > 0f) total += Push(plane.Normal, depth, velocity, ref squash);
         }
-        foreach (KeychainBox box in Boxes)
+        foreach (KeychainBox box in _boxes)
         {
             Vector3 closest = Vector3.Clamp(position, box.Min, box.Max);
             Vector3 delta = position - closest;
@@ -190,7 +193,7 @@ public sealed class KeychainPendulumDynamics : IKeychainDynamics
     /// <summary>Last resort against tunnelling: puts the centre back on the allowed side and cancels the speed that goes through.</summary>
     private Vector3 KeepOutOfContacts(Vector3 position, ref Vector3 velocity)
     {
-        foreach (KeychainPlane plane in Planes)
+        foreach (KeychainPlane plane in _planes)
         {
             float distance = Vector3.Dot(position - plane.Point, plane.Normal);
             if (distance >= 0f) continue;
@@ -198,7 +201,7 @@ public sealed class KeychainPendulumDynamics : IKeychainDynamics
             float into = Vector3.Dot(velocity, plane.Normal);
             if (into < 0f) velocity -= into * plane.Normal;
         }
-        foreach (KeychainBox box in Boxes)
+        foreach (KeychainBox box in _boxes)
         {
             if (position.X <= box.Min.X || position.X >= box.Max.X || position.Y <= box.Min.Y || position.Y >= box.Max.Y ||
                 position.Z <= box.Min.Z || position.Z >= box.Max.Z)

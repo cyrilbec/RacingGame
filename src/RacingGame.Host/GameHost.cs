@@ -435,6 +435,8 @@ public sealed partial class GameHost : IGameSession
         if (StoppedCleanly) _composed?.Session.Dispose();
         _audio?.Dispose();
         _audio = null;
+        _vergePublisher.Dispose();
+        _scatterPublisher.Dispose();
         _link?.Send(new EndedMessage("quit"));
         _link?.Dispose();
         _link = null;

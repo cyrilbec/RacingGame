@@ -18,7 +18,7 @@ namespace RacingGame.Host;
 /// puis les billes (12 flottants : matrice 3 × 4 par lignes, repère moteur, unités du moteur) puis les débris (16 flottants : matrice 3 × 4, puis couleur RGBA
 /// sRGB). Une empreinte inchangée d'une révision à l'autre garantit des grains inchangés pour ce pavé.
 /// </remarks>
-internal sealed class ScatterPublisher
+internal sealed class ScatterPublisher : IDisposable
 {
     public const int HeaderBytes = 32, ChunkBytes = 48, MarbleFloats = 12, DebrisFloats = 16;
     public const float ChunkMeters = 8f, RebuildMeters = 4f, MinIntervalSeconds = .25f;
@@ -30,17 +30,66 @@ internal sealed class ScatterPublisher
     private readonly Func<float> _radiusMeters;
     private StageInfo? _stage;
     private EngineCoordinates _coordinates;
-    private Task<ScatterRoadIndex>? _indexTask;
     private ScatterRoadIndex? _index;
     private Vector3[] _centres = [];
-    private Task<byte[]>? _building;
     private byte[] _blob = [];
     private Vector3 _lastFocus;
     private bool _placed, _dirty = true;
     private uint _seenRubberRevision, _buildRubberRevision;
     private float _sinceBuild = 10f, _sinceRadius = 10f, _radius, _buildRadius = -1f;
 
-    public ScatterPublisher(Func<float> radiusMeters) => _radiusMeters = radiusMeters;
+    // Calculs d'arrière-plan (un seul à la fois, sur un fil réutilisé : aucun objet par image). Les paramètres sont déposés avant le lancement,
+    // le travailleur y lit et y dépose son résultat, la publication le reprend quand il est redevenu inactif.
+    private enum Job { None, Index, Radius, Build }
+    private readonly BackgroundWorker _worker;
+    private Job _job;
+    private bool _indexStarted, _discard;
+    private byte[] _rubberCopy = [];
+    private byte[]? _built;
+    private Vector3 _buildFocus;
+    private float _buildRadiusEngine, _probedRadius;
+    private OverlayMeshInfo? _indexSource;
+    private ScatterRoadIndex? _indexBuilt;
+    private Vector3[] _centresBuilt = [];
+    private readonly byte[] _emptyBlob = new byte[HeaderBytes];
+
+    public ScatterPublisher(Func<float> radiusMeters)
+    {
+        _radiusMeters = radiusMeters;
+        _worker = new BackgroundWorker(Work, "RacingGame.Scatter");
+    }
+
+    public void Dispose() => _worker.Dispose();
+
+    private void Work()
+    {
+        switch (_job)
+        {
+            case Job.Index:
+                _indexBuilt = ScatterRoadIndex.Build(_indexSource!);
+                StageInfo stage = _stage!;
+                Vector3[] centres = new Vector3[Math.Max(1, (int)MathF.Ceiling(stage.RoadLengthMeters / ChunkMeters))];
+                for (int k = 0; k < centres.Length; k++)
+                    centres[k] = stage.RoadFrameAt(MathF.Min((k + 0.5f) * ChunkMeters, stage.RoadLengthMeters)).Center;
+                _centresBuilt = centres;
+                break;
+            case Job.Radius:
+                // Le préréglage se lit dans un fichier : jamais sur le fil du moteur.
+                _probedRadius = _radiusMeters();
+                break;
+            case Job.Build:
+                _built = Build(_stage!, _index!, _centres, _rubberCopy, _buildFocus, _buildRadiusEngine, _coordinates);
+                break;
+        }
+    }
+
+    private bool Start(Job job)
+    {
+        _job = job;
+        if (_worker.Run()) return true;
+        _job = Job.None;
+        return false;
+    }
 
     /// <summary>Contenu publié (voir les remarques de la classe) ; vide tant que <see cref="Revision"/> vaut 0.</summary>
     public ReadOnlySpan<byte> Blob => Revision == 0 ? default : _blob;
@@ -50,20 +99,22 @@ internal sealed class ScatterPublisher
     public int DebrisCount { get; private set; }
 
     /// <summary>Spéciale de la session : sans grille de gomme ni maillage, rien n'est publié.</summary>
-    public void Configure(StageInfo? stage, EngineCoordinates coordinates)
+    public void Configure(StageInfo? stage, EngineCoordinates coordinates, int rubberBytes)
     {
+        if (_rubberCopy.Length != rubberBytes) _rubberCopy = new byte[rubberBytes];
         _stage = stage is { Rubber: not null, RubberTexture: not null } ? stage : null;
         _coordinates = coordinates;
-        _indexTask = null;
+        _indexStarted = false;
         _index = null;
         _centres = [];
+        _discard = _job != Job.None;
         Reset();
     }
 
     /// <summary>Nouvel essai : la gomme repart de son état de départ, tout est recalculé.</summary>
     public void Reset()
     {
-        _building = null;
+        if (_job == Job.Build) _discard = true;
         _dirty = true;
         _placed = false;
         _seenRubberRevision = 0;
@@ -77,18 +128,18 @@ internal sealed class ScatterPublisher
         if (_stage is null) return;
         _sinceBuild += deltaSeconds;
         _sinceRadius += deltaSeconds;
-        if (_building is { IsCompleted: true } done)
+        if (_job != Job.None)
         {
-            if (done.IsCompletedSuccessfully && _buildRadius == _radius) Accept(done.Result);
-            _building = null;
+            if (!_worker.IsIdle) return;
+            Finish();
         }
         if (_sinceRadius >= MinRadiusProbeSeconds)
         {
             _sinceRadius = 0f;
-            float radius = _radiusMeters();
-            if (radius != _radius) { _radius = radius; _dirty = true; }
+            Start(Job.Radius);
+            return;
         }
-        if (_building is not null || !float.IsFinite(focusEngine.X) || !float.IsFinite(focusEngine.Y) || !float.IsFinite(focusEngine.Z)) return;
+        if (!float.IsFinite(focusEngine.X) || !float.IsFinite(focusEngine.Y) || !float.IsFinite(focusEngine.Z)) return;
         if (!EnsureIndex()) return;
         if (_radius <= 0f || rubber.Length == 0 || rubberRevision == 0)
         {
@@ -105,33 +156,46 @@ internal sealed class ScatterPublisher
         _placed = true;
         _dirty = false;
         _buildRadius = _radius;
-        byte[] bytes = rubber.ToArray();
-        StageInfo stage = _stage;
-        ScatterRoadIndex index = _index!;
-        Vector3[] centres = _centres;
-        float radiusEngine = _radius * unit;
-        EngineCoordinates coordinates = _coordinates;
-        _building = Task.Run(() => Build(stage, index, centres, bytes, focusEngine, radiusEngine, coordinates));
+        if (_rubberCopy.Length != rubber.Length) _rubberCopy = new byte[rubber.Length];
+        rubber.CopyTo(_rubberCopy);
+        _buildFocus = focusEngine;
+        _buildRadiusEngine = _radius * unit;
+        Start(Job.Build);
+    }
+
+    /// <summary>Reprend le résultat du calcul fini ; un résultat d'avant <see cref="Configure"/> ou <see cref="Reset"/> (pour une construction) est jeté.</summary>
+    private void Finish()
+    {
+        Job job = _job;
+        bool discard = _discard, failed = _worker.Failure is not null;
+        _job = Job.None;
+        _discard = false;
+        switch (job)
+        {
+            case Job.Index:
+                if (discard) break;
+                if (failed || _indexBuilt is null) _stage = null;
+                else { _index = _indexBuilt; _centres = _centresBuilt; }
+                _indexBuilt = null;
+                _centresBuilt = [];
+                break;
+            case Job.Radius:
+                if (!failed && _probedRadius != _radius) { _radius = _probedRadius; _dirty = true; }
+                break;
+            case Job.Build:
+                if (!discard && !failed && _buildRadius == _radius && _built is { } built) Accept(built);
+                _built = null;
+                break;
+        }
     }
 
     private bool EnsureIndex()
     {
         if (_index is not null) return true;
-        if (_indexTask is null)
-        {
-            if (!_stage!.OverlayReady) return false;
-            OverlayMeshInfo overlay = _stage.OverlayMesh.Result;
-            _indexTask = Task.Run(() => ScatterRoadIndex.Build(overlay));
-            return false;
-        }
-        if (!_indexTask.IsCompleted) return false;
-        if (!_indexTask.IsCompletedSuccessfully) { _stage = null; return false; }
-        _index = _indexTask.Result;
-        int count = Math.Max(1, (int)MathF.Ceiling(_stage!.RoadLengthMeters / ChunkMeters));
-        _centres = new Vector3[count];
-        for (int k = 0; k < count; k++)
-            _centres[k] = _stage.RoadFrameAt(MathF.Min((k + 0.5f) * ChunkMeters, _stage.RoadLengthMeters)).Center;
-        return true;
+        if (_indexStarted || !_stage!.OverlayReady) return false;
+        _indexSource = _stage.OverlayMesh.Result;
+        _indexStarted = Start(Job.Index);
+        return false;
     }
 
     private void Accept(byte[] blob)
@@ -143,10 +207,7 @@ internal sealed class ScatterPublisher
 
     private void Publish(byte[] blob, int chunks, int marbles, int debris)
     {
-        if (blob.Length == 0)
-        {
-            blob = new byte[HeaderBytes];
-        }
+        if (blob.Length == 0) blob = _emptyBlob;
         Revision++;
         BinaryPrimitives.WriteUInt32LittleEndian(blob, Revision);
         _blob = blob;
