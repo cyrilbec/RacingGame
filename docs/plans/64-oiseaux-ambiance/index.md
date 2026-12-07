@@ -37,6 +37,9 @@ Objectif : des oiseaux crédibles (posés, apeurés par les voitures, de retour)
 - Prompt 05 : `place_birds.py --stage <id|dossier> --recipe <json>` (générique, graine déterministe) ; recette `sebring.json` ; `test_place_birds.py` (10 tests OK). Sebring : 17 groupes, 246 oiseaux. Réserve : cimes d'arbres non vérifiées au sol.
 - Prompt 08 : RacingWildlife (ISM par espèce/Mesh/Lod, 3 floats par instance, ombre du seul groupe) + Birds dans FRacingHostApi + rg_wildlife.py (import GLB, matériaux WPO, acteur posé) ; build et test Wildlife verts ; import réel non exercé, faute de GLB dans le worktree au moment du rapport.
 - Prompt 03 : BirdWorld en 4 partiels `Host/Wildlife` (menace, plans de Bézier + orbite, pose pure du temps), 0 octet alloué ; banc `--bench` à 4,2 µs par image, sans AVERT. Scénario déterminisme sans alternate (décision utilisateur).
+- Prompt 10 : vague 1 fusionnée (4 branches, sous-worktrees retirés) ; `BirdPublisher` (Lod 40 m / 250 m, rapaces 1 500 m) ; `GameHost.Compose` n'alloue rien sans `wildlife.json` ou en densité None ; `HostOptions.Birds` null = réglage utilisateur ; `SessionRequest.Birds` relié dans `ApplyTo`.
+- Prompt 10 : dossier client Godot renommé `Birds/` (le nom `Wildlife` entrait en collision avec la jonction `wildlife`). Session factice Camera sur Sebring, seule à écrire BirdCount.
+- Prompt 10 : `host : frameview` (WeatherLookView) reste en échec, préexistant. Essai Unreal (import des GLB, axes du prompt 08) non fait. `docs/plans/64…/{contrat-parallele,prompt-07,prompt-11}.md` citent encore `Client.Godot/Wildlife/` : à mettre à jour au prompt 20.
 - Prompt 01 : régression à corriger au prompt 10 : `host : gamehost` attend Version 15, la valeur est 17 (GameHostScenarios.cs).
 
 ## Prompts
@@ -50,7 +53,7 @@ Objectif : des oiseaux crédibles (posés, apeurés par les voitures, de retour)
 - [Prompt 07 — Rendu Godot](prompt-07.md) — Fait — dépend de 01 — vague 1, parallélisable
 - [Prompt 08 — Rendu Unreal](prompt-08.md) — Fait — dépend de 01 — vague 1, parallélisable
 - [Prompt 09 — Option « Oiseaux » du launcher](prompt-09.md) — Fait — dépend de 01 — vague 1, parallélisable
-- [Prompt 10 — Intégration de la vague 1](prompt-10.md) — À faire — dépend de 03, 04, 05, 06, 07, 08, 09
+- [Prompt 10 — Intégration de la vague 1](prompt-10.md) — Fait — dépend de 03, 04, 05, 06, 07, 08, 09
 - [Prompt 11 — Preuves Godot et coût](prompt-11.md) — À faire — dépend de 10
 - [Prompt 12 — Revue, Unreal et préparation de l'essai](prompt-12.md) — À faire — dépend de 11
 - [Prompt 13 — Essai en jeu de Sebring et retouches](prompt-13.md) — À faire — dépend de 12 — essai en jeu
