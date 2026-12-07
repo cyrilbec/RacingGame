@@ -38,6 +38,10 @@ namespace
 			UE_LOG(LogRacingHost, Log, TEXT("RG_VIEW roue %d gomme %.4f kg, vapeur %.4f, eau %.4f, poussiere %.4f, debris %.4f, gerbe etrave %.3f jet %.3f kg/s, grain %.4f kg"),
 				Wheel, E.rubber_smoke_kg, E.steam_kg, E.water_spray_kg, E.soil_dust_kg, E.soil_debris_kg, Spray.bow_kg_per_s, Spray.jet_kg_per_s,
 				View->effects.styles.items[Wheel].grain_kg);
+			// Publiés par l'hôte, plus lus pour émettre (les particules viennent de rg_host_particle_spawns) : relus ici pour le contrôle « champs consommés ».
+			const rg_emission_spawn_view& Spawns = View->effects.spawns.items[Wheel];
+			UE_LOG(LogRacingHost, Log, TEXT("RG_VIEW roue %d apparitions fumee %d vapeur %d poussiere %d debris %d, ejection %.2f %.2f %.2f m/s"),
+				Wheel, Spawns.smoke, Spawns.steam, Spawns.dust, Spawns.debris, E.ejection_velocity.x, E.ejection_velocity.y, E.ejection_velocity.z);
 		}
 		UE_LOG(LogRacingHost, Log, TEXT("RG_VIEW brume %d bouffee(s), voiture emettrice de la premiere %d"), View->spray_puff_count,
 			View->spray_puff_count > 0 ? View->spray_puffs.items[0].car : -1);
