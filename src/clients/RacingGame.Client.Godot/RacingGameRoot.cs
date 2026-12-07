@@ -39,6 +39,8 @@ public partial class RacingGameRoot : Node3D
     /// <summary>Requête de session du démarrage sans menu (<c>--session</c> ou dernière partie) ; nulle pour un rejeu ou un démarrage par code.</summary>
     private SessionStart? _request;
     private IGameSession? _host;
+    /// <summary>Vrai une fois la partie assemblée et démarrée.</summary>
+    private bool _started;
     private ControlsHost? _controls;
     private FrameView _view;
     private VehicleView? _car;
@@ -63,8 +65,11 @@ public partial class RacingGameRoot : Node3D
     private RainParticles? _rain;
     private SprayView? _spray;
 
-    /// <summary>Loads the data through the host, then the stage scene and the vehicle view (same order as before); nothing is in the tree yet.</summary>
-    private void Prepare(ControlsHost controls)
+    /// <summary>
+    /// Loads the data through the host, then the stage scene and the vehicle view (same order as before); only
+    /// <paramref name="loading"/> is in the tree. Without it, nothing is awaited and the whole load completes in the call.
+    /// </summary>
+    private async Task Prepare(ControlsHost controls, LoadingScreen? loading)
     {
         _controls = controls;
         if (!VehiclePackagePath.StartsWith("res://", StringComparison.Ordinal) || !VehiclePackagePath.EndsWith("/vehicle.json", StringComparison.Ordinal))
@@ -79,19 +84,37 @@ public partial class RacingGameRoot : Node3D
             OS.GetCmdlineUserArgs().Contains("--replay-cams", StringComparer.Ordinal), false, FuelLoad, DriverMass, RubberLevel, Conditions,
             ReadOpponentIds() ?? _request?.Opponents);
         HostCallbacks callbacks = new(ControlsHost.IsKeyDown, Log, () => _car?.ResolveWiperGeometry());
+        if (loading is not null) await loading.Step("Préparation de la session…", 0.0);
         _host = ClientHost.Reopen(in launch).CreateSession(in start, in callbacks);
-        controls.Game = _host;
         try
         {
-            _host.SetFocused(headless || DisplayServer.WindowIsFocused());
             StageSceneInfo scene = _host.Info.StageScene ?? throw new InvalidDataException($"Description de la spéciale '{_host.Info.Stage.Id}' illisible.");
-            _stageVisual = StageVisualLoader.Load(_host.Info.Stage.Id, scene.VisualModel, scene, _host);
-            _car = VehicleAssembler.CreateView(VehiclePackagePath, _host.Info.Vehicle, _host);
             string vehiclesDirectory = VehiclePackagePath.GetBaseDir().GetBaseDir();
             IReadOnlyList<VehicleInfo> opponents = _host.Info.Opponents;
+            List<Resource> preloaded = [];
+            if (loading is not null)
+            {
+                await loading.Step("Chargement du circuit…", 10.0);
+                preloaded = await loading.Preload([GodotContentStore.ResPath(scene.VisualModel)], 10.0, 70.0);
+                await loading.Step("Habillage du circuit…", 70.0);
+            }
+            _stageVisual = StageVisualLoader.Load(_host.Info.Stage.Id, scene.VisualModel, scene, _host);
+            if (loading is not null)
+            {
+                await loading.Step("Chargement des voitures…", 85.0);
+                string[] models = [.. opponents.Select(o => vehiclesDirectory.PathJoin(o.Id).PathJoin(o.Visual.Model))
+                    .Prepend(VehiclePackagePath.GetBaseDir().PathJoin(_host.Info.Vehicle.Visual.Model)).Distinct()];
+                preloaded.AddRange(await loading.Preload(models, 85.0, 95.0));
+            }
+            _car = VehicleAssembler.CreateView(VehiclePackagePath, _host.Info.Vehicle, _host);
             _opponents = new OpponentVehicleView[opponents.Count];
             for (int i = 0; i < opponents.Count; i++)
                 _opponents[i] = OpponentVehicleView.Create(vehiclesDirectory.PathJoin(opponents[i].Id).PathJoin("vehicle.json"), opponents[i], i);
+            GC.KeepAlive(preloaded);
+            if (loading is not null) await loading.Step("Mise en piste…", 95.0);
+            // Commandes et focus branchés après les attentes : rien n'atteint la session pendant le chargement.
+            controls.Game = _host;
+            _host.SetFocused(headless || DisplayServer.WindowIsFocused());
         }
         catch
         {
@@ -125,23 +148,58 @@ public partial class RacingGameRoot : Node3D
         }
     }
 
-    public override void _Ready()
+    public override void _Ready() => _ = StartRace();
+
+    /// <summary>
+    /// Charge puis assemble la partie. Au lancement normal, sur plusieurs images derrière l'écran de chargement ; sans fenêtre
+    /// ou sous un script d'outil (<c>--script</c>), d'un bloc pendant <see cref="_Ready"/> : la partie est prête au retour.
+    /// </summary>
+    private async Task StartRace()
     {
+        LoadingScreen? loading = null;
         try
         {
-            if (_host is null)
-            {
-                ApplyDisplayMode();
-                ReadStartup();
-                Prepare(ControlsHost.Get(this));
-            }
+            ApplyDisplayMode();
+            ReadStartup();
+            if (DisplayServer.GetName() != "headless" && !OS.GetCmdlineArgs().Any(a => a is "--script" or "-s"))
+                loading = new LoadingScreen(this);
+            await Prepare(ControlsHost.Get(this), loading);
+        }
+        catch (OperationCanceledException)
+        {
+            return;
         }
         catch (Exception exception)
         {
+            loading?.Close();
             ShowStartupError($"Impossible de démarrer la partie : {exception.GetBaseException().Message}");
             return;
         }
 
+        try
+        {
+            Assemble();
+            // Les premières images (compilation des shaders) restent cachées par l'écran.
+            if (loading is not null)
+            {
+                await loading.Step("Mise en piste…", 100.0);
+                loading.Close();
+            }
+        }
+        catch (OperationCanceledException)
+        {
+        }
+        catch (Exception exception)
+        {
+            // Une exception d'une tâche abandonnée serait muette.
+            loading?.Close();
+            GD.PushError(exception.ToString());
+        }
+    }
+
+    /// <summary>Adds what <see cref="Prepare"/> built to the tree and starts the session.</summary>
+    private void Assemble()
+    {
         IGameSession host = _host!;
         VehicleView car = _car!;
         ControlsHost controls = _controls!;
@@ -203,6 +261,7 @@ public partial class RacingGameRoot : Node3D
         // L'eau du pare-brise est simulée par l'hôte sur la vitre mesurée ici.
         if (_car.WindscreenFrame is { } windscreen) host.Commands.SetWindscreen(windscreen);
         host.Start();
+        _started = true;
         _hud.PresentInputs(0f, 0f, 0f, 0f, 0f, false);
         if (_replay is { } playback)
         {
@@ -268,6 +327,12 @@ public partial class RacingGameRoot : Node3D
     public override void _ExitTree()
     {
         if (_host is not { } host) return;
+        if (!_started)
+        {
+            // Quitté pendant le chargement : les nœuds construits ne sont pas encore dans l'arbre.
+            Release();
+            return;
+        }
         _roadState?.Clear();
         if (_controls is not null) _controls.Game = null;
         host.Dispose();
@@ -278,7 +343,7 @@ public partial class RacingGameRoot : Node3D
 
     public override void _Process(double delta)
     {
-        if (_host is not { } host || _car is not { } car) return;
+        if (!_started || _host is not { } host || _car is not { } car) return;
         PrepareFrame(host, car);
         _view.Version = 0; // stays 0 unless the host fills the view with a new interpolated frame
         host.Tick(delta, ref _view);
