@@ -18,6 +18,9 @@ public enum WaterKind { Sea, Pool, Fountain }
 
 public enum NodeBehaviorKind { WindSway, KeepFullDetail }
 
+/// <summary>Comportement animé d'un modèle de bord de piste (<c>behavior</c> de <c>trackside/assets.json</c>) : balancement d'un personnage ou drapeau au vent.</summary>
+public enum TracksideBehaviorKind { None, PersonSway, FlagWave }
+
 public enum EmitterKind { WaterJet }
 
 public enum LightKind { Point }

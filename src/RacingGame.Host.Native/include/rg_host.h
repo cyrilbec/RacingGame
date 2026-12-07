@@ -152,6 +152,17 @@ _Static_assert(sizeof(rg_session_info) == 216, "rg_session_info");
 #define RG_DASHBOARD_NOTICE_SECONDS      1.6   /* ecran de bord : duree d'une notice (s) */
 #define RG_DASHBOARD_NOTICE_FADE_SECONDS 0.3   /* ecran de bord : duree du fondu de la notice (s) */
 #define RG_GT3_BIAS_BAR_SECONDS          3.0   /* ecran GT3 : duree d'affichage de la barre de repartition de frein (s) */
+#define RG_PERSON_SWAY_AMPLITUDE_METERS  0.025 /* personnage de bord de piste : amplitude du balancement a la tete (m) */
+#define RG_PERSON_SWAY_SPEED             1.4   /* personnage : vitesse angulaire (rad/s) */
+#define RG_PERSON_SWAY_HEIGHT_METERS     1.6   /* personnage : hauteur dont le carre pondere le decalage (m) */
+#define RG_PERSON_SWAY_PHASE_PER_INSTANCE 1.7  /* personnage : dephasage par instance (rad) */
+#define RG_FLAG_WAVE_FLAP_METERS         0.25  /* drapeau : amplitude du battement pour la longueur de reference (m) */
+#define RG_FLAG_WAVE_FLAP_SPEED          7.0   /* drapeau : vitesse du battement (rad/s) */
+#define RG_FLAG_WAVE_FLAP_WAVELENGTH_METERS 3.0  /* drapeau : longueur d'onde du battement (m) */
+#define RG_FLAG_WAVE_RIPPLE_METERS       0.08  /* drapeau : amplitude des plis (m) */
+#define RG_FLAG_WAVE_RIPPLE_SPEED        16.0  /* drapeau : vitesse des plis (rad/s) */
+#define RG_FLAG_WAVE_RIPPLE_WAVELENGTH_METERS 0.8 /* drapeau : longueur d'onde des plis (m) */
+#define RG_FLAG_WAVE_REFERENCE_LENGTH_METERS 1.5  /* drapeau : longueur de reference des ondes (m) */
 
 #define RG_ROAD_TEXTURE_RUBBER 0  /* RGB8 : gomme R, billes G, debris B ; stations repliees par blocs de 16 384 au plus */
 #define RG_ROAD_TEXTURE_WATER  1   /* R8 : octet v, profondeur h = 0,005 * (v / 255)^2 m */
