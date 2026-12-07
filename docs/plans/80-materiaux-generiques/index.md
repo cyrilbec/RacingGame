@@ -25,11 +25,14 @@ Objectif : remplacer les 18 clés de matériaux propres à Godot par un vocabula
 
 - Prompt 01 : propriété `StageSceneInfo.Look` ; paramètres de `SurfaceLayer` à plat et nullables, noms du contrat (`At`, `Position`) ; `KeepFullDetail.Nodes` porte des noms de matériaux ; `MinQuality` sur `Streaks` et `WallBlocks` ; valeurs de `GroundStyle` = `grass.style`.
 - Prompt 01 : formes exigées : `case Enum.Valeur` dans Godot (switch-expression non compté), `("Enum", "Valeur"):` dans `HANDLERS`, `"Enum": ("Valeur", …)` dans `rg_vocab.py` ; Godot a déjà un `record StageLook` homonyme. Fragment : `frontière : rôles`.
+- Prompt 02 : JSON v2 (`content/stages/README.md`), lecture `Frontend/Scene/StageVocabulary.cs`, JSON natif dans l'objet `look`, `rg_vocab.py` (`VOCABULARY`) régénéré par `HeaderGenerator --write` ; `GroundStyle` = `Classic` 0, `Varied` 2 ; API 20.
+- Prompt 02 : `Roles`/`Values` = pont temporaire dérivé de `Look` ; à retirer au prompt 07 avec leur lecture (Godot, Unreal, scénarios qui les lisent migrés vers `Look` sans les affaiblir).
+- Prompt 02 : qualité des familles portée par les seuls calques `Streaks`/`WallBlocks` ; `WindSway` reçoit `Amplitude` 0,25 et `Frequency` 7 ; `verify_stage_materials.gd` adapté, non exécuté.
 
 ## Prompts
 
 - [Prompt 01 — Scénarios du vocabulaire (en échec)](prompt-01.md) — Fait
-- [Prompt 02 — Hôte : types, lecture v2, migration du contenu](prompt-02.md) — À faire — dépend de 01
+- [Prompt 02 — Hôte : types, lecture v2, migration du contenu](prompt-02.md) — Fait — dépend de 01
 - [Prompt 03 — Godot applique le vocabulaire](prompt-03.md) — À faire — dépend de 02 — vague 1, parallélisable avec 04
 - [Prompt 04 — Unreal : matériaux, lumières, détail, qualité](prompt-04.md) — À faire — dépend de 02 — vague 1, parallélisable avec 03 — essai en jeu
 - [Prompt 05 — Unreal : calques de surface](prompt-05.md) — À faire — dépend de 04 — essai en jeu
