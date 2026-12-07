@@ -5,4 +5,3 @@ RacingGame.Host.Utf8Text16 conversion d'un tampon de texte de 16 octets de la vu
 RacingGame.Host.Utf8Text32Extensions lecture d'un tampon de texte de 32 octets de la vue plate
 RacingGame.Host.Utf8Text64 conversion d'un tampon de texte de 64 octets des événements
 RacingGame.Host.Utf8Text128 conversion d'un tampon de texte de 128 octets des événements
-RacingGame.Host.OptionValue fabriques et lecture de la valeur d'option (nombre, booléen ou choix)

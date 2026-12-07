@@ -27,7 +27,7 @@ public partial class WetTrackVerifier : Node3D
     {
         _host = OpenHost("imola_2024");
         _stage = _host.Info.Stage;
-        Node3D visual = StageCatalog.LoadVisual(_stage.Id);
+        Node3D visual = StageCatalog.LoadVisual(_stage.Id, _host.Info.StageScene!.VisualModel);
         _look = WorldEnvironmentBuilder.Add(this);
         AddChild(_look);
         AddChild(visual);

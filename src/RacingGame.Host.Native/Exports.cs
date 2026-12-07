@@ -177,7 +177,7 @@ internal static unsafe partial class Exports
             if (contentRoot == null || vehicleId == null || stageId == null || output == null || steps <= 0)
                 return ExportErrors.Fail(ExportErrors.Argument, "argument nul ou nombre de pas invalide.");
             IHostFactory factory = NativeHostFactory.Current;
-            IContentSource content = factory.UserData.OpenDiskContent(Marshal.PtrToStringUTF8((nint)contentRoot)!, Path.GetTempPath(), HostEngine.Godot);
+            IContentSource content = factory.Startup.OpenDiskContent(Marshal.PtrToStringUTF8((nint)contentRoot)!, Path.GetTempPath(), HostEngine.Godot);
             *output = factory.Descriptions.SolverHash(content, Marshal.PtrToStringUTF8((nint)vehicleId)!, Marshal.PtrToStringUTF8((nint)stageId)!, steps);
             return ExportErrors.Ok;
         }
@@ -232,21 +232,21 @@ internal static unsafe partial class Exports
     [UnmanagedCallersOnly(EntryPoint = "rg_host_render_quality", CallConvs = [typeof(CallConvCdecl)])]
     internal static int RenderQuality(nint handle)
     {
-        try { return (int)Resolve(handle).Host.Settings.RenderQuality; }
+        try { return (int)Resolve(handle).Host.Render.RenderQuality; }
         catch (Exception e) { return ExportErrors.Fail(e); }
     }
 
     [UnmanagedCallersOnly(EntryPoint = "rg_host_render_effects", CallConvs = [typeof(CallConvCdecl)])]
     internal static int RenderEffects(nint handle)
     {
-        try { return Resolve(handle).Host.Settings.RenderEffects; }
+        try { return Resolve(handle).Host.Render.RenderEffects; }
         catch (Exception e) { return ExportErrors.Fail(e); }
     }
 
     [UnmanagedCallersOnly(EntryPoint = "rg_host_display_mode", CallConvs = [typeof(CallConvCdecl)])]
     internal static int DisplayMode(nint handle)
     {
-        try { return (int)Resolve(handle).Host.Settings.DisplayMode; }
+        try { return (int)Resolve(handle).Host.Render.DisplayMode; }
         catch (Exception e) { return ExportErrors.Fail(e); }
     }
 

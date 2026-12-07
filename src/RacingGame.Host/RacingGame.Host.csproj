@@ -8,6 +8,7 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\RacingGame.Host.Contract\RacingGame.Host.Contract.csproj" />
+    <ProjectReference Include="..\RacingGame.Host.Contract.Launcher\RacingGame.Host.Contract.Launcher.csproj" />
     <ProjectReference Include="..\RacingGame.AI\RacingGame.AI.csproj" />
     <ProjectReference Include="..\RacingGame.Audio\RacingGame.Audio.csproj" />
     <ProjectReference Include="..\RacingGame.Audio.Fmod\RacingGame.Audio.Fmod.csproj" />

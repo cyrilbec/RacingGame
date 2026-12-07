@@ -1,5 +1,3 @@
-using System.Numerics;
-
 namespace RacingGame.Host;
 
 public enum OptionKind : byte { Toggle = 0, Integer = 1, Real = 2, Choice = 3, Command = 4 }
@@ -7,21 +5,6 @@ public enum OptionKind : byte { Toggle = 0, Integer = 1, Real = 2, Choice = 3, C
 public enum OptionApply : byte { Immediate = 0, NextAttempt = 1, NextStart = 2, NextLaunch = 3 }
 
 public enum OptionSetStatus : byte { Applied = 0, Pending = 1, Clamped = 2, Rejected = 3, ReadOnly = 4 }
-
-/// <summary>Qualité de rendu (jumelle de <c>RenderQualitySettings</c> : Bas, Moyen, Haut, Ultra).</summary>
-public enum HostRenderQuality : byte { Low = 0, Medium = 1, High = 2, Ultra = 3 }
-
-/// <summary>Effets graphiques désactivables ; la valeur est le rang du bit, jamais réordonnée.</summary>
-public enum HostRenderEffect
-{
-    AlphaHash = 0, AutoExposure = 1, VolumetricClouds = 2, CloudShadows = 3, Sdfgi = 4, VolumetricFog = 5,
-    MotionBlur = 6, HeatHaze = 7, Scatter = 8, RoadProbes = 9, SurfaceFamilies = 10, FarShadows = 11,
-    ColorGrade = 12, FilmFinish = 13, Ssao = 14, Ssil = 15, Ssr = 16, WindTrees = 17,
-    WindBranches = 18, WindGrass = 19, WindImpostors = 20, WindWake = 21,
-}
-
-/// <summary>Mode d'affichage : plein écran sans bordure, jamais exclusif.</summary>
-public enum HostDisplayMode : byte { Windowed = 0, Fullscreen = 1 }
 
 public readonly record struct OptionValue(double Number, string? Choice)
 {

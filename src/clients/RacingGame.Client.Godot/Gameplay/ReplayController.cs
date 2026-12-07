@@ -16,7 +16,7 @@ internal partial class ReplayController : CanvasLayer
     public static readonly double[] Speeds = [.25, .5, 1, 2, 4];
 
     private readonly IGameSession _host;
-    private readonly ReplayPlayback _playback;
+    private readonly SessionStart _playback;
     private ReplayView _status = new() { TimeScale = 1d };
     private HudView _hud;
     private bool _hasFrame;
@@ -25,7 +25,7 @@ internal partial class ReplayController : CanvasLayer
     private Label _endLabel = null!;
     private Label _helpLabel = null!;
 
-    public ReplayController(IGameSession host, ReplayPlayback playback)
+    public ReplayController(IGameSession host, SessionStart playback)
     {
         _host = host;
         _playback = playback;
@@ -39,11 +39,10 @@ internal partial class ReplayController : CanvasLayer
     public bool IsPaused => _status.UserPaused != 0 || _status.Ended != 0;
     public bool UserPaused => _status.UserPaused != 0;
     public bool HasEnded => _status.Ended != 0;
-    public int StepCount => _playback.Info.StepCount;
-    public string Verdict => _playback.Info.Verdict.ToString();
-    public string VerdictMessage => _playback.Info.VerdictMessage;
-    public string VehicleId => _playback.Info.VehicleId;
-    public string StageId => _playback.Info.StageId;
+    public string Verdict => _playback.ReplayStartsPaused ? "Avertissement" : "Exact";
+    public string VerdictMessage => _playback.ReplayVerdictMessage;
+    public string VehicleId => _playback.VehicleId;
+    public string StageId => _playback.StageId;
     /// <summary>Dernier pas simulé de l'essai courant (0 avant le premier).</summary>
     public long LatestTick => _status.LatestTick;
     public double SimulationSeconds => _status.SimulationSeconds;
@@ -78,7 +77,7 @@ internal partial class ReplayController : CanvasLayer
         _warning = AddLabel(rows, "Warning", 13, new Color(1f, .76f, .61f));
         _warning.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         _warning.CustomMinimumSize = new Vector2(560f, 0f);
-        _warning.Visible = _playback.Info.Verdict == HostReplayVerdict.Avertissement;
+        _warning.Visible = _playback.ReplayStartsPaused;
         _helpLabel = AddLabel(rows, "Help", 12, new Color(.80f, .83f, .82f));
 
         _endLabel = new Label
@@ -133,7 +132,7 @@ internal partial class ReplayController : CanvasLayer
         if (_statusLabel is null) return;
         _statusLabel.Text = _hud.ReplayStatus.Text();
         // Avant la première trame publiée par l'hôte (la boucle physique n'a pas encore produit de pas), le verdict vient du fichier.
-        _warning.Text = _hasFrame ? _hud.ReplayWarning.Text() : _playback.Info.VerdictMessage;
+        _warning.Text = _hasFrame ? _hud.ReplayWarning.Text() : _playback.ReplayVerdictMessage;
         _helpLabel.Text = _hud.ReplayHelp.Text();
         bool ended = _hud.ReplayEnded != 0;
         _endLabel.Visible = ended;

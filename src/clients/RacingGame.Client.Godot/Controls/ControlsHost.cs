@@ -85,32 +85,10 @@ public partial class ControlsHost : Node
     /// <summary>Applies a copy of the active profile under another name, for GDScript checks. Returns an error message or null.</summary>
     public string? DuplicateActiveProfileNamed(string name) => Game?.DuplicateActiveProfileNamed(name);
 
-    /// <summary>Flushes, then reloads the vehicle settings from disk, as after a restart.</summary>
-    public void ReloadVehicleSettings()
-    {
-        Game?.FlushControls();
-        Game?.Settings.ReloadVehicleSettings();
-    }
-
-    /// <summary>Selection sent to the solver, for GDScript checks: -1 (or NaN for the bias) means the vehicle's default.</summary>
-    public global::Godot.Collections.Dictionary DescribeCockpit()
-    {
-        UserSettingsView selection = Game!.Settings.Vehicle;
-        return new()
-        {
-            ["abs"] = selection.AbsLevel ?? -1, ["tc"] = selection.TcLevel ?? -1,
-            ["bias"] = selection.BrakeBiasOffsetPercent ?? float.NaN, ["map"] = selection.EngineMap ?? -1,
-            ["throttle"] = selection.ThrottleLevel ?? -1
-        };
-    }
-
     /// <summary>Applies a cockpit action by its control-action name, for GDScript checks.</summary>
     public string AdjustCockpitNamed(string action) => Game!.AdjustCockpitNamed(action);
 
     /// <summary>Applies a seat action by its control-action name, for GDScript checks.</summary>
     public void AdjustSeatNamed(string action) => Game!.AdjustSeatNamed(action);
 
-    /// <summary>Sets a mirror's turn, for GDScript checks (0 left, 1 right, 2 centre).</summary>
-    public void SetMirrorNamed(int mirror, float yawDegrees, float pitchDegrees) =>
-        Game!.Settings.SetMirror((HostMirror)Math.Clamp(mirror, 0, 2), yawDegrees, pitchDegrees);
 }

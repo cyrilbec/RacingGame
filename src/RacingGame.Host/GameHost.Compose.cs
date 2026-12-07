@@ -52,6 +52,8 @@ public sealed partial class GameHost
         _controls.Cockpit.VehicleId = _vehicleId;
         // Les réglages de cockpit (ABS, antipatinage…) sont utilisables dès Compose, par GameHost.Options.
         _controls.Cockpit.ConfigureCockpit(_specs.Cockpit, _specs.DefaultFrontBrakeSharePercent);
+        // Seul un rétroviseur central en reflet se règle (un écran de caméra ne se vise pas).
+        _controls.Cockpit.CenterMirrorAdjustable = _definition.Visual is { Nodes.CenterMirror: not null, CenterMirrorIsCamera: false };
 
         // 2. Fréquence : en-tête du rejeu, sinon réglage.
         SimulationRate rate = _replayFile is { } header ? new SimulationRate(header.Header.PhysicsHz) : _controls.SimulationRate;

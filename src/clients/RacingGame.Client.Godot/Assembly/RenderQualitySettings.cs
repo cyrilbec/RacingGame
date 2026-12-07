@@ -6,7 +6,7 @@ namespace RacingGame.Client.Godot;
 
 internal enum RenderQuality { Bas = 0, Moyen = 1, Haut = 2, Ultra = 3 }
 
-/// <summary>Effets graphiques activables (masque HostSettings.RenderEffects, `--fx-off`).</summary>
+/// <summary>Effets graphiques activables (masque IHostRenderSettings.RenderEffects, `--fx-off`).</summary>
 internal enum RenderFeature
 {
     AlphaHash, AutoExposure, VolumetricClouds, CloudShadows, Sdfgi, VolumetricFog, MotionBlur, HeatHaze,
@@ -14,7 +14,7 @@ internal enum RenderFeature
     Ssao, Ssil, Ssr, WindTrees, WindBranches, WindGrass, WindImpostors, WindWake
 }
 
-/// <summary>Préréglage de qualité graphique : `--quality` (prioritaire), sinon render-settings.json (HostSettings.RenderQuality), sinon Haut. Client seul.</summary>
+/// <summary>Préréglage de qualité graphique : `--quality` (prioritaire), sinon render-settings.json (publié par l'hôte), sinon Haut. Client seul.</summary>
 internal static class RenderQualitySettings
 {
     private static RenderQuality? _current;
@@ -34,19 +34,17 @@ internal static class RenderQualitySettings
         string[] args = OS.GetCmdlineUserArgs();
         for (int i = 0; i + 1 < args.Length; i++)
             if (args[i] == "--quality" && TryParse(args[i + 1], out RenderQuality fromArgs)) return fromArgs;
-        return (RenderQuality)(int)LegacySettingsImporter.Settings.RenderQuality;
+        return (RenderQuality)(int)ClientHost.Services.Render.RenderQuality;
     }
-
-    internal static void Save(RenderQuality quality) => LegacySettingsImporter.Settings.SetRenderQuality((HostRenderQuality)(int)quality);
 
     private static int? _mask;
 
-    /// <summary>Masque des effets actifs : HostSettings.RenderEffects, moins les effets coupés par `--fx-off nom1,nom2`.</summary>
+    /// <summary>Masque des effets actifs : ceux publiés par l'hôte, moins les effets coupés par `--fx-off nom1,nom2`.</summary>
     private static int Mask => _mask ??= LoadMask();
 
     private static int LoadMask()
     {
-        int mask = LegacySettingsImporter.Settings.RenderEffects;
+        int mask = ClientHost.Services.Render.RenderEffects;
         string[] args = OS.GetCmdlineUserArgs();
         for (int i = 0; i + 1 < args.Length; i++)
         {

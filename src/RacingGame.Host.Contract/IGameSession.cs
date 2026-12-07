@@ -27,9 +27,9 @@ public interface IGameSession : IDisposable
     IHostEvents Events { get; }
     [NativeExport("rg_host_create")]
     IHostCommands Commands { get; }
-    /// <summary>Réglages du véhicule chargé et magasins du dossier utilisateur.</summary>
+    /// <summary>Réglages de rendu du dossier utilisateur.</summary>
     [NativeExport("rg_host_create")]
-    IHostSettings Settings { get; }
+    IHostRenderSettings Render { get; }
     /// <summary>Description statique de la partie ; valable après la composition.</summary>
     [NativeExport("rg_host_session_info")]
     SessionInfo Info { get; }

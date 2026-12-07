@@ -17,7 +17,7 @@ public partial class RubberOverlayVerifier : Node3D
     {
         _host = WetTrackVerifier.OpenHost("imola_2024", rubberLevel: 1f);
         StageInfo stage = _stage = _host.Info.Stage;
-        AddChild(StageCatalog.LoadVisual(stage.Id));
+        AddChild(StageCatalog.LoadVisual(stage.Id, _host.Info.StageScene!.VisualModel));
         RubberFixture fixture = _host.PaintRubberFixture(offset => new RubberSample(
             MathF.Abs(offset) < 2 ? .9f : 0,
             offset > 4 && offset < 7 ? .9f : 0,

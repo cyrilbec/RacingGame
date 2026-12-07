@@ -270,9 +270,7 @@ internal static class ArchitectureScenarios
         Require(hits.Count == 0, string.Join(" ; ", hits.Distinct()));
     }
 
-    // ConfigFile (Godot .cfg) is read only by the legacy settings importer; the rest of src/ (headless excluded,
-    // it names the type in its own messages) must not touch it.
-    private const string ConfigFileOwner = "clients/RacingGame.Client.Godot/Assembly/LegacySettingsImporter.cs";
+    // ConfigFile (Godot .cfg) is read nowhere in src/ (headless excluded, it names the type in its own messages).
     private static readonly Regex ConfigFileType = new(@"\bConfigFile\b");
 
     // boîte : GearboxKind seulement dans GearboxBehavior. The step (Simulation/, VehicleSimulator*.cs) reads named fields.
@@ -298,12 +296,12 @@ internal static class ArchitectureScenarios
         foreach (string path in Directory.GetFiles(src, "*.cs", SearchOption.AllDirectories))
         {
             string relative = Path.GetRelativePath(src, path).Replace('\\', '/');
-            if (IsBuildOutput(path) || relative.StartsWith(Headless + "/") || relative == ConfigFileOwner) continue;
+            if (IsBuildOutput(path) || relative.StartsWith(Headless + "/")) continue;
             string[] lines = File.ReadAllLines(path);
             for (int i = 0; i < lines.Length; i++)
                 if (ConfigFileType.IsMatch(lines[i])) hits.Add($"{relative}:{i + 1}");
         }
-        Require(hits.Count == 0, "ConfigFile hors de LegacySettingsImporter.cs : " + string.Join(", ", hits));
+        Require(hits.Count == 0, "ConfigFile dans src/ : " + string.Join(", ", hits));
     }
 
     // Build and check tool (reflection over the contract), never published with the game.

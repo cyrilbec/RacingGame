@@ -6,17 +6,13 @@ namespace RacingGame.Client.Godot.Track;
 
 internal static class StageCatalog
 {
-    internal readonly record struct Entry(string Id, string DisplayName, bool HasRubberMap);
-
-    public static Entry[] Discover() =>
-        ClientHost.Services.Catalog.Stages(GodotContentStore.Instance)
-            .Select(entry => new Entry(entry.Id, entry.DisplayName, entry.HasRubberMap)).ToArray();
-
-    /// <summary>Scène visuelle seule : les données de la spéciale viennent de l'hôte.</summary>
-    public static Node3D LoadVisual(string id, StageSceneInfo? description = null)
+    /// <summary>Scène visuelle seule : les données de la spéciale viennent de l'hôte (<paramref name="visualModel"/> : <see cref="StageSceneInfo.VisualModel"/>).</summary>
+    public static Node3D LoadVisual(string id, string visualModel, StageSceneInfo? description = null)
     {
-        StageVisualLocation location = ClientHost.Services.Catalog.StageVisual(GodotContentStore.Instance, id);
-        string visualPath = GodotContentStore.ResPath(location.ScenePath);
+        // Une scène hors du paquet de la spéciale est partagée (« assets/ ») : ni matériaux ni champs propres à la spéciale.
+        string packageDirectory = $"stages/{id}";
+        bool shared = !visualModel.StartsWith(packageDirectory + "/", StringComparison.Ordinal);
+        string visualPath = GodotContentStore.ResPath(visualModel);
         if (ResourceLoader.Load<PackedScene>(visualPath) is not { } scene || !scene.CanInstantiate())
             throw new InvalidDataException($"Cannot instantiate stage scene '{visualPath}'.");
         Node? instance = scene.Instantiate();
@@ -25,9 +21,9 @@ internal static class StageCatalog
             // Rôles et valeurs de la description de l'hôte ; sans description (vérificateurs), rien de publié.
             StageRolesInfo roles = description?.Roles ?? new();
             StageValuesInfo values = description?.Values ?? new();
-            if (!location.Shared)
+            if (!shared)
             {
-                string package = GodotContentStore.ResPath(location.PackageDirectory);
+                string package = GodotContentStore.ResPath(packageDirectory);
                 StageMaterials.Apply(visual, package, values.Multilayer, description?.MultilayerMaterials ?? []);
                 StageMaterials.ApplyOpaque(visual, package, roles.Opaque);
                 StageMaterials.ApplyHiddenNodes(visual, package, roles.HiddenNodes);
@@ -50,14 +46,14 @@ internal static class StageCatalog
                     RoadRibbons.TryAttach(visual, package, description.Ribbons);
                 }
             }
-            StageLook.Load(description, location.Shared);
+            StageLook.Load(description, shared);
             StageMaterials.ApplyAnisotropicFiltering(visual);
-            FarHeightField.Current = !location.Shared && RenderQualitySettings.Has(RenderFeature.FarShadows)
-                ? FarHeightField.Load(GodotContentStore.ResPath(location.PackageDirectory)) : null;
+            FarHeightField.Current = !shared && RenderQualitySettings.Has(RenderFeature.FarShadows)
+                ? FarHeightField.Load(GodotContentStore.ResPath(packageDirectory)) : null;
             StageMaterials.MarkGround(visual);
-            WorldEnvironmentBuilder.AddUnderpasses(visual, location.Shared ? null : GodotContentStore.ResPath(location.PackageDirectory),
+            WorldEnvironmentBuilder.AddUnderpasses(visual, shared ? null : GodotContentStore.ResPath(packageDirectory),
                 description?.Underpasses ?? [], roles.UnderpassCasters, values.Lights);
-            if (!location.Shared) StageMaterials.AttachFountain(visual, GodotContentStore.ResPath(location.PackageDirectory), values.FountainJets);
+            if (!shared) StageMaterials.AttachFountain(visual, GodotContentStore.ResPath(packageDirectory), values.FountainJets);
             return visual;
         }
         instance?.Free();

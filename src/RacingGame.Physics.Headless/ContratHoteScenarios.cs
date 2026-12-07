@@ -6,23 +6,26 @@ using System.Xml.Linq;
 
 /// <summary>
 /// Plan 77 : le contrat d'hôte (RacingGame.Host.Contract) est le seul assemblage vu des clients et de l'adaptateur natif.
+/// Plan 79 : le contrat du launcher (données et interfaces des menus) n'est vu que du launcher, de la composition et de l'hôte.
 /// Analyse de fichiers et de réflexion seulement : aucune horloge, aucune durée.
 /// </summary>
 internal static class ContratHoteScenarios
 {
     private const string ContractName = "RacingGame.Host.Contract";
     private const string LoaderName = "RacingGame.Host.Loader";
+    private const string LauncherContractName = "RacingGame.Host.Contract.Launcher";
 
     // Références de projet attendues (fermeture comprise exclue : voir Closure) par projet, d'après contrat-regles.md.
     private static readonly (string Project, string Path, string[] Closure)[] Table =
     [
         (ContractName, "RacingGame.Host.Contract/RacingGame.Host.Contract.csproj", []),
+        (LauncherContractName, "RacingGame.Host.Contract.Launcher/RacingGame.Host.Contract.Launcher.csproj", [ContractName]),
         (LoaderName, "RacingGame.Host.Loader/RacingGame.Host.Loader.csproj", [ContractName]),
         ("RacingGame.Client.Godot", "clients/RacingGame.Client.Godot/RacingGame.Client.Godot.csproj", [ContractName, LoaderName]),
         ("RacingGame.Client.Probe", "clients/RacingGame.Client.Probe/RacingGame.Client.Probe.csproj", [ContractName]),
         ("RacingGame.Host.Native", "RacingGame.Host.Native/RacingGame.Host.Native.csproj", [ContractName]),
-        ("RacingGame.Launcher", "RacingGame.Launcher/RacingGame.Launcher.csproj", [ContractName, LoaderName]),
-        ("RacingGame.Composition", "RacingGame.Composition/RacingGame.Composition.csproj", [ContractName, "RacingGame.Host"]),
+        ("RacingGame.Launcher", "RacingGame.Launcher/RacingGame.Launcher.csproj", [ContractName, LauncherContractName, LoaderName]),
+        ("RacingGame.Composition", "RacingGame.Composition/RacingGame.Composition.csproj", [ContractName, LauncherContractName, "RacingGame.Host"]),
         ("RacingGame.Composition.Native", "RacingGame.Composition.Native/RacingGame.Composition.Native.csproj", [ContractName, "RacingGame.Host", "RacingGame.Host.Native"]),
     ];
 
@@ -55,15 +58,17 @@ internal static class ContratHoteScenarios
             Require(!project.Descendants(name).Any(), $"le csproj du contrat contient un élément {name}");
 
         Assembly contract = LoadContract();
-        foreach (AssemblyName referenced in contract.GetReferencedAssemblies())
-        {
-            string n = referenced.Name ?? "";
-            Require(n.StartsWith("System.", StringComparison.Ordinal) || n is "System" or "netstandard" or "mscorlib",
-                $"référence compilée hors BCL : {n}");
-        }
+        Assembly launcher = LoadLauncherContract();
+        foreach ((Assembly assembly, string? allowed) in new[] { (contract, (string?)null), (launcher, ContractName) })
+            foreach (AssemblyName referenced in assembly.GetReferencedAssemblies())
+            {
+                string n = referenced.Name ?? "";
+                Require(n == allowed || n.StartsWith("System.", StringComparison.Ordinal) || n is "System" or "netstandard" or "mscorlib",
+                    $"{assembly.GetName().Name} : référence compilée hors BCL : {n}");
+            }
         List<string> violations = [];
         const BindingFlags all = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly;
-        foreach (Type type in contract.GetTypes())
+        foreach (Type type in contract.GetTypes().Concat(launcher.GetTypes()))
         {
             if (type.IsDefined(typeof(CompilerGeneratedAttribute), false) || type.Name.StartsWith('<')) continue;
             bool data = type.IsValueType || type.IsEnum || type.IsInterface || typeof(Delegate).IsAssignableFrom(type) || IsRecordClass(type);
@@ -128,7 +133,7 @@ internal static class ContratHoteScenarios
         string src = SourceRoot();
         string[] folders =
         [
-            "RacingGame.Host.Contract", Path.Combine("clients", "RacingGame.Client.Godot"),
+            "RacingGame.Host.Contract", LauncherContractName, Path.Combine("clients", "RacingGame.Client.Godot"),
             Path.Combine("clients", "RacingGame.Client.Probe"), "RacingGame.Host.Native", "RacingGame.Launcher", LoaderName,
         ];
         List<string> hits = [];
@@ -152,7 +157,7 @@ internal static class ContratHoteScenarios
     {
         Assembly contract = LoadContract();
         Assembly host = typeof(RacingGame.Host.GameHost).Assembly;
-        Type[] interfaces = contract.GetTypes().Where(t => t.IsInterface && t.IsPublic).ToArray();
+        Type[] interfaces = contract.GetTypes().Concat(LoadLauncherContract().GetTypes()).Where(t => t.IsInterface && t.IsPublic).ToArray();
         Require(interfaces.Length > 0, "aucune interface publique dans le contrat");
         List<string> failures = [];
         foreach (Type i in interfaces)
@@ -238,6 +243,8 @@ internal static class ContratHoteScenarios
             if (n.Name == ContractName) return Assembly.Load(n);
         throw new InvalidOperationException("projet absent : " + ContractName + " (assemblage non référencé par l'hôte)");
     }
+
+    private static Assembly LoadLauncherContract() => typeof(RacingGame.Host.ILauncherFactory).Assembly;
 
     private static IEnumerable<Type> SafeTypes(Assembly a)
     {

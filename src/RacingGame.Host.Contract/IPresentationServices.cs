@@ -3,47 +3,6 @@ using RacingGame.Host.Presentation;
 
 namespace RacingGame.Host;
 
-/// <summary>Verdict et lecture d'un rejeu : en-tête, empreintes et compatibilité.</summary>
-public interface IHostReplays
-{
-    /// <summary>Ne lève jamais pour un fichier ou un package invalide : le message d'erreur est rendu à l'appelant.</summary>
-    bool TryPrepare(IContentSource content, string path, string diskPath, out HostReplayPlayback? playback, out string error);
-}
-
-/// <summary>Dossier utilisateur : chemins, migration, magasin de réglages et options du menu.</summary>
-public interface IHostUserData
-{
-    string UserDataDirectory(HostEngine engine);
-    string? ResolveContentRoot(string? explicitRoot);
-    /// <summary>Copie les fichiers manquants d'un ancien dossier ; rend le nombre de fichiers copiés.</summary>
-    int CopyMissing(string legacyDirectory, string userDataDirectory);
-    /// <summary>Accès aux magasins JSON d'un dossier, avant toute partie.</summary>
-    IHostSettings OpenSettings(string userDataDirectory);
-    /// <summary>Contenu d'un dossier du disque (le client y lit ses données hors ressources du moteur).</summary>
-    IContentSource OpenDiskContent(string root, string userDataDirectory, HostEngine engine);
-    /// <summary>
-    /// Requête de session du démarrage sans menu : celle de <c>--session &lt;chemin&gt;</c> dans <paramref name="userArguments"/>, sinon la dernière
-    /// partie du dossier utilisateur, sinon celle des options par défaut.
-    /// </summary>
-    /// <exception cref="InvalidDataException">Requête illisible.</exception>
-    [NativeExport("rg_session_resolve")]
-    SessionStart LoadSessionRequest(IContentSource content, IReadOnlyList<string> userArguments);
-    /// <summary>Options du menu : le jeu est seul écrivain tant qu'il tourne (verrou du dossier).</summary>
-    IHostMenuOptions OpenMenu(IContentSource content, nint window);
-}
-
-/// <summary>Options du menu ouvertes sur un moteur ; à libérer avant de lancer la partie.</summary>
-public interface IHostMenuOptions : IDisposable
-{
-    IReadOnlyList<OptionDescriptor> Descriptors { get; }
-    OptionState GetState(string id);
-    OptionSetResult Set(string id, OptionValue value);
-    /// <summary>Construit la requête de partie décrite par les options et l'écrit dans le dossier utilisateur.</summary>
-    /// <exception cref="IOException">Écriture impossible.</exception>
-    SessionStart SaveSessionRequest();
-    void Flush();
-}
-
 public interface IKeychainDynamics
 {
     IReadOnlyList<KeychainPlane> Planes { get; }

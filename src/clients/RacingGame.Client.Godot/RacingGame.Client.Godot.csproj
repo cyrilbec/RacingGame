@@ -21,7 +21,7 @@
     </PropertyGroup>
     <MSBuild Projects="..\..\RacingGame.Composition\RacingGame.Composition.csproj" Targets="Build" Properties="Configuration=$(CompositionConfiguration)" />
     <ItemGroup>
-      <CompositionFiles Include="$(CompositionOutput)**\*.*" Exclude="$(CompositionOutput)RacingGame.Host.Contract.*;$(CompositionOutput)RacingGame.Client.Godot.*" />
+      <CompositionFiles Include="$(CompositionOutput)**\*.*" Exclude="$(CompositionOutput)RacingGame.Host.Contract.dll;$(CompositionOutput)RacingGame.Host.Contract.pdb;$(CompositionOutput)RacingGame.Client.Godot.*" />
     </ItemGroup>
     <Copy SourceFiles="@(CompositionFiles)" DestinationFiles="@(CompositionFiles->'$(OutDir)%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
   </Target>

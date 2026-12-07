@@ -68,8 +68,8 @@ internal sealed class NativeHost : IDisposable
     /// <summary>Ouverture et partie : dossier (celui du moteur si absent) et choix de la partie ; aucune règle propre.</summary>
     private static (HostLaunch Launch, SessionStart Start) Plan(IHostFactory factory, NativeHostOptions o)
     {
-        string dir = o.UserDataDirectory ?? factory.UserData.UserDataDirectory(o.Engine);
-        IContentSource content = factory.UserData.OpenDiskContent(o.ContentRoot, dir, o.Engine);
+        IContentSource content = factory.Startup.OpenDiskContent(o.ContentRoot, o.UserDataDirectory, o.Engine);
+        string dir = content.UserDataDirectory;
         SessionStart start = Choose(factory, o, content);
         HostLaunch launch = new(o.Engine, o.ContentRoot, dir, o.WindowHandle, o.Audio ? HostAudio.Fmod : HostAudio.None, false, o.OwnsUserData, o.LinkName, content);
         return (launch, start with { ReplayPath = o.ReplayPath ?? start.ReplayPath, OfflineStep = o.OfflineStep, ReplayCameras = o.ReplayCameras });
@@ -78,8 +78,8 @@ internal sealed class NativeHost : IDisposable
     /// <summary>Choix de la partie : chemin de requête, sinon dernière partie si aucun identifiant, sinon identifiants ; un seul identifiant est refusé.</summary>
     private static SessionStart Choose(IHostFactory factory, NativeHostOptions o, IContentSource content)
     {
-        if (o.SessionPath is not null) return factory.UserData.LoadSessionRequest(content, ["--session", o.SessionPath]);
-        if (o.VehicleId is null && o.StageId is null) return factory.UserData.LoadSessionRequest(content, []);
+        if (o.SessionPath is not null) return factory.Startup.LoadSessionRequest(content, ["--session", o.SessionPath]);
+        if (o.VehicleId is null && o.StageId is null) return factory.Startup.LoadSessionRequest(content, []);
         if (o.VehicleId is null || o.StageId is null) throw new ArgumentException("vehicle_id et stage_id vont ensemble.");
         return new SessionStart(o.VehicleId, o.StageId);
     }
@@ -89,8 +89,7 @@ internal sealed class NativeHost : IDisposable
     {
         ArgumentNullException.ThrowIfNull(o);
         IHostFactory factory = NativeHostFactory.Current;
-        string dir = o.UserDataDirectory ?? factory.UserData.UserDataDirectory(o.Engine);
-        SessionStart start = Choose(factory, o, factory.UserData.OpenDiskContent(o.ContentRoot, dir, o.Engine));
+        SessionStart start = Choose(factory, o, factory.Startup.OpenDiskContent(o.ContentRoot, o.UserDataDirectory, o.Engine));
         return (start.VehicleId, start.StageId);
     }
 

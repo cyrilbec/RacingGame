@@ -96,6 +96,6 @@ public sealed class ProbeClient
     }
 
     // Réglages : lus une fois (allocation permise hors image).
-    public static float ReadSettings(IHostSettings settings) =>
-        settings.Vehicle.InteriorFovDegrees + settings.Weather.Intensity + settings.RubberLevel("imola_2024") + settings.WeatherScales.Count;
+    public static float ReadSettings(IHostRenderSettings settings) =>
+        (int)settings.RenderQuality + (int)settings.DisplayMode + System.Numerics.BitOperations.PopCount((uint)settings.RenderEffects);
 }

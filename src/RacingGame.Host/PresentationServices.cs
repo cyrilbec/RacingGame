@@ -69,7 +69,7 @@ internal sealed class HostReplayService : IHostReplays
 }
 
 /// <summary>Dossier utilisateur : délègue à <see cref="HostPaths"/>, <see cref="UserDataMigration"/>, <see cref="HostSettings"/> et <see cref="HostUserData"/>.</summary>
-internal sealed class HostUserDataService : IHostUserData
+internal sealed class HostUserDataService : IHostUserData, IHostStartup
 {
     public string UserDataDirectory(HostEngine engine) => HostPaths.UserDataDirectory(engine);
 
@@ -77,16 +77,27 @@ internal sealed class HostUserDataService : IHostUserData
 
     public int CopyMissing(string legacyDirectory, string userDataDirectory) => UserDataMigration.CopyMissing(legacyDirectory, userDataDirectory);
 
-    public IHostSettings OpenSettings(string userDataDirectory) => HostSettings.Open(userDataDirectory);
-
-    public IContentSource OpenDiskContent(string root, string userDataDirectory, HostEngine engine) => new DirectoryHostContent(root, userDataDirectory, engine);
+    public IContentSource OpenDiskContent(string root, string? userDataDirectory, HostEngine engine) =>
+        new DirectoryHostContent(root, userDataDirectory ?? HostPaths.UserDataDirectory(engine), engine);
 
     public SessionStart LoadSessionRequest(IContentSource content, IReadOnlyList<string> userArguments)
     {
+        for (int i = 0; i < userArguments.Count; i++)
+            if (userArguments[i] == "--replay")
+                return ReplayStart(content, i + 1 < userArguments.Count ? userArguments[i + 1] : "");
         SessionRequest request = SessionRequest.TryFromCommandLine(userArguments, out string? path) && path is not null
             ? SessionRequest.Load(path)
             : SessionRequest.LoadLast(HostContent.From(content));
-        return request.ToStart();
+        return request.ReplayPath is { } replay ? ReplayStart(content, replay) : request.ToStart();
+    }
+
+    // Un rejeu apporte son véhicule, sa spéciale et ses conditions ; un verdict d'avertissement démarre en pause.
+    private static SessionStart ReplayStart(IContentSource content, string path)
+    {
+        if (!HostReplays.TryPrepare(HostContent.From(content), path, path, out HostReplayPlayback? playback, out string error) || playback is null)
+            throw new InvalidDataException(error);
+        return new SessionStart(playback.VehicleId, playback.StageId, playback.FilePath,
+            playback.Verdict == HostReplayVerdict.Avertissement, playback.VerdictMessage);
     }
 
     public IHostMenuOptions OpenMenu(IContentSource content, nint window) => new MenuOptions(HostUserData.Open(HostContent.From(content), window), content.UserDataDirectory);

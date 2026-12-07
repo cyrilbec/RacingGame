@@ -39,7 +39,7 @@ internal static unsafe partial class Exports
             if (contentDir == null || id == null || output == null) return ExportErrors.Fail(ExportErrors.Argument, "argument nul.");
             *output = default;
             IHostFactory factory = NativeHostFactory.Current;
-            IContentSource content = factory.UserData.OpenDiskContent(Marshal.PtrToStringUTF8((nint)contentDir)!, Path.GetTempPath(), HostEngine.Godot);
+            IContentSource content = factory.Startup.OpenDiskContent(Marshal.PtrToStringUTF8((nint)contentDir)!, Path.GetTempPath(), HostEngine.Godot);
             byte[] json = describe(factory.Descriptions, content, Marshal.PtrToStringUTF8((nint)id)!);
             byte* data = (byte*)NativeMemory.Alloc((nuint)Math.Max(json.Length, 1));
             Marshal.Copy(json, 0, (nint)data, json.Length);

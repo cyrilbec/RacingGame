@@ -140,6 +140,22 @@ internal static class FrontiereRejeuScenarios
         // Cas : avertissements.
         HostReplayPlayback stage = Prepare(content, root, "circuit", Header(VehicleId, StageId, 400, vehicleSha, ReplayHash.Sha256Hex("autre"), solver), 4);
         Require(stage.Verdict == HostReplayVerdict.Avertissement && stage.VerdictMessage == WarningStageReference, $"circuit : « {stage.VerdictMessage} »");
+
+        // Démarrage d'un client (--replay) : l'hôte rend la requête complète, ou refuse.
+        IHostStartup startup = new HostFactory().Startup;
+        SessionStart started = startup.LoadSessionRequest(content, ["--replay", stage.FilePath]);
+        Require(started.ReplayPath == stage.FilePath && started.VehicleId == VehicleId && started.StageId == StageId
+                && started.ReplayStartsPaused && started.ReplayVerdictMessage == WarningStageReference, "--replay : requête de la partie");
+        Require(!startup.LoadSessionRequest(content, ["--replay", exact.FilePath]).ReplayStartsPaused, "--replay exact : sans pause");
+        try
+        {
+            startup.LoadSessionRequest(content, ["--replay"]);
+            Require(false, "--replay sans fichier : refus attendu");
+        }
+        catch (InvalidDataException exception)
+        {
+            Require(exception.Message == "Aucun fichier de replay indiqué (--replay <fichier.rgreplay>).", $"--replay sans fichier : « {exception.Message} »");
+        }
         string solverRefused = WriteReplay(root, "solveur", Header(VehicleId, StageId, 400, vehicleSha, stageSha, "99.0.0.0"), 4);
         Require(!HostReplays.TryPrepare(content, solverRefused, solverRefused, out HostReplayPlayback? noSolver, out string solverError) && noSolver is null
                 && solverError == string.Format(RefusalSolverReference, solver), $"solveur : « {solverError} »");

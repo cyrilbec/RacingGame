@@ -68,9 +68,6 @@ public partial class VehicleView
     private const float MaxMirrorTotalDegrees = 45f;
     private (float Yaw, float Pitch) _mirrorLeft, _mirrorRight, _mirrorCenter;
 
-    /// <summary>True when the model has a central mirror drawn as a reflection (the only kind the user can aim).</summary>
-    internal bool HasCenterReflectionMirror => _mirrors?.CenterKind == "mirror";
-
     /// <summary>Centres of the left and right door mirrors in the vehicle frame, or null when the model has none.</summary>
     internal (Vector3 Left, Vector3 Right)? SideMirrorCenters => _mirrors?.SideMirrorCenters(GlobalTransform.AffineInverse());
     /// <summary>Driver's eye in the vehicle frame, or null when the model has no `DriverEye` marker.</summary>

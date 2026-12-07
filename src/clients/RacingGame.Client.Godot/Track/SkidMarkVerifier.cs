@@ -14,7 +14,7 @@ public partial class SkidMarkVerifier : Node3D
     {
         _host = WetTrackVerifier.OpenHost("imola_2024");
         StageInfo stage = _host.Info.Stage;
-        AddChild(StageCatalog.LoadVisual(stage.Id));
+        AddChild(StageCatalog.LoadVisual(stage.Id, _host.Info.StageScene!.VisualModel));
         AddChild(new DirectionalLight3D { RotationDegrees = new(-50, 30, 0) });
         RoadFrameInfo frame = stage.RoadFrameAt(stage.RoadLengthMeters * .25f);
         NVector3 center = new(frame.Center.X, frame.Center.Y, frame.Center.Z);

@@ -43,7 +43,8 @@ internal static partial class ContratHoteCompositionScenarios
             for (int i = 0; i < 20; i++) session.Tick(1.0 / 60.0, ref view);
             Require(session.Info.Vehicle.Id == "2024_porsche_992_gt3_r", "SessionInfo.Vehicle.Id inattendu");
             Require(session.VehicleId == "2024_porsche_992_gt3_r", "VehicleId inattendu");
-            Require(services.Catalog.Stages(launchContent(launch)).Count > 0, "catalogue de spéciales vide");
+            Require(factory is ILauncherFactory, "la racine de composition ne porte pas la fabrique du launcher");
+            Require(((ILauncherFactory)factory).Catalog.Stages(launchContent(launch)).Count > 0, "catalogue de spéciales vide");
         }
         finally
         {

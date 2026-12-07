@@ -12,13 +12,13 @@ internal sealed class GodotContentStore : IContentSource
 
     public HostEngine Engine => HostEngine.Godot;
 
-    public string UserDataDirectory => LegacySettingsImporter.SettingsDirectory;
+    public string UserDataDirectory => Disk.UserDataDirectory;
 
     /// <summary>Données hors moteur : racine de contenu sur le disque (dossier du projet Godot ; <c>content</c> à côté de l'exécutable une fois exporté).</summary>
-    private IContentSource Disk => _disk ??= ClientHost.Factory.UserData.OpenDiskContent(ContentRoot(), UserDataDirectory, HostEngine.Godot);
+    private IContentSource Disk => _disk ??= ClientHost.Factory.Startup.OpenDiskContent(ContentRoot(), null, HostEngine.Godot);
     private IContentSource? _disk;
 
-    private static string ContentRoot() => ClientHost.Factory.UserData.ResolveContentRoot(null) is { } root && OS.HasFeature("template")
+    private static string ContentRoot() => ClientHost.Factory.Startup.ResolveContentRoot(null) is { } root && OS.HasFeature("template")
         ? root
         : ProjectSettings.GlobalizePath("res://");
 

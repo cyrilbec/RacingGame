@@ -8,5 +8,5 @@ internal static class LauncherHost
 {
     private static ILauncherServices? s_services;
 
-    internal static ILauncherServices Services => s_services ??= HostFactoryLoader.Load(AppContext.BaseDirectory, "RacingGame.Composition").Launcher;
+    internal static ILauncherServices Services => s_services ??= ((ILauncherFactory)HostFactoryLoader.Load(AppContext.BaseDirectory, "RacingGame.Composition")).Launcher;
 }
