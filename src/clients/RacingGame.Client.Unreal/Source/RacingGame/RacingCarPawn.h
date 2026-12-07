@@ -62,6 +62,17 @@ public:
 	/** Applique une image : caisse, roues, caméra. */
 	void Present(const rg_frame_view& View, float Dt);
 
+	/** Caméra libre (ChaseCamera.Free.cs) : état publié par l'hôte, jamais calculé ici. */
+	bool FreeCameraActive() const { return bFreeActive; }
+	bool FreeCameraFlying() const { return bFreeFlying; }
+	float FreeCameraDistanceMeters() const { return FreeDistanceMeters; }
+	float FreeCameraElevationDegrees() const { return FreeElevationDegrees; }
+	FVector FreeCameraPivot() const { return FreePivot; }
+	/** Bascule la caméra libre (opération de l'hôte). */
+	void ToggleFreeCamera();
+	/** Replace la caméra libre sur la pose 3/4 avant par défaut. */
+	void ResetFreeCamera();
+
 	/** Pose et champ vertical forcés (mode capture) : Present ne pose plus la caméra de l'hôte. */
 	void SetCameraOverride(const FVector& Location, const FRotator& Rotation, float VerticalFovDeg);
 	void ClearCameraOverride();
@@ -123,6 +134,7 @@ private:
 	void PresentMirrors(const rg_frame_view& View);
 	/** Écrans de bord : valeurs de l'image et événements de l'hôte ; redessinés en vue intérieure. */
 	void PresentDashboard(const rg_frame_view& View);
+	void PresentFreeCamera(const rg_camera_view& CameraView);
 	/** Harnais (visual.nodes.harness) et filet (visual.nodes.windowNet). */
 	void CreateSoftParts(const rg_vehicle_visual_info* Visual, double Factor, TFunctionRef<USceneComponent*(const FString&)> FindNode);
 	/** Pneus déformés (tireDeformation) et peluche (keychain) de la description du véhicule ; Origin : origine du modèle normalisé (cm). */
@@ -222,5 +234,8 @@ private:
 	TBitArray<> KeyState;
 	bool bRightDown = false;
 	bool bMiddleDown = false;
+	bool bFreeActive = false, bFreeFlying = false, bMouseCaptured = false;
+	float FreeDistanceMeters = 0.f, FreeElevationDegrees = 0.f;
+	FVector FreePivot = FVector::ZeroVector;
 	FDelegateHandle ActivationHandle;
 };

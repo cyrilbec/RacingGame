@@ -498,7 +498,7 @@ internal static class FrontierePresentationScenarios
         Checks c = new("météo de présentation");
         const float NoRain = 0f;
 
-        // RacingGameRoot.Presentation.cs 66-82 : clamp((T - 18)/17) x clamp(SunEnergy/1,4) x (1 - clamp(OffRoadWetness)) x (1 - clamp(Rain01)).
+        // RacingGameRoot.Presentation.cs 66-82 : clamp((T - 18)/17) x clamp(SunFactor) x (1 - clamp(OffRoadWetness)) x (1 - clamp(Rain01)).
         (string Name, float Temperature, float Sun, float Wet, float Rain, double Expected)[] haze =
         [
             ("18 °C : seuil", 18f, 1.4f, 0f, 0f, 0.0),
@@ -516,7 +516,7 @@ internal static class FrontierePresentationScenarios
             WeatherFxPublisher publisher = new();
             WeatherFxView fx = RunWeatherFx(publisher, 1, Dt, (v, _) =>
             {
-                v[0].Weather.AirTemperatureC = h.Temperature; v[0].Weather.Look.SunEnergy = h.Sun;
+                v[0].Weather.AirTemperatureC = h.Temperature; v[0].Weather.Look.SunFactor = h.Sun / 1.4f;
                 v[0].Weather.Look.OffRoadWetness = h.Wet; v[0].Weather.Rain01 = h.Rain;
             });
             c.Near(fx.HeatHaze01, h.Expected, "HeatHaze01");

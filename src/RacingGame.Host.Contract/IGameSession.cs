@@ -71,9 +71,6 @@ public interface IGameSession : IDisposable
     void SetSimulatedButton(string fixture, int code, bool down);
 
     // Vérification et chargement : appelés hors image.
-    /// <summary>Aspect sec de la scène (soleil, ambiance, ciel, brouillard), capturé par le client avant le démarrage.</summary>
-    [NativeExport("rg_host_set_weather_base")]
-    void SetWeatherBase(in WeatherBaseCommand dry);
     /// <summary>Intensité de pluie imposée de 0 à 1 ; négatif, la pluie suit la météo.</summary>
     [NativeExport("rg_host_set_rain_override")]
     void SetRainOverride(float intensity01);
@@ -191,8 +188,6 @@ public interface IHostCommands
 {
     [NativeExport("rg_host_send_action")]
     void Send(HostAction action);
-    [NativeExport("rg_host_set_telemetry_visible")]
-    void SetTelemetryVisible(bool visible);
     [NativeExport("rg_host_set_focused")]
     void SetFocused(bool focused);
     [NativeExport("rg_host_notify_key")]

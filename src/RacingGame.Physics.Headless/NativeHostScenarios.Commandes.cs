@@ -23,12 +23,10 @@ internal static unsafe partial class NativeHostScenarios
         var start = (delegate* unmanaged[Cdecl]<nint, int>)&Exports.Start;
         var tick = (delegate* unmanaged[Cdecl]<nint, double, FrameView*, int>)&Exports.Tick;
         var pointer = (delegate* unmanaged[Cdecl]<nint, int, float, float, int>)&Exports.NotifyPointer;
-        var telemetry = (delegate* unmanaged[Cdecl]<nint, int, int>)&Exports.SetTelemetryVisible;
         var dragging = (delegate* unmanaged[Cdecl]<nint, int>)&Exports.FreeCameraDragging;
         var freeCamera = (delegate* unmanaged[Cdecl]<nint, int, float*, int, int, int, float, float, int>)&Exports.SetFreeCamera;
         var viewer = (delegate* unmanaged[Cdecl]<nint, float*, float*, float*, int>)&Exports.SetViewer;
         var replay = (delegate* unmanaged[Cdecl]<nint, int, float, int>)&Exports.ReplayCommandExport;
-        var weatherBase = (delegate* unmanaged[Cdecl]<nint, float*, float*, float*, int>)&Exports.SetWeatherBase;
         var rain = (delegate* unmanaged[Cdecl]<nint, float, int>)&Exports.SetRainOverride;
         var tireShape = (delegate* unmanaged[Cdecl]<nint, int, float, float, float, float, TireShapeView*, int>)&Exports.ForceTireShape;
         var tirePoints = (delegate* unmanaged[Cdecl]<nint, int, Vector3*, int, TireGeometryView*, int>)&Exports.SetTirePoints;
@@ -96,7 +94,6 @@ internal static unsafe partial class NativeHostScenarios
                 Require(connected(handle, null, 1) == -1, "fixture nulle : -1 attendu");
                 Frames(10);
 
-                Ok(telemetry(handle, 1), "rg_host_set_telemetry_visible");
                 Ok(freeCamera(handle, 0, axes, 0, 0, (int)FreeCameraOp.ToggleFree, 0f, 0f), "rg_host_set_free_camera");
                 Require(host.Host.Commands.CameraState.FreeActive != 0, "caméra libre non activée");
                 Require(freeCamera(handle, 0, axes, 0, 0, 99, 0f, 0f) == -1, "opération inconnue : -1 attendu");
@@ -115,7 +112,6 @@ internal static unsafe partial class NativeHostScenarios
                 Ok(viewer(handle, (float*)&position, (float*)&position, (float*)&position), "rg_host_set_viewer");
                 Ok(replay(handle, (int)ReplayCommandKind.TogglePause, 0f), "rg_host_replay_command");
                 Require(replay(handle, 99, 0f) == -1, "commande de rejeu inconnue : -1 attendu");
-                Ok(weatherBase(handle, four, four, four), "rg_host_set_weather_base");
                 Ok(rain(handle, 1f), "rg_host_set_rain_override");
                 Frames(2);
 

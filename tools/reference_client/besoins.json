@@ -1388,6 +1388,19 @@
    "partie": "sec",
    "plan": null,
    "manque": null
+  },
+  {
+   "id": "telemetrie.panneau-visible",
+   "famille": "telemetrie",
+   "fonction": "afficher le panneau de télémétrie si et seulement si l'hôte le demande (touche de télémétrie)",
+   "source": "frame",
+   "lectures": [
+    "telemetry_panel_visible"
+   ],
+   "controle": "present",
+   "partie": "sec",
+   "plan": "84",
+   "manque": null
   }
  ],
  "ignores": [
@@ -1454,14 +1467,6 @@
   {
    "chemin": "export.rg_host_rehearse_wipers",
    "raison": "[diag] vérification des essuie-glaces hors boucle"
-  },
-  {
-   "chemin": "export.rg_host_set_telemetry_visible",
-   "raison": "[materiel] affiche la télémétrie du retour de force"
-  },
-  {
-   "chemin": "export.rg_host_set_weather_base",
-   "raison": "[modele] aspect sec lu sur la scène propre au moteur"
   },
   {
    "chemin": "export.rg_host_set_rain_override",

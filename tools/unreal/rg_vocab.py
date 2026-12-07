@@ -8,6 +8,7 @@ VOCABULARY = {
     "GroundStyle": ("Classic", "Varied"),
     "WaterKind": ("Sea", "Pool", "Fountain"),
     "NodeBehaviorKind": ("WindSway", "KeepFullDetail"),
+    "TracksideBehaviorKind": ("None", "PersonSway", "FlagWave"),
     "EmitterKind": ("WaterJet",),
     "LightKind": ("Point",),
 }

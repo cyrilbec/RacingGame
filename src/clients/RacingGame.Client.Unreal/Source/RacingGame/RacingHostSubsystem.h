@@ -21,16 +21,26 @@ public:
 	/** Hwnd nul : aucun périphérique exclusif. Rend false (et journalise) en cas d'échec ; la partie continue sans hôte. */
 	bool CreateHost(void* Hwnd, bool bAudio);
 	bool StartHost();
+	/** Périphériques simulés des vérifications (rg_host_options.simulated_controls) ; à fixer avant CreateHost, faux en jeu. */
+	bool bSimulatedControls = false;
 	/** Rend nullptr si aucun hôte ou en cas d'erreur. Vide le journal de l'hôte et ses événements. */
 	const rg_frame_view* TickHost(float Dt);
 	const rg_session_info* GetSessionInfo() const { return SessionInfo; }
 	void NotifyKey(int32 KeyCode);
 	/** Souris : kind = RG_POINTER_*, x et y bruts (pixels ou crans) ; le sens est donné par l'hôte. */
 	void NotifyPointer(int32 Kind, float X, float Y);
+	/** Caméra libre : opération ponctuelle de l'hôte (FreeCameraOp, rg_host_set_free_camera) ; les entrées de vol viennent des touches notifiées. */
+	bool SetFreeCameraOp(int32 Op, float A = 0.f, float B = 0.f);
+	/** Vrai pendant un glisser de la caméra libre : souris à capturer (rg_host_free_camera_dragging). */
+	bool IsFreeCameraDragging() const;
+	/** Commande de rejeu (ReplayCommandKind : 0 pause, 1 plus vite, 2 moins vite, 3 vitesse d'indice Value, 4 redémarrer ; rg_host_replay_command). */
+	bool SendReplayCommand(int32 Kind, float Value = 0.f);
 	/** Action de l'hôte (HostAction : 1 = vue suivante...). Faux sans hôte ou sur erreur. */
 	bool SendAction(int32 Action);
 	/** Ancrages de caméra lus sur le modèle (rg_host_set_anchors). Faux sans hôte ou sur erreur (journalisé une fois). */
 	bool SetAnchors(const rg_camera_anchors& Anchors);
+	/** Pose de la caméra affichée (rg_host_set_viewer) : repère du moteur, cm ; écouteur audio de l'image suivante. Faux sans hôte ou sur erreur (journalisé une fois). */
+	bool SetViewer(const FVector& Position, const FVector& Forward, const FVector& Up);
 	/** Boîte de la caisse (ISO 8855, m, repère de la voiture) : l'hôte en déduit capot et arrière (rg_host_set_body_bounds). */
 	bool SetBodyBounds(const rg_vec3& Min, const rg_vec3& Max);
 	/** Volumes de contact de la peluche (rg_host_set_keychain_contacts, API 18) : repere du modele, metres, relatifs au pivot ; un pointeur nul retire le groupe. */
@@ -66,14 +76,30 @@ public:
 	int32 CopyFfbTelemetry(rg_ffb_sample* Out, int32 Capacity) const;
 	/** Sommets d'un pneu (rg_host_set_tire_points) : roue 0 à 3, repère de la roue, mètres ; l'hôte les mesure, effet à l'image suivante. */
 	bool SetTirePoints(int32 Wheel, TConstArrayView<rg_vec3> PointsAfd, rg_tire_geometry_view& OutGeometry) const;
+	/** Exports de verification (API 19, hors image) : faux sans hote ou sur erreur (journalise). Les textes rendus sont vides si la commande est acceptee. */
+	bool SetSimulatedConnected(const FString& Fixture, bool bConnected) const;
+	bool SetSimulatedAxis(const FString& Fixture, int32 Code, float Value) const;
+	bool SetSimulatedButton(const FString& Fixture, int32 Code, bool bDown) const;
+	FString AdjustCockpit(const FString& Action) const;
+	bool AdjustSeat(const FString& Action) const;
+	FString DuplicateProfile(const FString& Name) const;
+	bool ForceTireShape(int32 Wheel, float Radial, float Lateral, float Longitudinal, float InclinationRad, rg_tire_shape_view& Out) const;
+	bool SettleSoftParts(const FVector3f& Force, float Seconds, rg_soft_parts_view& Out) const;
+	bool RehearseDashboard(const rg_dashboard_rehearsal& Command, rg_dashboard_screen_view& Out) const;
+	bool RehearseWipers(const rg_wiper_rehearsal& Command, rg_wiper_rehearsal_view& Out) const;
+	/** Vrai si l'hote a rempli la fixture (0 = pas d'etat de gomme). */
+	bool PaintRubberFixture(rg_rubber_profile Profile, void* User, rg_rubber_fixture& Out) const;
+	bool PublishWaterFixture(rg_water_fixture& Out) const;
+	bool SetRainOverride(float Intensity01) const;
+	bool PresentFree(const float CarPosition[3], const float CarRotation[4], double DeltaSeconds, rg_camera_view& Out) const;
+	/** Altitude du sol sous Position ; NaN sans echantillon (a verifier par l'appelant). */
+	bool GroundHeight(const float Position[3], float& OutHeight) const;
 	/** Tirages d'un pavé d'herbe (rg_host_grass_chunk) dans Out, déjà dimensionné au nombre de points du pavé. Faux sans hôte ou sur erreur. */
 	bool GrassChunk(int32 CellX, int32 CellZ, TArray<rg_grass_point_view>& Out) const;
 	/** Particules de la dernière image (rg_host_particle_spawns, cm et cm/s) dans Out ; rend le nombre copié, 0 sans hôte, négatif en cas d'erreur. */
 	int32 CopyParticleSpawns(TArray<rg_particle_spawn>& Out) const;
 	/** Table d'apparences (rg_host_particle_looks), indexée par genre ; rend le nombre de lignes écrites, 0 sans hôte. */
 	int32 CopyParticleLooks(TArray<rg_particle_look>& Out) const;
-	/** Panneau de télémétrie FFB visible : basculé par l'action 3 de l'hôte (ToggleTelemetryPanel), faux au départ. */
-	bool IsTelemetryPanelVisible() const { return bTelemetryPanelVisible; }
 	/** Écrans de bord : messages de l'habitacle (RG_EVENT_COCKPIT) et pages demandées depuis le dernier appel (vidés ensuite). */
 	void TakeDashboardEvents(TArray<FString>& OutMessages, int32& OutPageSteps);
 	/** Déplace les points de traces accumulés depuis le dernier appel dans Out (vide ensuite). */
@@ -102,7 +128,6 @@ private:
 	bool bStarted = false;
 	bool bFocused = true;
 	bool bKeyboardEnabled = false;
-	bool bTelemetryPanelVisible = false;
 	FString StatusMessage;
 	int64 TickCount = 0;
 	bool bHasView = false;

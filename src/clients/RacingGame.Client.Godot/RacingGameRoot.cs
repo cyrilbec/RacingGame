@@ -81,7 +81,8 @@ public partial class RacingGameRoot : Node3D
             ReadLinkName());
         SessionStart start = new(VehiclePackagePath.GetBaseDir().GetFile(), StagePackageId,
             _replay?.ReplayPath, _replay?.ReplayStartsPaused ?? false, _replay?.ReplayVerdictMessage ?? "",
-            OS.GetCmdlineUserArgs().Contains("--replay-cams", StringComparer.Ordinal), false, FuelLoad, DriverMass, RubberLevel, Conditions,
+            ReplayCameras: OS.GetCmdlineUserArgs().Contains("--replay-cams", StringComparer.Ordinal),
+            OfflineStep: OS.GetCmdlineUserArgs().Contains("--offline-step", StringComparer.Ordinal), FuelLoad, DriverMass, RubberLevel, Conditions,
             ReadOpponentIds() ?? _request?.Opponents);
         HostCallbacks callbacks = new(ControlsHost.IsKeyDown, Log, () => _car?.ResolveWiperGeometry());
         if (loading is not null) await loading.Step("Préparation de la session…", 0.0);
@@ -223,7 +224,6 @@ public partial class RacingGameRoot : Node3D
                 AddChild(_overlay);
             }
         }
-        host.SetWeatherBase(look.Dry);
         AddChild(look);
         _weatherLook = look;
         _rain = new RainParticles();
@@ -355,7 +355,7 @@ public partial class RacingGameRoot : Node3D
         }
         if (_ffbPanel is { } ffbPanel)
         {
-            host.Commands.SetTelemetryVisible(ffbPanel.HubVisible);
+            ffbPanel.ShowPanel(_view.Version != 0 && _view.TelemetryPanelVisible != 0);
             if (_view.Version != 0) ffbPanel.PresentTelemetry(in _view, host.Buffers);
         }
         if (_roadState is { } roadState)
@@ -473,10 +473,7 @@ public partial class RacingGameRoot : Node3D
             case HostEventKind.Cockpit: OnCockpitMessage(e.Text.Text()); break;
             case HostEventKind.SimulationFault: _hud?.ShowFault(e.Text.Text(), _view.Health.FaultTick); break;
             case HostEventKind.Action:
-                switch ((HostAction)e.Action)
-                {
-                    case HostAction.ToggleTelemetryPanel: _ffbPanel?.ToggleHub(); break;
-                }
+                // Le panneau de télémétrie suit FrameView.TelemetryPanelVisible : l'événement ne sert pas à l'affichage.
                 break;
         }
     }

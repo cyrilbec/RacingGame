@@ -3,10 +3,6 @@ using System.Numerics;
 
 namespace RacingGame.Host;
 
-/// <summary>Aspect sec de la scène capturé par le client au démarrage (soleil, ambiance, ciel, brouillard), couleurs linéaires.</summary>
-public readonly record struct WeatherBaseCommand(float SunEnergy, float AmbientEnergy, float BackgroundEnergy, float SkyAffect,
-    Vector4 AmbientColor, Vector4 FogColor);
-
 /// <summary>Gomme peinte par <see cref="GameHost.PaintRubberFixture"/> : grille, taille et pixels de la texture repliée, version.</summary>
 public sealed record RubberFixture(int StationCells, int LateralCells, float HalfWidthMeters, int Width, int Height, byte[] Pixels, int Version,
     bool HasDebris);
@@ -15,7 +11,7 @@ public sealed record RubberFixture(int StationCells, int LateralCells, float Hal
 public sealed record WaterFixture(float CloudCover01, float Intensity, float OffRoadDepthMeters, int Width, int Height, byte[] Pixels, int Version,
     float DeepestStationMeters, float DeepestOffsetMeters, byte DeepestR8)
 {
-    /// <summary>Aspect de la scène pour ce ciel, cette pluie et ce sol (base de <c>SetWeatherBase</c>).</summary>
+    /// <summary>Aspect de la scène pour ce ciel, cette pluie et ce sol (facteurs appliqués à la base sèche du moteur).</summary>
     public WeatherLookView Look { get; init; }
 }
 

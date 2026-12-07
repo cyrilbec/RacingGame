@@ -69,9 +69,6 @@ public sealed partial class GameHost
     /// <summary>Météo lissée (nuages, pluie, humidité du sol) appliquée par le moteur au ciel, au soleil et au brouillard.</summary>
     internal WeatherInputs Weather => _weatherPublisher.Smoothed;
 
-    /// <summary>Aspect sec de la scène (soleil, ambiance, ciel, brouillard), capturé par le client avant le démarrage.</summary>
-    public void SetWeatherBase(in WeatherBaseCommand dry) => _weatherPublisher.SetBase(in dry);
-
     /// <summary>Vérification : intensité de pluie imposée de 0 à 1 ; négatif, la pluie suit la météo.</summary>
     public void SetRainOverride(float intensity01) => _weatherPublisher.SetRainOverride(intensity01);
 

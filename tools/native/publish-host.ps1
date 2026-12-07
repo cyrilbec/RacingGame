@@ -1,4 +1,4 @@
-# Publie la racine de composition RacingGame.Composition.Native (adaptateur RacingGame.Host.Native, 59 exports rg_*, API 22) en NativeAOT
+# Publie la racine de composition RacingGame.Composition.Native (adaptateur RacingGame.Host.Native, 57 exports rg_*, API 22) en NativeAOT
 # dans artifacts/native/bin ; la DLL garde le nom RacingGame.Host.Native.dll (chemin attendu par les clients et le banc).
 # Lancer depuis la racine du depot. Code 0 seulement si la publication et le controle des exports passent.
 $ErrorActionPreference = 'Stop'
@@ -15,8 +15,8 @@ $expectedExports = @(
     'rg_host_set_wiper_geometry', 'rg_host_set_windscreen', 'rg_host_windscreen_water', 'rg_host_render_effects', 'rg_host_render_setting', 'rg_host_set_body_bounds',
     'rg_host_copy_ffb_telemetry', 'rg_host_set_keychain_contacts',
     'rg_host_settle_soft_parts', 'rg_host_rehearse_dashboard', 'rg_host_rehearse_wipers', 'rg_host_set_tire_points', 'rg_host_grass_chunk',
-    'rg_host_set_telemetry_visible', 'rg_host_free_camera_dragging', 'rg_host_set_free_camera', 'rg_host_set_viewer', 'rg_host_replay_command',
-    'rg_host_set_weather_base', 'rg_host_set_rain_override', 'rg_host_force_tire_shape', 'rg_host_paint_rubber_fixture', 'rg_host_publish_water_fixture',
+    'rg_host_free_camera_dragging', 'rg_host_set_free_camera', 'rg_host_set_viewer', 'rg_host_replay_command',
+    'rg_host_set_rain_override', 'rg_host_force_tire_shape', 'rg_host_paint_rubber_fixture', 'rg_host_publish_water_fixture',
     'rg_host_present_free', 'rg_host_ground_height', 'rg_host_adjust_cockpit', 'rg_host_adjust_seat', 'rg_host_duplicate_profile',
     'rg_host_set_simulated_connected', 'rg_host_set_simulated_axis', 'rg_host_set_simulated_button',
     'rg_host_particle_spawns', 'rg_host_particle_looks',

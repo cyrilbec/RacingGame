@@ -14,6 +14,12 @@ class RACINGGAME_API ARacingHud : public AHUD
 public:
 	virtual void DrawHUD() override;
 
+	/** Commandes du rejeu (ReplayController.cs) : l'hôte décide ; le client les envoie (rg_host_replay_command). */
+	void ReplayTogglePause();
+	/** Règle la vitesse sur ReplaySpeeds[Index] par autant de pas de vitesse que nécessaire. */
+	void ReplaySetSpeed(int32 Index);
+	void ReplayRestart();
+
 private:
 	/** Échantillons FFB copiés une fois par image dans ce tableau préalloué (panneau visible seulement). */
 	TArray<rg_ffb_sample> FfbSamples;

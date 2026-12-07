@@ -55,11 +55,10 @@ namespace
 		UE_LOG(LogRacingHost, Log, TEXT("RG_VIEW camera libre vol %d, distance %.2f m, elevation %.1f deg, pivot %.2f %.2f %.2f ; retroviseur 0 personnalise %d, mouvement de vue %.0f %%"),
 			View->camera.free_flying, View->camera.free_distance_meters, View->camera.free_elevation_degrees,
 			View->camera.free_pivot.x, View->camera.free_pivot.y, View->camera.free_pivot.z, View->view.mirrors.items[0].custom, View->view.view_motion_percent);
-		UE_LOG(LogRacingHost, Log, TEXT("RG_VIEW ciel pluie %.2f mm/h, couverture %.2f, soleil %.2f, ambiance %.2f (%.2f %.2f %.2f %.2f), fond %.2f, brouillard %.2f %.2f %.2f %.2f (ciel %.2f), reglage %d, traits de pluie %.2f m"),
-			View->weather.rain_rate_mm_per_hour, View->weather.cloud_cover01, View->weather.look.sun_energy, View->weather.look.ambient_energy,
-			View->weather.look.ambient_color.x, View->weather.look.ambient_color.y, View->weather.look.ambient_color.z, View->weather.look.ambient_color.w,
-			View->weather.look.background_energy, View->weather.look.fog_color.x, View->weather.look.fog_color.y, View->weather.look.fog_color.z,
-			View->weather.look.fog_color.w, View->weather.look.fog_sky_affect, View->weather.look.adjustment_enabled, View->weather_fx.rain_streak_meters);
+		UE_LOG(LogRacingHost, Log, TEXT("RG_VIEW ciel pluie %.2f mm/h, couverture %.2f, facteur soleil %.2f, ambiance %.2f (poids couleur %.2f), fond %.2f, nuages %.2f, reglage %d, traits de pluie %.2f m, panneau de telemetrie %d"),
+			View->weather.rain_rate_mm_per_hour, View->weather.cloud_cover01, View->weather.look.sun_factor, View->weather.look.ambient_energy_factor,
+			View->weather.look.ambient_color_weight, View->weather.look.background_factor, View->weather.look.cloud_weight,
+			View->weather.look.adjustment_enabled, View->weather_fx.rain_streak_meters, View->telemetry_panel_visible);
 		UE_LOG(LogRacingHost, Log, TEXT("RG_VIEW divers avancement du rejeu %.2f, direction %.3f, lots FFB hors budget %d, film d'eau gains pluie %.3f ecoulement %.3f fusion %.3f, billes %d debris %d pavés %d"),
 			View->replay.stage_progress, View->inputs.steering01, View->ffb.over_budget_batches, View->surface.water_film.rain_gain,
 			View->surface.water_film.flow_gain, View->surface.water_film.merge_gain, View->scatter.marble_count, View->scatter.debris_count, View->scatter.chunk_count);
