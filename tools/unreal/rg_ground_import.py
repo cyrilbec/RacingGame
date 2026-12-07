@@ -29,14 +29,9 @@ def nom_asset(name):
 # Rôles et valeurs de la description (plan 74) que ce script n'applique pas : lus, consignés, déclarés « [moteur] » dans le scénario
 # « frontière : Unreal lit la description de scène » (UnrealNotRead). Clé : section et nom JSON ; valeur : raison.
 NON_APPLIQUES = {
-    ("roles", "opaque"): "matériaux à transparence mélangée passés opaques : l'import glTF d'Unreal gère le mode alpha",
-    ("roles", "fullDetail"): "LOD automatiques propres à Godot : Nanite n'a pas de détail à conserver",
-    ("roles", "matte"): "rugosité et spéculaire du matériau glTF, sans équivalent testé",
     ("roles", "water"): "eau de ville (shader UrbanWater de Godot) : pas de matériau d'eau Unreal",
     ("roles", "walls"): "murs béton (shader TrackSurface de Godot) : pas d'équivalent Unreal",
-    ("roles", "posters"): "filtrage anisotrope des affiches : réglage de texture propre à Godot",
     ("roles", "streaks"): "coulures du shader de famille de Godot : pas d'équivalent Unreal",
-    ("roles", "underpassCasters"): "ombres double face des ouvrages (Godot) : Virtual Shadow Maps sans fuite équivalente",
     ("roles", "flagNodes"): "drapeaux animés par le shader de Godot : pas d'animation de tissu Unreal",
     ("values", "grass"): "style, teinte et luminance de l'herbe de Godot : le matériau d'herbe Unreal lit les couches glTF",
     ("values", "soilOverrides"): "relief et cailloux du shader de sol de Godot : pas de paramètre équivalent",
@@ -46,8 +41,6 @@ NON_APPLIQUES = {
     ("values", "roadLook"): "la route Unreal garde le matériau glTF sous le calque de route : pas de facteur d'albédo ni de rugosité minimale",
     ("values", "slabs"): "teinte par dalle du multicouche de Godot",
     ("values", "fountainJets"): "jets de fontaine : particules de Godot",
-    ("values", "lights"): "luminaires d'ouvrage : lumières de Godot",
-    ("values", "vegetationAlphaFloor"): "seuil d'alpha des imposteurs de Godot",
 }
 
 

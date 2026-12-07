@@ -14,6 +14,7 @@ import unreal
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import rg_grass as grass  # noqa: E402
 import rg_ground_import as ground  # noqa: E402
+import rg_look_import as look_import  # noqa: E402
 import rg_scene  # noqa: E402
 import rg_trackside_import as trackside  # noqa: E402
 import rg_vegetation_import as vegetation  # noqa: E402
@@ -138,8 +139,9 @@ def import_keychain(vehicle):
     return destination
 
 
-def build_map(stage, objects, trees, herbe, side=None, hidden=frozenset()):
-    """trees : (description de la spéciale, modèles importés) d'une spéciale à arbres 3D, sinon None ; herbe : résultat de grass.prepare ;
+def build_map(stage, objects, trees, herbe, look, side=None, hidden=frozenset()):
+    """look : vocabulaire de la description (rg_look_import.StageLook) : détail complet, ombres, lumières ;
+    trees : (description de la spéciale, modèles importés) d'une spéciale à arbres 3D, sinon None ; herbe : résultat de grass.prepare ;
     side : (description, modèles du bord de piste) ou None ; hidden : noms d'assets des nœuds du rôle hiddenNodes de la description (maillages en double), sans acteur."""
     name = "".join(p.capitalize() for p in stage.split("_")[:1])
     path = f"/Game/Maps/{name}"
@@ -167,7 +169,10 @@ def build_map(stage, objects, trees, herbe, side=None, hidden=frozenset()):
         body = mesh.get_editor_property("body_setup")
         if body:
             body.set_editor_property("collision_trace_flag", unreal.CollisionTraceFlag.CTF_USE_COMPLEX_AS_SIMPLE)
-        counts["nanite" if configure_stage_mesh(mesh) else "nonNanite"] += 1
+        nanite = configure_stage_mesh(mesh)
+        if look.finish_mesh(mesh):
+            nanite = False
+        counts["nanite" if nanite else "nonNanite"] += 1
         unreal.EditorAssetLibrary.save_loaded_asset(mesh)
         if mesh.get_name() in hidden:
             continue  # rôle hiddenNodes : nœud masqué comme sous Godot, jamais placé
@@ -180,7 +185,9 @@ def build_map(stage, objects, trees, herbe, side=None, hidden=frozenset()):
         actor = actors.spawn_actor_from_class(unreal.StaticMeshActor, unreal.Vector(0, 0, 0), unreal.Rotator(0, 0, 90))
         if actor is not None:
             actor.static_mesh_component.set_static_mesh(mesh)
+            look.finish_actor(actor.static_mesh_component, mesh)
             placed += 1
+    look.lights(actors, to_unreal)
     report = None
     if trees:
         log(f"vegetation cartes_masquees={masked}")
@@ -753,16 +760,22 @@ def main():
     # Avant la carte : le mode de mélange des nouveaux parents décide de Nanite.
     sols = ground.reparent_stage_materials(args.stage, os.path.join(CONTENT, "stages", args.stage), glb, load_gltf(glb),
                                            mesh_asset_folder(f"/Game/Imported/Stages/{args.stage}"), scene)
+    # Après les sols (les surcharges priment sur les maîtres), avant la carte (Nanite).
+    look = look_import.StageLook(scene, mesh_asset_folder(f"/Game/Imported/Stages/{args.stage}"), load_gltf(glb),
+                                 os.path.splitext(os.path.basename(glb))[0])
+    look.materials()
     trees = None
     if scene["plants"] or scene["replacedMaterials"]:
         models = vegetation.import_models(args.stage, scene["plants"], os.path.join(CONTENT, "vegetation"), object_pipelines(), import_with_pipeline, scene)
+        look.vegetation(models)
         trees = (scene, models)
     herbe = grass.prepare(args.stage, os.path.join(CONTENT, "stages", args.stage), glb, load_gltf(glb),
                           mesh_asset_folder(f"/Game/Imported/Stages/{args.stage}"), world_matrices, apply, to_unreal, scene)
     models_side = trackside.import_models(args.stage, scene["trackside"], rg_scene.trackside_models(scene), CONTENT, object_pipelines(),
                                           import_with_pipeline) if scene["trackside"] else {}
-    render = build_map(args.stage, objects, trees, herbe, (scene, models_side) if scene["trackside"] or scene["ribbons"] else None,
+    render = build_map(args.stage, objects, trees, herbe, look, (scene, models_side) if scene["trackside"] or scene["ribbons"] else None,
                        {ground.nom_asset(n) for n in scene["roles"]["hiddenNodes"]})
+    applied = look.report()
     stage_check = check_stage(args.stage, glb)
     voitures = {}
     for vehicle in args.vehicle:
@@ -775,7 +788,7 @@ def main():
         voitures[vehicle] = {"vehicleNodes": len(out), "vehicleCheck": check_vehicle(out, doc), "keychain": import_keychain(vehicle)}
     # Les clés vehicleNodes et vehicleCheck restent celles de la première voiture.
     report = {"stageRootTransform": {"yawDegrees": 90}, "vehicleRootTransform": {"yawDegrees": 90, "appliedTo": "noeuds sans parent"},
-              "stageRender": render, "stageGround": sols, "stageCheck": stage_check, **voitures[args.vehicle[0]], "vehicles": voitures}
+              "stageRender": render, "stageGround": sols, "stageLook": applied,"stageCheck": stage_check, **voitures[args.vehicle[0]], "vehicles": voitures}
     folder = os.path.join(unreal.Paths.project_content_dir(), "Imported")
     os.makedirs(folder, exist_ok=True)
     with open(os.path.join(folder, "import-report.json"), "w", encoding="utf-8") as f:

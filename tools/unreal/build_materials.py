@@ -188,7 +188,8 @@ def verify_skid():
 
 
 def build_weather():
-    """MPC_RgWeather : scalaire OffRoadWetness, écrit à chaque image par ARacingEnvironment::Tick (contrat-sols.md)."""
+    """MPC_RgWeather : scalaires OffRoadWetness (contrat-sols.md) et RenderQuality (RG_QUALITY_*, comparé au MinQuality des calques),
+    écrits à chaque image par ARacingEnvironment::Tick."""
     chemin = f"{rg.DOSSIER}/MPC_RgWeather"
     if unreal.EditorAssetLibrary.does_asset_exist(chemin):
         collection = unreal.EditorAssetLibrary.load_asset(chemin)
@@ -198,7 +199,10 @@ def build_weather():
     mouillage = unreal.CollectionScalarParameter()
     mouillage.set_editor_property("parameter_name", "OffRoadWetness")
     mouillage.set_editor_property("default_value", 0.0)
-    collection.set_editor_property("scalar_parameters", [mouillage])
+    qualite = unreal.CollectionScalarParameter()
+    qualite.set_editor_property("parameter_name", "RenderQuality")
+    qualite.set_editor_property("default_value", 2.0)
+    collection.set_editor_property("scalar_parameters", [mouillage, qualite])
     unreal.EditorAssetLibrary.save_loaded_asset(collection)
     return True
 
@@ -210,7 +214,7 @@ def verify_weather():
         return False
     noms = [str(p.get_editor_property("parameter_name")) for p in collection.get_editor_property("scalar_parameters")]
     rg.log("MPC_RgWeather parametres=" + ",".join(noms))
-    return "OffRoadWetness" in noms
+    return "OffRoadWetness" in noms and "RenderQuality" in noms
 
 
 VENT_PARAMETRES = (("WindDirX", 0.0), ("WindDirY", 0.0), ("WindU", 0.0), ("WindUm", 0.0), ("WindScrollX", 0.0), ("WindScrollY", 0.0),

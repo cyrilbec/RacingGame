@@ -224,7 +224,11 @@ void ARacingEnvironment::Tick(float DeltaSeconds)
 	const float Wetness = FMath::Clamp(W.look.off_road_wetness, 0.f, 1.f);
 	if (WeatherCollection && GetWorld())
 		if (UMaterialParameterCollectionInstance* Instance = GetWorld()->GetParameterCollectionInstance(WeatherCollection))
+		{
 			Instance->SetScalarParameterValue(TEXT("OffRoadWetness"), Wetness);
+			// MinQuality des calques de surface (vocabulaire de la spéciale) : comparé par leurs matériaux.
+			Instance->SetScalarParameterValue(TEXT("RenderQuality"), static_cast<float>(RacingRender::CurrentQuality()));
+		}
 	if (FMath::Abs(Wetness - LoggedWetness) >= 0.05f)
 	{
 		LoggedWetness = Wetness;
