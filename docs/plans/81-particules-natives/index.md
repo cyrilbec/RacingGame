@@ -28,11 +28,13 @@ Objectif : l'hôte publie chaque particule (genre, position, vitesse) et leurs a
 - Prompt 01 : verdict = alimentation voie 2 (tableaux utilisateur + compte) et production voie 2 (module éditeur C++ `RacingGameEditor` + commandlet `RgBuildNiagara`) ; le Python d'éditeur ne peut ni ajouter émetteur, module ni paramètre utilisateur.
 - Prompt 01 : émetteur `SpawnPerFrame` (Spawn Count lié à `User.*_Count`) + module SetParameters `Particles.Position` = `SelectPositionFromArray` ; avancer par `AdvanceSimulation` et tester sans `-nullrhi` (pas par `test.ps1`).
 - Prompt 01 : pièges — tableau Data Interface par `GetExposedParameters().AddParameter` ; nouveau `FNiagaraExternalEditContext` après interrupteur statique ; setters de `FNiagaraExt_StackItemReference` non exportés.
+- Prompt 02 : API 21, `Particles.cs`, `rg_host_particle_spawns` et `rg_host_particle_looks` ; l'hôte rend 0 tant que les prompts 03 et 04 n'ont pas branché le catalogue et le remplissage.
+- Prompt 02 : tampon `HostBuffers.ParticleSpawns` (capacité 4096) avec `ParticleWriteArea` et `CommitParticles(count, dropped)` pour le prompt 04.
 
 ## Prompts
 
 - [Prompt 01 — Sonde : Niagara est-il productible par script ?](prompt-01.md) — Fait
-- [Prompt 02 — Contrat et API C des particules](prompt-02.md) — À faire
+- [Prompt 02 — Contrat et API C des particules](prompt-02.md) — Fait
 - [Prompt 03 — Scénarios des particules (tests d'abord)](prompt-03.md) — À faire — dépend de 02
 - [Prompt 04 — L'hôte place les particules des pneus](prompt-04.md) — À faire — dépend de 03
 - [Prompt 05 — Godot : émissions des pneus depuis les particules de l'hôte](prompt-05.md) — À faire — dépend de 04 — essai en jeu
