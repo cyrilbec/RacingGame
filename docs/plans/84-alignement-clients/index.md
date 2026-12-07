@@ -28,11 +28,13 @@ Objectif : Godot et Unreal utilisent exactement les mêmes fonctions de l'hôte,
 - Prompt 01 : `ClientRegistry`/`ClientSource`, `IClientReader` (`ReadsViewField`, `UsesEntryPoint`, `SetsSessionOption`, `VocabularyErrors`) et lecteurs `cs`/`cpp` dans `src/RacingGame.Physics.Headless` ; `ClientRegistry.NotRead[client]` remplace `UnrealNotRead`.
 - Prompt 01 : `RacingViewReadout.cpp` exclu de la preuve de lecture ; 79 champs Unreal en attente (68 prompt 04 dont 7 `weather.look.*`, 4 prompt 05 `camera.free_*`).
 - Prompt 01 : libellés « frontière : champs consommés (<client>) », « frontière : dégâts lus par tous les clients », « vocabulaire : tous les clients ».
+- Prompt 02 : « frontière : couverture du contrat (<client>) » (`FrontiereCouvertureScenarios.cs`) ; tables `Derogation` par client (Unreal 22, Godot 2), format « plan 84, prompt NN : raison », lues par « aucune exception sans plan ».
+- Prompt 02 : `CsClientReader.DataEquivalents` rempli ; dérogations hors liste : Unreal `rg_content_describe_stage` → prompt 08 ; Godot `ReplayCameras` → prompt 07.
 
 ## Prompts
 
 - [Prompt 01 — Registre des clients et preuve de lecture sans relevé](prompt-01.md) — Fait
-- [Prompt 02 — Scénario « couverture du contrat »](prompt-02.md) — À faire — dépend de 01
+- [Prompt 02 — Scénario « couverture du contrat »](prompt-02.md) — Fait — dépend de 01
 - [Prompt 03 — Météo en facteurs et télémétrie tenue par l'hôte](prompt-03.md) — À faire — dépend de 02
 - [Prompt 04 — Unreal : météo, télémétrie, écoute audio, relevé à l'écran](prompt-04.md) — À faire — dépend de 03 — essai en jeu
 - [Prompt 05 — Unreal : caméra libre](prompt-05.md) — À faire — dépend de 02 — essai en jeu
