@@ -20,12 +20,6 @@ internal static class FrontiereCouvertureScenarios
 
     private static readonly Dictionary<string, string> UnrealDerogation = new()
     {
-        ["rg_host_adjust_cockpit"] = "plan 84, prompt 09 : commandes testées",
-        ["rg_host_adjust_seat"] = "plan 84, prompt 09 : commandes testées",
-        ["rg_host_duplicate_profile"] = "plan 84, prompt 09 : commandes testées",
-        ["rg_host_set_simulated_connected"] = "plan 84, prompt 09 : commandes testées",
-        ["rg_host_set_simulated_axis"] = "plan 84, prompt 09 : commandes testées",
-        ["rg_host_set_simulated_button"] = "plan 84, prompt 09 : commandes testées",
     };
 
     internal static IEnumerable<(string Table, IReadOnlyDictionary<string, string> Entries)> ExceptionTables() =>
