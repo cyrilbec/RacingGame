@@ -34,6 +34,8 @@ Objectif : Godot et Unreal reçoivent les mêmes résultats calculés par l'hôt
 - Prompt 04 : « l'hôte calcule : Godot » ne cite plus de menu (52 citations de présentation, lots 06-10) ; qualité et affichage restent lus par `IHostRenderSettings`.
 - Prompt 05 : `ILauncherSession.ReplayPath` vérifié au lancement (refus affiché, aucun processus) ; scénario « rejeu refusé au lancement » vert.
 - Prompt 05 : aucune action de rétroviseur ajoutée : `SetMirrorNamed` ne servait qu'aux scripts de vérification, le réglage reste sur la page Partie.
+- Prompt 06 : filet et peluche publiés (`DriverPublisher`), `SettleSoftParts` rempli, port Unreal des pièces souples supprimé ; des volumes de contact inchangés ne recréent plus le pendule ; 26 dettes retirées.
+- Prompt 06 : au lot 07, retirer `WindscreenRain` laissera Godot sans lecteur de `Dynamics.Motion.SpecificForce` et `IsValid` : les lire dans le relevé de diagnostic (`FfbTelemetryHud`), comme Unreal (`RacingViewReadout`).
 
 ## Prompts
 
@@ -42,7 +44,7 @@ Objectif : Godot et Unreal reçoivent les mêmes résultats calculés par l'hôt
 - [Prompt 03 — Contrat du launcher séparé](prompt-03.md) — Fait — dépend de 02
 - [Prompt 04 — Godot sans menu](prompt-04.md) — Fait — dépend de 03 — vague 1, parallélisable avec 05
 - [Prompt 05 — Rejeu choisi par le launcher, rétroviseurs par action](prompt-05.md) — Fait — dépend de 03 — vague 1, parallélisable avec 04
-- [Prompt 06 — Lot A : porte-clés, pilote, filet](prompt-06.md) — À faire — dépend de 04, 05
+- [Prompt 06 — Lot A : porte-clés, pilote, filet](prompt-06.md) — Fait — dépend de 04, 05
 - [Prompt 07 — Lot B : pare-brise, voyants, répétitions](prompt-07.md) — À faire — dépend de 06
 - [Prompt 08 — Lot C : mesures sur le modèle](prompt-08.md) — À faire — dépend de 07
 - [Prompt 09 — Lot D : météo, sillage, bas-côtés, herbe](prompt-09.md) — À faire — dépend de 08
