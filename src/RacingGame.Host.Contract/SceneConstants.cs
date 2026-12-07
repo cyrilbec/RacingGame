@@ -16,6 +16,19 @@ public static class SceneConstants
     public const float WakeMinSpeedMps = 10f;
 }
 
+/// <summary>
+/// Règles de présentation communes aux deux clients (durées, seuils, gains appliqués à une donnée publiée) : quoi et quand montrer, hors rendu.
+/// Chaque constante a son <c>RG_*</c> dans <c>rg_host.h</c> (scénario « natif : constantes ») et doit être lue par Godot et Unreal
+/// (scénario « frontière : constantes de présentation »). Plan 83, <c>contrat-constantes.md</c>.
+/// </summary>
+public static class PresentationConstants
+{
+    public const double FfbGraphWindowSeconds = 2.5, FfbMaxSampleAgeSeconds = 0.25;
+    public const double HubAttitudeGain = 2.0;
+    public const double DashboardNoticeSeconds = 1.6, DashboardNoticeFadeSeconds = 0.3;
+    public const double Gt3BiasBarSeconds = 3.0;
+}
+
 /// <summary>Tailles des tampons publiés (mêmes valeurs que les tampons de l'hôte).</summary>
 public static class HostBufferLimits
 {

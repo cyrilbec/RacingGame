@@ -401,6 +401,7 @@ Run("frontière : aucune exception transitoire (aucune valeur de table ne contie
 Run("l'hôte calcule : équivalence (valeurs publiées = références du plan 79, session Base+ image 400 et commandes hors image)", FrontiereClientScenarios.VerifyHostComputed);
 Run("l'hôte calcule : Godot (aucune source ne cite un membre de IPresentationServices ni un service de menu)", HoteCalculeScenarios.VerifyGodot);
 Run("l'hôte calcule : Unreal sans port (pendule, pilote, filet, mesure de pneu, table de signaux, sillage, herbe)", HoteCalculeScenarios.VerifyUnreal);
+Run("frontière : constantes de présentation (chaque constante lue par les deux clients, anciens noms absents)", FrontiereConstantesScenarios.Verify);
 Run("frontière : champs lus par les deux clients (aucune exception de lecture lue par Unreal hors [hôte] et [contrat])", FrontiereVueCommuneScenarios.VerifyBothClients);
 Run("frontière : Godot lit les réglages de vue par la vue (aucun jeton de lecture hors vue dans les sources de Godot)", FrontiereVueCommuneScenarios.VerifyGodotSettings);
 Run("défaut de simulation : NaN injecté (boucle temps réel, retour de force nul en moins de 35 ms, Porsche 992)", () => SimulationFaultScenarios.InjectedNan(LoadSpecs(porscheConfigPath)));

@@ -622,6 +622,17 @@ internal static unsafe partial class NativeHostScenarios
             Require(m.Success, $"{name} absent de rg_host.h");
             Require(int.Parse(m.Groups[1].Value) == expected, $"{name} = {m.Groups[1].Value} (attendu {expected})");
         }
+        Require(HostBufferLimits.FfbTelemetryCapacity == 1200, "HostBufferLimits.FfbTelemetryCapacity attendu 1200");
+        Match capacity = Regex.Match(header, @"^#define\s+RG_FFB_TELEMETRY_CAPACITY\s+(\d+)", RegexOptions.Multiline);
+        Require(capacity.Success && int.Parse(capacity.Groups[1].Value) == HostBufferLimits.FfbTelemetryCapacity, "RG_FFB_TELEMETRY_CAPACITY absent ou différent de HostBufferLimits.FfbTelemetryCapacity");
+        foreach (FieldInfo field in typeof(PresentationConstants).GetFields(BindingFlags.Public | BindingFlags.Static).Where(f => f.IsLiteral))
+        {
+            string macro = "RG_" + Regex.Replace(field.Name, "(?<=[a-z0-9])(?=[A-Z])", "_").ToUpperInvariant();
+            Match m = Regex.Match(header, @"^#define\s+" + macro + @"\s+(-?\d+(?:\.\d+)?)", RegexOptions.Multiline);
+            Require(m.Success, $"{macro} (PresentationConstants.{field.Name}) absent de rg_host.h");
+            Require(double.Parse(m.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture) == (double)field.GetRawConstantValue()!,
+                $"{macro} = {m.Groups[1].Value} (attendu {field.GetRawConstantValue()})");
+        }
         Require(Regex.IsMatch(header, @"rg_host_options\s*\{[^}]*uint8_t\s+owns_user_data;[^}]*const char\*\s+session_path;[^}]*const char\*\s+link_name;[^}]*uint8_t\s+offline_step;[^}]*uint8_t\s+replay_cameras;"),
             "rg_host_options : owns_user_data, session_path, link_name, offline_step et replay_cameras absents");
         Console.WriteLine($"    constantes : {HeaderConstants.Length} valeurs égales aux énumérations de Host");
