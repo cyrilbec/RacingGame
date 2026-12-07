@@ -25,6 +25,8 @@ Aucun type de `Physics`, `Session`, `Frontend`, `Controls`, `ForceFeedback` ou `
 | 16 | 12 | 71 | sous-vues de parité Unreal, textures d'herbe écrasée et d'ornières de `rg_host_copy_road_texture` |
 | 17 | 13 | 71 | complément de contrat natif (prompt 11) |
 | 18 | 14 | 71 et 76 | `rg_session_info.last_replay_path`, `rg_host_set_keychain_contacts`, dégâts des adversaires, bloc `scatter` (kind 6) |
+| 19 | 15 | 79 | calculs de présentation tenus par l'hôte (pare-brise, voyants, pneus, signaux, météo, sillage, bas-côtés, herbe), exports de commandes et de vérification |
+| 20 | 15 | 80 | `materials_look.json` version 2 en vocabulaire générique fermé : objet `look` du JSON de description (`StageSceneInfo.Look`), rôles et valeurs dérivés ; les clés de la version 1 ne sont plus lues |
 
 Sans changer ces versions (champs ajoutés en fin de structure, testés par `struct_size`, ou clés ajoutées au JSON de description) : plan 72, `rg_session_info.ffb_status_labels` (libellés du retour de force) et, dans la description de spéciale, `grass.pointOrder` (à la place du hachage publié), `multilayerMaterials`, `roadMaterials`, `speciesFoliage`. Le plan 72 range aussi `TyresPublisher`, `WeatherPublisher`, `SprayPublisher` et `OpponentPublisher` sous `IFramePublisher`.
 
