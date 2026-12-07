@@ -1,0 +1,42 @@
+# Chantier « particules-natives » — index
+
+Orchestrateur : Haiku, thinking low
+
+Objectif : l'hôte publie chaque particule (genre, position, vitesse) et leurs apparences par le contrat commun ; Godot les émet par `GpuParticles3D`, Unreal par Niagara. Fumée, vapeur, poussière, grains, nappes, mottes, herbe arrachée, gerbes de proue et de jet.
+
+## Prompt de lancement (à coller dans une nouvelle session)
+
+> /launch-plan 81-particules-natives
+
+## Règles communes
+
+- Branche `feature/particules-natives`, partie de `campagne/clients-68-72` ; le plan 82 (réglages graphiques) s'exécute après : aucune interface du launcher, ne pas toucher `RacingRenderQuality.cpp`.
+- Placement des particules : dans l'hôte seul (`ParticlePublisher`) ; un client n'en calcule ni position ni vitesse. Teinte des sols et tirages purement visuels (rotation, nuance, à partir de `Seed`) : au client.
+- Unreal : rien sous `Content/` n'est commité, sauf verdict « manuel » du prompt 01 (`contrat-niagara.md`) ; ne pas lancer la suite headless pendant un import Unreal.
+- Validation : exception à `AGENTS.md` ; ce plan : `RG_ONLY` à chaque prompt (et scripts Unreal ou Godot nommés), suite headless complète aux prompts 04, 08, 10 ; Godot, Unreal et banc au dernier.
+
+## Contrats figés
+
+- [contrat-particules.md](contrat-particules.md) : types `ParticleSpawnView`, `ParticleLookView`, membres d'interface, API C.
+- [contrat-placement.md](contrat-placement.md) : `ParticlePublisher`, repère, générateur, formules de placement (pneus, gerbes).
+- [contrat-apparences.md](contrat-apparences.md) : table initiale des apparences par genre.
+- [contrat-niagara.md](contrat-niagara.md) : ressources Niagara, voie d'alimentation, voies de production, verdict de la sonde.
+- [contrat-reglages-82.md](contrat-reglages-82.md) : réglages de particules que le plan 82 exposera.
+
+## Acquis
+
+- Aucun prompt fait pour l'instant.
+
+## Prompts
+
+- [Prompt 01 — Sonde : Niagara est-il productible par script ?](prompt-01.md) — À faire
+- [Prompt 02 — Contrat et API C des particules](prompt-02.md) — À faire
+- [Prompt 03 — Scénarios des particules (tests d'abord)](prompt-03.md) — À faire — dépend de 02
+- [Prompt 04 — L'hôte place les particules des pneus](prompt-04.md) — À faire — dépend de 03
+- [Prompt 05 — Godot : émissions des pneus depuis les particules de l'hôte](prompt-05.md) — À faire — dépend de 04 — essai en jeu
+- [Prompt 06 — Unreal : production de NS_RgParticles](prompt-06.md) — À faire — dépend de 01
+- [Prompt 07 — Unreal : émissions des pneus par Niagara](prompt-07.md) — À faire — dépend de 04, 06 — essai en jeu
+- [Prompt 08 — L'hôte place les gerbes de proue et de jet](prompt-08.md) — À faire — dépend de 04
+- [Prompt 09 — Clients : gerbes par les systèmes natifs](prompt-09.md) — À faire — dépend de 05, 07, 08 — essai en jeu
+- [Prompt 10 — Garde-fou : frontière des particules](prompt-10.md) — À faire — dépend de 09
+- [Prompt 11 — Finalisation](prompt-11.md) — À faire — dépend de 10
