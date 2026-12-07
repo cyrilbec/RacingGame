@@ -42,6 +42,17 @@ internal static class RenderSettingsApply
 
     private static T Pick<T>(int v, T[] table) => table[Math.Clamp(v, 0, table.Length - 1)];
 
+    /// <summary>Valeur du réglage, ou celle du préréglage courant (`byQuality` : Bas, Moyen, Haut, Ultra) si `Auto`.</summary>
+    internal static int Effective(HostRenderSetting setting, int[] byQuality)
+    {
+        int v = Value(setting);
+        return v == HostRenderSettingValues.Auto ? byQuality[Math.Clamp((int)RenderQualitySettings.Current, 0, byQuality.Length - 1)] : v;
+    }
+
+    internal static readonly int[] DepthOfFieldPreset = [0, 1, 2, 2];
+    private static readonly FogQuality Fog = new();
+
+
     internal static void Apply(Viewport viewport, WeatherLook look)
     {
         global::Godot.Environment env = look.Environment;
@@ -102,6 +113,17 @@ internal static class RenderSettingsApply
                         case 4: viewport.Msaa3D = Viewport.Msaa.Msaa4X; break;
                         case 5: viewport.UseTaa = true; break;
                     }
+                    break;
+                case HostRenderSetting.LensEffects:
+                    LensEffects.Apply(viewport, Effective(setting, [0, 1, 1, 2]));
+                    break;
+                case HostRenderSetting.DepthOfField:
+                    break; // lue à chaque image par DepthOfFieldView (DepthOfFieldPreset)
+                case HostRenderSetting.VolumetricFogQuality:
+                    Fog.ApplyQuality(Effective(setting, [0, 1, 2, 3]));
+                    break;
+                case HostRenderSetting.LightShafts:
+                    Fog.ApplyShafts(env, look.Sun, Effective(setting, [0, 1, 1, 1]), env.VolumetricFogEnabled);
                     break;
                 default:
                     continue; // Unreal* ou appliqué par l'hôte

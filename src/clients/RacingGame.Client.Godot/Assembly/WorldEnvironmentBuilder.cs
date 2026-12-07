@@ -111,7 +111,7 @@ internal static class WorldEnvironmentBuilder
             sun.Basis = Basis.LookingAt(-towardSun, Vector3.Up);
         }
         root.AddChild(sun);
-        return new WeatherLook(environment, sun);
+        return new WeatherLook(environment, sun) { Attributes = exposure };
     }
 
     /// <summary>

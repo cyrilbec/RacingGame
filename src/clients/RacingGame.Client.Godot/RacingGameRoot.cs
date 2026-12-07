@@ -58,6 +58,7 @@ public partial class RacingGameRoot : Node3D
     private RoadScatter? _roadScatter;
     private GroundFieldTextures? _groundFields;
     private WeatherLook? _weatherLook;
+    private readonly DepthOfFieldView _depthOfField = new();
     private CloudField? _cloudField;
     private readonly WindField _windField = new();
     private readonly WakeField _wakeField = new();
@@ -387,6 +388,9 @@ public partial class RacingGameRoot : Node3D
         PresentOpponents();
         _spray?.Present(in _view, host.Buffers.ParticleSpawns, _camera.GlobalPosition);
         _camera.Apply(in _view, car.GlobalTransform);
+        if (_weatherLook?.Attributes is { } attributes)
+            _depthOfField.Configure(attributes, RenderSettingsApply.Effective(HostRenderSetting.DepthOfField, RenderSettingsApply.DepthOfFieldPreset),
+                _view.Replay.Active != 0, _camera.ShowsInterior, _camera.GlobalPosition.DistanceTo(car.GlobalPosition));
 
         ref readonly DashboardView dashboard = ref _view.Dashboard;
         car.PresentDashboard(in _view.DashScreen);

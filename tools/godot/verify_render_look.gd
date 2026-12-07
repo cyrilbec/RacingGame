@@ -1,0 +1,55 @@
+extends SceneTree
+
+# Verifie (--headless, sans partie) l'application Godot des reglages du plan 85 (contrat-godot.md) : pour chaque choix, applique et relit les proprietes.
+# Lignes ajoutees ici : LensEffects, DepthOfField, VolumetricFogQuality, LightShafts. Sortie PASS/FAIL par ligne, code de retour non nul au premier echec.
+
+var failures := 0
+
+func _initialize() -> void:
+	call_deferred("verify")
+
+func check(ok: bool, label: String) -> void:
+	print(("PASS  " if ok else "FAIL  ") + label)
+	if not ok:
+		failures += 1
+
+func verify() -> void:
+	var lens: Node = load("res://Look/LensEffects.cs").new()
+	root.add_child(lens)
+	var amounts := [0.0, 0.0015, 0.003]
+	for v in 3:
+		lens.call("Set", v)
+		check(is_equal_approx(float(lens.get("Amount")), amounts[v]) and lens.visible == (v > 0), "LensEffects %d : decalage %s, noeud %s" % [v, amounts[v], "visible" if v > 0 else "cache"])
+	check(int(lens.get("layer")) < 1, "LensEffects : calque inferieur a celui du HUD")
+
+	var dof: RefCounted = load("res://Look/DepthOfFieldView.cs").new()
+	var a := CameraAttributesPractical.new()
+	dof.call("Configure", a, 0, true, true, 30.0)
+	check(not a.dof_blur_far_enabled and not a.dof_blur_near_enabled, "DepthOfField 0 : coupee")
+	dof.call("Configure", a, 1, true, false, 30.0)
+	check(a.dof_blur_far_enabled and not a.dof_blur_near_enabled and is_equal_approx(a.dof_blur_far_distance, 35.0)
+		and is_equal_approx(a.dof_blur_far_transition, 20.0) and is_equal_approx(a.dof_blur_amount, 0.08), "DepthOfField 1 ralenti : arriere-plan a distance + 5 m")
+	dof.call("Configure", a, 1, false, true, 30.0)
+	check(not a.dof_blur_far_enabled and not a.dof_blur_near_enabled, "DepthOfField 1 vue interieure hors ralenti : coupee")
+	dof.call("Configure", a, 2, false, true, 30.0)
+	check(a.dof_blur_near_enabled and not a.dof_blur_far_enabled and is_equal_approx(a.dof_blur_near_distance, 0.9)
+		and is_equal_approx(a.dof_blur_near_transition, 0.4) and is_equal_approx(a.dof_blur_amount, 0.05), "DepthOfField 2 vue interieure : premier plan")
+	dof.call("Configure", a, 2, false, false, 30.0)
+	check(not a.dof_blur_far_enabled and not a.dof_blur_near_enabled, "DepthOfField 2 poursuite hors ralenti : coupee")
+
+	var fog: RefCounted = load("res://Look/FogQuality.cs").new()
+	var sizes := [64, 96, 128, 160]
+	for v in 4:
+		fog.call("ApplyQuality", v)
+		check(int(fog.call("Size", v)) == sizes[v], "VolumetricFogQuality %d : volume %d x %d" % [v, sizes[v], sizes[v]])
+	var env := Environment.new()
+	env.volumetric_fog_anisotropy = 0.3
+	var sun := DirectionalLight3D.new()
+	fog.call("ApplyShafts", env, sun, 0, true)
+	check(is_equal_approx(sun.light_volumetric_fog_energy, 0.0), "LightShafts 0 : energie 0")
+	fog.call("ApplyShafts", env, sun, 1, true)
+	check(is_equal_approx(sun.light_volumetric_fog_energy, 1.6) and is_equal_approx(env.volumetric_fog_anisotropy, 0.6), "LightShafts 1 : energie 1.6, anisotropie 0.6")
+	fog.call("ApplyShafts", env, sun, 1, false)
+	check(is_equal_approx(sun.light_volumetric_fog_energy, 0.0), "LightShafts 1 avec brouillard coupe : energie 0")
+
+	quit(1 if failures > 0 else 0)
