@@ -28,6 +28,7 @@ Objectif : remettre la branche de campagne au vert (suite headless, build Unreal
 - Prompt 02 : égalité explicite `SameAs` sur les types à tableau en ligne (DamageState, VehiclePresentation, VehicleFrame, OpponentState, PublishedStep…), Equals et GetHashCode des records délégués ; les 11 contrôles verts.
 - Prompt 03 : publication NativeAOT réparée (exports, racine Composition.Native) ; client de référence conduit au clavier ; besoins reclassés sans seuil affaibli (constantes en non_nul, contrôle `nul` pour embrayage et boîte par défaut) ; kind 7 inconnu ; 33 contrôles verts.
 - Prompt 04 : plus d'`InternalsVisibleTo` dans le contrat ni dans Host.Native ; architecture, rôles et 0 octet par Tick verts ; fichiers scindés sous le plafond ; AOT des 3 projets ; `Keychain.Squash` publié ; attente `long_beach/water` réordonnée (même contenu). Reporté à 06-07 (session factice dédiée) : `OpponentExtras.WingDetached` et `Scatter.DebrisCount` ; `frontière : champs consommés` et `aucune exception sans plan` restent rouges jusque-là.
+- Prompt 05 : 0 octet par Tick (gerbe et bas-côtés sur un travailleur réutilisé, préréglage lu hors du fil du moteur, pendule du porte-clés sans énumérateur) ; banc 10/10 sans AVERT (physique 1000,1 pas/s, FFB 360/s). Régression FFB du prompt 04 corrigée (horloge de l'hôte partagée par les points et l'export, `9406b190`).
 
 ## Prompts
 
@@ -35,7 +36,7 @@ Objectif : remettre la branche de campagne au vert (suite headless, build Unreal
 - [Prompt 02 — Égalité sur les tableaux en ligne](prompt-02.md) — Fait — dépend de 01 — vague 1, parallélisable avec 03
 - [Prompt 03 — Publication native et client de référence](prompt-03.md) — Fait — dépend de 01 — vague 1, parallélisable avec 02
 - [Prompt 04 — Architecture et frontière](prompt-04.md) — Fait — dépend de 02, 03
-- [Prompt 05 — Zéro octet par Tick](prompt-05.md) — À faire — dépend de 04 — exclusif machine (banc)
+- [Prompt 05 — Zéro octet par Tick](prompt-05.md) — Fait — dépend de 04 — exclusif machine (banc)
 - [Prompt 06 — Sessions factices multiples (rejeu, tour, choc, défaut, caméra)](prompt-06.md) — À faire — dépend de 05
 - [Prompt 07 — Sessions factices (sec, pluie, aéro, divers), table supprimée](prompt-07.md) — À faire — dépend de 06
 - [Prompt 08 — Point vert](prompt-08.md) — À faire — dépend de 07
