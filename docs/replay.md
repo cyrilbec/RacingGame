@@ -139,9 +139,12 @@ Les actions de caméra du profil (vues, caméra libre, FOV, siège) fonctionnent
 
 `HostOptions.OfflineStep` (faux par défaut ; `offline_step` de `rg_host_options`, option `-rgofflinestep` du client Unreal) sert au rendu image par image, où la boucle temps réel donnerait des poses dépendantes de la durée de chaque image. Aucun thread de simulation n'est lancé (`RealtimePhysicsLoop.StartOffline`) : chaque `GameHost.Tick` avance la simulation, dans le thread appelant, de la durée reçue multipliée par la vitesse de lecture (`AdvanceOffline` : 16 ou 17 pas pour 1/60 s à 1 000 Hz, la fraction est reportée). Les pauses et le redémarrage se comportent comme avec la boucle. La même suite de durées donne les mêmes poses au bit près, quel que soit le temps passé entre deux images (scénario « natif : rejeu à pas fixe »). Une durée longue est calculée en entier avant le retour de l'appel. Refusé sans rejeu.
 
-### Rendu en images dans Unreal
+### Rendu en images
 
-`tools/unreal/render-replay.ps1 -Replay <fichier.rgreplay>` rend un rejeu image par image dans le client Unreal, à pas fixe, en qualité `cinema` (Lumen poussé) ou `pathtracer`, avec les caméras TV, poursuite et embarquée, puis assemble `video.mp4` si ffmpeg est présent. Paramètres, modes et limites : [README du client Unreal](../src/clients/RacingGame.Client.Unreal/README.md). Non essayé à ce jour : ni rendu ni script.
+Même tâche et mêmes sorties dans les deux clients : `frame_%06d.png` dans `-Out` (défaut `captures/rejeu/<nom>-<moteur>`), puis `video.mp4` si ffmpeg est présent (`RACINGGAME_FFMPEG` ou PATH).
+
+- Unreal : `tools/unreal/render-replay.ps1 -Replay <fichier.rgreplay>`, à pas fixe, en qualité `cinema` (Lumen poussé) ou `pathtracer`, avec les caméras TV, poursuite et embarquée. Paramètres, modes et limites : [README du client Unreal](../src/clients/RacingGame.Client.Unreal/README.md). Non essayé à ce jour : ni rendu ni script.
+- Godot : `tools/godot/render-replay.ps1 -Replay <fichier.rgreplay> [-Fps] [-Duration] [-Resolution]`, qui lance la console Godot avec le Movie Maker (`--write-movie`, `--fixed-fps`) et les arguments `--replay <fichier> --offline-step --replay-cams` ; pas de mode `pathtracer`, pas de `-Start` (0 seulement).
 
 ## Limites
 

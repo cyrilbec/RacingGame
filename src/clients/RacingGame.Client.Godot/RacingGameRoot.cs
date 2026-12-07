@@ -76,7 +76,8 @@ public partial class RacingGameRoot : Node3D
             ReadLinkName());
         SessionStart start = new(VehiclePackagePath.GetBaseDir().GetFile(), StagePackageId,
             _replay?.ReplayPath, _replay?.ReplayStartsPaused ?? false, _replay?.ReplayVerdictMessage ?? "",
-            OS.GetCmdlineUserArgs().Contains("--replay-cams", StringComparer.Ordinal), false, FuelLoad, DriverMass, RubberLevel, Conditions,
+            ReplayCameras: OS.GetCmdlineUserArgs().Contains("--replay-cams", StringComparer.Ordinal),
+            OfflineStep: OS.GetCmdlineUserArgs().Contains("--offline-step", StringComparer.Ordinal), FuelLoad, DriverMass, RubberLevel, Conditions,
             ReadOpponentIds() ?? _request?.Opponents);
         HostCallbacks callbacks = new(ControlsHost.IsKeyDown, Log, () => _car?.ResolveWiperGeometry());
         _host = ClientHost.Reopen(in launch).CreateSession(in start, in callbacks);

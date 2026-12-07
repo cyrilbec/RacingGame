@@ -16,8 +16,6 @@ internal static class FrontiereCouvertureScenarios
 
     private static readonly Dictionary<string, string> GodotDerogation = new()
     {
-        ["OfflineStep"] = "plan 84, prompt 07 : rendu d'un rejeu en images",
-        ["ReplayCameras"] = "plan 84, prompt 07 : rendu d'un rejeu en images",
     };
 
     private static readonly Dictionary<string, string> UnrealDerogation = new()
