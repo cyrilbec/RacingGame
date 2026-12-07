@@ -6,20 +6,17 @@ namespace RacingGame.Client.Godot;
 
 /// <summary>
 /// Water thrown by every car in the rain: a bow wave and a jet of GPU particles shared by all cars, and the
-/// trailing mist as a billboard <see cref="MultiMeshInstance3D"/>. It applies <see cref="FrameView.SprayCars"/> (velocity), <see cref="EffectsView.SprayBowSpawns"/> and <see cref="EffectsView.SprayJetSpawns"/> (particles per wheel)
-/// and <see cref="FrameView.SprayPuffs"/> as the host publishes them; no mass or physics is computed here, nothing is allocated per frame.
+/// trailing mist as a billboard <see cref="MultiMeshInstance3D"/>. Bow and jet are the host's particles (<c>IHostBuffers.ParticleSpawns</c>, kinds SprayBow and SprayJet) drawn
+/// with the host's look table; the mist is <see cref="FrameView.SprayPuffs"/>. No position, velocity or mass is computed here, nothing is allocated per frame.
 /// </summary>
 internal sealed partial class SprayView : Node3D
 {
-    internal const float EmissionRangeMeters = 80f, MistFadeStartMeters = 100f, MistFadeEndMeters = 150f;
+    internal const float MistFadeStartMeters = 100f, MistFadeEndMeters = 150f;
     private const uint EmitFlags = (uint)(GpuParticles3D.EmitFlags.Position | GpuParticles3D.EmitFlags.Velocity | GpuParticles3D.EmitFlags.Color);
 
     private readonly GpuParticles3D _bow, _jet;
     private readonly MultiMeshInstance3D _mist;
     private readonly MultiMesh _mistMesh;
-    private readonly Random _random = new(40);
-    private VehicleView? _player;
-    private OpponentVehicleView?[] _opponents = [];
     private int _visiblePuffs, _emitted;
 
     /// <summary>Mist instances drawn at the last image (verification).</summary>
@@ -28,7 +25,7 @@ internal sealed partial class SprayView : Node3D
     /// <summary>Bow and jet particles emitted since the creation (verification).</summary>
     internal int EmittedCount => _emitted;
 
-    internal SprayView()
+    internal SprayView(ReadOnlySpan<ParticleLookView> looks)
     {
         Name = "SprayView";
         ImageTexture puff = VehicleTireEmissions.CreatePuffTexture();
@@ -48,8 +45,8 @@ internal sealed partial class SprayView : Node3D
                 TextureFilter = BaseMaterial3D.TextureFilterEnum.LinearWithMipmaps
             }
         };
-        _bow = AddEmitter("SprayBow", mesh, 3000, 0.6, 0.35f, 0.7f, 0.45f);
-        _jet = AddEmitter("SprayJet", mesh, 4000, 0.5, 0.2f, 0.45f, 0.35f);
+        _bow = AddEmitter("SprayBow", mesh, looks[(int)ParticleKind.SprayBow]);
+        _jet = AddEmitter("SprayJet", mesh, looks[(int)ParticleKind.SprayJet]);
 
         _mistMesh = new MultiMesh
         {
@@ -85,22 +82,23 @@ internal sealed partial class SprayView : Node3D
         AddChild(_mist);
     }
 
-    private GpuParticles3D AddEmitter(string name, Mesh mesh, int amount, double lifetime, float scaleMin, float scaleMax, float opacity)
+    private GpuParticles3D AddEmitter(string name, Mesh mesh, in ParticleLookView look)
     {
         Curve curve = new() { MaxValue = 4f };
-        curve.AddPoint(new Vector2(0f, 0.6f));
-        curve.AddPoint(new Vector2(0.4f, 1.3f));
-        curve.AddPoint(new Vector2(1f, 1.9f));
+        curve.AddPoint(new Vector2(0f, look.SizeStart));
+        curve.AddPoint(new Vector2(look.SizeMidT, look.SizeMid));
+        curve.AddPoint(new Vector2(1f, look.SizeEnd));
+        float peak = look.OpacityPeak;
         Gradient fade = new()
         {
             Offsets = [0f, 0.1f, 0.4f, 1f],
-            Colors = [new Color(1f, 1f, 1f, 0f), new Color(1f, 1f, 1f, opacity), new Color(1f, 1f, 1f, opacity * 0.6f), new Color(1f, 1f, 1f, 0f)]
+            Colors = [new Color(1f, 1f, 1f, 0f), new Color(1f, 1f, 1f, peak), new Color(1f, 1f, 1f, peak * 0.6f), new Color(1f, 1f, 1f, 0f)]
         };
         GpuParticles3D emitter = new()
         {
             Name = name,
-            Amount = amount,
-            Lifetime = lifetime,
+            Amount = look.CapacityPerEmitter,
+            Lifetime = look.LifetimeSeconds,
             LocalCoords = false,
             Emitting = false,
             DrawOrder = GpuParticles3D.DrawOrderEnum.ViewDepth,
@@ -110,20 +108,13 @@ internal sealed partial class SprayView : Node3D
             DrawPass1 = mesh,
             ProcessMaterial = new ParticleProcessMaterial
             {
-                Gravity = new Vector3(0f, -9.8f, 0f), Color = new Color(0.92f, 0.96f, 1f),
-                ScaleMin = scaleMin, ScaleMax = scaleMax, ScaleCurve = new CurveTexture { Curve = curve },
-                ColorRamp = new GradientTexture1D { Gradient = fade }, AngleMin = -180f, AngleMax = 180f, LifetimeRandomness = 0.3f
+                Gravity = new Vector3(0f, look.GravityMps2, 0f), Color = new Color(look.ColorLinear.X, look.ColorLinear.Y, look.ColorLinear.Z),
+                ScaleMin = look.ScaleMin, ScaleMax = look.ScaleMax, ScaleCurve = new CurveTexture { Curve = curve },
+                ColorRamp = new GradientTexture1D { Gradient = fade }, AngleMin = -180f, AngleMax = 180f, LifetimeRandomness = look.LifetimeRandomness01
             }
         };
         AddChild(emitter);
         return emitter;
-    }
-
-    /// <summary>Gives the views of the cars whose wheels place the emitters: the player and the opponents (published index i + 1).</summary>
-    internal void Bind(VehicleView player, OpponentVehicleView?[] opponents)
-    {
-        _player = player;
-        _opponents = opponents;
     }
 
     /// <summary>Verification API: hides the mist.</summary>
@@ -133,51 +124,20 @@ internal sealed partial class SprayView : Node3D
         _visiblePuffs = 0;
     }
 
-    internal void Present(in FrameView view, Vector3 cameraPosition, double delta)
+    internal void Present(in FrameView view, ReadOnlySpan<ParticleSpawnView> spawns, Vector3 cameraPosition)
     {
-        int cars = Math.Min(1 + view.OpponentCount, FrameView.MaxSprayCars);
-        if (view.Effects.SprayPuffSpawn > 0)
-            for (int car = 0; car < cars; car++)
-                EmitCar(car, in view.SprayCars[car], in view.Effects, cameraPosition);
+        foreach (ref readonly ParticleSpawnView spawn in spawns)
+        {
+            GpuParticles3D? emitter = spawn.Kind == (byte)ParticleKind.SprayBow ? _bow : spawn.Kind == (byte)ParticleKind.SprayJet ? _jet : null;
+            if (emitter is null) continue;
+            Vector3 velocity = new(spawn.Velocity.X, spawn.Velocity.Y, spawn.Velocity.Z);
+            Vector3 position = new(spawn.Position.X, spawn.Position.Y, spawn.Position.Z);
+            if (!velocity.IsFinite() || !position.IsFinite()) continue;
+            emitter.EmitParticle(new Transform3D(Basis.Identity, position), velocity, Colors.White, Colors.White, EmitFlags);
+            _emitted++;
+        }
         PresentMist(in view, cameraPosition);
     }
-
-    private void EmitCar(int car, in SprayCarView spray, in EffectsView effects, Vector3 camera)
-    {
-        Node3D? body = car == 0 ? _player : (car - 1 < _opponents.Length ? _opponents[car - 1] : null);
-        if (body is null || body.GlobalPosition.DistanceSquaredTo(camera) > EmissionRangeMeters * EmissionRangeMeters)
-            return;
-        Basis basis = body.GlobalBasis.Orthonormalized();
-        Vector3 forward = -basis.Z, up = basis.Y, right = basis.X;
-        Vector3 velocity = new(spray.Velocity.X, spray.Velocity.Y, spray.Velocity.Z);
-        if (!velocity.IsFinite()) velocity = Vector3.Zero;
-        float speed = velocity.Length();
-        for (int wheel = 0; wheel < 4; wheel++)
-        {
-            int slot = car * 4 + wheel;
-            int bows = effects.SprayBowSpawns[slot], jets = effects.SprayJetSpawns[slot];
-            if (bows + jets == 0) continue;
-            Vector3 contact = car == 0 ? _player!.WheelContactPosition(wheel) : _opponents[car - 1]!.WheelContactPosition(wheel);
-            float radius = car == 0 ? _player!.WheelRadius(wheel) : _opponents[car - 1]!.WheelRadius(wheel);
-            Vector3 side = (wheel & 1) == 0 ? -right : right; // left wheel throws to the left
-            Vector3 bowOrigin = contact + forward * (0.9f * radius) + side * 0.15f;
-            Vector3 bowVelocity = velocity * 0.3f + side * (2f + 0.15f * speed) + up * (1f + 0.05f * speed);
-            for (int i = 0; i < bows; i++) Emit(_bow, bowOrigin, bowVelocity);
-            Vector3 jetOrigin = contact - forward * (0.4f * radius) + up * (0.6f * radius);
-            Vector3 jetVelocity = velocity * 0.85f + up * (0.08f * speed);
-            for (int i = 0; i < jets; i++) Emit(_jet, jetOrigin, jetVelocity);
-            _emitted += bows + jets;
-        }
-    }
-
-    private void Emit(GpuParticles3D emitter, Vector3 origin, Vector3 velocity)
-    {
-        float k = 1f + 0.15f * (float)(_random.NextDouble() * 2.0 - 1.0);
-        Vector3 v = velocity * k + new Vector3(Jitter(), Jitter(), Jitter()) * (0.15f * velocity.Length());
-        emitter.EmitParticle(new Transform3D(Basis.Identity, origin), v, Colors.White, Colors.White, EmitFlags);
-    }
-
-    private float Jitter() => (float)(_random.NextDouble() * 2.0 - 1.0) * 0.5f;
 
     private void PresentMist(in FrameView view, Vector3 camera)
     {

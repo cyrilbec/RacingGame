@@ -63,11 +63,12 @@ namespace
 		UE_LOG(LogRacingHost, Log, TEXT("RG_VIEW divers avancement du rejeu %.2f, direction %.3f, lots FFB hors budget %d, film d'eau gains pluie %.3f ecoulement %.3f fusion %.3f, billes %d debris %d pavés %d"),
 			View->replay.stage_progress, View->inputs.steering01, View->ffb.over_budget_batches, View->surface.water_film.rain_gain,
 			View->surface.water_film.flow_gain, View->surface.water_film.merge_gain, View->scatter.marble_count, View->scatter.debris_count, View->scatter.chunk_count);
-		UE_LOG(LogRacingHost, Log, TEXT("RG_VIEW ecran %d pages, case 0 '%hs' %.2f (%d) ; emissions roue 0 surface %d ; apparitions herbe %d feuilles %d mottes %d, brume %d ; style taille %.3f herbe %.4f kg"),
+		UE_LOG(LogRacingHost, Log, TEXT("RG_VIEW ecran %d pages, case 0 '%hs' %.2f (%d) ; emissions roue 0 surface %d ; apparitions herbe %d feuilles %d mottes %d, brume %d, proue %d jet %d, flux voiture 0 %.1f %.1f %.1f ; style taille %.3f herbe %.4f kg"),
 			View->dash_screen.page_count, reinterpret_cast<const char*>(View->dash_screen.slots.items[0].text.items), View->dash_screen.slots.items[0].value,
 			View->dash_screen.slots.items[0].present, View->tyres.emissions.items[0].surface, View->effects.spawns.items[0].grass,
 			View->effects.spawns.items[0].sheets, View->effects.spawns.items[0].clods, View->effects.spray_puff_spawn,
-			View->effects.styles.items[0].size_meters, View->effects.styles.items[0].grass_grain_kg);
+			View->effects.spray_bow_spawns.items[0], View->effects.spray_jet_spawns.items[0],
+			View->spray_cars.items[0].velocity.x, View->spray_cars.items[0].velocity.y, View->spray_cars.items[0].velocity.z, View->effects.styles.items[0].size_meters, View->effects.styles.items[0].grass_grain_kg);
 	}
 
 	FAutoConsoleCommandWithWorld CmdViewReadout(TEXT("rg.ViewReadout"), TEXT("Journalise les grandeurs brutes de la vue (rapport, chrono, meteo, pneus, emissions, gerbe)."),

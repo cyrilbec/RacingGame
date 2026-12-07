@@ -122,7 +122,7 @@ internal partial class FfbTelemetryHud : CanvasLayer
             ref readonly EmissionSpawnView spawned = ref view.Effects.Spawns[wheel];
             ref readonly SoilStyleView style = ref view.Effects.Styles[wheel];
             ref readonly TireEmissionView emitted = ref view.Tyres.Emissions[wheel];
-            text.Append($"        nombres  fumée {spawned.Smoke} vapeur {spawned.Steam} poussière {spawned.Dust} débris {spawned.Debris} herbe {spawned.Grass} nappes {spawned.Sheets} mottes {spawned.Clods}");
+            text.Append($"        nombres  fumée {spawned.Smoke} vapeur {spawned.Steam} poussière {spawned.Dust} débris {spawned.Debris} herbe {spawned.Grass} nappes {spawned.Sheets} mottes {spawned.Clods} proue {view.Effects.SprayBowSpawns[wheel]} jet {view.Effects.SprayJetSpawns[wheel]} brume {view.Effects.SprayPuffSpawn} flux {view.SprayCars[0].Velocity.X:0.0} {view.SprayCars[0].Velocity.Y:0.0} {view.SprayCars[0].Velocity.Z:0.0}");
             text.Append($"   style  motte {style.SizeMeters:0.000} brin {style.GrassGrainKg:0.0000} kg   éjection {emitted.EjectionVelocity.X:0.0} {emitted.EjectionVelocity.Y:0.0} {emitted.EjectionVelocity.Z:0.0} m/s  sol {emitted.Surface}\n");
         }
         System.Numerics.Vector3 force = view.Dynamics.Motion.SpecificForce, velocity = view.Dynamics.Motion.Velocity;

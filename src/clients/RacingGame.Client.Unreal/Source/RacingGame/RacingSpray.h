@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
 #include "RacingParticlePool.h"
+#include "RacingNiagaraFeed.h"
 #include "RacingHostApi.h"
 #include "RacingSpray.generated.h"
 
@@ -50,6 +51,11 @@ private:
 	UPROPERTY() TObjectPtr<UInstancedStaticMeshComponent> Jet;
 	UPROPERTY() TObjectPtr<UInstancedStaticMeshComponent> Mist;
 	UPROPERTY() TArray<TObjectPtr<UMaterialInstanceDynamic>> Materials;
+
+	/** Proue et jet : particules de l'hôte (genres SprayBow et SprayJet) poussées dans NS_RgParticles ; repli sur les bassins si le système manque. */
+	FRacingNiagaraFeed Feed;
+	TArray<rg_particle_spawn> Received, Sprays;
+	bool bNative = false;
 
 	FRacingParticlePool BowPool, JetPool;
 	FRandomStream Random{ 40 };

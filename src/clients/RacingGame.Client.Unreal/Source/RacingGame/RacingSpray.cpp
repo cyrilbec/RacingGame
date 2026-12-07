@@ -85,7 +85,12 @@ void ARacingSpray::BeginPlay()
 	Mist->SetStaticMesh(Mesh);
 	Materials.Add(UMaterialInstanceDynamic::Create(MistBase, this));
 	Mist->SetMaterial(0, Materials.Last());
-	UE_LOG(LogRacingRender, Log, TEXT("RG_SPRAY pret gerbes=%d brume=%d"), Spray->IsComplete() ? 1 : 0, MistBase->IsComplete() ? 1 : 0);
+	URacingHostSubsystem* Host = GetGameInstance() ? GetGameInstance()->GetSubsystem<URacingHostSubsystem>() : nullptr;
+	TArray<rg_particle_look> Looks;
+	bNative = Host && Host->CopyParticleLooks(Looks) > 0 && Feed.Init(*this, Looks);
+	Received.Reserve(RG_PARTICLE_SPAWN_CAPACITY);
+	Sprays.Reserve(RG_PARTICLE_SPAWN_CAPACITY);
+	UE_LOG(LogRacingRender, Log, TEXT("RG_SPRAY pret gerbes=%d brume=%d niagara=%d"), Spray->IsComplete() ? 1 : 0, MistBase->IsComplete() ? 1 : 0, bNative ? 1 : 0);
 }
 
 void ARacingSpray::ResetState()
@@ -225,7 +230,7 @@ void ARacingSpray::PresentMist(const rg_frame_view& View, const FVector& Camera)
 void ARacingSpray::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
-	const URacingHostSubsystem* Host = GetGameInstance() ? GetGameInstance()->GetSubsystem<URacingHostSubsystem>() : nullptr;
+	URacingHostSubsystem* Host = GetGameInstance() ? GetGameInstance()->GetSubsystem<URacingHostSubsystem>() : nullptr;
 	const rg_frame_view* View = Host ? Host->GetLastView() : nullptr;
 	const APlayerCameraManager* Manager = UGameplayStatics::GetPlayerCameraManager(this, 0);
 	const ARacingCarPawn* Pawn = Cast<ARacingCarPawn>(UGameplayStatics::GetPlayerPawn(this, 0));
@@ -236,7 +241,7 @@ void ARacingSpray::Tick(float DeltaSeconds)
 	LastTick = View->tick;
 
 	const int32 MaxSpray = RacingRender::MaxSprayParticles(), MaxPuffs = RacingRender::MaxMistPuffs();
-	if (MaxSpray != SprayCapacity)
+	if (!bNative && MaxSpray != SprayCapacity)
 	{
 		SprayCapacity = MaxSpray;
 		BowPool.Init(Bow, MaxSpray * BowShare / (BowShare + JetShare));
@@ -257,6 +262,23 @@ void ARacingSpray::Tick(float DeltaSeconds)
 	if (FVector::DistSquared(Camera, GetActorLocation()) > FMath::Square(5000.0)) SetActorLocation(Camera);
 
 	PushCabinBox(*Pawn, View->camera.view_index == 2 && View->camera.free_active == 0);
+
+	if (bNative)
+	{
+		// Gerbes : particules de l'hôte, positions et vitesses déjà calculées (toutes voitures).
+		Host->CopyParticleSpawns(Received);
+		Sprays.Reset();
+		for (const rg_particle_spawn& S : Received)
+			if (S.kind == 8 || S.kind == 9) Sprays.Add(S);   // SprayBow, SprayJet
+		Feed.Push(Sprays);
+		PresentMist(*View, Camera);
+		if (bMistDirty)
+		{
+			bMistDirty = false;
+			Mist->MarkRenderStateDirty();
+		}
+		return;
+	}
 
 	const float Now = GetWorld()->GetTimeSeconds();
 	const int32 Cars = FMath::Min(1 + static_cast<int32>(View->opponent_count), 32);
