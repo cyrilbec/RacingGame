@@ -37,6 +37,8 @@ Objectif : l'hôte publie chaque particule (genre, position, vitesse) et leurs a
 - Prompt 05 : émetteurs de pneus construits depuis `IGameSession.ParticleLooks` ; `Advance` émet les particules de `Car == 0`. Écart : les angles des bouffées sont tirés par le matériau GPU (±180°), pas par `Seed` ; la boue vient du bit 1 de `Flags` (plus de seuil de mouillage client).
 - Prompt 05 : `verify_tire_emissions.gd` et essai en jeu (burnout bitume, gravier, herbe ; Porsche 992, Imola) à faire au dernier prompt / par l'utilisateur.
 - Prompt 06 : `NS_RgParticles` (10 émetteurs `E_<Kind>`, 15 paramètres chacun) construit par `RgBuildNiagara` ; aucun module maison ; HLSL posé sur Collision plante l'éditeur (passer par attribut `Particles.*`). Écarts : collision CPU en lancer de rayon ; `Clod` et `Turf` en sprites alignés vitesse ; spin = angle initial aléatoire. Alimentation et rendu non essayés (prompts 07, 09, sans `-nullrhi`).
+- Prompt 07 : `FRacingNiagaraFeed` pousse les particules `car == 0`, genres ≤ 7, vers `User.<Kind>_*` ; bassins et `MaxTireEmissions` retirés de `ARacingTireEmissions`. Écart : `PushCabinBox` supprimé (matériaux `M_RgNiagaraPuff`/`Grain` sans masque d'habitacle : à rajouter si la fumée gêne en cockpit). `RG_NIAGARA premier lot` jamais vu avec de vraies particules.
+- Prompt 07 : essai en jeu (burnout, gravier, herbe ; Porsche 992, Imola ; comparaison Godot) à faire par l'utilisateur.
 - Prompt 06 : `build-materials.ps1` affiche « Failed to compile Material » sur d'anciens matériaux (`M_RgRain`, `M_RgSpray`, `M_RgTire*`) : préexistant, non traité.
 
 ## Prompts
@@ -47,7 +49,7 @@ Objectif : l'hôte publie chaque particule (genre, position, vitesse) et leurs a
 - [Prompt 04 — L'hôte place les particules des pneus](prompt-04.md) — Fait — dépend de 03
 - [Prompt 05 — Godot : émissions des pneus depuis les particules de l'hôte](prompt-05.md) — Fait — dépend de 04 — essai en jeu
 - [Prompt 06 — Unreal : production de NS_RgParticles](prompt-06.md) — Fait — dépend de 01
-- [Prompt 07 — Unreal : émissions des pneus par Niagara](prompt-07.md) — À faire — dépend de 04, 06 — essai en jeu
+- [Prompt 07 — Unreal : émissions des pneus par Niagara](prompt-07.md) — Fait — dépend de 04, 06 — essai en jeu
 - [Prompt 08 — L'hôte place les gerbes de proue et de jet](prompt-08.md) — À faire — dépend de 04
 - [Prompt 09 — Clients : gerbes par les systèmes natifs](prompt-09.md) — À faire — dépend de 05, 07, 08 — essai en jeu
 - [Prompt 10 — Garde-fou : frontière des particules](prompt-10.md) — À faire — dépend de 09
