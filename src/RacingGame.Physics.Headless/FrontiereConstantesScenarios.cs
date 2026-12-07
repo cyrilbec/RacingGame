@@ -40,7 +40,7 @@ internal static class FrontiereConstantesScenarios
         string unrealRoot = Path.Combine(Path.GetDirectoryName(GameHostScenarios.FindClientRoot())!, "src", "clients", "RacingGame.Client.Unreal");
         string unreal = ReadAll(Path.Combine(unrealRoot, "Source"), ".cpp", ".h") + ReadAll(Path.Combine(Path.GetDirectoryName(GameHostScenarios.FindClientRoot())!, "tools", "unreal"), ".py");
         FieldInfo[] fields = typeof(PresentationConstants).GetFields(BindingFlags.Public | BindingFlags.Static).Where(f => f.IsLiteral).ToArray();
-        Require(fields.Length == 6, $"{fields.Length} constantes de PresentationConstants (attendu 6)");
+        Require(fields.Length == 17, $"{fields.Length} constantes de PresentationConstants (attendu 17)");
         List<string> missing = [];
         foreach (FieldInfo f in fields)
         {

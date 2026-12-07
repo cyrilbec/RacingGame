@@ -16,7 +16,7 @@ namespace RacingGame.Physics.Headless;
 internal static class VocabulaireScenarios
 {
     private static readonly string[] Enums =
-        ["GltfAlphaMode", "ShadowMode", "SurfaceLayerKind", "GroundStyle", "WaterKind", "NodeBehaviorKind", "EmitterKind", "LightKind"];
+        ["GltfAlphaMode", "ShadowMode", "SurfaceLayerKind", "GroundStyle", "WaterKind", "NodeBehaviorKind", "TracksideBehaviorKind", "EmitterKind", "LightKind"];
 
     /// <summary>Catégories dont l'ordre compte (jets et lumières, publiés dans l'ordre du fichier).</summary>
     private static readonly string[] Ordered = ["emitters", "lights"];

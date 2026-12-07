@@ -262,6 +262,55 @@ def wind_sway(look, component, mesh, behavior):
     return posed
 
 
+# --- bord de piste : (maillage du modèle, identifiant, journal des manques) -> nombre de matériaux posés ---
+
+def trackside_dress(mesh, asset, missing, master_name, setup, only=None):
+    """Passe chaque emplacement du maillage (seul celui dont le nom contient only, s'il est donné) sur le maître en gardant sa texture et son facteur de couleur ; setup(instance) pose le reste."""
+    master = unreal.EditorAssetLibrary.load_asset(f"{rg.DOSSIER}/{master_name}")
+    if master is None:
+        missing.append(f"maitre:{master_name}")
+        return 0
+    posed = 0
+    for slot in mesh.get_editor_property("static_materials"):
+        if only is not None and only not in str(slot.material_slot_name):
+            continue
+        instance = slot.material_interface
+        if not isinstance(instance, unreal.MaterialInstanceConstant):
+            missing.append(f"instance:{asset}:{slot.material_slot_name}")
+            continue
+        texture = MEL.get_material_instance_texture_parameter_value(instance, "BaseColorTexture")
+        color = MEL.get_material_instance_vector_parameter_value(instance, "BaseColor")
+        ground.reparent(instance, master, True)
+        if texture is not None:
+            ground.set_texture(instance, "BaseColorTexture", texture)
+        ground.set_vector(instance, "BaseColor", [color.r, color.g, color.b, 1.0])
+        setup(instance)
+        MEL.update_material_instance(instance)
+        unreal.EditorAssetLibrary.save_loaded_asset(instance)
+        posed += 1
+    return posed
+
+
+def trackside_none(mesh, asset, missing):
+    return 0
+
+
+def trackside_person_sway(mesh, asset, missing):
+    """Balancement des personnages : M_RgPersonSway, décalage de position (World Position Offset) selon la formule du contrat."""
+    return trackside_dress(mesh, asset, missing, "M_RgPersonSway", lambda instance: None)
+
+
+def trackside_flag_wave(mesh, asset, missing):
+    """Drapeau du bord de piste : M_RgFlag (ondes de wind_sway) en repère d'instance (FlagLocal), sur le seul tissu du modèle."""
+    def setup(instance):
+        ground.set_scalar(instance, "FlagLocal", 1.0)
+        ground.set_scalar(instance, "UseAlpha", 0.0)
+    posed = trackside_dress(mesh, asset, missing, "M_RgFlag", setup, only=f"{asset}_flag")
+    if posed == 0:
+        missing.append(f"tissu:{asset}")
+    return posed
+
+
 # --- émetteurs : (acteur, tirage, entrée emitters, to_unreal) ---
 
 def emitter_water_jet(actor, draw, emitter, to_unreal):
@@ -329,6 +378,9 @@ HANDLERS = {
     ("ShadowMode", "Off"): shadows_off,
     ("NodeBehaviorKind", "KeepFullDetail"): keep_full_detail,
     ("NodeBehaviorKind", "WindSway"): wind_sway,
+    ("TracksideBehaviorKind", "None"): trackside_none,
+    ("TracksideBehaviorKind", "PersonSway"): trackside_person_sway,
+    ("TracksideBehaviorKind", "FlagWave"): trackside_flag_wave,
     ("WaterKind", "Sea"): water("Sea"),
     ("WaterKind", "Pool"): water("Pool"),
     ("WaterKind", "Fountain"): water("Fountain"),
