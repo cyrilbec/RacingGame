@@ -37,6 +37,17 @@ internal static class RenderSettingTable
         new(World, "Collision des grains et mottes", Levels("Aucune", "Simple", "Complète")),
         new(World, "Éclairage des poussières et débris", Levels("Coupé", "Actif")),
         new(World, "Fondu de proximité des particules", Levels("Coupé", "Actif")),
+        new(Light, "Débruitage DLSS des rayons", Levels("Coupé", "Actif")),
+        new(Light, "Éclairage des reflets", Levels("Cache de surface", "Reflets réels", "Éclairage réel complet")),
+        new(Light, "Rebonds des reflets", Format("{0}", 1, 2, 4)),
+        new(Light, "Reflets des vitrages", Levels("Coupés", "Actifs")),
+        new(Image, "Étalonnage", Levels("Neutre", "Diffusion", "Film")),
+        new(Image, "Effets d'objectif", Levels("Coupés", "Discrets", "Marqués")),
+        new(Image, "Halo lumineux", Levels("Standard", "Convolution")),
+        new(Image, "Profondeur de champ", Levels("Coupée", "Ralentis", "Ralentis et vue intérieure")),
+        new(Light, "Qualité du brouillard volumétrique", Levels("Bas", "Moyen", "Haut", "Ultra")),
+        new(Light, "Rayons de soleil", Levels("Coupés", "Actifs")),
+        new(World, "Air chaud des échappements", Levels("Coupé", "Actif")),
     ];
 
     /// <summary>Effets sans équivalent hors de Godot.</summary>
