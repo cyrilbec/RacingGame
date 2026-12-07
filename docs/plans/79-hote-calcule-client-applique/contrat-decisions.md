@@ -31,3 +31,14 @@ Lu par les prompts 01, 02, 04 à 10. « Publié » = écrit par un publieur sous
 | `Assembly/RenderQualitySettings.cs` | lit qualité, affichage, effets dans `SessionInfo` (lecture seule, comme Unreal) ; `--quality` et `--fx-off` restent des options du client | 04 |
 | `Controls/ControlsHost.cs:115` `SetMirror` | action de contrôle de l'hôte, commune aux deux moteurs | 05 |
 | Rejeu | choix dans le launcher (page « Partie ») → `SessionStart.ReplayPath` ; verdict par l'hôte à la création, erreur rendue par `SessionInfo` ou événement | 05 |
+
+## Dettes constatées au plan 78, hors présentation et menus
+
+Aucune entrée dans `src/contrat-utilitaires.txt` ni nouvelle exception : la dette disparaît avec son code.
+
+| Dette | Devenir | Lot |
+|---|---|---|
+| `RG1005` : `DashboardView.IsAvailable`, `DashboardView.TryGet` | méthodes retirées du contrat ; les clients lisent les champs bruts déjà publiés | 07 |
+| `RG1005` : `StageView.IsRunning`, `IsFinished`, `SimulationActive`, `Delta`, `Best` | propriétés calculées retirées ; ce qui est une règle (écart, meilleur temps) est publié par l'hôte en champ déclaré au prompt 02, le reste se lit sur la donnée brute | 09 |
+| `RG1005` : `StageInfo.OverlayReady` | champ rempli par l'hôte à la description de la spéciale | 09 |
+| `RG0001` : liaisons `fmod/fmod*.cs` compilées hors du projet | les quatre fichiers suivis passent par `git mv` dans `src/RacingGame.Audio.Fmod/Bindings/` (les DLL restent dans `fmod/`) ; `tools/fmod_bank_inspect/fmod_bank_inspect.csproj` suit | 10 |
