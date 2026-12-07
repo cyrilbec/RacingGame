@@ -9,7 +9,7 @@
 #  define RG_STATIC_ASSERT(cond, msg) _Static_assert(cond, msg)
 #endif
 
-#define RG_FRAME_VIEW_VERSION 14
+#define RG_FRAME_VIEW_VERSION 15
 
 #pragma pack(push, 4)
 
@@ -160,6 +160,8 @@ typedef struct rg_stage_view {
     int32_t checkpoint_count;
     int32_t state;
     uint8_t flags;
+    uint8_t has_delta;
+    uint8_t has_best;
 } rg_stage_view;
 
 typedef struct rg_damage_weights10 {
@@ -443,6 +445,18 @@ typedef struct rg_dash_wheels {
     rg_dash_wheel_view items[4];
 } rg_dash_wheels;
 
+typedef struct rg_dash_led_view {
+    float r;
+    float g;
+    float b;
+    float intensity;
+    uint8_t lit;
+} rg_dash_led_view;
+
+typedef struct rg_dash_leds {
+    rg_dash_led_view items[32];
+} rg_dash_leds;
+
 typedef struct rg_dashboard_screen_view {
     uint8_t page;
     uint8_t page_count;
@@ -450,6 +464,8 @@ typedef struct rg_dashboard_screen_view {
     float delta_seconds;
     uint8_t delta_present;
     rg_dash_wheels wheels;
+    rg_dash_leds lights;
+    uint8_t light_count;
 } rg_dashboard_screen_view;
 
 typedef struct rg_weather_fx_view {
@@ -530,6 +546,10 @@ typedef struct rg_keychain_view {
     float twist_rad;
     float squash;
     float length_meters;
+    rg_vec3 direction;
+    rg_vec3 axis_x;
+    float slackness;
+    float loop_distance_meters;
 } rg_keychain_view;
 
 typedef struct rg_opponent_extra_view {
@@ -554,6 +574,32 @@ typedef struct rg_scatter_view {
     int32_t marble_count;
     int32_t debris_count;
 } rg_scatter_view;
+
+typedef struct rg_window_net_view {
+    rg_vec3 center_offset_meters;
+    float ripple_meters;
+} rg_window_net_view;
+
+typedef struct rg_body_anchors_view {
+    rg_vec3 hood;
+    rg_vec3 rear;
+    uint8_t valid;
+} rg_body_anchors_view;
+
+typedef struct rg_wake_car {
+    rg_vec3 position;
+    float speed;
+    rg_vec3 direction;
+} rg_wake_car;
+
+typedef struct rg_wake_cars {
+    rg_wake_car items[8];
+} rg_wake_cars;
+
+typedef struct rg_wake_view {
+    int32_t count;
+    rg_wake_cars cars;
+} rg_wake_view;
 
 typedef struct rg_frame_view {
     uint32_t version;
@@ -596,6 +642,9 @@ typedef struct rg_frame_view {
     rg_keychain_view keychain;
     rg_opponent_extras opponent_extras;
     rg_scatter_view scatter;
+    rg_window_net_view window_net;
+    rg_body_anchors_view body_anchors;
+    rg_wake_view wake;
 } rg_frame_view;
 
 typedef struct rg_host_event {
@@ -719,6 +768,8 @@ RG_STATIC_ASSERT(offsetof(rg_stage_view, checkpoints_passed) == 28, "rg_stage_vi
 RG_STATIC_ASSERT(offsetof(rg_stage_view, checkpoint_count) == 32, "rg_stage_view.checkpoint_count");
 RG_STATIC_ASSERT(offsetof(rg_stage_view, state) == 36, "rg_stage_view.state");
 RG_STATIC_ASSERT(offsetof(rg_stage_view, flags) == 40, "rg_stage_view.flags");
+RG_STATIC_ASSERT(offsetof(rg_stage_view, has_delta) == 41, "rg_stage_view.has_delta");
+RG_STATIC_ASSERT(offsetof(rg_stage_view, has_best) == 42, "rg_stage_view.has_best");
 RG_STATIC_ASSERT(sizeof(rg_damage_weights10) == 40, "rg_damage_weights10");
 RG_STATIC_ASSERT(offsetof(rg_damage_weights10, items) == 0, "rg_damage_weights10.items");
 RG_STATIC_ASSERT(sizeof(rg_damage_view) == 100, "rg_damage_view");
@@ -926,13 +977,23 @@ RG_STATIC_ASSERT(offsetof(rg_dash_wheel_view, wear_present) == 64, "rg_dash_whee
 RG_STATIC_ASSERT(offsetof(rg_dash_wheel_view, flat_spot) == 65, "rg_dash_wheel_view.flat_spot");
 RG_STATIC_ASSERT(sizeof(rg_dash_wheels) == 272, "rg_dash_wheels");
 RG_STATIC_ASSERT(offsetof(rg_dash_wheels, items) == 0, "rg_dash_wheels.items");
-RG_STATIC_ASSERT(sizeof(rg_dashboard_screen_view) == 1180, "rg_dashboard_screen_view");
+RG_STATIC_ASSERT(sizeof(rg_dash_led_view) == 20, "rg_dash_led_view");
+RG_STATIC_ASSERT(offsetof(rg_dash_led_view, r) == 0, "rg_dash_led_view.r");
+RG_STATIC_ASSERT(offsetof(rg_dash_led_view, g) == 4, "rg_dash_led_view.g");
+RG_STATIC_ASSERT(offsetof(rg_dash_led_view, b) == 8, "rg_dash_led_view.b");
+RG_STATIC_ASSERT(offsetof(rg_dash_led_view, intensity) == 12, "rg_dash_led_view.intensity");
+RG_STATIC_ASSERT(offsetof(rg_dash_led_view, lit) == 16, "rg_dash_led_view.lit");
+RG_STATIC_ASSERT(sizeof(rg_dash_leds) == 640, "rg_dash_leds");
+RG_STATIC_ASSERT(offsetof(rg_dash_leds, items) == 0, "rg_dash_leds.items");
+RG_STATIC_ASSERT(sizeof(rg_dashboard_screen_view) == 1824, "rg_dashboard_screen_view");
 RG_STATIC_ASSERT(offsetof(rg_dashboard_screen_view, page) == 0, "rg_dashboard_screen_view.page");
 RG_STATIC_ASSERT(offsetof(rg_dashboard_screen_view, page_count) == 1, "rg_dashboard_screen_view.page_count");
 RG_STATIC_ASSERT(offsetof(rg_dashboard_screen_view, slots) == 4, "rg_dashboard_screen_view.slots");
 RG_STATIC_ASSERT(offsetof(rg_dashboard_screen_view, delta_seconds) == 900, "rg_dashboard_screen_view.delta_seconds");
 RG_STATIC_ASSERT(offsetof(rg_dashboard_screen_view, delta_present) == 904, "rg_dashboard_screen_view.delta_present");
 RG_STATIC_ASSERT(offsetof(rg_dashboard_screen_view, wheels) == 908, "rg_dashboard_screen_view.wheels");
+RG_STATIC_ASSERT(offsetof(rg_dashboard_screen_view, lights) == 1180, "rg_dashboard_screen_view.lights");
+RG_STATIC_ASSERT(offsetof(rg_dashboard_screen_view, light_count) == 1820, "rg_dashboard_screen_view.light_count");
 RG_STATIC_ASSERT(sizeof(rg_weather_fx_view) == 44, "rg_weather_fx_view");
 RG_STATIC_ASSERT(offsetof(rg_weather_fx_view, cloud_offset_meters) == 0, "rg_weather_fx_view.cloud_offset_meters");
 RG_STATIC_ASSERT(offsetof(rg_weather_fx_view, cloud_cover01) == 8, "rg_weather_fx_view.cloud_cover01");
@@ -983,12 +1044,16 @@ RG_STATIC_ASSERT(offsetof(rg_mirror_settings4, items) == 0, "rg_mirror_settings4
 RG_STATIC_ASSERT(sizeof(rg_view_settings_view) == 52, "rg_view_settings_view");
 RG_STATIC_ASSERT(offsetof(rg_view_settings_view, view_motion_percent) == 0, "rg_view_settings_view.view_motion_percent");
 RG_STATIC_ASSERT(offsetof(rg_view_settings_view, mirrors) == 4, "rg_view_settings_view.mirrors");
-RG_STATIC_ASSERT(sizeof(rg_keychain_view) == 36, "rg_keychain_view");
+RG_STATIC_ASSERT(sizeof(rg_keychain_view) == 68, "rg_keychain_view");
 RG_STATIC_ASSERT(offsetof(rg_keychain_view, position_meters) == 0, "rg_keychain_view.position_meters");
 RG_STATIC_ASSERT(offsetof(rg_keychain_view, velocity_mps) == 12, "rg_keychain_view.velocity_mps");
 RG_STATIC_ASSERT(offsetof(rg_keychain_view, twist_rad) == 24, "rg_keychain_view.twist_rad");
 RG_STATIC_ASSERT(offsetof(rg_keychain_view, squash) == 28, "rg_keychain_view.squash");
 RG_STATIC_ASSERT(offsetof(rg_keychain_view, length_meters) == 32, "rg_keychain_view.length_meters");
+RG_STATIC_ASSERT(offsetof(rg_keychain_view, direction) == 36, "rg_keychain_view.direction");
+RG_STATIC_ASSERT(offsetof(rg_keychain_view, axis_x) == 48, "rg_keychain_view.axis_x");
+RG_STATIC_ASSERT(offsetof(rg_keychain_view, slackness) == 60, "rg_keychain_view.slackness");
+RG_STATIC_ASSERT(offsetof(rg_keychain_view, loop_distance_meters) == 64, "rg_keychain_view.loop_distance_meters");
 RG_STATIC_ASSERT(sizeof(rg_opponent_extra_view) == 64, "rg_opponent_extra_view");
 RG_STATIC_ASSERT(offsetof(rg_opponent_extra_view, spray) == 0, "rg_opponent_extra_view.spray");
 RG_STATIC_ASSERT(offsetof(rg_opponent_extra_view, front) == 4, "rg_opponent_extra_view.front");
@@ -1006,7 +1071,23 @@ RG_STATIC_ASSERT(offsetof(rg_scatter_view, revision) == 0, "rg_scatter_view.revi
 RG_STATIC_ASSERT(offsetof(rg_scatter_view, chunk_count) == 4, "rg_scatter_view.chunk_count");
 RG_STATIC_ASSERT(offsetof(rg_scatter_view, marble_count) == 8, "rg_scatter_view.marble_count");
 RG_STATIC_ASSERT(offsetof(rg_scatter_view, debris_count) == 12, "rg_scatter_view.debris_count");
-RG_STATIC_ASSERT(sizeof(rg_frame_view) == 24464, "rg_frame_view");
+RG_STATIC_ASSERT(sizeof(rg_window_net_view) == 16, "rg_window_net_view");
+RG_STATIC_ASSERT(offsetof(rg_window_net_view, center_offset_meters) == 0, "rg_window_net_view.center_offset_meters");
+RG_STATIC_ASSERT(offsetof(rg_window_net_view, ripple_meters) == 12, "rg_window_net_view.ripple_meters");
+RG_STATIC_ASSERT(sizeof(rg_body_anchors_view) == 28, "rg_body_anchors_view");
+RG_STATIC_ASSERT(offsetof(rg_body_anchors_view, hood) == 0, "rg_body_anchors_view.hood");
+RG_STATIC_ASSERT(offsetof(rg_body_anchors_view, rear) == 12, "rg_body_anchors_view.rear");
+RG_STATIC_ASSERT(offsetof(rg_body_anchors_view, valid) == 24, "rg_body_anchors_view.valid");
+RG_STATIC_ASSERT(sizeof(rg_wake_car) == 28, "rg_wake_car");
+RG_STATIC_ASSERT(offsetof(rg_wake_car, position) == 0, "rg_wake_car.position");
+RG_STATIC_ASSERT(offsetof(rg_wake_car, speed) == 12, "rg_wake_car.speed");
+RG_STATIC_ASSERT(offsetof(rg_wake_car, direction) == 16, "rg_wake_car.direction");
+RG_STATIC_ASSERT(sizeof(rg_wake_cars) == 224, "rg_wake_cars");
+RG_STATIC_ASSERT(offsetof(rg_wake_cars, items) == 0, "rg_wake_cars.items");
+RG_STATIC_ASSERT(sizeof(rg_wake_view) == 228, "rg_wake_view");
+RG_STATIC_ASSERT(offsetof(rg_wake_view, count) == 0, "rg_wake_view.count");
+RG_STATIC_ASSERT(offsetof(rg_wake_view, cars) == 4, "rg_wake_view.cars");
+RG_STATIC_ASSERT(sizeof(rg_frame_view) == 25412, "rg_frame_view");
 RG_STATIC_ASSERT(offsetof(rg_frame_view, version) == 0, "rg_frame_view.version");
 RG_STATIC_ASSERT(offsetof(rg_frame_view, attempt_id) == 4, "rg_frame_view.attempt_id");
 RG_STATIC_ASSERT(offsetof(rg_frame_view, tick) == 8, "rg_frame_view.tick");
@@ -1040,13 +1121,16 @@ RG_STATIC_ASSERT(offsetof(rg_frame_view, gear_diagnostic) == 19640, "rg_frame_vi
 RG_STATIC_ASSERT(offsetof(rg_frame_view, surface) == 19768, "rg_frame_view.surface");
 RG_STATIC_ASSERT(offsetof(rg_frame_view, hud) == 19896, "rg_frame_view.hud");
 RG_STATIC_ASSERT(offsetof(rg_frame_view, dash_screen) == 20484, "rg_frame_view.dash_screen");
-RG_STATIC_ASSERT(offsetof(rg_frame_view, weather_fx) == 21664, "rg_frame_view.weather_fx");
-RG_STATIC_ASSERT(offsetof(rg_frame_view, effects) == 21708, "rg_frame_view.effects");
-RG_STATIC_ASSERT(offsetof(rg_frame_view, driver) == 22344, "rg_frame_view.driver");
-RG_STATIC_ASSERT(offsetof(rg_frame_view, view) == 22376, "rg_frame_view.view");
-RG_STATIC_ASSERT(offsetof(rg_frame_view, keychain) == 22428, "rg_frame_view.keychain");
-RG_STATIC_ASSERT(offsetof(rg_frame_view, opponent_extras) == 22464, "rg_frame_view.opponent_extras");
-RG_STATIC_ASSERT(offsetof(rg_frame_view, scatter) == 24448, "rg_frame_view.scatter");
+RG_STATIC_ASSERT(offsetof(rg_frame_view, weather_fx) == 22308, "rg_frame_view.weather_fx");
+RG_STATIC_ASSERT(offsetof(rg_frame_view, effects) == 22352, "rg_frame_view.effects");
+RG_STATIC_ASSERT(offsetof(rg_frame_view, driver) == 22988, "rg_frame_view.driver");
+RG_STATIC_ASSERT(offsetof(rg_frame_view, view) == 23020, "rg_frame_view.view");
+RG_STATIC_ASSERT(offsetof(rg_frame_view, keychain) == 23072, "rg_frame_view.keychain");
+RG_STATIC_ASSERT(offsetof(rg_frame_view, opponent_extras) == 23140, "rg_frame_view.opponent_extras");
+RG_STATIC_ASSERT(offsetof(rg_frame_view, scatter) == 25124, "rg_frame_view.scatter");
+RG_STATIC_ASSERT(offsetof(rg_frame_view, window_net) == 25140, "rg_frame_view.window_net");
+RG_STATIC_ASSERT(offsetof(rg_frame_view, body_anchors) == 25156, "rg_frame_view.body_anchors");
+RG_STATIC_ASSERT(offsetof(rg_frame_view, wake) == 25184, "rg_frame_view.wake");
 RG_STATIC_ASSERT(sizeof(rg_host_event) == 76, "rg_host_event");
 RG_STATIC_ASSERT(offsetof(rg_host_event, kind) == 0, "rg_host_event.kind");
 RG_STATIC_ASSERT(offsetof(rg_host_event, action) == 4, "rg_host_event.action");

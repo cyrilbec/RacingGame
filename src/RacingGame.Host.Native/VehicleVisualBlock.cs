@@ -62,6 +62,9 @@ internal unsafe struct RgVehicleVisualInfo
     // API v15 : description de scène du véhicule, mètres, repère du moteur (axes seuls) ; zéro si la description est absente.
     public fixed float DriverEyeM[3];
     public fixed float SteeringPivotM[3];
+    // API v19 : voyants et signaux du tableau de bord.
+    public int DashboardLightCount, DashboardSignalCount;
+    public byte** DashboardLightNodes, DashboardSignalNames;
 }
 
 /// <summary>
@@ -204,6 +207,10 @@ internal sealed unsafe class VehicleVisualBlock : IDisposable
             StaticSagM = d.StaticSagMeters,
             SuspensionTravelFrontM = d.SuspensionTravelFrontMeters,
             SuspensionTravelRearM = d.SuspensionTravelRearMeters,
+            DashboardLightCount = v.DashboardLightNodes.Count,
+            DashboardLightNodes = Strings(v.DashboardLightNodes),
+            DashboardSignalCount = v.DashboardSignals.Count,
+            DashboardSignalNames = Strings(v.DashboardSignals),
         };
         if (v.CabinLighting is { } cabin)
         {

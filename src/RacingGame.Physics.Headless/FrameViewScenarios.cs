@@ -37,12 +37,18 @@ internal static class FrameViewScenarios
         RequireSize<OpponentViews>(2356);
         RequireSize<VehicleSurfaceView>(128);
         RequireSize<HudView>(588);
-        RequireSize<DashboardScreenView>(1180);
+        RequireSize<DashboardScreenView>(1824);
         RequireSize<WeatherFxView>(44);
         RequireSize<EffectsView>(636);
-        RequireSize<FrameView>(24464);
+        RequireSize<FrameView>(25412);
         RequireSize<OpponentExtraView>(64);
         RequireSize<ScatterView>(16);
+        RequireSize<KeychainView>(68);
+        RequireSize<DashLedView>(20);
+        RequireSize<WindowNetView>(16);
+        RequireSize<BodyAnchorsView>(28);
+        RequireSize<WakeCar>(28);
+        RequireSize<WakeView>(228);
         Require(Enum.GetValues<DashboardSignalId>().Length == 29 && (int)HostSurfaceKind.Curb == 6, "énumérations DashboardSignalId (29) et HostSurfaceKind (7)");
         Require(!RuntimeHelpers.IsReferenceOrContainsReferences<FrameView>(), "FrameView ne doit contenir aucune référence managée");
         Require(!RuntimeHelpers.IsReferenceOrContainsReferences<SkidPointView>(), "SkidPointView ne doit contenir aucune référence managée");
@@ -52,7 +58,7 @@ internal static class FrameViewScenarios
         VerifyNoAllocation();
     }
 
-    private static VehicleFrame Frame(Vector3 position, Vector4? compression = null)
+    internal static VehicleFrame Frame(Vector3 position, Vector4? compression = null)
     {
         VehiclePresentation presentation = new(CompressionMeters: compression)
         {

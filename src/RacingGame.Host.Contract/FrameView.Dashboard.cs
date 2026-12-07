@@ -49,6 +49,10 @@ public struct StageView
     public int State;
     /// <summary>Bit 0 a un delta, bit 1 a un meilleur temps, bit 2 simulation active.</summary>
     public byte Flags;
+    /// <summary>0/1 : un écart au meilleur tour est publié dans <see cref="DeltaSeconds"/> (version 15).</summary>
+    public byte HasDelta;
+    /// <summary>0/1 : un meilleur temps est publié dans <see cref="BestSeconds"/> (version 15).</summary>
+    public byte HasBest;
 
     public readonly bool IsRunning => State == 1;
     public readonly bool IsFinished => State == 2;

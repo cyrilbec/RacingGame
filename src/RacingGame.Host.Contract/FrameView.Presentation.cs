@@ -142,6 +142,10 @@ public struct DashboardScreenView
     public float DeltaSeconds;
     public byte DeltaPresent;
     public DashWheels Wheels;
+    /// <summary>Voyants dans l'ordre de <c>VehicleVisualInfo.DashboardLightNodes</c> (version 15).</summary>
+    public DashLeds Lights;
+    /// <summary>Nombre de voyants écrits dans <see cref="Lights"/> ; 0 sans voyants.</summary>
+    public byte LightCount;
 }
 
 /// <summary>Météo de présentation (version 11).</summary>

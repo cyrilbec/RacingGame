@@ -77,6 +77,10 @@ public sealed class WindscreenBuffer : IWindscreenBuffer
     public ReadOnlySpan<WindscreenDropView> Drops => _drops.AsSpan(0, _count);
     /// <summary>Épaisseur du film (µm), <see cref="FilmCellsX"/> x <see cref="FilmCellsY"/>, première rangée en haut de la vitre.</summary>
     public ReadOnlySpan<float> FilmMicrometers => _film;
+    // Déclarées au plan 79 (contrat-champs.md), écrites par le lot 07.
+    public float SweptCoverage { get; private set; }
+    public float UnsweptCoverage { get; private set; }
+    public float FilmVolumeM3 { get; private set; }
 
     internal void Reset()
     {

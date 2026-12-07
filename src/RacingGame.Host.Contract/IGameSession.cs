@@ -70,6 +70,21 @@ public interface IGameSession : IDisposable
     WaterFixture? PublishWaterFixture();
     /// <summary>Essuie-glaces joués hors boucle (vérification) pour la géométrie relevée sur le modèle ; nul sans essuie-glaces.</summary>
     IWiperRehearsal? CreateWiperRehearsal(WiperGeometry geometry);
+    /// <summary>Pilote et filet stabilisés depuis le repos sous une force spécifique du modèle (m/s²), à 120 Hz, sans toucher à la partie.</summary>
+    [NativeExport("rg_host_settle_soft_parts")]
+    SoftPartsView SettleSoftParts(Vector3 force, float seconds);
+    /// <summary>Tableau de bord joué par l'hôte sur des signaux imposés ; tant qu'il est actif, <see cref="Tick"/> publie ce résultat dans <c>DashScreen</c>.</summary>
+    [NativeExport("rg_host_rehearse_dashboard")]
+    DashboardScreenView RehearseDashboard(in DashboardRehearsalCommand command);
+    /// <summary>Essuie-glaces (et eau du pare-brise s'il est décrit) joués par l'hôte, état gardé entre appels.</summary>
+    [NativeExport("rg_host_rehearse_wipers")]
+    WiperRehearsalView RehearseWipers(in WiperRehearsalCommand command);
+    /// <summary>Sommets bruts du pneu d'une roue (repère de la roue : axial vers la gauche, avant, bas ; m), mesurés par l'hôte.</summary>
+    [NativeExport("rg_host_set_tire_points")]
+    void SetTirePoints(int wheel, ReadOnlySpan<Vector3> pointsAfd, out TireGeometryView geometry);
+    /// <summary>Placements d'herbe d'un pavé, indice <c>j * côté + i</c> ; rend le nombre de points écrits. Chargement et streaming, sans allocation.</summary>
+    [NativeExport("rg_host_grass_chunk")]
+    int GrassChunk(int cellX, int cellZ, Span<GrassPointView> points);
 }
 
 /// <summary>Données variables d'une image, valables jusqu'au <see cref="IGameSession.Tick"/> suivant ; lecture seule, sans copie.</summary>
@@ -131,6 +146,15 @@ public interface IWindscreenBuffer
     /// <summary>Épaisseur du film (µm), première rangée en haut de la vitre.</summary>
     [NativeExport("rg_host_windscreen_water")]
     ReadOnlySpan<float> FilmMicrometers { get; }
+    /// <summary>Couverture d'eau moyenne des secteurs balayés (balais x secteurs), 0 à 1 ; 0 sans balai.</summary>
+    [NativeExport("rg_host_windscreen_water")]
+    float SweptCoverage { get; }
+    /// <summary>Couverture d'eau de la vitre hors balayage, 0 à 1.</summary>
+    [NativeExport("rg_host_windscreen_water")]
+    float UnsweptCoverage { get; }
+    /// <summary>Volume d'eau du film (m³).</summary>
+    [NativeExport("rg_host_windscreen_water")]
+    float FilmVolumeM3 { get; }
 }
 
 /// <summary>File des événements de l'hôte vers le client.</summary>

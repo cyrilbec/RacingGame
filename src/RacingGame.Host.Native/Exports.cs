@@ -10,7 +10,7 @@ namespace RacingGame.Host.Native;
 /// </summary>
 internal static unsafe partial class Exports
 {
-    internal const int ApiVersionValue = 18;
+    internal const int ApiVersionValue = 19;
 
     [UnmanagedCallersOnly(EntryPoint = "rg_api_version", CallConvs = [typeof(CallConvCdecl)])]
     internal static int ApiVersion() => ApiVersionValue;
@@ -460,7 +460,7 @@ internal static unsafe partial class Exports
     }
 
     [UnmanagedCallersOnly(EntryPoint = "rg_host_set_keychain_contacts", CallConvs = [typeof(CallConvCdecl)])]
-    internal static int SetKeychainContacts(nint handle, float* boxMin, float* boxMax, float* glassPoint, float* glassNormal)
+    internal static int SetKeychainContacts(nint handle, float* boxMin, float* boxMax, float* glassPoint, float* glassNormal, float loopToCenterMeters)
     {
         try
         {
@@ -470,10 +470,11 @@ internal static unsafe partial class Exports
             for (int i = 0; i < 3; i++)
                 if ((boxMin != null && !(float.IsFinite(boxMin[i]) && float.IsFinite(boxMax[i]))) || (glassPoint != null && !(float.IsFinite(glassPoint[i]) && float.IsFinite(glassNormal[i]))))
                     return ExportErrors.Fail(ExportErrors.Argument, "valeur non finie.");
+            if (!float.IsFinite(loopToCenterMeters)) return ExportErrors.Fail(ExportErrors.Argument, "boucle-centre non finie.");
             host.Host.Commands.SetKeychainContacts(new KeychainContactsCommand(
                 boxMin == null ? null : new Vector3(boxMin[0], boxMin[1], boxMin[2]), boxMax == null ? null : new Vector3(boxMax[0], boxMax[1], boxMax[2]),
                 glassPoint == null ? null : new Vector3(glassPoint[0], glassPoint[1], glassPoint[2]),
-                glassNormal == null ? null : new Vector3(glassNormal[0], glassNormal[1], glassNormal[2])));
+                glassNormal == null ? null : new Vector3(glassNormal[0], glassNormal[1], glassNormal[2]), loopToCenterMeters));
             return ExportErrors.Ok;
         }
         catch (Exception e)

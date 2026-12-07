@@ -637,7 +637,11 @@
     "film_cells_x",
     "film_cells_y",
     "drops",
-    "film_um"
+    "film_um",
+    "swept_coverage",
+    "unswept_coverage",
+    "film_volume_m3",
+    "reserved2"
    ],
    "controle": "fini",
    "partie": "pluie",
@@ -1261,6 +1265,74 @@
    "partie": "sec",
    "plan": null,
    "manque": null
+  },
+  {
+   "id": "vehicule.filet",
+   "famille": "vehicule",
+   "fonction": "déformer le filet de vitre",
+   "source": "frame",
+   "lectures": [
+    "window_net"
+   ],
+   "controle": "fini",
+   "partie": "sec",
+   "plan": null,
+   "manque": null
+  },
+  {
+   "id": "camera.ancres",
+   "famille": "camera",
+   "fonction": "poser les caméras du capot et de l'arrière",
+   "source": "frame",
+   "lectures": [
+    "body_anchors"
+   ],
+   "controle": "fini",
+   "partie": "sec",
+   "plan": null,
+   "manque": null
+  },
+  {
+   "id": "piste.sillage",
+   "famille": "piste",
+   "fonction": "souffler la végétation au passage des voitures",
+   "source": "frame",
+   "lectures": [
+    "wake"
+   ],
+   "controle": "fini",
+   "partie": "pluie",
+   "plan": null,
+   "manque": null
+  },
+  {
+   "id": "tableau.voyants",
+   "famille": "tableau",
+   "fonction": "trouver les voyants et les signaux du tableau de bord",
+   "source": "vehicle_visual",
+   "lectures": [
+    "dashboard_light_count",
+    "dashboard_light_nodes",
+    "dashboard_signal_count",
+    "dashboard_signal_names"
+   ],
+   "controle": "fini",
+   "partie": "sec",
+   "plan": null,
+   "manque": null
+  },
+  {
+   "id": "piste.herbe-paves",
+   "famille": "piste",
+   "fonction": "placer l'herbe d'un pavé sans tirage propre au client",
+   "source": "export",
+   "lectures": [
+    "rg_host_grass_chunk"
+   ],
+   "controle": "appel",
+   "partie": "sec",
+   "plan": null,
+   "manque": null
   }
  ],
  "ignores": [
@@ -1315,6 +1387,22 @@
   {
    "chemin": "export.rg_host_set_tire_geometry",
    "raison": "[modele] rayons du pneu mesurés sur le maillage propre au moteur"
+  },
+  {
+   "chemin": "export.rg_host_set_tire_points",
+   "raison": "[modele] sommets du pneu lus sur le maillage propre au moteur"
+  },
+  {
+   "chemin": "export.rg_host_settle_soft_parts",
+   "raison": "[diag] vérification du pilote et du filet hors partie"
+  },
+  {
+   "chemin": "export.rg_host_rehearse_dashboard",
+   "raison": "[diag] vérification des écrans de bord sur des signaux imposés"
+  },
+  {
+   "chemin": "export.rg_host_rehearse_wipers",
+   "raison": "[diag] vérification des essuie-glaces hors boucle"
   },
   {
    "chemin": "ffb_sample",

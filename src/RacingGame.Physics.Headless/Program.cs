@@ -382,7 +382,7 @@ Run("contrat d'hôte : interfaces implémentées (une seule implémentation seal
 Run("contrat d'hôte : aucune exception sans plan (ReadElsewhere et UnrealNotRead)", ContratHoteScenarios.VerifyNoException);
 Run("contrat d'hôte : composition (racine chargée par nom, même identité de type, session ouverte par IHostFactory)", ContratHoteCompositionScenarios.VerifyComposition);
 Run("contrat d'hôte : 0 octet par Tick (session de la fabrique, client factice sur le contrat seul)", ContratHoteCompositionScenarios.VerifyZeroAllocation);
-Run("contrat d'hôte : adaptateur natif (contrat seul, 34 exports, racine NativeAOT)", ContratHoteScenarios.VerifyNative);
+Run("contrat d'hôte : adaptateur natif (contrat seul, 39 exports, racine NativeAOT)", ContratHoteScenarios.VerifyNative);
 Run("contrat d'hôte : constantes de scène (copies du contrat égales aux valeurs du cœur)", ContratHoteScenarios.VerifyConstants);
 Run("frontière : launcher (aucun jeton interdit, Host seule référence)", FrontiereScenarios.VerifyLauncher);
 Run("frontière : client image seule (aucune lecture de touche hors ControlsHost, aucun réglage, FMOD ni catalogue)", FrontiereScenarios.VerifyImageOnly);
@@ -391,6 +391,9 @@ Run("frontière : champs consommés (chaque champ feuille de FrameView écrit pa
 Run("frontière : client Unreal sans règle (aucun jeton supprimé, aucun fichier de contenu lu par un script, JSON lu par les seuls fichiers admis ; Unreal, tools/unreal, tools/reference_client)", FrontiereUnrealScenarios.VerifyNoRule);
 Run("frontière : champs consommés (Unreal) (chaque champ feuille de FrameView lu par son chemin dans le code d'Unreal, table UnrealNotRead vide)", FrontiereUnrealScenarios.VerifyFields);
 Run("frontière : aucune exception transitoire (aucune valeur de table ne contient « transitoire », aucune table PendingPlan*)", FrontiereVueCommuneScenarios.VerifyNoTransient);
+Run("l'hôte calcule : équivalence (valeurs publiées = références du plan 79, session Base+ image 400 et commandes hors image)", FrontiereClientScenarios.VerifyHostComputed);
+Run("l'hôte calcule : Godot (aucune source ne cite un membre de IPresentationServices ni un service de menu)", HoteCalculeScenarios.VerifyGodot);
+Run("l'hôte calcule : Unreal sans port (pendule, pilote, filet, mesure de pneu, table de signaux, sillage, herbe)", HoteCalculeScenarios.VerifyUnreal);
 Run("frontière : champs lus par les deux clients (aucune exception de lecture lue par Unreal hors [hôte] et [contrat])", FrontiereVueCommuneScenarios.VerifyBothClients);
 Run("frontière : Godot lit les réglages de vue par la vue (aucun jeton de lecture hors vue dans les sources de Godot)", FrontiereVueCommuneScenarios.VerifyGodotSettings);
 Run("défaut de simulation : NaN injecté (boucle temps réel, retour de force nul en moins de 35 ms, Porsche 992)", () => SimulationFaultScenarios.InjectedNan(LoadSpecs(porscheConfigPath)));

@@ -133,7 +133,17 @@ internal static partial class FrontiereClientScenarios
     private static Played RunBase(string clientRoot, string userData)
     {
         SteppedHost pace = new();
-        HostOptions options = Options(clientRoot, userData, pace, new ScriptedDriver(Script())) with
+        long keyStamp = 0;
+        return Drive(ProbeScript.Base, BaseOptions(clientRoot, userData, pace), pace, Frames, BaseSetup, (GameHost host, int i, in FrameView _) =>
+        {
+            BaseStep(host, i, ref keyStamp);
+            return true;
+        });
+    }
+
+    // Options, préparation et commandes de la session de base, partagées avec « l'hôte calcule : équivalence » (contrat-champs.md, « Base+ »).
+    private static HostOptions BaseOptions(string clientRoot, string userData, SteppedHost pace) =>
+        Options(clientRoot, userData, pace, new ScriptedDriver(Script())) with
         {
             // Un adversaire qui roule et braque : la vue publie la pose, les roues et la surface des adversaires.
             Opponents = [VehicleId],
@@ -143,29 +153,29 @@ internal static partial class FrontiereClientScenarios
             WiperGeometryProvider = () => new WiperGeometry([new WiperBladeGeometry(Quaternion.Identity, new Vector3(.6f, 0f, .9f))], new Vector3(.6f, .3f, .9f)),
             HoodMountProvider = () => new Vector3(.6f, 0f, 1f),
         };
-        long keyStamp = 0;
-        return Drive(ProbeScript.Base, options, pace, Frames, host =>
-        {
-            // Réglages de rétroviseurs de l'utilisateur : visée personnalisée publiée par View.Mirrors.
-            host.Settings.SetMirror(HostMirror.Left, 4f, 2f); host.Settings.SetMirrorCustom(HostMirror.Left, true);
-            host.Settings.SetMirror(HostMirror.Right, -3f, 1.5f); host.Settings.SetMirrorCustom(HostMirror.Right, true);
-            host.Settings.SetMirror(HostMirror.Center, 2f, -1f); host.Settings.SetMirrorCustom(HostMirror.Center, true);
-            // Ce que le client envoie avant le départ : aspect sec de la scène, géométrie des pneus mesurée sur le modèle.
-            host.SetWeatherBase(new WeatherBaseCommand(1.5f, .8f, 1f, .5f, new Vector4(.3f, .4f, .5f, 1f), new Vector4(.6f, .6f, .7f, 1f)));
-            for (int wheel = 0; wheel < 4; wheel++) host.SetTireGeometry(wheel, .3475f, .22f, .15f);
-            // Volumes de contact de la peluche mesurés sur le modèle : une vitre juste sous elle, qu'elle écrase au repos (Keychain.Squash).
-            host.Commands.SetKeychainContacts(new KeychainContactsCommand(null, null, new Vector3(0f, -.1f, 0f), Vector3.UnitY));
-        }, (GameHost host, int i, in FrameView _) =>
-        {
-            // Échap deux fois : pause (Paused) puis reprise par le décompte de 3 s (Resuming), par l'entrée clavier de l'hôte ; la simulation s'arrête
-            // environ 200 images, d'où le reset plus tard et la session plus longue.
-            if (i == 100 || i == 120) host.NotifyKeyPress(HostKeys.Escape, ++keyStamp);
-            if (i == ResetFrame) host.Commands.Send(HostAction.ResetAttempt);
-            if (i == 20) { host.Commands.Send(HostAction.DashboardPageNext); host.Commands.Send(HostAction.ToggleInputHud); host.Commands.Send(HostAction.ToggleSuspensionHub); host.Commands.Send(HostAction.NextCameraView); }
-            if (i == 200) host.Commands.SetFreeCamera(new FreeCameraCommand(Op: FreeCameraOp.ToggleFree));
-            if (i == 300) host.Commands.SetFreeCamera(new FreeCameraCommand(Op: FreeCameraOp.SetMode, A: 1f));
-            return true;
-        });
+
+    private static void BaseSetup(GameHost host)
+    {
+        // Réglages de rétroviseurs de l'utilisateur : visée personnalisée publiée par View.Mirrors.
+        host.Settings.SetMirror(HostMirror.Left, 4f, 2f); host.Settings.SetMirrorCustom(HostMirror.Left, true);
+        host.Settings.SetMirror(HostMirror.Right, -3f, 1.5f); host.Settings.SetMirrorCustom(HostMirror.Right, true);
+        host.Settings.SetMirror(HostMirror.Center, 2f, -1f); host.Settings.SetMirrorCustom(HostMirror.Center, true);
+        // Ce que le client envoie avant le départ : aspect sec de la scène, géométrie des pneus mesurée sur le modèle.
+        host.SetWeatherBase(new WeatherBaseCommand(1.5f, .8f, 1f, .5f, new Vector4(.3f, .4f, .5f, 1f), new Vector4(.6f, .6f, .7f, 1f)));
+        for (int wheel = 0; wheel < 4; wheel++) host.SetTireGeometry(wheel, .3475f, .22f, .15f);
+        // Volumes de contact de la peluche mesurés sur le modèle : une vitre juste sous elle, qu'elle écrase au repos (Keychain.Squash).
+        host.Commands.SetKeychainContacts(new KeychainContactsCommand(null, null, new Vector3(0f, -.1f, 0f), Vector3.UnitY));
+    }
+
+    private static void BaseStep(GameHost host, int i, ref long keys)
+    {
+        // Échap deux fois : pause (Paused) puis reprise par le décompte de 3 s (Resuming), par l'entrée clavier de l'hôte ; la simulation s'arrête
+        // environ 200 images, d'où le reset plus tard et la session plus longue.
+        if (i == 100 || i == 120) host.NotifyKeyPress(HostKeys.Escape, ++keys);
+        if (i == ResetFrame) host.Commands.Send(HostAction.ResetAttempt);
+        if (i == 20) { host.Commands.Send(HostAction.DashboardPageNext); host.Commands.Send(HostAction.ToggleInputHud); host.Commands.Send(HostAction.ToggleSuspensionHub); host.Commands.Send(HostAction.NextCameraView); }
+        if (i == 200) host.Commands.SetFreeCamera(new FreeCameraCommand(Op: FreeCameraOp.ToggleFree));
+        if (i == 300) host.Commands.SetFreeCamera(new FreeCameraCommand(Op: FreeCameraOp.SetMode, A: 1f));
     }
 
     // ---- Rejeu : la base du script enregistrée, puis rejouée avec ses caméras, en attente d'accord, pausée, terminée --------------------

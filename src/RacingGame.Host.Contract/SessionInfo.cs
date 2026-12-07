@@ -158,6 +158,10 @@ public sealed record VehicleVisualInfo
     public DashboardDisplayInfo? LapTimerDisplay { get; init; }
     /// <summary>Caméra capot (<c>visual.hoodCamera</c>) ; absente : pose actuelle, sans vibration. Lu par Vehicle/VehicleView.</summary>
     public HoodCameraInfo? HoodCamera { get; init; }
+    /// <summary>Nœuds des voyants du tableau de bord (32 au plus), ordre de <c>DashboardScreenView.Lights</c> ; vide sans voyants.</summary>
+    public IReadOnlyList<string> DashboardLightNodes { get; init; } = [];
+    /// <summary>Noms des signaux du tableau de bord, indice = position dans <c>DashboardView.Values</c>.</summary>
+    public IReadOnlyList<string> DashboardSignals { get; init; } = [];
 }
 
 /// <summary>Caméra capot, valeurs résolues (<c>visual.hoodCamera</c>) ; copie des valeurs, jamais de type de Physics.</summary>

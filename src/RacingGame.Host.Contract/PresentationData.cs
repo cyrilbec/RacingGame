@@ -13,7 +13,11 @@ public sealed record RubberFixture(int StationCells, int LateralCells, float Hal
 
 /// <summary>Eau publiée par <see cref="GameHost.PublishWaterFixture"/> : ciel, intensité, profondeur hors piste, texture repliée, version, point le plus creux (station, décalage en m, octet R8).</summary>
 public sealed record WaterFixture(float CloudCover01, float Intensity, float OffRoadDepthMeters, int Width, int Height, byte[] Pixels, int Version,
-    float DeepestStationMeters, float DeepestOffsetMeters, byte DeepestR8);
+    float DeepestStationMeters, float DeepestOffsetMeters, byte DeepestR8)
+{
+    /// <summary>Aspect de la scène pour ce ciel, cette pluie et ce sol (base de <c>SetWeatherBase</c>).</summary>
+    public WeatherLookView Look { get; init; }
+}
 
 /// <summary>Un balai dans le repère de la vitre : pivot (m), direction du bras modélisé (angle 0) et sens des angles croissants (+1 ou -1).</summary>
 public readonly record struct WindscreenBladeFrame(Vector2 PivotGlassMeters, Vector2 ZeroDirectionGlass, float Sense);
@@ -32,6 +36,7 @@ public struct WindscreenDropView
 }
 
 /// <summary>Voiture retenue pour le souffle de la végétation (contrat-souffle.md) : repère du moteur.</summary>
+[StructLayout(LayoutKind.Sequential, Pack = 4)]
 public struct WakeCar
 {
     /// <summary>Position de la voiture.</summary>

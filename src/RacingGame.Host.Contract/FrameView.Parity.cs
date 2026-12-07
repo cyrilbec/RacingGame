@@ -44,6 +44,14 @@ public struct KeychainView
     public float TwistRad, Squash;
     /// <summary>Longueur de la ficelle (m), version 13 ; 0 sans peluche.</summary>
     public float LengthMeters;
+    /// <summary>Direction unitaire du pivot vers la peluche ; -Y si dégénérée (version 15).</summary>
+    public Vector3 Direction;
+    /// <summary>Axe X de la peluche : repère de torsion de <see cref="Direction"/> tourné de <see cref="TwistRad"/> autour d'elle (version 15).</summary>
+    public Vector3 AxisX;
+    /// <summary>Mou de la ficelle, 0 (tendue) à 1 (version 15).</summary>
+    public float Slackness;
+    /// <summary>Longueur de ficelle visible (m) : distance au pivot moins la boucle-centre reçue (version 15).</summary>
+    public float LoopDistanceMeters;
 }
 
 /// <summary>

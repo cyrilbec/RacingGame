@@ -42,9 +42,10 @@ public readonly record struct ViewerCommand(Vector3 Position, Vector3 Forward, V
 /// <summary>
 /// Volumes de contact de la peluche du rétroviseur, mesurés par le client sur les maillages du modèle (m, repère du modèle +X droite, +Y haut, +Z arrière, comme FrameView.Keychain) :
 /// boîte du rétroviseur central et plan de la vitre (point et normale sortante), relatifs au pivot de la ficelle. L'hôte en déduit l'écrasement
-/// publié dans <c>FrameView.Keychain</c>.
+/// publié dans <c>FrameView.Keychain</c>. <c>LoopToCenterMeters</c> : distance de la boucle au centre mesurée sur la peluche (m).
 /// </summary>
-public readonly record struct KeychainContactsCommand(Vector3? BoxMin, Vector3? BoxMax, Vector3? GlassPoint, Vector3? GlassNormal);
+public readonly record struct KeychainContactsCommand(Vector3? BoxMin, Vector3? BoxMax, Vector3? GlassPoint, Vector3? GlassNormal,
+    float LoopToCenterMeters = 0f);
 
 /// <summary>
 /// Jumelle de <c>CameraAnchors</c> (<c>Hood</c>, <c>Interior</c>, <c>Rear</c>) complétée par ce que le client lit sur le modèle : centres
