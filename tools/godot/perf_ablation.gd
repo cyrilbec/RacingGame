@@ -52,10 +52,13 @@ func run() -> void:
 		options["weather.water"] = "4"
 	else:
 		options["weather.preset"] = "Dry"
+	var start_ms := Time.get_ticks_msec()
 	var error := Verify.start(root, options)
 	if error != "":
 		fail(error)
 		return
+	await process_frame
+	var load_ms := Time.get_ticks_msec() - start_ms
 	for i in 120:
 		await process_frame
 	var game := current_scene
@@ -76,6 +79,8 @@ func run() -> void:
 
 	log_line("INFO  %s %s %s, fenêtre %s, écran %d Hz, synchro verticale %d, limite %d i/s" % [stage, state, quality, root.size,
 		roundi(DisplayServer.screen_get_refresh_rate()), DisplayServer.window_get_vsync_mode(), Engine.max_fps])
+	log_line("INFO  chargement %d ms, mémoire textures %d Mio, mémoire vidéo %d Mio" % [load_ms,
+		int(Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED)) >> 20, int(Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED)) >> 20])
 	if not await select_view(cam, 0):
 		fail("La vue de poursuite est indisponible.")
 		return
