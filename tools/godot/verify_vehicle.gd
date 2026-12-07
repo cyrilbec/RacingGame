@@ -51,7 +51,11 @@ static func describe_cockpit(controls: Node, vehicle: String) -> Dictionary:
 
 # Ecrit la requete de session du dossier utilisateur (`--write-session` de Physics.Headless, comme le launcher).
 # `vehicle` et `stage` : "-" garde la valeur courante. Rend "" si elle est ecrite, sinon le message de refus.
+# `replay_step_count` : nombre de pas du dernier rejeu ecrit (0 sans rejeu ou apres un refus).
+static var replay_step_count := 0
+
 static func write_session(vehicle: String, stage: String, options: Dictionary = {}, replay: String = "") -> String:
+	replay_step_count = 0
 	var client := ProjectSettings.globalize_path("res://")
 	var args := PackedStringArray(["run", "--project", client.path_join("../../RacingGame.Physics.Headless").simplify_path(),
 		"-c", "Release", "--no-build", "--", "--write-session", vehicle, stage, "--content", client])
@@ -71,6 +75,8 @@ static func write_session(vehicle: String, stage: String, options: Dictionary = 
 "):
 			if line.begins_with("Option refusée"):
 				push_warning(line.strip_edges())
+			elif line.begins_with("Pas du rejeu : "):
+				replay_step_count = line.get_slice(":", 1).strip_edges().to_int()
 		return ""
 	var message := "".join(PackedStringArray(output)).strip_edges()
 	return message if message != "" else "Requête de session refusée sans message."

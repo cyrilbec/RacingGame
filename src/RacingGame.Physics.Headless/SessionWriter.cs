@@ -8,6 +8,7 @@ namespace RacingGame.Physics.Headless;
 /// session (<see cref="RacingGame.Host.SessionRequest.FileName"/>) du dossier utilisateur Godot, comme le launcher, pour les scripts
 /// <c>tools/godot</c>. Les options passent par le catalogue (dans l'ordre donné) ; « - » garde la valeur courante. Un rejeu est vérifié
 /// avant l'écriture et apporte son véhicule et sa spéciale (code 1 et message sur un refus) ; une option refusée n'est que signalée.
+/// Pour un rejeu, une ligne « Pas du rejeu : N » donne le nombre de pas du fichier, que le contrat des clients ne publie pas.
 /// La dernière ligne de la sortie est le chemin du fichier écrit.
 /// </summary>
 internal static class SessionWriter
@@ -48,6 +49,7 @@ internal static class SessionWriter
         {
             if (!HostReplays.TryPrepare(content, replay, replay, out HostReplayPlayback? playback, out string error) || playback is null) return Fail(error);
             request = request with { ReplayPath = replay, VehicleId = playback.VehicleId, StageId = playback.StageId };
+            Console.WriteLine($"Pas du rejeu : {playback.StepCount}");
         }
 
         string path = Path.Combine(content.UserDataDirectory, SessionRequest.FileName);
