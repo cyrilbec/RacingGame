@@ -442,7 +442,9 @@ Run("frontière : équivalence scène de véhicule (œil du pilote, pivot du vol
 Run("frontière : Godot ne lit pas materials_look.json (jetons hors liste justifiée, chaque propriété de Roles et Values lue par Godot)", FrontiereMateriauxScenarios.VerifyGodotDoesNotRead);
 Run("frontière : rôles de la description (listes égales aux anciennes expressions de Godot ; imola_2024, sebring, road_atlanta, daytona, long_beach)", FrontiereMateriauxScenarios.VerifyRoles);
 Run("frontière : valeurs de la description (champs égaux aux valeurs de Godot ; imola_2024, sebring, road_atlanta, daytona, long_beach)", FrontiereMateriauxScenarios.VerifyValues);
-Run("frontière : Unreal lit la description de scène (clés de roles et values lues par tools/unreal/*.py ou déclarées [moteur])", FrontiereMateriauxScenarios.VerifyUnrealReads);
+Run("frontière : Unreal ne lit pas materials_look.json (tools/unreal/*.py)", FrontiereMateriauxScenarios.VerifyUnrealReads);
+Run("vocabulaire : équivalence (anciennes valeurs retrouvées dans StageLook ; imola_2024, sebring, road_atlanta, daytona, long_beach)", VocabulaireScenarios.VerifyEquivalence);
+Run("vocabulaire : deux clients (case Godot, HANDLERS Unreal, rg_vocab.py à jour)", VocabulaireScenarios.VerifyBothClients);
 Run("frontière : scène de véhicule : données de model.tscn pour Unreal (dimensions cibles, groupe de volant, transformations des nœuds ; valeurs en dur, chaque voiture)", FrontiereSceneVehiculeScenarios.Verify);
 Run("natif : télémétrie FFB (rg_host_copy_ffb_telemetry contre HostBuffers.FfbTelemetry)", NativeHostScenarios.VerifyFfbTelemetry);
 Run("natif : champs au sol (kinds 2 et 3 de rg_host_copy_road_texture contre HostBuffers)", NativeHostScenarios.VerifyGroundFields);
