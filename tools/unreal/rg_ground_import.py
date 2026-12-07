@@ -26,24 +26,6 @@ def nom_asset(name):
     return re.sub(r"[^A-Za-z0-9_\-]", "_", name)
 
 
-# Rôles et valeurs de la description (plan 74) que ce script n'applique pas : lus, consignés, déclarés « [moteur] » dans le scénario
-# « frontière : Unreal lit la description de scène » (UnrealNotRead). Clé : section et nom JSON ; valeur : raison.
-NON_APPLIQUES = {
-    ("roles", "water"): "eau de ville (shader UrbanWater de Godot) : pas de matériau d'eau Unreal",
-    ("roles", "flagNodes"): "drapeaux animés par le shader de Godot : pas d'animation de tissu Unreal",
-    ("values", "grass"): "style, teinte et luminance de l'herbe de Godot : le matériau d'herbe Unreal lit les couches glTF",
-    ("values", "fountainJets"): "jets de fontaine : particules de Godot",
-}
-
-
-def log_non_appliques(scene):
-    """Journal des clés publiées de roles et values que ce script n'applique pas (voir NON_APPLIQUES)."""
-    for (section, cle), raison in NON_APPLIQUES.items():
-        valeur = scene.get(section, {}).get(cle)
-        if valeur:
-            log(f"description {section}.{cle} lu, non applique [moteur] {raison}")
-
-
 def surcharges_multicouche(scene):
     """values.multilayer de la description : par matériau, les valeurs qui priment sur l'entrée multicouche de la description (même clés que l'entrée)."""
     surcharges = {}
@@ -240,7 +222,6 @@ def fill_imported(instance, material, doc, textures, stem, family, missing, name
 def reparent_stage_materials(stage, folder, glb, doc, root, scene):
     """folder : content/stages/<id> ; root : dossier d'assets du GLB importé (Materials/, Textures/) ; scene : description de la spéciale."""
     classes = classify(doc, folder, scene)
-    log_non_appliques(scene)
     textures = textures_importees(root)
     stem = os.path.splitext(os.path.basename(glb))[0]
     couches = CouchesTextures(stage, folder)

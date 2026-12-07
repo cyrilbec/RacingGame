@@ -8,6 +8,8 @@ Journal : RG_IMPORT applied <Enum>.<Valeur> <nombre> (matériaux, acteurs, maill
 import unreal
 
 import rg_ground_import as ground
+import rg_look_effects as effects
+import rg_materials as rg
 import rg_scene
 import rg_vocab
 import rg_wall_ground
@@ -20,6 +22,13 @@ SOIL_SPECULAR = 0.18   # SoilGround.gdshader : SPECULAR 0,3, même F0 en spécul
 ROAD_SPECULAR = 0.5    # RoadSurface.gdshader : SPECULAR 0,5
 
 FULL_DETAIL_CULL_CM = 20000.0   # Godot : maillages à détail complet dessinés jusqu'à 200 m
+
+# UrbanWater : (couleur profonde, claire (sRGB, comme Godot), longueur d'onde, pente, célérité, plages, rugosité, écume), par WaterKind.
+WATERS = {
+    "Sea": ((0.045, 0.16, 0.21), (0.10, 0.31, 0.33), 7.0, 0.16, 1.0, 45.0, 0.05, 0.0),
+    "Pool": ((0.05, 0.38, 0.50), (0.30, 0.72, 0.76), 1.2, 0.07, 0.5, 6.0, 0.03, 0.0),
+    "Fountain": ((0.07, 0.26, 0.31), (0.24, 0.50, 0.53), 0.9, 0.22, 1.4, 3.0, 0.06, 0.75),
+}
 
 # Godot : soleil d'énergie 1,4 ; Unreal : 100 000 lux (ARacingEnvironment). Une lampe Godot éclaire en d^-1,2 : même éclairement à 3 m.
 LUX_PER_ENERGY = 100000.0 / 1.4
@@ -185,6 +194,80 @@ def keep_full_detail(mesh):
     unreal.EditorStaticMeshLibrary.remove_lods(mesh)
 
 
+# --- eau : (instance) ---
+
+def linear(channel):
+    return channel / 12.92 if channel <= 0.04045 else ((channel + 0.055) / 1.055) ** 2.4
+
+
+def water(kind):
+    """Matériau opaque re-parenté sur M_RgWater (les autres sont journalisés « ignores »)."""
+    deep, shallow, length, slope, speed, patches, roughness, foam = WATERS[kind]
+    def apply(instance):
+        master = unreal.EditorAssetLibrary.load_asset(f"{rg.DOSSIER}/M_RgWater")
+        if master is None or instance.get_blend_mode() != unreal.BlendMode.BLEND_OPAQUE:
+            return False
+        ground.reparent(instance, master, False)
+        for parameter, color in (("DeepColor", deep), ("ShallowColor", shallow)):
+            ground.set_vector(instance, parameter, [linear(c) for c in color] + [1.0])
+        for parameter, value in (("WaveLength", length), ("WaveSlope", slope), ("WaveSpeed", speed), ("PatchSize", patches),
+                                 ("Roughness", roughness), ("Foam", foam)):
+            ground.set_scalar(instance, parameter, value)
+        return True
+    return apply
+
+
+# --- sol herbeux : (instance de sol ou de brins, valeur) -> True si le parent l'expose ---
+
+def ground_classic(instance, _):
+    return True
+
+
+def ground_varied(instance, _):
+    """Bande de bord de piste : champ publié par l'hôte pour ce seul style, déjà lu par le sol et les brins."""
+    return True
+
+
+def ground_tint(instance, value):
+    return first_scalar(instance, [("GroundTint", value)])
+
+
+def ground_max_luma(instance, value):
+    return first_scalar(instance, [("GroundMaxLuma", value)])
+
+
+def ground_backlight(instance, value):
+    return first_scalar(instance, [("GroundBacklight", value)])
+
+
+# --- vent : (StageLook, composant, maillage, entrée nodes) -> True si posé ---
+
+def wind_sway(look, component, mesh, behavior):
+    frame = look.flag_frames().get(mesh.get_name())
+    if frame is None:
+        look.missing.append(f"drapeau:{mesh.get_name()}")
+        return False
+    posed = False
+    for index, slot in enumerate(mesh.get_editor_property("static_materials")):
+        if slot.material_interface is None:
+            continue
+        source = look.gltf_assets.get(slot.material_interface.get_name(), {})
+        instance = effects.flag_instance(f"/Game/Imported/Stages/{look.stage}/Drapeaux", f"MI_{mesh.get_name()}_{index}",
+                                         source, look.doc, look.textures, look.stem, look.missing)
+        if instance is None:
+            continue
+        effects.set_flag_frame(instance, frame, behavior["amplitude"], behavior["frequency"], look.to_unreal)
+        component.set_material(index, instance)
+        posed = True
+    return posed
+
+
+# --- émetteurs : (acteur, tirage, entrée emitters, to_unreal) ---
+
+def emitter_water_jet(actor, draw, emitter, to_unreal):
+    return effects.water_jet(actor, draw, emitter, to_unreal)
+
+
 # --- lumières ---
 
 def point_light(actors, light, location):
@@ -245,6 +328,16 @@ HANDLERS = {
     ("ShadowMode", "TwoSided"): shadows_two_sided,
     ("ShadowMode", "Off"): shadows_off,
     ("NodeBehaviorKind", "KeepFullDetail"): keep_full_detail,
+    ("NodeBehaviorKind", "WindSway"): wind_sway,
+    ("WaterKind", "Sea"): water("Sea"),
+    ("WaterKind", "Pool"): water("Pool"),
+    ("WaterKind", "Fountain"): water("Fountain"),
+    ("GroundStyle", "Classic"): ground_classic,
+    ("GroundStyle", "Varied"): ground_varied,
+    ("GroundLook", "Tint"): ground_tint,
+    ("GroundLook", "MaxLuma"): ground_max_luma,
+    ("GroundLook", "Backlight"): ground_backlight,
+    ("EmitterKind", "WaterJet"): emitter_water_jet,
     ("LightKind", "Point"): point_light,
     ("VegetationLook", "AlphaCutoffFloor"): alpha_cutoff_floor,
     ("HostRenderQuality", "Low"): min_quality(0),
@@ -258,13 +351,16 @@ class StageLook:
     """Application du vocabulaire à une spéciale importée. root : dossier d'assets du GLB ; doc : GLB lu ;
     world_matrices et apply : transformations des nœuds glTF (import_content.py), pour l'altitude de chaussée des murs."""
 
-    def __init__(self, scene, root, doc, stem, glb, world_matrices, apply):
+    def __init__(self, scene, stage, root, doc, stem, glb, world_matrices, apply, to_unreal):
         if "look" not in scene or "materials" not in scene["look"]:
             raise RuntimeError("description de la piste sans vocabulaire (look) : DLL de l'hôte périmée (tools/native/publish-host.ps1)")
         self.look = scene["look"]
-        self.root, self.doc, self.stem = root, doc, stem
+        self.stage, self.root, self.doc, self.stem = stage, root, doc, stem
+        self.to_unreal = to_unreal
         self.glb, self.world_matrices, self.apply = glb, world_matrices, apply
         self.gltf = {m.get("name"): m for m in doc.get("materials", [])}
+        self.gltf_assets = {ground.nom_asset(m.get("name", "")): m for m in doc.get("materials", [])}
+        self.grass_names = scene["grassMaterials"]
         self.textures = ground.textures_importees(root)
         self.families = scene["families"]
         self.soils = set(scene["soilMaterials"]) | set(scene["roles"]["soilLook"])
@@ -278,9 +374,15 @@ class StageLook:
         self.shadows = {ground.nom_asset(name): entry["shadows"] for entry in self.look["materials"] if entry["shadows"]
                         for name in entry["match"]}
         self.full_detail = set()
+        self.sway = {}
+        self._flag_frames = None
         for behavior in self.look["nodes"]:
             if behavior["kind"] == "KeepFullDetail":
                 self.full_detail |= {ground.nom_asset(name) for name in behavior["nodes"]}
+            else:
+                self.sway.update({ground.nom_asset(name): behavior for name in behavior["nodes"]})
+        if self.sway:
+            self.count("NodeBehaviorKind", "WindSway", 0)
         for shadow in self.shadows.values():
             self.count("ShadowMode", shadow, 0)
         if self.full_detail:
@@ -380,6 +482,47 @@ class StageLook:
                     if HANDLERS[(enum, value)](instance, material, parameter):
                         self.count(enum, value)
                 self.save(instance)
+        self.water()
+
+    def water(self):
+        """En dernier : le re-parentage remplace tout, comme le shader d'eau de Godot."""
+        ignored = []
+        for entry in self.look["water"]:
+            key = ("WaterKind", entry["kind"])
+            self.count(*key, 0)
+            for name in entry["match"]:
+                instance = self.instance(name)
+                if instance is None:
+                    continue
+                if not HANDLERS[key](instance):
+                    ignored.append(f"{entry['kind']}:{name}")
+                    continue
+                self.count(*key)
+                self.save(instance)
+        if ignored:
+            log(f"description look.water ignores={','.join(ignored)}")
+
+    def ground(self, blades):
+        """Après grass.prepare (qui efface les paramètres des brins). blades : surfaces (nom, instance, coins, UV) de l'herbe ;
+        les sols visés sont les instances des matériaux d'herbe opaques."""
+        entry = self.look["ground"]
+        if not entry:
+            return
+        instances = [surface[1] for surface in blades]
+        for name in self.grass_names:
+            instance = self.instance(name)
+            if instance is not None and parent_name(instance) == "M_RgGroundSimple":
+                instances.append(instance)
+        wanted = [(("GroundStyle", entry["style"]), None)]
+        wanted += [(("GroundLook", field), entry[key]) for key, field in (("tint", "Tint"), ("maxLuma", "MaxLuma"), ("backlight", "Backlight"))
+                   if entry[key]]
+        for key, _ in wanted:
+            self.count(*key, 0)
+        for instance in instances:
+            for key, value in wanted:
+                if HANDLERS[key](instance, value):
+                    self.count(*key)
+            self.save(instance)
 
     def vegetation(self, models):
         """models : {clé : (maillage, extras, écart)} des arbres 3D importés."""
@@ -401,10 +544,26 @@ class StageLook:
     def slot_names(self, mesh):
         return [s.material_interface.get_name() for s in mesh.get_editor_property("static_materials") if s.material_interface is not None]
 
+    def flag_frames(self):
+        if self._flag_frames is None:
+            self._flag_frames = effects.flag_frames(self.glb, self.doc, set(self.sway), self.world_matrices, self.apply)
+        return self._flag_frames
+
     def finish_mesh(self, mesh):
-        """Détail complet demandé : renvoie True (le maillage quitte Nanite)."""
+        """Détail complet ou vent : renvoie True (le maillage quitte Nanite)."""
+        swaying = mesh.get_name() in self.sway
+        if swaying:
+            nanite = mesh.get_editor_property("nanite_settings")
+            nanite.set_editor_property("enabled", False)
+            mesh.set_editor_property("nanite_settings", nanite)
+            frame = self.flag_frames().get(mesh.get_name())
+            if frame is not None:   # bornes élargies : le tissu déplacé n'est pas coupé au bord de l'écran (0,4 m pour 1,5 m)
+                margin = 100.0 * 0.4 * frame[2] / 1.5
+                extension = unreal.Vector(margin, margin, margin)
+                mesh.set_editor_property("positive_bounds_extension", extension)
+                mesh.set_editor_property("negative_bounds_extension", extension)
         if not self.full_detail.intersection(self.slot_names(mesh)):
-            return False
+            return swaying
         HANDLERS[("NodeBehaviorKind", "KeepFullDetail")](mesh)
         self.count("NodeBehaviorKind", "KeepFullDetail")
         return True
@@ -418,11 +577,29 @@ class StageLook:
             self.count("ShadowMode", shadow)
         if self.full_detail.intersection(names):
             component.set_editor_property("ld_max_draw_distance", FULL_DETAIL_CULL_CM)
+        behavior = self.sway.get(mesh.get_name())
+        if behavior is not None and HANDLERS[("NodeBehaviorKind", behavior["kind"])](self, component, mesh, behavior):
+            self.count("NodeBehaviorKind", behavior["kind"])
 
-    def lights(self, actors, to_unreal):
+    def emitters(self, actors):
+        jets = self.look["emitters"]
+        if not jets:
+            return
+        for emitter in jets:
+            self.count("EmitterKind", emitter["kind"], 0)
+        actor = effects.fountain_actor(actors, self.missing)
+        if actor is None:
+            return
+        draw = effects.new_draw()
+        for emitter in jets:
+            HANDLERS[("EmitterKind", emitter["kind"])](actor, draw, emitter, self.to_unreal)
+            self.count("EmitterKind", emitter["kind"])
+        effects.mist(actor, draw, jets, self.to_unreal)
+
+    def lights(self, actors):
         for index, light in enumerate(self.look["lights"]):
             key = ("LightKind", light["kind"])
-            x, y, z = to_unreal(rg_scene.godot_position(light["position"]))
+            x, y, z = self.to_unreal(rg_scene.godot_position(light["position"]))
             actor = HANDLERS[key](actors, light, unreal.Vector(x, y, z - LIGHT_DROP_CM))
             if actor is not None:
                 actor.set_actor_label(f"RgLight{index}")

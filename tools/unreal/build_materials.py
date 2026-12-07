@@ -6,6 +6,7 @@ import unreal
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import rg_car_materials as car  # noqa: E402
+import rg_effects_materials as effects  # noqa: E402
 import rg_grass as grass  # noqa: E402
 import rg_ground_materials as ground  # noqa: E402
 import rg_layer_materials as layers  # noqa: E402
@@ -424,6 +425,7 @@ ok = (build_weather() and verify_weather() and build_wind() and verify_wind() an
       and ground.build_all()
       and grass.build_all()
       and particles.build_all()
+      and effects.build_all()
       and ribbons.build_all())
 if not ok:
     raise SystemExit(1)

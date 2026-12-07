@@ -140,7 +140,7 @@ def import_keychain(vehicle):
 
 
 def build_map(stage, objects, trees, herbe, look, side=None, hidden=frozenset()):
-    """look : vocabulaire de la description (rg_look_import.StageLook) : détail complet, ombres, lumières ;
+    """look : vocabulaire de la description (rg_look_import.StageLook) : détail complet, ombres, lumières, vent, jets d'eau ;
     trees : (description de la spéciale, modèles importés) d'une spéciale à arbres 3D, sinon None ; herbe : résultat de grass.prepare ;
     side : (description, modèles du bord de piste) ou None ; hidden : noms d'assets des nœuds du rôle hiddenNodes de la description (maillages en double), sans acteur."""
     name = "".join(p.capitalize() for p in stage.split("_")[:1])
@@ -187,7 +187,8 @@ def build_map(stage, objects, trees, herbe, look, side=None, hidden=frozenset())
             actor.static_mesh_component.set_static_mesh(mesh)
             look.finish_actor(actor.static_mesh_component, mesh)
             placed += 1
-    look.lights(actors, to_unreal)
+    look.lights(actors)
+    look.emitters(actors)
     report = None
     if trees:
         log(f"vegetation cartes_masquees={masked}")
@@ -761,8 +762,8 @@ def main():
     sols = ground.reparent_stage_materials(args.stage, os.path.join(CONTENT, "stages", args.stage), glb, load_gltf(glb),
                                            mesh_asset_folder(f"/Game/Imported/Stages/{args.stage}"), scene)
     # Après les sols (les surcharges priment sur les maîtres), avant la carte (Nanite).
-    look = look_import.StageLook(scene, mesh_asset_folder(f"/Game/Imported/Stages/{args.stage}"), load_gltf(glb),
-                                 os.path.splitext(os.path.basename(glb))[0], glb, world_matrices, apply)
+    look = look_import.StageLook(scene, args.stage, mesh_asset_folder(f"/Game/Imported/Stages/{args.stage}"), load_gltf(glb),
+                                 os.path.splitext(os.path.basename(glb))[0], glb, world_matrices, apply, to_unreal)
     look.materials()
     trees = None
     if scene["plants"] or scene["replacedMaterials"]:
@@ -771,6 +772,7 @@ def main():
         trees = (scene, models)
     herbe = grass.prepare(args.stage, os.path.join(CONTENT, "stages", args.stage), glb, load_gltf(glb),
                           mesh_asset_folder(f"/Game/Imported/Stages/{args.stage}"), world_matrices, apply, to_unreal, scene)
+    look.ground(herbe[0])
     models_side = trackside.import_models(args.stage, scene["trackside"], rg_scene.trackside_models(scene), CONTENT, object_pipelines(),
                                           import_with_pipeline) if scene["trackside"] else {}
     render = build_map(args.stage, objects, trees, herbe, look, (scene, models_side) if scene["trackside"] or scene["ribbons"] else None,

@@ -359,6 +359,44 @@ def field_texture(m, name, y):
     return node
 
 
+# grass.tint (GrassCommon.gdshaderinc, même bruit à quatre octaves que les brins) ; entrée world (plan Godot, m), colore col.
+# Le bord de piste (VW.z > 0) remplace cette variation, comme sous Godot.
+GROUND_TINT_HLSL = """struct FRgTint
+{
+    float Hash(float2 p)
+    {
+        float3 q = frac(p.xyx * 0.1031);
+        q += dot(q, q.yzx + 33.33);
+        return frac((q.x + q.y) * q.z);
+    }
+    float Noise(float2 p)
+    {
+        float2 i = floor(p);
+        float2 f = frac(p);
+        f = f * f * (3.0 - 2.0 * f);
+        return lerp(lerp(Hash(i), Hash(i + float2(1.0, 0.0)), f.x), lerp(Hash(i + float2(0.0, 1.0)), Hash(i + float2(1.0, 1.0)), f.x), f.y);
+    }
+    float Fbm(float2 p)
+    {
+        float s = 0.0;
+        float a = 0.5;
+        for (int k = 0; k < 4; k++)
+        {
+            s += a * Noise(p);
+            p = float2(0.8 * p.x - 0.6 * p.y, 0.6 * p.x + 0.8 * p.y) * 2.03 + 17.1;
+            a *= 0.5;
+        }
+        return s / 0.9375;
+    }
+} rgt;
+if (GroundTint > 0.0 && VW.z <= 0.0)
+{
+    float k = (rgt.Fbm(world * 0.0042 + 71.0) * 0.65 + rgt.Fbm(world * 0.013 + 13.0) * 0.35 - 0.5) * 2.0;
+    col *= 1.0 + GroundTint * k * float3(0.55, 0.3, -0.2);
+}
+"""
+
+
 def build_ground_simple(m):
     """Couleur, rugosité et normale du glTF, plus l'herbe écrasée (couchée, terre à nu) et les ornières des champs de l'hôte
     (GrassGround.gdshader et SoilGround.gdshader, sans leur relief procédural ni les bas-côtés). Fenêtres de taille 0 : sol inchangé."""
@@ -388,7 +426,7 @@ def build_ground_simple(m):
     fields = rg.custom(m, FIELD_NOISE_HLSL + """float2 world = float2(P.y, -P.x) * 0.01;
 """ + GRASS_DAMAGE_HLSL + """float crush = damage.x * (1.0 - bare);
 float3 col = C;
-""" + VERGE_DISTANCE_HLSL + VERGE_GROUND_HLSL + """col = lerp(col, col * float3(1.08, 1.0, 0.72), crush);
+""" + GROUND_TINT_HLSL + VERGE_DISTANCE_HLSL + VERGE_GROUND_HLSL + """col = lerp(col, col * float3(1.08, 1.0, 0.72), crush);
 col *= 1.0 - crush * 0.24;
 float grain = rgf.Noise(world * 35.0);
 float3 soil = float3(0.0646, 0.0409, 0.0225) * (0.65 + 0.7 * grain) * (0.82 + 0.36 * rgf.Noise(world * 110.0));
@@ -404,9 +442,16 @@ if (RW.z > 0.0)
 }
 float disturbed = saturate(-rut * 25.0);
 col = lerp(col, col * float3(0.736, 0.704, 0.678), disturbed);
+// grass.maxLuma : plafond doux de luminance du sol (GrassGround.gdshader) ; 0 : aucun.
+if (MaxLuma > 0.0)
+{
+    float lum = dot(col, float3(0.299, 0.587, 0.114));
+    col *= lerp(1.0, MaxLuma / max(lum, 1e-3), smoothstep(MaxLuma * 0.85, MaxLuma * 1.3, lum));
+}
 return float4(col, max(max(bare * 0.92, disturbed), vergeSoil * 0.8));""", FLOAT4,
                      [("C", soil, "Couleur"), ("P", position, ""), ("G", grass_tex, ""), ("GW", grass_window, ""), ("R", rut_tex, ""),
-                      ("RW", rut_window, ""), ("Wet", wetness, ""), ("V", verge_tex, ""), ("VW", verge_window, "")], x=-300, y=2000)
+                      ("RW", rut_window, ""), ("Wet", wetness, ""), ("V", verge_tex, ""), ("VW", verge_window, ""),
+                      ("GroundTint", scalar(m, "GroundTint", 0.0, 4000), ""), ("MaxLuma", scalar(m, "GroundMaxLuma", 0.0, 4100), "")], x=-300, y=2000)
     rgb = rg.add(m, unreal.MaterialExpressionComponentMask, -100, 2000)
     for canal, valeur in (("r", True), ("g", True), ("b", True), ("a", False)):
         rgb.set_editor_property(canal, valeur)
@@ -445,9 +490,16 @@ return float3(rz / (2.0 * er), -rx / (2.0 * er), 0.0);""", FLOAT3,
     rg.connect_property(normal, "", unreal.MaterialProperty.MP_NORMAL)
 
     humide = wet(m, rgb, scuffed, wetness, 0)
+    # grass.backlight : reflet éteint aux angles rasants (GrassGround.gdshader) ; 0 : rugosité et spéculaire inchangés.
+    backlight = scalar(m, "GroundBacklight", 0.0, 4200)
+    graze = rg.custom(m, "return pow(1.0 - saturate(dot(normalize(N), V)), 2.0) * K;", FLOAT1,
+                      [("N", rg.add(m, unreal.MaterialExpressionVertexNormalWS, -1700, 4300), ""),
+                       ("V", rg.add(m, unreal.MaterialExpressionCameraVectorWS, -1700, 4400), ""), ("K", backlight, "")], x=-300, y=4200)
+    veiled = rg.custom(m, "return lerp(R, 1.0, G);", FLOAT1, [("R", humide, "RugositeHumide"), ("G", graze, "")], x=-100, y=4200)
+    specular = rg.custom(m, "return S * (1.0 - G);", FLOAT1, [("S", scalar(m, "Specular", 0.5, 500), ""), ("G", graze, "")], x=-100, y=4400)
     rg.connect_property(humide, "CouleurHumide", unreal.MaterialProperty.MP_BASE_COLOR)
-    rg.connect_property(humide, "RugositeHumide", unreal.MaterialProperty.MP_ROUGHNESS)
-    rg.connect_property(scalar(m, "Specular", 0.5, 500), "", unreal.MaterialProperty.MP_SPECULAR)
+    rg.connect_property(veiled, "", unreal.MaterialProperty.MP_ROUGHNESS)
+    rg.connect_property(specular, "", unreal.MaterialProperty.MP_SPECULAR)
 
 
 def build_surface_layers(m):
@@ -633,7 +685,8 @@ MAITRES = (
                                           "SlabCells", "SlabTint", "MinQuality")),
     ("M_RgGroundSimple", build_ground_simple, ("BaseColorTexture", "NormalTexture", "BaseColor", "UvScaleOffset", "RoughnessFactor",
                                               "GroundGrassTex", "GroundGrassWindow", "GroundRutTex", "GroundRutWindow", "GroundVergeTex", "GroundVergeWindow",
-                                              "SoilTexture", "SoilDetail", "SoilTile", "SoilRelief", "SoilPebble", "SoilTintScale", "MinQuality")),
+                                              "SoilTexture", "SoilDetail", "SoilTile", "SoilRelief", "SoilPebble", "SoilTintScale", "MinQuality",
+                                              "GroundTint", "GroundMaxLuma", "GroundBacklight")),
     ("M_RgSurfaceLayers", build_surface_layers, ("BaseColorTexture", "NormalTexture", "MetallicRoughnessTexture", "BaseColor", "UvScaleOffset",
                                                 "RoughnessFactor", "MetallicFactor", "Specular", "StreakStrength", "WallAlbedoMax",
                                                 "WallJointSpacing", "WallTop", "WallWear", "WallGroundTex", "WallGroundRect",

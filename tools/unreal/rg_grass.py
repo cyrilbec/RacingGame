@@ -196,6 +196,12 @@ float luma = dot(base, float3(0.299, 0.587, 0.114));
 float3 soil = lerp(base, float3(1.45, 1.12, 0.55) * luma, dry * 0.55);
 soil = lerp(soil, base * float3(0.78, 1.04, 0.72), lush * 0.6);
 soil *= 0.83 + 0.34 * (rg.Noise(at * 3.1 + 5.0) * 0.6 + rg.Noise(at * 8.7) * 0.4);
+// grass.tint (GrassCommon.gdshaderinc) : plages de centaines de mètres ; sans effet sous le bord de piste, comme Godot.
+if (GroundTint > 0.0 && VW.z <= 0.0)
+{
+    float k = (rg.Fbm(at * 0.0042 + 71.0) * 0.65 + rg.Fbm(at * 0.013 + 13.0) * 0.35 - 0.5) * 2.0;
+    soil *= 1.0 + GroundTint * k * float3(0.55, 0.3, -0.2);
+}
 float3 tip = soil * (1.2 + 0.25 * Seed);
 tip = lerp(tip, float3(1.35, 1.15, 0.65) * min(dot(soil, float3(0.299, 0.587, 0.114)), 0.22), step(0.88, frac(Seed * 7.31 + UV.x * 3.17)));
 float3 col = lerp(soil * 0.85, tip, UV.y) * (0.9 + 0.2 * UV.x);
@@ -293,7 +299,8 @@ def build_blade(m):
                        ("T", maitres.vector4(m, "UvScaleOffset", (1, 1, 0, 0), 400), ""),
                        ("Tint", maitres.vector3(m, "Tint", (1, 1, 1, 1), 550), ""),
                        ("PlainColor", maitres.vector3(m, "PlainColor", (0.089, 0.133, 0.027, 1), 700), ""),
-                       ("G", damage_tex, ""), ("GW", damage_window, "")], x=-900, y=-900)
+                       ("G", damage_tex, ""), ("GW", damage_window, ""), ("VW", verge_window, ""),
+                       ("GroundTint", maitres.scalar(m, "GroundTint", 0.0, 3000), "")], x=-900, y=-900)
     interpolated = rg.add(m, unreal.MaterialExpressionVertexInterpolator, -600, -900)
     rg.connect(color, "", interpolated, "")
 
@@ -332,7 +339,7 @@ def build_all():
     m = rg.create_material(MATERIAU, unreal.MaterialDomain.MD_SURFACE, maitres.DOSSIER)
     m.set_editor_property("used_with_instanced_static_meshes", True)
     build_blade(m)
-    return rg.finish(m) and maitres.verify(MATERIAU, ("GroundTexture", "UvScaleOffset", "Tint", "Eye", "Radius", "FarDensity", "DamageTex", "DamageWindow", "VergeTex", "VergeWindow"))
+    return rg.finish(m) and maitres.verify(MATERIAU, ("GroundTexture", "UvScaleOffset", "Tint", "Eye", "Radius", "FarDensity", "DamageTex", "DamageWindow", "VergeTex", "VergeWindow", "GroundTint"))
 
 
 # --- Import ----------------------------------------------------------------------------------------------------------
