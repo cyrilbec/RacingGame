@@ -396,6 +396,130 @@ bool URacingHostSubsystem::SetTirePoints(int32 Wheel, TConstArrayView<rg_vec3> P
 	return true;
 }
 
+namespace
+{
+	/** Journalise un code de retour négatif de l'hôte ; vrai si l'appel a réussi. */
+	bool CheckHostCall(const FRacingHostApi& Api, const TCHAR* Name, int32 Rc)
+	{
+		if (Rc < 0) UE_LOG(LogRacingHost, Error, TEXT("%s a echoue (%d) : %s"), Name, Rc, *Api.GetLastError());
+		return Rc >= 0;
+	}
+}
+
+bool URacingHostSubsystem::SetSimulatedConnected(const FString& Fixture, bool bConnected) const
+{
+	if (!Host || !Api.SetSimulatedConnected) return false;
+	const FTCHARToUTF8 Name(*Fixture);
+	return CheckHostCall(Api, TEXT("rg_host_set_simulated_connected"), Api.SetSimulatedConnected(Host, Name.Get(), bConnected ? 1 : 0));
+}
+
+bool URacingHostSubsystem::SetSimulatedAxis(const FString& Fixture, int32 Code, float Value) const
+{
+	if (!Host || !Api.SetSimulatedAxis) return false;
+	const FTCHARToUTF8 Name(*Fixture);
+	return CheckHostCall(Api, TEXT("rg_host_set_simulated_axis"), Api.SetSimulatedAxis(Host, Name.Get(), Code, Value));
+}
+
+bool URacingHostSubsystem::SetSimulatedButton(const FString& Fixture, int32 Code, bool bDown) const
+{
+	if (!Host || !Api.SetSimulatedButton) return false;
+	const FTCHARToUTF8 Name(*Fixture);
+	return CheckHostCall(Api, TEXT("rg_host_set_simulated_button"), Api.SetSimulatedButton(Host, Name.Get(), Code, bDown ? 1 : 0));
+}
+
+FString URacingHostSubsystem::AdjustCockpit(const FString& Action) const
+{
+	if (!Host || !Api.AdjustCockpit) return TEXT("hote absent");
+	const FTCHARToUTF8 Name(*Action);
+	char Refusal[512] = {};
+	const int32 Rc = Api.AdjustCockpit(Host, Name.Get(), Refusal, sizeof Refusal);
+	if (!CheckHostCall(Api, TEXT("rg_host_adjust_cockpit"), Rc)) return FString::Printf(TEXT("erreur (%d) : %s"), Rc, *Api.GetLastError());
+	return FString(UTF8_TO_TCHAR(Refusal));
+}
+
+bool URacingHostSubsystem::AdjustSeat(const FString& Action) const
+{
+	if (!Host || !Api.AdjustSeat) return false;
+	const FTCHARToUTF8 Name(*Action);
+	return CheckHostCall(Api, TEXT("rg_host_adjust_seat"), Api.AdjustSeat(Host, Name.Get()));
+}
+
+FString URacingHostSubsystem::DuplicateProfile(const FString& Name) const
+{
+	if (!Host || !Api.DuplicateProfile) return TEXT("hote absent");
+	const FTCHARToUTF8 Utf8(*Name);
+	char Error[512] = {};
+	const int32 Rc = Api.DuplicateProfile(Host, Utf8.Get(), Error, sizeof Error);
+	if (!CheckHostCall(Api, TEXT("rg_host_duplicate_profile"), Rc)) return FString::Printf(TEXT("erreur (%d) : %s"), Rc, *Api.GetLastError());
+	return FString(UTF8_TO_TCHAR(Error));
+}
+
+bool URacingHostSubsystem::ForceTireShape(int32 Wheel, float Radial, float Lateral, float Longitudinal, float InclinationRad, rg_tire_shape_view& Out) const
+{
+	Out = {};
+	if (!Host || !Api.ForceTireShape) return false;
+	return CheckHostCall(Api, TEXT("rg_host_force_tire_shape"), Api.ForceTireShape(Host, Wheel, Radial, Lateral, Longitudinal, InclinationRad, &Out));
+}
+
+bool URacingHostSubsystem::SettleSoftParts(const FVector3f& Force, float Seconds, rg_soft_parts_view& Out) const
+{
+	Out = {};
+	if (!Host || !Api.SettleSoftParts) return false;
+	const float Specific[3] = {Force.X, Force.Y, Force.Z};
+	return CheckHostCall(Api, TEXT("rg_host_settle_soft_parts"), Api.SettleSoftParts(Host, Specific, Seconds, &Out));
+}
+
+bool URacingHostSubsystem::RehearseDashboard(const rg_dashboard_rehearsal& Command, rg_dashboard_screen_view& Out) const
+{
+	Out = {};
+	if (!Host || !Api.RehearseDashboard) return false;
+	return CheckHostCall(Api, TEXT("rg_host_rehearse_dashboard"), Api.RehearseDashboard(Host, &Command, &Out));
+}
+
+bool URacingHostSubsystem::RehearseWipers(const rg_wiper_rehearsal& Command, rg_wiper_rehearsal_view& Out) const
+{
+	Out = {};
+	if (!Host || !Api.RehearseWipers) return false;
+	return CheckHostCall(Api, TEXT("rg_host_rehearse_wipers"), Api.RehearseWipers(Host, &Command, &Out));
+}
+
+bool URacingHostSubsystem::PaintRubberFixture(rg_rubber_profile Profile, void* User, rg_rubber_fixture& Out) const
+{
+	Out = {};
+	if (!Host || !Api.PaintRubberFixture) return false;
+	const int32 Rc = Api.PaintRubberFixture(Host, Profile, User, &Out);
+	return CheckHostCall(Api, TEXT("rg_host_paint_rubber_fixture"), Rc) && Rc == 1;
+}
+
+bool URacingHostSubsystem::PublishWaterFixture(rg_water_fixture& Out) const
+{
+	Out = {};
+	if (!Host || !Api.PublishWaterFixture) return false;
+	const int32 Rc = Api.PublishWaterFixture(Host, &Out);
+	return CheckHostCall(Api, TEXT("rg_host_publish_water_fixture"), Rc) && Rc == 1;
+}
+
+bool URacingHostSubsystem::SetRainOverride(float Intensity01) const
+{
+	if (!Host || !Api.SetRainOverride) return false;
+	return CheckHostCall(Api, TEXT("rg_host_set_rain_override"), Api.SetRainOverride(Host, Intensity01));
+}
+
+bool URacingHostSubsystem::PresentFree(const float CarPosition[3], const float CarRotation[4], double DeltaSeconds, rg_camera_view& Out) const
+{
+	Out = {};
+	if (!Host || !Api.PresentFree) return false;
+	return CheckHostCall(Api, TEXT("rg_host_present_free"), Api.PresentFree(Host, CarPosition, CarRotation, DeltaSeconds, &Out));
+}
+
+bool URacingHostSubsystem::GroundHeight(const float Position[3], float& OutHeight) const
+{
+	OutHeight = 0.f;
+	if (!Host || !Api.GroundHeight) return false;
+	const int32 Rc = Api.GroundHeight(Host, Position, &OutHeight);
+	return CheckHostCall(Api, TEXT("rg_host_ground_height"), Rc);
+}
+
 bool URacingHostSubsystem::GrassChunk(int32 CellX, int32 CellZ, TArray<rg_grass_point_view>& Out) const
 {
 	if (!Host || !Api.GrassChunk) return false;

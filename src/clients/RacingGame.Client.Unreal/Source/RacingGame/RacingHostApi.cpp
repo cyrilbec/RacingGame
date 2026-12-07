@@ -83,6 +83,21 @@ bool FRacingHostApi::Load(const FString& DllPath)
 	Resolve(GrassChunk, "rg_host_grass_chunk");
 	Resolve(ParticleSpawns, "rg_host_particle_spawns");
 	Resolve(ParticleLooks, "rg_host_particle_looks");
+	Resolve(SetSimulatedConnected, "rg_host_set_simulated_connected");
+	Resolve(SetSimulatedAxis, "rg_host_set_simulated_axis");
+	Resolve(SetSimulatedButton, "rg_host_set_simulated_button");
+	Resolve(AdjustCockpit, "rg_host_adjust_cockpit");
+	Resolve(AdjustSeat, "rg_host_adjust_seat");
+	Resolve(DuplicateProfile, "rg_host_duplicate_profile");
+	Resolve(ForceTireShape, "rg_host_force_tire_shape");
+	Resolve(SettleSoftParts, "rg_host_settle_soft_parts");
+	Resolve(RehearseDashboard, "rg_host_rehearse_dashboard");
+	Resolve(RehearseWipers, "rg_host_rehearse_wipers");
+	Resolve(PaintRubberFixture, "rg_host_paint_rubber_fixture");
+	Resolve(PublishWaterFixture, "rg_host_publish_water_fixture");
+	Resolve(SetRainOverride, "rg_host_set_rain_override");
+	Resolve(PresentFree, "rg_host_present_free");
+	Resolve(GroundHeight, "rg_host_ground_height");
 	Resolve(SetKeychainContacts, "rg_host_set_keychain_contacts");
 	Resolve(ContentDescribeVehicle, "rg_content_describe_vehicle");
 	Resolve(ContentFree, "rg_content_free");
@@ -116,6 +131,9 @@ void FRacingHostApi::Unload()
 	SetWindscreen = nullptr; WindscreenWater = nullptr; SetBodyBounds = nullptr; ContentDescribeVehicle = nullptr; ContentFree = nullptr;
 		CopyFfbTelemetry = nullptr; SetTirePoints = nullptr; SetKeychainContacts = nullptr; GrassChunk = nullptr;
 	ParticleSpawns = nullptr; ParticleLooks = nullptr;
+	SetSimulatedConnected = nullptr; SetSimulatedAxis = nullptr; SetSimulatedButton = nullptr; AdjustCockpit = nullptr; AdjustSeat = nullptr;
+	DuplicateProfile = nullptr; ForceTireShape = nullptr; SettleSoftParts = nullptr; RehearseDashboard = nullptr; RehearseWipers = nullptr;
+	PaintRubberFixture = nullptr; PublishWaterFixture = nullptr; SetRainOverride = nullptr; PresentFree = nullptr; GroundHeight = nullptr;
 }
 
 bool FRacingHostApi::DescribeVehicle(const FString& ContentDir, const FString& VehicleId, FString& OutJson) const
