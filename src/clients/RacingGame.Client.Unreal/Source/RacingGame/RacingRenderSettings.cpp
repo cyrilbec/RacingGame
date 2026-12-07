@@ -2,6 +2,7 @@
 #include "RacingRenderSettings.h"
 #include "RacingRender.h"
 #include "RacingLookGrade.h"
+#include "RacingLookLight.h"
 #include "RacingEnvironment.h"
 #include "Components/PostProcessComponent.h"
 
@@ -63,6 +64,10 @@ namespace RacingRender
 			{ RG_HOST_RENDER_SETTING_PARTICLE_SOFT_FADE, TEXT("PARTICLE_SOFT_FADE") },
 			{ RG_HOST_RENDER_SETTING_COLOR_LUT, TEXT("COLOR_LUT") },
 			{ RG_HOST_RENDER_SETTING_EXHAUST_HAZE, TEXT("EXHAUST_HAZE") },
+			{ RG_HOST_RENDER_SETTING_UNREAL_RAY_RECONSTRUCTION, TEXT("UNREAL_RAY_RECONSTRUCTION") },
+			{ RG_HOST_RENDER_SETTING_UNREAL_REFLECTION_LIGHTING, TEXT("UNREAL_REFLECTION_LIGHTING") },
+			{ RG_HOST_RENDER_SETTING_UNREAL_REFLECTION_BOUNCES, TEXT("UNREAL_REFLECTION_BOUNCES") },
+			{ RG_HOST_RENDER_SETTING_UNREAL_TRANSLUCENT_REFLECTIONS, TEXT("UNREAL_TRANSLUCENT_REFLECTIONS") },
 		};
 		FString Journal;
 		for (const FApplied& Row : Applied)
@@ -70,7 +75,7 @@ namespace RacingRender
 			const int32 Id = Row.Id;
 			const int32 V = Setting(Id);
 			const float F = float(V);
-			if (Has(V) || Id == RG_HOST_RENDER_SETTING_COLOR_LUT)
+			if (Has(V) || Id == RG_HOST_RENDER_SETTING_COLOR_LUT || IsLightSetting(Id))
 			{
 				switch (Id)
 				{
@@ -93,6 +98,10 @@ namespace RacingRender
 				case RG_HOST_RENDER_SETTING_PARTICLE_SOFT_FADE: break;   // ParticleSoftFade() écrit dans MPC_RgWeather par ARacingEnvironment::Tick
 				case RG_HOST_RENDER_SETTING_EXHAUST_HAZE: break;   // lu à la construction de la voiture (URacingExhaustHaze::EffectiveSetting)
 				case RG_HOST_RENDER_SETTING_COLOR_LUT: if (Env && Env->Post) RacingLook::ApplyGrade(Env->Post->Settings, V); break;   // Auto : Diffusion
+				case RG_HOST_RENDER_SETTING_UNREAL_RAY_RECONSTRUCTION:
+				case RG_HOST_RENDER_SETTING_UNREAL_REFLECTION_LIGHTING:
+				case RG_HOST_RENDER_SETTING_UNREAL_REFLECTION_BOUNCES:
+				case RG_HOST_RENDER_SETTING_UNREAL_TRANSLUCENT_REFLECTIONS: ApplyLight(Id, V, Env); break;   // Auto : préréglage (LightPreset)
 				default: break;
 				}
 			}
