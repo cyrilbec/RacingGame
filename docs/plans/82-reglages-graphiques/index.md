@@ -31,13 +31,14 @@ Objectif : régler finement dans le launcher (page « Graphismes ») l'affichage
 - Prompt 04 : `RenderSettingsApply` (`Value`, `Percent`, `LandingResolution`, `SoftFade`) lit `Services.Render.RenderSetting` une fois ; `Auto` ne change rien ; `ParticleCollision` = 0 ne crée pas le champ de hauteur `SoilLanding`.
 - Prompt 04 : `ParticleSoftFade` et `ParticleCollision` sont lus à la création des émetteurs (pas de changement à chaud).
 - Prompt 06 : `EffectsPublisher.ConfigureDensity(%)` divise la masse par particule (pneus et gerbes) ; `ParticlePublisher.ConfigureSprayRange(m)` ; `ParticleLooks.Fill(span, capacité%, éclairage)`.
+- Prompt 03 : catalogue `render.set.*` (24 entrées) et groupes `render-image`, `render-light`, `render-world` ; page Graphismes = 4e page du launcher ; `OptionsScenarios.cs` modifié (attente de groupes et d'ids mise au contrat).
 - Prompt 06 : scénario `ParticuleScenarios.Reglages` (« rendu : particules réglées par l'hôte ») vert ; banc non lancé (à faire avant la fin).
 
 ## Prompts
 
 - [Prompt 01 — Contrat, magasin et API C des réglages fins](prompt-01.md) — Fait
 - [Prompt 02 — Garde-fou : catalogue par moteur et deux clients (en échec)](prompt-02.md) — Fait — dépend de 01
-- [Prompt 03 — Catalogue par moteur et page « Graphismes » du launcher](prompt-03.md) — À faire — dépend de 02
+- [Prompt 03 — Catalogue par moteur et page « Graphismes » du launcher](prompt-03.md) — Fait — dépend de 02
 - [Prompt 04 — Godot applique les réglages fins](prompt-04.md) — Fait — dépend de 02 — vague 1, parallélisable avec 05 — essai en jeu
 - [Prompt 05 — Unreal applique les réglages fins](prompt-05.md) — À faire — dépend de 02 — vague 1, parallélisable avec 04 — essai en jeu
 - [Prompt 06 — L'hôte applique les réglages de particules](prompt-06.md) — Fait — dépend de 02 — essai en jeu
