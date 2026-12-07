@@ -353,6 +353,7 @@ Run("options : lancement moteur (substitution des arguments)", OptionsScenarios.
 Run("options : moteur Unreal (FindUnrealEditor, arguments -session et -link)", OptionsScenarios.MoteurUnreal);
 Run("options : réglages du launcher ramenés au dépôt courant", OptionsScenarios.ReglagesLauncher);
 Run("options : partie lancée (EngineSession simulée)", OptionsScenarios.PartieLancee);
+Run("options : oiseaux (défaut, persistance, trois choix, requête)", OptionsScenarios.Oiseaux);
 Run("pause : arbitre (raisons Editing, Replay, User dans tous les ordres)", PauseScenarios.Arbitre);
 Run("pause : échap (Running et Paused, Maj+Échap, jamais aux liaisons)", PauseScenarios.Echap);
 Run("pause : reprise (décompte de 3 s en conduite, immédiate en rejeu)", PauseScenarios.Reprise);

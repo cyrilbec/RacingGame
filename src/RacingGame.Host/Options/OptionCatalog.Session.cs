@@ -108,5 +108,6 @@ public sealed partial class OptionCatalog
         RubberLevel = _settings.RubberLevel(Stage.Id),
         Opponents = [.. Enumerable.Repeat(OpponentVehicleId, _opponents)],
         Conditions = _settings.Conditions(Compound),
+        Birds = _settings.Wildlife.Birds,
     };
 }
