@@ -41,4 +41,22 @@ internal static class ParticleLooks
     ];
 
     public static ReadOnlySpan<ParticleLookView> All => Rows;
+
+    /// <summary>
+    /// Copie la table avec les réglages de l'hôte : <c>CapacityPerEmitter</c> × <paramref name="capacityPercent"/> / 100 (arrondi, au moins 1) ;
+    /// sans éclairage, <c>Lit</c> = 0 pour poussière, grain, nappe, motte, gazon et brin. Rend le nombre de lignes écrites.
+    /// </summary>
+    public static int Fill(Span<ParticleLookView> looks, int capacityPercent, bool lighting)
+    {
+        int count = Math.Min(looks.Length, Rows.Length);
+        for (int i = 0; i < count; i++)
+        {
+            ParticleLookView row = Rows[i];
+            row.CapacityPerEmitter = Math.Max(1, (int)MathF.Round(row.CapacityPerEmitter * capacityPercent / 100f));
+            if (!lighting && (ParticleKind)row.Kind is ParticleKind.Dust or ParticleKind.Grain or ParticleKind.Sheet or ParticleKind.Clod or ParticleKind.Turf or ParticleKind.Shred)
+                row.Lit = 0;
+            looks[i] = row;
+        }
+        return count;
+    }
 }

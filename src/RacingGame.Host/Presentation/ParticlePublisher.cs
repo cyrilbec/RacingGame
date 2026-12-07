@@ -15,7 +15,10 @@ internal sealed class ParticlePublisher
     private static readonly ParticleKind[] TyreKinds =
         [ParticleKind.Smoke, ParticleKind.Steam, ParticleKind.Dust, ParticleKind.Grain, ParticleKind.Sheet, ParticleKind.Clod, ParticleKind.Turf, ParticleKind.Shred];
 
-    private const float SprayRangeMeters = 80f;
+    private float _sprayRangeMeters = 80f;
+
+    /// <summary>Rayon autour de la caméra au-delà duquel une voiture ne projette plus de gerbe (réglage <c>SprayRange</c>).</summary>
+    public void ConfigureSprayRange(float meters) => _sprayRangeMeters = meters;
     private readonly Vector3[] _wheelOffset = new Vector3[FrameView.MaxSprayCars * 4];
     private readonly bool[] _hasOffsets = new bool[FrameView.MaxSprayCars];
     private readonly float[] _frontRadius = new float[FrameView.MaxSprayCars], _rearRadius = new float[FrameView.MaxSprayCars];
@@ -94,7 +97,7 @@ internal sealed class ParticlePublisher
         {
             ref readonly EngineTransform bodyPose = ref (c == 0 ? ref view.Body : ref view.Opponents[c - 1].Body);
             Vector3 centre = coordinates.ToIsoPosition(bodyPose.Position);
-            if (!(Vector3.DistanceSquared(centre, camera) <= SprayRangeMeters * SprayRangeMeters)) continue;
+            if (!(Vector3.DistanceSquared(centre, camera) <= _sprayRangeMeters * _sprayRangeMeters)) continue;
             Quaternion rotation = bodyPose.Rotation.LengthSquared() >= 1e-12f ? coordinates.ToIsoRotation(bodyPose.Rotation) : Quaternion.Identity;
             Vector3 forward = Vector3.Transform(Vector3.UnitX, rotation), up = Vector3.Transform(Vector3.UnitZ, rotation);
             Vector3 right = -Vector3.Transform(Vector3.UnitY, rotation);

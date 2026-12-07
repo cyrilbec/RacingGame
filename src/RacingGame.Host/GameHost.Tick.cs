@@ -42,6 +42,8 @@ public sealed partial class GameHost
     private readonly WeatherFxPublisher _weatherFxPublisher = new();
     private readonly EffectsPublisher _effectsPublisher = new();
     private readonly ParticlePublisher _particlePublisher = new();
+    private int _emitterCapacityPercent = 100;
+    private bool _particleLighting = true;
     private readonly VergePublisher _vergePublisher = new();
     private readonly ScatterPublisher _scatterPublisher;
     private readonly CameraDirector _cameraDirector = new();

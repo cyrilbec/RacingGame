@@ -50,6 +50,7 @@ internal static class ParticuleScenarios
         public readonly EngineCoordinates Coordinates = new(axes);
         public readonly FrameView[] View = new FrameView[1];
         private readonly EffectsPublisher _effects = new();
+        public EffectsPublisher Effects => _effects;
         private readonly Vector3[] _velocity = velocityIso ?? VelocityIso;
 
         public EffectsView Step(Func<int, TireEmissionView> counters)
@@ -82,7 +83,7 @@ internal static class ParticuleScenarios
     }
 
     /// <summary>Compteurs cumulés : sable (grains, nappes, fumée, vapeur, poussière), bitume (fumée), herbe et gravier (débris).</summary>
-    private static TireEmissionView Counters(int wheel, int step) => wheel switch
+    private static TireEmissionView Counters(int wheel, double step) => wheel switch
     {
         0 => new TireEmissionView { RubberSmokeKg = 0.0046 * step, SteamKg = 0.0105 * step, SoilDustKg = 0.0105 * step, SoilDebrisKg = 0.12 * step },
         1 => new TireEmissionView { RubberSmokeKg = 0.0046 * step },
@@ -456,6 +457,82 @@ internal static class ParticuleScenarios
             long before = GC.GetAllocatedBytesForCurrentThread();
             for (int i = 0; i < 100; i++) publisher.Publish(in rig.View[0], rig.Coordinates, buffers);
             c.Equal(GC.GetAllocatedBytesForCurrentThread() - before, 0, "octets alloués sur 100 publications");
+        }
+        c.Done();
+    }
+
+    // ------------------------------------------------------------------ réglages (plan 82, prompt 06)
+
+    private static int PublishedOver(int densityPercent, int frames)
+    {
+        Rig rig = new(EngineAxes.Godot, 0.6f);
+        rig.Effects.ConfigureDensity(densityPercent);
+        rig.Step(_ => default);
+        ParticlePublisher publisher = new();
+        HostBuffers buffers = NewBuffers();
+        int total = 0;
+        for (int step = 1; step <= frames; step++)
+        {
+            rig.Step(w => Counters(w, 0.5 * step));   // moitié du débit : plafonds par image non atteints à 150 %
+            publisher.Publish(in rig.View[0], rig.Coordinates, buffers);
+            total += buffers.ParticleSpawns.Length;
+            if (buffers.ParticleSpawnsDropped != 0) total = -1_000_000;
+        }
+        return total;
+    }
+
+    public static void Reglages()
+    {
+        Checks c = new("réglages");
+        c.Case("densité");
+        int low = PublishedOver(25, 12), high = PublishedOver(150, 12);
+        c.True(low > 0 && high > 0, "aucune particule (montage ou plafond atteint)");
+        if (low > 0) c.Between((double)high / low, 6 * 0.85, 6 * 1.15, "rapport 150 % / 25 %");
+        c.Case("Auto en Haut");
+        {
+            int[] expected = [100, 80, 100, 1];
+            HostRenderSetting[] settings = [HostRenderSetting.ParticleDensity, HostRenderSetting.SprayRange, HostRenderSetting.EmitterCapacity, HostRenderSetting.ParticleLighting];
+            for (int i = 0; i < settings.Length; i++)
+                c.Equal(RenderSettingTable.Effective(settings[i], HostRenderQuality.High, HostRenderSettingValues.Auto), expected[i], $"{settings[i]} effectif");
+            c.Equal(PublishedOver(100, 6), PublishedOver(100, 6), "déterminisme");
+            Rig a = new(EngineAxes.Godot, 0.6f), b = new(EngineAxes.Godot, 0.6f);
+            b.Effects.ConfigureDensity(100);
+            a.Prepare(); b.Prepare();
+            HostBuffers ba = NewBuffers(), bb = NewBuffers();
+            ParticlePublisher pa = new(), pb = new();
+            pb.ConfigureSprayRange(80);
+            pa.Publish(in a.View[0], a.Coordinates, ba);
+            pb.Publish(in b.View[0], b.Coordinates, bb);
+            c.True(ba.ParticleSpawns.Length > 0 && MemoryMarshal.AsBytes(ba.ParticleSpawns).SequenceEqual(MemoryMarshal.AsBytes(bb.ParticleSpawns)), "publication à valeurs par défaut différente");
+            ParticleLookView[] def = new ParticleLookView[ParticleKinds.Count];
+            ParticleLooks.Fill(def, 100, true);
+            c.True(MemoryMarshal.AsBytes(ParticleLooks.All).SequenceEqual(MemoryMarshal.AsBytes(def.AsSpan())), "table d'apparences à 100 % / éclairée différente de la table de base");
+        }
+        c.Case("portée des gerbes");
+        foreach ((float range, bool near, bool far) in new[] { (40f, true, false), (80f, true, true) })
+        {
+            FrameView[] views = SprayFrame(EngineAxes.Godot, out EngineCoordinates co, 60f);
+            HostBuffers buffers = NewBuffers();
+            ParticlePublisher publisher = new();
+            ConfigureSpray(publisher);
+            publisher.ConfigureSprayRange(range);
+            publisher.Publish(in views[0], co, buffers);
+            ParticleSpawnView[] all = Snapshot(buffers);
+            c.True(all.Any(p => p.Car == 0) == near, $"portée {range} : gerbes de la voiture proche");
+            c.True(all.Any(p => p.Car == 1) == far, $"portée {range} : gerbes de la voiture à 60 m");
+        }
+        c.Case("capacité et éclairage");
+        {
+            ParticleLookView[] basis = new ParticleLookView[ParticleKinds.Count], doubled = new ParticleLookView[ParticleKinds.Count], dark = new ParticleLookView[ParticleKinds.Count];
+            ParticleLooks.Fill(basis, 100, true);
+            ParticleLooks.Fill(doubled, 200, true);
+            ParticleLooks.Fill(dark, 100, false);
+            for (int i = 0; i < basis.Length; i++)
+            {
+                c.Equal(doubled[i].CapacityPerEmitter, 2 * basis[i].CapacityPerEmitter, $"genre {i} capacité doublée");
+                bool six = (ParticleKind)i is ParticleKind.Dust or ParticleKind.Grain or ParticleKind.Sheet or ParticleKind.Clod or ParticleKind.Turf or ParticleKind.Shred;
+                c.Equal(dark[i].Lit, six ? 0 : basis[i].Lit, $"genre {i} éclairage coupé");
+            }
         }
         c.Done();
     }
