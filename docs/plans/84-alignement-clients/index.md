@@ -32,6 +32,7 @@ Objectif : Godot et Unreal utilisent exactement les mêmes fonctions de l'hôte,
 - Prompt 02 : `CsClientReader.DataEquivalents` rempli ; dérogations hors liste : Unreal `rg_content_describe_stage` → prompt 08 ; Godot `ReplayCameras` → prompt 07.
 - Prompt 03 : `WeatherLookView` en facteurs (vue 16) et `FrameView.TelemetryPanelVisible` ; exports `rg_host_set_weather_base` et `rg_host_set_telemetry_visible` supprimés (56 exports) ; constantes `CloudAmbient*`, `CloudFog*`, `CloudSkyAffect` (`RG_CLOUD_*`).
 - Prompt 03 : table `FrontiereConstantesScenarios.UnrealDerogation` (7 entrées, « plan 84, prompt 04 ») à vider au prompt 04 ; Godot lit la télémétrie dans la vue (`FfbTelemetryHud.ShowPanel`). Banc non lancé : obligatoire après modification de `RacingGame.Host`.
+- Prompt 04 : Unreal applique `weather.look` en facteurs à la base sèche relevée au démarrage (`RG_CLOUD_*`) ; panneau de télémétrie piloté par `telemetry_panel_visible` ; `rg_host_set_viewer` appelé avant chaque tick ; relevé des champs dans `RacingHud` (`DrawViewReadout`) ; `UnrealDerogation` vide ; `NotRead["Unreal"]` vide. Build Unreal non confirmé, essai en jeu requis (ciel couvert, panneau de télémétrie, écouteur audio).
 - Prompt 05 : `RacingHostSubsystem::SetFreeCameraOp`, `IsFreeCameraDragging`, `SendReplayCommand` enveloppent `rg_host_set_free_camera`, `rg_host_free_camera_dragging`, `rg_host_replay_command` ; `ARacingCarPawn::PresentFreeCamera` lit `camera.free_*` et capture la souris ; `ARacingHud::Replay*` envoie les commandes de rejeu. Essai en jeu requis (bascule, vol, zoom, regard, sortie, commandes du rejeu).
 - Prompt 05 : build Unreal sérialisé entre worktrees (« Build.bat is already running ») : compter ~17 min.
 - Fusion 05 : `telemetrie.panneau-visible` ajouté à `besoins.json` (plan 84) pour classer `frame.telemetry_panel_visible` ; l'entrée reste en attente jusqu'au prompt 04.
@@ -43,7 +44,7 @@ Objectif : Godot et Unreal utilisent exactement les mêmes fonctions de l'hôte,
 - [Prompt 01 — Registre des clients et preuve de lecture sans relevé](prompt-01.md) — Fait
 - [Prompt 02 — Scénario « couverture du contrat »](prompt-02.md) — Fait — dépend de 01
 - [Prompt 03 — Météo en facteurs et télémétrie tenue par l'hôte](prompt-03.md) — Fait — dépend de 02
-- [Prompt 04 — Unreal : météo, télémétrie, écoute audio, relevé à l'écran](prompt-04.md) — À faire — dépend de 03 — essai en jeu
+- [Prompt 04 — Unreal : météo, télémétrie, écoute audio, relevé à l'écran](prompt-04.md) — Fait — dépend de 03 — essai en jeu
 - [Prompt 05 — Unreal : caméra libre](prompt-05.md) — Fait — dépend de 02 — essai en jeu
 - [Prompt 06 — Personnages et drapeaux : règle dans le cœur](prompt-06.md) — Fait — dépend de 01 — essai en jeu
 - [Prompt 07 — Godot : rendu d'un rejeu en images](prompt-07.md) — Fait — dépend de 02
