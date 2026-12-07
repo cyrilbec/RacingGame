@@ -27,7 +27,12 @@ public sealed partial class GameHost
     /// spéciale). L'échelle suit le style d'herbe de la spéciale. Aucune allocation.
     /// </summary>
     /// <summary>Apparences des genres de particules (plan 81) ; 0 tant que le catalogue n'est pas branché (prompt 03).</summary>
-    public int ParticleLooks(Span<ParticleLookView> looks) => 0;
+    public int ParticleLooks(Span<ParticleLookView> looks)
+    {
+        int count = Math.Min(looks.Length, ParticleKinds.Count);
+        global::RacingGame.Host.ParticleLooks.All[..count].CopyTo(looks);
+        return count;
+    }
 
     public int GrassChunk(int cellX, int cellZ, Span<GrassPointView> points)
     {

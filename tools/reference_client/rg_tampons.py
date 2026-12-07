@@ -52,6 +52,22 @@ def lire_traces(partie, col):
     return copies
 
 
+def lire_particules(partie, col):
+    """Particules publiees a l'image et apparences des genres (plan 81)."""
+    b, S = partie.b, partie.b.struct
+    pt = ctypes.POINTER(S["rg_particle_spawn"])
+    disponible = b.appel("rg_host_particle_spawns", partie.h, ctypes.cast(None, pt), 0, None)
+    if disponible > 0:
+        n = min(disponible, 4096)
+        tampon = (S["rg_particle_spawn"] * n)()
+        copies = b.appel("rg_host_particle_spawns", partie.h, ctypes.cast(tampon, pt), n, None)
+        for i in range(0, copies, max(1, copies // 64)):
+            col.observer("particle_spawns", tampon[i])
+    lt = ctypes.POINTER(S["rg_particle_look"])
+    apparences = (S["rg_particle_look"] * 11)()
+    b.appel("rg_host_particle_looks", partie.h, ctypes.cast(apparences, lt), 11)
+
+
 def lire_eau_vitre(partie, col):
     b, S = partie.b, partie.b.struct
     eau = S["rg_windscreen_water"]()
@@ -134,5 +150,6 @@ def apres_tick(partie, col, image, copier_textures):
         lire_herbe(partie)
     lire_evenements(partie, col)
     lire_traces(partie, col)
+    lire_particules(partie, col)
     lire_eau_vitre(partie, col)
     lire_route(partie, col, copier_textures)

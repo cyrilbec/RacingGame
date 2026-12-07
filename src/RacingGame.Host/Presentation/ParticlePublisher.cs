@@ -1,14 +1,50 @@
+using System.Numerics;
 using RacingGame.Frontend;
 
 namespace RacingGame.Host;
 
 /// <summary>
 /// Placement des particules de pneus et de gerbes (plan 81, <c>contrat-placement.md</c>) : calcul en ISO 8855, sortie dans le repère du moteur.
-/// Squelette du prompt 03 : les méthodes sont vides, le prompt 04 les remplit.
+/// Pneus du joueur seulement (les gerbes arrivent au prompt 08). Générateur SplitMix64 en champ, aucune allocation par image.
 /// </summary>
 internal sealed class ParticlePublisher
 {
+    private const float DefaultRadius = 0.33f, Deg2Rad = MathF.PI / 180f;
+    private static readonly Vector3 Up = new(0f, 0f, 1f);
+
+    private static readonly ParticleKind[] TyreKinds =
+        [ParticleKind.Smoke, ParticleKind.Steam, ParticleKind.Dust, ParticleKind.Grain, ParticleKind.Sheet, ParticleKind.Clod, ParticleKind.Turf, ParticleKind.Shred];
+
     private readonly float[] _frontRadius = new float[FrameView.MaxSprayCars], _rearRadius = new float[FrameView.MaxSprayCars];
+
+    private struct SplitMix
+    {
+        private ulong _state;
+        public SplitMix() { _state = 1847UL; }
+        public void Reset() => _state = 1847UL;
+
+        public ulong Next()
+        {
+            _state += 0x9E3779B97F4A7C15UL;
+            ulong z = _state;
+            z = (z ^ (z >> 30)) * 0xBF58476D1CE4E5B9UL;
+            z = (z ^ (z >> 27)) * 0x94D049BB133111EBUL;
+            return z ^ (z >> 31);
+        }
+
+        public float U01() => (float)(Next() >> 40) * (1f / 16777216f);
+        public float U(float a, float b) => a + U01() * (b - a);
+        public float J() => U(-1f, 1f);
+
+        public float G()
+        {
+            float u = 1f - U01(), v = U01();
+            return MathF.Sqrt(-2f * MathF.Log(u)) * MathF.Cos(MathF.Tau * v);
+        }
+    }
+
+    private SplitMix _rng = new();
+    private int _count, _dropped;
 
     /// <summary>Rayons des roues 0-1 et 2-3 de la voiture <paramref name="car"/> (0 = joueur) ; non configurée : 0,33 m.</summary>
     public void Configure(int car, float frontRadiusMeters, float rearRadiusMeters)
@@ -21,8 +57,122 @@ internal sealed class ParticlePublisher
     /// <summary>Générateur remis à 1847, tampon vidé.</summary>
     public void Reset()
     {
+        _rng.Reset();
+        _count = 0;
+        _dropped = 0;
     }
 
     /// <summary>Remplace le contenu de <c>buffers.ParticleSpawns</c> et <c>ParticleSpawnsDropped</c>, après <see cref="EffectsPublisher"/> sur la même vue.</summary>
-    public void Publish(in FrameView view, EngineCoordinates coordinates, HostBuffers buffers) => buffers.CommitParticles(0, 0);
+    public void Publish(in FrameView view, EngineCoordinates coordinates, HostBuffers buffers)
+    {
+        _count = 0;
+        _dropped = 0;
+        Span<ParticleSpawnView> area = buffers.ParticleWriteArea;
+        if ((view.Tyres.Presence & (1 << 7)) != 0)
+            for (int w = 0; w < 4; w++) EmitWheel(w, in view, coordinates, area);
+        buffers.CommitParticles(_count, _dropped);
+    }
+
+    private void EmitWheel(int w, in FrameView view, EngineCoordinates coordinates, Span<ParticleSpawnView> area)
+    {
+        ref readonly EmissionSpawnView n = ref view.Effects.Spawns[w];
+        ref readonly SoilStyleView style = ref view.Effects.Styles[w];
+        float unit = coordinates.MetersToEngineUnits;
+        float radius = (w < 2 ? _frontRadius[0] : _rearRadius[0]);
+        if (!(radius > 0f)) radius = DefaultRadius;
+        ref readonly EngineTransform hub = ref view.Wheels[w].Hub;
+        Vector3 contact = coordinates.ToIsoPosition(hub.Position) - Up * radius;
+
+        Vector3 v = coordinates.ToIsoPosition(view.Tyres.Emissions[w].EjectionVelocity * unit);
+        if (!float.IsFinite(v.X) || !float.IsFinite(v.Y) || !float.IsFinite(v.Z)) v = Up;
+        Vector3 hz = new(v.X, v.Y, 0f);
+        float slip = hz.Length();
+        Vector3 back = default;
+        if (hub.Rotation.LengthSquared() >= 1e-12f)
+        {
+            back = -Vector3.Transform(Vector3.UnitX, coordinates.ToIsoRotation(hub.Rotation));
+            back.Z = 0f;
+        }
+        Vector3 dir = slip > 0.3f ? hz / slip : back.LengthSquared() > 1e-6f ? Vector3.Normalize(back) : new Vector3(-1f, 0f, 0f);
+        Vector3 side = Vector3.Normalize(Vector3.Cross(Up, dir));
+
+        bool grassy = style.GrassGrainKg > 0f;
+        bool muddy = grassy && view.Weather.Look.OffRoadWetness > 0.35f;
+        byte flags = (byte)((grassy ? 1 : 0) | (muddy ? 2 : 0));
+        byte surface = (byte)view.Tyres.Emissions[w].Surface;
+        float speed = MathF.Max(slip, 1.5f);
+        if (grassy) speed = MathF.Max(speed, Math.Clamp(v.Z * 0.7f, 0f, 5f));
+
+        foreach (ParticleKind kind in TyreKinds)
+        {
+            int count = kind switch
+            {
+                ParticleKind.Smoke => n.Smoke,
+                ParticleKind.Steam => n.Steam,
+                ParticleKind.Dust => n.Dust,
+                ParticleKind.Grain => n.Debris,
+                ParticleKind.Sheet => n.Sheets,
+                ParticleKind.Clod => grassy ? 0 : n.Clods,
+                ParticleKind.Turf => grassy ? n.Clods : 0,
+                _ => n.Grass,
+            };
+            for (int i = 0; i < count; i++)
+            {
+                if (_count >= area.Length) { _dropped++; continue; }
+                Vector3 p, vel;
+                float scale = 1f;
+                switch (kind)
+                {
+                    case ParticleKind.Smoke: Puff(contact, v, 0.35f, out p, out vel); break;
+                    case ParticleKind.Steam: Puff(contact, 0.5f * v + 0.6f * Up, 0.25f, out p, out vel); break;
+                    case ParticleKind.Dust:
+                        p = contact + 0.3f * dir + _rng.U(-0.2f, 0.2f) * side + 0.15f * Up;
+                        vel = dir * (speed * _rng.U(0.1f, 0.35f)) + Up * _rng.U(0.3f, 1f) + side * _rng.U(-0.5f, 0.5f);
+                        break;
+                    case ParticleKind.Grain:
+                        p = contact + dir * _rng.U(0.05f, 0.3f) + side * _rng.U(-0.16f, 0.16f) + Up * (_rng.U01() * _rng.U01() * 0.35f);
+                        vel = Throw(dir, speed, 0.35f, 1.1f, 4f, 42f) + new Vector3(_rng.G(), _rng.G(), 0.5f * _rng.G()) * 0.35f;
+                        break;
+                    case ParticleKind.Sheet:
+                        p = contact + dir * _rng.U(0.1f, 0.3f) + side * _rng.U(-0.13f, 0.13f) + Up * _rng.U(0.02f, 0.25f);
+                        vel = Throw(dir, speed, 0.45f, 0.95f, 8f, 38f);
+                        break;
+                    case ParticleKind.Clod:
+                    case ParticleKind.Turf:
+                        p = contact + 0.18f * dir + side * _rng.U(-0.13f, 0.13f) + 0.03f * Up;
+                        scale = style.SizeMeters * _rng.U(0.6f, 2.2f);
+                        vel = Throw(dir, speed, 0.3f, 0.8f, 15f, grassy ? 58f : 45f);
+                        break;
+                    default:
+                        p = contact + dir * _rng.U(0.02f, 0.35f) + side * _rng.U(-0.13f, 0.13f) + Up * _rng.U(0.02f, 0.15f);
+                        vel = Throw(dir, speed, 0.3f, 1f, 20f, 68f) + new Vector3(_rng.G(), _rng.G(), 0.5f * _rng.G()) * 0.5f;
+                        break;
+                }
+                area[_count++] = new ParticleSpawnView
+                {
+                    Position = coordinates.Position(p),
+                    Velocity = coordinates.Direction(vel) * unit,
+                    Scale = scale,
+                    Seed = (uint)_rng.Next(),
+                    Kind = (byte)kind, Car = 0, Wheel = (byte)w, Surface = surface, Flags = flags,
+                };
+            }
+        }
+    }
+
+    private void Puff(Vector3 origin, Vector3 baseVelocity, float spread, out Vector3 position, out Vector3 velocity)
+    {
+        Vector3 j = new(_rng.J(), _rng.J(), 0.6f * _rng.J());
+        position = origin + 0.04f * j;
+        velocity = baseVelocity + j * (spread * (1f + 0.2f * baseVelocity.Length()));
+    }
+
+    private Vector3 Throw(Vector3 dir, float speed, float a, float b, float e0, float e1)
+    {
+        float e = _rng.U(e0, e1) * Deg2Rad;
+        float s = speed * _rng.U(a, b);
+        float yaw = _rng.U(-0.3f, 0.3f), cy = MathF.Cos(yaw), sy = MathF.Sin(yaw);
+        Vector3 h = new(dir.X * cy - dir.Y * sy, dir.X * sy + dir.Y * cy, 0f);
+        return h * (MathF.Cos(e) * s) + Up * (MathF.Sin(e) * s);
+    }
 }

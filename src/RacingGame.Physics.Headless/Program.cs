@@ -451,6 +451,7 @@ Run("vocabulaire : équivalence (anciennes valeurs retrouvées dans StageLook ; 
 Run("vocabulaire : deux clients (case Godot, HANDLERS Unreal, rg_vocab.py à jour)", VocabulaireScenarios.VerifyBothClients);
 Run("frontière : scène de véhicule : données de model.tscn pour Unreal (dimensions cibles, groupe de volant, transformations des nœuds ; valeurs en dur, chaque voiture)", FrontiereSceneVehiculeScenarios.Verify);
 Run("natif : télémétrie FFB (rg_host_copy_ffb_telemetry contre HostBuffers.FfbTelemetry)", NativeHostScenarios.VerifyFfbTelemetry);
+Run("natif : particules (rg_host_particle_spawns et rg_host_particle_looks contre HostBuffers)", NativeHostScenarios.VerifyParticles);
 Run("natif : champs au sol (kinds 2 et 3 de rg_host_copy_road_texture contre HostBuffers)", NativeHostScenarios.VerifyGroundFields);
 Run("natif : télémétrie FFB complète (rg_ffb_sample de 56 octets contre HostFfbPoint)", NativeHostScenarios.VerifyFfbTelemetryComplete);
 Run("natif : géométrie des pneus (rg_host_set_tire_points, enabled et rim_radius_meters)", NativeHostScenarios.VerifyTireGeometry);

@@ -113,6 +113,7 @@ public sealed partial class GameHost
             : null;
         _buffers = new HostBuffers(SkidMarkQueue.DefaultCapacity, RubberCapacity(composed), WaterCapacity(composed)) { Windscreen = _windscreen, Verge = _vergePublisher, Scatter = _scatterPublisher };
         _scatterPublisher.Configure(_info.Stage, _coordinates, _buffers.RubberTexture.Length);
+        _particlePublisher.Configure(0, _info.Vehicle.Dynamics.FrontWheelRadiusMeters, _info.Vehicle.Dynamics.WheelRadiusMeters);
         BuildFramePublishers();
     }
 
