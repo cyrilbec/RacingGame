@@ -101,6 +101,7 @@ void URacingHostSubsystem::FillOptions(FOptionStrings& Strings, rg_host_options&
 	Options.offline_step = FParse::Param(FCommandLine::Get(), TEXT("rgofflinestep")) || RacingReplayRender::IsRequested() ? 1 : 0;
 	// Caméras de rejeu (TV, poursuite, embarquée) tenues par l'hôte (API 14) ; le rendu hors ligne les demande aussi.
 	Options.replay_cameras = RacingReplayCameras::IsRequested() || RacingReplayRender::IsRequested() ? 1 : 0;
+	Options.simulated_controls = bSimulatedControls ? 1 : 0;
 	Options.is_key_down = &URacingHostSubsystem::HostIsKeyDown;   // lit le clavier seulement si la fenetre a le focus
 	Options.log = &URacingHostSubsystem::HostLog;
 	Options.user = const_cast<URacingHostSubsystem*>(this);

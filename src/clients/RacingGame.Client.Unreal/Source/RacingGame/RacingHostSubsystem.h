@@ -21,6 +21,8 @@ public:
 	/** Hwnd nul : aucun périphérique exclusif. Rend false (et journalise) en cas d'échec ; la partie continue sans hôte. */
 	bool CreateHost(void* Hwnd, bool bAudio);
 	bool StartHost();
+	/** Périphériques simulés des vérifications (rg_host_options.simulated_controls) ; à fixer avant CreateHost, faux en jeu. */
+	bool bSimulatedControls = false;
 	/** Rend nullptr si aucun hôte ou en cas d'erreur. Vide le journal de l'hôte et ses événements. */
 	const rg_frame_view* TickHost(float Dt);
 	const rg_session_info* GetSessionInfo() const { return SessionInfo; }
