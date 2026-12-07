@@ -1,6 +1,9 @@
 #include "RacingGameStrict.h"
 #include "RacingRenderSettings.h"
 #include "RacingRender.h"
+#include "RacingLookGrade.h"
+#include "RacingEnvironment.h"
+#include "Components/PostProcessComponent.h"
 
 namespace RacingRender
 {
@@ -58,6 +61,7 @@ namespace RacingRender
 			{ RG_HOST_RENDER_SETTING_UNREAL_POST_PROCESS_QUALITY, TEXT("UNREAL_POST_PROCESS_QUALITY") },
 			{ RG_HOST_RENDER_SETTING_PARTICLE_COLLISION, TEXT("PARTICLE_COLLISION") },
 			{ RG_HOST_RENDER_SETTING_PARTICLE_SOFT_FADE, TEXT("PARTICLE_SOFT_FADE") },
+			{ RG_HOST_RENDER_SETTING_COLOR_LUT, TEXT("COLOR_LUT") },
 		};
 		FString Journal;
 		for (const FApplied& Row : Applied)
@@ -65,7 +69,7 @@ namespace RacingRender
 			const int32 Id = Row.Id;
 			const int32 V = Setting(Id);
 			const float F = float(V);
-			if (Has(V))
+			if (Has(V) || Id == RG_HOST_RENDER_SETTING_COLOR_LUT)
 			{
 				switch (Id)
 				{
@@ -86,6 +90,7 @@ namespace RacingRender
 				case RG_HOST_RENDER_SETTING_UNREAL_POST_PROCESS_QUALITY: SetCVar(TEXT("sg.PostProcessQuality"), F); break;
 				case RG_HOST_RENDER_SETTING_PARTICLE_COLLISION: break;   // lu par FRacingNiagaraFeed::Init (User.ParticleCollision)
 				case RG_HOST_RENDER_SETTING_PARTICLE_SOFT_FADE: break;   // ParticleSoftFade() écrit dans MPC_RgWeather par ARacingEnvironment::Tick
+				case RG_HOST_RENDER_SETTING_COLOR_LUT: if (Env && Env->Post) RacingLook::ApplyGrade(Env->Post->Settings, V); break;   // Auto : Diffusion
 				default: break;
 				}
 			}

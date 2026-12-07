@@ -10,10 +10,12 @@ $Root = (Resolve-Path -LiteralPath $Root).ProviderPath.TrimEnd('\')
 $godotProject = Join-Path $Root 'src\clients\RacingGame.Client.Godot'
 $failed = 0
 
-foreach ($name in 'vehicles', 'stages', 'surfaces', 'vegetation', 'trackside') {
+# `look\luts` -> res://Look/luts (un `look` voisin de `Look/`, dossier de code, serait le meme dossier sous Windows).
+foreach ($name in 'vehicles', 'stages', 'surfaces', 'vegetation', 'trackside', 'look\luts') {
     $target = Join-Path $Root "content\$name"
-    $link = Join-Path $godotProject $name
+    $link = Join-Path $godotProject $(if ($name -eq 'look\luts') { 'Look\luts' } else { $name })
     if (-not (Test-Path -LiteralPath $target)) { Write-Output "content\$name absent : jonction ignoree."; continue }
+    New-Item -ItemType Directory -Force -Path (Split-Path -Parent $link) | Out-Null
     if (Test-Path -LiteralPath $link) {
         $item = Get-Item -LiteralPath $link -Force
         if ($item.Attributes -band [IO.FileAttributes]::ReparsePoint) {

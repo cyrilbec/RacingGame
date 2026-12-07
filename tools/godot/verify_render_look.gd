@@ -52,4 +52,20 @@ func verify() -> void:
 	fog.call("ApplyShafts", env, sun, 1, false)
 	check(is_equal_approx(sun.light_volumetric_fog_energy, 0.0), "LightShafts 1 avec brouillard coupe : energie 0")
 
+	var grade: RefCounted = load("res://Look/LookGrade.cs").new()
+	var genv := Environment.new()
+	genv.adjustment_saturation = 1.3
+	for v in 3:
+		grade.call("Apply", genv, v)
+		var lut := genv.adjustment_color_correction
+		if v == 0:
+			check(lut == null, "ColorLut 0 : sans table")
+		else:
+			check(lut is Texture3D and genv.adjustment_enabled and lut.get_width() == 16 and lut.get_height() == 16 and lut.get_depth() == 16
+				and is_equal_approx(genv.adjustment_saturation, 1.3), "ColorLut %d : table 16x16x16 posee, adjustment_* conserves" % v)
+	grade.call("Apply", genv, 1)
+	var first := genv.adjustment_color_correction
+	grade.call("Apply", genv, 2)
+	check(genv.adjustment_color_correction != first, "ColorLut 1 et 2 : tables differentes")
+
 	quit(1 if failures > 0 else 0)

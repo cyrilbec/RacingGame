@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "luts": {
+    "diffusion": {
+      "contrast": 1.08,
+      "saturation": 1.10,
+      "lift": [0.0, 0.005, 0.015],
+      "gain": [1.0, 1.0, 0.98],
+      "green_boost": 0.06
+    },
+    "film": {
+      "contrast": 1.12,
+      "saturation": 0.92,
+      "lift": [0.01, 0.005, 0.0],
+      "gain": [1.03, 1.0, 0.95],
+      "green_boost": 0.0
+    }
+  }
+}

@@ -53,6 +53,8 @@ internal static class RenderSettingsApply
     private static readonly FogQuality Fog = new();
 
 
+    private static readonly LookGrade Grade = new();
+
     internal static void Apply(Viewport viewport, WeatherLook look)
     {
         global::Godot.Environment env = look.Environment;
@@ -124,6 +126,9 @@ internal static class RenderSettingsApply
                     break;
                 case HostRenderSetting.LightShafts:
                     Fog.ApplyShafts(env, look.Sun, Effective(setting, [0, 1, 1, 1]), env.VolumetricFogEnabled);
+                    break;
+                case HostRenderSetting.ColorLut:
+                    Grade.Apply(env, !RenderQualitySettings.Has(RenderFeature.ColorGrade) ? 0 : auto ? 1 : v); // Auto = Diffusion (préréglages : 1 partout)
                     break;
                 default:
                     continue; // Unreal* ou appliqué par l'hôte
