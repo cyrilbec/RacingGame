@@ -1,6 +1,7 @@
 #include "RacingGameStrict.h"
 #include "RacingNiagaraFeed.h"
 #include "RacingRender.h"
+#include "RacingRenderSettings.h"
 #include "GameFramework/Actor.h"
 #include "NiagaraComponent.h"
 #include "NiagaraDataInterfaceArrayFunctionLibrary.h"
@@ -52,6 +53,8 @@ bool FRacingNiagaraFeed::Init(AActor& Owner, TConstArrayView<rg_particle_look> L
 		Spawned->SetVariableLinearColor(Param(K, TEXT("Color")), FLinearColor(L.color_linear.x, L.color_linear.y, L.color_linear.z, 1.f));
 		Spawned->SetVariableInt(Param(K, TEXT("Count")), 0);
 	}
+	// Collision en profondeur de scène des grains, plaques et mottes (0 coupée, 1 et 2 active) : réglage ParticleCollision.
+	Spawned->SetVariableInt(FName(TEXT("User.ParticleCollision")), RacingRender::ParticleCollision());
 	Component = Spawned;
 	bReported = false;
 	return true;

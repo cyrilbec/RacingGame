@@ -268,6 +268,8 @@ namespace
 					for (int32 i = 0; i + 1 < In.Type.GetEnum()->NumEnums(); ++i) UE_LOG(LogRgParticles, Display, TEXT("RG_NIAGARA     CPU Collision Type %d = %s"), i, *In.Type.GetEnum()->GetDisplayNameTextByIndex(i).ToString());
 					SetEnumByLabel(Ref, In.Type.GetEnum(), TEXT("Trace"), 0, Fresh);
 				}
+				// Réglage ParticleCollision (plan 82) : 0 coupe la collision en profondeur de scène, 1 et 2 l'activent.
+				else if (Name.Contains(TEXT("Enable"))) SetHlsl(Ref, TEXT("User.ParticleCollision > 0"), Fresh, Name);
 				else if (Name == TEXT("Restitution")) SetLinked(Ref, TEXT("Particles.RgRestitution"), FNiagaraTypeDefinition::GetFloatDef(), Fresh, Name);
 				else if (Name == TEXT("Friction")) SetLinked(Ref, TEXT("Particles.RgFriction"), FNiagaraTypeDefinition::GetFloatDef(), Fresh, Name);
 			}
@@ -350,6 +352,7 @@ int32 URgBuildNiagaraCommandlet::BuildParticles()
 
 	FNiagaraExternalEditContext Edit(System);
 	int32 Built = 0;
+	AddUser(System, TEXT("User.ParticleCollision"), FNiagaraTypeDefinition::GetIntDef(), Val(FNiagaraInt32{2}), Edit);
 	for (const FKindRow& Row : Kinds)
 	{
 		AddUser(System, UserName(Row, TEXT("Life")), FNiagaraTypeDefinition::GetFloatDef(), Val(FNiagaraFloat{Row.Life}), Edit);

@@ -4,6 +4,7 @@
 #include "RacingHostSettings.h"
 #include "RacingKeyboard.h"
 #include "RacingRenderQuality.h"
+#include "RacingRenderSettings.h"
 #include "RacingReplayCameras.h"
 #include "RacingReplayRenderer.h"
 #include "Misc/Paths.h"
@@ -473,6 +474,9 @@ void URacingHostSubsystem::ApplyDisplaySettings()
 	const int32 Effects = Api.RenderEffects ? Api.RenderEffects(Host) : -1;
 	if (Effects >= 0) RacingRender::SetEffects(Effects);
 	else UE_LOG(LogRacingHost, Warning, TEXT("Effets graphiques de l'hote illisibles (%d) : tous actifs"), Effects);
+	if (Api.RenderSetting)
+		for (int32 Setting = 0; Setting <= RG_HOST_RENDER_SETTING_PARTICLE_SOFT_FADE; ++Setting)
+			RacingRender::SetSetting(Setting, Api.RenderSetting(Host, Setting));
 	RacingRender::ApplyQuality(Quality, nullptr);
 	UE_LOG(LogRacingHost, Log, TEXT("Affichage : mode %d, qualite %d, effets 0x%x"), Mode, Quality, RacingRender::EffectMask());
 }

@@ -35,6 +35,8 @@ public:
 	int32 (*RenderQuality)(rg_host*) = nullptr;
 	/** Masque des effets graphiques actifs (bit = HostRenderEffect, contrat-effets.md) ; négatif = erreur. */
 	int32 (*RenderEffects)(rg_host*) = nullptr;
+	/** Réglage graphique fin (RG_HOST_RENDER_SETTING_*) ; RG_RENDER_AUTO = préréglage, négatif = erreur. */
+	int32 (*RenderSetting)(rg_host*, int32) = nullptr;
 	int32 (*DisplayMode)(rg_host*) = nullptr;
 	int32 (*RoadFrame)(rg_host*, float, rg_vec3*, rg_vec3*) = nullptr;
 	int32 (*RoadOverlay)(rg_host*, rg_road_overlay_info*) = nullptr;
