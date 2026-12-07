@@ -12,7 +12,7 @@ Objectif : des oiseaux crédibles (posés, apeurés par les voitures, de retour)
 
 - Vague 1 (02, 04 à 09) : tous ces sous-agents dans un seul message, 03 dès que 02 est `Fait` ; vague 2 (14 à 18) : de même. Chacun travaille où le dit [contrat-parallele.md](contrat-parallele.md).
 - « Oiseaux : Aucun » : coût nul ; le solveur reste identique au bit, oiseaux actifs ou non.
-- Comportement dans `RacingGame.Host` seul ; les clients dessinent. Aucun son dans ce plan.
+- Fichiers lus par `RacingGame.Frontend` seul, comportement et choix du niveau de détail dans `RacingGame.Host` ; les clients dessinent d'après la description de scène et l'image, mêmes champs pour Godot et Unreal. Aucun son dans ce plan.
 - Rendu jugé à l'œil par l'utilisateur : ni planches ni captures.
 - Aucune copie vers le dossier des ressources partagé avant la finalisation.
 

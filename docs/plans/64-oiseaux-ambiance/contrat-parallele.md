@@ -1,6 +1,6 @@
 # Contrat — travail en parallèle
 
-Worktree du plan : `../RacingGame-oiseaux-ambiance` (branche `feature/oiseaux-ambiance`).
+Worktree du plan : `../RacingGame-oiseaux-ambiance` (branche `feature/oiseaux-ambiance`, déjà créée et ancêtre de `main` : `git merge main` la met à jour).
 
 ## Où travaille chaque prompt
 
@@ -12,7 +12,7 @@ Worktree du plan : `../RacingGame-oiseaux-ambiance` (branche `feature/oiseaux-am
 | 09 | `../RacingGame-oiseaux-option` | `feature/oiseaux-option` |
 | 05, 06, 08, 14 à 18 et tous les autres | worktree du plan | `feature/oiseaux-ambiance` |
 
-Sous-worktree absent : le créer, `git worktree add <chemin> -b <branche> feature/oiseaux-ambiance`. Présent : le reprendre. Tout le travail s'y fait. Il est fusionné et retiré par le prompt 10, jamais par son auteur.
+Sous-worktree absent : le créer, `git worktree add <chemin> -b <branche> feature/oiseaux-ambiance` (branche existante d'un essai antérieur : s'arrêter et le signaler). Présent : le reprendre. Tout le travail s'y fait. Il est fusionné et retiré par le prompt 10, jamais par son auteur.
 
 ## Fichiers propres (un seul écrivain en vague 1)
 
@@ -20,14 +20,14 @@ Sous-worktree absent : le créer, `git worktree add <chemin> -b <branche> featur
 |---|---|
 | `Physics.Headless/BirdScenarios.cs` et ses lignes `Run` | 02 |
 | `Host/Wildlife/BirdWorld*.cs` | 03 |
-| `Session/WildlifeTraffic.cs`, `Session/PhysicsSession.cs`, `Physics.Headless/WildlifeTrafficScenarios.cs` et ses lignes `Run` | 04 |
+| `Session/WildlifeTraffic.cs`, `Session/PhysicsSession*.cs`, `Physics.Headless/WildlifeTrafficScenarios.cs` et ses lignes `Run` | 04 |
 | `tools/content/wildlife/*.py`, `recipes/`, `content/stages/sebring/wildlife.json` | 05 |
 | `tools/content/wildlife/blender/`, `content/wildlife/<espèce>/` | 06 |
-| `Client.Godot/Wildlife/`, `RacingGameRoot.cs`, `Track/StageCatalog.cs`, `tools/content/link-content.ps1`, `tools/godot/verify_wildlife.gd` | 07 |
+| `Client.Godot/Wildlife/`, `RacingGameRoot.cs`, `Track/StageVisualLoader.cs`, `tools/godot/verify_wildlife.gd` | 07 |
 | `Client.Unreal/`, `tools/unreal/` | 08 |
-| `Host/Options/`, `Host/HostSettings*.cs` | 09 |
+| `Host/Options/OptionCatalog.Wildlife.cs`, `Host/Options/OptionCatalog.cs`, `Host/HostSettings*.cs`, `Host/Session/SessionRequest.cs`, `Host.Contract.Launcher/HostSettingsViews.cs` | 09 |
 
-Autre fichier à changer : retouche minimale et le dire dans le compte rendu. README et docs : prompt 20.
+Contrat, en-têtes, description de scène, `Frontend/Wildlife/`, `link-content.ps1` et tables de la frontière : prompt 01 seul ; en vague 1, personne d'autre n'y touche. Autre fichier à changer : retouche minimale et le dire dans le compte rendu. README et docs : prompt 20.
 
 ## Ressources
 
