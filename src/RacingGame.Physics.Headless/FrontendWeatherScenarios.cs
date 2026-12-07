@@ -19,18 +19,22 @@ internal static class FrontendWeatherScenarios
 
     private static void VerifyExtremes()
     {
-        WeatherLookBase dry = new(1.2f, 1f, 1f, 0.5f, new Vector4(0.2f, 0.3f, 0.4f, 1f), new Vector4(0.7f, 0.8f, 0.9f, 1f));
-        WeatherLookState sec = WeatherLookModel.Compute(in dry, new WeatherInputs(0f, 0f, 0f));
-        Require(Near(sec.SunEnergy, 1.2f) && Near(sec.AmbientEnergy, 1f) && Near(sec.BackgroundEnergy, 1f), "météo : sec, énergies inchangées");
-        Require(sec.AmbientColor == dry.AmbientColor && sec.FogColor == dry.FogColor && Near(sec.FogSkyAffect, 0.5f), "météo : sec, couleurs inchangées");
+        WeatherLookState sec = WeatherLookModel.Compute(new WeatherInputs(0f, 0f, 0f));
+        Require(Near(sec.SunFactor, 1f) && Near(sec.AmbientEnergyFactor, 1f) && Near(sec.BackgroundFactor, 1f), "météo : sec, facteurs d'énergie à 1");
+        Require(Near(sec.AmbientColorWeight, 0f) && Near(sec.CloudWeight, 0f), "météo : sec, poids des couleurs nuls");
         Require(Near(sec.FogDensity, 1.06f / 2000f) && !sec.AdjustmentEnabled && Near(sec.AdjustmentSaturation, 1f) && Near(sec.OffRoadWetness, 0f),
             "météo : sec, visibilité 2000 m, sans ajustement");
 
-        WeatherLookState wet = WeatherLookModel.Compute(in dry, new WeatherInputs(1f, 1f, 1f));
-        Require(Near(wet.SunEnergy, 1.2f * 0.2f) && Near(wet.AmbientEnergy, 0.88f) && Near(wet.BackgroundEnergy, 0.55f), "météo : pluie maximale, énergies");
+        WeatherLookState wet = WeatherLookModel.Compute(new WeatherInputs(1f, 1f, 1f));
+        Require(Near(wet.SunFactor, 0.2f) && Near(wet.AmbientEnergyFactor, 0.88f) && Near(wet.BackgroundFactor, 0.55f), "météo : pluie maximale, facteurs d'énergie");
         Require(Near(wet.FogDensity, 1.06f / 300f) && Near(wet.AdjustmentSaturation, 0.65f) && wet.AdjustmentEnabled && Near(wet.OffRoadWetness, 1f),
             "météo : pluie maximale, visibilité 300 m, saturation 0,65, sol mouillé");
-        Require(Near(wet.FogSkyAffect, 0.9f) && wet.FogColor == WeatherLookModel.CloudFogColor, "météo : pluie maximale, brouillard gris");
+        Require(Near(wet.AmbientColorWeight, 0.55f) && Near(wet.CloudWeight, 1f), "météo : pluie maximale, poids des couleurs");
+
+        // Cas de référence du contrat : nuages lissés g = 0,5.
+        WeatherLookState half = WeatherLookModel.Compute(new WeatherInputs(0.5f, 0f, 0f));
+        Require(Near(half.SunFactor, 0.6f) && Near(half.AmbientEnergyFactor, 0.94f) && Near(half.BackgroundFactor, 0.775f) && Near(half.AmbientColorWeight, 0.275f)
+            && Near(half.CloudWeight, 0.5f) && Near(half.AdjustmentSaturation, 0.825f), "météo : g = 0,5, facteurs du contrat");
 
         WeatherInputs none = WeatherLookModel.Target(false, 1f, 100f, 1f);
         WeatherInputs full = WeatherLookModel.Target(true, 1f, 100f, 1f);

@@ -1,23 +1,25 @@
+using System.Globalization;
 using Godot;
+using RacingGame.Host;
 
 namespace RacingGame.Client.Godot.Track;
 
 /// <summary>
-/// Balancement léger des personnages (<c>person_*</c>) : décalage horizontal au shader, nul aux pieds, maximal à la tête, phase propre à
+/// Balancement léger des personnages (<see cref="TracksideBehaviorKind.PersonSway"/>) : décalage horizontal au shader, nul aux pieds, maximal à la tête, phase propre à
 /// l'instance. Aucun squelette ni coût CPU ; la teinte d'instance varie les vêtements.
 /// </summary>
 internal static class TracksideSway
 {
-    internal const string Prefix = "person_";
+    private static string F(double value) => value.ToString("0.0###", CultureInfo.InvariantCulture);
 
-    private const string Code = """
+    private static readonly string Code = $$"""
         shader_type spatial;
         uniform sampler2D albedo_tex : source_color, filter_linear_mipmap, repeat_enable;
-        uniform float amplitude = 0.025;
-        uniform float speed = 1.4;
+        uniform float amplitude = {{F(PresentationConstants.PersonSwayAmplitudeMeters)}};
+        uniform float speed = {{F(PresentationConstants.PersonSwaySpeed)}};
         void vertex() {
-            float k = clamp(VERTEX.y / 1.6, 0.0, 1.0);
-            float phase = TIME * speed + float(INSTANCE_ID) * 1.7;
+            float k = clamp(VERTEX.y / {{F(PresentationConstants.PersonSwayHeightMeters)}}, 0.0, 1.0);
+            float phase = TIME * speed + float(INSTANCE_ID) * {{F(PresentationConstants.PersonSwayPhasePerInstance)}};
             VERTEX.x += sin(phase) * amplitude * k * k;
             VERTEX.z += sin(phase * 0.7 + 1.3) * amplitude * 0.5 * k * k;
         }
@@ -28,8 +30,6 @@ internal static class TracksideSway
         """;
 
     private static Shader? _shader;
-
-    internal static bool Applies(string asset) => asset.StartsWith(Prefix, System.StringComparison.Ordinal);
 
     internal static ShaderMaterial Create(string library, string asset)
     {

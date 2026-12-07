@@ -7,6 +7,7 @@ M_RgFountain : gouttes et brume de StageMaterials.Water.cs en particules sans é
 """
 import unreal
 
+import rg_constants
 import rg_ground_materials as maitres
 import rg_materials as rg
 import rg_particles as particles
@@ -122,20 +123,20 @@ def maitres_check(m, expected):
 
 # TracksideFlag.cs : ondes données pour un drapeau de 1,5 m, à l'échelle de sa longueur. Origin, Axis et Side (normale du tissu
 # au repos) en repère monde Unreal, Length en cm ; x le long du tissu et y au-dessus de son bas, en mètres.
-FLAG_HLSL = """float3 rel = (Position - Origin) * 0.01;
+FLAG_HLSL = f"""float3 rel = (Position - Origin) * 0.01;
 float len = max(Length * 0.01, 0.05);
 float x = dot(rel, Axis);
 float y = rel.z;
-float size = len / 1.5;
+float size = len / {rg_constants.host_constant("RG_FLAG_WAVE_REFERENCE_LENGTH_METERS")};
 float k = saturate(x / len);
 float seed = Origin.y * 0.0073 - Origin.x * 0.0137;
 float gust = 0.75 + 0.25 * sin(Time * 0.7 + seed);
-float w1 = 6.2832 / (3.0 * size);
-float w2 = 6.2832 / (0.8 * size);
+float w1 = 6.2832 / ({rg_constants.host_constant("RG_FLAG_WAVE_FLAP_WAVELENGTH_METERS")} * size);
+float w2 = 6.2832 / ({rg_constants.host_constant("RG_FLAG_WAVE_RIPPLE_WAVELENGTH_METERS")} * size);
 float p1 = x * w1 - Time * Frequency + seed;
-float p2 = x * w2 - Time * 16.0 + y / size * 1.3 + seed * 2.3;
+float p2 = x * w2 - Time * {rg_constants.host_constant("RG_FLAG_WAVE_RIPPLE_SPEED")} + y / size * 1.3 + seed * 2.3;
 float a1 = Amplitude * size * gust;
-float a2 = 0.08 * size * gust;
+float a2 = {rg_constants.host_constant("RG_FLAG_WAVE_RIPPLE_METERS")} * size * gust;
 float z = a1 * sin(p1) + a2 * sin(p2);
 """
 
@@ -148,6 +149,17 @@ float3 n = normalize(Side - Axis * dzdx - float3(0.0, 0.0, dzdy));
 return dot(n, View) < 0.0 ? -n : n;"""
 
 
+def local_direction(m, vector, y):
+    """Direction locale de l'instance dans le monde (Unreal : x et y du maillage importé)."""
+    constant = rg.add(m, unreal.MaterialExpressionConstant3Vector, -1900, y)
+    constant.set_editor_property("constant", unreal.LinearColor(vector[0], vector[1], vector[2], 0))
+    node = rg.add(m, unreal.MaterialExpressionTransform, -1700, y)
+    node.set_editor_property("transform_source_type", unreal.MaterialVectorCoordTransformSource.TRANSFORMSOURCE_LOCAL)
+    node.set_editor_property("transform_type", unreal.MaterialVectorCoordTransform.TRANSFORM_WORLD)
+    rg.connect(constant, "", node, "")
+    return node
+
+
 def build_flag():
     m = rg.create_material("M_RgFlag", unreal.MaterialDomain.MD_SURFACE)
     m.set_editor_property("blend_mode", unreal.BlendMode.BLEND_MASKED)
@@ -157,10 +169,23 @@ def build_flag():
     unused = []
     _, base, color = maitres.imported_inputs(m, unused)
     position = maitres.world_position(m, 200)
-    waves = [("Position", position, ""), ("Origin", maitres.vector3(m, "FlagOrigin", (0, 0, 0, 0), 300), ""),
-             ("Axis", maitres.vector3(m, "FlagAxis", (1, 0, 0, 0), 400), ""), ("Side", maitres.vector3(m, "FlagSide", (0, 1, 0, 0), 500), ""),
-             ("Length", maitres.scalar(m, "FlagLength", 150.0, 600), ""), ("Amplitude", maitres.scalar(m, "FlagAmplitude", 0.25, 700), ""),
-             ("Frequency", maitres.scalar(m, "FlagFrequency", 7.0, 800), ""), ("Time", rg.add(m, unreal.MaterialExpressionTime, -1700, 900), "")]
+    # FlagLocal = 1 : drapeau du bord de piste (instance d'un maillage partagé), repère pris sur l'instance (pied, axe x et axe y locaux dans le
+    # monde) au lieu des paramètres posés à l'import d'un drapeau de circuit.
+    local = maitres.scalar(m, "FlagLocal", 0.0, 1200)
+    frame = rg.custom(m, "return lerp(Imported, Instance, Local);", FLOAT3,
+                      [("Imported", maitres.vector3(m, "FlagOrigin", (0, 0, 0, 0), 300), ""), ("Instance", rg.add(m, unreal.MaterialExpressionObjectPositionWS, -1700, 1300), ""),
+                       ("Local", local, "")], x=-1000, y=300)
+    axis = rg.custom(m, "return normalize(lerp(Imported, Instance, Local));", FLOAT3,
+                     [("Imported", maitres.vector3(m, "FlagAxis", (1, 0, 0, 0), 400), ""), ("Instance", local_direction(m, (1, 0, 0), 1400), ""),
+                      ("Local", local, "")], x=-1000, y=400)
+    side = rg.custom(m, "return normalize(lerp(Imported, Instance, Local));", FLOAT3,
+                     [("Imported", maitres.vector3(m, "FlagSide", (0, 1, 0, 0), 500), ""), ("Instance", local_direction(m, (0, 1, 0), 1500), ""),
+                      ("Local", local, "")], x=-1000, y=500)
+    waves = [("Position", position, ""), ("Origin", frame, ""), ("Axis", axis, ""), ("Side", side, ""),
+             ("Length", maitres.scalar(m, "FlagLength", 150.0, 600), ""),
+             ("Amplitude", maitres.scalar(m, "FlagAmplitude", rg_constants.host_constant("RG_FLAG_WAVE_FLAP_METERS"), 700), ""),
+             ("Frequency", maitres.scalar(m, "FlagFrequency", rg_constants.host_constant("RG_FLAG_WAVE_FLAP_SPEED"), 800), ""),
+             ("Time", rg.add(m, unreal.MaterialExpressionTime, -1700, 900), "")]
     offset = rg.custom(m, FLAG_OFFSET_HLSL, FLOAT3, waves, x=-700, y=300)
     normal = rg.custom(m, FLAG_NORMAL_HLSL, FLOAT3, waves + [("View", rg.add(m, unreal.MaterialExpressionCameraVectorWS, -1700, 1000), "")], x=-700, y=700)
     opacity = rg.custom(m, "return lerp(1.0, A, UseAlpha);", FLOAT1,
@@ -171,7 +196,49 @@ def build_flag():
     rg.connect_property(normal, "", unreal.MaterialProperty.MP_NORMAL)
     rg.connect_property(offset, "", unreal.MaterialProperty.MP_WORLD_POSITION_OFFSET)
     return rg.finish(m) and maitres_check(m, ("BaseColorTexture", "BaseColor", "UvScaleOffset", "UseAlpha", "FlagOrigin", "FlagAxis", "FlagSide",
-                                              "FlagLength", "FlagAmplitude", "FlagFrequency"))
+                                              "FlagLength", "FlagAmplitude", "FlagFrequency", "FlagLocal"))
+
+
+# --- Personnages de bord de piste ----------------------------------------------------------------------------------------
+
+# TracksideSway.cs : k = (hauteur / PersonSwayHeightMeters)^2, décalage = amplitude x k x sin(t x vitesse + id x phase) sur x puis, déphasé,
+# sur z (0,5 x amplitude), en mètres Godot ; Unreal (x, y) = (-z, x) Godot, cm, mis à l'échelle de l'instance comme le sommet local de Godot.
+# L'identifiant d'instance Godot devient l'aléa par instance (PerInstanceRandom, 0-1) étalé sur 256 pas de phase.
+PERSON_HLSL = f"""float scale = max(Scale, 1e-3);
+float h = max(P.z - Foot.z, 0.0) / scale * 0.01;
+float k = saturate(h / {rg_constants.host_constant("RG_PERSON_SWAY_HEIGHT_METERS")});
+k *= k;
+float phase = Time * Speed + floor(Random * 256.0) * {rg_constants.host_constant("RG_PERSON_SWAY_PHASE_PER_INSTANCE")};
+float dx = sin(phase) * Amplitude * k;
+float dz = sin(phase * 0.7 + 1.3) * Amplitude * 0.5 * k;
+return float3(-dz, dx, 0.0) * scale * 100.0;"""
+
+
+def build_person_sway():
+    m = rg.create_material("M_RgPersonSway", unreal.MaterialDomain.MD_SURFACE)
+    m.set_editor_property("tangent_space_normal", True)
+    unused = []
+    _, _, color = maitres.imported_inputs(m, unused)
+    position = maitres.world_position(m, 200)
+    # Échelle de l'instance : longueur de l'axe Z local transformé dans le monde (comme le vent des arbres).
+    axis = rg.add(m, unreal.MaterialExpressionConstant3Vector, -1300, 900)
+    axis.set_editor_property("constant", unreal.LinearColor(0, 0, 1, 0))
+    scaled = rg.add(m, unreal.MaterialExpressionTransform, -1100, 900)
+    scaled.set_editor_property("transform_source_type", unreal.MaterialVectorCoordTransformSource.TRANSFORMSOURCE_LOCAL)
+    scaled.set_editor_property("transform_type", unreal.MaterialVectorCoordTransform.TRANSFORM_WORLD)
+    rg.connect(axis, "", scaled, "")
+    scale = rg.add(m, unreal.MaterialExpressionLength, -900, 900)
+    rg.connect(scaled, "", scale, "")
+    inputs = [("P", position, ""), ("Foot", rg.add(m, unreal.MaterialExpressionObjectPositionWS, -1700, 300), ""), ("Scale", scale, ""),
+              ("Random", rg.add(m, unreal.MaterialExpressionPerInstanceRandom, -1700, 400), ""),
+              ("Time", rg.add(m, unreal.MaterialExpressionTime, -1700, 500), ""),
+              ("Speed", maitres.scalar(m, "SwaySpeed", rg_constants.host_constant("RG_PERSON_SWAY_SPEED"), 600), ""),
+              ("Amplitude", maitres.scalar(m, "SwayAmplitude", rg_constants.host_constant("RG_PERSON_SWAY_AMPLITUDE_METERS"), 700), "")]
+    offset = rg.custom(m, PERSON_HLSL, FLOAT3, inputs, x=-650, y=500)
+    rg.connect_property(color, "", unreal.MaterialProperty.MP_BASE_COLOR)
+    rg.connect_property(maitres.constant(m, 0.8, 100), "", unreal.MaterialProperty.MP_ROUGHNESS)
+    rg.connect_property(offset, "", unreal.MaterialProperty.MP_WORLD_POSITION_OFFSET)
+    return rg.finish(m) and maitres_check(m, ("BaseColorTexture", "BaseColor", "UvScaleOffset", "SwaySpeed", "SwayAmplitude"))
 
 
 # --- Jets d'eau ------------------------------------------------------------------------------------------------------
@@ -216,4 +283,5 @@ return Alpha * dotAlpha * ramp * step(0.5, Quality);""", FLOAT1,
 def build_all():
     ok = build_water()
     ok = build_flag() and ok
+    ok = build_person_sway() and ok
     return build_fountain() and ok

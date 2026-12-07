@@ -8,6 +8,6 @@ public class RacingGameEditorTarget : TargetRules
 		Type = TargetType.Editor;
 		DefaultBuildSettings = BuildSettingsVersion.Latest;
 		IncludeOrderVersion = EngineIncludeOrderVersion.Latest;
-		ExtraModuleNames.Add("RacingGame");
+		ExtraModuleNames.AddRange(new string[] { "RacingGame", "RacingGameEditor" });
 	}
 }

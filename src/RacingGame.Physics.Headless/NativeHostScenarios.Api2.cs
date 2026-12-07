@@ -288,7 +288,7 @@ internal static unsafe partial class NativeHostScenarios
         }
     }
 
-    /// <summary>Contrat : 56 exports, dont ceux de la version 2, le repère de route, les trois de la version 3, un par version de 4 à 6 et les deux de la 7.</summary>
+    /// <summary>Contrat : 57 exports, dont ceux de la version 2, le repère de route, les trois de la version 3, un par version de 4 à 6 et les deux de la 7.</summary>
     private static void RequireExports()
     {
         string[] names =
@@ -296,23 +296,23 @@ internal static unsafe partial class NativeHostScenarios
             .. typeof(Exports).GetMethods(BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public)
                 .Select(m => m.GetCustomAttribute<UnmanagedCallersOnlyAttribute>()?.EntryPoint).OfType<string>(),
         ];
-        Require(names.Length == 56, $"{names.Length} exports (attendu 56)");
+        Require(names.Length == 57, $"{names.Length} exports (attendu 57)");
         foreach (string added in new[]
         {
             "rg_session_resolve", "rg_host_notify_pointer", "rg_host_render_quality", "rg_host_display_mode", "rg_host_road_frame",
             "rg_host_road_overlay", "rg_host_copy_road_texture", "rg_host_skid_points", "rg_host_copy_ffb_telemetry", "rg_host_vehicle_visual", "rg_host_set_anchors",
             "rg_host_set_keychain_contacts", "rg_host_set_wiper_geometry", "rg_host_set_windscreen", "rg_host_windscreen_water", "rg_host_set_body_bounds",
             "rg_host_settle_soft_parts", "rg_host_rehearse_dashboard", "rg_host_rehearse_wipers", "rg_host_set_tire_points", "rg_host_grass_chunk",
-            "rg_host_set_telemetry_visible", "rg_host_free_camera_dragging", "rg_host_set_free_camera", "rg_host_set_viewer", "rg_host_replay_command",
-            "rg_host_set_weather_base", "rg_host_set_rain_override", "rg_host_force_tire_shape", "rg_host_paint_rubber_fixture", "rg_host_publish_water_fixture",
+            "rg_host_free_camera_dragging", "rg_host_set_free_camera", "rg_host_set_viewer", "rg_host_replay_command",
+            "rg_host_set_rain_override", "rg_host_force_tire_shape", "rg_host_paint_rubber_fixture", "rg_host_publish_water_fixture",
             "rg_host_present_free", "rg_host_ground_height", "rg_host_adjust_cockpit", "rg_host_adjust_seat", "rg_host_duplicate_profile",
             "rg_host_set_simulated_connected", "rg_host_set_simulated_axis", "rg_host_set_simulated_button",
-            "rg_content_describe_stage", "rg_content_describe_vehicle", "rg_content_free",
+            "rg_host_particle_spawns", "rg_host_particle_looks", "rg_content_describe_stage", "rg_content_describe_vehicle", "rg_content_free",
         })
             Require(names.Contains(added), $"export {added} absent");
         string header = File.ReadAllText(Path.Combine(Path.GetDirectoryName(NativeHeaderWriter.HeaderPath())!, "rg_host.h"));
         int declared = Regex.Matches(header, @"^RG_API\s", RegexOptions.Multiline).Count;
-        Require(declared == 56, $"rg_host.h déclare {declared} fonctions (attendu 56)");
+        Require(declared == 57, $"rg_host.h déclare {declared} fonctions (attendu 57)");
     }
 
     /// <summary>Choix de la partie : session_path, dernière partie, identifiants seuls ; rg_session_resolve sans hôte ni verrou.</summary>
@@ -511,6 +511,7 @@ internal static unsafe partial class NativeHostScenarios
         var renderQuality = (delegate* unmanaged[Cdecl]<nint, int>)&Exports.RenderQuality;
         var displayMode = (delegate* unmanaged[Cdecl]<nint, int>)&Exports.DisplayMode;
         var renderEffects = (delegate* unmanaged[Cdecl]<nint, int>)&Exports.RenderEffects;
+        var renderSetting = (delegate* unmanaged[Cdecl]<nint, int, int>)&Exports.RenderSetting;
         string clientRoot = GameHostScenarios.FindClientRoot();
         using UserScope scope = new();
         using Utf8 s = new();
@@ -542,6 +543,13 @@ internal static unsafe partial class NativeHostScenarios
             Require(renderEffects(0) < 0, "rg_host_render_effects : poignée nulle, valeur négative attendue");
             int expectedEffects = ((1 << 22) - 1) & ~(1 << (int)HostRenderEffect.Ssr);
             Require(renderEffects(handle) == expectedEffects, $"rg_host_render_effects : {renderEffects(handle)} (attendu {expectedEffects})");
+
+            const int Scale = (int)HostRenderSetting.ResolutionScale;
+            Require(renderSetting(0, Scale) == -2, "rg_host_render_setting : poignée nulle, -2 attendu");
+            Require(renderSetting(handle, 999) == -2, "rg_host_render_setting : rang 999, -2 attendu");
+            Require(renderSetting(handle, Scale) == -1, $"rg_host_render_setting sans choix : {renderSetting(handle, Scale)} (attendu -1)");
+            Require(HostSettings.Open(userData).SetRenderSetting(HostRenderSetting.ResolutionScale, 85), "SetRenderSetting");
+            Require(renderSetting(handle, Scale) == 85, $"rg_host_render_setting : {renderSetting(handle, Scale)} (attendu 85)");
 
             void Frames(int count)
             {
@@ -591,7 +599,7 @@ internal static unsafe partial class NativeHostScenarios
 
     private static readonly (string Name, int Value)[] HeaderConstants =
     [
-        ("RG_API_VERSION", 20),("RG_MAX_WIPER_BLADES", RgWiperGeometry.MaxBlades), ("RG_MAX_WINDSCREEN_DROPS", 4096),
+        ("RG_API_VERSION", 22), ("RG_RENDER_AUTO", HostRenderSettingValues.Auto), ("RG_PARTICLE_KIND_COUNT", ParticleKinds.Count), ("RG_PARTICLE_SPAWN_CAPACITY", HostBufferLimits.ParticleSpawnCapacity),("RG_MAX_WIPER_BLADES", RgWiperGeometry.MaxBlades), ("RG_MAX_WINDSCREEN_DROPS", 4096),
         ("RG_ANCHOR_INTERIOR", (int)RgCameraAnchors.Interior), ("RG_ANCHOR_SIDE_MIRRORS", (int)RgCameraAnchors.SideMirrors),
         ("RG_ROAD_TEXTURE_RUBBER", 0), ("RG_ROAD_TEXTURE_WATER", 1),
         ("RG_RIBBON_CELL_METERS", (int)SceneConstants.RibbonCellMeters), ("RG_GROUND_FIELD_TEXELS", HostBufferLimits.GroundFieldTexels),

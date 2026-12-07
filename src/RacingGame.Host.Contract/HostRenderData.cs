@@ -12,6 +12,26 @@ public enum HostRenderEffect
     WindBranches = 18, WindGrass = 19, WindImpostors = 20, WindWake = 21,
 }
 
+/// <summary>
+/// Réglages graphiques fins ; la valeur est le rang, jamais réordonnée. Préfixe <c>Godot</c> ou <c>Unreal</c> : réservé à ce
+/// moteur ; sinon commun à tous.
+/// </summary>
+public enum HostRenderSetting
+{
+    ResolutionScale = 0, ShadowQuality = 1, GlobalIllumination = 2, ReflectionQuality = 3, VegetationDistance = 4,
+    GrassDensity = 5, ParticleDensity = 6, FrameRateLimit = 7, VerticalSync = 8, GodotShadowDistance = 9,
+    GodotUpscaler = 10, GodotAntiAliasing = 11, UnrealAntiAliasing = 12, UnrealDlss = 13, UnrealFrameGeneration = 14,
+    UnrealHardwareRayTracing = 15, UnrealVirtualShadowMaps = 16, UnrealTextureQuality = 17, UnrealPostProcessQuality = 18,
+    SprayRange = 19, EmitterCapacity = 20, ParticleCollision = 21, ParticleLighting = 22, ParticleSoftFade = 23,
+}
+
+/// <summary>Valeurs communes des réglages graphiques fins.</summary>
+public static class HostRenderSettingValues
+{
+    /// <summary>Le préréglage de qualité décide.</summary>
+    public const int Auto = -1;
+}
+
 /// <summary>Mode d'affichage : plein écran sans bordure, jamais exclusif.</summary>
 public enum HostDisplayMode : byte { Windowed = 0, Fullscreen = 1 }
 
@@ -27,4 +47,7 @@ public interface IHostRenderSettings
     int RenderEffects { get; }
     [NativeExport("rg_host_render_effects")]
     bool IsRenderEffectEnabled(HostRenderEffect effect);
+    /// <summary>Valeur choisie pour un réglage fin, ou <see cref="HostRenderSettingValues.Auto"/>.</summary>
+    [NativeExport("rg_host_render_setting")]
+    int RenderSetting(HostRenderSetting setting);
 }

@@ -18,7 +18,7 @@ internal static class OptionsScenarios
     private static readonly HostConditions DefaultHostConditions = ReferenceConditions with { Wind = new HostWind(HostWindMode.FromWeather, 45f, 1u, true) };
 
     // Ordre attendu des groupes et des identifiants, `view.mirror.*` développés.
-    private static readonly string[] Groups = ["session", "weather", "car", "controls", "ffb", "view", "render", "simulation"];
+    private static readonly string[] Groups = ["session", "weather", "car", "controls", "ffb", "view", "render", "render-image", "render-light", "render-world", "simulation"];
 
     private static readonly string[] ExpectedIds =
     [
@@ -36,6 +36,7 @@ internal static class OptionsScenarios
         "view.resetFov", "view.resetSeat", "view.resetMirrors",
         "render.quality", "render.display",
         .. Enum.GetValues<HostRenderEffect>().Select(e => "render.fx." + e.ToString().ToLowerInvariant()),
+        .. Enum.GetValues<HostRenderSetting>().Select(RenderSettingTable.OptionId),
         "simulation.rate",
     ];
 
@@ -50,7 +51,7 @@ internal static class OptionsScenarios
     public static void Verify()
     {
         Dossier(); Copiees(); ContenuHorsMoteur(); Catalogue(); Ecriture(); EcritureProfil(); Equivalence(); EnPartie();
-        Requete(); Verrou(); LectureSeule(); LancementMoteur(); MoteurUnreal(); PartieLancee(); ReglageVolant();
+        Requete(); Verrou(); LectureSeule(); LancementMoteur(); MoteurUnreal(); PartieLancee(); ReglageVolant(); ReglagesGraphiques();
     }
 
     // ---- requête de session ----
@@ -292,7 +293,7 @@ internal static class OptionsScenarios
             && catalog.GetState("weather.windcar").Value.AsBool, "défauts du vent : d'après la météo, 45°, sur la voiture");
         foreach (OptionDescriptor d in catalog.Descriptors)
         {
-            Require(Groups.Contains(d.Group) && d.Id.StartsWith(d.Group + ".", StringComparison.Ordinal) && d.Label.Length > 0, d.Id + " : groupe et libellé");
+            Require(Groups.Contains(d.Group) && d.Id.StartsWith(d.Group.Split('-')[0] + ".", StringComparison.Ordinal) && d.Label.Length > 0, d.Id + " : groupe et libellé");
             OptionState state = catalog.GetState(d.Id);
             if (d.Kind is OptionKind.Integer or OptionKind.Real)
                 Require(d.Min <= d.Max && d.Step > 0 && state.Value.Number >= d.Min && state.Value.Number <= d.Max || !state.Visible, d.Id + " : bornes et défaut");
@@ -367,6 +368,29 @@ internal static class OptionsScenarios
         int disabled = RenderSettingsFile.Load(dir).DisabledEffects;
         Require(disabled == ((1 << 30) | (1 << (int)HostRenderEffect.Ssr)), $"bit inconnu conservé, bit ssao rétabli : {disabled:X}");
         Require(settings.RenderEffects == (All & ~(1 << (int)HostRenderEffect.Ssr)), "RenderEffects exclut les bits inconnus");
+    }
+
+    public static void ReglagesGraphiques()
+    {
+        using Scope scope = new();
+        string dir = scope.Sub("fins");
+        HostSettings settings = HostSettings.Open(dir);
+        const HostRenderSetting Scale = HostRenderSetting.ResolutionScale;
+        string FileText() => File.ReadAllText(Path.Combine(dir, RenderSettingsFile.FileName));
+        Require(settings.RenderSetting(Scale) == HostRenderSettingValues.Auto, "sans fichier : Auto");
+        Require(settings.SetRenderSetting(Scale, 85) && HostSettings.Open(dir).RenderSetting(Scale) == 85, "85 écrit puis relu");
+        Require(settings.SetRenderSetting(Scale, HostRenderSettingValues.Auto) && !FileText().Contains(nameof(HostRenderSetting.ResolutionScale), StringComparison.Ordinal),
+            "Auto retire la clé du JSON");
+        File.WriteAllText(Path.Combine(dir, RenderSettingsFile.FileName), """{"version":1,"settings":{"ResolutionScale":33,"Inconnu":5,"SprayRange":40}}""");
+        Require(settings.RenderSetting(Scale) == HostRenderSettingValues.Auto, "valeur périmée 33 relue Auto");
+        Require(settings.RenderSetting(HostRenderSetting.SprayRange) == 40, "nom inconnu ignoré, les autres relus");
+        Require(!settings.SetRenderSetting(Scale, 33), "valeur hors choix refusée");
+        Require(RenderSettingTable.Effective(HostRenderSetting.ParticleDensity, HostRenderQuality.Low, HostRenderSettingValues.Auto) == 25, "densité Bas");
+        Require(RenderSettingTable.Effective(HostRenderSetting.EmitterCapacity, HostRenderQuality.Ultra, HostRenderSettingValues.Auto) == 200, "capacité Ultra");
+        Require(RenderSettingTable.Effective(HostRenderSetting.SprayRange, HostRenderQuality.High, 40) == 40, "le choix prime sur le préréglage");
+        Require(RenderSettingTable.OptionId(HostRenderSetting.GodotUpscaler) == "render.set.godot_upscaler", "identifiant d'option");
+        Require(Enum.GetValues<HostRenderSetting>().All(s => RenderSettingTable.OptionId(s) == "render.set." + NativeHeaderWriter.Snake(s.ToString())
+            && RenderSettingTable.Choices(s).Count > 1), "chaque réglage : identifiant d'après son nom et des choix");
     }
 
     public static void EcritureProfil()

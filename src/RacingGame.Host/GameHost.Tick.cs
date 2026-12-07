@@ -41,6 +41,9 @@ public sealed partial class GameHost
     private readonly DashboardPublisher _dashboardPublisher = new();
     private readonly WeatherFxPublisher _weatherFxPublisher = new();
     private readonly EffectsPublisher _effectsPublisher = new();
+    private readonly ParticlePublisher _particlePublisher = new();
+    private int _emitterCapacityPercent = 100;
+    private bool _particleLighting = true;
     private readonly VergePublisher _vergePublisher = new();
     private readonly ScatterPublisher _scatterPublisher;
     private readonly CameraDirector _cameraDirector = new();
@@ -65,9 +68,6 @@ public sealed partial class GameHost
 
     /// <summary>Météo lissée (nuages, pluie, humidité du sol) appliquée par le moteur au ciel, au soleil et au brouillard.</summary>
     internal WeatherInputs Weather => _weatherPublisher.Smoothed;
-
-    /// <summary>Aspect sec de la scène (soleil, ambiance, ciel, brouillard), capturé par le client avant le démarrage.</summary>
-    public void SetWeatherBase(in WeatherBaseCommand dry) => _weatherPublisher.SetBase(in dry);
 
     /// <summary>Vérification : intensité de pluie imposée de 0 à 1 ; négatif, la pluie suit la météo.</summary>
     public void SetRainOverride(float intensity01) => _weatherPublisher.SetRainOverride(intensity01);
@@ -130,6 +130,7 @@ public sealed partial class GameHost
             _camera.ResetPresentation();
             _bodyMotion.Reset();
             foreach (IFramePublisher publisher in _framePublishers) publisher.Reset();
+            _particlePublisher.Reset();
             _driverPublisher.Reset();
             _windscreen?.Reset();
             _vergePublisher.Reset();
@@ -170,6 +171,7 @@ public sealed partial class GameHost
         foreach (IFramePublisher publisher in _framePublishers) publisher.Publish(in context, ref view);
         if (_dashboardRehearsal is not null) view.DashScreen = _rehearsedScreen;
         _effectsPublisher.CopyTextures(_buffers);
+        _particlePublisher.Publish(in view, _coordinates, _buffers);
         _vergePublisher.Update(VergePublisher.Ground(_coordinates, state.PositionMeters));
         _scatterPublisher.Update(_buffers.RubberTexture, rubberRevision, _coordinates.Position(state.PositionMeters), (float)Math.Clamp(delta, 0.0, 0.1));
         view.Scatter = new ScatterView { Revision = _scatterPublisher.Revision, ChunkCount = _scatterPublisher.ChunkCount, MarbleCount = _scatterPublisher.MarbleCount, DebrisCount = _scatterPublisher.DebrisCount };

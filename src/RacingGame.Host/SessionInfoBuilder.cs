@@ -98,7 +98,7 @@ internal static class SessionInfoBuilder
                 SpeciesFoliage = d.SpeciesFoliage,
                 SpeciesLooks = d.SpeciesLooks.ToDictionary(p => p.Key, p => new SpeciesLookInfo(p.Value.Normal, p.Value.FixedCardNormals, p.Value.AlphaMipScale)),
                 VisualModel = d.VisualModel,
-                TracksideModels = d.TracksideModels.ToDictionary(p => p.Key, p => new TracksideModelInfo(p.Value.File, p.Value.Lod0EndMeters, p.Value.Lod1EndMeters)),
+                TracksideModels = d.TracksideModels.ToDictionary(p => p.Key, p => new TracksideModelInfo(p.Value.File, p.Value.Lod0EndMeters, p.Value.Lod1EndMeters, p.Value.Behavior is null ? TracksideBehaviorKind.None : Enum.Parse<TracksideBehaviorKind>(p.Value.Behavior))),
                 Look = Look(d.Vocabulary), Roles = Roles(d.Roles), Values = Values(d.Values),
                 WallGround = d.WallGround is { } w ? new WallGroundInfo(w.OriginX, w.OriginZ, WallGroundGrid.CellMeters, w.Width, w.Height, WallGroundGrid.UnknownMeters, w.AltitudesMeters) : null,
             };

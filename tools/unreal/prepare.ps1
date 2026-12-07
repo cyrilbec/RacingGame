@@ -1,5 +1,6 @@
 ﻿# Prépare le client Unreal d'un dépôt ou d'un worktree pour un essai en jeu : hôte natif, build, matériaux,
-# puis import de chaque voiture et de chaque spéciale de content/ absente de Content/ (non versionné, propre à chaque worktree).
+# puis import de chaque voiture et de chaque spéciale de content/ absente de Content/ ou périmée (empreinte, rg_stamp.py).
+# Content/ n'est pas versionné ; un worktree neuf le reçoit du dépôt principal (tools/content/seed-caches.ps1).
 # -Check : liste ce qui manque sans rien construire (code 1 s'il manque quelque chose). -Force : réimporte tout.
 param([switch]$Check, [switch]$Force)
 $ErrorActionPreference = 'Stop'
@@ -27,13 +28,27 @@ function Test-Vehicle([string]$id) {
 $stages = @(Get-Ids 'stages' 'stage.json')
 $vehicles = @(Get-Ids 'vehicles' 'vehicle.json')
 if (-not $stages -or -not $vehicles) { Write-Output 'content/ : aucune spéciale ou aucune voiture trouvée.'; exit 1 }
-$stagesAbsentes = @($stages | Where-Object { $Force -or -not (Test-Stage $_) })
-$voituresAbsentes = @($vehicles | Where-Object { $Force -or -not (Test-Vehicle $_) })
+
+# Imports périmés : empreinte absente ou différente (rg_stamp.py lit la description dans la DLL publiée de l'hôte).
+# $null si l'empreinte est incalculable.
+function Get-Perimes {
+    $lignes = @(& python -I (Join-Path $PSScriptRoot 'rg_stamp.py') check --stage @stages --vehicle @vehicles)
+    if ($LASTEXITCODE -ne 0) { return $null }
+    return , $lignes
+}
+
+function Get-Absents($perimes) {
+    $script:stagesAbsentes = @($stages | Where-Object { $Force -or -not (Test-Stage $_) -or $perimes -contains "stage $_" })
+    $script:voituresAbsentes = @($vehicles | Where-Object { $Force -or -not (Test-Vehicle $_) -or $perimes -contains "vehicle $_" })
+}
 
 if ($Check) {
+    $perimes = Get-Perimes
+    Get-Absents $perimes
     Write-Output "Spéciales à importer : $(if ($stagesAbsentes) { $stagesAbsentes -join ', ' } else { 'aucune' })"
     Write-Output "Voitures à importer : $(if ($voituresAbsentes) { $voituresAbsentes -join ', ' } else { 'aucune' })"
-    if ($stagesAbsentes -or $voituresAbsentes) { exit 1 }
+    if ($null -eq $perimes) { Write-Output 'Fraîcheur des imports non vérifiée (voir ci-dessus) : lancer prepare.ps1 sans -Check.' }
+    if ($stagesAbsentes -or $voituresAbsentes -or $null -eq $perimes) { exit 1 }
     exit 0
 }
 
@@ -48,6 +63,11 @@ Invoke-Step 'tools\native\publish-host.ps1'
 Invoke-Step 'tools\unreal\build.ps1'
 Invoke-Step 'tools\unreal\build-materials.ps1'
 
+# Après la publication de l'hôte : la description entre dans l'empreinte.
+$perimes = Get-Perimes
+if ($null -eq $perimes) { Write-Output 'Échec : empreintes des imports incalculables.'; exit 1 }
+Get-Absents $perimes
+
 # import-content.ps1 prend une spéciale et une voiture : on les apparie, en répétant la première une fois une liste épuisée.
 $passes = [Math]::Max($stagesAbsentes.Count, $voituresAbsentes.Count)
 for ($i = 0; $i -lt $passes; $i++) {
@@ -56,7 +76,10 @@ for ($i = 0; $i -lt $passes; $i++) {
     Invoke-Step 'tools\unreal\import-content.ps1' @{ Stage = $stage; Vehicle = $vehicle }
 }
 
-$restants = @($stages | Where-Object { -not (Test-Stage $_) }) + @($vehicles | Where-Object { -not (Test-Vehicle $_) })
-if ($restants) { Write-Output "Toujours absents après import : $($restants -join ', ')"; exit 1 }
+$Force = $false
+$perimes = Get-Perimes
+Get-Absents $perimes
+$restants = @($stagesAbsentes) + @($voituresAbsentes)
+if ($restants -or $null -eq $perimes) { Write-Output "Toujours absents ou périmés après import : $($restants -join ', ')"; exit 1 }
 Write-Output "Prêt : $($stages.Count) spéciales et $($vehicles.Count) voitures importées."
 exit 0

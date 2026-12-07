@@ -1103,12 +1103,13 @@
   {
    "id": "session.reglages",
    "famille": "session",
-   "fonction": "qualité, mode d'affichage, effets actifs",
+   "fonction": "qualité, mode d'affichage, effets actifs, réglages fins",
    "source": "export",
    "lectures": [
     "rg_host_render_quality",
     "rg_host_display_mode",
-    "rg_host_render_effects"
+    "rg_host_render_effects",
+    "rg_host_render_setting"
    ],
    "controle": "appel",
    "partie": "sec",
@@ -1231,6 +1232,20 @@
    "source": "export",
    "lectures": [
     "rg_host_set_tire_points"
+   ],
+   "controle": "appel",
+   "partie": "sec",
+   "plan": null,
+   "manque": null
+  },
+  {
+   "id": "particules.pneus",
+   "famille": "particules",
+   "fonction": "lire les particules de pneus de l'image et les apparences des genres",
+   "source": "export",
+   "lectures": [
+    "rg_host_particle_spawns",
+    "rg_host_particle_looks"
    ],
    "controle": "appel",
    "partie": "sec",
@@ -1373,6 +1388,19 @@
    "partie": "sec",
    "plan": null,
    "manque": null
+  },
+  {
+   "id": "telemetrie.panneau-visible",
+   "famille": "telemetrie",
+   "fonction": "afficher le panneau de télémétrie si et seulement si l'hôte le demande (touche de télémétrie)",
+   "source": "frame",
+   "lectures": [
+    "telemetry_panel_visible"
+   ],
+   "controle": "present",
+   "partie": "sec",
+   "plan": "84",
+   "manque": null
   }
  ],
  "ignores": [
@@ -1439,14 +1467,6 @@
   {
    "chemin": "export.rg_host_rehearse_wipers",
    "raison": "[diag] vérification des essuie-glaces hors boucle"
-  },
-  {
-   "chemin": "export.rg_host_set_telemetry_visible",
-   "raison": "[materiel] affiche la télémétrie du retour de force"
-  },
-  {
-   "chemin": "export.rg_host_set_weather_base",
-   "raison": "[modele] aspect sec lu sur la scène propre au moteur"
   },
   {
    "chemin": "export.rg_host_set_rain_override",

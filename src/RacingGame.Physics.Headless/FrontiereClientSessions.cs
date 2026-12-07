@@ -160,8 +160,7 @@ internal static partial class FrontiereClientScenarios
         host.Settings.SetMirror(HostMirror.Left, 4f, 2f); host.Settings.SetMirrorCustom(HostMirror.Left, true);
         host.Settings.SetMirror(HostMirror.Right, -3f, 1.5f); host.Settings.SetMirrorCustom(HostMirror.Right, true);
         host.Settings.SetMirror(HostMirror.Center, 2f, -1f); host.Settings.SetMirrorCustom(HostMirror.Center, true);
-        // Ce que le client envoie avant le départ : aspect sec de la scène, géométrie des pneus mesurée sur le modèle.
-        host.SetWeatherBase(new WeatherBaseCommand(1.5f, .8f, 1f, .5f, new Vector4(.3f, .4f, .5f, 1f), new Vector4(.6f, .6f, .7f, 1f)));
+        // Ce que le client envoie avant le départ : géométrie des pneus mesurée sur le modèle.
         for (int wheel = 0; wheel < 4; wheel++) host.SetTirePoints(wheel, TirePoints(.3475f, .22f, .15f), out _);
         // Volumes de contact de la peluche mesurés sur le modèle : une vitre juste sous elle, qu'elle écrase au repos (Keychain.Squash).
         host.Commands.SetKeychainContacts(new KeychainContactsCommand(null, null, new Vector3(0f, -.1f, 0f), Vector3.UnitY));

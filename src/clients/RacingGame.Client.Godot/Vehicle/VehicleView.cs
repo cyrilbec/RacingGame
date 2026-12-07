@@ -239,7 +239,12 @@ public partial class VehicleView : Node3D
         Register(_driverMotion);
         if (_tireDeformationConfiguration is { } tireConfiguration)
             _tireDeformation = Register(new VehicleTireDeformation(tireConfiguration.TireMeshes, _tireHost));
-        _tireEmissions = Register(VehicleTireEmissions.Create(_specs.FrontWheelRadiusMeters, _specs.WheelRadiusMeters));
+        if (_session is { } particleSession)
+        {
+            ParticleLookView[] looks = new ParticleLookView[ParticleKinds.Count];
+            int written = particleSession.ParticleLooks(looks);
+            _tireEmissions = Register(VehicleTireEmissions.Create(looks.AsSpan(0, Math.Clamp(written, 0, looks.Length))));
+        }
         _wheels =
         [
             BuildWheel(0, true, -1f),
@@ -336,7 +341,7 @@ public partial class VehicleView : Node3D
         : replay.UserPaused != 0 || replay.Ended != 0 || replay.AwaitingStart != 0 || !double.IsFinite(replay.TimeScale) ? 0f
         : dt * (float)Math.Clamp(replay.TimeScale, 0d, 10d);
 
-    internal void Present(in FrameView view, double delta)
+    internal void Present(in FrameView view, double delta, ReadOnlySpan<ParticleSpawnView> particleSpawns = default)
     {
         float steeringWheelAngleRad = view.Inputs.SteeringWheelRadians;
         System.Numerics.Vector3 position = view.Body.Position;
@@ -377,7 +382,7 @@ public partial class VehicleView : Node3D
         // After the Hub/Steering/Spin nodes are up to date: the tire deformation follows the wheel frame, not the spin.
         ViewMotionScale = view.View.ViewMotionPercent / 100f;
         PresentMirrorSettings(in view.View.Mirrors);
-        VehiclePresentContext context = new(in view, dt, ViewMotionScale);
+        VehiclePresentContext context = new(in view, dt, ViewMotionScale, particleSpawns);
         for (int i = 0; i < _extensions.Count; i++) _extensions[i].Present(in context);
     }
 }

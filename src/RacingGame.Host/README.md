@@ -27,6 +27,9 @@ Aucun type de `Physics`, `Session`, `Frontend`, `Controls`, `ForceFeedback` ou `
 | 18 | 14 | 71 et 76 | `rg_session_info.last_replay_path`, `rg_host_set_keychain_contacts`, dégâts des adversaires, bloc `scatter` (kind 6) |
 | 19 | 15 | 79 | calculs de présentation tenus par l'hôte (pare-brise, voyants, pneus, signaux, météo, sillage, bas-côtés, herbe), exports de commandes et de vérification |
 | 20 | 15 | 80 | `materials_look.json` version 2 en vocabulaire générique fermé : objet `look` du JSON de description (`StageSceneInfo.Look`), rôles et valeurs dérivés ; les clés de la version 1 ne sont plus lues |
+| 22 | 15 | 82 | réglages graphiques fins : `rg_host_render_setting`, `RG_RENDER_AUTO`, constantes `RG_HOST_RENDER_SETTING_*` et `RG_HOST_RENDER_EFFECT_*`, champ `settings` de `RenderSettingsFile` |
+
+Réglages fins (API C 22) : `HostSettings.RenderSetting` et `SetRenderSetting` lisent et écrivent le champ `settings` de `RenderSettingsFile`. `rg_host_render_setting` renvoie `-1` pour le préréglage et `-2` en cas d'erreur ; `Auto` (`RG_RENDER_AUTO`) ne change rien.
 
 Sans changer ces versions (champs ajoutés en fin de structure, testés par `struct_size`, ou clés ajoutées au JSON de description) : plan 72, `rg_session_info.ffb_status_labels` (libellés du retour de force) et, dans la description de spéciale, `grass.pointOrder` (à la place du hachage publié), `multilayerMaterials`, `roadMaterials`, `speciesFoliage`. Le plan 72 range aussi `TyresPublisher`, `WeatherPublisher`, `SprayPublisher` et `OpponentPublisher` sous `IFramePublisher`.
 
@@ -128,6 +131,7 @@ Calculs de présentation purs (sans Godot, sans allocation par pas), faits par l
 - `WindowNetDynamics` : filet de vitre, ressorts peu amortis et ondulation excitée par la variation d’accélération. Publié dans `FrameView.WindowNet`, appliqué par le shader de `VehicleWindowNet` et son pendant Unreal.
 - `DashboardLightsEngine` : logique pure, signaux et temps réel en entrée, état de chaque LED en sortie. Le clignotement suit l’argument temps, jamais le nombre d’appels. `DashboardPublisher` publie les voyants dans `DashScreen.Lights` (ordre de `VehicleVisualInfo.DashboardLightNodes`, 32 au plus) ; `RehearseDashboard` et `RehearseWipers` les rejouent hors partie, publiés par `Tick` tant qu’ils sont actifs.
 - Pare-brise : `WindscreenDrops`, `WindscreenFilm`, `WindscreenWater`, `WindscreenAirflow` et `WindscreenGlass` (section suivante).
+- Particules (plan 81) : `ParticlePublisher` publie chaque particule dans `FrameView` (`rg_host_particle_spawns`, cm et cm/s, portée des gerbes 80 m) ; `ParticleLooks` publie la table d'apparences par genre (`rg_host_particle_looks`). `EffectsPublisher` fixe les masses et plafonds par image. Les clients (Godot `GpuParticles3D`, Unreal Niagara `NS_RgParticles`) ne font qu'émettre ces nombres.
 
 ### Pare-brise : gouttes simulées
 

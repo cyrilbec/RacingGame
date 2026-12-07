@@ -12,7 +12,7 @@ public static class VocabularyWriter
     private static readonly Type[] Enums =
     [
         typeof(GltfAlphaMode), typeof(ShadowMode), typeof(SurfaceLayerKind), typeof(GroundStyle), typeof(WaterKind),
-        typeof(NodeBehaviorKind), typeof(EmitterKind), typeof(LightKind),
+        typeof(NodeBehaviorKind), typeof(TracksideBehaviorKind), typeof(EmitterKind), typeof(LightKind),
     ];
 
     /// <summary>Chemin du fichier suivi, à partir de la racine du dépôt qui porte l'en-tête.</summary>

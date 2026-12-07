@@ -20,8 +20,6 @@ internal static class FrontiereMeteoScenarios
     private const double SmoothingSecondsReference = 2.0;
     private const float WetnessReference = 0.00015f;
 
-    private static readonly WeatherBaseCommand Dry = new(1.2f, 0.8f, 1.1f, 0.22f, new Vector4(0.4f, 0.5f, 0.6f, 1f), new Vector4(0.55f, 0.66f, 0.8f, 1f));
-
     public static void Verify()
     {
         Require(WeatherLookModel.SmoothingSeconds == SmoothingSecondsReference, "lissage de la météo modifié");
@@ -48,8 +46,6 @@ internal static class FrontiereMeteoScenarios
             WeatherTimeline timeline = timelines[t];
             bool hasWater = t != 0;
             WeatherPublisher publisher = new();
-            publisher.SetBase(in Dry);
-            WeatherLookBase reference = new(Dry.SunEnergy, Dry.AmbientEnergy, Dry.BackgroundEnergy, Dry.SkyAffect, Dry.AmbientColor, Dry.FogColor);
             WeatherInputs expected = default;
             WeatherView view = default;
             for (int frame = 0; frame < Frames; frame++)
@@ -65,12 +61,13 @@ internal static class FrontiereMeteoScenarios
                 publisher.Fill(ref view, timeline, hasWater, snapshot, hasWater ? road : null, WetnessReference, position, time, compound);
 
                 Require(Bits(view.Rain01) == Bits(expected.Rain), $"chronologie {t}, image {frame} : pluie {view.Rain01:R} au lieu de {expected.Rain:R}");
-                WeatherLookState look = WeatherLookModel.Compute(in reference, expected);
-                Require(Bits(view.Look.SunEnergy) == Bits(look.SunEnergy) && Bits(view.Look.AmbientEnergy) == Bits(look.AmbientEnergy)
-                    && Bits(view.Look.BackgroundEnergy) == Bits(look.BackgroundEnergy) && Bits(view.Look.FogSkyAffect) == Bits(look.FogSkyAffect)
+                WeatherLookState look = WeatherLookModel.Compute(expected);
+                Require(Bits(view.Look.SunFactor) == Bits(look.SunFactor) && Bits(view.Look.AmbientEnergyFactor) == Bits(look.AmbientEnergyFactor)
+                    && Bits(view.Look.BackgroundFactor) == Bits(look.BackgroundFactor) && Bits(view.Look.AmbientColorWeight) == Bits(look.AmbientColorWeight)
+                    && Bits(view.Look.CloudWeight) == Bits(look.CloudWeight)
                     && Bits(view.Look.FogDensity) == Bits(look.FogDensity) && Bits(view.Look.AdjustmentSaturation) == Bits(look.AdjustmentSaturation)
                     && Bits(view.Look.OffRoadWetness) == Bits(look.OffRoadWetness) && (view.Look.AdjustmentEnabled != 0) == look.AdjustmentEnabled
-                    && view.Look.AmbientColor == look.AmbientColor && view.Look.FogColor == look.FogColor, $"chronologie {t}, image {frame} : aspect");
+                    , $"chronologie {t}, image {frame} : aspect");
                 Require(Bits(view.RainRateMmPerHour) == Bits(RainIntensity.ToMillimetersPerHour(expected.Rain * 100f)), $"chronologie {t}, image {frame} : débit");
                 Require(Bits(view.HudIntensityPercent) == Bits(sample.Intensity), $"chronologie {t}, image {frame} : intensité du HUD");
                 RainTrend trend = RainHudStatus.Trend(timeline, time);
@@ -102,7 +99,6 @@ internal static class FrontiereMeteoScenarios
         Require(trends[(int)RainTrend.Rising] > 0 && trends[(int)RainTrend.Falling] > 0 && trends[(int)RainTrend.Steady] > 0, "les trois tendances doivent apparaître");
 
         WeatherPublisher forced = new();
-        forced.SetBase(in Dry);
         WeatherView forcedView = default;
         forced.SetRainOverride(0.5f);
         forced.Fill(ref forcedView, WeatherTimeline.Dry, false, null, null, WetnessReference, default, 0d, null);
@@ -112,7 +108,6 @@ internal static class FrontiereMeteoScenarios
         Require(forcedView.Rain01 == 0f && forcedView.RainRateMmPerHour == 0f, "pluie imposée levée");
 
         WeatherPublisher bench = new();
-        bench.SetBase(in Dry);
         WeatherView benchView = default;
         WeatherSample bs = timelines[1].Evaluate(5d);
         WaterSnapshot benchSnapshot = new(1, layout, r8, bs.Intensity, bs.CloudCover01, 0.0003f);
@@ -134,7 +129,6 @@ internal static class FrontiereMeteoScenarios
     {
         WeatherTimeline timeline = new([new WeatherKey(0, 0, 0.1f, 15f), new WeatherKey(100, 0, 0.9f, 25f)]);
         WeatherPublisher publisher = new();
-        publisher.SetBase(in Dry);
         WeatherView view = default;
         publisher.Fill(ref view, timeline, false, null, null, WetnessReference, default, 50d, null);
         Require(MathF.Abs(view.CloudCover01 - 0.5f) <= 0.01f, $"nuages publiés {view.CloudCover01:R} au lieu de 0,5 ± 0,01");

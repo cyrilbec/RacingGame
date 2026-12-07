@@ -14,6 +14,7 @@
 #include "EngineUtils.h"
 #include "RacingRender.h"
 #include "RacingRenderQuality.h"
+#include "RacingRenderSettings.h"
 #include "RacingCloudField.h"
 #include "ShaderCompiler.h"
 #include "Components/VolumetricCloudComponent.h"
@@ -31,7 +32,13 @@ void RacingWeather::Apply(FRacingWeatherState& S, const rg_weather_view& W, cons
 	float D = W.look.fog_density > 0.f ? W.look.fog_density : 0.00053f;
 	if (!FMath::IsNaN(RainOverride)) D = 1.06f / FMath::Lerp(2000.f, 300.f, Rain);
 	S.FogDensity = FMath::Clamp(10.f * D, 0.002f, 0.05f);
-	const float Sat = W.look.adjustment_saturation > 0.f ? W.look.adjustment_saturation : 1.f;
+	// Facteurs publiés par l'hôte ; une vue absente (zéros) laisse la base sèche.
+	S.SunFactor = W.look.sun_factor > 0.f ? W.look.sun_factor : 1.f;
+	S.AmbientEnergyFactor = W.look.ambient_energy_factor > 0.f ? W.look.ambient_energy_factor : 1.f;
+	S.BackgroundFactor = W.look.background_factor > 0.f ? W.look.background_factor : 1.f;
+	S.AmbientColorWeight = FMath::Clamp(W.look.ambient_color_weight, 0.f, 1.f);
+	S.CloudWeight = FMath::Clamp(W.look.cloud_weight, 0.f, 1.f);
+	const float Sat = W.look.adjustment_enabled != 0 && W.look.adjustment_saturation > 0.f ? W.look.adjustment_saturation : 1.f;
 	S.Saturation = 1.04f * FMath::Lerp(1.f, Sat, 0.5f);
 	S.Heat = FMath::Clamp(FMath::IsNaN(HeatOverride) ? Fx.heat_haze01 : HeatOverride, 0.f, 1.f);
 }
@@ -195,6 +202,13 @@ void ARacingEnvironment::BeginPlay()
 	if (UMaterialParameterCollection* Collection = LoadObject<UMaterialParameterCollection>(nullptr, TEXT("/Game/Generated/Materials/MPC_RgWind.MPC_RgWind")))
 		WindCollection = Collection;
 	else UE_LOG(LogRacingRender, Error, TEXT("RG_ENV materiau absent : MPC_RgWind (tools/unreal/build-materials.ps1)"));
+	// Base sèche : valeurs des composants créés, avant toute météo.
+	DrySunIntensity = Sun->Intensity;
+	DrySkyIntensity = SkyLight->Intensity;
+	DrySkyColor = FLinearColor(SkyLight->LightColor);
+	DryBackground = Atmosphere->SkyLuminanceFactor;
+	DryFogColor = Fog->FogInscatteringLuminance;
+	DryFogSkyAffect = Fog->SkyAtmosphereAmbientContributionColorScale.R;
 	RacingRender::ApplyQuality(RacingRender::CurrentQuality(), this);
 	UE_LOG(LogRacingRender, Log, TEXT("RG_ENV pret %s"), *Describe());
 }
@@ -228,6 +242,8 @@ void ARacingEnvironment::Tick(float DeltaSeconds)
 			Instance->SetScalarParameterValue(TEXT("OffRoadWetness"), Wetness);
 			// MinQuality des calques de surface (vocabulaire de la spéciale) : comparé par leurs matériaux.
 			Instance->SetScalarParameterValue(TEXT("RenderQuality"), static_cast<float>(RacingRender::CurrentQuality()));
+			// Fondu de proximité des particules (DepthFade des matériaux de particules, tools/unreal/rg_particles.py).
+			Instance->SetScalarParameterValue(TEXT("ParticleSoftFade"), RacingRender::ParticleSoftFade());
 		}
 	if (FMath::Abs(Wetness - LoggedWetness) >= 0.05f)
 	{
@@ -236,8 +252,22 @@ void ARacingEnvironment::Tick(float DeltaSeconds)
 	}
 	const float Cover = Weather.Cover;
 	Fog->SetFogDensity(Weather.FogDensity);
+	// Météo en facteurs (view.weather.look) : soleil, ambiance, fond de ciel, couleur du brouillard et part du ciel dans le brouillard.
+	const FLinearColor CloudAmbient(RG_CLOUD_AMBIENT_COLOR_R, RG_CLOUD_AMBIENT_COLOR_G, RG_CLOUD_AMBIENT_COLOR_B, 1.f);
+	const FLinearColor CloudFog(RG_CLOUD_FOG_COLOR_R, RG_CLOUD_FOG_COLOR_G, RG_CLOUD_FOG_COLOR_B, 1.f);
+	Sun->SetIntensity(DrySunIntensity * Weather.SunFactor);
+	SkyLight->SetIntensity(DrySkyIntensity * Weather.AmbientEnergyFactor);
+	SkyLight->SetLightColor(FMath::Lerp(DrySkyColor, CloudAmbient, Weather.AmbientColorWeight));
+	Atmosphere->SetSkyLuminanceFactor(DryBackground * Weather.BackgroundFactor);
+	Fog->SetFogInscatteringColor(FMath::Lerp(DryFogColor, CloudFog, Weather.CloudWeight));
+	const float SkyAffect = FMath::Lerp(DryFogSkyAffect, static_cast<float>(RG_CLOUD_SKY_AFFECT), Weather.CloudWeight);
+	if (!FMath::IsNearlyEqual(Fog->SkyAtmosphereAmbientContributionColorScale.R, SkyAffect, 1e-4f))
+	{
+		Fog->SkyAtmosphereAmbientContributionColorScale = FLinearColor(SkyAffect, SkyAffect, SkyAffect, 1.f);
+		Fog->MarkRenderStateDirty();
+	}
 	Post->Settings.bOverride_ColorSaturation = true;
-	const float Saturation = RacingRender::EffectActive(RacingRender::FxColorGrade) ? Weather.Saturation : 1.f;
+	const float Saturation = RacingRender::EffectActive(RG_HOST_RENDER_EFFECT_COLOR_GRADE) ? Weather.Saturation : 1.f;
 	Post->Settings.ColorSaturation = FVector4(Saturation, Saturation, Saturation, 1.f);
 
 	if (HazeMaterial && Post->Settings.WeightedBlendables.Array.Num() > 0)
@@ -274,9 +304,9 @@ void ARacingEnvironment::Tick(float DeltaSeconds)
 			Instance->SetScalarParameterValue(TEXT("WindUm"), W.wind_mean_mps);
 			Instance->SetScalarParameterValue(TEXT("WindScrollX"), W.wind_scroll_meters.x * 100.f);
 			Instance->SetScalarParameterValue(TEXT("WindScrollY"), W.wind_scroll_meters.y * 100.f);
-			Instance->SetScalarParameterValue(TEXT("WindTrees"), RacingRender::EffectActive(RacingRender::FxWindTrees) ? 1.f : 0.f);
-			Instance->SetScalarParameterValue(TEXT("WindGrass"), RacingRender::EffectActive(RacingRender::FxWindGrass) ? 1.f : 0.f);
-			Instance->SetScalarParameterValue(TEXT("WindBranches"), RacingRender::EffectActive(RacingRender::FxWindBranches) ? 1.f : 0.f);
+			Instance->SetScalarParameterValue(TEXT("WindTrees"), RacingRender::EffectActive(RG_HOST_RENDER_EFFECT_WIND_TREES) ? 1.f : 0.f);
+			Instance->SetScalarParameterValue(TEXT("WindGrass"), RacingRender::EffectActive(RG_HOST_RENDER_EFFECT_WIND_GRASS) ? 1.f : 0.f);
+			Instance->SetScalarParameterValue(TEXT("WindBranches"), RacingRender::EffectActive(RG_HOST_RENDER_EFFECT_WIND_BRANCHES) ? 1.f : 0.f);
 			WriteWake(*Instance);
 		}
 	}
@@ -288,7 +318,7 @@ void ARacingEnvironment::Tick(float DeltaSeconds)
 // Effet WindWake coupe ou aucune voiture retenue : compte nul (les materiaux ne bouclent pas).
 void ARacingEnvironment::WriteWake(UMaterialParameterCollectionInstance& Instance) const
 {
-	const bool bOn = RacingRender::EffectActive(RacingRender::FxWindWake);
+	const bool bOn = RacingRender::EffectActive(RG_HOST_RENDER_EFFECT_WIND_WAKE);
 	Instance.SetScalarParameterValue(TEXT("WindWake"), bOn ? 1.f : 0.f);
 	int32 Count = 0;
 	const rg_frame_view* View = nullptr;

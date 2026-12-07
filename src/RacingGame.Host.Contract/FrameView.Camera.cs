@@ -47,11 +47,18 @@ public enum HostWaterLevel { Dry = 0, Damp = 1, Wet = 2, Soaked = 3 }
 [StructLayout(LayoutKind.Sequential, Pack = 4)]
 public struct WeatherLookView
 {
-    public float SunEnergy;
-    public Vector4 AmbientColor;
-    public float AmbientEnergy, BackgroundEnergy;
-    public Vector4 FogColor;
-    public float FogSkyAffect, FogDensity;
+    /// <summary>Facteur de l'énergie du soleil : 1 - 0,8 g (g = nuages lissés, 0 à 1).</summary>
+    public float SunFactor;
+    /// <summary>Facteur de l'énergie ambiante : 1 - 0,12 g.</summary>
+    public float AmbientEnergyFactor;
+    /// <summary>Facteur de l'éclat du fond : 1 - 0,45 g.</summary>
+    public float BackgroundFactor;
+    /// <summary>Poids de <see cref="PresentationConstants.CloudAmbientColorR"/> (et G, B) dans la couleur ambiante : 0,55 g.</summary>
+    public float AmbientColorWeight;
+    /// <summary>Poids de la couleur du brouillard nuageux et part du ciel dans le brouillard : g.</summary>
+    public float CloudWeight;
+    /// <summary>Densité du brouillard, 1/m : 1,06 / visibilité.</summary>
+    public float FogDensity;
     public byte AdjustmentEnabled;
     public float AdjustmentSaturation, OffRoadWetness;
 }

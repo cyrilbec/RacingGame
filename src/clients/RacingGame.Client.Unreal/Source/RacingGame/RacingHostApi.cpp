@@ -61,8 +61,12 @@ bool FRacingHostApi::Load(const FString& DllPath)
 	Resolve(LastError, "rg_last_error");
 	Resolve(SessionResolve, "rg_session_resolve");
 	Resolve(NotifyPointer, "rg_host_notify_pointer");
+	Resolve(SetFreeCamera, "rg_host_set_free_camera");
+	Resolve(FreeCameraDragging, "rg_host_free_camera_dragging");
+	Resolve(ReplayCommand, "rg_host_replay_command");
 	Resolve(RenderQuality, "rg_host_render_quality");
 	Resolve(RenderEffects, "rg_host_render_effects");
+	Resolve(RenderSetting, "rg_host_render_setting");
 	Resolve(DisplayMode, "rg_host_display_mode");
 	Resolve(RoadFrame, "rg_host_road_frame");
 	Resolve(RoadOverlay, "rg_host_road_overlay");
@@ -70,6 +74,7 @@ bool FRacingHostApi::Load(const FString& DllPath)
 	Resolve(SkidPoints, "rg_host_skid_points");
 	Resolve(VehicleVisual, "rg_host_vehicle_visual");
 	Resolve(SetAnchors, "rg_host_set_anchors");
+	Resolve(SetViewer, "rg_host_set_viewer");
 	Resolve(SetBodyBounds, "rg_host_set_body_bounds");
 	Resolve(SetWiperGeometry, "rg_host_set_wiper_geometry");
 	Resolve(SetWindscreen, "rg_host_set_windscreen");
@@ -77,6 +82,23 @@ bool FRacingHostApi::Load(const FString& DllPath)
 	Resolve(CopyFfbTelemetry, "rg_host_copy_ffb_telemetry");
 	Resolve(SetTirePoints, "rg_host_set_tire_points");
 	Resolve(GrassChunk, "rg_host_grass_chunk");
+	Resolve(ParticleSpawns, "rg_host_particle_spawns");
+	Resolve(ParticleLooks, "rg_host_particle_looks");
+	Resolve(SetSimulatedConnected, "rg_host_set_simulated_connected");
+	Resolve(SetSimulatedAxis, "rg_host_set_simulated_axis");
+	Resolve(SetSimulatedButton, "rg_host_set_simulated_button");
+	Resolve(AdjustCockpit, "rg_host_adjust_cockpit");
+	Resolve(AdjustSeat, "rg_host_adjust_seat");
+	Resolve(DuplicateProfile, "rg_host_duplicate_profile");
+	Resolve(ForceTireShape, "rg_host_force_tire_shape");
+	Resolve(SettleSoftParts, "rg_host_settle_soft_parts");
+	Resolve(RehearseDashboard, "rg_host_rehearse_dashboard");
+	Resolve(RehearseWipers, "rg_host_rehearse_wipers");
+	Resolve(PaintRubberFixture, "rg_host_paint_rubber_fixture");
+	Resolve(PublishWaterFixture, "rg_host_publish_water_fixture");
+	Resolve(SetRainOverride, "rg_host_set_rain_override");
+	Resolve(PresentFree, "rg_host_present_free");
+	Resolve(GroundHeight, "rg_host_ground_height");
 	Resolve(SetKeychainContacts, "rg_host_set_keychain_contacts");
 	Resolve(ContentDescribeVehicle, "rg_content_describe_vehicle");
 	Resolve(ContentFree, "rg_content_free");
@@ -105,10 +127,14 @@ void FRacingHostApi::Unload()
 	ApiVersion = nullptr; FrameViewSize = nullptr; Create = nullptr; Start = nullptr; Tick = nullptr;
 	NotifyKey = nullptr; SetFocused = nullptr; SendAction = nullptr; NextEvent = nullptr;
 	SessionInfo = nullptr; Destroy = nullptr; LastError = nullptr;
-	SessionResolve = nullptr; NotifyPointer = nullptr; RenderQuality = nullptr; RenderEffects = nullptr; DisplayMode = nullptr; RoadFrame = nullptr;
-	RoadOverlay = nullptr; CopyRoadTexture = nullptr; SkidPoints = nullptr; VehicleVisual = nullptr; SetAnchors = nullptr; SetWiperGeometry = nullptr;
+	SessionResolve = nullptr; NotifyPointer = nullptr; SetFreeCamera = nullptr; FreeCameraDragging = nullptr; ReplayCommand = nullptr; RenderQuality = nullptr; RenderEffects = nullptr; RenderSetting = nullptr; DisplayMode = nullptr; RoadFrame = nullptr;
+	RoadOverlay = nullptr; CopyRoadTexture = nullptr; SkidPoints = nullptr; VehicleVisual = nullptr; SetAnchors = nullptr; SetViewer = nullptr; SetWiperGeometry = nullptr;
 	SetWindscreen = nullptr; WindscreenWater = nullptr; SetBodyBounds = nullptr; ContentDescribeVehicle = nullptr; ContentFree = nullptr;
 		CopyFfbTelemetry = nullptr; SetTirePoints = nullptr; SetKeychainContacts = nullptr; GrassChunk = nullptr;
+	ParticleSpawns = nullptr; ParticleLooks = nullptr;
+	SetSimulatedConnected = nullptr; SetSimulatedAxis = nullptr; SetSimulatedButton = nullptr; AdjustCockpit = nullptr; AdjustSeat = nullptr;
+	DuplicateProfile = nullptr; ForceTireShape = nullptr; SettleSoftParts = nullptr; RehearseDashboard = nullptr; RehearseWipers = nullptr;
+	PaintRubberFixture = nullptr; PublishWaterFixture = nullptr; SetRainOverride = nullptr; PresentFree = nullptr; GroundHeight = nullptr;
 }
 
 bool FRacingHostApi::DescribeVehicle(const FString& ContentDir, const FString& VehicleId, FString& OutJson) const

@@ -10,7 +10,7 @@ namespace RacingGame.Host.Native;
 /// </summary>
 internal static unsafe partial class Exports
 {
-    internal const int ApiVersionValue = 20;
+    internal const int ApiVersionValue = 22;
 
     [UnmanagedCallersOnly(EntryPoint = "rg_api_version", CallConvs = [typeof(CallConvCdecl)])]
     internal static int ApiVersion() => ApiVersionValue;
@@ -226,27 +226,6 @@ internal static unsafe partial class Exports
         {
             return ExportErrors.Fail(e);
         }
-    }
-
-    [UnmanagedCallersOnly(EntryPoint = "rg_host_render_quality", CallConvs = [typeof(CallConvCdecl)])]
-    internal static int RenderQuality(nint handle)
-    {
-        try { return (int)Resolve(handle).Host.Render.RenderQuality; }
-        catch (Exception e) { return ExportErrors.Fail(e); }
-    }
-
-    [UnmanagedCallersOnly(EntryPoint = "rg_host_render_effects", CallConvs = [typeof(CallConvCdecl)])]
-    internal static int RenderEffects(nint handle)
-    {
-        try { return Resolve(handle).Host.Render.RenderEffects; }
-        catch (Exception e) { return ExportErrors.Fail(e); }
-    }
-
-    [UnmanagedCallersOnly(EntryPoint = "rg_host_display_mode", CallConvs = [typeof(CallConvCdecl)])]
-    internal static int DisplayMode(nint handle)
-    {
-        try { return (int)Resolve(handle).Host.Render.DisplayMode; }
-        catch (Exception e) { return ExportErrors.Fail(e); }
     }
 
     [UnmanagedCallersOnly(EntryPoint = "rg_host_road_frame", CallConvs = [typeof(CallConvCdecl)])]

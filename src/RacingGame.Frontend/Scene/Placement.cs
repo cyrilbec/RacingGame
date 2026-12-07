@@ -11,7 +11,7 @@ public readonly record struct PlantInstance(string Species, int Variant, Vector3
 public readonly record struct SpeciesLook(string? Normal, bool FixedCardNormals, float? AlphaMipScale);
 
 /// <summary>Modèle d'un objet de bord de piste : fichier relatif au contenu (clé <c>file</c> de <c>trackside/assets.json</c>) et distances de changement de niveau (<c>lodMeters</c> : fin du LOD0, fin du LOD1).</summary>
-public readonly record struct TracksideModel(string File, float? Lod0EndMeters, float? Lod1EndMeters);
+public readonly record struct TracksideModel(string File, float? Lod0EndMeters, float? Lod1EndMeters, string? Behavior = null);
 
 public static class VegetationLayout
 {
@@ -169,7 +169,8 @@ public static class TracksideLayout
                         if (!item.TryGetProperty("id", out JsonElement id) || id.GetString() is not { } name) continue;
                         string file = item.TryGetProperty("file", out JsonElement f) && f.GetString() is { } declared ? declared : $"{name}/{name}.glb";
                         bool lod = item.TryGetProperty("lodMeters", out JsonElement l) && l.ValueKind == JsonValueKind.Array && l.GetArrayLength() == 2;
-                        listed[name] = new TracksideModel($"{Library}/{file}", lod ? item.GetProperty("lodMeters")[0].GetSingle() : null, lod ? item.GetProperty("lodMeters")[1].GetSingle() : null);
+                        string? behavior = item.TryGetProperty("behavior", out JsonElement b) ? b.GetString() : null;
+                        listed[name] = new TracksideModel($"{Library}/{file}", lod ? item.GetProperty("lodMeters")[0].GetSingle() : null, lod ? item.GetProperty("lodMeters")[1].GetSingle() : null, behavior);
                     }
             }
             catch (JsonException) { listed.Clear(); }

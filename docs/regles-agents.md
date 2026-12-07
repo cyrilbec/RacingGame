@@ -29,6 +29,32 @@ Lu à la demande depuis `AGENTS.md`. Lire uniquement la section utile.
 - Un fait a une seule source. Les autres documents renvoient par lien vers sa section.
 - `python -I tools/check_docs.py` passe après toute modification de doc.
 
+## Worktrees et caches d'import
+
+Un worktree neuf reçoit du dépôt principal ses caches d'import : rien à importer de zéro.
+
+- `git worktree add` déclenche le hook de `tools/content/sync-assets.ps1`, qui copie les ressources lourdes, pose les jonctions Godot puis lance `tools/content/seed-caches.ps1`.
+- Copié : le cache Godot (`.godot` : `imported/`, UID, shaders, `.import` non suivis de `content/`) et le `Content/` Unreal (`Generated`, `Imported`, `Maps`). Environ 8 Go. Non copié : `Binaries/`, `Intermediate/`, `artifacts/`, `bin/`, `obj/`, produits par les builds.
+- Pas d'amorçage automatique en HEAD détaché (fusion) ni dans un worktree de rédaction de plan (branche `plan/*` ou dossier `*-plan-*`). Si un client doit y tourner, ou après un échec : `./tools/content/seed-caches.ps1 -Target <worktree>`.
+- Un cache déjà présent n'est jamais touché. Pour repartir du dépôt principal, supprimer `.godot/imported` ou `Content/Maps` et `Content/Imported`, puis relancer le script.
+- Copies simples, jamais de jonction ni de lien vers un cache commun : deux arbres ou deux éditeurs écriraient les mêmes fichiers.
+
+### Après l'amorçage
+
+- Godot : lancer l'import (`-ImportAssets`, ou la console Godot avec `--headless --import`). Il compare chaque source et ne retraite que ce qui diffère.
+- Unreal : `./tools/unreal/prepare.ps1` (build compris) ne réimporte que les voitures et spéciales absentes ou périmées.
+
+### Fraîcheur des imports Unreal
+
+- `tools/unreal/rg_stamp.py` calcule une empreinte par spéciale et par voiture : scripts d'import (`import_content.py` et les `rg_*.py` qu'il importe), description publiée par l'hôte, assets binaires de `content/`.
+- `import-content.ps1` l'écrit dans `Content/Imported/Stamps/` après un import réussi ; `prepare.ps1` réimporte quand elle manque ou diffère.
+- Un script d'import lit un nouveau type de fichier de `content/` directement : ajouter son extension à `ASSETS` dans `rg_stamp.py`, sinon son changement passe inaperçu.
+- Ne jamais écrire une empreinte à la main pour éviter un import.
+
+### Tenir le dépôt principal à jour
+
+La copie vaut ce que valent les caches du dépôt principal. Après une fusion qui touche `content/` ou les scripts d'import, y lancer l'import Godot et `./tools/unreal/prepare.ps1`, éditeurs fermés.
+
 ## Sorties de diagnostic
 
 - Écrire traces et rendus dans `artifacts/<nom-de-tâche>/`. Ne jamais les relire en entier ; rapporter les chiffres clés.

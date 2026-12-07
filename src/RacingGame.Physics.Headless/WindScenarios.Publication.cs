@@ -13,8 +13,6 @@ namespace RacingGame.Physics.Headless;
 /// <summary>Vent publié dans <see cref="WeatherView"/> et tenue de l'IA sous l'orage.</summary>
 internal static partial class WindScenarios
 {
-    private static readonly WeatherBaseCommand PublicationBase = new(1.2f, 0.8f, 1.1f, 0.22f, new Vector4(0.4f, 0.5f, 0.6f, 1f), new Vector4(0.55f, 0.66f, 0.8f, 1f));
-
     /// <summary>Axes Godot et Unreal pour l'azimut 45, Calm et sans Wind nuls, ActsOnCar faux publié, défilement figé en pause et conforme à l'intégrale, 0 allocation.</summary>
     public static void VerifyPublished()
     {
@@ -42,7 +40,6 @@ internal static partial class WindScenarios
         const double dt = 0.001;
         for (double t = 0; t < 20d; t += dt) reference += model.Evaluate(t + dt / 2).VelocityMps * (float)dt;
         WeatherPublisher publisher = new();
-        publisher.SetBase(in PublicationBase);
         WeatherView run = default;
         for (double t = 0; t <= 20d + 1e-9; t += 1d / 60d) FillInto(publisher, ref run, timeline, storm, godot, t);
         FillInto(publisher, ref run, timeline, storm, godot, 20d);
@@ -65,7 +62,6 @@ internal static partial class WindScenarios
     private static WeatherView Fill(WeatherTimeline timeline, WindSettings? wind, EngineCoordinates coordinates, double t, WeatherView view)
     {
         WeatherPublisher publisher = new();
-        publisher.SetBase(in PublicationBase);
         FillInto(publisher, ref view, timeline, wind, coordinates, t);
         return view;
     }

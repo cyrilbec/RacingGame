@@ -56,7 +56,7 @@ Quand tous les prompts sont `Fait` :
 
 1. Vérifier : `python -I tools/check_plans.py` sans erreur, et le compte rendu du dernier prompt indique la suite headless complète (une commande, parallèle) et `verify-quick` complet passés. Sinon, signaler et s'arrêter.
 2. Fusionner vers `main` distant : dans le dépôt principal, sur `main` à jour et arbre propre, `git merge --no-ff feature/<chantier>` puis `git push racinggame-github main`. Signaler tout conflit ou échec de push, sans forcer.
-3. Nettoyer : `git worktree remove <chemin du worktree>`. La branche reste.
+3. Nettoyer : `./tools/worktree-remove.ps1 -Path <chemin du worktree>`. La branche reste.
 4. Lister à l'utilisateur ce qui reste à tester en jeu.
 
 ## Compte rendu final

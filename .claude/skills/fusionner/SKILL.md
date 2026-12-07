@@ -42,7 +42,7 @@ git -C ../RacingGame-fusion merge --no-ff <branche> -m "merge: <sujet de la bran
 git -C ../RacingGame-fusion push racinggame-github HEAD:main
 ```
 
-Jamais `--force`. Refus (non fast-forward) : `fetch`, une seule nouvelle tentative de fusion ; encore refusé : s'arrêter avec le message. Puis `git worktree remove ../RacingGame-fusion`.
+Jamais `--force`. Refus (non fast-forward) : `fetch`, une seule nouvelle tentative de fusion ; encore refusé : s'arrêter avec le message. Puis `./tools/worktree-remove.ps1 -Path ../RacingGame-fusion`.
 
 ## 4. Mettre à jour `main` local
 
@@ -53,6 +53,8 @@ Seulement si `git show-ref --verify refs/heads/main` réussit :
 - Worktree de `main` sale, ou `main` local qui a divergé : ne rien modifier, le signaler avec la cause.
 
 `main` local absent : ne pas le créer.
+
+La fusion touche `content/` ou les scripts d'import (`tools/unreal/`) : le noter dans « reste à faire » (import Godot et `prepare.ps1` dans le dépôt principal, source des caches des worktrees : `docs/regles-agents.md`, « Worktrees et caches d'import »).
 
 ## 5. Compte rendu
 

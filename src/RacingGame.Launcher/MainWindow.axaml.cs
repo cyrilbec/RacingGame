@@ -14,6 +14,7 @@ public sealed partial class MainWindow : Window
     private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromMilliseconds(16) };
     private readonly Stopwatch _clock = Stopwatch.StartNew();
     private OptionReader? _gamePage;
+    private OptionReader? _graphicsPage;
     private ControlsPage? _controlsPage;
     private FeedbackPage? _feedbackPage;
     private IOptionCatalog? _bound;
@@ -29,7 +30,7 @@ public sealed partial class MainWindow : Window
         EngineBox.ItemsSource = new[] { "Godot", "Unreal" };
         EngineBox.SelectedIndex = 0;
         EngineBox.SelectionChanged += OnEngineChanged;
-        PageList.ItemsSource = new[] { "Partie", "Commandes", "Retour de force" };
+        PageList.ItemsSource = new[] { "Partie", "Commandes", "Retour de force", "Graphismes" };
         PageList.SelectedIndex = 0;
         PageList.SelectionChanged += (_, _) => ShowPage();
         AddHandler(KeyDownEvent, OnKeyDown, RoutingStrategies.Tunnel, handledEventsToo: true);
@@ -99,7 +100,8 @@ public sealed partial class MainWindow : Window
         _bound = catalog;
         _boundCount = catalog?.Descriptors.Count ?? -1;
         _feedbackPage?.Leave();
-        _gamePage = catalog is null ? null : new OptionReader(catalog, ["session", "weather", "car", "view", "render", "simulation"]);
+        _gamePage = catalog is null ? null : new OptionReader(catalog, ["session", "weather", "car", "view", "simulation"]);
+        _graphicsPage = catalog is null ? null : new OptionReader(catalog, ["render", "render-image", "render-light", "render-world"]);
         _feedbackPage = data is null || catalog is null ? null : new FeedbackPage(data.Controls, catalog);
         ShowPage();
     }
@@ -112,7 +114,7 @@ public sealed partial class MainWindow : Window
         ILauncherSession? session = _model.Session;
         bool paused = session?.State == EngineSessionState.Paused;
         if (paused) index = session!.PausedPage == "ffb" ? 2 : 0;
-        Control? page = index switch { 1 => _controlsPage, 2 => _feedbackPage, _ => _gamePage };
+        Control? page = index switch { 1 => _controlsPage, 2 => _feedbackPage, 3 => _graphicsPage, _ => _gamePage };
         LaunchBar.IsVisible = index == 0 && !paused;
         PageHost.Content = page ?? new TextBlock { Text = _model.OpenError ?? "", Margin = new Avalonia.Thickness(12) };
     }
@@ -134,6 +136,7 @@ public sealed partial class MainWindow : Window
         if (_controlsPage is not null) _controlsPage.IsEnabled = ready;
         if (_feedbackPage is not null) _feedbackPage.DevicesActive = ready;
         _gamePage?.Tick();
+        _graphicsPage?.Tick();
         int page = paused ? _shown : PageList.SelectedIndex;
         if (page == 1) _controlsPage?.Tick();
         if (page == 2) _feedbackPage?.Tick();

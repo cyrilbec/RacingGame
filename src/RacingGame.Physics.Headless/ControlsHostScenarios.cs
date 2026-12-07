@@ -322,7 +322,7 @@ internal static class ControlsHostScenarios
         FrameView view = default;
         rig.Frames(10);
         Require(host.Buffers.FfbTelemetryCount == 0, "HUD inactif : aucun point publié");
-        host.Commands.SetTelemetryVisible(true);
+        host.OnSideAction(ControlActionKind.Telemetry);
         int previous = 0;
         for (int i = 0; i < 40; i++) rig.Frame(ref view);
         // Les points viennent du travailleur FFB (cadence réelle) : on attend l'état, sans compter ses passages.
@@ -338,9 +338,10 @@ internal static class ControlsHostScenarios
         for (int i = 0; i < 30; i++) host.Tick(1d / 60d, ref view);
         long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
         Require(allocated == 0, $"0 octet par Tick avec le HUD actif (obtenu {allocated})");
-        host.Commands.SetTelemetryVisible(false);
+        Require(view.TelemetryPanelVisible == 1, "HUD actif : TelemetryPanelVisible publié à 1");
+        host.OnSideAction(ControlActionKind.Telemetry);
         host.Tick(1d / 60d, ref view);
-        Require(host.Buffers.FfbTelemetryCount == 0, "HUD masqué : plus de point publié");
+        Require(host.Buffers.FfbTelemetryCount == 0 && view.TelemetryPanelVisible == 0, "HUD masqué par la même touche : plus de point publié, TelemetryPanelVisible à 0");
     }
 
     /// <summary>La transmission de l'image suit le profil actif ; le diagnostic de boîte est celui du service.</summary>

@@ -17,18 +17,28 @@ internal sealed partial class WeatherLook : Node
 
     private readonly global::Godot.Environment _environment;
     private readonly DirectionalLight3D _sun;
-    private readonly WeatherBaseCommand _dry;
-    private readonly float _dryFogDensity, _drySaturation;
+    // Dry base read on the engine's own components at construction; the host publishes only factors (contrat-meteo-telemetrie.md).
+    private readonly float _drySun, _dryAmbientEnergy, _dryBackground, _drySkyAffect, _dryFogDensity, _drySaturation;
+    private readonly Color _dryAmbientColor, _dryFogColor;
     private readonly bool _dryAdjustment;
     private bool _applied;
     private WeatherLookView _last;
+
+    private static readonly Color CloudAmbientColor = new((float)PresentationConstants.CloudAmbientColorR, (float)PresentationConstants.CloudAmbientColorG,
+        (float)PresentationConstants.CloudAmbientColorB);
+    private static readonly Color CloudFogColor = new((float)PresentationConstants.CloudFogColorR, (float)PresentationConstants.CloudFogColorG,
+        (float)PresentationConstants.CloudFogColorB);
 
     internal WeatherLook(global::Godot.Environment environment, DirectionalLight3D sun)
     {
         Name = "WeatherLook";
         _environment = environment; _sun = sun;
-        _dry = new(sun.LightEnergy, environment.AmbientLightEnergy, environment.BackgroundEnergyMultiplier, environment.FogSkyAffect,
-            ToVector4(environment.AmbientLightColor), ToVector4(environment.FogLightColor));
+        _drySun = sun.LightEnergy;
+        _dryAmbientEnergy = environment.AmbientLightEnergy;
+        _dryBackground = environment.BackgroundEnergyMultiplier;
+        _drySkyAffect = environment.FogSkyAffect;
+        _dryAmbientColor = environment.AmbientLightColor;
+        _dryFogColor = environment.FogLightColor;
         _dryFogDensity = environment.FogDensity;
         _drySaturation = environment.AdjustmentSaturation;
         _dryAdjustment = environment.AdjustmentEnabled;
@@ -38,26 +48,22 @@ internal sealed partial class WeatherLook : Node
 
     internal DirectionalLight3D Sun => _sun;
 
-    /// <summary>Dry look of the scene, sent to the host before it starts.</summary>
-    internal WeatherBaseCommand Dry => _dry;
-
     /// <summary>Puts back the dry look captured at construction, ground dry (verification: a state without water publishes none).</summary>
     internal void Restore() => Apply(new WeatherLookView
     {
-        SunEnergy = _dry.SunEnergy, AmbientColor = _dry.AmbientColor, AmbientEnergy = _dry.AmbientEnergy, BackgroundEnergy = _dry.BackgroundEnergy,
-        FogColor = _dry.FogColor, FogSkyAffect = _dry.SkyAffect, FogDensity = _dryFogDensity,
+        SunFactor = 1f, AmbientEnergyFactor = 1f, BackgroundFactor = 1f, AmbientColorWeight = 0f, CloudWeight = 0f, FogDensity = _dryFogDensity,
         AdjustmentEnabled = _dryAdjustment ? (byte)1 : (byte)0, AdjustmentSaturation = _drySaturation
     });
 
     internal void Apply(in WeatherLookView look)
     {
         _last = look; _applied = true;
-        _sun.LightEnergy = look.SunEnergy;
-        _environment.AmbientLightColor = ToColor(look.AmbientColor);
-        _environment.AmbientLightEnergy = look.AmbientEnergy;
-        _environment.BackgroundEnergyMultiplier = look.BackgroundEnergy;
-        _environment.FogLightColor = ToColor(look.FogColor);
-        _environment.FogSkyAffect = look.FogSkyAffect;
+        _sun.LightEnergy = _drySun * look.SunFactor;
+        _environment.AmbientLightColor = _dryAmbientColor.Lerp(CloudAmbientColor, look.AmbientColorWeight);
+        _environment.AmbientLightEnergy = _dryAmbientEnergy * look.AmbientEnergyFactor;
+        _environment.BackgroundEnergyMultiplier = _dryBackground * look.BackgroundFactor;
+        _environment.FogLightColor = _dryFogColor.Lerp(CloudFogColor, look.CloudWeight);
+        _environment.FogSkyAffect = Mathf.Lerp(_drySkyAffect, (float)PresentationConstants.CloudSkyAffect, look.CloudWeight);
         _environment.FogDensity = look.FogDensity;
         // Brouillard volumétrique : suit la densité de profondeur, 0,0015 pour la météo de référence (0,00053).
         _environment.VolumetricFogDensity = 0.0015f * look.FogDensity / 0.00053f;
@@ -76,13 +82,10 @@ internal sealed partial class WeatherLook : Node
         RenderingServer.GlobalShaderParameterSet(OffRoadWetnessParameter, look.OffRoadWetness);
     }
 
-    private static System.Numerics.Vector4 ToVector4(Color c) => new(c.R, c.G, c.B, c.A);
-    private static Color ToColor(System.Numerics.Vector4 v) => new(v.X, v.Y, v.Z, v.W);
-
     /// <summary>Applies the look of the frame; no effect while it has not changed.</summary>
     internal void Present(in WeatherLookView next)
     {
-        if (_applied && Mathf.IsEqualApprox(next.SunEnergy, _last.SunEnergy) && Mathf.IsEqualApprox(next.FogDensity, _last.FogDensity)
+        if (_applied && Mathf.IsEqualApprox(next.SunFactor, _last.SunFactor) && Mathf.IsEqualApprox(next.FogDensity, _last.FogDensity)
             && Mathf.IsEqualApprox(next.OffRoadWetness, _last.OffRoadWetness)
             && Mathf.IsEqualApprox(next.AdjustmentSaturation, _last.AdjustmentSaturation)) return;
         Apply(in next);

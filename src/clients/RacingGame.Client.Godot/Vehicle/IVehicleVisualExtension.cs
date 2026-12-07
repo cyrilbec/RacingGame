@@ -12,8 +12,11 @@ internal readonly ref struct VehiclePresentContext
     public readonly float DeltaSeconds;
     /// <summary>User intensity of the driver's motion (0 off, 1 nominal).</summary>
     public readonly float ViewMotionScale;
-    public VehiclePresentContext(in FrameView view, float deltaSeconds, float viewMotionScale)
+    /// <summary>Particles the host publishes for this frame (<c>IHostBuffers.ParticleSpawns</c>), empty between two emissions.</summary>
+    public readonly ReadOnlySpan<ParticleSpawnView> ParticleSpawns;
+    public VehiclePresentContext(in FrameView view, float deltaSeconds, float viewMotionScale, ReadOnlySpan<ParticleSpawnView> particleSpawns = default)
     {
+        ParticleSpawns = particleSpawns;
         View = ref view;
         DeltaSeconds = deltaSeconds;
         ViewMotionScale = viewMotionScale;
