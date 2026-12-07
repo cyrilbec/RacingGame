@@ -257,7 +257,7 @@ internal static partial class FrontiereClientScenarios
         gaps.Near("GrassChunk : décalage X", first.OffsetXMeters, 0, SmallTolerance);
         gaps.Near("GrassChunk : décalage Z", first.OffsetZMeters, .1092018, SmallTolerance);
         gaps.Near("GrassChunk : lacet", first.YawRad, 3.270996);
-        gaps.Near("GrassChunk : échelle", first.Scale, host.Info.StageScene!.Values.Grass.Style == 2 ? 1.05163 : 1.10816);
+        gaps.Near("GrassChunk : échelle", first.Scale, host.Info.StageScene!.Look.Ground?.Style == GroundStyle.Varied ? 1.05163 : 1.10816);
         gaps.Near("GrassChunk : tirage", first.Draw, .4063646);
     }
 

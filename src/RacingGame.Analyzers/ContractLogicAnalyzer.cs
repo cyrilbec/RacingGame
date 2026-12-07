@@ -2,12 +2,14 @@ using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Collections.Immutable;
+using System.IO;
 using System.Linq;
 using System.Threading;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Diagnostics;
+using Microsoft.CodeAnalysis.Text;
 
 namespace RacingGame.Analyzers;
 
@@ -29,7 +31,7 @@ public sealed class ContractLogicAnalyzer : DiagnosticAnalyzer
         "contrat-utilitaires.txt : {0}", "GardeFous", DiagnosticSeverity.Error, isEnabledByDefault: true,
         customTags: new[] { WellKnownDiagnosticTags.NotConfigurable, WellKnownDiagnosticTags.CompilationEnd });
 
-    public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => ImmutableArray.Create(Logic, Utility, Debts.Stale);
+    public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => ImmutableArray.Create(Logic, Utility);
 
     public override void Initialize(AnalysisContext context)
     {
@@ -54,14 +56,12 @@ public sealed class ContractLogicAnalyzer : DiagnosticAnalyzer
 
     private sealed class Rule
     {
-        private readonly Debts _debts;
         private readonly Dictionary<string, Location> _utilities = new(StringComparer.Ordinal);
         private readonly List<(string Line, Location Location)> _malformed = new();
         private readonly ConcurrentDictionary<string, bool> _used = new(StringComparer.Ordinal);
 
         public Rule(AnalyzerOptions options, CancellationToken cancellation)
         {
-            _debts = Debts.Read(options, Logic.Id, cancellation);
             foreach ((string line, Location location) in ListFile.Lines(options, UtilityFile, cancellation))
             {
                 int space = line.IndexOf(' ');
@@ -104,13 +104,11 @@ public sealed class ContractLogicAnalyzer : DiagnosticAnalyzer
             }
             string key = ReferenceEquals(symbol, type) ? typeName : typeName + "." + symbol.Name
                 + (symbol is IMethodSymbol method ? "(" + Compact(string.Join(",", method.Parameters.Select(p => p.Type.ToDisplayString()))) + ")" : "");
-            if (_debts.Tolerates(key)) return;
             context.ReportDiagnostic(Diagnostic.Create(Logic, context.Node.GetLocation(), key));
         }
 
         public void End(CompilationAnalysisContext context)
         {
-            _debts.ReportStale(context.ReportDiagnostic);
             foreach ((string line, Location location) in _malformed)
                 context.ReportDiagnostic(Diagnostic.Create(Utility, location, "ligne sans raison : " + line));
             foreach (KeyValuePair<string, Location> entry in _utilities)
@@ -184,4 +182,24 @@ public sealed class ContractLogicAnalyzer : DiagnosticAnalyzer
             e is ExpressionElementSyntax element && IsValue(element.Expression, model, cancellation)),
         _ => false,
     };
+}
+
+/// <summary>Lignes utiles d'une liste passée en <c>AdditionalFiles</c> : ni vides ni commentaires (#).</summary>
+internal static class ListFile
+{
+    public static IEnumerable<(string Text, Location Location)> Lines(AnalyzerOptions options, string name, CancellationToken cancellation)
+    {
+        foreach (AdditionalText file in options.AdditionalFiles)
+        {
+            if (!string.Equals(Path.GetFileName(file.Path), name, StringComparison.OrdinalIgnoreCase)) continue;
+            SourceText? source = file.GetText(cancellation);
+            if (source is null) continue;
+            foreach (TextLine line in source.Lines)
+            {
+                string text = line.ToString().Trim();
+                if (text.Length == 0 || text[0] == '#') continue;
+                yield return (text, Location.Create(file.Path, line.Span, source.Lines.GetLinePositionSpan(line.Span)));
+            }
+        }
+    }
 }

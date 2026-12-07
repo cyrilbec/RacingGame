@@ -37,4 +37,8 @@ public static class VocabularyWriter
     }
 
     public static void Write() => File.WriteAllText(FilePath(), Generate(), new UTF8Encoding(false));
+
+    /// <summary>Vrai si le fichier porte le texte généré (fins de ligne LF ou CRLF).</summary>
+    public static bool IsCurrent(string path) =>
+        File.Exists(path) && File.ReadAllText(path).Replace("\r\n", "\n", StringComparison.Ordinal) == Generate();
 }

@@ -59,7 +59,7 @@ internal static class GardeFousScenarios
     private static IEnumerable<Case> Cases()
     {
         yield return new("témoin client", null, Probe);
-        yield return new("témoin natif (contrat, API C, en-têtes, dettes réelles)", null, Native);
+        yield return new("témoin natif (contrat, API C, en-têtes)", null, Native);
         yield return new("témoin Godot", null, Godot);
 
         yield return new("G1 référence interdite", "RG0001", Probe,
@@ -118,9 +118,6 @@ internal static class GardeFousScenarios
 
         yield return new("G5 logique dans le contrat", "RG1005", Contract,
             src => Write(src, $"{Contract}/RgPreuve.cs", "namespace RacingGame.Host;\n\npublic static class RgLogique { public static int Double(int x) => x * 2; }\n"), "RgLogique");
-        yield return new("dette sans violation", "RG1000", Contract,
-            src => AddDebt(src, "RG1005 RacingGame.Host.RgDetteSansViolation [plan 79-hote-calcule-client-applique] preuve"), "RgDetteSansViolation");
-        yield return new("dette mal formée", "RG1000", Contract, src => AddDebt(src, "RG1005 sans-etiquette"));
     }
 
     public static void Verify()
@@ -128,13 +125,15 @@ internal static class GardeFousScenarios
         string repo = RepositoryRoot();
         using Temporary temp = new();
         List<Case> cases = [.. Cases()];
-        string?[] failures = new string?[cases.Count + 2];
+        string?[] failures = new string?[cases.Count + 3];
         ParallelOptions options = new() { MaxDegreeOfParallelism = Math.Clamp(Environment.ProcessorCount / 2, 2, 8) };
         Parallel.ForEach(Enumerable.Range(0, cases.Count), options, i => failures[i] = Guard(() => Build(repo, Path.Combine(temp.Root, $"c{i}"), cases[i])));
         failures[cases.Count] = Guard(() => UnrealBoundary(repo, Path.Combine(temp.Root, "g6")));
         failures[cases.Count + 1] = Guard(() => ActiveEverywhere(repo, Path.Combine(temp.Root, "g7")));
+        failures[cases.Count + 2] = Guard(() => UnrealVocabulary(repo, Path.Combine(temp.Root, "g6v")));
 
-        string[] names = [.. cases.Select(c => c.Code is null ? c.Name : $"{c.Code} {c.Name}"), "G6 frontière Unreal", "G7 garde-fous actifs partout"];
+        string[] names = [.. cases.Select(c => c.Code is null ? c.Name : $"{c.Code} {c.Name}"), "G6 frontière Unreal", "G7 garde-fous actifs partout",
+            "garde-fous : vocabulaire Unreal"];
         for (int i = 0; i < names.Length; i++)
             Console.WriteLine(failures[i] is null ? $"    OK  {names[i]}" : $"    KO  {names[i]} : {failures[i]}");
         int failed = failures.Count(f => f is not null);
@@ -172,6 +171,34 @@ internal static class GardeFousScenarios
     /// G6 : tools/unreal/check-boundary.ps1 -Path &lt;fichier .cpp&gt; contrôle ce fichier à la place des sources du module ;
     /// code 0 s'il est conforme, sinon code différent de 0 et sortie nommant le fichier.
     /// </summary>
+    /// <summary>
+    /// G6, vocabulaire : tools/unreal/check-boundary.ps1 -DossierUnreal &lt;dossier&gt; compare rg_vocab.py au générateur et à HANDLERS de
+    /// rg_look_import.py. Le dossier intact réussit ; une énumération ajoutée sans gestionnaire doit faire échouer le contrôle.
+    /// </summary>
+    private static string? UnrealVocabulary(string repo, string root)
+    {
+        string script = Path.Combine(repo, "tools", "unreal", "check-boundary.ps1");
+        if (!File.Exists(script)) return "diagnostic absent (tools/unreal/check-boundary.ps1 n'existe pas)";
+        string unreal = Path.Combine(repo, "tools", "unreal");
+        string intact = Path.Combine(root, "intact"), casse = Path.Combine(root, "sans-gestionnaire");
+        Directory.CreateDirectory(intact);
+        Directory.CreateDirectory(casse);
+        foreach (string name in new[] { "rg_vocab.py", "rg_look_import.py" })
+        {
+            File.Copy(Path.Combine(unreal, name), Path.Combine(intact, name));
+            File.Copy(Path.Combine(unreal, name), Path.Combine(casse, name));
+        }
+        string vocab = Path.Combine(casse, "rg_vocab.py");
+        File.WriteAllText(vocab, File.ReadAllText(vocab).Replace("VOCABULARY = {", "VOCABULARY = {\n    \"Fantome\": (\"Sans\",),", StringComparison.Ordinal));
+        List<string> errors = [];
+        (int exit, string output) = Execute("powershell", repo, ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", script, "-DossierUnreal", intact]);
+        if (exit != 0) errors.Add($"dossier intact refusé : {output.Trim()}");
+        (exit, output) = Execute("powershell", repo, ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", script, "-DossierUnreal", casse]);
+        if (exit == 0 || !output.Contains("Fantome.Sans", StringComparison.Ordinal))
+            errors.Add("énumération sans gestionnaire non refusée (Fantome.Sans absent de la sortie)");
+        return errors.Count == 0 ? null : string.Join(" ; ", errors);
+    }
+
     private static string? UnrealBoundary(string repo, string root)
     {
         string script = Path.Combine(repo, "tools", "unreal", "check-boundary.ps1");
@@ -197,8 +224,8 @@ internal static class GardeFousScenarios
     }
 
     /// <summary>
-    /// G7 : violations d'un dépôt (src/ et docs/plans/) : suppression de RG*/RS0030, ImportDirectoryBuild*, dette d'un plan
-    /// absent, dettes au-delà du maximum. Chaque ligne nomme le fichier fautif (ou le plan absent).
+    /// G7 : violations d'un dépôt (src/) : suppression de RG*/RS0030, ImportDirectoryBuild*, fichier de dettes présent
+    /// (aucune dette admise). Chaque ligne nomme le fichier fautif.
     /// </summary>
     private static IReadOnlyList<string> Violations(string repositoryRoot)
     {
@@ -226,21 +253,11 @@ internal static class GardeFousScenarios
             }
         }
 
-        string debts = Path.Combine(src, "garde-fous-dettes.txt");
-        if (!File.Exists(debts)) return found;
-        string[] lines = File.ReadAllLines(debts).Where(l => l.Trim().Length > 0).ToArray();
-        if (lines.Length > MaximumDebts) found.Add($"src/garde-fous-dettes.txt : {lines.Length} lignes, maximum {MaximumDebts} (constante du scénario, index du plan 78)");
-        foreach (string line in lines)
-        {
-            Match plan = Regex.Match(line, @"\[plan ([^\]]+)\]");
-            if (plan.Success && !Directory.Exists(Path.Combine(repositoryRoot, "docs", "plans", plan.Groups[1].Value)))
-                found.Add($"src/garde-fous-dettes.txt : plan absent hors archives : {plan.Groups[1].Value}");
-        }
+        // Plus aucune dette admise : le fichier de dettes n'existe pas.
+        if (File.Exists(Path.Combine(src, "garde-fous-dettes.txt")))
+            found.Add("src/garde-fous-dettes.txt : fichier de dettes présent (aucune dette admise)");
         return found;
     }
-
-    // Maximum de dettes (G7) : valeur inscrite dans l'index du plan 78 (« dettes : 249 lignes au maximum »), figée ici.
-    private const int MaximumDebts = 249;
 
     // Fichiers lus par G7 : projets, Directory.Build.*, sources C#. Hors bin/obj et hors liens (jonctions vers content/).
     private static IEnumerable<string> ProjectFiles(string directory)
@@ -265,8 +282,7 @@ internal static class GardeFousScenarios
             ("pragma", "src/C/C.cs", $"{Disable} RG1005\n", "C.cs"),
             (Suppress, "src/D/D.cs", $"[assembly: System.Diagnostics.CodeAnalysis.{Suppress}(\"x\", \"RS0030\")]\n", "D.cs"),
             ("ImportDirectoryBuild", "src/E/E.csproj", "<Project><PropertyGroup><ImportDirectory" + "BuildTargets>false</ImportDirectory" + "BuildTargets></PropertyGroup></Project>\n", "E.csproj"),
-            ("plan absent", "src/garde-fous-dettes.txt", "RG1005 X [plan 80-inexistant] preuve\n", "80-inexistant"),
-            ("dettes en hausse", "src/garde-fous-dettes.txt", string.Concat(Enumerable.Range(0, 10_000).Select(i => $"RG1005 X{i} [plan {Plan}] preuve\n")), "garde-fous-dettes.txt"),
+            ("fichier de dettes", "src/garde-fous-dettes.txt", $"RG1005 X [plan {Plan}] preuve\n", "garde-fous-dettes.txt"),
         ];
         List<string> errors = [.. Violations(repo).Select(v => $"dépôt : {v}")];
         List<string> missed = [];
@@ -335,9 +351,6 @@ internal static class GardeFousScenarios
         document.Root!.Add(group);
         document.Save(path);
     }
-
-    // Les dettes réelles restent : seule la ligne ajoutée doit être refusée.
-    private static void AddDebt(string src, string line) => File.AppendAllText(Path.Combine(src, "garde-fous-dettes.txt"), "\n" + line + "\n");
 
     private static (int Exit, string Output) Execute(string program, string directory, string[] arguments)
     {

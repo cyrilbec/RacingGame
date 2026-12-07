@@ -79,66 +79,30 @@ public sealed record StageSceneInfo
     public IReadOnlyDictionary<string, string> SpeciesFoliage { get; init; } = new Dictionary<string, string>();
     /// <summary>Aspect de la spéciale dans le vocabulaire générique (<c>materials_look.json</c> v2).</summary>
     public StageLook Look { get; init; } = new();
-    /// <summary>Rôles par nom (listes de noms de matériaux et de nœuds du GLB), dérivés de <see cref="Look"/> sauf Road, SoilLook et HiddenNodes.</summary>
+    /// <summary>Rôles hors vocabulaire (noms du GLB) : route, sol, nœuds cachés.</summary>
     public StageRolesInfo Roles { get; init; } = new();
-    /// <summary>Valeurs de contenu de <c>materials_look.json</c> (bornes et défauts du client Godot d'avant le plan 74).</summary>
+    /// <summary>Valeurs hors vocabulaire : multicouches et réglages des arbres du préréglage Haut.</summary>
     public StageValuesInfo Values { get; init; } = new();
 }
 
-/// <summary>Matériau d'eau : <paramref name="Kind"/> vaut <c>sea</c>, <c>pool</c> ou <c>fountain</c>.</summary>
-public readonly record struct WaterMaterialInfo(string Material, string Kind);
-
-/// <summary>Rôles de matériau et de nœud d'une spéciale ; listes vides par défaut.</summary>
+/// <summary>Rôles hors vocabulaire d'une spéciale (noms du GLB) ; listes vides par défaut.</summary>
 public sealed record StageRolesInfo
 {
-    public IReadOnlyList<string> Opaque { get; init; } = [];
     public IReadOnlyList<string> Road { get; init; } = [];
-    public IReadOnlyList<string> FullDetail { get; init; } = [];
     public IReadOnlyList<string> SoilLook { get; init; } = [];
-    public IReadOnlyList<string> Matte { get; init; } = [];
-    public IReadOnlyList<WaterMaterialInfo> Water { get; init; } = [];
-    public IReadOnlyList<string> Walls { get; init; } = [];
-    public IReadOnlyList<string> Posters { get; init; } = [];
-    public IReadOnlyList<string> Streaks { get; init; } = [];
-    public IReadOnlyList<string> UnderpassCasters { get; init; } = [];
     public IReadOnlyList<string> HiddenNodes { get; init; } = [];
-    public IReadOnlyList<string> FlagNodes { get; init; } = [];
 }
-
-public readonly record struct GrassValuesInfo(int Style, float Tint, float MaxLuma, float Backlight);
-
-/// <summary>Réglage de terre d'un matériau ; champ absent : null.</summary>
-public readonly record struct SoilOverrideInfo(string Material, float? Tile, float? Relief, float? Pebble, float? TintScale);
-
-public readonly record struct WallValuesInfo(float AlbedoMax, float JointSpacing, float Top, float Wear);
 
 /// <summary>Valeurs nommées d'un matériau (scalaire : 1 élément ; booléen : 0 ou 1 ; <c>layerTile</c> : 4).</summary>
 public sealed record MaterialTuningInfo(string Material, IReadOnlyDictionary<string, float[]> Values);
 
-public sealed record SlabValuesInfo(float Tint, IReadOnlyDictionary<string, float[]> Cells);
-
-/// <summary>Jet de fontaine : position et inclinaison en ISO 8855, mètres.</summary>
-public readonly record struct FountainJetInfo(Vector3 AtMeters, float HeightMeters, Vector3 LeanMeters);
-
-/// <summary>Luminaire d'ouvrage : position ISO, couleur RGB, portée, énergie.</summary>
-public readonly record struct StageLightInfo(Vector3 PositionMeters, Vector3 Color, float RangeMeters, float Energy);
-
-/// <summary>Valeurs de contenu d'une spéciale ; défauts : valeur absente.</summary>
+/// <summary>Réglages des arbres du préréglage Haut ; défauts : valeur absente.</summary>
 public sealed record VegetationHighInfo(IReadOnlyList<float>? LodMeters, int? ShadowLod);
 
+/// <summary>Valeurs hors vocabulaire d'une spéciale ; valeur absente : liste vide ou null.</summary>
 public sealed record StageValuesInfo
 {
-    public GrassValuesInfo Grass { get; init; }
-    public IReadOnlyList<SoilOverrideInfo> SoilOverrides { get; init; } = [];
-    public WallValuesInfo? Walls { get; init; }
-    public float? StreakStrength { get; init; }
-    public string? FamiliesMinQuality { get; init; }
-    public IReadOnlyList<MaterialTuningInfo> RoadLook { get; init; } = [];
     public IReadOnlyList<MaterialTuningInfo> Multilayer { get; init; } = [];
-    public SlabValuesInfo? Slabs { get; init; }
-    public IReadOnlyList<FountainJetInfo> FountainJets { get; init; } = [];
-    public IReadOnlyList<StageLightInfo> Lights { get; init; } = [];
-    public float? VegetationAlphaFloor { get; init; }
     /// <summary>Préréglage Haut seul : fin des niveaux LOD0, LOD1 et LOD2 des arbres (m) et dernier niveau qui projette une ombre ; absent : réglages du préréglage.</summary>
     public VegetationHighInfo? VegetationHigh { get; init; }
 }

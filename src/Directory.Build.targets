@@ -1,7 +1,5 @@
 <Project>
-  <!-- Garde-fou G1 (plan 78) : le graphe de ProjectGraph.props est vérifié à chaque build, erreur RG0001. Les violations
-       listées dans garde-fous-dettes.txt (« RG0001 <Projet>:<élément> [plan NN-slug] raison ») sont tolérées ; une ligne mal
-       formée ou une dette sans violation est l'erreur RG1000. -->
+  <!-- Garde-fou G1 (plan 78) : le graphe de ProjectGraph.props est vérifié à chaque build, erreur RG0001 (aucune dette admise). -->
   <Import Project="$(MSBuildThisFileDirectory)ProjectGraph.props" />
 
   <!-- Garde-fou G2 (plan 78) : sur la catégorie client, les API de BannedSymbols.Clients.txt sont l'erreur RS0030. -->
@@ -21,7 +19,7 @@
     <WarningsAsErrors>$(WarningsAsErrors);RS0030</WarningsAsErrors>
   </PropertyGroup>
 
-  <!-- Garde-fou G5 (plan 78) : RacingGame.Analyzers (RG1005, dettes RG1000) sur le contrat et l'API native. Chargé par le
+  <!-- Garde-fou G5 (plan 78) : RacingGame.Analyzers (RG1005) sur le contrat et l'API native. Chargé par le
        compilateur seul : ni référence d'assemblage ni dépendance transmise. -->
   <ItemGroup>
     <_RgAnalyzed Include="@(RgProject->WithMetadataValue('Category', 'contrat')->WithMetadataValue('Identity', '$(MSBuildProjectName)'))" />
@@ -30,7 +28,6 @@
   <ItemGroup Condition="'@(_RgAnalyzed)' != ''">
     <ProjectReference Include="$(MSBuildThisFileDirectory)RacingGame.Analyzers\RacingGame.Analyzers.csproj" OutputItemType="Analyzer"
                       ReferenceOutputAssembly="false" PrivateAssets="all" UndefineProperties="RuntimeIdentifier;SelfContained" />
-    <AdditionalFiles Include="$(MSBuildThisFileDirectory)garde-fous-dettes.txt" />
     <AdditionalFiles Include="$(MSBuildThisFileDirectory)contrat-utilitaires.txt" />
   </ItemGroup>
 
@@ -76,31 +73,16 @@
       <Code Type="Fragment" Language="cs"><![CDATA[
         string root = Path.GetFullPath(Root);
         string here = Path.GetFullPath(ProjectDirectory).TrimEnd('\\', '/') + Path.DirectorySeparatorChar;
-        string debtFile = Path.Combine(root, "garde-fous-dettes.txt");
         Action<string, string, string> error = (code, file, message) => Log.LogError(null, code, null, file, 0, 0, 0, 0, message);
         // Éléments ajoutés par MSBuild, un SDK ou un paquet (références transitives, cadres) : pas un choix du projet.
         // Tout ce qui est défini ailleurs, dans src/ ou par un fichier importé, est contrôlé.
         Func<ITaskItem, bool> tooling = item => Tooling.Where(t => t.Trim().Length > 0).Any(t => item.GetMetadata("DefiningProjectFullPath")
             .StartsWith(Path.GetFullPath(t.Trim()).TrimEnd('\\', '/') + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase));
 
-        // Dettes RG0001 de ce projet : élément → ligne.
-        var debts = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-        var known = new HashSet<string>(Graph.Select(g => g.ItemSpec), StringComparer.OrdinalIgnoreCase);
-        foreach (string line in (File.Exists(debtFile) ? File.ReadAllLines(debtFile) : new string[0]).Select(l => l.Trim()).Where(l => l.Length > 0))
-        {
-            // Seuls les codes dont les dettes sont lues (ici : RG0001 ; analyseur : les autres) : une ligne d'un autre code ne serait jamais refusée.
-            Match match = Regex.Match(line, @"^(RG0001|RG1003|RG1004|RG1005) (\S+) \[plan (79|80)-[a-z0-9-]+\] \S.*$");
-            if (!match.Success) { error("RG1000", debtFile, "dette mal formée : " + line); continue; }
-            if (match.Groups[1].Value != "RG0001") continue;
-            string[] parts = match.Groups[2].Value.Split(new[] { ':' }, 2);
-            if (parts.Length != 2 || !known.Contains(parts[0])) error("RG1000", debtFile, "dette RG0001 sans projet du graphe : " + line);
-            else if (string.Equals(parts[0], ProjectName, StringComparison.OrdinalIgnoreCase)) debts[parts[1]] = line;
-        }
-
         ITaskItem declared = Graph.FirstOrDefault(g => string.Equals(g.ItemSpec, ProjectName, StringComparison.OrdinalIgnoreCase));
         if (declared == null)
         {
-            error("RG0001", debtFile.Replace("garde-fous-dettes.txt", "ProjectGraph.props"), ProjectName + " : projet absent de ProjectGraph.props");
+            error("RG0001", Path.Combine(root, "ProjectGraph.props"), ProjectName + " : projet absent de ProjectGraph.props");
             return false;
         }
         Func<string, HashSet<string>> list = name => new HashSet<string>(
@@ -131,14 +113,8 @@
             if (!item.GetMetadata("FullPath").StartsWith(here, StringComparison.OrdinalIgnoreCase))
                 violation(item.ItemSpec, "source compilée hors du dossier du projet : " + item.ItemSpec);
 
-        var used = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var found in violations)
-        {
-            if (debts.ContainsKey(found.Key)) used.Add(found.Key);
-            else error("RG0001", Path.Combine(here, ProjectName + ".csproj"), ProjectName + " : " + found.Value + " (src/ProjectGraph.props)");
-        }
-        foreach (var debt in debts.Where(d => !used.Contains(d.Key)))
-            error("RG1000", debtFile, "dette sans violation, à retirer : " + debt.Value);
+            error("RG0001", Path.Combine(here, ProjectName + ".csproj"), ProjectName + " : " + found.Value + " (src/ProjectGraph.props)");
         Success = !Log.HasLoggedErrors;
       ]]></Code>
     </Task>

@@ -36,7 +36,7 @@ public sealed class NativeParityAnalyzer : DiagnosticAnalyzer
     private static readonly Regex Comment = new(@"/\*.*?\*/|//[^\r\n]*", RegexOptions.Singleline);
     private static readonly Regex Prototype = new(@"\b(rg_\w+)\s*\(");
 
-    public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => ImmutableArray.Create(Parity, Header, Debts.Stale);
+    public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => ImmutableArray.Create(Parity, Header);
 
     public override void Initialize(AnalysisContext context)
     {
@@ -61,7 +61,6 @@ public sealed class NativeParityAnalyzer : DiagnosticAnalyzer
 
     private static void Contract(CompilationAnalysisContext context, Dictionary<string, Location> exports)
     {
-        Debts debts = Debts.Read(context.Options, Parity.Id, context.CancellationToken);
         void Report(string message) => context.ReportDiagnostic(Diagnostic.Create(Parity, Location.None, message));
         IAssemblySymbol? contract = context.Compilation.SourceModule.ReferencedAssemblySymbols.FirstOrDefault(a => a.Name == ContractAssembly);
         if (contract is null)
@@ -81,7 +80,7 @@ public sealed class NativeParityAnalyzer : DiagnosticAnalyzer
                 AttributeData? export = member.GetAttributes().FirstOrDefault(a => a.AttributeClass?.ToDisplayString() == ExportAttribute);
                 if (export is null)
                 {
-                    if (!debts.Tolerates(key)) Report("membre du contrat sans export natif : " + key + " (poser [NativeExport] sur un export de l'API C)");
+                    Report("membre du contrat sans export natif : " + key + " (poser [NativeExport] sur un export de l'API C)");
                     continue;
                 }
                 string name = export.ConstructorArguments.Length == 1 ? export.ConstructorArguments[0].Value as string ?? "" : "";
@@ -89,12 +88,10 @@ public sealed class NativeParityAnalyzer : DiagnosticAnalyzer
                     Report(key + " : [NativeExport(\"" + name + "\")] ne désigne aucun EntryPoint de " + NativeAssembly);
             }
         }
-        debts.ReportStale(context.ReportDiagnostic);
     }
 
     private static void Declarations(CompilationAnalysisContext context, Dictionary<string, Location> exports)
     {
-        Debts debts = Debts.Read(context.Options, Header.Id, context.CancellationToken);
         void Report(Location location, string message) => context.ReportDiagnostic(Diagnostic.Create(Header, location, message));
         AdditionalText? file = context.Options.AdditionalFiles.FirstOrDefault(f =>
             string.Equals(Path.GetFileName(f.Path), HeaderFile, StringComparison.OrdinalIgnoreCase));
@@ -108,15 +105,14 @@ public sealed class NativeParityAnalyzer : DiagnosticAnalyzer
         foreach (Match match in Prototype.Matches(text))
         {
             string name = match.Groups[1].Value;
-            if (!declared.Add(name) || exports.ContainsKey(name) || debts.Tolerates(name)) continue;
+            if (!declared.Add(name) || exports.ContainsKey(name)) continue;
             TextSpan span = new(match.Groups[1].Index, name.Length);
             Report(Location.Create(file.Path, span, source.Lines.GetLinePositionSpan(span)),
                 HeaderFile + " déclare " + name + ", qui n'est l'EntryPoint d'aucun export");
         }
         foreach (KeyValuePair<string, Location> export in exports)
-            if (!declared.Contains(export.Key) && !debts.Tolerates(export.Key))
+            if (!declared.Contains(export.Key))
                 Report(export.Value, "export " + export.Key + " non déclaré dans " + HeaderFile);
-        debts.ReportStale(context.ReportDiagnostic);
     }
 
     private static IEnumerable<INamedTypeSymbol> Types(INamespaceOrTypeSymbol container)

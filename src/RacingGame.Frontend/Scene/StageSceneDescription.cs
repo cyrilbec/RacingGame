@@ -71,7 +71,7 @@ public sealed class StageSceneDescription
             foreach (string material in names)
                 if (rules.Classify(material) is { } family) families[material] = family;
             classes = MaterialClasses.Read(store, stageId, names);
-            roles = StageRoles.Read(store, stageId, glb, vocabulary);
+            roles = StageRoles.Read(store, stageId, glb);
         }
         TracksideInstance[] trackside = TracksideLayout.Read(store, stageId);
         return new StageSceneDescription
@@ -91,7 +91,7 @@ public sealed class StageSceneDescription
             SpeciesFoliage = VegetationLayout.ReadSpeciesFoliage(store),
             Roles = roles,
             Vocabulary = vocabulary,
-            Values = StageValues.Read(store, stageId, vocabulary),
+            Values = StageValues.Read(store, stageId),
         };
     }
 }

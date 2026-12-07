@@ -5,11 +5,10 @@ namespace RacingGame.Physics.Headless;
 
 internal static unsafe partial class NativeHostScenarios
 {
-    private static readonly string[] RoleKeys =
-        ["opaque", "road", "fullDetail", "soilLook", "matte", "water", "walls", "posters", "streaks", "underpassCasters", "hiddenNodes", "flagNodes"];
+    // Clés hors vocabulaire : les autres rôles et valeurs sont exigés sur Look (VocabulaireScenarios).
+    private static readonly string[] RoleKeys = ["road", "soilLook", "hiddenNodes"];
 
-    private static readonly string[] ValueKeys =
-        ["grass", "soilOverrides", "walls", "streakStrength", "familiesMinQuality", "roadLook", "multilayer", "slabs", "fountainJets", "lights", "vegetationAlphaFloor"];
+    private static readonly string[] ValueKeys = ["multilayer"];
 
     /// <summary>Plan 74 : <c>roles</c> et <c>values</c> du JSON de rg_content_describe_stage (Sebring, Road Atlanta) égaux aux listes et valeurs en dur, version 1, libération sans fuite.</summary>
     public static void VerifyRolesAndValues()
@@ -41,43 +40,13 @@ internal static unsafe partial class NativeHostScenarios
 
     private static string Floats(JsonElement array) => string.Join(",", array.EnumerateArray().Select(e => FrontiereMateriauxScenarios.N(e.GetSingle())));
 
-    private static string Opt(JsonElement e, string key) =>
-        e.TryGetProperty(key, out JsonElement v) && v.ValueKind == JsonValueKind.Number ? FrontiereMateriauxScenarios.N(v.GetSingle()) : "-";
-
     private static string Tunings(JsonElement array) => string.Join(" ", array.EnumerateArray().Select(e => e.GetProperty("material").GetString() + "{"
         + string.Join(";", e.GetProperty("values").EnumerateObject().OrderBy(p => p.Name, StringComparer.Ordinal).Select(p => p.Name + "=" + Floats(p.Value))) + "}"));
 
     /// <summary>Même forme canonique que <c>FrontiereMateriauxScenarios.Canon</c>, lue depuis le JSON.</summary>
-    private static string CanonJson(string key, JsonElement v)
+    private static string CanonJson(string key, JsonElement v) => key switch
     {
-        static string Number(JsonElement e) => e.ValueKind == JsonValueKind.Null ? "null" : FrontiereMateriauxScenarios.N(e.GetSingle());
-        switch (key)
-        {
-            case "grass":
-                return $"{v.GetProperty("style").GetInt32()}|{Number(v.GetProperty("tint"))}|{Number(v.GetProperty("maxLuma"))}|{Number(v.GetProperty("backlight"))}";
-            case "soilOverrides":
-                return string.Join(";", v.EnumerateArray().Select(o => $"{o.GetProperty("material").GetString()}:{Opt(o, "tile")},{Opt(o, "relief")},{Opt(o, "pebble")},{Opt(o, "tintScale")}"));
-            case "walls":
-                return v.ValueKind == JsonValueKind.Null ? "null"
-                    : $"{Number(v.GetProperty("albedoMax"))}|{Number(v.GetProperty("jointSpacing"))}|{Number(v.GetProperty("top"))}|{Number(v.GetProperty("wear"))}";
-            case "streakStrength":
-            case "vegetationAlphaFloor":
-                return Number(v);
-            case "familiesMinQuality":
-                return v.ValueKind == JsonValueKind.Null ? "null" : v.GetString() ?? "null";
-            case "roadLook":
-            case "multilayer":
-                return Tunings(v);
-            case "slabs":
-                return v.ValueKind == JsonValueKind.Null ? "null" : Number(v.GetProperty("tint")) + "|"
-                    + string.Join(";", v.GetProperty("cells").EnumerateObject().OrderBy(p => p.Name, StringComparer.Ordinal).Select(p => p.Name + "=" + Floats(p.Value)));
-            case "fountainJets":
-                return string.Join(";", v.EnumerateArray().Select(j => Floats(j.GetProperty("at")) + "," + Number(j.GetProperty("height")) + "," + Floats(j.GetProperty("lean"))));
-            case "lights":
-                return string.Join(";", v.EnumerateArray().Select(l => Floats(l.GetProperty("position")) + "," + Floats(l.GetProperty("color")) + ","
-                    + Number(l.GetProperty("range")) + "," + Number(l.GetProperty("energy"))));
-            default:
-                throw new ArgumentException(key);
-        }
-    }
+        "multilayer" => Tunings(v),
+        _ => throw new ArgumentException(key),
+    };
 }

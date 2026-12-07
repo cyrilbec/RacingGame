@@ -347,6 +347,16 @@ HANDLERS = {
 }
 
 
+def verifier_gestionnaires():
+    """Une valeur de chaque énumération de rg_vocab.py sans entrée HANDLERS arrête l'import, comme check-boundary.ps1."""
+    manquants = [f"{enum}.{valeur}" for enum, valeurs in rg_vocab.VOCABULARY.items() for valeur in valeurs if (enum, valeur) not in HANDLERS]
+    if manquants:
+        raise RuntimeError("sans gestionnaire dans HANDLERS : " + ", ".join(manquants))
+
+
+verifier_gestionnaires()
+
+
 class StageLook:
     """Application du vocabulaire à une spéciale importée. root : dossier d'assets du GLB ; doc : GLB lu ;
     world_matrices et apply : transformations des nœuds glTF (import_content.py), pour l'altitude de chaussée des murs."""

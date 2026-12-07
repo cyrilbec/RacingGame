@@ -144,23 +144,12 @@ internal static class SessionInfoBuilder
 
     private static StageRolesInfo Roles(StageRoles r) => new()
     {
-        Opaque = [.. r.Opaque], Road = [.. r.Road], FullDetail = [.. r.FullDetail], SoilLook = [.. r.SoilLook], Matte = [.. r.Matte],
-        Water = [.. r.Water.Select(w => new WaterMaterialInfo(w.Material, w.Kind))], Walls = [.. r.Walls], Posters = [.. r.Posters],
-        Streaks = [.. r.Streaks], UnderpassCasters = [.. r.UnderpassCasters], HiddenNodes = [.. r.HiddenNodes], FlagNodes = [.. r.FlagNodes],
+        Road = [.. r.Road], SoilLook = [.. r.SoilLook], HiddenNodes = [.. r.HiddenNodes],
     };
 
     private static StageValuesInfo Values(StageValues v) => new()
     {
-        Grass = new GrassValuesInfo(v.Grass.Style, v.Grass.Tint, v.Grass.MaxLuma, v.Grass.Backlight),
-        SoilOverrides = [.. v.SoilOverrides.Select(o => new SoilOverrideInfo(o.Material, o.Tile, o.Relief, o.Pebble, o.TintScale))],
-        Walls = v.Walls is { } w ? new WallValuesInfo(w.AlbedoMax, w.JointSpacing, w.Top, w.Wear) : null,
-        StreakStrength = v.StreakStrength, FamiliesMinQuality = v.FamiliesMinQuality,
-        RoadLook = [.. v.RoadLook.Select(t => new MaterialTuningInfo(t.Material, t.Values))],
         Multilayer = [.. v.Multilayer.Select(t => new MaterialTuningInfo(t.Material, t.Values))],
-        Slabs = v.Slabs is { } s ? new SlabValuesInfo(s.Tint, s.Cells) : null,
-        FountainJets = [.. v.FountainJets.Select(j => new FountainJetInfo(j.At, j.Height, j.Lean))],
-        Lights = [.. v.Lights.Select(l => new StageLightInfo(l.Position, l.Color, l.Range, l.Energy))],
-        VegetationAlphaFloor = v.VegetationAlphaFloor,
         VegetationHigh = v.VegetationHigh is { } h ? new VegetationHighInfo(h.LodMeters, h.ShadowLod) : null,
     };
 

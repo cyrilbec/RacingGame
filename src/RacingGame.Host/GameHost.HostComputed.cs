@@ -33,7 +33,7 @@ public sealed partial class GameHost
         if (points.Length < side * side) throw new ArgumentException($"pavé d'herbe : {side * side} points, capacité {points.Length}.", nameof(points));
         float spacing = scene.Grass.ChunkMeters / side;
         // Style 2 : touffes de tailles très variées (petites nombreuses, quelques grandes).
-        bool varied = scene.Values.Grass.Style >= 2;
+        bool varied = scene.Look.Ground?.Style == GroundStyle.Varied;
         for (int j = 0; j < side; j++)
             for (int i = 0; i < side; i++)
             {

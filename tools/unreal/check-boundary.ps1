@@ -3,9 +3,13 @@
 # rg_*.h de src/RacingGame.Host.Native/include, et les seuls en-têtes du banc listés dans $benchAutorises (tools/native/bench).
 # Refusé : inclusion hors du module (..), chemin absolu, rg_*.h inconnu, littéral de chemin « content/ », .cpp dont la première
 # inclusion n'est pas RacingGameStrict.h. Code 0 si conforme ; sinon 1 et une ligne par violation nommant le fichier.
-param([string]$Path)
+# Garde-fou vocabulaire (plan 80), sans -Path : rg_vocab.py, ses énumérations, HANDLERS de rg_look_import.py et le générateur
+# (HeaderGenerator --check-vocab) doivent concorder ; une énumération sans gestionnaire échoue. -DossierUnreal : dossier de ces deux
+# fichiers (tools/unreal par défaut).
+param([string]$Path, [string]$DossierUnreal)
 $ErrorActionPreference = 'Stop'
 $depot = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
+if (-not $DossierUnreal) { $DossierUnreal = $PSScriptRoot }
 $module = Join-Path $depot 'src\clients\RacingGame.Client.Unreal\Source\RacingGame'
 $include = Join-Path $depot 'src\RacingGame.Host.Native\include'
 $bench = Join-Path $depot 'tools\native\bench'
@@ -56,6 +60,39 @@ function Test-Fichier([string]$fichier) {
     }
 }
 
+function Test-Vocabulaire([string]$dossier) {
+    $vocab = Join-Path $dossier 'rg_vocab.py'
+    $handlers = Join-Path $dossier 'rg_look_import.py'
+    foreach ($fichier in @($vocab, $handlers)) {
+        if (-not (Test-Path -LiteralPath $fichier -PathType Leaf)) { Write-Violation $fichier 1 "fichier du vocabulaire absent"; return }
+    }
+    # Énumérations de VOCABULARY : une ligne « "Enum": ("Valeur", ...) » par énumération.
+    $enums = @{}
+    foreach ($ligne in (Get-Content -LiteralPath $vocab)) {
+        if ($ligne -match '^\s*"(\w+)"\s*:\s*\((.*)\)') {
+            $enums[$Matches[1]] = @([regex]::Matches($Matches[2], '"(\w+)"') | ForEach-Object { $_.Groups[1].Value })
+        }
+    }
+    # Clés de HANDLERS : « ("Enum", "Valeur"): » dans HANDLERS = { ... }, fermeture en colonne 0.
+    $bloc = [regex]::Match((Get-Content -LiteralPath $handlers -Raw), 'HANDLERS\s*=\s*\{(.*?)\n\}', 'Singleline')
+    if (-not $bloc.Success) { Write-Violation $handlers 1 "HANDLERS introuvable"; return }
+    $cles = @()
+    foreach ($m in [regex]::Matches($bloc.Groups[1].Value, '\(\s*"(\w+)"\s*,\s*"(\w+)"\s*\)\s*:')) { $cles += ,@($m.Groups[1].Value, $m.Groups[2].Value) }
+    foreach ($enum in $enums.Keys) {
+        foreach ($valeur in $enums[$enum]) {
+            if (-not ($cles | Where-Object { $_[0] -eq $enum -and $_[1] -eq $valeur })) {
+                Write-Violation $handlers 1 "énumération $enum.$valeur sans gestionnaire dans HANDLERS"
+            }
+        }
+    }
+    foreach ($cle in $cles) {
+        if ($enums.ContainsKey($cle[0]) -and $enums[$cle[0]] -notcontains $cle[1]) { Write-Violation $handlers 1 "gestionnaire $($cle[0]).$($cle[1]) hors VOCABULARY" }
+    }
+    # rg_vocab.py doit être la sortie du générateur (ses énumérations du contrat).
+    & dotnet run --project (Join-Path $depot 'src\RacingGame.HeaderGenerator') -c Release -- --check-vocab $vocab | Out-Null
+    if ($LASTEXITCODE -ne 0) { Write-Violation $vocab 1 "rg_vocab.py diffère du générateur (dotnet run --project src/RacingGame.HeaderGenerator -c Release -- --write)" }
+}
+
 if ($Path) {
     if (-not (Test-Path -LiteralPath $Path -PathType Leaf)) { Write-Output "fichier introuvable : $Path"; exit 1 }
     Test-Fichier (Resolve-Path -LiteralPath $Path).Path
@@ -67,6 +104,7 @@ if ($Path) {
         Write-Violation $entete 1 "#pragma warning(error: 4061 4062) absent (C4061/C4062 en erreur)"
     }
     foreach ($f in (Get-ChildItem -LiteralPath $module -Recurse -File -Include *.h, *.cpp)) { Test-Fichier $f.FullName }
+    Test-Vocabulaire $DossierUnreal
 }
 
 if ($erreurs -gt 0) { Write-Output "frontière Unreal : $erreurs violation(s)"; exit 1 }

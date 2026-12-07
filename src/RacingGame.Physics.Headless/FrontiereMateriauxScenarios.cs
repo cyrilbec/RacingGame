@@ -21,11 +21,10 @@ internal static class FrontiereMateriauxScenarios
     /// <summary>Lectures de <c>materials_look.json</c> qui restent dans Godot : fichier relatif aux sources de Godot, jeton, raison. Vide : Godot ne lit plus le fichier.</summary>
     private static readonly (string File, string Token, string Reason)[] RenduGodotPur = [];
 
-    private static readonly string[] RoleKeys =
-        ["opaque", "road", "fullDetail", "soilLook", "matte", "water", "walls", "posters", "streaks", "underpassCasters", "hiddenNodes", "flagNodes"];
+    // Clés hors vocabulaire : les autres rôles et valeurs sont exigés sur Look (VocabulaireScenarios).
+    private static readonly string[] RoleKeys = ["road", "soilLook", "hiddenNodes"];
 
-    private static readonly string[] ValueKeys =
-        ["grass", "soilOverrides", "walls", "streakStrength", "familiesMinQuality", "roadLook", "multilayer", "slabs", "fountainJets", "lights", "vegetationAlphaFloor"];
+    private static readonly string[] ValueKeys = ["multilayer"];
 
     private static readonly string[] Tokens =
         ["materials_look", "SurfaceFamilies.FileName", "ReadLookObject", "materials.json", "road_materials.json", "species.json", "assets.json"];
@@ -39,15 +38,7 @@ internal static class FrontiereMateriauxScenarios
 
     // ---- A ----
 
-    /// <summary>Doublons temporaires de <c>StageSceneInfo.Look</c> (plan 80) : Godot lit leur forme du vocabulaire, exigée à leur place. Retirés avec le pont au prompt 07.</summary>
-    private static readonly string[] PontLook =
-    [
-        "Roles.Opaque", "Roles.FullDetail", "Roles.Matte", "Roles.Water", "Roles.Walls", "Roles.Posters", "Roles.Streaks", "Roles.UnderpassCasters", "Roles.FlagNodes",
-        "Values.Grass", "Values.SoilOverrides", "Values.Walls", "Values.StreakStrength", "Values.FamiliesMinQuality", "Values.RoadLook", "Values.Slabs",
-        "Values.FountainJets", "Values.Lights", "Values.VegetationAlphaFloor",
-    ];
-
-    /// <summary>Godot ne lit <c>materials_look.json</c>, <c>materials.json</c>, <c>road_materials.json</c>, <c>species.json</c> ni <c>assets.json</c> que dans les fichiers de la table (vide) ; chaque propriété de Roles, de Values et du vocabulaire (<c>Look</c>) est lue par Godot, hors pont <see cref="PontLook"/>.</summary>
+    /// <summary>Godot ne lit <c>materials_look.json</c>, <c>materials.json</c>, <c>road_materials.json</c>, <c>species.json</c> ni <c>assets.json</c> que dans les fichiers de la table (vide) ; chaque propriété de Roles, de Values et du vocabulaire (<c>Look</c>) est lue par Godot.</summary>
     public static void VerifyGodotDoesNotRead()
     {
         string sources = GameHostScenarios.FindClientSources();
@@ -74,7 +65,6 @@ internal static class FrontiereMateriauxScenarios
             typeof(WaterSurface), typeof(NodeBehavior), typeof(Emitter), typeof(PunctualLight)];
         string[] unread = [.. typeof(StageRolesInfo).GetProperties().Select(p => "Roles." + p.Name)
             .Concat(typeof(StageValuesInfo).GetProperties().Select(p => "Values." + p.Name))
-            .Except(PontLook)
             .Concat(vocabulary.SelectMany(t => t.GetProperties().Select(p => t.Name + "." + p.Name)))
             .Where(path => !Regex.IsMatch(text, @"\." + Regex.Escape(path[(path.IndexOf('.') + 1)..]) + @"\b"))];
         Require(unread.Length == 0, $"{unread.Length} propriété(s) de la description jamais lue(s) par Godot : {string.Join(", ", unread)}");
@@ -103,9 +93,7 @@ internal static class FrontiereMateriauxScenarios
 
     internal static string[] RoleList(StageRoles r, string key) => key switch
     {
-        "opaque" => [.. r.Opaque], "road" => [.. r.Road], "fullDetail" => [.. r.FullDetail], "soilLook" => [.. r.SoilLook], "matte" => [.. r.Matte],
-        "water" => [.. r.Water.Select(w => $"{w.Material}|{w.Kind}")], "walls" => [.. r.Walls], "posters" => [.. r.Posters], "streaks" => [.. r.Streaks],
-        "underpassCasters" => [.. r.UnderpassCasters], "hiddenNodes" => [.. r.HiddenNodes], "flagNodes" => [.. r.FlagNodes],
+        "road" => [.. r.Road], "soilLook" => [.. r.SoilLook], "hiddenNodes" => [.. r.HiddenNodes],
         _ => throw new ArgumentException(key),
     };
 
@@ -136,28 +124,14 @@ internal static class FrontiereMateriauxScenarios
 
     private static string Floats(IEnumerable<float> v) => string.Join(",", v.Select(N));
 
-    private static string Optional(float? v) => v is { } x ? N(x) : "-";
-
     private static string Tunings(IEnumerable<(string Material, IEnumerable<KeyValuePair<string, float[]>> Values)> entries) =>
         string.Join(" ", entries.Select(e => e.Material + "{" + string.Join(";", e.Values.OrderBy(p => p.Key, StringComparer.Ordinal)
             .Select(p => p.Key + "=" + Floats(p.Value))) + "}"));
 
-    private static string Vec(Vector3 v) => Floats([v.X, v.Y, v.Z]);
-
-    /// <summary>Forme canonique des valeurs (même texte que le script de relevé).</summary>
+    /// <summary>Forme canonique des valeurs hors vocabulaire (même texte que le script de relevé).</summary>
     internal static Dictionary<string, string> Canon(StageValues v) => new()
     {
-        ["grass"] = $"{v.Grass.Style}|{N(v.Grass.Tint)}|{N(v.Grass.MaxLuma)}|{N(v.Grass.Backlight)}",
-        ["soilOverrides"] = string.Join(";", v.SoilOverrides.Select(o => $"{o.Material}:{Optional(o.Tile)},{Optional(o.Relief)},{Optional(o.Pebble)},{Optional(o.TintScale)}")),
-        ["walls"] = v.Walls is { } w ? $"{N(w.AlbedoMax)}|{N(w.JointSpacing)}|{N(w.Top)}|{N(w.Wear)}" : "null",
-        ["streakStrength"] = v.StreakStrength is { } s ? N(s) : "null",
-        ["familiesMinQuality"] = v.FamiliesMinQuality ?? "null",
-        ["roadLook"] = Tunings(v.RoadLook.Select(t => (t.Material, (IEnumerable<KeyValuePair<string, float[]>>)t.Values))),
         ["multilayer"] = Tunings(v.Multilayer.Select(t => (t.Material, (IEnumerable<KeyValuePair<string, float[]>>)t.Values))),
-        ["slabs"] = v.Slabs is { } sl ? N(sl.Tint) + "|" + string.Join(";", sl.Cells.OrderBy(p => p.Key, StringComparer.Ordinal).Select(p => p.Key + "=" + Floats(p.Value))) : "null",
-        ["fountainJets"] = string.Join(";", v.FountainJets.Select(j => Vec(j.At) + "," + N(j.Height) + "," + Vec(j.Lean))),
-        ["lights"] = string.Join(";", v.Lights.Select(l => Vec(l.Position) + "," + Vec(l.Color) + "," + N(l.Range) + "," + N(l.Energy))),
-        ["vegetationAlphaFloor"] = v.VegetationAlphaFloor is { } f ? N(f) : "null",
     };
 
     // ---- C ----

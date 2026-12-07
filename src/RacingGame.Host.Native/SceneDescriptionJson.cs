@@ -28,28 +28,11 @@ internal sealed record MultilayerJson(string Material, JsonElement Entry);
 
 internal sealed record RoadMaterialJson(string Material, string Kind);
 
-internal sealed record WaterJson(string Material, string Kind);
-
-internal sealed record RolesJson(string[] Opaque, string[] Road, string[] FullDetail, string[] SoilLook, string[] Matte, WaterJson[] Water,
-    string[] Walls, string[] Posters, string[] Streaks, string[] UnderpassCasters, string[] HiddenNodes, string[] FlagNodes);
-
-internal sealed record GrassValuesJson(int Style, float Tint, float MaxLuma, float Backlight);
-
-internal sealed record SoilOverrideJson(string Material, float? Tile, float? Relief, float? Pebble, float? TintScale);
-
-internal sealed record WallValuesJson(float AlbedoMax, float JointSpacing, float Top, float Wear);
+internal sealed record RolesJson(string[] Road, string[] SoilLook, string[] HiddenNodes);
 
 internal sealed record TuningJson(string Material, Dictionary<string, float[]> Values);
 
-internal sealed record SlabsJson(float Tint, Dictionary<string, float[]> Cells);
-
-internal sealed record FountainJetJson(float[] At, float Height, float[] Lean);
-
-internal sealed record LightJson(float[] Position, float[] Color, float Range, float Energy);
-
-internal sealed record ValuesJson(GrassValuesJson Grass, SoilOverrideJson[] SoilOverrides, WallValuesJson? Walls, float? StreakStrength,
-    string? FamiliesMinQuality, TuningJson[] RoadLook, TuningJson[] Multilayer, SlabsJson? Slabs, FountainJetJson[] FountainJets, LightJson[] Lights,
-    float? VegetationAlphaFloor);
+internal sealed record ValuesJson(TuningJson[] Multilayer);
 
 /// <summary>Réglages d'image et, depuis l'API 20, vocabulaire générique de la spéciale (énumérations : noms du contrat).</summary>
 internal sealed record LookJson(float? Exposure, float? SsaoIntensity, float ContactShadows, int? ShadowAtlasHaut)
@@ -174,19 +157,12 @@ internal static class SceneDescriptionJson
         Lights = [.. s.Look.Lights.Select(l => new PunctualLightJson(l.Kind.ToString(), V(l.Position), V(l.Color), l.Range, l.Energy, l.CastsShadows))],
     };
 
-    private static RolesJson Roles(StageRolesInfo r) => new([.. r.Opaque], [.. r.Road], [.. r.FullDetail], [.. r.SoilLook], [.. r.Matte],
-        [.. r.Water.Select(w => new WaterJson(w.Material, w.Kind))], [.. r.Walls], [.. r.Posters], [.. r.Streaks], [.. r.UnderpassCasters],
-        [.. r.HiddenNodes], [.. r.FlagNodes]);
+    private static RolesJson Roles(StageRolesInfo r) => new([.. r.Road], [.. r.SoilLook], [.. r.HiddenNodes]);
 
     private static TuningJson[] Tunings(IReadOnlyList<MaterialTuningInfo> t) =>
         [.. t.Select(x => new TuningJson(x.Material, x.Values.ToDictionary(p => p.Key, p => p.Value)))];
 
-    private static ValuesJson Values(StageValuesInfo v) => new(new GrassValuesJson(v.Grass.Style, v.Grass.Tint, v.Grass.MaxLuma, v.Grass.Backlight),
-        [.. v.SoilOverrides.Select(o => new SoilOverrideJson(o.Material, o.Tile, o.Relief, o.Pebble, o.TintScale))],
-        v.Walls is { } w ? new WallValuesJson(w.AlbedoMax, w.JointSpacing, w.Top, w.Wear) : null, v.StreakStrength, v.FamiliesMinQuality,
-        Tunings(v.RoadLook), Tunings(v.Multilayer), v.Slabs is { } s ? new SlabsJson(s.Tint, s.Cells.ToDictionary(p => p.Key, p => p.Value)) : null,
-        [.. v.FountainJets.Select(j => new FountainJetJson(V(j.AtMeters), j.HeightMeters, V(j.LeanMeters)))],
-        [.. v.Lights.Select(l => new LightJson(V(l.PositionMeters), V(l.Color), l.RangeMeters, l.Energy))], v.VegetationAlphaFloor);
+    private static ValuesJson Values(StageValuesInfo v) => new(Tunings(v.Multilayer));
 
     public static byte[] Vehicle(VehicleSceneInfo v) => JsonSerializer.SerializeToUtf8Bytes(new VehicleSceneJson(Version, V(v.DriverEyeMeters),
         V(v.SteeringPivotMeters), [.. v.WheelNodes], [.. v.Groups], v.PaintRoles.ToDictionary(p => p.Key, p => p.Value), v.FlakeAmount,

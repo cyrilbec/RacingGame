@@ -7,17 +7,8 @@ namespace RacingGame.Frontend.Scene;
 /// <summary>Herbe (<c>ground</c>) : style (2 = nouvelle herbe), teinte (0 à 0,5), luminance maximale, rétroéclairage. Absents : 0.</summary>
 public readonly record struct GrassLook(int Style, float Tint, float MaxLuma, float Backlight);
 
-/// <summary>Réglage de la terre d'un matériau (<c>soil.overrides</c>) : champ absent null, bornes de Godot appliquées.</summary>
-public readonly record struct SoilOverride(string Material, float? Tile, float? Relief, float? Pebble, float? TintScale);
-
-/// <summary>Réglages des murs (<c>walls</c>) : défauts 0, 3, 1,05 et 1.</summary>
-public readonly record struct WallValues(float AlbedoMax, float JointSpacing, float Top, float Wear);
-
-/// <summary>Valeurs nommées d'un matériau (<c>roadLook</c>, <c>multilayer</c>) : chaque valeur est un tableau (scalaire = 1 élément, booléen = 0 ou 1).</summary>
+/// <summary>Valeurs nommées d'un matériau (<c>multilayer</c>) : chaque valeur est un tableau (scalaire = 1 élément, booléen = 0 ou 1).</summary>
 public sealed record MaterialTuning(string Material, IReadOnlyDictionary<string, float[]> Values);
-
-/// <summary>Dalles de béton (<c>slabs</c>) : teinte et nombre de dalles (u, v) par matériau multicouche.</summary>
-public sealed record SlabValues(float Tint, IReadOnlyDictionary<string, float[]> Cells);
 
 /// <summary>Jet de fontaine : position et inclinaison horizontale en ISO 8855 (mètres).</summary>
 public readonly record struct FountainJet(Vector3 At, float Height, Vector3 Lean);
@@ -29,59 +20,25 @@ public readonly record struct StageLight(Vector3 Position, Vector3 Color, float 
 public sealed record VegetationHighValues(float[]? LodMeters, int? ShadowLod);
 
 /// <summary>
-/// Valeurs de contenu de la spéciale, dérivées du vocabulaire générique (<see cref="StageVocabulary"/>) sauf <c>multilayer</c> et
-/// <c>vegetation.haut</c>, lus dans <c>materials_look.json</c>. Valeur absente : null, 0 ou liste vide.
+/// Valeurs de contenu de la spéciale hors vocabulaire générique (<see cref="StageVocabulary"/>) : <c>multilayer</c> et <c>vegetation.haut</c>,
+/// lus dans <c>materials_look.json</c>. Valeur absente : null ou liste vide.
 /// </summary>
 public sealed record StageValues
 {
     public static StageValues Empty { get; } = new();
 
-    public GrassLook Grass { get; init; }
-    public IReadOnlyList<SoilOverride> SoilOverrides { get; init; } = [];
-    public WallValues? Walls { get; init; }
-    public float? StreakStrength { get; init; }
-    public string? FamiliesMinQuality { get; init; }
-    public IReadOnlyList<MaterialTuning> RoadLook { get; init; } = [];
     public IReadOnlyList<MaterialTuning> Multilayer { get; init; } = [];
-    public SlabValues? Slabs { get; init; }
-    public IReadOnlyList<FountainJet> FountainJets { get; init; } = [];
-    public IReadOnlyList<StageLight> Lights { get; init; } = [];
-    public float? VegetationAlphaFloor { get; init; }
     /// <summary>Clé <c>vegetation.haut</c> (préréglage Haut seul) : niveaux de détail et ombres des arbres ; absente : réglages du préréglage.</summary>
     public VegetationHighValues? VegetationHigh { get; init; }
 
-    internal static StageValues Read(IContentStore store, string stageId, StageVocabulary vocabulary)
+    internal static StageValues Read(IContentStore store, string stageId)
     {
         using JsonDocument? look = SceneJson.Open(store, stageId, SceneJson.LookFileName);
         if (look is null || look.RootElement.ValueKind != JsonValueKind.Object) return Empty;
         JsonElement root = look.RootElement;
-        LookLayer[] Layers(string kind) => [.. vocabulary.Layers.Where(l => l.Kind == kind)];
-        static MaterialTuning Tone(string material, LookLayer layer)
-        {
-            Dictionary<string, float[]> values = [];
-            if (layer.Albedo is { } albedo) values["albedo"] = [albedo];
-            if (layer.Roughness is { } roughness) values["roughness"] = [roughness];
-            return new MaterialTuning(material, values);
-        }
-        LookLayer? wall = Layers("WallBlocks").FirstOrDefault();
-        LookLayer[] slabs = Layers("SlabTint");
-        Dictionary<string, float[]> cells = [];
-        foreach (LookLayer slab in slabs)
-            foreach (string material in slab.Match) cells[material] = [slab.Cells!.Value.X, slab.Cells!.Value.Y];
         return new StageValues
         {
-            Grass = vocabulary.Ground ?? default,
-            SoilOverrides = [.. Layers("SoilDetail").SelectMany(l => l.Match.Select(m => new SoilOverride(m, l.Tile, l.Relief, l.Pebble, l.TintScale)))],
-            Walls = wall is null ? null : new WallValues(wall.AlbedoMax!.Value, wall.JointSpacing!.Value, wall.Top!.Value, wall.Wear!.Value),
-            StreakStrength = Layers("Streaks").FirstOrDefault()?.Strength,
-            // Préréglage des familles : porté par les calques issus des familles (coulures, murs) ; absent : Ultra seul.
-            FamiliesMinQuality = vocabulary.Layers.Any(l => l.Kind is "Streaks" or "WallBlocks" && l.MinQuality != "Ultra") ? "Haut" : null,
-            RoadLook = [.. Layers("RoadTone").SelectMany(l => l.Match.Select(m => Tone(m, l)))],
             Multilayer = Safe(() => ReadTunings(root, "multilayer", MultilayerValue), []),
-            Slabs = slabs.Length == 0 ? null : new SlabValues(slabs[0].Tint!.Value, cells),
-            FountainJets = vocabulary.Emitters,
-            Lights = vocabulary.Lights,
-            VegetationAlphaFloor = vocabulary.AlphaCutoffFloor,
             VegetationHigh = Safe(() => ReadVegetationHigh(root), null),
         };
     }
