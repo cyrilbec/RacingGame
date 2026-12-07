@@ -6,7 +6,6 @@ namespace RacingGame.Client.Godot.Gameplay;
 
 internal partial class ForceFeedbackGraph : Control
 {
-    public const double WindowSeconds = 2.5;
     private static readonly Color RawColor = new(0.43f, 0.75f, 1f);
     private static readonly Color ProcessedColor = new(0.45f, 0.94f, 0.71f);
     private static readonly Color CommandColor = new(0.79f, 0.72f, 1f);
@@ -60,8 +59,8 @@ internal partial class ForceFeedbackGraph : Control
         {
             HostFfbPoint point = _points[i];
             double age = (_now - point.Timestamp) / (double)Stopwatch.Frequency;
-            if (point.Attempt != _attempt || age > WindowSeconds || age < 0d) continue;
-            float x = plot.End.X - (float)(age / WindowSeconds) * plot.Size.X;
+            if (point.Attempt != _attempt || age > PresentationConstants.FfbGraphWindowSeconds || age < 0d) continue;
+            float x = plot.End.X - (float)(age / PresentationConstants.FfbGraphWindowSeconds) * plot.Size.X;
             if (IsCommand)
                 previousFirst = DrawValue(point.SentNormalized * 100f, previousFirst, x, plot, CommandColor);
             else

@@ -1,5 +1,6 @@
 #include "RacingGameStrict.h"
 #include "RacingDashboardScreen.h"
+#include "rg_host.h"
 #include "CanvasItem.h"
 #include "Engine/Canvas.h"
 #include "Engine/Font.h"
@@ -147,9 +148,8 @@ void FRacingDashLayout::Present(const FRacingDashData& InData, double InClock)
 
 void FRacingDashLayout::Notify(const FString& Text, double InClock)
 {
-	constexpr double NoticeSeconds = 1.6;
 	Notice = Text;
-	NoticeUntil = InClock + NoticeSeconds;
+	NoticeUntil = InClock + RG_DASHBOARD_NOTICE_SECONDS;
 }
 
 void FRacingDashLayout::Draw(FRacingDashPainter& Painter)

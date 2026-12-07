@@ -16,7 +16,6 @@ internal partial class SuspensionHubView : Control
 {
     private const float PanelWidth = 216f, PanelHeight = 170f, Gap = 6f;
     /// <summary>Fixed amplification of the roll and pitch of the body, so that a fraction of a degree is visible.</summary>
-    private const float AttitudeGain = 2f;
     private const int SpringTurns = 7;
 
     private static readonly Color Background = new(0.035f, 0.045f, 0.05f, 0.82f);
@@ -69,7 +68,7 @@ internal partial class SuspensionHubView : Control
         QueueRedraw();
     }
 
-    /// <summary>Roll and pitch of the body without its heading, the angle multiplied by <see cref="AttitudeGain"/>.</summary>
+    /// <summary>Roll and pitch of the body without its heading, the angle multiplied by <see cref="PresentationConstants.HubAttitudeGain"/>.</summary>
     private static NQuaternion AmplifiedAttitude(in NQuaternion orientation)
     {
         NVector3 forward = NVector3.Transform(NVector3.UnitX, orientation);
@@ -79,7 +78,7 @@ internal partial class SuspensionHubView : Control
         float sinHalf = MathF.Sqrt(level.X * level.X + level.Y * level.Y + level.Z * level.Z);
         if (sinHalf < 1e-6f) return NQuaternion.Identity;
         float angle = 2f * MathF.Atan2(sinHalf, level.W);
-        return NQuaternion.CreateFromAxisAngle(new NVector3(level.X, level.Y, level.Z) / sinHalf, angle * AttitudeGain);
+        return NQuaternion.CreateFromAxisAngle(new NVector3(level.X, level.Y, level.Z) / sinHalf, angle * (float)PresentationConstants.HubAttitudeGain);
     }
 
     private static Color LoadColor(float compression01) => compression01 > 0.9f ? Crit : compression01 > 0.5f ? Warn : Ok;

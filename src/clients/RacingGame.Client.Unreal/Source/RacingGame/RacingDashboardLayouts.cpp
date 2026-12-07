@@ -1,6 +1,7 @@
 #include "RacingGameStrict.h"
 // Portages de Gt3DashboardScreen.cs et LapTimerDashboardScreen.cs (Godot) : mêmes positions, tailles et couleurs.
 #include "RacingDashboardScreen.h"
+#include "rg_host.h"
 
 namespace
 {
@@ -61,7 +62,6 @@ namespace
 	constexpr float Gt3LeftWidth = 250.f;
 	constexpr float Gt3RightWidth = 250.f;
 	constexpr float Gt3RowHeight = 34.f;
-	constexpr double Gt3BiasBarSeconds = 3.0;
 
 	/** Mise en page « gt3 » : colonnes moteur, carburant et aides à gauche, vitesse, rapport et pneus au centre, tour et répartition à droite. */
 	class FGt3Layout final : public FRacingDashLayout
@@ -76,7 +76,7 @@ namespace
 			if (SlotPresent(EDashSlot::BrakeBias))
 			{
 				const FString Bias = SlotText(EDashSlot::BrakeBias);
-				if (!LastBias.IsEmpty() && Bias != LastBias) BiasBarUntil = Clock + Gt3BiasBarSeconds;
+				if (!LastBias.IsEmpty() && Bias != LastBias) BiasBarUntil = Clock + RG_GT3_BIAS_BAR_SECONDS;
 				LastBias = Bias;
 			}
 		}
@@ -536,7 +536,7 @@ namespace
 		/** Valeur changée par le pilote : cadre noir, contour cyan, fondu sur les 0,3 dernières secondes. */
 		virtual void DrawNotice(FRacingDashPainter& P) override
 		{
-			const float Fade = FMath::Clamp(static_cast<float>((NoticeUntil - Clock) / 0.3), 0.f, 1.f);
+			const float Fade = FMath::Clamp(static_cast<float>((NoticeUntil - Clock) / RG_DASHBOARD_NOTICE_FADE_SECONDS), 0.f, 1.f);
 			const float X = P.Width * 0.12f, Y = P.Height * 0.3f, W = P.Width * 0.76f, H = P.Height * 0.32f;
 			P.Rect(X, Y, W, H, FLinearColor(0.f, 0.f, 0.f, 0.88f * Fade));
 			P.Outline(X, Y, W, H, FLinearColor(InkCyan.R, InkCyan.G, InkCyan.B, Fade), 3.f);

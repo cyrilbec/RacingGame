@@ -11,6 +11,7 @@
 #include "RacingCapture.h"
 #include "RacingReplayRenderer.h"
 #include "RacingDashboardScreen.h"
+#include "rg_host.h"
 #include <limits>
 
 // Portage de MinimalHud.cs et MinimalHud.Fault.cs (client Godot) : mêmes éléments, mêmes positions et couleurs.
@@ -185,7 +186,6 @@ namespace
 
 	// ---- Vue des suspensions (SuspensionHubView.cs) : mêmes proportions et constantes de dessin, points publiés seulement ----
 
-	constexpr double HubAttitudeGain = 2.0;     // amplification du roulis et du tangage (SuspensionHubView.AttitudeGain)
 	constexpr int32 HubSpringTurns = 7;
 	constexpr float HubPanelWidth = 216.f, HubPanelHeight = 170.f, HubGap = 6.f;
 	const FLinearColor HubBackground(0.035f, 0.045f, 0.05f, 0.82f);
@@ -202,7 +202,7 @@ namespace
 		return Compression01 > 0.9f ? HubCrit : Compression01 > 0.5f ? HubWarn : HubOk;
 	}
 
-	/** Roulis et tangage du corps sans le cap, angle multiplié par HubAttitudeGain (AmplifiedAttitude). */
+	/** Roulis et tangage du corps sans le cap, angle multiplié par RG_HUB_ATTITUDE_GAIN (AmplifiedAttitude). */
 	FQuat HubAttitude(const rg_quat& Q)
 	{
 		const FQuat Orientation(Q.x, Q.y, Q.z, Q.w);
@@ -213,7 +213,7 @@ namespace
 		const double SinHalf = FMath::Sqrt(Level.X * Level.X + Level.Y * Level.Y + Level.Z * Level.Z);
 		if (SinHalf < 1e-6) return FQuat::Identity;
 		const double Angle = 2.0 * FMath::Atan2(SinHalf, Level.W);
-		return FQuat(FVector(Level.X, Level.Y, Level.Z) / SinHalf, Angle * HubAttitudeGain);
+		return FQuat(FVector(Level.X, Level.Y, Level.Z) / SinHalf, Angle * RG_HUB_ATTITUDE_GAIN);
 	}
 
 	/** Repère de dessin d'un panneau : origine et échelle en pixels d'écran, projection d'un point de la voiture. */
@@ -585,10 +585,6 @@ namespace
 
 	// ---- Télémétrie FFB (FfbTelemetryHud.cs, ForceFeedbackGraph.cs) : échantillons publiés (API 17 : âge, tentative, saturation, statut) ----
 
-	/** Capacité du tampon de l'hôte (HostBuffers.FfbTelemetryCapacity). */
-	constexpr int32 FfbSampleCapacity = 1200;
-	/** Fenêtre du graphe (ForceFeedbackGraph.WindowSeconds) et silence au-delà duquel le diagnostic est périmé (FfbTelemetryHud.MaxSampleAgeSeconds). */
-	constexpr float FfbWindowSeconds = 2.5f, FfbMaxSampleAgeSeconds = 0.25f;
 	const FLinearColor FfbClippingColor(1.f, 0.58f, 0.29f, 1.f);
 
 	/** Libellé de l'état du retour de force : la ligne `Status` de rg_session_info.ffb_status_labels, publiée par l'hôte (aucun texte écrit ici). */
@@ -649,8 +645,8 @@ namespace
 		for (int32 I = 0; I < Count; ++I)
 		{
 			const rg_ffb_sample& S = Samples[I];
-			if (S.attempt != Samples[Count - 1].attempt || S.age_seconds > FfbWindowSeconds || S.age_seconds < 0.f) continue;
-			const float Xp = PlotX + PlotW - (S.age_seconds / FfbWindowSeconds) * PlotW;
+			if (S.attempt != Samples[Count - 1].attempt || S.age_seconds > static_cast<float>(RG_FFB_GRAPH_WINDOW_SECONDS) || S.age_seconds < 0.f) continue;
+			const float Xp = PlotX + PlotW - (S.age_seconds / static_cast<float>(RG_FFB_GRAPH_WINDOW_SECONDS)) * PlotW;
 			if (bCommand)
 			{
 				Draw(Command, S.sent_normalized * 100.f, Xp, FfbCommandColor);
@@ -688,7 +684,7 @@ namespace
 			break;
 		}
 		const rg_ffb_sample* Last = Count > 0 ? &Samples[Count - 1] : nullptr;
-		const bool bOutdated = Last && Last->age_seconds > FfbMaxSampleAgeSeconds;
+		const bool bOutdated = Last && Last->age_seconds > static_cast<float>(RG_FFB_MAX_SAMPLE_AGE_SECONDS);
 		const FString Head = !Last ? FString(TEXT("En attente du premier échantillon"))
 			: bOutdated ? FString(TEXT("Diagnostic périmé")) : FfbStatusLabel(Session, Last->status);
 		const FString Status = FrNumber(Head + TEXT("   ·   ") + Cadence + FString::Printf(TEXT("   ·   FFB cible %d Hz"), M.effective_feedback_hz)
@@ -700,7 +696,7 @@ namespace
 		int32 Valid = 0, Clipping = 0;
 		for (int32 I = 0; I < Count; ++I)
 		{
-			if (Samples[I].attempt != Last->attempt || Samples[I].age_seconds > FfbWindowSeconds) continue;
+			if (Samples[I].attempt != Last->attempt || Samples[I].age_seconds > static_cast<float>(RG_FFB_GRAPH_WINDOW_SECONDS)) continue;
 			if (FMath::IsNaN(Samples[I].raw_torque_nm)) continue;
 			if (Samples[I].saturated) ++Clipping;
 			RawPeak = FMath::Max(RawPeak, FMath::Abs(Samples[I].raw_torque_nm));
@@ -837,7 +833,7 @@ void ARacingHud::DrawHUD()
 		DrawHubSuspension(P, W, V, SpinRadians, GetWorld() ? GetWorld()->GetDeltaSeconds() : 0.f);
 	if (Host && Host->IsTelemetryPanelVisible())
 	{
-		if (FfbSamples.Num() != FfbSampleCapacity) FfbSamples.SetNumUninitialized(FfbSampleCapacity);
+		if (FfbSamples.Num() != RG_FFB_TELEMETRY_CAPACITY) FfbSamples.SetNumUninitialized(RG_FFB_TELEMETRY_CAPACITY);
 		const int32 Count = FMath::Max(0, Host->CopyFfbTelemetry(FfbSamples.GetData(), FfbSamples.Num()));
 		DrawFfbPanel(P, W, V, Host->GetSessionInfo(), FfbSamples.GetData(), Count);
 	}
