@@ -54,6 +54,8 @@ Seulement si `git show-ref --verify refs/heads/main` réussit :
 
 `main` local absent : ne pas le créer.
 
+La fusion touche `content/` ou les scripts d'import (`tools/unreal/`) : le noter dans « reste à faire » (import Godot et `prepare.ps1` dans le dépôt principal, source des caches des worktrees : `docs/regles-agents.md`, « Worktrees et caches d'import »).
+
 ## 5. Compte rendu
 
 5 lignes : branche fusionnée ; commit de fusion ; push ; état de `main` local ; reste à faire. Proposer sans le faire : supprimer la branche locale fusionnée et son worktree. Branche d'import de circuit (`feature/import-<id>`) : utiliser `/import-circuit --retour <id> réussi`, qui range le circuit avant de fusionner.
