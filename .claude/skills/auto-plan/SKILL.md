@@ -29,7 +29,7 @@ Jamais Opus ni Fable en coordination. Session plus faible : donner la commande d
 - `python -I tools/check_plans.py` sans erreur ;
 - console Godot présente, `./tools/content/sync-assets.ps1 -Check` sans écart ;
 - `git worktree list`, processus Godot ouverts, disque et mémoire libres ;
-- un build, un lancement Godot `--headless` et un `git worktree add` : les demandes d'autorisation doivent apparaître maintenant.
+- un build, un lancement Godot `--headless` et une prise d'emplacement (`worktree-slot.ps1`) : les demandes d'autorisation doivent apparaître maintenant.
 
 ## 2. Une seule salve de questions
 
@@ -63,16 +63,16 @@ Prochaine action : …
 
 ### Worktrees
 
-Autant que nécessaire, créés sans redemander :
+Autant que nécessaire, pris sans redemander. Hormis la recette, ce sont des emplacements permanents (`./tools/worktree-slot.ps1 -Branch <branche> -From <base>`, chemin sur la dernière ligne `SLOT <chemin>`) :
 
 | Worktree | Branche | Durée de vie |
 |---|---|---|
-| `../RacingGame-campagne` | `campagne/<campagne>`, depuis `racinggame-github/main` | la campagne |
-| `../RacingGame-<chantier>` | `feature/<chantier>`, depuis la campagne ; porte l'index | jusqu'à l'intégration du plan |
-| `../RacingGame-<chantier>-pNN` | `wip/<chantier>-pNN`, depuis la branche du plan | jusqu'à la synchro |
+| campagne (emplacement) | `campagne/<campagne>`, depuis `racinggame-github/main` | la campagne |
+| plan (emplacement) | `feature/<chantier>`, depuis la campagne ; porte l'index | jusqu'à l'intégration du plan |
+| prompt parallèle (emplacement) | `wip/<chantier>-pNN`, depuis la branche du plan | jusqu'à la synchro |
 | `../RacingGame-recette-…` | détaché, base de comparaison | la recette |
 
-Un worktree neuf est préparé à sa création (ressources, jonctions, caches d'import Godot et Unreal : `docs/regles-agents.md`, « Worktrees et caches d'import »). Le premier sous-agent qui lance Godot y fait un import (`--headless --import`, différences seules). Retirer un worktree (`./tools/worktree-remove.ps1 -Path <chemin>`) seulement si son travail est commité et fusionné ; sinon le garder et le noter. La limite porte sur les sous-agents qui compilent en même temps, pas sur le nombre de worktrees.
+Un emplacement neuf est préparé à sa création (ressources, jonctions, caches d'import Godot et Unreal : `docs/regles-agents.md`, « Worktrees et caches d'import »). Le premier sous-agent qui lance Godot y fait un import (`--headless --import`, différences seules). Libérer un emplacement (`./tools/worktree-slot.ps1 -Release <chemin>`) seulement si son travail est commité et fusionné ; sinon le garder et le noter. Le worktree détaché de recette se retire (`./tools/worktree-remove.ps1 -Path <chemin>`). La limite porte sur les sous-agents qui compilent en même temps, pas sur le nombre de worktrees.
 
 ## 4. Rédiger et contre-lire
 
@@ -143,5 +143,5 @@ Notifier (`PushNotification` si disponible) ; compte rendu de dix lignes au plus
 
 Retour de l'utilisateur :
 
-- réussi, et fusion autorisée ou demandée : sur `main` à jour et propre, `git merge --no-ff campagne/<campagne>`, `git push racinggame-github main`, retrait des worktrees fusionnés ;
+- réussi, et fusion autorisée ou demandée : sur `main` à jour et propre, `git merge --no-ff campagne/<campagne>`, `git push racinggame-github main`, libération des emplacements fusionnés ;
 - échec : un plan correctif par symptôme, dont le premier prompt le reproduit par une preuve qui échoue.

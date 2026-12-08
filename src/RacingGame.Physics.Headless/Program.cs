@@ -499,8 +499,7 @@ Run("natif : informations de session (rg_host_session_info, égalités au bit pr
 Run("natif : en-tête à jour (rg_frame_view.h régénéré en mémoire et comparé au fichier versionné)", NativeHostScenarios.VerifyHeader);
 Run("client de référence : liaison C (ctypes depuis les en-têtes seuls, tailles et offsets des static_assert, rg_frame_view_size)", ReferenceClientScenarios.VerifyBinding);
 Run("client de référence : couverture des vues (chaque feuille de la vue, de la session, du visuel, chaque export et événement classé)", ReferenceClientScenarios.VerifyCoverage);
-Run("client de référence : API seule (parties sec, pluie et rejeu : aucun fichier, symbole ou jeton interdit, exports appelés ou exemptés)", ReferenceClientScenarios.VerifyApiOnly);
-Run("client de référence : besoins couverts (aucun besoin absent ni manque)", ReferenceClientScenarios.VerifyNeeds);
+Run("client de référence : API seule et besoins couverts (parties sec, pluie et rejeu : aucun fichier, symbole ou jeton interdit, exports appelés ou exemptés, aucun besoin absent ni manque)", ReferenceClientScenarios.VerifyPlayed);
 Run("natif : empreinte du solveur (Porsche 992 Cup, Imola, 20 000 pas ; appel direct et export identiques, répétable)", NativeHostScenarios.VerifySolverHash);
 Run("natif : requête de session (session_path, dernière partie, identifiants seuls, rg_session_resolve)", NativeHostScenarios.VerifySessionRequest);
 Run("natif : dossier et verrou (dossier Unreal, commandes copiées, owns_user_data)", NativeHostScenarios.VerifyUserDataLock);

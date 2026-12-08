@@ -159,6 +159,26 @@ function Start-GodotJobMode {
     $Job.Started = [Diagnostics.Stopwatch]::StartNew()
 }
 
+# Les plus longs d'abord, d'apres la passe precedente (durees.txt, ecrit par verify-quick.ps1) ; inconnus en tete.
+# Ordre de lancement seulement : aucun verdict n'en depend.
+function Get-LongestFirst {
+    param([object[]]$Jobs)
+
+    $hints = @{}
+    $file = Join-Path $repository 'artifacts/verification/durees.txt'
+    if (Test-Path -LiteralPath $file) {
+        foreach ($line in Get-Content -LiteralPath $file -Encoding UTF8) {
+            if ($line -match '^DUREE  \[([\d.]+) s\] godot/(.+)/[^/]+$') {
+                $hints[$Matches[2]] += [double]::Parse($Matches[1], [Globalization.CultureInfo]::InvariantCulture)
+            }
+        }
+    }
+    $index = 0
+    $Jobs | ForEach-Object {
+        [pscustomobject]@{ Job = $_; Seconds = $(if ($hints.ContainsKey($_.Name)) { $hints[$_.Name] } else { [double]::MaxValue }); Index = $index++ }
+    } | Sort-Object @{ Expression = 'Seconds'; Descending = $true }, Index | ForEach-Object { $_.Job }
+}
+
 # Execute les taches par paquet de $Limit processus ; collecte les echecs, lance l'exception une fois tout le paquet termine.
 function Invoke-GodotPacket {
     param([object[]]$Jobs, [int]$Limit)
@@ -366,7 +386,11 @@ try {
         Add-GodotVehicleJobs $jobs 'tire-emissions-test' 'verify_tire_emissions.gd' @('--tire-emissions')
         Add-GodotVehicleJobs $jobs 'free-camera-test' 'verify_free_camera.gd' @('--free-camera')
         $jobs.Add((New-GodotJob 'skidmarks-test' 'verify_skidmarks.gd' @('--skidmarks') -Rendered))
-        $jobs.Add((New-GodotJob 'stage-materials-test' 'verify_stage_materials.gd' @('--stage-materials')))
+        # Un processus par circuit : un seul pour tous etait le test le plus long de la passe.
+        foreach ($stageFolder in Get-ChildItem -Directory -LiteralPath (Join-Path $contentRoot 'stages') | Sort-Object Name) {
+            if (-not (Test-Path -LiteralPath (Join-Path $stageFolder.FullName 'stage.json') -PathType Leaf)) { continue }
+            $jobs.Add((New-GodotJob "stage-materials-test/$($stageFolder.Name)" 'verify_stage_materials.gd' @('--stage-materials') @('--stage', $stageFolder.Name)))
+        }
         $jobs.Add((New-GodotJob 'wildlife-test' 'verify_wildlife.gd' @('--wildlife')))
         # Un controle par circuit qui declare des arbres 3D (vegetation.json) : un circuit importe est pris sans modifier ce fichier.
         foreach ($stageFolder in Get-ChildItem -Directory -LiteralPath (Join-Path $contentRoot 'stages') | Sort-Object Name) {
@@ -393,7 +417,7 @@ try {
         Add-GodotVehicleJobs $jobs 'center-mirror-test' 'verify_center_mirror.gd' @('--center-mirror') @('mirror')
 
         $packet = @($jobs | Where-Object { -not $_.Rendered -and $sequentialGodot -notcontains $_.Name })
-        try { Invoke-GodotPacket $packet $godotJobs } catch { Add-Failure 'godot paquet' $_ }
+        try { Invoke-GodotPacket (Get-LongestFirst $packet) $godotJobs } catch { Add-Failure 'godot paquet' $_ }
         # Seuls : d'abord $sequentialGodot, puis les tests rendus (meme arguments qu'Invoke-GodotTest). Un echec n'arrete pas les suivants.
         $alone = @($jobs | Where-Object { $_ -notin $packet -and -not $_.Rendered }) + @($jobs | Where-Object { $_.Rendered })
         foreach ($job in $alone) {

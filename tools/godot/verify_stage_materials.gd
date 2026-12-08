@@ -6,6 +6,8 @@ extends SceneTree
 # pas passer au shader de sol en herbe, qui le rendrait strie et blanchi.
 # Circuits a vibreurs cuits (road_materials.json) : aucune touffe d'herbe sous un vibreur, dont ses brins perceraient la face.
 # Chaque circuit a herbe en brins : aucun pave d'herbe ne depasse MAX_CHUNK_WORK.
+# `--stage <id>` limite le controle a un circuit (verify.ps1 lance un processus par circuit) ; sans lui, tous.
+# Chaque circuit n'est demarre qu'une fois : tous ses controles portent sur la meme partie.
 
 const Verify := preload("verify_vehicle.gd")
 const GRASS_GROUND := "res://Track/GrassGround.gdshader"
@@ -23,10 +25,17 @@ func _initialize() -> void:
 func verify() -> void:
 	var args := OS.get_cmdline_user_args()
 	var user_data := Verify.user_data_dir()
-	if DisplayServer.get_name() != "headless" or args.size() != 2 or args[0] != "--stage-materials" \
+	var only := args[3] if args.size() == 4 and args[2] == "--stage" else ""
+	if DisplayServer.get_name() != "headless" or (args.size() != 2 and only == "") or args[0] != "--stage-materials" \
 			or user_data != args[1].replace("\\", "/").simplify_path() or not user_data.contains("/stage-materials-test/"):
-		fail("Attendu : --headless --script verify_stage_materials.gd -- --stage-materials dossier_userdata_isolé")
+		fail("Attendu : --headless --script verify_stage_materials.gd -- --stage-materials dossier_userdata_isolé [--stage id]")
 		return
+	var stages := DirAccess.get_directories_at("res://stages")
+	if only != "":
+		if not stages.has(only):
+			fail("Circuit inconnu : %s." % only)
+			return
+		stages = PackedStringArray([only])
 	var shader := load("res://Track/AcMultilayer.gdshader") as Shader
 	if shader == null:
 		fail("AcMultilayer.gdshader ne se charge pas.")
@@ -40,7 +49,7 @@ func verify() -> void:
 			fail("Uniform absent du shader : %s." % name)
 			return
 	var checked := 0
-	for stage in DirAccess.get_directories_at("res://stages"):
+	for stage in stages:
 		var path := "res://stages/%s/materials.json" % stage
 		if not FileAccess.file_exists(path):
 			continue
@@ -68,10 +77,9 @@ func verify() -> void:
 			material.set_shader_parameter("layer_enabled", Vector4(1, 0, 0, 0))
 			checked += 1
 	var panels := 0
-	for stage in DirAccess.get_directories_at("res://stages"):
-		var names := grass_panel_materials(stage)
-		if names.is_empty():
-			continue
+	var failures := PackedStringArray()
+	var kerb_chunks := 0
+	for stage in stages:
 		await close_session()
 		var error := Verify.start(root, {"session.stage": stage})
 		if error != "":
@@ -82,9 +90,10 @@ func verify() -> void:
 		if current_scene == null:
 			fail("%s ne démarre pas." % stage)
 			return
+		var names := grass_panel_materials(stage)
 		var seen := 0
 		var grass := 0
-		for node in current_scene.find_children("*", "MeshInstance3D", true, false):
+		for node in current_scene.find_children("*", "MeshInstance3D", true, false) if not names.is_empty() else []:
 			var instance := node as MeshInstance3D
 			if instance.mesh == null:
 				continue
@@ -101,24 +110,11 @@ func verify() -> void:
 						return
 				elif ground:
 					grass += 1
-		if seen == 0 or grass == 0:
+		if not names.is_empty() and (seen == 0 or grass == 0):
 			fail("%s : panneaux vus %d, surfaces en herbe %d." % [stage, seen, grass])
 			return
 		panels += seen
-	var failures := PackedStringArray()
-	var kerb_chunks := 0
-	for stage in DirAccess.get_directories_at("res://stages"):
 		var kerbs := kerb_materials(stage)
-		await close_session()
-		var error := Verify.start(root, {"session.stage": stage})
-		if error != "":
-			fail(error)
-			return
-		for i in 12:
-			await process_frame
-		if current_scene == null:
-			fail("%s ne démarre pas." % stage)
-			return
 		var blades := current_scene.find_child("GrassBlades", true, false)
 		if blades != null:
 			var started := Time.get_ticks_usec()
@@ -128,28 +124,16 @@ func verify() -> void:
 			if work["pire"] > MAX_CHUNK_WORK:
 				failures.append("%s : pave d'herbe a (%.0f ; %.0f) trop couteux, %d paires point x triangle (plafond %d)." % [
 					stage, work["x"], work["z"], work["pire"], MAX_CHUNK_WORK])
-		if kerbs.is_empty():
-			continue
-		var result := tufts_under_kerbs(current_scene, kerbs)
-		print("HERBE %s paves=%d touffes=%d sous_vibreur=%d" % [stage, result.x, result.y, result.z])
-		kerb_chunks += result.x
-		if result.z > 0:
-			failures.append("%s : %d touffe(s) d'herbe sous un vibreur." % [stage, result.z])
-	if not failures.is_empty():
-		fail(" ".join(failures))
-		return
-	for stage in DirAccess.get_directories_at("res://stages"):
+		if not kerbs.is_empty():
+			var result := tufts_under_kerbs(current_scene, kerbs)
+			print("HERBE %s paves=%d touffes=%d sous_vibreur=%d" % [stage, result.x, result.y, result.z])
+			kerb_chunks += result.x
+			if result.z > 0:
+				failures.append("%s : %d touffe(s) d'herbe sous un vibreur." % [stage, result.z])
 		var look = JSON.parse_string(FileAccess.get_file_as_string("res://stages/%s/materials_look.json" % stage)) if FileAccess.file_exists("res://stages/%s/materials_look.json" % stage) else null
 		# Familles actives dès Haut : calque de famille (coulures, murs) sous le préréglage Ultra.
 		if typeof(look) != TYPE_DICTIONARY or not look.get("layers", []).any(func(l) -> bool: return l.get("kind") in ["Streaks", "WallBlocks"] and l.get("minQuality", "Low") != "Ultra"):
 			continue
-		await close_session()
-		var error := Verify.start(root, {"session.stage": stage})
-		if error != "":
-			fail(error)
-			return
-		for i in 12:
-			await process_frame
 		var counts := {}
 		var glass := 0
 		var paint := 0
@@ -189,6 +173,9 @@ func verify() -> void:
 		if stage == "sebring" and paint == 0:
 			fail("sebring : materiaux vehicule non releves (famille vehicule).")
 			return
+	if not failures.is_empty():
+		fail(" ".join(failures))
+		return
 	print("PASS  shaders AC : %d materiau(x) multicouches verifies, %d surface(s) de panneau hors herbe, %d pave(s) de vibreur sans herbe dessous." % [checked, panels, kerb_chunks])
 	quit(0)
 

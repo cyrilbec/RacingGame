@@ -11,7 +11,7 @@ Déclenché par l'utilisateur seulement : la commande vaut autorisation de fusio
 Source, même logique que `/ouvrir-vscode` :
 
 1. Argument absent : le worktree de la session courante (racine git du dossier de travail). Si la session tourne dans le dépôt principal alors qu'un worktree `feature/<chantier>` est actif, prendre celui-ci, et le dire.
-2. Argument `<chantier>` (ex. `vent-vegetation`) : la branche `feature/<chantier>` et son worktree `C:\Projets\RacingGame-<chantier>` (`git worktree list`).
+2. Argument `<chantier>` (ex. `vent-vegetation`) : la branche `feature/<chantier>` et son worktree (`git worktree list` : emplacement `RacingGame-slotN`).
 3. Argument `<branche>` ou `<chemin>` : celui donné.
 4. Aucun candidat, ou plusieurs : demander lequel, avec la liste de `git worktree list`.
 
@@ -58,4 +58,4 @@ La fusion touche `content/` ou les scripts d'import (`tools/unreal/`) : le noter
 
 ## 5. Compte rendu
 
-5 lignes : branche fusionnée ; commit de fusion ; push ; état de `main` local ; reste à faire. Proposer sans le faire : supprimer la branche locale fusionnée et son worktree. Branche d'import de circuit (`feature/import-<id>`) : utiliser `/import-circuit --retour <id> réussi`, qui range le circuit avant de fusionner.
+5 lignes : branche fusionnée ; commit de fusion ; push ; état de `main` local ; reste à faire. Proposer sans le faire : supprimer la branche locale fusionnée, après avoir libéré son emplacement (`./tools/worktree-slot.ps1 -Release <chemin>`). Branche d'import de circuit (`feature/import-<id>`) : utiliser `/import-circuit --retour <id> réussi`, qui range le circuit avant de fusionner.
