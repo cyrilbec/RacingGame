@@ -13,6 +13,11 @@ public sealed partial class OptionCatalog
         new(nameof(HostTimeMode.Date), "Date et heure choisies"),
     ];
 
+    private static readonly IReadOnlyList<OptionChoice> TimeRateChoices =
+    [
+        new("1", "×1"), new("2", "×2"), new("5", "×5"), new("10", "×10"), new("30", "×30"), new("60", "×60"),
+    ];
+
     private string? _siteStageId;
     private SiteInfo? _site;
 
@@ -34,6 +39,10 @@ public sealed partial class OptionCatalog
                 0, TimeSettingsFile.MaxMinutes, TimeSettingsFile.MinutesStep, ""),
             () => OptionValue.Of(_settings.Time.LocalMinutes), v => WriteTime(t => t with { LocalMinutes = (int)v.Number }))
         { Enabled = () => TimeChosen, UnitText = LocalTimeUnit });
+        Add(new(new("time.rate", "time", "Vitesse du temps", OptionKind.Choice, OptionApply.NextStart, 0, 0, 0, ""),
+            () => OptionValue.Of(_settings.Time.Rate.ToString(CultureInfo.InvariantCulture)),
+            v => WriteTime(t => t with { Rate = int.Parse(v.Choice!, CultureInfo.InvariantCulture) }))
+        { Choices = () => TimeRateChoices, Enabled = () => TimeChosen });
     }
 
     /// <summary>Décalage et heure d'été du circuit choisi à la date choisie ; sans site.json : rendu Actuel.</summary>

@@ -133,6 +133,8 @@ internal static class RenderSettingsApply
                 case HostRenderSetting.LightShafts:
                     Fog.ApplyShafts(env, look.Sun, Effective(setting, [0, 1, 1, 1]), env.VolumetricFogEnabled);
                     break;
+                case HostRenderSetting.SkyRealtime:
+                    break; // lu à chaque pas du ciel par SkyDriver (Auto = actif)
                 case HostRenderSetting.ExhaustHaze:
                     break; // lu à la création du véhicule (ExhaustHaze.Set)
                 case HostRenderSetting.ColorLut:

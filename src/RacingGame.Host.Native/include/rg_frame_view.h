@@ -9,7 +9,7 @@
 #  define RG_STATIC_ASSERT(cond, msg) _Static_assert(cond, msg)
 #endif
 
-#define RG_FRAME_VIEW_VERSION 18
+#define RG_FRAME_VIEW_VERSION 19
 #define RG_HOST_RENDER_SETTING_RESOLUTION_SCALE 0
 #define RG_HOST_RENDER_SETTING_SHADOW_QUALITY 1
 #define RG_HOST_RENDER_SETTING_GLOBAL_ILLUMINATION 2
@@ -59,6 +59,7 @@
 #define RG_HOST_RENDER_SETTING_UNREAL_DYNAMIC_RESOLUTION 48
 #define RG_HOST_RENDER_SETTING_UNREAL_MEGA_LIGHTS 49
 #define RG_HOST_RENDER_SETTING_UNREAL_HDR 50
+#define RG_HOST_RENDER_SETTING_SKY_REALTIME 51
 #define RG_HOST_RENDER_EFFECT_ALPHA_HASH 0
 #define RG_HOST_RENDER_EFFECT_AUTO_EXPOSURE 1
 #define RG_HOST_RENDER_EFFECT_VOLUMETRIC_CLOUDS 2
@@ -686,6 +687,9 @@ typedef struct rg_sky_view {
     rg_quat celestial_rotation;
     float emissive_scale;
     uint8_t track_lights_on;
+    int32_t local_day_number;
+    float local_minutes;
+    uint8_t time_advancing;
 } rg_sky_view;
 
 typedef struct rg_opponent_lamp_flags {
@@ -1199,7 +1203,7 @@ RG_STATIC_ASSERT(offsetof(rg_wake_cars, items) == 0, "rg_wake_cars.items");
 RG_STATIC_ASSERT(sizeof(rg_wake_view) == 228, "rg_wake_view");
 RG_STATIC_ASSERT(offsetof(rg_wake_view, count) == 0, "rg_wake_view.count");
 RG_STATIC_ASSERT(offsetof(rg_wake_view, cars) == 4, "rg_wake_view.cars");
-RG_STATIC_ASSERT(sizeof(rg_sky_view) == 100, "rg_sky_view");
+RG_STATIC_ASSERT(sizeof(rg_sky_view) == 112, "rg_sky_view");
 RG_STATIC_ASSERT(offsetof(rg_sky_view, mode) == 0, "rg_sky_view.mode");
 RG_STATIC_ASSERT(offsetof(rg_sky_view, sun_direction) == 4, "rg_sky_view.sun_direction");
 RG_STATIC_ASSERT(offsetof(rg_sky_view, sun_disc) == 16, "rg_sky_view.sun_disc");
@@ -1214,12 +1218,15 @@ RG_STATIC_ASSERT(offsetof(rg_sky_view, star_visibility) == 72, "rg_sky_view.star
 RG_STATIC_ASSERT(offsetof(rg_sky_view, celestial_rotation) == 76, "rg_sky_view.celestial_rotation");
 RG_STATIC_ASSERT(offsetof(rg_sky_view, emissive_scale) == 92, "rg_sky_view.emissive_scale");
 RG_STATIC_ASSERT(offsetof(rg_sky_view, track_lights_on) == 96, "rg_sky_view.track_lights_on");
+RG_STATIC_ASSERT(offsetof(rg_sky_view, local_day_number) == 100, "rg_sky_view.local_day_number");
+RG_STATIC_ASSERT(offsetof(rg_sky_view, local_minutes) == 104, "rg_sky_view.local_minutes");
+RG_STATIC_ASSERT(offsetof(rg_sky_view, time_advancing) == 108, "rg_sky_view.time_advancing");
 RG_STATIC_ASSERT(sizeof(rg_opponent_lamp_flags) == 31, "rg_opponent_lamp_flags");
 RG_STATIC_ASSERT(offsetof(rg_opponent_lamp_flags, items) == 0, "rg_opponent_lamp_flags.items");
 RG_STATIC_ASSERT(sizeof(rg_lamps_view) == 32, "rg_lamps_view");
 RG_STATIC_ASSERT(offsetof(rg_lamps_view, player_flags) == 0, "rg_lamps_view.player_flags");
 RG_STATIC_ASSERT(offsetof(rg_lamps_view, opponent_flags) == 1, "rg_lamps_view.opponent_flags");
-RG_STATIC_ASSERT(sizeof(rg_frame_view) == 25524, "rg_frame_view");
+RG_STATIC_ASSERT(sizeof(rg_frame_view) == 25536, "rg_frame_view");
 RG_STATIC_ASSERT(offsetof(rg_frame_view, version) == 0, "rg_frame_view.version");
 RG_STATIC_ASSERT(offsetof(rg_frame_view, attempt_id) == 4, "rg_frame_view.attempt_id");
 RG_STATIC_ASSERT(offsetof(rg_frame_view, tick) == 8, "rg_frame_view.tick");
@@ -1266,7 +1273,7 @@ RG_STATIC_ASSERT(offsetof(rg_frame_view, wake) == 25156, "rg_frame_view.wake");
 RG_STATIC_ASSERT(offsetof(rg_frame_view, telemetry_panel_visible) == 25384, "rg_frame_view.telemetry_panel_visible");
 RG_STATIC_ASSERT(offsetof(rg_frame_view, bird_count) == 25388, "rg_frame_view.bird_count");
 RG_STATIC_ASSERT(offsetof(rg_frame_view, sky) == 25392, "rg_frame_view.sky");
-RG_STATIC_ASSERT(offsetof(rg_frame_view, lamps) == 25492, "rg_frame_view.lamps");
+RG_STATIC_ASSERT(offsetof(rg_frame_view, lamps) == 25504, "rg_frame_view.lamps");
 RG_STATIC_ASSERT(sizeof(rg_host_event) == 76, "rg_host_event");
 RG_STATIC_ASSERT(offsetof(rg_host_event, kind) == 0, "rg_host_event.kind");
 RG_STATIC_ASSERT(offsetof(rg_host_event, action) == 4, "rg_host_event.action");

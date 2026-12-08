@@ -308,17 +308,65 @@ void ARacingEnvironment::Tick(float DeltaSeconds)
 	const FLinearColor CloudAmbient(RG_CLOUD_AMBIENT_COLOR_R, RG_CLOUD_AMBIENT_COLOR_G, RG_CLOUD_AMBIENT_COLOR_B, 1.f);
 	const FLinearColor CloudFog(RG_CLOUD_FOG_COLOR_R, RG_CLOUD_FOG_COLOR_G, RG_CLOUD_FOG_COLOR_B, 1.f);
 	// Heure choisie (view.sky) : mode 0 = état inactif, aucun chemin pris. Les facteurs se multiplient à ceux de la météo.
-	const FRacingSkyState Sky = RacingSky::Evaluate(SkyView);
+	FRacingSkyState Sky = RacingSky::Evaluate(SkyView);
+	// « Ciel en temps réel » (F+21, Auto = actif) : capture continue ; coupé, recapture à chaque pas d'heure puis toutes les 30 s.
+	const bool bRealtime = RacingRender::Setting(RG_HOST_RENDER_SETTING_SKY_REALTIME) != 0;
+	if (bRealtime != bSkyRealtimeApplied)
+	{
+		bSkyRealtimeApplied = bRealtime;
+		SkyLight->bRealTimeCapture = bRealtime;
+		SkyLight->MarkRenderStateDirty();
+		SkySinceCapture = 0.f;
+		if (!bRealtime) SkyLight->RecaptureSky();
+	}
 	if (Sky.bActive)
 	{
-		Sun->SetWorldRotation(Sky.SunRotation);
-		if (!bSkyWasActive || RacingSky::NeedsRecapture(LastSunDirection, Sky.ToSun)) SkyLight->RecaptureSky();
-		LastSunDirection = Sky.ToSun;
+		// Pas publie : direction (instantanee, le cache des ombres virtuelles ne s'invalide qu'ici) ; energie et exposition interpolees sur 0,5 s.
+		const float Target[5] = { Sky.SunScale, Sky.SkyIlluminance, Sky.MoonIlluminanceRel, Sky.ExposureOffsetEv, Sky.ExposureGain };
+		const bool bEntering = !bSkyWasActive;
+		const bool bStepped = bEntering || !LastSunDirection.Equals(Sky.ToSun, 1e-6) || (Sky.bMoonUp && !LastMoonDirection.Equals(Sky.ToMoon, 1e-6));
+		if (bEntering)
+		{
+			for (int32 I = 0; I < 5; ++I) SkyFrom[I] = SkyTarget[I] = SkyCurrent[I] = Target[I];
+			SkyTransition = 1.f;
+		}
+		else if (bStepped || FMemory::Memcmp(Target, SkyTarget, sizeof(Target)) != 0)
+		{
+			for (int32 I = 0; I < 5; ++I) { SkyFrom[I] = SkyCurrent[I]; SkyTarget[I] = Target[I]; }
+			SkyTransition = 0.f;
+		}
+		if (SkyTransition < 1.f)
+		{
+			SkyTransition = FMath::Min(1.f, SkyTransition + DeltaSeconds / 0.5f);
+			const float K = SkyTransition * SkyTransition * (3.f - 2.f * SkyTransition);
+			for (int32 I = 0; I < 5; ++I) SkyCurrent[I] = FMath::Lerp(SkyFrom[I], SkyTarget[I], K);
+		}
+		Sky.SunScale = SkyCurrent[0]; Sky.SkyIlluminance = SkyCurrent[1]; Sky.MoonIlluminanceRel = SkyCurrent[2];
+		Sky.ExposureOffsetEv = SkyCurrent[3]; Sky.ExposureGain = SkyCurrent[4];
+		if (bStepped)
+		{
+			Sun->SetWorldRotation(Sky.SunRotation);
+			LastSunDirection = Sky.ToSun;
+			if (Sky.bMoonUp) LastMoonDirection = Sky.ToMoon;
+			SkySinceCapture = 0.f;
+			if (!bRealtime) SkyLight->RecaptureSky();
+		}
 	}
 	else if (bSkyWasActive)
 	{
 		Sun->SetWorldRotation(FRotator(-48.f, 214.2f, 0.f));
 		SkyLight->RecaptureSky();
+		SkySinceCapture = 0.f;
+		SkyTransition = 1.f;
+	}
+	if (!bRealtime)
+	{
+		SkySinceCapture += DeltaSeconds;
+		if (SkySinceCapture >= 30.f)
+		{
+			SkySinceCapture = 0.f;
+			SkyLight->RecaptureSky();
+		}
 	}
 	Sun->SetIntensity(DrySunIntensity * Weather.SunFactor * Sky.SunScale);
 	TickNight(Sky);

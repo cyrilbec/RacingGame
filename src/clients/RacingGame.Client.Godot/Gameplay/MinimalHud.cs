@@ -240,6 +240,13 @@ public partial class MinimalHud : CanvasLayer
 
     internal static Color ToColor(HudColor c) => Color.Color8(c.R, c.G, c.B, c.A);
 
+    /// <summary>Heure locale du circuit au format HH:mm (24 h), arrondie à la minute ; affichée en mode Date seulement.</summary>
+    internal static string LocalClock(in SkyView sky)
+    {
+        int minutes = (int)MathF.Round(sky.LocalMinutes) % 1440;
+        return $"{minutes / 60:00}:{minutes % 60:00}";
+    }
+
     /// <summary>Fuel line published by the host; hidden when empty, orange while the low-fuel signal is active.</summary>
     internal void PresentFuel(in HudView hud)
     {
@@ -266,7 +273,7 @@ public partial class MinimalHud : CanvasLayer
         _speed.Text = hud.Speed.Text();
         _rpm.Text = hud.Rpm.Text();
         _gear.Text = hud.Gear.Text();
-        _stageLine.Text = hud.Stage.Text();
+        _stageLine.Text = view.Sky.Mode == 1 ? $"{hud.Stage.Text()}  {LocalClock(in view.Sky)}" : hud.Stage.Text();
         _status.Text = (stage.Flags & 4) == 0 ? "Physique inactive" : diagnostic ?? transmission;
         if (_activeAero is not null)
         {

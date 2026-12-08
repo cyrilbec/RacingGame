@@ -21,15 +21,15 @@ Objectif : l'heure avance pendant la séance (multiplicateur au choix), le ciel,
 
 ## Acquis
 
-- Aucun prompt fait pour l'instant.
+- Prompt 01 : hypothèses vérifiées (SkyPublisher, SkyView, TimeSettings, ReplayConditions format 3 par clés, rang HostRenderSetting 51 libre, FrameView version 18 → 19). Aucun changement de code.
 
 ## Prompts
 
-- [Prompt 01 — Vérification au démarrage](prompt-01.md) — À faire
-- [Prompt 02 — Scénarios de l'horloge de séance](prompt-02.md) — À faire — dépend de 01
-- [Prompt 03 — Horloge de séance et rejeu](prompt-03.md) — À faire — dépend de 02
-- [Prompt 04 — Heure locale dans la vue et au HUD](prompt-04.md) — À faire — dépend de 03
-- [Prompt 05 — Godot : ciel et ombres qui évoluent](prompt-05.md) — À faire — dépend de 04 — essai en jeu
-- [Prompt 06 — Unreal : ciel et ombres qui évoluent](prompt-06.md) — À faire — dépend de 05 — essai en jeu
-- [Prompt 07 — Mesure des coûts du temps qui avance](prompt-07.md) — À faire — dépend de 06
-- [Prompt 08 — Finalisation](prompt-08.md) — À faire — dépend de 07
+- [Prompt 01 — Vérification au démarrage](prompt-01.md) — Fait
+- [Prompt 02 — Scénarios de l'horloge de séance](prompt-02.md) — Fait — dépend de 01
+- [Prompt 03 — Horloge de séance et rejeu](prompt-03.md) — Fait — dépend de 02
+- [Prompt 04 — Heure locale dans la vue et au HUD](prompt-04.md) — Fait — dépend de 03
+- [Prompt 05 — Godot : ciel et ombres qui évoluent](prompt-05.md) — Fait — dépend de 04 — essai en jeu
+- [Prompt 06 — Unreal : ciel et ombres qui évoluent](prompt-06.md) — Fait — dépend de 05 — essai en jeu
+- [Prompt 07 — Mesure des coûts du temps qui avance](prompt-07.md) — Fait (banc écrit, mesure non faite) — dépend de 06
+- [Prompt 08 — Finalisation](prompt-08.md) — Fait (sans tests, décision utilisateur) — dépend de 07
