@@ -2,12 +2,32 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
+#include "rg_host.h"
 #include "RacingVegetation.generated.h"
 
 class UStaticMesh;
+class UTexture2D;
+class UHierarchicalInstancedStaticMeshComponent;
+class UMaterialInstanceDynamic;
+
+/** Une essence de la spéciale (plan 91) : composant feuillu, composant nu optionnel (variante _bare, masqué), palette d'automne et rang dans species.json. */
+USTRUCT()
+struct FRacingTreeSpecies
+{
+	GENERATED_BODY()
+
+	UPROPERTY() FName Species;
+	UPROPERTY() int32 Rank = -1;
+	UPROPERTY() TObjectPtr<UHierarchicalInstancedStaticMeshComponent> Leafy;
+	UPROPERTY() TObjectPtr<UHierarchicalInstancedStaticMeshComponent> Bare;
+	UPROPERTY() TObjectPtr<UTexture2D> Palette;
+	/** Instances dynamiques des matériaux de feuillage (M_RgFoliage), créées au premier besoin. */
+	UPROPERTY(Transient) TArray<TObjectPtr<UMaterialInstanceDynamic>> Materials;
+};
 
 /** Arbres d'une spéciale : un composant d'instances hiérarchiques par essence et variante, rempli à l'import
- *  (tools/unreal/rg_vegetation_import.py). Contrat : contrat-sols.md, « Arbres ». */
+ *  (tools/unreal/rg_vegetation_import.py). Contrat : contrat-sols.md, « Arbres ». Saisons (plan 91, contrat-contenu-saisons.md) :
+ *  Tick lit view.season et pose feuillage, palette et pousse par essence sur les matériaux, choisit la variante nue sous 0,1 de feuillage. */
 UCLASS()
 class ARacingVegetation : public AActor
 {
@@ -16,7 +36,20 @@ class ARacingVegetation : public AActor
 public:
 	ARacingVegetation();
 
-	/** Ajoute et enregistre dans la carte un composant d'instances ; transformées en repère monde. Renvoie le nombre d'instances. */
+	/** Ajoute et enregistre dans la carte un composant d'instances ; transformées en repère monde. Renvoie le nombre d'instances.
+	 *  Species et Rank (rang dans species.json, négatif : essence sans saison), BareMesh (variante nue, peut être nul) et Palette (peut être nulle) : saisons. */
 	UFUNCTION(BlueprintCallable, Category = "RacingGame")
-	int32 AddSpecies(FName ComponentName, UStaticMesh* Mesh, const TArray<FTransform>& Transforms);
+	int32 AddSpecies(FName ComponentName, UStaticMesh* Mesh, const TArray<FTransform>& Transforms, FName Species, int32 Rank, UStaticMesh* BareMesh, UTexture2D* Palette);
+
+	/** Pose les facteurs de saison de la vue (mode 0 : rendu d'origine). Public pour les scénarios. */
+	void ApplySeason(const rg_season_view& Season);
+
+protected:
+	virtual void Tick(float DeltaSeconds) override;
+
+private:
+	UPROPERTY() TArray<FRacingTreeSpecies> Entries;
+	/** Dernière vue appliquée ; mode 0 neutre au départ, aucun matériau touché tant que la saison ne sort pas du mode 0. */
+	rg_season_view Applied = {};
+	bool bApplied = false;
 };

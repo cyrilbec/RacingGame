@@ -14,6 +14,11 @@ import rg_ground_import as ground
 import rg_scene
 
 MEL = unreal.MaterialEditingLibrary
+# Variantes nues importées {(essence, variante) : maillage}, remplies par import_models, lues par place.
+BARE = {}
+# Rang de chaque essence dans species.json (ordre de speciesFoliage, comme SeasonView) et palettes d'automne importées {essence : texture}.
+RANKS = {}
+PALETTES = {}
 
 
 def log(message):
@@ -76,6 +81,23 @@ class Textures:
         return self.done[key]
 
 
+    def palette(self, species):
+        """Palette d'automne de l'essence (vegetation/palettes/<essence>.png, 256x1, plan 91) ; None si absente."""
+        key = (species, "palette")
+        if key not in self.done:
+            couches = ground.CouchesTextures("", os.path.join(self.library, "palettes"))
+            couches.destination = f"{self.destination}/Palettes"
+            texture = couches.get(f"{species}.png", "color")
+            if texture is not None:
+                # Abscisse = luminance : bords tenus, sans mipmaps.
+                texture.set_editor_property("address_x", unreal.TextureAddress.TA_CLAMP)
+                texture.set_editor_property("address_y", unreal.TextureAddress.TA_CLAMP)
+                texture.set_editor_property("mip_gen_settings", unreal.TextureMipGenSettings.TMGS_NO_MIPMAPS)
+                unreal.EditorAssetLibrary.save_loaded_asset(texture)
+            self.done[key] = texture
+        return self.done[key]
+
+
 def dress(instance, species, foliage, name, textures, masters, missing, height_m=10.0):
     """Instance d'une surface d'arbre : Bark opaque (M_RgBark), Leaves et Moss masqués (M_RgFoliage)."""
     bark = name == "Bark"
@@ -96,6 +118,8 @@ def dress(instance, species, foliage, name, textures, masters, missing, height_m
     for param, texture in wanted.items():
         ground.set_texture(instance, param, texture)
     ground.set_scalar(instance, "VertexAO", 1.0)
+    if not bark:
+        ground.set_scalar(instance, "SeasonLeaves", 0.0 if name == "Moss" else 1.0)  # saisons (plan 91) : feuillage seul, ni écorce ni mousse
     ground.set_scalar(instance, "TreeHeight", height_m)  # hauteur du modèle (m, échelle 1) : amplitude du vent (contrat-shader.md)
     ground.set_scalar(instance, "RoughnessFactor", 0.85 if name == "Moss" else 0.9)
     ground.set_scalar(instance, "Specular", 0.08)  # SPECULAR 0,2 de Godot : F0 = 0,16 s²
@@ -155,12 +179,13 @@ def import_models(stage, plants, library, pipelines, importer, scene):
     masters = {bark: unreal.EditorAssetLibrary.load_asset(f"{ground.MAITRES}/{name}")
                for bark, name in ((True, "M_RgBark"), (False, "M_RgFoliage"))}
     models, missing, wind_log = {}, [], {}
-    for species, variant in sorted({(p["species"], p["variant"]) for p in plants}):
-        stem = f"{species}_v{variant}"
-        source = os.path.join(library, species, stem + ".glb")
-        if not os.path.exists(source):
-            missing.append(f"glb:{stem}")
-            continue
+    BARE.clear()
+    RANKS.clear()
+    PALETTES.clear()
+    RANKS.update({name: rank for rank, name in enumerate(foliage)})
+
+    def import_variant(species, variant, stem, source, temp, textures, masters, foliage, destination, importer, pipelines, missing):
+        """Importe le LOD0 d'un GLB (feuillu ou nu) et habille ses surfaces ; renvoie (maillage, nœud, document) ou None."""
         node, doc = write_lod0(source, os.path.join(temp, stem + ".glb"))
         folder = f"{destination}/{species}/{stem}"
         paths = importer(os.path.join(temp, stem + ".glb"), folder, pipelines)
@@ -168,7 +193,7 @@ def import_models(stage, plants, library, pipelines, importer, scene):
         meshes = [m for m in meshes if isinstance(m, unreal.StaticMesh)]
         if len(meshes) != 1:
             missing.append(f"maillage:{stem}={len(meshes)}")
-            continue
+            return None
         mesh = meshes[0]
         names = {ground.nom_asset(m["name"]): m["name"] for m in doc["materials"]}
         for slot in mesh.get_editor_property("static_materials"):
@@ -179,6 +204,24 @@ def import_models(stage, plants, library, pipelines, importer, scene):
                 continue
             dress(instance, species, foliage.get(species, "leaves"), name, textures, masters, missing, float(node["extras"].get("heightM", 10.0)))
         configure_mesh(mesh)
+        return mesh, node, doc
+
+    for species, variant in sorted({(p["species"], p["variant"]) for p in plants}):
+        stem = f"{species}_v{variant}"
+        source = os.path.join(library, species, stem + ".glb")
+        if not os.path.exists(source):
+            missing.append(f"glb:{stem}")
+            continue
+        imported = import_variant(species, variant, stem, source, temp, textures, masters, foliage, destination, importer, pipelines, missing)
+        if imported is None:
+            continue
+        mesh, node, doc = imported
+        # Variante nue (saisons, plan 91) : importée si le GLB existe ; absente (cuisson Blender à faire), l'essence garde ses cartes seules.
+        bare_source = os.path.join(library, species, stem + "_bare.glb")
+        if os.path.exists(bare_source):
+            bare = import_variant(species, variant, stem + "_bare", bare_source, temp, textures, masters, foliage, destination, importer, pipelines, missing)
+            if bare is not None:
+                BARE[(species, variant)] = bare[0]
         channels, bw, origin = wind_layer(mesh, source)
         old = wind_log.get(species, (99, 0.0, origin))
         wind_log[species] = (min(old[0], channels), max(old[1], bw), origin)
@@ -189,10 +232,14 @@ def import_models(stage, plants, library, pipelines, importer, scene):
         box = mesh.get_bounding_box()
         gap = max(abs(a - 100 * b) for a, b in zip((box.min.x, box.min.z, box.min.y, box.max.x, box.max.z, box.max.y), lo + hi))
         models[(species, variant)] = (mesh, node["extras"], gap)
+    for species in sorted({k[0] for k in models}):
+        if os.path.exists(os.path.join(library, "palettes", species + ".png")):
+            PALETTES[species] = textures.palette(species)
     for species, (channels, bw, origin) in sorted(wind_log.items()):
         log(f"vegetation vent essence={species} canaux_uv={channels} bw_max={bw:.3f} source_bw={origin}")
     log(f"vegetation modeles={len(models)} ecart_repere_cm={max((m[2] for m in models.values()), default=-1):.3f} "
         f"manquants={','.join(missing) or 'aucun'}")
+    log(f"vegetation saisons nues={len(BARE)} palettes={len(PALETTES)}")
     return models
 
 
@@ -235,7 +282,8 @@ def place(actors, plants, models, to_unreal):
         transform = instance_transform(tree, scale, to_unreal)
         worst = max(worst, placement_gap(tree, scale, transform, to_unreal))
         groups.setdefault(key, []).append(transform)
-    placed = sum(actor.add_species(f"{species}_v{variant}", models[(species, variant)][0], transforms)
+    placed = sum(actor.add_species(f"{species}_v{variant}", models[(species, variant)][0], transforms, species, RANKS.get(species, -1),
+                                   BARE.get((species, variant)), PALETTES.get(species))
                  for (species, variant), transforms in sorted(groups.items()))
     species = len({k[0] for k in groups})
     log(f"vegetation arbres={total} essences={species}")

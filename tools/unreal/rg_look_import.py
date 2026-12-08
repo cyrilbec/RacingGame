@@ -590,6 +590,23 @@ class StageLook:
                     self.count(*key)
             self.save(instance)
 
+    def grass_season(self):
+        """Sols d'herbe selon la saison (plan 91) : GrassSurface = 1 sur les instances de sol des matériaux d'herbe (M_RgGroundSimple, ou M_RgMultilayer
+        dont la base est remplacée) ; GrassGreen de MPC_RgWeather jaunit alors leur couleur. Sans exposition du maître (périmé) : ignoré et journalisé."""
+        done, missing = 0, 0
+        for name in self.grass_names:
+            if name in self.soils:
+                continue
+            instance = self.instance(name)
+            if instance is None:
+                continue
+            if first_scalar(instance, [("GrassSurface", 1.0)]):
+                self.save(instance)
+                done += 1
+            else:
+                missing += 1
+        log(f"description saisons herbe sols={done} sans_parametre={missing}")
+
     def vegetation(self, models):
         """models : {clé : (maillage, extras, écart)} des arbres 3D importés."""
         floor = (self.look["vegetation"] or {}).get("alphaCutoffFloor")
