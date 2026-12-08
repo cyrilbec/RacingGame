@@ -192,6 +192,7 @@ public sealed partial class PhysicsSession(
     private bool _lastBackfire;
     private readonly ChassisImpactDetector _impactDetector = new();
     private readonly SimulationAudioEventQueue _audioEvents = new();
+    private WheelImpactDetector? _wheelImpactDetector;
     private readonly CabinVibrationQueue _cabinVibration = new(
         CabinVibrationQueue.CapacityFor(rate.FrequencyHz == 0 ? SimulationRate.ReferenceFrequencyHz : rate.FrequencyHz),
         rate.FrequencyHz == 0 ? SimulationRate.ReferenceFrequencyHz : rate.FrequencyHz);
@@ -212,6 +213,10 @@ public sealed partial class PhysicsSession(
     public void ConfigureTrackRubber(TrackRubberState rubber, RubberGrid? replayStart = null)
     { _trackRubber = rubber; _replayRubber = replayStart?.Clone(); RefreshClusterGeometry(); }
     public SimulationAudioEventQueue AudioEvents => _audioEvents;
+
+    /// <summary>Enables wheel impact events (bump stop, landing, kerb) from the suspension travel of each wheel (FL, FR, RL, RR). Call before the loop runs.</summary>
+    public void ConfigureWheelImpacts(ReadOnlySpan<float> travelMeters, ReadOnlySpan<float> bumpStopEngagementMeters) =>
+        _wheelImpactDetector = new WheelImpactDetector(travelMeters, bumpStopEngagementMeters);
     /// <summary>High-passed wheel suspension forces, one sample per physics step; empty until <see cref="ConfigureCabinVibration"/>.</summary>
     public CabinVibrationQueue CabinVibration => _cabinVibration;
     public SkidMarkQueue SkidMarks => _skidMarks;
@@ -298,6 +303,7 @@ public sealed partial class PhysicsSession(
         _cabinFilter?.Reset();
         _skidEmitter?.Reset();
         _impactDetector.Reset();
+        _wheelImpactDetector?.Reset();
         if (_wipers is { } wipersAtReset)
         {
             wipersAtReset.Reset();
@@ -417,8 +423,9 @@ public sealed partial class PhysicsSession(
                 diagnostics.VehicleMassKg, impulse != Vector3.Zero ? ReadPlayerFrame().Presentation.Damage : null);
             if (_impactDetector.Process(in impactInput, Attempt, _tick, out SimulationAudioEvent impactEvent))
                 _audioEvents.TryWrite(in impactEvent);
+            _wheelImpactDetector?.Process(_tick / (double)Rate.FrequencyHz, in diagnostics, Attempt, _tick, _audioEvents);
         }
-        else _impactDetector.Reset();
+        else { _impactDetector.Reset(); _wheelImpactDetector?.Reset(); }
         _lastGear = _playerStep.State.Gear;
         _lastBackfire = backfire;
         ForceFeedbackOutput torque = _playerStep.ForceFeedback.GetValueOrDefault();
