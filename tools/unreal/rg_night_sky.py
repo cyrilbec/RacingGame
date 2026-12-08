@@ -1,7 +1,7 @@
 """Ciel de nuit Unreal (plan 89, prompt 10) : texture des étoiles (content/sky/stars_equatorial.exr), albédo lunaire (moon_albedo.png)
 et matériau M_RgNightSky du dôme (RacingEnvironment.cpp). Appelé par build_materials.py. Journal : lignes RG_MATERIAL nuit.
 
-M_RgNightSky : additif, sans éclairage, deux faces, marqué ciel. Dôme centré sur la caméra : direction = position monde - origine de l'objet.
+M_RgNightSky : opaque (un matériau ciel doit l'être), sans éclairage, fond noir ; étoiles et lune s'additionnent dans l'émissif, deux faces, marqué ciel. Dôme centré sur la caméra : direction = position monde - origine de l'objet.
 Étoiles : carte équatoriale lue par la rotation céleste (colonnes CelX/Y/Z, repère Unreal) ; lune : disque de 0,52 degré éclairé par SunDir
 (phase), albédo / 0,12, lumière cendrée 0,002. Les facteurs StarScale et MoonScale (compensation d'exposition comprise) viennent de C++.
 Mêmes formules que SkyShader.gdshader (Godot) ; la lune est orientée par le zénith, le sens droit/haut suit la main gauche d'Unreal.
@@ -80,7 +80,7 @@ def importer(source, asset, hdr):
 
 def build_material():
     m = rg.create_material("M_RgNightSky", unreal.MaterialDomain.MD_SURFACE)
-    m.set_editor_property("blend_mode", unreal.BlendMode.BLEND_ADDITIVE)
+    m.set_editor_property("blend_mode", unreal.BlendMode.BLEND_OPAQUE)
     m.set_editor_property("shading_model", unreal.MaterialShadingModel.MSM_UNLIT)
     m.set_editor_property("two_sided", True)
     m.set_editor_property("is_sky", True)
