@@ -41,7 +41,7 @@ git worktree add ../RacingGame-import-<id> -b feature/import-<id> racinggame-git
 python -I .claude/skills/import-circuit/nouveau-plan.py --root ../RacingGame-import-<id> --id <id> --track <dossier du mod> [--layout <nom>]
 ```
 
-Le script écrit `docs/plans/NN-import-<id>/` à partir de [modele-plan/](modele-plan/) : huit prompts prêts, sans rédaction. Puis, dans le worktree : `python -I tools/check_plans.py`, commit `docs(plan NN): création de l'import <id>`.
+Le script écrit `docs/plans/NN-import-<id>/` à partir de [modele-plan/](modele-plan/) : neuf prompts prêts (01 à 09), sans rédaction. Puis, dans le worktree : `python -I tools/check_plans.py`, commit `docs(plan NN): création de l'import <id>`.
 
 Si `racinggame-github/main` ne contient pas encore `tools/content/assetto_corsa/validate-ac-track.ps1`, partir de la branche locale qui le porte et le signaler.
 
@@ -82,6 +82,7 @@ Dans l'ordre : les portes ; un précédent de `retours.md` ; les circuits livré
 
 | Choix | Règle |
 | --- | --- |
+| Espèces | tableau par zone du contrat, décision consignée dans `contexte.md` |
 | Layout | premier du classement de l'inventaire (tracé routier complet) ; `--layout` l'emporte ; les autres sont cités à l'essai final |
 | Fichiers à écarter | candidats de l'inventaire ; un autre seulement avec une preuve mesurée |
 | Clé de surface inconnue | proposition de l'inventaire, confirmée par C04 et V3 |
@@ -100,7 +101,7 @@ Le prompt 08 écrit `artifacts/ac-validation/<id>/essai-final.md` dans le worktr
 **Réussi** (l'utilisateur le dit) :
 
 1. dans le worktree, après un import Godot à jour (`--headless --import`, qui extrait des textures à la racine du circuit) : `./tools/content/store-stage.ps1 -Stage <id>` (seul moment du rangement : GLB et textures `*.png`/`*.jpg` du circuit et de `materials/` vont dans le magasin `RacingGame-ressources`, au même chemin relatif) ;
-2. dans le worktree, committer tout ce que git suit dans `content/stages/<id>/` (`stage.json`, `route.json`, `terrain.bin`, `obstacles.json`, `attribution.json`, `rubber.bin`, `water.bin`, `far_height.bin`, `materials*.json`, `road_materials.json`, `vegetation.json`, `*.import`) et la recette `tools/content/assetto_corsa/recipes/<id>.json` ; `git status --short` doit être propre, sans fichier lourd non suivi hors du magasin ;
+2. dans le worktree, committer tout ce que git suit dans `content/stages/<id>/` (`stage.json`, `route.json`, `terrain.bin`, `obstacles.json`, `attribution.json`, `rubber.bin`, `water.bin`, `far_height.bin`, `materials*.json`, `road_materials.json`, `vegetation.json`, `*.import`) `wildlife.json`, la recette `tools/content/assetto_corsa/recipes/<id>.json` et `tools/content/wildlife/recipes/<id>.json` ; `git status --short` doit être propre, sans fichier lourd non suivi hors du magasin ;
 3. compléter la ligne du circuit dans l'historique d'`ameliorations.md`, commit ;
 4. dépôt principal sur `main` à jour et propre : `git merge --no-ff feature/import-<id>`, `git push racinggame-github main` ;
 5. placer les fichiers lourds dans le `content/` du dépôt principal : `./tools/content/sync-assets.ps1` (les hooks de fusion le font aussi, mais le lancer explicitement) puis `./tools/content/link-content.ps1` (jonctions Godot) ;
