@@ -26,6 +26,7 @@ Objectif : rouler de nuit dans Godot et Unreal : lune placée et éclairante sel
 
 ## Acquis
 
+- Prompt 09 : `VehicleLamps` (projecteurs aux ancres, lentilles émissives via `lens_emission`/`lens_energy` de `CarGlass.gdshader`, halo au sol en Decal pour les voitures sans bit 4) et `NightLights` (≤ 48 sources à moins de 150 m, MultiMesh). Énergie émissive = nits / 59 300 × `EmissiveScale`. Anciens phares Godot masqués seulement si `Sky.Mode != 0` et bloc `lamps` présent. Non vu à l'écran ; valeurs de départ (20 000 nits, halo 0,35) à régler. Frontière : « champs consommés (Unreal) » échoue jusqu'au 11 (attendu) ; « écrits par l'hôte » demande une session en mode date de nuit, non testée.
 - Prompt 10 : lune en 2e lumière d'atmosphère, dôme d'étoiles et disque lunaire dans `M_RgNightSky` (`rg_night_sky.py`, textures `/Game/Generated/Sky`), pilotés par `ARacingEnvironment::TickNight`. `DirectionalInscatteringColor` renommé en UE 5.8.4 (commit 6808a240). Échec de compilation de `M_RgNightSky` : mode de fusion additif refusé pour un matériau de ciel ; corrigé en `BLEND_OPAQUE` (commit 503847ce), compilation OK. Les échecs de M_RgRain, M_RgSpray et M_RgMultilayer sont distincts et antérieurs (entrées Custom manquantes, paramètre None) : non traités. `StarNits`/`MoonDiscNits` non mesurés ; essai en jeu à faire (`prepare.ps1` d'abord, `Content/` local au worktree).
 - Prompt 01 : plans 85 et 87 vérifiés dans main (prompts 01 à 11 Fait pour le 87). Noms confirmés : `SkyView`, `SkyPublisher`, `SkyLightModel`, `LunarEphemeris`, `SiteData` (dans `SiteInfo.cs`), `SkyDriver.cs`, `RacingSky.cpp`, `EvFloor`=3, `PerceptiveK`=0,7.
 - Prompt 02 : `ciel : nuit` (`NightSkyScenarios.cs`) écrit avec tous les cas du contrat ; il échoue jusqu'au prompt 03. Le cas « e = −20 » de `SkyLightScenarios` attend −10,02 (plancher 5).
@@ -52,7 +53,7 @@ Objectif : rouler de nuit dans Godot et Unreal : lune placée et éclairante sel
 - [Prompt 14 — Feu stop des adversaires](prompt-14.md) — Fait — dépend de 01 — vague 1, parallélisable (un seul build headless à la fois)
 - [Prompt 07 — Vue, réglages et options de nuit](prompt-07.md) — Fait — dépend de 03, 04, 05, 14
 - [Prompt 08 — Godot : ciel de nuit, lune et étoiles](prompt-08.md) — Fait — dépend de 06, 07 — essai en jeu
-- [Prompt 09 — Godot : phares, feux, tableau de bord et circuit](prompt-09.md) — À faire — dépend de 08 — essai en jeu
+- [Prompt 09 — Godot : phares, feux, tableau de bord et circuit](prompt-09.md) — Fait — dépend de 08 — essai en jeu
 - [Prompt 10 — Unreal : ciel de nuit, lune et étoiles](prompt-10.md) — Fait — dépend de 06, 07 — essai en jeu
 - [Prompt 11 — Unreal : phares, feux, tableau de bord et circuit](prompt-11.md) — À faire — dépend de 10 — essai en jeu
 - [Prompt 12 — Mesure des coûts de nuit](prompt-12.md) — À faire — dépend de 09, 11
