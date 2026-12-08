@@ -25,6 +25,7 @@ Objectif : choisir la date et l'heure locale du circuit dans le launcher ; l'hô
 
 ## Acquis
 
+- Prompt 09 : non exécuté. La sonde exige des mesures dans Godot et Unreal (banc, machine au repos, un moteur à la fois), interdites à cette étape. À faire quand l'utilisateur pourra tester ; le prompt 12 (finalisation) en dépend.
 - Prompt 08 : `RacingSky` (Unreal) : soleil orienté depuis `SkyView`, `SunDisc`, `SkyIlluminanceRel` sur le brouillard, teinte directionnelle, exposition auto 15 + offset (12,75 si auto coupée), SkyLight recapturé au-delà de 0,5°. Session factice « Rain » en mode date pour la frontière. Mode 0 inchangé. Commit a2392e43. Compilation Unreal non lancée : `./tools/unreal/prepare.ps1` avant tout essai.
 - Prompt 07 : `SkyDriver` (`SunEnergyScale`, `SunTint`, `SkyIlluminanceScale`, `Revision`, `DateMode`) lu par `WeatherLook.Apply` ; soleil orienté depuis `SkyView`, `rg_sun_direction` lu par `SkyShader` (zéro = repli sur LIGHT0). Exposition : `TonemapExposure` et sensibilités auto × 2^(−offset). Build client vert, « vue du ciel » vert. Reste à voir en jeu : Road Atlanta, 21 juin, 7 h, 13 h 30, 20 h 30. Commit a4da0352.
 - Prompt 06 : `FrameView` version 17, champ `Sky` (`SkyView`, 40 octets) publié par `SkyPublisher` (mode Date si `Time.Mode=Date` et site présent, sinon mode 0) ; en-tête natif régénéré. « vue du ciel » vert, zéro allocation. Frontière client (prompt 08) à vérifier. Commit bb6357fd.
