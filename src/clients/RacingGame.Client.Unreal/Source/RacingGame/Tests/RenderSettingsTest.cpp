@@ -30,6 +30,9 @@ bool FRacingRenderSettingsTest::RunTest(const FString& Parameters)
 	ApplyQuality(2, nullptr);
 	TestEqual(TEXT("résolution dynamique coupée"), GetCVar(TEXT("r.DynamicRes.OperationMode"), -1.f), 0.f);
 	SetSetting(RG_HOST_RENDER_SETTING_UNREAL_DYNAMIC_RESOLUTION, RG_RENDER_AUTO);
+	// Sortie HDR (plan 95) : noms des variables console du moteur.
+	for (const TCHAR* Name : { TEXT("r.AllowHDR"), TEXT("r.HDR.UI.CompositeMode"), TEXT("r.HDR.UI.Level") })
+		TestTrue(Name, GetCVar(Name, -1000.f) != -1000.f);
 
 	for (int32 Id = 0; Id <= RG_HOST_RENDER_SETTING_PARTICLE_SOFT_FADE; ++Id) SetSetting(Id, RG_RENDER_AUTO);
 	ApplyQuality(2, nullptr);

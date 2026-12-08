@@ -8,6 +8,7 @@
 #include "rg_host.h"
 #include "DynamicResolutionState.h"
 #include "Engine/Engine.h"
+#include "GameFramework/GameUserSettings.h"
 #include "Features/IModularFeatures.h"
 #include "HAL/IConsoleManager.h"
 #include "HAL/PlatformTime.h"
@@ -22,6 +23,8 @@ namespace
 	int32 GPerfTargetFps = 0;
 	/** Valeur Reflex réellement appliquée (après forçage par la génération d'images). */
 	int32 GPerfReflex = 0;
+	/** Sortie HDR accordée par l'écran au dernier Apply. */
+	bool bGPerfHdr = false;
 	/** Fenêtre de mesure en cours. */
 	TArray<float> GFrameMs;
 	double GWindowSeconds = 0.0;
@@ -103,6 +106,25 @@ namespace RacingPerf
 			Env->Post->Settings.bOverride_bMegaLights = true;
 			Env->Post->Settings.bMegaLights = MegaLights(Quality) == 1;
 		}
+
+		// Sortie HDR : coupée hors ligne et sans écran HDR.
+		const int32 N = IsOffline() ? 0 : HdrNits();
+		UGameUserSettings* U = GEngine ? GEngine->GetGameUserSettings() : nullptr;
+		bGPerfHdr = U && N > 0 && U->SupportsHDRDisplayOutput();
+		if (U) U->EnableHDRDisplayOutput(bGPerfHdr, bGPerfHdr ? N : 1000);
+		if (N > 0 && !bGPerfHdr) UE_LOG(LogRacingRender, Warning, TEXT("RG_RENDER sortie HDR %d nits demandee sans ecran HDR : image SDR"), N);
+		if (bGPerfHdr)
+		{
+			// HUD composé à part de la scène.
+			RacingRender::SetCVar(TEXT("r.HDR.UI.CompositeMode"), 1.f);
+			RacingRender::SetCVar(TEXT("r.HDR.UI.Level"), 1.f);
+			// Les LUT d'étalonnage sont faites en SDR ; ApplyGrade (avant Apply) les rétablit hors HDR.
+			if (Env && Env->Post)
+			{
+				Env->Post->Settings.bOverride_ColorGradingIntensity = true;
+				Env->Post->Settings.ColorGradingIntensity = 0.f;
+			}
+		}
 	}
 
 	void Sample(float DeltaSeconds)
@@ -134,9 +156,10 @@ namespace RacingPerf
 			}
 		}
 
+		const UGameUserSettings* User = bGPerfHdr && GEngine ? GEngine->GetGameUserSettings() : nullptr;
 		UE_LOG(LogRacingRender, Log, TEXT("RG_PERF images=%d image_ms=%.3f p99_ms=%.3f gpu_ms=%.3f ecran_pct=%.1f %s reflex=%d dynres=%d megalights=%d hdr=%d"),
 			Count, GWindowSeconds * 1000.0 / Count, P99, GGpuMsSum / Count, ScreenPercent(), *Latency,
-			GPerfReflex, DynamicTargetFps(GPerfTargetFps), MegaLights(GPerfQuality), HdrNits());
+			GPerfReflex, DynamicTargetFps(GPerfTargetFps), MegaLights(GPerfQuality), User ? User->GetCurrentHDRDisplayNits() : 0);
 
 		GFrameMs.Reset();
 		GWindowSeconds = 0.0;
