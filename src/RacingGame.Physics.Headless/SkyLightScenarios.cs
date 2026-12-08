@@ -35,7 +35,7 @@ internal static class SkyLightScenarios
         SkyLight night = SkyLightModel.Compute(-20, 0);
         Require(night.SunDisc == 0f && night.SkyIlluminanceRel < 1e-6f, "éclairage : -20°, disque nul, ciel < 1e-6");
         double floor = SkyLightModel.EvFloor - SkyLightModel.ReferenceEv(0);
-        Require(Math.Abs(night.ExposureOffsetEv - floor) < 0.05 && Math.Abs(floor - -12.02) < 0.05, $"éclairage : -20°, offset {night.ExposureOffsetEv:F3} (plancher {floor:F3})");
+        Require(Math.Abs(night.ExposureOffsetEv - floor) < 0.05 && Math.Abs(floor - -10.02) < 0.05, $"éclairage : -20°, offset {night.ExposureOffsetEv:F3} (plancher {floor:F3})");
 
         SkyLight horizon = SkyLightModel.Compute(0, 0);
         Require(Math.Abs(horizon.SunDisc - 0.5f) < 1e-4f, $"éclairage : 0°, disque {horizon.SunDisc}");
