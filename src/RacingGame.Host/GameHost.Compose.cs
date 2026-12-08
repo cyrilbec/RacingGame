@@ -143,6 +143,8 @@ public sealed partial class GameHost
         SiteInfo? site = SiteData.Load(_store, _stageId);
         _skyPublisher.Configure(site, Settings.Time, Settings.Time.Rate);
         if (Settings.Time.Mode == HostTimeMode.Date && site is null) Report(HostLogLevel.Warning, $"SITE absent {_stageId}");
+        _seasonPublisher.Configure(site, SeasonData.LoadSiteSeason(_store, _stageId), SeasonData.LoadSpeciesIds(_store), SeasonData.LoadPhenology(_store),
+            Settings.Time.Season == HostSeasonMode.Date && Settings.IsRenderEffectEnabled(HostRenderEffect.Seasons));
         BuildFramePublishers();
         if (_birdDefinition is { } birds)
             _birdPublisher = new BirdPublisher(new BirdWorld(birds, WildlifeDensity), birds, composed.Session.WildlifeTraffic!, _buffers, WeatherSourcesOfFrame,

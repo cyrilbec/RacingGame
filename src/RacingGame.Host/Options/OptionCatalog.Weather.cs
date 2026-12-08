@@ -58,5 +58,20 @@ public sealed partial class OptionCatalog
         Add(new(new("weather.windcar", "weather", "Vent sur la voiture", OptionKind.Toggle, OptionApply.NextStart, 0, 1, 1, ""),
             () => OptionValue.Of(_settings.Weather.WindCar), v => WriteWeather(w => w with { WindCar = v.AsBool }))
         { InRequest = true });
+        Add(new(new("weather.temperature", "weather", "Température de l'air", OptionKind.Integer, OptionApply.NextStart,
+                OptionBounds.WeatherTemperatureMin, OptionBounds.WeatherTemperatureMax, 1, "°C"),
+            () => OptionValue.Of(_settings.Weather.Temperature), v => WriteWeather(w => w with { Temperature = (int)v.Number }))
+        { InRequest = true });
+        Add(new(new("weather.climate", "weather", "Proposer d'après le climat", OptionKind.Toggle, OptionApply.NextStart, 0, 1, 1, ""),
+            () => OptionValue.Of(_settings.Weather.ClimateProposal),
+            v =>
+            {
+                if (!WriteWeather(w => w with { ClimateProposal = v.AsBool })) return false;
+                if (v.AsBool) ProposeFromClimate();
+                return true;
+            })
+        { InRequest = true });
+        Add(new(new("weather.propose", "weather", "Proposer d'après le climat", OptionKind.Command, OptionApply.Immediate, 0, 0, 0, ""),
+            () => OptionValue.Of(false), _ => { ProposeFromClimate(force: true); return true; }));
     }
 }

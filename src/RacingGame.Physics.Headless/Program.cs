@@ -352,7 +352,7 @@ Run("ciel : nuit (lune, phase, étoiles, émissifs, rotation céleste, règle de
 Run("ciel : climat (température du jour, interpolation mensuelle, préréglage proposé, brume, air chaud)", ClimateScenarios.Verify);
 Run("ciel : saisons (feuillage, couleurs d'automne, floraison, décalage en latitude, herbe)", SeasonScenarios.Verify);
 Run("ciel : horloge de séance (instant UTC accéléré, changement d'heure, pas de republication, rejeu)", SessionClockScenarios.Verify);
-Run("vue du ciel : bloc FrameView.Sky (mode Actuel, Road Atlanta à 13 h 30 en juin, site absent, zéro allocation)", () => SkyViewScenarios.Verify(stagesDirectory));
+Run("vue du ciel : blocs FrameView.Sky et FrameView.Season (mode Actuel, Road Atlanta à 13 h 30 en juin, saisons de janvier et d'octobre, site absent, zéro allocation)", () => SkyViewScenarios.Verify(stagesDirectory));
 Run("frontend : catalogues (véhicules et spéciales via DirectoryContentStore, identifiants et ordre)", FrontendContentScenarios.Verify);
 Run("frontend : réglages (aller-retour JSON, fichier absent et JSON corrompu ramenés aux défauts, bornes)", FrontendSettingsScenarios.Verify);
 Run("host : frameview (tailles, absence de référence, cas Unreal, ordre des roues, version, zéro allocation)", FrameViewScenarios.Verify);

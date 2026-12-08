@@ -267,7 +267,7 @@ internal static class FrontiereReglagesScenarios
     });
 
     private static WeatherSettingsView ViewOf(WeatherSettings s) => new(s.Preset, s.Intensity, s.Seed, s.ScaleIndex, s.InitialIndex, s.Compound,
-        s.Wind, s.WindDirection, s.WindCar);
+        s.Wind, s.WindDirection, s.WindCar, s.Temperature, s.ClimateProposal);
 
     private static SimulationSettingsView ViewOf(SimulationSettings s) => new(s.FrequencyHz, s.ForceFeedbackHz, s.HighPriority, s.AffinityCore, s.MaxCatchUpBatches);
 

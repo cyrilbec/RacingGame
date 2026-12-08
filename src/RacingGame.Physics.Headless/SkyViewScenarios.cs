@@ -81,6 +81,8 @@ internal static class SkyViewScenarios
         SkyView fallback = Publish(new SkyPublisher(), absent, noon);
         Require(fallback.Mode == 0 && fallback.SunDirection == Vector3.Zero && fallback.SunDisc == 1f, "vue du ciel : site absent en mode Date, mode 0");
 
+        VerifySeasons(store, site);
+
         // Zéro allocation par publication (après échauffement).
         SkyPublisher publisher = new();
         publisher.Configure(site, noon);
@@ -92,6 +94,65 @@ internal static class SkyViewScenarios
         for (int i = 0; i < 1000; i++) publisher.Publish(in context, ref view);
         long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
         Require(allocated == 0, $"vue du ciel : zéro allocation par publication ({allocated} octets sur 1000)");
+    }
+
+    /// <summary>Bloc FrameView.Season (version 20) : mode 0, Road Atlanta le 15 janvier et le 15 octobre, jour local inchangé = pas de recalcul.</summary>
+    private static void VerifySeasons(DirectoryContentStore store, SiteInfo? site)
+    {
+        IReadOnlyList<string> ids = SeasonData.LoadSpeciesIds(store);
+        IReadOnlyDictionary<string, SpeciesPhenology>? phenology = SeasonData.LoadPhenology(store);
+        SiteSeasonInfo? season = SeasonData.LoadSiteSeason(store, "road_atlanta");
+        int tulip = ids.ToList().IndexOf("tulip_poplar"), sweetgum = ids.ToList().IndexOf("sweetgum");
+        Require(phenology is not null && tulip >= 0 && sweetgum >= 0 && season is not null, "vue des saisons : phenology.json, species.json et site.json de Road Atlanta lisibles");
+
+        // Mode 0 (ciel Actuel) : valeurs du contrat.
+        SeasonView today = PublishSeason(site, season, ids, phenology, new TimeSettings(HostTimeMode.Current, DayNumber(2026, 6, 21), 13 * 60 + 30), true);
+        bool leaves = true, others = true;
+        for (int i = 0; i < SeasonView.MaxSpecies; i++)
+        {
+            leaves &= today.Leaf[i] == 255;
+            others &= today.Autumn[i] == 0 && today.Bloom[i] == 0 && today.SpringFlush[i] == 0;
+        }
+        Require(today.Mode == 0 && today.GrassGreen01 == 1f && leaves && others, "vue des saisons : mode 0, Leaf 255, autres 0, herbe 1");
+        SeasonView off = PublishSeason(site, season, ids, phenology, new TimeSettings(HostTimeMode.Date, DayNumber(2026, 1, 15), 13 * 60 + 30), false);
+        Require(off.Mode == 0 && off.Leaf[tulip] == 255, "vue des saisons : effet coupé ou « Feuillage actuel », mode 0 même en mode Date");
+
+        SeasonView winter = PublishSeason(site, season, ids, phenology, new TimeSettings(HostTimeMode.Date, DayNumber(2026, 1, 15), 13 * 60 + 30), true);
+        Require(winter.Mode == 1 && winter.Leaf[tulip] == 0 && winter.GrassGreen01 < 0.3f,
+            $"vue des saisons : 15 janvier, tulipier sans feuille ({winter.Leaf[tulip]}), herbe < 0,3 ({winter.GrassGreen01:F2})");
+        SeasonView autumn = PublishSeason(site, season, ids, phenology, new TimeSettings(HostTimeMode.Date, DayNumber(2026, 10, 15), 13 * 60 + 30), true);
+        Require(autumn.Mode == 1 && autumn.Autumn[sweetgum] > 0, $"vue des saisons : 15 octobre, liquidambar en couleurs d'automne ({autumn.Autumn[sweetgum]})");
+
+        // Une fois par jour local : même jour, même bloc ; zéro allocation.
+        SkyPublisher sky = new();
+        SeasonPublisher publisher = new();
+        TimeSettings date = new(HostTimeMode.Date, DayNumber(2026, 10, 15), 13 * 60 + 30);
+        sky.Configure(site, date);
+        publisher.Configure(site, season, ids, phenology, true);
+        FrameView view = new();
+        PublishedStep none = default;
+        FrameContext context = new(in none, in none, 1f, 1d / 60d, new EngineCoordinates(EngineAxes.Godot), false, 1f, in view);
+        sky.Publish(in context, ref view);
+        publisher.Publish(in context, ref view);
+        long before = GC.GetAllocatedBytesForCurrentThread();
+        for (int i = 0; i < 1000; i++) publisher.Publish(in context, ref view);
+        long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+        Require(allocated == 0 && view.Season.Autumn[sweetgum] == autumn.Autumn[sweetgum], $"vue des saisons : bloc constant dans la journée, zéro allocation ({allocated} octets sur 1000)");
+    }
+
+    private static SeasonView PublishSeason(SiteInfo? site, SiteSeasonInfo? season, IReadOnlyList<string> ids,
+        IReadOnlyDictionary<string, SpeciesPhenology>? phenology, TimeSettings time, bool enabled)
+    {
+        SkyPublisher sky = new();
+        sky.Configure(site, time);
+        SeasonPublisher publisher = new();
+        publisher.Configure(site, season, ids, phenology, enabled);
+        FrameView view = new();
+        PublishedStep none = default;
+        FrameContext context = new(in none, in none, 1f, 1d / 60d, new EngineCoordinates(EngineAxes.Godot), false, 1f, in view);
+        sky.Publish(in context, ref view);
+        publisher.Publish(in context, ref view);
+        return view.Season;
     }
 
     private static void PublishLamps(LampsPublisher publisher, ref FrameView view, int count, float[]? distances = null, int brakingIndex = -1)

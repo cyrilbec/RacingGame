@@ -89,6 +89,24 @@ public static class SeasonData
         }
     }
 
+    /// <summary>Identifiants de <c>vegetation/species.json</c> dans l'ordre du fichier (le rang indexe <c>SeasonView</c>) ; absent ou illisible : liste vide.</summary>
+    public static IReadOnlyList<string> LoadSpeciesIds(IContentStore store)
+    {
+        const string path = "vegetation/species.json";
+        if (!store.FileExists(path)) return [];
+        try
+        {
+            using Stream stream = store.OpenRead(path);
+            using JsonDocument document = JsonDocument.Parse(stream);
+            List<string> ids = [];
+            if (document.RootElement.TryGetProperty("species", out JsonElement species) && species.ValueKind == JsonValueKind.Array)
+                foreach (JsonElement s in species.EnumerateArray())
+                    ids.Add(s.TryGetProperty("id", out JsonElement id) && id.GetString() is { } name ? name : "");
+            return ids;
+        }
+        catch (JsonException) { return []; }
+    }
+
     private static LeafHabit? ParseHabit(string? habit) => habit switch
     {
         "deciduous" => LeafHabit.Deciduous,

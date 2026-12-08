@@ -25,6 +25,10 @@ public sealed record WeatherSettings
     /// <summary>Direction vers laquelle souffle le vent, en degrés (multiples de 5, depuis le nord vers l'est).</summary>
     public int WindDirection { get; init; } = 45;
     public bool WindCar { get; init; } = true;
+    /// <summary>Température de l'air choisie, en °C (−5 à 45) ; appliquée aux conditions de session par le prompt 14.</summary>
+    public int Temperature { get; init; } = 20;
+    /// <summary>Si vrai, un changement de date, d'heure ou de circuit écrit la proposition du climat dans le préréglage et la température.</summary>
+    public bool ClimateProposal { get; init; } = true;
 
     /// <summary>Valeurs ramenées dans les bornes du menu.</summary>
     public WeatherSettings Normalized() => this with
@@ -36,6 +40,7 @@ public sealed record WeatherSettings
         InitialIndex = Math.Clamp(InitialIndex, 0, InitialWaters.Length - 1),
         Compound = Compound ?? "slick",
         Wind = Math.Clamp(Wind, 0, 4),
+        Temperature = Math.Clamp(Temperature, -5, 45),
         WindDirection = Math.Clamp((int)(Math.Round(WindDirection / 5.0) * 5), 0, 355),
     };
 

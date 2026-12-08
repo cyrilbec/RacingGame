@@ -20,6 +20,7 @@ public sealed partial class GameHost
     private readonly WeatherPublisher _weatherPublisher = new();
     private readonly SkyPublisher _skyPublisher = new();
     private readonly LampsPublisher _lampsPublisher = new();
+    private readonly SeasonPublisher _seasonPublisher = new();
 
     /// <summary>Publieurs sous <see cref="IFramePublisher"/>, dans l'ordre d'appel ; refait à la composition (les pneus n'existent qu'avec une déformation).</summary>
     private IFramePublisher[] _framePublishers = [];
@@ -33,7 +34,7 @@ public sealed partial class GameHost
     {
         List<IFramePublisher> list = [];
         if (_tires is not null) list.Add(_tires);
-        list.AddRange([_opponentPublisher, _sprayPublisher, _weatherPublisher, _surfacePublisher, _hudPublisher, _dashboardPublisher, _weatherFxPublisher, _effectsPublisher, _skyPublisher, _lampsPublisher]);
+        list.AddRange([_opponentPublisher, _sprayPublisher, _weatherPublisher, _surfacePublisher, _hudPublisher, _dashboardPublisher, _weatherFxPublisher, _effectsPublisher, _skyPublisher, _seasonPublisher, _lampsPublisher]);
         _framePublishers = [.. list];
         _weatherPublisher.Sources = WeatherSourcesOfFrame;
     }

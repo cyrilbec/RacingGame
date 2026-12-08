@@ -91,7 +91,7 @@ internal static class GameHostScenarios
                 // La boucle publie à 1 kHz pendant que le moteur présente à 60 Hz.
                 pace.Advance(frame);
             }
-            Require(view.Version == FrameView.CurrentVersion && view.Version == 19u, $"Version = {view.Version} (attendu 19)");
+            Require(view.Version == FrameView.CurrentVersion && view.Version == 20u, $"Version = {view.Version} (attendu 20)");
             Require(previousTick > 100, $"la simulation doit avancer : dernier tick {previousTick}");
             Vector3 travelled = lastPosition - spawnStart;
             Require(Vector3.Dot(travelled, forwardUnreal) > 1f,
