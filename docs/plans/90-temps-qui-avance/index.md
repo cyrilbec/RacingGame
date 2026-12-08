@@ -31,5 +31,5 @@ Objectif : l'heure avance pendant la séance (multiplicateur au choix), le ciel,
 - [Prompt 04 — Heure locale dans la vue et au HUD](prompt-04.md) — Fait — dépend de 03
 - [Prompt 05 — Godot : ciel et ombres qui évoluent](prompt-05.md) — Fait — dépend de 04 — essai en jeu
 - [Prompt 06 — Unreal : ciel et ombres qui évoluent](prompt-06.md) — Fait — dépend de 05 — essai en jeu
-- [Prompt 07 — Mesure des coûts du temps qui avance](prompt-07.md) — À faire — dépend de 06
+- [Prompt 07 — Mesure des coûts du temps qui avance](prompt-07.md) — Fait (banc écrit, mesure non faite) — dépend de 06
 - [Prompt 08 — Finalisation](prompt-08.md) — À faire — dépend de 07
