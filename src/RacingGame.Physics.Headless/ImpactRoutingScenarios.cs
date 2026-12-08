@@ -61,6 +61,19 @@ internal static class ImpactRoutingScenarios
         FixedLookup armco = new(ImpactMaterial.Armco);
         RecordingAudioBackend m = Run(on, armco, ImpactCause.Body, true);
         Require(m.Events[0].Material == ImpactMaterial.Armco && m.ScrapeMaterial == ImpactMaterial.Armco, "Le lookup Armco doit donner Armco.");
+        // Real lookup: an acoustic field whose cells are all Armco around the contact point (10, 0) and the scrape point (10, 1).
+        string dir = AcousticFieldScenarios.Write(originX: 8f, originY: -4f,
+            fill: d => Array.Fill(d, (byte)ImpactMaterial.Armco, 5 * AcousticFieldScenarios.W * AcousticFieldScenarios.H, AcousticFieldScenarios.W * AcousticFieldScenarios.H));
+        try
+        {
+            AcousticField field = AcousticField.Load(dir, null) ?? throw new InvalidOperationException("champ acoustique de test illisible");
+            RecordingAudioBackend viaField = Run(on, field, ImpactCause.Body, true);
+            Require(viaField.Events[0].Material == ImpactMaterial.Armco && viaField.ScrapeMaterial == ImpactMaterial.Armco,
+                "Le champ acoustique comme lookup donne Armco aux chocs et au frottement.");
+            AudioRuntime runtime = new(new RecordingAudioBackend());
+            Require(runtime.MaterialLookup is null, "Sans champ : lookup nul (Concrete).");
+        }
+        finally { Directory.Delete(dir, true); }
         RecordingAudioBackend g = Run(on, armco, ImpactCause.Ground, false);
         Require(g.Events[0].Material == ImpactMaterial.Ground, "La cause Ground donne Ground.");
 

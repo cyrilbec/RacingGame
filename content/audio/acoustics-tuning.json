@@ -1,0 +1,8 @@
+{
+  "wetMinDb": -30,
+  "wetMaxDb": -9,
+  "interiorWetOffsetDb": -6,
+  "decayMinMs": 300,
+  "decayMaxMs": 1600,
+  "smoothingSeconds": 0.5
+}

@@ -15,6 +15,10 @@ public sealed class AudioRuntime(IAudioBackend backend, AudioProfile? profile = 
     public AudioSettings Settings { get; set; } = AudioSettings.Default;
     /// <summary>Material under a contact point; null: Concrete.</summary>
     public IImpactMaterialLookup? MaterialLookup { get; set; }
+    /// <summary>Acoustic field of the stage (reverb input, prompt 11); null: open field.</summary>
+    public AcousticField? AcousticField { get; set; }
+    /// <summary>Reverb tuning read at audio start-up.</summary>
+    public ReverbTuning ReverbTuning { get; set; } = new();
     private ChassisScrapeState _scrape;
     private SimulationAudioEventQueue? _events;
     private Vector3[] _wiperBody = [], _wiperWorld = [];
