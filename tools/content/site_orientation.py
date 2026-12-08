@@ -1,7 +1,7 @@
 #!/usr/bin/env python
 """Recalage d'une speciale sur OpenStreetMap : relevement du nord et position du site.
 
-Voir docs/plans/87-heure-date-ciel/contrat-site.md. Rejouable sans reseau depuis
+Voir docs/plans/archives/87-heure-date-ciel/contrat-site.md. Rejouable sans reseau depuis
 tools/content/cache/osm/<id>.geojson ; --fetch remplit le cache (Overpass, altitude).
 """
 import argparse, json, math, sys, time, urllib.parse, urllib.request
