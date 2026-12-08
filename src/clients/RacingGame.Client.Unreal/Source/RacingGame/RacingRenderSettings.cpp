@@ -3,6 +3,7 @@
 #include "RacingRender.h"
 #include "RacingVegetationLook.h"
 #include "RacingGroundLook.h"
+#include "RacingTracksideScatter.h"
 #include "RacingEnvironment.h"
 
 namespace RacingRender
@@ -63,6 +64,7 @@ namespace RacingRender
 			{ RG_HOST_RENDER_SETTING_PARTICLE_SOFT_FADE, TEXT("PARTICLE_SOFT_FADE") },
 			{ RG_HOST_RENDER_SETTING_GRASS_VARIATION, TEXT("GRASS_VARIATION") },
 			{ RG_HOST_RENDER_SETTING_UNREAL_SCANNED_SURFACES, TEXT("UNREAL_SCANNED_SURFACES") },
+			{ RG_HOST_RENDER_SETTING_UNREAL_TRACKSIDE_SCATTER, TEXT("UNREAL_TRACKSIDE_SCATTER") },
 		};
 		FString Journal;
 		for (const FApplied& Row : Applied)
@@ -93,6 +95,7 @@ namespace RacingRender
 				case RG_HOST_RENDER_SETTING_PARTICLE_SOFT_FADE: break;   // ParticleSoftFade() écrit dans MPC_RgWeather par ARacingEnvironment::Tick
 				case RG_HOST_RENDER_SETTING_GRASS_VARIATION: break;   // ApplyGrassVariation après la boucle (Auto compris)
 				case RG_HOST_RENDER_SETTING_UNREAL_SCANNED_SURFACES: ApplyGroundLook(Id, V); break;
+				case RG_HOST_RENDER_SETTING_UNREAL_TRACKSIDE_SCATTER: break;   // ApplyScatter après la boucle (Auto compris)
 				default: break;
 				}
 			}
@@ -101,6 +104,7 @@ namespace RacingRender
 		ApplyVegetationLook(RG_HOST_RENDER_SETTING_UNREAL_LEAF_TRANSMISSION, Setting(RG_HOST_RENDER_SETTING_UNREAL_LEAF_TRANSMISSION), Env ? Env->GetWorld() : nullptr);
 		if (!Has(Setting(RG_HOST_RENDER_SETTING_UNREAL_SCANNED_SURFACES))) ApplyGroundLook(RG_HOST_RENDER_SETTING_UNREAL_SCANNED_SURFACES, RG_RENDER_AUTO);   // Auto : préréglage
 		ApplyGrassVariation(Setting(RG_HOST_RENDER_SETTING_GRASS_VARIATION), Env ? Env->GetWorld() : nullptr);
+		ApplyScatter(RG_HOST_RENDER_SETTING_UNREAL_TRACKSIDE_SCATTER, Setting(RG_HOST_RENDER_SETTING_UNREAL_TRACKSIDE_SCATTER), Env ? Env->GetWorld() : nullptr);
 		UE_LOG(LogRacingRender, Log, TEXT("RG_RENDER_SETTINGS %s"), *Journal);
 		(void)Env;
 	}
