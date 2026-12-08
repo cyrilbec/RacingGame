@@ -28,11 +28,11 @@ Objectif : végétation, herbe, brume, limpidité, air chaud, météo et tempér
 
 ## Prompts
 
-- [Prompt 01 — Vérification au démarrage](prompt-01.md) — À faire
+- [Prompt 01 — Vérification au démarrage](prompt-01.md) — Fait (sans tests, décision utilisateur)
 - [Prompt 02 — Normales climatiques des cinq circuits](prompt-02.md) — À faire — dépend de 01 — vague 1, parallélisable avec 03, 07 et 13
-- [Prompt 03 — Phénologie des essences et herbe](prompt-03.md) — À faire — dépend de 01 — vague 1, parallélisable
+- [Prompt 03 — Phénologie des essences et herbe](prompt-03.md) — Fait (sans tests ; dates estimées à confirmer) — dépend de 01 — vague 1, parallélisable
 - [Prompt 07 — Arbres nus et palettes d'automne de Road Atlanta](prompt-07.md) — À faire — dépend de 01 — vague 1, parallélisable
-- [Prompt 13 — Scénarios physiques de la température saisonnière](prompt-13.md) — À faire — dépend de 01 — vague 1, parallélisable (seul de la vague à compiler)
+- [Prompt 13 — Scénarios physiques de la température saisonnière](prompt-13.md) — Fait (sans tests, décision utilisateur) — dépend de 01 — vague 1, parallélisable (seul de la vague à compiler)
 - [Prompt 04 — Scénarios saisons et climat](prompt-04.md) — À faire — dépend de 02, 03, 13
 - [Prompt 05 — Modèles de saison et de climat](prompt-05.md) — À faire — dépend de 04
 - [Prompt 06 — Vue, options et proposition météo](prompt-06.md) — À faire — dépend de 05
