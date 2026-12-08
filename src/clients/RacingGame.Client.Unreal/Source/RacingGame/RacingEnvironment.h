@@ -96,6 +96,15 @@ private:
 	/** Heure choisie (view.sky) : mode date actif à l'image précédente, dernière direction vers le soleil (recapture du SkyLight au-delà de 0,5°). */
 	bool bSkyWasActive = false;
 	FVector LastSunDirection = FVector::UpVector;
+	/** Plan 90 : dernière orientation de la lune appliquée, interpolation de 0,5 s de l'énergie et de l'exposition (jamais de la direction), recapture lente du SkyLight. */
+	FVector LastMoonDirection = FVector::UpVector;
+	bool bSkyRealtimeApplied = true;
+	float SkySinceCapture = 0.f;
+	float SkyTransition = 1.f;
+	/** Facteurs de départ, d'arrivée et courants : soleil, ciel (brouillard), lune, décalage d'exposition, gain des astres. */
+	float SkyFrom[5] = { 1.f, 1.f, 0.f, 0.f, 1.f };
+	float SkyTarget[5] = { 1.f, 1.f, 0.f, 0.f, 1.f };
+	float SkyCurrent[5] = { 1.f, 1.f, 0.f, 0.f, 1.f };
 	FRacingWeatherState Weather;
 	float Rain = 0.f;
 	rg_weather_fx_view RainFx = {};

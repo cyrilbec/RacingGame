@@ -7,13 +7,15 @@ namespace RacingGame.Session.Replay;
 
 /// <summary>Conditions d'une session enregistrées dans l'en-tête : météo, état initial de l'eau et composé de pneus.</summary>
 /// <param name="TireCompound">Nom du composé ; null = celui par défaut du véhicule.</param>
-public readonly record struct ReplayConditions(WeatherTimeline Weather, InitialTrackWater InitialWater, string? TireCompound, WindSettings? Wind = null)
+public readonly record struct ReplayConditions(WeatherTimeline Weather, InitialTrackWater InitialWater, string? TireCompound, WindSettings? Wind = null,
+    long SkyStartUtcTicks = 0, int SkyRate = 1, byte SkyMode = 0)
 {
     /// <summary>Un rejeu sans ces champs : météo sèche, piste sèche, composé par défaut.</summary>
     public static ReplayConditions Dry { get; } = new(WeatherTimeline.Dry, InitialTrackWater.FromWeather, null);
 
     public bool IsDefault => Weather.IsDry && Weather.Keys.Count == 1 && InitialWater == InitialTrackWater.FromWeather && TireCompound is null
-        && Weather.Keys[0] == WeatherTimeline.Dry.Keys[0] && Weather.TimeScale == 1 && Wind is null;
+        && Weather.Keys[0] == WeatherTimeline.Dry.Keys[0] && Weather.TimeScale == 1 && Wind is null
+        && SkyStartUtcTicks == 0 && SkyRate == 1 && SkyMode == 0;
 
     public static ReplayConditions Of(StageSetup stage) => new(stage.Weather, stage.InitialWater, stage.TireCompound);
 }
@@ -33,6 +35,9 @@ public static class ReplayConditionsCodec
     public const string WindAzimuthKey = "wind.azimuth";
     public const string WindSeedKey = "wind.seed";
     public const string WindCarKey = "wind.car";
+    public const string SkyStartKey = "sky.start";
+    public const string SkyRateKey = "sky.rate";
+    public const string SkyModeKey = "sky.mode";
     private const int MaxKeys = 200;
 
     private static readonly CultureInfo Invariant = CultureInfo.InvariantCulture;
@@ -46,7 +51,7 @@ public static class ReplayConditionsCodec
             throw new ArgumentException($"Plus de {MaxKeys} clés météo ne tiennent pas dans l'en-tête d'un replay.", nameof(conditions));
         SortedDictionary<string, string> parameters = new(StringComparer.Ordinal);
         foreach (var parameter in header.DriverParameters)
-            if (!parameter.Key.StartsWith(KeyPrefix, StringComparison.Ordinal) && parameter.Key is not (ScaleKey or WaterKey or CompoundKey or WindModeKey or WindAzimuthKey or WindSeedKey or WindCarKey))
+            if (!parameter.Key.StartsWith(KeyPrefix, StringComparison.Ordinal) && parameter.Key is not (ScaleKey or WaterKey or CompoundKey or WindModeKey or WindAzimuthKey or WindSeedKey or WindCarKey or SkyStartKey or SkyRateKey or SkyModeKey))
                 parameters.Add(parameter.Key, parameter.Value);
         parameters[ScaleKey] = conditions.Weather.TimeScale.ToString("R", Invariant);
         for (int i = 0; i < conditions.Weather.Keys.Count; i++)
@@ -65,12 +70,30 @@ public static class ReplayConditionsCodec
             parameters[WindSeedKey] = wind.Seed.ToString(Invariant);
             parameters[WindCarKey] = wind.ActsOnCar ? "1" : "0";
         }
+        if (conditions.SkyStartUtcTicks != 0 || conditions.SkyRate != 1 || conditions.SkyMode != 0)
+        {
+            parameters[SkyStartKey] = conditions.SkyStartUtcTicks.ToString(Invariant);
+            parameters[SkyRateKey] = conditions.SkyRate.ToString(Invariant);
+            parameters[SkyModeKey] = conditions.SkyMode.ToString(Invariant);
+        }
         return header with { DriverParameters = parameters };
     }
 
     /// <summary>Conditions de l'en-tête ; <see cref="ReplayConditions.Dry"/> s'il n'en contient pas.</summary>
     /// <exception cref="InvalidDataException">Champ météo illisible ou incohérent.</exception>
     public static ReplayConditions Read(ReplayHeader header)
+    {
+        ReplayConditions weatherConditions = ReadWeather(header);
+        IReadOnlyDictionary<string, string> p = header.DriverParameters;
+        if (!p.ContainsKey(SkyModeKey)) return weatherConditions;
+        if (!long.TryParse(p.GetValueOrDefault(SkyStartKey), NumberStyles.None, Invariant, out long ticks)
+            || !int.TryParse(p.GetValueOrDefault(SkyRateKey), NumberStyles.None, Invariant, out int rate) || rate < 1
+            || !byte.TryParse(p[SkyModeKey], NumberStyles.None, Invariant, out byte mode))
+            throw new InvalidDataException("Replay incohérent : paramètres d'horloge du ciel illisibles.");
+        return weatherConditions with { SkyStartUtcTicks = ticks, SkyRate = rate, SkyMode = mode };
+    }
+
+    private static ReplayConditions ReadWeather(ReplayHeader header)
     {
         ArgumentNullException.ThrowIfNull(header);
         IReadOnlyDictionary<string, string> p = header.DriverParameters;

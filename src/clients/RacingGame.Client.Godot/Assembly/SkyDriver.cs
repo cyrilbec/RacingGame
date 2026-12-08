@@ -48,16 +48,54 @@ internal sealed class SkyDriver
         look.Moon = _moon;
     }
 
-    internal void Present(in SkyView sky)
+    private const float TransitionSeconds = 0.5f, SlowRecaptureSeconds = 30f;
+    private float _targetSun = 1f, _targetSky = 1f, _targetMoon, _targetGain = 1f;
+    private float _fromSun = 1f, _fromSky = 1f, _fromMoon, _fromGain = 1f, _gain = 1f;
+    private float _transition = 1f, _sinceCapture;
+
+    /// <summary>
+    /// Applique la vue du ciel. Direction des astres, étoiles et teintes : immédiates (le pas publié suffit à stabiliser les ombres) ;
+    /// énergie et exposition : interpolées sur 0,5 s. Retourne vrai quand le ciel et les sondes de reflets doivent être recapturés :
+    /// à chaque pas publié si « Ciel en temps réel » (F+21) est actif, toutes les 30 s sinon.
+    /// </summary>
+    internal bool Present(in SkyView sky, double delta)
     {
         if (sky.Mode == 0)
         {
             if (_active) Restore();
-            return;
+            return false;
         }
-        if (_active && Same(in sky, in _last)) return;
+        bool stepped = !_active || !Same(in sky, in _last);
+        bool realtime = RenderSettingsApply.Value(HostRenderSetting.SkyRealtime) != 0;
+        if (stepped) Step(in sky, realtime);
+
+        if (_transition < 1f)
+        {
+            _transition = Mathf.Min(1f, _transition + (float)delta / TransitionSeconds);
+            float k = _transition * _transition * (3f - 2f * _transition);
+            SunEnergyScale = Mathf.Lerp(_fromSun, _targetSun, k);
+            SkyIlluminanceScale = Mathf.Lerp(_fromSky, _targetSky, k);
+            MoonEnergyScale = Mathf.Lerp(_fromMoon, _targetMoon, k);
+            _gain = Mathf.Lerp(_fromGain, _targetGain, k);
+            ApplyScales();
+        }
+        return realtime ? stepped : SlowRecapture(delta);
+    }
+
+    private bool SlowRecapture(double delta)
+    {
+        _sinceCapture += (float)delta;
+        if (_sinceCapture < SlowRecaptureSeconds) return false;
+        _sinceCapture = 0f;
+        WorldEnvironmentBuilder.RecaptureSky(_look.Environment);
+        return true;
+    }
+
+    private void Step(in SkyView sky, bool realtime)
+    {
         bool entering = !_active;
         _active = true; _last = sky;
+        if (!realtime && entering) _sinceCapture = 0f;
 
         global::Godot.Environment env = _look.Environment;
         // Direction du soleil : ISO -> Godot, axe Z de la base = vers le soleil (la lumière éclaire le long de -Z).
@@ -68,28 +106,43 @@ internal sealed class SkyDriver
 
         // Disque et transmittance : couleur = sec ⊙ T / max(T), énergie × max(T) × disque. Énergie jamais nulle pour garder la lumière visible.
         float tMax = Mathf.Max(Mathf.Max(sky.SunTransmittance.X, sky.SunTransmittance.Y), Mathf.Max(sky.SunTransmittance.Z, 1e-6f));
-        SunEnergyScale = Mathf.Max(tMax * sky.SunDisc, 1e-4f);
+        _targetSun = Mathf.Max(tMax * sky.SunDisc, 1e-4f);
         SunTint = new Color(sky.SunTransmittance.X / tMax, sky.SunTransmittance.Y / tMax, sky.SunTransmittance.Z / tMax);
-        SkyIlluminanceScale = sky.SkyIlluminanceRel;
+        _targetSky = sky.SkyIlluminanceRel;
         PresentNight(in sky, toSun);
-        Revision++;
 
         // Exposition : × 2^(-offset) ; la base suit les réglages de la spéciale (StageLook) écrits depuis.
         if (entering || !Mathf.IsEqualApprox(env.TonemapExposure, _writtenExposure)) _baseExposure = env.TonemapExposure;
-        float gain = Mathf.Pow(2f, -sky.ExposureOffsetEv);
-        _writtenExposure = _baseExposure * gain;
-        env.TonemapExposure = _writtenExposure;
-        if (_look.Attributes is { } attributes)
-        {
-            attributes.AutoExposureMinSensitivity = _dryMinSensitivity * gain;
-            attributes.AutoExposureMaxSensitivity = _dryMaxSensitivity * gain;
-        }
+        _targetGain = Mathf.Pow(2f, -sky.ExposureOffsetEv);
 
         if (entering)
         {
+            // Première vue : aucune interpolation.
+            SunEnergyScale = _targetSun; SkyIlluminanceScale = _targetSky; MoonEnergyScale = _targetMoon; _gain = _targetGain;
+            _transition = 1f;
             DateMode = true;
+            ApplyScales();
             WorldEnvironmentBuilder.ApplySky(env);
+            _look.Reapply();
+            return;
         }
+        _fromSun = SunEnergyScale; _fromSky = SkyIlluminanceScale; _fromMoon = MoonEnergyScale; _fromGain = _gain;
+        _transition = 0f;
+    }
+
+    /// <summary>Écrit les facteurs affichés (énergies, exposition, part des astres dans les nuages) et relance l'éclairage.</summary>
+    private void ApplyScales()
+    {
+        Revision++;
+        global::Godot.Environment env = _look.Environment;
+        _writtenExposure = _baseExposure * _gain;
+        env.TonemapExposure = _writtenExposure;
+        if (_look.Attributes is { } attributes)
+        {
+            attributes.AutoExposureMinSensitivity = _dryMinSensitivity * _gain;
+            attributes.AutoExposureMaxSensitivity = _dryMaxSensitivity * _gain;
+        }
+        RenderingServer.GlobalShaderParameterSet("rg_night_params", new Vector4(Mathf.Min(1f, SunEnergyScale / CloudLightReference), MoonEnergyScale / CloudLightReference, 0f, 0f));
         _look.Reapply();
     }
 
@@ -98,9 +151,9 @@ internal sealed class SkyDriver
     {
         bool moonUp = sky.MoonDirection.LengthSquared() > 0.5f && sky.MoonDisc > 0f && sky.MoonIlluminanceRel > 0f;
         Vector3 toMoon = moonUp ? CoordinateConverter.ToGodotPosition(sky.MoonDirection).Normalized() : Vector3.Zero;
-        MoonEnergyScale = moonUp ? sky.MoonIlluminanceRel : 0f;
+        _targetMoon = moonUp ? sky.MoonIlluminanceRel : 0f;
         MoonTint = new Color(sky.MoonColor.X, sky.MoonColor.Y, sky.MoonColor.Z);
-        DominantDirection = moonUp && MoonEnergyScale > SunEnergyScale && sky.SunDisc < 1f ? toMoon : toSun;
+        DominantDirection = moonUp && _targetMoon > _targetSun && sky.SunDisc < 1f ? toMoon : toSun;
         if (moonUp)
         {
             Vector3 up = Mathf.Abs(toMoon.Y) > 0.999f ? Vector3.Forward : Vector3.Up;
@@ -124,7 +177,6 @@ internal sealed class SkyDriver
         RenderingServer.GlobalShaderParameterSet("rg_moon_direction", toMoon);
         RenderingServer.GlobalShaderParameterSet("rg_moon_color", new Vector3(sky.MoonColor.X, sky.MoonColor.Y, sky.MoonColor.Z));
         RenderingServer.GlobalShaderParameterSet("rg_moon_params", new Vector4(moonUp ? sky.MoonDisc : 0f, surface, sky.StarVisibility, sky.SkyIlluminanceRel));
-        RenderingServer.GlobalShaderParameterSet("rg_night_params", new Vector4(Mathf.Min(1f, SunEnergyScale / CloudLightReference), MoonEnergyScale / CloudLightReference, 0f, 0f));
         RenderingServer.GlobalShaderParameterSet("rg_cel_x", cx);
         RenderingServer.GlobalShaderParameterSet("rg_cel_y", cy);
         RenderingServer.GlobalShaderParameterSet("rg_cel_z", cz);
@@ -137,7 +189,7 @@ internal sealed class SkyDriver
 
     private void Restore()
     {
-        _active = false; DateMode = false;
+        _active = false; DateMode = false; _transition = 1f; _gain = 1f; _targetSun = 1f; _targetSky = 1f; _targetMoon = 0f; _targetGain = 1f;
         SunEnergyScale = 1f; SunTint = Colors.White; SkyIlluminanceScale = 1f; MoonEnergyScale = 0f; MoonTint = Colors.White; DominantDirection = Vector3.Up; Revision++;
         _moon.ShadowEnabled = false;
         RenderingServer.GlobalShaderParameterSet(SunDirectionParameter, Vector3.Zero);

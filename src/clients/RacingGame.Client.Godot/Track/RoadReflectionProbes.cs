@@ -88,6 +88,19 @@ internal sealed partial class RoadReflectionProbes : Node3D
         return ranges;
     }
 
+    /// <summary>Relance une passe de recapture complète (ciel qui change) ; ignorée si une passe est déjà en cours.</summary>
+    internal void Recapture()
+    {
+        if (_probes.Count < _poses.Count || _passOpen || _active >= 0) return;
+        _lastCover = _cover;
+        _lastRain = _rain;
+        _pass.Clear();
+        for (int i = 0; i < _poses.Count; i++) _pass.Add(i);
+        _pass.Sort((a, b) => (_poses[a].Origin - _camera).LengthSquared().CompareTo((_poses[b].Origin - _camera).LengthSquared()));
+        _next = 0;
+        _passOpen = true;
+    }
+
     /// <summary>Présente la couverture nuageuse et la pluie de la vue (lissées) et la position de la caméra, chaque image.</summary>
     internal void Present(float cloudCover01, float rain01, Vector3 cameraPosition)
     {
