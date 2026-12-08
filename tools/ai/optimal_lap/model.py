@@ -49,24 +49,49 @@ def downforce(v, aero):
     return aero["cdFront"] * v2, aero["cdRear"] * v2, aero["cDrag"] * v2
 
 
-def wheel_loads(v, ax, gamma, slope, bank, geo, aero):
-    """Charges [FL, FR, RL, RR] : statique + transfert longitudinal m*ax*h/L + transfert
-    lateral gamma (reparti par rollStiffnessFrontFraction) + appui aero.
-    Normale : m*g*cos(slope)*cos(bank)."""
+def attitude(ax, gamma, geo):
+    """Intensite de la manoeuvre A = sqrt((ax/g)^2 + (ay_eq/g)^2), ay_eq = gamma*t/(2 m h) : accelerations
+    longitudinale et latérale equivalente (le transfert lateral gamma = 2 m ay h / t). Lisse en 0."""
+    track = 0.5 * (geo["frontTrackMeters"] + geo["rearTrackMeters"])
+    ay_eq = gamma * track / (2.0 * geo["massKg"] * geo["cogHeightMeters"])
+    return ca.sqrt((ax / G) ** 2 + (ay_eq / G) ** 2 + 1e-6)
+
+
+def wheel_loads(v, ax, gamma, slope, bank, geo, aero, loads=None):
+    """Charges [FL, FR, RL, RR] : statique + transfert longitudinal sigma*m*ax*h/L + transfert
+    lateral gamma (reparti par rollStiffnessFrontFraction) + appui aero * retention.
+    Normale : m*g*cos(slope)*cos(bank). `loads` (model.json["loads"], ajout au contrat) : sigma
+    (`longTransferScale`) et retention de l'appui en manoeuvre rho_a = max(0, 1 - s_a*A)
+    (`retentionFront`, `retentionRear`), moins une perte de charge d'essieu proportionnelle a A
+    (`deficitFront`, `deficitRear`, en poids) ; absent : sigma = 1, retention = 1, pas de perte
+    (modele du contrat)."""
     m = geo["massKg"]
     wf = geo["frontWeightFraction"]
     fn = m * G * ca.cos(slope) * ca.cos(bank)
     dff, dfr, _ = downforce(v, aero)
-    dlong = m * ax * geo["cogHeightMeters"] / geo["wheelbaseMeters"]
-    front = wf * fn + dff - dlong
-    rear = (1.0 - wf) * fn + dfr + dlong
+    sigma, lost_front, lost_rear = 1.0, 0.0, 0.0
+    if loads:
+        a = attitude(ax, gamma, geo)
+        dff = dff * ca.fmax(0.0, 1.0 - loads["retentionFront"] * a)
+        dfr = dfr * ca.fmax(0.0, 1.0 - loads["retentionRear"] * a)
+        sigma = loads["longTransferScale"]
+        lost_front = loads["deficitFront"] * fn * a
+        lost_rear = loads["deficitRear"] * fn * a
+    dlong = sigma * m * ax * geo["cogHeightMeters"] / geo["wheelbaseMeters"]
+    front = wf * fn + dff - dlong - lost_front
+    rear = (1.0 - wf) * fn + dfr + dlong - lost_rear
     rf = geo["rollStiffnessFrontFraction"]
-    return [
-        front / 2.0 - rf * gamma / 2.0,
-        front / 2.0 + rf * gamma / 2.0,
-        rear / 2.0 - (1.0 - rf) * gamma / 2.0,
-        rear / 2.0 + (1.0 - rf) * gamma / 2.0,
-    ]
+    fl, fr = pair_loads(front, rf * gamma)
+    rl, rr = pair_loads(rear, (1.0 - rf) * gamma)
+    return [fl, fr, rl, rr]
+
+
+def pair_loads(axle, transfer):
+    """Charges (gauche, droite) d'un essieu : moitie -/+ transfer/2, la roue interieure ne descend pas sous 0
+    (la roue exterieure reprend le reste) ; somme conservee."""
+    total = ca.fmax(axle, 0.0)
+    left = ca.fmin(ca.fmax(axle / 2.0 - transfer / 2.0, 0.0), total)
+    return left, total - left
 
 
 def envelope(v, table, step):

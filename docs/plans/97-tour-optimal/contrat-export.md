@@ -18,8 +18,11 @@ Specs utiles : `massKg` (pilote compris), `wheelbaseMeters`, `frontWeightFractio
 
 - `aero` : pour v ∈ {20, 30, 40, 50, 60, 70} m/s en ligne droite stabilisée : `downforceFrontN`, `downforceRearN`, `dragN`.
 - `power` : `maxDriveForceN[v]` par pas de 2 m/s (accélération pleine, toutes vitesses engagées, traînée et roulement retranchés) ; `maxBrakeForceN[v]` idem au freinage maximal sans blocage.
-- `skidpad` : pour v ∈ {15, 25, 35, 45, 55} m/s, rampe de braquage lente : échantillons par essieu `{ slipAngleRad, lateralForceN, normalLoadN }` (télémétrie du solveur).
+- `skidpad` : pour v ∈ {15, 25, 35, 45, 55, 65} m/s, rampe de braquage lente : échantillons par essieu `{ slipAngleRad, lateralForceN, normalLoadN }` (télémétrie du solveur).
 - `longitudinal` : freinage et traction en ligne droite : échantillons par essieu `{ slipRatio, longitudinalForceN, normalLoadN }`.
-- `ggv` : enveloppe de référence du solveur pour la validation : pour v ∈ {20, 35, 50, 65} m/s, `ayMaxMps2`, `axMaxMps2`, `axMinMps2`.
+- `ggv` : enveloppe de référence du solveur (`MeasureEnvelope`, pneus froids, `ay` extrapolé en v²) : pour v ∈ {20, 35, 50, 65} m/s, `ayMaxMps2`, `axMaxMps2`, `axMinMps2`.
+- `ggvWarm` (prompt 04) : même forme, mesuré dans les conditions de l'identification (pneus chauds), référence de `validate` : `ayMaxMps2` = pic de la force latérale des pneus / masse (skidpad à la vitesse, ceux de `skidpad` réutilisés), `axMaxMps2` et `axMinMps2` = accélération mesurée par tranche de 2 m/s dans les essais de puissance, lissée sur 5 tranches (10 m/s) puis interpolée à v.
 
 Précisions (prompt 02) : `ident.json` porte aussi `schemaVersion`, `warmup` (durée, températures des quatre pneus, `settled`, `reachedOptimal`) ; `power` porte `speedStepMps` (2) et deux tableaux indexés par tranche (valeur `k` = vitesse 2k m/s), forces des pneus sommées sur les quatre roues (freinage en valeur positive) ; `skidpad` : entrées `{ speedMps, peakLateralMps2, rampSeconds, front[], rear[] }`, virage à gauche, valeurs absolues, un échantillon par 0,1 s ; `longitudinal` : `{ traction:{front,rear}, braking:{front,rear} }`, un échantillon par 0,05 s ; `ggv` : `axMinMps2` négatif ; `curvature` est la variation de cap sur deux pas (négative sur un circuit horaire comme Sebring).
+
+Ajouts du prompt 04 : `power.accelerationMps2` et `power.decelerationMps2` (accélération nette mesurée par tranche de 2 m/s, mêmes tranches que les forces, décélération positive) ; chaque échantillon de `longitudinal` porte `speedMps` ; `skidpad` compte une vitesse de plus (65 m/s, haut du g-g-v : hors de la plage, l'appui en virage extrapolé s'écartait de 4 %).

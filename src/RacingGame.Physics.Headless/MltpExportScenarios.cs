@@ -100,6 +100,21 @@ internal static class MltpExportScenarios
             Close(g.GetProperty("axMaxMps2").GetSingle(), envelope.Acceleration(v), $"ggv {v:F0} m/s ax+");
             Close(g.GetProperty("axMinMps2").GetSingle(), -envelope.Deceleration(v), $"ggv {v:F0} m/s ax-");
         }
+
+        // g-g-v mesuré à l'identification (pneus chauds) : ay = pic de force latérale des pneus, ax = accélération lissée des essais de puissance.
+        float[] acceleration = power.GetProperty("accelerationMps2").EnumerateArray().Select(e => e.GetSingle()).ToArray();
+        Require(acceleration.Length == drive.Length && power.GetProperty("decelerationMps2").GetArrayLength() == brake.Length, "puissance : accélérations mesurées par tranche, comme les forces");
+        Require(ident.GetProperty("skidpad").EnumerateArray().Any(r => MathF.Abs(r.GetProperty("speedMps").GetSingle() - 65f) < .1f), "skidpad : une vitesse à 65 m/s (haut du g-g-v)");
+        Require(ident.GetProperty("longitudinal").GetProperty("braking").GetProperty("front")[0].TryGetProperty("speedMps", out _), "longitudinal : vitesse de chaque échantillon");
+        JsonElement[] warmGgv = ident.GetProperty("ggvWarm").EnumerateArray().ToArray();
+        Require(warmGgv.Length == 4, "ggvWarm : quatre vitesses");
+        float previousAx = float.MaxValue;
+        foreach (JsonElement g in warmGgv)
+        {
+            float v = g.GetProperty("speedMps").GetSingle(), ay = g.GetProperty("ayMaxMps2").GetSingle(), up = g.GetProperty("axMaxMps2").GetSingle(), down = g.GetProperty("axMinMps2").GetSingle();
+            Require(ay is > 12f and < 25f && up > 0f && up < previousAx && down < -10f, $"ggvWarm {v:F0} m/s : ay {ay:F2}, ax+ {up:F2}, ax- {down:F2} hors de la plage attendue ou ax+ non décroissant");
+            previousAx = up;
+        }
         static void Close(float measured, float reference, string label) =>
             Require(MathF.Abs(measured - reference) <= .02f * MathF.Abs(reference), $"{label} : {measured:F3} contre {reference:F3} (2 % attendu)");
     }

@@ -26,7 +26,20 @@ def main(argv=None) -> int:
         print(f"  aero {mdl['aero']}")
         worst = max(max(r.values()) for r in mdl["fit"]["rmsRelByAxle"].values())
         return 0 if worst <= 0.05 else 1
-    print(f"commande '{a.command}' : prompts 04 et 05", file=sys.stderr)
+    if a.command == "validate":
+        import validate as val
+
+        if not (a.folder / "model.json").exists():
+            import identify as ident
+
+            ident.identify(a.folder)
+        rows = val.validate(a.folder)
+        print(f"{a.folder}: g-g-v du modele contre ident.json (tolerance {val.TOLERANCE:.0%})")
+        print(val.report(rows))
+        worst = max(r["relError"] for r in rows)
+        print(f"  ecart maximal {worst:.1%} : {'OK' if worst <= val.TOLERANCE else 'ECHEC'}")
+        return 0 if worst <= val.TOLERANCE else 1
+    print(f"commande '{a.command}' : prompt 05", file=sys.stderr)
     return 2
 
 

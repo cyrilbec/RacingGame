@@ -14,6 +14,17 @@ Formule magique simplifiée : `Fy = μy(Fz)·Fz·sin(C·atan(B·α − E·(B·α
 
 `min ∫ dt/ds ds + 1e-3·∫ (δ'² + ((Fd + Fb)'/m g)²) ds`, collocation de Legendre degré 3 sur les nœuds de `track.json`, boucle fermée (états et commandes périodiques). Départ : ligne d'axe, vitesse du profil quasi-statique. IPOPT : `tol = 1e-6`, `max_iter = 3000`, solveur linéaire `mumps`. Sortie : `trajectory.json` ([contrat-trajectoire.md](contrat-trajectoire.md)).
 
+## Ajouts du prompt 04 (écarts constatés entre le modèle du contrat et le solveur)
+
+Le modèle de départ (appui `c·v²` entier, transfert de charge des specs, freinage réparti par `brakeBiasFront`) s'écartait de 5 à 25 % du solveur. Causes, dans l'ordre où elles ont été levées ; chaque correction garde la forme du contrat et ajoute un paramètre identifié (`identify`, écrit dans `model.json`).
+
+- **Appui en manœuvre** : mesuré en ligne droite, l'appui du solveur s'effondre en virage et au freinage (carte aéro sensible à l'assiette) : en freinage fort, somme des charges des pneus ≈ poids pour la GT3 R (appui nul), 15 à 25 % de l'appui pour la Mercedes. `model.json["loads"]` : `retentionFront`, `retentionRear` (appui × max(0, 1 − s·A), `A` = intensité de manœuvre √((ax/g)² + (ay_eq/g)²), `ay_eq = γ·t/(2·m·h)`), `deficitFront`, `deficitRear` (perte de charge d'essieu en poids × A : la GT3 R perd jusqu'à 13 % du poids en virage), `longTransferScale` σ (transfert longitudinal σ·m·ax·h/L : 0,57 GT3 R, 0,93 Mercedes). `wheel_loads(..., loads=None)` : sans `loads`, modèle du contrat.
+- **Roue intérieure** : la répartition de raideur des specs (barres seules, 0,75 et 0,69) décolle la roue avant intérieure. `identify` identifie la part avant effective (`geometry.rollStiffnessFrontFraction`, spec gardée dans `rollStiffnessFrontFractionSpec`) ; les pneus latéraux sont ajustés sur deux roues de charges inégales (transfert `part · m · ay · h / t` par côté, sur les charges d'essieu mesurées) ; `model.pair_loads` borne la roue intérieure à 0 (somme conservée).
+- **Équilibre de lacet** : la part avant de la force latérale au pic dépasse `frontWeightFraction` (couple d'auto-alignement, braquage) : `loads.yawBalanceOffset` + `yawBalanceSteer · ay·L/v²`.
+- **Freinage** : l'ABS par essieu tient les deux essieux à leur pic ; la répartition réelle suit les charges, pas `brakeBiasFront`. L'adhérence au freinage est la somme des pics des essieux ; `brakeBiasFront` ne borne plus que le matériel (enveloppe de frein).
+- **Enveloppes de force** (`power`) : `m·accélération mesurée ± trainée ajustée`, lissées sur 5 tranches (la somme des forces des pneus ignore des pertes propres à la voiture : GT3 R, 500 à 1 200 N).
+- **Réglage conjoint** : la part de roulis et les paramètres de `loads` minimisent le résidu des pneus et l'écart du pic d'ay aux six skidpads (les vitesses de `ggvWarm` à 20 et 50 m/s restent hors de l'identification).
+
 ## Validation (`validate`)
 
-`ggv` du modèle (états stationnaires) contre `ident.json` : écart relatif ≤ 3 % sur `ayMax`, `axMax`, `axMin` à chaque vitesse ; sinon code de retour 1 et tableau des écarts.
+`python tools/ai/optimal_lap/cli.py validate <dossier>` : `ggvWarm` de `ident.json` contre l'enveloppe du modèle (`validate.py`, mêmes fonctions que `solve`). `ayMax` : virage stationnaire, chaque essieu fournit sa part de `m·ay` (équilibre de lacet corrigé), charges d'essieu à cet `ay`, pneus à un même angle de dérive ; `axMax` : min(enveloppe moteur, adhérence arrière) − trainée ; `axMin` : −(min(enveloppe de frein, somme des adhérences) + trainée). Écart relatif ≤ 3 % sur `ayMax`, `axMax`, `axMin` à chaque vitesse ; sinon code de retour 1 et tableau des écarts.

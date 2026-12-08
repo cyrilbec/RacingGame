@@ -17,15 +17,15 @@ internal static class MltpIdentificationRuns
     private const float WarmRadius = 40f, WarmSpeed = 24f, WarmMaxSeconds = 300f, WarmMinSeconds = 60f, SettledRiseC = .7f;
     private const float SampleEveryTicks = 40f, LongitudinalSampleEveryTicks = 20f;
     private static readonly float[] AeroSpeeds = [20f, 30f, 40f, 50f, 60f, 70f];
-    private static readonly float[] SkidSpeeds = [15f, 25f, 35f, 45f, 55f];
+    private static readonly float[] SkidSpeeds = [15f, 25f, 35f, 45f, 55f, 65f];
     private static readonly float[] GgvSpeeds = [20f, 35f, 50f, 65f];
 
     public readonly record struct LateralSample(float SlipAngleRad, float LateralForceN, float NormalLoadN);
-    public readonly record struct LongitudinalSample(float SlipRatio, float LongitudinalForceN, float NormalLoadN);
+    public readonly record struct LongitudinalSample(float SlipRatio, float LongitudinalForceN, float NormalLoadN, float SpeedMps);
     public readonly record struct AeroPoint(float SpeedMps, float DownforceFrontN, float DownforceRearN, float DragN);
     public sealed record Warmup(float Seconds, float[] TireTempC, float[] OptimalMinC, bool ReachedOptimal, bool Settled);
     public sealed record AxlePair<T>(List<T> Front, List<T> Rear);
-    public sealed record SkidpadRun(float SpeedMps, float PeakLateralMps2, float RampSeconds, AxlePair<LateralSample> Axles);
+    public sealed record SkidpadRun(float SpeedMps, float PeakLateralMps2, float RampSeconds, AxlePair<LateralSample> Axles, float PeakTireLateralMps2 = 0f);
 
     public static object Identify(in VehicleSpecs source)
     {
@@ -33,13 +33,21 @@ internal static class MltpIdentificationRuns
         specs.TarmacDryProfile = specs.TarmacDryProfile with { RoughnessLoadAmplitude = 0f };
         StraightResult straight = Straight(specs);
         List<SkidpadRun> skidpad = SkidSpeeds.Select(v => Skidpad(specs, v)).ToList();
+        // g-g-v mesuré dans les conditions de l'identification (pneus chauds) : ay = pic de la force latérale des pneus / masse
+        // (un skidpad par vitesse, ceux déjà faits réutilisés) ; ax+ et ax- = accélération mesurée par tranche dans les mêmes
+        // essais que la table de puissance.
+        float[] ggvAy = GgvSpeeds.Select(v => (skidpad.FirstOrDefault(s => s.SpeedMps == v) ?? Skidpad(specs, v)).PeakTireLateralMps2).ToArray();
         CalibrationScenarios.Envelope envelope = CalibrationScenarios.MeasureEnvelope(source);
         return new
         {
             schemaVersion = 1,
             warmup = straight.Warmup,
             aero = straight.Aero.Select(a => new { speedMps = a.SpeedMps, downforceFrontN = a.DownforceFrontN, downforceRearN = a.DownforceRearN, dragN = a.DragN }),
-            power = new { speedStepMps = Envelope2, maxDriveForceN = straight.DriveForceN, maxBrakeForceN = straight.BrakeForceN },
+            power = new
+            {
+                speedStepMps = Envelope2, maxDriveForceN = straight.DriveForceN, maxBrakeForceN = straight.BrakeForceN,
+                accelerationMps2 = straight.AccelerationMps2, decelerationMps2 = straight.DecelerationMps2,
+            },
             skidpad = skidpad.Select(s => new
             {
                 speedMps = s.SpeedMps, peakLateralMps2 = s.PeakLateralMps2, rampSeconds = s.RampSeconds,
@@ -54,12 +62,39 @@ internal static class MltpIdentificationRuns
             {
                 speedMps = v, ayMaxMps2 = envelope.LateralMps2(v), axMaxMps2 = envelope.Acceleration(v), axMinMps2 = -envelope.Deceleration(v),
             }),
+            ggvWarm = GgvSpeeds.Select((v, i) => new
+            {
+                speedMps = v, ayMaxMps2 = ggvAy[i], axMaxMps2 = Bin(Smooth(straight.AccelerationMps2), v), axMinMps2 = -Bin(Smooth(straight.DecelerationMps2), v),
+            }),
         };
     }
 
     private const float Envelope2 = 2f;
 
-    private sealed record StraightResult(Warmup Warmup, List<AeroPoint> Aero, float[] DriveForceN, float[] BrakeForceN,
+    /// <summary>Moyenne glissante centrée sur 5 tranches (10 m/s), tronquée aux bords : lisse les creux des changements de rapport,
+    /// comme l'outil Python lisse les enveloppes de force (<c>identify.smooth</c>).</summary>
+    private static float[] Smooth(float[] a)
+    {
+        float[] r = new float[a.Length];
+        for (int i = 0; i < a.Length; i++)
+        {
+            int lo = Math.Max(0, i - 2), hi = Math.Min(a.Length - 1, i + 2);
+            float sum = 0;
+            for (int j = lo; j <= hi; j++) sum += a[j];
+            r[i] = sum / (hi - lo + 1);
+        }
+        return r;
+    }
+
+    /// <summary>Table par tranche de 2 m/s (valeur <c>k</c> = vitesse 2k m/s, contrat) interpolée linéairement, comme l'enveloppe de l'outil Python.</summary>
+    private static float Bin(float[] table, float v)
+    {
+        float x = Math.Clamp(v / Envelope2, 0f, table.Length - 1.001f);
+        int i = (int)x;
+        return float.Lerp(table[i], table[i + 1], x - i);
+    }
+
+    private sealed record StraightResult(Warmup Warmup, List<AeroPoint> Aero, float[] DriveForceN, float[] BrakeForceN, float[] AccelerationMps2, float[] DecelerationMps2,
         AxlePair<LongitudinalSample> Traction, AxlePair<LongitudinalSample> Braking);
 
     /// <summary>Cercle de <see cref="WarmRadius"/> m à <see cref="WarmSpeed"/> m/s jusqu'à ce que les quatre pneus passent leur température
@@ -133,6 +168,7 @@ internal static class MltpIdentificationRuns
         const int bins = 50;
         float[] drive = new float[bins], brake = new float[bins];
         int[] driveCount = new int[bins], brakeCount = new int[bins];
+        float[] accel = new float[bins], decel = new float[bins];
         AxlePair<LongitudinalSample> traction = new([], []), braking = new([], []);
         float previous = 0, stable = 0, t = 0;
         int tick = 0;
@@ -145,8 +181,9 @@ internal static class MltpIdentificationRuns
             PhysicsTelemetry w = sim.ReadTelemetry();
             int bin = Math.Min(bins - 1, (int)(v / Envelope2));
             drive[bin] += ForceX(in w);
+            accel[bin] += (v - previous) / Dt;
             driveCount[bin]++;
-            if (tick++ % LongitudinalSampleEveryTicks == 0 && v > 1f) Add(traction, in w);
+            if (tick++ % LongitudinalSampleEveryTicks == 0 && v > 1f) Add(traction, in w, v);
             stable = (v - previous) / Dt < .05f && v > 20f ? stable + Dt : 0;
             previous = v;
         }
@@ -164,8 +201,9 @@ internal static class MltpIdentificationRuns
             PhysicsTelemetry w = sim.ReadTelemetry();
             int bin = Math.Min(bins - 1, (int)(v / Envelope2));
             brake[bin] += -ForceX(in w);
+            decel[bin] += (previous - v) / Dt;
             brakeCount[bin]++;
-            if (tick++ % LongitudinalSampleEveryTicks == 0) Add(braking, in w);
+            if (tick++ % LongitudinalSampleEveryTicks == 0) Add(braking, in w, v);
             previous = v;
         }
 
@@ -186,7 +224,7 @@ internal static class MltpIdentificationRuns
             }
             aero.Add(new AeroPoint(speed, front / Hz, rear / Hz, drag / Hz));
         }
-        return new StraightResult(warm, aero, Mean(drive, driveCount), Mean(brake, brakeCount), traction, braking);
+        return new StraightResult(warm, aero, Mean(drive, driveCount), Mean(brake, brakeCount), Mean(accel, driveCount), Mean(decel, brakeCount), traction, braking);
 
         static float[] Mean(float[] sum, int[] count)
         {
@@ -200,12 +238,12 @@ internal static class MltpIdentificationRuns
     private static float ForceX(in PhysicsTelemetry w) =>
         w.FrontLeft.LongitudinalForceNewtons + w.FrontRight.LongitudinalForceNewtons + w.RearLeft.LongitudinalForceNewtons + w.RearRight.LongitudinalForceNewtons;
 
-    private static void Add(AxlePair<LongitudinalSample> axles, in PhysicsTelemetry w)
+    private static void Add(AxlePair<LongitudinalSample> axles, in PhysicsTelemetry w, float speed)
     {
         axles.Front.Add(new((w.FrontLeft.LongitudinalSlipRatio + w.FrontRight.LongitudinalSlipRatio) * .5f,
-            w.FrontLeft.LongitudinalForceNewtons + w.FrontRight.LongitudinalForceNewtons, w.FrontLeft.NormalLoadNewtons + w.FrontRight.NormalLoadNewtons));
+            w.FrontLeft.LongitudinalForceNewtons + w.FrontRight.LongitudinalForceNewtons, w.FrontLeft.NormalLoadNewtons + w.FrontRight.NormalLoadNewtons, speed));
         axles.Rear.Add(new((w.RearLeft.LongitudinalSlipRatio + w.RearRight.LongitudinalSlipRatio) * .5f,
-            w.RearLeft.LongitudinalForceNewtons + w.RearRight.LongitudinalForceNewtons, w.RearLeft.NormalLoadNewtons + w.RearRight.NormalLoadNewtons));
+            w.RearLeft.LongitudinalForceNewtons + w.RearRight.LongitudinalForceNewtons, w.RearLeft.NormalLoadNewtons + w.RearRight.NormalLoadNewtons, speed));
     }
 
     /// <summary>Un skidpad à vitesse régulée : volant tourné à 0,5 °/s depuis zéro, jusqu'à ce que l'accélération latérale lissée retombe de
@@ -220,7 +258,7 @@ internal static class MltpIdentificationRuns
             if (i > 2 * Hz && MathF.Abs(sim.ReadSnapshot().LinearVelocityMps.Length() - speed) < .3f && i > 8 * Hz) break;
         }
         AxlePair<LateralSample> axles = new([], []);
-        float steer = 0, throttle = .5f, peak = 0, smooth = 0;
+        float steer = 0, throttle = .5f, peak = 0, smooth = 0, peakTire = 0, smoothTire = 0;
         int tick = 0;
         for (; tick < 900 * Hz; tick++)
         {
@@ -235,6 +273,9 @@ internal static class MltpIdentificationRuns
             float ay = MathF.Abs(s.LinearVelocityMps.Length() * s.AngularVelocityRadPerSec.Z);
             smooth += (ay - smooth) * (Dt / .5f);
             peak = MathF.Max(peak, smooth);
+            float tireAy = MathF.Abs(w.FrontLeft.LateralForceNewtons + w.FrontRight.LateralForceNewtons + w.RearLeft.LateralForceNewtons + w.RearRight.LateralForceNewtons) / specs.MassKg;
+            smoothTire += (tireAy - smoothTire) * (Dt / .5f);
+            peakTire = MathF.Max(peakTire, smoothTire);
             float frontSlip = MathF.Abs(w.FrontLeft.SlipAngleRadians + w.FrontRight.SlipAngleRadians) * .5f;
             float rearSlip = MathF.Abs(w.RearLeft.SlipAngleRadians + w.RearRight.SlipAngleRadians) * .5f;
             if (tick % SampleEveryTicks == 0)
@@ -245,6 +286,6 @@ internal static class MltpIdentificationRuns
             bool past = tick > 10 * Hz && smooth < peak * .93f;
             if (past || frontSlip > 14f * MathF.PI / 180f || rearSlip > 14f * MathF.PI / 180f || v < speed * .7f) break;
         }
-        return new SkidpadRun(speed, peak, tick * Dt, axles);
+        return new SkidpadRun(speed, peak, tick * Dt, axles, peakTire);
     }
 }
