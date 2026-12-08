@@ -26,6 +26,7 @@ Pour les sous-agents du skill `/import-circuit`.
 | V1 C10 | décor visible sous le contact, par matériau, à ±12 m | 2 % sans décor | `visualKeepPhysical` (R30, R31) |
 | V1 C11 | matériaux transparents classés (avertissement) | liste lue | `materials` avec `alphaMode` `Opaque` (R32) |
 | V1 C12–C14 | fichiers de livraison, `.import`, listes du dépôt | tout présent | import complet, R66 |
+| V1 C15 | `site.json` (`python -I tools/content/check_site.py`) | code de retour 0 ; `fitResidualM` ≤ 15 m | `site_orientation.py --stage <id> --write` (cache OSM) ; sans `site.json`, le rendu reste « Actuel » |
 | V2 | chargeur du jeu, chrono et rejeu | PASS | package |
 | V3 | tour d'IA des trois voitures | tous terminés, 20 % du meilleur | situer l'arrêt (R20) |
 | V4 | import Godot | aucune erreur sur le circuit | ressource |
