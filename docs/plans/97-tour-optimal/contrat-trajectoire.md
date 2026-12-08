@@ -6,6 +6,8 @@ Lu par les prompts 05, 06, 07, 08, 09, 10. Un prompt peut ajouter, pas renommer.
 
 `{ "schemaVersion":1, "stageId", "vehicleId", "theoreticalLapSeconds", "solverStatus", "nodes":[ { "s", "n", "v", "beta", "r", "xi", "delta", "fd", "fb", "ax", "ay" } ] }`, un nœud par nœud de `track.json` ; unités SI, signes du [contrat-modele.md](contrat-modele.md).
 
+Précisions (prompt 05) : `vehicleId` = nom du dossier de travail ; `fd` et `fb` en N (`fb` ≤ 0) ; `ax = (fd + fb − traînée)/m` et `ay = Fy des pneus (repère véhicule)/m`, en m/s² ; `solverStatus` = statut IPOPT ; `theoreticalLapSeconds` = quadrature de Gauss de `dt/ds`. Le fichier ne contient ni durée ni journal (identique au bit près d'une résolution à l'autre).
+
 ## Résultat raffiné : `content/stages/<stage>/ai/<vehicule>.optimal.json`
 
 Écrit par `--ai-optimal-refine`, lu par `OptimalTrajectoryFile` (`src/RacingGame.AI/OptimalTrajectoryFile.cs`) :
