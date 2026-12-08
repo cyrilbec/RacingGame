@@ -1,6 +1,7 @@
 using System.Numerics;
 using RacingGame.AI;
 using RacingGame.Controls;
+using RacingGame.Frontend.Settings;
 using RacingGame.Host;
 using RacingGame.Physics.Contracts;
 using RacingGame.Physics.Presentation;
@@ -103,6 +104,8 @@ internal static partial class FrontiereClientScenarios
 
     private static Played RunRain(string clientRoot, string userData)
     {
+        // Heure choisie (mode date, site d'Imola) : seule session qui écrit FrameView.Sky en mode 1.
+        new TimeSettingsFile { Mode = 1, LocalMinutes = 1230 }.Save(userData);   // 20 h 30 : soleil bas, décalage d'exposition non nul
         SteppedHost pace = new();
         DriverInputs[] commands = new DriverInputs[60_000];
         for (int i = 0; i < commands.Length; i++)

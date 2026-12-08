@@ -77,6 +77,10 @@ private:
 	FLinearColor DryBackground = FLinearColor::White;
 	FLinearColor DryFogColor = FLinearColor::Black;
 	float DryFogSkyAffect = 1.f;
+	FLinearColor DryDirectionalInscattering = FLinearColor::Black;
+	/** Heure choisie (view.sky) : mode date actif à l'image précédente, dernière direction vers le soleil (recapture du SkyLight au-delà de 0,5°). */
+	bool bSkyWasActive = false;
+	FVector LastSunDirection = FVector::UpVector;
 	FRacingWeatherState Weather;
 	float Rain = 0.f;
 	rg_weather_fx_view RainFx = {};
