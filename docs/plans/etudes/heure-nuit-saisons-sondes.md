@@ -41,3 +41,19 @@ Décomposition de la nuit (réglages de rangs 42 à 44 coupés un par un, un lan
 
 - Constats : (1) le coût de nuit hors lumières (lune, étoiles, exposition, phares du joueur) est d'environ +1,6 ms à Road Atlanta dans les deux moteurs, soit déjà plus que le budget de 1,0 ms ; aucune constante du contrat ne l'agit. (2) Une lumière d'adversaire coûte 0,35 à 0,55 ms ; c'est elle qui domine la nuit (Road Atlanta : environ 1,8 à 2,1 ms pour 5 adversaires ; Long Beach Godot : 4,7 ms pour 8). (3) Les sources de circuit coûtent peu (0 à 1 ms, dans le bruit de mesure ; Long Beach, 48 sources, 0,2 ms côté Godot). (4) À Long Beach de nuit sans lumières, le coût passe sous le jour (Godot −3,4 ms) : la nuit y compense les lumières. (5) MegaLights n'apporte rien de la nuit : Road Atlanta +0,9 ms de plus, Long Beach sans écart de nuit (49,6 contre 50,1) ; il abaisse beaucoup le jour de Long Beach (51,6 à 37,1, cause non étudiée), ce qui rend l'écart nuit − jour faux de +12,5 ms. Laissé désactivé.
 - Cadence : banc headless `--bench` (10 contrôles) : tous réussis, aucun `AVERT`.
+
+## Mesures du plan 90 (prompt 07) : NON FAITES (décision de l'utilisateur : aucun test ni mesure)
+
+Protocole prêt, résultats à obtenir plus tard. Road Atlanta, 19 h 30 à 21 h 30 le 24 décembre 2026, préréglage Haut, 3440×1440, banc seul sur la machine.
+
+- Godot : `tools/godot/measure_sky_step_cost.gd` (une mesure par lancement, dossier utilisateur isolé contenant `/sky-gpu-test/`) : `--rate 1|60 --realtime 0|1 [--seconds 120]` ; sortie `artifacts/ciel-pas/gpu.txt` (`gpu_ms_moy`, `gpu_ms_pire`). Quatre lancements : ×1 coupé (référence), ×60 coupé, ×60 F+21 actif, ×1 F+21 actif.
+- Unreal : `gpu_ms` de `RacingCapture.cpp`, mêmes quatre cas (pas de code ajouté).
+- Cadences : banc headless `--bench` (physique, FFB), aucun `AVERT` attendu.
+- Seuils : surcoût moyen ≤ +0,5 ms par rapport à ×1 à la même heure ; pire image ≤ +4 ms au pas ; sinon pas de 0,1° ou 4 s dans `SkyStepper` et le contrat, une remesure, `RG_ONLY=ciel : horloge de séance`.
+
+| Moteur | Vitesse | F+21 | gpu_ms moyen | gpu_ms pire image | Verdict |
+|---|---|---|---|---|---|
+| Godot | ×1 | coupé | non mesuré | non mesuré | |
+| Godot | ×60 | coupé | non mesuré | non mesuré | |
+| Godot | ×60 | actif | non mesuré | non mesuré | |
+| Unreal | ×60 | actif / coupé | non mesuré | non mesuré | |
