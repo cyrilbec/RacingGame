@@ -185,6 +185,18 @@ if (options is { AiLapVehicle: { } aiLapVehicle, RecordPath: { } recordPath, Sta
         : ReplayScenarios.RecordAiLap(aiLapVehicle, LoadSpecs(vehicleJson), vehicleJson, aiLapStage, importedStage, stageJson, recordPath);
 }
 
+if (options is { AiDiagnose: true, DiagnoseVehicle: { } diagnoseVehicle, StageId: { } diagnoseStage })
+{
+    if (ToolStage() is not { } diagnosisStage) return 2;
+    string diagnoseJson = VehicleManifest(diagnoseVehicle);
+    if (!File.Exists(diagnoseJson))
+    {
+        Console.Error.WriteLine($"Véhicule introuvable : {diagnoseJson}.");
+        return 2;
+    }
+    return OptimalLapDiagnosis.Run(diagnoseVehicle, LoadSpecs(diagnoseJson), diagnoseStage, diagnosisStage);
+}
+
 if (damageReport)
 {
     if (ToolStage() is not { } damageStage) return 2;
