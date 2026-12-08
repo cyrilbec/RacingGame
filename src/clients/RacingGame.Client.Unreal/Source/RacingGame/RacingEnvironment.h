@@ -6,6 +6,7 @@
 #include "RacingEnvironment.generated.h"
 
 class UDirectionalLightComponent;
+class UStaticMeshComponent;
 class USkyAtmosphereComponent;
 class USkyLightComponent;
 class UExponentialHeightFogComponent;
@@ -14,6 +15,8 @@ class UVolumetricCloudComponent;
 class UMaterialInstanceDynamic;
 class UMaterialParameterCollection;
 class UTexture2D;
+
+struct FRacingSkyState;
 
 /** Etat de meteo lisse, calcule sans rendu (contrat-environnement.md). */
 struct FRacingWeatherState
@@ -38,6 +41,8 @@ public:
 
 	UPROPERTY() TObjectPtr<UDirectionalLightComponent> Sun;
 	UPROPERTY() TObjectPtr<USkyAtmosphereComponent> Atmosphere;
+	/** Lune (plan 89) : seconde lumière directionnelle d'atmosphère (indice 1), éteinte en mode 0 et sous l'horizon. */
+	UPROPERTY() TObjectPtr<UDirectionalLightComponent> Moon;
 	UPROPERTY() TObjectPtr<USkyLightComponent> SkyLight;
 	UPROPERTY() TObjectPtr<UExponentialHeightFogComponent> Fog;
 	UPROPERTY() TObjectPtr<UPostProcessComponent> Post;
@@ -55,6 +60,10 @@ protected:
 	virtual void Tick(float DeltaSeconds) override;
 
 private:
+	/** Lune, dome d'étoiles (plan 89) ; sans effet en mode 0. */
+	void TickNight(const FRacingSkyState& Sky);
+	/** Rayon du dôme (cm) : 50 km, au-delà du relief proche. */
+	static constexpr float NightDomeRadiusCm = 5000000.f;
 	/** Ecrit WakeP0-7, WakeD0-7, WakeCount et WindWake de MPC_RgWind (contrat-souffle.md). */
 	void WriteWake(class UMaterialParameterCollectionInstance& Instance) const;
 	float OverrideCover = NAN;
@@ -63,6 +72,9 @@ private:
 	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> CloudMaterial;
 	UPROPERTY() TObjectPtr<UTexture2D> CoverageTexture;
 	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> HazeMaterial;
+	/** Dôme d'étoiles et disque lunaire (M_RgNightSky, rg_night_sky.py), centré sur la caméra ; caché en mode 0 et de jour. */
+	UPROPERTY() TObjectPtr<UStaticMeshComponent> NightDome;
+	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> NightMaterial;
 	/** MPC_RgWeather : scalaire OffRoadWetness, écrit à chaque image (contrat-sols.md, « Humidité globale »). */
 	UPROPERTY() TObjectPtr<UMaterialParameterCollection> WeatherCollection;
 	/** MPC_RgWind (contrat-shader.md) : direction (x, y), U, Um, défilement (cm), interrupteurs ; écrite à chaque image. */
