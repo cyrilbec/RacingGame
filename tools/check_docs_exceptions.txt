@@ -35,6 +35,8 @@ symbole Marker3D
 symbole SAVE
 # Fichier généré par tools/unreal/import_content.py sous Content/Imported (ignoré), absent d'un dépôt frais.
 chemin nodes.json
+# Fichier de réglages utilisateur écrit par l'hôte dans son dossier de réglages, absent du dépôt.
+chemin audio.json
 # Expression de matériau Unreal Engine (MaterialExpressionSubstrateWeight), externe au dépôt.
 symbole SubstrateWeight
 # Expression de matériau Unreal Engine (MaterialExpressionSkyLightEnvMapSample), externe au dépôt.
