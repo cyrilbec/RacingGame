@@ -35,7 +35,7 @@ Objectif : végétation, herbe, brume, limpidité, air chaud, météo et tempér
 - [Prompt 13 — Scénarios physiques de la température saisonnière](prompt-13.md) — Fait (sans tests, décision utilisateur) — dépend de 01 — vague 1, parallélisable (seul de la vague à compiler)
 - [Prompt 04 — Scénarios saisons et climat](prompt-04.md) — Fait (sans tests ; contrat-climat : cas « 13,33 » à corriger, scénario suit la formule) — dépend de 02, 03, 13
 - [Prompt 05 — Modèles de saison et de climat](prompt-05.md) — Fait (sans tests ; cas du 31 décembre corrigé à 16/31 selon la définition) — dépend de 04
-- [Prompt 06 — Vue, options et proposition météo](prompt-06.md) — À faire — dépend de 05
+- [Prompt 06 — Vue, options et proposition météo](prompt-06.md) — Fait (sans tests, `--check` non lancé, en-tête à régénérer) — dépend de 05
 - [Prompt 14 — Température saisonnière dans la physique](prompt-14.md) — À faire — dépend de 06, 13
 - [Prompt 10 — Brume, limpidité et air chaud](prompt-10.md) — À faire — dépend de 14
 - [Prompt 08 — Godot : végétation et herbe selon la saison](prompt-08.md) — À faire — dépend de 06, 07 — essai en jeu
