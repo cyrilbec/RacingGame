@@ -23,7 +23,7 @@ Sous-worktree absent : le créer, `git worktree add <chemin> -b <branche> featur
 | `Session/WildlifeTraffic.cs`, `Session/PhysicsSession*.cs`, `Physics.Headless/WildlifeTrafficScenarios.cs` et ses lignes `Run` | 04 |
 | `tools/content/wildlife/*.py`, `recipes/`, `content/stages/sebring/wildlife.json` | 05 |
 | `tools/content/wildlife/blender/`, `content/wildlife/<espèce>/` | 06 |
-| `Client.Godot/Wildlife/`, `RacingGameRoot.cs`, `Track/StageVisualLoader.cs`, `tools/godot/verify_wildlife.gd` | 07 |
+| `Client.Godot/Birds/`, `RacingGameRoot.cs`, `Track/StageVisualLoader.cs`, `tools/godot/verify_wildlife.gd` | 07 |
 | `Client.Unreal/`, `tools/unreal/` | 08 |
 | `Host/Options/OptionCatalog.Wildlife.cs`, `Host/Options/OptionCatalog.cs`, `Host/HostSettings*.cs`, `Host/Session/SessionRequest.cs`, `Host.Contract.Launcher/HostSettingsViews.cs` | 09 |
 

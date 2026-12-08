@@ -1,0 +1,22 @@
+{
+  "seed": 6401,
+  "distanceM": [8, 30],
+  "nearM": 20,
+  "nearFraction": 0.8,
+  "maxSlopeDeg": 20,
+  "groundMaterials": ["grass"],
+  "obstacleMarginM": 0.5,
+  "minSpacingM": 0.3,
+  "alternateM": [40, 120],
+  "ground": [
+    {"species": "white_ibis", "groups": 6, "min": 10, "max": 18, "spreadM": 3},
+    {"species": "cattle_egret", "groups": 5, "min": 10, "max": 16, "spreadM": 3}
+  ],
+  "perch": [
+    {"species": "grackle", "groups": 6, "min": 12, "max": 22, "treeMaxDistM": 40, "minTreeHeightM": 8, "crownRadiusM": 1.2,
+     "treeSpecies": ["laurel_oak", "slash_pine", "live_oak", "slender_oak"]}
+  ],
+  "soar": [
+    {"species": "turkey_vulture", "entries": 2, "count": 2, "radiusMeters": 150, "offsetM": [10, 24]}
+  ]
+}

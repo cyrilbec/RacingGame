@@ -52,6 +52,20 @@ def lire_traces(partie, col):
     return copies
 
 
+def lire_oiseaux(partie, col):
+    """Oiseaux publies a l'image (plan 64)."""
+    b, S = partie.b, partie.b.struct
+    pt = ctypes.POINTER(S["rg_bird"])
+    disponible = b.appel("rg_host_birds", partie.h, ctypes.cast(None, pt), 0)
+    if disponible <= 0:
+        return
+    n = min(disponible, b.const["RG_BIRD_CAPACITY"])
+    tampon = (S["rg_bird"] * n)()
+    copies = b.appel("rg_host_birds", partie.h, ctypes.cast(tampon, pt), n)
+    for i in range(copies):
+        col.observer("birds", tampon[i])
+
+
 def lire_particules(partie, col):
     """Particules publiees a l'image et apparences des genres (plan 81)."""
     b, S = partie.b, partie.b.struct
@@ -151,5 +165,6 @@ def apres_tick(partie, col, image, copier_textures):
     lire_evenements(partie, col)
     lire_traces(partie, col)
     lire_particules(partie, col)
+    lire_oiseaux(partie, col)
     lire_eau_vitre(partie, col)
     lire_route(partie, col, copier_textures)

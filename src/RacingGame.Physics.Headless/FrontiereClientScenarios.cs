@@ -243,7 +243,7 @@ internal static partial class FrontiereClientScenarios
             if (!seen.Add(leaf.Path)) continue;
             bool read = reader.ReadsViewField(leaf.Path);
             if (!read && !notRead.ContainsKey(leaf.Path) && !elsewhere.ContainsKey(leaf.Path)) unread.Add(leaf.Path);
-            if (read && notRead.ContainsKey(leaf.Path)) stale.Add(leaf.Path);
+            if (read && notRead.TryGetValue(leaf.Path, out _)) stale.Add(leaf.Path);
         }
         foreach (string key in notRead.Keys)
             if (!seen.Contains(key)) stale.Add(key + " (champ inconnu)");

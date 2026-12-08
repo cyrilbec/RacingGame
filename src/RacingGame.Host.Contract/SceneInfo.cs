@@ -42,6 +42,13 @@ public readonly record struct MultilayerMaterialInfo(string Material, string Ent
 /// <summary>Matériau de route de <c>road_materials.json</c> : espèce <c>road</c> ou <c>kerb</c>.</summary>
 public readonly record struct RoadMaterialInfo(string Material, string Kind);
 
+/// <summary>Espèce d'oiseau d'une spéciale : <c>Model</c> relatif au dossier de contenu, paramètres de forme du modèle (mètres, degrés).</summary>
+public readonly record struct BirdSpeciesInfo(string Id, string Model, float ShoulderHalfWidthMeters, float ShoulderHeightMeters, float HalfSpanMeters,
+    float NeckForwardMeters, float NeckHeightMeters, float HeadPitchDownDeg);
+
+/// <summary>Oiseaux de la spéciale ; l'indice dans <c>Species</c> est <see cref="BirdInstanceView.Species"/>. Liste vide : le client ne charge rien.</summary>
+public sealed record BirdSceneInfo(IReadOnlyList<BirdSpeciesInfo> Species);
+
 /// <summary>Description statique de la spéciale, remplie une fois à la composition.</summary>
 /// <summary>Autres clés de <c>species.json</c> d'une essence : carte de normales du feuillage, normales fixes des cartes, gain d'alpha par mipmap.</summary>
 public readonly record struct SpeciesLookInfo(string? Normal, bool FixedCardNormals, float? AlphaMipScale);
@@ -66,6 +73,8 @@ public sealed record StageSceneInfo
     public required GrassInfo Grass { get; init; }
     public required IReadOnlyList<PlantInfo> Plants { get; init; }
     public required IReadOnlyList<TracksideInfo> Trackside { get; init; }
+    /// <summary>Espèces d'oiseaux à charger (plan 64).</summary>
+    public BirdSceneInfo Birds { get; init; } = new([]);
     public required IReadOnlyList<RibbonInfo> Ribbons { get; init; }
     /// <summary>Noms des matériaux de carte remplacés par les arbres 3D (clé <c>replacesMaterials</c> de <c>vegetation.json</c>).</summary>
     public required IReadOnlyList<string> ReplacedMaterials { get; init; }

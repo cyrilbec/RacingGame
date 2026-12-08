@@ -390,7 +390,12 @@ internal static partial class FrontiereClientScenarios
     {
         SteppedHost pace = new();
         HashSet<int> held = [];
-        HostOptions options = Options(clientRoot, userData, pace, null) with { IsKeyDown = held.Contains };
+        HostOptions options = Options(clientRoot, userData, pace, null) with
+        {
+            IsKeyDown = held.Contains,
+            // Circuit à oiseaux (plan 64) : seule session où l'hôte écrit BirdCount.
+            StageId = "sebring",
+        };
         return Drive(ProbeScript.Camera, options, pace, 120, host =>
         {
             ControlProfile draft = host.Controls.ActiveProfile.Clone();

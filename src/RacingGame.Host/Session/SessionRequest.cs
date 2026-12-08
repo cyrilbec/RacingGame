@@ -18,6 +18,8 @@ public sealed record SessionRequest
     public float RubberLevel { get; init; }
     public IReadOnlyList<string> Opponents { get; init; } = [];
     public required HostConditions Conditions { get; init; }
+    /// <summary>Densité des oiseaux (plan 64) ; absente d'une requête ancienne = « Normal ».</summary>
+    public HostBirdDensity Birds { get; init; } = HostBirdDensity.Normal;
 
     public const string Argument = "--session";
 
@@ -66,6 +68,7 @@ public sealed record SessionRequest
         RubberLevel = RubberLevel,
         Opponents = Opponents,
         Conditions = Conditions,
+        Birds = Birds,
     };
 
     /// <summary>Cherche <c>--session &lt;chemin&gt;</c> dans les arguments utilisateur.</summary>

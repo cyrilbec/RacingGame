@@ -13,6 +13,7 @@ RACINES = {
     "vehicle_visual": "rg_vehicle_visual_info",
     "road_overlay": "rg_road_overlay_info",
     "skid_points": "rg_skid_point",
+    "birds": "rg_bird",
     "windscreen_water": "rg_windscreen_water",
     "event": "rg_host_event",
     "ffb_sample": "rg_ffb_sample",

@@ -21,6 +21,7 @@ import rg_scatter_import as scatter  # noqa: E402
 import rg_scene  # noqa: E402
 import rg_trackside_import as trackside  # noqa: E402
 import rg_vegetation_import as vegetation  # noqa: E402
+import rg_wildlife as wildlife  # noqa: E402
 
 CONTENT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "content"))
 
@@ -142,10 +143,11 @@ def import_keychain(vehicle):
     return destination
 
 
-def build_map(stage, objects, trees, herbe, look, side=None, hidden=frozenset(), scattered=None):
+def build_map(stage, objects, trees, herbe, look, side=None, hidden=frozenset(), scattered=None, birds=()):
     """look : vocabulaire de la description (rg_look_import.StageLook) : détail complet, ombres, lumières, vent, jets d'eau ;
     trees : (description de la spéciale, modèles importés) d'une spéciale à arbres 3D, sinon None ; herbe : résultat de grass.prepare ;
-    side : (description, modèles du bord de piste) ou None ; hidden : noms d'assets des nœuds du rôle hiddenNodes de la description (maillages en double), sans acteur."""
+    side : (description, modèles du bord de piste) ou None ; hidden : noms d'assets des nœuds du rôle hiddenNodes de la description (maillages en double), sans acteur ;
+    birds : espèces importées (rg_wildlife.import_species), aucun acteur si vide."""
     name = "".join(p.capitalize() for p in stage.split("_")[:1])
     path = f"/Game/Maps/{name}"
     unreal.EditorAssetLibrary.make_directory("/Game/Maps")
@@ -204,11 +206,12 @@ def build_map(stage, objects, trees, herbe, look, side=None, hidden=frozenset(),
         scene_side, models_side = side
         edge = {"trackside": trackside.place(actors, scene_side["trackside"], models_side, to_unreal) if scene_side["trackside"] else None,
                 "ribbons": trackside.place_ribbons(actors, scene_side["ribbons"], to_unreal) if scene_side["ribbons"] else None}
+    flock = wildlife.place(actors, birds)
     scatter_report = scatter.place(actors, *scattered) if scattered else None
     level_system.save_current_level()
     log(f"carte {path} : {len(meshes)} maillages, {placed} acteurs placés")
     log(f"RG_IMPORT rendu {stage} : maillages={len(meshes)} nanite={counts['nanite']} sans_nanite={counts['nonNanite']}")
-    return {"meshes": len(meshes), "nanite": counts["nanite"], "nonNanite": counts["nonNanite"], "vegetation": report, "grass": blades, "trackside": edge, "scatter": scatter_report}
+    return {"meshes": len(meshes), "nanite": counts["nanite"], "nonNanite": counts["nonNanite"], "vegetation": report, "grass": blades, "trackside": edge, "scatter": scatter_report, "wildlife": flock}
 
 
 def configure_stage_mesh(mesh):
@@ -787,8 +790,9 @@ def main():
                                   mesh_asset_folder(f"/Game/Imported/Stages/{args.stage}"), scene)
     models_side = trackside.import_models(args.stage, scene["trackside"], rg_scene.trackside_models(scene), CONTENT, object_pipelines(),
                                           import_with_pipeline) if scene["trackside"] else {}
+    birds = wildlife.import_species(args.stage, rg_scene.bird_species(scene), CONTENT, object_pipelines(), import_with_pipeline)
     render = build_map(args.stage, objects, trees, herbe, look, (scene, models_side) if scene["trackside"] or scene["ribbons"] else None,
-                       {ground.nom_asset(n) for n in scene["roles"]["hiddenNodes"]}, scattered)
+                       {ground.nom_asset(n) for n in scene["roles"]["hiddenNodes"]}, scattered, birds)
     render["scan"] = scan
     applied = look.report()
     stage_check = check_stage(args.stage, glb)

@@ -4,7 +4,7 @@ using System.Runtime.InteropServices;
 namespace RacingGame.Host;
 
 /// <summary>Données variables d'une image, possédées par GameHost, valables jusqu'au Tick suivant. Tableaux préalloués.</summary>
-public sealed class HostBuffers(int skidCapacity, int rubberTextureBytes, int waterTextureBytes, int particleCapacity = HostBufferLimits.ParticleSpawnCapacity) : IHostBuffers
+public sealed class HostBuffers(int skidCapacity, int rubberTextureBytes, int waterTextureBytes, int particleCapacity = HostBufferLimits.ParticleSpawnCapacity, int birdCapacity = 0) : IHostBuffers
 {
     private readonly SkidPointView[] _skid = new SkidPointView[skidCapacity];
     private readonly byte[] _rubber = new byte[rubberTextureBytes];
@@ -30,6 +30,13 @@ public sealed class HostBuffers(int skidCapacity, int rubberTextureBytes, int wa
     internal void CommitFfb(int count) => _ffbCount = Math.Clamp(count, 0, _ffb.Length);
 
     public ReadOnlySpan<SkidPointView> SkidPoints => _skid.AsSpan(0, _skidCount);
+
+    private readonly BirdInstanceView[] _birds = birdCapacity > 0 ? new BirdInstanceView[birdCapacity] : [];
+    private int _birdCount;
+    /// <summary>Oiseaux de la dernière image (plan 64) ; capacité 0 quand les oiseaux sont désactivés.</summary>
+    public ReadOnlySpan<BirdInstanceView> Birds => _birds.AsSpan(0, _birdCount);
+    internal Span<BirdInstanceView> BirdWriteArea => _birds;
+    internal void CommitBirds(int count) => _birdCount = Math.Clamp(count, 0, _birds.Length);
 
     private readonly ParticleSpawnView[] _particles = new ParticleSpawnView[particleCapacity];
     private int _particleCount;

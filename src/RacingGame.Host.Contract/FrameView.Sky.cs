@@ -3,7 +3,7 @@ using System.Runtime.InteropServices;
 
 namespace RacingGame.Host;
 
-/// <summary>Soleil et ciel de la vue commune (version 17) : mode 0 = rendu d'aujourd'hui, mode 1 = date et heure du circuit.</summary>
+/// <summary>Soleil et ciel de la vue commune (version 18) : mode 0 = rendu d'aujourd'hui, mode 1 = date et heure du circuit.</summary>
 [StructLayout(LayoutKind.Sequential, Pack = 4)]
 public struct SkyView
 {

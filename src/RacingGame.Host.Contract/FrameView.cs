@@ -165,7 +165,7 @@ public struct SprayPuffViews
 public struct FrameView
 {
     /// <summary>Version de la disposition ; le champ <c>Version</c> interdit ce nom à la constante en C#.</summary>
-    public const uint CurrentVersion = 17;
+    public const uint CurrentVersion = 18;
 
     /// <summary>= CurrentVersion, écrit à chaque remplissage.</summary>
     public uint Version;
@@ -246,6 +246,8 @@ public struct FrameView
     public WakeView Wake;
     /// <summary>Panneau de télémétrie FFB affiché : 1 après la touche <c>ControlActionKind.Telemetry</c>, tenu par l'hôte (version 16).</summary>
     public byte TelemetryPanelVisible;
-    /// <summary>Soleil et ciel : mode Actuel ou date et heure du circuit (version 17).</summary>
+    /// <summary>Nombre d'oiseaux de <see cref="IHostBuffers.Birds"/> ; 0 sans oiseaux (version 18).</summary>
+    public uint BirdCount;
+    /// <summary>Soleil et ciel : mode Actuel ou date et heure du circuit (version 18).</summary>
     public SkyView Sky;
 }

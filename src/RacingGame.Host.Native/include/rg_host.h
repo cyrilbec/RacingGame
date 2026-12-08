@@ -12,7 +12,7 @@
 
 #include "rg_frame_view.h"
 
-#define RG_API_VERSION 22
+#define RG_API_VERSION 23
 
 #define RG_EVENT_ACTION            0
 #define RG_EVENT_NOTICE            1
@@ -172,6 +172,14 @@ _Static_assert(sizeof(rg_session_info) == 216, "rg_session_info");
 #define RG_CLOUD_FOG_COLOR_G             0.53
 #define RG_CLOUD_FOG_COLOR_B             0.57
 #define RG_CLOUD_SKY_AFFECT              0.9   /* meteo : part du ciel dans le brouillard sous nuages (poids cloud_weight) */
+#define RG_BIRD_WING_FLAP_DEG            60.0  /* oiseaux : battement de l'aile (deg) */
+#define RG_BIRD_WING_TIP_FLAP_DEG        25.0  /* oiseaux : battement du bout d'aile (deg) */
+#define RG_BIRD_WING_TIP_LAG_RAD         0.9   /* oiseaux : retard du bout d'aile (rad) */
+#define RG_BIRD_NECK_BLEND_METERS        0.03  /* oiseaux : raccord du cou (m) */
+#define RG_BIRD_NECK_MARGIN_METERS       0.02  /* oiseaux : marge sous le cou (m) */
+#define RG_BIRD_SHADOW_MESH              0     /* oiseaux : maillage qui projette une ombre */
+#define RG_BIRD_SHADOW_LOD               0     /* oiseaux : niveau de detail qui projette une ombre */
+#define RG_BIRD_CAPACITY                 256   /* oiseaux : instances au plus par image */
 
 #define RG_ROAD_TEXTURE_RUBBER 0  /* RGB8 : gomme R, billes G, debris B ; stations repliees par blocs de 16 384 au plus */
 #define RG_ROAD_TEXTURE_WATER  1   /* R8 : octet v, profondeur h = 0,005 * (v / 255)^2 m */
@@ -549,6 +557,8 @@ RG_API int32_t rg_host_copy_road_texture(rg_host* h, int32_t kind, uint8_t* dst,
 /* Echantillons de telemetrie FFB du dernier rg_host_tick (HUD de telemetrie actif, API 16 ; champs etendus API 17). *count = nombre copie = min(capacity, disponible). */
 RG_API int32_t rg_host_copy_ffb_telemetry(rg_host* h, rg_ffb_sample* out, int32_t capacity, int32_t* count);
 RG_API int32_t rg_host_skid_points(rg_host* h, rg_skid_point* dst, int32_t capacity);
+/* API 23 : oiseaux de l'image (rg_bird, rg_frame_view.h). dst NULL et capacity 0 : nombre disponible ; sinon min(capacity, disponible) copies. */
+RG_API int32_t rg_host_birds(rg_host* h, rg_bird* dst, int32_t capacity);
 /* Visuel d'un vehicule : 0 = joueur, 1..opponent_count = adversaires (ordre de rg_session_info.opponents).
    Meme pointeur a chaque appel, valable jusqu'a rg_host_destroy. Hors bornes : RG_E_ARGUMENT. */
 RG_API int32_t rg_host_vehicle_visual(rg_host* h, int32_t vehicle, const rg_vehicle_visual_info** out);

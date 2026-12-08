@@ -516,6 +516,67 @@
    "manque": null
   },
   {
+   "id": "oiseaux.nombre",
+   "famille": "ambiance",
+   "fonction": "savoir combien d'oiseaux dessiner",
+   "source": "frame",
+   "lectures": [
+    "bird_count"
+   ],
+   "controle": "fini",
+   "partie": "sec",
+   "plan": null,
+   "manque": null
+  },
+  {
+   "id": "oiseaux.tampon",
+   "famille": "ambiance",
+   "fonction": "lire les oiseaux de l'image",
+   "source": "export",
+   "lectures": [
+    "rg_host_birds"
+   ],
+   "controle": "appel",
+   "partie": "sec",
+   "plan": null,
+   "manque": null
+  },
+  {
+   "id": "oiseaux.instances",
+   "famille": "ambiance",
+   "fonction": "poser et animer chaque oiseau",
+   "source": "birds",
+   "lectures": [
+    "position",
+    "orientation",
+    "scale",
+    "flap_phase01",
+    "flap_amplitude01",
+    "head01",
+    "species",
+    "mesh",
+    "lod",
+    "reserved"
+   ],
+   "controle": "fini",
+   "partie": "sec",
+   "plan": "64",
+   "manque": null
+  },
+  {
+   "id": "oiseaux.especes",
+   "famille": "ambiance",
+   "fonction": "charger les modèles des espèces et leurs paramètres de forme",
+   "source": "describe_stage",
+   "lectures": [
+    "birds"
+   ],
+   "controle": "present",
+   "partie": "sec",
+   "plan": null,
+   "manque": null
+  },
+  {
    "id": "piste.traces",
    "famille": "piste",
    "fonction": "dessiner les traces de pneus",

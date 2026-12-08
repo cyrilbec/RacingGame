@@ -70,6 +70,10 @@ Le manifeste peut fixer `pitLimitKph` (km/h, facultatif) : cette consigne rempla
 
 Le terrain est interrogé par position XY, pour une seule surface praticable à un endroit donné. Avec `preferEarlierTerrainTriangles: true` dans le manifeste, le premier triangle dans le fichier de terrain gagne à chaque recouvrement en plan. Ce réglage permet de donner priorité aux surfaces roulables et de réserver le paysage aux zones non couvertes. Avec `tirePatchFollowsSlope: true`, le patch de contact d’un pneu suit la pente du plan tangent sous le centre de roue (dévers compris) ; sans la clé, la hauteur reste calculée point par point. Seul Daytona l’active. Les obstacles utilisent des boîtes orientées. Leurs formes et leur emplacement sont fournis dans le package. [FlatBvhTrackQuery.cs](../../src/RacingGame.Physics/Track/FlatBvhTrackQuery.cs) · [StageCollisionQuery.cs](../../src/RacingGame.Physics/Track/StageCollisionQuery.cs)
 
+## Oiseaux (`wildlife.json`)
+
+Fichier optionnel de chaque circuit (plan 64) : groupes d'oiseaux posés, en vol et rapaces en survol, générés par `tools/content/wildlife/place_birds.py --stage <id> --recipe <json>` (graine déterministe, recettes dans `tools/content/wildlife/recipes/`). Sans fichier, aucun oiseau. Lu par `RacingGame.Frontend/Wildlife/` seul ; espèces et modèles dans `content/wildlife/`.
+
 ## Imola 2024
 
 Le tour chronométré suit la boucle principale dans le sens antihoraire et repasse sur la bande transversale près du portique. Le spawn se trouve 30 m avant cette ligne. Quatre portes réparties le long de la boucle empêchent de valider un tour en coupant le tracé.

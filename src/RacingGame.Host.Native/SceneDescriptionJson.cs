@@ -21,7 +21,14 @@ internal sealed record StageSceneJson(int Version, Dictionary<string, string> Fa
     /// <summary>Champ ajouté (plan 83), version 1 inchangée : grille d'altitude au pied des murs, absente sans route lisible.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public WallGroundJson? WallGround { get; init; }
+    /// <summary>Champ ajouté (plan 64), version 1 inchangée : espèces d'oiseaux à charger, liste vide sans oiseaux.</summary>
+    public BirdsJson Birds { get; init; } = new([]);
 }
+
+internal sealed record BirdsJson(BirdSpeciesJson[] Species);
+
+internal sealed record BirdSpeciesJson(string Id, string Model, float ShoulderHalfWidthMeters, float ShoulderHeightMeters, float HalfSpanMeters,
+    float NeckForwardMeters, float NeckHeightMeters, float HeadPitchDownDeg);
 
 /// <summary><c>frame</c> : plan du sol des tampons ; <c>altitudes</c> : float32 petit-boutistes en base64, <c>index = z * width + x</c>.</summary>
 internal sealed record WallGroundJson(string Frame, float OriginX, float OriginZ, float CellMeters, int Width, int Height, float UnknownMeters, string Altitudes);
@@ -144,6 +151,8 @@ internal static class SceneDescriptionJson
             RoadMaterials = [.. s.RoadMaterials.Select(m => new RoadMaterialJson(m.Material, m.Kind))],
             SpeciesFoliage = s.SpeciesFoliage.ToDictionary(p => p.Key, p => p.Value),
             VisualModel = s.VisualModel,
+            Birds = new BirdsJson([.. s.Birds.Species.Select(b => new BirdSpeciesJson(b.Id, b.Model, b.ShoulderHalfWidthMeters, b.ShoulderHeightMeters,
+                b.HalfSpanMeters, b.NeckForwardMeters, b.NeckHeightMeters, b.HeadPitchDownDeg))]),
             TracksideModels = s.TracksideModels.ToDictionary(p => p.Key, p => new TracksideModelJson(p.Value.File, p.Value.Lod0EndMeters, p.Value.Lod1EndMeters, p.Value.Behavior == TracksideBehaviorKind.None ? null : p.Value.Behavior.ToString())),
             SpeciesLooks = s.SpeciesLooks.ToDictionary(p => p.Key, p => new SpeciesLookJson(p.Value.Normal, p.Value.FixedCardNormals, p.Value.AlphaMipScale)),
             WallGround = s.WallGround is { } g ? new WallGroundJson("sol-tampons", g.OriginX, g.OriginZ, g.CellMeters, g.Width, g.Height, g.UnknownMeters, Altitudes(g.AltitudesMeters)) : null,

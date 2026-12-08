@@ -47,6 +47,8 @@ public sealed record HostOptions
 
     public float RubberLevel { get; init; }
     public HostConditions Conditions { get; init; } = HostConditions.Dry;
+    /// <summary>Densité des oiseaux (plan 64) ; null : réglage utilisateur (<see cref="HostSettings.Wildlife"/>).</summary>
+    public HostBirdDensity? Birds { get; init; }
     internal Func<SimulationSetup, IVehicleSimulation>? SimulationFactory { get; init; }
     internal RealtimeLoopOptions? LoopOptions { get; init; }
     internal Func<AudioBackendContext, IAudioBackend>? AudioBackendContextFactory { get; init; }
