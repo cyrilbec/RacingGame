@@ -380,6 +380,7 @@ public partial class RacingGameRoot : Node3D
         if (_view.Version == 0) return;
         if (_skyDriver?.Present(in _view.Sky, delta) == true) _reflectionProbes?.Recapture();
         _nightLights?.Present(in _view.Sky, _camera.GlobalPosition);
+        RacingGame.Client.Godot.Look.SeasonLook.Present(in _view.Season);
         _weatherLook?.Present(in _view.Weather.Look);
         _windField.Present(in _view.Weather);
         _wakeField.Present(in _view, RenderQualitySettings.Has(RenderFeature.WindWake));

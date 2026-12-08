@@ -17,7 +17,10 @@ uniform bool wind = false;
 uniform float height_m = 10.0;
 
 #include "res://Track/Wind.gdshaderinc"
+#include "res://Track/Season.gdshaderinc"
 
+// Saisons : hachage de l'arbre (position du pied).
+varying flat float tree_h;
 varying float fade;
 varying float outgoing;
 // Plat et lu en entier : interpolé, il vaudrait k ± epsilon d'un pixel à l'autre.
@@ -37,6 +40,7 @@ void vertex() {
 	fade = INSTANCE_CUSTOM.x;
 	outgoing = INSTANCE_CUSTOM.y;
 	vec3 root = MODEL_MATRIX[3].xyz;
+	tree_h = rgs_hash(root);
 	float sc = length(MODEL_MATRIX[1].xyz);
 	vec3 ax = normalize(MODEL_MATRIX[0].xyz);
 	vec3 az = normalize(MODEL_MATRIX[2].xyz);
@@ -95,13 +99,15 @@ void fragment() {
 	vec4 c0 = texture(atlas_tex, cell_uv(k0, UV));
 	vec4 c1 = texture(atlas_tex, cell_uv(k1, UV));
 	vec4 base = mix(c0, c1, blend);
+	// Saisons : pixels de feuillage retirés par plaquettes de l'atlas ; l'imposteur nu (_imp_bare) les remplace sous Leaf 0,1.
+	if (season_on && rgs_hash(vec3(floor(UV * 48.0), k0)) >= rgs_leaf(tree_h)) discard;
 	if (use_hash) {
 		ALPHA = clamp((base.a - alpha_floor) / (1.0 - 2.0 * alpha_floor), 0.0, 1.0);
 		ALPHA_HASH_SCALE = 1.0;
 	} else if (base.a < 0.5) {
 		discard;
 	}
-	ALBEDO = base.rgb;
+	ALBEDO = rgs_color(base.rgb, tree_h);
 	vec3 wn = normalize(mix(view_normal(k0, UV), view_normal(k1, UV), blend));
 	NORMAL = (VIEW_MATRIX * vec4(wn, 0.0)).xyz;
 	ROUGHNESS = roughness_value;

@@ -94,7 +94,7 @@ void vertex() {
 	col *= min(1.0, 0.3 / max(dot(col, vec3(0.299, 0.587, 0.114)), 1e-3));            // plafond de luminance
 	// Variation (plan 86) : teinte vers le paille par plages de 20 m, éclat par touffes de 2,5 m ; grass_varied = 0 : inchangé.
 	col = mix(col, mix(col, vec3(0.62, 0.55, 0.30), 0.35 * gv1) * (0.85 + 0.3 * gv_noise(at * 0.4)), grass_varied);
-	blade_color = mix(col, col * vec3(0.78, 0.72, 0.52), lay);
+	blade_color = grass_season(mix(col, col * vec3(0.78, 0.72, 0.52), lay));
 }
 
 void fragment() {

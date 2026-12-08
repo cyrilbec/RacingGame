@@ -67,6 +67,7 @@ internal static partial class StageMaterials
                     {
                         texture = layer.Texture;
                         GrassLook(blade, texture, Vector2.One * layer.Tile, Vector2.Zero, tint);
+                        multilayer.SetShaderParameter("grass_surface", true);
                         if (varied) multilayer.SetShaderParameter("grass_ground", true);
                     }
                     else continue;
