@@ -27,6 +27,7 @@ Objectif : supprimer la jonction nette entre murs et sol (bande de saleté au so
 - Prompt 01 : `build_wall_foot.py --stage` écrit `wallfoot.json` (`ribbons` seulement, repère Godot, `instances` d'un fichier existant conservées) d'après `dressing/<id>_wallfoot.json` (`walls`, `reachMeters`, `widthMeters`, `opacity`, `tone`, `seed`). Fonction testable `compute(walls, ground, axis, config)`.
 - Prompt 01 : le `widthMeters` d'un `wallbase` vaut la hauteur de sa dernière ligne ; la hauteur de sol est choisie au plus près du point le plus bas du profil (à 1 m près). Le prompt 03 doit créer les réglages `dressing/<id>_wallfoot.json`.
 - Prompt 02 : `wallfoot.json` lu par Godot (`Placement`) et Unreal (`ForbiddenFiles`) ; types `WallFoot`/`WallBase`, `RowsMeters`/`Tone` jusqu'au JSON natif. Aucun `wallfoot.json` en contenu pour l'instant : la vérification des bandes est vide.
+- Prompt 04 : `WallFoot.gdshader` (fondu et rapprochement des rubans, ombres reçues) ; types 6 et 7 de `RoadRibbons.cs`. `verify_ribbons.gd` compte wallfoot=463 et wallbase=428 à Sebring, 431 et 418 à Long Beach. Aucun rendu contrôlé à l'œil.
 - Prompt 03 : réglages `sebring_wallfoot.json` et `long_beach_wallfoot.json` ; bandes générées : Sebring 98,6 % de couverture (463 bandes), Long Beach 99,0 % (431). Génération reproductible (empreintes identiques).
 - Prompt 03 : `build_wall_foot.py` compte les lignes `wallbase` depuis le point bas du mur quand il est au plus 15 cm au-dessus du sol (`zb = max(z0, low)`) ; sans cela Sebring tombait à 64 %. `contrat-geometrie.md` décrit encore `z0 + h` : à mettre à jour.
 
@@ -35,7 +36,7 @@ Objectif : supprimer la jonction nette entre murs et sol (bande de saleté au so
 - [Prompt 01 — Outil de calcul de la ligne mur/sol](prompt-01.md) — Fait — parallélisable
 - [Prompt 02 — Bandes dans la description de scène](prompt-02.md) — Fait — parallélisable
 - [Prompt 03 — Bandes de Sebring et Long Beach](prompt-03.md) — Fait — dépend de 01, 02
-- [Prompt 04 — Godot : afficher les bandes](prompt-04.md) — À faire — dépend de 03 — parallélisable — essai en jeu
+- [Prompt 04 — Godot : afficher les bandes](prompt-04.md) — Fait — dépend de 03 — parallélisable — essai en jeu
 - [Prompt 05 — Unreal : afficher les bandes](prompt-05.md) — À faire — dépend de 03 — parallélisable — essai en jeu
 - [Prompt 06 — Réglage « Pied de mur »](prompt-06.md) — À faire — dépend de 04, 05
 - [Prompt 07 — Modèles des petits objets](prompt-07.md) — À faire — dépend de 02
