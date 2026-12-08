@@ -1,0 +1,62 @@
+using System.Globalization;
+using RacingGame.Frontend.Sky;
+using RacingGame.Frontend.Settings;
+
+namespace RacingGame.Host;
+
+// Groupe « time » : moment (actuel ou choisi), date, heure locale du circuit (magasin HostSettings.Time).
+public sealed partial class OptionCatalog
+{
+    private static readonly IReadOnlyList<OptionChoice> TimeModeChoices =
+    [
+        new(nameof(HostTimeMode.Current), "Actuel (rendu d'aujourd'hui)"),
+        new(nameof(HostTimeMode.Date), "Date et heure choisies"),
+    ];
+
+    private string? _siteStageId;
+    private SiteInfo? _site;
+
+    private bool WriteTime(Func<TimeSettings, TimeSettings> change) => _settings.SetTime(change(_settings.Time));
+
+    private bool TimeChosen => _settings.Time.Mode == HostTimeMode.Date;
+
+    private void BuildTime()
+    {
+        Add(new(new("time.mode", "time", "Moment", OptionKind.Choice, OptionApply.NextStart, 0, 0, 0, ""),
+            () => OptionValue.Of(_settings.Time.Mode.ToString()),
+            v => WriteTime(t => t with { Mode = Enum.Parse<HostTimeMode>(v.Choice!) }))
+        { Choices = () => TimeModeChoices });
+        Add(new(new("time.date", "time", "Date", OptionKind.Date, OptionApply.NextStart,
+                TimeSettingsFile.MinDayNumber, TimeSettingsFile.MaxDayNumber, 1, ""),
+            () => OptionValue.Of(_settings.Time.DayNumber), v => WriteTime(t => t with { DayNumber = (int)v.Number }))
+        { Enabled = () => TimeChosen });
+        Add(new(new("time.local", "time", "Heure locale du circuit", OptionKind.Time, OptionApply.NextStart,
+                0, TimeSettingsFile.MaxMinutes, TimeSettingsFile.MinutesStep, ""),
+            () => OptionValue.Of(_settings.Time.LocalMinutes), v => WriteTime(t => t with { LocalMinutes = (int)v.Number }))
+        { Enabled = () => TimeChosen, UnitText = LocalTimeUnit });
+    }
+
+    /// <summary>Décalage et heure d'été du circuit choisi à la date choisie ; sans site.json : rendu Actuel.</summary>
+    private string LocalTimeUnit()
+    {
+        string stageId = Stage.Id;
+        if (_siteStageId != stageId)
+        {
+            _site = SiteData.Load(_content.AsContentStore(), stageId);
+            _siteStageId = stageId;
+        }
+        if (_site is not { } site) return "site inconnu : rendu Actuel";
+        try
+        {
+            TimeSettings t = _settings.Time;
+            SiteClock.LocalToUtc(DateOnly.FromDayNumber(t.DayNumber), t.LocalMinutes, SiteClock.Zone(site.TimeZoneId), out bool dst, out int offset);
+            int abs = Math.Abs(offset);
+            string hours = abs % 60 == 0 ? (abs / 60).ToString(CultureInfo.InvariantCulture) : $"{abs / 60}:{abs % 60:00}";
+            return $"UTC{(offset < 0 ? '−' : '+')}{hours}{(dst ? ", heure d'été" : "")}";
+        }
+        catch (Exception e) when (e is TimeZoneNotFoundException or InvalidTimeZoneException or ArgumentOutOfRangeException)
+        {
+            return "site inconnu : rendu Actuel";
+        }
+    }
+}

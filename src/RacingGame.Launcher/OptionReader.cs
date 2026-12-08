@@ -75,6 +75,9 @@ public sealed class OptionReader : UserControl
         private readonly Slider? _slider;
         private readonly NumericUpDown? _number;
         private readonly ComboBox? _combo;
+        private readonly CalendarDatePicker? _date;
+        private readonly TimePicker? _time;
+        private readonly TextBlock _unit = new() { VerticalAlignment = VerticalAlignment.Center };
         private IReadOnlyList<OptionChoice>? _choices;
 
         public Row(OptionReader owner, OptionDescriptor d)
@@ -118,6 +121,30 @@ public sealed class OptionReader : UserControl
                     };
                     Panel.Children.Add(_combo);
                     break;
+                case OptionKind.Date:
+                    _date = new CalendarDatePicker
+                    {
+                        SelectedDateFormat = CalendarDatePickerFormat.Custom, CustomDateFormatString = "dd/MM/yyyy",
+                        Width = 160,
+                    };
+                    _date.DisplayDateStart = DateOnly.FromDayNumber((int)d.Min).ToDateTime(TimeOnly.MinValue);
+                    _date.DisplayDateEnd = DateOnly.FromDayNumber((int)d.Max).ToDateTime(TimeOnly.MinValue);
+                    _date.SelectedDateChanged += (_, _) =>
+                    {
+                        if (_date.SelectedDate is { } day) Commit(OptionValue.Of(DateOnly.FromDateTime(day).DayNumber));
+                    };
+                    Panel.Children.Add(_date);
+                    Panel.Children.Add(_unit);
+                    break;
+                case OptionKind.Time:
+                    _time = new TimePicker { ClockIdentifier = "24HourClock", MinuteIncrement = Math.Max(1, (int)d.Step), Width = 220 };
+                    _time.SelectedTimeChanged += (_, e) =>
+                    {
+                        if (e.NewTime is { } t) Commit(OptionValue.Of((int)t.TotalMinutes));
+                    };
+                    Panel.Children.Add(_time);
+                    Panel.Children.Add(_unit);
+                    break;
                 default:
                     Button button = new() { Content = d.Label };
                     button.Click += (_, _) => Commit(OptionValue.Of(true));
@@ -146,6 +173,10 @@ public sealed class OptionReader : UserControl
             if (_slider is not null) _slider.Value = state.Value.Number;
             if (_number is not null) _number.Value = (decimal)state.Value.Number;
             if (_combo is not null) RefreshChoices(state);
+            if (_date is not null) _date.SelectedDate = DateOnly.FromDayNumber((int)state.Value.Number).ToDateTime(TimeOnly.MinValue);
+            if (_time is not null) _time.SelectedTime = TimeSpan.FromMinutes(state.Value.Number);
+            if (_date is not null || _time is not null)
+                _unit.Text = _owner._catalog.Descriptors.FirstOrDefault(x => x.Id == Descriptor.Id)?.Unit ?? Descriptor.Unit;
         }
 
         private void RefreshChoices(OptionState state)

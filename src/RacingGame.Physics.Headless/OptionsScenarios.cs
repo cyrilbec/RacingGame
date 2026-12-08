@@ -18,13 +18,14 @@ internal static class OptionsScenarios
     private static readonly HostConditions DefaultHostConditions = ReferenceConditions with { Wind = new HostWind(HostWindMode.FromWeather, 45f, 1u, true) };
 
     // Ordre attendu des groupes et des identifiants, `view.mirror.*` développés.
-    private static readonly string[] Groups = ["session", "weather", "car", "controls", "ffb", "view", "render", "render-image", "render-light", "render-world", "simulation"];
+    private static readonly string[] Groups = ["session", "weather", "time", "car", "controls", "ffb", "view", "render", "render-image", "render-light", "render-world", "simulation"];
 
     private static readonly string[] ExpectedIds =
     [
         "session.vehicle", "session.stage", "session.compound", "session.fuel", "session.driverMass", "session.rubber",
         "session.opponents", "session.opponentVehicle",
         "weather.preset", "weather.intensity", "weather.seed", "weather.scale", "weather.water", "weather.wind", "weather.winddirection", "weather.windcar",
+        "time.mode", "time.date", "time.local",
         "car.abs", "car.tc", "car.brakeBias", "car.throttle", "car.engineMap", "car.damage",
         "controls.transmission", "controls.clutch", "controls.wheelRange", "controls.inputHud", "controls.suspensionHub",
         "ffb.mode", "ffb.gain", "ffb.processor", "ffb.outputLimit", "ffb.lowForceTest", "ffb.sign", "ffb.referenceTorque",
