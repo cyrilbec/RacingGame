@@ -24,11 +24,12 @@ Objectif : supprimer la jonction nette entre murs et sol (bande de saleté au so
 
 ## Acquis
 
-- Aucun prompt fait pour l'instant.
+- Prompt 01 : `build_wall_foot.py --stage` écrit `wallfoot.json` (`ribbons` seulement, repère Godot, `instances` d'un fichier existant conservées) d'après `dressing/<id>_wallfoot.json` (`walls`, `reachMeters`, `widthMeters`, `opacity`, `tone`, `seed`). Fonction testable `compute(walls, ground, axis, config)`.
+- Prompt 01 : le `widthMeters` d'un `wallbase` vaut la hauteur de sa dernière ligne ; la hauteur de sol est choisie au plus près du point le plus bas du profil (à 1 m près). Le prompt 03 doit créer les réglages `dressing/<id>_wallfoot.json`.
 
 ## Prompts
 
-- [Prompt 01 — Outil de calcul de la ligne mur/sol](prompt-01.md) — À faire — parallélisable
+- [Prompt 01 — Outil de calcul de la ligne mur/sol](prompt-01.md) — Fait — parallélisable
 - [Prompt 02 — Bandes dans la description de scène](prompt-02.md) — À faire — parallélisable
 - [Prompt 03 — Bandes de Sebring et Long Beach](prompt-03.md) — À faire — dépend de 01, 02
 - [Prompt 04 — Godot : afficher les bandes](prompt-04.md) — À faire — dépend de 03 — parallélisable — essai en jeu
