@@ -18,7 +18,7 @@ internal static class ReferenceClientScenarios
     /// <summary>Un seul processus à la fois produit la DLL (les contrôles de la suite sont des processus parallèles).</summary>
     private static void EnsureDll(string root)
     {
-        using Mutex mutex = new(false, "Local\rg-reference-client-dll");
+        using Mutex mutex = new(false, @"Local\rg-reference-client-dll");
         mutex.WaitOne();
         try
         {
@@ -108,10 +108,22 @@ internal static class ReferenceClientScenarios
 
     private static string Join(JsonElement array) => string.Join(", ", array.EnumerateArray().Select(e => e.ToString()));
 
-    /// <summary>Partie jouée : aucun fichier du jeu ouvert, aucun symbole hors API, aucun jeton de matériau, tous les exports appelés ou exemptés.</summary>
-    public static void VerifyApiOnly()
+    /// <summary>Les deux verdicts lisent la même partie, jouée une seule fois (elle tourne en temps réel) ; les deux échecs sont rendus.</summary>
+    public static void VerifyPlayed()
     {
         JsonElement report = PlayAll();
+        List<string> failures = [];
+        foreach (Action<JsonElement> verdict in new Action<JsonElement>[] { VerifyApiOnly, VerifyNeeds })
+        {
+            try { verdict(report); }
+            catch (InvalidOperationException exception) { failures.Add(exception.Message); }
+        }
+        Require(failures.Count == 0, string.Join(" | ", failures));
+    }
+
+    /// <summary>Partie jouée : aucun fichier du jeu ouvert, aucun symbole hors API, aucun jeton de matériau, tous les exports appelés ou exemptés.</summary>
+    private static void VerifyApiOnly(JsonElement report)
+    {
         Require(report.GetProperty("fichiers_ouverts").GetArrayLength() == 0, "fichiers du jeu ouverts : " + Join(report.GetProperty("fichiers_ouverts")));
         Require(report.GetProperty("symboles_hors_api").GetArrayLength() == 0, "symboles hors API : " + Join(report.GetProperty("symboles_hors_api")));
         Require(report.GetProperty("jetons_interdits").GetArrayLength() == 0, "jetons de matériau interdits : " + Join(report.GetProperty("jetons_interdits")));
@@ -120,9 +132,8 @@ internal static class ReferenceClientScenarios
     }
 
     /// <summary>Partie jouée : aucun besoin <c>absent</c> ni <c>manque</c>.</summary>
-    public static void VerifyNeeds()
+    private static void VerifyNeeds(JsonElement report)
     {
-        JsonElement report = PlayAll();
         List<string> failing = [];
         int ok = 0;
         foreach (JsonElement need in report.GetProperty("besoins").EnumerateArray())

@@ -736,6 +736,7 @@ typedef struct rg_frame_view {
     rg_body_anchors_view body_anchors;
     rg_wake_view wake;
     uint8_t telemetry_panel_visible;
+    uint32_t bird_count;
     rg_sky_view sky;
     rg_lamps_view lamps;
 } rg_frame_view;
@@ -746,6 +747,19 @@ typedef struct rg_host_event {
     float value;
     rg_utf8_text64 text;
 } rg_host_event;
+
+typedef struct rg_bird {
+    rg_vec3 position;
+    rg_quat orientation;
+    float scale;
+    float flap_phase01;
+    float flap_amplitude01;
+    float head01;
+    uint8_t species;
+    uint8_t mesh;
+    uint8_t lod;
+    uint8_t reserved;
+} rg_bird;
 
 #pragma pack(pop)
 
@@ -1199,7 +1213,7 @@ RG_STATIC_ASSERT(offsetof(rg_opponent_lamp_flags, items) == 0, "rg_opponent_lamp
 RG_STATIC_ASSERT(sizeof(rg_lamps_view) == 32, "rg_lamps_view");
 RG_STATIC_ASSERT(offsetof(rg_lamps_view, player_flags) == 0, "rg_lamps_view.player_flags");
 RG_STATIC_ASSERT(offsetof(rg_lamps_view, opponent_flags) == 1, "rg_lamps_view.opponent_flags");
-RG_STATIC_ASSERT(sizeof(rg_frame_view) == 25520, "rg_frame_view");
+RG_STATIC_ASSERT(sizeof(rg_frame_view) == 25524, "rg_frame_view");
 RG_STATIC_ASSERT(offsetof(rg_frame_view, version) == 0, "rg_frame_view.version");
 RG_STATIC_ASSERT(offsetof(rg_frame_view, attempt_id) == 4, "rg_frame_view.attempt_id");
 RG_STATIC_ASSERT(offsetof(rg_frame_view, tick) == 8, "rg_frame_view.tick");
@@ -1244,10 +1258,22 @@ RG_STATIC_ASSERT(offsetof(rg_frame_view, window_net) == 25112, "rg_frame_view.wi
 RG_STATIC_ASSERT(offsetof(rg_frame_view, body_anchors) == 25128, "rg_frame_view.body_anchors");
 RG_STATIC_ASSERT(offsetof(rg_frame_view, wake) == 25156, "rg_frame_view.wake");
 RG_STATIC_ASSERT(offsetof(rg_frame_view, telemetry_panel_visible) == 25384, "rg_frame_view.telemetry_panel_visible");
-RG_STATIC_ASSERT(offsetof(rg_frame_view, sky) == 25388, "rg_frame_view.sky");
-RG_STATIC_ASSERT(offsetof(rg_frame_view, lamps) == 25488, "rg_frame_view.lamps");
+RG_STATIC_ASSERT(offsetof(rg_frame_view, bird_count) == 25388, "rg_frame_view.bird_count");
+RG_STATIC_ASSERT(offsetof(rg_frame_view, sky) == 25392, "rg_frame_view.sky");
+RG_STATIC_ASSERT(offsetof(rg_frame_view, lamps) == 25492, "rg_frame_view.lamps");
 RG_STATIC_ASSERT(sizeof(rg_host_event) == 76, "rg_host_event");
 RG_STATIC_ASSERT(offsetof(rg_host_event, kind) == 0, "rg_host_event.kind");
 RG_STATIC_ASSERT(offsetof(rg_host_event, action) == 4, "rg_host_event.action");
 RG_STATIC_ASSERT(offsetof(rg_host_event, value) == 8, "rg_host_event.value");
 RG_STATIC_ASSERT(offsetof(rg_host_event, text) == 12, "rg_host_event.text");
+RG_STATIC_ASSERT(sizeof(rg_bird) == 48, "rg_bird");
+RG_STATIC_ASSERT(offsetof(rg_bird, position) == 0, "rg_bird.position");
+RG_STATIC_ASSERT(offsetof(rg_bird, orientation) == 12, "rg_bird.orientation");
+RG_STATIC_ASSERT(offsetof(rg_bird, scale) == 28, "rg_bird.scale");
+RG_STATIC_ASSERT(offsetof(rg_bird, flap_phase01) == 32, "rg_bird.flap_phase01");
+RG_STATIC_ASSERT(offsetof(rg_bird, flap_amplitude01) == 36, "rg_bird.flap_amplitude01");
+RG_STATIC_ASSERT(offsetof(rg_bird, head01) == 40, "rg_bird.head01");
+RG_STATIC_ASSERT(offsetof(rg_bird, species) == 44, "rg_bird.species");
+RG_STATIC_ASSERT(offsetof(rg_bird, mesh) == 45, "rg_bird.mesh");
+RG_STATIC_ASSERT(offsetof(rg_bird, lod) == 46, "rg_bird.lod");
+RG_STATIC_ASSERT(offsetof(rg_bird, reserved) == 47, "rg_bird.reserved");

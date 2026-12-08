@@ -266,7 +266,9 @@ public struct FrameView
     public WakeView Wake;
     /// <summary>Panneau de télémétrie FFB affiché : 1 après la touche <c>ControlActionKind.Telemetry</c>, tenu par l'hôte (version 16).</summary>
     public byte TelemetryPanelVisible;
-    /// <summary>Soleil et ciel : mode Actuel ou date et heure du circuit (version 17).</summary>
+    /// <summary>Nombre d'oiseaux de <see cref="IHostBuffers.Birds"/> ; 0 sans oiseaux (version 18).</summary>
+    public uint BirdCount;
+    /// <summary>Soleil et ciel : mode Actuel ou date et heure du circuit (version 18).</summary>
     public SkyView Sky;
     /// <summary>Feux du joueur et des adversaires (version 18).</summary>
     public LampsView Lamps;

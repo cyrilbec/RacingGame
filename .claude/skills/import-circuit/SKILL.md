@@ -30,18 +30,18 @@ Tout ce qui peut demander une autorisation doit apparaître maintenant, pendant 
 - `python -I tools/check_plans.py` sans erreur ; `python -c "import numpy, PIL"` ;
 - console Godot `Godot_exe\Godot_v4.7.2-stable_mono_win64_console.exe` présente ; `./tools/content/sync-assets.ps1 -Check` sans écart ;
 - 20 Go libres au moins ; processus Godot déjà ouverts relevés (jamais fermés) ;
-- un `git worktree add`, un build, un `python -I`, un script PowerShell : les demandes d'autorisation passent ici.
+- une prise d'emplacement (`worktree-slot.ps1`), un build, un `python -I`, un script PowerShell : les demandes d'autorisation passent ici.
 
 Annoncer en trois lignes : circuit, fenêtres Godot qui s'ouvriront pour les captures, essai final seul retour attendu. Puis continuer sans attendre.
 
 ## 2. Worktree et plan
 
 ```powershell
-git worktree add ../RacingGame-import-<id> -b feature/import-<id> racinggame-github/main
-python -I .claude/skills/import-circuit/nouveau-plan.py --root ../RacingGame-import-<id> --id <id> --track <dossier du mod> [--layout <nom>]
+./tools/worktree-slot.ps1 -Branch feature/import-<id> -From racinggame-github/main
+python -I .claude/skills/import-circuit/nouveau-plan.py --root <emplacement> --id <id> --track <dossier du mod> [--layout <nom>]
 ```
 
-Le script écrit `docs/plans/NN-import-<id>/` à partir de [modele-plan/](modele-plan/) : huit prompts prêts, sans rédaction. Puis, dans le worktree : `python -I tools/check_plans.py`, commit `docs(plan NN): création de l'import <id>`.
+Le script écrit `docs/plans/NN-import-<id>/` à partir de [modele-plan/](modele-plan/) : neuf prompts prêts (01 à 09), sans rédaction. Puis, dans le worktree : `python -I tools/check_plans.py`, commit `docs(plan NN): création de l'import <id>`.
 
 Si `racinggame-github/main` ne contient pas encore `tools/content/assetto_corsa/validate-ac-track.ps1`, partir de la branche locale qui le porte et le signaler.
 
@@ -82,6 +82,7 @@ Dans l'ordre : les portes ; un précédent de `retours.md` ; les circuits livré
 
 | Choix | Règle |
 | --- | --- |
+| Espèces | tableau par zone du contrat, décision consignée dans `contexte.md` |
 | Layout | premier du classement de l'inventaire (tracé routier complet) ; `--layout` l'emporte ; les autres sont cités à l'essai final |
 | Fichiers à écarter | candidats de l'inventaire ; un autre seulement avec une preuve mesurée |
 | Clé de surface inconnue | proposition de l'inventaire, confirmée par C04 et V3 |
@@ -100,15 +101,15 @@ Le prompt 08 écrit `artifacts/ac-validation/<id>/essai-final.md` dans le worktr
 **Réussi** (l'utilisateur le dit) :
 
 1. dans le worktree, après un import Godot à jour (`--headless --import`, qui extrait des textures à la racine du circuit) : `./tools/content/store-stage.ps1 -Stage <id>` (seul moment du rangement : GLB et textures `*.png`/`*.jpg` du circuit et de `materials/` vont dans le magasin `RacingGame-ressources`, au même chemin relatif) ;
-2. dans le worktree, committer tout ce que git suit dans `content/stages/<id>/` (`stage.json`, `route.json`, `terrain.bin`, `obstacles.json`, `attribution.json`, `rubber.bin`, `water.bin`, `far_height.bin`, `materials*.json`, `road_materials.json`, `vegetation.json`, `*.import`) et la recette `tools/content/assetto_corsa/recipes/<id>.json` ; `git status --short` doit être propre, sans fichier lourd non suivi hors du magasin ;
+2. dans le worktree, committer tout ce que git suit dans `content/stages/<id>/` (`stage.json`, `route.json`, `terrain.bin`, `obstacles.json`, `attribution.json`, `rubber.bin`, `water.bin`, `far_height.bin`, `materials*.json`, `road_materials.json`, `vegetation.json`, `acoustics.json`, `acoustics.bin`, `wildlife.json`, `*.import`) et les recettes `tools/content/assetto_corsa/recipes/<id>.json` et `tools/content/wildlife/recipes/<id>.json` ; `git status --short` doit être propre, sans fichier lourd non suivi hors du magasin ;
 3. compléter la ligne du circuit dans l'historique d'`ameliorations.md`, commit ;
 4. dépôt principal sur `main` à jour et propre : `git merge --no-ff feature/import-<id>`, `git push racinggame-github main` ;
 5. placer les fichiers lourds dans le `content/` du dépôt principal : `./tools/content/sync-assets.ps1` (les hooks de fusion le font aussi, mais le lancer explicitement) puis `./tools/content/link-content.ps1` (jonctions Godot) ;
 6. contrôler que le circuit est complet dans `content/stages/<id>/` du dépôt principal : le GLB, chaque texture référencée et les fichiers suivis sont présents (`Test-Path`, liste comparée à celle du worktree) ; `./tools/content/sync-assets.ps1 -Check` sans écart ; import Godot du dépôt principal (console, `--headless --import`) ; si l'import modifie des `.import`, les committer sur `main` et pousser ; si de nouvelles textures sont extraites, relancer `store-stage.ps1 -Stage <id>` depuis le dépôt principal puis `sync-assets.ps1 -Check` ;
-7. seulement alors : `./tools/worktree-remove.ps1 -Path ../RacingGame-import-<id>` et suppression de la branche locale `feature/import-<id>` fusionnée. Un contrôle en échec : ne pas retirer le worktree, le signaler.
+7. seulement alors : `./tools/worktree-slot.ps1 -Release <emplacement>` et suppression de la branche locale `feature/import-<id>` fusionnée. Un contrôle en échec : ne pas libérer l'emplacement, le signaler.
 
 **Défauts signalés** (y compris de finition : sol, mur, végétation, horizon) : un sous-agent (`sonnet`, high) traite chacun dans cet ordre : trouver la porte qui aurait dû l'attraper ; la créer ou la durcir jusqu'à ce qu'elle échoue (rouge) ; corriger (vert) ; entrée dans `retours.md` ; colonne « Défauts trouvés par l'utilisateur ». Puis prompts 06 et 08 à nouveau (et le chantier de finition concerné), et retour à l'étape 6.
 
 ## 8. Reprise (`--reprendre <id>`)
 
-Lire les index des plans `import-<id>` et `finition-<id>` (s'il existe) dans `../RacingGame-import-<id>`, `git status --short` du worktree, puis reprendre au premier prompt `À faire` (`launch-plan`, tentative suivante si son arbre est modifié). Interruption par limite d'usage ou panne : ni essai compté, ni escalade ; programmer la reprise (`CronCreate`) si la session répond encore. Ne rien reconstituer de mémoire.
+Lire les index des plans `import-<id>` et `finition-<id>` (s'il existe) dans le worktree de `feature/import-<id>` (`git worktree list`), `git status --short` du worktree, puis reprendre au premier prompt `À faire` (`launch-plan`, tentative suivante si son arbre est modifié). Interruption par limite d'usage ou panne : ni essai compté, ni escalade ; programmer la reprise (`CronCreate`) si la session répond encore. Ne rien reconstituer de mémoire.

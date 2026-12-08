@@ -19,7 +19,7 @@ internal static class FrontiereGodotScenarios
     };
 
     /// <summary>Jonctions vers <c>content/</c> sous <c>src/clients/RacingGame.Client.Godot</c> : hors du parcours.</summary>
-    private static readonly string[] ContentJunctions = ["vehicles", "stages", "surfaces", "vegetation", "trackside"];
+    private static readonly string[] ContentJunctions = ["vehicles", "stages", "surfaces", "vegetation", "trackside", "wildlife"];
 
     /// <summary>Dossiers de sortie de build : hors du parcours.</summary>
     private static readonly string[] BuildOutputs = ["obj", "bin", ".godot"];

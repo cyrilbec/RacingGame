@@ -310,6 +310,23 @@ Run("drainage : carte d'Imola (chargement, cuvettes, dévers)", () => DrainageSc
 Run("eau sur la piste : bilan de masse, équilibre, cuvette, séchage, trajectoire des roues, états initiaux, déterminisme", TrackWaterScenarios.Verify);
 Run("eau sur la piste : zéro allocation de Step et du passage des roues", TrackWaterScenarios.Allocation);
 Bench("eau sur la piste : coût de Step et zéro allocation", CostBench.TrackWater);
+Run("oiseaux : envol (voiture à 55 m/s, x entre -85 et -65 m, tous en vol après stagger + 0,2 s)", BirdScenarios.Envol);
+Run("oiseaux : passages à y = -100 (ni alerte ni envol) et y = -15 (alerte sans envol)", BirdScenarios.Passages);
+Run("oiseaux : fuite (1,5 s après l'envol, chaque oiseau au-delà de son point)", BirdScenarios.Fuite);
+Run("oiseaux : vent (déplacement moyen selon x plus faible avec 8 m/s de vent)", BirdScenarios.Vent);
+Run("oiseaux : retour (Calm avant calmMax + 25 s, points à 0,05 m, avec et sans alternate)", BirdScenarios.Retour);
+Run("oiseaux : accoutumance (3 envols de 60 s d'intervalle, h entre 0,3 et 0,6)", BirdScenarios.Accoutumance);
+Run("oiseaux : continuité (aucun saut > 0,4 m en 1/120 s, second passage à l'atterrissage compris)", BirdScenarios.Continuite);
+Run("oiseaux : déterminisme (bit à bit ; Evaluate et point de vue sans effet)", BirdScenarios.Determinisme);
+Run("oiseaux : densité Few et pluie à 90 %", BirdScenarios.DensiteEtPluie);
+Run("oiseaux : vol plané (toujours en vol, rayon et altitude)", BirdScenarios.VolPlane);
+Run("oiseaux : allocation (20 groupes, 300 oiseaux, 32 voitures : 0 octet par Step + Evaluate)", BirdScenarios.Allocation);
+Run("oiseaux : hôte (Sebring publie, Lod selon la distance, 0 allocation par Tick)", OiseauxHoteScenarios.Hote);
+Run("oiseaux : désactivés (None : ni file, ni publieur, tampon 0, vue identique au bit)", OiseauxHoteScenarios.Desactives);
+Run("oiseaux : circuits (cinq circuits : espèces de la recette, modèles, publication)", OiseauxHoteScenarios.Circuits);
+Run("oiseaux : rejeu (30, 60 et 144 Hz : mêmes envols aux mêmes instants)", OiseauxHoteScenarios.Rejeu);
+Run("oiseaux : vent (vent de la météo transmis à Step)", OiseauxHoteScenarios.Vent);
+Bench("oiseaux : coût par image (1 Step + 1 Evaluate, AVERT au-delà de 0,2 ms)", BirdBench.Cost);
 Run("adhérence mouillée : eau continue, freinage, virage, aquaplanage par roue, passage des roues, allocation", () => WetGripScenarios.Verify(LoadSpecs(porscheConfigPath)));
 RunTuned("pneus pluie : composés par nom, grip sous I 50 et sur le sec, aquaplanage à 1,5 mm (Porsche)", () => WetTireScenarios.Verify("Porsche", porscheConfigPath));
 RunTuned("pneus pluie : composés par nom, fenêtre de température après 120 s d'appui (Porsche)", () => WetTireScenarios.VerifyThermal("Porsche", porscheConfigPath));
@@ -358,6 +375,7 @@ Run("options : lancement moteur (substitution des arguments)", OptionsScenarios.
 Run("options : moteur Unreal (FindUnrealEditor, arguments -session et -link)", OptionsScenarios.MoteurUnreal);
 Run("options : réglages du launcher ramenés au dépôt courant", OptionsScenarios.ReglagesLauncher);
 Run("options : partie lancée (EngineSession simulée)", OptionsScenarios.PartieLancee);
+Run("options : oiseaux (défaut, persistance, trois choix, requête)", OptionsScenarios.Oiseaux);
 Run("pause : arbitre (raisons Editing, Replay, User dans tous les ordres)", PauseScenarios.Arbitre);
 Run("pause : échap (Running et Paused, Maj+Échap, jamais aux liaisons)", PauseScenarios.Echap);
 Run("pause : reprise (décompte de 3 s en conduite, immédiate en rejeu)", PauseScenarios.Reprise);
@@ -393,7 +411,7 @@ Run("contrat d'hôte : interfaces implémentées (une seule implémentation seal
 Run("contrat d'hôte : aucune exception sans plan (ReadElsewhere et NotRead)", ContratHoteScenarios.VerifyNoException);
 Run("contrat d'hôte : composition (racine chargée par nom, même identité de type, session ouverte par IHostFactory)", ContratHoteCompositionScenarios.VerifyComposition);
 Run("contrat d'hôte : 0 octet par Tick (session de la fabrique, client factice sur le contrat seul)", ContratHoteCompositionScenarios.VerifyZeroAllocation);
-Run("contrat d'hôte : adaptateur natif (contrat seul, 56 exports, racine NativeAOT)", ContratHoteScenarios.VerifyNative);
+Run("contrat d'hôte : adaptateur natif (contrat seul, 58 exports, racine NativeAOT)", ContratHoteScenarios.VerifyNative);
 Run("contrat d'hôte : constantes de scène (copies du contrat égales aux valeurs du cœur)", ContratHoteScenarios.VerifyConstants);
 Run("murs : grille (altitude au pied des murs : cas du contrat, long_beach égal à l'ancien calcul de Godot, JSON décodé)", WallGroundScenarios.Verify);
 Run("frontière : launcher (aucun jeton interdit, Host seule référence)", FrontiereScenarios.VerifyLauncher);
@@ -482,8 +500,7 @@ Run("natif : informations de session (rg_host_session_info, égalités au bit pr
 Run("natif : en-tête à jour (rg_frame_view.h régénéré en mémoire et comparé au fichier versionné)", NativeHostScenarios.VerifyHeader);
 Run("client de référence : liaison C (ctypes depuis les en-têtes seuls, tailles et offsets des static_assert, rg_frame_view_size)", ReferenceClientScenarios.VerifyBinding);
 Run("client de référence : couverture des vues (chaque feuille de la vue, de la session, du visuel, chaque export et événement classé)", ReferenceClientScenarios.VerifyCoverage);
-Run("client de référence : API seule (parties sec, pluie et rejeu : aucun fichier, symbole ou jeton interdit, exports appelés ou exemptés)", ReferenceClientScenarios.VerifyApiOnly);
-Run("client de référence : besoins couverts (aucun besoin absent ni manque)", ReferenceClientScenarios.VerifyNeeds);
+Run("client de référence : API seule et besoins couverts (parties sec, pluie et rejeu : aucun fichier, symbole ou jeton interdit, exports appelés ou exemptés, aucun besoin absent ni manque)", ReferenceClientScenarios.VerifyPlayed);
 Run("natif : empreinte du solveur (Porsche 992 Cup, Imola, 20 000 pas ; appel direct et export identiques, répétable)", NativeHostScenarios.VerifySolverHash);
 Run("natif : requête de session (session_path, dernière partie, identifiants seuls, rg_session_resolve)", NativeHostScenarios.VerifySessionRequest);
 Run("natif : dossier et verrou (dossier Unreal, commandes copiées, owns_user_data)", NativeHostScenarios.VerifyUserDataLock);
@@ -500,7 +517,10 @@ Run("natif : rôles, valeurs et vocabulaire de la description (JSON de rg_conten
 Run("natif : constantes (rg_host.h = énumérations de Host)", NativeHostScenarios.VerifyConstants);
 Run("natif : positions physiques (rg_keys.h = HostKeys, codes de balayage de rg_win_keys.h)", NativeHostScenarios.VerifyPhysicalPositions);
 Run("natif : rejeu à pas fixe (Porsche 992 Cup, Imola, 20 s ; deux rejeux à 1/60 s par l'API C avec offline_step, 0 puis 50 ms de temps virtuel entre deux images)", NativeHostScenarios.VerifyFixedStepReplay);
+Run("chocs de carrosserie : fenêtre, réfractaire, frottement, zones, 400 et 1000 Hz, allocations", ChassisImpactScenarios.Verify);
+Run("chocs de roue : butée, retombée, vibreur, réfractaire, 400 et 1000 Hz, allocations", WheelImpactScenarios.Verify);
 Run("conditionnement audio, surfaces, file d’événements et resets", AudioScenarios.Verify);
+Run("réglages audio : défauts, bornes, fichier absent ou invalide, aller-retour", AudioSettingsScenarios.Verify);
 Run("audio FMOD Studio : bornes des paramètres, rupteur, rapport unique, glissement, bascule de caméra, manifeste Porsche", () => StudioAudioScenarios.Verify(porscheConfigPath));
 Run("audio FMOD Studio : manifeste de la Mercedes-AMG GT3 (banque, vibration d’habitacle, rôles, mappage sur son profil)", () =>
     StudioAudioScenarios.Verify(VehicleManifest(SecondVehicle), "audio/rss_gtm_mercer_v8.bank", shared: false));
@@ -604,6 +624,13 @@ RunTuned("Dégâts : calibration Mercedes-AMG GT3 (tour propre sans événement,
 Run("Dégâts : deux chocs frontaux successifs à 30 km/h (géométrie de collision écrasée, second contact plus tard)", () => DamageScenarios.SuccessiveFrontalImpacts(LoadSpecs(porscheConfigPath)));
 Run("Dégâts : aéro, refroidissement et moteur (appui, eau sur 60 s, surrégime, casse, moteur serré, VisualOnly)", () => DamageScenarios.AeroCoolingEngine(LoadSpecs(porscheConfigPath)));
 Run("Dégâts : tableau de bord damageWarning, force audio et réglage du mode", () => DamageScenarios.WarningAudioSetting(LoadSpecs(porscheConfigPath)));
+Run("synthèse des chocs : déterminisme, niveaux, matières, vue, voix, allocations", ImpactSynthScenarios.Verify);
+Run("frottement contre un mur : silence, niveau, hauteur, déterminisme, allocations", ScrapeSynthScenarios.Verify);
+Run("branchement des chocs : filtrage par réglage, matière, gain, frottement, Studio muet", ImpactRoutingScenarios.Verify);
+Run("échantillons de choc : manifeste, paliers, variantes, fichiers absents", ImpactSampleScenarios.Verify);
+Run("champ acoustique : lecture, interpolation, matière, absences", AcousticFieldScenarios.Verify);
+Run("réverbération : modèle, lissage, réglages", ReverbScenarios.Verify);
+Run("réverbération appliquée : écouteur, vue, interrupteur, tentative", ReverbScenarios.VerifyApplied);
 Run("vibrations des roues dans l’habitacle : filtre, file, rééchantillonnage, stéréo, fondu, robustesse, configuration, Porsche", () => CabinVibrationScenarios.Verify(porscheConfigPath, LoadSpecs(porscheConfigPath)));
 Run("vibrations des roues dans l’habitacle : configuration et réponse à la bosse de 30 mm (Mercedes-AMG GT3)", () =>
     CabinVibrationScenarios.Verify(VehicleManifest(SecondVehicle), LoadSpecs(VehicleManifest(SecondVehicle)), shared: false, delayToleranceSteps: 2f));
@@ -789,6 +816,9 @@ Run("instantané : tous les champs (comparaison profonde du solveur chargé)", (
 Run("instantané : piste et chrono (eau, gomme, StageTiming)", SnapshotScenarios.TrackAndTiming);
 Run("instantané : zéro allocation (1 000 couples SaveState/LoadState)", () => SnapshotScenarios.NoAllocation(LoadSpecs(porscheConfigPath)));
 Run("instantané : session avec deux adversaires (aller-retour au bit, taille)", () => AdversairesScenarios.Snapshot(LoadSpecs(porscheConfigPath)));
+Run("trafic : cadence 20 Hz à 400, 800, 1 000 et 2 000 Hz", () => WildlifeTrafficScenarios.Cadence(LoadSpecs(porscheConfigPath)));
+Run("trafic : contenu (joueur puis adversaires), nouvel essai et file pleine comptée", () => WildlifeTrafficScenarios.ContentAndRetry(LoadSpecs(porscheConfigPath)));
+Run("trafic : non configuré null, empreinte identique au bit et 0 octet par pas", () => WildlifeTrafficScenarios.Untouched(LoadSpecs(porscheConfigPath)));
 Run("adversaires : solo identique (0 adversaire, liste vide, empreinte et état de la session)", () => AdversairesScenarios.SoloIdentical(LoadConfiguration(porscheConfigPath), LoadSpecs(porscheConfigPath), Imola()));
 Run("adversaires : voitures indépendantes (2 voitures à 200 m, empreinte de chacune égale à la voiture seule)", () => AdversairesScenarios.Independent(LoadSpecs(porscheConfigPath)));
 Run("adversaires : l'eau n'est avancée que par le solveur du joueur (AdvancesTrackState)", () => AdversairesScenarios.WaterAdvancedByPlayerOnly(LoadSpecs(porscheConfigPath)));

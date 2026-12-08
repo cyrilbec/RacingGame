@@ -11,7 +11,7 @@ namespace RacingGame.Audio.Fmod;
 /// FMOD 2.04 backend: Studio events for the engine and transients, plus the wheel vibration of the vibrators played by a Core DSP
 /// callback (<see cref="CabinVibrationSynth"/>). The callback performs no managed allocations or locks.
 /// </summary>
-public sealed unsafe class FmodCoreAudioBackend : IAudioBackend
+public sealed unsafe partial class FmodCoreAudioBackend : IAudioBackend
 {
     private static readonly FMOD.DSP_CREATE_CALLBACK CreateCallback = CreateDsp;
     private static readonly FMOD.DSP_RESET_CALLBACK ResetCallback = ResetDsp;
@@ -30,6 +30,7 @@ public sealed unsafe class FmodCoreAudioBackend : IAudioBackend
     private FMOD.ChannelGroup _coreGroup;
     private FMOD.DSP _limiterDsp;
     private bool _limiterAttached;
+    private FmodMasterReverb? _reverb;
     private FMOD.DSP_DESCRIPTION _description;
     private bool _systemCreated, _systemInitialized, _dspCreated, _attached, _disposed, _paused;
     private AudioVehicleState _vehicle;
@@ -41,6 +42,11 @@ public sealed unsafe class FmodCoreAudioBackend : IAudioBackend
     private RainAudioSynth? _rain;
     private GCHandle _rainHandle;
     private float _rainIntensity, _rainView;
+    private ImpactSynth? _impacts;
+    private FmodImpactSamples? _samples;
+    private GCHandle _impactsHandle;
+    private ScrapeSynth? _scrape;
+    private GCHandle _scrapeHandle;
     private SurfaceAudioSynth? _surface;
     private GCHandle _surfaceHandle;
     private Vector3[] _wiperSources = [];
@@ -57,7 +63,7 @@ public sealed unsafe class FmodCoreAudioBackend : IAudioBackend
     public long DroppedEventCount => 0;
     public long ProcessedBlocks => _context == null ? 0 : Interlocked.Read(ref _context->ProcessedBlocks);
 
-    public FmodCoreAudioBackend(AudioProfile? profile = null, StudioBankSource? studioBank = null, Action<string>? log = null)
+    public FmodCoreAudioBackend(AudioProfile? profile = null, StudioBankSource? studioBank = null, Action<string>? log = null, string? impactSamplesDirectory = null)
     {
         _profile = profile ?? new AudioProfile();
         if (FMOD.VERSION.number != 0x00020400)
@@ -97,6 +103,12 @@ public sealed unsafe class FmodCoreAudioBackend : IAudioBackend
             _rain = new RainAudioSynth(_profile.Rain, _context->SampleRate);
             _rainHandle = GCHandle.Alloc(_rain);
             _context->RainHandle = GCHandle.ToIntPtr(_rainHandle);
+            _impacts = new ImpactSynth(_context->SampleRate);
+            _impactsHandle = GCHandle.Alloc(_impacts);
+            _context->ImpactsHandle = GCHandle.ToIntPtr(_impactsHandle);
+            _scrape = new ScrapeSynth(_context->SampleRate);
+            _scrapeHandle = GCHandle.Alloc(_scrape);
+            _context->ScrapeHandle = GCHandle.ToIntPtr(_scrapeHandle);
             if (_useStudio)
             {
                 FMOD.RESULT studioInit = _studio.initialize(64, FMOD.Studio.INITFLAGS.ALLOW_MISSING_PLUGINS, FMOD.INITFLAGS._3D_RIGHTHANDED, IntPtr.Zero);
@@ -134,6 +146,7 @@ public sealed unsafe class FmodCoreAudioBackend : IAudioBackend
             Check(_system.createChannelGroup("RacingGame Core", out _coreGroup), "createChannelGroup");
             Check(_coreGroup.addDSP(FMOD.CHANNELCONTROL_DSP_INDEX.TAIL, _dsp), "ChannelGroup.AddDSP");
             Check(_master.addGroup(_coreGroup), "ChannelGroup.AddGroup");
+            _samples = FmodImpactSamples.Load(_system, _master, impactSamplesDirectory, log);
             if (_useStudio)
             {
                 // Studio engine plus wheel vibration can exceed full scale: a soft limiter on the master avoids hard clipping.
@@ -144,6 +157,7 @@ public sealed unsafe class FmodCoreAudioBackend : IAudioBackend
                 Check(_master.addDSP(FMOD.CHANNELCONTROL_DSP_INDEX.HEAD, _limiterDsp), "ChannelGroup.AddDSP limiter");
                 _limiterAttached = true;
             }
+            _reverb = FmodMasterReverb.TryCreate(_system, _master, _useStudio ? 1 : 0, log);
             _attached = true;
         }
         catch
@@ -182,6 +196,8 @@ public sealed unsafe class FmodCoreAudioBackend : IAudioBackend
         _studioLayer?.SetVehicle(in state, in vehicle);
     }
 
+    public void SetReverb(in ReverbParams parameters, bool enabled) => _reverb?.Set(in parameters, enabled);
+
     public void SetListener(in AudioListener listener)
     {
         _listener = listener;
@@ -191,6 +207,8 @@ public sealed unsafe class FmodCoreAudioBackend : IAudioBackend
     public void SetCabinVibration(CabinVibrationQueue? queue, float viewGain01)
     {
         _studioLayer?.SetView(viewGain01);
+        if (_impacts is { } impacts) impacts.Interior01 = viewGain01;
+        if (_scrape is { } scrape) scrape.Interior01 = viewGain01;
         if (_cabin is not { } cabin) return;
         cabin.Attach(queue);
         cabin.SetViewGain(viewGain01);
@@ -211,6 +229,9 @@ public sealed unsafe class FmodCoreAudioBackend : IAudioBackend
         _rainView = viewGain01;
     }
 
+    public void SetScrape(in ChassisScrapeState state, ImpactMaterial material, float gain) =>
+        _scrape?.SetTarget(state.Active, state.SlideSpeedMps, state.NormalForceNewtons, material, gain);
+
     /// <summary>Pauses the master group: Studio events and the Core generator under it stop and keep their state.</summary>
     public void SetPaused(bool paused)
     {
@@ -221,6 +242,13 @@ public sealed unsafe class FmodCoreAudioBackend : IAudioBackend
 
     public void Play(in AudioDiscreteEvent audioEvent)
     {
+        if (audioEvent.Kind is AudioEventKind.Impact or AudioEventKind.WheelImpact)
+        {
+            ImpactTrigger trigger = new(audioEvent.Detail.Cause, audioEvent.Material, audioEvent.Strength, audioEvent.Gain,
+                (uint)(audioEvent.Tick * 2654435761L) ^ audioEvent.Detail.Wheel);
+            if (audioEvent.Detail.Cause == ImpactCause.Body && (_samples?.Play(in trigger) ?? false)) trigger = trigger with { Gain = trigger.Gain * .5f };
+            _impacts?.TryEnqueue(in trigger);
+        }
         if (_studioLayer is { Ready: true } layer) layer.Play(in audioEvent);
     }
 
@@ -229,6 +257,8 @@ public sealed unsafe class FmodCoreAudioBackend : IAudioBackend
         _cabin?.Reset(attempt);
         _wipers?.Reset(attempt);
         _rain?.Reset(attempt);
+        _impacts?.Reset();
+        _scrape?.Reset();
         _studioLayer?.Reset();
         _vehicle = default;
     }
@@ -286,6 +316,8 @@ public sealed unsafe class FmodCoreAudioBackend : IAudioBackend
     {
         if (_disposed) return;
         _disposed = true;
+        _reverb?.Dispose();
+        _reverb = null;
         if (_limiterAttached) { _master.removeDSP(_limiterDsp); _limiterDsp.release(); _limiterAttached = false; }
         if (_attached) { _coreGroup.removeDSP(_dsp); _coreGroup.release(); _attached = false; }
         if (_dspCreated) { _dsp.release(); _dspCreated = false; }
@@ -305,6 +337,8 @@ public sealed unsafe class FmodCoreAudioBackend : IAudioBackend
             _context->WipersHandle = IntPtr.Zero;
             _context->RainHandle = IntPtr.Zero;
             _context->SurfaceHandle = IntPtr.Zero;
+            _context->ImpactsHandle = IntPtr.Zero;
+            _context->ScrapeHandle = IntPtr.Zero;
             Interlocked.CompareExchange(ref s_activeContext, IntPtr.Zero, _contextMemory);
             Marshal.FreeHGlobal(_contextMemory);
             _contextMemory = IntPtr.Zero;
@@ -315,6 +349,8 @@ public sealed unsafe class FmodCoreAudioBackend : IAudioBackend
         if (_wipersHandle.IsAllocated) _wipersHandle.Free();
         if (_rainHandle.IsAllocated) _rainHandle.Free();
         if (_surfaceHandle.IsAllocated) _surfaceHandle.Free();
+        if (_impactsHandle.IsAllocated) _impactsHandle.Free();
+        if (_scrapeHandle.IsAllocated) _scrapeHandle.Free();
     }
 
     private float DistanceGain(Vector3 source, Vector3 listener)
@@ -348,38 +384,6 @@ public sealed unsafe class FmodCoreAudioBackend : IAudioBackend
     {
         if (result != FMOD.RESULT.OK)
             throw new InvalidOperationException($"FMOD Core {operation} failed: {result}.");
-    }
-
-    [System.Diagnostics.CodeAnalysis.UnconditionalSuppressMessage("SingleFile", "IL3000",
-        Justification = "Location vide en NativeAOT (repli sur AppContext.BaseDirectory, deja prevu) ; comportement Godot inchange.")]
-    private static IntPtr ResolveFmodLibrary(string libraryName, Assembly assembly, DllImportSearchPath? searchPath)
-    {
-        if (!string.Equals(libraryName, "fmod", StringComparison.OrdinalIgnoreCase)) return IntPtr.Zero;
-
-        string fileName = OperatingSystem.IsWindows() ? "fmod.dll" :
-            OperatingSystem.IsMacOS() ? "libfmod.dylib" : "libfmod.so";
-        string? assemblyDirectory = string.IsNullOrEmpty(assembly.Location) ? null : Path.GetDirectoryName(assembly.Location);
-        string[] candidates =
-        [
-            assemblyDirectory is null ? string.Empty : Path.Combine(assemblyDirectory, fileName),
-            Path.Combine(AppContext.BaseDirectory, fileName),
-            Path.Combine(Environment.CurrentDirectory, fileName)
-        ];
-
-        foreach (string candidate in candidates)
-        {
-            if (candidate.Length == 0 || !File.Exists(candidate)) continue;
-            try { return NativeLibrary.Load(candidate); }
-            catch (DllNotFoundException exception)
-            {
-                throw new DllNotFoundException($"FMOD Core exists at '{candidate}' but the operating system could not load it or one of its native dependencies.", exception);
-            }
-            catch (BadImageFormatException exception)
-            {
-                throw new BadImageFormatException($"FMOD Core at '{candidate}' has an incompatible architecture for this Godot process.", exception);
-            }
-        }
-        return IntPtr.Zero;
     }
 
     private static FMOD.RESULT CreateDsp(ref FMOD.DSP_STATE state)
@@ -417,6 +421,12 @@ public sealed unsafe class FmodCoreAudioBackend : IAudioBackend
         rain?.BeginBlock();
         SurfaceAudioSynth? surface = c->SurfaceHandle == IntPtr.Zero ? null
             : System.Runtime.CompilerServices.Unsafe.As<SurfaceAudioSynth>(GCHandle.FromIntPtr(c->SurfaceHandle).Target);
+        ImpactSynth? impacts = c->ImpactsHandle == IntPtr.Zero ? null
+            : System.Runtime.CompilerServices.Unsafe.As<ImpactSynth>(GCHandle.FromIntPtr(c->ImpactsHandle).Target);
+        impacts?.BeginBlock();
+        ScrapeSynth? scrape = c->ScrapeHandle == IntPtr.Zero ? null
+            : System.Runtime.CompilerServices.Unsafe.As<ScrapeSynth>(GCHandle.FromIntPtr(c->ScrapeHandle).Target);
+        scrape?.BeginBlock();
 
         for (uint frame = 0; frame < length; frame++)
         {
@@ -432,6 +442,16 @@ public sealed unsafe class FmodCoreAudioBackend : IAudioBackend
                 rain.NextSample(out float rainLeft, out float rainRight);
                 left += rainLeft; right += rainRight;
             }
+            if (impacts is not null)
+            {
+                impacts.NextSample(out float impactLeft, out float impactRight);
+                left += impactLeft; right += impactRight;
+            }
+            if (scrape is not null)
+            {
+                scrape.NextSample(out float scrapeLeft, out float scrapeRight);
+                left += scrapeLeft; right += scrapeRight;
+            }
             if (surface is not null) { float soil = surface.NextSample(); left += soil; right += soil; }
             int offset = (int)frame * channels;
             if (channels == 1) samples[offset] = ClampSample((left + right) * .5f);
@@ -446,15 +466,4 @@ public sealed unsafe class FmodCoreAudioBackend : IAudioBackend
     }
 
     private static float ClampSample(float value) => float.IsFinite(value) ? Math.Clamp(value, -1f, 1f) : 0f;
-
-    [StructLayout(LayoutKind.Sequential)]
-    private struct Context
-    {
-        public int SampleRate;
-        public IntPtr CabinHandle;
-        public IntPtr WipersHandle;
-        public IntPtr RainHandle;
-        public IntPtr SurfaceHandle;
-        public long ProcessedBlocks;
-    }
 }

@@ -14,6 +14,10 @@ Logique pure du client, sans moteur : caméra (`Camera/CameraRig`), contenu et c
 - `VehicleCatalog`, `StageCatalog` et `DirectoryContentStore` (`Content/`) : lecture des paquets de véhicules et de spéciales.
 - `Scene/` : `StageSceneDescription` (herbe, végétation, bord de piste, rubans, passages couverts, look, œil) et `VehicleSceneDescription` (œil, pivot, rôles de matériaux, peinture, nœuds). Source unique lue par Godot et par l'import Unreal (API C version 15) ; ne pas recopier ces règles dans un client.
 
+## Faune
+
+`Wildlife/` : `WildlifeData.TryLoad(store, stageId)` lit `content/wildlife/species.json`, `content/wildlife/<id>/rig.json` et `content/stages/<id>/wildlife.json` (null sans `wildlife.json`) ; seul lecteur de ces fichiers. Le comportement reste dans `RacingGame.Host/Wildlife/`.
+
 ## Règle de dépendance
 
 - Aucune référence à Godot ni à un moteur : le projet doit rester compilable seul, compatible AOT (`IsAotCompatible`).

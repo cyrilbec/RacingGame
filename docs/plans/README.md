@@ -43,7 +43,7 @@ Un prompt lit l'index, son fichier et ses contrats : tout ce qui est dans l'inde
 - **Validation : la règle est dans `AGENTS.md`, section « Validation ».** Le plan n'en écrit que l'exception : chaque prompt itère sur ses scénarios ciblés (`RG_ONLY`) sans lancer la suite headless complète ; le dernier prompt lance la suite headless complète (une commande, parallèle) puis la validation complète avec Godot. Ni les règles communes ni les prompts ne recopient ces commandes.
 - **Dernier prompt réservé à la finalisation** : documentation, validation complète, corrections éventuelles, archivage. Pas de nouvelle fonctionnalité. Modèle `Haiku, thinking low`. Une correction de code délicate est confiée à un sous-agent `sonnet` que le prompt demande explicitement.
 - Les plans antérieurs en un seul fichier (`NN-<chantier>.md`) restent valides jusqu'à leur archivage ; ne pas les convertir en cours d'exécution.
-- Branche et worktree dédiés : un plan s'implémente dans un worktree séparé du dépôt principal, sur une branche `feature/<chantier>`. Création depuis `main` à jour : `git worktree add ../RacingGame-<chantier> -b feature/<chantier> main` (ou reprise de la branche existante). Tout le travail, y compris celui des sous-agents, se fait dans ce worktree, par chemins absolus. Le dépôt principal reste sur `main`.
+- Branche et worktree dédiés : un plan s'implémente dans un worktree séparé du dépôt principal, sur une branche `feature/<chantier>`. Prise d'un emplacement permanent depuis `main` à jour (ou reprise de la branche existante) : `./tools/worktree-slot.ps1 -Branch feature/<chantier>`. Tout le travail, y compris celui des sous-agents, se fait dans ce worktree, par chemins absolus. Le dépôt principal reste sur `main`.
 
 ## Fin de prompt et fin de plan
 
@@ -57,5 +57,5 @@ Un prompt lit l'index, son fichier et ses contrats : tout ce qui est dans l'inde
   2. **Obligatoire à la fin du dernier prompt** : `git mv` du dossier du plan vers `docs/plans/archives/`, liens qui le citent corrigés, puis commit. Ne jamais archiver un plan partiellement fait.
   3. Demander à l'utilisateur de tester la branche en jeu, en indiquant quoi tester et comment la lancer.
   4. Merger vers `main` puis pousser : dans le dépôt principal, sur `main` à jour et arbre propre, `git merge --no-ff feature/<chantier>` puis `git push racinggame-github main`.
-  5. Nettoyer : `./tools/worktree-remove.ps1 -Path <chemin du worktree>`. La branche `feature/<chantier>` reste.
+  5. Libérer : `./tools/worktree-slot.ps1 -Release <chemin du worktree>`. La branche `feature/<chantier>` reste.
   Une fois ces étapes faites, lister à l'utilisateur ce qui reste à tester en jeu.

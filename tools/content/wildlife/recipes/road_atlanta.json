@@ -1,0 +1,19 @@
+{
+  "seed": 6402,
+  "distanceM": [8, 30],
+  "nearM": 20,
+  "nearFraction": 0.8,
+  "maxSlopeDeg": 20,
+  "groundMaterials": ["grass"],
+  "obstacleMarginM": 0.5,
+  "minSpacingM": 0.3,
+  "alternateM": [40, 120],
+  "ground": [
+    {"species": "american_crow", "groups": 8, "min": 10, "max": 16, "spreadM": 3},
+    {"species": "starling", "groups": 7, "min": 12, "max": 20, "spreadM": 3}
+  ],
+  "soar": [
+    {"species": "red_tailed_hawk", "entries": 2, "count": 2, "radiusMeters": 150, "offsetM": [10, 24]},
+    {"species": "turkey_vulture", "entries": 2, "count": 2, "radiusMeters": 150, "offsetM": [10, 24]}
+  ]
+}

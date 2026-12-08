@@ -4,6 +4,7 @@ using RacingGame.Client.Godot.Controls;
 using RacingGame.Client.Godot.Gameplay;
 using RacingGame.Client.Godot.Track;
 using RacingGame.Client.Godot.Vehicle;
+using RacingGame.Client.Godot.Wildlife;
 using RacingGame.Host;
 using NVector3 = System.Numerics.Vector3;
 
@@ -62,6 +63,7 @@ public partial class RacingGameRoot : Node3D
     private SkyDriver? _skyDriver;
     private NightLights? _nightLights;
     private CloudField? _cloudField;
+    private BirdField? _birdField;
     private readonly WindField _windField = new();
     private readonly WakeField _wakeField = new();
     private PostChain? _postChain;
@@ -212,6 +214,7 @@ public partial class RacingGameRoot : Node3D
         RenderQualitySettings.Apply(GetViewport(), look);
         AddChild(_stageVisual!);
         _nightLights = NightLights.TryAttach(_stageVisual!, host.Info.StageScene?.NightLights);
+        if (host.Info.StageScene is { } birdScene && BirdField.TryCreate(birdScene.Birds) is { } birdField) AddChild(_birdField = birdField);
         StageInfo stageInfo = host.Info.Stage;
         if (RenderQualitySettings.ReflectionProbeSpacing > 0f)
         {
@@ -380,6 +383,7 @@ public partial class RacingGameRoot : Node3D
         _windField.Present(in _view.Weather);
         _wakeField.Present(in _view, RenderQualitySettings.Has(RenderFeature.WindWake));
         _cloudField?.Present(in _view.WeatherFx);
+        _birdField?.Present(host.Buffers.Birds[..(int)Math.Min(_view.BirdCount, (uint)host.Buffers.Birds.Length)]);
         _reflectionProbes?.Present(_view.Weather.CloudCover01, _view.Weather.Rain01, _camera.GlobalPosition);
         _postChain?.Present(_view.Weather.Rain01, HeatHaze01(in _view.WeatherFx));
         PresentInputs();

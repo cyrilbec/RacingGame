@@ -84,6 +84,7 @@ bool FRacingHostApi::Load(const FString& DllPath)
 	Resolve(GrassChunk, "rg_host_grass_chunk");
 	Resolve(ParticleSpawns, "rg_host_particle_spawns");
 	Resolve(ParticleLooks, "rg_host_particle_looks");
+	Resolve(Birds, "rg_host_birds");
 	Resolve(SetSimulatedConnected, "rg_host_set_simulated_connected");
 	Resolve(SetSimulatedAxis, "rg_host_set_simulated_axis");
 	Resolve(SetSimulatedButton, "rg_host_set_simulated_button");
@@ -132,7 +133,7 @@ void FRacingHostApi::Unload()
 	RoadOverlay = nullptr; CopyRoadTexture = nullptr; SkidPoints = nullptr; VehicleVisual = nullptr; SetAnchors = nullptr; SetViewer = nullptr; SetWiperGeometry = nullptr;
 	SetWindscreen = nullptr; WindscreenWater = nullptr; SetBodyBounds = nullptr; ContentDescribeVehicle = nullptr; ContentDescribeStage = nullptr; ContentFree = nullptr;
 		CopyFfbTelemetry = nullptr; SetTirePoints = nullptr; SetKeychainContacts = nullptr; GrassChunk = nullptr;
-	ParticleSpawns = nullptr; ParticleLooks = nullptr;
+	ParticleSpawns = nullptr; ParticleLooks = nullptr; Birds = nullptr;
 	SetSimulatedConnected = nullptr; SetSimulatedAxis = nullptr; SetSimulatedButton = nullptr; AdjustCockpit = nullptr; AdjustSeat = nullptr;
 	DuplicateProfile = nullptr; ForceTireShape = nullptr; SettleSoftParts = nullptr; RehearseDashboard = nullptr; RehearseWipers = nullptr;
 	PaintRubberFixture = nullptr; PublishWaterFixture = nullptr; SetRainOverride = nullptr; PresentFree = nullptr; GroundHeight = nullptr;

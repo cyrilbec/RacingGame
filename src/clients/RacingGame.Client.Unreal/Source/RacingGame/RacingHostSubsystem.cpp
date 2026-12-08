@@ -369,6 +369,22 @@ int32 URacingHostSubsystem::CopyParticleSpawns(TArray<rg_particle_spawn>& Out) c
 	return Out.Num();
 }
 
+int32 URacingHostSubsystem::CopyBirds(TArray<rg_bird>& Out) const
+{
+	Out.Reset();
+	if (!Host || !Api.Birds || !bHasView || View->bird_count == 0) return 0;
+	Out.SetNumUninitialized(FMath::Min<int32>(static_cast<int32>(View->bird_count), RG_BIRD_CAPACITY));
+	const int32 Count = Api.Birds(Host, Out.GetData(), Out.Num());
+	if (Count < 0)
+	{
+		Out.Reset();
+		UE_LOG(LogRacingHost, Error, TEXT("rg_host_birds a echoue (%d) : %s"), Count, *Api.GetLastError());
+		return Count;
+	}
+	Out.SetNum(FMath::Min(Count, Out.Num()), EAllowShrinking::No);
+	return Out.Num();
+}
+
 int32 URacingHostSubsystem::CopyParticleLooks(TArray<rg_particle_look>& Out) const
 {
 	Out.Reset();

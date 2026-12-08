@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "cellSizeMeters": 2.0,
+  "originX": -848.0,
+  "originY": -412.0,
+  "width": 850,
+  "height": 443,
+  "compression": "zlib",
+  "layers": [
+    "open",
+    "meanDist",
+    "meanHeight",
+    "cover",
+    "coverHeight",
+    "material"
+  ],
+  "generator": "bake_acoustics.py 1",
+  "sourceGlb": "daytona.glb"
+}

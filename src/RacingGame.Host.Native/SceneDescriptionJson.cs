@@ -23,6 +23,8 @@ internal sealed record StageSceneJson(int Version, Dictionary<string, string> Fa
     public WallGroundJson? WallGround { get; init; }
     /// <summary>Champ ajouté (plan 89), version 1 inchangée : éclairage de nuit (<c>night_lights.json</c>), repère ISO.</summary>
     public NightLightsJson NightLights { get; init; } = new([], [], []);
+    /// <summary>Champ ajouté (plan 64), version 1 inchangée : espèces d'oiseaux à charger, liste vide sans oiseaux.</summary>
+    public BirdsJson Birds { get; init; } = new([]);
 }
 
 internal sealed record NightLightsJson(NightLightJson[] Lights, NightFixtureJson[] Fixtures, NightEmissiveJson[] EmissiveMaterials);
@@ -42,6 +44,11 @@ internal sealed record TailLampsJson(LampAnchorJson[] Anchors, string[] Lens, fl
 internal sealed record RainLampJson(LampAnchorJson[] Anchors, string[] Lens, float LuminanceNits);
 
 internal sealed record VehicleLampsJson(HeadlightsJson? Headlights, TailLampsJson? Tail, RainLampJson? Rain, float DashboardNightDim);
+
+internal sealed record BirdsJson(BirdSpeciesJson[] Species);
+
+internal sealed record BirdSpeciesJson(string Id, string Model, float ShoulderHalfWidthMeters, float ShoulderHeightMeters, float HalfSpanMeters,
+    float NeckForwardMeters, float NeckHeightMeters, float HeadPitchDownDeg);
 
 /// <summary><c>frame</c> : plan du sol des tampons ; <c>altitudes</c> : float32 petit-boutistes en base64, <c>index = z * width + x</c>.</summary>
 internal sealed record WallGroundJson(string Frame, float OriginX, float OriginZ, float CellMeters, int Width, int Height, float UnknownMeters, string Altitudes);
@@ -167,6 +174,8 @@ internal static class SceneDescriptionJson
             RoadMaterials = [.. s.RoadMaterials.Select(m => new RoadMaterialJson(m.Material, m.Kind))],
             SpeciesFoliage = s.SpeciesFoliage.ToDictionary(p => p.Key, p => p.Value),
             VisualModel = s.VisualModel,
+            Birds = new BirdsJson([.. s.Birds.Species.Select(b => new BirdSpeciesJson(b.Id, b.Model, b.ShoulderHalfWidthMeters, b.ShoulderHeightMeters,
+                b.HalfSpanMeters, b.NeckForwardMeters, b.NeckHeightMeters, b.HeadPitchDownDeg))]),
             TracksideModels = s.TracksideModels.ToDictionary(p => p.Key, p => new TracksideModelJson(p.Value.File, p.Value.Lod0EndMeters, p.Value.Lod1EndMeters, p.Value.Behavior == TracksideBehaviorKind.None ? null : p.Value.Behavior.ToString())),
             SpeciesLooks = s.SpeciesLooks.ToDictionary(p => p.Key, p => new SpeciesLookJson(p.Value.Normal, p.Value.FixedCardNormals, p.Value.AlphaMipScale)),
             NightLights = new NightLightsJson(

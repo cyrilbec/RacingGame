@@ -1,3 +1,4 @@
+using RacingGame.Audio;
 using RacingGame.Controls;
 using RacingGame.Frontend.Settings;
 using RacingGame.Physics.Contracts;
@@ -26,6 +27,7 @@ public sealed partial class HostSettings : IHostSettings
     private readonly VehicleSettingsSession? _cockpit;
     private WeatherSettings? _weather;
     private TimeSettingsFile? _time;
+    private AudioSettings? _audio;
     private RubberLevelSettingsStore? _rubber;
 
     internal HostSettings(string directory, VehicleSettingsSession? cockpit)
@@ -49,6 +51,9 @@ public sealed partial class HostSettings : IHostSettings
     public static WeatherSettingsView DefaultWeather { get; } = ViewOf(WeatherSettings.Default);
 
     public static SimulationSettingsView DefaultSimulation { get; } = ViewOf(SimulationSettings.Default);
+
+    /// <summary>Réglages audio de l'utilisateur (<c>audio.json</c>), chargés à la première lecture.</summary>
+    public AudioSettings Audio => _audio ??= AudioSettings.Load(_directory);
 
     public WeatherSettingsView Weather => ViewOf(_weather ??= WeatherSettings.Load(_directory));
 

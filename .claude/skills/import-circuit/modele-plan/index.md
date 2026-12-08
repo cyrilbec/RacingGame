@@ -29,6 +29,7 @@ Objectif : circuit `{ID}` jouable et validé sans l'utilisateur, prêt pour un s
 - [Prompt 03 — Import complet et listes](prompt-03.md) — À faire — dépend de 02
 - [Prompt 04 — Habillage visuel](prompt-04.md) — À faire — dépend de 03
 - [Prompt 05 — Arbres 3D](prompt-05.md) — À faire — dépend de 04
-- [Prompt 06 — Recette indépendante](prompt-06.md) — À faire — dépend de 05
+- [Prompt 09 — Oiseaux](prompt-09.md) — À faire — dépend de 05
+- [Prompt 06 — Recette indépendante](prompt-06.md) — À faire — dépend de 09
 - [Prompt 07 — Capitalisation](prompt-07.md) — À faire — dépend de 06
 - [Prompt 08 — Finalisation](prompt-08.md) — À faire — dépend de 07 — essai en jeu

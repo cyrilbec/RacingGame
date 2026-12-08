@@ -4,6 +4,7 @@ using RacingGame.Frontend;
 using RacingGame.Frontend.Settings;
 using RacingGame.Frontend.Sky;
 using RacingGame.Frontend.Track;
+using RacingGame.Host.Wildlife;
 using RacingGame.Physics.Contracts;
 using RacingGame.Physics.Presentation;
 using RacingGame.Session;
@@ -78,7 +79,7 @@ public sealed partial class GameHost
             Report(HostLogLevel.Warning, $"FMOD Core audio is unavailable; continuing silently: {exception.GetBaseException().Message}");
             backend = new NullAudioBackend();
         }
-        _audio = new AudioRuntime(backend, _audioProfile);
+        _audio = NewAudioRuntime(backend);
         _interpolator = new(rate);
 
         // 5. Traces de gomme et boucle temps réel.
@@ -112,7 +113,8 @@ public sealed partial class GameHost
             ? new TyresPublisher(new TireDeformationVisualSettings(tireVisual.RadialGain, tireVisual.LateralGain, tireVisual.LongitudinalGain,
                 tireVisual.BulgeFactor, tireVisual.InfluenceAngleDegrees * MathF.PI / 180f, tireVisual.MaxDeflectionFraction, tireVisual.SmoothingSeconds))
             : null;
-        _buffers = new HostBuffers(SkidMarkQueue.DefaultCapacity, RubberCapacity(composed), WaterCapacity(composed)) { Windscreen = _windscreen, Verge = _vergePublisher, Scatter = _scatterPublisher };
+        ConfigureWildlife(composed);
+        _buffers = new HostBuffers(SkidMarkQueue.DefaultCapacity, RubberCapacity(composed), WaterCapacity(composed), birdCapacity: _birdDefinition is null ? 0 : HostBufferLimits.BirdCapacity) { Windscreen = _windscreen, Verge = _vergePublisher, Scatter = _scatterPublisher };
         _scatterPublisher.Configure(_info.Stage, _coordinates, _buffers.RubberTexture.Length);
         _particlePublisher.Configure(0, _info.Vehicle.Dynamics.FrontWheelRadiusMeters, _info.Vehicle.Dynamics.WheelRadiusMeters);
         {
@@ -142,6 +144,24 @@ public sealed partial class GameHost
         _skyPublisher.Configure(site, Settings.Time);
         if (Settings.Time.Mode == HostTimeMode.Date && site is null) Report(HostLogLevel.Warning, $"SITE absent {_stageId}");
         BuildFramePublishers();
+        if (_birdDefinition is { } birds)
+            _birdPublisher = new BirdPublisher(new BirdWorld(birds, WildlifeDensity), birds, composed.Session.WildlifeTraffic!, _buffers, WeatherSourcesOfFrame,
+                () => _hasViewerPose ? _coordinates.ToIsoPosition(_viewerPose.Position) : null);
+    }
+
+    private RacingGame.Frontend.Wildlife.BirdWorldDefinition? _birdDefinition;
+    private HostBirdDensity WildlifeDensity => _options.Birds ?? Settings.Wildlife.Birds;
+
+    /// <summary>Oiseaux (plan 64) : actifs seulement avec un <c>wildlife.json</c> et une densité autre que <c>None</c> ; sinon rien n'est alloué.</summary>
+    private void ConfigureWildlife(ComposedSession composed)
+    {
+        _birdDefinition = null;
+        _birdPublisher = null;
+        if (WildlifeDensity != HostBirdDensity.None)
+            _birdDefinition = RacingGame.Frontend.Wildlife.WildlifeData.TryLoad(_store, _stageId);
+        if (_birdDefinition is not null) composed.Session.ConfigureWildlifeTraffic();
+        // Désactivation totale : le client ne reçoit aucune espèce, donc ne charge rien.
+        else if (_info?.StageScene is { } scene && scene.Birds.Species.Count > 0) _info = _info with { StageScene = scene with { Birds = new BirdSceneInfo([]) } };
     }
 
     private static System.Numerics.Vector3 WheelOffset(VehicleDynamicsInfo d, bool front, bool left)
@@ -241,6 +261,25 @@ public sealed partial class GameHost
 
     private const float OpponentPace = .8f;
 
+    /// <summary>Dossier disque de <c>audio/impacts</c> (contenu commun) ; null si le contenu n'est pas sur disque.</summary>
+    private string? ImpactSamplesDirectory() =>
+        _options.Content.TryGetDiskPath("audio/impacts/impacts.json", out string manifest) ? Path.GetDirectoryName(manifest) : null;
+
+    /// <summary>Audio runtime with the stage's acoustic field (impact materials, reverb input) and the reverb tuning; both optional.</summary>
+    private AudioRuntime NewAudioRuntime(IAudioBackend backend)
+    {
+        Action<string> warn = message => Report(HostLogLevel.Warning, message);
+        AcousticField? field = null;
+        if (_options.Content.TryGetDiskPath($"stages/{_stageId}/{AcousticField.HeaderName}", out string header))
+            field = AcousticField.Load(Path.GetDirectoryName(header)!, warn);
+        ReverbTuning tuning = _options.Content.TryGetDiskPath($"audio/{ReverbTuning.FileName}", out string tuningPath)
+            ? ReverbTuning.Load(tuningPath, warn) : new ReverbTuning();
+        return new AudioRuntime(backend, _audioProfile)
+        {
+            Settings = Settings.Audio, AcousticField = field, MaterialLookup = field, ReverbTuning = tuning
+        };
+    }
+
     private IAudioBackend CreateAudioBackend()
     {
         if (_options.AudioBackendContextFactory is { } contextFactory)
@@ -254,7 +293,7 @@ public sealed partial class GameHost
         {
             Action<string> warn = message => Report(HostLogLevel.Warning, message);
             StudioBankSource? banks = StudioBankLocator.Load(_store, _audioProfile, _vehicleDirectory, warn);
-            return new RacingGame.Audio.Fmod.FmodCoreAudioBackend(_audioProfile, banks, warn);
+            return new RacingGame.Audio.Fmod.FmodCoreAudioBackend(_audioProfile, banks, warn, ImpactSamplesDirectory());
         }
         return new NullAudioBackend();
     }

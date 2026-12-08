@@ -27,7 +27,7 @@ internal static class FrontiereConstantesScenarios
             string relative = Path.GetRelativePath(root, file).Replace('\\', '/');
             string[] parts = relative.Split('/');
             if (parts.Any(p => p is "obj" or "bin" or ".godot" or "Binaries" or "Intermediate" or "Saved")) continue;
-            if (parts[0] is "vehicles" or "stages" or "surfaces" or "vegetation" or "trackside") continue;
+            if (parts[0] is "vehicles" or "stages" or "surfaces" or "vegetation" or "trackside" or "wildlife") continue;
             if (!extensions.Contains(Path.GetExtension(file), StringComparer.OrdinalIgnoreCase)) continue;
             foreach (string line in File.ReadAllLines(file))
                 if (!line.TrimStart(' ', '\t').StartsWith("//", StringComparison.Ordinal)) all.AppendLine(line);
@@ -43,7 +43,7 @@ internal static class FrontiereConstantesScenarios
         string unrealRoot = Path.Combine(Path.GetDirectoryName(GameHostScenarios.FindClientRoot())!, "src", "clients", "RacingGame.Client.Unreal");
         string unreal = ReadAll(Path.Combine(unrealRoot, "Source"), ".cpp", ".h") + ReadAll(Path.Combine(Path.GetDirectoryName(GameHostScenarios.FindClientRoot())!, "tools", "unreal"), ".py");
         FieldInfo[] fields = typeof(PresentationConstants).GetFields(BindingFlags.Public | BindingFlags.Static).Where(f => f.IsLiteral).ToArray();
-        Require(fields.Length == 24, $"{fields.Length} constantes de PresentationConstants (attendu 24)");
+        Require(fields.Length == 31, $"{fields.Length} constantes de PresentationConstants (attendu 31)");
         List<string> missing = [];
         foreach (FieldInfo f in fields)
         {

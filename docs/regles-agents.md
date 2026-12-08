@@ -31,6 +31,8 @@ Lu à la demande depuis `AGENTS.md`. Lire uniquement la section utile.
 
 ## Worktrees et caches d'import
 
+On travaille dans des emplacements permanents (`RacingGame-slot1`, `-slot2`…) : `./tools/worktree-slot.ps1 -Branch <branche> [-From <base>]` en prend un libre (ou en crée un), `-Release <chemin>` le libère. Leurs caches et leurs sorties de build restent d'une branche à l'autre.
+
 Un worktree neuf reçoit du dépôt principal ses caches d'import : rien à importer de zéro.
 
 - `git worktree add` déclenche le hook de `tools/content/sync-assets.ps1`, qui copie les ressources lourdes, pose les jonctions Godot puis lance `tools/content/seed-caches.ps1`.

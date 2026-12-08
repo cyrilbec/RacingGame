@@ -36,6 +36,11 @@ public static class PresentationConstants
     public const double CloudAmbientColorR = 0.62, CloudAmbientColorG = 0.69, CloudAmbientColorB = 0.78;
     public const double CloudFogColorR = 0.50, CloudFogColorG = 0.53, CloudFogColorB = 0.57;
     public const double CloudSkyAffect = 0.9;
+    // Oiseaux (plan 64, contrat-rendu.md) : battement des ailes et picorage, appliqués aux données de BirdInstanceView.
+    public const double BirdWingFlapDeg = 60.0, BirdWingTipFlapDeg = 25.0, BirdWingTipLagRad = 0.9;
+    public const double BirdNeckBlendMeters = 0.03, BirdNeckMarginMeters = 0.02;
+    /// <summary>Seul groupe d'instances d'oiseaux qui projette une ombre.</summary>
+    public const int BirdShadowMesh = 0, BirdShadowLod = 0;
 }
 
 /// <summary>Tailles des tampons publiés (mêmes valeurs que les tampons de l'hôte).</summary>
@@ -46,4 +51,5 @@ public static class HostBufferLimits
     public const int SoilRutTexels = 1024;
     public const int EventCapacity = 64;
     public const int ParticleSpawnCapacity = 4096;
+    public const int BirdCapacity = 256;
 }

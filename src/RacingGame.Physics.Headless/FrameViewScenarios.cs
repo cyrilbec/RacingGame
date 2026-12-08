@@ -14,6 +14,7 @@ internal static class FrameViewScenarios
     {
         Require(Unsafe.SizeOf<EngineTransform>() == 28, $"taille : EngineTransform = {Unsafe.SizeOf<EngineTransform>()} (attendu 28)");
         RequireSize<ParticleSpawnView>(40);
+        RequireSize<BirdInstanceView>(48);
         RequireSize<ParticleLookView>(96);
         RequireSize<WheelView>(44);
         RequireSize<DynamicsView>(756);
@@ -42,7 +43,7 @@ internal static class FrameViewScenarios
         RequireSize<DashboardScreenView>(1824);
         RequireSize<WeatherFxView>(44);
         RequireSize<EffectsView>(636);
-        RequireSize<FrameView>(25520);
+        RequireSize<FrameView>(25524);
         RequireSize<OpponentExtraView>(64);
         RequireSize<ScatterView>(16);
         RequireSize<KeychainView>(68);

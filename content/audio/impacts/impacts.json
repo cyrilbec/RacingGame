@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "sets": [
+    { "material": "concrete", "tier": "light",  "files": ["concrete_light_1.wav", "concrete_light_2.wav"] },
+    { "material": "concrete", "tier": "medium", "files": ["concrete_medium_1.wav", "concrete_medium_2.wav"] },
+    { "material": "concrete", "tier": "heavy",  "files": ["concrete_heavy_1.wav", "concrete_heavy_2.wav"] },
+    { "material": "armco",    "tier": "light",  "files": ["armco_light_1.wav", "armco_light_2.wav"] },
+    { "material": "armco",    "tier": "medium", "files": ["armco_medium_1.wav", "armco_medium_2.wav"] },
+    { "material": "armco",    "tier": "heavy",  "files": ["armco_heavy_1.wav", "armco_heavy_2.wav"] },
+    { "material": "tyres",    "tier": "light",  "files": ["tyres_light_1.wav", "tyres_light_2.wav"] },
+    { "material": "tyres",    "tier": "heavy",  "files": ["tyres_heavy_1.wav", "tyres_heavy_2.wav"] },
+    { "material": "fence",    "tier": "medium", "files": ["fence_medium_1.wav", "fence_medium_2.wav"] },
+    { "material": "ground",   "tier": "light",  "files": ["ground_light_1.wav", "ground_light_2.wav"] },
+    { "material": "ground",   "tier": "heavy",  "files": ["ground_heavy_1.wav", "ground_heavy_2.wav"] }
+  ],
+  "body": [
+    { "tier": "medium", "files": ["body_medium_1.wav", "body_medium_2.wav"] },
+    { "tier": "heavy",  "files": ["body_heavy_1.wav", "body_heavy_2.wav"] }
+  ]
+}

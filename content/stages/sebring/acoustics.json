@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "cellSizeMeters": 2.0,
+  "originX": -686.0,
+  "originY": -822.0,
+  "width": 642,
+  "height": 540,
+  "compression": "zlib",
+  "layers": [
+    "open",
+    "meanDist",
+    "meanHeight",
+    "cover",
+    "coverHeight",
+    "material"
+  ],
+  "generator": "bake_acoustics.py 1",
+  "sourceGlb": "sebring.glb"
+}

@@ -100,6 +100,8 @@ public:
 	bool GrassChunk(int32 CellX, int32 CellZ, TArray<rg_grass_point_view>& Out) const;
 	/** Particules de la dernière image (rg_host_particle_spawns, cm et cm/s) dans Out ; rend le nombre copié, 0 sans hôte, négatif en cas d'erreur. */
 	int32 CopyParticleSpawns(TArray<rg_particle_spawn>& Out) const;
+	/** Oiseaux de la derniere image (rg_host_birds, repere du moteur) dans Out ; capacite lue par view.bird_count ; rend le nombre copie, 0 sans hote ni oiseau, negatif en cas d'erreur. */
+	int32 CopyBirds(TArray<rg_bird>& Out) const;
 	/** Table d'apparences (rg_host_particle_looks), indexée par genre ; rend le nombre de lignes écrites, 0 sans hôte. */
 	int32 CopyParticleLooks(TArray<rg_particle_look>& Out) const;
 	/** Écrans de bord : messages de l'habitacle (RG_EVENT_COCKPIT) et pages demandées depuis le dernier appel (vidés ensuite). */

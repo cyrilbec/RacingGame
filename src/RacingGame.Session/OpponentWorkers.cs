@@ -195,7 +195,7 @@ public sealed partial class PhysicsSession
     private volatile bool _stopWorkers, _batchActive;
     private bool _workerPrioritySynced, _disposed;
     private long _claim, _generation;
-    private int _clustersDone;
+    private int _clustersDone, _workersStarted;
     private bool _phaseJournaled;
     private DriverStep _phaseStep;
     private string?[] _faultFields = [];
@@ -209,12 +209,18 @@ public sealed partial class PhysicsSession
         if (_opponentWorkers <= 0 || _opponentCount < 2 || _workerThreads.Length > 0 || _disposed) return;
         int count = Math.Min(_opponentWorkers, MaxOpponents - 1);
         _wake = new ManualResetEventSlim(false);
+        // The first blocking wait allocates the event's lock object: take it now, not at the first sleep of a worker (possibly mid-batch).
+        _wake.Wait(1);
+        Volatile.Write(ref _workersStarted, 0);
         Thread[] threads = new Thread[count];
         for (int n = 0; n < count; n++)
         {
             threads[n] = new Thread(WorkerLoop) { IsBackground = true, Name = $"RacingGame.OpponentWorker.{n}", Priority = Thread.CurrentThread.Priority };
             threads[n].Start();
         }
+        // A thread allocates while it starts: wait for every worker so that none starts late, inside a batch (0 byte per step holds from here on).
+        SpinWait spin = default;
+        while (Volatile.Read(ref _workersStarted) < count) spin.SpinOnce(sleep1Threshold: -1);
         _workerThreads = threads;
         _workerPrioritySynced = false;
     }
@@ -244,6 +250,7 @@ public sealed partial class PhysicsSession
     private void WorkerLoop()
     {
         ManualResetEventSlim wake = _wake!;
+        Interlocked.Increment(ref _workersStarted);
         long idleSince = Stopwatch.GetTimestamp();
         while (!_stopWorkers)
         {

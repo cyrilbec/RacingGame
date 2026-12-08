@@ -1,4 +1,5 @@
 using RacingGame.Frontend.Content;
+using RacingGame.Frontend.Wildlife;
 
 namespace RacingGame.Frontend.Scene;
 
@@ -12,6 +13,9 @@ public sealed class StageSceneDescription
     public required IReadOnlyList<PlantInstance> Plants { get; init; }
     public required IReadOnlyList<TracksideInstance> Trackside { get; init; }
     public required IReadOnlyList<Ribbon> Ribbons { get; init; }
+
+    /// <summary>Espèces d'oiseaux de la spéciale (<c>wildlife.json</c>) ; vide sans fichier.</summary>
+    public IReadOnlyList<BirdSpecies> Birds { get; init; } = [];
 
     /// <summary>Matériaux de carte remplacés par les arbres 3D (<c>replacesMaterials</c> de <c>vegetation.json</c>).</summary>
     public required IReadOnlyList<string> ReplacedMaterials { get; init; }
@@ -91,6 +95,7 @@ public sealed class StageSceneDescription
             Plants = VegetationLayout.Read(store, stageId),
             Trackside = trackside,
             Ribbons = RibbonLayout.Read(store, stageId),
+            Birds = WildlifeData.TryLoad(store, stageId)?.Species ?? [],
             ReplacedMaterials = VegetationLayout.ReadReplacedMaterials(store, stageId),
             MaterialClasses = classes,
             SpeciesFoliage = VegetationLayout.ReadSpeciesFoliage(store),

@@ -288,7 +288,7 @@ internal static unsafe partial class NativeHostScenarios
         }
     }
 
-    /// <summary>Contrat : 57 exports, dont ceux de la version 2, le repère de route, les trois de la version 3, un par version de 4 à 6 et les deux de la 7.</summary>
+    /// <summary>Contrat : 58 exports, dont ceux de la version 2, le repère de route, les trois de la version 3, un par version de 4 à 6 et les deux de la 7.</summary>
     private static void RequireExports()
     {
         string[] names =
@@ -296,7 +296,7 @@ internal static unsafe partial class NativeHostScenarios
             .. typeof(Exports).GetMethods(BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public)
                 .Select(m => m.GetCustomAttribute<UnmanagedCallersOnlyAttribute>()?.EntryPoint).OfType<string>(),
         ];
-        Require(names.Length == 57, $"{names.Length} exports (attendu 57)");
+        Require(names.Length == 58, $"{names.Length} exports (attendu 58)");
         foreach (string added in new[]
         {
             "rg_session_resolve", "rg_host_notify_pointer", "rg_host_render_quality", "rg_host_display_mode", "rg_host_road_frame",
@@ -307,12 +307,12 @@ internal static unsafe partial class NativeHostScenarios
             "rg_host_set_rain_override", "rg_host_force_tire_shape", "rg_host_paint_rubber_fixture", "rg_host_publish_water_fixture",
             "rg_host_present_free", "rg_host_ground_height", "rg_host_adjust_cockpit", "rg_host_adjust_seat", "rg_host_duplicate_profile",
             "rg_host_set_simulated_connected", "rg_host_set_simulated_axis", "rg_host_set_simulated_button",
-            "rg_host_particle_spawns", "rg_host_particle_looks", "rg_content_describe_stage", "rg_content_describe_vehicle", "rg_content_free",
+            "rg_host_particle_spawns", "rg_host_particle_looks", "rg_host_birds", "rg_content_describe_stage", "rg_content_describe_vehicle", "rg_content_free",
         })
             Require(names.Contains(added), $"export {added} absent");
         string header = File.ReadAllText(Path.Combine(Path.GetDirectoryName(NativeHeaderWriter.HeaderPath())!, "rg_host.h"));
         int declared = Regex.Matches(header, @"^RG_API\s", RegexOptions.Multiline).Count;
-        Require(declared == 57, $"rg_host.h déclare {declared} fonctions (attendu 57)");
+        Require(declared == 58, $"rg_host.h déclare {declared} fonctions (attendu 58)");
     }
 
     /// <summary>Choix de la partie : session_path, dernière partie, identifiants seuls ; rg_session_resolve sans hôte ni verrou.</summary>
@@ -599,7 +599,7 @@ internal static unsafe partial class NativeHostScenarios
 
     private static readonly (string Name, int Value)[] HeaderConstants =
     [
-        ("RG_API_VERSION", 22), ("RG_RENDER_AUTO", HostRenderSettingValues.Auto), ("RG_PARTICLE_KIND_COUNT", ParticleKinds.Count), ("RG_PARTICLE_SPAWN_CAPACITY", HostBufferLimits.ParticleSpawnCapacity),("RG_MAX_WIPER_BLADES", RgWiperGeometry.MaxBlades), ("RG_MAX_WINDSCREEN_DROPS", 4096),
+        ("RG_API_VERSION", 23), ("RG_BIRD_CAPACITY", HostBufferLimits.BirdCapacity), ("RG_RENDER_AUTO", HostRenderSettingValues.Auto), ("RG_PARTICLE_KIND_COUNT", ParticleKinds.Count), ("RG_PARTICLE_SPAWN_CAPACITY", HostBufferLimits.ParticleSpawnCapacity),("RG_MAX_WIPER_BLADES", RgWiperGeometry.MaxBlades), ("RG_MAX_WINDSCREEN_DROPS", 4096),
         ("RG_ANCHOR_INTERIOR", (int)RgCameraAnchors.Interior), ("RG_ANCHOR_SIDE_MIRRORS", (int)RgCameraAnchors.SideMirrors),
         ("RG_ROAD_TEXTURE_RUBBER", 0), ("RG_ROAD_TEXTURE_WATER", 1),
         ("RG_RIBBON_CELL_METERS", (int)SceneConstants.RibbonCellMeters), ("RG_GROUND_FIELD_TEXELS", HostBufferLimits.GroundFieldTexels),
@@ -638,7 +638,7 @@ internal static unsafe partial class NativeHostScenarios
             string macro = "RG_" + Regex.Replace(field.Name, "(?<=[a-z0-9])(?=[A-Z])", "_").ToUpperInvariant();
             Match m = Regex.Match(header, @"^#define\s+" + macro + @"\s+(-?\d+(?:\.\d+)?)", RegexOptions.Multiline);
             Require(m.Success, $"{macro} (PresentationConstants.{field.Name}) absent de rg_host.h");
-            Require(double.Parse(m.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture) == (double)field.GetRawConstantValue()!,
+            Require(double.Parse(m.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture) == Convert.ToDouble(field.GetRawConstantValue(), System.Globalization.CultureInfo.InvariantCulture),
                 $"{macro} = {m.Groups[1].Value} (attendu {field.GetRawConstantValue()})");
         }
         Require(Regex.IsMatch(header, @"rg_host_options\s*\{[^}]*uint8_t\s+owns_user_data;[^}]*const char\*\s+session_path;[^}]*const char\*\s+link_name;[^}]*uint8_t\s+offline_step;[^}]*uint8_t\s+replay_cameras;"),

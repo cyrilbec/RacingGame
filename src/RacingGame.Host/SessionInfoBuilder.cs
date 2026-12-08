@@ -103,6 +103,8 @@ internal static class SessionInfoBuilder
                 })],
                 Ribbons = [.. d.Ribbons.Select(r => new RibbonInfo((int)r.Kind, r.PointsMeters, r.WidthMeters, r.Opacity) { Road = r.Road })],
                 ReplacedMaterials = [.. d.ReplacedMaterials],
+                Birds = new BirdSceneInfo([.. d.Birds.Select(b => new BirdSpeciesInfo(b.Id, b.Model, b.Rig.ShoulderHalfWidthMeters, b.Rig.ShoulderHeightMeters,
+                    b.Rig.HalfSpanMeters, b.Rig.NeckForwardMeters, b.Rig.NeckHeightMeters, b.Rig.HeadPitchDownDeg))]),
                 SoilMaterials = [.. d.MaterialClasses.Soil], GrassMaterials = [.. d.MaterialClasses.Grass], FoliageMaterials = [.. d.MaterialClasses.Foliage],
                 MultilayerMaterials = [.. d.MaterialClasses.Multilayer.Select(m => new MultilayerMaterialInfo(m.Name, m.EntryJson))],
                 RoadMaterials = [.. d.MaterialClasses.Road.Select(m => new RoadMaterialInfo(m.Name, m.Kind))],
