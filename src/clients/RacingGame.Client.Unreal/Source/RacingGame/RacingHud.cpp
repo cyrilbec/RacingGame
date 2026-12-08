@@ -13,7 +13,10 @@
 #include "RacingPerf.h"
 #include "Misc/App.h"
 #include "RacingDashboardScreen.h"
+#include "RacingPerfOverlay.h"
+#include "RacingRenderSettings.h"
 #include "rg_host.h"
+#include "Misc/App.h"
 #include <limits>
 
 // Portage de MinimalHud.cs et MinimalHud.Fault.cs (client Godot) : mêmes éléments, mêmes positions et couleurs.
@@ -894,6 +897,11 @@ void ARacingHud::DrawHUD()
 	Super::DrawHUD();
 	if (RacingCapture::IsRequested() || RacingReplayRender::IsRequested()) return;   // capture et rendu de rejeu : rien dessiné
 	if (!Canvas || !GEngine) return;
+	if (RacingRender::Setting(RG_HOST_RENDER_SETTING_PERF_OVERLAY) == 1)
+	{
+		RacingPerfOverlay::Tick(FApp::GetDeltaTime());
+		RacingPerfOverlay::Draw(Canvas, Canvas->SizeY / ReferenceHeight);
+	}
 
 	const FHudPainter P{ *this, Canvas, GEngine->GetMediumFont(), GEngine->GetLargeFont(), Canvas->SizeY / ReferenceHeight };
 	const float W = Canvas->SizeX, H = Canvas->SizeY;

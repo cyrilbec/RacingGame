@@ -88,6 +88,8 @@ private:
 	float WiperSweep = NAN;
 	// Forçages des dégâts (poids de toutes les zones 0-1, détachement lame et aileron) : NaN = données de l'hôte.
 	float DamageWeight = NAN, DamageDetach = NAN;
+	// Forçage de l'overlay « Performances graphiques » pour cette capture seule : -1 = réglage de l'hôte.
+	int32 PerfOverlay = -1;
 	// Mise en marche des balais par la touche liée à « changer de mode » : nombre d'appuis (1 intermittent, 2 lent, 3 rapide) et code RG.
 	int32 WiperPresses = 0, WiperKey = 0;
 	// Adversaires attendus (la requête de session les porte) : 0 = aucun contrôle.

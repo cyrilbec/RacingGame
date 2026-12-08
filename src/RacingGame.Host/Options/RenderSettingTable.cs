@@ -58,6 +58,7 @@ internal static class RenderSettingTable
         (HostRenderSetting.HeadlightShadows, new(Light, "Ombres des phares", Levels("Coupées", "Actives"))),
         (HostRenderSetting.OpponentLights, new(Light, "Lumières des adversaires", Format("{0}", 0, 4, 8, 16, 31))),
         (HostRenderSetting.TrackLights, new(Light, "Éclairage des circuits", Levels("Coupé", "Actif"))),
+        (HostRenderSetting.PerfOverlay, new(Image, "Performances graphiques", Levels("Masquées", "Affichées"))),
         (HostRenderSetting.UnrealReflex, new(Image, "NVIDIA Reflex", Levels("Coupé", "Actif", "Actif + boost"))),
         (HostRenderSetting.UnrealDynamicResolution, new(Image, "Résolution dynamique", [new("0", "Coupée"), .. Format("{0} i/s", 60, 90, 120, 144, 180)])),
         (HostRenderSetting.UnrealMegaLights, new(Light, "MegaLights", Levels("Coupé", "Actif"))),

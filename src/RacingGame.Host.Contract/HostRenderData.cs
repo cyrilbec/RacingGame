@@ -29,8 +29,7 @@ public enum HostRenderSetting
     UnrealScannedSurfaces = 36,
     // 37 UnrealNaniteDisplacement et 38 UnrealDisplacementDetail : réservés, sonde S5 négative (plan 86).
     UnrealTracksideScatter = 39, UnrealLeafTransmission = 40, GrassVariation = 41,
-    HeadlightShadows = 42, OpponentLights = 43, TrackLights = 44,
-    // 45 réservé (autre chantier).
+    HeadlightShadows = 42, OpponentLights = 43, TrackLights = 44, PerfOverlay = 45,
     UnrealReflex = 46, UnrealDynamicResolution = 47, UnrealMegaLights = 48, UnrealHdr = 49,
 }
 

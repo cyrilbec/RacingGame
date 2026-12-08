@@ -80,6 +80,7 @@ namespace RacingRender
 			{ RG_HOST_RENDER_SETTING_LIGHT_SHAFTS, TEXT("LIGHT_SHAFTS") },
 			{ RG_HOST_RENDER_SETTING_UNREAL_VOLUMETRIC_PARTICLES, TEXT("UNREAL_VOLUMETRIC_PARTICLES") },
 			{ RG_HOST_RENDER_SETTING_GRASS_VARIATION, TEXT("GRASS_VARIATION") },
+				{ RG_HOST_RENDER_SETTING_PERF_OVERLAY, TEXT("PERF_OVERLAY") },
 			{ RG_HOST_RENDER_SETTING_UNREAL_SCANNED_SURFACES, TEXT("UNREAL_SCANNED_SURFACES") },
 			{ RG_HOST_RENDER_SETTING_UNREAL_TRACKSIDE_SCATTER, TEXT("UNREAL_TRACKSIDE_SCATTER") },
 			{ RG_HOST_RENDER_SETTING_UNREAL_REFLEX, TEXT("UNREAL_REFLEX") },
@@ -127,6 +128,7 @@ namespace RacingRender
 				case RG_HOST_RENDER_SETTING_DEPTH_OF_FIELD: break;   // réévalué à chaque image par ARacingCarPawn::Present (UpdateDepthOfField)
 				case RG_HOST_RENDER_SETTING_UNREAL_VOLUMETRIC_PARTICLES: ApplyVolumetricSmoke(V); break;   // Auto : 0, 0, 1, 1 ; paramètres de NS_RgParticles posés par FRacingNiagaraFeed::Init
 				case RG_HOST_RENDER_SETTING_GRASS_VARIATION: break;   // ApplyGrassVariation après la boucle (Auto compris)
+				case RG_HOST_RENDER_SETTING_PERF_OVERLAY: break;   // lu par ARacingHud::DrawHUD
 				case RG_HOST_RENDER_SETTING_UNREAL_SCANNED_SURFACES: ApplyGroundLook(Id, V); break;
 				case RG_HOST_RENDER_SETTING_UNREAL_TRACKSIDE_SCATTER: break;   // ApplyScatter après la boucle (Auto compris)
 				case RG_HOST_RENDER_SETTING_UNREAL_LEAF_TRANSMISSION: break;   // ApplyVegetationLook après la boucle (Auto compris)

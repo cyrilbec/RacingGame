@@ -111,6 +111,12 @@ Le **feu de pluie** arrière se bascule par l'action « Feu de pluie · basculer
 
 La conversion des appuis en commande (limiteur, essuie-glace, boîte en H, reset) est testée sans moteur par le scénario « commandes hors client : commande de conduite » ; `ControlsService` (hôte) ne fait que lire les périphériques et exécuter les effets.
 
+## Performances graphiques
+
+Le réglage **Performances graphiques** se trouve dans la page **Graphismes**, groupe **Image**. Il vaut **Préréglage** (masqué) par défaut ; **Masquées** et **Affichées** le forcent. Il s'applique au démarrage suivant (`NextStart`), comme les autres réglages de rendu.
+
+Affichée, la superposition apparaît en haut à droite de la fenêtre, identique dans Godot et Unreal, avec ces lignes : `Image` (temps moyen entre images), `FPS`, `Pire` (plus long temps entre images), `CPU rendu`, `GPU`, `Dessins`, `Primitives` et `VRAM`, ainsi que le nom et la version du moteur. Les valeurs sont recalculées toutes les 0,5 s, y compris en pause. Une mesure que le moteur n'expose pas s'affiche `n/d` ; la ligne reste présente. Le détail des calculs est dans `docs/plans/archives/93-perf-graphique/contrat-overlay.md`.
+
 ## Retour de force
 
 Dans la page **Retour de force**, choisissez **Désactivé**, **Simulé** ou **DirectInput**. Sous Windows, sélectionnez la base comme sortie DirectInput et vérifiez l’actionneur indiqué. La direction peut provenir d’un autre appareil. Le gain d’un nouveau profil matériel est de 0 %. Le réglage en roulant (actions `FfbTune*`, hôte) et la page **Retour de force** partagent le gain du profil actif. La page règle aussi le sens, le couple de référence, les gains de la chaîne (poids de la direction, efforts latéraux, charge et route, freinage et motricité, mécanique de direction, détails), le lissage et la fréquence de coupure des détails : rôle, unité, bornes et défauts de chacun sont dans le [guide du retour de force](../../docs/force-feedback.md#réglages-de-la-page-retour-de-force). Neutralisez dans Pit House les filtres et effets propres à la base : [réglages de Pit House](../../docs/force-feedback.md#réglages-de-pit-house-pour-une-base-direct-drive).

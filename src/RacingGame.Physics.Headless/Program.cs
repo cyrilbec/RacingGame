@@ -482,6 +482,7 @@ Run("frontière : Unreal ne lit pas materials_look.json (tools/unreal/*.py)", Fr
 Run("vocabulaire : équivalence (anciennes valeurs retrouvées dans StageLook ; imola_2024, sebring, road_atlanta, daytona, long_beach)", VocabulaireScenarios.VerifyEquivalence);
 Run("rendu : catalogue par moteur (groupes, render.set.*, render.fx.*, écriture de render-settings.json)", RenduReglagesScenarios.VerifyCatalog);
 Run("rendu : réglages traités par les deux clients (case Godot, case Unreal, rg_frame_view.h)", RenduReglagesScenarios.VerifyBothClients);
+Run("rendu : performances graphiques masquées par défaut, réglables (render.set.perf_overlay)", RenduReglagesScenarios.VerifyPerfOverlay);
 Run("rendu : particules réglées par l'hôte (densité, portée des gerbes, capacité, éclairage, Auto en Haut)", ParticuleScenarios.Reglages);
 Run("vocabulaire : tous les clients (chaque valeur traitée par chaque client du registre, vocabulaire importé à jour)", VocabulaireScenarios.VerifyAllClients);
 Run("frontière : scène de véhicule : données de model.tscn pour Unreal (dimensions cibles, groupe de volant, transformations des nœuds ; valeurs en dur, chaque voiture)", FrontiereSceneVehiculeScenarios.Verify);

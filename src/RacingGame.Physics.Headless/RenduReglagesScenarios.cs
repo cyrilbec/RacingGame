@@ -72,6 +72,40 @@ internal static class RenduReglagesScenarios
             errors.Add($"{engine} : Set auto non relu (-1 attendu)");
     }
 
+    /// <summary>Plan 93 : « Performances graphiques » masquées par défaut, réglables par <c>render.set.perf_overlay</c>.</summary>
+    public static void VerifyPerfOverlay()
+    {
+        List<string> errors = [];
+        foreach (HostEngine engine in new[] { HostEngine.Godot, HostEngine.Unreal })
+        {
+            string root = Path.Combine(Path.GetTempPath(), HeadlessEnvironment.UniqueName("rg-perf-"));
+            string dir = Directory.CreateDirectory(Path.Combine(root, engine.ToString())).FullName;
+            try
+            {
+                DirectoryHostContent content = new(GameHostScenarios.FindClientRoot(), dir, engine);
+                OptionCatalog catalog = OptionCatalog.Open(content);
+                const string id = "render.set.perf_overlay";
+                OptionDescriptor? d = catalog.Descriptors.FirstOrDefault(x => x.Id == id);
+                if (d is null) { errors.Add($"{engine} : {id} absent du catalogue"); continue; }
+                if (d.Group != "render-image") errors.Add($"{engine} : {id} groupe {d.Group}, attendu render-image");
+                if (!catalog.GetState(id).Visible) errors.Add($"{engine} : {id} non visible");
+                if (HostSettings.Open(dir).RenderSetting(HostRenderSetting.PerfOverlay) != HostRenderSettingValues.Auto)
+                    errors.Add($"{engine} : défaut différent de Auto (masqué)");
+                catalog.Set(id, OptionValue.Of("1"));
+                if (HostSettings.Open(dir).RenderSetting(HostRenderSetting.PerfOverlay) != 1) errors.Add($"{engine} : Set 1 non relu");
+                catalog.Set(id, OptionValue.Of("0"));
+                if (HostSettings.Open(dir).RenderSetting(HostRenderSetting.PerfOverlay) != 0) errors.Add($"{engine} : Set 0 non relu");
+            }
+            finally
+            {
+                try { Directory.Delete(root, recursive: true); }
+                catch (IOException) { }
+                catch (UnauthorizedAccessException) { }
+            }
+        }
+        Require(errors.Count == 0, string.Join(" ; ", errors));
+    }
+
     // ---- deux clients ----
 
     public static void VerifyBothClients()
