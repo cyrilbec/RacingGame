@@ -1,4 +1,4 @@
-﻿# Ressources Poly Haven (CC0) du plan 86 : textures et modèles du contrat docs/plans/86-rendu-contenu/contrat-polyhaven.md.
+﻿# Ressources Poly Haven (CC0) du plan 86 : textures et modèles du contrat docs/plans/archives/86-rendu-contenu/contrat-polyhaven.md.
 # Défaut : télécharge dans le magasin (<dépôt>-ressources/polyhaven/<id>/) ce qui manque d'après tools/unreal/polyhaven.json et vérifie chaque sha256 (code 1 si écart).
 # -Check : signale ce qui manque ou diffère sans rien télécharger (code 1 sinon 0).
 # -Select : choisit les ressources par l'API publique (une fois, puis figées), les télécharge et réécrit polyhaven.json et polyhaven-credits.md.
