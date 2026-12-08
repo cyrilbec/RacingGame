@@ -21,6 +21,8 @@ struct FRacingRibbon
 	UPROPERTY() float LiftCm = 0.f;           // hauteur au-dessus du sol (publiée par la description)
 	UPROPERTY() float Opacity = 1.f;
 	UPROPERTY() float Seed = 0.f;
+	UPROPERTY() int32 RowCount = 1;           // lignes de points (types 6 et 7 : Points est alors rangé ligne par ligne, RowCount >= 2)
+	UPROPERTY() float Tone = 0.f;             // teinte (types 6 et 7)
 };
 
 /**
@@ -40,6 +42,10 @@ public:
 	/** Appelé à l'import (repère Unreal, cm). Renvoie le nombre de rubans. */
 	UFUNCTION(BlueprintCallable, Category = "RacingGame")
 	int32 AddRibbon(int32 Kind, const TArray<FVector>& PointsCm, float WidthMeters, float MeshWidthMeters, float LiftMeters, float Opacity, float Seed);
+
+	/** Bande à plusieurs lignes (types 6 wallfoot et 7 wallbase) : FlatPointsCm = RowCount lignes de même longueur >= 2, rangées ligne par ligne (cm). */
+	UFUNCTION(BlueprintCallable, Category = "RacingGame")
+	int32 AddRibbonRows(int32 Kind, const TArray<FVector>& FlatPointsCm, int32 RowCount, float WidthMeters, float Opacity, float Tone, float Seed);
 
 	/** Sommets d'un ruban : positions (cm), tangentes de travers, UV0, UV1, UV2, couleurs, indices (essais). */
 	struct FBuffers

@@ -1,6 +1,6 @@
 """Rubans de chaussée (plan 71, prompt 07) : M_RgRibbon, portage de RoadRibbons.gdshader (client Godot) en décalque de maillage.
 
-Un matériau pour les six types (paramètre RibbonKind posé à l'exécution par ARacingRibbons). Sommets : UV0 = (travers, long), UV1 = (longueur totale m,
+Un matériau pour les huit types (6 wallfoot et 7 wallbase : plan 94, UV2 = (graine, teinte), UV1.y = largeur ; q du mur = abscisse monde dominante, altitude) (paramètre RibbonKind posé à l'exécution par ARacingRibbons). Sommets : UV0 = (travers, long), UV1 = (longueur totale m,
 largeur du maillage m), UV2 = (graine, largeur utile m), rouge de la couleur = opacité. Non portés : l'eau et le film d'humidité de la route sous le
 ruban (UV2 de la route), la normale par pente en travers, le rapprochement le long du rayon de vue. Journal : lignes RG_MATERIAL.
 """
@@ -121,6 +121,35 @@ else if (kind == 5)
     albedo = float3(0.55, 0.54, 0.5) * (0.8 + 0.3 * rb.Noise(wxz * 4.0));
     roughness = 0.65 + 0.2 * grain;
     alpha = smoothstep(0.0, 0.015, edge + wobble) * cover * v_opacity;
+}
+else if (kind == 6)
+{
+    float u = UV0.x;
+    float W = max(width_m, 1e-4);
+    float tone = UV2.y;
+    float grain = rb.Noise(wxz * 90.0) * 0.6 + rb.Noise(wxz * 240.0) * 0.4;
+    float patch = rb.Noise(wxz * 1.3) * 0.6 + rb.Noise(wxz * 4.5) * 0.4;
+    float bord = 0.35 + 0.65 * patch;
+    float tapis = 1.0 - smoothstep(0.35 * bord, bord, u);
+    float lisere = 1.0 - smoothstep(0.0, 0.04 / W, u);
+    albedo = lerp(float3(0.045, 0.043, 0.040), float3(0.170, 0.125, 0.075), tone) * (0.7 + 0.6 * grain);
+    albedo = lerp(albedo, albedo * 0.35, lisere);
+    roughness = 0.92;
+    specular = 0.25;
+    alpha = max(0.85 * lisere, 0.75 * tapis * (0.55 + 0.45 * grain)) * v_opacity;
+}
+else if (kind == 7)
+{
+    float u = UV0.x;
+    float tone = UV2.y;
+    float2 q = float2(abs(P.x) > abs(P.y) ? P.x : P.y, P.z) * 0.01;
+    float haut = 0.25 + 0.75 * (0.7 * rb.Noise(float2(q.x * 1.7, 0.0)) + 0.3 * rb.Noise(float2(q.x * 9.0, 0.0)));
+    float voile = 1.0 - smoothstep(0.15 * haut, haut, u);
+    float eclab = step(0.78, rb.Noise(float2(q.x * 38.0, q.y * 45.0))) * (1.0 - u);
+    albedo = lerp(float3(0.050, 0.047, 0.043), float3(0.150, 0.112, 0.070), tone);
+    albedo *= (u < 0.12) ? 0.5 : 1.0;
+    roughness = 0.9;
+    alpha = saturate(0.70 * voile + 0.35 * eclab) * v_opacity;
 }
 else
 {

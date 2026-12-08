@@ -210,7 +210,7 @@ void ARacingEnvironment::BeginPlay()
 	DryBackground = Atmosphere->SkyLuminanceFactor;
 	DryFogColor = Fog->FogInscatteringLuminance;
 	DryFogSkyAffect = Fog->SkyAtmosphereAmbientContributionColorScale.R;
-	DryDirectionalInscattering = Fog->DirectionalInscatteringColor;
+	DryDirectionalInscattering = Fog->DirectionalInscatteringLuminance;
 	RacingRender::ApplyQuality(RacingRender::CurrentQuality(), this);
 	UE_LOG(LogRacingRender, Log, TEXT("RG_ENV pret %s"), *Describe());
 }

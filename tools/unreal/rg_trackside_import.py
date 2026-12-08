@@ -71,6 +71,16 @@ def place_ribbons(actors, ribbons, to_unreal):
     actor.set_actor_label("RgRibbons")
     count, kinds = 0, {}
     for item in ribbons:
+        # Types 6 et 7 : lignes de la description (rows, mètres ISO), points rangés ligne par ligne ; maillage commun aux deux clients.
+        rows = item.get("rows")
+        if item["kind"] in (6, 7):
+            if not rows or len(rows) < 2 or len({len(r) for r in rows}) != 1 or len(rows[0]) < 2:
+                continue
+            flat = [unreal.Vector(*to_unreal(rg_scene.godot_position(p))) for row in rows for p in row]
+            seed = ((count * 0.6180339) % 1.0) * 97.0
+            count = actor.add_ribbon_rows(item["kind"], flat, len(rows), item["width"], item["opacity"], item.get("tone", 0.0), seed)
+            kinds[item["kind"]] = kinds.get(item["kind"], 0) + 1
+            continue
         points = [unreal.Vector(*to_unreal(rg_scene.godot_position(p))) for p in item["points"]]
         if item["kind"] < 0 or item["kind"] > 5 or len(points) < 2:
             continue
