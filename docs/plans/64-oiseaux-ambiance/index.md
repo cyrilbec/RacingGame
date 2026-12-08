@@ -47,6 +47,7 @@ Objectif : des oiseaux crédibles (posés, apeurés par les voitures, de retour)
 - Prompt 14 : sept espèces (western_gull, rock_pigeon, american_crow, red_tailed_hawk, starling, hooded_crow, common_buzzard) construites par `build-wildlife.ps1`, dans les budgets, 11 GLB conformes ; GLB ignorés par git, régénérés. Aspect à juger à l'œil.
 - Prompt 17 : Daytona, 14 groupes, 226 oiseaux (+2 survols) ; `nearM` 35 et arbres à moins de 45 m propres au circuit (Daytona n'a pas d'arbre de 6 m à moins de 23 m de l'axe).
 - Prompt 18 : Imola, recette `imola_2024.json` (sans perchoir d'arbre : espèces « ground » seulement), 15 groupes, 271 oiseaux (+2 survols de buses), sortie déterministe.
+- Prompt 15 : Long Beach en perchoirs seuls (grackle sur washingtonia ≥ 15 m, à 40 m au plus), 16 groupes, 216 oiseaux, déterministe. Sol hors chaussée absent du terrain (asphalte et bordure seuls). Écart : `contrat-donnees.md` ne liste aucune espèce perchée pour Long Beach : à aligner.
 - Prompt 01 : régression à corriger au prompt 10 : `host : gamehost` attend Version 15, la valeur est 17 (GameHostScenarios.cs).
 
 ## Prompts
@@ -65,7 +66,7 @@ Objectif : des oiseaux crédibles (posés, apeurés par les voitures, de retour)
 - [Prompt 12 — Revue, Unreal et préparation de l'essai](prompt-12.md) — Fait — dépend de 11
 - [Prompt 13 — Essai en jeu de Sebring et retouches](prompt-13.md) — Fait — essai en jeu sauté (décision de l'utilisateur, pas d'essai réalisé) — dépend de 12 — essai en jeu
 - [Prompt 14 — Modèles des autres espèces](prompt-14.md) — Fait — dépend de 13 — vague 2, parallélisable
-- [Prompt 15 — Perchoirs de Long Beach](prompt-15.md) — À faire — bloqué : aucun sol hors chaussée dans terrain.bin (source à fournir) — dépend de 13 — vague 2, parallélisable
+- [Prompt 15 — Perchoirs de Long Beach](prompt-15.md) — Fait — perchoirs seuls sur les palmiers, sans groupe au sol — dépend de 13 — vague 2, parallélisable
 - [Prompt 16 — Perchoirs de Road Atlanta](prompt-16.md) — Fait — dépend de 13 — vague 2, parallélisable
 - [Prompt 17 — Perchoirs de Daytona](prompt-17.md) — Fait — dépend de 13 — vague 2, parallélisable
 - [Prompt 18 — Perchoirs de Imola](prompt-18.md) — Fait — dépend de 13 — vague 2, parallélisable
