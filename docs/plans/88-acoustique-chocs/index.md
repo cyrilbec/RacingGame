@@ -29,6 +29,8 @@ Objectif : chocs de roue, chocs de carrosserie (zone, matière, violence) et fro
 
 ## Acquis
 
+- Prompt 02 : impulsion lue telle quelle en repère monde ; ΣJ exclut le pas d'émission. Frottement : règles de zone et de point au côté `c = −n`. Zone par énergie de dégâts seulement pour les Impacts.
+- Prompt 02 : pas de contrôle de bout en bout (aucun scénario existant ne fait toucher un mur via `PhysicsSession`) ; `Damage` lu seulement quand l'impulsion du pas est non nulle. Commit 96648939.
 - Prompt 01 : `AudioSettings` placé dans `RacingGame.Audio` (namespace `RacingGame.Audio`, pas `Frontend.Settings`, RG0001) ; lu par `HostSettings.Audio` et transmis à `AudioRuntime.Settings`. Écart au choix retenu : rien ajouté à `Host.Contract` (pas d'exposition client avant un prompt de menu). Commit f6db70aa.
 - Prompt 08 : CLI `python tools/content/acoustics/bake_acoustics.py <dossier> [--glb nom] [--cell 2.0] [--output dossier]` ; lit la clé `visual` de `stage.json`, écrit `acoustics.json` et `acoustics.bin`. `bake(...)` pure ; contrôle d'alignement → `AlignmentError`, code 1.
 - Prompt 08 : repère du `.glb` Godot (x droite, y haut), `iso = (-z, -x, y)`, lecture par memmap, blocs de 200 000 triangles. Instances `trackside.json`/`dressing.json` en repère Godot.
@@ -41,7 +43,7 @@ Objectif : chocs de roue, chocs de carrosserie (zone, matière, violence) et fro
 
 - [Prompt 01 — Réglages audio utilisateur](prompt-01.md) — Fait
 - [Prompt 08 — Outil de précalcul du champ acoustique](prompt-08.md) — Fait — Python seul, parallélisable avec 01 à 07
-- [Prompt 02 — Détecteur de chocs de carrosserie et de frottement](prompt-02.md) — À faire
+- [Prompt 02 — Détecteur de chocs de carrosserie et de frottement](prompt-02.md) — Fait
 - [Prompt 03 — Détecteur de chocs de roue](prompt-03.md) — À faire — dépend de 02
 - [Prompt 04 — Synthèse des chocs (ImpactSynth)](prompt-04.md) — À faire — dépend de 02
 - [Prompt 05 — Synthèse du frottement (ScrapeSynth)](prompt-05.md) — À faire — dépend de 04
