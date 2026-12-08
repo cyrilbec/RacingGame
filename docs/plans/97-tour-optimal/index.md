@@ -26,11 +26,13 @@ Objectif : un tour optimal de l'IA à ≤ 2 % du temps théorique (contrôle opt
 
 ## Acquis
 
-- Aucun prompt fait pour l'instant.
+- Prompt 01 : Imola GT3 R, tour rejoué 126,6 s contre 120,0 s de quasi-statique sur la même ligne (écart 6,6 s) ; pertes freinage 32 %, appui 32 %, sortie 13 %, ligne droite 24 %.
+- Prompt 01 : pneus froids (32 °C avant, 36 °C arrière) ; la voiture suit sa ligne (écart 0,38 m) mais n'utilise que ~98 % de l'adhérence quasi-statique.
+- Prompt 01 : Sebring Mercedes sans tour valide (spin au nœud 1110 pour tous les candidats), non investigué ; à traiter avant le prompt 02.
 
 ## Prompts
 
-- [Prompt 01 — Diagnostic de l'écart actuel](prompt-01.md) — À faire
+- [Prompt 01 — Diagnostic de l'écart actuel](prompt-01.md) — Fait
 - [Prompt 02 — Export piste, voiture et essais d'identification](prompt-02.md) — À faire — dépend de 01
 - [Prompt 03 — Outil Python et identification du modèle](prompt-03.md) — À faire — dépend de 02
 - [Prompt 04 — Validation du modèle sur le diagramme g-g-v](prompt-04.md) — À faire — dépend de 03
