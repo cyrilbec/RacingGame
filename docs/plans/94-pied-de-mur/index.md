@@ -24,6 +24,7 @@ Objectif : supprimer la jonction nette entre murs et sol (bande de saleté au so
 
 ## Acquis
 
+- Prompt 08 : les `wf_*` sont semés par `build_wall_foot.py` (clé `objects`, 8 000 au plus : Sebring 6 484, Long Beach 7 174). Godot : sans LOD2 ni ombre, masqués si WallFoot = 0. Unreal : cull 60 m, sans ombre, ignorés si WallFoot = 0. Compte de bord de piste exclut les `wf_*`. Essai en jeu requis.
 - Prompt 06 : réglage WallFoot (rang 45, Coupé / Activé, Auto = activé) lu par `RoadRibbons` (Godot) et `AddRibbonRows` (Unreal) ; garde-fou « rendu » vert, deux builds passés. Rendu Coupé non vérifié en jeu.
 - Prompt 05 : `AddRibbonRows` pour les types 6 et 7 (UV2 = graine, teinte ; rouge = opacité), `M_RgRibbon` gère 6 et 7. Import Sebring : wallfoot=463, wallbase=428 ; test `RacingGame.Road.Ribbons` passe. Rendu non contrôlé à l'œil ; le sens de q.x du shader mur est à confirmer en jeu.
 - Prompt 01 : `build_wall_foot.py --stage` écrit `wallfoot.json` (`ribbons` seulement, repère Godot, `instances` d'un fichier existant conservées) d'après `dressing/<id>_wallfoot.json` (`walls`, `reachMeters`, `widthMeters`, `opacity`, `tone`, `seed`). Fonction testable `compute(walls, ground, axis, config)`.
@@ -43,6 +44,6 @@ Objectif : supprimer la jonction nette entre murs et sol (bande de saleté au so
 - [Prompt 05 — Unreal : afficher les bandes](prompt-05.md) — Fait — dépend de 03 — parallélisable — essai en jeu
 - [Prompt 06 — Réglage « Pied de mur »](prompt-06.md) — Fait — dépend de 04, 05
 - [Prompt 07 — Modèles des petits objets](prompt-07.md) — Fait — dépend de 02
-- [Prompt 08 — Semer et afficher les objets](prompt-08.md) — À faire — dépend de 06, 07 — essai en jeu
+- [Prompt 08 — Semer et afficher les objets](prompt-08.md) — Fait — dépend de 06, 07 — essai en jeu
 - [Prompt 09 — Imola, Daytona et Road Atlanta](prompt-09.md) — À faire — dépend de 08 — essai en jeu
 - [Prompt 10 — Finalisation](prompt-10.md) — À faire — dépend de 09
