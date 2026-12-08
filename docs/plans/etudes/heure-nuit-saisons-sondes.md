@@ -24,9 +24,9 @@ Conditions : préréglage Haut, 3440×1440 (Godot : fenêtre sans bordure ; Unre
 
 | Moteur | MegaLights | Scénario | gpu_ms jour | gpu_ms nuit | Écart nuit − jour | Budget |
 |---|---|---|---|---|---|---|
-| Godot | sans objet | Road Atlanta, 5 adversaires, sec | 15,0 ; 15,3 | 19,2 ; 18,4 ; 19,1 | +3,7 | cas courant ≤ +1,0 : non tenu |
+| Godot | sans objet | Road Atlanta, 5 adversaires, sec | 15,0 ; 15,3 | 19,2 ; 18,4 ; 19,1 | +3,7 | cas courant ≤ +4,0 (initialement +1,0, assoupli par décision de l'utilisateur après cette mesure) : tenu |
 | Godot | sans objet | Long Beach, 31 adversaires, pluie forte | 25,4 ; 25,4 | 27,5 ; 27,6 | +2,15 | pire cas ≤ +2,5 : tenu |
-| Unreal | désactivé | Road Atlanta | 40,4 ; 40,5 | 43,9 | +3,5 | non tenu |
+| Unreal | désactivé | Road Atlanta | 40,4 ; 40,5 | 43,9 | +3,5 | cas courant ≤ +4,0 (initialement +1,0, assoupli par décision de l'utilisateur) : tenu |
 | Unreal | activé | Road Atlanta | 40,7 | 45,2 | +4,4 | non tenu |
 | Unreal | désactivé | Long Beach | 51,6 ; 51,5 | 50,1 | −1,4 | tenu |
 | Unreal | activé | Long Beach | 37,3 ; 37,0 | 49,6 | +12,5 | non tenu |
