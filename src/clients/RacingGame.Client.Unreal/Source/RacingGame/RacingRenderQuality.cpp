@@ -91,7 +91,6 @@ namespace RacingRender
 		const bool bFrameGen = FrameGen >= 2 && FrameGen <= 4;
 		SetCVarOptional(TEXT("r.Streamline.DLSSG.FramesToGenerate"), bFrameGen ? float(FrameGen - 1) : 1.f);
 		SetCVarOptional(TEXT("r.Streamline.DLSSG.Enable"), bFrameGen ? 1.f : 0.f);
-		SetCVarOptional(TEXT("t.Streamline.Reflex.Enable"), bFrameGen ? 1.f : 0.f);
 		if (Env && Env->Clouds)
 		{
 			Env->Clouds->SetVisibility(EffectActive(RG_HOST_RENDER_EFFECT_VOLUMETRIC_CLOUDS));

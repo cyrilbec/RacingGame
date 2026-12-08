@@ -18,6 +18,8 @@ namespace
 	/** Qualité et cible du préréglage, mémorisées par Apply pour le journal. */
 	int32 GPerfQuality = 0;
 	int32 GPerfTargetFps = 0;
+	/** Valeur Reflex réellement appliquée (après forçage par la génération d'images). */
+	int32 GPerfReflex = 0;
 	/** Fenêtre de mesure en cours. */
 	TArray<float> GFrameMs;
 	double GWindowSeconds = 0.0;
@@ -74,6 +76,13 @@ namespace RacingPerf
 		GPerfQuality = Quality;
 		GPerfTargetFps = PresetTargetFps;
 		(void)Env;
+
+		// Reflex : coupé hors ligne ; la génération d'images (DLSSG) l'exige au moins au niveau 1.
+		int32 R = IsOffline() ? 0 : Reflex();
+		if (RacingRender::GetCVar(TEXT("r.Streamline.DLSSG.Enable"), 0.f) == 1.f) R = FMath::Max(R, 1);
+		RacingRender::SetCVarOptional(TEXT("t.Streamline.Reflex.Enable"), R > 0 ? 1.f : 0.f);
+		RacingRender::SetCVarOptional(TEXT("t.Streamline.Reflex.Mode"), static_cast<float>(R));
+		GPerfReflex = R;
 	}
 
 	void Sample(float DeltaSeconds)
@@ -107,7 +116,7 @@ namespace RacingPerf
 
 		UE_LOG(LogRacingRender, Log, TEXT("RG_PERF images=%d image_ms=%.3f p99_ms=%.3f gpu_ms=%.3f ecran_pct=%.1f %s reflex=%d dynres=%d megalights=%d hdr=%d"),
 			Count, GWindowSeconds * 1000.0 / Count, P99, GGpuMsSum / Count, ScreenPercent(), *Latency,
-			Reflex(), DynamicTargetFps(GPerfTargetFps), MegaLights(GPerfQuality), HdrNits());
+			GPerfReflex, DynamicTargetFps(GPerfTargetFps), MegaLights(GPerfQuality), HdrNits());
 
 		GFrameMs.Reset();
 		GWindowSeconds = 0.0;
