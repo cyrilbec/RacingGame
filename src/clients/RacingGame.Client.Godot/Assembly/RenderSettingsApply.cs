@@ -40,6 +40,9 @@ internal static class RenderSettingsApply
     /// <summary>Fondu de proximité des matériaux de particules : actif sauf si le réglage le coupe (`Auto` = actif).</summary>
     internal static bool SoftFade => Value(HostRenderSetting.ParticleSoftFade) != 0;
 
+    /// <summary>Overlay « Performances graphiques » : affiché seulement si le réglage vaut `1` (`Auto` et `0` = masqué).</summary>
+    internal static bool PerfOverlay => Value(HostRenderSetting.PerfOverlay) == 1;
+
     private static T Pick<T>(int v, T[] table) => table[Math.Clamp(v, 0, table.Length - 1)];
 
     /// <summary>Valeur du réglage, ou celle du préréglage courant (`byQuality` : Bas, Moyen, Haut, Ultra) si `Auto`.</summary>
@@ -87,6 +90,7 @@ internal static class RenderSettingsApply
                 case HostRenderSetting.GrassDensity:
                     break; // lus là où la valeur sert (Percent)
                 case HostRenderSetting.GrassVariation: break; // lu à la création des brins (Look.GrassVariation)
+                case HostRenderSetting.PerfOverlay: break; // lu par PerfOverlay à la création (RacingGameRoot)
                 case HostRenderSetting.ParticleCollision:
                 case HostRenderSetting.ParticleSoftFade:
                     break; // lus à la création des émetteurs (LandingResolution, SoftFade)

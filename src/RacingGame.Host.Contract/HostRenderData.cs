@@ -28,7 +28,7 @@ public enum HostRenderSetting
     ExhaustHaze = 34, UnrealVolumetricParticles = 35,
     UnrealScannedSurfaces = 36,
     // 37 UnrealNaniteDisplacement et 38 UnrealDisplacementDetail : réservés, sonde S5 négative (plan 86).
-    UnrealTracksideScatter = 39, UnrealLeafTransmission = 40, GrassVariation = 41,
+    UnrealTracksideScatter = 39, UnrealLeafTransmission = 40, GrassVariation = 41, PerfOverlay = 42,
 }
 
 /// <summary>Valeurs communes des réglages graphiques fins.</summary>
