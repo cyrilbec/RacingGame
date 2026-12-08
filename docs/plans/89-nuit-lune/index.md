@@ -26,6 +26,7 @@ Objectif : rouler de nuit dans Godot et Unreal : lune placée et éclairante sel
 
 ## Acquis
 
+- Prompt 10 (non validé, ligne laissée « À faire ») : lune en 2e lumière d'atmosphère, dôme d'étoiles et disque lunaire dans `M_RgNightSky` (`rg_night_sky.py`, textures `/Game/Generated/Sky`), pilotés par `ARacingEnvironment::TickNight`. `DirectionalInscatteringColor` renommé en UE 5.8.4, corrigé (commit 6808a240). `M_RgNightSky` échoue à la compilation shader (`PCD3D_SM6`) comme d'autres matériaux (M_RgRain, M_RgSpray, M_RgMultilayer) : préexistant, à diagnostiquer. `prepare.ps1` interrompu. `StarNits`/`MoonDiscNits` non mesurés.
 - Prompt 01 : plans 85 et 87 vérifiés dans main (prompts 01 à 11 Fait pour le 87). Noms confirmés : `SkyView`, `SkyPublisher`, `SkyLightModel`, `LunarEphemeris`, `SiteData` (dans `SiteInfo.cs`), `SkyDriver.cs`, `RacingSky.cpp`, `EvFloor`=3, `PerceptiveK`=0,7.
 - Prompt 02 : `ciel : nuit` (`NightSkyScenarios.cs`) écrit avec tous les cas du contrat ; il échoue jusqu'au prompt 03. Le cas « e = −20 » de `SkyLightScenarios` attend −10,02 (plancher 5).
 - Prompt 02 : `NightSkyModel` (stubs) expose en plus `PhaseFactor` et `ComputeLight` (SkyLight avec lune) ; `EvFloor` reste à passer de 3 à 5 au prompt 03.
