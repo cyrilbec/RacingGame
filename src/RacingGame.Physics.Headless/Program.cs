@@ -608,6 +608,7 @@ Run("branchement des chocs : filtrage par réglage, matière, gain, frottement, 
 Run("échantillons de choc : manifeste, paliers, variantes, fichiers absents", ImpactSampleScenarios.Verify);
 Run("champ acoustique : lecture, interpolation, matière, absences", AcousticFieldScenarios.Verify);
 Run("réverbération : modèle, lissage, réglages", ReverbScenarios.Verify);
+Run("réverbération appliquée : écouteur, vue, interrupteur, tentative", ReverbScenarios.VerifyApplied);
 Run("vibrations des roues dans l’habitacle : filtre, file, rééchantillonnage, stéréo, fondu, robustesse, configuration, Porsche", () => CabinVibrationScenarios.Verify(porscheConfigPath, LoadSpecs(porscheConfigPath)));
 Run("vibrations des roues dans l’habitacle : configuration et réponse à la bosse de 30 mm (Mercedes-AMG GT3)", () =>
     CabinVibrationScenarios.Verify(VehicleManifest(SecondVehicle), LoadSpecs(VehicleManifest(SecondVehicle)), shared: false, delayToleranceSteps: 2f));

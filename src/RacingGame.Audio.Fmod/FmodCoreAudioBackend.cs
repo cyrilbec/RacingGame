@@ -30,6 +30,7 @@ public sealed unsafe class FmodCoreAudioBackend : IAudioBackend
     private FMOD.ChannelGroup _coreGroup;
     private FMOD.DSP _limiterDsp;
     private bool _limiterAttached;
+    private FmodMasterReverb? _reverb;
     private FMOD.DSP_DESCRIPTION _description;
     private bool _systemCreated, _systemInitialized, _dspCreated, _attached, _disposed, _paused;
     private AudioVehicleState _vehicle;
@@ -156,6 +157,7 @@ public sealed unsafe class FmodCoreAudioBackend : IAudioBackend
                 Check(_master.addDSP(FMOD.CHANNELCONTROL_DSP_INDEX.HEAD, _limiterDsp), "ChannelGroup.AddDSP limiter");
                 _limiterAttached = true;
             }
+            _reverb = FmodMasterReverb.TryCreate(_system, _master, _useStudio ? 1 : 0, log);
             _attached = true;
         }
         catch
@@ -193,6 +195,8 @@ public sealed unsafe class FmodCoreAudioBackend : IAudioBackend
         _vehicle = vehicle;
         _studioLayer?.SetVehicle(in state, in vehicle);
     }
+
+    public void SetReverb(in ReverbParams parameters, bool enabled) => _reverb?.Set(in parameters, enabled);
 
     public void SetListener(in AudioListener listener)
     {
@@ -312,6 +316,8 @@ public sealed unsafe class FmodCoreAudioBackend : IAudioBackend
     {
         if (_disposed) return;
         _disposed = true;
+        _reverb?.Dispose();
+        _reverb = null;
         if (_limiterAttached) { _master.removeDSP(_limiterDsp); _limiterDsp.release(); _limiterAttached = false; }
         if (_attached) { _coreGroup.removeDSP(_dsp); _coreGroup.release(); _attached = false; }
         if (_dspCreated) { _dsp.release(); _dspCreated = false; }

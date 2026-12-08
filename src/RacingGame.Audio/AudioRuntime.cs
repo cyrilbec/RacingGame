@@ -11,6 +11,8 @@ public sealed class AudioRuntime(IAudioBackend backend, AudioProfile? profile = 
     private readonly AudioProfile _profile = profile ?? new AudioProfile();
     private readonly AudioConditioner _conditioner = new(profile);
     private long _attempt;
+    private readonly ReverbSmoother _reverb = new();
+    private bool _reverbJump;
     /// <summary>Réglages utilisateur, lus à chaque mise à jour.</summary>
     public AudioSettings Settings { get; set; } = AudioSettings.Default;
     /// <summary>Material under a contact point; null: Concrete.</summary>
@@ -46,6 +48,7 @@ public sealed class AudioRuntime(IAudioBackend backend, AudioProfile? profile = 
             _conditioner.Reset();
             _scrape = default;
             _backend.Reset(_attempt);
+            _reverbJump = true;
         }
         if (newest is { } step && step.Attempt == requestedAttempt)
         {
@@ -90,6 +93,13 @@ public sealed class AudioRuntime(IAudioBackend backend, AudioProfile? profile = 
             _backend.Play(in converted);
         }
         _backend.SetPaused(paused);
+        float interior = float.IsFinite(cabinViewGain01) ? Math.Clamp(cabinViewGain01, 0f, 1f) : 0f;
+        AcousticSample sample = AcousticField?.Sample(listener.PositionMeters) ?? AcousticSample.Open;
+        ReverbParams target = ReverbModel.Target(in sample, interior, ReverbTuning);
+        ReverbParams reverb;
+        if (_reverbJump) { _reverb.Reset(in target); reverb = _reverb.Current; _reverbJump = false; }
+        else reverb = _reverb.Step(in target, float.IsFinite(deltaSeconds) ? Math.Max(deltaSeconds, 0f) : 0f, ReverbTuning.SmoothingSeconds);
+        _backend.SetReverb(in reverb, settings.ReverbEnabled);
         _backend.Update();
     }
 

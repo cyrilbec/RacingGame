@@ -1,4 +1,5 @@
 using RacingGame.Audio;
+using RacingGame.Session;
 
 namespace RacingGame.Physics.Headless;
 
@@ -56,5 +57,55 @@ internal static class ReverbScenarios
             Require(ReverbTuning.Load(Path.Combine(GameHostScenarios.FindClientRoot(), "audio", ReverbTuning.FileName), null) == new ReverbTuning(), "content/audio/acoustics-tuning.json = défauts");
         }
         finally { File.Delete(file); }
+    }
+
+    /// <summary>Runtime application: listener position, interior view, switch, new attempt (RecordingAudioBackend, synthetic canyon).</summary>
+    public static void VerifyApplied()
+    {
+        const int W = AcousticFieldScenarios.W, H = AcousticFieldScenarios.H;
+        // Canyon everywhere in the grid: open 0.25, mean distance 8 m, height 6 m, no cover. Beyond the grid: open field.
+        string dir = AcousticFieldScenarios.Write(originX: 0f, originY: 0f, fill: d =>
+        {
+            Array.Fill(d, (byte)64, 0, W * H);
+            Array.Fill(d, (byte)32, W * H, W * H);
+            Array.Fill(d, (byte)24, 2 * W * H, W * H);
+        });
+        try
+        {
+            AcousticField field = AcousticField.Load(dir, null) ?? throw new InvalidOperationException("champ acoustique de test illisible");
+            RecordingAudioBackend backend = new();
+            AudioRuntime runtime = new(backend) { AcousticField = field };
+            AudioListener inside = new(new System.Numerics.Vector3(8f, 8f, 0f), System.Numerics.Vector3.UnitX, System.Numerics.Vector3.UnitZ, default);
+            AudioListener outside = inside with { PositionMeters = new System.Numerics.Vector3(500f, 500f, 0f) };
+            SimulationAudioEventQueue events = new();
+            void Tick(in AudioListener l, float interior) => runtime.Update(null, 0, events, in l, 1f / 60f, null, interior);
+
+            for (int i = 0; i < 180; i++) Tick(inside, 0f);
+            Near(backend.LatestReverb.WetDb, -16f, "canyon 3 s WetDb", 0.3f);
+            Require(backend.ReverbOn, "réverbération active par défaut");
+            for (int i = 0; i < 180; i++) Tick(inside, 1f);
+            Near(backend.LatestReverb.WetDb, -22f, "vue intérieure WetDb", 0.3f);
+
+            float previous = backend.LatestReverb.WetDb;
+            int steps = 0;
+            for (int i = 0; i < 600; i++)
+            {
+                Tick(outside, 0f);
+                float wet = backend.LatestReverb.WetDb;
+                if (previous > -60f) Require(MathF.Abs(wet - previous) < 3f, $"champ ouvert : saut de {previous - wet:F2} dB");
+                if (wet < previous) steps++;
+                previous = wet;
+            }
+            Require(steps > 10 && previous < -60f, $"champ ouvert : décroissance attendue ({steps} pas, {previous:F1} dB)");
+
+            runtime.Settings = AudioSettings.Default with { ReverbEnabled = false };
+            Tick(inside, 0f);
+            Require(!backend.ReverbOn, "ReverbEnabled = false : enabled faux");
+            runtime.Settings = AudioSettings.Default;
+
+            runtime.Update(null, 1, events, in inside, 1f / 60f);
+            Near(backend.LatestReverb.WetDb, -16f, "nouvelle tentative : cible au premier Update", 0.3f);
+        }
+        finally { Directory.Delete(dir, true); }
     }
 }

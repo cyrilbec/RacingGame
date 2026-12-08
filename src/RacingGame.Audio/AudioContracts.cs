@@ -187,6 +187,8 @@ public interface IAudioBackend : IDisposable
     void SetScrape(in ChassisScrapeState state, ImpactMaterial material, float gain);
     /// <summary>Silences every sound while the simulation is paused and resumes them where they stopped; called every render frame.</summary>
     void SetPaused(bool paused);
+    /// <summary>Master reverb parameters (smoothed) and whether the effect is on; called every render frame.</summary>
+    void SetReverb(in ReverbParams parameters, bool enabled);
     void Update();
 }
 
@@ -203,6 +205,7 @@ public sealed class NullAudioBackend : IAudioBackend
     public void SetRain(float intensity01, float viewGain01) { }
     public void SetScrape(in ChassisScrapeState state, ImpactMaterial material, float gain) { }
     public void SetPaused(bool paused) { }
+    public void SetReverb(in ReverbParams parameters, bool enabled) { }
     public void Update() { }
     public void Dispose() { }
 }
@@ -235,6 +238,9 @@ public sealed class RecordingAudioBackend : IAudioBackend
     public void SetScrape(in ChassisScrapeState state, ImpactMaterial material, float gain) { LatestScrape = state; ScrapeMaterial = material; ScrapeGain = gain; }
     public bool Paused { get; private set; }
     public void SetPaused(bool paused) => Paused = paused;
+    public ReverbParams LatestReverb { get; private set; } = ReverbParams.Dry;
+    public bool ReverbOn { get; private set; }
+    public void SetReverb(in ReverbParams parameters, bool enabled) { LatestReverb = parameters; ReverbOn = enabled; }
     public ReadOnlySpan<AudioDiscreteEvent> Events => _events.AsSpan(0, _count);
     public void SetVehicle(in ConditionedAudioState state, in AudioVehicleState vehicle) { LatestState = state; LatestVehicle = vehicle; }
     public void SetListener(in AudioListener listener) => LatestListener = listener;
