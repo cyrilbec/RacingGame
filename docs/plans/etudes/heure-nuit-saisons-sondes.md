@@ -57,3 +57,18 @@ Protocole prêt, résultats à obtenir plus tard. Road Atlanta, 19 h 30 à 21 h 
 | Godot | ×60 | coupé | non mesuré | non mesuré | |
 | Godot | ×60 | actif | non mesuré | non mesuré | |
 | Unreal | ×60 | actif / coupé | non mesuré | non mesuré | |
+
+## Mesures du plan 91 (prompt 11) : NON FAITES (décision de l'utilisateur : aucun test ni mesure)
+
+Protocole prêt, résultats à obtenir plus tard. Road Atlanta, 15 janvier puis 15 juillet 2026 à 14:00, temps sec, préréglage Haut, 3440×1440, banc seul sur la machine.
+
+- Godot : `tools/godot/measure_season_cost.gd` (une mesure par lancement, dossier utilisateur isolé contenant `/season-cost-test/`) : `--season-cost <dossier> --stage <id> --date 2026-01-15|2026-07-15 --seasons 0|1` ; sortie `artifacts/saisons-cout/cout.txt` (`gpu_ms`, `video_mem_mo`, `chargement_s`). Quatre lancements : deux dates × F+22 (`render.fx.seasons`) actif puis coupé.
+- Unreal : `gpu_ms` de `RacingCapture.cpp`, mêmes quatre cas (pas de code ajouté) ; mémoire vidéo et chargement relevés au journal de lancement.
+- Seuils : surcoût GPU ≤ +0,3 ms ; mémoire vidéo ≤ +300 Mo ; chargement ≤ +2 s (F+22 actif contre coupé, même date). Dépassement : signaler la cause mesurée (maillages nus, textures, imposteurs), ne rien élargir.
+
+| Moteur | Date | F+22 | gpu_ms | Mémoire vidéo (Mo) | Chargement (s) | Verdict |
+|---|---|---|---|---|---|---|
+| Godot | 15 janvier | coupé / actif | non mesuré | non mesuré | non mesuré | |
+| Godot | 15 juillet | coupé / actif | non mesuré | non mesuré | non mesuré | |
+| Unreal | 15 janvier | coupé / actif | non mesuré | non mesuré | non mesuré | |
+| Unreal | 15 juillet | coupé / actif | non mesuré | non mesuré | non mesuré | |
