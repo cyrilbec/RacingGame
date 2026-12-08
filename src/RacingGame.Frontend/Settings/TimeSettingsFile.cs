@@ -18,10 +18,13 @@ public sealed record TimeSettingsFile
     public int Mode { get; init; } = 0;
     public int DayNumber { get; init; } = DefaultDayNumber;
     public int LocalMinutes { get; init; } = 840;
+    /// <summary>Phares de la voiture : 0 automatiques, 1 toujours, 2 jamais.</summary>
+    public int Headlights { get; init; } = 0;
 
     public TimeSettingsFile Normalized() => this with
     {
         Mode = Math.Clamp(Mode, 0, 1),
+        Headlights = Math.Clamp(Headlights, 0, 2),
         DayNumber = Math.Clamp(DayNumber, MinDayNumber, MaxDayNumber),
         LocalMinutes = Math.Clamp((int)(Math.Round(LocalMinutes / (double)MinutesStep) * MinutesStep), 0, MaxMinutes),
     };

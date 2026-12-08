@@ -121,11 +121,12 @@ public sealed partial class GameHost
             // Lecture unique à l'ouverture de la session : le pas ne lit aucun fichier.
             HostSettings settings = Settings;
             HostRenderQuality quality = settings.RenderQuality;
-            int Effective(HostRenderSetting s) => RenderSettingTable.Effective(s, quality, settings.RenderSetting(s));
+            int Effective(HostRenderSetting s) => RenderSettingTable.Effective(s, quality, settings.RenderSetting(s), _options.Content.Engine);
             _effectsPublisher.ConfigureDensity(Effective(HostRenderSetting.ParticleDensity));
             _particlePublisher.ConfigureSprayRange(Effective(HostRenderSetting.SprayRange));
             _emitterCapacityPercent = Effective(HostRenderSetting.EmitterCapacity);
             _particleLighting = Effective(HostRenderSetting.ParticleLighting) != 0;
+            _lampsPublisher.Configure(settings.Time.Headlights, Effective(HostRenderSetting.OpponentLights));
         }
         {
             IReadOnlyList<VehicleInfo> opponentInfos = _info.Opponents;

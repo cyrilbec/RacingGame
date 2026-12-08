@@ -68,6 +68,8 @@ public:
 	const rg_vehicle_visual_info* GetVehicleVisual(int32 Vehicle) const;
 	/** Description de scène d'un véhicule (rg_content_describe_vehicle), lue une fois par véhicule puis gardée. Faux si illisible (journalisé). */
 	bool DescribeVehicle(const FString& VehicleId, RacingVehicleScene::FScene& Out);
+	/** Éclairage de nuit d'une spéciale (bloc nightLights de rg_content_describe_stage). Faux si la description est illisible (journalisé). */
+	bool DescribeNightLights(const FString& StageId, RacingStageScene::FNightLights& Out) const;
 	/** Maillage et grilles de la superposition de route (pointeurs valables jusqu'à DestroyHost). Faux sans hôte ou sur erreur (journal LogRacingHost, une fois) ; ready = 0 rend vrai, l'appelant réessaie à une image suivante. */
 	bool GetRoadOverlay(rg_road_overlay_info& Out) const;
 	/** Texture de route Kind (RG_ROAD_TEXTURE_*) de la dernière image dans Out. Rend la taille écrite ; 0 = absente, < 0 = erreur. */

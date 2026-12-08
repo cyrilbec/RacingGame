@@ -58,12 +58,23 @@ internal static class SessionInfoBuilder
                 FlipColor = d.SurfaceSettings.FlipColor, FlipAmount = d.SurfaceSettings.FlipAmount, Clearcoat = d.SurfaceSettings.Clearcoat,
                 Keychain = new KeychainSceneInfo(d.Keychain.Enabled, d.Keychain.Model),
                 TireDeformation = new TireDeformationSceneInfo(d.TireDeformation.Enabled, d.TireDeformation.TireMeshes),
+                Lamps = Lamps(d.Lamps),
             };
         }
         catch (Exception exception) when (exception is IOException or InvalidDataException or System.Text.Json.JsonException)
         {
             return null;
         }
+    }
+
+    private static VehicleLampsInfo? Lamps(VehicleLampsLook? l)
+    {
+        static LampAnchorInfo[] Anchors(IReadOnlyList<LampAnchor> a) => [.. a.Select(x => new LampAnchorInfo(x.Name, x.PositionMeters))];
+        return l is null ? null : new VehicleLampsInfo(
+            l.Headlights is { } h ? new HeadlightsInfo(Anchors(h.Anchors), h.Candela, h.InnerConeDeg, h.OuterConeDeg, h.PitchDownDeg, h.ColorK, [.. h.Lens]) : null,
+            l.Tail is { } t ? new TailLampsInfo(Anchors(t.Anchors), [.. t.Lens], t.LuminanceNits, t.BrakeLuminanceNits, t.Color) : null,
+            l.Rain is { } r ? new RainLampInfo(Anchors(r.Anchors), [.. r.Lens], r.LuminanceNits) : null,
+            l.DashboardNightDim);
     }
 
     internal static StageSceneInfo? StageScene(IContentStore store, string stageId)
@@ -102,6 +113,10 @@ internal static class SessionInfoBuilder
                 VisualModel = d.VisualModel,
                 TracksideModels = d.TracksideModels.ToDictionary(p => p.Key, p => new TracksideModelInfo(p.Value.File, p.Value.Lod0EndMeters, p.Value.Lod1EndMeters, p.Value.Behavior is null ? TracksideBehaviorKind.None : Enum.Parse<TracksideBehaviorKind>(p.Value.Behavior))),
                 Look = Look(d.Vocabulary), Roles = Roles(d.Roles), Values = Values(d.Values),
+                NightLights = new NightLightsInfo(
+                    [.. d.NightLights.Lights.Select(n => new NightLightInfo(n.Group, n.Kind, n.PositionMeters, n.Direction, n.Candela, n.OuterConeDeg, n.ColorK, n.RangeMeters, n.CastsShadows))],
+                    [.. d.NightLights.Fixtures.Select(n => new NightFixtureInfo(n.Group, n.PositionMeters, n.SizeXMeters, n.SizeYMeters, n.LuminanceNits, n.ColorK))],
+                    [.. d.NightLights.EmissiveMaterials.Select(n => new NightEmissiveInfo(n.Match, n.LuminanceNits, n.ColorK, n.LitFraction, n.Assets))]),
                 WallGround = d.WallGround is { } w ? new WallGroundInfo(w.OriginX, w.OriginZ, WallGroundGrid.CellMeters, w.Width, w.Height, WallGroundGrid.UnknownMeters, w.AltitudesMeters) : null,
             };
         }

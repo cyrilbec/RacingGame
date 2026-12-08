@@ -102,6 +102,7 @@ bool FRacingHostApi::Load(const FString& DllPath)
 	Resolve(GroundHeight, "rg_host_ground_height");
 	Resolve(SetKeychainContacts, "rg_host_set_keychain_contacts");
 	Resolve(ContentDescribeVehicle, "rg_content_describe_vehicle");
+	Resolve(ContentDescribeStage, "rg_content_describe_stage");
 	Resolve(ContentFree, "rg_content_free");
 	if (bOk && (ApiVersion() != RG_API_VERSION || FrameViewSize() != static_cast<int32>(sizeof(rg_frame_view))))
 	{
@@ -130,7 +131,7 @@ void FRacingHostApi::Unload()
 	SessionInfo = nullptr; Destroy = nullptr; LastError = nullptr;
 	SessionResolve = nullptr; NotifyPointer = nullptr; SetFreeCamera = nullptr; FreeCameraDragging = nullptr; ReplayCommand = nullptr; RenderQuality = nullptr; RenderEffects = nullptr; RenderSetting = nullptr; DisplayMode = nullptr; RoadFrame = nullptr;
 	RoadOverlay = nullptr; CopyRoadTexture = nullptr; SkidPoints = nullptr; VehicleVisual = nullptr; SetAnchors = nullptr; SetViewer = nullptr; SetWiperGeometry = nullptr;
-	SetWindscreen = nullptr; WindscreenWater = nullptr; SetBodyBounds = nullptr; ContentDescribeVehicle = nullptr; ContentFree = nullptr;
+	SetWindscreen = nullptr; WindscreenWater = nullptr; SetBodyBounds = nullptr; ContentDescribeVehicle = nullptr; ContentDescribeStage = nullptr; ContentFree = nullptr;
 		CopyFfbTelemetry = nullptr; SetTirePoints = nullptr; SetKeychainContacts = nullptr; GrassChunk = nullptr;
 	ParticleSpawns = nullptr; ParticleLooks = nullptr; Birds = nullptr;
 	SetSimulatedConnected = nullptr; SetSimulatedAxis = nullptr; SetSimulatedButton = nullptr; AdjustCockpit = nullptr; AdjustSeat = nullptr;
@@ -147,6 +148,22 @@ bool FRacingHostApi::DescribeVehicle(const FString& ContentDir, const FString& V
 	if (Rc < 0)
 	{
 		UE_LOG(LogRacingHost, Error, TEXT("rg_content_describe_vehicle(%s) a echoue (%d) : %s"), *VehicleId, Rc, *GetLastError());
+		return false;
+	}
+	OutJson = FString(FUTF8ToTCHAR(reinterpret_cast<const ANSICHAR*>(Blob.data), Blob.length));
+	ContentFree(&Blob);
+	return true;
+}
+
+bool FRacingHostApi::DescribeStage(const FString& ContentDir, const FString& StageId, FString& OutJson) const
+{
+	if (!ContentDescribeStage || !ContentFree) return false;
+	rg_blob Blob = {};
+	const FTCHARToUTF8 Dir(*ContentDir), Id(*StageId);
+	const int32 Rc = ContentDescribeStage(Dir.Get(), Id.Get(), &Blob);
+	if (Rc < 0)
+	{
+		UE_LOG(LogRacingHost, Error, TEXT("rg_content_describe_stage(%s) a echoue (%d) : %s"), *StageId, Rc, *GetLastError());
 		return false;
 	}
 	OutJson = FString(FUTF8ToTCHAR(reinterpret_cast<const ANSICHAR*>(Blob.data), Blob.length));

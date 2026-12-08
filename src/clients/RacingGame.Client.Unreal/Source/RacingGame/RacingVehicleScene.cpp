@@ -13,6 +13,56 @@ namespace
 		Out = FVector((*Values)[0]->AsNumber(), (*Values)[1]->AsNumber(), (*Values)[2]->AsNumber());
 		return true;
 	}
+
+	void ReadStrings(const TSharedPtr<FJsonObject>& Object, const TCHAR* Field, TArray<FString>& Out)
+	{
+		const TArray<TSharedPtr<FJsonValue>>* Values = nullptr;
+		if (!Object->TryGetArrayField(Field, Values)) return;
+		for (const TSharedPtr<FJsonValue>& Value : *Values) Out.Add(Value->AsString());
+	}
+
+	void ReadLamps(const TSharedPtr<FJsonObject>& Root, RacingVehicleScene::FLamps& Out)
+	{
+		const TSharedPtr<FJsonObject>* Block = nullptr;
+		if (!Root->TryGetObjectField(TEXT("lamps"), Block)) return;
+		Out.bValid = true;
+		double Number = 0.0;
+		if ((*Block)->TryGetNumberField(TEXT("dashboardNightDim"), Number)) Out.DashboardNightDim = static_cast<float>(Number);
+		const TSharedPtr<FJsonObject>* Part = nullptr;
+		if ((*Block)->TryGetObjectField(TEXT("headlights"), Part))
+		{
+			const TArray<TSharedPtr<FJsonValue>>* Anchors = nullptr;
+			if ((*Part)->TryGetArrayField(TEXT("anchors"), Anchors))
+				for (const TSharedPtr<FJsonValue>& Anchor : *Anchors)
+				{
+					const TSharedPtr<FJsonObject>* Item = nullptr;
+					FVector Position;
+					if (Anchor->TryGetObject(Item) && ReadVector(*Item, TEXT("position"), Position)) Out.HeadAnchorsIso.Add(Position);
+				}
+			auto Read = [&](const TCHAR* Field, float& Target) { if ((*Part)->TryGetNumberField(Field, Number)) Target = static_cast<float>(Number); };
+			Read(TEXT("candela"), Out.Candela);
+			Read(TEXT("innerConeDeg"), Out.InnerConeDeg);
+			Read(TEXT("outerConeDeg"), Out.OuterConeDeg);
+			Read(TEXT("pitchDownDeg"), Out.PitchDownDeg);
+			Read(TEXT("colorK"), Out.ColorK);
+			ReadStrings(*Part, TEXT("lens"), Out.HeadLens);
+		}
+		if ((*Block)->TryGetObjectField(TEXT("tail"), Part))
+		{
+			ReadStrings(*Part, TEXT("lens"), Out.TailLens);
+			if ((*Part)->TryGetNumberField(TEXT("luminanceNits"), Number)) Out.TailNits = static_cast<float>(Number);
+			if ((*Part)->TryGetNumberField(TEXT("brakeLuminanceNits"), Number)) Out.BrakeNits = static_cast<float>(Number);
+			FVector Color;
+			if (ReadVector(*Part, TEXT("color"), Color)) Out.TailColor = FLinearColor::FromSRGBColor(FColor(
+				static_cast<uint8>(FMath::RoundToInt(FMath::Clamp(Color.X, 0.0, 1.0) * 255.0)), static_cast<uint8>(FMath::RoundToInt(FMath::Clamp(Color.Y, 0.0, 1.0) * 255.0)),
+				static_cast<uint8>(FMath::RoundToInt(FMath::Clamp(Color.Z, 0.0, 1.0) * 255.0))));
+		}
+		if ((*Block)->TryGetObjectField(TEXT("rain"), Part))
+		{
+			ReadStrings(*Part, TEXT("lens"), Out.RainLens);
+			if ((*Part)->TryGetNumberField(TEXT("luminanceNits"), Number)) Out.RainNits = static_cast<float>(Number);
+		}
+	}
 }
 
 bool RacingVehicleScene::Parse(const FString& Json, FScene& Out)
@@ -22,6 +72,7 @@ bool RacingVehicleScene::Parse(const FString& Json, FScene& Out)
 	Out = FScene();
 	ReadVector(Root, TEXT("targetDimensions"), Out.Dimensions);
 	Root->TryGetStringField(TEXT("steeringWheelGroup"), Out.SteeringWheelGroup);
+	ReadLamps(Root, Out.Lamps);
 	const TSharedPtr<FJsonObject>* Block = nullptr;
 	if (Root->TryGetObjectField(TEXT("keychain"), Block))
 	{
@@ -56,4 +107,73 @@ bool RacingVehicleScene::Parse(const FString& Json, FScene& Out)
 		}
 	}
 	return Out.Dimensions.Z > 0.0;
+}
+
+namespace
+{
+	float StageNumber(const TSharedPtr<FJsonObject>& Object, const TCHAR* Field, float Default)
+	{
+		double Value = 0.0;
+		return Object->TryGetNumberField(Field, Value) ? static_cast<float>(Value) : Default;
+	}
+
+	/** Mètres ISO 8855 (x avant, y gauche, z haut) -> repère du moteur (x, -y, z), échelle appliquée. */
+	FVector IsoToEngine(const FVector& Iso, double Scale) { return FVector(Iso.X, -Iso.Y, Iso.Z) * Scale; }
+}
+
+bool RacingStageScene::ParseNightLights(const FString& Json, FNightLights& Out)
+{
+	Out = FNightLights();
+	TSharedPtr<FJsonObject> Root;
+	if (!FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Json), Root) || !Root.IsValid()) return false;
+	const TSharedPtr<FJsonObject>* Night = nullptr;
+	if (!Root->TryGetObjectField(TEXT("nightLights"), Night)) return true;
+	const TArray<TSharedPtr<FJsonValue>>* Items = nullptr;
+	if ((*Night)->TryGetArrayField(TEXT("lights"), Items))
+		for (const TSharedPtr<FJsonValue>& Value : *Items)
+		{
+			const TSharedPtr<FJsonObject>* Item = nullptr;
+			FVector Position;
+			if (!Value->TryGetObject(Item) || !ReadVector(*Item, TEXT("position"), Position)) continue;
+			FNightLight Light;
+			Light.PositionCm = IsoToEngine(Position, 100.0);
+			FVector Direction;
+			if (ReadVector(*Item, TEXT("direction"), Direction)) Light.Direction = IsoToEngine(Direction, 1.0);
+			FString Kind;
+			(*Item)->TryGetStringField(TEXT("kind"), Kind);
+			Light.bPoint = Kind.Equals(TEXT("Point"), ESearchCase::IgnoreCase);
+			Light.Candela = StageNumber(*Item, TEXT("candela"), 0.f);
+			Light.OuterConeDeg = StageNumber(*Item, TEXT("outerConeDeg"), 60.f);
+			Light.ColorK = StageNumber(*Item, TEXT("colorK"), 4000.f);
+			Light.RangeCm = 100.f * StageNumber(*Item, TEXT("rangeMeters"), 60.f);
+			(*Item)->TryGetBoolField(TEXT("castsShadows"), Light.bCastsShadows);
+			Out.Lights.Add(Light);
+		}
+	if ((*Night)->TryGetArrayField(TEXT("fixtures"), Items))
+		for (const TSharedPtr<FJsonValue>& Value : *Items)
+		{
+			const TSharedPtr<FJsonObject>* Item = nullptr;
+			FVector Position;
+			if (!Value->TryGetObject(Item) || !ReadVector(*Item, TEXT("position"), Position)) continue;
+			FNightFixture Fixture;
+			Fixture.PositionCm = IsoToEngine(Position, 100.0);
+			Fixture.SizeXCm = 100.f * StageNumber(*Item, TEXT("sizeXMeters"), 0.6f);
+			Fixture.SizeYCm = 100.f * StageNumber(*Item, TEXT("sizeYMeters"), 0.3f);
+			Fixture.Nits = StageNumber(*Item, TEXT("luminanceNits"), 0.f);
+			Fixture.ColorK = StageNumber(*Item, TEXT("colorK"), 4000.f);
+			Out.Fixtures.Add(Fixture);
+		}
+	if ((*Night)->TryGetArrayField(TEXT("emissiveMaterials"), Items))
+		for (const TSharedPtr<FJsonValue>& Value : *Items)
+		{
+			const TSharedPtr<FJsonObject>* Item = nullptr;
+			if (!Value->TryGetObject(Item)) continue;
+			FNightEmissive Entry;
+			ReadStrings(*Item, TEXT("assets"), Entry.Assets);
+			Entry.Nits = StageNumber(*Item, TEXT("luminanceNits"), 0.f);
+			Entry.ColorK = StageNumber(*Item, TEXT("colorK"), 3500.f);
+			Entry.LitFraction = StageNumber(*Item, TEXT("litFraction"), 1.f);
+			Out.Emissive.Add(Entry);
+		}
+	return true;
 }

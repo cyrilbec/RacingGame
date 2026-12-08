@@ -35,4 +35,4 @@ Jamais lu par un prompt. Conception complète du chantier « heure, date, nuit e
 
 ## Budget
 
-Cas courant (joueur et 5 adversaires visibles, sec) : ≤ +1,0 ms GPU par rapport au même circuit de jour ; pire cas (31 adversaires, pluie forte, Long Beach) : ≤ +2,5 ms ; cadences physique et FFB sans `AVERT`. Mesuré au prompt 12.
+Cas courant (joueur et 5 adversaires visibles, sec) : ≤ +4,0 ms GPU (initialement +1,0 ms ; assoupli, décision de l'utilisateur après mesure (prompt 12) : même sans lumière d'adversaire la nuit coûte +1,6 ms, les lumières d'adversaire 0,35 à 0,55 ms chacune ; Unreal MegaLights désactivé) par rapport au même circuit de jour ; pire cas (31 adversaires, pluie forte, Long Beach) : ≤ +2,5 ms ; cadences physique et FFB sans `AVERT`. Mesuré au prompt 12.

@@ -4,6 +4,7 @@
 #include "GameFramework/Pawn.h"
 #include "RacingHostApi.h"
 #include "RacingCarDamage.h"
+#include "RacingCarLamps.h"
 #include "RacingOpponentPawn.generated.h"
 
 class URacingHostSubsystem;
@@ -44,6 +45,9 @@ private:
 	UPROPERTY() TObjectPtr<URacingHostSubsystem> HostSubsystem;
 	/** Dégâts publiés par la session (rg_opponent_extra_view), mêmes cibles dmg_<zone> et pièces que le joueur. */
 	UPROPERTY() TObjectPtr<URacingCarDamage> Damage;
+
+	/** Phares, feux et lentilles de nuit (plan 89), projecteurs sans ombre. */
+	FRacingCarLamps Lamps;
 
 	int32 OpponentIndex = INDEX_NONE;
 	FVector WheelRestCm[4];

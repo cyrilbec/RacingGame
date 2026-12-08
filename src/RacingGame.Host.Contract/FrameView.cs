@@ -160,6 +160,26 @@ public struct SprayPuffViews
     private SprayPuffView _element0;
 }
 
+/// <summary>Drapeaux de feux des adversaires, un octet par emplacement de <see cref="OpponentViews"/>.</summary>
+[InlineArray(OpponentViews.MaxOpponents)]
+public struct OpponentLampFlags
+{
+    private byte _element0;
+}
+
+/// <summary>
+/// Feux publiés (version 18). Bits de chaque octet : 0 phares, 1 feux arrière, 2 stop, 3 feu de pluie, 4 source de lumière réelle
+/// (joueur toujours ; adversaires : les plus proches de la caméra, selon le réglage « Lumières des adversaires »).
+/// </summary>
+[StructLayout(LayoutKind.Sequential, Pack = 4)]
+public struct LampsView
+{
+    public const byte Headlights = 1, Tail = 2, Brake = 4, Rain = 8, RealLight = 16;
+    public byte PlayerFlags;
+    /// <summary>Seuls les <see cref="FrameView.OpponentCount"/> premiers sont écrits.</summary>
+    public OpponentLampFlags OpponentFlags;
+}
+
 /// <summary>Image présentée au moteur : structure plate sans référence managée.</summary>
 [StructLayout(LayoutKind.Sequential, Pack = 4)]
 public struct FrameView
@@ -250,4 +270,6 @@ public struct FrameView
     public uint BirdCount;
     /// <summary>Soleil et ciel : mode Actuel ou date et heure du circuit (version 18).</summary>
     public SkyView Sky;
+    /// <summary>Feux du joueur et des adversaires (version 18).</summary>
+    public LampsView Lamps;
 }

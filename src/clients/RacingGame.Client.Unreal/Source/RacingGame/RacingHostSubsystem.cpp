@@ -576,6 +576,18 @@ bool URacingHostSubsystem::DescribeVehicle(const FString& VehicleId, RacingVehic
 	return true;
 }
 
+bool URacingHostSubsystem::DescribeNightLights(const FString& StageId, RacingStageScene::FNightLights& Out) const
+{
+	FString Json;
+	const FString ContentRoot = URacingHostSettings::ResolveProjectPath(GetDefault<URacingHostSettings>()->ContentRoot);
+	if (!Api.DescribeStage(ContentRoot, StageId, Json) || !RacingStageScene::ParseNightLights(Json, Out))
+	{
+		UE_LOG(LogRacingHost, Warning, TEXT("Description du circuit '%s' illisible : eclairage de nuit absent"), *StageId);
+		return false;
+	}
+	return true;
+}
+
 const rg_vehicle_visual_info* URacingHostSubsystem::GetVehicleVisual(int32 Vehicle) const
 {
 	if (!Host || !Api.VehicleVisual) return nullptr;
@@ -631,7 +643,8 @@ void URacingHostSubsystem::ApplyDisplaySettings()
 	// Rangs du plan 86, non contigus avec les précédents (contrat-reglages.md).
 	if (Api.RenderSetting)
 		for (const int32 Setting : { (int32)RG_HOST_RENDER_SETTING_UNREAL_SCANNED_SURFACES, (int32)RG_HOST_RENDER_SETTING_UNREAL_TRACKSIDE_SCATTER,
-			(int32)RG_HOST_RENDER_SETTING_UNREAL_LEAF_TRANSMISSION, (int32)RG_HOST_RENDER_SETTING_GRASS_VARIATION })
+			(int32)RG_HOST_RENDER_SETTING_UNREAL_LEAF_TRANSMISSION, (int32)RG_HOST_RENDER_SETTING_GRASS_VARIATION,
+			(int32)RG_HOST_RENDER_SETTING_HEADLIGHT_SHADOWS, (int32)RG_HOST_RENDER_SETTING_OPPONENT_LIGHTS, (int32)RG_HOST_RENDER_SETTING_TRACK_LIGHTS })
 			RacingRender::SetSetting(Setting, Api.RenderSetting(Host, Setting));
 	RacingRender::ApplyQuality(Quality, nullptr);
 	UE_LOG(LogRacingHost, Log, TEXT("Affichage : mode %d, qualite %d, effets 0x%x"), Mode, Quality, RacingRender::EffectMask());

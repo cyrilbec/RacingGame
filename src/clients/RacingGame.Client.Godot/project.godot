@@ -58,6 +58,34 @@ rg_sun_direction={
 "type": "vec3",
 "value": Vector3(0, 0, 0)
 }
+rg_moon_direction={
+"type": "vec3",
+"value": Vector3(0, 0, 0)
+}
+rg_moon_color={
+"type": "vec3",
+"value": Vector3(0, 0, 0)
+}
+rg_moon_params={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+rg_night_params={
+"type": "vec4",
+"value": Vector4(1, 0, 0, 0)
+}
+rg_cel_x={
+"type": "vec3",
+"value": Vector3(1, 0, 0)
+}
+rg_cel_y={
+"type": "vec3",
+"value": Vector3(0, 1, 0)
+}
+rg_cel_z={
+"type": "vec3",
+"value": Vector3(0, 0, 1)
+}
 rg_wind={
 "type": "vec4",
 "value": Vector4(0.707, -0.707, 0, 0)

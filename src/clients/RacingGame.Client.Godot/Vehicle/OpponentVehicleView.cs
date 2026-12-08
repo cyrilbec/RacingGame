@@ -19,6 +19,7 @@ internal sealed partial class OpponentVehicleView : Node3D
     private readonly float[] _radius = new float[4];
     private VehicleSurfaceMaterials? _surfaces;
     private VehicleDamageVisualizer? _damage;
+    private VehicleLamps? _lamps;
 
     /// <summary>Builds the view from the vehicle package; nothing is in the tree yet. Frees the node on failure.</summary>
     internal static OpponentVehicleView Create(string packagePath, VehicleInfo vehicle, int index)
@@ -108,6 +109,7 @@ internal sealed partial class OpponentVehicleView : Node3D
         if (VehiclePackageLoader.SurfaceSettings(vehicle.Scene) is var (surfaceRoles, surfacePaint))
             _surfaces = VehicleSurfaceMaterials.Create(model, surfaceRoles, surfacePaint, VehiclePackageLoader.LoadAo(packagePath.GetBaseDir()),
                 _hubs, (specs.FrontWheelRadiusMeters + specs.WheelRadiusMeters) * 0.5f, vehicle.Visual.Nodes?.Windshield);
+        _lamps = VehicleLamps.Create(model, vehicle.Scene?.Lamps);
         // Dégâts : mêmes formes de mélange et pièces que le joueur, poids publiés par l'hôte (OpponentExtras).
         _damage = VehicleDamageVisualizer.Create(model, vehicle.Visual.DamageZoneNames);
         foreach (Node node in FindChildren("*", nameof(VisualInstance3D), owned: false))
@@ -126,7 +128,7 @@ internal sealed partial class OpponentVehicleView : Node3D
     internal float WheelRadius(int wheel) => _radius[wheel & 3];
 
     /// <summary>Applies the published pose, wheels and surface (dirt, wetness, brake dust: <c>FrameView.OpponentExtras</c>, same index).</summary>
-    internal void Present(in OpponentView opponent, in OpponentExtraView extra)
+    internal void Present(in OpponentView opponent, in OpponentExtraView extra, byte lampFlags, in SkyView sky)
     {
         System.Numerics.Vector3 position = opponent.Body.Position;
         System.Numerics.Quaternion rotation = opponent.Body.Rotation;
@@ -147,5 +149,7 @@ internal sealed partial class OpponentVehicleView : Node3D
         for (int i = 0; i < 4; i++) _hubs[i].Visible = (extra.BrokenWheelMask & (1 << i)) == 0;
         _surfaces?.ApplySurfaceState(extra.Spray, extra.Front, extra.Top, extra.Wet, extra.Dust, Vector4.Zero, 0f, null);
         _surfaces?.Update();
+        // Feux de nuit (bit 4 du drapeau : lumière réelle, sinon lentilles et halo seuls) ; ciel en mode 0 : éteints.
+        _lamps?.Present(sky.Mode != 0, lampFlags, sky.EmissiveScale, false);
     }
 }

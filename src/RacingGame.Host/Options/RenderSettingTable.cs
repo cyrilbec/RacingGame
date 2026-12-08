@@ -55,6 +55,9 @@ internal static class RenderSettingTable
         (HostRenderSetting.UnrealTracksideScatter, new(World, "Cailloux et débris en bord de piste", Format("{0} %", 0, 50, 100, 150))),
         (HostRenderSetting.UnrealLeafTransmission, new(World, "Lumière à travers les feuilles", Levels("Coupée", "Active"))),
         (HostRenderSetting.GrassVariation, new(World, "Variation de l'herbe", Levels("Uniforme", "Variée"))),
+        (HostRenderSetting.HeadlightShadows, new(Light, "Ombres des phares", Levels("Coupées", "Actives"))),
+        (HostRenderSetting.OpponentLights, new(Light, "Lumières des adversaires", Format("{0}", 0, 4, 8, 16, 31))),
+        (HostRenderSetting.TrackLights, new(Light, "Éclairage des circuits", Levels("Coupé", "Actif"))),
     ]);
 
     private static Dictionary<int, Row> Build(Row[] dense, (HostRenderSetting Setting, Row Row)[] sparse)
@@ -105,13 +108,14 @@ internal static class RenderSettingTable
         Enum.IsDefined(setting) && Rows[(int)setting].Choices.Any(c => c.Id == value.ToString(CultureInfo.InvariantCulture));
 
     public static bool AppliedByHost(HostRenderSetting setting) => setting is HostRenderSetting.ParticleDensity
-        or HostRenderSetting.SprayRange or HostRenderSetting.EmitterCapacity or HostRenderSetting.ParticleLighting;
+        or HostRenderSetting.SprayRange or HostRenderSetting.EmitterCapacity or HostRenderSetting.ParticleLighting
+        or HostRenderSetting.OpponentLights;
 
     /// <summary>
     /// Le choix enregistré, sinon la valeur du préréglage pour les réglages appliqués par l'hôte ; les autres restent à
     /// <see cref="HostRenderSettingValues.Auto"/> (préréglage tenu par le client).
     /// </summary>
-    public static int Effective(HostRenderSetting setting, HostRenderQuality quality, int stored)
+    public static int Effective(HostRenderSetting setting, HostRenderQuality quality, int stored, HostEngine engine = HostEngine.Godot)
     {
         if (stored != HostRenderSettingValues.Auto) return stored;
         return setting switch
@@ -123,6 +127,8 @@ internal static class RenderSettingTable
             HostRenderSetting.EmitterCapacity => quality switch { HostRenderQuality.Low => 50, HostRenderQuality.Ultra => 200, _ => 100 },
             HostRenderSetting.SprayRange => 80,
             HostRenderSetting.ParticleLighting => 1,
+            // Valeurs de départ non mesurées (plan 89, revues au prompt 12).
+            HostRenderSetting.OpponentLights => engine == HostEngine.Unreal ? 16 : 8,
             _ => HostRenderSettingValues.Auto,
         };
     }

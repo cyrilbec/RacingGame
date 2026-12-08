@@ -347,6 +347,7 @@ Run("frontend : météo et gomme (extrêmes sec et pluie maximale, lissage monot
 Run("ciel : éphéméride (temps sidéral, soleil, lune, phase, culminations, directions monde)", SkyEphemerisScenarios.Verify);
 Run("ciel : horloge du site (heure locale vers UTC, trou et répétition d'heure d'été, site.json)", () => SiteClockScenarios.Verify(stagesDirectory));
 Run("ciel : éclairage (disque, transmittance, ciel diffus, décalage d'exposition)", SkyLightScenarios.Verify);
+Run("ciel : nuit (lune, phase, étoiles, émissifs, rotation céleste, règle des phares)", NightSkyScenarios.Verify);
 Run("vue du ciel : bloc FrameView.Sky (mode Actuel, Road Atlanta à 13 h 30 en juin, site absent, zéro allocation)", () => SkyViewScenarios.Verify(stagesDirectory));
 Run("frontend : catalogues (véhicules et spéciales via DirectoryContentStore, identifiants et ordre)", FrontendContentScenarios.Verify);
 Run("frontend : réglages (aller-retour JSON, fichier absent et JSON corrompu ramenés aux défauts, bornes)", FrontendSettingsScenarios.Verify);
@@ -825,6 +826,7 @@ Run("adversaires : coût par voiture (0, 1, 5 et 15 adversaires, µs par pas, sa
 Run("adversaires : charge à 31 adversaires (1 000 et 2 000 Hz, % du budget, sans seuil)", () => AdversairesScenarios.Load(LoadSpecs(porscheConfigPath)));
 foreach ((string layout, string wording) in new[] { ("réparti", "réparti"), ("peloton", "en peloton") })
     Run($"adversaires : charge sur circuit (31 adversaires, gomme et eau, 2 000 Hz, {wording}, sans seuil)", () => AdversairesScenarios.CircuitLoad(LoadConfiguration(porscheConfigPath), ReferenceVehicle, LoadSpecs(porscheConfigPath), Imola(), layout));
+Run("adversaires : feu stop (frein 0,5 allume, frein 0 éteint, après 10 pas)", () => AdversairesScenarios.BrakeLight(LoadSpecs(porscheConfigPath)));
 Run("grappes : règle de fusion (six cas numériques)", ParallelismeScenarios.ClusterRule);
 Run("gomme et eau : portée d'accès (aucune cellule modifiée au-delà de AccessReachMeters)", ParallelismeScenarios.AccessReach);
 Run("adversaires parallèles : identiques au bit à la série (30 adversaires IA, circuit, gomme et eau sous pluie, 2 000 Hz, 3 s)", () => ParallelismeScenarios.BitIdentical(LoadConfiguration(porscheConfigPath), ReferenceVehicle, LoadSpecs(porscheConfigPath), Imola()));

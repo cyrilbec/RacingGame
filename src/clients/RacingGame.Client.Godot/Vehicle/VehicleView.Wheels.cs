@@ -249,17 +249,19 @@ public partial class VehicleView
         _brakeLights.Add(lamp);
     }
 
-    private static void AddHeadlight(Node3D? anchor)
+    private void AddHeadlight(Node3D? anchor)
     {
         if (anchor is null) return;
-        anchor.AddChild(new SpotLight3D
+        SpotLight3D spot = new()
         {
             Rotation = new Vector3(Mathf.DegToRad(-5f), 0f, 0f),
             LightColor = new Color(1f, 0.82f, 0.61f),
             LightEnergy = 3.2f,
             SpotRange = 48f,
             SpotAngle = 24f
-        });
+        };
+        anchor.AddChild(spot);
+        _legacyHeadlights.Add(spot);
     }
 
     private void AddBackfireEffect(Node3D anchor)

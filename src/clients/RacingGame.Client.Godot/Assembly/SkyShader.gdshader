@@ -8,6 +8,14 @@ global uniform sampler2D rg_cloud_coverage : filter_linear, repeat_enable;
 global uniform vec4 rg_cloud_params;   // décalage X (m), décalage Z (m), couverture 0..1, altitude de base (m)
 global uniform vec3 rg_sun_direction;  // mode date et heure : direction du soleil (Godot) ; zéro en mode Actuel
 global uniform vec4 rg_cloud_params_b; // épaisseur (m), densité (sigma), sun_dir.y, réservé
+// Nuit (SkyDriver.cs) : zéro en mode Actuel.
+global uniform vec3 rg_moon_direction; // direction de la lune (Godot)
+global uniform vec3 rg_moon_color;     // couleur de la lune, composante maximale 1
+global uniform vec4 rg_moon_params;    // disque (0..1), éclat de surface relatif (pleine lune), visibilité des étoiles, éclairement du ciel relatif
+global uniform vec4 rg_night_params;   // part du soleil et de la lune dans l'éclairage des nuages (1, 0 en mode Actuel)
+global uniform vec3 rg_cel_x;          // colonnes de la rotation équatorial J2000 vers monde (Godot)
+global uniform vec3 rg_cel_y;
+global uniform vec3 rg_cel_z;
 
 // Pas par préréglage (RenderQualitySettings) : 0 = pas de nuages (Moyen).
 uniform int cloud_steps = 32;
@@ -20,6 +28,11 @@ uniform float ambient_gain = 2.2;
 uniform float radiance_gain = 0.5;
 uniform float radiance_saturation = 0.5;
 uniform float sun_disk_radiance = 1500.0;
+// Nuit : étoiles (équatorial J2000, magnitude 0 = 1), lune (albédo équirectangulaire, face visible centrée sur la longitude 0).
+uniform sampler2D stars_tex : hint_default_black, filter_linear, repeat_enable;
+uniform sampler2D moon_tex : source_color, filter_linear;
+uniform float star_gain = 0.01;
+uniform float night_glow_gain = 0.15;
 
 // Atmosphère : valeurs par défaut du PhysicalSkyMaterial.
 const float RAYLEIGH = 1.0; // 2,0 pour le PhysicalSkyMaterial : réduit pour retrouver le bleu profond du panorama remplacé
@@ -33,6 +46,11 @@ const float SUN_ENERGY = 1000.0;
 const float RAYLEIGH_ZENITH = 8.4e3;
 const float MIE_ZENITH = 1.25e3;
 const vec3 UP = vec3(0.0, 1.0, 0.0);
+// Lune : rayon angulaire de 0,26° (disque de 0,52°), albédo moyen du disque, lumière cendrée (part de la pleine lune).
+const float MOON_RADIUS = 0.00454;
+const float MOON_ALBEDO_MEAN = 0.12;
+const float EARTHSHINE = 0.002;
+const vec3 NIGHT_GLOW_COLOR = vec3(0.35, 0.5, 1.0);
 // Part de l'extinction appliquée au rayon de vue (la lumière garde sigma entier) : adoucit les bords et le grain des pas.
 const float VIEW_EXTINCTION = 0.4;
 // Dôme des nuages (fractions de l'épaisseur) : sommet = base + hauteur * demi-ellipse de d, avec des bosses et un sommet adouci.
@@ -82,6 +100,62 @@ vec3 atmosphere(vec3 dir, vec3 sun_dir, vec3 light_color, bool with_disk, float 
 	// Sous l'horizon : le sol est caché par le terrain, on fond vers un gris sombre de la teinte de l'horizon.
 	float below = smoothstep(0.0, -0.08, dir.y);
 	return mix(sky, sky * 0.25, below);
+}
+
+// --- Nuit ---------------------------------------------------------------------------------------------------------------------
+
+// Lueur du ciel nocturne : bleu sombre proportionnel à l'éclairement du ciel, éteinte tant que le soleil éclaire le ciel.
+vec3 night_glow(vec3 sun_dir) {
+	float night = 1.0 - smoothstep(-0.2, -0.05, sun_dir.y);
+	return NIGHT_GLOW_COLOR * rg_moon_params.w * night_glow_gain * night;
+}
+
+vec3 stars(vec3 dir) {
+	if (rg_moon_params.z <= 0.0) {
+		return vec3(0.0);
+	}
+	vec3 eq = vec3(dot(rg_cel_x, dir), dot(rg_cel_y, dir), dot(rg_cel_z, dir));
+	vec2 uv = vec2(fract(1.0 - atan(eq.y, eq.x) / (2.0 * PI)), 0.5 - asin(clamp(eq.z, -1.0, 1.0)) / PI);
+	return textureLod(stars_tex, uv, 0.0).rgb * star_gain * rg_moon_params.z * smoothstep(-0.02, 0.02, dir.y);
+}
+
+// Disque lunaire : sphère éclairée par le soleil (la phase en découle), orientée par le zénith, lumière cendrée sur la partie sombre.
+vec3 moon_disk(vec3 dir, vec3 sun_dir) {
+	float disc = rg_moon_params.x;
+	vec3 m = rg_moon_direction;
+	if (disc <= 0.0 || dot(m, m) < 0.5 || dot(dir, m) < 0.99) {
+		return vec3(0.0);
+	}
+	vec3 up = UP - m * dot(UP, m);
+	up = dot(up, up) > 1e-6 ? normalize(up) : vec3(0.0, 0.0, -1.0);
+	vec3 right = cross(m, up);
+	vec2 p = vec2(dot(dir, right), dot(dir, up)) / MOON_RADIUS;
+	float d = length(p);
+	if (d >= 1.0) {
+		return vec3(0.0);
+	}
+	float nz = sqrt(1.0 - d * d);
+	vec3 n = right * p.x + up * p.y - m * nz;
+	float lit = smoothstep(-0.03, 0.1, dot(n, sun_dir));
+	vec2 uv = vec2(0.5 + atan(p.x, nz) / (2.0 * PI), 0.5 - asin(clamp(p.y, -1.0, 1.0)) / PI);
+	vec3 albedo = textureLod(moon_tex, uv, 0.0).rgb / MOON_ALBEDO_MEAN;
+	float edge = 1.0 - smoothstep(0.93, 1.0, d);
+	return albedo * rg_moon_color * (lit + EARTHSHINE) * edge * disc * rg_moon_params.y * sun_disk_radiance;
+}
+
+// Lumière des nuages : le soleil et la lune se somment ; la direction est celle de l'astre dominant. Mode Actuel : soleil seul.
+void cloud_light(vec3 sun_dir, vec3 sun_radiance, out vec3 dir, out vec3 radiance) {
+	vec3 sun_term = sun_radiance * rg_night_params.x;
+	vec3 moon_term = vec3(0.0);
+	float w = 0.0;
+	if (rg_night_params.y > 0.0 && dot(rg_moon_direction, rg_moon_direction) > 0.5) {
+		moon_term = rg_moon_color * LIGHT_ENERGY * rg_night_params.y;
+		float ls = dot(sun_term, vec3(0.2126, 0.7152, 0.0722));
+		float lm = dot(moon_term, vec3(0.2126, 0.7152, 0.0722));
+		w = lm / max(ls + lm, 1e-9);
+	}
+	dir = w > 0.0 ? normalize(mix(sun_dir, normalize(rg_moon_direction), w)) : sun_dir;
+	radiance = sun_term + moon_term;
 }
 
 // --- Nuages -------------------------------------------------------------------------------------------------------------------
@@ -182,19 +256,26 @@ vec4 cloud_march(vec3 origin, vec3 dir, vec3 sun_dir, vec3 sun_radiance, vec3 am
 void sky() {
 	vec3 sun_dir = dot(rg_sun_direction, rg_sun_direction) > 0.5 ? normalize(rg_sun_direction) : normalize(LIGHT0_DIRECTION);
 	vec3 sun_radiance = LIGHT0_COLOR * LIGHT_ENERGY;
+	vec3 cloud_dir;
+	vec3 cloud_radiance;
+	cloud_light(sun_dir, sun_radiance, cloud_dir, cloud_radiance);
 
 	if (AT_QUARTER_RES_PASS) {
-		vec3 ambient = atmosphere(vec3(0.0, 1.0, 0.0), sun_dir, LIGHT0_COLOR, false, 0.0);
-		vec4 c = cloud_march(POSITION, EYEDIR, sun_dir, sun_radiance, ambient, cloud_steps, light_steps, SKY_COORDS);
+		vec3 ambient = atmosphere(vec3(0.0, 1.0, 0.0), sun_dir, LIGHT0_COLOR, false, 0.0) + night_glow(sun_dir);
+		vec4 c = cloud_march(POSITION, EYEDIR, cloud_dir, cloud_radiance, ambient, cloud_steps, light_steps, SKY_COORDS);
 		COLOR = c.rgb;
 		ALPHA = c.a;
 	} else {
 		// Pas de disque dans la radiance : le soleil y serait compté deux fois (DirectionalLight3D et ambiance).
-		vec3 sky_color = atmosphere(EYEDIR, sun_dir, LIGHT0_COLOR, LIGHT0_ENABLED && !AT_CUBEMAP_PASS, LIGHT0_SIZE);
+		vec3 sky_color = atmosphere(EYEDIR, sun_dir, LIGHT0_COLOR, LIGHT0_ENABLED && !AT_CUBEMAP_PASS, LIGHT0_SIZE) + night_glow(sun_dir);
+		if (!AT_CUBEMAP_PASS) {
+			// Étoiles et lune : seulement dans le fond (la radiance les recevrait deux fois avec la lumière « Moon »).
+			sky_color += stars(EYEDIR) + moon_disk(EYEDIR, sun_dir);
+		}
 		if (AT_CUBEMAP_PASS) {
-			vec3 ambient = atmosphere(vec3(0.0, 1.0, 0.0), sun_dir, LIGHT0_COLOR, false, 0.0);
+			vec3 ambient = atmosphere(vec3(0.0, 1.0, 0.0), sun_dir, LIGHT0_COLOR, false, 0.0) + night_glow(sun_dir);
 			// Radiance : pas réduits (la basse résolution et le flou GGX masquent la différence).
-			vec4 c = cloud_march(POSITION, EYEDIR, sun_dir, sun_radiance, ambient, cloud_steps > 0 ? max(cloud_steps / 4, 8) : 0, max(light_steps / 3, 2), SKY_COORDS);
+			vec4 c = cloud_march(POSITION, EYEDIR, cloud_dir, cloud_radiance, ambient, cloud_steps > 0 ? max(cloud_steps / 4, 8) : 0, max(light_steps / 3, 2), SKY_COORDS);
 			vec3 radiance = sky_color * (1.0 - c.a) + c.rgb;
 			// Ambiance et reflets : plus neutres et moins vifs que le fond, pour garder l'éclairage du panorama remplacé.
 			COLOR = mix(vec3(dot(radiance, vec3(0.2126, 0.7152, 0.0722))), radiance, radiance_saturation) * radiance_gain;

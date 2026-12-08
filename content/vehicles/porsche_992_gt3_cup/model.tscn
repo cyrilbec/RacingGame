@@ -38,6 +38,12 @@ position = Vector3(-0.5995, 0.7139, 1.974)
 [node name="BrakeLightRight" type="Node3D" parent="."]
 position = Vector3(0.5995, 0.7139, 1.974)
 
+[node name="HeadlightLeft" type="Node3D" parent="."]
+position = Vector3(-0.66, 0.66, -1.93)
+
+[node name="HeadlightRight" type="Node3D" parent="."]
+position = Vector3(0.66, 0.66, -1.93)
+
 [node name="DriverEye" type="Marker3D" parent="."]
 position = Vector3(-0.3229, 0.9578, 0.2295)
 

@@ -20,6 +20,9 @@ public sealed partial class OptionCatalog
     private static readonly IReadOnlyList<OptionChoice> DamageChoices =
         [new(nameof(HostDamageMode.Full), "Complets"), new(nameof(HostDamageMode.VisualOnly), "Visuels seulement"), new(nameof(HostDamageMode.Off), "Désactivés")];
 
+    private static readonly IReadOnlyList<OptionChoice> HeadlightChoices =
+        [new(nameof(HostHeadlightsMode.Auto), "Automatiques"), new(nameof(HostHeadlightsMode.Always), "Toujours"), new(nameof(HostHeadlightsMode.Never), "Jamais")];
+
     private readonly Dictionary<string, VehicleCockpit> _cockpits = [];
     private VehicleCockpit? _gameCockpit;
 
@@ -88,5 +91,9 @@ public sealed partial class OptionCatalog
             () => OptionValue.Of(Stored.DamageMode.ToString()),
             v => { _settings.SetDamageMode(Enum.Parse<HostDamageMode>(v.Choice!)); return true; })
         { Choices = () => DamageChoices });
+        Add(new(new("car.headlights", "car", "Phares", OptionKind.Choice, OptionApply.NextStart, 0, 0, 0, ""),
+            () => OptionValue.Of(_settings.Time.Headlights.ToString()),
+            v => _settings.SetTime(_settings.Time with { Headlights = Enum.Parse<HostHeadlightsMode>(v.Choice!) }))
+        { Choices = () => HeadlightChoices });
     }
 }

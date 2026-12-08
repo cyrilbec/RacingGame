@@ -14,6 +14,7 @@
 #include "EngineUtils.h"
 #include "RacingRender.h"
 #include "RacingSky.h"
+#include "RacingNightLights.h"
 #include "RacingRenderQuality.h"
 #include "RacingRenderSettings.h"
 #include "RacingCloudField.h"
@@ -23,6 +24,11 @@
 #include "Materials/MaterialParameterCollection.h"
 #include "Materials/MaterialParameterCollectionInstance.h"
 #include "Engine/Texture2D.h"
+#include "Components/StaticMeshComponent.h"
+#include "Engine/StaticMesh.h"
+#include "Kismet/GameplayStatics.h"
+#include "GameFramework/PlayerController.h"
+#include "Camera/PlayerCameraManager.h"
 #include "rg_host.h"
 
 void RacingWeather::Apply(FRacingWeatherState& S, const rg_weather_view& W, const rg_weather_fx_view& Fx, float CloudOverride, float RainOverride, float HeatOverride)
@@ -58,6 +64,19 @@ ARacingEnvironment::ARacingEnvironment()
 	Sun->SetAtmosphereSunLight(true);
 	Sun->bPerPixelAtmosphereTransmittance = true;
 	Sun->SetCastShadows(true);
+
+	// Lune : seconde lumière d'atmosphère. Intensité, couleur et direction viennent de view.sky (Tick) ; mode 0 : invisible.
+	Moon = CreateDefaultSubobject<UDirectionalLightComponent>(TEXT("Moon"));
+	Moon->SetupAttachment(Sun);
+	Moon->SetMobility(EComponentMobility::Movable);
+	Moon->Intensity = 0.f;
+	Moon->LightSourceAngle = 0.f;
+	Moon->SetAtmosphereSunLight(true);
+	Moon->SetAtmosphereSunLightIndex(1);
+	Moon->AtmosphereSunDiskColorScale = FLinearColor::Black;   // le disque est celui de M_RgNightSky (phase)
+	Moon->bPerPixelAtmosphereTransmittance = true;
+	Moon->SetCastShadows(false);
+	Moon->SetVisibility(false);
 
 	Atmosphere = CreateDefaultSubobject<USkyAtmosphereComponent>(TEXT("Atmosphere"));
 	Atmosphere->SetupAttachment(Sun);
@@ -189,6 +208,27 @@ void ARacingEnvironment::BeginPlay()
 		Clouds->SetMaterial(CloudMaterial);
 		UE_LOG(LogRacingRender, Log, TEXT("RG_CLOUD pret domaine=%d blend=%d"), (int32)Base->GetMaterial()->MaterialDomain, (int32)Base->GetBlendMode());
 	}
+	// Etoiles et disque lunaire : sphere inversee centree sur la camera, materiau additif sans eclairage (rg_night_sky.py).
+	{
+		UStaticMesh* Sphere = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Sphere.Sphere"));
+		UMaterialInterface* NightBase = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Generated/Materials/M_RgNightSky.M_RgNightSky"));
+		if (Sphere && NightBase)
+		{
+			NightDome = NewObject<UStaticMeshComponent>(this, TEXT("NightDome"));
+			NightDome->SetStaticMesh(Sphere);
+			NightDome->SetMobility(EComponentMobility::Movable);
+			NightDome->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+			NightDome->SetCastShadow(false);
+			NightDome->bAffectDistanceFieldLighting = false;
+			NightDome->bAffectDynamicIndirectLighting = false;
+			NightDome->SetWorldScale3D(FVector(NightDomeRadiusCm / 50.f));
+			NightDome->SetVisibility(false);
+			NightDome->RegisterComponent();
+			NightMaterial = UMaterialInstanceDynamic::Create(NightBase, this);
+			NightDome->SetMaterial(0, NightMaterial);
+		}
+		else UE_LOG(LogRacingRender, Error, TEXT("RG_ENV materiau absent : M_RgNightSky (tools/unreal/build-materials.ps1)"));
+	}
 	// Mirage de chaleur : instance dynamique de M_RgHeatHaze, poids pilote par Tick.
 	if (UMaterialInterface* HazeBase = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Generated/Materials/M_RgHeatHaze.M_RgHeatHaze")))
 	{
@@ -210,8 +250,17 @@ void ARacingEnvironment::BeginPlay()
 	DryBackground = Atmosphere->SkyLuminanceFactor;
 	DryFogColor = Fog->FogInscatteringLuminance;
 	DryFogSkyAffect = Fog->SkyAtmosphereAmbientContributionColorScale.R;
-	DryDirectionalInscattering = Fog->DirectionalInscatteringColor;
+	DryDirectionalInscattering = Fog->DirectionalInscatteringLuminance;
 	RacingRender::ApplyQuality(RacingRender::CurrentQuality(), this);
+	// Éclairage de nuit de la spéciale (plan 89) : description publiée par l'hôte ; éteint de jour et en mode 0 du ciel.
+	if (UGameInstance* GI = World->GetGameInstance())
+		if (const URacingHostSubsystem* Host = GI->GetSubsystem<URacingHostSubsystem>())
+			if (const rg_session_info* Session = Host->GetSessionInfo())
+			{
+				const FString StageId = UTF8_TO_TCHAR(Session->stage.id ? Session->stage.id : "");
+				RacingStageScene::FNightLights Night;
+				if (!StageId.IsEmpty() && Host->DescribeNightLights(StageId, Night)) NightLights.Create(this, World, StageId, Night);
+			}
 	UE_LOG(LogRacingRender, Log, TEXT("RG_ENV pret %s"), *Describe());
 }
 
@@ -272,6 +321,8 @@ void ARacingEnvironment::Tick(float DeltaSeconds)
 		SkyLight->RecaptureSky();
 	}
 	Sun->SetIntensity(DrySunIntensity * Weather.SunFactor * Sky.SunScale);
+	TickNight(Sky);
+	NightLights.Present(Sky.bActive, SkyView.track_lights_on != 0, SkyView.emissive_scale);
 	SkyLight->SetIntensity(DrySkyIntensity * Weather.AmbientEnergyFactor);
 	SkyLight->SetLightColor(FMath::Lerp(DrySkyColor, CloudAmbient, Weather.AmbientColorWeight));
 	Atmosphere->SetSkyLuminanceFactor(DryBackground * Weather.BackgroundFactor);
@@ -391,3 +442,40 @@ FString ARacingEnvironment::Describe() const
 	return FString::Printf(TEXT("couverture=%.3f pluie=%.3f brouillard=%.3f chaleur=%.3f"), Weather.Cover, Rain, Weather.FogDensity, Weather.Heat);
 }
 
+
+void ARacingEnvironment::TickNight(const FRacingSkyState& Sky)
+{
+	// Mode 0 : lune et dome caches, aucun parametre ecrit.
+	const bool bMoon = Sky.bActive && Sky.bMoonUp;
+	if (Moon)
+	{
+		if (bMoon)
+		{
+			Moon->SetWorldRotation(Sky.MoonRotation);
+			Moon->SetLightColor(Sky.MoonColor);
+			Moon->SetIntensity(DrySunIntensity * Sky.MoonIlluminanceRel * Weather.SunFactor);
+			// Ombres de la lune seulement quand le soleil est sous l'horizon (une seule lumiere projette de jour).
+			Moon->SetCastShadows(Sky.ToSun.Z < 0.f && Sun->CastShadows);
+		}
+		if (Moon->IsVisible() != bMoon) Moon->SetVisibility(bMoon);
+	}
+	if (!NightDome || !NightMaterial) return;
+	const float Veil = RacingSky::CloudVeil(Weather.Cover);
+	const float StarScale = Sky.bActive ? Sky.StarVisibility * RacingSky::StarNits * Sky.ExposureGain * Veil : 0.f;
+	const float MoonScale = bMoon ? Sky.MoonDisc * Sky.MoonSurface * RacingSky::MoonDiscNits * Sky.ExposureGain * Veil : 0.f;
+	const bool bShow = StarScale > 0.f || MoonScale > 0.f;
+	if (NightDome->IsVisible() != bShow) NightDome->SetVisibility(bShow);
+	if (!bShow) return;
+	const UWorld* World = GetWorld();
+	const APlayerCameraManager* Camera = World ? UGameplayStatics::GetPlayerCameraManager(World, 0) : nullptr;
+	if (Camera) NightDome->SetWorldLocation(Camera->GetCameraLocation());
+	const auto Vec = [](const FVector& V) { return FLinearColor(static_cast<float>(V.X), static_cast<float>(V.Y), static_cast<float>(V.Z), 0.f); };
+	NightMaterial->SetVectorParameterValue(TEXT("CelX"), Vec(Sky.CelX));
+	NightMaterial->SetVectorParameterValue(TEXT("CelY"), Vec(Sky.CelY));
+	NightMaterial->SetVectorParameterValue(TEXT("CelZ"), Vec(Sky.CelZ));
+	NightMaterial->SetVectorParameterValue(TEXT("MoonDir"), bMoon ? Vec(Sky.ToMoon) : FLinearColor(0, 0, 1, 0));
+	NightMaterial->SetVectorParameterValue(TEXT("SunDir"), Vec(Sky.ToSun));
+	NightMaterial->SetVectorParameterValue(TEXT("MoonColor"), Sky.MoonColor);
+	NightMaterial->SetScalarParameterValue(TEXT("StarScale"), StarScale);
+	NightMaterial->SetScalarParameterValue(TEXT("MoonScale"), MoonScale);
+}

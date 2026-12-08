@@ -85,10 +85,13 @@ public:
 
 	/** API 15, sans hôte : JSON de description (contrat-natif-scene.md), mémoire de la DLL libérée par ContentFree. */
 	int32 (*ContentDescribeVehicle)(const char*, const char*, rg_blob*) = nullptr;
+	int32 (*ContentDescribeStage)(const char*, const char*, rg_blob*) = nullptr;
 	void (*ContentFree)(rg_blob*) = nullptr;
 
 	/** JSON UTF-8 de rg_content_describe_vehicle lu et libéré (rg_content_free). Faux sur erreur (journalisée). */
 	bool DescribeVehicle(const FString& ContentDir, const FString& VehicleId, FString& OutJson) const;
+	/** JSON UTF-8 de rg_content_describe_stage lu et libéré (rg_content_free). Faux sur erreur (journalisée). */
+	bool DescribeStage(const FString& ContentDir, const FString& StageId, FString& OutJson) const;
 
 	/** Dernier message d'erreur de l'hôte (thread appelant). */
 	FString GetLastError() const;

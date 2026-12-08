@@ -61,6 +61,7 @@ public partial class RacingGameRoot : Node3D
     private WeatherLook? _weatherLook;
     private readonly DepthOfFieldView _depthOfField = new();
     private SkyDriver? _skyDriver;
+    private NightLights? _nightLights;
     private CloudField? _cloudField;
     private BirdField? _birdField;
     private readonly WindField _windField = new();
@@ -212,6 +213,7 @@ public partial class RacingGameRoot : Node3D
         _cloudField = new CloudField(look.Sun);
         RenderQualitySettings.Apply(GetViewport(), look);
         AddChild(_stageVisual!);
+        _nightLights = NightLights.TryAttach(_stageVisual!, host.Info.StageScene?.NightLights);
         if (host.Info.StageScene is { } birdScene && BirdField.TryCreate(birdScene.Birds) is { } birdField) AddChild(_birdField = birdField);
         StageInfo stageInfo = host.Info.Stage;
         if (RenderQualitySettings.ReflectionProbeSpacing > 0f)
@@ -376,6 +378,7 @@ public partial class RacingGameRoot : Node3D
         _replayController?.Present(in _view);
         if (_view.Version == 0) return;
         _skyDriver?.Present(in _view.Sky);
+        _nightLights?.Present(in _view.Sky, _camera.GlobalPosition);
         _weatherLook?.Present(in _view.Weather.Look);
         _windField.Present(in _view.Weather);
         _wakeField.Present(in _view, RenderQualitySettings.Has(RenderFeature.WindWake));
@@ -442,7 +445,7 @@ public partial class RacingGameRoot : Node3D
         for (int i = 0; i < count; i++)
         {
             ref readonly OpponentView opponent = ref _view.Opponents[i];
-            _opponents[i]?.Present(in opponent, in _view.OpponentExtras[i]);
+            _opponents[i]?.Present(in opponent, in _view.OpponentExtras[i], _view.Lamps.OpponentFlags[i], in _view.Sky);
         }
     }
 

@@ -1,0 +1,665 @@
+{
+ "schemaVersion": 1,
+ "lights": [
+  {
+   "group": "pit",
+   "kind": "Spot",
+   "position": [
+    272.36,
+    9.38,
+    7.27
+   ],
+   "direction": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "candela": 20000,
+   "outerConeDeg": 60,
+   "colorK": 4000,
+   "rangeM": 60,
+   "castsShadows": false,
+   "estimated": true
+  },
+  {
+   "group": "pit",
+   "kind": "Spot",
+   "position": [
+    242.36,
+    9.28,
+    7.3
+   ],
+   "direction": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "candela": 20000,
+   "outerConeDeg": 60,
+   "colorK": 4000,
+   "rangeM": 60,
+   "castsShadows": false,
+   "estimated": true
+  },
+  {
+   "group": "pit",
+   "kind": "Spot",
+   "position": [
+    212.36,
+    9.19,
+    7.31
+   ],
+   "direction": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "candela": 20000,
+   "outerConeDeg": 60,
+   "colorK": 4000,
+   "rangeM": 60,
+   "castsShadows": false,
+   "estimated": true
+  },
+  {
+   "group": "pit",
+   "kind": "Spot",
+   "position": [
+    182.36,
+    9.09,
+    7.37
+   ],
+   "direction": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "candela": 20000,
+   "outerConeDeg": 60,
+   "colorK": 4000,
+   "rangeM": 60,
+   "castsShadows": false,
+   "estimated": true
+  },
+  {
+   "group": "pit",
+   "kind": "Spot",
+   "position": [
+    152.36,
+    9.0,
+    7.39
+   ],
+   "direction": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "candela": 20000,
+   "outerConeDeg": 60,
+   "colorK": 4000,
+   "rangeM": 60,
+   "castsShadows": false,
+   "estimated": true
+  },
+  {
+   "group": "pit",
+   "kind": "Spot",
+   "position": [
+    122.36,
+    8.9,
+    7.42
+   ],
+   "direction": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "candela": 20000,
+   "outerConeDeg": 60,
+   "colorK": 4000,
+   "rangeM": 60,
+   "castsShadows": false,
+   "estimated": true
+  },
+  {
+   "group": "pit",
+   "kind": "Spot",
+   "position": [
+    92.36,
+    8.81,
+    7.45
+   ],
+   "direction": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "candela": 20000,
+   "outerConeDeg": 60,
+   "colorK": 4000,
+   "rangeM": 60,
+   "castsShadows": false,
+   "estimated": true
+  },
+  {
+   "group": "pit",
+   "kind": "Spot",
+   "position": [
+    62.36,
+    8.72,
+    7.46
+   ],
+   "direction": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "candela": 20000,
+   "outerConeDeg": 60,
+   "colorK": 4000,
+   "rangeM": 60,
+   "castsShadows": false,
+   "estimated": true
+  },
+  {
+   "group": "pit",
+   "kind": "Spot",
+   "position": [
+    32.36,
+    8.62,
+    7.48
+   ],
+   "direction": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "candela": 20000,
+   "outerConeDeg": 60,
+   "colorK": 4000,
+   "rangeM": 60,
+   "castsShadows": false,
+   "estimated": true
+  },
+  {
+   "group": "pit",
+   "kind": "Spot",
+   "position": [
+    2.36,
+    8.53,
+    7.52
+   ],
+   "direction": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "candela": 20000,
+   "outerConeDeg": 60,
+   "colorK": 4000,
+   "rangeM": 60,
+   "castsShadows": false,
+   "estimated": true
+  },
+  {
+   "group": "pit",
+   "kind": "Spot",
+   "position": [
+    -27.63,
+    8.43,
+    7.52
+   ],
+   "direction": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "candela": 20000,
+   "outerConeDeg": 60,
+   "colorK": 4000,
+   "rangeM": 60,
+   "castsShadows": false,
+   "estimated": true
+  },
+  {
+   "group": "pit",
+   "kind": "Spot",
+   "position": [
+    -57.63,
+    8.34,
+    7.55
+   ],
+   "direction": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "candela": 20000,
+   "outerConeDeg": 60,
+   "colorK": 4000,
+   "rangeM": 60,
+   "castsShadows": false,
+   "estimated": true
+  },
+  {
+   "group": "pit",
+   "kind": "Spot",
+   "position": [
+    -87.63,
+    8.24,
+    7.59
+   ],
+   "direction": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "candela": 20000,
+   "outerConeDeg": 60,
+   "colorK": 4000,
+   "rangeM": 60,
+   "castsShadows": false,
+   "estimated": true
+  },
+  {
+   "group": "pit",
+   "kind": "Spot",
+   "position": [
+    -117.63,
+    8.15,
+    7.62
+   ],
+   "direction": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "candela": 20000,
+   "outerConeDeg": 60,
+   "colorK": 4000,
+   "rangeM": 60,
+   "castsShadows": false,
+   "estimated": true
+  },
+  {
+   "group": "paddock",
+   "kind": "Spot",
+   "position": [
+    97.17,
+    68.83,
+    8.45
+   ],
+   "direction": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "candela": 20000,
+   "outerConeDeg": 60,
+   "colorK": 4000,
+   "rangeM": 60,
+   "castsShadows": false,
+   "estimated": true
+  },
+  {
+   "group": "paddock",
+   "kind": "Spot",
+   "position": [
+    57.17,
+    68.7,
+    8.48
+   ],
+   "direction": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "candela": 20000,
+   "outerConeDeg": 60,
+   "colorK": 4000,
+   "rangeM": 60,
+   "castsShadows": false,
+   "estimated": true
+  },
+  {
+   "group": "paddock",
+   "kind": "Spot",
+   "position": [
+    17.17,
+    68.57,
+    8.52
+   ],
+   "direction": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "candela": 20000,
+   "outerConeDeg": 60,
+   "colorK": 4000,
+   "rangeM": 60,
+   "castsShadows": false,
+   "estimated": true
+  },
+  {
+   "group": "paddock",
+   "kind": "Spot",
+   "position": [
+    -22.83,
+    68.44,
+    8.52
+   ],
+   "direction": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "candela": 20000,
+   "outerConeDeg": 60,
+   "colorK": 4000,
+   "rangeM": 60,
+   "castsShadows": false,
+   "estimated": true
+  }
+ ],
+ "fixtures": [
+  {
+   "group": "pit",
+   "position": [
+    272.36,
+    9.38,
+    7.27
+   ],
+   "sizeM": [
+    0.6,
+    0.3
+   ],
+   "luminanceNits": 20000,
+   "colorK": 4000,
+   "estimated": true
+  },
+  {
+   "group": "pit",
+   "position": [
+    242.36,
+    9.28,
+    7.3
+   ],
+   "sizeM": [
+    0.6,
+    0.3
+   ],
+   "luminanceNits": 20000,
+   "colorK": 4000,
+   "estimated": true
+  },
+  {
+   "group": "pit",
+   "position": [
+    212.36,
+    9.19,
+    7.31
+   ],
+   "sizeM": [
+    0.6,
+    0.3
+   ],
+   "luminanceNits": 20000,
+   "colorK": 4000,
+   "estimated": true
+  },
+  {
+   "group": "pit",
+   "position": [
+    182.36,
+    9.09,
+    7.37
+   ],
+   "sizeM": [
+    0.6,
+    0.3
+   ],
+   "luminanceNits": 20000,
+   "colorK": 4000,
+   "estimated": true
+  },
+  {
+   "group": "pit",
+   "position": [
+    152.36,
+    9.0,
+    7.39
+   ],
+   "sizeM": [
+    0.6,
+    0.3
+   ],
+   "luminanceNits": 20000,
+   "colorK": 4000,
+   "estimated": true
+  },
+  {
+   "group": "pit",
+   "position": [
+    122.36,
+    8.9,
+    7.42
+   ],
+   "sizeM": [
+    0.6,
+    0.3
+   ],
+   "luminanceNits": 20000,
+   "colorK": 4000,
+   "estimated": true
+  },
+  {
+   "group": "pit",
+   "position": [
+    92.36,
+    8.81,
+    7.45
+   ],
+   "sizeM": [
+    0.6,
+    0.3
+   ],
+   "luminanceNits": 20000,
+   "colorK": 4000,
+   "estimated": true
+  },
+  {
+   "group": "pit",
+   "position": [
+    62.36,
+    8.72,
+    7.46
+   ],
+   "sizeM": [
+    0.6,
+    0.3
+   ],
+   "luminanceNits": 20000,
+   "colorK": 4000,
+   "estimated": true
+  },
+  {
+   "group": "pit",
+   "position": [
+    32.36,
+    8.62,
+    7.48
+   ],
+   "sizeM": [
+    0.6,
+    0.3
+   ],
+   "luminanceNits": 20000,
+   "colorK": 4000,
+   "estimated": true
+  },
+  {
+   "group": "pit",
+   "position": [
+    2.36,
+    8.53,
+    7.52
+   ],
+   "sizeM": [
+    0.6,
+    0.3
+   ],
+   "luminanceNits": 20000,
+   "colorK": 4000,
+   "estimated": true
+  },
+  {
+   "group": "pit",
+   "position": [
+    -27.63,
+    8.43,
+    7.52
+   ],
+   "sizeM": [
+    0.6,
+    0.3
+   ],
+   "luminanceNits": 20000,
+   "colorK": 4000,
+   "estimated": true
+  },
+  {
+   "group": "pit",
+   "position": [
+    -57.63,
+    8.34,
+    7.55
+   ],
+   "sizeM": [
+    0.6,
+    0.3
+   ],
+   "luminanceNits": 20000,
+   "colorK": 4000,
+   "estimated": true
+  },
+  {
+   "group": "pit",
+   "position": [
+    -87.63,
+    8.24,
+    7.59
+   ],
+   "sizeM": [
+    0.6,
+    0.3
+   ],
+   "luminanceNits": 20000,
+   "colorK": 4000,
+   "estimated": true
+  },
+  {
+   "group": "pit",
+   "position": [
+    -117.63,
+    8.15,
+    7.62
+   ],
+   "sizeM": [
+    0.6,
+    0.3
+   ],
+   "luminanceNits": 20000,
+   "colorK": 4000,
+   "estimated": true
+  },
+  {
+   "group": "paddock",
+   "position": [
+    97.17,
+    68.83,
+    8.45
+   ],
+   "sizeM": [
+    0.6,
+    0.3
+   ],
+   "luminanceNits": 20000,
+   "colorK": 4000,
+   "estimated": true
+  },
+  {
+   "group": "paddock",
+   "position": [
+    57.17,
+    68.7,
+    8.48
+   ],
+   "sizeM": [
+    0.6,
+    0.3
+   ],
+   "luminanceNits": 20000,
+   "colorK": 4000,
+   "estimated": true
+  },
+  {
+   "group": "paddock",
+   "position": [
+    17.17,
+    68.57,
+    8.52
+   ],
+   "sizeM": [
+    0.6,
+    0.3
+   ],
+   "luminanceNits": 20000,
+   "colorK": 4000,
+   "estimated": true
+  },
+  {
+   "group": "paddock",
+   "position": [
+    -22.83,
+    68.44,
+    8.52
+   ],
+   "sizeM": [
+    0.6,
+    0.3
+   ],
+   "luminanceNits": 20000,
+   "colorK": 4000,
+   "estimated": true
+  }
+ ],
+ "emissiveMaterials": [
+  {
+   "match": "(?i)^SEBRING_HOTELWINDOWS_",
+   "luminanceNits": 150,
+   "colorK": 3500,
+   "litFraction": 0.5,
+   "estimated": true
+  },
+  {
+   "match": "(?i)^(SEBRING_PORTABLELIGHTS_|navlights)",
+   "luminanceNits": 15000,
+   "colorK": 4500,
+   "litFraction": 1.0,
+   "estimated": true
+  },
+  {
+   "match": "(?i)^(SEBRING_SCOREBOARD_|scoreboard)",
+   "luminanceNits": 200,
+   "colorK": 6000,
+   "litFraction": 1.0,
+   "estimated": true
+  }
+ ],
+ "sources": [
+  "OpenStreetMap (ODbL), cache tools/content/cache/osm/sebring.geojson ; positions converties par content/stages/sebring/site.json",
+  "stands : projecteurs estimes tous les ~30 m le long de la voie OSM 'Pit Lane' (cote et hauteur non releves)",
+  "materiaux : noms de content/stages/sebring/materials_look.json"
+ ]
+}

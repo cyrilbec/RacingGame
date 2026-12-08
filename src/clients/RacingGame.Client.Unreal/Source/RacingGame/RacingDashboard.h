@@ -29,6 +29,8 @@ public:
 	int32 Build(const rg_vehicle_visual_info& Visual, TFunctionRef<USceneComponent*(const FString&)> FindNode);
 	/** Une image : suit les valeurs et redessine (30 Hz au plus) ; hors vue intérieure, la dernière image reste. */
 	void Present(const rg_frame_view& View, bool bInterior);
+	/** Gain de nuit (plan 89) : EmissiveScale x nightDim ; 1 de jour. Multiplie la luminance des écrans et l'émission des voyants. */
+	void SetNightGain(float Gain);
 	/** Message de l'habitacle (valeur changée par le pilote), sur l'écran principal. */
 	void Notify(const FString& Message);
 
@@ -53,4 +55,5 @@ private:
 	bool bDrawn = false;
 	bool bDebug = false;
 	float Nits = 250.f;
+	float NightGain = 1.f;
 };

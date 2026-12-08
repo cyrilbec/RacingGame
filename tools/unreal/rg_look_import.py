@@ -5,6 +5,10 @@ matériaux mélangés ; un spéculaire nul annule aussi le métal ; ombres et d�
 de surface ne vise que les matériaux que Godot passe au shader qui le porte (les autres sont journalisés « ignores »).
 Journal : RG_IMPORT applied <Enum>.<Valeur> <nombre> (matériaux, acteurs, maillages ou lumières), pour chaque valeur du contenu.
 """
+import json
+import os
+import re
+
 import unreal
 
 import rg_ground_import as ground

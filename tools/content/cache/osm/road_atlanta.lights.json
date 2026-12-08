@@ -1,0 +1,199 @@
+{
+ "elements": [
+  {
+   "id": 10109673575,
+   "lat": 34.1277478,
+   "lon": -83.8264472,
+   "tags": {
+    "highway": "street_lamp"
+   }
+  },
+  {
+   "id": 10109673598,
+   "lat": 34.1280717,
+   "lon": -83.8264184,
+   "tags": {
+    "highway": "street_lamp"
+   }
+  },
+  {
+   "id": 10109691957,
+   "lat": 34.1263483,
+   "lon": -83.828779,
+   "tags": {
+    "highway": "street_lamp"
+   }
+  },
+  {
+   "id": 10109691958,
+   "lat": 34.1262395,
+   "lon": -83.8291769,
+   "tags": {
+    "highway": "street_lamp"
+   }
+  },
+  {
+   "id": 10109692584,
+   "lat": 34.1274418,
+   "lon": -83.829588,
+   "tags": {
+    "highway": "street_lamp"
+   }
+  },
+  {
+   "id": 10109697563,
+   "lat": 34.1279631,
+   "lon": -83.8297404,
+   "tags": {
+    "highway": "street_lamp"
+   }
+  },
+  {
+   "id": 10109697568,
+   "lat": 34.1281383,
+   "lon": -83.8295056,
+   "tags": {
+    "highway": "street_lamp"
+   }
+  },
+  {
+   "id": 10109700670,
+   "lat": 34.1274803,
+   "lon": -83.8323392,
+   "tags": {
+    "highway": "street_lamp"
+   }
+  },
+  {
+   "id": 10109726199,
+   "lat": 34.1283933,
+   "lon": -83.8123843,
+   "tags": {
+    "highway": "street_lamp"
+   }
+  },
+  {
+   "id": 10109726220,
+   "lat": 34.1283961,
+   "lon": -83.8108996,
+   "tags": {
+    "highway": "street_lamp"
+   }
+  },
+  {
+   "id": 10109763307,
+   "lat": 34.13107,
+   "lon": -83.8114054,
+   "tags": {
+    "highway": "street_lamp"
+   }
+  },
+  {
+   "id": 10109763391,
+   "lat": 34.1269811,
+   "lon": -83.8115737,
+   "tags": {
+    "highway": "street_lamp"
+   }
+  },
+  {
+   "id": 10109763395,
+   "lat": 34.1257386,
+   "lon": -83.8134512,
+   "tags": {
+    "highway": "street_lamp"
+   }
+  },
+  {
+   "id": 10109763399,
+   "lat": 34.1253749,
+   "lon": -83.8118111,
+   "tags": {
+    "highway": "street_lamp"
+   }
+  },
+  {
+   "id": 10109763408,
+   "lat": 34.1228793,
+   "lon": -83.8144446,
+   "tags": {
+    "highway": "street_lamp"
+   }
+  },
+  {
+   "id": 10214636424,
+   "lat": 34.1318712,
+   "lon": -83.8112293,
+   "tags": {
+    "highway": "street_lamp"
+   }
+  },
+  {
+   "id": 10214636456,
+   "lat": 34.1297146,
+   "lon": -83.8138717,
+   "tags": {
+    "highway": "street_lamp"
+   }
+  },
+  {
+   "id": 10214636479,
+   "lat": 34.1286697,
+   "lon": -83.8136157,
+   "tags": {
+    "highway": "street_lamp"
+   }
+  },
+  {
+   "id": 10214636480,
+   "lat": 34.1287303,
+   "lon": -83.8142965,
+   "tags": {
+    "highway": "street_lamp"
+   }
+  },
+  {
+   "id": 10214636523,
+   "lat": 34.1272216,
+   "lon": -83.8114426,
+   "tags": {
+    "highway": "street_lamp"
+   }
+  },
+  {
+   "id": 10214636621,
+   "lat": 34.1236892,
+   "lon": -83.8138972,
+   "tags": {
+    "highway": "street_lamp"
+   }
+  },
+  {
+   "id": 10214636662,
+   "lat": 34.1261005,
+   "lon": -83.8163339,
+   "tags": {
+    "highway": "street_lamp"
+   }
+  },
+  {
+   "id": 10214684963,
+   "lat": 34.1225584,
+   "lon": -83.8223378,
+   "tags": {
+    "highway": "street_lamp"
+   }
+  },
+  {
+   "id": 12187439339,
+   "lat": 34.148723,
+   "lon": -83.8046947,
+   "tags": {
+    "communication:mobile_phone": "yes",
+    "man_made": "mast",
+    "tower:construction": "monopole",
+    "tower:type": "communication"
+   }
+  }
+ ]
+}

@@ -151,6 +151,7 @@ Plats : `RG_ONLY="plats de pneu"` ; ressenti ABS seul : `RG_ONLY="ABS ressenti"`
 - **Ciel** (`SkyEphemerisScenarios`, « ciel : éphéméride ») : temps sidéral, soleil, lune et phase (exemples Meeus 12.a, 25.a, 47.a, 48.a, 49.a), pleine lune de 2026, culminations de Daytona et d'Imola, directions monde.
 - **Ciel** (`SiteClockScenarios`, « ciel : horloge du site ») : `LocalToUtc` (trou, répétition, hiver), fuseau inconnu, `site.json` de Daytona.
 - **Ciel** (`SkyLightScenarios`, « ciel : éclairage ») : cas de référence de `docs/plans/87-heure-date-ciel/contrat-eclairage-ciel.md` (48°, 5°, 90°, 0°, −20°, `RefEv`).
+- **Ciel** (`NightSkyScenarios`, « ciel : nuit ») : cas de référence de `docs/plans/89-nuit-et-lune/contrat-nuit-modele.md` (loi de phase, lune au zénith et sous l'horizon, soleil 48°, Polaris à Road Atlanta, règle des phares).
 
 ## Session, commandes et présentation
 

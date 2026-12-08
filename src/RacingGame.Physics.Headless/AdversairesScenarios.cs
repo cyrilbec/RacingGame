@@ -342,6 +342,24 @@ internal static class AdversairesScenarios
     private static bool IsFinite(Vector4 v) => float.IsFinite(v.X) && float.IsFinite(v.Y) && float.IsFinite(v.Z) && float.IsFinite(v.W);
     private static bool IsFinite(Quaternion q) => float.IsFinite(q.X) && float.IsFinite(q.Y) && float.IsFinite(q.Z) && float.IsFinite(q.W);
 
+    // ---- feu stop -------------------------------------------------------------------------------------------------
+
+    public static void BrakeLight(VehicleSpecs specs)
+    {
+        const int steps = 10;
+        DriverInputs Command(float brake) => new() { RequestedGear = 2, Throttle = 0f, Brake = brake };
+        bool BrakeLightAfterSteps(float brake)
+        {
+            (PhysicsSession session, _) = Build(specs, new ConstantDriver(default), 0f, new ConstantDriver(Command(brake)));
+            PublishedStep step = default;
+            for (int i = 0; i < steps; i++) step = session.Advance();
+            Require(step.OpponentCount == 1, "OpponentCount attendu 1");
+            return step.Opponents[0].BrakeLightOn;
+        }
+        Require(BrakeLightAfterSteps(.5f), "feu stop éteint à frein 0,5");
+        Require(!BrakeLightAfterSteps(0f), "feu stop allumé à frein 0");
+    }
+
     // ---- instantané de la session ----------------------------------------------------------------------------------
 
     public static void Snapshot(VehicleSpecs specs)

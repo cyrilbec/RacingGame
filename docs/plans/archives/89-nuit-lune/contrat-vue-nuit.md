@@ -17,7 +17,7 @@ Version : `FrameView.CurrentVersion` 17 → 18, un seul relèvement pour `SkyVie
 | Rang | Nom | Genre | Défaut |
 |---|---|---|---|
 | 42 | Ombres des phares | interrupteur | actif |
-| 43 | Lumières des adversaires | choix 0, 4, 8, 16, 31 | Godot 8, Unreal 16 (valeurs de départ non mesurées, revues au prompt 12) |
+| 43 | Lumières des adversaires | choix 0, 4, 8, 16, 31 | Godot 8, Unreal 16 (mesurées au prompt 12 : pire cas Long Beach tenu ; cas courant Road Atlanta tenu au budget assoupli de +4,0 ms (initialement +1,0 ms, dépassé par le coût de nuit hors lumières), voir `docs/plans/etudes/heure-nuit-saisons-sondes.md`) |
 | 44 | Éclairage des circuits | interrupteur | actif |
 
 Rangs 42 à 44 = `F+18` à `F+20` des plans 87 à 92 ; 45 (`F+21`) réservé au plan 90, 46 (`F+22`) au plan 91. Noms d'énumération : `HeadlightShadows = 42`, `OpponentLights = 43`, `TrackLights = 44`.

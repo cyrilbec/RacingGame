@@ -92,8 +92,8 @@ internal static class RenduReglagesScenarios
         foreach (HostRenderSetting s in Enum.GetValues<HostRenderSetting>())
         {
             string upper = Snake(s.ToString()).ToUpperInvariant();
-            bool godotCase = Regex.IsMatch(godot, $@"case\s+HostRenderSetting\.{s}\b");
-            bool unrealCase = Regex.IsMatch(unreal, $@"case\s+RG_HOST_RENDER_SETTING_{upper}\b");
+            bool godotCase = Regex.IsMatch(godot, $@"(case|Effective\()\s*HostRenderSetting\.{s}\b");
+            bool unrealCase = Regex.IsMatch(unreal, $@"(case|Setting\()\s*RG_HOST_RENDER_SETTING_{upper}\b");
             bool byHost = RenderSettingTable.AppliedByHost(s);
             bool godotWanted = RenderSettingTable.AppliesTo(s, HostEngine.Godot) && !byHost;
             bool unrealWanted = RenderSettingTable.AppliesTo(s, HostEngine.Unreal) && !byHost;

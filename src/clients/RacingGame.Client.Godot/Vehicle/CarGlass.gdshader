@@ -11,6 +11,9 @@ uniform sampler2D albedo_tex : source_color, hint_default_white, filter_linear_m
 uniform vec3 uv1_scale = vec3(1.0);
 uniform vec3 uv1_offset = vec3(0.0);
 uniform float lens = 0.0;
+// Night: lit lens (host lamp flags), energy already scaled by EmissiveScale. 0 = off, nothing changes in daytime.
+uniform vec3 lens_emission : source_color = vec3(0.0);
+uniform float lens_energy = 0.0;
 
 void fragment() {
 	vec2 uv = UV * uv1_scale.xy + uv1_offset.xy;
@@ -23,6 +26,10 @@ void fragment() {
 
 	if (lens > 0.5) {
 		a *= 0.6;
+		if (lens_energy > 0.0) {
+			a = max(a, 0.9);
+			EMISSION = lens_emission * lens_energy;
+		}
 	} else {
 		vec3 pos = v_car_pos;
 		vec3 cn = v_car_nrm;
