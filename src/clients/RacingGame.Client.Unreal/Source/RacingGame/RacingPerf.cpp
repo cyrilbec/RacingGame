@@ -1,6 +1,7 @@
 #include "RacingGameStrict.h"
 #include "RacingPerf.h"
 #include "RacingRenderSettings.h"
+#include "RacingEnvironment.h"
 #include "RacingCapture.h"
 #include "RacingReplayRenderer.h"
 #include "RacingRender.h"
@@ -11,6 +12,7 @@
 #include "HAL/IConsoleManager.h"
 #include "HAL/PlatformTime.h"
 #include "Performance/LatencyMarkerModule.h"
+#include "Components/PostProcessComponent.h"
 #include "RHI.h"
 
 namespace
@@ -75,7 +77,6 @@ namespace RacingPerf
 	{
 		GPerfQuality = Quality;
 		GPerfTargetFps = PresetTargetFps;
-		(void)Env;
 
 		// Reflex : coupé hors ligne ; la génération d'images (DLSSG) l'exige au moins au niveau 1.
 		int32 R = IsOffline() ? 0 : Reflex();
@@ -95,6 +96,13 @@ namespace RacingPerf
 			RacingRender::SetCVar(TEXT("r.DynamicRes.MinScreenPercentage"), FMath::Min(50.f, Max));
 		}
 		RacingRender::SetCVar(TEXT("r.DynamicRes.OperationMode"), T > 0 ? 2.f : 0.f);
+
+		// MegaLights : réglage du post-process ; les lumières elles-mêmes ne changent pas.
+		if (Env && Env->Post)
+		{
+			Env->Post->Settings.bOverride_bMegaLights = true;
+			Env->Post->Settings.bMegaLights = MegaLights(Quality) == 1;
+		}
 	}
 
 	void Sample(float DeltaSeconds)
