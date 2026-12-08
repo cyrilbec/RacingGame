@@ -2,6 +2,7 @@ using RacingGame.AI;
 using RacingGame.Audio;
 using RacingGame.Frontend;
 using RacingGame.Frontend.Settings;
+using RacingGame.Frontend.Sky;
 using RacingGame.Frontend.Track;
 using RacingGame.Physics.Contracts;
 using RacingGame.Physics.Presentation;
@@ -135,6 +136,10 @@ public sealed partial class GameHost
                     WheelOffset(d, true, true), WheelOffset(d, true, false), WheelOffset(d, false, true), WheelOffset(d, false, false)]);
             }
         }
+        // Ciel : réglage Heure lu au départ de la séance ; site absent en mode Date : mode Actuel, journalisé une fois.
+        SiteInfo? site = SiteData.Load(_store, _stageId);
+        _skyPublisher.Configure(site, Settings.Time);
+        if (Settings.Time.Mode == HostTimeMode.Date && site is null) Report(HostLogLevel.Warning, $"SITE absent {_stageId}");
         BuildFramePublishers();
     }
 

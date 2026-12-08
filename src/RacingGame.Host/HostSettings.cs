@@ -25,6 +25,7 @@ public sealed partial class HostSettings : IHostSettings
     private int _vehicleRevision;
     private readonly VehicleSettingsSession? _cockpit;
     private WeatherSettings? _weather;
+    private TimeSettingsFile? _time;
     private RubberLevelSettingsStore? _rubber;
 
     internal HostSettings(string directory, VehicleSettingsSession? cockpit)
@@ -72,6 +73,19 @@ public sealed partial class HostSettings : IHostSettings
             Wind = new HostWind((HostWindMode)s.Wind, s.WindDirection, (uint)s.Seed, s.WindCar),
         };
     }
+
+    public static TimeSettings DefaultTime { get; } = ViewOf(TimeSettingsFile.Default);
+
+    public TimeSettings Time => ViewOf(_time ??= TimeSettingsFile.Load(_directory));
+
+    /// <summary>Normalise et enregistre ; faux si le fichier n'a pas pu être écrit.</summary>
+    public bool SetTime(TimeSettings time)
+    {
+        _time = new TimeSettingsFile { Mode = (int)time.Mode, DayNumber = time.DayNumber, LocalMinutes = time.LocalMinutes }.Normalized();
+        return _time.Save(_directory);
+    }
+
+    private static TimeSettings ViewOf(TimeSettingsFile s) => new((HostTimeMode)s.Mode, s.DayNumber, s.LocalMinutes);
 
     public RubberSettingsView Rubber => new((_rubber ??= RubberLevelSettingsStore.Load(_directory)).Levels);
 

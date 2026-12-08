@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "latitudeDeg": 33.76392,
+  "longitudeDeg": -118.19081,
+  "altitudeM": 18,
+  "timeZone": "America/Los_Angeles",
+  "northBearingOfXDeg": 90.11,
+  "fitResidualM": 10.85,
+  "sources": [
+    "OpenStreetMap highway=raceway et voies nommees du parcours, cache tools/content/cache/osm/long_beach.geojson (ODbL)",
+    "Open-Meteo Elevation API (Copernicus DEM GLO-90)"
+  ]
+}

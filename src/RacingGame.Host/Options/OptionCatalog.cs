@@ -8,11 +8,11 @@ namespace RacingGame.Host;
 /// </summary>
 public sealed partial class OptionCatalog : IOptionSource
 {
-    private static readonly string[] AllGroups = ["session", "weather", "car", "controls", "ffb", "view", "render", "render-image", "render-light", "render-world", "simulation"];
+    private static readonly string[] AllGroups = ["session", "weather", "time", "car", "controls", "ffb", "view", "render", "render-image", "render-light", "render-world", "simulation"];
 
     private static readonly Dictionary<string, string> GroupLabels = new()
     {
-        ["session"] = "Partie", ["weather"] = "Météo", ["car"] = "Voiture", ["controls"] = "Commandes", ["ffb"] = "Retour de force",
+        ["session"] = "Partie", ["weather"] = "Météo", ["time"] = "Heure",["car"] = "Voiture", ["controls"] = "Commandes", ["ffb"] = "Retour de force",
         ["view"] = "Vue", ["render"] = "Rendu", ["render-image"] = "Image", ["render-light"] = "Lumière et ombres",
         ["render-world"] = "Décor et particules", ["simulation"] = "Simulation",
     };
@@ -36,6 +36,7 @@ public sealed partial class OptionCatalog : IOptionSource
         BuildSession();
         if (game is not null) _vehicleIndex = Math.Max(0, Array.IndexOf(_vehicleIds, game.VehicleId));
         BuildWeather();
+        BuildTime();
         BuildCar();
         BuildControls();
         BuildFfb();
@@ -97,6 +98,7 @@ public sealed partial class OptionCatalog : IOptionSource
     public OptionState GetState(string id)
     {
         if (!_byId.TryGetValue(id, out OptionEntry? entry)) return new(default, false, false, NoChoices);
+        if (entry.UnitText?.Invoke() is { } unit && unit != entry.Descriptor.Unit) UpdateDescriptor(id, d => d with { Unit = unit });
         return new(entry.Read(), entry.Visible?.Invoke() ?? true, entry.Enabled?.Invoke() ?? true, entry.Choices?.Invoke() ?? NoChoices);
     }
 
@@ -113,12 +115,12 @@ public sealed partial class OptionCatalog : IOptionSource
             case OptionKind.Toggle:
                 value = OptionValue.Of(value.AsBool);
                 break;
-            case OptionKind.Integer or OptionKind.Real:
+            case OptionKind.Integer or OptionKind.Real or OptionKind.Date or OptionKind.Time:
                 if (double.IsNaN(value.Number) || double.IsInfinity(value.Number)) return new(OptionSetStatus.Rejected, state.Value);
                 double clamped = Math.Clamp(value.Number, d.Min, d.Max);
                 if (clamped != value.Number) status = OptionSetStatus.Clamped;
                 clamped = Math.Clamp(Math.Round(clamped / d.Step) * d.Step, d.Min, d.Max);
-                value = OptionValue.Of(d.Kind == OptionKind.Integer ? Math.Round(clamped) : Math.Round(clamped, 6));
+                value = OptionValue.Of(d.Kind != OptionKind.Real ? Math.Round(clamped) : Math.Round(clamped, 6));
                 break;
             case OptionKind.Choice:
                 if (value.Choice is null || !state.Choices.Any(c => c.Id == value.Choice)) return new(OptionSetStatus.Rejected, state.Value);

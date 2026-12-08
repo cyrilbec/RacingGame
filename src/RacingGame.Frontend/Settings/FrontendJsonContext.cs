@@ -7,6 +7,7 @@ namespace RacingGame.Frontend.Settings;
 [JsonSourceGenerationOptions(JsonSerializerDefaults.Web, GenerationMode = JsonSourceGenerationMode.Metadata, WriteIndented = true)]
 [JsonSerializable(typeof(SimulationSettings))]
 [JsonSerializable(typeof(WeatherSettings))]
+[JsonSerializable(typeof(TimeSettingsFile))]
 [JsonSerializable(typeof(RubberLevelSettingsStore))]
 internal sealed partial class FrontendJsonContext : JsonSerializerContext
 {
