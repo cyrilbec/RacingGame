@@ -84,7 +84,7 @@ def _build_master(kind):
         return node
 
     position = rg.add(m, unreal.MaterialExpressionLocalPosition, -1500, 400)
-    position.set_editor_property("include_offsets", unreal.WorldPositionIncludedOffsets.WPT_EXCLUDE_ALL_SHADER_OFFSETS)
+    position.set_editor_property("included_offsets", unreal.PositionIncludedOffsets.EXCLUDE_OFFSETS)
     if kind == "Fly":
         inputs = [("P", position, ""), ("Phase", data(0), ""), ("Amp", data(1), ""),
                   ("Sh", maitres.scalar(m, "ShoulderHalfWidth", 0.1, 500), ""), ("Hs", maitres.scalar(m, "HalfSpan", 0.3, 600), "")]
