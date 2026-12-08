@@ -32,6 +32,9 @@ Objectif : chocs de roue, chocs de carrosserie (zone, matière, violence) et fro
 - Prompt 08 : CLI `python tools/content/acoustics/bake_acoustics.py <dossier> [--glb nom] [--cell 2.0] [--output dossier]` ; lit la clé `visual` de `stage.json`, écrit `acoustics.json` et `acoustics.bin`. `bake(...)` pure ; contrôle d'alignement → `AlignmentError`, code 1.
 - Prompt 08 : repère du `.glb` Godot (x droite, y haut), `iso = (-z, -x, y)`, lecture par memmap, blocs de 200 000 triangles. Instances `trackside.json`/`dressing.json` en repère Godot.
 - Prompt 08 à vérifier au prompt 09 : dimensions d'objets (armco 2 m, pneu 0,45 m, piquet 0,1 m) ; `DRESSING` limité à grandstand/tribune/building/hotel ; murs AC invisibles (~20 m) comptés comme obstacles ; colline > 3 m compte comme couverture.
+- Prompt 09 : cinq `acoustics.json`/`.bin` produits (< 0,3 Mo), étape « acoustique » ajoutée à `import-ac-track.ps1` après le bloc `bord`. Commit f6826955.
+- Prompt 09 : tronçons couverts — daytona 0, imola 1, long_beach 13, road_atlanta 3 (pont couvert présent), sebring 6 ; axe en open < 0,5 : daytona 67 %, imola 86 %, long_beach 100 %, road_atlanta 95 %, sebring 82 %.
+- Prompt 09 : sebring émet des RuntimeWarning « invalid value in add » (`bake_acoustics.py` l. 205-206, triangles dégénérés probables), sans échec ; à examiner.
 
 ## Prompts
 
@@ -43,7 +46,7 @@ Objectif : chocs de roue, chocs de carrosserie (zone, matière, violence) et fro
 - [Prompt 05 — Synthèse du frottement (ScrapeSynth)](prompt-05.md) — À faire — dépend de 04
 - [Prompt 06 — Branchement des chocs et du frottement — essai en jeu](prompt-06.md) — À faire — dépend de 01, 03, 05
 - [Prompt 07 — Échantillons de choc de carrosserie](prompt-07.md) — À faire — dépend de 06
-- [Prompt 09 — Précalcul des cinq circuits et ajout à l'import](prompt-09.md) — À faire — dépend de 08
+- [Prompt 09 — Précalcul des cinq circuits et ajout à l'import](prompt-09.md) — Fait — dépend de 08
 - [Prompt 10 — Lecture du champ acoustique, modèle de réverbération, matière des chocs](prompt-10.md) — À faire — dépend de 06, 09
 - [Prompt 11 — Réverbération FMOD sur tout le mix — essai en jeu](prompt-11.md) — À faire — dépend de 10
 - [Prompt 12 — Revue temps réel et banc](prompt-12.md) — À faire — dépend de 11
