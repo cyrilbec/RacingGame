@@ -31,6 +31,7 @@ Objectif : circuits plus crédibles sous Unreal (matériaux scannés Poly Haven,
 - Prompt 04 : `UnrealScannedSurfaces` appliqué (`RacingGroundLook`, `ChooseGroundMaterial` dans `BindGround`) ; jumeaux `<MI>_Scan` créés à l'import par `rg_ground_scan.py` (Imola : 17, rapport dans `stageRender.scan`) ; `M_RgGroundSimple` porte `ScanBlend`/`ScanTile`/`ScanKeepColor`/`ScanColorRatio`/`ScanMeanLuma` ; rangs 36/39/40/41 désormais lus par `RacingHostSubsystem` ; écart : jumeaux route/vibreur en `M_RgGroundSimple`, terre absente sur Imola.
 - Prompt 05 : S5 négative, relief non déclaré (`UnrealNaniteDisplacement` et `UnrealDisplacementDetail` réservés dans `HostRenderData.cs`) ; aucun fichier modifié. Cause non établie (déplacement non appliqué via Material Attributes, ou capture sans tessellation) : à rejouer avec un matériau Substrate natif si le relief est voulu plus tard.
 - Prompt 06 : `UnrealTracksideScatter`, `rg_scatter_import.py` (grille route 0,5 m / 2 m, tirage seedé par crc32 de l'identifiant du circuit), acteur `ARacingTracksideScatter` (9 HISM, étiquettes `RgScatterTier1..3`, `ApplyScatter`, Auto = qualité 0..3) ; `stageRender.scatter` : Imola 26819/26711/26737 instances par palier.
+- Prompt 09 : case Unreal `UnrealLeafTransmission` ajouté (`ApplyVegetationLook` appelé après la boucle) ; garde-fou « rendu : réglages traités par les deux clients » vert. Builds Unreal et Godot, import d'Imola et `verify_render_look.gd` non relancés (dérogation de l'utilisateur).
 - Prompt 07 : `UnrealLeafTransmission` appliqué (`ApplyVegetationLook`) ; collection `MPC_RgVegetation` créée avec `LeafTransmission` et `GrassVariation` (le prompt 08 la réutilise) ; transmission portée par la sous-surface de `M_RgFoliage` (matériau reste `MSM_TWO_SIDED_FOLIAGE`, pas un slab Substrate ; épaisseur 0,5 mm non posée — écart au contrat).
 - Prompt 08 : `GrassVariation` Godot (uniforme `grass_varied`, `Look/GrassVariation.cs`, bruit `gv_noise`) et Unreal (`M_RgGrassBlade`, scalaire dans `MPC_RgWind`, `RacingRender::ApplyGrassVariation`, test `RacingGame.Render.Grass`) ; `verify_render_look.gd` branché dans `tools/verify.ps1`. Écart : `ApplyVegetationLook` (prompt 07) sans `case` dans `RacingRenderSettings.cpp` pour `LeafTransmission`.
 
@@ -44,6 +45,6 @@ Objectif : circuits plus crédibles sous Unreal (matériaux scannés Poly Haven,
 - [Prompt 06 — Unreal : cailloux et débris en bord de piste](prompt-06.md) — Fait — dépend de 02, 03 — parallélisable — essai en jeu
 - [Prompt 07 — Unreal : lumière à travers les feuilles](prompt-07.md) — Fait — dépend de 02 — parallélisable — essai en jeu
 - [Prompt 08 — Herbe variée (Godot et Unreal)](prompt-08.md) — Fait — dépend de 02 — parallélisable — essai en jeu
-- [Prompt 09 — Synchro](prompt-09.md) — À faire — dépend de 05, 06, 07, 08 — synchro
+- [Prompt 09 — Synchro](prompt-09.md) — Fait — dépend de 05, 06, 07, 08 — synchro
 - [Prompt 10 — Mesure des coûts](prompt-10.md) — À faire — dépend de 09 — exclusif machine
 - [Prompt 11 — Finalisation](prompt-11.md) — À faire — dépend de 10
