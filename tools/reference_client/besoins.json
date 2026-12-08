@@ -85,6 +85,57 @@
    "manque": null
   },
   {
+   "id": "vehicule.feux-nuit",
+   "famille": "vehicule",
+   "fonction": "allumer phares, feux arrière et feu de pluie des voitures (joueur et adversaires proches)",
+   "source": "frame",
+   "lectures": [
+    "lamps.player_flags",
+    "lamps.opponent_flags.items[*]"
+   ],
+   "controle": "fini",
+   "partie": "sec",
+   "plan": null,
+   "manque": null
+  },
+  {
+   "id": "meteo.nuit",
+   "famille": "meteo",
+   "fonction": "ciel de nuit : soleil, lune, étoiles, lueur, émissifs et lumières des circuits",
+   "source": "frame",
+   "lectures": [
+    "sky.mode",
+    "sky.sun_direction.x",
+    "sky.sun_direction.y",
+    "sky.sun_direction.z",
+    "sky.sun_disc",
+    "sky.sun_transmittance.x",
+    "sky.sun_transmittance.y",
+    "sky.sun_transmittance.z",
+    "sky.sky_illuminance_rel",
+    "sky.exposure_offset_ev",
+    "sky.moon_direction.x",
+    "sky.moon_direction.y",
+    "sky.moon_direction.z",
+    "sky.moon_disc",
+    "sky.moon_illuminance_rel",
+    "sky.moon_color.x",
+    "sky.moon_color.y",
+    "sky.moon_color.z",
+    "sky.star_visibility",
+    "sky.celestial_rotation.x",
+    "sky.celestial_rotation.y",
+    "sky.celestial_rotation.z",
+    "sky.celestial_rotation.w",
+    "sky.emissive_scale",
+    "sky.track_lights_on"
+   ],
+   "controle": "fini",
+   "partie": "sec",
+   "plan": null,
+   "manque": null
+  },
+  {
    "id": "vehicule.feux",
    "famille": "vehicule",
    "fonction": "allumer feux de freinage et flammes d'échappement",

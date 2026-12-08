@@ -28,8 +28,8 @@ internal static class FrameViewScenarios
         RequireSize<DamageView>(100);
         RequireSize<WipersView>(52);
         RequireSize<CameraView>(72);
-        RequireSize<WeatherLookView>(64);
-        RequireSize<WeatherView>(156);
+        RequireSize<WeatherLookView>(36);
+        RequireSize<WeatherView>(128);
         RequireSize<ReplayView>(32);
         RequireSize<InputsView>(28);
         RequireSize<GroundView>(12);
