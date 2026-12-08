@@ -35,6 +35,7 @@ Objectif : image et lumière nettement meilleures sous Unreal (débruitage DLSS,
 - Prompt 05 : `RacingLookOptics` (`ApplyOptics`/`ApplyOpticsTo`, `OpticsPreset`) pose LensEffects, `UnrealBloomMethod` (BM_FFT, noyau moteur par défaut), `VolumetricFogQuality` (`r.VolumetricFog.GridPixelSize`, `GridSizeZ`) et LightShafts (nuls si VolumetricFog coupé) ; profondeur de champ réévaluée à chaque image dans `ARacingCarPawn::Present` ; ralenti = rejeu actif ; test `RacingGame.Render.Optics`.
 - Prompt 08 : S2 positive par `UNiagaraExternalEditUtilities::AddRenderer` (C++) ; `UnrealVolumetricParticles` au rang 35, préréglage 0/0/1/1 ; volume sur E_Smoke et E_Dust, un seul rendu actif (`User.VolumetricSmoke` / `User.SpriteSmoke`) ; mode particules posé à l'exécution (`RacingRender::PrepareVolumetricSmoke`) ; test `RacingGame.Render.Smoke`. Rendu non observé (commandlet) : essai en jeu requis, hors agents.
 - Prompt 09 : prompts 03 à 08 déjà réunis dans `feature/rendu-image` (aucune fusion) ; garde-fou « rendu : réglages traités par les deux clients » vert ; `RG_ONLY` rendu / frontière / architecture verts. Builds Unreal et Godot non relancés à cette étape.
+- Prompt 10 : mesure des coûts non faite (décision de l'utilisateur ; chaque effet coûteux se désactive dans les options).
 
 ## Prompts
 
@@ -47,5 +48,5 @@ Objectif : image et lumière nettement meilleures sous Unreal (débruitage DLSS,
 - [Prompt 07 — Air chaud des échappements](prompt-07.md) — Fait — dépend de 02 — parallélisable — essai en jeu
 - [Prompt 08 — Unreal : fumée volumétrique](prompt-08.md) — Fait — dépend de 02 — parallélisable — essai en jeu
 - [Prompt 09 — Synchro](prompt-09.md) — Fait — dépend de 03, 04, 05, 06, 07, 08 — synchro
-- [Prompt 10 — Mesure des coûts](prompt-10.md) — À faire — dépend de 09 — exclusif machine
+- [Prompt 10 — Mesure des coûts](prompt-10.md) — Fait — non mesuré (décision de l'utilisateur : effets désactivables dans les options) — dépend de 09 — exclusif machine
 - [Prompt 11 — Finalisation](prompt-11.md) — À faire — dépend de 10
