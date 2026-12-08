@@ -54,6 +54,8 @@ Météo, état initial de la piste et composé de pneus (`ReplayConditionsCodec`
 
 - un champ illisible lève `InvalidDataException`, et un composé que le véhicule n'a pas est refusé (`ReplayConditionsCodec.ResolveCompound`, message avec la liste des composés). La chronologie est rejouée par le temps simulé : l'état du solveur et `TrackWaterState.ContentHash` sont identiques au bit près (scénario `météo et rejeu`).
 
+L'heure de séance (`SkyStartUtcTicks`, `SkyRate`, `SkyMode`, plan 90) fait partie de `ReplayConditions` ; un fichier sans ces champs se rejoue en mode 0 (heure fixe, comportement actuel).
+
 La simulation est déterministe à version identique : mêmes binaires, même véhicule, même circuit, même fréquence, mêmes commandes indexées par pas, même état initial donnent les mêmes états. Le scénario `Replay : un tour de l'ovale…` le vérifie : un tour de l'ovale piloté par l'IA est enregistré, écrit dans un flux mémoire, relu puis re-simulé dans une session et un `VehicleSimulator` neufs ; l'état publié (`VehicleState` complet et `StageStatus`) est identique **au bit près à chacun des pas**, ainsi que le chrono, les portes et la pose finale. Aucune tolérance n'est nécessaire.
 
 Ce que le replay ne garantit pas :
