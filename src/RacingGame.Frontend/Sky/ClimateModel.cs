@@ -90,6 +90,13 @@ public static class ClimateModel
         return d <= 1 ? 1 : (3 - d) / 2;
     }
 
+    /// <summary>Jour de brume : u2 &lt; fogDays / jours du mois (contrat-climat.md).</summary>
+    public static bool IsFogDay(double fogDaysOfMonth, int daysInMonth, double u2) => u2 < fogDaysOfMonth / daysInMonth;
+
+    /// <summary>Multiplicateur de densité du brouillard : sqrt(β / 0,08) · (1 + 9F).</summary>
+    public static double FogScale(double turbidityBeta, double morningFogFactor)
+        => Math.Sqrt(turbidityBeta / SkyLightModel.DefaultTurbidity) * (1 + 9 * morningFogFactor);
+
     /// <summary>heat_haze01 = clamp((T − 18)/17, 0, 1) · SunDisc · clamp(sin e / 0,5, 0, 1).</summary>
     public static double HeatHaze01(double temperatureC, double sunDisc, double sunElevationDeg)
     {

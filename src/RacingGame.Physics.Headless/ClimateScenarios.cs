@@ -57,6 +57,17 @@ internal static class ClimateScenarios
         Abs(ClimateModel.HeatHaze01(35, 0, -5), 0, 1e-9, "T = 35, soleil −5° (disque éteint)");
         Abs(ClimateModel.HeatHaze01(35, 1, -5), 0, 1e-9, "T = 35, soleil −5° (sin e négatif)");
         Abs(ClimateModel.HeatHaze01(18, 1, 60), 0, 1e-9, "T = 18 : 0");
+
+        // Brume et limpidité (prompt 10) : densité × sqrt(β/0,08) · (1 + 9F) ; mode 0 (échelle 1) inchangé au bit près.
+        var weather = new RacingGame.Frontend.Weather.WeatherInputs(0.3f, 0.2f, 0f);
+        float baseFog = RacingGame.Frontend.Weather.WeatherLookModel.Compute(weather).FogDensity;
+        Require(RacingGame.Frontend.Weather.WeatherLookModel.Compute(weather, 1f).FogDensity == baseFog, "mode 0 : densité inchangée");
+        Abs(ClimateModel.FogScale(0.08, 1), 10, 1e-9, "brume à hr, β 0,08 : × 10");
+        Abs(ClimateModel.FogScale(0.08, 0), 1, 1e-9, "sans brume, β 0,08 : × 1");
+        Abs(ClimateModel.FogScale(0.32, 0), 2, 1e-9, "β 0,32 : × 2");
+        float foggy = RacingGame.Frontend.Weather.WeatherLookModel.Compute(weather, (float)ClimateModel.FogScale(0.08, 1)).FogDensity;
+        Abs(foggy / baseFog, 10, 1e-4, "densité × 10 un jour de brume à hr");
+        Require(ClimateModel.IsFogDay(31, 31, 0.99) && !ClimateModel.IsFogDay(0, 31, 0), "jour de brume : u2 < fogDays / jours du mois");
     }
 
     private static void Abs(double actual, double expected, double tolerance, string what) =>

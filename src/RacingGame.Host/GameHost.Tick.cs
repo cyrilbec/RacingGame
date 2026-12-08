@@ -37,6 +37,8 @@ public sealed partial class GameHost
         list.AddRange([_opponentPublisher, _sprayPublisher, _weatherPublisher, _surfacePublisher, _hudPublisher, _dashboardPublisher, _weatherFxPublisher, _effectsPublisher, _skyPublisher, _seasonPublisher, _lampsPublisher]);
         _framePublishers = [.. list];
         _weatherPublisher.Sources = WeatherSourcesOfFrame;
+        _weatherPublisher.FogScaleSource = () => _skyPublisher.FogScale;
+        _weatherFxPublisher.SunHazeSource = () => _skyPublisher.SunHaze;
     }
 
     private WeatherSources WeatherSourcesOfFrame()

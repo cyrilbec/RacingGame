@@ -141,7 +141,7 @@ public sealed partial class GameHost
         }
         // Ciel : réglage Heure lu au départ de la séance ; site absent en mode Date : mode Actuel, journalisé une fois.
         SiteInfo? site = SiteData.Load(_store, _stageId);
-        _skyPublisher.Configure(site, Settings.Time, Settings.Time.Rate);
+        _skyPublisher.Configure(site, Settings.Time, Settings.Time.Rate, SeasonData.LoadClimate(_store, _stageId), _stageId, (uint)Settings.Weather.Seed);
         if (Settings.Time.Mode == HostTimeMode.Date && site is null) Report(HostLogLevel.Warning, $"SITE absent {_stageId}");
         _seasonPublisher.Configure(site, SeasonData.LoadSiteSeason(_store, _stageId), SeasonData.LoadSpeciesIds(_store), SeasonData.LoadPhenology(_store),
             Settings.Time.Season == HostSeasonMode.Date && Settings.IsRenderEffectEnabled(HostRenderEffect.Seasons));
