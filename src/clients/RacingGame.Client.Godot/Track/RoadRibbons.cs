@@ -1,4 +1,5 @@
 using Godot;
+using RacingGame.Client.Godot.Assembly;
 using RacingGame.Host;
 
 namespace RacingGame.Client.Godot.Track;
@@ -50,13 +51,15 @@ internal sealed partial class RoadRibbons : Node3D
     {
         Dictionary<(string Kind, int Cx, int Cz), CellBuffers> cells = [];
         float roadLength = 0f;
+        // Réglage « Pied de mur » : Coupé (0) n'affiche aucune bande de mur ; Auto (-1) et Activé (1) les affichent.
+        bool wallFoot = RenderSettingsApply.Value(HostRenderSetting.WallFoot) != 0;
         foreach (RibbonInfo item in ribbons)
         {
             int kindId = item.Kind;
             if (kindId < 0 || kindId >= KindNames.Length || item.PointsMeters.Length < 2) continue;
             string kind = KindNames[kindId];
             bool wall = kindId >= 6;
-            if (wall && (item.RowsMeters is not { Length: >= 2 } || item.RowsMeters[0].Length < 2)) continue;
+            if (wall && (!wallFoot || item.RowsMeters is not { Length: >= 2 } || item.RowsMeters[0].Length < 2)) continue;
             Vector3[] points = [.. item.PointsMeters.Select(CoordinateConverter.ToGodotPosition)];
             float width = item.WidthMeters, opacity = item.Opacity;
             Vector2[]? road = item.Road is { } pairs ? [.. pairs.Select(r => new Vector2(r.X, r.Y))] : null;

@@ -55,6 +55,7 @@ internal static class RenderSettingTable
         (HostRenderSetting.UnrealTracksideScatter, new(World, "Cailloux et débris en bord de piste", Format("{0} %", 0, 50, 100, 150))),
         (HostRenderSetting.UnrealLeafTransmission, new(World, "Lumière à travers les feuilles", Levels("Coupée", "Active"))),
         (HostRenderSetting.GrassVariation, new(World, "Variation de l'herbe", Levels("Uniforme", "Variée"))),
+        (HostRenderSetting.WallFoot, new(World, "Pied de mur", Levels("Coupé", "Activé"))),
     ]);
 
     private static Dictionary<int, Row> Build(Row[] dense, (HostRenderSetting Setting, Row Row)[] sparse)

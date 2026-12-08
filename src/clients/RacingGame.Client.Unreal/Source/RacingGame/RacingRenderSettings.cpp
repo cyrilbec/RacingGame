@@ -82,6 +82,7 @@ namespace RacingRender
 			{ RG_HOST_RENDER_SETTING_GRASS_VARIATION, TEXT("GRASS_VARIATION") },
 			{ RG_HOST_RENDER_SETTING_UNREAL_SCANNED_SURFACES, TEXT("UNREAL_SCANNED_SURFACES") },
 			{ RG_HOST_RENDER_SETTING_UNREAL_TRACKSIDE_SCATTER, TEXT("UNREAL_TRACKSIDE_SCATTER") },
+			{ RG_HOST_RENDER_SETTING_WALL_FOOT, TEXT("WALL_FOOT") },
 		};
 		FString Journal;
 		for (const FApplied& Row : Applied)
@@ -126,6 +127,7 @@ namespace RacingRender
 				case RG_HOST_RENDER_SETTING_UNREAL_SCANNED_SURFACES: ApplyGroundLook(Id, V); break;
 				case RG_HOST_RENDER_SETTING_UNREAL_TRACKSIDE_SCATTER: break;   // ApplyScatter après la boucle (Auto compris)
 				case RG_HOST_RENDER_SETTING_UNREAL_LEAF_TRANSMISSION: break;   // ApplyVegetationLook après la boucle (Auto compris)
+				case RG_HOST_RENDER_SETTING_WALL_FOOT: break;   // lu à la pose des rubans (ARacingRibbons::AddRibbonRows, types 6 et 7)
 				default: break;
 				}
 			}

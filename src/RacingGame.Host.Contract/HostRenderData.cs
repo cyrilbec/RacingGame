@@ -29,6 +29,8 @@ public enum HostRenderSetting
     UnrealScannedSurfaces = 36,
     // 37 UnrealNaniteDisplacement et 38 UnrealDisplacementDetail : réservés, sonde S5 négative (plan 86).
     UnrealTracksideScatter = 39, UnrealLeafTransmission = 40, GrassVariation = 41,
+    // 42 à 44 : libres. WallFoot : bandes de pied de mur et de base de mur (plan 94).
+    WallFoot = 45,
 }
 
 /// <summary>Valeurs communes des réglages graphiques fins.</summary>

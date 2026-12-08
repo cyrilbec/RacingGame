@@ -2,6 +2,7 @@
 #include "RacingRibbons.h"
 #include "rg_host.h"
 #include "RacingRender.h"
+#include "RacingRenderSettings.h"
 #include "HAL/IConsoleManager.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "ProceduralMeshComponent.h"
@@ -42,6 +43,8 @@ int32 ARacingRibbons::AddRibbon(int32 Kind, const TArray<FVector>& PointsCm, flo
 int32 ARacingRibbons::AddRibbonRows(int32 Kind, const TArray<FVector>& FlatPointsCm, int32 RowCount, float WidthMeters, float Opacity, float Tone, float Seed)
 {
 	if ((Kind != 6 && Kind != 7) || RowCount < 2 || FlatPointsCm.Num() % RowCount != 0 || FlatPointsCm.Num() / RowCount < 2) return Ribbons.Num();
+	// Réglage « Pied de mur » : Coupé (0) n'ajoute aucune bande de mur ; Auto (-1) et Activé (1) les ajoutent.
+	if (RacingRender::Setting(RG_HOST_RENDER_SETTING_WALL_FOOT) == 0) return Ribbons.Num();
 	FRacingRibbon& Ribbon = Ribbons.AddDefaulted_GetRef();
 	Ribbon.Kind = Kind;
 	Ribbon.Points = FlatPointsCm;
