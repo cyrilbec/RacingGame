@@ -23,7 +23,7 @@ internal static class ClimateScenarios
         // NB contrat : « 13,33 » ne correspond pas à (30 − 15)/(46 − 15) = 0,484 ; on vérifie la définition (linéaire entre les deux 15), soit 14,84.
         Abs(ClimateModel.Monthly(jf, 30), 10 + 10.0 * 15 / 31, 0.05, "30 janvier");
         double[] circular = { 10, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 20 };
-        Abs(ClimateModel.Monthly(circular, 365), 20 + (10 - 20) * 15.0 / 31, 0.05, "31 décembre, circulaire vers janvier");
+        Abs(ClimateModel.Monthly(circular, 365), 20 + (10 - 20) * 16.0 / 31, 0.05, "31 décembre, circulaire vers janvier");
 
         // Préréglage : pRain 0 donne Dry quel que soit le tirage.
         for (int i = 0; i < 100; i++)
