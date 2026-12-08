@@ -6,6 +6,9 @@ using RacingGame.Session;
 
 namespace RacingGame.Audio;
 
+/// <summary>Surface hit by an impact, selecting the modal profile of <see cref="ImpactSynth"/>.</summary>
+public enum ImpactMaterial : byte { None, Concrete, Armco, Tyres, Fence, Building, Grandstand, Ground }
+
 public enum AudioEventKind : byte { GearShift, Backfire, Impact, WheelImpact }
 public readonly record struct AudioDiscreteEvent(long Attempt, long Tick, AudioEventKind Kind, float Strength)
 {
