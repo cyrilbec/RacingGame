@@ -1,0 +1,44 @@
+{
+ "elements": [
+  {
+   "id": 6750910976,
+   "lat": 29.1966519,
+   "lon": -81.0699356,
+   "tags": {
+    "communication:mobile_phone": "yes",
+    "man_made": "mast",
+    "tower:type": "communication"
+   }
+  },
+  {
+   "id": 12895900439,
+   "lat": 29.1763004,
+   "lon": -81.0810403,
+   "tags": {
+    "communication:mobile_phone": "yes",
+    "man_made": "mast",
+    "tower:construction": "monopole",
+    "tower:type": "communication"
+   }
+  },
+  {
+   "id": 14114141632,
+   "lat": 29.1797051,
+   "lon": -81.0538169,
+   "tags": {
+    "aeroway": "communication",
+    "communication:aeronautical": "yes",
+    "frequency:1": "134 MHz",
+    "frequency:2": "134.85 MHz",
+    "frequency:3": "273.55 MHz",
+    "frequency:4": "327.1 MHz",
+    "icao": "KZJX",
+    "man_made": "mast",
+    "name": "Daytona Beach RCAG",
+    "operator": "Federal Aviation Administration",
+    "operator:wikidata": "Q335357",
+    "tower:type": "communication"
+   }
+  }
+ ]
+}

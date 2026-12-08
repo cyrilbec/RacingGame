@@ -1,0 +1,33 @@
+{
+ "elements": [
+  {
+   "id": 12916320737,
+   "lat": 27.4473827,
+   "lon": -81.3575084,
+   "tags": {
+    "communication:mobile_phone": "yes",
+    "man_made": "mast",
+    "tower:construction": "monopole",
+    "tower:type": "communication"
+   }
+  },
+  {
+   "id": 13378454239,
+   "lat": 27.4495206,
+   "lon": -81.3562938,
+   "tags": {
+    "man_made": "mast",
+    "tower:type": "lighting"
+   }
+  },
+  {
+   "id": 13378454240,
+   "lat": 27.44952,
+   "lon": -81.3561484,
+   "tags": {
+    "man_made": "mast",
+    "tower:type": "lighting"
+   }
+  }
+ ]
+}

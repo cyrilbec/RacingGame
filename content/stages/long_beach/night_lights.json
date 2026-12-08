@@ -1,0 +1,1716 @@
+{
+ "schemaVersion": 1,
+ "lights": [
+  {
+   "group": "street",
+   "kind": "Spot",
+   "position": [
+    -210.26,
+    220.0,
+    6.91
+   ],
+   "direction": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "candela": 30000,
+   "outerConeDeg": 70,
+   "colorK": 3000,
+   "rangeM": 70,
+   "castsShadows": false,
+   "estimated": true
+  },
+  {
+   "group": "street",
+   "kind": "Spot",
+   "position": [
+    126.72,
+    -235.94,
+    8.05
+   ],
+   "direction": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "candela": 30000,
+   "outerConeDeg": 70,
+   "colorK": 3000,
+   "rangeM": 70,
+   "castsShadows": false,
+   "estimated": true
+  },
+  {
+   "group": "street",
+   "kind": "Spot",
+   "position": [
+    401.31,
+    371.21,
+    7.0
+   ],
+   "direction": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "candela": 30000,
+   "outerConeDeg": 70,
+   "colorK": 3000,
+   "rangeM": 70,
+   "castsShadows": false,
+   "estimated": true
+  },
+  {
+   "group": "street",
+   "kind": "Spot",
+   "position": [
+    648.18,
+    159.52,
+    10.1
+   ],
+   "direction": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "candela": 30000,
+   "outerConeDeg": 70,
+   "colorK": 3000,
+   "rangeM": 70,
+   "castsShadows": false,
+   "estimated": true
+  },
+  {
+   "group": "street",
+   "kind": "Spot",
+   "position": [
+    -654.74,
+    75.7,
+    7.18
+   ],
+   "direction": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "candela": 30000,
+   "outerConeDeg": 70,
+   "colorK": 3000,
+   "rangeM": 70,
+   "castsShadows": false,
+   "estimated": true
+  },
+  {
+   "group": "street",
+   "kind": "Spot",
+   "position": [
+    -685.72,
+    -84.9,
+    8.59
+   ],
+   "direction": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "candela": 30000,
+   "outerConeDeg": 70,
+   "colorK": 3000,
+   "rangeM": 70,
+   "castsShadows": false,
+   "estimated": true
+  },
+  {
+   "group": "street",
+   "kind": "Spot",
+   "position": [
+    -653.01,
+    -117.04,
+    8.52
+   ],
+   "direction": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "candela": 30000,
+   "outerConeDeg": 70,
+   "colorK": 3000,
+   "rangeM": 70,
+   "castsShadows": false,
+   "estimated": true
+  },
+  {
+   "group": "street",
+   "kind": "Spot",
+   "position": [
+    -669.9,
+    245.38,
+    7.38
+   ],
+   "direction": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "candela": 30000,
+   "outerConeDeg": 70,
+   "colorK": 3000,
+   "rangeM": 70,
+   "castsShadows": false,
+   "estimated": true
+  },
+  {
+   "group": "street",
+   "kind": "Spot",
+   "position": [
+    -912.92,
+    197.26,
+    7.18
+   ],
+   "direction": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "candela": 30000,
+   "outerConeDeg": 70,
+   "colorK": 3000,
+   "rangeM": 70,
+   "castsShadows": false,
+   "estimated": true
+  },
+  {
+   "group": "street",
+   "kind": "Spot",
+   "position": [
+    -615.61,
+    -96.54,
+    8.59
+   ],
+   "direction": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "candela": 30000,
+   "outerConeDeg": 70,
+   "colorK": 3000,
+   "rangeM": 70,
+   "castsShadows": false,
+   "estimated": true
+  },
+  {
+   "group": "street",
+   "kind": "Spot",
+   "position": [
+    -685.03,
+    288.75,
+    7.45
+   ],
+   "direction": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "candela": 30000,
+   "outerConeDeg": 70,
+   "colorK": 3000,
+   "rangeM": 70,
+   "castsShadows": false,
+   "estimated": true
+  },
+  {
+   "group": "street",
+   "kind": "Spot",
+   "position": [
+    300.75,
+    -183.2,
+    8.62
+   ],
+   "direction": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "candela": 30000,
+   "outerConeDeg": 70,
+   "colorK": 3000,
+   "rangeM": 70,
+   "castsShadows": false,
+   "estimated": true
+  },
+  {
+   "group": "street",
+   "kind": "Spot",
+   "position": [
+    -31.49,
+    -605.29,
+    8.18
+   ],
+   "direction": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "candela": 30000,
+   "outerConeDeg": 70,
+   "colorK": 3000,
+   "rangeM": 70,
+   "castsShadows": false,
+   "estimated": true
+  },
+  {
+   "group": "street",
+   "kind": "Spot",
+   "position": [
+    161.11,
+    -735.99,
+    7.99
+   ],
+   "direction": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "candela": 30000,
+   "outerConeDeg": 70,
+   "colorK": 3000,
+   "rangeM": 70,
+   "castsShadows": false,
+   "estimated": true
+  },
+  {
+   "group": "street",
+   "kind": "Spot",
+   "position": [
+    388.61,
+    -781.24,
+    8.01
+   ],
+   "direction": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "candela": 30000,
+   "outerConeDeg": 70,
+   "colorK": 3000,
+   "rangeM": 70,
+   "castsShadows": false,
+   "estimated": true
+  },
+  {
+   "group": "street",
+   "kind": "Spot",
+   "position": [
+    605.44,
+    -679.49,
+    8.9
+   ],
+   "direction": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "candela": 30000,
+   "outerConeDeg": 70,
+   "colorK": 3000,
+   "rangeM": 70,
+   "castsShadows": false,
+   "estimated": true
+  },
+  {
+   "group": "street",
+   "kind": "Spot",
+   "position": [
+    505.48,
+    201.36,
+    7.65
+   ],
+   "direction": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "candela": 30000,
+   "outerConeDeg": 70,
+   "colorK": 3000,
+   "rangeM": 70,
+   "castsShadows": false,
+   "estimated": true
+  },
+  {
+   "group": "street",
+   "kind": "Spot",
+   "position": [
+    -679.68,
+    397.43,
+    7.55
+   ],
+   "direction": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "candela": 30000,
+   "outerConeDeg": 70,
+   "colorK": 3000,
+   "rangeM": 70,
+   "castsShadows": false,
+   "estimated": true
+  },
+  {
+   "group": "street",
+   "kind": "Spot",
+   "position": [
+    400.66,
+    867.42,
+    7.0
+   ],
+   "direction": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "candela": 30000,
+   "outerConeDeg": 70,
+   "colorK": 3000,
+   "rangeM": 70,
+   "castsShadows": false,
+   "estimated": true
+  },
+  {
+   "group": "street",
+   "kind": "Spot",
+   "position": [
+    32.25,
+    -181.17,
+    8.25
+   ],
+   "direction": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "candela": 30000,
+   "outerConeDeg": 70,
+   "colorK": 3000,
+   "rangeM": 70,
+   "castsShadows": false,
+   "estimated": true
+  },
+  {
+   "group": "street",
+   "kind": "Spot",
+   "position": [
+    -357.51,
+    -8.14,
+    8.64
+   ],
+   "direction": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "candela": 30000,
+   "outerConeDeg": 70,
+   "colorK": 3000,
+   "rangeM": 70,
+   "castsShadows": false,
+   "estimated": true
+  },
+  {
+   "group": "street",
+   "kind": "Spot",
+   "position": [
+    541.84,
+    6.12,
+    9.19
+   ],
+   "direction": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "candela": 30000,
+   "outerConeDeg": 70,
+   "colorK": 3000,
+   "rangeM": 70,
+   "castsShadows": false,
+   "estimated": true
+  },
+  {
+   "group": "street",
+   "kind": "Spot",
+   "position": [
+    454.15,
+    -55.02,
+    9.06
+   ],
+   "direction": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "candela": 30000,
+   "outerConeDeg": 70,
+   "colorK": 3000,
+   "rangeM": 70,
+   "castsShadows": false,
+   "estimated": true
+  },
+  {
+   "group": "street",
+   "kind": "Spot",
+   "position": [
+    -273.72,
+    690.48,
+    7.02
+   ],
+   "direction": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "candela": 30000,
+   "outerConeDeg": 70,
+   "colorK": 3000,
+   "rangeM": 70,
+   "castsShadows": false,
+   "estimated": true
+  },
+  {
+   "group": "street",
+   "kind": "Spot",
+   "position": [
+    -287.92,
+    522.69,
+    6.94
+   ],
+   "direction": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "candela": 30000,
+   "outerConeDeg": 70,
+   "colorK": 3000,
+   "rangeM": 70,
+   "castsShadows": false,
+   "estimated": true
+  },
+  {
+   "group": "street",
+   "kind": "Spot",
+   "position": [
+    -156.76,
+    696.03,
+    7.02
+   ],
+   "direction": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "candela": 30000,
+   "outerConeDeg": 70,
+   "colorK": 3000,
+   "rangeM": 70,
+   "castsShadows": false,
+   "estimated": true
+  },
+  {
+   "group": "street",
+   "kind": "Spot",
+   "position": [
+    -157.61,
+    840.4,
+    7.02
+   ],
+   "direction": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "candela": 30000,
+   "outerConeDeg": 70,
+   "colorK": 3000,
+   "rangeM": 70,
+   "castsShadows": false,
+   "estimated": true
+  },
+  {
+   "group": "street",
+   "kind": "Spot",
+   "position": [
+    -152.83,
+    169.92,
+    7.24
+   ],
+   "direction": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "candela": 30000,
+   "outerConeDeg": 70,
+   "colorK": 3000,
+   "rangeM": 70,
+   "castsShadows": false,
+   "estimated": true
+  },
+  {
+   "group": "street",
+   "kind": "Spot",
+   "position": [
+    -153.17,
+    104.12,
+    8.42
+   ],
+   "direction": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "candela": 30000,
+   "outerConeDeg": 70,
+   "colorK": 3000,
+   "rangeM": 70,
+   "castsShadows": false,
+   "estimated": true
+  },
+  {
+   "group": "street",
+   "kind": "Spot",
+   "position": [
+    188.47,
+    230.46,
+    6.9
+   ],
+   "direction": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "candela": 30000,
+   "outerConeDeg": 70,
+   "colorK": 3000,
+   "rangeM": 70,
+   "castsShadows": false,
+   "estimated": true
+  },
+  {
+   "group": "street",
+   "kind": "Spot",
+   "position": [
+    -359.48,
+    169.82,
+    8.06
+   ],
+   "direction": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "candela": 30000,
+   "outerConeDeg": 70,
+   "colorK": 3000,
+   "rangeM": 70,
+   "castsShadows": false,
+   "estimated": true
+  },
+  {
+   "group": "street",
+   "kind": "Spot",
+   "position": [
+    -459.38,
+    215.28,
+    7.3
+   ],
+   "direction": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "candela": 30000,
+   "outerConeDeg": 70,
+   "colorK": 3000,
+   "rangeM": 70,
+   "castsShadows": false,
+   "estimated": true
+  },
+  {
+   "group": "street",
+   "kind": "Spot",
+   "position": [
+    -1032.24,
+    201.04,
+    7.4
+   ],
+   "direction": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "candela": 30000,
+   "outerConeDeg": 70,
+   "colorK": 3000,
+   "rangeM": 70,
+   "castsShadows": false,
+   "estimated": true
+  },
+  {
+   "group": "street",
+   "kind": "Spot",
+   "position": [
+    -1206.47,
+    341.86,
+    7.15
+   ],
+   "direction": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "candela": 30000,
+   "outerConeDeg": 70,
+   "colorK": 3000,
+   "rangeM": 70,
+   "castsShadows": false,
+   "estimated": true
+  },
+  {
+   "group": "street",
+   "kind": "Spot",
+   "position": [
+    540.96,
+    -115.07,
+    9.03
+   ],
+   "direction": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "candela": 30000,
+   "outerConeDeg": 70,
+   "colorK": 3000,
+   "rangeM": 70,
+   "castsShadows": false,
+   "estimated": true
+  },
+  {
+   "group": "street",
+   "kind": "Spot",
+   "position": [
+    478.94,
+    163.5,
+    8.03
+   ],
+   "direction": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "candela": 30000,
+   "outerConeDeg": 70,
+   "colorK": 3000,
+   "rangeM": 70,
+   "castsShadows": false,
+   "estimated": true
+  },
+  {
+   "group": "street",
+   "kind": "Spot",
+   "position": [
+    400.94,
+    478.79,
+    6.99
+   ],
+   "direction": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "candela": 30000,
+   "outerConeDeg": 70,
+   "colorK": 3000,
+   "rangeM": 70,
+   "castsShadows": false,
+   "estimated": true
+  },
+  {
+   "group": "street",
+   "kind": "Spot",
+   "position": [
+    705.43,
+    32.4,
+    10.19
+   ],
+   "direction": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "candela": 30000,
+   "outerConeDeg": 70,
+   "colorK": 3000,
+   "rangeM": 70,
+   "castsShadows": false,
+   "estimated": true
+  },
+  {
+   "group": "street",
+   "kind": "Spot",
+   "position": [
+    928.57,
+    89.54,
+    10.2
+   ],
+   "direction": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "candela": 30000,
+   "outerConeDeg": 70,
+   "colorK": 3000,
+   "rangeM": 70,
+   "castsShadows": false,
+   "estimated": true
+  },
+  {
+   "group": "street",
+   "kind": "Spot",
+   "position": [
+    1168.57,
+    89.43,
+    10.2
+   ],
+   "direction": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "candela": 30000,
+   "outerConeDeg": 70,
+   "colorK": 3000,
+   "rangeM": 70,
+   "castsShadows": false,
+   "estimated": true
+  },
+  {
+   "group": "street",
+   "kind": "Spot",
+   "position": [
+    1407.01,
+    64.59,
+    10.2
+   ],
+   "direction": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "candela": 30000,
+   "outerConeDeg": 70,
+   "colorK": 3000,
+   "rangeM": 70,
+   "castsShadows": false,
+   "estimated": true
+  },
+  {
+   "group": "street",
+   "kind": "Spot",
+   "position": [
+    1640.5,
+    26.99,
+    10.2
+   ],
+   "direction": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "candela": 30000,
+   "outerConeDeg": 70,
+   "colorK": 3000,
+   "rangeM": 70,
+   "castsShadows": false,
+   "estimated": true
+  },
+  {
+   "group": "street",
+   "kind": "Spot",
+   "position": [
+    1877.67,
+    -9.78,
+    10.2
+   ],
+   "direction": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "candela": 30000,
+   "outerConeDeg": 70,
+   "colorK": 3000,
+   "rangeM": 70,
+   "castsShadows": false,
+   "estimated": true
+  },
+  {
+   "group": "street",
+   "kind": "Spot",
+   "position": [
+    2114.33,
+    -36.55,
+    10.2
+   ],
+   "direction": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "candela": 30000,
+   "outerConeDeg": 70,
+   "colorK": 3000,
+   "rangeM": 70,
+   "castsShadows": false,
+   "estimated": true
+  },
+  {
+   "group": "street",
+   "kind": "Spot",
+   "position": [
+    2342.8,
+    -99.07,
+    10.19
+   ],
+   "direction": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "candela": 30000,
+   "outerConeDeg": 70,
+   "colorK": 3000,
+   "rangeM": 70,
+   "castsShadows": false,
+   "estimated": true
+  },
+  {
+   "group": "street",
+   "kind": "Spot",
+   "position": [
+    -382.13,
+    -440.67,
+    8.63
+   ],
+   "direction": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "candela": 30000,
+   "outerConeDeg": 70,
+   "colorK": 3000,
+   "rangeM": 70,
+   "castsShadows": false,
+   "estimated": true
+  },
+  {
+   "group": "street",
+   "kind": "Spot",
+   "position": [
+    -156.97,
+    569.31,
+    7.03
+   ],
+   "direction": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "candela": 30000,
+   "outerConeDeg": 70,
+   "colorK": 3000,
+   "rangeM": 70,
+   "castsShadows": false,
+   "estimated": true
+  },
+  {
+   "group": "street",
+   "kind": "Spot",
+   "position": [
+    -714.02,
+    -320.21,
+    8.6
+   ],
+   "direction": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "candela": 30000,
+   "outerConeDeg": 70,
+   "colorK": 3000,
+   "rangeM": 70,
+   "castsShadows": false,
+   "estimated": true
+  }
+ ],
+ "fixtures": [
+  {
+   "group": "street",
+   "position": [
+    -210.26,
+    220.0,
+    6.91
+   ],
+   "sizeM": [
+    0.6,
+    0.3
+   ],
+   "luminanceNits": 20000,
+   "colorK": 3000,
+   "estimated": true
+  },
+  {
+   "group": "street",
+   "position": [
+    126.72,
+    -235.94,
+    8.05
+   ],
+   "sizeM": [
+    0.6,
+    0.3
+   ],
+   "luminanceNits": 20000,
+   "colorK": 3000,
+   "estimated": true
+  },
+  {
+   "group": "street",
+   "position": [
+    401.31,
+    371.21,
+    7.0
+   ],
+   "sizeM": [
+    0.6,
+    0.3
+   ],
+   "luminanceNits": 20000,
+   "colorK": 3000,
+   "estimated": true
+  },
+  {
+   "group": "street",
+   "position": [
+    648.18,
+    159.52,
+    10.1
+   ],
+   "sizeM": [
+    0.6,
+    0.3
+   ],
+   "luminanceNits": 20000,
+   "colorK": 3000,
+   "estimated": true
+  },
+  {
+   "group": "street",
+   "position": [
+    -654.74,
+    75.7,
+    7.18
+   ],
+   "sizeM": [
+    0.6,
+    0.3
+   ],
+   "luminanceNits": 20000,
+   "colorK": 3000,
+   "estimated": true
+  },
+  {
+   "group": "street",
+   "position": [
+    -685.72,
+    -84.9,
+    8.59
+   ],
+   "sizeM": [
+    0.6,
+    0.3
+   ],
+   "luminanceNits": 20000,
+   "colorK": 3000,
+   "estimated": true
+  },
+  {
+   "group": "street",
+   "position": [
+    -653.01,
+    -117.04,
+    8.52
+   ],
+   "sizeM": [
+    0.6,
+    0.3
+   ],
+   "luminanceNits": 20000,
+   "colorK": 3000,
+   "estimated": true
+  },
+  {
+   "group": "street",
+   "position": [
+    -669.9,
+    245.38,
+    7.38
+   ],
+   "sizeM": [
+    0.6,
+    0.3
+   ],
+   "luminanceNits": 20000,
+   "colorK": 3000,
+   "estimated": true
+  },
+  {
+   "group": "street",
+   "position": [
+    -912.92,
+    197.26,
+    7.18
+   ],
+   "sizeM": [
+    0.6,
+    0.3
+   ],
+   "luminanceNits": 20000,
+   "colorK": 3000,
+   "estimated": true
+  },
+  {
+   "group": "street",
+   "position": [
+    -615.61,
+    -96.54,
+    8.59
+   ],
+   "sizeM": [
+    0.6,
+    0.3
+   ],
+   "luminanceNits": 20000,
+   "colorK": 3000,
+   "estimated": true
+  },
+  {
+   "group": "street",
+   "position": [
+    -685.03,
+    288.75,
+    7.45
+   ],
+   "sizeM": [
+    0.6,
+    0.3
+   ],
+   "luminanceNits": 20000,
+   "colorK": 3000,
+   "estimated": true
+  },
+  {
+   "group": "street",
+   "position": [
+    300.75,
+    -183.2,
+    8.62
+   ],
+   "sizeM": [
+    0.6,
+    0.3
+   ],
+   "luminanceNits": 20000,
+   "colorK": 3000,
+   "estimated": true
+  },
+  {
+   "group": "street",
+   "position": [
+    -31.49,
+    -605.29,
+    8.18
+   ],
+   "sizeM": [
+    0.6,
+    0.3
+   ],
+   "luminanceNits": 20000,
+   "colorK": 3000,
+   "estimated": true
+  },
+  {
+   "group": "street",
+   "position": [
+    161.11,
+    -735.99,
+    7.99
+   ],
+   "sizeM": [
+    0.6,
+    0.3
+   ],
+   "luminanceNits": 20000,
+   "colorK": 3000,
+   "estimated": true
+  },
+  {
+   "group": "street",
+   "position": [
+    388.61,
+    -781.24,
+    8.01
+   ],
+   "sizeM": [
+    0.6,
+    0.3
+   ],
+   "luminanceNits": 20000,
+   "colorK": 3000,
+   "estimated": true
+  },
+  {
+   "group": "street",
+   "position": [
+    605.44,
+    -679.49,
+    8.9
+   ],
+   "sizeM": [
+    0.6,
+    0.3
+   ],
+   "luminanceNits": 20000,
+   "colorK": 3000,
+   "estimated": true
+  },
+  {
+   "group": "street",
+   "position": [
+    505.48,
+    201.36,
+    7.65
+   ],
+   "sizeM": [
+    0.6,
+    0.3
+   ],
+   "luminanceNits": 20000,
+   "colorK": 3000,
+   "estimated": true
+  },
+  {
+   "group": "street",
+   "position": [
+    -679.68,
+    397.43,
+    7.55
+   ],
+   "sizeM": [
+    0.6,
+    0.3
+   ],
+   "luminanceNits": 20000,
+   "colorK": 3000,
+   "estimated": true
+  },
+  {
+   "group": "street",
+   "position": [
+    400.66,
+    867.42,
+    7.0
+   ],
+   "sizeM": [
+    0.6,
+    0.3
+   ],
+   "luminanceNits": 20000,
+   "colorK": 3000,
+   "estimated": true
+  },
+  {
+   "group": "street",
+   "position": [
+    32.25,
+    -181.17,
+    8.25
+   ],
+   "sizeM": [
+    0.6,
+    0.3
+   ],
+   "luminanceNits": 20000,
+   "colorK": 3000,
+   "estimated": true
+  },
+  {
+   "group": "street",
+   "position": [
+    -357.51,
+    -8.14,
+    8.64
+   ],
+   "sizeM": [
+    0.6,
+    0.3
+   ],
+   "luminanceNits": 20000,
+   "colorK": 3000,
+   "estimated": true
+  },
+  {
+   "group": "street",
+   "position": [
+    541.84,
+    6.12,
+    9.19
+   ],
+   "sizeM": [
+    0.6,
+    0.3
+   ],
+   "luminanceNits": 20000,
+   "colorK": 3000,
+   "estimated": true
+  },
+  {
+   "group": "street",
+   "position": [
+    454.15,
+    -55.02,
+    9.06
+   ],
+   "sizeM": [
+    0.6,
+    0.3
+   ],
+   "luminanceNits": 20000,
+   "colorK": 3000,
+   "estimated": true
+  },
+  {
+   "group": "street",
+   "position": [
+    -273.72,
+    690.48,
+    7.02
+   ],
+   "sizeM": [
+    0.6,
+    0.3
+   ],
+   "luminanceNits": 20000,
+   "colorK": 3000,
+   "estimated": true
+  },
+  {
+   "group": "street",
+   "position": [
+    -287.92,
+    522.69,
+    6.94
+   ],
+   "sizeM": [
+    0.6,
+    0.3
+   ],
+   "luminanceNits": 20000,
+   "colorK": 3000,
+   "estimated": true
+  },
+  {
+   "group": "street",
+   "position": [
+    -156.76,
+    696.03,
+    7.02
+   ],
+   "sizeM": [
+    0.6,
+    0.3
+   ],
+   "luminanceNits": 20000,
+   "colorK": 3000,
+   "estimated": true
+  },
+  {
+   "group": "street",
+   "position": [
+    -157.61,
+    840.4,
+    7.02
+   ],
+   "sizeM": [
+    0.6,
+    0.3
+   ],
+   "luminanceNits": 20000,
+   "colorK": 3000,
+   "estimated": true
+  },
+  {
+   "group": "street",
+   "position": [
+    -152.83,
+    169.92,
+    7.24
+   ],
+   "sizeM": [
+    0.6,
+    0.3
+   ],
+   "luminanceNits": 20000,
+   "colorK": 3000,
+   "estimated": true
+  },
+  {
+   "group": "street",
+   "position": [
+    -153.17,
+    104.12,
+    8.42
+   ],
+   "sizeM": [
+    0.6,
+    0.3
+   ],
+   "luminanceNits": 20000,
+   "colorK": 3000,
+   "estimated": true
+  },
+  {
+   "group": "street",
+   "position": [
+    188.47,
+    230.46,
+    6.9
+   ],
+   "sizeM": [
+    0.6,
+    0.3
+   ],
+   "luminanceNits": 20000,
+   "colorK": 3000,
+   "estimated": true
+  },
+  {
+   "group": "street",
+   "position": [
+    -359.48,
+    169.82,
+    8.06
+   ],
+   "sizeM": [
+    0.6,
+    0.3
+   ],
+   "luminanceNits": 20000,
+   "colorK": 3000,
+   "estimated": true
+  },
+  {
+   "group": "street",
+   "position": [
+    -459.38,
+    215.28,
+    7.3
+   ],
+   "sizeM": [
+    0.6,
+    0.3
+   ],
+   "luminanceNits": 20000,
+   "colorK": 3000,
+   "estimated": true
+  },
+  {
+   "group": "street",
+   "position": [
+    -1032.24,
+    201.04,
+    7.4
+   ],
+   "sizeM": [
+    0.6,
+    0.3
+   ],
+   "luminanceNits": 20000,
+   "colorK": 3000,
+   "estimated": true
+  },
+  {
+   "group": "street",
+   "position": [
+    -1206.47,
+    341.86,
+    7.15
+   ],
+   "sizeM": [
+    0.6,
+    0.3
+   ],
+   "luminanceNits": 20000,
+   "colorK": 3000,
+   "estimated": true
+  },
+  {
+   "group": "street",
+   "position": [
+    540.96,
+    -115.07,
+    9.03
+   ],
+   "sizeM": [
+    0.6,
+    0.3
+   ],
+   "luminanceNits": 20000,
+   "colorK": 3000,
+   "estimated": true
+  },
+  {
+   "group": "street",
+   "position": [
+    478.94,
+    163.5,
+    8.03
+   ],
+   "sizeM": [
+    0.6,
+    0.3
+   ],
+   "luminanceNits": 20000,
+   "colorK": 3000,
+   "estimated": true
+  },
+  {
+   "group": "street",
+   "position": [
+    400.94,
+    478.79,
+    6.99
+   ],
+   "sizeM": [
+    0.6,
+    0.3
+   ],
+   "luminanceNits": 20000,
+   "colorK": 3000,
+   "estimated": true
+  },
+  {
+   "group": "street",
+   "position": [
+    705.43,
+    32.4,
+    10.19
+   ],
+   "sizeM": [
+    0.6,
+    0.3
+   ],
+   "luminanceNits": 20000,
+   "colorK": 3000,
+   "estimated": true
+  },
+  {
+   "group": "street",
+   "position": [
+    928.57,
+    89.54,
+    10.2
+   ],
+   "sizeM": [
+    0.6,
+    0.3
+   ],
+   "luminanceNits": 20000,
+   "colorK": 3000,
+   "estimated": true
+  },
+  {
+   "group": "street",
+   "position": [
+    1168.57,
+    89.43,
+    10.2
+   ],
+   "sizeM": [
+    0.6,
+    0.3
+   ],
+   "luminanceNits": 20000,
+   "colorK": 3000,
+   "estimated": true
+  },
+  {
+   "group": "street",
+   "position": [
+    1407.01,
+    64.59,
+    10.2
+   ],
+   "sizeM": [
+    0.6,
+    0.3
+   ],
+   "luminanceNits": 20000,
+   "colorK": 3000,
+   "estimated": true
+  },
+  {
+   "group": "street",
+   "position": [
+    1640.5,
+    26.99,
+    10.2
+   ],
+   "sizeM": [
+    0.6,
+    0.3
+   ],
+   "luminanceNits": 20000,
+   "colorK": 3000,
+   "estimated": true
+  },
+  {
+   "group": "street",
+   "position": [
+    1877.67,
+    -9.78,
+    10.2
+   ],
+   "sizeM": [
+    0.6,
+    0.3
+   ],
+   "luminanceNits": 20000,
+   "colorK": 3000,
+   "estimated": true
+  },
+  {
+   "group": "street",
+   "position": [
+    2114.33,
+    -36.55,
+    10.2
+   ],
+   "sizeM": [
+    0.6,
+    0.3
+   ],
+   "luminanceNits": 20000,
+   "colorK": 3000,
+   "estimated": true
+  },
+  {
+   "group": "street",
+   "position": [
+    2342.8,
+    -99.07,
+    10.19
+   ],
+   "sizeM": [
+    0.6,
+    0.3
+   ],
+   "luminanceNits": 20000,
+   "colorK": 3000,
+   "estimated": true
+  },
+  {
+   "group": "street",
+   "position": [
+    -382.13,
+    -440.67,
+    8.63
+   ],
+   "sizeM": [
+    0.6,
+    0.3
+   ],
+   "luminanceNits": 20000,
+   "colorK": 3000,
+   "estimated": true
+  },
+  {
+   "group": "street",
+   "position": [
+    -156.97,
+    569.31,
+    7.03
+   ],
+   "sizeM": [
+    0.6,
+    0.3
+   ],
+   "luminanceNits": 20000,
+   "colorK": 3000,
+   "estimated": true
+  },
+  {
+   "group": "street",
+   "position": [
+    -714.02,
+    -320.21,
+    8.6
+   ],
+   "sizeM": [
+    0.6,
+    0.3
+   ],
+   "luminanceNits": 20000,
+   "colorK": 3000,
+   "estimated": true
+  }
+ ],
+ "emissiveMaterials": [
+  {
+   "match": "(?i)^(?!glass_02$|.*logo)((Second_Floor_bldg_lb_secd_bldgd[0-9]+_)?window.*|ShoreMallA1_windows)$",
+   "luminanceNits": 180,
+   "colorK": 3200,
+   "litFraction": 0.6,
+   "estimated": true
+  },
+  {
+   "match": "(?i)^.*_sign(_|[0-9])[a-z0-9_]*diff$",
+   "luminanceNits": 250,
+   "colorK": 5000,
+   "litFraction": 0.8,
+   "estimated": true
+  },
+  {
+   "match": "(?i)^(MaiTaiFront|AmericanFront|MotegiFront|PatronFront|TamiyaFront|AAAFront|Forza_Big|FirestoneFront|GEHLFront|KingTacoFront|ToyotaFront|front_Tecate|Forza_sIGN)$",
+   "luminanceNits": 200,
+   "colorK": 5500,
+   "litFraction": 0.7,
+   "estimated": true
+  }
+ ],
+ "sources": [
+  "OpenStreetMap (ODbL), cache tools/content/cache/osm/long_beach.geojson ; positions converties par content/stages/long_beach/site.json",
+  "eclairage urbain : lampadaires OSM highway=street_lamp si present, sinon tous les 30 m le long des voies OSM du parcours (estime)",
+  "stands : projecteurs estimes tous les ~30 m le long de la voie OSM 'Pit Lane' (cote et hauteur non releves)",
+  "materiaux : noms de content/stages/long_beach/materials_look.json et horizon.json/dressing.json"
+ ]
+}
