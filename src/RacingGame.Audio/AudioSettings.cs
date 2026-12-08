@@ -17,13 +17,13 @@ public sealed record AudioSettings(
     public static AudioSettings Default { get; } = new();
 
     /// <summary>Gain linéaire des chocs, volume borné à [-24, +6] dB (non fini : 0 dB).</summary>
-    public float ImpactGain => MathF.Pow(10f, Normalized().ImpactVolumeDb / 20f);
+    public float ImpactGain => MathF.Pow(10f, NormalizedImpactVolumeDb / 20f);
 
     /// <summary>Volume ramené dans [-24, +6] dB ; non fini : 0.</summary>
-    public AudioSettings Normalized() => this with
-    {
-        ImpactVolumeDb = float.IsFinite(ImpactVolumeDb) ? Math.Clamp(ImpactVolumeDb, MinImpactVolumeDb, MaxImpactVolumeDb) : 0f,
-    };
+    public AudioSettings Normalized() => this with { ImpactVolumeDb = NormalizedImpactVolumeDb };
+
+    // Sans allocation (appelé à chaque image par AudioRuntime.Update) : pas de copie du record.
+    private float NormalizedImpactVolumeDb => float.IsFinite(ImpactVolumeDb) ? Math.Clamp(ImpactVolumeDb, MinImpactVolumeDb, MaxImpactVolumeDb) : 0f;
 
     /// <summary>Fichier absent, illisible ou invalide : <see cref="Default"/>, sans exception.</summary>
     public static AudioSettings Load(string directory)
