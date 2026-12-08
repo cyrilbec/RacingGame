@@ -60,6 +60,10 @@ internal static class RenderSettingTable
         (HostRenderSetting.TrackLights, new(Light, "Éclairage des circuits", Levels("Coupé", "Actif"))),
         (HostRenderSetting.PerfOverlay, new(Image, "Performances graphiques", Levels("Masquées", "Affichées"))),
         (HostRenderSetting.WallFoot, new(World, "Pied de mur", Levels("Coupé", "Activé"))),
+        (HostRenderSetting.UnrealReflex, new(Image, "NVIDIA Reflex", Levels("Coupé", "Actif", "Actif + boost"))),
+        (HostRenderSetting.UnrealDynamicResolution, new(Image, "Résolution dynamique", [new("0", "Coupée"), .. Format("{0} i/s", 60, 90, 120, 144, 180)])),
+        (HostRenderSetting.UnrealMegaLights, new(Light, "MegaLights", Levels("Coupé", "Actif"))),
+        (HostRenderSetting.UnrealHdr, new(Image, "Sortie HDR", [new("0", "Coupée"), .. Format("{0} nits", 400, 600, 1000, 2000)])),
     ]);
 
     private static Dictionary<int, Row> Build(Row[] dense, (HostRenderSetting Setting, Row Row)[] sparse)

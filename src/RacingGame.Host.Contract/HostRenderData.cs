@@ -32,6 +32,7 @@ public enum HostRenderSetting
     HeadlightShadows = 42, OpponentLights = 43, TrackLights = 44, PerfOverlay = 45,
     // 46 : bandes de pied de mur et de base de mur (plan 94).
     WallFoot = 46,
+    UnrealReflex = 47, UnrealDynamicResolution = 48, UnrealMegaLights = 49, UnrealHdr = 50,
 }
 
 /// <summary>Valeurs communes des réglages graphiques fins.</summary>

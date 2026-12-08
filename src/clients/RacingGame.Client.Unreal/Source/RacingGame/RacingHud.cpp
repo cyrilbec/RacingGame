@@ -10,6 +10,8 @@
 #include "RacingHostSubsystem.h"
 #include "RacingCapture.h"
 #include "RacingReplayRenderer.h"
+#include "RacingPerf.h"
+#include "Misc/App.h"
 #include "RacingDashboardScreen.h"
 #include "RacingPerfOverlay.h"
 #include "RacingRenderSettings.h"
@@ -919,6 +921,7 @@ void ARacingHud::DrawHUD()
 	const rg_frame_view* View = Host ? Host->GetLastView() : nullptr;
 	if (!View) return;
 	const rg_frame_view& V = *View;
+	if (V.pause_state == RG_PAUSE_RUNNING) RacingPerf::Sample(static_cast<float>(FApp::GetDeltaTime()));   // conduite seule
 
 	// Bandeau de pause (MinimalHud.PresentPause).
 	FString Pause;
