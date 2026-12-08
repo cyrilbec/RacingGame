@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "latitudeDeg": 29.18471,
+  "longitudeDeg": -81.06984,
+  "altitudeM": 8,
+  "timeZone": "America/New_York",
+  "northBearingOfXDeg": 35.86,
+  "fitResidualM": 3.35,
+  "sources": [
+    "OpenStreetMap highway=raceway, cache tools/content/cache/osm/daytona.geojson (ODbL)",
+    "Open-Meteo Elevation API (Copernicus DEM GLO-90)"
+  ]
+}
