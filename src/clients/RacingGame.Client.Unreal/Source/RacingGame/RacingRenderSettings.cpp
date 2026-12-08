@@ -1,6 +1,8 @@
 #include "RacingGameStrict.h"
 #include "RacingRenderSettings.h"
 #include "RacingRender.h"
+#include "RacingVegetationLook.h"
+#include "RacingEnvironment.h"
 
 namespace RacingRender
 {
@@ -91,6 +93,7 @@ namespace RacingRender
 			}
 			Journal += FString::Printf(TEXT("%s%s=%s"), Journal.IsEmpty() ? TEXT("") : TEXT(" "), Row.Name, Has(V) ? *FString::FromInt(V) : TEXT("auto"));
 		}
+		ApplyVegetationLook(RG_HOST_RENDER_SETTING_UNREAL_LEAF_TRANSMISSION, Setting(RG_HOST_RENDER_SETTING_UNREAL_LEAF_TRANSMISSION), Env ? Env->GetWorld() : nullptr);
 		UE_LOG(LogRacingRender, Log, TEXT("RG_RENDER_SETTINGS %s"), *Journal);
 		(void)Env;
 	}

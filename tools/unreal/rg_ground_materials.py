@@ -669,8 +669,13 @@ def build_foliage(m):
     _, base, tint = imported_inputs(m)
     color = vertex_occlusion(m, tint)
     mask = rg.custom(m, "return A;", FLOAT1, [("A", base, "A")], x=-300, y=-800)
-    # BACKLIGHT de Godot : base · 0,45.
-    through = rg.custom(m, "return C * S;", FLOAT3, [("C", color, ""), ("S", scalar(m, "BacklightScale", 0.45, 0), "")], x=-300, y=-400)
+    # BACKLIGHT de Godot : base · 0,45 ; contre-jour (plan 86, UnrealLeafTransmission) : transmission = base · (1,2 ; 1,35 ; 0,8) bornée à 1,
+    # épaisseur 0,5 mm, poids multiplié par LeafTransmission de MPC_RgVegetation (0 coupée, 1 active).
+    leaf = rg.add(m, unreal.MaterialExpressionCollectionParameter, -1700, 2100)
+    leaf.set_editor_property("collection", unreal.load_asset(f"{rg.DOSSIER}/MPC_RgVegetation"))
+    leaf.set_editor_property("parameter_name", "LeafTransmission")
+    through = rg.custom(m, "return saturate(C * float3(1.2, 1.35, 0.8)) * S * T;", FLOAT3,
+                        [("C", color, ""), ("S", scalar(m, "BacklightScale", 0.45, 0), ""), ("T", leaf, "")], x=-300, y=-400)
     wind = wind_offset(m, leaves=True)
     rg.connect_property(color, "", unreal.MaterialProperty.MP_BASE_COLOR)
     rg.connect_property(mask, "", unreal.MaterialProperty.MP_OPACITY_MASK)
