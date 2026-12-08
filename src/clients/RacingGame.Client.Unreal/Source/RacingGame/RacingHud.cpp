@@ -977,13 +977,13 @@ void ARacingHud::DrawHUD()
 		Rows.Add({ Utf8Field(V.hud.rpm.items), 16.f, ColAmber });
 		Rows.Add({ Utf8Field(V.hud.gear.items), 16.f, ColAmber });
 		// Heure locale du circuit (mode Date seulement), même ligne que la spéciale : HH:mm arrondi à la minute.
-		FString Stage = Utf8Field(V.hud.stage.items);
+		FString StageText = Utf8Field(V.hud.stage.items);
 		if (V.sky.mode == 1)
 		{
 			const int32 ClockMinutes = FMath::RoundToInt(V.sky.local_minutes) % 1440;
-			Stage += FString::Printf(TEXT("  %02d:%02d"), ClockMinutes / 60, ClockMinutes % 60);
+			StageText += FString::Printf(TEXT("  %02d:%02d"), ClockMinutes / 60, ClockMinutes % 60);
 		}
-		Rows.Add({ Stage, 16.f, ColMint });
+		Rows.Add({ StageText, 16.f, ColMint });
 		for (const FString& Part : P.Wrap(Status, 12.f, P.Px(282.f))) Rows.Add({ Part, 12.f, ColGrey });
 		if (!Aero.IsEmpty()) Rows.Add({ Aero, 11.f, ColSky });
 		if (!Fuel.IsEmpty()) Rows.Add({ Fuel, 12.f, HudColor(V.hud.fuel_color) });

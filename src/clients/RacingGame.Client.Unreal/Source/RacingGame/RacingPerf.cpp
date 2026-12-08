@@ -9,10 +9,11 @@
 #include "DynamicResolutionState.h"
 #include "Engine/Engine.h"
 #include "GameFramework/GameUserSettings.h"
-#include "Features/IModularFeatures.h"
 #include "HAL/IConsoleManager.h"
 #include "HAL/PlatformTime.h"
-#include "Performance/LatencyMarkerModule.h"
+#include "UObject/Class.h"
+#include "UObject/UnrealType.h"
+#include "UObject/UObjectGlobals.h"
 #include "Components/PostProcessComponent.h"
 #include "RHI.h"
 
@@ -29,7 +30,24 @@ namespace
 	TArray<float> GFrameMs;
 	double GWindowSeconds = 0.0;
 	double GGpuMsSum = 0.0;
-	bool bGLatencyEnabled = false;
+
+	/**
+	 * Latence Reflex (ms) lue par la bibliothèque Blueprint de Streamline (UStreamlineLibraryReflex, greffon facultatif),
+	 * appelée par réflexion Unreal : aucune dépendance de module. Elle ne lit que le module de latence appartenant à
+	 * Streamline (pointeur comparé à son singleton avant tout appel), jamais une entrée inconnue de IModularFeatures,
+	 * dont la liste a renvoyé des pointeurs invalides (lecture à 0xffffffffffffffff). 0 : greffon absent ou mesure nulle.
+	 */
+	float StreamlineLatencyMs(const TCHAR* Function)
+	{
+		const UClass* Library = FindObject<UClass>(nullptr, TEXT("/Script/StreamlineReflexBlueprint.StreamlineLibraryReflex"));
+		UFunction* Fn = Library ? Library->FindFunctionByName(Function) : nullptr;
+		const FFloatProperty* Ret = Fn ? CastField<FFloatProperty>(Fn->GetReturnProperty()) : nullptr;
+		if (!Ret || Fn->NumParms != 1 || !Fn->HasAnyFunctionFlags(FUNC_Static)) return 0.f;
+		TArray<uint8, TInlineAllocator<16>> Parms;
+		Parms.SetNumZeroed(FMath::Max<int32>(Fn->ParmsSize, 1));
+		Library->GetDefaultObject()->ProcessEvent(Fn, Parms.GetData());
+		return Ret->GetPropertyValue_InContainer(Parms.GetData());
+	}
 
 	float ScreenPercent()
 	{
@@ -130,12 +148,6 @@ namespace RacingPerf
 	void Sample(float DeltaSeconds)
 	{
 		if (IsOffline()) return;
-		const TArray<ILatencyMarkerModule*> Markers = IModularFeatures::Get().GetModularFeatureImplementations<ILatencyMarkerModule>(ILatencyMarkerModule::GetModularFeatureName());
-		if (!bGLatencyEnabled)
-		{
-			for (ILatencyMarkerModule* Marker : Markers) Marker->SetEnabled(true);
-			bGLatencyEnabled = true;
-		}
 		GFrameMs.Add(DeltaSeconds * 1000.f);
 		GWindowSeconds += DeltaSeconds;
 		GGpuMsSum += FPlatformTime::ToMilliseconds(RHIGetGPUFrameCycles());
@@ -145,16 +157,12 @@ namespace RacingPerf
 		GFrameMs.Sort();
 		const float P99 = GFrameMs[FMath::Clamp(FMath::CeilToInt(0.99 * Count) - 1, 0, Count - 1)];
 
+		// Latence Reflex (Streamline) ; n/d sans greffon, sans Reflex ou avant le premier rapport du pilote.
 		FString Latency = TEXT("latence_ms=n/d jeu_ms=n/d rendu_ms=n/d");
-		for (ILatencyMarkerModule* Marker : Markers)
-		{
-			const float Total = Marker->GetTotalLatencyInMs();
-			if (Total > 0.f)
-			{
-				Latency = FString::Printf(TEXT("latence_ms=%.2f jeu_ms=%.2f rendu_ms=%.2f"), Total, Marker->GetGameLatencyInMs(), Marker->GetRenderLatencyInMs());
-				break;
-			}
-		}
+		const float Total = StreamlineLatencyMs(TEXT("GetGameToRenderLatencyInMs"));
+		if (Total > 0.f)
+			Latency = FString::Printf(TEXT("latence_ms=%.2f jeu_ms=%.2f rendu_ms=%.2f"), Total,
+				StreamlineLatencyMs(TEXT("GetGameLatencyInMs")), StreamlineLatencyMs(TEXT("GetRenderLatencyInMs")));
 
 		const UGameUserSettings* User = bGPerfHdr && GEngine ? GEngine->GetGameUserSettings() : nullptr;
 		UE_LOG(LogRacingRender, Log, TEXT("RG_PERF images=%d image_ms=%.3f p99_ms=%.3f gpu_ms=%.3f ecran_pct=%.1f %s reflex=%d dynres=%d megalights=%d hdr=%d"),

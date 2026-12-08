@@ -1,4 +1,5 @@
 using Godot;
+using RacingGame.Client.Godot.Look;
 using RacingGame.Host;
 
 namespace RacingGame.Client.Godot.Track;
@@ -54,7 +55,7 @@ internal sealed partial class VegetationField
                 for (int level = 0; level < Levels; level++) group.Nodes[level].Multimesh.Mesh = shown.Meshes[level];
                 group.Bare.Shown = showBare;
             }
-            foreach (Model model in new Model?[] { group.Model, group.Bare.Model })
+            foreach (Model? model in new Model?[] { group.Model, group.Bare.Model })
                 if (model?.Meshes[Impostor] is QuadMesh { Material: ShaderMaterial quad }) SetSeasonUniforms(quad, species, true);
         }
     }
