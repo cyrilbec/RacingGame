@@ -14,7 +14,7 @@ internal static class AudioSettingsScenarios
         Require(MathF.Abs(new AudioSettings().ImpactGain - 1f) < 1e-6f, "0 dB gain must be 1.");
         Require(MathF.Abs(new AudioSettings(ImpactVolumeDb: -6f).ImpactGain - .5012f) < 1e-4f, "-6 dB gain must be 0.5012.");
 
-        string dir = Path.Combine(Path.GetTempPath(), "rg-audio-settings-" + Guid.NewGuid().ToString("N"));
+        string dir = Path.Combine(Path.GetTempPath(), HeadlessEnvironment.UniqueName("rg-audio-settings-"));
         try
         {
             Require(AudioSettings.Load(dir) == d, "A missing file must load the defaults.");

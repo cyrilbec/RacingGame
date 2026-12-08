@@ -11,7 +11,7 @@ namespace RacingGame.Audio.Fmod;
 /// FMOD 2.04 backend: Studio events for the engine and transients, plus the wheel vibration of the vibrators played by a Core DSP
 /// callback (<see cref="CabinVibrationSynth"/>). The callback performs no managed allocations or locks.
 /// </summary>
-public sealed unsafe class FmodCoreAudioBackend : IAudioBackend
+public sealed unsafe partial class FmodCoreAudioBackend : IAudioBackend
 {
     private static readonly FMOD.DSP_CREATE_CALLBACK CreateCallback = CreateDsp;
     private static readonly FMOD.DSP_RESET_CALLBACK ResetCallback = ResetDsp;
@@ -386,38 +386,6 @@ public sealed unsafe class FmodCoreAudioBackend : IAudioBackend
             throw new InvalidOperationException($"FMOD Core {operation} failed: {result}.");
     }
 
-    [System.Diagnostics.CodeAnalysis.UnconditionalSuppressMessage("SingleFile", "IL3000",
-        Justification = "Location vide en NativeAOT (repli sur AppContext.BaseDirectory, deja prevu) ; comportement Godot inchange.")]
-    private static IntPtr ResolveFmodLibrary(string libraryName, Assembly assembly, DllImportSearchPath? searchPath)
-    {
-        if (!string.Equals(libraryName, "fmod", StringComparison.OrdinalIgnoreCase)) return IntPtr.Zero;
-
-        string fileName = OperatingSystem.IsWindows() ? "fmod.dll" :
-            OperatingSystem.IsMacOS() ? "libfmod.dylib" : "libfmod.so";
-        string? assemblyDirectory = string.IsNullOrEmpty(assembly.Location) ? null : Path.GetDirectoryName(assembly.Location);
-        string[] candidates =
-        [
-            assemblyDirectory is null ? string.Empty : Path.Combine(assemblyDirectory, fileName),
-            Path.Combine(AppContext.BaseDirectory, fileName),
-            Path.Combine(Environment.CurrentDirectory, fileName)
-        ];
-
-        foreach (string candidate in candidates)
-        {
-            if (candidate.Length == 0 || !File.Exists(candidate)) continue;
-            try { return NativeLibrary.Load(candidate); }
-            catch (DllNotFoundException exception)
-            {
-                throw new DllNotFoundException($"FMOD Core exists at '{candidate}' but the operating system could not load it or one of its native dependencies.", exception);
-            }
-            catch (BadImageFormatException exception)
-            {
-                throw new BadImageFormatException($"FMOD Core at '{candidate}' has an incompatible architecture for this Godot process.", exception);
-            }
-        }
-        return IntPtr.Zero;
-    }
-
     private static FMOD.RESULT CreateDsp(ref FMOD.DSP_STATE state)
     {
         IntPtr context = Volatile.Read(ref s_activeContext);
@@ -498,17 +466,4 @@ public sealed unsafe class FmodCoreAudioBackend : IAudioBackend
     }
 
     private static float ClampSample(float value) => float.IsFinite(value) ? Math.Clamp(value, -1f, 1f) : 0f;
-
-    [StructLayout(LayoutKind.Sequential)]
-    private struct Context
-    {
-        public int SampleRate;
-        public IntPtr CabinHandle;
-        public IntPtr WipersHandle;
-        public IntPtr RainHandle;
-        public IntPtr SurfaceHandle;
-        public IntPtr ImpactsHandle;
-        public IntPtr ScrapeHandle;
-        public long ProcessedBlocks;
-    }
 }
