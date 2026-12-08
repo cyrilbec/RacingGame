@@ -54,3 +54,7 @@ Contrôle des arbres sur les circuits (Godot importé, solution compilée) : `./
 3. Lancer le lanceur avec `-Species <id>`, puis contrôler la planche et les budgets.
 4. Importer dans Godot, puis relancer le lanceur pour les mipmaps (le contrôle `verify_vegetation.gd` échoue sinon).
 5. Référencer l'essence dans `vegetation.json` de la spéciale, dont le format est décrit dans [Arbres 3D](../../../../content/stages/README.md#arbres-3d) ([extract_card_trees.py](../../assetto_corsa/extract_card_trees.py) ou à la main).
+
+## État nu (plan 91)
+
+`build-vegetation.ps1 -Species <id> -State bare` (essences HD feuillues) écrit `<id>_v<k>_bare.glb` et les imposteurs `_bare_imp*.png` : même charpente, même écorce, sans cartes de feuillage ni mousse ; le budget libéré va à des rameaux fins (`bare_twigs` dans `hd_tree.py`) pour rester à ±20 % des triangles feuillus. Pas de planche d'aperçu. Palettes d'automne : `make_palettes.py`.

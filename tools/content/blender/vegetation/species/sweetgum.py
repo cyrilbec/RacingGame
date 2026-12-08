@@ -66,5 +66,5 @@ def make_materials(species_id, species_index, out_dir):
     return H.make_materials(out_dir, PARAMS)
 
 
-def build_variant(species_index, variant, materials):
-    return H.build_variant(PARAMS, variant, materials)
+def build_variant(species_index, variant, materials, state="leaf"):
+    return H.build_variant(PARAMS, variant, materials, state)

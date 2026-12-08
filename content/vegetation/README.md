@@ -34,3 +34,8 @@ Toute nouvelle essence, et toute refonte d'une essence existante, suit la métho
 9. **Registre** : `species.json` garde `id`, rang, `kind` et `foliage` ; ajouter `foliageNormal`, `"fixedCardNormals": true`, `"alphaMipScale": 0.04`. Rang ajouté à la fin, sans réordonner. Ne pas modifier `vegetation.json` ni le shader des autres essences.
 
 Leçons de rendu : sans `alphaMipScale` bas, l'alpha regonflé par les mipmaps rend les cartes rasantes en triangles pleins sombres ; mousse à rétro-éclairage faible (sinon crème) ; feuillage en rugosité 0,85 dans le jeu ; une lumière ambiante saturée bleuit les ombres de la planche.
+
+## Saisons (plan 91)
+
+- `bareVariants` (booléen, `species.json`) : l'essence a des variantes nues `<id>_v<k>_bare.glb` (LOD0 à LOD2, même écorce et mêmes budgets de triangles que la variante feuillue, rameaux fins à la place des cartes) et leurs imposteurs `<id>_v<k>_bare_imp.png`, `_bare_imp_n.png`. Essences : `tulip_poplar`, `sweetgum`, `hickory`, `slender_oak`. Construction : `build-vegetation.ps1 -Species <id> -State bare` (Blender requis).
+- `palettes/<id>.png` : palette d'automne 256×1 sRGB, abscisse = luminance du feuillage d'été. Générée par `tools/content/blender/vegetation/make_palettes.py` (`python -I`), sans Blender. Références d'observation (photos d'automne, jamais copiées) : tulipier de Virginie jaune d'or ; liquidambar rouge, pourpre et orangé ; caryer or bronze ; chêne élancé roux brun ; chêne-laurier brun terne.

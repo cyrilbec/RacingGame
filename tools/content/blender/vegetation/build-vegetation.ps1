@@ -8,7 +8,8 @@ param(
     [string]$Species = "tous",
     [int]$Variants = 3,
     [switch]$NoPreview,
-    [switch]$NoImpostor
+    [switch]$NoImpostor,
+    [ValidateSet("leaf", "bare")][string]$State = "leaf"   # bare : variantes nues d'automne/hiver (plan 91), HD feuillues seulement
 )
 $ErrorActionPreference = "Stop"
 $root = (Resolve-Path (Join-Path $PSScriptRoot "../../../..")).Path
@@ -23,6 +24,7 @@ foreach ($id in $list) {
         "--species", $id, "--variants", $Variants, "--out", "content/vegetation")
     if (-not $NoPreview) { $argv += @("--preview", "artifacts/vegetation") }
     if ($NoImpostor) { $argv += "--no-impostor" }
+    if ($State -eq "bare") { $argv += @("--state", "bare") }
     $ErrorActionPreference = "Continue"
     & $blender @argv 2>&1 | ForEach-Object { "$_" } | Select-String -Pattern "^\[vegetation\]|Error|Traceback|Exception|^  File" | ForEach-Object { $_.Line }
     $code = $LASTEXITCODE
