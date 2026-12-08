@@ -1,24 +1,26 @@
 # Contrat : vue, réglages et options de nuit
 
-## `SkyView` (champs ajoutés en fin de structure, version de `FrameView` + 1)
+## `SkyView` (champs ajoutés en fin de structure)
+
+Version : `FrameView.CurrentVersion` 17 → 18, un seul relèvement pour `SkyView` et `LampsView`. Si un autre bloc (plan 64) a pris 18 entre-temps : version suivante.
 
 `Vector3 MoonDirection`, `float MoonDisc`, `float MoonIlluminanceRel`, `Vector3 MoonColor`, `float StarVisibility`, `Quaternion CelestialRotation`, `float EmissiveScale`, `byte TrackLightsOn`. Mode 0 : lune nulle, `StarVisibility` 0, `EmissiveScale` 1, `TrackLightsOn` 0, rotation identité.
 
 ## `LampsView` (bloc neuf en fin de `FrameView`)
 
 - `byte PlayerFlags` ; `OpponentFlags` : 31 octets, même mécanisme de tableau en ligne que `OpponentViews` (`FrameView.cs` l.111, l.196).
-- Bits : 0 phares, 1 feux arrière, 2 stop, 3 feu de pluie, 4 source de lumière réelle. Le stop du joueur reprend `Dynamics.BrakeLightOn` ; celui d'un adversaire, son frein > 0,06 (même seuil que `VehicleSimulator.Readout.cs` l.107).
+- Bits : 0 phares, 1 feux arrière, 2 stop, 3 feu de pluie, 4 source de lumière réelle. Le stop du joueur reprend `Dynamics.BrakeLightOn` ; celui d'un adversaire, `OpponentState.BrakeLightOn` (prompt 14, seuil 0,06 de `VehicleSimulator.Readout.cs` l.107).
 - Bit 4 : joueur toujours ; adversaires, les N plus proches de la caméra (N = réglage « Lumières des adversaires »).
 
-## Réglages graphiques (`HostRenderSetting`, rangs réservés)
+## Réglages graphiques (`HostRenderSetting`, rangs absolus)
 
 | Rang | Nom | Genre | Défaut |
 |---|---|---|---|
-| F+18 | Ombres des phares | interrupteur | actif |
-| F+19 | Lumières des adversaires | choix 0, 4, 8, 16, 31 | Godot 8, Unreal 16 (corrigés par la sonde A) |
-| F+20 | Éclairage des circuits | interrupteur | actif |
+| 42 | Ombres des phares | interrupteur | actif |
+| 43 | Lumières des adversaires | choix 0, 4, 8, 16, 31 | Godot 8, Unreal 16 (valeurs de départ non mesurées, revues au prompt 12) |
+| 44 | Éclairage des circuits | interrupteur | actif |
 
-F+21 est réservé au plan 90, F+22 au plan 91.
+Rangs 42 à 44 = `F+18` à `F+20` des plans 87 à 92 ; 45 (`F+21`) réservé au plan 90, 46 (`F+22`) au plan 91. Noms d'énumération : `HeadlightShadows = 42`, `OpponentLights = 43`, `TrackLights = 44`.
 
 ## Options
 
