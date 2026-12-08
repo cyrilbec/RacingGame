@@ -72,3 +72,20 @@ Protocole prêt, résultats à obtenir plus tard. Road Atlanta, 15 janvier puis 
 | Godot | 15 juillet | coupé / actif | non mesuré | non mesuré | non mesuré | |
 | Unreal | 15 janvier | coupé / actif | non mesuré | non mesuré | non mesuré | |
 | Unreal | 15 juillet | coupé / actif | non mesuré | non mesuré | non mesuré | |
+
+## Mesures du plan 92 (prompt 07) : NON FAITES (décision de l'utilisateur : aucun test ni mesure)
+
+Protocole prêt, résultats à obtenir plus tard. Imola (`imola_2024`) le 15 janvier et le 15 juillet 2026 à 14:00, Long Beach (`long_beach`) le 25 mai 2026 à 14:00, temps sec, préréglage Haut, 3440×1440, banc seul sur la machine.
+
+- Godot : même script que le plan 91, `tools/godot/measure_season_cost.gd` (générique, aucun ajout) : `--season-cost <dossier> --stage imola_2024|long_beach --date 2026-01-15|2026-07-15|2026-05-25 --seasons 0|1` ; sortie `artifacts/saisons-cout/cout.txt`. Six lancements : Imola (2 dates) et Long Beach (25 mai) × F+22 (`render.fx.seasons`) coupé puis actif ; Road Atlanta n'est pas refait.
+- Unreal : `gpu_ms` de `RacingCapture.cpp`, mêmes six cas (pas de code ajouté) ; mémoire vidéo et chargement relevés au journal de lancement.
+- Seuils : surcoût GPU ≤ +0,3 ms ; mémoire vidéo ≤ +300 Mo ; chargement ≤ +2 s (F+22 actif contre coupé, même date). Dépassement : signaler la cause mesurée, ne rien élargir.
+
+| Moteur | Circuit | Date | F+22 | gpu_ms | Mémoire vidéo (Mo) | Chargement (s) | Verdict |
+|---|---|---|---|---|---|---|---|
+| Godot | Imola | 15 janvier | coupé / actif | non mesuré | non mesuré | non mesuré | |
+| Godot | Imola | 15 juillet | coupé / actif | non mesuré | non mesuré | non mesuré | |
+| Godot | Long Beach | 25 mai | coupé / actif | non mesuré | non mesuré | non mesuré | |
+| Unreal | Imola | 15 janvier | coupé / actif | non mesuré | non mesuré | non mesuré | |
+| Unreal | Imola | 15 juillet | coupé / actif | non mesuré | non mesuré | non mesuré | |
+| Unreal | Long Beach | 25 mai | coupé / actif | non mesuré | non mesuré | non mesuré | |
