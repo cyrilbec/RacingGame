@@ -6,7 +6,7 @@ Objectif : chocs de roue, chocs de carrosserie (zone, matière, violence) et fro
 
 ## Prompt de lancement (à coller dans une nouvelle session)
 
-> /launch-plan 88-acoustique-chocs
+> /launch-plan 88-acoustique-chocs (archivé : docs/plans/archives/88-acoustique-chocs)
 
 ## Règles communes
 

@@ -1,4 +1,4 @@
-"""Précalcule le champ acoustique d'un circuit (contrat : docs/plans/88-acoustique-chocs/contrat-champ-acoustique.md).
+"""Précalcule le champ acoustique d'un circuit (contrat : docs/plans/archives/88-acoustique-chocs/contrat-champ-acoustique.md).
 
     python tools/content/acoustics/bake_acoustics.py <dossier du circuit> [--glb nom.glb] [--cell 2.0] [--output dossier]
 
