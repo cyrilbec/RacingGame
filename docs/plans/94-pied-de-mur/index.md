@@ -24,6 +24,7 @@ Objectif : supprimer la jonction nette entre murs et sol (bande de saleté au so
 
 ## Acquis
 
+- Prompt 09 : couvertures Imola 98,4 %, Road Atlanta 99,8 %, Daytona 93,6 % (réglages `ground` et `lowTolerance` 0,30 m sur Daytona ; défaut inchangé ailleurs). Reste 96 stations sans bande sur Daytona, dont 38 sans sol sous la sonde (grandstand des stands). Essai en jeu requis.
 - Prompt 08 : les `wf_*` sont semés par `build_wall_foot.py` (clé `objects`, 8 000 au plus : Sebring 6 484, Long Beach 7 174). Godot : sans LOD2 ni ombre, masqués si WallFoot = 0. Unreal : cull 60 m, sans ombre, ignorés si WallFoot = 0. Compte de bord de piste exclut les `wf_*`. Essai en jeu requis.
 - Prompt 06 : réglage WallFoot (rang 45, Coupé / Activé, Auto = activé) lu par `RoadRibbons` (Godot) et `AddRibbonRows` (Unreal) ; garde-fou « rendu » vert, deux builds passés. Rendu Coupé non vérifié en jeu.
 - Prompt 05 : `AddRibbonRows` pour les types 6 et 7 (UV2 = graine, teinte ; rouge = opacité), `M_RgRibbon` gère 6 et 7. Import Sebring : wallfoot=463, wallbase=428 ; test `RacingGame.Road.Ribbons` passe. Rendu non contrôlé à l'œil ; le sens de q.x du shader mur est à confirmer en jeu.
@@ -45,5 +46,5 @@ Objectif : supprimer la jonction nette entre murs et sol (bande de saleté au so
 - [Prompt 06 — Réglage « Pied de mur »](prompt-06.md) — Fait — dépend de 04, 05
 - [Prompt 07 — Modèles des petits objets](prompt-07.md) — Fait — dépend de 02
 - [Prompt 08 — Semer et afficher les objets](prompt-08.md) — Fait — dépend de 06, 07 — essai en jeu
-- [Prompt 09 — Imola, Daytona et Road Atlanta](prompt-09.md) — À faire — dépend de 08 — essai en jeu
+- [Prompt 09 — Imola, Daytona et Road Atlanta](prompt-09.md) — Fait — dépend de 08 — essai en jeu
 - [Prompt 10 — Finalisation](prompt-10.md) — À faire — dépend de 09
