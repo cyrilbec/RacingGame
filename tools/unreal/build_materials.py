@@ -223,11 +223,11 @@ def verify_weather():
     return "OffRoadWetness" in noms and "RenderQuality" in noms and "ParticleSoftFade" in noms
 
 
-VEGETATION_PARAMETRES = (("LeafTransmission", 1.0), ("GrassVariation", 1.0))
+VEGETATION_PARAMETRES = (("LeafTransmission", 1.0),)
 
 
 def build_vegetation():
-    """MPC_RgVegetation (plan 86) : LeafTransmission (prompt 07) et GrassVariation (prompt 08), 0 coupé, 1 actif ;
+    """MPC_RgVegetation (plan 86) : LeafTransmission (prompt 07), 0 coupé, 1 actif ;
     écrite par RacingRender::ApplyVegetationLook."""
     chemin = f"{rg.DOSSIER}/MPC_RgVegetation"
     if unreal.EditorAssetLibrary.does_asset_exist(chemin):
@@ -257,7 +257,8 @@ def verify_vegetation():
 
 
 VENT_PARAMETRES = (("WindDirX", 0.0), ("WindDirY", 0.0), ("WindU", 0.0), ("WindUm", 0.0), ("WindScrollX", 0.0), ("WindScrollY", 0.0),
-                   ("WindTrees", 1.0), ("WindGrass", 1.0), ("WindBranches", 1.0), ("WindWake", 1.0), ("WakeCount", 0.0))
+                   ("WindTrees", 1.0), ("WindGrass", 1.0), ("WindBranches", 1.0), ("WindWake", 1.0), ("WakeCount", 0.0),
+                   ("GrassVariation", 1.0))  # plan 86 : 0 uniforme, 1 variée ; ici et non dans MPC_RgVegetation (un matériau ne référence que 2 collections : vent et météo y sont déjà)
 # Souffle des voitures (contrat-souffle.md) : 8 voitures ; WakeP = position (cm), WakeD = (direction x, direction y, V en m/s).
 SOUFFLE_VECTEURS = tuple(f"Wake{k}{i}" for k in "PD" for i in range(8))
 

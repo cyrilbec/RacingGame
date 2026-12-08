@@ -11,13 +11,13 @@ namespace RacingRender
 {
 	namespace
 	{
-		UMaterialParameterCollectionInstance* Instance(UWorld* World)
+		UMaterialParameterCollectionInstance* Instance(UWorld* World, const TCHAR* Name = TEXT("MPC_RgVegetation"))
 		{
 			if (!World) return nullptr;
-			UMaterialParameterCollection* Collection = LoadObject<UMaterialParameterCollection>(nullptr, TEXT("/Game/Generated/Materials/MPC_RgVegetation.MPC_RgVegetation"));
+			UMaterialParameterCollection* Collection = LoadObject<UMaterialParameterCollection>(nullptr, *FString::Printf(TEXT("/Game/Generated/Materials/%s.%s"), Name, Name));
 			if (!Collection)
 			{
-				UE_LOG(LogRacingRender, Error, TEXT("RG_ENV materiau absent : MPC_RgVegetation (tools/unreal/build-materials.ps1)"));
+				UE_LOG(LogRacingRender, Error, TEXT("RG_ENV materiau absent : %s (tools/unreal/build-materials.ps1)"), Name);
 				return nullptr;
 			}
 			return World->GetParameterCollectionInstance(Collection);
@@ -31,6 +31,22 @@ namespace RacingRender
 		if (!Collection) return;
 		const float Active = Value >= 0 ? (Value > 0 ? 1.f : 0.f) : (CurrentQuality() >= 1 ? 1.f : 0.f);
 		Collection->SetScalarParameterValue(TEXT("LeafTransmission"), Active);
+	}
+
+	void ApplyGrassVariation(int32 Value, UWorld* World)
+	{
+		UMaterialParameterCollectionInstance* Collection = Instance(World, TEXT("MPC_RgWind"));
+		if (!Collection) return;
+		const float Varied = Value >= 0 ? (Value > 0 ? 1.f : 0.f) : (CurrentQuality() >= 1 ? 1.f : 0.f);
+		Collection->SetScalarParameterValue(TEXT("GrassVariation"), Varied);
+	}
+
+	float GrassVariationValue(UWorld* World)
+	{
+		float Out = -1.f;
+		if (UMaterialParameterCollectionInstance* Collection = Instance(World, TEXT("MPC_RgWind")))
+			if (!Collection->GetScalarParameterValue(TEXT("GrassVariation"), Out)) Out = -1.f;
+		return Out;
 	}
 
 	float LeafTransmissionValue(UWorld* World)

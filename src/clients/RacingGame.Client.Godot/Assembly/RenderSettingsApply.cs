@@ -73,6 +73,7 @@ internal static class RenderSettingsApply
                 case HostRenderSetting.VegetationDistance:
                 case HostRenderSetting.GrassDensity:
                     break; // lus là où la valeur sert (Percent)
+                case HostRenderSetting.GrassVariation: break; // lu à la création des brins (Look.GrassVariation)
                 case HostRenderSetting.ParticleCollision:
                 case HostRenderSetting.ParticleSoftFade:
                     break; // lus à la création des émetteurs (LandingResolution, SoftFade)

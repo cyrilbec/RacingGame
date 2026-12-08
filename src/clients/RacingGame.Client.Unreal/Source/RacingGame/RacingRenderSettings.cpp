@@ -60,6 +60,7 @@ namespace RacingRender
 			{ RG_HOST_RENDER_SETTING_UNREAL_POST_PROCESS_QUALITY, TEXT("UNREAL_POST_PROCESS_QUALITY") },
 			{ RG_HOST_RENDER_SETTING_PARTICLE_COLLISION, TEXT("PARTICLE_COLLISION") },
 			{ RG_HOST_RENDER_SETTING_PARTICLE_SOFT_FADE, TEXT("PARTICLE_SOFT_FADE") },
+			{ RG_HOST_RENDER_SETTING_GRASS_VARIATION, TEXT("GRASS_VARIATION") },
 		};
 		FString Journal;
 		for (const FApplied& Row : Applied)
@@ -88,12 +89,14 @@ namespace RacingRender
 				case RG_HOST_RENDER_SETTING_UNREAL_POST_PROCESS_QUALITY: SetCVar(TEXT("sg.PostProcessQuality"), F); break;
 				case RG_HOST_RENDER_SETTING_PARTICLE_COLLISION: break;   // lu par FRacingNiagaraFeed::Init (User.ParticleCollision)
 				case RG_HOST_RENDER_SETTING_PARTICLE_SOFT_FADE: break;   // ParticleSoftFade() écrit dans MPC_RgWeather par ARacingEnvironment::Tick
+				case RG_HOST_RENDER_SETTING_GRASS_VARIATION: break;   // ApplyGrassVariation après la boucle (Auto compris)
 				default: break;
 				}
 			}
 			Journal += FString::Printf(TEXT("%s%s=%s"), Journal.IsEmpty() ? TEXT("") : TEXT(" "), Row.Name, Has(V) ? *FString::FromInt(V) : TEXT("auto"));
 		}
 		ApplyVegetationLook(RG_HOST_RENDER_SETTING_UNREAL_LEAF_TRANSMISSION, Setting(RG_HOST_RENDER_SETTING_UNREAL_LEAF_TRANSMISSION), Env ? Env->GetWorld() : nullptr);
+		ApplyGrassVariation(Setting(RG_HOST_RENDER_SETTING_GRASS_VARIATION), Env ? Env->GetWorld() : nullptr);
 		UE_LOG(LogRacingRender, Log, TEXT("RG_RENDER_SETTINGS %s"), *Journal);
 		(void)Env;
 	}

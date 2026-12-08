@@ -62,6 +62,18 @@ vec3 grass_base_lod(vec2 uv, vec2 world, float lod) {
 	return mix(textureLod(albedo_tex, st, lod).rgb, textureLod(albedo_tex, grass_turned(st), lod).rgb, grass_turn_weight(world)) * tint;
 }
 
+// Variation de l'herbe (plan 86, GrassVariation) : bruit de valeur lissé, haché par fract(sin(dot(i, (127.1, 311.7))) x 43758.5453) ; même formule côté Unreal (rg_grass.py).
+float gv_hash(vec2 i) {
+	return fract(sin(dot(i, vec2(127.1, 311.7))) * 43758.5453);
+}
+
+float gv_noise(vec2 q) {
+	vec2 i = floor(q);
+	vec2 f = fract(q);
+	f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(gv_hash(i), gv_hash(i + vec2(1.0, 0.0)), f.x), mix(gv_hash(i + vec2(0.0, 1.0)), gv_hash(i + vec2(1.0, 1.0)), f.x), f.y);
+}
+
 // Zones sèches ou vertes (dizaines de mètres, puis mètres) et touffes (décimètres).
 vec3 grass_variation(vec3 base, vec2 world) {
 	float wide = grass_fbm(world * 0.045);
