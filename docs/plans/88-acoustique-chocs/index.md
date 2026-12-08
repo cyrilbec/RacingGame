@@ -29,6 +29,7 @@ Objectif : chocs de roue, chocs de carrosserie (zone, matière, violence) et fro
 
 ## Acquis
 
+- Prompt 13 : finalisation sans `verify-quick` ni suite complète (demande de l'utilisateur). Découpages `PhysicsSession`, `FmodCoreAudioBackend`, `Guid.NewGuid` retiré : « architecture » vert. README Audio à jour. Commits e79d60d0 et 3dbc39cb. Plan non archivé (checklist : `verify-quick` à passer d'abord). Essais en oreille et échantillons de froissement à faire.
 - Prompt 12 : revue temps réel faite ; `ChassisImpactDetector.EmitsAt` limite `ReadPlayerFrame` au pas d'émission (corrige un défaut de zone). Banc sans FAIL : physique 999,5 pas/s, FFB 357 à 359/s, retard max 1,06 ms, 0 octet alloué. AVERT « retard des axes rapides » (p99 3,19 puis 4,91 ms), à confirmer au repos. Commit 2ae0c9aa.
 - Prompt 11 : `IAudioBackend.SetReverb` ; `FmodMasterReverb` (SFXREVERB sur le master, bypass si coupé ou sec à < -60 dB) ; cible lissée à chaque Update, saut à la cible à la nouvelle tentative. `RG_ONLY` réverbération 6/6 vert. DSP FMOD réel non vérifié en headless. Commit de la branche. Écoute à faire.
 - Prompt 11 : `FmodCoreAudioBackend.cs` passe à 514 lignes (508 avant) ; contrôle « architecture » toujours en échec (causes préexistantes, non corrigées).
@@ -63,4 +64,4 @@ Objectif : chocs de roue, chocs de carrosserie (zone, matière, violence) et fro
 - [Prompt 10 — Lecture du champ acoustique, modèle de réverbération, matière des chocs](prompt-10.md) — Fait — dépend de 06, 09
 - [Prompt 11 — Réverbération FMOD sur tout le mix — essai en jeu](prompt-11.md) — Fait — dépend de 10
 - [Prompt 12 — Revue temps réel et banc](prompt-12.md) — Fait — dépend de 11
-- [Prompt 13 — Finalisation](prompt-13.md) — À faire — dépend de 12
+- [Prompt 13 — Finalisation](prompt-13.md) — Fait — dépend de 12
