@@ -1,0 +1,9 @@
+{
+  "walls": "^(TIRES[.][0-9]+|Material #5([.][0-9]+)?|BARR_variaton[1-5]|BARR_Plastic(Long)?_001|clean|Concrete_TERR|Concrete_wall|ID14_Concrete_wall|LineConcrete_TERR_LB_007|ID(15_Concrete_005|14_Concrete_Red|16_Concrete_Yellow|9_ConcreteRed_001|12_Concrete_01|13_Concrete_04|7_Concrete_01_ROAD_Longbeach_062))$",
+  "reachMeters": 25,
+  "widthMeters": [0.25, 0.6],
+  "opacity": 0.9,
+  "tone": 0.15,
+  "seed": 9402,
+  "objects": {"spacingMeters": 0.7, "mix": {"wf_rubber": 0.5, "wf_gravel": 0.3, "wf_litter": 0.2}}
+}

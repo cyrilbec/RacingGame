@@ -200,3 +200,22 @@ Aucune ressource externe : géométrie et textures sont générées par `tools/c
 | tower_far_d/tower_far_d_facade_albedo.png | texture procédurale (bruit périodique, graine fixe), aucun téléchargement | CC0 (œuvre du projet) | 2026-12-05 |
 | tower_far_d/tower_far_d_facade_n.png | texture procédurale (bruit périodique, graine fixe), aucun téléchargement | CC0 (œuvre du projet) | 2026-12-05 |
 | tower_far_d/tower_far_d_facade_r.png | texture procédurale (bruit périodique, graine fixe), aucun téléchargement | CC0 (œuvre du projet) | 2026-12-05 |
+| wf_gravel/wf_gravel.glb | maillage généré par tools/content/blender/trackside/wallfoot.py | CC0 (œuvre du projet) | 2026-12-05 |
+| wf_gravel/wf_gravel_stone_albedo.png | texture procédurale (bruit périodique, graine fixe), aucun téléchargement | CC0 (œuvre du projet) | 2026-12-05 |
+| wf_gravel/wf_gravel_stone_n.png | texture procédurale (bruit périodique, graine fixe), aucun téléchargement | CC0 (œuvre du projet) | 2026-12-05 |
+| wf_gravel/wf_gravel_stone_r.png | texture procédurale (bruit périodique, graine fixe), aucun téléchargement | CC0 (œuvre du projet) | 2026-12-05 |
+| wf_rubber/wf_rubber.glb | maillage généré par tools/content/blender/trackside/wallfoot.py | CC0 (œuvre du projet) | 2026-12-05 |
+| wf_rubber/wf_rubber_rubber_albedo.png | texture procédurale (bruit périodique, graine fixe), aucun téléchargement | CC0 (œuvre du projet) | 2026-12-05 |
+| wf_rubber/wf_rubber_rubber_n.png | texture procédurale (bruit périodique, graine fixe), aucun téléchargement | CC0 (œuvre du projet) | 2026-12-05 |
+| wf_rubber/wf_rubber_rubber_r.png | texture procédurale (bruit périodique, graine fixe), aucun téléchargement | CC0 (œuvre du projet) | 2026-12-05 |
+| wf_litter/wf_litter.glb | maillage généré par tools/content/blender/trackside/wallfoot.py | CC0 (œuvre du projet) | 2026-12-05 |
+| wf_litter/wf_litter_paper_albedo.png | texture procédurale (bruit périodique, graine fixe), aucun téléchargement | CC0 (œuvre du projet) | 2026-12-05 |
+| wf_litter/wf_litter_paper_n.png | texture procédurale (bruit périodique, graine fixe), aucun téléchargement | CC0 (œuvre du projet) | 2026-12-05 |
+| wf_litter/wf_litter_paper_r.png | texture procédurale (bruit périodique, graine fixe), aucun téléchargement | CC0 (œuvre du projet) | 2026-12-05 |
+| wf_litter/wf_litter_plastic_albedo.png | texture procédurale (bruit périodique, graine fixe), aucun téléchargement | CC0 (œuvre du projet) | 2026-12-05 |
+| wf_litter/wf_litter_plastic_n.png | texture procédurale (bruit périodique, graine fixe), aucun téléchargement | CC0 (œuvre du projet) | 2026-12-05 |
+| wf_litter/wf_litter_plastic_r.png | texture procédurale (bruit périodique, graine fixe), aucun téléchargement | CC0 (œuvre du projet) | 2026-12-05 |
+| wf_tuft/wf_tuft.glb | maillage généré par tools/content/blender/trackside/wallfoot.py | CC0 (œuvre du projet) | 2026-12-05 |
+| wf_tuft/wf_tuft_grass_albedo.png | texture procédurale (bruit périodique, graine fixe), aucun téléchargement | CC0 (œuvre du projet) | 2026-12-05 |
+| wf_tuft/wf_tuft_grass_n.png | texture procédurale (bruit périodique, graine fixe), aucun téléchargement | CC0 (œuvre du projet) | 2026-12-05 |
+| wf_tuft/wf_tuft_grass_r.png | texture procédurale (bruit périodique, graine fixe), aucun téléchargement | CC0 (œuvre du projet) | 2026-12-05 |

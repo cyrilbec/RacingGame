@@ -34,7 +34,7 @@ bool FRacingRenderSettingsTest::RunTest(const FString& Parameters)
 	for (const TCHAR* Name : { TEXT("r.AllowHDR"), TEXT("r.HDR.UI.CompositeMode"), TEXT("r.HDR.UI.Level") })
 		TestTrue(Name, GetCVar(Name, -1000.f) != -1000.f);
 
-	for (int32 Id = 0; Id <= RG_HOST_RENDER_SETTING_PARTICLE_SOFT_FADE; ++Id) SetSetting(Id, RG_RENDER_AUTO);
+	for (int32 Id = 0; Id <= RG_HOST_RENDER_SETTING_UNREAL_HDR; ++Id) SetSetting(Id, RG_RENDER_AUTO);
 	ApplyQuality(2, nullptr);
 	TestEqual(TEXT("r.ScreenPercentage du préréglage Haut"), GetCVar(TEXT("r.ScreenPercentage"), -1.f), 100.f);
 	ApplyQuality(Quality, nullptr);
