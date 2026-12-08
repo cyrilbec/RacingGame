@@ -13,7 +13,7 @@ Objectif : des adversaires IA réalistes (données précalculées, force 80-100 
 - Pratique sans course et `AiDriver` sans persona ni trafic : résultats identiques au bit près à `main`.
 - Couple de référence des scénarios et de l'essai : `mercedes_amg_gt3` / `sebring`.
 - Prompt qui touche `Session`, `Host` ou le pas d'un pilote : banc `adversaires : coût` en fin de prompt (`AVERT` signalé, `FAIL` = échec).
-- Données `content/stages/*/ai/*.json` : écrites seulement par `--ai-precompute`, jamais à la main.
+- Données `content/stages/*/ai/*.json` : écrites seulement par `--ai-precompute`, jamais à la main ; le prompt 03 exige le plan 97 fusionné (tour optimal).
 - Validation : règle de `AGENTS.md` ; `RG_ONLY` par prompt, headless complet et Godot + Unreal au prompt 18.
 
 ## Contrats figés

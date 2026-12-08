@@ -52,6 +52,8 @@ Modèle des IA de simulation sans apprentissage (rFactor 2, Assetto Corsa Compet
 - 2026-12-08 — Abandon : voiture qui n'avance pas de 10 m en 30 s de course, classée derrière les arrivées.
 - 2026-12-08 — La pratique avec adversaires (page « Partie ») reste, avec la force globale ; seuls les véhicules qui ont des données pour le circuit y sont proposés.
 
+- 2026-12-08 — Le chrono de référence et la ligne viennent du plan 97 (tour optimal par contrôle optimal et apprentissage, `.optimal.json`) : le prompt 03 calibre seulement la force et attend la fusion du plan 97. Budget commun de précalcul : 2 h.
+
 ## Pré-mortem
 
 - Le peloton se percute au premier virage → scénario « course IA : départ sans contact provoqué » (prompt 08) ; écart accru sur les 300 premiers mètres.

@@ -19,6 +19,7 @@ Lu par les prompts 01, 03, 04. Un prompt peut ajouter un champ, pas en renommer.
   "lineOffsetsMeters": [..],
   "speedScale": [..],
   "pace": 0,
+  "targetSpeedMps": [..], "steerFeedforwardRad": [..], "longitudinalFeedforward": [..],
   "referenceLapSeconds": 0,
   "strength": [ { "strength": 0.80, "speedFactor": 0, "lapSeconds": 0 }, … 0.85, 0.90, 0.95, 1.00 ]
 }
@@ -27,7 +28,7 @@ Lu par les prompts 01, 03, 04. Un prompt peut ajouter un champ, pas en renommer.
 ## Types (`src/RacingGame.AI/AiTrackData.cs`, `AiTrackDataFile.cs`)
 
 - `public sealed record AiStrengthPoint(float Strength, float SpeedFactor, float LapSeconds)`.
-- `public sealed record AiTrackData` : `VehicleId`, `StageId`, `int AlgorithmRevision`, `int SolverRevision`, `string SourceHash`, `DriverCapability Capability`, `float CorridorSpacingMeters`, `TrackLimits Limits`, `int NodeCount`, `IReadOnlyList<float> LineOffsetsMeters`, `IReadOnlyList<float> SpeedScale`, `float Pace`, `float ReferenceLapSeconds`, `IReadOnlyList<AiStrengthPoint> Strength` (5 points, forces croissantes).
+- `public sealed record AiTrackData` : `VehicleId`, `StageId`, `int AlgorithmRevision`, `int SolverRevision`, `string SourceHash`, `DriverCapability Capability`, `float CorridorSpacingMeters`, `TrackLimits Limits`, `int NodeCount`, `IReadOnlyList<float> LineOffsetsMeters`, `IReadOnlyList<float> SpeedScale`, `float Pace`, `OptimalTrajectory Trajectory` (anticipations et vitesses par nœud, type du plan 97), `float ReferenceLapSeconds`, `IReadOnlyList<AiStrengthPoint> Strength` (5 points, forces croissantes).
   - `public const int CurrentAlgorithmRevision = 1;` (s'incrémente quand le pilote, la loi de force ou la recherche changent les chronos).
   - `float SpeedFactorAt(float strength)` : force bornée à [0,80 ; 1,00], interpolation linéaire entre points.
 - `public static class AiTrackDataFile` :
@@ -36,6 +37,10 @@ Lu par les prompts 01, 03, 04. Un prompt peut ajouter un champ, pas en renommer.
   - `void Save(string path, AiTrackData data)` (écriture atomique : fichier temporaire puis remplacement).
   - `AiTrackDataStatus TryLoad(string contentRoot, string stageId, string vehicleId, out AiTrackData? data)` ; `enum AiTrackDataStatus { Ok, Missing, Stale, Invalid, SolverChanged }`. `Stale` : empreinte ou `algorithmRevision` différents ; `SolverChanged` : seul `solverRevision` ≠ `SolverRevision.Current` (données rendues quand même) ; `Invalid` : schéma, tailles (`lineOffsetsMeters` et `speedScale` = `nodeCount`), 5 points de force croissants.
 - `RacingLine AiTrackData.CreateLine(StageSetup stage)` : `DrivableCorridor(stage, TrackLimits→CorridorOptions avec CorridorSpacingMeters)` ; `Count` ≠ `NodeCount` → `InvalidOperationException` (données à régénérer).
+
+## Source
+
+Ligne, vitesses, anticipations, capacité et `ReferenceLapSeconds` (= `lapSeconds`) viennent de `content/stages/<stageId>/ai/<vehicleId>.optimal.json` (plan 97, `OptimalTrajectoryFile`), jamais d'un nouveau calcul d'`OptimalLapSearch`. Le fichier `.json` du plan 96 n'ajoute que la table de force.
 
 ## Loi de force (`src/RacingGame.AI/StrengthLaw.cs`)
 
