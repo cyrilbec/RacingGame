@@ -76,7 +76,8 @@ class Envelope:
             fl, fr, rl, rr = self._loads(v, ax, 0.0)
             return _peak_pair(self.fx["rear"], _KAPPA, rl, rr) - (m * ax + drag)
 
-        traction = brentq(margin, 0.0, 60.0, xtol=1e-6) * m + drag
+        # trainee au-dessus de l'adherence (vitesse inatteignable) : pas d'acceleration
+        traction = (brentq(margin, 0.0, 60.0, xtol=1e-6) * m + drag) if margin(0.0) > 0.0 else drag
         return (min(drive, traction) - drag) / m
 
     def brake(self, v):

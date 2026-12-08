@@ -57,14 +57,29 @@ def attitude(ax, gamma, geo):
     return ca.sqrt((ax / G) ** 2 + (ay_eq / G) ** 2 + 1e-6)
 
 
-def wheel_loads(v, ax, gamma, slope, bank, geo, aero, loads=None):
+def smax(x, floor, eps):
+    """max(x, floor) ; lisse sur une largeur eps si eps > 0 (derivees continues pour IPOPT)."""
+    if eps <= 0.0:
+        return ca.fmax(x, floor)
+    d = x - floor
+    return floor + 0.5 * (d + ca.sqrt(d * d + eps * eps))
+
+
+def smin(a, b, eps):
+    if eps <= 0.0:
+        return ca.fmin(a, b)
+    d = a - b
+    return 0.5 * (a + b - ca.sqrt(d * d + eps * eps))
+
+
+def wheel_loads(v, ax, gamma, slope, bank, geo, aero, loads=None, smooth=0.0):
     """Charges [FL, FR, RL, RR] : statique + transfert longitudinal sigma*m*ax*h/L + transfert
     lateral gamma (reparti par rollStiffnessFrontFraction) + appui aero * retention.
     Normale : m*g*cos(slope)*cos(bank). `loads` (model.json["loads"], ajout au contrat) : sigma
     (`longTransferScale`) et retention de l'appui en manoeuvre rho_a = max(0, 1 - s_a*A)
     (`retentionFront`, `retentionRear`), moins une perte de charge d'essieu proportionnelle a A
     (`deficitFront`, `deficitRear`, en poids) ; absent : sigma = 1, retention = 1, pas de perte
-    (modele du contrat)."""
+    (modele du contrat). `smooth` (N) : lissage des max/min (solveur de temps minimal) ; 0 = exact."""
     m = geo["massKg"]
     wf = geo["frontWeightFraction"]
     fn = m * G * ca.cos(slope) * ca.cos(bank)
@@ -72,8 +87,9 @@ def wheel_loads(v, ax, gamma, slope, bank, geo, aero, loads=None):
     sigma, lost_front, lost_rear = 1.0, 0.0, 0.0
     if loads:
         a = attitude(ax, gamma, geo)
-        dff = dff * ca.fmax(0.0, 1.0 - loads["retentionFront"] * a)
-        dfr = dfr * ca.fmax(0.0, 1.0 - loads["retentionRear"] * a)
+        e_unit = smooth / (m * G)
+        dff = dff * smax(1.0 - loads["retentionFront"] * a, 0.0, e_unit)
+        dfr = dfr * smax(1.0 - loads["retentionRear"] * a, 0.0, e_unit)
         sigma = loads["longTransferScale"]
         lost_front = loads["deficitFront"] * fn * a
         lost_rear = loads["deficitRear"] * fn * a
@@ -81,16 +97,16 @@ def wheel_loads(v, ax, gamma, slope, bank, geo, aero, loads=None):
     front = wf * fn + dff - dlong - lost_front
     rear = (1.0 - wf) * fn + dfr + dlong - lost_rear
     rf = geo["rollStiffnessFrontFraction"]
-    fl, fr = pair_loads(front, rf * gamma)
-    rl, rr = pair_loads(rear, (1.0 - rf) * gamma)
+    fl, fr = pair_loads(front, rf * gamma, smooth)
+    rl, rr = pair_loads(rear, (1.0 - rf) * gamma, smooth)
     return [fl, fr, rl, rr]
 
 
-def pair_loads(axle, transfer):
+def pair_loads(axle, transfer, smooth=0.0):
     """Charges (gauche, droite) d'un essieu : moitie -/+ transfer/2, la roue interieure ne descend pas sous 0
     (la roue exterieure reprend le reste) ; somme conservee."""
-    total = ca.fmax(axle, 0.0)
-    left = ca.fmin(ca.fmax(axle / 2.0 - transfer / 2.0, 0.0), total)
+    total = smax(axle, 0.0, smooth)
+    left = smin(smax(axle / 2.0 - transfer / 2.0, 0.0, smooth), total, smooth)
     return left, total - left
 
 

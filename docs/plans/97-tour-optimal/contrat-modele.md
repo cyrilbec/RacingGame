@@ -28,3 +28,12 @@ Le modèle de départ (appui `c·v²` entier, transfert de charge des specs, fre
 ## Validation (`validate`)
 
 `python tools/ai/optimal_lap/cli.py validate <dossier>` : `ggvWarm` de `ident.json` contre l'enveloppe du modèle (`validate.py`, mêmes fonctions que `solve`). `ayMax` : virage stationnaire, chaque essieu fournit sa part de `m·ay` (équilibre de lacet corrigé), charges d'essieu à cet `ay`, pneus à un même angle de dérive ; `axMax` : min(enveloppe moteur, adhérence arrière) − trainée ; `axMin` : −(min(enveloppe de frein, somme des adhérences) + trainée). Écart relatif ≤ 3 % sur `ayMax`, `axMax`, `axMin` à chaque vitesse ; sinon code de retour 1 et tableau des écarts.
+
+## Ajouts du prompt 05 (`mltp.py`)
+
+- États mis à l'échelle (`v/50`, `n/5`, efforts `/m·g`, braquage `/0,1`) ; commandes aux nœuds, linéaires dans l'intervalle ; `γ` (une valeur par point de collocation) est une variable algébrique, `γ = 2·h/t · Fy_pneus` (`t` voie moyenne).
+- Variable de commande supplémentaire `ζ` (part avant du freinage) bornée à `brakeBiasFront ± 0,15` ; `Fd` agit sur l'essieu arrière, la force d'un essieu se répartit sur ses roues au prorata des charges ; ellipse par roue écrite sans division (`Fx²/μx² + Fy²/μy² ≤ Fz²`), `Fy` par pneu à dérive commune de l'essieu (formule magique pure).
+- Couple de lacet : forces des pneus, différences gauche/droite de `Fx`, plus le terme `loads.yawBalanceOffset / yawBalanceSteer` de `validate` ; pesanteur latérale `−m·g·cos(pente)·sin(dévers)` (repère + à gauche).
+- Lissage des `max/min` des charges (`model.smax`, 40 N) pour IPOPT : sans lui, IPOPT oscille (1200 itérations sans converger sur le stade). `validate` garde le calcul exact.
+- Enveloppes moteur et frein : contraintes en MX (interpolation linéaire de `model.json["power"]`).
+- Continuation si IPOPT échoue : plat sans transfert (γ = 0), puis sans 3D, puis modèle complet.

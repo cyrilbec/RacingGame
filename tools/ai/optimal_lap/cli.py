@@ -12,6 +12,7 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser(prog="optimal_lap")
     ap.add_argument("command", choices=("identify", "validate", "solve"))
     ap.add_argument("folder", type=Path)
+    ap.add_argument("--verbose", action="store_true", help="solve : journal IPOPT")
     a = ap.parse_args(argv)
     if a.command == "identify":
         import identify as ident
@@ -39,8 +40,18 @@ def main(argv=None) -> int:
         worst = max(r["relError"] for r in rows)
         print(f"  ecart maximal {worst:.1%} : {'OK' if worst <= val.TOLERANCE else 'ECHEC'}")
         return 0 if worst <= val.TOLERANCE else 1
-    print(f"commande '{a.command}' : prompt 05", file=sys.stderr)
-    return 2
+    import mltp
+
+    if not (a.folder / "model.json").exists():
+        import identify as ident
+
+        ident.identify(a.folder)
+    traj = mltp.solve(a.folder, verbose=a.verbose)
+    print(f"{a.folder}: trajectory.json ecrit, {len(traj['nodes'])} noeuds")
+    for step in traj["solverLog"]:
+        print(f"  {step['stage']}: {step['status']} en {step['iterations']} iterations ({step['seconds']} s)")
+    print(f"  theoreticalLapSeconds {traj['theoreticalLapSeconds']:.3f}  duree {traj['solveSeconds']} s")
+    return 0 if traj["solverStatus"] in mltp.OK_STATUSES else 1
 
 
 if __name__ == "__main__":
