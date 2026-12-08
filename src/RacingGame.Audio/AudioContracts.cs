@@ -6,8 +6,11 @@ using RacingGame.Session;
 
 namespace RacingGame.Audio;
 
-public enum AudioEventKind : byte { GearShift, Backfire, Impact }
-public readonly record struct AudioDiscreteEvent(long Attempt, long Tick, AudioEventKind Kind, float Strength);
+public enum AudioEventKind : byte { GearShift, Backfire, Impact, WheelImpact }
+public readonly record struct AudioDiscreteEvent(long Attempt, long Tick, AudioEventKind Kind, float Strength)
+{
+    public ImpactDetail Detail { get; init; }
+}
 public readonly record struct AudioListener(Vector3 PositionMeters, Vector3 Forward, Vector3 Up, Vector3 VelocityMps);
 /// <param name="Saturation">Brush saturation of the tyre (<c>WheelTelemetry.TireSaturation</c>): 1 = the whole contact patch slides.</param>
 /// <param name="SlideSpeedMps">Speed of the tread over the road (m/s).</param>
@@ -37,7 +40,7 @@ public readonly record struct AudioVehicleState(long Attempt, long Tick, bool Te
     bool EngineRunningAvailable, bool EngineRunning, float Rpm, float RedlineRpm, float EngineLoad01, float BoostBar,
     bool LimiterActive, Vector3 EnginePositionMeters, Vector3 VelocityMps,
     AudioWheelState FrontLeft, AudioWheelState FrontRight, AudioWheelState RearLeft, AudioWheelState RearRight,
-    float EngineBrake01 = 0f, bool ChassisSoilContact = false);
+    float EngineBrake01 = 0f, bool ChassisSoilContact = false, ChassisScrapeState Scrape = default);
 /// <summary>Smoothed engine load and limiter flag: the only conditioned values the Studio mapping reads.</summary>
 public readonly record struct ConditionedAudioState(float EngineLoad01, bool LimiterActive);
 

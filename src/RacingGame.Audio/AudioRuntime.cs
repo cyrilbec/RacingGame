@@ -61,10 +61,11 @@ public sealed class AudioRuntime(IAudioBackend backend, AudioProfile? profile = 
             {
                 SimulationAudioEventKind.GearShift => AudioEventKind.GearShift,
                 SimulationAudioEventKind.Backfire => AudioEventKind.Backfire,
+                SimulationAudioEventKind.WheelImpact => AudioEventKind.WheelImpact,
                 _ => AudioEventKind.Impact
             };
             AudioDiscreteEvent converted = new(e.Attempt, e.Tick, kind,
-                float.IsFinite(e.Strength) ? Math.Clamp(e.Strength, 0f, 1f) : 0f);
+                float.IsFinite(e.Strength) ? Math.Clamp(e.Strength, 0f, 1f) : 0f) { Detail = e.Detail };
             _backend.Play(in converted);
         }
         _backend.SetPaused(paused);
@@ -96,7 +97,7 @@ public sealed class AudioRuntime(IAudioBackend backend, AudioProfile? profile = 
             available ? Math.Max(0f, t.Engine.BoostAbsoluteBar - 1f) : 0f, limiter,
             FiniteOrZero(s.Vehicle.State.PositionMeters), FiniteOrZero(s.Vehicle.State.LinearVelocityMps),
             Wheel(available, t.FrontLeft), Wheel(available, t.FrontRight), Wheel(available, t.RearLeft), Wheel(available, t.RearRight),
-            engineBrake, available && t.ChassisSoilContact);
+            engineBrake, available && t.ChassisSoilContact, s.Scrape);
     }
 
     /// <summary>Wheel telemetry as the audio layers read it (finite, bounded values).</summary>
