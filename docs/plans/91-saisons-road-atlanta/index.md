@@ -37,7 +37,7 @@ Objectif : végétation, herbe, brume, limpidité, air chaud, météo et tempér
 - [Prompt 05 — Modèles de saison et de climat](prompt-05.md) — Fait (sans tests ; cas du 31 décembre corrigé à 16/31 selon la définition) — dépend de 04
 - [Prompt 06 — Vue, options et proposition météo](prompt-06.md) — Fait (sans tests, `--check` non lancé, en-tête à régénérer) — dépend de 05
 - [Prompt 14 — Température saisonnière dans la physique](prompt-14.md) — Fait (sans tests ; défaut 20 °C : préréglages pluvieux évaporent ~15 % plus vite) — dépend de 06, 13
-- [Prompt 10 — Brume, limpidité et air chaud](prompt-10.md) — À faire — dépend de 14
+- [Prompt 10 — Brume, limpidité et air chaud](prompt-10.md) — Fait (sans tests) — dépend de 14
 - [Prompt 08 — Godot : végétation et herbe selon la saison](prompt-08.md) — À faire — dépend de 06, 07 — essai en jeu
 - [Prompt 09 — Unreal : végétation et herbe selon la saison](prompt-09.md) — À faire — dépend de 08 — essai en jeu
 - [Prompt 11 — Mesure des coûts des saisons](prompt-11.md) — À faire — dépend de 09, 10
