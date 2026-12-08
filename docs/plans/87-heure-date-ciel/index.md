@@ -25,6 +25,7 @@ Objectif : choisir la date et l'heure locale du circuit dans le launcher ; l'hô
 
 ## Acquis
 
+- Prompt 06 : `FrameView` version 17, champ `Sky` (`SkyView`, 40 octets) publié par `SkyPublisher` (mode Date si `Time.Mode=Date` et site présent, sinon mode 0) ; en-tête natif régénéré. « vue du ciel » vert, zéro allocation. Frontière client (prompt 08) à vérifier. Commit bb6357fd.
 - Prompt 05 : `HostSettings.Time` (`time-settings.json`), groupe catalogue « time » (`time.mode/date/local`), launcher avec calendrier et heure 24 h. Non branché à la requête de session (`InRequest` faux) : le réglage n'est lu que par `HostSettings.Time`. Essai visuel du groupe « Heure » restant. Commit f7d5807e.
 - Prompt 04 : modèle d'éclairage du ciel (`Compute`, `Reference`, `ReferenceEv`) ; « ciel : éclairage » vert. Commit 855984d0.
 - Prompt 03 : horloge, `SiteData`, éphémérides solaire et lunaire, phase et `SkyGeometry` en place. Scénario 49.a : conjonction en longitude vérifiée (écart < 0,1°, obtenu 0,03°) ; k = 0,00137 vérifié contre la valeur calculée par le code, car Meeus ne publie pas de k pour cet exemple (à revoir). Commit 17c4838d.
@@ -43,7 +44,7 @@ Objectif : choisir la date et l'heure locale du circuit dans le launcher ; l'hô
 - [Prompt 03 — Horloge du site et éphéméride](prompt-03.md) — Fait — dépend de 02
 - [Prompt 04 — Modèle d'éclairage du ciel](prompt-04.md) — Fait — dépend de 02
 - [Prompt 05 — Options « Heure » du launcher](prompt-05.md) — Fait — dépend de 01, 03
-- [Prompt 06 — Bloc `SkyView` dans la vue commune](prompt-06.md) — À faire — dépend de 03, 04, 05
+- [Prompt 06 — Bloc `SkyView` dans la vue commune](prompt-06.md) — Fait — dépend de 03, 04, 05
 - [Prompt 07 — Godot : ciel, soleil et exposition à l'heure choisie](prompt-07.md) — À faire — dépend de 06 — essai en jeu
 - [Prompt 08 — Unreal : soleil, atmosphère et exposition à l'heure choisie](prompt-08.md) — À faire — dépend de 06 — essai en jeu
 - [Prompt 11 — Import de circuit : données de site](prompt-11.md) — À faire — dépend de 01
