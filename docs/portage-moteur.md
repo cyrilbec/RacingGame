@@ -187,6 +187,10 @@ Les pièces et formes sont nommées dans le GLB ; un moteur doit retrouver ces n
 - **Remise à zéro** : tous les poids à 0 et pièces visibles quand `FrameView.Damage` est intact.
 - **Autres signaux** : `FrameView.Damage.EngineDamage01`, `CoolantFraction01`, `RackOffsetRad`, `BrokenWheelMask`, `EngineSeized`, `DamageWarning` ; le son d'impact se calcule à partir de l'énergie publiée (`docs/degats.md`).
 
+## Faune (oiseaux)
+
+La faune se porte comme le reste : espèces, modèles et `rig.json` arrivent par la description de scène (`birds`), la position et l'état de chaque oiseau par `rg_host_birds` (`rg_bird`, repère du moteur) et `view.bird_count`. Le moteur n'a qu'à instancier les modèles par espèce, animer les ailes et la tête avec les paramètres par instance, et ne rien créer sans espèce. Aucun fichier de contenu n'est à lire.
+
 ## 3. Intégration Unreal (état réel)
 
 Contrat de l'API C commun à tout moteur : [contrat-client.md](contrat-client.md).

@@ -149,3 +149,8 @@ Génération : [tools/content/blender/vegetation](../../../../tools/content/blen
 - Le terme est ajouté dans `CloudShadowEffect` par une marche de `RenderQualitySettings.FarShadowSteps` pas (24 en Haut, 48 en Ultra) vers le soleil, fondue entre 0,8 et 1 fois `DirectionalShadowMaxDistance`.
 - `tools/godot/capture-track-render.ps1 -Debug lointain` affiche l'occlusion seule (gris, ciel noir) ; le raccord se règle sur la vue `ligne`.
 - Essai en jeu restant : raccord des ombres vers 325 m (500 m en Ultra).
+
+## Oiseaux
+
+- `Birds/` : `BirdField` (MultiMesh par espèce, ombre du seul groupe au sol en lod0) est créé seulement si `StageSceneInfo.Birds` n'est pas vide ; `Bird.gdshader` déforme ailes et tête par instance ; `BirdFieldProbe` est le jeu d'essai.
+- Les positions viennent de `rg_host_birds` (`view.bird_count` d'abord) ; aucun fichier `wildlife.json` n'est ouvert côté client.
