@@ -159,7 +159,10 @@ internal static class OiseauxHoteScenarios
             none = run.View;
         }
         // Les oiseaux n'écrivent que BirdCount : le reste de la vue est identique au bit.
+        // Scatter (Revision, ChunkCount) suit la file de gomme de la session, donc la charge : hors du périmètre des oiseaux.
         normal.BirdCount = 0;
+        normal.Scatter.Revision = none.Scatter.Revision = 0;
+        normal.Scatter.ChunkCount = none.Scatter.ChunkCount = 0;
         reference = MemoryMarshal.AsBytes(new Span<FrameView>(ref normal)).ToArray();
         bare = MemoryMarshal.AsBytes(new Span<FrameView>(ref none)).ToArray();
         Require(reference.AsSpan().SequenceEqual(bare), "None : la vue diffère de celle avec oiseaux hors BirdCount");
