@@ -101,7 +101,7 @@ internal static class SessionInfoBuilder
                 {
                     ScaleXyz = t.ScaleXyz, Tint = t.Tint,
                 })],
-                Ribbons = [.. d.Ribbons.Select(r => new RibbonInfo((int)r.Kind, r.PointsMeters, r.WidthMeters, r.Opacity) { Road = r.Road })],
+                Ribbons = [.. d.Ribbons.Select(r => new RibbonInfo((int)r.Kind, r.PointsMeters, r.WidthMeters, r.Opacity) { Road = r.Road, RowsMeters = r.RowsMeters, Tone = r.Tone })],
                 ReplacedMaterials = [.. d.ReplacedMaterials],
                 Birds = new BirdSceneInfo([.. d.Birds.Select(b => new BirdSpeciesInfo(b.Id, b.Model, b.Rig.ShoulderHalfWidthMeters, b.Rig.ShoulderHeightMeters,
                     b.Rig.HalfSpanMeters, b.Rig.NeckForwardMeters, b.Rig.NeckHeightMeters, b.Rig.HeadPitchDownDeg))]),

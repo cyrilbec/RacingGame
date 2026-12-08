@@ -68,7 +68,17 @@ internal static class FrontiereSceneScenarios
             }
 
             Ribbon[] ribbons = RibbonLayout.Read(store, id);
-            Require(ribbons.Length == expected.RibbonCount, $"{id} : {ribbons.Length} rubans au lieu de {expected.RibbonCount}");
+            // Le compte ne porte que sur les types de ribbons.json (antérieurs à WallFoot) ; les bandes de wallfoot.json sont vérifiées à part.
+            int legacy = 0;
+            foreach (Ribbon ribbon in ribbons)
+            {
+                if (ribbon.Kind < RibbonKind.WallFoot) { legacy++; continue; }
+                Vector3[][] rows = ribbon.RowsMeters ?? [];
+                Require(rows.Length >= 2 && rows[0].Length >= 2, $"{id} : bande {ribbon.Kind} sans deux lignes de deux points");
+                Require(rows.All(row => row.Length == rows[0].Length), $"{id} : bande {ribbon.Kind} aux lignes de longueurs différentes");
+                Require(ribbon.PointsMeters.SequenceEqual(rows[0]), $"{id} : bande {ribbon.Kind} dont les points ne sont pas la première ligne");
+            }
+            Require(legacy == expected.RibbonCount, $"{id} : {legacy} rubans au lieu de {expected.RibbonCount}");
         }
     }
 
@@ -110,7 +120,8 @@ internal static class FrontiereSceneScenarios
         Require(Vector3.Distance(plants[0].PositionMeters, new Vector3(-298.94f, 763.92f, -1.38f)) < Tolerance, "première plante : position");
 
         // TracksideField.TryAttach ~51 : trackside.json (56 489) + dressing.json (934), aucun horizon.json ; tous les modèles existent ; LOD 30 et 90 (~20).
-        TracksideInstance[] trackside = TracksideLayout.Read(store, "sebring");
+        // Les petits objets wf_* du pied de mur (wallfoot.json, plan 94) ne sont pas comptés : leur nombre suit le semis.
+        TracksideInstance[] trackside = [.. TracksideLayout.Read(store, "sebring").Where(t => !t.Asset.StartsWith("wf_", StringComparison.Ordinal))];
         Require(trackside.Length == 57423, $"{trackside.Length} éléments de bord de piste au lieu de 57423");
         Require(TracksideLayout.NearLodMeters == 30f && TracksideLayout.FarLodMeters == 90f, "LOD du bord de piste");
     }

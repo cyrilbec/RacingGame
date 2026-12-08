@@ -1,5 +1,8 @@
 #include "RacingGameStrict.h"
 #include "RacingTrackside.h"
+#include "rg_host.h"
+#include "RacingRender.h"
+#include "RacingRenderSettings.h"
 #include "Components/HierarchicalInstancedStaticMeshComponent.h"
 #include "Components/SceneComponent.h"
 #include "Engine/StaticMesh.h"
@@ -27,10 +30,18 @@ bool ARacingTrackside::EffectOn()
 int32 ARacingTrackside::AddAsset(FName ComponentName, UStaticMesh* Mesh, const TArray<FTransform>& Transforms)
 {
 	if (!Mesh) return 0;
+	// Petits objets du pied de mur (wf_*, plan 94) : absents quand le réglage « Pied de mur » est Coupé (0) ; au-delà de la fin du LOD1 (60 m) ils ne s'affichent plus, sans ombre portée.
+	const bool bSmall = ComponentName.ToString().StartsWith(TEXT("Trackside_wf_"));
+	if (bSmall && RacingRender::Setting(RG_HOST_RENDER_SETTING_WALL_FOOT) == 0) return 0;
 	UHierarchicalInstancedStaticMeshComponent* Objects = NewObject<UHierarchicalInstancedStaticMeshComponent>(this, ComponentName, RF_Transactional);
 	Objects->SetMobility(EComponentMobility::Static);
 	Objects->SetStaticMesh(Mesh);
 	Objects->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	if (bSmall)
+	{
+		Objects->SetCastShadow(false);
+		Objects->SetCullDistances(0, 6000);
+	}
 	Objects->SetupAttachment(GetRootComponent());
 	AddInstanceComponent(Objects);
 	Objects->RegisterComponent();

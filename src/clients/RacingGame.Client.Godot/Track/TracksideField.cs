@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Godot;
+using RacingGame.Client.Godot.Assembly;
 using RacingGame.Host;
 
 namespace RacingGame.Client.Godot.Track;
@@ -26,6 +27,7 @@ internal sealed partial class TracksideField : Node3D
 
     private readonly Dictionary<string, Mesh[]?> _models = [];
     /// <summary>Distances de changement de niveau par objet (<see cref="TracksideModelInfo"/> publié par l'hôte : fin du LOD0, fin du LOD1) ; défaut : constantes ci-dessus.</summary>
+    private const string SmallPrefix = "wf_";
     private readonly Dictionary<string, (float Lod0, float Lod1)> _lodMeters = [];
     private readonly HashSet<string> _missing = [];
     /// <summary>Comportement animé par objet (<see cref="TracksideModelInfo.Behavior"/>) ; absent : aucun.</summary>
@@ -65,10 +67,13 @@ internal sealed partial class TracksideField : Node3D
         Dictionary<(string Asset, int CellX, int CellZ), List<Instance>> cells = [];
         List<Instance> tyres = [];
         bool stacks = Models(TyreAsset, out _) && Models(StackAsset, out _);
+        // Réglage « Pied de mur » : Coupé (0) n'affiche pas les petits objets wf_* (plan 94) ; Auto (-1) et Activé (1) les affichent.
+        bool wallFoot = RenderSettingsApply.Value(HostRenderSetting.WallFoot) != 0;
         foreach (TracksideInfo item in instances)
         {
             string asset = item.Asset;
             if (!Models(asset, out _)) continue;
+            if (asset.StartsWith(SmallPrefix, StringComparison.Ordinal) && !wallFoot) continue;
             Vector3 at = CoordinateConverter.ToGodotPosition(item.PositionMeters);
             Basis rotation = new(Vector3.Up, item.YawRad);
             Basis basis = new(rotation.Column0 * item.ScaleXyz.X, rotation.Column1 * item.ScaleXyz.Y, rotation.Column2 * item.ScaleXyz.Z);
@@ -90,8 +95,10 @@ internal sealed partial class TracksideField : Node3D
             Mesh[] meshes = _models[asset]!;
             (float lod0End, float lod1End) = _lodMeters.TryGetValue(asset, out var custom) ? custom : (Lod0End, Lod1End);
             Vector3 origin = new((cx + 0.5f) * CellMeters, 0f, (cz + 0.5f) * CellMeters);
+            bool small = asset.StartsWith(SmallPrefix, StringComparison.Ordinal);
             for (int level = 0; level < LevelNames.Length; level++)
             {
+                if (small && level == 2) continue; // wf_* : rien au-delà de la fin du LOD1, sans ombre portée
                 MultiMesh multimesh = new()
                 {
                     TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, UseColors = true,
@@ -108,7 +115,7 @@ internal sealed partial class TracksideField : Node3D
                     VisibilityRangeBegin = level == 0 ? 0f : level == 1 ? lod0End : lod1End,
                     VisibilityRangeEnd = level == 0 ? lod0End : level == 1 ? lod1End : 0f,
                     VisibilityRangeFadeMode = GeometryInstance3D.VisibilityRangeFadeModeEnum.Disabled,
-                    CastShadow = level < 2 ? GeometryInstance3D.ShadowCastingSetting.On : GeometryInstance3D.ShadowCastingSetting.Off
+                    CastShadow = level < 2 && !small ? GeometryInstance3D.ShadowCastingSetting.On : GeometryInstance3D.ShadowCastingSetting.Off
                 });
                 MultiMeshCount++;
             }

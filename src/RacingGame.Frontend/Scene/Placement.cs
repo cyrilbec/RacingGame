@@ -131,7 +131,7 @@ public static class TracksideLayout
     {
         Dictionary<string, bool> models = [];
         List<TracksideInstance> result = [];
-        foreach (string name in new[] { "trackside.json", "dressing.json", "horizon.json" })
+        foreach (string name in new[] { "trackside.json", "dressing.json", "horizon.json", "wallfoot.json" })
         {
             using JsonDocument? document = SceneJson.Open(store, stageId, name);
             if (document is null || !document.RootElement.TryGetProperty("instances", out JsonElement items)) continue;

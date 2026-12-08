@@ -22,7 +22,7 @@ bool FRacingRenderSettingsTest::RunTest(const FString& Parameters)
 	TestEqual(TEXT("r.AntiAliasingMethod surchargé"), GetCVar(TEXT("r.AntiAliasingMethod"), -1.f), 2.f);
 	TestEqual(TEXT("sg.ShadowQuality surchargé"), GetCVar(TEXT("sg.ShadowQuality"), -1.f), 1.f);
 
-	for (int32 Id = 0; Id <= RG_HOST_RENDER_SETTING_PARTICLE_SOFT_FADE; ++Id) SetSetting(Id, RG_RENDER_AUTO);
+	for (int32 Id = 0; Id <= RG_HOST_RENDER_SETTING_WALL_FOOT; ++Id) SetSetting(Id, RG_RENDER_AUTO);
 	ApplyQuality(2, nullptr);
 	TestEqual(TEXT("r.ScreenPercentage du préréglage Haut"), GetCVar(TEXT("r.ScreenPercentage"), -1.f), 100.f);
 	ApplyQuality(Quality, nullptr);

@@ -91,6 +91,7 @@ internal static class RenderSettingsApply
                     break; // lus là où la valeur sert (Percent)
                 case HostRenderSetting.GrassVariation: break; // lu à la création des brins (Look.GrassVariation)
                 case HostRenderSetting.PerfOverlay: break; // lu par PerfOverlay à la création (RacingGameRoot)
+                case HostRenderSetting.WallFoot: break; // lu à la pose des rubans (RoadRibbons, types 6 et 7)
                 case HostRenderSetting.ParticleCollision:
                 case HostRenderSetting.ParticleSoftFade:
                     break; // lus à la création des émetteurs (LandingResolution, SoftFade)

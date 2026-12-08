@@ -30,6 +30,8 @@ public enum HostRenderSetting
     // 37 UnrealNaniteDisplacement et 38 UnrealDisplacementDetail : réservés, sonde S5 négative (plan 86).
     UnrealTracksideScatter = 39, UnrealLeafTransmission = 40, GrassVariation = 41,
     HeadlightShadows = 42, OpponentLights = 43, TrackLights = 44, PerfOverlay = 45,
+    // 46 : bandes de pied de mur et de base de mur (plan 94).
+    WallFoot = 46,
 }
 
 /// <summary>Valeurs communes des réglages graphiques fins.</summary>

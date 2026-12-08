@@ -1,0 +1,9 @@
+{
+  "walls": "^(box_wall|walls|tyrewall|whiteconc|tower_wall|garages|garage_spons|pit_conc|outwalk|b5|houses_add)[.]001$",
+  "reachMeters": 25,
+  "widthMeters": [0.3, 0.7],
+  "opacity": 0.9,
+  "tone": 0.35,
+  "seed": 9403,
+  "objects": {"spacingMeters": 0.7, "mix": {"wf_gravel": 0.4, "wf_rubber": 0.4, "wf_litter": 0.2}}
+}

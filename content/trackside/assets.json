@@ -237,6 +237,38 @@
         1,
         2
       ]
+    },
+    {
+      "id": "wf_gravel",
+      "file": "wf_gravel/wf_gravel.glb",
+      "lodMeters": [
+        25,
+        60
+      ]
+    },
+    {
+      "id": "wf_rubber",
+      "file": "wf_rubber/wf_rubber.glb",
+      "lodMeters": [
+        25,
+        60
+      ]
+    },
+    {
+      "id": "wf_litter",
+      "file": "wf_litter/wf_litter.glb",
+      "lodMeters": [
+        25,
+        60
+      ]
+    },
+    {
+      "id": "wf_tuft",
+      "file": "wf_tuft/wf_tuft.glb",
+      "lodMeters": [
+        25,
+        60
+      ]
     }
   ]
 }

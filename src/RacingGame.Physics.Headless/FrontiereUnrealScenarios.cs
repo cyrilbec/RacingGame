@@ -25,7 +25,7 @@ internal static class FrontiereUnrealScenarios
     internal static readonly string[] ForbiddenFiles =
         ["vegetation.json", "species.json", "materials.json", "materials_look.json", "road_materials.json", "ribbons.json", "trackside.json",
          "vehicle.json", "stage.json", "assets.json", "model.tscn", "route.json", "obstacles.json", "kerbs.json", "dressing.json", "horizon.json",
-         "slabs.json", "surfaces.json", "attribution.json"];
+         "wallfoot.json", "slabs.json", "surfaces.json", "attribution.json"];
 
     /// <summary>Fichiers C++ qui ouvrent un fichier ou lisent du JSON, avec la raison (tâches d'outil, manifestes écrits par l'import d'Unreal, texte publié par l'hôte).</summary>
     private static readonly Dictionary<string, string> JsonReaders = new()
