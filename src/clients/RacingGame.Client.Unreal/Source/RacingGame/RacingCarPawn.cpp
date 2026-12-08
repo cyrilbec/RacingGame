@@ -4,6 +4,9 @@
 #include "RacingCarModel.h"
 #include "RacingDashboard.h"
 #include "RacingHostSubsystem.h"
+#include "RacingEnvironment.h"
+#include "RacingLookOptics.h"
+#include "RacingRenderSettings.h"
 #include "RacingHostSettings.h"
 #include "RacingKeyboard.h"
 #include "RacingMirrors.h"
@@ -20,6 +23,7 @@
 #include "RacingReplayCameras.h"
 #include "RacingReplayRenderer.h"
 #include "Camera/PlayerCameraManager.h"
+#include "Kismet/GameplayStatics.h"
 #include "GameFramework/PlayerController.h"
 #include "InputCoreTypes.h"
 #include "Misc/FileHelper.h"
@@ -367,6 +371,8 @@ bool ARacingCarPawn::BuildCar(const rg_session_info& Session)
 				AttachSteeringWheel(*Found->second.Component, *Pivot, ToModel(Pivot->O));
 			else UE_LOG(LogRacingHost, Warning, TEXT("RG_CAR volant : groupe '%s' ou pivot '%s' introuvable"), *Tscn.SteeringWheelGroup, *PivotName);
 		}
+		if (const FVector* Exhaust = Tscn.Position(TEXT("Exhaust")))
+			ExhaustHaze = URacingExhaustHaze::Create(this, Model, ToModel(*Exhaust + FVector(0.0, 0.0, 0.1)), URacingExhaustHaze::EffectiveSetting());
 		Wipers.Create(VisualInfo, Tscn, Model, [&Nodes](const FString& Name) -> USceneComponent*
 		{
 			const auto Found = Nodes.find(Key(Name));
@@ -835,6 +841,16 @@ void ARacingCarPawn::Present(const rg_frame_view& View, float Dt)
 	const FQuat BodyRotation = ToFQuat(View.body.rotation);
 	SetActorLocationAndRotation(ToFVector(View.body.position), BodyRotation, false, nullptr, ETeleportType::TeleportPhysics);
 
+	// Profondeur de champ (plan 85) : ralenti = rejeu actif ; mise au point = distance caméra -> voiture suivie (positions du contrat).
+	if (!bDofEnvironmentSearched)
+	{
+		bDofEnvironmentSearched = true;
+		DofEnvironment = Cast<ARacingEnvironment>(UGameplayStatics::GetActorOfClass(this, ARacingEnvironment::StaticClass()));
+	}
+	if (ARacingEnvironment* DofEnv = DofEnvironment.Get())
+		RacingRender::UpdateDepthOfField(DofEnv, RacingRender::Setting(RG_HOST_RENDER_SETTING_DEPTH_OF_FIELD), View.replay.active != 0,
+			ShowsInterior(View.camera), float(FVector::Dist(ToFVector(View.camera.pose.position), ToFVector(View.body.position))));
+
 	// Affaissement statique : moyenne des compressions à la première image (la voiture est posée au départ).
 	if (!bSagKnown)
 	{
@@ -901,6 +917,12 @@ void ARacingCarPawn::Present(const rg_frame_view& View, float Dt)
 	Tires.Present(View.tyres, SteeringNodes);
 	Keychain.Present(View.keychain);
 	Wipers.Present(View.wipers);
+	if (ExhaustHaze)
+	{
+		const APlayerCameraManager* CameraManager = GetWorld() ? UGameplayStatics::GetPlayerCameraManager(this, 0) : nullptr;
+		ExhaustHaze->Present(View.inputs.throttle01, View.dynamics.engine_rpm, View.dynamics.speed_mps,
+			CameraManager ? CameraManager->GetCameraLocation() : Camera->GetComponentLocation());
+	}
 	SoftParts.Present(View, Model->GetComponentTransform());
 	PushHeadMotion(View.driver);
 	if (Damage) Damage->Present(View.damage);

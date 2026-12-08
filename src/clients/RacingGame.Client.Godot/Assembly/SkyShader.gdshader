@@ -6,6 +6,7 @@ render_mode use_quarter_res_pass;
 
 global uniform sampler2D rg_cloud_coverage : filter_linear, repeat_enable;
 global uniform vec4 rg_cloud_params;   // décalage X (m), décalage Z (m), couverture 0..1, altitude de base (m)
+global uniform vec3 rg_sun_direction;  // mode date et heure : direction du soleil (Godot) ; zéro en mode Actuel
 global uniform vec4 rg_cloud_params_b; // épaisseur (m), densité (sigma), sun_dir.y, réservé
 
 // Pas par préréglage (RenderQualitySettings) : 0 = pas de nuages (Moyen).
@@ -179,7 +180,7 @@ vec4 cloud_march(vec3 origin, vec3 dir, vec3 sun_dir, vec3 sun_radiance, vec3 am
 }
 
 void sky() {
-	vec3 sun_dir = normalize(LIGHT0_DIRECTION);
+	vec3 sun_dir = dot(rg_sun_direction, rg_sun_direction) > 0.5 ? normalize(rg_sun_direction) : normalize(LIGHT0_DIRECTION);
 	vec3 sun_radiance = LIGHT0_COLOR * LIGHT_ENERGY;
 
 	if (AT_QUARTER_RES_PASS) {

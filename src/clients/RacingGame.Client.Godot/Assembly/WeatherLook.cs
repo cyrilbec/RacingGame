@@ -19,7 +19,9 @@ internal sealed partial class WeatherLook : Node
     private readonly DirectionalLight3D _sun;
     // Dry base read on the engine's own components at construction; the host publishes only factors (contrat-meteo-telemetrie.md).
     private readonly float _drySun, _dryAmbientEnergy, _dryBackground, _drySkyAffect, _dryFogDensity, _drySaturation;
-    private readonly Color _dryAmbientColor, _dryFogColor;
+    private readonly Color _dryAmbientColor, _dryFogColor, _drySunColor;
+    private readonly float _dryFogLightEnergy;
+    private int _skyRevision;
     private readonly bool _dryAdjustment;
     private bool _applied;
     private WeatherLookView _last;
@@ -34,6 +36,8 @@ internal sealed partial class WeatherLook : Node
         Name = "WeatherLook";
         _environment = environment; _sun = sun;
         _drySun = sun.LightEnergy;
+        _drySunColor = sun.LightColor;
+        _dryFogLightEnergy = environment.FogLightEnergy;
         _dryAmbientEnergy = environment.AmbientLightEnergy;
         _dryBackground = environment.BackgroundEnergyMultiplier;
         _drySkyAffect = environment.FogSkyAffect;
@@ -48,6 +52,12 @@ internal sealed partial class WeatherLook : Node
 
     internal DirectionalLight3D Sun => _sun;
 
+    /// <summary>Attributs de caméra actifs (exposition, profondeur de champ), posés par le constructeur du monde ; la plage d'exposition est décalée par <see cref="SkyDriver"/>.</summary>
+    internal CameraAttributesPractical? Attributes { get; set; }
+
+    /// <summary>Réapplique la dernière météo avec les facteurs de ciel courants.</summary>
+    internal void Reapply() { if (_applied) Apply(_last); }
+
     /// <summary>Puts back the dry look captured at construction, ground dry (verification: a state without water publishes none).</summary>
     internal void Restore() => Apply(new WeatherLookView
     {
@@ -58,7 +68,11 @@ internal sealed partial class WeatherLook : Node
     internal void Apply(in WeatherLookView look)
     {
         _last = look; _applied = true;
-        _sun.LightEnergy = _drySun * look.SunFactor;
+        _skyRevision = SkyDriver.Revision;
+        // Facteurs du ciel à l'heure choisie (1 et blanc en mode Actuel) : multipliés à ceux de la météo.
+        _sun.LightEnergy = _drySun * look.SunFactor * SkyDriver.SunEnergyScale;
+        _sun.LightColor = new Color(_drySunColor.R * SkyDriver.SunTint.R, _drySunColor.G * SkyDriver.SunTint.G, _drySunColor.B * SkyDriver.SunTint.B);
+        _environment.FogLightEnergy = _dryFogLightEnergy * SkyDriver.SkyIlluminanceScale;
         _environment.AmbientLightColor = _dryAmbientColor.Lerp(CloudAmbientColor, look.AmbientColorWeight);
         _environment.AmbientLightEnergy = _dryAmbientEnergy * look.AmbientEnergyFactor;
         _environment.BackgroundEnergyMultiplier = _dryBackground * look.BackgroundFactor;
@@ -85,7 +99,7 @@ internal sealed partial class WeatherLook : Node
     /// <summary>Applies the look of the frame; no effect while it has not changed.</summary>
     internal void Present(in WeatherLookView next)
     {
-        if (_applied && Mathf.IsEqualApprox(next.SunFactor, _last.SunFactor) && Mathf.IsEqualApprox(next.FogDensity, _last.FogDensity)
+        if (_applied && _skyRevision == SkyDriver.Revision && Mathf.IsEqualApprox(next.SunFactor, _last.SunFactor) && Mathf.IsEqualApprox(next.FogDensity, _last.FogDensity)
             && Mathf.IsEqualApprox(next.OffRoadWetness, _last.OffRoadWetness)
             && Mathf.IsEqualApprox(next.AdjustmentSaturation, _last.AdjustmentSaturation)) return;
         Apply(in next);

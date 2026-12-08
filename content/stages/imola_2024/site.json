@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "latitudeDeg": 44.34126,
+  "longitudeDeg": 11.71286,
+  "altitudeM": 57,
+  "timeZone": "Europe/Rome",
+  "northBearingOfXDeg": 1.77,
+  "fitResidualM": 0.85,
+  "sources": [
+    "OpenStreetMap highway=raceway, cache tools/content/cache/osm/imola_2024.geojson (ODbL)",
+    "Open-Meteo Elevation API (Copernicus DEM GLO-90)"
+  ]
+}

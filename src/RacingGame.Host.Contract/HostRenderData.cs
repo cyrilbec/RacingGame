@@ -23,6 +23,12 @@ public enum HostRenderSetting
     GodotUpscaler = 10, GodotAntiAliasing = 11, UnrealAntiAliasing = 12, UnrealDlss = 13, UnrealFrameGeneration = 14,
     UnrealHardwareRayTracing = 15, UnrealVirtualShadowMaps = 16, UnrealTextureQuality = 17, UnrealPostProcessQuality = 18,
     SprayRange = 19, EmitterCapacity = 20, ParticleCollision = 21, ParticleLighting = 22, ParticleSoftFade = 23,
+    UnrealRayReconstruction = 24, UnrealReflectionLighting = 25, UnrealReflectionBounces = 26, UnrealTranslucentReflections = 27,
+    ColorLut = 28, LensEffects = 29, UnrealBloomMethod = 30, DepthOfField = 31, VolumetricFogQuality = 32, LightShafts = 33,
+    ExhaustHaze = 34, UnrealVolumetricParticles = 35,
+    UnrealScannedSurfaces = 36,
+    // 37 UnrealNaniteDisplacement et 38 UnrealDisplacementDetail : réservés, sonde S5 négative (plan 86).
+    UnrealTracksideScatter = 39, UnrealLeafTransmission = 40, GrassVariation = 41,
 }
 
 /// <summary>Valeurs communes des réglages graphiques fins.</summary>

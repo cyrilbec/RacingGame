@@ -26,6 +26,7 @@ Les noms ci-dessous sont ceux des packages fournis. Le manifeste référence par
 | `materials_look.json` | Écrit à la main, `"version": 2` : familles de matériaux par regex et aspect dans le vocabulaire générique. Voir [materials_look.json](#materials_lookjson-version-2). |
 | `materials.json`, `materials/` | Paramètres et textures des sols multicouches d’un circuit Assetto Corsa. Voir [Shaders Assetto Corsa](#shaders-assetto-corsa-sols-multicouches). |
 | `vegetation.json` | Arbres 3D qui remplacent des cartes d’arbres. Voir [Arbres 3D](#arbres-3d). |
+| `site.json` | Lieu réel (latitude, longitude, altitude, fuseau) et orientation du tracé (`northBearingOfXDeg`), pour l’heure et le ciel. Écrit par `tools/content/site_orientation.py --stage <id> --write` et contrôlé par `tools/content/check_site.py`. Sans lui, le rendu reste « Actuel ». |
 | `slabs.json` | Relevé des joints de dalles béton (facultatif, Sebring : 625 joints sur 4 matériaux). Lu par la physique (`SlabJointField`, `RacingGame.Physics`) ; écrit par `build_slabs.py`. |
 | `ribbons.json` | Rubans de surface posés sur la route (joints, réparations `patch`, taches `stain`, traces `skid`) : écrits par `build_slabs.py` puis `build_patches.py`, lus par le client. Sans fichier, aucune marque. |
 | `dressing.json` | Habillage de bord et de paddock (camping, panneaux, postes, écrans, public) à partir de `dressing/<id>.json`, écrit par `place_dressing.py` ; chargé par `TracksideField`. |

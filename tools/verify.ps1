@@ -388,6 +388,7 @@ try {
         $jobs.Add((New-GodotJob 'rain-render-test' 'verify_rain_render.gd' @('--rain-render') -Rendered))
         Add-GodotVehicleJobs $jobs 'dashboard-leds-test' 'verify_dashboard_leds.gd' @('--dashboard-leds')
         Add-GodotVehicleJobs $jobs 'dashboard-display-test' 'verify_dashboard_display.gd' @('--dashboard-display')
+        $jobs.Add((New-GodotJob 'render-look-test' 'verify_render_look.gd' @('--render-look')))
         $jobs.Add((New-GodotJob 'imola-stage-test' 'verify_imola_stage.gd' @('--imola', '--porsche')))
         Add-GodotVehicleJobs $jobs 'center-mirror-test' 'verify_center_mirror.gd' @('--center-mirror') @('mirror')
 

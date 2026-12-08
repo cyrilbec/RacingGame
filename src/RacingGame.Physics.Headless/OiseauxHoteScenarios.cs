@@ -166,12 +166,42 @@ internal static class OiseauxHoteScenarios
         reference = MemoryMarshal.AsBytes(new Span<FrameView>(ref normal)).ToArray();
         bare = MemoryMarshal.AsBytes(new Span<FrameView>(ref none)).ToArray();
         Require(reference.AsSpan().SequenceEqual(bare), "None : la vue diffère de celle avec oiseaux hors BirdCount");
+    }
 
-        // Circuit sans wildlife.json : même désactivation, quelle que soit la densité.
-        using HostRun imola = new("imola_2024", HostBirdDensity.Normal);
-        Require(!imola.Host.HasWildlifeTraffic && imola.Host.Birds is null, "circuit sans fichier : ni file ni publieur");
-        Require(imola.Host.Info.StageScene!.Birds.Species.Count == 0 && imola.Host.Buffers.Birds.Length == 0, "circuit sans fichier : liste et tampon vides");
-        for (int i = 0; i < 30; i++) { imola.Frame(); Require(imola.View.BirdCount == 0, "circuit sans fichier : BirdCount non nul"); }
+    /// <summary>Les cinq circuits : chargement, espèces de la recette, modèles présents, publication en jeu.</summary>
+    public static void Circuits()
+    {
+        // Recette de chaque circuit (contrat-donnees.md ; Long Beach : perchoirs de grackles sur les palmiers, prompt 15).
+        (string Stage, string[] Species)[] expected =
+        [
+            ("sebring", ["white_ibis", "cattle_egret", "grackle", "turkey_vulture"]),
+            ("long_beach", ["grackle"]),
+            ("road_atlanta", ["american_crow", "starling", "red_tailed_hawk", "turkey_vulture"]),
+            ("daytona", ["western_gull", "white_ibis", "grackle", "turkey_vulture"]),
+            ("imola_2024", ["hooded_crow", "rock_pigeon", "starling", "common_buzzard"]),
+        ];
+        string content = Path.Combine(Path.GetDirectoryName(GameHostScenarios.FindClientRoot())!, "content");
+        foreach ((string stage, string[] species) in expected)
+        {
+            using HostRun run = new(stage, HostBirdDensity.Normal);
+            Require(run.Host.HasWildlifeTraffic && run.Host.Birds is not null, $"{stage} : file et publieur attendus");
+            IReadOnlyList<BirdSpeciesInfo> described = run.Host.Info.StageScene!.Birds.Species;
+            Require(described.Select(x => x.Id).Order().SequenceEqual(species.Order()), $"{stage} : espèces {string.Join(",", described.Select(x => x.Id))} (attendu {string.Join(",", species)})");
+            foreach (BirdSpeciesInfo info in described)
+            {
+                Require(File.Exists(Path.Combine(content, info.Model)), $"{stage} : modèle absent {info.Model}");
+                Require(File.Exists(Path.Combine(content, Path.GetDirectoryName(info.Model)!, "rig.json")), $"{stage} : rig.json absent pour {info.Id}");
+            }
+            uint seen = 0;
+            for (int i = 0; i < 300; i++)
+            {
+                run.Frame();
+                seen = Math.Max(seen, run.View.BirdCount);
+                Require(run.View.BirdCount == (uint)run.Host.Buffers.Birds.Length, $"{stage} : BirdCount différent du tampon publié");
+            }
+            Require(seen > 0, $"{stage} : aucun oiseau publié en 300 images");
+            Console.WriteLine($"    {stage} : {described.Count} espèces, jusqu'à {seen} oiseaux publiés");
+        }
     }
 
     /// <summary>Même circuit de voiture, trois cadences d'image : mêmes envols aux mêmes instants simulés.</summary>

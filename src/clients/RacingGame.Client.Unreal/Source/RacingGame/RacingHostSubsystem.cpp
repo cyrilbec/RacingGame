@@ -628,6 +628,11 @@ void URacingHostSubsystem::ApplyDisplaySettings()
 	if (Api.RenderSetting)
 		for (int32 Setting = 0; Setting <= RG_HOST_RENDER_SETTING_PARTICLE_SOFT_FADE; ++Setting)
 			RacingRender::SetSetting(Setting, Api.RenderSetting(Host, Setting));
+	// Rangs du plan 86, non contigus avec les précédents (contrat-reglages.md).
+	if (Api.RenderSetting)
+		for (const int32 Setting : { (int32)RG_HOST_RENDER_SETTING_UNREAL_SCANNED_SURFACES, (int32)RG_HOST_RENDER_SETTING_UNREAL_TRACKSIDE_SCATTER,
+			(int32)RG_HOST_RENDER_SETTING_UNREAL_LEAF_TRANSMISSION, (int32)RG_HOST_RENDER_SETTING_GRASS_VARIATION })
+			RacingRender::SetSetting(Setting, Api.RenderSetting(Host, Setting));
 	RacingRender::ApplyQuality(Quality, nullptr);
 	UE_LOG(LogRacingHost, Log, TEXT("Affichage : mode %d, qualite %d, effets 0x%x"), Mode, Quality, RacingRender::EffectMask());
 }

@@ -13,6 +13,7 @@
 #include "Engine/GameInstance.h"
 #include "EngineUtils.h"
 #include "RacingRender.h"
+#include "RacingSky.h"
 #include "RacingRenderQuality.h"
 #include "RacingRenderSettings.h"
 #include "RacingCloudField.h"
@@ -209,6 +210,7 @@ void ARacingEnvironment::BeginPlay()
 	DryBackground = Atmosphere->SkyLuminanceFactor;
 	DryFogColor = Fog->FogInscatteringLuminance;
 	DryFogSkyAffect = Fog->SkyAtmosphereAmbientContributionColorScale.R;
+	DryDirectionalInscattering = Fog->DirectionalInscatteringColor;
 	RacingRender::ApplyQuality(RacingRender::CurrentQuality(), this);
 	UE_LOG(LogRacingRender, Log, TEXT("RG_ENV pret %s"), *Describe());
 }
@@ -218,6 +220,7 @@ void ARacingEnvironment::Tick(float DeltaSeconds)
 	Super::Tick(DeltaSeconds);
 	rg_weather_view W = {};
 	rg_weather_fx_view Fx = {};
+	rg_sky_view SkyView = {};
 	Fx.cloud_cover01 = 0.3f;
 	if (UWorld* World = GetWorld())
 	{
@@ -225,7 +228,7 @@ void ARacingEnvironment::Tick(float DeltaSeconds)
 		{
 			if (URacingHostSubsystem* Host = GI->GetSubsystem<URacingHostSubsystem>())
 			{
-				if (const rg_frame_view* View = Host->GetLastView()) { W = View->weather; Fx = View->weather_fx; }
+				if (const rg_frame_view* View = Host->GetLastView()) { W = View->weather; Fx = View->weather_fx; SkyView = View->sky; }
 			}
 		}
 	}
@@ -255,11 +258,35 @@ void ARacingEnvironment::Tick(float DeltaSeconds)
 	// Météo en facteurs (view.weather.look) : soleil, ambiance, fond de ciel, couleur du brouillard et part du ciel dans le brouillard.
 	const FLinearColor CloudAmbient(RG_CLOUD_AMBIENT_COLOR_R, RG_CLOUD_AMBIENT_COLOR_G, RG_CLOUD_AMBIENT_COLOR_B, 1.f);
 	const FLinearColor CloudFog(RG_CLOUD_FOG_COLOR_R, RG_CLOUD_FOG_COLOR_G, RG_CLOUD_FOG_COLOR_B, 1.f);
-	Sun->SetIntensity(DrySunIntensity * Weather.SunFactor);
+	// Heure choisie (view.sky) : mode 0 = état inactif, aucun chemin pris. Les facteurs se multiplient à ceux de la météo.
+	const FRacingSkyState Sky = RacingSky::Evaluate(SkyView);
+	if (Sky.bActive)
+	{
+		Sun->SetWorldRotation(Sky.SunRotation);
+		if (!bSkyWasActive || RacingSky::NeedsRecapture(LastSunDirection, Sky.ToSun)) SkyLight->RecaptureSky();
+		LastSunDirection = Sky.ToSun;
+	}
+	else if (bSkyWasActive)
+	{
+		Sun->SetWorldRotation(FRotator(-48.f, 214.2f, 0.f));
+		SkyLight->RecaptureSky();
+	}
+	Sun->SetIntensity(DrySunIntensity * Weather.SunFactor * Sky.SunScale);
 	SkyLight->SetIntensity(DrySkyIntensity * Weather.AmbientEnergyFactor);
 	SkyLight->SetLightColor(FMath::Lerp(DrySkyColor, CloudAmbient, Weather.AmbientColorWeight));
 	Atmosphere->SetSkyLuminanceFactor(DryBackground * Weather.BackgroundFactor);
-	Fog->SetFogInscatteringColor(FMath::Lerp(DryFogColor, CloudFog, Weather.CloudWeight));
+	Fog->SetFogInscatteringColor(FMath::Lerp(DryFogColor, CloudFog, Weather.CloudWeight) * Sky.SkyIlluminance);
+	if (Sky.bActive || bSkyWasActive)
+	{
+		Fog->SetDirectionalInscatteringColor(DryDirectionalInscattering * Sky.DirectionalTint * Sky.SunScale);
+		float MinEv = 0.f, MaxEv = 0.f;
+		if (Sky.bActive && RacingRender::EffectActive(RG_HOST_RENDER_EFFECT_AUTO_EXPOSURE)) RacingSky::ExposureRange(Sky.ExposureOffsetEv, MinEv, MaxEv);
+		else if (Sky.bActive) MinEv = MaxEv = 12.75f + Sky.ExposureOffsetEv;
+		else { MinEv = RacingRender::EffectActive(RG_HOST_RENDER_EFFECT_AUTO_EXPOSURE) ? 10.f : 12.75f; MaxEv = RacingRender::EffectActive(RG_HOST_RENDER_EFFECT_AUTO_EXPOSURE) ? 15.5f : 12.75f; }
+		Post->Settings.AutoExposureMinBrightness = MinEv;
+		Post->Settings.AutoExposureMaxBrightness = MaxEv;
+	}
+	bSkyWasActive = Sky.bActive;
 	const float SkyAffect = FMath::Lerp(DryFogSkyAffect, static_cast<float>(RG_CLOUD_SKY_AFFECT), Weather.CloudWeight);
 	if (!FMath::IsNearlyEqual(Fog->SkyAtmosphereAmbientContributionColorScale.R, SkyAffect, 1e-4f))
 	{

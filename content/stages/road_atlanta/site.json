@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "latitudeDeg": 34.14413,
+  "longitudeDeg": -83.81584,
+  "altitudeM": 305,
+  "timeZone": "America/New_York",
+  "northBearingOfXDeg": 91.2,
+  "fitResidualM": 4.83,
+  "sources": [
+    "OpenStreetMap highway=raceway, cache tools/content/cache/osm/road_atlanta.geojson (ODbL)",
+    "Open-Meteo Elevation API (Copernicus DEM GLO-90)"
+  ]
+}

@@ -121,6 +121,14 @@ internal static class FrontiereReglagesScenarios
         }
         Require(settings.HasWeatherFile, "météo : fichier écrit");
 
+        // Heure : défaut (Actuel, 21 juin 2026, 14 h 00), aller-retour de persistance et bornes.
+        Require(settings.Time == HostSettings.DefaultTime && settings.Time == new TimeSettings(HostTimeMode.Current, new DateOnly(2026, 6, 21).DayNumber, 840), "heure : défaut");
+        TimeSettings chosen = new(HostTimeMode.Date, new DateOnly(2031, 3, 30).DayNumber, 125);
+        Require(settings.SetTime(chosen), "heure : écriture");
+        Require(settings.Time == chosen with { LocalMinutes = 125 } && HostSettings.Open(directory).Time == settings.Time, "heure : aller-retour");
+        Require(settings.SetTime(new TimeSettings(HostTimeMode.Date, int.MaxValue, 5000)), "heure : écriture hors bornes");
+        Require(settings.Time == new TimeSettings(HostTimeMode.Date, new DateOnly(2099, 12, 31).DayNumber, 1435) && HostSettings.Open(directory).Time == settings.Time, "heure : bornes");
+
         // Gomme : par spéciale, bornée à 0-1.
         Require(settings.RubberLevel("stage-a") == 0f && settings.Rubber.Levels.Count == 0, "gomme : défaut");
         Require(settings.SetRubberLevel("stage-a", .5f) && settings.SetRubberLevel("stage-b", 3f) && settings.SetRubberLevel("stage-c", -1f), "gomme : écriture");

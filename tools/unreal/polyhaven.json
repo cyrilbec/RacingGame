@@ -1,0 +1,209 @@
+{
+    "version":  1,
+    "assets":  [
+                   {
+                       "role":  "asphalt",
+                       "id":  "aerial_asphalt_01",
+                       "type":  "texture",
+                       "resolution":  "2k",
+                       "files":  {
+                                     "Rough.png":  {
+                                                       "url":  "https://dl.polyhaven.org/file/ph-assets/Textures/png/2k/aerial_asphalt_01/aerial_asphalt_01_rough_2k.png",
+                                                       "sha256":  "81cbb2320f0357c55c30b5f6a6ff66d374573f056c4b6006c1c9746966112945"
+                                                   },
+                                     "Displacement.png":  {
+                                                              "url":  "https://dl.polyhaven.org/file/ph-assets/Textures/png/2k/aerial_asphalt_01/aerial_asphalt_01_disp_2k.png",
+                                                              "sha256":  "293af1d8450590145267fd85a575730a297f96277066d3b246529ed0ebb4e7e3"
+                                                          },
+                                     "Diffuse.png":  {
+                                                         "url":  "https://dl.polyhaven.org/file/ph-assets/Textures/png/2k/aerial_asphalt_01/aerial_asphalt_01_diff_2k.png",
+                                                         "sha256":  "e8a102f80d799faf60173e205ccd26fa5fa8a70ef72d1697b21425bf0705b653"
+                                                     },
+                                     "nor_dx.png":  {
+                                                        "url":  "https://dl.polyhaven.org/file/ph-assets/Textures/png/2k/aerial_asphalt_01/aerial_asphalt_01_nor_dx_2k.png",
+                                                        "sha256":  "0c1c18bb4703d8672da81d18ce3b169803368c36be8a1605ad087b6c75d8db5c"
+                                                    }
+                                 }
+                   },
+                   {
+                       "role":  "kerb_paint",
+                       "id":  "asphalt_01",
+                       "type":  "texture",
+                       "resolution":  "2k",
+                       "files":  {
+                                     "Rough.png":  {
+                                                       "url":  "https://dl.polyhaven.org/file/ph-assets/Textures/png/2k/asphalt_01/asphalt_01_rough_2k.png",
+                                                       "sha256":  "f4646fca654483db7ba932fed4bbbae19e8a82deb62f1188a9b52971d6af1678"
+                                                   },
+                                     "Displacement.png":  {
+                                                              "url":  "https://dl.polyhaven.org/file/ph-assets/Textures/png/2k/asphalt_01/asphalt_01_disp_2k.png",
+                                                              "sha256":  "54e12532bba6a5b9d99e53716c7b6c895fb6f43270e0c10b92cac37ace36f5f4"
+                                                          },
+                                     "Diffuse.png":  {
+                                                         "url":  "https://dl.polyhaven.org/file/ph-assets/Textures/png/2k/asphalt_01/asphalt_01_diff_2k.png",
+                                                         "sha256":  "4e0f6b55cb49a25ba934e36376d3f8250b0ba0005f510148e98e61928c2118ae"
+                                                     },
+                                     "nor_dx.png":  {
+                                                        "url":  "https://dl.polyhaven.org/file/ph-assets/Textures/png/2k/asphalt_01/asphalt_01_nor_dx_2k.png",
+                                                        "sha256":  "ace3dae1e70ed09c60d63227e6d6acb9247dae981d8c8fe5926eb5ce3d59be95"
+                                                    }
+                                 }
+                   },
+                   {
+                       "role":  "grass_ground",
+                       "id":  "coast_sand_rocks_02",
+                       "type":  "texture",
+                       "resolution":  "2k",
+                       "files":  {
+                                     "Rough.png":  {
+                                                       "url":  "https://dl.polyhaven.org/file/ph-assets/Textures/png/2k/coast_sand_rocks_02/coast_sand_rocks_02_rough_2k.png",
+                                                       "sha256":  "d515041623be52a1d69035d83f1bacc5ec6e8c3ab0730c50f71083eae3ae56aa"
+                                                   },
+                                     "Displacement.png":  {
+                                                              "url":  "https://dl.polyhaven.org/file/ph-assets/Textures/png/2k/coast_sand_rocks_02/coast_sand_rocks_02_disp_2k.png",
+                                                              "sha256":  "acc027f53d9738e8e9f1699aa9b9ca63946330b373736e6cbc0d0c16f815e843"
+                                                          },
+                                     "Diffuse.png":  {
+                                                         "url":  "https://dl.polyhaven.org/file/ph-assets/Textures/png/2k/coast_sand_rocks_02/coast_sand_rocks_02_diff_2k.png",
+                                                         "sha256":  "bef26fbbafea13b46c60b6bcf5ef1c646291112fecc0fbf541ac31ad01a0f0d5"
+                                                     },
+                                     "nor_dx.png":  {
+                                                        "url":  "https://dl.polyhaven.org/file/ph-assets/Textures/png/2k/coast_sand_rocks_02/coast_sand_rocks_02_nor_dx_2k.png",
+                                                        "sha256":  "590cc042b7fb5e1207d2435b776cc9f6fecbdc5d479a521799a32ba61239550a"
+                                                    }
+                                 }
+                   },
+                   {
+                       "role":  "dirt",
+                       "id":  "forest_ground_04",
+                       "type":  "texture",
+                       "resolution":  "2k",
+                       "files":  {
+                                     "Rough.png":  {
+                                                       "url":  "https://dl.polyhaven.org/file/ph-assets/Textures/png/2k/forest_ground_04/forest_ground_04_rough_2k.png",
+                                                       "sha256":  "1ea792fe7232bffbb002f863bf1048af15125730dba1d1a8564b10733abf9f71"
+                                                   },
+                                     "Displacement.png":  {
+                                                              "url":  "https://dl.polyhaven.org/file/ph-assets/Textures/png/2k/forest_ground_04/forest_ground_04_disp_2k.png",
+                                                              "sha256":  "013c03f6f0cb1b6c7fbcf1ce950bc09e93285dad0c1d953714a36b8dc1c93c3b"
+                                                          },
+                                     "Diffuse.png":  {
+                                                         "url":  "https://dl.polyhaven.org/file/ph-assets/Textures/png/2k/forest_ground_04/forest_ground_04_diff_2k.png",
+                                                         "sha256":  "e8c273851a153e751a3664891ba5cbb28713f0cf98aca442291ab7b27b79900e"
+                                                     },
+                                     "nor_dx.png":  {
+                                                        "url":  "https://dl.polyhaven.org/file/ph-assets/Textures/png/2k/forest_ground_04/forest_ground_04_nor_dx_2k.png",
+                                                        "sha256":  "206e39772680dca34f40688b7db5704e34623f57b6a86ab7e3aa1722289e242d"
+                                                    }
+                                 }
+                   },
+                   {
+                       "role":  "gravel",
+                       "id":  "rocks_ground_02",
+                       "type":  "texture",
+                       "resolution":  "2k",
+                       "files":  {
+                                     "Rough.png":  {
+                                                       "url":  "https://dl.polyhaven.org/file/ph-assets/Textures/png/2k/rocks_ground_02/rocks_ground_02_rough_2k.png",
+                                                       "sha256":  "a94afa44b5b998f507debffeb8ba55ac71536829e36cfd0cc40fdb1fcc5bcffa"
+                                                   },
+                                     "Displacement.png":  {
+                                                              "url":  "https://dl.polyhaven.org/file/ph-assets/Textures/png/2k/rocks_ground_02/rocks_ground_02_height_2k.png",
+                                                              "sha256":  "063421a8a8bea1d6c2fe5e19f6ad0742b1be764c8202abbb104d55ea73d08fc7"
+                                                          },
+                                     "Diffuse.png":  {
+                                                         "url":  "https://dl.polyhaven.org/file/ph-assets/Textures/png/2k/rocks_ground_02/rocks_ground_02_col_2k.png",
+                                                         "sha256":  "e62a007d68b8dad9b852be44e93be34f7c37b737fc2ddb9cde0d33a20bed983d"
+                                                     },
+                                     "nor_dx.png":  {
+                                                        "url":  "https://dl.polyhaven.org/file/ph-assets/Textures/png/2k/rocks_ground_02/rocks_ground_02_nor_dx_2k.png",
+                                                        "sha256":  "b16bab515e68f13669324444e97662c572be4d10f3aebcb929317be6ed80af50"
+                                                    }
+                                 }
+                   },
+                   {
+                       "role":  "rocks",
+                       "id":  "rock_moss_set_02",
+                       "type":  "model",
+                       "resolution":  "1k",
+                       "files":  {
+                                     "rock_moss_set_02_1k.gltf":  {
+                                                                      "url":  "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/rock_moss_set_02/rock_moss_set_02_1k.gltf",
+                                                                      "sha256":  "c3b992a7622e94f7d8da97a47277a2a5177a513af0312a127ec908d4056c97db"
+                                                                  },
+                                     "textures/rock_moss_set_02_nor_gl_1k.jpg":  {
+                                                                                     "url":  "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/rock_moss_set_02/rock_moss_set_02_nor_gl_1k.jpg",
+                                                                                     "sha256":  "dd2503789089fb72ef469efd14364d393e769c0de8781a251475cac7e0b6f51d"
+                                                                                 },
+                                     "textures/rock_moss_set_02_diff_1k.jpg":  {
+                                                                                   "url":  "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/rock_moss_set_02/rock_moss_set_02_diff_1k.jpg",
+                                                                                   "sha256":  "91dd2cc77d5198b067d77e5bdb3fa8ee7b8950aeff5aec2c1ccaddb76dcca481"
+                                                                               },
+                                     "textures/rock_moss_set_02_rough_1k.jpg":  {
+                                                                                    "url":  "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/rock_moss_set_02/rock_moss_set_02_rough_1k.jpg",
+                                                                                    "sha256":  "12252219a98a560940359973e83af831abdcfab0ead3f0a2a7b135a0143105f1"
+                                                                                },
+                                     "rock_moss_set_02.bin":  {
+                                                                  "url":  "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/rock_moss_set_02/rock_moss_set_02.bin",
+                                                                  "sha256":  "2df9d8eaaca4207529b0f613d4886d3962d0b9ffc0cdfd2bc4bf35dbcd391cb5"
+                                                              }
+                                 }
+                   },
+                   {
+                       "role":  "rocks",
+                       "id":  "rock_moss_set_01",
+                       "type":  "model",
+                       "resolution":  "1k",
+                       "files":  {
+                                     "rock_moss_set_01_1k.gltf":  {
+                                                                      "url":  "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/rock_moss_set_01/rock_moss_set_01_1k.gltf",
+                                                                      "sha256":  "c36675aca9c6b2be7785c2534cf413b03ec82a5a2a5407a2b1c0cdb0346c9727"
+                                                                  },
+                                     "textures/rock_moss_set_01_nor_gl_1k.jpg":  {
+                                                                                     "url":  "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/rock_moss_set_01/rock_moss_set_01_nor_gl_1k.jpg",
+                                                                                     "sha256":  "eb4aad3f207f1dc5b624d74ae240372171626a66912bd71adf7bd3e518181d6e"
+                                                                                 },
+                                     "rock_moss_set_01.bin":  {
+                                                                  "url":  "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/rock_moss_set_01/rock_moss_set_01.bin",
+                                                                  "sha256":  "de8360e6175879aaf02c171911069cf5f1852547f9ca7f10e440085dbcc3315e"
+                                                              },
+                                     "textures/rock_moss_set_01_rough_1k.jpg":  {
+                                                                                    "url":  "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/rock_moss_set_01/rock_moss_set_01_rough_1k.jpg",
+                                                                                    "sha256":  "4d6ec46623abd8e2cdb855f59c7ce31873ad61b36b60e4de579e9e776a497c6b"
+                                                                                },
+                                     "textures/rock_moss_set_01_diff_1k.jpg":  {
+                                                                                   "url":  "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/rock_moss_set_01/rock_moss_set_01_diff_1k.jpg",
+                                                                                   "sha256":  "40cea65d8aa4ee73a93b04af19963834d061eee9779c3fc2c1cba76eef812ccc"
+                                                                               }
+                                 }
+                   },
+                   {
+                       "role":  "rocks",
+                       "id":  "boulder_01",
+                       "type":  "model",
+                       "resolution":  "1k",
+                       "files":  {
+                                     "boulder_01_1k.gltf":  {
+                                                                "url":  "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/boulder_01/boulder_01_1k.gltf",
+                                                                "sha256":  "51487934db898b4c24072780a451e34eca5c02e3ada24a62bbc600bbc4019e92"
+                                                            },
+                                     "textures/boulder_01_arm_1k.jpg":  {
+                                                                            "url":  "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/boulder_01/boulder_01_arm_1k.jpg",
+                                                                            "sha256":  "c57187c5746b6be913fa53846cb44ff78743e7ca5000f131c9627b99563c2b87"
+                                                                        },
+                                     "textures/boulder_01_diff_1k.jpg":  {
+                                                                             "url":  "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/boulder_01/boulder_01_diff_1k.jpg",
+                                                                             "sha256":  "c38f0e918f6dc16b8d386ba3cdd89805c78320c119a1ceec85856f82b09a65b8"
+                                                                         },
+                                     "boulder_01.bin":  {
+                                                            "url":  "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/boulder_01/boulder_01.bin",
+                                                            "sha256":  "7f5b06503d62bd95bfe9c6b8a354a5cc8ff04a4d271a8cf87a3e3125db4232d7"
+                                                        },
+                                     "textures/boulder_01_nor_gl_1k.jpg":  {
+                                                                               "url":  "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/boulder_01/boulder_01_nor_gl_1k.jpg",
+                                                                               "sha256":  "0810cf6e89d89bb6eb065b4d2e2855288f5dcbd2c15c6e40ab90d462021b50aa"
+                                                                           }
+                                 }
+                   }
+               ]
+}

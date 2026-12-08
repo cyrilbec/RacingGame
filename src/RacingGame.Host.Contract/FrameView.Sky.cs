@@ -1,0 +1,22 @@
+using System.Numerics;
+using System.Runtime.InteropServices;
+
+namespace RacingGame.Host;
+
+/// <summary>Soleil et ciel de la vue commune (version 18) : mode 0 = rendu d'aujourd'hui, mode 1 = date et heure du circuit.</summary>
+[StructLayout(LayoutKind.Sequential, Pack = 4)]
+public struct SkyView
+{
+    /// <summary>0 = Actuel (rendu d'aujourd'hui), 1 = date et heure.</summary>
+    public byte Mode;
+    /// <summary>Repère monde ISO, unitaire, de la scène vers le soleil ; mode 0 : zéro.</summary>
+    public Vector3 SunDirection;
+    /// <summary>0 à 1 ; mode 0 : 1.</summary>
+    public float SunDisc;
+    /// <summary>Transmittance relative à la référence 48° ; mode 0 : (1, 1, 1).</summary>
+    public Vector3 SunTransmittance;
+    /// <summary>Éclairement du ciel diffus relatif à la référence ; mode 0 : 1.</summary>
+    public float SkyIlluminanceRel;
+    /// <summary>Décalage d'exposition en EV, inférieur ou égal à 0 ; mode 0 : 0.</summary>
+    public float ExposureOffsetEv;
+}

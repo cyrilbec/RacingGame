@@ -9,7 +9,7 @@
 #  define RG_STATIC_ASSERT(cond, msg) _Static_assert(cond, msg)
 #endif
 
-#define RG_FRAME_VIEW_VERSION 17
+#define RG_FRAME_VIEW_VERSION 18
 #define RG_HOST_RENDER_SETTING_RESOLUTION_SCALE 0
 #define RG_HOST_RENDER_SETTING_SHADOW_QUALITY 1
 #define RG_HOST_RENDER_SETTING_GLOBAL_ILLUMINATION 2
@@ -34,6 +34,22 @@
 #define RG_HOST_RENDER_SETTING_PARTICLE_COLLISION 21
 #define RG_HOST_RENDER_SETTING_PARTICLE_LIGHTING 22
 #define RG_HOST_RENDER_SETTING_PARTICLE_SOFT_FADE 23
+#define RG_HOST_RENDER_SETTING_UNREAL_RAY_RECONSTRUCTION 24
+#define RG_HOST_RENDER_SETTING_UNREAL_REFLECTION_LIGHTING 25
+#define RG_HOST_RENDER_SETTING_UNREAL_REFLECTION_BOUNCES 26
+#define RG_HOST_RENDER_SETTING_UNREAL_TRANSLUCENT_REFLECTIONS 27
+#define RG_HOST_RENDER_SETTING_COLOR_LUT 28
+#define RG_HOST_RENDER_SETTING_LENS_EFFECTS 29
+#define RG_HOST_RENDER_SETTING_UNREAL_BLOOM_METHOD 30
+#define RG_HOST_RENDER_SETTING_DEPTH_OF_FIELD 31
+#define RG_HOST_RENDER_SETTING_VOLUMETRIC_FOG_QUALITY 32
+#define RG_HOST_RENDER_SETTING_LIGHT_SHAFTS 33
+#define RG_HOST_RENDER_SETTING_EXHAUST_HAZE 34
+#define RG_HOST_RENDER_SETTING_UNREAL_VOLUMETRIC_PARTICLES 35
+#define RG_HOST_RENDER_SETTING_UNREAL_SCANNED_SURFACES 36
+#define RG_HOST_RENDER_SETTING_UNREAL_TRACKSIDE_SCATTER 39
+#define RG_HOST_RENDER_SETTING_UNREAL_LEAF_TRANSMISSION 40
+#define RG_HOST_RENDER_SETTING_GRASS_VARIATION 41
 #define RG_HOST_RENDER_EFFECT_ALPHA_HASH 0
 #define RG_HOST_RENDER_EFFECT_AUTO_EXPOSURE 1
 #define RG_HOST_RENDER_EFFECT_VOLUMETRIC_CLOUDS 2
@@ -646,6 +662,15 @@ typedef struct rg_wake_view {
     rg_wake_cars cars;
 } rg_wake_view;
 
+typedef struct rg_sky_view {
+    uint8_t mode;
+    rg_vec3 sun_direction;
+    float sun_disc;
+    rg_vec3 sun_transmittance;
+    float sky_illuminance_rel;
+    float exposure_offset_ev;
+} rg_sky_view;
+
 typedef struct rg_frame_view {
     uint32_t version;
     uint32_t attempt_id;
@@ -692,6 +717,7 @@ typedef struct rg_frame_view {
     rg_wake_view wake;
     uint8_t telemetry_panel_visible;
     uint32_t bird_count;
+    rg_sky_view sky;
 } rg_frame_view;
 
 typedef struct rg_host_event {
@@ -1146,7 +1172,14 @@ RG_STATIC_ASSERT(offsetof(rg_wake_cars, items) == 0, "rg_wake_cars.items");
 RG_STATIC_ASSERT(sizeof(rg_wake_view) == 228, "rg_wake_view");
 RG_STATIC_ASSERT(offsetof(rg_wake_view, count) == 0, "rg_wake_view.count");
 RG_STATIC_ASSERT(offsetof(rg_wake_view, cars) == 4, "rg_wake_view.cars");
-RG_STATIC_ASSERT(sizeof(rg_frame_view) == 25392, "rg_frame_view");
+RG_STATIC_ASSERT(sizeof(rg_sky_view) == 40, "rg_sky_view");
+RG_STATIC_ASSERT(offsetof(rg_sky_view, mode) == 0, "rg_sky_view.mode");
+RG_STATIC_ASSERT(offsetof(rg_sky_view, sun_direction) == 4, "rg_sky_view.sun_direction");
+RG_STATIC_ASSERT(offsetof(rg_sky_view, sun_disc) == 16, "rg_sky_view.sun_disc");
+RG_STATIC_ASSERT(offsetof(rg_sky_view, sun_transmittance) == 20, "rg_sky_view.sun_transmittance");
+RG_STATIC_ASSERT(offsetof(rg_sky_view, sky_illuminance_rel) == 32, "rg_sky_view.sky_illuminance_rel");
+RG_STATIC_ASSERT(offsetof(rg_sky_view, exposure_offset_ev) == 36, "rg_sky_view.exposure_offset_ev");
+RG_STATIC_ASSERT(sizeof(rg_frame_view) == 25432, "rg_frame_view");
 RG_STATIC_ASSERT(offsetof(rg_frame_view, version) == 0, "rg_frame_view.version");
 RG_STATIC_ASSERT(offsetof(rg_frame_view, attempt_id) == 4, "rg_frame_view.attempt_id");
 RG_STATIC_ASSERT(offsetof(rg_frame_view, tick) == 8, "rg_frame_view.tick");
@@ -1192,6 +1225,7 @@ RG_STATIC_ASSERT(offsetof(rg_frame_view, body_anchors) == 25128, "rg_frame_view.
 RG_STATIC_ASSERT(offsetof(rg_frame_view, wake) == 25156, "rg_frame_view.wake");
 RG_STATIC_ASSERT(offsetof(rg_frame_view, telemetry_panel_visible) == 25384, "rg_frame_view.telemetry_panel_visible");
 RG_STATIC_ASSERT(offsetof(rg_frame_view, bird_count) == 25388, "rg_frame_view.bird_count");
+RG_STATIC_ASSERT(offsetof(rg_frame_view, sky) == 25392, "rg_frame_view.sky");
 RG_STATIC_ASSERT(sizeof(rg_host_event) == 76, "rg_host_event");
 RG_STATIC_ASSERT(offsetof(rg_host_event, kind) == 0, "rg_host_event.kind");
 RG_STATIC_ASSERT(offsetof(rg_host_event, action) == 4, "rg_host_event.action");

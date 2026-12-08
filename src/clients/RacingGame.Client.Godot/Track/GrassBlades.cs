@@ -103,6 +103,7 @@ internal sealed partial class GrassBlades : Node3D
         _materials = [.. materials];
         foreach (ShaderMaterial material in _materials)
         {
+            RacingGame.Client.Godot.Look.GrassVariation.Apply(material);
             material.SetShaderParameter("radius", RadiusMeters);
             material.SetShaderParameter("wind_on", RenderQualitySettings.Has(RenderFeature.WindGrass));
             material.SetShaderParameter("wake_on", RenderQualitySettings.Has(RenderFeature.WindWake));

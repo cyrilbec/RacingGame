@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "latitudeDeg": 27.45218,
+  "longitudeDeg": -81.35186,
+  "altitudeM": 19,
+  "timeZone": "America/New_York",
+  "northBearingOfXDeg": 269.88,
+  "fitResidualM": 2.89,
+  "sources": [
+    "OpenStreetMap highway=raceway, cache tools/content/cache/osm/sebring.geojson (ODbL)",
+    "Open-Meteo Elevation API (Copernicus DEM GLO-90)"
+  ]
+}

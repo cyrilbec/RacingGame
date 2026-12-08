@@ -4,6 +4,7 @@
 #include "RacingHostSubsystem.h"
 #include "RacingRender.h"
 #include "RacingRenderQuality.h"
+#include "RacingGroundLook.h"
 #include "rg_frame_view.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/Texture2D.h"
@@ -91,6 +92,8 @@ void ARacingRoadSurface::BindGround()
 			for (int32 Slot = 0; Slot < Mesh->GetNumMaterials(); ++Slot)
 			{
 				UMaterialInterface* Source = Mesh->GetMaterial(Slot);
+				// Matériaux scannés (plan 86) : le jumeau <MI>_Scan remplace <MI> quand le réglage est actif ; même maître M_RgGroundSimple.
+				Source = RacingRender::ChooseGroundMaterial(Source);
 				const UMaterial* Master = Source ? Source->GetMaterial() : nullptr;
 				if (!Master || Master->GetName() != TEXT("M_RgGroundSimple")) continue;
 				UMaterialInstanceDynamic*& Instance = Bound.FindOrAdd(Source);

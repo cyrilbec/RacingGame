@@ -52,6 +52,7 @@ Suivre `.claude/skills/launch-plan/SKILL.md`, sections 1 à 3, avec ces écarts 
 - un prompt à la fois ; worktree et branche de l'étape 2 ;
 - chaque sous-agent reçoit en plus l'identifiant du circuit et le chemin du mod ;
 - `Bloqué (information manquante)` : aucune question à l'utilisateur. Un sous-agent arbitre (`sonnet`, high) tranche selon l'étape 5, écrit la décision dans `contexte.md`, puis le prompt est relancé ;
+- données de site : après la génération de `route.json`, `python -I tools/content/site_orientation.py --stage <id> --write` écrit `content/stages/<id>/site.json` ; `python -I tools/content/check_site.py` est une porte automatique (V1 C15, `portes.md`). Un circuit sans `site.json` reste en rendu « Actuel » : ce n'est pas un échec de recette ;
 - ni suite headless complète ni `verify-quick` (consigne durable de l'utilisateur) ;
 - un refus du prompt 06 suit l'étape 4 ci-dessous, sans escalade ; un autre prompt encore en échec après les tentatives de sa section 3 : étape 6, avec la cause ;
 - sa section 4 ne s'applique pas : **rien vers `main`, aucun push** avant l'essai final.

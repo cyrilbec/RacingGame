@@ -125,6 +125,7 @@ Pendant une partie liée, la pause se règle dans le launcher. `GameHost` (`Game
 Calculs de présentation purs (sans Godot, sans allocation par pas), faits par l’hôte à partir des états publiés par le solveur. Chaque composant est documenté par son `/// <summary>`.
 
 - Publieurs `IFramePublisher` (plan 68, `FrameView` version 11, API C 14) : `SurfacePublisher` (remplit `view.Surface`, film d'eau), `HudPublisher` (`view.Hud`, libellés du rejeu), `DashboardPublisher` (`view.Dashboard`), `WeatherFxPublisher` (`view.WeatherFx`), `EffectsPublisher` (`view.Effects`), `CameraDirector` (`view.Camera` : poursuite, postes TV, embarquée, capot, arrière, caméras de rejeu). Ils tournent sur le thread principal, une fois par image, jamais dans les boucles 1 000 Hz et 360 Hz.
+- `FrameView.Sky` (version 17, `SkyView`) : `SkyPublisher` publie le soleil et le ciel, mode Date seulement si le réglage « Heure » le demande et que `site.json` existe (`SiteData`, `SolarEphemeris`, `SkyGeometry`, `SkyLightModel`) ; sinon mode Actuel. Journal `SITE absent <stage>` une fois par séance.
 
 - `DriverBodyDynamics` : tête et torse du pilote retenus par le harnais (ressorts amortis sur trois axes, déplacement borné). Pilote la caméra intérieure et les sangles d’épaule ; l’hôte applique l’intensité utilisateur et publie `FrameView.Driver`.
 - `KeychainPendulumDynamics` (+ `KeychainPendulumSettings`) : peluche suspendue au rétroviseur, pendule sphérique à fil unilatéral, visuel seul.

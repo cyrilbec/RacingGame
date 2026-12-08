@@ -10,6 +10,7 @@ import rg_effects_materials as effects  # noqa: E402
 import rg_grass as grass  # noqa: E402
 import rg_ground_materials as ground  # noqa: E402
 import rg_layer_materials as layers  # noqa: E402
+import rg_lut_import as luts  # noqa: E402
 import rg_materials as rg  # noqa: E402
 import rg_particles as particles  # noqa: E402
 import rg_ribbon_materials as ribbons  # noqa: E402
@@ -223,8 +224,42 @@ def verify_weather():
     return "OffRoadWetness" in noms and "RenderQuality" in noms and "ParticleSoftFade" in noms
 
 
+VEGETATION_PARAMETRES = (("LeafTransmission", 1.0),)
+
+
+def build_vegetation():
+    """MPC_RgVegetation (plan 86) : LeafTransmission (prompt 07), 0 coupé, 1 actif ;
+    écrite par RacingRender::ApplyVegetationLook."""
+    chemin = f"{rg.DOSSIER}/MPC_RgVegetation"
+    if unreal.EditorAssetLibrary.does_asset_exist(chemin):
+        collection = unreal.EditorAssetLibrary.load_asset(chemin)
+    else:
+        collection = unreal.AssetToolsHelpers.get_asset_tools().create_asset(
+            "MPC_RgVegetation", rg.DOSSIER, unreal.MaterialParameterCollection, unreal.MaterialParameterCollectionFactoryNew())
+    liste = []
+    for nom, defaut in VEGETATION_PARAMETRES:
+        p = unreal.CollectionScalarParameter()
+        p.set_editor_property("parameter_name", nom)
+        p.set_editor_property("default_value", defaut)
+        liste.append(p)
+    collection.set_editor_property("scalar_parameters", liste)
+    unreal.EditorAssetLibrary.save_loaded_asset(collection)
+    return True
+
+
+def verify_vegetation():
+    collection = unreal.EditorAssetLibrary.load_asset(f"{rg.DOSSIER}/MPC_RgVegetation")
+    if collection is None:
+        rg.log("MPC_RgVegetation erreur : introuvable au rechargement")
+        return False
+    noms = [str(p.get_editor_property("parameter_name")) for p in collection.get_editor_property("scalar_parameters")]
+    rg.log("MPC_RgVegetation parametres=" + ",".join(noms))
+    return all(n in noms for n, _ in VEGETATION_PARAMETRES)
+
+
 VENT_PARAMETRES = (("WindDirX", 0.0), ("WindDirY", 0.0), ("WindU", 0.0), ("WindUm", 0.0), ("WindScrollX", 0.0), ("WindScrollY", 0.0),
-                   ("WindTrees", 1.0), ("WindGrass", 1.0), ("WindBranches", 1.0), ("WindWake", 1.0), ("WakeCount", 0.0))
+                   ("WindTrees", 1.0), ("WindGrass", 1.0), ("WindBranches", 1.0), ("WindWake", 1.0), ("WakeCount", 0.0),
+                   ("GrassVariation", 1.0))  # plan 86 : 0 uniforme, 1 variée ; ici et non dans MPC_RgVegetation (un matériau ne référence que 2 collections : vent et météo y sont déjà)
 # Souffle des voitures (contrat-souffle.md) : 8 voitures ; WakeP = position (cm), WakeD = (direction x, direction y, V en m/s).
 SOUFFLE_VECTEURS = tuple(f"Wake{k}{i}" for k in "PD" for i in range(8))
 
@@ -419,7 +454,7 @@ def verify_road():
     return ok
 
 
-ok = (build_weather() and verify_weather() and build_wind() and verify_wind() and build_wet_ground() and verify_wet_ground()
+ok = (build_weather() and verify_weather() and build_wind() and verify_wind() and build_vegetation() and verify_vegetation() and build_wet_ground() and verify_wet_ground()
       and build_cloud() and verify_cloud() and build_heat_haze() and verify_heat_haze()
       and build_road_debug() and verify_road_debug()
       and build_road_color() and build_road_surface() and build_road_normal() and verify_road()
@@ -430,6 +465,7 @@ ok = (build_weather() and verify_weather() and build_wind() and verify_wind() an
       and grass.build_all()
       and particles.build_all()
       and effects.build_all()
-      and ribbons.build_all())
+      and ribbons.build_all()
+      and luts.build_all())
 if not ok:
     raise SystemExit(1)
