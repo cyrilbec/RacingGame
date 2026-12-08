@@ -7,13 +7,15 @@ namespace RacingGame.Session.Replay;
 
 /// <summary>Conditions d'une session enregistrées dans l'en-tête : météo, état initial de l'eau et composé de pneus.</summary>
 /// <param name="TireCompound">Nom du composé ; null = celui par défaut du véhicule.</param>
-public readonly record struct ReplayConditions(WeatherTimeline Weather, InitialTrackWater InitialWater, string? TireCompound, WindSettings? Wind = null)
+public readonly record struct ReplayConditions(WeatherTimeline Weather, InitialTrackWater InitialWater, string? TireCompound, WindSettings? Wind = null,
+    long SkyStartUtcTicks = 0, int SkyRate = 1, byte SkyMode = 0)
 {
     /// <summary>Un rejeu sans ces champs : météo sèche, piste sèche, composé par défaut.</summary>
     public static ReplayConditions Dry { get; } = new(WeatherTimeline.Dry, InitialTrackWater.FromWeather, null);
 
     public bool IsDefault => Weather.IsDry && Weather.Keys.Count == 1 && InitialWater == InitialTrackWater.FromWeather && TireCompound is null
-        && Weather.Keys[0] == WeatherTimeline.Dry.Keys[0] && Weather.TimeScale == 1 && Wind is null;
+        && Weather.Keys[0] == WeatherTimeline.Dry.Keys[0] && Weather.TimeScale == 1 && Wind is null
+        && SkyStartUtcTicks == 0 && SkyRate == 1 && SkyMode == 0;
 
     public static ReplayConditions Of(StageSetup stage) => new(stage.Weather, stage.InitialWater, stage.TireCompound);
 }
