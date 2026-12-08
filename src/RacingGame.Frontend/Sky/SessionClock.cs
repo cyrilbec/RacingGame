@@ -5,10 +5,27 @@ public sealed class SessionClock
 {
     public static readonly int[] Rates = [1, 2, 5, 10, 30, 60];
 
-    public SessionClock(DateTime startUtc, int rate, TimeZoneInfo zone) => throw new NotImplementedException();
+    private readonly DateTime _startUtc;
+    private readonly int _rate;
+    private readonly TimeZoneInfo _zone;
+
+    public SessionClock(DateTime startUtc, int rate, TimeZoneInfo zone)
+    {
+        ArgumentNullException.ThrowIfNull(zone);
+        if (rate < 1) throw new ArgumentOutOfRangeException(nameof(rate), rate, "Multiplicateur d'horloge invalide.");
+        _startUtc = DateTime.SpecifyKind(startUtc, DateTimeKind.Utc);
+        _rate = rate;
+        _zone = zone;
+    }
 
     /// <summary>startUtc + simulatedSeconds × rate.</summary>
-    public DateTime UtcAt(double simulatedSeconds) => throw new NotImplementedException();
+    public DateTime UtcAt(double simulatedSeconds) => _startUtc.AddTicks((long)Math.Round(simulatedSeconds * _rate * TimeSpan.TicksPerSecond));
 
-    public (int DayNumber, float LocalMinutes, bool Dst, int UtcOffsetMinutes) LocalAt(double simulatedSeconds) => throw new NotImplementedException();
+    public (int DayNumber, float LocalMinutes, bool Dst, int UtcOffsetMinutes) LocalAt(double simulatedSeconds)
+    {
+        DateTime utc = UtcAt(simulatedSeconds);
+        DateTime local = TimeZoneInfo.ConvertTimeFromUtc(utc, _zone);
+        TimeSpan offset = _zone.GetUtcOffset(utc);
+        return (DateOnly.FromDateTime(local).DayNumber, (float)local.TimeOfDay.TotalMinutes, offset != _zone.BaseUtcOffset, (int)offset.TotalMinutes);
+    }
 }

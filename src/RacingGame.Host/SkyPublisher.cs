@@ -5,41 +5,57 @@ namespace RacingGame.Host;
 
 /// <summary>
 /// Soleil et ciel publiés dans <see cref="FrameView.Sky"/> (version 18). Mode Date seulement si le réglage le demande et que le site
-/// existe ; sinon mode Actuel (valeurs « mode 0 »). L'instant UTC est calculé une fois à la séance.
+/// existe ; sinon mode Actuel (valeurs « mode 0 »). L'instant UTC vient de l'horloge de séance et du temps simulé de la vue.
 /// </summary>
 internal sealed class SkyPublisher : IFramePublisher
 {
     private SiteInfo? _site;
-    private DateTime _utc;
-    private Quaternion _rotation = Quaternion.Identity;
+    private SessionClock? _clock;
+    private SkyStepper _stepper;
+    private SkyView _published = Actual;
+    private double _realSeconds;
 
     /// <summary>Réglage lu au départ de la séance : site (absent : mode Actuel) et instant choisi.</summary>
-    public void Configure(SiteInfo? site, TimeSettings time)
+    public void Configure(SiteInfo? site, TimeSettings time, int rate = 1)
     {
         _site = time.Mode == HostTimeMode.Date ? site : null;
-        _rotation = Quaternion.Identity;
+        _clock = null;
+        _stepper = default;
+        _published = Actual;
+        _realSeconds = 0;
         if (_site is not { } s) return;
-        _utc = SiteClock.LocalToUtc(DateOnly.FromDayNumber(time.DayNumber), time.LocalMinutes, SiteClock.Zone(s.TimeZoneId), out _, out _);
-        _rotation = NightSkyModel.CelestialRotation(_utc, s.LatitudeDeg, s.LongitudeDeg, s.NorthBearingOfXDeg);
+        TimeZoneInfo zone = SiteClock.Zone(s.TimeZoneId);
+        DateTime start = SiteClock.LocalToUtc(DateOnly.FromDayNumber(time.DayNumber), time.LocalMinutes, zone, out _, out _);
+        _clock = new SessionClock(start, rate, zone);
     }
 
-    /// <summary>Le ciel ne garde aucun état : rien à remettre à zéro.</summary>
-    public void Reset() { }
+    public void Reset()
+    {
+        _stepper = default;
+        _realSeconds = 0;
+    }
 
     public void Publish(in FrameContext context, ref FrameView view)
     {
-        if (_site is not { } site)
+        if (_site is not { } site || _clock is null)
         {
             view.Sky = Actual;
             return;
         }
-        (double azimuth, double elevation) = SolarEphemeris.Position(_utc, site.LatitudeDeg, site.LongitudeDeg);
-        (double moonAz, double moonEl, _) = LunarEphemeris.Position(_utc, site.LatitudeDeg, site.LongitudeDeg);
-        (double phaseAngle, _) = LunarEphemeris.Phase(_utc);
+        _realSeconds += context.DeltaSeconds;
+        DateTime utc = _clock.UtcAt(view.SimulatedSeconds);
+        (double azimuth, double elevation) = SolarEphemeris.Position(utc, site.LatitudeDeg, site.LongitudeDeg);
+        if (!_stepper.ShouldPublish(azimuth, elevation, _realSeconds))
+        {
+            view.Sky = _published;
+            return;
+        }
+        (double moonAz, double moonEl, _) = LunarEphemeris.Position(utc, site.LatitudeDeg, site.LongitudeDeg);
+        (double phaseAngle, _) = LunarEphemeris.Phase(utc);
         const double beta = SkyLightModel.DefaultTurbidity;
         SkyLight light = NightSkyModel.ComputeLight(elevation, moonEl, phaseAngle, site.AltitudeM, beta);
         NightSky night = NightSkyModel.Compute(elevation, moonEl, phaseAngle, site.AltitudeM, beta);
-        view.Sky = new SkyView
+        _published = new SkyView
         {
             Mode = 1,
             SunDirection = SkyGeometry.WorldDirection(azimuth, elevation, site.NorthBearingOfXDeg),
@@ -52,10 +68,11 @@ internal sealed class SkyPublisher : IFramePublisher
             MoonIlluminanceRel = night.MoonIlluminanceRel,
             MoonColor = night.MoonColor,
             StarVisibility = night.StarVisibility,
-            CelestialRotation = _rotation,
+            CelestialRotation = NightSkyModel.CelestialRotation(utc, site.LatitudeDeg, site.LongitudeDeg, site.NorthBearingOfXDeg),
             EmissiveScale = night.EmissiveScale,
             TrackLightsOn = NightSkyModel.TrackLightsOn(elevation) ? (byte)1 : (byte)0,
         };
+        view.Sky = _published;
     }
 
     /// <summary>Valeurs du mode Actuel : rendu d'aujourd'hui, sans soleil imposé.</summary>
