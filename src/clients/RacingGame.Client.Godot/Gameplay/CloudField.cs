@@ -40,7 +40,7 @@ internal sealed class CloudField
     /// <summary>Texture de couverture partagée (lue par le ciel et par l'effet d'ombres de nuages).</summary>
     internal ImageTexture CoverageTexture { get; }
 
-    /// <summary>Direction vers le soleil (unitaire), mise à jour à chaque image présentée.</summary>
+    /// <summary>Direction vers l'astre dominant (soleil, ou lune la nuit en mode date et heure ; unitaire), mise à jour à chaque image présentée.</summary>
     internal Vector3 SunDirection { get; private set; } = Vector3.Up;
 
     /// <summary>Couverture lissée actuelle (0..1).</summary>
@@ -56,7 +56,8 @@ internal sealed class CloudField
     {
         _offset = new Vector2(fx.CloudOffsetMeters.X, fx.CloudOffsetMeters.Y);
         _coverage = fx.CloudCover01;
-        SunDirection = _sun.GlobalTransform.Basis.Z.Normalized();
+        // Mode date et heure : astre dominant (soleil ou lune) ; sinon, la lumière du soleil.
+        SunDirection = Assembly.SkyDriver.DateMode ? Assembly.SkyDriver.DominantDirection : _sun.GlobalTransform.Basis.Z.Normalized();
         _sunY = SunDirection.Y;
         Publish();
     }

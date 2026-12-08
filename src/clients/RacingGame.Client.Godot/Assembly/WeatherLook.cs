@@ -52,6 +52,9 @@ internal sealed partial class WeatherLook : Node
 
     internal DirectionalLight3D Sun => _sun;
 
+    /// <summary>Seconde lumière directionnelle (lune), posée par <see cref="SkyDriver"/> ; éteinte en mode Actuel.</summary>
+    internal DirectionalLight3D? Moon { get; set; }
+
     /// <summary>Attributs de caméra actifs (exposition, profondeur de champ), posés par le constructeur du monde ; la plage d'exposition est décalée par <see cref="SkyDriver"/>.</summary>
     internal CameraAttributesPractical? Attributes { get; set; }
 
@@ -73,6 +76,13 @@ internal sealed partial class WeatherLook : Node
         _sun.LightEnergy = _drySun * look.SunFactor * SkyDriver.SunEnergyScale;
         _sun.LightColor = new Color(_drySunColor.R * SkyDriver.SunTint.R, _drySunColor.G * SkyDriver.SunTint.G, _drySunColor.B * SkyDriver.SunTint.B);
         _environment.FogLightEnergy = _dryFogLightEnergy * SkyDriver.SkyIlluminanceScale;
+        if (Moon is { } moon)
+        {
+            // Énergie sèche du soleil × éclairement relatif de la lune ; la météo (nuages) l'atténue comme le soleil.
+            moon.LightEnergy = _drySun * look.SunFactor * SkyDriver.MoonEnergyScale;
+            moon.LightColor = SkyDriver.MoonTint;
+            moon.Visible = SkyDriver.MoonEnergyScale > 0f;
+        }
         _environment.AmbientLightColor = _dryAmbientColor.Lerp(CloudAmbientColor, look.AmbientColorWeight);
         _environment.AmbientLightEnergy = _dryAmbientEnergy * look.AmbientEnergyFactor;
         _environment.BackgroundEnergyMultiplier = _dryBackground * look.BackgroundFactor;

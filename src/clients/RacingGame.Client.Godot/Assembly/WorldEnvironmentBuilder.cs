@@ -264,10 +264,15 @@ internal static class WorldEnvironmentBuilder
         bool noClouds = RenderQualitySettings.Current == RenderQuality.Bas;
         _skyShaderMaterial.SetShaderParameter("cloud_steps", noClouds ? 0 : RenderQualitySettings.CloudSteps);
         _skyShaderMaterial.SetShaderParameter("light_steps", noClouds ? 0 : RenderQualitySettings.CloudLightSteps);
+        if (SkyTexture("stars_equatorial.exr") is { } stars) _skyShaderMaterial.SetShaderParameter("stars_tex", stars);
+        if (SkyTexture("moon_albedo.png") is { } moon) _skyShaderMaterial.SetShaderParameter("moon_tex", moon);
         sky.SkyMaterial = _skyShaderMaterial;
         sky.ProcessMode = Sky.ProcessModeEnum.Incremental;
         sky.RadianceSize = Sky.RadianceSizeEnum.Size256;
     }
+
+    /// <summary>Texture de <c>content/sky</c> (jonction <c>res://sky</c>) ; absente ou non importée : null, ni étoiles ni lune.</summary>
+    private static Texture2D? SkyTexture(string file) => ResourceLoader.Exists("res://sky/" + file) ? ResourceLoader.Load<Texture2D>("res://sky/" + file) : null;
 
     private const string SkyShaderPath = "res://Assembly/SkyShader.gdshader";
 
