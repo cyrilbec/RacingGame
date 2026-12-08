@@ -29,6 +29,9 @@ public sealed class ChassisImpactDetector
 
     public ChassisScrapeState Scrape => _scrape;
 
+    /// <summary>True when the next <see cref="Process"/> at <paramref name="timeSeconds"/> closes the accumulation window (the only step that reads the damage state).</summary>
+    public bool EmitsAt(double timeSeconds) => _phase == Phase.Accumulate && timeSeconds - _tStart >= WindowSeconds - Epsilon;
+
     public void Reset()
     {
         _phase = Phase.Rest;

@@ -420,7 +420,7 @@ public sealed partial class PhysicsSession(
             VehicleState body = _playerStep.State;
             ChassisImpactInput impactInput = new(_tick / (double)Rate.FrequencyHz, Rate.StepDeltaSeconds, impulse,
                 diagnostics.ChassisSoilContact, body.PositionMeters, body.Orientation, body.LinearVelocityMps,
-                diagnostics.VehicleMassKg, impulse != Vector3.Zero ? ReadPlayerFrame().Presentation.Damage : null);
+                diagnostics.VehicleMassKg, _impactDetector.EmitsAt(_tick / (double)Rate.FrequencyHz) ? ReadPlayerFrame().Presentation.Damage : null);
             if (_impactDetector.Process(in impactInput, Attempt, _tick, out SimulationAudioEvent impactEvent))
                 _audioEvents.TryWrite(in impactEvent);
             _wheelImpactDetector?.Process(_tick / (double)Rate.FrequencyHz, in diagnostics, Attempt, _tick, _audioEvents);
