@@ -29,12 +29,14 @@ Objectif : chocs de roue, chocs de carrosserie (zone, matière, violence) et fro
 
 ## Acquis
 
-- Aucun prompt fait pour l'instant.
+- Prompt 08 : CLI `python tools/content/acoustics/bake_acoustics.py <dossier> [--glb nom] [--cell 2.0] [--output dossier]` ; lit la clé `visual` de `stage.json`, écrit `acoustics.json` et `acoustics.bin`. `bake(...)` pure ; contrôle d'alignement → `AlignmentError`, code 1.
+- Prompt 08 : repère du `.glb` Godot (x droite, y haut), `iso = (-z, -x, y)`, lecture par memmap, blocs de 200 000 triangles. Instances `trackside.json`/`dressing.json` en repère Godot.
+- Prompt 08 à vérifier au prompt 09 : dimensions d'objets (armco 2 m, pneu 0,45 m, piquet 0,1 m) ; `DRESSING` limité à grandstand/tribune/building/hotel ; murs AC invisibles (~20 m) comptés comme obstacles ; colline > 3 m compte comme couverture.
 
 ## Prompts
 
 - [Prompt 01 — Réglages audio utilisateur](prompt-01.md) — À faire
-- [Prompt 08 — Outil de précalcul du champ acoustique](prompt-08.md) — À faire — Python seul, parallélisable avec 01 à 07
+- [Prompt 08 — Outil de précalcul du champ acoustique](prompt-08.md) — Fait — Python seul, parallélisable avec 01 à 07
 - [Prompt 02 — Détecteur de chocs de carrosserie et de frottement](prompt-02.md) — À faire
 - [Prompt 03 — Détecteur de chocs de roue](prompt-03.md) — À faire — dépend de 02
 - [Prompt 04 — Synthèse des chocs (ImpactSynth)](prompt-04.md) — À faire — dépend de 02
