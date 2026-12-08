@@ -35,6 +35,8 @@ PARAMS = {
     "textures": {
         "top": [s(78, 112, 48), s(94, 132, 56), s(112, 152, 66), s(138, 174, 84)],
         "top_w": [0.26, 0.38, 0.26, 0.10],
+        # floraison (mai-juin, photos de Long Beach, UC ANR) : violet bleuté, même découpe que l'atlas feuillu
+        "bloom_top": [s(104, 84, 150), s(124, 100, 172), s(146, 120, 192), s(176, 152, 214)],
         "under": [s(120, 148, 90), s(138, 164, 104), s(156, 180, 120)],
         "twig": s(88, 70, 54),
         "rib_top": s(142, 170, 92), "rib_under": s(176, 194, 132),

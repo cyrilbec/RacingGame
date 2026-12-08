@@ -300,7 +300,7 @@ def _fit_hexagon(alpha):
     return [(float(u), float(v)) for u, v in poly], float(left[0] + right[0])
 
 
-def foliage_atlas(seed, out_dir, tex=TEX):
+def _atlas(seed, tex):
     """Atlas 2x2 : trois rameaux vus de dessus, le quatrième montrant surtout le revers gris-vert."""
     rng = np.random.default_rng(seed)
     color = np.zeros((ATLAS, ATLAS, 4), np.float32)
@@ -318,9 +318,17 @@ def foliage_atlas(seed, out_dir, tex=TEX):
         n[can.a < 0.05] = (0, 0, 1)
         normal[sl] = n * 0.5 + 0.5
         stats.append((n_leaves, round(float((can.a > 0.5).mean()), 3), round(area, 3)))
+    return color, normal, polys, stats
+
+
+def foliage_atlas(seed, out_dir, tex=TEX):
+    color, normal, polys, stats = _atlas(seed, tex)
     write_png(os.path.join(out_dir, "leaves.png"), color)
     write_png(os.path.join(out_dir, "leaves_n.png"), normal)
     print("[vegetation] rameaux (feuilles, couverture, aire du polygone) :", stats)
+    if "bloom_top" in tex:  # atlas fleuri : même graine et même découpe, seule la teinte du dessus change
+        bloom, _, _, _ = _atlas(seed, {**tex, "top": tex["bloom_top"]})
+        write_png(os.path.join(out_dir, "leaves_bloom.png"), bloom)
     return polys
 
 

@@ -32,6 +32,9 @@ def check_species(sid, s):
     bc = s.get("bloomColor")
     if bc is not None and not (isinstance(bc, list) and len(bc) == 3 and all(num(x) and 0 <= x <= 1 for x in bc)):
         e.append("bloomColor invalide")
+    bt = s.get("bloomTexture")
+    if bt is not None and (s.get("bloomStartDoy") is None or not isinstance(bt, str) or not (ROOT / "content/vegetation" / bt).is_file()):
+        e.append("bloomTexture invalide ou absente")
     p = s.get("autumnPalette")
     if p is not None and p not in PALETTES: e.append(f"palette inconnue : {p}")
     if s.get("habit") == "deciduous" and p is None: e.append("caduc sans palette")

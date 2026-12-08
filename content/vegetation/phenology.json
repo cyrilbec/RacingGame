@@ -226,6 +226,7 @@
         0.4,
         0.8
       ],
+      "bloomTexture": "jacaranda/leaves_bloom.png",
       "estimated": true,
       "sources": [
         "USA-NPN Nature's Notebook / Phenology Visualization Tool (usanpn.org)",
