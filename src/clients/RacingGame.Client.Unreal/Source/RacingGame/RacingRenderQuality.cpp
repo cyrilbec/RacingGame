@@ -4,6 +4,7 @@
 #include "RacingRender.h"
 #include "RacingRenderSettings.h"
 #include "RacingLookLight.h"
+#include "RacingPerf.h"
 #include "RacingHostSettings.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
@@ -131,6 +132,7 @@ namespace RacingRender
 			S.ScreenSpaceReflectionIntensity = EffectActive(RG_HOST_RENDER_EFFECT_SSR) ? 100.f : 0.f;
 		}
 		ApplySettings(Env);
+		RacingPerf::Apply(GQuality, R.TargetFps, Env);
 		UE_LOG(LogRacingRender, Log, TEXT("RG_RENDER qualite=%d cible=%d ondulations=%d effets_route=%d effets=0x%x"), GQuality, R.TargetFps, R.RippleQuality, R.RoadEffects, GEffects);
 		LogState();
 	}
