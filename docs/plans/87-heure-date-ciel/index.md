@@ -25,13 +25,15 @@ Objectif : choisir la date et l'heure locale du circuit dans le launcher ; l'hô
 
 ## Acquis
 
-- Aucun prompt fait pour l'instant.
+- Prompt 10 : feuillage et bois sont des matériaux séparés dans les GLB, donc « nu » et « automne » passent par le shader et non par de nouveaux GLB.
+- Prompt 10 : pas de forêt peinte à Road Atlanta ni à Imola ; `far_height.bin` ne concerne que les nuages.
+- Prompt 10 : il reste 22 atlas d'imposteurs nus à cuire (`bake_variant`, `Leaves` masqué) ; GLB `plane_tree` et `lombardy_poplar` à lire depuis `<dépôt>-ressources`.
 
 ## Prompts
 
 - [Prompt 01 — Données de site des cinq circuits](prompt-01.md) — À faire
 - [Prompt 02 — Scénarios de l'horloge, de l'éphéméride et de l'éclairage du ciel](prompt-02.md) — À faire
-- [Prompt 10 — Sonde : végétation saisonnière et lointaine](prompt-10.md) — À faire — vague 1, parallélisable avec 01 à 05 (lecture seule)
+- [Prompt 10 — Sonde : végétation saisonnière et lointaine](prompt-10.md) — Fait — vague 1, parallélisable avec 01 à 05 (lecture seule)
 - [Prompt 03 — Horloge du site et éphéméride](prompt-03.md) — À faire — dépend de 02
 - [Prompt 04 — Modèle d'éclairage du ciel](prompt-04.md) — À faire — dépend de 02
 - [Prompt 05 — Options « Heure » du launcher](prompt-05.md) — À faire — dépend de 01, 03
