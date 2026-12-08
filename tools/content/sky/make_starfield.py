@@ -6,7 +6,7 @@ Sources (lues seulement depuis le cache, aucun réseau) :
 - tools/content/sky/cache/moon/moon_lroc_color_4k.tif : NASA SVS CGI Moon Kit (LROC colour, 4096x2048).
 
 Usage : python tools/content/sky/make_starfield.py [--cache DIR] [--out DIR]
-Le contrat est content/sky/... : voir docs/plans/89-nuit-lune/contrat-ciel-contenu.md.
+Le contrat est content/sky/... : voir docs/plans/archives/89-nuit-lune/contrat-ciel-contenu.md.
 """
 import argparse
 import io
