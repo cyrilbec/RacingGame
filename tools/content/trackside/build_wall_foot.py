@@ -199,11 +199,12 @@ def station_records(walls, ground, axis, config):
                 if z0 is None or low > z0 + LOW_TOLERANCE:
                     continue
                 base = []
+                zb = max(z0, low)  # mur posé légèrement au-dessus du sol : lignes comptées depuis son point bas
                 for h in HEIGHTS:
-                    d = reach_distance(segments, z0 + h)
+                    d = reach_distance(segments, zb + h)
                     if d is None:
                         break
-                    base.append(np.array([p[0] + n[0] * (d - BACKOFF), p[1] + n[1] * (d - BACKOFF), z0 + h]))
+                    base.append(np.array([p[0] + n[0] * (d - BACKOFF), p[1] + n[1] * (d - BACKOFF), zb + h]))
                 if not base:
                     continue
                 d_foot = float(np.hypot(*(base[0][:2] - p[:2])))
