@@ -33,6 +33,7 @@ Objectif : image et lumière nettement meilleures sous Unreal (débruitage DLSS,
 - Prompt 07 : `ExhaustHaze` posé sur le nœud `Exhaust` (Godot `Vehicle/ExhaustHaze.cs`, Unreal `URacingExhaustHaze` + `M_RgExhaustHaze`) ; k = clamp(0,25 + 0,75 × `Throttle01`), nul si `EngineRpm` ou `SpeedMps` est nul ; préréglage 0/0/1/1 ; sans nouveau champ de contrat.
 - Prompt 03 : `RacingRender::ApplyLight`/`ApplyLightTo` (RacingLookLight.cpp) ; Rows de RacingRenderQuality.cpp = préréglages du contrat ; `r.NGX.DLSS.DenoiserMode`=1 seulement si DLSS actif ; mode d'éclairage 0/1/2 = SurfaceCache/HitLightingForReflections/HitLighting (2 pose `r.Lumen.HardwareRayTracing.HitLighting.Allowed`=1, Bas ne l'applique pas) ; vitrages = `r.Lumen.TranslucencyReflections.FrontLayer.Enable` ; test `RacingGame.Render.Light`.
 - Prompt 05 : `RacingLookOptics` (`ApplyOptics`/`ApplyOpticsTo`, `OpticsPreset`) pose LensEffects, `UnrealBloomMethod` (BM_FFT, noyau moteur par défaut), `VolumetricFogQuality` (`r.VolumetricFog.GridPixelSize`, `GridSizeZ`) et LightShafts (nuls si VolumetricFog coupé) ; profondeur de champ réévaluée à chaque image dans `ARacingCarPawn::Present` ; ralenti = rejeu actif ; test `RacingGame.Render.Optics`.
+- Prompt 08 : S2 positive par `UNiagaraExternalEditUtilities::AddRenderer` (C++) ; `UnrealVolumetricParticles` au rang 35, préréglage 0/0/1/1 ; volume sur E_Smoke et E_Dust, un seul rendu actif (`User.VolumetricSmoke` / `User.SpriteSmoke`) ; mode particules posé à l'exécution (`RacingRender::PrepareVolumetricSmoke`) ; test `RacingGame.Render.Smoke`. Rendu non observé (commandlet) : essai en jeu requis, hors agents.
 
 ## Prompts
 
@@ -43,7 +44,7 @@ Objectif : image et lumière nettement meilleures sous Unreal (débruitage DLSS,
 - [Prompt 05 — Unreal : optique et atmosphère](prompt-05.md) — Fait — dépend de 02 — parallélisable — essai en jeu
 - [Prompt 06 — Godot : optique et atmosphère](prompt-06.md) — Fait — dépend de 02 — parallélisable — essai en jeu
 - [Prompt 07 — Air chaud des échappements](prompt-07.md) — Fait — dépend de 02 — parallélisable — essai en jeu
-- [Prompt 08 — Unreal : fumée volumétrique](prompt-08.md) — À faire — dépend de 02 — parallélisable — essai en jeu
+- [Prompt 08 — Unreal : fumée volumétrique](prompt-08.md) — Fait — dépend de 02 — parallélisable — essai en jeu
 - [Prompt 09 — Synchro](prompt-09.md) — À faire — dépend de 03, 04, 05, 06, 07, 08 — synchro
 - [Prompt 10 — Mesure des coûts](prompt-10.md) — À faire — dépend de 09 — exclusif machine
 - [Prompt 11 — Finalisation](prompt-11.md) — À faire — dépend de 10
