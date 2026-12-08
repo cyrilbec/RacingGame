@@ -43,10 +43,10 @@ internal static class OiseauxHoteScenarios
         public FrameView View = new();
         private long _enqueued = -1;
 
-        public Rig(BirdWorldDefinition definition, WeatherTimeline? timeline, WindSettings? wind, Vector3 camera)
+        public Rig(BirdWorldDefinition definition, WeatherTimeline? timeline, WindSettings? wind, Vector3 camera, Func<Vector3?>? viewer = null)
         {
             World = new(definition, HostBirdDensity.Normal);
-            Publisher = new BirdPublisher(World, definition, Queue, Buffers, () => new WeatherSources(timeline, false, null, null, 0f, null, wind));
+            Publisher = new BirdPublisher(World, definition, Queue, Buffers, () => new WeatherSources(timeline, false, null, null, 0f, null, wind), viewer);
             Publisher.Reset();
             View.Camera.Pose.Position = Godot.Position(camera);
         }
@@ -89,6 +89,17 @@ internal static class OiseauxHoteScenarios
             }
             Require(walkers == ground, $"caméra y = {y} : {walkers} oiseaux au sol (attendu {ground})");
             Require(rig.View.BirdCount == (uint)birds.Length && birds.Length == walkers + 2, $"BirdCount {rig.View.BirdCount} pour {birds.Length} publiés ({walkers} au sol + 2 rapaces)");
+        }
+        // Caméra réellement affichée (pose d'écouteur du moteur, p. ex. caméra de capture hors de la voiture) : elle décide des portées, pas la caméra de jeu.
+        foreach ((float game, float shown, int ground, byte lod) in new (float, float, int, byte)[] { (-385f, -5f, 8, 0), (-5f, -385f, 0, 1) })
+        {
+            Vector3 viewer = new(0f, shown, 1.5f);
+            Rig rig = new(definition, null, null, new Vector3(0f, game, 1.5f), () => viewer);
+            rig.Frame(0, 0);
+            int walkers = 0;
+            foreach (BirdInstanceView b in rig.Buffers.Birds)
+                if (b.Species == 0) { walkers++; Require(b.Lod == lod, $"caméra de jeu y = {game}, affichée y = {shown} : Lod {b.Lod} (attendu {lod})"); }
+            Require(walkers == ground, $"caméra de jeu y = {game}, affichée y = {shown} : {walkers} oiseaux au sol (attendu {ground}) : la portée suit la caméra affichée");
         }
         Rig steady = new(definition, null, null, new Vector3(0f, -85f, 1.5f));
         double time = 0;

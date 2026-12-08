@@ -21,6 +21,7 @@ internal sealed class BirdPublisher : IFramePublisher
     private readonly WildlifeTrafficQueue _queue;
     private readonly HostBuffers _buffers;
     private readonly Func<WeatherSources> _sources;
+    private readonly Func<Vector3?>? _viewer;
     private readonly bool[] _soarSpecies;
     private readonly BirdPose[] _poses = new BirdPose[HostBufferLimits.BirdCapacity];
     private WildlifeTrafficSample _held;
@@ -29,8 +30,12 @@ internal sealed class BirdPublisher : IFramePublisher
     private WeatherTimeline? _windTimeline;
     private WindSettings _windSettings;
 
-    public BirdPublisher(BirdWorld world, BirdWorldDefinition definition, WildlifeTrafficQueue queue, HostBuffers buffers, Func<WeatherSources> sources)
+    /// <param name="viewer">Position ISO de la caméra réellement affichée par le moteur (pose d'écouteur), ou null tant qu'il n'en a pas fourni ;
+    /// sans fournisseur ou sans pose, la caméra de jeu de la vue. Sert aux portées et aux niveaux de détail.</param>
+    public BirdPublisher(BirdWorld world, BirdWorldDefinition definition, WildlifeTrafficQueue queue, HostBuffers buffers, Func<WeatherSources> sources,
+        Func<Vector3?>? viewer = null)
     {
+        _viewer = viewer;
         _world = world;
         _queue = queue;
         _buffers = buffers;
@@ -65,7 +70,7 @@ internal sealed class BirdPublisher : IFramePublisher
         }
 
         EngineCoordinates coordinates = context.Coordinates;
-        Vector3 viewer = coordinates.ToIsoPosition(view.Camera.Pose.Position);
+        Vector3 viewer = _viewer?.Invoke() ?? coordinates.ToIsoPosition(view.Camera.Pose.Position);
         int count = _world.Evaluate(time, viewer, _poses);
         Span<BirdInstanceView> area = _buffers.BirdWriteArea;
         int written = 0;

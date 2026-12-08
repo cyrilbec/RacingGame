@@ -144,7 +144,8 @@ public sealed partial class GameHost
         if (Settings.Time.Mode == HostTimeMode.Date && site is null) Report(HostLogLevel.Warning, $"SITE absent {_stageId}");
         BuildFramePublishers();
         if (_birdDefinition is { } birds)
-            _birdPublisher = new BirdPublisher(new BirdWorld(birds, WildlifeDensity), birds, composed.Session.WildlifeTraffic!, _buffers, WeatherSourcesOfFrame);
+            _birdPublisher = new BirdPublisher(new BirdWorld(birds, WildlifeDensity), birds, composed.Session.WildlifeTraffic!, _buffers, WeatherSourcesOfFrame,
+                () => _hasViewerPose ? _coordinates.ToIsoPosition(_viewerPose.Position) : null);
     }
 
     private RacingGame.Frontend.Wildlife.BirdWorldDefinition? _birdDefinition;
