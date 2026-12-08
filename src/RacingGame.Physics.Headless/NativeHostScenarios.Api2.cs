@@ -541,7 +541,7 @@ internal static unsafe partial class NativeHostScenarios
             Require(renderQuality(handle) == (int)HostRenderQuality.Medium, $"rg_host_render_quality : {renderQuality(handle)} (attendu 1)");
             Require(displayMode(handle) == (int)HostDisplayMode.Windowed, $"rg_host_display_mode : {displayMode(handle)} (attendu 0)");
             Require(renderEffects(0) < 0, "rg_host_render_effects : poignée nulle, valeur négative attendue");
-            int expectedEffects = ((1 << 22) - 1) & ~(1 << (int)HostRenderEffect.Ssr);
+            int expectedEffects = ((1 << 23) - 1) & ~(1 << (int)HostRenderEffect.Ssr);
             Require(renderEffects(handle) == expectedEffects, $"rg_host_render_effects : {renderEffects(handle)} (attendu {expectedEffects})");
 
             const int Scale = (int)HostRenderSetting.ResolutionScale;

@@ -115,7 +115,7 @@ internal static class FrontiereReglagesScenarios
             foreach (string? compound in new[] { null, "slick", "wet" })
             {
                 ReplayConditions direct = new(WeatherPresets.Create((WeatherPreset)stored.Preset, stored.Intensity, (uint)stored.Seed,
-                    WeatherSettings.Scales[stored.ScaleIndex]), WeatherSettings.InitialWaters[stored.InitialIndex], compound);
+                    WeatherSettings.Scales[stored.ScaleIndex], stored.Temperature), WeatherSettings.InitialWaters[stored.InitialIndex], compound);
                 SameConditions(settings.Conditions(compound).ToReplay(), direct, $"conditions préréglage {stored.Preset}");
             }
         }
@@ -267,7 +267,7 @@ internal static class FrontiereReglagesScenarios
     });
 
     private static WeatherSettingsView ViewOf(WeatherSettings s) => new(s.Preset, s.Intensity, s.Seed, s.ScaleIndex, s.InitialIndex, s.Compound,
-        s.Wind, s.WindDirection, s.WindCar);
+        s.Wind, s.WindDirection, s.WindCar, s.Temperature, s.ClimateProposal);
 
     private static SimulationSettingsView ViewOf(SimulationSettings s) => new(s.FrequencyHz, s.ForceFeedbackHz, s.HighPriority, s.AffinityCore, s.MaxCatchUpBatches);
 

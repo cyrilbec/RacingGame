@@ -333,6 +333,7 @@ Run("dalles : allocation du pas (0 octet par pas)", () => SlabJointSolverScenari
 Run("drainage : format RWB1, cuvette synthétique, pentes et repli", DrainageScenarios.Verify);
 Run("drainage : carte d'Imola (chargement, cuvettes, dévers)", () => DrainageScenarios.Imola(Imola()));
 Run("eau sur la piste : bilan de masse, équilibre, cuvette, séchage, trajectoire des roues, états initiaux, déterminisme", TrackWaterScenarios.Verify);
+Run("eau sur la piste : température saisonnière (évaporation, chronologie)", SeasonTemperatureScenarios.Verify);
 Run("eau sur la piste : zéro allocation de Step et du passage des roues", TrackWaterScenarios.Allocation);
 Bench("eau sur la piste : coût de Step et zéro allocation", CostBench.TrackWater);
 Run("oiseaux : envol (voiture à 55 m/s, x entre -85 et -65 m, tous en vol après stagger + 0,2 s)", BirdScenarios.Envol);
@@ -373,8 +374,10 @@ Run("ciel : éphéméride (temps sidéral, soleil, lune, phase, culminations, di
 Run("ciel : horloge du site (heure locale vers UTC, trou et répétition d'heure d'été, site.json)", () => SiteClockScenarios.Verify(stagesDirectory));
 Run("ciel : éclairage (disque, transmittance, ciel diffus, décalage d'exposition)", SkyLightScenarios.Verify);
 Run("ciel : nuit (lune, phase, étoiles, émissifs, rotation céleste, règle des phares)", NightSkyScenarios.Verify);
+Run("ciel : climat (température du jour, interpolation mensuelle, préréglage proposé, brume, air chaud)", ClimateScenarios.Verify);
+Run("ciel : saisons (feuillage, couleurs d'automne, floraison, décalage en latitude, herbe)", SeasonScenarios.Verify);
 Run("ciel : horloge de séance (instant UTC accéléré, changement d'heure, pas de republication, rejeu)", SessionClockScenarios.Verify);
-Run("vue du ciel : bloc FrameView.Sky (mode Actuel, Road Atlanta à 13 h 30 en juin, site absent, zéro allocation)", () => SkyViewScenarios.Verify(stagesDirectory));
+Run("vue du ciel : blocs FrameView.Sky et FrameView.Season (mode Actuel, Road Atlanta à 13 h 30 en juin, saisons de janvier et d'octobre, site absent, zéro allocation)", () => SkyViewScenarios.Verify(stagesDirectory));
 Run("frontend : catalogues (véhicules et spéciales via DirectoryContentStore, identifiants et ordre)", FrontendContentScenarios.Verify);
 Run("frontend : réglages (aller-retour JSON, fichier absent et JSON corrompu ramenés aux défauts, bornes)", FrontendSettingsScenarios.Verify);
 Run("host : frameview (tailles, absence de référence, cas Unreal, ordre des roues, version, zéro allocation)", FrameViewScenarios.Verify);

@@ -13,6 +13,7 @@ global uniform vec4 rg_grass_damage_window;       // origine X, origine Z, taill
 global uniform float rg_offroad_wetness;
 global uniform float rg_ground_tint;              // amplitude des plages de teinte du sol vues d'avion (grass.tint de materials_look.json) ; 0 : aucune
 #include "res://Track/WetGround.gdshaderinc"
+#include "res://Track/GrassSeason.gdshaderinc"
 
 float grass_hash(vec2 p) {
 	vec3 q = fract(p.xyx * 0.1031);

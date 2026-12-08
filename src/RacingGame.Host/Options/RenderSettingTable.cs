@@ -79,7 +79,7 @@ internal static class RenderSettingTable
     public static IReadOnlyList<HostRenderEffect> GodotOnlyEffects { get; } =
     [
         HostRenderEffect.AlphaHash, HostRenderEffect.Sdfgi, HostRenderEffect.RoadProbes, HostRenderEffect.SurfaceFamilies,
-        HostRenderEffect.FarShadows, HostRenderEffect.Ssil, HostRenderEffect.WindImpostors,
+        HostRenderEffect.FarShadows, HostRenderEffect.Ssil, HostRenderEffect.WindImpostors, HostRenderEffect.Seasons,
     ];
 
     public static string Group(HostRenderSetting setting) => Rows[(int)setting].Group;

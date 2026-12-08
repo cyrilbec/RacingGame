@@ -136,6 +136,7 @@ Plats : `RG_ONLY="plats de pneu"` ; ressenti ABS seul : `RG_ONLY="ABS ressenti"`
   - séchage sans voiture, sous 0,05 mm entre 10 et 40 min ;
   - trajectoire de 30 passages à 50 m/s : ligne sèche au moins deux fois plus vite qu’à 2 m ;
   - déterminisme (empreintes, TimeScale 20).
+- **Température saisonnière** (`SeasonTemperatureScenarios.Verify`, « eau sur la piste : température saisonnière (évaporation, chronologie) ») : clés de `WeatherPresets.Create(..., dryAirC)` et `HostConditions.AirTemperatureC` (valeurs, `Dry`, égalité avec la surcharge à 18 °C, valeurs refusées) ; évaporation du bas-côté après 300 s de météo à −5, 18, 20 et 45 °C (± 0,001 mm, calcul à la main du contrat) ; film sur la chaussée séché à 0, 18 et 35 °C, durées strictement décroissantes.
 - **Coût de l’eau** (`TrackWaterScenarios.Cost`) : 0 octet alloué, `Step` < 20 µs sur 9 800 × 96 cellules (≈ 18 µs isolé).
 - **Aquaplanage gradué** (`AquaplaningDepthScenarios`) : λ croît entre 0,5, 1,0 et 2,5 mm d’eau (saturation).
 - **Adhérence mouillée** (`WetGripScenarios.Verify`, Porsche, route de 4 km, 400 Hz) : λ du slick à 1,95 bar, 3 mm ≥ 0,5 à 95 km/h et ≤ 0,1 à 65 km/h ; distance de freinage ABS 200-50 km/h strictement croissante pour 0 ; 0,05 ; 0,3 ; 1 mm ; roues avant à λ ≈ 0,6, couple d’auto-alignement en baisse d’au moins 40 % par rapport à 0,05 mm ; 0 octet par pas.
@@ -153,6 +154,8 @@ Plats : `RG_ONLY="plats de pneu"` ; ressenti ABS seul : `RG_ONLY="ABS ressenti"`
 - **Ciel** (`SkyLightScenarios`, « ciel : éclairage ») : cas de référence de `docs/plans/87-heure-date-ciel/contrat-eclairage-ciel.md` (48°, 5°, 90°, 0°, −20°, `RefEv`).
 - **Ciel** (`SessionClockScenarios`, « ciel : horloge de séance ») : cas de référence de `docs/plans/archives/90-temps-qui-avance/contrat-horloge-seance.md` (×60 sur une nuit, retour à l'heure d'hiver ×10, ×1 à 0 s, seuils de `SkyStepper`, rejeu ×30 à 600 s, ancien fichier en mode 0).
 - **Ciel** (`NightSkyScenarios`, « ciel : nuit ») : cas de référence de `docs/plans/89-nuit-et-lune/contrat-nuit-modele.md` (loi de phase, lune au zénith et sous l'horizon, soleil 48°, Polaris à Road Atlanta, règle des phares).
+- **Ciel** (`ClimateScenarios`, « ciel : climat ») : cas de `docs/plans/91-saisons-road-atlanta/contrat-climat.md` (température du jour, interpolation mensuelle circulaire, préréglage proposé et déterminisme du tirage, brume matinale, air chaud).
+- **Ciel** (`SeasonScenarios`, « ciel : saisons ») : cas de `docs/plans/91-saisons-road-atlanta/contrat-phenologie.md` (feuillage, couleurs d'automne, floraison, décalage en latitude, semi-persistant, herbe).
 
 ## Session, commandes et présentation
 

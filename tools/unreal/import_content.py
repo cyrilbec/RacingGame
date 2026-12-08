@@ -782,6 +782,7 @@ def main():
     herbe = grass.prepare(args.stage, os.path.join(CONTENT, "stages", args.stage), glb, load_gltf(glb),
                           mesh_asset_folder(f"/Game/Imported/Stages/{args.stage}"), world_matrices, apply, to_unreal, scene)
     look.ground(herbe[0])
+    look.grass_season()
     # Cailloux de bord de piste (plan 86) : après l'herbe, depuis les mêmes triangles de sol.
     scattered = scatter.prepare(args.stage, os.path.join(CONTENT, "stages", args.stage), glb, load_gltf(glb), scene, world_matrices, apply, to_unreal,
                                 imported.get("rocks", []), configure_stage_mesh)

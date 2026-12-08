@@ -114,6 +114,54 @@ def wind_param(m, name, y):
     return node
 
 
+def grass_green(m, y):
+    """GrassGreen01 de la vue de saison (plan 91), écrit à chaque image dans MPC_RgWeather par ARacingEnvironment::Tick ; 1 : herbe d'origine."""
+    node = rg.add(m, unreal.MaterialExpressionCollectionParameter, -1700, y)
+    node.set_editor_property("collection", unreal.load_asset(f"{rg.DOSSIER}/MPC_RgWeather"))
+    node.set_editor_property("parameter_name", "GrassGreen")
+    return node
+
+
+# Herbe selon la saison (contrat-contenu-saisons.md) : couleur = mix(teinte jaunie, teinte actuelle, GrassGreen01), même formule que GrassSeason.gdshaderinc.
+GRASS_SEASON_HLSL = "lerp(float3(0.62, 0.55, 0.36), C, saturate(G))"
+
+
+def grass_season(m, color, condition, x, y, color_out=""):
+    """Teinte jaunie des sols d'herbe : condition (0 ou 1, paramètre GrassSurface du matériau) × GrassGreen ; sans effet à GrassGreen = 1."""
+    return rg.custom(m, f"return lerp(C, {GRASS_SEASON_HLSL}, S);", FLOAT3,
+                     [("C", color, color_out), ("G", grass_green(m, y + 100), ""), ("S", condition, "")], x=x, y=y)
+
+
+# Saisons des arbres (contrat-contenu-saisons.md), même formules que Season.gdshaderinc : h = hachage de la position du pied de l'arbre.
+SEASON_HLSL = """struct FRgSeason
+{
+    float Hash(float3 p)
+    {
+        p = frac(p * 0.3183099 + float3(0.1, 0.2, 0.3));
+        p *= 17.0;
+        return frac(p.x * p.y * p.z * (p.x + p.y + p.z));
+    }
+};
+FRgSeason rgs;
+"""
+SEASON_COLOR_HLSL = SEASON_HLSL + """if (On * Leaves < 0.5) return C;
+float h = rgs.Hash(Foot * 0.01);
+float autumn = saturate(Autumn + 0.2 * (h - 0.5));
+float3 c = C;
+if (PaletteOn > 0.5)
+{
+    float lum = saturate(dot(C, float3(0.2126, 0.7152, 0.0722)));
+    c = lerp(C, Texture2DSampleLevel(Pal, PalSampler, float2(lum, 0.5), 0).rgb, autumn);
+}
+return lerp(c, float3(0.75, 0.85, 0.45), 0.5 * Flush);"""
+# Carte gardée si son hachage reste sous le feuillage restant ; la carte est approchée par une cellule de 25 cm du repère de l'arbre (pas de varying plat en Unreal).
+SEASON_MASK_HLSL = SEASON_HLSL + """if (On * Leaves < 0.5) return A;
+float h = rgs.Hash(Foot * 0.01);
+float leaf = saturate(Leaf + 0.15 * (h - 0.5));
+float card = rgs.Hash(floor((P - Foot) * 0.04) + 7.3);
+return card >= leaf ? 0.0 : A;"""
+
+
 # Vent (contrat-shader.md) : unités du client Unreal en cm ; les formules du contrat sont en mètres.
 WIND_HLSL = """struct FRgWind
 {
@@ -213,7 +261,11 @@ def build_multilayer(m):
     # Calque SlabTint (surfaces en dur seulement, comme Godot) ; teinte 0 : sans effet.
     paved = rg.custom(m, "return (UseBase > 0.5 && ReplaceBase < 0.5) ? 1.0 : 0.0;", FLOAT1,
                       [("UseBase", use_base, ""), ("ReplaceBase", replace_base, "")], x=-1300, y=1900)
-    slab = function_call(m, "MF_RgSlabTint", [("Couleur", albedo, ""), ("UV", uv, ""),
+    # Sol d'herbe des textures AC (classe herbe, base remplacée) : teinte jaunie selon la saison (AcMultilayer.gdshader, grass_surface).
+    grass = rg.custom(m, "return (G > 0.5 && R > 0.5) ? 1.0 : 0.0;", FLOAT1,
+                      [("G", scalar(m, "GrassSurface", 0.0, 2300), ""), ("R", replace_base, "")], x=-1300, y=2300)
+    seasonal = grass_season(m, albedo, grass, -1100, 2400)
+    slab = function_call(m, "MF_RgSlabTint", [("Couleur", seasonal, ""), ("UV", uv, ""),
                                               ("Cellules", two_components(m, vector3(m, "SlabCells", (0, 0, 0, 0), 2000), 2000), ""),
                                               ("Teinte", scalar(m, "SlabTint", 0.0, 2100), ""),
                                               ("Actif", layer_active(m, 2200, paved), "")], -300)
@@ -551,7 +603,9 @@ return float3(rz / (2.0 * er), -rx / (2.0 * er), 0.0);""", FLOAT3,
     normal = rg.custom(m, "return normalize(N + float3(D.xy, 0.0));", FLOAT3, [("N", scanned_normal, ""), ("D", tangent, "")], x=100, y=2500)
     rg.connect_property(normal, "", unreal.MaterialProperty.MP_NORMAL)
 
-    humide = wet(m, rgb, scuffed, wetness, 0)
+    # Herbe selon la saison (GrassGround.gdshader) : GrassSurface = 1 sur les matériaux d'herbe, posé à l'import (rg_look_import.grass_season).
+    seasonal = grass_season(m, rgb, scalar(m, "GrassSurface", 0.0, 4100), -300, 4100)
+    humide = wet(m, seasonal, scuffed, wetness, 0)
     # grass.backlight : reflet éteint aux angles rasants (GrassGround.gdshader) ; 0 : rugosité et spéculaire inchangés.
     backlight = scalar(m, "GroundBacklight", 0.0, 4200)
     graze = rg.custom(m, "return pow(1.0 - saturate(dot(normalize(N), V)), 2.0) * K;", FLOAT1,
@@ -729,8 +783,18 @@ def build_foliage(m):
     m.set_editor_property("two_sided", True)
     m.set_editor_property("opacity_mask_clip_value", 0.4)
     _, base, tint = imported_inputs(m)
-    color = vertex_occlusion(m, tint)
-    mask = rg.custom(m, "return A;", FLOAT1, [("A", base, "A")], x=-300, y=-800)
+    # Saisons (plan 91) : paramètres par instance dynamique (RacingVegetation) ; SeasonOn = 0 : rendu d'origine.
+    foot = rg.add(m, unreal.MaterialExpressionObjectPositionWS, -1700, 3000)
+    on = scalar(m, "SeasonOn", 0.0, 3100)
+    leaves = scalar(m, "SeasonLeaves", 0.0, 3200)
+    seasonal = rg.custom(m, SEASON_COLOR_HLSL, FLOAT3,
+                         [("C", tint, ""), ("Foot", foot, ""), ("On", on, ""), ("Leaves", leaves, ""), ("Autumn", scalar(m, "SeasonAutumn", 0.0, 3300), ""),
+                          ("Flush", scalar(m, "SeasonFlush", 0.0, 3400), ""), ("PaletteOn", scalar(m, "SeasonPaletteOn", 0.0, 3500), ""),
+                          ("Pal", texture_object(m, "SeasonPalette", BLANC, 3600), "")], x=-500, y=-1000)
+    color = vertex_occlusion(m, seasonal)
+    mask = rg.custom(m, SEASON_MASK_HLSL, FLOAT1,
+                     [("A", base, "A"), ("Foot", foot, ""), ("P", world_position(m, 3700), ""), ("On", on, ""), ("Leaves", leaves, ""),
+                      ("Leaf", scalar(m, "SeasonLeaf", 1.0, 3800), "")], x=-300, y=-800)
     # BACKLIGHT de Godot : base · 0,45 ; contre-jour (plan 86, UnrealLeafTransmission) : transmission = base · (1,2 ; 1,35 ; 0,8) bornée à 1,
     # épaisseur 0,5 mm, poids multiplié par LeafTransmission de MPC_RgVegetation (0 coupée, 1 active).
     leaf = rg.add(m, unreal.MaterialExpressionCollectionParameter, -1700, 2100)
@@ -749,18 +813,19 @@ def build_foliage(m):
 
 MAITRES = (
     ("M_RgMultilayer", build_multilayer, ("Mask", "LayerR", "LayerG", "LayerB", "LayerA", "BaseTex", "DetailNormal", "LayerEnabled", "LayerTile",
-                                          "SlabCells", "SlabTint", "MinQuality")),
+                                          "SlabCells", "SlabTint", "MinQuality", "GrassSurface")),
     ("M_RgGroundSimple", build_ground_simple, ("BaseColorTexture", "NormalTexture", "BaseColor", "UvScaleOffset", "RoughnessFactor",
                                               "GroundGrassTex", "GroundGrassWindow", "GroundRutTex", "GroundRutWindow", "GroundVergeTex", "GroundVergeWindow",
                                               "SoilTexture", "SoilDetail", "SoilTile", "SoilRelief", "SoilPebble", "SoilTintScale", "MinQuality",
                                               "GroundTint", "GroundMaxLuma", "GroundBacklight",
                                               "ScanBlend", "ScanTile", "ScanKeepColor", "ScanColorRatio", "ScanMeanLuma",
-                                              "ScanColorTex", "ScanNormalTex", "ScanRoughTex")),
+                                              "ScanColorTex", "ScanNormalTex", "ScanRoughTex", "GrassSurface")),
     ("M_RgSurfaceLayers", build_surface_layers, ("BaseColorTexture", "NormalTexture", "MetallicRoughnessTexture", "BaseColor", "UvScaleOffset",
                                                 "RoughnessFactor", "MetallicFactor", "Specular", "StreakStrength", "WallAlbedoMax",
                                                 "WallJointSpacing", "WallTop", "WallWear", "WallGroundTex", "WallGroundRect",
                                                 "WallGroundAltitude", "RoadAlbedo", "RoadRoughness", "MinQuality")),
-    ("M_RgFoliage", build_foliage, ("BaseColorTexture", "NormalTexture", "BaseColor", "UvScaleOffset", "BacklightScale", "VertexAO", "TreeHeight")),
+    ("M_RgFoliage", build_foliage, ("BaseColorTexture", "NormalTexture", "BaseColor", "UvScaleOffset", "BacklightScale", "VertexAO", "TreeHeight",
+                                   "SeasonOn", "SeasonLeaves", "SeasonLeaf", "SeasonAutumn", "SeasonFlush", "SeasonPaletteOn", "SeasonPalette")),
     ("M_RgBark", build_bark, ("BaseColorTexture", "NormalTexture", "BaseColor", "UvScaleOffset", "VertexAO", "TreeHeight")),
 )
 

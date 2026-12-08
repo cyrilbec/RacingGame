@@ -13,6 +13,12 @@ public sealed partial class OptionCatalog
         new(nameof(HostTimeMode.Date), "Date et heure choisies"),
     ];
 
+    private static readonly IReadOnlyList<OptionChoice> SeasonChoices =
+    [
+        new(nameof(HostSeasonMode.Date), "Selon la date"),
+        new(nameof(HostSeasonMode.Summer), "Feuillage actuel"),
+    ];
+
     private static readonly IReadOnlyList<OptionChoice> TimeRateChoices =
     [
         new("1", "×1"), new("2", "×2"), new("5", "×5"), new("10", "×10"), new("30", "×30"), new("60", "×60"),
@@ -22,6 +28,13 @@ public sealed partial class OptionCatalog
     private SiteInfo? _site;
 
     private bool WriteTime(Func<TimeSettings, TimeSettings> change) => _settings.SetTime(change(_settings.Time));
+
+    private bool WriteTimeAndPropose(Func<TimeSettings, TimeSettings> change)
+    {
+        if (!WriteTime(change)) return false;
+        ProposeFromClimate();
+        return true;
+    }
 
     private bool TimeChosen => _settings.Time.Mode == HostTimeMode.Date;
 
@@ -33,28 +46,37 @@ public sealed partial class OptionCatalog
         { Choices = () => TimeModeChoices });
         Add(new(new("time.date", "time", "Date", OptionKind.Date, OptionApply.NextStart,
                 TimeSettingsFile.MinDayNumber, TimeSettingsFile.MaxDayNumber, 1, ""),
-            () => OptionValue.Of(_settings.Time.DayNumber), v => WriteTime(t => t with { DayNumber = (int)v.Number }))
+            () => OptionValue.Of(_settings.Time.DayNumber), v => WriteTimeAndPropose(t => t with { DayNumber = (int)v.Number }))
         { Enabled = () => TimeChosen });
         Add(new(new("time.local", "time", "Heure locale du circuit", OptionKind.Time, OptionApply.NextStart,
                 0, TimeSettingsFile.MaxMinutes, TimeSettingsFile.MinutesStep, ""),
-            () => OptionValue.Of(_settings.Time.LocalMinutes), v => WriteTime(t => t with { LocalMinutes = (int)v.Number }))
+            () => OptionValue.Of(_settings.Time.LocalMinutes), v => WriteTimeAndPropose(t => t with { LocalMinutes = (int)v.Number }))
         { Enabled = () => TimeChosen, UnitText = LocalTimeUnit });
         Add(new(new("time.rate", "time", "Vitesse du temps", OptionKind.Choice, OptionApply.NextStart, 0, 0, 0, ""),
             () => OptionValue.Of(_settings.Time.Rate.ToString(CultureInfo.InvariantCulture)),
             v => WriteTime(t => t with { Rate = int.Parse(v.Choice!, CultureInfo.InvariantCulture) }))
         { Choices = () => TimeRateChoices, Enabled = () => TimeChosen });
+        Add(new(new("time.season", "time", "Végétation", OptionKind.Choice, OptionApply.NextStart, 0, 0, 0, ""),
+            () => OptionValue.Of(_settings.Time.Season.ToString()),
+            v => WriteTime(t => t with { Season = Enum.Parse<HostSeasonMode>(v.Choice!) }))
+        { Choices = () => SeasonChoices, Enabled = () => TimeChosen });
     }
 
-    /// <summary>Décalage et heure d'été du circuit choisi à la date choisie ; sans site.json : rendu Actuel.</summary>
-    private string LocalTimeUnit()
+    /// <summary>Site du circuit, relu seulement au changement de circuit.</summary>
+    private SiteInfo? SiteOf(string stageId)
     {
-        string stageId = Stage.Id;
         if (_siteStageId != stageId)
         {
             _site = SiteData.Load(_content.AsContentStore(), stageId);
             _siteStageId = stageId;
         }
-        if (_site is not { } site) return "site inconnu : rendu Actuel";
+        return _site;
+    }
+
+    /// <summary>Décalage et heure d'été du circuit choisi à la date choisie ; sans site.json : rendu Actuel.</summary>
+    private string LocalTimeUnit()
+    {
+        if (SiteOf(Stage.Id) is not { } site) return "site inconnu : rendu Actuel";
         try
         {
             TimeSettings t = _settings.Time;

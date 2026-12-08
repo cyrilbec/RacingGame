@@ -64,6 +64,7 @@ public sealed partial class HostSettings : IHostSettings
         {
             Preset = view.Preset, Intensity = view.Intensity, Seed = view.Seed, ScaleIndex = view.ScaleIndex,
             InitialIndex = view.InitialIndex, Compound = view.Compound, Wind = view.Wind, WindDirection = view.WindDirection, WindCar = view.WindCar,
+            Temperature = view.Temperature, ClimateProposal = view.ClimateProposal,
         }.Normalized();
         return _weather.Save(_directory);
     }
@@ -76,6 +77,7 @@ public sealed partial class HostSettings : IHostSettings
             (HostInitialWater)WeatherSettings.InitialWaters[s.InitialIndex], compound)
         {
             Wind = new HostWind((HostWindMode)s.Wind, s.WindDirection, (uint)s.Seed, s.WindCar),
+            AirTemperatureC = s.Temperature,
         };
     }
 
@@ -86,11 +88,11 @@ public sealed partial class HostSettings : IHostSettings
     /// <summary>Normalise et enregistre ; faux si le fichier n'a pas pu être écrit.</summary>
     public bool SetTime(TimeSettings time)
     {
-        _time = new TimeSettingsFile { Mode = (int)time.Mode, DayNumber = time.DayNumber, LocalMinutes = time.LocalMinutes, Headlights = (int)time.Headlights, Rate = time.Rate }.Normalized();
+        _time = new TimeSettingsFile { Mode = (int)time.Mode, DayNumber = time.DayNumber, LocalMinutes = time.LocalMinutes, Headlights = (int)time.Headlights, Rate = time.Rate, Season = (int)time.Season }.Normalized();
         return _time.Save(_directory);
     }
 
-    private static TimeSettings ViewOf(TimeSettingsFile s) => new((HostTimeMode)s.Mode, s.DayNumber, s.LocalMinutes, (HostHeadlightsMode)s.Headlights, s.Rate);
+    private static TimeSettings ViewOf(TimeSettingsFile s) => new((HostTimeMode)s.Mode, s.DayNumber, s.LocalMinutes, (HostHeadlightsMode)s.Headlights, s.Rate, (HostSeasonMode)s.Season);
 
     public RubberSettingsView Rubber => new((_rubber ??= RubberLevelSettingsStore.Load(_directory)).Levels);
 
@@ -256,7 +258,7 @@ public sealed partial class HostSettings : IHostSettings
     public void ReloadVehicleSettings() => Cockpit.Reload(_directory);
 
     private static WeatherSettingsView ViewOf(WeatherSettings s) => new(s.Preset, s.Intensity, s.Seed, s.ScaleIndex, s.InitialIndex, s.Compound,
-        s.Wind, s.WindDirection, s.WindCar);
+        s.Wind, s.WindDirection, s.WindCar, s.Temperature, s.ClimateProposal);
 
     private static SimulationSettingsView ViewOf(SimulationSettings s) =>
         new(s.FrequencyHz, s.ForceFeedbackHz, s.HighPriority, s.AffinityCore, s.MaxCatchUpBatches);

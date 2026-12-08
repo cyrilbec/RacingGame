@@ -270,6 +270,7 @@ void ARacingEnvironment::Tick(float DeltaSeconds)
 	rg_weather_view W = {};
 	rg_weather_fx_view Fx = {};
 	rg_sky_view SkyView = {};
+	float GrassGreen = 1.f;   // vue de saison (plan 91) : 1 = herbe d'origine (mode 0, F+22 coupé)
 	Fx.cloud_cover01 = 0.3f;
 	if (UWorld* World = GetWorld())
 	{
@@ -277,7 +278,7 @@ void ARacingEnvironment::Tick(float DeltaSeconds)
 		{
 			if (URacingHostSubsystem* Host = GI->GetSubsystem<URacingHostSubsystem>())
 			{
-				if (const rg_frame_view* View = Host->GetLastView()) { W = View->weather; Fx = View->weather_fx; SkyView = View->sky; }
+				if (const rg_frame_view* View = Host->GetLastView()) { W = View->weather; Fx = View->weather_fx; SkyView = View->sky; if (View->season.mode != 0) GrassGreen = FMath::Clamp(View->season.grass_green01, 0.f, 1.f); }
 			}
 		}
 	}
@@ -292,6 +293,8 @@ void ARacingEnvironment::Tick(float DeltaSeconds)
 		if (UMaterialParameterCollectionInstance* Instance = GetWorld()->GetParameterCollectionInstance(WeatherCollection))
 		{
 			Instance->SetScalarParameterValue(TEXT("OffRoadWetness"), Wetness);
+			// Herbe selon la saison : lue par les brins, les sols d'herbe simples et les multicouches d'herbe (GrassSurface).
+			Instance->SetScalarParameterValue(TEXT("GrassGreen"), GrassGreen);
 			// MinQuality des calques de surface (vocabulaire de la spéciale) : comparé par leurs matériaux.
 			Instance->SetScalarParameterValue(TEXT("RenderQuality"), static_cast<float>(RacingRender::CurrentQuality()));
 			// Fondu de proximité des particules (DepthFade des matériaux de particules, tools/unreal/rg_particles.py).

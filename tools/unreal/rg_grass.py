@@ -222,7 +222,9 @@ col *= min(1.0, 0.3 / max(dot(col, float3(0.299, 0.587, 0.114)), 1e-3));
 col = lerp(col, lerp(col, float3(0.62, 0.55, 0.30), 0.35 * rg.VNoise(at * 0.05)) * (0.85 + 0.3 * rg.VNoise(at * 0.4)), GV);
 """ + maitres.GRASS_DAMAGE_HLSL + """// Brin couché : plus clair et jauni (blade_color de GrassBlades.gdshader).
 float lay = damage.x * (0.8 + 0.2 * Seed);
-return lerp(col, col * float3(0.78, 0.72, 0.52), lay);"""
+float3 blade = lerp(col, col * float3(0.78, 0.72, 0.52), lay);
+// Herbe selon la saison (plan 91, grass_season) : GrassGreen = 1 (mode 0, F+22 coupé) laisse la couleur d'origine.
+return lerp(float3(0.62, 0.55, 0.36), blade, saturate(GG));"""
 
 # Déplacement d'un sommet (cm) : éclaircissement avec la distance, élargissement des survivantes, vent.
 DEPLACEMENT_HLSL = (BRUIT_HLSL + maitres.FIELD_NOISE_HLSL + maitres.WIND_HLSL + """float3 root = float3(RootX, RootY, RootZ);
@@ -319,7 +321,8 @@ def build_blade(m):
                        ("Tint", maitres.vector3(m, "Tint", (1, 1, 1, 1), 550), ""),
                        ("PlainColor", maitres.vector3(m, "PlainColor", (0.089, 0.133, 0.027, 1), 700), ""),
                        ("G", damage_tex, ""), ("GW", damage_window, ""), ("VW", verge_window, ""),
-                       ("GroundTint", maitres.scalar(m, "GroundTint", 0.0, 3000), ""), ("GV", variation, "")], x=-900, y=-900)
+                       ("GroundTint", maitres.scalar(m, "GroundTint", 0.0, 3000), ""), ("GV", variation, ""),
+                       ("GG", maitres.grass_green(m, 3200), "")], x=-900, y=-900)
     interpolated = rg.add(m, unreal.MaterialExpressionVertexInterpolator, -600, -900)
     rg.connect(color, "", interpolated, "")
 

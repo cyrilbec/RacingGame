@@ -53,6 +53,32 @@ def check(path):
     if not tz_ok(s["timeZone"]): err.append(f"fuseau inconnu : {s['timeZone']}")
     if not isinstance(s["sources"], list) or not s["sources"] or not all(isinstance(x, str) for x in s["sources"]):
         err.append("sources vide ou invalide")
+    if "climate" in s:
+        err += check_climate(s["climate"])
+    return err
+
+
+# serie -> (min, max) plausibles ; contrat-climat.md du plan 91
+CLIMATE_RANGES = {"tMaxC": (-30, 50), "tMinC": (-40, 40), "rainDays": (0, 31), "cloudCover01": (0, 1),
+                  "fogDays": (0, 31), "turbidityBeta": (0, 0.6)}
+
+
+def check_climate(c):
+    if not isinstance(c, dict):
+        return ["climate : objet attendu"]
+    err = []
+    for k in ("station", "period"):
+        if not isinstance(c.get(k), str) or not c[k]: err.append(f"climate.{k} absent")
+    for k, (lo, hi) in CLIMATE_RANGES.items():
+        v = c.get(k)
+        if not isinstance(v, list) or len(v) != 12 or not all(num(x) for x in v):
+            err.append(f"climate.{k} : 12 valeurs attendues"); continue
+        if not all(lo <= x <= hi for x in v): err.append(f"climate.{k} hors plage [{lo}, {hi}]")
+    if not err and any(a > b for a, b in zip(c["tMinC"], c["tMaxC"])):
+        err.append("climate : tMinC > tMaxC")
+    src = c.get("sources")
+    if not isinstance(src, list) or not src or not all(isinstance(x, str) for x in src):
+        err.append("climate.sources vide ou invalide")
     return err
 
 

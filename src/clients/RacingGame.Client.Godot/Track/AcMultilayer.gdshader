@@ -34,6 +34,8 @@ uniform float fresnel_exp : hint_range(0.5, 16.0) = 6.0;
 uniform float specular_level : hint_range(0.0, 1.0) = 0.3;
 uniform float anti_tiling : hint_range(0.0, 1.0) = 1.0;
 global uniform float rg_offroad_wetness;
+#include "res://Track/GrassSeason.gdshaderinc"
+uniform bool grass_surface = false;     // sol d'herbe des textures AC (classe herbe) : teinte jaunie selon la saison
 #include "res://Track/WetGround.gdshaderinc"
 uniform bool road_state = false;        // route ou vibreur cuit (UV2) : applique l'état de route
 uniform float road_kind = 0.0;          // 0 route, 1 vibreur
@@ -117,6 +119,7 @@ void fragment() {
 	// hors carte, le film paved_wet_film.
 	bool paved = use_base && !replace_base;
 	float ground_wet = paved ? 0.0 : rg_offroad_wetness;
+	if (grass_surface && replace_base) albedo = grass_season(albedo);
 	ALBEDO = wet_ground(albedo, ground_wet);
 
 	float ndv = clamp(dot(normalize(NORMAL), normalize(VIEW)), 0.0, 1.0);

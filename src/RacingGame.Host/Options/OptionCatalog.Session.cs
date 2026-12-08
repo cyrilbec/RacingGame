@@ -61,7 +61,7 @@ public sealed partial class OptionCatalog
             () => OptionValue.Of(VehicleId), v => { SetVehicle(Array.IndexOf(_vehicleIds, v.Choice)); return true; })
         { Choices = () => _vehicleChoices, InRequest = true });
         Add(new(new("session.stage", "session", "Spéciale", OptionKind.Choice, OptionApply.NextStart, 0, 0, 0, ""),
-            () => OptionValue.Of(Stage.Id), v => { _stageIndex = Array.FindIndex(_stages, s => s.Id == v.Choice); return true; })
+            () => OptionValue.Of(Stage.Id), v => { _stageIndex = Array.FindIndex(_stages, s => s.Id == v.Choice); ProposeFromClimate(); return true; })
         { Choices = () => _stageChoices, InRequest = true });
         Add(new(new("session.compound", "session", "Gommes", OptionKind.Choice, OptionApply.NextStart, 0, 0, 0, ""),
             () => OptionValue.Of(Compound), v => WriteWeather(w => w with { Compound = v.Choice! }))

@@ -20,7 +20,7 @@ public readonly record struct SeatView(float ForwardMeters, float UpMeters, floa
 
 /// <summary>Jumelle de <c>WeatherSettings</c> (<c>weather-settings.json</c>).</summary>
 public sealed record WeatherSettingsView(int Preset, int Intensity, int Seed, int ScaleIndex, int InitialIndex, string Compound,
-    int Wind = 0, int WindDirection = 45, bool WindCar = true);
+    int Wind = 0, int WindDirection = 45, bool WindCar = true, int Temperature = 20, bool ClimateProposal = true);
 
 /// <summary>Jumelle de <c>SimulationSettings</c> (<c>simulation-settings.json</c>), pour l'importation des anciens réglages.</summary>
 public sealed record SimulationSettingsView(int FrequencyHz, int ForceFeedbackHz, bool HighPriority, int? AffinityCore, int MaxCatchUpBatches);

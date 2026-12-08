@@ -23,6 +23,9 @@ internal sealed class WeatherPublisher : IFramePublisher
     /// <summary>Le lissage de la météo survit au changement d'essai : rien à remettre à zéro.</summary>
     public void Reset() { }
 
+    /// <summary>Multiplicateur climatique de la densité du brouillard (trouble du jour, brume matinale) ; sans source : 1.</summary>
+    public Func<float>? FogScaleSource { get; set; }
+
     public void Publish(in FrameContext context, ref FrameView view)
     {
         if (Sources is not { } read) return;
@@ -67,7 +70,7 @@ internal sealed class WeatherPublisher : IFramePublisher
         float rain = _rainOverride >= 0f ? _rainOverride : _weather.Rain;
         target.Rain01 = rain;
         target.RainRateMmPerHour = RainIntensity.ToMillimetersPerHour(rain * 100f);
-        target.Look = ToView(WeatherLookModel.Compute(_weather));
+        target.Look = ToView(WeatherLookModel.Compute(_weather, FogScaleSource?.Invoke() ?? 1f));
         target.HudVisible = timeline is null || (timeline.IsDry && !hasWater) ? (byte)0 : (byte)1;
         WeatherSample sky = timeline?.Evaluate(simulatedSeconds) ?? new WeatherSample(0f, 0f, 0.2f, 20f);
         target.HudIntensityPercent = sky.Intensity;

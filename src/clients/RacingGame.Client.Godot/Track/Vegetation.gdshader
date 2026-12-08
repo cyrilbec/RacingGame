@@ -25,9 +25,13 @@ uniform float alpha_mip_scale = 0.25;
 uniform float alpha_floor : hint_range(0.0, 0.45) = 0.0;
 
 #include "res://Track/Wind.gdshaderinc"
+#include "res://Track/Season.gdshaderinc"
 
 varying float fade;
 varying float outgoing;
+// Saisons : hachage de l'arbre (position du pied) et de la carte de feuillage (sommet de tête du triangle, plat).
+varying flat float tree_h;
+varying flat float card_h;
 
 float bayer4(vec2 frag) {
 	ivec2 p = ivec2(frag) & ivec2(3);
@@ -39,6 +43,8 @@ float bayer4(vec2 frag) {
 void vertex() {
 	fade = INSTANCE_CUSTOM.x;
 	outgoing = INSTANCE_CUSTOM.y;
+	tree_h = rgs_hash(MODEL_MATRIX[3].xyz);
+	card_h = rgs_hash(floor(VERTEX * 4.0) + vec3(7.3));
 	if (wind) {
 		// Tronc : le pied reste fixe, la cime se penche et oscille (Wind.gdshaderinc). L'écorce suit sans frémir.
 		vec3 foot = MODEL_MATRIX[3].xyz;
@@ -74,6 +80,8 @@ void fragment() {
 		float b = bayer4(FRAGCOORD.xy);
 		if (outgoing > 0.5 ? b <= fade : b > fade) discard;
 	}
+	// Saisons : la carte tombe si son hachage dépasse le feuillage restant.
+	if (leaf && season_on && card_h >= rgs_leaf(tree_h)) discard;
 	vec4 base = texture(albedo_tex, UV);
 	// Le moteur retourne la normale au revers d'une carte (cull_disabled) : gardé tel quel, sauf fixed_card_normals qui l'annule.
 	vec3 normal = fixed_card_normals && !FRONT_FACING ? -NORMAL : NORMAL;
@@ -92,7 +100,7 @@ void fragment() {
 		float scale = inversesqrt(max(max(dot(t, t), dot(b, b)), 1e-12));
 		normal = normalize(mat3(t * scale, b * scale, n) * normalize(sampled));
 	}
-	ALBEDO = base.rgb * COLOR.rgb;
+	ALBEDO = rgs_color(base.rgb, tree_h) * COLOR.rgb;
 	if (leaf) {
 		// Les mipmaps moyennent l'alpha : de loin, le feuillage deviendrait translucide et ne se remplirait que de près.
 		// L'alpha est regonflé selon le niveau de mipmap, puis sa transition est resserrée à un pixel autour du seuil.

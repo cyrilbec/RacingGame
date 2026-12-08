@@ -1,0 +1,405 @@
+{
+  "schemaVersion": 1,
+  "referenceLatitudeDeg": 35,
+  "latitudeShiftDaysPerDeg": 3.0,
+  "species": {
+    "live_oak": {
+      "habit": "evergreen",
+      "minLeaf": 1.0,
+      "budBreakDoy": 60,
+      "fullLeafDoy": 90,
+      "colorStartDoy": 300,
+      "colorPeakDoy": 320,
+      "leafFallEndDoy": 345,
+      "bloomStartDoy": null,
+      "bloomPeakDoy": null,
+      "bloomEndDoy": null,
+      "springFlushStartDoy": 60,
+      "springFlushEndDoy": 100,
+      "autumnPalette": null,
+      "bloomColor": null,
+      "estimated": true,
+      "sources": [
+        "USA-NPN Nature's Notebook / Phenology Visualization Tool (usanpn.org)",
+        "Services de vulgarisation universitaires (UGA Extension, UF/IFAS, UC ANR, USDA Forest Service Silvics Manual) : Quercus virginiana, chute des feuilles et pousse en mars"
+      ]
+    },
+    "laurel_oak": {
+      "habit": "semi",
+      "minLeaf": 0.25,
+      "budBreakDoy": 80,
+      "fullLeafDoy": 115,
+      "colorStartDoy": 315,
+      "colorPeakDoy": 335,
+      "leafFallEndDoy": 360,
+      "bloomStartDoy": null,
+      "bloomPeakDoy": null,
+      "bloomEndDoy": null,
+      "springFlushStartDoy": null,
+      "springFlushEndDoy": null,
+      "autumnPalette": "laurel_oak",
+      "bloomColor": null,
+      "estimated": true,
+      "sources": [
+        "USA-NPN Nature's Notebook / Phenology Visualization Tool (usanpn.org)",
+        "Services de vulgarisation universitaires (UGA Extension, UF/IFAS, UC ANR, USDA Forest Service Silvics Manual) : Quercus laurifolia, semi-persistant, brunit sans couleur vive"
+      ]
+    },
+    "slender_oak": {
+      "habit": "deciduous",
+      "minLeaf": 0.0,
+      "budBreakDoy": 95,
+      "fullLeafDoy": 125,
+      "colorStartDoy": 300,
+      "colorPeakDoy": 318,
+      "leafFallEndDoy": 345,
+      "bloomStartDoy": null,
+      "bloomPeakDoy": null,
+      "bloomEndDoy": null,
+      "springFlushStartDoy": null,
+      "springFlushEndDoy": null,
+      "autumnPalette": "slender_oak",
+      "bloomColor": null,
+      "estimated": true,
+      "sources": [
+        "USA-NPN Nature's Notebook / Phenology Visualization Tool (usanpn.org)",
+        "Services de vulgarisation universitaires (UGA Extension, UF/IFAS, UC ANR, USDA Forest Service Silvics Manual) : chene caduc a feuillage roux brun"
+      ]
+    },
+    "washingtonia": {
+      "habit": "evergreen",
+      "minLeaf": 1.0,
+      "budBreakDoy": 60,
+      "fullLeafDoy": 90,
+      "colorStartDoy": 300,
+      "colorPeakDoy": 320,
+      "leafFallEndDoy": 345,
+      "bloomStartDoy": null,
+      "bloomPeakDoy": null,
+      "bloomEndDoy": null,
+      "springFlushStartDoy": null,
+      "springFlushEndDoy": null,
+      "autumnPalette": null,
+      "bloomColor": null,
+      "estimated": true,
+      "sources": [
+        "Services de vulgarisation universitaires (UGA Extension, UF/IFAS, UC ANR, USDA Forest Service Silvics Manual) : palmiers persistants, aucun cycle saisonnier marque"
+      ]
+    },
+    "sabal": {
+      "habit": "evergreen",
+      "minLeaf": 1.0,
+      "budBreakDoy": 60,
+      "fullLeafDoy": 90,
+      "colorStartDoy": 300,
+      "colorPeakDoy": 320,
+      "leafFallEndDoy": 345,
+      "bloomStartDoy": null,
+      "bloomPeakDoy": null,
+      "bloomEndDoy": null,
+      "springFlushStartDoy": null,
+      "springFlushEndDoy": null,
+      "autumnPalette": null,
+      "bloomColor": null,
+      "estimated": true,
+      "sources": [
+        "Services de vulgarisation universitaires (UGA Extension, UF/IFAS, UC ANR, USDA Forest Service Silvics Manual) : Sabal palmetto, persistant (UF/IFAS)"
+      ]
+    },
+    "saw_palmetto": {
+      "habit": "evergreen",
+      "minLeaf": 1.0,
+      "budBreakDoy": 60,
+      "fullLeafDoy": 90,
+      "colorStartDoy": 300,
+      "colorPeakDoy": 320,
+      "leafFallEndDoy": 345,
+      "bloomStartDoy": null,
+      "bloomPeakDoy": null,
+      "bloomEndDoy": null,
+      "springFlushStartDoy": null,
+      "springFlushEndDoy": null,
+      "autumnPalette": null,
+      "bloomColor": null,
+      "estimated": true,
+      "sources": [
+        "Services de vulgarisation universitaires (UGA Extension, UF/IFAS, UC ANR, USDA Forest Service Silvics Manual) : Serenoa repens, persistant (UF/IFAS)"
+      ]
+    },
+    "scrub": {
+      "habit": "evergreen",
+      "minLeaf": 1.0,
+      "budBreakDoy": 60,
+      "fullLeafDoy": 90,
+      "colorStartDoy": 300,
+      "colorPeakDoy": 320,
+      "leafFallEndDoy": 345,
+      "bloomStartDoy": null,
+      "bloomPeakDoy": null,
+      "bloomEndDoy": null,
+      "springFlushStartDoy": null,
+      "springFlushEndDoy": null,
+      "autumnPalette": null,
+      "bloomColor": null,
+      "estimated": true,
+      "sources": [
+        "Services de vulgarisation universitaires (UGA Extension, UF/IFAS, UC ANR, USDA Forest Service Silvics Manual) : fourre de chenes arbustifs, persistant (UF/IFAS)"
+      ]
+    },
+    "slash_pine": {
+      "habit": "evergreen",
+      "minLeaf": 1.0,
+      "budBreakDoy": 60,
+      "fullLeafDoy": 90,
+      "colorStartDoy": 300,
+      "colorPeakDoy": 320,
+      "leafFallEndDoy": 345,
+      "bloomStartDoy": null,
+      "bloomPeakDoy": null,
+      "bloomEndDoy": null,
+      "springFlushStartDoy": 70,
+      "springFlushEndDoy": 120,
+      "autumnPalette": null,
+      "bloomColor": null,
+      "estimated": true,
+      "sources": [
+        "USA-NPN Nature's Notebook / Phenology Visualization Tool (usanpn.org)",
+        "Services de vulgarisation universitaires (UGA Extension, UF/IFAS, UC ANR, USDA Forest Service Silvics Manual) : Pinus elliottii, persistant, nouvelles pousses au printemps"
+      ]
+    },
+    "canary_palm": {
+      "habit": "evergreen",
+      "minLeaf": 1.0,
+      "budBreakDoy": 60,
+      "fullLeafDoy": 90,
+      "colorStartDoy": 300,
+      "colorPeakDoy": 320,
+      "leafFallEndDoy": 345,
+      "bloomStartDoy": null,
+      "bloomPeakDoy": null,
+      "bloomEndDoy": null,
+      "springFlushStartDoy": null,
+      "springFlushEndDoy": null,
+      "autumnPalette": null,
+      "bloomColor": null,
+      "estimated": true,
+      "sources": [
+        "Services de vulgarisation universitaires (UGA Extension, UF/IFAS, UC ANR, USDA Forest Service Silvics Manual) : Phoenix canariensis, persistant"
+      ]
+    },
+    "ficus": {
+      "habit": "evergreen",
+      "minLeaf": 1.0,
+      "budBreakDoy": 60,
+      "fullLeafDoy": 90,
+      "colorStartDoy": 300,
+      "colorPeakDoy": 320,
+      "leafFallEndDoy": 345,
+      "bloomStartDoy": null,
+      "bloomPeakDoy": null,
+      "bloomEndDoy": null,
+      "springFlushStartDoy": null,
+      "springFlushEndDoy": null,
+      "autumnPalette": null,
+      "bloomColor": null,
+      "estimated": true,
+      "sources": [
+        "Services de vulgarisation universitaires (UGA Extension, UF/IFAS, UC ANR, USDA Forest Service Silvics Manual) : Ficus, persistant sous climat de Long Beach (UC ANR)"
+      ]
+    },
+    "jacaranda": {
+      "habit": "semi",
+      "minLeaf": 0.55,
+      "budBreakDoy": 75,
+      "fullLeafDoy": 110,
+      "colorStartDoy": 325,
+      "colorPeakDoy": 340,
+      "leafFallEndDoy": 362,
+      "bloomStartDoy": 121,
+      "bloomPeakDoy": 150,
+      "bloomEndDoy": 181,
+      "springFlushStartDoy": null,
+      "springFlushEndDoy": null,
+      "autumnPalette": null,
+      "bloomColor": [
+        0.55,
+        0.4,
+        0.8
+      ],
+      "estimated": true,
+      "sources": [
+        "USA-NPN Nature's Notebook / Phenology Visualization Tool (usanpn.org)",
+        "Services de vulgarisation universitaires (UGA Extension, UF/IFAS, UC ANR, USDA Forest Service Silvics Manual) : Jacaranda mimosifolia, floraison de mai a juin (UC ANR)"
+      ]
+    },
+    "eucalyptus": {
+      "habit": "evergreen",
+      "minLeaf": 1.0,
+      "budBreakDoy": 60,
+      "fullLeafDoy": 90,
+      "colorStartDoy": 300,
+      "colorPeakDoy": 320,
+      "leafFallEndDoy": 345,
+      "bloomStartDoy": null,
+      "bloomPeakDoy": null,
+      "bloomEndDoy": null,
+      "springFlushStartDoy": null,
+      "springFlushEndDoy": null,
+      "autumnPalette": null,
+      "bloomColor": null,
+      "estimated": true,
+      "sources": [
+        "Services de vulgarisation universitaires (UGA Extension, UF/IFAS, UC ANR, USDA Forest Service Silvics Manual) : Eucalyptus, persistant (UC ANR)"
+      ]
+    },
+    "loblolly_pine": {
+      "habit": "evergreen",
+      "minLeaf": 1.0,
+      "budBreakDoy": 60,
+      "fullLeafDoy": 90,
+      "colorStartDoy": 300,
+      "colorPeakDoy": 320,
+      "leafFallEndDoy": 345,
+      "bloomStartDoy": null,
+      "bloomPeakDoy": null,
+      "bloomEndDoy": null,
+      "springFlushStartDoy": 75,
+      "springFlushEndDoy": 125,
+      "autumnPalette": null,
+      "bloomColor": null,
+      "estimated": true,
+      "sources": [
+        "USA-NPN Nature's Notebook / Phenology Visualization Tool (usanpn.org)",
+        "Services de vulgarisation universitaires (UGA Extension, UF/IFAS, UC ANR, USDA Forest Service Silvics Manual) : Pinus taeda, persistant, pousse de printemps"
+      ]
+    },
+    "tulip_poplar": {
+      "habit": "deciduous",
+      "minLeaf": 0.0,
+      "budBreakDoy": 95,
+      "fullLeafDoy": 125,
+      "colorStartDoy": 285,
+      "colorPeakDoy": 300,
+      "leafFallEndDoy": 325,
+      "bloomStartDoy": 115,
+      "bloomPeakDoy": 130,
+      "bloomEndDoy": 145,
+      "springFlushStartDoy": null,
+      "springFlushEndDoy": null,
+      "autumnPalette": "tulip_poplar",
+      "bloomColor": [
+        0.82,
+        0.68,
+        0.35
+      ],
+      "estimated": true,
+      "sources": [
+        "USA-NPN Nature's Notebook / Phenology Visualization Tool (usanpn.org)",
+        "Services de vulgarisation universitaires (UGA Extension, UF/IFAS, UC ANR, USDA Forest Service Silvics Manual) : Liriodendron tulipifera, jaune d'or en automne (UGA Extension)"
+      ]
+    },
+    "sweetgum": {
+      "habit": "deciduous",
+      "minLeaf": 0.0,
+      "budBreakDoy": 100,
+      "fullLeafDoy": 130,
+      "colorStartDoy": 290,
+      "colorPeakDoy": 310,
+      "leafFallEndDoy": 335,
+      "bloomStartDoy": null,
+      "bloomPeakDoy": null,
+      "bloomEndDoy": null,
+      "springFlushStartDoy": null,
+      "springFlushEndDoy": null,
+      "autumnPalette": "sweetgum",
+      "bloomColor": null,
+      "estimated": true,
+      "sources": [
+        "USA-NPN Nature's Notebook / Phenology Visualization Tool (usanpn.org)",
+        "Services de vulgarisation universitaires (UGA Extension, UF/IFAS, UC ANR, USDA Forest Service Silvics Manual) : Liquidambar styraciflua, rouge, pourpre et orange (UGA Extension)"
+      ]
+    },
+    "hickory": {
+      "habit": "deciduous",
+      "minLeaf": 0.0,
+      "budBreakDoy": 105,
+      "fullLeafDoy": 135,
+      "colorStartDoy": 280,
+      "colorPeakDoy": 295,
+      "leafFallEndDoy": 320,
+      "bloomStartDoy": null,
+      "bloomPeakDoy": null,
+      "bloomEndDoy": null,
+      "springFlushStartDoy": null,
+      "springFlushEndDoy": null,
+      "autumnPalette": "hickory",
+      "bloomColor": null,
+      "estimated": true,
+      "sources": [
+        "USA-NPN Nature's Notebook / Phenology Visualization Tool (usanpn.org)",
+        "Services de vulgarisation universitaires (UGA Extension, UF/IFAS, UC ANR, USDA Forest Service Silvics Manual) : Carya spp., or bronze (UGA Extension)"
+      ]
+    },
+    "plane_tree": {
+      "habit": "deciduous",
+      "minLeaf": 0.0,
+      "budBreakDoy": 80,
+      "fullLeafDoy": 110,
+      "colorStartDoy": 295,
+      "colorPeakDoy": 320,
+      "leafFallEndDoy": 345,
+      "bloomStartDoy": null,
+      "bloomPeakDoy": null,
+      "bloomEndDoy": null,
+      "springFlushStartDoy": null,
+      "springFlushEndDoy": null,
+      "autumnPalette": "plane_tree",
+      "bloomColor": null,
+      "estimated": true,
+      "sources": [
+        "PEP725 Pan European Phenology Database (pep725.eu) : Platanus x hispanica",
+        "USA-NPN (comparaison de latitude)"
+      ]
+    },
+    "lombardy_poplar": {
+      "habit": "deciduous",
+      "minLeaf": 0.0,
+      "budBreakDoy": 75,
+      "fullLeafDoy": 105,
+      "colorStartDoy": 300,
+      "colorPeakDoy": 315,
+      "leafFallEndDoy": 340,
+      "bloomStartDoy": null,
+      "bloomPeakDoy": null,
+      "bloomEndDoy": null,
+      "springFlushStartDoy": null,
+      "springFlushEndDoy": null,
+      "autumnPalette": "lombardy_poplar",
+      "bloomColor": null,
+      "estimated": true,
+      "sources": [
+        "PEP725 Pan European Phenology Database (pep725.eu) : Populus nigra 'Italica'"
+      ]
+    },
+    "italian_cypress": {
+      "habit": "evergreen",
+      "minLeaf": 1.0,
+      "budBreakDoy": 60,
+      "fullLeafDoy": 90,
+      "colorStartDoy": 300,
+      "colorPeakDoy": 320,
+      "leafFallEndDoy": 345,
+      "bloomStartDoy": null,
+      "bloomPeakDoy": null,
+      "bloomEndDoy": null,
+      "springFlushStartDoy": null,
+      "springFlushEndDoy": null,
+      "autumnPalette": null,
+      "bloomColor": null,
+      "estimated": true,
+      "sources": [
+        "PEP725 Pan European Phenology Database (pep725.eu) : Cupressus sempervirens, persistant"
+      ]
+    }
+  }
+}

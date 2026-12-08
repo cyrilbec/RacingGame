@@ -36,11 +36,12 @@ public static class WeatherLookModel
         return new(Lerp(current.Clouds, target.Clouds, k), Lerp(current.Rain, target.Rain, k), Lerp(current.Ground, target.Ground, k));
     }
 
-    public static WeatherLookState Compute(in WeatherInputs weather)
+    /// <param name="fogScale">Multiplicateur de la densité du brouillard (climat : trouble et brume matinale) ; 1 = valeur d'aujourd'hui.</param>
+    public static WeatherLookState Compute(in WeatherInputs weather, float fogScale = 1f)
     {
         float grey = weather.Clouds;
         float visibility = Lerp(DryVisibilityMeters, RainVisibilityMeters, weather.Rain);
-        return new(1f - 0.8f * grey, 1f - 0.12f * grey, 1f - 0.45f * grey, 0.55f * grey, grey, FogDensityPerVisibility / visibility,
+        return new(1f - 0.8f * grey, 1f - 0.12f * grey, 1f - 0.45f * grey, 0.55f * grey, grey, FogDensityPerVisibility / visibility * fogScale,
             grey > 0.001f, 1f - 0.35f * grey, weather.Ground);
     }
 }

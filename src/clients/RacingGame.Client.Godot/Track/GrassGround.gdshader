@@ -101,7 +101,7 @@ void fragment() {
 		col *= mix(1.0, max_luma / max(lum, 1e-3), smoothstep(max_luma * 0.85, max_luma * 1.3, lum));
 	}
 	float wet = rg_offroad_wetness;
-	ALBEDO = wet_ground(col, wet);
+	ALBEDO = wet_ground(grass_season(col), wet);
 	ROUGHNESS = mix(mix(0.93, 0.55, wet), mix(0.95, 0.18, wet), max(bare, verge_soil_weight));
 	SPECULAR = 0.2 + 0.25 * wet;
 	vec3 n = normalize(wnormal + vec3(-grad.x, 0.0, -grad.y));

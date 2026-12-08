@@ -348,8 +348,8 @@ internal static class OptionsScenarios
         using Scope scope = new();
         DirectoryHostContent content = scope.Content();
         OptionCatalog catalog = OptionCatalog.Open(content);
-        const int All = (1 << 22) - 1;
-        Require(Enum.GetValues<HostRenderEffect>().Length == 22, "22 effets");
+        const int All = (1 << 23) - 1;
+        Require(Enum.GetValues<HostRenderEffect>().Length == 23, "23 effets");
         foreach (HostRenderEffect e in Enum.GetValues<HostRenderEffect>())
         {
             string id = "render.fx." + e.ToString().ToLowerInvariant();

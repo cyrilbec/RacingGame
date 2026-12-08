@@ -22,6 +22,9 @@ internal sealed class WeatherFxPublisher : IFramePublisher
     private Vector3 _lastCamera;
     private bool _hasCamera;
 
+    /// <summary>Facteur solaire du mirage (SunDisc · clamp(sin e / 0,5)) du ciel daté ; sans source ou en mode Actuel : 1.</summary>
+    public Func<float>? SunHazeSource { get; set; }
+
     public void Reset()
     {
         _wind = DefaultWind;
@@ -57,7 +60,8 @@ internal sealed class WeatherFxPublisher : IFramePublisher
         fx.HeatHaze01 = Math.Clamp((weather.AirTemperatureC - 18f) / 17f, 0f, 1f)
             * Math.Clamp(weather.Look.SunFactor, 0f, 1f)
             * (1f - Math.Clamp(weather.Look.OffRoadWetness, 0f, 1f))
-            * (1f - Math.Clamp(weather.Rain01, 0f, 1f));
+            * (1f - Math.Clamp(weather.Rain01, 0f, 1f))
+            * (SunHazeSource?.Invoke() ?? 1f);
 
         // Vitesse de la caméra par différence de pose ; nulle à la 1re image, au-delà de 150 m/s (saut) ou sans durée.
         Vector3 position = view.Camera.Pose.Position;

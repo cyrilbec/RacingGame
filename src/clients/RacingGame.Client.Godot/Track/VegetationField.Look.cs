@@ -19,6 +19,62 @@ internal sealed partial class VegetationField
         }
     }
 
+    private int _seasonVersion = -1;
+
+    /// <summary>
+    /// Saisons (plan 91) : pose sur chaque matériau d'essence les facteurs de <see cref="SeasonLook"/> (mode 0 : neutres, rendu d'origine) et
+    /// choisit la variante nue des essences dont le feuillage est sous 0,1. Variante nue absente : la variante feuillue reste, ses cartes tombent au shader.
+    /// </summary>
+    private void ApplySeason()
+    {
+        _seasonVersion = SeasonLook.Version;
+        foreach (ShaderMaterial material in MaterialCache.Values)
+        {
+            string key = material.ResourceName;
+            int slash = key.IndexOf('/');
+            string name = slash < 0 ? "" : key[(slash + 1)..];
+            SetSeasonUniforms(material, slash < 0 ? key : key[..slash], name != "Bark" && name != "Moss");
+        }
+        foreach (Group group in _groups)
+        {
+            string species = group.Model.Species;
+            speciesRanks.TryGetValue(species, out int rank);
+            bool wantBare = SeasonLook.On && speciesRanks.ContainsKey(species) && SeasonLook.Leaf(rank) < 0.1f;
+            if (wantBare && !group.Bare.Tried)
+            {
+                group.Bare.Tried = true;
+                group.Bare.Model = LoadModel(Library, species, group.Variant, bare: true);
+                if (group.Bare.Model?.Meshes[Impostor] is QuadMesh { Material: ShaderMaterial bareQuad } && group.Model.Meshes[Impostor] is QuadMesh { Material: ShaderMaterial leafyQuad })
+                    bareQuad.SetShaderParameter("alpha_floor", leafyQuad.GetShaderParameter("alpha_floor"));
+            }
+            bool showBare = wantBare && group.Bare.Model is not null;
+            if (showBare != group.Bare.Shown)
+            {
+                Model shown = showBare ? group.Bare.Model! : group.Model;
+                for (int level = 0; level < Levels; level++) group.Nodes[level].Multimesh.Mesh = shown.Meshes[level];
+                group.Bare.Shown = showBare;
+            }
+            foreach (Model model in new Model?[] { group.Model, group.Bare.Model })
+                if (model?.Meshes[Impostor] is QuadMesh { Material: ShaderMaterial quad }) SetSeasonUniforms(quad, species, true);
+        }
+    }
+
+    private static void SetSeasonUniforms(ShaderMaterial material, string species, bool seasonal)
+    {
+        bool known = speciesRanks.TryGetValue(species, out int rank);
+        bool on = seasonal && known && SeasonLook.On;
+        material.SetShaderParameter("season_on", on);
+        if (!on) return;
+        float autumn = SeasonLook.Autumn(rank);
+        Texture2D? palette = autumn > 0f ? SeasonLook.Palette(species) : null;
+        material.SetShaderParameter("season_leaf", SeasonLook.Leaf(rank));
+        material.SetShaderParameter("season_autumn", autumn);
+        material.SetShaderParameter("season_flush", SeasonLook.SpringFlush(rank));
+        // Floraison : bloomColor n'est pas encore transmis par la description de spéciale (texture de floraison au plan 92) ; season_bloom reste à 0.
+        material.SetShaderParameter("season_palette_on", palette is not null);
+        if (palette is not null) material.SetShaderParameter("season_palette", palette);
+    }
+
     /// <summary>Réglages <c>vegetation.haut</c> publiés par l'hôte, en préréglage Haut seul : fin des niveaux LOD0, LOD1 et LOD2 (m) et dernier niveau qui projette
     /// une ombre (0 à 2). Absents : réglages du préréglage.</summary>
     private void UseHighTuning(VegetationHighInfo? tuning)

@@ -57,5 +57,6 @@ public sealed partial class OptionCatalog
         (HostRenderEffect.Ssr, "Reflets écran"), (HostRenderEffect.WindTrees, "Vent : arbres"),
         (HostRenderEffect.WindBranches, "Vent : branches et feuilles"), (HostRenderEffect.WindGrass, "Vent : herbe"),
         (HostRenderEffect.WindImpostors, "Vent : arbres lointains"), (HostRenderEffect.WindWake, "Souffle des voitures"),
+        (HostRenderEffect.Seasons, "Végétation saisonnière"),
     ];
 }

@@ -677,6 +677,34 @@ def clump_twigs(geo, rnd, clumps, shade):
             tube(geo, rnd, tw, [0, 1], shade)
 
 
+def bare_twigs(geo, rnd, clumps, shade, target):
+    """État nu : les cartes de feuillage disparaissent, le budget qu'elles occupaient va aux rameaux fins (fourches
+    de deux ordres à partir de chaque touffe) jusqu'à `target` triangles dans `geo`."""
+    if not clumps:
+        return
+    guard = 0
+    while len(geo.f) < target and guard < 40:
+        guard += 1
+        for cl in clumps:
+            if len(geo.f) >= target:
+                return
+            br, i = cl.limb, cl.node
+            start = br.pts[i]
+            for _ in range(2):
+                d = (rand_unit(rnd) + UP * 0.25 + (start - br.pts[max(i - 3, 0)]).normalized() * 0.6).normalized()
+                end = start + d * cl.r * rnd.uniform(0.55, 0.95)
+                tw = Limb([start.copy(), end], 4)
+                tw.rads = [min(br.rads[i], 0.030), 0.006]
+                tw.fixed = cl.wind
+                tube(geo, rnd, tw, [0, 1], shade)
+                for _ in range(2):  # fourche de second ordre
+                    d2 = (d + rand_unit(rnd) * 0.9).normalized()
+                    sub_tw = Limb([end.copy(), end + d2 * cl.r * rnd.uniform(0.25, 0.45)], 4)
+                    sub_tw.rads = [0.007, 0.004]
+                    sub_tw.fixed = cl.wind
+                    tube(geo, rnd, sub_tw, [0, 1], shade)
+
+
 # ------------------------------------------------------------------ mousse espagnole
 def moss_ribbons(rnd, wood, branches, clumps, widths, vis_fn, n_tufts, band=(2.1, 9.5, 0.35, 3.0, 11.0)):
     """`band` : hauteur mini d'une charpente, hauteur maxi d'une touffe, garde au sol, début et fin de l'atténuation."""
@@ -888,8 +916,10 @@ def make_mesh(name, parts):
 
 
 # ------------------------------------------------------------------ variante et niveaux de détail
-def build_variant(params, variant, materials):
-    """Les trois niveaux d'une variante. Renvoie (objets LOD0..2, plans)."""
+def build_variant(params, variant, materials, state="leaf"):
+    """Les trois niveaux d'une variante. Renvoie (objets LOD0..2, plans). `state` : `leaf` (feuillue) ou `bare` (nue :
+    même charpente, même écorce, sans cartes de feuillage ni mousse ; rameaux fins à la place, mêmes budgets)."""
+    bare = state == "bare"
     spec = params["variants"][variant]
     shape, seed = Shape(spec), params["seed"] + 101 * variant
     sub = lambda k: random.Random(seed * 1000 + k)  # un flux par étape : retoucher l'une ne change pas les autres
@@ -936,7 +966,7 @@ def build_variant(params, variant, materials):
 
     meta, budgets = materials["meta"], params["budgets"]
     ribbons = []
-    if params.get("moss_tufts", 0) > 0:
+    if params.get("moss_tufts", 0) > 0 and not bare:
         ribbons = moss_ribbons(sub(8), wood, branches, clumps, meta["moss"],
                                lambda pts: sky_visibility(random.Random(4), pts, clumps, 0.35), params["moss_tufts"],
                                params.get("moss_band", (2.1, 9.5, 0.35, 3.0, 11.0)))
@@ -961,6 +991,8 @@ def build_variant(params, variant, materials):
                 tube(geo, rb, br, simplify(br, 0.35, 4.5), shade, side_scale=0.5)
         if lod == 0:
             clump_twigs(geo, sub(7), clumps, shade)
+        if bare:  # remplit le budget laissé par le feuillage (±20 % des variantes feuillues)
+            bare_twigs(geo, sub(10 + lod), clumps, shade, int(budgets[lod] * 0.93) - 40)
         return geo
 
     lods, plans, specs = [], [], None
@@ -973,13 +1005,16 @@ def build_variant(params, variant, materials):
         n_cards = (budgets[lod] - 40 - len(wg.f) - len(mg.f)) // per_card
         if n_cards <= 0:
             raise C.BudgetError(f"LOD{lod} : le bois et la mousse dépassent le budget {budgets[lod]}")
-        if lod == 0:
-            specs = foliage_specs(sub(9), crown, clumps, n_cards)
-        cards, total = pick_cards(specs, n_cards)
-        scale = 1.0 if lod == 0 else (total / len(cards)) ** 0.5 * (1.0 if lod == 1 else 0.95)
-        for s in cards:
-            emit_card(lg, crown, meta["polys"], s, scale, quad=lod > 0)
-        parts = [(wg, materials["Bark"]), (lg, materials["Leaves"]), (mg, materials["Moss"])]
+        if bare:
+            cards, scale = [], 1.0
+        else:
+            if lod == 0:
+                specs = foliage_specs(sub(9), crown, clumps, n_cards)
+            cards, total = pick_cards(specs, n_cards)
+            scale = 1.0 if lod == 0 else (total / len(cards)) ** 0.5 * (1.0 if lod == 1 else 0.95)
+            for s in cards:
+                emit_card(lg, crown, meta["polys"], s, scale, quad=lod > 0)
+        parts = [(wg, materials["Bark"])] if bare else [(wg, materials["Bark"]), (lg, materials["Leaves"]), (mg, materials["Moss"])]
         parts = [p for p in parts if p[1] is not None]
         lods.append([p for p in parts if p[0].f])
         plans.append({"bois": len(wg.f), "cartes": len(cards), "agrandissement": round(scale, 2), "mousse": len(mg.f)})

@@ -11,7 +11,7 @@ internal enum RenderFeature
 {
     AlphaHash, AutoExposure, VolumetricClouds, CloudShadows, Sdfgi, VolumetricFog, MotionBlur, HeatHaze,
     Scatter, RoadProbes, SurfaceFamilies, FarShadows, ColorGrade, FilmFinish,
-    Ssao, Ssil, Ssr, WindTrees, WindBranches, WindGrass, WindImpostors, WindWake
+    Ssao, Ssil, Ssr, WindTrees, WindBranches, WindGrass, WindImpostors, WindWake, Seasons
 }
 
 /// <summary>Préréglage de qualité graphique : `--quality` (prioritaire), sinon render-settings.json (publié par l'hôte), sinon Haut. Client seul.</summary>
@@ -82,6 +82,7 @@ internal static class RenderQualitySettings
         RenderFeature.WindGrass => On(HostRenderEffect.WindGrass),
         RenderFeature.WindImpostors => On(HostRenderEffect.WindImpostors),
         RenderFeature.WindWake => On(HostRenderEffect.WindWake),
+        RenderFeature.Seasons => On(HostRenderEffect.Seasons),
         _ => false
     };
 

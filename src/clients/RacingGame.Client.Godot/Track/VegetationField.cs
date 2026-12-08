@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Godot;
+using RacingGame.Client.Godot.Look;
 using RacingGame.Host;
 
 namespace RacingGame.Client.Godot.Track;
@@ -30,6 +31,13 @@ internal sealed partial class VegetationField : Node3D
         public float HeightM, CrownRadiusM, ImpostorSizeM;
     }
 
+    /// <summary>Modèle nu d'un groupe (<c>_v&lt;k&gt;_bare.glb</c>), chargé au premier besoin ; null : absent, la variante feuillue reste (cuisson Blender à faire).</summary>
+    private sealed class BareState
+    {
+        public Model? Model;
+        public bool Tried, Shown;
+    }
+
     private readonly record struct TreeData(Vector3 Foot, float YawRad, float Scale, float CrownRadius);
 
     private sealed class Group
@@ -46,6 +54,8 @@ internal sealed partial class VegetationField : Node3D
         public required int[] Previous;
         public required float[] Fade;
         public bool Fading;
+        public required int Variant;
+        public readonly BareState Bare = new();
     }
 
     private readonly List<Group> _groups = [];
@@ -75,6 +85,7 @@ internal sealed partial class VegetationField : Node3D
         field.UseHighTuning(scene.Values.VegetationHigh);
         field.Build(scene.Plants, Library);
         field.SetAlphaFloor(scene.Look.Vegetation?.AlphaCutoffFloor ?? 0f);
+        field.ApplySeason();
         visual.AddChild(field);
         GD.Print($"VEGETATION {packageDirectory.TrimEnd('/').GetFile()} arbres={field.TreeCount} noeuds={field.MultiMeshCount}");
         return field;
@@ -141,7 +152,7 @@ internal sealed partial class VegetationField : Node3D
             {
                 Model = model, Trees = list, Nodes = new MultiMeshInstance3D[Levels], Buffers = new float[Levels][],
                 Counts = new int[Levels], Slots = new int[Levels][], Used = new bool[Levels][], Dirty = new bool[Levels], Level = Enumerable.Repeat(Hidden - 1, list.Count).ToArray(),
-                Previous = Enumerable.Repeat(Hidden, list.Count).ToArray(), Fade = Enumerable.Repeat(1f, list.Count).ToArray()
+                Previous = Enumerable.Repeat(Hidden, list.Count).ToArray(), Fade = Enumerable.Repeat(1f, list.Count).ToArray(), Variant = variant
             };
             for (int level = 0; level < Levels; level++)
             {
@@ -169,12 +180,15 @@ internal sealed partial class VegetationField : Node3D
         }
     }
 
-    private static Model? LoadModel(string library, string species, int variant)
+    /// <summary><paramref name="bare"/> : variante nue (<c>_bare</c>, saisons) ; absente, null sans avertissement.</summary>
+    private static Model? LoadModel(string library, string species, int variant, bool bare = false)
     {
-        string path = $"{library}/{species}/{species}_v{variant}.glb";
+        string suffix = bare ? "_bare" : "";
+        string path = $"{library}/{species}/{species}_v{variant}{suffix}.glb";
+        if (bare && !ResourceLoader.Exists(path)) return null;
         if (ResourceLoader.Load<PackedScene>(path) is not { } scene)
         {
-            GD.PushWarning($"VEGETATION modele absent : {path}");
+            if (!bare) GD.PushWarning($"VEGETATION modele absent : {path}");
             return null;
         }
         Node root = scene.Instantiate();
@@ -205,8 +219,9 @@ internal sealed partial class VegetationField : Node3D
                 GD.PushWarning($"VEGETATION impostorSizeM absent : {path}");
                 return null;
             }
-            string atlas = $"{library}/{species}/{species}_v{variant}_imp";
-            ShaderMaterial impostor = new() { Shader = GD.Load<Shader>(ImpostorShaderPath), ResourceName = $"{species}_v{variant}_imp" };
+            string atlas = $"{library}/{species}/{species}_v{variant}_imp{suffix}";
+            if (bare && !ResourceLoader.Exists($"{atlas}.png")) atlas = $"{library}/{species}/{species}_v{variant}_imp";
+            ShaderMaterial impostor = new() { Shader = GD.Load<Shader>(ImpostorShaderPath), ResourceName = $"{species}_v{variant}_imp{suffix}" };
             impostor.SetShaderParameter("atlas_tex", GD.Load<Texture2D>($"{atlas}.png"));
             impostor.SetShaderParameter("atlas_n_tex", GD.Load<Texture2D>($"{atlas}_n.png"));
             impostor.SetShaderParameter("use_hash", RenderQualitySettings.Has(RenderFeature.AlphaHash));
@@ -235,12 +250,18 @@ internal sealed partial class VegetationField : Node3D
     /// puis en option carte de normales, <c>fixedCardNormals</c> (même normale sur les deux faces des cartes) et <c>alphaMipScale</c> (gain d'alpha par mipmap).</summary>
     private readonly record struct Foliage(string Texture, string? Normal, bool FixedCardNormals, float? AlphaMipScale);
 
-    private static void UseSpecies(StageSceneInfo scene) =>
+    private static void UseSpecies(StageSceneInfo scene)
+    {
         foliageBySpecies = scene.SpeciesFoliage.ToDictionary(p => p.Key, p =>
         {
             scene.SpeciesLooks.TryGetValue(p.Key, out SpeciesLookInfo look);
             return new Foliage(p.Value, look.Normal, look.FixedCardNormals, look.AlphaMipScale);
         });
+        // Rang d'une essence dans species.json (indice de SeasonView) : ordre de publication du registre.
+        speciesRanks = scene.SpeciesFoliage.Keys.Select((id, rank) => (id, rank)).ToDictionary(p => p.id, p => p.rank);
+    }
+
+    private static Dictionary<string, int> speciesRanks = [];
 
     private static Foliage FoliageOf(string species)
     {
@@ -288,6 +309,7 @@ internal sealed partial class VegetationField : Node3D
 
     public override void _Process(double delta)
     {
+        if (_seasonVersion != SeasonLook.Version) ApplySeason();
         _clock += (float)delta;
         if (GetViewport()?.GetCamera3D() is not { } camera) return;
         AdvanceFades((float)delta);

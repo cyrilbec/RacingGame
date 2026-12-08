@@ -26,4 +26,7 @@ public readonly record struct HostConditions(HostWeatherPreset Preset, float Int
 
     /// <summary>Vent de la partie ; null = pas de vent (les parties lancées par l'hôte en ont toujours un, voir <see cref="HostSettings.Conditions"/>).</summary>
     public HostWind? Wind { get; init; }
+
+    /// <summary>Température de l'air sec en °C ; null = valeur d'aujourd'hui (18 °C, ou 20 °C par <c>Dry</c>).</summary>
+    public float? AirTemperatureC { get; init; }
 }
