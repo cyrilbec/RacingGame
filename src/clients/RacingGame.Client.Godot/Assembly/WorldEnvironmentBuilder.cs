@@ -267,8 +267,19 @@ internal static class WorldEnvironmentBuilder
         if (SkyTexture("stars_equatorial.exr") is { } stars) _skyShaderMaterial.SetShaderParameter("stars_tex", stars);
         if (SkyTexture("moon_albedo.png") is { } moon) _skyShaderMaterial.SetShaderParameter("moon_tex", moon);
         sky.SkyMaterial = _skyShaderMaterial;
-        sky.ProcessMode = Sky.ProcessModeEnum.Incremental;
+        // Radiance recalculée en continu (« Ciel en temps réel » actif, ou ciel sans date) ; sinon une capture, relancée toutes les 30 s par SkyDriver.
+        bool realtime = !SkyDriver.DateMode || RenderSettingsApply.Value(HostRenderSetting.SkyRealtime) != 0;
+        sky.ProcessMode = realtime ? Sky.ProcessModeEnum.Incremental : Sky.ProcessModeEnum.Quality;
         sky.RadianceSize = Sky.RadianceSizeEnum.Size256;
+    }
+
+    /// <summary>Force une nouvelle capture de la radiance du ciel (mode Quality : un changement de mode la redemande).</summary>
+    internal static void RecaptureSky(global::Godot.Environment environment)
+    {
+        Sky sky = environment.Sky;
+        if (sky.ProcessMode != Sky.ProcessModeEnum.Quality) return;
+        sky.ProcessMode = Sky.ProcessModeEnum.Incremental;
+        sky.ProcessMode = Sky.ProcessModeEnum.Quality;
     }
 
     /// <summary>Texture de <c>content/sky</c> (jonction <c>res://sky</c>) ; absente ou non importée : null, ni étoiles ni lune.</summary>

@@ -378,7 +378,7 @@ public partial class RacingGameRoot : Node3D
         if (_view.Health.Faulted != 0) _hud?.ShowFault(string.Empty, _view.Health.FaultTick);
         _replayController?.Present(in _view);
         if (_view.Version == 0) return;
-        _skyDriver?.Present(in _view.Sky);
+        if (_skyDriver?.Present(in _view.Sky, delta) == true) _reflectionProbes?.Recapture();
         _nightLights?.Present(in _view.Sky, _camera.GlobalPosition);
         _weatherLook?.Present(in _view.Weather.Look);
         _windField.Present(in _view.Weather);
