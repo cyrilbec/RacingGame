@@ -50,7 +50,7 @@ Objectif : rouler de nuit dans Godot et Unreal : lune placée et éclairante sel
 - [Prompt 06 — Étoiles et lune : contenu](prompt-06.md) — Fait — dépend de 01 — vague 1, parallélisable
 - [Prompt 14 — Feu stop des adversaires](prompt-14.md) — Fait — dépend de 01 — vague 1, parallélisable (un seul build headless à la fois)
 - [Prompt 07 — Vue, réglages et options de nuit](prompt-07.md) — Fait — dépend de 03, 04, 05, 14
-- [Prompt 08 — Godot : ciel de nuit, lune et étoiles](prompt-08.md) — Fait (essai en jeu à faire) — dépend de 06, 07 — essai en jeu
+- [Prompt 08 — Godot : ciel de nuit, lune et étoiles](prompt-08.md) — Fait — dépend de 06, 07 — essai en jeu
 - [Prompt 09 — Godot : phares, feux, tableau de bord et circuit](prompt-09.md) — À faire — dépend de 08 — essai en jeu
 - [Prompt 10 — Unreal : ciel de nuit, lune et étoiles](prompt-10.md) — À faire — dépend de 06, 07 — essai en jeu
 - [Prompt 11 — Unreal : phares, feux, tableau de bord et circuit](prompt-11.md) — À faire — dépend de 10 — essai en jeu
