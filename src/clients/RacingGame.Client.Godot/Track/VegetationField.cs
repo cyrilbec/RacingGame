@@ -76,7 +76,11 @@ internal sealed partial class VegetationField : Node3D
     /// <summary>Sans vegetation.json : null et aucun effet. Appelé après les matériaux du circuit.</summary>
     public static VegetationField? TryAttach(Node3D visual, string packageDirectory, StageSceneInfo scene)
     {
-        if (scene.Plants.Count == 0 && scene.ReplacedMaterials.Count == 0) return null;
+        if (scene.Plants.Count == 0 && scene.ReplacedMaterials.Count == 0)
+        {
+            SeasonLook.UseForest([]);
+            return null;
+        }
         HashSet<string> replaced = [.. scene.ReplacedMaterials];
         MaskCards(visual, replaced);
 
@@ -86,6 +90,7 @@ internal sealed partial class VegetationField : Node3D
         field.Build(scene.Plants, Library);
         field.SetAlphaFloor(scene.Look.Vegetation?.AlphaCutoffFloor ?? 0f);
         field.ApplySeason();
+        SeasonLook.UseForest(field._groups.GroupBy(g => g.Model.Species).Where(g => speciesRanks.ContainsKey(g.Key)).Select(g => (g.Key, speciesRanks[g.Key], g.Sum(x => x.Trees.Count))));
         visual.AddChild(field);
         GD.Print($"VEGETATION {packageDirectory.TrimEnd('/').GetFile()} arbres={field.TreeCount} noeuds={field.MultiMeshCount}");
         return field;
@@ -248,20 +253,29 @@ internal sealed partial class VegetationField : Node3D
 
     /// <summary>Feuillage d'une essence publié par l'hôte (<see cref="StageSceneInfo.SpeciesFoliage"/> et <see cref="StageSceneInfo.SpeciesLooks"/>) : texture (palmes ou feuilles),
     /// puis en option carte de normales, <c>fixedCardNormals</c> (même normale sur les deux faces des cartes) et <c>alphaMipScale</c> (gain d'alpha par mipmap).</summary>
-    private readonly record struct Foliage(string Texture, string? Normal, bool FixedCardNormals, float? AlphaMipScale);
+    private readonly record struct Foliage(string Texture, string? Normal, bool FixedCardNormals, float? AlphaMipScale, string? BloomTexture = null, Color? BloomColor = null);
 
     private static void UseSpecies(StageSceneInfo scene)
     {
         foliageBySpecies = scene.SpeciesFoliage.ToDictionary(p => p.Key, p =>
         {
             scene.SpeciesLooks.TryGetValue(p.Key, out SpeciesLookInfo look);
-            return new Foliage(p.Value, look.Normal, look.FixedCardNormals, look.AlphaMipScale);
+            Color? bloomColor = look.BloomColor is { Length: 3 } c ? new Color(c[0], c[1], c[2]) : null;
+            return new Foliage(p.Value, look.Normal, look.FixedCardNormals, look.AlphaMipScale, look.BloomTexture, bloomColor);
         });
         // Rang d'une essence dans species.json (indice de SeasonView) : ordre de publication du registre.
         speciesRanks = scene.SpeciesFoliage.Keys.Select((id, rank) => (id, rank)).ToDictionary(p => p.id, p => p.rank);
     }
 
     private static Dictionary<string, int> speciesRanks = [];
+
+    /// <summary>Atlas fleuri d'une essence : <c>res://vegetation/&lt;bloomTexture&gt;</c> ; null si l'essence n'en a pas ou si le fichier manque (importé ou non).</summary>
+    private static Texture2D? FoliageBloomTexture(Foliage foliage)
+    {
+        if (foliage.BloomTexture is not { } file) return null;
+        string path = $"{Library}/{file}";
+        return ResourceLoader.Exists(path) ? GD.Load<Texture2D>(path) : null;
+    }
 
     private static Foliage FoliageOf(string species)
     {
@@ -300,6 +314,12 @@ internal sealed partial class VegetationField : Node3D
                     material.SetShaderParameter("normal_tex", GD.Load<Texture2D>($"{folder}/{normalMap}"));
                     material.SetShaderParameter("use_normal", true);
                     material.SetShaderParameter("roughness_value", bark ? 0.9f : 0.85f);
+                }
+                // Floraison : atlas fleuri de même découpe que l'atlas feuillu (bloomTexture de phenology.json) ; absent du disque : teinte bloomColor.
+                if (!bark && !moss && FoliageBloomTexture(foliage) is { } bloomTexture)
+                {
+                    material.SetShaderParameter("season_bloom_tex", bloomTexture);
+                    material.SetShaderParameter("season_bloom_tex_on", true);
                 }
                 MaterialCache[key] = material;
             }

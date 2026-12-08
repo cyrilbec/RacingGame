@@ -7,6 +7,7 @@ import json
 import math
 import os
 import struct
+import zlib
 
 import unreal
 
@@ -19,6 +20,10 @@ BARE = {}
 # Rang de chaque essence dans species.json (ordre de speciesFoliage, comme SeasonView) et palettes d'automne importées {essence : texture}.
 RANKS = {}
 PALETTES = {}
+# Couleur médiane (linéaire) de chaque palette d'automne {essence : LinearColor} : teinte du terrain lointain (plan 92).
+MIDS = {}
+# Atlas de feuillage fleuri importés {essence : texture} (phenology.json, bloomTexture) : posés sur les instances de feuillage à l'habillage.
+BLOOMS = {}
 
 
 def log(message):
@@ -81,6 +86,20 @@ class Textures:
         return self.done[key]
 
 
+    def bloom(self, species, relative):
+        """Atlas de feuillage fleuri (plan 92, bloomTexture de phenology.json, relatif à vegetation/) ; même réglage que l'atlas feuillu ; None si absent."""
+        key = (species, "bloom")
+        if key not in self.done:
+            couches = ground.CouchesTextures("", self.library)
+            couches.destination = f"{self.destination}/{species}/Textures"
+            texture = couches.get(relative.replace("\\", "/"), "color")
+            if texture is not None:
+                texture.set_editor_property("do_scale_mips_for_alpha_coverage", True)
+                texture.set_editor_property("alpha_coverage_thresholds", unreal.Vector4(0.0, 0.0, 0.0, 0.5))
+                unreal.EditorAssetLibrary.save_loaded_asset(texture)
+            self.done[key] = texture
+        return self.done[key]
+
     def palette(self, species):
         """Palette d'automne de l'essence (vegetation/palettes/<essence>.png, 256x1, plan 91) ; None si absente."""
         key = (species, "palette")
@@ -96,6 +115,49 @@ class Textures:
                 unreal.EditorAssetLibrary.save_loaded_asset(texture)
             self.done[key] = texture
         return self.done[key]
+
+
+def palette_mid(path):
+    """Couleur du pixel central d'une palette PNG 8 bits RVB ou RVBA non entrelacée (comme SeasonLook.PaletteMedian côté Godot), sRGB vers linéaire ; None si illisible."""
+    try:
+        with open(path, "rb") as f:
+            data = f.read()
+        width, height, depth, kind, _, _, interlace = struct.unpack(">IIBBBBB", data[16:29])
+        channels = {2: 3, 6: 4}.get(kind)
+        if channels is None or depth != 8 or interlace:
+            return None
+        pos, chunks = 8, []
+        while pos < len(data):
+            size, tag = struct.unpack(">I4s", data[pos:pos + 8])
+            if tag == b"IDAT":
+                chunks.append(data[pos + 8:pos + 8 + size])
+            pos += 12 + size
+        raw = zlib.decompress(b"".join(chunks))
+        stride, rows, previous = width * channels, [], bytearray(width * channels)
+        for y in range(height):
+            filt, line = raw[y * (stride + 1)], bytearray(raw[y * (stride + 1) + 1:(y + 1) * (stride + 1)])
+            for i in range(stride):
+                a = line[i - channels] if i >= channels else 0
+                b = previous[i]
+                c = previous[i - channels] if i >= channels else 0
+                if filt == 1:
+                    line[i] = (line[i] + a) & 255
+                elif filt == 2:
+                    line[i] = (line[i] + b) & 255
+                elif filt == 3:
+                    line[i] = (line[i] + (a + b) // 2) & 255
+                elif filt == 4:
+                    p = a + b - c
+                    pa, pb, pc = abs(p - a), abs(p - b), abs(p - c)
+                    line[i] = (line[i] + (a if pa <= pb and pa <= pc else b if pb <= pc else c)) & 255
+            rows.append(line)
+            previous = line
+        row, x = rows[height // 2], (width // 2) * channels
+        srgb = [row[x + k] / 255.0 for k in range(3)]
+        lin = [v / 12.92 if v <= 0.04045 else ((v + 0.055) / 1.055) ** 2.4 for v in srgb]
+        return unreal.LinearColor(lin[0], lin[1], lin[2], 1.0)
+    except (OSError, ValueError, KeyError, struct.error, zlib.error, IndexError):
+        return None
 
 
 def dress(instance, species, foliage, name, textures, masters, missing, height_m=10.0):
@@ -120,6 +182,10 @@ def dress(instance, species, foliage, name, textures, masters, missing, height_m
     ground.set_scalar(instance, "VertexAO", 1.0)
     if not bark:
         ground.set_scalar(instance, "SeasonLeaves", 0.0 if name == "Moss" else 1.0)  # saisons (plan 91) : feuillage seul, ni écorce ni mousse
+        if name != "Moss" and BLOOMS.get(species) is not None:
+            # Floraison (plan 92) : atlas fleuri mélangé à l'atlas feuillu avec le poids SeasonBloom (même découpe, mêmes UV).
+            ground.set_texture(instance, "SeasonBloomTex", BLOOMS[species])
+            ground.set_scalar(instance, "SeasonBloomTexOn", 1.0)
     ground.set_scalar(instance, "TreeHeight", height_m)  # hauteur du modèle (m, échelle 1) : amplitude du vent (contrat-shader.md)
     ground.set_scalar(instance, "RoughnessFactor", 0.85 if name == "Moss" else 0.9)
     ground.set_scalar(instance, "Specular", 0.08)  # SPECULAR 0,2 de Godot : F0 = 0,16 s²
@@ -182,7 +248,14 @@ def import_models(stage, plants, library, pipelines, importer, scene):
     BARE.clear()
     RANKS.clear()
     PALETTES.clear()
+    MIDS.clear()
+    BLOOMS.clear()
     RANKS.update({name: rank for rank, name in enumerate(foliage)})
+    # Atlas fleuris : clé bloomTexture (relative à vegetation/) des speciesLooks de la description de scène, importés avant l'habillage.
+    for species in sorted({p["species"] for p in plants}):
+        relative = (scene.get("speciesLooks", {}).get(species) or {}).get("bloomTexture")
+        if relative:
+            BLOOMS[species] = textures.bloom(species, relative)
 
     def import_variant(species, variant, stem, source, temp, textures, masters, foliage, destination, importer, pipelines, missing):
         """Importe le LOD0 d'un GLB (feuillu ou nu) et habille ses surfaces ; renvoie (maillage, nœud, document) ou None."""
@@ -235,11 +308,12 @@ def import_models(stage, plants, library, pipelines, importer, scene):
     for species in sorted({k[0] for k in models}):
         if os.path.exists(os.path.join(library, "palettes", species + ".png")):
             PALETTES[species] = textures.palette(species)
+            MIDS[species] = palette_mid(os.path.join(library, "palettes", species + ".png"))
     for species, (channels, bw, origin) in sorted(wind_log.items()):
         log(f"vegetation vent essence={species} canaux_uv={channels} bw_max={bw:.3f} source_bw={origin}")
     log(f"vegetation modeles={len(models)} ecart_repere_cm={max((m[2] for m in models.values()), default=-1):.3f} "
         f"manquants={','.join(missing) or 'aucun'}")
-    log(f"vegetation saisons nues={len(BARE)} palettes={len(PALETTES)}")
+    log(f"vegetation saisons nues={len(BARE)} palettes={len(PALETTES)} fleuris={sum(1 for t in BLOOMS.values() if t is not None)}")
     return models
 
 
@@ -283,7 +357,8 @@ def place(actors, plants, models, to_unreal):
         worst = max(worst, placement_gap(tree, scale, transform, to_unreal))
         groups.setdefault(key, []).append(transform)
     placed = sum(actor.add_species(f"{species}_v{variant}", models[(species, variant)][0], transforms, species, RANKS.get(species, -1),
-                                   BARE.get((species, variant)), PALETTES.get(species))
+                                   BARE.get((species, variant)), PALETTES.get(species),
+                                   MIDS.get(species) or unreal.LinearColor(0.5, 0.4, 0.25, 1.0))
                  for (species, variant), transforms in sorted(groups.items()))
     species = len({k[0] for k in groups})
     log(f"vegetation arbres={total} essences={species}")

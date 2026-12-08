@@ -8,7 +8,7 @@ d'été donnent les teintes profondes, les claires les teintes vives). Sans Blen
 Références (photos d'automne, observation seulement, jamais copiées ; sources dans content/vegetation/README.md) :
 tulipier de Virginie jaune d'or franc ; liquidambar mêlant rouge, pourpre et orangé sur un même arbre ; caryer or
 bronze ; chêne élancé (chêne rouge/noir du Piémont) roux brun ; chêne-laurier brun terne, feuilles persistantes
-tardivement ternies. Les arrêts sont des couleurs sRGB 0-255 ; l'interpolation est linéaire entre arrêts.
+tardivement ternies ; platane jaune brun (feuilles qui sèchent sur l'arbre) ; peuplier d'Italie jaune vif. Les arrêts sont des couleurs sRGB 0-255 ; l'interpolation est linéaire entre arrêts.
 """
 import os
 import struct
@@ -22,6 +22,8 @@ PALETTES = {
     "sweetgum": [(0.00, (74, 24, 58)), (0.25, (132, 28, 52)), (0.50, (196, 44, 32)), (0.75, (226, 108, 36)), (1.00, (240, 168, 56))],
     "hickory": [(0.00, (104, 70, 22)), (0.40, (170, 118, 30)), (0.75, (212, 164, 52)), (1.00, (236, 200, 96))],
     "slender_oak": [(0.00, (70, 36, 20)), (0.40, (126, 62, 28)), (0.75, (170, 90, 40)), (1.00, (198, 128, 62))],
+    "plane_tree": [(0.00, (92, 62, 30)), (0.40, (150, 106, 44)), (0.75, (192, 150, 66)), (1.00, (214, 184, 104))],
+    "lombardy_poplar": [(0.00, (150, 112, 12)), (0.40, (206, 164, 18)), (0.75, (242, 208, 36)), (1.00, (252, 236, 88))],
     "laurel_oak": [(0.00, (66, 52, 34)), (0.45, (104, 82, 52)), (0.80, (136, 112, 72)), (1.00, (158, 134, 90))],
 }
 

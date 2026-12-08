@@ -8,7 +8,7 @@ namespace RacingGame.Frontend.Scene;
 public readonly record struct PlantInstance(string Species, int Variant, Vector3 PositionMeters, float YawRad, float Scale);
 
 /// <summary>Clés de <c>species.json</c> hors texture de feuillage.</summary>
-public readonly record struct SpeciesLook(string? Normal, bool FixedCardNormals, float? AlphaMipScale);
+public readonly record struct SpeciesLook(string? Normal, bool FixedCardNormals, float? AlphaMipScale, string? BloomTexture = null, float[]? BloomColor = null);
 
 /// <summary>Modèle d'un objet de bord de piste : fichier relatif au contenu (clé <c>file</c> de <c>trackside/assets.json</c>) et distances de changement de niveau (<c>lodMeters</c> : fin du LOD0, fin du LOD1).</summary>
 public readonly record struct TracksideModel(string File, float? Lod0EndMeters, float? Lod1EndMeters, string? Behavior = null);
@@ -81,16 +81,42 @@ public static class VegetationLayout
             using Stream stream = store.OpenRead(path);
             using JsonDocument document = JsonDocument.Parse(stream);
             Dictionary<string, SpeciesLook> result = [];
+            Dictionary<string, (string? Texture, float[]? Color)> bloom = ReadBloom(store);
             if (document.RootElement.TryGetProperty("species", out JsonElement species))
                 foreach (JsonElement s in species.EnumerateArray())
                     if (s.TryGetProperty("id", out JsonElement id) && id.GetString() is { } name)
                         result[name] = new SpeciesLook(
                             s.TryGetProperty("foliageNormal", out JsonElement n) && n.ValueKind == JsonValueKind.String ? n.GetString() : null,
                             s.TryGetProperty("fixedCardNormals", out JsonElement fix) && fix.ValueKind == JsonValueKind.True,
-                            s.TryGetProperty("alphaMipScale", out JsonElement gain) && gain.ValueKind == JsonValueKind.Number ? gain.GetSingle() : null);
+                            s.TryGetProperty("alphaMipScale", out JsonElement gain) && gain.ValueKind == JsonValueKind.Number ? gain.GetSingle() : null,
+                            bloom.TryGetValue(name, out var flower) ? flower.Texture : null,
+                            bloom.TryGetValue(name, out flower) ? flower.Color : null);
             return result;
         }
         catch (JsonException) { return new Dictionary<string, SpeciesLook>(); }
+    }
+
+    /// <summary>Floraison par essence de <c>vegetation/phenology.json</c> (plan 92) : texture de feuillage fleuri (<c>bloomTexture</c>, relative à <c>vegetation/</c>) et <c>bloomColor</c> ; absent ou illisible : vide.</summary>
+    private static Dictionary<string, (string? Texture, float[]? Color)> ReadBloom(IContentStore store)
+    {
+        Dictionary<string, (string? Texture, float[]? Color)> result = [];
+        const string path = Library + "/phenology.json";
+        if (!store.FileExists(path)) return result;
+        try
+        {
+            using Stream stream = store.OpenRead(path);
+            using JsonDocument document = JsonDocument.Parse(stream);
+            if (!document.RootElement.TryGetProperty("species", out JsonElement species) || species.ValueKind != JsonValueKind.Object) return result;
+            foreach (JsonProperty s in species.EnumerateObject())
+            {
+                string? texture = s.Value.TryGetProperty("bloomTexture", out JsonElement t) && t.ValueKind == JsonValueKind.String ? t.GetString() : null;
+                float[]? color = s.Value.TryGetProperty("bloomColor", out JsonElement c) && c.ValueKind == JsonValueKind.Array && c.GetArrayLength() == 3
+                    ? [.. c.EnumerateArray().Select(v => v.GetSingle())] : null;
+                if (texture is not null || color is not null) result[s.Name] = (texture, color);
+            }
+        }
+        catch (Exception e) when (e is JsonException or InvalidOperationException or FormatException) { result.Clear(); }
+        return result;
     }
 
     private static (float, float)? LoadModel(IContentStore store, string species, int variant)

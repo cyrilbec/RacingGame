@@ -120,6 +120,7 @@ void fragment() {
 	bool paved = use_base && !replace_base;
 	float ground_wet = paved ? 0.0 : rg_offroad_wetness;
 	if (grass_surface && replace_base) albedo = grass_season(albedo);
+	else if (!road_on && !paved) albedo = season_far(albedo);
 	ALBEDO = wet_ground(albedo, ground_wet);
 
 	float ndv = clamp(dot(normalize(NORMAL), normalize(VIEW)), 0.0, 1.0);

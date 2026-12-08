@@ -193,7 +193,7 @@ def verify_skid():
 
 def build_weather():
     """MPC_RgWeather : scalaires OffRoadWetness (contrat-sols.md), RenderQuality (RG_QUALITY_*, comparé au MinQuality des calques)
-    et ParticleSoftFade (réglage fin, 0 sans fondu de proximité des particules, 1 fondu), GrassGreen (plan 91, 1 = herbe d'origine),
+    et ParticleSoftFade (réglage fin, 0 sans fondu de proximité des particules, 1 fondu), GrassGreen (plan 91, 1 = herbe d'origine), vecteur SeasonFar (plan 92, terrain lointain),
     écrits à chaque image par ARacingEnvironment::Tick."""
     chemin = f"{rg.DOSSIER}/MPC_RgWeather"
     if unreal.EditorAssetLibrary.does_asset_exist(chemin):
@@ -214,6 +214,10 @@ def build_weather():
     verdure.set_editor_property("parameter_name", "GrassGreen")
     verdure.set_editor_property("default_value", 1.0)
     collection.set_editor_property("scalar_parameters", [mouillage, qualite, fondu, verdure])
+    lointain = unreal.CollectionVectorParameter()   # plan 92 : teinte (linéaire) et poids du terrain lointain, w = 0 : rien ne change
+    lointain.set_editor_property("parameter_name", "SeasonFar")
+    lointain.set_editor_property("default_value", unreal.LinearColor(0.0, 0.0, 0.0, 0.0))
+    collection.set_editor_property("vector_parameters", [lointain])
     unreal.EditorAssetLibrary.save_loaded_asset(collection)
     return True
 
@@ -225,7 +229,8 @@ def verify_weather():
         return False
     noms = [str(p.get_editor_property("parameter_name")) for p in collection.get_editor_property("scalar_parameters")]
     rg.log("MPC_RgWeather parametres=" + ",".join(noms))
-    return "OffRoadWetness" in noms and "RenderQuality" in noms and "ParticleSoftFade" in noms and "GrassGreen" in noms
+    vecteurs = [str(p.get_editor_property("parameter_name")) for p in collection.get_editor_property("vector_parameters")]
+    return "OffRoadWetness" in noms and "RenderQuality" in noms and "ParticleSoftFade" in noms and "GrassGreen" in noms and "SeasonFar" in vecteurs
 
 
 VEGETATION_PARAMETRES = (("LeafTransmission", 1.0),)

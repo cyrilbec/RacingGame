@@ -10,6 +10,8 @@
 #include "Engine/Texture2D.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Materials/Material.h"
+#include "Materials/MaterialParameterCollection.h"
+#include "Materials/MaterialParameterCollectionInstance.h"
 
 ARacingVegetation::ARacingVegetation()
 {
@@ -42,13 +44,14 @@ namespace
 	}
 }
 
-int32 ARacingVegetation::AddSpecies(FName ComponentName, UStaticMesh* Mesh, const TArray<FTransform>& Transforms, FName Species, int32 Rank, UStaticMesh* BareMesh, UTexture2D* Palette)
+int32 ARacingVegetation::AddSpecies(FName ComponentName, UStaticMesh* Mesh, const TArray<FTransform>& Transforms, FName Species, int32 Rank, UStaticMesh* BareMesh, UTexture2D* Palette, FLinearColor PaletteMid)
 {
 	if (!Mesh) return 0;
 	FRacingTreeSpecies Entry;
 	Entry.Species = Species;
 	Entry.Rank = Rank;
 	Entry.Palette = Palette;
+	Entry.PaletteMid = PaletteMid;
 	Entry.Leafy = MakeTrees(this, ComponentName, Mesh, Transforms);
 	// Variante nue : second composant aux mêmes instances, masqué tant que le feuillage de l'essence reste au-dessus de 0,1.
 	if (BareMesh && Rank >= 0)
@@ -86,6 +89,7 @@ void ARacingVegetation::ApplySeason(const rg_season_view& Season)
 		const float Leaf = bOn ? Season.leaf.items[Entry.Rank] / 255.f : 1.f;
 		const float Autumn = bOn ? Season.autumn.items[Entry.Rank] / 255.f : 0.f;
 		const float Flush = bOn ? Season.spring_flush.items[Entry.Rank] / 255.f : 0.f;
+		const float Bloom = bOn ? Season.bloom.items[Entry.Rank] / 255.f : 0.f;
 		const bool bBare = bOn && Entry.Bare && Leaf < 0.1f;
 		Entry.Leafy->SetVisibility(!bBare);
 		if (Entry.Bare) Entry.Bare->SetVisibility(bBare);
@@ -110,9 +114,45 @@ void ARacingVegetation::ApplySeason(const rg_season_view& Season)
 			Material->SetScalarParameterValue(TEXT("SeasonLeaf"), Leaf);
 			Material->SetScalarParameterValue(TEXT("SeasonAutumn"), Autumn);
 			Material->SetScalarParameterValue(TEXT("SeasonFlush"), Flush);
-			// Floraison : bloomColor n'est pas encore transmis (plan 92) ; SeasonBloom reste à 0.
+			// Floraison (plan 92) : poids du mélange atlas feuillu / atlas fleuri ; sans effet sur les essences sans SeasonBloomTexOn.
+			Material->SetScalarParameterValue(TEXT("SeasonBloom"), Bloom);
 			Material->SetScalarParameterValue(TEXT("SeasonPaletteOn"), bPalette ? 1.f : 0.f);
 			if (bPalette) Material->SetTextureParameterValue(TEXT("SeasonPalette"), Entry.Palette);
 		}
 	}
+	ApplyFar(Season, bOn);
+}
+
+
+void ARacingVegetation::ApplyFar(const rg_season_view& Season, bool bOn)
+{
+	UWorld* World = GetWorld();
+	if (!World) return;
+	static const FLinearColor Winter(FColor(92, 79, 66));   // brun gris (0,36 ; 0,31 ; 0,26 en sRGB), comme Godot
+	double Total = 0, Weight = 0, R = 0, G = 0, B = 0;
+	if (bOn)
+		for (const FRacingTreeSpecies& Entry : Entries)
+		{
+			if (!Entry.Leafy) continue;
+			const int32 Count = Entry.Leafy->GetInstanceCount();
+			Total += Count;
+			if (Entry.Rank < 0 || Entry.Rank >= 32 || !Entry.Palette) continue;   // persistante : au dénominateur seulement
+			const float Autumn = Season.autumn.items[Entry.Rank] / 255.f;
+			const float Gone = FMath::Max(Autumn, 1.f - Season.leaf.items[Entry.Rank] / 255.f);
+			if (Gone <= 0.f) continue;
+			const FLinearColor Tone = FMath::Lerp(Winter, Entry.PaletteMid, Autumn / Gone);
+			const double Share = static_cast<double>(Count) * Gone;
+			Weight += Share;
+			R += Tone.R * Share;
+			G += Tone.G * Share;
+			B += Tone.B * Share;
+		}
+	const FLinearColor Far = Weight > 0.0 && Total > 0.0
+		? FLinearColor(static_cast<float>(R / Weight), static_cast<float>(G / Weight), static_cast<float>(B / Weight), static_cast<float>(Weight / Total))
+		: FLinearColor(0.f, 0.f, 0.f, 0.f);
+	if (!WeatherCollection)
+		WeatherCollection = LoadObject<UMaterialParameterCollection>(nullptr, TEXT("/Game/Generated/Materials/MPC_RgWeather.MPC_RgWeather"));
+	if (WeatherCollection)
+		if (UMaterialParameterCollectionInstance* Instance = World->GetParameterCollectionInstance(WeatherCollection))
+			Instance->SetVectorParameterValue(TEXT("SeasonFar"), Far);
 }

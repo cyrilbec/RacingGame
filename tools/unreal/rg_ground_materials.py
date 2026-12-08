@@ -132,6 +132,22 @@ def grass_season(m, color, condition, x, y, color_out=""):
                      [("C", color, color_out), ("G", grass_green(m, y + 100), ""), ("S", condition, "")], x=x, y=y)
 
 
+# Terrain lointain (plan 92, contrat-contenu-autres.md), même formule que season_far de GrassSeason.gdshaderinc : Far = (teinte linéaire, poids w) de
+# MPC_RgWeather (SeasonFar, posé par ARacingVegetation) ; masque des pixels à dominante verte ; S = 1 hors herbe et hors surfaces en dur ; w = 0 : rien ne change.
+SEASON_FAR_HLSL = """if (Far.a <= 0.0 || S < 0.5) return C;
+float m = smoothstep(0.05, 0.15, C.g - max(C.r, C.b));
+return lerp(C, Far.rgb, saturate(Far.a) * m);"""
+
+
+def season_far(m, color, grass, paved, x, y):
+    """Teinte du vert résiduel du terrain lointain (multicouches non remplacés, hors calque d'herbe déjà piloté par GrassGreen) ; sans effet à w = 0."""
+    far = rg.add(m, unreal.MaterialExpressionCollectionParameter, -1700, y + 100)
+    far.set_editor_property("collection", unreal.load_asset(f"{rg.DOSSIER}/MPC_RgWeather"))
+    far.set_editor_property("parameter_name", "SeasonFar")
+    free = rg.custom(m, "return (G < 0.5 && P < 0.5) ? 1.0 : 0.0;", FLOAT1, [("G", grass, ""), ("P", paved, "")], x=x - 200, y=y + 200)
+    return rg.custom(m, SEASON_FAR_HLSL, FLOAT3, [("C", color, ""), ("Far", far, ""), ("S", free, "")], x=x, y=y)
+
+
 # Saisons des arbres (contrat-contenu-saisons.md), même formules que Season.gdshaderinc : h = hachage de la position du pied de l'arbre.
 SEASON_HLSL = """struct FRgSeason
 {
@@ -147,11 +163,13 @@ FRgSeason rgs;
 SEASON_COLOR_HLSL = SEASON_HLSL + """if (On * Leaves < 0.5) return C;
 float h = rgs.Hash(Foot * 0.01);
 float autumn = saturate(Autumn + 0.2 * (h - 0.5));
-float3 c = C;
+// Floraison (plan 92) : atlas fleuri mélangé à l'atlas feuillu selon Bloom (essences à SeasonBloomTexOn), comme rgs_summer de Season.gdshaderinc.
+float3 summer = BloomTexOn > 0.5 ? lerp(C, B, saturate(Bloom)) : C;
+float3 c = summer;
 if (PaletteOn > 0.5)
 {
-    float lum = saturate(dot(C, float3(0.2126, 0.7152, 0.0722)));
-    c = lerp(C, Texture2DSampleLevel(Pal, PalSampler, float2(lum, 0.5), 0).rgb, autumn);
+    float lum = saturate(dot(summer, float3(0.2126, 0.7152, 0.0722)));
+    c = lerp(summer, Texture2DSampleLevel(Pal, PalSampler, float2(lum, 0.5), 0).rgb, autumn);
 }
 return lerp(c, float3(0.75, 0.85, 0.45), 0.5 * Flush);"""
 # Carte gardée si son hachage reste sous le feuillage restant ; la carte est approchée par une cellule de 25 cm du repère de l'arbre (pas de varying plat en Unreal).
@@ -265,6 +283,7 @@ def build_multilayer(m):
     grass = rg.custom(m, "return (G > 0.5 && R > 0.5) ? 1.0 : 0.0;", FLOAT1,
                       [("G", scalar(m, "GrassSurface", 0.0, 2300), ""), ("R", replace_base, "")], x=-1300, y=2300)
     seasonal = grass_season(m, albedo, grass, -1100, 2400)
+    seasonal = season_far(m, seasonal, grass, paved, -900, 2500)   # plan 92 : vert résiduel du terrain lointain
     slab = function_call(m, "MF_RgSlabTint", [("Couleur", seasonal, ""), ("UV", uv, ""),
                                               ("Cellules", two_components(m, vector3(m, "SlabCells", (0, 0, 0, 0), 2000), 2000), ""),
                                               ("Teinte", scalar(m, "SlabTint", 0.0, 2100), ""),
@@ -782,7 +801,7 @@ def build_foliage(m):
     m.set_editor_property("shading_model", unreal.MaterialShadingModel.MSM_TWO_SIDED_FOLIAGE)
     m.set_editor_property("two_sided", True)
     m.set_editor_property("opacity_mask_clip_value", 0.4)
-    _, base, tint = imported_inputs(m)
+    sample, base, tint = imported_inputs(m)
     # Saisons (plan 91) : paramètres par instance dynamique (RacingVegetation) ; SeasonOn = 0 : rendu d'origine.
     foot = rg.add(m, unreal.MaterialExpressionObjectPositionWS, -1700, 3000)
     on = scalar(m, "SeasonOn", 0.0, 3100)
@@ -790,7 +809,8 @@ def build_foliage(m):
     seasonal = rg.custom(m, SEASON_COLOR_HLSL, FLOAT3,
                          [("C", tint, ""), ("Foot", foot, ""), ("On", on, ""), ("Leaves", leaves, ""), ("Autumn", scalar(m, "SeasonAutumn", 0.0, 3300), ""),
                           ("Flush", scalar(m, "SeasonFlush", 0.0, 3400), ""), ("PaletteOn", scalar(m, "SeasonPaletteOn", 0.0, 3500), ""),
-                          ("Pal", texture_object(m, "SeasonPalette", BLANC, 3600), "")], x=-500, y=-1000)
+                          ("Pal", texture_object(m, "SeasonPalette", BLANC, 3600), ""), ("Bloom", scalar(m, "SeasonBloom", 0.0, 3900), ""),
+                          ("BloomTexOn", scalar(m, "SeasonBloomTexOn", 0.0, 4000), ""), ("B", sample("SeasonBloomTex", BLANC, 3950), "RGB")], x=-500, y=-1000)
     color = vertex_occlusion(m, seasonal)
     mask = rg.custom(m, SEASON_MASK_HLSL, FLOAT1,
                      [("A", base, "A"), ("Foot", foot, ""), ("P", world_position(m, 3700), ""), ("On", on, ""), ("Leaves", leaves, ""),
@@ -825,7 +845,8 @@ MAITRES = (
                                                 "WallJointSpacing", "WallTop", "WallWear", "WallGroundTex", "WallGroundRect",
                                                 "WallGroundAltitude", "RoadAlbedo", "RoadRoughness", "MinQuality")),
     ("M_RgFoliage", build_foliage, ("BaseColorTexture", "NormalTexture", "BaseColor", "UvScaleOffset", "BacklightScale", "VertexAO", "TreeHeight",
-                                   "SeasonOn", "SeasonLeaves", "SeasonLeaf", "SeasonAutumn", "SeasonFlush", "SeasonPaletteOn", "SeasonPalette")),
+                                   "SeasonOn", "SeasonLeaves", "SeasonLeaf", "SeasonAutumn", "SeasonFlush", "SeasonPaletteOn", "SeasonPalette",
+                                   "SeasonBloom", "SeasonBloomTexOn", "SeasonBloomTex")),
     ("M_RgBark", build_bark, ("BaseColorTexture", "NormalTexture", "BaseColor", "UvScaleOffset", "VertexAO", "TreeHeight")),
 )
 

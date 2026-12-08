@@ -62,3 +62,4 @@ Mesuré au banc par les sondes (prompt 09) puis tenu par les plans 89 à 92 ; 34
 - 2026-12-07 : le numéro 88 a été pris par un autre chantier (88-acoustique-chocs) ; la suite est devenue 89 (nuit et lune), 90 (temps qui avance), 91 (saisons, Road Atlanta) et 92 (saisons, autres circuits). Les saisons ont été coupées en deux plans pour que Road Atlanta soit jugé en jeu avant les autres circuits.
 - Les quatre plans ont été écrits en entier le 2026-12-07, à la demande de l'utilisateur ; leur prompt 01 vérifie au démarrage qu'ils restent exécutables (noms, versions, sondes, retours d'essai), sinon /write-plan NN.
 - import-circuit : site.json au plan 87 (prompt 11) ; éclairage de nuit au plan 89 ; climat et phénologie aux plans 91 et 92.
+- 2026-12-08 : chantier terminé (plan 92 archivé, saisons et autres circuits livrés, essais en jeu restants listés au plan 92).

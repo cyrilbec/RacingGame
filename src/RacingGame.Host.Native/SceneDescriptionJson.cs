@@ -56,7 +56,7 @@ internal sealed record WallGroundJson(string Frame, float OriginX, float OriginZ
 internal sealed record TracksideModelJson(string File, float? Lod0EndMeters, float? Lod1EndMeters,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Behavior);
 
-internal sealed record SpeciesLookJson(string? Normal, bool FixedCardNormals, float? AlphaMipScale);
+internal sealed record SpeciesLookJson(string? Normal, bool FixedCardNormals, float? AlphaMipScale, string? BloomTexture = null, float[]? BloomColor = null);
 
 internal sealed record MultilayerJson(string Material, JsonElement Entry);
 
@@ -186,7 +186,7 @@ internal static class SceneDescriptionJson
             Birds = new BirdsJson([.. s.Birds.Species.Select(b => new BirdSpeciesJson(b.Id, b.Model, b.ShoulderHalfWidthMeters, b.ShoulderHeightMeters,
                 b.HalfSpanMeters, b.NeckForwardMeters, b.NeckHeightMeters, b.HeadPitchDownDeg))]),
             TracksideModels = s.TracksideModels.ToDictionary(p => p.Key, p => new TracksideModelJson(p.Value.File, p.Value.Lod0EndMeters, p.Value.Lod1EndMeters, p.Value.Behavior == TracksideBehaviorKind.None ? null : p.Value.Behavior.ToString())),
-            SpeciesLooks = s.SpeciesLooks.ToDictionary(p => p.Key, p => new SpeciesLookJson(p.Value.Normal, p.Value.FixedCardNormals, p.Value.AlphaMipScale)),
+            SpeciesLooks = s.SpeciesLooks.ToDictionary(p => p.Key, p => new SpeciesLookJson(p.Value.Normal, p.Value.FixedCardNormals, p.Value.AlphaMipScale, p.Value.BloomTexture, p.Value.BloomColor)),
             NightLights = new NightLightsJson(
                 [.. s.NightLights.Lights.Select(n => new NightLightJson(n.Group, n.Kind, V(n.PositionMeters), V(n.Direction), n.Candela, n.OuterConeDeg, n.ColorK, n.RangeMeters, n.CastsShadows))],
                 [.. s.NightLights.Fixtures.Select(n => new NightFixtureJson(n.Group, V(n.PositionMeters), n.SizeXMeters, n.SizeYMeters, n.LuminanceNits, n.ColorK))],

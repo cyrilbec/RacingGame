@@ -70,7 +70,11 @@ internal sealed partial class VegetationField
         material.SetShaderParameter("season_leaf", SeasonLook.Leaf(rank));
         material.SetShaderParameter("season_autumn", autumn);
         material.SetShaderParameter("season_flush", SeasonLook.SpringFlush(rank));
-        // Floraison : bloomColor n'est pas encore transmis par la description de spéciale (texture de floraison au plan 92) ; season_bloom reste à 0.
+        // Floraison : poids Bloom ; atlas fleuri (season_bloom_tex, posé à la création du matériau) ou, à défaut (imposteurs compris), teinte bloomColor.
+        float bloom = SeasonLook.Bloom(rank);
+        material.SetShaderParameter("season_bloom", bloom);
+        if (bloom > 0f && foliageBySpecies.TryGetValue(species, out Foliage flower) && flower.BloomColor is { } bloomColor)
+            material.SetShaderParameter("season_bloom_color", bloomColor);
         material.SetShaderParameter("season_palette_on", palette is not null);
         if (palette is not null) material.SetShaderParameter("season_palette", palette);
     }
