@@ -85,9 +85,38 @@ public sealed record StageSceneInfo
     public StageValuesInfo Values { get; init; } = new();
     /// <summary>Altitude de la chaussée au pied des murs ; null sans route lisible.</summary>
     public WallGroundInfo? WallGround { get; init; }
+    /// <summary>Éclairage de nuit de la spéciale (<c>night_lights.json</c>), repère ISO ; vide sans fichier.</summary>
+    public NightLightsInfo NightLights { get; init; } = NightLightsInfo.Empty;
 }
 
 /// <summary>Grille d'altitude (m) de la chaussée voisine, plan du sol des tampons, rangée selon Z (<c>index = z * Width + x</c>) ; rectangle d'échantillonnage (OriginX, OriginZ, 1 / (Width * CellMeters), 1 / (Height * CellMeters)).</summary>
+/// <summary>Source réelle de nuit : groupe, genre, position et direction ISO (mètres), intensité (cd), cône extérieur, couleur (K), portée, ombres.</summary>
+public readonly record struct NightLightInfo(string Group, string Kind, Vector3 PositionMeters, Vector3 Direction, float Candela, float OuterConeDeg,
+    float ColorK, float RangeMeters, bool CastsShadows);
+
+/// <summary>Appareil visible (émissif seul) : position ISO, dimensions (m), luminance (nits), couleur (K).</summary>
+public readonly record struct NightFixtureInfo(string Group, Vector3 PositionMeters, float SizeXMeters, float SizeYMeters, float LuminanceNits, float ColorK);
+
+/// <summary>Matériau émissif : expression de nom, luminance (nits), couleur (K), part de fenêtres allumées.</summary>
+public readonly record struct NightEmissiveInfo(string Match, float LuminanceNits, float ColorK, float LitFraction);
+
+public sealed record NightLightsInfo(IReadOnlyList<NightLightInfo> Lights, IReadOnlyList<NightFixtureInfo> Fixtures, IReadOnlyList<NightEmissiveInfo> EmissiveMaterials)
+{
+    public static NightLightsInfo Empty { get; } = new([], [], []);
+}
+
+/// <summary>Ancre de feu : nœud de <c>model.tscn</c> et position ISO (mètres).</summary>
+public readonly record struct LampAnchorInfo(string Name, Vector3 PositionMeters);
+
+public sealed record HeadlightsInfo(IReadOnlyList<LampAnchorInfo> Anchors, float Candela, float InnerConeDeg, float OuterConeDeg, float PitchDownDeg, float ColorK, IReadOnlyList<string> Lens);
+
+public sealed record TailLampsInfo(IReadOnlyList<LampAnchorInfo> Anchors, IReadOnlyList<string> Lens, float LuminanceNits, float BrakeLuminanceNits, Vector3 Color);
+
+public sealed record RainLampInfo(IReadOnlyList<LampAnchorInfo> Anchors, IReadOnlyList<string> Lens, float LuminanceNits);
+
+/// <summary>Bloc <c>lamps</c> de <c>vehicle.json</c> (contrat-feux-voitures.md).</summary>
+public sealed record VehicleLampsInfo(HeadlightsInfo? Headlights, TailLampsInfo? Tail, RainLampInfo? Rain, float DashboardNightDim);
+
 public sealed record WallGroundInfo(float OriginX, float OriginZ, float CellMeters, int Width, int Height, float UnknownMeters, float[] AltitudesMeters);
 
 /// <summary>Rôles hors vocabulaire d'une spéciale (noms du GLB) ; listes vides par défaut.</summary>
@@ -152,4 +181,6 @@ public sealed record VehicleSceneInfo
     /// <summary>Complément du plan 71 (prompt 14), champs ajoutés : désactivés si le manifeste ne les porte pas.</summary>
     public KeychainSceneInfo Keychain { get; init; } = new(false, null);
     public TireDeformationSceneInfo TireDeformation { get; init; } = new(false, null);
+    /// <summary>Feux de nuit ; nul sans bloc <c>lamps</c> (aucun feu de nuit).</summary>
+    public VehicleLampsInfo? Lamps { get; init; }
 }

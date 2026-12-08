@@ -81,11 +81,11 @@ public sealed partial class HostSettings : IHostSettings
     /// <summary>Normalise et enregistre ; faux si le fichier n'a pas pu être écrit.</summary>
     public bool SetTime(TimeSettings time)
     {
-        _time = new TimeSettingsFile { Mode = (int)time.Mode, DayNumber = time.DayNumber, LocalMinutes = time.LocalMinutes }.Normalized();
+        _time = new TimeSettingsFile { Mode = (int)time.Mode, DayNumber = time.DayNumber, LocalMinutes = time.LocalMinutes, Headlights = (int)time.Headlights }.Normalized();
         return _time.Save(_directory);
     }
 
-    private static TimeSettings ViewOf(TimeSettingsFile s) => new((HostTimeMode)s.Mode, s.DayNumber, s.LocalMinutes);
+    private static TimeSettings ViewOf(TimeSettingsFile s) => new((HostTimeMode)s.Mode, s.DayNumber, s.LocalMinutes, (HostHeadlightsMode)s.Headlights);
 
     public RubberSettingsView Rubber => new((_rubber ??= RubberLevelSettingsStore.Load(_directory)).Levels);
 

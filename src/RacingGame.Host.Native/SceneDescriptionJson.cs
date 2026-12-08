@@ -21,7 +21,27 @@ internal sealed record StageSceneJson(int Version, Dictionary<string, string> Fa
     /// <summary>Champ ajouté (plan 83), version 1 inchangée : grille d'altitude au pied des murs, absente sans route lisible.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public WallGroundJson? WallGround { get; init; }
+    /// <summary>Champ ajouté (plan 89), version 1 inchangée : éclairage de nuit (<c>night_lights.json</c>), repère ISO.</summary>
+    public NightLightsJson NightLights { get; init; } = new([], [], []);
 }
+
+internal sealed record NightLightsJson(NightLightJson[] Lights, NightFixtureJson[] Fixtures, NightEmissiveJson[] EmissiveMaterials);
+
+internal sealed record NightLightJson(string Group, string Kind, float[] Position, float[] Direction, float Candela, float OuterConeDeg, float ColorK, float RangeMeters, bool CastsShadows);
+
+internal sealed record NightFixtureJson(string Group, float[] Position, float SizeXMeters, float SizeYMeters, float LuminanceNits, float ColorK);
+
+internal sealed record NightEmissiveJson(string Match, float LuminanceNits, float ColorK, float LitFraction);
+
+internal sealed record LampAnchorJson(string Name, float[] Position);
+
+internal sealed record HeadlightsJson(LampAnchorJson[] Anchors, float Candela, float InnerConeDeg, float OuterConeDeg, float PitchDownDeg, float ColorK, string[] Lens);
+
+internal sealed record TailLampsJson(LampAnchorJson[] Anchors, string[] Lens, float LuminanceNits, float BrakeLuminanceNits, float[] Color);
+
+internal sealed record RainLampJson(LampAnchorJson[] Anchors, string[] Lens, float LuminanceNits);
+
+internal sealed record VehicleLampsJson(HeadlightsJson? Headlights, TailLampsJson? Tail, RainLampJson? Rain, float DashboardNightDim);
 
 /// <summary><c>frame</c> : plan du sol des tampons ; <c>altitudes</c> : float32 petit-boutistes en base64, <c>index = z * width + x</c>.</summary>
 internal sealed record WallGroundJson(string Frame, float OriginX, float OriginZ, float CellMeters, int Width, int Height, float UnknownMeters, string Altitudes);
@@ -99,6 +119,9 @@ internal sealed record VehicleSceneJson(int Version, float[] DriverEye, float[] 
     public string VisualModel { get; init; } = "";
     /// <summary>Chemins des pièces de l'habitacle (<c>visual.nodes.cabin</c>), relatifs à la racine du modèle.</summary>
     public string[] CabinNodes { get; init; } = [];
+    /// <summary>Champ ajouté (plan 89), version 1 inchangée : bloc <c>lamps</c> de <c>vehicle.json</c>, nul sans feux.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public VehicleLampsJson? Lamps { get; init; }
 }
 
 /// <summary>Champ ajouté (plan 71, prompt 14), version 1 inchangée : <c>model</c> relatif au dossier de la voiture, nul sans peluche.</summary>
@@ -146,6 +169,10 @@ internal static class SceneDescriptionJson
             VisualModel = s.VisualModel,
             TracksideModels = s.TracksideModels.ToDictionary(p => p.Key, p => new TracksideModelJson(p.Value.File, p.Value.Lod0EndMeters, p.Value.Lod1EndMeters, p.Value.Behavior == TracksideBehaviorKind.None ? null : p.Value.Behavior.ToString())),
             SpeciesLooks = s.SpeciesLooks.ToDictionary(p => p.Key, p => new SpeciesLookJson(p.Value.Normal, p.Value.FixedCardNormals, p.Value.AlphaMipScale)),
+            NightLights = new NightLightsJson(
+                [.. s.NightLights.Lights.Select(n => new NightLightJson(n.Group, n.Kind, V(n.PositionMeters), V(n.Direction), n.Candela, n.OuterConeDeg, n.ColorK, n.RangeMeters, n.CastsShadows))],
+                [.. s.NightLights.Fixtures.Select(n => new NightFixtureJson(n.Group, V(n.PositionMeters), n.SizeXMeters, n.SizeYMeters, n.LuminanceNits, n.ColorK))],
+                [.. s.NightLights.EmissiveMaterials.Select(n => new NightEmissiveJson(n.Match, n.LuminanceNits, n.ColorK, n.LitFraction))]),
             WallGround = s.WallGround is { } g ? new WallGroundJson("sol-tampons", g.OriginX, g.OriginZ, g.CellMeters, g.Width, g.Height, g.UnknownMeters, Altitudes(g.AltitudesMeters)) : null,
         },
         SceneJsonContext.Default.StageSceneJson);
@@ -185,6 +212,13 @@ internal static class SceneDescriptionJson
         [.. v.Nodes.Select(n => new VehicleNodeJson(n.Path, n.Placed, V(n.AxisX), V(n.AxisY), V(n.AxisZ), V(n.Origin)))],
         new KeychainJson(v.Keychain.Enabled, v.Keychain.Model),
         new TireDeformationJson(v.TireDeformation.Enabled, v.TireDeformation.TireMeshes is { Count: 4 } m ? new TireMeshesJson(m[0], m[1], m[2], m[3]) : null))
-        { VisualModel = v.VisualModel, CabinNodes = [.. v.CabinNodes] },
+        { VisualModel = v.VisualModel, CabinNodes = [.. v.CabinNodes], Lamps = Lamps(v.Lamps) },
         SceneJsonContext.Default.VehicleSceneJson);
+
+    private static LampAnchorJson[] Anchors(IReadOnlyList<LampAnchorInfo> a) => [.. a.Select(x => new LampAnchorJson(x.Name, V(x.PositionMeters)))];
+
+    private static VehicleLampsJson? Lamps(VehicleLampsInfo? l) => l is null ? null : new VehicleLampsJson(
+        l.Headlights is { } h ? new HeadlightsJson(Anchors(h.Anchors), h.Candela, h.InnerConeDeg, h.OuterConeDeg, h.PitchDownDeg, h.ColorK, [.. h.Lens]) : null,
+        l.Tail is { } t ? new TailLampsJson(Anchors(t.Anchors), [.. t.Lens], t.LuminanceNits, t.BrakeLuminanceNits, V(t.Color)) : null,
+        l.Rain is { } r ? new RainLampJson(Anchors(r.Anchors), [.. r.Lens], r.LuminanceNits) : null, l.DashboardNightDim);
 }

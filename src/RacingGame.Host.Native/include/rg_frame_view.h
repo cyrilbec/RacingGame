@@ -9,7 +9,7 @@
 #  define RG_STATIC_ASSERT(cond, msg) _Static_assert(cond, msg)
 #endif
 
-#define RG_FRAME_VIEW_VERSION 17
+#define RG_FRAME_VIEW_VERSION 18
 #define RG_HOST_RENDER_SETTING_RESOLUTION_SCALE 0
 #define RG_HOST_RENDER_SETTING_SHADOW_QUALITY 1
 #define RG_HOST_RENDER_SETTING_GLOBAL_ILLUMINATION 2
@@ -50,6 +50,9 @@
 #define RG_HOST_RENDER_SETTING_UNREAL_TRACKSIDE_SCATTER 39
 #define RG_HOST_RENDER_SETTING_UNREAL_LEAF_TRANSMISSION 40
 #define RG_HOST_RENDER_SETTING_GRASS_VARIATION 41
+#define RG_HOST_RENDER_SETTING_HEADLIGHT_SHADOWS 42
+#define RG_HOST_RENDER_SETTING_OPPONENT_LIGHTS 43
+#define RG_HOST_RENDER_SETTING_TRACK_LIGHTS 44
 #define RG_HOST_RENDER_EFFECT_ALPHA_HASH 0
 #define RG_HOST_RENDER_EFFECT_AUTO_EXPOSURE 1
 #define RG_HOST_RENDER_EFFECT_VOLUMETRIC_CLOUDS 2
@@ -669,7 +672,24 @@ typedef struct rg_sky_view {
     rg_vec3 sun_transmittance;
     float sky_illuminance_rel;
     float exposure_offset_ev;
+    rg_vec3 moon_direction;
+    float moon_disc;
+    float moon_illuminance_rel;
+    rg_vec3 moon_color;
+    float star_visibility;
+    rg_quat celestial_rotation;
+    float emissive_scale;
+    uint8_t track_lights_on;
 } rg_sky_view;
+
+typedef struct rg_opponent_lamp_flags {
+    uint8_t items[31];
+} rg_opponent_lamp_flags;
+
+typedef struct rg_lamps_view {
+    uint8_t player_flags;
+    rg_opponent_lamp_flags opponent_flags;
+} rg_lamps_view;
 
 typedef struct rg_frame_view {
     uint32_t version;
@@ -717,6 +737,7 @@ typedef struct rg_frame_view {
     rg_wake_view wake;
     uint8_t telemetry_panel_visible;
     rg_sky_view sky;
+    rg_lamps_view lamps;
 } rg_frame_view;
 
 typedef struct rg_host_event {
@@ -1158,14 +1179,27 @@ RG_STATIC_ASSERT(offsetof(rg_wake_cars, items) == 0, "rg_wake_cars.items");
 RG_STATIC_ASSERT(sizeof(rg_wake_view) == 228, "rg_wake_view");
 RG_STATIC_ASSERT(offsetof(rg_wake_view, count) == 0, "rg_wake_view.count");
 RG_STATIC_ASSERT(offsetof(rg_wake_view, cars) == 4, "rg_wake_view.cars");
-RG_STATIC_ASSERT(sizeof(rg_sky_view) == 40, "rg_sky_view");
+RG_STATIC_ASSERT(sizeof(rg_sky_view) == 100, "rg_sky_view");
 RG_STATIC_ASSERT(offsetof(rg_sky_view, mode) == 0, "rg_sky_view.mode");
 RG_STATIC_ASSERT(offsetof(rg_sky_view, sun_direction) == 4, "rg_sky_view.sun_direction");
 RG_STATIC_ASSERT(offsetof(rg_sky_view, sun_disc) == 16, "rg_sky_view.sun_disc");
 RG_STATIC_ASSERT(offsetof(rg_sky_view, sun_transmittance) == 20, "rg_sky_view.sun_transmittance");
 RG_STATIC_ASSERT(offsetof(rg_sky_view, sky_illuminance_rel) == 32, "rg_sky_view.sky_illuminance_rel");
 RG_STATIC_ASSERT(offsetof(rg_sky_view, exposure_offset_ev) == 36, "rg_sky_view.exposure_offset_ev");
-RG_STATIC_ASSERT(sizeof(rg_frame_view) == 25428, "rg_frame_view");
+RG_STATIC_ASSERT(offsetof(rg_sky_view, moon_direction) == 40, "rg_sky_view.moon_direction");
+RG_STATIC_ASSERT(offsetof(rg_sky_view, moon_disc) == 52, "rg_sky_view.moon_disc");
+RG_STATIC_ASSERT(offsetof(rg_sky_view, moon_illuminance_rel) == 56, "rg_sky_view.moon_illuminance_rel");
+RG_STATIC_ASSERT(offsetof(rg_sky_view, moon_color) == 60, "rg_sky_view.moon_color");
+RG_STATIC_ASSERT(offsetof(rg_sky_view, star_visibility) == 72, "rg_sky_view.star_visibility");
+RG_STATIC_ASSERT(offsetof(rg_sky_view, celestial_rotation) == 76, "rg_sky_view.celestial_rotation");
+RG_STATIC_ASSERT(offsetof(rg_sky_view, emissive_scale) == 92, "rg_sky_view.emissive_scale");
+RG_STATIC_ASSERT(offsetof(rg_sky_view, track_lights_on) == 96, "rg_sky_view.track_lights_on");
+RG_STATIC_ASSERT(sizeof(rg_opponent_lamp_flags) == 31, "rg_opponent_lamp_flags");
+RG_STATIC_ASSERT(offsetof(rg_opponent_lamp_flags, items) == 0, "rg_opponent_lamp_flags.items");
+RG_STATIC_ASSERT(sizeof(rg_lamps_view) == 32, "rg_lamps_view");
+RG_STATIC_ASSERT(offsetof(rg_lamps_view, player_flags) == 0, "rg_lamps_view.player_flags");
+RG_STATIC_ASSERT(offsetof(rg_lamps_view, opponent_flags) == 1, "rg_lamps_view.opponent_flags");
+RG_STATIC_ASSERT(sizeof(rg_frame_view) == 25520, "rg_frame_view");
 RG_STATIC_ASSERT(offsetof(rg_frame_view, version) == 0, "rg_frame_view.version");
 RG_STATIC_ASSERT(offsetof(rg_frame_view, attempt_id) == 4, "rg_frame_view.attempt_id");
 RG_STATIC_ASSERT(offsetof(rg_frame_view, tick) == 8, "rg_frame_view.tick");
@@ -1211,6 +1245,7 @@ RG_STATIC_ASSERT(offsetof(rg_frame_view, body_anchors) == 25128, "rg_frame_view.
 RG_STATIC_ASSERT(offsetof(rg_frame_view, wake) == 25156, "rg_frame_view.wake");
 RG_STATIC_ASSERT(offsetof(rg_frame_view, telemetry_panel_visible) == 25384, "rg_frame_view.telemetry_panel_visible");
 RG_STATIC_ASSERT(offsetof(rg_frame_view, sky) == 25388, "rg_frame_view.sky");
+RG_STATIC_ASSERT(offsetof(rg_frame_view, lamps) == 25488, "rg_frame_view.lamps");
 RG_STATIC_ASSERT(sizeof(rg_host_event) == 76, "rg_host_event");
 RG_STATIC_ASSERT(offsetof(rg_host_event, kind) == 0, "rg_host_event.kind");
 RG_STATIC_ASSERT(offsetof(rg_host_event, action) == 4, "rg_host_event.action");

@@ -107,6 +107,18 @@ public readonly record struct VehicleKeychainLook(bool Enabled, string? Model);
 public readonly record struct VehicleTireDeformationLook(bool Enabled, IReadOnlyList<string?>? TireMeshes);
 
 /// <summary>Description statique d'un véhicule : nœuds de <c>model.tscn</c> (repère ISO, mètres) et réglages visuels du manifeste.</summary>
+/// <summary>Ancre de feu : nom du nœud de <c>model.tscn</c> et position ISO (zéro si le nœud manque).</summary>
+public readonly record struct LampAnchor(string Name, Vector3 PositionMeters);
+
+public sealed record HeadlightsLook(IReadOnlyList<LampAnchor> Anchors, float Candela, float InnerConeDeg, float OuterConeDeg, float PitchDownDeg, float ColorK, IReadOnlyList<string> Lens);
+
+public sealed record TailLampsLook(IReadOnlyList<LampAnchor> Anchors, IReadOnlyList<string> Lens, float LuminanceNits, float BrakeLuminanceNits, Vector3 Color);
+
+public sealed record RainLampLook(IReadOnlyList<LampAnchor> Anchors, IReadOnlyList<string> Lens, float LuminanceNits);
+
+/// <summary>Bloc <c>lamps</c> de <c>vehicle.json</c> (contrat-feux-voitures.md) ; absent : aucun feu de nuit.</summary>
+public sealed record VehicleLampsLook(HeadlightsLook? Headlights, TailLampsLook? Tail, RainLampLook? Rain, float DashboardNightDim);
+
 public sealed class VehicleSceneDescription
 {
     private static readonly string[] WheelNames = ["WheelFrontLeft", "WheelFrontRight", "WheelRearLeft", "WheelRearRight"];
@@ -136,6 +148,8 @@ public sealed class VehicleSceneDescription
     /// <summary>Complément du plan 71 (prompt 14) : absent du manifeste, désactivé.</summary>
     public VehicleKeychainLook Keychain { get; init; } = new(false, null);
     public VehicleTireDeformationLook TireDeformation { get; init; } = new(false, null);
+    /// <summary>Feux de nuit (plan 89) ; nul sans bloc <c>lamps</c>.</summary>
+    public VehicleLampsLook? Lamps { get; init; }
 
     public static VehicleSceneDescription Describe(IContentStore store, string vehicleId)
     {
@@ -160,8 +174,12 @@ public sealed class VehicleSceneDescription
         VehicleKeychainLook keychain = new(false, null);
         VehicleTireDeformationLook tires = new(false, null);
         List<string> cabin = [];
+        VehicleLampsLook? lamps = null;
         using (Stream stream = store.OpenRead(manifestPath))
         using (JsonDocument document = JsonDocument.Parse(stream))
+        {
+            if (document.RootElement.TryGetProperty("lamps", out JsonElement lampsBlock) && lampsBlock.ValueKind == JsonValueKind.Object)
+                lamps = ReadLamps(lampsBlock, Position);
             if (document.RootElement.TryGetProperty("visual", out JsonElement visual))
             {
                 if (visual.TryGetProperty("materials", out JsonElement materials))
@@ -183,6 +201,7 @@ public sealed class VehicleSceneDescription
                         block.TryGetProperty("clearcoat", out JsonElement coat) ? coat.GetSingle() : 1f);
                 }
             }
+        }
 
         return new VehicleSceneDescription
         {
@@ -204,7 +223,29 @@ public sealed class VehicleSceneDescription
             SurfaceSettings = paint,
             Keychain = keychain,
             TireDeformation = tires,
+            Lamps = lamps,
         };
+    }
+
+    private static VehicleLampsLook ReadLamps(JsonElement block, Func<string, Vector3> position)
+    {
+        static float Num(JsonElement e, string key, float fallback) => e.TryGetProperty(key, out JsonElement v) && v.ValueKind == JsonValueKind.Number ? v.GetSingle() : fallback;
+        static string[] Strings(JsonElement e, string key) => e.TryGetProperty(key, out JsonElement v) && v.ValueKind == JsonValueKind.Array
+            ? [.. v.EnumerateArray().Select(i => i.GetString() ?? "")] : [];
+        LampAnchor[] Anchors(JsonElement e) => [.. Strings(e, "anchors").Select(n => new LampAnchor(n, position(n)))];
+        HeadlightsLook? headlights = block.TryGetProperty("headlights", out JsonElement h) && h.ValueKind == JsonValueKind.Object
+            ? new(Anchors(h), Num(h, "candela", 0), Num(h, "innerConeDeg", 0), Num(h, "outerConeDeg", 0), Num(h, "pitchDownDeg", 0), Num(h, "colorK", 5600), Strings(h, "lens")) : null;
+        TailLampsLook? tail = null;
+        if (block.TryGetProperty("tail", out JsonElement t) && t.ValueKind == JsonValueKind.Object)
+        {
+            Vector3 color = t.TryGetProperty("color", out JsonElement c) && c.ValueKind == JsonValueKind.Array && c.GetArrayLength() == 3
+                ? new Vector3(c[0].GetSingle(), c[1].GetSingle(), c[2].GetSingle()) : new Vector3(1f, 0.05f, 0.02f);
+            tail = new(Anchors(t), Strings(t, "lens"), Num(t, "luminanceNits", 0), Num(t, "brakeLuminanceNits", 0), color);
+        }
+        RainLampLook? rain = block.TryGetProperty("rain", out JsonElement r) && r.ValueKind == JsonValueKind.Object
+            ? new(Anchors(r), Strings(r, "lens"), Num(r, "luminanceNits", 0)) : null;
+        float dim = block.TryGetProperty("dashboard", out JsonElement d) && d.ValueKind == JsonValueKind.Object ? Num(d, "nightDim", 1f) : 1f;
+        return new(headlights, tail, rain, dim);
     }
 
     /// <summary>Même règle que <c>VehicleVisualConfiguration.KeychainEnabled</c> : <c>enabled</c> (vrai par défaut) et un modèle nommé.</summary>
