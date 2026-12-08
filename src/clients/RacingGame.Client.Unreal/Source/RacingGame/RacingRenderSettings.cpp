@@ -88,6 +88,7 @@ namespace RacingRender
 			{ RG_HOST_RENDER_SETTING_UNREAL_DYNAMIC_RESOLUTION, TEXT("UNREAL_DYNAMIC_RESOLUTION") },
 			{ RG_HOST_RENDER_SETTING_UNREAL_MEGA_LIGHTS, TEXT("UNREAL_MEGA_LIGHTS") },
 			{ RG_HOST_RENDER_SETTING_UNREAL_HDR, TEXT("UNREAL_HDR") },
+			{ RG_HOST_RENDER_SETTING_SKY_REALTIME, TEXT("SKY_REALTIME") },
 		};
 		FString Journal;
 		for (const FApplied& Row : Applied)
@@ -138,6 +139,7 @@ namespace RacingRender
 				case RG_HOST_RENDER_SETTING_UNREAL_DYNAMIC_RESOLUTION: break;   // RacingPerf::Apply
 				case RG_HOST_RENDER_SETTING_UNREAL_MEGA_LIGHTS: break;   // RacingPerf::Apply
 				case RG_HOST_RENDER_SETTING_UNREAL_HDR: break;   // RacingPerf::Apply
+				case RG_HOST_RENDER_SETTING_SKY_REALTIME: break;   // lu à chaque image par ARacingEnvironment::Tick (Auto = actif)
 				default: break;
 				}
 			}
