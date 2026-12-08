@@ -42,6 +42,7 @@ public sealed unsafe class FmodCoreAudioBackend : IAudioBackend
     private GCHandle _rainHandle;
     private float _rainIntensity, _rainView;
     private ImpactSynth? _impacts;
+    private FmodImpactSamples? _samples;
     private GCHandle _impactsHandle;
     private ScrapeSynth? _scrape;
     private GCHandle _scrapeHandle;
@@ -61,7 +62,7 @@ public sealed unsafe class FmodCoreAudioBackend : IAudioBackend
     public long DroppedEventCount => 0;
     public long ProcessedBlocks => _context == null ? 0 : Interlocked.Read(ref _context->ProcessedBlocks);
 
-    public FmodCoreAudioBackend(AudioProfile? profile = null, StudioBankSource? studioBank = null, Action<string>? log = null)
+    public FmodCoreAudioBackend(AudioProfile? profile = null, StudioBankSource? studioBank = null, Action<string>? log = null, string? impactSamplesDirectory = null)
     {
         _profile = profile ?? new AudioProfile();
         if (FMOD.VERSION.number != 0x00020400)
@@ -144,6 +145,7 @@ public sealed unsafe class FmodCoreAudioBackend : IAudioBackend
             Check(_system.createChannelGroup("RacingGame Core", out _coreGroup), "createChannelGroup");
             Check(_coreGroup.addDSP(FMOD.CHANNELCONTROL_DSP_INDEX.TAIL, _dsp), "ChannelGroup.AddDSP");
             Check(_master.addGroup(_coreGroup), "ChannelGroup.AddGroup");
+            _samples = FmodImpactSamples.Load(_system, _master, impactSamplesDirectory, log);
             if (_useStudio)
             {
                 // Studio engine plus wheel vibration can exceed full scale: a soft limiter on the master avoids hard clipping.
@@ -240,6 +242,7 @@ public sealed unsafe class FmodCoreAudioBackend : IAudioBackend
         {
             ImpactTrigger trigger = new(audioEvent.Detail.Cause, audioEvent.Material, audioEvent.Strength, audioEvent.Gain,
                 (uint)(audioEvent.Tick * 2654435761L) ^ audioEvent.Detail.Wheel);
+            if (audioEvent.Detail.Cause == ImpactCause.Body && (_samples?.Play(in trigger) ?? false)) trigger = trigger with { Gain = trigger.Gain * .5f };
             _impacts?.TryEnqueue(in trigger);
         }
         if (_studioLayer is { Ready: true } layer) layer.Play(in audioEvent);

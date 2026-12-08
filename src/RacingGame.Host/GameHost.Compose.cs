@@ -235,6 +235,10 @@ public sealed partial class GameHost
 
     private const float OpponentPace = .8f;
 
+    /// <summary>Dossier disque de <c>audio/impacts</c> (contenu commun) ; null si le contenu n'est pas sur disque.</summary>
+    private string? ImpactSamplesDirectory() =>
+        _options.Content.TryGetDiskPath("audio/impacts/impacts.json", out string manifest) ? Path.GetDirectoryName(manifest) : null;
+
     private IAudioBackend CreateAudioBackend()
     {
         if (_options.AudioBackendContextFactory is { } contextFactory)
@@ -248,7 +252,7 @@ public sealed partial class GameHost
         {
             Action<string> warn = message => Report(HostLogLevel.Warning, message);
             StudioBankSource? banks = StudioBankLocator.Load(_store, _audioProfile, _vehicleDirectory, warn);
-            return new RacingGame.Audio.Fmod.FmodCoreAudioBackend(_audioProfile, banks, warn);
+            return new RacingGame.Audio.Fmod.FmodCoreAudioBackend(_audioProfile, banks, warn, ImpactSamplesDirectory());
         }
         return new NullAudioBackend();
     }
