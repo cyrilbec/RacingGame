@@ -46,6 +46,9 @@ func run() -> void:
 	Engine.max_fps = 0
 
 	var options := {"session.vehicle": VEHICLE, "session.stage": stage}
+	var birds := arg(raw, "--birds", "")
+	if birds != "":
+		options["wildlife.birds"] = birds
 	if state == "mouille":
 		options["weather.preset"] = "Constant"
 		options["weather.intensity"] = 30
@@ -79,6 +82,7 @@ func run() -> void:
 
 	log_line("INFO  %s %s %s, fenêtre %s, écran %d Hz, synchro verticale %d, limite %d i/s" % [stage, state, quality, root.size,
 		roundi(DisplayServer.screen_get_refresh_rate()), DisplayServer.window_get_vsync_mode(), Engine.max_fps])
+	log_birds(game)
 	log_line("INFO  chargement %d ms, mémoire textures %d Mio, mémoire vidéo %d Mio" % [load_ms,
 		int(Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED)) >> 20, int(Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED)) >> 20])
 	if not await select_view(cam, 0):
@@ -298,6 +302,17 @@ func measure(label: String, compare: bool) -> Dictionary:
 		if is_instance_valid(sub):
 			viewports.append("sous-viewport %s %s : gpu %.2f ms" % [sub.name, sub.size, float(per_sub[sub]) / FRAMES])
 	return {"ms": ms, "viewports": viewports}
+
+# Oiseaux (plan 64) : presence du champ, groupes et instances visibles (0 groupe et 0 noeud quand la densite est Aucun).
+func log_birds(game: Node) -> void:
+	var field := game.find_child("BirdField", true, false)
+	if field == null:
+		log_line("INFO  oiseaux : aucun noeud BirdField")
+		return
+	var visible_total := 0
+	for node in field.get_children():
+		visible_total += (node as MultiMeshInstance3D).multimesh.visible_instance_count
+	log_line("INFO  oiseaux : %d groupes, %d instances visibles" % [field.get_child_count(), visible_total])
 
 func log_line(line: String) -> void:
 	print(line)

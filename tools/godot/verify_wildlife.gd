@@ -11,8 +11,65 @@ const COUNT := 40
 const SHADOW_MESH := 0
 const SHADOW_LOD := 0
 
+const Verify := preload("verify_vehicle.gd")
+const VEHICLE := "2024_porsche_992_gt3_r"
+const SPECIES_IDS := ["white_ibis", "cattle_egret", "grackle", "turkey_vulture"]
+
 func _initialize() -> void:
-	call_deferred("verify")
+	var raw := OS.get_cmdline_user_args()
+	if raw.has("--wildlife-normal"):
+		call_deferred("verify_stage", "Normal")
+	elif raw.has("--wildlife-none"):
+		call_deferred("verify_stage", "None")
+	else:
+		call_deferred("verify")
+
+# Plan 64, prompt 11 : partie reelle a Sebring. Normal : champ present, 4 especes, instances publiees sur 600 images (voiture arretee
+# au depart) ; None : aucun noeud BirdField et aucun modele d'oiseau charge en memoire.
+func verify_stage(density: String) -> void:
+	var error := Verify.start(root, {"session.vehicle": VEHICLE, "session.stage": "sebring", "wildlife.birds": density})
+	if error != "":
+		fail(error)
+		return
+	var seen := 0
+	for i in 600:
+		await process_frame
+		var field := current_scene.find_child("BirdField", true, false)
+		if density == "None":
+			if field != null:
+				fail("None : un champ d'oiseaux existe.")
+				return
+			continue
+		if field != null:
+			var total := 0
+			for node in field.get_children():
+				total += (node as MultiMeshInstance3D).multimesh.visible_instance_count
+			seen = maxi(seen, total)
+	if density == "None":
+		for id in SPECIES_IDS:
+			if ResourceLoader.has_cached("res://wildlife/%s/%s.glb" % [id, id]):
+				fail("None : le modele %s est charge." % id)
+				return
+		print("PASS  Oiseaux (Sebring, None) : aucun noeud, aucun modele charge.")
+		quit(0)
+		return
+	var field := current_scene.find_child("BirdField", true, false)
+	if field == null:
+		fail("Normal : pas de champ d'oiseaux.")
+		return
+	var names := ""
+	for node in field.get_children():
+		names += str(node.name) + " "
+	for id in SPECIES_IDS:
+		if not names.contains(id + "_"):
+			fail("Normal : espece %s absente du champ." % id)
+			return
+	if seen <= 0:
+		fail("Normal : aucune instance visible en 600 images.")
+		return
+	print("WILDLIFE sebring groupes=%d instances_visibles_max=%d" % [field.get_child_count(), seen])
+	print("PASS  Oiseaux (Sebring, Normal) : 4 especes chargees, instances publiees.")
+	quit(0)
 
 func verify() -> void:
 	var shader := load(SHADER) as Shader
