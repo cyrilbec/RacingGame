@@ -29,13 +29,15 @@ Objectif : rouler de nuit dans Godot et Unreal : lune placée et éclairante sel
 - Prompt 01 : plans 85 et 87 vérifiés dans main (prompts 01 à 11 Fait pour le 87). Noms confirmés : `SkyView`, `SkyPublisher`, `SkyLightModel`, `LunarEphemeris`, `SiteData` (dans `SiteInfo.cs`), `SkyDriver.cs`, `RacingSky.cpp`, `EvFloor`=3, `PerceptiveK`=0,7.
 - Prompt 02 : `ciel : nuit` (`NightSkyScenarios.cs`) écrit avec tous les cas du contrat ; il échoue jusqu'au prompt 03. Le cas « e = −20 » de `SkyLightScenarios` attend −10,02 (plancher 5).
 - Prompt 02 : `NightSkyModel` (stubs) expose en plus `PhaseFactor` et `ComputeLight` (SkyLight avec lune) ; `EvFloor` reste à passer de 3 à 5 au prompt 03.
+- Prompt 03 : `SkyLightModel.Compute(sun, alt, beta, moonElev = NaN, moonPhase = 0)` ; NaN = plan 87 inchangé, et avec lune le terme de nuit est éteint par (1 − SunDisc). `NightSkyModel.ComputeLight` délègue à cette méthode.
+- Prompt 03 : `NightSkyModel.CelestialRotation` fait la précession J2000 vers la date avant `SkyTime.Horizontal`. `AbsoluteTransmittance` et `Smoothstep` de `SkyLightModel` sont passés en internal. `EvFloor` = 5.
 - Prompt 01 : `FrameView.CurrentVersion` = 17 (le bloc `LampsView` prendra la version 18) ; rangs `HostRenderSetting` 42 à 46 libres (dernier = 41) ; `BrakeLightOn` absent d'`OpponentState` et de `VehicleStepResult`.
 
 ## Prompts
 
 - [Prompt 01 — Vérification au démarrage](prompt-01.md) — Fait
 - [Prompt 02 — Scénarios de la nuit](prompt-02.md) — Fait — dépend de 01
-- [Prompt 03 — Modèle de nuit dans l'hôte](prompt-03.md) — À faire — dépend de 02
+- [Prompt 03 — Modèle de nuit dans l'hôte](prompt-03.md) — Fait — dépend de 02
 - [Prompt 04 — Feux des trois voitures](prompt-04.md) — À faire — dépend de 01 — vague 1, parallélisable avec 02, 03, 05, 06, 14
 - [Prompt 05 — Éclairage réel des circuits](prompt-05.md) — À faire — dépend de 01 — vague 1, parallélisable
 - [Prompt 06 — Étoiles et lune : contenu](prompt-06.md) — À faire — dépend de 01 — vague 1, parallélisable
