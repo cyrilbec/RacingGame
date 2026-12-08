@@ -58,6 +58,7 @@ internal static class RenderSettingTable
         (HostRenderSetting.HeadlightShadows, new(Light, "Ombres des phares", Levels("Coupées", "Actives"))),
         (HostRenderSetting.OpponentLights, new(Light, "Lumières des adversaires", Format("{0}", 0, 4, 8, 16, 31))),
         (HostRenderSetting.TrackLights, new(Light, "Éclairage des circuits", Levels("Coupé", "Actif"))),
+        (HostRenderSetting.PerfOverlay, new(Image, "Performances graphiques", Levels("Masquées", "Affichées"))),
     ]);
 
     private static Dictionary<int, Row> Build(Row[] dense, (HostRenderSetting Setting, Row Row)[] sparse)

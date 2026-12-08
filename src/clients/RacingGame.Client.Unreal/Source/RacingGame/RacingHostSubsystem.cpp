@@ -644,7 +644,7 @@ void URacingHostSubsystem::ApplyDisplaySettings()
 	if (Api.RenderSetting)
 		for (const int32 Setting : { (int32)RG_HOST_RENDER_SETTING_UNREAL_SCANNED_SURFACES, (int32)RG_HOST_RENDER_SETTING_UNREAL_TRACKSIDE_SCATTER,
 			(int32)RG_HOST_RENDER_SETTING_UNREAL_LEAF_TRANSMISSION, (int32)RG_HOST_RENDER_SETTING_GRASS_VARIATION,
-			(int32)RG_HOST_RENDER_SETTING_HEADLIGHT_SHADOWS, (int32)RG_HOST_RENDER_SETTING_OPPONENT_LIGHTS, (int32)RG_HOST_RENDER_SETTING_TRACK_LIGHTS })
+			(int32)RG_HOST_RENDER_SETTING_HEADLIGHT_SHADOWS, (int32)RG_HOST_RENDER_SETTING_OPPONENT_LIGHTS, (int32)RG_HOST_RENDER_SETTING_TRACK_LIGHTS, (int32)RG_HOST_RENDER_SETTING_PERF_OVERLAY })
 			RacingRender::SetSetting(Setting, Api.RenderSetting(Host, Setting));
 	RacingRender::ApplyQuality(Quality, nullptr);
 	UE_LOG(LogRacingHost, Log, TEXT("Affichage : mode %d, qualite %d, effets 0x%x"), Mode, Quality, RacingRender::EffectMask());
