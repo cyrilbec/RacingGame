@@ -29,7 +29,7 @@ Objectif : végétation, herbe, brume, limpidité, air chaud, météo et tempér
 ## Prompts
 
 - [Prompt 01 — Vérification au démarrage](prompt-01.md) — Fait (sans tests, décision utilisateur)
-- [Prompt 02 — Normales climatiques des cinq circuits](prompt-02.md) — À faire — dépend de 01 — vague 1, parallélisable avec 03, 07 et 13
+- [Prompt 02 — Normales climatiques des cinq circuits](prompt-02.md) — Fait (sans tests ; nuages, brouillard, turbidité estimés, normales d'Imola non téléchargées) — dépend de 01 — vague 1, parallélisable avec 03, 07 et 13
 - [Prompt 03 — Phénologie des essences et herbe](prompt-03.md) — Fait (sans tests ; dates estimées à confirmer) — dépend de 01 — vague 1, parallélisable
 - [Prompt 07 — Arbres nus et palettes d'automne de Road Atlanta](prompt-07.md) — À faire — dépend de 01 — vague 1, parallélisable
 - [Prompt 13 — Scénarios physiques de la température saisonnière](prompt-13.md) — Fait (sans tests, décision utilisateur) — dépend de 01 — vague 1, parallélisable (seul de la vague à compiler)
