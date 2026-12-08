@@ -3,7 +3,7 @@
 python -I tools/content/trackside/build_wall_foot.py --stage content/stages/sebring
 
 Contrat : docs/plans/94-pied-de-mur/contrat-geometrie.md et contrat-format.md. Réglages : dressing/<id>_wallfoot.json
-(`walls` regex de matériaux de mur, `reachMeters`, `widthMeters` [min, max], `opacity`, `tone`, `seed`). Déterministe.
+(`walls` regex de matériaux de mur, `ground` regex optionnelle de ceux qui portent aussi du sol plat, `lowTolerance` m optionnel (15 cm par défaut), `reachMeters`, `widthMeters` [min, max], `opacity`, `tone`, `seed`). Déterministe.
 Écrit `ribbons` et, si le réglage a une clé `objects`, `instances` (semis de petits objets wf_* au pied : contrat-objets.md) ;
 sans `objects`, la clé `instances` d'un wallfoot.json existant est conservée.
 """
@@ -191,6 +191,7 @@ def station_records(walls, ground, axis, config):
     width = wmin + (wmax - wmin) * smooth_noise(s, config.get("seed", 0))
     cells = TriangleCells(walls, reach)
     surface = ground
+    low_tolerance = float(config.get("lowTolerance", LOW_TOLERANCE))  # réglage `lowTolerance` : pied posé sur un rebord
     records = defaultdict(list)
     near = set()
     for i, (p, t) in enumerate(zip(points, tangent)):
@@ -204,7 +205,7 @@ def station_records(walls, ground, axis, config):
                 probe = p[:2] + n * (d0 - GROUND_PROBE)
                 low = float(np.minimum(segments[:, 1], segments[:, 3]).min())
                 z0 = ground_height(surface, probe, low)
-                if z0 is None or low > z0 + LOW_TOLERANCE:
+                if z0 is None or low > z0 + low_tolerance:
                     continue
                 base = []
                 zb = max(z0, low)  # mur posé légèrement au-dessus du sol : lignes comptées depuis son point bas
@@ -358,6 +359,7 @@ def read_triangles(stage, config):
     glb = GlbGeometry(next(stage.glob("*.glb")))
     pattern = re.compile(config["walls"])
     alpha = {m.get("name"): m.get("alphaMode", "OPAQUE") for m in glb.document.get("materials", [])}
+    ground = re.compile(config["ground"]) if "ground" in config else None
     walls, floor, skipped = [], [], 0
     for index in glb.mesh_nodes:
         try:
@@ -373,7 +375,10 @@ def read_triangles(stage, config):
             nz = np.abs(normal[:, 2]) / np.where(good, norm, 1.0)
             if pattern.search(material):
                 walls.append(tris[good & (nz < WALL_NZ)])
-            elif alpha.get(material, "OPAQUE") == "OPAQUE":
+                # réglage `ground` : un matériau de mur qui porte aussi du sol plat (Daytona : béton de piste) reste sol
+                if not (ground and ground.search(material)):
+                    continue
+            if alpha.get(material, "OPAQUE") == "OPAQUE":
                 floor.append(tris[good & (nz >= WALL_NZ)])
     join = lambda parts: np.concatenate(parts) if parts else np.empty((0, 3, 3))
     return join(walls), SurfaceIndex(join(floor)), skipped

@@ -13,6 +13,7 @@ Le plan `NN-finition-<id>` est **rédigé après** les prompts 01 à 07 de l'imp
 | Murs de pneus instanciés | des piles de pneus lourdes en triangles | `place_objects.py`, familles `tyres`, `tyre_front` |
 | Clôtures, poteaux, glissières | grillages, `armco`, poteaux en maillages lourds ou en cartes | `place_objects.py`, `street_furniture.py` |
 | Murs béton et affiches | murs plats, panneaux publicitaires | calque `WallBlocks` (`layers`), affiches en `anisotropic` (`materials`) |
+| Pied de mur | murs posés sur la piste ou un dévers, jonction nette au sol | `build_wall_foot.py --stage content/stages/<id>` d'après `dressing/<id>_wallfoot.json` (`walls`, `ground` et `lowTolerance` si besoin, `objects`) ; couverture ≥ 80 % affichée, sinon réglages du circuit |
 | Vibreurs à dents | bandes de vibreurs sans relief | `build_kerbs.py`, lot, scénario « dents : <id> » |
 | Herbe, gravier, terre | sols en aplats | shaders de sol, `multilayer` |
 | Chaussée et stands | asphalte uni, dalles claires | `build_patches.py`, `ribbons.json` |

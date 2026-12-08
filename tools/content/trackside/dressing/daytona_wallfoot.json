@@ -1,0 +1,11 @@
+{
+  "walls": "^(barr_dayt_(impact_001|impact_cement_002|cement_001|concreteblock_001|black_diff)|barr_twall_new_001_diff|barr_jersey_default_001_diff4|barr_dayt_rolexbanner_001_diff|co_twall_belt_001_diff|bldg_dayt_pitgrandstand_wall_common_001_diff|road_dayt_concrete_001_diff)$",
+  "ground": "^road_dayt_concrete_001_diff$",
+  "lowTolerance": 0.3,
+  "reachMeters": 25,
+  "widthMeters": [0.25, 0.6],
+  "opacity": 0.9,
+  "tone": 0.15,
+  "seed": 9404,
+  "objects": {"spacingMeters": 0.7, "mix": {"wf_gravel": 0.4, "wf_rubber": 0.4, "wf_tuft": 0.2}}
+}

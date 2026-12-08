@@ -1,0 +1,9 @@
+{
+  "walls": "^(WALLS|WALLS2|WALLS3|WALLS_SPONSORS|RATL_brickwall|RATL_bridge_conc|tire_stack|ratl_newbuilding_interior)$",
+  "reachMeters": 25,
+  "widthMeters": [0.35, 0.8],
+  "opacity": 0.9,
+  "tone": 0.7,
+  "seed": 9405,
+  "objects": {"spacingMeters": 0.7, "mix": {"wf_gravel": 0.4, "wf_litter": 0.3, "wf_tuft": 0.3}}
+}
