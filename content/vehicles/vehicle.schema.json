@@ -2881,6 +2881,35 @@
       },
       "additionalProperties": false
     },
+    "lamps": {
+      "type": "object",
+      "description": "Night lamps (optional; absent = no night lights). Anchors are top-level nodes of model.tscn (Godot) and sockets (Unreal).",
+      "properties": {
+        "headlights": { "type": "object", "properties": {
+          "anchors": { "type": "array", "items": { "type": "string", "minLength": 1 }, "minItems": 1 },
+          "candela": { "type": "number", "exclusiveMinimum": 0, "description": "Intensity per headlight (cd)." },
+          "innerConeDeg": { "type": "number", "exclusiveMinimum": 0, "maximum": 90 },
+          "outerConeDeg": { "type": "number", "exclusiveMinimum": 0, "maximum": 90 },
+          "pitchDownDeg": { "type": "number", "description": "Downward tilt (degrees)." },
+          "colorK": { "type": "number", "minimum": 1000, "maximum": 12000, "description": "Colour temperature (K)." },
+          "lens": { "$ref": "#/$defs/materialNames" } },
+          "required": ["anchors", "candela", "innerConeDeg", "outerConeDeg", "colorK", "lens"], "additionalProperties": false },
+        "tail": { "type": "object", "properties": {
+          "anchors": { "type": "array", "items": { "type": "string", "minLength": 1 }, "minItems": 1 },
+          "lens": { "$ref": "#/$defs/materialNames" },
+          "luminanceNits": { "type": "number", "minimum": 0 },
+          "brakeLuminanceNits": { "type": "number", "minimum": 0 },
+          "color": { "type": "array", "items": { "type": "number", "minimum": 0, "maximum": 1 }, "minItems": 3, "maxItems": 3 } },
+          "required": ["anchors", "lens", "luminanceNits", "brakeLuminanceNits", "color"], "additionalProperties": false },
+        "rain": { "type": "object", "properties": {
+          "anchors": { "type": "array", "items": { "type": "string", "minLength": 1 }, "minItems": 1 },
+          "lens": { "$ref": "#/$defs/materialNames" },
+          "luminanceNits": { "type": "number", "minimum": 0 } },
+          "required": ["anchors", "lens", "luminanceNits"], "additionalProperties": false },
+        "dashboard": { "type": "object", "properties": { "nightDim": { "type": "number", "minimum": 0, "maximum": 1 } }, "required": ["nightDim"], "additionalProperties": false }
+      },
+      "additionalProperties": false
+    },
     "dashboardLights": {
       "type": "object",
       "description": "Dashboard LEDs; absent = the model stays untouched.",

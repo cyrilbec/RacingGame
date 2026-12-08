@@ -19,6 +19,8 @@ public sealed class VehiclePackageDefinition
     public RacingGame.Physics.Dashboard.DashboardDisplayConfiguration? DashboardDisplay { get; init; }
     /// <summary>Optional second screen (the stand-alone stage timer unit), drawn like <see cref="DashboardDisplay"/> with the <c>lapTimer</c> layout.</summary>
     public RacingGame.Physics.Dashboard.DashboardDisplayConfiguration? LapTimerDisplay { get; init; }
+    /// <summary>Optional night lamps (plan 89, <c>contrat-feux-voitures.md</c>); a vehicle without it has no night lights.</summary>
+    public VehicleLampsConfiguration? Lamps { get; init; }
 }
 
 /// <summary>Optional FMOD profile override. Null values inherit the generic audio profile.</summary>

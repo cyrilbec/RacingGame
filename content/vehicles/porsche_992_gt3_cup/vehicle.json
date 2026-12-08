@@ -1918,5 +1918,10 @@
         "hysteresis": 75, "blinkOffset": 8300, "frequencyHz": 5
       }
     ]
+  },
+  "lamps": {
+    "headlights": { "anchors": ["HeadlightLeft", "HeadlightRight"], "candela": 30000, "innerConeDeg": 8, "outerConeDeg": 28, "pitchDownDeg": 1.0, "colorK": 5600, "lens": ["EXT_DRL_Glass", "EXT_Glass_Emissive_Front_Custom", "EXT_Headlightlense"] },
+    "tail": { "anchors": ["BrakeLightLeft", "BrakeLightRight"], "lens": ["EXT_Glass_Emissive_Rear"], "luminanceNits": 300, "brakeLuminanceNits": 1500, "color": [1.0, 0.05, 0.02] },
+    "dashboard": { "nightDim": 0.35 }
   }
 }

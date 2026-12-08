@@ -116,7 +116,7 @@ Les LED sont des enfants de `Asset/COCKPIT_HR_185` autour de l’écran `DISPLAY
 | `LED_5_283` (x −0,125) | carburant bas | `lowFuel` | **Hypothèse** (réplique : LOW FUEL) |
 | `LED_8_279` (x −0,091) | alarme : moteur (3 Hz) ou pression de pneu > 2,9 bar | `engineAlarm`, `tirePressureMaxBar` | **Hypothèse** |
 | `LED_RACELOGIC_325` | enregistreur : orange clignotant en attente, vert fixe chrono en cours, éteint spéciale terminée | `stageState` | Nom du nœud ; matériau `LED_RACELOGIC` distinct |
-| `LED_LIGHTS_208` | éclairage d’ambiance, allumé moteur en marche | `engineRunning` | **Hypothèse** : le rôle de phares n’est pas confirmé, le système de phares n’est donc pas ajouté |
+| `LED_LIGHTS_208` | éclairage d’ambiance, allumé moteur en marche | `engineRunning` | Tranché (plan 89) d’après le modèle : les lentilles avant `EXT_Glass_Emissive_Front` sont les phares ; les phares de nuit (`lamps.headlights`, ancres `HeadlightLeft/Right`) s’appuient sur elles. Cette LED d’ambiance reste un voyant de tableau de bord |
 
 Sources : écran Porsche de 10,3″ avec enregistreur intégré et Bosch Race ABS (documentation publique de la 992 GT3 R) ; réplique de la 991.2 GT3 R avec voyants régime, PIT LANE, ABS, TC et LOW FUEL. Ces sources restent maigres : les rôles marqués *hypothèse* sont à confirmer sur la voiture réelle. La texture `INT_LED` ne contient que des lentilles neutres ; les régions UV distinguent les LED (par exemple `LED_LIGHTS_208` couvre u 0,42–0,73, comme les voyants 0 et 5), pas leur fonction.
 
