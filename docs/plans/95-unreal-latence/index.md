@@ -23,11 +23,11 @@ Objectif : sous Unreal, Reflex, résolution dynamique, MegaLights et sortie HDR,
 
 ## Acquis
 
-- Aucun prompt fait pour l'instant.
+- Prompt 01 : quatre réglages Unreal (rangs 46 à 49) au contrat, catalogue et en-tête C ; module RacingPerf créé (accesseurs, IsOffline, Apply vide) ; build Unreal et scénarios RG_ONLY verts.
 
 ## Prompts
 
-- [Prompt 01 — Réglages au lanceur et module vide](prompt-01.md) — À faire
+- [Prompt 01 — Réglages au lanceur et module vide](prompt-01.md) — Fait
 - [Prompt 02 — Journal de mesure RG_PERF](prompt-02.md) — À faire — dépend de 01
 - [Prompt 03 — Reflex indépendant de la génération d'images](prompt-03.md) — À faire — dépend de 02 — essai en jeu
 - [Prompt 04 — Résolution dynamique](prompt-04.md) — À faire — dépend de 02 — essai en jeu
