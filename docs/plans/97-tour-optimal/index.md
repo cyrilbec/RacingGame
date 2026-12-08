@@ -31,6 +31,8 @@ Objectif : un tour optimal de l'IA à ≤ 2 % du temps théorique (contrôle opt
 - Prompt 01 : Sebring Mercedes sans tour valide (spin au nœud 1110 pour tous les candidats), non investigué ; à traiter avant le prompt 02.
 - Prompt 02 : `--export-mltp` écrit `track.json`, `vehicle.json`, `ident.json` en ≈ 16 s par couple ; pneus stabilisés vers 35 °C, jamais dans leur plage optimale (65 °C et plus), plafond mesuré à 40 °C.
 - Prompt 02 : Imola n'a pas de courbure importée (`RoadFrame.Curvature` = 0) : courbure = variation du cap sur deux pas ; Sebring tourne dans le sens horaire (courbure intégrée −2π).
+- Prompt 05 : `cli.py solve <dossier>` écrit `trajectory.json` (identique au bit près) ; GT3 R / Imola 97,08 s en 220 s (550 itérations, 8 fils via `MLTP_THREADS`), Mercedes / Sebring 110,66 s en 131 s. Écart au tour de 126,6 s du prompt 01 : attendu avec le pilote réel, à traiter au prompt 07.
+- Prompt 05 : IPOPT ne converge qu'avec max/min des charges lissés (`model.smax`, 40 N) ; `ζ` (part avant du freinage) borné à `brakeBiasFront ± 0,15` ; `ax`, `ay` du fichier = efforts pneus / m (repère véhicule).
 - Prompt 04 : écarts g-g-v ≤ 2,1 % partout (référence `ggvWarm`, pneus chauds) ; ax± ≤ 0,3 %. Le modèle ne tient que avec `model.json["loads"]` (rétention d'appui, pertes, ABS par essieu) : le prompt 05 doit reprendre `wheel_loads(..., loads)`, `pair_loads` et un freinage non réparti par `brakeBiasFront`.
 - Prompt 04 : exemples réduits dans `tools/ai/optimal_lap/examples/` (≈28 Ko chacun) ; `cli.py validate` sort en 1 au-delà de 3 %. Export passé à ≈25 s par couple (`ggvWarm`, `power`, skidpad 65 m/s).
 - Prompt 03 : `tools/ai/optimal_lap/` épinglé (Python 3.15, `casadi==3.8.2`, `numpy==2.5.5`, `scipy==1.18.1`, `pytest==9.2.0`) ; ajustement par essieu, deux roues de charge égale (Fz/2, Fy/2).
@@ -42,7 +44,7 @@ Objectif : un tour optimal de l'IA à ≤ 2 % du temps théorique (contrôle opt
 - [Prompt 02 — Export piste, voiture et essais d'identification](prompt-02.md) — Fait — dépend de 01
 - [Prompt 03 — Outil Python et identification du modèle](prompt-03.md) — Fait — dépend de 02
 - [Prompt 04 — Validation du modèle sur le diagramme g-g-v](prompt-04.md) — Fait — dépend de 03
-- [Prompt 05 — Problème de temps minimal (CasADi, IPOPT)](prompt-05.md) — À faire — dépend de 04
+- [Prompt 05 — Problème de temps minimal (CasADi, IPOPT)](prompt-05.md) — Fait — dépend de 04
 - [Prompt 06 — Scénarios de preuve (écrits d'abord)](prompt-06.md) — À faire — dépend de 05
 - [Prompt 07 — Pilote à anticipation](prompt-07.md) — À faire — dépend de 06 — essai en jeu
 - [Prompt 08 — Apprentissage itératif et réconciliation](prompt-08.md) — À faire — dépend de 07
