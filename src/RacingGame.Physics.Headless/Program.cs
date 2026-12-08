@@ -349,6 +349,8 @@ Run("ciel : éphéméride (temps sidéral, soleil, lune, phase, culminations, di
 Run("ciel : horloge du site (heure locale vers UTC, trou et répétition d'heure d'été, site.json)", () => SiteClockScenarios.Verify(stagesDirectory));
 Run("ciel : éclairage (disque, transmittance, ciel diffus, décalage d'exposition)", SkyLightScenarios.Verify);
 Run("ciel : nuit (lune, phase, étoiles, émissifs, rotation céleste, règle des phares)", NightSkyScenarios.Verify);
+Run("ciel : climat (température du jour, interpolation mensuelle, préréglage proposé, brume, air chaud)", ClimateScenarios.Verify);
+Run("ciel : saisons (feuillage, couleurs d'automne, floraison, décalage en latitude, herbe)", SeasonScenarios.Verify);
 Run("ciel : horloge de séance (instant UTC accéléré, changement d'heure, pas de republication, rejeu)", SessionClockScenarios.Verify);
 Run("vue du ciel : bloc FrameView.Sky (mode Actuel, Road Atlanta à 13 h 30 en juin, site absent, zéro allocation)", () => SkyViewScenarios.Verify(stagesDirectory));
 Run("frontend : catalogues (véhicules et spéciales via DirectoryContentStore, identifiants et ordre)", FrontendContentScenarios.Verify);

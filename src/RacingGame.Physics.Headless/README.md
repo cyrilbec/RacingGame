@@ -154,6 +154,8 @@ Plats : `RG_ONLY="plats de pneu"` ; ressenti ABS seul : `RG_ONLY="ABS ressenti"`
 - **Ciel** (`SkyLightScenarios`, « ciel : éclairage ») : cas de référence de `docs/plans/87-heure-date-ciel/contrat-eclairage-ciel.md` (48°, 5°, 90°, 0°, −20°, `RefEv`).
 - **Ciel** (`SessionClockScenarios`, « ciel : horloge de séance ») : cas de référence de `docs/plans/archives/90-temps-qui-avance/contrat-horloge-seance.md` (×60 sur une nuit, retour à l'heure d'hiver ×10, ×1 à 0 s, seuils de `SkyStepper`, rejeu ×30 à 600 s, ancien fichier en mode 0).
 - **Ciel** (`NightSkyScenarios`, « ciel : nuit ») : cas de référence de `docs/plans/89-nuit-et-lune/contrat-nuit-modele.md` (loi de phase, lune au zénith et sous l'horizon, soleil 48°, Polaris à Road Atlanta, règle des phares).
+- **Ciel** (`ClimateScenarios`, « ciel : climat ») : cas de `docs/plans/91-saisons-road-atlanta/contrat-climat.md` (température du jour, interpolation mensuelle circulaire, préréglage proposé et déterminisme du tirage, brume matinale, air chaud).
+- **Ciel** (`SeasonScenarios`, « ciel : saisons ») : cas de `docs/plans/91-saisons-road-atlanta/contrat-phenologie.md` (feuillage, couleurs d'automne, floraison, décalage en latitude, semi-persistant, herbe).
 
 ## Session, commandes et présentation
 
