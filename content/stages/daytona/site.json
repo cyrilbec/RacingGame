@@ -9,5 +9,126 @@
   "sources": [
     "OpenStreetMap highway=raceway, cache tools/content/cache/osm/daytona.geojson (ODbL)",
     "Open-Meteo Elevation API (Copernicus DEM GLO-90)"
-  ]
+  ],
+  "phenology": {
+    "springShiftDays": 0,
+    "autumnShiftDays": 0,
+    "overrides": {
+      "laurel_oak": {
+        "habit": "semi",
+        "minLeaf": 0.8
+      },
+      "slender_oak": {
+        "habit": "semi",
+        "minLeaf": 0.7
+      }
+    }
+  },
+  "grassGreen01": [
+    0.85,
+    0.85,
+    0.9,
+    0.95,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    0.95,
+    0.88
+  ],
+  "climate": {
+    "station": "DAYTONA BEACH INTL AP, FL US, USW00012834",
+    "period": "1991-2020",
+    "tMaxC": [
+      20.6,
+      22.1,
+      24.2,
+      26.8,
+      29.4,
+      31.4,
+      32.3,
+      32.1,
+      30.7,
+      27.9,
+      24.5,
+      21.9
+    ],
+    "tMinC": [
+      9.2,
+      10.6,
+      12.7,
+      15.6,
+      19.0,
+      22.1,
+      23.1,
+      23.4,
+      22.7,
+      19.3,
+      14.4,
+      11.2
+    ],
+    "rainDays": [
+      7.0,
+      5.9,
+      6.7,
+      5.6,
+      6.6,
+      13.3,
+      12.4,
+      13.3,
+      12.9,
+      9.4,
+      6.2,
+      6.4
+    ],
+    "cloudCover01": [
+      0.5,
+      0.48,
+      0.48,
+      0.42,
+      0.48,
+      0.62,
+      0.62,
+      0.62,
+      0.62,
+      0.52,
+      0.45,
+      0.48
+    ],
+    "fogDays": [
+      3,
+      3,
+      3,
+      2,
+      1,
+      0.5,
+      0.5,
+      1,
+      1,
+      2,
+      2,
+      3
+    ],
+    "turbidityBeta": [
+      0.05,
+      0.06,
+      0.07,
+      0.08,
+      0.09,
+      0.1,
+      0.1,
+      0.09,
+      0.08,
+      0.07,
+      0.05,
+      0.05
+    ],
+    "sources": [
+      "NOAA NCEI normales mensuelles 1991-2020, station DAYTONA BEACH INTL AP, FL US (USW00012834), cache tools/content/cache/climate/USW00012834.csv",
+      "estimation : cloudCover01 (nebulosite mensuelle typique), fogDays (jours de brouillard typiques) (aucune normale mensuelle publiee dans les fichiers NOAA/telechargeables retenus)",
+      "estimation : turbidityBeta (ordre de grandeur AERONET regional) (aucune normale mensuelle publiee dans les fichiers NOAA/telechargeables retenus)"
+    ]
+  }
 }
