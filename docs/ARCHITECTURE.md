@@ -33,6 +33,8 @@ Le jeu doit pouvoir changer de client en conservant la physique, les règles de 
 
 Le manifeste commun (`vehicle.json`) décrit la physique et référence le modèle visuel par un chemin relatif au package ; chaque client choisit les formats qu'il sait charger. Le headless lit les manifestes de `content/vehicles` comme données d'exécution. `StagePackage` lit le parcours et la géométrie physique importés, `StageSetup` fournit parcours et pose de départ au solveur.
 
+Le ciel (heure, date, soleil, lumière) est calculé par l'hôte (`SkyPublisher`, `SiteClock`, `SkyLightModel`) et publié aux clients dans le bloc `SkyView` de `FrameView` ; les clients ne calculent rien.
+
 ## Règles
 
 « Vérifié » renvoie au contrôle qui échoue en cas d'écart ; `ArchitectureScenarios` est le scénario headless « architecture ».
