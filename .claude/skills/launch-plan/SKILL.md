@@ -12,7 +12,7 @@ Orchestrateur décrit dans `docs/plans/README.md`. Il tourne en `Haiku, thinking
 ## 1. Préparer
 
 1. Lire `docs/plans/<plan>/index.md` seulement. La ligne `Orchestrateur : Haiku, thinking low` doit être présente ; sinon, signaler l'ancien format et s'arrêter.
-2. Worktree : le plan s'implémente dans un worktree dédié sur `feature/<chantier>`. S'il n'existe pas, le créer depuis `main` à jour : `git worktree add ../RacingGame-<chantier> -b feature/<chantier> main` ; s'il existe, le reprendre. Ne jamais travailler sur `main`, et ne pas basculer la branche du dépôt principal. Tous les chemins donnés aux sous-agents sont ceux de ce worktree.
+2. Worktree : le plan s'implémente dans un emplacement permanent sur `feature/<chantier>`, pris depuis `main` à jour : `./tools/worktree-slot.ps1 -Branch feature/<chantier>` (dernière ligne : `SLOT <chemin>` ; une branche déjà ouverte est reprise). Ne jamais travailler sur `main`, et ne pas basculer la branche du dépôt principal. Tous les chemins donnés aux sous-agents sont ceux de ce worktree.
 3. Prompts prêts : « À faire » dont toutes les dépendances (`dépend de NN`) sont `Fait`, dans l'ordre de la liste `## Prompts`.
 
 ## 2. Lancer un prompt
@@ -56,7 +56,7 @@ Quand tous les prompts sont `Fait` :
 
 1. Vérifier : `python -I tools/check_plans.py` sans erreur, et le compte rendu du dernier prompt indique la suite headless complète (une commande, parallèle) et `verify-quick` complet passés. Sinon, signaler et s'arrêter.
 2. Fusionner vers `main` distant : dans le dépôt principal, sur `main` à jour et arbre propre, `git merge --no-ff feature/<chantier>` puis `git push racinggame-github main`. Signaler tout conflit ou échec de push, sans forcer.
-3. Nettoyer : `./tools/worktree-remove.ps1 -Path <chemin du worktree>`. La branche reste.
+3. Libérer : `./tools/worktree-slot.ps1 -Release <chemin du worktree>`. La branche et les caches restent.
 4. Lister à l'utilisateur ce qui reste à tester en jeu.
 
 ## Compte rendu final
