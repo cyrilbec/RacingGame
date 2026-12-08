@@ -13,6 +13,7 @@
 #include "RacingVehicleScene.h"
 #include "RacingCarPawn.generated.h"
 
+class ARacingEnvironment;
 class UCameraComponent;
 class UMaterialInstanceDynamic;
 class URacingCarDamage;
@@ -165,6 +166,9 @@ private:
 	UPROPERTY() TObjectPtr<URacingCarDamage> Damage;
 	/** Caméras de rejeu (-rgreplaycams=1) ; nul sinon. */
 	UPROPERTY() TObjectPtr<URacingReplayCameras> ReplayCameras;
+	/** Environnement de la scène (profondeur de champ, plan 85) : cherché une fois. */
+	TWeakObjectPtr<ARacingEnvironment> DofEnvironment;
+	bool bDofEnvironmentSearched = false;
 	/** Ancrage de caméra arrière, repère de la caisse (cm). */
 	FVector RearCameraBodyCm = FVector::ZeroVector;
 	/** Position du modèle au centre de masse du démarrage, celui des ancres publiées par l'hôte (cm). */

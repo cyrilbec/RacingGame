@@ -3,6 +3,7 @@
 #include "RacingRender.h"
 #include "RacingLookGrade.h"
 #include "RacingLookLight.h"
+#include "RacingLookOptics.h"
 #include "RacingEnvironment.h"
 #include "Components/PostProcessComponent.h"
 
@@ -68,6 +69,11 @@ namespace RacingRender
 			{ RG_HOST_RENDER_SETTING_UNREAL_REFLECTION_LIGHTING, TEXT("UNREAL_REFLECTION_LIGHTING") },
 			{ RG_HOST_RENDER_SETTING_UNREAL_REFLECTION_BOUNCES, TEXT("UNREAL_REFLECTION_BOUNCES") },
 			{ RG_HOST_RENDER_SETTING_UNREAL_TRANSLUCENT_REFLECTIONS, TEXT("UNREAL_TRANSLUCENT_REFLECTIONS") },
+			{ RG_HOST_RENDER_SETTING_LENS_EFFECTS, TEXT("LENS_EFFECTS") },
+			{ RG_HOST_RENDER_SETTING_UNREAL_BLOOM_METHOD, TEXT("UNREAL_BLOOM_METHOD") },
+			{ RG_HOST_RENDER_SETTING_DEPTH_OF_FIELD, TEXT("DEPTH_OF_FIELD") },
+			{ RG_HOST_RENDER_SETTING_VOLUMETRIC_FOG_QUALITY, TEXT("VOLUMETRIC_FOG_QUALITY") },
+			{ RG_HOST_RENDER_SETTING_LIGHT_SHAFTS, TEXT("LIGHT_SHAFTS") },
 		};
 		FString Journal;
 		for (const FApplied& Row : Applied)
@@ -75,7 +81,7 @@ namespace RacingRender
 			const int32 Id = Row.Id;
 			const int32 V = Setting(Id);
 			const float F = float(V);
-			if (Has(V) || Id == RG_HOST_RENDER_SETTING_COLOR_LUT || IsLightSetting(Id))
+			if (Has(V) || Id == RG_HOST_RENDER_SETTING_COLOR_LUT || IsLightSetting(Id) || IsOpticsSetting(Id))
 			{
 				switch (Id)
 				{
@@ -102,6 +108,11 @@ namespace RacingRender
 				case RG_HOST_RENDER_SETTING_UNREAL_REFLECTION_LIGHTING:
 				case RG_HOST_RENDER_SETTING_UNREAL_REFLECTION_BOUNCES:
 				case RG_HOST_RENDER_SETTING_UNREAL_TRANSLUCENT_REFLECTIONS: ApplyLight(Id, V, Env); break;   // Auto : préréglage (LightPreset)
+				case RG_HOST_RENDER_SETTING_LENS_EFFECTS:
+				case RG_HOST_RENDER_SETTING_UNREAL_BLOOM_METHOD:
+				case RG_HOST_RENDER_SETTING_VOLUMETRIC_FOG_QUALITY:
+				case RG_HOST_RENDER_SETTING_LIGHT_SHAFTS: ApplyOptics(Id, V, Env); break;   // Auto : préréglage (OpticsPreset)
+				case RG_HOST_RENDER_SETTING_DEPTH_OF_FIELD: break;   // réévalué à chaque image par ARacingCarPawn::Present (UpdateDepthOfField)
 				default: break;
 				}
 			}

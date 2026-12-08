@@ -4,6 +4,9 @@
 #include "RacingCarModel.h"
 #include "RacingDashboard.h"
 #include "RacingHostSubsystem.h"
+#include "RacingEnvironment.h"
+#include "RacingLookOptics.h"
+#include "RacingRenderSettings.h"
 #include "RacingHostSettings.h"
 #include "RacingKeyboard.h"
 #include "RacingMirrors.h"
@@ -837,6 +840,16 @@ void ARacingCarPawn::Present(const rg_frame_view& View, float Dt)
 	// Caisse : pose publiée, repère monde.
 	const FQuat BodyRotation = ToFQuat(View.body.rotation);
 	SetActorLocationAndRotation(ToFVector(View.body.position), BodyRotation, false, nullptr, ETeleportType::TeleportPhysics);
+
+	// Profondeur de champ (plan 85) : ralenti = rejeu actif ; mise au point = distance caméra -> voiture suivie (positions du contrat).
+	if (!bDofEnvironmentSearched)
+	{
+		bDofEnvironmentSearched = true;
+		DofEnvironment = Cast<ARacingEnvironment>(UGameplayStatics::GetActorOfClass(this, ARacingEnvironment::StaticClass()));
+	}
+	if (ARacingEnvironment* DofEnv = DofEnvironment.Get())
+		RacingRender::UpdateDepthOfField(DofEnv, RacingRender::Setting(RG_HOST_RENDER_SETTING_DEPTH_OF_FIELD), View.replay.active != 0,
+			ShowsInterior(View.camera), float(FVector::Dist(ToFVector(View.camera.pose.position), ToFVector(View.body.position))));
 
 	// Affaissement statique : moyenne des compressions à la première image (la voiture est posée au départ).
 	if (!bSagKnown)
