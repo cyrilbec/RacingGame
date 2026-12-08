@@ -28,6 +28,7 @@ Objectif : circuits plus crédibles sous Unreal (matériaux scannés Poly Haven,
 - Prompt 01 : S6 positive, API Poly Haven utilisable sans identifiant (cartes et résolutions dans `contrat-sondes.md`) ; S5 négative : noms `r.Nanite.Tessellation`, `r.Nanite.DicingRate`, `Material.displacement_scaling`, mais aucun déplacement visible en capture (cause non établie, à rejouer au prompt 05).
 - Prompt 02 : F=24 ; réglages 36 UnrealScannedSurfaces, 39 UnrealTracksideScatter, 40 UnrealLeafTransmission, 41 GrassVariation déclarés ; 37 et 38 réservés (S5 négative) ; rangs 24 à 35 non contigus, `RenderSettingTable` passé en dictionnaire ; Unreal itère 0..PARTICLE_SOFT_FADE et ne voit pas les nouveaux rangs (à traiter dans les prompts Unreal) ; `RG_API_VERSION` inchangé.
 - Prompt 07 : `UnrealLeafTransmission` appliqué (`ApplyVegetationLook`) ; collection `MPC_RgVegetation` créée avec `LeafTransmission` et `GrassVariation` (le prompt 08 la réutilise) ; transmission portée par la sous-surface de `M_RgFoliage` (matériau reste `MSM_TWO_SIDED_FOLIAGE`, pas un slab Substrate ; épaisseur 0,5 mm non posée — écart au contrat).
+- Prompt 08 : `GrassVariation` Godot (uniforme `grass_varied`, `Look/GrassVariation.cs`, bruit `gv_noise`) et Unreal (`M_RgGrassBlade`, scalaire dans `MPC_RgWind`, `RacingRender::ApplyGrassVariation`, test `RacingGame.Render.Grass`) ; `verify_render_look.gd` branché dans `tools/verify.ps1`. Écart : `ApplyVegetationLook` (prompt 07) sans `case` dans `RacingRenderSettings.cpp` pour `LeafTransmission`.
 
 ## Prompts
 
@@ -38,7 +39,7 @@ Objectif : circuits plus crédibles sous Unreal (matériaux scannés Poly Haven,
 - [Prompt 05 — Unreal : relief Nanite](prompt-05.md) — À faire — dépend de 04 — essai en jeu
 - [Prompt 06 — Unreal : cailloux et débris en bord de piste](prompt-06.md) — À faire — dépend de 02, 03 — parallélisable — essai en jeu
 - [Prompt 07 — Unreal : lumière à travers les feuilles](prompt-07.md) — Fait — dépend de 02 — parallélisable — essai en jeu
-- [Prompt 08 — Herbe variée (Godot et Unreal)](prompt-08.md) — À faire — dépend de 02 — parallélisable — essai en jeu
+- [Prompt 08 — Herbe variée (Godot et Unreal)](prompt-08.md) — Fait — dépend de 02 — parallélisable — essai en jeu
 - [Prompt 09 — Synchro](prompt-09.md) — À faire — dépend de 05, 06, 07, 08 — synchro
 - [Prompt 10 — Mesure des coûts](prompt-10.md) — À faire — dépend de 09 — exclusif machine
 - [Prompt 11 — Finalisation](prompt-11.md) — À faire — dépend de 10
