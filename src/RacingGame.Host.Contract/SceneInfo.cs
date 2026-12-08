@@ -57,7 +57,7 @@ public sealed record BirdSceneInfo(IReadOnlyList<BirdSpeciesInfo> Species);
 
 /// <summary>Description statique de la spéciale, remplie une fois à la composition.</summary>
 /// <summary>Autres clés de <c>species.json</c> d'une essence : carte de normales du feuillage, normales fixes des cartes, gain d'alpha par mipmap.</summary>
-public readonly record struct SpeciesLookInfo(string? Normal, bool FixedCardNormals, float? AlphaMipScale);
+public readonly record struct SpeciesLookInfo(string? Normal, bool FixedCardNormals, float? AlphaMipScale, string? BloomTexture = null, float[]? BloomColor = null);
 
 /// <summary>Modèle d'un objet de bord de piste : fichier relatif au contenu, fin du LOD0 et du LOD1 (mètres ; nuls : valeurs par défaut du client), comportement animé.</summary>
 public readonly record struct TracksideModelInfo(string File, float? Lod0EndMeters, float? Lod1EndMeters, TracksideBehaviorKind Behavior = TracksideBehaviorKind.None);

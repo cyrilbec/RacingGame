@@ -109,7 +109,7 @@ internal static class SessionInfoBuilder
                 MultilayerMaterials = [.. d.MaterialClasses.Multilayer.Select(m => new MultilayerMaterialInfo(m.Name, m.EntryJson))],
                 RoadMaterials = [.. d.MaterialClasses.Road.Select(m => new RoadMaterialInfo(m.Name, m.Kind))],
                 SpeciesFoliage = d.SpeciesFoliage,
-                SpeciesLooks = d.SpeciesLooks.ToDictionary(p => p.Key, p => new SpeciesLookInfo(p.Value.Normal, p.Value.FixedCardNormals, p.Value.AlphaMipScale)),
+                SpeciesLooks = d.SpeciesLooks.ToDictionary(p => p.Key, p => new SpeciesLookInfo(p.Value.Normal, p.Value.FixedCardNormals, p.Value.AlphaMipScale, p.Value.BloomTexture, p.Value.BloomColor)),
                 VisualModel = d.VisualModel,
                 TracksideModels = d.TracksideModels.ToDictionary(p => p.Key, p => new TracksideModelInfo(p.Value.File, p.Value.Lod0EndMeters, p.Value.Lod1EndMeters, p.Value.Behavior is null ? TracksideBehaviorKind.None : Enum.Parse<TracksideBehaviorKind>(p.Value.Behavior))),
                 Look = Look(d.Vocabulary), Roles = Roles(d.Roles), Values = Values(d.Values),

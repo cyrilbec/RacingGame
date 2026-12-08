@@ -122,6 +122,10 @@ rg_grass_green={
 "type": "float",
 "value": 1.0
 }
+rg_season_far={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
 rg_ground_tint={
 "type": "float",
 "value": 0.0

@@ -100,7 +100,7 @@ void fragment() {
 		float scale = inversesqrt(max(max(dot(t, t), dot(b, b)), 1e-12));
 		normal = normalize(mat3(t * scale, b * scale, n) * normalize(sampled));
 	}
-	ALBEDO = rgs_color(base.rgb, tree_h) * COLOR.rgb;
+	ALBEDO = rgs_color(leaf ? rgs_summer(base.rgb, UV) : base.rgb, tree_h) * COLOR.rgb;
 	if (leaf) {
 		// Les mipmaps moyennent l'alpha : de loin, le feuillage deviendrait translucide et ne se remplirait que de près.
 		// L'alpha est regonflé selon le niveau de mipmap, puis sa transition est resserrée à un pixel autour du seuil.
