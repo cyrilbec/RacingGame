@@ -10,9 +10,9 @@ namespace RacingGame.Client.Godot.Track;
 /// </summary>
 internal sealed partial class RoadRibbons : Node3D
 {
-    private const string ShaderPath = "res://Track/RoadRibbons.gdshader";
+    private const string ShaderPath = "res://Track/RoadRibbons.gdshader", WallShaderPath = "res://Track/WallFoot.gdshader";
     private const float CellMeters = SceneConstants.RibbonCellMeters, Lift = SceneConstants.RibbonLiftMeters, MinJointMesh = SceneConstants.MinJointMeshMeters;
-    private static readonly string[] KindNames = ["joint", "patch", "stain", "skid", "manhole", "crosswalk"];
+    private static readonly string[] KindNames = ["joint", "patch", "stain", "skid", "manhole", "crosswalk", "wallfoot", "wallbase"];
 
     private readonly Dictionary<string, int> _counts = [];
     private readonly Dictionary<string, ShaderMaterial> _materials = [];
@@ -55,15 +55,19 @@ internal sealed partial class RoadRibbons : Node3D
             int kindId = item.Kind;
             if (kindId < 0 || kindId >= KindNames.Length || item.PointsMeters.Length < 2) continue;
             string kind = KindNames[kindId];
+            bool wall = kindId >= 6;
+            if (wall && (item.RowsMeters is not { Length: >= 2 } || item.RowsMeters[0].Length < 2)) continue;
             Vector3[] points = [.. item.PointsMeters.Select(CoordinateConverter.ToGodotPosition)];
             float width = item.WidthMeters, opacity = item.Opacity;
             Vector2[]? road = item.Road is { } pairs ? [.. pairs.Select(r => new Vector2(r.X, r.Y))] : null;
             // Longueur de route : maximum courant des stations des rubans déjà lus (calcul de rendu).
             if (road is not null) roadLength = Math.Max(roadLength, road.Max(r => r.X));
+            if (wall) points = [.. item.RowsMeters![0].Select(CoordinateConverter.ToGodotPosition)];
             var key = (kind, (int)MathF.Floor(points[0].X / CellMeters), (int)MathF.Floor(points[0].Z / CellMeters));
             if (!cells.TryGetValue(key, out CellBuffers? buffers)) cells[key] = buffers = new CellBuffers();
             float seed = (RibbonCount * 0.6180339f % 1f) * 97f;
-            AddRibbon(buffers, kindId, points, road, width, opacity, seed, roadLength);
+            if (wall) AddGrid(buffers, kindId, [.. item.RowsMeters!.Select(r => r.Select(CoordinateConverter.ToGodotPosition).ToArray())], width, opacity, seed, item.Tone);
+            else AddRibbon(buffers, kindId, points, road, width, opacity, seed, roadLength);
             RibbonCount++;
             _counts[kind] = _counts.GetValueOrDefault(kind) + 1;
         }
@@ -101,8 +105,10 @@ internal sealed partial class RoadRibbons : Node3D
     private ShaderMaterial Material(string kind, Vector2 fade)
     {
         if (_materials.TryGetValue(kind, out ShaderMaterial? material)) return material;
-        material = new ShaderMaterial { Shader = GD.Load<Shader>(ShaderPath), ResourceName = $"ribbon_{kind}", RenderPriority = 1 };
-        material.SetShaderParameter("ribbon_kind", Array.IndexOf(KindNames, kind));
+        bool wall = kind is "wallfoot" or "wallbase";
+        material = new ShaderMaterial { Shader = GD.Load<Shader>(wall ? WallShaderPath : ShaderPath), ResourceName = $"ribbon_{kind}", RenderPriority = 1 };
+        if (wall) material.SetShaderParameter("wall_kind", kind == "wallbase" ? 1 : 0);
+        else material.SetShaderParameter("ribbon_kind", Array.IndexOf(KindNames, kind));
         material.SetShaderParameter("fade_range", fade);
         return _materials[kind] = material;
     }
@@ -140,6 +146,40 @@ internal sealed partial class RoadRibbons : Node3D
             int a = first + i * 2;
             b.Indices.AddRange([a, a + 1, a + 2, a + 1, a + 3, a + 2]);
         }
+    }
+
+    /// <summary>Bande à lignes (wallfoot, wallbase) : sommet (r, i) = rows[r][i], sans décalage ; UV.x par ligne, UV.y = abscisse de la ligne 0 (contrat-format).</summary>
+    private static void AddGrid(CellBuffers b, int kindId, Vector3[][] rows, float width, float opacity, float seed, float tone)
+    {
+        int n = rows[0].Length, count = rows.Length;
+        if (rows.Any(r => r.Length != n)) return;
+        float[] along = new float[n];
+        for (int i = 1; i < n; i++) along[i] = along[i - 1] + rows[0][i].DistanceTo(rows[0][i - 1]);
+        float total = Math.Max(along[^1], 1e-3f);
+        float[] ux = kindId == 6 ? [0f, 0.5f, 1f] : [0.057f, 0.286f, 0.571f, 1f];
+        int first = b.Vertices.Count;
+        for (int r = 0; r < count; r++)
+        {
+            for (int i = 0; i < n; i++)
+            {
+                Vector3 t = rows[0][Math.Min(i + 1, n - 1)] - rows[0][Math.Max(i - 1, 0)];
+                t = t.LengthSquared() < 1e-10f ? Vector3.Right : t.Normalized();
+                Vector3 normal = kindId == 6 ? Vector3.Up : Vector3.Up.Cross(t).Normalized();
+                b.Vertices.Add(rows[r][i]);
+                b.Normals.Add(normal);
+                b.Tangents.AddRange([t.X, t.Y, t.Z, 1f]);
+                b.Colors.Add(new Color(opacity, 0f, 0f, 1f));
+                b.Uvs.Add(new Vector2(ux[Math.Min(r, ux.Length - 1)], along[i] / total));
+                b.Uvs2.Add(new Vector2(0f, 1000f));
+                b.Custom.AddRange([total, width, seed, tone]);
+            }
+        }
+        for (int r = 0; r < count - 1; r++)
+            for (int i = 0; i < n - 1; i++)
+            {
+                int a = first + r * n + i, c = a + n;
+                b.Indices.AddRange([a, a + 1, c, a + 1, c + 1, c]);
+            }
     }
 
     /// <summary>Comptes par type et nombre de maillages, pour <c>verify_ribbons.gd</c>.</summary>

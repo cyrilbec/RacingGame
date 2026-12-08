@@ -40,6 +40,18 @@ func verify() -> void:
 			if Vector3(a[0], a[1], a[2]).distance_to(Vector3(b[0], b[1], b[2])) > 1.0 + 1e-3:
 				fail("Ruban %s : pas de plus de 1 m." % ribbon["kind"])
 				return
+	# Bandes de pied de mur (wallfoot.json, plan 94) : comptes par type seulement (maillage a lignes, hors controle du sol).
+	var wall_path := "res://stages/%s/wallfoot.json" % stage_id
+	if FileAccess.file_exists(wall_path):
+		var wall = JSON.parse_string(FileAccess.get_file_as_string(wall_path))
+		if typeof(wall) != TYPE_DICTIONARY:
+			fail("wallfoot.json est illisible.")
+			return
+		for ribbon in wall["ribbons"]:
+			var rows: Array = ribbon["rows"]
+			if rows.size() < 2 or rows[0].size() < 2:
+				continue
+			expected[ribbon["kind"]] = int(expected.get(ribbon["kind"], 0)) + 1
 	var error := Verify.start(root, {"session.stage": stage_id})
 	if error != "":
 		fail(error)
