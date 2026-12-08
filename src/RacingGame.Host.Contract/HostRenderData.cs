@@ -33,6 +33,8 @@ public enum HostRenderSetting
     // 46 : bandes de pied de mur et de base de mur (plan 94).
     WallFoot = 46,
     UnrealReflex = 47, UnrealDynamicResolution = 48, UnrealMegaLights = 49, UnrealHdr = 50,
+    // 51 : ciel en temps réel, recapture à chaque pas publié (plan 90).
+    SkyRealtime = 51,
 }
 
 /// <summary>Valeurs communes des réglages graphiques fins.</summary>

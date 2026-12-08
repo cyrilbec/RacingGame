@@ -64,6 +64,7 @@ internal static class RenderSettingTable
         (HostRenderSetting.UnrealDynamicResolution, new(Image, "Résolution dynamique", [new("0", "Coupée"), .. Format("{0} i/s", 60, 90, 120, 144, 180)])),
         (HostRenderSetting.UnrealMegaLights, new(Light, "MegaLights", Levels("Coupé", "Actif"))),
         (HostRenderSetting.UnrealHdr, new(Image, "Sortie HDR", [new("0", "Coupée"), .. Format("{0} nits", 400, 600, 1000, 2000)])),
+        (HostRenderSetting.SkyRealtime, new(Light, "Ciel en temps réel", Levels("Coupé", "Actif"))),
     ]);
 
     private static Dictionary<int, Row> Build(Row[] dense, (HostRenderSetting Setting, Row Row)[] sparse)

@@ -141,7 +141,7 @@ public sealed partial class GameHost
         }
         // Ciel : réglage Heure lu au départ de la séance ; site absent en mode Date : mode Actuel, journalisé une fois.
         SiteInfo? site = SiteData.Load(_store, _stageId);
-        _skyPublisher.Configure(site, Settings.Time);
+        _skyPublisher.Configure(site, Settings.Time, Settings.Time.Rate);
         if (Settings.Time.Mode == HostTimeMode.Date && site is null) Report(HostLogLevel.Warning, $"SITE absent {_stageId}");
         BuildFramePublishers();
         if (_birdDefinition is { } birds)

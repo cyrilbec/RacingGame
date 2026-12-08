@@ -4,7 +4,7 @@ using RacingGame.Frontend.Sky;
 namespace RacingGame.Host;
 
 /// <summary>
-/// Soleil et ciel publiés dans <see cref="FrameView.Sky"/> (version 18). Mode Date seulement si le réglage le demande et que le site
+/// Soleil et ciel publiés dans <see cref="FrameView.Sky"/> (version 19). Mode Date seulement si le réglage le demande et que le site
 /// existe ; sinon mode Actuel (valeurs « mode 0 »). L'instant UTC vient de l'horloge de séance et du temps simulé de la vue.
 /// </summary>
 internal sealed class SkyPublisher : IFramePublisher
@@ -14,8 +14,10 @@ internal sealed class SkyPublisher : IFramePublisher
     private SkyStepper _stepper;
     private SkyView _published = Actual;
     private double _realSeconds;
+    private double _simulatedSeconds;
+    private int _rate = 1;
 
-    /// <summary>Réglage lu au départ de la séance : site (absent : mode Actuel) et instant choisi.</summary>
+    /// <summary>Réglage lu au départ de la séance : site (absent : mode Actuel), instant choisi et multiplicateur du temps qui avance.</summary>
     public void Configure(SiteInfo? site, TimeSettings time, int rate = 1)
     {
         _site = time.Mode == HostTimeMode.Date ? site : null;
@@ -23,6 +25,8 @@ internal sealed class SkyPublisher : IFramePublisher
         _stepper = default;
         _published = Actual;
         _realSeconds = 0;
+        _simulatedSeconds = 0;
+        _rate = rate;
         if (_site is not { } s) return;
         TimeZoneInfo zone = SiteClock.Zone(s.TimeZoneId);
         DateTime start = SiteClock.LocalToUtc(DateOnly.FromDayNumber(time.DayNumber), time.LocalMinutes, zone, out _, out _);
@@ -33,6 +37,7 @@ internal sealed class SkyPublisher : IFramePublisher
     {
         _stepper = default;
         _realSeconds = 0;
+        _simulatedSeconds = 0;
     }
 
     public void Publish(in FrameContext context, ref FrameView view)
@@ -45,8 +50,15 @@ internal sealed class SkyPublisher : IFramePublisher
         _realSeconds += context.DeltaSeconds;
         DateTime utc = _clock.UtcAt(view.SimulatedSeconds);
         (double azimuth, double elevation) = SolarEphemeris.Position(utc, site.LatitudeDeg, site.LongitudeDeg);
+        // Heure locale et indicateur du temps qui avance : publiés à chaque image, même sans republication du ciel.
+        (int localDay, float localMinutes, _, _) = _clock.LocalAt(view.SimulatedSeconds);
+        byte advancing = _rate > 1 || view.SimulatedSeconds > _simulatedSeconds ? (byte)1 : (byte)0;
+        _simulatedSeconds = view.SimulatedSeconds;
         if (!_stepper.ShouldPublish(azimuth, elevation, _realSeconds))
         {
+            _published.LocalDayNumber = localDay;
+            _published.LocalMinutes = localMinutes;
+            _published.TimeAdvancing = advancing;
             view.Sky = _published;
             return;
         }
@@ -71,6 +83,9 @@ internal sealed class SkyPublisher : IFramePublisher
             CelestialRotation = NightSkyModel.CelestialRotation(utc, site.LatitudeDeg, site.LongitudeDeg, site.NorthBearingOfXDeg),
             EmissiveScale = night.EmissiveScale,
             TrackLightsOn = NightSkyModel.TrackLightsOn(elevation) ? (byte)1 : (byte)0,
+            LocalDayNumber = localDay,
+            LocalMinutes = localMinutes,
+            TimeAdvancing = advancing,
         };
         view.Sky = _published;
     }

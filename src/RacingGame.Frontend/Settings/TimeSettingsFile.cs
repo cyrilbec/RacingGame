@@ -20,11 +20,14 @@ public sealed record TimeSettingsFile
     public int LocalMinutes { get; init; } = 840;
     /// <summary>Phares de la voiture : 0 automatiques, 1 toujours, 2 jamais.</summary>
     public int Headlights { get; init; } = 0;
+    /// <summary>Multiplicateur du temps qui avance (×1 à ×60, valeurs de <see cref="Sky.SessionClock.Rates"/>) ; défaut 1.</summary>
+    public int Rate { get; init; } = 1;
 
     public TimeSettingsFile Normalized() => this with
     {
         Mode = Math.Clamp(Mode, 0, 1),
         Headlights = Math.Clamp(Headlights, 0, 2),
+        Rate = Array.IndexOf(Sky.SessionClock.Rates, Rate) >= 0 ? Rate : 1,
         DayNumber = Math.Clamp(DayNumber, MinDayNumber, MaxDayNumber),
         LocalMinutes = Math.Clamp((int)(Math.Round(LocalMinutes / (double)MinutesStep) * MinutesStep), 0, MaxMinutes),
     };
