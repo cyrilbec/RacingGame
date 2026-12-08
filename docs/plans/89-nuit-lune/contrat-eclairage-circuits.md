@@ -14,5 +14,5 @@
 - `litFraction` : part des fenêtres allumées (tirage par instance, graine fixe).
 - Méthode : OSM (`highway=street_lamp`, `man_made=mast`, `light_source`), photos aériennes et photos de course de nuit (sources citées) ; à défaut, lampadaires le long des voies OSM tous les 30 m. Positions converties par `site.json` (`northBearingOfXDeg`).
 - Réalité visée : Daytona, l'anneau éclairé et l'intérieur sombre hors stands ; Sebring, Road Atlanta et Imola, les stands et le paddock seulement ; Long Beach, l'éclairage urbain et les fenêtres d'hôtels.
-- Plafonds de départ (à corriger par la sonde A du plan 87) : sources réelles ≤ 128 (Unreal) et ≤ 48 visibles (Godot, coupées à 150 m) ; `castsShadows` vrai pour 4 sources au plus par circuit.
+- Plafonds : valeurs de départ, non mesurées (sonde A du plan 87 jamais faite), confirmées ou abaissées au prompt 12 : sources réelles ≤ 128 (Unreal) et ≤ 48 visibles (Godot, coupées à 150 m) ; `castsShadows` vrai pour 4 sources au plus par circuit. Ils sont des constantes de `check_night_lights.py` et des clients, modifiables en un endroit par moteur.
 - `tools/content/check_night_lights.py` : schéma, plages, plafonds ; code de retour 1 sinon.
