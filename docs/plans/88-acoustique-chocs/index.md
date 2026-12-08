@@ -29,6 +29,7 @@ Objectif : chocs de roue, chocs de carrosserie (zone, matière, violence) et fro
 
 ## Acquis
 
+- Prompt 04 : `ImpactSynth(int outputRateHz)` (`TryEnqueue`, `BeginBlock`, `Render`, `NextSample`, `Reset`, `Interior01`, `ActiveVoices`) ; sortie mono copiée sur les deux canaux ; `ImpactMaterial` dans `AudioContracts.cs`. Écart : bruit multiplié par `NoiseLevel = 0,08` (sans lui, l'ordre des matières échoue) ; les niveaux du tableau restent relatifs. « synthèse des chocs » vert. Commit 3784d970.
 - Prompt 03 : `WheelImpactDetector` (`src/RacingGame.Session`) branché par `SessionComposer`, seulement si la télémétrie est présente ; `SuspensionSpeedMps` déjà positif en compression. Pas de contrôle de bout en bout sur vibreur (scénarios `Curb` sans `PhysicsSession`). Commit 2982aeaa.
 - Prompt 02 : impulsion lue telle quelle en repère monde ; ΣJ exclut le pas d'émission. Frottement : règles de zone et de point au côté `c = −n`. Zone par énergie de dégâts seulement pour les Impacts.
 - Prompt 02 : pas de contrôle de bout en bout (aucun scénario existant ne fait toucher un mur via `PhysicsSession`) ; `Damage` lu seulement quand l'impulsion du pas est non nulle. Commit 96648939.
@@ -46,7 +47,7 @@ Objectif : chocs de roue, chocs de carrosserie (zone, matière, violence) et fro
 - [Prompt 08 — Outil de précalcul du champ acoustique](prompt-08.md) — Fait — Python seul, parallélisable avec 01 à 07
 - [Prompt 02 — Détecteur de chocs de carrosserie et de frottement](prompt-02.md) — Fait
 - [Prompt 03 — Détecteur de chocs de roue](prompt-03.md) — Fait — dépend de 02
-- [Prompt 04 — Synthèse des chocs (ImpactSynth)](prompt-04.md) — À faire — dépend de 02
+- [Prompt 04 — Synthèse des chocs (ImpactSynth)](prompt-04.md) — Fait — dépend de 02
 - [Prompt 05 — Synthèse du frottement (ScrapeSynth)](prompt-05.md) — À faire — dépend de 04
 - [Prompt 06 — Branchement des chocs et du frottement — essai en jeu](prompt-06.md) — À faire — dépend de 01, 03, 05
 - [Prompt 07 — Échantillons de choc de carrosserie](prompt-07.md) — À faire — dépend de 06
