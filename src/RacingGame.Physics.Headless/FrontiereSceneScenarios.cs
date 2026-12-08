@@ -120,7 +120,8 @@ internal static class FrontiereSceneScenarios
         Require(Vector3.Distance(plants[0].PositionMeters, new Vector3(-298.94f, 763.92f, -1.38f)) < Tolerance, "première plante : position");
 
         // TracksideField.TryAttach ~51 : trackside.json (56 489) + dressing.json (934), aucun horizon.json ; tous les modèles existent ; LOD 30 et 90 (~20).
-        TracksideInstance[] trackside = TracksideLayout.Read(store, "sebring");
+        // Les petits objets wf_* du pied de mur (wallfoot.json, plan 94) ne sont pas comptés : leur nombre suit le semis.
+        TracksideInstance[] trackside = [.. TracksideLayout.Read(store, "sebring").Where(t => !t.Asset.StartsWith("wf_", StringComparison.Ordinal))];
         Require(trackside.Length == 57423, $"{trackside.Length} éléments de bord de piste au lieu de 57423");
         Require(TracksideLayout.NearLodMeters == 30f && TracksideLayout.FarLodMeters == 90f, "LOD du bord de piste");
     }

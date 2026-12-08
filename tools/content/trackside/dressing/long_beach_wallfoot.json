@@ -4,5 +4,6 @@
   "widthMeters": [0.25, 0.6],
   "opacity": 0.9,
   "tone": 0.15,
-  "seed": 9402
+  "seed": 9402,
+  "objects": {"spacingMeters": 0.7, "mix": {"wf_rubber": 0.5, "wf_gravel": 0.3, "wf_litter": 0.2}}
 }

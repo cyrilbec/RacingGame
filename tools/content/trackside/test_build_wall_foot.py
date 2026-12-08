@@ -129,6 +129,22 @@ class WallFootTest(unittest.TestCase):
         for r in of_kind(ribbons, "wallfoot"):
             self.assertTrue(0.3 <= r["widthMeters"] <= 0.9)
 
+    def test_objets(self):
+        ribbons, _ = run(wall(6.0))
+        objects = {"spacingMeters": 0.7, "mix": {"wf_gravel": 0.6, "wf_rubber": 0.4}}
+        items = bw.sow(ribbons, objects, 7)
+        self.assertTrue(items)
+        self.assertEqual(items, bw.sow(ribbons, objects, 7))
+        self.assertLessEqual(len(items), bw.MAX_INSTANCES)
+        for i in items:
+            self.assertIn(i["asset"], objects["mix"])
+            gap = 5.994 - (-i["x"])  # x Godot = -y ISO : écart au mur côté route (y < 6)
+            self.assertTrue(0.07 <= gap + 0.006 <= 0.21, gap)
+            self.assertAlmostEqual(i["y"], 0.0, places=3)
+            self.assertTrue(0.7 <= i["scale"][0] <= 1.3)
+        dense = bw.sow(ribbons, {"spacingMeters": 0.001, "mix": objects["mix"]}, 7)
+        self.assertLessEqual(len(dense), bw.MAX_INSTANCES)
+
 
 if __name__ == "__main__":
     unittest.main()

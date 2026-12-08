@@ -4,10 +4,12 @@ python -I tools/content/trackside/build_wall_foot.py --stage content/stages/sebr
 
 Contrat : docs/plans/94-pied-de-mur/contrat-geometrie.md et contrat-format.md. Réglages : dressing/<id>_wallfoot.json
 (`walls` regex de matériaux de mur, `reachMeters`, `widthMeters` [min, max], `opacity`, `tone`, `seed`). Déterministe.
-N'écrit que `ribbons` : la clé `instances` d'un wallfoot.json existant est conservée.
+Écrit `ribbons` et, si le réglage a une clé `objects`, `instances` (semis de petits objets wf_* au pied : contrat-objets.md) ;
+sans `objects`, la clé `instances` d'un wallfoot.json existant est conservée.
 """
 import argparse
 import json
+import math
 import os
 import re
 import sys
@@ -35,6 +37,12 @@ MAX_SEGMENT = 3.0
 MIN_LENGTH = 1.5
 PIECE_LENGTH = 25.0
 NOISE_PERIOD = 4.0
+OBJECT_NOISE_PERIOD = 6.0
+OBJECT_THRESHOLD = 0.45
+OBJECT_GAP = (0.08, 0.20)       # m, écart au mur côté route
+OBJECT_YAW = 15.0               # degrés, lacet le long du mur
+OBJECT_SCALE = (0.7, 1.3)
+MAX_INSTANCES = 8000
 
 
 def resample_axis(centres, step=STEP):
@@ -285,7 +293,43 @@ def compute(walls, ground, axis_points, config):
     return ribbons, {"metres": metres, "near": len(near), "covered": len(covered & near)}
 
 
-def write_file(path, ribbons):
+def sow(ribbons, objects, seed):
+    """Petits objets au pied des murs (repère Godot, une instance par dict) ; espacement agrandi au-delà de 8 000 instances."""
+    spacing = float(objects.get("spacingMeters", 0.7))
+    names = sorted(objects["mix"])
+    weights = np.array([objects["mix"][n] for n in names], dtype=np.float64)
+    cumulative = np.cumsum(weights / weights.sum())
+    feet = [np.asarray(r["rows"][0], dtype=np.float64) for r in ribbons if r["kind"] == "wallfoot"]
+    while True:
+        rng = np.random.default_rng(int(seed))
+        out, base = [], 0.0
+        for foot in feet:
+            seg = np.diff(foot, axis=0)
+            length = np.hypot(seg[:, 0], seg[:, 1])
+            cum = np.concatenate([[0.0], np.cumsum(length)])
+            for s in np.arange(0.0, cum[-1], spacing):
+                draws = rng.random(6)  # tirés à chaque pas : le semis reste stable quand le bruit change
+                if float(smooth_noise(np.array([base + s]), seed, OBJECT_NOISE_PERIOD)[0]) <= OBJECT_THRESHOLD:
+                    continue
+                k = min(int(np.searchsorted(cum, s, side="right")) - 1, len(seg) - 1)
+                u = (s - cum[k]) / max(length[k], 1e-9)
+                direction = seg[k, :2] / max(length[k], 1e-9)
+                left = np.array([-direction[1], direction[0]])  # côté route
+                point = foot[k] + u * seg[k]
+                xy = point[:2] + left * (OBJECT_GAP[0] + (OBJECT_GAP[1] - OBJECT_GAP[0]) * draws[1])
+                yaw = math.degrees(math.atan2(direction[0], -direction[1])) + (draws[2] * 2 - 1) * OBJECT_YAW
+                scale = OBJECT_SCALE[0] + (OBJECT_SCALE[1] - OBJECT_SCALE[0]) * draws[3]
+                x, y, z = to_godot([xy[0], xy[1], point[2] - GROUND_LIFT])
+                out.append({"asset": names[min(int(np.searchsorted(cumulative, draws[0])), len(names) - 1)],
+                            "x": x, "y": y, "z": z, "yawDeg": round(yaw % 360.0, 2),
+                            "scale": [round(scale, 3)] * 3, "tint": [1.0, 1.0, 1.0]})
+            base += cum[-1] + 7.0
+        if len(out) <= MAX_INSTANCES:
+            return out
+        spacing *= 1.05 * len(out) / MAX_INSTANCES
+
+
+def write_file(path, ribbons, instances=None):
     previous = {}
     if os.path.isfile(path):
         with open(path, encoding="utf-8") as handle:
@@ -294,7 +338,9 @@ def write_file(path, ribbons):
                          "widthMeters": r["widthMeters"], "opacity": r["opacity"], "tone": r["tone"]}, separators=(",", ":"))
              for r in ribbons]
     text = '{"schemaVersion":1,"ribbons":[\n' + ",\n".join(lines) + "\n]"
-    if previous.get("instances") is not None:
+    if instances is not None:
+        text += ',"instances":[\n' + ",\n".join(json.dumps(i, separators=(",", ":")) for i in instances) + "\n]"
+    elif previous.get("instances") is not None:
         text += ',"instances":' + json.dumps(previous["instances"], separators=(",", ":"))
     text += "}\n"
     if os.path.isfile(path):
@@ -344,10 +390,12 @@ def main():
     centres = [[f["center"]["x"], f["center"]["y"], f["center"]["z"]] for f in route]
     walls, ground, skipped = read_triangles(stage, config)
     ribbons, stats = compute(walls, ground, centres, config)
-    changed = write_file(stage / "wallfoot.json", ribbons)
+    instances = sow(ribbons, config["objects"], config.get("seed", 0)) if "objects" in config else None
+    changed = write_file(stage / "wallfoot.json", ribbons, instances)
     rate = stats["covered"] / stats["near"] if stats["near"] else 0.0
     print(f"wallfoot.json : {sum(r['kind'] == 'wallfoot' for r in ribbons)} bandes, {stats['metres']:.0f} m, "
-          f"couverture {rate:.1%} ({stats['covered']}/{stats['near']}), nœuds sautés {skipped}, {'écrit' if changed else 'inchangé'}")
+          f"couverture {rate:.1%} ({stats['covered']}/{stats['near']}), nœuds sautés {skipped}, {'écrit' if changed else 'inchangé'}"
+          + (f", objets {len(instances)}" if instances is not None else ""))
 
 
 if __name__ == "__main__":
