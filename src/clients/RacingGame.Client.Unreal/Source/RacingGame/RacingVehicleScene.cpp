@@ -13,6 +13,56 @@ namespace
 		Out = FVector((*Values)[0]->AsNumber(), (*Values)[1]->AsNumber(), (*Values)[2]->AsNumber());
 		return true;
 	}
+
+	void ReadStrings(const TSharedPtr<FJsonObject>& Object, const TCHAR* Field, TArray<FString>& Out)
+	{
+		const TArray<TSharedPtr<FJsonValue>>* Values = nullptr;
+		if (!Object->TryGetArrayField(Field, Values)) return;
+		for (const TSharedPtr<FJsonValue>& Value : *Values) Out.Add(Value->AsString());
+	}
+
+	void ReadLamps(const TSharedPtr<FJsonObject>& Root, RacingVehicleScene::FLamps& Out)
+	{
+		const TSharedPtr<FJsonObject>* Block = nullptr;
+		if (!Root->TryGetObjectField(TEXT("lamps"), Block)) return;
+		Out.bValid = true;
+		double Number = 0.0;
+		if ((*Block)->TryGetNumberField(TEXT("dashboardNightDim"), Number)) Out.DashboardNightDim = static_cast<float>(Number);
+		const TSharedPtr<FJsonObject>* Part = nullptr;
+		if ((*Block)->TryGetObjectField(TEXT("headlights"), Part))
+		{
+			const TArray<TSharedPtr<FJsonValue>>* Anchors = nullptr;
+			if ((*Part)->TryGetArrayField(TEXT("anchors"), Anchors))
+				for (const TSharedPtr<FJsonValue>& Anchor : *Anchors)
+				{
+					const TSharedPtr<FJsonObject>* Item = nullptr;
+					FVector Position;
+					if (Anchor->TryGetObject(Item) && ReadVector(*Item, TEXT("position"), Position)) Out.HeadAnchorsIso.Add(Position);
+				}
+			auto Read = [&](const TCHAR* Field, float& Target) { if ((*Part)->TryGetNumberField(Field, Number)) Target = static_cast<float>(Number); };
+			Read(TEXT("candela"), Out.Candela);
+			Read(TEXT("innerConeDeg"), Out.InnerConeDeg);
+			Read(TEXT("outerConeDeg"), Out.OuterConeDeg);
+			Read(TEXT("pitchDownDeg"), Out.PitchDownDeg);
+			Read(TEXT("colorK"), Out.ColorK);
+			ReadStrings(*Part, TEXT("lens"), Out.HeadLens);
+		}
+		if ((*Block)->TryGetObjectField(TEXT("tail"), Part))
+		{
+			ReadStrings(*Part, TEXT("lens"), Out.TailLens);
+			if ((*Part)->TryGetNumberField(TEXT("luminanceNits"), Number)) Out.TailNits = static_cast<float>(Number);
+			if ((*Part)->TryGetNumberField(TEXT("brakeLuminanceNits"), Number)) Out.BrakeNits = static_cast<float>(Number);
+			FVector Color;
+			if (ReadVector(*Part, TEXT("color"), Color)) Out.TailColor = FLinearColor::FromSRGBColor(FColor(
+				static_cast<uint8>(FMath::RoundToInt(FMath::Clamp(Color.X, 0.0, 1.0) * 255.0)), static_cast<uint8>(FMath::RoundToInt(FMath::Clamp(Color.Y, 0.0, 1.0) * 255.0)),
+				static_cast<uint8>(FMath::RoundToInt(FMath::Clamp(Color.Z, 0.0, 1.0) * 255.0))));
+		}
+		if ((*Block)->TryGetObjectField(TEXT("rain"), Part))
+		{
+			ReadStrings(*Part, TEXT("lens"), Out.RainLens);
+			if ((*Part)->TryGetNumberField(TEXT("luminanceNits"), Number)) Out.RainNits = static_cast<float>(Number);
+		}
+	}
 }
 
 bool RacingVehicleScene::Parse(const FString& Json, FScene& Out)
@@ -22,6 +72,7 @@ bool RacingVehicleScene::Parse(const FString& Json, FScene& Out)
 	Out = FScene();
 	ReadVector(Root, TEXT("targetDimensions"), Out.Dimensions);
 	Root->TryGetStringField(TEXT("steeringWheelGroup"), Out.SteeringWheelGroup);
+	ReadLamps(Root, Out.Lamps);
 	const TSharedPtr<FJsonObject>* Block = nullptr;
 	if (Root->TryGetObjectField(TEXT("keychain"), Block))
 	{

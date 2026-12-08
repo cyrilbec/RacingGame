@@ -169,6 +169,18 @@ bool ARacingOpponentPawn::Build(const URacingHostSubsystem& Host, int32 Index)
 	OpponentIndex = Index;
 	bBuilt = true;
 	BindSurfaceMaterials();
+	// Feux de nuit (plan 89) : repère de VehicleModelNormalizer comme pour le joueur (boîte de tous les maillages, dimensions de la description).
+	RacingVehicleScene::FScene Scene;
+	FBox AllBox(ForceInit);
+	for (const FString& Name : Order)
+	{
+		const auto Found = Nodes.find(Key(Name));
+		FBox Box;
+		if (Found != Nodes.end() && ComponentMeshBox(Found->second.Component, Box)) AllBox += Box.TransformBy(ModelTransform(Nodes, Name));
+	}
+	if (AllBox.IsValid && AllBox.GetSize().X > 1.0 && const_cast<URacingHostSubsystem&>(Host).DescribeVehicle(VehicleId, Scene) && Scene.Dimensions.Z > 0.0
+		&& Lamps.Create(this, Model, Scene.Lamps, Scene.Dimensions.Z * 100.0 / AllBox.GetSize().X, FVector(AllBox.GetCenter().X, AllBox.GetCenter().Y, AllBox.Min.Z)))
+		UE_LOG(LogRacingHost, Log, TEXT("RG_NIGHT adversaire %d %s : %d projecteurs, %d lentilles"), Index, *VehicleId, Lamps.NumSpots(), Lamps.NumLenses());
 	SetActorLocationAndRotation(FVector(Vehicle.spawn_position.x, Vehicle.spawn_position.y, Vehicle.spawn_position.z),
 		FQuat(Vehicle.spawn_rotation.x, Vehicle.spawn_rotation.y, Vehicle.spawn_rotation.z, Vehicle.spawn_rotation.w).GetNormalized());
 	UE_LOG(LogRacingHost, Log, TEXT("RG_OPPONENT %d %s construit : %d maillages, %d introuvables, echelle modele (%.4f, %.4f)"),
@@ -263,5 +275,11 @@ void ARacingOpponentPawn::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
 	const rg_frame_view* View = HostSubsystem ? HostSubsystem->GetLastView() : nullptr;
-	if (View && OpponentIndex >= 0 && OpponentIndex < static_cast<int32>(View->opponent_count)) Present(View->opponents.items[OpponentIndex], &View->opponent_extras.items[OpponentIndex]);
+	if (View && OpponentIndex >= 0 && OpponentIndex < static_cast<int32>(View->opponent_count))
+	{
+		Present(View->opponents.items[OpponentIndex], &View->opponent_extras.items[OpponentIndex]);
+		// Bit 4 des feux publiés : lumière réelle seulement pour les adversaires les plus proches (réglage 43, appliqué par l'hôte).
+		if (OpponentIndex < static_cast<int32>(sizeof(View->lamps.opponent_flags.items)))
+			Lamps.Present(View->sky.mode != 0, View->lamps.opponent_flags.items[OpponentIndex], View->sky.emissive_scale, false);
+	}
 }

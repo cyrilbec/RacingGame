@@ -34,6 +34,7 @@ internal static class FrontiereUnrealScenarios
         ["RacingCapture.cpp"] = "tâche d'outil : planches de capture",
         ["RacingCarModel.cpp"] = "manifeste nodes.json écrit par l'import d'Unreal (noms de nœuds importés), aucune donnée de jeu",
         ["RacingCarSoftParts.cpp"] = "manifeste keychain.json écrit par l'import d'Unreal (maillages importés), aucune donnée de jeu",
+        ["RacingNightLights.cpp"] = "manifeste night_lights.json écrit par l'import d'Unreal (positions en cm et noms de matériaux importés, tirés de la description de l'hôte)",
         ["RacingVehicleScene.cpp"] = "analyse du texte de rg_content_describe_vehicle publié par l'hôte, aucun fichier",
         ["RacingHostSubsystem.cpp"] = "requête de session recopiée dans le journal, telle que l'hôte la lit",
     };

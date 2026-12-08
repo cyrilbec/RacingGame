@@ -393,6 +393,8 @@ bool ARacingCarPawn::BuildCar(const rg_session_info& Session)
 			const auto Found = Nodes.find(Key(Name));
 			return Found == Nodes.end() ? nullptr : Found->second.Component;
 		});
+		if (Lamps.Create(this, Model, Tscn.Lamps, Factor, Origin))
+			UE_LOG(LogRacingHost, Log, TEXT("RG_NIGHT voiture %s : %d projecteurs, %d lentilles"), *VehicleId, Lamps.NumSpots(), Lamps.NumLenses());
 		if (const FVector* Eye = Tscn.Position(TEXT("DriverEye")))
 		{
 			EyeModelCm = ToModel(*Eye);
@@ -916,6 +918,12 @@ void ARacingCarPawn::Present(const rg_frame_view& View, float Dt)
 	}
 	Tires.Present(View.tyres, SteeringNodes);
 	Keychain.Present(View.keychain);
+	// Feux de nuit (plan 89) : mode 0 du ciel = tout éteint ; ombre du projecteur selon le réglage 42 (actif par défaut).
+	{
+		const bool bNight = View.sky.mode != 0;
+		Lamps.Present(bNight, View.lamps.player_flags, View.sky.emissive_scale, RacingRender::Setting(RG_HOST_RENDER_SETTING_HEADLIGHT_SHADOWS) != 0);
+		if (Dashboard) Dashboard->SetNightGain(bNight ? View.sky.emissive_scale * (View.sky.track_lights_on != 0 ? Lamps.DashboardNightDim() : 1.f) : 1.f);
+	}
 	Wipers.Present(View.wipers);
 	if (ExhaustHaze)
 	{

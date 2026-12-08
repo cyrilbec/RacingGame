@@ -14,6 +14,7 @@
 #include "EngineUtils.h"
 #include "RacingRender.h"
 #include "RacingSky.h"
+#include "RacingNightLights.h"
 #include "RacingRenderQuality.h"
 #include "RacingRenderSettings.h"
 #include "RacingCloudField.h"
@@ -251,6 +252,11 @@ void ARacingEnvironment::BeginPlay()
 	DryFogSkyAffect = Fog->SkyAtmosphereAmbientContributionColorScale.R;
 	DryDirectionalInscattering = Fog->DirectionalInscatteringLuminance;
 	RacingRender::ApplyQuality(RacingRender::CurrentQuality(), this);
+	// Éclairage de nuit de la spéciale (plan 89) : manifeste écrit à l'import ; éteint de jour et en mode 0 du ciel.
+	if (UGameInstance* GI = World->GetGameInstance())
+		if (const URacingHostSubsystem* Host = GI->GetSubsystem<URacingHostSubsystem>())
+			if (const rg_session_info* Session = Host->GetSessionInfo())
+				NightLights.Create(this, World, UTF8_TO_TCHAR(Session->stage.id ? Session->stage.id : ""));
 	UE_LOG(LogRacingRender, Log, TEXT("RG_ENV pret %s"), *Describe());
 }
 
@@ -312,6 +318,7 @@ void ARacingEnvironment::Tick(float DeltaSeconds)
 	}
 	Sun->SetIntensity(DrySunIntensity * Weather.SunFactor * Sky.SunScale);
 	TickNight(Sky);
+	NightLights.Present(Sky.bActive, SkyView.track_lights_on != 0, SkyView.emissive_scale);
 	SkyLight->SetIntensity(DrySkyIntensity * Weather.AmbientEnergyFactor);
 	SkyLight->SetLightColor(FMath::Lerp(DrySkyColor, CloudAmbient, Weather.AmbientColorWeight));
 	Atmosphere->SetSkyLuminanceFactor(DryBackground * Weather.BackgroundFactor);

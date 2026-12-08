@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
 #include "rg_host.h"
+#include "RacingNightLights.h"
 #include "RacingEnvironment.generated.h"
 
 class UDirectionalLightComponent;
@@ -66,6 +67,8 @@ private:
 	static constexpr float NightDomeRadiusCm = 5000000.f;
 	/** Ecrit WakeP0-7, WakeD0-7, WakeCount et WindWake de MPC_RgWind (contrat-souffle.md). */
 	void WriteWake(class UMaterialParameterCollectionInstance& Instance) const;
+	/** Sources, appareils et surfaces émissives de la spéciale (plan 89). */
+	FRacingNightLights NightLights;
 	float OverrideCover = NAN;
 	float OverrideRain = NAN;
 	float OverrideHeat = NAN;

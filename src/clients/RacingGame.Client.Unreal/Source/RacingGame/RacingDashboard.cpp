@@ -93,6 +93,16 @@ void URacingDashboard::BuildLights(const rg_vehicle_visual_info& Visual, TFuncti
 	UE_LOG(LogRacingHost, Log, TEXT("RG_DASH voyants : %d, %d sans maillage"), LightMaterials.Num(), Missing);
 }
 
+void URacingDashboard::SetNightGain(float Gain)
+{
+	if (Gain == NightGain) return;
+	NightGain = Gain;
+	for (UMaterialInstanceDynamic* Material : Materials)
+		if (Material) Material->SetScalarParameterValue(TEXT("Nits"), Nits * NightGain);
+	// Les voyants sont réécrits à la prochaine image : l'état mémorisé est invalidé.
+	for (rg_dash_led_view& Led : LightsShown) Led = rg_dash_led_view{};
+}
+
 void URacingDashboard::PresentLights(const rg_frame_view& View)
 {
 	const int32 Count = FMath::Min<int32>(LightMaterials.Num(), View.dash_screen.light_count);
@@ -109,7 +119,7 @@ void URacingDashboard::PresentLights(const rg_frame_view& View)
 		const FLinearColor Color(FColor(static_cast<uint8>(FMath::RoundToInt(Led.r * 255.f)), static_cast<uint8>(FMath::RoundToInt(Led.g * 255.f)),
 			static_cast<uint8>(FMath::RoundToInt(Led.b * 255.f))));
 		LightMaterials[i]->SetVectorParameterValue(TEXT("EmissiveFactor"), Color);
-		LightMaterials[i]->SetScalarParameterValue(TEXT("EmissiveStrength"), Led.intensity * LightNitsPerIntensity);
+		LightMaterials[i]->SetScalarParameterValue(TEXT("EmissiveStrength"), Led.intensity * LightNitsPerIntensity * NightGain);
 	}
 }
 
@@ -160,7 +170,7 @@ bool URacingDashboard::AddScreen(const rg_display_info& Info, const TCHAR* Label
 	Material->SetVectorParameterValue(TEXT("UvOrigin"), FLinearColor(Info.uv_origin[0], Info.uv_origin[1], 0.f, 0.f));
 	Material->SetVectorParameterValue(TEXT("UvSize"), FLinearColor(Info.uv_size[0], Info.uv_size[1], 0.f, 0.f));
 	Material->SetScalarParameterValue(TEXT("Transposed"), Info.uv_transposed ? 1.f : 0.f);
-	Material->SetScalarParameterValue(TEXT("Nits"), Nits);
+	Material->SetScalarParameterValue(TEXT("Nits"), Nits * NightGain);
 	int32 Slots = 0;
 	for (UStaticMeshComponent* Mesh : Meshes)
 		for (int32 Slot = 0; Slot < Mesh->GetNumMaterials(); ++Slot, ++Slots) Mesh->SetMaterial(Slot, Material);

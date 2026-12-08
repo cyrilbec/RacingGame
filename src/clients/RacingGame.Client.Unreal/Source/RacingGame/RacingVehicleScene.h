@@ -17,8 +17,24 @@ namespace RacingVehicleScene
 		FVector Linear(const FVector& V) const { return X * V.X + Y * V.Y + Z * V.Z; }
 	};
 
+	/** Bloc lamps de la description du véhicule (contrat-feux-voitures.md) : ancres en mètres ISO du modèle, nits, candela. Sans bloc, bValid faux. */
+	struct FLamps
+	{
+		bool bValid = false;
+		TArray<FVector> HeadAnchorsIso;
+		float Candela = 0.f, InnerConeDeg = 8.f, OuterConeDeg = 28.f, PitchDownDeg = 1.f, ColorK = 5600.f;
+		TArray<FString> HeadLens;
+		TArray<FString> TailLens;
+		float TailNits = 0.f, BrakeNits = 0.f;
+		FLinearColor TailColor = FLinearColor(1.f, 0.05f, 0.02f);
+		TArray<FString> RainLens;
+		float RainNits = 0.f;
+		float DashboardNightDim = 1.f;
+	};
+
 	struct FScene
 	{
+		FLamps Lamps;
 		FVector Dimensions = FVector::ZeroVector;   // targetDimensions : largeur, hauteur, longueur
 		FString SteeringWheelGroup;                 // steeringWheelGroup ; vide sans volant à rattacher
 		TMap<FString, FXform> Nodes;                // par chemin sous la racine (« DriverEye », « Asset/Body/WiperPivot »)

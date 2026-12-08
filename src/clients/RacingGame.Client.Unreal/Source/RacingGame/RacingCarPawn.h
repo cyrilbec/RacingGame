@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/Pawn.h"
+#include "RacingCarLamps.h"
 #include "RacingCarSoftParts.h"
 #include "RacingCarSurface.h"
 #include "RacingCarTires.h"
@@ -196,6 +197,8 @@ private:
 	FRacingCarWipers Wipers;
 	FRacingCarSoftParts SoftParts;
 	FRacingCarKeychain Keychain;
+	/** Phares, feux et lentilles de nuit (plan 89) ; sans effet sans bloc lamps. */
+	FRacingCarLamps Lamps;
 	FRacingCarTires Tires;
 	/** Géométrie des pneus envoyée à l'hôte (une fois, à la première image après la mise en place). */
 	bool bTireGeometrySent = false;
