@@ -4,7 +4,7 @@ Conception du plan : faits établis, constats, décisions. Jamais lu par un prom
 
 ## Demande (2026-12-07)
 
-Second volet de « améliorer fortement le rendu Unreal » (voir `85-rendu-image/contexte.md`) : contenu des circuits. Relief Nanite, matériaux scannés (Poly Haven, CC0, choix de l'utilisateur), bords de piste garnis, végétation, variation de l'herbe portée dans Godot. Exécution parallèle au plan 85.
+Second volet de « améliorer fortement le rendu Unreal » (voir `archives/85-rendu-image/contexte.md`) : contenu des circuits. Relief Nanite, matériaux scannés (Poly Haven, CC0, choix de l'utilisateur), bords de piste garnis, végétation, variation de l'herbe portée dans Godot. Exécution parallèle au plan 85.
 
 ## Fiche de cadrage
 

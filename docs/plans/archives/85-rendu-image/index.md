@@ -49,4 +49,4 @@ Objectif : image et lumière nettement meilleures sous Unreal (débruitage DLSS,
 - [Prompt 08 — Unreal : fumée volumétrique](prompt-08.md) — Fait — dépend de 02 — parallélisable — essai en jeu
 - [Prompt 09 — Synchro](prompt-09.md) — Fait — dépend de 03, 04, 05, 06, 07, 08 — synchro
 - [Prompt 10 — Mesure des coûts](prompt-10.md) — Fait — non mesuré (décision de l'utilisateur : effets désactivables dans les options) — dépend de 09 — exclusif machine
-- [Prompt 11 — Finalisation](prompt-11.md) — À faire — dépend de 10
+- [Prompt 11 — Finalisation](prompt-11.md) — Fait — dépend de 10
