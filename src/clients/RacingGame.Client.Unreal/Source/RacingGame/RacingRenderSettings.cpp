@@ -4,6 +4,7 @@
 #include "RacingLookGrade.h"
 #include "RacingLookLight.h"
 #include "RacingLookOptics.h"
+#include "RacingVolumetricSmoke.h"
 #include "RacingEnvironment.h"
 #include "Components/PostProcessComponent.h"
 
@@ -74,6 +75,7 @@ namespace RacingRender
 			{ RG_HOST_RENDER_SETTING_DEPTH_OF_FIELD, TEXT("DEPTH_OF_FIELD") },
 			{ RG_HOST_RENDER_SETTING_VOLUMETRIC_FOG_QUALITY, TEXT("VOLUMETRIC_FOG_QUALITY") },
 			{ RG_HOST_RENDER_SETTING_LIGHT_SHAFTS, TEXT("LIGHT_SHAFTS") },
+			{ RG_HOST_RENDER_SETTING_UNREAL_VOLUMETRIC_PARTICLES, TEXT("UNREAL_VOLUMETRIC_PARTICLES") },
 		};
 		FString Journal;
 		for (const FApplied& Row : Applied)
@@ -81,7 +83,7 @@ namespace RacingRender
 			const int32 Id = Row.Id;
 			const int32 V = Setting(Id);
 			const float F = float(V);
-			if (Has(V) || Id == RG_HOST_RENDER_SETTING_COLOR_LUT || IsLightSetting(Id) || IsOpticsSetting(Id))
+			if (Has(V) || Id == RG_HOST_RENDER_SETTING_COLOR_LUT || Id == RG_HOST_RENDER_SETTING_UNREAL_VOLUMETRIC_PARTICLES || IsLightSetting(Id) || IsOpticsSetting(Id))
 			{
 				switch (Id)
 				{
@@ -113,6 +115,7 @@ namespace RacingRender
 				case RG_HOST_RENDER_SETTING_VOLUMETRIC_FOG_QUALITY:
 				case RG_HOST_RENDER_SETTING_LIGHT_SHAFTS: ApplyOptics(Id, V, Env); break;   // Auto : préréglage (OpticsPreset)
 				case RG_HOST_RENDER_SETTING_DEPTH_OF_FIELD: break;   // réévalué à chaque image par ARacingCarPawn::Present (UpdateDepthOfField)
+				case RG_HOST_RENDER_SETTING_UNREAL_VOLUMETRIC_PARTICLES: ApplyVolumetricSmoke(V); break;   // Auto : 0, 0, 1, 1 ; paramètres de NS_RgParticles posés par FRacingNiagaraFeed::Init
 				default: break;
 				}
 			}

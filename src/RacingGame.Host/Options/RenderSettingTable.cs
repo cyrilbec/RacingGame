@@ -48,6 +48,7 @@ internal static class RenderSettingTable
         new(Light, "Qualité du brouillard volumétrique", Levels("Bas", "Moyen", "Haut", "Ultra")),
         new(Light, "Rayons de soleil", Levels("Coupés", "Actifs")),
         new(World, "Air chaud des échappements", Levels("Coupé", "Actif")),
+        new(World, "Fumée volumétrique", Levels("Sprites", "Volumes")),
     ];
 
     /// <summary>Effets sans équivalent hors de Godot.</summary>

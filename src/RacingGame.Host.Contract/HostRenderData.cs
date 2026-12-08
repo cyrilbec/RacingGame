@@ -25,8 +25,8 @@ public enum HostRenderSetting
     SprayRange = 19, EmitterCapacity = 20, ParticleCollision = 21, ParticleLighting = 22, ParticleSoftFade = 23,
     UnrealRayReconstruction = 24, UnrealReflectionLighting = 25, UnrealReflectionBounces = 26, UnrealTranslucentReflections = 27,
     ColorLut = 28, LensEffects = 29, UnrealBloomMethod = 30, DepthOfField = 31, VolumetricFogQuality = 32, LightShafts = 33,
-    ExhaustHaze = 34,
-    // 35 UnrealVolumetricParticles : réservé, sonde S2 négative. 36 à 41 : plan 86.
+    ExhaustHaze = 34, UnrealVolumetricParticles = 35,
+    // 36 à 41 : plan 86.
 }
 
 /// <summary>Valeurs communes des réglages graphiques fins.</summary>
