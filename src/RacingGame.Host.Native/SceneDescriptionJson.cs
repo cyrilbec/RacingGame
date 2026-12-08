@@ -92,7 +92,12 @@ internal sealed record PlantJson(string Species, int Variant, float[] Position, 
 internal sealed record TracksideJson(string Asset, float[] Position, float YawRad, float Scale, int Cell, float[] ScaleXyz, float[] Tint);
 
 /// <summary>Champs <c>meshWidth</c> (largeur du maillage, joints élargis) et <c>lift</c> (hauteur au-dessus du sol), ajoutés au plan 71 (prompt 07) : version 1 inchangée.</summary>
-internal sealed record RibbonJson(int Kind, float[][] Points, float Width, float Opacity, float[][]? Road, float MeshWidth, float Lift);
+internal sealed record RibbonJson(int Kind, float[][] Points, float Width, float Opacity, float[][]? Road, float MeshWidth, float Lift)
+{
+    /// <summary>Champs <c>rows</c> (lignes de <c>wallfoot.json</c>, nul sinon) et <c>tone</c>, ajoutés au plan 94 (prompt 02) : version 1 inchangée.</summary>
+    public float[][][]? Rows { get; init; }
+    public float Tone { get; init; }
+}
 
 /// <summary>
 /// Racine JSON d'un véhicule. <c>driverEye</c> et <c>steeringPivot</c> : mètres ISO. <c>targetDimensions</c> (largeur, hauteur, longueur) et
@@ -144,7 +149,11 @@ internal static class SceneDescriptionJson
         [.. s.Trackside.Select(t => new TracksideJson(t.Asset, V(t.PositionMeters), t.YawRad, t.Scale, t.Cell, V(t.ScaleXyz), V(t.Tint)))],
         [.. s.Ribbons.Select(r => new RibbonJson(r.Kind, [.. r.PointsMeters.Select(V)], r.WidthMeters, r.Opacity,
             r.Road is null ? null : [.. r.Road.Select(p => new[] { p.X, p.Y })],
-            r.Kind == 0 ? MathF.Max(r.WidthMeters, SceneConstants.MinJointMeshMeters) : r.WidthMeters, SceneConstants.RibbonLiftMeters))],
+            r.Kind == 0 ? MathF.Max(r.WidthMeters, SceneConstants.MinJointMeshMeters) : r.WidthMeters, SceneConstants.RibbonLiftMeters)
+        {
+            Rows = r.RowsMeters?.Select(row => row.Select(V).ToArray()).ToArray(),
+            Tone = r.Tone,
+        })],
         [.. s.ReplacedMaterials], [.. s.SoilMaterials], [.. s.GrassMaterials], [.. s.FoliageMaterials], Roles(s.Roles), Values(s.Values))
         {
             MultilayerMaterials = [.. s.MultilayerMaterials.Select(m => new MultilayerJson(m.Material, JsonDocument.Parse(m.EntryJson).RootElement.Clone()))],

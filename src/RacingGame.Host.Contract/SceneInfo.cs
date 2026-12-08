@@ -21,6 +21,12 @@ public readonly record struct RibbonInfo(int Kind, Vector3[] PointsMeters, float
 {
     /// <summary>Un couple (station, décalage latéral) en mètres par point, dans la route ; null si absent du contenu.</summary>
     public Vector2[]? Road { get; init; }
+
+    /// <summary>Lignes de la bande (<c>wallfoot.json</c>), mètres ISO, toutes de même longueur ; <c>PointsMeters</c> en est la première. Null sinon.</summary>
+    public Vector3[][]? RowsMeters { get; init; }
+
+    /// <summary>Teinte de la bande, de 0 (gris) à 1 (sable ocre) ; 0 hors <c>wallfoot.json</c>.</summary>
+    public float Tone { get; init; }
 }
 
 /// <summary>

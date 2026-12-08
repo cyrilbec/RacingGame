@@ -68,7 +68,17 @@ internal static class FrontiereSceneScenarios
             }
 
             Ribbon[] ribbons = RibbonLayout.Read(store, id);
-            Require(ribbons.Length == expected.RibbonCount, $"{id} : {ribbons.Length} rubans au lieu de {expected.RibbonCount}");
+            // Le compte ne porte que sur les types de ribbons.json (antérieurs à WallFoot) ; les bandes de wallfoot.json sont vérifiées à part.
+            int legacy = 0;
+            foreach (Ribbon ribbon in ribbons)
+            {
+                if (ribbon.Kind < RibbonKind.WallFoot) { legacy++; continue; }
+                Vector3[][] rows = ribbon.RowsMeters ?? [];
+                Require(rows.Length >= 2 && rows[0].Length >= 2, $"{id} : bande {ribbon.Kind} sans deux lignes de deux points");
+                Require(rows.All(row => row.Length == rows[0].Length), $"{id} : bande {ribbon.Kind} aux lignes de longueurs différentes");
+                Require(ribbon.PointsMeters.SequenceEqual(rows[0]), $"{id} : bande {ribbon.Kind} dont les points ne sont pas la première ligne");
+            }
+            Require(legacy == expected.RibbonCount, $"{id} : {legacy} rubans au lieu de {expected.RibbonCount}");
         }
     }
 
