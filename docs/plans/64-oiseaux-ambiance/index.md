@@ -48,6 +48,7 @@ Objectif : des oiseaux crédibles (posés, apeurés par les voitures, de retour)
 - Prompt 17 : Daytona, 14 groupes, 226 oiseaux (+2 survols) ; `nearM` 35 et arbres à moins de 45 m propres au circuit (Daytona n'a pas d'arbre de 6 m à moins de 23 m de l'axe).
 - Prompt 18 : Imola, recette `imola_2024.json` (sans perchoir d'arbre : espèces « ground » seulement), 15 groupes, 271 oiseaux (+2 survols de buses), sortie déterministe.
 - Prompt 15 : Long Beach en perchoirs seuls (grackle sur washingtonia ≥ 15 m, à 40 m au plus), 16 groupes, 216 oiseaux, déterministe. Sol hors chaussée absent du terrain (asphalte et bordure seuls). Écart : `contrat-donnees.md` ne liste aucune espèce perchée pour Long Beach : à aligner.
+- Prompt 19 : main fusionné (FrameView version 18 avec BirdCount et Sky) ; scénario « oiseaux : circuits » vert sur les cinq circuits ; vent vert ; `verify_wildlife.gd` et `prepare.ps1` non lancés (consigne). Long Beach = grackle seul (écart à `contrat-donnees.md`).
 - Prompt 01 : régression à corriger au prompt 10 : `host : gamehost` attend Version 15, la valeur est 17 (GameHostScenarios.cs).
 
 ## Prompts
@@ -70,6 +71,6 @@ Objectif : des oiseaux crédibles (posés, apeurés par les voitures, de retour)
 - [Prompt 16 — Perchoirs de Road Atlanta](prompt-16.md) — Fait — dépend de 13 — vague 2, parallélisable
 - [Prompt 17 — Perchoirs de Daytona](prompt-17.md) — Fait — dépend de 13 — vague 2, parallélisable
 - [Prompt 18 — Perchoirs de Imola](prompt-18.md) — Fait — dépend de 13 — vague 2, parallélisable
-- [Prompt 19 — Généralisation : intégration et vent](prompt-19.md) — À faire — dépend de 14, 15, 16, 17, 18
+- [Prompt 19 — Généralisation : intégration et vent](prompt-19.md) — Fait — dépend de 14, 15, 16, 17, 18
 - [Prompt 21 — Skill import-circuit : oiseaux des circuits importés](prompt-21.md) — À faire — dépend de 05, 09, 19
 - [Prompt 20 — Finalisation et essai en jeu](prompt-20.md) — À faire — dépend de 19, 21 — essai en jeu
