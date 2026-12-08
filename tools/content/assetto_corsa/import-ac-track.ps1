@@ -225,6 +225,14 @@ if ($trackside) {
     }
 }
 
+# Champ acoustique (acoustics.json/.bin) : après le GLB et le bord de piste (trackside.json, dressing.json), sans cuisson Godot.
+Invoke-Etape 'acoustique' {
+    $log = Join-Path $outDir 'acoustique.log'
+    $code = Invoke-Journal 'python' @('-I', 'tools/content/acoustics/bake_acoustics.py', "content/stages/$Id") $log
+    if ($code -ne 0) { throw "bake_acoustics.py en échec (journal : $log)" }
+    Get-Content -LiteralPath $log -Encoding UTF8 | ForEach-Object { Write-Host $_ }
+}
+
 Invoke-Etape 'cuisson' {
     $log = Join-Path $outDir 'cuisson.log'
     $code = Invoke-Journal 'powershell' @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', (Join-Path $repository 'tools/content/bake-road-uv.ps1'), '-Stage', $Id, '-SkipGodot') $log

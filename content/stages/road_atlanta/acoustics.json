@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "cellSizeMeters": 2.0,
+  "originX": -744.0,
+  "originY": -1506.0,
+  "width": 430,
+  "height": 858,
+  "compression": "zlib",
+  "layers": [
+    "open",
+    "meanDist",
+    "meanHeight",
+    "cover",
+    "coverHeight",
+    "material"
+  ],
+  "generator": "bake_acoustics.py 1",
+  "sourceGlb": "road_atlanta.glb"
+}
