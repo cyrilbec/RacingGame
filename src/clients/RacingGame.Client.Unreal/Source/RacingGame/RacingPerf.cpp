@@ -83,6 +83,18 @@ namespace RacingPerf
 		RacingRender::SetCVarOptional(TEXT("t.Streamline.Reflex.Enable"), R > 0 ? 1.f : 0.f);
 		RacingRender::SetCVarOptional(TEXT("t.Streamline.Reflex.Mode"), static_cast<float>(R));
 		GPerfReflex = R;
+
+		// Résolution dynamique : coupée hors ligne ; r.ScreenPercentage (préréglage ou « Échelle de rendu ») est le plafond.
+		// Mode 2 : active quel que soit UGameUserSettings.
+		const int32 T = IsOffline() ? 0 : DynamicTargetFps(PresetTargetFps);
+		if (T > 0)
+		{
+			const float Max = RacingRender::GetCVar(TEXT("r.ScreenPercentage"), 100.f);
+			RacingRender::SetCVar(TEXT("r.DynamicRes.FrameTimeBudget"), 1000.f / static_cast<float>(T));
+			RacingRender::SetCVar(TEXT("r.DynamicRes.MaxScreenPercentage"), Max);
+			RacingRender::SetCVar(TEXT("r.DynamicRes.MinScreenPercentage"), FMath::Min(50.f, Max));
+		}
+		RacingRender::SetCVar(TEXT("r.DynamicRes.OperationMode"), T > 0 ? 2.f : 0.f);
 	}
 
 	void Sample(float DeltaSeconds)

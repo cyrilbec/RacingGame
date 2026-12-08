@@ -21,6 +21,15 @@ bool FRacingRenderSettingsTest::RunTest(const FString& Parameters)
 	TestEqual(TEXT("r.ScreenPercentage surchargé"), GetCVar(TEXT("r.ScreenPercentage"), -1.f), 77.f);
 	TestEqual(TEXT("r.AntiAliasingMethod surchargé"), GetCVar(TEXT("r.AntiAliasingMethod"), -1.f), 2.f);
 	TestEqual(TEXT("sg.ShadowQuality surchargé"), GetCVar(TEXT("sg.ShadowQuality"), -1.f), 1.f);
+	// Résolution dynamique (plan 95) : cible du préréglage Haut, plafond = échelle de rendu.
+	TestEqual(TEXT("résolution dynamique active"), GetCVar(TEXT("r.DynamicRes.OperationMode"), -1.f), 2.f);
+	TestEqual(TEXT("budget d'image à 60 i/s"), GetCVar(TEXT("r.DynamicRes.FrameTimeBudget"), -1.f), 1000.f / 60.f, 0.01f);
+	TestEqual(TEXT("plafond de résolution dynamique"), GetCVar(TEXT("r.DynamicRes.MaxScreenPercentage"), -1.f), 77.f);
+	TestEqual(TEXT("plancher de résolution dynamique"), GetCVar(TEXT("r.DynamicRes.MinScreenPercentage"), -1.f), 50.f);
+	SetSetting(RG_HOST_RENDER_SETTING_UNREAL_DYNAMIC_RESOLUTION, 0);
+	ApplyQuality(2, nullptr);
+	TestEqual(TEXT("résolution dynamique coupée"), GetCVar(TEXT("r.DynamicRes.OperationMode"), -1.f), 0.f);
+	SetSetting(RG_HOST_RENDER_SETTING_UNREAL_DYNAMIC_RESOLUTION, RG_RENDER_AUTO);
 
 	for (int32 Id = 0; Id <= RG_HOST_RENDER_SETTING_PARTICLE_SOFT_FADE; ++Id) SetSetting(Id, RG_RENDER_AUTO);
 	ApplyQuality(2, nullptr);
