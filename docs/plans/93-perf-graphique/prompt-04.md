@@ -1,11 +1,11 @@
 # Prompt 04 — Finalisation
 
-Modèle : Haiku, thinking low (mécanique : documentation, validation, archivage).
+Modèle : Haiku, thinking low (documentation, validations, archivage ; correction délicate confiée à un sous-agent sonnet).
 
-- Objectif et périmètre : documenter l'option (`src/RacingGame.Launcher/README.md`, section Rendu), lancer la suite headless complète et `./tools/verify-quick.ps1 -HeadlessOnly`, corriger ce qui relève de ce plan, puis archiver le dossier du plan.
-- Commande headless : `dotnet run --project src/RacingGame.Physics.Headless -c Release -- --vehicles content/vehicles`.
-- Ne pas ajouter de fonctionnalité. Une régression se corrige dans le prompt qui l'a causée ; si elle vient d'ailleurs, la signaler sans la corriger.
-- Godot : validation complète seulement si la console Godot est disponible ; sinon le dire dans le compte rendu.
-- Archivage : `git mv docs/plans/93-perf-graphique docs/plans/archives/93-perf-graphique`, liens corrigés, commit `docs(plan 93): archivage`.
-- Critère de sortie : suite headless passée, `check_plans.py` sans erreur, dossier archivé.
-- Essai en jeu à demander à l'utilisateur : ouvrir le lanceur, page Rendu, activer « Performances graphiques », lancer une session Godot puis Unreal, vérifier l'overlay et son désactivage.
+- Objectif : documenter, valider tout, archiver. Aucune nouvelle fonctionnalité.
+- Documentation : `src/RacingGame.Launcher/README.md`, nouvelle section `## Performances graphiques` avant `## Retour de force` : où se trouve le réglage (page Graphismes, groupe Image), « Préréglage » = masquées, effet au démarrage suivant, lignes affichées (reprendre la colonne « Ligne » de `docs/plans/93-perf-graphique/contrat-overlay.md`), `n/d` quand le moteur n'expose pas la mesure.
+- Validations, depuis la racine du worktree : suite headless complète ; `./tools/verify-quick.ps1 -Client all` (Godot lancé ici seulement ; Unreal absent = `AVERT` signalé). `-ImportAssets` si des ressources restent à importer.
+- Échec : vérifier s'il est préexistant (`git stash`) ; s'il vient de ce plan, le corriger (code délicat : sous-agent `sonnet`).
+- Avant de demander l'essai Unreal : `./tools/unreal/prepare.ps1` doit finir sans rien d'absent ni de périmé.
+- Archivage : `git mv docs/plans/93-perf-graphique docs/plans/archives/93-perf-graphique`, liens corrigés, commit.
+- Essai en jeu à demander : lanceur, Graphismes, « Performances graphiques » = Affichées ; session Godot puis Unreal (les deux en même temps aussi) : overlay en haut à droite, valeurs plausibles et rafraîchies, aussi en pause ; retour à Masquées : plus d'overlay au démarrage suivant. Mesures en plein écran 3440×1440, à annoncer comme telles.
