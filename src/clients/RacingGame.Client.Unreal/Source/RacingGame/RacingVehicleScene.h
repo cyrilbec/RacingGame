@@ -70,3 +70,43 @@ namespace RacingVehicleScene
 	/** Analyse le JSON de la description. Faux si le JSON est illisible ou sans dimensions. */
 	bool Parse(const FString& Json, FScene& Out);
 }
+
+/**
+ * Éclairage de nuit d'une spéciale (bloc nightLights du JSON de rg_content_describe_stage, plan 89, contrat-eclairage-circuits.md) : l'hôte le publie,
+ * le client n'ouvre aucun fichier de circuit. Positions converties en cm du moteur (ISO x, y, z m -> 100 * (x, -y, z)), directions unitaires.
+ * Même lecteur de texte publié par l'hôte que RacingVehicleScene (seul fichier admis par la frontière avec lui).
+ */
+namespace RacingStageScene
+{
+	struct FNightLight
+	{
+		bool bPoint = false;                      // kind « Point » ; sinon projecteur
+		FVector PositionCm = FVector::ZeroVector;
+		FVector Direction = FVector(0.0, 0.0, -1.0);
+		float Candela = 0.f, OuterConeDeg = 60.f, ColorK = 4000.f, RangeCm = 6000.f;
+		bool bCastsShadows = false;
+	};
+
+	struct FNightFixture
+	{
+		FVector PositionCm = FVector::ZeroVector;
+		float SizeXCm = 60.f, SizeYCm = 30.f, Nits = 0.f, ColorK = 4000.f;
+	};
+
+	/** Matériaux émissifs : noms d'asset déjà résolus par l'hôte (aucune expression à évaluer), part allumée comprise. */
+	struct FNightEmissive
+	{
+		TArray<FString> Assets;
+		float Nits = 0.f, ColorK = 3500.f, LitFraction = 1.f;
+	};
+
+	struct FNightLights
+	{
+		TArray<FNightLight> Lights;
+		TArray<FNightFixture> Fixtures;
+		TArray<FNightEmissive> Emissive;
+	};
+
+	/** Analyse le JSON de la description d'une spéciale. Faux si le JSON est illisible ; sans bloc nightLights, rend vrai avec des listes vides. */
+	bool ParseNightLights(const FString& Json, FNightLights& Out);
+}

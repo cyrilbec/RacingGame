@@ -191,7 +191,6 @@ def build_map(stage, objects, trees, herbe, look, side=None, hidden=frozenset(),
             look.finish_actor(actor.static_mesh_component, mesh)
             placed += 1
     look.lights(actors)
-    look.night_lights(os.path.join(unreal.Paths.project_content_dir(), "Imported", "Stages", look.stage))
     look.emitters(actors)
     report = None
     if trees:

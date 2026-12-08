@@ -114,7 +114,7 @@ internal static class SessionInfoBuilder
                 NightLights = new NightLightsInfo(
                     [.. d.NightLights.Lights.Select(n => new NightLightInfo(n.Group, n.Kind, n.PositionMeters, n.Direction, n.Candela, n.OuterConeDeg, n.ColorK, n.RangeMeters, n.CastsShadows))],
                     [.. d.NightLights.Fixtures.Select(n => new NightFixtureInfo(n.Group, n.PositionMeters, n.SizeXMeters, n.SizeYMeters, n.LuminanceNits, n.ColorK))],
-                    [.. d.NightLights.EmissiveMaterials.Select(n => new NightEmissiveInfo(n.Match, n.LuminanceNits, n.ColorK, n.LitFraction))]),
+                    [.. d.NightLights.EmissiveMaterials.Select(n => new NightEmissiveInfo(n.Match, n.LuminanceNits, n.ColorK, n.LitFraction, n.Assets))]),
                 WallGround = d.WallGround is { } w ? new WallGroundInfo(w.OriginX, w.OriginZ, WallGroundGrid.CellMeters, w.Width, w.Height, WallGroundGrid.UnknownMeters, w.AltitudesMeters) : null,
             };
         }

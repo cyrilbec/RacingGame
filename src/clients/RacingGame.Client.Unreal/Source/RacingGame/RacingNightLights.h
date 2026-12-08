@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "RacingVehicleScene.h"
 
 class AActor;
 class UInstancedStaticMeshComponent;
@@ -10,8 +11,8 @@ class UWorld;
 
 /**
  * Éclairage de nuit d'une spéciale (plan 89, contrat-eclairage-circuits.md), portage de NightLights.cs (Godot) : sources réelles en candela,
- * appareils visibles (émissif seul) et matériaux émissifs de la scène (fenêtres, enseignes, projecteurs). Manifeste
- * Content/Imported/Stages/<id>/night_lights.json, écrit à l'import par rg_look_import.py (positions en cm du moteur) ; rien n'est posé dans la
+ * appareils visibles (émissif seul) et matériaux émissifs de la scène (fenêtres, enseignes, projecteurs). Données publiées par l'hôte
+ * (bloc nightLights de rg_content_describe_stage, matériaux déjà résolus en noms d'asset) : le client ne lit aucun fichier de circuit ; rien n'est posé dans la
  * carte. Tout est éteint tant que le ciel est en mode 0, que view.sky.track_lights_on vaut 0 ou que le réglage « Éclairage des circuits » est
  * coupé ; émissifs × view.sky.emissive_scale. La part allumée (litFraction) d'un matériau émissif s'applique en moyenne à toute la surface :
  * le matériau est partagé entre ses instances, aucun tirage par instance.
@@ -25,8 +26,8 @@ public:
 	static constexpr float CutoffCm = 30000.f;
 	static constexpr float CutoffFadeCm = 5000.f;
 
-	/** Charge le manifeste de la spéciale et crée sources, appareils et surfaces émissives ; Owner porte les composants. Sans manifeste : rien. */
-	void Create(AActor* Owner, UWorld* World, const FString& StageId);
+	/** Crée sources, appareils et surfaces émissives d'après la description de l'hôte ; Owner porte les composants. */
+	void Create(AActor* Owner, UWorld* World, const FString& StageId, const RacingStageScene::FNightLights& Night);
 
 	/** Une image : bActive = mode du ciel non nul ; bTrackLightsOn = view.sky.track_lights_on ; le réglage 44 est lu ici. */
 	void Present(bool bActive, bool bTrackLightsOn, float EmissiveScale);
@@ -53,8 +54,8 @@ private:
 		FLinearColor Color = FLinearColor::White;
 	};
 
-	void BuildFixtures(AActor* Owner, const TArray<TSharedPtr<class FJsonValue>>& Items);
-	void BuildEmissive(UWorld* World, const TArray<TSharedPtr<class FJsonValue>>& Items);
+	void BuildFixtures(AActor* Owner, const TArray<RacingStageScene::FNightFixture>& Items);
+	void BuildEmissive(UWorld* World, const TArray<RacingStageScene::FNightEmissive>& Items);
 	void Write(float Scale);
 
 	TArray<TObjectPtr<ULightComponent>> Lights;

@@ -1,39 +1,21 @@
 ﻿#include "RacingGameStrict.h"
 #include "RacingNightLights.h"
 #include "RacingHostSettings.h"
+#include "RacingVehicleScene.h"
 #include "RacingRenderSettings.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Components/LocalLightComponent.h"
 #include "Components/MeshComponent.h"
 #include "Components/PointLightComponent.h"
 #include "Components/SpotLightComponent.h"
-#include "Dom/JsonObject.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "GameFramework/Actor.h"
 #include "Materials/MaterialInstanceDynamic.h"
-#include "Misc/FileHelper.h"
-#include "Misc/Paths.h"
-#include "Serialization/JsonReader.h"
-#include "Serialization/JsonSerializer.h"
 
 namespace
 {
-	bool ReadVector(const TSharedPtr<FJsonObject>& Object, const TCHAR* Field, FVector& Out)
-	{
-		const TArray<TSharedPtr<FJsonValue>>* Values = nullptr;
-		if (!Object->TryGetArrayField(Field, Values) || Values->Num() != 3) return false;
-		Out = FVector((*Values)[0]->AsNumber(), (*Values)[1]->AsNumber(), (*Values)[2]->AsNumber());
-		return true;
-	}
-
-	float Number(const TSharedPtr<FJsonObject>& Object, const TCHAR* Field, float Default = 0.f)
-	{
-		double Value = 0.0;
-		return Object->TryGetNumberField(Field, Value) ? static_cast<float>(Value) : Default;
-	}
-
 	FLinearColor Kelvin(float K) { return FLinearColor::MakeFromColorTemperature(FMath::Clamp(K, 1000.f, 15000.f)); }
 
 	/** Premier nom présent parmi les candidats (la casse et les espaces varient d'un maître glTF à l'autre). */
@@ -45,71 +27,53 @@ namespace
 	}
 }
 
-void FRacingNightLights::Create(AActor* Owner, UWorld* World, const FString& StageId)
+void FRacingNightLights::Create(AActor* Owner, UWorld* World, const FString& StageId, const RacingStageScene::FNightLights& Night)
 {
 	Lights.Reset();
 	Fixtures.Reset();
 	Emissive.Reset();
 	FixtureCount = 0;
 	if (!Owner || !World || StageId.IsEmpty()) return;
-	const FString Path = FPaths::Combine(FPaths::ProjectContentDir(), TEXT("Imported/Stages"), StageId, TEXT("night_lights.json"));
-	FString Text;
-	TSharedPtr<FJsonObject> Root;
-	if (!FFileHelper::LoadFileToString(Text, *Path) || !FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Text), Root) || !Root.IsValid())
+	for (const RacingStageScene::FNightLight& Item : Night.Lights)
 	{
-		UE_LOG(LogRacingHost, Warning, TEXT("RG_NIGHT circuit %s : night_lights.json absent ou illisible (%s), lancer tools/unreal/prepare.ps1"), *StageId, *Path);
-		return;
-	}
-	const TArray<TSharedPtr<FJsonValue>>* Items = nullptr;
-	if (Root->TryGetArrayField(TEXT("lights"), Items))
-		for (const TSharedPtr<FJsonValue>& Value : *Items)
+		if (Lights.Num() >= MaxLights) break;
+		const float Outer = FMath::Clamp(Item.OuterConeDeg, 1.f, 80.f);
+		const float Range = FMath::Max(Item.RangeCm, 100.f);
+		ULocalLightComponent* Light = nullptr;
+		if (Item.bPoint)
 		{
-			if (Lights.Num() >= MaxLights) break;
-			const TSharedPtr<FJsonObject>* Item = nullptr;
-			FVector Position, Direction = FVector(0.0, 0.0, -1.0);
-			if (!Value->TryGetObject(Item) || !ReadVector(*Item, TEXT("position"), Position)) continue;
-			ReadVector(*Item, TEXT("direction"), Direction);
-			FString Kind;
-			(*Item)->TryGetStringField(TEXT("kind"), Kind);
-			const float Candela = Number(*Item, TEXT("candela")), Outer = FMath::Clamp(Number(*Item, TEXT("outerConeDeg"), 60.f), 1.f, 80.f);
-			const float Range = FMath::Max(Number(*Item, TEXT("rangeCm"), 6000.f), 100.f);
-			bool bShadows = false;
-			(*Item)->TryGetBoolField(TEXT("castsShadows"), bShadows);
-			ULocalLightComponent* Light = nullptr;
-			if (Kind.Equals(TEXT("Point"), ESearchCase::IgnoreCase))
-			{
-				UPointLightComponent* Point = NewObject<UPointLightComponent>(Owner, *FString::Printf(TEXT("NightLight_%d"), Lights.Num()));
-				Point->SetAttenuationRadius(Range);
-				Light = Point;
-			}
-			else
-			{
-				USpotLightComponent* Spot = NewObject<USpotLightComponent>(Owner, *FString::Printf(TEXT("NightLight_%d"), Lights.Num()));
-				Spot->SetAttenuationRadius(Range);
-				Spot->SetOuterConeAngle(Outer);
-				Spot->SetInnerConeAngle(Outer * 0.6f);
-				Light = Spot;
-			}
-			Light->SetMobility(EComponentMobility::Movable);
-			Light->SetIntensityUnits(ELightUnits::Candelas);
-			Light->SetIntensity(Candela);
-			Light->SetLightColor(Kelvin(Number(*Item, TEXT("colorK"), 4000.f)), false);
-			Light->SetCastShadows(bShadows);
-			Light->SetVolumetricScatteringIntensity(0.f);
-			Light->MaxDrawDistance = CutoffCm;
-			Light->MaxDistanceFadeRange = CutoffFadeCm;
-			Light->SetVisibility(false);
-			Light->SetupAttachment(Owner->GetRootComponent());
-			Light->RegisterComponent();
-			Light->SetWorldLocationAndRotation(Position, FRotationMatrix::MakeFromX(Direction.GetSafeNormal()).Rotator());
-			Lights.Add(Light);
+			UPointLightComponent* Point = NewObject<UPointLightComponent>(Owner, *FString::Printf(TEXT("NightLight_%d"), Lights.Num()));
+			Point->SetAttenuationRadius(Range);
+			Light = Point;
 		}
-	if (Root->TryGetArrayField(TEXT("fixtures"), Items)) BuildFixtures(Owner, *Items);
-	if (Root->TryGetArrayField(TEXT("emissive"), Items)) BuildEmissive(World, *Items);
+		else
+		{
+			USpotLightComponent* Spot = NewObject<USpotLightComponent>(Owner, *FString::Printf(TEXT("NightLight_%d"), Lights.Num()));
+			Spot->SetAttenuationRadius(Range);
+			Spot->SetOuterConeAngle(Outer);
+			Spot->SetInnerConeAngle(Outer * 0.6f);
+			Light = Spot;
+		}
+		Light->SetMobility(EComponentMobility::Movable);
+		Light->SetIntensityUnits(ELightUnits::Candelas);
+		Light->SetIntensity(Item.Candela);
+		Light->SetLightColor(Kelvin(Item.ColorK), false);
+		Light->SetCastShadows(Item.bCastsShadows);
+		Light->SetVolumetricScatteringIntensity(0.f);
+		Light->MaxDrawDistance = CutoffCm;
+		Light->MaxDistanceFadeRange = CutoffFadeCm;
+		Light->SetVisibility(false);
+		Light->SetupAttachment(Owner->GetRootComponent());
+		Light->RegisterComponent();
+		Light->SetWorldLocationAndRotation(Item.PositionCm, FRotationMatrix::MakeFromX(Item.Direction.GetSafeNormal()).Rotator());
+		Lights.Add(Light);
+	}
+	BuildFixtures(Owner, Night.Fixtures);
+	BuildEmissive(World, Night.Emissive);
 	UE_LOG(LogRacingHost, Log, TEXT("RG_NIGHT circuit %s : sources=%d appareils=%d surfaces emissives=%d"), *StageId, Lights.Num(), FixtureCount, Emissive.Num());
 }
 
-void FRacingNightLights::BuildFixtures(AActor* Owner, const TArray<TSharedPtr<FJsonValue>>& Items)
+void FRacingNightLights::BuildFixtures(AActor* Owner, const TArray<RacingStageScene::FNightFixture>& Items)
 {
 	UStaticMesh* Plane = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Plane.Plane"));
 	UMaterialInterface* Base = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Generated/Materials/Car/M_RgCarTrim.M_RgCarTrim"));
@@ -121,12 +85,9 @@ void FRacingNightLights::BuildFixtures(AActor* Owner, const TArray<TSharedPtr<FJ
 	// Un composant instancié par couple (luminance, couleur) : un matériau chacun. Les appareils regardent le sol (le plan d'Unreal regarde vers le haut).
 	TMap<FString, int32> Groups;
 	TArray<UInstancedStaticMeshComponent*> Meshes;
-	for (const TSharedPtr<FJsonValue>& Value : Items)
+	for (const RacingStageScene::FNightFixture& Item : Items)
 	{
-		const TSharedPtr<FJsonObject>* Item = nullptr;
-		FVector Position;
-		if (!Value->TryGetObject(Item) || !ReadVector(*Item, TEXT("position"), Position)) continue;
-		const float Nits = Number(*Item, TEXT("luminanceNits")), K = Number(*Item, TEXT("colorK"), 4000.f);
+		const float Nits = Item.Nits, K = Item.ColorK;
 		const FString Key = FString::Printf(TEXT("%.0f_%.0f"), Nits, K);
 		int32* Index = Groups.Find(Key);
 		if (!Index)
@@ -154,26 +115,18 @@ void FRacingNightLights::BuildFixtures(AActor* Owner, const TArray<TSharedPtr<FJ
 			Meshes.Add(Mesh);
 			Index = &Groups.Add(Key, Fixtures.Add(Group));
 		}
-		const TArray<TSharedPtr<FJsonValue>>* Size = nullptr;
-		const double SizeX = (*Item)->TryGetArrayField(TEXT("sizeCm"), Size) && Size->Num() == 2 ? (*Size)[0]->AsNumber() : 60.0;
-		const double SizeY = Size && Size->Num() == 2 ? (*Size)[1]->AsNumber() : 30.0;
-		const FTransform Transform(FRotator(180.0, 0.0, 0.0), Position, FVector(SizeX / 100.0, SizeY / 100.0, 1.0));
+		const FTransform Transform(FRotator(180.0, 0.0, 0.0), Item.PositionCm, FVector(Item.SizeXCm / 100.0, Item.SizeYCm / 100.0, 1.0));
 		Meshes[*Index]->AddInstance(Transform, true);
 		++FixtureCount;
 	}
 }
 
-void FRacingNightLights::BuildEmissive(UWorld* World, const TArray<TSharedPtr<FJsonValue>>& Items)
+void FRacingNightLights::BuildEmissive(UWorld* World, const TArray<RacingStageScene::FNightEmissive>& Items)
 {
-	// Noms de matériaux de la scène visés, avec leurs paramètres d'émission ; un matériau, une instance dynamique pour tous ses emplois.
-	TMap<FString, TSharedPtr<FJsonObject>> Targets;
-	for (const TSharedPtr<FJsonValue>& Value : Items)
-	{
-		const TSharedPtr<FJsonObject>* Item = nullptr;
-		const TArray<TSharedPtr<FJsonValue>>* Names = nullptr;
-		if (!Value->TryGetObject(Item) || !(*Item)->TryGetArrayField(TEXT("materials"), Names)) continue;
-		for (const TSharedPtr<FJsonValue>& Name : *Names) Targets.Add(Name->AsString(), *Item);
-	}
+	// Noms d'asset des matériaux de la scène visés (résolus par l'hôte), avec leurs paramètres d'émission ; un matériau, une instance dynamique pour tous ses emplois.
+	TMap<FString, const RacingStageScene::FNightEmissive*> Targets;
+	for (const RacingStageScene::FNightEmissive& Item : Items)
+		for (const FString& Name : Item.Assets) Targets.Add(Name, &Item);
 	if (Targets.IsEmpty() || !World) return;
 	TMap<FString, int32> Made;
 	TSet<FString> Unsupported;
@@ -186,7 +139,7 @@ void FRacingNightLights::BuildEmissive(UWorld* World, const TArray<TSharedPtr<FJ
 			{
 				UMaterialInterface* Source = Mesh->GetMaterial(Slot);
 				if (!Source) continue;
-				const TSharedPtr<FJsonObject>* Entry = Targets.Find(Source->GetName());
+				const RacingStageScene::FNightEmissive* const* Entry = Targets.Find(Source->GetName());
 				if (!Entry) continue;
 				int32* Index = Made.Find(Source->GetName());
 				if (!Index)
@@ -214,8 +167,8 @@ void FRacingNightLights::BuildEmissive(UWorld* World, const TArray<TSharedPtr<FJ
 					Surface.Material = UMaterialInstanceDynamic::Create(Source, World);
 					Surface.RestFactor = Surface.Material->K2_GetVectorParameterValue(Surface.Factor);
 					Surface.RestStrength = Surface.Strength.IsNone() ? 1.f : Surface.Material->K2_GetScalarParameterValue(Surface.Strength);
-					Surface.Nits = Number(*Entry, TEXT("luminanceNits")) * FMath::Clamp(Number(*Entry, TEXT("litFraction"), 1.f), 0.f, 1.f);
-					Surface.Color = Kelvin(Number(*Entry, TEXT("colorK"), 3500.f));
+					Surface.Nits = (*Entry)->Nits * FMath::Clamp((*Entry)->LitFraction, 0.f, 1.f);
+					Surface.Color = Kelvin((*Entry)->ColorK);
 					Index = &Made.Add(Source->GetName(), Emissive.Add(Surface));
 				}
 				Mesh->SetMaterial(Slot, Emissive[*Index].Material);

@@ -12,6 +12,7 @@
 
 - Repère ISO de la spéciale, mètres. `group` ∈ `pit`, `paddock`, `street`, `oval`, `building`, `sign`. `fixtures` : appareils visibles (émissif seul, sans lumière) ; `lights` : sources réelles, regroupées (une source par grappe d'appareils proches).
 - `litFraction` : part des fenêtres allumées (tirage par instance, graine fixe).
+- Description publiée (`rg_content_describe_stage`, bloc `nightLights`) : chaque entrée `emissiveMaterials` porte en plus `assets`, les noms d'asset (tout caractère hors `[A-Za-z0-9_-]` devient `_`) des matériaux du GLB que `match` retient, résolus par l'hôte ; un client ne lit aucun fichier de circuit ni n'évalue `match`.
 - Méthode : OSM (`highway=street_lamp`, `man_made=mast`, `light_source`), photos aériennes et photos de course de nuit (sources citées) ; à défaut, lampadaires le long des voies OSM tous les 30 m. Positions converties par `site.json` (`northBearingOfXDeg`).
 - Réalité visée : Daytona, l'anneau éclairé et l'intérieur sombre hors stands ; Sebring, Road Atlanta et Imola, les stands et le paddock seulement ; Long Beach, l'éclairage urbain et les fenêtres d'hôtels.
 - Plafonds : valeurs de départ, non mesurées (sonde A du plan 87 jamais faite), confirmées ou abaissées au prompt 12 : sources réelles ≤ 128 (Unreal) et ≤ 48 visibles (Godot, coupées à 150 m) ; `castsShadows` vrai pour 4 sources au plus par circuit. Ils sont des constantes de `check_night_lights.py` et des clients, modifiables en un endroit par moteur.

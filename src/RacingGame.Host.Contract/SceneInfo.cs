@@ -97,8 +97,8 @@ public readonly record struct NightLightInfo(string Group, string Kind, Vector3 
 /// <summary>Appareil visible (émissif seul) : position ISO, dimensions (m), luminance (nits), couleur (K).</summary>
 public readonly record struct NightFixtureInfo(string Group, Vector3 PositionMeters, float SizeXMeters, float SizeYMeters, float LuminanceNits, float ColorK);
 
-/// <summary>Matériau émissif : expression de nom, luminance (nits), couleur (K), part de fenêtres allumées.</summary>
-public readonly record struct NightEmissiveInfo(string Match, float LuminanceNits, float ColorK, float LitFraction);
+/// <summary>Matériau émissif : expression de nom (noms du GLB), luminance (nits), couleur (K), part de fenêtres allumées, et noms d'asset des matériaux qu'elle retient.</summary>
+public readonly record struct NightEmissiveInfo(string Match, float LuminanceNits, float ColorK, float LitFraction, IReadOnlyList<string> Assets);
 
 public sealed record NightLightsInfo(IReadOnlyList<NightLightInfo> Lights, IReadOnlyList<NightFixtureInfo> Fixtures, IReadOnlyList<NightEmissiveInfo> EmissiveMaterials)
 {

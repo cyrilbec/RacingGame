@@ -252,11 +252,15 @@ void ARacingEnvironment::BeginPlay()
 	DryFogSkyAffect = Fog->SkyAtmosphereAmbientContributionColorScale.R;
 	DryDirectionalInscattering = Fog->DirectionalInscatteringLuminance;
 	RacingRender::ApplyQuality(RacingRender::CurrentQuality(), this);
-	// Éclairage de nuit de la spéciale (plan 89) : manifeste écrit à l'import ; éteint de jour et en mode 0 du ciel.
+	// Éclairage de nuit de la spéciale (plan 89) : description publiée par l'hôte ; éteint de jour et en mode 0 du ciel.
 	if (UGameInstance* GI = World->GetGameInstance())
 		if (const URacingHostSubsystem* Host = GI->GetSubsystem<URacingHostSubsystem>())
 			if (const rg_session_info* Session = Host->GetSessionInfo())
-				NightLights.Create(this, World, UTF8_TO_TCHAR(Session->stage.id ? Session->stage.id : ""));
+			{
+				const FString StageId = UTF8_TO_TCHAR(Session->stage.id ? Session->stage.id : "");
+				RacingStageScene::FNightLights Night;
+				if (!StageId.IsEmpty() && Host->DescribeNightLights(StageId, Night)) NightLights.Create(this, World, StageId, Night);
+			}
 	UE_LOG(LogRacingRender, Log, TEXT("RG_ENV pret %s"), *Describe());
 }
 

@@ -98,7 +98,7 @@ public sealed class StageSceneDescription
             Vocabulary = vocabulary,
             Values = StageValues.Read(store, stageId),
             WallGround = WallGroundGrid.Read(store, stageId),
-            NightLights = NightLights.Read(store, stageId),
+            NightLights = NightLights.Read(store, stageId, model is null ? [] : [.. model.MaterialNames().Distinct()]),
         };
     }
 }

@@ -671,37 +671,6 @@ class StageLook:
                 actor.set_actor_label(f"RgLight{index}")
                 self.count(*key)
 
-    def night_lights(self, folder):
-        """Manifeste de nuit lu par URacingNightLights (RacingNightLights.cpp) : night_lights.json de la description (contrat-eclairage-circuits.md),
-        positions en cm du moteur (même conversion que lights()), matériaux émissifs résolus en noms d'instances importées. Rien n'est posé dans la carte :
-        sources et appareils sont créés à l'exécution, éteints de jour."""
-        night = self.description.get("nightLights") or {"lights": [], "fixtures": [], "emissiveMaterials": []}
-
-        def unreal_point(iso):
-            x, y, z = self.to_unreal(rg_scene.godot_position(iso))
-            return [round(x, 2), round(y, 2), round(z, 2)]
-
-        def unreal_direction(iso):
-            # Direction : différence de deux points convertis (la conversion est affine, sans échelle sur l'axe).
-            a = self.to_unreal(rg_scene.godot_position([0.0, 0.0, 0.0]))
-            b = self.to_unreal(rg_scene.godot_position(iso))
-            return [round((b[i] - a[i]) / 100.0, 5) for i in range(3)]
-
-        lights = [{"kind": n["kind"], "group": n["group"], "position": unreal_point(n["position"]), "direction": unreal_direction(n["direction"]),
-                   "candela": n["candela"], "outerConeDeg": n["outerConeDeg"], "colorK": n["colorK"], "rangeCm": 100.0 * n["rangeMeters"],
-                   "castsShadows": bool(n["castsShadows"])} for n in night["lights"]]
-        fixtures = [{"group": n["group"], "position": unreal_point(n["position"]), "sizeCm": [100.0 * n["sizeXMeters"], 100.0 * n["sizeYMeters"]],
-                     "luminanceNits": n["luminanceNits"], "colorK": n["colorK"]} for n in night["fixtures"]]
-        emissive = []
-        for entry in night["emissiveMaterials"]:
-            pattern = re.compile(entry["match"])
-            names = sorted({ground.nom_asset(name) for name in self.gltf if name and pattern.match(name)})
-            emissive.append({"materials": names, "luminanceNits": entry["luminanceNits"], "colorK": entry["colorK"], "litFraction": entry["litFraction"]})
-        os.makedirs(folder, exist_ok=True)
-        with open(os.path.join(folder, "night_lights.json"), "w", encoding="utf-8") as f:
-            json.dump({"format": 1, "lights": lights, "fixtures": fixtures, "emissive": emissive}, f, indent=1)
-        log(f"night_lights.json : sources={len(lights)} appareils={len(fixtures)} entrees emissives={len(emissive)} materiaux={sum(len(e['materials']) for e in emissive)}")
-
     def report(self):
         for (enum, value), number in sorted(self.counts.items()):
             log(f"applied {enum}.{value} {number}")

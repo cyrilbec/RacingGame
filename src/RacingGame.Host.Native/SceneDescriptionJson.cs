@@ -31,7 +31,7 @@ internal sealed record NightLightJson(string Group, string Kind, float[] Positio
 
 internal sealed record NightFixtureJson(string Group, float[] Position, float SizeXMeters, float SizeYMeters, float LuminanceNits, float ColorK);
 
-internal sealed record NightEmissiveJson(string Match, float LuminanceNits, float ColorK, float LitFraction);
+internal sealed record NightEmissiveJson(string Match, float LuminanceNits, float ColorK, float LitFraction, string[] Assets);
 
 internal sealed record LampAnchorJson(string Name, float[] Position);
 
@@ -172,7 +172,7 @@ internal static class SceneDescriptionJson
             NightLights = new NightLightsJson(
                 [.. s.NightLights.Lights.Select(n => new NightLightJson(n.Group, n.Kind, V(n.PositionMeters), V(n.Direction), n.Candela, n.OuterConeDeg, n.ColorK, n.RangeMeters, n.CastsShadows))],
                 [.. s.NightLights.Fixtures.Select(n => new NightFixtureJson(n.Group, V(n.PositionMeters), n.SizeXMeters, n.SizeYMeters, n.LuminanceNits, n.ColorK))],
-                [.. s.NightLights.EmissiveMaterials.Select(n => new NightEmissiveJson(n.Match, n.LuminanceNits, n.ColorK, n.LitFraction))]),
+                [.. s.NightLights.EmissiveMaterials.Select(n => new NightEmissiveJson(n.Match, n.LuminanceNits, n.ColorK, n.LitFraction, [.. n.Assets]))]),
             WallGround = s.WallGround is { } g ? new WallGroundJson("sol-tampons", g.OriginX, g.OriginZ, g.CellMeters, g.Width, g.Height, g.UnknownMeters, Altitudes(g.AltitudesMeters)) : null,
         },
         SceneJsonContext.Default.StageSceneJson);
