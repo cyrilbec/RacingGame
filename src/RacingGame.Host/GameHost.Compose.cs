@@ -77,7 +77,7 @@ public sealed partial class GameHost
             Report(HostLogLevel.Warning, $"FMOD Core audio is unavailable; continuing silently: {exception.GetBaseException().Message}");
             backend = new NullAudioBackend();
         }
-        _audio = new AudioRuntime(backend, _audioProfile);
+        _audio = new AudioRuntime(backend, _audioProfile) { Settings = Settings.Audio };
         _interpolator = new(rate);
 
         // 5. Traces de gomme et boucle temps réel.

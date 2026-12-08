@@ -496,6 +496,7 @@ Run("natif : constantes (rg_host.h = énumérations de Host)", NativeHostScenari
 Run("natif : positions physiques (rg_keys.h = HostKeys, codes de balayage de rg_win_keys.h)", NativeHostScenarios.VerifyPhysicalPositions);
 Run("natif : rejeu à pas fixe (Porsche 992 Cup, Imola, 20 s ; deux rejeux à 1/60 s par l'API C avec offline_step, 0 puis 50 ms de temps virtuel entre deux images)", NativeHostScenarios.VerifyFixedStepReplay);
 Run("conditionnement audio, surfaces, file d’événements et resets", AudioScenarios.Verify);
+Run("réglages audio : défauts, bornes, fichier absent ou invalide, aller-retour", AudioSettingsScenarios.Verify);
 Run("audio FMOD Studio : bornes des paramètres, rupteur, rapport unique, glissement, bascule de caméra, manifeste Porsche", () => StudioAudioScenarios.Verify(porscheConfigPath));
 Run("audio FMOD Studio : manifeste de la Mercedes-AMG GT3 (banque, vibration d’habitacle, rôles, mappage sur son profil)", () =>
     StudioAudioScenarios.Verify(VehicleManifest(SecondVehicle), "audio/rss_gtm_mercer_v8.bank", shared: false));

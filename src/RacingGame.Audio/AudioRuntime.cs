@@ -11,6 +11,8 @@ public sealed class AudioRuntime(IAudioBackend backend, AudioProfile? profile = 
     private readonly AudioProfile _profile = profile ?? new AudioProfile();
     private readonly AudioConditioner _conditioner = new(profile);
     private long _attempt;
+    /// <summary>Réglages utilisateur, lus à chaque mise à jour.</summary>
+    public AudioSettings Settings { get; set; } = AudioSettings.Default;
     private SimulationAudioEventQueue? _events;
     private Vector3[] _wiperBody = [], _wiperWorld = [];
 

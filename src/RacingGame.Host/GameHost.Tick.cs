@@ -292,7 +292,7 @@ public sealed partial class GameHost
         {
             Report(HostLogLevel.Warning, $"FMOD Core audio stopped; continuing silently: {exception.GetBaseException().Message}");
             audio.Dispose();
-            _audio = new AudioRuntime(new NullAudioBackend(), _audioProfile);
+            _audio = new AudioRuntime(new NullAudioBackend(), _audioProfile) { Settings = Settings.Audio };
         }
     }
 
