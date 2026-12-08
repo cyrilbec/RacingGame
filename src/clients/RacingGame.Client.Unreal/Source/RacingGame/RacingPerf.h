@@ -19,4 +19,6 @@ namespace RacingPerf
 	bool IsOffline();
 	/** Applique les réglages du module (vide au prompt 01 ; corps ajoutés par les prompts suivants). Env peut être nul. */
 	void Apply(int32 Quality, int32 PresetTargetFps, ARacingEnvironment* Env);
+	/** Appelée à chaque image de conduite : ligne de journal RG_PERF toutes les 5 s (rien hors ligne). */
+	void Sample(float DeltaSeconds);
 }

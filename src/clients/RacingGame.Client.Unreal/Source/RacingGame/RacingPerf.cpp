@@ -3,7 +3,40 @@
 #include "RacingRenderSettings.h"
 #include "RacingCapture.h"
 #include "RacingReplayRenderer.h"
+#include "RacingRender.h"
 #include "rg_host.h"
+#include "DynamicResolutionState.h"
+#include "Engine/Engine.h"
+#include "Features/IModularFeatures.h"
+#include "HAL/IConsoleManager.h"
+#include "HAL/PlatformTime.h"
+#include "Performance/LatencyMarkerModule.h"
+#include "RHI.h"
+
+namespace
+{
+	/** Qualité et cible du préréglage, mémorisées par Apply pour le journal. */
+	int32 GPerfQuality = 0;
+	int32 GPerfTargetFps = 0;
+	/** Fenêtre de mesure en cours. */
+	TArray<float> GFrameMs;
+	double GWindowSeconds = 0.0;
+	double GGpuMsSum = 0.0;
+	bool bGLatencyEnabled = false;
+
+	float ScreenPercent()
+	{
+		if (GEngine)
+		{
+			FDynamicResolutionStateInfos Infos;
+			GEngine->GetDynamicResolutionCurrentStateInfos(Infos);
+			if (Infos.Status == EDynamicResolutionStatus::Enabled)
+				return Infos.ResolutionFractionApproximations[GDynamicPrimaryResolutionFraction] * 100.f;
+		}
+		const IConsoleVariable* Var = IConsoleManager::Get().FindConsoleVariable(TEXT("r.ScreenPercentage"));
+		return Var ? Var->GetFloat() : 0.f;
+	}
+}
 
 namespace RacingPerf
 {
@@ -38,8 +71,46 @@ namespace RacingPerf
 
 	void Apply(int32 Quality, int32 PresetTargetFps, ARacingEnvironment* Env)
 	{
-		(void)Quality;
-		(void)PresetTargetFps;
+		GPerfQuality = Quality;
+		GPerfTargetFps = PresetTargetFps;
 		(void)Env;
+	}
+
+	void Sample(float DeltaSeconds)
+	{
+		if (IsOffline()) return;
+		const TArray<ILatencyMarkerModule*> Markers = IModularFeatures::Get().GetModularFeatureImplementations<ILatencyMarkerModule>(ILatencyMarkerModule::GetModularFeatureName());
+		if (!bGLatencyEnabled)
+		{
+			for (ILatencyMarkerModule* Marker : Markers) Marker->SetEnabled(true);
+			bGLatencyEnabled = true;
+		}
+		GFrameMs.Add(DeltaSeconds * 1000.f);
+		GWindowSeconds += DeltaSeconds;
+		GGpuMsSum += FPlatformTime::ToMilliseconds(RHIGetGPUFrameCycles());
+		if (GWindowSeconds < 5.0) return;
+
+		const int32 Count = GFrameMs.Num();
+		GFrameMs.Sort();
+		const float P99 = GFrameMs[FMath::Clamp(FMath::CeilToInt(0.99 * Count) - 1, 0, Count - 1)];
+
+		FString Latency = TEXT("latence_ms=n/d jeu_ms=n/d rendu_ms=n/d");
+		for (ILatencyMarkerModule* Marker : Markers)
+		{
+			const float Total = Marker->GetTotalLatencyInMs();
+			if (Total > 0.f)
+			{
+				Latency = FString::Printf(TEXT("latence_ms=%.2f jeu_ms=%.2f rendu_ms=%.2f"), Total, Marker->GetGameLatencyInMs(), Marker->GetRenderLatencyInMs());
+				break;
+			}
+		}
+
+		UE_LOG(LogRacingRender, Log, TEXT("RG_PERF images=%d image_ms=%.3f p99_ms=%.3f gpu_ms=%.3f ecran_pct=%.1f %s reflex=%d dynres=%d megalights=%d hdr=%d"),
+			Count, GWindowSeconds * 1000.0 / Count, P99, GGpuMsSum / Count, ScreenPercent(), *Latency,
+			Reflex(), DynamicTargetFps(GPerfTargetFps), MegaLights(GPerfQuality), HdrNits());
+
+		GFrameMs.Reset();
+		GWindowSeconds = 0.0;
+		GGpuMsSum = 0.0;
 	}
 }
