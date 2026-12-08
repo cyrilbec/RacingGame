@@ -259,6 +259,7 @@ public partial class RacingGameRoot : Node3D
         AddChild(_hud);
         _ffbPanel = new FfbTelemetryHud { Name = "FfbTelemetryHud" };
         AddChild(_ffbPanel);
+        if (RenderSettingsApply.PerfOverlay) AddChild(new PerfOverlay { Name = "PerfOverlay" });
         controls.PointerBlocked = () => _ffbPanel.HasOpenPanel;
 
         // The wiper is built by VehicleView._Ready (car in the tree): the host asks for its specs when it starts, before the loop.
