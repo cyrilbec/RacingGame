@@ -676,6 +676,19 @@
    "manque": null
   },
   {
+   "id": "ciel.heure",
+   "famille": "meteo",
+   "fonction": "placer le soleil et régler transmittance, éclairement du ciel et exposition à la date et à l'heure du circuit (mode 0 : rendu d'aujourd'hui)",
+   "source": "frame",
+   "lectures": [
+    "sky"
+   ],
+   "controle": "fini",
+   "partie": "sec",
+   "plan": "87",
+   "manque": null
+  },
+  {
    "id": "meteo.pluie",
    "famille": "meteo",
    "fonction": "régler pluie, intensité, tendance, niveau d'eau, compound, nuages, température, vent",
