@@ -148,6 +148,9 @@ Plats : `RG_ONLY="plats de pneu"` ; ressenti ABS seul : `RG_ONLY="ABS ressenti"`
 - **Collisions** (`CollisionsScenarios`) : choc frontal à 10 m/s (quantité de mouvement, séparation = e × approche, interpénétration), sans contact à 200 m (identique au bit à des voitures indépendantes), zéro allocation avec 5 voitures en contact.
 - **Météo et rejeu** (`WeatherReplayScenarios.Verify`) : session de 2 min sous `PassingShower` ×20, enregistrée, relue puis rejouée sur un circuit sec : empreinte du solveur et `TrackWaterState.ContentHash` identiques ; composé inconnu refusé.
 - **Météo** (`WeatherScenarios`) : échelle d’intensité, interpolation, préréglages, `Random`, validation, zéro allocation ; `FrontendWeatherScenarios` (client Frontend) : extrêmes sec et pluie maximale, lissage monotone, bande droite de 100 m.
+- **Ciel** (`SkyEphemerisScenarios`, « ciel : éphéméride ») : temps sidéral, soleil, lune et phase (exemples Meeus 12.a, 25.a, 47.a, 48.a, 49.a), pleine lune de 2026, culminations de Daytona et d'Imola, directions monde.
+- **Ciel** (`SiteClockScenarios`, « ciel : horloge du site ») : `LocalToUtc` (trou, répétition, hiver), fuseau inconnu, `site.json` de Daytona.
+- **Ciel** (`SkyLightScenarios`, « ciel : éclairage ») : cas de référence de `contrat-eclairage-ciel.md` (48°, 5°, 90°, 0°, −20°, `RefEv`).
 
 ## Session, commandes et présentation
 

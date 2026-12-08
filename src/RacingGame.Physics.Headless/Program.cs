@@ -327,6 +327,9 @@ Run("json : configuration, empreintes des véhicules, des surfaces et des spéci
 Run("frontend : repères moteur (Godot, Unreal, Unity) : positions, directions, rotations, bits Godot et aller-retour", EngineCoordinatesScenarios.Verify);
 Run("frontend : caméra (cycle des vues, poursuite, convergence du lissage, FOV, zéro allocation)", CameraRigScenarios.Verify);
 Run("frontend : météo et gomme (extrêmes sec et pluie maximale, lissage monotone, bande droite de 100 m)", FrontendWeatherScenarios.Verify);
+Run("ciel : éphéméride (temps sidéral, soleil, lune, phase, culminations, directions monde)", SkyEphemerisScenarios.Verify);
+Run("ciel : horloge du site (heure locale vers UTC, trou et répétition d'heure d'été, site.json)", () => SiteClockScenarios.Verify(stagesDirectory));
+Run("ciel : éclairage (disque, transmittance, ciel diffus, décalage d'exposition)", SkyLightScenarios.Verify);
 Run("frontend : catalogues (véhicules et spéciales via DirectoryContentStore, identifiants et ordre)", FrontendContentScenarios.Verify);
 Run("frontend : réglages (aller-retour JSON, fichier absent et JSON corrompu ramenés aux défauts, bornes)", FrontendSettingsScenarios.Verify);
 Run("host : frameview (tailles, absence de référence, cas Unreal, ordre des roues, version, zéro allocation)", FrameViewScenarios.Verify);
