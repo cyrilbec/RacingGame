@@ -1,8 +1,8 @@
-"""Ligne mur/sol : bandes de saleté au pied des murs (`wallfoot`) et bas de mur sali (`wallbase`) de wallfoot.json.
+﻿"""Ligne mur/sol : bandes de saleté au pied des murs (`wallfoot`) et bas de mur sali (`wallbase`) de wallfoot.json.
 
 python -I tools/content/trackside/build_wall_foot.py --stage content/stages/sebring
 
-Contrat : docs/plans/94-pied-de-mur/contrat-geometrie.md et contrat-format.md. Réglages : dressing/<id>_wallfoot.json
+Contrat : docs/plans/archives/94-pied-de-mur/contrat-geometrie.md et contrat-format.md. Réglages : dressing/<id>_wallfoot.json
 (`walls` regex de matériaux de mur, `ground` regex optionnelle de ceux qui portent aussi du sol plat, `lowTolerance` m optionnel (15 cm par défaut), `reachMeters`, `widthMeters` [min, max], `opacity`, `tone`, `seed`). Déterministe.
 Écrit `ribbons` et, si le réglage a une clé `objects`, `instances` (semis de petits objets wf_* au pied : contrat-objets.md) ;
 sans `objects`, la clé `instances` d'un wallfoot.json existant est conservée.
