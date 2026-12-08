@@ -58,6 +58,7 @@ public partial class RacingGameRoot : Node3D
     private RoadScatter? _roadScatter;
     private GroundFieldTextures? _groundFields;
     private WeatherLook? _weatherLook;
+    private SkyDriver? _skyDriver;
     private CloudField? _cloudField;
     private readonly WindField _windField = new();
     private readonly WakeField _wakeField = new();
@@ -226,6 +227,7 @@ public partial class RacingGameRoot : Node3D
         }
         AddChild(look);
         _weatherLook = look;
+        _skyDriver = new SkyDriver(look);
         _rain = new RainParticles();
         AddChild(_rain);
         ParticleLookView[] sprayLooks = new ParticleLookView[ParticleKinds.Count];
@@ -369,6 +371,7 @@ public partial class RacingGameRoot : Node3D
         if (_view.Health.Faulted != 0) _hud?.ShowFault(string.Empty, _view.Health.FaultTick);
         _replayController?.Present(in _view);
         if (_view.Version == 0) return;
+        _skyDriver?.Present(in _view.Sky);
         _weatherLook?.Present(in _view.Weather.Look);
         _windField.Present(in _view.Weather);
         _wakeField.Present(in _view, RenderQualitySettings.Has(RenderFeature.WindWake));

@@ -54,6 +54,10 @@ rg_cloud_params_b={
 "type": "vec4",
 "value": Vector4(1000, 0.04, 0.74, 0)
 }
+rg_sun_direction={
+"type": "vec3",
+"value": Vector3(0, 0, 0)
+}
 rg_wind={
 "type": "vec4",
 "value": Vector4(0.707, -0.707, 0, 0)

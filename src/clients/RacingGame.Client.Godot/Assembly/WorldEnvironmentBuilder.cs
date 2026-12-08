@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Godot;
 using RacingGame.Host;
+using RacingGame.Client.Godot.Assembly;
 
 namespace RacingGame.Client.Godot;
 
@@ -111,7 +112,7 @@ internal static class WorldEnvironmentBuilder
             sun.Basis = Basis.LookingAt(-towardSun, Vector3.Up);
         }
         root.AddChild(sun);
-        return new WeatherLook(environment, sun);
+        return new WeatherLook(environment, sun) { Attributes = exposure };
     }
 
     /// <summary>
@@ -251,15 +252,18 @@ internal static class WorldEnvironmentBuilder
     internal static void ApplySky(global::Godot.Environment environment)
     {
         Sky sky = environment.Sky;
-        if (RenderQualitySettings.Current == RenderQuality.Bas || ResourceLoader.Load<Shader>(SkyShaderPath) is not { } shader)
+        // Mode date et heure : Bas prend le ciel procédural sans nuages (le panorama a son soleil figé).
+        bool panorama = RenderQualitySettings.Current == RenderQuality.Bas && !SkyDriver.DateMode;
+        if (panorama || ResourceLoader.Load<Shader>(SkyShaderPath) is not { } shader)
         {
             if (_hdriMaterial is not null) sky.SkyMaterial = _hdriMaterial;
             sky.ProcessMode = Sky.ProcessModeEnum.Automatic;
             return;
         }
         _skyShaderMaterial ??= new ShaderMaterial { Shader = shader };
-        _skyShaderMaterial.SetShaderParameter("cloud_steps", RenderQualitySettings.CloudSteps);
-        _skyShaderMaterial.SetShaderParameter("light_steps", RenderQualitySettings.CloudLightSteps);
+        bool noClouds = RenderQualitySettings.Current == RenderQuality.Bas;
+        _skyShaderMaterial.SetShaderParameter("cloud_steps", noClouds ? 0 : RenderQualitySettings.CloudSteps);
+        _skyShaderMaterial.SetShaderParameter("light_steps", noClouds ? 0 : RenderQualitySettings.CloudLightSteps);
         sky.SkyMaterial = _skyShaderMaterial;
         sky.ProcessMode = Sky.ProcessModeEnum.Incremental;
         sky.RadianceSize = Sky.RadianceSizeEnum.Size256;
