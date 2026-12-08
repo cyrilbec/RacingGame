@@ -43,6 +43,7 @@ Objectif : des oiseaux crédibles (posés, apeurés par les voitures, de retour)
 - Prompt 11 : preuves Godot Sebring vertes (`verify_wildlife.gd --wildlife-normal|--wildlife-none` : 16 groupes, 4 espèces, 14 instances au départ ; None : ni nœud ni modèle). Coût Normal contre None indétectable dans le bruit : `Tick` ≈ 0,94 à 1,14 ms des deux côtés, +30 draw calls en poursuite, +136 en cockpit. `GrassBlades` ≈ 0,34 à 0,65 ms. Reste : job `wildlife-sebring-test` dans `tools/verify.ps1` (à ajouter par l'utilisateur, refusé par le contrôle automatique) ; passage sur un tour complet.
 - Prompt 12 : revue conforme aux contrats ; import Unreal corrigé (`included_offsets` / `PositionIncludedOffsets.EXCLUDE_OFFSETS` dans `rg_wildlife.py`), import Sebring vérifié (4 espèces, 16 composants, axes OK) ; « oiseaux : désactivés » ne dépend plus de la charge (Scatter exclu de la comparaison de vue). `prepare.ps1` non terminé (essai écarté).
 - Prompt 13 : essai en jeu sauté (décision de l'utilisateur) ; aucun résultat d'essai, rendu et retour de force à juger par l'utilisateur hors plan.
+- Prompt 16 : Road Atlanta, recette `road_atlanta.json` (seed 6402, 8 corneilles et 7 étourneaux au sol, 4 rapaces en survol) ; `wildlife.json` : 15 groupes, 238 oiseaux ; sortie déterministe.
 - Prompt 01 : régression à corriger au prompt 10 : `host : gamehost` attend Version 15, la valeur est 17 (GameHostScenarios.cs).
 
 ## Prompts
@@ -62,7 +63,7 @@ Objectif : des oiseaux crédibles (posés, apeurés par les voitures, de retour)
 - [Prompt 13 — Essai en jeu de Sebring et retouches](prompt-13.md) — Fait — essai en jeu sauté (décision de l'utilisateur, pas d'essai réalisé) — dépend de 12 — essai en jeu
 - [Prompt 14 — Modèles des autres espèces](prompt-14.md) — À faire — dépend de 13 — vague 2, parallélisable
 - [Prompt 15 — Perchoirs de Long Beach](prompt-15.md) — À faire — dépend de 13 — vague 2, parallélisable
-- [Prompt 16 — Perchoirs de Road Atlanta](prompt-16.md) — À faire — dépend de 13 — vague 2, parallélisable
+- [Prompt 16 — Perchoirs de Road Atlanta](prompt-16.md) — Fait — dépend de 13 — vague 2, parallélisable
 - [Prompt 17 — Perchoirs de Daytona](prompt-17.md) — À faire — dépend de 13 — vague 2, parallélisable
 - [Prompt 18 — Perchoirs de Imola](prompt-18.md) — À faire — dépend de 13 — vague 2, parallélisable
 - [Prompt 19 — Généralisation : intégration et vent](prompt-19.md) — À faire — dépend de 14, 15, 16, 17, 18
