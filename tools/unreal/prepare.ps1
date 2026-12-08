@@ -48,7 +48,10 @@ if ($Check) {
     Write-Output "Spéciales à importer : $(if ($stagesAbsentes) { $stagesAbsentes -join ', ' } else { 'aucune' })"
     Write-Output "Voitures à importer : $(if ($voituresAbsentes) { $voituresAbsentes -join ', ' } else { 'aucune' })"
     if ($null -eq $perimes) { Write-Output 'Fraîcheur des imports non vérifiée (voir ci-dessus) : lancer prepare.ps1 sans -Check.' }
-    if ($stagesAbsentes -or $voituresAbsentes -or $null -eq $perimes) { exit 1 }
+    # Ressources Poly Haven (plan 86) : absentes du magasin ou d'empreinte différente.
+    & (Join-Path $PSScriptRoot 'fetch-polyhaven.ps1') -Check
+    $polyhavenAbsent = $LASTEXITCODE -ne 0
+    if ($stagesAbsentes -or $voituresAbsentes -or $null -eq $perimes -or $polyhavenAbsent) { exit 1 }
     exit 0
 }
 
@@ -62,6 +65,7 @@ function Invoke-Step([string]$script, [hashtable]$parametres = @{}) {
 Invoke-Step 'tools\native\publish-host.ps1'
 Invoke-Step 'tools\unreal\build.ps1'
 Invoke-Step 'tools\unreal\build-materials.ps1'
+Invoke-Step 'tools\unreal\fetch-polyhaven.ps1'
 
 # Après la publication de l'hôte : la description entre dans l'empreinte.
 $perimes = Get-Perimes

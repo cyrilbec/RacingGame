@@ -15,6 +15,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import rg_grass as grass  # noqa: E402
 import rg_ground_import as ground  # noqa: E402
 import rg_look_import as look_import  # noqa: E402
+import rg_polyhaven_import as polyhaven  # noqa: E402
 import rg_scene  # noqa: E402
 import rg_trackside_import as trackside  # noqa: E402
 import rg_vegetation_import as vegetation  # noqa: E402
@@ -756,6 +757,8 @@ def main():
     parser.add_argument("--vehicle", nargs="+", default=["porsche_992_gt3_cup"])
     args = parser.parse_args()
     scene = rg_scene.describe_stage(args.stage)   # règles de piste de la DLL (plan 69) : familles, herbe, arbres
+    # Ressources Poly Haven (plan 86) : avant les matériaux du circuit, qui les utiliseront.
+    polyhaven.import_all(object_pipelines(), import_with_pipeline)
     glb = stage_glb(scene)
     objects = import_glb(glb, f"/Game/Imported/Stages/{args.stage}")
     # Avant la carte : le mode de mélange des nouveaux parents décide de Nanite.

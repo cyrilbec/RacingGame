@@ -79,7 +79,7 @@ Index des scripts de `tools/`. Un script réutilisable se range ici et s'ajoute 
 ## Client natif et Unreal
 
 - **`tools/native/`** : publication NativeAOT de `RacingGame.Host.Native` (`publish-host.ps1`), banc C++ et empreinte AOT (`run-bench.ps1`, `build-bench.ps1`, `find-msvc.ps1`). [README](native/README.md)
-- **`tools/unreal/`** : projet `src/clients/RacingGame.Client.Unreal/` : import du contenu (`import-content.ps1`), build (`build.ps1`) et tests (`test.ps1`), Unreal localisé par `find-unreal.ps1`. `prepare.ps1` enchaîne le tout et réimporte ce qui est absent ou périmé d'après les empreintes de `rg_stamp.py` ([fraîcheur](../docs/regles-agents.md#fraîcheur-des-imports-unreal)).
+- **`tools/unreal/`** : projet `src/clients/RacingGame.Client.Unreal/` : import du contenu (`import-content.ps1`), build (`build.ps1`) et tests (`test.ps1`), Unreal localisé par `find-unreal.ps1`. `fetch-polyhaven.ps1` télécharge dans le magasin les textures et modèles Poly Haven (CC0) du manifeste `polyhaven.json` (`-Check`, `-Select`) ; `prepare.ps1` enchaîne le tout et réimporte ce qui est absent ou périmé d'après les empreintes de `rg_stamp.py` ([fraîcheur](../docs/regles-agents.md#fraîcheur-des-imports-unreal)).
 
 ## Scénarios Godot
 
