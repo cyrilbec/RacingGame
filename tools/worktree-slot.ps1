@@ -33,9 +33,9 @@ if ($Release) {
     $full = (Resolve-Path -LiteralPath $Release -ErrorAction Stop).ProviderPath.TrimEnd('\')
     if ((Split-Path -Leaf $full) -notmatch $pattern) { Write-Output "Pas un emplacement : $full (worktree ordinaire : tools/worktree-remove.ps1)."; exit 1 }
     $changes = Get-Changes $full
-    # Fichiers non suivis : seuls les produits d'import Godot (.import, texture extraite avec son .import) sont toleres.
+    # Fichiers non suivis : seuls les produits d'import Godot (.import, .uid, texture extraite avec son .import) sont toleres.
     $changes += @(& git -C $full -c core.quotepath=off ls-files --others --exclude-standard |
-        Where-Object { $_ -notlike '*.import' -and -not (Test-Path -LiteralPath (Join-Path $full "$_.import")) } |
+        Where-Object { $_ -notlike '*.import' -and $_ -notlike '*.uid' -and -not (Test-Path -LiteralPath (Join-Path $full "$_.import")) } |
         ForEach-Object { "?? $_" })
     if ($changes) {
         Write-Output "Travail non commite, emplacement conserve : $full"
