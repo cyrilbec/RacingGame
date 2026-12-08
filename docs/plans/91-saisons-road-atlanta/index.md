@@ -33,7 +33,7 @@ Objectif : végétation, herbe, brume, limpidité, air chaud, météo et tempér
 - [Prompt 03 — Phénologie des essences et herbe](prompt-03.md) — Fait (sans tests ; dates estimées à confirmer) — dépend de 01 — vague 1, parallélisable
 - [Prompt 07 — Arbres nus et palettes d'automne de Road Atlanta](prompt-07.md) — Fait (sans tests ; cuisson Blender des GLB nus NON faite, à lancer avant 08 et 09) — dépend de 01 — vague 1, parallélisable
 - [Prompt 13 — Scénarios physiques de la température saisonnière](prompt-13.md) — Fait (sans tests, décision utilisateur) — dépend de 01 — vague 1, parallélisable (seul de la vague à compiler)
-- [Prompt 04 — Scénarios saisons et climat](prompt-04.md) — À faire — dépend de 02, 03, 13
+- [Prompt 04 — Scénarios saisons et climat](prompt-04.md) — Fait (sans tests ; contrat-climat : cas « 13,33 » à corriger, scénario suit la formule) — dépend de 02, 03, 13
 - [Prompt 05 — Modèles de saison et de climat](prompt-05.md) — À faire — dépend de 04
 - [Prompt 06 — Vue, options et proposition météo](prompt-06.md) — À faire — dépend de 05
 - [Prompt 14 — Température saisonnière dans la physique](prompt-14.md) — À faire — dépend de 06, 13
