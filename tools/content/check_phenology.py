@@ -42,6 +42,46 @@ def check_species(sid, s):
     return [f"{sid} : {x}" for x in e]
 
 
+def ramp(d, a, b):
+    return (1.0 if d >= b else 0.0) if b <= a else min(max((d - a) / (b - a), 0.0), 1.0)
+
+
+def leaf(s, d, shift):
+    if s["habit"] == "evergreen": return 1.0
+    v = ramp(d, s["budBreakDoy"] + shift, s["fullLeafDoy"] + shift) if d < s["colorPeakDoy"] - shift \
+        else 1 - ramp(d, s["colorPeakDoy"] - shift, s["leafFallEndDoy"] - shift)
+    return max(v, s["minLeaf"]) if s["habit"] == "semi" else v
+
+
+def autumn(s, d, shift):
+    if s["habit"] == "evergreen" or d >= s["leafFallEndDoy"] - shift: return 0.0
+    return ramp(d, s["colorStartDoy"] - shift, s["colorPeakDoy"] - shift)
+
+
+SITE_BOUNDS = {"sebring": 0.8, "daytona": 0.8, "long_beach": 0.9}
+
+
+def check_site(sp):
+    """Bornes de discretion (contrat-contenu-autres.md), jour par jour, formules de SeasonModel (plan 91)."""
+    err = []
+    for st, grass_min in SITE_BOUNDS.items():
+        site = json.loads((ROOT / "content/stages" / st / "site.json").read_text(encoding="utf-8"))
+        shift = 3.0 * (site["latitudeDeg"] - 35)
+        vp = ROOT / "content/stages" / st / "vegetation.json"
+        text = vp.read_text(encoding="utf-8") if vp.is_file() else None
+        present = [k for k in sp if text is None or f'"{k}"' in text]
+        ov = site.get("phenology", {}).get("overrides", {})
+        for k in present:
+            s = {**sp[k], **ov.get(k, {})}
+            lo = min(leaf(s, d, shift) for d in range(1, 366))
+            hi = max(autumn(s, d, shift) for d in range(1, 366))
+            if lo < 0.7 - 1e-9: err.append(f"{st} : {k} Leaf minimal {lo:.2f} sous 0.7")
+            if hi > 0.2 + 1e-9: err.append(f"{st} : {k} Autumn maximal {hi:.2f} au-dessus de 0.2")
+        g = min(site["grassGreen01"])
+        if g < grass_min: err.append(f"{st} : GrassGreen01 minimal {g} sous {grass_min}")
+    return err
+
+
 def main():
     err = []
     try:
@@ -73,6 +113,7 @@ def main():
                 for k, o in p["overrides"].items():
                     if k not in sp or not set(o) <= {"habit", "minLeaf"} or o.get("habit", "semi") not in HABITS:
                         err.append(f"{st} : override invalide : {k}")
+    if "--site" in sys.argv and not err: err += check_site(sp)
     for x in err: print("ECHEC", x)
     if not err: print(f"OK {len(sp)} essences, {len(GRASS)} circuits")
     return 1 if err else 0
