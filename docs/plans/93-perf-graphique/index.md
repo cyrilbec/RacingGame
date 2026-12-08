@@ -2,7 +2,7 @@
 
 Orchestrateur : Haiku, thinking low
 
-Objectif : afficher, en option, les performances graphiques de chaque client (temps d'image, FPS, temps CPU/GPU quand le moteur les expose), activable depuis le lanceur, désactivé par défaut. Détail dans `contexte.md`.
+Objectif : un réglage « Performances graphiques » de la page Graphismes du lanceur (masqué par défaut) affiche dans Godot et dans Unreal un même overlay : temps d'image, FPS, CPU rendu, GPU, dessins, primitives, VRAM.
 
 ## Prompt de lancement (à coller dans une nouvelle session)
 
@@ -10,13 +10,16 @@ Objectif : afficher, en option, les performances graphiques de chaque client (te
 
 ## Règles communes
 
-- Le client ne lit que `RacingGame.Host.Contract` ; la mesure se fait dans le client, sans nouveau membre de contrat hôte autre que l'option.
-- Option : groupe `render`, clé `render.perf_overlay`, défaut désactivé. Pas de raccourci en jeu.
-- Validation : `RG_ONLY` puis `dotnet build` de la solution touchée à chaque prompt ; suite headless complète et `verify-quick -HeadlessOnly` au dernier prompt. Pas de test Godot ni Unreal par les agents ; le rendu se valide à l'œil par l'utilisateur, sans capture d'écran.
+- Le réglage passe par `HostRenderSetting` et `IHostRenderSettings.RenderSetting` : aucun nouveau membre d'interface du contrat, aucune lecture hors `RacingGame.Host.Contract`.
+- Les mesures sont faites par chaque client avec les API de son moteur ; rien ne remonte à l'hôte.
+- Pas de raccourci en jeu ; le réglage s'applique au démarrage suivant (`NextStart`), comme les autres `render.set.*`.
+- Ne pas modifier `RenduReglagesScenarios.VerifyCatalog` ni `VerifyBothClients` : ils couvrent le nouveau réglage d'office ; un échec se corrige dans le code.
+- Validation : règle de `AGENTS.md`. Pas de lancement de Godot ni d'Unreal avant le prompt 04 ; le rendu est validé à l'œil par l'utilisateur, sans capture.
 
 ## Contrats figés
 
-- [contrat-overlay.md](contrat-overlay.md) : clé d'option, valeurs, champs affichés et leurs unités. Lu par les prompts 01, 02 et 03.
+- [contrat-reglage.md](contrat-reglage.md) : valeur `HostRenderSetting.PerfOverlay = 42`, option `render.set.perf_overlay`, lecture côté client. Prompts 01, 02, 03.
+- [contrat-overlay.md](contrat-overlay.md) : lignes, formats, calculs et sources de mesure par moteur. Prompts 02, 03.
 
 ## Acquis
 
@@ -24,7 +27,7 @@ Objectif : afficher, en option, les performances graphiques de chaque client (te
 
 ## Prompts
 
-- [Prompt 01 — Option du lanceur et transmission aux clients](prompt-01.md) — À faire
-- [Prompt 02 — Overlay Godot](prompt-02.md) — À faire — dépend de 01
-- [Prompt 03 — Overlay Unreal](prompt-03.md) — À faire — dépend de 01
-- [Prompt 04 — Finalisation](prompt-04.md) — À faire — dépend de 02, 03
+- [Prompt 01 — Réglage hôte, lanceur et branchement des deux clients](prompt-01.md) — À faire
+- [Prompt 02 — Overlay Godot](prompt-02.md) — À faire — dépend de 01 — vague 2, parallélisable avec 03
+- [Prompt 03 — Overlay Unreal](prompt-03.md) — À faire — dépend de 01 — vague 2, parallélisable avec 02
+- [Prompt 04 — Finalisation](prompt-04.md) — À faire — dépend de 02, 03 — essai en jeu
