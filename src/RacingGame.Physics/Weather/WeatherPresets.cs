@@ -49,6 +49,10 @@ public static class WeatherPresets
         return new WeatherTimeline(keys, timeScale);
     }
 
+    /// <param name="dryAirC">Température de l'air sec, dans [−30, 60] (la clé est à <c>dryAirC − 0,06·intensité</c>).</param>
+    public static WeatherTimeline Create(WeatherPreset preset, float intensity, uint seed, double timeScale, float dryAirC)
+        => throw new NotImplementedException();
+
     private static WeatherKey Key(double seconds, float intensity, float cloud) =>
         new(seconds, intensity, cloud, DryAirC - AirCPerIntensity * intensity);
 
