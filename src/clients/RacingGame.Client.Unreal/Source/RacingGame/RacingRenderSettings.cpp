@@ -96,6 +96,7 @@ namespace RacingRender
 				case RG_HOST_RENDER_SETTING_GRASS_VARIATION: break;   // ApplyGrassVariation après la boucle (Auto compris)
 				case RG_HOST_RENDER_SETTING_UNREAL_SCANNED_SURFACES: ApplyGroundLook(Id, V); break;
 				case RG_HOST_RENDER_SETTING_UNREAL_TRACKSIDE_SCATTER: break;   // ApplyScatter après la boucle (Auto compris)
+				case RG_HOST_RENDER_SETTING_UNREAL_LEAF_TRANSMISSION: break;   // ApplyVegetationLook après la boucle (Auto compris)
 				default: break;
 				}
 			}
