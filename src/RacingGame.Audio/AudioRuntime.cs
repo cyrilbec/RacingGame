@@ -13,6 +13,9 @@ public sealed class AudioRuntime(IAudioBackend backend, AudioProfile? profile = 
     private long _attempt;
     /// <summary>Réglages utilisateur, lus à chaque mise à jour.</summary>
     public AudioSettings Settings { get; set; } = AudioSettings.Default;
+    /// <summary>Material under a contact point; null: Concrete.</summary>
+    public IImpactMaterialLookup? MaterialLookup { get; set; }
+    private ChassisScrapeState _scrape;
     private SimulationAudioEventQueue? _events;
     private Vector3[] _wiperBody = [], _wiperWorld = [];
 
@@ -37,6 +40,7 @@ public sealed class AudioRuntime(IAudioBackend backend, AudioProfile? profile = 
         {
             _attempt = requestedAttempt;
             _conditioner.Reset();
+            _scrape = default;
             _backend.Reset(_attempt);
         }
         if (newest is { } step && step.Attempt == requestedAttempt)
@@ -44,6 +48,7 @@ public sealed class AudioRuntime(IAudioBackend backend, AudioProfile? profile = 
             AudioVehicleState vehicle = Map(step);
             ConditionedAudioState conditioned = _conditioner.Process(in vehicle, deltaSeconds);
             _backend.SetVehicle(in conditioned, in vehicle);
+            _scrape = FiniteScrape(step.Scrape);
             VehicleState pose = step.Vehicle.State;
             if (FiniteOrZero(pose.PositionMeters) == pose.PositionMeters)
                 for (int i = 0; i < _wiperBody.Length; i++)
@@ -54,6 +59,10 @@ public sealed class AudioRuntime(IAudioBackend backend, AudioProfile? profile = 
         _backend.SetWipers(wiperAudio, float.IsFinite(cabinViewGain01) ? Math.Clamp(cabinViewGain01, 0f, 1f) : 0f, _wiperWorld);
         _backend.SetRain(float.IsFinite(rain01) ? Math.Clamp(rain01, 0f, 1f) : 0f,
             float.IsFinite(cabinViewGain01) ? Math.Clamp(cabinViewGain01, 0f, 1f) : 0f);
+        AudioSettings settings = Settings ?? AudioSettings.Default;
+        float impactGain = settings.ImpactGain;
+        _backend.SetScrape(in _scrape, _scrape.Active ? MaterialFor(ImpactCause.Body, _scrape.ContactPointMeters) : ImpactMaterial.None,
+            settings.BodyImpactsEnabled ? impactGain : 0f);
         while (events.TryRead(out SimulationAudioEvent e))
         {
             if (e.Attempt != _attempt) continue;
@@ -64,8 +73,16 @@ public sealed class AudioRuntime(IAudioBackend backend, AudioProfile? profile = 
                 SimulationAudioEventKind.WheelImpact => AudioEventKind.WheelImpact,
                 _ => AudioEventKind.Impact
             };
+            if (kind == AudioEventKind.WheelImpact && !settings.WheelImpactsEnabled) continue;
+            if (kind == AudioEventKind.Impact && !settings.BodyImpactsEnabled) continue;
+            bool impact = kind is AudioEventKind.Impact or AudioEventKind.WheelImpact;
             AudioDiscreteEvent converted = new(e.Attempt, e.Tick, kind,
-                float.IsFinite(e.Strength) ? Math.Clamp(e.Strength, 0f, 1f) : 0f) { Detail = e.Detail };
+                float.IsFinite(e.Strength) ? Math.Clamp(e.Strength, 0f, 1f) : 0f)
+            {
+                Detail = e.Detail,
+                Material = impact ? MaterialFor(e.Detail.Cause, e.Detail.ContactPointMeters) : ImpactMaterial.None,
+                Gain = impact ? impactGain : 1f
+            };
             _backend.Play(in converted);
         }
         _backend.SetPaused(paused);
@@ -73,6 +90,16 @@ public sealed class AudioRuntime(IAudioBackend backend, AudioProfile? profile = 
     }
 
     public void Dispose() => _backend.Dispose();
+
+    private ImpactMaterial MaterialFor(ImpactCause cause, Vector3 contactPoint)
+    {
+        if (cause == ImpactCause.Ground) return ImpactMaterial.Ground;
+        ImpactMaterial m = MaterialLookup?.MaterialAt(contactPoint) ?? ImpactMaterial.Concrete;
+        return m == ImpactMaterial.None ? ImpactMaterial.Concrete : m;
+    }
+
+    private static ChassisScrapeState FiniteScrape(in ChassisScrapeState s) =>
+        s.Active && float.IsFinite(s.SlideSpeedMps) && float.IsFinite(s.NormalForceNewtons) ? s : default;
 
     private AudioVehicleState Map(in PublishedStep s)
     {

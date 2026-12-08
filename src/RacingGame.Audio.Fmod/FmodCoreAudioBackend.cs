@@ -41,6 +41,10 @@ public sealed unsafe class FmodCoreAudioBackend : IAudioBackend
     private RainAudioSynth? _rain;
     private GCHandle _rainHandle;
     private float _rainIntensity, _rainView;
+    private ImpactSynth? _impacts;
+    private GCHandle _impactsHandle;
+    private ScrapeSynth? _scrape;
+    private GCHandle _scrapeHandle;
     private SurfaceAudioSynth? _surface;
     private GCHandle _surfaceHandle;
     private Vector3[] _wiperSources = [];
@@ -97,6 +101,12 @@ public sealed unsafe class FmodCoreAudioBackend : IAudioBackend
             _rain = new RainAudioSynth(_profile.Rain, _context->SampleRate);
             _rainHandle = GCHandle.Alloc(_rain);
             _context->RainHandle = GCHandle.ToIntPtr(_rainHandle);
+            _impacts = new ImpactSynth(_context->SampleRate);
+            _impactsHandle = GCHandle.Alloc(_impacts);
+            _context->ImpactsHandle = GCHandle.ToIntPtr(_impactsHandle);
+            _scrape = new ScrapeSynth(_context->SampleRate);
+            _scrapeHandle = GCHandle.Alloc(_scrape);
+            _context->ScrapeHandle = GCHandle.ToIntPtr(_scrapeHandle);
             if (_useStudio)
             {
                 FMOD.RESULT studioInit = _studio.initialize(64, FMOD.Studio.INITFLAGS.ALLOW_MISSING_PLUGINS, FMOD.INITFLAGS._3D_RIGHTHANDED, IntPtr.Zero);
@@ -191,6 +201,8 @@ public sealed unsafe class FmodCoreAudioBackend : IAudioBackend
     public void SetCabinVibration(CabinVibrationQueue? queue, float viewGain01)
     {
         _studioLayer?.SetView(viewGain01);
+        if (_impacts is { } impacts) impacts.Interior01 = viewGain01;
+        if (_scrape is { } scrape) scrape.Interior01 = viewGain01;
         if (_cabin is not { } cabin) return;
         cabin.Attach(queue);
         cabin.SetViewGain(viewGain01);
@@ -211,6 +223,9 @@ public sealed unsafe class FmodCoreAudioBackend : IAudioBackend
         _rainView = viewGain01;
     }
 
+    public void SetScrape(in ChassisScrapeState state, ImpactMaterial material, float gain) =>
+        _scrape?.SetTarget(state.Active, state.SlideSpeedMps, state.NormalForceNewtons, material, gain);
+
     /// <summary>Pauses the master group: Studio events and the Core generator under it stop and keep their state.</summary>
     public void SetPaused(bool paused)
     {
@@ -221,6 +236,12 @@ public sealed unsafe class FmodCoreAudioBackend : IAudioBackend
 
     public void Play(in AudioDiscreteEvent audioEvent)
     {
+        if (audioEvent.Kind is AudioEventKind.Impact or AudioEventKind.WheelImpact)
+        {
+            ImpactTrigger trigger = new(audioEvent.Detail.Cause, audioEvent.Material, audioEvent.Strength, audioEvent.Gain,
+                (uint)(audioEvent.Tick * 2654435761L) ^ audioEvent.Detail.Wheel);
+            _impacts?.TryEnqueue(in trigger);
+        }
         if (_studioLayer is { Ready: true } layer) layer.Play(in audioEvent);
     }
 
@@ -229,6 +250,8 @@ public sealed unsafe class FmodCoreAudioBackend : IAudioBackend
         _cabin?.Reset(attempt);
         _wipers?.Reset(attempt);
         _rain?.Reset(attempt);
+        _impacts?.Reset();
+        _scrape?.Reset();
         _studioLayer?.Reset();
         _vehicle = default;
     }
@@ -305,6 +328,8 @@ public sealed unsafe class FmodCoreAudioBackend : IAudioBackend
             _context->WipersHandle = IntPtr.Zero;
             _context->RainHandle = IntPtr.Zero;
             _context->SurfaceHandle = IntPtr.Zero;
+            _context->ImpactsHandle = IntPtr.Zero;
+            _context->ScrapeHandle = IntPtr.Zero;
             Interlocked.CompareExchange(ref s_activeContext, IntPtr.Zero, _contextMemory);
             Marshal.FreeHGlobal(_contextMemory);
             _contextMemory = IntPtr.Zero;
@@ -315,6 +340,8 @@ public sealed unsafe class FmodCoreAudioBackend : IAudioBackend
         if (_wipersHandle.IsAllocated) _wipersHandle.Free();
         if (_rainHandle.IsAllocated) _rainHandle.Free();
         if (_surfaceHandle.IsAllocated) _surfaceHandle.Free();
+        if (_impactsHandle.IsAllocated) _impactsHandle.Free();
+        if (_scrapeHandle.IsAllocated) _scrapeHandle.Free();
     }
 
     private float DistanceGain(Vector3 source, Vector3 listener)
@@ -417,6 +444,12 @@ public sealed unsafe class FmodCoreAudioBackend : IAudioBackend
         rain?.BeginBlock();
         SurfaceAudioSynth? surface = c->SurfaceHandle == IntPtr.Zero ? null
             : System.Runtime.CompilerServices.Unsafe.As<SurfaceAudioSynth>(GCHandle.FromIntPtr(c->SurfaceHandle).Target);
+        ImpactSynth? impacts = c->ImpactsHandle == IntPtr.Zero ? null
+            : System.Runtime.CompilerServices.Unsafe.As<ImpactSynth>(GCHandle.FromIntPtr(c->ImpactsHandle).Target);
+        impacts?.BeginBlock();
+        ScrapeSynth? scrape = c->ScrapeHandle == IntPtr.Zero ? null
+            : System.Runtime.CompilerServices.Unsafe.As<ScrapeSynth>(GCHandle.FromIntPtr(c->ScrapeHandle).Target);
+        scrape?.BeginBlock();
 
         for (uint frame = 0; frame < length; frame++)
         {
@@ -431,6 +464,16 @@ public sealed unsafe class FmodCoreAudioBackend : IAudioBackend
             {
                 rain.NextSample(out float rainLeft, out float rainRight);
                 left += rainLeft; right += rainRight;
+            }
+            if (impacts is not null)
+            {
+                impacts.NextSample(out float impactLeft, out float impactRight);
+                left += impactLeft; right += impactRight;
+            }
+            if (scrape is not null)
+            {
+                scrape.NextSample(out float scrapeLeft, out float scrapeRight);
+                left += scrapeLeft; right += scrapeRight;
             }
             if (surface is not null) { float soil = surface.NextSample(); left += soil; right += soil; }
             int offset = (int)frame * channels;
@@ -455,6 +498,8 @@ public sealed unsafe class FmodCoreAudioBackend : IAudioBackend
         public IntPtr WipersHandle;
         public IntPtr RainHandle;
         public IntPtr SurfaceHandle;
+        public IntPtr ImpactsHandle;
+        public IntPtr ScrapeHandle;
         public long ProcessedBlocks;
     }
 }

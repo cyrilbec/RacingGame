@@ -13,6 +13,15 @@ public enum AudioEventKind : byte { GearShift, Backfire, Impact, WheelImpact }
 public readonly record struct AudioDiscreteEvent(long Attempt, long Tick, AudioEventKind Kind, float Strength)
 {
     public ImpactDetail Detail { get; init; }
+    /// <summary>Surface hit, chosen by <see cref="AudioRuntime"/> (lookup at the contact point, Ground for the Ground cause).</summary>
+    public ImpactMaterial Material { get; init; }
+    /// <summary>Linear gain of the user's impact volume.</summary>
+    public float Gain { get; init; } = 1f;
+}
+/// <summary>Material of the surface under a world point (ISO 8855), for the impact sounds.</summary>
+public interface IImpactMaterialLookup
+{
+    ImpactMaterial MaterialAt(Vector3 worldPositionMeters);
 }
 public readonly record struct AudioListener(Vector3 PositionMeters, Vector3 Forward, Vector3 Up, Vector3 VelocityMps);
 /// <param name="Saturation">Brush saturation of the tyre (<c>WheelTelemetry.TireSaturation</c>): 1 = the whole contact patch slides.</param>
@@ -174,6 +183,8 @@ public interface IAudioBackend : IDisposable
     void SetWipers(WiperAudioQueue? queue, float viewGain01, ReadOnlySpan<Vector3> sourceWorldPositions);
     /// <summary>Rain intensity in [0, 1] and interior-view gain in [0, 1]; called every render frame. Backends without the layer ignore both.</summary>
     void SetRain(float intensity01, float viewGain01);
+    /// <summary>Chassis scrape state, its surface and the linear gain (0 when body impacts are off); called every render frame.</summary>
+    void SetScrape(in ChassisScrapeState state, ImpactMaterial material, float gain);
     /// <summary>Silences every sound while the simulation is paused and resumes them where they stopped; called every render frame.</summary>
     void SetPaused(bool paused);
     void Update();
@@ -190,6 +201,7 @@ public sealed class NullAudioBackend : IAudioBackend
     public void SetCabinVibration(CabinVibrationQueue? queue, float viewGain01) { }
     public void SetWipers(WiperAudioQueue? queue, float viewGain01, ReadOnlySpan<Vector3> sourceWorldPositions) { }
     public void SetRain(float intensity01, float viewGain01) { }
+    public void SetScrape(in ChassisScrapeState state, ImpactMaterial material, float gain) { }
     public void SetPaused(bool paused) { }
     public void Update() { }
     public void Dispose() { }
@@ -217,6 +229,10 @@ public sealed class RecordingAudioBackend : IAudioBackend
     public float RainIntensity { get; private set; }
     public float RainViewGain { get; private set; }
     public void SetRain(float intensity01, float viewGain01) { RainIntensity = intensity01; RainViewGain = viewGain01; }
+    public ChassisScrapeState LatestScrape { get; private set; }
+    public ImpactMaterial ScrapeMaterial { get; private set; }
+    public float ScrapeGain { get; private set; }
+    public void SetScrape(in ChassisScrapeState state, ImpactMaterial material, float gain) { LatestScrape = state; ScrapeMaterial = material; ScrapeGain = gain; }
     public bool Paused { get; private set; }
     public void SetPaused(bool paused) => Paused = paused;
     public ReadOnlySpan<AudioDiscreteEvent> Events => _events.AsSpan(0, _count);
