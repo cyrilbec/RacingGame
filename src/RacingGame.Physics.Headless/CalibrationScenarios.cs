@@ -77,6 +77,8 @@ internal static class CalibrationScenarios
         public int Gear = 1;
         /// <summary>Cockpit settings sent with every command; null fields keep the vehicle's defaults.</summary>
         public CockpitSelection Cockpit;
+        /// <summary>Angle au volant imposé (rad) à la place du maintien de cap ; null garde le maintien de cap.</summary>
+        public float? SteeringWheelOverrideRad;
         private float _cooldown;
 
         public void Step(float throttle, float brake, bool neutral = false)
@@ -96,7 +98,7 @@ internal static class CalibrationScenarios
             sim.SetDriverInputs(new DriverInputs
             {
                 RequestedGear = neutral ? 0 : Gear, Throttle = throttle, Brake = brake,
-                SteeringWheelAngleRad = steer * specs.SteeringRatio,
+                SteeringWheelAngleRad = SteeringWheelOverrideRad ?? steer * specs.SteeringRatio,
                 Cockpit = Cockpit,
             });
             sim.Step(Dt);

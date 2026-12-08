@@ -197,6 +197,19 @@ if (options is { AiDiagnose: true, DiagnoseVehicle: { } diagnoseVehicle, StageId
     return OptimalLapDiagnosis.Run(diagnoseVehicle, LoadSpecs(diagnoseJson), diagnoseStage, diagnosisStage);
 }
 
+if (options is { ExportMltp: true, DiagnoseVehicle: { } exportVehicle, StageId: { } exportStage })
+{
+    if (ToolStage() is not { } exportStageSetup) return 2;
+    string exportJson = VehicleManifest(exportVehicle);
+    if (!File.Exists(exportJson))
+    {
+        Console.Error.WriteLine($"Véhicule introuvable : {exportJson}.");
+        return 2;
+    }
+    VehicleSpecs exportSpecs = LoadSpecs(exportJson);
+    return MltpExport.Run(exportVehicle, in exportSpecs, exportStage, exportStageSetup, options.ExportOut);
+}
+
 if (damageReport)
 {
     if (ToolStage() is not { } damageStage) return 2;
@@ -604,6 +617,16 @@ Run("IA : chrono optimal en limites strictes (marge d’une demi-largeur de voit
 {
     VehicleSpecs specs = LoadSpecs(VehicleManifest(ReferenceVehicle));
     OptimalLapScenarios.VerifyStrictLimits(ReferenceVehicle, in specs);
+});
+Run("optimal : export piste (Imola : nœuds du couloir Curbs, courbure intégrée 2π à 1 %, left > right)", () =>
+{
+    VehicleSpecs specs = LoadSpecs(VehicleManifest(ReferenceVehicle));
+    MltpExportScenarios.VerifyTrack(Imola(), "imola_2024", in specs);
+});
+Run("optimal : export identification (GT3 R : appui en v², skidpad avec maximum de Fy/Fz par essieu, g-g-v égal à MeasureEnvelope à 2 %)", () =>
+{
+    VehicleSpecs specs = LoadSpecs(VehicleManifest(ReferenceVehicle));
+    MltpExportScenarios.VerifyIdentification(ReferenceVehicle, in specs);
 });
 Run("Replay : aller-retour d’écriture et de lecture, toutes les commandes au bit près", ReplayScenarios.RoundTrip);
 Run("Replay : taille bornée d’un flux de 160 000 pas qui varient à chaque pas", ReplayScenarios.SizeBound);

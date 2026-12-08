@@ -215,6 +215,10 @@ Contrôles du module [`RacingGame.AI`](../RacingGame.AI/README.md), dans [`AiDri
 - **Limites strictes** (`VerifyStrictLimits`) : sur route étroite (±3,5 m), Strict rétrécit le couloir à ±2,53 m ; le centre ne dépasse pas la borne plus 0,25 m.
 - **Imola** (`VerifyImola`) : 154,05 s pour le régulier, ≈ 130 s pour l’optimal au premier essai.
 
+**Export vers l'optimiseur** ([`MltpExport`](MltpExport.cs), [`MltpIdentificationRuns`](MltpIdentificationRuns.cs), [`MltpExportScenarios`](MltpExportScenarios.cs)). `--export-mltp --vehicle <id> --stage <id> [--out <dossier>]` écrit `track.json`, `vehicle.json`, `ident.json` dans `artifacts/optimal/<stage>/<véhicule>/` (contrat : `docs/plans/97-tour-optimal/contrat-export.md`) ; ≈ 16 s. Les pneus montent en charge sur un huit (R 40 m, 24 m/s) jusqu'à se stabiliser (≈ 35 °C : la gomme du solveur n'atteint pas son plage optimale en circuit), puis arrêt, accélération et freinage pleins, plateaux d'appui, et un skidpad par vitesse (volant à 0,5 °/s).
+- **Piste** : un nœud par nœud du couloir Curbs, courbure intégrée 2π à 1 % près sur Imola, `left > right`.
+- **Identification** : appui croissant avec v², maximum de Fy/Fz par essieu au skidpad, g-g-v égal à `MeasureEnvelope` à 2 %.
+
 ## Déterminisme et preuve
 
 À commit et SDK identiques, chaque contrôle bloquant doit rendre le même verdict et la même empreinte quels que soient la charge, le nombre de processus, l'ordre et la culture. L'empreinte couvre le verdict, le message et la sortie, hors lignes `~`, séparateurs de nombres et place du signe `%` (propre à la culture d'affichage).
