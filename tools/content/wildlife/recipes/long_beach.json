@@ -1,0 +1,16 @@
+{
+  "seed": 6402,
+  "distanceM": [8, 30],
+  "nearM": 20,
+  "nearFraction": 0.8,
+  "maxSlopeDeg": 20,
+  "obstacleMarginM": 0.5,
+  "minSpacingM": 0.3,
+  "alternateM": [40, 120],
+  "ground": [],
+  "perch": [
+    {"species": "grackle", "groups": 16, "min": 10, "max": 16, "treeMaxDistM": 40, "minTreeHeightM": 15, "crownRadiusM": 1.2,
+     "treeSpecies": ["washingtonia"]}
+  ],
+  "soar": []
+}
