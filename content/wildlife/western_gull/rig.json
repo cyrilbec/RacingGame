@@ -1,0 +1,8 @@
+{
+  "shoulderHalfWidthMeters": 0.0805,
+  "shoulderHeightMeters": 0.0205,
+  "halfSpanMeters": 0.675,
+  "neckForwardMeters": 0.185,
+  "neckHeightMeters": 0.2949,
+  "headPitchDownDeg": 30.0
+}
