@@ -11,6 +11,8 @@ param(
     [string]$Vehicle = 'porsche_992_gt3_cup',
     # Forcage des adversaires : nombre, transmis a la requete de session (modeles de -OpponentVehicles en boucle).
     [ValidateRange(0, 31)][int]$Opponents = 0,
+    # Overlay « Performances graphiques » forcé pour cette capture seule : 0 masqué, 1 affiché, -1 = réglage de l'hôte.
+    [ValidateSet(-1, 0, 1)][int]$PerfOverlay = -1,
     [string[]]$OpponentVehicles = @('mercedes_amg_gt3', '2024_porsche_992_gt3_r', 'porsche_992_gt3_cup'),
     [string]$Exec,
     # Forcages de carrosserie (contrat-carrosserie) : temperature des disques (degres C) et salete 0-1.
@@ -181,6 +183,7 @@ try {
             listCVars = $ListCVars
             views = $vues
             opponents = $Opponents
+            perfOverlay = $(if ($PerfOverlay -ge 0) { $PerfOverlay } else { $null })
             damage = $Damage; detach = $Detach
         }
         $task[$cond.forcage] = $cond.valeur

@@ -8,6 +8,7 @@
 #include "RacingHostSubsystem.h"
 #include "RacingRender.h"
 #include "RacingRenderQuality.h"
+#include "RacingRenderSettings.h"
 #include "Dom/JsonObject.h"
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
@@ -102,6 +103,7 @@ bool ARacingCaptureDirector::LoadTask(const FString& Path)
 	if (Root->TryGetNumberField(TEXT("wiperPresses"), N)) WiperPresses = static_cast<int32>(N);
 	if (Root->TryGetNumberField(TEXT("wiperKey"), N)) WiperKey = static_cast<int32>(N);
 	if (Root->TryGetNumberField(TEXT("opponents"), N)) Opponents = static_cast<int32>(N);
+	if (Root->TryGetNumberField(TEXT("perfOverlay"), N)) PerfOverlay = static_cast<int32>(N);
 	const TArray<TSharedPtr<FJsonValue>>* List = nullptr;
 	if (Root->TryGetArrayField(TEXT("exec"), List))
 		for (const TSharedPtr<FJsonValue>& V : *List) { FString S; if (V->TryGetString(S) && !S.IsEmpty()) Exec.Add(S); }
@@ -151,6 +153,7 @@ bool ARacingCaptureDirector::LoadTask(const FString& Path)
 		Settings->SetOverallScalabilityLevel(Quality);
 		Settings->ApplySettings(false);
 	}
+	if (PerfOverlay >= 0) RacingRender::SetSetting(RG_HOST_RENDER_SETTING_PERF_OVERLAY, PerfOverlay);
 	RacingRender::ApplyQuality(Quality, Env);
 	bTaskOk = true;
 	return true;
@@ -347,7 +350,8 @@ void ARacingCaptureDirector::Tick(float DeltaSeconds)
 		ImageMs = ImageSum / Samples;
 		const FString Path = PngPath(Views[ViewIndex]);
 		IFileManager::Get().Delete(*Path, false, true, true);
-		FScreenshotRequest::RequestScreenshot(Path, false, false);
+		// Overlay forcé : l'image garde l'interface (sinon la capture la masque).
+		FScreenshotRequest::RequestScreenshot(Path, PerfOverlay == 1, false);
 		// Balais à l'image capturée (le fichier s'écrit quelques images plus tard).
 		const URacingHostSubsystem* Host = GetHostSubsystem();
 		const rg_frame_view* Last = Host ? Host->GetLastView() : nullptr;
