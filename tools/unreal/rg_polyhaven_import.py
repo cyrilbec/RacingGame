@@ -16,7 +16,7 @@ MANIFEST = os.path.join(os.path.dirname(os.path.abspath(__file__)), "polyhaven.j
 TEXTURE_MAPS = {
     "Diffuse": (True, unreal.TextureCompressionSettings.TC_DEFAULT),
     "nor_dx": (False, unreal.TextureCompressionSettings.TC_NORMALMAP),
-    "Rough": (False, unreal.TextureCompressionSettings.TC_MASKS),
+    "Rough": (False, unreal.TextureCompressionSettings.TC_DEFAULT),   # linéaire : le paramètre ScanRoughTex est LINEAR_COLOR
     "Displacement": (False, unreal.TextureCompressionSettings.TC_DISPLACEMENTMAP),
 }
 

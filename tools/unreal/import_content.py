@@ -16,6 +16,7 @@ import rg_grass as grass  # noqa: E402
 import rg_ground_import as ground  # noqa: E402
 import rg_look_import as look_import  # noqa: E402
 import rg_polyhaven_import as polyhaven  # noqa: E402
+import rg_ground_scan as scan_twins  # noqa: E402
 import rg_scene  # noqa: E402
 import rg_trackside_import as trackside  # noqa: E402
 import rg_vegetation_import as vegetation  # noqa: E402
@@ -776,10 +777,14 @@ def main():
     herbe = grass.prepare(args.stage, os.path.join(CONTENT, "stages", args.stage), glb, load_gltf(glb),
                           mesh_asset_folder(f"/Game/Imported/Stages/{args.stage}"), world_matrices, apply, to_unreal, scene)
     look.ground(herbe[0])
+    # Jumeaux scannés (plan 86) : après le look, qui pose ses valeurs sur les instances de sol copiées.
+    scan = scan_twins.build_twins(args.stage, os.path.join(CONTENT, "stages", args.stage), glb, load_gltf(glb),
+                                  mesh_asset_folder(f"/Game/Imported/Stages/{args.stage}"), scene)
     models_side = trackside.import_models(args.stage, scene["trackside"], rg_scene.trackside_models(scene), CONTENT, object_pipelines(),
                                           import_with_pipeline) if scene["trackside"] else {}
     render = build_map(args.stage, objects, trees, herbe, look, (scene, models_side) if scene["trackside"] or scene["ribbons"] else None,
                        {ground.nom_asset(n) for n in scene["roles"]["hiddenNodes"]})
+    render["scan"] = scan
     applied = look.report()
     stage_check = check_stage(args.stage, glb)
     voitures = {}

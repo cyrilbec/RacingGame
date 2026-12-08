@@ -397,6 +397,67 @@ if (GroundTint > 0.0 && VW.z <= 0.0)
 """
 
 
+# Matériaux scannés du sol (plan 86, contrat-sol.md) : textures du rôle projetées en monde (mètres Godot), à l'échelle du tableau et à 0,27 fois
+# cette échelle, mélangées par un bruit de 25 m. ScanBlend 0 : la branche est sautée (aucun échantillonnage) et le glTF reste tel quel.
+SCAN_NOISE_HLSL = """struct FRgScan
+{
+    float Hash(float2 p)
+    {
+        float3 q = frac(p.xyx * 0.1031);
+        q += dot(q, q.yzx + 33.33);
+        return frac((q.x + q.y) * q.z);
+    }
+    float Noise(float2 p)
+    {
+        float2 i = floor(p);
+        float2 f = frac(p);
+        f = f * f * (3.0 - 2.0 * f);
+        return lerp(lerp(Hash(i), Hash(i + float2(1.0, 0.0)), f.x), lerp(Hash(i + float2(0.0, 1.0)), Hash(i + float2(1.0, 1.0)), f.x), f.y);
+    }
+} rgs;
+float2 world = float2(P.y, -P.x) * 0.01;
+float2 uv1 = world / max(Tile, 0.1);
+float2 uv2 = uv1 / 0.27;
+float mixw = smoothstep(0.25, 0.75, rgs.Noise(world / 25.0));
+"""
+
+
+def scan_texture(m, name, path, sampler, y):
+    node = rg.add(m, unreal.MaterialExpressionTextureObjectParameter, -1700, y)
+    node.set_editor_property("parameter_name", name)
+    node.set_editor_property("texture", unreal.load_asset(path))
+    node.set_editor_property("sampler_type", sampler)
+    return node
+
+
+def scan_layers(m, position, color, rough, normal):
+    """(couleur, rugosité, normale) après le mélange avec le scan ; renvoie les trois nœuds d'entrée si ScanBlend vaut 0 (branche sautée)."""
+    blend = scalar(m, "ScanBlend", 0.0, 5000)
+    tile = scalar(m, "ScanTile", 3.0, 5100)
+    color_tex = scan_texture(m, "ScanColorTex", BLANC, unreal.MaterialSamplerType.SAMPLERTYPE_COLOR, 5200)
+    normal_tex = scan_texture(m, "ScanNormalTex", NORMALE, unreal.MaterialSamplerType.SAMPLERTYPE_NORMAL, 5300)
+    rough_tex = scan_texture(m, "ScanRoughTex", NOIR, unreal.MaterialSamplerType.SAMPLERTYPE_LINEAR_COLOR, 5400)
+    sample = "Texture2DSampleGrad(T, TSampler, {0}, ddx({0}), ddy({0}))"
+    scanned_color = rg.custom(m, SCAN_NOISE_HLSL + """if (Blend <= 0.0) return C;
+float3 s = lerp(""" + sample.format("uv1") + ".rgb, " + sample.format("uv2") + """.rgb, mixw);
+float luma = dot(s, float3(0.299, 0.587, 0.114));
+float3 scanned = Keep > 0.5 ? C * clamp(luma / max(MeanLuma, 1e-3), 0.5, 1.5) : s * Ratio;
+return lerp(C, scanned, saturate(Blend));""", FLOAT3,
+                              [("C", color, ""), ("P", position, ""), ("T", color_tex, ""), ("Tile", tile, ""), ("Blend", blend, ""),
+                               ("Keep", scalar(m, "ScanKeepColor", 0.0, 5500), ""), ("Ratio", vector3(m, "ScanColorRatio", (1, 1, 1, 1), 5600), ""),
+                               ("MeanLuma", scalar(m, "ScanMeanLuma", 0.5, 5700), "")], x=-300, y=5000)
+    scanned_rough = rg.custom(m, SCAN_NOISE_HLSL + """if (Blend <= 0.0) return R;
+float r = lerp(""" + sample.format("uv1") + ".r, " + sample.format("uv2") + """.r, mixw);
+return lerp(R, saturate(r), saturate(Blend));""", FLOAT1,
+                              [("R", rough, ""), ("P", position, ""), ("T", rough_tex, ""), ("Tile", tile, ""), ("Blend", blend, "")], x=-300, y=5300)
+    # Normale DirectX de Poly Haven (convention d'Unreal) : xy relus à la main (z recalculé), ajoutés à la normale du glTF.
+    scanned_normal = rg.custom(m, SCAN_NOISE_HLSL + """if (Blend <= 0.0) return N;
+float2 xy = lerp(""" + sample.format("uv1") + ".xy, " + sample.format("uv2") + """.xy, mixw) * 2.0 - 1.0;
+return normalize(float3(N.xy + xy * saturate(Blend), N.z));""", FLOAT3,
+                               [("N", normal, ""), ("P", position, ""), ("T", normal_tex, ""), ("Tile", tile, ""), ("Blend", blend, "")], x=-300, y=5600)
+    return scanned_color, scanned_rough, scanned_normal
+
+
 def build_ground_simple(m):
     """Couleur, rugosité et normale du glTF, plus l'herbe écrasée (couchée, terre à nu) et les ornières des champs de l'hôte
     (GrassGround.gdshader et SoilGround.gdshader, sans leur relief procédural ni les bas-côtés). Fenêtres de taille 0 : sol inchangé."""
@@ -413,6 +474,7 @@ def build_ground_simple(m):
     verge_tex = field_texture(m, "GroundVergeTex", 2700)
     verge_window = vector4(m, "GroundVergeWindow", (0, 0, 0, 5.0), 2800)
     position = world_position(m, 2600)
+    color, rough, scanned_normal = scan_layers(m, position, color, rough, normal_nodes[0])
 
     # Calque SoilDetail (relief, cailloux, texture projetée en monde) avant les champs ; SoilDetail 0 : couleur et rugosité du glTF.
     soil = function_call(m, "MF_RgSoilDetail", [
@@ -486,7 +548,7 @@ return float3(rz / (2.0 * er), -rx / (2.0 * er), 0.0);""", FLOAT3,
     rg.connect(slope, "", slopes, "A")
     rg.connect(soil, "Pente", slopes, "B")
     rg.connect(slopes, "", tangent, "")
-    normal = rg.custom(m, "return normalize(N + float3(D.xy, 0.0));", FLOAT3, [("N", normal_nodes[0], ""), ("D", tangent, "")], x=100, y=2500)
+    normal = rg.custom(m, "return normalize(N + float3(D.xy, 0.0));", FLOAT3, [("N", scanned_normal, ""), ("D", tangent, "")], x=100, y=2500)
     rg.connect_property(normal, "", unreal.MaterialProperty.MP_NORMAL)
 
     humide = wet(m, rgb, scuffed, wetness, 0)
@@ -691,7 +753,9 @@ MAITRES = (
     ("M_RgGroundSimple", build_ground_simple, ("BaseColorTexture", "NormalTexture", "BaseColor", "UvScaleOffset", "RoughnessFactor",
                                               "GroundGrassTex", "GroundGrassWindow", "GroundRutTex", "GroundRutWindow", "GroundVergeTex", "GroundVergeWindow",
                                               "SoilTexture", "SoilDetail", "SoilTile", "SoilRelief", "SoilPebble", "SoilTintScale", "MinQuality",
-                                              "GroundTint", "GroundMaxLuma", "GroundBacklight")),
+                                              "GroundTint", "GroundMaxLuma", "GroundBacklight",
+                                              "ScanBlend", "ScanTile", "ScanKeepColor", "ScanColorRatio", "ScanMeanLuma",
+                                              "ScanColorTex", "ScanNormalTex", "ScanRoughTex")),
     ("M_RgSurfaceLayers", build_surface_layers, ("BaseColorTexture", "NormalTexture", "MetallicRoughnessTexture", "BaseColor", "UvScaleOffset",
                                                 "RoughnessFactor", "MetallicFactor", "Specular", "StreakStrength", "WallAlbedoMax",
                                                 "WallJointSpacing", "WallTop", "WallWear", "WallGroundTex", "WallGroundRect",
