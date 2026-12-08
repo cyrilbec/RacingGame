@@ -25,6 +25,7 @@ Objectif : choisir la date et l'heure locale du circuit dans le launcher ; l'hô
 
 ## Acquis
 
+- Prompt 04 : modèle d'éclairage du ciel (`Compute`, `Reference`, `ReferenceEv`) ; « ciel : éclairage » vert. Commit 855984d0.
 - Prompt 03 : horloge, `SiteData`, éphémérides solaire et lunaire, phase et `SkyGeometry` en place. Scénario 49.a : conjonction en longitude vérifiée (écart < 0,1°, obtenu 0,03°) ; k = 0,00137 vérifié contre la valeur calculée par le code, car Meeus ne publie pas de k pour cet exemple (à revoir). Commit 17c4838d.
 - Prompt 02 : scénarios « ciel : éphéméride », « ciel : horloge du site », « ciel : éclairage » écrits ; `RG_ONLY="ciel :"` échoue par `NotImplementedException` jusqu'aux prompts 03 et 04, comme attendu. Points d'entrée `internal` (`SkyTime.JulianDay`, `GmstDegrees`, `SolarEphemeris.EquatorialTT`, `LunarEphemeris.EclipticTT`/`PhaseTT`, `SkyLightModel.ReferenceEv`) à garder. Commit 6f1ac27c.
 - Prompt 01 : `site.json` des cinq circuits (résidus ≤ 10,85 m ; nord vérifié sur les lignes droites des stands à ≤ 4,9°), outils `site_orientation.py` (`--fetch` remplit le cache, rejouable hors réseau) et `check_site.py`, cache OSM versionné. Long Beach recalé sur les voies nommées. Commit fb7cc4dc.
@@ -39,7 +40,7 @@ Objectif : choisir la date et l'heure locale du circuit dans le launcher ; l'hô
 - [Prompt 02 — Scénarios de l'horloge, de l'éphéméride et de l'éclairage du ciel](prompt-02.md) — Fait
 - [Prompt 10 — Sonde : végétation saisonnière et lointaine](prompt-10.md) — Fait — vague 1, parallélisable avec 01 à 05 (lecture seule)
 - [Prompt 03 — Horloge du site et éphéméride](prompt-03.md) — Fait — dépend de 02
-- [Prompt 04 — Modèle d'éclairage du ciel](prompt-04.md) — À faire — dépend de 02
+- [Prompt 04 — Modèle d'éclairage du ciel](prompt-04.md) — Fait — dépend de 02
 - [Prompt 05 — Options « Heure » du launcher](prompt-05.md) — À faire — dépend de 01, 03
 - [Prompt 06 — Bloc `SkyView` dans la vue commune](prompt-06.md) — À faire — dépend de 03, 04, 05
 - [Prompt 07 — Godot : ciel, soleil et exposition à l'heure choisie](prompt-07.md) — À faire — dépend de 06 — essai en jeu
