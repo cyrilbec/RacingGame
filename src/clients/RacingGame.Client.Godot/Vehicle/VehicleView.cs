@@ -49,6 +49,8 @@ public partial class VehicleView : Node3D
     private WheelView[] _wheels = [];
     private readonly List<StandardMaterial3D> _brakeLamps = [];
     private readonly List<OmniLight3D> _brakeLights = [];
+    private readonly List<SpotLight3D> _legacyHeadlights = [];
+    private VehicleLamps? _lamps;
     private MeshInstance3D? _backfireFlame;
     private ExhaustHaze? _exhaustHaze;
     private OmniLight3D? _backfireLight;
@@ -280,6 +282,8 @@ public partial class VehicleView : Node3D
             _surfaceMaterials = surfaceMaterials;
             _surfaceState = Register(surfaceMaterials is null ? null : new VehicleSurfaceState(surfaceMaterials, WaterFilm.Create(this)));
         }
+        // Night lamps (sky mode 1): lens emissives, projectors and dashboard dimming; created once the surface materials are converted.
+        _lamps = VehicleLamps.Create(_model, _info.Scene?.Lamps);
         ReportDisabledFeatures();
         // Œil du pilote : position du repère de la description du cœur (VehicleInfo.Scene), dans le repère du modèle puis du véhicule ;
         // le nœud DriverEye ne sert plus qu'au contrôle de présence.
@@ -373,8 +377,21 @@ public partial class VehicleView : Node3D
         bool brakeLightOn = dynamics.BrakeLightOn != 0;
         foreach (StandardMaterial3D lamp in _brakeLamps)
             lamp.EmissionEnergyMultiplier = brakeLightOn ? 2.8f : 0.12f;
+        // Mode 0 of the sky keeps the legacy lamps; the date mode hands them over to VehicleLamps (host flags, plan 89).
+        bool night = view.Sky.Mode != 0 && _lamps is not null;
         foreach (OmniLight3D lamp in _brakeLights)
-            lamp.Visible = brakeLightOn;
+            lamp.Visible = brakeLightOn && !night;
+        foreach (SpotLight3D lamp in _legacyHeadlights)
+            lamp.Visible = !night;
+        if (_lamps is { } lamps)
+        {
+            lamps.Present(night, view.Lamps.PlayerFlags, view.Sky.EmissiveScale,
+                RenderSettingsApply.Effective(HostRenderSetting.HeadlightShadows, [1, 1, 1, 1]) != 0);
+            // Dashboard LEDs: x EmissiveScale x nightDim once the track lights are on (same threshold as the track).
+            _dashboardLights?.SetEmissiveScale(!night ? 1f : view.Sky.EmissiveScale * (view.Sky.TrackLightsOn != 0 ? lamps.DashboardNightDim : 1f));
+            _display?.SetEmissiveScale(!night ? 1f : view.Sky.EmissiveScale * (view.Sky.TrackLightsOn != 0 ? lamps.DashboardNightDim : 1f));
+            _timer?.SetEmissiveScale(!night ? 1f : view.Sky.EmissiveScale * (view.Sky.TrackLightsOn != 0 ? lamps.DashboardNightDim : 1f));
+        }
 
         PresentRainLight(in view.Dashboard, dt);
 

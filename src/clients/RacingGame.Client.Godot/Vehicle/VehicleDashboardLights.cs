@@ -68,6 +68,16 @@ internal sealed class VehicleDashboardLights
         return new VehicleDashboardLights(nodes, leds, missing);
     }
 
+    private float _emissiveScale = 1f;
+
+    /// <summary>Gain of the night (EmissiveScale x nightDim); 1 in daytime. A change rewrites every LED at the next <see cref="Present"/>.</summary>
+    public void SetEmissiveScale(float scale)
+    {
+        if (scale == _emissiveScale) return;
+        _emissiveScale = scale;
+        foreach (Led led in _leds) led.Written = false;
+    }
+
     public void Present(in DashboardScreenView screen)
     {
         int count = Math.Min(_leds.Length, screen.LightCount);
@@ -84,7 +94,7 @@ internal sealed class VehicleDashboardLights
             foreach (BaseMaterial3D material in led.Materials)
             {
                 material.Emission = color;
-                material.EmissionEnergyMultiplier = state.Intensity;
+                material.EmissionEnergyMultiplier = state.Intensity * _emissiveScale;
             }
         }
     }

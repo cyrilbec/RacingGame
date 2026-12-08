@@ -19,11 +19,12 @@ internal sealed partial class VehicleDashboardDisplay : Node
             uniform vec2 uv_origin;
             uniform vec2 uv_size;
             uniform bool uv_transposed = false;
+            uniform float emissive_scale = 1.0;
             void fragment() {
                 vec2 uv = uv_transposed ? UV.yx : UV;
                 vec2 p = (uv - uv_origin) / uv_size;
                 if (p.x < 0.0 || p.x > 1.0 || p.y < 0.0 || p.y > 1.0) { ALBEDO = vec3(0.0); }
-                else { ALBEDO = texture(screen_texture, p).rgb; }
+                else { ALBEDO = texture(screen_texture, p).rgb * emissive_scale; }
             }
             """
     };
@@ -31,9 +32,12 @@ internal sealed partial class VehicleDashboardDisplay : Node
     private readonly SubViewport _viewport;
     private readonly DashboardScreen _screen;
     private bool _active = true;
+    private readonly List<ShaderMaterial> _materials;
+    private float _emissiveScale = 1f;
 
-    private VehicleDashboardDisplay(SubViewport viewport, DashboardScreen screen, int surfaces, IReadOnlyList<string> pages)
+    private VehicleDashboardDisplay(SubViewport viewport, DashboardScreen screen, int surfaces, IReadOnlyList<string> pages, List<ShaderMaterial> materials)
     {
+        _materials = materials;
         _viewport = viewport;
         _screen = screen;
         SurfaceCount = surfaces;
@@ -65,6 +69,7 @@ internal sealed partial class VehicleDashboardDisplay : Node
         viewport.AddChild(screen);
 
         int surfaces = 0;
+        List<ShaderMaterial> materials = [];
         IEnumerable<Node> candidates = node.FindChildren("*", nameof(MeshInstance3D), owned: false).Prepend(node);
         foreach (Node candidate in candidates)
         {
@@ -77,10 +82,11 @@ internal sealed partial class VehicleDashboardDisplay : Node
                 material.SetShaderParameter("uv_size", new Vector2(configuration.UvSize[0], configuration.UvSize[1]));
                 material.SetShaderParameter("uv_transposed", configuration.UvTransposed);
                 instance.SetSurfaceOverrideMaterial(surface, material);
+                materials.Add(material);
                 surfaces++;
             }
         }
-        return new VehicleDashboardDisplay(viewport, screen, surfaces, configuration.Pages);
+        return new VehicleDashboardDisplay(viewport, screen, surfaces, configuration.Pages, materials);
     }
 
     /// <summary>The screen is only drawn while it can be seen (interior view); a hidden screen costs nothing.</summary>
@@ -92,6 +98,14 @@ internal sealed partial class VehicleDashboardDisplay : Node
             _viewport.RenderTargetUpdateMode = visible ? SubViewport.UpdateMode.Always : SubViewport.UpdateMode.Disabled;
         }
         if (visible) _screen.Present(in signals, in screen, clock);
+    }
+
+    /// <summary>Night gain of the unshaded screen (EmissiveScale x nightDim); 1 in daytime.</summary>
+    public void SetEmissiveScale(float scale)
+    {
+        if (scale == _emissiveScale) return;
+        _emissiveScale = scale;
+        foreach (ShaderMaterial material in _materials) material.SetShaderParameter("emissive_scale", scale);
     }
 
     public void SetPage(int index) => _screen.SetPage(index);
