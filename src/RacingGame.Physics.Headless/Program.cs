@@ -618,6 +618,21 @@ Run("IA : chrono optimal en limites strictes (marge d’une demi-largeur de voit
     VehicleSpecs specs = LoadSpecs(VehicleManifest(ReferenceVehicle));
     OptimalLapScenarios.VerifyStrictLimits(ReferenceVehicle, in specs);
 });
+Run("tour optimal : ancien mode identique (OptimalLapMethod.Learning, temps de l'ovale et de la spéciale en ligne au bit près)", () =>
+{
+    VehicleSpecs specs = LoadSpecs(VehicleManifest(ReferenceVehicle));
+    TourOptimalScenarios.VerifyLegacyIdentical(ReferenceVehicle, in specs);
+});
+foreach ((string tourVehicle, string tourStage) in TourOptimalScenarios.ReferenceCouples)
+{
+    string vehicleId = tourVehicle, stageId = tourStage;
+    Run($"tour optimal : écart au théorique ({vehicleId}, {stageId})", () =>
+        TourOptimalScenarios.VerifyGap(vehicleId, stageId, LoadStage(stageId), LoadSpecs(VehicleManifest(vehicleId)), stagesDirectory));
+    Run($"tour optimal : optimum local ({vehicleId}, {stageId})", () =>
+        TourOptimalScenarios.VerifyLocalOptimum(vehicleId, stageId, LoadStage(stageId), LoadSpecs(VehicleManifest(vehicleId)), stagesDirectory));
+}
+Run("tour optimal : référence P1 (GT3 R, Imola dans [99 ; 103] s)", () => TourOptimalScenarios.VerifyP1Reference(stagesDirectory));
+Run("tour optimal : fichiers à jour (empreinte de chaque .optimal.json)", () => TourOptimalScenarios.VerifyUpToDate(stagesDirectory, packagesDirectory));
 Run("optimal : export piste (Imola : nœuds du couloir Curbs, courbure intégrée 2π à 1 %, left > right)", () =>
 {
     VehicleSpecs specs = LoadSpecs(VehicleManifest(ReferenceVehicle));

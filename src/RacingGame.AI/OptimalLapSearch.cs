@@ -22,6 +22,8 @@ public sealed record OptimalLapOptions
     /// <summary>Fractions of the optimised line tried against the centred one (0 is the centre, 1 the optimiser line), at the starting pace.
     /// The quasi-steady model that finds the line is not the solver: a blend that the car follows may beat the full line.</summary>
     public IReadOnlyList<float> LineBlends { get; init; } = [1f, .6f, .3f];
+    /// <summary>How the lap is built. <see cref="OptimalLapMethod.Learning"/> (default) is the historical closed-loop learning, unchanged.</summary>
+    public OptimalLapMethod Method { get; init; } = OptimalLapMethod.Learning;
     /// <summary>Ceiling of the speed asked, as a fraction of the cornering limit (pace times coefficient). It was 1.04 in <c>LapDriver</c>.</summary>
     public float SpeedCeiling { get; init; } = 1.04f;
     /// <summary>Relative growth of the coefficient where the car has margin, per iteration. It was 1 % in <c>LapDriver</c>; a simulated lap costs more than the calibration tool lets itself spend, so the step is larger.</summary>
@@ -98,6 +100,8 @@ public sealed class OptimalLapResult
     public float MaxRearTireC { get; init; }
     public required LapRun Lap { get; init; }
     public required IReadOnlyList<OptimalLapStep> History { get; init; }
+    /// <summary>Refined trajectory the lap comes from (<see cref="OptimalLapMethod.Trajectory"/>); null in the learning mode.</summary>
+    public OptimalTrajectory? Trajectory { get; init; }
 
     // Everything needed to drive the retained lap again.
     public required OptimalLapOptions Options { get; init; }
