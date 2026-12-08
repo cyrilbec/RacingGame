@@ -25,6 +25,7 @@ Objectif : un réglage « Performances graphiques » de la page Graphismes du la
 
 - Prompt 01 : réglage Performances graphiques de bout en bout (HostRenderSetting.PerfOverlay = 42, render.set.perf_overlay, en-tête C régénéré, lecture côté Godot (PerfOverlay) et Unreal (PERF_OVERLAY)), masqué par défaut ; scénario VerifyPerfOverlay ajouté.
 - Prompt 02 : overlay Godot PerfOverlay (CanvasLayer, Layer 12, fenêtre 0,5 s, texte Consolas/monospace, créé seulement si render.set.perf_overlay = 1) ; build et scénarios frontière et réglages verts.
+- Prompt 03 : overlay Unreal RacingPerfOverlay (Tick/Draw), branché dans ARacingHud::DrawHUD derrière RG_HOST_RENDER_SETTING_PERF_OVERLAY ; mêmes lignes que Godot, VRAM n/d ; scénarios frontière et réglages verts. Compilation Unreal non verte : erreur C2039 dans RacingEnvironment.cpp (fichier non modifié par le plan).
 
 ## Prompts
 
