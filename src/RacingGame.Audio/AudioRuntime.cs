@@ -11,6 +11,17 @@ public sealed class AudioRuntime(IAudioBackend backend, AudioProfile? profile = 
     private readonly AudioProfile _profile = profile ?? new AudioProfile();
     private readonly AudioConditioner _conditioner = new(profile);
     private long _attempt;
+    private readonly ReverbSmoother _reverb = new();
+    private bool _reverbJump;
+    /// <summary>Réglages utilisateur, lus à chaque mise à jour.</summary>
+    public AudioSettings Settings { get; set; } = AudioSettings.Default;
+    /// <summary>Material under a contact point; null: Concrete.</summary>
+    public IImpactMaterialLookup? MaterialLookup { get; set; }
+    /// <summary>Acoustic field of the stage (reverb input, prompt 11); null: open field.</summary>
+    public AcousticField? AcousticField { get; set; }
+    /// <summary>Reverb tuning read at audio start-up.</summary>
+    public ReverbTuning ReverbTuning { get; set; } = new();
+    private ChassisScrapeState _scrape;
     private SimulationAudioEventQueue? _events;
     private Vector3[] _wiperBody = [], _wiperWorld = [];
 
@@ -35,13 +46,16 @@ public sealed class AudioRuntime(IAudioBackend backend, AudioProfile? profile = 
         {
             _attempt = requestedAttempt;
             _conditioner.Reset();
+            _scrape = default;
             _backend.Reset(_attempt);
+            _reverbJump = true;
         }
         if (newest is { } step && step.Attempt == requestedAttempt)
         {
             AudioVehicleState vehicle = Map(step);
             ConditionedAudioState conditioned = _conditioner.Process(in vehicle, deltaSeconds);
             _backend.SetVehicle(in conditioned, in vehicle);
+            _scrape = FiniteScrape(step.Scrape);
             VehicleState pose = step.Vehicle.State;
             if (FiniteOrZero(pose.PositionMeters) == pose.PositionMeters)
                 for (int i = 0; i < _wiperBody.Length; i++)
@@ -52,6 +66,10 @@ public sealed class AudioRuntime(IAudioBackend backend, AudioProfile? profile = 
         _backend.SetWipers(wiperAudio, float.IsFinite(cabinViewGain01) ? Math.Clamp(cabinViewGain01, 0f, 1f) : 0f, _wiperWorld);
         _backend.SetRain(float.IsFinite(rain01) ? Math.Clamp(rain01, 0f, 1f) : 0f,
             float.IsFinite(cabinViewGain01) ? Math.Clamp(cabinViewGain01, 0f, 1f) : 0f);
+        AudioSettings settings = Settings ?? AudioSettings.Default;
+        float impactGain = settings.ImpactGain;
+        _backend.SetScrape(in _scrape, _scrape.Active ? MaterialFor(ImpactCause.Body, _scrape.ContactPointMeters) : ImpactMaterial.None,
+            settings.BodyImpactsEnabled ? impactGain : 0f);
         while (events.TryRead(out SimulationAudioEvent e))
         {
             if (e.Attempt != _attempt) continue;
@@ -59,17 +77,43 @@ public sealed class AudioRuntime(IAudioBackend backend, AudioProfile? profile = 
             {
                 SimulationAudioEventKind.GearShift => AudioEventKind.GearShift,
                 SimulationAudioEventKind.Backfire => AudioEventKind.Backfire,
+                SimulationAudioEventKind.WheelImpact => AudioEventKind.WheelImpact,
                 _ => AudioEventKind.Impact
             };
+            if (kind == AudioEventKind.WheelImpact && !settings.WheelImpactsEnabled) continue;
+            if (kind == AudioEventKind.Impact && !settings.BodyImpactsEnabled) continue;
+            bool impact = kind is AudioEventKind.Impact or AudioEventKind.WheelImpact;
             AudioDiscreteEvent converted = new(e.Attempt, e.Tick, kind,
-                float.IsFinite(e.Strength) ? Math.Clamp(e.Strength, 0f, 1f) : 0f);
+                float.IsFinite(e.Strength) ? Math.Clamp(e.Strength, 0f, 1f) : 0f)
+            {
+                Detail = e.Detail,
+                Material = impact ? MaterialFor(e.Detail.Cause, e.Detail.ContactPointMeters) : ImpactMaterial.None,
+                Gain = impact ? impactGain : 1f
+            };
             _backend.Play(in converted);
         }
         _backend.SetPaused(paused);
+        float interior = float.IsFinite(cabinViewGain01) ? Math.Clamp(cabinViewGain01, 0f, 1f) : 0f;
+        AcousticSample sample = AcousticField?.Sample(listener.PositionMeters) ?? AcousticSample.Open;
+        ReverbParams target = ReverbModel.Target(in sample, interior, ReverbTuning);
+        ReverbParams reverb;
+        if (_reverbJump) { _reverb.Reset(in target); reverb = _reverb.Current; _reverbJump = false; }
+        else reverb = _reverb.Step(in target, float.IsFinite(deltaSeconds) ? Math.Max(deltaSeconds, 0f) : 0f, ReverbTuning.SmoothingSeconds);
+        _backend.SetReverb(in reverb, settings.ReverbEnabled);
         _backend.Update();
     }
 
     public void Dispose() => _backend.Dispose();
+
+    private ImpactMaterial MaterialFor(ImpactCause cause, Vector3 contactPoint)
+    {
+        if (cause == ImpactCause.Ground) return ImpactMaterial.Ground;
+        ImpactMaterial m = MaterialLookup?.MaterialAt(contactPoint) ?? ImpactMaterial.Concrete;
+        return m == ImpactMaterial.None ? ImpactMaterial.Concrete : m;
+    }
+
+    private static ChassisScrapeState FiniteScrape(in ChassisScrapeState s) =>
+        s.Active && float.IsFinite(s.SlideSpeedMps) && float.IsFinite(s.NormalForceNewtons) ? s : default;
 
     private AudioVehicleState Map(in PublishedStep s)
     {
@@ -94,7 +138,7 @@ public sealed class AudioRuntime(IAudioBackend backend, AudioProfile? profile = 
             available ? Math.Max(0f, t.Engine.BoostAbsoluteBar - 1f) : 0f, limiter,
             FiniteOrZero(s.Vehicle.State.PositionMeters), FiniteOrZero(s.Vehicle.State.LinearVelocityMps),
             Wheel(available, t.FrontLeft), Wheel(available, t.FrontRight), Wheel(available, t.RearLeft), Wheel(available, t.RearRight),
-            engineBrake, available && t.ChassisSoilContact);
+            engineBrake, available && t.ChassisSoilContact, s.Scrape);
     }
 
     /// <summary>Wheel telemetry as the audio layers read it (finite, bounded values).</summary>

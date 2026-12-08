@@ -78,7 +78,7 @@ public sealed partial class GameHost
             Report(HostLogLevel.Warning, $"FMOD Core audio is unavailable; continuing silently: {exception.GetBaseException().Message}");
             backend = new NullAudioBackend();
         }
-        _audio = new AudioRuntime(backend, _audioProfile);
+        _audio = NewAudioRuntime(backend);
         _interpolator = new(rate);
 
         // 5. Traces de gomme et boucle temps réel.
@@ -240,6 +240,25 @@ public sealed partial class GameHost
 
     private const float OpponentPace = .8f;
 
+    /// <summary>Dossier disque de <c>audio/impacts</c> (contenu commun) ; null si le contenu n'est pas sur disque.</summary>
+    private string? ImpactSamplesDirectory() =>
+        _options.Content.TryGetDiskPath("audio/impacts/impacts.json", out string manifest) ? Path.GetDirectoryName(manifest) : null;
+
+    /// <summary>Audio runtime with the stage's acoustic field (impact materials, reverb input) and the reverb tuning; both optional.</summary>
+    private AudioRuntime NewAudioRuntime(IAudioBackend backend)
+    {
+        Action<string> warn = message => Report(HostLogLevel.Warning, message);
+        AcousticField? field = null;
+        if (_options.Content.TryGetDiskPath($"stages/{_stageId}/{AcousticField.HeaderName}", out string header))
+            field = AcousticField.Load(Path.GetDirectoryName(header)!, warn);
+        ReverbTuning tuning = _options.Content.TryGetDiskPath($"audio/{ReverbTuning.FileName}", out string tuningPath)
+            ? ReverbTuning.Load(tuningPath, warn) : new ReverbTuning();
+        return new AudioRuntime(backend, _audioProfile)
+        {
+            Settings = Settings.Audio, AcousticField = field, MaterialLookup = field, ReverbTuning = tuning
+        };
+    }
+
     private IAudioBackend CreateAudioBackend()
     {
         if (_options.AudioBackendContextFactory is { } contextFactory)
@@ -253,7 +272,7 @@ public sealed partial class GameHost
         {
             Action<string> warn = message => Report(HostLogLevel.Warning, message);
             StudioBankSource? banks = StudioBankLocator.Load(_store, _audioProfile, _vehicleDirectory, warn);
-            return new RacingGame.Audio.Fmod.FmodCoreAudioBackend(_audioProfile, banks, warn);
+            return new RacingGame.Audio.Fmod.FmodCoreAudioBackend(_audioProfile, banks, warn, ImpactSamplesDirectory());
         }
         return new NullAudioBackend();
     }

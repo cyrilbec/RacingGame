@@ -6,8 +6,23 @@ using RacingGame.Session;
 
 namespace RacingGame.Audio;
 
-public enum AudioEventKind : byte { GearShift, Backfire, Impact }
-public readonly record struct AudioDiscreteEvent(long Attempt, long Tick, AudioEventKind Kind, float Strength);
+/// <summary>Surface hit by an impact, selecting the modal profile of <see cref="ImpactSynth"/>.</summary>
+public enum ImpactMaterial : byte { None, Concrete, Armco, Tyres, Fence, Building, Grandstand, Ground }
+
+public enum AudioEventKind : byte { GearShift, Backfire, Impact, WheelImpact }
+public readonly record struct AudioDiscreteEvent(long Attempt, long Tick, AudioEventKind Kind, float Strength)
+{
+    public ImpactDetail Detail { get; init; }
+    /// <summary>Surface hit, chosen by <see cref="AudioRuntime"/> (lookup at the contact point, Ground for the Ground cause).</summary>
+    public ImpactMaterial Material { get; init; }
+    /// <summary>Linear gain of the user's impact volume.</summary>
+    public float Gain { get; init; } = 1f;
+}
+/// <summary>Material of the surface under a world point (ISO 8855), for the impact sounds.</summary>
+public interface IImpactMaterialLookup
+{
+    ImpactMaterial MaterialAt(Vector3 worldPositionMeters);
+}
 public readonly record struct AudioListener(Vector3 PositionMeters, Vector3 Forward, Vector3 Up, Vector3 VelocityMps);
 /// <param name="Saturation">Brush saturation of the tyre (<c>WheelTelemetry.TireSaturation</c>): 1 = the whole contact patch slides.</param>
 /// <param name="SlideSpeedMps">Speed of the tread over the road (m/s).</param>
@@ -37,7 +52,7 @@ public readonly record struct AudioVehicleState(long Attempt, long Tick, bool Te
     bool EngineRunningAvailable, bool EngineRunning, float Rpm, float RedlineRpm, float EngineLoad01, float BoostBar,
     bool LimiterActive, Vector3 EnginePositionMeters, Vector3 VelocityMps,
     AudioWheelState FrontLeft, AudioWheelState FrontRight, AudioWheelState RearLeft, AudioWheelState RearRight,
-    float EngineBrake01 = 0f, bool ChassisSoilContact = false);
+    float EngineBrake01 = 0f, bool ChassisSoilContact = false, ChassisScrapeState Scrape = default);
 /// <summary>Smoothed engine load and limiter flag: the only conditioned values the Studio mapping reads.</summary>
 public readonly record struct ConditionedAudioState(float EngineLoad01, bool LimiterActive);
 
@@ -168,8 +183,12 @@ public interface IAudioBackend : IDisposable
     void SetWipers(WiperAudioQueue? queue, float viewGain01, ReadOnlySpan<Vector3> sourceWorldPositions);
     /// <summary>Rain intensity in [0, 1] and interior-view gain in [0, 1]; called every render frame. Backends without the layer ignore both.</summary>
     void SetRain(float intensity01, float viewGain01);
+    /// <summary>Chassis scrape state, its surface and the linear gain (0 when body impacts are off); called every render frame.</summary>
+    void SetScrape(in ChassisScrapeState state, ImpactMaterial material, float gain);
     /// <summary>Silences every sound while the simulation is paused and resumes them where they stopped; called every render frame.</summary>
     void SetPaused(bool paused);
+    /// <summary>Master reverb parameters (smoothed) and whether the effect is on; called every render frame.</summary>
+    void SetReverb(in ReverbParams parameters, bool enabled);
     void Update();
 }
 
@@ -184,7 +203,9 @@ public sealed class NullAudioBackend : IAudioBackend
     public void SetCabinVibration(CabinVibrationQueue? queue, float viewGain01) { }
     public void SetWipers(WiperAudioQueue? queue, float viewGain01, ReadOnlySpan<Vector3> sourceWorldPositions) { }
     public void SetRain(float intensity01, float viewGain01) { }
+    public void SetScrape(in ChassisScrapeState state, ImpactMaterial material, float gain) { }
     public void SetPaused(bool paused) { }
+    public void SetReverb(in ReverbParams parameters, bool enabled) { }
     public void Update() { }
     public void Dispose() { }
 }
@@ -211,8 +232,15 @@ public sealed class RecordingAudioBackend : IAudioBackend
     public float RainIntensity { get; private set; }
     public float RainViewGain { get; private set; }
     public void SetRain(float intensity01, float viewGain01) { RainIntensity = intensity01; RainViewGain = viewGain01; }
+    public ChassisScrapeState LatestScrape { get; private set; }
+    public ImpactMaterial ScrapeMaterial { get; private set; }
+    public float ScrapeGain { get; private set; }
+    public void SetScrape(in ChassisScrapeState state, ImpactMaterial material, float gain) { LatestScrape = state; ScrapeMaterial = material; ScrapeGain = gain; }
     public bool Paused { get; private set; }
     public void SetPaused(bool paused) => Paused = paused;
+    public ReverbParams LatestReverb { get; private set; } = ReverbParams.Dry;
+    public bool ReverbOn { get; private set; }
+    public void SetReverb(in ReverbParams parameters, bool enabled) { LatestReverb = parameters; ReverbOn = enabled; }
     public ReadOnlySpan<AudioDiscreteEvent> Events => _events.AsSpan(0, _count);
     public void SetVehicle(in ConditionedAudioState state, in AudioVehicleState vehicle) { LatestState = state; LatestVehicle = vehicle; }
     public void SetListener(in AudioListener listener) => LatestListener = listener;

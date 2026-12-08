@@ -62,6 +62,7 @@ public static class SessionComposer
         if (rubber is not null) session.ConfigureTrackRubber(rubber, request.Replay?.RubberStart);
         if (water is not null) session.ConfigureTrackWater(water);
         if (request.CabinVibrationHighPassHz is { } highPassHz) session.ConfigureCabinVibration(highPassHz);
+        ConfigureWheelImpacts(session, in specs);
         if (specs.Steering is { } steering) session.ConfigureSteeringSystem(steering.System);
         int opponentIndex = 0;
         foreach (OpponentRequest opponent in request.Opponents ?? [])
@@ -84,5 +85,19 @@ public static class SessionComposer
         session.ConfigureOpponentWorkers(PhysicsSession.DefaultOpponentWorkers(opponentIndex));
         if (wind is { ActsOnCar: true } windSettings) session.ConfigureWind(new WindModel(stage.Weather, windSettings));
         return new(session, solver, spawn, staticSagMeters, driver, replaySource, rubber, water, recorder);
+    }
+
+    private static void ConfigureWheelImpacts(PhysicsSession session, in VehicleSpecs specs)
+    {
+        Span<float> travel = stackalloc float[4], engagement = stackalloc float[4];
+        for (int wheel = 0; wheel < 4; wheel++)
+        {
+            AxleSuspensionSpecs axle = specs.GetSuspension(wheel < 2);
+            HydraulicDamperSpecs damper = axle.HydraulicDampers;
+            travel[wheel] = axle.TravelMeters;
+            engagement[wheel] = damper.BumpStopForceN > 0f
+                ? Math.Clamp(damper.BumpStopEngagementTravelFraction, 0f, .95f) * axle.TravelMeters : 0f;
+        }
+        session.ConfigureWheelImpacts(travel, engagement);
     }
 }

@@ -499,7 +499,10 @@ Run("natif : rôles, valeurs et vocabulaire de la description (JSON de rg_conten
 Run("natif : constantes (rg_host.h = énumérations de Host)", NativeHostScenarios.VerifyConstants);
 Run("natif : positions physiques (rg_keys.h = HostKeys, codes de balayage de rg_win_keys.h)", NativeHostScenarios.VerifyPhysicalPositions);
 Run("natif : rejeu à pas fixe (Porsche 992 Cup, Imola, 20 s ; deux rejeux à 1/60 s par l'API C avec offline_step, 0 puis 50 ms de temps virtuel entre deux images)", NativeHostScenarios.VerifyFixedStepReplay);
+Run("chocs de carrosserie : fenêtre, réfractaire, frottement, zones, 400 et 1000 Hz, allocations", ChassisImpactScenarios.Verify);
+Run("chocs de roue : butée, retombée, vibreur, réfractaire, 400 et 1000 Hz, allocations", WheelImpactScenarios.Verify);
 Run("conditionnement audio, surfaces, file d’événements et resets", AudioScenarios.Verify);
+Run("réglages audio : défauts, bornes, fichier absent ou invalide, aller-retour", AudioSettingsScenarios.Verify);
 Run("audio FMOD Studio : bornes des paramètres, rupteur, rapport unique, glissement, bascule de caméra, manifeste Porsche", () => StudioAudioScenarios.Verify(porscheConfigPath));
 Run("audio FMOD Studio : manifeste de la Mercedes-AMG GT3 (banque, vibration d’habitacle, rôles, mappage sur son profil)", () =>
     StudioAudioScenarios.Verify(VehicleManifest(SecondVehicle), "audio/rss_gtm_mercer_v8.bank", shared: false));
@@ -603,6 +606,13 @@ RunTuned("Dégâts : calibration Mercedes-AMG GT3 (tour propre sans événement,
 Run("Dégâts : deux chocs frontaux successifs à 30 km/h (géométrie de collision écrasée, second contact plus tard)", () => DamageScenarios.SuccessiveFrontalImpacts(LoadSpecs(porscheConfigPath)));
 Run("Dégâts : aéro, refroidissement et moteur (appui, eau sur 60 s, surrégime, casse, moteur serré, VisualOnly)", () => DamageScenarios.AeroCoolingEngine(LoadSpecs(porscheConfigPath)));
 Run("Dégâts : tableau de bord damageWarning, force audio et réglage du mode", () => DamageScenarios.WarningAudioSetting(LoadSpecs(porscheConfigPath)));
+Run("synthèse des chocs : déterminisme, niveaux, matières, vue, voix, allocations", ImpactSynthScenarios.Verify);
+Run("frottement contre un mur : silence, niveau, hauteur, déterminisme, allocations", ScrapeSynthScenarios.Verify);
+Run("branchement des chocs : filtrage par réglage, matière, gain, frottement, Studio muet", ImpactRoutingScenarios.Verify);
+Run("échantillons de choc : manifeste, paliers, variantes, fichiers absents", ImpactSampleScenarios.Verify);
+Run("champ acoustique : lecture, interpolation, matière, absences", AcousticFieldScenarios.Verify);
+Run("réverbération : modèle, lissage, réglages", ReverbScenarios.Verify);
+Run("réverbération appliquée : écouteur, vue, interrupteur, tentative", ReverbScenarios.VerifyApplied);
 Run("vibrations des roues dans l’habitacle : filtre, file, rééchantillonnage, stéréo, fondu, robustesse, configuration, Porsche", () => CabinVibrationScenarios.Verify(porscheConfigPath, LoadSpecs(porscheConfigPath)));
 Run("vibrations des roues dans l’habitacle : configuration et réponse à la bosse de 30 mm (Mercedes-AMG GT3)", () =>
     CabinVibrationScenarios.Verify(VehicleManifest(SecondVehicle), LoadSpecs(VehicleManifest(SecondVehicle)), shared: false, delayToleranceSteps: 2f));

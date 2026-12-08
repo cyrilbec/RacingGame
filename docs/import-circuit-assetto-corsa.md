@@ -52,9 +52,10 @@ Chaque étape est chronométrée. La commande s'arrête au premier échec, avec 
 5. **Contrôle** : charge le package avec le chargeur du jeu. Le code de retour 0 est exigé.
 6. **Cuisson** : `tools/content/bake-road-uv.ps1 -Stage <id> -SkipGodot` cuit les coordonnées de route dans le GLB et écrit `road_materials.json`, avant le rangement (voir ci-dessous).
 7. **Arbres** (recette avec `vegetation`) : `extract_card_trees.py` refait `vegetation.json` sur le GLB de cet import. Puis **rangement** (sauf `-NoStore`) : voir section 5.
-8. **Godot** (avec `-ImportGodot`) : lance l'import Godot et affiche les erreurs.
-9. **Hauteurs** (avec `-ImportGodot`) : lance `tools/godot/bake-far-height.ps1`, qui écrit `far_height.bin` (champ de hauteur des ombres lointaines, Godot avec affichage) et le contrôle visuel `artifacts/far-height/<id>.png`. Sans `-ImportGodot`, la commande imprime la ligne à lancer après l'import. Fichier suivi par git, comme `rubber.bin`.
-10. **Résumé** : lu dans le rapport JSON. Il donne la longueur de route, les faces par matériau, le nombre de boîtes, les avertissements, les tailles et la durée de chaque étape.
+8. **Acoustique** : `bake_acoustics.py` écrit `acoustics.json` et `acoustics.bin` (champ acoustique précalculé) dans `content/stages/<id>/`, après le GLB et le bord de piste. Le journal est dans `acoustique.log` ; un échec d'alignement entre le GLB et les données de route arrête l'import.
+9. **Godot** (avec `-ImportGodot`) : lance l'import Godot et affiche les erreurs.
+10. **Hauteurs** (avec `-ImportGodot`) : lance `tools/godot/bake-far-height.ps1`, qui écrit `far_height.bin` (champ de hauteur des ombres lointaines, Godot avec affichage) et le contrôle visuel `artifacts/far-height/<id>.png`. Sans `-ImportGodot`, la commande imprime la ligne à lancer après l'import. Fichier suivi par git, comme `rubber.bin`.
+11. **Résumé** : lu dans le rapport JSON. Il donne la longueur de route, les faces par matériau, le nombre de boîtes, les avertissements, les tailles et la durée de chaque étape.
 
 ### Cuissons et fichier écrit à la main
 

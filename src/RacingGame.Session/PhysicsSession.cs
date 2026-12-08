@@ -7,37 +7,19 @@ using RacingGame.Physics.Track;
 
 namespace RacingGame.Session;
 
-public enum SimulationAudioEventKind : byte { GearShift, Backfire, Impact }
-public readonly record struct SimulationAudioEvent(long Attempt, long Tick, SimulationAudioEventKind Kind, float Strength);
-
-/// <summary>Single producer (physics thread), single consumer (render thread), bounded newest-drop event pipe.</summary>
-public sealed class SimulationAudioEventQueue
+public enum SimulationAudioEventKind : byte { GearShift, Backfire, Impact, WheelImpact }
+public enum ImpactCause : byte { Body, Ground, BumpStop, Landing, KerbStrike }
+/// <param name="Zone">Zone of the body hit (Body, Ground); Floor for a wheel.</param>
+/// <param name="Wheel">0 FL, 1 FR, 2 RL, 3 RR; 255 for the body.</param>
+/// <param name="ContactPointMeters">World, ISO 8855 (x forward, y left, z up); the wheel position for a wheel impact.</param>
+/// <param name="DeltaVMps">Body: |sum of impulses| / mass; wheel: suspension speed at the trigger.</param>
+public readonly record struct ImpactDetail(DamageZone Zone, byte Wheel, ImpactCause Cause, System.Numerics.Vector3 ContactPointMeters, float DeltaVMps);
+public readonly record struct SimulationAudioEvent(long Attempt, long Tick, SimulationAudioEventKind Kind, float Strength)
 {
-    private readonly SimulationAudioEvent[] _items;
-    private long _write, _read, _dropped;
-    public SimulationAudioEventQueue(int capacity = 256)
-    {
-        if (capacity < 2) throw new ArgumentOutOfRangeException(nameof(capacity));
-        _items = new SimulationAudioEvent[capacity];
-    }
-    public long DroppedCount => Interlocked.Read(ref _dropped);
-    public bool TryWrite(in SimulationAudioEvent value)
-    {
-        long write = _write;
-        if (write - Volatile.Read(ref _read) >= _items.Length) { Interlocked.Increment(ref _dropped); return false; }
-        _items[(int)(write % _items.Length)] = value;
-        Volatile.Write(ref _write, write + 1);
-        return true;
-    }
-    public bool TryRead(out SimulationAudioEvent value)
-    {
-        long read = _read;
-        if (read >= Volatile.Read(ref _write)) { value = default; return false; }
-        value = _items[(int)(read % _items.Length)];
-        Volatile.Write(ref _read, read + 1);
-        return true;
-    }
+    public ImpactDetail Detail { get; init; }
 }
+public readonly record struct ChassisScrapeState(bool Active, float SlideSpeedMps, float NormalForceNewtons,
+    DamageZone Zone, System.Numerics.Vector3 ContactPointMeters);
 
 /// <summary>Advances a configured solver on the caller's simulation thread.</summary>
 public sealed partial class PhysicsSession(
@@ -179,7 +161,9 @@ public sealed partial class PhysicsSession(
     private long _tick;
     private int _lastGear;
     private bool _lastBackfire;
+    private readonly ChassisImpactDetector _impactDetector = new();
     private readonly SimulationAudioEventQueue _audioEvents = new();
+    private WheelImpactDetector? _wheelImpactDetector;
     private readonly CabinVibrationQueue _cabinVibration = new(
         CabinVibrationQueue.CapacityFor(rate.FrequencyHz == 0 ? SimulationRate.ReferenceFrequencyHz : rate.FrequencyHz),
         rate.FrequencyHz == 0 ? SimulationRate.ReferenceFrequencyHz : rate.FrequencyHz);
@@ -200,6 +184,10 @@ public sealed partial class PhysicsSession(
     public void ConfigureTrackRubber(TrackRubberState rubber, RubberGrid? replayStart = null)
     { _trackRubber = rubber; _replayRubber = replayStart?.Clone(); RefreshClusterGeometry(); }
     public SimulationAudioEventQueue AudioEvents => _audioEvents;
+
+    /// <summary>Enables wheel impact events (bump stop, landing, kerb) from the suspension travel of each wheel (FL, FR, RL, RR). Call before the loop runs.</summary>
+    public void ConfigureWheelImpacts(ReadOnlySpan<float> travelMeters, ReadOnlySpan<float> bumpStopEngagementMeters) =>
+        _wheelImpactDetector = new WheelImpactDetector(travelMeters, bumpStopEngagementMeters);
     /// <summary>High-passed wheel suspension forces, one sample per physics step; empty until <see cref="ConfigureCabinVibration"/>.</summary>
     public CabinVibrationQueue CabinVibration => _cabinVibration;
     public SkidMarkQueue SkidMarks => _skidMarks;
@@ -285,6 +273,8 @@ public sealed partial class PhysicsSession(
         _lastBackfire = false;
         _cabinFilter?.Reset();
         _skidEmitter?.Reset();
+        _impactDetector.Reset();
+        _wheelImpactDetector?.Reset();
         if (_wipers is { } wipersAtReset)
         {
             wipersAtReset.Reset();
@@ -395,9 +385,18 @@ public sealed partial class PhysicsSession(
         bool backfire = _playerStep.BackfireActive == true;
         if (backfire && !_lastBackfire)
             _audioEvents.TryWrite(new SimulationAudioEvent(Attempt, _tick, SimulationAudioEventKind.Backfire, 1f));
-        if (telemetry is { } diagnostics && diagnostics.ChassisImpulseNewtonSeconds.Length() > 22f)
-            _audioEvents.TryWrite(new SimulationAudioEvent(Attempt, _tick, SimulationAudioEventKind.Impact,
-                ImpactForce(diagnostics.ChassisImpulseNewtonSeconds.Length(), ReadPlayerFrame().Presentation.Damage)));
+        if (telemetry is { } diagnostics)
+        {
+            Vector3 impulse = diagnostics.ChassisImpulseNewtonSeconds;
+            VehicleState body = _playerStep.State;
+            ChassisImpactInput impactInput = new(_tick / (double)Rate.FrequencyHz, Rate.StepDeltaSeconds, impulse,
+                diagnostics.ChassisSoilContact, body.PositionMeters, body.Orientation, body.LinearVelocityMps,
+                diagnostics.VehicleMassKg, _impactDetector.EmitsAt(_tick / (double)Rate.FrequencyHz) ? ReadPlayerFrame().Presentation.Damage : null);
+            if (_impactDetector.Process(in impactInput, Attempt, _tick, out SimulationAudioEvent impactEvent))
+                _audioEvents.TryWrite(in impactEvent);
+            _wheelImpactDetector?.Process(_tick / (double)Rate.FrequencyHz, in diagnostics, Attempt, _tick, _audioEvents);
+        }
+        else { _impactDetector.Reset(); _wheelImpactDetector?.Reset(); }
         _lastGear = _playerStep.State.Gear;
         _lastBackfire = backfire;
         ForceFeedbackOutput torque = _playerStep.ForceFeedback.GetValueOrDefault();
@@ -423,7 +422,7 @@ public sealed partial class PhysicsSession(
             frame = frame with { Presentation = frame.Presentation with { HoodMount = publishedHood.Presentation() } };
         return new PublishedStep(Attempt, _tick, time, frame, stage)
         {
-            Telemetry = telemetry, Throttle01 = Math.Clamp(command.Throttle, 0f, 1f),
+            Telemetry = telemetry, Scrape = _impactDetector.Scrape, Throttle01 = Math.Clamp(command.Throttle, 0f, 1f),
             SteeringWheelAngleRad = float.IsFinite(command.SteeringWheelAngleRad) ? command.SteeringWheelAngleRad : 0f,
             Opponents = _opponentCount == 0 ? default : CollectOpponents(), OpponentCount = (byte)_opponentCount
         };

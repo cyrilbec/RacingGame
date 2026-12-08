@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "cellSizeMeters": 2.0,
+  "originX": -656.0,
+  "originY": -264.0,
+  "width": 652,
+  "height": 268,
+  "compression": "zlib",
+  "layers": [
+    "open",
+    "meanDist",
+    "meanHeight",
+    "cover",
+    "coverHeight",
+    "material"
+  ],
+  "generator": "bake_acoustics.py 1",
+  "sourceGlb": "long_beach.glb"
+}

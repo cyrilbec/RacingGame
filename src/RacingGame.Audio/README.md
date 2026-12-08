@@ -8,7 +8,7 @@ Le worker physique publie des événements `Attempt`/`Tick` dans une file SPSC d
 
 Les roues natives fournissent contact, charge [N], saturation du pneu, vitesse de glissement [m/s], point de contact [m] et sept poids issus du patch du pneu. La saturation, la vitesse de glissement et la charge pilotent les boucles de crissement Studio (`skidExt`/`skidInt`, section [Crissement des pneus](#crissement-des-pneus)) ; le point de contact sert à la spatialisation des vibrations en vue extérieure. Aucun son de vibreur n'est produit à partir du matériau : les vibrations viennent de la force de suspension (section dédiée).
 
-Les événements Studio produisent le crissement et les transitoires (passage de rapport, retour de flamme). Le DSP Core ajoute un roulement d'herbe, un crépitement de gravier, un souffle de sable et un frottement de fond plat sur sol meuble ; leurs niveaux suivent la vitesse, les poids et la charge des roues ou le contact de caisse. Un impact de roue n'a pas de son dédié.
+Les événements Studio produisent le crissement et les transitoires (passage de rapport, retour de flamme). Le DSP Core ajoute un roulement d'herbe, un crépitement de gravier, un souffle de sable et un frottement de fond plat sur sol meuble ; leurs niveaux suivent la vitesse, les poids et la charge des roues ou le contact de caisse.
 
 ## Backend FMOD réellement livré
 
@@ -156,6 +156,28 @@ Les quatre seuils sont une caractéristique de la gomme : bloc `squeal` de chaqu
 Les défauts sont ceux d'un slick de course, dont la bande lisse et la gomme tendre ne crissent qu'une fois toute l'empreinte en glissement. Un pneu sculpté ou plus dur commence plus tôt : les pneus pluie livrés déclarent 0,9 et 2,0. Valeurs estimées, à régler à l'écoute.
 
 Mesure sur la Porsche 992 GT3 R en slicks, virage de 100 m de rayon : saturation maximale 0,81 à 94 % de la vitesse limite et 1,11 à 97,5 %, niveau nul dans les deux cas ; plein niveau quand la voiture sort large. Contrôles : `TireSquealScenarios` (appui tenu et sortie large sur la simulation, composés livrés, mappage, valeurs refusées).
+
+## Chocs, frottement et réverbération
+
+- **Chocs de roue** (`ImpactCause` : butée, atterrissage, bosse de bordure) : transitoire de la synthèse modale (`ImpactSynth`), joué sur les vibreurs. Désactivable par `WheelImpactsEnabled`.
+- **Chocs de carrosserie** : synthèse modale (`ImpactSynth`) plus, si des échantillons sont déposés, la couche « froissement » lue par l'hôte (`content/audio/impacts/`, voir son README et `impacts.json`). Sans échantillons, la couche reste muette. Désactivable par `BodyImpactsEnabled`.
+- **Frottement de caisse** (`ScrapeSynth`) : bruit filtré dont le niveau suit la charge de glissement et la fréquence suit la vitesse de glissement ; s'arrête en quittant le contact.
+- **Réverbération** (`ReverbModel`) : niveau de la partie humide et durée de traîne selon l'enveloppe acoustique ; sous un pont ou une passerelle, la traîne se défait en 0,5 à 1 s. Désactivable par `ReverbEnabled`.
+
+### `audio.json` (réglages utilisateur)
+
+Fichier `audio.json` dans le dossier de réglages de l'hôte, lu à la première lecture ; absent ou invalide, les valeurs par défaut s'appliquent (tout actif, 0 dB).
+
+| Clé | Défaut | Effet |
+|---|---|---|
+| `reverbEnabled` | `true` | Réverbération |
+| `wheelImpactsEnabled` | `true` | Chocs de roue |
+| `bodyImpactsEnabled` | `true` | Chocs et frottement de carrosserie |
+| `impactVolumeDb` | `0` | Volume des chocs, borné à −24 / +6 dB |
+
+### `content/audio/acoustics-tuning.json`
+
+Réglage de `ReverbTuning`, sans code : `wetMinDb` (−30), `wetMaxDb` (−9), `interiorWetOffsetDb` (−6, décalage en vue intérieure), `decayMinMs` (300), `decayMaxMs` (1600), `smoothingSeconds` (0,5). Bornes lues à l'exécution ; une valeur hors bornes est ramenée dans l'intervalle permis.
 
 ## FMOD Studio et manifeste véhicule
 
