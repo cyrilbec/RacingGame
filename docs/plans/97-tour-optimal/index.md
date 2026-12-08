@@ -1,0 +1,44 @@
+# Chantier « tour-optimal » — index
+
+Orchestrateur : Haiku, thinking low
+
+Objectif : un tour optimal de l'IA à ≤ 2 % du temps théorique (contrôle optimal sur modèle identifié) et optimum local prouvé sur le solveur, précalculé pour les 15 couples voiture/circuit, en ≤ 2 h.
+
+## Prompt de lancement (à coller dans une nouvelle session)
+
+> /launch-plan 97-tour-optimal
+
+## Règles communes
+
+- Couples de référence : `2024_porsche_992_gt3_r` / `imola_2024` et `mercedes_amg_gt3` / `sebring`.
+- Python seulement hors ligne (`tools/ai/optimal_lap/`) : jamais appelé par la suite headless ni par le jeu.
+- `OptimalLapMethod.Learning` (défaut) et `AiDriver` sans trajectoire : identiques au bit près à `main`.
+- Fichiers `.optimal.json` écrits seulement par `--ai-optimal-refine` ; `artifacts/` jamais commité.
+- Validation : règle de `AGENTS.md` ; `RG_ONLY` et `pytest` par prompt, complet au prompt 12.
+
+## Contrats figés
+
+- [contrat-export.md](contrat-export.md) : `--export-mltp`, `track.json`, `vehicle.json`, `ident.json`.
+- [contrat-modele.md](contrat-modele.md) : modèle à deux voies, pneus, problème de temps minimal, validation.
+- [contrat-trajectoire.md](contrat-trajectoire.md) : `trajectory.json`, `.optimal.json`, `OptimalTrajectory`.
+- [contrat-pilote-ff.md](contrat-pilote-ff.md) : anticipation, apprentissage itératif, affinage local.
+- [contrat-preuve.md](contrat-preuve.md) : scénarios de preuve et budget.
+
+## Acquis
+
+- Aucun prompt fait pour l'instant.
+
+## Prompts
+
+- [Prompt 01 — Diagnostic de l'écart actuel](prompt-01.md) — À faire
+- [Prompt 02 — Export piste, voiture et essais d'identification](prompt-02.md) — À faire — dépend de 01
+- [Prompt 03 — Outil Python et identification du modèle](prompt-03.md) — À faire — dépend de 02
+- [Prompt 04 — Validation du modèle sur le diagramme g-g-v](prompt-04.md) — À faire — dépend de 03
+- [Prompt 05 — Problème de temps minimal (CasADi, IPOPT)](prompt-05.md) — À faire — dépend de 04
+- [Prompt 06 — Scénarios de preuve (écrits d'abord)](prompt-06.md) — À faire — dépend de 05
+- [Prompt 07 — Pilote à anticipation](prompt-07.md) — À faire — dépend de 06 — essai en jeu
+- [Prompt 08 — Apprentissage itératif et réconciliation](prompt-08.md) — À faire — dépend de 07
+- [Prompt 09 — Affinage local et preuve d'optimum](prompt-09.md) — À faire — dépend de 08
+- [Prompt 10 — Chaîne complète et 15 couples](prompt-10.md) — À faire — dépend de 09
+- [Prompt 11 — Revue](prompt-11.md) — À faire — dépend de 10
+- [Prompt 12 — Finalisation](prompt-12.md) — À faire — dépend de 11
