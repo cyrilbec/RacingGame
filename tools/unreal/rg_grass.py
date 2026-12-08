@@ -161,6 +161,18 @@ BRUIT_HLSL = """struct FRgGrass
         f = f * f * (3.0 - 2.0 * f);
         return lerp(lerp(Hash(i), Hash(i + float2(1.0, 0.0)), f.x), lerp(Hash(i + float2(0.0, 1.0)), Hash(i + float2(1.0, 1.0)), f.x), f.y);
     }
+    // Variation de l'herbe (plan 86, GrassVariation) : bruit de valeur lissé, même formule que GrassCommon.gdshaderinc (gv_noise).
+    float VHash(float2 i)
+    {
+        return frac(sin(dot(i, float2(127.1, 311.7))) * 43758.5453);
+    }
+    float VNoise(float2 q)
+    {
+        float2 i = floor(q);
+        float2 f = frac(q);
+        f = f * f * (3.0 - 2.0 * f);
+        return lerp(lerp(VHash(i), VHash(i + float2(1.0, 0.0)), f.x), lerp(VHash(i + float2(0.0, 1.0)), VHash(i + float2(1.0, 1.0)), f.x), f.y);
+    }
     float Fbm(float2 p)
     {
         float s = 0.0;
@@ -206,6 +218,8 @@ float3 tip = soil * (1.2 + 0.25 * Seed);
 tip = lerp(tip, float3(1.35, 1.15, 0.65) * min(dot(soil, float3(0.299, 0.587, 0.114)), 0.22), step(0.88, frac(Seed * 7.31 + UV.x * 3.17)));
 float3 col = lerp(soil * 0.85, tip, UV.y) * (0.9 + 0.2 * UV.x);
 col *= min(1.0, 0.3 / max(dot(col, float3(0.299, 0.587, 0.114)), 1e-3));
+// GrassVariation (plan 86) : teinte vers le paille par plages de 20 m, éclat par touffes de 2,5 m ; GV = 0 : inchangé.
+col = lerp(col, lerp(col, float3(0.62, 0.55, 0.30), 0.35 * rg.VNoise(at * 0.05)) * (0.85 + 0.3 * rg.VNoise(at * 0.4)), GV);
 """ + maitres.GRASS_DAMAGE_HLSL + """// Brin couché : plus clair et jauni (blade_color de GrassBlades.gdshader).
 float lay = damage.x * (0.8 + 0.2 * Seed);
 return lerp(col, col * float3(0.78, 0.72, 0.52), lay);"""
@@ -221,6 +235,7 @@ float fade = 1.0 - smoothstep(Radius * 0.72, Radius, d);
 float2 lateral = float2(CosS * Width.x - SinS * Width.y, SinS * Width.x + CosS * Width.y);
 offset.xy += lateral * (1.0 / sqrt(density) - 1.0);
 offset.z *= 0.65 + 0.7 * rg.Noise(at * 0.9 + 3.0);
+offset.z *= lerp(1.0, 0.75 + 0.5 * rg.VNoise(at * 0.05), GV);   // GrassVariation (plan 86)
 float2 world = at;
 """ + maitres.GRASS_DAMAGE_HLSL + """// Brins arrachés avec la terre à nu ; couchés dans le sens du passage, sinon balancés (GrassBlades.gdshader).
 float uprooted = smoothstep(0.1, 0.55 + 0.4 * Seed, bare);
@@ -293,6 +308,10 @@ def build_blade(m):
     verge_tex = maitres.field_texture(m, "VergeTex", 2800)
     verge_window = maitres.vector4(m, "VergeWindow", (0, 0, 0, 5.0), 2900)
 
+    # GrassVariation (0 uniforme, 1 variée), écrite par RacingRender::ApplyGrassVariation dans MPC_RgWind : un matériau ne référence que
+    # deux collections et celui-ci lit déjà le vent et la météo, d'où l'écart au contrat (MPC_RgVegetation).
+    variation = maitres.wind_param(m, "GrassVariation", 3100)
+
     color = rg.custom(m, COULEUR_HLSL, FLOAT3,
                       [("UV", uv, ""), ("GroundU", ground_u, ""), ("GroundV", ground_v, ""), ("Seed", seed, ""), ("RootX", root_x, ""),
                        ("RootY", root_y, ""), ("Ground", texture, ""), ("UseTexture", maitres.scalar(m, "UseTexture", 1.0, 300), ""),
@@ -300,7 +319,7 @@ def build_blade(m):
                        ("Tint", maitres.vector3(m, "Tint", (1, 1, 1, 1), 550), ""),
                        ("PlainColor", maitres.vector3(m, "PlainColor", (0.089, 0.133, 0.027, 1), 700), ""),
                        ("G", damage_tex, ""), ("GW", damage_window, ""), ("VW", verge_window, ""),
-                       ("GroundTint", maitres.scalar(m, "GroundTint", 0.0, 3000), "")], x=-900, y=-900)
+                       ("GroundTint", maitres.scalar(m, "GroundTint", 0.0, 3000), ""), ("GV", variation, "")], x=-900, y=-900)
     interpolated = rg.add(m, unreal.MaterialExpressionVertexInterpolator, -600, -900)
     rg.connect(color, "", interpolated, "")
 
@@ -322,7 +341,7 @@ def build_blade(m):
                         ("DX", maitres.wind_param(m, "WindDirX", 1700), ""), ("DY", maitres.wind_param(m, "WindDirY", 1800), ""),
                         ("U", maitres.wind_param(m, "WindU", 1900), ""), ("SX", maitres.wind_param(m, "WindScrollX", 2000), ""),
                         ("SY", maitres.wind_param(m, "WindScrollY", 2100), ""), ("WindOn", maitres.wind_param(m, "WindGrass", 2200), ""),
-                        ("G", damage_tex, ""), ("GW", damage_window, ""), ("V", verge_tex, ""), ("VW", verge_window, "")]
+                        ("G", damage_tex, ""), ("GW", damage_window, ""), ("V", verge_tex, ""), ("VW", verge_window, ""), ("GV", variation, "")]
                        + maitres.wake_inputs(m, 2300), x=-900, y=900)
 
     rg.connect_property(wet, "CouleurHumide", unreal.MaterialProperty.MP_BASE_COLOR)

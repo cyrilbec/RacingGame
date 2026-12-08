@@ -7,6 +7,9 @@
 #include "RacingVolumetricSmoke.h"
 #include "RacingEnvironment.h"
 #include "Components/PostProcessComponent.h"
+#include "RacingVegetationLook.h"
+#include "RacingGroundLook.h"
+#include "RacingTracksideScatter.h"
 
 namespace RacingRender
 {
@@ -76,6 +79,9 @@ namespace RacingRender
 			{ RG_HOST_RENDER_SETTING_VOLUMETRIC_FOG_QUALITY, TEXT("VOLUMETRIC_FOG_QUALITY") },
 			{ RG_HOST_RENDER_SETTING_LIGHT_SHAFTS, TEXT("LIGHT_SHAFTS") },
 			{ RG_HOST_RENDER_SETTING_UNREAL_VOLUMETRIC_PARTICLES, TEXT("UNREAL_VOLUMETRIC_PARTICLES") },
+			{ RG_HOST_RENDER_SETTING_GRASS_VARIATION, TEXT("GRASS_VARIATION") },
+			{ RG_HOST_RENDER_SETTING_UNREAL_SCANNED_SURFACES, TEXT("UNREAL_SCANNED_SURFACES") },
+			{ RG_HOST_RENDER_SETTING_UNREAL_TRACKSIDE_SCATTER, TEXT("UNREAL_TRACKSIDE_SCATTER") },
 		};
 		FString Journal;
 		for (const FApplied& Row : Applied)
@@ -116,11 +122,19 @@ namespace RacingRender
 				case RG_HOST_RENDER_SETTING_LIGHT_SHAFTS: ApplyOptics(Id, V, Env); break;   // Auto : préréglage (OpticsPreset)
 				case RG_HOST_RENDER_SETTING_DEPTH_OF_FIELD: break;   // réévalué à chaque image par ARacingCarPawn::Present (UpdateDepthOfField)
 				case RG_HOST_RENDER_SETTING_UNREAL_VOLUMETRIC_PARTICLES: ApplyVolumetricSmoke(V); break;   // Auto : 0, 0, 1, 1 ; paramètres de NS_RgParticles posés par FRacingNiagaraFeed::Init
+				case RG_HOST_RENDER_SETTING_GRASS_VARIATION: break;   // ApplyGrassVariation après la boucle (Auto compris)
+				case RG_HOST_RENDER_SETTING_UNREAL_SCANNED_SURFACES: ApplyGroundLook(Id, V); break;
+				case RG_HOST_RENDER_SETTING_UNREAL_TRACKSIDE_SCATTER: break;   // ApplyScatter après la boucle (Auto compris)
+				case RG_HOST_RENDER_SETTING_UNREAL_LEAF_TRANSMISSION: break;   // ApplyVegetationLook après la boucle (Auto compris)
 				default: break;
 				}
 			}
 			Journal += FString::Printf(TEXT("%s%s=%s"), Journal.IsEmpty() ? TEXT("") : TEXT(" "), Row.Name, Has(V) ? *FString::FromInt(V) : TEXT("auto"));
 		}
+		ApplyVegetationLook(RG_HOST_RENDER_SETTING_UNREAL_LEAF_TRANSMISSION, Setting(RG_HOST_RENDER_SETTING_UNREAL_LEAF_TRANSMISSION), Env ? Env->GetWorld() : nullptr);
+		if (!Has(Setting(RG_HOST_RENDER_SETTING_UNREAL_SCANNED_SURFACES))) ApplyGroundLook(RG_HOST_RENDER_SETTING_UNREAL_SCANNED_SURFACES, RG_RENDER_AUTO);   // Auto : préréglage
+		ApplyGrassVariation(Setting(RG_HOST_RENDER_SETTING_GRASS_VARIATION), Env ? Env->GetWorld() : nullptr);
+		ApplyScatter(RG_HOST_RENDER_SETTING_UNREAL_TRACKSIDE_SCATTER, Setting(RG_HOST_RENDER_SETTING_UNREAL_TRACKSIDE_SCATTER), Env ? Env->GetWorld() : nullptr);
 		UE_LOG(LogRacingRender, Log, TEXT("RG_RENDER_SETTINGS %s"), *Journal);
 		(void)Env;
 	}

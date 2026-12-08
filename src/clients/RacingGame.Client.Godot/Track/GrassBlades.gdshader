@@ -16,6 +16,7 @@ uniform vec3 edge_thinning = vec3(40.0, 70.0, 0.4); // second palier : facteur z
 uniform vec2 wind = vec2(0.83, 0.55);
 uniform bool wake_on = false;                     // souffle des voitures (WindWake)
 uniform bool wind_on = false;                    // vent publié (WindGrass) ; sinon balancement d'origine
+uniform float grass_varied = 1.0;                // GrassVariation (plan 86) : 0 uniforme, 1 variée (le nom grass_variation est pris par la fonction de GrassCommon)
 
 varying vec3 blade_color;
 varying vec2 blade_cross;   // style 2 : (position en travers du brin, position le long)
@@ -51,6 +52,8 @@ void vertex() {
 		// Grandes plages : touffes plus hautes dans les zones vertes, plus rases dans les zones sèches.
 		offset.y *= 0.8 + 0.5 * vg_noise(at * 0.12 + 11.0);
 	}
+	float gv1 = gv_noise(at * 0.05);
+	offset.y *= mix(1.0, 0.75 + 0.5 * gv1, grass_varied);
 	offset *= size;
 
 	// Couché dans le sens du passage, sinon balancé par les rafales.
@@ -89,6 +92,8 @@ void vertex() {
 	tip = mix(tip, vec3(1.35, 1.15, 0.65) * min(luma, 0.22), step(0.88, fract(seed * 7.31 + UV.x * 3.17)));
 	vec3 col = mix(ground * 0.85, tip, along) * (0.9 + 0.2 * UV.x);
 	col *= min(1.0, 0.3 / max(dot(col, vec3(0.299, 0.587, 0.114)), 1e-3));            // plafond de luminance
+	// Variation (plan 86) : teinte vers le paille par plages de 20 m, éclat par touffes de 2,5 m ; grass_varied = 0 : inchangé.
+	col = mix(col, mix(col, vec3(0.62, 0.55, 0.30), 0.35 * gv1) * (0.85 + 0.3 * gv_noise(at * 0.4)), grass_varied);
 	blade_color = mix(col, col * vec3(0.78, 0.72, 0.52), lay);
 }
 

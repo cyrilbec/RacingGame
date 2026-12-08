@@ -7,7 +7,7 @@ namespace RacingGame.Client.Godot.Assembly;
 /// <summary>Réglages graphiques fins (plan 82) : valeurs lues une fois par `ClientHost.Services.Render.RenderSetting`, `Auto` = préréglage inchangé.</summary>
 internal static class RenderSettingsApply
 {
-    private static readonly int[] Cache = Enumerable.Repeat(int.MinValue, Enum.GetValues<HostRenderSetting>().Length).ToArray();
+    private static readonly int[] Cache = Enumerable.Repeat(int.MinValue, (int)Enum.GetValues<HostRenderSetting>().Max() + 1).ToArray();
 
     /// <summary>Valeur du réglage, ou `HostRenderSettingValues.Auto`.</summary>
     internal static int Value(HostRenderSetting setting)
@@ -86,6 +86,7 @@ internal static class RenderSettingsApply
                 case HostRenderSetting.VegetationDistance:
                 case HostRenderSetting.GrassDensity:
                     break; // lus là où la valeur sert (Percent)
+                case HostRenderSetting.GrassVariation: break; // lu à la création des brins (Look.GrassVariation)
                 case HostRenderSetting.ParticleCollision:
                 case HostRenderSetting.ParticleSoftFade:
                     break; // lus à la création des émetteurs (LandingResolution, SoftFade)

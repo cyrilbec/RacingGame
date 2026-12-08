@@ -26,7 +26,9 @@ public enum HostRenderSetting
     UnrealRayReconstruction = 24, UnrealReflectionLighting = 25, UnrealReflectionBounces = 26, UnrealTranslucentReflections = 27,
     ColorLut = 28, LensEffects = 29, UnrealBloomMethod = 30, DepthOfField = 31, VolumetricFogQuality = 32, LightShafts = 33,
     ExhaustHaze = 34, UnrealVolumetricParticles = 35,
-    // 36 à 41 : plan 86.
+    UnrealScannedSurfaces = 36,
+    // 37 UnrealNaniteDisplacement et 38 UnrealDisplacementDetail : réservés, sonde S5 négative (plan 86).
+    UnrealTracksideScatter = 39, UnrealLeafTransmission = 40, GrassVariation = 41,
 }
 
 /// <summary>Valeurs communes des réglages graphiques fins.</summary>

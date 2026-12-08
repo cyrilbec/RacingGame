@@ -10,8 +10,8 @@ internal static class RenderSettingTable
 
     private const string Image = "render-image", Light = "render-light", World = "render-world";
 
-    // Rang = valeur de HostRenderSetting.
-    private static readonly Row[] Rows =
+    // Rang = valeur de HostRenderSetting ; les rangs 24 à 35 (plan 85) peuvent manquer.
+    private static readonly IReadOnlyDictionary<int, Row> Rows = Build(
     [
         new(Image, "Échelle de rendu", Format("{0} %", 50, 59, 67, 77, 85, 100)),
         new(Light, "Qualité des ombres", Levels("Bas", "Moyen", "Haut", "Ultra")),
@@ -49,7 +49,21 @@ internal static class RenderSettingTable
         new(Light, "Rayons de soleil", Levels("Coupés", "Actifs")),
         new(World, "Air chaud des échappements", Levels("Coupé", "Actif")),
         new(World, "Fumée volumétrique", Levels("Sprites", "Volumes")),
-    ];
+    ],
+    [
+        (HostRenderSetting.UnrealScannedSurfaces, new(World, "Matériaux scannés du sol", Levels("D'origine", "Scannés"))),
+        (HostRenderSetting.UnrealTracksideScatter, new(World, "Cailloux et débris en bord de piste", Format("{0} %", 0, 50, 100, 150))),
+        (HostRenderSetting.UnrealLeafTransmission, new(World, "Lumière à travers les feuilles", Levels("Coupée", "Active"))),
+        (HostRenderSetting.GrassVariation, new(World, "Variation de l'herbe", Levels("Uniforme", "Variée"))),
+    ]);
+
+    private static Dictionary<int, Row> Build(Row[] dense, (HostRenderSetting Setting, Row Row)[] sparse)
+    {
+        Dictionary<int, Row> rows = [];
+        for (int i = 0; i < dense.Length; i++) rows[i] = dense[i];
+        foreach ((HostRenderSetting setting, Row row) in sparse) rows[(int)setting] = row;
+        return rows;
+    }
 
     /// <summary>Effets sans équivalent hors de Godot.</summary>
     public static IReadOnlyList<HostRenderEffect> GodotOnlyEffects { get; } =

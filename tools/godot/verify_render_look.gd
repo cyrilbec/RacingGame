@@ -2,6 +2,7 @@ extends SceneTree
 
 # Verifie (--headless, sans partie) l'application Godot des reglages du plan 85 (contrat-godot.md) : pour chaque choix, applique et relit les proprietes.
 # Lignes ajoutees ici : LensEffects, DepthOfField, VolumetricFogQuality, LightShafts, ExhaustHaze. Sortie PASS/FAIL par ligne, code de retour non nul au premier echec.
+# Plan 86 (prompts 08 et 09) : GrassVariation (verify_grass).
 
 var failures := 0
 
@@ -84,4 +85,21 @@ func verify() -> void:
 	grade.call("Apply", genv, 2)
 	check(genv.adjustment_color_correction != first, "ColorLut 1 et 2 : tables differentes")
 
+	verify_grass()
 	quit(1 if failures > 0 else 0)
+
+func verify_grass() -> void:
+	var shader := load("res://Track/GrassBlades.gdshader") as Shader
+	check(shader != null, "GrassVariation : shader des brins chargé")
+	if shader != null:
+		var names := []
+		for u in shader.get_shader_uniform_list():
+			names.append(u["name"])
+		check(names.has("grass_varied"), "GrassVariation : uniforme grass_varied déclaré")
+		var material := ShaderMaterial.new()
+		material.shader = shader
+		for choice in [0.0, 1.0]:
+			material.set_shader_parameter("grass_varied", choice)
+			check(is_equal_approx(float(material.get_shader_parameter("grass_varied")), choice), "GrassVariation : valeur %s relue" % choice)
+	var source := FileAccess.get_file_as_string("res://Look/GrassVariation.cs")
+	check(source.contains("grass_varied"), "GrassVariation : Look/GrassVariation.cs pose grass_varied")
