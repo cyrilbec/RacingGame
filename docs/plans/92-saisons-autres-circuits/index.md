@@ -25,7 +25,7 @@ Objectif : étendre les saisons validées à Road Atlanta (plan 91) à Imola (pl
 ## Prompts
 
 - [Prompt 01 — Vérification au démarrage](prompt-01.md) — Fait (sans tests)
-- [Prompt 02 — Imola : arbres nus et palettes d'automne](prompt-02.md) — À faire — dépend de 01 — vague 1, parallélisable avec 03
+- [Prompt 02 — Imola : arbres nus et palettes d'automne](prompt-02.md) — Fait (sans tests ; GLB nus de plane_tree et lombardy_poplar NON cuits, à faire avant essai) — dépend de 01 — vague 1, parallélisable avec 03
 - [Prompt 03 — Floraison du jacaranda](prompt-03.md) — À faire — dépend de 01 — vague 1, parallélisable
 - [Prompt 04 — Godot : floraison et forêts lointaines](prompt-04.md) — À faire — dépend de 02, 03 — essai en jeu
 - [Prompt 05 — Unreal : variantes d'Imola, floraison et forêts lointaines](prompt-05.md) — À faire — dépend de 04 — essai en jeu
