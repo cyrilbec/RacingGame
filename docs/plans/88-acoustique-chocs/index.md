@@ -29,6 +29,7 @@ Objectif : chocs de roue, chocs de carrosserie (zone, matière, violence) et fro
 
 ## Acquis
 
+- Prompt 06 : `IImpactMaterialLookup` (nul → Concrete), `AudioRuntime` filtre chocs et frottement par réglage, `SetScrape` à chaque Update (gain 0 si carrosserie désactivée). Backend FMOD rend chocs et frottement hors Studio. Matière Concrete tant que le prompt 10 n'est pas fait. 10 contrôles verts ; le nouveau scénario n'a été relu qu'au verdict final. Commit 0da9db31. À écouter en jeu (Imola, Sebring, Road Atlanta, Long Beach).
 - Prompt 05 : `ScrapeSynth` (biquad RBJ, enveloppe 0,02 s / 0,08 s, grain, résonateur Armco 870 Hz). Écart : fenêtre de silence à 1,0 s au lieu de 0,5 s (12 τ), seuil 1e-4 et F = 4 000 N inchangés ; à 0,5 s le résidu (1,3e-4) dépassait le seuil. Commit e7f56d70.
 - Prompt 04 : `ImpactSynth(int outputRateHz)` (`TryEnqueue`, `BeginBlock`, `Render`, `NextSample`, `Reset`, `Interior01`, `ActiveVoices`) ; sortie mono copiée sur les deux canaux ; `ImpactMaterial` dans `AudioContracts.cs`. Écart : bruit multiplié par `NoiseLevel = 0,08` (sans lui, l'ordre des matières échoue) ; les niveaux du tableau restent relatifs. « synthèse des chocs » vert. Commit 3784d970.
 - Prompt 03 : `WheelImpactDetector` (`src/RacingGame.Session`) branché par `SessionComposer`, seulement si la télémétrie est présente ; `SuspensionSpeedMps` déjà positif en compression. Pas de contrôle de bout en bout sur vibreur (scénarios `Curb` sans `PhysicsSession`). Commit 2982aeaa.
@@ -50,7 +51,7 @@ Objectif : chocs de roue, chocs de carrosserie (zone, matière, violence) et fro
 - [Prompt 03 — Détecteur de chocs de roue](prompt-03.md) — Fait — dépend de 02
 - [Prompt 04 — Synthèse des chocs (ImpactSynth)](prompt-04.md) — Fait — dépend de 02
 - [Prompt 05 — Synthèse du frottement (ScrapeSynth)](prompt-05.md) — Fait — dépend de 04
-- [Prompt 06 — Branchement des chocs et du frottement — essai en jeu](prompt-06.md) — À faire — dépend de 01, 03, 05
+- [Prompt 06 — Branchement des chocs et du frottement — essai en jeu](prompt-06.md) — Fait — dépend de 01, 03, 05
 - [Prompt 07 — Échantillons de choc de carrosserie](prompt-07.md) — À faire — dépend de 06
 - [Prompt 09 — Précalcul des cinq circuits et ajout à l'import](prompt-09.md) — Fait — dépend de 08
 - [Prompt 10 — Lecture du champ acoustique, modèle de réverbération, matière des chocs](prompt-10.md) — À faire — dépend de 06, 09
