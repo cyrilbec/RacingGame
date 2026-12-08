@@ -25,6 +25,7 @@ Objectif : choisir la date et l'heure locale du circuit dans le launcher ; l'hô
 
 ## Acquis
 
+- Prompt 08 : `RacingSky` (Unreal) : soleil orienté depuis `SkyView`, `SunDisc`, `SkyIlluminanceRel` sur le brouillard, teinte directionnelle, exposition auto 15 + offset (12,75 si auto coupée), SkyLight recapturé au-delà de 0,5°. Session factice « Rain » en mode date pour la frontière. Mode 0 inchangé. Commit a2392e43. Compilation Unreal non lancée : `./tools/unreal/prepare.ps1` avant tout essai.
 - Prompt 07 : `SkyDriver` (`SunEnergyScale`, `SunTint`, `SkyIlluminanceScale`, `Revision`, `DateMode`) lu par `WeatherLook.Apply` ; soleil orienté depuis `SkyView`, `rg_sun_direction` lu par `SkyShader` (zéro = repli sur LIGHT0). Exposition : `TonemapExposure` et sensibilités auto × 2^(−offset). Build client vert, « vue du ciel » vert. Reste à voir en jeu : Road Atlanta, 21 juin, 7 h, 13 h 30, 20 h 30. Commit a4da0352.
 - Prompt 06 : `FrameView` version 17, champ `Sky` (`SkyView`, 40 octets) publié par `SkyPublisher` (mode Date si `Time.Mode=Date` et site présent, sinon mode 0) ; en-tête natif régénéré. « vue du ciel » vert, zéro allocation. Frontière client (prompt 08) à vérifier. Commit bb6357fd.
 - Prompt 05 : `HostSettings.Time` (`time-settings.json`), groupe catalogue « time » (`time.mode/date/local`), launcher avec calendrier et heure 24 h. Non branché à la requête de session (`InRequest` faux) : le réglage n'est lu que par `HostSettings.Time`. Essai visuel du groupe « Heure » restant. Commit f7d5807e.
@@ -47,7 +48,7 @@ Objectif : choisir la date et l'heure locale du circuit dans le launcher ; l'hô
 - [Prompt 05 — Options « Heure » du launcher](prompt-05.md) — Fait — dépend de 01, 03
 - [Prompt 06 — Bloc `SkyView` dans la vue commune](prompt-06.md) — Fait — dépend de 03, 04, 05
 - [Prompt 07 — Godot : ciel, soleil et exposition à l'heure choisie](prompt-07.md) — Fait — dépend de 06 — essai en jeu
-- [Prompt 08 — Unreal : soleil, atmosphère et exposition à l'heure choisie](prompt-08.md) — À faire — dépend de 06 — essai en jeu
+- [Prompt 08 — Unreal : soleil, atmosphère et exposition à l'heure choisie](prompt-08.md) — Fait — dépend de 06 — essai en jeu
 - [Prompt 11 — Import de circuit : données de site](prompt-11.md) — À faire — dépend de 01
 - [Prompt 09 — Sonde : coût des lumières la nuit](prompt-09.md) — À faire — dépend de 07, 08
 - [Prompt 12 — Finalisation](prompt-12.md) — À faire — dépend de 09, 10, 11
