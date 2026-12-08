@@ -40,6 +40,6 @@ Objectif : végétation, herbe, brume, limpidité, air chaud, météo et tempér
 - [Prompt 10 — Brume, limpidité et air chaud](prompt-10.md) — Fait (sans tests) — dépend de 14
 - [Prompt 08 — Godot : végétation et herbe selon la saison](prompt-08.md) — Fait (sans tests ; floraison inerte, cartes AC sans saison, imposteur nu à vérifier) — dépend de 06, 07 — essai en jeu
 - [Prompt 09 — Unreal : végétation et herbe selon la saison](prompt-09.md) — Fait (sans compilation ni essai ; build-materials.ps1 puis prepare.ps1 à lancer par l'utilisateur) — dépend de 08 — essai en jeu
-- [Prompt 11 — Mesure des coûts des saisons](prompt-11.md) — À faire — dépend de 09, 10
+- [Prompt 11 — Mesure des coûts des saisons](prompt-11.md) — Fait (banc écrit, mesure non faite) — dépend de 09, 10
 - [Prompt 15 — Revue du diff physique](prompt-15.md) — À faire — dépend de 11
 - [Prompt 12 — Finalisation](prompt-12.md) — À faire — dépend de 15
