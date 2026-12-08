@@ -115,7 +115,7 @@ internal static class FrontiereReglagesScenarios
             foreach (string? compound in new[] { null, "slick", "wet" })
             {
                 ReplayConditions direct = new(WeatherPresets.Create((WeatherPreset)stored.Preset, stored.Intensity, (uint)stored.Seed,
-                    WeatherSettings.Scales[stored.ScaleIndex]), WeatherSettings.InitialWaters[stored.InitialIndex], compound);
+                    WeatherSettings.Scales[stored.ScaleIndex], stored.Temperature), WeatherSettings.InitialWaters[stored.InitialIndex], compound);
                 SameConditions(settings.Conditions(compound).ToReplay(), direct, $"conditions préréglage {stored.Preset}");
             }
         }

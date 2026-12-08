@@ -77,6 +77,7 @@ public sealed partial class HostSettings : IHostSettings
             (HostInitialWater)WeatherSettings.InitialWaters[s.InitialIndex], compound)
         {
             Wind = new HostWind((HostWindMode)s.Wind, s.WindDirection, (uint)s.Seed, s.WindCar),
+            AirTemperatureC = s.Temperature,
         };
     }
 
