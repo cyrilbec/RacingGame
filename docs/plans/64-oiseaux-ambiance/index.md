@@ -40,6 +40,7 @@ Objectif : des oiseaux crédibles (posés, apeurés par les voitures, de retour)
 - Prompt 10 : vague 1 fusionnée (4 branches, sous-worktrees retirés) ; `BirdPublisher` (Lod 40 m / 250 m, rapaces 1 500 m) ; `GameHost.Compose` n'alloue rien sans `wildlife.json` ou en densité None ; `HostOptions.Birds` null = réglage utilisateur ; `SessionRequest.Birds` relié dans `ApplyTo`.
 - Prompt 10 : dossier client Godot renommé `Birds/` (le nom `Wildlife` entrait en collision avec la jonction `wildlife`). Session factice Camera sur Sebring, seule à écrire BirdCount.
 - Prompt 10 : `host : frameview` (WeatherLookView) reste en échec, préexistant. Essai Unreal (import des GLB, axes du prompt 08) non fait. `docs/plans/64…/{contrat-parallele,prompt-07,prompt-11}.md` citent encore `Client.Godot/Wildlife/` : à mettre à jour au prompt 20.
+- Prompt 11 : preuves Godot Sebring vertes (`verify_wildlife.gd --wildlife-normal|--wildlife-none` : 16 groupes, 4 espèces, 14 instances au départ ; None : ni nœud ni modèle). Coût Normal contre None indétectable dans le bruit : `Tick` ≈ 0,94 à 1,14 ms des deux côtés, +30 draw calls en poursuite, +136 en cockpit. `GrassBlades` ≈ 0,34 à 0,65 ms. Reste : job `wildlife-sebring-test` dans `tools/verify.ps1` (à ajouter par l'utilisateur, refusé par le contrôle automatique) ; passage sur un tour complet.
 - Prompt 01 : régression à corriger au prompt 10 : `host : gamehost` attend Version 15, la valeur est 17 (GameHostScenarios.cs).
 
 ## Prompts
@@ -54,7 +55,7 @@ Objectif : des oiseaux crédibles (posés, apeurés par les voitures, de retour)
 - [Prompt 08 — Rendu Unreal](prompt-08.md) — Fait — dépend de 01 — vague 1, parallélisable
 - [Prompt 09 — Option « Oiseaux » du launcher](prompt-09.md) — Fait — dépend de 01 — vague 1, parallélisable
 - [Prompt 10 — Intégration de la vague 1](prompt-10.md) — Fait — dépend de 03, 04, 05, 06, 07, 08, 09
-- [Prompt 11 — Preuves Godot et coût](prompt-11.md) — À faire — dépend de 10
+- [Prompt 11 — Preuves Godot et coût](prompt-11.md) — Fait — dépend de 10
 - [Prompt 12 — Revue, Unreal et préparation de l'essai](prompt-12.md) — À faire — dépend de 11
 - [Prompt 13 — Essai en jeu de Sebring et retouches](prompt-13.md) — À faire — dépend de 12 — essai en jeu
 - [Prompt 14 — Modèles des autres espèces](prompt-14.md) — À faire — dépend de 13 — vague 2, parallélisable
