@@ -48,6 +48,9 @@ internal sealed partial class WeatherLook : Node
 
     internal DirectionalLight3D Sun => _sun;
 
+    /// <summary>Attributs de caméra actifs (exposition, profondeur de champ), posés par le constructeur du monde.</summary>
+    internal CameraAttributesPractical? Attributes { get; init; }
+
     /// <summary>Puts back the dry look captured at construction, ground dry (verification: a state without water publishes none).</summary>
     internal void Restore() => Apply(new WeatherLookView
     {

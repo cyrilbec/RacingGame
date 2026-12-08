@@ -10,6 +10,7 @@ import rg_effects_materials as effects  # noqa: E402
 import rg_grass as grass  # noqa: E402
 import rg_ground_materials as ground  # noqa: E402
 import rg_layer_materials as layers  # noqa: E402
+import rg_lut_import as luts  # noqa: E402
 import rg_materials as rg  # noqa: E402
 import rg_particles as particles  # noqa: E402
 import rg_ribbon_materials as ribbons  # noqa: E402
@@ -430,6 +431,7 @@ ok = (build_weather() and verify_weather() and build_wind() and verify_wind() an
       and grass.build_all()
       and particles.build_all()
       and effects.build_all()
-      and ribbons.build_all())
+      and ribbons.build_all()
+      and luts.build_all())
 if not ok:
     raise SystemExit(1)

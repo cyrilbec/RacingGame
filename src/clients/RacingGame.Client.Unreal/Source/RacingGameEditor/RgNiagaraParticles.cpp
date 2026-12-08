@@ -8,6 +8,8 @@
 #include "Misc/PackageName.h"
 #include "NiagaraDataInterfaceArrayFloat.h"
 #include "NiagaraEmitter.h"
+#include "NiagaraEmitterHandle.h"
+#include "NiagaraVolumeRendererProperties.h"
 #include "NiagaraExternalSystemEditorUtilities.h"
 #include "NiagaraScript.h"
 #include "NiagaraSystem.h"
@@ -192,6 +194,52 @@ namespace
 		return Plateau.Replace(TEXT("{A}"), TEXT("Particles.NormalizedAge"));
 	}
 
+	// Plan 85, prompt 08 : fumée et poussière rendues aussi en volumes hétérogènes (un volume par particule, mêmes attributs que
+	// le sprite). Un seul des deux rendus actif : liaisons d'activation sur User.VolumetricSmoke et User.SpriteSmoke.
+	struct VolumeLook { const TCHAR* Kind; const TCHAR* Material; };
+	const VolumeLook Volumes[] = { { TEXT("Smoke"), TEXT("M_RgNiagaraSmokeVolume") }, { TEXT("Dust"), TEXT("M_RgNiagaraDustVolume") } };
+	const TCHAR* VolumeOn = TEXT("User.VolumetricSmoke");
+	const TCHAR* SpriteOn = TEXT("User.SpriteSmoke");
+
+	const VolumeLook* FindVolume(const FKindRow& Row)
+	{
+		for (const VolumeLook& V : Volumes)
+			if (FCString::Strcmp(V.Kind, Row.Name) == 0) return &V;
+		return nullptr;
+	}
+
+	void AddVolumeRenderer(UNiagaraSystem* System, FName Emitter, const VolumeLook& Look)
+	{
+		FNiagaraExternalEditContext Fresh(System);
+		FNiagaraExt_RendererRef Added;
+		UNiagaraExternalEditUtilities::AddRenderer(FNiagaraExt_StackItemReference(System, Emitter), UNiagaraVolumeRendererProperties::StaticClass(), Added, Fresh);
+		Report(Fresh, TEXT("AddRenderer volume ") + Emitter.ToString());
+		FNiagaraExt_StackItemReference Renderer(System, Emitter);
+		Renderer.RendererIndex = Added.RendererIndex;
+		FNiagaraExt_RendererData Data;
+		Data.PropertyValues = FString::Printf(TEXT("{\"Material\":\"%s%s.%s\"}"), MaterialFolder, Look.Material, Look.Material);
+		UNiagaraExternalEditUtilities::SetRendererData(Renderer, Data, Fresh);
+		Report(Fresh, TEXT("SetRendererData volume ") + Emitter.ToString());
+		// Liaisons d'activation et mode particules : hors de l'API externe (non exposés par le schéma), posés sur les propriétés.
+		for (const FNiagaraEmitterHandle& Handle : System->GetEmitterHandles())
+		{
+			if (Handle.GetName() != Emitter) continue;
+			for (UNiagaraRendererProperties* Props : Handle.GetEmitterData()->GetRenderers())
+			{
+				const bool bVolume = Props->IsA<UNiagaraVolumeRendererProperties>();
+				if (bVolume)
+				{
+					UNiagaraVolumeRendererProperties* V = CastChecked<UNiagaraVolumeRendererProperties>(Props);
+					V->SourceMode = ENiagaraRendererSourceDataMode::Particles;
+					V->UpdateSourceModeDerivates(V->SourceMode, true);
+				}
+				Props->RendererEnabledBinding.SetValue(bVolume ? VolumeOn : SpriteOn, Props->GetOuterEmitterBase(), Props->GetCurrentSourceMode());
+				UE_LOG(LogRgParticles, Display, TEXT("RG_NIAGARA   %s rendu %s activé par %s"), *Emitter.ToString(), *Props->GetClass()->GetName(),
+					*Props->RendererEnabledBinding.GetParamMapBindableVariable().GetName().ToString());
+			}
+		}
+	}
+
 	bool BuildEmitter(UNiagaraSystem* System, UNiagaraEmitter* Template, const FKindRow& Row)
 	{
 		const FName Emitter(*FString::Printf(TEXT("E_%s"), Row.Name));
@@ -288,13 +336,29 @@ namespace
 			UNiagaraExternalEditUtilities::AddModule(FNiagaraExt_StackItemReference(System, Emitter, TEXT("ParticleUpdateScript")), Script(TEXT("/Niagara/Modules/Solvers/SolveForcesAndVelocity.SolveForcesAndVelocity")), Solve, Fresh);
 			Report(Fresh, TEXT("AddModule SolveForcesAndVelocity"));
 		}
+		const VolumeLook* Volume = FindVolume(Row);
 		{
 			FNiagaraExternalEditContext Fresh(System);
-			const FName Module = AddSet(System, Emitter, TEXT("ParticleUpdateScript"), { Entry(TEXT("Particles.SpriteSize"), FNiagaraTypeDefinition::GetVec2Def()), Entry(TEXT("Particles.Color"), FNiagaraTypeDefinition::GetColorDef()) }, Fresh);
+			TArray<FNiagaraExt_SetParameterEntry> Entries = { Entry(TEXT("Particles.SpriteSize"), FNiagaraTypeDefinition::GetVec2Def()), Entry(TEXT("Particles.Color"), FNiagaraTypeDefinition::GetColorDef()) };
+			if (Volume)
+			{
+				Entries.Add(Entry(TEXT("Particles.VolumeWorldSpaceSize"), FNiagaraTypeDefinition::GetVec3Def()));
+				Entries.Add(Entry(TEXT("Particles.VolumeRotation"), FNiagaraTypeDefinition::GetQuatDef()));
+			}
+			const FName Module = AddSet(System, Emitter, TEXT("ParticleUpdateScript"), Entries, Fresh);
 			const FString Curve = Fmt(Row, TEXT("(Particles.NormalizedAge < User.{K}_SizeCurve.y ? lerp(User.{K}_SizeCurve.x, User.{K}_SizeCurve.z, Particles.NormalizedAge / max(User.{K}_SizeCurve.y, 0.0001)) : lerp(User.{K}_SizeCurve.z, User.{K}_SizeCurve.w, (Particles.NormalizedAge - User.{K}_SizeCurve.y) / max(1.0 - User.{K}_SizeCurve.y, 0.0001)))"));
-			SetHlsl(Input(System, Emitter, TEXT("ParticleUpdateScript"), Module, TEXT("Particles.SpriteSize")), Fmt(Row, TEXT("float2(1.0, 1.0) * User.{K}_Size * Particles.RgScale * ")) + Curve, Fresh, TEXT("SpriteSize"));
+			const FString Size = Fmt(Row, TEXT("User.{K}_Size * Particles.RgScale * ")) + Curve;
+			const FString Alpha = Fmt(Row, TEXT("User.{K}_Color.a * User.{K}_Fade.x * ")) + FadeExpression(Row);
+			SetHlsl(Input(System, Emitter, TEXT("ParticleUpdateScript"), Module, TEXT("Particles.SpriteSize")), TEXT("float2(1.0, 1.0) * ") + Size, Fresh, TEXT("SpriteSize"));
 			SetHlsl(Input(System, Emitter, TEXT("ParticleUpdateScript"), Module, TEXT("Particles.Color")),
-				Fmt(Row, TEXT("float4(User.{K}_Color.rgb * Particles.RgShade, User.{K}_Color.a * User.{K}_Fade.x * ")) + FadeExpression(Row) + TEXT(")"), Fresh, TEXT("Color"));
+				Fmt(Row, TEXT("float4(User.{K}_Color.rgb * Particles.RgShade, ")) + Alpha + TEXT(")"), Fresh, TEXT("Color"));
+			if (Volume)
+			{
+				// Volume : diamètre du sprite ; opacité du sprite portée par la rotation autour de Z, (1 - opacité) × 90° (M_Rg*Volume la relit).
+				SetHlsl(Input(System, Emitter, TEXT("ParticleUpdateScript"), Module, TEXT("Particles.VolumeWorldSpaceSize")), TEXT("float3(1.0, 1.0, 1.0) * ") + Size, Fresh, TEXT("VolumeWorldSpaceSize"));
+				SetHlsl(Input(System, Emitter, TEXT("ParticleUpdateScript"), Module, TEXT("Particles.VolumeRotation")),
+					TEXT("float4(0.0, 0.0, sin((1.0 - saturate(") + Alpha + TEXT(")) * 0.78539816), cos((1.0 - saturate(") + Alpha + TEXT(")) * 0.78539816))"), Fresh, TEXT("VolumeRotation"));
+			}
 		}
 
 		// Renderer : matériau selon Lit et Shape (sprite face caméra ; aligné sur la vitesse pour Shape 1 et 2).
@@ -311,6 +375,7 @@ namespace
 			UNiagaraExternalEditUtilities::SetRendererData(Renderer, Data, Fresh);
 			Report(Fresh, TEXT("SetRendererData ") + Emitter.ToString());
 		}
+		if (Volume) AddVolumeRenderer(System, Emitter, *Volume);
 		// Bornes fixes ±200 m (contrat) : le composant porte les bouffées loin de son origine.
 		{
 			FNiagaraExternalEditContext Fresh(System);
@@ -362,6 +427,8 @@ int32 URgBuildNiagaraCommandlet::BuildParticles()
 	int32 Built = 0;
 	AddUser(System, TEXT("User.ParticleCollision"), FNiagaraTypeDefinition::GetIntDef(), Val(FNiagaraInt32{2}), Edit);
 	AddUser(System, TEXT("User.ParticleCollisionOn"), FNiagaraTypeDefinition::GetBoolDef(), Val(FNiagaraBool{true}), Edit);
+	AddUser(System, VolumeOn, FNiagaraTypeDefinition::GetBoolDef(), Val(FNiagaraBool{false}), Edit);
+	AddUser(System, SpriteOn, FNiagaraTypeDefinition::GetBoolDef(), Val(FNiagaraBool{true}), Edit);
 	for (const FKindRow& Row : Kinds)
 	{
 		AddUser(System, UserName(Row, TEXT("Life")), FNiagaraTypeDefinition::GetFloatDef(), Val(FNiagaraFloat{Row.Life}), Edit);
@@ -431,6 +498,28 @@ int32 URgBuildNiagaraCommandlet::VerifyParticles()
 		FNiagaraExt_RendererData Data;
 		UNiagaraExternalEditUtilities::GetRendererData(Renderer, Data, Edit);
 		UE_LOG(LogRgParticles, Display, TEXT("RG_NIAGARA rendu E_%s : %s"), Probe, *Data.PropertyValues.Left(1500));
+	}
+	for (const TCHAR* Name : { VolumeOn, SpriteOn })
+		if (!Exposed.ContainsByPredicate([&](const FNiagaraVariable& V) { return V.GetName() == FName(Name); })) { ++Missing; UE_LOG(LogRgParticles, Display, TEXT("RG_NIAGARA manquant : paramètre %s"), Name); }
+	for (const VolumeLook& Look : Volumes)
+	{
+		const FName Emitter(*FString::Printf(TEXT("E_%s"), Look.Kind));
+		int32 Found = 0;
+		for (const FNiagaraEmitterHandle& Handle : System->GetEmitterHandles())
+		{
+			if (Handle.GetName() != Emitter) continue;
+			for (UNiagaraRendererProperties* Props : Handle.GetEmitterData()->GetRenderers())
+			{
+				const UNiagaraVolumeRendererProperties* V = Cast<UNiagaraVolumeRendererProperties>(Props);
+				const FName Binding = Props->RendererEnabledBinding.GetParamMapBindableVariable().GetName();
+				const bool bOk = Binding == FName(V ? VolumeOn : SpriteOn) && (!V || (V->Material && V->Material->GetName() == Look.Material));
+				if (V) ++Found;
+				if (!bOk) ++Missing;
+				UE_LOG(LogRgParticles, Display, TEXT("RG_NIAGARA %s rendu %s : activé par %s, mode %d, matériau %s%s"), *Emitter.ToString(), *Props->GetClass()->GetName(),
+					*Binding.ToString(), (int32)Props->GetCurrentSourceMode(), V ? *GetNameSafe(V->Material) : TEXT("-"), bOk ? TEXT("") : TEXT(" (manquant : attendu autrement)"));
+			}
+		}
+		if (Found != 1) { ++Missing; UE_LOG(LogRgParticles, Display, TEXT("RG_NIAGARA manquant : rendu de volume de %s (%d)"), *Emitter.ToString(), Found); }
 	}
 	UE_LOG(LogRgParticles, Display, TEXT("RG_NIAGARA vérifié %d émetteurs, %d paramètres utilisateur attendus, %d manquant(s)"), Emitters, (int32)(UE_ARRAY_COUNT(Kinds) * UE_ARRAY_COUNT(ParamSuffixes)), Missing);
 	return Missing == 0 ? 0 : 1;

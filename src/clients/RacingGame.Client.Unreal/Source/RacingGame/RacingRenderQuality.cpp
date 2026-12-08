@@ -3,6 +3,7 @@
 #include "RacingEnvironment.h"
 #include "RacingRender.h"
 #include "RacingRenderSettings.h"
+#include "RacingLookLight.h"
 #include "RacingHostSettings.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
@@ -22,10 +23,11 @@ namespace RacingRender
 		{
 			int32 TargetFps;                       // 0 = aucune
 			float HardwareRT;
-			ELumenRayLightingModeOverride RayMode;
+			int32 ReflectionLighting;              // préréglage UnrealReflectionLighting (contrat-reglages.md) : 0 cache, 1 reflets réels, 2 complet
 			int32 ReflectionBounces;
+			int32 RayReconstruction;               // préréglage UnrealRayReconstruction
 			float SceneDetail, FinalGather, ReflectionQuality;
-			float FrontLayer;
+			int32 FrontLayer;                      // préréglage UnrealTranslucentReflections
 			float ScreenPercentage;
 			float CloudView, CloudShadow;
 			float MotionBlur, Vignette, Grain;
@@ -37,10 +39,10 @@ namespace RacingRender
 		};
 
 		const FQualityRow Rows[4] = {
-			{ 180, 0.f, ELumenRayLightingModeOverride::Default,                    1, 1.f, 1.f, 1.f, 0.f,  67.f, 0.5f, 0.5f,   0.f,  0.f,  0.f,   0.f,  0, 0, 4000, 128 },
-			{ 120, 0.f, ELumenRayLightingModeOverride::Default,                    1, 1.f, 1.f, 1.f, 0.f,  67.f, 0.75f, 0.75f, 0.f,  0.f,  0.f,   0.5f, 1, 0, 8000, 256 },
-			{  60, 1.f, ELumenRayLightingModeOverride::SurfaceCache,               1, 1.f, 1.f, 1.f, 0.f, 100.f, 1.f, 1.f,    0.f, 0.25f, 0.f,   1.f, 1, 1, 16000, 512 },
-			{   0, 1.f, ELumenRayLightingModeOverride::HitLightingForReflections,  2, 2.f, 2.f, 2.f, 1.f, 100.f, 2.f, 1.f,    0.2f, 0.25f, 0.f,   1.5f, 2, 1, 32000, 512 },
+			{ 180, 0.f, 0, 1, 0, 1.f, 1.f, 1.f, 0, 67.f, 0.5f, 0.5f,   0.f,  0.f,  0.f,   0.f,  0, 0, 4000, 128 },
+			{ 120, 0.f, 0, 1, 0, 1.f, 1.f, 1.f, 0, 67.f, 0.75f, 0.75f, 0.f,  0.f,  0.f,   0.5f, 1, 0, 8000, 256 },
+			{  60, 1.f, 1, 2, 1, 1.f, 1.f, 1.f, 1, 100.f, 1.f, 1.f,    0.f, 0.25f, 0.f,   1.f, 1, 1, 16000, 512 },
+			{   0, 1.f, 2, 4, 1, 2.f, 2.f, 2.f, 1, 100.f, 2.f, 1.f,    0.2f, 0.25f, 0.f,   1.5f, 2, 1, 32000, 512 },
 		};
 	}
 
@@ -56,20 +58,30 @@ namespace RacingRender
 	int32 RoadEffects() { return Rows[GQuality].RoadEffects; }
 	int32 MaxRainDrops() { return Rows[GQuality].RainDrops; }
 	int32 MaxMistPuffs() { return Rows[GQuality].MistPuffs; }
+	int32 LightPreset(int32 Setting)
+	{
+		const FQualityRow& R = Rows[GQuality];
+		switch (Setting)
+		{
+		case RG_HOST_RENDER_SETTING_UNREAL_RAY_RECONSTRUCTION: return R.RayReconstruction;
+		case RG_HOST_RENDER_SETTING_UNREAL_REFLECTION_LIGHTING: return R.ReflectionLighting;
+		case RG_HOST_RENDER_SETTING_UNREAL_REFLECTION_BOUNCES: return R.ReflectionBounces;
+		case RG_HOST_RENDER_SETTING_UNREAL_TRANSLUCENT_REFLECTIONS: return R.FrontLayer;
+		default: return 0;
+		}
+	}
 
 	void ApplyQuality(int32 Quality, ARacingEnvironment* Env)
 	{
 		GQuality = FMath::Clamp(Quality, 0, 3);
 		const FQualityRow& R = Rows[GQuality];
 		SetCVar(TEXT("r.Lumen.HardwareRayTracing"), R.HardwareRT);
-		SetCVar(TEXT("r.Lumen.TranslucencyReflections.FrontLayer.Enable"), R.FrontLayer);
 		SetCVar(TEXT("r.ScreenPercentage"), R.ScreenPercentage);
 		// Bas : la scalabilité moteur met r.SSR.Quality à 0 (reflets des flaques, contrat-pluie.md).
 		if (GQuality == 0) SetCVarOptional(TEXT("r.SSR.Quality"), 2.f);
 		// DLSS (plugin facultatif) : Qualité = 67 %, DLAA = 100 % ; sans plugin, r.ScreenPercentage reste servi par TSR.
 		SetCVarOptional(TEXT("r.NGX.DLSS.Enable"), 1.f);
-		// Reconstruction de rayons : documentation du plugin muette sur Lumen, laissée coupée.
-		SetCVarOptional(TEXT("r.NGX.DLSS.DenoiserMode"), 0.f);
+		// Reconstruction de rayons (DLSS-RR) : UnrealRayReconstruction, appliqué par ApplySettings (RacingLookLight.cpp).
 		// Source de la génération d'images : -rgfg= > réglage de l'hôte (hors Auto) > URacingHostSettings.
 		int32 FrameGen = GetDefault<URacingHostSettings>()->FrameGeneration;
 		const int32 FrameGenSetting = Setting(RG_HOST_RENDER_SETTING_UNREAL_FRAME_GENERATION);
@@ -90,10 +102,7 @@ namespace RacingRender
 		if (Env && Env->Post)
 		{
 			FPostProcessSettings& S = Env->Post->Settings;
-			S.bOverride_LumenRayLightingMode = true;
-			S.LumenRayLightingMode = R.RayMode;
-			S.bOverride_LumenMaxReflectionBounces = true;
-			S.LumenMaxReflectionBounces = R.ReflectionBounces;
+			// Mode d'éclairage et rebonds des reflets : ApplySettings -> ApplyLight (RacingLookLight.cpp).
 			S.bOverride_LumenSceneDetail = true;
 			S.LumenSceneDetail = R.SceneDetail;
 			S.bOverride_LumenFinalGatherQuality = true;

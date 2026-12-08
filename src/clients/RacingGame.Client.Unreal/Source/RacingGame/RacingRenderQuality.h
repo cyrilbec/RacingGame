@@ -27,4 +27,6 @@ namespace RacingRender
 	int32 MaxRainDrops();
 	/** Nombre maximal de bouffées de brume du préréglage courant. */
 	int32 MaxMistPuffs();
+	/** Préréglage courant d'un réglage de reflets (RacingLookLight.h), valeur du contrat-reglages.md. */
+	int32 LightPreset(int32 Setting);
 }

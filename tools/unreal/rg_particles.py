@@ -542,9 +542,50 @@ def build_niagara_grain():
     return rg.finish(m)
 
 
+def build_niagara_volume(name, rgb, extinction):
+    """Volume hétérogène d'une bouffée de NS_RgParticles (plan 85, prompt 08, rendu de volume Niagara) : domaine Volume,
+    évalué dans la boîte locale de la particule. Densité : boule déchirée par le bruit de la bouffée pris dans le monde (les
+    bouffées voisines se fondent), extinction = Extinction (1/cm) × opacité de la particule × densité ; albédo = Albedo (linéaire).
+    L'opacité du sprite (même calcul, émetteur) arrive par la rotation du volume autour de Z (Particles.VolumeRotation, angle
+    (1 - opacité) × 90°), seule donnée par particule que le rendu de volume transmet au matériau ; sans rotation : opacité 1."""
+    m = rg.create_material(name, unreal.MaterialDomain.MD_VOLUME)
+    try:
+        m.set_editor_property("used_with_heterogeneous_volumes", True)
+    except Exception as e:  # noqa: BLE001
+        rg.log(f"{name} erreur : usage volumes hétérogènes refusé ({e})")
+        return False
+    local = rg.add(m, unreal.MaterialExpressionLocalPosition, -1100, 0)
+    world = rg.add(m, unreal.MaterialExpressionWorldPosition, -1100, 400)
+    time = rg.add(m, unreal.MaterialExpressionTime, -1100, 600)
+    # Boîte locale de l'élément dessiné (posée par le rendu des volumes hétérogènes dans les données de primitive).
+    density = rg.custom(m, NOISE + """FPrimitiveSceneData Primitive = GetPrimitiveData(Parameters);
+float3 Center = 0.5 * (Primitive.LocalObjectBoundsMin + Primitive.LocalObjectBoundsMax);
+float3 Half = 0.5 * (Primitive.LocalObjectBoundsMax - Primitive.LocalObjectBoundsMin);
+float3 q = (Local - Center) / max(Half, 1e-3);
+float3 axis = DFToFloat3x3(Primitive.LocalToWorld)[0];
+float alpha = saturate(1.0 - atan2(axis.y, axis.x) / 1.5707963);
+float3 at = WorldCm / 90.0 + float3(0.31, 0.17, -0.23) * Time;
+float swirls = N.Fractal(at);
+float detail = N.Fractal(at * 2.8 + float3(41.0, 0.0, 0.0));
+float radius = length(q);
+float ball = 1.0 - smoothstep(0.25, 1.0, radius - swirls * 0.35);
+return alpha * ball * saturate(0.67 + swirls * 0.62 + detail * 0.23);""", FLOAT1,
+                        [("Local", local, ""), ("WorldCm", world, ""), ("Time", time, "")], x=-600, y=200)
+    scale = scalar(m, "Extinction", extinction, 600)
+    mult = rg.add(m, unreal.MaterialExpressionMultiply, -200, 300)
+    rg.connect(density, "", mult, "A")
+    rg.connect(scale, "", mult, "B")
+    albedo = vector_param(m, "Albedo", (rgb[0], rgb[1], rgb[2], 1.0), -200)
+    rg.connect_property(albedo, "", unreal.MaterialProperty.MP_BASE_COLOR)
+    rg.connect_property(mult, "", unreal.MaterialProperty.MP_SUBSURFACE_COLOR)
+    return rg.finish(m)
+
+
 def build_niagara_materials():
     return (build_niagara_puff("M_RgNiagaraPuff", False) and build_niagara_puff("M_RgNiagaraPuffLit", True)
-            and build_niagara_grain())
+            and build_niagara_grain()
+            and build_niagara_volume("M_RgNiagaraSmokeVolume", (0.57, 0.57, 0.57), 0.02)
+            and build_niagara_volume("M_RgNiagaraDustVolume", (0.26, 0.17, 0.08), 0.01))
 
 
 def build_all():
