@@ -43,9 +43,14 @@ internal static class SkyEphemerisScenarios
         (_, double k) = LunarEphemeris.PhaseTT(jd);
         Require(Math.Abs(k - 0.6786) < 0.005, $"éphéméride : phase 48.a, k {k:F4}");
 
-        // Meeus, exemple 49.a : nouvelle lune du 1977-02-18 03:37:40 TT.
-        (_, double kNew) = LunarEphemeris.PhaseTT(SkyTime.JulianDay(Utc(1977, 2, 18, 3, 37, 40)));
-        Require(kNew < 0.001, $"éphéméride : nouvelle lune 49.a, k {kNew:F5}");
+        // Meeus, exemple 49.a : nouvelle lune = conjonction en longitude le 1977-02-18 03:37:40 TT (JDE 2443192.65118, seul résultat publié).
+        // La latitude lunaire y vaut +4,2° : l'élongation reste 4,2°, donc k = 0,00137 (Meeus 48.2-48.4), valeur calculée ici et non publiée.
+        double jdNew = SkyTime.JulianDay(Utc(1977, 2, 18, 3, 37, 40));
+        (double lambdaNew, _, _) = LunarEphemeris.EclipticTT(jdNew);
+        double dLambda = Math.Abs(lambdaNew - SolarEphemeris.Elements(jdNew).TrueLongitudeDeg);
+        Require(dLambda < 0.1, $"éphéméride : nouvelle lune 49.a, écart de longitude {dLambda:F4}");
+        (_, double kNew) = LunarEphemeris.PhaseTT(jdNew);
+        Require(Math.Abs(kNew - 0.00137) < 1e-4, $"éphéméride : nouvelle lune 49.a, k {kNew:F5}");
 
         // Pleine lune de l'éclipse du 2026-03-03 11:33 UTC (contrat-ephemeride).
         (_, double kFull) = LunarEphemeris.Phase(Utc(2026, 3, 3, 11, 33));
