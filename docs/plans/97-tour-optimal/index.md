@@ -32,11 +32,14 @@ Objectif : un tour optimal de l'IA à ≤ 2 % du temps théorique (contrôle opt
 
 - Prompt 02 : `--export-mltp` vérifié après le plan 98 : GT3 R / Imola 15,0 s, Mercedes / Sebring 16,7 s (exports dans `artifacts/optimal/`, non commités). Warmup GT3 R : 63 s, pneus 109/89/98/93 °C, `reachedOptimal` vrai, `settled` faux.
 
+- Prompt 03 : le résidu des pneus venait de la température (47 à 165 °C pendant les rampes, grip solveur 0,68-1). L'export porte `tireTempC` et `gripFactor` par échantillon ; `identify` ramène les efforts à la gomme de référence. Résidu RMS ≤ 3,93 % (GT3 R / Imola), ≤ 2,49 % (Mercedes / Sebring).
+- Prompt 03 : `ggvWarm.ayMaxMps2` est normalisé ; `validate` dépasse 3 % (GT3 R 6,5 %, Mercedes 10,2 %, `ayMax` presque plat avec la vitesse), à recaler au prompt 04.
+
 ## Prompts
 
 - [Prompt 01 — Diagnostic de l'écart actuel](prompt-01.md) — Fait
 - [Prompt 02 — Export piste, voiture et essais d'identification](prompt-02.md) — Fait — dépend de 01
-- [Prompt 03 — Outil Python et identification du modèle](prompt-03.md) — À faire — dépend de 02
+- [Prompt 03 — Outil Python et identification du modèle](prompt-03.md) — Fait — dépend de 02
 - [Prompt 04 — Validation du modèle sur le diagramme g-g-v](prompt-04.md) — À faire — dépend de 03
 - [Prompt 05 — Problème de temps minimal (CasADi, IPOPT)](prompt-05.md) — À faire — dépend de 04
 - [Prompt 06 — Scénarios de preuve (écrits d'abord)](prompt-06.md) — À faire — dépend de 05
