@@ -27,6 +27,30 @@ internal static class MltpExport
         return 0;
     }
 
+    /// <summary>
+    /// Fenêtre de lissage de la courbure (m, nominale : 17 nœuds à 5 m = ±40 m). Ajustement polynomial de degré 2 (Savitzky-Golay, noyau
+    /// symétrique de somme 1) : un arc de rayon constant et la somme sur la boucle (2π) restent exacts, les pics de virage ne s'écrasent pas
+    /// comme avec une moyenne. Choisie sur la mesure (contrat-export.md) : la courbure brute d'Imola oscille sur les lignes droites
+    /// (rms 0,0058 1/m, 34 % de changements de signe entre nœuds) contre 0,0009 à Sebring.
+    /// </summary>
+    internal const float CurvatureSmoothingMeters = 80f;
+
+    /// <summary>Lissage déterministe (boucle : indices cycliques ; sinon bords répétés) par le noyau c_j = 3(3m²+3m−1−5j²) / ((2m−1)(2m+1)(2m+3)).</summary>
+    internal static float[] SmoothCurvature(float[] raw, int half, DrivableCorridor corridor)
+    {
+        double scale = 3.0 / ((2.0 * half - 1) * (2.0 * half + 1) * (2.0 * half + 3));
+        double[] kernel = new double[2 * half + 1];
+        for (int j = -half; j <= half; j++) kernel[j + half] = scale * (3.0 * half * half + 3.0 * half - 1 - 5.0 * j * j);
+        float[] result = new float[raw.Length];
+        for (int i = 0; i < raw.Length; i++)
+        {
+            double sum = 0;
+            for (int j = -half; j <= half; j++) sum += kernel[j + half] * raw[corridor.Index(i + j)];
+            result[i] = (float)sum;
+        }
+        return result;
+    }
+
     /// <summary><c>track.json</c> : couloir Curbs (marge d'une demi-largeur de voiture), repère à gauche positif.</summary>
     public static object Track(string stageId, StageSetup stage, in VehicleSpecs specs)
     {
@@ -35,22 +59,27 @@ internal static class MltpExport
         List<object> nodes = new(corridor.Count);
         RoadFrame[] frames = new RoadFrame[corridor.Count];
         for (int i = 0; i < frames.Length; i++) frames[i] = road.At(corridor.FirstStation + i * corridor.SpacingMeters);
-        for (int i = 0; i < corridor.Count; i++)
+        // Courbure brute : variation du cap sur deux pas (la route importée ne porte pas de courbure) ; la somme sur une boucle vaut 2π.
+        float[] raw = new float[corridor.Count];
+        for (int i = 0; i < raw.Length; i++)
         {
-            float s = i * corridor.SpacingMeters;
-            RoadFrame frame = frames[i];
-            // Courbure : variation du cap sur deux pas (la route importée ne porte pas de courbure) ; la somme sur une boucle vaut 2π.
             RoadFrame before = frames[corridor.Index(i - 1)], after = frames[corridor.Index(i + 1)];
             float turn = MathF.IEEERemainder(MathF.Atan2(after.Forward.Y, after.Forward.X) - MathF.Atan2(before.Forward.Y, before.Forward.X), MathF.Tau);
-            float span = (i == 0 || i == frames.Length - 1) && !corridor.IsLoop ? corridor.SpacingMeters : 2f * corridor.SpacingMeters;
+            raw[i] = turn / ((i == 0 || i == frames.Length - 1) && !corridor.IsLoop ? corridor.SpacingMeters : 2f * corridor.SpacingMeters);
+        }
+        int half = Math.Max(1, (int)MathF.Round(CurvatureSmoothingMeters / (2f * corridor.SpacingMeters)));
+        float[] smooth = SmoothCurvature(raw, half, corridor);
+        for (int i = 0; i < corridor.Count; i++)
+        {
+            RoadFrame frame = frames[i];
             nodes.Add(new
             {
-                s,
+                s = i * corridor.SpacingMeters,
                 x = frame.Center.X,
                 y = frame.Center.Y,
                 z = frame.Center.Z,
                 heading = MathF.Atan2(frame.Forward.Y, frame.Forward.X),
-                curvature = turn / span,
+                curvature = smooth[i],
                 slope = MathF.Asin(Math.Clamp(corridor.Grade(i), -1f, 1f)),
                 bank = frame.Bank,
                 left = -corridor.LowerOffset(i),
@@ -60,7 +89,8 @@ internal static class MltpExport
         return new
         {
             schemaVersion = 1, stageId, loop = corridor.IsLoop, spacingMeters = corridor.SpacingMeters,
-            limits = "Curbs", carHalfWidthMeters = TrackLimitsExtensions.CarHalfWidthMeters(in specs), nodes,
+            limits = "Curbs", carHalfWidthMeters = TrackLimitsExtensions.CarHalfWidthMeters(in specs),
+            curvatureSmoothingMeters = (2 * half + 1) * corridor.SpacingMeters, nodes,
         };
     }
 

@@ -41,6 +41,17 @@ internal static class MltpExportScenarios
         }
         Console.WriteLine($"  export piste : {corridor.Count} nœuds, courbure intégrée {turn:F4} rad (2π = {2 * Math.PI:F4})");
         Require(Math.Abs(turn / (2 * Math.PI) - 1) < .01, $"courbure intégrée {turn:F4} rad : 2π à 1 % près attendu");
+
+        // Lissage de la courbure : un virage connu garde son rayon (ovale de 90 m : plateau à 1/90 ; le noyau dépasse de 7 % sur un échelon de courbure, borne 10 %) et la boucle reste à 2π.
+        StageSetup oval = SyntheticStage.Oval(radius: 90f);
+        JsonElement ovalTrack = JsonSerializer.SerializeToElement(MltpExport.Track("oval", oval, in specs), MltpExport.Json);
+        float[] curvature = ovalTrack.GetProperty("nodes").EnumerateArray().Select(n => n.GetProperty("curvature").GetSingle()).ToArray();
+        float ovalSpacing = ovalTrack.GetProperty("spacingMeters").GetSingle(), smoothing = ovalTrack.GetProperty("curvatureSmoothingMeters").GetSingle();
+        Require(smoothing >= 2f * ovalSpacing && smoothing < 120f, $"curvatureSmoothingMeters {smoothing:F0} m hors de [2 pas ; 120 m]");
+        float peak = curvature.Max(), plateau = curvature.Count(k => MathF.Abs(k * 90f - 1f) < .01f) * ovalSpacing;
+        Console.WriteLine($"  export piste : lissage {smoothing:F0} m, ovale R 90 m : pic {peak * 90f:F4}/R, plateau {plateau:F0} m, intégrale {curvature.Sum() * ovalSpacing / (2 * Math.PI):F5} x 2π");
+        Require(peak * 90f < 1.10f && plateau > 1.8f * (MathF.PI * 90f - smoothing), $"ovale R 90 m : plateau de rayon constant attendu (pic {peak * 90f:F4}/R, plateau {plateau:F0} m)");
+        Require(Math.Abs(curvature.Sum() * ovalSpacing / (2 * Math.PI) - 1) < .002, "ovale : courbure intégrée 2π à 0,2 % près après lissage");
     }
 
     public static void VerifyIdentification(string vehicleId, in VehicleSpecs specs)
