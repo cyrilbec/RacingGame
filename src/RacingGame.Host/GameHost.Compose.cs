@@ -95,7 +95,7 @@ public sealed partial class GameHost
             LastReplayPath = Path.Combine(ReplayDirectory, LastReplayName),
             FfbStatusLabels = string.Join('\n', Enum.GetValues<RacingGame.ForceFeedback.ForceFeedbackStatus>().Select(s => HostBuffers.DescribeFfbStatus((byte)s))),
         };
-        _cameraDirector.ConfigureRoad(_info.Stage.RoadFrameAt, _info.Stage.RoadLengthMeters, _info.Stage.StartStation, _coordinates);
+        _cameraDirector.ConfigureRoad(_info.Stage.RoadFrameAt, _info.Stage.RoadLengthMeters, _info.Stage.StartStation, _coordinates, GroundHeightIsoAt);
         if (_opponentVehicles.Count > 0)
         {
             VehicleSpawn[] grid = GridSpawns.Behind(_stage, composed.Spawn, _opponentVehicles.Count);

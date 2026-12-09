@@ -22,12 +22,15 @@ Objectif : un replay réalisé comme une retransmission : postes aux virages, pl
 
 ## Acquis
 
-- Aucun prompt fait pour l'instant.
+- Postes et route (`RacingGame.Frontend/Camera/Replay/`), visibilité par les arbres ; cas de référence dans `contrat-postes.md`.
+- Poses des six plans (`ReplayShotKind`) et montage `ReplayEditor` ; cas de référence dans `contrat-plans.md`.
+- Branchement dans `CameraDirector`, clients Godot (`--replay-cams`) et Unreal (`-rgreplaycams=1`), scénario hôte « replay tv : hôte ».
+- Documentation des caméras de rejeu mise à jour (READMEs Godot et Unreal) ; validations à lancer (voir compte rendu du prompt 05).
 
 ## Prompts
 
-- [Prompt 01 — Scénarios et squelettes](prompt-01.md) — À faire
-- [Prompt 02 — Postes et visibilité](prompt-02.md) — À faire — dépend de 01
-- [Prompt 03 — Poses et montage](prompt-03.md) — À faire — dépend de 02
-- [Prompt 04 — Branchement dans l'hôte et les clients](prompt-04.md) — À faire — dépend de 03 — essai en jeu
-- [Prompt 05 — Finalisation](prompt-05.md) — À faire — dépend de 04
+- [Prompt 01 — Scénarios et squelettes](prompt-01.md) — Fait
+- [Prompt 02 — Postes et visibilité](prompt-02.md) — Fait — dépend de 01
+- [Prompt 03 — Poses et montage](prompt-03.md) — Fait — dépend de 02
+- [Prompt 04 — Branchement dans l'hôte et les clients](prompt-04.md) — Fait — dépend de 03 — essai en jeu
+- [Prompt 05 — Finalisation](prompt-05.md) — Fait — dépend de 04
