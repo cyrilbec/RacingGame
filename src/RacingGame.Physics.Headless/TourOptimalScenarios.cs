@@ -20,8 +20,8 @@ internal static class TourOptimalScenarios
     public static readonly (string Vehicle, string Stage)[] ReferenceCouples =
         [("2024_porsche_992_gt3_r", "imola_2024"), ("mercedes_amg_gt3", "sebring")];
 
-    /// <summary>Tour de l'ancien mode (<see cref="OptimalLapMethod.Learning"/>, options par défaut, horloge figée) : bits du temps en secondes, relevés avant le plan 97.</summary>
-    private const long OvalLapBits = 0x403B5ED8772B9252, OvalRegularBits = 0x403E5A3AE90C8EBA, ChicaneLapBits = 0x4031E2AEF9687307, ChicaneRegularBits = 0x4032C973458B4465;
+    /// <summary>Tour de l'ancien mode (<see cref="OptimalLapMethod.Learning"/>, options par défaut, horloge figée) : bits du temps en secondes, recalés après le plan 98 (pneus thermiques : ovale 27,370 → 28,165 s, spéciale 17,885 → 17,684 s).</summary>
+    private const long OvalLapBits = 0x403C2A2617A7AAD0, OvalRegularBits = 0x403E78412D2F2F14, ChicaneLapBits = 0x4031AF15EDCB3D74, ChicaneRegularBits = 0x4032C82FF24829F2;
 
     private static void Require(bool condition, string message)
     {
