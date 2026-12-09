@@ -11,7 +11,7 @@ param(
 )
 
 # Mesure le cout de chaque poste de rendu (tools/godot/perf_ablation.gd) : plein ecran, sans synchro verticale, dossier utilisateur isole.
-# Affiche les lignes INFO, PERF et PASS ; rapport dans artifacts/perf-ablation/<stage>-<etat>-<qualite>.txt. Code 1 en cas d'echec.
+# Affiche les lignes INFO, PERF et PASS ; rapport dans artifacts/perf-ablation/ (suffixe -miroirs-reference avec -MirrorReference).
 $ErrorActionPreference = 'Stop'
 $repository = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 $client = Join-Path $repository 'src/clients/RacingGame.Client.Godot'

@@ -44,6 +44,7 @@ public sealed class CameraRig
     private CameraView _view;
     private bool _interiorAvailable;
     private bool _chaseInitialized;
+    private Vector3 _chaseOffset;
     private float _interiorFovDegrees = VehicleUserSettings.DefaultInteriorFovDegrees;
     private SeatAdjustment _seat;
     private float _fov = BaseFov;
@@ -228,23 +229,25 @@ public sealed class CameraRig
         float lateralVelocity = -Vector3.Transform(frame.CarVelocityIso, Quaternion.Inverse(frame.CarRotationIso)).Y;
         float driftOffset = Math.Clamp(lateralVelocity * 0.11f, -1.25f, 1.25f);
 
-        Vector3 localOffset = new(-(6.8f + Math.Clamp(speed * 0.035f, 0f, 1.8f)), -driftOffset, 2.45f + Math.Clamp(speed * 0.012f, 0f, 0.45f));
-        Vector3 desiredPosition = _carPosition + Vector3.Transform(localOffset, _carRotation);
+        Vector3 localOffset = new(-(5.2f + Math.Clamp(speed * 0.02f, 0f, 0.8f)), -driftOffset, 1.9f + Math.Clamp(speed * 0.008f, 0f, 0.3f));
+        Vector3 desiredOffset = Vector3.Transform(localOffset, _carRotation);
         Vector3 focus = _carPosition + Vector3.Transform(new Vector3(0.45f, 0f, 0.55f), _carRotation);
         float desiredFov = BaseFov + Math.Clamp(speed / 42f, 0f, 1f) * 11f;
-        Vector3 position;
+        // Le lissage porte sur le décalage par rapport à la voiture : lisser la position monde la laisserait distancer
+        // d'environ vitesse / 5 mètres.
         if (!_chaseInitialized)
         {
-            position = desiredPosition;
+            _chaseOffset = desiredOffset;
             _fov = desiredFov;
             _chaseInitialized = true;
         }
         else
         {
             float positionWeight = 1f - MathF.Exp(-5.0f * dt);
-            position = Lerp(_cameraPosition, desiredPosition, positionWeight);
+            _chaseOffset = Lerp(_chaseOffset, desiredOffset, positionWeight);
             _fov = Lerp(_fov, desiredFov, 1f - MathF.Exp(-2.5f * dt));
         }
+        Vector3 position = _carPosition + _chaseOffset;
         return Store(position, LookAt(position, focus), _fov);
     }
 

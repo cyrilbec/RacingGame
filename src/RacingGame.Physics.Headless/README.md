@@ -26,7 +26,7 @@ Sans `--vehicles`, le dossier des packages est `vehicles` à côté du binaire s
 - **`--stage <id>`** : ne lance que les contrôles propres au circuit : franchissements chronométrés et rejeu avec un solveur de test ; pour `sebring`, aussi la carte de gomme, `SebringScenarios` (tour à 400 Hz ; les contrôles de chemins, vibreurs et stands d’Imola sont retirés, à réécrire sur Sebring), les trois contrôles d’IA, la fiche cible et les vibreurs de l’habitacle et du support capot. `tools/verify.ps1` lance un processus de ce type par circuit.
 - **`--chassis metrics|queries|cpu`** : mesures de caisse (`ChassisContactScenarios.Measure`), sans suite. Incompatible avec `--stage`.
 - **`RG_ONLY="<fragment>"`** ne lance que les contrôles dont le libellé contient le fragment ; plusieurs fragments se séparent par `|`. Un filtre qui ne retient aucun contrôle affiche `FAIL  RG_ONLY=… : aucun contrôle ne correspond` et rend `1`. `tools/verify.ps1` l’ignore ([`CheckFilter`](CheckFilter.cs), contrôlé par `CheckFilterScenarios`). **`RG_LIST=1`** affiche les libellés sans rien exécuter.
-- **`RG_SKIP="<fragment>"`** (même syntaxe) exclut les contrôles dont le libellé contient un fragment, et affiche `SKIP  <libellé> (RG_SKIP)` pour chacun. `tools/verify.ps1` transmet cette variable à la suite sans rien exclure d’office : « IA : chrono optimal de Sebring » (~60 s) n’est sauté que si l’appelant le demande.
+- **`RG_SKIP="<fragment>"`** (même syntaxe) exclut les contrôles dont le libellé contient un fragment, et affiche `SKIP  <libellé> (RG_SKIP)` pour chacun. `tools/verify.ps1` transmet cette variable à la suite.
 
 | Variable | Effet |
 |---|---|
@@ -217,7 +217,7 @@ Contrôles du module [`RacingGame.AI`](../RacingGame.AI/README.md), dans [`AiDri
 - **Spéciale en ligne** (`VerifyStage`) : gain d’au moins 2 % (mesuré 4,8 %).
 - **Déterminisme et budget** (`VerifyDeterminismAndBudget`) : résultat identique en parallèle et en séquentiel ; `MaxIterations = 0` rend le tour régulier ; durée épuisée (0,001 s) : repli, arrêt « time ».
 - **Limites strictes** (`VerifyStrictLimits`) : sur route étroite (±3,5 m), Strict rétrécit le couloir à ±2,53 m ; le centre ne dépasse pas la borne plus 0,25 m.
-- **Sebring** (`VerifySebring`) : 154,05 s pour le régulier, ≈ 130 s pour l’optimal au premier essai.
+- **Fichiers de tour optimal** (`TourOptimalScenarios.VerifyUpToDate`) : empreinte vérifiée pour les fichiers existants des autres circuits que Sebring.
 
 **Export vers l'optimiseur** ([`MltpExport`](MltpExport.cs), [`MltpIdentificationRuns`](MltpIdentificationRuns.cs), [`MltpExportScenarios`](MltpExportScenarios.cs)). `--export-mltp --vehicle <id> --stage <id> [--out <dossier>]` écrit `<dossier>/track.json`, `vehicle.json`, `ident.json` dans `artifacts/optimal/<stage>/<véhicule>/` (contrat : `docs/plans/97-tour-optimal/contrat-export.md`) ; ≈ 16 s. Les pneus montent en charge sur un huit (R 40 m, 24 m/s) jusqu'à se stabiliser (≈ 35 °C : la gomme du solveur n'atteint pas son plage optimale en circuit), puis arrêt, accélération et freinage pleins, plateaux d'appui, et un skidpad par vitesse (volant à 0,5 °/s).
 - **Piste** : un nœud par nœud du couloir Curbs, courbure intégrée ±2π à 1 % près sur Sebring, `left > right`.

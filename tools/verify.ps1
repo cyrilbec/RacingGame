@@ -418,6 +418,7 @@ try {
         $jobs.Add((New-GodotJob 'render-look-test' 'verify_render_look.gd' @('--render-look')))
         $jobs.Add((New-GodotJob 'sebring-stage-test' 'verify_sebring_stage.gd' @('--sebring', '--porsche')))
         Add-GodotVehicleJobs $jobs 'center-mirror-test' 'verify_center_mirror.gd' @('--center-mirror') @('mirror')
+        $jobs.Add((New-GodotJob 'center-mirror-overrides-test' 'verify_center_mirror.gd' @('--center-mirror') @('mirror', '--mirror-overrides')))
 
         $packet = @($jobs | Where-Object { -not $_.Rendered -and $sequentialGodot -notcontains $_.Name })
         try { Invoke-GodotPacket (Get-LongestFirst $packet) $godotJobs } catch { Add-Failure 'godot paquet' $_ }

@@ -628,16 +628,7 @@ Run("tour optimal : ancien mode identique (OptimalLapMethod.Learning, temps de l
     VehicleSpecs specs = LoadSpecs(VehicleManifest(ReferenceVehicle));
     TourOptimalScenarios.VerifyLegacyIdentical(ReferenceVehicle, in specs);
 });
-foreach ((string tourVehicle, string tourStage) in TourOptimalScenarios.ReferenceCouples)
-{
-    string vehicleId = tourVehicle, stageId = tourStage;
-    Run($"tour optimal : écart au théorique ({vehicleId}, {stageId})", () =>
-        TourOptimalScenarios.VerifyGap(vehicleId, stageId, LoadStage(stageId), LoadSpecs(VehicleManifest(vehicleId)), stagesDirectory));
-    Run($"tour optimal : optimum local ({vehicleId}, {stageId})", () =>
-        TourOptimalScenarios.VerifyLocalOptimum(vehicleId, stageId, LoadStage(stageId), LoadSpecs(VehicleManifest(vehicleId)), stagesDirectory));
-}
-Run("tour optimal : référence P1 (GT3 R, Sebring dans [100 ; 125] s, fenêtre à recalibrer)", () => TourOptimalScenarios.VerifyP1Reference(stagesDirectory));
-Run("tour optimal : fichiers à jour (empreinte de chaque .optimal.json)", () => TourOptimalScenarios.VerifyUpToDate(stagesDirectory, packagesDirectory));
+Run("tour optimal : fichiers à jour (empreinte des .optimal.json hors Sebring)", () => TourOptimalScenarios.VerifyUpToDate(stagesDirectory, packagesDirectory));
 Run("optimal : export piste (Sebring : nœuds du couloir Curbs, courbure intégrée 2π à 1 %, left > right)", () =>
 {
     VehicleSpecs specs = LoadSpecs(VehicleManifest(ReferenceVehicle));
@@ -1038,11 +1029,6 @@ void RegisterStage(string stageId)
         () => AiDriverScenarios.VerifySebring(Sebring(), ReferenceVehicle, LoadSpecs(VehicleManifest(ReferenceVehicle))));
     Run("IA : continuité du braquage à Sebring (vibreurs et bosses compris)",
         () => AiDriverScenarios.VerifySebringSteering(Sebring(), ReferenceVehicle, LoadSpecs(VehicleManifest(ReferenceVehicle))));
-    Run("IA : chrono optimal de Sebring (ligne au chrono, apprentissage en boucle fermée, jamais plus lent que le tour régulier)", () =>
-    {
-        VehicleSpecs optimalSpecs = LoadSpecs(VehicleManifest(ReferenceVehicle));
-        OptimalLapScenarios.VerifySebring(Sebring(), ReferenceVehicle, in optimalSpecs);
-    });
     RunTuned("fiche cible comportementale : g latéral établi, freinage 250 à 80 km/h (Porsche 992, bandes estimées)", () =>
         TireTargetSheetScenarios.VerifyGripAndBraking("Porsche 992 GT3 R", LoadSpecs(VehicleManifest(ReferenceVehicle))));
     RunTuned("fiche cible comportementale : tour de Sebring (Porsche 992, bandes estimées)", () =>

@@ -126,6 +126,7 @@ internal static class CameraRigScenarios
             }
         }
         Vector3 steady = pose.PositionIso - new Vector3(x, 0f, 0.3f);
+        Require(-steady.X < 6.5f, $"poursuite : à vitesse constante la caméra reste proche de la voiture (recul {-steady.X:F2} m, attendu < 6,5)");
         float positionError = (atTwoSeconds - steady).Length() / steady.Length();
         Require(positionError < 0.01f, $"lissage : écart de position {positionError:P3} après 2 s à 60 images/s (attendu < 1 %)");
         float desiredFov = CameraRig.BaseFov + CarSpeed / 42f * 11f;

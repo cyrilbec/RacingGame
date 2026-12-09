@@ -6,6 +6,7 @@ const Verify := preload("verify_vehicle.gd")
 # camera = ecran de camera de recul), maillages de retroviseur resolus (central + portes) et rendu actif en vue
 # interieure. Avec un chemin PNG en 3e argument et un affichage reel (sans --headless), enregistre aussi une capture
 # de la vue interieure (artifacts/center-mirror/).
+# --mirror-overrides force la cadence, la résolution, la portée et le brouillard volumétrique ; --mirror-wet-night ajoute pluie, nuit et adversaire.
 # Usage : tools/verify.ps1 (mode --center-mirror, dossier userdata isole, "mirror") ou, a la main avec une fenetre :
 # godot --path src/clients/RacingGame.Client.Godot --script tools/godot/verify_center_mirror.gd -- --center-mirror ignore <mirror|camera> [capture.png]
 
@@ -18,6 +19,9 @@ func verify() -> void:
 	var overrides := args.has("--mirror-overrides")
 	if overrides:
 		args.remove_at(args.find("--mirror-overrides"))
+	var wet_night := args.has("--mirror-wet-night")
+	if wet_night:
+		args.remove_at(args.find("--mirror-wet-night"))
 	var vehicle_id: String = parsed["vehicle"]
 	var user_data := Verify.user_data_dir()
 	var headless := DisplayServer.get_name() == "headless"
@@ -30,9 +34,13 @@ func verify() -> void:
 	var capture: String = args[3] if args.size() > 3 else ""
 
 	var options := {"session.vehicle": vehicle_id, "render.quality": "Ultra"}
+	if wet_night:
+		var date := int(Time.get_unix_time_from_datetime_string("2026-12-24T00:00:00") / 86400.0) + 719162
+		options.merge({"session.stage": "sebring", "session.opponents": 1, "time.mode": "Date",
+			"time.date": date, "time.local": 1320, "weather.preset": "Constant", "weather.intensity": 70, "weather.water": "4"})
 	if overrides:
 		options.merge({"render.set.godot_mirror_refresh": 1, "render.set.godot_mirror_resolution": 75,
-			"render.set.godot_mirror_distance": 600, "render.set.godot_mirror_volumetric_fog": 1})
+			"render.set.godot_mirror_distance": 600, "render.set.godot_mirror_volumetric_fog": 1, "render.set.godot_mirror_ssao": 2})
 	var error := Verify.start(root, options)
 	if error != "":
 		fail(error)
@@ -81,8 +89,9 @@ func verify() -> void:
 				or not is_equal_approx(env.fog_density, main_env.fog_density):
 			fail("Éclairage et brouillard de profondeur des rétroviseurs incohérents")
 			return
-		if env.ssao_enabled or env.ssil_enabled or env.ssr_enabled or env.sdfgi_enabled or env.glow_enabled \
+		if env.ssao_enabled != (overrides and main_env.ssao_enabled) or env.ssil_enabled or env.ssr_enabled or env.sdfgi_enabled or env.glow_enabled \
 				or env.volumetric_fog_enabled != overrides or camera.far != (600.0 if overrides else 4000.0) \
+				or view.size.y not in ([96, 240] if overrides else [128, 320]) \
 				or (view.render_target_update_mode == SubViewport.UPDATE_ALWAYS) != overrides:
 			fail("Défauts Ultra ou réglages forcés des rétroviseurs non appliqués")
 			return
@@ -101,8 +110,10 @@ func verify() -> void:
 			if view is SubViewport:
 				(view as SubViewport).get_texture().get_image().save_png(capture.get_basename() + "_" + String(view.name) + ".png")
 	cam.call("ToggleView")
-	for i in 4:
+	for i in 30:
 		await process_frame
+		if int(cam.get("ViewIndex")) != 2:
+			break
 	for view in rig.get_children():
 		if view is SubViewport and view.render_target_update_mode != SubViewport.UPDATE_DISABLED:
 			fail("Un rétroviseur reste actif hors cockpit")

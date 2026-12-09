@@ -99,7 +99,7 @@ public sealed class OptionReader : UserControl
                     row.Descriptor.Label, query, CompareOptions.IgnoreCase | CompareOptions.IgnoreNonSpace) >= 0);
                 any |= row.Container.IsVisible;
             }
-            header.IsVisible = any || query.Length == 0;
+            header.IsVisible = any;
         }
     }
 
