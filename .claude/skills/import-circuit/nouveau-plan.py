@@ -22,10 +22,10 @@ def next_number(root):
     refs = git(root, "for-each-ref", "--format=%(refname)", "refs/heads", "refs/remotes").split()
     for ref in refs:
         names = git(root, "ls-tree", "--name-only", ref, "docs/plans/", "docs/plans/archives/").split()
-        numbers += [int(m.group(1)) for m in (re.search(r"/(\d{2})-[^/]*$", n) for n in names) if m]
+        numbers += [int(m.group(1)) for m in (re.search(r"/(\d{2,3})-[^/]*$", n) for n in names) if m]
     for folder in (root / "docs/plans", root / "docs/plans/archives"):
         if folder.is_dir():
-            numbers += [int(p.name[:2]) for p in folder.iterdir() if re.match(r"\d{2}-", p.name)]
+            numbers += [int(p.name.split("-")[0]) for p in folder.iterdir() if re.match(r"\d{2,3}-", p.name)]
     return max(numbers) + 1
 
 

@@ -4,7 +4,7 @@ Règles pour créer ou restructurer un plan. Pour exécuter un prompt, ce fichie
 
 ## Structure d'un plan
 
-Un plan est un dossier `docs/plans/NN-<chantier>/`. `NN` à deux chiffres, unique, attribué à la création et jamais réutilisé ; `<chantier>` en minuscules sans espaces. L'archive garde le même nom.
+Un plan est un dossier `docs/plans/NN-<chantier>/`. `NN` à deux chiffres (trois à partir de 100), unique, attribué à la création et jamais réutilisé ; `<chantier>` en minuscules sans espaces. L'archive garde le même nom.
 
 | Fichier | Contenu | Lu par |
 |---|---|---|

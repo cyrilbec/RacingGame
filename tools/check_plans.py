@@ -34,8 +34,8 @@ IDENT_RE = re.compile(r"`([A-Z][A-Za-z0-9]*(?:\.[A-Za-z_][A-Za-z0-9_]*)?)`")
 
 LEVELS = r"(low|medium|high|xhigh|max)"
 MODELS = r"(Haiku|Sonnet|Opus)( \d\.\d)?"
-DIR_RE = re.compile(r"^\d{2}-[a-z0-9-]+$")
-FILE_RE = re.compile(r"^\d{2}-[a-z0-9-]+\.md$")
+DIR_RE = re.compile(r"^\d{2,3}-[a-z0-9-]+$")
+FILE_RE = re.compile(r"^\d{2,3}-[a-z0-9-]+\.md$")
 ORCH_RE = re.compile(rf"^Orchestrateur : ({MODELS}, thinking {LEVELS}|aucun\b.*)\s*$")
 MODEL_RE = re.compile(rf"^Modèle : {MODELS}, thinking {LEVELS}\b")
 LIST_RE = re.compile(r"^- \[Prompt (\d{2}) — (.+)\]\(prompt-(\d{2})\.md\) — (À faire|Fait)( — .+)?\s*$")
@@ -122,7 +122,7 @@ def check_contract_identifiers(path, listed, files):
 
 
 def register_number(path, name, numbers):
-    m = re.match(r"^(\d{2})-", name)
+    m = re.match(r"^(\d{2,3})-", name)
     if m:
         if m.group(1) in numbers:
             err(path, 1, f"numéro de plan {m.group(1)} déjà utilisé par {numbers[m.group(1)].name}")
@@ -131,7 +131,7 @@ def register_number(path, name, numbers):
 
 def check_dir(path, archived, numbers):
     if not DIR_RE.match(path.name):
-        err(path, 1, "nom attendu NN-<chantier> (deux chiffres, minuscules, sans espaces)")
+        err(path, 1, "nom attendu NN-<chantier> (deux ou trois chiffres, minuscules, sans espaces)")
     register_number(path, path.name, numbers)
     index = path / "index.md"
     if not index.exists():
@@ -240,7 +240,7 @@ def check_dir(path, archived, numbers):
 def check_file(path, archived, numbers):
     lines = path.read_text(encoding="utf-8").splitlines()
     if not FILE_RE.match(path.name):
-        err(path, 1, "nom attendu NN-<chantier>.md (deux chiffres, minuscules, sans espaces)")
+        err(path, 1, "nom attendu NN-<chantier>.md (deux ou trois chiffres, minuscules, sans espaces)")
     register_number(path, path.name, numbers)
     if archived:
         for i, line in enumerate(lines, start=1):
