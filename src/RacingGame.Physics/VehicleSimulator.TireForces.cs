@@ -183,21 +183,30 @@ public sealed partial class VehicleSimulator
         // Slip work and carcass flex heat the tread; carcass response is slower. Brake power
         // goes to the disc (brake thermal model): the tyre only sees its own slip work, which
         // already covers braking slip and lock-ups.
-        float casingFlexHeating = normalLoad * normalLoad /
+        // Lateral carcass stiffness Calpha / sigma_y and longitudinal Ckappa / sigma_x.
+        float lateralCarcass = cornering / (relaxationLength > 0f ? relaxationLength : BrushTireDeformation.FallbackRelaxationLengthMeters);
+        float longitudinalCarcass = longitudinalSlope / MathF.Max(_specs.ContactPatchHalfLengthMeters, 0.05f);
+        bool threeNode = tireSettings.Thermal.HasValue;
+        float casingFlexHeating = threeNode ? 0f : normalLoad * normalLoad /
             (2f * MathF.Max(1000f, tireSettings.CarcassStiffnessNPerM)) * speed * 0.01f;
+        float hysteresisPower = threeNode
+            ? TireThermalModel.HysteresisPowerW(tireSettings.Thermal!.Value.HysteresisLossFraction,
+                MathF.Abs(_wheelAngularSpeed[wheel] * rollingRadius), 2f * _specs.ContactPatchHalfLengthMeters,
+                normalLoad, forceX, forceY, tireSettings.CarcassStiffnessNPerM, longitudinalCarcass, lateralCarcass)
+            : 0f;
         float tireSlipHeating = MathF.Abs(forceX * slipVelocity) + MathF.Abs(forceY * lateralSpeed);
         _tireContamination.Step(wheel, patch[2].Weight, patch[3].Weight, patch[4].Weight, patch[5].Weight,
             patch[0].Weight + patch[1].Weight + patch[6].Weight, travelSpeed * dt, slideSpeed * dt,
             tireSlipHeating * dt, _surfaceCatalog.Contamination);
-        _tireSpatial.Step(wheel, dt, AmbientTireTemperatureC, speed, _wheelAngularSpeed[wheel],
+        _tireSpatial.Step(wheel, dt, _tireAirC, speed, _wheelAngularSpeed[wheel],
             slip, effectiveAngle, tireSlipHeating + casingFlexHeating, normalLoad, patch.Length > 0 ? patch[0].Grip : 1f, waterDepthMeters, tireSettings,
-            inwardCamber);
-        _tireTempC[wheel] = Math.Clamp(_tireSpatial.MeanTemperature(wheel), AmbientTireTemperatureC - 5f, 180f);
+            inwardCamber, hysteresisPower);
+        _tireTempC[wheel] = Math.Clamp(_tireSpatial.MeanTemperature(wheel), _tireAirC - 5f, 180f);
         TireEmission.Step(wheel, new TireEmissionInput
         {
             Dt = dt, SlipPowerW = tireSlipHeating, LongitudinalSpeedMps = longitudinalSpeed, LateralSpeedMps = lateralSpeed,
             TreadSpeedMps = treadSpeed, SlipVelocityMps = slipVelocity, TreadTemperatureC = _tireTempC[wheel],
-            AmbientC = AmbientTireTemperatureC, PatchLengthMeters = 2f * _specs.ContactPatchHalfLengthMeters,
+            AmbientC = _tireAirC,PatchLengthMeters = 2f * _specs.ContactPatchHalfLengthMeters,
             PatchWidthMeters = tireSettings.WidthMeters, Forward = forward, Left = left, Up = Vector3.Cross(forward, left),
             WetTarmacDepthMeters = _water is null ? _surfaceProfiles[profileBase + (int)SurfaceType.TarmacWet].WaterDepthMeters : 0f, Patch = patch
         });
@@ -211,9 +220,6 @@ public sealed partial class VehicleSimulator
         }
         float twistMoment = UpdateTreadTwist(wheel, twistDelta, relativeLoad, twistFrictionForce,
             utilization, parkedWeight, staticSpeed, dt);
-        // Lateral carcass stiffness Calpha / sigma_y and longitudinal Ckappa / sigma_x.
-        float lateralCarcass = cornering / (relaxationLength > 0f ? relaxationLength : BrushTireDeformation.FallbackRelaxationLengthMeters);
-        float longitudinalCarcass = longitudinalSlope / MathF.Max(_specs.ContactPatchHalfLengthMeters, 0.05f);
         return new TireForces(forceX, forceY, slip, slipAngle, effectiveAngle, utilization, staticBlend * staticCoverage,
             pneumaticTrail, aligningMoment + twistMoment, twistMoment, longitudinalCarcass, lateralCarcass, lift, waterDepthMeters,
             saturation, slideSpeed);

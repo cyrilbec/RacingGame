@@ -21,6 +21,8 @@ public sealed class TireSpatialState
     public const float AtmosphericPressureBar = 1.01325f;
     private readonly float[] _airMass = new float[4];
     private readonly float[] _leakBarPerSecond = new float[4];
+    // Pre-step surface temperatures of the wheel being stepped (three-node model); allocated once.
+    private readonly float[] _previousTreadC = new float[CellsPerWheel];
 
     public TireSpatialState() => Reset(20f, 2.1f);
 
@@ -51,13 +53,26 @@ public sealed class TireSpatialState
     /// <summary>Leak rate of a tyre, in bar per second at constant temperature (0 = sealed).</summary>
     public void SetLeak(int wheel, float barPerSecond) => _leakBarPerSecond[wheel] = MathF.Max(0f, barPerSecond);
 
-    /// <summary>Start of a run. Blanket temperatures (°C, 0 = no blanket) will set the start temperature of each axle;
-    /// until the thermal model reads them, the tyres start at <paramref name="airC"/> whatever the blankets.</summary>
+    /// <summary>Start of a run. A tyre with a thermal block starts at its blanket temperature (°C, 0 = no blanket: the air
+    /// temperature), surface, carcass and inner gas alike; its pressure follows from the gas. Without a block the tyre starts at
+    /// <paramref name="airC"/> at its nominal pressure, whatever the blankets.</summary>
     public void Reset(float airC, TireModelSettings front, TireModelSettings rear, float blanketFrontC = 0f, float blanketRearC = 0f)
     {
         Reset(airC, front.NominalPressureBar);
         _pressureBar[2] = _pressureBar[3] = rear.NominalPressureBar;
+        for (int wheel = 0; wheel < 4; wheel++)
+        {
+            TireModelSettings settings = wheel < 2 ? front : rear;
+            if (settings.Thermal is not { } thermal) continue;
+            float blanket = wheel < 2 ? blanketFrontC : blanketRearC;
+            float start = blanket > 0f ? blanket : airC;
+            SetTemperatures(wheel, start, start, start);
+            _pressureBar[wheel] = Math.Clamp(GasPressureBar(thermal.ColdPressureBar, start), .5f, 5f);
+        }
     }
+
+    private static float GasPressureBar(float coldPressureBar, float gasC) =>
+        (coldPressureBar + AtmosphericPressureBar) * (273.15f + gasC) / (273.15f + 20f) - AtmosphericPressureBar;
 
     /// <summary>Sets every tread cell, the carcass and the inner gas of one wheel (checks and tools).</summary>
     internal void SetTemperatures(int wheel, float surfaceC, float bulkC, float gasC)
@@ -115,7 +130,13 @@ public sealed class TireSpatialState
         float longitudinalSlip, float lateralSlip, float dissipatedWorkWatts, float loadN, float surfaceGrip,
         float waterDepthMeters, TireModelSettings settings, float inwardCamberRad = 0f, float hysteresisPowerW = 0f)
     {
-        // hysteresisPowerW feeds the carcass node of the thermal model (not read yet: no change of result).
+        // hysteresisPowerW feeds the carcass node of the three-node model; without a thermal block the old model runs untouched.
+        if (settings.Thermal is { } thermal)
+        {
+            StepThreeNodes(wheel, dt, ambientC, speedMps, rotationRadPerSec, longitudinalSlip, lateralSlip, dissipatedWorkWatts,
+                loadN, surfaceGrip, waterDepthMeters, settings, in thermal, inwardCamberRad, hysteresisPowerW);
+            return;
+        }
         int start = wheel * CellsPerWheel;
         // Treat the supplied value as dissipated power; distribute its energy across
         // the cells touching the road, using each cell's share of total tire capacity.
@@ -165,6 +186,82 @@ public sealed class TireSpatialState
         float mean = MeanTemperature(wheel);
         _carcassC[wheel] = Math.Clamp(_carcassC[wheel] + (mean - _carcassC[wheel]) * Math.Clamp(dt / settings.CarcassTimeSeconds, 0f, 1f), ambientC - 10f, 180f);
         float pressure = settings.NominalPressureBar * (273.15f + _carcassC[wheel]) / (273.15f + 20f);
+        if (_leakBarPerSecond[wheel] > 0f || _airMass[wheel] < 1f)
+        {
+            float excess = MathF.Max(.01f, pressure - AtmosphericPressureBar);
+            _airMass[wheel] = MathF.Max(0f, _airMass[wheel] - _leakBarPerSecond[wheel] * dt / excess);
+            pressure = AtmosphericPressureBar + excess * _airMass[wheel];
+        }
+        _pressureBar[wheel] = Math.Clamp(pressure, .5f, 5f);
+    }
+
+    private void StepThreeNodes(int wheel, float dt, float airC, float speedMps, float rotationRadPerSec,
+        float longitudinalSlip, float lateralSlip, float dissipatedWorkWatts, float loadN, float surfaceGrip,
+        float waterDepthMeters, TireModelSettings settings, in TireThermalSettings thermal, float inwardCamberRad,
+        float hysteresisPowerW)
+    {
+        int start = wheel * CellsPerWheel;
+        float slipPowerW = Math.Clamp(dissipatedWorkWatts, 0f, 200_000f) * .85f;
+        const float shoulderFactor = 1.15f;
+        const float centerFactor = .72f;
+        const float sectorWeightSum = 1.3f;
+        float contactWeightSum = (shoulderFactor * 2f + centerFactor) * sectorWeightSum;
+        float surfaceCapacity = thermal.SurfaceHeatCapacityJPerC;
+        float cellCapacity = surfaceCapacity / CellsPerWheel;
+        float bulkCapacity = settings.HeatCapacityJPerC - surfaceCapacity;
+        float speed = MathF.Min(speedMps, 70f);
+        float surfaceAir = (thermal.SurfaceAirWPerC + thermal.SurfaceAirWPerCPerMps * speed) / CellsPerWheel;
+        float bulkAir = thermal.BulkAirWPerC + thermal.BulkAirWPerCPerMps * speed;
+        float surfaceBulk = thermal.SurfaceToBulkWPerC / CellsPerWheel;
+        float laneShift = settings.CamberLoadShiftPerRad != 0f ? settings.CamberLaneShift(inwardCamberRad) : 0f;
+        int innerLane = (wheel & 1) == 0 ? Lanes - 1 : 0;
+        float bulkC = _carcassC[wheel], gasC = _gasC[wheel];
+        float surfaceSum = 0f;
+        for (int i = 0; i < CellsPerWheel; i++)
+        {
+            float t = _treadC[start + i];
+            _previousTreadC[i] = t;
+            surfaceSum += t;
+        }
+        _rotationPhase[wheel] += Math.Clamp(rotationRadPerSec * dt * Sectors / (2f * MathF.PI), -Sectors, Sectors);
+        int advance = Math.Clamp((int)_rotationPhase[wheel], -Sectors, Sectors);
+        _rotationPhase[wheel] -= advance;
+        float waterCoolingRate = Math.Clamp(waterDepthMeters / .02f, 0f, 1f) * (.04f + speed * .001f);
+        for (int lane = 0; lane < Lanes; lane++)
+        for (int sector = 0; sector < Sectors; sector++)
+        {
+            int source = (sector + advance + Sectors) % Sectors;
+            int i = lane * Sectors + sector;
+            int src = lane * Sectors + source;
+            float temp = _previousTreadC[src];
+            float neighbourSum = _previousTreadC[lane * Sectors + (source + Sectors - 1) % Sectors] +
+                _previousTreadC[lane * Sectors + (source + 1) % Sectors];
+            int neighbourCount = 2;
+            if (lane > 0) { neighbourSum += _previousTreadC[(lane - 1) * Sectors + source]; neighbourCount++; }
+            if (lane < Lanes - 1) { neighbourSum += _previousTreadC[(lane + 1) * Sectors + source]; neighbourCount++; }
+            float neighbour = neighbourSum / neighbourCount;
+            float laneFactor = lane == 1 ? centerFactor : shoulderFactor;
+            if (laneShift != 0f && lane != 1) laneFactor *= lane == innerLane ? 1f + laneShift : 1f - laneShift;
+            float contactWeight = sector == 0 ? 1f : sector is 1 or Sectors - 1 ? .15f : 0f;
+            float share = laneFactor * contactWeight / contactWeightSum;
+            float power = slipPowerW * share - surfaceAir * (temp - airC) - thermal.RoadWPerC * share * (temp - airC) -
+                surfaceBulk * (temp - bulkC);
+            float diffusion = (neighbour - temp) * .015f;
+            float waterCooling = waterCoolingRate * (temp - airC);
+            _treadC[start + i] = Math.Clamp(temp + dt * (power / cellCapacity + diffusion - waterCooling), airC, 220f);
+            float wearRate = (MathF.Abs(longitudinalSlip) + MathF.Abs(lateralSlip) * .7f) * contactWeight *
+                MathF.Max(0f, loadN / 4000f) * Math.Clamp(surfaceGrip, .2f, 1.5f) *
+                (1f + MathF.Max(0f, temp - settings.OptimalMinC) * .008f) *
+                (lane == 1 ? .8f : 1.2f * (laneShift != 0f && lane != 1 ? (lane == innerLane ? 1f + laneShift : 1f - laneShift) : 1f)) * settings.WearRate;
+            _wear[start + i] = Math.Clamp(_wear[start + src] + wearRate * dt, 0f, 1f);
+        }
+        float surfaceToBulkW = surfaceBulk * (surfaceSum - CellsPerWheel * bulkC);
+        float bulkToGasW = thermal.BulkToGasWPerC * (bulkC - gasC);
+        _carcassC[wheel] = Math.Clamp(bulkC + dt / bulkCapacity *
+            (hysteresisPowerW + surfaceToBulkW - bulkAir * (bulkC - airC) - bulkToGasW), airC - 10f, 180f);
+        _gasC[wheel] = Math.Clamp(gasC + dt / thermal.GasHeatCapacityJPerC *
+            (bulkToGasW - thermal.GasToAirWPerC * (gasC - airC)), airC - 10f, 180f);
+        float pressure = GasPressureBar(thermal.ColdPressureBar, _gasC[wheel]);
         if (_leakBarPerSecond[wheel] > 0f || _airMass[wheel] < 1f)
         {
             float excess = MathF.Max(.01f, pressure - AtmosphericPressureBar);

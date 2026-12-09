@@ -19,7 +19,9 @@ public sealed partial class VehicleSimulator
     /// writes the vehicle's tire value into such profiles, so the solver never sees the default of a customised vehicle.</summary>
     internal static float SlipStiffness(in SurfacePhysicsProfile profile) =>
         profile.LongitudinalSlipStiffness > 0f ? profile.LongitudinalSlipStiffness : DefaultLongitudinalSlipStiffness;
-    private const float AmbientTireTemperatureC = 20f;
+    // Air temperature and blanket start temperatures of the tyres (SimulationSetup.Tires).
+    private float _tireAirC = 20f;
+    private float _tireBlanketFrontC, _tireBlanketRearC;
     private ITireForceModel _tireForceModel = BrushTireForceModel.Instance;
     private readonly SurfacePhysicsProfile[] _surfaceProfiles = new SurfacePhysicsProfile[2 * SurfaceCount]; // front slots, then rear slots
     private readonly Vector3[] _staticDeflections = new Vector3[4];

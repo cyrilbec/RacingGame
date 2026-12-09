@@ -29,7 +29,7 @@ public sealed partial class VehicleSimulator
 
     private void CoolTireTemperature(int wheel, float dt)
     {
-        _tireSpatial.Step(wheel, dt, AmbientTireTemperatureC, 0f, 0f, 0f, 0f, 0f, 0f, 1f,
+        _tireSpatial.Step(wheel, dt, _tireAirC, 0f, 0f, 0f, 0f, 0f, 0f, 1f,
             0f, _specs.GetTireModel(wheel < 2));
         _tireTempC[wheel] = _tireSpatial.MeanTemperature(wheel);
     }

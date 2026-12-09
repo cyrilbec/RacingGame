@@ -151,8 +151,8 @@ public sealed partial class VehicleSimulator : IPhysicsTelemetrySource
         Array.Clear(_staticDeflections);
         Array.Clear(_tireDeformations);
         Array.Clear(_wheelTelemetry);
-        Array.Fill(_tireTempC, 20f);
-        _tireSpatial.Reset(20f, _specs.GetTireModel(true), _specs.GetTireModel(false));
+        _tireSpatial.Reset(_tireAirC, _specs.GetTireModel(true), _specs.GetTireModel(false), _tireBlanketFrontC, _tireBlanketRearC);
+        for (int w = 0; w < 4; w++) _tireTempC[w] = _tireSpatial.MeanTemperature(w);
         _tireContamination.Reset();
         _tireFlatSpot.Reset();
         TireEmission.Reset();
