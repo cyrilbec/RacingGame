@@ -26,9 +26,13 @@ Objectif : un tour optimal de l'IA à ≤ 2 % du temps théorique (contrôle opt
 
 ## Acquis
 
+- Prompt 01 : Imola GT3 R, pneus partis des couvertures : 126,565 s trouvé contre 120,712 s de quasi-statique de la même ligne (écart 5,9 s). Tronçons les plus coûteux : 3315-3510 m (0,92 s, freinage), 2730-2925 m (0,86 s, appui), 4095-4290 m (0,64 s, freinage), 1560-1755 m (0,46 s, appui), 2340-2535 m (0,39 s, appui). Pertes : freinage 32 %, appui 32 %, sortie 10 %, ligne droite 26 %.
+- Prompt 01 : constat principal : les pneus ne limitent pas (adhérence 0,64 avant, 0,74 arrière aux sommets ; 69 °C avant, 84 °C arrière). L'écart vient du suivi de ligne et de vitesse, surtout au freinage et à l'appui (écart de ligne moyen 0,38 m, maximal 3,09 m).
+- Prompt 01 : Sebring (Mercedes AMG GT3) : aucun tour valide, spin persistant au nœud 1110 (121,217 s de quasi-statique). Contact de muret confirmé au nœud 1073 (frottement châssis, zone Front, 2878 N, 34,8 m/s), non corrigé.
+
 ## Prompts
 
-- [Prompt 01 — Diagnostic de l'écart actuel](prompt-01.md) — À faire
+- [Prompt 01 — Diagnostic de l'écart actuel](prompt-01.md) — Fait
 - [Prompt 02 — Export piste, voiture et essais d'identification](prompt-02.md) — À faire — dépend de 01
 - [Prompt 03 — Outil Python et identification du modèle](prompt-03.md) — À faire — dépend de 02
 - [Prompt 04 — Validation du modèle sur le diagramme g-g-v](prompt-04.md) — À faire — dépend de 03
