@@ -210,6 +210,19 @@ if (options is { ExportMltp: true, DiagnoseVehicle: { } exportVehicle, StageId: 
     return MltpExport.Run(exportVehicle, in exportSpecs, exportStage, exportStageSetup, options.ExportOut);
 }
 
+if (options is { AiOptimalRefine: true, DiagnoseVehicle: { } refineVehicle, StageId: { } refineStage, TrajectoryPath: { } refineTrajectory })
+{
+    if (ToolStage() is not { } refineStageSetup) return 2;
+    string refineJson = VehicleManifest(refineVehicle);
+    if (!File.Exists(refineJson))
+    {
+        Console.Error.WriteLine($"Véhicule introuvable : {refineJson}.");
+        return 2;
+    }
+    VehicleSpecs refineSpecs = LoadSpecs(refineJson);
+    return OptimalRefine.Run(refineVehicle, in refineSpecs, refineJson, refineStage, refineStageSetup, Path.Combine(stagesDirectory, refineStage, "stage.json"), refineTrajectory, stagesDirectory);
+}
+
 if (damageReport)
 {
     if (ToolStage() is not { } damageStage) return 2;

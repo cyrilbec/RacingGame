@@ -20,6 +20,8 @@ public sealed record LapRunOptions
     public float FailureGraceMeters { get; init; } = 50f;
     /// <summary>Air temperature and tyre blankets at the start of the run (null: 20 °C, no blanket).</summary>
     public TireStartConditions? TireStart { get; init; }
+    /// <summary>Also record the node statistics of the warm-up laps (the last lap attempted is the one kept): a run lost before the timed lap still shows where.</summary>
+    public bool RecordWarmupStats { get; init; }
     /// <summary>Called with the loop count and the vehicle snapshot each time the driver completes a loop.</summary>
     public Action<int, VehicleRenderSnapshot>? LoopCompleted { get; init; }
 }
@@ -27,6 +29,15 @@ public sealed record LapRunOptions
 /// <summary>What the timed lap of a run showed at every node of the corridor: the signals the learning reads.</summary>
 public sealed class LapNodeStats(int count)
 {
+    /// <summary>Forgets everything recorded so far.</summary>
+    public void Clear()
+    {
+        foreach (float[] values in new[] { OffLineMeters, YawErrorRadPerSec, GripUse, GripMean, MeanOffLineMeters, MeanSpeedMps }) Array.Clear(values);
+        Array.Clear(Visits);
+        Array.Fill(SpeedRatio, float.PositiveInfinity);
+        Array.Fill(LimitExcessMeters, float.NegativeInfinity);
+    }
+
     /// <summary>Largest distance from the line, in metres.</summary>
     public float[] OffLineMeters { get; } = new float[count];
     /// <summary>Largest gap between the actual yaw rate and the one the path asks for, in rad/s.</summary>
@@ -35,6 +46,10 @@ public sealed class LapNodeStats(int count)
     public float[] GripUse { get; } = new float[count];
     /// <summary>Mean of the largest grip utilisation of the four wheels over the steps spent at the node.</summary>
     public float[] GripMean { get; } = new float[count];
+    /// <summary>Mean signed distance from the line over the steps spent at the node, in metres (positive: the car is to the left of the line).</summary>
+    public float[] MeanOffLineMeters { get; } = new float[count];
+    /// <summary>Mean speed over the steps spent at the node, in m/s.</summary>
+    public float[] MeanSpeedMps { get; } = new float[count];
     /// <summary>Steps of the timed lap spent at each node.</summary>
     public int[] Visits { get; } = new int[count];
     /// <summary>Smallest ratio of actual speed to the target read ahead; below one the car did not reach the profile.</summary>
@@ -117,6 +132,7 @@ public static class LapSimulation
             if (driver.LoopsCompleted > loopsSeen)
             {
                 loopsSeen = driver.LoopsCompleted;
+                if (!armed && options.RecordWarmupStats) nodes.Clear();
                 options.LoopCompleted?.Invoke(loopsSeen, simulator.ReadSnapshot());
             }
             Vector3 position = step.Vehicle.State.PositionMeters;
@@ -124,6 +140,7 @@ public static class LapSimulation
             {
                 timing.Reset(new StageSample(position, step.SimulationTimeSeconds));
                 armed = true;
+                if (options.RecordWarmupStats) nodes.Clear();
             }
 
             if (driver.ProgressMeters > options.FailureGraceMeters)
@@ -136,15 +153,17 @@ public static class LapSimulation
                     break;
                 }
             }
-            if (!armed) continue;
+            if (!armed && !options.RecordWarmupStats) continue;
 
-            StageStatus status = timing.Advance(new StageSample(position, step.SimulationTimeSeconds));
-            if (status.IsRunning)
+            StageStatus status = armed ? timing.Advance(new StageSample(position, step.SimulationTimeSeconds)) : default;
+            if (armed ? status.IsRunning : driver.ProgressMeters > options.FailureGraceMeters)
             {
                 int node = driver.NodeIndex;
                 float speed = step.Vehicle.State.LinearVelocityMps.Length();
                 float offLine = MathF.Abs(driver.OffLineMeters);
                 nodes.Visits[node]++;
+                nodes.MeanOffLineMeters[node] += driver.OffLineMeters;
+                nodes.MeanSpeedMps[node] += speed;
                 maxOffLine = MathF.Max(maxOffLine, offLine);
                 nodes.OffLineMeters[node] = MathF.Max(nodes.OffLineMeters[node], offLine);
                 nodes.YawErrorRadPerSec[node] = MathF.Max(nodes.YawErrorRadPerSec[node], MathF.Abs(driver.YawErrorRadPerSec));
@@ -162,14 +181,14 @@ public static class LapSimulation
                 float excess = MathF.Max(offset - corridor.UpperOffset(node), corridor.LowerOffset(node) - offset);
                 nodes.LimitExcessMeters[node] = MathF.Max(nodes.LimitExcessMeters[node], excess);
                 maxExcess = MathF.Max(maxExcess, excess);
-                if (excess > options.LimitToleranceMeters) outside = true;
+                if (armed && excess > options.LimitToleranceMeters) outside = true;
                 if (step.Vehicle.Presentation.TireTemperatureC is Vector4 tires)
                 {
                     maxFront = MathF.Max(maxFront, MathF.Max(tires.X, tires.Y));
                     maxRear = MathF.Max(maxRear, MathF.Max(tires.Z, tires.W));
                 }
             }
-            if (status.IsFinished)
+            if (armed && status.IsFinished)
             {
                 finished = status.CheckpointsPassed == status.CheckpointCount;
                 seconds = status.ElapsedSeconds;
@@ -177,7 +196,12 @@ public static class LapSimulation
             }
         }
         for (int i = 0; i < count; i++)
-            if (nodes.Visits[i] > 0) nodes.GripMean[i] /= nodes.Visits[i];
+            if (nodes.Visits[i] > 0)
+            {
+                nodes.GripMean[i] /= nodes.Visits[i];
+                nodes.MeanOffLineMeters[i] /= nodes.Visits[i];
+                nodes.MeanSpeedMps[i] /= nodes.Visits[i];
+            }
         return new LapRun
         {
             Finished = finished, GatesInOrder = finished, LimitsRespected = !outside,

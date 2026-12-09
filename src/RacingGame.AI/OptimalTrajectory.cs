@@ -43,6 +43,9 @@ public static class OptimalTrajectoryFile
     /// <summary>Revision of the algorithm that makes the file, part of <see cref="OptimalTrajectory.SourceHash"/>.</summary>
     public const int AlgorithmRevision = 1;
 
+    /// <summary>Laps driven before the timed lap of <see cref="OptimalTrajectory.LapSeconds"/> (the tyres are warm, the lap is a flying one).</summary>
+    public const int WarmupLaps = 2;
+
     public static string PathFor(string stagesDirectory, string stageId, string vehicleId) =>
         Path.Combine(stagesDirectory, stageId, "ai", vehicleId + ".optimal.json");
 

@@ -140,9 +140,15 @@ internal static class TourOptimalScenarios
         return OptimalTrajectoryFile.Load(path);
     }
 
-    /// <summary>Le tour du fichier rejoué par le pilote à anticipation (prompt 07) : valide, temps au bit près.</summary>
-    private static LapRun Replay(OptimalTrajectory trajectory, StageSetup stage, in VehicleSpecs specs) =>
-        throw new NotImplementedException("le pilote à anticipation (prompt 07) n'existe pas encore : rejeu impossible");
+    /// <summary>Le tour du fichier rejoué par le pilote à anticipation (prompt 07) : mêmes pneus, même échauffement que l'apprentissage (temps au bit près).</summary>
+    internal static LapRun Replay(OptimalTrajectory trajectory, StageSetup stage, in VehicleSpecs specs)
+    {
+        OptimalLapOptions options = new();
+        DrivableCorridor corridor = new(stage, options.Limits.ToCorridorOptions(in specs, options.Corridor));
+        AiDriver driver = new(in specs, trajectory, corridor);
+        int warm = corridor.IsLoop ? OptimalTrajectoryFile.WarmupLaps : 0;
+        return LapSimulation.Run(stage, in specs, driver, warm, new LapRunOptions { TireStart = TireStartConditions.Optimal(in specs, 20f) });
+    }
 
     public static void VerifyGap(string vehicle, string stageId, StageSetup stage, in VehicleSpecs specs, string stagesDirectory)
     {

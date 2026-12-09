@@ -3,9 +3,9 @@ internal readonly record struct HeadlessOptions(string PackagesDirectory, string
     string? AiLapVehicle = null, string? RecordPath = null, string? ReplayInfoPath = null, string? AiMode = null,
     bool BuildRubberMap = false, int CarLaps = 600, float Spread = .35f, int Seed = 1, bool BuildDrainageMap = false,
     string? CalibrateRealVehicle = null, string? CalibrateGroup = null, float? WetnessRefMm = null, string? LimitVehicle = null, string? LimitWetCompound = null,
-    string? RoadFramesStage = null, string? RoadFramesPath = null, string? BankReportStage = null, bool AiDiagnose = false, string? DiagnoseVehicle = null, bool ExportMltp = false, string? ExportOut = null)
+    string? RoadFramesStage = null, string? RoadFramesPath = null, string? BankReportStage = null, bool AiDiagnose = false, string? DiagnoseVehicle = null, bool ExportMltp = false, string? ExportOut = null, bool AiOptimalRefine = false, string? TrajectoryPath = null)
 {
-    public const string Usage = "Usage : RacingGame.Physics.Headless [--vehicles dossier] [--stages dossier] [--bench (banc : temps réel et coût, un contrôle à la fois, verdict propre à la machine)] [--stage id | --build-rubber-map --stage id [--car-laps 600] [--spread 0.35] [--seed 1] | --build-drainage-map --stage id | --road-frames id sortie.json | --bank-report id | --chassis metrics|cpu|queries | --ffb-trace fichier.csv [--trace-decimation N] | --ffb-benchmark cpu|realtime | --aero verify | --ai-lap vehicule --stage id --record fichier.rgreplay [--ai-mode regular|optimal] | --ai-diagnose --vehicle id --stage id | --export-mltp --vehicle id --stage id [--out dossier] | --replay-info fichier.rgreplay | --limit vehicule [--limit-wet composé]]\n" + RacingGame.Physics.Headless.FfbReplay.Usage;
+    public const string Usage = "Usage : RacingGame.Physics.Headless [--vehicles dossier] [--stages dossier] [--bench (banc : temps réel et coût, un contrôle à la fois, verdict propre à la machine)] [--stage id | --build-rubber-map --stage id [--car-laps 600] [--spread 0.35] [--seed 1] | --build-drainage-map --stage id | --road-frames id sortie.json | --bank-report id | --chassis metrics|cpu|queries | --ffb-trace fichier.csv [--trace-decimation N] | --ffb-benchmark cpu|realtime | --aero verify | --ai-lap vehicule --stage id --record fichier.rgreplay [--ai-mode regular|optimal] | --ai-diagnose --vehicle id --stage id | --export-mltp --vehicle id --stage id [--out dossier] | --ai-optimal-refine --vehicle id --stage id --trajectory trajectory.json | --replay-info fichier.rgreplay | --limit vehicule [--limit-wet composé]]\n" + RacingGame.Physics.Headless.FfbReplay.Usage;
 
     public static bool TryParse(string[] args, out HeadlessOptions options)
     {
@@ -18,6 +18,9 @@ internal readonly record struct HeadlessOptions(string PackagesDirectory, string
         args = args.Where(argument => argument != "--ai-diagnose").ToArray();
         bool exportMltp = args.Contains("--export-mltp", StringComparer.Ordinal);
         args = args.Where(argument => argument != "--export-mltp").ToArray();
+        bool optimalRefine = args.Contains("--ai-optimal-refine", StringComparer.Ordinal);
+        args = args.Where(argument => argument != "--ai-optimal-refine").ToArray();
+        string? trajectoryPath = null;
         string? exportOut = null;
         string? diagnoseVehicle = null;
         string? roadFramesStage = null, roadFramesPath = null;
@@ -124,6 +127,9 @@ internal readonly record struct HeadlessOptions(string PackagesDirectory, string
                 case "--vehicle" when diagnoseVehicle is null:
                     diagnoseVehicle = args[i + 1];
                     break;
+                case "--trajectory" when trajectoryPath is null:
+                    trajectoryPath = args[i + 1];
+                    break;
                 case "--out" when exportOut is null:
                     exportOut = args[i + 1];
                     break;
@@ -153,7 +159,12 @@ internal readonly record struct HeadlessOptions(string PackagesDirectory, string
             lap is not null || calibrate is not null || check is not null || chassisMode is not null || ffbTrace is not null || ffbBenchmark is not null || aeroOnly ||
             buildRubberMap || buildDrainageMap || roadFramesStage is not null || bankReportStage is not null || limit is not null || calibrateReal is not null)) return false;
         if (exportOut is not null && !exportMltp) return false;
-        if (!exportMltp && (aiDiagnose != (diagnoseVehicle is not null)) || (aiDiagnose && (stage is null || aiLap is not null || record is not null || aiMode is not null || replayInfo is not null ||
+        // --ai-optimal-refine va avec --vehicle, --stage et --trajectory, et seul ; --trajectory ne se lit qu'avec lui.
+        if (optimalRefine && (exportMltp || aiDiagnose || diagnoseVehicle is null || stage is null || trajectoryPath is null || aiLap is not null || record is not null || aiMode is not null ||
+            replayInfo is not null || lap is not null || calibrate is not null || check is not null || chassisMode is not null || ffbTrace is not null || ffbBenchmark is not null || aeroOnly ||
+            buildRubberMap || buildDrainageMap || roadFramesStage is not null || bankReportStage is not null || limit is not null || calibrateReal is not null)) return false;
+        if (trajectoryPath is not null && !optimalRefine) return false;
+        if (!exportMltp && !optimalRefine && (aiDiagnose != (diagnoseVehicle is not null)) || (aiDiagnose && (stage is null || aiLap is not null || record is not null || aiMode is not null || replayInfo is not null ||
             lap is not null || calibrate is not null || check is not null || chassisMode is not null || ffbTrace is not null || ffbBenchmark is not null || aeroOnly ||
             buildRubberMap || buildDrainageMap || roadFramesStage is not null || bankReportStage is not null || limit is not null || calibrateReal is not null))) return false;
         // --ai-lap et --record vont ensemble, sur un circuit explicite ; --replay-info se lit seul.
@@ -185,7 +196,7 @@ internal readonly record struct HeadlessOptions(string PackagesDirectory, string
         if ((group is not null || wetnessRefMm is not null) && calibrateReal is null) return false;
         options = new HeadlessOptions(directory ?? DefaultPackagesDirectory(), chassisMode, stages, stage,
             ffbTrace, ffbBenchmark, aeroOnly, lap, calibrate, decimation, check, aiLap, record, replayInfo, aiMode,
-            buildRubberMap, carLaps, spread, seed, buildDrainageMap, calibrateReal, group, wetnessRefMm, limit, limitWet, roadFramesStage, roadFramesPath, bankReportStage, aiDiagnose, diagnoseVehicle, exportMltp, exportOut);
+            buildRubberMap, carLaps, spread, seed, buildDrainageMap, calibrateReal, group, wetnessRefMm, limit, limitWet, roadFramesStage, roadFramesPath, bankReportStage, aiDiagnose, diagnoseVehicle, exportMltp, exportOut, optimalRefine, trajectoryPath);
         return true;
     }
 
