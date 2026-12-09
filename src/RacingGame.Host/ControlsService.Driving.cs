@@ -84,7 +84,9 @@ internal sealed partial class ControlsService
             case ControlActionKind.Camera or ControlActionKind.FreeCamera or ControlActionKind.Telemetry
                 or ControlActionKind.FfbSettings or ControlActionKind.DashboardPageNext or ControlActionKind.DashboardPagePrevious
                 or ControlActionKind.FfbTuneNext or ControlActionKind.FfbTunePrevious
-                or ControlActionKind.FfbTuneIncrease or ControlActionKind.FfbTuneDecrease:
+                or ControlActionKind.FfbTuneIncrease or ControlActionKind.FfbTuneDecrease
+                or ControlActionKind.FreeCameraFly or ControlActionKind.FreeCameraToggleMode
+                or ControlActionKind.FreeCameraToggleFrame or ControlActionKind.FreeCameraRecenter:
                 SideActionRequested?.Invoke(action.Kind);
                 break;
             case ControlActionKind.SuspensionHub: ToggleSuspensionHub(); break;

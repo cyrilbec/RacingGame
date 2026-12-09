@@ -310,6 +310,21 @@ public sealed class CameraRig
         FreeCameraNotice?.Invoke(FreeDescription);
     }
 
+    /// <summary>Entre directement en vol détaché de la voiture (repère du monde), depuis n'importe quelle vue ; la quitte si elle y est déjà.</summary>
+    public void ToggleFreeFlight()
+    {
+        if (_free.Active && FreeFlying && !_free.CarFrame)
+        {
+            ToggleFreeCamera();
+            return;
+        }
+        if (!_free.Active) ToggleFreeCamera();
+        if (!_free.Active) return;
+        FreeSetMode(true);
+        _free.SetCarFrame(false, Godot.Position(_carPosition), Godot.Rotation(_carRotation));
+        FreeCameraNotice?.Invoke(FreeDescription);
+    }
+
     /// <summary>Replace la caméra libre sur la pose 3/4 avant par défaut.</summary>
     public void ResetFreeCamera()
     {

@@ -48,7 +48,8 @@ public sealed partial class HostControls
             or ControlActionKind.EngineMapPrevious or ControlActionKind.ThrottleShapeIncrease or ControlActionKind.ThrottleShapeDecrease
             or ControlActionKind.DashboardPageNext or ControlActionKind.DashboardPagePrevious => "Réglages de la voiture",
         ControlActionKind.WiperModeCycle or ControlActionKind.WiperSweep or ControlActionKind.RainLightToggle => "Pluie",
-        ControlActionKind.Camera or ControlActionKind.FreeCamera or ControlActionKind.FovIncrease or ControlActionKind.FovDecrease
+        ControlActionKind.FreeCamera or (>= ControlActionKind.FreeCameraFly and <= ControlActionKind.FreeCameraFovModifier) => "Caméra libre",
+        ControlActionKind.Camera or ControlActionKind.FovIncrease or ControlActionKind.FovDecrease
             or ControlActionKind.SeatForward or ControlActionKind.SeatBackward or ControlActionKind.SeatUp or ControlActionKind.SeatDown
             or ControlActionKind.SeatPitchUp or ControlActionKind.SeatPitchDown or ControlActionKind.SeatReset
             or ControlActionKind.LookLeft or ControlActionKind.LookRight or ControlActionKind.LookBack => "Vue",

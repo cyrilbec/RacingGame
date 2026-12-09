@@ -66,6 +66,8 @@ public sealed class ControlProfile
     public bool InputHudEnabled { get; set; }
     /// <summary>Suspension hub drawing shown in game; hidden by default. Remembered when the driver toggles it.</summary>
     public bool SuspensionHubEnabled { get; set; }
+    /// <summary>0 pour un profil enregistré avant que les touches de la caméra libre soient affectables : elles lui sont ajoutées au chargement.</summary>
+    public int FreeCameraKeysRevision { get; set; }
     /// <summary>Total steering base rotation, lock to lock, in degrees. Configure the same value in its vendor driver.</summary>
     public float WheelRotationRangeDegrees { get; set; } = 900f;
     public ProfileFfb Ffb { get; set; } = new(FfbMode.Disabled, new(), true, 0);
@@ -92,6 +94,7 @@ public sealed class ControlProfile
         LegacyKeyboardReverse = LegacyKeyboardReverse,
         InputHudEnabled = InputHudEnabled,
         SuspensionHubEnabled = SuspensionHubEnabled,
+        FreeCameraKeysRevision = FreeCameraKeysRevision,
         WheelRotationRangeDegrees = WheelRotationRangeDegrees,
         Ffb = Ffb,
         Bindings = [.. Bindings]
@@ -145,11 +148,50 @@ public static class ControlDefaults
 {
     public static DeviceIdentity KeyboardDevice { get; } = new(DeviceIdentity.KeyboardBackend, "physical", "", "Clavier");
 
-    public static ControlProfile Hardware(string name) => new() { Name = name };
+    // Codes physiques de HostKeys (positions QWERTY : W/A/S/D = Z/Q/S/D en AZERTY).
+    private static readonly (ControlActionKind Action, int Key)[] FreeCameraKeys =
+    [
+        (ControlActionKind.FreeCameraFly, 4194337),          // F6
+        (ControlActionKind.FreeCameraToggleMode, 4194306),   // Tab
+        (ControlActionKind.FreeCameraToggleFrame, 4194318),  // Fin
+        (ControlActionKind.FreeCameraRecenter, 4194317),     // Début
+        (ControlActionKind.FreeCameraForward, 'W'),
+        (ControlActionKind.FreeCameraBackward, 'S'),
+        (ControlActionKind.FreeCameraLeft, 'A'),
+        (ControlActionKind.FreeCameraRight, 'D'),
+        (ControlActionKind.FreeCameraUp, 'E'),
+        (ControlActionKind.FreeCameraDown, 'Q'),
+        (ControlActionKind.FreeCameraFast, 4194325),         // Maj
+        (ControlActionKind.FreeCameraSlow, 4194328),         // Alt
+        (ControlActionKind.FreeCameraFovModifier, 4194326)   // Ctrl
+    ];
+
+    public static ControlProfile Hardware(string name)
+    {
+        ControlProfile profile = new() { Name = name };
+        AddFreeCameraKeys(profile);
+        return profile;
+    }
+
+    /// <summary>Ajoute les touches par défaut de la caméra libre aux actions sans affectation. Une touche déjà prise par une
+    /// autre action active en conduite n'est pas ajoutée.</summary>
+    public static void AddFreeCameraKeys(ControlProfile profile)
+    {
+        foreach ((ControlActionKind action, int key) in FreeCameraKeys)
+        {
+            if (!profile.GetBindings(action).IsEmpty) continue;
+            if (!ControlCatalog.IsFreeCameraOnly(action) && profile.Bindings.Any(row =>
+                    !ControlCatalog.IsFreeCameraOnly(row.Action.Kind) && (Uses(row.Primary, key) || Uses(row.Secondary, key)))) continue;
+            profile.SetBindings(new(action, Primary: new DigitalBinding(KeyboardDevice, key)));
+        }
+        profile.FreeCameraKeysRevision = 1;
+
+        static bool Uses(DigitalBinding? binding, int key) => binding is { Kind: InputKind.Key } && binding.Code == key;
+    }
 
     public static ControlProfile Keyboard(string name, KeyboardBindings keys)
     {
-        ControlProfile profile = Hardware(name);
+        ControlProfile profile = new() { Name = name };
         profile.LegacyKeyboardReverse = true;
         profile.Bindings =
         [
@@ -169,6 +211,7 @@ public static class ControlDefaults
         if (keys.FovDecrease != 0) profile.Bindings.Add(Key(ControlActionKind.FovDecrease, keys.FovDecrease));
         if (keys.FreeCamera != 0) profile.Bindings.Add(Key(ControlActionKind.FreeCamera, keys.FreeCamera));
         if (keys.SuspensionHub != 0) profile.Bindings.Add(Key(ControlActionKind.SuspensionHub, keys.SuspensionHub));
+        AddFreeCameraKeys(profile);
         return profile;
 
         static ActionBindings Key(ControlAction action, int key) =>

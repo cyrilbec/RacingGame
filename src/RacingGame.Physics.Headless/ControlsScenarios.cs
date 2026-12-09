@@ -93,6 +93,25 @@ internal static class ControlsScenarios
         Require(keys.Bindings.Any(binding => binding.Action.Kind == ControlActionKind.FreeCamera) && ProfileValidation.Validate(keys).Count == 0,
             "la touche proposée pour la caméra libre ne doit pas être en conflit");
 
+        // Touches de la caméra libre : présélectionnées, partageables avec la conduite, ajoutées une seule fois aux anciens profils.
+        ControlProfile azerty = ControlDefaults.Keyboard("K", new KeyboardBindings('A', 'D', 'W', 'S', 5, 6, 7, 8, 9));
+        Require(azerty.GetBindings(ControlActionKind.FreeCameraForward).Primary?.Code == 'W' && ProfileValidation.Validate(azerty).Count == 0,
+            "une touche de vol peut servir aussi à conduire");
+        string directory = Directory.CreateTempSubdirectory("rg-freecam-").FullName;
+        try
+        {
+            ControlProfile old = new() { Name = "Ancien" };
+            ProfileStore store = new(directory);
+            store.Save(new ProfileLibrary { ActiveProfileId = old.Id, Profiles = [old] });
+            ControlProfile migrated = store.Load().Library!.ActiveProfile;
+            Require(migrated.GetBindings(ControlActionKind.FreeCameraForward).Primary?.Code == 'W', "ancien profil : touches ajoutées");
+            migrated.SetBindings(new(ControlActionKind.FreeCameraForward));
+            store.Save(new ProfileLibrary { ActiveProfileId = migrated.Id, Profiles = [migrated] });
+            Require(store.Load().Library!.ActiveProfile.GetBindings(ControlActionKind.FreeCameraForward).IsEmpty,
+                "une touche effacée ne revient pas");
+        }
+        finally { Directory.Delete(directory, true); }
+
         // Pose de départ : la caméra libre doit reproduire exactement la caméra courante.
         Quaternion carRotation = Quaternion.CreateFromYawPitchRoll(0.6f, 0.05f, -0.03f);
         Vector3 carPosition = new(10f, 1f, -20f);

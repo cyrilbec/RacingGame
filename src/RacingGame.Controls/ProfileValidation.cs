@@ -83,7 +83,7 @@ public static class ProfileValidation
             foreach (AssignedInput other in inputs)
             {
                 if (other.Element != elementId || !assigned.ReferencesSameDevice(other.Device) ||
-                    (definition.Modes & other.Definition.Modes) == 0) continue;
+                    !ControlCatalog.Conflicts(definition, other.Definition)) continue;
                 string message = definition.Action == other.Definition.Action
                     ? $"« {definition.Label} » utilise deux fois la même entrée."
                     : $"« {definition.Label} » et « {other.Definition.Label} » utilisent la même entrée sur {assigned.Name}.";

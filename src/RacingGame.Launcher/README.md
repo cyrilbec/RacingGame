@@ -65,6 +65,10 @@ Action **Hub de suspension · afficher/masquer** (**F10** dans le profil clavier
 
 Action **Caméra libre · basculer** (sans affectation dans le catalogue ; **F9** dans le profil clavier par défaut). Elle ne fait pas partie du cycle « Changer de caméra » : la touche de caméra la quitte et rétablit exactement la vue précédente (FOV compris). À l’entrée, la caméra part de la pose courante, sans saut. Le pilotage (volant, pédalier, FFB, clavier) reste actif. Les entrées de la caméra libre sont ignorées quand un panneau (commandes, FFB, menus) est ouvert ; la souris n’est capturée que pendant un glisser. **Regarder à gauche / droite / derrière** sont ignorés. Un indicateur « Caméra libre · Orbite » ou « Caméra libre · Vol (voiture|monde) » s’affiche dans le HUD.
 
+**Vue libre détachée de la voiture · basculer** (**F6**) ouvre directement le vol en repère monde, et revient à la vue précédente au second appui.
+
+Toutes les touches ci-dessous se changent dans l’onglet **Affectations**, groupe **Caméra libre** (touche ou bouton de périphérique) ; les valeurs indiquées sont celles par défaut, ajoutées aussi aux profils déjà enregistrés. Les actions internes à la caméra libre peuvent partager une entrée avec une commande de conduite. La souris (clics, molette) n’est pas réaffectable.
+
 | Entrée | Orbite (défaut) | Vol libre |
 | --- | --- | --- |
 | Clic droit maintenu + souris | lacet illimité, tangage −89° à +89° (sous la voiture possible, sans collision) | idem (regard) |

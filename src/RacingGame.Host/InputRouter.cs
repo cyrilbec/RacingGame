@@ -1,4 +1,5 @@
 using System.Numerics;
+using RacingGame.Controls;
 using RacingGame.Frontend;
 
 namespace RacingGame.Host;
@@ -38,17 +39,62 @@ internal sealed class InputRouter
                 case HostKeys.Backspace: _host.ApplyReplay(new ReplayCommand(ReplayCommandKind.Restart)); return true;
             }
         }
-        if (!FreeActive) return false;
-        switch (code)
+        // La vue libre détachée s'ouvre depuis n'importe quelle vue.
+        foreach (ActionBindings row in _host.InputProfile.Bindings)
         {
-            case HostKeys.Tab:
-                if (Camera.FreeToggleMode()) SetPan(false);
-                return true;
-            case HostKeys.End: Camera.FreeToggleCarFrame(); return true;
-            case HostKeys.Home: Camera.ResetFreeCamera(); return true;
+            if (row.Action.Kind != ControlActionKind.FreeCameraFly || !IsKey(row.Primary, code) && !IsKey(row.Secondary, code)) continue;
+            Camera.ToggleFreeFlight();
+            return true;
+        }
+        if (!FreeActive) return false;
+        foreach (ActionBindings row in _host.InputProfile.Bindings)
+        {
+            if (row.Action.Kind is not (ControlActionKind.FreeCameraToggleMode or ControlActionKind.FreeCameraToggleFrame
+                    or ControlActionKind.FreeCameraRecenter) || !IsKey(row.Primary, code) && !IsKey(row.Secondary, code)) continue;
+            RunFreeCameraAction(row.Action.Kind);
+            return true;
         }
         return false;
     }
+
+    private static bool IsKey(DigitalBinding? binding, int code) => binding is { Kind: InputKind.Key } && binding.Code == code;
+
+    /// <summary>Action ponctuelle de la caméra libre (touche, ou bouton d'un périphérique) ; sans effet hors caméra libre.</summary>
+    public void RunFreeCameraAction(ControlActionKind kind)
+    {
+        if (!FreeActive || Blocked) return;
+        switch (kind)
+        {
+            case ControlActionKind.FreeCameraToggleMode:
+                if (Camera.FreeToggleMode()) _panDrag = false;
+                break;
+            case ControlActionKind.FreeCameraToggleFrame: Camera.FreeToggleCarFrame(); break;
+            case ControlActionKind.FreeCameraRecenter: Camera.ResetFreeCamera(); break;
+        }
+    }
+
+    /// <summary>Vrai si une des entrées affectées à l'action est tenue. Sans allocation.</summary>
+    private bool IsActionHeld(ControlActionKind kind)
+    {
+        List<ActionBindings> rows = _host.InputProfile.Bindings;
+        for (int i = 0; i < rows.Count; i++)
+            if (rows[i].Action.Kind == kind) return IsBindingHeld(rows[i].Primary) || IsBindingHeld(rows[i].Secondary);
+        return false;
+    }
+
+    private bool IsBindingHeld(DigitalBinding? binding)
+    {
+        if (binding is null) return false;
+        if (binding.Kind == InputKind.Key) return IsHeld(binding.Code);
+        IReadOnlyList<DeviceSample> samples = _host.InputSamples;
+        for (int i = 0; i < samples.Count; i++)
+            if (samples[i].Device.Identity.ReferencesSameDevice(binding.Device) &&
+                samples[i].TryRead(InputKind.Button, binding.Code, out float value) && value > 0.5f) return true;
+        return false;
+    }
+
+    private float Axis(ControlActionKind positive, ControlActionKind negative) =>
+        (IsActionHeld(positive) ? 1f : 0f) - (IsActionHeld(negative) ? 1f : 0f);
 
     public void OnPointer(HostPointerEvent kind, float x, float y)
     {
@@ -65,7 +111,7 @@ internal sealed class InputRouter
             case HostPointerEvent.MiddleUp: _panDrag = false; break;
             case HostPointerEvent.Wheel:
                 float notches = y;
-                if (IsHeld(HostKeys.Ctrl)) Camera.FreeAdjustFov(-notches);
+                if (IsActionHeld(ControlActionKind.FreeCameraFovModifier)) Camera.FreeAdjustFov(-notches);
                 else if (_lookDrag && Camera.FreeFlying) Camera.FreeAdjustFlySpeed(notches);
                 else if (!Camera.FreeFlying) Camera.FreeZoom(notches);
                 break;
@@ -76,7 +122,7 @@ internal sealed class InputRouter
         }
     }
 
-    /// <summary>À chaque image : entrées continues du vol (W/A/S/D, E monte, Q descend, Maj rapide, Alt lent).</summary>
+    /// <summary>À chaque image : entrées continues du vol, selon les affectations du profil.</summary>
     public void Tick()
     {
         if (!FreeActive || Blocked)
@@ -91,11 +137,9 @@ internal sealed class InputRouter
             return;
         }
         Vector3 axes = new(
-            (IsHeld(HostKeys.D) ? 1f : 0f) - (IsHeld(HostKeys.A) ? 1f : 0f),
-            (IsHeld(HostKeys.E) ? 1f : 0f) - (IsHeld(HostKeys.Q) ? 1f : 0f),
-            (IsHeld(HostKeys.W) ? 1f : 0f) - (IsHeld(HostKeys.S) ? 1f : 0f));
-        _host.SetFreeInput(new FreeCameraInput(true, axes, IsHeld(HostKeys.Shift), IsHeld(HostKeys.Alt)));
+            Axis(ControlActionKind.FreeCameraRight, ControlActionKind.FreeCameraLeft),
+            Axis(ControlActionKind.FreeCameraUp, ControlActionKind.FreeCameraDown),
+            Axis(ControlActionKind.FreeCameraForward, ControlActionKind.FreeCameraBackward));
+        _host.SetFreeInput(new FreeCameraInput(true, axes, IsActionHeld(ControlActionKind.FreeCameraFast), IsActionHeld(ControlActionKind.FreeCameraSlow)));
     }
-
-    private void SetPan(bool on) => _panDrag = on;
 }

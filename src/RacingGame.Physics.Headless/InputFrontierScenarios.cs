@@ -139,6 +139,34 @@ internal static class InputFrontierScenarios
         Frames(3);
         host.NotifyPointer(HostPointerEvent.SecondaryUp, 0f, 0f);
         Require(view.Camera.Pose.Rotation != rotation, "bouton secondaire + Move : orientation changée");
+
+        // Affectations : une touche réaffectée remplace la touche par défaut.
+        ControlProfile profile = host.Controls.ActiveProfile;
+        profile.SetBindings(new(ControlActionKind.FreeCameraForward, Primary: new DigitalBinding(ControlDefaults.KeyboardDevice, HostKeys.K)));
+        float Moved(int key)
+        {
+            System.Numerics.Vector3 from = view.Camera.Pose.Position;
+            host.NotifyPointer(HostPointerEvent.SecondaryDown, 0f, 0f);
+            rig.Held.Add(key);
+            Frames(20);
+            rig.Held.Remove(key);
+            host.NotifyPointer(HostPointerEvent.SecondaryUp, 0f, 0f);
+            Frames(2);
+            return System.Numerics.Vector3.Distance(from, view.Camera.Pose.Position);
+        }
+        Frames(60);
+        float old = Moved(HostKeys.W), assigned = Moved(HostKeys.K);
+        Require(assigned > old + 0.5f, $"avancer réaffecté à K : K {assigned:F2} m, W {old:F2} m");
+
+        // F6 : vue libre détachée depuis la conduite, puis retour.
+        host.SendAction(HostAction.ToggleFreeCamera);
+        Frames(3);
+        rig.Press(HostKeys.F6);
+        Frames(3);
+        Require(view.Camera.FreeActive == 1 && view.Camera.FreeFlying == 1, "F6 : vol libre direct");
+        rig.Press(HostKeys.F6);
+        Frames(3);
+        Require(view.Camera.FreeActive == 0, "F6 : retour à la vue précédente");
     }
 
     private static void Require(bool condition, string message)

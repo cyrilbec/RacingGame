@@ -83,6 +83,9 @@ public sealed class ProfileStore
             MigrateForceFeedback(root);
             ProfileLibrary? library = root.Deserialize(ControlsJsonContext.Stores.ProfileLibrary);
             if (library is null) return new(null, "Le fichier des profils est vide.");
+            foreach (ControlProfile? profile in library.Profiles ?? [])
+                if (profile is { FreeCameraKeysRevision: 0, Bindings: not null } && profile.Bindings.All(row => row is not null))
+                    ControlDefaults.AddFreeCameraKeys(profile);
             return ProfileValidation.Validate(library) is { } error ? new(null, error) : new(library, null);
         }
         catch (FileNotFoundException) { return new(null, null); }

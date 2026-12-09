@@ -33,6 +33,7 @@ Le clavier est le profil par défaut. Ouvrez la page **Commandes** du launcher p
 | **R** | Replacer la voiture sous l’arche de départ et réinitialiser la tentative. Le meilleur temps de la session est conservé. |
 | **F7** | Afficher ou masquer la télémétrie du retour de force (HUD). |
 | **F8** | Annoncer le réglage du retour de force au volant ; lancé par le launcher, le jeu se met en pause et ouvre la page Retour de force. |
+| **F6** | Vue libre détachée de la voiture (vol libre), second appui pour revenir. Touches réaffectables dans le launcher |
 | **F9** | Basculer la caméra libre (orbite ou vol libre autour de la voiture). [Caméra libre](src/RacingGame.Launcher/README.md#caméra-libre) |
 | **F10** | Afficher ou masquer le hub de suspension. [Hub de suspension](src/RacingGame.Launcher/README.md#hub-de-suspension) |
 

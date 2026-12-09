@@ -17,7 +17,10 @@ public enum ControlActionKind
     FreeCamera,
     WiperModeCycle, WiperSweep, RainLightToggle,
     SuspensionHub,
-    FfbTuneNext, FfbTunePrevious, FfbTuneIncrease, FfbTuneDecrease
+    FfbTuneNext, FfbTunePrevious, FfbTuneIncrease, FfbTuneDecrease,
+    FreeCameraFly, FreeCameraToggleMode, FreeCameraToggleFrame, FreeCameraRecenter,
+    FreeCameraForward, FreeCameraBackward, FreeCameraLeft, FreeCameraRight, FreeCameraUp, FreeCameraDown,
+    FreeCameraFast, FreeCameraSlow, FreeCameraFovModifier
 }
 
 public readonly record struct ControlAction(ControlActionKind Kind, int Gear = 0)
@@ -65,6 +68,19 @@ public static class ControlCatalog
         new(ControlActionKind.Reset, "Réinitialiser", false, true, ControlModes.All),
         new(ControlActionKind.Camera, "Changer de caméra", false, true, ControlModes.All),
         new(ControlActionKind.FreeCamera, "Caméra libre · basculer", false, true, ControlModes.All),
+        new(ControlActionKind.FreeCameraFly, "Vue libre détachée de la voiture · basculer", false, true, ControlModes.All),
+        new(ControlActionKind.FreeCameraToggleMode, "Orbite ou vol", false, true, ControlModes.All),
+        new(ControlActionKind.FreeCameraToggleFrame, "Attacher à la voiture ou au monde", false, true, ControlModes.All),
+        new(ControlActionKind.FreeCameraRecenter, "Revenir près de la voiture", false, true, ControlModes.All),
+        new(ControlActionKind.FreeCameraForward, "Vol : avancer", false, true, ControlModes.All),
+        new(ControlActionKind.FreeCameraBackward, "Vol : reculer", false, true, ControlModes.All),
+        new(ControlActionKind.FreeCameraLeft, "Vol : aller à gauche", false, true, ControlModes.All),
+        new(ControlActionKind.FreeCameraRight, "Vol : aller à droite", false, true, ControlModes.All),
+        new(ControlActionKind.FreeCameraUp, "Vol : monter", false, true, ControlModes.All),
+        new(ControlActionKind.FreeCameraDown, "Vol : descendre", false, true, ControlModes.All),
+        new(ControlActionKind.FreeCameraFast, "Vol : accélérer · maintenir", false, true, ControlModes.All),
+        new(ControlActionKind.FreeCameraSlow, "Vol : ralentir · maintenir", false, true, ControlModes.All),
+        new(ControlActionKind.FreeCameraFovModifier, "Molette règle le champ de vision · maintenir", false, true, ControlModes.All),
         new(ControlActionKind.Telemetry, "Panneau de télémétrie FFB", false, true, ControlModes.All),
         new(ControlActionKind.FfbSettings, "Panneau des réglages FFB", false, true, ControlModes.All),
         new(ControlActionKind.ToggleInputHud, "Afficher/masquer les commandes dans le HUD", false, true, ControlModes.All),
@@ -109,6 +125,14 @@ public static class ControlCatalog
         ArgumentOutOfRangeException.ThrowIfNegative(forwardGears);
         return [.. Actions, .. Enumerable.Range(1, forwardGears).Select(GearDefinition)];
     }
+
+    /// <summary>Commande lue seulement pendant la caméra libre : elle peut partager son entrée avec une commande de conduite.</summary>
+    public static bool IsFreeCameraOnly(ControlActionKind kind) =>
+        kind is >= ControlActionKind.FreeCameraToggleMode and <= ControlActionKind.FreeCameraFovModifier;
+
+    /// <summary>Vrai si les deux actions ne peuvent pas utiliser la même entrée.</summary>
+    public static bool Conflicts(ControlActionDefinition a, ControlActionDefinition b) =>
+        (a.Modes & b.Modes) != 0 && IsFreeCameraOnly(a.Action.Kind) == IsFreeCameraOnly(b.Action.Kind);
 
     public static ControlActionDefinition Get(ControlAction action) => TryGet(action)
         ?? throw new ArgumentOutOfRangeException(nameof(action));

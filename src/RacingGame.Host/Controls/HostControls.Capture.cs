@@ -275,7 +275,7 @@ public sealed partial class HostControls
         {
             if (other.Action.Equals(action)) continue;
             if (!Uses(other, kind, device, code)) continue;
-            if ((self.Modes & ControlCatalog.Get(other.Action).Modes) == 0) continue;
+            if (!ControlCatalog.Conflicts(self, ControlCatalog.Get(other.Action))) continue;
             return other.Action;
         }
         return null;

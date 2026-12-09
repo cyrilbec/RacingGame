@@ -386,6 +386,10 @@ public sealed partial class GameHost : IGameSession
     internal bool IsEditingInput => _pause?.IsRaised(PauseReason.Editing) == true;
     internal bool IsKeyHeld(int code) => _controls?.IsKeyHeld(code) == true || _options.IsKeyDown?.Invoke(code) == true;
     internal void SetFreeInput(in FreeCameraInput input) => _freeInput = input;
+    private static readonly RacingGame.Controls.ControlProfile DefaultInputProfile = RacingGame.Controls.ControlDefaults.Hardware("Défaut");
+    /// <summary>Affectations lues par <see cref="InputRouter"/> (touches par défaut sans service de commandes).</summary>
+    internal RacingGame.Controls.ControlProfile InputProfile => _controls?.ActiveProfile ?? DefaultInputProfile;
+    internal IReadOnlyList<RacingGame.Controls.DeviceSample> InputSamples => _controls?.Samples ?? [];
     /// <summary>Vrai pendant un glisser de la caméra libre (le client capture alors la souris).</summary>
     internal bool FreeCameraDragging => _router.Dragging;
 
