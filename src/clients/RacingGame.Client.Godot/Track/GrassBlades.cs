@@ -55,6 +55,8 @@ internal sealed partial class GrassBlades : Node3D
 
     private readonly record struct Triangle(Vector3 A, Vector3 B, Vector3 C, Vector2 UvA, Vector2 UvB, Vector2 UvC, int Material);
 
+    private readonly record struct CoverSpan(int TriangleId, float Denominator, (int I0, int I1, int J0, int J1) Points);
+
     private sealed class Slot
     {
         public required MultiMeshInstance3D Node;
@@ -68,12 +70,11 @@ internal sealed partial class GrassBlades : Node3D
     private readonly List<Triangle> _triangles = [];
     private readonly Dictionary<Vector2I, List<int>> _cells = [];
     private readonly List<Triangle> _covers = [];
-    private readonly Dictionary<Vector2I, List<int>> _coverCells = [];
+    private readonly Dictionary<Vector2I, List<CoverSpan>> _coverCells = [];
     private readonly Dictionary<Vector2I, List<Slot>> _live = [];
     private readonly Stack<Slot> _pool = new();
     private readonly List<(Vector2I Cell, float Distance)> _missing = [];
     private readonly List<Vector2I> _leaving = [];
-    private readonly HashSet<int> _near = [];
     private readonly long _budgetTicks = (long)(BudgetMs * 1e-3 * Stopwatch.Frequency);
     private Vector2? _lastAt;
     private readonly ArrayMesh _tuft;
@@ -114,10 +115,10 @@ internal sealed partial class GrassBlades : Node3D
 
     /// <summary>Ajoute les triangles proches de l'horizontale d'une surface, exprimés dans le repère de ce nœud.</summary>
     internal void AddSurface(Mesh mesh, int surface, Transform3D toLocal, int material) =>
-        Index(mesh, surface, toLocal, material, _triangles, _cells);
+        Index(mesh, surface, toLocal, material);
 
     /// <summary>Ajoute un revêtement (vibreur) qui recouvre l'herbe : aucune touffe n'est posée juste dessous.</summary>
-    internal void AddCover(Mesh mesh, int surface, Transform3D toLocal) => Index(mesh, surface, toLocal, -1, _covers, _coverCells);
+    internal void AddCover(Mesh mesh, int surface, Transform3D toLocal) => Index(mesh, surface, toLocal, -1);
 
     public override void _EnterTree()
     {
@@ -126,8 +127,7 @@ internal sealed partial class GrassBlades : Node3D
 
     public override void _ExitTree() => _field?.Release();
 
-    private static void Index(Mesh mesh, int surface, Transform3D toLocal, int material, List<Triangle> triangles,
-        Dictionary<Vector2I, List<int>> cells)
+    private void Index(Mesh mesh, int surface, Transform3D toLocal, int material)
     {
         global::Godot.Collections.Array arrays = mesh.SurfaceGetArrays(surface);
         Vector3[] vertices = arrays[(int)Mesh.ArrayType.Vertex].AsVector3Array();
@@ -144,18 +144,44 @@ internal sealed partial class GrassBlades : Node3D
             float length = normal.Length();
             if (length < 1e-6f || MathF.Abs(normal.Y) < MinUpNormal * length) continue;
             bool mapped = uvs.Length == vertices.Length;
-            int id = triangles.Count;
-            triangles.Add(new Triangle(a, b, c, mapped ? uvs[ia] : Vector2.Zero, mapped ? uvs[ib] : Vector2.Zero,
-                mapped ? uvs[ic] : Vector2.Zero, material));
+            Triangle triangle = new(a, b, c, mapped ? uvs[ia] : Vector2.Zero, mapped ? uvs[ib] : Vector2.Zero,
+                mapped ? uvs[ic] : Vector2.Zero, material);
             Vector2I low = CellOf(MathF.Min(a.X, MathF.Min(b.X, c.X)), MathF.Min(a.Z, MathF.Min(b.Z, c.Z)));
             Vector2I high = CellOf(MathF.Max(a.X, MathF.Max(b.X, c.X)), MathF.Max(a.Z, MathF.Max(b.Z, c.Z)));
+            if (material < 0)
+            {
+                IndexCover(triangle, low, high);
+                continue;
+            }
+
+            int id = _triangles.Count;
+            _triangles.Add(triangle);
             for (int z = low.Y; z <= high.Y; z++)
             for (int x = low.X; x <= high.X; x++)
             {
                 Vector2I cell = new(x, z);
-                if (!cells.TryGetValue(cell, out List<int>? list)) cells[cell] = list = [];
+                if (!_cells.TryGetValue(cell, out List<int>? list)) _cells[cell] = list = [];
                 list.Add(id);
             }
+        }
+    }
+
+    private void IndexCover(Triangle triangle, Vector2I low, Vector2I high)
+    {
+        float denominator = Denominator(triangle);
+        if (MathF.Abs(denominator) < 1e-6f) return;
+        int id = _covers.Count;
+        _covers.Add(triangle);
+
+        // Le pavé voisin peut être recouvert. Le rang de marge conserve les mêmes candidats malgré les arrondis.
+        for (int z = low.Y - 1; z <= high.Y + 1; z++)
+        for (int x = low.X - 1; x <= high.X + 1; x++)
+        {
+            var points = Range(triangle, x * ChunkMeters, z * ChunkMeters, CoverMarginMeters, 1);
+            if (points.I0 > points.I1 || points.J0 > points.J1) continue;
+            Vector2I cell = new(x, z);
+            if (!_coverCells.TryGetValue(cell, out List<CoverSpan>? list)) _coverCells[cell] = list = [];
+            list.Add(new CoverSpan(id, denominator, points));
         }
     }
 
@@ -241,7 +267,7 @@ internal sealed partial class GrassBlades : Node3D
         foreach (int id in ids)
         {
             Triangle t = _triangles[id];
-            float denominator = (t.B.Z - t.C.Z) * (t.A.X - t.C.X) + (t.C.X - t.B.X) * (t.A.Z - t.C.Z);
+            float denominator = Denominator(t);
             if (MathF.Abs(denominator) < 1e-6f) continue;
             (int i0, int i1, int j0, int j1) = Range(t, x0, z0, 0f, 0);
             for (int j = j0; j <= j1; j++)
@@ -270,35 +296,22 @@ internal sealed partial class GrassBlades : Node3D
     /// </summary>
     private void Uncover(Vector2I cell)
     {
-        GatherCovers(cell);
-        float x0 = cell.X * ChunkMeters, z0 = cell.Y * ChunkMeters;
-        foreach (int id in _near)
+        if (!_coverCells.TryGetValue(cell, out List<CoverSpan>? spans)) return;
+        foreach (CoverSpan span in spans)
         {
-            Triangle t = _covers[id];
-            float denominator = (t.B.Z - t.C.Z) * (t.A.X - t.C.X) + (t.C.X - t.B.X) * (t.A.Z - t.C.Z);
-            if (MathF.Abs(denominator) < 1e-6f) continue;
-            // Un point d'indice i est tiré dans [i, i + 1) × espacement ; un rang de plus de chaque côté couvre les arrondis.
-            (int i0, int i1, int j0, int j1) = Range(t, x0, z0, CoverMarginMeters, 1);
+            Triangle t = _covers[span.TriangleId];
+            (int i0, int i1, int j0, int j1) = span.Points;
             for (int j = j0; j <= j1; j++)
             for (int i = i0; i <= i1; i++)
             {
                 int k = j * PointsPerSide + i;
-                if (_materialAt[k] >= 0 && Covers(t, denominator, _points[k])) _materialAt[k] = -1;
+                if (_materialAt[k] >= 0 && Covers(t, span.Denominator, _points[k])) _materialAt[k] = -1;
             }
         }
     }
 
-    /// <summary>Revêtements du pavé et de ses voisins dans <see cref="_near"/> : la marge déborde du pavé.</summary>
-    private void GatherCovers(Vector2I cell)
-    {
-        _near.Clear();
-        for (int z = cell.Y - 1; z <= cell.Y + 1; z++)
-        for (int x = cell.X - 1; x <= cell.X + 1; x++)
-            if (_coverCells.TryGetValue(new Vector2I(x, z), out List<int>? list)) _near.UnionWith(list);
-    }
-
-    private static bool Degenerate(Triangle t) =>
-        MathF.Abs((t.B.Z - t.C.Z) * (t.A.X - t.C.X) + (t.C.X - t.B.X) * (t.A.Z - t.C.Z)) < 1e-6f;
+    private static float Denominator(Triangle t) =>
+        (t.B.Z - t.C.Z) * (t.A.X - t.C.X) + (t.C.X - t.B.X) * (t.A.Z - t.C.Z);
 
     /// <summary>Indices des points du pavé (origine x0, z0) sous la boîte du triangle élargie de <paramref name="margin"/> m et de <paramref name="slack"/> rangs.</summary>
     private static (int I0, int I1, int J0, int J1) Range(Triangle t, float x0, float z0, float margin, int slack) => (
@@ -316,10 +329,10 @@ internal sealed partial class GrassBlades : Node3D
         float x0 = cell.X * ChunkMeters, z0 = cell.Y * ChunkMeters;
         long work = 0;
         foreach (int id in ids)
-            if (!Degenerate(_triangles[id])) work += Count(Range(_triangles[id], x0, z0, 0f, 0));
-        GatherCovers(cell);
-        foreach (int id in _near)
-            if (!Degenerate(_covers[id])) work += Count(Range(_covers[id], x0, z0, CoverMarginMeters, 1));
+            if (!(MathF.Abs(Denominator(_triangles[id])) < 1e-6f)) work += Count(Range(_triangles[id], x0, z0, 0f, 0));
+        if (_coverCells.TryGetValue(cell, out List<CoverSpan>? spans))
+            foreach (CoverSpan span in spans)
+                work += Count(span.Points);
         return work;
     }
 
