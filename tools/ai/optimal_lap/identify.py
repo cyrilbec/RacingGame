@@ -67,17 +67,20 @@ def _thin_index(x, bins=40, per_bin=8):
 
 
 def _arr(samples, k1, k2):
-    return np.array([[s[k1], s[k2], s["normalLoadN"]] for s in samples], float)
+    """(glissement, effort ramene a la gomme de reference, charge) par echantillon. L'export divise l'effort par le facteur
+    de grip du solveur (`gripFactor` : temperature, pression, usure) : la rampe de skidpad et le freinage echauffent les pneus,
+    et sans cette correction le residu mesure la derive thermique, pas la forme de la courbe. Sans `gripFactor` (ancien export) : 1."""
+    return np.array([[s[k1], s[k2] / s.get("gripFactor", 1.0), s["normalLoadN"]] for s in samples], float)
 
 
 def _lateral_arrays(ident, geo):
-    """Echantillons de skidpad par essieu et accélération laterale mesuree (somme des forces / masse)."""
+    """Echantillons de skidpad par essieu (efforts ramenes a la gomme de reference) et accélération laterale reelle
+    (efforts bruts / masse : elle fixe le transfert de charge que les pneus ont vraiment subi)."""
     out = {"front": [], "rear": [], "ay": []}
     for s in ident["skidpad"]:
-        f, r = _arr(s["front"], "slipAngleRad", "lateralForceN"), _arr(s["rear"], "slipAngleRad", "lateralForceN")
-        out["front"].append(f)
-        out["rear"].append(r)
-        out["ay"].append((f[:, 1] + r[:, 1]) / geo["massKg"])
+        out["front"].append(_arr(s["front"], "slipAngleRad", "lateralForceN"))
+        out["rear"].append(_arr(s["rear"], "slipAngleRad", "lateralForceN"))
+        out["ay"].append(np.array([f["lateralForceN"] + r["lateralForceN"] for f, r in zip(s["front"], s["rear"])], float) / geo["massKg"])
     return {k: np.concatenate(v) if k == "ay" else np.vstack(v) for k, v in out.items()}
 
 
@@ -91,14 +94,15 @@ def lateral_wheel_loads(fz_axle, ay, share, geo):
 
 
 def identify_longitudinal(ident, geo):
-    """Pneus longitudinaux par essieu : (theta, RMS relatif)."""
+    """Pneus longitudinaux par essieu : (theta, RMS relatif), sur les efforts ramenes a la gomme de reference."""
     wf, fn = geo["frontWeightFraction"], geo["massKg"] * G
     fz0 = {"front": wf * fn / 2.0, "rear": (1.0 - wf) * fn / 2.0}
     out = {}
     for axle in ("front", "rear"):
-        parts = [_arr(ident["longitudinal"]["braking"][axle], "slipRatio", "longitudinalForceN")]
+        modes = [ident["longitudinal"]["braking"][axle]]
         if axle == "rear":  # essieu avant non moteur : traction = roulement seulement
-            parts.append(_arr(ident["longitudinal"]["traction"][axle], "slipRatio", "longitudinalForceN"))
+            modes.append(ident["longitudinal"]["traction"][axle])
+        parts = [_arr(m, "slipRatio", "longitudinalForceN") for m in modes]
         lon = np.vstack(parts)
         out[axle] = fit_magic(lon[:, 0], lon[:, 1] / 2.0, lon[:, 2] / 2.0, fz0[axle])
     return out
@@ -130,10 +134,11 @@ def identify_tires(ident, geo, lon, roll_front=None, warm=None):
 
 
 def skidpad_peaks(ident, geo):
-    """Pic d'acceleration laterale (force des pneus / masse, moyenne glissante de 5 echantillons) par vitesse de skidpad."""
+    """Pic d'acceleration laterale (force des pneus ramenee a la gomme de reference / masse, moyenne glissante de 5 echantillons) par vitesse de skidpad."""
     out = {}
     for run in ident["skidpad"]:
-        fy = np.array([f["lateralForceN"] + r["lateralForceN"] for f, r in zip(run["front"], run["rear"])]) / geo["massKg"]
+        fy = np.array([f["lateralForceN"] / f.get("gripFactor", 1.0) + r["lateralForceN"] / r.get("gripFactor", 1.0)
+                       for f, r in zip(run["front"], run["rear"])]) / geo["massKg"]
         out[run["speedMps"]] = float(smooth(fy).max())
     return out
 

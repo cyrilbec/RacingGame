@@ -20,10 +20,10 @@ internal static class MltpIdentificationRuns
     private static readonly float[] SkidSpeeds = [15f, 25f, 35f, 45f, 55f, 65f];
     private static readonly float[] GgvSpeeds = [20f, 35f, 50f, 65f];
 
-    public readonly record struct LateralSample(float SlipAngleRad, float LateralForceN, float NormalLoadN);
-    public readonly record struct LongitudinalSample(float SlipRatio, float LongitudinalForceN, float NormalLoadN, float SpeedMps);
+    public readonly record struct LateralSample(float SlipAngleRad, float LateralForceN, float NormalLoadN, float TireTempC = 0f, float GripFactor = 1f);
+    public readonly record struct LongitudinalSample(float SlipRatio, float LongitudinalForceN, float NormalLoadN, float SpeedMps, float TireTempC = 0f, float GripFactor = 1f);
     public readonly record struct AeroPoint(float SpeedMps, float DownforceFrontN, float DownforceRearN, float DragN);
-    public sealed record Warmup(float Seconds, float[] TireTempC, float[] OptimalMinC, bool ReachedOptimal, bool Settled);
+    public sealed record Warmup(float Seconds, float[] TireTempC, float[] OptimalMinC, bool ReachedOptimal, bool Settled, float[]? OptimalMaxC = null);
     public sealed record AxlePair<T>(List<T> Front, List<T> Rear);
     public sealed record SkidpadRun(float SpeedMps, float PeakLateralMps2, float RampSeconds, AxlePair<LateralSample> Axles, float PeakTireLateralMps2 = 0f);
 
@@ -153,7 +153,8 @@ internal static class MltpIdentificationRuns
         }
         straight.Gear = gear;
         state = sim.ReadSnapshot();
-        return (sim, straight, new Warmup(tick * Dt, TireTemps(in state), optimal, hot, settled));
+        float[] optimalMax = [state.TireOptimalTemperatureC.Y, state.TireOptimalTemperatureC.Y, state.TireOptimalTemperatureC.W, state.TireOptimalTemperatureC.W];
+        return (sim, straight, new Warmup(tick * Dt, TireTemps(in state), optimal, hot, settled, optimalMax));
     }
 
     private static float[] TireTemps(in VehicleRenderSnapshot s) => [s.TireTempFrontLeftC, s.TireTempFrontRightC, s.TireTempRearLeftC, s.TireTempRearRightC];
@@ -183,7 +184,7 @@ internal static class MltpIdentificationRuns
             drive[bin] += ForceX(in w);
             accel[bin] += (v - previous) / Dt;
             driveCount[bin]++;
-            if (tick++ % LongitudinalSampleEveryTicks == 0 && v > 1f) Add(traction, in w, v);
+            if (tick++ % LongitudinalSampleEveryTicks == 0 && v > 1f) Add(traction, in w, in s, in specs, v);
             stable = (v - previous) / Dt < .05f && v > 20f ? stable + Dt : 0;
             previous = v;
         }
@@ -203,7 +204,7 @@ internal static class MltpIdentificationRuns
             brake[bin] += -ForceX(in w);
             decel[bin] += (previous - v) / Dt;
             brakeCount[bin]++;
-            if (tick++ % LongitudinalSampleEveryTicks == 0) Add(braking, in w, v);
+            if (tick++ % LongitudinalSampleEveryTicks == 0) Add(braking, in w, in s, in specs, v);
             previous = v;
         }
 
@@ -235,15 +236,40 @@ internal static class MltpIdentificationRuns
         }
     }
 
+
+    /// <summary>Facteur de grip du solveur pour une roue (température, pression, usure : mêmes lois que <c>VehicleSimulator.TireForces</c>) ;
+    /// les efforts divisés par ce facteur sont ceux de la gomme de référence (à sa température optimale, à sa pression nominale).</summary>
+    internal static float WheelGrip(in VehicleRenderSnapshot s, in VehicleSpecs specs, int wheel)
+    {
+        TireModelSettings t = specs.GetTireModel(wheel < 2);
+        float temp = wheel switch { 0 => s.TireTempFrontLeftC, 1 => s.TireTempFrontRightC, 2 => s.TireTempRearLeftC, _ => s.TireTempRearRightC };
+        float pressure = wheel switch { 0 => s.TirePressureBar.X, 1 => s.TirePressureBar.Y, 2 => s.TirePressureBar.Z, _ => s.TirePressureBar.W };
+        float wear = wheel switch { 0 => s.TireWear01.X, 1 => s.TireWear01.Y, 2 => s.TireWear01.Z, _ => s.TireWear01.W };
+        float thermal = temp < t.OptimalMinC ? float.Lerp(t.ColdGripFloor, 1f, Math.Clamp((temp - 20f) / MathF.Max(1f, t.OptimalMinC - 20f), 0f, 1f))
+            : temp <= t.OptimalMaxC ? 1f : float.Lerp(1f, 1f - t.HotGripLoss, Math.Clamp((temp - t.OptimalMaxC) / 55f, 0f, 1f));
+        float pressureGrip = Math.Clamp(1f - MathF.Abs(pressure - t.NominalPressureBar) * t.PressureSensitivity, .75f, 1f);
+        return thermal * pressureGrip * Math.Clamp(1f - wear * t.WearGripLoss, 1f - t.WearGripLoss, 1f);
+    }
+
+    /// <summary>Facteur de grip d'un essieu : rapport de la somme des efforts à la somme des efforts ramenés à la gomme de référence.</summary>
+    private static float AxleGrip(in VehicleRenderSnapshot s, in VehicleSpecs specs, int firstWheel, float forceLeft, float forceRight)
+    {
+        float gl = WheelGrip(in s, in specs, firstWheel), gr = WheelGrip(in s, in specs, firstWheel + 1);
+        float sum = forceLeft + forceRight, reference = forceLeft / gl + forceRight / gr;
+        return MathF.Abs(sum) > 1f && MathF.Abs(reference) > 1f && sum / reference > 0f ? sum / reference : .5f * (gl + gr);
+    }
+
     private static float ForceX(in PhysicsTelemetry w) =>
         w.FrontLeft.LongitudinalForceNewtons + w.FrontRight.LongitudinalForceNewtons + w.RearLeft.LongitudinalForceNewtons + w.RearRight.LongitudinalForceNewtons;
 
-    private static void Add(AxlePair<LongitudinalSample> axles, in PhysicsTelemetry w, float speed)
+    private static void Add(AxlePair<LongitudinalSample> axles, in PhysicsTelemetry w, in VehicleRenderSnapshot s, in VehicleSpecs specs, float speed)
     {
         axles.Front.Add(new((w.FrontLeft.LongitudinalSlipRatio + w.FrontRight.LongitudinalSlipRatio) * .5f,
-            w.FrontLeft.LongitudinalForceNewtons + w.FrontRight.LongitudinalForceNewtons, w.FrontLeft.NormalLoadNewtons + w.FrontRight.NormalLoadNewtons, speed));
+            w.FrontLeft.LongitudinalForceNewtons + w.FrontRight.LongitudinalForceNewtons, w.FrontLeft.NormalLoadNewtons + w.FrontRight.NormalLoadNewtons, speed,
+            (s.TireTempFrontLeftC + s.TireTempFrontRightC) * .5f, AxleGrip(in s, in specs, 0, w.FrontLeft.LongitudinalForceNewtons, w.FrontRight.LongitudinalForceNewtons)));
         axles.Rear.Add(new((w.RearLeft.LongitudinalSlipRatio + w.RearRight.LongitudinalSlipRatio) * .5f,
-            w.RearLeft.LongitudinalForceNewtons + w.RearRight.LongitudinalForceNewtons, w.RearLeft.NormalLoadNewtons + w.RearRight.NormalLoadNewtons, speed));
+            w.RearLeft.LongitudinalForceNewtons + w.RearRight.LongitudinalForceNewtons, w.RearLeft.NormalLoadNewtons + w.RearRight.NormalLoadNewtons, speed,
+            (s.TireTempRearLeftC + s.TireTempRearRightC) * .5f, AxleGrip(in s, in specs, 2, w.RearLeft.LongitudinalForceNewtons, w.RearRight.LongitudinalForceNewtons)));
     }
 
     /// <summary>Un skidpad à vitesse régulée : volant tourné à 0,5 °/s depuis zéro, jusqu'à ce que l'accélération latérale lissée retombe de
@@ -273,15 +299,19 @@ internal static class MltpIdentificationRuns
             float ay = MathF.Abs(s.LinearVelocityMps.Length() * s.AngularVelocityRadPerSec.Z);
             smooth += (ay - smooth) * (Dt / .5f);
             peak = MathF.Max(peak, smooth);
-            float tireAy = MathF.Abs(w.FrontLeft.LateralForceNewtons + w.FrontRight.LateralForceNewtons + w.RearLeft.LateralForceNewtons + w.RearRight.LateralForceNewtons) / specs.MassKg;
+            // Pic de force latérale ramené à la gomme de référence (grip thermique, pression et usure à 1) : la rampe échauffe les pneus.
+            float tireAy = MathF.Abs(w.FrontLeft.LateralForceNewtons / WheelGrip(in s, in specs, 0) + w.FrontRight.LateralForceNewtons / WheelGrip(in s, in specs, 1) +
+                w.RearLeft.LateralForceNewtons / WheelGrip(in s, in specs, 2) + w.RearRight.LateralForceNewtons / WheelGrip(in s, in specs, 3)) / specs.MassKg;
             smoothTire += (tireAy - smoothTire) * (Dt / .5f);
             peakTire = MathF.Max(peakTire, smoothTire);
             float frontSlip = MathF.Abs(w.FrontLeft.SlipAngleRadians + w.FrontRight.SlipAngleRadians) * .5f;
             float rearSlip = MathF.Abs(w.RearLeft.SlipAngleRadians + w.RearRight.SlipAngleRadians) * .5f;
             if (tick % SampleEveryTicks == 0)
             {
-                axles.Front.Add(new(frontSlip, MathF.Abs(w.FrontLeft.LateralForceNewtons + w.FrontRight.LateralForceNewtons), w.FrontLeft.NormalLoadNewtons + w.FrontRight.NormalLoadNewtons));
-                axles.Rear.Add(new(rearSlip, MathF.Abs(w.RearLeft.LateralForceNewtons + w.RearRight.LateralForceNewtons), w.RearLeft.NormalLoadNewtons + w.RearRight.NormalLoadNewtons));
+                axles.Front.Add(new(frontSlip, MathF.Abs(w.FrontLeft.LateralForceNewtons + w.FrontRight.LateralForceNewtons), w.FrontLeft.NormalLoadNewtons + w.FrontRight.NormalLoadNewtons,
+                    (s.TireTempFrontLeftC + s.TireTempFrontRightC) * .5f, AxleGrip(in s, in specs, 0, w.FrontLeft.LateralForceNewtons, w.FrontRight.LateralForceNewtons)));
+                axles.Rear.Add(new(rearSlip, MathF.Abs(w.RearLeft.LateralForceNewtons + w.RearRight.LateralForceNewtons), w.RearLeft.NormalLoadNewtons + w.RearRight.NormalLoadNewtons,
+                    (s.TireTempRearLeftC + s.TireTempRearRightC) * .5f, AxleGrip(in s, in specs, 2, w.RearLeft.LateralForceNewtons, w.RearRight.LateralForceNewtons)));
             }
             bool past = tick > 10 * Hz && smooth < peak * .93f;
             if (past || frontSlip > 14f * MathF.PI / 180f || rearSlip > 14f * MathF.PI / 180f || v < speed * .7f) break;

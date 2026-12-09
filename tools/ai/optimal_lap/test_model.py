@@ -62,3 +62,21 @@ def test_ellipse_and_envelope():
     mdl = {"power": {"speedStepMps": 2, "driveForceN": [10.0, 8.0, 6.0], "brakeForceN": [1.0, 2.0, 3.0]}}
     assert float(M.max_drive_force(3.0, mdl)) == pytest.approx(7.0)
     assert float(M.max_brake_force(100.0, mdl)) == pytest.approx(3.0)
+
+
+def test_thermal_grip_normalisation():
+    """Des efforts mesures a temperature variable (facteur de grip du solveur) donnent, une fois ramenes a la gomme de
+    reference (`gripFactor`), les memes parametres que des efforts a temperature constante."""
+    alpha = np.linspace(0.0, 0.2, 300)
+    fz = np.full(alpha.size, 5000.0)
+    grip = np.linspace(1.0, 0.7, alpha.size)  # la rampe echauffe les pneus
+    f = idf.magic_np(alpha, fz, [P[k] for k in idf.PARAM_NAMES], FZ0)
+    samples = [{"slipRatio": a, "longitudinalForceN": 2.0 * x * g, "normalLoadN": 2.0 * z, "gripFactor": g}
+               for a, x, z, g in zip(alpha, f, fz, grip)]
+    arr = idf._arr(samples, "slipRatio", "longitudinalForceN")
+    th, rms = idf.fit_magic(arr[:, 0], arr[:, 1] / 2.0, arr[:, 2] / 2.0, FZ0)
+    assert rms < 1e-3
+    assert th[0] == pytest.approx(P["mu0"], rel=0.01)
+    raw = np.array([[s["slipRatio"], s["longitudinalForceN"], s["normalLoadN"]] for s in samples])
+    _, rms_raw = idf.fit_magic(raw[:, 0], raw[:, 1] / 2.0, raw[:, 2] / 2.0, FZ0)
+    assert rms_raw > 5 * rms
