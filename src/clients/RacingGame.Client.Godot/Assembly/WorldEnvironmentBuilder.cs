@@ -29,9 +29,9 @@ internal static class WorldEnvironmentBuilder
             BackgroundMode = global::Godot.Environment.BGMode.Sky,
             Sky = new Sky { SkyMaterial = skyMaterial },
             AmbientLightSource = global::Godot.Environment.AmbientSource.Sky,
-            AmbientLightSkyContribution = 0.55f,
+            AmbientLightSkyContribution = 0.8f,
             AmbientLightColor = new Color(0.78f, 0.79f, 0.75f),
-            AmbientLightEnergy = 0.94f,
+            AmbientLightEnergy = 1.3f,
             FogEnabled = true,
             FogLightColor = new Color(0.55f, 0.66f, 0.80f),
             FogDensity = 0.00053f,
@@ -58,7 +58,8 @@ internal static class WorldEnvironmentBuilder
             SsaoPower = 1.0f,
             SsaoLightAffect = 0.08f,
             // SDFGI et brouillard volumétrique : rebond sous les ponts, rayons dans la brume.
-            SdfgiEnabled = RenderQualitySettings.Has(RenderFeature.Sdfgi),
+            // Coupé par défaut : il créait des plaques de luminosité et du scintillement sur la route (Sebring) ; l'ambiance plus forte compense. Réglage explicite « illumination globale » : voir RenderSettingsApply.
+            SdfgiEnabled = false,
             SdfgiCascades = 6,
             SdfgiMinCellSize = 0.25f,
             SdfgiYScale = global::Godot.Environment.SdfgiyScale.Scale75Percent,

@@ -17,6 +17,7 @@ internal sealed record VehiclePaintSettings(float FlakeAmount, Vector3 FlipColor
 /// </summary>
 internal sealed class VehicleSurfaceMaterials : IVehicleVisualExtension
 {
+    private const string ContactShadowShaderPath = "res://Vehicle/ContactShadow.gdshader";
     private const string ShaderPath = "res://Vehicle/CarSurface.gdshader";
     private const float AoStrength = 0.85f, ContactOpacity = 0.75f;
     private const string DoubleShaderPath = "res://Vehicle/CarSurfaceDouble.gdshader";
@@ -43,6 +44,9 @@ internal sealed class VehicleSurfaceMaterials : IVehicleVisualExtension
     public static VehicleSurfaceMaterials? Create(Node3D model, VehicleMaterialRoles roles, VehiclePaintSettings paint, VehicleAoBake? ao = null,
         IReadOnlyList<Node3D>? wheelHubs = null, float wheelRadius = 0f, string? windshieldPath = null)
     {
+        // Une voiture mobile ne doit pas contribuer au SDFGI (statique par défaut : revoxélisation à chaque image, plaques claires et reflet bleu sous la caisse).
+        foreach (Node node in model.FindChildren("*", "GeometryInstance3D", true, false))
+            if (node is GeometryInstance3D geometry) geometry.GIMode = GeometryInstance3D.GIModeEnum.Dynamic;
         Dictionary<string, string> roleOf = [];
         foreach (string role in ConvertedRoles)
             if (roles.Names.TryGetValue(role, out string[]? names))
@@ -140,16 +144,16 @@ internal sealed class VehicleSurfaceMaterials : IVehicleVisualExtension
         }
         if (ao?.DecalTexture(ContactOpacity) is { } contact)
         {
-            // Contact shadow: a soft dark decal on the ground under the car; the car layers are culled so it never paints the body.
-            model.AddChild(new Decal
+            // Contact shadow: a quad on the ground multiplying the road by (1 - mask); it can only darken (the former Decal lit a rectangle).
+            ShaderMaterial shadow = new() { Shader = GD.Load<Shader>(ContactShadowShaderPath), RenderPriority = -1 };
+            shadow.SetShaderParameter("mask", contact);
+            model.AddChild(new MeshInstance3D
             {
                 Name = "ContactShadow",
-                Position = ao.GroundCenter + Vector3.Up * 0.1f,
-                Size = new Vector3(ao.GroundSize.X, 0.8f, ao.GroundSize.Y),
-                TextureAlbedo = contact,
-                UpperFade = 0.3f,
-                LowerFade = 0.3f,
-                CullMask = 0xFFFFFu & ~(VehicleView.PlayerRenderLayer | VehicleView.OpponentRenderLayer)
+                Position = ao.GroundCenter + Vector3.Up * 0.02f,
+                Mesh = new PlaneMesh { Size = ao.GroundSize, Material = shadow },
+                CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
+                GIMode = GeometryInstance3D.GIModeEnum.Disabled
             });
         }
         return result;

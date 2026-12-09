@@ -11,15 +11,16 @@ const float ASPHALT_TILE = 0.5;            // tuiles par mètre (une tuile = 2 m
 const float ASPHALT_WEIGHT_POWER = 7.0;    // accentuation des poids hexagonaux
 const float ASPHALT_LUM_BIAS = 0.6;        // poids accentués par la luminance
 const float ASPHALT_GRAIN_EXPONENT = 0.8;  // exposant du rapport détail / moyenne
+const float ASPHALT_LOCAL_MEAN_LOD = 2.0;  // niveaux de mip sous la pleine taille : moyenne locale retirée (4x4 texels restants)
 const vec2 ASPHALT_RATIO_RANGE = vec2(0.6, 1.5);
 const float ASPHALT_MARK_LUM = 0.55;       // au-dessus : marquage, la base reste à 80 %
 const float ASPHALT_LARGE_LUM = 0.06;      // variation large de luminosité
 const float ASPHALT_LARGE_ROUGH = 0.05;
 const float ASPHALT_REPAIR_SIZE = 9.0;     // m
 const float ASPHALT_REPAIR_SHARE = 0.12;
-const float ASPHALT_REPAIR_DARK = 0.10;
+const float ASPHALT_REPAIR_DARK = 0.05;
 const float ASPHALT_REPAIR_SMOOTH = 0.08;
-const float ASPHALT_REPAIR_EDGE = 0.4;     // m
+const float ASPHALT_REPAIR_EDGE = 3.0;     // m
 const float ASPHALT_KERB_SCALE = 0.3;
 
 vec2 asphalt_hash22(vec2 p) { return surface_hash22(p); }
@@ -40,6 +41,12 @@ void asphalt_vertex_read(vec2 uv, vec2 dx, vec2 dy, vec2 vertex, out vec3 color,
 	vec2 sdx = rot * dx;
 	vec2 sdy = rot * dy;
 	color = textureGrad(asphalt_diff, st, sdx, sdy).rgb;
+	// Passe-haut : la luminosité basse fréquence propre à chaque hexagone est retirée (sinon plaques de 2 m aux bords nets).
+	ivec2 size = textureSize(asphalt_diff, 0);
+	float lod = max(log2(float(max(size.x, size.y))) - ASPHALT_LOCAL_MEAN_LOD, 0.0);
+	vec3 local_mean = textureLod(asphalt_diff, st, lod).rgb;
+	vec3 global_mean = textureLod(asphalt_diff, vec2(0.5), 11.0).rgb;
+	color = color * global_mean / max(local_mean, vec3(1e-3));
 	rough = asphalt_luma(color);   // rugosité déduite de la luminance du scan : 6 lectures au lieu de 9 en Haut
 	vec2 n = textureGrad(asphalt_nor, st, sdx, sdy).xy * 2.0 - 1.0;
 	normal_xy = transpose(rot) * n;   // normales tournées avec leur lecture
