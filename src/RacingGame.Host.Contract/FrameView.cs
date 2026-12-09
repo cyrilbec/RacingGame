@@ -185,7 +185,7 @@ public struct LampsView
 public struct FrameView
 {
     /// <summary>Version de la disposition ; le champ <c>Version</c> interdit ce nom à la constante en C#.</summary>
-    public const uint CurrentVersion = 20;
+    public const uint CurrentVersion = 21;
 
     /// <summary>= CurrentVersion, écrit à chaque remplissage.</summary>
     public uint Version;
@@ -274,4 +274,6 @@ public struct FrameView
     public LampsView Lamps;
     /// <summary>Saison de la végétation et verdure de l'herbe (version 20).</summary>
     public SeasonView Season;
+    /// <summary>Mode photo : optique, exposition et capture (version 21).</summary>
+    public PhotoView Photo;
 }

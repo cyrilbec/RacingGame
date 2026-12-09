@@ -337,6 +337,11 @@ public sealed partial class GameHost : IGameSession
     {
         if (_pause is not { } pause || !_started) return;
         if (pause.IsRaised(PauseReason.Editing)) return;
+        if (_photo.Active)
+        {
+            ExitPhoto();
+            return;
+        }
         if (_controls?.IsKeyHeld(HostKeys.Shift) == true || _options.IsKeyDown?.Invoke(HostKeys.Shift) == true)
         {
             _events.EnqueueQuitRequested();

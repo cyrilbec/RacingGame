@@ -35,6 +35,9 @@ internal sealed class CameraDirector : IFramePublisher
     /// <summary>Option <c>HostOptions.ReplayCameras</c> : caméras de rejeu actives.</summary>
     internal bool Enabled { get; set; }
 
+    /// <summary>Vrai pendant le mode photo : aucun plan de rejeu n'est publié (<c>ReplayShot</c> reste 0).</summary>
+    internal bool Suspended { get; set; }
+
     /// <summary>Passe à la vue suivante de la caméra de l'hôte (l'embarquée garde la vue intérieure) ; absent : rien.</summary>
     internal Action? CycleView { get; set; }
 
@@ -97,7 +100,7 @@ internal sealed class CameraDirector : IFramePublisher
     public void Publish(in FrameContext context, ref FrameView view)
     {
         view.Camera.ReplayShot = 0;
-        if (!Enabled || view.Replay.Active == 0) return;
+        if (!Enabled || Suspended || view.Replay.Active == 0) return;
         KeepInteriorView(in view.Camera);
 
         EngineCoordinates coordinates = context.Coordinates;

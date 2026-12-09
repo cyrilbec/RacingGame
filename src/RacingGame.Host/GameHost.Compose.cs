@@ -325,6 +325,8 @@ public sealed partial class GameHost
             case RacingGame.Controls.ControlActionKind.FreeCameraToggleMode or RacingGame.Controls.ControlActionKind.FreeCameraToggleFrame
                 or RacingGame.Controls.ControlActionKind.FreeCameraRecenter:
                 _router.RunFreeCameraAction(kind); break;
+            case RacingGame.Controls.ControlActionKind.PhotoMode or >= RacingGame.Controls.ControlActionKind.PhotoCapture and <= RacingGame.Controls.ControlActionKind.PhotoExposureIncrease:
+                RunPhotoAction(kind); break;
             case RacingGame.Controls.ControlActionKind.Telemetry: TelemetryVisible = !TelemetryVisible; _events.EnqueueAction(HostAction.ToggleTelemetryPanel); break;
             case RacingGame.Controls.ControlActionKind.FfbSettings: if (!TryPauseInLauncher("ffb")) _ffbTuner.Announce(); break;
             case RacingGame.Controls.ControlActionKind.FfbTuneNext or RacingGame.Controls.ControlActionKind.FfbTunePrevious

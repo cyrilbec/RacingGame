@@ -12,6 +12,11 @@
 #include "RacingReplayRenderer.h"
 #include "RacingPerf.h"
 #include "Misc/App.h"
+#include "Misc/DateTime.h"
+#include "Misc/FileHelper.h"
+#include "HAL/FileManager.h"
+#include "HAL/PlatformMisc.h"
+#include "UnrealClient.h"
 #include "RacingDashboardScreen.h"
 #include "RacingPerfOverlay.h"
 #include "RacingRenderSettings.h"
@@ -909,6 +914,30 @@ void ARacingHud::DrawHUD()
 	const URacingHostSubsystem* Host = nullptr;
 	if (const UGameInstance* Instance = GetWorld() ? GetWorld()->GetGameInstance() : nullptr)
 		Host = Instance->GetSubsystem<URacingHostSubsystem>();
+
+	// Mode photo : HUD entièrement masqué, une seule ligne en bas ; capture à chaque changement de CaptureSerial.
+	if (Host)
+		if (const rg_frame_view* PhotoView = Host->GetLastView(); PhotoView && PhotoView->photo.active != 0)
+		{
+			const rg_photo_view& Ph = PhotoView->photo;
+			if (!bPhotoWasActive) { bPhotoWasActive = true; PhotoSerial = Ph.capture_serial; }
+			const double Now = FPlatformTime::Seconds();
+			if (Ph.capture_serial != PhotoSerial)
+			{
+				PhotoSerial = Ph.capture_serial;
+				const FString Dir = FPlatformMisc::GetEnvironmentVariable(TEXT("USERPROFILE")) / TEXT("Pictures") / TEXT("RacingGame");
+				IFileManager::Get().MakeDirectory(*Dir, true);
+				FScreenshotRequest::RequestScreenshot(Dir / (TEXT("racinggame-") + FDateTime::Now().ToString(TEXT("%Y%m%d-%H%M%S")) + TEXT(".png")), false, false);   // sans interface : la ligne n'est pas capturée
+				PhotoSavedUntil = Now + 2.0;
+				return;   // ligne masquée pour cette image
+			}
+			// F11 : touche du mode photo, absente du contrat de frontière (FrameView.Photo) : texte fixe côté client.
+			FString Line = FString::Printf(TEXT("Photo · %.0f mm · f/%.1f · %+.1f IL — Entrée : capturer · F11 : quitter"), Ph.focal_mm, Ph.f_number, Ph.exposure_ev);
+			if (Now < PhotoSavedUntil) Line += TEXT(" · Enregistré");
+			P.Text(Line, W * 0.5f, H - P.Px(40.f), 20.f, ColWhite, EHudAlign::Center, true);
+			return;
+		}
+		else bPhotoWasActive = false;
 
 	// Messages de l'hôte (hors maquette Godot) : état natif, avis, en haut puis en bas.
 	if (Host && !Host->GetStatusMessage().IsEmpty())

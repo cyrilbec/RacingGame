@@ -20,7 +20,9 @@ public enum ControlActionKind
     FfbTuneNext, FfbTunePrevious, FfbTuneIncrease, FfbTuneDecrease,
     FreeCameraFly, FreeCameraToggleMode, FreeCameraToggleFrame, FreeCameraRecenter,
     FreeCameraForward, FreeCameraBackward, FreeCameraLeft, FreeCameraRight, FreeCameraUp, FreeCameraDown,
-    FreeCameraFast, FreeCameraSlow, FreeCameraFovModifier
+    FreeCameraFast, FreeCameraSlow, FreeCameraFovModifier,
+    PhotoMode, PhotoCapture, PhotoFocalDecrease, PhotoFocalIncrease, PhotoApertureDecrease, PhotoApertureIncrease,
+    PhotoExposureDecrease, PhotoExposureIncrease
 }
 
 public readonly record struct ControlAction(ControlActionKind Kind, int Gear = 0)
@@ -81,6 +83,14 @@ public static class ControlCatalog
         new(ControlActionKind.FreeCameraFast, "Vol : accélérer · maintenir", false, true, ControlModes.All),
         new(ControlActionKind.FreeCameraSlow, "Vol : ralentir · maintenir", false, true, ControlModes.All),
         new(ControlActionKind.FreeCameraFovModifier, "Molette règle le champ de vision · maintenir", false, true, ControlModes.All),
+        new(ControlActionKind.PhotoMode, "Mode photo · entrer ou sortir", false, true, ControlModes.All),
+        new(ControlActionKind.PhotoCapture, "Photo : capturer", false, true, ControlModes.All),
+        new(ControlActionKind.PhotoFocalDecrease, "Photo : focale −", false, true, ControlModes.All),
+        new(ControlActionKind.PhotoFocalIncrease, "Photo : focale +", false, true, ControlModes.All),
+        new(ControlActionKind.PhotoApertureDecrease, "Photo : ouverture −", false, true, ControlModes.All),
+        new(ControlActionKind.PhotoApertureIncrease, "Photo : ouverture +", false, true, ControlModes.All),
+        new(ControlActionKind.PhotoExposureDecrease, "Photo : exposition −", false, true, ControlModes.All),
+        new(ControlActionKind.PhotoExposureIncrease, "Photo : exposition +", false, true, ControlModes.All),
         new(ControlActionKind.Telemetry, "Panneau de télémétrie FFB", false, true, ControlModes.All),
         new(ControlActionKind.FfbSettings, "Panneau des réglages FFB", false, true, ControlModes.All),
         new(ControlActionKind.ToggleInputHud, "Afficher/masquer les commandes dans le HUD", false, true, ControlModes.All),
@@ -130,9 +140,14 @@ public static class ControlCatalog
     public static bool IsFreeCameraOnly(ControlActionKind kind) =>
         kind is >= ControlActionKind.FreeCameraToggleMode and <= ControlActionKind.FreeCameraFovModifier;
 
-    /// <summary>Vrai si les deux actions ne peuvent pas utiliser la même entrée.</summary>
+    /// <summary>Commande lue seulement pendant le mode photo (hors <see cref="ControlActionKind.PhotoMode"/>) : elle garde son usage de conduite hors mode photo.</summary>
+    public static bool IsPhotoOnly(ControlActionKind kind) =>
+        kind is >= ControlActionKind.PhotoCapture and <= ControlActionKind.PhotoExposureIncrease;
+
+    /// <summary>Vrai si les deux actions ne peuvent pas utiliser la même entrée. Les commandes de la caméra libre et du mode photo
+    /// ne sont lues que pendant la caméra libre ou le mode photo : elles peuvent partager une entrée avec une commande de conduite.</summary>
     public static bool Conflicts(ControlActionDefinition a, ControlActionDefinition b) =>
-        (a.Modes & b.Modes) != 0 && IsFreeCameraOnly(a.Action.Kind) == IsFreeCameraOnly(b.Action.Kind);
+        (a.Modes & b.Modes) != 0 && (IsFreeCameraOnly(a.Action.Kind) || IsPhotoOnly(a.Action.Kind)) == (IsFreeCameraOnly(b.Action.Kind) || IsPhotoOnly(b.Action.Kind));
 
     public static ControlActionDefinition Get(ControlAction action) => TryGet(action)
         ?? throw new ArgumentOutOfRangeException(nameof(action));

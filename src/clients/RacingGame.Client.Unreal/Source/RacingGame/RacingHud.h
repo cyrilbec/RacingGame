@@ -25,4 +25,8 @@ private:
 	TArray<rg_ffb_sample> FfbSamples;
 	/** Angle accumulé des roues (rad) pour les rayons des suspensions ; avance seulement quand le dessin est visible. */
 	float SpinRadians[4] = {};
+	/** Mode photo : dernier CaptureSerial vu, fin de l'affichage « Enregistré » (secondes plateforme). */
+	bool bPhotoWasActive = false;
+	uint32 PhotoSerial = 0;
+	double PhotoSavedUntil = 0.0;
 };

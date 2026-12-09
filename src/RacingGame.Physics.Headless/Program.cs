@@ -372,6 +372,7 @@ Run("replay tv : postes (droite, virage à gauche, droite courte, sol relevé, T
 Run("replay tv : poses (hélicoptère, poste Tele et Ground, roue)", ReplayTvScenarios.VerifyPoses);
 Run("replay tv : montage (droite à 30 m/s, voiture arrêtée, saut, déterminisme, 0 allocation)", ReplayTvScenarios.VerifyEditing);
 Run("replay tv : hôte (droite de 600 m, plans 5, 1, 3, 1)", ReplayTvScenarios.VerifyHost);
+Run("mode photo : optique et état", PhotoModeScenarios.Verify);
 Run("frontend : météo et gomme (extrêmes sec et pluie maximale, lissage monotone, bande droite de 100 m)", FrontendWeatherScenarios.Verify);
 Run("ciel : éphéméride (temps sidéral, soleil, lune, phase, culminations, directions monde)", SkyEphemerisScenarios.Verify);
 Run("ciel : horloge du site (heure locale vers UTC, trou et répétition d'heure d'été, site.json)", () => SiteClockScenarios.Verify(stagesDirectory));

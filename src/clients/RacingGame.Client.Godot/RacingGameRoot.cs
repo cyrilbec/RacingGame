@@ -50,6 +50,7 @@ public partial class RacingGameRoot : Node3D
     private ChaseCamera _camera = null!;
     private uint _presentedAttempt;
     private MinimalHud _hud = null!;
+    private readonly PhotoModeView _photo = new() { Name = "PhotoModeView" };
     private FfbTelemetryHud? _ffbPanel;
     private ReplayController? _replayController;
     private SkidMarkRenderer? _skidMarks;
@@ -260,6 +261,7 @@ public partial class RacingGameRoot : Node3D
         if (RenderQualitySettings.Has(RenderFeature.FilmFinish)) AddChild(new FilmFinish());
         _hud = new MinimalHud { Name = "MinimalHud" };
         AddChild(_hud);
+        AddChild(_photo);
         _ffbPanel = new FfbTelemetryHud { Name = "FfbTelemetryHud" };
         AddChild(_ffbPanel);
         if (RenderSettingsApply.PerfOverlay) AddChild(new PerfOverlay { Name = "PerfOverlay" });
@@ -402,8 +404,13 @@ public partial class RacingGameRoot : Node3D
         _spray?.Present(in _view, host.Buffers.ParticleSpawns, _camera.GlobalPosition);
         _camera.Apply(in _view, car.GlobalTransform);
         if (_weatherLook?.Attributes is { } attributes)
-            _depthOfField.Configure(attributes, RenderSettingsApply.Effective(HostRenderSetting.DepthOfField, RenderSettingsApply.DepthOfFieldPreset),
+        {
+            attributes.ExposureMultiplier = _view.Photo.Active != 0 ? Mathf.Pow(2f, _view.Photo.ExposureEv) : 1f;
+            if (_view.Photo.Active != 0)
+                _depthOfField.ConfigurePhoto(attributes, _view.Photo.FNumber, _view.Photo.NearSharpMeters, _view.Photo.FarSharpMeters);
+            else _depthOfField.Configure(attributes, RenderSettingsApply.Effective(HostRenderSetting.DepthOfField, RenderSettingsApply.DepthOfFieldPreset),
                 _view.Replay.Active != 0, _camera.ShowsInterior, _camera.GlobalPosition.DistanceTo(car.GlobalPosition));
+        }
 
         ref readonly DashboardView dashboard = ref _view.Dashboard;
         car.PresentDashboard(in _view.DashScreen);
@@ -414,6 +421,7 @@ public partial class RacingGameRoot : Node3D
             car.InteriorCameraPosition is { } seatEye
                 ? seatEye + new Vector3(0f, _camera.SeatUpMeters, -_camera.SeatForwardMeters) : null);
         PresentHud(delta);
+        _photo.Present(in _view.Photo, _hud);
     }
 
     /// <summary>Pipe name of <c>--link name</c> (Godot command line, after <c>--</c>, launcher link); null without the argument (standalone mode).</summary>
