@@ -29,6 +29,43 @@ internal static class OptimalLapDiagnosis
         }
     }
 
+    /// <summary>Tour régulier rejoué jusqu'à l'échec : nœuds où le châssis touche un mur (frottement actif) avant la perte.</summary>
+    private static void TraceFailure(StageSetup stage, in VehicleSpecs specs, DriverCapability capability, int failureNode)
+    {
+        OptimalLapOptions options = new();
+        DrivableCorridor corridor = new(stage, options.Limits.ToCorridorOptions(in specs, options.Corridor));
+        float[] ones = new float[corridor.Count];
+        Array.Fill(ones, 1f);
+        AiDriver driver = new(in specs, RacingLine.Constant(corridor, 0), capability, options.RegularPace, ones);
+        VehicleSimulator simulator = new(new SimulationSetup(specs, stage.Terrain, stage.Terrain, Tires: TireStartConditions.Optimal(in specs, 20f)));
+        PhysicsSession session = new(simulator, driver, stage.Course, stage.Terrain);
+        VehicleSpawn spawn = stage.GetSpawn(in specs, out _);
+        session.Reset(in spawn);
+        int lastNode = -1, firstScrape = -1, scrapeNode = -1;
+        for (int i = 0; i < (int)(400 * PhysicsSession.ReferenceFrequencyHz); i++)
+        {
+            PublishedStep step = session.Advance();
+            if (driver.ProgressMeters <= 0) continue;
+            if (step.Scrape.Active && driver.NodeIndex > 1000 && driver.NodeIndex <= 1110 && i % 40 == 0)
+                Console.Error.WriteLine($"  . frottement nœud {driver.NodeIndex} zone {step.Scrape.Zone} force {step.Scrape.NormalForceNewtons:F0} N, vitesse {step.Vehicle.State.LinearVelocityMps.Length():F1}, écart {driver.OffLineMeters:F2}");
+            if (step.Scrape.Active && scrapeNode < 0)
+            {
+                scrapeNode = driver.NodeIndex;
+                firstScrape = i;
+                Console.Error.WriteLine($"  Contact : premier frottement au nœud {scrapeNode}, zone {step.Scrape.Zone}, vitesse {step.Vehicle.State.LinearVelocityMps.Length():F1} m/s, " +
+                    $"écart de ligne {driver.OffLineMeters:F2} m, cap {driver.HeadingErrorRad:F2} rad");
+            }
+            if (MathF.Abs(driver.HeadingErrorRad) > 1.3f)
+            {
+                lastNode = driver.NodeIndex;
+                Console.Error.WriteLine($"  Tête-à-queue au nœud {lastNode} (écart de ligne {driver.OffLineMeters:F2} m, vitesse {step.Vehicle.State.LinearVelocityMps.Length():F1} m/s, " +
+                    $"{(scrapeNode >= 0 ? $"{(i - firstScrape) / (double)PhysicsSession.ReferenceFrequencyHz:F2} s après le premier contact" : "aucun contact avant")})");
+                break;
+            }
+        }
+        Console.Error.WriteLine($"  Échec de la recherche au nœud {failureNode} ; rejeu du tour régulier : perte au nœud {lastNode}, premier contact au nœud {scrapeNode}.");
+    }
+
     public static int Run(string vehicleId, VehicleSpecs specs, string stageId, StageSetup stage)
     {
         DriverCapability capability = AiDriverScenarios.CapabilityOf(vehicleId, in specs);
@@ -42,6 +79,7 @@ internal static class OptimalLapDiagnosis
                 $"échec « {lap.FailureReason} » au nœud {lap.FailureNode}, écart de ligne maximal {lap.MaxOffLineMeters:F2} m. Pas de diagnostic.");
             foreach (OptimalLapStep h in result.History)
                 Console.Error.WriteLine($"    {h.Iteration,2} {h.Kind,-10} {h.Seconds,8:F2} s valide {h.Valid}");
+            TraceFailure(stage, in specs, capability, lap.FailureNode);
             return 1;
         }
 
@@ -67,6 +105,7 @@ internal static class OptimalLapDiagnosis
         int warm = loop ? result.WarmupLaps : 0;
         if (armed) timing.Reset(new StageSample(spawn.PositionMeters, 0d));
         double seconds = 0;
+        long windowSteps = 0, inWindowF = 0, inWindowR = 0;
         bool finished = false;
         int limit = (int)(600 * PhysicsSession.ReferenceFrequencyHz);
         for (int steps = 0; steps < limit; steps++)
@@ -99,6 +138,12 @@ internal static class OptimalLapDiagnosis
                 {
                     tempF[n] += (t.X + t.Y) * .5f;
                     tempR[n] += (t.Z + t.W) * .5f;
+                    if (step.Vehicle.Presentation.TireOptimalTemperatureC is Vector4 w4)
+                    {
+                        windowSteps++;
+                        if (t.X >= w4.X && t.X <= w4.Y && t.Y >= w4.X && t.Y <= w4.Y) inWindowF++;
+                        if (t.Z >= w4.Z && t.Z <= w4.W && t.W >= w4.Z && t.W <= w4.W) inWindowR++;
+                    }
                 }
             }
             if (status.IsFinished)
@@ -170,7 +215,8 @@ internal static class OptimalLapDiagnosis
         Console.WriteLine();
         double tireF = Enumerable.Range(0, count).Where(i => visits[i] > 0).Average(i => Mean(tempF, i));
         double tireR = Enumerable.Range(0, count).Where(i => visits[i] > 0).Average(i => Mean(tempR, i));
-        Console.WriteLine($"  Pneus : {tireF:F0} °C avant, {tireR:F0} °C arrière en moyenne (maxima {result.MaxFrontTireC:F0}/{result.MaxRearTireC:F0})");
+        Console.WriteLine($"  Pneus : {tireF:F0} °C avant, {tireR:F0} °C arrière en moyenne (maxima {result.MaxFrontTireC:F0}/{result.MaxRearTireC:F0})" +
+            (windowSteps > 0 ? $" ; part du tour dans la plage optimale : avant {(double)inWindowF / windowSteps:P0}, arrière {(double)inWindowR / windowSteps:P0}" : " ; plage optimale indisponible"));
         if (apexes.Count > 0)
             Console.WriteLine($"  Sommets ({apexes.Count}) : adhérence avant {apexes.Average(i => Mean(gripF, i)):F2}, arrière {apexes.Average(i => Mean(gripR, i)):F2}, " +
                 $"vitesse réelle/quasi-statique {apexes.Average(i => spacing / (visits[i] * dt) / qss[i]):P0}");
