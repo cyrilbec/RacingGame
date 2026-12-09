@@ -508,6 +508,7 @@ Run("frontière : rôles de la description (listes égales aux anciennes express
 Run("frontière : valeurs de la description (champs égaux aux valeurs de Godot ; sebring, sebring, road_atlanta, daytona, long_beach)", FrontiereMateriauxScenarios.VerifyValues);
 Run("frontière : Unreal ne lit pas materials_look.json (tools/unreal/*.py)", FrontiereMateriauxScenarios.VerifyUnrealReads);
 Run("vocabulaire : équivalence (anciennes valeurs retrouvées dans StageLook ; sebring, sebring, road_atlanta, daytona, long_beach)", VocabulaireScenarios.VerifyEquivalence);
+Run("vocabulaire : drapeaux au vent (chaque nœud animé est un seul drapeau, 10 m au plus)", VocabulaireScenarios.VerifyFlagSize);
 Run("rendu : catalogue par moteur (groupes, render.set.*, render.fx.*, écriture de render-settings.json)", RenduReglagesScenarios.VerifyCatalog);
 Run("rendu : réglages traités par les deux clients (case Godot, case Unreal, rg_frame_view.h)", RenduReglagesScenarios.VerifyBothClients);
 Run("rendu : performances graphiques masquées par défaut, réglables (render.set.perf_overlay)", RenduReglagesScenarios.VerifyPerfOverlay);

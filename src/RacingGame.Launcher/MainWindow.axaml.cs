@@ -102,7 +102,7 @@ public sealed partial class MainWindow : Window
         _feedbackPage?.Leave();
         _gamePage = catalog is null ? null : new OptionReader(catalog, ["session", "weather", "time", "wildlife", "car", "view", "simulation"]);
         string filter = _graphicsPage?.Filter ?? "";
-        _graphicsPage = catalog is null ? null : new OptionReader(catalog, ["render", "render-image", "render-light", "render-world"], searchable: true) { Filter = filter };
+        _graphicsPage = catalog is null ? null : new OptionReader(catalog, ["render", "render-image", "render-light", "render-world", "render-mirrors"], searchable: true) { Filter = filter };
         _feedbackPage = data is null || catalog is null ? null : new FeedbackPage(data.Controls, catalog);
         ShowPage();
     }

@@ -39,6 +39,51 @@ internal static class VocabulaireScenarios
         Console.WriteLine($"    vocabulaire : {FrontiereMateriauxAttendus.Roles.Count} circuits, écart zéro");
     }
 
+    /// <summary>
+    /// <c>WindSway</c> prend chaque nœud pour un seul drapeau et met l'ondulation à l'échelle de sa longueur : un nœud qui regroupe des
+    /// drapeaux éloignés les projette à des dizaines de mètres de leurs mâts.
+    /// </summary>
+    public static void VerifyFlagSize()
+    {
+        const float maxMeters = 10f;
+        IContentStore store = new DirectoryContentStore(GameHostScenarios.FindClientRoot());
+        List<string> errors = [];
+        int flags = 0;
+        foreach (string id in FrontiereMateriauxAttendus.Roles.Keys)
+        {
+            StageSceneInfo scene = SessionInfoBuilder.StageScene(store, id) ?? throw new InvalidOperationException($"{id} : description illisible");
+            HashSet<string> names = [.. scene.Look!.Nodes.Where(n => n.Kind == NodeBehaviorKind.WindSway).SelectMany(n => n.Nodes)];
+            if (names.Count == 0) continue;
+            using Stream stream = store.OpenRead($"stages/{id}/{id}.glb");
+            byte[] header = new byte[20];
+            stream.ReadExactly(header);
+            byte[] json = new byte[BitConverter.ToInt32(header, 12)];
+            stream.ReadExactly(json);
+            using JsonDocument document = JsonDocument.Parse(json);
+            JsonElement root = document.RootElement;
+            foreach (JsonElement node in root.GetProperty("nodes").EnumerateArray())
+            {
+                if (!node.TryGetProperty("mesh", out JsonElement mesh) || !node.TryGetProperty("name", out JsonElement name)
+                    || !names.Contains(name.GetString()!)) continue;
+                Vector3 min = new(float.MaxValue), max = new(float.MinValue);
+                foreach (JsonElement primitive in root.GetProperty("meshes")[mesh.GetInt32()].GetProperty("primitives").EnumerateArray())
+                {
+                    JsonElement accessor = root.GetProperty("accessors")[primitive.GetProperty("attributes").GetProperty("POSITION").GetInt32()];
+                    min = Vector3.Min(min, Corner(accessor.GetProperty("min")));
+                    max = Vector3.Max(max, Corner(accessor.GetProperty("max")));
+                }
+                flags++;
+                float span = MathF.Max(max.X - min.X, max.Z - min.Z);
+                if (span > maxMeters) errors.Add($"{id} : {name.GetString()} s'étend sur {span:0} m");
+            }
+        }
+        Require(flags > 0, "aucun drapeau au vent trouvé");
+        Require(errors.Count == 0, string.Join(" ; ", errors));
+        Console.WriteLine($"    drapeaux au vent : {flags}, tous de {maxMeters:0} m au plus");
+
+        static Vector3 Corner(JsonElement e) => new(e[0].GetSingle(), e[1].GetSingle(), e[2].GetSingle());
+    }
+
     /// <summary>Écarts entre les attendus et un vocabulaire : l'objet du cœur ou l'objet <c>look</c> du JSON natif.</summary>
     internal static List<string> Differences(string id, object look)
     {

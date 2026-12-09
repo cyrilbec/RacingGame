@@ -8,7 +8,9 @@ internal static class RenderSettingTable
 {
     private sealed record Row(string Group, string Label, IReadOnlyList<OptionChoice> Choices);
 
-    private const string Image = "render-image", Light = "render-light", World = "render-world";
+    private const string Image = "render-image", Light = "render-light", World = "render-world", Mirrors = "render-mirrors";
+
+    private static readonly IReadOnlyList<OptionChoice> MirrorEffects = Levels("Coupé", "Actif", "Comme la vue principale");
 
     // Rang = valeur de HostRenderSetting ; les rangs 24 à 35 (plan 85) peuvent manquer.
     private static readonly IReadOnlyDictionary<int, Row> Rows = Build(
@@ -84,6 +86,15 @@ internal static class RenderSettingTable
         (HostRenderSetting.UnrealMistPuffs, new(World, "Bouffées de brume", Format("{0}", 128, 256, 512))),
         (HostRenderSetting.UnrealMirrorQuality, new(Image, "Qualité des rétroviseurs", Levels("Bas", "Moyen", "Haut", "Ultra"))),
         (HostRenderSetting.UnrealMaterialQuality, new(World, "Détail des matériaux du sol", Levels("Bas", "Moyen", "Haut", "Ultra"))),
+        (HostRenderSetting.GodotMirrorRefresh, new(Mirrors, "Rafraîchissement", Levels("À tour de rôle", "À chaque image"))),
+        (HostRenderSetting.GodotMirrorResolution, new(Mirrors, "Résolution des images", Format("{0} %", 50, 75, 100, 125, 150))),
+        (HostRenderSetting.GodotMirrorDistance, new(Mirrors, "Distance d'affichage", Format("{0} m", 300, 600, 1200, 2500, 4000))),
+        (HostRenderSetting.GodotMirrorSsao, new(Mirrors, "Occlusion ambiante (SSAO)", MirrorEffects)),
+        (HostRenderSetting.GodotMirrorSsil, new(Mirrors, "Lumière indirecte écran (SSIL)", MirrorEffects)),
+        (HostRenderSetting.GodotMirrorSsr, new(Mirrors, "Reflets écran (SSR)", MirrorEffects)),
+        (HostRenderSetting.GodotMirrorSdfgi, new(Mirrors, "Éclairage global (SDFGI)", MirrorEffects)),
+        (HostRenderSetting.GodotMirrorGlow, new(Mirrors, "Halo lumineux", MirrorEffects)),
+        (HostRenderSetting.GodotMirrorVolumetricFog, new(Mirrors, "Brouillard volumétrique", MirrorEffects)),
     ]);
 
     private static Dictionary<int, Row> Build(Row[] dense, (HostRenderSetting Setting, Row Row)[] sparse)
@@ -162,7 +173,7 @@ internal static class RenderSettingTable
     /// <summary>
     /// Libellé de la valeur que « Auto » applique à cette qualité ; <c>null</c> si l'hôte ne la connaît pas. Affichage seul :
     /// copie des préréglages des clients (RacingRenderQuality.cpp, RacingLookOptics.cpp, RacingPerf.cpp pour Unreal), à
-    /// reprendre quand ils changent. Pour Godot, seuls les réglages appliqués par l'hôte sont connus.
+    /// reprendre quand ils changent. Les défauts des rétroviseurs Godot viennent des réglages de leur rendu.
     /// </summary>
     public static string? PresetLabel(HostRenderSetting setting, HostRenderQuality quality, HostEngine engine)
     {
@@ -173,7 +184,15 @@ internal static class RenderSettingTable
     /// <summary>Valeur que « Auto » applique à cette qualité, <see cref="HostRenderSettingValues.Auto"/> si l'hôte ne la connaît pas.</summary>
     public static int PresetValue(HostRenderSetting setting, HostRenderQuality quality, HostEngine engine) =>
         AppliedByHost(setting) ? Effective(setting, quality, HostRenderSettingValues.Auto, engine)
-        : engine == HostEngine.Unreal ? UnrealPreset(setting, quality) : HostRenderSettingValues.Auto;
+        : engine == HostEngine.Unreal ? UnrealPreset(setting, quality) : setting switch
+        {
+            HostRenderSetting.GodotMirrorResolution => 100,
+            HostRenderSetting.GodotMirrorDistance => 4000,
+            HostRenderSetting.GodotMirrorRefresh or HostRenderSetting.GodotMirrorSsao or HostRenderSetting.GodotMirrorSsil
+                or HostRenderSetting.GodotMirrorSsr or HostRenderSetting.GodotMirrorSdfgi or HostRenderSetting.GodotMirrorGlow
+                or HostRenderSetting.GodotMirrorVolumetricFog => 0,
+            _ => HostRenderSettingValues.Auto,
+        };
 
     private static int UnrealPreset(HostRenderSetting setting, HostRenderQuality quality)
     {

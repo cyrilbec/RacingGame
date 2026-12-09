@@ -43,6 +43,9 @@ public enum HostRenderSetting
     UnrealMotionBlurAmount = 64, UnrealRainRipples = 65, UnrealRoadRainEffects = 66,
     UnrealRainDrops = 67, UnrealMistPuffs = 68, UnrealMirrorQuality = 69,
     UnrealMaterialQuality = 70,
+    GodotMirrorRefresh = 71, GodotMirrorResolution = 72, GodotMirrorDistance = 73,
+    GodotMirrorSsao = 74, GodotMirrorSsil = 75, GodotMirrorSsr = 76,
+    GodotMirrorSdfgi = 77, GodotMirrorGlow = 78, GodotMirrorVolumetricFog = 79,
 }
 
 /// <summary>Valeurs communes des réglages graphiques fins.</summary>

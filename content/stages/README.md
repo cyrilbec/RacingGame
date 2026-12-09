@@ -163,6 +163,8 @@ Lu par l'hôte seul ; une autre version est refusée (conversion : `python -I to
 
 Les familles sont actives dès Haut quand un calque `Streaks` ou `WallBlocks` a un `minQuality` inférieur à `Ultra` ; sinon en Ultra seul.
 
+`WindSway` prend chaque nœud pour un seul drapeau. Un nœud du GLB qui en regroupe plusieurs se découpe avec `tools/content/split_flag_nodes.py` (à refaire après un réimport du circuit).
+
 ## Importer un circuit Assetto Corsa
 
 [tools/content/assetto_corsa/import_ac_track.py](../../tools/content/assetto_corsa/import_ac_track.py) convertit le dossier d’un mod AC, circuit fermé ou spéciale point à point, en package ci-dessus (Python 3, NumPy et Pillow ; [README de l’outil](../../tools/content/assetto_corsa/README.md)). Placez le mod **hors** de `src/clients/RacingGame.Client.Godot/` (Godot importerait les textures et les `.kn5`) ou ajoutez un fichier `.gdignore` dans son dossier. Procédure pas à pas : [guide d’import](../../docs/import-circuit-assetto-corsa.md).
