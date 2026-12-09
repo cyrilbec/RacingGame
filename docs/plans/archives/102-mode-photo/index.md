@@ -21,13 +21,13 @@ Objectif : en jeu ou en replay, mettre en pause, cadrer avec la caméra libre, r
 
 ## Acquis
 
-- Aucun prompt fait pour l'instant.
+- Prompts 01 à 06 faits : optique, état, frontière et touches F11, clients Godot et Unreal, documentation.
 
 ## Prompts
 
-- [Prompt 01 — Scénarios et squelette de l'optique](prompt-01.md) — À faire
-- [Prompt 02 — Optique et état](prompt-02.md) — À faire — dépend de 01
-- [Prompt 03 — Hôte, frontière et touches](prompt-03.md) — À faire — dépend de 02
-- [Prompt 04 — Client Godot](prompt-04.md) — À faire — dépend de 03 — essai en jeu
-- [Prompt 05 — Client Unreal](prompt-05.md) — À faire — dépend de 03 — essai en jeu
-- [Prompt 06 — Finalisation](prompt-06.md) — À faire — dépend de 04, 05
+- [Prompt 01 — Scénarios et squelette de l'optique](prompt-01.md) — Fait
+- [Prompt 02 — Optique et état](prompt-02.md) — Fait — dépend de 01
+- [Prompt 03 — Hôte, frontière et touches](prompt-03.md) — Fait — dépend de 02
+- [Prompt 04 — Client Godot](prompt-04.md) — Fait — dépend de 03 — essai en jeu
+- [Prompt 05 — Client Unreal](prompt-05.md) — Fait — dépend de 03 — essai en jeu
+- [Prompt 06 — Finalisation](prompt-06.md) — Fait — dépend de 04, 05

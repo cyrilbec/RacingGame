@@ -8,7 +8,7 @@ Nouveau bloc `FrameView.Photo` (`PhotoView`, `Pack = 4`) : `byte Active; uint Ca
 
 ## Touches (codes `HostKeys`, positions physiques)
 
-F10 entrer ou sortir ; actif : Entrée capture ; 1 / 2 focale −/+ ; 3 / 4 ouverture −/+ ; 5 / 6 exposition −/+. Échap sort du mode photo (sans autre effet). Inactif, ces touches (sauf F10) gardent leur usage.
+F11 entrer ou sortir ; actif : Entrée capture ; 1 / 2 focale −/+ ; 3 / 4 ouverture −/+ ; 5 / 6 exposition −/+. Échap sort du mode photo (sans autre effet). Inactif, ces touches (sauf F11) gardent leur usage.
 
 ## Hôte
 
@@ -18,7 +18,7 @@ F10 entrer ou sortir ; actif : Entrée capture ; 1 / 2 focale −/+ ; 3 / 4 ouve
 
 ## Clients (`Photo.Active != 0`)
 
-- HUD entièrement masqué ; seule une ligne en bas : `Photo · 35 mm · f/5.6 · +0.0 IL — Entrée : capturer · F10 : quitter`.
+- HUD entièrement masqué ; seule une ligne en bas : `Photo · 35 mm · f/5.6 · +0.0 IL — Entrée : capturer · F11 : quitter`.
 - Profondeur de champ remplacée : mise au point `FocusMeters`, ouverture `FNumber`, capteur 36×24 mm ; netteté entre `NearSharpMeters` et `FarSharpMeters`.
 - Exposition : décalage de `ExposureEv` IL ajouté à l'existant.
 - `CaptureSerial` changé : masquer la ligne, capturer l'image suivante en PNG dans `<Images>/RacingGame/racinggame-AAAAMMJJ-HHMMSS.png`, puis réafficher la ligne avec « Enregistré » 2 s.
