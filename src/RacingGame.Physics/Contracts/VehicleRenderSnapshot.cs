@@ -75,6 +75,10 @@ public struct VehicleRenderSnapshot
     public Vector4 TirePressureBar;
     /// <summary>Front min/max then rear min/max of the configured grip window.</summary>
     public Vector4 TireOptimalTemperatureC;
+    /// <summary>Carcass (bulk) temperature in °C, ordered front-left, front-right, rear-left, rear-right.</summary>
+    public Vector4 TireBulkTemperatureC;
+    /// <summary>Inner gas temperature in °C, ordered front-left, front-right, rear-left, rear-right.</summary>
+    public Vector4 TireGasTemperatureC;
     public TireSpatialCells TireCells;
     public bool HasTireSpatialCells;
     /// <summary>True when signed rolling speeds are available, including when the wheels are stopped.</summary>

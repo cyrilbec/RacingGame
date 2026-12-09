@@ -11,6 +11,8 @@ public sealed class TireSpatialState
     public const int CellsPerWheel = Lanes * Sectors;
     private readonly float[] _treadC = new float[4 * CellsPerWheel];
     private readonly float[] _carcassC = new float[4];
+    // Inner gas temperature of each tyre (three-node thermal model); follows the carcass until the model fills it.
+    private readonly float[] _gasC = new float[4];
     private readonly float[] _wear = new float[4 * CellsPerWheel];
     private readonly float[] _pressureBar = new float[4];
     private readonly float[] _rotationPhase = new float[4];
@@ -26,6 +28,7 @@ public sealed class TireSpatialState
     {
         Array.Fill(_treadC, ambientC);
         Array.Fill(_carcassC, ambientC);
+        Array.Fill(_gasC, ambientC);
         Array.Clear(_wear);
         Array.Fill(_pressureBar, pressureBar);
         Array.Clear(_rotationPhase);
@@ -36,21 +39,23 @@ public sealed class TireSpatialState
     internal void Save(ref StateWriter w)
     {
         w.WriteArray(_treadC); w.WriteArray(_carcassC); w.WriteArray(_wear); w.WriteArray(_pressureBar);
-        w.WriteArray(_rotationPhase); w.WriteArray(_airMass); w.WriteArray(_leakBarPerSecond);
+        w.WriteArray(_rotationPhase); w.WriteArray(_airMass); w.WriteArray(_leakBarPerSecond); w.WriteArray(_gasC);
     }
 
     internal void Load(ref StateReader r)
     {
         r.ReadArray(_treadC); r.ReadArray(_carcassC); r.ReadArray(_wear); r.ReadArray(_pressureBar);
-        r.ReadArray(_rotationPhase); r.ReadArray(_airMass); r.ReadArray(_leakBarPerSecond);
+        r.ReadArray(_rotationPhase); r.ReadArray(_airMass); r.ReadArray(_leakBarPerSecond); r.ReadArray(_gasC);
     }
 
     /// <summary>Leak rate of a tyre, in bar per second at constant temperature (0 = sealed).</summary>
     public void SetLeak(int wheel, float barPerSecond) => _leakBarPerSecond[wheel] = MathF.Max(0f, barPerSecond);
 
-    public void Reset(float ambientC, TireModelSettings front, TireModelSettings rear)
+    /// <summary>Start of a run. Blanket temperatures (°C, 0 = no blanket) will set the start temperature of each axle;
+    /// until the thermal model reads them, the tyres start at <paramref name="airC"/> whatever the blankets.</summary>
+    public void Reset(float airC, TireModelSettings front, TireModelSettings rear, float blanketFrontC = 0f, float blanketRearC = 0f)
     {
-        Reset(ambientC, front.NominalPressureBar);
+        Reset(airC, front.NominalPressureBar);
         _pressureBar[2] = _pressureBar[3] = rear.NominalPressureBar;
     }
 
@@ -73,6 +78,7 @@ public sealed class TireSpatialState
     public float Temperature(int wheel, int lane, int sector) => _treadC[Index(wheel, lane, sector)];
     public float Wear(int wheel, int lane, int sector) => _wear[Index(wheel, lane, sector)];
     public float CarcassTemperature(int wheel) => _carcassC[wheel];
+    public float GasTemperature(int wheel) => _gasC[wheel];
     public float PressureBar(int wheel) => _pressureBar[wheel];
 
     /// <summary>Maximum tread temperature for one lateral band, independent of circumferential rotation.</summary>
@@ -99,8 +105,9 @@ public sealed class TireSpatialState
 
     public void Step(int wheel, float dt, float ambientC, float speedMps, float rotationRadPerSec,
         float longitudinalSlip, float lateralSlip, float dissipatedWorkWatts, float loadN, float surfaceGrip,
-        float waterDepthMeters, TireModelSettings settings, float inwardCamberRad = 0f)
+        float waterDepthMeters, TireModelSettings settings, float inwardCamberRad = 0f, float hysteresisPowerW = 0f)
     {
+        // hysteresisPowerW feeds the carcass node of the thermal model (not read yet: no change of result).
         int start = wheel * CellsPerWheel;
         // Treat the supplied value as dissipated power; distribute its energy across
         // the cells touching the road, using each cell's share of total tire capacity.

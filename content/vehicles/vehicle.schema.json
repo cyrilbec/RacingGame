@@ -4050,6 +4050,39 @@
           "description": "Grip lost at full wear (0 to 0.6).",
           "minimum": 0,
           "maximum": 0.6
+        },
+        "thermal": {
+          "type": "object",
+          "description": "Three-node thermal model (tread surface, carcass bulk, inner gas) of this axle; absent = single-node heating. Requires heatCapacityJPerC - surfaceHeatCapacityJPerC >= 1000 (carcass heat capacity).",
+          "additionalProperties": false,
+          "properties": {
+            "surfaceHeatCapacityJPerC": { "type": "number", "description": "Heat capacity of the tread surface, 24 cells together (J/degC, 300 to 4000).", "minimum": 300, "maximum": 4000 },
+            "gasHeatCapacityJPerC": { "type": "number", "description": "Heat capacity of the inner gas (J/degC, 10 to 200).", "minimum": 10, "maximum": 200 },
+            "hysteresisLossFraction": { "type": "number", "description": "Share of the hysteresis work heating the carcass (0 to 0.6).", "minimum": 0, "maximum": 0.6 },
+            "surfaceToBulkWPerC": { "type": "number", "description": "Conductance surface to bulk, 24 cells together (W/degC, 20 to 2000).", "minimum": 20, "maximum": 2000 },
+            "bulkToGasWPerC": { "type": "number", "description": "Conductance bulk to inner gas (W/degC, 1 to 200).", "minimum": 1, "maximum": 200 },
+            "gasToAirWPerC": { "type": "number", "description": "Conductance inner gas to air through the rim (W/degC, 0 to 100).", "minimum": 0, "maximum": 100 },
+            "surfaceAirWPerC": { "type": "number", "description": "Surface to air convection, constant part (W/degC, 0 to 200).", "minimum": 0, "maximum": 200 },
+            "surfaceAirWPerCPerMps": { "type": "number", "description": "Surface to air convection, speed part (W/(degC.m/s), 0 to 10).", "minimum": 0, "maximum": 10 },
+            "bulkAirWPerC": { "type": "number", "description": "Bulk to air convection, constant part (W/degC, 0 to 100).", "minimum": 0, "maximum": 100 },
+            "bulkAirWPerCPerMps": { "type": "number", "description": "Bulk to air convection, speed part (W/(degC.m/s), 0 to 5).", "minimum": 0, "maximum": 5 },
+            "roadWPerC": { "type": "number", "description": "Conductance surface to road, contact cells only (W/degC, 0 to 2000).", "minimum": 0, "maximum": 2000 },
+            "coldPressureBar": { "type": "number", "description": "Gauge pressure at 20 degC, tyre cold (bar, 0.8 to 3).", "minimum": 0.8, "maximum": 3 }
+          },
+          "required": [
+            "surfaceHeatCapacityJPerC",
+            "gasHeatCapacityJPerC",
+            "hysteresisLossFraction",
+            "surfaceToBulkWPerC",
+            "bulkToGasWPerC",
+            "gasToAirWPerC",
+            "surfaceAirWPerC",
+            "surfaceAirWPerCPerMps",
+            "bulkAirWPerC",
+            "bulkAirWPerCPerMps",
+            "roadWPerC",
+            "coldPressureBar"
+          ]
         }
       },
       "additionalProperties": false,

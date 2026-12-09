@@ -423,6 +423,7 @@ Les dimensions utilisent le mètre, la masse le kilogramme et les couples le new
     - `longitudinalRelaxationLengthMeters` (m, 0 à 1) : longueur de relaxation longitudinale (valeurs réelles de 0,05 à 0,3).
     - `carcassLateralDampingRatio` (ζ, 0 ou 0,2 à 3) : carcasse latérale en ressort-amortisseur à la place du filtre du 1er ordre.
   - `offTrackGrip` : `grass`, `gravel`, `sand`, `dirt`, `curb` multiplient le coefficient de la surface (sans unité, 0,5 à 1,5 ; omis, 1). La Mercedes ne le renseigne pas.
+  - `thermal` : modèle thermique à trois nœuds (surface, masse, air intérieur), facultatif ; absent, la chauffe reste à un nœud. Ses 12 champs sont obligatoires : `surfaceHeatCapacityJPerC` (J/°C, 300 à 4 000, 24 cellules), `gasHeatCapacityJPerC` (10 à 200), `hysteresisLossFraction` (0 à 0,6), `surfaceToBulkWPerC` (W/°C, 20 à 2 000), `bulkToGasWPerC` (1 à 200), `gasToAirWPerC` (0 à 100), `surfaceAirWPerC` (0 à 200) et `surfaceAirWPerCPerMps` (0 à 10), `bulkAirWPerC` (0 à 100) et `bulkAirWPerCPerMps` (0 à 5), `roadWPerC` (0 à 2 000), `coldPressureBar` (bar, 0,8 à 3). La capacité de la masse, `heatCapacityJPerC` − `surfaceHeatCapacityJPerC`, doit valoir au moins 1 000 J/°C.
 
 #### Surfaces et adhérence
 
