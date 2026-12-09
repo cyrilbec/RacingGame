@@ -18,6 +18,10 @@ public sealed record LapRunOptions
     public float LimitToleranceMeters { get; init; } = .25f;
     /// <summary>Distance driven before the failure checks apply, in metres: the car starts on the road axis, possibly far from its line.</summary>
     public float FailureGraceMeters { get; init; } = 50f;
+    /// <summary>Air temperature and tyre blankets at the start of the run (null: 20 °C, no blanket).</summary>
+    public TireStartConditions? TireStart { get; init; }
+    /// <summary>Called with the loop count and the vehicle snapshot each time the driver completes a loop.</summary>
+    public Action<int, VehicleRenderSnapshot>? LoopCompleted { get; init; }
 }
 
 /// <summary>What the timed lap of a run showed at every node of the corridor: the signals the learning reads.</summary>
@@ -90,7 +94,7 @@ public static class LapSimulation
         bool loop = corridor.IsLoop;
         int warm = loop ? Math.Max(0, warmupLaps) : 0;
 
-        VehicleSimulator simulator = new(new SimulationSetup(specs, stage.Terrain, stage.Terrain, Rubber: rubber, Water: water));
+        VehicleSimulator simulator = new(new SimulationSetup(specs, stage.Terrain, stage.Terrain, Rubber: rubber, Water: water, Tires: options.TireStart));
         PhysicsSession session = new(simulator, source ?? driver, stage.Course, stage.Terrain);
         VehicleSpawn spawn = stage.GetSpawn(in specs, out _);
         session.Reset(in spawn);
@@ -104,11 +108,17 @@ public static class LapSimulation
         int steps = 0, limit = (int)(options.MaxSimulatedSeconds * PhysicsSession.ReferenceFrequencyHz), failure = -1;
         bool finished = false, outside = false;
         double seconds = 0;
+        int loopsSeen = 0;
 
         while (steps < limit)
         {
             PublishedStep step = session.Advance();
             steps++;
+            if (driver.LoopsCompleted > loopsSeen)
+            {
+                loopsSeen = driver.LoopsCompleted;
+                options.LoopCompleted?.Invoke(loopsSeen, simulator.ReadSnapshot());
+            }
             Vector3 position = step.Vehicle.State.PositionMeters;
             if (!armed && driver.LoopsCompleted == warm && driver.NodeIndex >= count - ArmNodes)
             {

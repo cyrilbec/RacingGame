@@ -26,6 +26,7 @@ internal static class TireThermalScenarios
     {
         VehicleSimulator car = Seed(specs, 60f);
         Vector4 before = Treads(car);
+        Vector4 bulkBefore = car.ReadSnapshot().TireBulkTemperatureC;
         float maxFrontSlip = 0f;
         for (int tick = 0; tick < 10 * Frequency && car.ReadSnapshot().LinearVelocityMps.X > 22f; tick++)
         {
@@ -38,9 +39,12 @@ internal static class TireThermalScenarios
         float disc = car.ReadSnapshot().BrakeDiscTempFrontLeftC;
         Console.WriteLine($"  freinage 216→80 km/h : bande AV +{front:F1} °C, AR +{rear:F1} °C, disque AV {disc:F0} °C, glissement AV max {maxFrontSlip:F3}");
         Require(disc > 60f, "l’énergie de freinage doit chauffer les disques");
-        // The slip work of a non-locked stop heats the tread by a few degrees; disc power would add ~50 °C.
-        Require(front < 15f && rear < 15f,
-            $"un freinage sans blocage ne doit pas surchauffer la bande (AV +{front:F1} °C, AR +{rear:F1} °C)");
+        // The thin surface rises fast with slip work, but the disc power must not reach the carcass.
+        VehicleRenderSnapshot after = car.ReadSnapshot();
+        float bulkFront = (after.TireBulkTemperatureC.X + after.TireBulkTemperatureC.Y) * .5f - (bulkBefore.X + bulkBefore.Y) * .5f;
+        float bulkRear = (after.TireBulkTemperatureC.Z + after.TireBulkTemperatureC.W) * .5f - (bulkBefore.Z + bulkBefore.W) * .5f;
+        Require(front < 50f && rear < 50f && bulkFront < 5f && bulkRear < 5f,
+            $"un freinage sans blocage ne doit pas surchauffer le pneu (surface AV +{front:F1} °C, AR +{rear:F1} °C ; masse AV +{bulkFront:F1} °C, AR +{bulkRear:F1} °C)");
         return (front, rear);
     }
 

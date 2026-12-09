@@ -59,6 +59,14 @@ public sealed class TireSpatialState
         _pressureBar[2] = _pressureBar[3] = rear.NominalPressureBar;
     }
 
+    /// <summary>Sets every tread cell, the carcass and the inner gas of one wheel (checks and tools).</summary>
+    internal void SetTemperatures(int wheel, float surfaceC, float bulkC, float gasC)
+    {
+        Array.Fill(_treadC, surfaceC, wheel * CellsPerWheel, CellsPerWheel);
+        _carcassC[wheel] = bulkC;
+        _gasC[wheel] = gasC;
+    }
+
     public float MeanTemperature(int wheel)
     {
         int start = wheel * CellsPerWheel;

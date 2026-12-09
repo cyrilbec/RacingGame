@@ -740,6 +740,12 @@ Run("échauffement de la bande au freinage et en virage (Porsche 992)", () =>
     TireThermalScenarios.BrakingHeat(LoadSpecs(porscheConfigPath));
     TireThermalScenarios.CorneringHeat(LoadSpecs(porscheConfigPath));
 });
+Run("thermique pneu : hystérésis (cas de référence 2787,5 W)", TireThermalModelScenarios.Hysteresis);
+Run("thermique pneu : pas à trois nœuds (cas de référence du contrat)", TireThermalModelScenarios.ThreeNodeStep);
+Run("thermique pneu : couvertures (départ à 80 °C, pression 1,893928 bar)", TireThermalModelScenarios.Blankets);
+Run("thermique pneu : sans bloc identique (l'ancien chemin ignore l'hystérésis)", TireThermalModelScenarios.NoBlockIdentical);
+Run("thermique pneu : chauffe sur Imola (départ à froid, 3 tours d'échauffement)", () =>
+    TireWarmupScenarios.Imola(Imola(), LoadSpecs(VehicleManifest(ReferenceVehicle)), ReferenceVehicle));
 Run("courbes du modèle de pneu à brosses : Fy, Mz, glissement combiné (Porsche 992)", () =>
     TireBrushScenarios.Curves(LoadSpecs(porscheConfigPath)));
 Run("angle de saturation selon la charge (Porsche 992)", () =>
