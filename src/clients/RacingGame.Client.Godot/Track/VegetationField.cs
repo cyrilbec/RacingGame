@@ -9,6 +9,8 @@ namespace RacingGame.Client.Godot.Track;
 /// Arbres 3D d'un circuit : lit vegetation.json, masque les cartes d'arbres du visuel et
 /// pose les arbres en <see cref="MultiMeshInstance3D"/> par (essence, variante, niveau). Le niveau (LOD0 à LOD2) est choisi
 /// par le CPU à 10 Hz, ou dès que la caméra a bougé de plus de 4 m ; au-delà de la dernière distance (infinie dans les réglages livrés), l'arbre est caché.
+/// Les arbres sont groupés par secteur carré du terrain (<see cref="RenderQualitySettings.VegetationSectorMeters"/>), chaque groupe avec sa
+/// boîte englobante : Godot écarte les secteurs hors du champ de la caméra, des cascades d'ombre et des sondes de reflet.
 /// Calque de rendu partagé avec <see cref="GrassBlades"/> : exclu des rétroviseurs. Quatrième niveau : imposteur (quad à 8 vues). Fondu tramé de 0,3 s entre niveaux.
 /// </summary>
 internal sealed partial class VegetationField : Node3D
@@ -55,7 +57,7 @@ internal sealed partial class VegetationField : Node3D
         public required float[] Fade;
         public bool Fading;
         public required int Variant;
-        public readonly BareState Bare = new();
+        public required BareState Bare;
     }
 
     private readonly List<Group> _groups = [];
@@ -134,8 +136,11 @@ internal sealed partial class VegetationField : Node3D
 
     private void Build(IReadOnlyList<PlantInfo> trees, string library)
     {
-        Dictionary<(string Species, int Variant), List<TreeData>> byVariant = [];
+        float sector = RenderQualitySettings.VegetationSectorMeters;
+        Dictionary<(string Species, int Variant, Vector2I Sector), List<TreeData>> bySector = [];
         Dictionary<(string, int), Model?> models = [];
+        // Variante nue partagée par les secteurs d'un même modèle : chargée une fois.
+        Dictionary<(string, int), BareState> bares = [];
         foreach (PlantInfo tree in trees)
         {
             string species = tree.Species;
@@ -146,18 +151,21 @@ internal sealed partial class VegetationField : Node3D
             // Échelle (plancher compris) et pose : calculées par la description du cœur.
             float scale = tree.Scale;
             Vector3 foot = CoordinateConverter.ToGodotPosition(tree.PositionMeters);
-            if (!byVariant.TryGetValue((species, variant), out List<TreeData>? list)) byVariant[(species, variant)] = list = [];
+            Vector2I cell = sector > 0f ? new Vector2I(Mathf.FloorToInt(foot.X / sector), Mathf.FloorToInt(foot.Z / sector)) : default;
+            if (!bySector.TryGetValue((species, variant, cell), out List<TreeData>? list)) bySector[(species, variant, cell)] = list = [];
             list.Add(new TreeData(foot, tree.YawRad, scale, model.CrownRadiusM * scale));
         }
 
-        foreach (((string species, int variant), List<TreeData> list) in byVariant)
+        foreach (((string species, int variant, Vector2I cell), List<TreeData> list) in bySector)
         {
             Model model = models[(species, variant)]!;
+            if (!bares.TryGetValue((species, variant), out BareState? bare)) bares[(species, variant)] = bare = new();
+            Aabb bounds = sector > 0f ? Bounds(model, list) : new Aabb(new Vector3(-4000f, -200f, -4000f), new Vector3(8000f, 600f, 8000f));
             Group group = new()
             {
                 Model = model, Trees = list, Nodes = new MultiMeshInstance3D[Levels], Buffers = new float[Levels][],
                 Counts = new int[Levels], Slots = new int[Levels][], Used = new bool[Levels][], Dirty = new bool[Levels], Level = Enumerable.Repeat(Hidden - 1, list.Count).ToArray(),
-                Previous = Enumerable.Repeat(Hidden, list.Count).ToArray(), Fade = Enumerable.Repeat(1f, list.Count).ToArray(), Variant = variant
+                Previous = Enumerable.Repeat(Hidden, list.Count).ToArray(), Fade = Enumerable.Repeat(1f, list.Count).ToArray(), Variant = variant, Bare = bare
             };
             for (int level = 0; level < Levels; level++)
             {
@@ -173,9 +181,15 @@ internal sealed partial class VegetationField : Node3D
                 multimesh.VisibleInstanceCount = 0;
                 MultiMeshInstance3D node = new()
                 {
-                    Name = $"{species}_v{variant}_{LevelNames[level]}", Multimesh = multimesh, Layers = GrassBlades.RenderLayer,
+                    Name = sector > 0f ? $"{species}_v{variant}_{cell.X}_{cell.Y}_{LevelNames[level]}" : $"{species}_v{variant}_{LevelNames[level]}",
+                    Multimesh = multimesh, Layers = GrassBlades.RenderLayer,
                     CastShadow = level <= _shadowLod && level < Impostor ? GeometryInstance3D.ShadowCastingSetting.On : GeometryInstance3D.ShadowCastingSetting.Off,
-                    CustomAabb = new Aabb(new Vector3(-4000f, -200f, -4000f), new Vector3(8000f, 600f, 8000f))
+                    CustomAabb = bounds,
+                    // La caméra est hors de la boîte d'un secteur lointain : sans ce biais, Godot y simplifierait les maillages
+                    // (le niveau de détail des arbres est déjà choisi arbre par arbre).
+                    LodBias = 128f,
+                    // Un niveau sans arbre ne coûte aucun appel de dessin.
+                    Visible = false
                 };
                 group.Nodes[level] = node;
                 AddChild(node);
@@ -183,6 +197,21 @@ internal sealed partial class VegetationField : Node3D
             _groups.Add(group);
             TreeCount += list.Count;
         }
+    }
+
+    /// <summary>Boîte des arbres d'un secteur, feuillage, imposteur (quad tourné vers la caméra) et balancement au vent compris.</summary>
+    private static Aabb Bounds(Model model, List<TreeData> trees)
+    {
+        const float WindMargin = 5f;
+        Vector3 low = new(float.MaxValue, float.MaxValue, float.MaxValue), high = -low;
+        foreach (TreeData tree in trees)
+        {
+            float side = MathF.Max(model.ImpostorSizeM, model.CrownRadiusM * 2f) * tree.Scale + WindMargin;
+            float top = MathF.Max(model.ImpostorSizeM, model.HeightM) * tree.Scale + WindMargin;
+            low = low.Min(tree.Foot - new Vector3(side, WindMargin, side));
+            high = high.Max(tree.Foot + new Vector3(side, top, side));
+        }
+        return new Aabb(low, high - low);
     }
 
     /// <summary><paramref name="bare"/> : variante nue (<c>_bare</c>, saisons) ; absente, null sans avertissement.</summary>
@@ -444,6 +473,7 @@ internal sealed partial class VegetationField : Node3D
         MultiMesh multimesh = group.Nodes[level].Multimesh;
         multimesh.Buffer = buffer;
         multimesh.VisibleInstanceCount = n;
+        group.Nodes[level].Visible = n > 0;
         group.Dirty[level] = false;
     }
 }

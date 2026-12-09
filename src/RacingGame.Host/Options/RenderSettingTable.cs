@@ -103,6 +103,14 @@ internal static class RenderSettingTable
         (HostRenderSetting.UnrealMirrorGlobalIllumination, new(Mirrors, "Éclairage global (Lumen)", MirrorEffects)),
         (HostRenderSetting.UnrealMirrorGlow, new(Mirrors, "Halo lumineux", MirrorEffects)),
         (HostRenderSetting.UnrealMirrorVolumetricFog, new(Mirrors, "Brouillard volumétrique", MirrorEffects)),
+        (HostRenderSetting.GodotBodyReflectionRefresh, new(Light, "Reflet de la carrosserie : rafraîchissement",
+            [new("1", "À chaque image"), new("2", "Une image sur 2"), new("4", "Une image sur 4")])),
+        (HostRenderSetting.GodotBodyReflectionDistance, new(Light, "Reflet de la carrosserie : portée", Format("{0} m", 100, 150, 200, 300, 500))),
+        (HostRenderSetting.GodotBodyReflectionDetail, new(Light, "Reflet de la carrosserie : géométrie",
+            [new("1", "Fine"), new("2", "Légèrement simplifiée"), new("4", "Simplifiée"), new("8", "Très simplifiée")])),
+        (HostRenderSetting.GodotVegetationSector, new(World, "Découpage des arbres",
+            [new("0", "Aucun (circuit entier)"), .. Format("Secteurs de {0} m", 128, 256, 512)])),
+        (HostRenderSetting.GodotOcclusionCulling, new(World, "Masquage des objets cachés", Levels("Coupé", "Actif"))),
     ]);
 
     private static Dictionary<int, Row> Build(Row[] dense, (HostRenderSetting Setting, Row Row)[] sparse)
@@ -181,7 +189,7 @@ internal static class RenderSettingTable
     /// <summary>
     /// Libellé de la valeur que « Auto » applique à cette qualité ; <c>null</c> si l'hôte ne la connaît pas. Affichage seul :
     /// copie des préréglages des clients (RacingRenderQuality.cpp, RacingLookOptics.cpp, RacingPerf.cpp pour Unreal), à
-    /// reprendre quand ils changent. Les défauts des rétroviseurs viennent des réglages de leur rendu.
+    /// reprendre quand ils changent. Les défauts des rétroviseurs viennent des réglages de leur rendu. Les défauts propres à Godot copient ceux de son client (RenderQualitySettings, VehicleMirrors).
     /// </summary>
     public static string? PresetLabel(HostRenderSetting setting, HostRenderQuality quality, HostEngine engine)
     {
@@ -194,6 +202,11 @@ internal static class RenderSettingTable
         AppliedByHost(setting) ? Effective(setting, quality, HostRenderSettingValues.Auto, engine)
         : engine == HostEngine.Unreal ? UnrealPreset(setting, quality) : setting switch
         {
+            HostRenderSetting.GodotBodyReflectionRefresh => quality <= HostRenderQuality.Medium ? 4 : 2,
+            HostRenderSetting.GodotBodyReflectionDistance => quality == HostRenderQuality.Ultra ? 200 : 150,
+            HostRenderSetting.GodotBodyReflectionDetail => quality == HostRenderQuality.Ultra ? 2 : 4,
+            HostRenderSetting.GodotVegetationSector => 256,
+            HostRenderSetting.GodotOcclusionCulling => 1,
             HostRenderSetting.GodotMirrorResolution => 100,
             HostRenderSetting.GodotMirrorDistance => 4000,
             HostRenderSetting.GodotMirrorRefresh or HostRenderSetting.GodotMirrorSsao or HostRenderSetting.GodotMirrorSsil

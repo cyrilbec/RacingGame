@@ -58,6 +58,8 @@ internal static class StageVisualLoader
             WorldEnvironmentBuilder.AddUnderpasses(visual, shared ? null : GodotContentStore.ResPath(packageDirectory),
                 description?.Underpasses ?? [], look.Materials, look.Lights);
             if (!shared) StageMaterials.AttachFountain(visual, GodotContentStore.ResPath(packageDirectory), look.Emitters);
+            // En dernier : les matériaux et les surfaces masquées sont définitifs.
+            if (RenderQualitySettings.OcclusionCulling) StageOccluders.Attach(visual);
             return visual;
         }
         instance?.Free();
