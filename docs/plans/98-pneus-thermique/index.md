@@ -22,11 +22,13 @@ Objectif : modèle thermique de pneu à trois nœuds (surface, masse, air intér
 ## Acquis
 
 - Prompt 01 : types et signatures posés (TireThermalSettings, TireStartConditions, TireThermalModel.HysteresisPowerW, Step/Reset/GasTemperature, champs Bulk/Gas du snapshot) ; solveur inchangé, empreintes json véhicules regénérées (Thermal ajouté au contrat, décision utilisateur).
+- Prompt 02 : scénarios « thermique pneu » posés (hystérésis, pas à trois nœuds, couvertures, sans bloc identique, chauffe sur Imola) ; `LapRunOptions.TireStart` et `LoopCompleted`, `TireSpatialState.SetTemperatures`.
+- Prompt 02 : sur Imola, 0,92 sort de la ligne (repli à 0,85) ; boucles 1-3 = échauffement, dernière fin de boucle = tour chronométré.
 
 ## Prompts
 
 - [Prompt 01 — Données et signatures](prompt-01.md) — Fait
-- [Prompt 02 — Scénarios d'abord](prompt-02.md) — À faire — dépend de 01
+- [Prompt 02 — Scénarios d'abord](prompt-02.md) — Fait — dépend de 01
 - [Prompt 03 — Modèle à trois nœuds](prompt-03.md) — À faire — dépend de 02
 - [Prompt 04 — Calibrage des trois véhicules — essai en jeu](prompt-04.md) — À faire — dépend de 03
 - [Prompt 05 — Air et couvertures, du launcher à la physique](prompt-05.md) — À faire — dépend de 03
