@@ -18,5 +18,5 @@ Contrats : `docs/plans/97-tour-optimal/contrat-export.md` et `docs/plans/97-tour
 - `identify.py` : ajustement moindres carrés multi-départs (longitudinal : deux roues de charge égale ; latéral : roues intérieure et extérieure, part de roulis effective), charges en manœuvre (`loads`), équilibre de lacet.
 - `mltp.py` : problème de temps minimal (`Dynamics` : équations d'un point, `Problem` : collocation, départ quasi-statique, résolution), `solve(dossier)`.
 - `validate.py` : enveloppe g-g-v du modèle (états stationnaires).
-- `reduce_example.py` : réduit un export en exemple (`examples/`, ~28 Ko par voiture, essais de `test_validate.py`).
+- `reduce_example.py` : réduit un export en exemple (`examples/`, ~38 Ko par voiture, essais de `test_validate.py`).
 - `test_mltp.py` (cercle, stade contre point-masse, déterminisme, continuation), `test_validate.py`, `test_model.py` : `python -m pytest tools/ai/optimal_lap`.

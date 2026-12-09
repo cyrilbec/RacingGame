@@ -31,7 +31,7 @@ def _pick(n, count, extra=()):
     return sorted(idx)
 
 
-def reduce_ident(ident, skid=16, lon=14):
+def reduce_ident(ident, skid=10, lon=6):
     out = dict(ident)
     out["skidpad"] = []
     for run in ident["skidpad"]:

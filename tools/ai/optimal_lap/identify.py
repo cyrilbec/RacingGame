@@ -10,6 +10,7 @@ from scipy.optimize import least_squares
 import model as M
 from model import G
 
+PEAK_WEIGHT = 8.0
 PARAM_NAMES = ("mu0", "pD", "B", "C", "E")
 LOWER = np.array([0.3, -0.8, 1.0, 1.0, -3.0])
 UPPER = np.array([4.0, 0.3, 80.0, 3.0, 1.0])
@@ -228,15 +229,26 @@ def identify_loads(ident, geo, aero, tires=None, start=None):
 
         peaks = skidpad_peaks(ident, geo)
         yaw = identify_yaw_balance(ident, geo)
+        ggv = ident.get("ggvWarm", ident["ggv"])
         n = len(d)
 
-        def joint(th):
-            mdl = {"geometry": geo, "tires": tires, "aero": aero, "loads": {**dict(zip(names, th)), **yaw}}
-            env = Envelope(mdl)
-            ay = [(env.lateral(v) - a) / a for v, a in peaks.items()]
-            return np.concatenate([res(th) / np.sqrt(n), 3.0 * np.array(ay) / np.sqrt(len(ay))])
+        base_env = Envelope({"geometry": geo, "tires": tires, "aero": aero, "loads": None, "power": identify_power(ident, geo["massKg"], aero["cDrag"])})
 
-        r = least_squares(joint, [start[k] for k in names], bounds=(lo_b, hi_b), diff_step=1e-3, max_nfev=40)
+        def joint(th):
+            env = base_env.with_loads({**dict(zip(names, th)), **yaw})
+            ay = [(env.lateral(v) - a) / a for v, a in peaks.items()]
+            # freinage et traction du g-g-v : le transfert longitudinal (sigma) et la perte de charge les portent aussi
+            ax = [(env.accel(r["speedMps"]) - r["axMaxMps2"]) / r["axMaxMps2"] for r in ggv] + [(env.brake(r["speedMps"]) - r["axMinMps2"]) / r["axMinMps2"] for r in ggv]
+            return np.concatenate([res(th) / np.sqrt(n), PEAK_WEIGHT * np.array(ay) / np.sqrt(len(ay)), PEAK_WEIGHT * np.array(ax) / np.sqrt(len(ax))])
+
+        # plusieurs departs : la surface a plusieurs minima (la retention avant et arriere se compensent) et le premier ajustement,
+        # fait sur les seules charges, tombe dans un minimum local ou l'ecart du pic d'ay reste de 3 a 5 %
+        starts = [[start[k] for k in names], [1.2, 0.5, 0.1, 0.0, 0.1], [0.6, 0.3, 0.3, 0.05, 0.05], [1.0, 0.3, 0.3, 0.0, 0.0], [1.2, 0.1, 0.5, 0.0, 0.1]]
+        r = None
+        for x0 in starts:
+            c = least_squares(joint, x0, bounds=(lo_b, hi_b), diff_step=1e-3, max_nfev=40)
+            if r is None or c.cost < r.cost:
+                r = c
         r.fun = res(r.x)
     sig, sf, sr, lf, lr = r.x
     rms = float(np.sqrt(np.mean(r.fun**2)))

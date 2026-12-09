@@ -6,18 +6,18 @@ namespace RacingGame.Physics.Headless;
 /// <summary>
 /// Essais d'identification de <c>ident.json</c> (contrat-export) sur piste plane, pneus portés à leur température de
 /// fonctionnement par une montée en charge en cercle (équivalent des deux tours d'échauffement de l'ovale), puis : arrêt,
-/// accélération pleine, freinage plein, plateaux aérodynamiques, et un skidpad par vitesse (rampe de braquage de 0,5 °/s au volant).
+/// accélération pleine, freinage plein, plateaux aérodynamiques, et un skidpad par vitesse (rampe de braquage de 3 °/s au volant, pneus repartis des couvertures).
 /// </summary>
 internal static class MltpIdentificationRuns
 {
     private const int Hz = 400;
     private const float Dt = 1f / Hz;
     private const float G = 9.80665f;
-    private const float RampRadPerSecond = .5f * MathF.PI / 180f;
+    private const float RampRadPerSecond = 3f * MathF.PI / 180f;
     private const float WarmRadius = 40f, WarmSpeed = 24f, WarmMaxSeconds = 300f, WarmMinSeconds = 60f, SettledRiseC = .7f;
     private const float SampleEveryTicks = 40f, LongitudinalSampleEveryTicks = 20f;
     private static readonly float[] AeroSpeeds = [20f, 30f, 40f, 50f, 60f, 70f];
-    private static readonly float[] SkidSpeeds = [15f, 25f, 35f, 45f, 55f, 65f];
+    private static readonly float[] SkidSpeeds = [15f, 20f, 25f, 35f, 45f, 50f, 55f, 65f];
     private static readonly float[] GgvSpeeds = [20f, 35f, 50f, 65f];
 
     public readonly record struct LateralSample(float SlipAngleRad, float LateralForceN, float NormalLoadN, float TireTempC = 0f, float GripFactor = 1f);
@@ -272,12 +272,18 @@ internal static class MltpIdentificationRuns
             (s.TireTempRearLeftC + s.TireTempRearRightC) * .5f, AxleGrip(in s, in specs, 2, w.RearLeft.LongitudinalForceNewtons, w.RearRight.LongitudinalForceNewtons)));
     }
 
-    /// <summary>Un skidpad à vitesse régulée : volant tourné à 0,5 °/s depuis zéro, jusqu'à ce que l'accélération latérale lissée retombe de
-    /// 7 % sous son pic, que la dérive moyenne d'un essieu passe 14 °, que la voiture perde 30 % de sa vitesse ou après 900 s.
+    /// <summary>Un skidpad à vitesse régulée : pneus repartis des couvertures (sans échauffement en huit : la gomme chauffe vite à la limite, et au-delà
+    /// de 20 % de perte de grip le ramener à la gomme de référence n'est plus fiable, les charges restant celles de l'accélération réelle), volant tourné à
+    /// <see cref="RampRadPerSecond"/> depuis zéro (rampe assez rapide pour que la gomme reste proche de 1, assez lente pour que les efforts
+    /// des essieux restent quasi stationnaires), jusqu'à ce que l'accélération latérale ramenée à la gomme de référence, lissée, retombe de
+    /// 7 % sous son pic, que la dérive moyenne d'un essieu passe 14 °, que la voiture perde 30 % de sa vitesse ou après 900 s. Mesurer ce
+    /// pic sur la force brute arrêtait la rampe avant le pic de référence (la gomme chauffée perd du grip pendant la montée).
     /// Virage à gauche ; les grandeurs sont des valeurs absolues.</summary>
     internal static SkidpadRun Skidpad(VehicleSpecs specs, float speed)
     {
-        (VehicleSimulator sim, CalibrationScenarios.StraightDriver driver, _) = Warm(specs);
+        VehicleSimulator sim = CalibrationScenarios.Create(specs, tires: TireStartConditions.Optimal(in specs, 20f));
+        CalibrationScenarios.StraightDriver driver = new(sim, specs);
+        driver.ReachSpeed(speed);
         for (int i = 0; i < 90 * Hz; i++)
         {
             driver.Hold(speed);
@@ -285,6 +291,7 @@ internal static class MltpIdentificationRuns
         }
         AxlePair<LateralSample> axles = new([], []);
         float steer = 0, throttle = .5f, peak = 0, smooth = 0, peakTire = 0, smoothTire = 0;
+        List<float> tireTrace = [];
         int tick = 0;
         for (; tick < 900 * Hz; tick++)
         {
@@ -303,6 +310,7 @@ internal static class MltpIdentificationRuns
             float tireAy = MathF.Abs(w.FrontLeft.LateralForceNewtons / WheelGrip(in s, in specs, 0) + w.FrontRight.LateralForceNewtons / WheelGrip(in s, in specs, 1) +
                 w.RearLeft.LateralForceNewtons / WheelGrip(in s, in specs, 2) + w.RearRight.LateralForceNewtons / WheelGrip(in s, in specs, 3)) / specs.MassKg;
             smoothTire += (tireAy - smoothTire) * (Dt / .5f);
+            tireTrace.Add(tireAy);
             peakTire = MathF.Max(peakTire, smoothTire);
             float frontSlip = MathF.Abs(w.FrontLeft.SlipAngleRadians + w.FrontRight.SlipAngleRadians) * .5f;
             float rearSlip = MathF.Abs(w.RearLeft.SlipAngleRadians + w.RearRight.SlipAngleRadians) * .5f;
@@ -313,9 +321,22 @@ internal static class MltpIdentificationRuns
                 axles.Rear.Add(new(rearSlip, MathF.Abs(w.RearLeft.LateralForceNewtons + w.RearRight.LateralForceNewtons), w.RearLeft.NormalLoadNewtons + w.RearRight.NormalLoadNewtons,
                     (s.TireTempRearLeftC + s.TireTempRearRightC) * .5f, AxleGrip(in s, in specs, 2, w.RearLeft.LateralForceNewtons, w.RearRight.LateralForceNewtons)));
             }
-            bool past = tick > 10 * Hz && smooth < peak * .93f;
+            bool past = tick > 10 * Hz && smoothTire < peakTire * .93f;
             if (past || frontSlip > 14f * MathF.PI / 180f || rearSlip > 14f * MathF.PI / 180f || v < speed * .7f) break;
         }
-        return new SkidpadRun(speed, peak, tick * Dt, axles, peakTire);
+        // Pic publié : moyenne centrée sur 0,5 s (comme `skidpad_peaks` de l'outil Python) ; le filtre du critère d'arrêt retarde
+        // d'une demi-seconde et sous-estimerait le pic des rampes courtes (haute vitesse).
+        int half = Hz / 4;
+        double sum = 0;
+        for (int i = 0; i < Math.Min(tireTrace.Count, half); i++) sum += tireTrace[i];
+        float centred = 0;
+        for (int i = 0; i < tireTrace.Count; i++)
+        {
+            int lo = Math.Max(0, i - half), hi = Math.Min(tireTrace.Count - 1, i + half);
+            if (i + half < tireTrace.Count) sum += tireTrace[i + half];
+            if (i - half - 1 >= 0) sum -= tireTrace[i - half - 1];
+            centred = MathF.Max(centred, (float)(sum / (hi - lo + 1)));
+        }
+        return new SkidpadRun(speed, peak, tick * Dt, axles, centred);
     }
 }

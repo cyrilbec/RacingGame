@@ -45,6 +45,12 @@ class Envelope:
         self.fx = {k: _curve("fx" + k, lambda a, z, k=k: M.tire_fx(a, z, t[k])) for k in t}
         self.track = 0.5 * (self.geo["frontTrackMeters"] + self.geo["rearTrackMeters"])
 
+    def with_loads(self, loads):
+        """Meme enveloppe (courbes de pneus deja compilees) avec d'autres parametres `loads` : l'identification les balaie."""
+        other = object.__new__(Envelope)
+        other.__dict__.update(self.__dict__, loads=loads, m={**self.m, "loads": loads})
+        return other
+
     def _loads(self, v, ax, ay):
         g = self.geo
         gamma = 2.0 * g["massKg"] * ay * g["cogHeightMeters"] / self.track

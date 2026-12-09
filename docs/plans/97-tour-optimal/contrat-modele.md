@@ -37,3 +37,13 @@ Le modèle de départ (appui `c·v²` entier, transfert de charge des specs, fre
 - Lissage des `max/min` des charges (`model.smax`, 40 N) pour IPOPT : sans lui, IPOPT oscille (1200 itérations sans converger sur le stade). `validate` garde le calcul exact.
 - Enveloppes moteur et frein : contraintes en MX (interpolation linéaire de `model.json["power"]`).
 - Continuation si IPOPT échoue : plat sans transfert (γ = 0), puis sans 3D, puis modèle complet.
+
+## Ajouts du prompt 04 (reprise, après les plans 98 et prompt 03)
+
+Écart `validate` contre `ggvWarm` avant correction : GT3 R 6,5 %, Mercedes 10,2 % (`ayMax`, presque plat avec la vitesse, alors que `ggvWarm` croissait de 23 %). Causes, dans l'ordre de la recherche :
+
+- **Mesure** (cause principale, corrigée côté export, [contrat-export.md](contrat-export.md)) : la rampe lente et le critère d'arrêt sur la force brute produisaient un `ggvWarm` qui n'était pas une enveloppe de référence : pic coupé avant le maximum de la gomme de référence (GT3 R à 15-35 m/s), gomme à 140-160 °C et grip 0,72 selon la vitesse (le pic « ramené à 1 » valait 15,8 à 19,3 m/s² pour la Mercedes à cause de l'échauffement, non de l'appui). Mesuré à gomme proche de 1 : Mercedes plate à 16,5-17 m/s² de 15 à 65 m/s (le modèle l'était déjà), GT3 R 16,4 m/s² jusqu'à 45 m/s puis 18 à 19,3 m/s² à partir de 50 m/s (l'essieu arrière rejoint l'avant à la limite ; un modèle lisse ne suit ce coude qu'à 1-2 %).
+- **Charges** : les charges d'essieu mesurées suivent l'accélération brute (gomme chaude) et non celle de la gomme de référence ; l'ajustement des `loads` s'appuie donc sur les huit pics et sur `axMax`/`axMin` de `ggvWarm`. Le premier ajustement (charges seules) tombait dans un minimum local à 3-5 % du pic d'`ay` ; `identify` repart de cinq points et garde le meilleur (`σ`, `retentionFront/Rear`, `deficitFront/Rear` ; `PEAK_WEIGHT` = 8 dans `identify.py`). la méthode Python with_loads de Envelope évite de recompiler les courbes de pneus à chaque évaluation.
+- **Répartition de roulis** : `rollStiffnessFrontFraction` identifiée à 0,40 pour les deux voitures (spécifications 0,75 et 0,69, barres seules), balayage 0,35-0,95 ; non modifiée par ce prompt.
+- Écarts après correction (`validate`, voiture × vitesse m/s : `ayMax`, `axMax`, `axMin`) : GT3 R 20 : 1,1 / 0,0 / 0,0 % ; 35 : 1,7 / 0,1 / 0,0 % ; 50 : 0,8 / 0,1 / 0,1 % ; 65 : 0,2 / 0,3 / 0,0 %. Mercedes 20 : 0,8 / 0,0 / 0,0 % ; 35 : 1,7 / 0,1 / 0,0 % ; 50 : 0,9 / 0,1 / 0,0 % ; 65 : 1,2 / 0,2 / 0,0 %. Reste hors de ±3 % sur les huit pics d'identification : GT3 R à 45 m/s (+4,8 %, avant le coude de régime), non validé.
+
