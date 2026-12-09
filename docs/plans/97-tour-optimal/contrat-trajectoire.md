@@ -13,7 +13,7 @@ Précisions (prompt 05) : `vehicleId` = nom du dossier de travail ; `fd` et `fb`
 Écrit par `--ai-optimal-refine`, lu par `OptimalTrajectoryFile` (`src/RacingGame.AI/OptimalTrajectoryFile.cs`) :
 
 - `schemaVersion`, `stageId`, `vehicleId`, `sourceHash` (même empreinte que le plan 96 : `vehicle.json`, `stage.json`, révision d'algorithme), `solverRevision`.
-- `theoreticalLapSeconds` (MLTP), `lapSeconds` (tour roulé sur le solveur, lancé après 2 tours d'échauffement), `gapToTheoretical` (= lapSeconds / theoreticalLapSeconds − 1).
+- `theoreticalLapSeconds` (MLTP), `lapSeconds` (tour roulé sur le solveur, pneus partis des couvertures `TireStartConditions.Optimal(in specs, 20f)`, lancé après 2 tours d'échauffement), `gapToTheoretical` (= lapSeconds / theoreticalLapSeconds − 1).
 - Par nœud : `lineOffsetsMeters` (ligne suivie, relative à l'axe), `targetSpeedMps`, `steerFeedforwardRad` (au volant), `longitudinalFeedforward` (−1 frein … +1 gaz), `referenceCurvature` (1/m).
 - `capability` (comme `DriverCapability`), `pace` = 1.
 - `localOptimality` : `{ "sweeps", "segmentMeters":40, "lineStepMeters":0.25, "speedStep":0.01, "brakeStepMeters":2, "bestImprovementSeconds" }` du dernier balayage.

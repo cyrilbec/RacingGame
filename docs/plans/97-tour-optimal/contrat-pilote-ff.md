@@ -11,6 +11,8 @@ Au nœud fractionnaire `i` (lecture interpolée existante) :
 
 ## ILC (`src/RacingGame.AI/IterativeLearning.cs`)
 
+- Tours : `LapRunOptions.TireStart = TireStartConditions.Optimal(in specs, 20f)`, comme `OptimalLapSearch` (plan 98).
+
 Tour `j`, erreurs par nœud `e_j(i)` (latérale, m, + à gauche) et `ev_j(i) = (v_ref − v)/v_ref`. Avance `p = round(0,1·v_ref,i / 5 m)`.
 - `δff_{j+1}(i) = Q[ δff_j(i) + 0,01·e_j(i+p) + 0,05·(e_j(i+p+1) − e_j(i+p)) ]` (rad/m au volant ÷ `SR`).
 - `uff_{j+1}(i) = Q[ uff_j(i) + 0,5·ev_j(i) ]`, borné [−1, 1].
