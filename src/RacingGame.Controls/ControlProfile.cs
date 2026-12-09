@@ -68,6 +68,8 @@ public sealed class ControlProfile
     public bool SuspensionHubEnabled { get; set; }
     /// <summary>0 pour un profil enregistré avant que les touches de la caméra libre soient affectables : elles lui sont ajoutées au chargement.</summary>
     public int FreeCameraKeysRevision { get; set; }
+    /// <summary>0 : profil écrit avant le mode photo, ses touches par défaut sont à ajouter (<see cref="ControlDefaults.AddPhotoKeys"/>).</summary>
+    public int PhotoKeysRevision { get; set; }
     /// <summary>Total steering base rotation, lock to lock, in degrees. Configure the same value in its vendor driver.</summary>
     public float WheelRotationRangeDegrees { get; set; } = 900f;
     public ProfileFfb Ffb { get; set; } = new(FfbMode.Disabled, new(), true, 0);
@@ -95,6 +97,7 @@ public sealed class ControlProfile
         InputHudEnabled = InputHudEnabled,
         SuspensionHubEnabled = SuspensionHubEnabled,
         FreeCameraKeysRevision = FreeCameraKeysRevision,
+        PhotoKeysRevision = PhotoKeysRevision,
         WheelRotationRangeDegrees = WheelRotationRangeDegrees,
         Ffb = Ffb,
         Bindings = [.. Bindings]
@@ -166,11 +169,42 @@ public static class ControlDefaults
         (ControlActionKind.FreeCameraFovModifier, 4194326)   // Ctrl
     ];
 
+    // Mode photo : F11 entre et sort ; le reste n'est lu qu'en mode photo (1 à 6 : focale, ouverture, exposition ; Entrée : capture).
+    private static readonly (ControlActionKind Action, int Key)[] PhotoKeys =
+    [
+        (ControlActionKind.PhotoMode, 4194342),             // F11
+        (ControlActionKind.PhotoCapture, 4194309),          // Entrée
+        (ControlActionKind.PhotoFocalDecrease, '1'),
+        (ControlActionKind.PhotoFocalIncrease, '2'),
+        (ControlActionKind.PhotoApertureDecrease, '3'),
+        (ControlActionKind.PhotoApertureIncrease, '4'),
+        (ControlActionKind.PhotoExposureDecrease, '5'),
+        (ControlActionKind.PhotoExposureIncrease, '6')
+    ];
+
     public static ControlProfile Hardware(string name)
     {
         ControlProfile profile = new() { Name = name };
         AddFreeCameraKeys(profile);
+        AddPhotoKeys(profile);
         return profile;
+    }
+
+    /// <summary>Ajoute les touches par défaut du mode photo aux actions sans affectation. F11 n'est pas ajoutée si une autre
+    /// commande de conduite la porte déjà.</summary>
+    public static void AddPhotoKeys(ControlProfile profile)
+    {
+        foreach ((ControlActionKind action, int key) in PhotoKeys)
+        {
+            if (!profile.GetBindings(action).IsEmpty) continue;
+            if (!ControlCatalog.IsPhotoOnly(action) && profile.Bindings.Any(row =>
+                    !ControlCatalog.IsFreeCameraOnly(row.Action.Kind) && !ControlCatalog.IsPhotoOnly(row.Action.Kind) &&
+                    (Uses(row.Primary, key) || Uses(row.Secondary, key)))) continue;
+            profile.SetBindings(new(action, Primary: new DigitalBinding(KeyboardDevice, key)));
+        }
+        profile.PhotoKeysRevision = 1;
+
+        static bool Uses(DigitalBinding? binding, int key) => binding is { Kind: InputKind.Key } && binding.Code == key;
     }
 
     /// <summary>Ajoute les touches par défaut de la caméra libre aux actions sans affectation. Une touche déjà prise par une
@@ -212,6 +246,7 @@ public static class ControlDefaults
         if (keys.FreeCamera != 0) profile.Bindings.Add(Key(ControlActionKind.FreeCamera, keys.FreeCamera));
         if (keys.SuspensionHub != 0) profile.Bindings.Add(Key(ControlActionKind.SuspensionHub, keys.SuspensionHub));
         AddFreeCameraKeys(profile);
+        AddPhotoKeys(profile);
         return profile;
 
         static ActionBindings Key(ControlAction action, int key) =>

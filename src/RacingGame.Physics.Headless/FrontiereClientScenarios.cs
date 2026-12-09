@@ -231,6 +231,7 @@ internal static partial class FrontiereClientScenarios
         [
             "Damage.WingDetached", "Surface.DiscGlow.R", "Surface.DiscGlow.G", "Surface.DiscGlow.B", "Surface.DiscGlow.Energy", "WeatherFx.CameraSheltered01",
             "Effects.Spawns.Dust", "Effects.Spawns.Sheets", "OpponentExtras.Top", "Scatter.DebrisCount", "Season.SpringFlush",
+            "Photo.Active", "Photo.CaptureSerial", "Photo.FocalMm", "Photo.FNumber", "Photo.ExposureEv", "Photo.FocusMeters", "Photo.NearSharpMeters", "Photo.FarSharpMeters",
         ];
         List<string> pending = [.. neverWritten.Where(toRecalibrate.Contains)];
         neverWritten.RemoveAll(toRecalibrate.Contains);

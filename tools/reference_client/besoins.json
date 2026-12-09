@@ -753,6 +753,19 @@
    "manque": null
   },
   {
+   "id": "photo.mode",
+   "famille": "camera",
+   "fonction": "mode photo : focale, ouverture, exposition, mise au point, netteté et demande de capture",
+   "source": "frame",
+   "lectures": [
+    "photo"
+   ],
+   "controle": "fini",
+   "partie": "sec",
+   "plan": "102",
+   "manque": null
+  },
+  {
    "id": "meteo.pluie",
    "famille": "meteo",
    "fonction": "régler pluie, intensité, tendance, niveau d'eau, compound, nuages, température, vent",

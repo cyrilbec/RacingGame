@@ -26,7 +26,7 @@ internal static class PauseScenarios
         public HashSet<int> Held { get; } = [];
         public GameHost Host { get; }
 
-        public Rig(bool replay, string? linkName = null)
+        public Rig(bool replay, string? linkName = null, bool replayCameras = false)
         {
             _root = Path.Combine(Path.GetTempPath(), HeadlessEnvironment.UniqueName("rg-pause-"));
             Directory.CreateDirectory(_root);
@@ -39,6 +39,7 @@ internal static class PauseScenarios
                 VehicleId = VehicleId,
                 StageId = StageId,
                 ReplayPath = path,
+                ReplayCameras = replayCameras,
                 LinkName = linkName,
                 IsKeyDown = code => (code == HostKeys.Shift && ShiftDown) || Held.Contains(code),
             });
@@ -46,6 +47,9 @@ internal static class PauseScenarios
         }
 
         public void Press(int code) => Host.NotifyKeyPress(code, ++_stamp);
+
+        /// <summary>Appui horodaté à l'horloge de la boucle : l'hôte écarte les appuis antérieurs au profil.</summary>
+        public void PressNow(int code) => Host.NotifyKeyPress(code, Host.Loop!.Clock.GetTimestamp());
 
         public void Frames(int count, double dt = Dt)
         {

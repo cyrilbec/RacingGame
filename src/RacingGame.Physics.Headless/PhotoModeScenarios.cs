@@ -1,4 +1,5 @@
 using RacingGame.Frontend;
+using RacingGame.Host;
 
 namespace RacingGame.Physics.Headless;
 
@@ -10,6 +11,8 @@ internal static class PhotoModeScenarios
         VerifyFov();
         VerifySharpness();
         VerifyState();
+        VerifyHost(replay: false);
+        VerifyHost(replay: true);
     }
 
     private static bool Near(float actual, float expected, float rel = 0.005f) => MathF.Abs(actual - expected) <= rel * MathF.Abs(expected);
@@ -53,6 +56,42 @@ internal static class PhotoModeScenarios
         m.Exit();
         m.Enter();
         Require(m.FocalMm == 14f, "photo : Enter garde les réglages précédents");
+    }
+
+    // Hôte : F11 entre (pause levée, FOV de 35 mm), touche 2 = 50 mm, Entrée = capture 1, Échap rétablit l'état d'avant ; en rejeu, plan de rejeu 0 pendant le mode.
+    private static void VerifyHost(bool replay)
+    {
+        string where = replay ? "rejeu" : "conduite";
+        using PauseScenarios.Rig rig = new(replay, replayCameras: replay);
+        GameHost host = rig.Host;
+        FrameView view = default;
+        void Frames(int count) { for (int i = 0; i < count; i++) rig.Frame(ref view); }
+        Frames(30);
+        Require(!host.Loop!.IsPaused && view.Photo.Active == 0, $"photo hôte ({where}) : départ en marche, mode photo inactif");
+
+        rig.PressNow(HostKeys.F11);
+        Frames(10);
+        Require(host.Loop.IsPaused, $"photo hôte ({where}) : F11, pause levée");
+        Require(view.Photo.Active == 1, $"photo hôte ({where}) : F11, Photo.Active");
+        Require(Near(view.Camera.FovDegrees, 37.85f), $"photo hôte ({where}) : FOV {view.Camera.FovDegrees:F2}, attendu 37,85 (35 mm)");
+        Require(view.Camera.FreeActive != 0 && view.Camera.FreeFlying == 0, $"photo hôte ({where}) : caméra libre en orbite");
+        Require(view.Camera.ReplayShot == 0, $"photo hôte ({where}) : ReplayShot {view.Camera.ReplayShot}, attendu 0 pendant le mode");
+        if (replay) Require(view.Replay.UserPaused != 0, $"photo hôte ({where}) : replay en pause pendant le mode");
+
+        rig.PressNow('2');
+        Frames(5);
+        Require(view.Photo.FocalMm == 50f && Near(view.Camera.FovDegrees, 26.99f), $"photo hôte ({where}) : touche 2, focale {view.Photo.FocalMm}, FOV {view.Camera.FovDegrees:F2}, attendu 50 mm / 26,99");
+        Require(view.Photo.FocusMeters > 0f && view.Photo.NearSharpMeters > 0f, $"photo hôte ({where}) : mise au point {view.Photo.FocusMeters}, netteté {view.Photo.NearSharpMeters}");
+
+        rig.PressNow(HostKeys.Enter);
+        Frames(5);
+        Require(view.Photo.CaptureSerial == 1, $"photo hôte ({where}) : Entrée, CaptureSerial {view.Photo.CaptureSerial}, attendu 1");
+
+        rig.Press(HostKeys.Escape);
+        Frames(10);
+        Require(!host.Loop.IsPaused, $"photo hôte ({where}) : Échap, pause baissée");
+        Require(view.Photo.Active == 0 && view.Camera.FreeActive == 0, $"photo hôte ({where}) : Échap, mode photo et caméra libre rétablis");
+        if (replay) Require(view.Replay.UserPaused == 0, $"photo hôte ({where}) : Échap, replay relancé");
     }
 
     private static void Require(bool condition, string message)
