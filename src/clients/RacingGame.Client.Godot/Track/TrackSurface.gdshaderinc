@@ -1,4 +1,4 @@
-// Corps commun de TrackSurface.gdshader (une face) et TrackSurfaceTwoSided.gdshader (double face, comme le GLB d'Imola).
+// Corps commun de TrackSurface.gdshader (une face) et TrackSurfaceTwoSided.gdshader (double face, comme certains GLB).
 // Matériau opaque hors route (béton, métal, pneus) : reprend le StandardMaterial3D du GLB, puis ajoute le détail biplanaire
 // de la famille et la réaction à la pluie.
 

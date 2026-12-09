@@ -49,7 +49,7 @@ public sealed class StageSceneDescription
     /// <summary>Éclairage de nuit (<c>night_lights.json</c>, plan 89) ; vide sans fichier.</summary>
     public NightLights NightLights { get; init; } = NightLights.Empty;
 
-    /// <summary>Scène visuelle déclarée par <c>stage.json</c> (<c>visual</c>, p. ex. <c>imola_circuit_2024_layout.glb</c>) ; à défaut <c>&lt;id&gt;.glb</c>.</summary>
+    /// <summary>Scène visuelle déclarée par <c>stage.json</c> (<c>visual</c>, p. ex. <c>sebring.glb</c>) ; à défaut <c>&lt;id&gt;.glb</c>.</summary>
     private static string VisualGlb(IContentStore store, string stageId, string dir)
     {
         try

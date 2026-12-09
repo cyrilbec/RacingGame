@@ -12,7 +12,7 @@ public partial class SkidMarkVerifier : Node3D
 
     public override void _Ready()
     {
-        _host = WetTrackVerifier.OpenHost("imola_2024");
+        _host = WetTrackVerifier.OpenHost("sebring");
         StageInfo stage = _host.Info.Stage;
         AddChild(StageVisualLoader.Load(stage.Id, _host.Info.StageScene!.VisualModel));
         AddChild(new DirectionalLight3D { RotationDegrees = new(-50, 30, 0) });

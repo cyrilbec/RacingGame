@@ -15,7 +15,7 @@ public partial class RubberOverlayVerifier : Node3D
 
     public override void _Ready()
     {
-        _host = WetTrackVerifier.OpenHost("imola_2024", rubberLevel: 1f);
+        _host = WetTrackVerifier.OpenHost("sebring", rubberLevel: 1f);
         StageInfo stage = _stage = _host.Info.Stage;
         AddChild(StageVisualLoader.Load(stage.Id, _host.Info.StageScene!.VisualModel));
         RubberFixture fixture = _host.PaintRubberFixture(offset => new RubberSample(

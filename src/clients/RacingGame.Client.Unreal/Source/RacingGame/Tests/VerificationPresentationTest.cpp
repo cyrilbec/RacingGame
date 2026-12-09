@@ -13,7 +13,7 @@ namespace
 	/** Hote de vérification : démarré, détruit à la sortie. */
 	struct FVerificationHost
 	{
-		FScopedHostSettings Scoped{TEXT("porsche_992_gt3_cup"), TEXT("imola_2024")};
+		FScopedHostSettings Scoped{TEXT("porsche_992_gt3_cup"), TEXT("sebring")};
 		TStrongObjectPtr<UGameInstance> Instance{NewObject<UGameInstance>(GEngine)};
 		TStrongObjectPtr<URacingHostSubsystem> Host{NewObject<URacingHostSubsystem>(Instance.Get())};
 		bool bStarted = false;

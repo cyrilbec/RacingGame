@@ -347,7 +347,7 @@ public partial class RacingGameRoot : Node3D
         host.Dispose();
     }
 
-    /// <summary>Verification API (tools/godot/verify_imola_stage.gd): asks for a new attempt, as the reset command does.</summary>
+    /// <summary>Verification API (tools/godot/verify_sebring_stage.gd): asks for a new attempt, as the reset command does.</summary>
     public void QueueReset() => _host?.Commands.Send(HostAction.ResetAttempt);
 
     public override void _Process(double delta)

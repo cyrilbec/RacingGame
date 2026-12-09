@@ -19,11 +19,11 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FRacingHostAlignmentTest, "RacingGame.Host.Alig
 
 bool FRacingHostAlignmentTest::RunTest(const FString& Parameters)
 {
-	if (!TestTrue(TEXT("carte Imola chargee"), FEditorFileUtils::LoadMap(TEXT("/Game/Maps/Imola"), false, false))) return false;
+	if (!TestTrue(TEXT("carte Sebring chargee"), FEditorFileUtils::LoadMap(TEXT("/Game/Maps/Sebring"), false, false))) return false;
 	UWorld* World = GEditor ? GEditor->GetEditorWorldContext().World() : nullptr;
 	if (!TestNotNull(TEXT("monde de l'editeur"), World)) return false;
 
-	const FScopedHostSettings Scoped(TEXT("porsche_992_gt3_cup"), TEXT("imola_2024"));
+	const FScopedHostSettings Scoped(TEXT("porsche_992_gt3_cup"), TEXT("sebring"));
 	TStrongObjectPtr<UGameInstance> Instance(NewObject<UGameInstance>(GEngine));
 	TStrongObjectPtr<URacingHostSubsystem> Host(NewObject<URacingHostSubsystem>(Instance.Get()));
 	if (!TestTrue(TEXT("hote cree sans HWND, audio 0"), Host->CreateHost(nullptr, false))) return false;

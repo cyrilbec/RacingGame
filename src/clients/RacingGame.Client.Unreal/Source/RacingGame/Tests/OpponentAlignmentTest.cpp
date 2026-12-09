@@ -20,11 +20,11 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FRacingOpponentAlignmentTest, "RacingGame.Host.
 
 bool FRacingOpponentAlignmentTest::RunTest(const FString& Parameters)
 {
-	if (!TestTrue(TEXT("carte Imola chargee"), FEditorFileUtils::LoadMap(TEXT("/Game/Maps/Imola"), false, false))) return false;
+	if (!TestTrue(TEXT("carte Sebring chargee"), FEditorFileUtils::LoadMap(TEXT("/Game/Maps/Sebring"), false, false))) return false;
 	UWorld* World = GEditor ? GEditor->GetEditorWorldContext().World() : nullptr;
 	if (!TestNotNull(TEXT("monde de l'editeur"), World)) return false;
 
-	const FString Json = TEXT("{\"version\":1,\"vehicleId\":\"porsche_992_gt3_cup\",\"stageId\":\"imola_2024\",\"rubberLevel\":0,")
+	const FString Json = TEXT("{\"version\":1,\"vehicleId\":\"porsche_992_gt3_cup\",\"stageId\":\"sebring\",\"rubberLevel\":0,")
 		TEXT("\"opponents\":[\"mercedes_amg_gt3\",\"2024_porsche_992_gt3_r\",\"porsche_992_gt3_cup\"],")
 		TEXT("\"conditions\":{\"preset\":0,\"intensity\":0,\"seed\":0,\"timeScale\":1,\"initialWater\":4,\"tireCompound\":null}}");
 	const FString Dir = FPaths::Combine(FPaths::ProjectIntermediateDir(), TEXT("RacingHostTest"), TEXT("opponents"));

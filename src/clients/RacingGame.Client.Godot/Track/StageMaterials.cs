@@ -13,13 +13,13 @@ internal static partial class StageMaterials
 {
     private const string MultilayerShaderPath = "res://Track/AcMultilayer.gdshader";
 
-    /// <summary>Hauteur (m) dont la couche de traces de pneus d'Imola flotte au-dessus de l'asphalte (mesurée : 0,40 à 0,51 m, médiane 0,45).</summary>
+    /// <summary>Hauteur (m) dont la couche de traces de pneus d'un GLB flotte au-dessus de l'asphalte (mesurée : 0,40 à 0,51 m, médiane 0,45).</summary>
     internal const float TyreMarkLayerLowerMeters = 0.43f;
 
     private const string TyreMarkMaterialPrefix = "tyres_add2";
 
     /// <summary>
-    /// Le GLB d'Imola contient une couche transparente de traces de pneus (matériau <c>tyres_add2</c>) posée environ 45 cm
+    /// Un GLB peut contenir une couche transparente de traces de pneus (matériau <c>tyres_add2</c>) posée environ 45 cm
     /// au-dessus de la route : les traces flottent, et projettent leurs ombres sur la voiture. On abaisse cette couche
     /// de <see cref="TyreMarkLayerLowerMeters"/> (verticale du circuit) et on l'exclut des ombres. Sans effet sur un
     /// circuit sans ce matériau.

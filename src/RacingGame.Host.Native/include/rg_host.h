@@ -69,7 +69,7 @@ typedef struct rg_host_options {
     const char* content_root;        /* requis */
     const char* user_data_dir;       /* NULL -> dossier du moteur (HostPaths.UserDataDirectory(engine)) */
     const char* vehicle_id;          /* NULL avec stage_id NULL -> requete de session ; ex. "porsche_992_gt3_cup" */
-    const char* stage_id;            /* ex. "imola_2024" */
+    const char* stage_id;            /* ex. "sebring" */
     const char* replay_path;         /* NULL = celui de la requete, sinon conduite ; non NULL : prioritaire */
     void* window_handle;             /* HWND ; NULL = sans peripherique exclusif */
     uint8_t engine;                  /* HostEngine : 0 Godot, 1 Unreal, 2 Unity */

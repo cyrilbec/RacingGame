@@ -13,7 +13,7 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FRacingHostLifecycleTest, "RacingGame.Host.Life
 
 bool FRacingHostLifecycleTest::RunTest(const FString& Parameters)
 {
-	const FScopedHostSettings Scoped(TEXT("porsche_992_gt3_cup"), TEXT("imola_2024"));
+	const FScopedHostSettings Scoped(TEXT("porsche_992_gt3_cup"), TEXT("sebring"));
 	// Un sous-système exige une GameInstance comme Outer.
 	TStrongObjectPtr<UGameInstance> Instance(NewObject<UGameInstance>(GEngine));
 	TStrongObjectPtr<URacingHostSubsystem> Host(NewObject<URacingHostSubsystem>(Instance.Get()));
