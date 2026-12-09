@@ -359,6 +359,7 @@ public partial class VehicleView : Node3D
         NQuaternion rotation = view.Body.Rotation;
         GlobalTransform = new Transform3D(new Basis(new Quaternion(rotation.X, rotation.Y, rotation.Z, rotation.W)),
             new Vector3(position.X, position.Y, position.Z));
+        UpdateBodyProbe();
         // The pivot's +Z points from the hub toward the driver, so a positive angle turns the rim to the left.
         if (_steeringWheel is not null)
             _steeringWheel.Basis = _steeringWheelRest * new Basis(Vector3.Back,

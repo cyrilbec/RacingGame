@@ -133,7 +133,7 @@ Les noms de clés de cette page sont ceux de la version 1 ; leur forme actuelle 
 
 - Le niveau est choisi par le CPU à 10 Hz, ou dès que la caméra s'est déplacée de plus de 4 m, avec 5 % d'hystérésis. Fondu tramé de 0,3 s entre deux niveaux, dont le niveau 3D et l'imposteur.
 - Seuils par réglage graphique (`RenderQualitySettings.VegetationLodDistances`), en mètres, LOD0 / LOD1 / LOD2 : Bas 0 / 60 / 150, Moyen 25 / 90 / 200, Haut 40 / 110 / 250, Ultra 60 / 160 / 350. L'imposteur sert au-delà, sans limite de distance (un arbre qui apparaît à l'horizon scintille).
-- Ombres jusqu'à LOD2 (LOD1 en Bas) ; imposteurs sans ombre.
+- Ombres jusqu'à LOD2 (LOD1 en Bas et Moyen) ; imposteurs sans ombre.
 
 ### Stabilité au loin
 
@@ -148,7 +148,7 @@ Génération : [tools/content/blender/vegetation](../../../../tools/content/blen
 - `Track/FarHeightField.cs` lit `stages/<id>/far_height.bin` (cuit par `tools/godot/bake-far-height.ps1 -Stage <id>`, voir [Importer un circuit Assetto Corsa](../../../../docs/import-circuit-assetto-corsa.md#2-commande-unique)) ; sans fichier, aucun effet.
 - Le terme est ajouté dans `CloudShadowEffect` par une marche de `RenderQualitySettings.FarShadowSteps` pas (24 en Haut, 48 en Ultra) vers le soleil, fondue entre 0,8 et 1 fois `DirectionalShadowMaxDistance`.
 - `tools/godot/capture-track-render.ps1 -Debug lointain` affiche l'occlusion seule (gris, ciel noir) ; le raccord se règle sur la vue `ligne`.
-- Essai en jeu restant : raccord des ombres vers 325 m (500 m en Ultra).
+- Essai en jeu restant : raccord des ombres vers 325 m (150 m en Bas, 200 m en Moyen, 500 m en Ultra).
 
 ## Oiseaux
 

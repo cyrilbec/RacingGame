@@ -183,13 +183,32 @@ internal sealed partial class VehicleMirrors : Node3D
     public void Present(Vector3 eye, bool active, Transform3D screenCamera, Vector3? aimEye = null)
     {
         IsActive = active;
+        bool rotate = RenderQualitySettings.MirrorsInTurn;
         foreach (Mirror mirror in _mirrors)
         {
             bool render = active && (mirror.IsScreen ? UpdateScreen(mirror, eye, screenCamera) : Update(mirror, eye, aimEye ?? eye));
             if (render == mirror.Active) continue;
             mirror.Active = render;
-            mirror.Viewport.RenderTargetUpdateMode = render ? SubViewport.UpdateMode.Always : SubViewport.UpdateMode.Disabled;
+            // À tour de rôle : une première image à l'activation, puis RotateMirrors.
+            mirror.Viewport.RenderTargetUpdateMode = !render ? SubViewport.UpdateMode.Disabled
+                : rotate ? SubViewport.UpdateMode.Once : SubViewport.UpdateMode.Always;
             mirror.Mesh.MaterialOverride = render ? mirror.Material : mirror.OriginalOverride;
+        }
+        if (rotate) RotateMirrors();
+    }
+
+    private int _turn;
+
+    /// <summary>Bas et Moyen : un seul miroir actif redessiné par image (chaque rendu de miroir refait les cascades d'ombre du soleil).</summary>
+    private void RotateMirrors()
+    {
+        for (int i = 0; i < _mirrors.Count; i++)
+        {
+            Mirror mirror = _mirrors[(_turn + i) % _mirrors.Count];
+            if (!mirror.Active) continue;
+            mirror.Viewport.RenderTargetUpdateMode = SubViewport.UpdateMode.Once;
+            _turn = (_turn + i + 1) % _mirrors.Count;
+            return;
         }
     }
 

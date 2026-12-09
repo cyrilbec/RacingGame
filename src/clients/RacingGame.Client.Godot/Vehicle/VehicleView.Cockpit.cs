@@ -324,19 +324,45 @@ public partial class VehicleView
         _bodyProbe = new ReflectionProbe
         {
             Name = "BodyProbe",
+            // Rendu du cube à cadence réduite (UpdateBodyProbe) : l'image 6 faces coûtait ~10 ms de GPU par image.
             UpdateMode = ReflectionProbe.UpdateModeEnum.Always,
+            TopLevel = true,
             BoxProjection = false,
             Interior = false,
             AmbientMode = ReflectionProbe.AmbientModeEnum.Disabled,
-            Size = bounds.Size + new Vector3(4f, 3f, 4f),
+            Size = bounds.Size + new Vector3(4f + BodyProbeLagMargin, 3f, 4f + BodyProbeLagMargin),
             OriginOffset = Vector3.Zero,
-            Position = bounds.GetCenter(),
             MaxDistance = 300f,
             CullMask = 0xFFFFFu & ~PlayerRenderLayer,
             // Only the car receives this probe: without the mask, the road inside the box (2 m around the car) reflected it
             // instead of the road probes and the sky, a visible rectangle on a wet track.
             ReflectionMask = PlayerRenderLayer
         };
+        _bodyProbeCenter = bounds.GetCenter();
         AddChild(_bodyProbe);
+        _bodyProbe.GlobalPosition = GlobalTransform * _bodyProbeCenter;
+        _bodyProbeFrame = 0;
+    }
+
+    /// <summary>Images entre deux rendus du cube de reflet de la carrosserie.</summary>
+    private static int BodyProbeInterval => RenderQualitySettings.BodyProbeInterval;
+    /// <summary>Marge (m) ajoutée au cube pour que la voiture y reste entre deux rendus (80 m/s sur quatre images à 60 i/s : 5 m).</summary>
+    private const float BodyProbeLagMargin = 12f;
+    private Vector3 _bodyProbeCenter;
+    private int _bodyProbeFrame;
+
+    /// <summary>
+    /// Une image sur <see cref="BodyProbeInterval"/> : la sonde (hors de la voiture) suit la voiture et redessine son cube ; les autres, elle garde le dernier
+    /// (mode Once, la position ne change pas). Le reflet est sans projection de boîte : le décalage de quelques mètres ne se voit pas.
+    /// </summary>
+    private void UpdateBodyProbe()
+    {
+        if (_bodyProbe is not { } probe) return;
+        if (_bodyProbeFrame++ % BodyProbeInterval == 0) // Haut et Ultra : chaque image
+        {
+            probe.GlobalPosition = GlobalTransform * _bodyProbeCenter;
+            probe.UpdateMode = ReflectionProbe.UpdateModeEnum.Always;
+        }
+        else if (probe.UpdateMode != ReflectionProbe.UpdateModeEnum.Once) probe.UpdateMode = ReflectionProbe.UpdateModeEnum.Once;
     }
 }

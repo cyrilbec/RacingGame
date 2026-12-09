@@ -117,7 +117,8 @@ public sealed partial class HostSettings : IHostSettings
 
     // Rendu (render-settings.json).
 
-    public static HostRenderQuality DefaultRenderQuality => HostRenderQuality.High;
+    /// <summary>Moyen : Haut ne tient pas 60 i/s en 3440×1440 sur une RTX 5060 Ti (mesure perf-ablation, Godot ~12 i/s en cockpit).</summary>
+    public static HostRenderQuality DefaultRenderQuality => HostRenderQuality.Medium;
 
     public static HostDisplayMode DefaultDisplayMode => HostDisplayMode.Fullscreen;
 

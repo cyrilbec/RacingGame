@@ -124,7 +124,13 @@ internal static class RenderQualitySettings
     }
 
     /// <summary>Dernier niveau (0 à 2) des arbres 3D qui projette une ombre.</summary>
-    internal static int VegetationShadowLod => Current == RenderQuality.Bas ? 1 : 2;
+    internal static int VegetationShadowLod => Current <= RenderQuality.Moyen ? 1 : 2;
+
+    /// <summary>Bas et Moyen : les rétroviseurs sont redessinés à tour de rôle, un par image (mesure : ~10 ms de GPU par miroir en 3440×1440).</summary>
+    internal static bool MirrorsInTurn => Current <= RenderQuality.Moyen;
+
+    /// <summary>Images entre deux rendus du cube de reflet de la carrosserie : 4 en Bas et Moyen (~10 ms de GPU par rendu en 3440×1440), 1 au-delà.</summary>
+    internal static int BodyProbeInterval => Current <= RenderQuality.Moyen ? 4 : 1;
 
     /// <summary>Règle le viewport, l'environnement et le soleil. Haut = valeurs de project.godot et de WorldEnvironmentBuilder.</summary>
     internal static void Apply(Viewport viewport, WeatherLook look)
@@ -133,10 +139,12 @@ internal static class RenderQualitySettings
         bool bas = q == RenderQuality.Bas;
         viewport.Scaling3DMode = bas ? Viewport.Scaling3DModeEnum.Bilinear : Viewport.Scaling3DModeEnum.Fsr2;
         viewport.Scaling3DScale = 1f;
-        viewport.Msaa3D = bas ? Viewport.Msaa.Msaa2X : Viewport.Msaa.Disabled;
+        // Bas : FXAA, pas de MSAA (la cible MSAA refuse les images de stockage des effets du compositeur, PostChain).
+        viewport.Msaa3D = Viewport.Msaa.Disabled;
+        viewport.ScreenSpaceAA = bas ? Viewport.ScreenSpaceAAEnum.Fxaa : Viewport.ScreenSpaceAAEnum.Disabled;
 
-        RenderingServer.DirectionalShadowAtlasSetSize(bas ? 4096 : 8192, false);
-        look.Sun.DirectionalShadowMaxDistance = q switch { RenderQuality.Bas => 200f, RenderQuality.Ultra => 500f, _ => 325f };
+        RenderingServer.DirectionalShadowAtlasSetSize(q <= RenderQuality.Moyen ? 4096 : 8192, false);
+        look.Sun.DirectionalShadowMaxDistance = q switch { RenderQuality.Bas => 150f, RenderQuality.Moyen => 200f, RenderQuality.Ultra => 500f, _ => 325f };
 
         global::Godot.Environment env = look.Environment;
         env.SsaoEnabled = Has(RenderFeature.Ssao);

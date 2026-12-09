@@ -234,6 +234,9 @@ if ($runGodot) {
         if (-not $console) { throw "Aucune console Godot .NET dans $godot." }
         $godot = $console.FullName
     }
+    # L'executable graphique (sans _console) rend la main aussitot sous PowerShell : les tests semblent finis (journal PASS) alors que Godot reste ouvert.
+    $consoleSibling = [IO.Path]::ChangeExtension($godot, $null).TrimEnd('.') + '_console.exe'
+    if ($godot -notlike '*_console.exe' -and (Test-Path -LiteralPath $consoleSibling -PathType Leaf)) { $godot = $consoleSibling }
 }
 
 $clientProject = Join-Path $repository 'src/clients/RacingGame.Client.Godot'

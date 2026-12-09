@@ -32,6 +32,12 @@ internal sealed class PostChain
         global::Godot.Collections.Array<CompositorEffect> effects = [];
         _cloudShadows = null;
         _heatHaze = null;
+        // Les effets de calcul écrivent la couleur en image de stockage (TEXTURE_USAGE_STORAGE_BIT), absent de la cible MSAA (Bas) : pas d'effet.
+        if (_camera.GetViewport() is { Msaa3D: not Viewport.Msaa.Disabled })
+        {
+            _camera.Compositor = null;
+            return;
+        }
         // Ombres de nuages et ombres lointaines partagent un seul effet (une reconstruction de position, pas de double assombrissement).
         bool far = RenderQualitySettings.Has(RenderFeature.FarShadows) && Track.FarHeightField.Current is not null;
         if (RenderQualitySettings.Has(RenderFeature.CloudShadows) || far)
