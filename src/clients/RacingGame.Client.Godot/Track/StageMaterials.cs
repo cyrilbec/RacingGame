@@ -65,7 +65,7 @@ internal static partial class StageMaterials
     }
 
     /// <summary>Calque de rendu de la piste : seul calque lu par le champ de hauteur où retombent les projections (pas la voiture).</summary>
-    internal const uint GroundLayer = 1u << 10;
+    internal const uint GroundLayer = 1u << 12;
 
     private const string SoilShaderPath = "res://Track/SoilGround.gdshader";
 
