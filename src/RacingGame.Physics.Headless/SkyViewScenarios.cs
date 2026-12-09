@@ -120,13 +120,13 @@ internal static class SkyViewScenarios
         SeasonView winter = PublishSeason(site, season, ids, phenology, new TimeSettings(HostTimeMode.Date, DayNumber(2026, 1, 15), 13 * 60 + 30), true);
         Require(winter.Mode == 1 && winter.Leaf[tulip] == 0 && winter.GrassGreen01 < 0.3f,
             $"vue des saisons : 15 janvier, tulipier sans feuille ({winter.Leaf[tulip]}), herbe < 0,3 ({winter.GrassGreen01:F2})");
-        SeasonView autumn = PublishSeason(site, season, ids, phenology, new TimeSettings(HostTimeMode.Date, DayNumber(2026, 10, 15), 13 * 60 + 30), true);
-        Require(autumn.Mode == 1 && autumn.Autumn[sweetgum] > 0, $"vue des saisons : 15 octobre, liquidambar en couleurs d'automne ({autumn.Autumn[sweetgum]})");
+        SeasonView autumn = PublishSeason(site, season, ids, phenology, new TimeSettings(HostTimeMode.Date, DayNumber(2026, 10, 25), 13 * 60 + 30), true);
+        Require(autumn.Mode == 1 && autumn.Autumn[sweetgum] > 0, $"vue des saisons : 25 octobre, liquidambar (début des couleurs au jour 290) en couleurs d'automne ({autumn.Autumn[sweetgum]})");
 
         // Une fois par jour local : même jour, même bloc ; zéro allocation.
         SkyPublisher sky = new();
         SeasonPublisher publisher = new();
-        TimeSettings date = new(HostTimeMode.Date, DayNumber(2026, 10, 15), 13 * 60 + 30);
+        TimeSettings date = new(HostTimeMode.Date, DayNumber(2026, 10, 25), 13 * 60 + 30);
         sky.Configure(site, date);
         publisher.Configure(site, season, ids, phenology, true);
         FrameView view = new();

@@ -17,6 +17,8 @@ func verify() -> void:
 	var options := {"session.stage": "imola_2024"}
 	if porsche:
 		options["session.vehicle"] = Verify.REFERENCE
+		# Le mouvement de tete est calcule par l'hote (FrameView.Driver) : SetViewMotionScale est ecrase a chaque image, on le coupe par l'option.
+		options["view.motion"] = 0
 	var error := Verify.start(root, options)
 	if error != "":
 		fail(error)
@@ -155,9 +157,19 @@ func verify_porsche(spins: Array[Node3D], brake_lamp: StandardMaterial3D) -> voi
 	print("PASS  Porsche 911 GT3 R : sélection, roulage à Imola, roues, volant, vue intérieure, siège, FOV et feu stop")
 	quit()
 
+# Decalage camera - oeil dans le repere de la voiture a cet instant (le repere change a chaque image pendant que la voiture roule).
+func eye_offset(car: Node3D, camera: Node3D, eye: Node3D) -> Vector3:
+	var inverse := car.global_transform.affine_inverse()
+	return inverse * camera.global_position - inverse * eye.global_position
+
 func adjust_seat(controls: Node, car: Node, action: String) -> void:
 	controls.call("AdjustSeatNamed", action)
 	car.call("SetViewMotionScale", 0.0)
+
+# La camera interieure rejoint sa position par un amortissement apres un changement de vue ou de siege : on attend qu'elle se stabilise.
+func settle() -> void:
+	for i in 45:
+		await process_frame
 
 func verify_interior() -> bool:
 	var game := current_scene
@@ -176,15 +188,13 @@ func verify_interior() -> bool:
 		fail("La vue initiale doit être la poursuite.")
 		return false
 	camera.call("ToggleView")
-	await process_frame
-	await process_frame
+	await settle()
 	if camera.get("ViewIndex") != 1 or not is_equal_approx(camera.fov, 72.0):
 		fail("La deuxième vue doit être le capot à 72°.")
 		return false
 	var hood_local := car.global_transform.affine_inverse() * camera.global_position
 	camera.call("ToggleView")
-	await process_frame
-	await process_frame
+	await settle()
 	var fov_before := camera.fov
 	if camera.get("ViewIndex") != 2 or not is_equal_approx(camera.fov, 49.0):
 		fail("La troisième vue doit être intérieure à 49° (%s)." % camera.fov)
@@ -195,30 +205,26 @@ func verify_interior() -> bool:
 	# Seat adjustments move the interior camera along the car axes.
 	var inverse := car.global_transform.affine_inverse()
 	adjust_seat(controls, car, "SeatForward")
-	await process_frame
-	await process_frame
-	var offset := inverse * camera.global_position - inverse * eye.global_position
+	await settle()
+	var offset := eye_offset(car, camera, eye)
 	if absf(offset.z + 0.01) > 0.003:
 		fail("SeatForward doit avancer la caméra de 1 cm (%s)." % offset)
 		return false
 	adjust_seat(controls, car, "SeatUp")
-	await process_frame
-	await process_frame
-	offset = inverse * camera.global_position - inverse * eye.global_position
+	await settle()
+	offset = eye_offset(car, camera, eye)
 	if absf(offset.y - 0.005) > 0.003:
 		fail("SeatUp doit monter la caméra de 0,5 cm (%s)." % offset)
 		return false
 	adjust_seat(controls, car, "SeatReset")
-	await process_frame
-	await process_frame
+	await settle()
 	if camera.global_position.distance_to(eye.global_position) > 0.005:
-		fail("SeatReset doit ramener la caméra sur DriverEye.")
+		fail("SeatReset doit ramener la caméra sur DriverEye (%s)." % (eye_offset(car, camera, eye)))
 		return false
 	# FOV keys default to the numeric keypad and apply to the interior view only.
 	key(KEY_KP_ADD, true)
 	key(KEY_KP_ADD, false)
-	await process_frame
-	await process_frame
+	await settle()
 	if not is_equal_approx(camera.fov, fov_before + 1.0):
 		fail("FovIncrease doit ajouter 1° (%s)." % camera.fov)
 		return false
@@ -227,33 +233,28 @@ func verify_interior() -> bool:
 	var saved_fov: float = camera.fov
 	var stored := Verify.saved_settings(controls, Verify.REFERENCE)
 	car.call("SetViewMotionScale", 0.0)
-	await process_frame
-	await process_frame
-	offset = inverse * camera.global_position - inverse * eye.global_position
+	await settle()
+	offset = eye_offset(car, camera, eye)
 	if absf(float(stored.get("interiorFovDegrees", 0.0)) - saved_fov) > 0.001 			or absf(absf(float(stored.get("seat", {}).get("forwardMeters", 0.0))) - 0.01) > 0.001:
 		fail("FOV et siège doivent être enregistrés pour le véhicule (%s)." % [stored])
 		return false
 	var apply_error = controls.call("DuplicateActiveProfileNamed", "Autre profil")
 	car.call("SetViewMotionScale", 0.0)
-	await process_frame
-	await process_frame
-	offset = inverse * camera.global_position - inverse * eye.global_position
+	await settle()
+	offset = eye_offset(car, camera, eye)
 	if (apply_error != null and str(apply_error) != "") or not is_equal_approx(camera.fov, saved_fov) or absf(offset.z + 0.01) > 0.003:
 		fail("Changer de profil ne doit modifier ni le FOV ni le siège (%s, %s, %s)." % [apply_error, camera.fov, offset])
 		return false
 	adjust_seat(controls, car, "SeatReset")
 	camera.call("ToggleView")
-	await process_frame
-	await process_frame
+	await settle()
 	if camera.get("ViewIndex") != 0 or camera.fov < 72.0 - 0.01:
 		fail("Le cycle doit revenir à la poursuite, hors FOV intérieur (%s)." % camera.fov)
 		return false
 	camera.call("ToggleView")
-	await process_frame
-	await process_frame
+	await settle()
 	adjust_seat(controls, car, "SeatForward")
-	await process_frame
-	await process_frame
+	await settle()
 	if (car.global_transform.affine_inverse() * camera.global_position).distance_to(hood_local) > 0.001 			or not is_equal_approx(camera.fov, 72.0):
 		fail("La vue capot ne doit changer ni de position ni de FOV avec les réglages intérieurs.")
 		return false

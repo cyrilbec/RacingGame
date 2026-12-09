@@ -1,4 +1,4 @@
-﻿extends SceneTree
+extends SceneTree
 
 # Verifie les objets de bord de piste d'un circuit (Sebring par defaut, --stage <id> pour un autre) : TracksideField present,
 # autant d'instances que trackside.json et dressing.json (habillage) ensemble, aucun objet d'habillage a moins de 4 m du bord de piste, chaque objet a son fichier dans la bibliotheque, aucun noeud MultiMesh sans maillage.
@@ -46,10 +46,19 @@ func verify() -> void:
 			fail("horizon.json est illisible.")
 			return
 		dressing = dressing + (horizon_data["instances"] as Array)
+	# Pied de mur (wallfoot.json, plan 94) : instances wf_* ajoutees au champ, comptees mais hors regle de distance de l'habillage.
+	var wallfoot: Array = []
+	var wallfoot_path := "res://stages/%s/wallfoot.json" % stage_id
+	if FileAccess.file_exists(wallfoot_path):
+		var wallfoot_data = JSON.parse_string(FileAccess.get_file_as_string(wallfoot_path))
+		if typeof(wallfoot_data) != TYPE_DICTIONARY or typeof(wallfoot_data.get("instances")) != TYPE_ARRAY:
+			fail("wallfoot.json est illisible.")
+			return
+		wallfoot = wallfoot_data["instances"]
 	var files := {}
 	for asset in library["assets"]:
 		files[asset["id"]] = asset["file"]
-	for instance in (data["instances"] as Array) + dressing:
+	for instance in (data["instances"] as Array) + dressing + wallfoot:
 		if not files.has(instance["asset"]):
 			fail("Objet %s absent de assets.json." % instance["asset"])
 			return
@@ -72,10 +81,10 @@ func verify() -> void:
 		fail("TracksideField absent du dÃ©cor de %s." % stage_id)
 		return
 	var stats: Dictionary = field.call("Stats")
-	var expected: int = (data["instances"] as Array).size() + dressing.size()
+	var expected: int = (data["instances"] as Array).size() + dressing.size() + wallfoot.size()
 	print("TRACKSIDE instances=%d noeuds=%d" % [stats["instances"], stats["noeuds"]])
 	if stats["instances"] != expected:
-		fail("instances=%d, trackside.json et dressing.json en comptent %d." % [stats["instances"], expected])
+		fail("instances=%d, trackside.json, dressing.json et wallfoot.json en comptent %d." % [stats["instances"], expected])
 		return
 	var total := 0
 	for node in field.get_children():
@@ -86,7 +95,7 @@ func verify() -> void:
 		if node.name.ends_with("_LOD0"):
 			total += multimesh.instance_count
 	if total != expected:
-		fail("Les noeuds LOD0 portent %d instances, trackside.json et dressing.json en comptent %d." % [total, expected])
+		fail("Les noeuds LOD0 portent %d instances, trackside.json, dressing.json et wallfoot.json en comptent %d." % [total, expected])
 		return
 	var error_pile := check_piles(field, data["instances"])
 	if error_pile != "":
