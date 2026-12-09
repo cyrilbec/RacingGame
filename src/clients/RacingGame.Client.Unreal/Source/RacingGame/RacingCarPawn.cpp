@@ -978,8 +978,9 @@ void ARacingCarPawn::ResetFreeCamera()
 
 void ARacingCarPawn::PushHeadMotion(const rg_driver_motion_view& Driver)
 {
-	// Tête du pilote (ISO m, rad) : repris tel quel de l'hôte, qui applique déjà l'intensité de mouvement réglée.
-	const rg_vec3& Head = Driver.head_offset_meters;
+	// Tête du pilote : l'hôte la publie en unités du moteur (cm, Y à droite), intensité de mouvement réglée comprise, et attend
+	// les ancrages en mètres ISO.
+	const rg_vec3 Head = ToIso(ToFVector(Driver.head_offset_meters));
 	if (Anchors.head_offset.x == Head.x && Anchors.head_offset.y == Head.y && Anchors.head_offset.z == Head.z
 		&& Anchors.head_pitch_down_rad == Driver.head_pitch_rad && Anchors.head_roll_left_rad == Driver.head_roll_rad)
 		return;

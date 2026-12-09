@@ -88,6 +88,31 @@ bool FRacingCameraAnchorsTest::RunTest(const FString& Parameters)
 				AddInfo(FString::Printf(TEXT("%s : vue interieure, camera a %.1f cm de l'oeil, champ %.1f deg"), *Id, Gap, View->camera.fov_degrees));
 				Interior = 2;
 				bCar &= TestTrue(*(Id + TEXT(" : camera a moins de 25 cm de l'oeil (siege, tete)")), Gap < 25.0);
+
+				// Tête en mouvement (freinage et appui latéral) : l'hôte la publie en unités du moteur (cm, Y à droite) et attend en
+				// retour des mètres ISO. Sans conversion, la caméra part à plusieurs mètres de l'habitacle.
+				rg_soft_parts_view Soft = {};
+				bCar &= TestTrue(*(Id + TEXT(" : tete stabilisee sous charge")), Host->SettleSoftParts(FVector3f(10.f, 9.81f, 10.f), 2.f, Soft));
+				const TUniquePtr<rg_frame_view> Moving = MakeUnique<rg_frame_view>(*View);
+				Moving->driver = Soft.driver;
+				Car->Present(*Moving, 1.0f / 60.0f);
+				const rg_vec3 Published = Soft.driver.head_offset_meters;
+				const rg_vec3 Sent = Car->GetAnchors().head_offset;
+				AddInfo(FString::Printf(TEXT("%s : tete publiee (%.3f, %.3f, %.3f) cm, renvoyee (%.4f, %.4f, %.4f) m"), *Id,
+					Published.x, Published.y, Published.z, Sent.x, Sent.y, Sent.z));
+				bCar &= TestTrue(*(Id + TEXT(" : la tete bouge sous charge")), FMath::Abs(Published.x) + FMath::Abs(Published.y) + FMath::Abs(Published.z) > 0.1f);
+				bCar &= TestTrue(*(Id + TEXT(" : tete renvoyee a l'hote en metres ISO")), FMath::IsNearlyEqual(Sent.x, Published.x / 100.f, 1e-4f)
+					&& FMath::IsNearlyEqual(Sent.y, -Published.y / 100.f, 1e-4f) && FMath::IsNearlyEqual(Sent.z, Published.z / 100.f, 1e-4f));
+				Host->SetAnchors(Car->GetAnchors());
+				if (const rg_frame_view* Moved = Host->TickHost(1.0f / 60.0f))
+				{
+					const FVector MovedEye = FTransform(FQuat(Moved->body.rotation.x, Moved->body.rotation.y, Moved->body.rotation.z, Moved->body.rotation.w),
+						FVector(Moved->body.position.x, Moved->body.position.y, Moved->body.position.z))
+						.TransformPosition(FVector(A.interior.x, -A.interior.y, A.interior.z) * 100.0);
+					const double MovedGap = FVector::Dist(FVector(Moved->camera.pose.position.x, Moved->camera.pose.position.y, Moved->camera.pose.position.z), MovedEye);
+					AddInfo(FString::Printf(TEXT("%s : tete en mouvement, camera a %.1f cm de l'oeil"), *Id, MovedGap));
+					bCar &= TestTrue(*(Id + TEXT(" : camera dans l'habitacle, tete en mouvement")), MovedGap < 25.0);
+				}
 			}
 			bCar &= TestEqual(*(Id + TEXT(" : vue interieure atteinte")), Interior, 2);
 		}
