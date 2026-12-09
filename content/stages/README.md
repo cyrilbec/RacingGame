@@ -6,7 +6,7 @@ Pour intégrer un circuit à partir d’un GLB, suivez le [toolkit d’intégrat
 
 ## Architecture et comportement en jeu
 
-Les spéciales sont des packages de données importées. La géométrie, les poses du décor et les volumes solides existent avant le lancement. Le chargeur indexe les triangles et les obstacles pour les interroger pendant la simulation. Le jeu livre cinq spéciales, des circuits complets à tour chronométré : [Imola 2024](imola_2024/stage.json), [Sebring International Raceway](sebring/stage.json), [Daytona](daytona/stage.json), [Long Beach](long_beach/stage.json) et [Road Atlanta](road_atlanta/stage.json).
+Les spéciales sont des packages de données importées. La géométrie, les poses du décor et les volumes solides existent avant le lancement. Le chargeur indexe les triangles et les obstacles pour les interroger pendant la simulation. Le jeu livre quatre spéciales, des circuits complets à tour chronométré : [Sebring International Raceway](sebring/stage.json), [Daytona](daytona/stage.json), [Long Beach](long_beach/stage.json) et [Road Atlanta](road_atlanta/stage.json).
 
 ### Données d’une spéciale
 
@@ -74,16 +74,6 @@ Le terrain est interrogé par position XY, pour une seule surface praticable à 
 ## Oiseaux (`wildlife.json`)
 
 Fichier optionnel de chaque circuit (plan 64) : groupes d'oiseaux posés, en vol et rapaces en survol, générés par `tools/content/wildlife/place_birds.py --stage <id> --recipe <json>` (graine déterministe, recettes dans `tools/content/wildlife/recipes/`). Sans fichier, aucun oiseau. Lu par `RacingGame.Frontend/Wildlife/` seul ; espèces et modèles dans `content/wildlife/`.
-
-## Imola 2024
-
-Le tour chronométré suit la boucle principale dans le sens antihoraire et repasse sur la bande transversale près du portique. Le spawn se trouve 30 m avant cette ligne. Quatre portes réparties le long de la boucle empêchent de valider un tour en coupant le tracé.
-
-Le package utilise `asphalt` pour la piste, la voie et le sol des stands, les accotements verts revêtus, les grilles et le passage latéral. Les vibreurs, l’herbe et les bacs utilisent respectivement `curb`, `grass` et `sand`. Le maillage de contact donne la priorité aux surfaces proches de la piste aux recouvrements, notamment sous les ponts. Les ponts et portiques au-dessus du circuit restent franchissables par-dessous. Les boîtes suivent les faces verticales des murs, des protections de pneus, des glissières et des appuis accessibles.
-
-Finition graphique (plan 66, [lot](../../tools/content/trackside/lots/imola_2024.json)) : `kerbs.json` (48 bandes de vibreurs, 2 873 834 triangles ajoutés), `trackside.json` (3 479 instances : 2 578 `fence_post` sur `IMAGE24` et `IMAGE69`, 901 `armco_post` sur `IMAGE71` avec `objects.armcoRails: false`, 35 811 triangles retirés, écart d'emprise p95 0,025 m), `materials_look.json` (11 familles, `grass.names`, `soil`, `roadLook`, `walls.posters`), `dressing.json`, `ribbons.json` (réparations et taches de chaussée, `dressing/imola_2024_patches.json`) et `vegetation.json` (3 885 plantes de sous-bois, lisière et anneau, clé `rural` de `dressing/imola_2024_horizon.json` : `plane_tree` 821, `lombardy_poplar` 938, `italian_cypress` 526, `slender_oak` 639, `scrub` 961). Flore : Émilie-Romagne, contrôle `check_flore.py` ; les trois essences nouvelles sont dans `content/vegetation/`.
-
-Le GLB original de Dave Love (Sketchfab) est sous licence CC BY 4.0. Le jeu charge ses textures intégrées et ses couches de marquage. Les données physiques et la route sont dérivées du modèle. [Attribution et source](imola_2024/attribution.json)
 
 ## Sebring International Raceway
 
@@ -224,9 +214,9 @@ L’import affiche un audit : orientation des faces, nombre de faces par matéri
 - Les clés de surface rallye (`GRAVEL`, `DIRT`, `MUD`, `SNOW`, `ICE`, `ROCK`) sont reconnues ; `ASPHALT`, `TARMAC` et `CONCRETE` donnent du `Asphalt`.
 - Pas de `fast_lane.ai`, clé de surface inconnue, maillage physique écarté, `.kn5` illisible : voir les [cas particuliers](../../docs/import-circuit-assetto-corsa.md#4-cas-particuliers) du guide d’import. Les droits du mod restent à vérifier avant toute distribution : `attribution.json` le rappelle.
 
-#### Couche de traces de pneus (Imola)
+#### Couche de traces de pneus
 
-Le GLB d’Imola contient une couche transparente de traces de pneus (matériau `tyres_add2`) posée 0,40 à 0,51 m au-dessus de l’asphalte. `StageMaterials.LowerTyreMarkLayer` (appelé par `StageVisualLoader.Load`) abaisse les maillages de ce matériau de `TyreMarkLayerLowerMeters` = 0,43 m, selon la verticale du circuit, et désactive leur projection d’ombres : sans cela les traces flottent et projettent leur ombre sur la voiture. L’écart à l’asphalte devient −1 à +6 cm. Les calques `groove` et `marbles` sont déjà à plat. Sans effet sur un circuit sans matériau `tyres_add2`. À contrôler en jeu à Tosa et dans les autres virages.
+Un GLB (par exemple l'ancien circuit d'Imola, retiré du jeu) peut contenir une couche transparente de traces de pneus (matériau `tyres_add2`) posée 0,40 à 0,51 m au-dessus de l’asphalte. `StageMaterials.LowerTyreMarkLayer` (appelé par `StageVisualLoader.Load`) abaisse les maillages de ce matériau de `TyreMarkLayerLowerMeters` = 0,43 m, selon la verticale du circuit, et désactive leur projection d’ombres : sans cela les traces flottent et projettent leur ombre sur la voiture. L’écart à l’asphalte devient −1 à +6 cm. Les calques `groove` et `marbles` sont déjà à plat. Sans effet sur un circuit sans matériau `tyres_add2`. À contrôler en jeu à Tosa et dans les autres virages.
 
 #### Shaders Assetto Corsa (sols multicouches)
 
@@ -249,7 +239,7 @@ Vérification : `dotnet run --project src/RacingGame.Physics.Headless -c Release
 
 ## Compléter le manifeste
 
-Ajoutez `stage.json` dans le dossier. Vous pouvez partir du [manifeste d’Imola](imola_2024/stage.json). Le bloc `timing` contient `spawnStationMeters`, `startStationMeters`, `checkpointsMeters` (liste), `finishStationMeters`, `gateHalfWidthMeters` et `gateHalfHeightMeters`, tous en mètres. Ajustez les abscisses pour obtenir `spawn < départ < passages < arrivée`, l’arrivée ne dépassant pas la longueur de la route. `checkpointsMeters` peut être vide. Les demi-largeur et demi-hauteur des portes sont strictement positives. Le chrono utilise le temps simulé et valide les portes dans l’ordre, en avançant.
+Ajoutez `stage.json` dans le dossier. Vous pouvez partir du [manifeste de Sebring](sebring/stage.json). Le bloc `timing` contient `spawnStationMeters`, `startStationMeters`, `checkpointsMeters` (liste), `finishStationMeters`, `gateHalfWidthMeters` et `gateHalfHeightMeters`, tous en mètres. Ajustez les abscisses pour obtenir `spawn < départ < passages < arrivée`, l’arrivée ne dépassant pas la longueur de la route. `checkpointsMeters` peut être vide. Les demi-largeur et demi-hauteur des portes sont strictement positives. Le chrono utilise le temps simulé et valide les portes dans l’ordre, en avançant.
 
 Les chemins de données sont relatifs au dossier de la spéciale. Le champ `visual` accepte une scène `.glb`, .tscn ou `.scn`. Une scène peut référencer plusieurs modèles et matériaux, y compris des ressources communes. Le préfixe `shared:` résout un chemin de scène sous `res://assets/`. Gardez la casse exacte de chaque chemin pour l’export. Les fichiers éditables peuvent rester dans un sous-dossier protégé par `.gdignore`.
 
