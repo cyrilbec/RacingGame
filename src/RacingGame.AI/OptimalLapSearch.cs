@@ -15,6 +15,14 @@ public sealed record OptimalLapOptions
     public LineOptimizerOptions? Line { get; init; }
     /// <summary>Laps driven before the timed one on a loop, so the tyres are warm (the timed lap is a flying lap). An open stage has none.</summary>
     public int WarmupLaps { get; init; } = 1;
+
+    /// <summary>Run options with the tyres starting in their window (blankets at the middle of it, 20 °C air) unless the caller set <see cref="LapRunOptions.TireStart"/>.</summary>
+    internal static LapRunOptions WithBlankets(LapRunOptions? run, in VehicleSpecs specs)
+    {
+        LapRunOptions o = run ?? new LapRunOptions();
+        return o.TireStart is null ? o with { TireStart = TireStartConditions.Optimal(in specs, 20f) } : o;
+    }
+
     /// <summary>Pace of the regular lap that serves as reference and fallback: a centred line at this fraction of the cornering limit.</summary>
     public float RegularPace { get; init; } = .85f;
     /// <summary>Pace at which the learning starts, in (0, 1]: the per-node coefficients multiply it. By default the regular pace.</summary>
@@ -125,7 +133,7 @@ public sealed class OptimalLapResult
     public LapRun Replay(StageSetup stage, in VehicleSpecs specs, Func<AiDriver, IDriverCommandSource>? wrap = null)
     {
         AiDriver driver = CreateDriver(stage, in specs);
-        return LapSimulation.Run(stage, in specs, driver, WarmupLaps, Options.Run, wrap?.Invoke(driver));
+        return LapSimulation.Run(stage, in specs, driver, WarmupLaps, OptimalLapOptions.WithBlankets(Options.Run, in specs), wrap?.Invoke(driver));
     }
 }
 
@@ -199,7 +207,7 @@ public static class OptimalLapSearch
             _corridor = new DrivableCorridor(stage, _corridorOptions);
             _warmup = _corridor.IsLoop ? Math.Max(0, options.WarmupLaps) : 0;
             float theory = SpeedProfile.LapSeconds(_corridor, SpeedProfile.Compute(RacingLine.Constant(_corridor, 0), capability, options.RegularPace));
-            LapRunOptions baseRun = options.Run ?? new LapRunOptions();
+            LapRunOptions baseRun = OptimalLapOptions.WithBlankets(options.Run, in _specs);
             // A run that neither finishes nor leaves its line (a stall) is cut at a generous multiple of the lap it should take.
             _runOptions = baseRun with { MaxSimulatedSeconds = MathF.Min(baseRun.MaxSimulatedSeconds, (_warmup + 2) * theory * 2f + 30f) };
         }

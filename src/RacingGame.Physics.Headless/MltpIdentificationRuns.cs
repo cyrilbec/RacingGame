@@ -104,7 +104,7 @@ internal static class MltpIdentificationRuns
     /// (huit tangent) chauffent les deux côtés ; la gomme du solveur plafonne vers 40 °C à cette charge.</summary>
     internal static (VehicleSimulator Sim, CalibrationScenarios.StraightDriver Driver, Warmup Report) Warm(VehicleSpecs specs)
     {
-        VehicleSimulator sim = CalibrationScenarios.Create(specs);
+        VehicleSimulator sim = CalibrationScenarios.Create(specs, tires: TireStartConditions.Optimal(in specs, 20f));
         CalibrationScenarios.StraightDriver straight = new(sim, specs);
         straight.ReachSpeed(WarmSpeed);
         VehicleRenderSnapshot state = sim.ReadSnapshot();

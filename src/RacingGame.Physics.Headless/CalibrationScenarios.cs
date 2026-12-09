@@ -51,10 +51,10 @@ internal static class CalibrationScenarios
         Console.WriteLine(string.Create(c, $"CAL  cercles : R40 {b.Circle40G:F2} g à {b.Circle40Kph:F0} km/h, R160 {b.Circle160G:F2} g à {b.Circle160Kph:F0} km/h"));
     }
 
-    internal static VehicleSimulator Create(VehicleSpecs specs, SurfaceType surface = SurfaceType.TarmacDry, TrackWaterState? water = null)
+    internal static VehicleSimulator Create(VehicleSpecs specs, SurfaceType surface = SurfaceType.TarmacDry, TrackWaterState? water = null, TireStartConditions? tires = null)
     {
         if (water is not null) return CalibrationBenchSetup.NewSim(specs, water);
-        VehicleSimulator sim = new();
+        VehicleSimulator sim = tires is null ? new() : new(new SimulationSetup(specs, new FlatTrack(surface), Tires: tires));
         sim.SetVehicleSpecs(in specs);
         sim.SetTrackQuery(new FlatTrack(surface));
         sim.ResetVehicle(new Vector3(0f, 0f, specs.CenterOfMassHeightMeters - 0.03f), Quaternion.Identity);

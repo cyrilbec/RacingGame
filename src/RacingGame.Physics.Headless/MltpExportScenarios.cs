@@ -53,6 +53,8 @@ internal static class MltpExportScenarios
         float[] tires = warm.GetProperty("tireTempC").EnumerateArray().Select(t => t.GetSingle()).ToArray();
         Require(tires.All(t => t > 33f) && (warm.GetProperty("settled").GetBoolean() || warm.GetProperty("reachedOptimal").GetBoolean()),
             $"pneus ni stabilisés ni à leur température optimale ({string.Join('/', tires.Select(t => t.ToString("F0")))} °C)");
+        Require(warm.GetProperty("reachedOptimal").GetBoolean(),
+            $"pneus partis des couvertures : température optimale attendue atteinte ({string.Join('/', tires.Select(t => t.ToString("F0")))} °C)");
 
         // Appui : croissant avec v² (rapport appui/v² stable à 15 % près de sa moyenne).
         List<(float V, float Down)> aero = ident.GetProperty("aero").EnumerateArray()
