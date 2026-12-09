@@ -91,7 +91,7 @@ Après la carte de gomme, générez la carte de drainage avec `dotnet run --proj
 
 ### Scénarios ciblés
 
-Réutilisez [ImolaScenarios.cs](../src/RacingGame.Physics.Headless/ImolaScenarios.cs) comme exemple de scénario à pas fixe et [StageReplayScenarios.cs](../src/RacingGame.Physics.Headless/StageReplayScenarios.cs) pour les assertions communes du chrono. Conservez les tests existants. Pour un nouveau stage, ajoutez les contrôles que le rejeu générique ne couvre pas.
+Réutilisez [SebringScenarios.cs](../src/RacingGame.Physics.Headless/SebringScenarios.cs) comme exemple de scénario à pas fixe et [StageReplayScenarios.cs](../src/RacingGame.Physics.Headless/StageReplayScenarios.cs) pour les assertions communes du chrono. Conservez les tests existants. Pour un nouveau stage, ajoutez les contrôles que le rejeu générique ne couvre pas.
 
 | Test | Assertion attendue |
 | --- | --- |
@@ -99,26 +99,26 @@ Réutilisez [ImolaScenarios.cs](../src/RacingGame.Physics.Headless/ImolaScenario
 | Piste, vibreur et dégagement | Les profils attendus apparaissent dans l’ordre sur une coupe, puis sous une roue pendant le roulage. Sur un flanc raide, vérifiez aussi un passage rapide avec appui du pneu et dégagement de la caisse, puis une réception qui atteint le vibreur. |
 | Stands, ponts et barrières | Un trajet complet passe par l’entrée et la sortie, la caisse franchit les passages libres et la collision répond sur un obstacle connu. |
 | Chrono | Spawn en amont, ouverture au premier passage, portes dans l’ordre, arrivée et meilleur temps. Testez les passages inverses ou les portes sautées dans le rejeu de chrono. |
-| Roulage complet | Trajectoire proche de l’axe avec le vrai solveur à la fréquence de référence des scénarios (400 Hz), quatre portes et arrivée pour Imola. |
+| Roulage complet | Trajectoire proche de l’axe avec le vrai solveur à la fréquence de référence des scénarios (400 Hz), deux portes et arrivée pour Sebring. |
 
 ```powershell
-dotnet run --project src/RacingGame.Physics.Headless -- --vehicles content/vehicles --stage imola_2024
+dotnet run --project src/RacingGame.Physics.Headless -- --vehicles content/vehicles --stage sebring
 ```
 
-À Imola, `CabinVibrationScenarios.ImolaCurb` fait franchir les vibreurs à la Porsche 992. [Scénario de régression](../src/RacingGame.Physics.Headless/CabinVibrationScenarios.cs) · [Règle de contact de caisse](../src/RacingGame.Physics/README.md#contacts-de-caisse)
+À Sebring, `CabinVibrationScenarios.Curb` fait franchir les vibreurs à la Porsche 992. [Scénario de régression](../src/RacingGame.Physics.Headless/CabinVibrationScenarios.cs) · [Règle de contact de caisse](../src/RacingGame.Physics/README.md#contacts-de-caisse)
 
 Pour un correctif de recouvrement, reproduisez le défaut sur une copie des données dans `artifacts/` et utilisez `--stages` pour pointer le headless vers ce dossier. Désactiver la priorité dans la copie doit faire échouer le scénario à l’endroit où la requête renvoie le paysage sous la chaussée.
 
 ### Sélecteur, rendu et chrono en jeu
 
-Adaptez [verify_imola_stage.gd](../tools/godot/verify_imola_stage.gd) au nom affiché, à l’identifiant, à un maillage texturé attendu et aux coordonnées de spawn du nouveau stage. Ce test ouvre le vrai sélecteur, lance le stage, vérifie le véhicule et fait franchir la ligne avec une commande d’accélération. Utilisez un répertoire utilisateur Godot isolé.
+Adaptez [verify_sebring_stage.gd](../tools/godot/verify_sebring_stage.gd) au nom affiché, à l’identifiant, à un maillage texturé attendu et aux coordonnées de spawn du nouveau stage. Ce test ouvre le vrai sélecteur, lance le stage, vérifie le véhicule et fait franchir la ligne avec une commande d’accélération. Utilisez un répertoire utilisateur Godot isolé.
 
 Pour préparer cet essai seul, compilez avec `dotnet build src/clients/RacingGame.Client.Godot -c Debug`, puis importez si nécessaire avec `& $env:RACINGGAME_GODOT --headless --path src/clients/RacingGame.Client.Godot --import` (`RACINGGAME_GODOT` : chemin de la console Godot). Pour reproduire l’essai rendu d’Imola après compilation et import, exécutez depuis la racine.
 
 ```powershell
 $previousAppData = $env:APPDATA
 $previousUserData = $env:RACINGGAME_USERDATA
-$run = (New-Item -ItemType Directory -Force "artifacts/toolkit/$([guid]::NewGuid())/imola-stage-test").FullName
+$run = (New-Item -ItemType Directory -Force "artifacts/toolkit/$([guid]::NewGuid())/sebring-stage-test").FullName
 try {
     $env:APPDATA = $run
     $env:RACINGGAME_USERDATA = "$run/RacingGame"

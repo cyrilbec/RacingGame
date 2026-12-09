@@ -2,8 +2,8 @@ extends SceneTree
 
 # Mode rejeu du client : charge des replays produits par le headless (--ai-lap ... --record), refait le tour avec la vraie
 # simulation et contrôle la lecture (pause, reprise, vitesse, redémarrage, fin) et les refus. Aucun chrono absolu.
-# Arguments : --stage-replay, dossier utilisateur isolé, replay exact (Imola, tour complet), replay à avertissement
-# (circuit Imola raccourci : empreinte de stage.json différente, 12 s), replay d'un circuit absent du jeu.
+# Arguments : --stage-replay, dossier utilisateur isolé, replay exact (Sebring, tour complet), replay à avertissement
+# (circuit Sebring raccourci : empreinte de stage.json différente, 12 s), replay d'un circuit absent du jeu.
 
 const Verify := preload("verify_vehicle.gd")
 
@@ -35,7 +35,7 @@ func verify() -> void:
 func verify_refusals(replay_path: String, other_path: String) -> bool:
 	var cases := {
 		"fichier absent": ["user://absent.rgreplay", "introuvable"],
-		"circuit absent du jeu": [other_path, "imola_other"],
+		"circuit absent du jeu": [other_path, "sebring_other"],
 	}
 	# Fichier tronqué : la moitié des octets d'un replay valide.
 	var bytes := FileAccess.get_file_as_bytes(replay_path)
@@ -91,8 +91,8 @@ func verify_exact(path: String) -> bool:
 		return false
 	var controller := game.get_node("ReplayController")
 	if game.get("VehiclePackagePath") != "res://vehicles/2024_porsche_992_gt3_r/vehicle.json" \
-			or game.get("StagePackageId") != "imola_2024" \
-			or controller.get("VehicleId") != "2024_porsche_992_gt3_r" or controller.get("StageId") != "imola_2024":
+			or game.get("StagePackageId") != "sebring" \
+			or controller.get("VehicleId") != "2024_porsche_992_gt3_r" or controller.get("StageId") != "sebring":
 		fail("Le véhicule et le circuit doivent être ceux de l'en-tête.")
 		return false
 	if controller.get("Verdict") != "Exact" or controller.get("UserPaused"):
@@ -102,7 +102,7 @@ func verify_exact(path: String) -> bool:
 		fail("La simulation de rejeu ne démarre pas.")
 		return false
 	var car := game.get_node("Vehicle") as Node3D
-	# L'état initial est celui du replay (grille d'Imola, comme verify_imola_stage.gd).
+	# L'état initial est celui du replay (grille de Sebring, comme verify_sebring_stage.gd).
 	if car.global_position.distance_to(Vector3(251.87, -13.9, -387)) > 2.0:
 		fail("Le rejeu doit partir de l'état enregistré (%s)." % car.global_position)
 		return false

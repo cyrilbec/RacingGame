@@ -19,7 +19,7 @@ func verify() -> void:
 
 	var error := Verify.start(root, {
 		"session.vehicle": vehicle_id,
-		"session.stage": "imola_2024",
+		"session.stage": "sebring",
 		"session.fuel": 30.0,
 		"session.driverMass": 95.0,
 		"session.rubber": "race",
@@ -34,9 +34,9 @@ func verify() -> void:
 	await process_frame
 	await process_frame
 	var game := current_scene
-	if not check(game != null and game.get("StagePackageId") == "imola_2024", "La partie ne démarre pas sur Imola."):
+	if not check(game != null and game.get("StagePackageId") == "sebring", "La partie ne démarre pas sur Sebring."):
 		return
-	# Carburant embarqué : 30 L à 0,735 kg/L ; poids du pilote ; état de piste « Course » (carte de piste d'Imola).
+	# Carburant embarqué : 30 L à 0,735 kg/L ; poids du pilote ; état de piste « Course » (carte de piste de Sebring).
 	var fuel = game.get("FuelLoadKg")
 	if not check(fuel != null and absf(float(fuel) - 30.0 * 0.735) < 0.01,
 			"%s : carburant embarqué inattendu (%s kg, 30 L attendus)." % [vehicle_id, fuel]):

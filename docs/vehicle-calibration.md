@@ -11,7 +11,7 @@ Méthode pour régler un véhicule afin qu’il se comporte et chronomètre comm
 
 ## Outils
 
-Toutes les commandes se lancent depuis la racine du dépôt. Les sorties sont écrites dans `artifacts/imola-calibration/` ; ne lire les CSV qu’avec un script qui résume.
+Toutes les commandes se lancent depuis la racine du dépôt. Les sorties sont écrites dans `artifacts/sebring-calibration/` ; ne lire les CSV qu’avec un script qui résume.
 
 | Commande | Rôle | Durée |
 |---|---|---|

@@ -46,7 +46,7 @@ Les autres actions n’ont pas de touche par défaut et s’affectent dans la pa
 
 La voiture calcule un couple de direction, affiché par la télémétrie du HUD avec le clavier comme avec un volant. L’envoi à une base DirectInput demande une activation explicite. [Mise en service et essais FFB](docs/force-feedback.md)
 
-La voiture part avant la ligne (30 m à Imola) ; le chrono se déclenche en la franchissant et suit le temps simulé. Les portes réparties le long de la boucle se valident dans l’ordre, vers l’avant, et empêchent de valider un tour en coupant le tracé. [Chrono et tentatives](content/stages/README.md#chrono-et-tentatives) · [Chronométrage](src/RacingGame.Session/StageTiming.cs)
+La voiture part avant la ligne (30 m à Sebring) ; le chrono se déclenche en la franchissant et suit le temps simulé. Les portes réparties le long de la boucle se valident dans l’ordre, vers l’avant, et empêchent de valider un tour en coupant le tracé. [Chrono et tentatives](content/stages/README.md#chrono-et-tentatives) · [Chronométrage](src/RacingGame.Session/StageTiming.cs)
 
 Le HUD affiche la vitesse, le régime, le rapport engagé, le chrono, la progression et les points validés ; à l’arrivée, le temps de la tentative et le meilleur temps de la session. Une carte pneus en bas à droite présente la température et l’usure de chaque roue par 3 bandes × 8 secteurs, avec les moyennes et fenêtres optimales par essieu ; le dessin de chaque pneu reprend la forme du pneu 3D. [HUD](src/clients/RacingGame.Client.Godot/Gameplay/MinimalHud.cs) · [Modèle de pneus](docs/tire-model.md)
 
@@ -72,7 +72,7 @@ Les packages jouables définissent le centre de masse et les inerties, les suspe
 
 ## Spéciales importées
 
-Le launcher découvre les dossiers sous `content/stages/`. Le jeu livre cinq circuits complets à tour chronométré : **Imola 2024** (`imola_2024`), **Sebring International Raceway** (`sebring`), **Daytona International Speedway** (`daytona`), **Long Beach** (`long_beach`) et **Road Atlanta** (`road_atlanta`). [Architecture et comportement en jeu](content/stages/README.md#architecture-et-comportement-en-jeu) · [Imola 2024](content/stages/README.md#imola-2024) · [Sebring](content/stages/README.md#sebring-international-raceway) · [Daytona](content/stages/README.md#daytona-international-speedway) · [Long Beach](content/stages/README.md#long-beach) · [Road Atlanta](content/stages/README.md#road-atlanta) · [Import Assetto Corsa](content/stages/README.md#importer-un-circuit-assetto-corsa)[Import Assetto Corsa](content/stages/README.md#importer-un-circuit-assetto-corsa)
+Le launcher découvre les dossiers sous `content/stages/`. Le jeu livre quatre circuits complets à tour chronométré : **Sebring International Raceway** (`sebring`), **Daytona International Speedway** (`daytona`), **Long Beach** (`long_beach`) et **Road Atlanta** (`road_atlanta`). [Architecture et comportement en jeu](content/stages/README.md#architecture-et-comportement-en-jeu) · [Sebring](content/stages/README.md#sebring-international-raceway) · [Daytona](content/stages/README.md#daytona-international-speedway) · [Long Beach](content/stages/README.md#long-beach) · [Road Atlanta](content/stages/README.md#road-atlanta) · [Import Assetto Corsa](content/stages/README.md#importer-un-circuit-assetto-corsa)[Import Assetto Corsa](content/stages/README.md#importer-un-circuit-assetto-corsa)
 
 ## Fichiers utilisateur
 

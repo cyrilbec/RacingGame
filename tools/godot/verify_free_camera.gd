@@ -18,7 +18,7 @@ func verify() -> void:
 		fail("Attendu : --headless --script verify_free_camera.gd -- --free-camera dossier_userdata_isolé")
 		return
 
-	var error := Verify.start(root, {"session.vehicle": vehicle_id, "session.stage": "imola_2024"})
+	var error := Verify.start(root, {"session.vehicle": vehicle_id, "session.stage": "sebring"})
 	if error != "":
 		fail(error)
 		return

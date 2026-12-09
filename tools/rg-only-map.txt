@@ -18,7 +18,7 @@ src/RacingGame.Physics/*Brush*.cs	pneu|déformations de pneus|brosses
 src/RacingGame.Physics/Surfaces/**	surfaces :|gomme :|débris
 src/RacingGame.Physics/Suspension/**	suspension|cinématique|hub de suspension
 src/RacingGame.Physics/Weather/**	météo|eau sur la piste|pare-brise
-src/RacingGame.Physics/Track/**	drainage|eau sur la piste|imola
+src/RacingGame.Physics/Track/**	drainage|eau sur la piste|sebring
 src/RacingGame.Physics/Presentation/**	mouvements de la tête|interpolation|instantané
 src/RacingGame.Physics/Dashboard/**	tableau de bord|cockpit
 src/RacingGame.Physics/Configuration/**	json|contrat des véhicules|manifeste

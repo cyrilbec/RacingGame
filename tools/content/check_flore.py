@@ -24,7 +24,6 @@ ALLOWED = {
     "daytona": ["live_oak", "laurel_oak", "slender_oak", "slash_pine", "sabal", "saw_palmetto", "scrub"],
     "long_beach": ["washingtonia", "canary_palm", "ficus", "jacaranda", "eucalyptus", "live_oak", "scrub"],
     "road_atlanta": ["loblolly_pine", "laurel_oak", "slender_oak", "tulip_poplar", "sweetgum", "hickory", "scrub"],
-    "imola_2024": ["plane_tree", "lombardy_poplar", "italian_cypress", "slender_oak", "scrub"],
 }
 
 

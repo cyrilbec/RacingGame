@@ -2,7 +2,7 @@
 # Contrat : docs/plans/archives/46-unreal-lumiere/contrat-capture.md. Code 1 si echec. Ne lance jamais Godot.
 param(
     [Parameter(Mandatory = $true)][string]$Tag,
-    [ValidateSet('imola_2024', 'sebring', 'long_beach', 'daytona', 'road_atlanta')][string]$Stage = 'imola_2024',
+    [ValidateSet('sebring', 'long_beach', 'daytona', 'road_atlanta')][string]$Stage = 'sebring',
     [ValidateSet('track', 'car')][string]$Views = 'track',
     [ValidateSet('sec', 'couvert', 'pluie', 'gomme', 'humide', 'mouille', 'route', 'tous')][string]$State = 'sec',
     [ValidateSet(0, 1)][int]$RoadDebug = 0,

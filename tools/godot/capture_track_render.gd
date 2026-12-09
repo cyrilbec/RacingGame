@@ -28,7 +28,7 @@ func arg(raw: PackedStringArray, name: String, fallback: String) -> String:
 func run() -> void:
 	var raw := OS.get_cmdline_user_args()
 	var output := arg(raw, "--capture", "")
-	var stage := arg(raw, "--stage", "imola_2024")
+	var stage := arg(raw, "--stage", "sebring")
 	var state := arg(raw, "--state", "sec")
 	var quality := arg(raw, "--quality", "Haut")
 	var debug_mode := arg(raw, "--debug", "")

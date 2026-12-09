@@ -17,7 +17,7 @@ import site_orientation as so
 ROOT, CACHE, STAGES = so.ROOT, so.CACHE, so.STAGES
 UA = {"User-Agent": "RacingGame-tools"}
 MAX_LIGHTS = 48  # plafond Godot (visibles) ; <= 128 Unreal
-RADIUS = {"daytona": 2500, "sebring": 3000, "road_atlanta": 2500, "long_beach": 1500, "imola_2024": 2500}
+RADIUS = {"daytona": 2500, "sebring": 3000, "road_atlanta": 2500, "long_beach": 1500}
 
 MATERIALS = {
     "daytona": [
@@ -39,10 +39,6 @@ MATERIALS = {
         {"match": "(?i)^(?!glass_02$|.*logo)((Second_Floor_bldg_lb_secd_bldgd[0-9]+_)?window.*|ShoreMallA1_windows)$", "luminanceNits": 180, "colorK": 3200, "litFraction": 0.6},
         {"match": "(?i)^.*_sign(_|[0-9])[a-z0-9_]*diff$", "luminanceNits": 250, "colorK": 5000, "litFraction": 0.8},
         {"match": "(?i)^(MaiTaiFront|AmericanFront|MotegiFront|PatronFront|TamiyaFront|AAAFront|Forza_Big|FirestoneFront|GEHLFront|KingTacoFront|ToyotaFront|front_Tecate|Forza_sIGN)$", "luminanceNits": 200, "colorK": 5500, "litFraction": 0.7},
-    ],
-    "imola_2024": [
-        {"match": "(?i)^windows[.]", "luminanceNits": 150, "colorK": 3500, "litFraction": 0.4},
-        {"match": "(?i)^(StartBridgeFrontPanel|Main_board)[.]", "luminanceNits": 200, "colorK": 6000, "litFraction": 1.0},
     ],
 }
 
@@ -192,7 +188,7 @@ def build(stage):
             add("oval", q, 30.0, 150000, 45, 5000, 150, True, [-u[0] * 0.6, -u[1] * 0.6, -0.8])
         for p, t in masts[:6]:
             pass
-    elif stage in ("sebring", "road_atlanta", "imola_2024"):
+    elif stage in ("sebring", "road_atlanta"):
         pass  # stands et paddock seulement
     if stage == "long_beach":
         cand = [p for p, _ in street] + [p for p, _ in masts]
