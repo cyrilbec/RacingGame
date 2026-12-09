@@ -16,7 +16,7 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FRacingRenderSmokeTest, "RacingGame.Render.Smok
 	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ClientContext | EAutomationTestFlags::ProductFilter)
 
 /** Fumée volumétrique (contrat-unreal.md, prompt 08) : v = 1 volumes, v = 0 sprites (paramètres utilisateur et variables console
- *  relus) ; Auto = 0, 0, 1, 1 ; NS_RgParticles porte un rendu de volume sur E_Smoke et E_Dust, mis en mode particules. */
+ *  relus) ; Auto = sprites ; NS_RgParticles porte un rendu de volume sur E_Smoke et E_Dust, mis en mode particules. */
 bool FRacingRenderSmokeTest::RunTest(const FString& Parameters)
 {
 	using namespace RacingRender;
@@ -41,12 +41,13 @@ bool FRacingRenderSmokeTest::RunTest(const FString& Parameters)
 		TestEqual(*FString::Printf(TEXT("v = %d : User.SpriteSmoke"), V), Read(SpriteOn), V == 0);
 		TestEqual(*FString::Printf(TEXT("v = %d : r.HeterogeneousVolumes"), V), GetCVar(TEXT("r.HeterogeneousVolumes"), -1.f), float(V));
 		TestEqual(*FString::Printf(TEXT("v = %d : r.HeterogeneousVolumes.Shadows"), V), GetCVar(TEXT("r.HeterogeneousVolumes.Shadows"), -1.f), float(V));
+		TestEqual(*FString::Printf(TEXT("v = %d : r.HeterogeneousVolumes.Allowed"), V), GetCVar(TEXT("r.HeterogeneousVolumes.Allowed"), -1.f), float(V));
 	}
 	SetSetting(RG_HOST_RENDER_SETTING_UNREAL_VOLUMETRIC_PARTICLES, -1);
 	for (int32 Q = 0; Q < 4; ++Q)
 	{
 		ApplyQuality(Q, nullptr);
-		TestEqual(*FString::Printf(TEXT("Auto, qualité %d"), Q), VolumetricSmoke(), Q >= 2 ? 1 : 0);
+		TestEqual(*FString::Printf(TEXT("Auto, qualité %d"), Q), VolumetricSmoke(), 0);
 	}
 
 	// Système généré (build-materials.ps1) : absent, la partie système est ignorée.

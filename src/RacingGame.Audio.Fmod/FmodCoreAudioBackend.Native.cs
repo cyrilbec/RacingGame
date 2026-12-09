@@ -10,10 +10,12 @@ public sealed unsafe partial class FmodCoreAudioBackend
         Justification = "Location vide en NativeAOT (repli sur AppContext.BaseDirectory, deja prevu) ; comportement Godot inchange.")]
     private static IntPtr ResolveFmodLibrary(string libraryName, Assembly assembly, DllImportSearchPath? searchPath)
     {
-        if (!string.Equals(libraryName, "fmod", StringComparison.OrdinalIgnoreCase)) return IntPtr.Zero;
+        bool core = string.Equals(libraryName, "fmod", StringComparison.OrdinalIgnoreCase);
+        if (!core && !string.Equals(libraryName, FMOD.Studio.STUDIO_VERSION.dll, StringComparison.OrdinalIgnoreCase)) return IntPtr.Zero;
 
-        string fileName = OperatingSystem.IsWindows() ? "fmod.dll" :
-            OperatingSystem.IsMacOS() ? "libfmod.dylib" : "libfmod.so";
+        string fileName = OperatingSystem.IsWindows() ? $"{libraryName}.dll" :
+            OperatingSystem.IsMacOS() ? $"lib{libraryName}.dylib" : $"lib{libraryName}.so";
+        if (TryLoadAlreadyLoaded(fileName, out IntPtr loaded)) return loaded;
         string? assemblyDirectory = string.IsNullOrEmpty(assembly.Location) ? null : Path.GetDirectoryName(assembly.Location);
         string[] candidates =
         [
@@ -36,6 +38,20 @@ public sealed unsafe partial class FmodCoreAudioBackend
             }
         }
         return IntPtr.Zero;
+    }
+
+    /// <summary>
+    /// Réutilise la bibliothèque déjà présente dans le processus (le client Unreal précharge celles voisines de l'hôte). Une
+    /// seconde copie chargée d'un autre dossier ne connaît pas les handles de la première : ERR_INVALID_HANDLE.
+    /// </summary>
+    private static bool TryLoadAlreadyLoaded(string fileName, out IntPtr handle)
+    {
+        using var process = System.Diagnostics.Process.GetCurrentProcess();
+        foreach (System.Diagnostics.ProcessModule module in process.Modules)
+            if (string.Equals(module.ModuleName, fileName, StringComparison.OrdinalIgnoreCase))
+                return NativeLibrary.TryLoad(module.FileName, out handle);
+        handle = IntPtr.Zero;
+        return false;
     }
 
     [StructLayout(LayoutKind.Sequential)]

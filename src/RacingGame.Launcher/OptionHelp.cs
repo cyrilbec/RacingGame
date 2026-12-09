@@ -164,7 +164,7 @@ internal static class OptionHelp
         ["render.set.volumetric_fog_quality"] = ("Moyen", "En baissant : brouillard plus grossier."),
         ["render.set.light_shafts"] = ("Faible", "Effet visuel, visible surtout soleil bas."),
         ["render.set.exhaust_haze"] = ("Négligeable", "Effet purement visuel."),
-        ["render.set.unreal_volumetric_particles"] = ("Fort", "« Volumes » : fumée plus réaliste mais très coûteuse quand il y en a beaucoup."),
+        ["render.set.unreal_volumetric_particles"] = ("Fort", "« Volumes » : fumée plus réaliste mais très coûteuse, et peut noircir le décor lors d'un choc."),
         ["render.set.unreal_scanned_surfaces"] = ("Faible", "« D'origine » : sol moins détaillé de près."),
         ["render.set.unreal_trackside_scatter"] = ("Faible", "En montant : bords de piste plus vivants."),
         ["render.set.unreal_leaf_transmission"] = ("Faible", "Coupée : feuillages plus sombres à contre-jour."),

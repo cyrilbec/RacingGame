@@ -174,7 +174,8 @@ public sealed unsafe partial class FmodCoreAudioBackend : IAudioBackend
             // fmodstudio.dll depends on fmod.dll, which the OS loader cannot find next to the managed assembly: load Core through P/Invoke first.
             FMOD.Memory.GetStats(out _, out _, false);
             // Godot loads managed assemblies from memory, so the default probing misses fmodstudio.dll: load it by full path.
-            System.Runtime.InteropServices.NativeLibrary.Load(System.IO.Path.Combine(AppContext.BaseDirectory, FMOD.Studio.STUDIO_VERSION.dll + ".dll"));
+            string studioFile = FMOD.Studio.STUDIO_VERSION.dll + ".dll";
+            if (!TryLoadAlreadyLoaded(studioFile, out _)) NativeLibrary.Load(Path.Combine(AppContext.BaseDirectory, studioFile));
             if (FMOD.Studio.System.create(out _studio) != FMOD.RESULT.OK) return false;
             if (_studio.getCoreSystem(out _system) == FMOD.RESULT.OK) return true;
             _studio.release();

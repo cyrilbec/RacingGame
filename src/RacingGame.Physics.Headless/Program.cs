@@ -550,6 +550,7 @@ Run("chocs de carrosserie : fenêtre, réfractaire, frottement, zones, 400 et 10
 Run("chocs de roue : butée, retombée, vibreur, réfractaire, 400 et 1000 Hz, allocations", WheelImpactScenarios.Verify);
 Run("conditionnement audio, surfaces, file d’événements et resets", AudioScenarios.Verify);
 Run("réglages audio : défauts, bornes, fichier absent ou invalide, aller-retour", AudioSettingsScenarios.Verify);
+Run("audio FMOD : DLL préchargées d’un autre dossier (hôte sous Unreal), une seule copie utilisée", FmodPreloadScenarios.Verify);
 Run("audio FMOD Studio : bornes des paramètres, rupteur, rapport unique, glissement, bascule de caméra, manifeste Porsche", () => StudioAudioScenarios.Verify(porscheConfigPath));
 Run("audio FMOD Studio : manifeste de la Mercedes-AMG GT3 (banque, vibration d’habitacle, rôles, mappage sur son profil)", () =>
     StudioAudioScenarios.Verify(VehicleManifest(SecondVehicle), "audio/rss_gtm_mercer_v8.bank", shared: false));

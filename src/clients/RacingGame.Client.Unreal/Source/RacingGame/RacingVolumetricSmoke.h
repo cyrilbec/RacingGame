@@ -7,9 +7,9 @@ class UNiagaraSystem;
 
 namespace RacingRender
 {
-	/** Fumée volumétrique (plan 85, prompt 08, réglage UnrealVolumetricParticles) : 0 sprites, 1 volumes hétérogènes (Auto : 0, 0, 1, 1). */
+	/** Fumée volumétrique (plan 85, prompt 08, réglage UnrealVolumetricParticles) : 0 sprites, 1 volumes hétérogènes (Auto : 0 à toutes les qualités). */
 	int32 VolumetricSmoke();
-	/** Applique le réglage (Value négatif : préréglage) : r.HeterogeneousVolumes et r.HeterogeneousVolumes.Shadows = v ; v est repris
+	/** Applique le réglage (Value négatif : préréglage) : r.HeterogeneousVolumes, .Shadows et .Allowed = v ; v est repris
 	 *  par ApplyVolumetricSmokeTo à la création du système de particules. */
 	void ApplyVolumetricSmoke(int32 Value);
 	/** Met les rendus de volume de NS_RgParticles (E_Smoke, E_Dust) en mode particules : le moteur ne sauvegarde pas ce mode (rendu

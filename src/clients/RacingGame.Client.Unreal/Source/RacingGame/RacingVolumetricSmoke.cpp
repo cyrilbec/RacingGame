@@ -12,10 +12,8 @@ namespace RacingRender
 {
 	int32 VolumetricSmoke()
 	{
-		const int32 Value = Setting(RG_HOST_RENDER_SETTING_UNREAL_VOLUMETRIC_PARTICLES);
-		if (Value >= 0) return Value > 0 ? 1 : 0;
-		static const int32 ByQuality[] = { 0, 0, 1, 1 };
-		return ByQuality[FMath::Clamp(CurrentQuality(), 0, 3)];
+		// Auto : sprites à toutes les qualités. Les volumes hétérogènes noircissent le décor lors d'un choc ; sur demande seulement.
+		return Setting(RG_HOST_RENDER_SETTING_UNREAL_VOLUMETRIC_PARTICLES) > 0 ? 1 : 0;
 	}
 
 	void ApplyVolumetricSmoke(int32 Value)
@@ -23,6 +21,7 @@ namespace RacingRender
 		const int32 V = Value >= 0 ? (Value > 0 ? 1 : 0) : VolumetricSmoke();
 		// Sonde S2 : volumes hétérogènes actifs par défaut ; ombres propres du volume (profondeur de la fumée) seulement en mode volumes.
 		SetCVar(TEXT("r.HeterogeneousVolumes"), float(V));
+		SetCVar(TEXT("r.HeterogeneousVolumes.Allowed"), float(V));   // remis à 1 par la qualité des effets Haut et Ultra
 		SetCVar(TEXT("r.HeterogeneousVolumes.Shadows"), float(V));
 	}
 

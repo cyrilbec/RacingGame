@@ -209,8 +209,9 @@ internal static class RenderSettingTable
             HostRenderSetting.ParticleCollision => 2,
             HostRenderSetting.UnrealHardwareRayTracing or HostRenderSetting.UnrealRayReconstruction
                 or HostRenderSetting.UnrealTranslucentReflections or HostRenderSetting.UnrealBloomMethod
-                or HostRenderSetting.ExhaustHaze or HostRenderSetting.UnrealVolumetricParticles
+                or HostRenderSetting.ExhaustHaze
                 or HostRenderSetting.UnrealMegaLights => From(0, 0, 1, 1),
+            HostRenderSetting.UnrealVolumetricParticles => 0,
             HostRenderSetting.UnrealReflectionLighting => From(0, 0, 1, 2),
             HostRenderSetting.UnrealReflectionBounces => From(1, 1, 2, 4),
             HostRenderSetting.LensEffects => From(0, 1, 1, 2),
