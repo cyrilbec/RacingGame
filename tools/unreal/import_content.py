@@ -760,7 +760,7 @@ def reparent_car_materials(vehicle, doc):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--stage", default="imola_2024")
-    parser.add_argument("--vehicle", nargs="+", default=["porsche_992_gt3_cup"])
+    parser.add_argument("--vehicle", nargs="*", default=[])   # facultatif : spéciale seule (prepare.ps1)
     args = parser.parse_args()
     scene = rg_scene.describe_stage(args.stage)   # règles de piste de la DLL (plan 69) : familles, herbe, arbres
     # Ressources Poly Haven (plan 86) : avant les matériaux du circuit, qui les utiliseront.
@@ -808,7 +808,7 @@ def main():
         voitures[vehicle] = {"vehicleNodes": len(out), "vehicleCheck": check_vehicle(out, doc), "keychain": import_keychain(vehicle)}
     # Les clés vehicleNodes et vehicleCheck restent celles de la première voiture.
     report = {"stageRootTransform": {"yawDegrees": 90}, "vehicleRootTransform": {"yawDegrees": 90, "appliedTo": "noeuds sans parent"},
-              "stageRender": render, "stageGround": sols, "stageLook": applied,"stageCheck": stage_check, **voitures[args.vehicle[0]], "vehicles": voitures}
+              "stageRender": render, "stageGround": sols, "stageLook": applied,"stageCheck": stage_check, **(voitures[args.vehicle[0]] if args.vehicle else {}), "vehicles": voitures}
     folder = os.path.join(unreal.Paths.project_content_dir(), "Imported")
     os.makedirs(folder, exist_ok=True)
     with open(os.path.join(folder, "import-report.json"), "w", encoding="utf-8") as f:

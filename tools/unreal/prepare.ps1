@@ -72,11 +72,14 @@ $perimes = Get-Perimes
 if ($null -eq $perimes) { Write-Output 'Échec : empreintes des imports incalculables.'; exit 1 }
 Get-Absents $perimes
 
-# import-content.ps1 prend une spéciale et une voiture : on les apparie, en répétant la première une fois une liste épuisée.
-$passes = [Math]::Max($stagesAbsentes.Count, $voituresAbsentes.Count)
+# import-content.ps1 importe toujours une spéciale, avec zéro ou plusieurs voitures : chaque spéciale absente une fois,
+# toutes les voitures absentes avec la première passe, sans voiture déjà à jour. Aucune spéciale absente : une spéciale
+# est quand même réimportée (stages[0]) pour porter les voitures.
+$passes = [Math]::Max($stagesAbsentes.Count, 1)
+if ($stagesAbsentes.Count -eq 0 -and $voituresAbsentes.Count -eq 0) { $passes = 0 }
 for ($i = 0; $i -lt $passes; $i++) {
     $stage = if ($i -lt $stagesAbsentes.Count) { $stagesAbsentes[$i] } else { $stages[0] }
-    $vehicle = if ($i -lt $voituresAbsentes.Count) { $voituresAbsentes[$i] } else { $vehicles[0] }
+    $vehicle = if ($i -eq 0) { @($voituresAbsentes) } else { @() }
     Invoke-Step 'tools\unreal\import-content.ps1' @{ Stage = $stage; Vehicle = $vehicle }
 }
 
