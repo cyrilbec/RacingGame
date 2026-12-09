@@ -133,13 +133,13 @@
   },
   {
    "id": "M1",
-   "label": "QSS Imola, sec, slick",
+   "label": "QSS Sebring, sec, slick",
    "group": "qss",
-   "min": 99.0,
-   "max": 103.5,
+   "min": 112.0,
+   "max": 121.0,
    "unit": "s",
    "confidence": "estimate",
-   "source": "est. (BoP voisine de la Porsche)"
+   "source": "A RECALIBRER : bande Imola 99-103.5 s retiree avec le circuit ; mesure du solveur 116.7 s au retrait"
   },
   {
    "id": "W1",

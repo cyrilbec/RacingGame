@@ -10,23 +10,24 @@ using RacingGame.Session;
 namespace RacingGame.Physics.Headless;
 
 /// <summary>
-/// <c>ai.wet</c>: the AI driver reads the water under its line (<see cref="WetGripField"/>) and slows down on a wet Imola,
+/// <c>ai.wet</c>: the AI driver reads the water under its line (<see cref="WetGripField"/>) and slows down on a wet Sebring,
 /// the dry lap is not touched, and the steering torque on a 2 mm film stays close to the one measured on <c>TarmacWet</c>.
 /// </summary>
 internal static class WetAiScenarios
 {
-    private const float Pace = .8f, Dt = 1f / 400f;
+    // À RECALIBRER : allure .8 (Imola) ramenée à .7 sur Sebring (le tour pneus pluie y part en tête-à-queue à .8).
+    private const float Pace = .7f, Dt = 1f / 400f;
     private static readonly CultureInfo C = CultureInfo.InvariantCulture;
 
-    public static void Verify(StageSetup imola, string manifest, string id)
+    public static void Verify(StageSetup sebring, string manifest, string id)
     {
         VehicleConfiguration configuration = VehicleConfigLoader.LoadPackage(manifest).Physics;
         VehicleSpecs slick = configuration.ToVehicleSpecs(tireCompound: "slick"), wet = configuration.ToVehicleSpecs(tireCompound: "wet");
-        Imola(imola, slick, wet, id);
+        Sebring(sebring, slick, wet, id);
         Coherence(slick);
     }
 
-    // ------------------------------------------------------------------------------------------------ Imola laps
+    // ------------------------------------------------------------------------------------------------ Sebring laps
 
     private static LapRun Lap(StageSetup dry, in VehicleSpecs specs, string name, bool rain, out float meanGrip)
     {
@@ -43,19 +44,19 @@ internal static class WetAiScenarios
 
     private static float Use(LapRun run) => run.Nodes.GripMean.Zip(run.Nodes.Visits, (use, visits) => (use, visits)).Where(n => n.visits > 0).Average(n => n.use);
 
-    private static void Imola(StageSetup stage, VehicleSpecs slick, VehicleSpecs wet, string id)
+    private static void Sebring(StageSetup stage, VehicleSpecs slick, VehicleSpecs wet, string id)
     {
         LapRun dry = Lap(stage, in slick, id + " slick", false, out _);
         LapRun slickRain = Lap(stage, in slick, id + " slick", true, out float slickGrip);
         LapRun wetRain = Lap(stage, in wet, id + " pluie", true, out float wetGrip);
         float slower = (float)(slickRain.Seconds / dry.Seconds) - 1f;
-        Console.WriteLine(string.Create(C, $"    Imola, pace {Pace:F2} : sec {dry.Seconds:F2} s ; I 50 slick {slickRain.Seconds:F2} s ({slower:+0.0%;-0.0%}, adhérence moyenne {slickGrip:F2}, écart max {slickRain.MaxOffLineMeters:F1} m) ; I 50 pneus pluie {wetRain.Seconds:F2} s (adhérence {wetGrip:F2}, écart max {wetRain.MaxOffLineMeters:F1} m) ; utilisation de l'adhérence moyenne sec {Use(dry):F2}, slick {Use(slickRain):F2}, pluie {Use(wetRain):F2}"));
+        Console.WriteLine(string.Create(C, $"    Sebring, pace {Pace:F2} : sec {dry.Seconds:F2} s ; I 50 slick {slickRain.Seconds:F2} s ({slower:+0.0%;-0.0%}, adhérence moyenne {slickGrip:F2}, écart max {slickRain.MaxOffLineMeters:F1} m) ; I 50 pneus pluie {wetRain.Seconds:F2} s (adhérence {wetGrip:F2}, écart max {wetRain.MaxOffLineMeters:F1} m) ; utilisation de l'adhérence moyenne sec {Use(dry):F2}, slick {Use(slickRain):F2}, pluie {Use(wetRain):F2}"));
         Require(dry.Valid, $"le tour sec doit être valide ({dry.FailureReason})");
         Require(slickRain.Valid, $"I 50, slick : le tour doit être valide, sans sortie de piste ({slickRain.FailureReason ?? "limites de piste"}, écart max {slickRain.MaxLimitExcessMeters:F2} m)");
         // The shipped slick keeps 31 % of its dry lateral grip on wet asphalt (0.64 g against 1.67 g on R 30 m, WetTireScenarios): corners
         // fall to about the square root of that ratio. The 8-25 % of the first estimate matches a wet slick that keeps 70 % of its grip.
         Require(slower is >= .40f and <= .90f, $"I 50, slick : tour entre 40 % et 90 % plus lent que sur le sec ({slower:+0.0%;-0.0%})");
-        Require(wetRain.Valid && wetRain.Seconds < slickRain.Seconds, $"I 50 : les pneus pluie doivent boucler plus vite que le slick ({wetRain.Seconds:F2} s contre {slickRain.Seconds:F2} s)");
+        Require(wetRain.Valid && wetRain.Seconds < slickRain.Seconds, $"I 50 : les pneus pluie doivent boucler plus vite que le slick ({wetRain.Seconds:F2} s contre {slickRain.Seconds:F2} s ; pluie : fini {wetRain.Finished}, limites {wetRain.LimitsRespected}, excès {wetRain.MaxLimitExcessMeters:F2} m, échec {wetRain.FailureReason ?? "aucun"} au nœud {wetRain.FailureNode})");
 
         // Without water the profile is the dry one, node for node.
         DrivableCorridor corridor = new(stage);

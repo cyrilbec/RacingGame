@@ -20,15 +20,6 @@ internal static class FrontiereSceneScenarios
 
     private static readonly StageExpected[] Stages =
     [
-        new("imola_2024",
-            [("windows.001", SurfaceFamily.Vitrage), ("tyrewall.001", SurfaceFamily.Pneus), ("Digiflag_pole.001", SurfaceFamily.Metal),
-             ("garages.001", SurfaceFamily.Crepi), ("curbs.001", null)],
-            // look : { "exposure": 0.95 } ; StageLook.Load ~18.
-            0.95f, null, 0f,
-            // underpasses : 7 entrées (limite 16) ; premier : AddUnderpasses ~136 (repère Godot -> ISO : x = -z, y = -x, z = y ; direction normalisée sur le plan).
-            7, new Underpass(51.7f, new Vector3(383.92f, -205.79f, -14.25f), new Vector3(-0.066798f, 0.997769f, 0f), 2.5f, 26f, 4.0f, 0f, 0f),
-            // ribbons.json : 207 rubans de type connu à 2 points ou plus (RoadRibbons.Build ~66).
-            207),
         new("sebring",
             [("SEBRINGWINDOWS_REFLEC_1", SurfaceFamily.Vitrage), ("SEBRING_ARMCO_1", SurfaceFamily.Metal), ("PITTENTS_1", SurfaceFamily.Toile),
              ("SEBRING_TYREBARRIERFRONT_1", SurfaceFamily.Pneus), ("GRAVELYBANNER1", null)],

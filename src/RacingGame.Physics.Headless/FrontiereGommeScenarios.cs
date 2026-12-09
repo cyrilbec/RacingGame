@@ -17,10 +17,10 @@ namespace RacingGame.Physics.Headless;
 internal static class FrontiereGommeScenarios
 {
     private const string VehicleId = "2024_porsche_992_gt3_r";
-    private const string StageId = "imola_2024";
-    // Références relevées sur imola_2024, puis figées.
-    private const int RefRubberWidth = 9881, RefRubberHeight = 192;
-    private const int RefWaterWidth = 9881, RefWaterHeight = 96;
+    private const string StageId = "sebring";
+    // Références relevées sur sebring, puis figées. À RECALIBRER : valeurs d'Imola (9881 stations) remplacées par celles de Sebring (11687).
+    private const int RefRubberWidth = 11687, RefRubberHeight = 192;
+    private const int RefWaterWidth = 11687, RefWaterHeight = 96;
 
     public static void Verify()
     {

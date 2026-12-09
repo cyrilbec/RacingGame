@@ -37,7 +37,7 @@ internal static partial class ContratHoteCompositionScenarios
         {
             HostLaunch launch = new(HostEngine.Godot, GameHostScenarios.FindClientRoot(), userData);
             using IHostServices services = factory.Open(in launch);
-            SessionStart start = new("2024_porsche_992_gt3_r", "imola_2024");
+            SessionStart start = new("2024_porsche_992_gt3_r", "sebring");
             using IGameSession session = services.CreateSession(in start, default);
             FrameView view = default;
             for (int i = 0; i < 20; i++) session.Tick(1.0 / 60.0, ref view);
@@ -62,7 +62,7 @@ internal static partial class ContratHoteCompositionScenarios
         {
             HostLaunch launch = new(HostEngine.Godot, GameHostScenarios.FindClientRoot(), userData);
             using IHostServices services = factory.Open(in launch);
-            SessionStart start = new("2024_porsche_992_gt3_r", "imola_2024", Conditions: new HostConditions(HostWeatherPreset.Constant, 40f, 0, 1d, HostInitialWater.FromWeather, null));
+            SessionStart start = new("2024_porsche_992_gt3_r", "sebring", Conditions: new HostConditions(HostWeatherPreset.Constant, 40f, 0, 1d, HostInitialWater.FromWeather, null));
             using IGameSession session = services.CreateSession(in start, default);
             ProbeClient client = new(session.Info);
             FrameView view = default;

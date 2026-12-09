@@ -11,9 +11,9 @@ namespace RacingGame.Physics.Headless;
 internal static unsafe partial class NativeHostScenarios
 {
     private const string VehicleId = "porsche_992_gt3_cup";
-    private const string StageId = "imola_2024";
+    private const string StageId = "sebring";
 
-    /// <summary>Porsche 992 Cup sur Imola : 240 images, double <c>Dispose</c>, échec de création sans thread résiduel.</summary>
+    /// <summary>Porsche 992 Cup sur Sebring : 240 images, double <c>Dispose</c>, échec de création sans thread résiduel.</summary>
     public static void VerifyComposition()
     {
         string clientRoot = GameHostScenarios.FindClientRoot();

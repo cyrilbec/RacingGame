@@ -20,13 +20,13 @@ namespace RacingGame.Physics.Headless;
 internal static class FrontiereRejeuScenarios
 {
     private const string VehicleId = "2024_porsche_992_gt3_r";
-    private const string StageId = "imola_2024";
+    private const string StageId = "sebring";
 
     // Valeurs relevées sur les catalogues du client avant migration, puis figées.
     private const int VehicleCountReference = 3;
-    private const int StageCountReference = 5;
+    private const int StageCountReference = 4; // À RECALIBRER : 5 avec Imola
     private const string VehicleNamesReference = "Mercedes-AMG GT3 Evo|Porsche 911 GT3 Cup (992)|Porsche 911 GT3 R (992) 2024";
-    private const string StageIdsReference = "daytona|imola_2024|long_beach|road_atlanta|sebring";
+    private const string StageIdsReference = "daytona|long_beach|road_atlanta|sebring";
     private const int PorscheGearsReference = 6;
 
     private const string WarningStageReference =

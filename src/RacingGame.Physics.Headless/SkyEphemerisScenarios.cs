@@ -6,8 +6,8 @@ namespace RacingGame.Physics.Headless;
 // Contrôle « ciel : éphéméride » : temps sidéral, soleil, lune, phase, directions monde (contrat-ephemeride.md).
 internal static class SkyEphemerisScenarios
 {
-    // Daytona et Imola : coordonnées de leur site.json.
-    private const double DaytonaLat = 29.18471, DaytonaLon = -81.06984, ImolaLat = 44.34126, ImolaLon = 11.71286;
+    // Daytona et Sebring : coordonnées de leur site.json.
+    private const double DaytonaLat = 29.18471, DaytonaLon = -81.06984, SebringLat = 27.45218, SebringLon = -81.35186;
 
     public static void Verify()
     {
@@ -73,13 +73,13 @@ internal static class SkyEphemerisScenarios
             if (Elevation(june21, minute, newYork, DaytonaLat, DaytonaLon) >= 0) rise = minute;
         Require(rise >= 6 * 60 + 20 && rise <= 6 * 60 + 35, $"éphéméride : Daytona 21 juin, lever à la minute {rise}");
 
-        // Imola, 21 décembre 2026 : maximum de la journée.
-        TimeZoneInfo rome = SiteClock.Zone("Europe/Rome");
+        // Sebring, 21 décembre 2026 : maximum de la journée (À RECALIBRER : valeur d'Imola, 22,2°, remplacée par la mesure de l'éphéméride à Sebring).
+        TimeZoneInfo newYorkWinter = SiteClock.Zone("America/New_York");
         DateOnly dec21 = new(2026, 12, 21);
         double winter = double.MinValue;
         for (int minute = 0; minute < 24 * 60; minute++)
-            winter = Math.Max(winter, Elevation(dec21, minute, rome, ImolaLat, ImolaLon));
-        Require(Math.Abs(winter - 22.2) < 0.15, $"éphéméride : Imola 21 déc., maximum {winter:F3}°");
+            winter = Math.Max(winter, Elevation(dec21, minute, newYorkWinter, SebringLat, SebringLon));
+        Require(Math.Abs(winter - 39.2) < 0.15, $"éphéméride : Sebring 21 déc., maximum {winter:F3}°");
     }
 
     private static double Elevation(DateOnly date, int minute, TimeZoneInfo zone, double lat, double lon)

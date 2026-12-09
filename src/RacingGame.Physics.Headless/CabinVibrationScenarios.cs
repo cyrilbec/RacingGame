@@ -660,13 +660,12 @@ internal static class CabinVibrationScenarios
         if (!condition) throw new InvalidOperationException(message);
     }
 
-    /// <summary>Porsche crossing the fast Imola kerb of <see cref="ChassisContactScenarios"/>: reports what the wheels transmit.</summary>
-    public static void ImolaCurb(VehicleSpecs specs, ImportedTrack terrain, string porscheManifestPath)
+    /// <summary>Porsche crossing the first straight kerb of the circuit (<see cref="KerbSite"/>): reports what the wheels transmit.</summary>
+    public static void Curb(VehicleSpecs specs, ImportedTrack terrain, RoadAlignment centerline, string porscheManifestPath)
     {
         CabinVibrationSpec shipped = LoadPorscheProfile(porscheManifestPath).CabinVibration!;
         _porsche = specs;
-        Vector3 start = new(-395.51599f, 285.48383f, 0f);
-        Vector3 heading = Vector3.Normalize(new Vector3(-.922112f, .386923f, 0f));
+        (Vector3 start, Vector3 heading) = KerbSite.Find(terrain, centerline);
         Quaternion orientation = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, MathF.Atan2(heading.Y, heading.X));
         terrain.TryQuery(in start, out TrackSurfaceSample road);
         foreach (float speed in new[] { 22f, 45f })
@@ -693,21 +692,20 @@ internal static class CabinVibrationScenarios
             Rig rig = new(1000, shipped with { LowPassHz = shipped.LowPassHz });
             rig.Starve(.3); // let the view fade finish so the level is the steady interior one
             rig.RunRecorded(recorded.ToArray());
-            Console.WriteLine($"  Imola, vibreur ({speed:F0} m/s, fin {reached:F1} m/s) : pic de force rapide {peak:F0} N, pic de sortie {rig.AbsMaxRange(0, rig.Output.Count):F4} (réglage livré)");
+            Console.WriteLine($"  Sebring, vibreur ({speed:F0} m/s, fin {reached:F1} m/s) : pic de force rapide {peak:F0} N, pic de sortie {rig.AbsMaxRange(0, rig.Output.Count):F4} (réglage livré)");
             if (speed == 22f && rig.AbsMaxRange(0, rig.Output.Count) < .1f)
-                throw new InvalidOperationException("le vibreur d'Imola doit produire un son d'habitacle audible (pic ≥ 0,1)");
+                throw new InvalidOperationException("le vibreur doit produire un son d'habitacle audible (pic ≥ 0,1)");
         }
     }
 
     /// <summary>
-    /// The same Porsche crossing the same Imola kerb with the default hood camera support at the heuristic hood
+    /// The same Porsche crossing the same kerb with the default hood camera support at the heuristic hood
     /// position (1.5 m ahead of and 0.5 m above the reference point). The pitch crest must stay within [0.05 deg, 2 deg] at 22 and 45 m/s
     /// and the roll must not vanish.
     /// </summary>
-    public static void HoodMountImolaCurb(VehicleSpecs specs, ImportedTrack terrain)
+    public static void HoodMountCurb(VehicleSpecs specs, ImportedTrack terrain, RoadAlignment centerline)
     {
-        Vector3 start = new(-395.51599f, 285.48383f, 0f);
-        Vector3 heading = Vector3.Normalize(new Vector3(-.922112f, .386923f, 0f));
+        (Vector3 start, Vector3 heading) = KerbSite.Find(terrain, centerline);
         Quaternion orientation = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, MathF.Atan2(heading.Y, heading.X));
         terrain.TryQuery(in start, out TrackSurfaceSample road);
         const float ToDegrees = 180f / MathF.PI;
@@ -730,7 +728,7 @@ internal static class CabinVibrationScenarios
                 pitchSquares += (double)mount.PitchRad * mount.PitchRad;
             }
             float pitchDeg = pitchCrest * ToDegrees;
-            Console.WriteLine($"  Imola, vibreur, support capot ({speed:F0} m/s) : crête de tangage {pitchDeg:F3} deg, RMS {Math.Sqrt(pitchSquares / 400d) * ToDegrees:F3} deg, crête de roulis {rollCrest * ToDegrees:F3} deg");
+            Console.WriteLine($"  Sebring, vibreur, support capot ({speed:F0} m/s) : crête de tangage {pitchDeg:F3} deg, RMS {Math.Sqrt(pitchSquares / 400d) * ToDegrees:F3} deg, crête de roulis {rollCrest * ToDegrees:F3} deg");
             Require(pitchDeg >= .05f && pitchDeg <= 2.0001f, $"{speed:F0} m/s : crête de tangage {pitchDeg:F3} deg hors de [0,05 ; 2]");
             Require(rollCrest > 0f, $"{speed:F0} m/s : roulis nul au vibreur");
         }

@@ -180,7 +180,7 @@ internal static class RecordingScenarios
             SteppedHost pace = new();
             HostOptions options = new()
             {
-                Content = content, VehicleId = "2024_porsche_992_gt3_r", StageId = "imola_2024", WindowHandle = 0, LoopOptions = pace.LoopOptions,
+                Content = content, VehicleId = "2024_porsche_992_gt3_r", StageId = "sebring", WindowHandle = 0, LoopOptions = pace.LoopOptions,
             };
             using GameHost host = GameHost.Create(options);
             host.MinimumRecordedSeconds = .5d;
@@ -193,10 +193,10 @@ internal static class RecordingScenarios
             Require(write is not null, "le reset d'un essai de plus de 0,5 s doit lancer l'écriture");
             Require(write!.Wait(HeadlessEnvironment.Guard), "l'écriture doit se terminer");
             string last = Path.Combine(host.ReplayDirectory, "last.rgreplay");
-            Require(File.Exists(last) && Directory.GetFiles(host.ReplayDirectory, "*_2024_porsche_992_gt3_r_imola_2024.rgreplay").Length == 1,
+            Require(File.Exists(last) && Directory.GetFiles(host.ReplayDirectory, "*_2024_porsche_992_gt3_r_sebring.rgreplay").Length == 1,
                 "last.rgreplay et un fichier horodaté doivent exister");
             ReplayFile loaded = ReplayFile.Load(last);
-            Require(loaded.Header.Origin == ReplayOrigin.Player && loaded.Header.VehicleId == host.VehicleId && loaded.Header.StageId == "imola_2024" &&
+            Require(loaded.Header.Origin == ReplayOrigin.Player && loaded.Header.VehicleId == host.VehicleId && loaded.Header.StageId == "sebring" &&
                     loaded.Header.PhysicsHz == SimulationRate.DefaultFrequencyHz && loaded.StepCount >= SimulationRate.DefaultFrequencyHz / 2,
                 $"en-tête du tour : {loaded.Header.Origin}, {loaded.Header.PhysicsHz} Hz, {loaded.StepCount} pas");
             Require(HostReplays.TryPrepare(content, last, last, out HostReplayPlayback? playback, out string error) &&

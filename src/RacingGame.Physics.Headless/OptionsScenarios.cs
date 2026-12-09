@@ -10,7 +10,7 @@ internal static class OptionsScenarios
     // Session de référence (RacingGameRoot.Prepare), voiture et spéciale par défaut :
     // carburant et masse du pilote non touchés (null), gomme 0, météo par défaut de WeatherSettings.
     private const string ReferenceVehicle = "2024_porsche_992_gt3_r";
-    private const string ReferenceStage = "imola_2024";
+    private const string ReferenceStage = "sebring";
     private const string ReferenceCompound = "slick";
     private static readonly HostConditions ReferenceConditions = new(HostWeatherPreset.Dry, 40f, 1u, 1d, HostInitialWater.FromWeather, ReferenceCompound);
 

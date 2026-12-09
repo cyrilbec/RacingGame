@@ -14,7 +14,7 @@ namespace RacingGame.Physics.Headless;
 internal static class FrontierePariteScenarios
 {
     private const string VehicleId = "2024_porsche_992_gt3_r";
-    private const string StageId = "imola_2024";
+    private const string StageId = "sebring";
     private const double Frame = 1d / 60d;
     private const float Tolerance = 1e-4f;
 
@@ -80,7 +80,7 @@ internal static class FrontierePariteScenarios
     }
 
     /// <summary>
-    /// Abri de la caméra sous un passage : premier passage d'Imola, relevé en dur dans <c>FrontiereSceneScenarios</c> (centre (383,92 ; -205,79 ; -14,25),
+    /// Abri de la caméra sous un passage : passage synthétique dont les valeurs viennent de l'ancien premier passage d'Imola (circuit retiré) (centre (383,92 ; -205,79 ; -14,25),
     /// direction (-0,066798 ; 0,997769 ; 0), 2,5 m de long, 26 m de large, plafond 4 m, biais 0). Règle de Godot <c>RainParticles.ShelterUnderpasses</c> :
     /// dedans si |avance| &lt; demi-longueur, |côté| &lt; demi-largeur et hauteur &lt; plafond ; ici 1 dedans, 0 dehors.
     /// </summary>
@@ -94,7 +94,7 @@ internal static class FrontierePariteScenarios
             ("dehors, derrière le bord (avance 1,35 m)", 1.35f, 2f, 0f),
             ("dehors, au-dessus du plafond", 0f, 4.5f, 0f),
         ];
-        // Les passages sont fournis par le scénario (Fill ne lit aucune scène) : premier passage d'Imola, valeurs relevées ci-dessus.
+        // Les passages sont fournis par le scénario (Fill ne lit aucune scène) : passage synthétique, valeurs données ci-dessus.
         FrameInputs inputs = new(Shelters: [new UnderpassInfo(51.7f, center, forward, 2.5f, 26f, 4.0f, 0f, 0f)]);
         foreach ((string name, float along, float height, float expected) in cases)
         {

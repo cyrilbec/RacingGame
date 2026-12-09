@@ -4,7 +4,7 @@ using RacingGame.Audio;
 
 namespace RacingGame.Physics.Headless;
 
-/// <summary>Acoustic field reading: layout, bilinear interpolation, material neighbourhood, absences, real Imola file.</summary>
+/// <summary>Acoustic field reading: layout, bilinear interpolation, material neighbourhood, absences, real Sebring file.</summary>
 internal static class AcousticFieldScenarios
 {
     private static void Require(bool condition, string message)
@@ -80,12 +80,12 @@ internal static class AcousticFieldScenarios
         }
         Require(AcousticField.Load(Path.Combine(dir, "absent"), log.Add) is null, "fichier absent : null");
 
-        // Imola réel.
-        string imola = Path.Combine(GameHostScenarios.FindClientRoot(), "stages", "imola_2024");
-        AcousticField? real = AcousticField.Load(imola, log.Add);
-        Require(real is not null, "Imola : acoustics.json/.bin chargés");
+        // Sebring réel.
+        string sebring = Path.Combine(GameHostScenarios.FindClientRoot(), "stages", "sebring");
+        AcousticField? real = AcousticField.Load(sebring, log.Add);
+        Require(real is not null, "Sebring : acoustics.json/.bin chargés");
         const int Points = 100;
-        Vector3[] axis = ReadAxis(imola, Points);
+        Vector3[] axis = ReadAxis(sebring, Points);
         for (int pass = 0; pass < 2; pass++)
         {
             long before = GC.GetAllocatedBytesForCurrentThread();
@@ -96,11 +96,11 @@ internal static class AcousticFieldScenarios
                 acc += r.Open01 + r.MeanDistMeters + r.MeanHeightMeters + r.Cover01 + r.CoverHeightMeters;
                 acc += (int)real.MaterialAt(p);
                 Require(float.IsFinite(r.Open01) && float.IsFinite(r.MeanDistMeters) && float.IsFinite(r.MeanHeightMeters)
-                    && float.IsFinite(r.Cover01) && float.IsFinite(r.CoverHeightMeters), "Imola : Sample fini");
+                    && float.IsFinite(r.Cover01) && float.IsFinite(r.CoverHeightMeters), "Sebring : Sample fini");
             }
             long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
-            Require(float.IsFinite(acc), "Imola : somme finie");
-            if (pass == 1) Require(allocated == 0, $"Imola : {allocated} octets alloués par Sample/MaterialAt");
+            Require(float.IsFinite(acc), "Sebring : somme finie");
+            if (pass == 1) Require(allocated == 0, $"Sebring : {allocated} octets alloués par Sample/MaterialAt");
         }
         Directory.Delete(dir, true);
         Directory.Delete(bad, true);

@@ -218,7 +218,7 @@ internal static partial class FrontiereClientScenarios
         });
     }
 
-    // ---- Tour : l'IA boucle Imola, puis un second essai montre l'écart au meilleur temps ----------------------------------------------
+    // ---- Tour : l'IA boucle Sebring, puis un second essai montre l'écart au meilleur temps ----------------------------------------------
 
     private sealed class LateDriver(Func<IDriverCommandSource> make) : IDriverCommandSource
     {

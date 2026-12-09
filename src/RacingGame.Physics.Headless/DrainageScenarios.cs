@@ -125,17 +125,17 @@ internal static class DrainageScenarios
         }
     }
 
-    public static void Imola(StageSetup stage)
+    public static void Sebring(StageSetup stage)
     {
         TrackDrainageMap map = stage.Drainage;
         float length = stage.Course.Road.Length;
-        Require(MathF.Abs(map.Layout.LengthMeters - length) <= .01f && map.Layout.HalfWidthMeters == DrainageMapTool.HalfWidthMeters, "carte d'Imola : dimensions de la route");
+        Require(MathF.Abs(map.Layout.LengthMeters - length) <= .01f && map.Layout.HalfWidthMeters == DrainageMapTool.HalfWidthMeters, "carte de Sebring : dimensions de la route");
         StageSetup dry = new(stage.Course, stage.Terrain);
         Require(dry.Drainage is { } fallback && fallback.Layout.HalfWidthMeters == StageSetup.DefaultDrainageHalfWidthMeters && ReferenceEquals(dry.Drainage, fallback) &&
             fallback.CapacityMeters[0] == 0f, "stage sans bloc water : repli uniforme");
         DrainageMapTool.Stats stats = DrainageMapTool.Measure(map);
-        Console.WriteLine($"  drainage Imola : {map.Layout.StationCells}x{map.Layout.LateralCells}, cuvettes > 2 mm {stats.Pools}, capacité p50/p95/max {stats.CapacityP50 * 1000:F3}/{stats.CapacityP95 * 1000:F2}/{stats.CapacityMax * 1000:F1} mm, dévers médian {stats.MedianCrossSlope * 100:F2} %");
-        Require(stats.CapacityMax > 0f, "carte d'Imola absente (repli uniforme)");
+        Console.WriteLine($"  drainage Sebring : {map.Layout.StationCells}x{map.Layout.LateralCells}, cuvettes > 2 mm {stats.Pools}, capacité p50/p95/max {stats.CapacityP50 * 1000:F3}/{stats.CapacityP95 * 1000:F2}/{stats.CapacityMax * 1000:F1} mm, dévers médian {stats.MedianCrossSlope * 100:F2} %");
+        Require(stats.CapacityMax > 0f, "carte de Sebring absente (repli uniforme)");
         Require(stats.CapacityP50 < .0005f, $"capacité médiane {stats.CapacityP50 * 1000:F3} mm (attendu < 0,5 mm)");
         Require(stats.Pools >= 1 && stats.CapacityMax > DrainageMapTool.PoolThresholdMeters, $"cuvettes > 2 mm : {stats.Pools} (attendu au moins une)");
         Require(stats.MedianCrossSlope is >= .005f and <= .04f, $"dévers médian {stats.MedianCrossSlope * 100:F2} % (attendu entre 0,5 et 4 %)");

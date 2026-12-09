@@ -9,7 +9,7 @@ namespace RacingGame.Physics.Headless;
 /// <summary>
 /// Checks of the optimal-lap mode of <c>RacingGame.AI</c>: track-limits rules, the speed coefficients of the profile, the
 /// line optimiser, and the search itself (<see cref="OptimalLapSearch"/>) on the synthetic oval and open stage, then on
-/// Imola. The measured gains are printed; the thresholds sit well below what was measured.
+/// Sebring. The measured gains are printed; the thresholds sit well below what was measured.
 /// </summary>
 internal static class OptimalLapScenarios
 {
@@ -248,20 +248,20 @@ internal static class OptimalLapScenarios
     }
 
     /// <summary>The same search on the shipped circuit: the time is displayed, with no absolute threshold.</summary>
-    public static void VerifyImola(StageSetup imola, string id, in VehicleSpecs specs)
+    public static void VerifySebring(StageSetup sebring, string id, in VehicleSpecs specs)
     {
         DriverCapability capability = AiDriverScenarios.CapabilityOf(id, in specs);
         // A trimmed search: one blend of the line and few iterations keep the check to about a minute.
-        OptimalLapResult result = OptimalLapSearch.Run(imola, in specs, capability,
-            Timeless(new OptimalLapOptions { LineBlends = [.6f], MaxIterations = 5 }));
-        Show("Imola", result);
+        OptimalLapResult result = OptimalLapSearch.Run(sebring, in specs, capability,
+            Timeless(new OptimalLapOptions { LineBlends = [.6f], MaxIterations = 5, RegularPace = .8f })); // À RECALIBRER : allure régulière .85 (Imola) -> .8, le tour régulier est invalide à .85 sur Sebring
+        Show("Sebring", result);
         Require(result.Valid && result.GatesInOrder && result.LimitsRespected && result.Lap.Finished,
-            $"Imola : le tour optimal doit être valide (portes dans l'ordre {result.GatesInOrder}, limites respectées {result.LimitsRespected})");
+            $"Sebring : le tour optimal doit être valide (portes dans l'ordre {result.GatesInOrder}, limites respectées {result.LimitsRespected})");
         Require(result.LapSeconds <= result.RegularSeconds,
-            $"Imola : le tour optimal ({result.LapSeconds:F2} s) ne doit pas être plus lent que le régulier ({result.RegularSeconds:F2} s)");
+            $"Sebring : le tour optimal ({result.LapSeconds:F2} s) ne doit pas être plus lent que le régulier ({result.RegularSeconds:F2} s)");
         VehicleSpecs copy = specs;
-        Require(result.Replay(imola, in copy).Seconds == result.LapSeconds, "Imola : le rejeu doit redonner exactement le même tour");
-        Console.WriteLine($"PASS  IA : tour optimal d'Imola en {result.LapSeconds:F1} s (régulier {result.RegularSeconds:F1} s, référence quasi-statique {result.QuasiStaticSeconds:F1} s)");
+        Require(result.Replay(sebring, in copy).Seconds == result.LapSeconds, "Sebring : le rejeu doit redonner exactement le même tour");
+        Console.WriteLine($"PASS  IA : tour optimal de Sebring en {result.LapSeconds:F1} s (régulier {result.RegularSeconds:F1} s, référence quasi-statique {result.QuasiStaticSeconds:F1} s)");
     }
 
     private static void Require(bool condition, string message)

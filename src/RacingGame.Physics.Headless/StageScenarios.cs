@@ -41,16 +41,18 @@ internal sealed class StageScenarios(StageCourse course)
     {
         var timing = new StageTiming(course);
         float start = course.StartStation;
+        // Distances latérales proportionnelles à la demi-largeur de porte (7,5 m : 20 m, ±10 m), pour tout circuit.
+        float outside = course.GateHalfWidth * 8f / 3f, inside = course.GateHalfWidth * 4f / 3f;
         timing.Reset(AtGate(start, 0, 0, 0));
         Require(!timing.Advance(AtGate(start, 1, 0, 1)).IsRunning,
             "une position initiale sur le plan ne compte pas comme un franchissement");
-        Require(!timing.Advance(AtGate(start, -1, 20, 2)).IsRunning,
+        Require(!timing.Advance(AtGate(start, -1, outside, 2)).IsRunning,
             "un passage en sens inverse ne doit pas déclencher le départ");
         Require(!timing.Advance(AtGate(start, 1, 0, 3)).IsRunning,
             "une extrémité sur la route ne valide pas une intersection hors corridor");
 
-        timing.Advance(AtGate(start, -1, -10, 4));
-        StageStatus status = timing.Advance(AtGate(start, 1, 10, 5));
+        timing.Advance(AtGate(start, -1, -inside, 4));
+        StageStatus status = timing.Advance(AtGate(start, 1, inside, 5));
         Require(status.IsRunning, "une intersection dans le corridor doit être validée");
         RequireNear(status.ElapsedSeconds, StepSeconds * .5, "départ interpolé au milieu du pas");
 

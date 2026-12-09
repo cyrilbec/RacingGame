@@ -15,7 +15,7 @@ namespace RacingGame.Physics.Headless;
 internal static class GameHostScenarios
 {
     private const string VehicleId = "2024_porsche_992_gt3_r";
-    private const string StageId = "imola_2024";
+    private const string StageId = "sebring";
     private const int ScriptedSteps = 20_000;
     private const int ComparedSteps = 3_000;
 

@@ -21,8 +21,8 @@ internal static class TireTargetSheetScenarios
     /// <summary>Full-pedal ABS stop from 250 to 80 km/h: estimated target (m, s) and guard (m, s) around the current measure.</summary>
     internal static readonly (float TargetMinM, float TargetMaxM, float TargetMinS, float TargetMaxS, float GuardMinM, float GuardMaxM, float GuardMinS, float GuardMaxS) Braking =
         (85f, 135f, 2.0f, 3.2f, 105f, 131f, 2.35f, 2.9f);
-    /// <summary>Imola lap (s, 4.909 km, dry): estimated target band for an optimised GT3 lap, guard on the quasi-static reference (deterministic).</summary>
-    internal static readonly (float TargetMin, float TargetMax, float GuardMin, float GuardMax) Imola = (95f, 112f, 117f, 126f);
+    /// <summary>Sebring lap (s, 5.84 km, dry): estimated target band for an optimised GT3 lap, guard on the quasi-static reference (deterministic). À RECALIBRER : bandes héritées d'Imola (4.909 km) ; la garde vaut pour le quasi-statique mesuré de Sebring (120.9 s) et la cible n'est qu'indicative.</summary>
+    internal static readonly (float TargetMin, float TargetMax, float GuardMin, float GuardMax) Sebring = (95f, 112f, 117f, 126f);
 
     private static bool ReportMode => Environment.GetEnvironmentVariable("RACINGGAME_TIRE_TARGET_REPORT") == "1";
 
@@ -58,18 +58,18 @@ internal static class TireTargetSheetScenarios
         Conclude(name, "appui et freinage");
     }
 
-    public static void VerifyImolaLap(string name, VehicleSpecs specs, StageSetup imola, string id)
+    public static void VerifySebringLap(string name, VehicleSpecs specs, StageSetup sebring, string id)
     {
         bool report = ReportMode;
         specs = Smooth(specs);
         DriverCapability capability = AiDriverScenarios.CapabilityOf(id, in specs);
-        OptimalLapResult lap = OptimalLapSearch.Run(imola, in specs, capability,
+        OptimalLapResult lap = OptimalLapSearch.Run(sebring, in specs, capability,
             new OptimalLapOptions { LineBlends = [.6f], MaxIterations = 2, Clock = new VirtualClock() });
-        Console.WriteLine($"  {name} : Imola, tour {lap.LapSeconds:F1} s (régulier {lap.RegularSeconds:F1} s, quasi-statique {lap.QuasiStaticSeconds:F1} s), " +
-            $"cible estimée {Imola.TargetMin:F0} à {Imola.TargetMax:F0} s ({Gap((float)lap.LapSeconds, Imola.TargetMin, Imola.TargetMax)}), garde quasi-statique {Imola.GuardMin:F0} à {Imola.GuardMax:F0} s");
-        Require(report || (lap.Valid && lap.QuasiStaticSeconds >= Imola.GuardMin && lap.QuasiStaticSeconds <= Imola.GuardMax),
-            $"Imola : tour valide {lap.Valid}, référence quasi-statique {lap.QuasiStaticSeconds:F1} s hors de la garde {Imola.GuardMin:F0} à {Imola.GuardMax:F0} s");
-        Conclude(name, "tour d'Imola");
+        Console.WriteLine($"  {name} : Sebring, tour {lap.LapSeconds:F1} s (régulier {lap.RegularSeconds:F1} s, quasi-statique {lap.QuasiStaticSeconds:F1} s), " +
+            $"cible estimée {Sebring.TargetMin:F0} à {Sebring.TargetMax:F0} s ({Gap((float)lap.LapSeconds, Sebring.TargetMin, Sebring.TargetMax)}), garde quasi-statique {Sebring.GuardMin:F0} à {Sebring.GuardMax:F0} s");
+        Require(report || (lap.Valid && lap.QuasiStaticSeconds >= Sebring.GuardMin && lap.QuasiStaticSeconds <= Sebring.GuardMax),
+            $"Sebring : tour valide {lap.Valid}, référence quasi-statique {lap.QuasiStaticSeconds:F1} s hors de la garde {Sebring.GuardMin:F0} à {Sebring.GuardMax:F0} s");
+        Conclude(name, "tour de Sebring");
     }
 
     private static string Gap(float value, float min, float max) =>

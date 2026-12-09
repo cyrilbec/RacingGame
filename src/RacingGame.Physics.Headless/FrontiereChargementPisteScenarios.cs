@@ -13,19 +13,19 @@ namespace RacingGame.Physics.Headless;
 /// <summary>
 /// Équivalence du chargement de la piste : longueur du parcours, points de contrôle, grilles de gomme et d'eau,
 /// maillage de la superposition, météo programmée et composé de pneu de <see cref="SessionInfo"/> égalent la lecture de
-/// <see cref="StageSetup"/> et <see cref="ReplayConditions"/> ; quelques valeurs d'Imola sont figées en constantes.
+/// <see cref="StageSetup"/> et <see cref="ReplayConditions"/> ; quelques valeurs de Sebring sont figées en constantes.
 /// </summary>
 internal static class FrontiereChargementPisteScenarios
 {
     private const string VehicleId = "2024_porsche_992_gt3_r";
-    private const string StageId = "imola_2024";
+    private const string StageId = "sebring";
 
-    // Références relevées sur imola_2024, puis figées.
-    private const float RefRoadLengthMeters = 4940.3604f;
-    private const int RefCheckpointCount = 4;
-    private const int RefVertexCount = 367619;
-    private const int RefIndexCount = 367755;
-    private const int RefRubberStationCells = 9881;
+    // Références relevées sur sebring, puis figées. À RECALIBRER : valeurs d'Imola (4940,3604 m, 4 points, 9881 cellules) remplacées par celles de Sebring.
+    private const float RefRoadLengthMeters = 5843.231f;
+    private const int RefCheckpointCount = 2;
+    private const int RefVertexCount = 1370863;
+    private const int RefIndexCount = 1372002;
+    private const int RefRubberStationCells = 11687;
     private const int RefRubberLateralCells = 192;
 
     public static void Verify()
