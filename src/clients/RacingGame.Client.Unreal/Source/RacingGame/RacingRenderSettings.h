@@ -13,6 +13,8 @@ namespace RacingRender
 	int32 Setting(int32 Setting);
 	/** Pourcentage du réglage, 100 si Auto ou absent. */
 	int32 Percent(int32 Setting);
+	/** Le choix enregistré, sinon la valeur du préréglage de qualité. */
+	int32 PresetOrSetting(int32 Setting, int32 Preset);
 	/** Applique les surcharges après la table du préréglage et la scalabilité (fin de ApplyQuality). */
 	void ApplySettings(ARacingEnvironment* Env);
 	/** Collision des grains et mottes : 0 coupée, 1 simple, 2 complète (Auto : complète). */

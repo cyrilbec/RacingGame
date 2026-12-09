@@ -65,6 +65,25 @@ internal static class RenderSettingTable
         (HostRenderSetting.UnrealMegaLights, new(Light, "MegaLights", Levels("Coupé", "Actif"))),
         (HostRenderSetting.UnrealHdr, new(Image, "Sortie HDR", [new("0", "Coupée"), .. Format("{0} nits", 400, 600, 1000, 2000)])),
         (HostRenderSetting.SkyRealtime, new(Light, "Ciel en temps réel", Levels("Coupé", "Actif"))),
+        (HostRenderSetting.UnrealViewDistanceQuality, new(World, "Qualité de la distance d'affichage", Levels("Bas", "Moyen", "Haut", "Ultra"))),
+        (HostRenderSetting.UnrealAntiAliasingQuality, new(Image, "Qualité de l'anticrénelage", Levels("Bas", "Moyen", "Haut", "Ultra"))),
+        (HostRenderSetting.UnrealEffectsQuality, new(World, "Qualité des effets (moteur)", Levels("Bas", "Moyen", "Haut", "Ultra"))),
+        (HostRenderSetting.UnrealFoliageQuality, new(World, "Qualité du feuillage", Levels("Bas", "Moyen", "Haut", "Ultra"))),
+        (HostRenderSetting.UnrealShadingQuality, new(Light, "Qualité de l'ombrage", Levels("Bas", "Moyen", "Haut", "Ultra"))),
+        (HostRenderSetting.UnrealLandscapeQuality, new(World, "Qualité du terrain", Levels("Bas", "Moyen", "Haut", "Ultra"))),
+        (HostRenderSetting.UnrealLumenDetail, new(Light, "Finesse de l'éclairage Lumen", Format("{0} %", 100, 200))),
+        (HostRenderSetting.UnrealReflectionMethod, new(Light, "Méthode des reflets", Levels("Écran", "Lumen"))),
+        (HostRenderSetting.UnrealCloudDetail, new(World, "Finesse des nuages", Format("{0} %", 50, 75, 100, 200))),
+        (HostRenderSetting.UnrealCloudShadowDetail, new(Light, "Finesse des ombres de nuages", Format("{0} %", 50, 75, 100))),
+        (HostRenderSetting.UnrealHeatMirage, new(World, "Mirage sur la piste", Levels("Coupé", "Actif"))),
+        (HostRenderSetting.UnrealVignette, new(Image, "Assombrissement des bords", Levels("Coupé", "Actif"))),
+        (HostRenderSetting.UnrealMotionBlurAmount, new(Image, "Intensité du flou de mouvement", [new("0", "Nulle"), .. Format("{0} %", 20, 50)])),
+        (HostRenderSetting.UnrealRainRipples, new(World, "Ondulations de pluie", Levels("Coupées", "Simples", "Doubles"))),
+        (HostRenderSetting.UnrealRoadRainEffects, new(World, "Impacts et ruissellement sur la route", Levels("Coupés", "Actifs"))),
+        (HostRenderSetting.UnrealRainDrops, new(World, "Gouttes de pluie", Format("{0}", 4000, 8000, 16000, 32000))),
+        (HostRenderSetting.UnrealMistPuffs, new(World, "Bouffées de brume", Format("{0}", 128, 256, 512))),
+        (HostRenderSetting.UnrealMirrorQuality, new(Image, "Qualité des rétroviseurs", Levels("Bas", "Moyen", "Haut", "Ultra"))),
+        (HostRenderSetting.UnrealMaterialQuality, new(World, "Détail des matériaux du sol", Levels("Bas", "Moyen", "Haut", "Ultra"))),
     ]);
 
     private static Dictionary<int, Row> Build(Row[] dense, (HostRenderSetting Setting, Row Row)[] sparse)
@@ -136,6 +155,70 @@ internal static class RenderSettingTable
             HostRenderSetting.ParticleLighting => 1,
             // Valeurs de départ non mesurées (plan 89, revues au prompt 12).
             HostRenderSetting.OpponentLights => engine == HostEngine.Unreal ? 16 : 8,
+            _ => HostRenderSettingValues.Auto,
+        };
+    }
+
+    /// <summary>
+    /// Libellé de la valeur que « Auto » applique à cette qualité ; <c>null</c> si l'hôte ne la connaît pas. Affichage seul :
+    /// copie des préréglages des clients (RacingRenderQuality.cpp, RacingLookOptics.cpp, RacingPerf.cpp pour Unreal), à
+    /// reprendre quand ils changent. Pour Godot, seuls les réglages appliqués par l'hôte sont connus.
+    /// </summary>
+    public static string? PresetLabel(HostRenderSetting setting, HostRenderQuality quality, HostEngine engine)
+    {
+        string id = PresetValue(setting, quality, engine).ToString(CultureInfo.InvariantCulture);
+        return Rows[(int)setting].Choices.FirstOrDefault(c => c.Id == id)?.Label;
+    }
+
+    /// <summary>Valeur que « Auto » applique à cette qualité, <see cref="HostRenderSettingValues.Auto"/> si l'hôte ne la connaît pas.</summary>
+    public static int PresetValue(HostRenderSetting setting, HostRenderQuality quality, HostEngine engine) =>
+        AppliedByHost(setting) ? Effective(setting, quality, HostRenderSettingValues.Auto, engine)
+        : engine == HostEngine.Unreal ? UnrealPreset(setting, quality) : HostRenderSettingValues.Auto;
+
+    private static int UnrealPreset(HostRenderSetting setting, HostRenderQuality quality)
+    {
+        int level = (int)quality;
+        int From(int low, int medium, int high, int ultra) => level switch { 0 => low, 1 => medium, 2 => high, _ => ultra };
+        return setting switch
+        {
+            HostRenderSetting.ResolutionScale => From(67, 67, 100, 100),
+            // Scalabilité moteur : le niveau suit la qualité.
+            HostRenderSetting.ShadowQuality or HostRenderSetting.GlobalIllumination or HostRenderSetting.ReflectionQuality
+                or HostRenderSetting.UnrealTextureQuality or HostRenderSetting.UnrealPostProcessQuality
+                or HostRenderSetting.VolumetricFogQuality or HostRenderSetting.UnrealViewDistanceQuality
+                or HostRenderSetting.UnrealAntiAliasingQuality or HostRenderSetting.UnrealEffectsQuality
+                or HostRenderSetting.UnrealFoliageQuality or HostRenderSetting.UnrealShadingQuality
+                or HostRenderSetting.UnrealLandscapeQuality or HostRenderSetting.UnrealMirrorQuality
+                or HostRenderSetting.UnrealMaterialQuality => level,
+            HostRenderSetting.UnrealLumenDetail => From(100, 100, 100, 200),
+            HostRenderSetting.UnrealReflectionMethod => From(0, 1, 1, 1),
+            HostRenderSetting.UnrealCloudDetail => From(50, 75, 100, 200),
+            HostRenderSetting.UnrealCloudShadowDetail => From(50, 75, 100, 100),
+            HostRenderSetting.UnrealHeatMirage or HostRenderSetting.UnrealVignette
+                or HostRenderSetting.UnrealRoadRainEffects => From(0, 0, 1, 1),
+            HostRenderSetting.UnrealMotionBlurAmount => From(0, 0, 0, 20),
+            HostRenderSetting.UnrealRainRipples => From(0, 1, 1, 2),
+            HostRenderSetting.UnrealRainDrops => From(4000, 8000, 16000, 32000),
+            HostRenderSetting.UnrealMistPuffs => From(128, 256, 512, 512),
+            HostRenderSetting.VegetationDistance or HostRenderSetting.GrassDensity => 100,
+            HostRenderSetting.FrameRateLimit or HostRenderSetting.PerfOverlay or HostRenderSetting.UnrealHdr => 0,
+            HostRenderSetting.UnrealAntiAliasing => 4,
+            HostRenderSetting.UnrealFrameGeneration or HostRenderSetting.UnrealDlss or HostRenderSetting.ColorLut
+                or HostRenderSetting.ParticleSoftFade or HostRenderSetting.HeadlightShadows or HostRenderSetting.TrackLights
+                or HostRenderSetting.WallFoot or HostRenderSetting.UnrealReflex or HostRenderSetting.SkyRealtime => 1,
+            HostRenderSetting.ParticleCollision => 2,
+            HostRenderSetting.UnrealHardwareRayTracing or HostRenderSetting.UnrealRayReconstruction
+                or HostRenderSetting.UnrealTranslucentReflections or HostRenderSetting.UnrealBloomMethod
+                or HostRenderSetting.ExhaustHaze or HostRenderSetting.UnrealVolumetricParticles
+                or HostRenderSetting.UnrealMegaLights => From(0, 0, 1, 1),
+            HostRenderSetting.UnrealReflectionLighting => From(0, 0, 1, 2),
+            HostRenderSetting.UnrealReflectionBounces => From(1, 1, 2, 4),
+            HostRenderSetting.LensEffects => From(0, 1, 1, 2),
+            HostRenderSetting.DepthOfField => From(0, 1, 2, 2),
+            HostRenderSetting.LightShafts or HostRenderSetting.UnrealScannedSurfaces
+                or HostRenderSetting.UnrealLeafTransmission or HostRenderSetting.GrassVariation => From(0, 1, 1, 1),
+            HostRenderSetting.UnrealTracksideScatter => level * 50,
+            HostRenderSetting.UnrealDynamicResolution => From(180, 120, 60, 0),
             _ => HostRenderSettingValues.Auto,
         };
     }

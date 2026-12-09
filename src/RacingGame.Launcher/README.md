@@ -111,9 +111,13 @@ Le **feu de pluie** arrière se bascule par l'action « Feu de pluie · basculer
 
 La conversion des appuis en commande (limiteur, essuie-glace, boîte en H, reset) est testée sans moteur par le scénario « commandes hors client : commande de conduite » ; `ControlsService` (hôte) ne fait que lire les périphériques et exécuter les effets.
 
+## Page Graphismes
+
+Chaque option est décrite sous sa ligne et son survol donne le coût en performances, indicatif, et les conséquences du choix (textes dans `OptionHelp.cs`, à compléter avec toute nouvelle option). Un champ filtre les options par nom (majuscules et accents ignorés). **Qualité graphique** règle toutes les options en **Auto**, qui affiche la valeur obtenue (« Auto (Haut) : Actif » ; avec Godot, seulement pour quelques options de particules et de lumières) ; une option mise sur une autre valeur passe avant la qualité : son nom s'affiche en orange, la page en donne le nombre et **Tout remettre en Auto** les annule. Les interrupteurs d'effets ne sont pas concernés. Avec Unreal, une option que les autres choix rendent sans effet est grisée avec la raison (« Sans effet : DLSS coupé ») ; déjà forcée, elle reste modifiable.
+
 ## Performances graphiques
 
-Le réglage **Performances graphiques** se trouve dans la page **Graphismes**, groupe **Image**. Il vaut **Préréglage** (masqué) par défaut ; **Masquées** et **Affichées** le forcent. Il s'applique au démarrage suivant (`NextStart`), comme les autres réglages de rendu.
+Le réglage **Performances graphiques** se trouve dans la page **Graphismes**, groupe **Image**. Il vaut **Auto** (masqué) par défaut ; **Masquées** et **Affichées** le forcent. Il s'applique au démarrage suivant (`NextStart`), comme les autres réglages de rendu.
 
 Affichée, la superposition apparaît en haut à droite de la fenêtre, identique dans Godot et Unreal, avec ces lignes : `Image` (temps moyen entre images), `FPS`, `Pire` (plus long temps entre images), `CPU rendu`, `GPU`, `Dessins`, `Primitives` et `VRAM`, ainsi que le nom et la version du moteur. Les valeurs sont recalculées toutes les 0,5 s, y compris en pause. Une mesure que le moteur n'expose pas s'affiche `n/d` ; la ligne reste présente. Le détail des calculs est dans `docs/plans/archives/93-perf-graphique/contrat-overlay.md`.
 

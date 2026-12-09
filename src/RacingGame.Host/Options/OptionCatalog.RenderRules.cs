@@ -1,0 +1,43 @@
+namespace RacingGame.Host;
+
+// Dépendances entre réglages de rendu, telles que le client Unreal les applique (RacingRenderQuality.cpp, RacingLookLight.cpp,
+// RacingLookOptics.cpp, RacingPerf.cpp).
+public sealed partial class OptionCatalog
+{
+    /// <summary>Pourquoi le réglage ne peut pas avoir d'effet avec les autres choix actuels ; vide s'il en a un.</summary>
+    private string NoEffectReason(HostRenderSetting setting)
+    {
+        if (_content.Engine != HostEngine.Unreal) return "";
+        return setting switch
+        {
+            HostRenderSetting.UnrealDlss when Current(HostRenderSetting.UnrealAntiAliasing) is 0 or 1 =>
+                "Sans effet : il faut l'anticrénelage TAA ou TSR",
+            HostRenderSetting.UnrealRayReconstruction when Current(HostRenderSetting.UnrealDlss) == 0 => "Sans effet : DLSS coupé",
+            HostRenderSetting.UnrealReflectionLighting when _settings.RenderQuality == HostRenderQuality.Low => "Sans effet en qualité Bas",
+            HostRenderSetting.UnrealReflectionLighting or HostRenderSetting.UnrealReflectionBounces
+                when Current(HostRenderSetting.UnrealHardwareRayTracing) == 0 => "Sans effet : lancer de rayons matériel coupé",
+            HostRenderSetting.UnrealReflectionLighting or HostRenderSetting.UnrealReflectionBounces
+                or HostRenderSetting.UnrealTranslucentReflections
+                when Current(HostRenderSetting.UnrealReflectionMethod) == 0 => "Sans effet : reflets en méthode Écran",
+            HostRenderSetting.UnrealReflex when Current(HostRenderSetting.UnrealFrameGeneration) >= 2 =>
+                "Toujours actif avec la génération d'images",
+            HostRenderSetting.VolumetricFogQuality or HostRenderSetting.LightShafts => Needs(HostRenderEffect.VolumetricFog),
+            HostRenderSetting.UnrealCloudDetail => Needs(HostRenderEffect.VolumetricClouds),
+            HostRenderSetting.UnrealCloudShadowDetail => Needs(HostRenderEffect.VolumetricClouds) is { Length: > 0 } clouds
+                ? clouds : Needs(HostRenderEffect.CloudShadows),
+            HostRenderSetting.UnrealHeatMirage => Needs(HostRenderEffect.HeatHaze),
+            HostRenderSetting.UnrealVignette => Needs(HostRenderEffect.FilmFinish),
+            HostRenderSetting.UnrealMotionBlurAmount => Needs(HostRenderEffect.MotionBlur),
+            HostRenderSetting.GrassDensity => Needs(HostRenderEffect.Scatter),
+            _ => "",
+        };
+    }
+
+    /// <summary>Valeur appliquée : le choix enregistré, sinon celle de la qualité.</summary>
+    private int Current(HostRenderSetting setting) =>
+        _settings.RenderSetting(setting) is var value && value != HostRenderSettingValues.Auto
+            ? value : RenderSettingTable.PresetValue(setting, _settings.RenderQuality, _content.Engine);
+
+    private string Needs(HostRenderEffect effect) => _settings.IsRenderEffectEnabled(effect)
+        ? "" : $"Sans effet : « {EffectLabels.First(e => e.Item1 == effect).Item2} » décoché";
+}

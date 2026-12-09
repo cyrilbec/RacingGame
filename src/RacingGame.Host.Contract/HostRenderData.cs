@@ -35,6 +35,14 @@ public enum HostRenderSetting
     UnrealReflex = 47, UnrealDynamicResolution = 48, UnrealMegaLights = 49, UnrealHdr = 50,
     // 51 : ciel en temps réel, recapture à chaque pas publié (plan 90).
     SkyRealtime = 51,
+    // 52 à 70 : tout ce que la qualité décidait sans réglage dédié.
+    UnrealViewDistanceQuality = 52, UnrealAntiAliasingQuality = 53, UnrealEffectsQuality = 54,
+    UnrealFoliageQuality = 55, UnrealShadingQuality = 56, UnrealLandscapeQuality = 57,
+    UnrealLumenDetail = 58, UnrealReflectionMethod = 59, UnrealCloudDetail = 60,
+    UnrealCloudShadowDetail = 61, UnrealHeatMirage = 62, UnrealVignette = 63,
+    UnrealMotionBlurAmount = 64, UnrealRainRipples = 65, UnrealRoadRainEffects = 66,
+    UnrealRainDrops = 67, UnrealMistPuffs = 68, UnrealMirrorQuality = 69,
+    UnrealMaterialQuality = 70,
 }
 
 /// <summary>Valeurs communes des réglages graphiques fins.</summary>

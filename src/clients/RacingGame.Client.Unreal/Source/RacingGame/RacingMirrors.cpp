@@ -1,5 +1,6 @@
 #include "RacingGameStrict.h"
 #include "RacingMirrors.h"
+#include "RacingRenderSettings.h"
 #include "RacingGrass.h"
 #include "RacingHostSettings.h"
 #include "RacingRenderQuality.h"
@@ -308,7 +309,7 @@ void URacingMirrors::Show(FRacingMirror& Mirror, bool bOn)
 void URacingMirrors::Present(const FRacingMirrorFrame& Frame)
 {
 	if (Mirrors.Num() == 0) return;
-	const int32 Quality = FMath::Clamp(RacingRender::CurrentQuality(), 0, 3);
+	const int32 Quality = FMath::Clamp(RacingRender::PresetOrSetting(RG_HOST_RENDER_SETTING_UNREAL_MIRROR_QUALITY, RacingRender::CurrentQuality()), 0, 3);
 	if (Quality != AppliedQuality) ApplyQuality(Quality);
 	const FMirrorRow& Row = Rows[Quality];
 	if (Frame.bActive && !bHidden)

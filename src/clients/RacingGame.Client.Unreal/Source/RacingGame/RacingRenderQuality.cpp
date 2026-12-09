@@ -53,12 +53,12 @@ namespace RacingRender
 	bool EffectActive(int32 Bit) { return (GEffects >> Bit) & 1; }
 
 	int32 CurrentQuality() { return GQuality; }
-	bool MirageAllowed() { return GQuality >= 2 && EffectActive(RG_HOST_RENDER_EFFECT_HEAT_HAZE); }
+	bool MirageAllowed() { return PresetOrSetting(RG_HOST_RENDER_SETTING_UNREAL_HEAT_MIRAGE, GQuality >= 2 ? 1 : 0) > 0 && EffectActive(RG_HOST_RENDER_EFFECT_HEAT_HAZE); }
 	float GrassDensity() { return EffectActive(RG_HOST_RENDER_EFFECT_SCATTER) ? Rows[GQuality].GrassDensity * float(Percent(RG_HOST_RENDER_SETTING_GRASS_DENSITY)) / 100.f : 0.f; }
-	int32 RippleQuality() { return Rows[GQuality].RippleQuality; }
-	int32 RoadEffects() { return Rows[GQuality].RoadEffects; }
-	int32 MaxRainDrops() { return Rows[GQuality].RainDrops; }
-	int32 MaxMistPuffs() { return Rows[GQuality].MistPuffs; }
+	int32 RippleQuality() { return PresetOrSetting(RG_HOST_RENDER_SETTING_UNREAL_RAIN_RIPPLES, Rows[GQuality].RippleQuality); }
+	int32 RoadEffects() { return PresetOrSetting(RG_HOST_RENDER_SETTING_UNREAL_ROAD_RAIN_EFFECTS, Rows[GQuality].RoadEffects); }
+	int32 MaxRainDrops() { return PresetOrSetting(RG_HOST_RENDER_SETTING_UNREAL_RAIN_DROPS, Rows[GQuality].RainDrops); }
+	int32 MaxMistPuffs() { return PresetOrSetting(RG_HOST_RENDER_SETTING_UNREAL_MIST_PUFFS, Rows[GQuality].MistPuffs); }
 	int32 LightPreset(int32 Setting)
 	{
 		const FQualityRow& R = Rows[GQuality];
@@ -94,8 +94,8 @@ namespace RacingRender
 		if (Env && Env->Clouds)
 		{
 			Env->Clouds->SetVisibility(EffectActive(RG_HOST_RENDER_EFFECT_VOLUMETRIC_CLOUDS));
-			Env->Clouds->SetViewSampleCountScale(R.CloudView);
-			Env->Clouds->SetShadowViewSampleCountScale(R.CloudShadow);
+			Env->Clouds->SetViewSampleCountScale(PresetOrSetting(RG_HOST_RENDER_SETTING_UNREAL_CLOUD_DETAIL, FMath::RoundToInt(R.CloudView * 100.f)) / 100.f);
+			Env->Clouds->SetShadowViewSampleCountScale(PresetOrSetting(RG_HOST_RENDER_SETTING_UNREAL_CLOUD_SHADOW_DETAIL, FMath::RoundToInt(R.CloudShadow * 100.f)) / 100.f);
 		}
 		if (Env && Env->Sun) Env->Sun->bCastCloudShadows = EffectActive(RG_HOST_RENDER_EFFECT_CLOUD_SHADOWS);
 		if (Env && Env->Fog) Env->Fog->SetVolumetricFog(EffectActive(RG_HOST_RENDER_EFFECT_VOLUMETRIC_FOG));
@@ -104,17 +104,20 @@ namespace RacingRender
 			FPostProcessSettings& S = Env->Post->Settings;
 			// Mode d'éclairage et rebonds des reflets : ApplySettings -> ApplyLight (RacingLookLight.cpp).
 			S.bOverride_LumenSceneDetail = true;
-			S.LumenSceneDetail = R.SceneDetail;
+			const int32 LumenDetail = Setting(RG_HOST_RENDER_SETTING_UNREAL_LUMEN_DETAIL);   // % : remplace les trois finesses du préréglage
+			S.LumenSceneDetail = LumenDetail >= 0 ? LumenDetail / 100.f : R.SceneDetail;
 			S.bOverride_LumenFinalGatherQuality = true;
-			S.LumenFinalGatherQuality = R.FinalGather;
+			S.LumenFinalGatherQuality = LumenDetail >= 0 ? LumenDetail / 100.f : R.FinalGather;
 			S.bOverride_LumenReflectionQuality = true;
-			S.LumenReflectionQuality = R.ReflectionQuality;
+			S.LumenReflectionQuality = LumenDetail >= 0 ? LumenDetail / 100.f : R.ReflectionQuality;
 			// Bas : sans reflets Lumen, les réflexions d'écran ne sortent que si la méthode les désigne.
-			S.ReflectionMethod = GQuality == 0 ? EReflectionMethod::ScreenSpace : EReflectionMethod::Lumen;
+			S.ReflectionMethod = PresetOrSetting(RG_HOST_RENDER_SETTING_UNREAL_REFLECTION_METHOD, GQuality == 0 ? 0 : 1) == 0 ? EReflectionMethod::ScreenSpace : EReflectionMethod::Lumen;
 			S.bOverride_MotionBlurAmount = true;
-			S.MotionBlurAmount = EffectActive(RG_HOST_RENDER_EFFECT_MOTION_BLUR) ? R.MotionBlur : 0.f;
+			const float MotionBlur = PresetOrSetting(RG_HOST_RENDER_SETTING_UNREAL_MOTION_BLUR_AMOUNT, FMath::RoundToInt(R.MotionBlur * 100.f)) / 100.f;
+			S.MotionBlurAmount = EffectActive(RG_HOST_RENDER_EFFECT_MOTION_BLUR) ? MotionBlur : 0.f;
 			S.bOverride_VignetteIntensity = true;
-			S.VignetteIntensity = EffectActive(RG_HOST_RENDER_EFFECT_FILM_FINISH) ? R.Vignette : 0.f;
+			const float Vignette = PresetOrSetting(RG_HOST_RENDER_SETTING_UNREAL_VIGNETTE, R.Vignette > 0.f ? 1 : 0) > 0 ? 0.25f : 0.f;
+			S.VignetteIntensity = EffectActive(RG_HOST_RENDER_EFFECT_FILM_FINISH) ? Vignette : 0.f;
 			S.bOverride_FilmGrainIntensity = true;
 			S.FilmGrainIntensity = EffectActive(RG_HOST_RENDER_EFFECT_FILM_FINISH) ? R.Grain : 0.f;
 			// Exposition automatique coupée : bornes confondues (exposition fixe).

@@ -297,7 +297,7 @@ void ARacingEnvironment::Tick(float DeltaSeconds)
 			// Herbe selon la saison : lue par les brins, les sols d'herbe simples et les multicouches d'herbe (GrassSurface).
 			Instance->SetScalarParameterValue(TEXT("GrassGreen"), GrassGreen);
 			// MinQuality des calques de surface (vocabulaire de la spéciale) : comparé par leurs matériaux.
-			Instance->SetScalarParameterValue(TEXT("RenderQuality"), static_cast<float>(RacingRender::CurrentQuality()));
+			Instance->SetScalarParameterValue(TEXT("RenderQuality"), static_cast<float>(RacingRender::PresetOrSetting(RG_HOST_RENDER_SETTING_UNREAL_MATERIAL_QUALITY, RacingRender::CurrentQuality())));
 			// Fondu de proximité des particules (DepthFade des matériaux de particules, tools/unreal/rg_particles.py).
 			Instance->SetScalarParameterValue(TEXT("ParticleSoftFade"), RacingRender::ParticleSoftFade());
 		}

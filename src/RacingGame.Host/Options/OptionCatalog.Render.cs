@@ -33,12 +33,32 @@ public sealed partial class OptionCatalog
         foreach (HostRenderSetting setting in Enum.GetValues<HostRenderSetting>())
         {
             HostRenderSetting s = setting;
-            IReadOnlyList<OptionChoice> choices = [new(AutoChoice, "Préréglage"), .. RenderSettingTable.Choices(s)];
+            // « Auto » nomme la qualité qu'il suit et la valeur qu'elle donne ; une liste par qualité et moteur, gardée (le
+            // lecteur compare les références).
+            IReadOnlyList<OptionChoice> values = [.. RenderSettingTable.Choices(s)];
+            Dictionary<(HostRenderQuality, HostEngine), IReadOnlyList<OptionChoice>> byQuality = [];
+            IReadOnlyList<OptionChoice> Choices()
+            {
+                HostRenderQuality quality = _settings.RenderQuality;
+                HostEngine engine = _content.Engine;
+                if (!byQuality.TryGetValue((quality, engine), out IReadOnlyList<OptionChoice>? list))
+                {
+                    string name = QualityChoices.First(c => c.Id == quality.ToString()).Label;
+                    string auto = RenderSettingTable.PresetLabel(s, quality, engine) is { } value ? $"Auto ({name}) : {value}" : $"Auto (qualité {name})";
+                    byQuality[(quality, engine)] = list = [new(AutoChoice, auto), .. values];
+                }
+                return list;
+            }
             Add(new(new(RenderSettingTable.OptionId(s), RenderSettingTable.Group(s), RenderSettingTable.Label(s), OptionKind.Choice, OptionApply.NextStart, 0, 0, 0, ""),
                 () => OptionValue.Of(_settings.RenderSetting(s) is var value && value != HostRenderSettingValues.Auto ? Invariant(value) : AutoChoice),
                 v => v.Choice == AutoChoice ? _settings.SetRenderSetting(s, HostRenderSettingValues.Auto)
                     : _settings.SetRenderSetting(s, int.Parse(v.Choice!, CultureInfo.InvariantCulture)))
-            { Choices = () => choices, Visible = () => RenderSettingTable.AppliesTo(s, _content.Engine) });
+            {
+                Choices = Choices, Visible = () => RenderSettingTable.AppliesTo(s, _content.Engine),
+                // Sans effet : grisée tant qu'elle est en Auto ; déjà forcée, elle reste modifiable pour revenir en Auto.
+                Enabled = () => _settings.RenderSetting(s) != HostRenderSettingValues.Auto || NoEffectReason(s).Length == 0,
+                UnitText = () => NoEffectReason(s),
+            });
         }
     }
 

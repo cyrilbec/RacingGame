@@ -15,25 +15,92 @@ public sealed class OptionReader : UserControl
 {
     private readonly IOptionCatalog _catalog;
     private readonly List<Row> _rows = [];
+    private readonly List<(TextBlock Header, List<Row> Rows)> _sections = [];
+    private readonly TextBox? _filter;
+    private readonly TextBlock? _overrides;
+    private readonly Button? _reset;
     private long _revision = -1;
     private bool _readOnly, _updating;
 
-    public OptionReader(IOptionCatalog catalog, IReadOnlyList<string> groups)
+    /// <summary>Choix « suit la qualité graphique » des réglages de rendu ; toute autre valeur la surcharge.</summary>
+    private const string AutoChoice = "auto";
+
+    /// <summary>Texte du filtre par nom ; vide sans filtre.</summary>
+    public string Filter
+    {
+        get => _filter?.Text ?? "";
+        set { if (_filter is not null) _filter.Text = value; }
+    }
+
+    /// <param name="searchable">Ajoute le filtre par nom et le suivi des réglages qui surchargent la qualité.</param>
+    public OptionReader(IOptionCatalog catalog, IReadOnlyList<string> groups, bool searchable = false)
     {
         _catalog = catalog;
         StackPanel root = new() { Spacing = 6, Margin = new Thickness(12) };
         foreach (string group in groups)
         {
-            root.Children.Add(new TextBlock { Text = catalog.GroupLabel(group), FontSize = 16, FontWeight = FontWeight.SemiBold, Margin = new Thickness(0, 12, 0, 2) });
+            TextBlock header = new() { Text = catalog.GroupLabel(group), FontSize = 16, FontWeight = FontWeight.SemiBold, Margin = new Thickness(0, 12, 0, 2) };
+            root.Children.Add(header);
+            List<Row> section = [];
+            _sections.Add((header, section));
             foreach (OptionDescriptor d in catalog.Descriptors.Where(d => d.Group == group))
             {
                 Row row = new(this, d);
                 _rows.Add(row);
-                root.Children.Add(row.Panel);
+                section.Add(row);
+                root.Children.Add(row.Container);
             }
         }
-        Content = new ScrollViewer { Content = root };
+        ScrollViewer list = new() { Content = root };
+        if (!searchable) Content = list;
+        else
+        {
+            _filter = new TextBox { PlaceholderText = "Filtrer par nom d'option" };
+            _filter.TextChanged += (_, _) => ApplyFilter();
+            _overrides = new TextBlock { VerticalAlignment = VerticalAlignment.Center };
+            _reset = new Button { Content = "Tout remettre en Auto" };
+            _reset.Click += (_, _) => ResetOverrides();
+            StackPanel top = new() { Spacing = 6, Margin = new Thickness(12, 12, 12, 0) };
+            top.Children.Add(_filter);
+            top.Children.Add(new TextBlock
+            {
+                Text = "« Qualité graphique » règle toutes les options en « Auto ». Une option mise sur une autre valeur (en orange) passe avant la qualité.",
+                TextWrapping = TextWrapping.Wrap, Opacity = 0.8,
+            });
+            StackPanel status = new() { Orientation = Orientation.Horizontal, Spacing = 12 };
+            status.Children.Add(_overrides);
+            status.Children.Add(_reset);
+            top.Children.Add(status);
+            DockPanel page = new();
+            DockPanel.SetDock(top, Dock.Top);
+            page.Children.Add(top);
+            page.Children.Add(list);
+            Content = page;
+        }
         Refresh();
+    }
+
+    private void ResetOverrides()
+    {
+        foreach (Row row in _rows.Where(r => r.Overridden).ToArray()) _catalog.Set(row.Descriptor.Id, OptionValue.Of(AutoChoice));
+        Refresh();
+    }
+
+    /// <summary>Visibilité des lignes (catalogue et filtre) et des titres de groupe.</summary>
+    private void ApplyFilter()
+    {
+        string query = Filter.Trim();
+        foreach ((TextBlock header, List<Row> rows) in _sections)
+        {
+            bool any = false;
+            foreach (Row row in rows)
+            {
+                row.Container.IsVisible = row.Visible && (query.Length == 0 || CultureInfo.InvariantCulture.CompareInfo.IndexOf(
+                    row.Descriptor.Label, query, CompareOptions.IgnoreCase | CompareOptions.IgnoreNonSpace) >= 0);
+                any |= row.Container.IsVisible;
+            }
+            header.IsVisible = any || query.Length == 0;
+        }
     }
 
     /// <summary>À appeler à chaque image : relit les états si la révision ou la lecture seule a changé.</summary>
@@ -49,6 +116,17 @@ public sealed class OptionReader : UserControl
         _updating = true;
         try { foreach (Row row in _rows) row.Refresh(_catalog.GetState(row.Descriptor.Id), _readOnly); }
         finally { _updating = false; }
+        ApplyFilter();
+        if (_overrides is null) return;
+        int count = _rows.Count(r => r.Overridden);
+        _overrides.Text = count switch
+        {
+            0 => "Toutes les options suivent la qualité.",
+            1 => "1 option passe avant la qualité.",
+            _ => $"{count} options passent avant la qualité.",
+        };
+        _reset!.IsVisible = count > 0;
+        _reset.IsEnabled = !_readOnly;
     }
 
     private void Commit(OptionDescriptor d, OptionValue value)
@@ -70,6 +148,11 @@ public sealed class OptionReader : UserControl
     {
         public readonly OptionDescriptor Descriptor;
         public readonly StackPanel Panel = new() { Orientation = Orientation.Horizontal, Spacing = 10 };
+        /// <summary>La ligne et, dessous, son texte d'aide.</summary>
+        public readonly StackPanel Container = new() { Spacing = 2 };
+        public bool Visible { get; private set; }
+        public bool Overridden { get; private set; }
+        private readonly TextBlock _label;
         private readonly OptionReader _owner;
         private readonly ToggleSwitch? _toggle;
         private readonly Slider? _slider;
@@ -84,7 +167,8 @@ public sealed class OptionReader : UserControl
         {
             _owner = owner;
             Descriptor = d;
-            Panel.Children.Add(new TextBlock { Text = d.Label, Width = 240, VerticalAlignment = VerticalAlignment.Center });
+            _label = new TextBlock { Text = d.Label, Width = 240, VerticalAlignment = VerticalAlignment.Center };
+            Panel.Children.Add(_label);
             switch (d.Kind)
             {
                 case OptionKind.Toggle:
@@ -113,13 +197,14 @@ public sealed class OptionReader : UserControl
                     if (d.Unit.Length > 0) Panel.Children.Add(new TextBlock { Text = d.Unit, VerticalAlignment = VerticalAlignment.Center });
                     break;
                 case OptionKind.Choice:
-                    _combo = new ComboBox { Width = 260 };
+                    _combo = new ComboBox { Width = 340 };
                     _combo.SelectionChanged += (_, _) =>
                     {
                         if (_choices is not null && _combo.SelectedIndex >= 0 && _combo.SelectedIndex < _choices.Count)
                             Commit(OptionValue.Of(_choices[_combo.SelectedIndex].Id));
                     };
                     Panel.Children.Add(_combo);
+                    Panel.Children.Add(_unit);
                     break;
                 case OptionKind.Date:
                     _date = new CalendarDatePicker
@@ -154,6 +239,15 @@ public sealed class OptionReader : UserControl
             }
             string mention = Mention(d.Apply);
             if (mention.Length > 0) Panel.Children.Add(new TextBlock { Text = mention, Opacity = 0.6, FontStyle = FontStyle.Italic, VerticalAlignment = VerticalAlignment.Center });
+            Container.Children.Add(Panel);
+            if (OptionHelp.Tip(d.Id) is { } tip)
+            {
+                // Sur le conteneur, à fond transparent : l'infobulle reste lisible quand la ligne est grisée.
+                Container.Background = Brushes.Transparent;
+                ToolTip.SetTip(Container, new TextBlock { Text = tip, TextWrapping = TextWrapping.Wrap, MaxWidth = 420 });
+            }
+            if (OptionHelp.For(d.Id) is { } help)
+                Container.Children.Add(new TextBlock { Text = help, FontSize = 12, Opacity = 0.65, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 6) });
         }
 
         private void Commit(OptionValue value) => _owner.Commit(Descriptor, value);
@@ -167,7 +261,11 @@ public sealed class OptionReader : UserControl
 
         public void Refresh(OptionState state, bool readOnly)
         {
-            Panel.IsVisible = state.Visible;
+            Visible = state.Visible;
+            Overridden = state.Visible && Descriptor.Kind == OptionKind.Choice && state.Choices.Count > 0
+                && state.Choices[0].Id == AutoChoice && state.Value.Choice != AutoChoice;
+            if (Overridden) _label.Foreground = Brushes.Orange;
+            else _label.ClearValue(TextBlock.ForegroundProperty);
             Panel.IsEnabled = state.Enabled && !readOnly;
             if (_toggle is not null) _toggle.IsChecked = state.Value.AsBool;
             if (_slider is not null) _slider.Value = state.Value.Number;
@@ -175,7 +273,7 @@ public sealed class OptionReader : UserControl
             if (_combo is not null) RefreshChoices(state);
             if (_date is not null) _date.SelectedDate = DateOnly.FromDayNumber((int)state.Value.Number).ToDateTime(TimeOnly.MinValue);
             if (_time is not null) _time.SelectedTime = TimeSpan.FromMinutes(state.Value.Number);
-            if (_date is not null || _time is not null)
+            if (_date is not null || _time is not null || _combo is not null)
                 _unit.Text = _owner._catalog.Descriptors.FirstOrDefault(x => x.Id == Descriptor.Id)?.Unit ?? Descriptor.Unit;
         }
 

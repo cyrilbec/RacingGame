@@ -101,7 +101,8 @@ public sealed partial class MainWindow : Window
         _boundCount = catalog?.Descriptors.Count ?? -1;
         _feedbackPage?.Leave();
         _gamePage = catalog is null ? null : new OptionReader(catalog, ["session", "weather", "time", "wildlife", "car", "view", "simulation"]);
-        _graphicsPage = catalog is null ? null : new OptionReader(catalog, ["render", "render-image", "render-light", "render-world"]);
+        string filter = _graphicsPage?.Filter ?? "";
+        _graphicsPage = catalog is null ? null : new OptionReader(catalog, ["render", "render-image", "render-light", "render-world"], searchable: true) { Filter = filter };
         _feedbackPage = data is null || catalog is null ? null : new FeedbackPage(data.Controls, catalog);
         ShowPage();
     }
