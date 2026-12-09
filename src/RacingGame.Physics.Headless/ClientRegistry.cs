@@ -22,8 +22,8 @@ internal static class ClientRegistry
     /// </summary>
     internal static IReadOnlyDictionary<string, Dictionary<string, string>> NotRead { get; } = new Dictionary<string, Dictionary<string, string>>
     {
-        ["Godot"] = [],
-        ["Unreal"] = [],
+        ["Godot"] = new() { ["Sky.LocalDayNumber"] = "plan 99, prompt 01 : non lu par le client (servi à l'hôte seul pour l'instant)", ["Sky.TimeAdvancing"] = "plan 99, prompt 01 : non lu par le client (servi à l'hôte seul pour l'instant)" },
+        ["Unreal"] = new() { ["Sky.LocalDayNumber"] = "plan 99, prompt 01 : non lu par le client (servi à l'hôte seul pour l'instant)", ["Sky.TimeAdvancing"] = "plan 99, prompt 01 : non lu par le client (servi à l'hôte seul pour l'instant)" },
     };
 
     private static IEnumerable<KeyValuePair<string, string>> Pending(string reason, string paths) =>
