@@ -14,11 +14,12 @@ $ErrorActionPreference = 'Stop'
 $full = (Resolve-Path -LiteralPath $Path).ProviderPath.TrimEnd('\')
 $godot = Join-Path $full 'src\clients\RacingGame.Client.Godot'
 
-# 1. Defaire les jonctions (sans toucher a leur cible).
+# 1. Defaire les jonctions, y compris imbriquees (ex. Look\luts), sans toucher a leur cible.
+#    Le contenu est liste d'abord : Get-ChildItem -Recurse ne suit pas les jonctions pour l'enumeration.
 if (Test-Path -LiteralPath $godot) {
-    Get-ChildItem -LiteralPath $godot -Force | Where-Object {
+    Get-ChildItem -LiteralPath $godot -Force -Recurse | Where-Object {
         $_.Attributes -band [IO.FileAttributes]::ReparsePoint
-    } | ForEach-Object {
+    } | Sort-Object { $_.FullName.Length } -Descending | ForEach-Object {
         cmd /c "rmdir `"$($_.FullName)`""
         if ($LASTEXITCODE -ne 0) { throw "rmdir a echoue sur $($_.FullName)" }
     }
