@@ -1,5 +1,7 @@
 using System.Numerics;
 using RacingGame.Frontend;
+using RacingGame.Host;
+using RacingGame.Session;
 
 namespace RacingGame.Physics.Headless;
 
@@ -112,6 +114,37 @@ internal static class ReplayTvScenarios
         for (int i = 600; i < 1600; i++) editor.Update(new ReplayCarSample(i * (double)Dt, MathF.Min(i * Dt * 30f, 590f), Rest));
         long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
         Require(allocated == 0, $"montage : Update a alloué {allocated} octets (attendu 0)");
+    }
+
+    // ---------- hôte ----------
+
+    public static void VerifyHost()
+    {
+        EngineCoordinates coordinates = new(EngineAxes.Godot);
+        CameraDirector director = new() { Enabled = true };
+        director.ConfigureRoad(s => new RoadFrameInfo(coordinates.Position(new Vector3(s, 0f, 0f)), coordinates.Direction(Vector3.UnitX)), 600f, 0f, coordinates);
+        director.Reset();
+        FrameView[] view = new FrameView[1];
+        view[0].Replay.Active = 1;
+        view[0].Camera.ViewIndex = 2;
+        view[0].Body.Rotation = coordinates.Rotation(Quaternion.Identity);
+        byte last = 255;
+        List<(double At, byte Shot)> cuts = [];
+        for (int i = 0; i < 20 * 60; i++)
+        {
+            double t = i * (double)Dt;
+            view[0].Replay.SimulationSeconds = t;
+            view[0].Body.Position = coordinates.Position(new Vector3((float)(30.0 * t), 0f, 0f));
+            PublishedStep none = default;
+            FrameContext context = new(in none, in none, 1f, Dt, coordinates, true, 1f, in view[0]);
+            director.Publish(in context, ref view[0]);
+            if (view[0].Camera.ReplayShot != last) { last = view[0].Camera.ReplayShot; cuts.Add((t, last)); }
+        }
+        byte[] shots = [5, 1, 3, 1];
+        double[] starts = [0.0, 4.0, 8.0, 11.0];
+        Require(cuts.Count >= 4, $"hôte : {cuts.Count} plans, attendu au moins 4");
+        for (int i = 0; i < 4 && i < cuts.Count; i++)
+            Require(cuts[i].Shot == shots[i] && Math.Abs(cuts[i].At - starts[i]) <= 0.05, $"hôte : plan {i} = {cuts[i].Shot} à {cuts[i].At:F2} s, attendu {shots[i]} à {starts[i]}");
     }
 
     private static List<(double At, ReplayCut Cut)> Drive(ReplayEditor editor, double seconds, Func<double, float> station, Func<double, float> force)

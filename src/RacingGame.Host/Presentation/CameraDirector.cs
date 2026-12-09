@@ -23,6 +23,9 @@ internal sealed class CameraDirector : IFramePublisher
     private Vector3[] _samples = [];
     private Vector3[] _posts = [];
     private float _lapMeters;
+    private ReplayTrack? _track;
+    private ReplayEditor? _editor;
+    private ReplayPost[] _replayPosts = [];
     private float _carHeightMeters = DefaultCarHeightMeters;
 
     private double _chaseYaw, _chaseYawRate, _lastSeconds;
@@ -42,11 +45,15 @@ internal sealed class CameraDirector : IFramePublisher
     /// Route de la spéciale : échantillons tous les 2 m et un poste de télévision tous les 250 m, en ISO. <paramref name="roadFrameAt"/>
     /// rend centre et direction en repère moteur. Sans l'option, rien n'est construit.
     /// </summary>
-    internal void ConfigureRoad(Func<float, RoadFrameInfo> roadFrameAt, float lengthMeters, float startStation, EngineCoordinates coordinates)
+    internal void ConfigureRoad(Func<float, RoadFrameInfo> roadFrameAt, float lengthMeters, float startStation, EngineCoordinates coordinates,
+        Func<Vector3, float?>? groundHeightIso = null)
     {
         _samples = [];
         _posts = [];
         _lapMeters = 0f;
+        _track = null;
+        _editor = null;
+        _replayPosts = [];
         if (!Enabled || lengthMeters <= 0f) return;
         (Vector3 Center, Vector3 Forward) At(float station)
         {
@@ -67,10 +74,18 @@ internal sealed class CameraDirector : IFramePublisher
         _lapMeters = Vector2.Distance(new Vector2(start.X, start.Y), new Vector2(end.X, end.Y)) < LoopClosureMeters ? lengthMeters - startStation : 0f;
         _samples = [.. samples];
         _posts = [.. posts];
+        // Montage : dès qu'il y a au moins un poste ; sinon le code ci-dessus (postes tous les 250 m) reste seul en jeu.
+        ReplayTrack track = new(_samples, _lapMeters);
+        ReplayPost[] replayPosts = ReplayPostPlanner.Plan(track, groundHeightIso);
+        if (replayPosts.Length == 0) return;
+        _track = track;
+        _replayPosts = replayPosts;
+        _editor = new ReplayEditor(track, replayPosts);
     }
 
     public void Reset()
     {
+        _editor?.Reset();
         _chaseYaw = 0;
         _chaseYawRate = 0;
         _lastSeconds = 0;
@@ -96,6 +111,12 @@ internal sealed class CameraDirector : IFramePublisher
         StepChase(targetYaw, seconds - _lastSeconds);
         _lastSeconds = seconds;
 
+        if (_editor is not null && _track is not null)
+        {
+            PublishEdited(ref view, coordinates, car, rotation, seconds);
+            return;
+        }
+
         switch (ShotAt(seconds))
         {
             case Shot.Chase:
@@ -117,6 +138,43 @@ internal sealed class CameraDirector : IFramePublisher
                 view.Camera.ReplayShot = 3;
                 break;
         }
+    }
+
+    /// <summary>Plans du montage (<see cref="ReplayEditor"/>) : poursuite et embarquée gardent leur code, les autres viennent de <see cref="ReplayShotPoses"/>.</summary>
+    private void PublishEdited(ref FrameView view, EngineCoordinates coordinates, Vector3 car, Quaternion rotation, double seconds)
+    {
+        float force = view.Dynamics.Motion.IsValid == 0 ? 9.81f : view.Dynamics.Motion.SpecificForce.Z;
+        ReplayCut cut = _editor!.Update(new ReplayCarSample(seconds, _track!.NearestStation(car), force));
+        switch (cut.Shot)
+        {
+            case ReplayShotKind.Chase:
+            {
+                Vector3 forward = new((float)Math.Cos(_chaseYaw), (float)Math.Sin(_chaseYaw), 0f);
+                Vector3 eye = car - forward * ChaseBackMeters + new Vector3(0f, 0f, ChaseUpMeters);
+                Write(ref view.Camera, coordinates, eye, car + forward * ChaseLookAheadMeters - eye, ChaseFovVerticalDegrees, 2);
+                break;
+            }
+            case ReplayShotKind.Onboard:
+                view.Camera.ReplayShot = 3;
+                break;
+            case ReplayShotKind.Tele or ReplayShotKind.Ground when (uint)cut.PostIndex < (uint)_replayPosts.Length:
+                WritePose(ref view.Camera, coordinates, ReplayShotPoses.Post(in _replayPosts[cut.PostIndex], car, _carHeightMeters), (byte)cut.Shot);
+                break;
+            case ReplayShotKind.Helicopter:
+                WritePose(ref view.Camera, coordinates, ReplayShotPoses.Helicopter(car, (float)_chaseYaw), (byte)cut.Shot);
+                break;
+            case ReplayShotKind.Wheel:
+                WritePose(ref view.Camera, coordinates, ReplayShotPoses.Wheel(car, rotation), (byte)cut.Shot);
+                break;
+        }
+    }
+
+    private static void WritePose(ref CameraView camera, EngineCoordinates coordinates, CameraPose pose, byte shot)
+    {
+        camera.Pose.Position = coordinates.Position(pose.PositionIso);
+        camera.Pose.Rotation = coordinates.Rotation(pose.RotationIso);
+        camera.FovDegrees = pose.FovDegrees;
+        camera.ReplayShot = shot;
     }
 
     private static Shot ShotAt(double seconds)
