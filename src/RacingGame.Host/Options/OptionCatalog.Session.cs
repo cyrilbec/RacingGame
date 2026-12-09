@@ -83,6 +83,11 @@ public sealed partial class OptionCatalog
         Add(new(new("session.opponentVehicle", "session", "Véhicule des adversaires", OptionKind.Choice, OptionApply.NextStart, 0, 0, 0, ""),
             () => OptionValue.Of(OpponentVehicleId), v => { _opponentVehicle = v.Choice; return true; })
         { Choices = () => _vehicleChoices, Visible = () => _opponents > 0, InRequest = true });
+        Add(new(new("session.tireBlankets", "session", "Couvertures chauffantes (°C, 0 = sans)", OptionKind.Integer, OptionApply.NextStart,
+                OptionBounds.TireBlanketMin, OptionBounds.TireBlanketMax, 1, "°C"),
+            () => OptionValue.Of(_settings.Weather.TireBlanketC),
+            v => WriteWeather(w => w with { TireBlanketC = (int)v.Number is > 0 and < 40 ? 40 : (int)v.Number }))
+        { InRequest = true });
     }
 
     private static string RubberId(float level) => RubberLevels.MinBy(r => Math.Abs(r.Level - level)).Id;

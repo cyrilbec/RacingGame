@@ -29,6 +29,8 @@ public sealed record WeatherSettings
     public int Temperature { get; init; } = 20;
     /// <summary>Si vrai, un changement de date, d'heure ou de circuit écrit la proposition du climat dans le préréglage et la température.</summary>
     public bool ClimateProposal { get; init; } = true;
+    /// <summary>Couvertures chauffantes au départ, en °C : 0 = sans, sinon 40 à 100.</summary>
+    public int TireBlanketC { get; init; } = 0;
 
     /// <summary>Valeurs ramenées dans les bornes du menu.</summary>
     public WeatherSettings Normalized() => this with
@@ -41,6 +43,7 @@ public sealed record WeatherSettings
         Compound = Compound ?? "slick",
         Wind = Math.Clamp(Wind, 0, 4),
         Temperature = Math.Clamp(Temperature, -5, 45),
+        TireBlanketC = TireBlanketC <= 0 ? 0 : Math.Clamp(TireBlanketC, 40, 100),
         WindDirection = Math.Clamp((int)(Math.Round(WindDirection / 5.0) * 5), 0, 355),
     };
 

@@ -23,7 +23,7 @@ internal static class OptionsScenarios
     private static readonly string[] ExpectedIds =
     [
         "session.vehicle", "session.stage", "session.compound", "session.fuel", "session.driverMass", "session.rubber",
-        "session.opponents", "session.opponentVehicle",
+        "session.opponents", "session.opponentVehicle", "session.tireBlankets",
         "weather.preset", "weather.intensity", "weather.seed", "weather.scale", "weather.water", "weather.wind", "weather.winddirection", "weather.windcar",
         "time.mode", "time.date", "time.local",
         "wildlife.birds", "car.abs", "car.tc", "car.brakeBias", "car.throttle", "car.engineMap", "car.damage", "car.headlights",

@@ -41,7 +41,7 @@ internal static class FrontiereReglagesScenarios
     private static void VerifyTwins()
     {
         Twin(typeof(VehicleUserSettings), typeof(UserSettingsView), ["Unknown", "IsDefault"]);
-        Twin(typeof(ReplayConditions), typeof(HostConditions), ["Weather", "IsDefault"], "Preset", "Intensity", "Seed", "TimeScale");
+        Twin(typeof(ReplayConditions), typeof(HostConditions), ["Weather", "IsDefault", "TireBlanketC"], "Preset", "Intensity", "Seed", "TimeScale", "TireBlanketC");
         Twin(typeof(WeatherSettings), typeof(WeatherSettingsView), []);
         Twin(typeof(SimulationSettings), typeof(SimulationSettingsView), []);
         Twin(typeof(MirrorAdjustment), typeof(MirrorView), ["IsZero"]);
@@ -267,7 +267,7 @@ internal static class FrontiereReglagesScenarios
     });
 
     private static WeatherSettingsView ViewOf(WeatherSettings s) => new(s.Preset, s.Intensity, s.Seed, s.ScaleIndex, s.InitialIndex, s.Compound,
-        s.Wind, s.WindDirection, s.WindCar, s.Temperature, s.ClimateProposal);
+        s.Wind, s.WindDirection, s.WindCar, s.Temperature, s.ClimateProposal, s.TireBlanketC);
 
     private static SimulationSettingsView ViewOf(SimulationSettings s) => new(s.FrequencyHz, s.ForceFeedbackHz, s.HighPriority, s.AffinityCore, s.MaxCatchUpBatches);
 

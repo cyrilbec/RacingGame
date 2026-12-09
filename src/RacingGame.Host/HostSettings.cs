@@ -64,7 +64,7 @@ public sealed partial class HostSettings : IHostSettings
         {
             Preset = view.Preset, Intensity = view.Intensity, Seed = view.Seed, ScaleIndex = view.ScaleIndex,
             InitialIndex = view.InitialIndex, Compound = view.Compound, Wind = view.Wind, WindDirection = view.WindDirection, WindCar = view.WindCar,
-            Temperature = view.Temperature, ClimateProposal = view.ClimateProposal,
+            Temperature = view.Temperature, ClimateProposal = view.ClimateProposal, TireBlanketC = view.TireBlanketC,
         }.Normalized();
         return _weather.Save(_directory);
     }
@@ -78,6 +78,7 @@ public sealed partial class HostSettings : IHostSettings
         {
             Wind = new HostWind((HostWindMode)s.Wind, s.WindDirection, (uint)s.Seed, s.WindCar),
             AirTemperatureC = s.Temperature,
+            TireBlanketC = s.TireBlanketC,
         };
     }
 
@@ -258,7 +259,7 @@ public sealed partial class HostSettings : IHostSettings
     public void ReloadVehicleSettings() => Cockpit.Reload(_directory);
 
     private static WeatherSettingsView ViewOf(WeatherSettings s) => new(s.Preset, s.Intensity, s.Seed, s.ScaleIndex, s.InitialIndex, s.Compound,
-        s.Wind, s.WindDirection, s.WindCar, s.Temperature, s.ClimateProposal);
+        s.Wind, s.WindDirection, s.WindCar, s.Temperature, s.ClimateProposal, s.TireBlanketC);
 
     private static SimulationSettingsView ViewOf(SimulationSettings s) =>
         new(s.FrequencyHz, s.ForceFeedbackHz, s.HighPriority, s.AffinityCore, s.MaxCatchUpBatches);

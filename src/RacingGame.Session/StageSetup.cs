@@ -28,11 +28,13 @@ public sealed class StageSetup(StageCourse course, ImportedTrack terrain, float?
         return water;
     }
     /// <summary>Same stage with another weather, initial water and tire compound (the course, terrain and rubber are shared).</summary>
-    public StageSetup WithConditions(WeatherTimeline weather, InitialTrackWater initialWater, string? tireCompound) =>
-        new(Course, Terrain, PitLimitKph, RubberBaseline, RubberSettings, _drainage, weather) { InitialWater = initialWater, TireCompound = tireCompound };
+    public StageSetup WithConditions(WeatherTimeline weather, InitialTrackWater initialWater, string? tireCompound, float tireBlanketC = 0f) =>
+        new(Course, Terrain, PitLimitKph, RubberBaseline, RubberSettings, _drainage, weather) { InitialWater = initialWater, TireCompound = tireCompound, TireBlanketC = tireBlanketC };
     /// <summary>Tire compound of the session (name of a <c>physics.tires.compounds</c> entry); null = the car's default.
     /// Passed to <c>VehicleConfiguration.ToVehicleSpecs(tireCompound:)</c> when the simulation is created.</summary>
     public string? TireCompound { get; init; }
+    /// <summary>Tire blanket temperature (°C) at the start; 0 = none.</summary>
+    public float TireBlanketC { get; init; }
     public RubberGrid? RubberBaseline { get; } = rubberBaseline;
     public RubberSettings RubberSettings { get; } = rubberSettings ?? new();
     public float? PitLimitKph { get; } = pitLimitKph;

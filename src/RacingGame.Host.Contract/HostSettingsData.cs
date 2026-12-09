@@ -29,4 +29,7 @@ public readonly record struct HostConditions(HostWeatherPreset Preset, float Int
 
     /// <summary>Température de l'air sec en °C ; null = valeur d'aujourd'hui (18 °C, ou 20 °C par <c>Dry</c>).</summary>
     public float? AirTemperatureC { get; init; }
+
+    /// <summary>Température des couvertures chauffantes des pneus au départ, en °C ; null ou 0 = sans couvertures.</summary>
+    public float? TireBlanketC { get; init; }
 }

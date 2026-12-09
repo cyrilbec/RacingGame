@@ -38,7 +38,7 @@ public static class SessionComposer
             ReplayConditions conditions = ReplayConditionsCodec.Read(recorded.Header);
             if (conditions.TireCompound is { } wanted && specs.TireCompoundName is not null && !string.Equals(wanted, specs.TireCompoundName, StringComparison.OrdinalIgnoreCase))
                 throw new InvalidDataException($"Rejeu impossible : le replay demande le composé « {wanted} », le véhicule est équipé de « {specs.TireCompoundName} ».");
-            stage = stage.WithConditions(conditions.Weather, conditions.InitialWater, conditions.TireCompound);
+            stage = stage.WithConditions(conditions.Weather, conditions.InitialWater, conditions.TireCompound, conditions.TireBlanketC);
             wind = conditions.Wind;
         }
         VehicleSpawn spawn = stage.GetSpawn(in specs, out float staticSagMeters);
@@ -47,8 +47,9 @@ public static class SessionComposer
         if (initial is not null && request.Replay is null) initial.Scale(Math.Clamp(request.RubberLevel, 0f, 1f));
         TrackRubberState? rubber = initial is not null ? new(stage.Course.Road, initial, stage.RubberSettings) : null;
         TrackWaterState? water = stage.CreateWater();
+        TireStartConditions tires = new(stage.Weather.Evaluate(0).AirTemperatureC, stage.TireBlanketC, stage.TireBlanketC);
         SimulationSetup setup = new(specs, stage.Terrain, stage.Terrain, PitLimitKph: stage.PitLimitKph, Rubber: rubber, Water: water,
-            Damage: request.Replay?.Header.Damage ?? request.Damage);
+            Damage: request.Replay?.Header.Damage ?? request.Damage, Tires: tires);
         IVehicleSimulation solver = request.SimulationFactory is { } factory
             ? factory(setup) ?? throw new InvalidOperationException("The simulation factory returned no solver.")
             : new VehicleSimulator(setup);
@@ -71,7 +72,7 @@ public static class SessionComposer
             SimulationSetup opponentSetup = new(opponent.Specs, stage.Terrain, stage.Terrain, PitLimitKph: stage.PitLimitKph,
                 Rubber: rubber, Water: water, AdvancesTrackState: false,
                 // Dégâts visuels seulement : la caisse des adversaires s'écrase (publiée dans la vue), sans effet sur leur dynamique.
-                Damage: setup.Damage == DamageMode.Off ? DamageMode.Off : DamageMode.VisualOnly);
+                Damage: setup.Damage == DamageMode.Off ? DamageMode.Off : DamageMode.VisualOnly, Tires: tires);
             IVehicleSimulation opponentSolver = request.SimulationFactory is { } opponentFactory
                 ? opponentFactory(opponentSetup) ?? throw new InvalidOperationException("The simulation factory returned no solver.")
                 : new VehicleSimulator(opponentSetup);

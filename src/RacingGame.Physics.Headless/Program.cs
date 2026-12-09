@@ -746,6 +746,8 @@ Run("thermique pneu : couvertures (départ à 80 °C, pression 1,893928 bar)", T
 Run("thermique pneu : sans bloc identique (l'ancien chemin ignore l'hystérésis)", TireThermalModelScenarios.NoBlockIdentical);
 Run("thermique pneu : chauffe sur Imola (départ à froid, 3 tours d'échauffement)", () =>
     TireWarmupScenarios.Imola(Imola(), LoadSpecs(VehicleManifest(ReferenceVehicle)), ReferenceVehicle));
+Run("thermique pneu : couvertures en session (80 °C au départ, 25 °C sans)", () =>
+    TireWarmupScenarios.BlanketsInSession(VehicleManifest(ReferenceVehicle)));
 Run("courbes du modèle de pneu à brosses : Fy, Mz, glissement combiné (Porsche 992)", () =>
     TireBrushScenarios.Curves(LoadSpecs(porscheConfigPath)));
 Run("angle de saturation selon la charge (Porsche 992)", () =>

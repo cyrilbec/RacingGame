@@ -164,7 +164,7 @@ public sealed partial class GameHost : IGameSession
                 ?? throw new InvalidDataException("No stage package is available.");
         StagePackage package = StageCatalog.ReadPackage(store, stageId);
         StageSetup stage = package.Load(file => StageCatalog.Open(store, stageId, file));
-        if (!conditions.IsDefault) stage = stage.WithConditions(conditions.Weather, conditions.InitialWater, conditions.TireCompound);
+        if (!conditions.IsDefault) stage = stage.WithConditions(conditions.Weather, conditions.InitialWater, conditions.TireCompound, conditions.TireBlanketC);
 
         // Adversaires : manifestes chargés comme celui du joueur, composé par défaut ; aucun pendant un rejeu (le rejeu ne les connaît pas).
         IReadOnlyList<string> opponentIds = replay is null ? options.Opponents ?? [] : [];

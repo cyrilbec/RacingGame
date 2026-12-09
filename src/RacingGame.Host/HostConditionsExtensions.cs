@@ -13,5 +13,6 @@ internal static class HostConditionsExtensions
             ? (c.Preset == HostWeatherPreset.Dry && c.TimeScale == 1d ? WeatherTimeline.Dry : WeatherPresets.Create((WeatherPreset)c.Preset, c.Intensity, c.Seed, c.TimeScale))
             : WeatherPresets.Create((WeatherPreset)c.Preset, c.Intensity, c.Seed, c.TimeScale, airC),
         (InitialTrackWater)c.InitialWater, c.TireCompound,
-        c.Wind is { } wind ? new WindSettings((WindMode)wind.Mode, wind.AzimuthDegrees, wind.Seed, wind.ActsOnCar) : null);
+        c.Wind is { } wind ? new WindSettings((WindMode)wind.Mode, wind.AzimuthDegrees, wind.Seed, wind.ActsOnCar) : null,
+        TireBlanketC: c.TireBlanketC ?? 0f);
 }

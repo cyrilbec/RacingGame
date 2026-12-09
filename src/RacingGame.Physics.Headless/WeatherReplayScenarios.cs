@@ -60,6 +60,13 @@ internal static class WeatherReplayScenarios
                 back.Weather.Keys.Count == shower.Keys.Count && back.Weather.Keys.Zip(shower.Keys).All(p => p.First == p.Second),
             "clés, accélération, état initial et composé survivent à l'écriture et à la lecture");
 
+        // Couverture chauffante : relue à l'identique ; absente des paramètres quand elle vaut 0.
+        ReplayHeader blanketHeader = new ReplayHeader { VehicleId = "porsche", StageId = "oval", PhysicsHz = Hz }.With(rain with { TireBlanketC = 80f });
+        Require(ReplayConditionsCodec.Read(blanketHeader).TireBlanketC == 80f && ReplayConditionsCodec.Read(blanketHeader).TireCompound == "wet",
+            "couverture 80 relue à 80");
+        Require(!header.DriverParameters.ContainsKey(ReplayConditionsCodec.BlanketKey) && ReplayConditionsCodec.Read(header).TireBlanketC == 0f,
+            "couverture 0 absente des paramètres du rejeu");
+
         // Rejeu : la session ne reçoit que le fichier ; le circuit fourni est sec.
         TrackWaterState? replayedWater = null;
         ComposedSession replay = SessionComposer.Compose(new(configuration, wetSpecs, dry, rate, Replay: read,

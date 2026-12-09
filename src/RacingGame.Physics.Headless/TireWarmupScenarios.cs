@@ -1,6 +1,9 @@
 using System.Numerics;
 using RacingGame.AI;
+using RacingGame.Physics.Configuration;
 using RacingGame.Physics.Contracts;
+using RacingGame.Physics.Weather;
+using RacingGame.Session.Hosting;
 using RacingGame.Physics.Track;
 using RacingGame.Session;
 
@@ -35,6 +38,28 @@ internal static class TireWarmupScenarios
         Require(MathF.Abs(pressure.X - nominalFront) <= .15f && MathF.Abs(pressure.Y - nominalFront) <= .15f &&
                 MathF.Abs(pressure.Z - nominalRear) <= .15f && MathF.Abs(pressure.W - nominalRear) <= .15f,
             $"fin tour 4 : pression à ±0,15 bar de {nominalFront:F2} / {nominalRear:F2} ({Fmt(pressure)})");
+    }
+
+    /// <summary>A session composed with a blanket starts the four tires at the blanket temperature; without, at the air temperature.</summary>
+    public static void BlanketsInSession(string manifest)
+    {
+        VehicleConfiguration configuration = VehicleConfigLoader.LoadPackage(manifest).Physics;
+        VehicleSpecs specs = configuration.ToVehicleSpecs();
+        WeatherTimeline weather = WeatherPresets.Create(WeatherPreset.Dry, 0f, 0, 1d, 25f);
+        foreach ((float blanket, float expected) in new[] { (80f, 80f), (0f, 25f) })
+        {
+            StageSetup stage = SyntheticStage.Oval().WithConditions(weather, InitialTrackWater.FromWeather, null, blanket);
+            VehicleSimulator? simulator = null;
+            ComposedSession composed = SessionComposer.Compose(new(configuration, specs, stage, new SimulationRate(400),
+                SimulationFactory: setup => simulator = new VehicleSimulator(setup)));
+            VehicleSpawn spawn = composed.Spawn;
+            composed.Session.Reset(in spawn);
+            Require(simulator is not null, "solveur créé par la composition");
+            Vector4 surface = Surface(simulator!.ReadSnapshot());
+            Console.WriteLine($"  couverture {blanket:F0} °C, air 25 °C : surface {Fmt(surface)}");
+            Require(MathF.Abs(surface.X - expected) < .5f && MathF.Abs(surface.Y - expected) < .5f && MathF.Abs(surface.Z - expected) < .5f && MathF.Abs(surface.W - expected) < .5f,
+                $"couverture {blanket:F0} : surface attendue à {expected:F0} °C ({Fmt(surface)})");
+        }
     }
 
     private static LapRun Drive(StageSetup stage, in VehicleSpecs specs, string id, float pace, out List<(int, VehicleRenderSnapshot)> laps)
