@@ -46,6 +46,9 @@ public enum HostRenderSetting
     GodotMirrorRefresh = 71, GodotMirrorResolution = 72, GodotMirrorDistance = 73,
     GodotMirrorSsao = 74, GodotMirrorSsil = 75, GodotMirrorSsr = 76,
     GodotMirrorSdfgi = 77, GodotMirrorGlow = 78, GodotMirrorVolumetricFog = 79,
+    // 90 à 94 : coût du rendu Godot sans effet visible (reflet de carrosserie, secteurs d'arbres, occulteurs).
+    GodotBodyReflectionRefresh = 90, GodotBodyReflectionDistance = 91, GodotBodyReflectionDetail = 92,
+    GodotVegetationSector = 93, GodotOcclusionCulling = 94,
 }
 
 /// <summary>Valeurs communes des réglages graphiques fins.</summary>

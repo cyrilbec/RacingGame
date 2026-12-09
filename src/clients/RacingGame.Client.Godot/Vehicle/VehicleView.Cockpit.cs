@@ -334,7 +334,8 @@ public partial class VehicleView
             AmbientMode = ReflectionProbe.AmbientModeEnum.Disabled,
             Size = bounds.Size + new Vector3(4f + BodyProbeLagMargin, 3f, 4f + BodyProbeLagMargin),
             OriginOffset = Vector3.Zero,
-            MaxDistance = 300f,
+            MaxDistance = RenderQualitySettings.BodyProbeDistance,
+            MeshLodThreshold = RenderQualitySettings.BodyProbeLodThreshold,
             CullMask = 0xFFFFFu & ~PlayerRenderLayer,
             // Only the car receives this probe: without the mask, the road inside the box (2 m around the car) reflected it
             // instead of the road probes and the sky, a visible rectangle on a wet track.
@@ -360,7 +361,7 @@ public partial class VehicleView
     private void UpdateBodyProbe()
     {
         if (_bodyProbe is not { } probe) return;
-        if (_bodyProbeFrame++ % BodyProbeInterval == 0) // Haut et Ultra : chaque image
+        if (_bodyProbeFrame++ % BodyProbeInterval == 0)
         {
             probe.GlobalPosition = GlobalTransform * _bodyProbeCenter;
             probe.UpdateMode = ReflectionProbe.UpdateModeEnum.Always;

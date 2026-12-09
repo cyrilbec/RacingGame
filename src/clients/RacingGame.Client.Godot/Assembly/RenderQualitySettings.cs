@@ -126,8 +126,20 @@ internal static class RenderQualitySettings
     /// <summary>Dernier niveau (0 à 2) des arbres 3D qui projette une ombre.</summary>
     internal static int VegetationShadowLod => Current <= RenderQuality.Moyen ? 1 : 2;
 
-    /// <summary>Images entre deux rendus du cube de reflet de la carrosserie : 4 en Bas et Moyen (~10 ms de GPU par rendu en 3440×1440), 1 au-delà.</summary>
-    internal static int BodyProbeInterval => Current <= RenderQuality.Moyen ? 4 : 1;
+    /// <summary>Images entre deux rendus du cube de reflet de la carrosserie (réglage, sinon 4 en Bas et Moyen, 2 au-delà).</summary>
+    internal static int BodyProbeInterval => Math.Max(1, RenderSettingsApply.Effective(HostRenderSetting.GodotBodyReflectionRefresh, [4, 4, 2, 2]));
+
+    /// <summary>Portée (m) du cube de reflet de la carrosserie.</summary>
+    internal static float BodyProbeDistance => RenderSettingsApply.Effective(HostRenderSetting.GodotBodyReflectionDistance, [150, 150, 150, 200]);
+
+    /// <summary>Seuil (pixels) de simplification des maillages dessinés dans le cube de reflet de la carrosserie.</summary>
+    internal static float BodyProbeLodThreshold => RenderSettingsApply.Effective(HostRenderSetting.GodotBodyReflectionDetail, [4, 4, 4, 2]);
+
+    /// <summary>Côté (m) des secteurs qui groupent les arbres : 0 = un seul groupe par essence pour tout le circuit.</summary>
+    internal static float VegetationSectorMeters => RenderSettingsApply.Effective(HostRenderSetting.GodotVegetationSector, [256, 256, 256, 256]);
+
+    /// <summary>Masquage des objets cachés derrière le décor (occulteurs de <see cref="Track.StageOccluders"/>).</summary>
+    internal static bool OcclusionCulling => RenderSettingsApply.Effective(HostRenderSetting.GodotOcclusionCulling, [1, 1, 1, 1]) == 1;
 
     /// <summary>Règle le viewport, l'environnement et le soleil. Haut = valeurs de project.godot et de WorldEnvironmentBuilder.</summary>
     internal static void Apply(Viewport viewport, WeatherLook look)
