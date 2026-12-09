@@ -132,6 +132,24 @@ namespace RacingRender
 		}
 	}
 
+	void UpdatePhotoTo(FPostProcessSettings& S, bool bActive, float FNumber, float FocusMeters, float ExposureEv)
+	{
+		S.bOverride_AutoExposureBias = true;
+		S.AutoExposureBias = bActive ? ExposureEv : 0.f;   // 0 = valeur de base de ARacingEnvironment
+		S.bOverride_DepthOfFieldSensorWidth = bActive;
+		if (!bActive) return;
+		S.DepthOfFieldSensorWidth = 36.f;
+		S.bOverride_DepthOfFieldFocalDistance = true;
+		S.DepthOfFieldFocalDistance = FMath::Max(FocusMeters * 100.f, 1.f);
+		S.bOverride_DepthOfFieldFstop = true;
+		S.DepthOfFieldFstop = FMath::Max(FNumber, 0.1f);
+	}
+
+	void UpdatePhoto(ARacingEnvironment* Env, bool bActive, float FNumber, float FocusMeters, float ExposureEv)
+	{
+		if (Env && Env->Post) UpdatePhotoTo(Env->Post->Settings, bActive, FNumber, FocusMeters, ExposureEv);
+	}
+
 	void UpdateDepthOfField(ARacingEnvironment* Env, int32 Value, bool bReplay, bool bInterior, float FocusCm)
 	{
 		if (Env && Env->Post) UpdateDepthOfFieldTo(Env->Post->Settings, Value, bReplay, bInterior, FocusCm);

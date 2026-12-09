@@ -9,7 +9,7 @@
 #  define RG_STATIC_ASSERT(cond, msg) _Static_assert(cond, msg)
 #endif
 
-#define RG_FRAME_VIEW_VERSION 20
+#define RG_FRAME_VIEW_VERSION 21
 #define RG_HOST_RENDER_SETTING_RESOLUTION_SCALE 0
 #define RG_HOST_RENDER_SETTING_SHADOW_QUALITY 1
 #define RG_HOST_RENDER_SETTING_GLOBAL_ILLUMINATION 2
@@ -764,6 +764,17 @@ typedef struct rg_season_view {
     rg_season_factors spring_flush;
 } rg_season_view;
 
+typedef struct rg_photo_view {
+    uint8_t active;
+    uint32_t capture_serial;
+    float focal_mm;
+    float f_number;
+    float exposure_ev;
+    float focus_meters;
+    float near_sharp_meters;
+    float far_sharp_meters;
+} rg_photo_view;
+
 typedef struct rg_frame_view {
     uint32_t version;
     uint32_t attempt_id;
@@ -813,6 +824,7 @@ typedef struct rg_frame_view {
     rg_sky_view sky;
     rg_lamps_view lamps;
     rg_season_view season;
+    rg_photo_view photo;
 } rg_frame_view;
 
 typedef struct rg_host_event {
@@ -1299,7 +1311,16 @@ RG_STATIC_ASSERT(offsetof(rg_season_view, leaf) == 8, "rg_season_view.leaf");
 RG_STATIC_ASSERT(offsetof(rg_season_view, autumn) == 40, "rg_season_view.autumn");
 RG_STATIC_ASSERT(offsetof(rg_season_view, bloom) == 72, "rg_season_view.bloom");
 RG_STATIC_ASSERT(offsetof(rg_season_view, spring_flush) == 104, "rg_season_view.spring_flush");
-RG_STATIC_ASSERT(sizeof(rg_frame_view) == 25672, "rg_frame_view");
+RG_STATIC_ASSERT(sizeof(rg_photo_view) == 32, "rg_photo_view");
+RG_STATIC_ASSERT(offsetof(rg_photo_view, active) == 0, "rg_photo_view.active");
+RG_STATIC_ASSERT(offsetof(rg_photo_view, capture_serial) == 4, "rg_photo_view.capture_serial");
+RG_STATIC_ASSERT(offsetof(rg_photo_view, focal_mm) == 8, "rg_photo_view.focal_mm");
+RG_STATIC_ASSERT(offsetof(rg_photo_view, f_number) == 12, "rg_photo_view.f_number");
+RG_STATIC_ASSERT(offsetof(rg_photo_view, exposure_ev) == 16, "rg_photo_view.exposure_ev");
+RG_STATIC_ASSERT(offsetof(rg_photo_view, focus_meters) == 20, "rg_photo_view.focus_meters");
+RG_STATIC_ASSERT(offsetof(rg_photo_view, near_sharp_meters) == 24, "rg_photo_view.near_sharp_meters");
+RG_STATIC_ASSERT(offsetof(rg_photo_view, far_sharp_meters) == 28, "rg_photo_view.far_sharp_meters");
+RG_STATIC_ASSERT(sizeof(rg_frame_view) == 25704, "rg_frame_view");
 RG_STATIC_ASSERT(offsetof(rg_frame_view, version) == 0, "rg_frame_view.version");
 RG_STATIC_ASSERT(offsetof(rg_frame_view, attempt_id) == 4, "rg_frame_view.attempt_id");
 RG_STATIC_ASSERT(offsetof(rg_frame_view, tick) == 8, "rg_frame_view.tick");
@@ -1348,6 +1369,7 @@ RG_STATIC_ASSERT(offsetof(rg_frame_view, bird_count) == 25388, "rg_frame_view.bi
 RG_STATIC_ASSERT(offsetof(rg_frame_view, sky) == 25392, "rg_frame_view.sky");
 RG_STATIC_ASSERT(offsetof(rg_frame_view, lamps) == 25504, "rg_frame_view.lamps");
 RG_STATIC_ASSERT(offsetof(rg_frame_view, season) == 25536, "rg_frame_view.season");
+RG_STATIC_ASSERT(offsetof(rg_frame_view, photo) == 25672, "rg_frame_view.photo");
 RG_STATIC_ASSERT(sizeof(rg_host_event) == 76, "rg_host_event");
 RG_STATIC_ASSERT(offsetof(rg_host_event, kind) == 0, "rg_host_event.kind");
 RG_STATIC_ASSERT(offsetof(rg_host_event, action) == 4, "rg_host_event.action");
