@@ -17,6 +17,7 @@
 #include "RacingNightLights.h"
 #include "RacingRenderQuality.h"
 #include "RacingRenderSettings.h"
+#include "RacingTireSmoke.h"
 #include "RacingCloudField.h"
 #include "ShaderCompiler.h"
 #include "Components/VolumetricCloudComponent.h"
@@ -300,6 +301,9 @@ void ARacingEnvironment::Tick(float DeltaSeconds)
 			Instance->SetScalarParameterValue(TEXT("RenderQuality"), static_cast<float>(RacingRender::PresetOrSetting(RG_HOST_RENDER_SETTING_UNREAL_MATERIAL_QUALITY, RacingRender::CurrentQuality())));
 			// Fondu de proximité des particules (DepthFade des matériaux de particules, tools/unreal/rg_particles.py).
 			Instance->SetScalarParameterValue(TEXT("ParticleSoftFade"), RacingRender::ParticleSoftFade());
+			const RacingRender::FTireSmokeOptions Smoke = RacingRender::TireSmokeOptions();
+			Instance->SetScalarParameterValue(TEXT("SmokeDetail"), static_cast<float>(Smoke.Detail));
+			Instance->SetScalarParameterValue(TEXT("SmokeShading"), static_cast<float>(Smoke.Shading));
 		}
 	if (FMath::Abs(Wetness - LoggedWetness) >= 0.05f)
 	{

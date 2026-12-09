@@ -111,6 +111,11 @@ internal static class RenderSettingTable
         (HostRenderSetting.GodotVegetationSector, new(World, "Découpage des arbres",
             [new("0", "Aucun (circuit entier)"), .. Format("Secteurs de {0} m", 128, 256, 512)])),
         (HostRenderSetting.GodotOcclusionCulling, new(World, "Masquage des objets cachés", Levels("Coupé", "Actif"))),
+        (HostRenderSetting.UnrealSmokePersistence, new(World, "Fumée des pneus : persistance", Format("{0} s", 2, 3, 5, 7, 10))),
+        (HostRenderSetting.UnrealSmokeShading, new(World, "Fumée des pneus : éclairage", Levels("Sans relief", "Relief", "Relief et contre-jour"))),
+        (HostRenderSetting.UnrealSmokeMotion, new(World, "Fumée des pneus : mouvement", Levels("Simple", "Tourbillons et vent", "Tourbillons, vent et sillage"))),
+        (HostRenderSetting.UnrealSmokeEmission, new(World, "Fumée des pneus : densité d'émission", Format("× {0}", 1, 2, 3, 4))),
+        (HostRenderSetting.UnrealSmokeDetail, new(World, "Fumée des pneus : texture", Levels("Fixe", "Animée", "Animée et fluide"))),
     ]);
 
     private static Dictionary<int, Row> Build(Row[] dense, (HostRenderSetting Setting, Row Row)[] sparse)
@@ -265,6 +270,11 @@ internal static class RenderSettingTable
             HostRenderSetting.LightShafts or HostRenderSetting.UnrealScannedSurfaces
                 or HostRenderSetting.UnrealLeafTransmission or HostRenderSetting.GrassVariation => From(0, 1, 1, 1),
             HostRenderSetting.UnrealTracksideScatter => level * 50,
+            // Copie dans RacingTireSmoke.cpp (TireSmokePreset).
+            HostRenderSetting.UnrealSmokePersistence => From(2, 3, 5, 7),
+            HostRenderSetting.UnrealSmokeShading or HostRenderSetting.UnrealSmokeMotion => From(0, 1, 2, 2),
+            HostRenderSetting.UnrealSmokeEmission => From(1, 1, 2, 3),
+            HostRenderSetting.UnrealSmokeDetail => From(0, 1, 1, 2),
             HostRenderSetting.UnrealDynamicResolution => From(180, 120, 60, 0),
             _ => HostRenderSettingValues.Auto,
         };

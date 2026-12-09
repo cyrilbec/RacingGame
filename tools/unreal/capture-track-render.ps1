@@ -20,7 +20,7 @@ param(
     [Nullable[double]]$Dirt = $null,
     # Forcage des gerbes : debit d'arc et de jet de chaque roue (kg/s), a une vitesse fictive de 30 m/s (plan 51).
     [Nullable[double]]$Spray = $null,
-    # Forcage de la fumee des pneus : debit de chaque roue (kg/s), a l'arret (plan 51, prompt 04).
+    # Forcage de la fumee des pneus : debit de chaque roue arriere (kg/s), a l'arret (-rgtiresmoke du client).
     [Nullable[double]]$TireSmoke = $null,
     # Forcage des balais : part du balayage, 0 = angle de repos, 1 = fin de course (plan 51, prompt 05).
     [Nullable[double]]$Wiper = $null,
@@ -190,6 +190,7 @@ try {
         $task | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $tache -Encoding ascii
 
         $arguments = "`"$uproject`" -game -windowed -ResX=$resX -ResY=$resY -session=`"$session`" -rgcapture=`"$tache`" -rgroaddebug=$RoadDebug -unattended -nosplash -nosound -log -abslog=`"$journal`""
+        if ($null -ne $TireSmoke) { $arguments += " -rgtiresmoke=$($TireSmoke.ToString($inv))" }
         if ($Extra) { $arguments += " $Extra" }
         $processus = Start-Process -FilePath $editeur -ArgumentList $arguments -PassThru
         if (-not $processus.WaitForExit(30 * 60 * 1000)) {
