@@ -2,6 +2,7 @@
 #include "RacingNiagaraFeed.h"
 #include "RacingRender.h"
 #include "RacingRenderSettings.h"
+#include "RacingTireSmoke.h"
 #include "RacingVolumetricSmoke.h"
 #include "GameFramework/Actor.h"
 #include "NiagaraComponent.h"
@@ -59,6 +60,7 @@ bool FRacingNiagaraFeed::Init(AActor& Owner, TConstArrayView<rg_particle_look> L
 	Spawned->SetVariableInt(FName(TEXT("User.ParticleCollision")), RacingRender::ParticleCollision());
 	Spawned->SetVariableBool(FName(TEXT("User.ParticleCollisionOn")), RacingRender::ParticleCollision() > 0);
 	RacingRender::ApplyVolumetricSmokeTo(*Spawned);   // UnrealVolumetricParticles : volumes ou sprites pour la fumée et la poussière
+	if (Looks.Num() > 0) RacingRender::ApplyTireSmokeLook(*Spawned, Looks[0], RacingRender::TireSmokeOptions());
 	Component = Spawned;
 	bReported = false;
 	return true;

@@ -20,6 +20,7 @@ function Get-EmpreinteMateriaux {
         foreach ($m in [regex]::Matches([System.IO.File]::ReadAllText((Join-Path $PSScriptRoot ($nom + '.py'))), '(?m)^\s*(?:import|from)\s+(rg_\w+)')) { $pile.Push($m.Groups[1].Value) }
     }
     $chemins = @($fichiers | ForEach-Object { Join-Path $PSScriptRoot ($_ + '.py') })
+    $chemins += Join-Path $PSScriptRoot 'make_smoke_flipbook.py'   # source de textures/smoke_flipbook.png
     $source = Join-Path $depot 'src\clients\RacingGame.Client.Unreal\Source\RacingGameEditor'
     $chemins += @(Get-ChildItem -LiteralPath $source -File | Where-Object { $_.Extension -in '.cpp', '.h', '.cs' } | Sort-Object Name | ForEach-Object { $_.FullName })
     $sha = [System.Security.Cryptography.SHA1]::Create()

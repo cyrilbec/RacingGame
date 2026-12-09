@@ -24,6 +24,7 @@ public:
 	/** Positions en cm, vitesses en cm/s (repère Unreal). Sans système prêt, seuls les comptes sont tenus. */
 	void Push(TConstArrayView<rg_particle_spawn> Spawns);
 	bool IsReady() const { return Component.IsValid(); }
+	UNiagaraComponent* GetComponent() const { return Component.Get(); }
 	/** Particules du dernier lot rangées pour ce genre (0 hors 0..EmitterCount-1). */
 	int32 LastPushed(int32 Kind) const { return Kind >= 0 && Kind < EmitterCount ? Counts[Kind] : 0; }
 

@@ -50,6 +50,27 @@ namespace
 	const TCHAR* ParamSuffixes[] = { TEXT("Life"), TEXT("LifeRandom"), TEXT("Gravity"), TEXT("Damping"), TEXT("Size"), TEXT("Scale"), TEXT("SizeCurve"),
 		TEXT("Fade"), TEXT("Shade"), TEXT("Collision"), TEXT("Color"), TEXT("Count"), TEXT("Positions"), TEXT("Velocities"), TEXT("Extra") };
 
+	// Mouvement de la fumée des pneus (réglage UnrealSmokeMotion), posé à chaque image par le client ; tout à zéro : mouvement simple.
+	const TCHAR* SmokeAir = TEXT("User.SmokeAirVelocity");          // vent, cm/s
+	const TCHAR* SmokeTurbulence = TEXT("User.SmokeTurbulence");    // accélération des tourbillons, cm/s²
+	const TCHAR* SmokeCarPosition = TEXT("User.SmokeCarPosition");  // centre de la voiture, cm
+	const TCHAR* SmokeCarVelocity = TEXT("User.SmokeCarVelocity");  // cm/s
+	const TCHAR* SmokeWake = TEXT("User.SmokeWake");                // entraînement par le sillage, 1/s
+	const TCHAR* SmokeParams[] = { SmokeAir, SmokeTurbulence, SmokeCarPosition, SmokeCarVelocity, SmokeWake };
+
+	// Fumée : amortissement vers l'air (vent), tourbillons à composantes croisées (sans divergence), puis entraînement vers la
+	// vitesse de la voiture près d'elle (2,5 m).
+	FString SmokeVelocityExpression()
+	{
+		const FString Air = TEXT("(User.SmokeAirVelocity + (Particles.Velocity + float3(0.0, 0.0, User.Smoke_Gravity * Engine.DeltaTime) - User.SmokeAirVelocity) * exp(-Particles.RgDamp * Engine.DeltaTime)");
+		const FString Swirl = TEXT(" + User.SmokeTurbulence * Engine.DeltaTime * float3("
+			"sin(Particles.Position.y * 0.021 + Engine.Time * 1.3 + Particles.RgSeed * 6.28) + sin(Particles.Position.z * 0.033 - Engine.Time * 0.7), "
+			"sin(Particles.Position.z * 0.025 + Engine.Time * 1.1 + Particles.RgSeed * 4.1) + sin(Particles.Position.x * 0.029 + Engine.Time * 0.9), "
+			"0.4 * (sin(Particles.Position.x * 0.017 - Engine.Time * 1.2 + Particles.RgSeed * 5.3) + sin(Particles.Position.y * 0.037 + Engine.Time * 0.8))))");
+		const FString Pull = TEXT("saturate(User.SmokeWake * Engine.DeltaTime * exp(-dot(float3(Particles.Position) - float3(User.SmokeCarPosition), float3(Particles.Position) - float3(User.SmokeCarPosition)) / 62500.0))");
+		return TEXT("lerp(") + Air + Swirl + TEXT(", User.SmokeCarVelocity * 0.45, ") + Pull + TEXT(")");
+	}
+
 	int32 GErrors = 0;
 
 	void Report(const FNiagaraExternalEditContext& Context, const FString& Step)
@@ -296,8 +317,9 @@ namespace
 				SetHlsl(Input(System, Emitter, TEXT("ParticleUpdateScript"), Module, TEXT("Particles.RgRestitution")), Fmt(Row, TEXT("User.{K}_Collision.x")), Fresh, TEXT("Restitution"));
 				SetHlsl(Input(System, Emitter, TEXT("ParticleUpdateScript"), Module, TEXT("Particles.RgFriction")), Fmt(Row, TEXT("User.{K}_Collision.y")), Fresh, TEXT("Friction"));
 			}
+			const bool bSmoke = FCString::Strcmp(Row.Name, TEXT("Smoke")) == 0;
 			SetHlsl(Input(System, Emitter, TEXT("ParticleUpdateScript"), Module, TEXT("Particles.Velocity")),
-				Fmt(Row, TEXT("(Particles.Velocity + float3(0.0, 0.0, User.{K}_Gravity * Engine.DeltaTime)) * exp(-Particles.RgDamp * Engine.DeltaTime)")), Fresh, TEXT("Velocity"));
+				bSmoke ? SmokeVelocityExpression() : Fmt(Row, TEXT("(Particles.Velocity + float3(0.0, 0.0, User.{K}_Gravity * Engine.DeltaTime)) * exp(-Particles.RgDamp * Engine.DeltaTime)")), Fresh, TEXT("Velocity"));
 		}
 		if (Row.Collides)
 		{
@@ -368,7 +390,8 @@ namespace
 			Renderer.RendererIndex = 0;
 			FNiagaraExt_RendererData Data;
 			UNiagaraExternalEditUtilities::GetRendererData(Renderer, Data, Fresh);
-			const FString Material = Row.Shape == 0 ? (Row.Lit ? TEXT("M_RgNiagaraPuffLit") : TEXT("M_RgNiagaraPuff")) : TEXT("M_RgNiagaraGrain");
+			const FString Material = FCString::Strcmp(Row.Name, TEXT("Smoke")) == 0 ? TEXT("M_RgNiagaraTireSmoke")
+				: Row.Shape == 0 ? (Row.Lit ? TEXT("M_RgNiagaraPuffLit") : TEXT("M_RgNiagaraPuff")) : TEXT("M_RgNiagaraGrain");
 			FString Json = FString::Printf(TEXT("{\"Material\":\"%s%s.%s\""), MaterialFolder, *Material, *Material);
 			if (Row.Shape != 0) Json += TEXT(",\"Alignment\":\"VelocityAligned\",\"FacingMode\":\"FaceCamera\"");
 			Data.PropertyValues = Json + TEXT("}");
@@ -429,6 +452,11 @@ int32 URgBuildNiagaraCommandlet::BuildParticles()
 	AddUser(System, TEXT("User.ParticleCollisionOn"), FNiagaraTypeDefinition::GetBoolDef(), Val(FNiagaraBool{true}), Edit);
 	AddUser(System, VolumeOn, FNiagaraTypeDefinition::GetBoolDef(), Val(FNiagaraBool{false}), Edit);
 	AddUser(System, SpriteOn, FNiagaraTypeDefinition::GetBoolDef(), Val(FNiagaraBool{true}), Edit);
+	AddUser(System, SmokeAir, FNiagaraTypeDefinition::GetVec3Def(), Val(FVector::ZeroVector), Edit);
+	AddUser(System, SmokeTurbulence, FNiagaraTypeDefinition::GetFloatDef(), Val(FNiagaraFloat{0.f}), Edit);
+	AddUser(System, SmokeCarPosition, FNiagaraTypeDefinition::GetPositionDef(), Val(FNiagaraPosition(ForceInitToZero)), Edit);
+	AddUser(System, SmokeCarVelocity, FNiagaraTypeDefinition::GetVec3Def(), Val(FVector::ZeroVector), Edit);
+	AddUser(System, SmokeWake, FNiagaraTypeDefinition::GetFloatDef(), Val(FNiagaraFloat{0.f}), Edit);
 	for (const FKindRow& Row : Kinds)
 	{
 		AddUser(System, UserName(Row, TEXT("Life")), FNiagaraTypeDefinition::GetFloatDef(), Val(FNiagaraFloat{Row.Life}), Edit);
@@ -499,6 +527,8 @@ int32 URgBuildNiagaraCommandlet::VerifyParticles()
 		UNiagaraExternalEditUtilities::GetRendererData(Renderer, Data, Edit);
 		UE_LOG(LogRgParticles, Display, TEXT("RG_NIAGARA rendu E_%s : %s"), Probe, *Data.PropertyValues.Left(1500));
 	}
+	for (const TCHAR* Name : SmokeParams)
+		if (!Exposed.ContainsByPredicate([&](const FNiagaraVariable& V) { return V.GetName() == FName(Name); })) { ++Missing; UE_LOG(LogRgParticles, Display, TEXT("RG_NIAGARA manquant : paramètre %s"), Name); }
 	for (const TCHAR* Name : { VolumeOn, SpriteOn })
 		if (!Exposed.ContainsByPredicate([&](const FNiagaraVariable& V) { return V.GetName() == FName(Name); })) { ++Missing; UE_LOG(LogRgParticles, Display, TEXT("RG_NIAGARA manquant : paramètre %s"), Name); }
 	for (const VolumeLook& Look : Volumes)

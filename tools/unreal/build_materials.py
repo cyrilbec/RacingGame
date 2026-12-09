@@ -213,7 +213,13 @@ def build_weather():
     verdure = unreal.CollectionScalarParameter()   # plan 91 : GrassGreen01 de la vue de saison, 1 = herbe d'origine
     verdure.set_editor_property("parameter_name", "GrassGreen")
     verdure.set_editor_property("default_value", 1.0)
-    collection.set_editor_property("scalar_parameters", [mouillage, qualite, fondu, verdure])
+    fumee = []   # fumée des pneus : réglages « texture » et « éclairage » (M_RgNiagaraTireSmoke)
+    for nom, defaut in (("SmokeDetail", 1.0), ("SmokeShading", 1.0)):
+        p = unreal.CollectionScalarParameter()
+        p.set_editor_property("parameter_name", nom)
+        p.set_editor_property("default_value", defaut)
+        fumee.append(p)
+    collection.set_editor_property("scalar_parameters", [mouillage, qualite, fondu, verdure, *fumee])
     lointain = unreal.CollectionVectorParameter()   # plan 92 : teinte (linéaire) et poids du terrain lointain, w = 0 : rien ne change
     lointain.set_editor_property("parameter_name", "SeasonFar")
     lointain.set_editor_property("default_value", unreal.LinearColor(0.0, 0.0, 0.0, 0.0))
@@ -230,7 +236,7 @@ def verify_weather():
     noms = [str(p.get_editor_property("parameter_name")) for p in collection.get_editor_property("scalar_parameters")]
     rg.log("MPC_RgWeather parametres=" + ",".join(noms))
     vecteurs = [str(p.get_editor_property("parameter_name")) for p in collection.get_editor_property("vector_parameters")]
-    return "OffRoadWetness" in noms and "RenderQuality" in noms and "ParticleSoftFade" in noms and "GrassGreen" in noms and "SeasonFar" in vecteurs
+    return "OffRoadWetness" in noms and "RenderQuality" in noms and "ParticleSoftFade" in noms and "GrassGreen" in noms and "SmokeDetail" in noms and "SmokeShading" in noms and "SeasonFar" in vecteurs
 
 
 VEGETATION_PARAMETRES = (("LeafTransmission", 1.0),)

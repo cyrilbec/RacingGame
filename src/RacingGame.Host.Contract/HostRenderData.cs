@@ -52,6 +52,8 @@ public enum HostRenderSetting
     // 90 à 94 : coût du rendu Godot sans effet visible (reflet de carrosserie, secteurs d'arbres, occulteurs).
     GodotBodyReflectionRefresh = 90, GodotBodyReflectionDistance = 91, GodotBodyReflectionDetail = 92,
     GodotVegetationSector = 93, GodotOcclusionCulling = 94,
+    // 95 à 99 : fumée des pneus sous Unreal.
+    UnrealSmokePersistence = 95, UnrealSmokeShading = 96, UnrealSmokeMotion = 97, UnrealSmokeEmission = 98, UnrealSmokeDetail = 99,
     UnrealTreeWindDistance = 100, UnrealTreeShadowWind = 101, UnrealInstanceUpdate = 102,
 }
 

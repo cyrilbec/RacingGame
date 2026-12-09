@@ -2,6 +2,8 @@
 (miroir de RacingParticles::Position), matériau d'essai M_RgParticleDebug, gouttes M_RgRain, gerbes M_RgSpray et brume
 M_RgSprayMist. build_all est appelé par build_materials.py.
 """
+import os
+
 import unreal
 
 import rg_materials as rg
@@ -581,9 +583,121 @@ return alpha * ball * saturate(0.67 + swirls * 0.62 + detail * 0.23);""", FLOAT1
     return rg.finish(m)
 
 
+def import_smoke_atlas():
+    """T_RgSmokeFlipbook : atlas 8 x 8 de make_smoke_flipbook.py (RG normale, B épaisseur, A opacité ; données linéaires)."""
+    destination, asset = "/Game/Generated/Textures", "T_RgSmokeFlipbook"
+    task = unreal.AssetImportTask()
+    task.set_editor_property("filename", os.path.join(os.path.dirname(os.path.abspath(__file__)), "textures", "smoke_flipbook.png"))
+    task.set_editor_property("destination_path", destination)
+    task.set_editor_property("destination_name", asset)
+    task.set_editor_property("automated", True)
+    task.set_editor_property("replace_existing", True)
+    task.set_editor_property("save", False)
+    unreal.AssetToolsHelpers.get_asset_tools().import_asset_tasks([task])
+    texture = unreal.EditorAssetLibrary.load_asset(f"{destination}/{asset}")
+    if not isinstance(texture, unreal.Texture2D):
+        rg.log(f"{asset} erreur : import impossible")
+        return None
+    texture.set_editor_property("compression_settings", unreal.TextureCompressionSettings.TC_BC7)
+    texture.set_editor_property("srgb", False)
+    unreal.EditorAssetLibrary.save_loaded_asset(texture)
+    return texture
+
+
+def weather_scalar(m, name, y):
+    node = rg.add(m, unreal.MaterialExpressionCollectionParameter, -1100, y)
+    node.set_editor_property("collection", unreal.load_asset(f"{rg.DOSSIER}/MPC_RgWeather"))
+    node.set_editor_property("parameter_name", name)
+    return node
+
+
+def build_niagara_tire_smoke():
+    """M_RgNiagaraTireSmoke : fumée des pneus (émetteur E_Smoke), éclairée par la scène. MPC_RgWeather : SmokeDetail
+    0 silhouette fixe, 1 atlas animé selon l'âge, 2 atlas avec fondu entre images ; SmokeShading 0 sans relief,
+    1 relief (normale de la bouffée), 2 relief et contre-jour (le soleil traverse les bords minces)."""
+    atlas = import_smoke_atlas()
+    if atlas is None:
+        return False
+    m = rg.create_material("M_RgNiagaraTireSmoke", unreal.MaterialDomain.MD_SURFACE)
+    m.set_editor_property("blend_mode", unreal.BlendMode.BLEND_TRANSLUCENT)
+    m.set_editor_property("translucency_lighting_mode", unreal.TranslucencyLightingMode.TLM_VOLUMETRIC_DIRECTIONAL)
+    m.set_editor_property("two_sided", True)
+    m.set_editor_property("used_with_niagara_sprites", True)
+    color = rg.add(m, unreal.MaterialExpressionParticleColor, -1100, 0)
+    random = rg.add(m, unreal.MaterialExpressionParticleRandom, -1100, 200)
+    uv = rg.add(m, unreal.MaterialExpressionTextureCoordinate, -1100, 400)
+    age = rg.add(m, unreal.MaterialExpressionParticleRelativeTime, -1100, 500)
+    texture = rg.add(m, unreal.MaterialExpressionTextureObject, -1100, 600)
+    texture.set_editor_property("texture", atlas)
+    texture.set_editor_property("sampler_type", unreal.MaterialSamplerType.SAMPLERTYPE_LINEAR_COLOR)
+    detail = weather_scalar(m, "SmokeDetail", 800)
+    shading = weather_scalar(m, "SmokeShading", 900)
+    # puff : xy = normale dans le plan du sprite, z = épaisseur, w = opacité.
+    puff = rg.custom(m, NOISE + """if (Detail < 0.5)
+{
+    float2 q = UV * 2.0 - 1.0;
+    float angle = Seed * 6.2831853;
+    float2 turned = float2(q.x * cos(angle) - q.y * sin(angle), q.x * sin(angle) + q.y * cos(angle));
+    float3 at = float3(turned * 2.4, Seed * 61.0);
+    float swirls = N.Fractal(at);
+    float more = N.Fractal(at * 2.8 + float3(41.0, 0.0, 0.0));
+    float radius = length(q);
+    float shape = (1.0 - smoothstep(0.22, 0.89, radius - swirls * 0.44)) * (1.0 - smoothstep(0.78, 1.0, radius));
+    return float4(q * 0.7, saturate(1.0 - radius), shape * saturate(0.67 + swirls * 0.62 + more * 0.23));
+}
+bool mirrored = frac(Seed * 5.31) > 0.5;
+float2 local = float2(mirrored ? 1.0 - UV.x : UV.x, UV.y);
+float at = saturate(Age) * 63.0;
+float first = floor(at);
+float2 cell = float2(fmod(first, 8.0), floor(first / 8.0));
+float4 s = Texture2DSample(Atlas, AtlasSampler, (local + cell) / 8.0);
+if (Detail > 1.5)
+{
+    float second = min(first + 1.0, 63.0);
+    float2 next = float2(fmod(second, 8.0), floor(second / 8.0));
+    s = lerp(s, Texture2DSample(Atlas, AtlasSampler, (local + next) / 8.0), at - first);
+}
+float2 n = s.rg * 2.0 - 1.0;
+if (mirrored) n.x = -n.x;
+return float4(n, s.b, s.a);""", unreal.CustomMaterialOutputType.CMOT_FLOAT4,
+                     [("UV", uv, ""), ("Seed", random, ""), ("Age", age, ""), ("Atlas", texture, ""), ("Detail", detail, "")],
+                     x=-600, y=400)
+    opacity = rg.custom(m, "return saturate(Alpha * Puff.w) * saturate((Depth - 40.0) / 160.0);", FLOAT1,
+                        [("Alpha", color, "A"), ("Puff", puff, ""),
+                         ("Depth", rg.add(m, unreal.MaterialExpressionPixelDepth, -600, 700), "")], x=-300, y=400)
+    faded = depth_fade(m, opacity, 60.0, 600)
+    gated = rg.custom(m, "return lerp(Plain, Faded, saturate(Soft));", FLOAT1,
+                      [("Plain", opacity, ""), ("Faded", faded, ""), ("Soft", weather_scalar(m, "ParticleSoftFade", 1000), "")],
+                      x=-100, y=500)
+    rg.connect_property(gated, "", unreal.MaterialProperty.MP_OPACITY)
+    albedo = rg.custom(m, "return Color.rgb * 0.82;", FLOAT3, [("Color", color, "")], x=-300, y=-100)
+    rg.connect_property(albedo, "", unreal.MaterialProperty.MP_BASE_COLOR)
+    normal = rg.custom(m, """if (Shading < 0.5) return float3(0.0, 0.0, 1.0);
+float2 n = Puff.xy;
+return normalize(float3(n, sqrt(saturate(1.0 - dot(n, n))) + 0.05));""", FLOAT3,
+                       [("Puff", puff, ""), ("Shading", shading, "")], x=-300, y=100)
+    rg.connect_property(normal, "", unreal.MaterialProperty.MP_NORMAL)
+    specular = rg.add(m, unreal.MaterialExpressionConstant, -300, -200)
+    specular.set_editor_property("r", 0.0)
+    rg.connect_property(specular, "", unreal.MaterialProperty.MP_SPECULAR)
+    rough = rg.add(m, unreal.MaterialExpressionConstant, -300, -260)
+    rough.set_editor_property("r", 1.0)
+    rg.connect_property(rough, "", unreal.MaterialProperty.MP_ROUGHNESS)
+    sun = rg.add(m, unreal.MaterialExpressionSkyAtmosphereLightDirection, -800, 1100)
+    light = rg.add(m, unreal.MaterialExpressionSkyAtmosphereLightIlluminanceOnGround, -800, 1200)
+    view = rg.add(m, unreal.MaterialExpressionCameraVectorWS, -800, 1300)
+    glow = rg.custom(m, """if (Shading < 1.5) return float3(0.0, 0.0, 0.0);
+float toward = pow(saturate(dot(-normalize(View), normalize(Sun))), 6.0);
+return Color.rgb * Light.rgb * toward * (1.0 - 0.8 * Puff.z) * 0.18;""", FLOAT3,
+                     [("Color", color, ""), ("Puff", puff, ""), ("Shading", shading, ""), ("Sun", sun, ""), ("Light", light, ""),
+                      ("View", view, "")], x=-300, y=1100)
+    rg.connect_property(glow, "", unreal.MaterialProperty.MP_EMISSIVE_COLOR)
+    return rg.finish(m)
+
+
 def build_niagara_materials():
     return (build_niagara_puff("M_RgNiagaraPuff", False) and build_niagara_puff("M_RgNiagaraPuffLit", True)
-            and build_niagara_grain()
+            and build_niagara_tire_smoke() and build_niagara_grain()
             and build_niagara_volume("M_RgNiagaraSmokeVolume", (0.57, 0.57, 0.57), 0.02)
             and build_niagara_volume("M_RgNiagaraDustVolume", (0.26, 0.17, 0.08), 0.01))
 
