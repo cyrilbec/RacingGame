@@ -94,6 +94,44 @@ internal static class MltpExport
         };
     }
 
+    /// <summary>
+    /// Lit <c>trajectory.json</c> (sortie de <c>mltp.py</c>, contrat-trajectoire.md) comme une <see cref="OptimalTrajectory"/> de départ pour le
+    /// pilote à anticipation : ligne <c>−n</c> (le couloir compte à droite), vitesse <c>v</c>, braquage au volant <c>δ·SR</c>, courbure de la ligne,
+    /// commande longitudinale <c>(fd + fb)</c> rapportée à l'effort que la voiture peut donner à cette vitesse (traînée tirée de <c>ax</c> :
+    /// <c>m·a_max + traînée</c> à l'accélération, <c>m·d_max − traînée</c> au freinage). Côté outil seulement.
+    /// </summary>
+    public static OptimalTrajectory ReadTrajectory(string path, DrivableCorridor corridor, in VehicleSpecs specs, DriverCapability capability, float insetMeters = 0f)
+    {
+        using JsonDocument document = JsonDocument.Parse(File.ReadAllBytes(path));
+        JsonElement root = document.RootElement, nodes = root.GetProperty("nodes");
+        if (nodes.GetArrayLength() != corridor.Count)
+            throw new InvalidDataException($"{path} : {nodes.GetArrayLength()} nœuds pour un couloir de {corridor.Count}");
+        int count = corridor.Count;
+        float[] offsets = new float[count], speed = new float[count], wheel = new float[count], longitudinal = new float[count];
+        float mass = specs.MassKg;
+        int i = 0;
+        foreach (JsonElement node in nodes.EnumerateArray())
+        {
+            float v = (float)node.GetProperty("v").GetDouble(), net = (float)(node.GetProperty("fd").GetDouble() + node.GetProperty("fb").GetDouble());
+            float drag = net - mass * (float)node.GetProperty("ax").GetDouble();
+            float line = -(float)node.GetProperty("n").GetDouble(), low = corridor.LowerOffset(i) + insetMeters, high = corridor.UpperOffset(i) - insetMeters;
+            offsets[i] = low > high ? (low + high) / 2 : Math.Clamp(line, low, high);
+            speed[i] = v;
+            wheel[i] = (float)node.GetProperty("delta").GetDouble() * specs.SteeringRatio;
+            float limit = net >= 0f ? mass * capability.Acceleration(v) + drag : mass * capability.Deceleration(v) - drag;
+            longitudinal[i] = limit > 1f ? Math.Clamp(net / limit, -1f, 1f) : 0f;
+            i++;
+        }
+        return new OptimalTrajectory
+        {
+            StageId = root.GetProperty("stageId").GetString() ?? "", VehicleId = root.GetProperty("vehicleId").GetString() ?? "",
+            SourceHash = "trajectory.json", TheoreticalLapSeconds = root.GetProperty("theoreticalLapSeconds").GetDouble(),
+            LineOffsetsMeters = offsets, TargetSpeedMps = speed, SteerFeedforwardRad = wheel, LongitudinalFeedforward = longitudinal,
+            ReferenceCurvature = [.. new RacingLine(corridor, offsets).Curvature], Capability = capability,
+            LocalOptimality = new OptimalLocalOptimality(0, 0f, 0f, 0f, 0f, 0d),
+        };
+    }
+
     /// <summary><c>vehicle.json</c> : les caractéristiques que le modèle à deux voies utilise.</summary>
     public static object Vehicle(in VehicleSpecs specs)
     {

@@ -125,9 +125,11 @@ public sealed class OptimalLapResult
 
     public DrivableCorridor CreateCorridor(StageSetup stage) => new(stage, CorridorOptions);
 
-    /// <summary>A driver on the retained line and speeds. Run it through <see cref="LapSimulation.Run"/> with <see cref="WarmupLaps"/> to get the same lap.</summary>
+    /// <summary>A driver on the retained line and speeds (the driver with feed-forward when <see cref="Trajectory"/> is present). Run it through <see cref="LapSimulation.Run"/> with <see cref="WarmupLaps"/> to get the same lap.</summary>
     public AiDriver CreateDriver(StageSetup stage, in VehicleSpecs specs) =>
-        new(in specs, new RacingLine(CreateCorridor(stage), LineOffsets), Capability, Pace, SpeedScale);
+        Trajectory is { } trajectory
+            ? new AiDriver(in specs, trajectory, CreateCorridor(stage))
+            : new AiDriver(in specs, new RacingLine(CreateCorridor(stage), LineOffsets), Capability, Pace, SpeedScale);
 
     /// <summary>Drives the retained lap again; the result is the same as <see cref="Lap"/>. <paramref name="wrap"/> lets a recorder sit between the session and the driver.</summary>
     public LapRun Replay(StageSetup stage, in VehicleSpecs specs, Func<AiDriver, IDriverCommandSource>? wrap = null)

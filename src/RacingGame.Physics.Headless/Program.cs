@@ -635,6 +635,13 @@ foreach ((string tourVehicle, string tourStage) in TourOptimalScenarios.Referenc
     Run($"tour optimal : optimum local ({vehicleId}, {stageId})", () =>
         TourOptimalScenarios.VerifyLocalOptimum(vehicleId, stageId, LoadStage(stageId), LoadSpecs(VehicleManifest(vehicleId)), stagesDirectory));
 }
+// Suivi brut : Imola est abandonné (le solveur n'y converge pas), les trajectoires de référence sont celles de Sebring.
+foreach (string rawVehicle in new[] { "mercedes_amg_gt3", "2024_porsche_992_gt3_r" })
+{
+    string vehicleId = rawVehicle;
+    Run($"tour optimal : suivi brut ({vehicleId}, sebring)", () =>
+        TourOptimalScenarios.VerifyRawFollowing(vehicleId, "sebring", LoadStage("sebring"), LoadSpecs(VehicleManifest(vehicleId)), "artifacts"));
+}
 Run("tour optimal : référence P1 (GT3 R, Imola dans [111 ; 123,1] s)", () => TourOptimalScenarios.VerifyP1Reference(stagesDirectory));
 Run("tour optimal : fichiers à jour (empreinte de chaque .optimal.json)", () => TourOptimalScenarios.VerifyUpToDate(stagesDirectory, packagesDirectory));
 Run("optimal : export piste (Imola : nœuds du couloir Curbs, courbure intégrée 2π à 1 %, left > right)", () =>

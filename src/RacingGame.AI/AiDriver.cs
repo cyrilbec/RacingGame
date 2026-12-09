@@ -33,24 +33,63 @@ public sealed class AiDriver : IDriverCommandSource
     public AiDriver(in VehicleSpecs specs, RacingLine line, DriverCapability capability, float pace = 1f,
         IReadOnlyList<float>? speedScale = null, WetGripField? wetGrip = null)
     {
-        if (specs.ForwardGearRatios is not { Length: > 0 } || specs.WheelbaseMeters <= 0 || specs.SteeringRatio <= 0)
-            throw new ArgumentException("The vehicle needs gear ratios, a wheelbase and a steering ratio to be driven.");
+        RequireDrivable(in specs);
         _specs = specs;
         _line = line;
         _capability = capability;
         _target = SpeedProfile.Compute(line, capability, pace, speedScale);
         _wetGrip = wetGrip;
-        // Direction of the line at every node, over the neighbouring nodes (so it varies smoothly between them).
-        DrivableCorridor corridor = line.Corridor;
-        _tangent = new Vector2[corridor.Count];
-        for (int i = 0; i < _tangent.Length; i++)
-        {
-            Vector2 chord = line.Points[corridor.Index(i + 1)] - line.Points[corridor.Index(i - 1)];
-            _tangent[i] = chord.LengthSquared() > 1e-9f ? Vector2.Normalize(chord) : Vector2.UnitX;
-        }
+        _tangent = Tangents(line);
         Pace = pace;
         SpeedScale = speedScale is null ? null : [.. speedScale];
     }
+
+    /// <summary>
+    /// A driver in trajectory mode: it follows the line of <paramref name="trajectory"/> (an <see cref="OptimalTrajectory"/>, or the raw
+    /// solver trajectory turned into one) with its feed-forward of steering and of throttle and brake, read 0.1 s ahead, on top of the
+    /// usual feedback. <paramref name="speedFactor"/> scales the speeds asked (1 is the optimal lap); the steering and longitudinal
+    /// feed-forward follow it as the square of the speed.
+    /// </summary>
+    public AiDriver(in VehicleSpecs specs, OptimalTrajectory trajectory, DrivableCorridor corridor, float speedFactor = 1f)
+    {
+        RequireDrivable(in specs);
+        if (!(speedFactor > 0f) || !float.IsFinite(speedFactor)) throw new ArgumentOutOfRangeException(nameof(speedFactor), "The speed factor must be positive.");
+        _specs = specs;
+        _line = new RacingLine(corridor, trajectory.LineOffsetsMeters);
+        _capability = trajectory.Capability;
+        _feedforward = new TrajectoryFeedforward(corridor, trajectory, specs.WheelbaseMeters, specs.SteeringRatio);
+        _target = [.. trajectory.TargetSpeedMps.Select(v => v * speedFactor)];
+        _tangent = Tangents(_line);
+        SpeedFactor = speedFactor;
+        Pace = trajectory.Pace;
+    }
+
+    private static void RequireDrivable(in VehicleSpecs specs)
+    {
+        if (specs.ForwardGearRatios is not { Length: > 0 } || specs.WheelbaseMeters <= 0 || specs.SteeringRatio <= 0)
+            throw new ArgumentException("The vehicle needs gear ratios, a wheelbase and a steering ratio to be driven.");
+    }
+
+    /// <summary>Direction of the line at every node, over the neighbouring nodes (so it varies smoothly between them).</summary>
+    private static Vector2[] Tangents(RacingLine line)
+    {
+        DrivableCorridor corridor = line.Corridor;
+        Vector2[] tangent = new Vector2[corridor.Count];
+        for (int i = 0; i < tangent.Length; i++)
+        {
+            Vector2 chord = line.Points[corridor.Index(i + 1)] - line.Points[corridor.Index(i - 1)];
+            tangent[i] = chord.LengthSquared() > 1e-9f ? Vector2.Normalize(chord) : Vector2.UnitX;
+        }
+        return tangent;
+    }
+
+    /// <summary>Gain of the speed error on the throttle and brake in trajectory mode, per m/s: the feed-forward does the rest.</summary>
+    private const float TrajectorySpeedGain = .25f;
+    private readonly TrajectoryFeedforward? _feedforward;
+    /// <summary>Factor on the speeds of the trajectory (trajectory mode); 1 otherwise.</summary>
+    public float SpeedFactor { get; } = 1f;
+    /// <summary>True when the driver follows a trajectory with feed-forward.</summary>
+    public bool HasTrajectory => _feedforward is not null;
 
     /// <summary>Fastest the commanded steering-wheel angle may change, in rad/s (the angle at the wheel, not at the road wheels);
     /// zero removes the limit. A hand turns a wheel at about 4 rad/s; the default is looser so the driver keeps up with a
@@ -140,10 +179,13 @@ public sealed class AiDriver : IDriverCommandSource
 
         // Line tracking with a short preview: curvature feed-forward, heading and lateral-offset feedback, and yaw
         // damping. A far pure-pursuit target reacts too slowly for a car rotating on the brakes.
-        float pathCurvature = Interpolate(_line.Curvature, s + 1f + speed * .12f / corridor.SpacingMeters);
+        // Trajectory mode reads the curvature where the car is: the preview belongs to the feed-forward, and a yaw reference taken
+        // further ahead would make the yaw damping fight it at every change of curvature.
+        float pathCurvature = Interpolate(_line.Curvature, _feedforward is null ? s + 1f + speed * .12f / corridor.SpacingMeters : s);
         float desiredYaw = MathF.Atan2(along.Y, along.X) + MathF.Atan(lateralError / (8f + .3f * speed));
         float headingError = MathF.IEEERemainder(desiredYaw - MathF.Atan2(heading.Y, heading.X), MathF.Tau);
-        float steer = MathF.Atan(_specs.WheelbaseMeters * pathCurvature) + .8f * headingError;
+        // Trajectory mode: the kinematic term is part of the wheel feed-forward added below.
+        float steer = _feedforward is null ? MathF.Atan(_specs.WheelbaseMeters * pathCurvature) + .8f * headingError : .8f * headingError;
         float yawError = body.YawRateRadPerSec - speed * pathCurvature;
         // The damping reads the yaw rate through a short filter: the steering ratio multiplies the vibration that kerbs and
         // bumps put on it, which would shake the wheel at every surface irregularity.
@@ -152,7 +194,7 @@ public sealed class AiDriver : IDriverCommandSource
         HeadingErrorRad = headingError;
         YawErrorRadPerSec = yawError;
 
-        float preview = s + 1f + speed * .1f / corridor.SpacingMeters;
+        float preview = _feedforward is null ? s + 1f + speed * .1f / corridor.SpacingMeters : s + speed * TrajectoryFeedforward.PreviewSeconds / corridor.SpacingMeters;
         float targetSpeed = Interpolate(_target, preview), nextSpeed = Interpolate(_target, preview + 1f);
         if (UpdateRecovery(dt, observation.ForwardSpeedMps, speed, targetSpeed, headingError, observation.EngineRpm, out DriverInputs recovery))
         {
@@ -166,7 +208,22 @@ public sealed class AiDriver : IDriverCommandSource
         // Drive and brake force only within the grip left by the cornering load (friction ellipse).
         float lateralUse = Math.Clamp(_filteredLateralG * Gravity / _capability.LateralMps2(speed), 0f, 1f);
         float available = MathF.Sqrt(MathF.Max(.05f, 1 - lateralUse * lateralUse));
-        if (error < -.5f || (required < -1.5f && error < 1f))
+        if (_feedforward is not null)
+        {
+            // Trajectory mode: the stored command, plus a correction on the speed error.
+            float command = _feedforward.Longitudinal(s, speed, SpeedFactor) + TrajectorySpeedGain * error;
+            if (command < 0f)
+            {
+                wantedBrake = MathF.Min(1f, -command);
+                if (MathF.Abs(yawError) > .15f) wantedBrake *= .6f;
+            }
+            else
+            {
+                wantedThrottle = MathF.Min(MathF.Min(1f, command), MathF.Max(.15f, available));
+                if (MathF.Abs(yawError) > .12f) wantedThrottle *= .5f;
+            }
+        }
+        else if (error < -.5f || (required < -1.5f && error < 1f))
         {
             wantedBrake = Math.Clamp(MathF.Max(0, -required) / _capability.Deceleration(speed) + .2f * -error, 0f, 1f);
             // The profile already accounts for the friction ellipse; only back off when the car rotates too fast.
@@ -194,6 +251,7 @@ public sealed class AiDriver : IDriverCommandSource
         // The wheel turns at a limited rate, as under a pair of hands: a kerb or a bump that jolts the yaw rate must not
         // snap the wheel in one step. The first command of an attempt is not limited (the wheel starts where it is told).
         float wheel = steer * _specs.SteeringRatio;
+        if (_feedforward is not null) wheel += _feedforward.Steer(s, speed);
         if (MaxWheelRateRadPerSec > 0f && _hasWheel)
             wheel = Approach(_wheel, wheel, MaxWheelRateRadPerSec * dt);
         _wheel = wheel;

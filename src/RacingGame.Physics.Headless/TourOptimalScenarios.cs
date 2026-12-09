@@ -49,6 +49,86 @@ internal static class TourOptimalScenarios
         Console.WriteLine("PASS  tour optimal : ancien mode identique (ovale et spéciale en ligne, temps au bit près)");
     }
 
+    // ---- Suivi brut de la trajectoire du solveur (pilote à anticipation, sans apprentissage) ----
+
+    /// <summary>
+    /// Facteur de vitesse du suivi brut : 72 % de la vitesse de référence (décision de l'utilisateur : le plus haut facteur de 0,7 à 0,8 qui passe,
+    /// mesuré sur Sebring ; 0,75 échoue pour la Porsche, 90 % sort de la piste : le solveur exploite une dérive que l'anticipation ne reproduit pas).
+    /// </summary>
+    public const float RawSpeedFactor = .72f;
+    /// <summary>
+    /// Marge de couloir de ce contrôle seulement : la ligne du solveur longe les limites, le moindre écart de suivi invaliderait le tour ; elle est
+    /// ramenée de 1 m à l'intérieur de chaque limite. Les tolérances des autres contrôles ne changent pas.
+    /// </summary>
+    public const float RawLineInsetMeters = 1f;
+    public const double MaxRawLateralRmsMeters = .5;
+
+    /// <summary>Enveloppe du pilote : écart latéral quadratique sur le tour chronométré et octets alloués dans <see cref="AiDriver.GetCommand"/>.</summary>
+    private sealed class FollowingProbe(AiDriver driver, int warmupLaps) : IDriverCommandSource
+    {
+        private const int SkippedCalls = 1000;
+        private long _calls;
+        private double _sumSquares;
+        public int Samples { get; private set; }
+        /// <summary>Dernier passage à chaque nœud : vitesse, écart signé, volant, gaz, frein (diagnostic d'un échec).</summary>
+        public (float Speed, float Offset, float Wheel, float Throttle, float Brake, float Heading, float Yaw)[] Last { get; } = new (float, float, float, float, float, float, float)[driver.Line.Corridor.Count];
+        public long AllocatedBytes { get; private set; }
+        public double Rms => Samples > 0 ? Math.Sqrt(_sumSquares / Samples) : double.NaN;
+
+        public bool ReadsSharedTrackState => driver.ReadsSharedTrackState;
+        public void Reset() => driver.Reset();
+
+        public DriverInputs GetCommand(in DriverStep step, in DriverObservation observation)
+        {
+            long before = GC.GetAllocatedBytesForCurrentThread();
+            DriverInputs inputs = driver.GetCommand(in step, in observation);
+            long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+            if (++_calls > SkippedCalls) AllocatedBytes += allocated;
+            Last[driver.NodeIndex] = (observation.Kinematics?.LinearVelocityMps.Length() ?? 0f, driver.OffLineMeters, inputs.SteeringWheelAngleRad, inputs.Throttle, inputs.Brake, driver.HeadingErrorRad, driver.YawErrorRadPerSec);
+            if (driver.LoopsCompleted == warmupLaps + 1)
+            {
+                _sumSquares += (double)driver.OffLineMeters * driver.OffLineMeters;
+                Samples++;
+            }
+            return inputs;
+        }
+    }
+
+    /// <summary>
+    /// Le <c>trajectory.json</c> du solveur (contrat-trajectoire.md) rejoué sans apprentissage par le pilote à anticipation à {RawSpeedFactor} de ses vitesses (72 %, ligne rentrée de 1 m) :
+    /// tour valide, écart latéral quadratique sous 0,5 m, aucune allocation dans <see cref="AiDriver.GetCommand"/>. Fichier absent : AVERT.
+    /// </summary>
+    public static void VerifyRawFollowing(string vehicle, string stageId, StageSetup stage, in VehicleSpecs specs, string artifactsDirectory)
+    {
+        string path = Path.Combine(artifactsDirectory, "optimal", stageId, vehicle, "trajectory.json");
+        if (!File.Exists(path))
+        {
+            Console.WriteLine($"AVERT  tour optimal : suivi brut ({vehicle}, {stageId}) : {Path.GetFullPath(path)} absent ; à régénérer (prompt 05, tools/ai/optimal_lap), contrôle non effectué");
+            return;
+        }
+        DriverCapability capability = AiDriverScenarios.CapabilityOf(vehicle, in specs);
+        OptimalLapOptions options = new();
+        DrivableCorridor corridor = new(stage, options.Limits.ToCorridorOptions(in specs, options.Corridor));
+        OptimalTrajectory trajectory = MltpExport.ReadTrajectory(path, corridor, in specs, capability, RawLineInsetMeters);
+        AiDriver driver = new(in specs, trajectory, corridor, RawSpeedFactor);
+        Require(driver.HasTrajectory, "le pilote construit sur une trajectoire doit être en mode trajectoire");
+        int warm = corridor.IsLoop ? options.WarmupLaps : 0;
+        FollowingProbe probe = new(driver, warm);
+        LapRun run = LapSimulation.Run(stage, in specs, driver, warm, new LapRunOptions { TireStart = TireStartConditions.Optimal(in specs, 20f) }, probe);
+        Console.WriteLine($"  {vehicle}, {stageId} : tour {run.Seconds:F3} s (théorique {trajectory.TheoreticalLapSeconds:F3} s), valide {run.Valid} (fini {run.Finished}, limites {run.LimitsRespected}, dépassement {run.MaxLimitExcessMeters:F2} m), " +
+            $"écart de ligne {probe.Rms:F3} m rms, {run.MaxOffLineMeters:F2} m max, {probe.AllocatedBytes} octets alloués");
+        if (run.Finished && !run.LimitsRespected)
+            foreach (int k in Enumerable.Range(0, corridor.Count).OrderByDescending(k => run.Nodes.LimitExcessMeters[k]).Take(8))
+                Console.WriteLine($"    nœud {k} : dépassement {run.Nodes.LimitExcessMeters[k]:F2} m, écart {run.Nodes.OffLineMeters[k]:F2} m, rapport de vitesse {run.Nodes.SpeedRatio[k]:F2}, v réf {trajectory.TargetSpeedMps[k] * RawSpeedFactor:F1} m/s, ligne {trajectory.LineOffsetsMeters[k]:F2} m dans [{corridor.LowerOffset(k):F2} ; {corridor.UpperOffset(k):F2}]");
+        if (run.FailureNode >= 0)
+            for (int k = Math.Max(0, run.FailureNode - 30); k <= run.FailureNode; k += 2)
+                Console.WriteLine($"    nœud {k} : v réf {trajectory.TargetSpeedMps[k] * RawSpeedFactor:F1} m/s, v {probe.Last[k].Speed:F1}, écart {probe.Last[k].Offset:F2} m, volant {probe.Last[k].Wheel:F3} (ff {trajectory.SteerFeedforwardRad[k]:F3}), gaz {probe.Last[k].Throttle:F2} (ff {trajectory.LongitudinalFeedforward[k]:F2}), frein {probe.Last[k].Brake:F2}, cap {probe.Last[k].Heading:F2}, lacet {probe.Last[k].Yaw:F2}");
+        Require(run.Valid, $"{vehicle}, {stageId} : le tour sans apprentissage à {RawSpeedFactor:P0} de v_ref doit être valide (fini {run.Finished} : {run.FailureReason} au nœud {run.FailureNode}, limites respectées {run.LimitsRespected})");
+        Require(probe.Rms < MaxRawLateralRmsMeters, $"{vehicle}, {stageId} : écart latéral {probe.Rms:F3} m rms au-delà de {MaxRawLateralRmsMeters} m");
+        Require(probe.AllocatedBytes == 0, $"{vehicle}, {stageId} : GetCommand a alloué {probe.AllocatedBytes} octets (0 attendu)");
+        Console.WriteLine($"PASS  tour optimal : suivi brut ({vehicle}, {stageId}) : {run.Seconds:F2} s à {RawSpeedFactor:P0} de v_ref, {probe.Rms:F3} m rms");
+    }
+
     // ---- Fichiers ----
 
     private static string OptimalPath(string stagesDirectory, string stage, string vehicle) => OptimalTrajectoryFile.PathFor(stagesDirectory, stage, vehicle);
