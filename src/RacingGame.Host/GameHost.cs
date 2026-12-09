@@ -59,6 +59,7 @@ public sealed partial class GameHost : IGameSession
     private HostBuffers _buffers = new(0, 0, 0);
     private bool _started;
     private readonly VehicleBodyMotion _bodyMotion = new();
+    private readonly CameraMotion _cameraMotion = new();
     private readonly HoodMountSampler _hoodMountSampler = new();
     private TyresPublisher? _tires;
     private bool _disposed;

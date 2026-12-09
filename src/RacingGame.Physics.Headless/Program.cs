@@ -793,6 +793,8 @@ Run("mouvements de la tête du pilote : repos, freinage, virage, choc, bornes", 
     DriverBodyScenarios.BumpLimitAndSafety();
 });
 Run("filet de vitre : repos, virage, oscillation, ondulation, bornes", DriverBodyScenarios.WindowNetSway);
+Run("mouvement caméra : calcul (repos, directions, choc, intensité, cadence, zéro allocation)", CameraMotionScenarios.Verify);
+Run("mouvement caméra : hôte (décalage de pose par vue, intensité 0 au bit, habitacle stable sur terrain plat)", CameraMotionScenarios.VerifyHost);
 Run("peluche capybara : repos, virage, freinage, oscillation, fil détendu, vrille, contacts, reproductibilité", () =>
 {
     KeychainScenarios.RestAndDirections();

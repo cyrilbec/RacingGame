@@ -21,11 +21,14 @@ Objectif : les caméras de conduite transmettent bosses, chocs, freinages et sau
 
 ## Acquis
 
-- Aucun prompt fait pour l'instant.
+- Squelette `CameraMotion` et scénarios de référence (prompt 01, `45985e45`).
+- Calcul du mouvement `CameraMotion` (prompt 02, `74a423ca`).
+- Application dans `CameraRig` et alimentation par l'hôte (prompt 03, `9df8060a`) ; essai en jeu à faire.
+- Documentation : le réglage « mouvements de vue » règle aussi secousses et poursuite (`docs/ARCHITECTURE.md`).
 
 ## Prompts
 
-- [Prompt 01 — Scénarios et squelette](prompt-01.md) — À faire
-- [Prompt 02 — Calcul du mouvement](prompt-02.md) — À faire — dépend de 01
-- [Prompt 03 — Application et branchement](prompt-03.md) — À faire — dépend de 02 — essai en jeu
-- [Prompt 04 — Finalisation](prompt-04.md) — À faire — dépend de 03
+- [Prompt 01 — Scénarios et squelette](prompt-01.md) — Fait
+- [Prompt 02 — Calcul du mouvement](prompt-02.md) — Fait — dépend de 01
+- [Prompt 03 — Application et branchement](prompt-03.md) — Fait — dépend de 02 — essai en jeu
+- [Prompt 04 — Finalisation](prompt-04.md) — Fait — dépend de 03
