@@ -740,6 +740,19 @@
    "manque": null
   },
   {
+   "id": "ciel.saison",
+   "famille": "meteo",
+   "fonction": "régler la verdure de l'herbe et, par essence, feuillage, couleurs d'automne, floraison et poussée de printemps selon la date du circuit (mode 0 : végétation d'aujourd'hui)",
+   "source": "frame",
+   "lectures": [
+    "season"
+   ],
+   "controle": "fini",
+   "partie": "sec",
+   "plan": "91",
+   "manque": null
+  },
+  {
    "id": "meteo.pluie",
    "famille": "meteo",
    "fonction": "régler pluie, intensité, tendance, niveau d'eau, compound, nuages, température, vent",

@@ -45,9 +45,9 @@ internal static class MltpExportScenarios
 
     public static void VerifyIdentification(string vehicleId, in VehicleSpecs specs)
     {
-        System.Diagnostics.Stopwatch clock = System.Diagnostics.Stopwatch.StartNew();
+        InfoTimingBench clock = InfoTimingBench.Start();
         JsonElement ident = JsonSerializer.SerializeToElement(MltpIdentificationRuns.Identify(in specs), MltpExport.Json);
-        Console.WriteLine($"  export identification {vehicleId} : {clock.Elapsed.TotalSeconds:F1} s");
+        Console.WriteLine($"  ~ export identification {vehicleId} : {clock.Seconds:F1} s");
         JsonElement warm = ident.GetProperty("warmup");
         Console.WriteLine($"  montée en charge : {warm.GetProperty("seconds").GetSingle():F0} s, pneus {string.Join('/', warm.GetProperty("tireTempC").EnumerateArray().Select(t => t.GetSingle().ToString("F0")))} °C, stabilisée {warm.GetProperty("settled").GetBoolean()}, optimale atteinte {warm.GetProperty("reachedOptimal").GetBoolean()}");
         float[] tires = warm.GetProperty("tireTempC").EnumerateArray().Select(t => t.GetSingle()).ToArray();

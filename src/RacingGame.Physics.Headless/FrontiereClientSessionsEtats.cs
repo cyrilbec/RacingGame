@@ -142,4 +142,13 @@ internal static partial class FrontiereClientScenarios
             host.SetFocused(true);
         }, null);
     }
+
+    // ---- Saisons : Imola un jour d'automne (couleurs) et un jour de printemps (floraison et poussée), seules sessions qui écrivent Season.Autumn, Bloom et SpringFlush -----
+
+    private static Played RunSeason(ProbeScript script, string clientRoot, string userData, DateOnly date)
+    {
+        new TimeSettingsFile { Mode = 1, DayNumber = date.DayNumber, LocalMinutes = 13 * 60 }.Save(userData);
+        SteppedHost pace = new();
+        return Drive(script, Options(clientRoot, userData, pace, null), pace, 120, null, null);
+    }
 }

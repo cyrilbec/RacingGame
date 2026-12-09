@@ -14,5 +14,5 @@ internal static class HostConditionsExtensions
             : WeatherPresets.Create((WeatherPreset)c.Preset, c.Intensity, c.Seed, c.TimeScale, airC),
         (InitialTrackWater)c.InitialWater, c.TireCompound,
         c.Wind is { } wind ? new WindSettings((WindMode)wind.Mode, wind.AzimuthDegrees, wind.Seed, wind.ActsOnCar) : null,
-        TireBlanketC: c.TireBlanketC ?? 0f);
+        c.SkyStartUtcTicks, Math.Max(c.SkyRate, 1), c.SkyMode, TireBlanketC: c.TireBlanketC ?? 0f);
 }

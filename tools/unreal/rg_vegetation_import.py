@@ -17,7 +17,7 @@ import rg_scene
 MEL = unreal.MaterialEditingLibrary
 # Variantes nues importées {(essence, variante) : maillage}, remplies par import_models, lues par place.
 BARE = {}
-# Rang de chaque essence dans species.json (ordre de speciesFoliage, comme SeasonView) et palettes d'automne importées {essence : texture}.
+# Rang de chaque essence dans la liste de l'hôte (ordre de speciesFoliage, comme SeasonView) et palettes d'automne importées {essence : texture}.
 RANKS = {}
 PALETTES = {}
 # Couleur médiane (linéaire) de chaque palette d'automne {essence : LinearColor} : teinte du terrain lointain (plan 92).

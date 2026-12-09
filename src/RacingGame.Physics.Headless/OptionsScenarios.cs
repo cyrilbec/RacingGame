@@ -14,8 +14,8 @@ internal static class OptionsScenarios
     private const string ReferenceCompound = "slick";
     private static readonly HostConditions ReferenceConditions = new(HostWeatherPreset.Dry, 40f, 1u, 1d, HostInitialWater.FromWeather, ReferenceCompound);
 
-    // Partie lancée par l'hôte avec les défauts du catalogue : vent d'après la météo, 45°, graine 1, sur la voiture.
-    private static readonly HostConditions DefaultHostConditions = ReferenceConditions with { Wind = new HostWind(HostWindMode.FromWeather, 45f, 1u, true) };
+    // Partie lancée par l'hôte avec les défauts du catalogue : vent d'après la météo, 45°, graine 1, sur la voiture, air à 20 °C.
+    private static readonly HostConditions DefaultHostConditions = ReferenceConditions with { Wind = new HostWind(HostWindMode.FromWeather, 45f, 1u, true), AirTemperatureC = 20f };
 
     // Ordre attendu des groupes et des identifiants, `view.mirror.*` développés.
     private static readonly string[] Groups = ["session", "weather", "time", "car", "controls", "ffb", "view", "render", "render-image", "render-light", "render-world", "simulation", "wildlife"];
@@ -25,7 +25,8 @@ internal static class OptionsScenarios
         "session.vehicle", "session.stage", "session.compound", "session.fuel", "session.driverMass", "session.rubber",
         "session.opponents", "session.opponentVehicle", "session.tireBlankets",
         "weather.preset", "weather.intensity", "weather.seed", "weather.scale", "weather.water", "weather.wind", "weather.winddirection", "weather.windcar",
-        "time.mode", "time.date", "time.local",
+        "weather.temperature", "weather.climate", "weather.propose",
+        "time.mode", "time.date", "time.local", "time.rate", "time.season",
         "wildlife.birds", "car.abs", "car.tc", "car.brakeBias", "car.throttle", "car.engineMap", "car.damage", "car.headlights",
         "controls.transmission", "controls.clutch", "controls.wheelRange", "controls.inputHud", "controls.suspensionHub",
         "ffb.mode", "ffb.gain", "ffb.processor", "ffb.outputLimit", "ffb.lowForceTest", "ffb.sign", "ffb.referenceTorque",

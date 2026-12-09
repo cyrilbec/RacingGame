@@ -19,7 +19,7 @@ namespace RacingGame.Physics.Headless;
 internal static partial class FrontiereClientScenarios
 {
     /// <summary>Sessions factices : le script de base (10 s sous la pluie), puis une session par état que le script de base ne provoque pas.</summary>
-    internal enum ProbeScript { Base, Replay, Lap, Crash, Heat, Fault, Camera, Hot, Controls, Rain }
+    internal enum ProbeScript { Base, Replay, Lap, Crash, Heat, Fault, Camera, Hot, Controls, Rain, SeasonAutumn, SeasonSpring }
 
     private sealed record Played(ProbeScript Script, ProbeClient Client, byte[] Written, long TickAllocation, long ReadAllocation, float Settings, TimeSpan Elapsed);
 
@@ -49,6 +49,8 @@ internal static partial class FrontiereClientScenarios
                 ProbeScript.Hot => RunHot(clientRoot, userData),
                 ProbeScript.Controls => RunControls(clientRoot, userData),
                 ProbeScript.Rain => RunRain(clientRoot, userData),
+                ProbeScript.SeasonAutumn => RunSeason(ProbeScript.SeasonAutumn, clientRoot, userData, new DateOnly(2026, 10, 12)),
+                ProbeScript.SeasonSpring => RunSeason(ProbeScript.SeasonSpring, clientRoot, userData, new DateOnly(2026, 5, 25)),
                 _ => throw new ArgumentOutOfRangeException(nameof(script)),
             };
             return Sessions[script] = played with { Elapsed = TimeSpan.FromSeconds(timer.Seconds) };
