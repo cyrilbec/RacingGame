@@ -64,6 +64,7 @@ ARacingEnvironment::ARacingEnvironment()
 	Sun->SetAtmosphereSunLight(true);
 	Sun->bPerPixelAtmosphereTransmittance = true;
 	Sun->SetCastShadows(true);
+		Sun->ForwardShadingPriority = 1;   // lumière retenue pour le forward shading (plusieurs directionnelles en concurrence)
 
 	// Lune : seconde lumière d'atmosphère. Intensité, couleur et direction viennent de view.sky (Tick) ; mode 0 : invisible.
 	Moon = CreateDefaultSubobject<UDirectionalLightComponent>(TEXT("Moon"));

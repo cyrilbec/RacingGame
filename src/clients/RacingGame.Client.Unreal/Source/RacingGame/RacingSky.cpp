@@ -51,7 +51,8 @@ float RacingSky::CloudVeil(float Cover)
 
 void RacingSky::ExposureRange(float OffsetEv, float& OutMin, float& OutMax)
 {
-	OutMin = 15.f + OffsetEv - 0.5f;
+	// Marge vers le bas : piste sombre, ombres et ciel couvert sont bien sous les 15 EV du plein soleil.
+	OutMin = 15.f + OffsetEv - 3.f;
 	OutMax = 15.f + OffsetEv + 0.5f;
 }
 
