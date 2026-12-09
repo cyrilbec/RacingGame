@@ -29,4 +29,13 @@ public readonly record struct HostConditions(HostWeatherPreset Preset, float Int
 
     /// <summary>Température de l'air sec en °C ; null = valeur d'aujourd'hui (18 °C, ou 20 °C par <c>Dry</c>).</summary>
     public float? AirTemperatureC { get; init; }
+
+    /// <summary>Départ du ciel en UTC (ticks) ; 0 = ciel d'aujourd'hui (jumeau de <c>ReplayConditions.SkyStartUtcTicks</c>).</summary>
+    public long SkyStartUtcTicks { get; init; }
+
+    /// <summary>Multiplicateur du temps du ciel ; 0 (valeur absente d'un JSON ou d'un défaut de structure) vaut 1.</summary>
+    public int SkyRate { get; init; }
+
+    /// <summary>Mode du ciel : 0 = ciel d'aujourd'hui, 1 = date choisie.</summary>
+    public byte SkyMode { get; init; }
 }

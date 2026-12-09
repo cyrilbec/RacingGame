@@ -19,11 +19,11 @@ internal static class MltpExport
     {
         string directory = Path.GetFullPath(outDirectory ?? Path.Combine("artifacts", "optimal", stageId, vehicleId));
         Directory.CreateDirectory(directory);
-        System.Diagnostics.Stopwatch clock = System.Diagnostics.Stopwatch.StartNew();
+        InfoTimingBench clock = InfoTimingBench.Start();
         File.WriteAllText(Path.Combine(directory, "track.json"), JsonSerializer.Serialize(Track(stageId, stage, in specs), Json));
         File.WriteAllText(Path.Combine(directory, "vehicle.json"), JsonSerializer.Serialize(Vehicle(in specs), Json));
         File.WriteAllText(Path.Combine(directory, "ident.json"), JsonSerializer.Serialize(MltpIdentificationRuns.Identify(in specs), Json));
-        Console.WriteLine($"Export MLTP : {directory} ({clock.Elapsed.TotalSeconds:F1} s)");
+        Console.WriteLine($"Export MLTP : {directory} ({clock.Seconds:F1} s)");
         return 0;
     }
 

@@ -151,11 +151,11 @@ Plats : `RG_ONLY="plats de pneu"` ; ressenti ABS seul : `RG_ONLY="ABS ressenti"`
 - **Météo** (`WeatherScenarios`) : échelle d’intensité, interpolation, préréglages, `Random`, validation, zéro allocation ; `FrontendWeatherScenarios` (client Frontend) : extrêmes sec et pluie maximale, lissage monotone, bande droite de 100 m.
 - **Ciel** (`SkyEphemerisScenarios`, « ciel : éphéméride ») : temps sidéral, soleil, lune et phase (exemples Meeus 12.a, 25.a, 47.a, 48.a, 49.a), pleine lune de 2026, culminations de Daytona et d'Imola, directions monde.
 - **Ciel** (`SiteClockScenarios`, « ciel : horloge du site ») : `LocalToUtc` (trou, répétition, hiver), fuseau inconnu, `site.json` de Daytona.
-- **Ciel** (`SkyLightScenarios`, « ciel : éclairage ») : cas de référence de `docs/plans/87-heure-date-ciel/contrat-eclairage-ciel.md` (48°, 5°, 90°, 0°, −20°, `RefEv`).
+- **Ciel** (`SkyLightScenarios`, « ciel : éclairage ») : cas de référence de `docs/plans/archives/87-heure-date-ciel/contrat-eclairage-ciel.md` (48°, 5°, 90°, 0°, −20°, `RefEv`).
 - **Ciel** (`SessionClockScenarios`, « ciel : horloge de séance ») : cas de référence de `docs/plans/archives/90-temps-qui-avance/contrat-horloge-seance.md` (×60 sur une nuit, retour à l'heure d'hiver ×10, ×1 à 0 s, seuils de `SkyStepper`, rejeu ×30 à 600 s, ancien fichier en mode 0).
-- **Ciel** (`NightSkyScenarios`, « ciel : nuit ») : cas de référence de `docs/plans/89-nuit-et-lune/contrat-nuit-modele.md` (loi de phase, lune au zénith et sous l'horizon, soleil 48°, Polaris à Road Atlanta, règle des phares).
-- **Ciel** (`ClimateScenarios`, « ciel : climat ») : cas de `docs/plans/91-saisons-road-atlanta/contrat-climat.md` (température du jour, interpolation mensuelle circulaire, préréglage proposé et déterminisme du tirage, brume matinale, air chaud).
-- **Ciel** (`SeasonScenarios`, « ciel : saisons ») : cas de `docs/plans/91-saisons-road-atlanta/contrat-phenologie.md` (feuillage, couleurs d'automne, floraison, décalage en latitude, semi-persistant, herbe).
+- **Ciel** (`NightSkyScenarios`, « ciel : nuit ») : cas de référence de `docs/plans/archives/89-nuit-lune/contrat-nuit-modele.md` (loi de phase, lune au zénith et sous l'horizon, soleil 48°, Polaris à Road Atlanta, règle des phares).
+- **Ciel** (`ClimateScenarios`, « ciel : climat ») : cas de `docs/plans/archives/91-saisons-road-atlanta/contrat-climat.md` (température du jour, interpolation mensuelle circulaire, préréglage proposé et déterminisme du tirage, brume matinale, air chaud).
+- **Ciel** (`SeasonScenarios`, « ciel : saisons ») : cas de `docs/plans/archives/91-saisons-road-atlanta/contrat-phenologie.md` (feuillage, couleurs d'automne, floraison, décalage en latitude, semi-persistant, herbe).
 
 ## Session, commandes et présentation
 
@@ -219,7 +219,7 @@ Contrôles du module [`RacingGame.AI`](../RacingGame.AI/README.md), dans [`AiDri
 - **Limites strictes** (`VerifyStrictLimits`) : sur route étroite (±3,5 m), Strict rétrécit le couloir à ±2,53 m ; le centre ne dépasse pas la borne plus 0,25 m.
 - **Imola** (`VerifyImola`) : 154,05 s pour le régulier, ≈ 130 s pour l’optimal au premier essai.
 
-**Export vers l'optimiseur** ([`MltpExport`](MltpExport.cs), [`MltpIdentificationRuns`](MltpIdentificationRuns.cs), [`MltpExportScenarios`](MltpExportScenarios.cs)). `--export-mltp --vehicle <id> --stage <id> [--out <dossier>]` écrit `track.json`, `vehicle.json`, `ident.json` dans `artifacts/optimal/<stage>/<véhicule>/` (contrat : `docs/plans/97-tour-optimal/contrat-export.md`) ; ≈ 16 s. Les pneus montent en charge sur un huit (R 40 m, 24 m/s) jusqu'à se stabiliser (≈ 35 °C : la gomme du solveur n'atteint pas son plage optimale en circuit), puis arrêt, accélération et freinage pleins, plateaux d'appui, et un skidpad par vitesse (volant à 0,5 °/s).
+**Export vers l'optimiseur** ([`MltpExport`](MltpExport.cs), [`MltpIdentificationRuns`](MltpIdentificationRuns.cs), [`MltpExportScenarios`](MltpExportScenarios.cs)). `--export-mltp --vehicle <id> --stage <id> [--out <dossier>]` écrit `<dossier>/track.json`, `vehicle.json`, `ident.json` dans `artifacts/optimal/<stage>/<véhicule>/` (contrat : `docs/plans/97-tour-optimal/contrat-export.md`) ; ≈ 16 s. Les pneus montent en charge sur un huit (R 40 m, 24 m/s) jusqu'à se stabiliser (≈ 35 °C : la gomme du solveur n'atteint pas son plage optimale en circuit), puis arrêt, accélération et freinage pleins, plateaux d'appui, et un skidpad par vitesse (volant à 0,5 °/s).
 - **Piste** : un nœud par nœud du couloir Curbs, courbure intégrée 2π à 1 % près sur Imola, `left > right`.
 - **Identification** : appui croissant avec v², maximum de Fy/Fz par essieu au skidpad, g-g-v égal à `MeasureEnvelope` à 2 %.
 

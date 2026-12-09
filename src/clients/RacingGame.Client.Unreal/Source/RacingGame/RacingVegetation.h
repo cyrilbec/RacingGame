@@ -10,7 +10,7 @@ class UTexture2D;
 class UHierarchicalInstancedStaticMeshComponent;
 class UMaterialInstanceDynamic;
 
-/** Une essence de la spéciale (plan 91) : composant feuillu, composant nu optionnel (variante _bare, masqué), palette d'automne et rang dans species.json. */
+/** Une essence de la spéciale (plan 91) : composant feuillu, composant nu optionnel (variante _bare, masqué), palette d'automne et rang dans la liste des essences de l'hôte (speciesFoliage). */
 USTRUCT()
 struct FRacingTreeSpecies
 {
@@ -39,7 +39,7 @@ public:
 	ARacingVegetation();
 
 	/** Ajoute et enregistre dans la carte un composant d'instances ; transformées en repère monde. Renvoie le nombre d'instances.
-	 *  Species et Rank (rang dans species.json, négatif : essence sans saison), BareMesh (variante nue, peut être nul) et Palette (peut être nulle) : saisons ; PaletteMid : couleur médiane de la palette, pour la teinte du terrain lointain. */
+	 *  Species et Rank (rang dans la liste des essences de l'hôte, négatif : essence sans saison), BareMesh (variante nue, peut être nul) et Palette (peut être nulle) : saisons ; PaletteMid : couleur médiane de la palette, pour la teinte du terrain lointain. */
 	UFUNCTION(BlueprintCallable, Category = "RacingGame")
 	int32 AddSpecies(FName ComponentName, UStaticMesh* Mesh, const TArray<FTransform>& Transforms, FName Species, int32 Rank, UStaticMesh* BareMesh, UTexture2D* Palette, FLinearColor PaletteMid);
 

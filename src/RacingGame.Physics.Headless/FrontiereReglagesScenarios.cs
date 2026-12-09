@@ -41,7 +41,7 @@ internal static class FrontiereReglagesScenarios
     private static void VerifyTwins()
     {
         Twin(typeof(VehicleUserSettings), typeof(UserSettingsView), ["Unknown", "IsDefault"]);
-        Twin(typeof(ReplayConditions), typeof(HostConditions), ["Weather", "IsDefault"], "Preset", "Intensity", "Seed", "TimeScale");
+        Twin(typeof(ReplayConditions), typeof(HostConditions), ["Weather", "IsDefault"], "Preset", "Intensity", "Seed", "TimeScale", "AirTemperatureC");
         Twin(typeof(WeatherSettings), typeof(WeatherSettingsView), []);
         Twin(typeof(SimulationSettings), typeof(SimulationSettingsView), []);
         Twin(typeof(MirrorAdjustment), typeof(MirrorView), ["IsZero"]);
