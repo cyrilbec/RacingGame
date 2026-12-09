@@ -34,4 +34,16 @@ internal sealed partial class DepthOfFieldView : RefCounted
             attributes.DofBlurAmount = 0.05f;
         }
     }
+
+    /// <summary>Mode photo : netteté entre `near` et `far` mètres (far 0 = infini), flou proportionnel à 1/ouverture. Remplace la profondeur de champ de jeu.</summary>
+    public void ConfigurePhoto(CameraAttributesPractical attributes, float fNumber, float near, float far)
+    {
+        _last = (true, true, -99f); // force la prochaine configuration de jeu
+        bool farBlur = far > 0f, nearBlur = near > 0.5f;
+        attributes.DofBlurFarEnabled = farBlur;
+        attributes.DofBlurNearEnabled = nearBlur;
+        attributes.DofBlurAmount = Math.Clamp(1.6f / Math.Max(fNumber, 0.5f), 0.01f, 0.3f);
+        if (farBlur) { attributes.DofBlurFarDistance = far; attributes.DofBlurFarTransition = Math.Max(far * 0.5f, 1f); }
+        if (nearBlur) { attributes.DofBlurNearDistance = near; attributes.DofBlurNearTransition = Math.Max(near * 0.5f, 0.2f); }
+    }
 }
