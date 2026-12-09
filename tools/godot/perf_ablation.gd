@@ -7,6 +7,7 @@ const Verify := preload("verify_vehicle.gd")
 # Avec affichage : --script perf_ablation.gd -- --perf-ablation <dossier> [--stage <id>] [--state sec|mouille] [--quality <q>] [--baseline] [--only <a|b>]
 # `--quality` est lu par le jeu au demarrage (RenderQualitySettings) ; `--baseline` s'arrete apres les deux mesures de reference ;
 # `--only` ne garde que les essais dont le libelle contient un des fragments.
+# `--mirror-reference` force tous les miroirs à chaque image, avec les effets de la vue principale (référence pour leurs ablations).
 # Une ligne PERF par mesure : duree d'image reelle (moyenne et 99e centile), temps GPU et CPU de rendu (fenetre + sous-viewports),
 # appels de dessin, primitives, temps de _Process, et gain par rapport a la reference cockpit. Ecrit <dossier>/<stage>-<etat>-<qualite>.txt.
 
@@ -46,6 +47,11 @@ func run() -> void:
 	Engine.max_fps = 0
 
 	var options := {"session.vehicle": VEHICLE, "session.stage": stage}
+	var mirror_reference := raw.has("--mirror-reference")
+	if mirror_reference:
+		options["render.set.godot_mirror_refresh"] = 1
+		for effect in ["ssao", "ssil", "ssr", "sdfgi", "glow", "volumetric_fog"]:
+			options["render.set.godot_mirror_" + effect] = 2
 	var birds := arg(raw, "--birds", "")
 	if birds != "":
 		options["wildlife.birds"] = birds
@@ -83,6 +89,7 @@ func run() -> void:
 	log_line("INFO  %s %s %s, fenêtre %s, écran %d Hz, synchro verticale %d, limite %d i/s" % [stage, state, quality, root.size,
 		roundi(DisplayServer.screen_get_refresh_rate()), DisplayServer.window_get_vsync_mode(), Engine.max_fps])
 	log_birds(game)
+	log_line("INFO  rétroviseurs : " + ("référence, comme la vue principale et à chaque image" if mirror_reference else "défauts du launcher"))
 	log_line("INFO  chargement %d ms, mémoire textures %d Mio, mémoire vidéo %d Mio" % [load_ms,
 		int(Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED)) >> 20, int(Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED)) >> 20])
 	if not await select_view(cam, 0):
@@ -114,7 +121,8 @@ func run() -> void:
 		await measure("base vue cockpit (fin)", true)
 
 	log_line("PASS  Mesure des postes de rendu")
-	var file := FileAccess.open(output.path_join("%s-%s-%s.txt" % [stage, state, quality]), FileAccess.WRITE)
+	var suffix := "-miroirs-reference" if mirror_reference else ""
+	var file := FileAccess.open(output.path_join("%s-%s-%s%s.txt" % [stage, state, quality, suffix]), FileAccess.WRITE)
 	if file != null:
 		file.store_string("\n".join(_lines) + "\n")
 	quit(0)
@@ -159,12 +167,20 @@ func build_tests(game: Node, cam: Camera3D, car: Node, quality: String) -> Array
 			light.glow_enabled = false
 			light.volumetric_fog_enabled = false
 			light.sdfgi_enabled = false
-			var set_mirror_env := func(value: Environment) -> void:
-				for mirror in mirrors:
-					var camera := mirror.get_node_or_null("Camera") as Camera3D
-					if camera != null:
-						camera.environment = value
-			tests.append(["rétroviseurs : environnement allégé", set_mirror_env.bind(light), set_mirror_env.bind(null)])
+			var cameras: Array[Camera3D] = []
+			var previous: Array[Environment] = []
+			for mirror in mirrors:
+				var camera := mirror.get_node_or_null("Camera") as Camera3D
+				if camera != null:
+					cameras.append(camera)
+					previous.append(camera.environment)
+			var set_mirror_env := func() -> void:
+				for camera in cameras:
+					camera.environment = light
+			var restore_mirror_env := func() -> void:
+				for i in cameras.size():
+					cameras[i].environment = previous[i]
+			tests.append(["rétroviseurs : environnement allégé", set_mirror_env, restore_mirror_env])
 		var set_mirror_far := func(value: float) -> void:
 			for mirror in mirrors:
 				var camera := mirror.get_node_or_null("Camera") as Camera3D

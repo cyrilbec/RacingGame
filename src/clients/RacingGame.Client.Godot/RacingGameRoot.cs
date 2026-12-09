@@ -246,6 +246,7 @@ public partial class RacingGameRoot : Node3D
         VehicleInfo vehicle = host.Info.Vehicle;
         car.Bind(vehicle);
         AddChild(car);
+        car.ConfigureMirrorEnvironment(look);
         car.GlobalTransform = new Transform3D(
             new Basis(new Quaternion(vehicle.Spawn.Rotation.X, vehicle.Spawn.Rotation.Y, vehicle.Spawn.Rotation.Z, vehicle.Spawn.Rotation.W)),
             new Vector3(vehicle.Spawn.Position.X, vehicle.Spawn.Position.Y, vehicle.Spawn.Position.Z));

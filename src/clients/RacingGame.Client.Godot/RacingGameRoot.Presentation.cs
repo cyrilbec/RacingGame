@@ -62,6 +62,7 @@ public partial class RacingGameRoot
         if (!RenderQualitySettings.TryParse(name, out RenderQuality quality) || _weatherLook is null) return;
         RenderQualitySettings.Current = quality;
         RenderQualitySettings.Apply(GetViewport(), _weatherLook);
+        _car?.ConfigureMirrorEnvironment(_weatherLook);
         _postChain?.Install();
     }
 

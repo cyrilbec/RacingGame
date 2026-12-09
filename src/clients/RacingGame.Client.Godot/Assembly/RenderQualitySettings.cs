@@ -127,7 +127,6 @@ internal static class RenderQualitySettings
     internal static int VegetationShadowLod => Current <= RenderQuality.Moyen ? 1 : 2;
 
     /// <summary>Bas et Moyen : les rétroviseurs sont redessinés à tour de rôle, un par image (mesure : ~10 ms de GPU par miroir en 3440×1440).</summary>
-    internal static bool MirrorsInTurn => Current <= RenderQuality.Moyen;
 
     /// <summary>Images entre deux rendus du cube de reflet de la carrosserie : 4 en Bas et Moyen (~10 ms de GPU par rendu en 3440×1440), 1 au-delà.</summary>
     internal static int BodyProbeInterval => Current <= RenderQuality.Moyen ? 4 : 1;

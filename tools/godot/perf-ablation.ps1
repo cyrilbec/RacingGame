@@ -3,6 +3,7 @@ param(
     [ValidateSet('sec', 'mouille')][string]$State = 'sec',
     [ValidateSet('Bas', 'Moyen', 'Haut', 'Ultra')][string]$Quality = 'Haut',
     [switch]$Baseline,
+    [switch]$MirrorReference,
     [string]$Only,
     [ValidateSet('', 'None', 'Few', 'Normal')][string]$Birds = '',
     [switch]$NoBuild,
@@ -31,7 +32,7 @@ try {
     $env:RACINGGAME_USERDATA = Join-Path $env:APPDATA 'RacingGame'
     $log = Join-Path $output "$Stage-$State-$Quality.log"
     if (Test-Path -LiteralPath $log) { Remove-Item -LiteralPath $log -Force }
-    $extra = @(if ($Baseline) { '--baseline' }) + @(if ($Only) { '--only', $Only }) + @(if ($Birds) { '--birds', $Birds })
+    $extra = @(if ($Baseline) { '--baseline' }) + @(if ($MirrorReference) { '--mirror-reference' }) + @(if ($Only) { '--only', $Only }) + @(if ($Birds) { '--birds', $Birds })
     $arguments = @('--path', $client, '--quit-after', '60000', '--log-file', $log, '--script', (Join-Path $PSScriptRoot 'perf_ablation.gd'),
         '--', '--perf-ablation', $output, '--stage', $Stage, '--state', $State, '--quality', $Quality) + $extra
     # Sorties du processus dans des fichiers : la fin d'un plantage (pile native) n'atteint pas toujours le journal de Godot.

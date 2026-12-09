@@ -50,6 +50,8 @@ internal sealed partial class WeatherLook : Node
 
     internal global::Godot.Environment Environment => _environment;
 
+    internal global::Godot.Environment? MirrorEnvironment { get; set; }
+
     internal DirectionalLight3D Sun => _sun;
 
     /// <summary>Seconde lumière directionnelle (lune), posée par <see cref="SkyDriver"/> ; éteinte en mode Actuel.</summary>
@@ -101,6 +103,21 @@ internal sealed partial class WeatherLook : Node
         {
             _environment.AdjustmentEnabled = look.AdjustmentEnabled != 0;
             _environment.AdjustmentSaturation = look.AdjustmentSaturation;
+        }
+        if (MirrorEnvironment is { } mirror)
+        {
+            // Le ciel (ressource partagée), la météo et l'exposition suivent la vue principale.
+            mirror.TonemapExposure = _environment.TonemapExposure;
+            mirror.AmbientLightColor = _environment.AmbientLightColor;
+            mirror.AmbientLightEnergy = _environment.AmbientLightEnergy;
+            mirror.BackgroundEnergyMultiplier = _environment.BackgroundEnergyMultiplier;
+            mirror.FogLightColor = _environment.FogLightColor;
+            mirror.FogLightEnergy = _environment.FogLightEnergy;
+            mirror.FogSkyAffect = _environment.FogSkyAffect;
+            mirror.FogDensity = _environment.FogDensity;
+            mirror.VolumetricFogDensity = _environment.VolumetricFogDensity;
+            mirror.AdjustmentEnabled = _environment.AdjustmentEnabled;
+            mirror.AdjustmentSaturation = _environment.AdjustmentSaturation;
         }
         OffRoadWetness = look.OffRoadWetness;
         RenderingServer.GlobalShaderParameterSet(OffRoadWetnessParameter, look.OffRoadWetness);

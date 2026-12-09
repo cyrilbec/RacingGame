@@ -1,4 +1,6 @@
 using Godot;
+using RacingGame.Client.Godot.Assembly;
+using RacingGame.Host;
 
 namespace RacingGame.Client.Godot.Vehicle;
 
@@ -100,6 +102,8 @@ internal sealed partial class VehicleMirrors : Node3D
     }
 
     private readonly List<Mirror> _mirrors = [];
+    private readonly bool _rotate = RenderSettingsApply.Value(HostRenderSetting.GodotMirrorRefresh) != 1;
+    private readonly int _resolutionPercent = RenderSettingsApply.Percent(HostRenderSetting.GodotMirrorResolution);
 
     /// <summary>Number of mirrors found in the model.</summary>
     public int Count => _mirrors.Count;
@@ -117,6 +121,8 @@ internal sealed partial class VehicleMirrors : Node3D
         string? rearCameraScreen = null)
     {
         VehicleMirrors rig = new() { Name = "Mirrors" };
+        int distance = RenderSettingsApply.Value(HostRenderSetting.GodotMirrorDistance);
+        if (distance == HostRenderSettingValues.Auto) distance = 4000;
         // The glTF import nests the mesh: a Node3D holds a MeshInstance3D ("Object_N"); the declared node may be either.
         List<(Node Holder, MirrorRole Role)> holders = [];
         if (centerMirror is not null && model.GetNodeOrNull(centerMirror) is { } center) holders.Add((center, MirrorRole.Center));
@@ -141,13 +147,13 @@ internal sealed partial class VehicleMirrors : Node3D
             SubViewport viewport = new()
             {
                 Name = $"{instance.Name}_View",
-                Size = isScreen ? screenSize : new Vector2I(TextureHeight, TextureHeight),
+                Size = rig.ScaleResolution(isScreen ? screenSize : new Vector2I(TextureHeight, TextureHeight)),
                 RenderTargetUpdateMode = SubViewport.UpdateMode.Disabled,
                 Msaa3D = Viewport.Msaa.Disabled,
                 GuiDisableInput = true,
                 HandleInputLocally = false
             };
-            Camera3D camera = new() { Name = "Camera", CullMask = MirrorCameraCullMask, Far = 4000f, Current = true };
+            Camera3D camera = new() { Name = "Camera", CullMask = MirrorCameraCullMask, Far = distance, Current = true };
             viewport.AddChild(camera);
             ShaderMaterial material = new() { Shader = isScreen ? ScreenShader : MirrorShader };
             material.SetShaderParameter(isScreen ? "screen_texture" : "mirror_texture", viewport.GetTexture());
@@ -175,6 +181,15 @@ internal sealed partial class VehicleMirrors : Node3D
 
     private void AddMirror(Mirror mirror) => _mirrors.Add(mirror);
 
+    private Vector2I ScaleResolution(Vector2I size) => new(
+        (int)MathF.Round(size.X * _resolutionPercent / 100f), (int)MathF.Round(size.Y * _resolutionPercent / 100f));
+
+    internal void ConfigureEnvironment(WeatherLook look)
+    {
+        look.MirrorEnvironment = RenderSettingsApply.CreateMirrorEnvironment(look.Environment);
+        foreach (Mirror mirror in _mirrors) mirror.Camera.Environment = look.MirrorEnvironment;
+    }
+
     /// <summary>Updates the mirrors for the viewer's eye (world space) and switches their rendering on or off.</summary>
     /// <param name="screenCamera">World transform of the rear camera that feeds the interior screen (looks backwards); only used when the
     /// central mirror is a camera screen.</param>
@@ -183,7 +198,6 @@ internal sealed partial class VehicleMirrors : Node3D
     public void Present(Vector3 eye, bool active, Transform3D screenCamera, Vector3? aimEye = null)
     {
         IsActive = active;
-        bool rotate = RenderQualitySettings.MirrorsInTurn;
         foreach (Mirror mirror in _mirrors)
         {
             bool render = active && (mirror.IsScreen ? UpdateScreen(mirror, eye, screenCamera) : Update(mirror, eye, aimEye ?? eye));
@@ -191,15 +205,15 @@ internal sealed partial class VehicleMirrors : Node3D
             mirror.Active = render;
             // À tour de rôle : une première image à l'activation, puis RotateMirrors.
             mirror.Viewport.RenderTargetUpdateMode = !render ? SubViewport.UpdateMode.Disabled
-                : rotate ? SubViewport.UpdateMode.Once : SubViewport.UpdateMode.Always;
+                : _rotate ? SubViewport.UpdateMode.Once : SubViewport.UpdateMode.Always;
             mirror.Mesh.MaterialOverride = render ? mirror.Material : mirror.OriginalOverride;
         }
-        if (rotate) RotateMirrors();
+        if (_rotate && active) RotateMirrors();
     }
 
     private int _turn;
 
-    /// <summary>Bas et Moyen : un seul miroir actif redessiné par image (chaque rendu de miroir refait les cascades d'ombre du soleil).</summary>
+    /// <summary>Un seul miroir actif redessiné par image (chaque rendu de miroir refait les cascades d'ombre du soleil).</summary>
     private void RotateMirrors()
     {
         for (int i = 0; i < _mirrors.Count; i++)
@@ -311,7 +325,7 @@ internal sealed partial class VehicleMirrors : Node3D
     /// clipped exactly, which a camera aimed at the glass centre cannot do (its near plane is perpendicular to the line of
     /// sight, not to the glass; a door mirror's shell then fills the image). Those parts are merged into the cockpit meshes, so they cannot be moved to <see cref="MirrorLayer"/>.
     /// </summary>
-    private static bool UpdateParallelFrustum(Mirror mirror, Transform3D toWorld, Vector3 reflectedEye, Vector3 normal, float distance)
+    private bool UpdateParallelFrustum(Mirror mirror, Transform3D toWorld, Vector3 reflectedEye, Vector3 normal, float distance)
     {
         Basis cameraBasis = Basis.LookingAt(normal, Vector3.Up);
         Transform3D cameraTransform = new(cameraBasis, reflectedEye);
@@ -333,7 +347,7 @@ internal sealed partial class VehicleMirrors : Node3D
 
         if (!mirror.Sized)
         {
-            mirror.Viewport.Size = new Vector2I(Math.Clamp((int)MathF.Round(TextureHeight * width / height), 64, MaxTextureWidth), TextureHeight);
+            mirror.Viewport.Size = ScaleResolution(new Vector2I(Math.Clamp((int)MathF.Round(TextureHeight * width / height), 64, MaxTextureWidth), TextureHeight));
             mirror.Sized = true;
         }
         float aspect = (float)mirror.Viewport.Size.X / mirror.Viewport.Size.Y;

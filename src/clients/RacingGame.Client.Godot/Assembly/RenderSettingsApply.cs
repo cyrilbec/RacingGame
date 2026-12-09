@@ -58,6 +58,25 @@ internal static class RenderSettingsApply
 
     private static readonly LookGrade Grade = new();
 
+    internal static global::Godot.Environment CreateMirrorEnvironment(global::Godot.Environment source)
+    {
+        var env = (global::Godot.Environment)source.Duplicate();
+        env.SsaoEnabled = MirrorEffect(HostRenderSetting.GodotMirrorSsao, source.SsaoEnabled);
+        env.SsilEnabled = MirrorEffect(HostRenderSetting.GodotMirrorSsil, source.SsilEnabled);
+        env.SsrEnabled = MirrorEffect(HostRenderSetting.GodotMirrorSsr, source.SsrEnabled);
+        env.SdfgiEnabled = MirrorEffect(HostRenderSetting.GodotMirrorSdfgi, source.SdfgiEnabled);
+        env.GlowEnabled = MirrorEffect(HostRenderSetting.GodotMirrorGlow, source.GlowEnabled);
+        env.VolumetricFogEnabled = MirrorEffect(HostRenderSetting.GodotMirrorVolumetricFog, source.VolumetricFogEnabled);
+        return env;
+    }
+
+    private static bool MirrorEffect(HostRenderSetting setting, bool mainView) => Value(setting) switch
+    {
+        1 => true,
+        2 => mainView,
+        _ => false,
+    };
+
     internal static void Apply(Viewport viewport, WeatherLook look)
     {
         global::Godot.Environment env = look.Environment;
@@ -92,6 +111,16 @@ internal static class RenderSettingsApply
                 case HostRenderSetting.GrassVariation: break; // lu à la création des brins (Look.GrassVariation)
                 case HostRenderSetting.PerfOverlay: break; // lu par PerfOverlay à la création (RacingGameRoot)
                 case HostRenderSetting.WallFoot: break; // lu à la pose des rubans (RoadRibbons, types 6 et 7)
+                case HostRenderSetting.GodotMirrorRefresh:
+                case HostRenderSetting.GodotMirrorResolution:
+                case HostRenderSetting.GodotMirrorDistance:
+                case HostRenderSetting.GodotMirrorSsao:
+                case HostRenderSetting.GodotMirrorSsil:
+                case HostRenderSetting.GodotMirrorSsr:
+                case HostRenderSetting.GodotMirrorSdfgi:
+                case HostRenderSetting.GodotMirrorGlow:
+                case HostRenderSetting.GodotMirrorVolumetricFog:
+                    break; // lus à la création des rétroviseurs et de leur environnement
                 case HostRenderSetting.ParticleCollision:
                 case HostRenderSetting.ParticleSoftFade:
                     break; // lus à la création des émetteurs (LandingResolution, SoftFade)

@@ -9,6 +9,8 @@ namespace RacingGame.Client.Godot.Vehicle;
 /// <summary>Cockpit of the view: mirrors, wiper, plush, window net, driver motion and cabin probe.</summary>
 public partial class VehicleView
 {
+    internal void ConfigureMirrorEnvironment(WeatherLook look) => _mirrors?.ConfigureEnvironment(look);
+
     /// <summary>Renders the model's mirrors for the viewer's eye (world space); off, they keep the model's own material.</summary>
     /// <param name="restingEye">Driver's eye in the vehicle frame (seat included, no head motion): the door mirrors are aimed from it.</param>
     internal void PresentMirrors(Vector3 eye, bool active, Vector3? restingEye = null)
