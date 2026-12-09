@@ -19,7 +19,7 @@ internal static class MltpExportScenarios
         DrivableCorridor corridor = new(stage, TrackLimits.Curbs.ToCorridorOptions(in specs));
         JsonElement nodes = track.GetProperty("nodes");
         Require(track.GetProperty("schemaVersion").GetInt32() == 1 && track.GetProperty("loop").GetBoolean() == corridor.IsLoop && corridor.IsLoop,
-            "track.json : version 1, boucle comme le couloir (Imola est une boucle)");
+            "track.json : version 1, boucle comme le couloir (Sebring est une boucle)");
         Require(nodes.GetArrayLength() == corridor.Count, $"track.json : {nodes.GetArrayLength()} nœuds pour {corridor.Count} au couloir");
         Require(MathF.Abs(track.GetProperty("spacingMeters").GetSingle() - corridor.SpacingMeters) < 1e-4f && track.GetProperty("limits").GetString() == "Curbs" &&
                 MathF.Abs(track.GetProperty("carHalfWidthMeters").GetSingle() - TrackLimitsExtensions.CarHalfWidthMeters(in specs)) < 1e-5f,
@@ -40,7 +40,8 @@ internal static class MltpExportScenarios
             i++;
         }
         Console.WriteLine($"  export piste : {corridor.Count} nœuds, courbure intégrée {turn:F4} rad (2π = {2 * Math.PI:F4})");
-        Require(Math.Abs(turn / (2 * Math.PI) - 1) < .01, $"courbure intégrée {turn:F4} rad : 2π à 1 % près attendu");
+        // Le sens de la boucle n'est pas imposé (Imola : antihoraire, +2π ; Sebring : horaire, −2π) : on contrôle la valeur absolue.
+        Require(Math.Abs(Math.Abs(turn) / (2 * Math.PI) - 1) < .01, $"courbure intégrée {turn:F4} rad : ±2π à 1 % près attendu");
     }
 
     public static void VerifyIdentification(string vehicleId, in VehicleSpecs specs)

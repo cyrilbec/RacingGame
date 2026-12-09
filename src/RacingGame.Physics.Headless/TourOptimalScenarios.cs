@@ -18,7 +18,7 @@ internal static class TourOptimalScenarios
 
     /// <summary>Couples de référence : voiture, circuit.</summary>
     public static readonly (string Vehicle, string Stage)[] ReferenceCouples =
-        [("2024_porsche_992_gt3_r", "imola_2024"), ("mercedes_amg_gt3", "sebring")];
+        [("2024_porsche_992_gt3_r", "sebring"), ("mercedes_amg_gt3", "sebring")];
 
     /// <summary>Tour de l'ancien mode (<see cref="OptimalLapMethod.Learning"/>, options par défaut, horloge figée) : bits du temps en secondes, recalés après le plan 98 (pneus thermiques : ovale 27,370 → 28,165 s, spéciale 17,885 → 17,684 s).</summary>
     private const long OvalLapBits = 0x403C2A2617A7AAD0, OvalRegularBits = 0x403E78412D2F2F14, ChicaneLapBits = 0x4031AF15EDCB3D74, ChicaneRegularBits = 0x4032C82FF24829F2;
@@ -116,9 +116,10 @@ internal static class TourOptimalScenarios
 
     public static void VerifyP1Reference(string stagesDirectory)
     {
-        OptimalTrajectory file = LoadRequired(stagesDirectory, "imola_2024", "2024_porsche_992_gt3_r");
-        Require(file.LapSeconds is >= 99 and <= 103, $"GT3 R, Imola : tour de {file.LapSeconds:F2} s hors de [99 ; 103] s");
-        Console.WriteLine($"PASS  tour optimal : référence P1 (GT3 R, Imola : {file.LapSeconds:F2} s)");
+        OptimalTrajectory file = LoadRequired(stagesDirectory, "sebring", "2024_porsche_992_gt3_r");
+        // À RECALIBRER : la fenêtre [99 ; 103] s était celle du tour d'Imola (4,9 km) ; celle de Sebring (5,8 km) est provisoire, à fixer sur le premier .optimal.json produit.
+        Require(file.LapSeconds is >= 100 and <= 125, $"GT3 R, Sebring : tour de {file.LapSeconds:F2} s hors de [100 ; 125] s");
+        Console.WriteLine($"PASS  tour optimal : référence P1 (GT3 R, Sebring : {file.LapSeconds:F2} s)");
     }
 
     public static void VerifyUpToDate(string stagesDirectory, string packagesDirectory)

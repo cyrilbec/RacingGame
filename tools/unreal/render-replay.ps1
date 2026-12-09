@@ -13,7 +13,7 @@ param(
     [ValidateRange(1, 65536)][int]$Samples = 256,
     # Doivent designer le vehicule et le circuit du rejeu : le client choisit la carte d'apres la requete de session.
     [string]$Vehicle = 'porsche_992_gt3_cup',
-    [string]$Stage = 'imola_2024'
+    [string]$Stage = 'sebring'
 )
 
 $ErrorActionPreference = 'Stop'

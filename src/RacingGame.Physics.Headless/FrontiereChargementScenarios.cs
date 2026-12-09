@@ -14,7 +14,7 @@ namespace RacingGame.Physics.Headless;
 internal static class FrontiereChargementScenarios
 {
     private const string VehicleId = "2024_porsche_992_gt3_r";
-    private const string StageId = "imola_2024";
+    private const string StageId = "sebring";
 
     // Références relevées sur la Porsche 992 GT3 R, puis figées.
     private const float RefWheelbaseMeters = 2.507f;

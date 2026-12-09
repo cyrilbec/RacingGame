@@ -158,7 +158,7 @@ internal static class CostBench
         Console.WriteLine($"  ~ eau : grille {map.Layout.StationCells}x{map.Layout.LateralCells} : Step {microseconds:F1} µs (médiane de {windows} fenêtres), Reset(FromWeather) {load.ElapsedMilliseconds} ms, {allocated} octets alloués par Step, {wheelAllocated} par ApplyWheelPass");
         Require(allocated == 0 && wheelAllocated == 0 && thrown > 0f, $"0 octet alloué : Step {allocated}, ApplyWheelPass {wheelAllocated}");
         // Le coût en temps dépend de la charge de la machine : affiché pour information, non vérifié (le contrôle d'allocation ci-dessus reste exact).
-        Console.WriteLine($"  ~ eau : coût de Step {microseconds:F1} µs sur une grille de la taille d'Imola (information, non vérifiée)");
+        Console.WriteLine($"  ~ eau : coût de Step {microseconds:F1} µs sur une grille de la taille de Sebring (information, non vérifiée)");
     }
 
     private static void Require(bool condition, string message)

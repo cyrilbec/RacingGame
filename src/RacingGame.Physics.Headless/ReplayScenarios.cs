@@ -333,9 +333,9 @@ internal static class ReplayScenarios
         string vehicleSha = ReplayHash.Sha256Hex("vehicule"), stageSha = ReplayHash.Sha256Hex("circuit");
         ReplayHeader header = new()
         {
-            VehicleId = "porsche", StageId = "imola", PhysicsHz = 400, VehicleConfigSha256 = vehicleSha, StageConfigSha256 = stageSha
+            VehicleId = "porsche", StageId = "sebring", PhysicsHz = 400, VehicleConfigSha256 = vehicleSha, StageConfigSha256 = stageSha
         };
-        ReplayEnvironment same = ReplayEnvironment.Current("porsche", "imola", vehicleSha, stageSha, 400);
+        ReplayEnvironment same = ReplayEnvironment.Current("porsche", "sebring", vehicleSha, stageSha, 400);
         ReplayVerdict exact = ReplayCompatibility.Check(header, same);
         Require(exact.Kind == ReplayVerdictKind.Exact && exact.CanReplay && exact.Message.Length == 0, "même état : verdict Exact attendu");
 
@@ -344,7 +344,7 @@ internal static class ReplayScenarios
         ReplayVerdict rate = ReplayCompatibility.Check(header, same with { PhysicsHz = 1000 });
         Require(vehicle.Kind == ReplayVerdictKind.Refus && !vehicle.CanReplay && vehicle.Message.Contains("porsche") && vehicle.Message.Contains("mercedes"),
             $"un autre véhicule doit être refusé en le nommant ({vehicle.Message})");
-        Require(stage.Kind == ReplayVerdictKind.Refus && stage.Message.Contains("imola") && stage.Message.Contains("oval"),
+        Require(stage.Kind == ReplayVerdictKind.Refus && stage.Message.Contains("sebring") && stage.Message.Contains("oval"),
             $"un autre circuit doit être refusé en le nommant ({stage.Message})");
         Require(rate.Kind == ReplayVerdictKind.Refus && rate.Message.Contains("1000"), $"une autre fréquence doit être refusée ({rate.Message})");
         ReplayVerdict both = ReplayCompatibility.Check(header, same with { VehicleId = "x", StageId = "y", VehicleConfigSha256 = "" });

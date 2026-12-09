@@ -21,7 +21,6 @@ DEFAULTS = {  # valeurs de depart du contrat
     "sebring": (27.4544, -81.3483, 20, "America/New_York"),
     "road_atlanta": (34.1500, -83.8130, 290, "America/New_York"),
     "long_beach": (33.7650, -118.1890, 5, "America/Los_Angeles"),
-    "imola_2024": (44.3439, 11.7167, 40, "Europe/Rome"),
 }
 
 

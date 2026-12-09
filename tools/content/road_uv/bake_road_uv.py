@@ -20,7 +20,7 @@ import road_projection as rp  # noqa: E402
 DTYPES = {5120: np.int8, 5121: np.uint8, 5122: np.int16, 5123: np.uint16, 5125: np.uint32, 5126: np.float32}
 NCOMP = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4, "MAT2": 4, "MAT3": 9, "MAT4": 16}
 KERB = re.compile(r"(?i)kerb|curb|cordol|vibr|rumble")
-KERB_UP_MIN = 0.6  # profil de vibreur : flancs inclinés (Imola curbs.001 : 0,756)
+KERB_UP_MIN = 0.6  # profil de vibreur : flancs inclinés
 SENTINEL = (-1.0, 1000.0)
 ON_ROAD_DZ = 1.5
 CHUNK_JSON, CHUNK_BIN = 0x4E4F534A, 0x004E4942
@@ -193,7 +193,7 @@ def texcoord1_user(gltf, material_index):
     pbr = material.get("pbrMetallicRoughness", {})
     normal = material.get("normalTexture")
     if isinstance(normal, dict) and normal.get("scale", 1.0) == 0:
-        normal = None  # normale d'échelle 0 (export Sketchfab d'Imola) : emplacement inerte, TEXCOORD_1 remplaçable
+        normal = None  # normale d'échelle 0 (export Sketchfab) : emplacement inerte, TEXCOORD_1 remplaçable
     infos = [pbr.get("baseColorTexture"), pbr.get("metallicRoughnessTexture"), normal,
              material.get("occlusionTexture"), material.get("emissiveTexture")]
     if any(isinstance(info, dict) and info.get("texCoord", 0) == 1 for info in infos):

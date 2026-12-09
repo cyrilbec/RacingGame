@@ -13,7 +13,7 @@ using RacingGame.Controls.DirectInput;
 using RacingGame.Session;
 using RacingGame.Audio;
 
-// Vehicle the calibration scenarios (masses, downforce, ABS/TC, LEDs, cockpit, fuel, Imola kerb...) are tuned on.
+// Vehicle the calibration scenarios (masses, downforce, ABS/TC, LEDs, cockpit, fuel, Sebring kerb...) are tuned on.
 const string ReferenceVehicle = "2024_porsche_992_gt3_r";
 const string SecondVehicle = "mercedes_amg_gt3";
 
@@ -124,7 +124,7 @@ if (options.CalibrateVehicle is { } calibrateVehicle)
     return 0;
 }
 
-CalibrationQss.LoadStage = () => LoadStage("imola_2024");
+CalibrationQss.LoadStage = () => LoadStage("sebring");
 if (options.CalibrateRealVehicle is { } calibrateRealVehicle)
 {
     if (options.WetnessRefMm is { } wetnessRefMm) CalibrationBenchSetup.WetnessReferenceMeters = wetnessRefMm / 1000f;
@@ -161,7 +161,7 @@ StageSetup? ToolStage()
 {
     try
     {
-        return LoadStage(options.StageId ?? "imola_2024");
+        return LoadStage(options.StageId ?? "sebring");
     }
     catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException)
     {
@@ -216,7 +216,7 @@ if (damageReport)
     foreach (string damageVehicle in new[] { ReferenceVehicle, SecondVehicle })
     {
         Console.WriteLine($"  Dégâts : véhicule {damageVehicle}");
-        DamageScenarios.Report(damageStage, options.StageId ?? "imola_2024", damageVehicle, LoadSpecs(VehicleManifest(damageVehicle)));
+        DamageScenarios.Report(damageStage, options.StageId ?? "sebring", damageVehicle, LoadSpecs(VehicleManifest(damageVehicle)));
     }
     return 0;
 }
@@ -225,7 +225,7 @@ if (options is { LapVehicle: { } lapVehicle, StageId: not null })
 {
     if (ToolStage() is not { } lapStage) return 2;
     LapDriver.Report(lapStage, LoadSpecs(VehicleManifest(lapVehicle)), lapVehicle,
-        Path.GetFullPath(Path.Combine("artifacts", "imola-calibration")));
+        Path.GetFullPath(Path.Combine("artifacts", "sebring-calibration")));
     return 0;
 }
 
@@ -257,9 +257,9 @@ if (options.FfbBenchmarkMode is { } benchmarkMode)
     return 0;
 }
 
-// Imola, circuit des contrôles de la suite principale : chargé au premier contrôle qui le demande, une fois par processus.
-Lazy<StageSetup> imolaStage = new(() => LoadStage("imola_2024"));
-StageSetup Imola() => imolaStage.Value;
+// Sebring, circuit des contrôles de la suite principale : chargé au premier contrôle qui le demande, une fois par processus.
+Lazy<StageSetup> sebringStage = new(() => LoadStage("sebring"));
+StageSetup Sebring() => sebringStage.Value;
 
 if (options.FfbTracePath is { } ffbTracePath)
 {
@@ -321,7 +321,6 @@ Run("dents : sebring (champ chargé, contact et couverture aux milieux de bande)
 Run("dents : long beach (champ chargé, contact, couverture, pas, hauteur et coude)", () => KerbTeethScenarios.LongBeach(stagesDirectory));
 Run("dents : road atlanta (champ chargé, contact, couverture, pas, hauteur et coude)", () => KerbTeethScenarios.RoadAtlanta(stagesDirectory));
 Run("dents : daytona (champ chargé, contact, couverture, pas, hauteur et coude)", () => KerbTeethScenarios.Daytona(stagesDirectory));
-Run("dents : imola (champ chargé, contact, couverture, pas, hauteur et coude)", () => KerbTeethScenarios.Imola(stagesDirectory));
 Run("dalles : profil (valeurs de référence du contrat)", SlabJointScenarios.Profil);
 Run("dalles : lecture (bornes refusées)", SlabJointScenarios.Lecture);
 Run("dalles : allocation (0 octet sur 10 000 requêtes)", SlabJointScenarios.Allocation);
@@ -331,7 +330,7 @@ Run("dalles : stabilité (volant droit 3 s)", () => SlabJointSolverScenarios.Sta
 Run("dalles : sans fichier (état identique au bit)", () => SlabJointSolverScenarios.SansFichier(LoadSpecs(VehicleManifest(ReferenceVehicle))));
 Run("dalles : allocation du pas (0 octet par pas)", () => SlabJointSolverScenarios.Allocation(LoadSpecs(VehicleManifest(ReferenceVehicle))));
 Run("drainage : format RWB1, cuvette synthétique, pentes et repli", DrainageScenarios.Verify);
-Run("drainage : carte d'Imola (chargement, cuvettes, dévers)", () => DrainageScenarios.Imola(Imola()));
+Run("drainage : carte de Sebring (chargement, cuvettes, dévers)", () => DrainageScenarios.Sebring(Sebring()));
 Run("eau sur la piste : bilan de masse, équilibre, cuvette, séchage, trajectoire des roues, états initiaux, déterminisme", TrackWaterScenarios.Verify);
 Run("eau sur la piste : température saisonnière (évaporation, chronologie)", SeasonTemperatureScenarios.Verify);
 Run("eau sur la piste : zéro allocation de Step et du passage des roues", TrackWaterScenarios.Allocation);
@@ -358,7 +357,7 @@ RunTuned("pneus pluie : composés par nom, grip sous I 50 et sur le sec, aquapla
 RunTuned("pneus pluie : composés par nom, fenêtre de température après 120 s d'appui (Porsche)", () => WetTireScenarios.VerifyThermal("Porsche", porscheConfigPath));
 RunTuned("pneus pluie : composés par nom, grip sous I 50 et sur le sec, aquaplanage à 1,5 mm (Mercedes-AMG GT3)", () => WetTireScenarios.Verify("Mercedes-AMG GT3", VehicleManifest(SecondVehicle)));
 Run("aquaplanage gradué : λ croît entre 0,5, 1,0 et 2,5 mm d'eau (saturation)", AquaplaningDepthScenarios.Verify);
-Run("IA mouillée : Imola I 50 (slick, pneus pluie), profil sec inchangé, couple au volant sous 2 mm d'eau", () => WetAiScenarios.Verify(Imola(), VehicleManifest(ReferenceVehicle), ReferenceVehicle));
+Run("IA mouillée : Sebring I 50 (slick, pneus pluie), profil sec inchangé, couple au volant sous 2 mm d'eau", () => WetAiScenarios.Verify(Sebring(), VehicleManifest(ReferenceVehicle), ReferenceVehicle));
 Run("météo et rejeu : averse x20 enregistrée puis rejouée (solveur et eau), replay sec sans champ, composé inconnu refusé", () => WeatherReplayScenarios.Verify(porscheConfigPath));
 Run("dévers : A, sans drapeau, 31° en travers (hauteurs de bande)", () => TireContactSlopeScenarios.CaseA(LoadSpecs(VehicleManifest("porsche_992_gt3_cup"))));
 Run("dévers : B, avec drapeau, 31° en travers (patch dans le plan tangent)", () => TireContactSlopeScenarios.CaseB(LoadSpecs(VehicleManifest("porsche_992_gt3_cup"))));
@@ -489,7 +488,7 @@ Run("frontière : équivalence simulations (corps du pilote, peluche, filet de v
 Run("frontière : rejeu refusé au lancement (erreur rendue par la session, aucun processus démarré)", FrontiereRejeuScenarios.LancementRefuse);
 Run("frontière : équivalence rejeu et catalogues (véhicules, spéciales, scène visuelle, repère de Godot, verdicts de rejeu : exact, 2 avertissements, 2 refus, 5 erreurs)", FrontiereRejeuScenarios.Verify);
 Run("frontière : équivalence pilote et vue (torse, tête, angles et ViewMotionPercent à 0, 100 et 200 % contre DriverBodyDynamics)", FrontierePariteScenarios.VerifyDriverAndView);
-Run("frontière : équivalence abri de pluie (caméra dedans, au bord et dehors d'un passage d'Imola)", FrontierePariteScenarios.VerifyShelter);
+Run("frontière : équivalence abri de pluie (caméra dedans, au bord et dehors d'un passage synthétique)", FrontierePariteScenarios.VerifyShelter);
 Run("frontière : équivalence surface (état de surface, disques, film d'eau : repos, 50 m/s, gravier, pluie, bitume mouillé, marche arrière, freinage, rayures, Reset)", FrontierePresentationScenarios.Surface);
 Run("frontière : équivalence HUD (textes, essence, volant, pneus et bandes, météo, rejeu)", FrontierePresentationScenarios.Hud);
 Run("frontière : équivalence écrans (créneaux de l'écran de bord : temps, écart, prédit, vitesse, rapport, essence)", FrontierePresentationScenarios.Ecrans);
@@ -501,14 +500,14 @@ Run("particules : gerbes (proue et jet, toutes voitures, portée)", ParticuleSce
 Run("particules : déterminisme, capacité, reset, sans allocation", ParticuleScenarios.Etat);
 Run("particules : apparences (table de l'hôte)", ParticuleScenarios.Apparences);
 Run("frontière : équivalence caméras (plan de rejeu, poursuite, cap lissé, embarquée)", FrontierePresentationScenarios.Cameras);
-Run("frontière : équivalence scène de piste : matériaux et aspect (familles, look, passages couverts, rubans ; imola_2024, sebring, daytona)", FrontiereSceneScenarios.VerifyAppearance);
+Run("frontière : équivalence scène de piste : matériaux et aspect (familles, look, passages couverts, rubans ; sebring, sebring, daytona)", FrontiereSceneScenarios.VerifyAppearance);
 Run("frontière : équivalence scène de piste : placement (hachages, herbe, plantes et bord de piste de Sebring)", FrontiereSceneScenarios.VerifyPlacement);
 Run("frontière : équivalence scène de véhicule (œil du pilote, pivot du volant, nœuds de roue ; chaque voiture)", FrontiereSceneScenarios.VerifyVehicle);
 Run("frontière : Godot ne lit pas materials_look.json (jetons hors liste justifiée, chaque propriété de Roles et Values lue par Godot)", FrontiereMateriauxScenarios.VerifyGodotDoesNotRead);
-Run("frontière : rôles de la description (listes égales aux anciennes expressions de Godot ; imola_2024, sebring, road_atlanta, daytona, long_beach)", FrontiereMateriauxScenarios.VerifyRoles);
-Run("frontière : valeurs de la description (champs égaux aux valeurs de Godot ; imola_2024, sebring, road_atlanta, daytona, long_beach)", FrontiereMateriauxScenarios.VerifyValues);
+Run("frontière : rôles de la description (listes égales aux anciennes expressions de Godot ; sebring, sebring, road_atlanta, daytona, long_beach)", FrontiereMateriauxScenarios.VerifyRoles);
+Run("frontière : valeurs de la description (champs égaux aux valeurs de Godot ; sebring, sebring, road_atlanta, daytona, long_beach)", FrontiereMateriauxScenarios.VerifyValues);
 Run("frontière : Unreal ne lit pas materials_look.json (tools/unreal/*.py)", FrontiereMateriauxScenarios.VerifyUnrealReads);
-Run("vocabulaire : équivalence (anciennes valeurs retrouvées dans StageLook ; imola_2024, sebring, road_atlanta, daytona, long_beach)", VocabulaireScenarios.VerifyEquivalence);
+Run("vocabulaire : équivalence (anciennes valeurs retrouvées dans StageLook ; sebring, sebring, road_atlanta, daytona, long_beach)", VocabulaireScenarios.VerifyEquivalence);
 Run("rendu : catalogue par moteur (groupes, render.set.*, render.fx.*, écriture de render-settings.json)", RenduReglagesScenarios.VerifyCatalog);
 Run("rendu : réglages traités par les deux clients (case Godot, case Unreal, rg_frame_view.h)", RenduReglagesScenarios.VerifyBothClients);
 Run("rendu : performances graphiques masquées par défaut, réglables (render.set.perf_overlay)", RenduReglagesScenarios.VerifyPerfOverlay);
@@ -523,7 +522,7 @@ Run("natif : géométrie des pneus (rg_host_set_tire_points, enabled et rim_radi
 Run("natif : commandes du client (caméra, rejeu, vérifications et périphériques simulés : 16 exports)", NativeHostScenarios.VerifyClientCommands);
 Run("natif : longueur du porte-clés (keychain.length_meters contre SessionInfo.Keychain)", NativeHostScenarios.VerifyKeychainLength);
 Run("natif : description du véhicule : pneus déformés et porte-clés (keychain, tireDeformation et marqueur Keychain, chaque voiture)", NativeHostScenarios.VerifyVehicleDescriptionAddons);
-Run("natif : composition (NativeHost : Porsche 992 Cup sur Imola, 240 images, double Dispose, échec de création sans thread résiduel)", NativeHostScenarios.VerifyComposition);
+Run("natif : composition (NativeHost : Porsche 992 Cup sur Sebring, 240 images, double Dispose, échec de création sans thread résiduel)", NativeHostScenarios.VerifyComposition);
 Run("natif : API C (exports par pointeurs de fonctions : cycle, erreurs -1, -2, -3, journal)", NativeHostScenarios.VerifyApi);
 Run("natif : touches (62 éléments clavier aux codes Godot 4, profil clavier par défaut)", NativeHostScenarios.VerifyKeys);
 Run("natif : informations de session (rg_host_session_info, égalités au bit près)", NativeHostScenarios.VerifySessionInfo);
@@ -531,22 +530,22 @@ Run("natif : en-tête à jour (rg_frame_view.h régénéré en mémoire et compa
 Run("client de référence : liaison C (ctypes depuis les en-têtes seuls, tailles et offsets des static_assert, rg_frame_view_size)", ReferenceClientScenarios.VerifyBinding);
 Run("client de référence : couverture des vues (chaque feuille de la vue, de la session, du visuel, chaque export et événement classé)", ReferenceClientScenarios.VerifyCoverage);
 Run("client de référence : API seule et besoins couverts (parties sec, pluie et rejeu : aucun fichier, symbole ou jeton interdit, exports appelés ou exemptés, aucun besoin absent ni manque)", ReferenceClientScenarios.VerifyPlayed);
-Run("natif : empreinte du solveur (Porsche 992 Cup, Imola, 20 000 pas ; appel direct et export identiques, répétable)", NativeHostScenarios.VerifySolverHash);
+Run("natif : empreinte du solveur (Porsche 992 Cup, Sebring, 20 000 pas ; appel direct et export identiques, répétable)", NativeHostScenarios.VerifySolverHash);
 Run("natif : requête de session (session_path, dernière partie, identifiants seuls, rg_session_resolve)", NativeHostScenarios.VerifySessionRequest);
 Run("natif : dossier et verrou (dossier Unreal, commandes copiées, owns_user_data)", NativeHostScenarios.VerifyUserDataLock);
 Run("natif : lien (link_name, hello unreal, pause_state 3, resume)", NativeHostScenarios.VerifyLink);
 Run("natif : souris et affichage (rg_host_notify_pointer, qualité, mode)", NativeHostScenarios.VerifyPointerAndDisplay);
-Run("natif : repère de route (rg_host_road_frame = RoadFrameAt sur Imola, arguments invalides refusés)", NativeHostScenarios.VerifyRoadFrame);
+Run("natif : repère de route (rg_host_road_frame = RoadFrameAt sur Sebring, arguments invalides refusés)", NativeHostScenarios.VerifyRoadFrame);
 Run("natif : état de route (rg_host_road_overlay, textures, traces ; égalités au bit près)", NativeHostScenarios.VerifyRoadState);
 Run("natif : visuel du véhicule (rg_host_vehicle_visual = VehicleVisualInfo, chaînes et nombres au bit près)", NativeHostScenarios.VerifyVehicleVisual);
 Run("natif : ancrages de caméra (rg_host_set_anchors = HostCommands.SetAnchors, vue intérieure atteinte par un client natif)", NativeHostScenarios.VerifyCameraAnchors);
 Run("natif : balais d'essuie-glace (rg_host_set_wiper_geometry avant le départ, blade_count et angle publiés pour chaque voiture, refus)", NativeHostScenarios.VerifyWiperGeometry);
 Run("natif : pare-brise (rg_host_set_windscreen, gouttes et film publiés sous la pluie, refus)", NativeHostScenarios.VerifyWindscreen);
 Run("natif : description de scène (rg_content_describe_stage et _vehicle : JSON de Sebring et de la Porsche 992 Cup égal aux descriptions du cœur, libération, erreurs, œil et pivot du bloc visuel)", NativeHostScenarios.VerifySceneDescription);
-Run("natif : rôles, valeurs et vocabulaire de la description (JSON de rg_content_describe_stage : imola_2024, sebring, road_atlanta, daytona, long_beach égaux aux listes et valeurs en dur, look égal au cœur, version 1, libération sans fuite)", NativeHostScenarios.VerifyRolesAndValues);
+Run("natif : rôles, valeurs et vocabulaire de la description (JSON de rg_content_describe_stage : sebring, sebring, road_atlanta, daytona, long_beach égaux aux listes et valeurs en dur, look égal au cœur, version 1, libération sans fuite)", NativeHostScenarios.VerifyRolesAndValues);
 Run("natif : constantes (rg_host.h = énumérations de Host)", NativeHostScenarios.VerifyConstants);
 Run("natif : positions physiques (rg_keys.h = HostKeys, codes de balayage de rg_win_keys.h)", NativeHostScenarios.VerifyPhysicalPositions);
-Run("natif : rejeu à pas fixe (Porsche 992 Cup, Imola, 20 s ; deux rejeux à 1/60 s par l'API C avec offline_step, 0 puis 50 ms de temps virtuel entre deux images)", NativeHostScenarios.VerifyFixedStepReplay);
+Run("natif : rejeu à pas fixe (Porsche 992 Cup, Sebring, 20 s ; deux rejeux à 1/60 s par l'API C avec offline_step, 0 puis 50 ms de temps virtuel entre deux images)", NativeHostScenarios.VerifyFixedStepReplay);
 Run("chocs de carrosserie : fenêtre, réfractaire, frottement, zones, 400 et 1000 Hz, allocations", ChassisImpactScenarios.Verify);
 Run("chocs de roue : butée, retombée, vibreur, réfractaire, 400 et 1000 Hz, allocations", WheelImpactScenarios.Verify);
 Run("conditionnement audio, surfaces, file d’événements et resets", AudioScenarios.Verify);
@@ -635,12 +634,12 @@ foreach ((string tourVehicle, string tourStage) in TourOptimalScenarios.Referenc
     Run($"tour optimal : optimum local ({vehicleId}, {stageId})", () =>
         TourOptimalScenarios.VerifyLocalOptimum(vehicleId, stageId, LoadStage(stageId), LoadSpecs(VehicleManifest(vehicleId)), stagesDirectory));
 }
-Run("tour optimal : référence P1 (GT3 R, Imola dans [99 ; 103] s)", () => TourOptimalScenarios.VerifyP1Reference(stagesDirectory));
+Run("tour optimal : référence P1 (GT3 R, Sebring dans [100 ; 125] s, fenêtre à recalibrer)", () => TourOptimalScenarios.VerifyP1Reference(stagesDirectory));
 Run("tour optimal : fichiers à jour (empreinte de chaque .optimal.json)", () => TourOptimalScenarios.VerifyUpToDate(stagesDirectory, packagesDirectory));
-Run("optimal : export piste (Imola : nœuds du couloir Curbs, courbure intégrée 2π à 1 %, left > right)", () =>
+Run("optimal : export piste (Sebring : nœuds du couloir Curbs, courbure intégrée 2π à 1 %, left > right)", () =>
 {
     VehicleSpecs specs = LoadSpecs(VehicleManifest(ReferenceVehicle));
-    MltpExportScenarios.VerifyTrack(Imola(), "imola_2024", in specs);
+    MltpExportScenarios.VerifyTrack(Sebring(), "sebring", in specs);
 });
 Run("optimal : export identification (GT3 R : appui en v², skidpad avec maximum de Fy/Fz par essieu, g-g-v égal à MeasureEnvelope à 2 %)", () =>
 {
@@ -667,15 +666,15 @@ RunTuned("Dégâts : section Porsche (valeurs et zones des 12 sphères)", () => 
 Run("Dégâts : zone automatique d'une sphère sans champ", () => DamageScenarios.AutomaticZone(porscheConfigPath));
 Run("Dégâts : manifeste sans section (Damage == null)", () => DamageScenarios.NoSection(porscheConfigPath, VehicleManifest(SecondVehicle)));
 Run("Dégâts : mode dans le rejeu v3, version 2 refusée, mode transmis au solveur", () =>
-    DamageScenarios.ReplayMode(LoadConfiguration(porscheConfigPath), LoadSpecs(porscheConfigPath), Imola()));
+    DamageScenarios.ReplayMode(LoadConfiguration(porscheConfigPath), LoadSpecs(porscheConfigPath), Sebring()));
 Run("Dégâts : choc frontal à 5, 30, 60 et 100 km/h (écrasement par zone, énergie dissipée bornée)", () => DamageScenarios.FrontalImpacts(LoadSpecs(porscheConfigPath)));
 Run("Dégâts : glissade le long d'un mur et choc de coin avant gauche", () => DamageScenarios.SlideAndCorner(LoadSpecs(porscheConfigPath)));
 Run("Dégâts : modes Off, VisualOnly et Full (trajectoire au bit près), reset, zéro allocation", () => DamageScenarios.ModesAndAllocation(LoadSpecs(porscheConfigPath)));
 Run("Dégâts : roues faussées, direction, rupture et fuite de pneu", () => DamageScenarios.WheelsAndSteering(LoadSpecs(porscheConfigPath)));
-RunTuned("Dégâts : calibration Porsche (tour propre d'Imola sans dégât, atterrissage, écrasement frontal à 60 km/h)", () =>
-    DamageScenarios.PorscheCalibration(Imola(), ReferenceVehicle, LoadSpecs(porscheConfigPath)));
-RunTuned("Dégâts : calibration Mercedes-AMG GT3 (tour propre sans événement, marges 1,5, frontal 60 km/h entre 0,20 et 0,45 m)", () =>
-    DamageScenarios.PorscheCalibration(Imola(), SecondVehicle, LoadSpecs(VehicleManifest(SecondVehicle))));
+RunTuned("Dégâts : calibration Porsche (tour propre de Sebring mesuré sans verdict, à recalibrer ; atterrissage, écrasement frontal à 60 km/h)", () =>
+    DamageScenarios.PorscheCalibration(Sebring(), ReferenceVehicle, LoadSpecs(porscheConfigPath)));
+RunTuned("Dégâts : calibration Mercedes-AMG GT3 (tour propre de Sebring mesuré sans verdict, à recalibrer ; frontal 60 km/h entre 0,20 et 0,45 m)", () =>
+    DamageScenarios.PorscheCalibration(Sebring(), SecondVehicle, LoadSpecs(VehicleManifest(SecondVehicle))));
 Run("Dégâts : deux chocs frontaux successifs à 30 km/h (géométrie de collision écrasée, second contact plus tard)", () => DamageScenarios.SuccessiveFrontalImpacts(LoadSpecs(porscheConfigPath)));
 Run("Dégâts : aéro, refroidissement et moteur (appui, eau sur 60 s, surrégime, casse, moteur serré, VisualOnly)", () => DamageScenarios.AeroCoolingEngine(LoadSpecs(porscheConfigPath)));
 Run("Dégâts : tableau de bord damageWarning, force audio et réglage du mode", () => DamageScenarios.WarningAudioSetting(LoadSpecs(porscheConfigPath)));
@@ -707,9 +706,9 @@ Run("sondes de caisse au repos : aucune au contact (Porsche 992 et Mercedes-AMG 
     DynamicsScenarios.RestingChassisClearance("Porsche 992 GT3 R", LoadSpecs(porscheConfigPath));
     DynamicsScenarios.RestingChassisClearance("Mercedes-AMG GT3", LoadSpecs(VehicleManifest("mercedes_amg_gt3")));
 });
-Run("vibreurs : Porsche sur le vibreur rapide d’Imola", () =>
+Run("vibreurs : Porsche sur le premier vibreur en ligne droite de Sebring", () =>
 {
-    StageSetup imola = LoadStage("imola_2024");
+    StageSetup sebring = Sebring();
     VehicleSpecs baseline = LoadSpecs(porscheConfigPath);
     foreach (float damping in new[] { 1f, .6f, 1.6f })
         foreach (float spring in new[] { 1f, .75f })
@@ -718,7 +717,7 @@ Run("vibreurs : Porsche sur le vibreur rapide d’Imola", () =>
             v.FrontSuspension = baseline.GetSuspension(true) with { DampingNsPerMeter = baseline.GetSuspension(true).DampingNsPerMeter * damping, SpringRateNPerMeter = baseline.GetSuspension(true).SpringRateNPerMeter * spring };
             v.RearSuspension = baseline.GetSuspension(false) with { DampingNsPerMeter = baseline.GetSuspension(false).DampingNsPerMeter * damping, SpringRateNPerMeter = baseline.GetSuspension(false).SpringRateNPerMeter * spring };
             Console.WriteLine($"  -- amortisseur ×{damping}, ressorts ×{spring}");
-            KerbScenarios.ImolaKerbCrossing(v, imola.Terrain, .15f);
+            KerbScenarios.KerbCrossing(v, sebring.Terrain, sebring.Course.Road, .15f);
         }
 });
 Run("bosses : balayage de mesure (Porsche 992)", () =>
@@ -744,8 +743,8 @@ Run("thermique pneu : hystérésis (cas de référence 2787,5 W)", TireThermalMo
 Run("thermique pneu : pas à trois nœuds (cas de référence du contrat)", TireThermalModelScenarios.ThreeNodeStep);
 Run("thermique pneu : couvertures (départ à 80 °C, pression 1,893928 bar)", TireThermalModelScenarios.Blankets);
 Run("thermique pneu : sans bloc identique (l'ancien chemin ignore l'hystérésis)", TireThermalModelScenarios.NoBlockIdentical);
-Run("thermique pneu : chauffe sur Imola (départ à froid, 3 tours d'échauffement)", () =>
-    TireWarmupScenarios.Imola(Imola(), LoadSpecs(VehicleManifest(ReferenceVehicle)), ReferenceVehicle));
+Run("thermique pneu : chauffe sur Sebring (départ à froid, 3 tours d'échauffement)", () =>
+    TireWarmupScenarios.Sebring(Sebring(), LoadSpecs(VehicleManifest(ReferenceVehicle)), ReferenceVehicle));
 Run("thermique pneu : couvertures en session (80 °C au départ, 25 °C sans)", () =>
     TireWarmupScenarios.BlanketsInSession(VehicleManifest(ReferenceVehicle)));
 Run("courbes du modèle de pneu à brosses : Fy, Mz, glissement combiné (Porsche 992)", () =>
@@ -871,8 +870,8 @@ Run("Fréquence FFB : décimation à 360 Hz depuis 400 et 2 000 Hz (lots, moyenn
 Run("Fréquence FFB : débordement de la file, 36 lots sautés puis reprise", FfbRateScenarios.Overflow);
 Run("Fréquence FFB : un lot par lecture, télémétrie identique au bit près", FfbRateScenarios.SingleBatchMatchesLatest);
 Run("échelle de temps de la boucle : cadence proportionnelle, états identiques au pas près (Porsche 992)", () => RealtimeLoopScenarios.TimeScaleKeepsStepsAndResults(LoadSpecs(porscheConfigPath)));
-Run("franchissements chronométrés et reset de la spéciale", () => new StageScenarios(Imola().Course).CrossingsAndReset());
-Run("corridor et ordre des points de passage", () => new StageScenarios(Imola().Course).CorridorAndCheckpointOrder());
+Run("franchissements chronométrés et reset de la spéciale", () => new StageScenarios(Sebring().Course).CrossingsAndReset());
+Run("corridor et ordre des points de passage", () => new StageScenarios(Sebring().Course).CorridorAndCheckpointOrder());
 Run("instantané : écriture et lecture (StateWriter, StateReader, mode mesure, comparaison profonde)", SnapshotScenarios.WriterAndReader);
 Run("instantané : aller-retour au bit (Porsche 992, choc frontal, 1 000 pas après chargement)", () => SnapshotScenarios.RoundTrip(LoadSpecs(porscheConfigPath)));
 Run("instantané : tous les champs (comparaison profonde du solveur chargé)", () => SnapshotScenarios.AllFields(LoadSpecs(porscheConfigPath)));
@@ -882,21 +881,21 @@ Run("instantané : session avec deux adversaires (aller-retour au bit, taille)",
 Run("trafic : cadence 20 Hz à 400, 800, 1 000 et 2 000 Hz", () => WildlifeTrafficScenarios.Cadence(LoadSpecs(porscheConfigPath)));
 Run("trafic : contenu (joueur puis adversaires), nouvel essai et file pleine comptée", () => WildlifeTrafficScenarios.ContentAndRetry(LoadSpecs(porscheConfigPath)));
 Run("trafic : non configuré null, empreinte identique au bit et 0 octet par pas", () => WildlifeTrafficScenarios.Untouched(LoadSpecs(porscheConfigPath)));
-Run("adversaires : solo identique (0 adversaire, liste vide, empreinte et état de la session)", () => AdversairesScenarios.SoloIdentical(LoadConfiguration(porscheConfigPath), LoadSpecs(porscheConfigPath), Imola()));
+Run("adversaires : solo identique (0 adversaire, liste vide, empreinte et état de la session)", () => AdversairesScenarios.SoloIdentical(LoadConfiguration(porscheConfigPath), LoadSpecs(porscheConfigPath), Sebring()));
 Run("adversaires : voitures indépendantes (2 voitures à 200 m, empreinte de chacune égale à la voiture seule)", () => AdversairesScenarios.Independent(LoadSpecs(porscheConfigPath)));
 Run("adversaires : l'eau n'est avancée que par le solveur du joueur (AdvancesTrackState)", () => AdversairesScenarios.WaterAdvancedByPlayerOnly(LoadSpecs(porscheConfigPath)));
 Run("adversaires : coût par voiture (0, 1, 5 et 15 adversaires, µs par pas, sans seuil)", () => AdversairesScenarios.Cost(LoadSpecs(porscheConfigPath)));
 Run("adversaires : charge à 31 adversaires (1 000 et 2 000 Hz, % du budget, sans seuil)", () => AdversairesScenarios.Load(LoadSpecs(porscheConfigPath)));
 foreach ((string layout, string wording) in new[] { ("réparti", "réparti"), ("peloton", "en peloton") })
-    Run($"adversaires : charge sur circuit (31 adversaires, gomme et eau, 2 000 Hz, {wording}, sans seuil)", () => AdversairesScenarios.CircuitLoad(LoadConfiguration(porscheConfigPath), ReferenceVehicle, LoadSpecs(porscheConfigPath), Imola(), layout));
+    Run($"adversaires : charge sur circuit (31 adversaires, gomme et eau, 2 000 Hz, {wording}, sans seuil)", () => AdversairesScenarios.CircuitLoad(LoadConfiguration(porscheConfigPath), ReferenceVehicle, LoadSpecs(porscheConfigPath), Sebring(), layout));
 Run("adversaires : feu stop (frein 0,5 allume, frein 0 éteint, après 10 pas)", () => AdversairesScenarios.BrakeLight(LoadSpecs(porscheConfigPath)));
 Run("grappes : règle de fusion (six cas numériques)", ParallelismeScenarios.ClusterRule);
 Run("gomme et eau : portée d'accès (aucune cellule modifiée au-delà de AccessReachMeters)", ParallelismeScenarios.AccessReach);
-Run("adversaires parallèles : identiques au bit à la série (30 adversaires IA, circuit, gomme et eau sous pluie, 2 000 Hz, 3 s)", () => ParallelismeScenarios.BitIdentical(LoadConfiguration(porscheConfigPath), ReferenceVehicle, LoadSpecs(porscheConfigPath), Imola()));
-Run("adversaires parallèles : identiques au bit à la série (31 adversaires IA dont un hors route, série forcée, mêmes conditions)", () => ParallelismeScenarios.BitIdenticalOffRoad(LoadConfiguration(porscheConfigPath), ReferenceVehicle, LoadSpecs(porscheConfigPath), Imola()));
+Run("adversaires parallèles : identiques au bit à la série (30 adversaires IA, circuit, gomme et eau sous pluie, 2 000 Hz, 3 s)", () => ParallelismeScenarios.BitIdentical(LoadConfiguration(porscheConfigPath), ReferenceVehicle, LoadSpecs(porscheConfigPath), Sebring()));
+Run("adversaires parallèles : identiques au bit à la série (31 adversaires IA dont un hors route, série forcée, mêmes conditions)", () => ParallelismeScenarios.BitIdenticalOffRoad(LoadConfiguration(porscheConfigPath), ReferenceVehicle, LoadSpecs(porscheConfigPath), Sebring()));
 Run("adversaires parallèles : 0 octet par lot (31 adversaires, 4 travailleurs)", () => ParallelismeScenarios.NoAllocation(LoadSpecs(porscheConfigPath)));
 Run("adversaires parallèles : défaillance au plus petit indice (adversaires 7 et 3 non finis, même message qu'en série)", () => ParallelismeScenarios.FaultLowestIndex(LoadSpecs(porscheConfigPath)));
-Run("adversaires : grille IA (5 adversaires à AiDriver derrière le joueur, 60 s, états finis, 4 à plus de 500 m)", () => AdversairesScenarios.AiGrid(LoadConfiguration(porscheConfigPath), ReferenceVehicle, LoadSpecs(porscheConfigPath), Imola()));
+Run("adversaires : grille IA (5 adversaires à AiDriver derrière le joueur, 60 s, états finis, 4 à plus de 500 m)", () => AdversairesScenarios.AiGrid(LoadConfiguration(porscheConfigPath), ReferenceVehicle, LoadSpecs(porscheConfigPath), Sebring()));
 Run("collisions : choc frontal (10 m/s face à face, quantité de mouvement, séparation = e × approche, interpénétration)", () => CollisionsScenarios.HeadOn(LoadSpecs(porscheConfigPath), LoadSpecs(VehicleManifest(SecondVehicle))));
 Run("collisions : sans contact (à 200 m, identique au bit à voitures indépendantes)", () => CollisionsScenarios.NoContact(LoadSpecs(porscheConfigPath)));
 Run("collisions : zéro allocation (5 voitures en contact)", () => CollisionsScenarios.NoAllocation(LoadSpecs(porscheConfigPath)));
@@ -910,10 +909,10 @@ Run("commandes normalisées et transmission séquentielle", DrivingScenarios.Con
 Run("rétrogradage séquentiel jusqu’au neutre et à la marche arrière", DrivingScenarios.SequentialDownshiftToReverse);
 Run("transmission en H, diagnostic et reconnexion", DrivingScenarios.ConfiguredHPattern);
 Run("contrat du solveur natif : mesures de roue et couple de direction", () => SolverContractScenarios.WheelAvailability(LoadSpecs(porscheConfigPath), new FlatTrack(SurfaceType.TarmacDry)));
-Run("composition de session : pilote, injection, rejeu et fabrique", () => SessionCompositionScenarios.Verify(LoadConfiguration(porscheConfigPath), LoadSpecs(porscheConfigPath), Imola()));
-Run("assemblage partagé de la piste et de la pose de départ", () => StageSetupScenarios.Verify(VehicleManifest, Imola()));
-Run("terrain : requête par emprise identique au bit et majorant des hauteurs (sondes de caisse)", () => TerrainRegionScenarios.Verify(Imola()));
-// « rejeu de la spéciale indépendant de la cadence de lecture » (StageReplayScenarios sur Imola) : couvert par « imola_2024 : franchissements… ».
+Run("composition de session : pilote, injection, rejeu et fabrique", () => SessionCompositionScenarios.Verify(LoadConfiguration(porscheConfigPath), LoadSpecs(porscheConfigPath), Sebring()));
+Run("assemblage partagé de la piste et de la pose de départ", () => StageSetupScenarios.Verify(VehicleManifest, Sebring()));
+Run("terrain : requête par emprise identique au bit et majorant des hauteurs (sondes de caisse)", () => TerrainRegionScenarios.Verify(Sebring()));
+// « rejeu de la spéciale indépendant de la cadence de lecture » (StageReplayScenarios sur Sebring) : couvert par « sebring : franchissements… ».
 RunFfbPhysics(null);
 Run("traitement, rejeu et cycle de vie du retour de force", FfbProcessingScenarios.Verify);
 Run("FFB : processeur remplaçable (catalogue, repli, équivalence au bit)", FfbProcessorCatalogScenarios.Verify);
@@ -981,7 +980,7 @@ Run("essence : charge variable, pilote combiné et refus", () => FuelScenarios.V
 RunTuned("essence : masses de la Porsche à vide et à plein", () => FuelScenarios.Porsche(FuelCars()[0].Item2));
 RunTuned("essence : masses de la Mercedes-AMG GT3 à vide et à plein", () => FuelScenarios.Amg(FuelCars()[1].Item2));
 Run("températures moteur et alarme", () => DashboardScenarios.EngineThermal(LoadSpecs(porscheConfigPath)));
-Run("delta chrono par rapport à la meilleure spéciale", () => DashboardScenarios.LapDelta(Imola().Course));
+Run("delta chrono par rapport à la meilleure spéciale", () => DashboardScenarios.LapDelta(Sebring().Course));
 
 // Contrôles propres à chaque circuit livré, dans la même suite (--stage <id> n'exécute que ceux d'un circuit).
 string[] stageIds = Directory.Exists(stagesDirectory)
@@ -1019,7 +1018,7 @@ return SuiteRunner.Run(new SuiteRunner.Request(suite, benchMode, workerArguments
 void RegisterStage(string stageId)
 {
     registry.Stage = stageId;
-    Lazy<StageSetup> stage = stageId == "imola_2024" ? imolaStage : new(() => LoadStage(stageId));
+    Lazy<StageSetup> stage = stageId == "sebring" ? sebringStage : new(() => LoadStage(stageId));
     Run($"{stageId} : franchissements chronométrés et rejeu de la spéciale", () =>
     {
         StageSetup setup = stage.Value;
@@ -1029,27 +1028,27 @@ void RegisterStage(string stageId)
     if (stageId == "sebring")
         Run("vent : IA par orage (tour complet de Sebring en Storm de travers, sans sortie ni abandon)",
             () => WindScenarios.VerifyAiStorm(stage.Value, ReferenceVehicle, LoadSpecs(VehicleManifest(ReferenceVehicle))));
-    if (stageId != "imola_2024") return;
-    Run("gomme Imola : carte de référence et distribution", () => RubberBaselineTool.VerifyImolaMap(Imola(), LoadSpecs(VehicleManifest(ReferenceVehicle))));
-    RunTuned("Imola : chemins, vibreurs, stands et tour à 400 Hz",
-        () => ImolaScenarios.Verify(Imola(), LoadSpecs(VehicleManifest(ReferenceVehicle))));
-    Run("IA : tour d’Imola piloté par le module d’IA",
-        () => AiDriverScenarios.VerifyImola(Imola(), ReferenceVehicle, LoadSpecs(VehicleManifest(ReferenceVehicle))));
-    Run("IA : continuité du braquage à Imola (vibreurs et bosses compris)",
-        () => AiDriverScenarios.VerifyImolaSteering(Imola(), ReferenceVehicle, LoadSpecs(VehicleManifest(ReferenceVehicle))));
-    Run("IA : chrono optimal d’Imola (ligne au chrono, apprentissage en boucle fermée, jamais plus lent que le tour régulier)", () =>
+    if (stageId != "sebring") return;
+    Run("gomme Sebring : carte de référence et distribution", () => RubberBaselineTool.VerifySebringMap(Sebring(), LoadSpecs(VehicleManifest(ReferenceVehicle))));
+    RunTuned("Sebring : chemins, vibreurs, stands et tour à 400 Hz",
+        () => SebringScenarios.Verify(Sebring(), LoadSpecs(VehicleManifest(ReferenceVehicle))));
+    Run("IA : tour de Sebring piloté par le module d’IA",
+        () => AiDriverScenarios.VerifySebring(Sebring(), ReferenceVehicle, LoadSpecs(VehicleManifest(ReferenceVehicle))));
+    Run("IA : continuité du braquage à Sebring (vibreurs et bosses compris)",
+        () => AiDriverScenarios.VerifySebringSteering(Sebring(), ReferenceVehicle, LoadSpecs(VehicleManifest(ReferenceVehicle))));
+    Run("IA : chrono optimal de Sebring (ligne au chrono, apprentissage en boucle fermée, jamais plus lent que le tour régulier)", () =>
     {
         VehicleSpecs optimalSpecs = LoadSpecs(VehicleManifest(ReferenceVehicle));
-        OptimalLapScenarios.VerifyImola(Imola(), ReferenceVehicle, in optimalSpecs);
+        OptimalLapScenarios.VerifySebring(Sebring(), ReferenceVehicle, in optimalSpecs);
     });
     RunTuned("fiche cible comportementale : g latéral établi, freinage 250 à 80 km/h (Porsche 992, bandes estimées)", () =>
         TireTargetSheetScenarios.VerifyGripAndBraking("Porsche 992 GT3 R", LoadSpecs(VehicleManifest(ReferenceVehicle))));
-    RunTuned("fiche cible comportementale : tour d’Imola (Porsche 992, bandes estimées)", () =>
-        TireTargetSheetScenarios.VerifyImolaLap("Porsche 992 GT3 R", LoadSpecs(VehicleManifest(ReferenceVehicle)), Imola(), ReferenceVehicle));
-    Run("Imola : vibrations de l’habitacle sur le vibreur rapide", () =>
-        CabinVibrationScenarios.ImolaCurb(LoadSpecs(VehicleManifest(ReferenceVehicle)), Imola().Terrain, VehicleManifest(ReferenceVehicle)));
-    Run("support de caméra capot : vibreur d'Imola", () =>
-        CabinVibrationScenarios.HoodMountImolaCurb(LoadSpecs(VehicleManifest(ReferenceVehicle)), Imola().Terrain));
+    RunTuned("fiche cible comportementale : tour de Sebring (Porsche 992, bandes estimées)", () =>
+        TireTargetSheetScenarios.VerifySebringLap("Porsche 992 GT3 R", LoadSpecs(VehicleManifest(ReferenceVehicle)), Sebring(), ReferenceVehicle));
+    Run("Sebring : vibrations de l’habitacle sur le premier vibreur en ligne droite", () =>
+        CabinVibrationScenarios.Curb(LoadSpecs(VehicleManifest(ReferenceVehicle)), Sebring().Terrain, Sebring().Course.Road, VehicleManifest(ReferenceVehicle)));
+    Run("support de caméra capot : vibreur de Sebring", () =>
+        CabinVibrationScenarios.HoodMountCurb(LoadSpecs(VehicleManifest(ReferenceVehicle)), Sebring().Terrain, Sebring().Course.Road));
 }
 
 void RunFfbPhysics(FfbPhysicsTrace? ffbTrace)

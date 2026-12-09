@@ -354,24 +354,24 @@ try {
     $sequentialGodot = @()
     $recordingProcesses = @()
     Measure-Step 'godot tests' {
-        # Replays produits par le headless : un tour complet d'Imola (empreintes identiques), un tour d'Imola raccourci dont
+        # Replays produits par le headless : un tour complet de Sebring (empreintes identiques), un tour de Sebring raccourci dont
         # stage.json diffère (avertissement, 12 s) et un circuit absent du jeu (refus). Aucun n'est conservé hors artifacts/.
         $null = New-Item -ItemType Directory -Path $replayDirectory
-        $imolaPackage = Join-Path $contentRoot 'stages/imola_2024'
-        foreach ($variant in @(@{ Stage = 'imola_2024'; Directory = 'stages_short'; Finish = 335.0 },
-                               @{ Stage = 'imola_other'; Directory = 'stages_other'; Finish = 335.0 })) {
+        $sebringPackage = Join-Path $contentRoot 'stages/sebring'
+        foreach ($variant in @(@{ Stage = 'sebring'; Directory = 'stages_short'; Finish = 335.0 },
+                               @{ Stage = 'sebring_other'; Directory = 'stages_other'; Finish = 335.0 })) {
             $package = (New-Item -ItemType Directory -Path (Join-Path $replayDirectory "$($variant.Directory)/$($variant.Stage)")).FullName
-            foreach ($file in 'route.json', 'terrain.bin', 'obstacles.json') { Copy-Item (Join-Path $imolaPackage $file) $package }
-            $stage = Get-Content -Raw -Encoding UTF8 (Join-Path $imolaPackage 'stage.json') | ConvertFrom-Json
+            foreach ($file in 'route.json', 'terrain.bin', 'obstacles.json') { Copy-Item (Join-Path $sebringPackage $file) $package }
+            $stage = Get-Content -Raw -Encoding UTF8 (Join-Path $sebringPackage 'stage.json') | ConvertFrom-Json
             $stage.timing.checkpointsMeters = @()
             $stage.timing.finishStationMeters = $variant.Finish
             [IO.File]::WriteAllText((Join-Path $package 'stage.json'), ($stage | ConvertTo-Json -Depth 8), (New-Object Text.UTF8Encoding $false))
         }
         $vehicles = Join-Path $contentRoot 'vehicles'
         $recordings = @(
-            @{ File = 'imola.rgreplay'; Stage = 'imola_2024'; Stages = (Join-Path $contentRoot 'stages') },
-            @{ File = 'imola-court.rgreplay'; Stage = 'imola_2024'; Stages = (Join-Path $replayDirectory 'stages_short') },
-            @{ File = 'autre-circuit.rgreplay'; Stage = 'imola_other'; Stages = (Join-Path $replayDirectory 'stages_other') })
+            @{ File = 'sebring.rgreplay'; Stage = 'sebring'; Stages = (Join-Path $contentRoot 'stages') },
+            @{ File = 'sebring-court.rgreplay'; Stage = 'sebring'; Stages = (Join-Path $replayDirectory 'stages_short') },
+            @{ File = 'autre-circuit.rgreplay'; Stage = 'sebring_other'; Stages = (Join-Path $replayDirectory 'stages_other') })
         foreach ($recording in $recordings) {
             $recordingArguments = @($scenarios[0], '--vehicles', $vehicles, '--stages', $recording.Stages, '--ai-lap', '2024_porsche_992_gt3_r',
                 '--stage', $recording.Stage, '--record', (Join-Path $replayDirectory $recording.File))
@@ -416,7 +416,7 @@ try {
         Add-GodotVehicleJobs $jobs 'dashboard-leds-test' 'verify_dashboard_leds.gd' @('--dashboard-leds')
         Add-GodotVehicleJobs $jobs 'dashboard-display-test' 'verify_dashboard_display.gd' @('--dashboard-display')
         $jobs.Add((New-GodotJob 'render-look-test' 'verify_render_look.gd' @('--render-look')))
-        $jobs.Add((New-GodotJob 'imola-stage-test' 'verify_imola_stage.gd' @('--imola', '--porsche')))
+        $jobs.Add((New-GodotJob 'sebring-stage-test' 'verify_sebring_stage.gd' @('--sebring', '--porsche')))
         Add-GodotVehicleJobs $jobs 'center-mirror-test' 'verify_center_mirror.gd' @('--center-mirror') @('mirror')
 
         $packet = @($jobs | Where-Object { -not $_.Rendered -and $sequentialGodot -notcontains $_.Name })
@@ -442,7 +442,7 @@ try {
     if ($recorded) {
         $null = Invoke-Step 'godot replay' {
             Invoke-GodotTest 'stage-replay-test' 'verify_stage_replay.gd' @('--stage-replay') @(
-                (Join-Path $replayDirectory 'imola.rgreplay'), (Join-Path $replayDirectory 'imola-court.rgreplay'),
+                (Join-Path $replayDirectory 'sebring.rgreplay'), (Join-Path $replayDirectory 'sebring-court.rgreplay'),
                 (Join-Path $replayDirectory 'autre-circuit.rgreplay'))
         }
         $null = Invoke-Step 'godot replay-cli' {
@@ -450,9 +450,9 @@ try {
             $env:APPDATA = (New-Item -ItemType Directory -Path (Join-Path $runDirectory 'replay-cli')).FullName
             $env:RACINGGAME_USERDATA = Join-Path $env:APPDATA 'RacingGame'
             $cliLog = Join-Path $env:APPDATA 'replay-cli.log'
-            $pattern = 'Replay playback: 2024_porsche_992_gt3_r on imola_2024'
+            $pattern = 'Replay playback: 2024_porsche_992_gt3_r on sebring'
             Invoke-Checked $godot @('--headless', '--path', $clientProject, '--max-fps', '60', '--quit-after', '240', '--log-file', $cliLog,
-                '--', '--replay', (Join-Path $replayDirectory 'imola-court.rgreplay'))
+                '--', '--replay', (Join-Path $replayDirectory 'sebring-court.rgreplay'))
             # Le journal peut etre cree apres la sortie du processus Godot : attente bornee (60 s), comme Invoke-GodotTest.
             $deadline = [DateTime]::UtcNow.AddSeconds(60)
             while ([DateTime]::UtcNow -lt $deadline -and -not ((Test-Path -LiteralPath $cliLog) -and (Select-String -LiteralPath $cliLog -Pattern $pattern -Quiet))) {

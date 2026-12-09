@@ -100,7 +100,7 @@ internal static class SimulationFaultScenarios
             {
                 Content = new DirectoryHostContent(clientRoot, userData, HostEngine.Unreal),
                 VehicleId = "2024_porsche_992_gt3_r",
-                StageId = "imola_2024",
+                StageId = "sebring",
                 WindowHandle = 0,
                 DriverOverride = new ThrottleDriver(),
                 SimulationFactory = setup => new VehicleSimulator(setup with { TireForceModel = new NanModel(NanAfterCalls) }),

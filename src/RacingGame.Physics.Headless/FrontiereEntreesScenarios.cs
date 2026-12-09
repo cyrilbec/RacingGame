@@ -19,7 +19,7 @@ namespace RacingGame.Physics.Headless;
 internal static class FrontiereEntreesScenarios
 {
     private const string VehicleId = "2024_porsche_992_gt3_r";
-    private const string StageId = "imola_2024";
+    private const string StageId = "sebring";
     private const float Dt = 1f / 60f;
 
     // Valeurs de HostAction relevées avant migration puis figées.

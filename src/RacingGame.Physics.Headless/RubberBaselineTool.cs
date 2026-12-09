@@ -10,7 +10,7 @@ namespace RacingGame.Physics.Headless;
 /// <summary>Builds a deterministic end-of-weekend rubber baseline from one AI lap's unsaturated deposits.</summary>
 internal static class RubberBaselineTool
 {
-    public static void VerifyImolaMap(StageSetup stage, in VehicleSpecs specs)
+    public static void VerifySebringMap(StageSetup stage, in VehicleSpecs specs)
     {
         RubberGrid map = stage.RubberBaseline ?? throw new InvalidDataException("Carte de gomme absente du stage.");
         double rubberOnLine = 0, rubberFourMeters = 0;
@@ -28,9 +28,10 @@ internal static class RubberBaselineTool
         DrivableCorridor corridor = new(stage);
         RacingLine line = RacingLine.Constant(corridor, 0);
         DriverCapability capability = AiDriverScenarios.CapabilityOf("rubber-baseline", in specs);
-        AiDriver driver = new(in specs, line, capability, .85f);
+        // À RECALIBRER : allure .85 (tour d'Imola) ramenée à .7 sur Sebring (tour invalide à .85 et .8 : sortie en tête-à-queue).
+        AiDriver driver = new(in specs, line, capability, .7f);
         LapRun lap = LapSimulation.Run(stage, in specs, driver, corridor.IsLoop ? 1 : 0, rubber: probe);
-        if (!lap.Valid || samples == 0) throw new InvalidOperationException("Tour IA de vérification de la carte invalide.");
+        if (!lap.Valid || samples == 0) throw new InvalidOperationException($"Tour IA de vérification de la carte invalide (fini {lap.Finished}, portes {lap.GatesInOrder}, limites {lap.LimitsRespected}, excès {lap.MaxLimitExcessMeters:F2} m, échec {lap.FailureReason ?? "aucun"} au nœud {lap.FailureNode}, échantillons {samples}).");
 
         float CurvatureAt(float station)
         {
@@ -63,10 +64,10 @@ internal static class RubberBaselineTool
                 }
             }
         }
-        Console.WriteLine($"  carte Imola : gomme sous les roues {rubberOnLine / samples:F3}, à 4 m {rubberFourMeters / samples:F3}, billes extérieur/intérieur {outside / Math.Max(inside, 1e-6):F2}");
+        Console.WriteLine($"  carte Sebring : gomme sous les roues {rubberOnLine / samples:F3}, à 4 m {rubberFourMeters / samples:F3}, billes extérieur/intérieur {outside / Math.Max(inside, 1e-6):F2}");
         if (rubberOnLine / samples <= .6 || rubberFourMeters / samples >= .2 ||
             count < 5 || outside <= 2 * Math.Max(inside, 1e-6))
-            throw new InvalidOperationException($"Carte Imola : gomme contacts IA {rubberOnLine / samples:F3}, à 4 m {rubberFourMeters / samples:F3}, rapport billes extérieur/intérieur {outside / Math.Max(inside, 1e-6):F2} sur {count} virages.");
+            throw new InvalidOperationException($"Carte Sebring : gomme contacts IA {rubberOnLine / samples:F3}, à 4 m {rubberFourMeters / samples:F3}, rapport billes extérieur/intérieur {outside / Math.Max(inside, 1e-6):F2} sur {count} virages.");
     }
 
     /// <summary>

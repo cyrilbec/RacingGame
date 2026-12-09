@@ -23,7 +23,7 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FRacingWiperGeometryTest, "RacingGame.Host.Wipe
  */
 bool FRacingWiperGeometryTest::RunTest(const FString& Parameters)
 {
-	if (!TestTrue(TEXT("carte Imola chargee"), FEditorFileUtils::LoadMap(TEXT("/Game/Maps/Imola"), false, false))) return false;
+	if (!TestTrue(TEXT("carte Sebring chargee"), FEditorFileUtils::LoadMap(TEXT("/Game/Maps/Sebring"), false, false))) return false;
 	UWorld* World = GEditor ? GEditor->GetEditorWorldContext().World() : nullptr;
 	if (!TestNotNull(TEXT("monde de l'editeur"), World)) return false;
 
@@ -34,7 +34,7 @@ bool FRacingWiperGeometryTest::RunTest(const FString& Parameters)
 	bool bOk = TestTrue(TEXT("voitures trouvees"), Ids.Num() > 0);
 	for (const FString& Id : Ids)
 	{
-		const FScopedHostSettings Scoped(Id, TEXT("imola_2024"));
+		const FScopedHostSettings Scoped(Id, TEXT("sebring"));
 		// Profil clavier d'essai : seule la touche H, liée à « Essuie-glace : changer de mode ».
 		const FString Profiles = FString::Printf(TEXT("{\"version\":1,\"activeProfileId\":\"11111111-2222-3333-4444-555555555555\",\"profiles\":[{")
 			TEXT("\"version\":1,\"id\":\"11111111-2222-3333-4444-555555555555\",\"name\":\"Essai\",\"transmission\":\"Automatic\",\"clutch\":\"Assisted\",")

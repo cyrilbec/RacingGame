@@ -8,21 +8,6 @@ internal static class FrontiereMateriauxAttendus
     /// <summary>Rôles : circuit, rôle, liste ordonnée de noms ; l'eau est « matériau|genre ».</summary>
     public static readonly Dictionary<string, Dictionary<string, string[]>> Roles = new()
     {
-        ["imola_2024"] = new()
-        {
-            ["opaque"] = [],
-            ["road"] = [],
-            ["fullDetail"] = ["grilles.001", "barbed.001", "fences.001", "box_fence.001"],
-            ["soilLook"] = [],
-            ["matte"] = ["top_ext.001", "imola_a.001", "imola_c.001"],
-            ["water"] = [],
-            ["walls"] = ["box_wall.001", "walls.001", "whiteconc.001", "pit_conc.001"],
-            ["posters"] = ["imola_paint.001", "brd.001"],
-            ["streaks"] = [],
-            ["underpassCasters"] = ["track_bridges.001", "bridges_sponsor.001", "Main_board.001", "StartBridgeStructure.001", "StartBridgeFrontPanel.001"],
-            ["hiddenNodes"] = [],
-            ["flagNodes"] = [],
-        },
         ["sebring"] = new()
         {
             ["opaque"] = [],
@@ -88,20 +73,6 @@ internal static class FrontiereMateriauxAttendus
     /// <summary>Valeurs : circuit, champ, forme canonique (voir FrontiereMateriauxScenarios.Canon).</summary>
     public static readonly Dictionary<string, Dictionary<string, string>> Values = new()
     {
-        ["imola_2024"] = new()
-        {
-            ["grass"] = "2|0.3|0.16|0.7",
-            ["soilOverrides"] = "sand.001:0.6,0.03,0.012,0.95",
-            ["walls"] = "0.46|3|0.85|1",
-            ["streakStrength"] = "null",
-            ["familiesMinQuality"] = "Haut",
-            ["roadLook"] = "asphalt.001{albedo=0.92;roughness=0.86} asphalt_dark.001{albedo=0.95;roughness=0.88} asph_old.001{albedo=0.9;roughness=0.9}",
-            ["multilayer"] = "",
-            ["slabs"] = "null",
-            ["fountainJets"] = "",
-            ["lights"] = "",
-            ["vegetationAlphaFloor"] = "0.25",
-        },
         ["sebring"] = new()
         {
             ["grass"] = "2|0.3|0|0",

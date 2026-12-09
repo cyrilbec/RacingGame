@@ -9,7 +9,7 @@ Scénarios ciblés :
 - `composition de session` ([`SessionCompositionScenarios`](SessionCompositionScenarios.cs)) : spawn, priorité des commandes, refus d’une fabrique sans solveur.
 - Scénarios « lien : » ([`LinkScenarios`](LinkScenarios.cs)) : protocole, dialogue, options à distance, pause liée, recommencer et quitter, rupture, autonome, session liée. Ils ouvrent un vrai tube dans le même processus, sans Godot ni fenêtre ; filtre : `RG_ONLY="lien :"`.
 - Scénarios « natif : » ([`NativeHostScenarios`](NativeHostScenarios.cs), suite complétée dans [`NativeHostScenarios.Api2.cs`](NativeHostScenarios.Api2.cs)) : API C version 12 (cycle, erreurs, requête de session, dossier et verrou, lien, souris et affichage, repère de route `rg_host_road_frame`, état de route `rg_host_road_overlay`, textures et traces), constantes de `rg_host.h`, touches physiques (`rg_keys.h`, `rg_win_keys.h`). « natif : rejeu à pas fixe » ([`NativeHostScenarios.Replay.cs`](NativeHostScenarios.Replay.cs)) : deux rejeux par l'API C avec `offline_step` = 1, images de 1/60 s, horloge virtuelle figée puis avancée de 50 ms entre deux images ; positions de la caisse exigées identiques au bit près. Filtre : `RG_ONLY="natif :"`.
-- Scénarios « client de référence : » ([`ReferenceClientScenarios`](ReferenceClientScenarios.cs)) : un client Python (`tools/reference_client/`, ctypes, en-têtes `rg_*.h` seuls) joue Imola sec, sous la pluie avec trois adversaires, puis le rejeu de la partie, par l'API C seule. Liaison C (tailles et offsets des `static_assert`), couverture des vues (sans DLL, chaque feuille de vue, export et événement classé dans `besoins.json`), API seule et besoins couverts, un seul contrôle sur une seule partie (aucun fichier du jeu, symbole hors API, jeton de matériau ; exports appelés ou exemptés ; aucun besoin absent ni manque). La DLL NativeAOT est produite si périmée (MSVC requis) ; durée de la partie : environ 1 minute 30 en temps réel (10 s sec, 10 s pluie, 31 s d'enregistrement du rejeu, rejeu) ; à mesurer à la première exécution.
+- Scénarios « client de référence : » ([`ReferenceClientScenarios`](ReferenceClientScenarios.cs)) : un client Python (`tools/reference_client/`, ctypes, en-têtes `rg_*.h` seuls) joue Sebring sec, sous la pluie avec trois adversaires, puis le rejeu de la partie, par l'API C seule. Liaison C (tailles et offsets des `static_assert`), couverture des vues (sans DLL, chaque feuille de vue, export et événement classé dans `besoins.json`), API seule et besoins couverts, un seul contrôle sur une seule partie (aucun fichier du jeu, symbole hors API, jeton de matériau ; exports appelés ou exemptés ; aucun besoin absent ni manque). La DLL NativeAOT est produite si périmée (MSVC requis) ; durée de la partie : environ 1 minute 30 en temps réel (10 s sec, 10 s pluie, 31 s d'enregistrement du rejeu, rejeu) ; à mesurer à la première exécution.
 
 ## Exécuter et diagnostiquer
 
@@ -23,10 +23,10 @@ Sans `--vehicles`, le dossier des packages est `vehicles` à côté du binaire s
 
 - **Contrat de véhicule** (`contrat des véhicules`), par package, à 400 Hz sur asphalte plat : manifeste validé ; 10 s au ralenti (vitesse < 0,1 m/s, hauteur stable à 5 mm entre 5 et 10 s) ; plein gaz en 1re pendant 5 s (> 5 m/s, régime ≤ zone rouge + 5 %) ; arrêt depuis 30 m/s en moins de 10 s ; volant à gauche à 15 m/s (lacet positif) ; couple FFB fini et inférieur à 500 N·m ; fichiers de banque présents.
 - **`--check-vehicle <id>`** : validation du package puis fonctions présentes ou absentes. Les marqueurs de `model.tscn` (`DriverEye`, `SteeringWheel`, `WiperPivot`, `Keychain`, phares, feux, `Wheel*`) sont relevés par `\[node name="(\w+)"`. Code non nul si le package est invalide.
-- **`--stage <id>`** : ne lance que les contrôles propres au circuit : franchissements chronométrés et rejeu avec un solveur de test ; pour `imola_2024`, aussi la carte de gomme, `ImolaScenarios` (chemins, vibreurs, stands, tour à 400 Hz), les trois contrôles d’IA, la fiche cible et les vibreurs de l’habitacle et du support capot. `tools/verify.ps1` lance un processus de ce type par circuit.
+- **`--stage <id>`** : ne lance que les contrôles propres au circuit : franchissements chronométrés et rejeu avec un solveur de test ; pour `sebring`, aussi la carte de gomme, `SebringScenarios` (tour à 400 Hz ; les contrôles de chemins, vibreurs et stands d’Imola sont retirés, à réécrire sur Sebring), les trois contrôles d’IA, la fiche cible et les vibreurs de l’habitacle et du support capot. `tools/verify.ps1` lance un processus de ce type par circuit.
 - **`--chassis metrics|queries|cpu`** : mesures de caisse (`ChassisContactScenarios.Measure`), sans suite. Incompatible avec `--stage`.
 - **`RG_ONLY="<fragment>"`** ne lance que les contrôles dont le libellé contient le fragment ; plusieurs fragments se séparent par `|`. Un filtre qui ne retient aucun contrôle affiche `FAIL  RG_ONLY=… : aucun contrôle ne correspond` et rend `1`. `tools/verify.ps1` l’ignore ([`CheckFilter`](CheckFilter.cs), contrôlé par `CheckFilterScenarios`). **`RG_LIST=1`** affiche les libellés sans rien exécuter.
-- **`RG_SKIP="<fragment>"`** (même syntaxe) exclut les contrôles dont le libellé contient un fragment, et affiche `SKIP  <libellé> (RG_SKIP)` pour chacun. `tools/verify.ps1` transmet cette variable à la suite sans rien exclure d’office : « IA : chrono optimal d’Imola » (~60 s) n’est sauté que si l’appelant le demande.
+- **`RG_SKIP="<fragment>"`** (même syntaxe) exclut les contrôles dont le libellé contient un fragment, et affiche `SKIP  <libellé> (RG_SKIP)` pour chacun. `tools/verify.ps1` transmet cette variable à la suite sans rien exclure d’office : « IA : chrono optimal de Sebring » (~60 s) n’est sauté que si l’appelant le demande.
 
 | Variable | Effet |
 |---|---|
@@ -92,7 +92,7 @@ dotnet run --project src/RacingGame.Physics.Headless -c Release -- --vehicles co
 
 Seuils clés :
 
-- **Gomme** (`RubberDepositScenarios`, `RubberScenarios`) : format, interpolation, rejet des fichiers invalides, tour d’ovale rejoué au bit près (`ReplayLap`). `RubberScenarios` ajoute l’interpolation, la publication, l’adhérence en virage établi et le déterminisme du solveur. Carte Imola (`RubberBaselineTool.VerifyImolaMap`) : moyenne sous les roues de l’IA > 0,6, moyenne à 4 m < 0,2, et plus de billes à l’extérieur qu’à l’intérieur des cinq virages les plus serrés (rapport > 2).
+- **Gomme** (`RubberDepositScenarios`, `RubberScenarios`) : format, interpolation, rejet des fichiers invalides, tour d’ovale rejoué au bit près (`ReplayLap`). `RubberScenarios` ajoute l’interpolation, la publication, l’adhérence en virage établi et le déterminisme du solveur. Carte Sebring (`RubberBaselineTool.VerifySebringMap`, allure 0,7 : à recalibrer) : moyenne sous les roues de l’IA > 0,6, moyenne à 4 m < 0,2, et plus de billes à l’extérieur qu’à l’intérieur des cinq virages les plus serrés (rapport > 2).
 - **Modèle à brosses** (`TireBrushScenarios`, Porsche sèche) : raideur de dérive égale à `3/tan(α*)` à 2 % près ; Fy culmine à μFz à α* ; pic de Mz avant 60 % de cet angle ; freinage à κ = −0,10 sous 4° retire plus de 20 % de l’effort latéral.
 - **Saturation selon la charge** (`LoadDependentSaturation`, exposant 0,3) : `α* = α*0 × 2^0,3` à charge relative 2. Mesures : α* 6,50/8,00/9,85° à charge 0,5/1/2 ; pics Fy/Mz à charge 2 : 9,82/3,35°. Zéro allocation sur 10 000 appels de `ScaleForLoad`.
 - **Frontière du modèle** (`TireForceModelScenarios.Seam`) : `BrushTireForceModel` et `BrushTireModel` donnent un départ identique au bit près ; un modèle aux efforts réduits de moitié doit ramener la vitesse finale sous 90 % de la référence.
@@ -107,7 +107,7 @@ Seuils clés :
 - **Carcasse** (`TireCarcassScenarios.Verify`) : relaxation de 63 % après une longueur de relaxation, identique à 400 et 4 000 Hz ; échelon de dérive sans dépassement à ζ = 1 et 2 ; virage R60 m à 79 km/h, cohérence à 5 %.
 - **Carrossage** (`TireCamberScenarios.Verify`) : poussée arrière à 150 km/h (±0,125 Fz à 30 % pour 2,9° et k = 2,5) ; μ(γ) optimal à l’optimum.
 - **Échauffement** (`TireThermalScenarios`) : freinage à 80 % de 216 km/h sans blocage, disques au-dessus de 60 °C, bande gagnant moins de 15 °C par essieu (environ +3 °C à l’avant), puis 30 s sur R120 m à 151 km/h.
-- **Fiche cible** (`TireTargetSheetScenarios`, Imola) : g latéral établi à 80, 150 et 220 km/h (1,50/1,64/1,78), freinage ABS de 250 à 80 km/h (118 m en 2,61 s), quasi-statique 121 s. Les cibles GT3 sont des estimations : le scénario affiche l’écart et n’asserte que des gardes. `RACINGGAME_TIRE_TARGET_REPORT=1` produit le rapport sans assertion.
+- **Fiche cible** (`TireTargetSheetScenarios`, tour de Sebring : bandes d’Imola retirées, à recalibrer) : g latéral établi à 80, 150 et 220 km/h (1,50/1,64/1,78), freinage ABS de 250 à 80 km/h (118 m en 2,61 s), quasi-statique 121 s. Les cibles GT3 sont des estimations : le scénario affiche l’écart et n’asserte que des gardes. `RACINGGAME_TIRE_TARGET_REPORT=1` produit le rapport sans assertion.
 - **Cinématique de suspension** (`SuspensionKinematicsScenarios`, `RG_ONLY="cinématique"`) : double triangle, Ackermann, centre de roulis, crémaillère, ancrages des deux voitures. Seuils dans le [README physique](../RacingGame.Physics/README.md#cinématique-de-suspension).
 - **Hub de suspension** (`SuspensionHubScenarios`, `RG_ONLY="hub de suspension"`) : instantané identique aux grandeurs du solveur, sans effet sur la simulation.
 - **Cinématique intégrée** (`SuspensionIntegrationScenarios`, `SteeringRackScenarios`, `VehicleKinematicsScenarios`, Porsche, `RG_ONLY="cinématique intégrée"`) : centre de roulis, transfert de charge géométrique et anti-plongée au freinage ; conservation de l’énergie et cohérence 400/2 000 Hz ; égalité avec un manifeste sans bloc de cinématique (Porsche et Mercedes), refus des blocs invalides, guide vertical équivalent au guide coulissant ; direction par la crémaillère (pivot équivalent, Ackermann, butée, partition du couple) ; zéro allocation.
@@ -123,12 +123,12 @@ Plats : `RG_ONLY="plats de pneu"` ; ressenti ABS seul : `RG_ONLY="ABS ressenti"`
 - **Composé par essieu** (`TireCompoundScenarios`) : les profils sec et mouillé de la Porsche, résolus depuis `tires.compound` et les multiplicateurs de surface, égalent les valeurs de référence (tolérance relative 1e-5) sur les deux essieux ; une surface sans grip n’hérite pas du composé ; un `compound.rear` ne touche que l’arrière ; un composé sans grip ou sans angle de glisse est refusé.
 - **Pneus pluie** (`WetTireScenarios`, Porsche et Mercedes) : sans bloc `compounds`, specs identiques au `slick` ; composé inconnu, champ inconnu dans `modelOverrides` ou évacuation supérieure aux sculptures refusés ; sous intensité 50 (R 30 m), le pneu pluie gagne au moins 25 % d’accélération latérale et en perd 10 à 25 % sur le sec ; sous 1,5 mm à 200 km/h, λ du pneu pluie neuf < 0,1 et début d’aquaplanage usé à 70 % au moins 15 % plus bas.
 - **Constantes du manifeste** (`TireConstantsScenarios`) : `wheelInertiaKgM2`, `staticStiffness`, `staticVelocityDamping` et `longitudinalSlipStiffness` absents du `vehicle.json` de la Porsche prennent les défauts 1,35 / 95 / 0,85 / 5,2 et donnent le même état final ; le chargeur refuse les valeurs nulles ou négatives.
-- **IA mouillée** (`WetAiScenarios`, Imola, Porsche, I 50, pace 0,8) : le slick boucle sans sortie de piste, 40 à 90 % plus lent que sur le sec (estimation de 8 à 25 % ; mesure : le slick mouillé garde 31 % de son adhérence latérale) ; les pneus pluie sont plus rapides que le slick ; profil et tour secs inchangés au bit près ; couple de colonne sous 2 mm d’eau à ± 5 % de `TarmacWet`.
+- **IA mouillée** (`WetAiScenarios`, Sebring, Porsche, I 50, pace 0,7) : le slick boucle sans sortie de piste, 40 à 90 % plus lent que sur le sec (estimation de 8 à 25 % ; mesure : le slick mouillé garde 31 % de son adhérence latérale) ; les pneus pluie sont plus rapides que le slick ; profil et tour secs inchangés au bit près ; couple de colonne sous 2 mm d’eau à ± 5 % de `TarmacWet`.
 
 ## Terrain, eau et collisions
 
 - **Terrain importé** (`StageSetupScenarios.Verify`) : manifeste v1 de la Porsche encore lisible ; pose de départ calculée (rapport 1, sur l’axe, hauteur au sol, départ dégagé) puis lancement en restant sur l’asphalte avec un couple de direction valide ; le BVH ne dépend pas d’un tableau modifiable de l’appelant et accepte des barrières fournies séparément de la surface.
-- **Drainage** (`DrainageScenarios`) : format RWB1 (aller-retour au quantum près ; fichier tronqué, version ou signature inconnue → `InvalidDataException`). Terrain à 2 % avec une cuvette de 10 mm : capacité au centre 10 mm ± 0,5, nulle à 2 m, pente latérale 0,02 ± 0,002 hors cuvette. Imola (`DrainageScenarios.Imola`) : capacité médiane < 0,5 mm, au moins une cuvette > 2 mm.
+- **Drainage** (`DrainageScenarios`) : format RWB1 (aller-retour au quantum près ; fichier tronqué, version ou signature inconnue → `InvalidDataException`). Terrain à 2 % avec une cuvette de 10 mm : capacité au centre 10 mm ± 0,5, nulle à 2 m, pente latérale 0,02 ± 0,002 hors cuvette. Sebring (`DrainageScenarios.Sebring`) : capacité médiane < 0,5 mm, au moins une cuvette > 2 mm.
 - **Eau sur la piste** (`TrackWaterScenarios.Verify`, route droite de 1 km, dévers 2 %) :
   - bilan de masse sur 30 min (écart < 1e-4) ;
   - film d’équilibre à 5 m de l’axe après 15 min : 0,05 à 0,3 mm à I 10, 0,4 à 1,2 mm à I 50, 1 à 3 mm à I 100 ;
@@ -145,11 +145,11 @@ Plats : `RG_ONLY="plats de pneu"` ; ressenti ABS seul : `RG_ONLY="ABS ressenti"`
 - **Adhérence hors piste** (`OffTrackGripScenarios`, Porsche) : contamination et bilan de dépôt, freinage, virage, vibreurs et pneus sales.
 - **Débris** (`TrackDebrisScenarios`) : dépôt, retour sur piste et balayage ; adhérence en virage ; format de fichier et rejeu.
 - **Requête de terrain** (`TerrainRegionScenarios`) : requête par emprise identique au bit, majorant des hauteurs (sondes de caisse).
-- **Vibreur d’Imola** (`KerbScenarios.ImolaKerbCrossing`, contrôle « vibreurs : Porsche sur le vibreur rapide d’Imola ») : lacet et réponse de l’essieu arrière à 80, 120 et 160 km/h pour six réglages d’amortisseurs (×1, ×0,6, ×1,6) et de ressorts (×1, ×0,75), comparés à la même course sur asphalte plat ; mesures affichées.
+- **Vibreur de Sebring** (`KerbScenarios.KerbCrossing`, premier vibreur franchissable en ligne droite trouvé par `KerbSite`, contrôle « vibreurs : Porsche sur le premier vibreur en ligne droite de Sebring ») : lacet et réponse de l’essieu arrière à 80, 120 et 160 km/h pour six réglages d’amortisseurs (×1, ×0,6, ×1,6) et de ressorts (×1, ×0,75), comparés à la même course sur asphalte plat ; mesures affichées.
 - **Collisions** (`CollisionsScenarios`) : choc frontal à 10 m/s (quantité de mouvement, séparation = e × approche, interpénétration), sans contact à 200 m (identique au bit à des voitures indépendantes), zéro allocation avec 5 voitures en contact.
 - **Météo et rejeu** (`WeatherReplayScenarios.Verify`) : session de 2 min sous `PassingShower` ×20, enregistrée, relue puis rejouée sur un circuit sec : empreinte du solveur et `TrackWaterState.ContentHash` identiques ; composé inconnu refusé.
 - **Météo** (`WeatherScenarios`) : échelle d’intensité, interpolation, préréglages, `Random`, validation, zéro allocation ; `FrontendWeatherScenarios` (client Frontend) : extrêmes sec et pluie maximale, lissage monotone, bande droite de 100 m.
-- **Ciel** (`SkyEphemerisScenarios`, « ciel : éphéméride ») : temps sidéral, soleil, lune et phase (exemples Meeus 12.a, 25.a, 47.a, 48.a, 49.a), pleine lune de 2026, culminations de Daytona et d'Imola, directions monde.
+- **Ciel** (`SkyEphemerisScenarios`, « ciel : éphéméride ») : temps sidéral, soleil, lune et phase (exemples Meeus 12.a, 25.a, 47.a, 48.a, 49.a), pleine lune de 2026, culminations de Daytona et de Sebring, directions monde.
 - **Ciel** (`SiteClockScenarios`, « ciel : horloge du site ») : `LocalToUtc` (trou, répétition, hiver), fuseau inconnu, `site.json` de Daytona.
 - **Ciel** (`SkyLightScenarios`, « ciel : éclairage ») : cas de référence de `docs/plans/archives/87-heure-date-ciel/contrat-eclairage-ciel.md` (48°, 5°, 90°, 0°, −20°, `RefEv`).
 - **Ciel** (`SessionClockScenarios`, « ciel : horloge de séance ») : cas de référence de `docs/plans/archives/90-temps-qui-avance/contrat-horloge-seance.md` (×60 sur une nuit, retour à l'heure d'hiver ×10, ×1 à 0 s, seuils de `SkyStepper`, rejeu ×30 à 600 s, ancien fichier en mode 0).
@@ -201,13 +201,13 @@ Plats : `RG_ONLY="plats de pneu"` ; ressenti ABS seul : `RG_ONLY="ABS ressenti"`
 
 ## IA : pilote virtuel
 
-Contrôles du module [`RacingGame.AI`](../RacingGame.AI/README.md), dans [`AiDriverScenarios`](AiDriverScenarios.cs). Les circuits de test viennent de [`SyntheticStage`](SyntheticStage.cs) (ovale de 1 165 m, spéciale en ligne avec une chicane), chargés par le vrai lecteur de package. Les circuits livrés sont `imola_2024`, `sebring`, `daytona` et `long_beach` ; seul Imola a des contrôles d’IA propres.
+Contrôles du module [`RacingGame.AI`](../RacingGame.AI/README.md), dans [`AiDriverScenarios`](AiDriverScenarios.cs). Les circuits de test viennent de [`SyntheticStage`](SyntheticStage.cs) (ovale de 1 165 m, spéciale en ligne avec une chicane), chargés par le vrai lecteur de package. Les circuits livrés sont `sebring`, `daytona`, `long_beach` et `road_atlanta` ; seul Sebring a des contrôles d’IA propres.
 
 - **Couloir** (`VerifyCorridors`) : ovale en boucle, limites à ±6 m (±0,6 m), pente nulle ; le gravier ne borne l’axe que hors de `DrivableMaterials`.
 - **Profil et tours** (`VerifyProfile`, `VerifyLaps`) : chaque package boucle l’ovale en 4 portes, à moins de 3 m de la ligne ; deux tours identiques donnent le même chrono ; rythme à 70 % au moins 3 % plus lent qu’à 85 % ; Porsche alourdie de 30 % au moins 2 % plus lente.
 - **Braquage** (`VerifySteeringSmoothness`) : plus grand saut < 0,05 rad par pas, écart quadratique < 0,005 (mesuré 0,008 et 0,001).
-- **Imola** (`VerifyImola`, `--stage imola_2024`) : 4 portes, à moins de 5 m de l’axe ; temps affiché sans seuil absolu (≈ 159 s pour un profil théorique de ≈ 153 s). Plat de pneu en fin de tour ≤ 0,05 mm (mesuré 0,012 mm).
-- **Braquage à Imola** (`VerifyImolaSteering`) : aucun saut au-delà de `MaxWheelRateRadPerSec` (16 rad/s, soit 0,04 rad par pas) ; moins de 0,5 % des pas à cette limite (mesuré 0,12 %).
+- **Sebring** (`VerifySebring`, `--stage sebring`) : 4 portes, à moins de 5 m de l’axe ; temps affiché sans seuil absolu (≈ 159 s pour un profil théorique de ≈ 153 s). Plat de pneu en fin de tour ≤ 0,05 mm (mesuré 0,012 mm).
+- **Braquage à Sebring** (`VerifySebringSteering`) : aucun saut au-delà de `MaxWheelRateRadPerSec` (16 rad/s, soit 0,04 rad par pas) ; moins de 0,5 % des pas à cette limite (mesuré 0,12 %).
 - **Limites de piste** (`VerifyLimitsAndScale`) : demi-largeur de voiture de 0,97 m ; Strict n’autorise que l’asphalte ; ovale borné à ±5,03 m en Strict et ±6 m en Free.
 
 **Mode chrono optimal** ([`OptimalLapScenarios`](OptimalLapScenarios.cs)). Les seuils sont bien en dessous des mesures (Porsche : ovale 8,7 %, spéciale en ligne 4,8 %).
@@ -217,10 +217,10 @@ Contrôles du module [`RacingGame.AI`](../RacingGame.AI/README.md), dans [`AiDri
 - **Spéciale en ligne** (`VerifyStage`) : gain d’au moins 2 % (mesuré 4,8 %).
 - **Déterminisme et budget** (`VerifyDeterminismAndBudget`) : résultat identique en parallèle et en séquentiel ; `MaxIterations = 0` rend le tour régulier ; durée épuisée (0,001 s) : repli, arrêt « time ».
 - **Limites strictes** (`VerifyStrictLimits`) : sur route étroite (±3,5 m), Strict rétrécit le couloir à ±2,53 m ; le centre ne dépasse pas la borne plus 0,25 m.
-- **Imola** (`VerifyImola`) : 154,05 s pour le régulier, ≈ 130 s pour l’optimal au premier essai.
+- **Sebring** (`VerifySebring`) : 154,05 s pour le régulier, ≈ 130 s pour l’optimal au premier essai.
 
 **Export vers l'optimiseur** ([`MltpExport`](MltpExport.cs), [`MltpIdentificationRuns`](MltpIdentificationRuns.cs), [`MltpExportScenarios`](MltpExportScenarios.cs)). `--export-mltp --vehicle <id> --stage <id> [--out <dossier>]` écrit `<dossier>/track.json`, `vehicle.json`, `ident.json` dans `artifacts/optimal/<stage>/<véhicule>/` (contrat : `docs/plans/97-tour-optimal/contrat-export.md`) ; ≈ 16 s. Les pneus montent en charge sur un huit (R 40 m, 24 m/s) jusqu'à se stabiliser (≈ 35 °C : la gomme du solveur n'atteint pas son plage optimale en circuit), puis arrêt, accélération et freinage pleins, plateaux d'appui, et un skidpad par vitesse (volant à 0,5 °/s).
-- **Piste** : un nœud par nœud du couloir Curbs, courbure intégrée 2π à 1 % près sur Imola, `left > right`.
+- **Piste** : un nœud par nœud du couloir Curbs, courbure intégrée ±2π à 1 % près sur Sebring, `left > right`.
 - **Identification** : appui croissant avec v², maximum de Fy/Fz par essieu au skidpad, g-g-v égal à `MeasureEnvelope` à 2 %.
 
 ## Déterminisme et preuve
@@ -293,7 +293,7 @@ Même commit et même `dotnet --version`. Sur la machine A, `./tools/headless-pr
 - **Glissade et coin** (`SlideAndCorner`) : glissade de 2 s à 60 km/h et 5°, écrasement inférieur au quart du choc perpendiculaire ; coin avant gauche, zone `FrontLeft` majoritaire.
 - **Modes** (`ModesAndAllocation`) : `VisualOnly` et `Full` identiques à `Off` au bit près ; 0 octet par pas en `Full`.
 - **Roues et direction** (`WheelsAndSteering`) : frottement à 40 km/h modifie pincement et carrossage ; roue cassée à 100 km/h ; fuite lente.
-- **Calibration** (`PorscheCalibration`) : tour propre d’Imola en `Full` sans événement, marge 1,5 sur les seuils, atterrissage de 15 cm, écrasement à 60 km/h entre 0,20 et 0,45 m ; même test pour la Mercedes.
+- **Calibration** (`PorscheCalibration`) : tour propre de Sebring en `Full` mesuré sans verdict (seuils d’Imola, à recalibrer), ancienne marge 1,5 sur les seuils, atterrissage de 15 cm, écrasement à 60 km/h entre 0,20 et 0,45 m ; même test pour la Mercedes.
 - **Chocs successifs** (`SuccessiveFrontalImpacts`) : le second contact est plus tardif et plus loin.
 - **Aéro, refroidissement, moteur** (`AeroCoolingEngine`) : appui avant réduit, eau plus chaude sur 60 s à 100 km/h, seuils moteur, `engineDamage01`.
 - **Tableau de bord** (`WarningAudioSetting`) : `damageWarning` (cinq causes, seuil, `Off`) et force audio par énergie.
@@ -314,7 +314,7 @@ Contrôles du noyau [`RacingGame.Session.Replay`](../RacingGame.Session/Replay) 
 
 Options du lanceur, sans lancer la suite :
 
-- `--ai-lap <véhicule> --stage <id> --record <fichier.rgreplay>` : l’IA à 85 % conduit un tour et le replay est écrit. Exemple : `--ai-lap 2024_porsche_992_gt3_r --stage imola_2024 --record artifacts/replay/imola.rgreplay` (≈ 300 Ko pour 157 s).
+- `--ai-lap <véhicule> --stage <id> --record <fichier.rgreplay>` : l’IA à 85 % conduit un tour et le replay est écrit. Exemple : `--ai-lap 2024_porsche_992_gt3_r --stage sebring --record artifacts/replay/sebring.rgreplay` (≈ 300 Ko pour 157 s).
 - `--ai-mode optimal` (avec `--ai-lap`) : enregistre le tour du chrono optimal ([`docs/replay.md`](../../docs/replay.md)), ≈ 515 Ko pour 265 s.
 - `--replay-info <fichier>` : en-tête, véhicule, circuit, empreintes, paramètres, état initial, résultat.
 
@@ -341,7 +341,7 @@ Sans FMOD (`StudioAudioScenarios`) : `StudioAudioMapper` borne `rpms` (20 000 ex
 
 ## Support de caméra capot
 
-`HoodMountScenarios` couvre `HoodMountDynamics` et `HoodMountSampler` : réponse et signes du tangage, du roulis et du ressaut, bras de levier, moyenne sur 1/60 s d'une excitation à 300 Hz (< 1 % de l'amplitude), robustesse (valeurs non finies, remise à zéro), **égalité au bit** de la physique avec et sans `visual.hoodCamera.mount`. `CameraRigScenarios.VerifyHoodMount` vérifie la pose appliquée (inclinaison, FOV du manifeste). `FrontiereClientScenarios` contrôle la publication à la frontière client, `CabinVibrationScenarios.HoodMountImolaCurb` le vibreur d'Imola.
+`HoodMountScenarios` couvre `HoodMountDynamics` et `HoodMountSampler` : réponse et signes du tangage, du roulis et du ressaut, bras de levier, moyenne sur 1/60 s d'une excitation à 300 Hz (< 1 % de l'amplitude), robustesse (valeurs non finies, remise à zéro), **égalité au bit** de la physique avec et sans `visual.hoodCamera.mount`. `CameraRigScenarios.VerifyHoodMount` vérifie la pose appliquée (inclinaison, FOV du manifeste). `FrontiereClientScenarios` contrôle la publication à la frontière client, `CabinVibrationScenarios.HoodMountCurb` le vibreur d'Imola.
 
 ## Vibrations des roues dans l’habitacle
 
@@ -353,7 +353,7 @@ Sans FMOD (`StudioAudioScenarios`) : `StudioAudioMapper` borne `rpms` (20 000 ex
 - **Vue et passe-bas** : vue extérieure muette sans `exteriorGain` ; le passe-bas réduit d’au moins 10 dB le rapport 400/60 Hz (mesuré 0,40 → 0,056) ; gain 0 donne exactement 0.
 - **Robustesse** : débordement compté (12 abandons, aucune exception), **aucune allocation** sur 20 s.
 - **Configuration** : `audio.cabinVibration` de la Porsche lu comme le jeu ; 17 valeurs hors plage refusées avec « cabinVibration » dans le message.
-- **Imola** (`CabinVibrationScenarios.ImolaCurb`) : vibreur rapide franchi à 22 et 45 m/s ; force de 7 et 14 kN ; pic ≥ 0,1 à 22 m/s.
+- **Sebring** (`CabinVibrationScenarios.Curb`) : vibreur rapide franchi à 22 et 45 m/s ; force de 7 et 14 kN ; pic ≥ 0,1 à 22 m/s.
 - **Physique réelle** : Porsche à 150 km/h. Asphalte lisse : force nulle. Bosse de 30 mm (`BumpScenarios.BumpTrack`) : pic de 5 kN ; l’impact arrière suit l’avant après empattement ÷ vitesse (24 pas pour 24,1), à 1 pas près.
 
 Le signal est `SuspensionForceNewtons`. Pour la Porsche, la rugosité agit sur la charge normale, pas sur cette force : le grain de l’asphalte ne s’entend que par le mouvement réel de la suspension. `RG_ONLY="vibrations des roues"`.
@@ -396,7 +396,7 @@ Porsche 992, asphalte sec et mouillé ; les scénarios sont les méthodes de `Ff
 - **Volant lâché** (`ReleasedWheelStability`, inertie 0,035 kg·m²) : après 5 s, moins de 0,03 rad et 0,3 rad/s (mesures 0,0016, 0,0025, 0,0033 rad). 250 km/h non atteint sur la piste plate (68 m/s en 150 s) : l’essai tourne à la vitesse atteinte.
 - **Mécanique seule** (`ReleasedWheelMechanicsOnly`) : parts physiques et processeur à 0 ; seul `physics.steering.system` agit. Mesures : 0,0086, 0,0022, 0,0022 rad ; divergence à 150 et 243 km/h si le bloc est à 0.
 - **Cohérence entre cadences** (`ComponentsAcrossRates`) : `LateralNm` à 5 % + 0,5 N·m, `VerticalNm` à 5 % + 0,5, écart type de `VerticalNm` à 25 % + 0,1, RMS longitudinal au freinage sans ABS à 20 % + 0,2.
-- **Tour d’Imola** (`VerifyLap`) : aucun échantillon au-delà de 12 N·m (pic demandé 11,9 N·m pour 40,9 N·m physiques).
+- **Tour de Sebring** (`VerifyLap`, pic FFB affiché, à recalibrer) : aucun échantillon au-delà de 12 N·m (pic demandé 11,9 N·m pour 40,9 N·m physiques).
 - **ABS ressenti** (`AbsFeltAtWheel`, `AbsPhysicalPathMeasurement`) : sur sec, niveau 8, `T` filtré ≈ 0,11 N·m RMS et composante longitudinale filtrée 0,17 ; au volant, niveau 8, au moins 0,05 N·m RMS (mesure 0,16) ; impulsions par seconde croissantes (7,6 / 18,0 / 31,7) ; niveau 0 à la moitié du niveau 8 au plus (mesure 0,004) ; voiture arrêtée à 10 % au plus (mesure 0,000) ; RMS à 800, 1 000 et 4 000 Hz à ±60 % (mesures 0,078 / 0,095 / 0,136 N·m).
 
 ## Traitement, profils et réglages

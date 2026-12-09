@@ -104,18 +104,18 @@ class DaytonaTest(unittest.TestCase):
         self.assertEqual(kept, pu.ring(axis, trees, random.Random(1), [spot], pu.settings(dict(base, ringKeepOutM=20))))
 
 
-with open(os.path.join(HERE, "dressing", "imola_2024_horizon.json"), encoding="utf-8") as handle:
-    IMOLA = json.load(handle)
+with open(os.path.join(HERE, "fixtures", "rural_broadleaf.json"), encoding="utf-8") as handle:
+    RURAL = json.load(handle)
 NEW_SPECIES = {"plane_tree", "lombardy_poplar", "italian_cypress"}
 
 
-class ImolaTest(unittest.TestCase):
+class RuralBroadleafTest(unittest.TestCase):
     def tearDown(self):
         pu.VARIANTS.clear()
 
     def test_config(self):
-        self.assertNotIn("undergrowth", IMOLA)
-        p = pu.settings(IMOLA["rural"])
+        self.assertNotIn("undergrowth", RURAL)
+        p = pu.settings(RURAL["rural"])
         self.assertLessEqual(p["maxBushes"], 1200)
         self.assertLessEqual(p["maxRing"], 2500)
         self.assertTrue(p["ringTerrain"])
@@ -190,7 +190,7 @@ class ImolaTest(unittest.TestCase):
             def height(self, x, z):
                 return 0.01 * x
         axis = pd.Axis(frames())
-        p = pu.settings(dict(IMOLA["rural"], maxRing=400, ringRange=[0, 700], ringSpacing=40))
+        p = pu.settings(dict(RURAL["rural"], maxRing=400, ringRange=[0, 700], ringSpacing=40))
         p["_relief"] = Fake()
         one = pu.ring(axis, [], random.Random(1), [], p)
         self.assertEqual(one, pu.ring(axis, [], random.Random(1), [], p))

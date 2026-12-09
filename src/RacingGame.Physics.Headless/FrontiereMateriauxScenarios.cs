@@ -16,7 +16,7 @@ namespace RacingGame.Physics.Headless;
 /// </summary>
 internal static class FrontiereMateriauxScenarios
 {
-    private static readonly string[] Stages = ["imola_2024", "sebring", "road_atlanta", "daytona", "long_beach"];
+    private static readonly string[] Stages = ["sebring", "road_atlanta", "daytona", "long_beach"];
 
     /// <summary>Lectures de <c>materials_look.json</c> qui restent dans Godot : fichier relatif aux sources de Godot, jeton, raison. Vide : Godot ne lit plus le fichier.</summary>
     private static readonly (string File, string Token, string Reason)[] RenduGodotPur = [];

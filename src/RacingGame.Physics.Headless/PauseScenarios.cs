@@ -11,7 +11,7 @@ namespace RacingGame.Physics.Headless;
 internal static class PauseScenarios
 {
     private const string VehicleId = "2024_porsche_992_gt3_r";
-    private const string StageId = "imola_2024";
+    private const string StageId = "sebring";
     private const double Dt = 1d / 60d;
 
     public static void Verify() { Arbitre(); Echap(); Reprise(); Couple(); }

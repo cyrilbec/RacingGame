@@ -28,8 +28,8 @@ class RoadProjectionTest(unittest.TestCase):
         frames.frames[:, 3] = frames.frames[:, 0] * 0.1
         self.assertAlmostEqual(float(rp.road_height(55.0, frames)), 5.5)
 
-    def test_imola_checks_within_one_millimetre(self):
-        frames = rp.RoadFrames.load(os.path.join(HERE, "fixtures", "imola_road_frames.json"))
+    def test_sebring_checks_within_one_millimetre(self):
+        frames = rp.RoadFrames.load(os.path.join(HERE, "fixtures", "sebring_road_frames.json"))
         self.assertEqual(len(frames.checks), 200)
         s, o, _ = rp.project(frames.checks[:, :3], frames)
         self.assertLessEqual(np.abs(s - frames.checks[:, 3]).max(), 1e-3)

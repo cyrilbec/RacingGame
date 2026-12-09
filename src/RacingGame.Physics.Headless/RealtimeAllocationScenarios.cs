@@ -13,7 +13,7 @@ namespace RacingGame.Physics.Headless;
 internal static class RealtimeAllocationScenarios
 {
     private const string VehicleId = "2024_porsche_992_gt3_r";
-    private const string StageId = "imola_2024";
+    private const string StageId = "sebring";
 
     /// <summary>Session complète sous pluie : AllocatedBytes de chaque fenêtre de la boucle de simulation.</summary>
     public static void SimulationThread()

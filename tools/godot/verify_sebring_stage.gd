@@ -8,13 +8,13 @@ func _initialize() -> void:
 func verify() -> void:
 	var args := OS.get_cmdline_user_args()
 	var user_data := Verify.user_data_dir()
-	if args.size() < 2 or args[0] not in ["--imola", "--porsche"] \
-			or user_data != args[1].replace("\\", "/").simplify_path() or not user_data.contains("/imola-stage-test/"):
-		fail("Attendu : --imola ou --porsche et un dossier utilisateur Imola isolé.")
+	if args.size() < 2 or args[0] not in ["--sebring", "--porsche"] \
+			or user_data != args[1].replace("\\", "/").simplify_path() or not user_data.contains("/sebring-stage-test/"):
+		fail("Attendu : --sebring ou --porsche et un dossier utilisateur Sebring isolé.")
 		return
 	var porsche := args[0] == "--porsche"
 
-	var options := {"session.stage": "imola_2024"}
+	var options := {"session.stage": "sebring"}
 	if porsche:
 		options["session.vehicle"] = Verify.REFERENCE
 		# Le mouvement de tete est calcule par l'hote (FrameView.Driver) : SetViewMotionScale est ecrase a chaque image, on le coupe par l'option.
@@ -27,13 +27,13 @@ func verify() -> void:
 	await process_frame
 	await process_frame
 	var game := current_scene
-	if game == null or game.get("StagePackageId") != "imola_2024":
-		fail("Le sélecteur ne lance pas le package Imola.")
+	if game == null or game.get("StagePackageId") != "sebring":
+		fail("Le sélecteur ne lance pas le package Sebring.")
 		return
-	var track := game.find_child("Object_49", true, false) as MeshInstance3D
-	var curb := game.find_child("Object_8", true, false) as MeshInstance3D
+	var track := game.find_child("SEBRING_6_1470", true, false) as MeshInstance3D
+	var curb := game.find_child("SEBRING_6_0038", true, false) as MeshInstance3D
 	if track == null or curb == null or _albedo(track.get_active_material(0)) == null:
-		fail("Les maillages Imola ou la texture de piste manquent.")
+		fail("Les maillages Sebring ou la texture de piste manquent.")
 		return
 	# Route et vibreurs cuits passent aux shaders de route (StageMaterials.ApplyRoad), qui déclarent leur filtre ;
 	# les autres restent des matériaux standard, filtrés par StageMaterials.ApplyAnisotropicFiltering.
@@ -45,7 +45,7 @@ func verify() -> void:
 	var car := game.get_node_or_null("Vehicle") as Node3D
 	var hud := game.get_node_or_null("MinimalHud")
 	if car == null or hud == null:
-		fail("Le client Imola doit afficher le véhicule et le chrono.")
+		fail("Le client Sebring doit afficher le véhicule et le chrono.")
 		return
 	var spins: Array[Node3D] = []
 	var brake_lamp: StandardMaterial3D
@@ -106,10 +106,10 @@ func verify() -> void:
 			if porsche:
 				await verify_porsche(spins, brake_lamp)
 				return
-			print("PASS  Imola : sélection, modèle texturé, spawn et départ du chrono en roulant")
+			print("PASS  Sebring : sélection, modèle texturé, spawn et départ du chrono en roulant")
 			quit()
 			return
-	fail("Le HUD Imola doit déclencher le chrono en roulant sur la ligne (%s)." % car.global_position)
+	fail("Le HUD Sebring doit déclencher le chrono en roulant sur la ligne (%s)." % car.global_position)
 
 func verify_porsche(spins: Array[Node3D], brake_lamp: StandardMaterial3D) -> void:
 	var angles: Array[float] = []
@@ -154,7 +154,7 @@ func verify_porsche(spins: Array[Node3D], brake_lamp: StandardMaterial3D) -> voi
 		return
 	if not await verify_interior():
 		return
-	print("PASS  Porsche 911 GT3 R : sélection, roulage à Imola, roues, volant, vue intérieure, siège, FOV et feu stop")
+	print("PASS  Porsche 911 GT3 R : sélection, roulage à Sebring, roues, volant, vue intérieure, siège, FOV et feu stop")
 	quit()
 
 # Decalage camera - oeil dans le repere de la voiture a cet instant (le repere change a chaque image pendant que la voiture roule).

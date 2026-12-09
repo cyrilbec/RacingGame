@@ -121,7 +121,7 @@ internal static unsafe partial class NativeHostScenarios
         string clientRoot = GameHostScenarios.FindClientRoot();
         using UserScope scope = new();
         using Utf8 s = new();
-        RgHostOptions o = Make(s, clientRoot, scope.Sub("user"), VehicleId, "imola_2024");
+        RgHostOptions o = Make(s, clientRoot, scope.Sub("user"), VehicleId, "sebring");
         int code = CreateHost(&o, out nint handle);
         NativeHost reference = NativeHost.Create(o.ToManaged());
         try

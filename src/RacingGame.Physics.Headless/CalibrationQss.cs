@@ -5,15 +5,15 @@ using RacingGame.Session;
 
 namespace RacingGame.Physics.Headless;
 
-/// <summary>Temps quasi-statique d'Imola avec une hauteur d'eau uniforme. Mesure seulement.</summary>
+/// <summary>Temps quasi-statique de Sebring avec une hauteur d'eau uniforme. Mesure seulement.</summary>
 internal static class CalibrationQss
 {
     private static StageSetup? _stage;
 
-    /// <summary>Spéciale d'Imola, lue au premier appel.</summary>
-    public static StageSetup Stage => _stage ??= (LoadStage ?? throw new InvalidOperationException("spéciale d'Imola non configurée (CalibrationQss.LoadStage)"))();
+    /// <summary>Spéciale de Sebring, lue au premier appel.</summary>
+    public static StageSetup Stage => _stage ??= (LoadStage ?? throw new InvalidOperationException("spéciale de Sebring non configurée (CalibrationQss.LoadStage)"))();
 
-    /// <summary>Chargeur de la spéciale d'Imola, posé par <c>Program.cs</c> ; la spéciale est lue une seule fois.</summary>
+    /// <summary>Chargeur de la spéciale de Sebring, posé par <c>Program.cs</c> ; la spéciale est lue une seule fois.</summary>
     public static Func<StageSetup>? LoadStage { get; set; }
 
     /// <summary>Enveloppe sur route plate ; sans eau (hauteur nulle), celle de <see cref="CalibrationScenarios.MeasureEnvelope"/> au bit.</summary>
@@ -24,8 +24,8 @@ internal static class CalibrationQss
         return CalibrationScenarios.MeasureEnvelope(specs, CalibrationBenchSetup.NewWater(WeatherTimeline.Dry), depthMeters);
     }
 
-    /// <summary>Temps QSS d'Imola (s), chemin de <c>LAP_QSS_ONLY</c> de <see cref="LapDriver"/>.</summary>
-    public static float ImolaSeconds(VehicleSpecs specs, int compound, float depthMeters)
+    /// <summary>Temps QSS de Sebring (s), chemin de <c>LAP_QSS_ONLY</c> de <see cref="LapDriver"/>.</summary>
+    public static float SebringSeconds(VehicleSpecs specs, int compound, float depthMeters)
     {
         return new LapDriver(Stage, specs, Envelope(specs, compound, depthMeters)).QuasiSteadySeconds;
     }

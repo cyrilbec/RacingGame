@@ -30,7 +30,7 @@ public sealed class TrackRubberState : RacingGame.Physics.Contracts.ISimulationS
     private double _lastPublished = double.NegativeInfinity;
     private int _version;
     // Debris stay absent on most stages: skip quantizing that channel (one byte per cell, about
-    // 1.3 M cells at Imola) on the physics thread until some has been laid.
+    // 1.3 M cells on a full circuit) on the physics thread until some has been laid.
     private bool _hasDebris;
     public TrackRubberState(RoadAlignment road, RubberGrid initial, RubberSettings settings)
     { Road = road; Grid = initial.Clone(); Settings = settings; _hasDebris = Grid.Debris.ContainsAnyExcept(0f); }

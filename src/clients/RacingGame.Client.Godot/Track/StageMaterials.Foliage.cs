@@ -11,7 +11,7 @@ internal static partial class StageMaterials
     private static readonly BaseMaterial3D.TransparencyEnum[] FoliageTransparencies =
     [
         BaseMaterial3D.TransparencyEnum.AlphaHash, BaseMaterial3D.TransparencyEnum.AlphaScissor,
-        // Les plans d'arbres en BLEND dans le GLB (Imola) sont importés en pré-passe de profondeur.
+        // Les plans d'arbres en BLEND dans un GLB sont importés en pré-passe de profondeur.
         BaseMaterial3D.TransparencyEnum.AlphaDepthPrePass, BaseMaterial3D.TransparencyEnum.Alpha
     ];
 

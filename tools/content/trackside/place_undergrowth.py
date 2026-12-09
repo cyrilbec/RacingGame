@@ -13,7 +13,7 @@ altitude de l'anneau interpolée sur le relief des arbres voisins. Sans cette cl
 Clés facultatives (Daytona) : `blockedGround` (expression des matériaux du GLB à traiter comme sol dur : aucun buisson ni arbre de lisière dessus)
 et `ringKeepOutM` (aucun arbre d'anneau à moins de cette distance d'un objet de `trackside.json` ou `dressing.json`).
 
-Imola (prompt 13) : clés `ringTerrain` (l'anneau commence au bord de `terrain.bin`, `ringEdgeM` de marge ; son altitude suit le relief lu dans
+Circuits de feuillus (prompt 13) : clés `ringTerrain` (l'anneau commence au bord de `terrain.bin`, `ringEdgeM` de marge ; son altitude suit le relief lu dans
 `terrain.bin` et `far_height.bin`, jamais écrits ; sans arbre d'origine, les bornes viennent de l'axe) et `variants` du registre
 `content/vegetation/species.json` (défaut 3, option `--species`) : `rng.randrange(variants)` au même appel, donc mêmes octets sans la clé. Les
 essences à `variants` >= 5 passent une décorrélation sans tirage : deux arbres de même essence à moins de 6 m n'ont pas la même variante avec

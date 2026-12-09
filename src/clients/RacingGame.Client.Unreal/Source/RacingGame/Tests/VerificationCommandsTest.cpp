@@ -51,7 +51,7 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FVerificationCockpitTest, "RacingGame.Verificat
 
 bool FVerificationCockpitTest::RunTest(const FString& Parameters)
 {
-	const FScopedHostSettings Scoped(TEXT("porsche_992_gt3_cup"), TEXT("imola_2024"));
+	const FScopedHostSettings Scoped(TEXT("porsche_992_gt3_cup"), TEXT("sebring"));
 	FVerificationHost Fixture;
 	if (!TestTrue(TEXT("hote demarre"), Fixture.Start())) return false;
 	Fixture.Frames(10);
@@ -74,7 +74,7 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FVerificationSeatTest, "RacingGame.Verification
 
 bool FVerificationSeatTest::RunTest(const FString& Parameters)
 {
-	const FScopedHostSettings Scoped(TEXT("porsche_992_gt3_cup"), TEXT("imola_2024"));
+	const FScopedHostSettings Scoped(TEXT("porsche_992_gt3_cup"), TEXT("sebring"));
 	FVerificationHost Fixture;
 	if (!TestTrue(TEXT("hote demarre"), Fixture.Start())) return false;
 	const rg_frame_view* View = Fixture.Frames(10);
@@ -110,7 +110,7 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FVerificationSimulatedControlsTest, "RacingGame
 
 bool FVerificationSimulatedControlsTest::RunTest(const FString& Parameters)
 {
-	const FScopedHostSettings Scoped(TEXT("porsche_992_gt3_cup"), TEXT("imola_2024"));
+	const FScopedHostSettings Scoped(TEXT("porsche_992_gt3_cup"), TEXT("sebring"));
 	FVerificationHost Fixture;
 	if (!TestTrue(TEXT("hote demarre"), Fixture.Start())) return false;
 	Fixture.Frames(10);

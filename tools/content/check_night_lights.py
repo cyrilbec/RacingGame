@@ -7,7 +7,7 @@ import json, re, sys
 from pathlib import Path
 
 STAGES = Path(__file__).resolve().parents[2] / "content" / "stages"
-IDS = ["daytona", "sebring", "road_atlanta", "long_beach", "imola_2024"]
+IDS = ["daytona", "sebring", "road_atlanta", "long_beach"]
 GROUPS = {"pit", "paddock", "street", "oval", "building", "sign"}
 MAX_LIGHTS_UNREAL = 128   # plafonds de depart, a confirmer au prompt 12
 MAX_LIGHTS_GODOT = 48

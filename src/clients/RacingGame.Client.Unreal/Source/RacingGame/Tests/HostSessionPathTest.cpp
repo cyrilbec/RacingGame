@@ -16,7 +16,7 @@ bool FRacingHostSessionPathTest::RunTest(const FString& Parameters)
 {
 	// Requête de session (version 1, énumérations numériques) : une autre voiture que celle des essais précédents.
 	const FString Vehicle = TEXT("mercedes_amg_gt3");
-	const FString Stage = TEXT("imola_2024");
+	const FString Stage = TEXT("sebring");
 	const FString Json = FString::Printf(TEXT("{\"version\":1,\"vehicleId\":\"%s\",\"stageId\":\"%s\",\"rubberLevel\":0,\"opponents\":[],")
 		TEXT("\"conditions\":{\"preset\":0,\"intensity\":0,\"seed\":0,\"timeScale\":1,\"initialWater\":4,\"tireCompound\":null}}"), *Vehicle, *Stage);
 

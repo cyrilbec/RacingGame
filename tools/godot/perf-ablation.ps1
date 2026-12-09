@@ -1,5 +1,5 @@
 param(
-    [string]$Stage = 'imola_2024',
+    [string]$Stage = 'sebring',
     [ValidateSet('sec', 'mouille')][string]$State = 'sec',
     [ValidateSet('Bas', 'Moyen', 'Haut', 'Ultra')][string]$Quality = 'Haut',
     [switch]$Baseline,

@@ -1,6 +1,6 @@
 # Importe la piste et la voiture dans le projet Unreal (Content/ ignoré par git).
-# Paramètres : -Stage (imola_2024), -Vehicle (porsche_992_gt3_cup ; plusieurs : liste ou « a,b »). Code de retour d'Unreal transmis.
-param([string]$Stage = 'imola_2024', [string[]]$Vehicle = @('porsche_992_gt3_cup'))
+# Paramètres : -Stage (sebring), -Vehicle (porsche_992_gt3_cup ; plusieurs : liste ou « a,b »). Code de retour d'Unreal transmis.
+param([string]$Stage = 'sebring', [string[]]$Vehicle = @('porsche_992_gt3_cup'))
 $ErrorActionPreference = 'Stop'
 $racine = & (Join-Path $PSScriptRoot 'find-unreal.ps1')
 if ($LASTEXITCODE -ne 0) { exit 1 }

@@ -1,0 +1,147 @@
+{
+  "stage": "imola_2024",
+  "comment": "Fixture de test_undergrowth_rural.py : configuration `rural` d'un circuit de feuillus (ancien habillage d'Imola, circuit retiré du jeu), sans clé `undergrowth`.",
+  "rural": {
+    "under": [
+      [
+        "scrub",
+        0.8,
+        [
+          1.9,
+          2.5
+        ],
+        3.0
+      ],
+      [
+        "slender_oak",
+        0.2,
+        [
+          5.5,
+          7.5
+        ],
+        5.0
+      ]
+    ],
+    "treeRange": [
+      10,
+      320
+    ],
+    "treeProb": 0.4,
+    "each": [
+      2,
+      5
+    ],
+    "radius": [
+      1.2,
+      5.5
+    ],
+    "fenceProb": 0.12,
+    "fenceBehind": [
+      1.5,
+      4.0
+    ],
+    "fenceLateral": 3.0,
+    "pines": [
+      [
+        "plane_tree",
+        0.4,
+        [
+          20.4,
+          27.6
+        ],
+        9.0
+      ],
+      [
+        "lombardy_poplar",
+        0.25,
+        [
+          23.8,
+          32.2
+        ],
+        3.5
+      ],
+      [
+        "italian_cypress",
+        0.2,
+        [
+          13.6,
+          18.4
+        ],
+        2.5
+      ],
+      [
+        "slender_oak",
+        0.15,
+        [
+          11,
+          15
+        ],
+        7.0
+      ]
+    ],
+    "pineTreeRange": [
+      30,
+      500
+    ],
+    "pineProb": 0.5,
+    "pineBehind": [
+      3.0,
+      10.0
+    ],
+    "pineMaxNeighbours": 18,
+    "pineNeighbourRadius": 12,
+    "ring": [
+      [
+        "lombardy_poplar",
+        0.35,
+        [
+          23.8,
+          32.2
+        ],
+        3.5
+      ],
+      [
+        "plane_tree",
+        0.3,
+        [
+          20.4,
+          27.6
+        ],
+        9.0
+      ],
+      [
+        "italian_cypress",
+        0.2,
+        [
+          13.6,
+          18.4
+        ],
+        2.5
+      ],
+      [
+        "slender_oak",
+        0.15,
+        [
+          11,
+          15
+        ],
+        7.0
+      ]
+    ],
+    "ringRange": [
+      200,
+      1600
+    ],
+    "ringSpacing": 24,
+    "ringMass": [
+      0.3,
+      1.0
+    ],
+    "ringTerrain": true,
+    "ringEdgeM": 10,
+    "ringKeepOutM": 12,
+    "blockedGround": "(?i)(asph|groove|marbles?|redline|white_line|starts|imola_b|imola_paint|numbers|curb|brd|pit_conc|whiteconc|wall|tyre|garage|buildings|houses|gstand|stand|paddock|outwalk|sand|box_|tower|grail|barbed|galvan|fences|grilles|pitlane|tent|vehicles|mobile|podium|tongue|seats|scaffold|bridge|parasol|f40)",
+    "maxBushes": 1200,
+    "maxRing": 2500
+  }
+}

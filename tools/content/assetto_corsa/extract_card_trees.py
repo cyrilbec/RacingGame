@@ -34,7 +34,7 @@ ROAD_SAMPLES = 20000
 # Registre unique des essences, partagé avec les outils Blender et le client.
 with open(os.path.join(HERE, "..", "..", "..", "content", "vegetation", "species.json"), encoding="utf-8") as _f:
     SPECIES = tuple(e["id"] for e in json.load(_f)["species"])
-SPECIES += tuple(s for s in VARIANTS if s not in SPECIES)  # essences d'Imola (plan 66), acceptees avant leur entree au registre
+SPECIES += tuple(s for s in VARIANTS if s not in SPECIES)  # essences ajoutees au plan 66, acceptees avant leur entree au registre
 TREE_MATERIAL = re.compile(r"(?i)palm|(?<!s)tree|leaf|leaves|frond|trunk|bark|foliage")  # (?<!s) : pas « street »
 CSP_LINE = re.compile(r"^\s*tree:\s*([A-Za-z0-9_]+)\.bin\s*;\s*([-\d.]+)\s*,\s*([-\d.]+)\s*,\s*([-\d.]+)\s*;.*?size=\s*([\d.]+)")
 CSP_MATCH_M = 3.0

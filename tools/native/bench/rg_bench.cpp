@@ -143,7 +143,7 @@ static int Drive(const std::string& content, const std::string& vehicle, const s
 int main(int argc, char** argv) {
     bool diag = false, drive = false;
     std::string describe, describeId, describeFile;   // repli de tools/unreal/rg_scene.py
-    std::string content, vehicle = "porsche_992_gt3_cup", stage = "imola_2024";
+    std::string content, vehicle = "porsche_992_gt3_cup", stage = "sebring";
     int steps = 20000; double seconds = 0;
     for (int i = 1; i < argc; ++i) {
         std::string a = argv[i];

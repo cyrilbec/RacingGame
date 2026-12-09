@@ -19,7 +19,7 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FRacingCameraAnchorsTest, "RacingGame.Host.Came
 /** Chaque voiture de content/vehicles : ancrages lus sur model.tscn, transmis à l'hôte, vue intérieure atteinte par « vue suivante ». */
 bool FRacingCameraAnchorsTest::RunTest(const FString& Parameters)
 {
-	if (!TestTrue(TEXT("carte Imola chargee"), FEditorFileUtils::LoadMap(TEXT("/Game/Maps/Imola"), false, false))) return false;
+	if (!TestTrue(TEXT("carte Sebring chargee"), FEditorFileUtils::LoadMap(TEXT("/Game/Maps/Sebring"), false, false))) return false;
 	UWorld* World = GEditor ? GEditor->GetEditorWorldContext().World() : nullptr;
 	if (!TestNotNull(TEXT("monde de l'editeur"), World)) return false;
 
@@ -30,7 +30,7 @@ bool FRacingCameraAnchorsTest::RunTest(const FString& Parameters)
 	bool bOk = TestTrue(TEXT("voitures trouvees"), Ids.Num() > 0);
 	for (const FString& Id : Ids)
 	{
-		const FScopedHostSettings Scoped(Id, TEXT("imola_2024"));
+		const FScopedHostSettings Scoped(Id, TEXT("sebring"));
 		TStrongObjectPtr<UGameInstance> Instance(NewObject<UGameInstance>(GEngine));
 		TStrongObjectPtr<URacingHostSubsystem> Host(NewObject<URacingHostSubsystem>(Instance.Get()));
 		if (!TestTrue(*(Id + TEXT(" : hote cree")), Host->CreateHost(nullptr, false))) { bOk = false; continue; }

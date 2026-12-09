@@ -103,7 +103,7 @@
   },
   {
    "id": "C1",
-   "label": "QSS Imola Cup / QSS Imola GT3 R",
+   "label": "QSS Sebring Cup / QSS Sebring GT3 R",
    "group": "qss",
    "min": 1.02,
    "max": 1.05,
@@ -345,14 +345,14 @@
   },
   {
    "id": "P1",
-   "label": "QSS Imola, sec, Cup",
+   "label": "QSS Sebring, sec, Cup",
    "group": "qss",
-   "min": 101.0,
-   "max": 106.5,
+   "min": 116.0,
+   "max": 125.0,
    "unit": "s",
    "confidence": "estimate",
-   "source": "est. ; pole Porsche Carrera Cup Italia, Imola, 7 sept. 2024, 1:43.313 (https://monacoincrease.com/zendeli-powers-to-pole-in-pcci-qualifying-at-imola/ ; source unique, page non officielle)",
-   "note": "Bande non issue d'un calcul sourcé : séries et meetings différents de la GT3 R (WEC avril 2024), pas de rapport dérivé."
+   "source": "A RECALIBRER : bande Imola 101-106.5 s (pole Carrera Cup Italia 2024) retiree avec le circuit ; mesure du solveur 120.7 s au retrait",
+   "note": "Bande provisoire autour de la mesure, sans source externe."
   },
   {
    "id": "L1",

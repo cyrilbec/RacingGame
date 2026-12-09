@@ -18,7 +18,7 @@ namespace RacingGame.Physics.Headless;
 internal static class FrontiereReglagesScenarios
 {
     private const string VehicleId = "2024_porsche_992_gt3_r";
-    private const string StageId = "imola_2024";
+    private const string StageId = "sebring";
 
     public static void Verify()
     {

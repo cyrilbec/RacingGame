@@ -78,7 +78,7 @@ internal static class WheelRadiusScenarios
             {
                 Content = new FrontRadiusContent(new DirectoryHostContent(GameHostScenarios.FindClientRoot(), userData, HostEngine.Godot), FrontRadius),
                 VehicleId = "2024_porsche_992_gt3_r",
-                StageId = "imola_2024",
+                StageId = "sebring",
                 WindowHandle = 0,
             });
             host.Compose();

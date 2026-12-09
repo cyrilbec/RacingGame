@@ -27,7 +27,7 @@ SECONDES_PARTIE = 10.0          # etat attendu : simulated_seconds
 SECONDES_ENREGISTREMENT = 31.0  # un essai de 30 s simulees au moins est enregistre par l'hote (rejeu)
 BORNE_SECURITE_S = 120.0        # borne de securite d'une partie (temps reel), pas un verdict
 VEHICULE = "porsche_992_gt3_cup"
-SPECIALE = "imola_2024"
+SPECIALE = "sebring"
 
 # ---------------------------------------------------------------------------------------------------------------
 # Crochet d'audit : aucune ouverture de fichier du jeu (contenu ou sources) hors en-tetes.

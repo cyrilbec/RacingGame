@@ -8,7 +8,7 @@ ROOT = Path(__file__).resolve().parents[2]
 HABITS = {"deciduous", "semi", "evergreen"}
 DOYS = ["budBreakDoy", "fullLeafDoy", "colorStartDoy", "colorPeakDoy", "leafFallEndDoy"]
 GRASS = {"road_atlanta": ("winter_max", 0.3), "sebring": ("min", 0.8), "daytona": ("min", 0.8),
-         "imola_2024": ("min", 0.5), "long_beach": ("min", 0.9)}
+         "long_beach": ("min", 0.9)}
 PALETTES = {"tulip_poplar", "sweetgum", "hickory", "slender_oak", "laurel_oak", "plane_tree", "lombardy_poplar"}
 
 

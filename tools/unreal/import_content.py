@@ -759,7 +759,7 @@ def reparent_car_materials(vehicle, doc):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--stage", default="imola_2024")
+    parser.add_argument("--stage", default="sebring")
     parser.add_argument("--vehicle", nargs="*", default=[])   # facultatif : spéciale seule (prepare.ps1)
     args = parser.parse_args()
     scene = rg_scene.describe_stage(args.stage)   # règles de piste de la DLL (plan 69) : familles, herbe, arbres

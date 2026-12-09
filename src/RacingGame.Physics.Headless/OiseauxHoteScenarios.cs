@@ -189,7 +189,6 @@ internal static class OiseauxHoteScenarios
             ("long_beach", ["grackle"]),
             ("road_atlanta", ["american_crow", "starling", "red_tailed_hawk", "turkey_vulture"]),
             ("daytona", ["western_gull", "white_ibis", "grackle", "turkey_vulture"]),
-            ("imola_2024", ["hooded_crow", "rock_pigeon", "starling", "common_buzzard"]),
         ];
         string content = Path.Combine(Path.GetDirectoryName(GameHostScenarios.FindClientRoot())!, "content");
         foreach ((string stage, string[] species) in expected)

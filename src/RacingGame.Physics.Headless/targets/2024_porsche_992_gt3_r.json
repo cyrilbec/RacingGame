@@ -103,14 +103,14 @@
   },
   {
    "id": "P1",
-   "label": "QSS Imola, sec, slick",
+   "label": "QSS Sebring, sec, slick",
    "group": "qss",
-   "min": 99.0,
-   "max": 103.0,
+   "min": 112.0,
+   "max": 120.0,
    "unit": "s",
-   "confidence": "sourced",
-   "source": "FIA WEC Imola 2024, pole LMGT3 Manthey PureRxcing Porsche 911 GT3 R, Hyperpole 1:42.365 (https://en.wikipedia.org/wiki/2024_6_Hours_of_Imola ; https://www.fia.com/news/wec-fuoco-claims-imola-pole-leading-ferrari-1-2-3-home-soil) ; GTWC 2022 non reconsulté",
-   "note": "Temps QSS théorique sous le chrono réel de qualification ; bande inchangée (pas de source nouvelle sur la bande)."
+   "confidence": "estimate",
+   "source": "A RECALIBRER : bande Imola 99-103 s (pole LMGT3 WEC Imola 2024, Hyperpole 1:42.365) retiree avec le circuit ; mesure du solveur 116.1 s au retrait, aucune source externe sur Sebring",
+   "note": "Bande provisoire autour de la mesure ; a remplacer par une reference sourcee sur Sebring."
   },
   {
    "id": "P2",

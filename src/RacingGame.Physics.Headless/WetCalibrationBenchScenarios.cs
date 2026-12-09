@@ -34,10 +34,10 @@ internal static class WetCalibrationBenchScenarios
             Require(threshold.LockedSeconds <= .05f, $"blocage de {threshold.LockedSeconds:F3} s dans la passe rendue (au plus 0,05 s)");
         }
 
-        float qss = CalibrationQss.ImolaSeconds(specs, 0, 0f);
+        float qss = CalibrationQss.SebringSeconds(specs, 0, 0f);
         CalibrationScenarios.Envelope reference = CalibrationScenarios.MeasureEnvelope(specs);
         float lap = new LapDriver(CalibrationQss.Stage, specs, reference).QuasiSteadySeconds;
-        Console.WriteLine(string.Create(C, $"  QSS Imola sec slick : banc {qss:F2} s, chemin LAP_QSS_ONLY {lap:F2} s (écart {qss - lap:+0.000;-0.000;0.000} s)"));
+        Console.WriteLine(string.Create(C, $"  QSS Sebring sec slick : banc {qss:F2} s, chemin LAP_QSS_ONLY {lap:F2} s (écart {qss - lap:+0.000;-0.000;0.000} s)"));
         Require(MathF.Abs(qss - lap) <= .1f && BitConverter.SingleToInt32Bits(qss) == BitConverter.SingleToInt32Bits(lap), $"QSS sec du banc {qss:F3} s contre {lap:F3} s (enveloppe sèche différente)");
     }
 
@@ -82,23 +82,23 @@ internal static class WetCalibrationBenchScenarios
         Console.WriteLine(string.Create(C, $"~ DUREE wet {timer.Seconds:F1}"));
     }
 
-    /// <summary>Groupe <c>qss</c> : Imola sec slick, pluie H3 et H4 ; la Cup se compare à la GT3 R (C1).</summary>
+    /// <summary>Groupe <c>qss</c> : Sebring sec slick, pluie H3 et H4 ; la Cup se compare à la GT3 R (C1).</summary>
     public static void Qss(string vehicle, VehicleConfiguration configuration, Func<string, VehicleConfiguration> load)
     {
         InfoTimingBench timer = InfoTimingBench.Start();
         IReadOnlyList<CalibrationTargets.Band> bands = CalibrationTargets.For(vehicle);
-        float dry = CalibrationQss.ImolaSeconds(CalibrationBenchSetup.SpecsFor(configuration, 0), 0, 0f);
+        float dry = CalibrationQss.SebringSeconds(CalibrationBenchSetup.SpecsFor(configuration, 0), 0, 0f);
         VehicleSpecs rain = CalibrationBenchSetup.SpecsFor(configuration, 1);
-        float h3 = CalibrationQss.ImolaSeconds(rain, 1, WetCalibrationBench.DepthsMeters[H3]), h4 = CalibrationQss.ImolaSeconds(rain, 1, WetCalibrationBench.DepthsMeters[H4]);
-        Console.WriteLine(string.Create(C, $"QSS Imola : sec slick {dry:F2} s, pluie H3 {h3:F2} s, pluie H4 {h4:F2} s"));
+        float h3 = CalibrationQss.SebringSeconds(rain, 1, WetCalibrationBench.DepthsMeters[H3]), h4 = CalibrationQss.SebringSeconds(rain, 1, WetCalibrationBench.DepthsMeters[H4]);
+        Console.WriteLine(string.Create(C, $"QSS Sebring : sec slick {dry:F2} s, pluie H3 {h3:F2} s, pluie H4 {h4:F2} s"));
         HandlingBenchScenarios.Line(bands, "P1", dry);
         HandlingBenchScenarios.Line(bands, "M1", dry);
         HandlingBenchScenarios.Line(bands, "W12", h3 / dry - 1f);
         HandlingBenchScenarios.Line(bands, "W13", h4 / dry - 1f);
         if (CalibrationTargets.ClassOf(vehicle) == "cup")
         {
-            float gt3 = CalibrationQss.ImolaSeconds(CalibrationBenchSetup.SpecsFor(load("2024_porsche_992_gt3_r"), 0), 0, 0f);
-            Console.WriteLine(string.Create(C, $"QSS Imola : GT3 R sec slick {gt3:F2} s"));
+            float gt3 = CalibrationQss.SebringSeconds(CalibrationBenchSetup.SpecsFor(load("2024_porsche_992_gt3_r"), 0), 0, 0f);
+            Console.WriteLine(string.Create(C, $"QSS Sebring : GT3 R sec slick {gt3:F2} s"));
             HandlingBenchScenarios.Line(bands, "C1", dry / gt3);
         }
         Console.WriteLine(string.Create(C, $"~ DUREE qss {timer.Seconds:F1}"));
