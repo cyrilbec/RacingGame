@@ -38,13 +38,15 @@ Objectif : un tour optimal de l'IA à ≤ 2 % du temps théorique (contrôle opt
 - Prompt 04 : l'écart modèle/solveur venait de la mesure (skidpad coupé avant le pic normalisé, gomme à 140-160 °C). Skidpad corrigé et `loads` recalés en multi-départs ; `validate` ≤ 1,7 % (GT3 R et Mercedes), `rollStiffnessFrontFraction` identifiée à 0,40.
 - Prompt 04 : réserve : GT3 R à +4,8 % au pic d'identification à 45 m/s (coude entre 48 et 50 m/s), hors des vitesses de `validate` ; à traiter avant le prompt 05 si le solveur l'exige. Les exemples réduits ont besoin d'au moins 10 échantillons de skidpad par vitesse.
 
+- Prompt 05 (décision de l'utilisateur, critère accepté sur Sebring) : Mercedes / Sebring 109,593 s, ratio 0,925 du quasi-statique lissé (118,53 s), donc hors de la borne 0,95-1,02 ; Porsche / Sebring 113,301 s, validate 1,7 %, `Solve_Succeeded`. Imola (courbure lissée) : IPOPT ne converge pas (inf_pr oscille, itération 1052), abandonné. Fenêtre de lissage choisie après avoir vu les quasi-statiques lissés.
+
 ## Prompts
 
 - [Prompt 01 — Diagnostic de l'écart actuel](prompt-01.md) — Fait
 - [Prompt 02 — Export piste, voiture et essais d'identification](prompt-02.md) — Fait — dépend de 01
 - [Prompt 03 — Outil Python et identification du modèle](prompt-03.md) — Fait — dépend de 02
 - [Prompt 04 — Validation du modèle sur le diagramme g-g-v](prompt-04.md) — Fait — dépend de 03
-- [Prompt 05 — Problème de temps minimal (CasADi, IPOPT)](prompt-05.md) — À faire — dépend de 04
+- [Prompt 05 — Problème de temps minimal (CasADi, IPOPT)](prompt-05.md) — Fait (décision de l'utilisateur) — dépend de 04
 - [Prompt 06 — Scénarios de preuve (écrits d'abord)](prompt-06.md) — À faire — dépend de 05
 - [Prompt 07 — Pilote à anticipation](prompt-07.md) — À faire — dépend de 06 — essai en jeu
 - [Prompt 08 — Apprentissage itératif et réconciliation](prompt-08.md) — À faire — dépend de 07
