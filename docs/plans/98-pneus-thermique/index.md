@@ -21,11 +21,11 @@ Objectif : modèle thermique de pneu à trois nœuds (surface, masse, air intér
 
 ## Acquis
 
-- Aucun prompt fait pour l'instant.
+- Prompt 01 : types et signatures posés (TireThermalSettings, TireStartConditions, TireThermalModel.HysteresisPowerW, Step/Reset/GasTemperature, champs Bulk/Gas du snapshot) ; solveur inchangé, empreintes json véhicules regénérées (Thermal ajouté au contrat, décision utilisateur).
 
 ## Prompts
 
-- [Prompt 01 — Données et signatures](prompt-01.md) — À faire
+- [Prompt 01 — Données et signatures](prompt-01.md) — Fait
 - [Prompt 02 — Scénarios d'abord](prompt-02.md) — À faire — dépend de 01
 - [Prompt 03 — Modèle à trois nœuds](prompt-03.md) — À faire — dépend de 02
 - [Prompt 04 — Calibrage des trois véhicules — essai en jeu](prompt-04.md) — À faire — dépend de 03
