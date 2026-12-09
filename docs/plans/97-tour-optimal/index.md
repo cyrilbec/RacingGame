@@ -46,7 +46,7 @@ Objectif : un tour optimal de l'IA à ≤ 2 % du temps théorique (contrôle opt
 - [Prompt 02 — Export piste, voiture et essais d'identification](prompt-02.md) — Fait — dépend de 01
 - [Prompt 03 — Outil Python et identification du modèle](prompt-03.md) — Fait — dépend de 02
 - [Prompt 04 — Validation du modèle sur le diagramme g-g-v](prompt-04.md) — Fait — dépend de 03
-- [Prompt 05 — Problème de temps minimal (CasADi, IPOPT)](prompt-05.md) — Fait (décision de l'utilisateur) — dépend de 04
+- [Prompt 05 — Problème de temps minimal (CasADi, IPOPT)](prompt-05.md) — Fait — dépend de 04 ; critère accepté par l'utilisateur sur Sebring
 - [Prompt 06 — Scénarios de preuve (écrits d'abord)](prompt-06.md) — À faire — dépend de 05
 - [Prompt 07 — Pilote à anticipation](prompt-07.md) — À faire — dépend de 06 — essai en jeu
 - [Prompt 08 — Apprentissage itératif et réconciliation](prompt-08.md) — À faire — dépend de 07
