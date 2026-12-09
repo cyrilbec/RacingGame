@@ -368,6 +368,9 @@ Run("dévers : E, marche sur sol plat avec et sans drapeau (inchangé)", () => T
 Run("json : configuration, empreintes des véhicules, des surfaces et des spéciales (identiques avant et après le JSON généré)", () => JsonContextScenarios.Verify(packagesDirectory, stagesDirectory));
 Run("frontend : repères moteur (Godot, Unreal, Unity) : positions, directions, rotations, bits Godot et aller-retour", EngineCoordinatesScenarios.Verify);
 Run("frontend : caméra (cycle des vues, poursuite, convergence du lissage, FOV, zéro allocation)", CameraRigScenarios.Verify);
+Run("replay tv : postes (droite, virage à gauche, droite courte, sol relevé, TryLift)", ReplayTvScenarios.VerifyPosts);
+Run("replay tv : poses (hélicoptère, poste Tele et Ground, roue)", ReplayTvScenarios.VerifyPoses);
+Run("replay tv : montage (droite à 30 m/s, voiture arrêtée, saut, déterminisme, 0 allocation)", ReplayTvScenarios.VerifyEditing);
 Run("frontend : météo et gomme (extrêmes sec et pluie maximale, lissage monotone, bande droite de 100 m)", FrontendWeatherScenarios.Verify);
 Run("ciel : éphéméride (temps sidéral, soleil, lune, phase, culminations, directions monde)", SkyEphemerisScenarios.Verify);
 Run("ciel : horloge du site (heure locale vers UTC, trou et répétition d'heure d'été, site.json)", () => SiteClockScenarios.Verify(stagesDirectory));
