@@ -502,7 +502,8 @@ namespace
 			C.At(FVector(FrontX, 0.0, Bottom)),
 		};
 		C.Fill(Silhouette, HubBody);
-		Silhouette.Add(Silhouette[0]);
+		const FVector2D SilhouetteStart = Silhouette[0]; // copie : Add(Silhouette[0]) réalloue (ArrayMax 8 = ArrayNum 8) et déclenche l'assertion
+		Silhouette.Add(SilhouetteStart);
 		C.Path(Silhouette, HubOutline, 1.5f, false);
 
 		for (int32 Slot = 0; Slot < 2; ++Slot)
