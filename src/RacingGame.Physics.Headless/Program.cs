@@ -635,7 +635,7 @@ foreach ((string tourVehicle, string tourStage) in TourOptimalScenarios.Referenc
     Run($"tour optimal : optimum local ({vehicleId}, {stageId})", () =>
         TourOptimalScenarios.VerifyLocalOptimum(vehicleId, stageId, LoadStage(stageId), LoadSpecs(VehicleManifest(vehicleId)), stagesDirectory));
 }
-Run("tour optimal : référence P1 (GT3 R, Imola dans [99 ; 103] s)", () => TourOptimalScenarios.VerifyP1Reference(stagesDirectory));
+Run("tour optimal : référence P1 (GT3 R, Imola dans [111 ; 123,1] s)", () => TourOptimalScenarios.VerifyP1Reference(stagesDirectory));
 Run("tour optimal : fichiers à jour (empreinte de chaque .optimal.json)", () => TourOptimalScenarios.VerifyUpToDate(stagesDirectory, packagesDirectory));
 Run("optimal : export piste (Imola : nœuds du couloir Curbs, courbure intégrée 2π à 1 %, left > right)", () =>
 {

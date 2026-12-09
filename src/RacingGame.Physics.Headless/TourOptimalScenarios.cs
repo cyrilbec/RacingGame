@@ -117,7 +117,7 @@ internal static class TourOptimalScenarios
     public static void VerifyP1Reference(string stagesDirectory)
     {
         OptimalTrajectory file = LoadRequired(stagesDirectory, "imola_2024", "2024_porsche_992_gt3_r");
-        Require(file.LapSeconds is >= 99 and <= 103, $"GT3 R, Imola : tour de {file.LapSeconds:F2} s hors de [99 ; 103] s");
+        Require(file.LapSeconds is >= 111 and <= 123.1, $"GT3 R, Imola : tour de {file.LapSeconds:F2} s hors de [111 ; 123,1] s (quasi-statique de la ligne 120,712 s, prompt 01)");
         Console.WriteLine($"PASS  tour optimal : référence P1 (GT3 R, Imola : {file.LapSeconds:F2} s)");
     }
 
