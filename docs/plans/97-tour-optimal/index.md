@@ -42,6 +42,9 @@ Objectif : un tour optimal de l'IA à ≤ 2 % du temps théorique (contrôle opt
 
 - Prompt 06 : types et scénarios de preuve en place ; « ancien mode identique » vert sans recalage (ovale 28,1646 s, spéciale 17,6839 s). Les 6 scénarios sur fichier échouent comme prévu, faute de `.optimal.json` (prompts 08-10). Bornes « référence P1 » refixées à [111 ; 123,1] s d'après le quasi-statique du prompt 01 (120,712 s), comme le prompt le demande. `Replay` (07) et `PerturbedSeconds` (07, 09) restent à implémenter.
 
+- Prompt 07 : mode trajectoire d'`AiDriver` (anticipation de braquage et longitudinale, aperçu 0,1 s), construit depuis `OptimalLapResult.CreateDriver` ou `MltpExport.ReadTrajectory`. Sans trajectoire : identique à `main` aux bits près.
+- Prompt 07 : suivi brut de Sebring valide à 72 % de `v_ref` avec 1 m de marge de couloir (décision de l'utilisateur, option 1). À 90 %, le solveur exploite une dérive (β ≈ −5°) que l'anticipation ne reproduit pas : à corriger par l'ILC du prompt 08. Mercedes 151,8 s, RMS 0,27 m ; Porsche 157,3 s, RMS 0,40 m.
+
 ## Prompts
 
 - [Prompt 01 — Diagnostic de l'écart actuel](prompt-01.md) — Fait
@@ -50,7 +53,7 @@ Objectif : un tour optimal de l'IA à ≤ 2 % du temps théorique (contrôle opt
 - [Prompt 04 — Validation du modèle sur le diagramme g-g-v](prompt-04.md) — Fait — dépend de 03
 - [Prompt 05 — Problème de temps minimal (CasADi, IPOPT)](prompt-05.md) — Fait — dépend de 04 ; critère accepté par l'utilisateur sur Sebring
 - [Prompt 06 — Scénarios de preuve (écrits d'abord)](prompt-06.md) — Fait — dépend de 05
-- [Prompt 07 — Pilote à anticipation](prompt-07.md) — À faire — dépend de 06 — essai en jeu
+- [Prompt 07 — Pilote à anticipation](prompt-07.md) — Fait — dépend de 06 ; essai en jeu à faire (prompt 08)
 - [Prompt 08 — Apprentissage itératif et réconciliation](prompt-08.md) — À faire — dépend de 07
 - [Prompt 09 — Affinage local et preuve d'optimum](prompt-09.md) — À faire — dépend de 08
 - [Prompt 10 — Chaîne complète et 15 couples](prompt-10.md) — À faire — dépend de 09
