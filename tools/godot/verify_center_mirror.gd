@@ -15,6 +15,9 @@ func _initialize() -> void:
 func verify() -> void:
 	var parsed: Dictionary = Verify.parse(OS.get_cmdline_user_args())
 	var args: PackedStringArray = parsed["args"]
+	var overrides := args.has("--mirror-overrides")
+	if overrides:
+		args.remove_at(args.find("--mirror-overrides"))
 	var vehicle_id: String = parsed["vehicle"]
 	var user_data := Verify.user_data_dir()
 	var headless := DisplayServer.get_name() == "headless"
@@ -26,7 +29,11 @@ func verify() -> void:
 	var expected: String = args[2]
 	var capture: String = args[3] if args.size() > 3 else ""
 
-	var error := Verify.start(root, {"session.vehicle": vehicle_id})
+	var options := {"session.vehicle": vehicle_id, "render.quality": "Ultra"}
+	if overrides:
+		options.merge({"render.set.godot_mirror_refresh": 1, "render.set.godot_mirror_resolution": 75,
+			"render.set.godot_mirror_distance": 600, "render.set.godot_mirror_volumetric_fog": 1})
+	var error := Verify.start(root, options)
 	if error != "":
 		fail(error)
 		return
@@ -59,6 +66,26 @@ func verify() -> void:
 	if not bool(state["active"]):
 		fail("Les rétroviseurs ne sont pas rendus en vue intérieure : %s" % [state])
 		return
+	var rig := car.get_node_or_null("Mirrors")
+	if rig == null:
+		fail("Groupe des rétroviseurs absent")
+		return
+	var main_env := (current_scene.get_node("WorldEnvironment") as WorldEnvironment).environment
+	for view in rig.get_children():
+		if not view is SubViewport:
+			continue
+		var camera := view.get_node("Camera") as Camera3D
+		var env := camera.environment
+		if env == null or env == main_env or env.sky != main_env.sky or not env.fog_enabled \
+				or not is_equal_approx(env.tonemap_exposure, main_env.tonemap_exposure) \
+				or not is_equal_approx(env.fog_density, main_env.fog_density):
+			fail("Éclairage et brouillard de profondeur des rétroviseurs incohérents")
+			return
+		if env.ssao_enabled or env.ssil_enabled or env.ssr_enabled or env.sdfgi_enabled or env.glow_enabled \
+				or env.volumetric_fog_enabled != overrides or camera.far != (600.0 if overrides else 4000.0) \
+				or (view.render_target_update_mode == SubViewport.UPDATE_ALWAYS) != overrides:
+			fail("Défauts Ultra ou réglages forcés des rétroviseurs non appliqués")
+			return
 	if capture != "" and DisplayServer.get_name() != "headless":
 		cam.set("InteriorFovDegrees", 85.0)  # champ large : le retroviseur central est en haut de la vue
 		for i in 20:
@@ -70,11 +97,16 @@ func verify() -> void:
 			return
 		print("Capture : %s" % capture)
 		# Images brutes des SubViewports de retroviseur (vue de la camera reflechie ou de la camera arriere), a cote de la capture.
-		var rig := car.get_node_or_null("Mirrors")
-		if rig != null:
-			for view in rig.get_children():
-				if view is SubViewport:
-					(view as SubViewport).get_texture().get_image().save_png(capture.get_basename() + "_" + String(view.name) + ".png")
+		for view in rig.get_children():
+			if view is SubViewport:
+				(view as SubViewport).get_texture().get_image().save_png(capture.get_basename() + "_" + String(view.name) + ".png")
+	cam.call("ToggleView")
+	for i in 4:
+		await process_frame
+	for view in rig.get_children():
+		if view is SubViewport and view.render_target_update_mode != SubViewport.UPDATE_DISABLED:
+			fail("Un rétroviseur reste actif hors cockpit")
+			return
 	print("PASS  [%s] retroviseur central : %s, %d maillages de retroviseur, rendu actif en vue interieure" % [vehicle_id, expected, int(state["count"])])
 	quit(0)
 

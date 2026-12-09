@@ -10,7 +10,7 @@ namespace RacingGame.Physics.Headless;
 /// </summary>
 internal static class RenduReglagesScenarios
 {
-    private static readonly string[] RenderGroups = ["render-image", "render-light", "render-world"];
+    private static readonly string[] RenderGroups = ["render-image", "render-light", "render-world", "render-mirrors"];
 
     // ---- catalogue par moteur ----
 
@@ -70,6 +70,19 @@ internal static class RenduReglagesScenarios
         catalog.Set(scale, OptionValue.Of("auto"));
         if (HostSettings.Open(dir).RenderSetting(HostRenderSetting.ResolutionScale) != HostRenderSettingValues.Auto)
             errors.Add($"{engine} : Set auto non relu (-1 attendu)");
+
+        if (engine == HostEngine.Godot)
+        {
+            catalog.Set("render.quality", OptionValue.Of(nameof(HostRenderQuality.Ultra)));
+            string refresh = RenderSettingTable.OptionId(HostRenderSetting.GodotMirrorRefresh);
+            string fog = RenderSettingTable.OptionId(HostRenderSetting.GodotMirrorVolumetricFog);
+            if (catalog.GetState(refresh).Choices[0].Label != "Auto (Ultra) : À tour de rôle"
+                || catalog.GetState(fog).Choices[0].Label != "Auto (Ultra) : Coupé")
+                errors.Add("Godot : l'Ultra doit garder les défauts légers des rétroviseurs");
+            if (catalog.Set(fog, OptionValue.Of("1")).Status == OptionSetStatus.Rejected
+                || HostSettings.Open(dir).RenderSetting(HostRenderSetting.GodotMirrorVolumetricFog) != 1)
+                errors.Add("Godot : activation du brouillard volumétrique des rétroviseurs non relue");
+        }
     }
 
     /// <summary>Plan 93 : « Performances graphiques » masquées par défaut, réglables par <c>render.set.perf_overlay</c>.</summary>
