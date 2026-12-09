@@ -89,7 +89,7 @@ public static class ReplayConditionsCodec
         IReadOnlyDictionary<string, string> p = header.DriverParameters;
         if (p.TryGetValue(BlanketKey, out string? blanketText))
         {
-            if (!float.TryParse(blanketText, NumberStyles.Float, Invariant, out float blanket) || !float.IsFinite(blanket) || blanket < 0f)
+            if (!float.TryParse(blanketText, NumberStyles.Float, Invariant, out float blanket) || !float.IsFinite(blanket) || (blanket != 0f && blanket is < 40f or > 100f))
                 throw new InvalidDataException("Replay incohérent : couverture chauffante illisible.");
             weatherConditions = weatherConditions with { TireBlanketC = blanket };
         }

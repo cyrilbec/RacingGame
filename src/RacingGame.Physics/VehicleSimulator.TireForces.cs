@@ -206,7 +206,7 @@ public sealed partial class VehicleSimulator
         {
             Dt = dt, SlipPowerW = tireSlipHeating, LongitudinalSpeedMps = longitudinalSpeed, LateralSpeedMps = lateralSpeed,
             TreadSpeedMps = treadSpeed, SlipVelocityMps = slipVelocity, TreadTemperatureC = _tireTempC[wheel],
-            AmbientC = _tireAirC,PatchLengthMeters = 2f * _specs.ContactPatchHalfLengthMeters,
+            AmbientC = _tireAirC, PatchLengthMeters = 2f * _specs.ContactPatchHalfLengthMeters,
             PatchWidthMeters = tireSettings.WidthMeters, Forward = forward, Left = left, Up = Vector3.Cross(forward, left),
             WetTarmacDepthMeters = _water is null ? _surfaceProfiles[profileBase + (int)SurfaceType.TarmacWet].WaterDepthMeters : 0f, Patch = patch
         });
