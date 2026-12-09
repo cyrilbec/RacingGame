@@ -454,7 +454,7 @@
       },
       "frontModel": {
         "widthMeters": 0.30, "massKg": 13, "inertiaKgM2": 1.55, "nominalLoadNewtons": 3100,
-        "carcassStiffnessNPerM": 250000, "heatCapacityJPerC": 9500, "carcassTimeSeconds": 18,
+        "carcassStiffnessNPerM": 250000, "heatCapacityJPerC": 9500, "thermal": { "surfaceHeatCapacityJPerC": 750, "gasHeatCapacityJPerC": 40, "hysteresisLossFraction": 0.4, "surfaceToBulkWPerC": 400, "bulkToGasWPerC": 25, "gasToAirWPerC": 2.5, "surfaceAirWPerC": 8, "surfaceAirWPerCPerMps": 1, "bulkAirWPerC": 2.5, "bulkAirWPerCPerMps": 0.25, "roadWPerC": 30, "coldPressureBar": 1.45 }, "carcassTimeSeconds": 18,
         "nominalPressureBar": 1.95, "optimalMinC": 65, "optimalMaxC": 100,
         "coldGripFloor": 0.95, "hotGripLoss": 0.28, "pressureSensitivity": 0.09,
         "wearRate": 0.002, "wearGripLoss": 0.30,
@@ -465,7 +465,7 @@
       },
       "rearModel": {
         "widthMeters": 0.31, "massKg": 14, "inertiaKgM2": 1.75, "nominalLoadNewtons": 4000,
-        "carcassStiffnessNPerM": 265000, "heatCapacityJPerC": 10300, "carcassTimeSeconds": 20,
+        "carcassStiffnessNPerM": 265000, "heatCapacityJPerC": 10300, "thermal": { "surfaceHeatCapacityJPerC": 750, "gasHeatCapacityJPerC": 40, "hysteresisLossFraction": 0.33, "surfaceToBulkWPerC": 400, "bulkToGasWPerC": 25, "gasToAirWPerC": 2.5, "surfaceAirWPerC": 8, "surfaceAirWPerCPerMps": 1, "bulkAirWPerC": 2.5, "bulkAirWPerCPerMps": 0.25, "roadWPerC": 30, "coldPressureBar": 1.45 }, "carcassTimeSeconds": 20,
         "nominalPressureBar": 1.95, "optimalMinC": 65, "optimalMaxC": 100,
         "coldGripFloor": 0.95, "hotGripLoss": 0.28, "pressureSensitivity": 0.09,
         "wearRate": 0.002, "wearGripLoss": 0.30,
