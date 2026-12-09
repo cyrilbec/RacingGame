@@ -4,6 +4,7 @@
 #include "rg_host.h"
 
 class ARacingEnvironment;
+class UInstancedStaticMeshComponent;
 
 namespace RacingRender
 {
@@ -27,6 +28,12 @@ namespace RacingRender
 	int32 MaxRainDrops();
 	/** Nombre maximal de bouffées de brume du préréglage courant. */
 	int32 MaxMistPuffs();
+	/** Distance (cm) au-delà de laquelle le vent ne déplace plus les arbres. */
+	int32 TreeWindDistanceCm();
+	/** Faux : l'ombre des arbres reste en cache, figée malgré le vent. */
+	bool TreeShadowsAnimated();
+	/** Envoie au rendu des instances modifiées ; bCountChanged : leur nombre a changé. */
+	void PushInstanceChanges(UInstancedStaticMeshComponent& Component, bool bCountChanged);
 	/** Préréglage courant d'un réglage de reflets (RacingLookLight.h), valeur du contrat-reglages.md. */
 	int32 LightPreset(int32 Setting);
 }

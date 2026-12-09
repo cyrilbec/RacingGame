@@ -58,8 +58,8 @@ bool FRacingRenderLightTest::RunTest(const FString& Parameters)
 		RG_HOST_RENDER_SETTING_UNREAL_REFLECTION_BOUNCES, RG_HOST_RENDER_SETTING_UNREAL_TRANSLUCENT_REFLECTIONS })
 		SetSetting(Id, RG_RENDER_AUTO);
 	ApplyQuality(3, nullptr);
-	TestEqual(TEXT("Ultra : rebonds"), LightPreset(RG_HOST_RENDER_SETTING_UNREAL_REFLECTION_BOUNCES), 4);
-	TestEqual(TEXT("Ultra : éclairage"), LightPreset(RG_HOST_RENDER_SETTING_UNREAL_REFLECTION_LIGHTING), 2);
+	TestEqual(TEXT("Ultra : rebonds"), LightPreset(RG_HOST_RENDER_SETTING_UNREAL_REFLECTION_BOUNCES), 2);
+	TestEqual(TEXT("Ultra : éclairage"), LightPreset(RG_HOST_RENDER_SETTING_UNREAL_REFLECTION_LIGHTING), 1);
 	TestEqual(TEXT("Ultra : vitrages"), GetCVar(Front, -1.f), 1.f);
 	ApplyQuality(1, nullptr);
 	TestEqual(TEXT("Moyen : vitrages"), GetCVar(Front, -1.f), 0.f);

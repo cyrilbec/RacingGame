@@ -181,6 +181,7 @@ void ARacingSpray::Tick(float DeltaSeconds)
 		TArray<FTransform> Transforms;
 		Transforms.Init(FTransform::Identity, MistCapacity);
 		Mist->AddInstances(Transforms, false, false);
+		Mist->MarkRenderStateDirty();
 		bMistDirty = true;
 	}
 	// Les bornes sont fixes autour du composant (200 m) : il suit la caméra.
@@ -203,6 +204,6 @@ void ARacingSpray::Tick(float DeltaSeconds)
 	if (bMistDirty)
 	{
 		bMistDirty = false;
-		Mist->MarkRenderStateDirty();
+		RacingRender::PushInstanceChanges(*Mist, false);
 	}
 }

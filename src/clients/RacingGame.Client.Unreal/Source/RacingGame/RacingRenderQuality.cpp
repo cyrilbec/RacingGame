@@ -9,6 +9,7 @@
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
 #include "Components/PostProcessComponent.h"
+#include "Components/InstancedStaticMeshComponent.h"
 #include "Engine/GameViewportClient.h"
 #include "Engine/Scene.h"
 #include "Engine/World.h"
@@ -45,7 +46,7 @@ namespace RacingRender
 			{ 180, 0.f, 0, 1, 0, 1.f, 1.f, 1.f, 0, 67.f, 0.5f, 0.5f,   0.f,  0.f,  0.f,   0.f,  0, 0, 4000, 128 },
 			{ 120, 0.f, 0, 1, 0, 1.f, 1.f, 1.f, 0, 67.f, 0.75f, 0.75f, 0.f,  0.f,  0.f,   0.5f, 1, 0, 8000, 256 },
 			{  60, 1.f, 1, 2, 1, 1.f, 1.f, 1.f, 1, 100.f, 1.f, 1.f,    0.f, 0.25f, 0.f,   1.f, 1, 1, 16000, 512 },
-			{   0, 1.f, 2, 4, 1, 2.f, 2.f, 2.f, 1, 100.f, 2.f, 1.f,    0.2f, 0.25f, 0.f,   1.5f, 2, 1, 32000, 512 },
+			{   0, 1.f, 1, 2, 1, 1.f, 1.f, 1.f, 1, 100.f, 1.f, 1.f,    0.2f, 0.25f, 0.f,   1.5f, 2, 1, 32000, 512 },
 		};
 	}
 
@@ -61,6 +62,21 @@ namespace RacingRender
 	int32 RoadEffects() { return PresetOrSetting(RG_HOST_RENDER_SETTING_UNREAL_ROAD_RAIN_EFFECTS, Rows[GQuality].RoadEffects); }
 	int32 MaxRainDrops() { return PresetOrSetting(RG_HOST_RENDER_SETTING_UNREAL_RAIN_DROPS, Rows[GQuality].RainDrops); }
 	int32 MaxMistPuffs() { return PresetOrSetting(RG_HOST_RENDER_SETTING_UNREAL_MIST_PUFFS, Rows[GQuality].MistPuffs); }
+	int32 TreeWindDistanceCm()
+	{
+		static const int32 PresetMeters[4] = { 60, 80, 80, 100 };
+		const int32 Meters = PresetOrSetting(RG_HOST_RENDER_SETTING_UNREAL_TREE_WIND_DISTANCE, PresetMeters[GQuality]);
+		// Plafond des effets actifs : feuilles seules 60 m, troncs 150 m, branches fondues entre 120 et 180 m.
+		const int32 CapCm = EffectActive(RG_HOST_RENDER_EFFECT_WIND_BRANCHES) ? 18000 : EffectActive(RG_HOST_RENDER_EFFECT_WIND_TREES) ? 15000 : 6000;
+		return FMath::Min(Meters * 100, CapCm);
+	}
+	bool TreeShadowsAnimated() { return PresetOrSetting(RG_HOST_RENDER_SETTING_UNREAL_TREE_SHADOW_WIND, 0) != 0; }
+	void PushInstanceChanges(UInstancedStaticMeshComponent& Component, bool bCountChanged)
+	{
+		// Recréer l'état de rendu reste obligatoire quand le nombre d'instances change (aucun proxy à zéro instance).
+		if (bCountChanged || PresetOrSetting(RG_HOST_RENDER_SETTING_UNREAL_INSTANCE_UPDATE, 1) == 0) Component.MarkRenderStateDirty();
+		else Component.MarkRenderInstancesDirty();
+	}
 	int32 LightPreset(int32 Setting)
 	{
 		const FQualityRow& R = Rows[GQuality];

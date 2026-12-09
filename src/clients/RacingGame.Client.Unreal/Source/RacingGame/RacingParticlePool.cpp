@@ -1,5 +1,6 @@
 #include "RacingGameStrict.h"
 #include "RacingParticlePool.h"
+#include "RacingRenderQuality.h"
 #include "Components/InstancedStaticMeshComponent.h"
 
 namespace
@@ -44,5 +45,5 @@ void FRacingParticlePool::Flush()
 {
 	if (!bDirty) return;
 	bDirty = false;
-	if (UInstancedStaticMeshComponent* Ism = Component.Get()) Ism->MarkRenderStateDirty();
+	if (UInstancedStaticMeshComponent* Ism = Component.Get()) RacingRender::PushInstanceChanges(*Ism, false);
 }

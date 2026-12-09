@@ -52,6 +52,7 @@ public enum HostRenderSetting
     // 90 à 94 : coût du rendu Godot sans effet visible (reflet de carrosserie, secteurs d'arbres, occulteurs).
     GodotBodyReflectionRefresh = 90, GodotBodyReflectionDistance = 91, GodotBodyReflectionDetail = 92,
     GodotVegetationSector = 93, GodotOcclusionCulling = 94,
+    UnrealTreeWindDistance = 100, UnrealTreeShadowWind = 101, UnrealInstanceUpdate = 102,
 }
 
 /// <summary>Valeurs communes des réglages graphiques fins.</summary>

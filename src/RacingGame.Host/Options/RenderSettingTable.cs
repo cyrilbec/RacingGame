@@ -111,6 +111,9 @@ internal static class RenderSettingTable
         (HostRenderSetting.GodotVegetationSector, new(World, "Découpage des arbres",
             [new("0", "Aucun (circuit entier)"), .. Format("Secteurs de {0} m", 128, 256, 512)])),
         (HostRenderSetting.GodotOcclusionCulling, new(World, "Masquage des objets cachés", Levels("Coupé", "Actif"))),
+        (HostRenderSetting.UnrealTreeWindDistance, new(World, "Distance du vent dans les arbres", Format("{0} m", 40, 60, 80, 100, 120, 150, 180))),
+        (HostRenderSetting.UnrealTreeShadowWind, new(Light, "Ombres des arbres dans le vent", Levels("Figées", "Animées"))),
+        (HostRenderSetting.UnrealInstanceUpdate, new(World, "Mise à jour de la pluie, de la brume et des oiseaux", Levels("Complète", "Allégée"))),
     ]);
 
     private static Dictionary<int, Row> Build(Row[] dense, (HostRenderSetting Setting, Row Row)[] sparse)
@@ -232,13 +235,13 @@ internal static class RenderSettingTable
                 or HostRenderSetting.UnrealMaterialQuality => level,
             HostRenderSetting.UnrealMirrorQuality => 4,
             HostRenderSetting.UnrealMirrorResolution => 100,
-            HostRenderSetting.UnrealMirrorDistance => 4000,
+            HostRenderSetting.UnrealMirrorDistance => 600,
             HostRenderSetting.UnrealMirrorRefresh or HostRenderSetting.UnrealMirrorSsao or HostRenderSetting.UnrealMirrorReflections
                 or HostRenderSetting.UnrealMirrorGlobalIllumination or HostRenderSetting.UnrealMirrorGlow
                 or HostRenderSetting.UnrealMirrorVolumetricFog => 0,
-            HostRenderSetting.UnrealLumenDetail => From(100, 100, 100, 200),
+            HostRenderSetting.UnrealLumenDetail => 100,
             HostRenderSetting.UnrealReflectionMethod => From(0, 1, 1, 1),
-            HostRenderSetting.UnrealCloudDetail => From(50, 75, 100, 200),
+            HostRenderSetting.UnrealCloudDetail => From(50, 75, 100, 100),
             HostRenderSetting.UnrealCloudShadowDetail => From(50, 75, 100, 100),
             HostRenderSetting.UnrealHeatMirage or HostRenderSetting.UnrealVignette
                 or HostRenderSetting.UnrealRoadRainEffects => From(0, 0, 1, 1),
@@ -258,8 +261,11 @@ internal static class RenderSettingTable
                 or HostRenderSetting.ExhaustHaze
                 or HostRenderSetting.UnrealMegaLights => From(0, 0, 1, 1),
             HostRenderSetting.UnrealVolumetricParticles => 0,
-            HostRenderSetting.UnrealReflectionLighting => From(0, 0, 1, 2),
-            HostRenderSetting.UnrealReflectionBounces => From(1, 1, 2, 4),
+            HostRenderSetting.UnrealReflectionLighting => From(0, 0, 1, 1),
+            HostRenderSetting.UnrealReflectionBounces => From(1, 1, 2, 2),
+            HostRenderSetting.UnrealTreeWindDistance => From(60, 80, 80, 100),
+            HostRenderSetting.UnrealTreeShadowWind => 0,
+            HostRenderSetting.UnrealInstanceUpdate => 1,
             HostRenderSetting.LensEffects => From(0, 1, 1, 2),
             HostRenderSetting.DepthOfField => From(0, 1, 2, 2),
             HostRenderSetting.LightShafts or HostRenderSetting.UnrealScannedSurfaces

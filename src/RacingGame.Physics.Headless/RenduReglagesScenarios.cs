@@ -89,9 +89,9 @@ internal static class RenduReglagesScenarios
             string distance = RenderSettingTable.OptionId(HostRenderSetting.UnrealMirrorDistance);
             string size = RenderSettingTable.OptionId(HostRenderSetting.UnrealMirrorQuality);
             if (catalog.GetState(resolution).Choices[0].Label != "Auto (Ultra) : 100 %"
-                || catalog.GetState(distance).Choices[0].Label != "Auto (Ultra) : 4000 m"
+                || catalog.GetState(distance).Choices[0].Label != "Auto (Ultra) : 600 m"
                 || catalog.GetState(size).Choices[0].Label != "Auto (Ultra) : Adaptée à la glace")
-                errors.Add("Unreal : Auto doit adapter la taille à la glace, à 100 % et à 4000 m");
+                errors.Add("Unreal : Auto doit adapter la taille à la glace, à 100 % et à 600 m");
         }
     }
 

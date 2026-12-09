@@ -283,7 +283,7 @@ FIntPoint URacingMirrors::TargetSize(const FRacingMirror& Mirror, double Aspect)
 
 void URacingMirrors::ConfigureCapture(USceneCaptureComponent2D& Capture) const
 {
-	Capture.MaxViewDistanceOverride = RacingRender::PresetOrSetting(RG_HOST_RENDER_SETTING_UNREAL_MIRROR_DISTANCE, 4000) * 100.f;
+	Capture.MaxViewDistanceOverride = RacingRender::PresetOrSetting(RG_HOST_RENDER_SETTING_UNREAL_MIRROR_DISTANCE, 600) * 100.f;
 	const int32 Ao = RacingRender::Setting(RG_HOST_RENDER_SETTING_UNREAL_MIRROR_SSAO);
 	const int32 Reflections = RacingRender::Setting(RG_HOST_RENDER_SETTING_UNREAL_MIRROR_REFLECTIONS);
 	const int32 Gi = RacingRender::Setting(RG_HOST_RENDER_SETTING_UNREAL_MIRROR_GLOBAL_ILLUMINATION);

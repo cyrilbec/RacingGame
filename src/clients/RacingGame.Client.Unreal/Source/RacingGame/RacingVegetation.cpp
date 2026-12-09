@@ -1,6 +1,7 @@
 #include "RacingGameStrict.h"
 #include "RacingVegetation.h"
 #include "RacingRenderQuality.h"
+#include "RacingRender.h"
 
 #include "RacingHostSubsystem.h"
 #include "Components/HierarchicalInstancedStaticMeshComponent.h"
@@ -31,11 +32,7 @@ namespace
 		Trees->SetMobility(EComponentMobility::Static);
 		Trees->SetStaticMesh(Mesh);
 		Trees->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-		// Le vent est coupé au-delà (contrat-shader.md, feuilles fondues à 70 m) : 150 m si le vent des arbres est actif, sinon 60 m.
-		// Pas d'imposteurs côté Unreal (Nanite) : WindImpostors sans objet.
-		// Branches : fondues entre 120 et 180 m, coupure à 180 m si WindBranches est actif.
-		Trees->WorldPositionOffsetDisableDistance = RacingRender::EffectActive(RG_HOST_RENDER_EFFECT_WIND_BRANCHES) ? 18000
-			: RacingRender::EffectActive(RG_HOST_RENDER_EFFECT_WIND_TREES) ? 15000 : 6000;
+		// Pas d'imposteurs côté Unreal (Nanite) : WindImpostors sans objet. Distance du vent et ombres : ApplyWind, en jeu.
 		Trees->SetupAttachment(Owner->GetRootComponent());
 		Owner->AddInstanceComponent(Trees);
 		Trees->RegisterComponent();
@@ -68,11 +65,31 @@ void ARacingVegetation::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
 	if (Entries.IsEmpty()) return;
+	ApplyWind();
 	UWorld* World = GetWorld();
 	UGameInstance* GI = World ? World->GetGameInstance() : nullptr;
 	const URacingHostSubsystem* Host = GI ? GI->GetSubsystem<URacingHostSubsystem>() : nullptr;
 	const rg_frame_view* View = Host ? Host->GetLastView() : nullptr;
 	if (View && View->version != 0) ApplySeason(View->season);
+}
+
+void ARacingVegetation::ApplyWind()
+{
+	const int32 DistanceCm = RacingRender::TreeWindDistanceCm();
+	const int32 Shadows = RacingRender::TreeShadowsAnimated() ? 1 : 0;
+	if (DistanceCm == AppliedWindCm && Shadows == AppliedShadows) return;
+	AppliedWindCm = DistanceCm;
+	AppliedShadows = Shadows;
+	for (FRacingTreeSpecies& Entry : Entries)
+		for (UHierarchicalInstancedStaticMeshComponent* Trees : { Entry.Leafy.Get(), Entry.Bare.Get() })
+		{
+			if (!Trees) continue;
+			Trees->SetWorldPositionOffsetDisableDistance(DistanceCm);
+			// Rigid : le vent n'invalide plus le cache des ombres virtuelles.
+			Trees->ShadowCacheInvalidationBehavior = Shadows ? EShadowCacheInvalidationBehavior::Auto : EShadowCacheInvalidationBehavior::Rigid;
+			Trees->MarkRenderStateDirty();
+		}
+	UE_LOG(LogRacingRender, Log, TEXT("RG_VEGETATION vent_cm=%d ombres_animees=%d"), DistanceCm, Shadows);
 }
 
 void ARacingVegetation::ApplySeason(const rg_season_view& Season)

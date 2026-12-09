@@ -50,6 +50,8 @@ protected:
 	virtual void Tick(float DeltaSeconds) override;
 
 private:
+	/** Distance du vent et cache des ombres selon les réglages ; ne fait rien tant qu'ils ne changent pas. */
+	void ApplyWind();
 	/** Terrain lointain (plan 92, contrat-contenu-autres.md) : écrit SeasonFar (teinte, poids) dans MPC_RgWeather ; mêmes formules que SeasonLook.UpdateFar côté Godot. */
 	void ApplyFar(const rg_season_view& Season, bool bOn);
 
@@ -58,4 +60,6 @@ private:
 	rg_season_view Applied = {};
 	UPROPERTY(Transient) TObjectPtr<class UMaterialParameterCollection> WeatherCollection;
 	bool bApplied = false;
+	int32 AppliedWindCm = -1;
+	int32 AppliedShadows = -1;
 };

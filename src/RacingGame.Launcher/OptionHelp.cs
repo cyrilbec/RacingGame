@@ -115,6 +115,9 @@ internal static class OptionHelp
         ["render.set.unreal_mirror_refresh"] = "À tour de rôle, un miroir est recalculé par image. À chaque image, tous les miroirs sont recalculés.",
         ["render.set.unreal_mirror_resolution"] = "Échelle appliquée à la taille de base des images sur les deux axes.",
         ["render.set.unreal_mirror_distance"] = "Portée d'affichage des objets dans les rétroviseurs.",
+        ["render.set.unreal_tree_wind_distance"] = "Distance jusqu'à laquelle les arbres bougent avec le vent.",
+        ["render.set.unreal_tree_shadow_wind"] = "Figées : les feuilles bougent mais pas leur ombre. Animées : les ombres suivent le vent.",
+        ["render.set.unreal_instance_update"] = "Façon d'envoyer la pluie, la brume et les oiseaux à la carte graphique. Revenir à « Complète » s'ils s'affichent mal.",
         ["render.set.unreal_mirror_ssao"] = "Ajoute des ombres dans les creux et aux jonctions visibles dans les rétroviseurs.",
         ["render.set.unreal_mirror_reflections"] = "Ajoute les reflets des surfaces vues dans le rétroviseur, par exemple sur la route mouillée.",
         ["render.set.unreal_mirror_global_illumination"] = "Ajoute l'éclairage indirect Lumen aux images des rétroviseurs.",
@@ -225,6 +228,9 @@ internal static class OptionHelp
         ["render.set.unreal_mist_puffs"] = ("Moyen", "Ne compte que sous la pluie ; trop haut, charge forte en peloton."),
         ["render.set.unreal_mirror_quality"] = ("Fort", "Chaque rétroviseur redessine la scène. En Bas, seul le central fonctionne."),
         ["render.set.unreal_material_quality"] = ("Faible", "En baissant : sol plus uniforme."),
+        ["render.set.unreal_tree_wind_distance"] = ("Moyen", "Au-delà de 100 m, le mouvement se voit à peine."),
+        ["render.set.unreal_tree_shadow_wind"] = ("Fort", "« Animées » : les ombres des arbres sont recalculées à chaque image."),
+        ["render.set.unreal_instance_update"] = ("Faible", "« Allégée » soulage le processeur, sans différence à l'image."),
     };
 
     /// <summary>Texte de l'infobulle ; <c>null</c> pour une option sans aide.</summary>

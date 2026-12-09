@@ -1,6 +1,7 @@
 #include "RacingGameStrict.h"
 #include "RacingWildlife.h"
 #include "RacingHostSubsystem.h"
+#include "RacingRenderQuality.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Components/SceneComponent.h"
 #include "Engine/GameInstance.h"
@@ -105,7 +106,10 @@ void ARacingWildlife::ApplyGroup(UInstancedStaticMeshComponent* Component, const
 		Component->RemoveInstances(Removed);
 	}
 	for (int32 I = 0; I < Wanted; ++I) Component->SetCustomData(I, TConstArrayView<float>(Data.GetData() + I * CustomFloats, CustomFloats), false);
-	Component->MarkRenderStateDirty();
+	// Les oiseaux se déplacent : les bornes suivent, sans recréer l'état de rendu.
+	Component->UpdateBounds();
+	Component->MarkRenderTransformDirty();
+	RacingRender::PushInstanceChanges(*Component, Wanted != Current);
 }
 
 void ARacingWildlife::ApplyBirds(TConstArrayView<rg_bird> Birds)
