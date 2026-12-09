@@ -140,6 +140,7 @@ public sealed partial class GameHost
         {
             _camera.ResetPresentation();
             _bodyMotion.Reset();
+            _cameraMotion.Reset();
             foreach (IFramePublisher publisher in _framePublishers) publisher.Reset();
             _particlePublisher.Reset();
             _driverPublisher.Reset();
@@ -198,6 +199,11 @@ public sealed partial class GameHost
     private CameraPose UpdateCamera(in VehicleState state, in InterpolatedPresentation presentation, double delta)
     {
         _camera.LookDirection = _controls?.LookDirection ?? 0;
+        if (_bodyMotion.IsValid)
+        {
+            _cameraMotion.Step((float)Math.Clamp(delta, 0.0, 0.1), _bodyMotion.SpecificForce, (_userSettings?.ViewMotionPercent ?? 100f) / 100f);
+            _camera.Shake = _cameraMotion.Current;
+        }
         PublishedStep latestStep = presentation.Latest;
         Vector3 hoodMount = _hoodMountSampler.Sample(latestStep.Vehicle.Presentation.HoodMount, latestStep.Attempt);
         _camera.HoodMountPitchRad = hoodMount.X;

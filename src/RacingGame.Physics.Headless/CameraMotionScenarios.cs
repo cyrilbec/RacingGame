@@ -1,5 +1,9 @@
 using System.Numerics;
 using RacingGame.Frontend;
+using RacingGame.Host;
+using RacingGame.Physics.Contracts;
+using RacingGame.Session;
+using RacingGame.Session.Hosting;
 
 namespace RacingGame.Physics.Headless;
 
@@ -103,6 +107,124 @@ internal static class CameraMotionScenarios
         for (int i = 0; i < 1000; i++) motion.Step(Dt, force, 1f);
         long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
         Require(allocated == 0, $"allocation : Step a alloué {allocated} octets (attendu 0)");
+    }
+
+    // ---- application et hôte (contrat-mouvement.md, « Application dans CameraRig ») ----
+
+    private static readonly Vector3 RightAxis = new(0f, -1f, 0f);
+
+    public static void VerifyHost()
+    {
+        VerifyRigApplication();
+        VerifyZeroIntensityIsIdentical();
+        VerifyHostStable();
+    }
+
+    private static CameraFrame ReferenceFrame(Quaternion carRotation) => new(new Vector3(10f, 2f, .3f), carRotation, new Vector3(25f, 3f, 0f),
+        new Vector3(.6f, 0f, 1f), new Vector3(.1f, .35f, 1.1f), new Vector3(-2.2f, 0f, 1.1f));
+
+    // Vue 0 poursuite, 1 capot, 2 habitacle. Deux images : la secousse ne doit pas entrer dans le lissage.
+    private static CameraPose PoseOf(int view, CameraShake shake, Quaternion carRotation)
+    {
+        CameraRig rig = new();
+        CameraFrame frame = ReferenceFrame(carRotation);
+        FreeCameraInput none = default;
+        rig.Update(in frame, in none, Dt);
+        for (int i = 0; i < view; i++) rig.ToggleView();
+        rig.Shake = shake;
+        rig.Update(in frame, in none, Dt);
+        return rig.Update(in frame, in none, Dt);
+    }
+
+    private static void VerifyRigApplication()
+    {
+        Quaternion car = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, 0.4f);
+        CameraShake shake = new(new Vector3(0.004f, -0.003f, 0.006f), 0.005f, new Vector3(0.3f, -0.1f, 0.12f));
+        for (int view = 0; view < 3; view++)
+        {
+            CameraPose bare = PoseOf(view, default, car), shaken = PoseOf(view, shake, car);
+            Vector3 expectedPosition = view == 0
+                ? bare.PositionIso + Vector3.Transform(shake.ChaseOffsetBody, car)
+                : bare.PositionIso + Vector3.Transform(shake.CockpitOffsetIso, car);
+            Require(Vector3.Distance(shaken.PositionIso, expectedPosition) < 1e-5f, $"vue {view} : décalage de position {shaken.PositionIso} au lieu de {expectedPosition}");
+            if (view == 0)
+                Require(shaken.RotationIso != bare.RotationIso || shake.ChaseOffsetBody != Vector3.Zero, $"vue {view} : rotation");
+            else
+            {
+                Quaternion expected = bare.RotationIso * Quaternion.CreateFromAxisAngle(RightAxis, -shake.CockpitPitchDownRad);
+                Require(MathF.Abs(Quaternion.Dot(shaken.RotationIso, expected)) > 1f - 1e-6f, $"vue {view} : tangage de la secousse");
+            }
+            Require(shaken.FovDegrees == bare.FovDegrees, $"vue {view} : champ inchangé");
+        }
+    }
+
+    private static void VerifyZeroIntensityIsIdentical()
+    {
+        Quaternion car = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, 0.4f);
+        CameraMotion motion = Run(1f, Rest + new Vector3(-10f, 4f, 20f), 0f);
+        for (int view = 0; view < 3; view++)
+        {
+            CameraPose bare = PoseOf(view, default, car), off = PoseOf(view, motion.Current, car);
+            Require(bare == off, $"intensité 0, vue {view} : pose différente de la pose sans secousse");
+        }
+    }
+
+    // Hôte sans affichage, vitesse sans à-coup sur terrain plat : l'habitacle ne doit pas trembler (écart type < 1 mm).
+    private static void VerifyHostStable()
+    {
+        string clientRoot = GameHostScenarios.FindClientRoot();
+        string userData = Path.Combine(Path.GetTempPath(), HeadlessEnvironment.UniqueName("rg-cammotion-"));
+        Directory.CreateDirectory(userData);
+        try
+        {
+            SteppedHost pace = new();
+            DriverInputs[] script = new DriverInputs[20_000];
+            for (int i = 0; i < script.Length; i++)
+                script[i] = new DriverInputs { RequestedGear = 1, Throttle = i < 2000 ? .5f : 0f };
+            GameHost host = GameHost.Create(new HostOptions
+            {
+                LoopOptions = pace.LoopOptions,
+                Content = new DirectoryHostContent(clientRoot, userData, HostEngine.Unreal),
+                VehicleId = "2024_porsche_992_gt3_r",
+                StageId = "sebring",
+                WindowHandle = 0,
+                DriverOverride = new ScriptedDriver(script),
+            });
+            try
+            {
+                using SteppedHost running = pace.Start(host);
+                FrameView view = default;
+                const double frame = 1d / 60d;
+                int n = 0;
+                double[] mean = new double[3], m2 = new double[3];
+                for (int i = 0; i < 9 * 60; i++)
+                {
+                    host.Tick(frame, ref view);
+                    pace.Advance(frame);
+                    if (i < 4 * 60) continue; // 4 s de mise en route, puis 5 s mesurées
+                    Vector3 o = host.Camera.Shake.CockpitOffsetIso;
+                    n++;
+                    for (int axis = 0; axis < 3; axis++)
+                    {
+                        double x = axis == 0 ? o.X : axis == 1 ? o.Y : o.Z, d = x - mean[axis];
+                        mean[axis] += d / n;
+                        m2[axis] += d * (x - mean[axis]);
+                    }
+                }
+                for (int axis = 0; axis < 3; axis++)
+                {
+                    double sd = Math.Sqrt(m2[axis] / Math.Max(1, n - 1));
+                    Require(sd < 0.001, $"hôte : écart type de la secousse d’habitacle axe {axis} = {sd * 1000:F3} mm (attendu < 1 mm)");
+                }
+            }
+            finally { host.Dispose(); }
+        }
+        finally
+        {
+            try { Directory.Delete(userData, recursive: true); }
+            catch (IOException) { }
+            catch (UnauthorizedAccessException) { }
+        }
     }
 
     private static void Require(bool condition, string message)

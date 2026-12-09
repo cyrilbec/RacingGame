@@ -130,6 +130,12 @@ public sealed class CameraRig
     public float HeadPitchDownRadians { get; set; }
     public float HeadRollLeftRadians { get; set; }
 
+    /// <summary>Secousse issue de <see cref="CameraMotion"/>, fixée avant chaque <see cref="Update"/> ; nulle par défaut. Sans effet en regard arrière et en caméra libre.</summary>
+    public CameraShake Shake { get; set; }
+
+    private Quaternion ShakePitched(Quaternion rotation) =>
+        Shake.CockpitPitchDownRad == 0f ? rotation : rotation * Rotation(RightAxis, -Shake.CockpitPitchDownRad);
+
     /// <summary>Applique les réglages de cockpit qui concernent la caméra : FOV intérieur et siège.</summary>
     public void ApplySettings(VehicleUserSettings settings)
     {
@@ -213,7 +219,7 @@ public sealed class CameraRig
             Quaternion tilt = Rotation(UpAxis, _lookYaw) * Rotation(RightAxis, _lookPitch) * InteriorTilt * Rotation(RightAxis, DegToRad(_seat.PitchDegrees))
                 * Rotation(RightAxis, -HeadPitchDownRadians) * Rotation(BackAxis, HeadRollLeftRadians);
             _fov = _interiorFovDegrees;
-            return Mounted(tilt, frame.InteriorPositionIso!.Value + SeatOffset() + HeadOffsetIso, _fov);
+            return Mounted(ShakePitched(tilt), frame.InteriorPositionIso!.Value + SeatOffset() + HeadOffsetIso + Shake.CockpitOffsetIso, _fov);
         }
 
         if (_view == CameraView.Hood)
@@ -221,7 +227,7 @@ public sealed class CameraRig
             _fov = HoodFovDegrees;
             Quaternion hoodTilt = Rotation(UpAxis, _lookYaw) * Rotation(RightAxis, _lookPitch) * Rotation(RightAxis, DegToRad(-HoodPitchDownDegrees))
                 * Rotation(RightAxis, -HoodMountPitchRad) * Rotation(BackAxis, -HoodMountRollRad);
-            return Mounted(hoodTilt, frame.HoodPositionIso + new Vector3(0f, 0f, HoodMountHeaveMeters), _fov);
+            return Mounted(ShakePitched(hoodTilt), frame.HoodPositionIso + new Vector3(0f, 0f, HoodMountHeaveMeters) + Shake.CockpitOffsetIso, _fov);
         }
 
         float dt = (float)Math.Clamp(delta, 0.0, 0.1);
@@ -247,7 +253,7 @@ public sealed class CameraRig
             _chaseOffset = Lerp(_chaseOffset, desiredOffset, positionWeight);
             _fov = Lerp(_fov, desiredFov, 1f - MathF.Exp(-2.5f * dt));
         }
-        Vector3 position = _carPosition + _chaseOffset;
+        Vector3 position = _carPosition + _chaseOffset + Vector3.Transform(Shake.ChaseOffsetBody, _carRotation);
         return Store(position, LookAt(position, focus), _fov);
     }
 
