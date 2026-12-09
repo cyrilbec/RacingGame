@@ -19,3 +19,7 @@ Passés après `--` (`godot --path src/clients/RacingGame.Client.Godot -- …`) 
 ## Bandeau de pause
 
 En pause dans le launcher (`HostPauseState.PausedInLauncher`), le HUD affiche « Pause — réglages dans le launcher » (`Gameplay/MinimalHud.Fault.cs`).
+
+## Mode photo
+
+F11 entre et sort du mode photo (touches réglables dans Commandes). Actif : 1 / 2 focale −/+, 3 / 4 ouverture −/+, 5 / 6 exposition −/+, Entrée capture, Échap sort sans autre effet. Le HUD est masqué pendant la capture. Les PNG sont enregistrés dans le dossier Images de l'utilisateur, sous-dossier `RacingGame` (`racinggame-AAAAMMJJ-HHMMSS.png`).

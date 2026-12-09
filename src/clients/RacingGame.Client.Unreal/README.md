@@ -70,3 +70,7 @@ Client Unreal minimal, sans menu ni réglage (comme Godot ; les calculs de prés
   - Billes et débris : `ARacingScatter` instancie (un `UInstancedStaticMeshComponent` par pavé et par sorte, interrupteur `rg.Scatter`) ce que l'hôte publie (`view.scatter.revision`, `rg_host_copy_road_texture` kind `RG_ROAD_TEXTURE_SCATTER`) ; aucun tirage ni index de triangles côté Unreal. Teinte des débris en données personnalisées d'instance (matériau `M_RgDebris` à créer ; sans lui, matériau de base uni).
   - Relevé de la vue : `rg.ViewReadout` journalise les grandeurs brutes (rapport, chrono, météo, pneus, émissions, gerbe), comme le panneau de télémétrie de Godot.
   - Non vérifié : ces ajouts (billes et débris, dégâts des adversaires, relevé) ne sont ni compilés ni essayés sous Unreal.
+
+## Mode photo
+
+F11 entre et sort du mode photo (touches réglables dans Commandes). Actif : 1 / 2 focale −/+, 3 / 4 ouverture −/+, 5 / 6 exposition −/+, Entrée capture, Échap sort sans autre effet. Le HUD est masqué pendant la capture. Les PNG sont enregistrés dans le dossier Images de l'utilisateur, sous-dossier `RacingGame` (`racinggame-AAAAMMJJ-HHMMSS.png`).
