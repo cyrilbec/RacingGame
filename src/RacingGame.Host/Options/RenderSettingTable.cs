@@ -84,7 +84,7 @@ internal static class RenderSettingTable
         (HostRenderSetting.UnrealRoadRainEffects, new(World, "Impacts et ruissellement sur la route", Levels("Coupés", "Actifs"))),
         (HostRenderSetting.UnrealRainDrops, new(World, "Gouttes de pluie", Format("{0}", 4000, 8000, 16000, 32000))),
         (HostRenderSetting.UnrealMistPuffs, new(World, "Bouffées de brume", Format("{0}", 128, 256, 512))),
-        (HostRenderSetting.UnrealMirrorQuality, new(Image, "Qualité des rétroviseurs", Levels("Bas", "Moyen", "Haut", "Ultra"))),
+        (HostRenderSetting.UnrealMirrorQuality, new(Mirrors, "Taille de base des images", Levels("Bas (central seul)", "Moyen", "Haut", "Ultra", "Adaptée à la glace"))),
         (HostRenderSetting.UnrealMaterialQuality, new(World, "Détail des matériaux du sol", Levels("Bas", "Moyen", "Haut", "Ultra"))),
         (HostRenderSetting.GodotMirrorRefresh, new(Mirrors, "Rafraîchissement", Levels("À tour de rôle", "À chaque image"))),
         (HostRenderSetting.GodotMirrorResolution, new(Mirrors, "Résolution des images", Format("{0} %", 50, 75, 100, 125, 150))),
@@ -95,6 +95,14 @@ internal static class RenderSettingTable
         (HostRenderSetting.GodotMirrorSdfgi, new(Mirrors, "Éclairage global (SDFGI)", MirrorEffects)),
         (HostRenderSetting.GodotMirrorGlow, new(Mirrors, "Halo lumineux", MirrorEffects)),
         (HostRenderSetting.GodotMirrorVolumetricFog, new(Mirrors, "Brouillard volumétrique", MirrorEffects)),
+        (HostRenderSetting.UnrealMirrorRefresh, new(Mirrors, "Rafraîchissement", Levels("À tour de rôle", "À chaque image"))),
+        (HostRenderSetting.UnrealMirrorResolution, new(Mirrors, "Résolution des images", Format("{0} %", 50, 75, 100, 125, 150))),
+        (HostRenderSetting.UnrealMirrorDistance, new(Mirrors, "Distance d'affichage", Format("{0} m", 300, 600, 1200, 2500, 4000))),
+        (HostRenderSetting.UnrealMirrorSsao, new(Mirrors, "Occlusion ambiante (SSAO)", MirrorEffects)),
+        (HostRenderSetting.UnrealMirrorReflections, new(Mirrors, "Reflets de la scène", Levels("Coupés", "Reflets écran (SSR)", "Comme la vue principale", "Lumen"))),
+        (HostRenderSetting.UnrealMirrorGlobalIllumination, new(Mirrors, "Éclairage global (Lumen)", MirrorEffects)),
+        (HostRenderSetting.UnrealMirrorGlow, new(Mirrors, "Halo lumineux", MirrorEffects)),
+        (HostRenderSetting.UnrealMirrorVolumetricFog, new(Mirrors, "Brouillard volumétrique", MirrorEffects)),
     ]);
 
     private static Dictionary<int, Row> Build(Row[] dense, (HostRenderSetting Setting, Row Row)[] sparse)
@@ -173,7 +181,7 @@ internal static class RenderSettingTable
     /// <summary>
     /// Libellé de la valeur que « Auto » applique à cette qualité ; <c>null</c> si l'hôte ne la connaît pas. Affichage seul :
     /// copie des préréglages des clients (RacingRenderQuality.cpp, RacingLookOptics.cpp, RacingPerf.cpp pour Unreal), à
-    /// reprendre quand ils changent. Les défauts des rétroviseurs Godot viennent des réglages de leur rendu.
+    /// reprendre quand ils changent. Les défauts des rétroviseurs viennent des réglages de leur rendu.
     /// </summary>
     public static string? PresetLabel(HostRenderSetting setting, HostRenderQuality quality, HostEngine engine)
     {
@@ -207,8 +215,14 @@ internal static class RenderSettingTable
                 or HostRenderSetting.VolumetricFogQuality or HostRenderSetting.UnrealViewDistanceQuality
                 or HostRenderSetting.UnrealAntiAliasingQuality or HostRenderSetting.UnrealEffectsQuality
                 or HostRenderSetting.UnrealFoliageQuality or HostRenderSetting.UnrealShadingQuality
-                or HostRenderSetting.UnrealLandscapeQuality or HostRenderSetting.UnrealMirrorQuality
+                or HostRenderSetting.UnrealLandscapeQuality
                 or HostRenderSetting.UnrealMaterialQuality => level,
+            HostRenderSetting.UnrealMirrorQuality => 4,
+            HostRenderSetting.UnrealMirrorResolution => 100,
+            HostRenderSetting.UnrealMirrorDistance => 4000,
+            HostRenderSetting.UnrealMirrorRefresh or HostRenderSetting.UnrealMirrorSsao or HostRenderSetting.UnrealMirrorReflections
+                or HostRenderSetting.UnrealMirrorGlobalIllumination or HostRenderSetting.UnrealMirrorGlow
+                or HostRenderSetting.UnrealMirrorVolumetricFog => 0,
             HostRenderSetting.UnrealLumenDetail => From(100, 100, 100, 200),
             HostRenderSetting.UnrealReflectionMethod => From(0, 1, 1, 1),
             HostRenderSetting.UnrealCloudDetail => From(50, 75, 100, 200),

@@ -651,6 +651,9 @@ void URacingHostSubsystem::ApplyDisplaySettings()
 	if (Api.RenderSetting)
 		for (int32 Setting = RG_HOST_RENDER_SETTING_UNREAL_VIEW_DISTANCE_QUALITY; Setting <= RG_HOST_RENDER_SETTING_UNREAL_MATERIAL_QUALITY; ++Setting)
 			RacingRender::SetSetting(Setting, Api.RenderSetting(Host, Setting));
+	if (Api.RenderSetting)
+		for (int32 Setting = RG_HOST_RENDER_SETTING_UNREAL_MIRROR_REFRESH; Setting <= RG_HOST_RENDER_SETTING_UNREAL_MIRROR_VOLUMETRIC_FOG; ++Setting)
+			RacingRender::SetSetting(Setting, Api.RenderSetting(Host, Setting));
 	RacingRender::ApplyQuality(Quality, nullptr);
 	UE_LOG(LogRacingHost, Log, TEXT("Affichage : mode %d, qualite %d, effets 0x%x"), Mode, Quality, RacingRender::EffectMask());
 }

@@ -9,7 +9,9 @@
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
 #include "Components/PostProcessComponent.h"
+#include "Engine/GameViewportClient.h"
 #include "Engine/Scene.h"
+#include "Engine/World.h"
 #include "Components/VolumetricCloudComponent.h"
 #include "Components/DirectionalLightComponent.h"
 #include "Components/ExponentialHeightFogComponent.h"
@@ -98,7 +100,14 @@ namespace RacingRender
 			Env->Clouds->SetShadowViewSampleCountScale(PresetOrSetting(RG_HOST_RENDER_SETTING_UNREAL_CLOUD_SHADOW_DETAIL, FMath::RoundToInt(R.CloudShadow * 100.f)) / 100.f);
 		}
 		if (Env && Env->Sun) Env->Sun->bCastCloudShadows = EffectActive(RG_HOST_RENDER_EFFECT_CLOUD_SHADOWS);
-		if (Env && Env->Fog) Env->Fog->SetVolumetricFog(EffectActive(RG_HOST_RENDER_EFFECT_VOLUMETRIC_FOG));
+		if (Env && Env->Fog)
+		{
+			const bool bMainFog = EffectActive(RG_HOST_RENDER_EFFECT_VOLUMETRIC_FOG);
+			// Le composant fournit le volume aux captures qui le forcent. Chaque vue choisit de l'afficher.
+			Env->Fog->SetVolumetricFog(bMainFog || Setting(RG_HOST_RENDER_SETTING_UNREAL_MIRROR_VOLUMETRIC_FOG) == 1);
+			if (UGameViewportClient* Viewport = Env->GetWorld()->GetGameViewport())
+				Viewport->EngineShowFlags.SetVolumetricFog(bMainFog);
+		}
 		if (Env && Env->Post)
 		{
 			FPostProcessSettings& S = Env->Post->Settings;

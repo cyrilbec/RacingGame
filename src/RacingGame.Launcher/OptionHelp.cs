@@ -106,7 +106,15 @@ internal static class OptionHelp
         ["render.set.unreal_road_rain_effects"] = "Éclats des gouttes et eau qui s'écoule sur la route.",
         ["render.set.unreal_rain_drops"] = "Nombre maximal de gouttes de pluie affichées.",
         ["render.set.unreal_mist_puffs"] = "Quantité de brume d'eau soulevée par les voitures.",
-        ["render.set.unreal_mirror_quality"] = "Netteté et fréquence de mise à jour des rétroviseurs.",
+        ["render.set.unreal_mirror_quality"] = "Taille de base des images. Auto adapte chaque image aux proportions de la glace. Bas affiche le rétroviseur central seul.",
+        ["render.set.unreal_mirror_refresh"] = "À tour de rôle, un miroir est recalculé par image. À chaque image, tous les miroirs sont recalculés.",
+        ["render.set.unreal_mirror_resolution"] = "Échelle appliquée à la taille de base des images sur les deux axes.",
+        ["render.set.unreal_mirror_distance"] = "Portée d'affichage des objets dans les rétroviseurs.",
+        ["render.set.unreal_mirror_ssao"] = "Ajoute des ombres dans les creux et aux jonctions visibles dans les rétroviseurs.",
+        ["render.set.unreal_mirror_reflections"] = "Ajoute les reflets des surfaces vues dans le rétroviseur, par exemple sur la route mouillée.",
+        ["render.set.unreal_mirror_global_illumination"] = "Ajoute l'éclairage indirect Lumen aux images des rétroviseurs.",
+        ["render.set.unreal_mirror_glow"] = "Ajoute un halo autour des sources lumineuses dans les rétroviseurs.",
+        ["render.set.unreal_mirror_volumetric_fog"] = "Ajoute la brume en volume. Le brouillard de profondeur reste visible.",
         ["render.set.unreal_material_quality"] = "Nombre de couches de détail sur le sol.",
     };
 

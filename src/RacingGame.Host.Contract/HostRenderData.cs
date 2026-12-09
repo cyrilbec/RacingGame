@@ -46,6 +46,9 @@ public enum HostRenderSetting
     GodotMirrorRefresh = 71, GodotMirrorResolution = 72, GodotMirrorDistance = 73,
     GodotMirrorSsao = 74, GodotMirrorSsil = 75, GodotMirrorSsr = 76,
     GodotMirrorSdfgi = 77, GodotMirrorGlow = 78, GodotMirrorVolumetricFog = 79,
+    UnrealMirrorRefresh = 80, UnrealMirrorResolution = 81, UnrealMirrorDistance = 82,
+    UnrealMirrorSsao = 83, UnrealMirrorReflections = 84, UnrealMirrorGlobalIllumination = 85,
+    UnrealMirrorGlow = 86, UnrealMirrorVolumetricFog = 87,
 }
 
 /// <summary>Valeurs communes des réglages graphiques fins.</summary>

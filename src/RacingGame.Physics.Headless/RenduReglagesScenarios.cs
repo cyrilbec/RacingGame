@@ -71,17 +71,27 @@ internal static class RenduReglagesScenarios
         if (HostSettings.Open(dir).RenderSetting(HostRenderSetting.ResolutionScale) != HostRenderSettingValues.Auto)
             errors.Add($"{engine} : Set auto non relu (-1 attendu)");
 
-        if (engine == HostEngine.Godot)
+        HostRenderSetting mirrorRefresh = engine == HostEngine.Godot ? HostRenderSetting.GodotMirrorRefresh : HostRenderSetting.UnrealMirrorRefresh;
+        HostRenderSetting mirrorFog = engine == HostEngine.Godot ? HostRenderSetting.GodotMirrorVolumetricFog : HostRenderSetting.UnrealMirrorVolumetricFog;
+        catalog.Set("render.quality", OptionValue.Of(nameof(HostRenderQuality.Ultra)));
+        string refresh = RenderSettingTable.OptionId(mirrorRefresh);
+        string fog = RenderSettingTable.OptionId(mirrorFog);
+        if (catalog.GetState(refresh).Choices[0].Label != "Auto (Ultra) : À tour de rôle"
+            || catalog.GetState(fog).Choices[0].Label != "Auto (Ultra) : Coupé")
+            errors.Add($"{engine} : l'Ultra doit garder les défauts légers des rétroviseurs");
+        if (catalog.Set(fog, OptionValue.Of("1")).Status == OptionSetStatus.Rejected
+            || HostSettings.Open(dir).RenderSetting(mirrorFog) != 1)
+            errors.Add($"{engine} : activation du brouillard volumétrique des rétroviseurs non relue");
+
+        if (engine == HostEngine.Unreal)
         {
-            catalog.Set("render.quality", OptionValue.Of(nameof(HostRenderQuality.Ultra)));
-            string refresh = RenderSettingTable.OptionId(HostRenderSetting.GodotMirrorRefresh);
-            string fog = RenderSettingTable.OptionId(HostRenderSetting.GodotMirrorVolumetricFog);
-            if (catalog.GetState(refresh).Choices[0].Label != "Auto (Ultra) : À tour de rôle"
-                || catalog.GetState(fog).Choices[0].Label != "Auto (Ultra) : Coupé")
-                errors.Add("Godot : l'Ultra doit garder les défauts légers des rétroviseurs");
-            if (catalog.Set(fog, OptionValue.Of("1")).Status == OptionSetStatus.Rejected
-                || HostSettings.Open(dir).RenderSetting(HostRenderSetting.GodotMirrorVolumetricFog) != 1)
-                errors.Add("Godot : activation du brouillard volumétrique des rétroviseurs non relue");
+            string resolution = RenderSettingTable.OptionId(HostRenderSetting.UnrealMirrorResolution);
+            string distance = RenderSettingTable.OptionId(HostRenderSetting.UnrealMirrorDistance);
+            string size = RenderSettingTable.OptionId(HostRenderSetting.UnrealMirrorQuality);
+            if (catalog.GetState(resolution).Choices[0].Label != "Auto (Ultra) : 100 %"
+                || catalog.GetState(distance).Choices[0].Label != "Auto (Ultra) : 4000 m"
+                || catalog.GetState(size).Choices[0].Label != "Auto (Ultra) : Adaptée à la glace")
+                errors.Add("Unreal : Auto doit adapter la taille à la glace, à 100 % et à 4000 m");
         }
     }
 

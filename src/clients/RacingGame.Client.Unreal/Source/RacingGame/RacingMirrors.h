@@ -27,6 +27,7 @@ struct FRacingMirror
 	bool bDoor = false;      // rétroviseur de portière
 	bool bScreen = false;    // écran de caméra arrière (pas un reflet)
 	bool bShown = false;     // M_RgMirror posé
+	bool bSized = false;
 	bool bLogged = false;
 	// Repère local du maillage : centre et axes principaux de la glace (FitPlane de VehicleMirrors.cs), demi-dimensions.
 	FVector Center = FVector::ZeroVector, U = FVector::RightVector, V = FVector::UpVector, Normal = FVector::ForwardVector;
@@ -66,7 +67,8 @@ public:
 
 private:
 	void AddHolder(USceneComponent* Holder, bool bCenter, bool bDoor, bool bScreen);
-	void ApplyQuality(int32 Quality);
+	void ConfigureCapture(USceneCaptureComponent2D& Capture) const;
+	FIntPoint TargetSize(const FRacingMirror& Mirror, double Aspect) const;
 	void Show(FRacingMirror& Mirror, bool bOn);
 	bool UpdateReflection(FRacingMirror& Mirror, const FRacingMirrorFrame& Frame);
 	bool UpdateScreen(FRacingMirror& Mirror, const FRacingMirrorFrame& Frame);
@@ -77,8 +79,10 @@ private:
 	float CenterYawDeg = 0.f, CenterPitchDeg = 0.f;   // réglage du véhicule, remplacé par view.view.mirrors quand l'hôte les publie
 	/** Visée (lacet, tangage, deg) réglée par l'utilisateur pour un miroir : 0 gauche, 1 droit, 2 central, 3 écran. */
 	void AimOf(const FRacingMirror& Mirror, double CenterBodyY, const FRacingMirrorFrame& Frame, double& Yaw, double& Pitch) const;
-	int32 AppliedQuality = -1;
-	uint32 Images = 0;
+	int32 Quality = 4;
+	int32 ResolutionPercent = 100;
+	int32 NextMirror = 0;
+	bool bRotate = true;
 	bool bEnabled = true;
 	bool bHidden = false;
 };

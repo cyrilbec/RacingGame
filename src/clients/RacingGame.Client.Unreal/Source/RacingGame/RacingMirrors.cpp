@@ -1,9 +1,9 @@
 #include "RacingGameStrict.h"
 #include "RacingMirrors.h"
 #include "RacingRenderSettings.h"
+#include "RacingRenderQuality.h"
 #include "RacingGrass.h"
 #include "RacingHostSettings.h"
-#include "RacingRenderQuality.h"
 #include "Components/SceneCaptureComponent2D.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
@@ -31,14 +31,10 @@ namespace
 	constexpr float CaptureExposureBias = -10.f;
 	constexpr float CaptureLuminancePerUnit = 1.2f * 1024.f;
 
-	/** Préréglages (contrat-habitacle.md, « Rétroviseurs »). */
-	struct FMirrorRow { bool bCenterOnly; int32 Width, Height; uint32 Period; bool bLumen; };
-	const FMirrorRow Rows[4] = {
-		{ true, 256, 128, 2, false },
-		{ false, 384, 192, 1, false },
-		{ false, 512, 256, 1, false },
-		{ false, 768, 384, 1, true },
-	};
+	// Tailles de base explicites et mode adapté à la glace (VehicleMirrors.cs).
+	const FIntPoint FixedSizes[] = {{256, 128}, {384, 192}, {512, 256}, {768, 384}};
+	constexpr int32 FittedQuality = UE_ARRAY_COUNT(FixedSizes);
+	constexpr int32 TextureHeight = 320;
 
 	/** Projection Unreal (Z inversé, sans plan lointain) décentrée : bornes à la profondeur 1, plan proche en cm. */
 	FMatrix OffAxis(double MinX, double MaxX, double MinY, double MaxY, double Near)
@@ -151,6 +147,11 @@ int32 URacingMirrors::Build(const rg_vehicle_visual_info& Visual, TFunctionRef<U
 	}
 	Master->EnsureIsComplete();
 	if (GShaderCompilingManager) GShaderCompilingManager->FinishAllCompilation();
+	Quality = FMath::Clamp(RacingRender::PresetOrSetting(RG_HOST_RENDER_SETTING_UNREAL_MIRROR_QUALITY, FittedQuality), 0, FittedQuality);
+	ResolutionPercent = RacingRender::Percent(RG_HOST_RENDER_SETTING_UNREAL_MIRROR_RESOLUTION);
+	bRotate = RacingRender::Setting(RG_HOST_RENDER_SETTING_UNREAL_MIRROR_REFRESH) != 1;
+	NextMirror = 0;
+	bHidden = false;
 	CenterYawDeg = Visual.center_mirror_yaw_deg;
 	CenterPitchDeg = Visual.center_mirror_pitch_deg;
 	auto Holder = [&FindNode](const char* Utf8) -> USceneComponent*
@@ -167,7 +168,8 @@ int32 URacingMirrors::Build(const rg_vehicle_visual_info& Visual, TFunctionRef<U
 	for (int32 i = 0; i < Visual.side_mirror_count; ++i) AddHolder(Holder(Visual.side_mirrors[i]), false, true, false);
 	// Écran de bord alimenté par la caméra arrière ; le rétroviseur central reste ce que dit centerMirrorMode.
 	AddHolder(Holder(Visual.rear_camera_screen), false, false, true);
-	UE_LOG(LogRacingHost, Log, TEXT("RG_MIRROR %d miroir(s)"), Mirrors.Num());
+	UE_LOG(LogRacingHost, Log, TEXT("RG_MIRROR %d miroir(s) taille=%d resolution=%d%% rotation=%d"),
+		Mirrors.Num(), Quality, ResolutionPercent, bRotate ? 1 : 0);
 	return Mirrors.Num();
 }
 
@@ -227,7 +229,10 @@ void URacingMirrors::AddHolder(USceneComponent* Holder, bool bCenter, bool bDoor
 		Mirror.Target->AddressX = TA_Clamp;
 		Mirror.Target->AddressY = TA_Clamp;
 		Mirror.Target->bAutoGenerateMips = false;
-		Mirror.Target->InitAutoFormat(Rows[2].Width, Rows[2].Height);
+		const double Aspect = bScreen && Mirror.HalfV > 0.01 ? Mirror.HalfU / Mirror.HalfV : 1.0;
+		const FIntPoint Size = TargetSize(Mirror, Aspect);
+		Mirror.Target->InitAutoFormat(Size.X, Size.Y);
+		Mirror.bSized = bScreen || Quality != FittedQuality;
 
 		USceneCaptureComponent2D* Capture = NewObject<USceneCaptureComponent2D>(Owner);
 		Capture->SetupAttachment(Mesh);
@@ -243,7 +248,6 @@ void URacingMirrors::AddHolder(USceneComponent* Holder, bool bCenter, bool bDoor
 		Capture->TextureTarget = Mirror.Target;
 		Capture->bUseCustomProjectionMatrix = true;
 		Capture->ShowFlags.SetMotionBlur(false);
-		Capture->ShowFlags.SetBloom(false);
 		Capture->ShowFlags.SetColorGrading(false);
 		Capture->ShowFlags.SetLocalExposure(false);
 		Capture->ShowFlags.SetVignette(false);
@@ -257,6 +261,7 @@ void URacingMirrors::AddHolder(USceneComponent* Holder, bool bCenter, bool bDoor
 		Exposure.AutoExposureApplyPhysicalCameraExposure = false;
 		Exposure.bOverride_AutoExposureBias = true;
 		Exposure.AutoExposureBias = CaptureExposureBias;
+		ConfigureCapture(*Capture);
 		Capture->RegisterComponent();
 		Mirror.Capture = Capture;
 
@@ -268,21 +273,38 @@ void URacingMirrors::AddHolder(USceneComponent* Holder, bool bCenter, bool bDoor
 	}
 }
 
-void URacingMirrors::ApplyQuality(int32 Quality)
+FIntPoint URacingMirrors::TargetSize(const FRacingMirror& Mirror, double Aspect) const
 {
-	AppliedQuality = Quality;
-	const FMirrorRow& Row = Rows[Quality];
-	for (FRacingMirror& Mirror : Mirrors)
-	{
-		Mirror.Target->ResizeTarget(Row.Width, Row.Height);
-		FPostProcessSettings& S = Mirror.Capture->PostProcessSettings;
-		S.bOverride_DynamicGlobalIlluminationMethod = true;
-		S.DynamicGlobalIlluminationMethod = Row.bLumen ? EDynamicGlobalIlluminationMethod::Lumen : EDynamicGlobalIlluminationMethod::None;
-		S.bOverride_ReflectionMethod = true;
-		S.ReflectionMethod = Row.bLumen ? EReflectionMethod::Lumen : EReflectionMethod::None;
-	}
-	UE_LOG(LogRacingHost, Log, TEXT("RG_MIRROR qualite=%d cible=%dx%d periode=%u %s lumen=%d"), Quality, Row.Width, Row.Height, Row.Period,
-		Row.bCenterOnly ? TEXT("central seul") : TEXT("tous"), Row.bLumen ? 1 : 0);
+	const FIntPoint Size = Quality != FittedQuality ? FixedSizes[Quality]
+		: Mirror.bScreen && Mirror.bCenter ? FIntPoint(768, 128)
+		: FIntPoint(FMath::RoundToInt(FMath::Clamp(TextureHeight * Aspect, 64.0, 1024.0)), TextureHeight);
+	return FIntPoint(FMath::RoundToInt(Size.X * ResolutionPercent / 100.f), FMath::RoundToInt(Size.Y * ResolutionPercent / 100.f));
+}
+
+void URacingMirrors::ConfigureCapture(USceneCaptureComponent2D& Capture) const
+{
+	Capture.MaxViewDistanceOverride = RacingRender::PresetOrSetting(RG_HOST_RENDER_SETTING_UNREAL_MIRROR_DISTANCE, 4000) * 100.f;
+	const int32 Ao = RacingRender::Setting(RG_HOST_RENDER_SETTING_UNREAL_MIRROR_SSAO);
+	const int32 Reflections = RacingRender::Setting(RG_HOST_RENDER_SETTING_UNREAL_MIRROR_REFLECTIONS);
+	const int32 Gi = RacingRender::Setting(RG_HOST_RENDER_SETTING_UNREAL_MIRROR_GLOBAL_ILLUMINATION);
+	const int32 Glow = RacingRender::Setting(RG_HOST_RENDER_SETTING_UNREAL_MIRROR_GLOW);
+	const int32 Fog = RacingRender::Setting(RG_HOST_RENDER_SETTING_UNREAL_MIRROR_VOLUMETRIC_FOG);
+
+	FPostProcessSettings& S = Capture.PostProcessSettings;
+	Capture.ShowFlags.SetAmbientOcclusion(Ao > 0);
+	S.bOverride_AmbientOcclusionIntensity = Ao != 2;
+	S.AmbientOcclusionIntensity = Ao == 1 ? 0.5f : 0.f;
+	S.bOverride_DynamicGlobalIlluminationMethod = Gi != 2;
+	S.DynamicGlobalIlluminationMethod = Gi == 1 ? EDynamicGlobalIlluminationMethod::Lumen : EDynamicGlobalIlluminationMethod::None;
+	S.bOverride_ReflectionMethod = Reflections != 2;
+	S.ReflectionMethod = Reflections == 1 ? EReflectionMethod::ScreenSpace
+		: Reflections == 3 ? EReflectionMethod::Lumen : EReflectionMethod::None;
+	S.bOverride_ScreenSpaceReflectionIntensity = Reflections == 1;
+	S.ScreenSpaceReflectionIntensity = 100.f;
+	Capture.ShowFlags.SetBloom(Glow > 0);
+	S.bOverride_BloomIntensity = Glow == 1;
+	S.BloomIntensity = 0.35f;
+	Capture.ShowFlags.SetVolumetricFog(Fog == 1 || (Fog == 2 && RacingRender::EffectActive(RG_HOST_RENDER_EFFECT_VOLUMETRIC_FOG)));
 }
 
 void URacingMirrors::HideInCaptures()
@@ -308,28 +330,34 @@ void URacingMirrors::Show(FRacingMirror& Mirror, bool bOn)
 
 void URacingMirrors::Present(const FRacingMirrorFrame& Frame)
 {
-	if (Mirrors.Num() == 0) return;
-	const int32 Quality = FMath::Clamp(RacingRender::PresetOrSetting(RG_HOST_RENDER_SETTING_UNREAL_MIRROR_QUALITY, RacingRender::CurrentQuality()), 0, 3);
-	if (Quality != AppliedQuality) ApplyQuality(Quality);
-	const FMirrorRow& Row = Rows[Quality];
-	if (Frame.bActive && !bHidden)
+	const int32 Count = Mirrors.Num();
+	if (Count == 0) return;
+	if (!Frame.bActive)
+	{
+		for (FRacingMirror& Mirror : Mirrors) Show(Mirror, false);
+		return;
+	}
+	if (!bHidden)
 	{
 		HideInCaptures();
 		bHidden = true;
 	}
-	const bool bCapture = (Images++ % Row.Period) == 0;
-	for (FRacingMirror& Mirror : Mirrors)
+	bool bRefreshed = false;
+	const int32 First = NextMirror;
+	for (int32 Offset = 0; Offset < Count; ++Offset)
 	{
-		const bool bWanted = Frame.bActive && (!Row.bCenterOnly || Mirror.bCenter);
-		if (!bWanted)
-		{
-			Show(Mirror, false);
-			continue;
-		}
-		// Image sautée : la précédente reste, avec la projection (repère du maillage) qui l'a produite.
-		if (!bCapture && Mirror.bShown) continue;
+		const int32 Index = (First + Offset) % Count;
+		FRacingMirror& Mirror = Mirrors[Index];
+		if (Quality == 0 && !Mirror.bCenter) continue;
+		// Première image immédiate. Entre captures, garder la projection de l'image affichée.
+		if (bRotate && bRefreshed && Mirror.bShown) continue;
 		const bool bOk = Mirror.bScreen ? UpdateScreen(Mirror, Frame) : UpdateReflection(Mirror, Frame);
-		if (bOk) Mirror.Capture->CaptureSceneDeferred();
+		if (bOk)
+		{
+			Mirror.Capture->CaptureSceneDeferred();
+			if (!bRefreshed) NextMirror = (Index + 1) % Count;
+			bRefreshed = true;
+		}
 		Show(Mirror, bOk);
 	}
 }
@@ -386,6 +414,12 @@ bool URacingMirrors::UpdateReflection(FRacingMirror& Mirror, const FRacingMirror
 	}
 	const double HalfW = (MaxX - MinX) * 0.5 * CenterMargin, HalfH = (MaxY - MinY) * 0.5 * CenterMargin;
 	if (!(HalfW > 1e-5 && HalfH > 1e-5)) return false;
+	if (!Mirror.bSized)
+	{
+		const FIntPoint Size = TargetSize(Mirror, HalfW / HalfH);
+		Mirror.Target->ResizeTarget(Size.X, Size.Y);
+		Mirror.bSized = true;
+	}
 	const double MidX = (MinX + MaxX) * 0.5, MidY = (MinY + MaxY) * 0.5;
 	MinX = MidX - HalfW; MaxX = MidX + HalfW; MinY = MidY - HalfH; MaxY = MidY + HalfH;
 

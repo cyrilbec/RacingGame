@@ -119,14 +119,15 @@ La conversion des appuis en commande (limiteur, essuie-glace, boîte en H, reset
 
 Chaque option est décrite sous sa ligne et son survol donne le coût en performances, indicatif, et les conséquences du choix (textes dans `OptionHelp.cs`, à compléter avec toute nouvelle option). Un champ filtre les options par nom (majuscules et accents ignorés). **Qualité graphique** règle toutes les options en **Auto**, qui affiche la valeur obtenue (« Auto (Haut) : Actif » ; avec Godot, seulement pour quelques options de particules et de lumières) ; une option mise sur une autre valeur passe avant la qualité : son nom s'affiche en orange, la page en donne le nombre et **Tout remettre en Auto** les annule. Les interrupteurs d'effets ne sont pas concernés. Avec Unreal, une option que les autres choix rendent sans effet est grisée avec la raison (« Sans effet : DLSS coupé ») ; déjà forcée, elle reste modifiable.
 
-### Rétroviseurs Godot
+### Rétroviseurs
 
 Dans **Graphismes → Rétroviseurs**, les réglages s'appliquent au prochain démarrage, aux miroirs et aux écrans de recul du cockpit. Tous les préréglages graphiques, y compris Ultra, utilisent les mêmes valeurs **Auto**.
 
 - **Rafraîchissement**. Par défaut, un rétroviseur actif est redessiné par image, à tour de rôle. Le mode **À chaque image** privilégie la fluidité de chaque miroir.
 - **Résolution des images**. De 50 à 150 % de la taille d'origine, sur les deux axes. **Auto** garde 100 %.
 - **Distance d'affichage**. De 300 à 4 000 m. **Auto** garde 4 000 m.
-- **Effets**. Occlusion ambiante, lumière indirecte écran, reflets écran, éclairage global, halo et brouillard volumétrique se règlent individuellement. **Auto** coupe chacun. **Actif** le force dans les rétroviseurs et **Comme la vue principale** reprend son état dans la scène. Les rétroviseurs gardent la géométrie, l'éclairage direct, les feux et le brouillard de profondeur de la scène.
+- **Effets**. L'occlusion ambiante, l'éclairage global, les reflets de la scène, le halo et le brouillard volumétrique ont leurs propres réglages. **Auto** coupe chacun. **Actif** le force dans les rétroviseurs et **Comme la vue principale** reprend son état dans la scène. Godot propose la lumière indirecte écran (SSIL) et le SDFGI. Unreal propose l'éclairage global Lumen et le choix entre les reflets écran et Lumen. Les rétroviseurs gardent l'éclairage direct, les feux et le brouillard de profondeur.
+- **Taille de base des images (Unreal)**. **Auto** adapte la taille aux proportions de la glace. Les quatre tailles fixes restent disponibles, avec le rétroviseur central seul en **Bas**.
 
 ## Performances graphiques
 
