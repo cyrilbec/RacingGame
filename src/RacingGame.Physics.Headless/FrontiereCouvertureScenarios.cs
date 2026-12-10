@@ -14,10 +14,7 @@ internal static class FrontiereCouvertureScenarios
 
     private static IReadOnlyDictionary<string, string> Derogation(string client) => client == "Unreal" ? UnrealDerogation : GodotDerogation;
 
-    private static readonly Dictionary<string, string> GodotDerogation = new()
-    {
-        ["rg_host_trackside_objects"] = "plan 105, prompt 04 : export publiÃ©, consommation Godot au prompt 05",
-    };
+    private static readonly Dictionary<string, string> GodotDerogation = new();
 
     private static readonly Dictionary<string, string> UnrealDerogation = new()
     {

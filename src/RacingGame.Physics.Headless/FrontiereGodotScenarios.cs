@@ -16,6 +16,7 @@ internal static class FrontiereGodotScenarios
     private static readonly Dictionary<string, string> AdmittedJson = new()
     {
         ["Track/StageMaterials.cs"] = "EntryJson fourni par l'hôte",
+        ["Track/TracksideField.Dynamic.cs"] = "VisualBindings fournis par SessionInfo via le contrat hôte",
     };
 
     /// <summary>Jonctions vers <c>content/</c> sous <c>src/clients/RacingGame.Client.Godot</c> : hors du parcours.</summary>
