@@ -442,9 +442,11 @@ def mesh_bounds_glb(root, names):
 def markers(mod, root):
     """Positions (repère GLB, mètres) des marqueurs que le GLB ne contient pas."""
     result = {}
-    car = parse_ini(os.path.join(mod, "data", "car.ini"))
-    eyes = floats(car["GRAPHICS"]["DRIVEREYES"])
-    result["DriverEye"] = [round(v, 4) for v in ac_to_glb(eyes)]
+    car_path = os.path.join(mod, "data", "car.ini")
+    if os.path.isfile(car_path):
+        car = parse_ini(car_path)
+        eyes = floats(car["GRAPHICS"]["DRIVEREYES"])
+        result["DriverEye"] = [round(v, 4) for v in ac_to_glb(eyes)]
     pin = mesh_bounds_glb(root, {"EXT_Wiperpin"})
     if pin is not None:
         center = (pin.min(0) + pin.max(0)) / 2

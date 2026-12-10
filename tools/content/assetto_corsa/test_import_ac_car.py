@@ -63,6 +63,11 @@ class FakeTextures(iac.Textures):
 
 
 class ConversionTests(unittest.TestCase):
+    def test_missing_car_ini_omits_driver_eye_marker(self):
+        with tempfile.TemporaryDirectory() as mod:
+            markers = iac.markers(mod, iac.GNode("", np.eye(4)))
+        self.assertNotIn("DriverEye", markers)
+
     def test_driver_eyes_axis(self):
         eyes = floats("0.3229,0.9327,-0.2467")
         glb = ac_to_glb(eyes)
