@@ -91,7 +91,12 @@ internal static class TireBarrierManifest
                         JsonElement[] curve = profile.GetProperty("forceCurve").EnumerateArray().ToArray();
                         TireBarrierDefinition definition = new(id, position, normal, up, half.Y, half.Z, stroke,
                             curve.Select(p => p[0].GetSingle()).ToArray(), curve.Select(p => p[1].GetSingle()).ToArray(),
-                            Number(profile, "compressionNsPerM"), Number(profile, "returnNsPerM"), Number(profile, "recoverySeconds"), visualBindings);
+                            Number(profile, "compressionNsPerM"), Number(profile, "returnNsPerM"), Number(profile, "recoverySeconds"), visualBindings)
+                        {
+                            VisualDepthMeters = 2 * half.X,
+                            ClipCenterMeters = entry.TryGetProperty("clipCenterMeters", out _) ? Vector(entry, "clipCenterMeters") : position - half.X * normal,
+                            ClipHalfSizeMeters = entry.TryGetProperty("clipHalfSizeMeters", out _) ? Vector(entry, "clipHalfSizeMeters") : half
+                        };
                         // Prepare every replacement before committing any of this object's substitutions.
                         Dictionary<int, StageSolid[]> candidate = replace.ToDictionary(i => i, i => Split(originals[i], definition));
                         if (candidate.Count == 0) throw new InvalidDataException("Barrière sans collision d'origine vérifiée.");
@@ -166,9 +171,8 @@ internal static class TireBarrierManifest
     {
         Vector3 side = Vector3.Normalize(Vector3.Cross(up, forward));
         Vector3[] mobileAxes = [forward, side, up];
-        Vector3[] solidAxes = [solid.Right, solid.Front, solid.Up];
+        Vector3[] solidAxes = [solid.Right, solid.Up, solid.Front];
         Vector3 solidHalf = solid.HalfSize;
-        Vector3[] solidSizes = [new(solidHalf.X, 0, 0), new(0, solidHalf.Y, 0), new(0, 0, solidHalf.Z)];
         float[] mobileSizes = [half.X, half.Y, half.Z];
         bool[] matched = new bool[3];
         for (int i = 0; i < 3; i++)

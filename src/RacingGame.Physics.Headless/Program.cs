@@ -273,6 +273,11 @@ Run("mobiles bord de piste : empreinte sans configuration", () => MobileObjectSc
 Run("mobiles bord de piste : manifeste et repli", () => MobileObjectScenarios.Manifest(Path.Combine(stagesDirectory, "sebring")));
 foreach (int hz in new[] { 1000, 2000 })
     Bench($"barrières pneus : cadence chargée {hz} Hz", () => RealtimeBench.TireBarrierCadence(LoadSpecs(porscheConfigPath), hz));
+Run("pilote Sebring : rejeu à 60 et 144 images/s", () => TracksidePilotScenarios.Replay(LoadSpecs(porscheConfigPath), Sebring()));
+foreach (int hz in new[] { 1000, 2000 })
+foreach (bool loaded in new[] { false, true })
+    Bench($"pilote Sebring {hz} Hz {(loaded ? "chargé" : "référence")}",
+        () => RealtimeBench.TracksidePilot(LoadSpecs(porscheConfigPath), Sebring(), hz, loaded));
 
 if (Environment.GetEnvironmentVariable("RG_TRACKSIDE_STUDY") is "1" or "reference")
 {

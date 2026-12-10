@@ -34,6 +34,26 @@ internal static class RealtimeBench
         public DriverInputs GetCommand(in DriverStep step, in DriverObservation observation) => new() { RequestedGear = 1, Throttle = .6f };
     }
 
+    public static void TracksidePilot(VehicleSpecs specs, StageSetup stage, int hz, bool loaded)
+    {
+        using PhysicsSession session = TracksidePilotScenarios.Create(specs, stage, hz, loaded, out VehicleSpawn spawn);
+        RealtimePhysicsLoop loop = new(session, spawn);
+        loop.Start();
+        RealtimeLoopMetrics metrics;
+        try { Thread.Sleep(TimeSpan.FromSeconds(4)); metrics = loop.Metrics; }
+        finally { if (!loop.Stop(Timeout)) throw new InvalidOperationException("Arrêt du banc Sebring impossible."); }
+        if (loaded)
+        {
+            int panel = session.MobileObjectIds.IndexOf("sebring-board-590");
+            int cone = session.MobileObjectIds.IndexOf("sebring-cone-490");
+            if (!session.MobileObjects[panel].Broken || session.MobileObjects[cone].PositionMeters.X <= 6)
+                throw new InvalidOperationException("Le panneau doit casser et le plot doit se déplacer.");
+        }
+        Console.WriteLine(FormattableString.Invariant($"  ~ {metrics.AchievedHz:F1} Hz, {metrics.AverageCalculationMs * 1000 / (hz / 1000):F2} µs/pas, p99 {metrics.P99LatenessMs:F1} ms, abandons {metrics.DroppedBatches}, allocations {metrics.AllocatedBytes}"));
+        Require(metrics.WindowComplete && metrics.AllocatedBytes == 0 && metrics.DroppedBatches == 0
+            && (hz == 1000 ? metrics.P99LatenessMs <= 1 : metrics.AchievedHz is >= 1990 and <= 2010), "Seuil de cadence existant non tenu.");
+    }
+
     /// <summary>Boucle seule à 1 000 Hz : p99 du retard et lots abandonnés.</summary>
     public static void WorstCaseLateness(in VehicleSpecs specs)
     {

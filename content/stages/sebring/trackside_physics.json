@@ -4268,7 +4268,6 @@
       "family": "mobile",
       "forceWindowSeconds": 0.02,
       "groundFriction": 0.5,
-      "rollingResistance": 0.08,
       "inertiaKgM2": [
         3.13,
         2.5,
@@ -4320,6 +4319,7 @@
         }
       ],
       "restitution": 0.06,
+      "rollingResistance": 0.08,
       "sleepAngularRadPerSec": 0.12,
       "sleepSeconds": 0.3,
       "sleepSpeedMps": 0.04
@@ -4355,7 +4355,6 @@
     "traffic-cone": {
       "family": "mobile",
       "groundFriction": 0.55,
-      "rollingResistance": 0.08,
       "inertiaKgM2": [
         0.14,
         0.14,
@@ -4363,6 +4362,7 @@
       ],
       "massKg": 3.2,
       "restitution": 0.08,
+      "rollingResistance": 0.08,
       "sleepAngularRadPerSec": 0.12,
       "sleepSeconds": 0.3,
       "sleepSpeedMps": 0.04

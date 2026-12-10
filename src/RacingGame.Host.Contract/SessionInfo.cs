@@ -30,6 +30,8 @@ public sealed record SessionInfo(VehicleInfo Vehicle, StageInfo Stage, Condition
 /// <param name="VisualBindings">Clés issues des entrées <c>visuals</c> validées du manifeste.</param>
 public sealed record TracksideObjectInfo(string Id, string? ParentId, byte Family, IReadOnlyList<string> VisualBindings)
 {
+    public Vector3 ClipCenterMeters { get; init; }
+    public Vector3 ClipHalfSizeMeters { get; init; }
     public Vector3 HalfSizeMeters { get; init; }
     public Vector3 PositionMeters { get; init; }
     public Vector3 Forward { get; init; }

@@ -346,7 +346,8 @@ public sealed partial class GameHost
         foreach (TireBarrierDefinition barrier in _stage.TireBarriers)
             objects.Add(new TracksideObjectInfo(barrier.Id, null, 1, Array.AsReadOnly(barrier.VisualBindings))
             { PositionMeters = barrier.FaceMeters, Forward = barrier.Normal, Up = barrier.Up,
-              HalfSizeMeters = new(barrier.StrokeMeters, barrier.HalfWidthMeters, barrier.HalfHeightMeters) });
+              ClipCenterMeters = barrier.ClipCenterMeters, ClipHalfSizeMeters = barrier.ClipHalfSizeMeters,
+              HalfSizeMeters = new(barrier.VisualDepthMeters * .5f, barrier.HalfWidthMeters, barrier.HalfHeightMeters) });
         foreach (MobileObjectDefinition mobile in _stage.MobileObjects)
         {
             objects.Add(new TracksideObjectInfo(mobile.Id, null, 2, Array.AsReadOnly(mobile.VisualBindings))

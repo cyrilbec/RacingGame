@@ -18,6 +18,9 @@ public sealed class TireBarrierDefinition
     public float RecoverySeconds { get; }
     private readonly float[] _fractions, _forces;
     public string[] VisualBindings { get; }
+    public Vector3 ClipCenterMeters { get; init; }
+    public Vector3 ClipHalfSizeMeters { get; init; }
+    public float VisualDepthMeters { get; init; }
 
     public TireBarrierDefinition(string id, Vector3 faceMeters, Vector3 normal, Vector3 up,
         float halfWidthMeters, float halfHeightMeters, float strokeMeters, float[] fractions, float[] forcesNewtons,
