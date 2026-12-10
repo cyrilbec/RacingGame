@@ -1,0 +1,28 @@
+# IndyCar 2026 Road
+Orchestrateur : Haiku, thinking medium
+
+Lancement : `/launch-plan 106-indycar-2026-road`. Pour le budget demande, agents Luna, effort Medium (y compris finalisation). Les noms de modele restent compatibles avec check_plans.py.
+
+## Regles communes
+
+- Travailler dans `E:\Projets\RacingGame-plan-106`, branche feature/indycar-2026-road ; source du mod en lecture seule.
+- Lire seulement index, prompt et contrat cite. Pas de sous-delegation.
+- Rapporter les blocages avec preuve, poursuivre les elements independants.
+- Prompts intermediaires : scenarios cibles RG_ONLY. Final : controles selon AGENTS.md.
+
+## Contrats
+
+- [contrat-package.md](contrat-package.md) : format, livrables et criteres.
+
+## Acquis
+
+- Aucun.
+
+## Prompts
+
+- [Prompt 01 — Auditer et convertir le mod](prompt-01.md) — À faire
+- [Prompt 02 — Calibrer et declarer la physique](prompt-02.md) — À faire — depend de 01
+- [Prompt 03 — Integrer modele, cockpit et son](prompt-03.md) — À faire — depend de 01, 02
+- [Prompt 04 — Verifier l'integration](prompt-04.md) — À faire — depend de 02, 03
+- [Prompt 05 — Finaliser et valider](prompt-05.md) — À faire — depend de 01, 02, 03, 04
+
