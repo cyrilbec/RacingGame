@@ -1,10 +1,11 @@
 using System.Numerics;
 using System.Runtime.InteropServices;
+using RacingGame.Frontend;
 
 namespace RacingGame.Host;
 
 /// <summary>Données variables d'une image, possédées par GameHost, valables jusqu'au Tick suivant. Tableaux préalloués.</summary>
-public sealed class HostBuffers(int skidCapacity, int rubberTextureBytes, int waterTextureBytes, int particleCapacity = HostBufferLimits.ParticleSpawnCapacity, int birdCapacity = 0) : IHostBuffers
+public sealed class HostBuffers(int skidCapacity, int rubberTextureBytes, int waterTextureBytes, int particleCapacity = HostBufferLimits.ParticleSpawnCapacity, int birdCapacity = 0, int tracksideCapacity = 128) : IHostBuffers
 {
     private readonly SkidPointView[] _skid = new SkidPointView[skidCapacity];
     private readonly byte[] _rubber = new byte[rubberTextureBytes];
@@ -14,6 +15,8 @@ public sealed class HostBuffers(int skidCapacity, int rubberTextureBytes, int wa
     private int _skidCount;
     private readonly HostFfbPoint[] _ffb = new HostFfbPoint[FfbTelemetryCapacity];
     private int _ffbCount;
+    private readonly TracksideObjectView[] _tracksideObjects = new TracksideObjectView[tracksideCapacity];
+    private int _tracksideObjectCount;
 
     public const int FfbTelemetryCapacity = 1200;
     /// <summary>Texte de refus de changement de rapport ; même référence tant que le texte ne change pas.</summary>
@@ -23,6 +26,29 @@ public sealed class HostBuffers(int skidCapacity, int rubberTextureBytes, int wa
     /// <summary>Derniers points de télémétrie FFB (ordre du temps), rafraîchis toutes les 0,05 s tant que le HUD de télémétrie est visible.</summary>
     public ReadOnlySpan<HostFfbPoint> FfbTelemetry => _ffb.AsSpan(0, _ffbCount);
     public int FfbTelemetryCount => _ffbCount;
+    public ReadOnlySpan<TracksideObjectView> TracksideObjects => _tracksideObjects.AsSpan(0, _tracksideObjectCount);
+    internal void PublishTrackside(in RacingGame.Session.PublishedStep step, EngineCoordinates coordinates)
+    {
+        int count = step.TracksideObjectCount;
+        if (count > _tracksideObjects.Length) throw new InvalidOperationException("Trackside host buffer is smaller than the published session state.");
+        for (int i = 0; i < count; i++)
+        {
+            RacingGame.Session.TracksideMotion motion = step.TracksideObjects[i];
+            _tracksideObjects[i] = new TracksideObjectView
+            {
+                BindingIndex = motion.BindingIndex,
+                Pose = new EngineTransform
+                {
+                    Position = coordinates.Position(motion.PositionMeters),
+                    Rotation = coordinates.Rotation(motion.Orientation)
+                },
+                CompressionMeters = motion.CompressionMeters,
+                Family = motion.Family,
+                Flags = motion.Flags
+            };
+        }
+        _tracksideObjectCount = count;
+    }
     /// <summary>Libellé d'un <see cref="HostFfbPoint.Status"/>.</summary>
     string IHostBuffers.DescribeFfbStatus(byte status) => DescribeFfbStatus(status);
     public static string DescribeFfbStatus(byte status) => RacingGame.Controls.ForceFeedbackRuntime.Describe((RacingGame.ForceFeedback.ForceFeedbackStatus)status);

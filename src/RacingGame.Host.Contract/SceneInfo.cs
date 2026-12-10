@@ -10,6 +10,10 @@ public readonly record struct PlantInfo(string Species, int Variant, Vector3 Pos
 
 public readonly record struct TracksideInfo(string Asset, Vector3 PositionMeters, float YawRad, float Scale, int Cell)
 {
+    /// <summary>Fichier source de placement, utilisé pour relier une instance à son identifiant dynamique.</summary>
+    public string SourceFile { get; init; } = "";
+    /// <summary>Indice stable dans le tableau <c>instances</c> du fichier source.</summary>
+    public int SourceIndex { get; init; }
     /// <summary>Échelle sur les trois axes du modèle (<c>Scale</c> en est la première composante).</summary>
     public Vector3 ScaleXyz { get; init; }
 

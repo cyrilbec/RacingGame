@@ -260,6 +260,41 @@ if (options.FfbBenchmarkMode is { } benchmarkMode)
 // Sebring, circuit des contrôles de la suite principale : chargé au premier contrôle qui le demande, une fois par processus.
 Lazy<StageSetup> sebringStage = new(() => LoadStage("sebring"));
 StageSetup Sebring() => sebringStage.Value;
+Run("barrières pneus : contacts et butée", () => TireBarrierScenarios.Contact(LoadSpecs(porscheConfigPath), Sebring()));
+Run("barrières pneus : état partagé et reset", () => TireBarrierScenarios.SharedAndReset(LoadSpecs(porscheConfigPath), Sebring()));
+Run("barrières pneus : manifeste et repli", () => TireBarrierScenarios.Manifest(Path.Combine(stagesDirectory, "sebring")));
+Run("barrières pneus : empreinte sans configuration", () => TireBarrierScenarios.UnconfiguredFingerprint(LoadSpecs(porscheConfigPath), Sebring()));
+Run("barrières pneus : cycle passif et jonction", TireBarrierScenarios.CycleAndJunction);
+Run("mobiles bord de piste : état commun et impulsions", MobileObjectScenarios.SharedContact);
+Run("mobiles bord de piste : sommeil réveil et snapshot", MobileObjectScenarios.SleepWakeAndSnapshot);
+Run("mobiles bord de piste : balayage et contact entre objets", MobileObjectScenarios.FastAndObjectContact);
+Run("mobiles bord de piste : rupture et réinitialisation", MobileObjectScenarios.BreakingAndReset);
+Run("mobiles bord de piste : empreinte sans configuration", () => MobileObjectScenarios.UnconfiguredFingerprint(LoadSpecs(porscheConfigPath), Sebring()));
+Run("mobiles bord de piste : manifeste et repli", () => MobileObjectScenarios.Manifest(Path.Combine(stagesDirectory, "sebring")));
+foreach (int hz in new[] { 1000, 2000 })
+    Bench($"barrières pneus : cadence chargée {hz} Hz", () => RealtimeBench.TireBarrierCadence(LoadSpecs(porscheConfigPath), hz));
+Run("pilote Sebring : rejeu à 60 et 144 images/s", () => TracksidePilotScenarios.Replay(LoadSpecs(porscheConfigPath), Sebring()));
+foreach (int hz in new[] { 1000, 2000 })
+foreach (bool loaded in new[] { false, true })
+    Bench($"pilote Sebring {hz} Hz {(loaded ? "chargé" : "référence")}",
+        () => RealtimeBench.TracksidePilot(LoadSpecs(porscheConfigPath), Sebring(), hz, loaded));
+
+if (Environment.GetEnvironmentVariable("RG_TRACKSIDE_STUDY") is "1" or "reference")
+{
+    foreach (float speed in new[] { 5f, 35f, 90f })
+        Run($"étude bord de piste choc frontal {speed} m/s", () => TracksideStudy.Frontal(LoadSpecs(porscheConfigPath), Sebring(), speed));
+    Run("étude bord de piste réveil après repos", () => TracksideStudy.StrikeAgain(LoadSpecs(porscheConfigPath), Sebring()));
+    Run("étude bord de piste deux voitures", () => TracksideStudy.TwoCars(LoadSpecs(porscheConfigPath), Sebring()));
+    Run("étude bord de piste remise à zéro", () => TracksideStudy.ResetAttempt(LoadSpecs(porscheConfigPath), Sebring()));
+    foreach (int hz in new[] { 1000, 2000 })
+    {
+        Bench($"étude bord de piste coût du choc {hz} Hz", () => TracksideStudy.ImpactCost(LoadSpecs(porscheConfigPath), Sebring(), hz));
+        foreach (bool prototype in new[] { false, true })
+        foreach (int count in new[] { 0, 1, 32 })
+            Bench($"étude bord de piste {(prototype ? "prototype" : "référence")} {hz} Hz, {count} plots",
+                () => TracksideStudy.Benchmark(LoadSpecs(porscheConfigPath), Sebring(), hz, count, prototype));
+    }
+}
 
 if (options.FfbTracePath is { } ffbTracePath)
 {
@@ -444,7 +479,7 @@ Run("contrat d'hôte : interfaces implémentées (une seule implémentation seal
 Run("contrat d'hôte : aucune exception sans plan (ReadElsewhere et NotRead)", ContratHoteScenarios.VerifyNoException);
 Run("contrat d'hôte : composition (racine chargée par nom, même identité de type, session ouverte par IHostFactory)", ContratHoteCompositionScenarios.VerifyComposition);
 Run("contrat d'hôte : 0 octet par Tick (session de la fabrique, client factice sur le contrat seul)", ContratHoteCompositionScenarios.VerifyZeroAllocation);
-Run("contrat d'hôte : adaptateur natif (contrat seul, 58 exports, racine NativeAOT)", ContratHoteScenarios.VerifyNative);
+Run("contrat d'hôte : adaptateur natif (contrat seul, 59 exports, racine NativeAOT)", ContratHoteScenarios.VerifyNative);
 Run("contrat d'hôte : constantes de scène (copies du contrat égales aux valeurs du cœur)", ContratHoteScenarios.VerifyConstants);
 Run("murs : grille (altitude au pied des murs : cas du contrat, long_beach égal à l'ancien calcul de Godot, JSON décodé)", WallGroundScenarios.Verify);
 Run("frontière : launcher (aucun jeton interdit, Host seule référence)", FrontiereScenarios.VerifyLauncher);

@@ -9,7 +9,7 @@
 #  define RG_STATIC_ASSERT(cond, msg) _Static_assert(cond, msg)
 #endif
 
-#define RG_FRAME_VIEW_VERSION 21
+#define RG_FRAME_VIEW_VERSION 22
 #define RG_HOST_RENDER_SETTING_RESOLUTION_SCALE 0
 #define RG_HOST_RENDER_SETTING_SHADOW_QUALITY 1
 #define RG_HOST_RENDER_SETTING_GLOBAL_ILLUMINATION 2
@@ -825,6 +825,7 @@ typedef struct rg_frame_view {
     rg_lamps_view lamps;
     rg_season_view season;
     rg_photo_view photo;
+    uint32_t trackside_object_count;
 } rg_frame_view;
 
 typedef struct rg_host_event {
@@ -1320,7 +1321,7 @@ RG_STATIC_ASSERT(offsetof(rg_photo_view, exposure_ev) == 16, "rg_photo_view.expo
 RG_STATIC_ASSERT(offsetof(rg_photo_view, focus_meters) == 20, "rg_photo_view.focus_meters");
 RG_STATIC_ASSERT(offsetof(rg_photo_view, near_sharp_meters) == 24, "rg_photo_view.near_sharp_meters");
 RG_STATIC_ASSERT(offsetof(rg_photo_view, far_sharp_meters) == 28, "rg_photo_view.far_sharp_meters");
-RG_STATIC_ASSERT(sizeof(rg_frame_view) == 25704, "rg_frame_view");
+RG_STATIC_ASSERT(sizeof(rg_frame_view) == 25708, "rg_frame_view");
 RG_STATIC_ASSERT(offsetof(rg_frame_view, version) == 0, "rg_frame_view.version");
 RG_STATIC_ASSERT(offsetof(rg_frame_view, attempt_id) == 4, "rg_frame_view.attempt_id");
 RG_STATIC_ASSERT(offsetof(rg_frame_view, tick) == 8, "rg_frame_view.tick");
@@ -1370,6 +1371,7 @@ RG_STATIC_ASSERT(offsetof(rg_frame_view, sky) == 25392, "rg_frame_view.sky");
 RG_STATIC_ASSERT(offsetof(rg_frame_view, lamps) == 25504, "rg_frame_view.lamps");
 RG_STATIC_ASSERT(offsetof(rg_frame_view, season) == 25536, "rg_frame_view.season");
 RG_STATIC_ASSERT(offsetof(rg_frame_view, photo) == 25672, "rg_frame_view.photo");
+RG_STATIC_ASSERT(offsetof(rg_frame_view, trackside_object_count) == 25704, "rg_frame_view.trackside_object_count");
 RG_STATIC_ASSERT(sizeof(rg_host_event) == 76, "rg_host_event");
 RG_STATIC_ASSERT(offsetof(rg_host_event, kind) == 0, "rg_host_event.kind");
 RG_STATIC_ASSERT(offsetof(rg_host_event, action) == 4, "rg_host_event.action");

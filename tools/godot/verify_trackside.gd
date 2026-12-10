@@ -88,16 +88,19 @@ func verify() -> void:
 		return
 	var total := 0
 	for node in field.get_children():
-		var multimesh: MultiMesh = (node as MultiMeshInstance3D).multimesh if node is MultiMeshInstance3D else null
-		if multimesh == null or multimesh.mesh == null:
-			fail("Noeud %s sans maillage." % node.name)
-			return
-		if node.name.ends_with("_LOD0"):
-			total += multimesh.instance_count
+		if node is MultiMeshInstance3D:
+			var multimesh: MultiMesh = node.multimesh
+			if multimesh == null or multimesh.mesh == null:
+				fail("Noeud %s sans maillage." % node.name)
+				return
+			if node.name.ends_with("_LOD0"):
+				total += multimesh.instance_count
+		elif node is MeshInstance3D and node.mesh != null and (node.name.begins_with("DynamicTyre_") or node.name.begins_with("Trackside_")):
+			total += 1
 	if total != expected:
-		fail("Les noeuds LOD0 portent %d instances, trackside.json, dressing.json et wallfoot.json en comptent %d." % [total, expected])
+		fail("Les nœuds LOD0 et objets détachés portent %d instances, les fichiers de placements en comptent %d." % [total, expected])
 		return
-	var error_pile := check_piles(field, data["instances"])
+	var error_pile := check_piles(field, data["instances"], stage_id)
 	if error_pile != "":
 		fail(error_pile)
 		return
@@ -114,11 +117,26 @@ func verify() -> void:
 	quit(0)
 
 # Chaque pneu de pile (au moins 2 pneus a 0,15 m en x, z) doit etre couvert par une colonne tyre_stack (x, z a 0,15 m, y dans la hauteur).
-func check_piles(field: Node, instances: Array) -> String:
+func check_piles(field: Node, instances: Array, stage_id: String) -> String:
 	var columns: Array = field.call("Columns")
 	var tyres: Array = []
 	var grid := {}
-	for item in instances:
+	var dynamic_indices := {}
+	var physics_path := "res://stages/%s/trackside_physics.json" % stage_id
+	if FileAccess.file_exists(physics_path):
+		var physics = JSON.parse_string(FileAccess.get_file_as_string(physics_path))
+		if typeof(physics) == TYPE_DICTIONARY:
+			for object in physics.get("objects", []):
+				for visual in object.get("visuals", []):
+					if visual.get("file", "") != "trackside.json" or visual.get("mode", "") != "replace":
+						continue
+					for range in visual.get("indices", []):
+						for index in range(range[0], range[0] + range[1]):
+							dynamic_indices[index] = true
+	for index in instances.size():
+		var item: Dictionary = instances[index]
+		if dynamic_indices.has(index):
+			continue
 		if item["asset"] == "tyre":
 			var key := Vector2i(floori(item["x"] / 0.15), floori(item["z"] / 0.15))
 			if not grid.has(key):

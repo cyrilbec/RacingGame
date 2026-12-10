@@ -32,6 +32,17 @@ internal sealed partial class TracksideField : Node3D
     private readonly HashSet<string> _missing = [];
     /// <summary>Comportement animé par objet (<see cref="TracksideModelInfo.Behavior"/>) ; absent : aucun.</summary>
     private readonly Dictionary<string, TracksideBehaviorKind> _behaviors = [];
+    private readonly Dictionary<(string File, int Index), int> _dynamicSources = [];
+    private readonly Dictionary<int, List<MeshInstance3D>> _movingMeshes = [];
+    private readonly Dictionary<int, Label3D> _inspectionLabels = [];
+    private IReadOnlyList<TracksideObjectInfo> _dynamicInfo = [];
+    private Node3D? _sourceVisual;
+    private readonly Dictionary<string, int> _bindingById = new(StringComparer.Ordinal);
+    private bool _inspectionMode;
+    private readonly Dictionary<MeshInstance3D, TracksideInfo> _tyreSources = [];
+    private readonly Dictionary<int, Transform3D> _movingOffsets = [];
+
+    internal static TracksideField? Active { get; private set; }
 
     /// <summary>Nombre total d'instances posées.</summary>
     internal int InstanceCount { get; private set; }
@@ -50,14 +61,17 @@ internal sealed partial class TracksideField : Node3D
     internal TracksideField() => Name = "TracksideField";
 
     /// <summary>Sans instance dans la description du circuit (<c>StageScene.Trackside</c>) : null et aucun effet. Appelé après la végétation.</summary>
-    public static TracksideField? TryAttach(Node3D visual, string packageDirectory, IReadOnlyList<TracksideInfo> instances, IReadOnlyDictionary<string, TracksideModelInfo> models)
+    public static TracksideField? TryAttach(Node3D visual, string packageDirectory, IReadOnlyList<TracksideInfo> instances,
+        IReadOnlyDictionary<string, TracksideModelInfo> models, IReadOnlyList<TracksideObjectInfo> dynamicObjects)
     {
         if (instances.Count == 0) return null;
         TracksideField field = new();
+        field.ConfigureDynamic(visual, dynamicObjects);
         field.UseLodMeters(models);
         foreach ((string asset, TracksideModelInfo model) in models) field._behaviors[asset] = model.Behavior;
         field.Build(instances);
         visual.AddChild(field);
+        Active = field;
         GD.Print($"TRACKSIDE {packageDirectory.TrimEnd('/').GetFile()} instances={field.InstanceCount} noeuds={field.MultiMeshCount}");
         return field;
     }
@@ -71,6 +85,7 @@ internal sealed partial class TracksideField : Node3D
         bool wallFoot = RenderSettingsApply.Value(HostRenderSetting.WallFoot) != 0;
         foreach (TracksideInfo item in instances)
         {
+            if (TryBuildDynamicPlacement(item)) continue;
             string asset = item.Asset;
             if (!Models(asset, out _)) continue;
             if (asset.StartsWith(SmallPrefix, StringComparison.Ordinal) && !wallFoot) continue;

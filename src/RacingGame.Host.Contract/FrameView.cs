@@ -13,6 +13,21 @@ public struct EngineTransform
 }
 
 [StructLayout(LayoutKind.Sequential, Pack = 4)]
+public struct TracksideObjectView
+{
+    /// <summary>Index into <see cref="SessionInfo.TracksideObjects"/> for this session.</summary>
+    public uint BindingIndex;
+    /// <summary>Pose monde issue du même pas, convertie dans les unités et axes du moteur.</summary>
+    public EngineTransform Pose;
+    /// <summary>Compression en mètres, non nulle pour les barrières de pneus.</summary>
+    public float CompressionMeters;
+    /// <summary>1 pour une barrière de pneus, 2 pour un objet mobile.</summary>
+    public byte Family;
+    /// <summary>Bit 0 actif, bit 1 endormi, bit 2 cassé.</summary>
+    public byte Flags;
+}
+
+[StructLayout(LayoutKind.Sequential, Pack = 4)]
 public struct WheelView
 {
     /// <summary>Moyeu : centre de roue de SuspensionHub (repère caisse) porté dans le monde, lacet = braquage ; centre de la caisse sans SuspensionHub.</summary>
@@ -185,7 +200,7 @@ public struct LampsView
 public struct FrameView
 {
     /// <summary>Version de la disposition ; le champ <c>Version</c> interdit ce nom à la constante en C#.</summary>
-    public const uint CurrentVersion = 21;
+    public const uint CurrentVersion = 22;
 
     /// <summary>= CurrentVersion, écrit à chaque remplissage.</summary>
     public uint Version;
@@ -276,4 +291,6 @@ public struct FrameView
     public SeasonView Season;
     /// <summary>Mode photo : optique, exposition et capture (version 21).</summary>
     public PhotoView Photo;
+    /// <summary>Number of valid entries in <see cref="IHostBuffers.TracksideObjects"/> for this tick.</summary>
+    public uint TracksideObjectCount;
 }

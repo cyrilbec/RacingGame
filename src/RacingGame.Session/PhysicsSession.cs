@@ -111,14 +111,22 @@ public sealed partial class PhysicsSession(
             if (_opponentSolvers[i] is IWindReceiver opponent) opponent.SetWind(velocity);
     }
 
-    private int StoreCount => 4 + _opponentCount;
+    private int StoreCount => 4 + _opponentCount + (_tireState is null ? 0 : 1) + (_mobileWorld is null ? 0 : 1);
 
     private ISimulationStateStore? StoreAt(int index)
     {
         if (index == 0) return solver as ISimulationStateStore;
         index--;
         if (index < _opponentCount) return _opponentSolvers[index] as ISimulationStateStore;
-        return (index - _opponentCount) switch { 0 => _trackWater, 1 => _trackRubber, _ => _stage };
+        return (index - _opponentCount) switch
+        {
+            0 => _trackWater,
+            1 => _trackRubber,
+            2 => _stage,
+            3 => (ISimulationStateStore?)_tireState ?? _mobileWorld,
+            4 => _tireState is null ? null : _mobileWorld,
+            _ => null
+        };
     }
 
     public int StateSizeBytes
@@ -256,6 +264,8 @@ public sealed partial class PhysicsSession(
             rubber.Reset(AttemptRubber);
         }
         commands.Reset();
+        Array.Clear(_tireCompression);
+        _mobileWorld?.Reset();
         _footprintsStale = true;
         EnsureWorkerThreads();
         _vehicle = solver.Reset(in spawn);
@@ -292,11 +302,11 @@ public sealed partial class PhysicsSession(
         _steering.TryPublish(resetSample);
         _steeringBatches.Write(in resetSample);
         StageStatus stage = _stage?.Reset(new StageSample(_vehicle.State.PositionMeters, 0d)) ?? default;
-        return new PublishedStep(Attempt, 0, 0d, _vehicle, stage)
+        return PublishTrackside(new PublishedStep(Attempt, 0, 0d, _vehicle, stage)
         {
             Telemetry = ReadTelemetry(), Throttle01 = 0f,
             Opponents = _opponentCount == 0 ? default : CollectOpponents(), OpponentCount = (byte)_opponentCount
-        };
+        });
     }
 
     private void ResolveCarContacts() =>
@@ -349,6 +359,13 @@ public sealed partial class PhysicsSession(
 
         long nextTick = checked(_tick + 1);
         ApplyWind(nextTick);
+        AdvanceTireBarriers();
+        if (_mobileWorld is { } mobiles)
+        {
+            mobiles.ContactCar(solver as IChassisCollisionBody);
+            for (int i = 1; i <= _opponentCount; i++) mobiles.ContactCar(_bodies[i]);
+            mobiles.Advance();
+        }
         DriverStep step = new(nextTick, Rate.StepDeltaSeconds, Attempt);
         VehicleState state = _playerStep.State;
         DriverObservation observation = DriverObservation.FromState(
@@ -422,12 +439,12 @@ public sealed partial class PhysicsSession(
             frame = frame with { Presentation = frame.Presentation with { Wipers = publishedWipers.Presentation() } };
         if (_hoodMount is { } publishedHood)
             frame = frame with { Presentation = frame.Presentation with { HoodMount = publishedHood.Presentation() } };
-        return new PublishedStep(Attempt, _tick, time, frame, stage)
+        return PublishTrackside(new PublishedStep(Attempt, _tick, time, frame, stage)
         {
             Telemetry = telemetry, Scrape = _impactDetector.Scrape, Throttle01 = Math.Clamp(command.Throttle, 0f, 1f),
             SteeringWheelAngleRad = float.IsFinite(command.SteeringWheelAngleRad) ? command.SteeringWheelAngleRad : 0f,
             Opponents = _opponentCount == 0 ? default : CollectOpponents(), OpponentCount = (byte)_opponentCount
-        };
+        });
     }
 
     /// <summary>Frame of the player at the last step: the pure readout of the light step, else the frame <c>Step</c> returned.</summary>
