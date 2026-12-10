@@ -302,11 +302,11 @@ public sealed partial class PhysicsSession(
         _steering.TryPublish(resetSample);
         _steeringBatches.Write(in resetSample);
         StageStatus stage = _stage?.Reset(new StageSample(_vehicle.State.PositionMeters, 0d)) ?? default;
-        return new PublishedStep(Attempt, 0, 0d, _vehicle, stage)
+        return PublishTrackside(new PublishedStep(Attempt, 0, 0d, _vehicle, stage)
         {
             Telemetry = ReadTelemetry(), Throttle01 = 0f,
             Opponents = _opponentCount == 0 ? default : CollectOpponents(), OpponentCount = (byte)_opponentCount
-        };
+        });
     }
 
     private void ResolveCarContacts() =>
@@ -439,12 +439,12 @@ public sealed partial class PhysicsSession(
             frame = frame with { Presentation = frame.Presentation with { Wipers = publishedWipers.Presentation() } };
         if (_hoodMount is { } publishedHood)
             frame = frame with { Presentation = frame.Presentation with { HoodMount = publishedHood.Presentation() } };
-        return new PublishedStep(Attempt, _tick, time, frame, stage)
+        return PublishTrackside(new PublishedStep(Attempt, _tick, time, frame, stage)
         {
             Telemetry = telemetry, Scrape = _impactDetector.Scrape, Throttle01 = Math.Clamp(command.Throttle, 0f, 1f),
             SteeringWheelAngleRad = float.IsFinite(command.SteeringWheelAngleRad) ? command.SteeringWheelAngleRad : 0f,
             Opponents = _opponentCount == 0 ? default : CollectOpponents(), OpponentCount = (byte)_opponentCount
-        };
+        });
     }
 
     /// <summary>Frame of the player at the last step: the pure readout of the light step, else the frame <c>Step</c> returned.</summary>

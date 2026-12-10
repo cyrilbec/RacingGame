@@ -7,6 +7,7 @@ using RacingGame.Frontend.Track;
 using RacingGame.Host.Wildlife;
 using RacingGame.Physics.Contracts;
 using RacingGame.Physics.Presentation;
+using RacingGame.Physics.Track;
 using RacingGame.Session;
 using RacingGame.Session.Driving;
 using RacingGame.Session.Hosting;
@@ -94,6 +95,7 @@ public sealed partial class GameHost
         {
             LastReplayPath = Path.Combine(ReplayDirectory, LastReplayName),
             FfbStatusLabels = string.Join('\n', Enum.GetValues<RacingGame.ForceFeedback.ForceFeedbackStatus>().Select(s => HostBuffers.DescribeFfbStatus((byte)s))),
+            TracksideObjects = BuildTracksideObjects(),
         };
         _cameraDirector.ConfigureRoad(_info.Stage.RoadFrameAt, _info.Stage.RoadLengthMeters, _info.Stage.StartStation, _coordinates, GroundHeightIsoAt);
         if (_opponentVehicles.Count > 0)
@@ -114,7 +116,7 @@ public sealed partial class GameHost
                 tireVisual.BulgeFactor, tireVisual.InfluenceAngleDegrees * MathF.PI / 180f, tireVisual.MaxDeflectionFraction, tireVisual.SmoothingSeconds))
             : null;
         ConfigureWildlife(composed);
-        _buffers = new HostBuffers(SkidMarkQueue.DefaultCapacity, RubberCapacity(composed), WaterCapacity(composed), birdCapacity: _birdDefinition is null ? 0 : HostBufferLimits.BirdCapacity) { Windscreen = _windscreen, Verge = _vergePublisher, Scatter = _scatterPublisher };
+        _buffers = new HostBuffers(SkidMarkQueue.DefaultCapacity, RubberCapacity(composed), WaterCapacity(composed), birdCapacity: _birdDefinition is null ? 0 : HostBufferLimits.BirdCapacity, tracksideCapacity: _info.TracksideObjects.Count) { Windscreen = _windscreen, Verge = _vergePublisher, Scatter = _scatterPublisher };
         _scatterPublisher.Configure(_info.Stage, _coordinates, _buffers.RubberTexture.Length);
         _particlePublisher.Configure(0, _info.Vehicle.Dynamics.FrontWheelRadiusMeters, _info.Vehicle.Dynamics.WheelRadiusMeters);
         {
@@ -335,6 +337,21 @@ public sealed partial class GameHost
             case RacingGame.Controls.ControlActionKind.DashboardPageNext: _dashboardPublisher.StepPage(1); _events.EnqueueAction(HostAction.DashboardPageNext); break;
             case RacingGame.Controls.ControlActionKind.DashboardPagePrevious: _dashboardPublisher.StepPage(-1); _events.EnqueueAction(HostAction.DashboardPagePrevious); break;
         }
+    }
+
+    private IReadOnlyList<TracksideObjectInfo> BuildTracksideObjects()
+    {
+        List<TracksideObjectInfo> objects = new(_stage.TireBarriers.Length + _stage.MobileObjects.Sum(x => 1 + x.Pieces.Length));
+        foreach (TireBarrierDefinition barrier in _stage.TireBarriers)
+            objects.Add(new(barrier.Id, null, 1, Array.AsReadOnly(barrier.VisualBindings)));
+        foreach (MobileObjectDefinition mobile in _stage.MobileObjects)
+        {
+            objects.Add(new(mobile.Id, null, 2, Array.AsReadOnly(mobile.VisualBindings)));
+            foreach (MobilePieceDefinition piece in mobile.Pieces)
+                objects.Add(new($"{mobile.Id}/{piece.Id}", mobile.Id, 2, []));
+        }
+        objects.Sort(static (a, b) => StringComparer.Ordinal.Compare(a.Id, b.Id));
+        return objects.AsReadOnly();
     }
 
     private static RealtimeLoopOptions LoadLoopOptions(string userData)

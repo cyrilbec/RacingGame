@@ -474,7 +474,7 @@ Run("contrat d'hôte : interfaces implémentées (une seule implémentation seal
 Run("contrat d'hôte : aucune exception sans plan (ReadElsewhere et NotRead)", ContratHoteScenarios.VerifyNoException);
 Run("contrat d'hôte : composition (racine chargée par nom, même identité de type, session ouverte par IHostFactory)", ContratHoteCompositionScenarios.VerifyComposition);
 Run("contrat d'hôte : 0 octet par Tick (session de la fabrique, client factice sur le contrat seul)", ContratHoteCompositionScenarios.VerifyZeroAllocation);
-Run("contrat d'hôte : adaptateur natif (contrat seul, 58 exports, racine NativeAOT)", ContratHoteScenarios.VerifyNative);
+Run("contrat d'hôte : adaptateur natif (contrat seul, 59 exports, racine NativeAOT)", ContratHoteScenarios.VerifyNative);
 Run("contrat d'hôte : constantes de scène (copies du contrat égales aux valeurs du cœur)", ContratHoteScenarios.VerifyConstants);
 Run("murs : grille (altitude au pied des murs : cas du contrat, long_beach égal à l'ancien calcul de Godot, JSON décodé)", WallGroundScenarios.Verify);
 Run("frontière : launcher (aucun jeton interdit, Host seule référence)", FrontiereScenarios.VerifyLauncher);

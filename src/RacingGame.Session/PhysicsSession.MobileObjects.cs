@@ -29,5 +29,6 @@ public sealed partial class PhysicsSession
     {
         if (Attempt != 0) throw new InvalidOperationException("Configure mobile objects before the first reset.");
         _mobileWorld = definitions.Length == 0 ? null : new(definitions, terrain, Rate);
+        RefreshTracksideBindingIds();
     }
 }

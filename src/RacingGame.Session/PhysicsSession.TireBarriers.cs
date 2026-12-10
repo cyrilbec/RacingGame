@@ -24,6 +24,7 @@ public sealed partial class PhysicsSession
             throw new InvalidDataException("Duplicate tire barrier identity.");
         _tireCompression = new float[definitions.Length];
         _tireState = definitions.Length == 0 ? null : new(_tireCompression, _tireBarriers);
+        RefreshTracksideBindingIds();
     }
 
     private void AdvanceTireBarriers()

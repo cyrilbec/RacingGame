@@ -24,12 +24,14 @@ public sealed class MobileObjectDefinition
     public float BreakForceNewtons { get; }
     public float BreakWindowSeconds { get; }
     public MobilePieceDefinition[] Pieces { get; }
+    public string[] VisualBindings { get; }
 
     public MobileObjectDefinition(string id, Vector3 positionMeters, Vector3 forward, Vector3 up,
         Vector3 halfSizeMeters, float massKg, Vector3 inertiaKgM2, float groundFriction,
         float restitution, float sleepSpeedMps, float sleepAngularRadPerSec, float sleepSeconds,
         float rollingResistance = .02f,
-        float breakForceNewtons = 0, float breakWindowSeconds = 0, MobilePieceDefinition[]? pieces = null)
+        float breakForceNewtons = 0, float breakWindowSeconds = 0, MobilePieceDefinition[]? pieces = null,
+        string[]? visualBindings = null)
     {
         static bool Finite(Vector3 v) => float.IsFinite(v.X) && float.IsFinite(v.Y) && float.IsFinite(v.Z);
         if (string.IsNullOrWhiteSpace(id) || !Finite(positionMeters) || !Finite(forward) || !Finite(up)
@@ -59,5 +61,6 @@ public sealed class MobileObjectDefinition
         SleepAngularRadPerSec = sleepAngularRadPerSec; SleepSeconds = sleepSeconds;
         BreakForceNewtons = breakForceNewtons; BreakWindowSeconds = breakWindowSeconds;
         Pieces = (MobilePieceDefinition[])pieces.Clone();
+        VisualBindings = visualBindings is null ? [] : (string[])visualBindings.Clone();
     }
 }

@@ -56,6 +56,8 @@ internal static class TireBarrierManifest
                             || MathF.Abs(Vector3.Dot(normal, up)) > .001f) throw new InvalidDataException("Axes invalides.");
                         VerifySource("obstacles.json");
                         foreach (JsonElement visual in entry.GetProperty("visuals").EnumerateArray()) VerifyVisual(visual);
+                        string[] visualBindings = entry.GetProperty("visuals").EnumerateArray()
+                            .Select(v => $"{Text(v, "file")}#{Text(v, "mode")}#{v.GetRawText()}").ToArray();
                         if (family == "mobile")
                         {
                             foreach (int index in replace)
@@ -73,7 +75,7 @@ internal static class TireBarrierManifest
                                 rollingResistance: Number(profile, "rollingResistance"),
                                 breakForceNewtons: profile.TryGetProperty("breakForceN", out _) ? Number(profile, "breakForceN") : 0,
                                 breakWindowSeconds: profile.TryGetProperty("forceWindowSeconds", out _) ? Number(profile, "forceWindowSeconds") : 0,
-                                pieces: pieces));
+                                pieces: pieces, visualBindings: visualBindings));
                             foreach (int index in replace) replacements.Add(index, []);
                             continue;
                         }
@@ -89,7 +91,7 @@ internal static class TireBarrierManifest
                         JsonElement[] curve = profile.GetProperty("forceCurve").EnumerateArray().ToArray();
                         TireBarrierDefinition definition = new(id, position, normal, up, half.Y, half.Z, stroke,
                             curve.Select(p => p[0].GetSingle()).ToArray(), curve.Select(p => p[1].GetSingle()).ToArray(),
-                            Number(profile, "compressionNsPerM"), Number(profile, "returnNsPerM"), Number(profile, "recoverySeconds"));
+                            Number(profile, "compressionNsPerM"), Number(profile, "returnNsPerM"), Number(profile, "recoverySeconds"), visualBindings);
                         // Prepare every replacement before committing any of this object's substitutions.
                         Dictionary<int, StageSolid[]> candidate = replace.ToDictionary(i => i, i => Split(originals[i], definition));
                         if (candidate.Count == 0) throw new InvalidDataException("Barrière sans collision d'origine vérifiée.");

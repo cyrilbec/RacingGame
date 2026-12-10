@@ -17,10 +17,11 @@ public sealed class TireBarrierDefinition
     public float ReturnNsPerM { get; }
     public float RecoverySeconds { get; }
     private readonly float[] _fractions, _forces;
+    public string[] VisualBindings { get; }
 
     public TireBarrierDefinition(string id, Vector3 faceMeters, Vector3 normal, Vector3 up,
         float halfWidthMeters, float halfHeightMeters, float strokeMeters, float[] fractions, float[] forcesNewtons,
-        float compressionNsPerM, float returnNsPerM, float recoverySeconds)
+        float compressionNsPerM, float returnNsPerM, float recoverySeconds, string[]? visualBindings = null)
     {
         static bool Positive(float x) => float.IsFinite(x) && x > 0;
         static bool Finite(Vector3 v) => float.IsFinite(v.X) && float.IsFinite(v.Y) && float.IsFinite(v.Z);
@@ -39,6 +40,7 @@ public sealed class TireBarrierDefinition
         Tangent = Vector3.Cross(Up, Normal); HalfWidthMeters = halfWidthMeters; HalfHeightMeters = halfHeightMeters;
         StrokeMeters = strokeMeters; CompressionNsPerM = compressionNsPerM; ReturnNsPerM = returnNsPerM;
         RecoverySeconds = recoverySeconds; _fractions = (float[])fractions.Clone(); _forces = (float[])forcesNewtons.Clone();
+        VisualBindings = visualBindings is null ? [] : (string[])visualBindings.Clone();
     }
 
     public float ForceNewtons(float compressionMeters)

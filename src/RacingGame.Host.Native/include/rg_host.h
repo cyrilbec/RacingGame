@@ -1,4 +1,4 @@
-/*
+﻿/*
  * API C de l'hote RacingGame.
  * Tous les appels d'une poignee viennent d'un meme thread (celui du moteur), sauf rg_last_error (thread appelant).
  * Le rappel `log` est appele depuis le thread qui journalise, pas seulement celui du moteur : il doit etre reentrant.
@@ -12,7 +12,7 @@
 
 #include "rg_frame_view.h"
 
-#define RG_API_VERSION 23
+#define RG_API_VERSION 24
 
 #define RG_EVENT_ACTION            0
 #define RG_EVENT_NOTICE            1
@@ -125,7 +125,7 @@ typedef struct rg_session_info {
     const char* ffb_status_labels;   /* libelles UTF-8 de rg_ffb_sample.status, un par ligne (index = valeur de status) ; NULL si absent ; lire seulement si struct_size le couvre (ajout sans changement d'API) */
 } rg_session_info;
 
-/* Tailles relevees par le scenario « natif : informations de session » (miroirs C#, plateforme 64 bits). */
+/* Tailles relevees par le scenario Â« natif : informations de session Â» (miroirs C#, plateforme 64 bits). */
 #if INTPTR_MAX == INT64_MAX
 #  ifdef __cplusplus
 static_assert(sizeof(rg_vehicle_info) == 144, "rg_vehicle_info");
@@ -136,7 +136,7 @@ _Static_assert(sizeof(rg_session_info) == 216, "rg_session_info");
 #  endif
 #endif
 
-/* Constantes de la scene statique et des champs de sol (miroirs de SceneConstants et HostBufferLimits du contrat, comparees par « natif : constantes (rg_host.h = enumerations de Host) »). */
+/* Constantes de la scene statique et des champs de sol (miroirs de SceneConstants et HostBufferLimits du contrat, comparees par Â« natif : constantes (rg_host.h = enumerations de Host) Â»). */
 #define RG_RIBBON_CELL_METERS    100   /* cote d'une cellule de regroupement des rubans (m) */
 #define RG_GROUND_FIELD_TEXELS   512   /* herbe ecrasee : texels par cote */
 #define RG_GRASS_TEXEL_MILLIMETERS 80  /* herbe ecrasee : cote d'un texel (mm) */
@@ -147,7 +147,7 @@ _Static_assert(sizeof(rg_session_info) == 216, "rg_session_info");
 #define RG_VERGE_MAX_METERS      5     /* bas-cotes : distance codee au plus (m) */
 #define RG_FFB_TELEMETRY_CAPACITY 1200 /* telemetrie FFB : echantillons du tampon (HostBufferLimits.FfbTelemetryCapacity) */
 
-/* Regles de presentation communes aux deux clients (miroirs de PresentationConstants du contrat, comparees par « natif : constantes »). */
+/* Regles de presentation communes aux deux clients (miroirs de PresentationConstants du contrat, comparees par Â« natif : constantes Â»). */
 #define RG_FFB_GRAPH_WINDOW_SECONDS      2.5   /* graphe FFB : fenetre de temps (s) */
 #define RG_FFB_MAX_SAMPLE_AGE_SECONDS    0.25  /* telemetrie FFB : age au-dela duquel l'echantillon est perime (s) */
 #define RG_HUB_ATTITUDE_GAIN             2.0   /* moyeu de suspension : amplification du roulis et du tangage */
@@ -231,6 +231,14 @@ typedef struct rg_skid_point {       /* miroir de SkidPointView (Pack 4) */
     float intensity01;
     uint32_t ribbon_id;              /* compteur * 4 + roue ; un nouveau ruban commence quand il change */
 } rg_skid_point;
+/* Miroir de TracksideObjectView ; validite des poses jusqu au tick hote suivant. */
+typedef struct rg_trackside_object {
+    uint32_t binding_index;
+    rg_engine_transform pose;
+    float compression_m;
+    uint8_t family, flags;
+} rg_trackside_object;
+RG_STATIC_ASSERT(sizeof(rg_trackside_object) == 40, "rg_trackside_object");
 
 /* API 21 : particules publiees par l'hote (plan 81). Miroirs de ParticleSpawnView et ParticleLookView (Pack 4). */
 typedef struct rg_particle_spawn {
@@ -351,7 +359,7 @@ _Static_assert(offsetof(rg_road_overlay_info, water_format) == 100, "rg_road_ove
 #  endif
 #endif
 
-/* Tailles relevees par le scenario « natif : visuel du vehicule ». */
+/* Tailles relevees par le scenario Â« natif : visuel du vehicule Â». */
 #if INTPTR_MAX == INT64_MAX
 #  ifdef __cplusplus
 static_assert(sizeof(rg_wiper_blade_info) == 32, "rg_wiper_blade_info");
@@ -557,6 +565,8 @@ RG_API int32_t rg_host_copy_road_texture(rg_host* h, int32_t kind, uint8_t* dst,
 /* Echantillons de telemetrie FFB du dernier rg_host_tick (HUD de telemetrie actif, API 16 ; champs etendus API 17). *count = nombre copie = min(capacity, disponible). */
 RG_API int32_t rg_host_copy_ffb_telemetry(rg_host* h, rg_ffb_sample* out, int32_t capacity, int32_t* count);
 RG_API int32_t rg_host_skid_points(rg_host* h, rg_skid_point* dst, int32_t capacity);
+/* API 24 : poses/etats des objets dynamiques de bord de piste, ordre SessionInfo.trackside_objects. */
+RG_API int32_t rg_host_trackside_objects(rg_host* h, rg_trackside_object* dst, int32_t capacity);
 /* API 23 : oiseaux de l'image (rg_bird, rg_frame_view.h). dst NULL et capacity 0 : nombre disponible ; sinon min(capacity, disponible) copies. */
 RG_API int32_t rg_host_birds(rg_host* h, rg_bird* dst, int32_t capacity);
 /* Visuel d'un vehicule : 0 = joueur, 1..opponent_count = adversaires (ordre de rg_session_info.opponents).
@@ -660,3 +670,4 @@ RG_API void rg_content_free(rg_blob* blob);
 #endif
 
 #endif
+

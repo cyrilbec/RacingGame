@@ -1,7 +1,10 @@
 using System.Numerics;
+using System.Runtime.InteropServices;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using RacingGame.Frontend;
+using RacingGame.Host;
 using RacingGame.Physics.Contracts;
 using RacingGame.Physics.Track;
 using RacingGame.Session;
@@ -24,6 +27,46 @@ internal static class MobileObjectScenarios
         [new("plate", new(0, 0, .45f), new(.02f, .50f, .35f), 4, new(.4967f, .1639f, .3339f)),
          new("left", new(0, -.45f, -.01f), new(.026f, .0275f, 1.025f), 1.5f, new(.5257f, .5257f, .00072f)),
          new("right", new(0, .45f, -.01f), new(.026f, .0275f, 1.025f), 1.5f, new(.5257f, .5257f, .00072f))]);
+
+    public static void Publication()
+    {
+        Check(Marshal.SizeOf<TracksideObjectView>() == 40, "layout natif pack 4 de la pose d'objet");
+        Particle car = new();
+        using PhysicsSession session = new(car, Neutral);
+        TireBarrierDefinition barrier = new("barrier", new(20, 0, 1), -Vector3.UnitX, Vector3.UnitZ,
+            1, 1, .5f, [0, 1], [0, 1000], 1000, 500, .25f, ["visual:barrier"]);
+        session.ConfigureTireBarriers([barrier]);
+        session.ConfigureMobileObjects([Cone("zeta", new(30, 0, 1)), Board(new(10, 0, 1)), Cone("alpha", new(0, 0, 1))], Terrain);
+        PublishedStep reset = session.Reset(new(new(-10, 0, 1), Quaternion.Identity));
+        Check(reset.TracksideObjectCount == 7, "barriÃ¨re, mobiles et piÃ¨ces prÃ©sents dÃ¨s la remise Ã  zÃ©ro");
+        for (uint i = 0; i < reset.TracksideObjectCount; i++)
+            Check(reset.TracksideObjects[(int)i].BindingIndex == i, "publication triÃ©e par identifiant stable");
+        Check(reset.TracksideObjects[0].Family == 2 && reset.TracksideObjects[0].Flags == 3, "mobile alpha actif et endormi au dÃ©part");
+        Check(reset.TracksideObjects[1].Family == 1 && reset.TracksideObjects[1].CompressionMeters == 0, "compression initiale de la barriÃ¨re");
+        Check(reset.TracksideObjects[2].Flags == 3 && reset.TracksideObjects[3].Flags == 0, "panneau intact et piÃ¨ces rangÃ©es");
+
+        HostBuffers buffers = new(0, 0, 0, tracksideCapacity: reset.TracksideObjectCount);
+        EngineCoordinates coordinates = new(EngineAxes.Godot);
+        buffers.PublishTrackside(in reset, coordinates);
+        Check(buffers.TracksideObjects.Length == reset.TracksideObjectCount, "buffer hÃ´te expose le nombre exact de poses");
+        Check(buffers.TracksideObjects[0].BindingIndex == 0 && buffers.TracksideObjects[0].Pose.Position == coordinates.Position(new(0, 0, 1)),
+            "conversion du repÃ¨re depuis le snapshot atomique");
+        for (int i = 0; i < 10; i++) buffers.PublishTrackside(in reset, coordinates);
+        long allocated = 0;
+        for (int i = 0; i < 1000; i++)
+        {
+            long before = GC.GetAllocatedBytesForCurrentThread();
+            buffers.PublishTrackside(in reset, coordinates);
+            allocated += GC.GetAllocatedBytesForCurrentThread() - before;
+        }
+        Check(allocated == 0, $"copie dans le buffer prÃ©allouÃ© : {allocated} octets allouÃ©s");
+
+        PublishedStep after = session.Reset(new(new(-10, 0, 1), Quaternion.Identity));
+        buffers.PublishTrackside(in after, coordinates);
+        Check(after.Tick == 0 && buffers.TracksideObjects.Length == 7 && buffers.TracksideObjects[2].Flags == 3
+            && buffers.TracksideObjects[3].Flags == 0 && buffers.TracksideObjects[1].CompressionMeters == 0,
+            "reset restaure les poses et rÃ©utilise le mÃªme buffer");
+    }
 
     public static void SharedContact()
     {
@@ -138,6 +181,7 @@ internal static class MobileObjectScenarios
             for (int i = 1; i < 4; i++) Check(!session.MobileObjects[i].Active, "pièces rangées après reset");
             Console.WriteLine(FormattableString.Invariant($"  {hz} Hz, {measuredImpulse:F3} N·s, pic moyen {peakForce:F1} N, rupture {shouldBreak}"));
         }
+        Publication();
     }
 
     public static void UnconfiguredFingerprint(VehicleSpecs specs, StageSetup stage)
@@ -147,7 +191,10 @@ internal static class MobileObjectScenarios
         using PhysicsSession plain = new(a, new AdversairesScenarios.ConstantDriver(default));
         using PhysicsSession empty = new(b, new AdversairesScenarios.ConstantDriver(default));
         empty.ConfigureMobileObjects([], stage.Terrain);
-        VehicleSpawn spawn = stage.GetSpawn(specs, out _); plain.Reset(spawn); empty.Reset(spawn);
+        VehicleSpawn spawn = stage.GetSpawn(specs, out _);
+        PublishedStep plainReset = plain.Reset(spawn), emptyReset = empty.Reset(spawn);
+        Check(plainReset.TracksideObjectCount == 0 && emptyReset.TracksideObjectCount == 0,
+            "circuit sans configuration : aucune pose dynamique publiÃ©e");
         for (int i = 0; i < 1000; i++) { plain.Advance(); empty.Advance(); }
         byte[] left = new byte[plain.StateSizeBytes], right = new byte[empty.StateSizeBytes];
         plain.SaveState(left); empty.SaveState(right);

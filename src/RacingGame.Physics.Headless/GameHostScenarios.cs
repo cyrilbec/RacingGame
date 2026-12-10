@@ -59,12 +59,20 @@ internal static class GameHostScenarios
         };
 
         GameHost host = GameHost.Create(options);
+        host.Compose();
         List<PublishedStep> observed = [];
         try
         {
             Require(!host.IsRunning, "Create ne démarre rien : la boucle ne doit pas tourner");
             Require(host.VehicleId == VehicleId && host.Specs.WheelbaseMeters > 0f && host.Stage.Course.Road.Length > 0f,
                 "Create charge les spécifications et la spéciale");
+            IReadOnlyList<TracksideObjectInfo> bindings = host.Info.TracksideObjects;
+            Require(bindings.Count > 0 && bindings.Select(x => x.Id).SequenceEqual(bindings.Select(x => x.Id).Order(StringComparer.Ordinal)),
+                "SessionInfo publishes dynamic objects in stable ID order");
+            TracksideObjectInfo board = bindings.Single(x => x.Id == "sebring-board-590");
+            Require(board.Family == 2 && board.VisualBindings.Count > 0
+                && bindings.Count(x => x.ParentId == board.Id && x.Id.StartsWith(board.Id + "/", StringComparison.Ordinal)) == 3,
+                "board visual binding and three derived piece IDs are present in SessionInfo");
             using SteppedHost running = pace.Start(host);
             Require(host.IsRunning, "Start lance la boucle de simulation");
             Vector3 spawnForward = Vector3.Transform(Vector3.UnitX, host.Spawn.Orientation);
@@ -79,6 +87,8 @@ internal static class GameHostScenarios
             for (int i = 0; i < 120; i++)
             {
                 host.Tick(frame, ref view);
+                Require(view.TracksideObjectCount == host.Buffers.TracksideObjects.Length,
+                    "FrameView and HostBuffers expose the same pose count for this image");
                 Require(view.Tick >= previousTick, $"Tick doit croître : {view.Tick} après {previousTick} (image {i})");
                 previousTick = Math.Max(previousTick, view.Tick);
                 if (view.Tick > 0) lastPosition = view.Body.Position;
@@ -91,7 +101,7 @@ internal static class GameHostScenarios
                 // La boucle publie à 1 kHz pendant que le moteur présente à 60 Hz.
                 pace.Advance(frame);
             }
-            Require(view.Version == FrameView.CurrentVersion && view.Version == 21u, $"Version = {view.Version} (attendu 21)");
+            Require(view.Version == FrameView.CurrentVersion && view.Version == 22u, $"Version = {view.Version} (attendu 22)");
             Require(previousTick > 100, $"la simulation doit avancer : dernier tick {previousTick}");
             Vector3 travelled = lastPosition - spawnStart;
             Require(Vector3.Dot(travelled, forwardUnreal) > 1f,
