@@ -1,0 +1,84 @@
+{
+  "$schema": "../vehicle.schema.json",
+  "schemaVersion": 1,
+  "id": "indycar_2026_road",
+  "displayName": "IndyCar 2026 Road",
+  "visual": {
+    "scene": "model.tscn",
+    "importedWheelRadiusMeters": 0.35666,
+    "importedFrontWheelRadiusMeters": 0.32743
+  },
+  "physics": {
+    "drivetrain": "rwd",
+    "massComponents": [
+      {
+        "name": "chassis",
+        "massKg": 781,
+        "positionMeters": [-0.08, 0, 0.45],
+        "inertiaKgM2": [373, 1874, 2026]
+      },
+      {
+        "name": "driver",
+        "massKg": 80,
+        "positionMeters": [0.2, 0, 0.65],
+        "inertiaKgM2": [6, 6, 3]
+      }
+    ],
+    "chassisCollisionSpheres": [
+      { "centerMeters": [1.8, 0, 0.38], "radiusMeters": 0.34 },
+      { "centerMeters": [0, 0, 0.53], "radiusMeters": 0.5 },
+      { "centerMeters": [-1.8, 0, 0.38], "radiusMeters": 0.34 }
+    ],
+    "wheelbaseMeters": 3.02906,
+    "frontTrackMeters": 1.67614,
+    "rearTrackMeters": 1.587,
+    "wheelRadiusMeters": 0.35666,
+    "frontWheelRadiusMeters": 0.32743,
+    "steeringRatio": 10,
+    "maximumRoadWheelAngleRadians": 0.42,
+    "steering": {
+      "front": {
+        "casterRadians": 0.1,
+        "kingpinInclinationRadians": 0.15,
+        "scrubRadiusMeters": 0.015,
+        "camberRadians": 0.035,
+        "toeRadians": 0,
+        "leverage": 1
+      },
+      "ackermannFraction": 0.8
+    },
+    "frontBrakeTorqueNm": 2500,
+    "rearBrakeTorqueNm": 1800,
+    "aerodynamicDragKgPerMeter": 0.8,
+    "engine": {
+      "idleRpm": 1200,
+      "redlineRpm": 12000,
+      "torqueCurve": [
+        [1200, 96.5716],
+        [3600, 384.5613],
+        [7000, 514.7376],
+        [9000, 549.3006],
+        [11500, 474.9111],
+        [12000, 452.1676]
+      ]
+    },
+    "gearbox": {
+      "forwardRatios": [2.8, 2.2, 1.8, 1.55, 1.4, 1.34],
+      "reverseRatio": 2.9,
+      "finalDriveRatio": 4,
+      "efficiency": 0.92
+    },
+    "suspension": {
+      "travelMeters": 0.06,
+      "springRateNPerMeter": 180000,
+      "dampingNsPerMeter": 18000
+    },
+    "tires": {
+      "radiusMeters": 0.35666,
+      "widthMeters": 0.377,
+      "longitudinalGrip": 1.55,
+      "lateralGrip": 1.65,
+      "rollingResistance": 0.015
+    }
+  }
+}

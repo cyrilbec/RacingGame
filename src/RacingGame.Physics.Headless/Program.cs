@@ -578,6 +578,7 @@ Run("cinématique des véhicules : points d'ancrage de la Mercedes-AMG GT3 (raid
 Run("carcasse du pneu : relaxation longitudinale, ressort-amortisseur latéral, cohérence 400/4 000 Hz, zéro allocation, défaut inchangé (Porsche 992)", () => TireCarcassScenarios.Verify(LoadSpecs(porscheConfigPath)));
 Run("constantes physiques des pneus dans le manifeste : défauts à l’identique, surcharges, valeurs refusées", () => TireConstantsScenarios.Verify(porscheConfigPath));
 Run("contrat des véhicules : chaque package se charge, se pose, accélère, freine, tourne, couple FFB borné", () => VehicleContractScenarios.Verify(packagesDirectory));
+Run("véhicule IndyCar : charge et cohérence des unités et de la géométrie des roues", () => VehicleContractScenarios.VerifyIndyCarGeometry(packagesDirectory));
 foreach (string folder in VehicleContractScenarios.PackageFolders(packagesDirectory))
     Run($"Empreinte du solveur au bit près : {Path.GetFileName(folder)}, 400 et 1 000 Hz, dix manœuvres", () => SolverFingerprintScenarios.Verify(folder, updateFingerprints));
 Run("pas léger : identique au bit à Step (dix manœuvres de l'empreinte, 400 et 1 000 Hz)", () => PasLegerScenarios.Verify(LoadSpecs(porscheConfigPath)));

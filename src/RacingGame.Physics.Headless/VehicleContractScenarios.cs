@@ -52,6 +52,26 @@ internal static partial class VehicleContractScenarios
         if (failures.Count > 0) throw new InvalidOperationException(string.Join(" ; ", failures));
     }
 
+    /// <summary>Checks that the IndyCar package loads metric wheel geometry consistently with its imported model.</summary>
+    public static void VerifyIndyCarGeometry(string packagesDirectory)
+    {
+        string folder = Path.Combine(packagesDirectory, "indycar_2026_road");
+        VehiclePackageDefinition package = VehicleConfigLoader.LoadPackage(Path.Combine(folder, "vehicle.json"));
+        VehicleSpecs specs = package.Physics.ToVehicleSpecs();
+        float importedRear = package.Visual.ImportedWheelRadiusMeters;
+        float importedFront = package.Visual.ResolveImportedFrontWheelRadiusMeters();
+        Require(MathF.Abs(importedRear - specs.WheelRadiusMeters) <= specs.WheelRadiusMeters * .05f,
+            "rayon arrière GLB/physique incohérent (mètres ou échelle importée)");
+        Require(MathF.Abs(importedFront - specs.FrontWheelRadiusMeters) <= specs.FrontWheelRadiusMeters * .05f,
+            "rayon avant GLB/physique incohérent (mètres ou échelle importée)");
+        Require(specs.WheelbaseMeters > 2f * MathF.Max(specs.WheelRadiusMeters, specs.FrontWheelRadiusMeters),
+            "empattement incohérent avec le diamètre des roues");
+        Require(specs.FrontTrackMeters > 2f * specs.FrontWheelRadiusMeters &&
+                specs.RearTrackMeters > 2f * specs.WheelRadiusMeters,
+            "voies incohérentes avec le diamètre des roues");
+        Console.WriteLine($"  géométrie IndyCar : empattement {specs.WheelbaseMeters:F3} m, voies {specs.FrontTrackMeters:F3}/{specs.RearTrackMeters:F3} m, rayons {specs.FrontWheelRadiusMeters:F3}/{specs.WheelRadiusMeters:F3} m");
+    }
+
     private static void VerifyPackage(string folder)
     {
         string id = Path.GetFileName(folder);
