@@ -99,6 +99,7 @@ internal static class SessionInfoBuilder
                 Plants = [.. d.Plants.Select(p => new PlantInfo(p.Species, p.Variant, p.PositionMeters, p.YawRad, p.Scale))],
                 Trackside = [.. d.Trackside.Select(t => new TracksideInfo(t.Asset, t.PositionMeters, t.YawRad, t.Scale, t.Cell)
                 {
+                    SourceFile = t.SourceFile, SourceIndex = t.SourceIndex,
                     ScaleXyz = t.ScaleXyz, Tint = t.Tint,
                 })],
                 Ribbons = [.. d.Ribbons.Select(r => new RibbonInfo((int)r.Kind, r.PointsMeters, r.WidthMeters, r.Opacity) { Road = r.Road, RowsMeters = r.RowsMeters, Tone = r.Tone })],

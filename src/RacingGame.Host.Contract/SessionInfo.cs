@@ -28,7 +28,15 @@ public sealed record SessionInfo(VehicleInfo Vehicle, StageInfo Stage, Condition
 /// <param name="ParentId">Identifiant du panneau parent pour une pièce, sinon null.</param>
 /// <param name="Family">1 = barrière de pneus ; 2 = mobile.</param>
 /// <param name="VisualBindings">Clés issues des entrées <c>visuals</c> validées du manifeste.</param>
-public sealed record TracksideObjectInfo(string Id, string? ParentId, byte Family, IReadOnlyList<string> VisualBindings);
+public sealed record TracksideObjectInfo(string Id, string? ParentId, byte Family, IReadOnlyList<string> VisualBindings)
+{
+    public Vector3 HalfSizeMeters { get; init; }
+    public Vector3 PositionMeters { get; init; }
+    public Vector3 Forward { get; init; }
+    public Vector3 Up { get; init; }
+    /// <summary>Décalage local depuis le centre du corps parent, en mètres, nul pour un corps racine.</summary>
+    public Vector3 LocalOffsetMeters { get; init; }
+}
 
 /// <summary>Spéciale de la session : identité, parcours, maillage de la superposition et grilles de gomme et d'eau.</summary>
 /// <param name="Id">Identifiant du dossier de la spéciale ; lu par RacingGameRoot.cs (~105, décor).</param>

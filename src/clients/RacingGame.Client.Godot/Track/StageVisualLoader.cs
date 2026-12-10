@@ -46,7 +46,8 @@ internal static class StageVisualLoader
                 if (description is not null)
                 {
                     VegetationField.TryAttach(visual, package, description);
-                    TracksideField.TryAttach(visual, package, description.Trackside, description.TracksideModels);
+                    TracksideField.TryAttach(visual, package, description.Trackside, description.TracksideModels,
+                        session?.Info.TracksideObjects ?? []);
                     RoadRibbons.TryAttach(visual, package, description.Ribbons);
                 }
             }
