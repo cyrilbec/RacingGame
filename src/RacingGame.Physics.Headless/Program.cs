@@ -261,6 +261,23 @@ if (options.FfbBenchmarkMode is { } benchmarkMode)
 Lazy<StageSetup> sebringStage = new(() => LoadStage("sebring"));
 StageSetup Sebring() => sebringStage.Value;
 
+if (Environment.GetEnvironmentVariable("RG_TRACKSIDE_STUDY") is "1" or "reference")
+{
+    foreach (float speed in new[] { 5f, 35f, 90f })
+        Run($"étude bord de piste choc frontal {speed} m/s", () => TracksideStudy.Frontal(LoadSpecs(porscheConfigPath), Sebring(), speed));
+    Run("étude bord de piste réveil après repos", () => TracksideStudy.StrikeAgain(LoadSpecs(porscheConfigPath), Sebring()));
+    Run("étude bord de piste deux voitures", () => TracksideStudy.TwoCars(LoadSpecs(porscheConfigPath), Sebring()));
+    Run("étude bord de piste remise à zéro", () => TracksideStudy.ResetAttempt(LoadSpecs(porscheConfigPath), Sebring()));
+    foreach (int hz in new[] { 1000, 2000 })
+    {
+        Bench($"étude bord de piste coût du choc {hz} Hz", () => TracksideStudy.ImpactCost(LoadSpecs(porscheConfigPath), Sebring(), hz));
+        foreach (bool prototype in new[] { false, true })
+        foreach (int count in new[] { 0, 1, 32 })
+            Bench($"étude bord de piste {(prototype ? "prototype" : "référence")} {hz} Hz, {count} plots",
+                () => TracksideStudy.Benchmark(LoadSpecs(porscheConfigPath), Sebring(), hz, count, prototype));
+    }
+}
+
 if (options.FfbTracePath is { } ffbTracePath)
 {
     using StreamWriter csv = new(new FileStream(ffbTracePath, FileMode.CreateNew));
