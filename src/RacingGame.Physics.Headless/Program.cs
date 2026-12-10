@@ -260,6 +260,13 @@ if (options.FfbBenchmarkMode is { } benchmarkMode)
 // Sebring, circuit des contrôles de la suite principale : chargé au premier contrôle qui le demande, une fois par processus.
 Lazy<StageSetup> sebringStage = new(() => LoadStage("sebring"));
 StageSetup Sebring() => sebringStage.Value;
+Run("barrières pneus : contacts et butée", () => TireBarrierScenarios.Contact(LoadSpecs(porscheConfigPath), Sebring()));
+Run("barrières pneus : état partagé et reset", () => TireBarrierScenarios.SharedAndReset(LoadSpecs(porscheConfigPath), Sebring()));
+Run("barrières pneus : manifeste et repli", () => TireBarrierScenarios.Manifest(Path.Combine(stagesDirectory, "sebring")));
+Run("barrières pneus : empreinte sans configuration", () => TireBarrierScenarios.UnconfiguredFingerprint(LoadSpecs(porscheConfigPath), Sebring()));
+Run("barrières pneus : cycle passif et jonction", TireBarrierScenarios.CycleAndJunction);
+foreach (int hz in new[] { 1000, 2000 })
+    Bench($"barrières pneus : cadence chargée {hz} Hz", () => RealtimeBench.TireBarrierCadence(LoadSpecs(porscheConfigPath), hz));
 
 if (Environment.GetEnvironmentVariable("RG_TRACKSIDE_STUDY") is "1" or "reference")
 {

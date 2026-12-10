@@ -97,11 +97,13 @@ public sealed class StagePackage
             catch (InvalidDataException ex) { throw new InvalidDataException($"slabs.json: {ex.Message}", ex); }
         }
 
+        TireBarrierManifest.Result trackside = TireBarrierManifest.Load(open, obstacles);
+        foreach (string diagnostic in trackside.Diagnostics) Console.Error.WriteLine(diagnostic);
         using Stream stream = open(Terrain);
         ImportedTrack track;
         try
         {
-            track = ImportedTrack.Read(stream, road, props, obstacles, SurfaceBlends, PreferEarlierTerrainTriangles, TirePatchFollowsSlope, kerbTeeth, slabJoints);
+            track = ImportedTrack.Read(stream, road, props, trackside.Obstacles, SurfaceBlends, PreferEarlierTerrainTriangles, TirePatchFollowsSlope, kerbTeeth, slabJoints);
         }
         catch (Exception ex) when (ex is InvalidDataException or EndOfStreamException)
         {
@@ -139,7 +141,8 @@ public sealed class StagePackage
             if (MathF.Abs(drainage.Layout.LengthMeters - road.Length) > .01f || MathF.Abs(drainage.Layout.HalfWidthMeters - water.HalfWidthMeters) > .001f)
                 throw new InvalidDataException("stage.json: dimensions de la carte de drainage incompatibles avec la route.");
         }
-        return new StageSetup(course, track, PitLimitKph, baseline, Rubber?.ToSettings(), drainage);
+        return new StageSetup(course, track, PitLimitKph, baseline, Rubber?.ToSettings(), drainage)
+        { TireBarriers = trackside.Barriers, TracksideDiagnostics = trackside.Diagnostics };
     }
 
     public static void ValidateRelativePath(string? path)

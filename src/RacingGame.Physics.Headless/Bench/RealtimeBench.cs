@@ -10,6 +10,30 @@ internal static class RealtimeBench
 {
     private static readonly TimeSpan Timeout = HeadlessEnvironment.Guard;
 
+    public static void TireBarrierCadence(VehicleSpecs specs, int hz)
+    {
+        FlatTrack surface = new(SurfaceType.TarmacDry);
+        VehicleSimulator solver = new(new SimulationSetup(specs, surface));
+        VehicleSpawn spawn = new(new(0, 0, specs.CenterOfMassHeightMeters), Quaternion.Identity);
+        using PhysicsSession session = new(solver, new TireCommands(), rate: new(hz));
+        session.ConfigureTireBarriers([TireBarrierScenarios.Definition(spawn.PositionMeters + 3 * Vector3.UnitX, "bench")]);
+        RealtimePhysicsLoop loop = new(session, spawn);
+        loop.Start();
+        RealtimeLoopMetrics metrics;
+        try { Thread.Sleep(TimeSpan.FromSeconds(4)); metrics = loop.Metrics; }
+        finally { if (!loop.Stop(Timeout)) throw new InvalidOperationException("Arrêt du banc pneus impossible."); }
+        Require(metrics.WindowComplete, "Fenêtre de cadence incomplète.");
+        Require(metrics.DroppedBatches == 0 && metrics.AllocatedBytes == 0, "Lots abandonnés ou allocations.");
+        Require(hz == 1000 ? metrics.P99LatenessMs <= 1 : metrics.AchievedHz is >= 1990 and <= 2010, "Seuil de cadence existant non tenu.");
+        if (session.TireBarrierCompressions[0] <= 0) throw new InvalidOperationException("Le banc doit maintenir la barrière chargée.");
+        Console.WriteLine(FormattableString.Invariant($"  ~ pneus {hz} Hz : {metrics.AchievedHz:F1} pas/s, coût {metrics.AverageCalculationMs * 1000 / (hz / 1000):F2} µs/pas, p99 {metrics.P99LatenessMs:F1} ms, abandons {metrics.DroppedBatches}, allocations {metrics.AllocatedBytes}, compression {session.TireBarrierCompressions[0]:F3} m"));
+    }
+
+    private sealed class TireCommands : IDriverCommandSource
+    {
+        public DriverInputs GetCommand(in DriverStep step, in DriverObservation observation) => new() { RequestedGear = 1, Throttle = .6f };
+    }
+
     /// <summary>Boucle seule à 1 000 Hz : p99 du retard et lots abandonnés.</summary>
     public static void WorstCaseLateness(in VehicleSpecs specs)
     {

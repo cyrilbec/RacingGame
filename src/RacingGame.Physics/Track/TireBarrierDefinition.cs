@@ -1,0 +1,70 @@
+using System.Numerics;
+
+namespace RacingGame.Physics.Track;
+
+/// <summary>Fixed, unbreakable segment. ISO 8855, SI; normal points towards the road.</summary>
+public sealed class TireBarrierDefinition
+{
+    public string Id { get; }
+    public Vector3 FaceMeters { get; }
+    public Vector3 Normal { get; }
+    public Vector3 Up { get; }
+    public Vector3 Tangent { get; }
+    public float HalfWidthMeters { get; }
+    public float HalfHeightMeters { get; }
+    public float StrokeMeters { get; }
+    public float CompressionNsPerM { get; }
+    public float ReturnNsPerM { get; }
+    public float RecoverySeconds { get; }
+    private readonly float[] _fractions, _forces;
+
+    public TireBarrierDefinition(string id, Vector3 faceMeters, Vector3 normal, Vector3 up,
+        float halfWidthMeters, float halfHeightMeters, float strokeMeters, float[] fractions, float[] forcesNewtons,
+        float compressionNsPerM, float returnNsPerM, float recoverySeconds)
+    {
+        static bool Positive(float x) => float.IsFinite(x) && x > 0;
+        static bool Finite(Vector3 v) => float.IsFinite(v.X) && float.IsFinite(v.Y) && float.IsFinite(v.Z);
+        if (string.IsNullOrWhiteSpace(id) || !Finite(faceMeters) || !Finite(normal) || !Finite(up)
+            || MathF.Abs(normal.LengthSquared() - 1) > .001f || MathF.Abs(up.LengthSquared() - 1) > .001f
+            || MathF.Abs(Vector3.Dot(normal, up)) > .001f || !Positive(halfWidthMeters) || !Positive(halfHeightMeters)
+            || !Positive(strokeMeters) || !Positive(compressionNsPerM) || !Positive(returnNsPerM) || !Positive(recoverySeconds)
+            || fractions.Length < 2 || fractions.Length != forcesNewtons.Length
+            || fractions[0] != 0 || forcesNewtons[0] != 0 || fractions[^1] != 1)
+            throw new InvalidDataException("Invalid tire barrier geometry or response profile.");
+        for (int i = 1; i < fractions.Length; i++)
+            if (!float.IsFinite(fractions[i]) || fractions[i] <= fractions[i - 1]
+                || !Positive(forcesNewtons[i]) || forcesNewtons[i] <= forcesNewtons[i - 1])
+                throw new InvalidDataException("Tire barrier force/course must be finite and strictly increasing.");
+        Id = id; FaceMeters = faceMeters; Normal = Vector3.Normalize(normal); Up = Vector3.Normalize(up);
+        Tangent = Vector3.Cross(Up, Normal); HalfWidthMeters = halfWidthMeters; HalfHeightMeters = halfHeightMeters;
+        StrokeMeters = strokeMeters; CompressionNsPerM = compressionNsPerM; ReturnNsPerM = returnNsPerM;
+        RecoverySeconds = recoverySeconds; _fractions = (float[])fractions.Clone(); _forces = (float[])forcesNewtons.Clone();
+    }
+
+    public float ForceNewtons(float compressionMeters)
+    {
+        float x = Math.Clamp(compressionMeters / StrokeMeters, 0, 1);
+        for (int i = 1; i < _fractions.Length; i++)
+            if (x <= _fractions[i]) return float.Lerp(_forces[i - 1], _forces[i],
+                (x - _fractions[i - 1]) / (_fractions[i] - _fractions[i - 1]));
+        return _forces[^1];
+    }
+
+    /// <summary>Elastic energy (J), exact integral of the piecewise linear force/course.</summary>
+    public float EnergyJoules(float compressionMeters)
+    {
+        float x = Math.Clamp(compressionMeters / StrokeMeters, 0, 1), energy = 0;
+        for (int i = 1; i < _fractions.Length; i++)
+        {
+            float end = MathF.Min(x, _fractions[i]);
+            if (end <= _fractions[i - 1]) break;
+            float force = float.Lerp(_forces[i - 1], _forces[i], (end - _fractions[i - 1]) / (_fractions[i] - _fractions[i - 1]));
+            energy += .5f * (_forces[i - 1] + force) * (end - _fractions[i - 1]) * StrokeMeters;
+        }
+        return energy;
+    }
+
+    public float AverageForceNewtons(float fromMeters, float toMeters) => MathF.Abs(toMeters - fromMeters) < 1e-5f
+        ? ForceNewtons((fromMeters + toMeters) * .5f)
+        : (EnergyJoules(toMeters) - EnergyJoules(fromMeters)) / (toMeters - fromMeters);
+}

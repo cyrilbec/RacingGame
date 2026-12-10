@@ -59,6 +59,7 @@ public static class SessionComposer
         ReplayRecorder? recorder = request.RecordPlayer && driver is not null ? new(driver, growOnDemand: false) : null;
         IDriverCommandSource source = replaySource ?? request.DriverOverride ?? (IDriverCommandSource?)recorder ?? driver!;
         PhysicsSession session = new(solver, source, stage.Course, stage.Terrain, request.Rate);
+        if (stage.TireBarriers.Length > 0) session.ConfigureTireBarriers(stage.TireBarriers);
         if (recorder is not null) recorder.RubberStartProvider = () => session.AttemptRubber;
         if (rubber is not null) session.ConfigureTrackRubber(rubber, request.Replay?.RubberStart);
         if (water is not null) session.ConfigureTrackWater(water);

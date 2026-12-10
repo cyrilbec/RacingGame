@@ -1,0 +1,199 @@
+using System.Numerics;
+using System.Security.Cryptography;
+using System.Text.Json;
+using RacingGame.Physics.Track;
+
+namespace RacingGame.Session;
+
+/// <summary>Atomic, fail-closed activation of the fixed families of the v1 sidecar.</summary>
+internal static class TireBarrierManifest
+{
+    internal sealed record Result(StageSolid[] Obstacles, TireBarrierDefinition[] Barriers, string[] Diagnostics);
+
+    public static Result Load(Func<string, Stream> open, StageSolid[] originals)
+    {
+        JsonDocument document;
+        try { using Stream stream = open("trackside_physics.json"); document = JsonDocument.Parse(stream); }
+        catch (Exception ex) when (ex is FileNotFoundException or DirectoryNotFoundException or KeyNotFoundException)
+        { return new(originals, [], []); }
+        catch (JsonException ex) { return new(originals, [], [$"trackside_physics.json: {ex.Message}"]); }
+        using (document)
+        {
+            List<string> diagnostics = [];
+            try
+            {
+                JsonElement root = document.RootElement;
+                if (root.GetProperty("schemaVersion").GetInt32() != 1 || Text(root, "frame") != "ISO8855"
+                    || !StagePackage.IsId(Text(root, "stage"))) throw new InvalidDataException("Version, repère ou circuit invalide.");
+                JsonElement[] objects = root.GetProperty("objects").EnumerateArray().ToArray();
+                HashSet<string> duplicateIds = objects.GroupBy(o => Text(o, "id"), StringComparer.Ordinal)
+                    .Where(g => g.Count() > 1).Select(g => g.Key).ToHashSet(StringComparer.Ordinal);
+                HashSet<int> sharedObstacles = objects.SelectMany(o => Indices(o, "replaceObstacles").Concat(Indices(o, "retainObstacles")))
+                    .GroupBy(i => i).Where(g => g.Count() > 1).Select(g => g.Key).ToHashSet();
+                HashSet<string> sharedVisuals = SharedVisuals(objects);
+                Dictionary<string, string?> hashes = new(StringComparer.Ordinal);
+                Dictionary<int, StageSolid[]> replacements = [];
+                List<TireBarrierDefinition> barriers = [];
+                foreach (JsonElement entry in objects.OrderBy(o => Text(o, "id"), StringComparer.Ordinal))
+                {
+                    string id = Text(entry, "id");
+                    try
+                    {
+                        if (duplicateIds.Contains(id) || string.IsNullOrWhiteSpace(id)) throw new InvalidDataException("Identité absente ou partagée.");
+                        if (sharedVisuals.Contains(id)) throw new InvalidDataException("Référence visuelle exclusive partagée.");
+                        string family = Text(entry, "family");
+                        // Mobiles are activated by their own implementation, never by this loader.
+                        if (family == "mobile") continue;
+                        if (family is not ("rigid" or "tireBarrier")) throw new InvalidDataException("Famille inconnue.");
+                        int[] replace = Indices(entry, "replaceObstacles"), retain = Indices(entry, "retainObstacles");
+                        if (replace.Concat(retain).Any(i => i < 0 || i >= originals.Length || sharedObstacles.Contains(i)))
+                            throw new InvalidDataException("Référence de collision hors bornes ou partagée.");
+                        JsonElement profile = root.GetProperty("profiles").GetProperty(Text(entry, "profile"));
+                        if (Text(profile, "family") != family) throw new InvalidDataException("Famille du profil incompatible.");
+                        Vector3 position = Vector(entry, "positionMeters"), normal = Vector(entry, "forward"), up = Vector(entry, "up");
+                        Vector3 half = Vector(entry, "halfSizeMeters");
+                        if (half.X <= 0 || half.Y <= 0 || half.Z <= 0) throw new InvalidDataException("Dimensions invalides.");
+                        if (MathF.Abs(normal.LengthSquared() - 1) > .001f || MathF.Abs(up.LengthSquared() - 1) > .001f
+                            || MathF.Abs(Vector3.Dot(normal, up)) > .001f) throw new InvalidDataException("Axes invalides.");
+                        VerifySource("obstacles.json");
+                        foreach (JsonElement visual in entry.GetProperty("visuals").EnumerateArray()) VerifyVisual(visual);
+                        if (family == "rigid")
+                        {
+                            if (replace.Length != 0 || Text(profile, "response") != "existing")
+                                throw new InvalidDataException("Un rigide doit conserver sa réponse existante.");
+                            continue;
+                        }
+                        float stroke = Number(entry, "strokeMeters");
+                        if (stroke > 2 * half.X || Vector3.Distance(Vector(entry, "backstopFaceMeters"), position - normal * stroke) > .002f)
+                            throw new InvalidDataException("Course ou butée incompatible avec la géométrie.");
+                        JsonElement[] curve = profile.GetProperty("forceCurve").EnumerateArray().ToArray();
+                        TireBarrierDefinition definition = new(id, position, normal, up, half.Y, half.Z, stroke,
+                            curve.Select(p => p[0].GetSingle()).ToArray(), curve.Select(p => p[1].GetSingle()).ToArray(),
+                            Number(profile, "compressionNsPerM"), Number(profile, "returnNsPerM"), Number(profile, "recoverySeconds"));
+                        // Prepare every replacement before committing any of this object's substitutions.
+                        Dictionary<int, StageSolid[]> candidate = replace.ToDictionary(i => i, i => Split(originals[i], definition));
+                        if (candidate.Count == 0) throw new InvalidDataException("Barrière sans collision d'origine vérifiée.");
+                        foreach (var pair in candidate) replacements.Add(pair.Key, pair.Value);
+                        barriers.Add(definition);
+                    }
+                    catch (Exception ex) when (InvalidEntry(ex)) { diagnostics.Add($"trackside_physics.json [{id}]: {ex.Message} Collision d'origine conservée."); }
+                }
+                List<StageSolid> obstacles = [];
+                for (int i = 0; i < originals.Length; i++)
+                    if (replacements.TryGetValue(i, out StageSolid[]? parts)) obstacles.AddRange(parts); else obstacles.Add(originals[i]);
+                return new(obstacles.ToArray(), barriers.ToArray(), diagnostics.ToArray());
+
+                void VerifySource(string file)
+                {
+                    StagePackage.ValidateRelativePath(file);
+                    string expected = root.GetProperty("sourcesSha256").GetProperty(file).GetString() ?? "";
+                    if (!hashes.TryGetValue(file, out string? actual))
+                    {
+                        try { using Stream source = open(file); actual = Convert.ToHexStringLower(SHA256.HashData(source)); }
+                        catch (Exception ex) when (ex is IOException or KeyNotFoundException) { actual = null; }
+                        hashes.Add(file, actual);
+                    }
+                    if (actual != expected) throw new InvalidDataException($"Source absente ou périmée : {file}.");
+                }
+
+                void VerifyVisual(JsonElement visual)
+                {
+                    string file = Text(visual, "file"); VerifySource(file);
+                    if (Text(visual, "mode") is not ("retain" or "replace" or "clip")) throw new InvalidDataException("Mode visuel invalide.");
+                    using Stream source = open(file);
+                    using JsonDocument data = file.EndsWith(".glb", StringComparison.Ordinal) ? ReadGlb(source) : JsonDocument.Parse(source);
+                    int count;
+                    string ranges;
+                    if (file.EndsWith(".glb", StringComparison.Ordinal))
+                    {
+                        JsonElement glb = data.RootElement;
+                        int node = visual.GetProperty("node").GetInt32(), mesh = visual.GetProperty("mesh").GetInt32();
+                        if (glb.GetProperty("nodes")[node].GetProperty("mesh").GetInt32() != mesh) throw new InvalidDataException("Nœud/mesh incohérents.");
+                        JsonElement primitive = glb.GetProperty("meshes")[mesh].GetProperty("primitives")[visual.GetProperty("primitive").GetInt32()];
+                        count = glb.GetProperty("accessors")[primitive.GetProperty("indices").GetInt32()].GetProperty("count").GetInt32() / 3;
+                        ranges = "triangles";
+                    }
+                    else { count = data.RootElement.GetProperty("instances").GetArrayLength(); ranges = "indices"; }
+                    foreach (JsonElement range in visual.GetProperty(ranges).EnumerateArray())
+                    {
+                        int first = range[0].GetInt32(), length = range[1].GetInt32();
+                        if (first < 0 || length <= 0 || first > count - length) throw new InvalidDataException("Référence visuelle hors bornes.");
+                    }
+                }
+            }
+            catch (Exception ex) when (InvalidEntry(ex))
+            { return new(originals, [], [$"trackside_physics.json: {ex.Message} Collisions d'origine conservées."]); }
+        }
+    }
+
+    private static bool InvalidEntry(Exception ex) => ex is InvalidDataException or JsonException or KeyNotFoundException
+        or InvalidOperationException or ArgumentException or IndexOutOfRangeException or IOException or OverflowException or FormatException;
+    private static string Text(JsonElement e, string name) => e.GetProperty(name).GetString() ?? "";
+    private static float Number(JsonElement e, string name)
+    {
+        float value = e.GetProperty(name).GetSingle();
+        return float.IsFinite(value) ? value : throw new InvalidDataException($"Nombre non fini : {name}.");
+    }
+    private static Vector3 Vector(JsonElement e, string name)
+    { JsonElement v = e.GetProperty(name); return new(Number(v, "x"), Number(v, "y"), Number(v, "z")); }
+    private static int[] Indices(JsonElement e, string name) => e.GetProperty(name).EnumerateArray().Select(i => i.GetInt32()).ToArray();
+
+    private static HashSet<string> SharedVisuals(JsonElement[] objects)
+    {
+        List<(string Id, string Source, int First, int Count)> claims = [];
+        HashSet<string> invalid = new(StringComparer.Ordinal);
+        foreach (JsonElement entry in objects)
+        foreach (JsonElement visual in entry.GetProperty("visuals").EnumerateArray())
+        {
+            string source = Text(visual, "file");
+            string ranges = "indices";
+            if (visual.TryGetProperty("triangles", out _))
+            {
+                ranges = "triangles";
+                source += $"/{visual.GetProperty("node").GetInt32()}/{visual.GetProperty("mesh").GetInt32()}/{visual.GetProperty("primitive").GetInt32()}";
+            }
+            foreach (JsonElement range in visual.GetProperty(ranges).EnumerateArray())
+            {
+                string id = Text(entry, "id");
+                int first = range[0].GetInt32(), count = range[1].GetInt32();
+                foreach (var claim in claims)
+                    if (claim.Source == source && (long)first < (long)claim.First + claim.Count && (long)claim.First < (long)first + count)
+                    { invalid.Add(id); invalid.Add(claim.Id); }
+                claims.Add((id, source, first, count));
+            }
+        }
+        return invalid;
+    }
+
+    private static JsonDocument ReadGlb(Stream stream)
+    {
+        using BinaryReader reader = new(stream, System.Text.Encoding.UTF8, leaveOpen: true);
+        if (reader.ReadUInt32() != 0x46546c67 || reader.ReadUInt32() != 2) throw new InvalidDataException("GLB invalide.");
+        _ = reader.ReadUInt32();
+        uint length = reader.ReadUInt32();
+        if (length > 64 * 1024 * 1024 || reader.ReadUInt32() != 0x4e4f534a) throw new InvalidDataException("Chunk JSON GLB invalide.");
+        return JsonDocument.Parse(reader.ReadBytes(checked((int)length)));
+    }
+
+    private static StageSolid[] Split(StageSolid box, TireBarrierDefinition b)
+    {
+        // Only a geometrically aligned original may be substituted. Preserve both vertical remainders.
+        if (MathF.Abs(Vector3.Dot(box.Right, b.Normal)) < .9999f || MathF.Abs(Vector3.Dot(box.Up, b.Up)) < .9999f
+            || MathF.Abs(Vector3.Dot(box.Front, b.Tangent)) < .9999f
+            || MathF.Abs(box.HalfSize.Z - b.HalfWidthMeters) > .003f
+            || MathF.Abs(Vector3.Dot(box.Center - b.FaceMeters, b.Tangent)) > .003f)
+            throw new InvalidDataException("Substitution non alignée ou longueur différente de la collision source.");
+        float middle = Vector3.Dot(b.FaceMeters - box.Center, box.Up);
+        float normalCenter = Vector3.Dot(box.Center - b.FaceMeters, b.Normal);
+        if (normalCenter + box.HalfSize.X > .003f || normalCenter - box.HalfSize.X < -b.StrokeMeters)
+            throw new InvalidDataException("La collision source n'est pas contenue dans la couche avant la butée.");
+        float low = middle - b.HalfHeightMeters, high = middle + b.HalfHeightMeters;
+        if (low < -box.HalfSize.Y || high > box.HalfSize.Y) throw new InvalidDataException("Hauteur hors collision source.");
+        List<StageSolid> result = [];
+        if (low > -box.HalfSize.Y) result.Add(box with { Center = box.Center + box.Up * ((low - box.HalfSize.Y) / 2), HalfSize = box.HalfSize with { Y = (low + box.HalfSize.Y) / 2 } });
+        if (high < box.HalfSize.Y) result.Add(box with { Center = box.Center + box.Up * ((high + box.HalfSize.Y) / 2), HalfSize = box.HalfSize with { Y = (box.HalfSize.Y - high) / 2 } });
+        result.Add(new(b.FaceMeters - b.Normal * (b.StrokeMeters + box.HalfSize.X), b.Normal, b.Up, b.Tangent,
+            new(box.HalfSize.X, b.HalfHeightMeters, b.HalfWidthMeters)));
+        return result.ToArray();
+    }
+}
