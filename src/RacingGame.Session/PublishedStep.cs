@@ -1,8 +1,27 @@
 using RacingGame.Physics.Contracts;
 using RacingGame.Physics.Presentation;
 using RacingGame.Physics.Track;
+using System.Numerics;
+using System.Runtime.CompilerServices;
 
 namespace RacingGame.Session;
+
+[System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential, Pack = 4)]
+public struct TracksideMotion
+{
+    public uint BindingIndex;
+    public Vector3 PositionMeters;
+    public Quaternion Orientation;
+    public float CompressionMeters;
+    public byte Family;
+    public byte Flags;
+}
+
+[InlineArray(128)]
+public struct TracksideMotionArray
+{
+    private TracksideMotion _first;
+}
 
 /// <summary>One authoritative state and stage result from a single attempt and tick.</summary>
 public readonly record struct PublishedStep(
@@ -17,6 +36,9 @@ public readonly record struct PublishedStep(
     public float Throttle01 { get; init; }
     /// <summary>Steering-wheel angle applied to the solver at this step, in radians (positive to the left).</summary>
     public float SteeringWheelAngleRad { get; init; }
+    /// <summary>Trackside states captured on the simulation thread and published atomically with this step.</summary>
+    public TracksideMotionArray TracksideObjects { get; init; }
+    public byte TracksideObjectCount { get; init; }
 
     /// <summary>Same value in every field. The built-in equality is invalid on the inline arrays of the vehicle frame and of the
     /// opponents, so the generated equality delegates here.</summary>
@@ -24,7 +46,19 @@ public readonly record struct PublishedStep(
         Attempt == other.Attempt && Tick == other.Tick && SimulationTimeSeconds == other.SimulationTimeSeconds &&
         Vehicle.SameAs(other.Vehicle) && Stage == other.Stage && Equals(Telemetry, other.Telemetry) &&
         Opponents.SameAs(other.Opponents) && OpponentCount == other.OpponentCount &&
-        Throttle01 == other.Throttle01 && SteeringWheelAngleRad == other.SteeringWheelAngleRad && Scrape == other.Scrape;
+        Throttle01 == other.Throttle01 && SteeringWheelAngleRad == other.SteeringWheelAngleRad && Scrape == other.Scrape &&
+        TracksideObjectCount == other.TracksideObjectCount && SameTrackside(in other);
+
+    private readonly bool SameTrackside(in PublishedStep other)
+    {
+        for (int i = 0; i < TracksideObjectCount; i++)
+        {
+            TracksideMotion a = TracksideObjects[i], b = other.TracksideObjects[i];
+            if (a.BindingIndex != b.BindingIndex || a.PositionMeters != b.PositionMeters || a.Orientation != b.Orientation ||
+                a.CompressionMeters != b.CompressionMeters || a.Family != b.Family || a.Flags != b.Flags) return false;
+        }
+        return true;
+    }
 
     public readonly bool Equals(PublishedStep other) => SameAs(in other);
     public override readonly int GetHashCode() => HashCode.Combine(Attempt, Tick, SimulationTimeSeconds, Stage);

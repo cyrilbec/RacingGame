@@ -16,7 +16,10 @@ internal static class FrontiereCouvertureScenarios
 
     private static readonly Dictionary<string, string> GodotDerogation = new();
 
-    private static readonly Dictionary<string, string> UnrealDerogation = new();
+    private static readonly Dictionary<string, string> UnrealDerogation = new()
+    {
+        ["rg_host_trackside_objects"] = "plan 105, prompt 04 : export publiÃ©, consommation Unreal au plan de portage suivant",
+    };
 
     internal static IEnumerable<(string Table, IReadOnlyDictionary<string, string> Entries)> ExceptionTables() =>
         ClientRegistry.All.Select(c => ($"Derogation[{c.Name}]", Derogation(c.Name)));

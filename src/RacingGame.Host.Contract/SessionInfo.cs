@@ -8,6 +8,8 @@ namespace RacingGame.Host;
 /// </summary>
 public sealed record SessionInfo(VehicleInfo Vehicle, StageInfo Stage, ConditionsInfo Conditions)
 {
+    /// <summary>Identifiants dynamiques et liaisons visuelles stables, triés par ID persistant pour cette session.</summary>
+    public IReadOnlyList<TracksideObjectInfo> TracksideObjects { get; init; } = [];
     /// <summary>Véhicules adverses (visuel, dimensions), dans l'ordre des indices de <c>FrameView.Opponents</c> ; vide en solo.</summary>
     public IReadOnlyList<VehicleInfo> Opponents { get; init; } = [];
 
@@ -19,6 +21,23 @@ public sealed record SessionInfo(VehicleInfo Vehicle, StageInfo Stage, Condition
 
     /// <summary>Libellés des états du retour de force (<c>rg_ffb_sample.status</c>), un par ligne dans l'ordre des états : un client n'écrit aucun libellé ; Godot passe par <see cref="IHostBuffers.DescribeFfbStatus"/>.</summary>
     public string? FfbStatusLabels { get; init; }
+}
+
+/// <summary>Liaison statique d'un corps dynamique ; les clés encodent fichier sidecar, mode, indices et plages source.</summary>
+/// <param name="Id">Identifiant persistant, également indexé par <see cref="TracksideObjectView.BindingIndex"/>.</param>
+/// <param name="ParentId">Identifiant du panneau parent pour une pièce, sinon null.</param>
+/// <param name="Family">1 = barrière de pneus ; 2 = mobile.</param>
+/// <param name="VisualBindings">Clés issues des entrées <c>visuals</c> validées du manifeste.</param>
+public sealed record TracksideObjectInfo(string Id, string? ParentId, byte Family, IReadOnlyList<string> VisualBindings)
+{
+    public Vector3 ClipCenterMeters { get; init; }
+    public Vector3 ClipHalfSizeMeters { get; init; }
+    public Vector3 HalfSizeMeters { get; init; }
+    public Vector3 PositionMeters { get; init; }
+    public Vector3 Forward { get; init; }
+    public Vector3 Up { get; init; }
+    /// <summary>Décalage local depuis le centre du corps parent, en mètres, nul pour un corps racine.</summary>
+    public Vector3 LocalOffsetMeters { get; init; }
 }
 
 /// <summary>Spéciale de la session : identité, parcours, maillage de la superposition et grilles de gomme et d'eau.</summary>

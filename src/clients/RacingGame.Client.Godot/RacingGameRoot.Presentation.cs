@@ -84,6 +84,9 @@ public partial class RacingGameRoot
         if (value == 1) CheckRoadCoordinates(host.Info.Stage);
     }
 
+    /// <summary>Verification API: shows labels with persistent trackside IDs and family numbers.</summary>
+    public void SetTracksideInspectionForVerification(bool enabled) => TracksideField.SetInspectionForVerification(enabled);
+
     private const float RoadUvToleranceMeters = 0.15f;
     // Contract: 0.5 m. Beyond ~0.1 m the nearest overlay vertex is another vertex (the overlay keeps fewer), and the gap measures the distance between them, not the UV2.
     private const float RoadUvMatchMeters = 0.1f;

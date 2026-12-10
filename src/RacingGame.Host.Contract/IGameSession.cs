@@ -106,6 +106,9 @@ public interface IGameSession : IDisposable
 /// <summary>Données variables d'une image, valables jusqu'au <see cref="IGameSession.Tick"/> suivant ; lecture seule, sans copie.</summary>
 public interface IHostBuffers
 {
+    /// <summary>Dynamic trackside poses; valid until the next <see cref="IGameSession.Tick"/> and ordered by the session binding index.</summary>
+    [NativeExport("rg_host_trackside_objects")]
+    ReadOnlySpan<TracksideObjectView> TracksideObjects { get; }
     [NativeExport("rg_host_skid_points")]
     ReadOnlySpan<SkidPointView> SkidPoints { get; }
     /// <summary>Oiseaux à dessiner à cette image (<see cref="FrameView.BirdCount"/>) ; vide si les oiseaux sont désactivés.</summary>

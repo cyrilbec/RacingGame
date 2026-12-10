@@ -135,6 +135,8 @@ public static class VegetationLayout
 /// </summary>
 public readonly record struct TracksideInstance(string Asset, Vector3 PositionMeters, float YawRad, float Scale, int Cell)
 {
+    public string SourceFile { get; init; } = "";
+    public int SourceIndex { get; init; }
     public Vector3 ScaleXyz { get; init; }
 
     /// <summary>Teinte RGB multipliée à l'albédo.</summary>
@@ -161,8 +163,10 @@ public static class TracksideLayout
         {
             using JsonDocument? document = SceneJson.Open(store, stageId, name);
             if (document is null || !document.RootElement.TryGetProperty("instances", out JsonElement items)) continue;
+            int sourceIndex = 0;
             foreach (JsonElement item in items.EnumerateArray())
             {
+                int currentSourceIndex = sourceIndex++;
                 string asset = item.GetProperty("asset").GetString() ?? "";
                 if (!models.TryGetValue(asset, out bool exists)) models[asset] = exists = ModelExists(store, asset);
                 if (!exists) continue;
@@ -171,6 +175,8 @@ public static class TracksideLayout
                 int cell = ((int)MathF.Floor(at.X / CellMeters) << 16) | ((int)MathF.Floor(at.Z / CellMeters) & 0xFFFF);
                 result.Add(new TracksideInstance(asset, SceneJson.ToIso(at), item.GetProperty("yawDeg").GetSingle() * (MathF.PI / 180f), s[0].GetSingle(), cell)
                 {
+                    SourceFile = name,
+                    SourceIndex = currentSourceIndex,
                     ScaleXyz = new Vector3(s[0].GetSingle(), s[1].GetSingle(), s[2].GetSingle()),
                     Tint = new Vector3(t[0].GetSingle(), t[1].GetSingle(), t[2].GetSingle()),
                 });

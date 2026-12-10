@@ -57,6 +57,8 @@ internal static class SessionCompositionScenarios
         {
             PhysicsSession session = new(new VehicleSimulator(new SimulationSetup(specs, stage.Terrain, stage.Terrain, PitLimitKph: stage.PitLimitKph)),
                 new ScriptedDriver([command]), stage.Course, stage.Terrain, rate);
+            if (stage.TireBarriers.Length > 0) session.ConfigureTireBarriers(stage.TireBarriers);
+            if (stage.MobileObjects.Length > 0) session.ConfigureMobileObjects(stage.MobileObjects, stage.Terrain);
             session.Reset(in spawn);
             return session;
         }

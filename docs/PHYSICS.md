@@ -29,6 +29,26 @@ Repère ISO 8855 : **+X avant, +Y gauche, +Z haut**. Unités SI : mètres, kilog
 | Météo : chronologie, intensité de pluie, préréglages | [Physique § Météo](../src/RacingGame.Physics/README.md#météo) |
 | Direction et couple de retour de force | [Physique § Direction](../src/RacingGame.Physics/README.md#direction-et-retour-de-force), [force-feedback.md](force-feedback.md) |
 
+## Barrières de pneus fixes
+
+Le fichier facultatif `trackside_physics.json`, voisin de `stage.json`, active les segments et les mobiles validés par `TireBarrierManifest`. L'absence de fichier conserve la géométrie et les calculs existants. Une entrée invalide produit un diagnostic et garde sa collision d'origine. Le chargeur vérifie les empreintes des sources utilisées, les identités et références exclusives, les bornes des indices, les axes, les dimensions et le profil physique. Les obstacles rigides gardent leur solveur.
+
+Le segment fixe possède une face extérieure, une normale vers la chaussée, une course et une butée. Seule la hauteur validée de la collision frontale est remplacée ; ses portions supérieure et inférieure et les autres boîtes restent actives. La butée utilise les requêtes continues et le solveur de châssis existants. Les estimations initiales de Sebring sont dans [le manifeste](../content/stages/sebring/trackside_physics.json) : courbe force/course par tronçons (N et fraction de course), amortissements en compression et retour (N·s/m), récupération libre (s).
+
+`PhysicsSession` possède la compression commune de chaque segment. Avant le pas des voitures, elle sélectionne l'appui limitant de chaque voiture, puis partage une seule charge entre les appuis simultanés limitants. La réponse normale est résolue implicitement avec la masse effective des appuis et le gradient discret de l'énergie élastique. La force est unilatérale ; l'amortissement dissipe de l'énergie, et le retour libre est exponentiel. Les segments coplanaires attribuent un appui à la portion la plus proche, avec départage par identifiant, pour éviter de doubler la charge à une jonction. Le modèle est une compression globale par segment : il ne simule pas chaque pneu ni sa rupture et n'ajoute pas de frottement tangentiel à la couche.
+
+`TireBarrierCompressions` expose les mètres de compression dans l'ordre des identifiants après chaque pas. Godot reçoit la compression et la pose dans le même instantané via `IHostBuffers.TracksideObjects`. Le redémarrage annule les compressions et la sauvegarde de session les conserve. Les scénarios `barrières pneus` vérifient notamment les chocs frontaux et de biais à 1 000 et 2 000 Hz et le maintien de la butée.
+
+## Objets mobiles de bord de piste
+
+`PhysicsSession.MobileObjectIds` et `MobileObjects` donnent les poses et les vitesses de la tentative en repère ISO 8855. Chaque voiture exerce une impulsion sur le même corps et reçoit l'impulsion opposée. La géométrie des mobiles et des pièces est une boîte orientée. Le profil fournit la masse en kg, la diagonale d'inertie en kg·m², le frottement au sol, la restitution et les deux seuils de vitesse de sommeil en m/s et rad/s. Un corps au repos se réveille au contact.
+
+Le panneau de Sebring cède quand la somme des impulsions normales sur les 20 dernières millisecondes simulées atteint 16 N·s, soit une force moyenne de 800 N. Sa plaque et ses deux montants occupent trois emplacements réservés dès la composition de la session. Leur séparation conserve la quantité de mouvement et le moment cinétique. Le rétablissement d'une sauvegarde restaure les pièces et la fenêtre de mesure. Le redémarrage remet le panneau entier et le plot à leur pose de départ. [Profils et géométrie de Sebring](../content/stages/sebring/trackside_physics.json)
+
+Les contrôles headless `mobiles bord de piste` couvrent le balayage, les chocs entre voitures et objets, le sommeil, le réveil, la rupture et le redémarrage aux cadences prises en charge.
+
+Le pilote active un segment de pneus, un plot et un panneau sur Sebring. La publication réserve six états en comptant les trois pièces du panneau. Sur la machine du banc, le maximum mesuré en charge pour deux voitures est de 40,39 µs par pas, avec zéro allocation et zéro abandon aux cadences de 1 000 et 2 000 Hz. Cette mesure couvre la charge du pilote. Le profil de départ du plot et du panneau utilise une résistance au roulement sans dimension de 0,08.
+
 ## Champs du manifeste
 
 Le manifeste `vehicle.json` (bloc `physics`) est lu par le client et par le headless. Champs principaux : `massComponents` (obligatoire : véhicule vide, `driver`, `fuel`, `ballast`), `fuel` (dont `capacityKg`), `wheelbaseMeters`, `drivetrain`, `suspension`, `tires` (`frontModel` / `rearModel`), `steering`, `aerodynamics`, `engine`, `gearbox`, `differentials`, `surfaces`. La description champ par champ est dans le [guide des véhicules](../content/vehicles/README.md#caractéristiques-physiques).
