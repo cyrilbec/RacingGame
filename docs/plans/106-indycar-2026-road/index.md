@@ -16,11 +16,11 @@ Lancement : `/launch-plan 106-indycar-2026-road`. Pour le budget demande, agents
 
 ## Acquis
 
-- Aucun.
+- Prompt 01 : `content/vehicles/indycar_2026_road/indycar_2026_road.glb` (2,045 × 1,173 × 5,232 m), 4 groupes `HUB_*/WHEEL_*`; `import_ac_car.py` omet `DriverEye` si `data/car.ini` manque; données source en `data.acd`.
 
 ## Prompts
 
-- [Prompt 01 — Auditer et convertir le mod](prompt-01.md) — À faire
+- [Prompt 01 — Auditer et convertir le mod](prompt-01.md) — Fait
 - [Prompt 02 — Calibrer et declarer la physique](prompt-02.md) — À faire — depend de 01
 - [Prompt 03 — Integrer modele, cockpit et son](prompt-03.md) — À faire — depend de 01, 02
 - [Prompt 04 — Verifier l'integration](prompt-04.md) — À faire — depend de 02, 03
