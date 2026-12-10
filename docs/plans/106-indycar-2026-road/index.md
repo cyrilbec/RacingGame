@@ -16,7 +16,7 @@ Lancement : `/launch-plan 106-indycar-2026-road`. Pour le budget demande, agents
 
 ## Acquis
 
-- Prompt 01 : `content/vehicles/indycar_2026_road/indycar_2026_road.glb` (2,045 × 1,173 × 5,232 m), 4 groupes `HUB_*/WHEEL_*`; `import_ac_car.py` omet `DriverEye` si `data/car.ini` manque; données source en `data.acd`.
+- Prompt 01 : `content/vehicles/indycar_2026_road/indycar_2026_road.glb` (2,045 × 1,173 × 5,232 m), 4 groupes `HUB_*/WHEEL_*`; `import_ac_car.py` omet `DriverEye` si `data/car.ini` manque; données source en `data.acd`; valeurs UI source (à vérifier) : 767 bhp, 549 Nm, 781 kg, 300 km/h, ~2,8 s.
 
 ## Prompts
 
