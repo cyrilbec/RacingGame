@@ -80,5 +80,57 @@
       "lateralGrip": 1.65,
       "rollingResistance": 0.015
     }
+  },
+  "dashboardDisplay": {
+    "node": "SteeringWheel/STEER_HR/Object1007/DISPLAY_mesh",
+    "widthPixels": 1024,
+    "heightPixels": 632,
+    "uvOrigin": [0.0049, 0.3895],
+    "uvSize": [0.9817, -0.6046],
+    "layout": "generic",
+    "pages": ["race", "tyres", "timing"],
+    "firstPage": "race"
+  },
+  "dashboardLights": {
+    "onIntensity": 2.0,
+    "offIntensity": 0.0,
+    "elements": [
+      {
+        "type": "segmentBar",
+        "signal": "rpm",
+        "nodes": [
+          "SteeringWheel/STEER_HR/Object1007/LED01",
+          "SteeringWheel/STEER_HR/Object1007/LED02",
+          "SteeringWheel/STEER_HR/Object1007/LED03",
+          "SteeringWheel/STEER_HR/Object1007/LED04",
+          "SteeringWheel/STEER_HR/Object1007/LED05"
+        ],
+        "thresholds": [9000, 9500, 10000, 11000, 11500],
+        "hysteresis": 150,
+        "colors": ["#20E040", "#20E040", "#FFD020", "#FF7010", "#FF2010"],
+        "blinkSignal": "revLimiter",
+        "frequencyHz": 8
+      }
+    ]
+  },
+  "audio": {
+    "bank": "audio/2026_indycar_road.bank",
+    "studioMasterBanks": [
+      "audio/Master.strings.bank",
+      "audio/Master.bank"
+    ],
+    "studioEvents": {
+      "engineExt": "{d1ecf4e8-f347-4ebb-b6f2-6b4554f2e79f}",
+      "engineInt": "{132db38d-7b3e-4208-ba99-7e3a9c79cf28}",
+      "limiter": "{c079ad0e-c7df-4b33-994b-725c27a5103d}",
+      "gearExt": "{8c36d33c-c31f-4171-b2e3-44ddb128a051}",
+      "gearInt": "{52eb0a74-6657-4a32-b3b6-70d351bcd599}",
+      "backfireExt": "{9fe6049f-4023-4355-b1ce-609d07c7aa60}",
+      "backfireInt": "{2de76948-b524-4415-85a1-d08d5facb913}",
+      "transmission": "{bae5ea99-eb74-4306-a0c7-630c3a9787e5}",
+      "skidExt": "{7c7f7e4d-f4e2-4bac-960d-15e21cc57be7}",
+      "skidInt": "{6ac95c90-4470-44e4-adf8-33e3239b8042}",
+      "wind": "{84cf3abe-5693-4eb1-ab37-32b5a47ab456}"
+    }
   }
 }

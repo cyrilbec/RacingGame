@@ -1,0 +1,33 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="PackedScene" path="res://vehicles/indycar_2026_road/assets/model.glb" id="1_asset"]
+[ext_resource type="Script" path="res://Vehicle/VehicleModelNormalizer.gd" id="2_normalizer"]
+
+[node name="IndyCar2026Road" type="Node3D"]
+script = ExtResource("2_normalizer")
+target_dimensions_meters = Vector3(2.044815, 1.173363, 5.232371)
+attach_imported_wheels = true
+steering_wheel_group_path = NodePath("Asset/COCKPIT_HR/STEER_HR")
+
+[node name="Asset" parent="." instance=ExtResource("1_asset")]
+
+[node name="WheelFrontLeft" type="Node3D" parent="."]
+position = Vector3(-0.8385, 0.355448, -1.325643)
+
+[node name="WheelFrontRight" type="Node3D" parent="."]
+position = Vector3(0.8385, 0.355448, -1.325643)
+
+[node name="WheelRearLeft" type="Node3D" parent="."]
+position = Vector3(-0.7935, 0.364582, 1.703393)
+
+[node name="WheelRearRight" type="Node3D" parent="."]
+position = Vector3(0.7935, 0.364582, 1.703393)
+
+[node name="DriverEye" type="Marker3D" parent="."]
+position = Vector3(0.0, 0.91, -0.17)
+
+[node name="HoodCamera" type="Marker3D" parent="."]
+position = Vector3(0.0, 0.74, -1.52)
+
+[node name="SteeringWheel" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.984808, 0.173648, 0, -0.173648, 0.984808, 0, 0.556851, -0.574792)

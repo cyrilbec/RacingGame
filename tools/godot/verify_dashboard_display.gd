@@ -11,6 +11,7 @@ const EXPECTED := {
 	"2024_porsche_992_gt3_r": {"layout": "gt3", "pages": ["race1", "race2", "qual"], "maps": 1},
 	"porsche_992_gt3_cup": {"layout": "gt3", "pages": ["race1", "race2", "qual"], "maps": 1, "lapTimer": false, "driverAids": false},
 	"mercedes_amg_gt3": {"layout": "amg", "pages": ["drive", "tyres", "timing"], "maps": 3},
+	"indycar_2026_road": {"layout": "generic", "pages": ["race", "tyres", "timing"], "maps": 1, "lapTimer": false, "driverAids": false, "cockpitControls": false},
 }
 
 func _initialize() -> void:
@@ -75,6 +76,11 @@ func verify() -> void:
 	if not bool(car.call("ShowDashboardDisplayPage", expected_pages[2])) or bool(car.call("ShowDashboardDisplayPage", "inconnue")) \
 			or String(car.call("DashboardDisplayPage")) != expected_pages[2]:
 		fail("ShowDashboardDisplayPage doit accepter une page connue et refuser les autres.")
+		return
+
+	if not expected.get("cockpitControls", true):
+		print("PASS  [%s] écran résolu (gabarit %s, 3 pages); aucune commande de cockpit n'est configurée" % [vehicle_id, expected["layout"]])
+		quit()
 		return
 
 	# 3. Les commandes de cockpit changent la sélection envoyée au solveur, bornée par la voiture.
