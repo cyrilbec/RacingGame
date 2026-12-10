@@ -55,7 +55,7 @@ Le dernier prompt du plan (finalisation) lance `./tools/verify-quick.ps1` comple
 Quand tous les prompts sont `Fait` :
 
 1. Vérifier : `python -I tools/check_plans.py` sans erreur, et le compte rendu du dernier prompt indique la suite headless complète (une commande, parallèle) et `verify-quick` complet passés. Sinon, signaler et s'arrêter.
-2. Fusionner vers `main` distant : dans le dépôt principal, sur `main` à jour et arbre propre, `git merge --no-ff feature/<chantier>` puis `git push racinggame-github main`. Signaler tout conflit ou échec de push, sans forcer.
+2. Fusionner vers `main` distant : dans le dépôt principal, sur `main` à jour et arbre propre, `git merge --no-ff feature/<chantier>` puis `git push origin main`. Signaler tout conflit ou échec de push, sans forcer.
 3. Libérer : `./tools/worktree-slot.ps1 -Release <chemin du worktree>`. La branche et les caches restent.
 4. Lister à l'utilisateur ce qui reste à tester en jeu.
 

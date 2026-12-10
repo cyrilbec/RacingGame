@@ -60,7 +60,7 @@ Pour chaque ligne : `oui / non / indécidable`, avec les noms des vues en défau
 
 ## Contrôles anti-complaisance (recette)
 
-1. Aucun seuil de `audit_stage.py` ou de `validate-ac-track.ps1` modifié dans `git diff racinggame-github/main...HEAD` sans calibration écrite sur tous les circuits livrés.
+1. Aucun seuil de `audit_stage.py` ou de `validate-ac-track.ps1` modifié dans `git diff origin/main...HEAD` sans calibration écrite sur tous les circuits livrés.
 2. Chaque dérogation de la recette porte une mesure, une cause établie dans le mod et une borne serrée.
 3. Listes de référence du headless : entrées ajoutées seulement.
 4. Données des circuits livrés inchangées (`git diff --stat` sur leurs dossiers ; V8).

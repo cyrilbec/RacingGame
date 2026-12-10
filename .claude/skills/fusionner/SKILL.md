@@ -1,12 +1,12 @@
 ---
 name: fusionner
-description: Fusionne la branche du worktree de la session Claude Code en cours dans main, pousse main vers racinggame-github, puis met à jour la branche main locale si elle existe. Usage : /fusionner [<chantier>|<branche>|<chemin>].
+description: Fusionne la branche du worktree de la session Claude Code en cours dans main, pousse main vers origin, puis met à jour la branche main locale si elle existe. Usage : /fusionner [<chantier>|<branche>|<chemin>].
 disable-model-invocation: true
 ---
 
 # Fusionner, pousser, resynchroniser main
 
-Déclenché par l'utilisateur seulement : la commande vaut autorisation de fusionner et de pousser `main` vers `racinggame-github`, rien d'autre (ni autre branche, ni `--force`, ni suppression distante).
+Déclenché par l'utilisateur seulement : la commande vaut autorisation de fusionner et de pousser `main` vers `origin`, rien d'autre (ni autre branche, ni `--force`, ni suppression distante).
 
 Source, même logique que `/ouvrir-vscode` :
 
@@ -20,7 +20,7 @@ Branche source `main` ou HEAD détaché : s'arrêter et le dire.
 ## 1. Préparer la source
 
 - `git status --short` dans le dossier de la source. Modifications non commitées : les lister puis commiter celles qui relèvent du travail en cours, chemins explicites (`git add <chemins>`, jamais `-A`), message `type(portée): sujet` ; fichiers douteux (secrets, `.env`, binaires, `artifacts/`) : ne pas les prendre, les signaler.
-- `git fetch racinggame-github`.
+- `git fetch origin`.
 - Le plan de la branche (`docs/plans/`) attend un essai en jeu non confirmé par l'utilisateur dans la conversation : le rappeler en une ligne et s'arrêter ; une confirmation de l'utilisateur lève l'arrêt.
 
 ## 2. Fusionner sans toucher aux dossiers de travail
@@ -28,7 +28,7 @@ Branche source `main` ou HEAD détaché : s'arrêter et le dire.
 Fusion dans un worktree jetable sur le `main` distant, pour ne dépendre ni d'un `main` local périmé ni d'un arbre sale :
 
 ```powershell
-git worktree add --detach ../RacingGame-fusion racinggame-github/main
+git worktree add --detach ../RacingGame-fusion origin/main
 git -C ../RacingGame-fusion merge --no-ff <branche> -m "merge: <sujet de la branche>"
 ```
 
@@ -39,7 +39,7 @@ git -C ../RacingGame-fusion merge --no-ff <branche> -m "merge: <sujet de la bran
 ## 3. Pousser
 
 ```powershell
-git -C ../RacingGame-fusion push racinggame-github HEAD:main
+git -C ../RacingGame-fusion push origin HEAD:main
 ```
 
 Jamais `--force`. Refus (non fast-forward) : `fetch`, une seule nouvelle tentative de fusion ; encore refusé : s'arrêter avec le message. Puis `./tools/worktree-remove.ps1 -Path ../RacingGame-fusion`.
@@ -48,8 +48,8 @@ Jamais `--force`. Refus (non fast-forward) : `fetch`, une seule nouvelle tentati
 
 Seulement si `git show-ref --verify refs/heads/main` réussit :
 
-- `main` n'est extrait dans aucun worktree (`git worktree list --porcelain`) : `git fetch racinggame-github main:main` (refuse tout ce qui n'est pas un fast-forward).
-- `main` est extrait dans un worktree propre : `git -C <chemin> merge --ff-only racinggame-github/main`.
+- `main` n'est extrait dans aucun worktree (`git worktree list --porcelain`) : `git fetch origin main:main` (refuse tout ce qui n'est pas un fast-forward).
+- `main` est extrait dans un worktree propre : `git -C <chemin> merge --ff-only origin/main`.
 - Worktree de `main` sale, ou `main` local qui a divergé : ne rien modifier, le signaler avec la cause.
 
 `main` local absent : ne pas le créer.

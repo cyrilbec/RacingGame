@@ -28,6 +28,11 @@ Index des scripts de `tools/`. Un script réutilisable se range ici et s'ajoute 
 - **`launcher/run.ps1`** : lance le launcher Avalonia depuis n'importe quel dossier : `./tools/launcher/run.ps1` (arguments éventuels transmis à `dotnet run`).
 - **`launcher/build.ps1`** : compile le launcher : `./tools/launcher/build.ps1` (configuration `Release` par défaut, `-Configuration Debug` possible ; arguments supplémentaires transmis à `dotnet build`).
 
+## Plans
+
+- **`plan-start.ps1`** : fait `fetch origin`, prend ou reprend `feature/<nom>` depuis `origin/feature/<nom>` si elle existe, sinon depuis `origin/main` ; amorce les caches manquants, vérifie les ressources puis ouvre le launcher. `./tools/plan-start.ps1 -Name nom-du-chantier [-From <ref>] [-NoLaunch]`.
+- **`plan-finish.ps1`** : depuis le worktree du plan, exige que tous les prompts soient `Fait`, contrôle la structure et lance la validation complète. `./tools/plan-finish.ps1 -Plan NN-nom-du-chantier`. N’archive pas, ne commit pas et ne fusionne pas.
+
 ## Ressources, contenu et export
 
 - **`content/sync-assets.ps1`** : ressources hors de Git (`.glb`, `.bank`, `.hdr`, textures `.png`/`.jpg` de `content/stages/<piste>/` et de son `materials/`, DLL FMOD, `Godot_exe/`), rangées dans `<dépôt>-ressources`, à côté du dépôt principal : copie chacune à sa place (copies simples dans tous les arbres, jamais de liens : une écriture dans un arbre ne touche ni le magasin ni les autres arbres). `-Collect` y range d'abord les fichiers nouveaux ou modifiés (dépôt principal seulement). À lancer après un clone ou une restauration : il installe aussi les hooks `post-checkout` (création de worktree, changement de branche), `post-merge` et `post-rewrite` (rebase), qui le rejouent. `-Target <chemin>` : un autre arbre ; `-AllWorktrees` : tous ; `-Check` : signale ABSENT, DIFFERE et jonctions sans rien modifier (code 1 si écart ; `verify.ps1` en fait un AVERT). Même taille et contenu mais date différente : date réalignée, pas d'écart. Résolution du magasin et rangement communs : `content/AssetStore.psm1` (fichier du magasin remplacé, jamais écrit en place ; depuis un worktree, ajout de fichiers nouveaux seulement).

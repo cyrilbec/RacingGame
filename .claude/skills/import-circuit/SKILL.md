@@ -26,7 +26,7 @@ Le mod n'est ni modifié, ni copié dans le dépôt.
 
 Tout ce qui peut demander une autorisation doit apparaître maintenant, pendant que l'utilisateur est là.
 
-- dépôt principal sur `main`, arbre propre ; `git fetch racinggame-github` ;
+- dépôt principal sur `main`, arbre propre ; `git fetch origin` ;
 - `python -I tools/check_plans.py` sans erreur ; `python -c "import numpy, PIL"` ;
 - console Godot `Godot_exe\Godot_v4.7.2-stable_mono_win64_console.exe` présente ; `./tools/content/sync-assets.ps1 -Check` sans écart ;
 - 20 Go libres au moins ; processus Godot déjà ouverts relevés (jamais fermés) ;
@@ -37,13 +37,13 @@ Annoncer en trois lignes : circuit, fenêtres Godot qui s'ouvriront pour les cap
 ## 2. Worktree et plan
 
 ```powershell
-./tools/worktree-slot.ps1 -Branch feature/import-<id> -From racinggame-github/main
+./tools/worktree-slot.ps1 -Branch feature/import-<id> -From origin/main
 python -I .claude/skills/import-circuit/nouveau-plan.py --root <emplacement> --id <id> --track <dossier du mod> [--layout <nom>]
 ```
 
 Le script écrit `docs/plans/NN-import-<id>/` à partir de [modele-plan/](modele-plan/) : neuf prompts prêts (01 à 09), sans rédaction. Puis, dans le worktree : `python -I tools/check_plans.py`, commit `docs(plan NN): création de l'import <id>`.
 
-Si `racinggame-github/main` ne contient pas encore `tools/content/assetto_corsa/validate-ac-track.ps1`, partir de la branche locale qui le porte et le signaler.
+Si `origin/main` ne contient pas encore `tools/content/assetto_corsa/validate-ac-track.ps1`, partir de la branche locale qui le porte et le signaler.
 
 ## 3. Exécuter
 
@@ -104,7 +104,7 @@ Le prompt 08 écrit `artifacts/ac-validation/<id>/essai-final.md` dans le worktr
 1. dans le worktree, après un import Godot à jour (`--headless --import`, qui extrait des textures à la racine du circuit) : `./tools/content/store-stage.ps1 -Stage <id>` (seul moment du rangement : GLB et textures `*.png`/`*.jpg` du circuit et de `materials/` vont dans le magasin `RacingGame-ressources`, au même chemin relatif) ;
 2. dans le worktree, committer tout ce que git suit dans `content/stages/<id>/` (`stage.json`, `route.json`, `terrain.bin`, `obstacles.json`, `attribution.json`, `rubber.bin`, `water.bin`, `far_height.bin`, `materials*.json`, `road_materials.json`, `vegetation.json`, `acoustics.json`, `acoustics.bin`, `wildlife.json`, `*.import`) et les recettes `tools/content/assetto_corsa/recipes/<id>.json` et `tools/content/wildlife/recipes/<id>.json` ; `git status --short` doit être propre, sans fichier lourd non suivi hors du magasin ;
 3. compléter la ligne du circuit dans l'historique d'`ameliorations.md`, commit ;
-4. dépôt principal sur `main` à jour et propre : `git merge --no-ff feature/import-<id>`, `git push racinggame-github main` ;
+4. dépôt principal sur `main` à jour et propre : `git merge --no-ff feature/import-<id>`, `git push origin main` ;
 5. placer les fichiers lourds dans le `content/` du dépôt principal : `./tools/content/sync-assets.ps1` (les hooks de fusion le font aussi, mais le lancer explicitement) puis `./tools/content/link-content.ps1` (jonctions Godot) ;
 6. contrôler que le circuit est complet dans `content/stages/<id>/` du dépôt principal : le GLB, chaque texture référencée et les fichiers suivis sont présents (`Test-Path`, liste comparée à celle du worktree) ; `./tools/content/sync-assets.ps1 -Check` sans écart ; import Godot du dépôt principal (console, `--headless --import`) ; si l'import modifie des `.import`, les committer sur `main` et pousser ; si de nouvelles textures sont extraites, relancer `store-stage.ps1 -Stage <id>` depuis le dépôt principal puis `sync-assets.ps1 -Check` ;
 7. seulement alors : `./tools/worktree-slot.ps1 -Release <emplacement>` et suppression de la branche locale `feature/import-<id>` fusionnée. Un contrôle en échec : ne pas libérer l'emplacement, le signaler.

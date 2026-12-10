@@ -25,7 +25,7 @@ Jamais Opus ni Fable en coordination. Session plus faible : donner la commande d
 
 ## 1. Pré-vol
 
-- dépôt principal sur `main`, arbre propre ; `git fetch racinggame-github` (nom du dépôt distant) ;
+- dépôt principal sur `main`, arbre propre ; `git fetch origin` ;
 - `python -I tools/check_plans.py` sans erreur ;
 - console Godot présente, `./tools/content/sync-assets.ps1 -Check` sans écart ;
 - `git worktree list`, processus Godot ouverts, disque et mémoire libres ;
@@ -67,7 +67,7 @@ Autant que nécessaire, pris sans redemander. Hormis la recette, ce sont des emp
 
 | Worktree | Branche | Durée de vie |
 |---|---|---|
-| campagne (emplacement) | `campagne/<campagne>`, depuis `racinggame-github/main` | la campagne |
+| campagne (emplacement) | `campagne/<campagne>`, depuis `origin/main` | la campagne |
 | plan (emplacement) | `feature/<chantier>`, depuis la campagne ; porte l'index | jusqu'à l'intégration du plan |
 | prompt parallèle (emplacement) | `wip/<chantier>-pNN`, depuis la branche du plan | jusqu'à la synchro |
 | `../RacingGame-recette-…` | détaché, base de comparaison | la recette |
@@ -80,7 +80,7 @@ Rédacteurs et contre-lecteurs tournent en parallèle, hors limite (ils ne compi
 
 **Rédacteur** : `sonnet`, effort high ; `opus`, medium, aux conditions de l'étape 3. Il reçoit la fiche, sa ligne de la feuille de route, son `NN`, et suit `write-plan` avec ces écarts :
 
-- base : `campagne/<campagne>` ; dépôt distant : `racinggame-github` ;
+- base : `campagne/<campagne>` ; dépôt distant : `origin` ;
 - aucune question, aucun sous-agent ; il décide seul selon l'étape 7 et consigne dans `contexte.md` ;
 - `contrat-preuves.md` selon [preuves.md](preuves.md) : chaque critère a une preuve exécutable sans l'utilisateur, ou figure dans « Essai final » avec la raison ; une sonde manquante est un prompt, placé avant le code qu'elle juge ;
 - aucun prompt ne dépend d'une réponse, d'un matériel ou d'un œil humain ;
@@ -143,5 +143,5 @@ Notifier (`PushNotification` si disponible) ; compte rendu de dix lignes au plus
 
 Retour de l'utilisateur :
 
-- réussi, et fusion autorisée ou demandée : sur `main` à jour et propre, `git merge --no-ff campagne/<campagne>`, `git push racinggame-github main`, libération des emplacements fusionnés ;
+- réussi, et fusion autorisée ou demandée : sur `main` à jour et propre, `git merge --no-ff campagne/<campagne>`, `git push origin main`, libération des emplacements fusionnés ;
 - échec : un plan correctif par symptôme, dont le premier prompt le reproduit par une preuve qui échoue.

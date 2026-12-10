@@ -12,7 +12,7 @@ fonctionnalités de src/clients/RacingGame.Client.Godot, auditer la couche qui s
 Cette session n'écrit aucun code de jeu.
 
 ## Référence
-- Base : main LOCAL (le distant s'appelle racinggame-github, pas origin ; main local est en avance sur lui).
+- Base : main LOCAL (le remote s'appelle `origin` ; noter le commit audité et comparer à `origin/main` après fetch si nécessaire).
   Noter le commit audité. Ne pas toucher aux modifications non commitées de l'arbre principal : les signaler.
 - Godot évolue : les plans 60 (branche feature/sebring-finition) et 61 sont « Client Godot seul ».
   Les inventorier à part (« à rattraper après fusion »), avec leur état d'avancement.
