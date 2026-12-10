@@ -22,3 +22,15 @@ Les 26 autres intitulés d’échec correspondent à la référence documentée 
 | Garde-fous de compilation | 1 |
 
 Les contrôles `check_plans.py` et `check_docs.py` ont réussi avec respectivement 1 et 20 avertissements déjà présents. Le pilote reste à essayer en jeu selon [la fiche Sebring](essai-sebring.md).
+
+## Vérification élargie et rendu
+
+La phase headless de `verify-quick.ps1 -Client godot` a exécuté 607 contrôles en 424,7 s avec 27 échecs. Elle utilise des binaires construits avant les quatre corrections ci-dessus. L’exécution hors du bac à sable a aussi révélé deux omissions auparavant masquées par les restrictions sur Python et PowerShell. Le client de référence classe désormais le compteur d’objets et son export parmi les éléments du pilote visuel Godot. Le script de publication native attend le nouvel export. Le contrôle Python couvre 101 besoins sans élément non classé ni lecture invalide. Les 59 exports attendus correspondent aux déclarations C.
+
+Le script ciblé `verify_trackside_geometry.gd` a confirmé les deux découpes et la pose initiale du panneau. Il compte 63 907 instances et 4 952 nœuds MultiMesh.
+
+## Décision de clôture
+
+Une nouvelle suite Release complète a exécuté 607 contrôles ; 25 échouent. Les contrôles dédiés aux barrières pneus et aux objets mobiles passent, ainsi que le rejeu à 60 et 144 images/s. La passe `verify-quick.ps1` a été interrompue à la demande de l'utilisateur alors qu'un processus Godot restait actif ; elle n'a pas de résultat complet. Les essais en jeu Sebring restent à faire selon [la fiche Sebring](essai-sebring.md).
+
+À la demande de l'utilisateur, le plan est archivé sans attendre la fin de ces validations. Cette clôture ne signifie pas que les 25 contrôles en échec ni la passe `verify-quick.ps1` ont été validés.

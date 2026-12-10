@@ -33,6 +33,7 @@ Objectif : livrer sur Sebring un pilote jouable avec obstacles rigides, barrièr
 - Prompt 05 : build Debug sans avertissement et `verify_trackside.gd` PASS ; les essais en jeu mouvement, rupture, reset et déformation restent à faire.
 - Prompt 06 : quatre bancs de charge passés à 1 000 et 2 000 Hz, zéro allocation/abandon, maximum 40,39 µs par pas pour deux voitures et six états.
 - Prompt 06 : les scénarios mobiles et le rejeu à 60/144 images/s passent ; correction de la double conversion, du sens de compression et de l'extraction des clips pneus dans Godot.
+- Prompt 07 : documentation finale et fiche d'essai Sebring publiées ; clôture et archivage effectués à la demande de l'utilisateur malgré 25 échecs headless et une passe verify-quick interrompue.
 
 ## Prompts
 
@@ -42,4 +43,4 @@ Objectif : livrer sur Sebring un pilote jouable avec obstacles rigides, barrièr
 - [Prompt 04 — Publication des poses et des états](prompt-04.md) — Fait — dépend de 02, 03
 - [Prompt 05 — Rendu et inspection dans Godot](prompt-05.md) — Fait — dépend de 04 — essai en jeu
 - [Prompt 06 — Revue physique et déterministe](prompt-06.md) — Fait — dépend de 02, 03, 04, 05
-- [Prompt 07 — Finalisation et validation complète](prompt-07.md) — À faire — dépend de 06
+- [Prompt 07 — Finalisation et validation complète](prompt-07.md) — Fait (validation ignorée à la demande de l'utilisateur) — dépend de 06
