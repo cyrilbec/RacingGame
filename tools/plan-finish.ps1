@@ -29,8 +29,6 @@ try {
         throw 'Le contrôle de structure des plans a échoué.'
     }
 
-    $targeted = @(& powershell -NoProfile -ExecutionPolicy Bypass -File tools/rg-only-from-diff.ps1 -Base main)
-    if ($LASTEXITCODE -ne 0) { throw 'Impossible de calculer les scénarios ciblés depuis le diff.' }
     $savedSkip = $env:RG_SKIP
     $env:RG_SKIP = $null
     try {
@@ -44,6 +42,5 @@ try {
 }
 finally { Pop-Location }
 
-$scenarioSummary = $targeted -join ''
-Write-Output "Plan validé : $($promptLines.Count) prompts ; scénarios du diff : $scenarioSummary ; validation complète réussie."
+Write-Output "Plan validé : $($promptLines.Count) prompts ; validation complète réussie."
 Write-Output 'À faire : archiver et commiter le plan, essayer en jeu, fusionner/pousser, puis libérer le slot.'
