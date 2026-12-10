@@ -29,6 +29,8 @@ Objectif : livrer sur Sebring un pilote jouable avec obstacles rigides, barrièr
 - Prompt 03 : le seuil de panneau est vérifié à 400, 800, 1 000 et 2 000 Hz ; les six scénarios mobiles ciblés passent.
 - Prompt 04 : les poses du même pas passent par un snapshot préalloué vers `FrameView` et `IHostBuffers.TracksideObjects` ; identifiants et liaisons sont publiés dans `SessionInfo`.
 - Prompt 04 : les contrôles ciblés d'ordre stable, reset, circuit vide et copie sans allocation passent ; l'export natif `rg_host_trackside_objects` est ajouté.
+- Prompt 05 : Godot conserve les indices source, anime les placements mobiles et pneus, affiche les pièces cassées et fournit un mode d'inspection sur Sebring.
+- Prompt 05 : build Debug sans avertissement et `verify_trackside.gd` PASS ; les essais en jeu mouvement, rupture, reset et déformation restent à faire.
 
 ## Prompts
 
@@ -36,6 +38,6 @@ Objectif : livrer sur Sebring un pilote jouable avec obstacles rigides, barrièr
 - [Prompt 02 — Barrières fixes amortissantes](prompt-02.md) — Fait — dépend de 01
 - [Prompt 03 — Objets mobiles et rupture des panneaux](prompt-03.md) — Fait — dépend de 01
 - [Prompt 04 — Publication des poses et des états](prompt-04.md) — Fait — dépend de 02, 03
-- [Prompt 05 — Rendu et inspection dans Godot](prompt-05.md) — À faire — dépend de 04 — essai en jeu
+- [Prompt 05 — Rendu et inspection dans Godot](prompt-05.md) — Fait — dépend de 04 — essai en jeu
 - [Prompt 06 — Revue physique et déterministe](prompt-06.md) — À faire — dépend de 02, 03, 04, 05
 - [Prompt 07 — Finalisation et validation complète](prompt-07.md) — À faire — dépend de 06
