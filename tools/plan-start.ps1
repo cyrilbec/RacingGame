@@ -35,16 +35,21 @@ if ($LASTEXITCODE -eq 0) {
 }
 
 $seed = Join-Path $PSScriptRoot 'content\seed-caches.ps1'
-& powershell -NoProfile -ExecutionPolicy Bypass -File $seed -Target $slot
-if ($LASTEXITCODE -ne 0) { throw "Amorçage des caches échoué dans $slot." }
+$seedOutput = @(& powershell -NoProfile -ExecutionPolicy Bypass -File $seed -Target $slot 2>&1)
+if ($LASTEXITCODE -ne 0) {
+    $seedOutput | ForEach-Object { Write-Output $_ }
+    throw "Amorçage des caches échoué dans $slot."
+}
 $sync = Join-Path $PSScriptRoot 'content\sync-assets.ps1'
-& powershell -NoProfile -ExecutionPolicy Bypass -File $sync -Target $slot -Check
-if ($LASTEXITCODE -ne 0) { throw "Ressources absentes ou périmées dans $slot ; voir le rapport ci-dessus." }
+$syncOutput = @(& powershell -NoProfile -ExecutionPolicy Bypass -File $sync -Target $slot -Check 2>&1)
+if ($LASTEXITCODE -ne 0) {
+    $syncOutput | ForEach-Object { Write-Output $_ }
+    throw "Ressources absentes ou périmées dans $slot."
+}
 
-Write-Output "Worktree prêt : $slot [$branch]"
-if ($NoLaunch) { exit 0 }
+if ($NoLaunch) { Write-Output "Plan prêt : $slot [$branch]"; exit 0 }
 $launcher = Join-Path $slot 'tools\launcher\run.ps1'
 if (-not (Test-Path -LiteralPath $launcher)) { throw "Script launcher absent : $launcher" }
 $launcherArg = '"' + $launcher.Replace('"', '\"') + '"'
 $process = Start-Process -FilePath 'powershell.exe' -WorkingDirectory $slot -ArgumentList @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $launcherArg) -PassThru
-Write-Output "Launcher démarré (PID $($process.Id))."
+Write-Output "Plan prêt : $slot [$branch] ; launcher PID $($process.Id)."

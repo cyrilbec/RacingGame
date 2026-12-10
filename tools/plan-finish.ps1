@@ -23,21 +23,27 @@ if ($todo.Count -gt 0) {
 
 Push-Location $root
 try {
-    & python -I tools/check_plans.py
-    if ($LASTEXITCODE -ne 0) { throw 'Le contrôle de structure des plans a échoué.' }
+    $planCheck = @(& python -I tools/check_plans.py 2>&1)
+    if ($LASTEXITCODE -ne 0) {
+        $planCheck | ForEach-Object { Write-Output $_ }
+        throw 'Le contrôle de structure des plans a échoué.'
+    }
 
     $targeted = @(& powershell -NoProfile -ExecutionPolicy Bypass -File tools/rg-only-from-diff.ps1 -Base main)
     if ($LASTEXITCODE -ne 0) { throw 'Impossible de calculer les scénarios ciblés depuis le diff.' }
-    Write-Output "Scénarios ciblés selon le diff : $($targeted -join '')"
-    Write-Output 'Validation complète exigée pour la fin d’un plan : lancement de verify-quick.ps1.'
     $savedSkip = $env:RG_SKIP
     $env:RG_SKIP = $null
     try {
-    & powershell -NoProfile -ExecutionPolicy Bypass -File tools/verify-quick.ps1
-    if ($LASTEXITCODE -ne 0) { throw 'La validation complète a échoué ; consulter artifacts/verification/quick.log.' }
+        $verification = @(& powershell -NoProfile -ExecutionPolicy Bypass -File tools/verify-quick.ps1 2>&1)
+        if ($LASTEXITCODE -ne 0) {
+            $verification | ForEach-Object { Write-Output $_ }
+            throw 'La validation complète a échoué ; consulter artifacts/verification/quick.log.'
+        }
     }
     finally { $env:RG_SKIP = $savedSkip }
 }
 finally { Pop-Location }
 
-Write-Output 'Validation terminée. Étapes manuelles restantes : archiver le plan et corriger ses liens, commit, essai en jeu, fusion/push, puis libérer le slot.'
+$scenarioSummary = $targeted -join ''
+Write-Output "Plan validé : $($promptLines.Count) prompts ; scénarios du diff : $scenarioSummary ; validation complète réussie."
+Write-Output 'À faire : archiver et commiter le plan, essayer en jeu, fusionner/pousser, puis libérer le slot.'
