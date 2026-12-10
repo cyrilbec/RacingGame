@@ -29,7 +29,7 @@ public sealed class StageSetup(StageCourse course, ImportedTrack terrain, float?
     }
     /// <summary>Same stage with another weather, initial water and tire compound (the course, terrain and rubber are shared).</summary>
     public StageSetup WithConditions(WeatherTimeline weather, InitialTrackWater initialWater, string? tireCompound, float tireBlanketC = 0f) =>
-        new(Course, Terrain, PitLimitKph, RubberBaseline, RubberSettings, _drainage, weather) { InitialWater = initialWater, TireCompound = tireCompound, TireBlanketC = tireBlanketC, TireBarriers = TireBarriers, TracksideDiagnostics = TracksideDiagnostics };
+        new(Course, Terrain, PitLimitKph, RubberBaseline, RubberSettings, _drainage, weather) { InitialWater = initialWater, TireCompound = tireCompound, TireBlanketC = tireBlanketC, TireBarriers = TireBarriers, MobileObjects = MobileObjects, TracksideDiagnostics = TracksideDiagnostics };
     /// <summary>Tire compound of the session (name of a <c>physics.tires.compounds</c> entry); null = the car's default.
     /// Passed to <c>VehicleConfiguration.ToVehicleSpecs(tireCompound:)</c> when the simulation is created.</summary>
     public string? TireCompound { get; init; }
@@ -41,6 +41,7 @@ public sealed class StageSetup(StageCourse course, ImportedTrack terrain, float?
     public StageCourse Course { get; } = course;
     public ImportedTrack Terrain { get; } = terrain;
     public TireBarrierDefinition[] TireBarriers { get; init; } = [];
+    public MobileObjectDefinition[] MobileObjects { get; init; } = [];
     public string[] TracksideDiagnostics { get; init; } = [];
 
     public VehicleSpawn GetSpawn(in VehicleSpecs specs, out float staticSagMeters)

@@ -265,6 +265,12 @@ Run("barrières pneus : état partagé et reset", () => TireBarrierScenarios.Sha
 Run("barrières pneus : manifeste et repli", () => TireBarrierScenarios.Manifest(Path.Combine(stagesDirectory, "sebring")));
 Run("barrières pneus : empreinte sans configuration", () => TireBarrierScenarios.UnconfiguredFingerprint(LoadSpecs(porscheConfigPath), Sebring()));
 Run("barrières pneus : cycle passif et jonction", TireBarrierScenarios.CycleAndJunction);
+Run("mobiles bord de piste : état commun et impulsions", MobileObjectScenarios.SharedContact);
+Run("mobiles bord de piste : sommeil réveil et snapshot", MobileObjectScenarios.SleepWakeAndSnapshot);
+Run("mobiles bord de piste : balayage et contact entre objets", MobileObjectScenarios.FastAndObjectContact);
+Run("mobiles bord de piste : rupture et réinitialisation", MobileObjectScenarios.BreakingAndReset);
+Run("mobiles bord de piste : empreinte sans configuration", () => MobileObjectScenarios.UnconfiguredFingerprint(LoadSpecs(porscheConfigPath), Sebring()));
+Run("mobiles bord de piste : manifeste et repli", () => MobileObjectScenarios.Manifest(Path.Combine(stagesDirectory, "sebring")));
 foreach (int hz in new[] { 1000, 2000 })
     Bench($"barrières pneus : cadence chargée {hz} Hz", () => RealtimeBench.TireBarrierCadence(LoadSpecs(porscheConfigPath), hz));
 

@@ -8,15 +8,15 @@ namespace RacingGame.Session;
 /// <summary>Atomic, fail-closed activation of the fixed families of the v1 sidecar.</summary>
 internal static class TireBarrierManifest
 {
-    internal sealed record Result(StageSolid[] Obstacles, TireBarrierDefinition[] Barriers, string[] Diagnostics);
+    internal sealed record Result(StageSolid[] Obstacles, TireBarrierDefinition[] Barriers, string[] Diagnostics, MobileObjectDefinition[] Mobiles);
 
     public static Result Load(Func<string, Stream> open, StageSolid[] originals)
     {
         JsonDocument document;
         try { using Stream stream = open("trackside_physics.json"); document = JsonDocument.Parse(stream); }
         catch (Exception ex) when (ex is FileNotFoundException or DirectoryNotFoundException or KeyNotFoundException)
-        { return new(originals, [], []); }
-        catch (JsonException ex) { return new(originals, [], [$"trackside_physics.json: {ex.Message}"]); }
+        { return new(originals, [], [], []); }
+        catch (JsonException ex) { return new(originals, [], [$"trackside_physics.json: {ex.Message}"], []); }
         using (document)
         {
             List<string> diagnostics = [];
@@ -34,6 +34,7 @@ internal static class TireBarrierManifest
                 Dictionary<string, string?> hashes = new(StringComparer.Ordinal);
                 Dictionary<int, StageSolid[]> replacements = [];
                 List<TireBarrierDefinition> barriers = [];
+                List<MobileObjectDefinition> mobiles = [];
                 foreach (JsonElement entry in objects.OrderBy(o => Text(o, "id"), StringComparer.Ordinal))
                 {
                     string id = Text(entry, "id");
@@ -42,9 +43,7 @@ internal static class TireBarrierManifest
                         if (duplicateIds.Contains(id) || string.IsNullOrWhiteSpace(id)) throw new InvalidDataException("Identité absente ou partagée.");
                         if (sharedVisuals.Contains(id)) throw new InvalidDataException("Référence visuelle exclusive partagée.");
                         string family = Text(entry, "family");
-                        // Mobiles are activated by their own implementation, never by this loader.
-                        if (family == "mobile") continue;
-                        if (family is not ("rigid" or "tireBarrier")) throw new InvalidDataException("Famille inconnue.");
+                        if (family is not ("rigid" or "tireBarrier" or "mobile")) throw new InvalidDataException("Famille inconnue.");
                         int[] replace = Indices(entry, "replaceObstacles"), retain = Indices(entry, "retainObstacles");
                         if (replace.Concat(retain).Any(i => i < 0 || i >= originals.Length || sharedObstacles.Contains(i)))
                             throw new InvalidDataException("Référence de collision hors bornes ou partagée.");
@@ -57,6 +56,27 @@ internal static class TireBarrierManifest
                             || MathF.Abs(Vector3.Dot(normal, up)) > .001f) throw new InvalidDataException("Axes invalides.");
                         VerifySource("obstacles.json");
                         foreach (JsonElement visual in entry.GetProperty("visuals").EnumerateArray()) VerifyVisual(visual);
+                        if (family == "mobile")
+                        {
+                            foreach (int index in replace)
+                                if (!FitsMobileBox(originals[index], position, normal, up, half))
+                                    throw new InvalidDataException($"La boîte remplacée {index} ne correspond pas à la géométrie mobile.");
+                            Vector3 inertia = VectorArray(profile.GetProperty("inertiaKgM2"));
+                            MobilePieceDefinition[] pieces = profile.TryGetProperty("pieces", out JsonElement pieceArray)
+                                ? pieceArray.EnumerateArray().Select(piece => new MobilePieceDefinition(Text(piece, "id"),
+                                    VectorArray(piece.GetProperty("offsetMeters")), VectorArray(piece.GetProperty("halfSizeMeters")),
+                                    Number(piece, "massKg"), BoxInertia(VectorArray(piece.GetProperty("halfSizeMeters")), Number(piece, "massKg")))).ToArray()
+                                : [];
+                            mobiles.Add(new(id, position, normal, up, half, Number(profile, "massKg"), inertia,
+                                Number(profile, "groundFriction"), Number(profile, "restitution"), Number(profile, "sleepSpeedMps"),
+                                Number(profile, "sleepAngularRadPerSec"), Number(profile, "sleepSeconds"),
+                                rollingResistance: Number(profile, "rollingResistance"),
+                                breakForceNewtons: profile.TryGetProperty("breakForceN", out _) ? Number(profile, "breakForceN") : 0,
+                                breakWindowSeconds: profile.TryGetProperty("forceWindowSeconds", out _) ? Number(profile, "forceWindowSeconds") : 0,
+                                pieces: pieces));
+                            foreach (int index in replace) replacements.Add(index, []);
+                            continue;
+                        }
                         if (family == "rigid")
                         {
                             if (replace.Length != 0 || Text(profile, "response") != "existing")
@@ -81,7 +101,7 @@ internal static class TireBarrierManifest
                 List<StageSolid> obstacles = [];
                 for (int i = 0; i < originals.Length; i++)
                     if (replacements.TryGetValue(i, out StageSolid[]? parts)) obstacles.AddRange(parts); else obstacles.Add(originals[i]);
-                return new(obstacles.ToArray(), barriers.ToArray(), diagnostics.ToArray());
+                return new(obstacles.ToArray(), barriers.ToArray(), diagnostics.ToArray(), mobiles.ToArray());
 
                 void VerifySource(string file)
                 {
@@ -122,7 +142,7 @@ internal static class TireBarrierManifest
                 }
             }
             catch (Exception ex) when (InvalidEntry(ex))
-            { return new(originals, [], [$"trackside_physics.json: {ex.Message} Collisions d'origine conservées."]); }
+            { return new(originals, [], [$"trackside_physics.json: {ex.Message} Collisions d'origine conservées."], []); }
         }
     }
 
@@ -136,6 +156,37 @@ internal static class TireBarrierManifest
     }
     private static Vector3 Vector(JsonElement e, string name)
     { JsonElement v = e.GetProperty(name); return new(Number(v, "x"), Number(v, "y"), Number(v, "z")); }
+    private static Vector3 VectorArray(JsonElement e) => new(e[0].GetSingle(), e[1].GetSingle(), e[2].GetSingle());
+    private static Vector3 BoxInertia(Vector3 half, float mass) => mass / 3f * new Vector3(
+        half.Y * half.Y + half.Z * half.Z, half.X * half.X + half.Z * half.Z, half.X * half.X + half.Y * half.Y);
+
+    private static bool FitsMobileBox(StageSolid solid, Vector3 position, Vector3 forward, Vector3 up, Vector3 half)
+    {
+        Vector3 side = Vector3.Normalize(Vector3.Cross(up, forward));
+        Vector3[] mobileAxes = [forward, side, up];
+        Vector3[] solidAxes = [solid.Right, solid.Front, solid.Up];
+        Vector3 solidHalf = solid.HalfSize;
+        Vector3[] solidSizes = [new(solidHalf.X, 0, 0), new(0, solidHalf.Y, 0), new(0, 0, solidHalf.Z)];
+        float[] mobileSizes = [half.X, half.Y, half.Z];
+        bool[] matched = new bool[3];
+        for (int i = 0; i < 3; i++)
+        {
+            int best = -1; float alignment = .98f;
+            for (int j = 0; j < 3; j++)
+            {
+                float candidate = MathF.Abs(Vector3.Dot(mobileAxes[i], solidAxes[j]));
+                if (!matched[j] && candidate > alignment) { best = j; alignment = candidate; }
+            }
+            if (best < 0) return false;
+            matched[best] = true;
+            float sourceHalf = best switch { 0 => solidHalf.X, 1 => solidHalf.Y, _ => solidHalf.Z };
+            if (sourceHalf > mobileSizes[i] + .02f) return false;
+        }
+        Vector3 offset = solid.Center - position;
+        return MathF.Abs(Vector3.Dot(offset, forward)) <= half.X + .02f
+            && MathF.Abs(Vector3.Dot(offset, side)) <= half.Y + .02f
+            && MathF.Abs(Vector3.Dot(offset, up)) <= half.Z + .02f;
+    }
     private static int[] Indices(JsonElement e, string name) => e.GetProperty(name).EnumerateArray().Select(i => i.GetInt32()).ToArray();
 
     private static HashSet<string> SharedVisuals(JsonElement[] objects)

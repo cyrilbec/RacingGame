@@ -142,7 +142,7 @@ public sealed class StagePackage
                 throw new InvalidDataException("stage.json: dimensions de la carte de drainage incompatibles avec la route.");
         }
         return new StageSetup(course, track, PitLimitKph, baseline, Rubber?.ToSettings(), drainage)
-        { TireBarriers = trackside.Barriers, TracksideDiagnostics = trackside.Diagnostics };
+        { TireBarriers = trackside.Barriers, MobileObjects = trackside.Mobiles, TracksideDiagnostics = trackside.Diagnostics };
     }
 
     public static void ValidateRelativePath(string? path)

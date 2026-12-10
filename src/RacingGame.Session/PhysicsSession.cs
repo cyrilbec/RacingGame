@@ -111,14 +111,22 @@ public sealed partial class PhysicsSession(
             if (_opponentSolvers[i] is IWindReceiver opponent) opponent.SetWind(velocity);
     }
 
-    private int StoreCount => 4 + _opponentCount + (_tireState is null ? 0 : 1);
+    private int StoreCount => 4 + _opponentCount + (_tireState is null ? 0 : 1) + (_mobileWorld is null ? 0 : 1);
 
     private ISimulationStateStore? StoreAt(int index)
     {
         if (index == 0) return solver as ISimulationStateStore;
         index--;
         if (index < _opponentCount) return _opponentSolvers[index] as ISimulationStateStore;
-        return (index - _opponentCount) switch { 0 => _trackWater, 1 => _trackRubber, 2 => _stage, _ => _tireState };
+        return (index - _opponentCount) switch
+        {
+            0 => _trackWater,
+            1 => _trackRubber,
+            2 => _stage,
+            3 => (ISimulationStateStore?)_tireState ?? _mobileWorld,
+            4 => _tireState is null ? null : _mobileWorld,
+            _ => null
+        };
     }
 
     public int StateSizeBytes
@@ -257,6 +265,7 @@ public sealed partial class PhysicsSession(
         }
         commands.Reset();
         Array.Clear(_tireCompression);
+        _mobileWorld?.Reset();
         _footprintsStale = true;
         EnsureWorkerThreads();
         _vehicle = solver.Reset(in spawn);
@@ -351,6 +360,12 @@ public sealed partial class PhysicsSession(
         long nextTick = checked(_tick + 1);
         ApplyWind(nextTick);
         AdvanceTireBarriers();
+        if (_mobileWorld is { } mobiles)
+        {
+            mobiles.ContactCar(solver as IChassisCollisionBody);
+            for (int i = 1; i <= _opponentCount; i++) mobiles.ContactCar(_bodies[i]);
+            mobiles.Advance();
+        }
         DriverStep step = new(nextTick, Rate.StepDeltaSeconds, Attempt);
         VehicleState state = _playerStep.State;
         DriverObservation observation = DriverObservation.FromState(
