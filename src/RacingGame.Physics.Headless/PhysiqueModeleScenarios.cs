@@ -88,9 +88,9 @@ internal static partial class PhysiqueModeleScenarios
         run("physique : T6 poussée de carrossage : 397,5 N vers l'intérieur du virage",
             () => { PhysiqueAnalytique.T6(); T6Mesure(); });
         run("physique : T7 couple colonne par travail virtuel : 15,28 puis 35,65 N·m, une contribution par effort, miroir",
-            () => Mesure("T7", PhysiqueAnalytique.T7, PhysiqueOptIn.Stage.Direction));
+            () => { PhysiqueAnalytique.T7(); T7Mesure(); });
         run("physique : T8 assistance de direction : T_bt = 10,067 N·m en au plus 2 itérations, sans assistance T_bt = T_col",
-            () => Mesure("T8", PhysiqueAnalytique.T8, PhysiqueOptIn.Stage.Direction));
+            () => { PhysiqueAnalytique.T8(); T8Mesure(); });
         run("physique : T9 torsion à l'arrêt : M_ψ sature à 127,2 N·m",
             () => { PhysiqueAnalytique.T9(); T9Mesure(); });
         run("physique : T10 raideurs dérivées : a = 0,0852 m, C_α = 99,98 kN/rad, t_0 = 28,40 mm",

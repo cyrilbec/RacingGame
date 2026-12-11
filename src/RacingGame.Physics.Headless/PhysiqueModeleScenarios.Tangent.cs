@@ -5,7 +5,7 @@ namespace RacingGame.Physics.Headless;
 /// <summary>
 /// Mesures du mode nouveau pour le tangent (contrat C4, cas T1 à T6, T9, T10) : chaque cas appelle les primitives de
 /// <see cref="TangentDynamics"/> que le solveur utilise à l'étape 4, après la référence analytique de <see cref="PhysiqueAnalytique"/>.
-/// Fixture « roue » du contrat : F_z = 3 180 N, μ = 1, C = 100 kN, c = 250 kN/m, d = 0, v_n = 0,1 m/s. T7 et T8 (direction) restent au prompt 05.
+/// Fixture « roue » du contrat : F_z = 3 180 N, μ = 1, C = 100 kN, c = 250 kN/m, d = 0, v_n = 0,1 m/s. T7 et T8 (direction) : prompt 05, primitives de <see cref="SteeringDynamics"/>.
 /// </summary>
 internal static partial class PhysiqueModeleScenarios
 {
@@ -252,6 +252,51 @@ internal static partial class PhysiqueModeleScenarios
             smallMoment = TangentDynamics.TorsionStep(ref small, .01, 0, .4, 2000, 0, PhysiqueAnalytique.WheelFz, 1, .06, PhysiqueAnalytique.WheelVn, dt);
         if (!(smallMoment > 0 && smallMoment < 127.2)) failures.Add($"T9 : petit braquage hors saturation, M_ψ = {smallMoment:G4}");
         Verify("T9", failures);
+    }
+
+    private const double RackPerColumn = 0.0191, WheelPerRack = 6.667;
+
+    /// <summary>Couple colonne des deux roues avant par <see cref="SteeringDynamics"/>, avec le signe du côté (miroir : efforts opposés).</summary>
+    private static double ColumnTorqueOf(double mz, double fy, double trail) =>
+        SteeringDynamics.WheelColumnTorque(RackPerColumn, WheelPerRack, mz, fy, trail) +
+        SteeringDynamics.WheelColumnTorque(RackPerColumn, WheelPerRack, mz, fy, trail);
+
+    /// <summary>T7 : couple colonne par travail virtuel ; une contribution par effort, miroir, additivité et nullité sans effort.</summary>
+    private static void T7Mesure()
+    {
+        List<string> failures = [];
+        Near(failures, "T7 : M_z seul (N·m)", ColumnTorqueOf(60, 0, 0), 15.28, .005);
+        Near(failures, "T7 : M_z et F_y (N·m)", ColumnTorqueOf(60, 4000, .02), 35.65, .005);
+        Near(failures, "T7 : miroir (N·m)", ColumnTorqueOf(-60, -4000, .02), -35.65, .005);
+        // Une seule contribution par effort : la somme des parties M_z et F_y égale le total.
+        Near(failures, "T7 : additivité des contributions (N·m)", ColumnTorqueOf(60, 0, 0) + ColumnTorqueOf(0, 4000, .02), ColumnTorqueOf(60, 4000, .02), 1e-12);
+        // Travail virtuel : T_col dθ_col = Σ (M_z + F_y t) dθ_roue pour un déplacement virtuel de la colonne.
+        const double dTheta = 1e-6;
+        double work = 2 * (60 + 4000 * .02) * (WheelPerRack * RackPerColumn * dTheta);
+        Near(failures, "T7 : T_col dθ_col = travail virtuel (J)", ColumnTorqueOf(60, 4000, .02) * dTheta, work, 1e-12);
+        if (ColumnTorqueOf(0, 0, .02) != 0) failures.Add("T7 : couple non nul sans effort de contact");
+        Verify("T7", failures);
+    }
+
+    /// <summary>T8 : assistance par Newton, au plus 2 itérations, résidu ≤ 1e-4 N·m ; sans assistance T_bt = T_col ; miroir ; zone linéaire.</summary>
+    private static void T8Mesure()
+    {
+        List<string> failures = [];
+        int iterations = SteeringDynamics.SolveAssist(15.28, true, 8, .6, .2, out double torque, out double assist);
+        // Le contrat arrondit à 1e-3 N·m : tolérance 5e-4 N·m sur ses valeurs.
+        Near(failures, "T8 : T_bt (N·m)", torque, 10.067, 5e-4 / 10.067);
+        Near(failures, "T8 : A (N·m)", assist, 5.213, 5e-4 / 5.213);
+        if (Math.Abs(torque + assist - 15.28) > SteeringDynamics.AssistResidual) failures.Add($"T8 : résidu {torque + assist - 15.28:E2} N·m > 1e-4");
+        if (iterations > SteeringDynamics.MaxAssistIterations) failures.Add($"T8 : {iterations} itérations (> 2)");
+        SteeringDynamics.SolveAssist(-15.28, true, 8, .6, .2, out double mirrorTorque, out _);
+        Near(failures, "T8 : miroir T_bt (N·m)", mirrorTorque, -torque, 1e-12);
+        int linear = SteeringDynamics.SolveAssist(5, true, 8, .6, .2, out double linearTorque, out _);
+        Near(failures, "T8 : zone linéaire T_bt = T_col / 1,6 (N·m)", linearTorque, 5 / 1.6, 1e-12);
+        if (linear != 0) failures.Add($"T8 : zone linéaire : {linear} itérations au lieu de 0");
+        SteeringDynamics.SolveAssist(15.28, false, 8, .6, .2, out double plain, out double plainAssist);
+        Near(failures, "T8 : sans assistance T_bt = T_col (N·m)", plain, 15.28, 1e-12);
+        if (plainAssist != 0) failures.Add("T8 : assistance non nulle sans direction assistée");
+        Verify("T8", failures);
     }
 
     private static void T10Mesure()
