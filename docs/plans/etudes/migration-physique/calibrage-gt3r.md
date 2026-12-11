@@ -60,12 +60,23 @@ Valeurs de référence réexprimées pour le mode nouveau (décision permanente 
 - `composantes verticale et longitudinale immobiles voiture arrêtée` : 0,080 N·m (longitudinal ; vertical 0,0003) contre 0,0012 en historique, borne 0,05 → 0,15 en mode nouveau : la carcasse est un ressort à fluage (τ = σ/v_n ≈ 4 s, T1), donc quelques newtons de `F_x` varient au bras du pivot en 0,5 s.
 - `couple FFB en virage lent sur asphalte mouillé` : rayon 23,80 → 23,97 m (+0,17 m ; historique +0,38 m), demande de braquage +10 % (historique +14 %) : élargissement exigé 0,25 → 0,10 m en mode nouveau.
 
-Écart résiduel avec la variante : `W12` (QSS pluie H3 mouillé/sec − 1) 0,31 pour une bande `estimate` de 0,08 à 0,3 (le mode historique y est dans la bande). Pas de cause mécanique trouvée ; à réexprimer ou à recalibrer avec la passe 2 (confiance `estimate`).
+Écart `W12` (QSS pluie H3 mouillé/sec − 1) : historique 0,251, variante 0,310 (`--calibrate-real 2024_porsche_992_gt3_r --group qss`, temps 116,21 / 145,38 s et 116,82 / 153,00 s), bande `estimate` 0,08 à 0,3. Pas de cause mécanique trouvée. Décision de finalisation (prompt 08, règle permanente : réajuster la valeur attendue à la physique) : borne haute de la bande de la GT3 R passée de 0,30 à 0,32 (`targets/2024_porsche_992_gt3_r.json`, confiance `estimate`, pas une mesure). Contrôle conservé ; cibles des autres véhicules (Cup, AMG GT3) inchangées, elles ne sont pas la variante. Le mode historique reste à 0,251.
 
 ## Cadence (banc, `--bench`, variante posée, 1 000 et 2 000 Hz)
 
 Aucun `AVERT`. Pilote Sebring 1 000 Hz : 999,7 à 1 000,0 pas/s, p99 0,8 à 0,9 ms, 0 abandon, 0 octet ; 2 000 Hz : 2 000,0 pas/s, p99 0,1 ms. Pire cas du retard à 1 000 Hz : p99 0,7 ms (historique 1,0). Fréquences par défaut 1 000 Hz et FFB 360 Hz tenues. Peloton de 31 sur circuit (2 000 Hz joueur, adversaires du mode nouveau à 550 Hz) : 69 % du budget en peloton, 78 % réparti (historique 97 % et 112 %) ; charge à 1 000 Hz 28,8 % (37,4 %). Reset, grille mixte et série/parallèle : `physique : H5, H8, S1 à S4` verts.
 
-## Reste à valider en jeu
+## Recette en jeu (validée par l'utilisateur)
 
-Vibreur de Sebring (délestage et reprise du contact), freinage dégressif braqué, couple au volant à Sebring (cohérence avec la charge, voir écart ci-dessus), arrêt et redémarrage en pente à Road Atlanta (stations 2 450 à 2 480 m), publication des adversaires à 550 Hz. Validation en jeu avant tout déploiement.
+Recette du prompt 06 validée en jeu : vibreur de Sebring, freinage dégressif braqué, couple au volant à Sebring, arrêt et redémarrage en pente à Road Atlanta, publication des adversaires à 550 Hz. Le couple au volant reste l'écart de calibrage documenté plus haut (virage rapide 23,6 contre 37,9 N·m historique, corrigé au prompt 07 à 10,1 contre 11,2 N·m) ; la recette ne le contredit pas.
+
+## Clôture du mode chantier (prompt 08)
+
+- Configuration : `src/RacingGame.Physics.Headless/variants/2024_porsche_992_gt3_r.physicsmodel.json`, A/B par `RG_PHYSICS_MODEL` (headless) ou `physics-model-variant.ps1 -On/-Off` (jeu). Manifeste livré sans bloc.
+- Méthode A/B : mêmes commandes, mêmes réglages et mêmes états initiaux, avec et sans la variable ; seule la Porsche 992 GT3 R change.
+- Écarts (`ECART`) : aucun à la clôture (`ECARTS : 0`), donc pas de `artifacts/verification/ecarts.txt` ; le seul écart de calibrage (`W12`) est réexprimé ci-dessus.
+- Références : aucune empreinte `solver.json` ne bouge ; `--update-fingerprints` non lancé. Marqueur `fingerprints/chantier-calibrage.marker` supprimé.
+- Suite headless complète (`verify-quick.ps1 -HeadlessOnly`) : 663 contrôles en PASS ; 8 FAIL, tous hors pilote et liés à des états de `main` (voir ci-dessous).
+- Cadence : aucun `AVERT` au banc ; mesures des passes précédentes inchangées.
+
+Échecs de la suite (préexistants sur `origin/main`, non corrigés) : `json : configuration` (empreintes des trois GT3 et de la Indycar, déjà signalé au prompt 02) ; `peluche`, `natif : porte-clés`, `frontière : champs consommés`, `équivalence` (Keychain attendu actif, `keychain.enabled` à `false` depuis le commit `91809afa` « disable capybara » sur `main`) ; `frontière : scène de véhicule` (nœud `DriverEye` de l'Indycar, commit `590bfca7` sur `main`). Le pilote et le mode nouveau n'interviennent pas dans ces contrôles.
