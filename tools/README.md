@@ -2,6 +2,8 @@
 
 Index des scripts de `tools/`. Un script réutilisable se range ici et s'ajoute à cet index. Sauf mention contraire, les commandes se lancent depuis la racine du dépôt ; Godot est pris dans `-GodotPath`, sinon `RACINGGAME_GODOT`, sinon `Godot_exe/`.
 
+Un script à lancer à la main depuis l'éditeur s'ajoute aussi comme tâche dans `.vscode/tasks.json` (**Terminal → Exécuter une tâche**) quand il est pertinent : commande sans argument obligatoire, ou paramètres demandés par `${input:…}`. Les scripts qui exigent un affichage ou un import long restent dans la tâche avec leur libellé explicite.
+
 ## Validation du dépôt
 
 - **`verify.ps1`** : validation du dépôt : contrôle de la documentation, compilation, scénarios `RacingGame.Physics.Headless`, puis scripts Godot.
