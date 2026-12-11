@@ -2,7 +2,7 @@
 
 Le parc suivi contient quatre voitures. La GT3 R sert de pilote au plan 108. L’IndyCar pousse le contrôle de l’assiette et du pompage sous appui. L’AMG GT3 et la Cup testent la répétabilité de la procédure avec des géométries, réglages et montes distincts. Les cas analytiques complètent le parc pour les architectures sans voiture livrée.
 
-Le déploiement est progressif et réversible par voiture. L’ordre IndyCar, AMG puis Cup est retenu pour traiter tôt l’appui élevé et poursuivre avec des voitures de catégorie voisine. L’éligibilité de chaque voiture dépend de ses données publiques, des cibles et de sa propre recette. Réutiliser les méthodes de réglage, les bancs et les mécanismes de compatibilité du pilote.
+Le plan 110 (aéro) le précède : la migration calibre les voitures sur l’aéro finale. Le déploiement est progressif et réversible par voiture. L’ordre IndyCar, AMG puis Cup est retenu pour traiter tôt l’appui élevé et poursuivre avec des voitures de catégorie voisine. L’éligibilité de chaque voiture dépend de ses données publiques, des cibles et de sa propre recette. Réutiliser les méthodes de réglage, les bancs et les mécanismes de compatibilité du pilote.
 
 ## Couverture
 

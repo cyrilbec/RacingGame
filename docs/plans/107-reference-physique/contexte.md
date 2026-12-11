@@ -6,6 +6,8 @@ Le parc doit évoluer vers une architecture suspension et pneumatique commune à
 
 Critères de sortie du programme : ancienne configuration identique au bit, nouveau mode déterministe sans allocation par pas, cadences physiques et FFB tenues sur un banc avec 31 adversaires, conformité aux cibles sourcées, et recette en jeu. Priorité aux invariants de stabilité, de compatibilité et de temps réel, puis à la fidélité mesurable. Les changements de moteur, d’aides, de physique des collisions extérieures ou de pipeline graphique sont hors périmètre.
 
+Ordre des chantiers : 107 → 108 (pilote GT3, aéro actuelle) → 110 (sillage, vol, calibrage aéro) → 109 (migration du parc sur l’aéro finale).
+
 ## Options à départager
 
 | Option | Gain recherché | Risque et coût |

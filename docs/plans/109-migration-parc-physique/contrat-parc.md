@@ -1,6 +1,6 @@
 # Contrat — Matrice d’extension et procédure de bascule
 
-Entrée : décision 107 approuvée, pilote 108 qualifié, références, preuves de coût et contrats techniques au dossier `docs/plans/etudes/migration-physique/`. Garder les montes existantes, conserver les données sources et enregistrer par voiture et monte la pression et la température initiales, les unités, les sources et l’incertitude.
+Entrée : décision 107 approuvée, pilote 108 qualifié, plan aéro 110 terminé (sillage, écoulement transversal, `SCx` et sensibilités au sillage sourcés), références, preuves de coût et contrats techniques au dossier `docs/plans/etudes/migration-physique/`. Garder les montes existantes, conserver les données sources et enregistrer par voiture et monte la pression et la température initiales, les unités, les sources et l’incertitude.
 
 | Lot | Scénarios à définir d’après les contrats 107 |
 | --- | --- |
@@ -15,7 +15,7 @@ Pour chaque phénomène, préciser ce que couvre un scénario existant, ce qui d
 
 1. Vérifier masse, distribution, dimensions et rayon chargé. Sur banc de pneu, isoler raideur radiale, charge, angle, glissement et carcasse. Réserver un point en charge et en température.
 2. Sur banc de train, imposer pose/charge au moyeu indépendamment de la loi de grip. Ajuster géométrie, rapports, ressorts, amortisseurs, butées, raideurs de roulis/pompage et compliance depuis les observables correspondantes.
-3. Assembler et vérifier poids par roue, hauteurs, transfert, roulis et motricité dans des configurations réservées au contrôle. Vérifier l’assiette sous appui avec l’aéro courant. Localiser chaque écart dans son sous-système avant tout nouvel ajustement.
+3. Assembler et vérifier poids par roue, hauteurs, transfert, roulis et motricité dans des configurations réservées au contrôle. Vérifier l’assiette sous appui avec l’aéro du plan 110, en air libre puis derrière un meneur, sans retoucher les valeurs aéro calibrées par l’essai A3 ; un écart se localise d’abord dans la suspension. Localiser chaque écart dans son sous-système avant tout nouvel ajustement.
 4. Valider chaque monte avec les scénarios du dépôt et les cibles sourcées. Documenter les estimations. Conserver des essais qui séparent l’influence d’une modification pneu et d’une modification châssis.
 
 ## Bascule et retour arrière

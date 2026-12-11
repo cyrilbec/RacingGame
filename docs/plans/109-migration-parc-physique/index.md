@@ -10,7 +10,7 @@ Objectif : Étendre la couverture et qualifier voiture par voiture l’IndyCar, 
 
 ## Règles communes
 
-- Prérequis : pilote 108 qualifié, références et contrats techniques approuvés.
+- Prérequis : pilote 108 qualifié, plan 110 (aéro) terminé, références et contrats techniques approuvés.
 - Chaque véhicule est livré indépendamment, avec retour arrière par manifeste.
 - Contrôles ciblés par RG_ONLY aux prompts intermédiaires, validation complète à la finalisation.
 

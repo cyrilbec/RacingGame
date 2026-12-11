@@ -1,0 +1,37 @@
+# Chantier « Aéro : sillage, vol et calibrage » — index
+
+Orchestrateur : Haiku, thinking low
+
+Objectif : Donner au peloton un sillage physique (aspiration, perte d’appui avant/arrière en air sale), l’écoulement transversal en vol, un vent advecté par voiture et un calibrage séparateur de l’aéro.
+
+## Prompt de lancement (à coller dans une nouvelle session)
+
+> /launch-plan 110-aero-sillage
+
+## Règles communes
+
+- Prérequis : décision 107 approuvée et pilote 108 qualifié. Le plan 109 démarre après celui-ci.
+- Tout nouveau champ de manifeste vaut 0 par défaut et laisse le solveur identique au bit près ; une session solo n’est jamais modifiée par le sillage.
+- Validation : exception au règlement de `AGENTS.md` ; ce plan : RG_ONLY aux prompts intermédiaires, banc temps réel au prompt 04, validation complète au prompt 09.
+
+## Contrats figés
+
+- [contrat-sillage.md](contrat-sillage.md) — Champ de sillage, application aux efforts, branchement en session et cas numériques.
+- [contrat-vol-vent.md](contrat-vol-vent.md) — Écoulement transversal et vent advecté par voiture.
+- [contrat-calibrage-aero.md](contrat-calibrage-aero.md) — Essais séparateurs A1 à A6 et sources publiques.
+
+## Acquis
+
+- Aucun prompt fait pour l’instant.
+
+## Prompts
+
+- [Prompt 01 — Écrire les scénarios aéro](prompt-01.md) — À faire
+- [Prompt 02 — Calculer le champ de sillage](prompt-02.md) — À faire — dépend de 01
+- [Prompt 03 — Appliquer le sillage aux efforts](prompt-03.md) — À faire — dépend de 02
+- [Prompt 04 — Brancher le sillage dans la session](prompt-04.md) — À faire — dépend de 03
+- [Prompt 05 — Ajouter l’écoulement transversal](prompt-05.md) — À faire — dépend de 01
+- [Prompt 06 — Advecter le vent par voiture](prompt-06.md) — À faire — dépend de 04
+- [Prompt 07 — Calibrer le sillage et la traînée du parc](prompt-07.md) — À faire — dépend de 04, 05, 06 — essai en jeu
+- [Prompt 08 — Revoir la physique aéro](prompt-08.md) — À faire — dépend de 07
+- [Prompt 09 — Finaliser le plan aéro](prompt-09.md) — À faire — dépend de 08

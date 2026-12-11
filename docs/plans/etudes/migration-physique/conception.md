@@ -119,7 +119,7 @@ Convention du dépôt : glissement longitudinal `ωr − Vx`, vitesse de rouleme
 - **Post-pic** : `μ = μ_g + (μ_p − μ_g) exp(−v_exc / v_0)` (existant), jusqu’au blocage et au patinage.
 - **Carrossage** : poussée `F_γ = C_γ γ`, optimum `μ_y(γ) = μ (1 − k_γ (γ − γ_opt)²)`, report de charge entre les trois bandes (existant).
 - **Auto-alignement** : `M_z = −t(λ) F_y + M_zr`, forme de chasse existante. `decayExponent` n’est gardé qu’avec son essai d’identification (rapport des angles de pic de `M_z` et de `F_y`, valeur de catégorie tirée de la littérature) ; sinon il vaut 1.
-- **Résistance au roulement** : `F_r = Fz (a_r + b_r V²)`, calée sur la classe d’étiquette européenne.
+- **Résistance au roulement** : `F_r = Fz (a_r + b_r V²)`, calée sur la classe d’étiquette européenne et la littérature, jamais sur une roue libre : le terme en `V²` se confondrait avec la traînée (contrat de calibrage aéro du plan 110).
 
 ### États évolutifs
 
