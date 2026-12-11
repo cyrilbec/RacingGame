@@ -417,6 +417,7 @@ Porsche 992, asphalte sec et mouillé ; les scénarios sont les méthodes de `Ff
 - `--limit <véhicule>` : banc de limite (`LimitBenchScenarios`), mesures L1-L12 (pneu isolé par essieu à 100 km/h, voiture en R 80 m) et F1-F2 (retour de force), chacune avec sa bande ; CSV dans `artifacts/calibrage-reel/<véhicule>_limit.csv` (à résumer par script). `--limit-wet <composé>` ajoute L1, L2, L6 et L7 du composé sur `TarmacWet`, sans bande ni CSV.
 - Contrôle `Run` « retour de force : ligne droite et arrêt sans vibration… » : bruit du couple à la base avec un angle de volant quantifié, limites 0,15 et 0,5 N·m efficaces et crête.
 - `--lap <véhicule>` (avec `--stage`, `LapDriver.Report`) : tour lancé du pilote (F3, colonne) ; plusieurs minutes, hors `Run`.
+- **Variante du mode nouveau (A/B)** : `variants/<véhicule>.physicsmodel.json` (bloc `physicsModel`, copié au binaire). `RG_PHYSICS_MODEL=<fichier>` pose ce bloc sur la voiture de référence (Porsche 992 GT3 R) pour tout contrôle ou banc lancé dans le processus (`PhysicsModelVariant`) ; sans la variable, mode historique. Contrôle `physique : P6` : variante chargée, raideurs dérivées dans les plages, virage et miroir. Mode chantier ouvert (marqueur) : les `ECART` de la variante se consignent dans `docs/plans/etudes/migration-physique/calibrage-gt3r.md`.
 
 ## Mode chantier
 

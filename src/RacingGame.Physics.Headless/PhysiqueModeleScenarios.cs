@@ -99,6 +99,10 @@ internal static partial class PhysiqueModeleScenarios
         run("physique : T11 solveur du mode nouveau : arrêt, virage à gauche et à droite, miroir, couple colonne, aucune allocation (400, 1 000, 2 000 Hz)",
             () => T11Solveur(porscheManifest));
 
+        // Prompt 06 : variante GT3 R (A/B reproductible, RG_PHYSICS_MODEL).
+        run("physique : P6 variante GT3 R : bloc chargé, raideurs dérivées dans les plages de la littérature, virage et miroir proches de l'historique (400, 1 000, 2 000 Hz)",
+            () => P6Variante(porscheManifest));
+
         // C6 : bancs de séparation (RG_ONLY="physique : banc pneu" ou "physique : banc train").
         run("physique : banc pneu historique : E1 courbes Fy(α) et X(κ) de la brosse, pente, pic, miroir, forces combinées",
             () => BancPneuHistorique());

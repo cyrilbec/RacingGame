@@ -1156,8 +1156,10 @@ void RunAero()
         () => AeroScenarios.ActiveAndRealtime(LoadSpecs(porscheConfigPath)));
 }
 
+// A/B du pilote (plan 108, prompt 06) : RG_PHYSICS_MODEL=<fichier> pose ce bloc physicsModel sur le manifeste de la voiture de référence ;
+// sans la variable, les manifestes livrés sont lus tels quels (mode historique). Voir variants/README.md.
 VehicleConfiguration LoadConfiguration(string path) => Path.GetFileName(path) == "vehicle.json"
-    ? VehicleConfigLoader.LoadPackage(path).Physics
+    ? PhysicsModelVariant.Load(path, ReferenceVehicle) ?? VehicleConfigLoader.LoadPackage(path).Physics
     : VehicleConfigLoader.Load(path);
 
 VehicleSpecs LegacyPorsche() => VehicleKinematicsScenarios.Legacy(porscheConfigPath, VehicleKinematicsScenarios.PorscheLegacy);

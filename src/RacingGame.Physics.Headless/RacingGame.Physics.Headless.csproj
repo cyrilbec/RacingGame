@@ -29,6 +29,7 @@
   <ItemGroup>
     <None Include="..\..\content\surfaces\surfaces.json"
           Link="surfaces\surfaces.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <None Include="variants\*.json" Link="variants\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <None Include="..\..\content\stages\**\*.json;..\..\content\stages\**\*.bin"
           Link="stages\%(RecursiveDir)%(Filename)%(Extension)"
           CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
