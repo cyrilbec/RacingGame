@@ -21,11 +21,13 @@ Objectif : Qualifier le nouveau couple suspension–pneu en GT3 R à Sebring der
 
 ## Acquis
 
-- Aucun prompt fait pour l’instant.
+- Prompt 01 : 33 scénarios `RG_ONLY="physique : "` (`PhysiqueModeleScenarios`) ; références analytiques dans `PhysiqueAnalytique`, contrôlées contre C2 à C4. Mesures du mode nouveau en échec « chemin opt-in incomplet » ; H1 passe.
+- Prompt 01 : point à trancher au prompt 03 (V3) : l'énergie lue littéralement (effort en q seul) croît ; les valeurs de C3 supposent l'effort en `q + dt·q̇` (Euler implicite). V3 impose cette lecture.
+- Prompt 01 : écart de référence à corriger dans le contrat : `solver.json` compte 80 empreintes (4 véhicules × 2 fréquences × 10 manœuvres), C1 H1 et `reference.md` annoncent 88.
 
 ## Prompts
 
-- [Prompt 01 — Écrire les scénarios du pilote](prompt-01.md) — À faire
+- [Prompt 01 — Écrire les scénarios du pilote](prompt-01.md) — Fait
 - [Prompt 02 — Brancher le modèle par manifeste](prompt-02.md) — À faire — dépend de 01
 - [Prompt 03 — Intégrer la verticale et l’assiette](prompt-03.md) — À faire — dépend de 02
 - [Prompt 04 — Intégrer les efforts tangentiels](prompt-04.md) — À faire — dépend de 03
