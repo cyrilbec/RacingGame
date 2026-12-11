@@ -73,7 +73,7 @@ internal static class SkyEphemerisScenarios
             if (Elevation(june21, minute, newYork, DaytonaLat, DaytonaLon) >= 0) rise = minute;
         Require(rise >= 6 * 60 + 20 && rise <= 6 * 60 + 35, $"éphéméride : Daytona 21 juin, lever à la minute {rise}");
 
-        // Sebring, 21 décembre 2026 : maximum de la journée (À RECALIBRER : valeur d'Imola, 22,2°, remplacée par la mesure de l'éphéméride à Sebring).
+        // Sebring, 21 décembre 2026 : maximum de la journée (À RECALIBRER : mesure de l'éphéméride à Sebring).
         TimeZoneInfo newYorkWinter = SiteClock.Zone("America/New_York");
         DateOnly dec21 = new(2026, 12, 21);
         double winter = double.MinValue;

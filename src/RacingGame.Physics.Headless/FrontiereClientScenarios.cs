@@ -225,7 +225,7 @@ internal static partial class FrontiereClientScenarios
             bool written = Leaves(typeof(FrameView)).Where(l => l.Path == leaf.Path).Any(l => sessions.Any(s => NonZero(s.Written, l)));
             if (!written) neverWritten.Add(leaf.Path);
         }
-        // À RECALIBRER : ces champs étaient écrits par les sessions factices d'Imola (passage couvert, sortie de piste, choc, disque chaud, printemps) ;
+        // À RECALIBRER : ces champs étaient écrits par les sessions factices d'origine (passage couvert, sortie de piste, choc, disque chaud, printemps) ;
         // les mêmes commandes sur Sebring (sans passage couvert) ne les écrivent plus. Tolérés et affichés tant que les scripts ne sont pas refaits sur Sebring.
         HashSet<string> toRecalibrate =
         [

@@ -20,7 +20,7 @@ internal static class FrontiereChargementPisteScenarios
     private const string VehicleId = "2024_porsche_992_gt3_r";
     private const string StageId = "sebring";
 
-    // Références relevées sur sebring, puis figées. À RECALIBRER : valeurs d'Imola (4940,3604 m, 4 points, 9881 cellules) remplacées par celles de Sebring.
+    // Références relevées sur sebring, puis figées. Valeurs de Sebring.
     private const float RefRoadLengthMeters = 5843.231f;
     private const int RefCheckpointCount = 2;
     private const int RefVertexCount = 1370863;

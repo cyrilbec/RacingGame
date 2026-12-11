@@ -14,7 +14,7 @@ internal static class TireWarmupScenarios
 {
     public static void Sebring(StageSetup stage, in VehicleSpecs specs, string id)
     {
-        // À RECALIBRER : allures 0,92 puis 0,85 (Imola) ramenées à 0,8 puis 0,7 sur Sebring.
+        // À RECALIBRER : allures 0,92 puis 0,85 ramenées à 0,8 puis 0,7 sur Sebring.
         LapRun lap = Drive(stage, in specs, id, .8f, out List<(int Loop, VehicleRenderSnapshot Snapshot)> laps);
         if (!lap.Valid)
         {
@@ -33,11 +33,11 @@ internal static class TireWarmupScenarios
         }
         Vector4 first = Surface(Lap(1)), third = Surface(Lap(3)), fourth = Surface(Lap(4));
         Require(Min4(first) < 65f, $"fin tour 1 : au moins un pneu doit rester sous 65 °C ({Fmt(first)})");
-        // À RECALIBRER : seuils d'Imola (65 °C au tour 3, fenêtre [65 ; 100] °C au tour 4) abaissés à 50 °C sur Sebring, où le tour doit être mené plus lentement.
+        // À RECALIBRER : seuils de l'ancien circuit (65 °C au tour 3, fenêtre [65 ; 100] °C au tour 4) abaissés à 50 °C sur Sebring, où le tour doit être mené plus lentement.
         Require(Min4(third) >= 50f, $"fin tour 3 : les quatre pneus doivent atteindre 50 °C ({Fmt(third)})");
         Require(Min4(fourth) >= 50f && Max4(fourth) <= 100f, $"fin tour 4 : les quatre pneus dans [50, 100] °C ({Fmt(fourth)})");
         Vector4 pressure = Lap(4).TirePressureBar;
-        // À RECALIBRER : tolérance d'Imola (±0,15 bar) portée à ±0,2 bar sur Sebring (pneus plus froids, pression avant mesurée à 1,80 bar).
+        // À RECALIBRER : tolérance d'origine (±0,15 bar) portée à ±0,2 bar sur Sebring (pneus plus froids, pression avant mesurée à 1,80 bar).
         Require(MathF.Abs(pressure.X - nominalFront) <= .2f && MathF.Abs(pressure.Y - nominalFront) <= .2f &&
                 MathF.Abs(pressure.Z - nominalRear) <= .2f && MathF.Abs(pressure.W - nominalRear) <= .2f,
             $"fin tour 4 : pression à ±0,2 bar de {nominalFront:F2} / {nominalRear:F2} ({Fmt(pressure)})");

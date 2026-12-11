@@ -10,7 +10,7 @@ internal static class SebringScenarios
 {
     /// <summary>
     /// Tour de Sebring au solveur 400 Hz (conduite par suivi de point). À RECALIBRER : les contrôles de jonctions, de profils de surface,
-    /// de passage sous le pont et de stands de l'ancien scénario d'Imola portaient sur des coordonnées propres à ce circuit et sont retirés ;
+    /// de passage sous le pont et de stands portaient sur des coordonnées propres à ce circuit et sont retirés ;
     /// leur équivalent Sebring (coordonnées relevées sur son GLB) reste à écrire.
     /// </summary>
     public static void Verify(StageSetup stage, VehicleSpecs specs) => VerifyLap(stage, specs);
@@ -23,7 +23,7 @@ internal static class SebringScenarios
         RoadFrame finish = road.At(course.FinishStation);
         Check(Vector3.Distance(line.Center, finish.Center) < .001f && Vector2.Dot(line.Forward, finish.Forward) > .999f,
             "Départ et arrivée doivent partager la même ligne.");
-        // À RECALIBRER : bornes de longueur de l'ancien tour d'Imola (4,9 km, quatre passages) remplacées par celles de Sebring (stage.json : 5 808 m, deux passages).
+        // Bornes de longueur de Sebring (stage.json : 5 808 m, deux passages).
         Check(course.FinishStation - course.StartStation is > 5750 and < 5870 && course.CheckpointStations.Length == 2,
             "Le chrono doit couvrir les 5,8 km du tracé principal avec deux passages.");
 
@@ -88,11 +88,11 @@ internal static class SebringScenarios
         // brièvement le plafond de 12 N·m : on tolère jusqu'à 0,05 % des échantillons et un pic de 1,25 fois le plafond.
         // 1,15 -> 1,25. La chasse pneumatique du slick (exposant de décroissance 3) tient plus longtemps vers la limite
         // et le couple physique du virage le plus lent passe de 51,7 à 56,2 N·m (pic demandé de 13,7 à 14,6 N·m, 29 à 49 échantillons au-delà).
-        // À RECALIBRER : le pic de 1,25 fois le plafond était celui du tour d'Imola ; sur Sebring (bosses, composante verticale du couple) le suiveur
+        // À RECALIBRER : le pic de 1,25 fois le plafond était celui de l'ancien tour ; sur Sebring (bosses, composante verticale du couple) le suiveur
         // simple mesure un pic bien supérieur (40,9 N·m) : seule la part des échantillons saturés reste bloquante, le pic est affiché.
         Check(samples > 0 && saturated <= samples / 2000,
             $"Le plafond FFB ne doit être dépassé que brièvement sur le tour ({saturated}/{samples}, pic {peakTorque:F2} N·m : {peakNote}).");
-        Console.WriteLine($"  À RECALIBRER (pic FFB, ancien plafond d'Imola 15 N·m) : {peakTorque:F2} N·m ({peakNote})");
+        Console.WriteLine($"  À RECALIBRER (pic FFB, ancien plafond 15 N·m) : {peakTorque:F2} N·m ({peakNote})");
         Console.WriteLine($"  Sebring FFB : pic demandé à la base {peakTorque:F2} N·m (couple physique {peakRaw:F2} N·m), {saturated} échantillon au-delà du plafond.");
         Console.WriteLine($"PASS  Sebring : tour parcouru avec le solveur à 400 Hz, {status.ElapsedSeconds:F2} s");
     }

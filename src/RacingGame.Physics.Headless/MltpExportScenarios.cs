@@ -40,7 +40,7 @@ internal static class MltpExportScenarios
             i++;
         }
         Console.WriteLine($"  export piste : {corridor.Count} nœuds, courbure intégrée {turn:F4} rad (2π = {2 * Math.PI:F4})");
-        // Le sens de la boucle n'est pas imposé (Imola : antihoraire, +2π ; Sebring : horaire, −2π) : on contrôle la valeur absolue.
+        // Le sens de la boucle n'est pas imposé (Sebring : horaire, −2π) : on contrôle la valeur absolue.
         Require(Math.Abs(Math.Abs(turn) / (2 * Math.PI) - 1) < .01, $"courbure intégrée {turn:F4} rad : ±2π à 1 % près attendu");
     }
 

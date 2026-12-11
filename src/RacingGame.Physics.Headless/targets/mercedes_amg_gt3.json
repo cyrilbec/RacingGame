@@ -139,7 +139,7 @@
    "max": 121.0,
    "unit": "s",
    "confidence": "estimate",
-   "source": "A RECALIBRER : bande Imola 99-103.5 s retiree avec le circuit ; mesure du solveur 116.7 s au retrait"
+   "source": "A RECALIBRER : bande d'origine retiree avec le circuit ; mesure du solveur 116.7 s au retrait"
   },
   {
    "id": "W1",
