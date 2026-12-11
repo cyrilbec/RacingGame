@@ -358,6 +358,7 @@ internal static class ArchitectureScenarios
         ["RacingGame.Physics.Headless.InfoTimingBench"] = "banc : durée affichée sur ligne ~ par un contrôle bloquant, jamais jugée",
         ["RacingGame.Physics.Headless.PilotAxisDelayBench"] = "banc : retard des axes",
         ["RacingGame.Physics.Headless.RealtimeBench"] = "banc : boucle temps réel",
+        ["RacingGame.Physics.Headless.TracksideBench"] = "banc : cadence et coût du choc de l'étude bord de piste",
         ["RacingGame.Audio"] = "production : moteur audio temps réel",
         ["RacingGame.Audio.Fmod"] = "production : adaptateur FMOD",
         ["RacingGame.Launcher"] = "production : application de lancement",

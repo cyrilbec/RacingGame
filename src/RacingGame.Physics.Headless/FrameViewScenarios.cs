@@ -43,7 +43,7 @@ internal static class FrameViewScenarios
         RequireSize<DashboardScreenView>(1824);
         RequireSize<WeatherFxView>(44);
         RequireSize<EffectsView>(636);
-        RequireSize<FrameView>(25672);
+        RequireSize<FrameView>(25708);
         RequireSize<OpponentExtraView>(64);
         RequireSize<ScatterView>(16);
         RequireSize<KeychainView>(68);

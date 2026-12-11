@@ -288,11 +288,11 @@ if (Environment.GetEnvironmentVariable("RG_TRACKSIDE_STUDY") is "1" or "referenc
     Run("étude bord de piste remise à zéro", () => TracksideStudy.ResetAttempt(LoadSpecs(porscheConfigPath), Sebring()));
     foreach (int hz in new[] { 1000, 2000 })
     {
-        Bench($"étude bord de piste coût du choc {hz} Hz", () => TracksideStudy.ImpactCost(LoadSpecs(porscheConfigPath), Sebring(), hz));
+        Bench($"étude bord de piste coût du choc {hz} Hz", () => TracksideBench.ImpactCost(LoadSpecs(porscheConfigPath), Sebring(), hz));
         foreach (bool prototype in new[] { false, true })
         foreach (int count in new[] { 0, 1, 32 })
             Bench($"étude bord de piste {(prototype ? "prototype" : "référence")} {hz} Hz, {count} plots",
-                () => TracksideStudy.Benchmark(LoadSpecs(porscheConfigPath), Sebring(), hz, count, prototype));
+                () => TracksideBench.Benchmark(LoadSpecs(porscheConfigPath), Sebring(), hz, count, prototype));
     }
 }
 

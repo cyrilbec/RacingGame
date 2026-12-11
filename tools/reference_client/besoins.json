@@ -567,6 +567,32 @@
    "manque": null
   },
   {
+   "id": "bordpiste.objets",
+   "famille": "ambiance",
+   "fonction": "savoir combien d'objets mobiles de bord de piste dessiner",
+   "source": "frame",
+   "lectures": [
+    "trackside_object_count"
+   ],
+   "controle": "fini",
+   "partie": "sec",
+   "plan": null,
+   "manque": null
+  },
+  {
+   "id": "bordpiste.poses",
+   "famille": "ambiance",
+   "fonction": "lire les poses et états des objets dynamiques de bord de piste",
+   "source": "export",
+   "lectures": [
+    "rg_host_trackside_objects"
+   ],
+   "controle": "appel",
+   "partie": "sec",
+   "plan": null,
+   "manque": null
+  },
+  {
    "id": "oiseaux.nombre",
    "famille": "ambiance",
    "fonction": "savoir combien d'oiseaux dessiner",

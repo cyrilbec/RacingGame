@@ -56,6 +56,15 @@ internal static class FrontiereSceneVehiculeScenarios
             At("DriverEye", -0.285f, 0.93f, 0.32f), At("HoodCamera", 0, 0.78f, -1.7f),
             Tilted("SteeringWheel", 0.991f, 0.133f, new Vector3(-0.292f, 0.7f, -0.186f)),
         ]),
+        // Monoplace : ni essuie-glace, ni porte-clés, ni feux déclarés dans model.tscn.
+        ["indycar_2026_road"] = new(new Vector3(2.044815f, 1.173363f, 5.232371f), "Asset/COCKPIT_HR/STEER_HR",
+        [
+            new("Asset", Vector3.Zero, Placed: false),
+            At("WheelFrontLeft", -0.8385f, 0.355448f, -1.325643f), At("WheelFrontRight", 0.8385f, 0.355448f, -1.325643f),
+            At("WheelRearLeft", -0.7935f, 0.364582f, 1.703393f), At("WheelRearRight", 0.7935f, 0.364582f, 1.703393f),
+            At("DriverEye", 0f, 0.91f, -0.17f), At("HoodCamera", 0, 0.74f, -1.52f),
+            Tilted("SteeringWheel", 0.984808f, 0.173648f, new Vector3(0f, 0.556851f, -0.574792f)),
+        ]),
         // Deux essuie-glaces : chaque marqueur porte un enfant « Axis » orienté (colonnes relevées à la main).
         ["mercedes_amg_gt3"] = new(new Vector3(2.049f, 1.238f, 4.645f), "Asset/Cockpit/SteeringWheel",
         [

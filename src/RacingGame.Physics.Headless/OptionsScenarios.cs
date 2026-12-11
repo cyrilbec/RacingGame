@@ -15,10 +15,10 @@ internal static class OptionsScenarios
     private static readonly HostConditions ReferenceConditions = new(HostWeatherPreset.Dry, 40f, 1u, 1d, HostInitialWater.FromWeather, ReferenceCompound);
 
     // Partie lancée par l'hôte avec les défauts du catalogue : vent d'après la météo, 45°, graine 1, sur la voiture, air à 20 °C.
-    private static readonly HostConditions DefaultHostConditions = ReferenceConditions with { Wind = new HostWind(HostWindMode.FromWeather, 45f, 1u, true), AirTemperatureC = 20f };
+    private static readonly HostConditions DefaultHostConditions = ReferenceConditions with { Wind = new HostWind(HostWindMode.FromWeather, 45f, 1u, true), AirTemperatureC = 20f, TireBlanketC = 0f };
 
     // Ordre attendu des groupes et des identifiants, `view.mirror.*` développés.
-    private static readonly string[] Groups = ["session", "weather", "time", "car", "controls", "ffb", "view", "render", "render-image", "render-light", "render-world", "simulation", "wildlife"];
+    private static readonly string[] Groups = ["session", "weather", "time", "car", "controls", "ffb", "view", "render", "render-image", "render-light", "render-world", "render-mirrors", "simulation", "wildlife"];
 
     private static readonly string[] ExpectedIds =
     [

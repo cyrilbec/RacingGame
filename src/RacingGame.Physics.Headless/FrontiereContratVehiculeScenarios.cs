@@ -37,10 +37,20 @@ internal static unsafe partial class NativeHostScenarios
         using Utf8 s = new();
         HostContent content = new DirectoryHostContent(root, Path.GetTempPath());
         string[] vehicles = [.. content.AsContentStore().ListDirectories("vehicles")];
-        Require(vehicles.Length == VehicleAddonsExpected.Count, $"{vehicles.Length} voitures au lieu de {VehicleAddonsExpected.Count}");
+        Require(VehicleAddonsExpected.Keys.All(vehicles.Contains), $"voitures à porte-clés absentes de vehicles/ : {string.Join(", ", VehicleAddonsExpected.Keys.Except(vehicles))}");
         foreach (string id in vehicles)
         {
-            Require(VehicleAddonsExpected.TryGetValue(id, out VehicleAddons? want), $"voiture inattendue : {id}");
+            if (!VehicleAddonsExpected.TryGetValue(id, out VehicleAddons? want))
+            {
+                // Voiture sans porte-clés ni pneus déformés (monoplace) : les deux blocs sont publiés désactivés.
+                VehicleSceneInfo bare = HostSceneDescriptions.Vehicle(content, id);
+                Require(!bare.Keychain.Enabled && !bare.TireDeformation.Enabled, $"{id} : porte-clés et pneus déformés non déclarés, blocs désactivés attendus");
+                using JsonDocument bareDoc = Describe(describeVehicle, s, root, id, out _);
+                Require(!bareDoc.RootElement.GetProperty("keychain").GetProperty("enabled").GetBoolean()
+                    && !bareDoc.RootElement.GetProperty("tireDeformation").GetProperty("enabled").GetBoolean(), $"{id} : JSON keychain et tireDeformation désactivés");
+                Console.WriteLine($"    {id} : sans porte-clés ni pneus déformés (blocs désactivés)");
+                continue;
+            }
             string[] fields = ["frontLeft", "frontRight", "rearLeft", "rearRight"];
             using JsonDocument doc = Describe(describeVehicle, s, root, id, out _);
             JsonElement r = doc.RootElement;

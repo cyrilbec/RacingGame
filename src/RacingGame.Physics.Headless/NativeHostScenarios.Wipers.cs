@@ -25,9 +25,14 @@ internal static unsafe partial class NativeHostScenarios
         string[] vehicles =
         [
             .. Directory.GetDirectories(Path.Combine(clientRoot, "vehicles"))
-                .Where(d => File.Exists(Path.Combine(d, "vehicle.json"))).Select(d => Path.GetFileName(d)).Order(StringComparer.Ordinal),
+                .Where(d => DeclaresWipers(Path.Combine(d, "vehicle.json"))).Select(d => Path.GetFileName(d)).Order(StringComparer.Ordinal),
         ];
         Require(vehicles.Length >= 3, $"{vehicles.Length} voitures dans vehicles/ (attendu au moins 3)");
+
+        // Une monoplace sans pare-brise (IndyCar) ne déclare pas visual.wipers : hors du périmètre de ce contrôle.
+        static bool DeclaresWipers(string manifest) =>
+            File.Exists(manifest) && System.Text.Json.JsonDocument.Parse(File.ReadAllText(manifest)).RootElement
+                .TryGetProperty("visual", out var visual) && visual.TryGetProperty("wipers", out _);
 
         MethodInfo? export = typeof(Exports).GetMethods(BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public)
             .FirstOrDefault(m => m.GetCustomAttribute<UnmanagedCallersOnlyAttribute>()?.EntryPoint == "rg_host_set_wiper_geometry");

@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using System.Numerics;
 using RacingGame.Physics.Contracts;
 using RacingGame.Physics.Track;
@@ -12,7 +11,7 @@ internal static partial class TracksideStudy
     private const int Hz = 1000;
 
     // A single sphere centred on the mass reference isolates the normal response.
-    private static VehicleSpecs Instrument(VehicleSpecs specs)
+    internal static VehicleSpecs Instrument(VehicleSpecs specs)
     {
         specs.ChassisCollisionSpheres = [new(specs.CenterOfMassFromAxleMidpointMeters, SphereRadius, .48f, .12f)];
         return specs;
@@ -30,9 +29,10 @@ internal static partial class TracksideStudy
         if (!condition) throw new InvalidOperationException(message);
     }
 
-    private readonly record struct Impact(float Peak, float BrakeTimeMs, float Rebound, float Depth, float EnergyLost, float SpeedAtBacking);
+    internal readonly record struct Impact(float Peak, float BrakeTimeMs, float Rebound, float Depth, float EnergyLost, float SpeedAtBacking);
 
-    private static Impact ImpactAgainst(VehicleSpecs specs, StageSetup stage, float speed, bool soft, int hz, out double microseconds, bool measure = false)
+    /// <summary>`clock` (horloge d'un banc, en ticks) mesure les premiers 50 ms ; `ticks` reste à 0 sans horloge.</summary>
+    internal static Impact ImpactAgainst(VehicleSpecs specs, StageSetup stage, float speed, bool soft, int hz, out long ticks, Func<long>? clock = null)
     {
         // Suspend the car above the road for 300 ms to remove tire/road braking.
         Vector3 start = stage.GetSpawn(specs, out _).PositionMeters + 2 * Vector3.UnitZ;
@@ -47,13 +47,13 @@ internal static partial class TracksideStudy
         SetVelocity(solver, speed * Vector3.UnitX);
         float previous = speed, peak = 0, depth = 0, rebound = 0, atBacking = 0;
         int brakeStart = -1, brakeEnd = -1;
-        long ticks = 0;
-        int timedSteps = measure ? hz / 20 : 0;
+        ticks = 0;
+        int timedSteps = clock is null ? 0 : hz / 20;
         for (int step = 0; step < 3 * hz / 10; step++)
         {
-            long startTime = step < timedSteps ? Stopwatch.GetTimestamp() : 0;
+            long startTime = step < timedSteps ? clock!() : 0;
             session.Advance();
-            if (step < timedSteps) ticks += Stopwatch.GetTimestamp() - startTime;
+            if (step < timedSteps) ticks += clock!() - startTime;
             solver.GetCollisionSphere(0, out Vector3 center, out float radius, out _, out _);
             float vx = solver.ReadSnapshot().LinearVelocityMps.X;
             float penetration = center.X + radius - face.X;
@@ -67,7 +67,6 @@ internal static partial class TracksideStudy
         }
         Check(brakeEnd >= brakeStart && brakeStart >= 0, "Décélération 90–10 % incomplète.");
         Check(world.Cushion == (soft ? layer : null), "Pose de la barrière modifiée.");
-        microseconds = measure ? ticks * 1_000_000d / Stopwatch.Frequency / timedSteps : 0;
         return new(peak, (brakeEnd - brakeStart) * (1000f / hz), rebound, depth,
             .5f * specs.MassKg * (speed * speed - rebound * rebound), atBacking);
     }
@@ -83,25 +82,6 @@ internal static partial class TracksideStudy
         Check(tire.Peak < wall.Peak && tire.BrakeTimeMs > wall.BrakeTimeMs && tire.Rebound < wall.Rebound,
             "Les pneus doivent freiner sur davantage de pas, avec un pic et un rebond inférieurs au mur.");
         if (speed >= 90) Check(tire.Depth > Stroke - .01f && tire.SpeedAtBacking < .9f * speed, "La butée doit être sollicitée après freinage.");
-    }
-
-    public static void ImpactCost(VehicleSpecs stock, StageSetup stage, int hz)
-    {
-        VehicleSpecs specs = Instrument(stock);
-        const int windows = 9;
-        double[] wall = new double[windows], tire = new double[windows];
-        for (int i = -2; i < windows; i++)
-        {
-            for (int order = 0; order < 2; order++)
-            {
-                bool soft = ((i + order) & 1) != 0;
-                ImpactAgainst(specs, stage, 35, soft, hz, out double cost, measure: true);
-                if (i >= 0) (soft ? tire : wall)[i] = cost;
-            }
-        }
-        Array.Sort(wall);
-        Array.Sort(tire);
-        Console.WriteLine($"  médiane de {windows} chocs, premiers 50 ms : mur {wall[windows / 2]:F2} µs/pas, pneus {tire[windows / 2]:F2} µs/pas");
     }
 
     private sealed class ConeRig : IDisposable
