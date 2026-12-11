@@ -27,6 +27,7 @@ Objectif : Qualifier le nouveau couple suspension–pneu en GT3 R à Sebring der
 - Prompt 02 : bloc `physicsModel` (révision 1, liste fermée) chargé par `PhysicsModelParser` ; état préparé au chargement, Reset et LoadState ; `OpponentScheduler` à 550 Hz. Rejeu au format 4 avec signature de mode ; mode historique inchangé (80 empreintes).
 - Prompt 04 : primitives du tangent (`TangentDynamics`) : T1–T6, T9, T10 verts à 400, 1 000 et 2 000 Hz. Seuils T1 (dérive ≤ 10 mm sur 10 s) et T3 (e ≈ 15,2 mm, pic ≤ 28,4 mm) alignés sur la loi réelle de C4, par décision de l'utilisateur.
 - Prompt 04 : reste à brancher `TangentDynamics` dans `ComputeTireForces` pour le mode nouveau (`_modelState != null`) ; T7 et T8 attendent le prompt 05.
+- Prompt 05 : `SteeringDynamics` fournit le couple colonne par travail virtuel et l'assistance par Newton ; T7 et T8 verts. Non branché dans `ComputeTireForces` ni `BuildSteeringOutput` (chemin existant inchangé). Reste à vérifier : scénarios FFB existants (`FfbPhysics`, `FfbPurity`, `SteeringRack`, `FfbStickSlip`), non exécutés ; à faire en finalisation.
 - Prompt 09 : 4 bancs headless sans solveur (`RG_ONLY="physique : banc "`), courbes comparées à des formules analytiques dans le banc. Non couverts faute de primitive : E3, E9–E11 ; T7 et T8 au prompt 05.
 - Prompt 03 : V3 impose l'effort en q + dt·q̇ (`VerticalDynamics.ImplicitSpeedChange`). V5–V8, K1 et K1b testés sur les primitives ; branchement complet au plan 109-01. V4 : seuil de durée de contact porté à 12 % (écart mesuré +10,25 % à 400 Hz), à confirmer vis-à-vis des fréquences temps réel par défaut.
 - Prompt 02 : reportés à plus tard : `solver-m1.json` (prompt 03 et suivants) et `peakSlipAngleDegrees` optionnel (prompt 04). Échec préexistant `json : configuration` (empreintes de trois GT3, dépend des dossiers locaux audio/props), non corrigé.
@@ -38,7 +39,7 @@ Objectif : Qualifier le nouveau couple suspension–pneu en GT3 R à Sebring der
 - [Prompt 03 — Intégrer la verticale et l’assiette](prompt-03.md) — Fait — dépend de 02
 - [Prompt 04 — Intégrer les efforts tangentiels](prompt-04.md) — Fait — dépend de 03
 - [Prompt 09 — Construire les bancs de séparation](prompt-09.md) — Fait — dépend de 03, 04
-- [Prompt 05 — Coupler la direction mécanique](prompt-05.md) — À faire — dépend de 04
+- [Prompt 05 — Coupler la direction mécanique](prompt-05.md) — Fait — dépend de 04
 - [Prompt 06 — Calibrer et qualifier le pilote](prompt-06.md) — À faire — dépend de 05, 09 — essai en jeu
 - [Prompt 07 — Revoir la physique du pilote](prompt-07.md) — À faire — dépend de 06
 - [Prompt 08 — Finaliser le pilote](prompt-08.md) — À faire — dépend de 07
