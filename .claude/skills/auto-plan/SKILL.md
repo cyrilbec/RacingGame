@@ -35,7 +35,7 @@ Jamais Opus ni Fable en coordination. Session plus faible : donner la commande d
 
 Dernière sollicitation avant l'essai final. `AskUserQuestion`, options proposées, seulement ce qui manque :
 
-1. Par besoin : symptôme, « réussi si » (chiffre et essai en jeu), priorité, hors périmètre.
+1. Par besoin sans fiche décidée : les questions de `cadrage-plan`, étape 2 (fiche décidée : rien à demander).
 2. Fenêtres Godot autorisées (captures) ? Mesures de performance en plein écran, machine au repos ?
 3. Sous-agents compilant en même temps (2 proposés ; plus consomme le quota plus vite) ? Opus permis pour les choix d'architecture ?
 4. Après l'essai final réussi : fusionner et pousser `main` sans autre question ?

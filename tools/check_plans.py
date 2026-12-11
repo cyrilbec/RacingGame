@@ -18,8 +18,13 @@ Usage : python -I tools/check_plans.py [--next-number]
   (avertissement).
 - Contrats et code : identifiant en backticks (`Type`, `Type.Membre`) d'un contrat cité par un
   prompt « Fait », absent de src/*.cs : avertissement (noms de 4 lettres au moins).
-- Coût : plan d'au moins 4 prompts dont plus de la moitié sont en Sonnet ou Opus sans
-  justification entre parenthèses sur la ligne « Modèle » : avertissement.
+- Coût (avertissements) : prompt en Sonnet high, xhigh ou max sans justification entre
+  parenthèses sur la ligne « Modèle » ; plan de plus de 10 prompts ; plus de 2 plans actifs sans
+  aucun prompt « Fait » (plans rédigés d'avance, dont les fichiers de départ se périment) ;
+  numéro de ligne dans « Fichiers de départ » d'un prompt « À faire » (citer des symboles).
+- --symboles <plan> [NN] : pour chaque prompt « À faire » (ou le prompt NN), chemins et
+  identifiants en backticks de « Fichiers de départ » absents du dépôt, une ligne
+  « ABSENT prompt NN : <nom> » chacun ; rien d'autre n'est contrôlé, code de retour 0.
 - Ancien format (un seul fichier NN-<chantier>.md) : accepté avec un avertissement, contrôlé
   comme avant (titres « ## Prompt NN — Titre — statut » suivis d'une ligne « Modèle »).
 - Archives (docs/plans/archives/) : ignorées, non contrôlées.
@@ -35,6 +40,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 PLANS = ROOT / "docs" / "plans"
 PROMPT_WARN_BYTES = 3072
+MAX_PROMPTS = 10
+MAX_UNSTARTED = 2
 CONTRATS_RE = re.compile(r"^Contrats à lire : (.+)$")
 LINK_RE = re.compile(r"\]\(([^)]+\.md)\)")
 IDENT_RE = re.compile(r"`([A-Z][A-Za-z0-9]*(?:\.[A-Za-z_][A-Za-z0-9_]*)?)`")
@@ -53,6 +60,7 @@ ANY_PROMPT_RE = re.compile(r"^## Prompt (?!de lancement)")
 
 errors = []
 warnings = []
+unstarted = []
 
 
 def rel(path):
@@ -90,7 +98,34 @@ def check_model_line(path, lines, start, num):
         return None
     if mm.group(1) == "Opus" and "(" not in model_line:
         err(path, j + 1, f"Opus sans justification sur la ligne Modèle du prompt {num}")
-    return mm.group(1), "(" in model_line
+    return mm.group(1), "(" in model_line, mm.group(3)
+
+
+START_RE = re.compile(r"^- Fichiers de départ : (.+)$")
+LINE_REF_RE = re.compile(r"~\s*`?\d{2,4}|\blignes? ~?\d|\b\d{2,4}-\d{2,4}\b|\.\w{1,4}:\d+")
+PATH_RE = re.compile(r"`([\w./-]+/[\w.-]+\.\w{1,5})`")
+NAME_RE = re.compile(r"`([A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)*)`")
+
+
+def starting_files(lines):
+    """Texte des lignes « - Fichiers de départ : » d'un prompt."""
+    return [m.group(1) for m in map(START_RE.match, lines) if m]
+
+
+def absent_starting_refs(lines):
+    """Chemins et identifiants des fichiers de départ absents du dépôt."""
+    out = []
+    for text in starting_files(lines):
+        for p in PATH_RE.findall(text):
+            if not (ROOT / p).exists():
+                out.append(p)
+        for tok in NAME_RE.findall(text):
+            if "/" in tok or re.search(r"\.(cs|md|json|gd|ps1|py|tscn|tres)$", tok):
+                continue
+            name = tok.split(".")[-1]
+            if len(name) >= 4 and name not in source_tokens():
+                out.append(tok)
+    return out
 
 
 _SOURCE_TOKENS = None
@@ -190,7 +225,7 @@ def check_dir(path, archived, numbers):
 
     cited = set()
     files = {}
-    models = []
+    line_refs = []
     for f in sorted(path.glob("prompt-*.md")):
         m = PROMPT_FILE_RE.match(f.name)
         if not m:
@@ -209,7 +244,11 @@ def check_dir(path, archived, numbers):
         elif m.group(2) != title:
             err(f, 1, f"titre différent de l'index (« {title} »)")
         if not archived:
-            models.append(check_model_line(f, plines, 1, num))
+            model = check_model_line(f, plines, 1, num)
+            if model and model[0] != "Haiku" and model[2] in ("high", "xhigh", "max") and not model[1]:
+                warn(f, f"{model[0]} {model[2]} sans justification entre parenthèses : baisser l'effort ou dire pourquoi")
+            if listed[num][2] == "À faire" and any(LINE_REF_RE.search(t) for t in starting_files(plines)):
+                line_refs.append(num)
             if f.stat().st_size > PROMPT_WARN_BYTES:
                 warn(f, f"prompt de {f.stat().st_size} octets (> {PROMPT_WARN_BYTES}) : sortir les valeurs dans un contrat ou le scinder")
             for k, pl in enumerate(plines, start=1):
@@ -234,9 +273,12 @@ def check_dir(path, archived, numbers):
         elif all(s == "Fait" for _, _, s in listed.values()):
             warn(path, "tous les prompts sont « Fait » : prêt à archiver (checklist de fin de plan)")
     if not archived:
-        heavy = sum(1 for m in models if m and m[0] != "Haiku" and not m[1])
-        if len(models) >= 4 and heavy * 2 > len(models):
-            warn(path, f"{heavy}/{len(models)} prompts en Sonnet/Opus sans justification : contrat complet et fichiers de départ pour descendre en Haiku, ou justifier entre parenthèses")
+        if line_refs:
+            warn(path, f"numéros de ligne dans « Fichiers de départ » des prompts {', '.join(line_refs)} : citer des symboles (les lignes se périment)")
+        if len(listed) > MAX_PROMPTS:
+            warn(path, f"{len(listed)} prompts (> {MAX_PROMPTS}) : regrouper les petits prompts (données, doc) avec leur voisin ou la finalisation")
+        if listed and not any(s == "Fait" for _, _, s in listed.values()):
+            unstarted.append(path.name)
         check_contract_identifiers(path, listed, files)
         for num, (i, ds) in deps.items():
             for d in ds:
@@ -293,9 +335,39 @@ def next_number():
     return 0
 
 
+def symbols(args):
+    """Fichiers de départ absents, par prompt « À faire » d'un plan (ou un seul prompt)."""
+    if not args:
+        print("usage : --symboles <plan> [NN]")
+        return 2
+    matches = [p for p in PLANS.iterdir() if p.is_dir() and (p.name == args[0] or p.name.startswith(args[0] + "-"))]
+    if len(matches) != 1:
+        print(f"plan introuvable ou ambigu : {args[0]}")
+        return 2
+    plan = matches[0]
+    status = {}
+    for line in (plan / "index.md").read_text(encoding="utf-8").splitlines():
+        m = LIST_RE.match(line)
+        if m:
+            status[m.group(1)] = m.group(4)
+    nums = [args[1].zfill(2)] if len(args) > 1 else [n for n, s in status.items() if s == "À faire"]
+    count = 0
+    for num in nums:
+        f = plan / f"prompt-{num}.md"
+        if not f.exists():
+            continue
+        for ref in absent_starting_refs(f.read_text(encoding="utf-8").splitlines()):
+            print(f"ABSENT prompt {num} : {ref}")
+            count += 1
+    print(f"{plan.name} : {count} référence(s) absente(s) dans {len(nums)} prompt(s).")
+    return 0
+
+
 def main():
     if "--next-number" in sys.argv[1:]:
         return next_number()
+    if "--symboles" in sys.argv[1:]:
+        return symbols(sys.argv[sys.argv.index("--symboles") + 1:])
     numbers = {}
     active_dirs = sorted(p for p in PLANS.iterdir() if p.is_dir() and p.name not in ("archives", "_modele", "etudes"))
     active_files = sorted(PLANS.glob("[0-9]*.md"))
@@ -303,6 +375,9 @@ def main():
         check_dir(p, archived=False, numbers=numbers)
     for p in active_files:
         check_file(p, archived=False, numbers=numbers)
+    if len(unstarted) > MAX_UNSTARTED:
+        warnings.append(f"AVERT docs/plans: {len(unstarted)} plans sans prompt « Fait » (> {MAX_UNSTARTED}) : "
+                        f"n'écrire que le plan suivant, garder les autres en fiche de cadrage ({', '.join(unstarted)})")
 
     for line in warnings + errors:
         print(line)

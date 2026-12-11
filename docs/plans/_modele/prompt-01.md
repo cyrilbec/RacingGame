@@ -1,10 +1,10 @@
 # Prompt 01 — <Titre>
 
-Modèle : Haiku, thinking low (<Sonnet si calcul ou débogage délicat ; raison si Opus>).
+Modèle : Haiku, thinking low <!-- choix : /write-plan, étape 5 ; raison entre parenthèses si Sonnet high ou Opus -->
 
 Contrats à lire : [contrat-<sujet>.md](contrat-<sujet>.md). <!-- supprimer la ligne sans contrat -->
 
 - Objectif et périmètre : <…>.
-- Fichiers de départ : `<chemin>` (symboles `<Nom>`, lignes ~`<n>`). Le sous-agent ne cherche rien d'autre.
+- Fichiers de départ : `<chemin>` (symboles `<Classe.Méthode>`, jamais de numéros de ligne). Le sous-agent ne cherche rien d'autre.
 - Scénarios d'itération : `RG_ONLY=<fragment>|<fragment>` (ou « aucun ») ; fin de prompt : headless complet (`AGENTS.md`).
 - Critère de sortie : <…>.
