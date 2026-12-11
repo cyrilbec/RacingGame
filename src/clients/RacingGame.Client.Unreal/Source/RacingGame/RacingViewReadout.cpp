@@ -68,9 +68,6 @@ namespace
 			View->effects.spawns.items[0].sheets, View->effects.spawns.items[0].clods, View->effects.spray_puff_spawn,
 			View->effects.spray_bow_spawns.items[0], View->effects.spray_jet_spawns.items[0],
 			View->spray_cars.items[0].velocity.x, View->spray_cars.items[0].velocity.y, View->spray_cars.items[0].velocity.z, View->effects.styles.items[0].size_meters, View->effects.styles.items[0].grass_grain_kg);
-		UE_LOG(LogRacingHost, Log, TEXT("RG_VIEW ciel jour local %d, %d min, temps %hs ; photo nettete %.2f a %.2f m"),
-			View->sky.local_day_number, static_cast<int32>(View->sky.local_minutes), View->sky.time_advancing ? "avance" : "fige",
-			View->photo.near_sharp_meters, View->photo.far_sharp_meters);
 	}
 
 	FAutoConsoleCommandWithWorld CmdViewReadout(TEXT("rg.ViewReadout"), TEXT("Journalise les grandeurs brutes de la vue (rapport, chrono, meteo, pneus, emissions, gerbe)."),
