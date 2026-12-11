@@ -21,8 +21,6 @@ public sealed class TireSpatialState
     public const float AtmosphericPressureBar = 1.01325f;
     private readonly float[] _airMass = new float[4];
     private readonly float[] _leakBarPerSecond = new float[4];
-    // Pre-step surface temperatures of the wheel being stepped (three-node model); allocated once.
-    private readonly float[] _previousTreadC = new float[CellsPerWheel];
 
     public TireSpatialState() => Reset(20f, 2.1f);
 
@@ -216,11 +214,13 @@ public sealed class TireSpatialState
         float laneShift = settings.CamberLoadShiftPerRad != 0f ? settings.CamberLaneShift(inwardCamberRad) : 0f;
         int innerLane = (wheel & 1) == 0 ? Lanes - 1 : 0;
         float bulkC = _carcassC[wheel], gasC = _gasC[wheel];
+        // Pre-step surface temperatures (three-node model): scratch on the stack, not solver state.
+        Span<float> previousTreadC = stackalloc float[CellsPerWheel];
         float surfaceSum = 0f;
         for (int i = 0; i < CellsPerWheel; i++)
         {
             float t = _treadC[start + i];
-            _previousTreadC[i] = t;
+            previousTreadC[i] = t;
             surfaceSum += t;
         }
         _rotationPhase[wheel] += Math.Clamp(rotationRadPerSec * dt * Sectors / (2f * MathF.PI), -Sectors, Sectors);
@@ -233,12 +233,12 @@ public sealed class TireSpatialState
             int source = (sector + advance + Sectors) % Sectors;
             int i = lane * Sectors + sector;
             int src = lane * Sectors + source;
-            float temp = _previousTreadC[src];
-            float neighbourSum = _previousTreadC[lane * Sectors + (source + Sectors - 1) % Sectors] +
-                _previousTreadC[lane * Sectors + (source + 1) % Sectors];
+            float temp = previousTreadC[src];
+            float neighbourSum = previousTreadC[lane * Sectors + (source + Sectors - 1) % Sectors] +
+                previousTreadC[lane * Sectors + (source + 1) % Sectors];
             int neighbourCount = 2;
-            if (lane > 0) { neighbourSum += _previousTreadC[(lane - 1) * Sectors + source]; neighbourCount++; }
-            if (lane < Lanes - 1) { neighbourSum += _previousTreadC[(lane + 1) * Sectors + source]; neighbourCount++; }
+            if (lane > 0) { neighbourSum += previousTreadC[(lane - 1) * Sectors + source]; neighbourCount++; }
+            if (lane < Lanes - 1) { neighbourSum += previousTreadC[(lane + 1) * Sectors + source]; neighbourCount++; }
             float neighbour = neighbourSum / neighbourCount;
             float laneFactor = lane == 1 ? centerFactor : shoulderFactor;
             if (laneShift != 0f && lane != 1) laneFactor *= lane == innerLane ? 1f + laneShift : 1f - laneShift;
