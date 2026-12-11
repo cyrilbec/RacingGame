@@ -48,7 +48,7 @@ Dossier : `artifacts/campagne/<campagne>/` dans le dépôt principal (hors Git).
 
 Un sous-agent architecte (`sonnet`, effort high ; `opus`, medium, si choix de modélisation et permis) écrit `feuille-de-route.md` : les plans, les fichiers de chacun, les dépendances réelles (code nécessaire, pas préférence d'ordre), ce qui peut tourner en parallèle. Un plan bâti sur un ressenti non encore essayé : un seul niveau ; au-delà, campagne suivante. Plans déjà écrits : le même sous-agent annote le parallélisme et ajoute les synchros.
 
-Le coordinateur attribue les numéros `NN` (règle de `write-plan`, étape 1).
+Le coordinateur attribue les numéros `NN` : `python -I tools/check_plans.py --next-number`, puis +1 pour chaque plan suivant de la campagne.
 
 `etat.md`, mis à jour avant **chaque** lancement et après chaque compte rendu :
 

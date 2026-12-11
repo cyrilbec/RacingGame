@@ -5,7 +5,7 @@ description: Cadre une nouvelle fonctionnalité avant écriture de plan : sympt�
 
 # Cadrer une fonctionnalité
 
-Ce skill ne rédige pas de plan et ne touche pas au code. Il produit une **fiche de cadrage** qui répond sans ambiguïté à : quel problème, pour qui, comment saura-t-on que c'est réussi, quelle solution, et qu'est-ce qui est exclu. `/write-plan` part de cette fiche et n'a plus à poser ces questions.
+Ce skill ne rédige pas de plan et ne touche pas au code. Il produit une **fiche de cadrage** qui répond sans ambiguïté à : quel problème, pour qui, comment saura-t-on que c'est réussi, quelle solution, et qu'est-ce qui est exclu. `/write-plan` part de cette fiche, n'a plus à poser ces questions et tourne alors en Sonnet plutôt qu'en Opus : c'est la seule source du cadrage. Passer le statut à « décidé (<option>) » dès que l'utilisateur a tranché.
 
 Session : **Sonnet, thinking medium** (Opus seulement si le choix d'architecture est difficile et que Sonnet a échoué deux fois). Lecture du dépôt par sous-agents `Explore` Haiku, jamais par exploration directe. Règles générales : `AGENTS.md` ; conventions de plan : `docs/plans/README.md`.
 

@@ -1,6 +1,10 @@
 """Contrôle la structure des plans de docs/plans/ (règles de docs/plans/README.md).
 
-Usage : python -I tools/check_plans.py
+Usage : python -I tools/check_plans.py [--next-number]
+
+--next-number : affiche le prochain numéro de plan libre (maximum des dossiers NN-… de
+  docs/plans/ et docs/plans/archives/ sur toutes les branches locales et origin/main, plus un),
+  sans rien contrôler. Faire `git fetch origin` avant.
 
 - Plan actif : dossier docs/plans/NN-<chantier>/ avec index.md, contexte.md et un fichier
   prompt-NN.md par prompt. index.md porte la ligne « Orchestrateur » en tête, les « Règles
@@ -14,6 +18,8 @@ Usage : python -I tools/check_plans.py
   (avertissement).
 - Contrats et code : identifiant en backticks (`Type`, `Type.Membre`) d'un contrat cité par un
   prompt « Fait », absent de src/*.cs : avertissement (noms de 4 lettres au moins).
+- Coût : plan d'au moins 4 prompts dont plus de la moitié sont en Sonnet ou Opus sans
+  justification entre parenthèses sur la ligne « Modèle » : avertissement.
 - Ancien format (un seul fichier NN-<chantier>.md) : accepté avec un avertissement, contrôlé
   comme avant (titres « ## Prompt NN — Titre — statut » suivis d'une ligne « Modèle »).
 - Archives (docs/plans/archives/) : ignorées, non contrôlées.
@@ -22,6 +28,7 @@ Sortie : une ligne par problème. Code de retour 1 s'il y a au moins une erreur.
 """
 
 import re
+import subprocess
 import sys
 from pathlib import Path
 
@@ -80,8 +87,10 @@ def check_model_line(path, lines, start, num):
     mm = MODEL_RE.match(model_line)
     if not mm:
         err(path, start, f"ligne « Modèle : <modèle>, thinking <niveau> » absente sous le prompt {num}")
-    elif mm.group(1) == "Opus" and "(" not in model_line:
+        return None
+    if mm.group(1) == "Opus" and "(" not in model_line:
         err(path, j + 1, f"Opus sans justification sur la ligne Modèle du prompt {num}")
+    return mm.group(1), "(" in model_line
 
 
 _SOURCE_TOKENS = None
@@ -181,6 +190,7 @@ def check_dir(path, archived, numbers):
 
     cited = set()
     files = {}
+    models = []
     for f in sorted(path.glob("prompt-*.md")):
         m = PROMPT_FILE_RE.match(f.name)
         if not m:
@@ -199,7 +209,7 @@ def check_dir(path, archived, numbers):
         elif m.group(2) != title:
             err(f, 1, f"titre différent de l'index (« {title} »)")
         if not archived:
-            check_model_line(f, plines, 1, num)
+            models.append(check_model_line(f, plines, 1, num))
             if f.stat().st_size > PROMPT_WARN_BYTES:
                 warn(f, f"prompt de {f.stat().st_size} octets (> {PROMPT_WARN_BYTES}) : sortir les valeurs dans un contrat ou le scinder")
             for k, pl in enumerate(plines, start=1):
@@ -224,6 +234,9 @@ def check_dir(path, archived, numbers):
         elif all(s == "Fait" for _, _, s in listed.values()):
             warn(path, "tous les prompts sont « Fait » : prêt à archiver (checklist de fin de plan)")
     if not archived:
+        heavy = sum(1 for m in models if m and m[0] != "Haiku" and not m[1])
+        if len(models) >= 4 and heavy * 2 > len(models):
+            warn(path, f"{heavy}/{len(models)} prompts en Sonnet/Opus sans justification : contrat complet et fichiers de départ pour descendre en Haiku, ou justifier entre parenthèses")
         check_contract_identifiers(path, listed, files)
         for num, (i, ds) in deps.items():
             for d in ds:
@@ -266,7 +279,23 @@ def check_file(path, archived, numbers):
         check_model_line(path, lines, i, m.group(1))
 
 
+def next_number():
+    def git(*args):
+        return subprocess.run(["git", "-C", str(ROOT), *args], capture_output=True, text=True, encoding="utf-8").stdout.split()
+    refs = git("for-each-ref", "--format=%(refname:short)", "refs/heads") + ["origin/main"]
+    best = 0
+    for ref in refs:
+        for name in git("ls-tree", "--name-only", ref, "docs/plans/", "docs/plans/archives/"):
+            m = re.match(r"^(\d{2,3})-", name.rsplit("/", 1)[-1])
+            if m:
+                best = max(best, int(m.group(1)))
+    print(f"{best + 1:02d}")
+    return 0
+
+
 def main():
+    if "--next-number" in sys.argv[1:]:
+        return next_number()
     numbers = {}
     active_dirs = sorted(p for p in PLANS.iterdir() if p.is_dir() and p.name not in ("archives", "_modele", "etudes"))
     active_files = sorted(PLANS.glob("[0-9]*.md"))

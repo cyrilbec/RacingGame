@@ -1,6 +1,6 @@
 # Plans : format et création
 
-Règles pour créer ou restructurer un plan. Pour exécuter un prompt, ce fichier est inutile : lire l'index, le fichier du prompt et les `contrat-*.md` qu'il cite, rien d'autre (ni les autres prompts, ni `contexte.md`, ni les archives). Partir de `_modele/`. Vérifier avec `python -I tools/check_plans.py`. Procédure de rédaction (worktree dédié, choix des modèles) : skill `/write-plan` (`.claude/skills/write-plan/SKILL.md`).
+Règles pour créer ou restructurer un plan. Pour exécuter un prompt, ce fichier est inutile : lire l'index, le fichier du prompt et les `contrat-*.md` qu'il cite, rien d'autre (ni les autres prompts, ni `contexte.md`, ni les archives). Partir de `_modele/`. Vérifier avec `python -I tools/check_plans.py`. Procédure : `/cadrage-plan` (décision, fiche dans `etudes/`), puis `/write-plan` (rédaction, worktree dédié, choix des modèles ; numéro : `python -I tools/check_plans.py --next-number`), puis `/launch-plan` (exécution et fin de plan).
 
 ## Structure d'un plan
 
@@ -52,10 +52,5 @@ Un prompt lit l'index, son fichier et ses contrats : tout ce qui est dans l'inde
 - **Obligatoire à la fin de chaque prompt `Fait`, par le sous-agent** : commit des fichiers du prompt, sans l'index, avec des chemins explicites, jamais sur `main`. Avant ce commit : `python -I tools/check_plans.py` (code de retour non nul en cas d'erreur). Puis compte rendu avec le statut et les lignes « Acquis » proposées. Prompt `Bloqué` : aucun commit, l'arbre reste en l'état pour la tentative suivante, qui le reprend (voir le skill).
 - **Une session seule (sans orchestrateur)** : elle inscrit le statut et « Acquis » dans l'index, puis commit l'index seul, comme l'orchestrateur.
 - **Orchestrateur, après chaque sous-agent** : inscrit le statut et « Acquis » dans l'index, puis commit l'index seul (`docs(plan NN): ...`).
-- Checklist de fin de plan, dans l'ordre :
-  1. Tous les prompts sont `Fait`, `tools/check_plans.py` ne signale aucune erreur, et `./tools/verify-quick.ps1` complet est passé.
-  2. **Obligatoire à la fin du dernier prompt** : `git mv` du dossier du plan vers `docs/plans/archives/`, liens qui le citent corrigés, puis commit. Ne jamais archiver un plan partiellement fait.
-  3. Demander à l'utilisateur de tester la branche en jeu, en indiquant quoi tester et comment la lancer.
-  4. Merger vers `main` puis pousser : dans le dépôt principal, sur `main` à jour et arbre propre, `git merge --no-ff feature/<chantier>` puis `git push origin main`.
-  5. Libérer : `./tools/worktree-slot.ps1 -Release <chemin du worktree>`. La branche `feature/<chantier>` reste.
-  Une fois ces étapes faites, lister à l'utilisateur ce qui reste à tester en jeu.
+- **Obligatoire à la fin du dernier prompt** : tous les prompts `Fait`, `tools/check_plans.py` sans erreur, `./tools/verify-quick.ps1` complet passé, puis `git mv` du dossier du plan vers `docs/plans/archives/`, liens qui le citent corrigés, commit. Ne jamais archiver un plan partiellement fait.
+- Ensuite (essai en jeu **avant** fusion vers `main`, fusion, libération du worktree) : seule source, `/launch-plan`, section « Finalisation ».
