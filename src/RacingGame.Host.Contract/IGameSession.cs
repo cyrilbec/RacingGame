@@ -109,6 +109,9 @@ public interface IHostBuffers
     /// <summary>Dynamic trackside poses; valid until the next <see cref="IGameSession.Tick"/> and ordered by the session binding index.</summary>
     [NativeExport("rg_host_trackside_objects")]
     ReadOnlySpan<TracksideObjectView> TracksideObjects { get; }
+    /// <summary>API 25 : table statique de liaison (rang, parent, famille, clip, liaisons), une entrée par SessionInfo.TracksideObjects.</summary>
+    [NativeExport("rg_host_trackside_bindings")]
+    ReadOnlySpan<TracksideBindingView> TracksideBindings { get; }
     [NativeExport("rg_host_skid_points")]
     ReadOnlySpan<SkidPointView> SkidPoints { get; }
     /// <summary>Oiseaux à dessiner à cette image (<see cref="FrameView.BirdCount"/>) ; vide si les oiseaux sont désactivés.</summary>

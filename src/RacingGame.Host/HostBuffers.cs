@@ -1,5 +1,6 @@
 using System.Numerics;
 using System.Runtime.InteropServices;
+using System.Text;
 using RacingGame.Frontend;
 
 namespace RacingGame.Host;
@@ -27,6 +28,46 @@ public sealed class HostBuffers(int skidCapacity, int rubberTextureBytes, int wa
     public ReadOnlySpan<HostFfbPoint> FfbTelemetry => _ffb.AsSpan(0, _ffbCount);
     public int FfbTelemetryCount => _ffbCount;
     public ReadOnlySpan<TracksideObjectView> TracksideObjects => _tracksideObjects.AsSpan(0, _tracksideObjectCount);
+    private TracksideBindingView[] _tracksideBindings = [];
+    private nint[] _visualKeyTable = [];
+    private readonly List<byte[]> _visualKeyText = [];
+    /// <summary>Table statique de liaison (API 25), ordre SessionInfo.TracksideObjects ; vide tant que non configurée.</summary>
+    public ReadOnlySpan<TracksideBindingView> TracksideBindings => _tracksideBindings;
+
+    /// <summary>Construit une fois la table de liaison ; les chaînes et pointeurs restent épinglés jusqu'à la fin de l'hôte.</summary>
+    internal void ConfigureTrackside(IReadOnlyList<TracksideObjectInfo> objects)
+    {
+        Dictionary<string, int> ranks = [];
+        for (int i = 0; i < objects.Count; i++) ranks[objects[i].Id] = i;
+        int keyCount = objects.Sum(o => o.VisualBindings.Count);
+        nint[] table = GC.AllocateArray<nint>(Math.Max(keyCount, 1), pinned: true);
+        TracksideBindingView[] bindings = new TracksideBindingView[objects.Count];
+        int next = 0;
+        for (int i = 0; i < objects.Count; i++)
+        {
+            TracksideObjectInfo o = objects[i];
+            int first = next;
+            foreach (string key in o.VisualBindings)
+            {
+                byte[] text = GC.AllocateArray<byte>(Encoding.UTF8.GetByteCount(key) + 1, pinned: true);
+                Encoding.UTF8.GetBytes(key, 0, key.Length, text, 0);
+                table[next++] = Marshal.UnsafeAddrOfPinnedArrayElement(text, 0);
+                _visualKeyText.Add(text);
+            }
+            bindings[i] = new TracksideBindingView
+            {
+                BindingIndex = (uint)i,
+                ParentIndex = o.ParentId is null ? -1 : ranks[o.ParentId],
+                Family = o.Family,
+                VisualCount = o.VisualBindings.Count,
+                ClipCenterMeters = o.ClipCenterMeters,
+                ClipHalfSizeMeters = o.ClipHalfSizeMeters,
+                VisualKeys = o.VisualBindings.Count == 0 ? 0 : Marshal.UnsafeAddrOfPinnedArrayElement(table, first),
+            };
+        }
+        _visualKeyTable = table;
+        _tracksideBindings = bindings;
+    }
     internal void PublishTrackside(in RacingGame.Session.PublishedStep step, EngineCoordinates coordinates)
     {
         int count = step.TracksideObjectCount;
