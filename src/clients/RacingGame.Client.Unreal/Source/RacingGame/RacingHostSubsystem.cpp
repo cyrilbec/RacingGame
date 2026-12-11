@@ -312,6 +312,16 @@ const rg_frame_view* URacingHostSubsystem::TickHost(float Dt)
 			}
 		}
 	}
+	if (Api.TracksideObjects)
+	{
+		const int32 Available = Api.TracksideObjects(Host, nullptr, 0);
+		TracksideObjectPoses.SetNumUninitialized(FMath::Max(Available, 0));
+		if (Available > 0)
+		{
+			const int32 Copied = Api.TracksideObjects(Host, TracksideObjectPoses.GetData(), Available);
+			TracksideObjectPoses.SetNum(FMath::Max(Copied, 0));
+		}
+	}
 	return View.Get();
 }
 
@@ -828,6 +838,7 @@ void URacingHostSubsystem::DestroyHost()
 	PendingPageSteps = 0;
 	SessionInfo = nullptr;
 	TracksideBindingTable.Reset();
+	TracksideObjectPoses.Reset();
 	PendingSkidPoints.Reset();
 	Api.Destroy(H);
 	FlushLog();

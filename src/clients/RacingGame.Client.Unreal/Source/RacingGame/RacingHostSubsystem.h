@@ -143,6 +143,8 @@ private:
 	FString FaultDetail;
 	const rg_session_info* SessionInfo = nullptr;
 	TArray<rg_trackside_binding> TracksideBindingTable;
+	/** Dernier instantane des poses de bord de piste (rg_host_trackside_objects), renouvele a chaque image. */
+	TArray<rg_trackside_object> TracksideObjectPoses;
 	rg_windscreen_water WindscreenWater = {};
 	TUniquePtr<rg_frame_view> View;
 	// Points de traces en attente de TakeSkidPoints (plafonnés à 65 536 : les plus anciens sont retirés).
