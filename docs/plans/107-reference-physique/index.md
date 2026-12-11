@@ -19,10 +19,12 @@ Objectif : Mesurer le solveur historique et figer la décision et les contrats t
 
 ## Acquis
 
-- Aucun prompt fait pour l’instant.
+- Prompt 01 : référence mesurée dans docs/plans/etudes/migration-physique/reference.md (SHA 29482bcb, JIT) ; empreintes et scénarios historiques tous PASS, aucun AVERT.
+- Prompt 01 : peloton de 31 adversaires sur circuit sous pluie à 2 000 Hz, 161 à 218 % du budget de lot au repos (52 à 59 % à plat) ; base de comparaison de la décision.
+- Prompt 01 : observables physiques détaillées (Fz, Fx/Fy/Mz…), p50/p95 et mesure AOT à instrumenter ou à lancer.
 
 ## Prompts
 
-- [Prompt 01 — Mesurer le solveur historique](prompt-01.md) — À faire
+- [Prompt 01 — Mesurer le solveur historique](prompt-01.md) — Fait
 - [Prompt 02 — Figer la décision et les contrats](prompt-02.md) — À faire — dépend de 01
 - [Prompt 03 — Finaliser la référence](prompt-03.md) — À faire — dépend de 02
