@@ -32,10 +32,10 @@ internal sealed partial class PhotoModeView : CanvasLayer
         AddChild(_line);
     }
 
-    internal void Present(in PhotoView photo, MinimalHud hud)
+    internal void Present(in PhotoView photo, MinimalHud? hud)
     {
         bool active = photo.Active != 0;
-        hud.Visible = !active;
+        if (hud is not null) hud.Visible = !active;
         if (_line is null) return;
         if (!active)
         {
@@ -66,7 +66,7 @@ internal sealed partial class PhotoModeView : CanvasLayer
         {
             using Image image = GetViewport().GetTexture().GetImage();
             string folder = System.IO.Path.Combine(OS.GetSystemDir(OS.SystemDir.Pictures), "RacingGame");
-            System.IO.Directory.CreateDirectory(folder);
+            DirAccess.MakeDirRecursiveAbsolute(folder);
             string path = System.IO.Path.Combine(folder, $"racinggame-{DateTime.Now:yyyyMMdd-HHmmss}.png");
             _saved = image.SavePng(path) == Error.Ok ? "Enregistré" : "Échec de l'enregistrement";
         }
