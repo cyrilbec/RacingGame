@@ -30,4 +30,4 @@ Objectif : Mesurer le solveur historique et figer la décision et les contrats t
 
 - [Prompt 01 — Mesurer le solveur historique](prompt-01.md) — Fait
 - [Prompt 02 — Figer la décision et les contrats](prompt-02.md) — Fait — dépend de 01
-- [Prompt 03 — Finaliser la référence](prompt-03.md) — À faire — dépend de 02
+- [Prompt 03 — Finaliser la référence](prompt-03.md) — Fait
