@@ -853,7 +853,7 @@ void ARacingCarPawn::Present(const rg_frame_view& View, float Dt)
 		RacingRender::UpdateDepthOfField(DofEnv, RacingRender::Setting(RG_HOST_RENDER_SETTING_DEPTH_OF_FIELD), View.replay.active != 0,
 			ShowsInterior(View.camera), float(FVector::Dist(ToFVector(View.camera.pose.position), ToFVector(View.body.position))));
 	if (ARacingEnvironment* PhotoEnv = DofEnvironment.Get())
-		RacingRender::UpdatePhoto(PhotoEnv, View.photo.active != 0, View.photo.f_number, View.photo.focus_meters, View.photo.exposure_ev);   // mode photo : remplace la profondeur de champ
+		RacingRender::UpdatePhoto(PhotoEnv, View.photo.active != 0, View.photo.f_number, View.photo.focus_meters, View.photo.exposure_ev, View.photo.near_sharp_meters, View.photo.far_sharp_meters);   // mode photo : remplace la profondeur de champ
 
 	// Affaissement statique : moyenne des compressions à la première image (la voiture est posée au départ).
 	if (!bSagKnown)

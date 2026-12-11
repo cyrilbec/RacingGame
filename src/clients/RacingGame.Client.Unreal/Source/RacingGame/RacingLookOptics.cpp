@@ -132,7 +132,7 @@ namespace RacingRender
 		}
 	}
 
-	void UpdatePhotoTo(FPostProcessSettings& S, bool bActive, float FNumber, float FocusMeters, float ExposureEv)
+	void UpdatePhotoTo(FPostProcessSettings& S, bool bActive, float FNumber, float FocusMeters, float ExposureEv, float NearSharpMeters, float FarSharpMeters)
 	{
 		S.bOverride_AutoExposureBias = true;
 		S.AutoExposureBias = bActive ? ExposureEv : 0.f;   // 0 = valeur de base de ARacingEnvironment
@@ -143,11 +143,14 @@ namespace RacingRender
 		S.DepthOfFieldFocalDistance = FMath::Max(FocusMeters * 100.f, 1.f);
 		S.bOverride_DepthOfFieldFstop = true;
 		S.DepthOfFieldFstop = FMath::Max(FNumber, 0.1f);
+		// Zone nette publiée par l'hôte (plan net entre proche et lointain, en m) : région focale du flou, valeurs lues telles quelles.
+		S.bOverride_DepthOfFieldFocalRegion = true;
+		S.DepthOfFieldFocalRegion = FMath::Max(FarSharpMeters - NearSharpMeters, 0.f) * 100.f;
 	}
 
-	void UpdatePhoto(ARacingEnvironment* Env, bool bActive, float FNumber, float FocusMeters, float ExposureEv)
+	void UpdatePhoto(ARacingEnvironment* Env, bool bActive, float FNumber, float FocusMeters, float ExposureEv, float NearSharpMeters, float FarSharpMeters)
 	{
-		if (Env && Env->Post) UpdatePhotoTo(Env->Post->Settings, bActive, FNumber, FocusMeters, ExposureEv);
+		if (Env && Env->Post) UpdatePhotoTo(Env->Post->Settings, bActive, FNumber, FocusMeters, ExposureEv, NearSharpMeters, FarSharpMeters);
 	}
 
 	void UpdateDepthOfField(ARacingEnvironment* Env, int32 Value, bool bReplay, bool bInterior, float FocusCm)
