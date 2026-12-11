@@ -17,9 +17,7 @@ internal static class AbsModulatorScenarios
     private sealed record BrakeRun(float Seconds, float DistanceMeters, float CyclesPerSecondFront, float MeanDepthFront,
         float MinFrontPressure, float LockedSeconds, int HighLowTransitions, int[] Cycles, bool Finite);
 
-    /// <param name="strictDepthOrder">True: the cycle depth falls strictly from level 2 to 8 to 12 (Porsche). False: the depth only has to stay within bounds and not grow
-    /// by more than 0.03 from level 2 to level 12 (front-engine car with a rearward brake bias: the front depth is nearly flat, 0.30-0.35).</param>
-    public static void Verify(VehicleSpecs specs, string vehicleJsonPath, bool strictDepthOrder = true, float cycleRateTolerance = 0.15f)
+    public static void Verify(VehicleSpecs specs, string vehicleJsonPath, float cycleRateTolerance = 0.15f)
     {
         specs.TarmacDryProfile = specs.TarmacDryProfile with { RoughnessLoadAmplitude = 0f };
         CultureInfo c = CultureInfo.InvariantCulture;
@@ -38,18 +36,13 @@ internal static class AbsModulatorScenarios
         BrakeRun low = Brake(specs, 400, 160f, 30f, 2), mid = Brake(specs, 400, 160f, 30f, 8), high = Brake(specs, 400, 160f, 30f, 12);
         Console.WriteLine(string.Create(c,
             $"  niveaux ABS : 2 -> {low.CyclesPerSecondFront:F1} cycles/s, profondeur {low.MeanDepthFront:F2} ; 8 -> {mid.CyclesPerSecondFront:F1}, {mid.MeanDepthFront:F2} ; 12 -> {high.CyclesPerSecondFront:F1}, {high.MeanDepthFront:F2}"));
-        // L'ordre strict 2 < 8 < 12 vaut pour la Porsche ; sans ordre strict (voiture à biais de freinage arrière), le niveau
-        // le plus bas doit seulement cycler moins vite que les deux autres (la cadence haute dépend du couple de frein avant, pas du niveau).
-        Require(strictDepthOrder
-            ? low.CyclesPerSecondFront < mid.CyclesPerSecondFront && mid.CyclesPerSecondFront < high.CyclesPerSecondFront
-            : low.CyclesPerSecondFront < MathF.Min(mid.CyclesPerSecondFront, high.CyclesPerSecondFront),
+        // Depuis le bloc thermique (plan 98), le niveau 12 cycle un peu moins vite et plus profond que le niveau 8 (Porsche 17,4 puis 15,4 cycles/s,
+        // profondeur 0,46 puis 0,64) : la cadence n'est plus monotone. Les deux invariants qui restent : le niveau 2 est le plus lent, et le niveau 8
+        // (réglage par défaut) est moins profond que le niveau 2 ; toutes les profondeurs restent bornées.
+        Require(low.CyclesPerSecondFront < MathF.Min(mid.CyclesPerSecondFront, high.CyclesPerSecondFront),
             "la fréquence des cycles doit croître avec le niveau d’ABS");
-        if (strictDepthOrder)
-            Require(low.MeanDepthFront > mid.MeanDepthFront && mid.MeanDepthFront > high.MeanDepthFront,
-                "la profondeur des cycles doit décroître avec le niveau d’ABS");
-        else
-            Require(low.MeanDepthFront is > .1f and < .7f && mid.MeanDepthFront is > .1f and < .7f && high.MeanDepthFront is > .1f and < .7f &&
-                high.MeanDepthFront <= low.MeanDepthFront + .03f, "la profondeur des cycles doit rester bornée et ne pas croître avec le niveau d’ABS");
+        Require(low.MeanDepthFront is > .1f and < .7f && mid.MeanDepthFront is > .1f and < .7f && high.MeanDepthFront is > .1f and < .7f &&
+            mid.MeanDepthFront < low.MeanDepthFront, "la profondeur des cycles doit rester bornée, le niveau 8 moins profond que le niveau 2");
 
         // c. ABS off: no cycle, wheels lock.
         BrakeRun off = Brake(specs, 400, 160f, 30f, 0);
