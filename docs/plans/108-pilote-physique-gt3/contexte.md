@@ -1,6 +1,6 @@
 # Chantier « Pilote physique GT3 » — contexte
 
-Le pilote est la Porsche 992 GT3 R livrée, à Sebring. Le modèle historique sert de contrôle avec les mêmes commandes, réglages et états initiaux. Activer le nouveau modèle au chargement du véhicule. Les garde-fous s’appliquent aux modes solo, adversaires, réinitialisation et rejeu. Le choix de modèle et les signaux quantifiés sont fixés par le plan 107.
+Le pilote est la Porsche 992 GT3 R livrée, à Sebring. Le modèle historique sert de contrôle avec les mêmes commandes, réglages et états initiaux. Activer le nouveau modèle au chargement du véhicule. Les garde-fous s’appliquent aux modes solo, adversaires, réinitialisation et rejeu. Le choix de modèle et les signaux quantifiés sont fixés par le plan 107. Le pilote garde l’aéro actuelle, sans sillage ; le plan 110 suit.
 
 ## Points d’intégration vérifiés
 

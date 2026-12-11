@@ -16,7 +16,9 @@ Créer `decision.md` après validation du choix par l’utilisateur. Partir de `
 
 La décision tranche aussi, chiffres du banc à l’appui : la politique de cadence du peloton (fréquence des adversaires quand le joueur est à 2 000 Hz, nombre de travailleurs, machine minimale), la sous-cadence de la thermique, de l’usure et des plats, le remplacement de l’adhérence statique par les états de carcasse, le lieu de la recette en pente (Sebring est plat) et la source des points durs de l’IndyCar. Livrer les contrats techniques numérotés et pointés par la décision pour le chargement, l’état/Reset, la verticale et l’aéro, la tangente et le FFB, les phénomènes étendus et le calibrage.
 
-Le contrat de calibrage contient une table paramètre → unité → source publique → essai d’identification unique ; un paramètre sans essai ou identifié par une observable de voiture complète est refusé. Il définit les bancs virtuels pneu seul et train seul.
+Le contrat de calibrage contient une table paramètre → unité → source publique → essai d’identification unique ; un paramètre sans essai ou identifié par une observable de voiture complète est refusé. Il définit les bancs virtuels pneu seul et train seul, et intègre les essais aéro A1 à A6 du plan 110 (`docs/plans/110-aero-sillage/contrat-calibrage-aero.md`) : la résistance au roulement du pneu est figée avant la roue libre.
+
+La décision valide aussi les choix aéro du plan 110 (sillage analytique lié à la traînée du meneur, écoulement transversal, vent advecté) et sa place dans l’ordre 107 → 108 → 110 → 109.
 
 Chaque contrat fournit noms, unités, signes, plages, défauts, états et propriétaire, ordre du pas, pseudo-code et bornes d’itération, cas numériques avec entrées/résultats/tolérances indépendantes du code et cibles sourcées. Fixer la charge et la machine de référence, les critères de cadence selon les bancs du dépôt, et préciser quand mesurer en JIT et en AOT. Si des valeurs dépendent d'une expérience, la réaliser et les figer avant les prompts d’implémentation.
 
