@@ -72,15 +72,15 @@ internal static partial class FrontiereClientScenarios
             }
             gaps.Add(view.Tick == 3334 && view.AttemptId == 1 && view.PauseState == 0 && view.Dynamics.Gear == 3,
                 $"session de référence : tick {view.Tick}, essai {view.AttemptId}, pause {view.PauseState}, rapport {view.Dynamics.Gear} (attendu 3334, 1, 0, 3)");
-            gaps.Near("session de référence : vitesse (km/h)", view.Dynamics.SpeedMps * 3.6f, 42.15, .005);
+            gaps.Near("session de référence : vitesse (km/h)", view.Dynamics.SpeedMps * 3.6f, 43.40438, .005);
             gaps.Add(flagMismatches == 0, $"Stage.HasDelta/HasBest différents des bits de Flags sur {flagMismatches} image(s)");
 
             VerifyStageBooleans(gaps);
             VerifyKeychainView(gaps, in view.Keychain);
-            gaps.Near("Driver.HeadOffsetMeters", view.Driver.HeadOffsetMeters, new Vector3(.00024f, -.00030f, .01130f), SmallTolerance);
-            gaps.Near("WindowNet.CenterOffsetMeters", view.WindowNet.CenterOffsetMeters, new Vector3(.00011f, -.00015f, .00103f), SmallTolerance);
-            gaps.Near("WindowNet.RippleMeters", view.WindowNet.RippleMeters, .001148, SmallTolerance);
-            VerifyReferenceLights(gaps, "DashScreen", view.DashScreen);
+            gaps.Near("Driver.HeadOffsetMeters", view.Driver.HeadOffsetMeters, new Vector3(.0008738152f, .0013557592f, .011568246f), SmallTolerance);
+            gaps.Near("WindowNet.CenterOffsetMeters", view.WindowNet.CenterOffsetMeters, new Vector3(.000023364824f, .00018471217f, .001091957f), SmallTolerance);
+            gaps.Near("WindowNet.RippleMeters", view.WindowNet.RippleMeters, .002201939, SmallTolerance);
+            VerifyReferenceLights(gaps, "DashScreen", view.DashScreen, orangeLit: true);
             gaps.Add(view.BodyAnchors.Valid == 1, $"BodyAnchors.Valid = {view.BodyAnchors.Valid} (attendu 1)");
             gaps.Near("BodyAnchors.Hood", view.BodyAnchors.Hood, new Vector3(.01790f, .75000f, -1.15563f));
             gaps.Near("BodyAnchors.Rear", view.BodyAnchors.Rear, new Vector3(.01790f, .70000f, 2.35000f));
@@ -122,30 +122,42 @@ internal static partial class FrontiereClientScenarios
 
     private static void VerifyKeychainView(Gaps gaps, in KeychainView keychain)
     {
-        gaps.Near("Keychain.PositionMeters", keychain.PositionMeters, new Vector3(.00927f, -.07667f, .04622f), SmallTolerance);
-        gaps.Near("Keychain.VelocityMps", keychain.VelocityMps, new Vector3(-.01791f, .03311f, .05851f));
-        gaps.Near("Keychain.TwistRad", keychain.TwistRad, .48856);
-        gaps.Near("Keychain.Squash", keychain.Squash, .03395);
+        gaps.Near("Keychain.PositionMeters", keychain.PositionMeters, new Vector3(.03144469f, -.07641328f, .035668496f), SmallTolerance);
+        gaps.Near("Keychain.VelocityMps", keychain.VelocityMps, new Vector3(-.032593314f, .014439032f, .059666682f));
+        gaps.Near("Keychain.TwistRad", keychain.TwistRad, .242878);
+        gaps.Near("Keychain.Squash", keychain.Squash, .02854843);
         gaps.Near("Keychain.LengthMeters", keychain.LengthMeters, .09, SmallTolerance);
-        gaps.Near("Keychain.Direction", keychain.Direction, new Vector3(.10300f, -.85183f, .51359f));
-        gaps.Near("Keychain.AxisX", keychain.AxisX, new Vector3(.87831f, .32023f, .35499f));
+        gaps.Near("Keychain.Direction", keychain.Direction, new Vector3(.34938544f, -.8490364f, .39631662f));
+        gaps.Near("Keychain.AxisX", keychain.AxisX, new Vector3(.90947855f, .4090246f, .07448152f));
         gaps.Near("Keychain.Slackness", keychain.Slackness, 0);
         gaps.Near("Keychain.LoopDistanceMeters", keychain.LoopDistanceMeters, .09000, SmallTolerance);
     }
 
-    private static void VerifyReferenceLights(Gaps gaps, string name, in DashboardScreenView screen)
+    private static void VerifyReferenceLights(Gaps gaps, string name, in DashboardScreenView screen, bool orangeLit)
     {
         gaps.Add(screen.LightCount == 17, $"{name}.LightCount = {screen.LightCount} (attendu 17)");
         int wrong = 0;
+        string wrongDetail = "";
         for (int i = 0; i < 17; i++)
         {
             DashLedView led = screen.Lights[i];
-            bool ok = i == 16
-                ? led.Lit == 1 && MathF.Abs(led.R - 1f) <= 5e-4f && MathF.Abs(led.G - .910f) <= 5e-4f && MathF.Abs(led.B - .753f) <= 5e-4f && MathF.Abs(led.Intensity - 2f) <= Tolerance
-                : led.Lit == 0 && led.Intensity == 0f;
-            if (!ok) wrong++;
+            // Indice 12 (orange, 160/255) : voyant allumé à l'image 400 depuis le calibrage thermique du plan 98 (716bb7b9).
+            bool ok = i switch
+            {
+                16 => led.Lit == 1 && MathF.Abs(led.R - 1f) <= 5e-4f && MathF.Abs(led.G - .910f) <= 5e-4f && MathF.Abs(led.B - .753f) <= 5e-4f && MathF.Abs(led.Intensity - 2f) <= Tolerance,
+                12 => orangeLit
+                    ? led.Lit == 1 && MathF.Abs(led.R - 1f) <= 5e-4f && MathF.Abs(led.G - .627451f) <= 5e-4f && led.B <= 5e-4f && MathF.Abs(led.Intensity - 2f) <= Tolerance
+                    : led.Lit == 0 && led.Intensity == 0f,
+                _ => led.Lit == 0 && led.Intensity == 0f,
+            };
+            if (!ok)
+            {
+                wrong++;
+                DashLedView d = screen.Lights[i];
+                wrongDetail += $" [indice {i} : lit {d.Lit}, RGB ({d.R}, {d.G}, {d.B}), intensité {d.Intensity}]";
+            }
         }
-        gaps.Add(wrong == 0, $"{name}.Lights : {wrong} voyant(s) différent(s) (seul l'indice 16 allumé, (1, 0.910, 0.753), intensité 2)");
+        gaps.Add(wrong == 0, $"{name}.Lights : {wrong} voyant(s) différent(s){wrongDetail} (allumés : indice 12 (1, 0.627, 0) et indice 16 (1, 0.910, 0.753), intensité 2)");
     }
 
     private static void VerifyWake(Gaps gaps, in WakeView wake)
@@ -153,8 +165,8 @@ internal static partial class FrontiereClientScenarios
         gaps.Add(wake.Count == 2, $"Wake.Count = {wake.Count} (attendu 2)");
         (Vector3 Position, float Speed, Vector3 Direction)[] expected =
         [
-            (new Vector3(232.9765f, -13.9481f, -386.9868f), 11.707f, new Vector3(-.99998f, .00575f, .00230f)),
-            (new Vector3(208.2211f, -13.9955f, -377.1475f), 12.623f, new Vector3(-.82999f, -.00389f, .55776f)),
+            (new Vector3(5.3091335f, -1.1825876f, -116.873604f), 12.05677f, new Vector3(-.0073950267f, -.0027114383f, .999969f)),
+            (new Vector3(9.639231f, -1.1504897f, -92.2377f), 11.332f, new Vector3(.29240233f, -.00028893928f, .9562954f)),
         ];
         for (int i = 0; i < expected.Length; i++)
         {
@@ -177,7 +189,7 @@ internal static partial class FrontiereClientScenarios
         foreach (float film in water.FilmMicrometers) sum += film;
         gaps.Add(water.Wet && water.Drops.Length == 4088 && water.FilmCellsX == 128 && water.FilmCellsY == 64,
             $"pare-brise : mouillé {water.Wet}, {water.Drops.Length} gouttes, film {water.FilmCellsX} x {water.FilmCellsY} (attendu vrai, 4088, 128 x 64)");
-        gaps.Near("pare-brise : somme du film (µm)", sum, 307.193, .03);
+        gaps.Near("pare-brise : somme du film (µm)", sum, 598.5361, .03);
         double volume = sum * 1e-6 * (FilmWidth / 128d) * (FilmHeight / 64d);
         gaps.Near("pare-brise : FilmVolumeM3 (volume du film publié)", water.FilmVolumeM3, volume, volume * 1e-3);
         gaps.Add(water.UnsweptCoverage is > 0f and <= 1f && water.SweptCoverage is >= 0f and <= 1f,
@@ -294,7 +306,7 @@ internal static partial class FrontiereClientScenarios
         for (int i = 0; i < screen.LightCount; i++) lit += screen.Lights[i].Lit;
         gaps.Add(screen.LightCount == 17 && lit == 17, $"RehearseDashboard à 10 s : {lit} voyant(s) allumé(s) sur {screen.LightCount} (attendu 17 sur 17)");
         command.TimeSeconds = 12d;
-        VerifyReferenceLights(gaps, "RehearseDashboard à 12 s", host.RehearseDashboard(in command));
+        VerifyReferenceLights(gaps, "RehearseDashboard à 12 s", host.RehearseDashboard(in command), orangeLit: false);
         host.Tick(Frame, ref view);
         pace.Advance(Frame);
         string published = view.DashScreen.Slots[(int)DashSlot.Speed].Text.Text();

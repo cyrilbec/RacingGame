@@ -2,7 +2,7 @@
 
 Modèle : Sonnet, thinking medium
 
-Contrats à lire : [contrat-pilote.md](contrat-pilote.md).
+Contrats à lire : [contrat-pilote.md](contrat-pilote.md), [C2](../etudes/migration-physique/contrat-etat-cadence.md), [C4](../etudes/migration-physique/contrat-tangent-ffb.md), [C6](../etudes/migration-physique/contrat-calibrage.md).
 
 - Préparer la variante GT3 R et son A/B reproductible. Ajuster dans l’ordre du contrat de calibrage, avec les bancs du Prompt 09. Enregistrer sources, incertitudes, données réservées et résultat de chaque passe dans la fiche de la voiture et le dossier d’étude.
 - Points de départ : `content/vehicles/2024_porsche_992_gt3_r`, `src/RacingGame.Physics.Headless/Program.cs` (~744, ~925–933, ~966–968), `Bench/RealtimeBench.cs`.

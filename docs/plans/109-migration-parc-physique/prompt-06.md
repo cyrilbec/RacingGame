@@ -2,7 +2,7 @@
 
 Modèle : Sonnet, thinking medium
 
-Contrats à lire : [contrat-parc.md](contrat-parc.md).
+Contrats à lire : [contrat-parc.md](contrat-parc.md), [C4](../etudes/migration-physique/contrat-tangent-ffb.md), [C5](../etudes/migration-physique/contrat-phenomenes.md), [C6](../etudes/migration-physique/contrat-calibrage.md).
 
 - Calibrer puis qualifier `content/vehicles/mercedes_amg_gt3` selon le contrat et sa fiche SPECIFICATIONS. Couvrir ses montes, le freinage en appui et une transition sec/humide. Vérifier le couple de direction et le différentiel de comportement historique/nouveau mode sur les commandes enregistrées.
 - Cibler AMG, pluie, charge, direction et freinage. Garder intacts les seuils et scénarios du Prompt 01. Essai à Sebring.

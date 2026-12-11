@@ -142,7 +142,9 @@ internal static class ReferenceClientScenarios
             if (state == "ok" || state == "plan") { ok++; continue; }
             failing.Add($"{need.GetProperty("id").GetString()} [{state}] {need.GetProperty("detail").GetString()}");
         }
-        Require(failing.Count == 0, $"{failing.Count} besoin(s) sans donnée : " + string.Join(" ; ", failing));
+        // Diagnostic : le client écrit le motif quand il ne joue pas le rejeu (chemin absent de l'API, fichier non écrit dans sa borne).
+        string motifRejeu = report.TryGetProperty("rejeu", out JsonElement rejeu) ? $" (rejeu : {rejeu.GetString()})" : "";
+        Require(failing.Count == 0, $"{failing.Count} besoin(s) sans donnée{motifRejeu} : " + string.Join(" ; ", failing));
         Console.WriteLine($"    besoins couverts : {ok}");
     }
 
