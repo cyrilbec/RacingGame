@@ -92,12 +92,14 @@ internal sealed partial class OpponentVehicleView : Node3D
             _travel[i] = isFront ? specs.SuspensionTravelFrontMeters : specs.SuspensionTravelRearMeters;
             Node3D hub = new() { Name = WheelNames[i], Position = _rest[i] };
             Node3D steering = new() { Name = "Steering" };
-            Node3D spin = new() { Name = "Spin", Scale = Vector3.One * (radius / imported) };
+            Node3D spin = new() { Name = "Spin" };
             AddChild(hub);
             hub.AddChild(steering);
             steering.AddChild(spin);
             wheels[i].Reparent(spin, keepGlobalTransform: false);
             wheels[i].Position = Vector3.Zero;
+            VehicleView.AlignImportedWheelAxle(wheels[i], WheelNames[i]);
+            spin.Basis = Basis.Identity.Scaled(Vector3.One * (radius / imported));
             wheels[i].GetNodeOrNull<Node3D>($"{WheelNames[i]}Caliper")?.Reparent(steering);
             _hubs[i] = hub;
             _steering[i] = steering;

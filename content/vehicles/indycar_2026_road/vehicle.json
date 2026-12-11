@@ -276,8 +276,8 @@
     "node": "SteeringWheel/STEER_HR/Object1007/DISPLAY_mesh",
     "widthPixels": 1024,
     "heightPixels": 632,
-    "uvOrigin": [0.0049, 0.3895],
-    "uvSize": [0.9817, -0.6046],
+    "uvOrigin": [0.0049, -0.9941],
+    "uvSize": [0.9817, 0.6046],
     "layout": "generic",
     "pages": ["race", "tyres", "timing"],
     "firstPage": "race"

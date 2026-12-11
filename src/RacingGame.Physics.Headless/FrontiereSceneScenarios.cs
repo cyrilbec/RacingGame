@@ -122,7 +122,7 @@ internal static class FrontiereSceneScenarios
     private static readonly Dictionary<string, (Vector3 Eye, Vector3 Steering)> Vehicles = new()
     {
         ["2024_porsche_992_gt3_r"] = (new Vector3(-0.32f, 0.285f, 0.93f), new Vector3(0.186f, 0.292f, 0.7f)),
-        ["indycar_2026_road"] = (new Vector3(0.17f, 0f, 0.91f), new Vector3(0.574792f, 0f, 0.556851f)),
+        ["indycar_2026_road"] = (new Vector3(0.17f, 0f, 0.80f), new Vector3(0.574792f, 0f, 0.556851f)),
         ["mercedes_amg_gt3"] = (new Vector3(-0.55f, 0.4f, 0.93f), new Vector3(-0.2057f, 0.3984f, 0.7098f)),
         ["porsche_992_gt3_cup"] = (new Vector3(-0.2295f, 0.3229f, 0.9578f), new Vector3(0.2516f, 0.341f, 0.7517f)),
     };

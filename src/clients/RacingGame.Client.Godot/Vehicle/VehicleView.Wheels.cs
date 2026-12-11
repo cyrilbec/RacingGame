@@ -129,13 +129,27 @@ public partial class VehicleView
         steering.AddChild(spin);
         wheel.Reparent(spin, keepGlobalTransform: false);
         wheel.Position = Vector3.Zero;
-        spin.Scale = Vector3.One * (front ? _specs.FrontWheelRadiusMeters / _importedFrontWheelRadiusMeters : _specs.WheelRadiusMeters / _importedWheelRadiusMeters);
+        AlignImportedWheelAxle(wheel, wheelName);
+        spin.Basis = Basis.Identity.Scaled(Vector3.One * (front ? _specs.FrontWheelRadiusMeters / _importedFrontWheelRadiusMeters : _specs.WheelRadiusMeters / _importedWheelRadiusMeters));
         // An imported caliper follows the steering and suspension without spinning with the rim.
         wheel.GetNodeOrNull<Node3D>($"{wheelName}/{wheelName}Caliper")?.Reparent(steering);
         // Rest pose (no spin, no steering): the tire geometry is measured in the wheel frame here.
         foreach (IVehicleVisualExtension extension in _extensions) extension.AttachWheel(index, wheel, steering, wheelName);
         return new WheelView(hub, steering, spin, restPosition,
             front ? _specs.SuspensionTravelFrontMeters : _specs.SuspensionTravelRearMeters);
+    }
+
+    /// <summary>
+    /// The imported wheel group (child of the pivot, named like it) may lean its axle off the pivot X axis (IndyCar: 3.2 degrees
+    /// front, 1.8 rear, the modelled camber). Spinning about X would then wobble the wheel; the lean is removed here (the camber
+    /// comes from the physics steering roll), keeping the group's scale and its half-turn about Y.
+    /// </summary>
+    internal static void AlignImportedWheelAxle(Node3D pivot, string wheelName)
+    {
+        if (pivot.GetNodeOrNull<Node3D>(wheelName) is not { } group) return;
+        Vector3 axle = group.Basis.X.Normalized();
+        if (!axle.IsFinite() || Mathf.Abs(axle.X) < 0.5f) return;
+        group.Basis = new Basis(new Quaternion(axle, new Vector3(Mathf.Sign(axle.X), 0f, 0f))) * group.Basis;
     }
 
     private void UpdateWheel(WheelView wheel, float compressionMeters,
