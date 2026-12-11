@@ -13,6 +13,7 @@ Objectif : Donner au peloton un sillage physique (aspiration, perte d’appui av
 - Prérequis : décision 107 approuvée et pilote 108 qualifié. Le plan 109 démarre après celui-ci.
 - Tout nouveau champ de manifeste vaut 0 par défaut et laisse le solveur identique au bit près ; une session solo n’est jamais modifiée par le sillage.
 - Validation : exception au règlement de `AGENTS.md` ; ce plan : RG_ONLY aux prompts intermédiaires, banc temps réel au prompt 04, validation complète au prompt 09.
+- Mode chantier (`docs/regles-agents.md`, « Scénarios et seuils ») : ouvert par le premier prompt de calibrage, refermé par la finalisation ; chaque prompt de calibrage tient les cibles `targets/<véhicule>.json` de ses voitures.
 
 ## Contrats figés
 

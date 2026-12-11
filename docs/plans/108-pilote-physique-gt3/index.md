@@ -13,6 +13,7 @@ Objectif : Qualifier le nouveau couple suspension–pneu en GT3 R à Sebring der
 - Prérequis : plan 107 terminé, contrats de calcul figés et joints aux prompts concernés.
 - Mode historique par défaut, sélection par voiture à la composition.
 - Contrôles ciblés par RG_ONLY aux prompts intermédiaires, validation complète à la finalisation.
+- Mode chantier (`docs/regles-agents.md`, « Scénarios et seuils ») : ouvert par le premier prompt de calibrage, refermé par la finalisation ; chaque prompt de calibrage tient les cibles `targets/<véhicule>.json` de ses voitures.
 
 ## Contrats figés
 

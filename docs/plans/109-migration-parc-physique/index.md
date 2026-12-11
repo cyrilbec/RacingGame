@@ -13,6 +13,7 @@ Objectif : Étendre la couverture et qualifier voiture par voiture l’IndyCar, 
 - Prérequis : pilote 108 qualifié, plan 110 (aéro) terminé, références et contrats techniques approuvés.
 - Chaque véhicule est livré indépendamment, avec retour arrière par manifeste.
 - Contrôles ciblés par RG_ONLY aux prompts intermédiaires, validation complète à la finalisation.
+- Mode chantier (`docs/regles-agents.md`, « Scénarios et seuils ») : ouvert par le premier prompt de calibrage, refermé par la finalisation ; chaque prompt de calibrage tient les cibles `targets/<véhicule>.json` de ses voitures.
 
 ## Contrats figés
 
