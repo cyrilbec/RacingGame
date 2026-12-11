@@ -1,0 +1,45 @@
+# Chantier « Groupe motopropulseur » — index
+
+Orchestrateur : Haiku, thinking low
+
+Objectif : Moteur à frottements sourcés, wastegate, push-to-pass et hybride de l’IndyCar, freins à friction et thermique physiques, calibrés par un essai séparateur par paramètre sur le parc actuel.
+
+## Prompt de lancement (à coller dans une nouvelle session)
+
+> /launch-plan 112-groupe-motopropulseur
+
+## Règles communes
+
+- Prérequis : plan 109 terminé (pneus, suspension, aéro et ambiante météo figés).
+- Tout bloc nouveau est facultatif ; bloc absent = solveur identique au bit près et `SolverRevision.Current` inchangé.
+- Paramètres sourcés : `docs/plans/etudes/groupe-motopropulseur/sources.md` et `SPECIFICATIONS.md` de chaque véhicule.
+- Validation : exception au règlement de `AGENTS.md` ; ce plan : RG_ONLY aux prompts intermédiaires, banc temps réel au prompt 08, validation complète au prompt 13.
+- Mode chantier (`docs/regles-agents.md`, « Scénarios et seuils ») : ouvert par le premier prompt de calibrage, refermé par la finalisation ; chaque prompt de calibrage tient les cibles `targets/<véhicule>.json` de ses voitures.
+
+## Contrats figés
+
+- [contrat-moteur.md](contrat-moteur.md) — Frottements, pompage, wastegate et push-to-pass, avec cas numériques.
+- [contrat-hybride.md](contrat-hybride.md) — Moteur électrique sur le vilebrequin, énergie, récupération, cas numériques.
+- [contrat-freins.md](contrat-freins.md) — Friction selon la température, thermique du disque, cas numériques.
+- [contrat-commandes.md](contrat-commandes.md) — Entrées pilote, sorties de télémétrie et de HUD, rejeux.
+- [contrat-calibrage-gmp.md](contrat-calibrage-gmp.md) — Sources publiques, essais G, H, B, D et ordre de calibrage.
+
+## Acquis
+
+- Aucun prompt fait pour l’instant.
+
+## Prompts
+
+- [Prompt 01 — Écrire les scénarios du groupe motopropulseur](prompt-01.md) — À faire
+- [Prompt 02 — Sourcer les paramètres du parc](prompt-02.md) — À faire — parallélisable avec 01 (aucun code)
+- [Prompt 03 — Déclarer les blocs du manifeste](prompt-03.md) — À faire — dépend de 01
+- [Prompt 04 — Frottements et pompage du moteur](prompt-04.md) — À faire — dépend de 03
+- [Prompt 05 — Wastegate et push-to-pass](prompt-05.md) — À faire — dépend de 04
+- [Prompt 06 — Moteur électrique hybride](prompt-06.md) — À faire — dépend de 05
+- [Prompt 07 — Friction et thermique des freins](prompt-07.md) — À faire — dépend de 03
+- [Prompt 08 — Brancher commandes et sorties](prompt-08.md) — À faire — dépend de 05, 06, 07
+- [Prompt 09 — Bancs virtuels moteur, transmission et frein](prompt-09.md) — À faire — dépend de 04, 07
+- [Prompt 10 — Calibrer l’IndyCar](prompt-10.md) — À faire — dépend de 02, 08, 09 — essai en jeu
+- [Prompt 11 — Calibrer les GT3 R, AMG GT3 et Cup](prompt-11.md) — À faire — dépend de 10 — essai en jeu
+- [Prompt 12 — Revoir la physique du groupe motopropulseur](prompt-12.md) — À faire — dépend de 11
+- [Prompt 13 — Finaliser le groupe motopropulseur](prompt-13.md) — À faire — dépend de 12
