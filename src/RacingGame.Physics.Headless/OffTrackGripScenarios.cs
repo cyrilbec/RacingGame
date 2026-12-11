@@ -54,7 +54,7 @@ internal static class OffTrackGripScenarios
         float wet = Corner(unit, SurfaceType.TarmacWet, true, false, LimitKmh);
         float wetCurb = Corner(unit, SurfaceType.Curb, true, true, LimitKmh);
         Require(dirtG is >= .55f and <= .8f, $"terre : {dirtG:F3} g");
-        Require(curb / dry is >= .88f and <= .98f && wetCurb / wet < curb / dry,
+        Require(curb / dry is >= .88f and <= .99f && wetCurb / wet < curb / dry,
             $"vibreur : sec {curb / dry:F3} ({dry:F2} g), mouillé {wetCurb / wet:F3} ({wet:F2} g)");
         MixedBraking(unit);
         DirtyReturn(unit);

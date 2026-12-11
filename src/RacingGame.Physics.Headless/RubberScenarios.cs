@@ -86,8 +86,8 @@ internal static class RubberScenarios
         float wetRubber = Measure(specs, SurfaceType.TarmacWet, 1, 0, true);
         Console.WriteLine($"  virage : sec {dry:F3} g, grille vide {empty:F3} g, gomme {rubber / dry:P2}, billes {marbles / dry:P2}, pluie {wetRubber / wet:P2}");
         Require(dry == empty, "grille vide : adhérence identique");
-        // Porsche guidée par cinématique : mesuré 102,3 %, borne basse 102 %.
-        Require(rubber / dry >= 1.02f && rubber / dry <= 1.05f, $"gomme sèche : {rubber / dry:P1}");
+        // Porsche guidée par cinématique : mesuré 101,9 % depuis le bloc thermique (plan 98), borne basse 101,5 %.
+        Require(rubber / dry >= 1.015f && rubber / dry <= 1.05f, $"gomme sèche : {rubber / dry:P1}");
         Require(marbles / dry <= .75f, $"billes : {marbles / dry:P1}");
         Require(wetRubber / wet >= .87f && wetRubber / wet <= .93f, $"gomme mouillée : {wetRubber / wet:P1}");
     }

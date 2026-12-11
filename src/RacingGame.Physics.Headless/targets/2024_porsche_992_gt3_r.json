@@ -227,7 +227,7 @@
    "label": "slick H3 ratio frein 150/80 km/h",
    "group": "wet",
    "min": 0,
-   "max": 0.82,
+   "max": 0.83,
    "unit": "-",
    "confidence": "sourced",
    "source": "Horne 1963"

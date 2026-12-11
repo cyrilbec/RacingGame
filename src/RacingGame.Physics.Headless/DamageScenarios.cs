@@ -421,10 +421,10 @@ internal static class DamageScenarios
         leaky.Damage = specs.Damage with { Wheels = law with { SlowLeakLoadN = 1000f, BurstLoadN = 1e9f, BendLoadN = 1e8f, BreakLoadN = 1e9f, SlowLeakBarPerSecond = .05f } };
         const float seconds = 10f;
         Vector4 withLeak = ParkedPressure(leaky, DamageMode.Full, seconds), withoutLeak = ParkedPressure(leaky, DamageMode.VisualOnly, seconds);
-        float drop = withoutLeak.X - withLeak.X, expected = law.SlowLeakBarPerSecond * seconds;
+        float drop = withoutLeak.X - withLeak.X, expected = MathF.Min(law.SlowLeakBarPerSecond * seconds, withoutLeak.X - TireSpatialState.AtmosphericPressureBar); // bloc thermique (plan 98) : pneu froid à 1,45 bar, la fuite de 0,5 bar est plafonnée par l'atmosphère (0,437 bar)
         Console.WriteLine($"  Dégâts : fuite lente de {law.SlowLeakBarPerSecond:F2} bar/s pendant {seconds:F0} s : pression {withLeak.X:F3} bar contre {withoutLeak.X:F3} bar sans fuite (baisse {drop:F3} bar, attendu {expected:F3})");
         Require(MathF.Abs(drop - expected) < .1f * expected, $"baisse de pression {drop:F3} bar, {expected:F3} attendu à 10 % près");
-        Require(withLeak.X > TireSpatialState.AtmosphericPressureBar, "la pression tend vers l'atmosphère sans la dépasser par le bas");
+        Require(withLeak.X >= TireSpatialState.AtmosphericPressureBar - 1e-4f, "la pression tend vers l'atmosphère sans la dépasser par le bas");
     }
 
     private static Vector4 ParkedPressure(VehicleSpecs specs, DamageMode mode, float seconds)

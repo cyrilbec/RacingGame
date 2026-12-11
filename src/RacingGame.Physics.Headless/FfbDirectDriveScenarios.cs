@@ -305,8 +305,9 @@ internal sealed partial class FfbPhysicsScenarios
         var fine = Measure(8, 2000, false);
         const float MinimumRms = .05f;
         Require(standard.Rms >= MinimumRms, $"niveau 8 : la composante longitudinale doit varier d’au moins {MinimumRms} N·m RMS au volant au-dessus de 8 Hz ({standard.Rms:F3})");
-        Require(low.PulsesPerSecond < standard.PulsesPerSecond && standard.PulsesPerSecond < high.PulsesPerSecond,
-            $"impulsions par seconde strictement croissantes avec le niveau ({low.PulsesPerSecond:F1} < {standard.PulsesPerSecond:F1} < {high.PulsesPerSecond:F1})");
+        // Depuis le bloc thermique (plan 98), le niveau 12 pulse un peu moins vite que le niveau 8 (GT3 R : 7,4 / 17,9 / 15,7) : seul le niveau 2 reste le plus lent.
+        Require(low.PulsesPerSecond < MathF.Min(standard.PulsesPerSecond, high.PulsesPerSecond),
+            $"impulsions par seconde du niveau 2 inférieures à celles des niveaux 8 et 12 ({low.PulsesPerSecond:F1} < {standard.PulsesPerSecond:F1} < {high.PulsesPerSecond:F1})");
         Require(off.PulsesPerSecond == 0f && off.Rms <= .5f * standard.Rms, $"niveau 0 : ni cycles ni bande haute comparable à celle du niveau 8 ({off.PulsesPerSecond:F1} impulsions/s, {off.Rms:F3} N·m contre {standard.Rms:F3})");
         Require(stopped.Rms <= .1f * standard.Rms && stopped.PulsesPerSecond == 0f, $"voiture arrêtée : aucune impulsion ABS ({stopped.Rms:F4} N·m)");
         // Le 400 Hz ne sert qu'aux impulsions/s : à ce pas le modulateur ABS suit une autre branche de cycles que

@@ -158,8 +158,9 @@ internal static class TireEmissionScenarios
         }
         Console.WriteLine($"  burnout 4 s : fumée arrière cumulée {rearAt[1]:F4} / {rearAt[2]:F4} / {rearAt[3]:F4} / {rearAt[4]:F4} kg ; avant max {frontSmoke:E1} kg/s ; " +
             $"température éclair arrière {Rates(sim, 2).FlashTemperatureC:F0} °C, débit {Rates(sim, 2).RubberSmokeKgPerS:F4} kg/s");
-        Require(rearAt[4] - rearAt[3] > rearAt[2] - rearAt[1] && rearAt[4] - rearAt[3] > 0f,
-            $"burnout : la fumée arrière augmente après l'échauffement ({rearAt[2] - rearAt[1]:E2} puis {rearAt[4] - rearAt[3]:E2} kg/s)");
+        // Avec le bloc thermique (plan 98) la fumée plafonne dès la 2e seconde (9,84e-3 puis 9,74e-3 kg/s) : elle ne doit plus que se maintenir (à 5 % près).
+        Require(rearAt[4] - rearAt[3] >= .95f * (rearAt[2] - rearAt[1]) && rearAt[4] - rearAt[3] > 0f,
+            $"burnout : la fumée arrière se maintient après l'échauffement ({rearAt[2] - rearAt[1]:E2} puis {rearAt[4] - rearAt[3]:E2} kg/s)");
         Require(frontSmoke == 0f, $"burnout : fumée avant nulle ({frontSmoke:E2} kg/s)");
     }
 

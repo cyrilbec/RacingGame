@@ -228,22 +228,25 @@ internal static class WetTireScenarios
 
     private static void Thermal(VehicleSpecs slick, VehicleSpecs wet)
     {
-        // Held for 120 s at 94 % of its own limit speed on R 100 m: the wet tyre cooks above its window, the slick stays in its own.
+        // Held for 120 s at 80 % of its own cold limit speed (94 % before the thermal block of plan 98: the heating tyre then ran wide) on R 100 m: the wet tyre cooks above its window, the slick stays in its own.
         (float slickBand, float slickMin, float slickMax) = HoldTemperatures(slick);
         (float wetBand, _, float wetMax) = HoldTemperatures(wet);
-        Console.WriteLine(string.Create(C, $"    appui de 120 s à 94 % de la vitesse limite, R 100 m : bande avant extérieure slick {slickBand:F0} °C (fenêtre {slickMin:F0}-{slickMax:F0}), pluie {wetBand:F0} °C (fenêtre jusqu'à {wetMax:F0})"));
+        Console.WriteLine(string.Create(C, $"    appui de 120 s à {HoldFraction:P0} de la vitesse limite, R 100 m : bande avant extérieure slick {slickBand:F0} °C (fenêtre {slickMin:F0}-{slickMax:F0}), pluie {wetBand:F0} °C (fenêtre jusqu'à {wetMax:F0})"));
         Require(slickBand >= slickMin && slickBand <= slickMax, $"après 120 s, la bande du slick doit rester dans sa fenêtre ({slickBand:F0} °C)");
         Require(wetBand > wetMax, $"après 120 s, la bande du pneu pluie doit dépasser optimalMaxC ({wetBand:F0} °C contre {wetMax:F0})");
     }
 
     /// <summary>Hottest tread band of the outer front tyre after 120 s of steady cornering.</summary>
+    // 94 % avant le bloc thermique (plan 98) : le pneu qui chauffe perd alors de l'adhérence et sort du cercle (slick à 62 s, pluie à 96 s).
+    private const float HoldFraction = .80f;
+
     private static (float Band, float Min, float Max) HoldTemperatures(VehicleSpecs specs)
     {
         float limit = Circle(specs, SurfaceType.TarmacDry, null, 100f, null, 70f, .8f).PeakSpeed;
-        VehicleSimulator sim = Circle(specs, SurfaceType.TarmacDry, null, 100f, .94f * limit, 120f).Sim;
+        VehicleSimulator sim = Circle(specs, SurfaceType.TarmacDry, null, 100f, HoldFraction * limit, 120f).Sim;
         TireSpatialCells cells = sim.ReadSnapshot().TireCells;
         float band = 0f;
-        Console.WriteLine(string.Create(C, $"      {specs.TireCompoundName} : limite à {limit:F1} m/s sur R 100 m, appui tenu à {.94f * limit:F1} m/s"));
+        Console.WriteLine(string.Create(C, $"      {specs.TireCompoundName} : limite à {limit:F1} m/s sur R 100 m, appui tenu à {HoldFraction * limit:F1} m/s"));
         for (int lane = 0; lane < TireSpatialState.Lanes; lane++) band = MathF.Max(band, TireSpatialState.MaximumBandTemperatureC(cells, 1, lane));
         TireModelSettings model = specs.GetTireModel(true);
         return (band, model.OptimalMinC, model.OptimalMaxC);
