@@ -36,6 +36,7 @@ internal sealed partial class TracksideField : Node3D
     private readonly Dictionary<int, List<MeshInstance3D>> _movingMeshes = [];
     private readonly Dictionary<int, Label3D> _inspectionLabels = [];
     private IReadOnlyList<TracksideObjectInfo> _dynamicInfo = [];
+    private bool _bindingsChecked;
     private Node3D? _sourceVisual;
     private readonly Dictionary<string, int> _bindingById = new(StringComparer.Ordinal);
     private bool _inspectionMode;

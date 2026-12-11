@@ -72,6 +72,8 @@ bool FRacingHostApi::Load(const FString& DllPath)
 	Resolve(RoadOverlay, "rg_host_road_overlay");
 	Resolve(CopyRoadTexture, "rg_host_copy_road_texture");
 	Resolve(SkidPoints, "rg_host_skid_points");
+	Resolve(TracksideBindings, "rg_host_trackside_bindings");
+	Resolve(TracksideObjects, "rg_host_trackside_objects");
 	Resolve(VehicleVisual, "rg_host_vehicle_visual");
 	Resolve(SetAnchors, "rg_host_set_anchors");
 	Resolve(SetViewer, "rg_host_set_viewer");
@@ -130,7 +132,7 @@ void FRacingHostApi::Unload()
 	NotifyKey = nullptr; SetFocused = nullptr; SendAction = nullptr; NextEvent = nullptr;
 	SessionInfo = nullptr; Destroy = nullptr; LastError = nullptr;
 	SessionResolve = nullptr; NotifyPointer = nullptr; SetFreeCamera = nullptr; FreeCameraDragging = nullptr; ReplayCommand = nullptr; RenderQuality = nullptr; RenderEffects = nullptr; RenderSetting = nullptr; DisplayMode = nullptr; RoadFrame = nullptr;
-	RoadOverlay = nullptr; CopyRoadTexture = nullptr; SkidPoints = nullptr; VehicleVisual = nullptr; SetAnchors = nullptr; SetViewer = nullptr; SetWiperGeometry = nullptr;
+	RoadOverlay = nullptr; CopyRoadTexture = nullptr; SkidPoints = nullptr; TracksideBindings = nullptr; TracksideObjects = nullptr; VehicleVisual = nullptr; SetAnchors = nullptr; SetViewer = nullptr; SetWiperGeometry = nullptr;
 	SetWindscreen = nullptr; WindscreenWater = nullptr; SetBodyBounds = nullptr; ContentDescribeVehicle = nullptr; ContentDescribeStage = nullptr; ContentFree = nullptr;
 		CopyFfbTelemetry = nullptr; SetTirePoints = nullptr; SetKeychainContacts = nullptr; GrassChunk = nullptr;
 	ParticleSpawns = nullptr; ParticleLooks = nullptr; Birds = nullptr;

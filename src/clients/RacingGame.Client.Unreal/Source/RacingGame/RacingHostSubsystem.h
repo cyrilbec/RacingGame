@@ -26,6 +26,9 @@ public:
 	/** Rend nullptr si aucun hôte ou en cas d'erreur. Vide le journal de l'hôte et ses événements. */
 	const rg_frame_view* TickHost(float Dt);
 	const rg_session_info* GetSessionInfo() const { return SessionInfo; }
+	/** Table de liaison de bord de piste (API 25), lue au demarrage ; ordre SessionInfo.trackside_objects. */
+	const TArray<rg_trackside_binding>& GetTracksideBindings() const { return TracksideBindingTable; }
+	void ReadTracksideBindings();
 	void NotifyKey(int32 KeyCode);
 	/** Souris : kind = RG_POINTER_*, x et y bruts (pixels ou crans) ; le sens est donné par l'hôte. */
 	void NotifyPointer(int32 Kind, float X, float Y);
@@ -139,6 +142,9 @@ private:
 	double NoticeUntilSeconds = 0.0;
 	FString FaultDetail;
 	const rg_session_info* SessionInfo = nullptr;
+	TArray<rg_trackside_binding> TracksideBindingTable;
+	/** Dernier instantane des poses de bord de piste (rg_host_trackside_objects), renouvele a chaque image. */
+	TArray<rg_trackside_object> TracksideObjectPoses;
 	rg_windscreen_water WindscreenWater = {};
 	TUniquePtr<rg_frame_view> View;
 	// Points de traces en attente de TakeSkidPoints (plafonnés à 65 536 : les plus anciens sont retirés).

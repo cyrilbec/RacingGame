@@ -12,7 +12,7 @@
 
 #include "rg_frame_view.h"
 
-#define RG_API_VERSION 24
+#define RG_API_VERSION 25
 
 #define RG_EVENT_ACTION            0
 #define RG_EVENT_NOTICE            1
@@ -239,6 +239,20 @@ typedef struct rg_trackside_object {
     uint8_t family, flags;
 } rg_trackside_object;
 RG_STATIC_ASSERT(sizeof(rg_trackside_object) == 40, "rg_trackside_object");
+/* API 25 : table statique de liaison, miroir de TracksideBindingView. */
+typedef struct rg_trackside_binding {
+    uint32_t binding_index;            /* offset  0 : rang = rg_trackside_object.binding_index */
+    int32_t  parent_index;             /* offset  4 : binding_index du parent, -1 si aucun */
+    uint8_t  family;                   /* offset  8 : 1 = barriere de pneus, 2 = mobile */
+    uint8_t  reserved[3];              /* offset  9 : zero */
+    int32_t  visual_count;             /* offset 12 */
+    rg_vec3  clip_center_m;            /* offset 16 */
+    rg_vec3  clip_half_size_m;         /* offset 28 */
+    const char* const* visual_keys;    /* offset 40 : visual_count chaines UTF-8 NUL ; NULL si visual_count == 0 */
+} rg_trackside_binding;
+RG_STATIC_ASSERT(sizeof(rg_trackside_binding) == 48, "rg_trackside_binding");
+RG_STATIC_ASSERT(offsetof(rg_trackside_binding, clip_center_m) == 16, "rg_trackside_binding.clip_center_m");
+RG_STATIC_ASSERT(offsetof(rg_trackside_binding, visual_keys) == 40, "rg_trackside_binding.visual_keys");
 
 /* API 21 : particules publiees par l'hote (plan 81). Miroirs de ParticleSpawnView et ParticleLookView (Pack 4). */
 typedef struct rg_particle_spawn {
@@ -567,6 +581,8 @@ RG_API int32_t rg_host_copy_ffb_telemetry(rg_host* h, rg_ffb_sample* out, int32_
 RG_API int32_t rg_host_skid_points(rg_host* h, rg_skid_point* dst, int32_t capacity);
 /* API 24 : poses/etats des objets dynamiques de bord de piste, ordre SessionInfo.trackside_objects. */
 RG_API int32_t rg_host_trackside_objects(rg_host* h, rg_trackside_object* dst, int32_t capacity);
+/* API 25 : table statique de liaison, un element par SessionInfo.trackside_objects (contrat-trackside.md). dst NULL : nombre d'entrees. */
+RG_API int32_t rg_host_trackside_bindings(rg_host* h, rg_trackside_binding* dst, int32_t capacity);
 /* API 23 : oiseaux de l'image (rg_bird, rg_frame_view.h). dst NULL et capacity 0 : nombre disponible ; sinon min(capacity, disponible) copies. */
 RG_API int32_t rg_host_birds(rg_host* h, rg_bird* dst, int32_t capacity);
 /* Visuel d'un vehicule : 0 = joueur, 1..opponent_count = adversaires (ordre de rg_session_info.opponents).

@@ -174,6 +174,15 @@ internal sealed partial class TracksideField
         _inspectionLabels[binding] = label;
     }
 
+    /// <summary>Contrôle la table de liaison (API 25) une fois par session : même nombre d'entrées que les objets dynamiques.</summary>
+    internal void CheckBindings(ReadOnlySpan<TracksideBindingView> bindings)
+    {
+        if (_bindingsChecked) return;
+        _bindingsChecked = true;
+        if (bindings.Length != _dynamicInfo.Count)
+            GD.PushWarning($"Table de liaison : {bindings.Length} entrées, {_dynamicInfo.Count} objets dynamiques.");
+    }
+
     internal void Present(ReadOnlySpan<TracksideObjectView> states)
     {
         for (int i = 0; i < states.Length; i++)

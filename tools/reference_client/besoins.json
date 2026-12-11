@@ -585,7 +585,8 @@
    "fonction": "lire les poses et états des objets dynamiques de bord de piste",
    "source": "export",
    "lectures": [
-    "rg_host_trackside_objects"
+    "rg_host_trackside_objects",
+    "rg_host_trackside_bindings"
    ],
    "controle": "appel",
    "partie": "sec",

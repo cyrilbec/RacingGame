@@ -191,8 +191,24 @@ bool URacingHostSubsystem::StartHost()
 	}
 	bStarted = true;
 	Api.SessionInfo(Host, &SessionInfo);
+	ReadTracksideBindings();
 	UE_LOG(LogRacingHost, Log, TEXT("Hote demarre"));
 	return true;
+}
+
+void URacingHostSubsystem::ReadTracksideBindings()
+{
+	TracksideBindingTable.Reset();
+	if (!Host || !Api.TracksideBindings) return;
+	const int32 Count = Api.TracksideBindings(Host, nullptr, 0);
+	if (Count <= 0) return;
+	TracksideBindingTable.SetNumUninitialized(Count);
+	const int32 Copied = Api.TracksideBindings(Host, TracksideBindingTable.GetData(), Count);
+	if (Copied != Count)
+	{
+		UE_LOG(LogRacingHost, Warning, TEXT("Table de liaison : %d entrees lues sur %d"), FMath::Max(Copied, 0), Count);
+		TracksideBindingTable.SetNum(FMath::Max(Copied, 0));
+	}
 }
 
 void URacingHostSubsystem::SendWiperGeometry()
@@ -294,6 +310,16 @@ const rg_frame_view* URacingHostSubsystem::TickHost(float Dt)
 			{
 				PendingSkidPoints.RemoveAt(0, PendingSkidPoints.Num() - MaxPendingSkidPoints);
 			}
+		}
+	}
+	if (Api.TracksideObjects)
+	{
+		const int32 Available = Api.TracksideObjects(Host, nullptr, 0);
+		TracksideObjectPoses.SetNumUninitialized(FMath::Max(Available, 0));
+		if (Available > 0)
+		{
+			const int32 Copied = Api.TracksideObjects(Host, TracksideObjectPoses.GetData(), Available);
+			TracksideObjectPoses.SetNum(FMath::Max(Copied, 0));
 		}
 	}
 	return View.Get();
@@ -811,6 +837,8 @@ void URacingHostSubsystem::DestroyHost()
 	PendingCockpitMessages.Reset();
 	PendingPageSteps = 0;
 	SessionInfo = nullptr;
+	TracksideBindingTable.Reset();
+	TracksideObjectPoses.Reset();
 	PendingSkidPoints.Reset();
 	Api.Destroy(H);
 	FlushLog();
