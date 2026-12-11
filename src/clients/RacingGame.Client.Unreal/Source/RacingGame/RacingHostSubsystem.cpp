@@ -191,8 +191,24 @@ bool URacingHostSubsystem::StartHost()
 	}
 	bStarted = true;
 	Api.SessionInfo(Host, &SessionInfo);
+	ReadTracksideBindings();
 	UE_LOG(LogRacingHost, Log, TEXT("Hote demarre"));
 	return true;
+}
+
+void URacingHostSubsystem::ReadTracksideBindings()
+{
+	TracksideBindingTable.Reset();
+	if (!Host || !Api.TracksideBindings) return;
+	const int32 Count = Api.TracksideBindings(Host, nullptr, 0);
+	if (Count <= 0) return;
+	TracksideBindingTable.SetNumUninitialized(Count);
+	const int32 Copied = Api.TracksideBindings(Host, TracksideBindingTable.GetData(), Count);
+	if (Copied != Count)
+	{
+		UE_LOG(LogRacingHost, Warning, TEXT("Table de liaison : %d entrees lues sur %d"), FMath::Max(Copied, 0), Count);
+		TracksideBindingTable.SetNum(FMath::Max(Copied, 0));
+	}
 }
 
 void URacingHostSubsystem::SendWiperGeometry()
@@ -811,6 +827,7 @@ void URacingHostSubsystem::DestroyHost()
 	PendingCockpitMessages.Reset();
 	PendingPageSteps = 0;
 	SessionInfo = nullptr;
+	TracksideBindingTable.Reset();
 	PendingSkidPoints.Reset();
 	Api.Destroy(H);
 	FlushLog();

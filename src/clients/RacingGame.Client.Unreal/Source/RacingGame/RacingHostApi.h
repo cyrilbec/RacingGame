@@ -46,6 +46,8 @@ public:
 	int32 (*RoadOverlay)(rg_host*, rg_road_overlay_info*) = nullptr;
 	int32 (*CopyRoadTexture)(rg_host*, int32, uint8*, int32) = nullptr;
 	int32 (*SkidPoints)(rg_host*, rg_skid_point*, int32) = nullptr;
+	/** API 25 : table statique de liaison des objets de bord de piste ; dst NULL : nombre d'entrees. */
+	int32 (*TracksideBindings)(rg_host*, rg_trackside_binding*, int32) = nullptr;
 	int32 (*VehicleVisual)(rg_host*, int32, const rg_vehicle_visual_info**) = nullptr;
 	int32 (*SetAnchors)(rg_host*, const rg_camera_anchors*) = nullptr;
 	int32 (*SetViewer)(rg_host*, const float[3], const float[3], const float[3]) = nullptr;
