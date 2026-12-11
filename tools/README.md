@@ -2,6 +2,8 @@
 
 Index des scripts de `tools/`. Un script réutilisable se range ici et s'ajoute à cet index. Sauf mention contraire, les commandes se lancent depuis la racine du dépôt ; Godot est pris dans `-GodotPath`, sinon `RACINGGAME_GODOT`, sinon `Godot_exe/`.
 
+Un script à lancer à la main depuis l'éditeur s'ajoute aussi comme tâche dans `.vscode/tasks.json` (**Terminal → Exécuter une tâche**) quand il est pertinent : commande sans argument obligatoire, ou paramètres demandés par `${input:…}`. Les scripts qui exigent un affichage ou un import long restent dans la tâche avec leur libellé explicite.
+
 ## Validation du dépôt
 
 - **`verify.ps1`** : validation du dépôt : contrôle de la documentation, compilation, scénarios `RacingGame.Physics.Headless`, puis scripts Godot.
@@ -17,7 +19,7 @@ Index des scripts de `tools/`. Un script réutilisable se range ici et s'ajoute 
 - **`headless-proof.ps1`** : preuve de déterminisme de la suite (passes `-Quick`, `-Passes`, `-Jobs`, `-Burners`, `-OutputDirectory`) ; voir [le README headless](../src/RacingGame.Physics.Headless/README.md#déterminisme-et-preuve).
 - **`compare-headless.ps1`** : compare une passe de référence à une ou plusieurs passes (`-Reference`, `-Candidate`, ou `-Directory`) et liste les écarts d'empreinte ; même renvoi.
 - **`check_docs.py`** : contrôle les .md du dépôt : liens et ancres, chemins et symboles cités entre backticks (contre `src/` et `tools/`), références `fichier:ligne`, titres historiques ; avertissements de longueur (section, ligne) et de marqueurs d'historique. Exceptions commentées dans `check_docs_exceptions.txt`. `python -I tools/check_docs.py [--root <dépôt>]` ; code de retour 1 en cas d'erreur, 2 si le fichier d'exceptions est mal formé. Lancé par `verify.ps1`.
-- **`check_plans.py`** : contrôle la structure des plans de `docs/plans/` ([règles](../docs/plans/README.md)) : dossier `NN-<chantier>/` avec index.md, contexte.md et `prompt-NN.md` ; ligne Orchestrateur ; règles communes et prompt de lancement courts ; liste des prompts de l'index (numéros uniques, statuts « À faire » / « Fait », fichiers présents, titres identiques) ; ligne Modèle sous chaque prompt ; contrats liés et cités ; archives sans prompt « À faire ». Un plan en un seul fichier reçoit un avertissement. `python -I tools/check_plans.py` ; code de retour non nul en cas d'erreur.
+- **`check_plans.py`** : contrôle la structure des plans de `docs/plans/` ([règles](../docs/plans/README.md)) : dossier `NN-<chantier>/` avec index.md, contexte.md et `prompt-NN.md` ; ligne Orchestrateur ; règles communes et prompt de lancement courts ; liste des prompts de l'index (numéros uniques, statuts « À faire » / « Fait », fichiers présents, titres identiques) ; ligne Modèle sous chaque prompt ; contrats liés et cités ; archives sans prompt « À faire ». Un plan en un seul fichier reçoit un avertissement, de même qu'un Sonnet high ou plus sans justification, un plan de plus de 10 prompts, des numéros de ligne en fichiers de départ, plus de 2 plans non commencés. `python -I tools/check_plans.py` ; code de retour non nul en cas d'erreur. `--next-number` : prochain numéro de plan libre. `--symboles <plan> [NN]` : fichiers et symboles de départ absents (`/launch-plan`).
 
 ## Client de référence
 

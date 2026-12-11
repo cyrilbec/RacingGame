@@ -1,18 +1,22 @@
 ---
 name: write-plan
-description: Écrit (ou met à jour) un plan de docs/plans/ dans un worktree dédié, découpé pour que l'exécution coûte le moins possible (Haiku par défaut, Sonnet pour le code délicat). Usage : /write-plan <chantier en quelques mots> ou /write-plan NN pour mettre à jour un plan existant.
+description: Écrit (ou met à jour) un plan de docs/plans/ dans un worktree dédié, découpé pour que l'exécution coûte le moins possible (6 à 10 prompts, modèle au plus bas qui suffit). Usage : /write-plan <chantier en quelques mots> ou /write-plan NN pour mettre à jour un plan existant.
 ---
 
 # Écrire un plan
 
-Session de cadrage : **Opus, effort medium** (high seulement pour un choix de modélisation difficile). Opus réfléchit et rédige ; il ne code pas, ne lance ni build ni Godot. Format et règles : `docs/plans/README.md` (le lire en entier) et `docs/plans/_modele/`.
+Session : **Sonnet, effort high** si une fiche `docs/plans/etudes/cadrage-<chantier>.md` au statut « décidé » existe ; **Opus, effort medium** seulement sans fiche décidée ou pour un choix de modélisation encore ouvert. La session réfléchit et rédige ; elle ne code pas, ne lance ni build ni Godot. Format : `docs/plans/README.md` et `docs/plans/_modele/` ; ce skill est la seule source du découpage et du choix des modèles.
+
+## 0. Juste à temps
+
+Un plan ne s'écrit que s'il sera lancé ensuite : ses fichiers de départ se périment dès qu'un autre plan touche les mêmes fichiers. `python -I tools/check_plans.py` avertit au-delà de 2 plans actifs sans prompt `Fait` : dans ce cas, s'arrêter et proposer de lancer un plan existant ; le nouveau chantier reste une fiche de cadrage décidée. Un plan qui dépend d'un autre non encore fusionné ne s'écrit pas.
 
 ## 1. Worktree
 
 L'arbre principal peut porter un autre chantier en cours : ne jamais y écrire.
 
 - Avant toute création de worktree : `git fetch origin` (le `main` local n'est jamais la base).
-- Nouveau plan : `NN` = plus grand numéro de `docs/plans/` et `docs/plans/archives/` sur **toutes les branches locales** et `origin/main`, plus un : un plan actif vit sur sa branche de chantier, pas sur `main`. PowerShell : `git for-each-ref --format='%(refname:short)' refs/heads | ForEach-Object { git ls-tree --name-only $_ docs/plans/ docs/plans/archives/ }`, puis le même `git ls-tree` sur `origin/main`, garder les noms `NN-…`, prendre le maximum. Puis `git worktree add ../RacingGame-plan-NN -b feature/<chantier> origin/main`.
+- Nouveau plan : `NN` = `python -I tools/check_plans.py --next-number` (toutes les branches locales et `origin/main`, après le fetch). Puis `git worktree add ../RacingGame-plan-NN -b feature/<chantier> origin/main`.
 - Mise à jour d'un plan actif : `git worktree add ../RacingGame-plan-NN-maj -b plan/NN-maj feature/<chantier>`.
 - Tout le travail se fait dans ce worktree, par chemins absolus. Si la branche existe déjà, s'arrêter et demander.
 
@@ -21,33 +25,19 @@ L'arbre principal peut porter un autre chantier en cours : ne jamais y écrire.
 L'exploration du dépôt est ce qui coûte le plus dans une session Opus.
 
 - Information de conception manquante (but, véhicule, circuit, ressenti visé) : question courte à l'utilisateur.
-- Recherche dans le code : sous-agent `Explore`, `model: haiku`, un par question indépendante (en parallèle), consigne « conclusion en 10 lignes : fichiers, symboles, lignes ~n, conventions de signe et d'unités ; pas d'extrait de code ». Lire soi-même seulement les quelques plages que la conception exige.
+- Point de départ : la section « État existant » de la fiche de cadrage. N'explorer que ce qu'elle ne couvre pas, et vérifier ses symboles par grep plutôt que de relancer une exploration.
+- Recherche dans le code restante : sous-agent `Explore`, `model: haiku`, un par question indépendante (en parallèle), consigne « conclusion en 10 lignes : fichiers, symboles, conventions de signe et d'unités ; pas d'extrait de code ». Pas de sous-agent pour moins de trois recherches. Lire soi-même seulement les quelques plages que la conception exige.
 - Mesure de référence nécessaire (valeurs actuelles, seuils) : ne pas la lancer ; en faire le prompt 01 (Haiku si le scénario existe, Sonnet sinon). Si le choix de solution en dépend, le plan s'arrête à ce prompt de mesure et reprend le choix (étape 3) avec ses résultats.
 
-## 3. Choisir la solution et challenger la demande
+## 3. Reprendre le cadrage
 
-Avant tout découpage. Une demande décrit souvent une solution ; le plan doit servir le besoin. Effort proportionné : petit chantier (≤ 3 prompts, sans choix de modèle physique) → étapes A et D en quelques lignes ; sinon, tout.
+Le cadrage (symptôme, « réussi si », options, décision, pré-mortem) a une seule source : `.claude/skills/cadrage-plan/SKILL.md`. Ne pas le refaire ici.
 
-**A. Fiche de cadrage** (une question groupée à l'utilisateur, `AskUserQuestion`, options proposées à partir de ce que la session a compris ; ne demander que ce qui manque) :
-- **Symptôme** : ce qui ne va pas aujourd'hui, en jeu ou en chiffres (« le volant est mort en entrée de virage lent », pas « ajouter X »).
-- **Réussi si** : un critère mesurable (scénario, valeur, tolérance) **et** un essai en jeu (voiture, circuit, manœuvre, ce qui doit se sentir).
-- **Priorité** quand ils s'opposent : fidélité physique, ressenti, coût CPU, durée du chantier.
-- **Hors périmètre** : ce qu'on s'interdit de toucher ou de traiter maintenant.
+- **Fiche décidée** (`docs/plans/etudes/cadrage-<chantier>.md`, statut « décidé ») : la lire, ne reposer aucune de ses questions. `contexte.md` la cite par un lien et n'ajoute que les décisions de découpage ; ne pas la recopier. Ses « Questions ouvertes » se posent en une seule `AskUserQuestion` si elles bloquent le découpage.
+- **Fiche absente ou en attente** : petit chantier (≤ 3 prompts, sans choix de modèle physique) → symptôme, « réussi si » et décision en une question groupée, consignés dans `contexte.md`. Sinon, s'arrêter et proposer `/cadrage-plan <chantier>` (session Sonnet), puis `/write-plan` sur la fiche décidée.
+- Mesure dont dépend le choix : le plan s'arrête au prompt de mesure (étape 2) ; le choix se reprend dans la fiche avec ses résultats.
 
-**B. Remonter au besoin.** Demander « pourquoi ? » jusqu'au symptôme (deux ou trois fois suffit). Vérifier par un Explore Haiku ce que le code fait déjà. Trois questions : le problème est-il mesuré ? que se passe-t-il si on ne fait rien ? quel est le plus petit changement qui permettrait de juger ?
-
-**C. Options.** Deux ou trois, toujours dont : la plus simple qui pourrait suffire ; la demande telle quelle ; la référence du domaine (modèle utilisé en simulation ou en dynamique du véhicule, source citée : publication, ouvrage, documentation ; recherche web `standard` si la connaissance ne suffit pas).
-- **Critères éliminatoires** d'abord : « Règles » de `docs/ARCHITECTURE.md`, physique pure (pas d'effet synthétique), tenue à 2 000 Hz et du FFB temps réel, identique au bit sans le nouveau bloc de manifeste. Une option qui en viole un est écartée, sans plus.
-- **Comparaison** des survivantes sur les seuls critères qui les départagent, avec la priorité de la fiche : gain attendu sur le critère « réussi si », coût du plan (prompts, part Sonnet), risque (inconnues, scénarios menacés), réversibilité.
-- **Inconnue décisive** (une mesure ou un essai changerait le choix) : ne pas trancher au jugé ; le plan commence par l'expérience la moins chère qui départage (mesure, prototype jetable derrière un drapeau), puis reprend ce choix.
-
-**D. Décider avec l'utilisateur**, avant de rédiger : besoin reformulé, objections, tableau des options (une ligne chacune), recommandation et ce qu'elle laisse de côté. Attendre sa décision ; ne pas rédiger le plan d'une option qu'il n'a pas choisie.
-
-**E. Pré-mortem** sur l'option retenue : « plan fini, résultat décevant : pourquoi ? ». Chaque cause plausible devient un critère de sortie, un scénario, un prompt de mesure ou un `— essai en jeu`. Préférer un découpage dont le premier incrément se teste en jeu tôt.
-
-Consigner dans `contexte.md` : la fiche, l'option retenue, les options écartées et pourquoi. Le critère « réussi si » devient le critère de sortie du plan et l'essai en jeu de la finalisation.
-
-Challenger ne veut pas dire refuser : une objection s'appuie sur un fait (mesure, code, coût, source) et propose une alternative. Si la demande tient, le dire en une ligne et avancer.
+Le « réussi si » de la fiche devient le critère de sortie du plan et l'essai en jeu de la finalisation. Chaque cause du pré-mortem devient un critère de sortie, un scénario, un prompt de mesure ou un `— essai en jeu`.
 
 ## 4. Rendre les prompts exécutables par Haiku
 
@@ -56,7 +46,8 @@ La difficulté se retire ici, une fois, plutôt qu'à chaque tentative d'exécut
 - **Contrats complets** : signatures, formules écrites, conventions de signe et d'unités, pseudo-code des algorithmes, cas numériques de référence (« entrée → sortie à ε près »). Rien à déduire.
 - **Tests d'abord** : pour une fonctionnalité de calcul, un prompt écrit les scénarios headless avec leurs valeurs attendues (ils échouent tant que le code manque : le harnais headless n'a pas d'état « en attente ») ; les prompts suivants n'ont qu'à les faire passer.
 - **Scénarios intouchables** : un prompt d'implémentation l'écrit dans son corps : « ne pas modifier `<fichiers de scénarios>` ni leurs seuils ; un seuil faux = `Bloqué (échec : …)` ».
-- **Un concept par prompt**, une à trois classes, fichiers de départ avec symboles et lignes : le sous-agent ne cherche rien d'autre.
+- **Un concept par prompt**, une à trois classes, fichiers de départ cités par chemin et symbole (`Classe.Méthode`), **jamais par numéro de ligne** : les lignes se périment, un symbole se retrouve par grep. Le sous-agent ne cherche rien d'autre.
+- **6 à 10 prompts** (`check_plans.py` avertit au-delà de 10) : chaque sous-agent repart à froid, un petit prompt paie ce coût fixe pour peu de travail. Données, manifeste et doc d'un concept vont dans le prompt de code de ce concept ; la doc générale va dans la finalisation.
 - **Pas de délégation dans un prompt** : un sous-agent ne lance pas de sous-agent. Ce qui dépasse le modèle du prompt passe par l'escalade de l'orchestrateur.
 
 ## 5. Choisir le modèle de chaque prompt
@@ -65,13 +56,18 @@ La difficulté se retire ici, une fois, plutôt qu'à chaque tentative d'exécut
 
 | Travail | Modèle |
 |---|---|
-| Données, manifeste, plomberie, doc, finalisation, code suivant un contrat complet ou un modèle existant, faire passer des tests écrits | Haiku, thinking low (medium si plusieurs fichiers) |
-| Écrire les tests et valeurs attendues, mathématiques à poser, débogage numérique, égalité au bit, raisonnement sur plusieurs modules | Sonnet, thinking medium (high si la cause d'un écart sera à chercher) |
-| Revue du diff de la branche (plan physique ou FFB) | Sonnet, thinking high ; Opus seulement avec justification sur la ligne `Modèle` |
+| Docs, renommages, données, finalisation | Haiku, thinking low |
+| Plomberie suivant un contrat précis (configuration, schéma, option), faire passer des tests écrits dans un seul module | Haiku, thinking medium |
+| Code borné sur plusieurs fichiers dont le prompt donne les points d'entrée | Sonnet, thinking low |
+| Solveur ou comportement physique existant modifié, tests et valeurs attendues à écrire, mathématiques à poser | Sonnet, thinking medium |
+| Invariant fin au cœur du prompt (égalité au bit, déterminisme, 0 allocation dans le pas), débogage numérique, revue du diff | Sonnet, thinking high (raison entre parenthèses) |
+| Choix d'architecture resté ouvert | Opus, avec justification sur la ligne |
+
+**Haiku si** le prompt a : fichiers de départ avec symboles, formules ou pseudo-code écrits, cas numériques attendus, scénarios `RG_ONLY` nommés, aucun choix laissé ouvert. Ce qui empêche Haiku se retire en complétant le contrat, pas en montant de modèle. Pour du code physique, Sonnet medium est le point de départ normal, sans justification. `check_plans.py` avertit pour tout Sonnet high ou plus sans raison entre parenthèses (`Modèle : Sonnet, thinking high (égalité au bit)`) ; Opus sans raison est une erreur.
 
 Partir du cran le plus bas plausible : l'escalade de `/launch-plan` rattrape l'erreur pour un cran d'effort. Un prompt Haiku qui échouerait à coup sûr coûte plus cher qu'un Sonnet direct : dans le doute entre les deux sur du calcul, Sonnet.
 
-Plan qui touche la physique ou le FFB : avant-dernier prompt « Revue » (lit `git diff main...HEAD`, corrige les erreurs de signe et d'unité ou les signale, scénarios intouchables). Prompt qui change le ressenti : le noter `— essai en jeu` dans la liste.
+Plan qui touche la physique ou le FFB : avant-dernier prompt « Revue », `Modèle : Sonnet, thinking high (revue)` (lit `git diff main...HEAD`, corrige les erreurs de signe et d'unité ou les signale, scénarios intouchables). Prompt qui change le ressenti : le noter `— essai en jeu` dans la liste.
 
 ## 6. Rédiger, contrôler, rendre
 

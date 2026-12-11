@@ -5,7 +5,7 @@ description: Cadre une nouvelle fonctionnalité avant écriture de plan : sympt�
 
 # Cadrer une fonctionnalité
 
-Ce skill ne rédige pas de plan et ne touche pas au code. Il produit une **fiche de cadrage** qui répond sans ambiguïté à : quel problème, pour qui, comment saura-t-on que c'est réussi, quelle solution, et qu'est-ce qui est exclu. `/write-plan` part de cette fiche et n'a plus à poser ces questions.
+Ce skill ne rédige pas de plan et ne touche pas au code. Il produit une **fiche de cadrage** qui répond sans ambiguïté à : quel problème, pour qui, comment saura-t-on que c'est réussi, quelle solution, et qu'est-ce qui est exclu. `/write-plan` part de cette fiche, n'a plus à poser ces questions et tourne alors en Sonnet plutôt qu'en Opus : c'est la seule source du cadrage. Passer le statut à « décidé (<option>) » dès que l'utilisateur a tranché.
 
 Session : **Sonnet, thinking medium** (Opus seulement si le choix d'architecture est difficile et que Sonnet a échoué deux fois). Lecture du dépôt par sous-agents `Explore` Haiku, jamais par exploration directe. Règles générales : `AGENTS.md` ; conventions de plan : `docs/plans/README.md`.
 
@@ -33,7 +33,7 @@ Remonter au besoin : demander « pourquoi ? » jusqu'au symptôme, deux ou trois
 
 ## 4. État existant
 
-Lancer des sous-agents `Explore` Haiku, un par question indépendante, en parallèle. Consigne : « conclusion en 10 lignes maximum : fichiers, symboles, lignes approximatives, conventions de signe et d'unités, ce qui existe déjà ; aucun extrait de code ». Lire soi-même seulement les plages que la décision exige. Ne pas lancer de sous-agent pour moins de trois recherches.
+Lancer des sous-agents `Explore` Haiku, un par question indépendante, en parallèle. Consigne : « conclusion en 10 lignes maximum : fichiers, symboles (`Classe.Méthode`), conventions de signe et d'unités, ce qui existe déjà ; aucun numéro de ligne ni extrait de code ». Cette section de la fiche est le point de départ de `/write-plan`, qui ne réexplore que ce qu'elle ne couvre pas : la rendre complète, en symboles qui ne se périment pas. Lire soi-même seulement les plages que la décision exige. Ne pas lancer de sous-agent pour moins de trois recherches.
 
 ## 5. Options
 
@@ -71,7 +71,7 @@ Sur l'option retenue : « le plan est fini, le résultat déçoit : pourquoi ? �
 - Essai en jeu : …
 ## Priorité et hors périmètre
 ## Contraintes dures
-## État existant (sous-agents, fichiers et symboles cités)
+## État existant (fichiers et symboles, sans numéros de ligne ; repris par /write-plan)
 ## Options
 | Option | Gain sur « réussi si » | Coût (prompts, Sonnet) | Risque | Éliminée ? |
 ## Option retenue et pourquoi
@@ -84,4 +84,4 @@ Ne pas créer de worktree ni de branche : la fiche est une étude, elle se commi
 
 ## 9. Compte rendu (5 lignes au plus)
 
-Chemin de la fiche ; option recommandée et statut de la décision ; inconnue décisive éventuelle ; questions restantes ; étape suivante : `/write-plan <chantier>` une fois la décision prise.
+Chemin de la fiche ; option recommandée et statut de la décision ; inconnue décisive éventuelle ; questions restantes ; étape suivante : `/write-plan <chantier>` une fois la décision prise, et seulement quand le plan sera lancé ensuite (au plus 2 plans écrits non commencés : la fiche décidée attend sans se périmer).

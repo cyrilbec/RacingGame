@@ -218,6 +218,18 @@ bool ARacingCarPawn::BuildCar(const rg_session_info& Session)
 	}
 
 	int32 MissingMeshes = 0, SkeletalMeshes = 0;
+	// Comme VehicleView.AlignImportedWheelAxle : la rotation de repos du nœud roue peut incliner son essieu hors de l'axe Y de Spin
+	// (IndyCar : 3,2° avant, 1,8° arrière, le carrossage modélisé) ; tourner autour de Y voilerait la roue. L'inclinaison est retirée
+	// (le carrossage vient du roulis de Steering), le demi-tour éventuel et l'échelle sont gardés.
+	const auto AlignWheelAxle = [](FTransform& Local)
+	{
+		const FQuat Rotation = Local.GetRotation();
+		FVector Axle = Rotation.GetAxisX();
+		for (const FVector& Axis : { Rotation.GetAxisY(), Rotation.GetAxisZ() })
+			if (FMath::Abs(Axis.Y) > FMath::Abs(Axle.Y)) Axle = Axis;
+		if (FMath::Abs(Axle.Y) < 0.5) return;
+		Local.SetRotation(FQuat::FindBetweenNormals(Axle, FVector(0.0, FMath::Sign(Axle.Y), 0.0)) * Rotation);
+	};
 	// Création parents d'abord (récursif) ; une roue va sous Spin avec sa position annulée, son étrier sous Steering.
 	TFunction<USceneComponent*(const FString&)> Create = [&](const FString& Name) -> USceneComponent*
 	{
@@ -239,12 +251,14 @@ bool ARacingCarPawn::BuildCar(const rg_session_info& Session)
 			{
 				Parent = Spin[i];
 				Local.SetTranslation(FVector::ZeroVector);
+				AlignWheelAxle(Local);
 			}
 			else if (Entry->Parent.Equals(WheelNames[i], ESearchCase::CaseSensitive) && Name.Equals(WheelNames[i] + TEXT("Caliper"), ESearchCase::CaseSensitive))
 			{
 				// Reparent(steering) conserve la transformation globale : rotation de la roue composée avec la locale de l'étrier.
 				FTransform WheelNoTranslation = Nodes[Key(WheelNames[i])].Local;
 				WheelNoTranslation.SetTranslation(FVector::ZeroVector);
+				AlignWheelAxle(WheelNoTranslation);
 				Parent = Steering[i];
 				Local = Local * WheelNoTranslation;
 			}
