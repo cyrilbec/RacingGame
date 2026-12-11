@@ -1,0 +1,36 @@
+# Chantier « Migration du parc physique » — index
+
+Orchestrateur : Haiku, thinking low
+
+Objectif : Étendre la couverture et qualifier voiture par voiture l’IndyCar, l’AMG GT3 et la Porsche Cup.
+
+## Prompt de lancement (à coller dans une nouvelle session)
+
+> /launch-plan 109-migration-parc-physique
+
+## Règles communes
+
+- Prérequis : pilote 108 qualifié, références et contrats techniques approuvés.
+- Chaque véhicule est livré indépendamment, avec retour arrière par manifeste.
+- Contrôles ciblés par RG_ONLY aux prompts intermédiaires, validation complète à la finalisation.
+
+## Contrats figés
+
+- [contrat-parc.md](contrat-parc.md) — Matrice de couverture, calibrage et bascule par véhicule.
+
+## Acquis
+
+- Aucun prompt fait pour l’instant.
+
+## Prompts
+
+- [Prompt 01 — Écrire les scénarios de couverture](prompt-01.md) — À faire
+- [Prompt 02 — Étendre les architectures de train](prompt-02.md) — À faire — dépend de 01
+- [Prompt 03 — Étendre le contact humide et meuble](prompt-03.md) — À faire — dépend de 02
+- [Prompt 04 — Intégrer les états du pneu et leurs sorties](prompt-04.md) — À faire — dépend de 03
+- [Prompt 05 — Migrer l’IndyCar](prompt-05.md) — À faire — dépend de 04 — essai en jeu
+- [Prompt 06 — Migrer l’AMG GT3](prompt-06.md) — À faire — dépend de 05 — essai en jeu
+- [Prompt 07 — Migrer la Porsche Cup](prompt-07.md) — À faire — dépend de 06 — essai en jeu
+- [Prompt 08 — Vérifier le déploiement en grille mixte](prompt-08.md) — À faire — dépend de 05, 06, 07
+- [Prompt 09 — Revoir la physique du parc](prompt-09.md) — À faire — dépend de 08
+- [Prompt 10 — Finaliser la migration du parc](prompt-10.md) — À faire — dépend de 09
