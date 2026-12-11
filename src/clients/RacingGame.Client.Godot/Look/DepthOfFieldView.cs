@@ -35,10 +35,15 @@ internal sealed partial class DepthOfFieldView : RefCounted
         }
     }
 
-    /// <summary>Mode photo : netteté entre `near` et `far` mètres (far 0 = infini), flou proportionnel à 1/ouverture. Remplace la profondeur de champ de jeu.</summary>
-    public void ConfigurePhoto(CameraAttributesPractical attributes, float fNumber, float near, float far)
+    /// <summary>Mode photo : netteté entre `near` et `far` mètres (far 0 = infini), flou proportionnel à 1/ouverture. Remplace la profondeur de champ de jeu. `focus` : distance de mise au point, toujours dans la zone nette.</summary>
+    public void ConfigurePhoto(CameraAttributesPractical attributes, float fNumber, float focus, float near, float far)
     {
         _last = (true, true, -99f); // force la prochaine configuration de jeu
+        if (focus > 0f)
+        {
+            if (near > 0f) near = Math.Min(near, focus);
+            if (far > 0f) far = Math.Max(far, focus);
+        }
         bool farBlur = far > 0f, nearBlur = near > 0.5f;
         attributes.DofBlurFarEnabled = farBlur;
         attributes.DofBlurNearEnabled = nearBlur;

@@ -408,7 +408,7 @@ public partial class RacingGameRoot : Node3D
         {
             attributes.ExposureMultiplier = _view.Photo.Active != 0 ? Mathf.Pow(2f, _view.Photo.ExposureEv) : 1f;
             if (_view.Photo.Active != 0)
-                _depthOfField.ConfigurePhoto(attributes, _view.Photo.FNumber, _view.Photo.NearSharpMeters, _view.Photo.FarSharpMeters);
+                _depthOfField.ConfigurePhoto(attributes, _view.Photo.FNumber, _view.Photo.FocusMeters, _view.Photo.NearSharpMeters, _view.Photo.FarSharpMeters);
             else _depthOfField.Configure(attributes, RenderSettingsApply.Effective(HostRenderSetting.DepthOfField, RenderSettingsApply.DepthOfFieldPreset),
                 _view.Replay.Active != 0, _camera.ShowsInterior, _camera.GlobalPosition.DistanceTo(car.GlobalPosition));
         }
