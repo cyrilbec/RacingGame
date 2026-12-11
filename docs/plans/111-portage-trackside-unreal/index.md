@@ -21,7 +21,8 @@ Objectif : étendre l'ABI C d'une table de liaison des objets de bord de piste (
 
 ## Acquis
 
-- Aucun prompt fait pour l'instant.
+- Prompts 01 à 05 commités (cb5e3453, 79a03f16, 0ca8a98a, f3f12fff, 55466180) ; plan non clos : suite headless complète propre et compilation du client Godot non validées.
+- Validés : build Unreal, couvertures Godot et Unreal, besoins, check_plans, scénarios bordpiste, natif, champs consommés.
 
 ## Prompts
 
