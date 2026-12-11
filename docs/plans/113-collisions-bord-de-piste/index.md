@@ -1,0 +1,49 @@
+# Chantier « collisions-bord-de-piste » — index
+
+Orchestrateur : Haiku, thinking low
+
+Objectif : plots et panneaux percutables et cassables sur Sebring, Daytona, Long Beach et Road Atlanta, affichés dans Godot et Unreal avec éclats, derrière une option du launcher qui coupe tout (sortie identique au bit), sans dégrader la cadence de 2 000 Hz.
+
+## Prompt de lancement (à coller dans une nouvelle session)
+
+> /launch-plan 113-collisions-bord-de-piste
+
+## Règles communes
+
+- Le moteur des objets mobiles existe (plan 105, `MobileObjectWorld`) : l'étendre, ne pas le réécrire.
+- Scénarios intouchables une fois écrits : `BordDePisteScenarios.cs` et ses seuils, `MobileObjectScenarios.cs`, `TracksideBindingScenarios.cs`.
+- Aucun nom de circuit ou d'objet en dur dans le code (client, hôte, outils) ; tout vient des manifestes.
+- Clients : transitions et effets déduits par l'hôte seulement ; Godot et Unreal ne lisent que le contrat de frontière.
+- Validation : exception à `AGENTS.md` ; `RG_ONLY` à chaque prompt, `-Client godot` ou `-Client unreal` aux prompts client, suite complète et `-Client all` au dernier.
+
+## Contrats figés
+
+- [contrat-scenarios.md](contrat-scenarios.md) : scénarios de réception, plages et prompt qui écrit chacun.
+- [contrat-option.md](contrat-option.md) : option `simulation.tracksidePhysics`, point de coupure, garantie au bit.
+- [contrat-generateur.md](contrat-generateur.md) : classification mobile, profils, mode mobile seul, sorties.
+- [contrat-liaison.md](contrat-liaison.md) : grammaire des clés de visuels et affichage Godot / Unreal.
+- [contrat-particules.md](contrat-particules.md) : genre `Debris`, émission par l'hôte, ABI.
+- [contrat-banc.md](contrat-banc.md) : banc par circuit et règle de grille.
+
+## Acquis
+
+- Aucun prompt fait pour l'instant.
+
+## Prompts
+
+- [Prompt 01 — Inventaire des plots et panneaux des 4 circuits](prompt-01.md) — À faire — vague 1, parallélisable
+- [Prompt 02 — Scénarios de réception plot et panneau](prompt-02.md) — À faire — vague 1, parallélisable
+- [Prompt 03 — Option launcher « physique du bord de piste »](prompt-03.md) — À faire — dépend de 02
+- [Prompt 04 — Générateur : classification mobile, profil panneau, mode mobile seul](prompt-04.md) — À faire — dépend de 01
+- [Prompt 05 — Manifestes Sebring et Road Atlanta](prompt-05.md) — À faire — dépend de 04 — vague 2, parallélisable
+- [Prompt 06 — Manifestes Daytona et Long Beach](prompt-06.md) — À faire — dépend de 04 — vague 2, parallélisable
+- [Prompt 07 — Liaison Godot générique des visuels mobiles](prompt-07.md) — À faire — dépend de 05, 06 — essai en jeu
+- [Prompt 08 — Banc 2 000 Hz par circuit](prompt-08.md) — À faire — dépend de 05, 06
+- [Prompt 09 — Grille spatiale des mobiles (conditionnelle)](prompt-09.md) — À faire — dépend de 08
+- [Prompt 10 — Particules de débris côté hôte](prompt-10.md) — À faire — dépend de 03
+- [Prompt 11 — Particules de débris dans Godot](prompt-11.md) — À faire — dépend de 10 — essai en jeu
+- [Prompt 12 — Unreal : import des visuels mobiles](prompt-12.md) — À faire — dépend de 05, 06
+- [Prompt 13 — Unreal : objets mobiles et morceaux à l'exécution](prompt-13.md) — À faire — dépend de 12 — essai en jeu
+- [Prompt 14 — Unreal : particules de débris](prompt-14.md) — À faire — dépend de 10, 13 — essai en jeu
+- [Prompt 15 — Revue du diff](prompt-15.md) — À faire — dépend de 09, 11, 14
+- [Prompt 16 — Finalisation](prompt-16.md) — À faire — dépend de 15
