@@ -14,8 +14,12 @@ internal static class CalibrationTargets
         public bool Blocking => Confidence != "estimate";
     }
 
-    /// <summary>Une bande listée ici est affichée mais n'est plus exigée par le scénario.</summary>
-    internal static readonly HashSet<(string Vehicle, string Id)> Informative = new();
+    /// <summary>Une bande listée ici est affichée mais n'est plus exigée par le scénario. Cup W10 et W11 : la Cup n'a pas d'ABS, le freinage au seuil bloque et la mesure de référence n'existe pas (NaN attendu).</summary>
+    internal static readonly HashSet<(string Vehicle, string Id)> Informative = new()
+    {
+        ("porsche_992_gt3_cup", "W10"),
+        ("porsche_992_gt3_cup", "W11"),
+    };
 
     internal static string ClassOf(string vehicleFolder) => vehicleFolder switch
     {
