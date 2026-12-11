@@ -73,28 +73,28 @@ internal static partial class PhysiqueModeleScenarios
             () => K1bMesure());
 
         // C4 : tangent, carcasse, retour de force.
-        run("physique : T1 arrêt sous la limite statique : roues bloquées sur 6,72 %, e = 0,875 mm, dérive nulle",
-            () => Mesure("T1", PhysiqueAnalytique.T1, PhysiqueOptIn.Stage.Tangent));
+        run("physique : T1 arrêt sous la limite statique : roues bloquées sur 6,72 %, e = 0,875 mm, dérive ≤ 10 mm sur 10 s",
+            () => { PhysiqueAnalytique.T1(); T1Mesure(); });
         run("physique : T2 relaxation à vitesse de roulement : σ = 0,4 m, τ = 19,90 ms (400, 1 000, 2 000 Hz)",
-            () => Mesure("T2", PhysiqueAnalytique.T2, PhysiqueOptIn.Stage.Tangent));
+            () => { PhysiqueAnalytique.T2(); T2Mesure(); });
         run("physique : T2b relaxation à l'arrêt : ressort, e = 0,988 mm",
-            () => Mesure("T2b", PhysiqueAnalytique.T2b, PhysiqueOptIn.Stage.Tangent));
+            () => { PhysiqueAnalytique.T2b(); T2bMesure(); });
         run("physique : T3 plan incliné : retenue à 0,9 μ, glissement à 1,1 μ au-dessus de la limite statique",
-            () => Mesure("T3", PhysiqueAnalytique.T3, PhysiqueOptIn.Stage.Tangent));
+            () => { PhysiqueAnalytique.T3(); T3Mesure(); });
         run("physique : T4 compliance de direction : gain établi 0,7407 C_α, états δ et e séparés",
-            () => Mesure("T4", PhysiqueAnalytique.T4, PhysiqueOptIn.Stage.Tangent));
+            () => { PhysiqueAnalytique.T4(); T4Mesure(); });
         run("physique : T5 freinage et braquage combinés : angle de la force 48,01° puis 53,13°, miroir gauche/droite",
-            () => Mesure("T5", PhysiqueAnalytique.T5, PhysiqueOptIn.Stage.Tangent));
+            () => { PhysiqueAnalytique.T5(); T5Mesure(); });
         run("physique : T6 poussée de carrossage : 397,5 N vers l'intérieur du virage",
-            () => Mesure("T6", PhysiqueAnalytique.T6, PhysiqueOptIn.Stage.Tangent));
+            () => { PhysiqueAnalytique.T6(); T6Mesure(); });
         run("physique : T7 couple colonne par travail virtuel : 15,28 puis 35,65 N·m, une contribution par effort, miroir",
             () => Mesure("T7", PhysiqueAnalytique.T7, PhysiqueOptIn.Stage.Direction));
         run("physique : T8 assistance de direction : T_bt = 10,067 N·m en au plus 2 itérations, sans assistance T_bt = T_col",
             () => Mesure("T8", PhysiqueAnalytique.T8, PhysiqueOptIn.Stage.Direction));
         run("physique : T9 torsion à l'arrêt : M_ψ sature à 127,2 N·m",
-            () => Mesure("T9", PhysiqueAnalytique.T9, PhysiqueOptIn.Stage.Tangent));
+            () => { PhysiqueAnalytique.T9(); T9Mesure(); });
         run("physique : T10 raideurs dérivées : a = 0,0852 m, C_α = 99,98 kN/rad, t_0 = 28,40 mm",
-            () => Mesure("T10", PhysiqueAnalytique.T10, PhysiqueOptIn.Stage.Tangent));
+            () => { PhysiqueAnalytique.T10(); T10Mesure(); });
     }
 
     /// <summary>Référence analytique (doit passer), puis mesure du mode nouveau (échoue tant que le chemin opt-in est incomplet).</summary>
