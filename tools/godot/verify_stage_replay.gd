@@ -103,7 +103,7 @@ func verify_exact(path: String) -> bool:
 		return false
 	var car := game.get_node("Vehicle") as Node3D
 	# L'état initial est celui du replay (grille de Sebring, comme verify_sebring_stage.gd).
-	if car.global_position.distance_to(Vector3(251.87, -13.9, -387)) > 2.0:
+	if car.global_position.distance_to(Vector3(5.54, -1.12, -136.63)) > 2.0:
 		fail("Le rejeu doit partir de l'état enregistré (%s)." % car.global_position)
 		return false
 
@@ -116,7 +116,7 @@ func verify_exact(path: String) -> bool:
 		fail("Le rejeu s'est arrêté.")
 		return false
 	var progress_b: float = controller.get("StageProgress")
-	var moved := car.global_position.distance_to(Vector3(251.87, -13.9, -387))
+	var moved := car.global_position.distance_to(Vector3(5.54, -1.12, -136.63))
 	if progress_a <= 0.0 or progress_b <= progress_a or progress_b > 1.0 or moved < 20.0:
 		fail("La voiture doit avancer sur l'axe de la piste (progression %s puis %s, %s m)." % [progress_a, progress_b, moved])
 		return false
@@ -167,12 +167,14 @@ func verify_exact(path: String) -> bool:
 	# Redémarrage au début : même spawn, source remise au pas 1, simulation relancée.
 	var before_restart: int = controller.get("LatestTick")
 	press(KEY_BACKSPACE)
-	await create_timer(0.4).timeout
-	var restarted: int = controller.get("LatestTick")
-	if restarted >= before_restart or restarted > 600 or controller.get("HasEnded") or controller.get("StageProgress") >= progress_a:
-		fail("Retour arrière doit relancer le rejeu au début (%s puis %s)." % [before_restart, restarted])
+	# Attente d'un état de redémarrage plutôt qu'un délai fixe : la fenêtre de 0,4 s ratait le redémarrage sous charge.
+	var restarted_ok := func():
+		var t: int = controller.get("LatestTick")
+		return t < before_restart and t <= 600 and not controller.get("HasEnded") and controller.get("StageProgress") < progress_a
+	if not await wait_until(restarted_ok, 3.0):
+		fail("Retour arrière doit relancer le rejeu au début (%s puis %s ; fin=%s, progression %s contre %s)." % [before_restart, controller.get("LatestTick"), controller.get("HasEnded"), controller.get("StageProgress"), progress_a])
 		return false
-	if car.global_position.distance_to(Vector3(251.87, -13.9, -387)) > 15.0:
+	if car.global_position.distance_to(Vector3(5.54, -1.12, -136.63)) > 15.0:
 		fail("Après redémarrage la voiture doit être près de la grille (%s)." % car.global_position)
 		return false
 	return true

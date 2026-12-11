@@ -100,10 +100,22 @@ func verify() -> void:
 	# Repere voiture : poses de voiture synthetiques (la voiture roule et tourne), meme frame. Les poses sont placees bien
 	# au-dessus de la piste reelle de ces points (30 m) : la garde au sol de la camera libre releve la camera sous la surface,
 	# ce qui fausserait le repere mesure (le sol est a ~15 m en (100, 50) sur ce circuit, pas a 0). Ici on mesure le suivi, pas la garde.
-	var pose_a := Transform3D(Basis(Vector3.UP, 0.7), Vector3(100, 0, 50))
-	var pose_b := Transform3D(Basis(Vector3.UP, 2.0).rotated(Vector3.RIGHT, 0.08), Vector3(-300, 1, 200))
-	pose_a.origin.y = float(cam.call("DebugGroundHeight", pose_a.origin)) + 30.0
-	pose_b.origin.y = float(cam.call("DebugGroundHeight", pose_b.origin)) + 30.0
+	# Les points sont pris autour de la voiture (leur sol existe sur le circuit courant) et non en coordonnees absolues.
+	var car_origin: Vector3 = (cam.get("FreeCameraCarPose") as Transform3D).origin
+	var pose_a := Transform3D(Basis(Vector3.UP, 0.7), car_origin)
+	var pose_b := Transform3D(Basis(Vector3.UP, 2.0).rotated(Vector3.RIGHT, 0.08), car_origin)
+	var spots: Array[Vector3] = []
+	for offset in [Vector3(0, 0, 0), Vector3(15, 0, 0), Vector3(-15, 0, 0), Vector3(0, 0, 15), Vector3(0, 0, -15), Vector3(30, 0, 0), Vector3(-30, 0, 0), Vector3(0, 0, 30), Vector3(0, 0, -30)]:
+		var spot_y := float(cam.call("DebugGroundHeight", car_origin + offset))
+		if not is_nan(spot_y):
+			spots.append(Vector3(car_origin.x + offset.x, spot_y, car_origin.z + offset.z))
+	if spots.size() >= 2:
+		pose_a.origin = spots[0]
+		pose_b.origin = spots[spots.size() - 1]
+	else:
+		pose_a.origin.y = NAN
+	pose_a.origin.y += 30.0
+	pose_b.origin.y += 30.0
 	if is_nan(pose_a.origin.y) or is_nan(pose_b.origin.y):
 		fail("Aucun échantillon de piste sous les poses synthétiques : le test ne vérifie rien.")
 		return

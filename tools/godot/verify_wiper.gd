@@ -20,6 +20,11 @@ func verify() -> void:
 		fail("Attendu : --headless --script verify_wiper.gd -- --wiper dossier_userdata_isolé")
 		return
 
+	# Fonction absente du manifeste (voiture a roues decouvertes : IndyCar) : rien a verifier.
+	if not Verify.manifest(vehicle_id).get("visual", {}).has("wipers"):
+		print("PASS  [%s] essuie-glace non déclaré dans le manifeste : sans objet" % vehicle_id)
+		quit(0)
+		return
 	var error := Verify.start(root, {"session.vehicle": vehicle_id})
 	if error != "":
 		fail(error)

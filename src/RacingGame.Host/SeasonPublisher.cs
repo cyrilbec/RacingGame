@@ -5,11 +5,14 @@ namespace RacingGame.Host;
 /// <summary>
 /// Saison de la végétation publiée dans <see cref="FrameView.Season"/> (version 20). Mode 1 seulement si le ciel est en mode Date,
 /// l'option « Selon la date » et l'effet « Végétation saisonnière » sont actifs ; sinon les valeurs du mode 0.
-/// Recalculée une fois par jour local (<see cref="SkyView.LocalDayNumber"/>), jamais à chaque image.
+/// Recalculée une fois par jour local (jour fourni par <see cref="DayNumberSource"/>), jamais à chaque image.
 /// </summary>
 internal sealed class SeasonPublisher : IFramePublisher
 {
     private const int MaxSpecies = SeasonView.MaxSpecies;
+
+    /// <summary>Jour local courant du circuit (<c>DateOnly.DayNumber</c>), fourni par le ciel de l'hôte.</summary>
+    public Func<int> DayNumberSource { get; set; } = () => 0;
 
     private SpeciesPhenology?[] _species = [];
     private double[]? _grass;
@@ -53,7 +56,7 @@ internal sealed class SeasonPublisher : IFramePublisher
             view.Season = Today;
             return;
         }
-        int day = view.Sky.LocalDayNumber;
+        int day = DayNumberSource();
         if (day != _day)
         {
             _day = day;

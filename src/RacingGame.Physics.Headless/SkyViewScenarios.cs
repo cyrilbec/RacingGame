@@ -129,6 +129,7 @@ internal static class SkyViewScenarios
         TimeSettings date = new(HostTimeMode.Date, DayNumber(2026, 10, 25), 13 * 60 + 30);
         sky.Configure(site, date);
         publisher.Configure(site, season, ids, phenology, true);
+        publisher.DayNumberSource = () => sky.LocalDayNumber;
         FrameView view = new();
         PublishedStep none = default;
         FrameContext context = new(in none, in none, 1f, 1d / 60d, new EngineCoordinates(EngineAxes.Godot), false, 1f, in view);
@@ -147,6 +148,7 @@ internal static class SkyViewScenarios
         sky.Configure(site, time);
         SeasonPublisher publisher = new();
         publisher.Configure(site, season, ids, phenology, enabled);
+        publisher.DayNumberSource = () => sky.LocalDayNumber;
         FrameView view = new();
         PublishedStep none = default;
         FrameContext context = new(in none, in none, 1f, 1d / 60d, new EngineCoordinates(EngineAxes.Godot), false, 1f, in view);

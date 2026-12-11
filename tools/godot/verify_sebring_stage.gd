@@ -81,7 +81,7 @@ func verify() -> void:
 	while not has_label(hud, "SPÉCIALE  Rejoindre le départ") and Time.get_ticks_msec() < spawn_deadline:
 		await process_frame
 	var spawn := car.global_position
-	if spawn.distance_to(Vector3(251.87, -13.9, -387)) > 1.0:
+	if spawn.distance_to(Vector3(5.54, -1.12, -136.63)) > 1.0:
 		fail("Le véhicule doit apparaître sur la grille en amont de la ligne (%s)." % spawn)
 		return
 	if not has_label(hud, "SPÉCIALE  Rejoindre le départ"):

@@ -39,6 +39,7 @@ public sealed partial class GameHost
         _weatherPublisher.Sources = WeatherSourcesOfFrame;
         _weatherPublisher.FogScaleSource = () => _skyPublisher.FogScale;
         _weatherFxPublisher.SunHazeSource = () => _skyPublisher.SunHaze;
+        _seasonPublisher.DayNumberSource = () => _skyPublisher.LocalDayNumber;
     }
 
     private WeatherSources WeatherSourcesOfFrame()

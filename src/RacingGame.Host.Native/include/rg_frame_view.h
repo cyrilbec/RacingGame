@@ -737,9 +737,7 @@ typedef struct rg_sky_view {
     rg_quat celestial_rotation;
     float emissive_scale;
     uint8_t track_lights_on;
-    int32_t local_day_number;
     float local_minutes;
-    uint8_t time_advancing;
 } rg_sky_view;
 
 typedef struct rg_opponent_lamp_flags {
@@ -1280,7 +1278,7 @@ RG_STATIC_ASSERT(offsetof(rg_wake_cars, items) == 0, "rg_wake_cars.items");
 RG_STATIC_ASSERT(sizeof(rg_wake_view) == 228, "rg_wake_view");
 RG_STATIC_ASSERT(offsetof(rg_wake_view, count) == 0, "rg_wake_view.count");
 RG_STATIC_ASSERT(offsetof(rg_wake_view, cars) == 4, "rg_wake_view.cars");
-RG_STATIC_ASSERT(sizeof(rg_sky_view) == 112, "rg_sky_view");
+RG_STATIC_ASSERT(sizeof(rg_sky_view) == 104, "rg_sky_view");
 RG_STATIC_ASSERT(offsetof(rg_sky_view, mode) == 0, "rg_sky_view.mode");
 RG_STATIC_ASSERT(offsetof(rg_sky_view, sun_direction) == 4, "rg_sky_view.sun_direction");
 RG_STATIC_ASSERT(offsetof(rg_sky_view, sun_disc) == 16, "rg_sky_view.sun_disc");
@@ -1295,9 +1293,7 @@ RG_STATIC_ASSERT(offsetof(rg_sky_view, star_visibility) == 72, "rg_sky_view.star
 RG_STATIC_ASSERT(offsetof(rg_sky_view, celestial_rotation) == 76, "rg_sky_view.celestial_rotation");
 RG_STATIC_ASSERT(offsetof(rg_sky_view, emissive_scale) == 92, "rg_sky_view.emissive_scale");
 RG_STATIC_ASSERT(offsetof(rg_sky_view, track_lights_on) == 96, "rg_sky_view.track_lights_on");
-RG_STATIC_ASSERT(offsetof(rg_sky_view, local_day_number) == 100, "rg_sky_view.local_day_number");
-RG_STATIC_ASSERT(offsetof(rg_sky_view, local_minutes) == 104, "rg_sky_view.local_minutes");
-RG_STATIC_ASSERT(offsetof(rg_sky_view, time_advancing) == 108, "rg_sky_view.time_advancing");
+RG_STATIC_ASSERT(offsetof(rg_sky_view, local_minutes) == 100, "rg_sky_view.local_minutes");
 RG_STATIC_ASSERT(sizeof(rg_opponent_lamp_flags) == 31, "rg_opponent_lamp_flags");
 RG_STATIC_ASSERT(offsetof(rg_opponent_lamp_flags, items) == 0, "rg_opponent_lamp_flags.items");
 RG_STATIC_ASSERT(sizeof(rg_lamps_view) == 32, "rg_lamps_view");
@@ -1321,7 +1317,7 @@ RG_STATIC_ASSERT(offsetof(rg_photo_view, exposure_ev) == 16, "rg_photo_view.expo
 RG_STATIC_ASSERT(offsetof(rg_photo_view, focus_meters) == 20, "rg_photo_view.focus_meters");
 RG_STATIC_ASSERT(offsetof(rg_photo_view, near_sharp_meters) == 24, "rg_photo_view.near_sharp_meters");
 RG_STATIC_ASSERT(offsetof(rg_photo_view, far_sharp_meters) == 28, "rg_photo_view.far_sharp_meters");
-RG_STATIC_ASSERT(sizeof(rg_frame_view) == 25708, "rg_frame_view");
+RG_STATIC_ASSERT(sizeof(rg_frame_view) == 25700, "rg_frame_view");
 RG_STATIC_ASSERT(offsetof(rg_frame_view, version) == 0, "rg_frame_view.version");
 RG_STATIC_ASSERT(offsetof(rg_frame_view, attempt_id) == 4, "rg_frame_view.attempt_id");
 RG_STATIC_ASSERT(offsetof(rg_frame_view, tick) == 8, "rg_frame_view.tick");
@@ -1368,10 +1364,10 @@ RG_STATIC_ASSERT(offsetof(rg_frame_view, wake) == 25156, "rg_frame_view.wake");
 RG_STATIC_ASSERT(offsetof(rg_frame_view, telemetry_panel_visible) == 25384, "rg_frame_view.telemetry_panel_visible");
 RG_STATIC_ASSERT(offsetof(rg_frame_view, bird_count) == 25388, "rg_frame_view.bird_count");
 RG_STATIC_ASSERT(offsetof(rg_frame_view, sky) == 25392, "rg_frame_view.sky");
-RG_STATIC_ASSERT(offsetof(rg_frame_view, lamps) == 25504, "rg_frame_view.lamps");
-RG_STATIC_ASSERT(offsetof(rg_frame_view, season) == 25536, "rg_frame_view.season");
-RG_STATIC_ASSERT(offsetof(rg_frame_view, photo) == 25672, "rg_frame_view.photo");
-RG_STATIC_ASSERT(offsetof(rg_frame_view, trackside_object_count) == 25704, "rg_frame_view.trackside_object_count");
+RG_STATIC_ASSERT(offsetof(rg_frame_view, lamps) == 25496, "rg_frame_view.lamps");
+RG_STATIC_ASSERT(offsetof(rg_frame_view, season) == 25528, "rg_frame_view.season");
+RG_STATIC_ASSERT(offsetof(rg_frame_view, photo) == 25664, "rg_frame_view.photo");
+RG_STATIC_ASSERT(offsetof(rg_frame_view, trackside_object_count) == 25696, "rg_frame_view.trackside_object_count");
 RG_STATIC_ASSERT(sizeof(rg_host_event) == 76, "rg_host_event");
 RG_STATIC_ASSERT(offsetof(rg_host_event, kind) == 0, "rg_host_event.kind");
 RG_STATIC_ASSERT(offsetof(rg_host_event, action) == 4, "rg_host_event.action");

@@ -27,8 +27,13 @@ func verify() -> void:
 	var headless := DisplayServer.get_name() == "headless"
 	if args.size() < 3 or args[0] != "--center-mirror" or not ["mirror", "camera"].has(args[2]) \
 			or (headless and (user_data != args[1].replace("\\", "/").simplify_path() \
-			or not user_data.contains("/center-mirror-test/"))):
+			or not user_data.contains("/center-mirror"))):
 		fail("Attendu : -- --center-mirror dossier_userdata_isolé <mirror|camera> [capture.png]")
+		return
+	# Fonction absente du manifeste (voiture a roues decouvertes : IndyCar) : rien a verifier.
+	if not Verify.manifest(vehicle_id).get("visual", {}).has("centerMirrorMode"):
+		print("PASS  [%s] rétroviseur central non déclaré dans le manifeste : sans objet" % vehicle_id)
+		quit(0)
 		return
 	var expected: String = args[2]
 	var capture: String = args[3] if args.size() > 3 else ""

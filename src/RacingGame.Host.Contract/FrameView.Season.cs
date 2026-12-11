@@ -12,7 +12,7 @@ public struct SeasonFactors
 
 /// <summary>
 /// Saison de la végétation (version 20). Mode 0 (végétation d'aujourd'hui) : <see cref="Leaf"/> à 255, les autres à 0,
-/// <see cref="GrassGreen01"/> à 1. Mode 1 : calculé une fois par jour local de <see cref="SkyView.LocalDayNumber"/>.
+/// <see cref="GrassGreen01"/> à 1. Mode 1 : calculé une fois par jour local du circuit (ciel de l'hôte).
 /// </summary>
 [StructLayout(LayoutKind.Sequential, Pack = 4)]
 public struct SeasonView

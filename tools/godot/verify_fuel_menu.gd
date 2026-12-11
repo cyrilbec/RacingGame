@@ -38,8 +38,10 @@ func verify() -> void:
 		return
 	# Carburant embarqué : 30 L à 0,735 kg/L ; poids du pilote ; état de piste « Course » (carte de piste de Sebring).
 	var fuel = game.get("FuelLoadKg")
-	if not check(fuel != null and absf(float(fuel) - 30.0 * 0.735) < 0.01,
-			"%s : carburant embarqué inattendu (%s kg, 30 L attendus)." % [vehicle_id, fuel]):
+	# Masse volumique du carburant du package (essence 0,735 kg/L, éthanol de l'IndyCar 0,790 kg/L).
+	var density := float(Verify.manifest(vehicle_id).get("physics", {}).get("fuel", {}).get("densityKgPerLiter", 0.735))
+	if not check(fuel != null and absf(float(fuel) - 30.0 * density) < 0.01,
+			"%s : carburant embarqué inattendu (%s kg, 30 L à %s kg/L attendus)." % [vehicle_id, fuel, density]):
 		return
 	var driver = game.get("DriverMassKg")
 	if not check(driver != null and is_equal_approx(float(driver), 95.0), "Le poids du pilote embarqué doit valoir 95 kg (%s)." % [driver]):

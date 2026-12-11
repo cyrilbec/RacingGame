@@ -35,10 +35,6 @@ public struct SkyView
     public float EmissiveScale;
     /// <summary>1 si le soleil est assez bas pour allumer l'éclairage du circuit ; mode 0 : 0.</summary>
     public byte TrackLightsOn;
-    /// <summary>Numéro de jour (<c>DateOnly.DayNumber</c>) de l'heure locale du circuit, à chaque image ; mode 0 : 0.</summary>
-    public int LocalDayNumber;
     /// <summary>Minutes depuis minuit de l'heure locale du circuit, à chaque image ; mode 0 : 0.</summary>
     public float LocalMinutes;
-    /// <summary>1 si le temps avance (multiplicateur supérieur à 1, ou temps simulé qui progresse) ; mode 0 : 0.</summary>
-    public byte TimeAdvancing;
 }

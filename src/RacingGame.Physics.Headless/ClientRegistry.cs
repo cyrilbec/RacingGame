@@ -22,7 +22,7 @@ internal static class ClientRegistry
     /// </summary>
     internal static IReadOnlyDictionary<string, Dictionary<string, string>> NotRead { get; } = new Dictionary<string, Dictionary<string, string>>
     {
-        ["Godot"] = new() { ["Sky.LocalDayNumber"] = "plan 99, prompt 01 : non lu par le client (servi à l'hôte seul pour l'instant)", ["Sky.TimeAdvancing"] = "plan 99, prompt 01 : non lu par le client (servi à l'hôte seul pour l'instant)" },
+        ["Godot"] = new(),
         ["Unreal"] = new(),
     };
 

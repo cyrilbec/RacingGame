@@ -14,8 +14,6 @@ internal sealed class SkyPublisher : IFramePublisher
     private SkyStepper _stepper;
     private SkyView _published = Actual;
     private double _realSeconds;
-    private double _simulatedSeconds;
-    private int _rate = 1;
     private double _beta = SkyLightModel.DefaultTurbidity;
     private bool _fogDay;
     private double _sunriseHour = 6;
@@ -27,6 +25,9 @@ internal sealed class SkyPublisher : IFramePublisher
     /// <summary>Facteur solaire du mirage, SunDisc · clamp(sin e / 0,5, 0, 1) ; 1 hors mode Date.</summary>
     public float SunHaze { get; private set; } = 1f;
 
+    /// <summary>Numéro de jour (<c>DateOnly.DayNumber</c>) de l'heure locale du circuit, à chaque image ; hôte seul, non publié dans la trame.</summary>
+    public int LocalDayNumber { get; private set; }
+
     /// <summary>Réglage lu au départ de la séance : site (absent : mode Actuel), instant choisi et multiplicateur du temps qui avance.</summary>
     public void Configure(SiteInfo? site, TimeSettings time, int rate = 1, ClimateInfo? climate = null, string stageId = "", uint weatherSeed = 0)
     {
@@ -35,8 +36,6 @@ internal sealed class SkyPublisher : IFramePublisher
         _stepper = default;
         _published = Actual;
         _realSeconds = 0;
-        _simulatedSeconds = 0;
-        _rate = rate;
         _beta = SkyLightModel.DefaultTurbidity;
         _fogDay = false;
         _sunriseDay = int.MinValue;
@@ -59,7 +58,6 @@ internal sealed class SkyPublisher : IFramePublisher
     {
         _stepper = default;
         _realSeconds = 0;
-        _simulatedSeconds = 0;
     }
 
     public void Publish(in FrameContext context, ref FrameView view)
@@ -76,16 +74,13 @@ internal sealed class SkyPublisher : IFramePublisher
         (double azimuth, double elevation) = SolarEphemeris.Position(utc, site.LatitudeDeg, site.LongitudeDeg);
         // Heure locale et indicateur du temps qui avance : publiés à chaque image, même sans republication du ciel.
         (int localDay, float localMinutes, _, _) = _clock.LocalAt(view.SimulatedSeconds);
+        LocalDayNumber = localDay;
         if (_sunriseDay != localDay) { _sunriseHour = SunriseHour(site, DateOnly.FromDayNumber(localDay)); _sunriseDay = localDay; }
         FogScale = (float)ClimateModel.FogScale(_beta, _fogDay ? ClimateModel.MorningFogFactor(localMinutes / 60.0, _sunriseHour) : 0);
         SunHaze = _published.SunDisc * (float)Math.Clamp(Math.Sin(elevation * Math.PI / 180) / 0.5, 0, 1);
-        byte advancing = _rate > 1 || view.SimulatedSeconds > _simulatedSeconds ? (byte)1 : (byte)0;
-        _simulatedSeconds = view.SimulatedSeconds;
         if (!_stepper.ShouldPublish(azimuth, elevation, _realSeconds))
         {
-            _published.LocalDayNumber = localDay;
             _published.LocalMinutes = localMinutes;
-            _published.TimeAdvancing = advancing;
             view.Sky = _published;
             return;
         }
@@ -110,9 +105,7 @@ internal sealed class SkyPublisher : IFramePublisher
             CelestialRotation = NightSkyModel.CelestialRotation(utc, site.LatitudeDeg, site.LongitudeDeg, site.NorthBearingOfXDeg),
             EmissiveScale = night.EmissiveScale,
             TrackLightsOn = NightSkyModel.TrackLightsOn(elevation) ? (byte)1 : (byte)0,
-            LocalDayNumber = localDay,
             LocalMinutes = localMinutes,
-            TimeAdvancing = advancing,
         };
         view.Sky = _published;
     }

@@ -144,8 +144,13 @@ func verify_bar(car: Node, vehicle_id: String) -> bool:
 	var base := {"engineRunning": 1.0, "rpm": 3000.0, "upshiftRpm": upshift}
 	car.call("ForceDashboardSignals", {"engineRunning": 0.0}, 9.0)
 	car.call("ForceDashboardSignals", base, 10.0)  # démarrage : test des voyants, tout est allumé
+	# Le test des voyants au démarrage n'existe que si le manifeste déclare un élément startupTest (absent de l'IndyCar).
+	var has_startup_test := false
+	for element in lights.get("elements", []):
+		if element.get("type", "") == "startupTest":
+			has_startup_test = true
 	for node in nodes:
-		if float((car.call("DescribeDashboardLed", node) as Dictionary)["energy"]) < 1.0:
+		if has_startup_test and float((car.call("DescribeDashboardLed", node) as Dictionary)["energy"]) < 1.0:
 			fail("Le test des voyants doit allumer %s au démarrage." % node)
 			return false
 	car.call("ForceDashboardSignals", base, 12.0)  # test terminé
