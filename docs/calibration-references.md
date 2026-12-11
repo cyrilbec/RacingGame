@@ -18,7 +18,7 @@ Nombre de cibles par groupe (`dry` sec, `wet` mouillé, `qss` temps théorique, 
 
 | Id | Mesure | Bande | Confiance |
 |---|---|---|---|
-| P1 | QSS Sebring, sec, slick | 112-120 s (provisoire, à recalibrer ; l'ancienne bande Imola 99-103 s sourcée est retirée avec le circuit) | estimate |
+| P1 | QSS Sebring, sec, slick | 112-120 s (provisoire, à recalibrer ; l'ancienne bande sourcée est retirée avec le circuit) | estimate |
 | W8 | pluie H2 ratio frein 220/80 km/h | 0,8-1,1  | sourced |
 | W9 | pluie H3 ratio frein 220/80 km/h | 0,7-0,96  | sourced |
 | W10 | pluie H4 ratio frein 220/80 km/h | 0,4-1,2  | sourced |

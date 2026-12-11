@@ -15,7 +15,7 @@ namespace RacingGame.Physics.Headless;
 /// </summary>
 internal static class WetAiScenarios
 {
-    // À RECALIBRER : allure .8 (Imola) ramenée à .7 sur Sebring (le tour pneus pluie y part en tête-à-queue à .8).
+    // À RECALIBRER : allure .8 ramenée à .7 sur Sebring (le tour pneus pluie y part en tête-à-queue à .8).
     private const float Pace = .7f, Dt = 1f / 400f;
     private static readonly CultureInfo C = CultureInfo.InvariantCulture;
 

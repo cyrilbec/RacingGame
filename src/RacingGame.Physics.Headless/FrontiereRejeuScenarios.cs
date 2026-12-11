@@ -24,7 +24,7 @@ internal static class FrontiereRejeuScenarios
 
     // Valeurs relevées sur les catalogues du client avant migration, puis figées.
     private const int VehicleCountReference = 4;
-    private const int StageCountReference = 4; // À RECALIBRER : 5 avec Imola
+    private const int StageCountReference = 4;
     private const string VehicleNamesReference = "IndyCar 2026 Road|Mercedes-AMG GT3 Evo|Porsche 911 GT3 Cup (992)|Porsche 911 GT3 R (992) 2024";
     private const string StageIdsReference = "daytona|long_beach|road_atlanta|sebring";
     private const int PorscheGearsReference = 6;

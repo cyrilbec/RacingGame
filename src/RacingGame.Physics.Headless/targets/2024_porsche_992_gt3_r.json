@@ -109,7 +109,7 @@
    "max": 120.0,
    "unit": "s",
    "confidence": "estimate",
-   "source": "A RECALIBRER : bande Imola 99-103 s (pole LMGT3 WEC Imola 2024, Hyperpole 1:42.365) retiree avec le circuit ; mesure du solveur 116.1 s au retrait, aucune source externe sur Sebring",
+   "source": "A RECALIBRER : bande d'origine (pole LMGT3 WEC Imola 2024, Hyperpole 1:42.365) retiree avec le circuit ; mesure du solveur 116.1 s au retrait, aucune source externe sur Sebring",
    "note": "Bande provisoire autour de la mesure ; a remplacer par une reference sourcee sur Sebring."
   },
   {

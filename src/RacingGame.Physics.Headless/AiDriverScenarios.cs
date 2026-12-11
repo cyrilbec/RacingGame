@@ -166,7 +166,7 @@ internal static class AiDriverScenarios
         LapOutcome lap = Drive(sebring, id, in specs, pace: .8f, maxSeconds: 600f);
         Require(lap.Finished && lap.Checkpoints == sebring.Course.CheckpointStations.Length && lap.MaxOffLineMeters < 5f,
             $"l'IA doit boucler Sebring (fini {lap.Finished}, {lap.Checkpoints} portes, écart {lap.MaxOffLineMeters:F1} m, {lap.Steps / 400f:F0} s simulées)");
-        // À RECALIBRER : 0,05 mm était la borne mesurée à Imola ; 0,1 mm provisoire sur Sebring (0,069 mm mesuré).
+        // À RECALIBRER : 0,1 mm provisoire sur Sebring (0,069 mm mesuré).
         Require(lap.FlatSpotMm <= .1f, $"avec l'ABS par défaut, aucun plat ne doit dépasser 0,1 mm sur un tour de Sebring de l'IA (mesuré {lap.FlatSpotMm:F4} mm)");
         Console.WriteLine($"PASS  IA : tour de Sebring en {lap.Seconds:F1} s (théorique {lap.QuasiSteadySeconds:F1} s), écart maximal {lap.MaxOffLineMeters:F2} m, plat de pneu maximal {lap.FlatSpotMm:F4} mm");
     }

@@ -5,7 +5,7 @@ namespace RacingGame.Physics.Headless;
 
 /// <summary>
 /// Premier vibreur franchissable en ligne droite du circuit : départ sur l'asphalte, cap qui coupe le vibreur en biais.
-/// Remplace les coordonnées fixes de l'ancien vibreur rapide d'Imola ; recherche déterministe le long de la route.
+/// Remplace les coordonnées fixes d'un ancien vibreur ; recherche déterministe le long de la route.
 /// </summary>
 internal static class KerbSite
 {

@@ -218,7 +218,7 @@ L’import affiche un audit : orientation des faces, nombre de faces par matéri
 
 #### Couche de traces de pneus
 
-Un GLB (par exemple l'ancien circuit d'Imola, retiré du jeu) peut contenir une couche transparente de traces de pneus (matériau `tyres_add2`) posée 0,40 à 0,51 m au-dessus de l’asphalte. `StageMaterials.LowerTyreMarkLayer` (appelé par `StageVisualLoader.Load`) abaisse les maillages de ce matériau de `TyreMarkLayerLowerMeters` = 0,43 m, selon la verticale du circuit, et désactive leur projection d’ombres : sans cela les traces flottent et projettent leur ombre sur la voiture. L’écart à l’asphalte devient −1 à +6 cm. Les calques `groove` et `marbles` sont déjà à plat. Sans effet sur un circuit sans matériau `tyres_add2`. À contrôler en jeu à Tosa et dans les autres virages.
+Un GLB (par exemple un ancien circuit retiré du jeu) peut contenir une couche transparente de traces de pneus (matériau `tyres_add2`) posée 0,40 à 0,51 m au-dessus de l’asphalte. `StageMaterials.LowerTyreMarkLayer` (appelé par `StageVisualLoader.Load`) abaisse les maillages de ce matériau de `TyreMarkLayerLowerMeters` = 0,43 m, selon la verticale du circuit, et désactive leur projection d’ombres : sans cela les traces flottent et projettent leur ombre sur la voiture. L’écart à l’asphalte devient −1 à +6 cm. Les calques `groove` et `marbles` sont déjà à plat. Sans effet sur un circuit sans matériau `tyres_add2`. À contrôler en jeu à Tosa et dans les autres virages.
 
 #### Shaders Assetto Corsa (sols multicouches)
 

@@ -449,7 +449,7 @@ internal static class DamageScenarios
     {
         DriverCapability capability = AiDriverScenarios.CapabilityOf(vehicleId, in specs);
         DrivableCorridor corridor = new(stage);
-        // À RECALIBRER : allure .85 (tour d'Imola) ramenée à .7 sur Sebring, où elle provoque des événements de dégâts.
+        // À RECALIBRER : allure .85 ramenée à .7 sur Sebring, où elle provoque des événements de dégâts.
         AiDriver driver = new(in specs, RacingLine.Constant(corridor, 0f), capability, .7f);
         VehicleSimulator simulator = new(new SimulationSetup(specs, stage.Terrain, stage.Terrain, Damage: DamageMode.Full));
         PhysicsSession session = new(simulator, driver, stage.Course, stage.Terrain);
@@ -532,7 +532,7 @@ internal static class DamageScenarios
         DamageSpecs damage = specs.Damage!;
         LapPeaks lap = MeasureLap(stage, specs, vehicleId, "sebring");
         Require(lap.Finished, "le tour propre de Sebring doit être terminé");
-        // À RECALIBRER : les seuils de dégâts des manifestes ont été calés sur le tour propre d'Imola (aucun événement, énergie par zone et
+        // À RECALIBRER : les seuils de dégâts des manifestes ont été calés sur l'ancien tour propre (aucun événement, énergie par zone et
         // charge de pneu sous les seuils avec une marge de 1,5). Le tour de Sebring, aux bosses marquées, ne les respecte pas : les mesures
         // sont affichées sans verdict tant que les seuils ne sont pas recalés sur Sebring (modification des manifestes, hors périmètre du retrait).
         Console.WriteLine($"  À RECALIBRER (tour propre de Sebring, Full) : {lap.EventCount} événement(s), roues intactes {lap.WheelsIntact}, charge normale max {lap.MaxTireLoadN:F0} N pour bendLoadN {damage.Wheels.BendLoadN:F0} N, " +

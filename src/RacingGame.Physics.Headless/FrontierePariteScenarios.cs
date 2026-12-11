@@ -80,7 +80,7 @@ internal static class FrontierePariteScenarios
     }
 
     /// <summary>
-    /// Abri de la caméra sous un passage : passage synthétique dont les valeurs viennent de l'ancien premier passage d'Imola (circuit retiré) (centre (383,92 ; -205,79 ; -14,25),
+    /// Abri de la caméra sous un passage : passage synthétique dont les valeurs sont synthétiques (centre (383,92 ; -205,79 ; -14,25),
     /// direction (-0,066798 ; 0,997769 ; 0), 2,5 m de long, 26 m de large, plafond 4 m, biais 0). Règle de Godot <c>RainParticles.ShelterUnderpasses</c> :
     /// dedans si |avance| &lt; demi-longueur, |côté| &lt; demi-largeur et hauteur &lt; plafond ; ici 1 dedans, 0 dehors.
     /// </summary>

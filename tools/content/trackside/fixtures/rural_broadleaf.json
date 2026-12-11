@@ -1,6 +1,6 @@
 {
-  "stage": "imola_2024",
-  "comment": "Fixture de test_undergrowth_rural.py : configuration `rural` d'un circuit de feuillus (ancien habillage d'Imola, circuit retiré du jeu), sans clé `undergrowth`.",
+  "stage": "sebring",
+  "comment": "Fixture de test_undergrowth_rural.py : configuration `rural` d'un circuit de feuillus, sans clé `undergrowth`.",
   "rural": {
     "under": [
       [
@@ -140,7 +140,7 @@
     "ringTerrain": true,
     "ringEdgeM": 10,
     "ringKeepOutM": 12,
-    "blockedGround": "(?i)(asph|groove|marbles?|redline|white_line|starts|imola_b|imola_paint|numbers|curb|brd|pit_conc|whiteconc|wall|tyre|garage|buildings|houses|gstand|stand|paddock|outwalk|sand|box_|tower|grail|barbed|galvan|fences|grilles|pitlane|tent|vehicles|mobile|podium|tongue|seats|scaffold|bridge|parasol|f40)",
+    "blockedGround": "(?i)(asph|groove|marbles?|redline|white_line|starts|numbers|curb|brd|pit_conc|whiteconc|wall|tyre|garage|buildings|houses|gstand|stand|paddock|outwalk|sand|box_|tower|grail|barbed|galvan|fences|grilles|pitlane|tent|vehicles|mobile|podium|tongue|seats|scaffold|bridge|parasol|f40)",
     "maxBushes": 1200,
     "maxRing": 2500
   }

@@ -1,6 +1,6 @@
 # Calibrer un véhicule
 
-Méthode pour régler un véhicule afin qu’il se comporte et chronomètre comme la voiture réelle. Elle a été établie sur la Porsche 911 GT3 R (992) à Imola. Les champs du manifeste sont décrits dans le [guide des véhicules](../content/vehicles/README.md#caractéristiques-physiques) et les constantes du solveur dans [PHYSICS.md](PHYSICS.md).
+Méthode pour régler un véhicule afin qu’il se comporte et chronomètre comme la voiture réelle. Elle a été établie sur la Porsche 911 GT3 R (992) sur l’ancien circuit d’Imola, aujourd’hui retiré du jeu : les chiffres de circuit ci-dessous sont historiques et ne sont plus rejoués. Les champs du manifeste sont décrits dans le [guide des véhicules](../content/vehicles/README.md#caractéristiques-physiques) et les constantes du solveur dans [PHYSICS.md](PHYSICS.md).
 
 ## Principes
 
@@ -119,7 +119,7 @@ Le module [`RacingGame.AI`](../src/RacingGame.AI/README.md) reprend la méthode 
 
 - Les principes ci-dessus restent valables : **ne pas caler la voiture sur le chrono optimal**. Il dépend du pilote virtuel, de la règle de limites de piste et du budget de recherche, et il mélange la voiture et le pilote. Il sert à vérifier qu'une voiture calibrée tient un tour rapide sur un circuit, sans sortie de piste ni tête-à-queue.
 - Le QSS de l'enveloppe est un **repère, pas une borne** : le pilote en boucle fermée bat de 1,5 s le profil à la limite sur la spéciale en ligne synthétique, parce que le profil est un modèle simplifié (régime quasi-statique, enveloppe ajustée), pas une limite physique. Imola (Porsche 992, `Curbs`) : le QSS de la ligne retenue vaut 120,8 s ; les chronos régulier et optimal sont dans le tableau « Mesures » du [README de `RacingGame.AI`](../src/RacingGame.AI/README.md).
-- À Imola, la ligne qui minimise le temps du QSS n'est pas suivie telle quelle (tour invalide) ; un mélange à 60 % avec le centre l'est. Si un changement de voiture rend le tour optimal invalide, regarder d'abord `OptimalLapResult.History` (quelle piste, quels tours perdus) et `LapRun.Nodes` (où la voiture glisse).
+- Sur l’ancien circuit d’Imola (retiré), la ligne qui minimise le temps du QSS n'est pas suivie telle quelle (tour invalide) ; un mélange à 60 % avec le centre l'est. Si un changement de voiture rend le tour optimal invalide, regarder d'abord `OptimalLapResult.History` (quelle piste, quels tours perdus) et `LapRun.Nodes` (où la voiture glisse).
 - Limite connue du circuit : les limites sont jugées par matériau (asphalte et vibreurs). Une zone d'asphalte à côté de la piste reste roulable : un tour optimal rapide peut couper par une échappatoire asphaltée. Contrôler la ligne retenue (`LineOffsets`) avant de s'en servir comme référence.
 
 ## Cibles du pneu pluie
@@ -150,7 +150,7 @@ Recaler une voiture sur des références réelles suit quatre règles ; le méca
 - **Cibles en données** : les bandes vivent dans `src/RacingGame.Physics.Headless/targets/<véhicule>.json` (voir [calibration-references.md](calibration-references.md)), plus dans le code. Un écart à une bande se corrige par un levier du manifeste, jamais en élargissant la bande sans source.
 - **Confiance** : `sourced` (source publiée) et `validated` (confirmée par un essai en jeu) sont bloquantes ; `estimate` est signalée sans bloquer et ne justifie aucune retouche sans source. Une cible contestée garde sa bande et reçoit une note.
 
-## Exemple : Porsche 911 GT3 R (992) à Imola
+## Exemple historique : Porsche 911 GT3 R (992), calée sur Imola (circuit retiré)
 
 Les valeurs ci-dessous sont celles du manifeste ; le détail de chaque levier et ses sources sont dans [la fiche de la Porsche](../content/vehicles/2024_porsche_992_gt3_r/SPECIFICATIONS.md).
 
@@ -161,7 +161,7 @@ Les valeurs ci-dessous sont celles du manifeste ; le détail de chaque levier et
 | Pneus slick | raideur longitudinale 25, motricité au pic à 13 %, charges nominales 3100 / 4000 N |
 | Freins par roue | 2900 / 1550 N·m (65 % à l’avant, centre de gravité avancé) |
 | Banc | SCx de roue libre 1,04 m², SCz 2,0 m², balance 42,6 % ; 0-100 3,82 s ; vitesse de pointe 272 km/h ; 200-0 89 m ; R40 1,67 g |
-| Imola | QSS 100,7 s (bande P1 99-103 s) ; pole LMGT3 réelle 1:42,365 ; tour lancé du pilote 2:27,565 (écart du pilote, pas de la voiture) |
+| Imola (historique, circuit retiré) | QSS 100,7 s (bande P1 99-103 s) ; pole LMGT3 réelle 1:42,365 ; tour lancé du pilote 2:27,565 (écart du pilote, pas de la voiture) |
 
 ### Recalibration du grip (2026-11-24)
 

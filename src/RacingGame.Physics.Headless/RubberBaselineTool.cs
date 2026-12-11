@@ -28,7 +28,7 @@ internal static class RubberBaselineTool
         DrivableCorridor corridor = new(stage);
         RacingLine line = RacingLine.Constant(corridor, 0);
         DriverCapability capability = AiDriverScenarios.CapabilityOf("rubber-baseline", in specs);
-        // À RECALIBRER : allure .85 (tour d'Imola) ramenée à .7 sur Sebring (tour invalide à .85 et .8 : sortie en tête-à-queue).
+        // À RECALIBRER : allure .85 ramenée à .7 sur Sebring (tour invalide à .85 et .8 : sortie en tête-à-queue).
         AiDriver driver = new(in specs, line, capability, .7f);
         LapRun lap = LapSimulation.Run(stage, in specs, driver, corridor.IsLoop ? 1 : 0, rubber: probe);
         if (!lap.Valid || samples == 0) throw new InvalidOperationException($"Tour IA de vérification de la carte invalide (fini {lap.Finished}, portes {lap.GatesInOrder}, limites {lap.LimitsRespected}, excès {lap.MaxLimitExcessMeters:F2} m, échec {lap.FailureReason ?? "aucun"} au nœud {lap.FailureNode}, échantillons {samples}).");

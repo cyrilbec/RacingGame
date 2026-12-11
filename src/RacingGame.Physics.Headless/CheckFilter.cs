@@ -37,7 +37,7 @@ internal static class CheckFilterScenarios
             "un filtre qui ne retient aucun contrôle doit échouer en nommant ses fragments");
         Expect(CheckFilter.NoMatchMessage(fragments, 1) is null, "un filtre qui retient un contrôle ne doit pas échouer");
         Expect(CheckFilter.NoMatchMessage([], 0) is null, "sans filtre, aucun échec de correspondance");
-        Expect(CheckFilter.Excluded("IA : chrono optimal d’Imola", CheckFilter.Parse("IMOLA|ovale")), "RG_SKIP : un fragment exclut, sans tenir compte de la casse");
+        Expect(CheckFilter.Excluded("IA : chrono optimal de Sebring", CheckFilter.Parse("SEBRING|ovale")), "RG_SKIP : un fragment exclut, sans tenir compte de la casse");
         Expect(!CheckFilter.Excluded("gomme : dépôt et rejeu", fragments) && !CheckFilter.Excluded("gomme", []), "RG_SKIP : rien n'est exclu sans fragment correspondant");
     }
 

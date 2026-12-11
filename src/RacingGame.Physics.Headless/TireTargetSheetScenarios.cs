@@ -21,7 +21,7 @@ internal static class TireTargetSheetScenarios
     /// <summary>Full-pedal ABS stop from 250 to 80 km/h: estimated target (m, s) and guard (m, s) around the current measure.</summary>
     internal static readonly (float TargetMinM, float TargetMaxM, float TargetMinS, float TargetMaxS, float GuardMinM, float GuardMaxM, float GuardMinS, float GuardMaxS) Braking =
         (85f, 135f, 2.0f, 3.2f, 105f, 131f, 2.35f, 2.9f);
-    /// <summary>Sebring lap (s, 5.84 km, dry): estimated target band for an optimised GT3 lap, guard on the quasi-static reference (deterministic). À RECALIBRER : bandes héritées d'Imola (4.909 km) ; la garde vaut pour le quasi-statique mesuré de Sebring (120.9 s) et la cible n'est qu'indicative.</summary>
+    /// <summary>Sebring lap (s, 5.84 km, dry): estimated target band for an optimised GT3 lap, guard on the quasi-static reference (deterministic). À RECALIBRER : bandes héritées de l'ancien circuit (4.909 km) ; la garde vaut pour le quasi-statique mesuré de Sebring (120.9 s) et la cible n'est qu'indicative.</summary>
     internal static readonly (float TargetMin, float TargetMax, float GuardMin, float GuardMax) Sebring = (95f, 112f, 117f, 126f);
 
     private static bool ReportMode => Environment.GetEnvironmentVariable("RACINGGAME_TIRE_TARGET_REPORT") == "1";
