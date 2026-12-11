@@ -69,7 +69,43 @@ internal static partial class VehicleContractScenarios
         Require(specs.FrontTrackMeters > 2f * specs.FrontWheelRadiusMeters &&
                 specs.RearTrackMeters > 2f * specs.WheelRadiusMeters,
             "voies incohérentes avec le diamètre des roues");
+        PhysicsTelemetry telemetry = CalibrationScenarios.Create(specs).ReadTelemetry();
+        Require(telemetry.FrontLeft.CamberAngleRadians < 0f && telemetry.FrontRight.CamberAngleRadians < 0f,
+            "Les deux roues avant de l’IndyCar Road doivent être inclinées vers l’intérieur au repos.");
         Console.WriteLine($"  géométrie IndyCar : empattement {specs.WheelbaseMeters:F3} m, voies {specs.FrontTrackMeters:F3}/{specs.RearTrackMeters:F3} m, rayons {specs.FrontWheelRadiusMeters:F3}/{specs.WheelRadiusMeters:F3} m");
+    }
+
+    public static void VerifyIndyCarTires(string packagesDirectory)
+    {
+        string manifest = Path.Combine(packagesDirectory, "indycar_2026_road", "vehicle.json");
+        VehicleConfiguration configuration = VehicleConfigLoader.LoadPackage(manifest).Physics;
+        VehicleSpecs primary = configuration.ToVehicleSpecs();
+        VehicleSpecs alternate = configuration.ToVehicleSpecs(tireCompound: "alternate");
+        VehicleSpecs rain = configuration.ToVehicleSpecs(tireCompound: "wet");
+        Require(primary.TireCompoundName == "slick", "Le Firestone primaire doit être la monte par défaut.");
+
+        foreach (bool front in new[] { true, false })
+        {
+            TireLimitResult dryPrimary = HandlingBench.TireLimit(primary, front);
+            TireLimitResult dryAlternate = HandlingBench.TireLimit(alternate, front);
+            TireLimitResult wetPrimary = HandlingBench.TireLimit(primary, front, SurfaceType.TarmacWet);
+            TireLimitResult wetRain = HandlingBench.TireLimit(rain, front, SurfaceType.TarmacWet);
+            float primaryDryPeak = dryPrimary.FyNewtons.Max(MathF.Abs);
+            float alternateDryPeak = dryAlternate.FyNewtons.Max(MathF.Abs);
+            float primaryWetPeak = wetPrimary.FyNewtons.Max(MathF.Abs);
+            float rainWetPeak = wetRain.FyNewtons.Max(MathF.Abs);
+            Require(alternateDryPeak > primaryDryPeak && primaryDryPeak > 0f, "Le Firestone alterné doit dépasser le primaire au sec.");
+            Require(rainWetPeak > primaryWetPeak && primaryWetPeak > 0f, "Le Firestone pluie doit dépasser le primaire sur asphalte mouillé.");
+            Require(alternate.GetTireModel(front).WearRate > primary.GetTireModel(front).WearRate, "Le Firestone alterné doit s'user plus vite que le primaire.");
+            string axle = front ? "AV" : "AR";
+            Console.WriteLine(FormattableString.Invariant($"  Firestone {axle} : pic Fy primaire/alterné sec {primaryDryPeak:F0}/{alternateDryPeak:F0} N ; primaire/pluie mouillé {primaryWetPeak:F0}/{rainWetPeak:F0} N"));
+        }
+
+        const float waterDepthMeters = 0.0005f, speedKph = 150f;
+        ThresholdBraking slickBraking = WetCalibrationBench.BrakingAtThreshold(primary, waterDepthMeters, speedKph);
+        ThresholdBraking rainBraking = WetCalibrationBench.BrakingAtThreshold(rain, waterDepthMeters, speedKph);
+        Require(rainBraking.DecelG > slickBraking.DecelG && slickBraking.DecelG > 0f, "Sous eau imposée, le pneu pluie doit améliorer le freinage au seuil.");
+        Console.WriteLine(FormattableString.Invariant($"  Freinage au seuil à {speedKph:F0} km/h sous {waterDepthMeters * 1000f:F1} mm : primaire {slickBraking.DecelG:F2} g, pluie {rainBraking.DecelG:F2} g"));
     }
 
     private static void VerifyPackage(string folder)
