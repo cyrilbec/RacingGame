@@ -207,6 +207,8 @@ internal static class SolverFingerprintScenarios
 
     // ---- reference file -------------------------------------------------------------------------------------------
 
+    internal static string ReferenceFile() => ReferencePath();
+
     private static string ReferencePath([CallerFilePath] string source = "")
     {
         string relative = Path.Combine("fingerprints", "solver.json");

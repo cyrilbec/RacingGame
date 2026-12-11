@@ -618,6 +618,7 @@ Run("véhicule IndyCar : charge et cohérence des unités et de la géométrie d
 Run("véhicule IndyCar : banc des trois montes Firestone", () => VehicleContractScenarios.VerifyIndyCarTires(packagesDirectory));
 foreach (string folder in VehicleContractScenarios.PackageFolders(packagesDirectory))
     Run($"Empreinte du solveur au bit près : {Path.GetFileName(folder)}, 400 et 1 000 Hz, dix manœuvres", () => SolverFingerprintScenarios.Verify(folder, updateFingerprints));
+PhysiqueModeleScenarios.Register(Run, packagesDirectory, porscheConfigPath);
 Run("pas léger : identique au bit à Step (dix manœuvres de l'empreinte, 400 et 1 000 Hz)", () => PasLegerScenarios.Verify(LoadSpecs(porscheConfigPath)));
 Run("session : pas léger identique au bit (joueur, 5 adversaires, essuie-glaces, 400, 1 000 et 2 000 Hz)", () => PasLegerScenarios.VerifySession(LoadSpecs(porscheConfigPath)));
 Run("révision du solveur : écriture refusée sans incrément (empreinte modifiée à révision égale)", SolverFingerprintScenarios.VerifyRevisionWrites);
