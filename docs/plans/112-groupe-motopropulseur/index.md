@@ -14,6 +14,7 @@ Objectif : Moteur à frottements sourcés, wastegate, push-to-pass et hybride de
 - Tout bloc nouveau est facultatif ; bloc absent = solveur identique au bit près et `SolverRevision.Current` inchangé.
 - Paramètres sourcés : `docs/plans/etudes/groupe-motopropulseur/sources.md` et `SPECIFICATIONS.md` de chaque véhicule.
 - Validation : exception au règlement de `AGENTS.md` ; ce plan : RG_ONLY aux prompts intermédiaires, banc temps réel au prompt 08, validation complète au prompt 13.
+- Mode chantier (`docs/regles-agents.md`, « Scénarios et seuils ») : ouvert par le premier prompt de calibrage, refermé par la finalisation ; chaque prompt de calibrage tient les cibles `targets/<véhicule>.json` de ses voitures.
 
 ## Contrats figés
 

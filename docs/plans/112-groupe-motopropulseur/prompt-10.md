@@ -9,4 +9,5 @@ Contrats à lire : [contrat-calibrage-gmp.md](contrat-calibrage-gmp.md).
 - Empreintes : régénérer celles de l’IndyCar seulement, par l’outillage en place ; celles des autres voitures restent identiques. Recalculer les trajectoires optimales ou données IA affectées.
 - Scénarios d’itération : `RG_ONLY=calibrage|indycar|empreinte`.
 - Essai en jeu, Road Atlanta : sortie de virage avec et sans push-to-pass, avec et sans déploiement ; freinage avec récupération ; quota et charge au HUD.
+- Mode chantier : créer `src/RacingGame.Physics.Headless/fingerprints/chantier-calibrage.marker` s’il est absent. Mettre à jour `src/RacingGame.Physics.Headless/targets/<id>.json` de chaque voiture calibrée (le créer selon `targets.schema.json` s’il manque) avec les cibles sourcées, confiance `estimate` pour une estimation ; ne jamais aligner une cible sur la mesure courante. Donner une issue à chaque `ECART` de ces voitures (atteint, rattaché à une cible, réexprimé, supprimé) et la consigner dans la fiche de la voiture.
 - Critère de sortie : bancs à la cible, contrôles relevés avec leurs écarts, essai consigné.
