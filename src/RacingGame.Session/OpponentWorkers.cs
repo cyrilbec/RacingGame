@@ -7,6 +7,29 @@ namespace RacingGame.Session;
 /// <summary>Opponent workers: clusters, execution order, water journal and worker threads.</summary>
 public sealed partial class PhysicsSession
 {
+    // Planification à 550 Hz des adversaires du mode nouveau (C2) ; null tant qu'aucun adversaire n'en est : la session est alors celle d'avant.
+    private OpponentScheduler? _scheduler;
+
+    /// <summary>Planification des adversaires du mode nouveau, null sans eux (contrôles).</summary>
+    internal OpponentScheduler? Scheduler => _scheduler;
+
+    private void ScheduleIfNewMode(IVehicleSimulation opponentSolver, int index)
+    {
+        if (opponentSolver is IPhysicsModelSource { PhysicsModelRevision: > PhysicsModelRevision.Historical })
+            (_scheduler ??= new OpponentScheduler(Rate.FrequencyHz, MaxOpponents)).Schedule(index);
+    }
+
+    // Un adversaire du mode nouveau garde son dernier état publié entre deux de ses pas : il se relit du solveur restauré.
+    private void RefreshScheduledOpponents()
+    {
+        for (int i = 0; i < _opponentCount; i++)
+            if (_scheduler?.IsScheduled(i) == true && _opponentStepSources[i] is { } stepSource)
+            {
+                VehicleFrame frame = stepSource.ReadFrame();
+                _opponentResults[i] = VehicleStepResult.From(in frame);
+            }
+    }
+
     private int _opponentWorkers;
     private long _parallelOpponentSteps, _serialOpponentSteps;
 
@@ -168,16 +191,26 @@ public sealed partial class PhysicsSession
     private string? StepOpponent(int i, in DriverStep step)
     {
         IDriverCommandSource source = _opponentSources[i];
+        // Adversaire du mode nouveau : un tick sur deux environ (550 Hz), avec le pas exact écoulé ; entre deux pas son dernier état est maintenu.
+        // Un adversaire historique avance à chaque tick avec le pas de session, comme avant (les mêmes opérations, les mêmes bits).
+        float dt = Rate.StepDeltaSeconds;
+        DriverStep carStep = step;
+        if (_scheduler is { } scheduler && scheduler.IsScheduled(i))
+        {
+            if (!scheduler.TryAdvance(i, out int ticks)) return null;
+            dt = ticks * Rate.StepDeltaSeconds;
+            carStep = step with { DeltaSeconds = dt };
+        }
         VehicleState state = _opponentResults[i].State;
         DriverObservation observation = DriverObservation.FromState(
             state.PositionMeters, state.Orientation, state.LinearVelocityMps, state.EngineRpm,
             source.UsesTarmacAssist ? assistTrack : null, _opponentResults[i].GearChange, state.AngularVelocityRadPerSec.Z);
-        DriverInputs command = source.GetCommand(in step, in observation);
+        DriverInputs command = source.GetCommand(in carStep, in observation);
         if (_opponentStepSources[i] is { } lightSource)
-            _opponentResults[i] = lightSource.Advance(Rate.StepDeltaSeconds, in command);
+            _opponentResults[i] = lightSource.Advance(dt, in command);
         else
         {
-            VehicleFrame opponentFrame = _opponentSolvers[i].Step(Rate.StepDeltaSeconds, in command);
+            VehicleFrame opponentFrame = _opponentSolvers[i].Step(dt, in command);
             _opponentResults[i] = VehicleStepResult.From(in opponentFrame);
         }
         if (_opponentWorkers > 0 && (_trackRubber is not null || _trackWater is not null)) ReadOpponentFootprint(i);

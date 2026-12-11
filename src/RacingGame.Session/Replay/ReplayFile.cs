@@ -15,7 +15,9 @@ namespace RacingGame.Session.Replay;
 /// </summary>
 public sealed class ReplayFile
 {
-    public const int CurrentFormatVersion = 3;
+    public const int CurrentFormatVersion = 4;
+    /// <summary>Plus ancienne version encore lue : la 3, sans signature du mode de calcul (lue <c>legacy</c>).</summary>
+    public const int OldestReadableFormatVersion = 3;
     /// <summary>Nombre maximal de pas accepté (plus d'une heure à 1 000 Hz), pour borner la mémoire d'une lecture.</summary>
     public const int MaxSteps = 5_000_000;
 
@@ -131,8 +133,8 @@ public sealed class ReplayFile
         int version = BinaryPrimitives.ReadUInt16LittleEndian(head.AsSpan(4));
         if (version is 1 or 2)
             throw new InvalidDataException($"Replay de version {version} : ce format n'est plus lu (la version 3 ajoute le mode de dégâts). Régénérez le replay avec cette version de RacingGame.");
-        if (version != CurrentFormatVersion)
-            throw new InvalidDataException($"Version de format {version} non prise en charge (cette version de RacingGame lit la version {CurrentFormatVersion}).");
+        if (version < OldestReadableFormatVersion || version > CurrentFormatVersion)
+            throw new InvalidDataException($"Version de format {version} non prise en charge (cette version de RacingGame lit les versions {OldestReadableFormatVersion} et {CurrentFormatVersion}).");
         int compression = BinaryPrimitives.ReadUInt16LittleEndian(head.AsSpan(6));
         if (compression != 1)
             throw new InvalidDataException($"Méthode de compression {compression} inconnue (seule la valeur 1, Brotli, est définie).");
@@ -152,7 +154,7 @@ public sealed class ReplayFile
         byte[] payload = Decompress(compressed, (int)payloadLength);
         if (!SHA256.HashData(payload).AsSpan().SequenceEqual(head.AsSpan(16, 32)))
             throw new InvalidDataException("Le contenu du replay est altéré : la somme de contrôle SHA-256 ne correspond pas.");
-        return Parse(payload);
+        return Parse(payload, version);
     }
 
     private static byte[] Decompress(byte[] compressed, int expected)
@@ -187,6 +189,7 @@ public sealed class ReplayFile
         w.Write(h.VehicleConfigSha256);
         w.Write(h.StageConfigSha256);
         w.Write(h.SolverVersion);
+        w.Write(h.PhysicsModelSignature);
         w.Write(h.PhysicsHz);
         w.Write((byte)h.Origin);
         w.Write((byte)h.Damage);
@@ -259,10 +262,12 @@ public sealed class ReplayFile
 
     // ---- Lecture de la charge utile ----
 
-    private static ReplayFile Parse(byte[] payload)
+    private static ReplayFile Parse(byte[] payload, int version)
     {
         PayloadReader r = new(payload);
         string vehicleId = r.String(), stageId = r.String(), vehicleSha = r.String(), stageSha = r.String(), solver = r.String();
+        // Version 3 : pas de signature du mode de calcul, lue « legacy » (l'historique).
+        string modelSignature = version >= 4 ? r.String() : PhysicsModelSignature.Legacy;
         int hz = r.Int32();
         byte originByte = r.Byte();
         if (!Enum.IsDefined((ReplayOrigin)originByte))
@@ -298,8 +303,8 @@ public sealed class ReplayFile
 
         ReplayHeader header = new()
         {
-            FormatVersion = CurrentFormatVersion, VehicleId = vehicleId, StageId = stageId,
-            VehicleConfigSha256 = vehicleSha, StageConfigSha256 = stageSha, SolverVersion = solver, PhysicsHz = hz,
+            FormatVersion = version, VehicleId = vehicleId, StageId = stageId,
+            VehicleConfigSha256 = vehicleSha, StageConfigSha256 = stageSha, SolverVersion = solver, PhysicsModelSignature = modelSignature, PhysicsHz = hz,
             Origin = (ReplayOrigin)originByte, Damage = (DamageMode)damageByte, DriverParameters = parameters, Integrity = integrity
         };
         ValidateHeader(header, message => new InvalidDataException("Replay incohérent : " + message + "."));
@@ -366,10 +371,11 @@ public sealed class ReplayFile
     private static void ValidateHeader(ReplayHeader h, Func<string, Exception> fail)
     {
         if (h.VehicleId is null || h.StageId is null || h.SolverVersion is null || h.VehicleConfigSha256 is null ||
-            h.StageConfigSha256 is null || h.DriverParameters is null)
+            h.StageConfigSha256 is null || h.DriverParameters is null || h.PhysicsModelSignature is null)
             throw fail("une chaîne de l'en-tête est absente");
         if (h.VehicleId.Length == 0) throw fail("identifiant de véhicule vide");
         if (h.StageId.Length == 0) throw fail("identifiant de circuit vide");
+        if (h.PhysicsModelSignature.Length == 0) throw fail("signature du mode de calcul vide");
         if (h.PhysicsHz is < 1 or > MaxPhysicsHz) throw fail($"fréquence de physique hors bornes ({h.PhysicsHz} Hz)");
         if (h.VehicleConfigSha256.Length != 0 && !ReplayHash.IsHex64(h.VehicleConfigSha256))
             throw fail("empreinte du véhicule invalide (64 caractères hexadécimaux minuscules attendus)");
@@ -381,7 +387,7 @@ public sealed class ReplayFile
         foreach ((string key, string value) in h.DriverParameters)
             if (key is null || value is null || StrictUtf8.GetByteCount(key) > MaxStringBytes || StrictUtf8.GetByteCount(value) > MaxStringBytes)
                 throw fail("paramètre du pilote trop long ou absent");
-        foreach (string text in new[] { h.VehicleId, h.StageId, h.SolverVersion })
+        foreach (string text in new[] { h.VehicleId, h.StageId, h.SolverVersion, h.PhysicsModelSignature })
             if (StrictUtf8.GetByteCount(text) > MaxStringBytes) throw fail($"chaîne de plus de {MaxStringBytes} octets");
     }
 

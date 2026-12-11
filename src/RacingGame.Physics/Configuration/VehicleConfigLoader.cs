@@ -56,7 +56,7 @@ public static class VehicleConfigLoader
         package.DashboardLights?.Validate();
         package.DashboardDisplay?.Validate();
         package.LapTimerDisplay?.Validate();
-        return package;
+        return package.WithPhysicsModel();
     }
 
     private static T? Deserialize<T>(Stream stream, JsonTypeInfo<T> typeInfo)
@@ -75,7 +75,7 @@ public static class VehicleConfigLoader
     }
 }
 
-public sealed class VehicleConfiguration
+public sealed partial class VehicleConfiguration
 {
     // Retain model-specific tuning blocks until the corresponding solver stages consume them.
     [JsonExtensionData] public Dictionary<string, JsonElement>? AdditionalSpecs { get; set; }
@@ -224,7 +224,7 @@ public sealed class VehicleConfiguration
         TireWidthMeters = Tires.WidthMeters,
         FrontTireModel = compound.FrontModel,
         RearTireModel = compound.RearModel,
-        TireCompoundName = compound.Name,
+        TireCompoundName = compound.Name, PhysicsModel = PhysicsModel,
         EvacuationMeters = compound.EvacuationMeters,
         TreadDepthMeters = compound.TreadDepthMeters,
         SteeringRatio = SteeringRatio,

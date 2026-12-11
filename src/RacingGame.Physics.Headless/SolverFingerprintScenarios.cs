@@ -28,7 +28,7 @@ internal static class SolverFingerprintScenarios
     internal sealed record Maneuver(string Name, float Seconds, Script Inputs, bool Barrier = false, bool PitLimit = false,
         DamageMode Damage = DamageMode.Off, float LaunchKph = 0f, float WallDistance = WallX);
 
-    private sealed record Result(string Maneuver, int Hz, int Steps, string Sha256);
+    internal sealed record Result(string Maneuver, int Hz, int Steps, string Sha256);
 
     internal static readonly Maneuver[] Maneuvers =
     [
@@ -163,7 +163,7 @@ internal static class SolverFingerprintScenarios
         Array.Fill(wheels, Vector3.Dot(velocity, forward) / specs.WheelRadiusMeters);
     }
 
-    private static Result Fingerprint(VehicleSpecs specs, Maneuver maneuver, int hz)
+    internal static Result Fingerprint(VehicleSpecs specs, Maneuver maneuver, int hz)
     {
         (VehicleSimulator solver, VehicleFrame frame) = Create(specs, maneuver);
         using BitHasher hasher = new();

@@ -1,4 +1,5 @@
 using RacingGame.AI;
+using RacingGame.Physics.Configuration;
 using RacingGame.Physics.Contracts;
 using RacingGame.Session;
 
@@ -52,6 +53,11 @@ internal static class TourOptimalScenarios
                 Path.Combine(stagesDirectory, file.StageId, "stage.json"));
             Require(file.SourceHash == expected, $"{path} : empreinte périmée ({file.SourceHash} au lieu de {expected}) ; relancer --ai-optimal-refine");
             WarnRevision(file, file.VehicleId, file.StageId);
+            // Un fichier conduit dans un autre mode de calcul que celui de la voiture est ignoré (régénéré pour cette voiture seulement).
+            string vehicleManifest = Path.Combine(packagesDirectory, file.VehicleId, "vehicle.json");
+            string current = PhysicsModelSignature.Build([new PhysicsModelCar(file.VehicleId,
+                PhysicsModelConfiguration.RevisionOf(VehicleConfigLoader.LoadPackage(vehicleManifest).Physics))]);
+            if (!OptimalTrajectoryFile.IsUsable(file, current, out string? ignored)) Console.WriteLine($"AVERT  {ignored}");
             checkedFiles++;
         }
         Console.WriteLine($"PASS  tour optimal : fichiers à jour ({checkedFiles} fichiers)");

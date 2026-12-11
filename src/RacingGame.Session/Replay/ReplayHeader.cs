@@ -33,6 +33,11 @@ public sealed record ReplayHeader
     public string StageConfigSha256 { get; init; } = "";
     /// <summary>Version d'assembly de <c>RacingGame.Physics</c> au moment de l'enregistrement.</summary>
     public string SolverVersion { get; init; } = CurrentSolverVersion;
+    /// <summary>
+    /// Mode de calcul de la session (<see cref="PhysicsModelSignature"/>) : <c>legacy</c> pour une grille historique, ce que lit un fichier
+    /// d'avant la version 4 du format. Un rejeu dont la signature diffère de celle de la session est refusé.
+    /// </summary>
+    public string PhysicsModelSignature { get; init; } = RacingGame.Physics.Contracts.PhysicsModelSignature.Legacy;
     /// <summary>Fréquence de physique de la session, en Hz ; les commandes sont indexées par pas de cette fréquence.</summary>
     public required int PhysicsHz { get; init; }
     public ReplayOrigin Origin { get; init; } = ReplayOrigin.Other;

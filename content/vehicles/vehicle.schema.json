@@ -3624,6 +3624,24 @@
       "required": [
         "node"
       ]
+    },
+    "physicsModel": {
+      "type": "object",
+      "description": "Optional new physics mode of the car (plan 108, contract C1). Absent = historical mode, same operations and same bits; remove the block to go back at the next composition. The parameter list is closed (one identification test each, contract C6): derived values (peakSlipAngleDegrees, peakSlipAngleLoadExponent, longitudinalRelaxationLengthMeters, lateralRelaxationLengthMeters, staticGripMultiplier, longitudinalSlipStiffness, carcassLateralDampingRatio, roadTorqueRetention) must not be set. The loader refuses an unknown revision, an incomplete block, an out-of-range value and a derived value, naming the JSON path.",
+      "properties": {
+        "revision": { "type": "integer", "minimum": 1, "maximum": 1, "description": "PhysicsModelRevision this block was written for (this build knows 1)." },
+        "front": { "$ref": "#/$defs/physicsModelAxle" },
+        "rear": { "$ref": "#/$defs/physicsModelAxle" },
+        "suspension": {
+          "type": "object",
+          "description": "Producer of the kinematic tables; absent = historical suspension. \"tables\" requires physics.suspension.front.kinematics and physics.suspension.rear.kinematics.",
+          "properties": { "producer": { "enum": ["tables"], "description": "Producer of the tables (\"linkage\", linked axles, is not available in revision 1)." } },
+          "required": ["producer"],
+          "additionalProperties": false
+        }
+      },
+      "required": ["revision", "front", "rear"],
+      "additionalProperties": false
     }
   },
   "required": [
@@ -3646,6 +3664,27 @@
       },
       "minItems": 3,
       "maxItems": 3
+    },
+    "physicsModelAxle": {
+      "type": "object",
+      "description": "Parameters of one axle of the new physics mode (SI units). No derived value.",
+      "properties": {
+        "radialStiffnessNPerM": { "type": "number", "minimum": 10000, "maximum": 2000000, "description": "Radial stiffness k_z0 at nominal load and pressure (N/m)." },
+        "radialDampingNsPerM": { "type": "number", "minimum": 0, "maximum": 20000, "description": "Radial damping c_z (N·s/m)." },
+        "unsprungMassKg": { "type": "number", "minimum": 1, "maximum": 200, "description": "Unsprung mass of the wheel (kg)." },
+        "brushStiffnessLongitudinalNPerM2": { "type": "number", "minimum": 100000, "maximum": 1000000000, "description": "Longitudinal brush stiffness c_px (N/m²)." },
+        "brushStiffnessLateralNPerM2": { "type": "number", "minimum": 100000, "maximum": 1000000000, "description": "Lateral brush stiffness c_py (N/m²)." },
+        "carcassLongitudinalStiffnessNPerM": { "type": "number", "minimum": 1000, "maximum": 10000000, "description": "Longitudinal carcass stiffness c_x (N/m)." },
+        "carcassLateralStiffnessNPerM": { "type": "number", "minimum": 1000, "maximum": 10000000, "description": "Lateral carcass stiffness c_y (N/m)." },
+        "carcassTorsionalStiffnessNmPerRad": { "type": "number", "minimum": 1, "maximum": 1000000, "description": "Carcass torsional stiffness c_psi (N·m/rad)." },
+        "radialNonlinearityPerM": { "type": "number", "minimum": 0, "maximum": 1000, "description": "Radial non-linearity k_2 (1/m)." },
+        "camberThrustPerRad": { "type": "number", "minimum": 0, "maximum": 20, "description": "Camber thrust C_gamma (1/rad)." },
+        "camberOptimumRad": { "type": "number", "minimum": 0, "maximum": 0.2, "description": "Optimum camber gamma_opt (rad)." },
+        "camberCurvaturePerRad2": { "type": "number", "minimum": 0, "maximum": 100000, "description": "Camber curvature k_gamma (1/rad²)." },
+        "brakeMount": { "enum": ["inboard", "outboard"], "description": "Brake mounted inboard or outboard of the axle (reaction of the brake torque on the chassis)." }
+      },
+      "required": ["radialStiffnessNPerM", "radialDampingNsPerM", "unsprungMassKg", "brushStiffnessLongitudinalNPerM2", "brushStiffnessLateralNPerM2", "carcassLongitudinalStiffnessNPerM", "carcassLateralStiffnessNPerM", "carcassTorsionalStiffnessNmPerRad"],
+      "additionalProperties": false
     },
     "relPath": {
       "type": "string",

@@ -1,0 +1,82 @@
+using RacingGame.Physics.Threading;
+
+namespace RacingGame.Physics.Simulation;
+
+/// <summary>
+/// États du mode de calcul « nouveau » d'une voiture (contrat C2 du plan 107) : un tableau plat par état, préalloué à la composition,
+/// remis à sa valeur initiale par <see cref="Reset"/> et sauvegardé par le snapshot du solveur. Une voiture historique n'en porte pas
+/// (le solveur garde alors <c>null</c> : aucune lecture, aucun calcul, mêmes bits). Les écrivains sont ceux du contrat :
+/// débattement et vitesse de roue (intégration, étape 9), déflexion et torsion de carcasse, compliance de silentbloc (tangent,
+/// étape 4), sous-cadence (étape 11). Les prompts 03 à 05 y branchent leurs calculs ; ce composant n'en contient aucun.
+/// </summary>
+internal sealed class PhysicsModelState(int revision)
+{
+    private const int Magic = 0x31534D50; // « PMS1 », écrit au début du bloc : une voiture historique le reconnaît et refuse.
+
+    public int Revision { get; } = revision;
+
+    /// <summary>Débattement <c>q</c> de chaque roue (m, compression positive en bosse).</summary>
+    public readonly float[] WheelTravelMeters = new float[4];
+    /// <summary>Vitesse de débattement <c>q̇</c> (m/s).</summary>
+    public readonly float[] WheelTravelRateMps = new float[4];
+    /// <summary>Déflexion de carcasse <c>e = (e_x, e_y)</c> par roue (m) : indices <c>2 × roue</c> et <c>2 × roue + 1</c>.</summary>
+    public readonly float[] CarcassDeflectionMeters = new float[8];
+    /// <summary>Torsion de carcasse <c>ψ</c> (rad).</summary>
+    public readonly float[] CarcassTwistRadians = new float[4];
+    /// <summary>Compliance de silentbloc par roue <c>δ = (Δpincement, Δcarrossage, recul)</c> (rad, rad, m) : indices <c>3 × roue</c> à <c>3 × roue + 2</c>.</summary>
+    public readonly float[] MountCompliance = new float[12];
+    /// <summary>Temps accumulé de la sous-cadence thermique, usure, plats et salissure (s).</summary>
+    public double SubRateSeconds;
+    /// <summary>Phase de la sous-cadence en pas de voiture (0 à N − 1).</summary>
+    public int SubRatePhase;
+
+    /// <summary>Octets écrits par <see cref="Save"/> : fixes une fois la voiture composée.</summary>
+    public int SizeBytes { get; } = 2 * sizeof(int) + (4 + 4 + 8 + 4 + 12) * sizeof(float) + sizeof(double) + sizeof(int);
+
+    /// <summary>Valeur initiale de chaque état. L'équilibre statique (essai E4) de <c>q</c> est posé par le prompt 03 : 0 d'ici là.</summary>
+    public void Reset()
+    {
+        Array.Clear(WheelTravelMeters);
+        Array.Clear(WheelTravelRateMps);
+        Array.Clear(CarcassDeflectionMeters);
+        Array.Clear(CarcassTwistRadians);
+        Array.Clear(MountCompliance);
+        SubRateSeconds = 0d;
+        SubRatePhase = 0;
+    }
+
+    public void Save(ref StateWriter w)
+    {
+        w.Write(Magic);
+        w.Write(Revision);
+        w.WriteArray(WheelTravelMeters); w.WriteArray(WheelTravelRateMps);
+        w.WriteArray(CarcassDeflectionMeters); w.WriteArray(CarcassTwistRadians); w.WriteArray(MountCompliance);
+        w.Write(SubRateSeconds); w.Write(SubRatePhase);
+    }
+
+    public void Load(ref StateReader r)
+    {
+        r.ReadInt32(); r.ReadInt32(); // marque et révision, déjà contrôlées par Validate
+        r.ReadArray(WheelTravelMeters); r.ReadArray(WheelTravelRateMps);
+        r.ReadArray(CarcassDeflectionMeters); r.ReadArray(CarcassTwistRadians); r.ReadArray(MountCompliance);
+        SubRateSeconds = r.ReadDouble(); SubRatePhase = r.ReadInt32();
+    }
+
+    /// <summary>Refuse, avant toute écriture, un bloc qui n'est pas celui du mode nouveau de cette révision.</summary>
+    public void Validate(ReadOnlySpan<byte> block)
+    {
+        if (block.Length < 2 * sizeof(int) || !HasMagic(block))
+            throw new InvalidDataException("Cet état est celui d'une voiture historique : une voiture du mode nouveau le refuse.");
+        int revision = System.Buffers.Binary.BinaryPrimitives.ReadInt32LittleEndian(block[sizeof(int)..]);
+        if (revision != Revision)
+            throw new InvalidDataException($"Cet état est du mode nouveau de révision {revision}, la voiture est de révision {Revision}.");
+    }
+
+    /// <summary>Vrai si <paramref name="block"/> commence par la marque d'un état de mode nouveau.</summary>
+    public static bool HasMagic(ReadOnlySpan<byte> block) =>
+        block.Length >= sizeof(int) && System.Buffers.Binary.BinaryPrimitives.ReadInt32LittleEndian(block) == Magic;
+
+    /// <summary>Révision écrite dans le bloc (à n'appeler qu'après <see cref="HasMagic"/>).</summary>
+    public static int RevisionOf(ReadOnlySpan<byte> block) =>
+        block.Length >= 2 * sizeof(int) ? System.Buffers.Binary.BinaryPrimitives.ReadInt32LittleEndian(block[sizeof(int)..]) : 0;
+}

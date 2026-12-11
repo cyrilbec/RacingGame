@@ -2,6 +2,10 @@ using System.Text.Json.Nodes;
 using RacingGame.AI;
 using RacingGame.Physics.Configuration;
 using RacingGame.Physics.Contracts;
+using RacingGame.Physics.Track;
+using RacingGame.Physics.Weather;
+using RacingGame.Session;
+using RacingGame.Session.Hosting;
 using RacingGame.Session.Replay;
 
 namespace RacingGame.Physics.Headless;
@@ -13,38 +17,38 @@ namespace RacingGame.Physics.Headless;
 /// (référence) portent sur l'historique et passent déjà. Les prompts 02 à 05 branchent les mesures ; aucune assertion n'est
 /// assouplie.
 /// </summary>
-internal static class PhysiqueModeleScenarios
+internal static partial class PhysiqueModeleScenarios
 {
     /// <summary>Libellés enregistrés, dans l'ordre ; RG_ONLY="physique : " les retient tous.</summary>
-    internal static void Register(Action<string, Action> run, string packagesDirectory, string porscheManifest)
+    internal static void Register(Action<string, Action> run, string packagesDirectory, string porscheManifest, Func<StageSetup> sebring)
     {
         // C1 : chargement, versions, rejeu et caches.
         run("physique : H1 historique au bit : 4 manifestes sans bloc, 400 et 1 000 Hz, empreintes de solver.json, SolverRevision 10",
             () => H1(packagesDirectory));
         run("physique : H2 rejeu d'avant le bloc : signature absente lue legacy, verdict Exact, format 4",
-            () => PhysiqueOptIn.Require("H2", PhysiqueOptIn.Stage.Signature));
+            () => H2());
         run("physique : H3 signatures croisées (m1|opp=550 contre legacy et inverse) : refus nommant les deux",
             () => H3());
         run("physique : H4 refus de chargement : revision 99, front absent, peakSlipAngleDegrees saisi, chemin JSON nommé",
             () => H4(porscheManifest));
         run("physique : H5 grille de 8 mixte : série = parallèle au bit, historiques = grille toute historique",
-            () => PhysiqueOptIn.Require("H5", PhysiqueOptIn.Stage.Chargement));
+            () => H5(porscheManifest));
         run("physique : H6 OptimalTrajectory sans ModelSignature : ignorée avec AVERT",
-            () => PhysiqueOptIn.Require("H6", PhysiqueOptIn.Stage.Trajectoire));
+            () => H6());
         run("physique : H7 retour arrière : bloc retiré puis recomposé = empreintes H1",
-            () => PhysiqueOptIn.Require("H7", PhysiqueOptIn.Stage.Chargement));
+            () => H7(porscheManifest));
         run("physique : H8 Reset et LoadState : état du mode de chaque voiture, état nouveau refusé par une voiture historique",
-            () => PhysiqueOptIn.Require("H8", PhysiqueOptIn.Stage.Chargement));
+            () => H8(porscheManifest));
 
         // C2 : cadence et planification.
         run("physique : S1 planification : 31 adversaires, 4 000 ticks à 1 000 Hz, 2 200 pas chacun, dt de 1 ou 2 ms",
-            () => S1());
+            () => S1(porscheManifest));
         run("physique : S2 série = parallèle au bit : 31 adversaires du mode nouveau, circuit mouillé",
-            () => PhysiqueOptIn.Require("S2", PhysiqueOptIn.Stage.Planification));
+            () => S2(porscheManifest, sebring()));
         run("physique : S3 Reset après 5 000 ticks puis rejeu : états et accumulateurs égaux à un premier lancement",
-            () => PhysiqueOptIn.Require("S3", PhysiqueOptIn.Stage.Planification));
+            () => S3(porscheManifest));
         run("physique : S4 fréquences effectives 400, 550 et 550 Hz, dt maximal 2,5, 2,0 et 2,0 ms (joueur 400, 1 000, 2 000 Hz)",
-            () => S4());
+            () => S4(porscheManifest));
 
         // C3 : verticale, suspension, aéro.
         run("physique : V1 coin à l'équilibre : compression du pneu et du ressort (400, 1 000, 2 000 Hz)",
@@ -125,78 +129,6 @@ internal static class PhysiqueModeleScenarios
     internal static string ExpectedSignature(int revision, params string[] cars) =>
         cars.Length == 0 ? "legacy" : $"m{revision}|opp=550|{string.Join(',', cars.Select(car => $"{car}:{revision}"))}";
 
-    private static void H3()
-    {
-        string signature = ExpectedSignature(1, "2024_porsche_992_gt3_r", "mercedes_amg_gt3");
-        if (signature != "m1|opp=550|2024_porsche_992_gt3_r:1,mercedes_amg_gt3:1" || ExpectedSignature(1) != "legacy")
-            throw new InvalidOperationException($"H3 : forme de signature de référence incohérente avec C1 ({signature}).");
-        PhysiqueOptIn.Require("H3", PhysiqueOptIn.Stage.Signature);
-    }
-
-    /// <summary>
-    /// Trois manifestes dérivés de la Porsche : le chargeur doit refuser chacun et nommer le chemin JSON. Aujourd'hui le bloc
-    /// n'existe pas : il est ignoré ou refusé sans chemin, ce qui est la cause d'échec attendue.
-    /// </summary>
-    private static void H4(string porscheManifest)
-    {
-        (string Name, string Block, string Path)[] cases =
-        [
-            ("revision inconnue", "{\"revision\":99,\"front\":{},\"rear\":{}}", "physicsModel.revision"),
-            ("front absent", "{\"revision\":1,\"rear\":{}}", "physicsModel.front"),
-            ("paramètre dérivé saisi", "{\"revision\":1,\"front\":{\"peakSlipAngleDegrees\":8.0},\"rear\":{}}", "physicsModel.front.peakSlipAngleDegrees")
-        ];
-        List<string> failures = [];
-        foreach ((string name, string block, string path) in cases)
-        {
-            JsonNode manifest = JsonNode.Parse(File.ReadAllText(porscheManifest))!;
-            manifest["physicsModel"] = JsonNode.Parse(block);
-            try
-            {
-                using MemoryStream stream = new(System.Text.Encoding.UTF8.GetBytes(manifest.ToJsonString()));
-                VehicleConfigLoader.LoadPackage(stream);
-                failures.Add($"{name} : manifeste accepté (bloc physicsModel ignoré par le chargeur)");
-            }
-            catch (Exception ex) when (ex is System.Text.Json.JsonException or InvalidDataException or ArgumentException)
-            {
-                if (!ex.Message.Contains(path, StringComparison.Ordinal))
-                    failures.Add($"{name} : refus sans le chemin {path} ({ex.Message.Split('\n')[0]})");
-            }
-        }
-        if (failures.Count > 0)
-            throw new InvalidOperationException($"H4 : chemin opt-in incomplet : {string.Join(" ; ", failures)}.");
-    }
-
-    // ---- C2 --------------------------------------------------------------------------------------------------------
-
-    private static void S1()
-    {
-        (int[] perTick, int[] steps, int[] histogram, int maxDt) = PhysiqueAnalytique.Schedule(1000, 31, 4000);
-        List<string> failures = [];
-        if (steps.Any(s => s != 2200)) failures.Add($"pas par adversaire {steps.Min()}..{steps.Max()} au lieu de 2 200");
-        if (perTick.Min() < 16 || perTick.Max() > 18) failures.Add($"voitures par tick {perTick.Min()}..{perTick.Max()} au lieu de 16 à 18");
-        if (Math.Abs(perTick.Average() - 17.05) > 1e-9) failures.Add($"moyenne {perTick.Average():F4} au lieu de 17,05");
-        if (histogram.Where((count, dt) => dt is not (1 or 2) && count > 0).Any() || maxDt != 2) failures.Add($"dt hors {{1, 2}} ms (maximum {maxDt})");
-        // 4 000 ticks, 2 200 pas : dt moyen 4 000 / 2 200 ms par adversaire (la phase décale le premier dt d'un tick au plus).
-        double meanDt = (histogram[1] + 2.0 * histogram[2]) / (histogram[1] + histogram[2]);
-        if (Math.Abs(meanDt - 4000.0 / 2200) > .01) failures.Add($"dt moyen {meanDt:F4} ms au lieu de {4000.0 / 2200:F4}");
-        if (failures.Count > 0) throw new InvalidOperationException($"S1 : référence de planification incohérente avec C2 : {string.Join(" ; ", failures)}.");
-        PhysiqueOptIn.Require("S1", PhysiqueOptIn.Stage.Planification);
-    }
-
-    private static void S4()
-    {
-        List<string> failures = [];
-        foreach ((int hz, int effective, double maxDtMs) in new[] { (400, 400, 2.5), (1000, 550, 2.0), (2000, 550, 2.0) })
-        {
-            (_, int[] steps, _, int maxDt) = PhysiqueAnalytique.Schedule(hz, 1, hz);
-            if (steps[0] != effective) failures.Add($"{hz} Hz : {steps[0]} pas par seconde au lieu de {effective}");
-            double dtMs = maxDt * 1000.0 / hz;
-            if (Math.Abs(dtMs - maxDtMs) > 1e-9) failures.Add($"{hz} Hz : dt maximal {dtMs} ms au lieu de {maxDtMs}");
-        }
-        if (failures.Count > 0) throw new InvalidOperationException($"S4 : référence de planification incohérente avec C2 : {string.Join(" ; ", failures)}.");
-        PhysiqueOptIn.Require("S4", PhysiqueOptIn.Stage.Planification);
-    }
-
     // ---- C3 --------------------------------------------------------------------------------------------------------
 
     private static void V3()
@@ -212,40 +144,17 @@ internal static class PhysiqueModeleScenarios
 }
 
 /// <summary>
-/// Sonde du chemin opt-in : chaque étape vérifie la présence de l'interface que le prompt concerné doit ajouter, sans la
-/// référencer (les scénarios compilent avant et après). Une étape absente échoue avec la cause attendue.
+/// Sonde du chemin opt-in : le chargement, la signature, la trajectoire et la planification sont branchés par le prompt 02 (voir
+/// PhysiqueModeleScenarios.Chargement.cs) ; restent les mesures de la verticale, du tangent et de la direction, qui échouent avec la
+/// cause attendue jusqu'aux prompts 03 à 05.
 /// </summary>
 internal static class PhysiqueOptIn
 {
-    internal enum Stage { Chargement, Signature, Trajectoire, Planification, Verticale, Tangent, Direction }
-
-    private static Type? FindType(string simpleName) => AppDomain.CurrentDomain.GetAssemblies()
-        .SelectMany(a => { try { return a.GetTypes(); } catch (System.Reflection.ReflectionTypeLoadException ex) { return ex.Types.OfType<Type>(); } })
-        .FirstOrDefault(t => t.Name == simpleName);
-
-    private static bool Has(Type type, string member) =>
-        type.GetMember(member, System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic |
-            System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Static).Length > 0;
-
-    private static string? Missing(Stage stage) => stage switch
-    {
-        Stage.Chargement when FindType("PhysicsModelRevision") is null || !Has(typeof(VehiclePackageDefinition), "PhysicsModel") =>
-            "le chargeur ne porte pas le bloc physicsModel (PhysicsModelRevision et VehiclePackageDefinition.PhysicsModel absents) : prompt 02",
-        Stage.Signature when !Has(typeof(ReplayHeader), "PhysicsModelSignature") || ReplayFile.CurrentFormatVersion != 4 =>
-            $"ReplayHeader sans PhysicsModelSignature, format {ReplayFile.CurrentFormatVersion} au lieu de 4 : prompt 02",
-        Stage.Trajectoire when !Has(typeof(OptimalTrajectory), "ModelSignature") =>
-            "OptimalTrajectory sans ModelSignature : prompt 02",
-        Stage.Planification when FindType("PhysicsModelRevision") is null || FindType("OpponentScheduler") is null =>
-            "planification à 550 Hz absente (type OpponentScheduler) : prompt 02",
-        _ => null
-    };
+    internal enum Stage { Verticale, Tangent, Direction }
 
     /// <summary>Échoue avec la cause attendue ; une fois l'étape branchée, le prompt concerné remplace l'appel par la mesure.</summary>
     internal static void Require(string cas, Stage stage)
     {
-        string? missing = Missing(stage);
-        if (missing is not null)
-            throw new InvalidOperationException($"{cas} : chemin opt-in incomplet : {missing}.");
-        throw new InvalidOperationException($"{cas} : chemin opt-in incomplet : mesure du mode nouveau (étape {stage}) non branchée, à écrire par le prompt qui l'intègre (03 verticale, 04 tangent, 05 direction, 02 chargement et planification).");
+        throw new InvalidOperationException($"{cas} : chemin opt-in incomplet : mesure du mode nouveau (étape {stage}) non branchée, à écrire par le prompt qui l'intègre (03 verticale, 04 tangent, 05 direction).");
     }
 }
