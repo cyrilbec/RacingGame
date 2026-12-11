@@ -234,7 +234,8 @@ public sealed partial class VehicleSimulator
         // m * (acceleration along the path): virtual work per metre of travel of the ground force and moment, the weight, the suspension.
         float work = Vector3.Dot(applied, guide) + Vector3.Dot(Vector3.Cross(contact.ContactArm, groundForce) + tireMoment, uprightRate) - suspensionForce;
         Vector3 axisRate = Vector3.Cross(_angularVelocity, guide);
-        _wheelAxialSpeeds[wheel] += (work / mass + Vector3.Dot(contact.HubVelocity, axisRate)) * dt;
+        float pathRate = work / mass + Vector3.Dot(contact.HubVelocity, axisRate);
+        _wheelAxialSpeeds[wheel] += _modelState is null ? pathRate * dt : ImplicitWheelSpeedChange(wheel, in contact, guide, pathRate * mass, mass, dt);
 
         Vector3 rotationalAcceleration = Vector3.Cross(_angularVelocity, Vector3.Cross(_angularVelocity, contact.HubOffset));
         Vector3 guideAcceleration = rotationalAcceleration + 2f * contact.CompressionSpeed * axisRate;

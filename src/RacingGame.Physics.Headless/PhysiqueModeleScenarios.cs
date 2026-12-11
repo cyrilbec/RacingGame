@@ -52,25 +52,25 @@ internal static partial class PhysiqueModeleScenarios
 
         // C3 : verticale, suspension, aéro.
         run("physique : V1 coin à l'équilibre : compression du pneu et du ressort (400, 1 000, 2 000 Hz)",
-            () => Mesure("V1", PhysiqueAnalytique.V1, PhysiqueOptIn.Stage.Verticale));
+            () => { PhysiqueAnalytique.V1(); V1Mesure(); });
         run("physique : V2 coin sans amortissement : périodes propres 346,43 et 55,05 ms (400, 1 000, 2 000 Hz)",
-            () => Mesure("V2", PhysiqueAnalytique.V2, PhysiqueOptIn.Stage.Verticale));
+            () => { PhysiqueAnalytique.V2(); V2Mesure(); });
         run("physique : V3 énergie passive : (1 + (ω dt)²)^-10 à 1 000 et 2 000 Hz, jamais croissante",
-            () => V3());
+            () => { PhysiqueAnalytique.V3(); V3Mesure(); });
         run("physique : V4 rebond et perte de contact : chute, impact, durée de contact, Fz ≥ 0, énergie non croissante",
-            () => Mesure("V4", PhysiqueAnalytique.V4, PhysiqueOptIn.Stage.Verticale));
+            () => { PhysiqueAnalytique.V4(); V4Mesure(); });
         run("physique : V5 pompage et roulis : K_h = 175 kN/m, K_r = 226,8 kN/m",
-            () => Mesure("V5", PhysiqueAnalytique.V5, PhysiqueOptIn.Stage.Verticale));
+            () => { PhysiqueAnalytique.V5(); V5Mesure(); });
         run("physique : V6 butée progressive : 1 625 N à 5 mm",
-            () => Mesure("V6", PhysiqueAnalytique.V6, PhysiqueOptIn.Stage.Verticale));
+            () => { PhysiqueAnalytique.V6(); V6Mesure(); });
         run("physique : V7 appui aéro statique : 6 615 N, compression avant 8,505 mm",
-            () => Mesure("V7", PhysiqueAnalytique.V7, PhysiqueOptIn.Stage.Verticale));
+            () => { PhysiqueAnalytique.V7(); V7Mesure(); });
         run("physique : V8 échelon de vitesse : l'effort aéro du pas n ne dépend pas de la pose du pas n",
-            () => PhysiqueOptIn.Require("V8", PhysiqueOptIn.Stage.Verticale));
+            () => V8Mesure());
         run("physique : K1 anti-plongée, frein outboard : 24,4 %",
-            () => Mesure("K1", PhysiqueAnalytique.K1, PhysiqueOptIn.Stage.Verticale));
+            () => { PhysiqueAnalytique.K1(); K1Mesure(); });
         run("physique : K1b réaction à l'appui, frein inboard : somme des réactions = couple appliqué, pas de double comptage",
-            () => PhysiqueOptIn.Require("K1b", PhysiqueOptIn.Stage.Verticale));
+            () => K1bMesure());
 
         // C4 : tangent, carcasse, retour de force.
         run("physique : T1 arrêt sous la limite statique : roues bloquées sur 6,72 %, e = 0,875 mm, dérive nulle",
@@ -128,19 +128,6 @@ internal static partial class PhysiqueModeleScenarios
     /// <summary>Signature construite par la règle de C1 ; la comparaison de deux sessions est le refus de H3.</summary>
     internal static string ExpectedSignature(int revision, params string[] cars) =>
         cars.Length == 0 ? "legacy" : $"m{revision}|opp=550|{string.Join(',', cars.Select(car => $"{car}:{revision}"))}";
-
-    // ---- C3 --------------------------------------------------------------------------------------------------------
-
-    private static void V3()
-    {
-        PhysiqueAnalytique.V3();
-        // Lecture littérale de C3 (effort évalué en q seul) : l'énergie croît à 2 000 Hz, ce que « jamais croissante » interdit.
-        // L'effort doit être évalué à la position prédite q + dt q̇ ; le test de mesure du prompt 03 impose cette forme.
-        double literal = PhysiqueAnalytique.LiteralEnergyRatio(15, 2.4e6, 5e-4, 10);
-        if (literal <= 1)
-            throw new InvalidOperationException($"V3 : la lecture littérale de C3 devait violer la passivité à 2 000 Hz (énergie {literal:F4}).");
-        PhysiqueOptIn.Require("V3", PhysiqueOptIn.Stage.Verticale);
-    }
 }
 
 /// <summary>
