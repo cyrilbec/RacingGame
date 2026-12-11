@@ -2,7 +2,7 @@
 
 Modèle : Sonnet, thinking high
 
-Contrats à lire : [contrat-pilote.md](contrat-pilote.md), [C2](../etudes/migration-physique/contrat-etat-cadence.md), [C4](../etudes/migration-physique/contrat-tangent-ffb.md).
+Contrats à lire : [contrat-pilote.md](contrat-pilote.md), [C2](../../etudes/migration-physique/contrat-etat-cadence.md), [C4](../../etudes/migration-physique/contrat-tangent-ffb.md).
 
 - Brancher `TangentDynamics` dans `ComputeTireForces` et `SteeringDynamics` dans `BuildSteeringOutput`, uniquement quand `_modelState` est non nul (mode nouveau). Le mode historique reste inchangé bit à bit : les 80 empreintes de `solver.json` et le rejeu au format 3 doivent passer sans modification.
 - Points de départ : `VehicleSimulator.TireForces.cs`, `VehicleSimulator.Steering.cs`, `VehicleSimulator.SteeringCues.cs`, `Simulation/TangentDynamics.cs`, `Simulation/SteeringDynamics.cs`, `PhysiqueModeleScenarios.Tangent.cs` (T1–T10) et `PhysiqueModeleScenarios.cs` (T7, T8).
