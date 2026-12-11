@@ -10,7 +10,7 @@ namespace RacingGame.Physics;
 /// client's dedicated fixed-step worker (400, 800, 1000 or 2000 Hz). It uses suspension spring forces, combined-slip tire forces,
 /// a configurable drivetrain, braking, steering, gravity, and a symmetric chassis inertia tensor.
 /// </summary>
-public sealed partial class VehicleSimulator : IPhysicsTelemetrySource
+public sealed partial class VehicleSimulator : IPhysicsTelemetrySource, IPhysicsModelSource
 {
     private const float Gravity = VehicleSpecs.Gravity;
     private const float MaxIntegrationStepSeconds = 1f / 400f;
@@ -36,6 +36,8 @@ public sealed partial class VehicleSimulator : IPhysicsTelemetrySource
     private readonly float[] _wheelSpinDelta = new float[4];
     private readonly float[] _flatSpotDeficit = new float[4];
     private VehicleSpecs _specs;
+    // États du mode nouveau (bloc physicsModel) : null pour une voiture historique, qui n'exécute alors rien de plus (mêmes bits).
+    private PhysicsModelState? _modelState;
     private readonly AerodynamicsModel _aerodynamics = new();
     private ITrackQuery? _track;
     private DriverInputs _inputs;
@@ -63,6 +65,7 @@ public sealed partial class VehicleSimulator : IPhysicsTelemetrySource
         bool enableUnsprung = specs.FrontUnsprungWheel.HasValue && !_specs.FrontUnsprungWheel.HasValue;
         _chassis = chassis;
         _specs = specs;
+        PreparePhysicsModelState(specs.PhysicsModel);
         _powertrain.Gearbox.Configure(in specs);
         _aerodynamics.Configure(in _specs, _chassis.CenterOffset);
         _wheelInertiaKgM2 = specs.WheelInertiaKgM2 ?? DefaultWheelInertiaKgM2;
@@ -176,6 +179,7 @@ public sealed partial class VehicleSimulator : IPhysicsTelemetrySource
         _backfireSnapshotRemaining = 0f;
         _tick = 0;
         _simulationTime = 0;
+        _modelState?.Reset();
     }
 
     public void Step(float fixedDeltaSeconds) => StepCore(fixedDeltaSeconds, AeroWake.CleanAir);
@@ -381,6 +385,7 @@ public sealed partial class VehicleSimulator : IPhysicsTelemetrySource
                 _tireSaturation[wheel] = 0f;
                 _staticDeflections[wheel] = Vector3.Zero;
                 if (front) _treadTwist[wheel] = 0f;
+                if (_modelState is not null) ReleaseCarcass(wheel, dt);
                 CoolTireTemperature(wheel, dt);
                 TireEmission.NoContact(wheel);
             }

@@ -1,5 +1,6 @@
 using System.Numerics;
 using RacingGame.Physics.Contracts;
+using RacingGame.Physics.Simulation;
 using RacingGame.Physics.Threading;
 using RacingGame.Physics.Track;
 
@@ -21,6 +22,19 @@ namespace RacingGame.Physics;
 public sealed partial class VehicleSimulator : ISimulationStateStore
 {
     private int _stateSizeBytes = -1;
+
+    /// <inheritdoc />
+    public int PhysicsModelRevision => _modelState?.Revision ?? Contracts.PhysicsModelRevision.Historical;
+
+    /// <summary>États du mode nouveau, ou null en mode historique (accès des contrôles).</summary>
+    internal PhysicsModelState? ModelState => _modelState;
+
+    /// <summary>Crée les états du mode nouveau à la composition (une fois par révision) ; null les retire.</summary>
+    private void PreparePhysicsModelState(PhysicsModelSpecs? model)
+    {
+        if (model is null) _modelState = null;
+        else if (_modelState is null || _modelState.Revision != model.Revision) { _modelState = new PhysicsModelState(model.Revision); _modelState.Reset(); }
+    }
 
     /// <summary>Bytes written by <see cref="SaveState"/>: fixed once the vehicle is configured (measured once, no allocation afterwards).</summary>
     public int StateSizeBytes
@@ -49,6 +63,12 @@ public sealed partial class VehicleSimulator : ISimulationStateStore
     {
         if (source.Length < StateSizeBytes)
             throw new ArgumentException("The source is smaller than StateSizeBytes.", nameof(source));
+        // Le bloc du mode nouveau suit les octets historiques : une voiture historique refuse un état qui en porte un (jamais chargé en silence),
+        // une voiture du mode nouveau refuse un état sans bloc ou d'une autre révision, avant toute écriture.
+        if (_modelState is { } model) model.Validate(source[(StateSizeBytes - model.SizeBytes)..]);
+        else if (source.Length >= StateSizeBytes + sizeof(int) && PhysicsModelState.HasMagic(source[StateSizeBytes..]))
+            throw new InvalidDataException(
+                $"Cet état porte le mode nouveau de révision {PhysicsModelState.RevisionOf(source[StateSizeBytes..])} : une voiture historique le refuse.");
         StateReader reader = new(source);
         Load(ref reader);
     }
@@ -91,6 +111,7 @@ public sealed partial class VehicleSimulator : ISimulationStateStore
             // Full mode: the crushed copy of the collision spheres (moved by the crush, rebuilt only at the end of a step).
             if (_crushedSpheres is not null) w.WriteArray(_crushedSpheres);
         }
+        _modelState?.Save(ref w);
     }
 
     private void Load(ref StateReader r)
@@ -131,6 +152,7 @@ public sealed partial class VehicleSimulator : ISimulationStateStore
             _damage.Load(ref r);
             if (_crushedSpheres is not null) r.ReadArray(_crushedSpheres);
         }
+        _modelState?.Load(ref r);
     }
 
     /// <summary>

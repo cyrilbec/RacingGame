@@ -1,0 +1,154 @@
+using System.Text.Json;
+using RacingGame.Physics.Contracts;
+
+namespace RacingGame.Physics.Configuration;
+
+/// <summary>
+/// Lecture du bloc optionnel <c>physicsModel</c> du manifeste (contrat C1 du plan 107, chargement) : un bloc absent laisse le mode historique ;
+/// un bloc inconnu, incomplet ou invalide est refusé par un message qui nomme le chemin JSON, sans conversion silencieuse.
+/// Les paramètres forment une liste fermée (contrat C6) : aucun paramètre dérivé, aucun paramètre sans essai d'identification.
+/// </summary>
+internal static class PhysicsModelParser
+{
+    internal const string Root = "physicsModel";
+
+    /// <summary>Paramètres dérivés (jamais saisis) : angle et exposant de pic, longueurs de relaxation, adhérence statique, raideur de glissement, amortissement latéral, rétention du couple.</summary>
+    private static readonly string[] Derived =
+    [
+        "peakSlipAngleDegrees", "peakSlipAngleLoadExponent", "longitudinalRelaxationLengthMeters", "lateralRelaxationLengthMeters",
+        "staticGripMultiplier", "longitudinalSlipStiffness", "carcassLateralDampingRatio", "roadTorqueRetention"
+    ];
+
+    private readonly record struct Parameter(string Key, double Min, double Max, bool Required);
+
+    /// <summary>Paramètres d'un essieu, dans l'ordre où le premier manquant est nommé. Bornes physiques, SI.</summary>
+    private static readonly Parameter[] AxleParameters =
+    [
+        new("radialStiffnessNPerM", 1e4, 2e6, true),
+        new("radialDampingNsPerM", 0, 2e4, true),
+        new("unsprungMassKg", 1, 200, true),
+        new("brushStiffnessLongitudinalNPerM2", 1e5, 1e9, true),
+        new("brushStiffnessLateralNPerM2", 1e5, 1e9, true),
+        new("carcassLongitudinalStiffnessNPerM", 1e3, 1e7, true),
+        new("carcassLateralStiffnessNPerM", 1e3, 1e7, true),
+        new("carcassTorsionalStiffnessNmPerRad", 1, 1e6, true),
+        new("radialNonlinearityPerM", 0, 1000, false),
+        new("camberThrustPerRad", 0, 20, false),
+        new("camberOptimumRad", 0, 0.2, false),
+        new("camberCurvaturePerRad2", 0, 1e5, false)
+    ];
+
+    private const string BrakeMount = "brakeMount";
+
+    internal static PhysicsModelSpecs Parse(JsonElement block, VehicleConfiguration physics)
+    {
+        if (block.ValueKind != JsonValueKind.Object)
+            throw new InvalidDataException($"{Root} must be an object.");
+        RejectKeys(block, Root, ["revision", "front", "rear", "suspension"]);
+
+        if (!Find(block, "revision", out JsonElement revisionElement) || revisionElement.ValueKind == JsonValueKind.Null)
+            throw new InvalidDataException($"{Root}.revision is required (this build knows revision {PhysicsModelRevision.Current}).");
+        if (revisionElement.ValueKind != JsonValueKind.Number || !revisionElement.TryGetInt32(out int revision))
+            throw new InvalidDataException($"{Root}.revision must be an integer (this build knows revision {PhysicsModelRevision.Current}).");
+        if (revision < 1 || revision > PhysicsModelRevision.Current)
+            throw new InvalidDataException($"{Root}.revision {revision} is unknown: this build knows revision {PhysicsModelRevision.Current}.");
+
+        PhysicsModelAxleSpecs front = Axle(block, "front");
+        PhysicsModelAxleSpecs rear = Axle(block, "rear");
+        PhysicsModelSuspensionProducer producer = Suspension(block, physics);
+        return new PhysicsModelSpecs { Revision = revision, Front = front, Rear = rear, SuspensionProducer = producer };
+    }
+
+    private static PhysicsModelAxleSpecs Axle(JsonElement block, string name)
+    {
+        string path = $"{Root}.{name}";
+        if (!Find(block, name, out JsonElement axle) || axle.ValueKind == JsonValueKind.Null)
+            throw new InvalidDataException($"{path} is required (axle parameters of the new physics model).");
+        if (axle.ValueKind != JsonValueKind.Object)
+            throw new InvalidDataException($"{path} must be an object.");
+        string[] known = [.. AxleParameters.Select(parameter => parameter.Key), BrakeMount];
+        RejectKeys(axle, path, known);
+        foreach (Parameter parameter in AxleParameters)
+            if (parameter.Required && (!Find(axle, parameter.Key, out JsonElement present) || present.ValueKind == JsonValueKind.Null))
+                throw new InvalidDataException($"{path}.{parameter.Key} is required.");
+
+        Dictionary<string, float> values = new(StringComparer.Ordinal);
+        foreach (Parameter parameter in AxleParameters)
+        {
+            if (!Find(axle, parameter.Key, out JsonElement element) || element.ValueKind == JsonValueKind.Null) continue;
+            if (element.ValueKind != JsonValueKind.Number || !element.TryGetDouble(out double value) || !double.IsFinite(value))
+                throw new InvalidDataException($"{path}.{parameter.Key} must be a finite number.");
+            if (value < parameter.Min || value > parameter.Max)
+                throw new InvalidDataException($"{path}.{parameter.Key} = {value:R} is outside [{parameter.Min:R}, {parameter.Max:R}] (SI units).");
+            values[parameter.Key] = (float)value;
+        }
+        bool? inboard = null;
+        if (Find(axle, BrakeMount, out JsonElement mount) && mount.ValueKind != JsonValueKind.Null)
+        {
+            string? text = mount.ValueKind == JsonValueKind.String ? mount.GetString() : null;
+            if (!string.Equals(text, "inboard", StringComparison.OrdinalIgnoreCase) && !string.Equals(text, "outboard", StringComparison.OrdinalIgnoreCase))
+                throw new InvalidDataException($"{path}.{BrakeMount} must be \"inboard\" or \"outboard\".");
+            inboard = string.Equals(text, "inboard", StringComparison.OrdinalIgnoreCase);
+        }
+        return new PhysicsModelAxleSpecs
+        {
+            RadialStiffnessNPerM = values["radialStiffnessNPerM"],
+            RadialDampingNsPerM = values["radialDampingNsPerM"],
+            UnsprungMassKg = values["unsprungMassKg"],
+            BrushStiffnessLongitudinalNPerM2 = values["brushStiffnessLongitudinalNPerM2"],
+            BrushStiffnessLateralNPerM2 = values["brushStiffnessLateralNPerM2"],
+            CarcassLongitudinalStiffnessNPerM = values["carcassLongitudinalStiffnessNPerM"],
+            CarcassLateralStiffnessNPerM = values["carcassLateralStiffnessNPerM"],
+            CarcassTorsionalStiffnessNmPerRad = values["carcassTorsionalStiffnessNmPerRad"],
+            RadialNonlinearityPerM = Optional(values, "radialNonlinearityPerM"),
+            CamberThrustPerRad = Optional(values, "camberThrustPerRad"),
+            CamberOptimumRad = Optional(values, "camberOptimumRad"),
+            CamberCurvaturePerRad2 = Optional(values, "camberCurvaturePerRad2"),
+            BrakeInboard = inboard
+        };
+    }
+
+    private static float? Optional(Dictionary<string, float> values, string key) => values.TryGetValue(key, out float value) ? value : null;
+
+    /// <summary>Bloc <c>suspension</c> : absent = historique ; <c>producer</c> « tables » exige les tables de cinématique des deux essieux.</summary>
+    private static PhysicsModelSuspensionProducer Suspension(JsonElement block, VehicleConfiguration physics)
+    {
+        string path = $"{Root}.suspension";
+        if (!Find(block, "suspension", out JsonElement suspension) || suspension.ValueKind == JsonValueKind.Null)
+            return PhysicsModelSuspensionProducer.Historical;
+        if (suspension.ValueKind != JsonValueKind.Object)
+            throw new InvalidDataException($"{path} must be an object.");
+        RejectKeys(suspension, path, ["producer"]);
+        if (!Find(suspension, "producer", out JsonElement producer) || producer.ValueKind == JsonValueKind.Null)
+            throw new InvalidDataException($"{path}.producer is required (\"tables\").");
+        string? text = producer.ValueKind == JsonValueKind.String ? producer.GetString() : null;
+        if (string.Equals(text, "linkage", StringComparison.OrdinalIgnoreCase))
+            throw new InvalidDataException($"{path}.producer \"linkage\" (linked axles) is not available in revision {PhysicsModelRevision.Current}: use \"tables\".");
+        if (!string.Equals(text, "tables", StringComparison.OrdinalIgnoreCase))
+            throw new InvalidDataException($"{path}.producer must be \"tables\".");
+        foreach ((string axle, SuspensionKinematicsConfiguration? kinematics) in new[]
+                     { ("front", physics.Suspension?.Front?.Kinematics), ("rear", physics.Suspension?.Rear?.Kinematics) })
+            if (kinematics is null)
+                throw new InvalidDataException($"{path}.producer \"tables\" requires physics.suspension.{axle}.kinematics (kinematic tables are absent).");
+        return PhysicsModelSuspensionProducer.Tables;
+    }
+
+    /// <summary>Refuse un paramètre dérivé, puis toute clé hors de la liste fermée, en nommant le chemin JSON.</summary>
+    private static void RejectKeys(JsonElement obj, string path, string[] known)
+    {
+        foreach (JsonProperty property in obj.EnumerateObject())
+            if (Derived.Contains(property.Name, StringComparer.OrdinalIgnoreCase))
+                throw new InvalidDataException($"{path}.{property.Name} is derived by the model and cannot be set in a physicsModel manifest.");
+        foreach (JsonProperty property in obj.EnumerateObject())
+            if (!known.Contains(property.Name, StringComparer.OrdinalIgnoreCase))
+                throw new InvalidDataException($"{path}.{property.Name} is not a parameter of the physics model (closed list, no identification test).");
+    }
+
+    private static bool Find(JsonElement obj, string name, out JsonElement value)
+    {
+        foreach (JsonProperty property in obj.EnumerateObject())
+            if (string.Equals(property.Name, name, StringComparison.OrdinalIgnoreCase)) { value = property.Value; return true; }
+        value = default;
+        return false;
+    }
+}

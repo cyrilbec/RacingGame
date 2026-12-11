@@ -192,6 +192,10 @@ Vibrations d'habitacle (`audio.cabinVibration`, `studioCabinVibrationGain` 6), r
 - Au-dessus de 200 Hz (physique à 400 Hz), la source ne contient rien : le bourdonnement demande une fréquence de simulation de 800 Hz ou plus.
 - `exteriorGain` 3 compense l'atténuation de distance de la caméra poursuite (~1/3 à 6 m). `gainPerNewton` 6,5e-4 et `limiterCeiling` 0,9 (le plafond doit rester sous 1 : la sortie est bornée à ±1, au-delà elle écrête). Avec `studioCabinVibrationGain` 6, le vibreur d'Imola atteint le plafond du limiteur dès 22 m/s et le sature sur les chocs à 45 m/s.
 
+## Variante du mode nouveau (`physicsModel`)
+
+Le manifeste livré reste en mode historique. La variante (`src/RacingGame.Physics.Headless/variants/2024_porsche_992_gt3_r.physicsmodel.json`) se pose pour l'essai par `tools/content/physics-model-variant.ps1 -On` (`-Off` pour revenir), ou, en headless, par `RG_PHYSICS_MODEL=<fichier>`. Valeurs de la passe 1 (AV / AR) : `k_z0` 275 / 285 kN/m et masses non suspendues 37 / 40 kg (manifeste), brosse latérale 7,9 / 8,2 MN/m² (`C_α/Fz` 40 /rad), brosse longitudinale 6,3 / 6,6 MN/m² (`C_κ/Fz` 32), carcasse 515 kN/m latérale et 480 kN/m longitudinale (`σ` 0,35 et 0,30 m), `c_ψ` 600 N·m/rad, freins `outboard`. Toutes `estimate` (aucune donnée de manufacturier), incertitude ±25 à 30 %, essai E1. Sources, incertitudes, résultats A/B et écarts ouverts : `docs/plans/etudes/migration-physique/calibrage-gt3r.md`.
+
 ## Calibrage réel (sec)
 
 Bandes D1 à D10, P1, P2 de `targets/2024_porsche_992_gt3_r.json`, mesurées par `--calibrate-real 2024_porsche_992_gt3_r --group dry` (P1 : `--group qss`). Toutes sont dans leur bande, dont D6 0,219 °/g ([0,2 ; 1,5]) ; QSS Imola sec, slick : 101 s (P1 [99 ; 103]), P2 272 km/h ([260 ; 275]).

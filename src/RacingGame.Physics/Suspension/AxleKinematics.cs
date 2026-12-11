@@ -118,6 +118,16 @@ internal sealed class AxleKinematics
         return ratio * spring + damping * travelSpeed + bar;
     }
 
+    /// <summary>Tangent stiffness and damping along the wheel travel at the pose (mode nouveau, intégration implicite de la roue) : the
+    /// spring and its bump stop, the bar on this wheel's link, and the damper, all reduced by the lever ratios.</summary>
+    public void TravelTangent(in KinematicPose pose, float travelSpeed, out float stiffness, out float damping)
+    {
+        float ratio = pose.SpringRatio;
+        stiffness = ratio * ratio * CoilOver.GetSpringTangent(DroopLengthMeters - pose.SpringLengthMeters) +
+            CoilOver.AntiRollRateNPerMeter * pose.AntiRollRatio * pose.AntiRollRatio;
+        damping = CoilOver.GetDamperCoefficient(ratio * travelSpeed) * ratio * ratio;
+    }
+
     /// <summary>Energy stored by the spring and its bump stop for a coil-over compression (J), by integration of the force law.</summary>
     public double SpringEnergy(float coilCompressionMeters) => IntegrateSpring(CoilOver, coilCompressionMeters);
 

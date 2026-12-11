@@ -42,8 +42,7 @@ public sealed partial class PhysicsSession(
     // Opponents: arrays allocated by the first AddOpponent (composition), never per step.
     private IVehicleSimulation[] _opponentSolvers = [];
     private IDriverCommandSource[] _opponentSources = [];
-    private VehicleSpawn[] _opponentSpawns = [];
-    private VehicleStepResult[] _opponentResults = [];
+    private VehicleSpawn[] _opponentSpawns = []; private VehicleStepResult[] _opponentResults = [];
     private IVehicleStepSource?[] _opponentStepSources = [];
     private int _opponentCount;
     // Light step: detected once; a solver without the interface goes through Step.
@@ -86,6 +85,7 @@ public sealed partial class PhysicsSession(
         _opponentStepSources[_opponentCount] = opponentSolver as IVehicleStepSource;
         _opponentSources[_opponentCount] = source;
         _opponentSpawns[_opponentCount] = spawn;
+        ScheduleIfNewMode(opponentSolver, _opponentCount);
         _opponentCount++;
     }
 
@@ -111,22 +111,20 @@ public sealed partial class PhysicsSession(
             if (_opponentSolvers[i] is IWindReceiver opponent) opponent.SetWind(velocity);
     }
 
-    private int StoreCount => 4 + _opponentCount + (_tireState is null ? 0 : 1) + (_mobileWorld is null ? 0 : 1);
+    private int StoreCount => 4 + _opponentCount + (_tireState is null ? 0 : 1) + (_mobileWorld is null ? 0 : 1) + (_scheduler is null ? 0 : 1);
 
     private ISimulationStateStore? StoreAt(int index)
     {
         if (index == 0) return solver as ISimulationStateStore;
         index--;
         if (index < _opponentCount) return _opponentSolvers[index] as ISimulationStateStore;
-        return (index - _opponentCount) switch
-        {
-            0 => _trackWater,
-            1 => _trackRubber,
-            2 => _stage,
-            3 => (ISimulationStateStore?)_tireState ?? _mobileWorld,
-            4 => _tireState is null ? null : _mobileWorld,
-            _ => null
-        };
+        int slot = index - _opponentCount;
+        if (slot == 0) return _trackWater;
+        if (slot == 1) return _trackRubber;
+        if (slot == 2) return _stage;
+        foreach (ISimulationStateStore? optional in new ISimulationStateStore?[] { _tireState, _mobileWorld, _scheduler })
+            if (optional is not null && --slot == 2) return optional;
+        return null;
     }
 
     public int StateSizeBytes
@@ -160,6 +158,7 @@ public sealed partial class PhysicsSession(
             offset += store.StateSizeBytes;
         }
         _footprintsStale = true;
+        RefreshScheduledOpponents();
     }
 
     private readonly StageTiming? _stage = course is { } value ? new StageTiming(value) : null;
@@ -276,6 +275,7 @@ public sealed partial class PhysicsSession(
             VehicleFrame opponentFrame = _opponentSolvers[i].Reset(in _opponentSpawns[i]);
             _opponentResults[i] = VehicleStepResult.From(in opponentFrame);
         }
+        _scheduler?.Reset();
         Attempt = nextAttempt;
         CarContactCount = 0;
         _tick = 0;

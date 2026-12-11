@@ -17,15 +17,15 @@ Un replay est un en-tête, l'état initial du véhicule et le flux des commandes
 
 L'appelant fournit les identifiants et les empreintes (le noyau ignore où sont les packages). Exemple d'usage : envelopper la source de la session par un `ReplayRecorder`, jouer le tour, puis `recorder.ToFile(header, spawn)` avec `Integrity = ReplayIntegrity.FromStep(dernierePublication)` ; au rejeu, `new ReplaySource(ReplayFile.Load(chemin))` dans une session neuve, `Reset(file.Spawn)`, puis autant de `Advance()` que `StepCount`.
 
-## Format du fichier (version 3)
+## Format du fichier (version 4)
 
 Tous les entiers sont en petit-boutiste.
 
 ```
-conteneur (48 octets)  "RGRP" | version u16 (=3) | compression u16 (=1, Brotli)
+conteneur (48 octets)  "RGRP" | version u16 (=4) | compression u16 (=1, Brotli)
                        | longueur du contenu u32 | longueur compressée u32 | SHA-256 du contenu (32 octets)
 données                contenu compressé en Brotli (longueur compressée octets), rien ensuite
-contenu                chaînes (longueur 7 bits + UTF-8) : véhicule, circuit, empreinte véhicule, empreinte circuit, version du solveur
+contenu                chaînes (longueur 7 bits + UTF-8) : véhicule, circuit, empreinte véhicule, empreinte circuit, version du solveur, signature du mode de calcul (version 4 seulement)
                        fréquence i32 | origine u8 | mode de dégâts u8 | nombre de paramètres i32 | (clé, valeur)* triés par clé
                        intégrité : présence u8, puis chrono f64, portes i32, position 3×f32, orientation 4×f32
                        état initial : position 3×f32, orientation 4×f32, rapport i32
@@ -41,6 +41,8 @@ Une commande est représentée par onze mots de 32 bits (volant, accélérateur,
 Tailles mesurées : un tour de l'ovale synthétique piloté par l'IA (13 924 pas) pèse environ 53 Ko, un tour d'Imola (63 082 pas, 157 s) environ 300 Ko. Un flux de 160 000 pas qui varient à chaque pas fait environ 0,9 Mo avec des signaux lisses et 2,8 Mo avec des flottants aléatoires (pire cas) ; le scénario impose moins de 4 Mo.
 
 ### Lecture et fichiers invalides
+
+Les versions 3 et 4 sont lues. La version 3, d'avant le bloc `physicsModel` du manifeste, n'a pas de signature du mode de calcul : elle est lue `legacy` (`ReplayHeader.FormatVersion` rend 3) et ne rejoue que sur une grille historique ; un fichier écrit est toujours de version 4.
 
 `ReplayFile.Read` valide la signature, la version, la méthode de compression, les tailles annoncées (contenu ≤ 256 Mo), la longueur exacte du contenu décompressé, la somme de contrôle SHA-256, les bornes de chaque champ (fréquence, nombre de pas et de plages, chaînes, drapeaux, valeurs finies pour les poses) et la cohérence des comptes (somme des longueurs de plages = nombre de pas ; aucun octet en trop). Les versions 1 et 2 ne sont plus lues : elles sont refusées avec une demande de régénération (la version 3 ajoute le mode de dégâts, voir [degats.md](degats.md)). Tout fichier tronqué, de signature ou de version inconnue, altéré ou incohérent lève `InvalidDataException` avec un message en français. Un octet altéré dans le flux Brotli sans effet sur le contenu décompressé (bit inutilisé) est lu à l'identique : la somme de contrôle porte sur le contenu.
 
@@ -73,7 +75,7 @@ Le replay ne conserve aucun réglage du client (caméra, FFB, rendu) : seuls com
 
 | Verdict | Cas |
 | --- | --- |
-| `Refus` | Véhicule différent, circuit différent, fréquence de physique différente (les commandes sont indexées par pas et n'auraient plus de sens), ou révision du solveur différente (`SolverRevision`, vérifié : `ReplayCompatibility`). Le message nomme toutes les causes. |
+| `Refus` | Véhicule différent, circuit différent, fréquence de physique différente (les commandes sont indexées par pas et n'auraient plus de sens), révision du solveur différente (`SolverRevision`, vérifié : `ReplayCompatibility`), ou mode de calcul différent (`PhysicsModelSignature`, plan 108 : `legacy` pour une grille entièrement historique, sinon `m<révision>|opp=550|<voiture>:<révision>,…` joueur d'abord ; un fichier d'avant la version 4 vaut `legacy`). Le message nomme toutes les causes, et les deux signatures. Changer un paramètre du bloc `physicsModel` ne change que l'empreinte du véhicule (avertissement) ; changer de mode refuse. |
 | `Avertissement` | Empreinte de configuration du véhicule ou du circuit différente, ou empreinte non vérifiable (absente de l'en-tête ou de l'état courant). Le rejeu est possible, mais le résultat peut différer. |
 | `Exact` | Tout concorde. |
 
@@ -153,7 +155,7 @@ Même tâche et mêmes sorties dans les deux clients : `frame_%06d.png` dans `-O
 - Un seul véhicule par replay, une seule tentative (un `Reset` de l'enregistreur recommence l'enregistrement).
 - Le rejeu complet se fait par re-simulation : aller à une date donnée coûte la simulation de tous les pas précédents.
 - Pas de comparaison de tours ni de fantôme : le client rejoue un seul replay à la fois (voir les limites du rejeu dans le client plus haut).
-- Une seule version du format (3) : les fichiers d'une version inconnue sont refusés, sans migration. Les versions 1 et 2 ne sont plus lues : le message demande de régénérer le replay (`--ai-lap … --record`) ; `tools/verify.ps1` régénère ses replays à chaque lancement.
+- Version courante 4, version 3 encore lue (signature absente, lue `legacy`) : les fichiers d'une autre version sont refusés, sans migration. Les versions 1 et 2 ne sont plus lues : le message demande de régénérer le replay (`--ai-lap … --record`) ; `tools/verify.ps1` régénère ses replays à chaque lancement.
 
 ## Vérification
 

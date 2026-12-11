@@ -353,6 +353,18 @@ Limites du shader : les normales ne sont pas recalculées, et seuls l’albédo,
 
 Les dimensions utilisent le mètre, la masse le kilogramme et les couples le newton-mètre.
 
+#### Mode de calcul nouveau (`physicsModel`, premier niveau du manifeste)
+
+Bloc optionnel (plan 108) qui bascule la voiture sur le nouveau couple suspension–pneu. **Bloc absent : mode historique**, mêmes opérations et mêmes bits ; pour revenir en arrière, retirer le bloc (ou le renommer) : l'effet est à la composition suivante. Le choix se fait à la composition, par voiture, et ne change pas pendant une session. Le schéma (`vehicle.schema.json`), le chargeur et `tools/content/validate_vehicle_schema.py` portent les mêmes règles ; le chargeur refuse, avec le chemin JSON dans le message : une `revision` inconnue (cette version du jeu connaît la révision 1), un bloc incomplet (premier paramètre manquant nommé), une valeur hors plage, un paramètre hors de la liste fermée (un seul essai d'identification chacun, voir le contrat de calibrage) et tout **paramètre dérivé** (`peakSlipAngleDegrees`, `peakSlipAngleLoadExponent`, `longitudinalRelaxationLengthMeters`, `lateralRelaxationLengthMeters`, `staticGripMultiplier`, `longitudinalSlipStiffness`, `carcassLateralDampingRatio`, `roadTorqueRetention`).
+
+- **`revision`** : entier, obligatoire, `PhysicsModelRevision.Current` (1).
+- **`front`, `rear`** : paramètres d'essieu, obligatoires, unités SI : `radialStiffnessNPerM`, `radialDampingNsPerM`, `unsprungMassKg`, `brushStiffnessLongitudinalNPerM2`, `brushStiffnessLateralNPerM2`, `carcassLongitudinalStiffnessNPerM`, `carcassLateralStiffnessNPerM`, `carcassTorsionalStiffnessNmPerRad` (tous obligatoires) ; `radialNonlinearityPerM`, `camberThrustPerRad`, `camberOptimumRad`, `camberCurvaturePerRad2`, `brakeMount` (`inboard` ou `outboard`) facultatifs.
+- **`suspension`** : facultatif, historique si absent. `producer: "tables"` exige les tables de cinématique des deux essieux (`physics.suspension.front|rear.kinematics`) ; `linkage` (trains liés) n'est pas disponible en révision 1.
+
+Dans ce mode, le solveur calcule l'effort de pneu par `TangentDynamics` (carcasse à états `e` et `ψ`, brosse combinée sur l'ellipse, raideurs de glissement dérivées de l'empreinte `a = √(2 r ρ)`, `ρ = Fz / radialStiffnessNPerM`, chasse `a/3`, amortissement de carcasse nul, retour de `e` et `ψ` vers 0 en 20 ms sur une roue déchargée) et le couple colonne par `SteeringDynamics` (travail virtuel des efforts de contact sur la crémaillère ; sans courbe d'assistance au manifeste, `T_bt = T_col`). Les effets de sol, d'eau, de température, d'usure et de charge restent ceux du chemin historique et multiplient `μ` avant l'étape. Les anciens états de relaxation et de statique (`staticGripMultiplier`, relaxation en distance, torsion de bande) ne servent plus.
+
+Les adversaires du nouveau mode avancent à `min(550, fréquence du joueur)` Hz ; les adversaires historiques avancent à chaque pas de la session. L'identité du mode (`PhysicsModelSignature`) accompagne le rejeu (refus si elle diffère de celle de la session) et les fichiers de trajectoire optimale (ignorés avec `AVERT` si elle diffère).
+
 #### Masse et géométrie
 
 - **`massComponents`** : **Obligatoire.** Liste des composants avec `name`, `massKg`, `positionMeters` dans l’ordre `[x, y, z]` et, si connus, `inertiaKgM2` dans l’ordre `[roulis, tangage, lacet]` au centre propre du composant. Repère : X vers l’avant depuis le milieu des essieux, Y vers la gauche, Z hauteur au-dessus du sol. Le chargeur calcule la masse, le centre de gravité et le tenseur complet. Convention des noms (sans tenir compte de la casse) : voir [Convention de masse](#convention-de-masse).

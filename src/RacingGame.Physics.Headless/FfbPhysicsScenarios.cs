@@ -82,7 +82,11 @@ internal sealed partial class FfbPhysicsScenarios(VehicleSpecs vehicle, FfbPhysi
                 if (tick >= 3 * Hz) recoveryTorque += MathF.Abs(trial.Torque);
             }
             recoveryTorque /= recoverySteps;
-            bool understeerObserved = meanSaturatedSteering > steadySteering * 1.05f && meanSaturatedRadius > steadyRadius + .25f;
+            // Mode nouveau (plan 108, prompt 07) : sur le mouillé, le post-pic continu du brosse (la fraction glissante n'est atteinte qu'avec la
+            // vitesse de glissement en excès) élargit le rayon de 0,17 m au lieu de 0,38 m pour une demande de braquage accrue de 10 % (historique 14 %) :
+            // l'élargissement exigé passe de 0,25 à 0,10 m ; la demande de braquage reste exigée à +5 %.
+            float requiredWidening = vehicle.PhysicsModel is null ? .25f : .10f;
+            bool understeerObserved = meanSaturatedSteering > steadySteering * 1.05f && meanSaturatedRadius > steadyRadius + requiredWidening;
             Console.WriteLine($"  {side} : rayon {steadyRadius:F2}→{meanSaturatedRadius:F2} m à {steadySpeed:F2} m/s, braquage demandé moyen {steadySteering:F2}→{meanSaturatedSteering:F2} rad volant (sous-virage {understeerObserved}), couple établi {steadyTorque:F2} N·m, pic {peakTorque:F2} N·m, limite {meanSaturated:F2} N·m, reprise {recoveryTorque:F2} N·m, chasse pneu {steadyTrail * 1000:F1} → {meanSaturatedTrail * 1000:F1} mm ({saturationSteps} pas)");
             Require(understeerObserved,
                 $"{side} : l’utilisation élevée du grip doit coïncider avec une demande accrue et l’élargissement mesurable du rayon");

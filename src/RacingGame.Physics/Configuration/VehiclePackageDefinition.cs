@@ -2,7 +2,7 @@ using RacingGame.Physics.Presentation;
 namespace RacingGame.Physics.Configuration;
 
 /// <summary>Portable metadata for a vehicle's physics and visual resources.</summary>
-public sealed class VehiclePackageDefinition
+public sealed partial class VehiclePackageDefinition
 {
     /// <summary>Path of <c>vehicle.schema.json</c>, for editors only; ignored.</summary>
     [System.Text.Json.Serialization.JsonPropertyName("$schema")]

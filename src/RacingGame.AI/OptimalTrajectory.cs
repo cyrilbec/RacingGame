@@ -20,6 +20,11 @@ public sealed record OptimalTrajectory
     public required string SourceHash { get; init; }
     /// <summary>Solver revision (<see cref="SolverRevision.Current"/>) the lap was driven with.</summary>
     public int SolverRevision { get; init; }
+    /// <summary>
+    /// Mode de calcul (<see cref="PhysicsModelSignature"/>) de la voiture quand le tour a été conduit : <c>legacy</c> pour l'historique,
+    /// ce que lit un fichier d'avant le bloc <c>physicsModel</c>. Un fichier d'un autre mode est ignoré (<see cref="OptimalTrajectoryFile.IsUsable"/>).
+    /// </summary>
+    public string? ModelSignature { get; init; } = PhysicsModelSignature.Legacy;
     /// <summary>Minimum-time lap of the identified model, in seconds.</summary>
     public double TheoreticalLapSeconds { get; init; }
     /// <summary>Flying lap driven on the solver, in seconds.</summary>
@@ -42,6 +47,24 @@ public static class OptimalTrajectoryFile
 {
     /// <summary>Revision of the algorithm that makes the file, part of <see cref="OptimalTrajectory.SourceHash"/>.</summary>
     public const int AlgorithmRevision = 1;
+
+    /// <summary>Signature du fichier, <c>legacy</c> s'il n'en porte pas (écrit avant le bloc <c>physicsModel</c>).</summary>
+    public static string SignatureOf(OptimalTrajectory trajectory) =>
+        string.IsNullOrEmpty(trajectory.ModelSignature) ? PhysicsModelSignature.Legacy : trajectory.ModelSignature;
+
+    /// <summary>
+    /// Vrai si le fichier a été conduit dans le mode de calcul courant de la voiture. Sinon il est ignoré, avec <paramref name="warning"/>
+    /// (le texte d'un <c>AVERT</c>) ; la régénération par <c>--ai-optimal-refine</c> ne concerne que la voiture basculée.
+    /// </summary>
+    public static bool IsUsable(OptimalTrajectory trajectory, string currentSignature, out string? warning)
+    {
+        ArgumentNullException.ThrowIfNull(trajectory);
+        string recorded = SignatureOf(trajectory);
+        if (string.Equals(recorded, currentSignature, StringComparison.Ordinal)) { warning = null; return true; }
+        warning = $"tour optimal : {trajectory.VehicleId}, {trajectory.StageId} : fichier ignoré, conduit avec le mode de calcul « {recorded} » " +
+            $"au lieu de « {currentSignature} » ; relancer --ai-optimal-refine pour cette voiture";
+        return false;
+    }
 
     public static string PathFor(string stagesDirectory, string stageId, string vehicleId) =>
         Path.Combine(stagesDirectory, stageId, "ai", vehicleId + ".optimal.json");

@@ -8,21 +8,24 @@ public readonly record struct ReplayVerdict(ReplayVerdictKind Kind, string Messa
     public bool CanReplay => Kind != ReplayVerdictKind.Refus;
 }
 
-/// <summary>État courant à comparer à l'en-tête d'un replay ; empreintes vides si inconnues.</summary>
+/// <summary>État courant à comparer à l'en-tête d'un replay ; empreintes vides si inconnues, mode de calcul historique par défaut.</summary>
 public sealed record ReplayEnvironment(
     string VehicleId, string StageId, string VehicleConfigSha256, string StageConfigSha256, int PhysicsHz,
-    string SolverVersion)
+    string SolverVersion, string PhysicsModelSignature = RacingGame.Physics.Contracts.PhysicsModelSignature.Legacy)
 {
     public static ReplayEnvironment Current(
-        string vehicleId, string stageId, string vehicleConfigSha256, string stageConfigSha256, int physicsHz) =>
-        new(vehicleId, stageId, vehicleConfigSha256, stageConfigSha256, physicsHz, ReplayHeader.CurrentSolverVersion);
+        string vehicleId, string stageId, string vehicleConfigSha256, string stageConfigSha256, int physicsHz,
+        string physicsModelSignature = RacingGame.Physics.Contracts.PhysicsModelSignature.Legacy) =>
+        new(vehicleId, stageId, vehicleConfigSha256, stageConfigSha256, physicsHz, ReplayHeader.CurrentSolverVersion, physicsModelSignature);
 }
 
 /// <summary>
 /// Compare l'en-tête d'un replay à l'état courant. Un autre véhicule, un autre circuit ou une autre fréquence de physique
 /// refusent le rejeu (les commandes n'auraient plus de sens), de même qu'une révision du solveur différente (le résultat
 /// ne serait plus reproductible) ; une empreinte de véhicule ou de circuit différente, ou non vérifiable, l'autorise avec un
-/// avertissement (le résultat peut dériver).
+/// avertissement (le résultat peut dériver). Un autre mode de calcul (signature de grille différente) refuse aussi : le rejeu
+/// ne serait plus celui de l'enregistrement. Changer un paramètre du bloc <c>physicsModel</c> donne un avertissement (empreinte du
+/// véhicule), changer de mode donne un refus.
 /// </summary>
 public static class ReplayCompatibility
 {
@@ -40,6 +43,8 @@ public static class ReplayCompatibility
             refusals.Add($"le replay est indexé à {header.PhysicsHz} Hz, la session tourne à {current.PhysicsHz} Hz");
         if (!string.Equals(header.SolverVersion, current.SolverVersion, StringComparison.Ordinal))
             refusals.Add($"le replay a été enregistré avec la révision {header.SolverVersion} du solveur, le jeu utilise la révision {current.SolverVersion}");
+        if (!string.Equals(header.PhysicsModelSignature, current.PhysicsModelSignature, StringComparison.Ordinal))
+            refusals.Add($"le replay a été enregistré avec le mode de calcul « {header.PhysicsModelSignature} », la session utilise « {current.PhysicsModelSignature} »");
         if (refusals.Count > 0)
             return new ReplayVerdict(ReplayVerdictKind.Refus, "Rejeu refusé : " + string.Join(" ; ", refusals) + ".");
 

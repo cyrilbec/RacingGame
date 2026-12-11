@@ -1,0 +1,105 @@
+using System.Text;
+
+namespace RacingGame.Physics.Contracts;
+
+/// <summary>
+/// Révision du mode de calcul « nouveau » (bloc <c>physicsModel</c> du manifeste, plan 108). À incrémenter quand une empreinte de
+/// <c>fingerprints/solver-m1.json</c> change volontairement ; indépendante de <see cref="SolverRevision.Current"/>, qui ne bouge que
+/// si une empreinte du mode historique change.
+/// </summary>
+public static class PhysicsModelRevision
+{
+    public const int Current = 1;
+
+    /// <summary>Fréquence des adversaires du mode nouveau (Hz) ; un adversaire avance au plus à la fréquence du joueur.</summary>
+    public const int OpponentHz = 550;
+
+    /// <summary>Révision portée par une voiture historique (sans bloc).</summary>
+    public const int Historical = 0;
+}
+
+/// <summary>Une voiture de la grille (joueur d'abord) et la révision de son mode : 0 pour l'historique.</summary>
+public readonly record struct PhysicsModelCar(string VehicleId, int Revision);
+
+/// <summary>
+/// Identité du mode de calcul d'une session, portée par l'en-tête du rejeu et par les fichiers de trajectoire optimale :
+/// <c>legacy</c> si la grille est entièrement historique, sinon <c>m&lt;révision&gt;|opp=&lt;Hz&gt;|&lt;idVoiture&gt;:&lt;révision&gt;,…</c>
+/// en ordre de grille, joueur d'abord (une voiture historique de la grille porte la révision 0).
+/// </summary>
+public static class PhysicsModelSignature
+{
+    public const string Legacy = "legacy";
+
+    public static string Build(IReadOnlyList<PhysicsModelCar> grid)
+    {
+        ArgumentNullException.ThrowIfNull(grid);
+        bool any = false;
+        foreach (PhysicsModelCar car in grid) any |= car.Revision != PhysicsModelRevision.Historical;
+        if (!any) return Legacy;
+        StringBuilder text = new();
+        text.Append('m').Append(PhysicsModelRevision.Current).Append("|opp=").Append(PhysicsModelRevision.OpponentHz).Append('|');
+        for (int i = 0; i < grid.Count; i++)
+        {
+            if (i > 0) text.Append(',');
+            text.Append(grid[i].VehicleId).Append(':').Append(grid[i].Revision);
+        }
+        return text.ToString();
+    }
+}
+
+/// <summary>Optionnel : un solveur qui déclare le mode de calcul de sa voiture (absent = historique).</summary>
+public interface IPhysicsModelSource
+{
+    /// <summary>Révision du bloc <c>physicsModel</c> de la voiture, 0 pour le mode historique.</summary>
+    int PhysicsModelRevision { get; }
+}
+
+/// <summary>Producteur des tables de cinématique du mode nouveau.</summary>
+public enum PhysicsModelSuspensionProducer : byte
+{
+    /// <summary>Bloc <c>suspension</c> absent : suspension historique.</summary>
+    Historical = 0,
+    /// <summary>Tables issues des points durs de <c>physics.suspension.*.kinematics</c>.</summary>
+    Tables = 1
+}
+
+/// <summary>Paramètres d'un essieu du bloc <c>physicsModel</c> (unités SI ; les dérivées ne se saisissent jamais).</summary>
+public sealed class PhysicsModelAxleSpecs
+{
+    /// <summary>Raideur radiale à charge et pression nominales <c>k_z0</c> (N/m).</summary>
+    public float RadialStiffnessNPerM { get; init; }
+    /// <summary>Amortissement radial <c>c_z</c> (N·s/m).</summary>
+    public float RadialDampingNsPerM { get; init; }
+    /// <summary>Masse non suspendue de la roue (kg).</summary>
+    public float UnsprungMassKg { get; init; }
+    /// <summary>Raideur de brosse longitudinale <c>c_px</c> (N/m²).</summary>
+    public float BrushStiffnessLongitudinalNPerM2 { get; init; }
+    /// <summary>Raideur de brosse latérale <c>c_py</c> (N/m²).</summary>
+    public float BrushStiffnessLateralNPerM2 { get; init; }
+    /// <summary>Raideur de carcasse longitudinale <c>c_x</c> (N/m).</summary>
+    public float CarcassLongitudinalStiffnessNPerM { get; init; }
+    /// <summary>Raideur de carcasse latérale <c>c_y</c> (N/m).</summary>
+    public float CarcassLateralStiffnessNPerM { get; init; }
+    /// <summary>Raideur de torsion de carcasse <c>c_ψ</c> (N·m/rad).</summary>
+    public float CarcassTorsionalStiffnessNmPerRad { get; init; }
+    /// <summary>Non-linéarité radiale <c>k_2</c> (1/m) ; null = absente.</summary>
+    public float? RadialNonlinearityPerM { get; init; }
+    /// <summary>Poussée de carrossage <c>C_γ</c> (1/rad) ; null = absente.</summary>
+    public float? CamberThrustPerRad { get; init; }
+    /// <summary>Carrossage optimal <c>γ_opt</c> (rad) ; null = absent.</summary>
+    public float? CamberOptimumRad { get; init; }
+    /// <summary>Courbure <c>k_γ</c> (1/rad²) ; null = absente.</summary>
+    public float? CamberCurvaturePerRad2 { get; init; }
+    /// <summary>Frein à l'intérieur du train (réaction au châssis) ; null = non précisé.</summary>
+    public bool? BrakeInboard { get; init; }
+}
+
+/// <summary>Mode de calcul « nouveau » d'une voiture, lu du bloc <c>physicsModel</c> de son manifeste (null = historique).</summary>
+public sealed class PhysicsModelSpecs
+{
+    /// <summary>Révision du bloc, au plus <see cref="PhysicsModelRevision.Current"/>.</summary>
+    public int Revision { get; init; }
+    public required PhysicsModelAxleSpecs Front { get; init; }
+    public required PhysicsModelAxleSpecs Rear { get; init; }
+    public PhysicsModelSuspensionProducer SuspensionProducer { get; init; }
+}

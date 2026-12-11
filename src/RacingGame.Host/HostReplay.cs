@@ -62,8 +62,21 @@ public static class HostReplays
         // Le rejeu tourne à la fréquence du replay (les commandes sont indexées par pas), quel que soit le réglage du jeu.
         // Une fréquence que le client ne sait pas simuler est comparée à la fréquence par défaut : le refus la nomme.
         int hz = SimulationRate.SupportedFrequenciesHz.Contains(header.PhysicsHz) ? header.PhysicsHz : SimulationRate.DefaultFrequencyHz;
+        // Mode de calcul de la session de rejeu : le véhicule du replay seul (un rejeu ne recrée pas d'adversaires), lu de son manifeste.
+        string modelSignature;
+        try
+        {
+            RacingGame.Physics.Configuration.VehiclePackageDefinition definition = HostSettings.ReadVehiclePackage(content, manifest);
+            modelSignature = RacingGame.Physics.Contracts.PhysicsModelSignature.Build([new RacingGame.Physics.Contracts.PhysicsModelCar(
+                header.VehicleId, RacingGame.Physics.Configuration.PhysicsModelConfiguration.RevisionOf(definition.Physics))]);
+        }
+        catch (Exception exception) when (exception is InvalidDataException or IOException or ArgumentException or System.Text.Json.JsonException)
+        {
+            error = $"Rejeu impossible : le manifeste du véhicule « {header.VehicleId} » est illisible : {exception.Message}";
+            return false;
+        }
         ReplayVerdict verdict = ReplayCompatibility.Check(header,
-            ReplayEnvironment.Current(header.VehicleId, header.StageId, Fingerprint(content, manifest), Fingerprint(content, stageJson), hz));
+            ReplayEnvironment.Current(header.VehicleId, header.StageId, Fingerprint(content, manifest), Fingerprint(content, stageJson), hz, modelSignature));
         if (!verdict.CanReplay)
         {
             error = verdict.Message;

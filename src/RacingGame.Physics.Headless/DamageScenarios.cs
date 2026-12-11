@@ -92,7 +92,7 @@ internal static class DamageScenarios
         foreach (DamageMode mode in Enum.GetValues<DamageMode>())
         {
             ReplayFile read = RoundTrip(new ReplayFile(header with { Damage = mode }, default, [new DriverInputs { Throttle = .5f }]));
-            Require(read.Header.Damage == mode && read.Header.FormatVersion == 3, $"mode {mode} perdu à l'aller-retour");
+            Require(read.Header.Damage == mode && read.Header.FormatVersion == 4, $"mode {mode} perdu à l'aller-retour");
         }
 
         // Une version 2 est refusée avec le message de régénération.
@@ -114,7 +114,7 @@ internal static class DamageScenarios
         Require(seen == DamageMode.Off, "sans rejeu, le mode par défaut est Off");
         SessionComposer.Compose(request with { Damage = DamageMode.VisualOnly });
         Require(seen == DamageMode.VisualOnly, "sans rejeu, le mode de la demande atteint le solveur");
-        Console.WriteLine("  Dégâts : mode du rejeu v3 aller-retour, version 2 refusée, mode transmis au solveur");
+        Console.WriteLine("  Dégâts : mode du rejeu v4 aller-retour, version 2 refusée, mode transmis au solveur");
     }
 
     // ---- énergie et écrasement -------------------------------------------------------------------------

@@ -141,9 +141,9 @@ internal static class ParallelismeScenarios
 
     // ---- 3. identiques au bit à la série ---------------------------------------------------------------------------
 
-    private const int OpponentTotal = 31, GridOpponents = 21;
+    internal const int OpponentTotal = 31, GridOpponents = 21;
 
-    private static VehicleSpawn OnRoad(StageSetup stage, VehicleSpawn player, float station, float offset)
+    internal static VehicleSpawn OnRoad(StageSetup stage, VehicleSpawn player, float station, float offset)
     {
         RoadAlignment road = stage.Course.Road;
         RoadProjection projection = road.Project(new Vector2(player.PositionMeters.X, player.PositionMeters.Y));

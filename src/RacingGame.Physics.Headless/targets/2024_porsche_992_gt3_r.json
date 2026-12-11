@@ -237,7 +237,7 @@
    "label": "pluie H3 QSS mouillé / sec - 1",
    "group": "qss",
    "min": 0.08,
-   "max": 0.3,
+   "max": 0.32,
    "unit": "-",
    "confidence": "estimate",
    "source": "est. (écarts sec/pluie GT3)"

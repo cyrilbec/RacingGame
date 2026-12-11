@@ -188,6 +188,13 @@ public readonly record struct AxleSuspensionSpecs(
         return force;
     }
 
+    /// <summary>Raideur tangente du ressort et de sa butée hydraulique (N/m), par différence avant sur 0,1 mm.</summary>
+    internal float GetSpringTangent(float compression)
+    {
+        const float step = 1e-4f;
+        return (GetSpringForce(compression + step) - GetSpringForce(compression)) / step;
+    }
+
     internal float GetDamperCoefficient(float compressionRate)
     {
         HydraulicDamperSpecs damper = HydraulicDampers;

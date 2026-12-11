@@ -49,6 +49,18 @@ public sealed partial class GameHost
             Report(HostLogLevel.Warning, error);
     }
 
+    /// <summary>Identité du mode de calcul de la grille (joueur d'abord) : <c>legacy</c> tant qu'aucune voiture n'a de bloc <c>physicsModel</c>.</summary>
+    private string PhysicsModelSignatureOfGrid()
+    {
+        List<PhysicsModelCar> grid = new(1 + _opponentVehicles.Count)
+        {
+            new(_vehicleId, _specs.PhysicsModel?.Revision ?? PhysicsModelRevision.Historical)
+        };
+        for (int i = 0; i < _opponentVehicles.Count; i++)
+            grid.Add(new(_options.Opponents[i], _opponentVehicles[i].Specs.PhysicsModel?.Revision ?? PhysicsModelRevision.Historical));
+        return PhysicsModelSignature.Build(grid);
+    }
+
     private void StartWrite(ReplayRecorder recorder, RecordedAttempt attempt)
     {
         ComposedSession composed = Composed;
@@ -58,6 +70,7 @@ public sealed partial class GameHost
         {
             VehicleId = _vehicleId, StageId = _stageId, VehicleConfigSha256 = _vehicleSha, StageConfigSha256 = _stageSha,
             PhysicsHz = composed.Session.Rate.FrequencyHz, Origin = ReplayOrigin.Player, Damage = _recordedDamage,
+            PhysicsModelSignature = PhysicsModelSignatureOfGrid(),
         }.With(in _conditions);
         VehicleSpawn spawn = composed.Spawn;
         string directory = ReplayDirectory;

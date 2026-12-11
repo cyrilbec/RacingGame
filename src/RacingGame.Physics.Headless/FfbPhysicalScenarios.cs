@@ -58,7 +58,12 @@ internal sealed partial class FfbPhysicsScenarios
     // Reference Mz(alpha) of a racing slick, normalized (sources and reading in docs/force-feedback.md, "Courbe de référence Mz(α)"):
     // the aligning torque peaks at 0.38 to 0.55 of the slip angle of the lateral force peak, and falls to between -0.10 and 0.35 of its own
     // peak at that angle (the pneumatic trail is spent; it does not stay at its zero-slip value).
-    private const float RefMzPeakAngleMin = .38f, RefMzPeakAngleMax = .55f, RefMzAtFyPeakMin = -.10f, RefMzAtFyPeakMax = .40f;
+    private const float RefMzPeakAngleMin = .38f, RefMzPeakAngleMax = .55f, RefMzAtFyPeakMin = -.10f, RefMzAtFyPeakMaxHistorical = .40f;
+
+    // Mode nouveau (plan 108, prompt 07) : l'angle « du pic d'effort » du scénario est celui de 98 % du pic, sur le flanc montant. Le brosse
+    // du contrat C4 (chasse a/3 puis forme de chasse d'exposant 3 sur la saturation u de la carcasse) y donne 0,39 à 0,45 du pic de Mz
+    // (u ≈ 0,73 pour 98 % de F_y) ; la courbe historique, plus tôt en saturation, 0,26. Borne du mode nouveau relevée à 0,45.
+    private const float RefMzAtFyPeakMaxTangent = .45f;
 
     /// <summary>
     /// Front aligning torque as the front slip angle rises to the limit (stopped by the saturation of the axle, not of the first wheel).
@@ -68,6 +73,7 @@ internal sealed partial class FfbPhysicsScenarios
     /// </summary>
     public void AlignmentTorqueAB()
     {
+        float RefMzAtFyPeakMax = vehicle.PhysicsModel is null ? RefMzAtFyPeakMaxHistorical : RefMzAtFyPeakMaxTangent;
         List<RampSample> ra = RampToLimit(vehicle, 24f, 11.5f, "mz_alpha");
         Require(ra.Count > Hz, "la rampe doit durer plus d’une seconde");
 
@@ -107,7 +113,7 @@ internal sealed partial class FfbPhysicsScenarios
         Require(fyAngle >= 6f, $"la rampe doit aller jusqu’à la saturation de l’axe avant (pic d’effort à {F(fyAngle)}°, attendu 6° ou plus : la première roue saturée ne l’arrête pas)");
         Require(mzAngleRatio is >= RefMzPeakAngleMin and <= RefMzPeakAngleMax,
             $"Mz(α) du pneu doit culminer à {RefMzPeakAngleMin:P0} à {RefMzPeakAngleMax:P0} de l’angle du pic d’effort, courbe de référence ({mzAngleRatio:P0})");
-        Require(mzAtFy is >= RefMzAtFyPeakMin and <= RefMzAtFyPeakMax,
+        Require(mzAtFy >= RefMzAtFyPeakMin && mzAtFy <= RefMzAtFyPeakMax,
             $"Mz(α) du pneu doit tomber à {RefMzAtFyPeakMin:P0} à {RefMzAtFyPeakMax:P0} de son pic à l’angle du pic d’effort ({mzAtFy:P0})");
         Require(columnRatio >= columnLow - .005f && columnRatio <= columnHigh + .005f,
             $"couple de colonne physique à 98 % du pic d’effort : {columnRatio:P0}, attendu {columnLow:P0} à {columnHigh:P0} d’après la courbe de référence");

@@ -52,6 +52,8 @@ public struct VehicleSpecs
     public TireModelSettings? RearTireModel;
     /// <summary>Name of the tire compound these specs were resolved for (<c>slick</c> without a <c>compounds</c> block).</summary>
     public string? TireCompoundName;
+    /// <summary>Mode de calcul « nouveau » (bloc <c>physicsModel</c>, plan 108) ; null = mode historique, mêmes opérations et mêmes bits.</summary>
+    public PhysicsModelSpecs? PhysicsModel;
     /// <summary>Water depth the tread grooves clear at full tread (m); 0 for a slick. Used by the aquaplaning lift.</summary>
     public float EvacuationMeters;
     /// <summary>Tread depth of the new tire (m); 0 for a slick.</summary>

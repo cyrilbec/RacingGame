@@ -1,5 +1,6 @@
 using System.Numerics;
 using RacingGame.Physics.Contracts;
+using RacingGame.Physics.Simulation;
 using RacingGame.Physics.Track;
 
 namespace RacingGame.Physics;
@@ -136,9 +137,9 @@ public sealed partial class VehicleSimulator
         if (!settings.HasValue && compression <= 0f) return 0f;
         AxleSuspensionSpecs suspension = _specs.GetSuspension(front);
         float damping = suspension.GetDamperCoefficient(compressionSpeed);
-        if (settings is { } unsprung)
+        if (settings is { } unsprung && _modelState is null)
         {
-            // Integrate damper force implicitly along the wheel axis.
+            // Integrate damper force implicitly along the wheel axis. The new model puts the damper in the implicit step of the wheel.
             damping /= 1f + damping * dt / unsprung.MassKg;
         }
         float opposite = _suspensionCompression[wheel ^ 1];
@@ -166,7 +167,9 @@ public sealed partial class VehicleSimulator
         float gravityAxial = Vector3.Dot(gravity, up);
         Vector3 axisRate = Vector3.Cross(_angularVelocity, up);
         float axialAcceleration = (groundAxial + gravityAxial - suspensionForce) / unsprung.MassKg;
-        _wheelAxialSpeeds[wheel] += (axialAcceleration + Vector3.Dot(contact.HubVelocity, axisRate)) * dt;
+        float axialRate = axialAcceleration + Vector3.Dot(contact.HubVelocity, axisRate);
+        _wheelAxialSpeeds[wheel] += _modelState is null ? axialRate * dt
+            : ImplicitWheelSpeedChange(wheel, in contact, up, axialRate * unsprung.MassKg, unsprung.MassKg, dt);
 
         Vector3 rotationalAcceleration = Vector3.Cross(_angularVelocity, Vector3.Cross(_angularVelocity, contact.HubOffset));
         Vector3 guideAcceleration = rotationalAcceleration + 2f * contact.CompressionSpeed * axisRate;
@@ -179,6 +182,33 @@ public sealed partial class VehicleSimulator
         totalMoment += Vector3.Cross(contact.BaseOffset, spring) + Vector3.Cross(contactOffset, transverseGround) +
             Vector3.Cross(contact.ContactArm, up * groundAxial) +
             Vector3.Cross(contact.HubOffset, transverseAtHub);
+    }
+
+    /// <summary>
+    /// Mode nouveau (C3, étape 9) : variation de la vitesse de la roue le long de son guide en Euler linéairement implicite. L'effort
+    /// généralisé vient du début du pas ; la tangente réunit le pneu (en contact seulement), le ressort, sa butée, la barre et l'amortisseur.
+    /// </summary>
+    private float ImplicitWheelSpeedChange(int wheel, in WheelContact contact, Vector3 guide, float generalizedForce, float mass, float dt)
+    {
+        float guideSquared = guide.LengthSquared();
+        float stiffness, damping;
+        if (_hasKinematics && KinematicsOf(wheel) is { } axle)
+            axle.TravelTangent(in _kinematicWheels[wheel].Pose, contact.CompressionSpeed, out stiffness, out damping);
+        else
+        {
+            AxleSuspensionSpecs suspension = _specs.GetSuspension(wheel < 2);
+            stiffness = suspension.GetSpringTangent(_suspensionCompression[wheel]) + suspension.AntiRollRateNPerMeter;
+            damping = suspension.GetDamperCoefficient(contact.CompressionSpeed);
+        }
+        if (contact.TireDeflection > 0f && contact.NormalLoad > 0f)
+        {
+            float alongNormal = Vector3.Dot(contact.Normal, guide);
+            UnsprungWheelSpecs tire = _specs.GetUnsprungWheel(wheel < 2)!.Value;
+            stiffness += tire.TireRateNPerMeter * alongNormal * alongNormal;
+            damping += tire.TireDampingNsPerMeter * alongNormal * alongNormal;
+        }
+        return guideSquared * (float)VerticalDynamics.ImplicitSpeedChange(mass * guideSquared, generalizedForce, contact.CompressionSpeed,
+            damping, stiffness, dt);
     }
 
     private BodyResponse BuildBodyResponse()
