@@ -46,4 +46,4 @@ Objectif : Qualifier le nouveau couple suspension–pneu en GT3 R à Sebring der
 - [Prompt 10 — Brancher la physique pneu et direction dans le solveur](prompt-10.md) — Fait — dépend de 04, 05
 - [Prompt 06 — Calibrer et qualifier le pilote](prompt-06.md) — Fait — dépend de 05, 10, 09 — essai en jeu
 - [Prompt 07 — Revoir la physique du pilote](prompt-07.md) — Fait — dépend de 06
-- [Prompt 08 — Finaliser le pilote](prompt-08.md) — À faire — dépend de 07
+- [Prompt 08 — Finaliser le pilote](prompt-08.md) — Fait — dépend de 07 — tests non relancés (décision utilisateur) ; 8 échecs préexistants sur main (json configuration, porte-clés, DriverEye)
