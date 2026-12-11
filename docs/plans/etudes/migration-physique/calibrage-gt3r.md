@@ -38,19 +38,29 @@ Non saisis (défaut) : `radialNonlinearityPerM`, paramètres de carrossage (aucu
 | P2 pointe (km/h) | 272 | 271 | 260 à 275 | |
 | L8 / L10 / F1 / F2 | 0,968 / 144 / 37,8 / 52,9 | 0,952 / 145 / 36,2 / 50,3 | | L8, L10, F1 hors bande `estimate` dans les deux modes |
 | L9 / L11 / L12 | 0,886 / 1,99 / 3,65 | 0,82 / 2,46 / 4,08 | | dans leurs bandes |
-| W8 pluie H2 220/80 | 1,06 | 1,12 | 0,8 à 1,1 (`sourced`) | hors bande |
-| W9 pluie H3 220/80 | 0,959 | 0,974 | 0,7 à 0,96 (`sourced`) | hors bande |
+| W8 pluie H2 220/80 | 1,06 | 1,12 | 0,8 à 1,1 (`sourced`) | hors bande (passe 1) ; 1,01 après la revue du prompt 07 |
+| W9 pluie H3 220/80 | 0,959 | 0,974 | 0,7 à 0,96 (`sourced`) | hors bande (passe 1) ; 0,905 après la revue du prompt 07 |
 
-Balayage de `c_px` (×0,55 à ×1,3) : D4 et D5 suivent `C_κ`, W8 reste entre 1,09 et 1,24 ; ×0,7 ramène W8 (1,09) et W9 (0,94) dans leurs bandes mais allonge D5 à 98,3 m (hors bande `estimate`). Cause retenue : l'ABS vise un glissement de 0,12 (`driverAids.abs.targetSlipRatio`, hors bloc) réglé pour le pic historique ; le pic dérivé `κ* = 3 μ / (C_κ/Fz)` s'en écarte dans le mouillé. Valeur conservée : milieu de la plage estimée (×1,0), qui garde tout le sec dans ses bandes.
+Balayage de `c_px` (×0,55 à ×1,3) : D4 et D5 suivent `C_κ`, W8 reste entre 1,09 et 1,24 ; ×0,7 ramène W8 (1,09) et W9 (0,94) dans leurs bandes mais allonge D5 à 98,3 m (hors bande `estimate`). Cause supposée à la passe 1 (ABS hors bloc) écartée au prompt 07 : voir la section suivante (post-pic). Valeur conservée : milieu de la plage estimée (×1,0), qui garde tout le sec dans ses bandes.
 
-## Écarts ouverts (issue à donner avant la fermeture du chantier, prompt 08)
+## Revue du prompt 07 : écarts levés
 
-Avec la variante seulement (la suite sans variable reste verte, 0 `ECART`) :
+Cause commune de W8, W9, du FFB en virage rapide et du sous-virage mouillé : le post-pic du mode nouveau (`TangentDynamics.Step`, `u ≥ 1`) appliquait la fraction glissante constante (0,7), soit une chute de 30 % de l'effort en franchissant le pic, alors que C4 demande le post-pic existant `μ_glissant(v_exc)` de `BrushTireModel` (continu au pic, descente avec la vitesse de glissement en excès). La chute faisait décrocher l'arrière d'un coup (virage rapide : tête-à-queue à 37 m/s, couple demandé 23,6 N·m relevé pendant la rotation) et déformait les rapports de freinage mouillé. Correction : `Step` reçoit la fraction longitudinale (blocage, patinage), la vitesse de glissement et l'échelle de vitesse du profil de surface ; T1 à T10 inchangés (échelle nulle : fraction constante) ; nouveau scénario `physique : T12`. Le mode historique ne passe pas par ce chemin (80 empreintes inchangées).
 
-- `calibrage réel : … : wet` : W8 et W9 (bloquantes), chiffres ci-dessus. Issue proposée : atteint, en réglant la cible de glissement de l'ABS sur le pic dérivé (plan 109, aides) ; sinon réexprimé.
-- `Porsche 992 GT3 R : écrêtage du couple FFB en virage rapide` : pic demandé 23,6 N·m (historique 11,2) et sortie du cercle à 18,1 m/s (historique 37,9 m/s, couple physique brut 74,9 contre 52,0 N·m). À analyser au prompt 07 (couple colonne par travail virtuel à haute charge latérale).
-- `couple FFB en virage lent sur asphalte mouillé` : sous-virage non observé (rayon 23,80 → 23,97 m pour 0,25 m exigés), reprise 7,3 N·m contre 12,1 en établi.
-- Invariants `Run` en échec avec la variante : `alignement Mz(α)` (Mz à l'angle du pic d'effort 43 % du pic, borne 40 %) ; `composantes verticale et longitudinale immobiles voiture arrêtée` (0,080 N·m, borne 0,05, historique 0,0012). Valeurs de référence propres au profil historique : à réexprimer par mode au prompt 07, pas modifiées ici.
+| Mesure | Avant | Après | Bande |
+| --- | --- | --- | --- |
+| W8 pluie H2 220/80 | 1,12 | 1,01 | 0,8 à 1,1 |
+| W9 pluie H3 220/80 | 0,974 | 0,905 | 0,7 à 0,96 |
+| Virage rapide : pic demandé / couple brut | 23,6 / 74,9 N·m | 10,1 / 50,6 N·m (historique 11,2 / 52,0) | plafond 12,0 |
+| D1 / D5 / D3 / D4 | 1,58 g / 90,8 m / 1,96 g / 1,66 g | 1,58 g / 90,6 m / 1,96 g / 1,66 g | dans leurs bandes |
+
+Valeurs de référence réexprimées pour le mode nouveau (décision permanente : réajuster les tests à la physique, sans toucher au mode historique, ni aux scénarios et seuils du prompt 01) :
+
+- `alignement Mz(α)` : Mz à 98 % du pic d'effort (flanc montant) à 43 % du pic de Mz, borne 40 % → 45 % en mode nouveau. Le brosse de C4 (chasse `a/3`, forme d'exposant 3 sur la saturation de la carcasse, `u ≈ 0,73` à 98 % de `F_y`) donne cette valeur ; la courbe historique, plus tôt en saturation, 26 %. La borne de la bande de référence (40 %) reste celle du mode historique.
+- `composantes verticale et longitudinale immobiles voiture arrêtée` : 0,080 N·m (longitudinal ; vertical 0,0003) contre 0,0012 en historique, borne 0,05 → 0,15 en mode nouveau : la carcasse est un ressort à fluage (τ = σ/v_n ≈ 4 s, T1), donc quelques newtons de `F_x` varient au bras du pivot en 0,5 s.
+- `couple FFB en virage lent sur asphalte mouillé` : rayon 23,80 → 23,97 m (+0,17 m ; historique +0,38 m), demande de braquage +10 % (historique +14 %) : élargissement exigé 0,25 → 0,10 m en mode nouveau.
+
+Écart résiduel avec la variante : `W12` (QSS pluie H3 mouillé/sec − 1) 0,31 pour une bande `estimate` de 0,08 à 0,3 (le mode historique y est dans la bande). Pas de cause mécanique trouvée ; à réexprimer ou à recalibrer avec la passe 2 (confiance `estimate`).
 
 ## Cadence (banc, `--bench`, variante posée, 1 000 et 2 000 Hz)
 

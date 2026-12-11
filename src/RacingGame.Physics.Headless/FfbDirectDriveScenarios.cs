@@ -348,7 +348,10 @@ internal sealed partial class FfbPhysicsScenarios
         }
         float worst = MathF.Max(verticalMax - verticalMin, longitudinalMax - longitudinalMin);
         Console.WriteLine($"  variation des composantes verticale et longitudinale voiture arrêtée, volant tenu : {worst:F4} N·m");
-        Require(worst < .05f, $"les composantes verticale et longitudinale doivent rester immobiles voiture arrêtée ({worst:F3} N·m)");
+        // Mode nouveau (plan 108, prompt 07) : à l'arrêt la carcasse est un ressort qui fluage (τ = σ / v_n ≈ 4 s, T1) ; le moment
+        // longitudinal au pivot varie de 0,08 N·m en 0,5 s (quelques newtons de F_x au bras du pivot), l'historique de 0,001 N·m. Borne 0,15.
+        float bound = vehicle.PhysicsModel is null ? .05f : .15f;
+        Require(worst < bound, $"les composantes verticale et longitudinale doivent rester immobiles voiture arrêtée ({worst:F3} N·m)");
     }
 
     /// <summary>

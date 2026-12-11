@@ -28,7 +28,8 @@ public sealed partial class VehicleSimulator
         float speed = MathF.Abs(longitudinalSpeed);
 
         // Friction of the patch: sum over the surfaces of the weighted mu per unit load (same grip scales as the historical path).
-        double muX = 0d, muY = 0d, sliding = 0d, gripMean = 0d, rolling = 0d, totalWeight = 0d;
+        double muX = 0d, muY = 0d, sliding = 0d, slidingX = 0d, velocityScale = 0d, gripMean = 0d, rolling = 0d, totalWeight = 0d;
+        bool braking = longitudinalSpeed * slipVelocity < 0f;
         for (int i = 0; i < patch.Length; i++)
         {
             float weight = patch[i].Weight;
@@ -39,7 +40,10 @@ public sealed partial class VehicleSimulator
             totalWeight += weight;
             muX += weight * profile.LongitudinalGrip * gripScale * thermalGrip;
             muY += weight * profile.LateralGrip * gripScale * thermalGrip;
-            sliding += weight * (profile.LateralSlidingGripFraction > 0f ? profile.LateralSlidingGripFraction : .7f);
+            double lateralKinetic = profile.LateralSlidingGripFraction > 0f ? profile.LateralSlidingGripFraction : .7f;
+            sliding += weight * lateralKinetic;
+            slidingX += weight * (braking ? profile.BrakeSlip?.LockedGripFraction ?? lateralKinetic : profile.TractionSlip?.SpinningGripFraction ?? lateralKinetic);
+            velocityScale += weight * (profile.SlidingVelocityScaleMps > 0f ? profile.SlidingVelocityScaleMps : 4f);
             gripMean += weight * gripScale * thermalGrip;
             if (IsPaved(i) && speed > .15f) rolling += weight * profile.RollingResistance;
         }
@@ -60,7 +64,8 @@ public sealed partial class VehicleSimulator
         CarcassState state = new() { Ex = model.CarcassDeflectionMeters[2 * wheel], Ey = model.CarcassDeflectionMeters[2 * wheel + 1] };
         double rollingSpeed = Math.Abs((double)treadSpeed);
         (double fx, double fy) = TangentDynamics.Step(ref state, in stiffness, slipVelocity, -lateralSpeed, rollingSpeed, fz, muX, muY,
-            sliding / totalWeight, TangentDynamics.DefaultVn, dt, out double saturation);
+            sliding / totalWeight, slidingX / totalWeight, Math.Sqrt((double)slipVelocity * slipVelocity + (double)lateralSpeed * lateralSpeed),
+            velocityScale / totalWeight, TangentDynamics.DefaultVn, dt, out double saturation);
         model.CarcassDeflectionMeters[2 * wheel] = (float)state.Ex;
         model.CarcassDeflectionMeters[2 * wheel + 1] = (float)state.Ey;
 

@@ -87,7 +87,18 @@ internal static class TangentDynamics
 
     /// <summary>Même calcul que la surcharge sans <c>saturation</c>, avec en plus la saturation <c>min(u, 1)</c> (0 en adhérence pure, 1 en glissement) pour la chasse pneumatique.</summary>
     public static (double Fx, double Fy) Step(ref CarcassState state, in CarcassStiffness k, double slipSpeedX, double slipSpeedY,
-        double rollingSpeed, double fz, double muX, double muY, double slidingFraction, double vn, double dt, out double saturation)
+        double rollingSpeed, double fz, double muX, double muY, double slidingFraction, double vn, double dt, out double saturation) =>
+        Step(ref state, in k, slipSpeedX, slipSpeedY, rollingSpeed, fz, muX, muY, slidingFraction, slidingFraction, 0d, 0d, vn, dt, out saturation);
+
+    /// <summary>
+    /// Même calcul avec le post-pic existant (<c>BrushTireModel</c>) : au-delà de <c>u = 1</c> le frottement ne tombe pas d'un coup à la
+    /// fraction glissante, il y descend avec la vitesse de glissement en excès <c>v_exc = v_glis (1 − 1/u)</c> :
+    /// <c>μ_g = κ + (1 − κ) exp(−v_exc / v_ref)</c>, <c>κ</c> mélangeant la fraction latérale et la fraction longitudinale (blocage, patinage)
+    /// selon la part de <c>F_lin</c> le long de x. Le pic reste continu en <c>u = 1</c>. <paramref name="velocityScale"/> ≤ 0 : fraction constante.
+    /// </summary>
+    public static (double Fx, double Fy) Step(ref CarcassState state, in CarcassStiffness k, double slipSpeedX, double slipSpeedY,
+        double rollingSpeed, double fz, double muX, double muY, double slidingFraction, double longitudinalSlidingFraction,
+        double slideSpeed, double velocityScale, double vn, double dt, out double saturation)
     {
         double oldX = state.Ex, oldY = state.Ey;
         state.Ex = RelaxDeflection(oldX, slipSpeedX, rollingSpeed, k.Cx, k.CarcassX, k.DampingX, vn, dt);
@@ -105,7 +116,14 @@ internal static class TangentDynamics
         }
         state.Ex /= u;
         state.Ey /= u;
-        double slide = slidingFraction / u;
+        double kinetic = slidingFraction;
+        if (velocityScale > 0d)
+        {
+            double alongX = nx * nx / (u * u);
+            kinetic = slidingFraction + (longitudinalSlidingFraction - slidingFraction) * alongX;
+            kinetic += (1d - kinetic) * Math.Exp(-slideSpeed * (1d - 1d / u) / velocityScale);
+        }
+        double slide = kinetic / u;
         return (muX * fz * slide * nx, muY * fz * slide * ny);
     }
 

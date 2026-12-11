@@ -95,6 +95,8 @@ internal static partial class PhysiqueModeleScenarios
             () => { PhysiqueAnalytique.T9(); T9Mesure(); });
         run("physique : T10 raideurs dérivées : a = 0,0852 m, C_α = 99,98 kN/rad, t_0 = 28,40 mm",
             () => { PhysiqueAnalytique.T10(); T10Mesure(); });
+        run("physique : T12 post-pic continu : l'effort ne chute pas de 30 % en passant u = 1, il descend avec la vitesse de glissement en excès",
+            T12PostPic);
 
         run("physique : T11 solveur du mode nouveau : arrêt, virage à gauche et à droite, miroir, couple colonne, aucune allocation (400, 1 000, 2 000 Hz)",
             () => T11Solveur(porscheManifest));

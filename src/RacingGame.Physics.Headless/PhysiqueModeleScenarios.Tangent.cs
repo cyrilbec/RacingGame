@@ -310,4 +310,41 @@ internal static partial class PhysiqueModeleScenarios
         Near(failures, "T10 : tan α*", TangentDynamics.SaturationTangent(1, 3180, 100e3), 0.0954, .001);
         Verify("T10", failures);
     }
+
+    /// <summary>
+    /// T12 (plan 108, prompt 07) : post-pic du contrat C4 « existant » (<c>BrushTireModel</c>). Le pas est répété au régime établi sur une
+    /// dérive juste au-dessous puis juste au-dessus du pic (<c>u = 1</c>) : avec l'échelle de vitesse, l'effort est continu (écart ≤ 5 %),
+    /// puis il descend vers la fraction glissante quand la vitesse de glissement en excès croît ; avec l'échelle nulle la fraction constante
+    /// donne le saut de 30 % qui faisait décrocher l'arrière du mode nouveau en virage rapide.
+    /// </summary>
+    private static void T12PostPic()
+    {
+        List<string> failures = [];
+        const double fz = PhysiqueAnalytique.WheelFz, mu = PhysiqueAnalytique.WheelMu, fraction = .7, scale = 4;
+        CarcassStiffness k = WheelStiffness();
+        double vr = 30, dt = 1.0 / 1000;
+        // u = 1 en régime établi pour v_sy = 3 μ Fz (V_r + v_n) / C.
+        double slipAtPeak = 3 * mu * fz * (vr + PhysiqueAnalytique.WheelVn) / PhysiqueAnalytique.WheelCornering;
+        (double Below, double Above, double Far) Run(double velocityScale)
+        {
+            double Settle(double factor)
+            {
+                CarcassState s = default;
+                double fy = 0;
+                for (int i = 0; i < 6000; i++)
+                {
+                    double slide = slipAtPeak * factor;
+                    (_, fy) = TangentDynamics.Step(ref s, k, 0, slide, vr, fz, mu, mu, fraction, fraction, slide, velocityScale, PhysiqueAnalytique.WheelVn, dt, out _);
+                }
+                return Math.Abs(fy);
+            }
+            return (Settle(.98), Settle(1.02), Settle(3));
+        }
+        (double below, double above, double far) = Run(scale);
+        if (!(above >= .95 * below)) failures.Add($"T12 : saut au pic {above:F0} N contre {below:F0} N sous le pic (au moins 95 %)");
+        if (!(far < above && far > fraction * mu * fz * .99)) failures.Add($"T12 : l'effort à 3 fois le pic ({far:F0} N) doit descendre sous celui du pic sans passer sous la fraction glissante ({fraction * mu * fz:F0} N)");
+        (_, double constantAbove, _) = Run(0);
+        if (!(constantAbove < .75 * below)) failures.Add($"T12 : sans échelle de vitesse le saut de la fraction constante vaut {constantAbove / below:P0} du pic (attendu 70 %)");
+        Verify("T12", failures);
+    }
 }
