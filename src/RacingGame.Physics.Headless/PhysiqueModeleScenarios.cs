@@ -95,6 +95,16 @@ internal static partial class PhysiqueModeleScenarios
             () => { PhysiqueAnalytique.T9(); T9Mesure(); });
         run("physique : T10 raideurs dérivées : a = 0,0852 m, C_α = 99,98 kN/rad, t_0 = 28,40 mm",
             () => { PhysiqueAnalytique.T10(); T10Mesure(); });
+
+        // C6 : bancs de séparation (RG_ONLY="physique : banc pneu" ou "physique : banc train").
+        run("physique : banc pneu historique : E1 courbes Fy(α) et X(κ) de la brosse, pente, pic, miroir, forces combinées",
+            () => BancPneuHistorique());
+        run("physique : banc pneu nouveau : E1 brosse à carcasse, échelon de dérive à 10 et 30 m/s, carrossage, charge ; E7 torsion",
+            () => BancPneuNouveau());
+        run("physique : banc train historique : roue coulissante, loi de ressort, butée et amortisseur, équilibre statique",
+            () => BancTrainHistorique(porscheManifest));
+        run("physique : banc train nouveau : E2 poses et gains, E4 équilibre et raideur, E5 barre, E12 amortisseur et butée",
+            () => BancTrainNouveau(porscheManifest));
     }
 
     /// <summary>Référence analytique (doit passer), puis mesure du mode nouveau (échoue tant que le chemin opt-in est incomplet).</summary>
