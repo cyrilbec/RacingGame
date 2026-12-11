@@ -20,6 +20,9 @@ internal static class TangentDynamics
     /// <summary>Vitesse de régularisation <c>v_n</c> (m/s) du contrat, plage 0,05 à 0,3.</summary>
     public const double DefaultVn = .1;
 
+    /// <summary>Constante <c>τ_c</c> (s) de retour de <c>e</c> et de <c>ψ</c> vers 0 sur une roue déchargée ; 20 ms, valeur du cas K4 de C5 (C6 n'en fixe pas d'autre).</summary>
+    public const double UnloadedTau = .02;
+
     /// <summary>Demi-longueur d'empreinte <c>a = √(2 r ρ)</c> (rayon de roue et écrasement radial).</summary>
     public static double ContactHalfLength(double wheelRadius, double radialCompression) => Math.Sqrt(2d * wheelRadius * radialCompression);
 
@@ -79,7 +82,12 @@ internal static class TangentDynamics
     /// <c>e ← e / u</c> et effort <c>μ_glissant F_z</c> (<paramref name="slidingFraction"/> × μ) le long de cette direction. Sortie : <c>(F_x, F_y)</c>.
     /// </summary>
     public static (double Fx, double Fy) Step(ref CarcassState state, in CarcassStiffness k, double slipSpeedX, double slipSpeedY,
-        double rollingSpeed, double fz, double muX, double muY, double slidingFraction, double vn, double dt)
+        double rollingSpeed, double fz, double muX, double muY, double slidingFraction, double vn, double dt) =>
+        Step(ref state, in k, slipSpeedX, slipSpeedY, rollingSpeed, fz, muX, muY, slidingFraction, vn, dt, out _);
+
+    /// <summary>Même calcul que la surcharge sans <c>saturation</c>, avec en plus la saturation <c>min(u, 1)</c> (0 en adhérence pure, 1 en glissement) pour la chasse pneumatique.</summary>
+    public static (double Fx, double Fy) Step(ref CarcassState state, in CarcassStiffness k, double slipSpeedX, double slipSpeedY,
+        double rollingSpeed, double fz, double muX, double muY, double slidingFraction, double vn, double dt, out double saturation)
     {
         double oldX = state.Ex, oldY = state.Ey;
         state.Ex = RelaxDeflection(oldX, slipSpeedX, rollingSpeed, k.Cx, k.CarcassX, k.DampingX, vn, dt);
@@ -88,6 +96,7 @@ internal static class TangentDynamics
         double linY = k.CarcassY * state.Ey + k.DampingY * (state.Ey - oldY) / dt;
         double nx = linX / (3d * muX * fz), ny = linY / (3d * muY * fz);
         double u = Math.Sqrt(nx * nx + ny * ny);
+        saturation = Math.Min(u, 1d);
         if (u <= 0d) return (0d, 0d);
         if (u < 1d)
         {

@@ -96,6 +96,9 @@ internal static partial class PhysiqueModeleScenarios
         run("physique : T10 raideurs dérivées : a = 0,0852 m, C_α = 99,98 kN/rad, t_0 = 28,40 mm",
             () => { PhysiqueAnalytique.T10(); T10Mesure(); });
 
+        run("physique : T11 solveur du mode nouveau : arrêt, virage à gauche et à droite, miroir, couple colonne, aucune allocation (400, 1 000, 2 000 Hz)",
+            () => T11Solveur(porscheManifest));
+
         // C6 : bancs de séparation (RG_ONLY="physique : banc pneu" ou "physique : banc train").
         run("physique : banc pneu historique : E1 courbes Fy(α) et X(κ) de la brosse, pente, pic, miroir, forces combinées",
             () => BancPneuHistorique());

@@ -385,6 +385,7 @@ public sealed partial class VehicleSimulator : IPhysicsTelemetrySource, IPhysics
                 _tireSaturation[wheel] = 0f;
                 _staticDeflections[wheel] = Vector3.Zero;
                 if (front) _treadTwist[wheel] = 0f;
+                if (_modelState is not null) ReleaseCarcass(wheel, dt);
                 CoolTireTemperature(wheel, dt);
                 TireEmission.NoContact(wheel);
             }

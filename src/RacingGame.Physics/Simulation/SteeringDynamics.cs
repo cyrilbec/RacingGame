@@ -19,7 +19,14 @@ internal static class SteeringDynamics
     /// virtuel du moment d'auto-alignement et de la force latérale au bras mécanique <c>t_m</c> sur la crémaillère.
     /// </summary>
     public static double WheelColumnTorque(double rackPerColumn, double wheelPerRack, double alignmentMoment, double lateralForce, double mechanicalTrail) =>
-        rackPerColumn * wheelPerRack * (alignmentMoment + lateralForce * mechanicalTrail);
+        ColumnTorque(rackPerColumn * wheelPerRack, alignmentMoment + lateralForce * mechanicalTrail);
+
+    /// <summary>
+    /// Même travail virtuel pour un moment déjà projeté sur l'axe de pivot (le solveur projette tous les efforts de contact, pas seulement
+    /// <c>M_z</c> et <c>F_y t_m</c>) : <c>(∂θ_roue/∂θ_col) M_pivot</c>. Seule voie de calcul du couple colonne, pour le total et pour
+    /// chaque partition (verticale, longitudinale).
+    /// </summary>
+    public static double ColumnTorque(double wheelPerColumn, double pivotMoment) => wheelPerColumn * pivotMoment;
 
     /// <summary>Courbe d'assistance linéaire par morceaux <c>A(T)</c> : pente <paramref name="lowSlope"/> jusqu'à <paramref name="knee"/>, puis <paramref name="highSlope"/>, impaire.</summary>
     public static double Assist(double torque, double knee, double lowSlope, double highSlope)

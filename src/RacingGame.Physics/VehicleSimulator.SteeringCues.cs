@@ -1,4 +1,5 @@
 using RacingGame.Physics.Contracts;
+using RacingGame.Physics.Simulation;
 
 namespace RacingGame.Physics;
 
@@ -13,9 +14,25 @@ public sealed partial class VehicleSimulator
     {
         WheelTelemetry fl = _wheelTelemetry[0], fr = _wheelTelemetry[1];
         float leftMoment = fl.SteeringPivotMomentNm, rightMoment = fr.SteeringPivotMomentNm;
-        float torque = leftMoment * left.WheelPerColumn + rightMoment * right.WheelPerColumn;
-        float vertical = fl.NormalForcePivotMomentNm * left.WheelPerColumn + fr.NormalForcePivotMomentNm * right.WheelPerColumn;
-        float longitudinal = fl.LongitudinalForcePivotMomentNm * left.WheelPerColumn + fr.LongitudinalForcePivotMomentNm * right.WheelPerColumn;
+        float torque, vertical, longitudinal;
+        if (_modelState is null)
+        {
+            torque = leftMoment * left.WheelPerColumn + rightMoment * right.WheelPerColumn;
+            vertical = fl.NormalForcePivotMomentNm * left.WheelPerColumn + fr.NormalForcePivotMomentNm * right.WheelPerColumn;
+            longitudinal = fl.LongitudinalForcePivotMomentNm * left.WheelPerColumn + fr.LongitudinalForcePivotMomentNm * right.WheelPerColumn;
+        }
+        else
+        {
+            // New mode (C4): virtual work of the mechanical contact efforts on the rack, one contribution per effort. The manifest has
+            // no assistCurve yet (closed list), so the steering is unassisted: T_bt = T_col. Only contact efforts enter, never a cue.
+            double column = SteeringDynamics.ColumnTorque(left.WheelPerColumn, leftMoment) + SteeringDynamics.ColumnTorque(right.WheelPerColumn, rightMoment);
+            SteeringDynamics.SolveAssist(column, false, 0d, 0d, 0d, out double bar, out _);
+            torque = (float)bar;
+            vertical = (float)(SteeringDynamics.ColumnTorque(left.WheelPerColumn, fl.NormalForcePivotMomentNm) +
+                SteeringDynamics.ColumnTorque(right.WheelPerColumn, fr.NormalForcePivotMomentNm));
+            longitudinal = (float)(SteeringDynamics.ColumnTorque(left.WheelPerColumn, fl.LongitudinalForcePivotMomentNm) +
+                SteeringDynamics.ColumnTorque(right.WheelPerColumn, fr.LongitudinalForcePivotMomentNm));
+        }
         return new ForceFeedbackOutput(torque, leftMoment, rightMoment, true)
         {
             LateralNm = torque - vertical - longitudinal,
