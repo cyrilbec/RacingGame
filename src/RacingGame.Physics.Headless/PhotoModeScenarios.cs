@@ -65,7 +65,7 @@ internal static class PhotoModeScenarios
         using PauseScenarios.Rig rig = new(replay, replayCameras: replay);
         GameHost host = rig.Host;
         FrameView view = default;
-        void Frames(int count) { for (int i = 0; i < count; i++) rig.Frame(ref view); }
+        void Frames(int count) { for (int i = 0; i < count; i++) { host.UpdateControls(1d / 60d); rig.Frame(ref view); } }
         Frames(30);
         Require(!host.Loop!.IsPaused && view.Photo.Active == 0, $"photo hôte ({where}) : départ en marche, mode photo inactif");
 
