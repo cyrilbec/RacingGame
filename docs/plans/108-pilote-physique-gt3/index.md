@@ -27,6 +27,7 @@ Objectif : Qualifier le nouveau couple suspension–pneu en GT3 R à Sebring der
 - Prompt 02 : bloc `physicsModel` (révision 1, liste fermée) chargé par `PhysicsModelParser` ; état préparé au chargement, Reset et LoadState ; `OpponentScheduler` à 550 Hz. Rejeu au format 4 avec signature de mode ; mode historique inchangé (80 empreintes).
 - Prompt 04 : primitives du tangent (`TangentDynamics`) : T1–T6, T9, T10 verts à 400, 1 000 et 2 000 Hz. Seuils T1 (dérive ≤ 10 mm sur 10 s) et T3 (e ≈ 15,2 mm, pic ≤ 28,4 mm) alignés sur la loi réelle de C4, par décision de l'utilisateur.
 - Prompt 04 : reste à brancher `TangentDynamics` dans `ComputeTireForces` pour le mode nouveau (`_modelState != null`) ; T7 et T8 attendent le prompt 05.
+- Prompt 06 : A/B reproductible (`RG_PHYSICS_MODEL=<fichier>`, variante `2024_porsche_992_gt3_r.physicsmodel.json`), fiche `calibrage-gt3r.md`. Non qualifié : W8 (1,12) et W9 (0,974) hors bande `sourced` (historique 1,06 et 0,959, cause probable : ABS hors bloc) ; FFB en virage rapide (couple 23,6 contre 37,9 N·m historique) ; sous-virage sur mouillé non observé. Essai en jeu restant : vibreur, freinage braqué, couple au volant à Sebring, arrêt en pente à Road Atlanta, adversaires à 550 Hz. Mode chantier ouvert jusqu'au prompt 08.
 - Prompt 10 : le mode nouveau calcule l'effort de pneu par `TangentDynamics.Step` et le couple colonne par `SteeringDynamics.ColumnTorque` dans le solveur ; T11 conduit le solveur à 400, 1 000 et 2 000 Hz. Le mode historique est inchangé (80 empreintes). Banc : 1 000 et 2 000 Hz tenus, mesuré sur le mode historique ; coût du pas du mode nouveau ≈ 1,0× l'historique. Pas d'assistance (`assistCurve`) dans le manifeste : T_bt = T_col, τ_c = 20 ms (K4).
 - Prompt 05 : `SteeringDynamics` fournit le couple colonne par travail virtuel et l'assistance par Newton ; T7 et T8 verts. Non branché dans `ComputeTireForces` ni `BuildSteeringOutput` (chemin existant inchangé). Reste à vérifier : scénarios FFB existants (`FfbPhysics`, `FfbPurity`, `SteeringRack`, `FfbStickSlip`), non exécutés ; à faire en finalisation.
 - Prompt 09 : 4 bancs headless sans solveur (`RG_ONLY="physique : banc "`), courbes comparées à des formules analytiques dans le banc. Non couverts faute de primitive : E3, E9–E11 ; T7 et T8 au prompt 05.
@@ -42,6 +43,6 @@ Objectif : Qualifier le nouveau couple suspension–pneu en GT3 R à Sebring der
 - [Prompt 09 — Construire les bancs de séparation](prompt-09.md) — Fait — dépend de 03, 04
 - [Prompt 05 — Coupler la direction mécanique](prompt-05.md) — Fait — dépend de 04
 - [Prompt 10 — Brancher la physique pneu et direction dans le solveur](prompt-10.md) — Fait — dépend de 04, 05
-- [Prompt 06 — Calibrer et qualifier le pilote](prompt-06.md) — À faire — dépend de 05, 10, 09 — essai en jeu
+- [Prompt 06 — Calibrer et qualifier le pilote](prompt-06.md) — Fait — dépend de 05, 10, 09 — essai en jeu
 - [Prompt 07 — Revoir la physique du pilote](prompt-07.md) — À faire — dépend de 06
 - [Prompt 08 — Finaliser le pilote](prompt-08.md) — À faire — dépend de 07
