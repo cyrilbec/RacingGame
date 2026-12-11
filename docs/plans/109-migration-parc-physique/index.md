@@ -25,8 +25,10 @@ Objectif : Étendre la couverture et qualifier voiture par voiture l’IndyCar, 
 ## Prompts
 
 - [Prompt 01 — Écrire les scénarios de couverture](prompt-01.md) — À faire
-- [Prompt 02 — Étendre les architectures de train](prompt-02.md) — À faire — dépend de 01
-- [Prompt 03 — Étendre le contact humide et meuble](prompt-03.md) — À faire — dépend de 02
+- [Prompt 02 — Étendre les trains indépendants](prompt-02.md) — À faire — dépend de 01
+- [Prompt 11 — Ajouter les trains liés](prompt-11.md) — À faire — dépend de 02
+- [Prompt 12 — Ajouter la compliance des silentblocs](prompt-12.md) — À faire — dépend de 11
+- [Prompt 03 — Étendre le contact humide et meuble](prompt-03.md) — À faire — dépend de 12
 - [Prompt 04 — Intégrer les états du pneu et leurs sorties](prompt-04.md) — À faire — dépend de 03
 - [Prompt 05 — Migrer l’IndyCar](prompt-05.md) — À faire — dépend de 04 — essai en jeu
 - [Prompt 06 — Migrer l’AMG GT3](prompt-06.md) — À faire — dépend de 05 — essai en jeu

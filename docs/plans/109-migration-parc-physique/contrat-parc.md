@@ -4,9 +4,9 @@ Entrée : décision 107 approuvée, pilote 108 qualifié, références, preuves 
 
 | Lot | Scénarios à définir d’après les contrats 107 |
 | --- | --- |
-| Trains | Pompage et roulis séparés, anti-plongée/cabrage, butée, amortissement basse/haute vitesse asymétrique, effort de levage, compliance, compatibilité du débattement de part et d’autre sur trains liés |
+| Trains | Producteurs MacPherson, multibras, pushrod/pullrod, K&C paramétrique ; pompage et roulis séparés, anti-plongée/cabrage, butée, amortissement basse/haute vitesse asymétrique, effort de levage, compliance, compatibilité du débattement de part et d’autre sur trains liés |
 | Pneus et surfaces | Plan sec, vibreurs et air, pluie de zéro à film variable, aquaplanage et allègement du couple, gomme/billes/débris, herbe/terre/gravier/sable/neige/glace, pénétration et traînée dissipative |
-| États évolutifs | Températures par couche/zone, pression/raideur/adhérence, usure et plat périodique, salissure et récupération, perte/reprise de contact, sorties visuelles/audio indépendantes du solveur |
+| États évolutifs | Températures par couche/zone (surface, masse, carcasse, gaz) avec ambiante météo, sous-cadence, pression/raideur/adhérence, usure et plat périodique, salissure et récupération, perte/reprise de contact, sorties visuelles/audio indépendantes du solveur |
 | Montes | Slicks de profils différents, pluie, semi-slicks, route, rallye et diagonaux, par manifeste livré ou montage analytique |
 
 Pour chaque phénomène, préciser ce que couvre un scénario existant, ce qui doit être adapté et ce qui reste à implémenter. Ajouter un scénario à la fois pour chaque propriété indépendante avec entrées et valeurs de référence, puis le faire passer dans le prompt d’implémentation correspondant. Si les équations ou seuils manquent, revenir au dossier de décision.

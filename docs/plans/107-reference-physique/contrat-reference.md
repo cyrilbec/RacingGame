@@ -12,7 +12,11 @@ Matrice de cadence : solo et 31 adversaires sur circuit sec puis avec eau/gomme,
 
 ## decision.md et contrats techniques
 
-Créer `decision.md` après validation du choix par l’utilisateur. Recenser par phénomène ce qui est repris, adapté ou remplacé avec un scénario. Lier le résultat du prompt de conception, les alternatives et la preuve de la décision. Livrer les contrats techniques numérotés et pointés par la décision pour le chargement, l’état/Reset, la verticale et l’aéro, la tangente et le FFB, les phénomènes étendus et le calibrage.
+Créer `decision.md` après validation du choix par l’utilisateur. Partir de `conception.md` (réponse au prompt de conception) et de son tableau « Repris, adapté, remplacé » : recenser par phénomène ce qui est repris, adapté ou remplacé avec un scénario. Lier la conception, les alternatives et la preuve de la décision.
+
+La décision tranche aussi, chiffres du banc à l’appui : la politique de cadence du peloton (fréquence des adversaires quand le joueur est à 2 000 Hz, nombre de travailleurs, machine minimale), la sous-cadence de la thermique, de l’usure et des plats, le remplacement de l’adhérence statique par les états de carcasse, le lieu de la recette en pente (Sebring est plat) et la source des points durs de l’IndyCar. Livrer les contrats techniques numérotés et pointés par la décision pour le chargement, l’état/Reset, la verticale et l’aéro, la tangente et le FFB, les phénomènes étendus et le calibrage.
+
+Le contrat de calibrage contient une table paramètre → unité → source publique → essai d’identification unique ; un paramètre sans essai ou identifié par une observable de voiture complète est refusé. Il définit les bancs virtuels pneu seul et train seul.
 
 Chaque contrat fournit noms, unités, signes, plages, défauts, états et propriétaire, ordre du pas, pseudo-code et bornes d’itération, cas numériques avec entrées/résultats/tolérances indépendantes du code et cibles sourcées. Fixer la charge et la machine de référence, les critères de cadence selon les bancs du dépôt, et préciser quand mesurer en JIT et en AOT. Si des valeurs dépendent d'une expérience, la réaliser et les figer avant les prompts d’implémentation.
 

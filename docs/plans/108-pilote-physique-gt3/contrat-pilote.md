@@ -18,4 +18,6 @@ Un état et un écrivain par phénomène. Fixer pour chaque entrée si elle vien
 
 Scénarios d’abord, avec leurs tolérances figées. Ajouter des cas masse/raideur/amortissement, énergie passive, rebond et perte/reprise de contact, pompage et roulis, réaction à l’appui, freinage/braquage combiné et miroir, arrêt sous et au-dessus de la limite statique, couple par travail virtuel. Ajouter tests de chargement et preuves historiques et nouveau mode aux fréquences retenues, reset, grille mixte et série/parallèle. Les scénarios introduits doivent échouer sur le chemin opt-in incomplet avec une cause attendue.
 
+Chaque paramètre du bloc opt-in figure dans la table paramètre → source → essai du contrat de calibrage ; les valeurs dérivées (angle de saturation, longueur de relaxation) ne sont pas saisies dans le manifeste.
+
 Critères de sortie : seuils du dossier d’étude tenus, 0 octet alloué par pas échauffé, empreintes déterministes, cadence et FFB acceptés sous charge selon le banc, retour arrière démontré et recette en jeu consignée. Les effets hors périmètre du pilote restent couverts par les régressions et sont traités au plan 109.
