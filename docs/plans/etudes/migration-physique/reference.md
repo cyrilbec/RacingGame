@@ -26,7 +26,7 @@ Les sept fragments demandés sélectionnent bien des contrôles : `cinématique 
 
 ## Empreintes (`fingerprints/solver.json`)
 
-88 entrées (22 par véhicule, 400 et 1 000 Hz) pour `2024_porsche_992_gt3_r`, `mercedes_amg_gt3`, `porsche_992_gt3_cup`, `indycar_2026_road` : toutes identiques au bit, inchangées. `révision du solveur` PASS. Empreinte native (Cup, Sebring, 20 000 pas) : `74881a6366c85633`, appel direct et export identiques.
+80 entrées (10 par véhicule, 400 et 1 000 Hz) pour `2024_porsche_992_gt3_r`, `mercedes_amg_gt3`, `porsche_992_gt3_cup`, `indycar_2026_road` : toutes identiques au bit, inchangées. `révision du solveur` PASS. Empreinte native (Cup, Sebring, 20 000 pas) : `74881a6366c85633`, appel direct et export identiques.
 
 Coût informatif par pas (empreinte, en parallèle donc bruité) : GT3 R 28,3 µs (400 Hz) / 24,9 (1 000) ; Mercedes 109,3 / 38,7 ; Cup 45,2 / 81,3 ; IndyCar 32,6 / 14,7.
 

@@ -23,7 +23,7 @@ Objectif : Qualifier le nouveau couple suspension–pneu en GT3 R à Sebring der
 
 - Prompt 01 : 33 scénarios `RG_ONLY="physique : "` (`PhysiqueModeleScenarios`) ; références analytiques dans `PhysiqueAnalytique`, contrôlées contre C2 à C4. Mesures du mode nouveau en échec « chemin opt-in incomplet » ; H1 passe.
 - Prompt 01 : point à trancher au prompt 03 (V3) : l'énergie lue littéralement (effort en q seul) croît ; les valeurs de C3 supposent l'effort en `q + dt·q̇` (Euler implicite). V3 impose cette lecture.
-- Prompt 01 : écart de référence à corriger dans le contrat : `solver.json` compte 80 empreintes (4 véhicules × 2 fréquences × 10 manœuvres), C1 H1 et `reference.md` annoncent 88.
+- Prompt 01 : écart de référence corrigé dans C1 H1 et `reference.md` : 80 empreintes (4 véhicules × 2 fréquences × 10 manœuvres), au lieu de 88.
 - Prompt 02 : bloc `physicsModel` (révision 1, liste fermée) chargé par `PhysicsModelParser` ; état préparé au chargement, Reset et LoadState ; `OpponentScheduler` à 550 Hz. Rejeu au format 4 avec signature de mode ; mode historique inchangé (80 empreintes).
 - Prompt 03 : V3 impose l'effort en q + dt·q̇ (`VerticalDynamics.ImplicitSpeedChange`). V5–V8, K1 et K1b testés sur les primitives ; branchement complet au plan 109-01. V4 : seuil de durée de contact porté à 12 % (écart mesuré +10,25 % à 400 Hz), à confirmer vis-à-vis des fréquences temps réel par défaut.
 - Prompt 02 : reportés à plus tard : `solver-m1.json` (prompt 03 et suivants) et `peakSlipAngleDegrees` optionnel (prompt 04). Échec préexistant `json : configuration` (empreintes de trois GT3, dépend des dossiers locaux audio/props), non corrigé.

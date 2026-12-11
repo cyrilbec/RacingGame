@@ -49,7 +49,7 @@ Le schéma (`content/vehicles/vehicle.schema.json`), le chargeur (`VehicleConfig
 
 | Id | Entrées | Résultat attendu | Tolérance |
 | --- | --- | --- | --- |
-| H1 | Les 4 manifestes sans bloc, 400 et 1 000 Hz, 22 manœuvres | 88 empreintes de `solver.json` identiques ; `SolverRevision` = 10 | égalité au bit |
+| H1 | Les 4 manifestes sans bloc, 400 et 1 000 Hz, 10 manœuvres | 80 empreintes de `solver.json` identiques (4 × 2 × 10) ; `SolverRevision` = 10 | égalité au bit |
 | H2 | Rejeu enregistré avant le bloc (`FormatVersion` ancien), grille historique | verdict `Exact` | exact |
 | H3 | Rejeu `m1|opp=550|…` lu par une grille historique, et inverse | `Refus`, message avec les deux signatures | exact |
 | H4 | `revision` 99 ; bloc sans `front` ; `peakSlipAngleDegrees` présent | trois erreurs de chargement distinctes, chemin JSON nommé | message contient le chemin |
