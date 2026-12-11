@@ -31,7 +31,7 @@
       "reflectionIntensity": 0.35
     },
     "keychain": {
-      "enabled": true,
+      "enabled": false,
       "model": "props/capybara_plush.glb"
     },
     "tireDeformation": {
