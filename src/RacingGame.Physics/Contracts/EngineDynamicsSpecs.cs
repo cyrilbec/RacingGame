@@ -51,3 +51,18 @@ public readonly record struct EngineTelemetry(
     bool Running, EngineLimiterState LimiterState, CombustionCutCause CutCause,
     float RequestedCombustionTorqueNm, float AppliedCombustionTorqueNm, float NetTorqueNm,
     float BoostAbsoluteBar, bool MechanicalOverrev);
+
+/// <summary>Engine friction and pumping (plan 112, contrat moteur). FMEP = A + C·c_m + D·c_m² (bar), c_m = 2·stroke·rpm/60 (m/s).
+/// Present only when the manifest declares <c>engine.friction</c>; the displacement comes from <c>engine.displacementLiters</c>.</summary>
+public readonly record struct EngineFrictionSpecs(
+    float FmepConstantBar, float FmepPerPistonSpeedBar, float FmepPerPistonSpeedSquaredBar,
+    float PmepClosedThrottleBar, float StrokeMm, float DisplacementLiters)
+{
+    internal bool IsValid =>
+        FmepConstantBar is >= 0f and <= 5f &&
+        FmepPerPistonSpeedBar is >= 0f and <= 0.5f &&
+        FmepPerPistonSpeedSquaredBar is >= 0f and <= 0.02f &&
+        PmepClosedThrottleBar is >= 0f and <= 1f &&
+        StrokeMm is >= 20f and <= 150f &&
+        DisplacementLiters is > 0f and <= 15f;
+}

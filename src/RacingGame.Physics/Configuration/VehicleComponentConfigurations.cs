@@ -16,6 +16,70 @@ public sealed class EngineConfiguration
     public EngineDynamicsSpecs? Dynamics { get; init; }
     public IdleCombustionFluctuationSpecs? IdleCombustionFluctuation { get; init; }
     public EngineLimiterSpecs? Limiter { get; init; }
+    // Blocs du plan 112 : internes pour rester hors de l'empreinte publique des manifestes (JsonContextScenarios).
+    [JsonInclude] internal EngineFrictionConfiguration? Friction { get; init; }
+    [JsonInclude] internal PushToPassConfiguration? PushToPass { get; init; }
+    [JsonInclude] internal HybridConfiguration? Hybrid { get; init; }
+}
+
+/// <summary><c>engine.friction</c>: FMEP coefficients, pumping pressure and stroke. Every field is required.</summary>
+public sealed class EngineFrictionConfiguration
+{
+    public float? FmepConstantBar { get; set; }
+    public float? FmepPerPistonSpeedBar { get; set; }
+    public float? FmepPerPistonSpeedSquaredBar { get; set; }
+    public float? PmepClosedThrottleBar { get; set; }
+    public float? StrokeMm { get; set; }
+}
+
+/// <summary><c>engine.pushToPass</c>: boost increase and quota. Every field is required; a zero maximum activation means no limit.</summary>
+public sealed class PushToPassConfiguration
+{
+    public float? BoostIncreaseBar { get; set; }
+    public float? TotalSeconds { get; set; }
+    public float? MaximumActivationSeconds { get; set; }
+    public float? CooldownSeconds { get; set; }
+}
+
+/// <summary><c>engine.hybrid</c>: electric motor, storage and efficiencies. Optional: initialChargeFraction (1), brakeRegenFraction (0), restartEnabled (false).</summary>
+public sealed class HybridConfiguration
+{
+    public float? MotorMaxTorqueNm { get; set; }
+    public float? MotorMaxPowerKw { get; set; }
+    public float? RegenMaxPowerKw { get; set; }
+    public float? StorageCapacityKj { get; set; }
+    public float? InitialChargeFraction { get; set; }
+    public float? DeployEfficiency { get; set; }
+    public float? RegenEfficiency { get; set; }
+    public float? BrakeRegenFraction { get; set; }
+    public bool? RestartEnabled { get; set; }
+}
+
+/// <summary><c>physics.brakes</c>: only the <c>thermal</c> block for now.</summary>
+public sealed class BrakesConfiguration
+{
+    public BrakeThermalConfiguration? Thermal { get; set; }
+}
+
+public sealed class BrakeThermalConfiguration
+{
+    public BrakeDiscThermalConfiguration? Front { get; set; }
+    public BrakeDiscThermalConfiguration? Rear { get; set; }
+}
+
+/// <summary>Thermal model of one disc; every field is required except maxTemperatureC (1200).</summary>
+public sealed class BrakeDiscThermalConfiguration
+{
+    public float? DiscMassKg { get; set; }
+    public float? DiscSpecificHeatJPerKgK { get; set; }
+    public float? CoolingAreaM2 { get; set; }
+    public float? ConvectionBaseWPerM2K { get; set; }
+    public float? ConvectionSpeedCoefficient { get; set; }
+    public float? Emissivity { get; set; }
+    public float? HeatToDiscFraction { get; set; }
+    public List<float[]>? FrictionCurve { get; set; }
+    public float? NominalFriction { get; set; }
+    public float? MaxTemperatureC { get; set; }
 }
 public sealed class GearboxConfiguration
 {

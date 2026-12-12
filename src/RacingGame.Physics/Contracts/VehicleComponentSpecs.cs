@@ -134,6 +134,10 @@ public readonly record struct TurboEngineSpecs(
     public float BoostFallTimeSeconds { get; init; }
     public float RestrictorStartRpm { get; init; }
     public float RestrictorLossAtRedline { get; init; }
+    /// <summary>Wastegate pressure (bar absolute, above 1); 0 = no wastegate. Internal: outside the public fingerprint of the manifests.</summary>
+    [JsonInclude] internal float WastegateAbsoluteBar { get; init; }
+    /// <summary>Compressor limit as [rpm, bar absolute] pairs; required with a wastegate, absent without one. Internal, as above.</summary>
+    [JsonInclude] internal float[][]? AvailableBoostCurve { get; init; }
 
     internal bool IsValid(float redline) =>
         DisplacementLiters is >= 0f and <= 15f && RestrictorDiameterMm is >= 0f and <= 120f &&
@@ -145,6 +149,8 @@ public readonly record struct TurboEngineSpecs(
          BoostStartRpm > 0f && BoostStartRpm < FullBoostRpm && FullBoostRpm <= redline) &&
         RestrictorStartRpm >= 0f && RestrictorStartRpm < redline &&
         RestrictorLossAtRedline is >= 0f and < 0.65f &&
+        (WastegateAbsoluteBar == 0f ? AvailableBoostCurve is null
+            : WastegateAbsoluteBar is > 1f and <= 6f && TurboWastegateSpecs.IsValidCurve(AvailableBoostCurve)) &&
         (RestrictorDiameterMm > 0f || RestrictorStartRpm == 0f && RestrictorLossAtRedline == 0f);
 }
 
@@ -227,4 +233,86 @@ public readonly record struct AxleSuspensionSpecs(
         return damper.SlowCompressionNsPerMeter +
             (damper.FastCompressionNsPerMeter - damper.SlowCompressionNsPerMeter) * fastness;
     }
+}
+
+/// <summary>Push-to-pass calibration (plan 112, contrat moteur). Quota and maximum activation in seconds; a zero maximum activation means no limit.</summary>
+public readonly record struct PushToPassSpecs(float BoostIncreaseBar, float TotalSeconds, float MaximumActivationSeconds, float CooldownSeconds)
+{
+    internal bool IsValid => BoostIncreaseBar is >= 0f and <= 1f &&
+        TotalSeconds is > 0f and <= 3600f &&
+        MaximumActivationSeconds is >= 0f and <= 3600f &&
+        CooldownSeconds is >= 0f and <= 3600f;
+}
+
+/// <summary>One sample of the available boost curve: engine speed (rpm) and maximum compressor pressure (bar absolute).</summary>
+public readonly record struct BoostCurvePoint(float EngineRpm, float AbsoluteBar);
+
+/// <summary>Wastegate calibration (plan 112, contrat moteur): regulated pressure <paramref name="AbsoluteBar"/> (bar absolute, above 1),
+/// and the compressor limit as a function of rpm, rpm strictly increasing.</summary>
+public readonly record struct TurboWastegateSpecs(float AbsoluteBar, BoostCurvePoint[] AvailableBoostCurve)
+{
+    internal bool IsValid => AbsoluteBar is > 1f and <= 6f && AvailableBoostCurve is { Length: > 0 };
+
+    /// <summary>Checks a manifest curve: [rpm, bar] pairs, rpm >= 0 strictly increasing, bar between 1 and 6.</summary>
+    internal static bool IsValidCurve(float[][]? curve)
+    {
+        if (curve is not { Length: > 0 }) return false;
+        float previous = -1f;
+        foreach (float[]? point in curve)
+        {
+            if (point is not { Length: 2 } || !(point[0] >= 0f && point[0] > previous) || !(point[1] is >= 1f and <= 6f))
+                return false;
+            previous = point[0];
+        }
+        return true;
+    }
+}
+
+/// <summary>Electric motor on the crankshaft of a hybrid powertrain (plan 112, contrat hybride). Energy in kJ, powers in kW, torque in N·m.</summary>
+public readonly record struct HybridSpecs(
+    float MotorMaxTorqueNm, float MotorMaxPowerKw, float RegenMaxPowerKw, float StorageCapacityKj,
+    float InitialChargeFraction, float DeployEfficiency, float RegenEfficiency, float BrakeRegenFraction, bool RestartEnabled)
+{
+    internal bool IsValid =>
+        MotorMaxTorqueNm is > 0f and <= 5000f &&
+        MotorMaxPowerKw is > 0f and <= 2500f &&
+        RegenMaxPowerKw is >= 0f and <= 2500f &&
+        StorageCapacityKj is > 0f and <= 100000f &&
+        InitialChargeFraction is >= 0f and <= 1f &&
+        DeployEfficiency is > 0f and <= 1f &&
+        RegenEfficiency is > 0f and <= 1f &&
+        BrakeRegenFraction is >= 0f and <= 1f;
+}
+
+/// <summary>One sample of the pad-to-disc friction curve: disc temperature (°C) and friction coefficient.</summary>
+public readonly record struct BrakeFrictionPoint(float TemperatureC, float Coefficient);
+
+/// <summary>Thermal model of one brake disc (plan 112, contrat freins).</summary>
+public readonly record struct BrakeDiscThermalSpecs(
+    float DiscMassKg, float SpecificHeatJPerKgK, float CoolingAreaM2,
+    float ConvectionBaseWPerM2K, float ConvectionSpeedCoefficient, float Emissivity, float HeatToDiscFraction,
+    BrakeFrictionPoint[] FrictionCurve, float NominalFriction, float MaxTemperatureC)
+{
+    internal bool IsValid => DiscMassKg > 0f && SpecificHeatJPerKgK > 0f && CoolingAreaM2 > 0f &&
+        ConvectionBaseWPerM2K is >= 0f and <= 200f && ConvectionSpeedCoefficient is >= 0f and <= 100f &&
+        Emissivity is >= 0f and <= 1f && HeatToDiscFraction is >= 0f and <= 1f &&
+        NominalFriction is > 0f and <= 1f && MaxTemperatureC is > 0f and <= 3000f &&
+        FrictionCurve is { Length: > 0 } && IsValidFrictionCurve(FrictionCurve);
+
+    private static bool IsValidFrictionCurve(BrakeFrictionPoint[] curve)
+    {
+        float previous = float.NegativeInfinity;
+        foreach (BrakeFrictionPoint point in curve)
+        {
+            if (!(point.TemperatureC > previous) || !(point.Coefficient is > 0f and <= 1f)) return false;
+            previous = point.TemperatureC;
+        }
+        return true;
+    }
+}
+
+/// <summary>Thermal model of both brake discs (plan 112, contrat freins), present only with <c>brakes.thermal</c>.</summary>
+public readonly record struct BrakeThermalSpecs(BrakeDiscThermalSpecs Front, BrakeDiscThermalSpecs Rear)
+{
+    internal bool IsValid => Front.IsValid && Rear.IsValid;
 }
