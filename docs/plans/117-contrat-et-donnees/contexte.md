@@ -1,6 +1,6 @@
 # Chantier « contrat-et-donnees » — contexte
 
-Conception du plan : faits établis, constats, décisions. Jamais lu par un prompt. Fiche d'origine (statut décidé, B2 complet) : [../etudes/cadrage-contrat-et-donnees.md](../etudes/cadrage-contrat-et-donnees.md). Elle n'est pas recopiée ici.
+Conception du plan : faits établis, constats, décisions. Jamais lu par un prompt. Fiche d'origine (statut décidé, B2 complet) : [../archives/etudes/cadrage-contrat-et-donnees.md](../archives/etudes/cadrage-contrat-et-donnees.md). Elle n'est pas recopiée ici.
 
 ## Faits établis (2026-12-12)
 

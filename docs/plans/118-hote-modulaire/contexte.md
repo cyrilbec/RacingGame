@@ -1,6 +1,6 @@
 # Chantier « hote-modulaire » — contexte
 
-Conception du plan : faits établis, constats, décisions. Jamais lu par un prompt. Fiche d'origine (statut décidé, A2 : `IHostFeature` et liste unique) : [../etudes/cadrage-hote-modulaire.md](../etudes/cadrage-hote-modulaire.md). Son « État existant » n'est pas recopié ici.
+Conception du plan : faits établis, constats, décisions. Jamais lu par un prompt. Fiche d'origine (statut décidé, A2 : `IHostFeature` et liste unique) : [../archives/etudes/cadrage-hote-modulaire.md](../archives/etudes/cadrage-hote-modulaire.md). Son « État existant » n'est pas recopié ici.
 
 ## Faits établis (2026-12-12)
 

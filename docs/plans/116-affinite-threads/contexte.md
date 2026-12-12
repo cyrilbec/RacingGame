@@ -1,6 +1,6 @@
 # Chantier « affinite-threads » — contexte
 
-Conception du plan : faits établis, constats, décisions. Jamais lu par un prompt. Fiche d'origine (statut décidé, C1) : [../etudes/cadrage-affinite-threads.md](../etudes/cadrage-affinite-threads.md). Elle n'est pas recopiée ici.
+Conception du plan : faits établis, constats, décisions. Jamais lu par un prompt. Fiche d'origine (statut décidé, C1) : [../archives/etudes/cadrage-affinite-threads.md](../archives/etudes/cadrage-affinite-threads.md). Elle n'est pas recopiée ici.
 
 ## Faits établis (2026-12-12)
 
