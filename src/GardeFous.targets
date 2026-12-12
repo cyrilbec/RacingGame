@@ -1,0 +1,97 @@
+<Project>
+  <!-- Garde-fous de build (plan 115, contrat-msbuild.md), importés par Directory.Build.targets. Chaque erreur nomme le fichier fautif.
+       RG0002 : contournement des garde-fous (sévérités, propriétés, analyseurs retirés, suppressions dans les sources). -->
+
+  <UsingTask TaskName="RgBypassTask" TaskFactory="RoslynCodeTaskFactory" AssemblyFile="$(MSBuildToolsPath)\Microsoft.Build.Tasks.Core.dll">
+    <ParameterGroup>
+      <ProjectFile ParameterType="System.String" Required="true" />
+      <ProjectDirectory ParameterType="System.String" Required="true" />
+      <ConfigFiles ParameterType="Microsoft.Build.Framework.ITaskItem[]" />
+      <Sources ParameterType="Microsoft.Build.Framework.ITaskItem[]" />
+      <Analyzers ParameterType="Microsoft.Build.Framework.ITaskItem[]" />
+      <RuleSet ParameterType="System.String" />
+      <RunAnalyzers ParameterType="System.String" />
+      <RunAnalyzersDuringBuild ParameterType="System.String" />
+      <NoWarn ParameterType="System.String" />
+      <WarningsNotAsErrors ParameterType="System.String" />
+      <ExpectGuardAnalyzer ParameterType="System.String" />
+      <ExpectBannedAnalyzer ParameterType="System.String" />
+    </ParameterGroup>
+    <Task>
+      <Using Namespace="System" />
+      <Using Namespace="System.Collections.Generic" />
+      <Using Namespace="System.IO" />
+      <Using Namespace="System.Linq" />
+      <Using Namespace="System.Text.RegularExpressions" />
+      <Code Type="Fragment" Language="cs"><![CDATA[
+        Action<string, string> error = (file, message) => Log.LogError(null, "RG0002", null, file, 0, 0, 0, 0, message);
+        const string Codes = @"(RG\d{4}|RS0030)";
+        string here = Path.GetFullPath(ProjectDirectory).TrimEnd('\\', '/') + Path.DirectorySeparatorChar;
+
+        // Sévérités des .editorconfig et .globalconfig découverts par le compilateur.
+        foreach (ITaskItem config in ConfigFiles ?? new ITaskItem[0])
+        {
+            string path = config.GetMetadata("FullPath");
+            if (!File.Exists(path)) continue;
+            foreach (string raw in File.ReadAllLines(path))
+            {
+                string line = raw.Trim();
+                if (line.StartsWith("#") || line.StartsWith(";")) continue;
+                Match own = Regex.Match(line, @"^dotnet_diagnostic\." + Codes + @"\.severity\s*=\s*([^\s#;]+)", RegexOptions.IgnoreCase);
+                if (own.Success && !own.Groups[2].Value.Equals("error", StringComparison.OrdinalIgnoreCase))
+                    error(path, "sévérité de " + own.Groups[1].Value + " différente de error (" + own.Groups[2].Value + ") : " + line);
+                Match all = Regex.Match(line, @"^dotnet_analyzer_diagnostic(\.category-[\w-]+)?\.severity\s*=\s*(none|silent|suggestion|warning)\b", RegexOptions.IgnoreCase);
+                if (all.Success) error(path, "sévérité des analyseurs abaissée (" + all.Groups[2].Value + ") : " + line);
+            }
+        }
+
+        // Propriétés qui coupent ou adoucissent l'analyse.
+        if (!string.IsNullOrWhiteSpace(RuleSet)) error(ProjectFile, "CodeAnalysisRuleSet interdit : " + RuleSet);
+        if (string.Equals(RunAnalyzers, "false", StringComparison.OrdinalIgnoreCase)) error(ProjectFile, "RunAnalyzers=false interdit");
+        if (string.Equals(RunAnalyzersDuringBuild, "false", StringComparison.OrdinalIgnoreCase)) error(ProjectFile, "RunAnalyzersDuringBuild=false interdit");
+        Match silenced = Regex.Match(NoWarn ?? "", @"\b" + Codes + @"\b");
+        if (silenced.Success) error(ProjectFile, "NoWarn contient " + silenced.Value);
+        Match tolerated = Regex.Match(WarningsNotAsErrors ?? "", @"\b" + Codes + @"\b");
+        if (tolerated.Success) error(ProjectFile, "WarningsNotAsErrors contient " + tolerated.Value);
+
+        // Analyseurs branchés par Directory.Build.targets, retirés ensuite.
+        Func<string, bool> loaded = name => (Analyzers ?? new ITaskItem[0]).Any(a => Path.GetFileName(a.ItemSpec).IndexOf(name, StringComparison.OrdinalIgnoreCase) >= 0);
+        if (ExpectGuardAnalyzer == "true" && !loaded("RacingGame.Analyzers")) error(ProjectFile, "RacingGame.Analyzers absent des analyseurs du projet");
+        if (ExpectBannedAnalyzer == "true" && !loaded("BannedApiAnalyzers")) error(ProjectFile, "Microsoft.CodeAnalysis.BannedApiAnalyzers absent des analyseurs du projet");
+
+        // Suppressions dans les sources compilées du projet (hors obj, .godot et code généré).
+        foreach (ITaskItem item in Sources ?? new ITaskItem[0])
+        {
+            string path = item.GetMetadata("FullPath");
+            if (!path.StartsWith(here, StringComparison.OrdinalIgnoreCase) || !File.Exists(path)) continue;
+            string relative = path.Substring(here.Length).Replace('\\', '/');
+            if (relative.StartsWith("obj/") || relative.StartsWith("bin/") || relative.StartsWith(".godot/")) continue;
+            string text = File.ReadAllText(path);
+            foreach (Match pragma in Regex.Matches(text, @"#pragma\s+warning\s+disable\b([^\r\n]*)"))
+            {
+                string codes = pragma.Groups[1].Value.Split(new[] { "//" }, StringSplitOptions.None)[0];
+                if (codes.Trim().Length == 0 || Regex.IsMatch(codes, @"\b" + Codes + @"\b")) error(path, pragma.Value.Trim());
+            }
+            if (Regex.IsMatch(text, @"SuppressMessage\s*\([^\]]*?\b" + Codes + @"\b")) error(path, "SuppressMessage sur RG*/RS0030");
+        }
+
+        // Import des Directory.Build.* désactivé dans le .csproj (chaîne coupée : ce fichier est lu par la preuve).
+        if (File.Exists(ProjectFile) && File.ReadAllText(ProjectFile).Contains("ImportDirectory" + "Build"))
+            error(ProjectFile, "Import des Directory.Build.* désactivé");
+        Success = !Log.HasLoggedErrors;
+      ]]></Code>
+    </Task>
+  </UsingTask>
+
+  <Target Name="RgCheckBypass" BeforeTargets="CoreCompile" Condition="'$(DesignTimeBuild)' != 'true'">
+    <PropertyGroup>
+      <_RgExpectGuard Condition="'@(_RgAnalyzed)' != ''">true</_RgExpectGuard>
+      <_RgExpectBanned Condition="'@(_RgClient)' != ''">true</_RgExpectBanned>
+    </PropertyGroup>
+    <RgBypassTask ProjectFile="$(MSBuildProjectFullPath)" ProjectDirectory="$(MSBuildProjectDirectory)"
+                  ConfigFiles="@(EditorConfigFiles);@(GlobalAnalyzerConfigFiles)" Sources="@(Compile)" Analyzers="@(Analyzer)"
+                  RuleSet="$(CodeAnalysisRuleSet)" RunAnalyzers="$(RunAnalyzers)" RunAnalyzersDuringBuild="$(RunAnalyzersDuringBuild)"
+                  NoWarn="$(NoWarn)" WarningsNotAsErrors="$(WarningsNotAsErrors)"
+                  ExpectGuardAnalyzer="$(_RgExpectGuard)" ExpectBannedAnalyzer="$(_RgExpectBanned)" />
+  </Target>
+</Project>

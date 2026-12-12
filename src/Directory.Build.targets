@@ -126,4 +126,7 @@
                         Graph="@(RgProject)" ProjectReferences="@(ProjectReference)" Packages="@(PackageReference)"
                         References="@(Reference)" Sources="@(Compile)" />
   </Target>
+
+  <!-- Garde-fous de build du plan 115 (RG0002 : contournements). -->
+  <Import Project="$(MSBuildThisFileDirectory)GardeFous.targets" />
 </Project>

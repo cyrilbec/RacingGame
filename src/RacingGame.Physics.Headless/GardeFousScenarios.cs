@@ -11,7 +11,7 @@ namespace RacingGame.Physics.Headless;
 /// Les fichiers communs de src/ (Directory.Build.*, ProjectGraph.props, listes, dettes) et les projets sont recopiés à chaque
 /// passage : un garde-fou doit donc vivre sous src/ (analyseur et générateur d'en-tête compris, dans un dossier RacingGame.*).
 /// </summary>
-internal static class GardeFousScenarios
+internal static partial class GardeFousScenarios
 {
     private const string Contract = "RacingGame.Host.Contract";
     private const string Native = "RacingGame.Host.Native";
@@ -115,6 +115,8 @@ internal static class GardeFousScenarios
             + "    public static int Export() => 0;\n}\n"), "rg_export_non_declare");
         yield return new("G4 rg_frame_view.h différent du généré", "RG0004", Native,
             src => File.AppendAllText(Path.Combine(src, Native, "include", "rg_frame_view.h"), "/* preuve */\n"), "rg_frame_view.h");
+
+        foreach (Case contournement in ContournementCases()) yield return contournement;
 
         yield return new("G5 logique dans le contrat", "RG1005", Contract,
             src => Write(src, $"{Contract}/RgPreuve.cs", "namespace RacingGame.Host;\n\npublic static class RgLogique { public static int Double(int x) => x * 2; }\n"), "RgLogique");
@@ -236,21 +238,8 @@ internal static class GardeFousScenarios
         {
             string relative = Path.GetRelativePath(repositoryRoot, file).Replace('\\', '/');
             string text = File.ReadAllText(file);
-            if (Path.GetExtension(file).ToLowerInvariant() == ".cs")
-            {
-                foreach (Match pragma in Regex.Matches(text, @"#pragma\s+warning\s+disable\b([^\r\n]*)"))
-                {
-                    string codes = pragma.Groups[1].Value.Split("//")[0];
-                    if (codes.Trim().Length == 0 || Regex.IsMatch(codes, @"\b(RG\d{4}|RS0030)\b")) found.Add($"{relative} : {pragma.Value.Trim()}");
-                }
-                if (Regex.IsMatch(text, @"SuppressMessage\s*\([^\]]*?\b(RG\d{4}|RS0030)\b")) found.Add($"{relative} : SuppressMessage sur RG*/RS0030");
-            }
-            else
-            {
-                if (text.Contains("ImportDirectoryBuild", StringComparison.Ordinal)) found.Add($"{relative} : ImportDirectoryBuild*");
-                foreach (Match element in Regex.Matches(text, @"<(NoWarn|WarningsNotAsErrors)>([^<]*)</\1>"))
-                    if (Regex.IsMatch(element.Groups[2].Value, @"\b(RG\d{4}|RS0030)\b")) found.Add($"{relative} : {element.Groups[1].Value} {element.Groups[2].Value.Trim()}");
-            }
+            if (Path.GetExtension(file).ToLowerInvariant() != ".cs" && text.Contains("ImportDirectoryBuild", StringComparison.Ordinal))
+                found.Add($"{relative} : ImportDirectoryBuild*");
         }
 
         // Plus aucune dette admise : le fichier de dettes n'existe pas.
@@ -271,16 +260,9 @@ internal static class GardeFousScenarios
 
     private static string? ActiveEverywhere(string repo, string root)
     {
-        // Chaînes coupées : G7 lit aussi les sources de ce projet.
-        const string Disable = "#pragma warning " + "disable";
-        const string Suppress = "Suppress" + "Message";
         const string Plan = "79-hote-calcule-client-applique";
         (string Name, string Path, string Text, string Expected)[] violations =
         [
-            ("NoWarn", "src/A/A.csproj", "<Project><PropertyGroup><No" + "Warn>RS0030</No" + "Warn></PropertyGroup></Project>\n", "A.csproj"),
-            ("WarningsNotAsErrors", "src/B/B.csproj", "<Project><PropertyGroup><WarningsNot" + "AsErrors>RG0001</WarningsNot" + "AsErrors></PropertyGroup></Project>\n", "B.csproj"),
-            ("pragma", "src/C/C.cs", $"{Disable} RG1005\n", "C.cs"),
-            (Suppress, "src/D/D.cs", $"[assembly: System.Diagnostics.CodeAnalysis.{Suppress}(\"x\", \"RS0030\")]\n", "D.cs"),
             ("ImportDirectoryBuild", "src/E/E.csproj", "<Project><PropertyGroup><ImportDirectory" + "BuildTargets>false</ImportDirectory" + "BuildTargets></PropertyGroup></Project>\n", "E.csproj"),
             ("fichier de dettes", "src/garde-fous-dettes.txt", $"RG1005 X [plan {Plan}] preuve\n", "garde-fous-dettes.txt"),
         ];
