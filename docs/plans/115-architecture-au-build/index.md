@@ -34,6 +34,8 @@ Objectif : toute entorse aux règles 1 à 24 du cadrage fait échouer la compila
 - Prompt 05 : une constante n'est pas une référence de type dans l'IL ; l'analyseur ignore les `IFieldReferenceOperation` des champs `const`.
 - Prompt 06 : RG2009 (`DeterminismAnalyzer`) lit appels, méthodes de groupe, créations et propriétés ; exceptions dans `src/determinisme-adaptateurs.txt` (`Assemblage;Type;raison`, `*`), entrée sans type = erreur ; descripteur de fin de compilation séparé (RS1037).
 - Prompt 06 : 4 entrées de l'ancienne liste étaient superflues (aucun appel refusé) et n'ont pas été reprises ; `VerifyDeterminism` et les aides IL sont retirés.
+- Prompt 07 : `check-boundary.ps1` en PreBuildSteps Win64 des deux TargetRules ; prouvé sur RacingGameEditor (échec nommant le fichier au 1er et 2e lancement, succès après retrait), sans build.ps1.
+- Prompt 07 : réserve UBT : après invalidation du makefile, le premier build saute PreBuildSteps ; build.ps1 reste le filet. Cible Game non compilée.
 
 ## Prompts
 
@@ -43,5 +45,5 @@ Objectif : toute entorse aux règles 1 à 24 du cadrage fait échouer la compila
 - [Prompt 04 — Analyseur partout et règles simples](prompt-04.md) — Fait — dépend de 03
 - [Prompt 05 — Sens solveur et présentation](prompt-05.md) — Fait — dépend de 04
 - [Prompt 06 — Déterminisme au build](prompt-06.md) — Fait — dépend de 04
-- [Prompt 07 — Frontière Unreal au pré-build](prompt-07.md) — À faire
+- [Prompt 07 — Frontière Unreal au pré-build](prompt-07.md) — Fait
 - [Prompt 08 — Finalisation](prompt-08.md) — À faire — dépend de 05, 06, 07
