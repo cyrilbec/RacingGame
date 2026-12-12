@@ -14,13 +14,13 @@
       {
         "name": "chassis",
         "massKg": 809.6624,
-        "positionMeters": [-0.08, 0, 0.45],
+        "positionMeters": [-0.08, 0, 0.307],
         "inertiaKgM2": [386.7, 1942.8, 2100.4]
       },
       {
         "name": "driver",
         "massKg": 80,
-        "positionMeters": [0.2, 0, 0.65],
+        "positionMeters": [0.2, 0, 0.33],
         "inertiaKgM2": [6, 6, 3]
       },
       {

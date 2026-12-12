@@ -5,6 +5,7 @@ Les sections ci-dessous donnent les seuils et leur raison, les scénarios de ré
 Scénarios ciblés :
 
 - `runtime DirectInput` (`DirectInputRuntimeScenarios.VerifySimulatedLifecycle`) : cadence 400 Hz du worker simulé, statut et arrêt du thread après `Dispose`, sans Godot ni périphérique. Lancement seul : `--directinput-runtime`.
+- `glisse avant de se retourner` ([`RolloverScenarios`](RolloverScenarios.cs)) : cercle de 35 m à vitesse croissante sur sol plat (quatre voitures) et replay du joueur où l'IndyCar se retournait au virage 6 de Long Beach (`replays/`, commandes rejouées) ; inclinaison de caisse sous 12°.
 - `mouvement de caisse` (`VehicleBodyMotionScenarios.RestAndAcceleration`) : force au repos, dérivée d’une accélération constante, reset.
 - `composition de session` ([`SessionCompositionScenarios`](SessionCompositionScenarios.cs)) : spawn, priorité des commandes, refus d’une fabrique sans solveur.
 - Scénarios « physique : » ([`PhysiqueModeleScenarios`](PhysiqueModeleScenarios.cs), références analytiques dans [`PhysiqueAnalytique`](PhysiqueAnalytique.cs)) : cas H, S, V, K et T des contrats C1 à C4 de `docs/plans/etudes/migration-physique/` pour le mode opt-in `physicsModel` (plan 108). Les cas H, S, V, K, T1 à T10 et les bancs passent ; T11 (`PhysiqueModeleScenarios.Solveur.cs`) conduit le solveur du mode nouveau (arrêt, virage à gauche et à droite aux trois fréquences, couple colonne, aucune allocation). Filtre : `RG_ONLY="physique : "`.

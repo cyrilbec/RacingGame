@@ -748,6 +748,14 @@ RunAero();
 RunPowertrain();
 RunTuned("ABS et antipatinage comparés à la même voiture sans aides (Porsche 992)", () =>
     CalibrationScenarios.VerifyDriverAids("Porsche 992 GT3 R", LoadSpecs(porscheConfigPath)));
+Run("glisse avant de se retourner : cercle de 35 m à vitesse croissante, inclinaison sous 12° (quatre voitures)", () =>
+{
+    foreach (string id in new[] { "indycar_2026_road", "mercedes_amg_gt3", "porsche_992_gt3_cup", ReferenceVehicle })
+        RolloverScenarios.SlidesBeforeRolling(id, LoadSpecs(VehicleManifest(id)));
+});
+Run("glisse avant de se retourner : replay du joueur, IndyCar au virage 6 de Long Beach (commandes rejouées, inclinaison sous 12°)", () =>
+    RolloverScenarios.PlayerReplay("indycar_2026_road", LoadConfiguration(VehicleManifest("indycar_2026_road")), LoadStage("long_beach"),
+        Path.Combine(Path.GetDirectoryName(SolverFingerprintScenarios.ReferenceFile())!, "..", "replays", "indycar-long-beach-virage6-retournement.rgreplay")));
 Run("virage à grand rayon avec appui aéro (Porsche 992)", () =>
     DynamicsScenarios.DownforceCornering("Porsche 992 GT3 R", LoadSpecs(porscheConfigPath)));
 RunTuned("calibrage Mercedes-AMG GT3 : ABS et antipatinage comparés à la même voiture sans aides", () =>
