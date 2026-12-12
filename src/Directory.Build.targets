@@ -32,6 +32,7 @@
     <ProjectReference Include="$(MSBuildThisFileDirectory)RacingGame.Analyzers\RacingGame.Analyzers.csproj" OutputItemType="Analyzer"
                       ReferenceOutputAssembly="false" PrivateAssets="all" UndefineProperties="RuntimeIdentifier;SelfContained" />
     <CompilerVisibleProperty Include="MSBuildProjectDirectory" />
+    <AdditionalFiles Include="$(MSBuildThisFileDirectory)determinisme-adaptateurs.txt" />
   </ItemGroup>
   <ItemGroup Condition="'@(_RgAnalyzed)' != ''">
     <AdditionalFiles Include="$(MSBuildThisFileDirectory)contrat-utilitaires.txt" />

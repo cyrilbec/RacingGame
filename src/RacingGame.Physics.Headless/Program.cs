@@ -425,7 +425,6 @@ Run("host : gamehost (Create, Start, 120 Tick, zéro allocation, Dispose sans th
 Run("host : gamehost, peluche (volumes de contact renvoyés à chaque image : même état qu'après un envoi unique)", FrontiereClientScenarios.VerifyKeychainContactsResent);
 Run("architecture : dépendances des projets", ArchitectureScenarios.Verify);
 Run("garde-fous : builds négatifs de G1 à G7 et témoins conformes", GardeFousScenarios.Verify);
-Run("architecture : déterminisme (horloge, attente, aléa, culture hors bancs et adaptateurs déclarés)", ArchitectureScenarios.VerifyDeterminism);
 Run("options : catalogue (ids, groupes, bornes, défauts)", OptionsScenarios.Catalogue);
 Run("options : écriture (groupes session, weather, render, simulation)", OptionsScenarios.Ecriture);
 Run("options : écriture du profil (groupes car, view, controls, ffb)", OptionsScenarios.EcritureProfil);
