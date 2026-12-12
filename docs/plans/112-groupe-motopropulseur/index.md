@@ -29,6 +29,7 @@ Objectif : Moteur à frottements sourcés, wastegate, push-to-pass et hybride de
 - Prompt 01 : 24 scénarios dans `PowertrainPhysicsScenarios.cs` (`RunPowertrain`, `Program.cs`), 4 patchs de test, noms d'API attendus listés dans le résumé de la classe ; échec attendu « API absente » jusqu'aux prompts 03 à 07. Non compilé.
 - Prompt 03 : blocs engine.friction, turbo.wastegateAbsoluteBar/availableBoostCurve, engine.pushToPass, engine.hybrid, physics.brakes.thermal déclarés au schéma, chargés et refusés hors plage ; VehicleSpecs.EngineFriction/Wastegate/PushToPass/Hybrid/BrakeThermal nullables. Non compilé, non testé.
 - Prompt 05 : `TurboWastegate` et `PushToPassState` ajoutés ; T_i = (T_e+T_f)·p/p_ref avec friction. Save/Load écrit toujours 5 valeurs push-to-pass (format de session modifié, même sans bloc) : à vérifier sur les tests de taille ou de version de sauvegarde. `DriverInputs.PushToPass` lu, non branché aux commandes (prompt 08). Non compilé, non testé.
+- Prompt 07 : `BrakeThermal` (fonctions pures), facteur μ dans `MaxBrakeTorque`, thermique par roue dans `UpdateWheelRotation` ; sans bloc, chemin historique conservé. À vérifier au build : `using` implicites de `BrakeThermal.cs` et visibilité de `BrakeDiscThermalSpecs`. Non compilé, non testé.
 - Prompt 06 : `UpdateHybrid` ajoute T_mgu au couple net après le démarreur ; E en double, bornes au prorata, redémarrage MGU. Save/Load écrit toujours E et la puissance (format modifié : à vérifier sur les tests de version). `HybridEnergyKj` et `HybridPowerKw` publiés ; contrat client et `DashboardSignals` non câblés (prompt 08). Non compilé, non testé.
 - Prompt 04 : mode friction dans `UpdateEngineCombustion` (T = load·(T_e+T_f) − T_f − T_p·(1 − scale·load)) ; bloc absent = code historique. Le facteur de suralimentation historique reste jusqu'au prompt 05. Non compilé, non testé.
 - Prompt 02 : `sources.md` rempli pour les 4 voitures ; paramètres sans source publique marqués « estimation » avec plage. À rouvrir au prompt 10 : règlement IndyCar 2026 (pression de suralimentation, quotas), catalogue d'étriers et de disques.
@@ -41,7 +42,7 @@ Objectif : Moteur à frottements sourcés, wastegate, push-to-pass et hybride de
 - [Prompt 04 — Frottements et pompage du moteur](prompt-04.md) — Fait — non validé : tests non lancés, sur consigne — dépend de 03
 - [Prompt 05 — Wastegate et push-to-pass](prompt-05.md) — Fait — non validé : tests non lancés, sur consigne — dépend de 04
 - [Prompt 06 — Moteur électrique hybride](prompt-06.md) — Fait — non validé : tests non lancés, sur consigne — dépend de 05
-- [Prompt 07 — Friction et thermique des freins](prompt-07.md) — À faire — dépend de 03
+- [Prompt 07 — Friction et thermique des freins](prompt-07.md) — Fait — non validé : tests non lancés, sur consigne — dépend de 03
 - [Prompt 08 — Brancher commandes et sorties](prompt-08.md) — À faire — dépend de 05, 06, 07
 - [Prompt 09 — Bancs virtuels moteur, transmission et frein](prompt-09.md) — À faire — dépend de 04, 07
 - [Prompt 10 — Calibrer l’IndyCar](prompt-10.md) — À faire — dépend de 02, 08, 09 — essai en jeu
