@@ -1,0 +1,36 @@
+# Chantier « architecture au build » — index
+
+Orchestrateur : Haiku, thinking low
+
+Objectif : toute entorse aux règles 1 à 24 du cadrage fait échouer la compilation, avec un code et le fichier fautif.
+
+## Prompt de lancement (à coller dans une nouvelle session)
+
+> /launch-plan 115-architecture-au-build
+
+## Règles communes
+
+- Aucune tolérance ni fichier de dettes : une violation existante bloque le prompt.
+- Aucun changement de comportement du jeu : empreintes du solveur intactes.
+- Validation : `RG_ONLY` à chaque prompt ; suite complète au dernier.
+
+## Contrats figés
+
+- [contrat-preuves.md](contrat-preuves.md) : preuves par build négatif, retrait des scénarios.
+- [contrat-msbuild.md](contrat-msbuild.md) : `RG0002`, `RG0005` à `RG0009`.
+- [contrat-analyseur.md](contrat-analyseur.md) : branchement, `RG2001` à `RG2011`, ajouts `RS0030`.
+
+## Acquis
+
+- Aucun prompt fait pour l'instant.
+
+## Prompts
+
+- [Prompt 01 — Mesures préalables](prompt-01.md) — À faire
+- [Prompt 02 — Contournements refusés au build](prompt-02.md) — À faire — dépend de 01
+- [Prompt 03 — Règles de projet au build](prompt-03.md) — À faire — dépend de 02
+- [Prompt 04 — Analyseur partout et règles simples](prompt-04.md) — À faire — dépend de 03
+- [Prompt 05 — Sens solveur et présentation](prompt-05.md) — À faire — dépend de 04
+- [Prompt 06 — Déterminisme au build](prompt-06.md) — À faire — dépend de 04
+- [Prompt 07 — Frontière Unreal au pré-build](prompt-07.md) — À faire
+- [Prompt 08 — Finalisation](prompt-08.md) — À faire — dépend de 05, 06, 07
