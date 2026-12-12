@@ -653,6 +653,23 @@
                     0
                   ]
                 },
+                "planformAreaM2": {
+                  "type": "number",
+                  "description": "Planform area for the crossflow drag in flight (m2, >= 0); 0 disables it.",
+                  "minimum": 0,
+                  "default": 0
+                },
+                "planformCentroidMeters": {
+                  "description": "Planform centroid [x, y, z] (m, geometric frame); default positionMeters.",
+                  "$ref": "#/$defs/vec3"
+                },
+                "crossflowDragCoefficient": {
+                  "type": "number",
+                  "description": "Crossflow drag coefficient (0 to 2), read only when planformAreaM2 > 0.",
+                  "minimum": 0,
+                  "maximum": 2,
+                  "default": 1.15
+                },
                 "yawPolar": {
                   "type": "array",
                   "description": "Yaw polar; empty = none.",
@@ -826,6 +843,13 @@
                     "description": "Trim scale (>= 0).",
                     "minimum": 0,
                     "default": 1
+                  },
+                  "wakeSensitivity": {
+                    "type": "number",
+                    "description": "Downforce loss to the turbulence of a wake: factor max(0, 1 - wakeSensitivity * deficit) (0 to 20).",
+                    "minimum": 0,
+                    "maximum": 20,
+                    "default": 0
                   }
                 },
                 "additionalProperties": false,
@@ -1011,6 +1035,20 @@
                   "description": "Drag scale (>= 0).",
                   "minimum": 0,
                   "default": 1
+                },
+                "wakeSensitivityFront": {
+                  "type": "number",
+                  "description": "Front downforce sensitivity to wake turbulence (0 to 20).",
+                  "minimum": 0,
+                  "maximum": 20,
+                  "default": 0
+                },
+                "wakeSensitivityRear": {
+                  "type": "number",
+                  "description": "Rear downforce sensitivity to wake turbulence (0 to 20).",
+                  "minimum": 0,
+                  "maximum": 20,
+                  "default": 0
                 },
                 "yawPolar": {
                   "type": "array",

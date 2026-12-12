@@ -115,7 +115,7 @@
         ]
       },
       "coolingDrag": { "ductOpening": 0.25, "dragCoefficient": 0.025, "frontBalanceOffset": 0.012 },
-      "aeroMap": {
+      "aeroMap": { "wakeSensitivityFront": 1.5, "wakeSensitivityRear": 1.0,
         "frontHeightsMeters": [0.020, 0.040, 0.060, 0.085, 0.130],
         "rearHeightsMeters": [0.040, 0.070, 0.100, 0.135, 0.200],
         "cells": [

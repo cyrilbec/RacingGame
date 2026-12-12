@@ -107,3 +107,9 @@ Correction de code liée : `VehicleSpecs.EstimateStaticRideHeight` (affaissement
 - Cibles (`targets/indycar_2026_road.json`, toutes `estimate`) : pointe 286,9 km/h, D1 1,57 g, D6 0,49 °/g, D7 0,89 °/g dans leur bande ; **D2** 1,83 g (bande 1,9 à 2,8 g) et **D5** 101,2 m (bande 65 à 85 m) hors bande, identiques à l'historique (1,82 g, 101,4 m). Issue : écarts rattachés à leur cible, hérités du manifeste d'origine (appui équivalent et couples de frein estimés), à traiter par la revue du parc (prompt 09) ; aucune cible n'a été alignée sur la mesure.
 
 Reste à faire : essai en jeu à Road Atlanta (assiette sous charge et sur relief, vibreurs, freinage à fond, adversaires à 550 Hz) ; la bascule n'est confirmée qu'après cet essai.
+## Sillage
+
+- `aeroMap.wakeSensitivityFront` 1,6, `wakeSensitivityRear` 1,3 ; `VirtualOriginFactor` 4 (défaut, une seule fois pour les monoplaces : le rapport perte à 20 m / perte à 10 m, 0,78, tombe dans celui des chiffres FIA, 0,74 à 0,80).
+- Mesuré à 250 km/h en suivant une voiture identique à 10 et 20 m (nez-queue) : perte d'appui totale 42,0 % et 32,9 %, gain de traînée 26,8 % et 20,6 % (S·Cx 1,270 m²).
+- Source : FIA, voitures F1 2019-2021 : 35 % de perte à 20 m, 44 à 47 % à 10 m (Racecar Engineering ; Red Bull « Bull's guide to 2022 aerodynamics » ; The Race), transposées au kit IndyCar conventionnel. Incertitude : ± 5 points ; les sources divergent sur 44 ou 47 % à 10 m ; transposition F1 vers IndyCar non vérifiée ; `estimate`.
+

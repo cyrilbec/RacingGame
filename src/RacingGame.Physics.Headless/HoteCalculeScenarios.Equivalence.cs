@@ -72,7 +72,8 @@ internal static partial class FrontiereClientScenarios
             }
             gaps.Add(view.Tick == 3334 && view.AttemptId == 1 && view.PauseState == 0 && view.Dynamics.Gear == 3,
                 $"session de référence : tick {view.Tick}, essai {view.AttemptId}, pause {view.PauseState}, rapport {view.Dynamics.Gear} (attendu 3334, 1, 0, 3)");
-            gaps.Near("session de référence : vitesse (km/h)", view.Dynamics.SpeedMps * 3.6f, 43.40438, .005);
+            // plan 110 : sillage et vent advecté ; référence acceptée par l'utilisateur
+            gaps.Near("session de référence : vitesse (km/h)", view.Dynamics.SpeedMps * 3.6f, 43.45863, .005);
             gaps.Add(flagMismatches == 0, $"Stage.HasDelta/HasBest différents des bits de Flags sur {flagMismatches} image(s)");
 
             VerifyStageBooleans(gaps);

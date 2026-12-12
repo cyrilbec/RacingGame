@@ -114,35 +114,41 @@ func verify() -> void:
 	if brake.z > -0.02 or brake.z < -0.12:
 		fail("Au freinage la tête doit avancer de 2 à 12 cm : %s" % [brake])
 		return
-	if not bool(car.call("HasKeychain")):
-		fail("La peluche de %s n'est pas résolue (marqueur Keychain ou visual.keychain.model introuvable)." % vehicle_id)
-		return
-	if car.find_child("KeychainRoot", true, false) == null:
-		fail("La peluche est déclarée mais son nœud est absent.")
-		return
-	# Le pendule est calculé par l'hôte (FrameView.Keychain, scénario « équivalence simulations ») : le client ne fait que le lire et le dessiner.
-	if car.find_child("KeychainRoot", true, false).get_child_count() < 2:
-		fail("La peluche doit porter son modèle et sa ficelle.")
-		return
-	car.call("RebuildKeychain", false)
-	if bool(car.call("HasKeychain")) or car.find_child("KeychainRoot", true, false) != null:
-		fail("visual.keychain.enabled = false : aucun nœud ne doit rester.")
-		return
-	car.call("RebuildKeychain", true)
-	if not bool(car.call("HasKeychain")):
-		fail("La peluche doit revenir quand l'option est réactivée.")
-		return
-	car.call("RebuildKeychain", false)
-	var marker := car.find_child("Keychain", true, false)
-	if marker == null:
-		fail("Le marqueur Keychain de %s est introuvable." % vehicle_id)
-		return
-	marker.get_parent().remove_child(marker)
-	marker.free()
-	car.call("RebuildKeychain", true)
-	if bool(car.call("HasKeychain")):
-		fail("Un modèle sans marqueur Keychain ne doit pas avoir de peluche.")
-		return
+	var keychain_enabled := bool(Verify.manifest(vehicle_id).get("visual", {}).get("keychain", {}).get("enabled", false))
+	if not keychain_enabled:
+		if bool(car.call("HasKeychain")) or car.find_child("KeychainRoot", true, false) != null:
+			fail("visual.keychain.enabled = false : aucune peluche ne doit être résolue.")
+			return
+	else:
+		if not bool(car.call("HasKeychain")):
+			fail("La peluche de %s n'est pas résolue (marqueur Keychain ou visual.keychain.model introuvable)." % vehicle_id)
+			return
+		if car.find_child("KeychainRoot", true, false) == null:
+			fail("La peluche est déclarée mais son nœud est absent.")
+			return
+		# Le pendule est calculé par l'hôte (FrameView.Keychain, scénario « équivalence simulations ») : le client ne fait que le lire et le dessiner.
+		if car.find_child("KeychainRoot", true, false).get_child_count() < 2:
+			fail("La peluche doit porter son modèle et sa ficelle.")
+			return
+		car.call("RebuildKeychain", false)
+		if bool(car.call("HasKeychain")) or car.find_child("KeychainRoot", true, false) != null:
+			fail("visual.keychain.enabled = false : aucun nœud ne doit rester.")
+			return
+		car.call("RebuildKeychain", true)
+		if not bool(car.call("HasKeychain")):
+			fail("La peluche doit revenir quand l'option est réactivée.")
+			return
+		car.call("RebuildKeychain", false)
+		var marker := car.find_child("Keychain", true, false)
+		if marker == null:
+			fail("Le marqueur Keychain de %s est introuvable." % vehicle_id)
+			return
+		marker.get_parent().remove_child(marker)
+		marker.free()
+		car.call("RebuildKeychain", true)
+		if bool(car.call("HasKeychain")):
+			fail("Un modèle sans marqueur Keychain ne doit pas avoir de peluche.")
+			return
 	print("PASS  [%s] essuie-glace résolu, immobile à l'arrêt, plaqué à 300 km/h et au freinage, dévié en dérapage (%.1f°), balayage à %.0f mm près de la vitre" % [
 		vehicle_id, rad_to_deg(float(slide["yaw"])), glass_drift * 1000.0])
 	quit(0)

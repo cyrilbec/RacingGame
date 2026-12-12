@@ -15,11 +15,11 @@ internal static class AeroScenarios
     private static readonly FlatTrack Flat = new(SurfaceType.TarmacDry);
 
     [UnsafeAccessor(UnsafeAccessorKind.Field, Name = "_velocity")]
-    private static extern ref Vector3 Velocity(VehicleSimulator simulator);
+    internal static extern ref Vector3 Velocity(VehicleSimulator simulator);
     [UnsafeAccessor(UnsafeAccessorKind.Field, Name = "_angularVelocity")]
-    private static extern ref Vector3 Spin(VehicleSimulator simulator);
+    internal static extern ref Vector3 Spin(VehicleSimulator simulator);
     [UnsafeAccessor(UnsafeAccessorKind.Field, Name = "_position")]
-    private static extern ref Vector3 Center(VehicleSimulator simulator);
+    internal static extern ref Vector3 Center(VehicleSimulator simulator);
     [UnsafeAccessor(UnsafeAccessorKind.Field, Name = "_orientation")]
     private static extern ref Quaternion Orientation(VehicleSimulator simulator);
     [UnsafeAccessor(UnsafeAccessorKind.Field, Name = "_wheelAngularSpeed")]
@@ -302,14 +302,14 @@ internal static class AeroScenarios
         return car.ReadTelemetry().Aero!.Value;
     }
 
-    private static void Seed(VehicleSimulator car, VehicleSpecs specs, VehicleSpawn spawn, Vector3 velocity)
+    internal static void Seed(VehicleSimulator car, VehicleSpecs specs, VehicleSpawn spawn, Vector3 velocity)
     {
         car.Reset(spawn);
         Velocity(car) = velocity;
         Array.Fill(Wheels(car), velocity.X / specs.WheelRadiusMeters);
     }
 
-    private static VehicleSpawn Spawn(VehicleSpecs specs, float height = 0f)
+    internal static VehicleSpawn Spawn(VehicleSpecs specs, float height = 0f)
     {
         float sag = float.Lerp(specs.EstimateStaticRideHeight(false).RideHeightLossMeters,
             specs.EstimateStaticRideHeight(true).RideHeightLossMeters, specs.FrontWeightDistribution);

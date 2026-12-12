@@ -68,6 +68,22 @@ public sealed partial class VehicleSimulator : IVehicleSimulation, IVehicleStepS
         return ReadStepResult();
     }
 
+    public VehicleStepResult Advance(float fixedDeltaSeconds, in DriverInputs command, in AeroWake wake)
+    {
+        if (!wake.IsValid) throw new ArgumentException("Wake factors must be in [0, 1].", nameof(wake));
+        SetDriverInputs(in command);
+        StepCore(fixedDeltaSeconds, wake);
+        return ReadStepResult();
+    }
+
+    public bool TryReadWakeGeometry(out float bodyAreaM2, out float frontAxleMeters, out float rearAxleMeters)
+    {
+        bodyAreaM2 = _specs.Aerodynamics?.Body?.AreaM2 ?? 0f;
+        frontAxleMeters = _specs.FrontAxleOffsetMeters;
+        rearAxleMeters = _specs.RearAxleOffsetMeters;
+        return bodyAreaM2 > 0f;
+    }
+
     // Footprint of the last step: world contact of each wheel, the road projection its grid accesses
     // were made at, and whether the wheel carried a load. Rewritten by every step, cleared by ResetVehicle; not part of the snapshot
     // (the session drops its footprints at Reset and LoadState).

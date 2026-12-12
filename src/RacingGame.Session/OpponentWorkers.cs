@@ -134,6 +134,15 @@ public sealed partial class PhysicsSession
         return false;
     }
 
+    private void ResolveCarContacts() =>
+        CarContactCount += CarContactSolver.Resolve(_bodies, _boundCenters, _boundRadii, _opponentCount + 1);
+
+    private OpponentStates CollectOpponents()
+    {
+        OpponentStates states = default;
+        for (int i = 0; i < _opponentCount; i++) states[i] = OpponentState.From(in _opponentResults[i]);
+        return states;
+    }
     /// <summary>Reads the footprint of opponent <paramref name="i"/> after its step; a solver without it forces the serial order.</summary>
     private void ReadOpponentFootprint(int i)
     {
@@ -209,7 +218,7 @@ public sealed partial class PhysicsSession
             source.UsesTarmacAssist ? assistTrack : null, _opponentResults[i].GearChange, state.AngularVelocityRadPerSec.Z);
         DriverInputs command = source.GetCommand(in carStep, in observation);
         if (_opponentStepSources[i] is { } lightSource)
-            _opponentResults[i] = lightSource.Advance(dt, in command);
+            _opponentResults[i] = lightSource.Advance(dt, in command, in _wakes[i + 1]);
         else
         {
             VehicleFrame opponentFrame = _opponentSolvers[i].Step(dt, in command);

@@ -167,3 +167,10 @@ Mesures `--calibrate porsche_992_gt3_cup` et `--limit porsche_992_gt3_cup`. E1 �
 | `compound.front.lateralGrip` | 1,800 | D1 1,54 g ; D2 1,58 g | adhérence du slick monotype sous la GT3 ; D1 [1,25-1,55] |
 
 Restent : L10 156° (cible contestée, voir « Limites connues »), W1 lat 0,942 et W12, W13 (voir « Calibrage réel (mouillé) »).
+
+## Sillage
+
+- `aeroMap.wakeSensitivityFront` 1.5, `wakeSensitivityRear` 1.0 ; `VirtualOriginFactor` 4 (défaut, non modifié).
+- Mesuré à 180 km/h en suivant une voiture identique à 10 et 20 m (nez-queue) : perte d'appui totale 17.0 % et 13.2 %, gain de traînée 11.0 % et 8.5 % (S·Cx publié par le solveur 0,888 m²). Scénario « calibrage A5 ».
+- Source : estimation de catégorie Cup (mêmes sensibilités que la GT3 R). Incertitude : ± 5 points de perte d'appui ; confiance `estimate`, aucune donnée publiée ni télémétrie de suivi.
+

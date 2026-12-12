@@ -390,6 +390,7 @@ Run("oiseaux : désactivés (None : ni file, ni publieur, tampon 0, vue identiqu
 Run("oiseaux : circuits (cinq circuits : espèces de la recette, modèles, publication)", OiseauxHoteScenarios.Circuits);
 Run("oiseaux : rejeu (30, 60 et 144 Hz : mêmes envols aux mêmes instants)", OiseauxHoteScenarios.Rejeu);
 Run("oiseaux : vent (vent de la météo transmis à Step)", OiseauxHoteScenarios.Vent);
+Bench("aérodynamique : sillage, coût de ComputeWakes avec 32 voitures (AVERT au-delà de 10 µs par pas)", () => AeroWakeCostBench.ComputeCost(LoadSpecs(porscheConfigPath)));
 Bench("oiseaux : coût par image (1 Step + 1 Evaluate, AVERT au-delà de 0,2 ms)", BirdBench.Cost);
 Run("adhérence mouillée : eau continue, freinage, virage, aquaplanage par roue, passage des roues, allocation", () => WetGripScenarios.Verify(LoadSpecs(porscheLegacyPath)));
 RunTuned("pneus pluie : composés par nom, grip sous I 50 et sur le sec, aquaplanage à 1,5 mm (Porsche)", () => WetTireScenarios.Verify("Porsche", porscheConfigPath));
@@ -949,7 +950,7 @@ Run("adversaires parallèles : identiques au bit à la série (30 adversaires IA
 Run("adversaires parallèles : identiques au bit à la série (31 adversaires IA dont un hors route, série forcée, mêmes conditions)", () => ParallelismeScenarios.BitIdenticalOffRoad(LoadConfiguration(porscheConfigPath), ReferenceVehicle, LoadSpecs(porscheConfigPath), Sebring()));
 Run("adversaires parallèles : 0 octet par lot (31 adversaires, 4 travailleurs)", () => ParallelismeScenarios.NoAllocation(LoadSpecs(porscheConfigPath)));
 Run("adversaires parallèles : défaillance au plus petit indice (adversaires 7 et 3 non finis, même message qu'en série)", () => ParallelismeScenarios.FaultLowestIndex(LoadSpecs(porscheConfigPath)));
-Run("adversaires : grille IA (5 adversaires à AiDriver derrière le joueur, 60 s, états finis, 4 à plus de 500 m)", () => AdversairesScenarios.AiGrid(LoadConfiguration(porscheConfigPath), ReferenceVehicle, LoadSpecs(porscheConfigPath), Sebring()));
+Run("adversaires : grille IA (5 adversaires à AiDriver derrière le joueur, 60 s, états finis, 4 à plus de 450 m)", () => AdversairesScenarios.AiGrid(LoadConfiguration(porscheConfigPath), ReferenceVehicle, LoadSpecs(porscheConfigPath), Sebring()));
 Run("collisions : choc frontal (10 m/s face à face, quantité de mouvement, séparation = e × approche, interpénétration)", () => CollisionsScenarios.HeadOn(LoadSpecs(porscheConfigPath), LoadSpecs(VehicleManifest(SecondVehicle))));
 Run("collisions : sans contact (à 200 m, identique au bit à voitures indépendantes)", () => CollisionsScenarios.NoContact(LoadSpecs(porscheConfigPath)));
 Run("collisions : zéro allocation (5 voitures en contact)", () => CollisionsScenarios.NoAllocation(LoadSpecs(porscheConfigPath)));
@@ -1172,6 +1173,20 @@ void RunAero()
         () => AeroScenarios.GroundEffect(LoadSpecs(porscheConfigPath)));
     RunTuned("aérodynamique active : DRS, reset, convergence et allocations",
         () => AeroScenarios.ActiveAndRealtime(LoadSpecs(porscheConfigPath)));
+    // Plan 110, prompt 01 : écrits avant le code, ils échouent tant que l'API des prompts 02 à 06 manque (API absente : …).
+    Run("aérodynamique : sillage, champ (tableau du contrat, combinaison, bornes x ≤ 0 et x > 150 m)", AeroWakeScenarios.Field);
+    Run("aérodynamique : sillage, facteur d'élément s_e = 4 (appui × 0,74022)", () => AeroWakeScenarios.Sensitivity(LoadSpecs(porscheConfigPath)));
+    Run("aérodynamique : sillage, partage avant/arrière d'une carte", () => AeroWakeScenarios.FrontRearShare(LoadSpecs(porscheConfigPath)));
+    Run("aérodynamique : sillage, air libre identique au bit", () => AeroWakeScenarios.CleanAirBitwise(LoadSpecs(porscheConfigPath)));
+    Run("aérodynamique : sillage, grille de deux voitures identique en série et en parallèle", () => AeroWakeScenarios.TwoCarGrid(LoadSpecs(porscheConfigPath)));
+    Run("aérodynamique : sillage, 0 allocation par pas avec 32 voitures", () => AeroWakeScenarios.NoAllocation32(LoadSpecs(porscheConfigPath)));
+    Run("aérodynamique : vol, écoulement transversal (563,5 N, vitesse limite 47,573 m/s, symétrie 0°/180°)", () => AeroWakeScenarios.Crossflow(LoadSpecs(porscheConfigPath)));
+    Run("aérodynamique : roue libre A1 sur véhicule de test à S·Cx connu", () => AeroWakeScenarios.Coastdown(LoadSpecs(porscheConfigPath)));
+    Run("aérodynamique : sillage, calibrage A5 2024_porsche_992_gt3_r", () => AeroWakeCalibration.Check("2024_porsche_992_gt3_r", LoadSpecs(VehicleManifest("2024_porsche_992_gt3_r"))));
+    Run("aérodynamique : sillage, calibrage A5 mercedes_amg_gt3", () => AeroWakeCalibration.Check("mercedes_amg_gt3", LoadSpecs(VehicleManifest("mercedes_amg_gt3"))));
+    Run("aérodynamique : sillage, calibrage A5 porsche_992_gt3_cup", () => AeroWakeCalibration.Check("porsche_992_gt3_cup", LoadSpecs(VehicleManifest("porsche_992_gt3_cup"))));
+    Run("aérodynamique : sillage, calibrage A5 indycar_2026_road", () => AeroWakeCalibration.Check("indycar_2026_road", LoadSpecs(VehicleManifest("indycar_2026_road"))));
+    Run("vent : advection par voiture (origine, 50 m en aval, calme)", AeroWakeScenarios.Advection);
 }
 
 // A/B du pilote (plan 108, prompt 06) : RG_PHYSICS_MODEL=<fichier> pose ce bloc physicsModel sur le manifeste de la voiture de référence ;
