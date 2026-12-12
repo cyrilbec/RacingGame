@@ -12,7 +12,9 @@ import numpy as np
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-from pilot_inventory import array, asset_bounds, detect, label_components, placement_row, read, signature, vec
+from scipy.spatial import cKDTree
+from pilot_inventory import (MOBILE_PROFILES, RIGID_BLOCKER, array, asset_bounds, detect, label_components, mesh_components,
+                             mobile_class, placement_row, read, signature, size_verdict, vec)
 
 UP = np.array([0., 0., 1.])
 
@@ -174,7 +176,100 @@ def validate_profile(profile):
                     math.isclose(sum(p["massKg"] for p in parts), profile["massKg"]), "rupture ou pièces invalides")
 
 
-def apply_corrections(directory, rules, profiles, boxes, meshes, placements, segments):
+def mesh_name(info):
+    src = info["source"]
+    return " ".join([src["nodeName"], src["meshName"], src["material"]])
+
+
+def blocker_tree(meshes, placements):
+    """Rigid pole, fence and armco geometry that disqualifies a free panel standing against it."""
+    clouds = [coords for info, coords, _ in meshes.values()
+              if mobile_class(mesh_name(info)) is None and re.search(RIGID_BLOCKER, mesh_name(info).lower())]
+    clouds += [np.array([array(row["positionMeters"]) for row in placements.values()
+                         if re.search(RIGID_BLOCKER, row["source"]["asset"].lower())]).reshape(-1, 3)]
+    points = np.concatenate(clouds)
+    return cKDTree(points) if len(points) else None, points
+
+
+def auto_rules(directory, rules, profiles, boxes, meshes, placements):
+    """Link every retained mobile candidate without a manual entry. Returns (rules, report per class)."""
+    stage = directory.name
+    report = {k: {"retenus": 0, "rejetesTaille": 0, "rejetesLiaison": 0} for k in MOBILE_PROFILES}
+    taken = [(r["target"], r.get("anchorMeters")) for r in rules if r.get("op") == "link"]
+    excluded = {r["target"] for r in rules if r.get("op") == "exclude"}
+    tree, points = blocker_tree(meshes, placements)
+
+    def near_blocker(lo, hi):
+        if tree is None:
+            return False
+        center, half = (lo + hi) / 2, (hi - lo) / 2
+        ids = tree.query_ball_point(center, float(np.linalg.norm(half)) + .3)
+        return bool(len(ids) and np.any((np.maximum(abs(points[ids] - center) - half, 0) ** 2).sum(1) <= .3 ** 2))
+
+    def known(target, anchor):
+        return target in excluded or any(t == target and (a is None or anchor is None or
+                                         np.linalg.norm(array(a) - array(anchor)) < .02) for t, a in taken)
+
+    found = []
+    for ref, (info, coords, faces) in meshes.items():
+        kind = mobile_class(mesh_name(info))
+        if not kind or ref in excluded:
+            continue
+        centers = []
+        for _, lo, hi in mesh_components(coords, faces):
+            center = (lo + hi) / 2
+            ground = boxes.road_frame(center)[0][2]
+            if not size_verdict(kind, lo, hi, ground, kind == "sign" and near_blocker(lo, hi)):
+                report[kind]["rejetesTaille"] += 1
+                continue
+            half = (hi - lo) / 2
+            anchor = vec(center)
+            if (known(ref, anchor) or any(np.linalg.norm(center - c) < .02 for c in centers)
+                    or boxes.nearby(center, np.linalg.norm(half)) or boxes.blocked(center)):
+                if not known(ref, anchor):
+                    report[kind]["rejetesLiaison"] += 1
+                continue
+            centers.append(center)
+            found.append((kind, ref, signature(info["source"]), anchor, info["family"], "composante GLB retenue par la règle de taille"))
+    bounds = {}
+    for ref, row in placements.items():
+        kind = mobile_class(row["source"]["asset"])
+        if not kind or known(ref, None):
+            continue
+        if kind != "brake":
+            asset = row["source"]["asset"]
+            bounds.setdefault(asset, asset_bounds(directory, asset))
+            at = array(row["positionMeters"])
+            low, high = bounds[asset][0] * row["scale"], bounds[asset][1] * row["scale"]
+            span = (high - low)[[2, 0]] / 2
+            lo, hi = np.array([*(at[:2] - span), at[2] + low[1]]), np.array([*(at[:2] + span), at[2] + high[1]])
+            if not size_verdict(kind, lo, hi, boxes.road_frame(array(row["positionMeters"]))[0][2], near_blocker(lo, hi)):
+                report[kind]["rejetesTaille"] += 1
+                continue
+        try:
+            panel(directory, row, boxes)
+        except (ValueError, KeyError, OSError):
+            report[kind]["rejetesLiaison"] += 1
+            continue
+        found.append((kind, ref, row["signature"], None, row["family"], "placement retenu par la règle lexicale et de taille"))
+    new, counters = [], Counter()
+    for kind, ref, sign, anchor, family, reason in sorted(found, key=lambda x: (x[0], x[1])):
+        if MOBILE_PROFILES[kind] not in profiles:
+            report[kind]["rejetesLiaison"] += 1
+            continue
+        counters[kind] += 1
+        report[kind]["retenus"] += 1
+        if family != "mobile" and not any(r.get("op") == "reclassify" and r["target"] == ref for r in new + rules):
+            new.append({"op": "reclassify", "target": ref, "family": "mobile"})
+        rule = {"op": "link", "id": f"{stage}-{kind}-{counters[kind]}", "target": ref, "signature": sign,
+                "profile": MOBILE_PROFILES[kind], "reason": reason}
+        if anchor:
+            rule["anchorMeters"] = anchor
+        new.append(rule)
+    return new, report
+
+
+def apply_corrections(directory, rules, profiles, boxes, meshes, placements, segments, families=None):
     objects, issues, excluded, overrides, added = [], [], set(), {}, {}
     candidates = {**{k: row for k, (row, _, _) in meshes.items()}, **placements, **segments}
     for index, box in enumerate(boxes.records):
@@ -224,6 +319,8 @@ def apply_corrections(directory, rules, profiles, boxes, meshes, placements, seg
             profile = profiles[rule["profile"]]
             validate_profile(profile)
             require(profile["family"] == kind, "profil incompatible")
+            if families is not None and kind not in families:
+                continue
             if raw in segments:
                 fingerprint = signature(boxes.records[source["obstacle"]])
             elif raw in meshes:
@@ -265,14 +362,19 @@ def main():
     parser.add_argument("--stage", type=Path, required=True)
     parser.add_argument("--corrections", type=Path, required=True)
     parser.add_argument("--inventory", type=Path)
+    parser.add_argument("--families", choices=["mobile"], help="mobile : n'écrit que les objets mobiles")
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
     directory = args.stage
     config = read(args.corrections)
     require(config["schemaVersion"] == 1 and config["stage"] == directory.name, "version ou circuit incohérent")
-    boxes, meshes, placements, segments = detect(directory)
+    families = {args.families} if args.families else None
+    boxes, meshes, placements, segments = detect(directory, tires=families is None)
     profiles = config["profiles"]
-    active, issues = apply_corrections(directory, config["corrections"], profiles, boxes, meshes, placements, segments)
+    extra, report = auto_rules(directory, config["corrections"], profiles, boxes, meshes, placements)
+    # Reclassifications come first so that links see the mobile family.
+    rules = [r for r in extra if r["op"] == "reclassify"] + config["corrections"] + [r for r in extra if r["op"] == "link"]
+    active, issues = apply_corrections(directory, rules, profiles, boxes, meshes, placements, segments, families)
     stage = read(directory / "stage.json")
     sources = {}
     for name in (stage["visual"], stage.get("obstacles"), "trackside.json", "dressing.json"):
@@ -301,6 +403,9 @@ def main():
         inventory = {"glb": {k: v[0] for k, v in meshes.items()}, "placements": placements, "segments": segments,
                      "obstacles": solids, "active": [o["id"] for o in active], "issues": issues}
         args.inventory.write_bytes(encode(inventory, compact=True))
+    for kind, counts in report.items():
+        print(f"{config['stage']} {kind} : {counts['retenus']} retenus, {counts['rejetesTaille']} rejetés par taille, "
+              f"{counts['rejetesLiaison']} rejetés à la liaison")
     for issue in issues:
         print("AVERT", issue)
     print(f"{len(meshes)} primitives candidates, {len(placements)} placements, {len(segments)} segments candidats, {len(active)} actifs")

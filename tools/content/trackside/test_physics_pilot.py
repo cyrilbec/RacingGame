@@ -4,9 +4,12 @@ from pathlib import Path
 import sys
 import unittest
 
+import numpy as np
+
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import build_physics_pilot as pilot
+import pilot_inventory as inventory
 
 
 class SebringPilot(unittest.TestCase):
@@ -17,8 +20,50 @@ class SebringPilot(unittest.TestCase):
         cls.data = pilot.detect(cls.directory)
         cls.panel = next(r for r in cls.config["corrections"] if r["id"] == "sebring-board-590")
 
-    def apply(self, rules, profiles=None):
-        return pilot.apply_corrections(self.directory, rules, profiles or self.config["profiles"], *self.data)
+    def apply(self, rules, profiles=None, families=None):
+        return pilot.apply_corrections(self.directory, rules, profiles or self.config["profiles"], *self.data, families)
+
+    def test_classes_and_size_rule(self):
+        box = lambda hx, hy, hz, z=0: (np.array([-hx, -hy, z]), np.array([hx, hy, z + 2 * hz]))
+        self.assertEqual([inventory.mobile_class(n) for n in ("cone_022", "brake_board_100", "sign_stop", "armco_rail", "tyre_sign")],
+                         ["plot", "brake", "sign", None, None])
+        self.assertTrue(inventory.size_verdict("plot", *box(.2, .2, .3), 0))
+        self.assertFalse(inventory.size_verdict("plot", *box(.5, .2, .3), 0))
+        self.assertTrue(inventory.size_verdict("brake", *box(5, 5, 5), 0))
+        self.assertTrue(inventory.size_verdict("sign", *box(.05, .6, .5), 0))
+        self.assertFalse(inventory.size_verdict("sign", *box(.5, .6, .5), 0))
+        self.assertFalse(inventory.size_verdict("sign", *box(.05, 1.5, .5), 0))
+        self.assertFalse(inventory.size_verdict("sign", *box(.05, .6, 1), 0))
+        self.assertFalse(inventory.size_verdict("sign", *box(.05, .6, .5, z=.5), 0))
+        self.assertFalse(inventory.size_verdict("sign", *box(.05, .6, .5), 0, blocked=True))
+
+    def test_sign_panel_profile(self):
+        profiles = self.config["profiles"]
+        pilot.validate_profile(profiles["sign-panel"])
+        brake = profiles["braking-board"]
+        sign = profiles["sign-panel"]
+        self.assertEqual(sign["massKg"], 12)
+        self.assertEqual(sign["breakForceN"], 1.5 * brake["breakForceN"])
+        self.assertEqual(len(sign["pieces"]), 2)
+        self.assertEqual([p["offsetMeters"][2] for p in sign["pieces"]], [.4, -.4])
+
+    def test_automatic_links_and_mobile_only(self):
+        rules, report = pilot.auto_rules(self.directory, self.config["corrections"], self.config["profiles"], *self.data[:3])
+        links = [r for r in rules if r["op"] == "link"]
+        self.assertTrue(all(r["id"].startswith("sebring-") for r in links))
+        for kind in ("plot", "sign"):
+            self.assertGreater(report[kind]["retenus"], 0)
+            self.assertGreater(report[kind]["rejetesTaille"], 0)
+        everything = [r for r in rules if r["op"] == "reclassify"] + self.config["corrections"] + links
+        active, issues = self.apply(everything)
+        self.assertEqual(issues, [])
+        self.assertEqual(len(active), 4 + len(links))
+        manual = self.apply(self.config["corrections"])[0]
+        self.assertTrue(all(o in active for o in manual))
+        only, issues = self.apply(everything, families={"mobile"})
+        self.assertEqual(issues, [])
+        self.assertEqual({o["family"] for o in only}, {"mobile"})
+        self.assertEqual(len(only), len(active) - 2)
 
     def test_pilot(self):
         rows, issues = self.apply(self.config["corrections"])
