@@ -618,8 +618,11 @@ Run("véhicule IndyCar : charge et cohérence des unités et de la géométrie d
 Run("véhicule IndyCar : banc des trois montes Firestone", () => VehicleContractScenarios.VerifyIndyCarTires(packagesDirectory));
 foreach (string folder in VehicleContractScenarios.PackageFolders(packagesDirectory))
     Run($"Empreinte du solveur au bit près : {Path.GetFileName(folder)}, 400 et 1 000 Hz, dix manœuvres", () => SolverFingerprintScenarios.Verify(folder, updateFingerprints));
+foreach (string folder in VehicleContractScenarios.PackageFolders(packagesDirectory).Where(SolverFingerprintScenarios.SwitchedToNewModel))
+    Run($"Empreinte du mode nouveau au bit près : {Path.GetFileName(folder)}, 400 et 1 000 Hz, dix manœuvres", () => SolverFingerprintScenarios.VerifyNewModel(folder, updateFingerprints));
 PhysiqueModeleScenarios.Register(Run, packagesDirectory, porscheConfigPath, Sebring);
 ParcCouverture.Register(Run, packagesDirectory);
+ParcIndyCar.Register(Run, RunTuned, packagesDirectory);
 Run("parc : liés pont rigide : masse et inertie d'essieu dans le pas (2×2 analytique, égalité à deux roues, inertie, énergie, zéro allocation)", () => SuspensionIntegrationScenarios.RigidAxle(LegacyPorsche()));
 Run("pas léger : identique au bit à Step (dix manœuvres de l'empreinte, 400 et 1 000 Hz)", () => PasLegerScenarios.Verify(LoadSpecs(porscheConfigPath)));
 Run("session : pas léger identique au bit (joueur, 5 adversaires, essuie-glaces, 400, 1 000 et 2 000 Hz)", () => PasLegerScenarios.VerifySession(LoadSpecs(porscheConfigPath)));

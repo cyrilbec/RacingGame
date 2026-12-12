@@ -1,0 +1,66 @@
+{
+ "vehicle": "indycar_2026_road",
+ "targets": [
+  {
+   "id": "P2",
+   "label": "vitesse de pointe, sol plat, primaire",
+   "group": "straight",
+   "min": 270,
+   "max": 310,
+   "unit": "km/h",
+   "confidence": "estimate",
+   "source": "est. : 300 km/h annoncés dans la fiche UI du mod ; courbe moteur réduite à 520 kW (SPECIFICATIONS.md)"
+  },
+  {
+   "id": "D1",
+   "label": "a_y max, R 40 m",
+   "group": "dry",
+   "min": 1.5,
+   "max": 2.0,
+   "unit": "g",
+   "confidence": "estimate",
+   "source": "est. monoplace à slick Firestone Firehawk (grip de manifeste 1,75), peu d'appui à 95 km/h"
+  },
+  {
+   "id": "D2",
+   "label": "a_y max, 150 km/h",
+   "group": "dry",
+   "min": 1.9,
+   "max": 2.8,
+   "unit": "g",
+   "confidence": "estimate",
+   "source": "est. kit route Dallara IR-18, appui équivalent 3,1 m2 (SPECIFICATIONS.md)"
+  },
+  {
+   "id": "D5",
+   "label": "distance 200-0 km/h",
+   "group": "dry",
+   "min": 65,
+   "max": 85,
+   "unit": "m",
+   "confidence": "estimate",
+   "source": "est. : freins carbone PFC, décélération moyenne 1,9 à 2,4 g avec l'appui (règlement INDYCAR § 14.13 pour le freinage)",
+   "note": "Le manifeste d'origine donne 95,9 m (SPECIFICATIONS.md) : écart rattaché à cette cible, à traiter par la revue du parc (prompt 09 du plan 109)."
+  },
+  {
+   "id": "D6",
+   "label": "gradient de sous-virage K, R 40 m",
+   "group": "dry",
+   "min": 0.2,
+   "max": 1.5,
+   "unit": "°/g",
+   "confidence": "estimate",
+   "source": "Milliken RCVD ch. 5, est."
+  },
+  {
+   "id": "D7",
+   "label": "K, 150 km/h",
+   "group": "dry",
+   "min": 0.2,
+   "max": 1.5,
+   "unit": "°/g",
+   "confidence": "estimate",
+   "source": "est."
+  }
+ ]
+}

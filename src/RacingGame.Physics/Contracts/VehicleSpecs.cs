@@ -168,7 +168,11 @@ public struct VehicleSpecs
         float axleShare = front ? FrontWeightDistribution : 1f - FrontWeightDistribution;
         float wheelLoad = MassKg * Gravity * axleShare * 0.5f;
         float unsprungWeight = (GetUnsprungWheel(front)?.MassKg ?? 0f) * Gravity;
-        float compression = GetSuspension(front).EstimateStaticCompressionMeters(MathF.Max(0f, wheelLoad - unsprungWeight));
+        AxleSuspensionSpecs suspension = GetSuspension(front);
+        // Mode nouveau : le ressort d'un train à tables agit au combiné, la raideur à la roue est k x rapport de levier² (le mode historique garde son estimation).
+        if (PhysicsModel is not null && suspension.Kinematics is { } block)
+            suspension = suspension with { SpringRateNPerMeter = suspension.SpringRateNPerMeter * Suspension.AxleKinematics.RestLeverRatioSquared(block, WheelRadius(front)) };
+        float compression = suspension.EstimateStaticCompressionMeters(MathF.Max(0f, wheelLoad - unsprungWeight));
         float deflection = GetUnsprungWheel(front) is { } wheel ? wheelLoad / wheel.TireRateNPerMeter : 0f;
         return (compression, compression + deflection);
     }

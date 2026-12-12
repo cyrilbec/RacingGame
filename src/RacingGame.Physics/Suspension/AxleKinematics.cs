@@ -43,6 +43,19 @@ internal sealed class AxleKinematics
         RackSign = rest.RotationPerRack.Z < 0f ? -1f : 1f;
     }
 
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<SuspensionKinematicsSpecs, object> RestRatios = new();
+
+    /// <summary>Squared lever ratio of the coil-over at the rest pose (wheel rate = coil-over rate x this), from a three-node table; memoised per block.</summary>
+    internal static float RestLeverRatioSquared(SuspensionKinematicsSpecs block, float wheelRadiusMeters)
+    {
+        if (RestRatios.TryGetValue(block, out object? known)) return (float)known;
+        var tables = new SuspensionKinematics(block.ToGeometry(wheelRadiusMeters), new KinematicsGrid(0.005f, 0.005f, TableStepMeters));
+        tables.Sample(0f, 0f, out KinematicPose rest);
+        float ratio = rest.SpringRatio > 0.05f ? rest.SpringRatio * rest.SpringRatio : 1f;
+        RestRatios.AddOrUpdate(block, ratio);
+        return ratio;
+    }
+
     /// <summary>Tables of the axle, or null without a <c>kinematics</c> block. Throws on a geometry the linkage cannot follow.</summary>
     public static AxleKinematics? Create(in VehicleSpecs specs, bool front)
     {

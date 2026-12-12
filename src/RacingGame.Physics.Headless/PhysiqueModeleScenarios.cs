@@ -134,9 +134,10 @@ internal static partial class PhysiqueModeleScenarios
         if (SolverRevision.Current != 10) throw new InvalidOperationException($"H1 : SolverRevision {SolverRevision.Current} au lieu de 10.");
         foreach (string folder in folders)
         {
-            JsonNode manifest = JsonNode.Parse(File.ReadAllText(Path.Combine(folder, "vehicle.json")))!;
+            // Une voiture basculée (plan 109) garde sa référence historique par la copie de son manifeste d'origine, sans bloc.
+            JsonNode manifest = JsonNode.Parse(File.ReadAllText(SolverFingerprintScenarios.HistoricalManifest(folder)))!;
             if (manifest["physicsModel"] is not null)
-                throw new InvalidOperationException($"H1 : {Path.GetFileName(folder)} porte déjà un bloc physicsModel (la référence historique est celle des manifestes sans bloc).");
+                throw new InvalidOperationException($"H1 : le manifeste historique de {Path.GetFileName(folder)} porte un bloc physicsModel (la référence historique est celle des manifestes sans bloc).");
             SolverFingerprintScenarios.Verify(folder, update: false);
         }
         JsonNode reference = JsonNode.Parse(File.ReadAllText(SolverFingerprintScenarios.ReferenceFile()))!;

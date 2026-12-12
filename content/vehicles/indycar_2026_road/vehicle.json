@@ -53,17 +53,7 @@
     "frontWheelRadiusMeters": 0.32743,
     "steeringRatio": 10,
     "maximumRoadWheelAngleRadians": 0.42,
-    "steering": {
-      "front": {
-        "casterRadians": 0.1,
-        "kingpinInclinationRadians": 0.15,
-        "scrubRadiusMeters": 0.015,
-        "camberRadians": -0.035,
-        "toeRadians": 0,
-        "leverage": 1
-      },
-      "ackermannFraction": 0.8
-    },
+    "steering": { },
     "frontBrakeTorqueNm": 2500,
     "rearBrakeTorqueNm": 1800,
     "aerodynamics": {
@@ -154,16 +144,36 @@
       "springRateNPerMeter": 150000,
       "dampingNsPerMeter": 4800,
       "front": {
-        "springRateNPerMeter": 145000,
-        "dampingNsPerMeter": 4500,
-        "antiRollRateNPerMeter": 24000,
-        "unsprungWheel": { "massKg": 22, "tireRateNPerMeter": 225000, "tireDampingNsPerMeter": 900 }
+        "springRateNPerMeter": 423700,
+        "dampingNsPerMeter": 13150,
+        "antiRollRateNPerMeter": 46700,
+        "unsprungWheel": { "massKg": 22, "tireRateNPerMeter": 225000, "tireDampingNsPerMeter": 900 },
+        "kinematics": {
+          "type": "doubleWishbone",
+          "upperInner": [[1.5795, 0.216, 0.3888], [0.8735, 0.274, 0.3878]], "upperOuter": [1.5017, 0.7257, 0.3758],
+          "lowerInner": [[1.6355, 0.203, 0.1968], [0.8635, 0.267, 0.1928]], "lowerOuter": [1.5225, 0.757, 0.1688],
+          "tieRodInner": [1.6085, 0.105, 0.3948], "tieRodOuter": [1.5885, 0.763, 0.3828],
+          "wheelCenter": [1.5145, 0.838, 0.31783], "wheelAxis": [0, 0.99939, 0.03499],
+          "springInner": [1.4425, 0.0001, 0.3124], "springOuter": [1.4425, 0.069, 0.4456], "antiRollOuter": [1.5225, 0.607, 0.1688],
+          "rackTravelPerSteeringRadian": 0.0065, "rackTravelLimitMeters": 0.03,
+          "rocker": { "pivot": [[1.5125, 0.1578, 0.3996], [1.3725, 0.1578, 0.3996]], "pushrodOuter": [1.5125, 0.716, 0.1898], "pushrodEnd": [1.4425, 0.19, 0.4618], "springEnd": [1.4425, 0.069, 0.4456] }
+        }
       },
       "rear": {
-        "springRateNPerMeter": 160000,
-        "dampingNsPerMeter": 5000,
-        "antiRollRateNPerMeter": 18000,
-        "unsprungWheel": { "massKg": 26, "tireRateNPerMeter": 260000, "tireDampingNsPerMeter": 1000 }
+        "springRateNPerMeter": 478900,
+        "dampingNsPerMeter": 14970,
+        "antiRollRateNPerMeter": 42700,
+        "unsprungWheel": { "massKg": 26, "tireRateNPerMeter": 260000, "tireDampingNsPerMeter": 1000 },
+        "kinematics": {
+          "type": "doubleWishbone",
+          "upperInner": [[-1.1995, 0.264, 0.4395], [-1.6555, 0.167, 0.4155]], "upperOuter": [-1.5235, 0.644, 0.4185],
+          "lowerInner": [[-1.1875, 0.23, 0.2055], [-1.6325, 0.184, 0.2065]], "lowerOuter": [-1.4795, 0.643, 0.1855],
+          "tieRodInner": [-1.6125, 0.183, 0.3285], "tieRodOuter": [-1.6315, 0.702, 0.3085],
+          "wheelCenter": [-1.5145, 0.7935, 0.3385], "wheelAxis": [0, 1, 0],
+          "springInner": [-1.3485, 0.0207, 0.2454], "springOuter": [-1.3485, 0.0806, 0.3829], "antiRollOuter": [-1.4795, 0.493, 0.1855],
+          "rackTravelPerSteeringRadian": 0, "rackTravelLimitMeters": 0,
+          "rocker": { "pivot": [[-1.2785, 0.175, 0.3417], [-1.4185, 0.175, 0.3417]], "pushrodOuter": [-1.4865, 0.648, 0.2175], "pushrodEnd": [-1.3485, 0.205, 0.4105], "springEnd": [-1.3485, 0.0806, 0.3829] }
+        }
       }
     },
     "tires": {
@@ -370,6 +380,32 @@
           {"type": "pageDots", "x": 1000, "y": 617, "radius": 6, "gap": 22, "align": "right", "color": "dimHalf", "currentColor": "cyan"}
       ]}
     ]
+  },
+  "physicsModel": {
+    "revision": 1,
+    "front": {
+      "radialStiffnessNPerM": 225000,
+      "radialDampingNsPerM": 900,
+      "unsprungMassKg": 22,
+      "brushStiffnessLongitudinalNPerM2": 5600000,
+      "brushStiffnessLateralNPerM2": 6400000,
+      "carcassLongitudinalStiffnessNPerM": 489000,
+      "carcassLateralStiffnessNPerM": 304000,
+      "carcassTorsionalStiffnessNmPerRad": 350,
+      "brakeMount": "outboard"
+    },
+    "rear": {
+      "radialStiffnessNPerM": 260000,
+      "radialDampingNsPerM": 1000,
+      "unsprungMassKg": 26,
+      "brushStiffnessLongitudinalNPerM2": 6100000,
+      "brushStiffnessLateralNPerM2": 7000000,
+      "carcassLongitudinalStiffnessNPerM": 528000,
+      "carcassLateralStiffnessNPerM": 337000,
+      "carcassTorsionalStiffnessNmPerRad": 350,
+      "brakeMount": "outboard"
+    },
+    "suspension": { "producer": "tables" }
   },
   "dashboardLights": {
     "onIntensity": 2.0,
