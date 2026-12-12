@@ -437,6 +437,141 @@ internal static class SuspensionIntegrationScenarios
         Require(bytes == 0, $"les roues guidées ont alloué {bytes} octets en 4 000 pas");
     }
 
+    // ---- rigid axle (plan 109, prompt 11) ------------------------------------------------------------------------
+
+    /// <summary>The Porsche on guided wheels whose rear axle is a rigid axle of mass <paramref name="massKg"/> and roll inertia
+    /// <paramref name="inertiaKgM2"/> (null = independent rear wheels); <paramref name="modern"/> puts the car in the new mode.</summary>
+    private static VehicleSpecs RigidVariant(VehicleSpecs porsche, bool modern, float? massKg, float inertiaKgM2 = 0f, bool undamped = false)
+    {
+        VehicleSpecs v = Variant(porsche, true, .08f, .10f);
+        if (undamped) v = Undamped(v);
+        if (massKg is { } mass)
+            v.RearSuspension = v.RearSuspension!.Value with
+            {
+                Kinematics = v.RearSuspension.Value.Kinematics! with
+                {
+                    Linked = new LinkedAxleSpecs
+                    {
+                        Kind = LinkedAxleKind.Rigid, TrackMeters = v.RearTrackMeters, AxleMassKg = mass, AxleRollInertiaKgM2 = inertiaKgM2,
+                        Guidance = LateralGuidance.Watt, BodyEndHeightMeters = .30f
+                    }
+                }
+            };
+        if (modern)
+        {
+            PhysicsModelAxleSpecs axle = new()
+            {
+                RadialStiffnessNPerM = 300000f, RadialDampingNsPerM = 200f, UnsprungMassKg = v.RearUnsprungWheel!.Value.MassKg,
+                BrushStiffnessLongitudinalNPerM2 = 7e6f, BrushStiffnessLateralNPerM2 = 6.9e6f, CarcassLongitudinalStiffnessNPerM = 250000f,
+                CarcassLateralStiffnessNPerM = 250000f, CarcassTorsionalStiffnessNmPerRad = 600f, BrakeInboard = false
+            };
+            v.PhysicsModel = new PhysicsModelSpecs
+            {
+                Revision = PhysicsModelRevision.Current, Front = axle, Rear = axle,
+                SuspensionProducer = massKg is null ? PhysicsModelSuspensionProducer.Tables : PhysicsModelSuspensionProducer.Linkage
+            };
+        }
+        return v;
+    }
+
+    /// <summary>Drop on a rolled car: peak change of the rear travel difference over the first 80 ms and the state after one second.</summary>
+    private static (float Difference, Vector3 Position, float RollRad, float RearLeft, float RearRight) RigidDrop(VehicleSpecs specs, float rollRad = .03f)
+    {
+        float rest = CalibrationScenarios.Create(Variant(specs, false)).ReadSnapshot().PositionMeters.Z;
+        VehicleSimulator sim = new(new SimulationSetup(specs, new FlatTrack(SurfaceType.TarmacDry)));
+        sim.ResetVehicle(new Vector3(0f, 0f, rest + .02f), Quaternion.CreateFromAxisAngle(Vector3.UnitX, rollRad));
+        sim.SetDriverInputs(new DriverInputs { RequestedGear = 0 });
+        float peak = 0f, first = 0f;
+        VehicleRenderSnapshot snapshot = default;
+        for (int i = 0; i < Hz; i++)
+        {
+            sim.Step(Dt);
+            snapshot = sim.ReadSnapshot();
+            float difference = snapshot.SuspensionCompressionRearLeftMeters - snapshot.SuspensionCompressionRearRightMeters;
+            if (i == 0) first = difference;
+            else if (i < Hz / 12) peak = MathF.Max(peak, MathF.Abs(difference - first));
+        }
+        Vector3 forward = Vector3.Transform(Vector3.UnitY, snapshot.Orientation);
+        return (peak, snapshot.PositionMeters, MathF.Asin(Math.Clamp(forward.Z, -1f, 1f)), snapshot.SuspensionCompressionRearLeftMeters, snapshot.SuspensionCompressionRearRightMeters);
+    }
+
+    /// <summary>Mass and roll inertia of a rigid axle inside the step: the 2×2 solve is the analytic response, it reduces to two
+    /// independent wheels for the axle of two point masses, the inertia and the mass change the response, the energy stays bounded
+    /// without dissipation (both modes) and the step allocates nothing.</summary>
+    internal static void RigidAxle(VehicleSpecs porsche)
+    {
+        // 1. Analytic 2x2 solve without stiffness nor damping: heave m/2 per wheel, roll I/t² per wheel.
+        const double mass = 90, inertia = 40, track = 1.5, dt = 1e-3, force = 100;
+        double a = mass / 4 + inertia / (track * track), b = mass / 4 - inertia / (track * track);
+        (double heaveLeft, double heaveRight) = Simulation.VerticalDynamics.ImplicitCoupledPairSpeedChange(a, b, force, force, 0, 0, 0, 0, 0, 0, dt);
+        (double rollLeft, double rollRight) = Simulation.VerticalDynamics.ImplicitCoupledPairSpeedChange(a, b, force, -force, 0, 0, 0, 0, 0, 0, dt);
+        Require(Math.Abs(heaveLeft - dt * force / (mass / 2)) < 1e-12 && Math.Abs(heaveRight - heaveLeft) < 1e-12,
+            $"pompage pur : Δq̇ {heaveLeft:G6} au lieu de {dt * force / (mass / 2):G6}");
+        double expectedRoll = dt * force * track * track / (2 * inertia);
+        Require(Math.Abs(rollLeft - expectedRoll) < 1e-12 && Math.Abs(rollRight + expectedRoll) < 1e-12,
+            $"roulis pur : Δq̇ {rollLeft:G6} et {rollRight:G6} au lieu de ±{expectedRoll:G6}");
+
+        float mu = porsche.RearUnsprungWheel!.Value.MassKg, t = porsche.RearTrackMeters;
+        foreach (bool modern in new[] { false, true })
+        {
+            string mode = modern ? "mode nouveau" : "mode historique";
+            // 2. Two point masses at ±t/2 give diag(m_u): the same car with independent rear wheels, to the rounding of the solve.
+            var free = RigidDrop(RigidVariant(porsche, modern, null));
+            var pointMasses = RigidDrop(RigidVariant(porsche, modern, 2f * mu, mu * t * t / 2f));
+            var heavy = RigidDrop(RigidVariant(porsche, modern, 2f * mu, 30f * mu * t * t / 2f));
+            var heavier = RigidDrop(RigidVariant(porsche, modern, 40f * mu, mu * t * t / 2f));
+            Console.WriteLine($"  pont rigide, {mode} : écart arrière maximal {F(free.Difference * 1e3)} mm (roues libres), {F(pointMasses.Difference * 1e3)} mm (deux masses ponctuelles), " +
+                $"{F(heavy.Difference * 1e3)} mm (inertie ×30), {F(heavier.Difference * 1e3)} mm (masse ×20) ; écart d'état {F(Vector3.Distance(free.Position, pointMasses.Position) * 1e3, "F4")} mm");
+            Require(Vector3.Distance(free.Position, pointMasses.Position) < 5e-4f && MathF.Abs(free.RollRad - pointMasses.RollRad) < 1e-4f &&
+                    MathF.Abs(free.RearLeft - pointMasses.RearLeft) < 5e-4f && MathF.Abs(free.RearRight - pointMasses.RearRight) < 5e-4f,
+                $"{mode} : l'essieu de deux masses ponctuelles doit égaler deux roues libres (position {Vector3.Distance(free.Position, pointMasses.Position):G3} m)");
+            // 3. The roll inertia and the mass of the axle enter the step: the wheels no longer follow the chassis as independent masses
+            // (a heavy axle lags behind the spring, so the travel difference changes by more than 10 %).
+            Require(MathF.Abs(heavy.Difference - free.Difference) > .1f * free.Difference,
+                $"{mode} : l'inertie de roulis du pont doit modifier l'écart des roues ({heavy.Difference * 1e3:F3} mm contre {free.Difference * 1e3:F3} mm)");
+            Require(MathF.Abs(heavier.Difference - free.Difference) > .005f * free.Difference || Vector3.Distance(heavier.Position, free.Position) > 1e-4f,
+                $"{mode} : la masse d'essieu doit entrer dans le pas");
+        }
+
+        List<string> energyFailures = [];
+        // 4. Energy of a free oscillation without dissipation stays bounded with a mass matrix that is not diagonal, in both modes
+        // (rigid axle against two independent rear wheels and two point masses, which carry the same diagonal; the heavy axle is
+        // four times the wheels in mass and inertia).
+        // The balance of the new mode leaves out the states of the tyre (carcass, relaxation): the energy is checked in the historical mode.
+        foreach ((bool modern, int EnergyHz) in new[] { (false, 400), (false, 2000) })
+        {
+            double reference = 0;
+            foreach ((string name, float? axleMass, float axleInertia) in new[]
+                         { ("roues libres", (float?)null, 0f), ("masses ponctuelles", 2f * mu, mu * t * t / 2f), ("pont réaliste", 3f * mu, 1.5f * mu * t * t / 2f), ("pont lourd", 5f * mu, 3f * mu * t * t / 2f) })
+            {
+                VehicleSpecs specs = RigidVariant(porsche, modern, axleMass, axleInertia, undamped: true);
+                float rest = CalibrationScenarios.Create(Variant(porsche, false)).ReadSnapshot().PositionMeters.Z;
+                VehicleSimulator sim = new(new SimulationSetup(specs, new FlatTrack(SurfaceType.TarmacDry)));
+                sim.ResetVehicle(new Vector3(0f, 0f, rest + .003f), Quaternion.CreateFromAxisAngle(Vector3.UnitX, .002f));
+                sim.SetDriverInputs(new DriverInputs { RequestedGear = 0 });
+                sim.Step(1f / EnergyHz);
+                double e0 = sim.MechanicalEnergyJoules(), drift = 0;
+                for (int i = 0; i < 3 * EnergyHz; i++)
+                {
+                    sim.Step(1f / EnergyHz);
+                    drift = Math.Max(drift, Math.Abs(sim.MechanicalEnergyJoules() - e0));
+                }
+                if (axleMass is null) reference = drift;
+                double spring = 2 * porsche.GetSuspension(true).SpringRateNPerMeter + 2 * porsche.GetSuspension(false).SpringRateNPerMeter;
+                double tyre = 2 * porsche.FrontUnsprungWheel!.Value.TireRateNPerMeter + 2 * porsche.RearUnsprungWheel!.Value.TireRateNPerMeter;
+                double scale = .5 * spring * tyre / (spring + tyre) * .003 * .003;
+                Console.WriteLine($"  pont rigide, {(modern ? "mode nouveau" : "mode historique")} à {EnergyHz} Hz, {name} : dérive de l'énergie {F(drift, "F3")} J (énergie de l'oscillation {F(scale, "F3")} J, roues libres {F(reference, "F3")} J)");
+                if (!(drift < .10 * scale && drift < 1.25 * reference + .01))
+                    energyFailures.Add($"{(modern ? "nouveau" : "historique")} {EnergyHz} Hz, {name} : dérive de {drift:F3} J, plus de 10 % de {scale:F3} J ou de 125 % des roues libres ({reference:F3} J)");
+            }
+        }
+        Require(energyFailures.Count == 0, $"pont rigide, énergie : {string.Join(" ; ", energyFailures)}");
+
+        // 5. No allocation per step.
+        (long bytes, _) = Cost(RigidVariant(porsche, true, 2f * mu, 4f * mu * t * t / 2f));
+        Require(bytes == 0, $"le pont rigide a alloué {bytes} octets en 4 000 pas");
+    }
+
     internal static (long Bytes, double Microseconds) Cost(VehicleSpecs specs)
     {
         VehicleSimulator sim = new(new SimulationSetup(specs, new FlatTrack(SurfaceType.TarmacDry)));

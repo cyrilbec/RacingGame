@@ -17,8 +17,8 @@ namespace RacingGame.Physics.Headless;
 /// <item>Trains indépendants. Couvert : double triangle, anti-plongée K1/K1b, pompage/roulis V5, butée V6, banc train
 ///   (<see cref="PhysiqueModeleScenarios"/>). À implémenter : producteurs pushrod/pullrod TR1, MacPherson TR2, multibras TR3,
 ///   anti-cabrage TR4, effort de levage TR5, amortisseur asymétrique basse/haute vitesse TR6. Prompt 02.</item>
-/// <item>Trains liés. Couvert : rien (producteur « linkage » refusé au chargement). À implémenter : poutre K2, Panhard K3,
-///   compatibilité du débattement KL1. Prompt 11.</item>
+/// <item>Trains liés. Couvert (prompt 11) : poutre K2, Panhard K3, compatibilité du débattement KL1 (<see cref="ParcLies"/>), masse et
+///   inertie du pont rigide dans le pas (<see cref="SuspensionIntegrationScenarios.RigidAxle"/>), producteur « linkage » (H4b).</item>
 /// <item>Compliance des silentblocs. Couvert : rien. À implémenter : K4. Prompt 12.</item>
 /// <item>États évolutifs. Couvert : thermique à trois nœuds (<see cref="TireThermalModelScenarios"/>), plats
 ///   (<see cref="TireFlatSpotScenarios"/>), perte et reprise de contact V4, salissure (<c>RubberScenarios</c>, <c>TrackDebrisScenarios</c>).

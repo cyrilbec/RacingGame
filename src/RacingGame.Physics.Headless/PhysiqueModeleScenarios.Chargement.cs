@@ -221,6 +221,44 @@ internal static partial class PhysiqueModeleScenarios
             "H4 : sans bloc le mode est historique, sans suspension le producteur est historique");
     }
 
+    /// <summary>Plan 109, prompt 11 : le producteur « linkage » du manifeste.</summary>
+    private static void H4Linkage(string porscheManifest)
+    {
+        static void Link(JsonNode manifest, string kind = "rigid", float massKg = 90f)
+        {
+            JsonObject linked = new() { ["kind"] = kind, ["trackMeters"] = 1.5f, ["axleMassKg"] = massKg, ["axleRollInertiaKgM2"] = 40f, ["guidance"] = "watt", ["bodyEndHeightMeters"] = .33f };
+            manifest["physics"]!["suspension"]!["rear"]!["kinematics"]!["linked"] = linked;
+        }
+        string linkage = ValidBlock.Replace("\"tables\"", "\"linkage\"", StringComparison.Ordinal);
+        JsonNode accepted = Manifest(porscheManifest, linkage);
+        Link(accepted);
+        VehiclePackageDefinition package = Load(accepted);
+        VehicleSpecs specs = package.Physics.ToVehicleSpecs();
+        Require(specs.PhysicsModel?.SuspensionProducer == PhysicsModelSuspensionProducer.Linkage && specs.RearSuspension?.Kinematics?.Linked is { Kind: Suspension.LinkedAxleKind.Rigid, AxleMassKg: 90f },
+            "H4b : le producteur linkage et l'essieu lié doivent atteindre VehicleSpecs");
+        Require(specs.FrontSuspension?.Kinematics?.Linked is null, "H4b : l'essieu avant reste indépendant");
+        (string Name, JsonNode Manifest, string Path)[] refused =
+        [
+            ("linkage sans essieu lié", Manifest(porscheManifest, linkage), "physicsModel.suspension.producer"),
+            ("tables avec un essieu lié", WithLink(Manifest(porscheManifest, ValidBlock)), "physicsModel.suspension.producer"),
+            ("pont rigide sans masse", WithLink(Manifest(porscheManifest, linkage), massKg: 0f), "linked"),
+            ("genre inconnu", WithLink(Manifest(porscheManifest, linkage), kind: "solid"), "linked.kind")
+        ];
+        foreach ((string name, JsonNode manifest, string path) in refused)
+        {
+            try
+            {
+                Load(manifest);
+                throw new InvalidOperationException($"H4b : {name} : manifeste accepté");
+            }
+            catch (Exception ex) when (ex is InvalidDataException or System.Text.Json.JsonException or ArgumentException)
+            {
+                Require(ex.Message.Contains(path, StringComparison.Ordinal), $"H4b : {name} : refus sans le chemin {path} ({ex.Message.Split('\n')[0]})");
+            }
+        }
+        JsonNode WithLink(JsonNode manifest, string kind = "rigid", float massKg = 90f) { Link(manifest, kind, massKg); return manifest; }
+    }
+
     private static void H5(string porscheManifest)
     {
         VehicleSpecs hist = SpecsOf(porscheManifest, false), modern = SpecsOf(porscheManifest, true);

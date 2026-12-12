@@ -235,7 +235,8 @@ public sealed partial class VehicleSimulator
         float work = Vector3.Dot(applied, guide) + Vector3.Dot(Vector3.Cross(contact.ContactArm, groundForce) + tireMoment, uprightRate) - suspensionForce;
         Vector3 axisRate = Vector3.Cross(_angularVelocity, guide);
         float pathRate = work / mass + Vector3.Dot(contact.HubVelocity, axisRate);
-        _wheelAxialSpeeds[wheel] += _modelState is null ? pathRate * dt : ImplicitWheelSpeedChange(wheel, in contact, guide, pathRate * mass, mass, dt);
+        if (RigidAxleOf(wheel) is { } rigidAxle) StepRigidAxleWheel(wheel, rigidAxle, in contact, guide, pathRate * mass, dt);
+        else _wheelAxialSpeeds[wheel] += _modelState is null ? pathRate * dt : ImplicitWheelSpeedChange(wheel, in contact, guide, pathRate * mass, mass, dt);
 
         Vector3 rotationalAcceleration = Vector3.Cross(_angularVelocity, Vector3.Cross(_angularVelocity, contact.HubOffset));
         Vector3 guideAcceleration = rotationalAcceleration + 2f * contact.CompressionSpeed * axisRate;
@@ -267,9 +268,14 @@ public sealed partial class VehicleSimulator
         float bounded = Math.Clamp(speed, -compression / dt, (travel - compression) / dt);
         if (speed != bounded)
         {
-            float inverseWheelMass = 1f / mass;
+            // Rigid axle: the effective inverse mass of the wheel is the diagonal of the inverse axle mass matrix and the impulse
+            // also moves the other wheel of the axle through its off-diagonal term.
+            LinkedAxle? rigidAxle = RigidAxleOf(wheel);
+            (float inverseWheelMass, float inverseCoupling) = rigidAxle?.InverseMass() ?? (1f / mass, 0f);
             float impulse = (bounded - speed) * guideLength / (inverseWheelMass + GetInverseContactMass(offset, direction, inverseOrientation));
             _wheelAxialSpeeds[wheel] += impulse * guideLength * inverseWheelMass;
+            if (rigidAxle is not null)
+                _wheelAxialSpeeds[wheel ^ 1] += impulse * guideLength * inverseCoupling * _kinematicWheels[wheel ^ 1].GuideWorld.LengthSquared();
             ApplyBodyImpulse(offset, -direction * impulse, inverseOrientation);
         }
         _suspensionCompression[wheel] = Math.Clamp(compression + bounded * dt, 0f, travel);
@@ -284,6 +290,7 @@ public sealed partial class VehicleSimulator
         Vector3 localSpin = Vector3.Transform(_angularVelocity, Quaternion.Conjugate(_orientation));
         double energy = .5 * _chassis.MassKg * _velocity.LengthSquared() + .5 * Vector3.Dot(localSpin, _chassis.Inertia.Apply(localSpin)) +
             _chassis.MassKg * Gravity * _position.Z;
+        Span<float> rates = stackalloc float[4];
         for (int wheel = 0; wheel < 4; wheel++)
         {
             bool front = wheel < 2;
@@ -314,6 +321,20 @@ public sealed partial class VehicleSimulator
             Vector3 velocity = rigid + guide * rate;
             // Flat ground at z = 0: the tyre is compressed by what the hub lacks of the wheel radius.
             float deflection = MathF.Max(0f, _specs.WheelRadius(front) - (_position.Z + offset.Z));
+            if (axle?.Linked is { Specs.Kind: LinkedAxleKind.Rigid } rigidAxle)
+            {
+                // The axle moves as a rigid body along the paths: its 2×2 mass matrix acts on the absolute hub speeds along the guides
+                // (the axial speeds) instead of the two wheel masses; add the difference to the particle energy of the wheels.
+                rates[wheel] = _wheelAxialSpeeds[wheel];
+                if ((wheel & 1) == 1)
+                {
+                    (float a, float b) = rigidAxle.Mass();
+                    double left = rates[wheel - 1], right = rates[wheel];
+                    double gsLeft = _kinematicWheels[wheel - 1].GuideWorld.LengthSquared(), gsRight = guide.LengthSquared();
+                    energy += .5 * (a * (left * left + right * right) + 2 * b * left * right) -
+                        .5 * unsprung.MassKg * (left * left / gsLeft + right * right / gsRight);
+                }
+            }
             energy += .5 * unsprung.MassKg * velocity.LengthSquared() + unsprung.MassKg * Gravity * (_position.Z + offset.Z) +
                 spring + bar + .5 * unsprung.TireRateNPerMeter * deflection * deflection;
         }

@@ -31,6 +31,8 @@ internal static partial class PhysiqueModeleScenarios
             () => H3());
         run("physique : H4 refus de chargement : revision 99, front absent, peakSlipAngleDegrees saisi, chemin JSON nommé",
             () => H4(porscheManifest));
+        run("physique : H4b producteur linkage : accepté avec un essieu lié et porté à la voiture, refusé sans essieu lié, « tables » refuse un essieu lié",
+            () => H4Linkage(porscheManifest));
         run("physique : H5 grille de 8 mixte : série = parallèle au bit, historiques = grille toute historique",
             () => H5(porscheManifest));
         run("physique : H6 OptimalTrajectory sans ModelSignature : ignorée avec AVERT",

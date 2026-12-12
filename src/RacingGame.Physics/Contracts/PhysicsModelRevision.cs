@@ -60,7 +60,9 @@ public enum PhysicsModelSuspensionProducer : byte
     /// <summary>Bloc <c>suspension</c> absent : suspension historique.</summary>
     Historical = 0,
     /// <summary>Tables issues des points durs de <c>physics.suspension.*.kinematics</c>.</summary>
-    Tables = 1
+    Tables = 1,
+    /// <summary>Tables des deux essieux et au moins un essieu lié (<c>kinematics.linked</c> : poutre de torsion ou pont rigide).</summary>
+    Linkage = 2
 }
 
 /// <summary>Paramètres d'un essieu du bloc <c>physicsModel</c> (unités SI ; les dérivées ne se saisissent jamais).</summary>

@@ -1,6 +1,7 @@
 using System.Numerics;
 using RacingGame.Physics.Contracts;
 using RacingGame.Physics.Simulation;
+using RacingGame.Physics.Suspension;
 using RacingGame.Physics.Track;
 
 namespace RacingGame.Physics;
@@ -191,7 +192,14 @@ public sealed partial class VehicleSimulator
     private float ImplicitWheelSpeedChange(int wheel, in WheelContact contact, Vector3 guide, float generalizedForce, float mass, float dt)
     {
         float guideSquared = guide.LengthSquared();
-        float stiffness, damping;
+        WheelTangent(wheel, in contact, guide, out float stiffness, out float damping);
+        return guideSquared * (float)VerticalDynamics.ImplicitSpeedChange(mass * guideSquared, generalizedForce, contact.CompressionSpeed,
+            damping, stiffness, dt);
+    }
+
+    /// <summary>Tangent stiffness and damping of a wheel along its path (suspension, bar, torsion and tyre in contact).</summary>
+    private void WheelTangent(int wheel, in WheelContact contact, Vector3 guide, out float stiffness, out float damping)
+    {
         if (_hasKinematics && KinematicsOf(wheel) is { } axle)
             axle.TravelTangent(in _kinematicWheels[wheel].Pose, contact.CompressionSpeed, out stiffness, out damping);
         else
@@ -207,8 +215,39 @@ public sealed partial class VehicleSimulator
             stiffness += tire.TireRateNPerMeter * alongNormal * alongNormal;
             damping += tire.TireDampingNsPerMeter * alongNormal * alongNormal;
         }
-        return guideSquared * (float)VerticalDynamics.ImplicitSpeedChange(mass * guideSquared, generalizedForce, contact.CompressionSpeed,
-            damping, stiffness, dt);
+    }
+
+    /// <summary>Rigid axle (mass and roll inertia) the wheel belongs to, or null (independent wheel, twist beam).</summary>
+    private LinkedAxle? RigidAxleOf(int wheel) =>
+        _hasKinematics && KinematicsOf(wheel)?.Linked is { Specs.Kind: LinkedAxleKind.Rigid } linked ? linked : null;
+
+    private readonly float[] _rigidForce = new float[4], _rigidStiffness = new float[4], _rigidDamping = new float[4], _rigidSpeed = new float[4];
+
+    /// <summary>
+    /// Pont rigide : la roue ne s'intègre pas seule. Son effort généralisé et sa tangente sont mis en attente ; la roue droite
+    /// (seconde de la paire) déclenche la résolution 2×2 de la matrice de masse d'essieu (pompage et roulis, masse et inertie du pont)
+    /// avec les tangentes de chaque roue, comme la roue non suspendue du pilote : Euler linéairement implicite, règle de Cramer, sans
+    /// itération. Hors mode nouveau, le même système sans tangente (Euler explicite).
+    /// </summary>
+    private void StepRigidAxleWheel(int wheel, LinkedAxle axle, in WheelContact contact, Vector3 guide, float generalizedForce, float dt)
+    {
+        _rigidForce[wheel] = generalizedForce;
+        _rigidSpeed[wheel] = contact.CompressionSpeed;
+        if (_modelState is null) { _rigidStiffness[wheel] = 0f; _rigidDamping[wheel] = 0f; }
+        else
+        {
+            WheelTangent(wheel, in contact, guide, out float stiffness, out float damping);
+            _rigidStiffness[wheel] = stiffness;
+            _rigidDamping[wheel] = damping;
+        }
+        if ((wheel & 1) == 0) return;
+        int left = wheel - 1;
+        (float diagonal, float coupling) = axle.Mass();
+        (double changeLeft, double changeRight) = VerticalDynamics.ImplicitCoupledPairSpeedChange(diagonal, coupling,
+            _rigidForce[left], _rigidForce[wheel], _rigidSpeed[left], contact.CompressionSpeed, _rigidDamping[left], _rigidDamping[wheel],
+            _rigidStiffness[left], _rigidStiffness[wheel], dt);
+        _wheelAxialSpeeds[left] += _kinematicWheels[left].GuideWorld.LengthSquared() * (float)changeLeft;
+        _wheelAxialSpeeds[wheel] += guide.LengthSquared() * (float)changeRight;
     }
 
     private BodyResponse BuildBodyResponse()

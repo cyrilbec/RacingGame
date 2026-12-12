@@ -90,6 +90,14 @@ internal sealed class LinkedAxle(LinkedAxleSpecs specs)
     /// <summary>Heave and roll of a rigid axle from its wheel coordinates (roll positive when the left wheel is higher in bump).</summary>
     public (float Heave, float Roll) ToAxleCoordinates(float qLeft, float qRight) => (.5f * (qLeft + qRight), (qLeft - qRight) / Specs.TrackMeters);
 
+    /// <summary>The 2×2 mass matrix of the rigid axle in wheel coordinates <c>(q_L, q_R)</c>: <c>[[a, b], [b, a]]</c>, with
+    /// <c>a = m/4 + I/t²</c> and <c>b = m/4 − I/t²</c>. Returns <c>(a, b)</c>.</summary>
+    public (float Diagonal, float OffDiagonal) Mass()
+    {
+        double t2 = (double)Specs.TrackMeters * Specs.TrackMeters;
+        return ((float)(Specs.AxleMassKg / 4.0 + Specs.AxleRollInertiaKgM2 / t2), (float)(Specs.AxleMassKg / 4.0 - Specs.AxleRollInertiaKgM2 / t2));
+    }
+
     /// <summary>Inverse of the 2×2 mass matrix of the rigid axle in wheel coordinates <c>(q_L, q_R)</c>:
     /// <c>M = [[m/4 + I/t², m/4 − I/t²], [m/4 − I/t², m/4 + I/t²]]</c>. Returns the diagonal and the off-diagonal terms.</summary>
     public (float Diagonal, float OffDiagonal) InverseMass()
