@@ -15,7 +15,7 @@ public sealed partial class PhysicsSession
     private float[] _wakeAreaM2 = [], _wakeFrontAxleM = [], _wakeRearAxleM = [];
     private bool[] _wakeGeometryKnown = [];
     private bool _wakesStale = true;
-    private Vector3 _wakeWind;
+    private Vector3[] _wakeWind = [];
     private Vector3[] _wakePosition = [], _wakeForward = [], _wakeAxis = [];
     private float[] _wakeRoot = [];
 
@@ -24,6 +24,22 @@ public sealed partial class PhysicsSession
 
     /// <summary>Steps between two wake computations: 1 up to 250 Hz, then <c>Rate / 250</c> (phase 0 on the session step index).</summary>
     private int WakeInterval => Math.Max(1, Rate.FrequencyHz / WakeFrequencyHz);
+
+    /// <summary>Wind of each car, advected by the mean wind from the position of its previous step (contract "vent advecté"); the wake reads it too.</summary>
+    private void ApplyWind(long tick)
+    {
+        if (_wind is not { } wind) return;
+        double t = tick / (double)Rate.FrequencyHz;
+        System.Numerics.Vector3 velocity = wind.EvaluateAt(t, _playerStep.State.PositionMeters).VelocityMps;
+        if (_wakeWind.Length > 0) _wakeWind[0] = velocity;
+        if (solver is IWindReceiver player) player.SetWind(velocity);
+        for (int i = 0; i < _opponentCount; i++)
+        {
+            Vector3 local = wind.EvaluateAt(t, _opponentResults[i].State.PositionMeters).VelocityMps;
+            _wakeWind[i + 1] = local;
+            if (_opponentSolvers[i] is IWindReceiver opponent) opponent.SetWind(local);
+        }
+    }
 
     /// <summary>Wake held for car <paramref name="car"/> (0 the player, then the opponents): controls and diagnostics.</summary>
     internal AeroWake WakeOf(int car) => _wakes[car];
@@ -39,6 +55,7 @@ public sealed partial class PhysicsSession
         _wakeForward = new Vector3[MaxOpponents + 1];
         _wakeAxis = new Vector3[MaxOpponents + 1];
         _wakeRoot = new float[MaxOpponents + 1];
+        _wakeWind = new Vector3[MaxOpponents + 1];
         Array.Fill(_wakes, AeroWake.CleanAir);
     }
 
@@ -77,7 +94,7 @@ public sealed partial class PhysicsSession
             VehicleState state = result.State;
             _wakePosition[car] = state.PositionMeters;
             _wakeForward[car] = Vector3.Transform(Vector3.UnitX, state.Orientation);
-            Vector3 air = state.LinearVelocityMps - _wakeWind;
+            Vector3 air = state.LinearVelocityMps - _wakeWind[car];
             float speedSquared = air.LengthSquared();
             bool casts = _wakeGeometryKnown[car] && result.DragAreaM2 > 0f && speedSquared >= settings.MinSpeedMps * settings.MinSpeedMps;
             _wakeRoot[car] = _wakeGeometryKnown[car] ? MathF.Sqrt(_wakeAreaM2[car]) : 0f;

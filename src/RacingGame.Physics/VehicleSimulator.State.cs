@@ -73,6 +73,16 @@ public sealed partial class VehicleSimulator : ISimulationStateStore
         Load(ref reader);
     }
 
+    /// <summary>Same bytes as <c>WriteNullable</c> of the output, with the three padding bytes after <c>IsValid</c> written as zero (a raw struct copy would carry stack garbage).</summary>
+    private void WriteSteeringOutput(ref StateWriter w)
+    {
+        w.Write(_steeringOutput.HasValue);
+        ForceFeedbackOutput o = _steeringOutput.GetValueOrDefault();
+        w.Write(o.SteeringWheelTorqueNm); w.Write(o.FrontLeftPivotMomentNm); w.Write(o.FrontRightPivotMomentNm);
+        w.Write(o.IsValid); w.WriteStruct((byte)0); w.WriteStruct((byte)0); w.WriteStruct((byte)0);
+        w.Write(o.LateralNm); w.Write(o.VerticalNm); w.Write(o.LongitudinalNm); w.Write(o.SpeedMps);
+    }
+
     private void Save(ref StateWriter w)
     {
         // The vehicle systems come first: the load reads the fuel level to rebuild the mass properties before the pose.
@@ -95,7 +105,7 @@ public sealed partial class VehicleSimulator : ISimulationStateStore
         // Rewritten at the start of every step, but read by the readout and the hub drawing between two steps.
         w.WriteArray(_kinematicWheels); w.Write(_rackMeters);
         w.WriteArray(_previousPivotAngle); w.WriteArray(_treadTwist);
-        w.WriteNullable(_wheelSteeringAngles); w.WriteNullable(_wheelCamberAngles); w.WriteNullable(_steeringOutput);
+        w.WriteNullable(_wheelSteeringAngles); w.WriteNullable(_wheelCamberAngles); WriteSteeringOutput(ref w);
         w.Write(_dashboardGear); w.Write(_absLatch); w.Write(_tcLatch); w.Write(_limiterLatch);
         _tireSpatial.Save(ref w);
         _tireFlatSpot.Save(ref w);

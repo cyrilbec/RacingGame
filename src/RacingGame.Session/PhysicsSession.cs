@@ -103,18 +103,6 @@ public sealed partial class PhysicsSession(
     /// <summary>Applies the wind of the model to the player and the opponents before each step, on the simulated clock of the published sky.</summary>
     public void ConfigureWind(RacingGame.Physics.Weather.WindModel wind) => _wind = wind ?? throw new ArgumentNullException(nameof(wind));
 
-    private void ApplyWind(long tick)
-    {
-        if (_wind is not { } wind) return;
-        double t = tick / (double)Rate.FrequencyHz;
-        System.Numerics.Vector3 velocity = wind.EvaluateAt(t, _playerStep.State.PositionMeters).VelocityMps;
-        _wakeWind = velocity;
-        if (solver is IWindReceiver player) player.SetWind(velocity);
-        for (int i = 0; i < _opponentCount; i++)
-            if (_opponentSolvers[i] is IWindReceiver opponent)
-                opponent.SetWind(wind.EvaluateAt(t, _opponentResults[i].State.PositionMeters).VelocityMps);
-    }
-
     private int StoreCount => 4 + _opponentCount + (_tireState is null ? 0 : 1) + (_mobileWorld is null ? 0 : 1) + (_scheduler is null ? 0 : 1);
 
     private ISimulationStateStore? StoreAt(int index)
