@@ -23,11 +23,11 @@ Objectif : Donner au peloton un sillage physique (aspiration, perte d’appui av
 
 ## Acquis
 
-- Aucun prompt fait pour l’instant.
+- Prompt 01 : 9 scénarios dans `AeroWakeScenarios.cs` (libellés « aérodynamique : sillage / vol / roue libre », « vent : advection ») ; ils échouent avec « API absente » jusqu'aux prompts 02 à 06 ; anciens scénarios aéro et vent verts.
 
 ## Prompts
 
-- [Prompt 01 — Écrire les scénarios aéro](prompt-01.md) — À faire
+- [Prompt 01 — Écrire les scénarios aéro](prompt-01.md) — Fait
 - [Prompt 02 — Calculer le champ de sillage](prompt-02.md) — À faire — dépend de 01
 - [Prompt 03 — Appliquer le sillage aux efforts](prompt-03.md) — À faire — dépend de 02
 - [Prompt 04 — Brancher le sillage dans la session](prompt-04.md) — À faire — dépend de 03
