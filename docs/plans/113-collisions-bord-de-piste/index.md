@@ -27,11 +27,11 @@ Objectif : plots et panneaux percutables et cassables sur Sebring, Daytona, Long
 
 ## Acquis
 
-- Aucun prompt fait pour l'instant.
+- Prompt 01 : inventaire plots/panneaux : plots retenus sebring 1, daytona 0, long_beach 12, road_atlanta 0 ; panneaux libres retenus 0 sur les 4 circuits ; brake_board dressing sebring 10, road_atlanta 6.
 
 ## Prompts
 
-- [Prompt 01 — Inventaire des plots et panneaux des 4 circuits](prompt-01.md) — À faire — vague 1, parallélisable
+- [Prompt 01 — Inventaire des plots et panneaux des 4 circuits](prompt-01.md) — Fait — vague 1, parallélisable
 - [Prompt 02 — Scénarios de réception plot et panneau](prompt-02.md) — À faire — vague 1, parallélisable
 - [Prompt 03 — Option launcher « physique du bord de piste »](prompt-03.md) — À faire — dépend de 02
 - [Prompt 04 — Générateur : classification mobile, profil panneau, mode mobile seul](prompt-04.md) — À faire — dépend de 01
