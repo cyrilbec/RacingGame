@@ -69,13 +69,15 @@ internal static class ParcCouverture
 
         // Prompt 03 : contact humide et meuble.
         run("parc : surfaces aquaplanage : v_on 27,27 m/s, h_eff 0,8 mm (pluie) et 2,0 mm (slick), facteurs 0,575 et 0,6",
-            () => Mesure("P5", ParcAnalytique.P5, 3, "h_eff par profondeur de sculpture et taux d'entaille absent d'Aquaplaning"));
+            () => Reference(ParcAnalytique.P5, ParcSurfaces.P5));
         run("parc : surfaces pluie à film variable : h_eff croissant, résultat égal au sec à film nul",
-            () => Mesure("SU2", ParcAnalytique.SU2, 3, "film variable non relié à la sculpture du mode nouveau"));
+            () => Reference(ParcAnalytique.SU2, ParcSurfaces.SU2));
         run("parc : surfaces sol meuble : Janosi 46,87 kPa, Bekker 83,7 mm, traînée de compactage 1 195 N",
-            () => Mesure("P6", ParcAnalytique.P6, 3, "cisaillement de Janosi–Hanamoto et traînée de compactage absents"));
+            () => Reference(ParcAnalytique.P6, ParcSurfaces.P6));
         run("parc : surfaces catalogue : herbe, terre, gravier, sable, neige et glace distincts (neige et glace dépendantes de la température)",
             () => SurfaceCatalogue());
+        run("parc : surfaces neige et glace : coefficient dans les bornes de la littérature, croissant vers le froid",
+            ParcSurfaces.SnowIce);
 
         // Prompt 04 : états du pneu.
         run("parc : états thermique à un nœud : τ 20 s, ΔT(20 s) 9,482 °C, identique sous-cadence",
