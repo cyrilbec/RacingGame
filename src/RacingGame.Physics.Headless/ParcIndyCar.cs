@@ -83,7 +83,7 @@ internal static class ParcIndyCar
 
     // ---- assiette, talonnage ----------------------------------------------------------------------------------------------
 
-    private readonly record struct Ride(float FrontMeters, float RearMeters, float MinCornerMeters, float MaxCompressionMeters);
+    internal readonly record struct Ride(float FrontMeters, float RearMeters, float MinCornerMeters, float MaxCompressionMeters);
 
     private static VehicleSimulator Create(VehicleSpecs specs) =>
         SolverFingerprintScenarios.Create(specs, SolverFingerprintScenarios.Maneuvers[0]).Solver;
@@ -99,7 +99,7 @@ internal static class ParcIndyCar
     }
 
     /// <summary>Accélération pleine charge jusqu'aux vitesses de relevé, puis freinage à fond : hauteurs d'assiette, plancher et compression maximale.</summary>
-    private static (Ride AtRest, Dictionary<int, Ride> Speeds, Ride Braking) Run(VehicleSpecs specs)
+    internal static (Ride AtRest, Dictionary<int, Ride> Speeds, Ride Braking) Run(VehicleSpecs specs)
     {
         VehicleSimulator sim = Create(specs);
         float dt = 1f / 1000f;
@@ -188,7 +188,7 @@ internal static class ParcIndyCar
     }
 
     /// <summary>Lâcher de 20 mm : fréquence amortie et rapport d'amortissement du mouvement vertical de la caisse (décrément des crêtes de la hauteur moyenne).</summary>
-    private static (float Hz, float Zeta) HeaveResponse(VehicleSpecs specs)
+    internal static (float Hz, float Zeta) HeaveResponse(VehicleSpecs specs)
     {
         VehicleSimulator sim = SolverFingerprintScenarios.Create(specs, SolverFingerprintScenarios.Maneuvers[0]).Solver;
         float dt = 1f / 1000f;

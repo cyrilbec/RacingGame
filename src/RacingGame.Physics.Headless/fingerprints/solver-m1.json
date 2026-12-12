@@ -141,6 +141,146 @@
       "maneuver": "virage-a-la-limite",
       "steps": 22000,
       "sha256": "378bf5c4784cd517f003e0d74ca1358bd263abdef24048114d4b286698797ed2"
+    },
+    {
+      "vehicle": "mercedes_amg_gt3",
+      "hz": 400,
+      "maneuver": "acceleration-en-virage-antipatinage",
+      "steps": 4800,
+      "sha256": "10cffc2c37aa985a2790437f919bc43098fe948feef59985e194e891aab701a7"
+    },
+    {
+      "vehicle": "mercedes_amg_gt3",
+      "hz": 400,
+      "maneuver": "arret-et-redemarrage-du-moteur",
+      "steps": 3600,
+      "sha256": "382388fdabbbb4cb4e4186ee20c39b43e54d0bc85e3078ced25a87e019fde0b6"
+    },
+    {
+      "vehicle": "mercedes_amg_gt3",
+      "hz": 400,
+      "maneuver": "choc-frontal-degats",
+      "steps": 1600,
+      "sha256": "94fb33c3b5fb8ffcb0ca2db8f12d7a9cec64e76c35ac8f039a2160288f86cbeb"
+    },
+    {
+      "vehicle": "mercedes_amg_gt3",
+      "hz": 400,
+      "maneuver": "consommation-de-carburant",
+      "steps": 16000,
+      "sha256": "ebb15ce82616ad7aa8de49454d6f510886132e1b9a4a096ba772440bafa7818b"
+    },
+    {
+      "vehicle": "mercedes_amg_gt3",
+      "hz": 400,
+      "maneuver": "contact-de-barriere",
+      "steps": 3200,
+      "sha256": "d721ad8aa6122f56e707ad34f6a0faba50ae84c37d1b767635c547f91bf62ad3"
+    },
+    {
+      "vehicle": "mercedes_amg_gt3",
+      "hz": 400,
+      "maneuver": "depart-arrete-passages-montants",
+      "steps": 6400,
+      "sha256": "ede869b18198dcbfec84fb19e7f0b867663678fa846820797e86abeb2ddcaf17"
+    },
+    {
+      "vehicle": "mercedes_amg_gt3",
+      "hz": 400,
+      "maneuver": "haute-vitesse-aero",
+      "steps": 11200,
+      "sha256": "508d77f67ea2eaf5cffa73dca7f54660ce387605f5f77b61a9ec9de110630af6"
+    },
+    {
+      "vehicle": "mercedes_amg_gt3",
+      "hz": 400,
+      "maneuver": "limiteur-de-stand",
+      "steps": 4800,
+      "sha256": "35e5c346ef679470bcc58d2512dabb013bfbb7a7c8562de422859a334fc2b44c"
+    },
+    {
+      "vehicle": "mercedes_amg_gt3",
+      "hz": 400,
+      "maneuver": "retrogradage-freinage-abs",
+      "steps": 6000,
+      "sha256": "6c10010552317d33f48f8aa0f3ba8bfb8f3d262f8ea8c880a48a46222115b47f"
+    },
+    {
+      "vehicle": "mercedes_amg_gt3",
+      "hz": 400,
+      "maneuver": "virage-a-la-limite",
+      "steps": 8800,
+      "sha256": "bba67d07431d040a11b0c85984558cc61b265f6efad7dc6bf1fb2dfe81273ea3"
+    },
+    {
+      "vehicle": "mercedes_amg_gt3",
+      "hz": 1000,
+      "maneuver": "acceleration-en-virage-antipatinage",
+      "steps": 12000,
+      "sha256": "ef04d8aff4f1c4419efe7eafc4ff6da1127af6b2de35cacac715f5730f8ac093"
+    },
+    {
+      "vehicle": "mercedes_amg_gt3",
+      "hz": 1000,
+      "maneuver": "arret-et-redemarrage-du-moteur",
+      "steps": 9000,
+      "sha256": "1b131467e6e6d530636f37a9e064cb781f95f6f8b7be3f42a1b72ff73db4b7d7"
+    },
+    {
+      "vehicle": "mercedes_amg_gt3",
+      "hz": 1000,
+      "maneuver": "choc-frontal-degats",
+      "steps": 4000,
+      "sha256": "d612205d0c655ba7b6e4c9faa0171979f93a7b63804470845a74f0cf97db3014"
+    },
+    {
+      "vehicle": "mercedes_amg_gt3",
+      "hz": 1000,
+      "maneuver": "consommation-de-carburant",
+      "steps": 40000,
+      "sha256": "769ff11be46cfa373120d84f3e016cacf3926bb0c9e2ee9ae452af4b152bda8f"
+    },
+    {
+      "vehicle": "mercedes_amg_gt3",
+      "hz": 1000,
+      "maneuver": "contact-de-barriere",
+      "steps": 8000,
+      "sha256": "dd3b7784983f946610013482f69071c08ad61c28993531c186acb7d571a33eab"
+    },
+    {
+      "vehicle": "mercedes_amg_gt3",
+      "hz": 1000,
+      "maneuver": "depart-arrete-passages-montants",
+      "steps": 16000,
+      "sha256": "91e89f76168a87463a89c77a91e618d315869cd86b677c77147e8417af3d2d8c"
+    },
+    {
+      "vehicle": "mercedes_amg_gt3",
+      "hz": 1000,
+      "maneuver": "haute-vitesse-aero",
+      "steps": 28000,
+      "sha256": "ff6b56f58078a092d86e9a57fd2d3c89793d7a2a54a9f3a35f03826447ec27db"
+    },
+    {
+      "vehicle": "mercedes_amg_gt3",
+      "hz": 1000,
+      "maneuver": "limiteur-de-stand",
+      "steps": 12000,
+      "sha256": "ba0f5d145edbc130ae9d6f91e0bb26c1e598a8fd10674a2ce91069df2d893798"
+    },
+    {
+      "vehicle": "mercedes_amg_gt3",
+      "hz": 1000,
+      "maneuver": "retrogradage-freinage-abs",
+      "steps": 15000,
+      "sha256": "2cd96a48d45ee0ead2d8fdd419c63e9717db7af03c7b9b9be49961b7828d8996"
+    },
+    {
+      "vehicle": "mercedes_amg_gt3",
+      "hz": 1000,
+      "maneuver": "virage-a-la-limite",
+      "steps": 22000,
+      "sha256": "1adc694a47ba0c7e6807293c9e13bb2debc77cbdf0b411c5e6bfb108241902fb"
     }
   ],
   "allocations": [
@@ -152,6 +292,18 @@
     },
     {
       "vehicle": "indycar_2026_road",
+      "hz": 1000,
+      "bytes": 0,
+      "steps": 162000
+    },
+    {
+      "vehicle": "mercedes_amg_gt3",
+      "hz": 400,
+      "bytes": 0,
+      "steps": 62400
+    },
+    {
+      "vehicle": "mercedes_amg_gt3",
       "hz": 1000,
       "bytes": 0,
       "steps": 162000

@@ -46,6 +46,8 @@ internal static class VehicleKinematicsScenarios
     internal static string LegacyManifest(string manifestPath, LegacySettings legacy)
     {
         JsonNode root = JsonNode.Parse(File.ReadAllText(manifestPath))!;
+        // La voiture à roue coulissante est celle du mode historique : un bloc physicsModel (voiture basculée) exige les tables cinématiques.
+        root.AsObject().Remove("physicsModel");
         JsonObject physics = root["physics"]!.AsObject();
         foreach ((string axle, float spring, float bar) in new[] { ("front", legacy.FrontSpring, legacy.FrontBar), ("rear", legacy.RearSpring, legacy.RearBar) })
         {
@@ -153,6 +155,8 @@ internal static class VehicleKinematicsScenarios
     }
 
     /// <summary>Road wheel angles of the front wheels for a steering wheel angle held at 10 m/s (mean of the last half second), rad.</summary>
+    internal static (float Left, float Right) SteeringAnglesOf(VehicleSpecs specs, float columnRadians) => SteeringAngles(specs, columnRadians);
+
     private static (float Left, float Right) SteeringAngles(VehicleSpecs specs, float columnRadians)
     {
         VehicleSimulator sim = CalibrationScenarios.Create(specs);

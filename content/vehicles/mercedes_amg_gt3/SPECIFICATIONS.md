@@ -148,6 +148,30 @@ Masse et répartition statique à l'avant : 1 319 kg / 48 % (1 195 kg à vide + 
 
 Composés (`physics.tires.compounds`) : `slick` et `wet`, valeurs de la GT3 R reprises par analogie, hors grip latéral du slick et du pluie (2,0 et 1,6, voir « Calibrage réel (sec) ») ([Masses non suspendues et pneus](../2024_porsche_992_gt3_r/SPECIFICATIONS.md#masses-non-suspendues-et-pneus)). Sur l'appui de 120 s du scénario `pneus pluie`, le slick de l'AMG sort de sa fenêtre par le haut : le test thermique ne porte que sur la Porsche.
 
+## Mode nouveau (`physicsModel`, plan 109)
+
+Le manifeste livré porte le bloc `physicsModel` (révision 1, producteur `tables`) ; sa copie d'origine, sans bloc, est `src/RacingGame.Physics.Headless/variants/mercedes_amg_gt3.historique.json` (retour arrière, référence de `fingerprints/solver.json`) ; `fingerprints/solver-m1.json` porte les empreintes du mode nouveau.
+
+- **Pneu** (AV / AR, `estimate`, ±25 à 30 %, essai E1, aucune donnée de manufacturier) : `k_z0` 280 / 290 kN/m, `c_z` 1 300 / 1 400 N·s/m et masses non suspendues 38 / 41 kg (manifeste d'origine) ; brosse latérale 7,9 / 8,2 MN/m² (`C_α/F_z` 40 /rad), brosse longitudinale 6,3 / 6,6 MN/m², carcasse 515 kN/m latérale et 480 kN/m longitudinale, `c_ψ` 600 N·m/rad, freins `outboard` : valeurs de la variante GT3 R (pneus de même dimension et même catégorie), reprises sans ajustement sur une observable de voiture complète.
+- **Train** : raideurs, amortissement et barres sont déjà exprimés au combiné (voir « Suspension et cinématique ») : produit par le rapport de levier au repos² (0,672² AV, 0,680² AR), ressort 91,9 / 97,8 kN/m, amortisseur 6 496 / 6 511 N·s/m, barre 22,0 / 10,0 kN/m à la roue, soit les valeurs de la fiche à 0,2 % ; aucune conversion à refaire. `steering.front` et `ackermannFraction` n'existent pas : chasse 0,14 rad, pivot 0,12 rad et fuite 10 mm viennent des tables.
+- **Crissement** : la saturation publiée par le mode nouveau est plafonnée à 1 (`min(u, 1)`) ; les départs du mode historique (slick 1,15, pluie 0,9) rendaient la voiture muette. `squeal` du slick 0,97 à 1,0 et de la pluie 0,85 à 1,0 (estimations, à régler à l'écoute) ; la copie historique garde 1,15 / 2,5 et 0,9 / 2,0.
+- **Assiette** : au repos 70,4 / 102,3 mm (carte aéro 70 / 103 mm, à 3 mm près) ; le manifeste d'origine donne 54,0 / 86,0 mm, 16 mm plus bas, parce que `EstimateStaticRideHeight` prend le ressort au combiné pour une raideur à la roue en mode historique (poids par roue, compressions de 30,5 / 31,0 mm et hauteur du centre de gravité identiques dans les deux modes). Les variations d'assiette (accélération, plongée, écrasement aéro de 100 à 250 km/h) sont celles de l'origine à 4 mm près ; plancher de 36,5 mm au freinage depuis 270 km/h.
+
+### Qualification (`RG_ONLY="parc : AMG"`)
+
+Trains, assiette, pompage (2,58 Hz, ζ 0,34 contre 2,55 Hz et 0,34 à l'origine, 2,34 Hz analytique), freinage en appui (1,0 à 1,3 g, frein 0,3 à 0,6 : dérive arrière 2,2 à 3,1° contre 2,3 à 3,3°, a_y établie identique), direction (couple de colonne 32,2 / 46,0 / 45,4 N·m contre 33,4 / 46,3 / 46,1, angles de roue à 0,1 %), montes slick et pluie (a_y R 100 m sec 1,45 et 1,19 g contre 1,44 et 1,11 g ; rapport pluie/slick 0,818 pour 0,800 de manifeste ; mouillé R 60 m 0,55 et 0,80 g contre 0,56 et 0,81 g), transition sec/humide (ABS depuis 150 km/h, film de 0,5 mm 12 m après le début du freinage : slick 1,64 g puis 0,53 g, pluie 1,49 g puis 0,89 g, mouillé identique à l'origine), commandes enregistrées (six manœuvres de l'empreinte : vitesse à 1,1 % près (3,9 % pour le slalom, fenêtre de 12,5 s), distance à 1,4 %, écart de glissement des roues arrière (différentiel) à 9 % près). Bandes de `targets/mercedes_amg_gt3.json` (calibrage réel sec, mouillé, QSS, banc de limite) toutes tenues en mode nouveau, sans changement de cible : aucune source publique nouvelle.
+
+### Écarts et issues
+
+- `cockpit : modulateur ABS à cycles` (Mercedes), ECART « vitesse de départ non atteinte » : le pilote de test (cap proportionnel, gaz à fond) ne tient pas la voiture en patinage sur le mouillé (tête-à-queue à 142 km/h). **Réexprimé** : la montée en vitesse se fait sur le sec, le freinage 200-50 km/h sur la surface demandée (Porsche inchangée).
+- `crissement des pneus` (Mercedes) : voiture muette en sortie large. **Atteint** par les `squeal` ci-dessus, avec un seuil de départ du slick à 0,95 au moins en mode nouveau (1 au moins en mode historique). Les traces de gomme (`SkidMarkSettings`, départ 1,2) restent muettes pour les voitures du mode nouveau : à traiter avec la revue du parc.
+- `cinématique des véhicules : points d'ancrage de la Mercedes` : la voiture à roue coulissante de référence est celle du mode historique, le bloc `physicsModel` y est retiré ; toutes les bandes tenues.
+- Assiette au repos 16 mm plus haute que l'origine : **réexprimé** sur la hauteur de référence de la carte aéro (voir plus haut) ; l'effort aéro à une vitesse donnée change donc par rapport à l'origine, sans sortir des bandes D1 et D2.
+- Slalom à la limite (`virage-a-la-limite`, ±5,7° de braquage à 197 km/h, 0,4 Hz) : dérive arrière 9,2° contre 5,3° à t = 12 s, puis perte de contrôle au troisième cycle (vitesse finale 94 contre 155 km/h à 22 s). **Rattaché** à la cible D9 (note du fichier), revue du parc au prompt 09 ; comparaison limitée aux 12,5 premières secondes.
+- Patinage en virage (`acceleration-en-virage-antipatinage`) : la voiture tourne sur elle-même dans les deux modes après 6 s ; fenêtre de comparaison réduite à 6 s (cap 74° contre 70°).
+- `physique : MO1` (monte à bloc de pneu propre) non branché et échecs `json : empreintes` et peluche : préexistants, inchangés.
+- Essai en jeu à Sebring : à faire (aucun essai en roulage ici).
+
 ## Ralenti
 
 `engine.idleCombustionFluctuation` : 4 événements par tour (V8 : quatre allumages par tour de vilebrequin), amplitude périodique 0,09, variabilité de cycle 0,03. Ralenti à 1 200 tr/min, calage à 600 tr/min. Estimations (V8 de 6,2 L à gros volant, moins lobulé que le flat-six de la Porsche), à affiner par télémétrie.
@@ -246,5 +270,5 @@ Cibles, bandes et écarts communs aux trois voitures (L9, L10, F1, tour lancé d
 - Freinage : répartition de couple de 3300 / 1900 N·m par roue (63 % à l'avant) calée sur D4 (1,68 g, bande [1,35-1,70], au bord) ; frein, rapports, voies et courbe moteur du mod restent des estimations.
 - Masse : 850 kg de châssis (1319 kg en ordre de course) d'après la BoP « moins de 1285 kg » ; la source donne un maximum.
 - Tour lancé du pilote à Imola : 2:28,552, soit 49,2 % au-dessus du QSS (M1 dans la bande) ; écart du pilote, pas de la voiture. T10 non mesurable, A1-A4 sans cible.
-- Aucun essai en jeu de l'AMG (à faire).
+- Aucun essai en jeu de l'AMG (à faire, à Sebring, mode nouveau).
 

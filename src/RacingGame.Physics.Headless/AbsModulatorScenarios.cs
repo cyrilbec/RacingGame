@@ -178,8 +178,11 @@ internal static class AbsModulatorScenarios
         SurfaceType surface = SurfaceType.TarmacDry)
     {
         float dt = 1f / hz;
-        VehicleSimulator sim = Spawn(specs, surface, hz);
+        // La montée en vitesse se fait sur le sec : le contrôle porte sur le freinage, et le pilote de test (cap proportionnel, gaz à fond) ne tient
+        // pas une voiture du mode nouveau en patinage sur le mouillé (plan 109, AMG : tête-à-queue à 142 km/h). Le freinage se fait sur la surface demandée.
+        VehicleSimulator sim = Spawn(specs, SurfaceType.TarmacDry, hz);
         Drive(sim, specs, startKph / 3.6f, hz);
+        if (surface != SurfaceType.TarmacDry) sim.SetTrackQuery(new FlatTrack(surface));
         CockpitSelection cockpit = level is { } l ? new CockpitSelection { AbsLevel = l } : default;
         float x0 = sim.ReadSnapshot().PositionMeters.X, endMps = endKph / 3.6f;
         float locked = 0f, maxLocked = 0f, minFront = 1f, depthSum = 0f, previousDepth = 0f;

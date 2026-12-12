@@ -623,6 +623,7 @@ foreach (string folder in VehicleContractScenarios.PackageFolders(packagesDirect
 PhysiqueModeleScenarios.Register(Run, packagesDirectory, porscheConfigPath, Sebring);
 ParcCouverture.Register(Run, packagesDirectory);
 ParcIndyCar.Register(Run, RunTuned, packagesDirectory);
+ParcAmg.Register(Run, RunTuned, packagesDirectory);
 Run("parc : liés pont rigide : masse et inertie d'essieu dans le pas (2×2 analytique, égalité à deux roues, inertie, énergie, zéro allocation)", () => SuspensionIntegrationScenarios.RigidAxle(LegacyPorsche()));
 Run("pas léger : identique au bit à Step (dix manœuvres de l'empreinte, 400 et 1 000 Hz)", () => PasLegerScenarios.Verify(LoadSpecs(porscheConfigPath)));
 Run("session : pas léger identique au bit (joueur, 5 adversaires, essuie-glaces, 400, 1 000 et 2 000 Hz)", () => PasLegerScenarios.VerifySession(LoadSpecs(porscheConfigPath)));
