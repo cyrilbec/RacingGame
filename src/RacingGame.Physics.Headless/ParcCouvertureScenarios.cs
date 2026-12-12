@@ -19,7 +19,7 @@ namespace RacingGame.Physics.Headless;
 ///   anti-cabrage TR4, effort de levage TR5, amortisseur asymétrique basse/haute vitesse TR6. Prompt 02.</item>
 /// <item>Trains liés. Couvert (prompt 11) : poutre K2, Panhard K3, compatibilité du débattement KL1 (<see cref="ParcLies"/>), masse et
 ///   inertie du pont rigide dans le pas (<see cref="SuspensionIntegrationScenarios.RigidAxle"/>), producteur « linkage » (H4b).</item>
-/// <item>Compliance des silentblocs. Couvert : rien. À implémenter : K4. Prompt 12.</item>
+/// <item>Compliance des silentblocs. Couvert (prompt 12) : K4, état <c>δ</c> par roue en mise à jour exacte (<see cref="ParcCompliance"/>).</item>
 /// <item>États évolutifs. Couvert : thermique à trois nœuds (<see cref="TireThermalModelScenarios"/>), plats
 ///   (<see cref="TireFlatSpotScenarios"/>), perte et reprise de contact V4, salissure (<c>RubberScenarios</c>, <c>TrackDebrisScenarios</c>).
 ///   À adapter : P1, P2 sous-cadence, salissure du mode nouveau. À implémenter : couches masse/carcasse/gaz P1 à P3, plat par énergie
@@ -65,7 +65,7 @@ internal static class ParcCouverture
 
         // Prompt 12 : compliance.
         run("parc : compliance des silentblocs : pincement établi 0,014 rad, 63,2 % à 20 ms, saturation à 0,05 rad",
-            () => Mesure("K4", ParcAnalytique.K4, 12, "état de compliance δ absent (C = 0, aucun pincement induit)"));
+            () => Reference(ParcAnalytique.K4, () => ParcCompliance.K4(packagesDirectory)));
 
         // Prompt 03 : contact humide et meuble.
         run("parc : surfaces aquaplanage : v_on 27,27 m/s, h_eff 0,8 mm (pluie) et 2,0 mm (slick), facteurs 0,575 et 0,6",

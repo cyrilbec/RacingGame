@@ -75,11 +75,13 @@ public sealed partial class VehicleSimulator
     {
         bool front = wheel < 2;
         Vector3 baseOffset = Vector3.Transform(_localWheelOffsets[wheel], _orientation);
+        Vector3 setback = MountSetbackOffset(wheel);
+        baseOffset += setback;
         Vector3 hubOffset = baseOffset;
         float compression = _suspensionCompression[wheel];
         UnsprungWheelSpecs? unsprung = _specs.GetUnsprungWheel(front);
         bool guided = _hasKinematics && _kinematicWheels[wheel].Active;
-        if (guided) hubOffset = Vector3.Transform(_kinematicWheels[wheel].HubLocal, _orientation);
+        if (guided) hubOffset = Vector3.Transform(_kinematicWheels[wheel].HubLocal, _orientation) + setback;
         else if (unsprung.HasValue) hubOffset += up * compression;
         Vector3 hub = _position + hubOffset;
         float deflection = SampleTireSupport(wheel, hub, axis, wheelForward, patch, out Vector3 normal, out TireSupport support);

@@ -35,7 +35,12 @@ internal static class PhysicsModelParser
         new("radialNonlinearityPerM", 0, 1000, false),
         new("camberThrustPerRad", 0, 20, false),
         new("camberOptimumRad", 0, 0.2, false),
-        new("camberCurvaturePerRad2", 0, 1e5, false)
+        new("camberCurvaturePerRad2", 0, 1e5, false),
+        new("mountToeLateralRadPerN", -1e-4, 1e-4, false),
+        new("mountToeLongitudinalRadPerN", -1e-4, 1e-4, false),
+        new("mountCamberLateralRadPerN", -1e-4, 1e-4, false),
+        new("mountSetbackLongitudinalMPerN", -1e-5, 1e-5, false),
+        new("mountTimeConstantSeconds", 1e-3, 1, false)
     ];
 
     private const string BrakeMount = "brakeMount";
@@ -104,6 +109,11 @@ internal static class PhysicsModelParser
             CamberThrustPerRad = Optional(values, "camberThrustPerRad"),
             CamberOptimumRad = Optional(values, "camberOptimumRad"),
             CamberCurvaturePerRad2 = Optional(values, "camberCurvaturePerRad2"),
+            MountToeLateralRadPerN = values.GetValueOrDefault("mountToeLateralRadPerN"),
+            MountToeLongitudinalRadPerN = values.GetValueOrDefault("mountToeLongitudinalRadPerN"),
+            MountCamberLateralRadPerN = values.GetValueOrDefault("mountCamberLateralRadPerN"),
+            MountSetbackLongitudinalMPerN = values.GetValueOrDefault("mountSetbackLongitudinalMPerN"),
+            MountTimeConstantSeconds = values.TryGetValue("mountTimeConstantSeconds", out float tau) ? tau : (float)Simulation.MountComplianceDynamics.DefaultTau,
             BrakeInboard = inboard
         };
     }

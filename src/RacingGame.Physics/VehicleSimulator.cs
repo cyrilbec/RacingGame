@@ -226,6 +226,7 @@ public sealed partial class VehicleSimulator : IPhysicsTelemetrySource, IPhysics
         Span<float> wheelDriveTorques = stackalloc float[4];
         Span<float> resistanceTorques = stackalloc float[4];
         float steeringAngle = CentralSteeringAngle;
+        bool mountCompliant = BeginMountCompliance(dt);
 
         Vector3 up = Vector3.Transform(Vector3.UnitZ, _orientation);
         UpdateKinematicPoses();
@@ -247,6 +248,7 @@ public sealed partial class VehicleSimulator : IPhysicsTelemetrySource, IPhysics
         }
         steering[2] = steering[3] = rear;
         if (_hasKinematics) ApplyKinematicOrientation(steering, steerSin, steerCos);
+        if (mountCompliant) ApplyMountComplianceGeometry(steering);
         if (_damageFull) ApplyDamageGeometry(steering);
 
         Quaternion inverseOrientation = Quaternion.Inverse(_orientation);

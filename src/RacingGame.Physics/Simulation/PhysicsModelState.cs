@@ -25,6 +25,8 @@ internal sealed class PhysicsModelState(int revision)
     public readonly float[] CarcassTwistRadians = new float[4];
     /// <summary>Compliance de silentbloc par roue <c>δ = (Δpincement, Δcarrossage, recul)</c> (rad, rad, m) : indices <c>3 × roue</c> à <c>3 × roue + 2</c>.</summary>
     public readonly float[] MountCompliance = new float[12];
+    /// <summary>Diagnostic : bit <c>1 &lt;&lt; roue</c> levé si la compliance de cette roue a saturé à son dernier pas (non sauvegardé, recalculé à chaque pas).</summary>
+    public int MountComplianceSaturationMask;
     /// <summary>Temps accumulé de la sous-cadence thermique, usure, plats et salissure (s).</summary>
     public double SubRateSeconds;
     /// <summary>Phase de la sous-cadence en pas de voiture (0 à N − 1).</summary>
@@ -41,6 +43,7 @@ internal sealed class PhysicsModelState(int revision)
         Array.Clear(CarcassDeflectionMeters);
         Array.Clear(CarcassTwistRadians);
         Array.Clear(MountCompliance);
+        MountComplianceSaturationMask = 0;
         SubRateSeconds = 0d;
         SubRatePhase = 0;
     }
