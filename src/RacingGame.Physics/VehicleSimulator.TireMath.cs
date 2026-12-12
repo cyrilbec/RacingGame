@@ -29,6 +29,11 @@ public sealed partial class VehicleSimulator
 
     private void CoolTireTemperature(int wheel, float dt)
     {
+        if (_modelState is not null && _specs.GetTireModel(wheel < 2).Thermal.HasValue)
+        {
+            AccumulateTireLayers(wheel, dt, 0f, 0f, 0f, 0f, 0f, 0f, 0f);
+            return;
+        }
         _tireSpatial.Step(wheel, dt, _tireAirC, 0f, 0f, 0f, 0f, 0f, 0f, 1f,
             0f, _specs.GetTireModel(wheel < 2));
         _tireTempC[wheel] = _tireSpatial.MeanTemperature(wheel);

@@ -86,6 +86,7 @@ public static class SessionComposer
             session.AddOpponent(opponentSolver, opponentDriver, in opponentSpawn);
         }
         session.ConfigureOpponentWorkers(PhysicsSession.DefaultOpponentWorkers(opponentIndex));
+        session.ConfigureTireAmbient(stage.Weather);
         if (wind is { ActsOnCar: true } windSettings) session.ConfigureWind(new WindModel(stage.Weather, windSettings));
         return new(session, solver, spawn, staticSagMeters, driver, replaySource, rubber, water, recorder);
     }

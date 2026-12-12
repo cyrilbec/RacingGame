@@ -4,7 +4,7 @@ using RacingGame.Physics.Contracts;
 using RacingGame.Physics.Threading;
 
 /// <summary>Preallocated deterministic tread/carcass model: 3 lateral lanes × 8 circumferential sectors per wheel.</summary>
-public sealed class TireSpatialState
+public sealed partial class TireSpatialState
 {
     public const int Lanes = 3;
     public const int Sectors = 8;
@@ -69,7 +69,7 @@ public sealed class TireSpatialState
         }
     }
 
-    private static float GasPressureBar(float coldPressureBar, float gasC) =>
+    internal static float GasPressureBar(float coldPressureBar, float gasC) =>
         (coldPressureBar + AtmosphericPressureBar) * (273.15f + gasC) / (273.15f + 20f) - AtmosphericPressureBar;
 
     /// <summary>Sets every tread cell, the carcass and the inner gas of one wheel (checks and tools).</summary>

@@ -27,13 +27,17 @@ internal sealed class PhysicsModelState(int revision)
     public readonly float[] MountCompliance = new float[12];
     /// <summary>Diagnostic : bit <c>1 &lt;&lt; roue</c> levé si la compliance de cette roue a saturé à son dernier pas (non sauvegardé, recalculé à chaque pas).</summary>
     public int MountComplianceSaturationMask;
+    /// <summary>Température de masse de la gomme (°C), une par bande et par roue : indices <c>3 × roue</c> à <c>3 × roue + 2</c>.</summary>
+    public readonly float[] TireMassTemperatureC = new float[12];
+    /// <summary>Grandeurs accumulées à chaque pas et consommées par l'étape 11 (voir <see cref="TireAccumulator"/>), <see cref="TireAccumulator.Stride"/> par roue.</summary>
+    public readonly float[] TireAccumulated = new float[4 * TireAccumulator.Stride];
     /// <summary>Temps accumulé de la sous-cadence thermique, usure, plats et salissure (s).</summary>
     public double SubRateSeconds;
     /// <summary>Phase de la sous-cadence en pas de voiture (0 à N − 1).</summary>
     public int SubRatePhase;
 
     /// <summary>Octets écrits par <see cref="Save"/> : fixes une fois la voiture composée.</summary>
-    public int SizeBytes { get; } = 2 * sizeof(int) + (4 + 4 + 8 + 4 + 12) * sizeof(float) + sizeof(double) + sizeof(int);
+    public int SizeBytes { get; } = 2 * sizeof(int) + (4 + 4 + 8 + 4 + 12 + 12 + 4 * TireAccumulator.Stride) * sizeof(float) + sizeof(double) + sizeof(int);
 
     /// <summary>Valeur initiale de chaque état. L'équilibre statique (essai E4) de <c>q</c> est posé par le prompt 03 : 0 d'ici là.</summary>
     public void Reset()
@@ -43,6 +47,8 @@ internal sealed class PhysicsModelState(int revision)
         Array.Clear(CarcassDeflectionMeters);
         Array.Clear(CarcassTwistRadians);
         Array.Clear(MountCompliance);
+        Array.Clear(TireMassTemperatureC);
+        Array.Clear(TireAccumulated);
         MountComplianceSaturationMask = 0;
         SubRateSeconds = 0d;
         SubRatePhase = 0;
@@ -54,6 +60,7 @@ internal sealed class PhysicsModelState(int revision)
         w.Write(Revision);
         w.WriteArray(WheelTravelMeters); w.WriteArray(WheelTravelRateMps);
         w.WriteArray(CarcassDeflectionMeters); w.WriteArray(CarcassTwistRadians); w.WriteArray(MountCompliance);
+        w.WriteArray(TireMassTemperatureC); w.WriteArray(TireAccumulated);
         w.Write(SubRateSeconds); w.Write(SubRatePhase);
     }
 
@@ -62,6 +69,7 @@ internal sealed class PhysicsModelState(int revision)
         r.ReadInt32(); r.ReadInt32(); // marque et révision, déjà contrôlées par Validate
         r.ReadArray(WheelTravelMeters); r.ReadArray(WheelTravelRateMps);
         r.ReadArray(CarcassDeflectionMeters); r.ReadArray(CarcassTwistRadians); r.ReadArray(MountCompliance);
+        r.ReadArray(TireMassTemperatureC); r.ReadArray(TireAccumulated);
         SubRateSeconds = r.ReadDouble(); SubRatePhase = r.ReadInt32();
     }
 

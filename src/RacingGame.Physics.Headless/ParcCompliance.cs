@@ -115,7 +115,7 @@ internal static class ParcCompliance
     private sealed record Turn(double[] ToeOut, double[] Camber, double[] Setback, double[] Inward, double[] Longitudinal, double Lateral,
         long Bytes, int Saturation, string Fingerprint);
 
-    private static VehicleSpecs Specs(string manifestPath, string? extra)
+    internal static VehicleSpecs Specs(string manifestPath, string? extra)
     {
         string compliance = extra is null ? "" : "," + extra;
         string axle = Axle + compliance + "}";

@@ -22,8 +22,8 @@ namespace RacingGame.Physics.Headless;
 /// <item>Compliance des silentblocs. Couvert (prompt 12) : K4, état <c>δ</c> par roue en mise à jour exacte (<see cref="ParcCompliance"/>).</item>
 /// <item>États évolutifs. Couvert : thermique à trois nœuds (<see cref="TireThermalModelScenarios"/>), plats
 ///   (<see cref="TireFlatSpotScenarios"/>), perte et reprise de contact V4, salissure (<c>RubberScenarios</c>, <c>TrackDebrisScenarios</c>).
-///   À adapter : P1, P2 sous-cadence, salissure du mode nouveau. À implémenter : couches masse/carcasse/gaz P1 à P3, plat par énergie
-///   vidée P4, sorties visuelles/audio indépendantes du solveur PS1. Prompt 04.</item>
+///   Couvert (prompt 04) : couches surface/masse/carcasse/gaz P1 à P3, sous-cadence à 250 Hz, plat par énergie vidée P4, sorties lues sans effet
+///   sur le solveur PS1 (<see cref="ParcEtats"/>).</item>
 /// <item>Pneus et surfaces. Couvert : <c>Aquaplaning.Lift</c> (Horne, <see cref="WetGripScenarios"/>, <c>AquaplaningDepthScenarios</c>),
 ///   sol meuble historique (<see cref="SoilScenarios"/>, herbe, gravier, sable, terre). À adapter : P5 (<c>h_eff</c> par sculpture),
 ///   film variable SU2. À implémenter : Bekker et Janosi–Hanamoto P6, neige et glace SU3 (matériaux repliés sur la terre dans le
@@ -81,15 +81,15 @@ internal static class ParcCouverture
 
         // Prompt 04 : états du pneu.
         run("parc : états thermique à un nœud : τ 20 s, ΔT(20 s) 9,482 °C, identique sous-cadence",
-            () => Mesure("P1", ParcAnalytique.P1, 4, "thermique du mode nouveau à trois nœuds seulement (couches masse, carcasse, gaz absentes)"));
+            () => Reference(ParcAnalytique.P1, ParcEtats.P1));
         run("parc : états thermique conservatif : système isolé à 30 °C, Σ C T constant",
-            () => Mesure("P2", ParcAnalytique.P2, 4, "échanges surface/masse/carcasse non conservatifs ou absents"));
+            () => Reference(ParcAnalytique.P2, ParcEtats.P2));
         run("parc : états pression à chaud : 2,376 bar à 80 °C, 1,944 bar à 35 °C ambiants",
-            () => Mesure("P3", ParcAnalytique.P3, 4, "gaz de la carcasse absent (pression constante)"));
+            () => Reference(ParcAnalytique.P3, () => ParcEtats.P3(packagesDirectory)));
         run("parc : états plat périodique : 2,0 mm à 0,2 MJ, 3,0 mm à 0,5 MJ, somme intégrée = somme des pas",
-            () => Mesure("P4", ParcAnalytique.P4, 4, "énergie de glissement accumulée puis vidée à l'étape 11 absente"));
+            () => Reference(ParcAnalytique.P4, ParcEtats.P4));
         run("parc : états sorties visuelles et audio : lecture sans effet sur le solveur (identique au bit)",
-            () => ParcOptIn.Require("PS1", 4, "sorties de température, pression, usure, plat et salissure non publiées indépendamment du solveur"));
+            () => ParcEtats.PS1(packagesDirectory));
 
         // Prompts 05 à 07 : monte et bascule par voiture.
         run("parc : monte diagonaux : carcasse plus souple (σ × 1/0,6), poussée de carrossage plus forte",

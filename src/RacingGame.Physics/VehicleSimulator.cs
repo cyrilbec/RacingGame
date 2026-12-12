@@ -179,7 +179,7 @@ public sealed partial class VehicleSimulator : IPhysicsTelemetrySource, IPhysics
         _backfireSnapshotRemaining = 0f;
         _tick = 0;
         _simulationTime = 0;
-        _modelState?.Reset();
+        _modelState?.Reset(); ResetTireLayers();
     }
 
     public void Step(float fixedDeltaSeconds) => StepCore(fixedDeltaSeconds, AeroWake.CleanAir);
@@ -466,7 +466,7 @@ public sealed partial class VehicleSimulator : IPhysicsTelemetrySource, IPhysics
         if (_hasKinematics) { _chassisAcceleration = linearKick / dt; _chassisAngularAcceleration = angularAcceleration; }
         _angularVelocity += angularKick;
         IntegrateSuspensionTravel(wheels, up, inverseOrientation, dt);
-        AdvanceChassis(dt, linearKick, angularKick);
+        AdvanceChassis(dt, linearKick, angularKick); StepTireSubRate(dt);
 
         if (_powertrain.BackfireTriggered) _backfireSnapshotRemaining = 0.12f;
     }

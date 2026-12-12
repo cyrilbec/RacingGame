@@ -358,7 +358,7 @@ public sealed partial class PhysicsSession(
             throw new InvalidOperationException("Reset the session before its first step.");
 
         long nextTick = checked(_tick + 1);
-        ApplyWind(nextTick);
+        ApplyWind(nextTick); ApplyTireAmbient(nextTick);
         AdvanceTireBarriers();
         if (_mobileWorld is { } mobiles)
         {
