@@ -78,7 +78,7 @@ Firestone confirme les trois usages et adapte ses spécifications à chaque épr
 - Résultats finaux déjà obtenus avant la mise à jour de `origin/main` : le contrôle des plans a relevé 0 erreur et un avertissement préexistant; la suite headless a exécuté 597 contrôles et terminé avec 33 échecs. Plusieurs contrôles de catalogue, de scène, d’empreintes et d’essuie-glaces ne couvrent pas encore le nouveau package. `verify-quick.ps1 -Client all` s’est arrêté au build Godot sur `RacingGameRoot.cs(425)` (nullable `hud`) et `Gameplay/PhotoModeView.cs(69)` (API `Directory` interdite). Après intégration des commits récents de `origin/main`, `verify-quick` rapporte encore ces deux erreurs; à la demande de l’utilisateur, aucune nouvelle validation n’a été exécutée et la relance headless a été interrompue.
 - Essai en jeu à demander : depuis le menu, sélectionner l’IndyCar et un circuit routier; vérifier démarrage et comportement, braquage et rotation des quatre roues, cockpit et vues, écran et cinq LED, rapports et aides, puis son réel. La position de l’œil, les UV, l’éclairage et l’absence de miroir droit restent à observer; cet essai n’a pas été effectué.
 
-## Sillage (plan 110, prompt 07)
+## Sillage
 
 - `aeroMap.wakeSensitivityFront` 1,6, `wakeSensitivityRear` 1,3 ; `VirtualOriginFactor` 4 (défaut, une seule fois pour les monoplaces : le rapport perte à 20 m / perte à 10 m, 0,78, tombe dans celui des chiffres FIA, 0,74 à 0,80).
 - Mesuré à 250 km/h en suivant une voiture identique à 10 et 20 m (nez-queue) : perte d'appui totale 42,0 % et 32,9 %, gain de traînée 26,8 % et 20,6 % (S·Cx 1,270 m²).
