@@ -307,7 +307,7 @@ public sealed partial class VehicleSimulator
                 spring = axle.SpringEnergy(axle.DroopLengthMeters - pose.SpringLengthMeters);
                 double link = pose.AntiRollRatio * (compression - axle.ReferenceCompressionMeters) -
                     _kinematicWheels[wheel ^ 1].Pose.AntiRollRatio * (opposite - axle.ReferenceCompressionMeters);
-                bar = .25 * axle.CoilOver.AntiRollRateNPerMeter * link * link;
+                bar = .25 * axle.CoilOver.AntiRollRateNPerMeter * link * link + (axle.Linked is { } linked ? .5 * linked.TorsionEnergy(compression, opposite) : 0.0);
             }
             Vector3 rigid = VelocityAtOffset(offset);
             float rate = (_wheelAxialSpeeds[wheel] - Vector3.Dot(rigid, guide)) / guide.LengthSquared();

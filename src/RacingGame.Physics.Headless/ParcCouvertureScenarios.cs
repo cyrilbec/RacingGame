@@ -57,11 +57,11 @@ internal static class ParcCouverture
 
         // Prompt 11 : trains liés.
         run("parc : liés poutre torsion : 200 N par roue en sens opposés, 0 N à débattements égaux",
-            () => Mesure("K2", ParcAnalytique.K2, 11, "essieu semi-rigide absent (producteur « linkage » refusé au chargement)"));
+            () => Reference(ParcAnalytique.K2, ParcLies.K2));
         run("parc : liés Panhard incliné : centre de roulis 0,31 m, déplacement latéral 2,5 mm par ±50 mm",
-            () => Mesure("K3", ParcAnalytique.K3, 11, "pont rigide et guidage Panhard absents"));
+            () => Reference(ParcAnalytique.K3, ParcLies.K3));
         run("parc : liés compatibilité du débattement : |q_G − q_D| plafonné à 25 mm par impulsion",
-            () => Mesure("KL1", ParcAnalytique.KL1, 11, "butée de torsion de l'essieu lié absente"));
+            () => Reference(ParcAnalytique.KL1, ParcLies.KL1));
 
         // Prompt 12 : compliance.
         run("parc : compliance des silentblocs : pincement établi 0,014 rad, 63,2 % à 20 ms, saturation à 0,05 rad",

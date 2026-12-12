@@ -58,6 +58,9 @@ public sealed record SuspensionKinematicsSpecs
     /// <summary>Rack stop (m, each side); 0 = fixed rack.</summary>
     public float RackTravelLimitMeters { get; init; }
 
+    /// <summary>Linked axle (twist beam or rigid axle) the two wheels of this axle belong to; null = independent wheels.</summary>
+    internal LinkedAxleSpecs? Linked { get; init; }
+
     internal DoubleWishboneGeometry ToGeometry(float wheelRadiusMeters) => new()
     {
         Kind = Type switch { MacPherson => LinkageKind.MacPherson, MultiLink => LinkageKind.MultiLink, _ => LinkageKind.DoubleWishbone },

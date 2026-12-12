@@ -268,6 +268,10 @@ public sealed partial class VehicleSimulator
             }
             _suspensionCompression[wheel] = Math.Clamp(compression + bounded * dt, 0f, travel);
         }
+        if (_hasKinematics)
+            for (int pair = 0; pair < 4; pair += 2)
+                if (KinematicsOf(pair)?.Linked is { } linked)
+                    linked.LimitTwist(ref _suspensionCompression[pair], ref _suspensionCompression[pair + 1]);
     }
 
     private Vector3 VelocityAtOffset(Vector3 offset) => _velocity + Vector3.Cross(_angularVelocity, offset);

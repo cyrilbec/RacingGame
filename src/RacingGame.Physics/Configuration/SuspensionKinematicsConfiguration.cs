@@ -18,6 +18,7 @@ public sealed class SuspensionKinematicsConfiguration
     [JsonInclude] internal float[]? LowerOuter1 { get; init; }
     [JsonInclude] internal float[]? StrutTop { get; init; }
     [JsonInclude] internal RockerConfiguration? Rocker { get; init; }
+    [JsonInclude] internal LinkedAxleConfiguration? Linked { get; init; }
     public float[][]? LowerInner { get; init; }
     public float[]? LowerOuter { get; init; }
     public float[]? TieRodInner { get; init; }
@@ -38,7 +39,7 @@ public sealed class SuspensionKinematicsConfiguration
         UpperOuter = Point(UpperOuter, nameof(UpperOuter)),
         UpperOuter1 = Type == SuspensionKinematicsSpecs.MultiLink ? Point(UpperOuter1, nameof(UpperOuter1)) : null,
         LowerOuter1 = Type == SuspensionKinematicsSpecs.MultiLink ? Point(LowerOuter1, nameof(LowerOuter1)) : null,
-        Rocker = Rocker?.ToSpec(),
+        Rocker = Rocker?.ToSpec(), Linked = Linked?.ToSpec(),
         LowerInner0 = Pivot(LowerInner, 0, nameof(LowerInner)), LowerInner1 = Pivot(LowerInner, 1, nameof(LowerInner)),
         LowerOuter = Point(LowerOuter, nameof(LowerOuter)),
         TieRodInner = Point(TieRodInner, nameof(TieRodInner)), TieRodOuter = Point(TieRodOuter, nameof(TieRodOuter)),
@@ -79,4 +80,42 @@ public sealed class RockerConfiguration
         PushrodEnd = SuspensionKinematicsConfiguration.Point(PushrodEnd, "rocker.pushrodEnd"),
         SpringEnd = SuspensionKinematicsConfiguration.Point(SpringEnd, "rocker.springEnd")
     };
+}
+
+/// <summary><c>physics.suspension.*.kinematics.linked</c> : axle linked left/right. <c>kind</c> is <c>semiRigid</c> (twist beam:
+/// <c>torsionStiffnessNmPerRad</c>, <c>maxTwistMeters</c>) or <c>rigid</c> (<c>axleMassKg</c>, <c>axleRollInertiaKgM2</c>, <c>guidance</c> =
+/// <c>panhard</c> with <c>axleEndHeightMeters</c>, <c>bodyEndHeightMeters</c>, <c>rodLengthMeters</c>, or <c>watt</c> / <c>fourBar</c> with the pivot height in <c>bodyEndHeightMeters</c>).</summary>
+public sealed class LinkedAxleConfiguration
+{
+    [JsonInclude] internal string Kind { get; init; } = "semiRigid";
+    [JsonInclude] internal float TrackMeters { get; init; } = 1.5f;
+    [JsonInclude] internal float TorsionStiffnessNmPerRad { get; init; }
+    [JsonInclude] internal float MaxTwistMeters { get; init; }
+    [JsonInclude] internal float AxleMassKg { get; init; }
+    [JsonInclude] internal float AxleRollInertiaKgM2 { get; init; }
+    [JsonInclude] internal string Guidance { get; init; } = "watt";
+    [JsonInclude] internal float AxleEndHeightMeters { get; init; }
+    [JsonInclude] internal float BodyEndHeightMeters { get; init; }
+    [JsonInclude] internal float RodLengthMeters { get; init; } = 1f;
+
+    internal Suspension.LinkedAxleSpecs ToSpec()
+    {
+        Suspension.LinkedAxleKind kind = Kind switch
+        {
+            "semiRigid" => Suspension.LinkedAxleKind.SemiRigid, "rigid" => Suspension.LinkedAxleKind.Rigid,
+            _ => throw new InvalidDataException("physics.suspension.*.kinematics.linked.kind must be \"semiRigid\" or \"rigid\".")
+        };
+        Suspension.LateralGuidance guidance = Guidance switch
+        {
+            "panhard" => Suspension.LateralGuidance.Panhard, "watt" => Suspension.LateralGuidance.Watt, "fourBar" => Suspension.LateralGuidance.FourBar,
+            _ => throw new InvalidDataException("physics.suspension.*.kinematics.linked.guidance must be \"panhard\", \"watt\" or \"fourBar\".")
+        };
+        Suspension.LinkedAxleSpecs spec = new()
+        {
+            Kind = kind, TrackMeters = TrackMeters, TorsionStiffnessNmPerRad = TorsionStiffnessNmPerRad, MaxTwistMeters = MaxTwistMeters,
+            AxleMassKg = AxleMassKg, AxleRollInertiaKgM2 = AxleRollInertiaKgM2, Guidance = guidance, AxleEndHeightMeters = AxleEndHeightMeters,
+            BodyEndHeightMeters = BodyEndHeightMeters, RodLengthMeters = RodLengthMeters
+        };
+        return spec.IsValid() ? spec : throw new InvalidDataException("physics.suspension.*.kinematics.linked has a value outside its range.");
+    }
 }
