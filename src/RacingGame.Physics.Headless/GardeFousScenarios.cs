@@ -119,6 +119,7 @@ internal static partial class GardeFousScenarios
         foreach (Case contournement in ContournementCases()) yield return contournement;
         foreach (Case regle in ReglesCases()) yield return regle;
         foreach (Case analyseur in AnalyseurCases()) yield return analyseur;
+        foreach (Case physique in PhysiqueCases()) yield return physique;
 
         yield return new("G5 logique dans le contrat", "RG1005", Contract,
             src => Write(src, $"{Contract}/RgPreuve.cs", "namespace RacingGame.Host;\n\npublic static class RgLogique { public static int Double(int x) => x * 2; }\n"), "RgLogique");

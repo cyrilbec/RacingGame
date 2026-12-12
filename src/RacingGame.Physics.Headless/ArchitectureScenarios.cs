@@ -6,8 +6,7 @@ using System.Xml.Linq;
 
 /// <summary>
 /// Architecture rules of docs/ARCHITECTURE.md (section « Règles ») checked on the sources and the built assemblies:
-/// project graph, SDK and packages, native calls, InternalsVisibleTo, solver ↔ presentation direction inside
-/// RacingGame.Physics, file size. Changing a rule means changing the table here and the document together.
+/// project graph, SDK and packages, native calls, InternalsVisibleTo, file size. Changing a rule means changing the table here and the document together.
 /// </summary>
 internal static class ArchitectureScenarios
 {
@@ -34,7 +33,6 @@ internal static class ArchitectureScenarios
     {
         string src = SourceRoot();
         VerifyProjects(src);
-        VerifyPhysicsDirection(Assembly.Load(new AssemblyName("RacingGame.Physics")));
         VerifyClientComposition(src);
         VerifyGodotResolverException(src);
     }
@@ -76,41 +74,6 @@ internal static class ArchitectureScenarios
             Require(project.Descendants("PackageReference").All(p => Graph[name].Packages.Contains((string?)p.Attribute("Include")))
                 && !project.Descendants("Reference").Any(),
                 $"{name} déclare une référence binaire ou un paquet absent de ProjectGraph.props");
-        }
-    }
-
-    // The solver (root namespace, Contracts, Track, Threading) only uses presentation data (structs, enums), never a
-    // presentation engine (class); Presentation and Dashboard never reach the solver or its internal components.
-    // An internal solver component (*Model, Simulation/) never reaches its orchestrator VehicleSimulator.
-    private static void VerifyPhysicsDirection(Assembly physics)
-    {
-        static bool IsPresentation(string? ns) => ns is "RacingGame.Physics.Presentation" or "RacingGame.Physics.Dashboard";
-        static bool IsSolver(string? ns) => ns is "RacingGame.Physics" or "RacingGame.Physics.Contracts" or "RacingGame.Physics.Track" or "RacingGame.Physics.Threading";
-        Type simulator = physics.GetType("RacingGame.Physics.VehicleSimulator", throwOnError: true)!;
-        int components = 0;
-        foreach (Type type in physics.GetTypes())
-        {
-            Type outer = type;
-            while (outer.DeclaringType is { } parent) outer = parent;
-            bool component = outer.Namespace == "RacingGame.Physics" && !outer.IsVisible && outer.Name.EndsWith("Model");
-            if (component && outer == type) components++;
-            foreach (MethodBase method in Bodies(type))
-            foreach (Type used in ReferencedTypes(method))
-            {
-                if (component)
-                    Require(used != simulator, $"le composant {outer.Name} ({method.Name}) référence VehicleSimulator");
-                Check(type, method, used);
-            }
-        }
-        Require(components >= 5, $"{components} composants internes *Model trouvés, au moins 5 attendus (contrôle inopérant)");
-
-        void Check(Type type, MethodBase method, Type used)
-        {
-            if (IsSolver(type.Namespace) && IsPresentation(used.Namespace))
-                Require(used.IsValueType, $"le solveur ({type.Name}.{method.Name}) appelle le moteur de présentation {used.Name}");
-            if (IsPresentation(type.Namespace))
-                Require(used != simulator && !(used.Namespace == "RacingGame.Physics" && !used.IsVisible),
-                    $"la présentation ({type.Name}.{method.Name}) atteint le solveur ({used.Name})");
         }
     }
 
@@ -272,17 +235,6 @@ internal static class ArchitectureScenarios
             ushort value = (ushort)code.Value;
             if (value < 0x100) OneByte[value] = code;
             else if ((value & 0xff00) == 0xfe00) TwoByte[value & 0xff] = code;
-        }
-    }
-
-    // Types whose members or tokens appear in the IL of a method (calls, field accesses, newobj, ldtoken, casts).
-    private static IEnumerable<Type> ReferencedTypes(MethodBase method)
-    {
-        foreach (MemberInfo member in Operands(method))
-        {
-            Type? type = member as Type ?? member.DeclaringType;
-            while (type is { HasElementType: true }) type = type.GetElementType();
-            if (type is not null) yield return type;
         }
     }
 
