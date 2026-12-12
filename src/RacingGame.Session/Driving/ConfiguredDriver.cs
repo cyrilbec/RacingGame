@@ -110,7 +110,8 @@ public sealed class ConfiguredDriver : IDriverCommandSource
                 Throttle = ClampFinite(controls.Throttle),
                 Brake = ClampFinite(controls.Brake),
                 Clutch = ClampFinite(controls.Clutch),
-                Handbrake = ClampFinite(controls.Handbrake)
+                Handbrake = ClampFinite(controls.Handbrake),
+                HybridRegen = ClampFinite(controls.HybridRegen)
             };
             _restartEnginePending |= controls.Enabled && controls.RestartEngine;
             _wiperSweepPending |= controls.Enabled && controls.WiperSweep;
@@ -205,6 +206,9 @@ public sealed class ConfiguredDriver : IDriverCommandSource
             command.Wipers = _controls.Enabled ? _controls.Wipers : RacingGame.Physics.Presentation.WiperMode.Off;
             command.WiperSweep = _wiperSweepPending;
             command.RainLight = _controls.Enabled && _controls.RainLight;
+            command.PushToPass = _controls.Enabled && _controls.PushToPass;
+            command.HybridDeploy = _controls.Enabled && _controls.HybridDeploy;
+            command.HybridRegen = _controls.Enabled ? _controls.HybridRegen : 0f;
             _wiperSweepPending = false;
             command.Cockpit = _controls.Cockpit;
             _restartEnginePending = false;

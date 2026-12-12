@@ -1,0 +1,23 @@
+{
+  "_commentaire": "Contenu de test (jamais dans content/) : bloc physics.brakes.thermal du contrat freins (cas B1 à B4). Plan 112, prompt 01.",
+  "id": "test_freins_thermique",
+  "displayName": "Véhicule de test freins thermiques",
+  "physics": {
+    "brakes": {
+      "thermal": {
+        "front": {
+          "discMassKg": 7, "discSpecificHeatJPerKgK": 460, "coolingAreaM2": 0.25,
+          "convectionBaseWPerM2K": 10, "convectionSpeedCoefficient": 8, "emissivity": 0.6,
+          "heatToDiscFraction": 0.9, "nominalFriction": 0.45, "maxTemperatureC": 1200,
+          "frictionCurve": [[100, 0.30], [400, 0.45], [650, 0.45], [900, 0.25]]
+        },
+        "rear": {
+          "discMassKg": 7, "discSpecificHeatJPerKgK": 460, "coolingAreaM2": 0.25,
+          "convectionBaseWPerM2K": 10, "convectionSpeedCoefficient": 8, "emissivity": 0.6,
+          "heatToDiscFraction": 0.9, "nominalFriction": 0.45, "maxTemperatureC": 1200,
+          "frictionCurve": [[100, 0.30], [400, 0.45], [650, 0.45], [900, 0.25]]
+        }
+      }
+    }
+  }
+}

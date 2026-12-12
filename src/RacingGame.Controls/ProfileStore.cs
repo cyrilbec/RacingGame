@@ -89,6 +89,9 @@ public sealed class ProfileStore
             foreach (ControlProfile? profile in library.Profiles ?? [])
                 if (profile is { PhotoKeysRevision: 0, Bindings: not null } && profile.Bindings.All(row => row is not null))
                     ControlDefaults.AddPhotoKeys(profile);
+            foreach (ControlProfile? profile in library.Profiles ?? [])
+                if (profile is { PowertrainKeysRevision: 0, Bindings: not null } && profile.Bindings.All(row => row is not null))
+                    ControlDefaults.AddPowertrainKeys(profile);
             return ProfileValidation.Validate(library) is { } error ? new(null, error) : new(library, null);
         }
         catch (FileNotFoundException) { return new(null, null); }

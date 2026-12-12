@@ -23,6 +23,12 @@ public struct DriverInputs
     public CockpitSelection Cockpit;
     /// <summary>Hold to request deployment of driver-controlled aerodynamic devices.</summary>
     public bool ActiveAeroRequested;
+    /// <summary>Push-to-pass button, read on its rising edge. Ignored by a vehicle without an <c>engine.pushToPass</c> section.</summary>
+    public bool PushToPass;
+    /// <summary>Hybrid deployment, held. Ignored by a vehicle without an <c>engine.hybrid</c> section.</summary>
+    public bool HybridDeploy;
+    /// <summary>Hybrid regeneration paddle, 0 to 1. Ignored by a vehicle without an <c>engine.hybrid</c> section.</summary>
+    public float HybridRegen;
     public bool DigitalClutch;
     /// <summary>An analog clutch pedal is present, including when its value is zero.</summary>
     public bool ManualClutch;

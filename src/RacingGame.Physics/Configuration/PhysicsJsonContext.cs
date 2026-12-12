@@ -19,6 +19,10 @@ namespace RacingGame.Physics.Configuration;
 [JsonSerializable(typeof(TireModelSettings))]
 [JsonSerializable(typeof(TireThermalSettings))]
 [JsonSerializable(typeof(RampLsdConfiguration))]
+[JsonSerializable(typeof(EngineFrictionConfiguration))]
+[JsonSerializable(typeof(PushToPassConfiguration))]
+[JsonSerializable(typeof(HybridConfiguration))]
+[JsonSerializable(typeof(BrakesConfiguration))]
 [JsonSerializable(typeof(SurfaceCatalog.Data), TypeInfoPropertyName = "SurfaceCatalogData")]
 internal sealed partial class PhysicsJsonContext : JsonSerializerContext
 {

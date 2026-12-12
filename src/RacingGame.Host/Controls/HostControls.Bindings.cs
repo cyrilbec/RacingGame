@@ -40,7 +40,8 @@ public sealed partial class HostControls
     {
         ControlActionKind.Steering or ControlActionKind.SteerLeft or ControlActionKind.SteerRight or ControlActionKind.Throttle
             or ControlActionKind.Brake or ControlActionKind.Clutch or ControlActionKind.Handbrake or ControlActionKind.StartEngine
-            or ControlActionKind.ActiveAero or ControlActionKind.PitLimiter => "Conduite",
+            or ControlActionKind.ActiveAero or ControlActionKind.PitLimiter or ControlActionKind.PushToPass
+            or ControlActionKind.HybridDeploy or ControlActionKind.HybridRegen => "Conduite",
         ControlActionKind.Reverse or ControlActionKind.ShiftUp or ControlActionKind.ShiftDown or ControlActionKind.Neutral
             or ControlActionKind.Gear => "Boîte de vitesses",
         ControlActionKind.AbsIncrease or ControlActionKind.AbsDecrease or ControlActionKind.TcIncrease or ControlActionKind.TcDecrease

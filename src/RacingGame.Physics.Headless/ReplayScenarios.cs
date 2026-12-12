@@ -60,7 +60,7 @@ internal static class ReplayScenarios
                 !ReplayCommand.AreIdentical(commands[12], commands[13]),
             "AreIdentical doit distinguer un champ du cockpit à zéro d'un champ absent");
         ReplayHeader h = read.Header;
-        Require(h.FormatVersion == 4 && h.PhysicsModelSignature == "legacy" && h.VehicleId == header.VehicleId && h.StageId == header.StageId &&
+        Require(h.FormatVersion == 5 && h.PhysicsModelSignature == "legacy" && h.VehicleId == header.VehicleId && h.StageId == header.StageId &&
                 h.VehicleConfigSha256 == header.VehicleConfigSha256 && h.StageConfigSha256 == header.StageConfigSha256 &&
                 h.SolverVersion == header.SolverVersion && h.PhysicsHz == 400 && h.Origin == ReplayOrigin.VirtualDriver,
             "l'en-tête a changé à l'aller-retour");
@@ -555,6 +555,7 @@ internal static class ReplayScenarios
         RequestedGear = r.Next(-1, 9),
         Wipers = (RacingGame.Physics.Presentation.WiperMode)r.Next(4), WiperSweep = r.Next(2) == 0,
         RainLight = r.Next(2) == 0,
+        PushToPass = r.Next(2) == 0, HybridDeploy = r.Next(2) == 0, HybridRegen = r.NextSingle(),
         Cockpit = new CockpitSelection
         {
             AbsLevel = r.Next(2) == 0 ? r.Next(0, 12) : null, TcLevel = r.Next(2) == 0 ? r.Next(0, 12) : null,
@@ -572,7 +573,8 @@ internal static class ReplayScenarios
                F(a.Handbrake, b.Handbrake) && F(a.Clutch, b.Clutch) && a.AntiLagEnabled == b.AntiLagEnabled &&
                a.RestartEngine == b.RestartEngine && a.PitLimiter == b.PitLimiter && a.ActiveAeroRequested == b.ActiveAeroRequested &&
                a.DigitalClutch == b.DigitalClutch && a.ManualClutch == b.ManualClutch && a.ManualGate == b.ManualGate &&
-               a.RequestedGear == b.RequestedGear && a.Wipers == b.Wipers && a.WiperSweep == b.WiperSweep && a.RainLight == b.RainLight && a.Cockpit.AbsLevel == b.Cockpit.AbsLevel && a.Cockpit.TcLevel == b.Cockpit.TcLevel &&
+               a.RequestedGear == b.RequestedGear && a.Wipers == b.Wipers && a.WiperSweep == b.WiperSweep && a.RainLight == b.RainLight &&
+               a.PushToPass == b.PushToPass && a.HybridDeploy == b.HybridDeploy && F(a.HybridRegen, b.HybridRegen) && a.Cockpit.AbsLevel == b.Cockpit.AbsLevel && a.Cockpit.TcLevel == b.Cockpit.TcLevel &&
                N(a.Cockpit.BrakeBiasOffsetPercent, b.Cockpit.BrakeBiasOffsetPercent) &&
                a.Cockpit.ThrottleLevel == b.Cockpit.ThrottleLevel && a.Cockpit.EngineMap == b.Cockpit.EngineMap;
     }

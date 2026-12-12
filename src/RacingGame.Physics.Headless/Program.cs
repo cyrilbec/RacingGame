@@ -330,6 +330,7 @@ foreach (string benchVehicle in new[] { ReferenceVehicle, SecondVehicle, "porsch
     Run($"banc réel : {benchVehicle}", () => HandlingBenchScenarios.Verify(LoadConfiguration(VehicleManifest(benchVehicle))));
 foreach (string limitId in new[] { ReferenceVehicle, SecondVehicle, "porsche_992_gt3_cup" })
     RunTuned($"banc de limite : {limitId}", () => LimitBenchScenarios.Verify(limitId, LoadConfiguration(VehicleManifest(limitId))));
+PowertrainBench.Register(Run, id => LoadConfiguration(VehicleManifest(id)), [ReferenceVehicle, SecondVehicle, "porsche_992_gt3_cup", "indycar_2026_road"]);
 Run("banc de limite : déterminisme, pneu synthétique, signes et mesures finies", () => LimitBenchScenarios.Invariants(LoadConfiguration(VehicleManifest(ReferenceVehicle))));
 foreach (string noiseVehicle in new[] { ReferenceVehicle, "porsche_992_gt3_cup" })
     Run($"retour de force : ligne droite et arrêt sans vibration de la mécanique de direction (angle à ±1 pas de codeur, {noiseVehicle})", () => LimitBenchScenarios.StraightNoise(LoadConfiguration(VehicleManifest(noiseVehicle))));
@@ -742,6 +743,7 @@ Run("vibrations des roues dans l’habitacle : filtre, file, rééchantillonnage
 Run("vibrations des roues dans l’habitacle : configuration et réponse à la bosse de 30 mm (Mercedes-AMG GT3)", () =>
     CabinVibrationScenarios.Verify(VehicleManifest(SecondVehicle), LoadSpecs(VehicleManifest(SecondVehicle)), shared: false, delayToleranceSteps: 2f));
 RunAero();
+RunPowertrain();
 RunTuned("ABS et antipatinage comparés à la même voiture sans aides (Porsche 992)", () =>
     CalibrationScenarios.VerifyDriverAids("Porsche 992 GT3 R", LoadSpecs(porscheConfigPath)));
 Run("virage à grand rayon avec appui aéro (Porsche 992)", () =>
@@ -1164,6 +1166,35 @@ void Run(string name, Action test) => registry.Run(name, test);
 void RunTuned(string name, Action test) => registry.RunTuned(name, test);
 
 void Bench(string name, Action test) => registry.Bench(name, test);
+
+void RunPowertrain()
+{
+    // Plan 112, prompt 01 : écrits avant le code, ils échouent tant que l'API des prompts 03 à 07 manque (API absente : …).
+    Run("moteur : frottements, M1 FMEP et couple de frottement (4,194 L, 2000 et 9000 tr/min)", PowertrainPhysicsScenarios.FrictionM1);
+    Run("moteur : frottements, M2 pompage à gaz fermés (26,700 N·m)", PowertrainPhysicsScenarios.FrictionM2);
+    Run("moteur : frottements, M3 charge 1 = T_e et bloc absent = empreintes historiques", () => PowertrainPhysicsScenarios.FrictionM3(packagesDirectory));
+    Run("moteur : frottements, M4 combustion coupée (-124,817 N·m)", PowertrainPhysicsScenarios.FrictionM4);
+    Run("moteur : frottements, manifeste du bloc friction", () => PowertrainPhysicsScenarios.FrictionManifest(packagesDirectory));
+    Run("moteur : wastegate, T1 cibles de pression selon le régime et le push-to-pass", PowertrainPhysicsScenarios.WastegateT1);
+    Run("moteur : wastegate, T2 fraction d'un pas (0,0016653)", PowertrainPhysicsScenarios.WastegateT2);
+    Run("moteur : wastegate, manifeste du bloc turbo", () => PowertrainPhysicsScenarios.WastegateManifest(packagesDirectory));
+    Run("moteur : push-to-pass, P1 quota après 10 s actives", PowertrainPhysicsScenarios.PushToPassP1);
+    Run("moteur : push-to-pass, P2 activation refusée sans quota", PowertrainPhysicsScenarios.PushToPassP2);
+    Run("moteur : push-to-pass, P3 délai de réactivation", PowertrainPhysicsScenarios.PushToPassP3);
+    Run("moteur : push-to-pass, manifeste du bloc pushToPass", () => PowertrainPhysicsScenarios.PushToPassManifest(packagesDirectory));
+    Run("hybride : H1 déploiement à 11000 tr/min", PowertrainPhysicsScenarios.HybridH1);
+    Run("hybride : H2 récupération à 6000 tr/min", PowertrainPhysicsScenarios.HybridH2);
+    Run("hybride : H3 borne basse de l'énergie", PowertrainPhysicsScenarios.HybridH3);
+    Run("hybride : H4 batterie pleine, aucune récupération", PowertrainPhysicsScenarios.HybridH4);
+    Run("hybride : H5 bilan d'énergie d'un cycle de 20 s", PowertrainPhysicsScenarios.HybridH5);
+    Run("hybride : H6 bloc absent = empreintes historiques", () => PowertrainPhysicsScenarios.HybridH6(packagesDirectory));
+    Run("hybride : manifeste du bloc hybrid", () => PowertrainPhysicsScenarios.HybridManifest(packagesDirectory));
+    Run("freins : thermique, B1 bilan de chaleur du disque", PowertrainPhysicsScenarios.BrakeB1);
+    Run("freins : thermique, B2 couple selon la température", PowertrainPhysicsScenarios.BrakeB2);
+    Run("freins : thermique, B3 bloc absent = empreintes historiques", () => PowertrainPhysicsScenarios.BrakeB3(packagesDirectory));
+    Run("freins : thermique, B4 refroidissement par le vent, jamais sous l'ambiante", PowertrainPhysicsScenarios.BrakeB4);
+    Run("freins : thermique, manifeste du bloc brakes.thermal", () => PowertrainPhysicsScenarios.BrakeManifest(packagesDirectory));
+}
 
 void RunAero()
 {

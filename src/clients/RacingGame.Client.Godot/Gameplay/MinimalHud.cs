@@ -11,6 +11,7 @@ public partial class MinimalHud : CanvasLayer
     private Label? _gear;
     private Label? _status;
     private Label? _activeAero;
+    private Label? _powertrain;
     private Label? _fuel;
     private Label? _weather;
     private Label? _stageLine;
@@ -104,6 +105,9 @@ public partial class MinimalHud : CanvasLayer
         _activeAero = AddLine(rows, "", 11, new Color(0.62f, 0.84f, 0.94f));
         _activeAero.Name = "ActiveAero";
         _activeAero.Hide();
+        _powertrain = AddLine(rows, "", 11, new Color(0.96f, 0.80f, 0.45f));
+        _powertrain.Name = "Powertrain";
+        _powertrain.Hide();
         _fuel = AddLine(rows, "ESSENCE", 12, new Color(0.80f, 0.83f, 0.82f));
         _fuel.Name = "Fuel";
         _fuel.Hide();
@@ -286,6 +290,7 @@ public partial class MinimalHud : CanvasLayer
                 _activeAero.Text = text;
             }
         }
+        PresentPowertrain(in view.Powertrain);
         System.Numerics.Vector4 windowValues = optimalTemperatureC;
         bool frontWindowValid = hasCells && float.IsFinite(windowValues.X) &&
             float.IsFinite(windowValues.Y) && windowValues.X < windowValues.Y;
@@ -311,6 +316,26 @@ public partial class MinimalHud : CanvasLayer
         if (_tireOptimalLabel is not null)
             _tireOptimalLabel.Text = $"AV {(frontWindowValid ? $"{windowValues.X:0}–{windowValues.Y:0}" : "—")} · " +
                 $"AR {(rearWindowValid ? $"{windowValues.Z:0}–{windowValues.W:0}" : "—")} °C";
+    }
+
+    /// <summary>Push-to-pass quota and hybrid charge published by the host (<see cref="PowertrainView"/>); hidden without either block.</summary>
+    private void PresentPowertrain(in PowertrainView powertrain)
+    {
+        if (_powertrain is null) return;
+        bool p2p = powertrain.PushToPassPresent != 0, hybrid = powertrain.HybridPresent != 0;
+        _powertrain.Visible = p2p || hybrid;
+        if (!_powertrain.Visible) return;
+        System.Globalization.CultureInfo fr = System.Globalization.CultureInfo.GetCultureInfo("fr-FR");
+        string text = "";
+        if (p2p)
+        {
+            string state = powertrain.PushToPassActive != 0 ? "ACTIF" : powertrain.PushToPassCooldownSeconds > 0f
+                ? string.Create(fr, $"attente {powertrain.PushToPassCooldownSeconds:0.0} s") : "prêt";
+            text = string.Create(fr, $"P2P  {powertrain.PushToPassRemainingSeconds:0.0} s · {state}");
+        }
+        if (hybrid)
+            text += (text.Length > 0 ? "   " : "") + string.Create(fr, $"CHARGE  {powertrain.HybridEnergy01 * 100f:0} % · {powertrain.HybridPowerKw:+0;-0;0} kW");
+        _powertrain.Text = text;
     }
 
     /// <summary>

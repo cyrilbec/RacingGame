@@ -174,3 +174,17 @@ Restent : L10 156° (cible contestée, voir « Limites connues »), W1 lat 0,942
 - Mesuré à 180 km/h en suivant une voiture identique à 10 et 20 m (nez-queue) : perte d'appui totale 17.0 % et 13.2 %, gain de traînée 11.0 % et 8.5 % (S·Cx publié par le solveur 0,888 m²). Scénario « calibrage A5 ».
 - Source : estimation de catégorie Cup (mêmes sensibilités que la GT3 R). Incertitude : ± 5 points de perte d'appui ; confiance `estimate`, aucune donnée publiée ni télémétrie de suivi.
 
+## Groupe motopropulseur (plan 112, prompt 11)
+
+Sources : `docs/plans/etudes/groupe-motopropulseur/sources.md` (S1, S2, S8 à S12). Aucune mesure exécutée au prompt 11 : valeurs sourcées ou estimées, non ajustées sur une voiture complète. Essais G1 à G6 et B1 à B3 à lancer par `RG_ONLY="calibrage|gt3|cup|empreinte"`.
+
+| Paramètre | Valeur | Source | Incertitude / statut |
+|---|---|---|---|
+| Cylindrée, course | 3,996 L ; course 81,5 mm | S10 | ± 1 mm ; estimation de lecture |
+| Frottements A, C, D, PMEP | A 0,4 bar ; C 0,04 bar/(m/s) ; D 0,0025 bar/(m/s)² ; PMEP 0,6 bar (FMEP ≈ 3,4 bar au rupteur, cohérent avec l'ancien frein moteur de 122 N·m) | S1, S2 ; G2 non exécuté | estimation |
+| Inertie moteur | 0,112 kg·m² inchangée (plage 0,10 à 0,16) | littérature | estimation |
+| Rapports, pont, rendement | inchangés (3,154 à 1,071 ; 3,7375 ; 0,94) | S10 | rapports ± 0,5 % ; rendement dans la plage |
+| Couple de frein | inchangé : 2 318 / 1 482 N·m (disques ventilés 380 × 32 mm, étriers 6 et 4 pistons) | S10 | ± 15 % ; calés sur D3 à D5 |
+| Frein thermique | disque fonte/acier, c 480 J/kg·K, h0 20, 8·v^0,8, ε 0,8, f 0,9 ; μ 0,40 à 20 °C, 0,45 de 150 à 450 °C, 0,25 à 650 °C, μ nominal 0,45 ; disque 8 / 6 kg, surface 0,129 / 0,10 m² | S12, catalogue non retrouvé | ± 15 % ; estimation |
+
+Reste à faire : essais G1 à G6 et B1 à B3, contrôles (accélération, Vmax, distance de freinage, température sur relais), contrôle de la courbe d'assistance D1 (non touchée, aucune valeur sourcée), régénération de l'empreinte `solver.json` de la voiture, essai en jeu à Sebring (relais de dix tours : température des disques, distance de freinage au virage 1 aux tours 1, 5 et 10, récupération après un tour lent). Écarts de contrôle à consigner ici après exécution ; aucun `ECART` n'a pu être relevé ni résolu faute d'exécution.

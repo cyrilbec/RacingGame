@@ -9,7 +9,7 @@
 #  define RG_STATIC_ASSERT(cond, msg) _Static_assert(cond, msg)
 #endif
 
-#define RG_FRAME_VIEW_VERSION 24
+#define RG_FRAME_VIEW_VERSION 25
 #define RG_HOST_RENDER_SETTING_RESOLUTION_SCALE 0
 #define RG_HOST_RENDER_SETTING_SHADOW_QUALITY 1
 #define RG_HOST_RENDER_SETTING_GLOBAL_ILLUMINATION 2
@@ -798,6 +798,17 @@ typedef struct rg_photo_view {
     float far_sharp_meters;
 } rg_photo_view;
 
+typedef struct rg_powertrain_view {
+    uint8_t push_to_pass_present;
+    uint8_t push_to_pass_active;
+    uint8_t hybrid_present;
+    float push_to_pass_remaining_seconds;
+    float push_to_pass_cooldown_seconds;
+    float hybrid_energy_kj;
+    float hybrid_energy01;
+    float hybrid_power_kw;
+} rg_powertrain_view;
+
 typedef struct rg_frame_view {
     uint32_t version;
     uint32_t attempt_id;
@@ -849,6 +860,7 @@ typedef struct rg_frame_view {
     rg_season_view season;
     rg_photo_view photo;
     uint32_t trackside_object_count;
+    rg_powertrain_view powertrain;
 } rg_frame_view;
 
 typedef struct rg_host_event {
@@ -1359,7 +1371,16 @@ RG_STATIC_ASSERT(offsetof(rg_photo_view, exposure_ev) == 16, "rg_photo_view.expo
 RG_STATIC_ASSERT(offsetof(rg_photo_view, focus_meters) == 20, "rg_photo_view.focus_meters");
 RG_STATIC_ASSERT(offsetof(rg_photo_view, near_sharp_meters) == 24, "rg_photo_view.near_sharp_meters");
 RG_STATIC_ASSERT(offsetof(rg_photo_view, far_sharp_meters) == 28, "rg_photo_view.far_sharp_meters");
-RG_STATIC_ASSERT(sizeof(rg_frame_view) == 36584, "rg_frame_view");
+RG_STATIC_ASSERT(sizeof(rg_powertrain_view) == 24, "rg_powertrain_view");
+RG_STATIC_ASSERT(offsetof(rg_powertrain_view, push_to_pass_present) == 0, "rg_powertrain_view.push_to_pass_present");
+RG_STATIC_ASSERT(offsetof(rg_powertrain_view, push_to_pass_active) == 1, "rg_powertrain_view.push_to_pass_active");
+RG_STATIC_ASSERT(offsetof(rg_powertrain_view, hybrid_present) == 2, "rg_powertrain_view.hybrid_present");
+RG_STATIC_ASSERT(offsetof(rg_powertrain_view, push_to_pass_remaining_seconds) == 4, "rg_powertrain_view.push_to_pass_remaining_seconds");
+RG_STATIC_ASSERT(offsetof(rg_powertrain_view, push_to_pass_cooldown_seconds) == 8, "rg_powertrain_view.push_to_pass_cooldown_seconds");
+RG_STATIC_ASSERT(offsetof(rg_powertrain_view, hybrid_energy_kj) == 12, "rg_powertrain_view.hybrid_energy_kj");
+RG_STATIC_ASSERT(offsetof(rg_powertrain_view, hybrid_energy01) == 16, "rg_powertrain_view.hybrid_energy01");
+RG_STATIC_ASSERT(offsetof(rg_powertrain_view, hybrid_power_kw) == 20, "rg_powertrain_view.hybrid_power_kw");
+RG_STATIC_ASSERT(sizeof(rg_frame_view) == 36608, "rg_frame_view");
 RG_STATIC_ASSERT(offsetof(rg_frame_view, version) == 0, "rg_frame_view.version");
 RG_STATIC_ASSERT(offsetof(rg_frame_view, attempt_id) == 4, "rg_frame_view.attempt_id");
 RG_STATIC_ASSERT(offsetof(rg_frame_view, tick) == 8, "rg_frame_view.tick");
@@ -1410,6 +1431,7 @@ RG_STATIC_ASSERT(offsetof(rg_frame_view, lamps) == 36380, "rg_frame_view.lamps")
 RG_STATIC_ASSERT(offsetof(rg_frame_view, season) == 36412, "rg_frame_view.season");
 RG_STATIC_ASSERT(offsetof(rg_frame_view, photo) == 36548, "rg_frame_view.photo");
 RG_STATIC_ASSERT(offsetof(rg_frame_view, trackside_object_count) == 36580, "rg_frame_view.trackside_object_count");
+RG_STATIC_ASSERT(offsetof(rg_frame_view, powertrain) == 36584, "rg_frame_view.powertrain");
 RG_STATIC_ASSERT(sizeof(rg_host_event) == 76, "rg_host_event");
 RG_STATIC_ASSERT(offsetof(rg_host_event, kind) == 0, "rg_host_event.kind");
 RG_STATIC_ASSERT(offsetof(rg_host_event, action) == 4, "rg_host_event.action");

@@ -99,6 +99,8 @@ public sealed partial class VehicleConfiguration
     public AerodynamicsSpec? Aerodynamics { get; init; }
     public float? FrontBrakeTorqueNm { get; init; }
     public float? RearBrakeTorqueNm { get; init; }
+    /// <summary>Plan 112 <c>physics.brakes</c> block (thermal model of the discs); internal, outside the public fingerprint.</summary>
+    [JsonInclude] internal BrakesConfiguration? Brakes { get; init; }
     /// <summary>Tank capacity from <c>physics.fuel.capacityKg</c>; 0 without a fuel block.</summary>
     public float FuelCapacityKg => Fuel?.CapacityKg ?? 0f;
     public PitLimiterSpecs? PitLimiter { get; init; }
@@ -280,6 +282,11 @@ public sealed partial class VehicleConfiguration
         TireStaticVelocityDamping = Tires.StaticVelocityDamping,
         TireLongitudinalSlipStiffness = Tires.LongitudinalSlipStiffness,
         Turbo = Engine.Turbo,
+        EngineFriction = Engine.Friction is { } friction ? FrictionSpec(friction) : null,
+        Wastegate = WastegateSpec(),
+        PushToPass = Engine.PushToPass is { } pushToPass ? PushToPassSpec(pushToPass) : null,
+        Hybrid = Engine.Hybrid is { } hybrid ? HybridSpec(hybrid) : null,
+        BrakeThermal = Brakes is { } brakes ? BrakeThermalSpec(RequiredBlock(brakes.Thermal, "physics.brakes.thermal")) : null,
         FrontDifferential = Differentials.Front.ToSpec(),
         CenterDifferential = Differentials.Center.ToSpec(),
         RearDifferential = Differentials.Rear.ToSpec(),
@@ -289,6 +296,90 @@ public sealed partial class VehicleConfiguration
         TarmacWetProfile = compound.Surfaces.TarmacWet.ToSpec(compound.Rubber?.Front),
         RearSurfaces = RearAxleSurfaces(compound)
     };
+
+    // Blocs du plan 112 : lus et validés ici (refus par InvalidDataException), jamais consommés par le solveur à ce stade.
+
+    /// <summary><c>engine.displacementLiters</c>, read from the unknown-key bag where the engine keeps it; 0 when absent.</summary>
+    private float EngineDisplacementLiters =>
+        Engine.AdditionalSpecs is { } extra && extra.TryGetValue("displacementLiters", out JsonElement value) &&
+        value.ValueKind == JsonValueKind.Number ? (float)value.GetDouble() : 0f;
+
+    private static T RequiredBlock<T>(T? value, string path) where T : class =>
+        value ?? throw new InvalidDataException($"{path} is required.");
+
+    private static float Required(float? value, string path) =>
+        value ?? throw new InvalidDataException($"{path} is required.");
+
+    private EngineFrictionSpecs FrictionSpec(EngineFrictionConfiguration friction)
+    {
+        float displacement = EngineDisplacementLiters;
+        if (!(displacement > 0f))
+            throw new InvalidDataException("physics.engine.friction requires physics.engine.displacementLiters above 0.");
+        return new EngineFrictionSpecs(
+            Required(friction.FmepConstantBar, "physics.engine.friction.fmepConstantBar"),
+            Required(friction.FmepPerPistonSpeedBar, "physics.engine.friction.fmepPerPistonSpeedBar"),
+            Required(friction.FmepPerPistonSpeedSquaredBar, "physics.engine.friction.fmepPerPistonSpeedSquaredBar"),
+            Required(friction.PmepClosedThrottleBar, "physics.engine.friction.pmepClosedThrottleBar"),
+            Required(friction.StrokeMm, "physics.engine.friction.strokeMm"),
+            displacement);
+    }
+
+    private TurboWastegateSpecs? WastegateSpec()
+    {
+        TurboEngineSpecs turbo = Engine.Turbo;
+        if (turbo.WastegateAbsoluteBar == 0f)
+        {
+            if (turbo.AvailableBoostCurve is not null)
+                throw new InvalidDataException("physics.engine.turbo.availableBoostCurve requires physics.engine.turbo.wastegateAbsoluteBar.");
+            return null;
+        }
+        if (!(turbo.WastegateAbsoluteBar is > 1f and <= 6f))
+            throw new InvalidDataException("physics.engine.turbo.wastegateAbsoluteBar must be above 1 and at most 6 (bar absolute).");
+        if (!TurboWastegateSpecs.IsValidCurve(turbo.AvailableBoostCurve))
+            throw new InvalidDataException("physics.engine.turbo.availableBoostCurve is required with a wastegate: [rpm, bar] pairs, " +
+                "rpm strictly increasing, bar between 1 and 6.");
+        BoostCurvePoint[] curve = turbo.AvailableBoostCurve!.Select(point => new BoostCurvePoint(point[0], point[1])).ToArray();
+        return new TurboWastegateSpecs(turbo.WastegateAbsoluteBar, curve);
+    }
+
+    private static PushToPassSpecs PushToPassSpec(PushToPassConfiguration pushToPass) => new(
+        Required(pushToPass.BoostIncreaseBar, "physics.engine.pushToPass.boostIncreaseBar"),
+        Required(pushToPass.TotalSeconds, "physics.engine.pushToPass.totalSeconds"),
+        Required(pushToPass.MaximumActivationSeconds, "physics.engine.pushToPass.maximumActivationSeconds"),
+        Required(pushToPass.CooldownSeconds, "physics.engine.pushToPass.cooldownSeconds"));
+
+    private static HybridSpecs HybridSpec(HybridConfiguration hybrid) => new(
+        Required(hybrid.MotorMaxTorqueNm, "physics.engine.hybrid.motorMaxTorqueNm"),
+        Required(hybrid.MotorMaxPowerKw, "physics.engine.hybrid.motorMaxPowerKw"),
+        Required(hybrid.RegenMaxPowerKw, "physics.engine.hybrid.regenMaxPowerKw"),
+        Required(hybrid.StorageCapacityKj, "physics.engine.hybrid.storageCapacityKj"),
+        hybrid.InitialChargeFraction ?? 1f,
+        Required(hybrid.DeployEfficiency, "physics.engine.hybrid.deployEfficiency"),
+        Required(hybrid.RegenEfficiency, "physics.engine.hybrid.regenEfficiency"),
+        hybrid.BrakeRegenFraction ?? 0f,
+        hybrid.RestartEnabled ?? false);
+
+    private static BrakeThermalSpecs BrakeThermalSpec(BrakeThermalConfiguration thermal) => new(
+        BrakeDiscSpec(RequiredBlock(thermal.Front, "physics.brakes.thermal.front"), "physics.brakes.thermal.front"),
+        BrakeDiscSpec(RequiredBlock(thermal.Rear, "physics.brakes.thermal.rear"), "physics.brakes.thermal.rear"));
+
+    private static BrakeDiscThermalSpecs BrakeDiscSpec(BrakeDiscThermalConfiguration disc, string path)
+    {
+        List<float[]>? curve = disc.FrictionCurve;
+        if (curve is not { Count: > 0 } || curve.Any(point => point is not { Length: 2 }))
+            throw new InvalidDataException($"{path}.frictionCurve requires one or more [°C, coefficient] pairs.");
+        return new BrakeDiscThermalSpecs(
+            Required(disc.DiscMassKg, path + ".discMassKg"),
+            Required(disc.DiscSpecificHeatJPerKgK, path + ".discSpecificHeatJPerKgK"),
+            Required(disc.CoolingAreaM2, path + ".coolingAreaM2"),
+            Required(disc.ConvectionBaseWPerM2K, path + ".convectionBaseWPerM2K"),
+            Required(disc.ConvectionSpeedCoefficient, path + ".convectionSpeedCoefficient"),
+            Required(disc.Emissivity, path + ".emissivity"),
+            Required(disc.HeatToDiscFraction, path + ".heatToDiscFraction"),
+            curve.Select(point => new BrakeFrictionPoint(point[0], point[1])).ToArray(),
+            Required(disc.NominalFriction, path + ".nominalFriction"),
+            disc.MaxTemperatureC ?? 1200f);
+    }
 
     /// <summary>Rear-axle profiles when the rear compound is set; null when it is absent (the rear then shares the front profiles).</summary>
     private static AxleSurfaceProfiles? RearAxleSurfaces(ResolvedCompound compound)

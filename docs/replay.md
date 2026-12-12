@@ -17,7 +17,7 @@ Un replay est un en-tête, l'état initial du véhicule et le flux des commandes
 
 L'appelant fournit les identifiants et les empreintes (le noyau ignore où sont les packages). Exemple d'usage : envelopper la source de la session par un `ReplayRecorder`, jouer le tour, puis `recorder.ToFile(header, spawn)` avec `Integrity = ReplayIntegrity.FromStep(dernierePublication)` ; au rejeu, `new ReplaySource(ReplayFile.Load(chemin))` dans une session neuve, `Reset(file.Spawn)`, puis autant de `Advance()` que `StepCount`.
 
-## Format du fichier (version 4)
+## Format du fichier (version 5)
 
 Tous les entiers sont en petit-boutiste.
 
@@ -31,10 +31,10 @@ contenu                chaînes (longueur 7 bits + UTF-8) : véhicule, circuit, 
                        état initial : position 3×f32, orientation 4×f32, rapport i32
                        commandes : pas i32 | plages i32 | longueurs (entiers 7 bits)
                        puis, par plans d'octets, l'écart XOR de chaque plage avec la précédente :
-                       drapeaux (3 plans), puis 11 mots × 4 plans
+                       drapeaux (3 plans), puis 12 mots × 4 plans (11 en version 3 et 4)
 ```
 
-Une commande est représentée par onze mots de 32 bits (volant, accélérateur, frein, frein à main, embrayage, rapport demandé, puis niveaux d'ABS et d'antipatinage, décalage de répartition de freinage, forme de pédale et cartographie moteur du cockpit) et un mot de drapeaux de 24 bits : les bits 0 à 15 sont attribués (sept booléens, la position de l'essuie-glace sur deux bits, l'impulsion de balayage, le feu de pluie, cinq indicateurs de présence des champs du cockpit, car `null` et `0` sont deux valeurs différentes) et les bits 16 à 23, réservés, sont refusés à la lecture. Les flottants sont stockés en float32 exact, **sans perte**. Les commandes identiques consécutives forment une plage
+Une commande est représentée par douze mots de 32 bits (volant, accélérateur, frein, frein à main, embrayage, rapport demandé, puis niveaux d'ABS et d'antipatinage, décalage de répartition de freinage, forme de pédale et cartographie moteur du cockpit, palette de récupération hybride) et un mot de drapeaux de 24 bits : les bits 0 à 17 sont attribués (sept booléens, la position de l'essuie-glace sur deux bits, l'impulsion de balayage, le feu de pluie, cinq indicateurs de présence des champs du cockpit, car `null` et `0` sont deux valeurs différentes, le bouton de push-to-pass au bit 16 et le déploiement hybride au bit 17) et les bits 18 à 23, réservés, sont refusés à la lecture. Un fichier de version 3 ou 4 se relit avec le mot de la palette à zéro et les deux drapeaux à faux (plan 112). Les flottants sont stockés en float32 exact, **sans perte**. Les commandes identiques consécutives forment une plage
 
 - les plages sont ensuite écrites par plans d'octets sur l'écart avec la plage précédente, ce qui laisse à zéro les octets de poids fort d'un signal lisse avant la compression Brotli. L'écriture est reproductible octet pour octet (paramètres triés, aucun horodatage).
 
@@ -42,7 +42,7 @@ Tailles mesurées : un tour de l'ovale synthétique piloté par l'IA (13 924 pas
 
 ### Lecture et fichiers invalides
 
-Les versions 3 et 4 sont lues. La version 3, d'avant le bloc `physicsModel` du manifeste, n'a pas de signature du mode de calcul : elle est lue `legacy` (`ReplayHeader.FormatVersion` rend 3) et ne rejoue que sur une grille historique ; un fichier écrit est toujours de version 4.
+Les versions 3, 4 et 5 sont lues (la 5 ajoute les commandes de push-to-pass et d'hybride). La version 3, d'avant le bloc `physicsModel` du manifeste, n'a pas de signature du mode de calcul : elle est lue `legacy` (`ReplayHeader.FormatVersion` rend 3) et ne rejoue que sur une grille historique ; un fichier écrit est toujours de version 5.
 
 `ReplayFile.Read` valide la signature, la version, la méthode de compression, les tailles annoncées (contenu ≤ 256 Mo), la longueur exacte du contenu décompressé, la somme de contrôle SHA-256, les bornes de chaque champ (fréquence, nombre de pas et de plages, chaînes, drapeaux, valeurs finies pour les poses) et la cohérence des comptes (somme des longueurs de plages = nombre de pas ; aucun octet en trop). Les versions 1 et 2 ne sont plus lues : elles sont refusées avec une demande de régénération (la version 3 ajoute le mode de dégâts, voir [degats.md](degats.md)). Tout fichier tronqué, de signature ou de version inconnue, altéré ou incohérent lève `InvalidDataException` avec un message en français. Un octet altéré dans le flux Brotli sans effet sur le contenu décompressé (bit inutilisé) est lu à l'identique : la somme de contrôle porte sur le contenu.
 

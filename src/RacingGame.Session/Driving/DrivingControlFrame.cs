@@ -29,6 +29,12 @@ public readonly record struct NormalizedDrivingControls
     public bool WiperSweep { get; init; }
     /// <summary>Rear rain light on, held by the controls host and forwarded as is.</summary>
     public bool RainLight { get; init; }
+    /// <summary>Push-to-pass button level; the powertrain reads its rising edge (plan 112).</summary>
+    public bool PushToPass { get; init; }
+    /// <summary>Hybrid deployment held (plan 112).</summary>
+    public bool HybridDeploy { get; init; }
+    /// <summary>Hybrid regeneration paddle in [0, 1] (plan 112).</summary>
+    public float HybridRegen { get; init; }
     /// <summary>ABS, TC, brake bias and engine map chosen in the cockpit, held by the controls host and forwarded as is.</summary>
     public RacingGame.Physics.Contracts.CockpitSelection Cockpit { get; init; }
     public float Handbrake { get; init; }

@@ -134,6 +134,12 @@ public struct VehicleSpecs
     /// unit of slip; null keeps 5.2.</summary>
     public float? TireLongitudinalSlipStiffness;
     public TurboEngineSpecs Turbo;
+    /// <summary>Plan 112 blocks, null when absent from the manifest. Read and validated; not yet used by the solver.</summary>
+    public EngineFrictionSpecs? EngineFriction { get; set; }
+    public TurboWastegateSpecs? Wastegate { get; set; }
+    public PushToPassSpecs? PushToPass { get; set; }
+    public HybridSpecs? Hybrid { get; set; }
+    public BrakeThermalSpecs? BrakeThermal { get; set; }
     public ActiveDiffConfig FrontDifferential;
     public ActiveDiffConfig CenterDifferential;
     public ActiveDiffConfig RearDifferential;
@@ -218,6 +224,8 @@ public struct VehicleSpecs
                 IdleCombustionFluctuation is { IsValid: false } ||
                 EngineLimiter?.IsValid(EngineIdleRpm, EngineRedlineRpm) == false ||
                 !Turbo.IsValid(EngineRedlineRpm) ||
+                EngineFriction is { IsValid: false } || Wastegate is { IsValid: false } || PushToPass is { IsValid: false } ||
+                Hybrid is { IsValid: false } || BrakeThermal is { IsValid: false } ||
                 !(ReverseGearRatio > 0f && FinalDriveRatio > 0f && float.IsFinite(ReverseGearRatio) && float.IsFinite(FinalDriveRatio)) ||
                 ClutchDynamics is { IsValid: false } || ConverterDynamics is { IsValid: false } ||
                 (ConverterDynamics is { } converter &&

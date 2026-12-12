@@ -89,6 +89,9 @@ public sealed class DrivingCommandMapper
         var clutch = Pedal(ControlActionKind.Clutch);
         var handbrake = Pedal(ControlActionKind.Handbrake);
         bool activeAero = _gates.IsDown(resolved.Get(ControlActionKind.ActiveAero));
+        bool pushToPass = _gates.IsDown(resolved.Get(ControlActionKind.PushToPass));
+        bool hybridDeploy = _gates.IsDown(resolved.Get(ControlActionKind.HybridDeploy));
+        var hybridRegen = Pedal(ControlActionKind.HybridRegen);
         bool toggleInputHud = false, resetRequested = false, restartEngine = false, wiperSweep = false;
         // Behind wins over the side looks; opposite side looks cancel out.
         LookDirection = _gates.IsDown(resolved.Get(ControlActionKind.LookBack)) ? 3
@@ -153,6 +156,8 @@ public sealed class DrivingCommandMapper
                         RainLight = !RainLight;
                         _sideActions.Add(new(row.Action.Kind, RainLight ? "Feu de pluie allumé" : "Feu de pluie éteint"));
                         break;
+                    // A click shorter than a frame is still seen once: the powertrain reads the rising edge.
+                    case ControlActionKind.PushToPass: pushToPass = true; break;
                     case ControlActionKind.StartEngine: restartEngine = true; break;
                     case ControlActionKind.ShiftUp: _gearRequests.Add(new(GearRequestKind.ShiftUp)); break;
                     case ControlActionKind.ShiftDown: _gearRequests.Add(new(GearRequestKind.ShiftDown)); break;
@@ -184,6 +189,9 @@ public sealed class DrivingCommandMapper
             Wipers = Wipers,
             WiperSweep = wiperSweep,
             RainLight = RainLight,
+            PushToPass = pushToPass,
+            HybridDeploy = hybridDeploy,
+            HybridRegen = hybridRegen.Value,
             DigitalSteering = left || right || steer is null,
             DigitalThrottle = throttle.Digital,
             DigitalBrake = brake.Digital,

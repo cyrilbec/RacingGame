@@ -1199,6 +1199,24 @@
           "description": "Rear brake torque override (N.m, > 0).",
           "exclusiveMinimum": 0
         },
+        "brakes": {
+          "type": "object",
+          "description": "Brake models; absent = historical friction and temperature.",
+          "properties": {
+            "thermal": {
+              "type": "object",
+              "description": "Friction against temperature and disc heat balance, per axle (plan 112, contrat freins).",
+              "properties": {
+                "front": { "$ref": "#/$defs/brakeDiscThermal" },
+                "rear": { "$ref": "#/$defs/brakeDiscThermal" }
+              },
+              "additionalProperties": false,
+              "required": ["front", "rear"]
+            }
+          },
+          "additionalProperties": false,
+          "required": ["thermal"]
+        },
         "damage": {
           "type": "object",
           "description": "Permanent crash damage (docs/degats.md); absent = the vehicle takes no damage whatever the mode.",
@@ -1791,7 +1809,7 @@
           "properties": {
             "displacementLiters": {
               "type": "number",
-              "description": "Informational displacement (L); not read by the physics."
+              "description": "Displacement (L); read by engine.friction, otherwise informational."
             },
             "idleRpm": {
               "type": "number",
@@ -1893,6 +1911,18 @@
                   "description": "Restrictor start (rpm, 0 to below redline).",
                   "minimum": 0
                 },
+                "wastegateAbsoluteBar": {
+                  "type": "number",
+                  "description": "Wastegate regulated pressure (bar absolute, 0 = no wastegate, otherwise above 1 to 6); plan 112, contrat moteur.",
+                  "minimum": 0,
+                  "maximum": 6
+                },
+                "availableBoostCurve": {
+                  "type": "array",
+                  "description": "Compressor limit: [rpm, bar absolute] pairs, rpm strictly increasing, bar 1 to 6; required with wastegateAbsoluteBar, forbidden without.",
+                  "minItems": 1,
+                  "items": { "type": "array", "items": { "type": "number" }, "minItems": 2, "maxItems": 2 }
+                },
                 "restrictorLossAtRedline": {
                   "type": "number",
                   "description": "Restrictor loss at redline (0 to 0.65 excluded).",
@@ -1901,6 +1931,48 @@
                 }
               },
               "additionalProperties": false
+            },
+            "friction": {
+              "type": "object",
+              "description": "Engine friction and pumping losses (plan 112, contrat moteur); needs engine.displacementLiters.",
+              "properties": {
+                "fmepConstantBar": { "type": "number", "description": "Constant friction term A (bar, 0 to 5).", "minimum": 0, "maximum": 5 },
+                "fmepPerPistonSpeedBar": { "type": "number", "description": "Linear friction term C (bar/(m/s), 0 to 0.5).", "minimum": 0, "maximum": 0.5 },
+                "fmepPerPistonSpeedSquaredBar": { "type": "number", "description": "Quadratic friction term D (bar/(m/s)^2, 0 to 0.02).", "minimum": 0, "maximum": 0.02 },
+                "pmepClosedThrottleBar": { "type": "number", "description": "Pumping loss at closed throttle (bar, 0 to 1).", "minimum": 0, "maximum": 1 },
+                "strokeMm": { "type": "number", "description": "Piston stroke (mm, 20 to 150).", "minimum": 20, "maximum": 150 }
+              },
+              "additionalProperties": false,
+              "required": ["fmepConstantBar", "fmepPerPistonSpeedBar", "fmepPerPistonSpeedSquaredBar", "pmepClosedThrottleBar", "strokeMm"]
+            },
+            "pushToPass": {
+              "type": "object",
+              "description": "Push-to-pass: boost increase and quota (plan 112, contrat moteur).",
+              "properties": {
+                "boostIncreaseBar": { "type": "number", "description": "Boost target increase while active (bar, 0 to 1).", "minimum": 0, "maximum": 1 },
+                "totalSeconds": { "type": "number", "description": "Quota of active time (s, above 0 to 3600).", "exclusiveMinimum": 0, "maximum": 3600 },
+                "maximumActivationSeconds": { "type": "number", "description": "Automatic cut-out of one activation (s, 0 = no limit, to 3600).", "minimum": 0, "maximum": 3600 },
+                "cooldownSeconds": { "type": "number", "description": "Delay before reactivation (s, 0 to 3600).", "minimum": 0, "maximum": 3600 }
+              },
+              "additionalProperties": false,
+              "required": ["boostIncreaseBar", "totalSeconds", "maximumActivationSeconds", "cooldownSeconds"]
+            },
+            "hybrid": {
+              "type": "object",
+              "description": "Electric motor on the crankshaft (plan 112, contrat hybride); absent = no electric motor.",
+              "properties": {
+                "motorMaxTorqueNm": { "type": "number", "description": "Maximum motor torque (N.m, above 0 to 5000).", "exclusiveMinimum": 0, "maximum": 5000 },
+                "motorMaxPowerKw": { "type": "number", "description": "Maximum mechanical power in deployment (kW, above 0 to 2500).", "exclusiveMinimum": 0, "maximum": 2500 },
+                "regenMaxPowerKw": { "type": "number", "description": "Maximum mechanical power in regeneration (kW, 0 to 2500).", "minimum": 0, "maximum": 2500 },
+                "storageCapacityKj": { "type": "number", "description": "Usable energy (kJ, above 0 to 100000).", "exclusiveMinimum": 0, "maximum": 100000 },
+                "initialChargeFraction": { "type": "number", "description": "Charge at reset (0 to 1, default 1).", "minimum": 0, "maximum": 1, "default": 1 },
+                "deployEfficiency": { "type": "number", "description": "Deployment efficiency (0 excluded to 1).", "exclusiveMinimum": 0, "maximum": 1 },
+                "regenEfficiency": { "type": "number", "description": "Regeneration efficiency (0 excluded to 1).", "exclusiveMinimum": 0, "maximum": 1 },
+                "brakeRegenFraction": { "type": "number", "description": "Regeneration requested by the brake pedal (0 to 1, default 0 = paddle only).", "minimum": 0, "maximum": 1, "default": 0 },
+                "restartEnabled": { "type": "boolean", "description": "Restart of the combustion engine by the motor (default false).", "default": false }
+              },
+              "additionalProperties": false,
+              "required": ["motorMaxTorqueNm", "motorMaxPowerKw", "regenMaxPowerKw", "storageCapacityKj", "deployEfficiency", "regenEfficiency"]
             },
             "dynamics": {
               "type": "object",
@@ -3475,6 +3547,32 @@
   ],
   "additionalProperties": false,
   "$defs": {
+    "brakeDiscThermal": {
+      "type": "object",
+      "description": "Thermal model of one brake disc (plan 112, contrat freins).",
+      "properties": {
+        "discMassKg": { "type": "number", "description": "Disc thermal mass (kg, above 0).", "exclusiveMinimum": 0 },
+        "discSpecificHeatJPerKgK": { "type": "number", "description": "Specific heat of the disc (J/(kg.K), above 0).", "exclusiveMinimum": 0 },
+        "coolingAreaM2": { "type": "number", "description": "Heat exchange area of the disc (m2, above 0).", "exclusiveMinimum": 0 },
+        "convectionBaseWPerM2K": { "type": "number", "description": "Convection at rest (W/(m2.K), 0 to 200).", "minimum": 0, "maximum": 200 },
+        "convectionSpeedCoefficient": { "type": "number", "description": "Forced convection coefficient (W/(m2.K)/(m/s)^0.8, 0 to 100).", "minimum": 0, "maximum": 100 },
+        "emissivity": { "type": "number", "description": "Radiative emissivity (0 to 1).", "minimum": 0, "maximum": 1 },
+        "heatToDiscFraction": { "type": "number", "description": "Share of the brake heat reaching the disc (0 to 1).", "minimum": 0, "maximum": 1 },
+        "frictionCurve": {
+          "type": "array",
+          "description": "Pad-to-disc friction: [°C, coefficient] pairs, temperature strictly increasing, coefficient 0 excluded to 1; linear between points, constant outside.",
+          "minItems": 1,
+          "items": { "type": "array", "items": { "type": "number" }, "minItems": 2, "maxItems": 2 }
+        },
+        "nominalFriction": { "type": "number", "description": "Coefficient at which frontBrakeTorqueNm and rearBrakeTorqueNm are defined (0 excluded to 1).", "exclusiveMinimum": 0, "maximum": 1 },
+        "maxTemperatureC": { "type": "number", "description": "Upper bound of the disc temperature (°C, 0 excluded to 3000; default 1200).", "exclusiveMinimum": 0, "maximum": 3000, "default": 1200 }
+      },
+      "additionalProperties": false,
+      "required": [
+        "discMassKg", "discSpecificHeatJPerKgK", "coolingAreaM2", "convectionBaseWPerM2K", "convectionSpeedCoefficient",
+        "emissivity", "heatToDiscFraction", "frictionCurve", "nominalFriction"
+      ]
+    },
     "dashboardSource": {"type": "string", "description": "Named source computed by the host (DashboardSource): the dashboard signals, derived values, then per-wheel values (.fl .fr .rl .rr).", "enum": ["engineRunning", "revLimiter", "absActive", "tcActive", "pitLimiter", "pitSpeeding", "lowFuel", "engineAlarm", "rainLight", "rpm", "gear", "speedKph", "upshiftRpm", "fuelFraction", "fuelKg", "waterTempC", "oilTempC", "tireTempMaxC", "tirePressureMaxBar", "brakeTempMaxC", "absLevel", "tcLevel", "brakeBiasFrontPercent", "throttleShape", "engineMap", "lapDeltaSeconds", "stageState", "engineDamage01", "damageWarning", "idleRpm", "redlineRpm", "pitLimitKph", "waterAlarmC", "oilAlarmC", "rpmFraction", "upshiftFraction", "fuelLiters", "fuelUsedLiters", "fuelPerRunLiters", "fuelFlowLitersPerMinute", "fuelRangeSeconds", "engineOff", "engineMapCount", "engineMapFraction", "runTimeSeconds", "lapTimeSeconds", "lastRunSeconds", "stageElapsedSeconds", "timerSeconds", "bestSeconds", "deltaSeconds", "predictedSeconds", "stageWaiting", "stageRunning", "stageFinished", "stageProgress01", "checkpointsPassed", "checkpointCount", "clockSeconds", "pageIndex", "pageCount", "tireTempC.fl", "tireTempC.fr", "tireTempC.rl", "tireTempC.rr", "tirePressureBar.fl", "tirePressureBar.fr", "tirePressureBar.rl", "tirePressureBar.rr", "tireWear01.fl", "tireWear01.fr", "tireWear01.rl", "tireWear01.rr", "brakeTempC.fl", "brakeTempC.fr", "brakeTempC.rl", "brakeTempC.rr", "tireOptimalMinC.fl", "tireOptimalMinC.fr", "tireOptimalMinC.rl", "tireOptimalMinC.rr", "tireOptimalMaxC.fl", "tireOptimalMaxC.fr", "tireOptimalMaxC.rl", "tireOptimalMaxC.rr", "flatSpotMm.fl", "flatSpotMm.fr", "flatSpotMm.rl", "flatSpotMm.rr"]},
     "dashboardSourceRef": {"description": "A catalogue source (dashboardSource) or the name of a value or animation of the screen; the host checks local names.", "anyOf": [{"$ref": "#/$defs/dashboardSource"}, {"type": "string", "pattern": "^[A-Za-z][A-Za-z0-9]*$"}]},
     "dashboardExpression": {"type": "string", "minLength": 1, "maxLength": 256, "description": "Expression evaluated by the host each frame: numbers, sources, + - * / ( ), min(a, b, ...), max(a, b, ...), clamp(x, lo, hi), abs(x), floor(x), lerp(a, b, t), step(edge, x). Unavailable if a source is missing or the result is not finite."},

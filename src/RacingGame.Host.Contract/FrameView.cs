@@ -200,7 +200,7 @@ public struct LampsView
 public struct FrameView
 {
     /// <summary>Version de la disposition ; le champ <c>Version</c> interdit ce nom à la constante en C#.</summary>
-    public const uint CurrentVersion = 24;
+    public const uint CurrentVersion = 25;
 
     /// <summary>= CurrentVersion, écrit à chaque remplissage.</summary>
     public uint Version;
@@ -293,4 +293,6 @@ public struct FrameView
     public PhotoView Photo;
     /// <summary>Number of valid entries in <see cref="IHostBuffers.TracksideObjects"/> for this tick.</summary>
     public uint TracksideObjectCount;
+    /// <summary>Push-to-pass et hybride du véhicule joueur (version 25).</summary>
+    public PowertrainView Powertrain;
 }

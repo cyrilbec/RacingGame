@@ -61,6 +61,26 @@
    "unit": "°/g",
    "confidence": "estimate",
    "source": "est."
+  },
+  {
+   "id": "G4",
+   "label": "gain de puissance au vilebrequin en push-to-pass",
+   "group": "straight",
+   "min": 40,
+   "max": 80,
+   "unit": "hp",
+   "confidence": "estimate",
+   "source": "IndyCar, push-to-pass : environ 60 hp (S3, S6 de docs/plans/etudes/groupe-motopropulseur/sources.md) ; pression exacte non publiée"
+  },
+  {
+   "id": "H1",
+   "label": "puissance mécanique du moteur électrique en déploiement",
+   "group": "straight",
+   "min": 48,
+   "max": 72,
+   "unit": "kW",
+   "confidence": "estimate",
+   "source": "IndyCar Hybrid Power Unit Overview (S3, S4) : environ 60 kW, ± 20 % ; chiffres divergents entre sources"
   }
  ]
 }

@@ -15,7 +15,7 @@ namespace RacingGame.Session.Replay;
 /// </summary>
 public sealed class ReplayFile
 {
-    public const int CurrentFormatVersion = 4;
+    public const int CurrentFormatVersion = 5;
     /// <summary>Plus ancienne version encore lue : la 3, sans signature du mode de calcul (lue <c>legacy</c>).</summary>
     public const int OldestReadableFormatVersion = 3;
     /// <summary>Nombre maximal de pas accepté (plus d'une heure à 1 000 Hz), pour borner la mémoire d'une lecture.</summary>
@@ -308,14 +308,15 @@ public sealed class ReplayFile
             Origin = (ReplayOrigin)originByte, Damage = (DamageMode)damageByte, DriverParameters = parameters, Integrity = integrity
         };
         ValidateHeader(header, message => new InvalidDataException("Replay incohérent : " + message + "."));
-        DriverInputs[] commands = ReadCommands(ref r);
+        DriverInputs[] commands = ReadCommands(ref r, version);
         if (!r.AtEnd) throw Inconsistent("octets en trop après les commandes");
         return new ReplayFile(header, new VehicleSpawn(spawnPosition, spawnOrientation, spawnGear), commands);
     }
 
-    private static DriverInputs[] ReadCommands(ref PayloadReader r)
+    private static DriverInputs[] ReadCommands(ref PayloadReader r, int version)
     {
-        const int words = ReplayCommand.WordCount;
+        // Versions 3 et 4 : onze mots ; le mot de la palette hybride (plan 112) se lit à zéro, les drapeaux push-to-pass et hybride à faux.
+        int words = version >= 5 ? ReplayCommand.WordCount : ReplayCommand.LegacyWordCount;
         int steps = r.Int32(), runs = r.Int32();
         if (steps is < 0 or > MaxSteps) throw Inconsistent($"nombre de pas hors bornes ({steps} ; maximum {MaxSteps})");
         if (runs < 0 || runs > steps || (steps > 0 && runs == 0))
@@ -359,9 +360,12 @@ public sealed class ReplayFile
 
         DriverInputs[] commands = new DriverInputs[steps];
         int step = 0;
+        Span<uint> full = stackalloc uint[ReplayCommand.WordCount];
         for (int i = 0; i < runs; i++)
         {
-            DriverInputs command = ReplayCommand.Unpack(flags[i], values.AsSpan(i * words, words));
+            full.Clear();
+            values.AsSpan(i * words, words).CopyTo(full);
+            DriverInputs command = ReplayCommand.Unpack(flags[i], full);
             Array.Fill(commands, command, step, lengths[i]);
             step += lengths[i];
         }

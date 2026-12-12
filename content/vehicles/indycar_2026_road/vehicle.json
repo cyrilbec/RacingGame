@@ -56,6 +56,20 @@
     "steering": { },
     "frontBrakeTorqueNm": 2500,
     "rearBrakeTorqueNm": 1800,
+    "brakes": {
+      "thermal": {
+        "front": {
+          "discMassKg": 6.0, "discSpecificHeatJPerKgK": 470, "coolingAreaM2": 0.15,
+          "convectionBaseWPerM2K": 20, "convectionSpeedCoefficient": 8, "emissivity": 0.8, "heatToDiscFraction": 0.9,
+          "frictionCurve": [[20, 0.35], [150, 0.45], [450, 0.45], [700, 0.25]], "nominalFriction": 0.45
+        },
+        "rear": {
+          "discMassKg": 5.0, "discSpecificHeatJPerKgK": 470, "coolingAreaM2": 0.12,
+          "convectionBaseWPerM2K": 20, "convectionSpeedCoefficient": 8, "emissivity": 0.8, "heatToDiscFraction": 0.9,
+          "frictionCurve": [[20, 0.35], [150, 0.45], [450, 0.45], [700, 0.25]], "nominalFriction": 0.45
+        }
+      }
+    },
     "aerodynamics": {
       "body": {
         "areaM2": 1.0,
@@ -100,6 +114,7 @@
       "brakeBias": { "minimumOffsetPercent": -5, "maximumOffsetPercent": 5, "stepPercent": 0.5 }
     },
     "engine": {
+      "displacementLiters": 2.2,
       "idleRpm": 1200,
       "redlineRpm": 12000,
       "torqueCurve": [
@@ -116,7 +131,34 @@
         "boostStartRpm": 2600,
         "fullBoostRpm": 6000,
         "turboSpoolTimeSeconds": 0.30,
-        "boostFallTimeSeconds": 0.18
+        "boostFallTimeSeconds": 0.18,
+        "wastegateAbsoluteBar": 1.50,
+        "availableBoostCurve": [[2600, 1.0], [6000, 1.7], [12000, 1.7]]
+      },
+      "friction": {
+        "fmepConstantBar": 0.6,
+        "fmepPerPistonSpeedBar": 0.04,
+        "fmepPerPistonSpeedSquaredBar": 0.0025,
+        "pmepClosedThrottleBar": 0.6,
+        "strokeMm": 51.9
+      },
+      "dynamics": { "inertiaKgM2": 0.08 },
+      "pushToPass": {
+        "boostIncreaseBar": 0.08,
+        "totalSeconds": 200,
+        "maximumActivationSeconds": 20,
+        "cooldownSeconds": 0
+      },
+      "hybrid": {
+        "motorMaxTorqueNm": 120,
+        "motorMaxPowerKw": 60,
+        "regenMaxPowerKw": 100,
+        "storageCapacityKj": 750,
+        "initialChargeFraction": 1,
+        "deployEfficiency": 0.92,
+        "regenEfficiency": 0.92,
+        "brakeRegenFraction": 0.3,
+        "restartEnabled": false
       }
     },
     "gearbox": {

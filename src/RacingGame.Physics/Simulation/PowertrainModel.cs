@@ -33,6 +33,29 @@ internal sealed partial class PowertrainModel
     private float _starterTimeRemaining;
     private double _idleCombustionPhase;
     private EngineTelemetry _engineTelemetry;
+    private PushToPassState? _pushToPass;
+    private bool _previousPushToPassButton;
+    private HybridSpecs? _hybrid;
+    private double _hybridEnergyJoules;
+    private float _hybridPowerKw;
+
+    /// <summary>Push-to-pass quota and state (plan 112); null without an <c>engine.pushToPass</c> block.</summary>
+    internal PushToPassState? PushToPass => _pushToPass;
+
+    /// <summary>Stored hybrid energy (kJ); 0 without an <c>engine.hybrid</c> block.</summary>
+    internal float HybridEnergyKj => (float)(_hybridEnergyJoules * 1e-3);
+
+    /// <summary>Stored hybrid energy as a fraction of the capacity; 0 without an <c>engine.hybrid</c> block.</summary>
+    internal float HybridEnergyFraction => _hybrid is { } h ? (float)(_hybridEnergyJoules / (h.StorageCapacityKj * 1e3d)) : 0f;
+
+    /// <summary>Mechanical power of the electric motor (kW, positive when deploying); 0 without an <c>engine.hybrid</c> block.</summary>
+    internal float HybridPowerKw => _hybridPowerKw;
+
+    /// <summary>Push-to-pass and hybrid outputs of the last step; null without either block.</summary>
+    internal PowertrainPresentation? Presentation => _pushToPass is null && _hybrid is null ? null : new PowertrainPresentation(
+        _pushToPass is not null, _pushToPass?.Active ?? false, _hybrid is not null,
+        (float)(_pushToPass?.RemainingSeconds ?? 0d), (float)(_pushToPass?.CooldownSeconds ?? 0d),
+        HybridEnergyKj, HybridEnergyFraction, _hybridPowerKw);
 
     public PowertrainModel(WheelTorqueDistributor distributeWheelTorque, WheelSpeedPredictor predictWheelSpeeds)
     {
@@ -59,6 +82,8 @@ internal sealed partial class PowertrainModel
     {
         _engineDynamics = specs.EngineDynamics ?? DefaultEngineDynamics;
         _engineLimiter = specs.EngineLimiter ?? EngineLimiterSpecs.FromRedline(specs.EngineRedlineRpm);
+        _pushToPass = specs.PushToPass is { } p ? new PushToPassState(p.TotalSeconds, p.MaximumActivationSeconds, p.CooldownSeconds) : null;
+        _hybrid = specs.Hybrid;
     }
 
     public void ResetEngine(in VehicleSpecs specs, bool running)
@@ -70,6 +95,10 @@ internal sealed partial class PowertrainModel
         _limiterCutTimeRemaining = _limiterRecoveryElapsed = _backfireCooldown = _starterTimeRemaining = 0f;
         _limiterState = EngineLimiterState.Ready;
         _idleCombustionPhase = 0d;
+        _pushToPass?.Reset();
+        _previousPushToPassButton = false;
+        _hybridEnergyJoules = _hybrid is { } hybrid ? hybrid.InitialChargeFraction * (double)hybrid.StorageCapacityKj * 1e3d : 0d;
+        _hybridPowerKw = 0f;
         _engineTelemetry = new(_engineRunning, _limiterState, CombustionCutCause.None, 0f, 0f, 0f, 1f, false);
     }
 
@@ -80,6 +109,13 @@ internal sealed partial class PowertrainModel
         w.Write(_turboBoostAbsoluteBar); w.Write(_limiterCutTimeRemaining); w.Write(_limiterRecoveryElapsed);
         w.WriteStruct(_limiterState); w.Write(_backfireCooldown); w.Write(_starterTimeRemaining); w.Write(_idleCombustionPhase);
         w.WriteStruct(_engineTelemetry);
+        // Plan 112 states are written only with their block: without one the saved bytes stay the historic ones.
+        if (_pushToPass is { } pushToPass)
+        {
+            w.Write(_previousPushToPassButton);
+            pushToPass.Save(ref w);
+        }
+        if (_hybrid is not null) { w.Write(_hybridEnergyJoules); w.Write(_hybridPowerKw); }
         Gearbox.Save(ref w);
         SaveDrivetrain(ref w);
     }
@@ -91,6 +127,12 @@ internal sealed partial class PowertrainModel
         _limiterState = r.ReadStruct<EngineLimiterState>(); _backfireCooldown = r.ReadSingle(); _starterTimeRemaining = r.ReadSingle();
         _idleCombustionPhase = r.ReadDouble();
         _engineTelemetry = r.ReadStruct<EngineTelemetry>();
+        if (_pushToPass is { } pushToPass)
+        {
+            _previousPushToPassButton = r.ReadBoolean();
+            pushToPass.Load(ref r);
+        }
+        if (_hybrid is not null) { _hybridEnergyJoules = r.ReadDouble(); _hybridPowerKw = r.ReadSingle(); }
         Gearbox.Load(ref r);
         LoadDrivetrain(ref r);
     }
@@ -106,6 +148,11 @@ internal sealed partial class PowertrainModel
         if (seized) _engineRunning = false;
         bool antiLag = _engineRunning && specs.Turbo.AntiLagEnabled && inputs.AntiLagEnabled &&
             throttle <= 0.05f && inputs.Handbrake < 0.1f && _engineRpm > specs.EngineIdleRpm * 1.2f;
+        if (_pushToPass is not null)
+        {
+            _pushToPass.Update(inputs.PushToPass && !_previousPushToPassButton, dt);
+            _previousPushToPassButton = inputs.PushToPass;
+        }
         UpdateTurbo(in specs, dt, throttle, antiLag);
 
         float limiterScale = UpdateLimiter(dt);
@@ -134,20 +181,55 @@ internal sealed partial class PowertrainModel
         else _backfireCooldown = 0f;
 
         float maxBoost = MathF.Max(1f, specs.Turbo.MaximumBoostAbsoluteBar);
+        // Wastegate mode (plan 112): the factor is p/p_ref; with friction it applies to T_e + T_f below.
+        float boostFactor = specs.Wastegate is { } gate
+            ? _turboBoostAbsoluteBar / gate.AbsoluteBar
+            : Math.Clamp(_turboBoostAbsoluteBar / maxBoost, 0.45f, 1f);
+        bool wastegateWithFriction = specs.Wastegate is not null && specs.EngineFriction is not null;
         float availableNetTorque = EvaluateTorque(in specs, _engineRpm) *
-            Math.Clamp(_turboBoostAbsoluteBar / maxBoost, 0.45f, 1f) * (map?.TorqueScale ?? 1f);
+            (wastegateWithFriction ? 1f : boostFactor) * (map?.TorqueScale ?? 1f);
         float speed = _engineRpm / RpmPerRadPerSecond;
         if (specs.Turbo.MaximumPowerKw > 0f && speed > 0f)
             availableNetTorque = MathF.Min(availableNetTorque, 1000f * specs.Turbo.MaximumPowerKw / speed);
         availableNetTorque *= damageTorqueScale;
         float load = MathF.Pow(throttle, _engineDynamics.ThrottleExponent * (map?.ThrottleExponentScale ?? 1f));
         float dragCompensation = Unit(throttle * 4f);
-        float idle = (1f - dragCompensation) * Math.Clamp(
-            normalDrag + (specs.EngineIdleRpm - _engineRpm) * 0.65f, 0f, _engineDynamics.IdleControlTorqueNm);
-        // The map is net brake torque. Opening the throttle progressively offsets pumping losses
-        // before requesting useful torque, while closed throttle above idle retains engine braking.
-        float requestedTorque = load * availableNetTorque + dragCompensation * normalDrag + idle;
-        float appliedTorque = requestedTorque * combustionScale;
+        float requestedTorque, appliedTorque;
+        if (specs.EngineFriction is { } friction)
+        {
+            // Friction mode (plan 112): T = load*T_i - T_f - (1-load)*T_p, T_i = T_e + T_f; replaces normalDrag and dragCompensation.
+            float torquePerBar = 1e5f * friction.DisplacementLiters * 1e-3f / (4f * MathF.PI) *
+                Unit(_engineRpm / MathF.Max(100f, _engineDynamics.StallRpm));
+            float pistonSpeed = 2f * friction.StrokeMm * 1e-3f * _engineRpm / 60f;
+            float fmep = friction.FmepConstantBar + friction.FmepPerPistonSpeedBar * pistonSpeed +
+                friction.FmepPerPistonSpeedSquaredBar * pistonSpeed * pistonSpeed;
+            float frictionTorque = fmep * torquePerBar;
+            float pumpingTorque = friction.PmepClosedThrottleBar * torquePerBar;
+            if (wastegateWithFriction)
+            {
+                // T_i = (T_e + T_f)*p/p_ref ; the power ceiling bounds T_i - T_f.
+                float indicated = (EvaluateTorque(in specs, _engineRpm) * (map?.TorqueScale ?? 1f) * damageTorqueScale +
+                    frictionTorque) * boostFactor;
+                availableNetTorque = indicated - frictionTorque;
+                if (specs.Turbo.MaximumPowerKw > 0f && speed > 0f)
+                    availableNetTorque = MathF.Min(availableNetTorque, 1000f * specs.Turbo.MaximumPowerKw / speed * damageTorqueScale);
+            }
+            float idleFriction = (1f - dragCompensation) * Math.Clamp(
+                frictionTorque + pumpingTorque + (specs.EngineIdleRpm - _engineRpm) * 0.65f, 0f, _engineDynamics.IdleControlTorqueNm);
+            requestedTorque = load * (availableNetTorque + frictionTorque) + idleFriction;
+            appliedTorque = requestedTorque * combustionScale;
+            drag = (frictionTorque + pumpingTorque * (1f - combustionScale * load)) *
+                (antiLag && combustionScale > 0f ? 1f - (1f - specs.Turbo.AntiLagEngineBrakingScale) * combustionScale : 1f);
+        }
+        else
+        {
+            float idle = (1f - dragCompensation) * Math.Clamp(
+                normalDrag + (specs.EngineIdleRpm - _engineRpm) * 0.65f, 0f, _engineDynamics.IdleControlTorqueNm);
+            // The map is net brake torque. Opening the throttle progressively offsets pumping losses
+            // before requesting useful torque, while closed throttle above idle retains engine braking.
+            requestedTorque = load * availableNetTorque + dragCompensation * normalDrag + idle;
+            appliedTorque = requestedTorque * combustionScale;
+        }
         if (_engineRunning && combustionScale >= 0.999f && specs.IdleCombustionFluctuation is { } fluctuation)
         {
             float fade = Unit(1f - MathF.Abs(_engineRpm - specs.EngineIdleRpm) / 500f);
@@ -176,11 +258,61 @@ internal sealed partial class PowertrainModel
             ? drag + _engineDynamics.InertiaKgM2 * (specs.EngineIdleRpm / RpmPerRadPerSecond) / 0.24f
             : 0f;
         float netTorque = appliedTorque - drag + starterTorque;
+        // Hybrid (plan 112): the MGU torque joins the net torque before the clutch; the energy is a double, bounds prorated.
+        if (_hybrid is { } hybrid) netTorque += UpdateHybrid(in hybrid, in inputs, load, starterEngaged ? starterTorque : 0f, dt, seized);
         // The seized engine no longer turns: it brakes whatever the clutch transmits, which locks the driven wheels when it is engaged.
         if (seized) netTorque -= SeizedBrakingNm * Unit(_engineRpm / SeizedBrakingRpm);
         _engineTelemetry = new(_engineRunning, _limiterState, cut, requestedTorque, appliedTorque,
             netTorque, _turboBoostAbsoluteBar, false);
         return netTorque;
+    }
+
+    /// <summary>Returns the torque added by the electric motor (N·m) and updates the stored energy and the published power.</summary>
+    private float UpdateHybrid(in HybridSpecs hybrid, in DriverInputs inputs, float load, float starterTorque, float dt, bool seized)
+    {
+        double omega = _engineRpm / RpmPerRadPerSecond;
+        double omegaFloor = Math.Max(omega, 1d);
+        double limitDeploy = Math.Min(hybrid.MotorMaxTorqueNm, 1000d * hybrid.MotorMaxPowerKw / omegaFloor);
+        double limitRegen = Math.Min(hybrid.MotorMaxTorqueNm, 1000d * hybrid.RegenMaxPowerKw / omegaFloor);
+        double capacity = hybrid.StorageCapacityKj * 1e3d;
+        double torque, deltaEnergy;
+        if (hybrid.RestartEnabled && starterTorque > 0f && !_engineRunning && !seized && _hybridEnergyJoules > 0d)
+        {
+            // Restart: the MGU provides the starter torque (already in the net torque); the energy follows the deployment law.
+            torque = 0d;
+            double starter = Math.Min(starterTorque, limitDeploy);
+            deltaEnergy = -starter * omega * dt / hybrid.DeployEfficiency;
+            if (_hybridEnergyJoules + deltaEnergy < 0d) deltaEnergy = -_hybridEnergyJoules;
+            _hybridEnergyJoules += deltaEnergy;
+            _hybridPowerKw = (float)(starter * omega * 1e-3);
+            return 0f;
+        }
+        if (inputs.HybridDeploy && _engineRunning && !seized && _hybridEnergyJoules > 0d)
+        {
+            torque = limitDeploy * load;
+            deltaEnergy = -torque * omega * dt / hybrid.DeployEfficiency;
+            if (_hybridEnergyJoules + deltaEnergy < 0d)
+            {
+                torque *= _hybridEnergyJoules / -deltaEnergy;
+                deltaEnergy = -_hybridEnergyJoules;
+            }
+        }
+        else
+        {
+            double r = Math.Max(Math.Clamp(inputs.HybridRegen, 0f, 1f), Math.Clamp(inputs.Brake, 0f, 1f) * (double)hybrid.BrakeRegenFraction);
+            torque = -limitRegen * r;
+            deltaEnergy = hybrid.RegenEfficiency * -torque * omega * dt;
+            if (_hybridEnergyJoules + deltaEnergy > capacity)
+            {
+                double room = Math.Max(0d, capacity - _hybridEnergyJoules);
+                torque *= deltaEnergy > 0d ? room / deltaEnergy : 0d;
+                deltaEnergy = room;
+            }
+        }
+        _hybridEnergyJoules = _hybridEnergyJoules + deltaEnergy;
+        if (_hybridEnergyJoules < 0d) _hybridEnergyJoules = 0d;
+        _hybridPowerKw = (float)(torque * omega * 1e-3);
+        return (float)torque;
     }
 
     private float UpdateLimiter(float dt)
@@ -216,14 +348,18 @@ internal sealed partial class PowertrainModel
     private void UpdateTurbo(in VehicleSpecs specs, float dt, float throttle, bool antiLag)
     {
         TurboEngineSpecs turbo = specs.Turbo;
-        if (turbo.MaximumBoostAbsoluteBar <= 1f) return;
+        TurboWastegateSpecs? gate = specs.Wastegate;
+        if (gate is null && turbo.MaximumBoostAbsoluteBar <= 1f) return;
 
         float start = turbo.BoostStartRpm > 0f ? turbo.BoostStartRpm : specs.EngineIdleRpm * 0.90f;
         float full = turbo.FullBoostRpm > 0f ? turbo.FullBoostRpm : specs.EngineRedlineRpm * 0.50f;
-        float spoolSpeed = Unit((_engineRpm - start) / MathF.Max(100f, full - start));
+        float available = gate is { } g ? (float)TurboWastegate.AvailablePressure(g.AvailableBoostCurve, _engineRpm) : 1f;
+        float spoolSpeed = gate is { } g2
+            ? Math.Clamp((available - 1f) / (g2.AbsoluteBar - 1f), 0f, 1f)
+            : Unit((_engineRpm - start) / MathF.Max(100f, full - start));
         float boostLoad = MathF.Pow(throttle, 0.75f);
-        float demand = spoolSpeed * boostLoad;
-        if (antiLag) demand = MathF.Max(demand, turbo.AntiLagBoostRetentionPercent * spoolSpeed);
+        float demand = gate is null ? spoolSpeed * boostLoad : boostLoad;
+        if (antiLag) demand = MathF.Max(demand, turbo.AntiLagBoostRetentionPercent * (gate is null ? spoolSpeed : 1f));
 
         if (turbo.RestrictorDiameterMm > 0f)
         {
@@ -233,7 +369,10 @@ internal sealed partial class PowertrainModel
             float referenceAreaRatio = 34f / turbo.RestrictorDiameterMm;
             demand *= 1f - MathF.Min(0.65f, loss * referenceAreaRatio * referenceAreaRatio) * restrictedFlow * restrictedFlow;
         }
-        float target = 1f + (turbo.MaximumBoostAbsoluteBar - 1f) * demand;
+        float target = gate is { } wastegate
+            ? (float)TurboWastegate.Target(wastegate.AbsoluteBar, specs.PushToPass?.BoostIncreaseBar ?? 0f,
+                _pushToPass is { Active: true }, available, demand)
+            : 1f + (turbo.MaximumBoostAbsoluteBar - 1f) * demand;
         float rise = MathF.Max(0.05f, turbo.TurboSpoolTimeSeconds) * (1.5f - 0.5f * spoolSpeed) *
             (1.20f - 0.20f * boostLoad);
         float fall = (turbo.BoostFallTimeSeconds > 0f ? turbo.BoostFallTimeSeconds : rise * 0.60f) *

@@ -22,7 +22,8 @@ public enum ControlActionKind
     FreeCameraForward, FreeCameraBackward, FreeCameraLeft, FreeCameraRight, FreeCameraUp, FreeCameraDown,
     FreeCameraFast, FreeCameraSlow, FreeCameraFovModifier,
     PhotoMode, PhotoCapture, PhotoFocalDecrease, PhotoFocalIncrease, PhotoApertureDecrease, PhotoApertureIncrease,
-    PhotoExposureDecrease, PhotoExposureIncrease
+    PhotoExposureDecrease, PhotoExposureIncrease,
+    PushToPass, HybridDeploy, HybridRegen
 }
 
 public readonly record struct ControlAction(ControlActionKind Kind, int Gear = 0)
@@ -62,6 +63,9 @@ public static class ControlCatalog
         new(ControlActionKind.StartEngine, "Démarrer le moteur", false, true, ControlModes.All),
         new(ControlActionKind.ActiveAero, "Aéro active · maintenir", false, true, ControlModes.All),
         new(ControlActionKind.PitLimiter, "Limiteur de vitesse de stand · basculer", false, true, ControlModes.All),
+        new(ControlActionKind.PushToPass, "Push-to-pass · activer", false, true, ControlModes.All),
+        new(ControlActionKind.HybridDeploy, "Hybride : déploiement · maintenir", false, true, ControlModes.All),
+        new(ControlActionKind.HybridRegen, "Hybride : récupération (palette)", true, true, ControlModes.All),
         new(ControlActionKind.Handbrake, "Frein à main", true, true, ControlModes.All),
         new(ControlActionKind.Reverse, "Marche arrière", false, true, ControlModes.All),
         new(ControlActionKind.ShiftUp, "Monter un rapport", false, true, ControlModes.Sequential),

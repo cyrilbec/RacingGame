@@ -531,6 +531,20 @@
     },
     "frontBrakeTorqueNm": 3300,
     "rearBrakeTorqueNm": 1900,
+    "brakes": {
+      "thermal": {
+        "front": {
+          "discMassKg": 9.5, "discSpecificHeatJPerKgK": 480, "coolingAreaM2": 0.141,
+          "convectionBaseWPerM2K": 20, "convectionSpeedCoefficient": 8, "emissivity": 0.8, "heatToDiscFraction": 0.9,
+          "frictionCurve": [[20, 0.40], [150, 0.45], [450, 0.45], [650, 0.25]], "nominalFriction": 0.45
+        },
+        "rear": {
+          "discMassKg": 7.0, "discSpecificHeatJPerKgK": 480, "coolingAreaM2": 0.115,
+          "convectionBaseWPerM2K": 20, "convectionSpeedCoefficient": 8, "emissivity": 0.8, "heatToDiscFraction": 0.9,
+          "frictionCurve": [[20, 0.40], [150, 0.45], [450, 0.45], [650, 0.25]], "nominalFriction": 0.45
+        }
+      }
+    },
     "pitLimiter": {
       "speedLimitKph": 60,
       "fadeBandMps": 2,
@@ -1329,6 +1343,10 @@
           490
         ]
       ],
+      "friction": {
+        "fmepConstantBar": 0.4, "fmepPerPistonSpeedBar": 0.03, "fmepPerPistonSpeedSquaredBar": 0.0019,
+        "pmepClosedThrottleBar": 0.6, "strokeMm": 94.6
+      },
       "dynamics": {
         "inertiaKgM2": 0.24,
         "idleControlTorqueNm": 150,

@@ -34,7 +34,13 @@ public sealed partial class VehicleSimulator
         VehicleMassKg = _specs.MassKg,
         WaterTempC = _systems.WaterC,
         OilTempC = _systems.OilC,
-        PitLimiterThrottleCap = _systems.PitCap
+        PitLimiterThrottleCap = _systems.PitCap,
+        HybridEnergyKj = _powertrain.HybridEnergyKj,
+        HybridPowerKw = _powertrain.HybridPowerKw,
+        HybridEnergyFraction = _powertrain.HybridEnergyFraction,
+        PushToPassRemainingSeconds = (float)(_powertrain.PushToPass?.RemainingSeconds ?? 0d),
+        PushToPassActive = _powertrain.PushToPass?.Active ?? false,
+        PushToPassCooldownSeconds = (float)(_powertrain.PushToPass?.CooldownSeconds ?? 0d)
     };
 
     bool IPhysicsTelemetrySource.TryReadTelemetry(out PhysicsTelemetry telemetry)
@@ -152,6 +158,7 @@ public sealed partial class VehicleSimulator
         TireSlipRatioFrontLeft = _tireSlip[0],
         TireSlipRatioFrontRight = _tireSlip[1],
         TireSlipRatioRearLeft = _tireSlip[2],
-        TireSlipRatioRearRight = _tireSlip[3]
+        TireSlipRatioRearRight = _tireSlip[3],
+        Powertrain = _powertrain.Presentation
     };
 }
