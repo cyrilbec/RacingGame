@@ -160,7 +160,7 @@ Mesure sur la Porsche 992 GT3 R en slicks, virage de 100 m de rayon : saturation
 ## Chocs, frottement et réverbération
 
 - **Chocs de roue** (`ImpactCause` : butée, atterrissage, bosse de bordure) : transitoire de la synthèse modale (`ImpactSynth`), joué sur les vibreurs. Désactivable par `WheelImpactsEnabled`.
-- **Chocs de carrosserie** : synthèse modale (`ImpactSynth`) plus, si des échantillons sont déposés, la couche « froissement » lue par l'hôte (`content/audio/impacts/`, voir son README et `impacts.json`). Sans échantillons, la couche reste muette. Désactivable par `BodyImpactsEnabled`.
+- **Chocs de carrosserie** : synthèse (`ImpactSynth`) dominée par le bruit : claquement large bande de quelques millisecondes, bruit filtré par matière (grésillement pour le béton, la glissière et les panneaux ; souffle sourd pour les pneus), modes inharmoniques courts pour la couleur seulement, fréquences et amplitudes tirées de la graine à chaque choc (±12 %, ±35 %). Un mode long et fixe sonne comme une cloche : la glissière, la plus résonante, tombe sous −20 dB en 0,25 s. Plus, si des échantillons sont déposés, la couche « froissement » lue par l'hôte (`content/audio/impacts/`, voir son README et `impacts.json`). Sans échantillons, la couche reste muette. Désactivable par `BodyImpactsEnabled`.
 - **Frottement de caisse** (`ScrapeSynth`) : bruit filtré dont le niveau suit la charge de glissement et la fréquence suit la vitesse de glissement ; s'arrête en quittant le contact.
 - **Réverbération** (`ReverbModel`) : niveau de la partie humide et durée de traîne selon l'enveloppe acoustique ; sous un pont ou une passerelle, la traîne se défait en 0,5 à 1 s. Désactivable par `ReverbEnabled`.
 

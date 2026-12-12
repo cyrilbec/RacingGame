@@ -45,18 +45,48 @@ internal static class ImpactSynthScenarios
         return Math.Sqrt(s / (b - a));
     }
 
-    private static double Centroid(float[] x)
+    private const int SpectrumSize = 4096;
+
+    /// <summary>Magnitudes of bins 1..N/2-1 of the first <see cref="SpectrumSize"/> samples, optionally Hann-windowed.</summary>
+    private static double[] Spectrum(float[] x, bool hann)
     {
-        const int N = 4096;
-        double num = 0, den = 0;
+        const int N = SpectrumSize;
+        double[] mags = new double[N / 2];
         for (int k = 1; k < N / 2; k++)
         {
             double re = 0, im = 0, w = 2d * Math.PI * k / N;
-            for (int n = 0; n < N; n++) { re += x[n] * Math.Cos(w * n); im -= x[n] * Math.Sin(w * n); }
-            double mag = Math.Sqrt(re * re + im * im);
-            num += mag * k * Rate / N; den += mag;
+            for (int n = 0; n < N; n++)
+            {
+                double v = hann ? x[n] * (.5d - .5d * Math.Cos(2d * Math.PI * n / (N - 1))) : x[n];
+                re += v * Math.Cos(w * n); im -= v * Math.Sin(w * n);
+            }
+            mags[k] = Math.Sqrt(re * re + im * im);
         }
+        return mags;
+    }
+
+    private static double Centroid(float[] x)
+    {
+        double[] mags = Spectrum(x, hann: false);
+        double num = 0, den = 0;
+        for (int k = 1; k < mags.Length; k++) { num += mags[k] * k * Rate / SpectrumSize; den += mags[k]; }
         return num / den;
+    }
+
+    /// <summary>Spectral flatness (geometric / arithmetic mean): near 0 for a few pure tones, larger for noise.</summary>
+    private static double Flatness(double[] mags)
+    {
+        double logSum = 0, sum = 0;
+        for (int k = 1; k < mags.Length; k++) { logSum += Math.Log(mags[k] + 1e-12); sum += mags[k]; }
+        int count = mags.Length - 1;
+        return Math.Exp(logSum / count) / (sum / count);
+    }
+
+    private static int PeakBin(double[] mags)
+    {
+        int best = 1;
+        for (int k = 2; k < mags.Length; k++) if (mags[k] > mags[best]) best = k;
+        return best;
     }
 
     public static void Verify()
@@ -79,10 +109,26 @@ internal static class ImpactSynthScenarios
         Require(tyres < concrete && concrete < armco && armco < fence,
             $"ImpactSynth : centroïdes {tyres:F0} < {concrete:F0} < {armco:F0} < {fence:F0} attendus croissants");
 
-        // Armco rings, concrete is dead.
-        double rArmco = Rms(Render(new ImpactSynth(Rate), .5, (0, Hit(ImpactMaterial.Armco, .5f))), .30, .35);
-        double rConcrete = Rms(Render(new ImpactSynth(Rate), .5, (0, Hit(ImpactMaterial.Concrete, .5f))), .30, .35);
-        Require(rArmco > 10d * rConcrete, $"ImpactSynth : RMS Armco {rArmco:E2} <= 10 x béton {rConcrete:E2}");
+        // Armco rings briefly, concrete is dead.
+        double rArmco = Rms(Render(new ImpactSynth(Rate), .5, (0, Hit(ImpactMaterial.Armco, .5f))), .10, .15);
+        double rConcrete = Rms(Render(new ImpactSynth(Rate), .5, (0, Hit(ImpactMaterial.Concrete, .5f))), .10, .15);
+        Require(rArmco > 3d * rConcrete, $"ImpactSynth : RMS Armco {rArmco:E2} <= 3 x béton {rConcrete:E2}");
+
+        // Body hits are a crash, not a bell: short tail, noise-like spectrum, a different pitch at every hit.
+        foreach (ImpactMaterial m in new[] { ImpactMaterial.Concrete, ImpactMaterial.Armco, ImpactMaterial.Fence, ImpactMaterial.Tyres })
+        {
+            float[] hit = Render(new ImpactSynth(Rate), .5, (0, Hit(m, 1f)));
+            double head = Rms(hit, 0, .05), tail = Rms(hit, .25, .30);
+            Require(tail < .1d * head, $"ImpactSynth : {m} encore à {20 * Math.Log10(tail / head):F1} dB après 0,25 s (< -20 dB attendu)");
+        }
+        foreach (ImpactMaterial m in new[] { ImpactMaterial.Concrete, ImpactMaterial.Armco, ImpactMaterial.Fence })
+        {
+            double[] s1 = Spectrum(Render(new ImpactSynth(Rate), (double)SpectrumSize / Rate, (0, Hit(m, .7f, seed: 1))), hann: true);
+            double[] s2 = Spectrum(Render(new ImpactSynth(Rate), (double)SpectrumSize / Rate, (0, Hit(m, .7f, seed: 2))), hann: true);
+            double flat = Flatness(s1);
+            Require(flat > .5d, $"ImpactSynth : {m} trop tonal (planéité {flat:F3} <= 0,5)");
+            Require(PeakBin(s1) != PeakBin(s2), $"ImpactSynth : {m} même raie dominante pour deux chocs ({PeakBin(s1) * Rate / SpectrumSize} Hz)");
+        }
 
         // Thump view gain.
         ImpactSynth ext = new(Rate) { Interior01 = 0f }, inn = new(Rate) { Interior01 = 1f };

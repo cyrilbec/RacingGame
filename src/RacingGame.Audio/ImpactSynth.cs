@@ -15,23 +15,29 @@ public sealed class ImpactSynth
     public const int VoiceCount = 12;
     public const int QueueCapacity = 32;
     public const float OutputGain = .5f;
-    private const int MaxModes = 6;
+    private const int MaxModes = 8;
     private const double EndLevel = 1e-4;
+    /// <summary>Per-hit spread of each body mode frequency (±) and amplitude (±), drawn from the trigger seed.</summary>
+    private const double FrequencySpread = .12d, AmplitudeSpread = .35d;
+    private const double CrackTau = .004d, BurstTau = .003d;
 
     private readonly record struct Mode(float F, float Tau, float A);
-    private readonly record struct Profile(Mode[] Modes, float NoiseLow, float NoiseHigh, float NoiseTau, float NoiseA, bool Thump);
+    /// <param name="Noise">Absolute level of the filtered noise (same scale as the mode amplitudes).</param>
+    /// <param name="Crack">Level of the broadband attack (a few milliseconds of white noise).</param>
+    /// <param name="CrunchPerSecond">Rate of the random bursts that make the noise crunch or rattle; 0 keeps it smooth.</param>
+    private readonly record struct Profile(Mode[] Modes, float NoiseLow, float NoiseHigh, float NoiseTau, float Noise, float Crack, float CrunchPerSecond, bool Thump);
 
-    private static readonly Profile ThumpProfile = new([new(55, .09f, 1), new(110, .05f, .5f), new(240, .025f, .25f)], 150, 1200, .012f, .3f, true);
-    private static readonly Profile KerbSlap = new([new(70, .05f, .6f), new(160, .03f, .3f)], 300, 2500, .02f, .7f, true);
-    private static readonly Profile Concrete = new([new(90, .06f, 1), new(180, .04f, .5f), new(420, .02f, .3f)], 200, 4000, .03f, .7f, false);
-    private static readonly Profile Armco = new([new(320, .35f, .8f), new(870, .25f, .5f), new(1730, .18f, .35f)], 500, 6000, .02f, .5f, false);
-    private static readonly Profile Tyres = new([new(70, .08f, 1), new(140, .05f, .4f), new(260, .03f, .15f)], 100, 800, .04f, .4f, false);
-    private static readonly Profile Fence = new([new(600, .15f, .4f), new(1400, .10f, .3f), new(3100, .07f, .2f)], 1000, 8000, .05f, .6f, false);
-    private static readonly Profile Ground = new([new(60, .05f, .5f)], 200, 3000, .08f, .9f, false);
-    private static readonly Mode[] Hull = [new(180, .03f, .5f), new(520, .02f, .4f), new(1400, .012f, .3f)];
-    private const float HullLevel = .6f;
-    /// <summary>Scale of the filtered noise against the modes (the table gives only the relative level).</summary>
-    private const double NoiseLevel = .08d;
+    // Wheel impacts: low tonal thumps, unchanged by the spread.
+    private static readonly Profile ThumpProfile = new([new(55, .09f, 1), new(110, .05f, .5f), new(240, .025f, .25f)], 150, 1200, .012f, .024f, 0f, 0f, true);
+    private static readonly Profile KerbSlap = new([new(70, .05f, .6f), new(160, .03f, .3f)], 300, 2500, .02f, .056f, 0f, 0f, true);
+    // Body impacts: noise first, short inharmonic modes for the colour only (a long pure mode sounds like a bell).
+    private static readonly Profile Concrete = new([new(83, .03f, .45f), new(147, .02f, .3f), new(331, .012f, .2f)], 150, 4500, .035f, 1.1f, .9f, 350f, false);
+    private static readonly Profile Armco = new([new(310, .09f, .3f), new(797, .065f, .22f), new(1490, .045f, .15f), new(2630, .03f, .1f)], 300, 7000, .05f, .9f, .75f, 600f, false);
+    private static readonly Profile Tyres = new([new(62, .05f, .7f), new(113, .03f, .3f)], 80, 700, .045f, .9f, .15f, 0f, false);
+    private static readonly Profile Fence = new([new(470, .05f, .15f), new(1130, .04f, .12f), new(2370, .025f, .08f)], 900, 9000, .07f, .75f, .45f, 1100f, false);
+    private static readonly Profile Ground = new([new(60, .04f, .4f)], 200, 3000, .07f, .8f, .3f, 250f, false);
+    private static readonly Mode[] Hull = [new(173, .018f, .4f), new(467, .013f, .3f), new(1210, .009f, .2f)];
+    private const float HullLevel = .5f;
 
     private sealed class Voice
     {
@@ -40,6 +46,7 @@ public sealed class ImpactSynth
         public readonly double[] Cos = new double[MaxModes], Sin = new double[MaxModes], RotC = new double[MaxModes], RotS = new double[MaxModes];
         public readonly double[] Amp = new double[MaxModes], Decay = new double[MaxModes];
         public double NoiseAmp, NoiseDecay, HpState, LpState, HpAlpha, LpAlpha;
+        public double CrackAmp, CrackDecay, Burst, BurstDecay, BurstChance, CrunchBase;
         public uint Rng;
     }
 
@@ -128,16 +135,25 @@ public sealed class ImpactSynth
                 if (voice.Amp[k] > max) max = voice.Amp[k];
                 voice.Amp[k] *= voice.Decay[k];
             }
-            if (voice.NoiseAmp > 0d)
+            if (voice.NoiseAmp > 0d || voice.CrackAmp > 0d)
             {
-                uint x = voice.Rng; x ^= x << 13; x ^= x >> 17; x ^= x << 5; voice.Rng = x;
-                double white = x * (2d / uint.MaxValue) - 1d;
+                double white = NextWhite(ref voice.Rng);
                 voice.HpState += voice.HpAlpha * (white - voice.HpState);
                 double hp = white - voice.HpState;
                 voice.LpState += voice.LpAlpha * (hp - voice.LpState);
-                sum += voice.NoiseAmp * voice.LpState;
+                double crunch = 1d;
+                if (voice.BurstChance > 0d)
+                {
+                    double u = NextWhite(ref voice.Rng) * .5d + .5d;
+                    if (u < voice.BurstChance) voice.Burst = Math.Max(voice.Burst, .6d + u / voice.BurstChance);
+                    crunch = voice.CrunchBase + voice.Burst;
+                    voice.Burst *= voice.BurstDecay;
+                }
+                sum += voice.NoiseAmp * voice.LpState * crunch + voice.CrackAmp * hp;
                 if (voice.NoiseAmp > max) max = voice.NoiseAmp;
+                if (voice.CrackAmp > max) max = voice.CrackAmp;
                 voice.NoiseAmp *= voice.NoiseDecay;
+                voice.CrackAmp *= voice.CrackDecay;
             }
             if (max < EndLevel) { voice.Active = false; continue; }
             active++;
@@ -183,8 +199,11 @@ public sealed class ImpactSynth
         double strength = float.IsFinite(t.Strength01) ? Math.Clamp(t.Strength01, 0f, 1f) : 0d;
         double gain = float.IsFinite(t.Gain) ? Math.Clamp(t.Gain, 0f, 8f) : 0d;
         double a = gain * Math.Pow(strength, .8d);
-        double tauScale = 1d + .5d * strength, fScale = 1d - .1d * strength;
         bool body = t.Cause is ImpactCause.Body or ImpactCause.Ground;
+        double tauScale = 1d + (body ? .25d : .5d) * strength, fScale = 1d - .1d * strength;
+        uint rng = t.Seed * 0x9E3779B1u; // Murmur3 finaliser: decorrelates consecutive seeds
+        rng ^= rng >> 16; rng *= 0x85EBCA6Bu; rng ^= rng >> 13; rng *= 0xC2B2AE35u; rng ^= rng >> 16;
+        if (rng == 0) rng = 0x9E3779B9u;
         Profile p = t.Cause switch
         {
             ImpactCause.BumpStop or ImpactCause.Landing => ThumpProfile,
@@ -199,26 +218,45 @@ public sealed class ImpactSynth
             },
         };
         int n = 0;
-        for (int i = 0; i < p.Modes.Length; i++) Set(voice, n++, p.Modes[i], 1d);
-        if (body) for (int i = 0; i < Hull.Length; i++) Set(voice, n++, Hull[i], HullLevel);
+        for (int i = 0; i < p.Modes.Length; i++) Set(voice, n++, p.Modes[i], 1d, ref rng);
+        if (body) for (int i = 0; i < Hull.Length; i++) Set(voice, n++, Hull[i], HullLevel, ref rng);
         voice.Modes = n;
         double nTau = p.NoiseTau * tauScale;
-        voice.NoiseAmp = p.NoiseA * a * NoiseLevel;
+        voice.NoiseAmp = p.Noise * a;
         voice.NoiseDecay = Math.Exp(-1d / (nTau * _rate));
         voice.HpAlpha = 1d - Math.Exp(-2d * Math.PI * p.NoiseLow / _rate);
         voice.LpAlpha = 1d - Math.Exp(-2d * Math.PI * Math.Min(p.NoiseHigh, .45d * _rate) / _rate);
         voice.HpState = voice.LpState = 0d;
-        voice.Rng = t.Seed == 0 ? 0x9E3779B9u : t.Seed;
+        voice.CrackAmp = p.Crack * a;
+        voice.CrackDecay = Math.Exp(-1d / (CrackTau * _rate));
+        voice.BurstChance = p.CrunchPerSecond / _rate;
+        voice.BurstDecay = Math.Exp(-1d / (BurstTau * _rate));
+        voice.CrunchBase = p.CrunchPerSecond > 0f ? .4d : 1d;
+        voice.Burst = 0d;
+        voice.Rng = rng;
         voice.Thump = p.Thump;
         voice.Active = true;
 
-        void Set(Voice vc, int index, Mode m, double level)
+        void Set(Voice vc, int index, Mode m, double level, ref uint r)
         {
-            double w = 2d * Math.PI * Math.Min(m.F * fScale, .45d * _rate) / _rate;
+            double fJitter = 1d, aJitter = 1d;
+            if (body)
+            {
+                fJitter = 1d + FrequencySpread * NextWhite(ref r);
+                aJitter = 1d + AmplitudeSpread * NextWhite(ref r);
+            }
+            double w = 2d * Math.PI * Math.Min(m.F * fScale * fJitter, .45d * _rate) / _rate;
             vc.Cos[index] = 1d; vc.Sin[index] = 0d;
             vc.RotC[index] = Math.Cos(w); vc.RotS[index] = Math.Sin(w);
-            vc.Amp[index] = m.A * level * a;
+            vc.Amp[index] = m.A * level * a * aJitter;
             vc.Decay[index] = Math.Exp(-1d / (m.Tau * tauScale * _rate));
         }
+    }
+
+    /// <summary>Xorshift32 step, mapped to [-1, 1].</summary>
+    private static double NextWhite(ref uint x)
+    {
+        x ^= x << 13; x ^= x >> 17; x ^= x << 5;
+        return x * (2d / uint.MaxValue) - 1d;
     }
 }
