@@ -57,6 +57,8 @@ public enum HostRenderSetting
     UnrealTreeWindDistance = 100, UnrealTreeShadowWind = 101, UnrealInstanceUpdate = 102,
     // 103 : taille de l'atlas des ombres du soleil, en pixels (2048, 4096, 8192), indépendante de ShadowQuality.
     GodotShadowAtlasSize = 103,
+    // 104 à 106 : NVIDIA sous Godot (addon latency_upscaling).
+    GodotDlss = 104, GodotReflex = 105, GodotFrameGeneration = 106,
 }
 
 /// <summary>Valeurs communes des réglages graphiques fins.</summary>

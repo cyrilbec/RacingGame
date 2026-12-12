@@ -22,6 +22,15 @@ ControlsHost="*res://Controls/ControlsHost.cs"
 
 project/assembly_name="RacingGame.Client.Godot"
 
+[editor_plugins]
+
+enabled=PackedStringArray("res://addons/latency_upscaling/plugin.cfg")
+
+[latency_upscaling]
+
+fg/enabled=true
+fg/mode=1
+
 [rendering]
 
 textures/vram_compression/import_etc2_astc=true

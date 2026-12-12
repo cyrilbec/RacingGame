@@ -180,11 +180,16 @@ internal static class RenderSettingsApply
                 case HostRenderSetting.ColorLut:
                     Grade.Apply(env, !RenderQualitySettings.Has(RenderFeature.ColorGrade) ? 0 : auto ? 1 : v); // Auto = Diffusion (préréglages : 1 partout)
                     break;
+                case HostRenderSetting.GodotDlss:
+                case HostRenderSetting.GodotReflex:
+                case HostRenderSetting.GodotFrameGeneration:
+                    break; // appliqués ensemble après la boucle (NvidiaUpscaling)
                 default:
                     continue; // Unreal* ou appliqué par l'hôte
             }
             log.Append(' ').Append(setting).Append('=').Append(auto ? "auto" : v.ToString(System.Globalization.CultureInfo.InvariantCulture));
         }
+        NvidiaUpscaling.Apply();
         GD.Print(log.ToString());
     }
 }
