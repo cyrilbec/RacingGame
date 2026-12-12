@@ -1,0 +1,5 @@
+# Code tiers hors de la règle RG0008 (500 lignes), un chemin relatif à src/ par ligne. Une entrée sans fichier est une erreur.
+RacingGame.Audio.Fmod/Bindings/fmod.cs
+RacingGame.Audio.Fmod/Bindings/fmod_dsp.cs
+RacingGame.Audio.Fmod/Bindings/fmod_errors.cs
+RacingGame.Audio.Fmod/Bindings/fmod_studio.cs

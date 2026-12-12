@@ -1,0 +1,34 @@
+# RG2009 (plan 115, contrat-analyseur.md) : types autorisés à lire l'horloge murale, attendre, tirer un aléa non semé ou dépendre de la culture.
+# « Assemblage;Type;raison » : Type = nom complet (« + » pour un type imbriqué) ou « * » pour tout l'assemblage ; un type exempte ses types
+# imbriqués et ses fermetures. Seuls des adaptateurs de production, des outils hors suite et des bancs, chacun avec sa raison : le type d'un
+# contrôle bloquant n'y figure jamais, son code de banc va dans un type de banc ajouté ici. Host et Controls : type par type, jamais l'assemblage.
+# Une entrée dont le type n'existe pas dans l'assemblage est refusée au build.
+RacingGame.Physics.Headless;RacingGame.Physics.Headless.SuiteRunner;lanceur : durées affichées, ordre de lancement, délai de garde
+RacingGame.Physics.Headless;RacingGame.Physics.Headless.HeadlessEnvironment;banc : fixe la culture, attente avec délai de garde
+RacingGame.Physics.Headless;RacingGame.Physics.Headless.DrainageMapTool;outil hors suite (--build-drainage-map)
+RacingGame.Physics.Headless;RacingGame.Physics.Headless.CostBench;banc : coût des pas
+RacingGame.Physics.Headless;RacingGame.Physics.Headless.BirdBench;banc : coût des oiseaux
+RacingGame.Physics.Headless;RacingGame.Physics.Headless.FfbPhysicsBenchmark;banc : coût du retour de force
+RacingGame.Physics.Headless;RacingGame.Physics.Headless.FfbRateBench;banc : cadences physique et FFB tenues
+RacingGame.Physics.Headless;RacingGame.Physics.Headless.FfbRealtimeCadenceBenchmark;banc : cadence FFB en temps réel
+RacingGame.Physics.Headless;RacingGame.Physics.Headless.InfoTimingBench;banc : durée affichée sur ligne ~ par un contrôle bloquant, jamais jugée
+RacingGame.Physics.Headless;RacingGame.Physics.Headless.PilotAxisDelayBench;banc : retard des axes
+RacingGame.Physics.Headless;RacingGame.Physics.Headless.RealtimeBench;banc : boucle temps réel
+RacingGame.Physics.Headless;RacingGame.Physics.Headless.TracksideBench;banc : cadence et coût du choc de l'étude bord de piste
+RacingGame.Audio.Fmod;*;production : adaptateur FMOD
+RacingGame.Launcher;*;production : application de lancement
+RacingGame.Controls;RacingGame.Controls.AtomicJsonFile;production : nom du fichier temporaire d'une écriture atomique
+RacingGame.Controls;RacingGame.Controls.ControlProfile;production : identifiant aléatoire d'un nouveau profil
+RacingGame.Controls;RacingGame.Controls.ForceFeedbackRuntime;production : sortie FFB temps réel, horloge d'essai injectable
+RacingGame.Controls.DirectInput;RacingGame.Controls.DirectInput.DirectInputDevices+Device;production : périphérique DirectInput
+RacingGame.Controls.DirectInput;RacingGame.Controls.DirectInput.DirectInputWheelService;production : adaptateur DirectInput temps réel
+RacingGame.Host;RacingGame.Host.ControlsService;production : commandes de l'hôte, horloge réelle par défaut, injectable
+RacingGame.Host;RacingGame.Host.EngineSession;production : processus du jeu lancé par le launcher
+RacingGame.Host;RacingGame.Host.GameHost;production : hôte, horloge réelle par défaut, injectable
+RacingGame.Host;RacingGame.Host.UserDataLock;production : nouvel essai du verrou entre processus
+RacingGame.Host.Native;RacingGame.Host.Native.NativeHost;production : API native de l'hôte, horloge réelle par défaut, injectable
+RacingGame.Session;RacingGame.Session.MonotonicDeadlineWaiter;production : attente d'échéance du système
+RacingGame.Session;RacingGame.Session.CadenceTimer;production : minuterie précise du système
+RacingGame.Session;RacingGame.Session.PhysicsSession;production : session temps réel et travailleurs des adversaires, horloge injectable
+RacingGame.Session;RacingGame.Session.Driving.ConfiguredDriver;production : TimeProvider.System par défaut, injectable
+RacingGame.AI;RacingGame.AI.OptimalLapSearch;production : budget en durée, horloge injectable
