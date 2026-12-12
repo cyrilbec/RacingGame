@@ -28,13 +28,15 @@ Objectif : plots et panneaux percutables et cassables sur Sebring, Daytona, Long
 ## Acquis
 
 - Prompt 01 : inventaire plots/panneaux : plots retenus sebring 1, daytona 0, long_beach 12, road_atlanta 0 ; panneaux libres retenus 0 sur les 4 circuits ; brake_board dressing sebring 10, road_atlanta 6.
+- Prompt 02 : scénarios `ConeProjete`, `PanneauIntactLent`, `PanneauCasseRapide` écrits, non commités ; échec en physique (plot qui ne s'endort pas, panneau cassé à 2,78 m/s pour un seuil de 800 N) ; plages inchangées.
+- Prompt 04 : option `--families mobile` ; ids auto `<stage>-<plot|brake|sign>-<n>` ; profil `sign-panel` ; 9 panneaux de freinage de Sebring restent rigides (contrôle `panel()`, décision à prendre aux prompts 05/06).
 
 ## Prompts
 
 - [Prompt 01 — Inventaire des plots et panneaux des 4 circuits](prompt-01.md) — Fait — vague 1, parallélisable
 - [Prompt 02 — Scénarios de réception plot et panneau](prompt-02.md) — À faire — vague 1, parallélisable
 - [Prompt 03 — Option launcher « physique du bord de piste »](prompt-03.md) — À faire — dépend de 02
-- [Prompt 04 — Générateur : classification mobile, profil panneau, mode mobile seul](prompt-04.md) — À faire — dépend de 01
+- [Prompt 04 — Générateur : classification mobile, profil panneau, mode mobile seul](prompt-04.md) — Fait — dépend de 01
 - [Prompt 05 — Manifestes Sebring et Road Atlanta](prompt-05.md) — À faire — dépend de 04 — vague 2, parallélisable
 - [Prompt 06 — Manifestes Daytona et Long Beach](prompt-06.md) — À faire — dépend de 04 — vague 2, parallélisable
 - [Prompt 07 — Liaison Godot générique des visuels mobiles](prompt-07.md) — À faire — dépend de 05, 06 — essai en jeu
