@@ -12,10 +12,17 @@ public readonly record struct AtmosphereSpecs(float AirDensityKgPerM3, Vector3 W
 }
 
 /// <summary>Optional multipliers for one solver step. Clean air is (1, 1).</summary>
-public readonly record struct AeroWake(float DragScale, float DownforceScale)
+public readonly record struct AeroWake(float DragScale, float DownforceScale, float FrontDeficit = 0f,
+    float CenterDeficit = 0f, float RearDeficit = 0f)
 {
+    public const float MaxDeficit = .9f;
     public static AeroWake CleanAir { get; } = new(1f, 1f);
-    internal bool IsValid => AeroValidation.Unit(DragScale) && AeroValidation.Unit(DownforceScale);
+
+    internal bool HasDeficit => FrontDeficit > 0f || CenterDeficit > 0f || RearDeficit > 0f;
+    internal bool IsValid => AeroValidation.Unit(DragScale) && AeroValidation.Unit(DownforceScale) &&
+        Deficit(FrontDeficit) && Deficit(CenterDeficit) && Deficit(RearDeficit);
+
+    private static bool Deficit(float value) => value is >= 0f and <= MaxDeficit;
 }
 
 public sealed record AerodynamicsSpec
@@ -107,8 +114,10 @@ public sealed record AeroElementSpec : AeroFlowSpec
     /// <summary>Opt in for an independent device whose loads are excluded from the map.</summary>
     public bool AddWithAeroMap { get; init; }
     public float TrimScale { get; set; } = 1f;
+    /// <summary>Downforce lost to a wake deficit d: the downforce is also multiplied by max(0, 1 - sensitivity * d).</summary>
+    public float WakeSensitivity { get; init; }
 
-    internal bool IsValid => IsFlowValid && Enum.IsDefined(Kind) && AeroValidation.Vector(PositionMeters) &&
+    internal bool IsValid => IsFlowValid && Enum.IsDefined(Kind) && AeroValidation.Sensitivity(WakeSensitivity) && AeroValidation.Vector(PositionMeters) &&
         AeroValidation.Positive(AreaM2) && AeroValidation.Nonnegative(DragCoefficient) &&
         float.IsFinite(DownforceCoefficient) && AeroValidation.Nonnegative(TrimScale) &&
         AeroValidation.Nonnegative(StallRideHeightMeters) && AeroValidation.Positive(StallTransitionMeters) &&
@@ -135,6 +144,8 @@ public sealed record AeroMapSpec : AeroFlowSpec
     public float SteeringLossPerRadian { get; init; }
     public float RearDownforceScale { get; set; } = 1f;
     public float DragScale { get; set; } = 1f;
+    public float WakeSensitivityFront { get; init; }
+    public float WakeSensitivityRear { get; init; }
     public AeroMapYawPoint[] YawPolar { get; set; } = [];
 
     internal bool IsValid => IsFlowValid && IsHeightAxis(FrontHeightsMeters) && IsHeightAxis(RearHeightsMeters) &&
@@ -146,7 +157,8 @@ public sealed record AeroMapSpec : AeroFlowSpec
         (AirborneDragCoefficient is null || AeroValidation.Nonnegative(AirborneDragCoefficient.Value)) &&
         AeroValidation.Nonnegative(RollLossPerRadian) && AeroValidation.Nonnegative(RollSplitPerRadian) &&
         AeroValidation.Nonnegative(SteeringLossPerRadian) && AeroValidation.Nonnegative(RearDownforceScale) &&
-        AeroValidation.Nonnegative(DragScale) && YawPolar is not null && (YawPolar.Length == 0 ||
+        AeroValidation.Nonnegative(DragScale) && AeroValidation.Sensitivity(WakeSensitivityFront) &&
+        AeroValidation.Sensitivity(WakeSensitivityRear) && YawPolar is not null && (YawPolar.Length == 0 ||
             (YawPolar[0].AngleDeg == 0f && YawPolar[^1].AngleDeg == 180f &&
             YawPolar.All(point => point.IsValid) && AeroValidation.Increasing(YawPolar.Select(point => point.AngleDeg))));
 
@@ -201,6 +213,7 @@ public sealed record ActiveAeroGroupSpec
 internal static class AeroValidation
 {
     internal static bool Unit(float value) => value is >= 0f and <= 1f;
+    internal static bool Sensitivity(float value) => value is >= 0f and <= 20f;
     internal static bool Positive(float value) => value > 0f && float.IsFinite(value);
     internal static bool Nonnegative(float value) => value >= 0f && float.IsFinite(value);
     internal static bool Vector(float[]? value) => value is { Length: 3 } && value.All(float.IsFinite);

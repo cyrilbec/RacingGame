@@ -63,6 +63,7 @@ public sealed partial class VehicleSimulator
         OffRoadShare01 = OffRoadShare(out bool wetTarmac),
         WetTarmac = wetTarmac,
         BrakeLightOn = _inputs.Brake > 0.06f,
+        DragAreaM2 = _aerodynamics.DragAreaM2,
         Damage = _damage is { } damage ? damage.State : null,
     };
 

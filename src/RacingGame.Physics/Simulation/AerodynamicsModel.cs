@@ -63,6 +63,11 @@ internal sealed class AerodynamicsModel
     /// <summary>Number of active-aero groups.</summary>
     public int OpeningCount => _aeroOpenings.Length;
     public AeroTelemetry? Telemetry => _aeroTelemetry;
+    /// <summary>Drag area of the last step, F_drag / q (m2); 0 under 5 m/s or without aerodynamics.</summary>
+    public float DragAreaM2 { get; private set; }
+
+    private static float WakePressure(float deficit) => (1f - deficit) * (1f - deficit);
+    private static float WakeTurbulence(float sensitivity, float deficit) => MathF.Max(0f, 1f - sensitivity * deficit);
     public ActiveAeroState ActiveAero => _aeroTelemetry?.ActiveAero ?? new ActiveAeroState(_aeroOpenings.Length, default);
 
     public void SetAtmosphere(AtmosphereSpecs atmosphere) => _atmosphere = atmosphere;
@@ -199,6 +204,8 @@ internal sealed class AerodynamicsModel
         AirFlow bodyFlow = FlowAt(_aeroBodyArm);
         AeroBodyYawPoint yaw = BodyPolar(body.YawPolar, bodyFlow.BetaDeg);
         float pressureArea = bodyFlow.Pressure * body.AreaM2;
+        bool wakeDeficit = wake.HasDeficit;
+        if (wakeDeficit) pressureArea *= WakePressure(wake.CenterDeficit);
         float drag = pressureArea * wake.DragScale *
             (body.DragCoefficient * float.Lerp(1f, yaw.DragFactor, bodyFlow.YawWeight) +
                 duct * aero.CoolingDrag.DragCoefficient) * damage.DragScale;
@@ -235,9 +242,17 @@ internal sealed class AerodynamicsModel
             float retained = UpdateFlow(spec, flow, rideStall, dt, ref _aeroElementStall[i], ref loads, out float flex);
             var (dragScale, liftScale) = ActiveScales(aero.ActiveAero, element.Group);
             pressureArea = flow.Pressure * spec.AreaM2 * spec.TrimScale * flex;
+            float turbulence = 1f;
+            if (wakeDeficit)
+            {
+                float t = Math.Clamp(FrontShare(element.Arm, in specs, chassisCenterOffset), 0f, 1f);
+                float deficit = float.Lerp(wake.RearDeficit, wake.FrontDeficit, t);
+                pressureArea *= WakePressure(deficit);
+                turbulence = WakeTurbulence(spec.WakeSensitivity, deficit);
+            }
             drag = pressureArea * spec.DragCoefficient * dragScale * wake.DragScale * damage.DragScale;
             float downforce = pressureArea * spec.DownforceCoefficient * liftScale * heightFactor *
-                retained * wake.DownforceScale *
+                retained * wake.DownforceScale * turbulence *
                 ElementDamageScale(in damage, FrontShare(element.Arm, in specs, chassisCenterOffset));
             loads.Add(element.Arm, -drag * flow.Direction - downforce * flow.LiftDirection,
                 drag, FrontShare(element.Arm, in specs, chassisCenterOffset));
@@ -247,6 +262,8 @@ internal sealed class AerodynamicsModel
             AddMapLoads(in specs, chassisCenterOffset, aero, map, localAirVelocity, rotation, halfDensity, heights, groundMask,
                 frontHeight, rearHeight, steering, dt, wake, in damage, ref loads);
 
+        float dynamicPressure = halfDensity * localAirVelocity.LengthSquared();
+        DragAreaM2 = localAirVelocity.LengthSquared() < 25f ? 0f : loads.Drag / dynamicPressure;
         float totalDownforce = loads.FrontDownforce + loads.RearDownforce;
         _aeroTelemetry = new(_atmosphere.AirDensityKgPerM3, halfDensity * localAirVelocity.LengthSquared(), localAirVelocity,
             centerFlow.BetaDeg * (MathF.PI / 180f), heights, groundMask, frontHeight, rearHeight,
@@ -278,8 +295,10 @@ internal sealed class AerodynamicsModel
         float balance = Math.Clamp(cell.FrontBalance + yaw.FrontBalanceOffset * flow.YawWeight +
             aero.CoolingDrag.DuctOpening * damage.DuctScale * aero.CoolingDrag.FrontBalanceOffset + damage.BalanceShift, 0f, 1f);
         var (activeDrag, activeLift) = ActiveScales(aero.ActiveAero, _aeroMapGroup);
+        bool wakeDeficit = wake.HasDeficit;
         float drag = flow.Pressure * aero.Body!.AreaM2 * map.DragScale * flex * activeDrag * wake.DragScale * damage.DragScale *
             float.Lerp(map.AirborneDragCoefficient ?? cell.DragCoefficient, cell.DragCoefficient, ground);
+        if (wakeDeficit) drag *= WakePressure(wake.CenterDeficit);
         loads.Add(_aeroMapDragArm, -drag * flow.Direction, drag, FrontShare(_aeroMapDragArm, in specs, chassisCenterOffset));
 
         float frontRoll = (groundMask & 3) == 3 ? MathF.Atan((heights.X - heights.Y) / specs.FrontTrackMeters) : 0f;
@@ -303,6 +322,11 @@ internal sealed class AerodynamicsModel
             float localFlex = FlexFactor(map, localFlow.Pressure);
             loads.Flex = MathF.Min(loads.Flex, localFlex);
             float downforce = localFlow.Pressure * scale * share * localFlex * (front ? damage.FrontDownforceScale : damage.RearDownforceScale);
+            if (wakeDeficit)
+            {
+                float deficit = front ? wake.FrontDeficit : wake.RearDeficit;
+                downforce *= WakePressure(deficit) * WakeTurbulence(front ? map.WakeSensitivityFront : map.WakeSensitivityRear, deficit);
+            }
             loads.Add(arm, -downforce * localFlow.LiftDirection, 0f, front ? 1f : 0f);
         }
     }

@@ -36,6 +36,8 @@ public readonly record struct VehicleStepResult(
     public float OffRoadShare01 { get; init; }
     /// <summary>True when a wheel in contact runs on wet tarmac.</summary>
     public bool WetTarmac { get; init; }
+    /// <summary>Drag area of the step, F_drag / q (m2); 0 under 5 m/s or without aerodynamics.</summary>
+    public float DragAreaM2 { get; init; }
     /// <summary>True when the brake light is lit (brake command above 0.06).</summary>
     public bool BrakeLightOn { get; init; }
     /// <summary>Damage state; null without a damage model (mode Off, or no <c>physics.damage</c> section).</summary>
@@ -48,7 +50,7 @@ public readonly record struct VehicleStepResult(
         WheelSteeringAnglesRad == other.WheelSteeringAnglesRad && CompressionMeters == other.CompressionMeters &&
         BackfireActive == other.BackfireActive && ForceFeedback == other.ForceFeedback && GearChange == other.GearChange &&
         WaterSprayKgPerS == other.WaterSprayKgPerS && WaterDepthMeters == other.WaterDepthMeters &&
-        OffRoadShare01 == other.OffRoadShare01 && WetTarmac == other.WetTarmac && BrakeLightOn == other.BrakeLightOn &&
+        OffRoadShare01 == other.OffRoadShare01 && WetTarmac == other.WetTarmac && BrakeLightOn == other.BrakeLightOn && DragAreaM2 == other.DragAreaM2 &&
         (Damage is { } damage ? other.Damage is { } otherDamage && damage.SameAs(in otherDamage) : other.Damage is null);
 
     public readonly bool Equals(VehicleStepResult other) => SameAs(in other);

@@ -826,6 +826,13 @@
                     "description": "Trim scale (>= 0).",
                     "minimum": 0,
                     "default": 1
+                  },
+                  "wakeSensitivity": {
+                    "type": "number",
+                    "description": "Downforce loss to the turbulence of a wake: factor max(0, 1 - wakeSensitivity * deficit) (0 to 20).",
+                    "minimum": 0,
+                    "maximum": 20,
+                    "default": 0
                   }
                 },
                 "additionalProperties": false,
@@ -1011,6 +1018,20 @@
                   "description": "Drag scale (>= 0).",
                   "minimum": 0,
                   "default": 1
+                },
+                "wakeSensitivityFront": {
+                  "type": "number",
+                  "description": "Front downforce sensitivity to wake turbulence (0 to 20).",
+                  "minimum": 0,
+                  "maximum": 20,
+                  "default": 0
+                },
+                "wakeSensitivityRear": {
+                  "type": "number",
+                  "description": "Rear downforce sensitivity to wake turbulence (0 to 20).",
+                  "minimum": 0,
+                  "maximum": 20,
+                  "default": 0
                 },
                 "yawPolar": {
                   "type": "array",
