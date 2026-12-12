@@ -34,7 +34,9 @@ public sealed partial class VehicleSimulator
         VehicleMassKg = _specs.MassKg,
         WaterTempC = _systems.WaterC,
         OilTempC = _systems.OilC,
-        PitLimiterThrottleCap = _systems.PitCap
+        PitLimiterThrottleCap = _systems.PitCap,
+        HybridEnergyKj = _powertrain.HybridEnergyKj,
+        HybridPowerKw = _powertrain.HybridPowerKw
     };
 
     bool IPhysicsTelemetrySource.TryReadTelemetry(out PhysicsTelemetry telemetry)

@@ -35,9 +35,21 @@ internal sealed partial class PowertrainModel
     private EngineTelemetry _engineTelemetry;
     private PushToPassState? _pushToPass;
     private bool _previousPushToPassButton;
+    private HybridSpecs? _hybrid;
+    private double _hybridEnergyJoules;
+    private float _hybridPowerKw;
 
     /// <summary>Push-to-pass quota and state (plan 112); null without an <c>engine.pushToPass</c> block.</summary>
     internal PushToPassState? PushToPass => _pushToPass;
+
+    /// <summary>Stored hybrid energy (kJ); 0 without an <c>engine.hybrid</c> block.</summary>
+    internal float HybridEnergyKj => (float)(_hybridEnergyJoules * 1e-3);
+
+    /// <summary>Stored hybrid energy as a fraction of the capacity; 0 without an <c>engine.hybrid</c> block.</summary>
+    internal float HybridEnergyFraction => _hybrid is { } h ? (float)(_hybridEnergyJoules / (h.StorageCapacityKj * 1e3d)) : 0f;
+
+    /// <summary>Mechanical power of the electric motor (kW, positive when deploying); 0 without an <c>engine.hybrid</c> block.</summary>
+    internal float HybridPowerKw => _hybridPowerKw;
 
     public PowertrainModel(WheelTorqueDistributor distributeWheelTorque, WheelSpeedPredictor predictWheelSpeeds)
     {
@@ -65,6 +77,7 @@ internal sealed partial class PowertrainModel
         _engineDynamics = specs.EngineDynamics ?? DefaultEngineDynamics;
         _engineLimiter = specs.EngineLimiter ?? EngineLimiterSpecs.FromRedline(specs.EngineRedlineRpm);
         _pushToPass = specs.PushToPass is { } p ? new PushToPassState(p.TotalSeconds, p.MaximumActivationSeconds, p.CooldownSeconds) : null;
+        _hybrid = specs.Hybrid;
     }
 
     public void ResetEngine(in VehicleSpecs specs, bool running)
@@ -78,6 +91,8 @@ internal sealed partial class PowertrainModel
         _idleCombustionPhase = 0d;
         _pushToPass?.Reset();
         _previousPushToPassButton = false;
+        _hybridEnergyJoules = _hybrid is { } hybrid ? hybrid.InitialChargeFraction * (double)hybrid.StorageCapacityKj * 1e3d : 0d;
+        _hybridPowerKw = 0f;
         _engineTelemetry = new(_engineRunning, _limiterState, CombustionCutCause.None, 0f, 0f, 0f, 1f, false);
     }
 
@@ -91,6 +106,7 @@ internal sealed partial class PowertrainModel
         w.Write(_previousPushToPassButton);
         PushToPassState saved = _pushToPass ?? new PushToPassState(0d, 0d, 0d);
         saved.Save(ref w);
+        w.Write(_hybridEnergyJoules); w.Write(_hybridPowerKw);
         Gearbox.Save(ref w);
         SaveDrivetrain(ref w);
     }
@@ -104,6 +120,7 @@ internal sealed partial class PowertrainModel
         _engineTelemetry = r.ReadStruct<EngineTelemetry>();
         _previousPushToPassButton = r.ReadBoolean();
         (_pushToPass ?? new PushToPassState(0d, 0d, 0d)).Load(ref r);
+        _hybridEnergyJoules = r.ReadDouble(); _hybridPowerKw = r.ReadSingle();
         Gearbox.Load(ref r);
         LoadDrivetrain(ref r);
     }
@@ -229,11 +246,61 @@ internal sealed partial class PowertrainModel
             ? drag + _engineDynamics.InertiaKgM2 * (specs.EngineIdleRpm / RpmPerRadPerSecond) / 0.24f
             : 0f;
         float netTorque = appliedTorque - drag + starterTorque;
+        // Hybrid (plan 112): the MGU torque joins the net torque before the clutch; the energy is a double, bounds prorated.
+        if (_hybrid is { } hybrid) netTorque += UpdateHybrid(in hybrid, in inputs, load, starterEngaged ? starterTorque : 0f, dt, seized);
         // The seized engine no longer turns: it brakes whatever the clutch transmits, which locks the driven wheels when it is engaged.
         if (seized) netTorque -= SeizedBrakingNm * Unit(_engineRpm / SeizedBrakingRpm);
         _engineTelemetry = new(_engineRunning, _limiterState, cut, requestedTorque, appliedTorque,
             netTorque, _turboBoostAbsoluteBar, false);
         return netTorque;
+    }
+
+    /// <summary>Returns the torque added by the electric motor (N·m) and updates the stored energy and the published power.</summary>
+    private float UpdateHybrid(in HybridSpecs hybrid, in DriverInputs inputs, float load, float starterTorque, float dt, bool seized)
+    {
+        double omega = _engineRpm / RpmPerRadPerSecond;
+        double omegaFloor = Math.Max(omega, 1d);
+        double limitDeploy = Math.Min(hybrid.MotorMaxTorqueNm, 1000d * hybrid.MotorMaxPowerKw / omegaFloor);
+        double limitRegen = Math.Min(hybrid.MotorMaxTorqueNm, 1000d * hybrid.RegenMaxPowerKw / omegaFloor);
+        double capacity = hybrid.StorageCapacityKj * 1e3d;
+        double torque, deltaEnergy;
+        if (hybrid.RestartEnabled && starterTorque > 0f && !_engineRunning && !seized && _hybridEnergyJoules > 0d)
+        {
+            // Restart: the MGU provides the starter torque (already in the net torque); the energy follows the deployment law.
+            torque = 0d;
+            double starter = Math.Min(starterTorque, limitDeploy);
+            deltaEnergy = -starter * omega * dt / hybrid.DeployEfficiency;
+            if (_hybridEnergyJoules + deltaEnergy < 0d) deltaEnergy = -_hybridEnergyJoules;
+            _hybridEnergyJoules += deltaEnergy;
+            _hybridPowerKw = (float)(starter * omega * 1e-3);
+            return 0f;
+        }
+        if (inputs.HybridDeploy && _engineRunning && !seized && _hybridEnergyJoules > 0d)
+        {
+            torque = limitDeploy * load;
+            deltaEnergy = -torque * omega * dt / hybrid.DeployEfficiency;
+            if (_hybridEnergyJoules + deltaEnergy < 0d)
+            {
+                torque *= _hybridEnergyJoules / -deltaEnergy;
+                deltaEnergy = -_hybridEnergyJoules;
+            }
+        }
+        else
+        {
+            double r = Math.Max(Math.Clamp(inputs.HybridRegen, 0f, 1f), Math.Clamp(inputs.Brake, 0f, 1f) * (double)hybrid.BrakeRegenFraction);
+            torque = -limitRegen * r;
+            deltaEnergy = hybrid.RegenEfficiency * -torque * omega * dt;
+            if (_hybridEnergyJoules + deltaEnergy > capacity)
+            {
+                double room = Math.Max(0d, capacity - _hybridEnergyJoules);
+                torque *= deltaEnergy > 0d ? room / deltaEnergy : 0d;
+                deltaEnergy = room;
+            }
+        }
+        _hybridEnergyJoules = _hybridEnergyJoules + deltaEnergy;
+        if (_hybridEnergyJoules < 0d) _hybridEnergyJoules = 0d;
+        _hybridPowerKw = (float)(torque * omega * 1e-3);
+        return (float)torque;
     }
 
     private float UpdateLimiter(float dt)

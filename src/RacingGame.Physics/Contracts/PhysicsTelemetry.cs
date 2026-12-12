@@ -37,6 +37,10 @@ public struct PhysicsTelemetry
     public float OilTempC;
     /// <summary>Throttle share left by the pit limiter; 1 when idle or absent.</summary>
     public float PitLimiterThrottleCap;
+    /// <summary>Energy stored by the hybrid system (kJ); 0 without an <c>engine.hybrid</c> section.</summary>
+    public float HybridEnergyKj;
+    /// <summary>Mechanical power of the electric motor (kW), positive when deploying, negative when regenerating.</summary>
+    public float HybridPowerKw;
 }
 
 /// <summary>Openness in manifest order, with up to four devices. Unused positions are zero.</summary>
