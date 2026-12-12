@@ -85,7 +85,7 @@
 
   <Target Name="RgCheckBypass" BeforeTargets="CoreCompile" Condition="'$(DesignTimeBuild)' != 'true'">
     <PropertyGroup>
-      <_RgExpectGuard Condition="'@(_RgAnalyzed)' != ''">true</_RgExpectGuard>
+      <_RgExpectGuard Condition="'$(MSBuildProjectName)' != 'RacingGame.Analyzers'">true</_RgExpectGuard>
       <_RgExpectBanned Condition="'@(_RgClient)' != ''">true</_RgExpectBanned>
     </PropertyGroup>
     <RgBypassTask ProjectFile="$(MSBuildProjectFullPath)" ProjectDirectory="$(MSBuildProjectDirectory)"

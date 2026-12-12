@@ -19,14 +19,7 @@ internal static class ArchitectureScenarios
     private static string[] Names(XElement project, string attribute) =>
         ((string?)project.Attribute(attribute) ?? "").Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
 
-    // Only these projects may call native code: precise timers (Session), FMOD and DirectInput adapters.
-    private static readonly HashSet<string> NativeCallers = ["RacingGame.Session", "RacingGame.Audio.Fmod", "RacingGame.Controls.DirectInput"];
-
     private const string Headless = "RacingGame.Physics.Headless";
-
-    // Axis swap ISO → Godot written by hand, e.g. (-a.Z, -a.X, a.Y) or (-a.Y, a.Z, -a.X), same identifier a.
-    private static readonly Regex HandSwap = new(
-        @"\(\s*-\s*(\w+)\s*\.\s*Z\s*,\s*-\s*\1\s*\.\s*X\s*,\s*\1\s*\.\s*Y\s*\)|\(\s*-\s*(\w+)\s*\.\s*Y\s*,\s*\2\s*\.\s*Z\s*,\s*-\s*\2\s*\.\s*X\s*\)");
 
     // Compiler plug-in (netstandard2.0): loaded by the compiler only, never referenced, loaded or published by the game.
     private const string Analyzers = "RacingGame.Analyzers";
@@ -41,33 +34,17 @@ internal static class ArchitectureScenarios
     {
         string src = SourceRoot();
         VerifyProjects(src);
-        List<Assembly> assemblies = LoadAssemblies();
-        VerifyNativeCalls(assemblies);
-        VerifyInternalsVisibleTo(assemblies);
         VerifyPhysicsDirection(Assembly.Load(new AssemblyName("RacingGame.Physics")));
-        VerifyCoordinateConversions(src);
         VerifyClientComposition(src);
-        VerifyConfigFileOwner(src);
-        VerifyGearboxKind(src);
-        VerifySinglePauseCaller(src);
         VerifyGodotResolverException(src);
     }
 
-    // G2 : seule exception, NativeLibrary.SetDllImportResolver pour le projet Godot, appelé par le code que son SDK génère. Les
-    // sources écrites à la main ne l'appellent pas, et la liste Godot interdit tous les autres membres de NativeLibrary.
+    // G2 : seule exception, NativeLibrary.SetDllImportResolver pour le projet Godot (RG2010 refuse son écriture à la main) : la liste Godot
+    // interdit tous les autres membres de NativeLibrary.
     private const string ResolverException = "SetDllImportResolver";
 
     private static void VerifyGodotResolverException(string src)
     {
-        string godot = Path.Combine(src, "clients", "RacingGame.Client.Godot");
-        // Seuls les dossiers de sortie à la racine du projet sont ignorés : MSBuild compile un « bin » plus profond.
-        string[] hits = Directory.GetFiles(godot, "*.cs", SearchOption.AllDirectories)
-            .Select(path => Path.GetRelativePath(godot, path).Replace('\\', '/'))
-            .Where(relative => !(relative.StartsWith("bin/") || relative.StartsWith("obj/") || relative.StartsWith(".godot/")))
-            .Where(relative => File.ReadAllText(Path.Combine(godot, relative)).Contains(ResolverException, StringComparison.Ordinal))
-            .ToArray();
-        Require(hits.Length == 0, $"{ResolverException} dans les sources écrites du client Godot (réservé au code généré par le SDK) : " + string.Join(", ", hits));
-
         const string Prefix = "M:System.Runtime.InteropServices.NativeLibrary.";
         string[] banned = File.ReadAllLines(Path.Combine(src, "BannedSymbols.Godot.txt")).Where(l => l.Length > 0)
             .Select(l => l.Split(';')[0]).ToArray();
@@ -81,21 +58,6 @@ internal static class ArchitectureScenarios
         Require(File.ReadAllLines(Path.Combine(src, "BannedSymbols.NativeLibrary.txt"))
                 .Any(l => l.StartsWith("T:System.Runtime.InteropServices.NativeLibrary;", StringComparison.Ordinal)),
             "BannedSymbols.NativeLibrary.txt n'interdit plus le type NativeLibrary aux autres clients");
-    }
-
-    // pause : RealtimePhysicsLoop.SetPaused has one caller (the host's PauseArbiter); the loop and its own tests are excluded.
-    private static void VerifySinglePauseCaller(string src)
-    {
-        List<string> callers = [];
-        foreach (string path in Directory.GetFiles(src, "*.cs", SearchOption.AllDirectories))
-        {
-            string relative = Path.GetRelativePath(src, path).Replace('\\', '/');
-            if (IsBuildOutput(path) || relative.StartsWith("RacingGame.Session/") || relative.StartsWith(Headless + "/")) continue;
-            if (File.ReadAllText(path).Contains(".SetPaused(", StringComparison.Ordinal)) callers.Add(relative);
-        }
-        // AudioRuntime pauses its backend (not the loop): the only other file allowed.
-        callers.Remove("RacingGame.Audio/AudioRuntime.cs");
-        Require(callers.SequenceEqual(["RacingGame.Host/PauseArbiter.cs"]), "SetPaused doit avoir un seul appelant (PauseArbiter), trouvé : " + string.Join(", ", callers));
     }
 
     private static void VerifyProjects(string src)
@@ -114,28 +76,7 @@ internal static class ArchitectureScenarios
             Require(project.Descendants("PackageReference").All(p => Graph[name].Packages.Contains((string?)p.Attribute("Include")))
                 && !project.Descendants("Reference").Any(),
                 $"{name} déclare une référence binaire ou un paquet absent de ProjectGraph.props");
-            foreach (string friend in project.Descendants("InternalsVisibleTo").Select(i => (string)i.Attribute("Include")!))
-                Require(friend == Headless, $"{name} ouvre ses types internes à {friend} : seul {Headless} y a droit");
         }
-    }
-
-    private static void VerifyNativeCalls(IEnumerable<Assembly> assemblies)
-    {
-        foreach (Assembly assembly in assemblies)
-        {
-            string name = assembly.GetName().Name!;
-            if (NativeCallers.Contains(name)) continue;
-            MethodBase? native = assembly.GetTypes().SelectMany(Bodies)
-                .FirstOrDefault(m => (m.Attributes & MethodAttributes.PinvokeImpl) != 0);
-            Require(native is null, $"{name} appelle du code natif ({native?.DeclaringType?.Name}.{native?.Name}) : réservé à {string.Join(", ", NativeCallers)}");
-        }
-    }
-
-    private static void VerifyInternalsVisibleTo(IEnumerable<Assembly> assemblies)
-    {
-        foreach (Assembly assembly in assemblies)
-        foreach (InternalsVisibleToAttribute friend in assembly.GetCustomAttributes<InternalsVisibleToAttribute>())
-            Require(friend.AssemblyName == Headless, $"{assembly.GetName().Name} ouvre ses types internes à {friend.AssemblyName}");
     }
 
     // The solver (root namespace, Contracts, Track, Threading) only uses presentation data (structs, enums), never a
@@ -173,25 +114,6 @@ internal static class ArchitectureScenarios
         }
     }
 
-    // The ISO 8855 ↔ Godot conversion is only written in CoordinateConverter (client) and EngineCoordinates (frontend
-    // presets); other client and frontend files call them.
-    private static readonly string[] ConversionOwners = ["clients/RacingGame.Client.Godot/CoordinateConverter.cs", "RacingGame.Frontend/EngineCoordinates.cs"];
-
-    private static void VerifyCoordinateConversions(string src)
-    {
-        List<string> hits = [];
-        foreach (string root in new[] { "clients/RacingGame.Client.Godot", "RacingGame.Frontend" })
-        foreach (string path in Directory.GetFiles(Path.Combine(src, root), "*.cs", SearchOption.AllDirectories))
-        {
-            string relative = Path.GetRelativePath(src, path).Replace('\\', '/');
-            if (IsBuildOutput(path) || ConversionOwners.Contains(relative)) continue;
-            string[] lines = File.ReadAllLines(path);
-            for (int i = 0; i < lines.Length; i++)
-                if (HandSwap.IsMatch(lines[i])) hits.Add($"{relative}:{i + 1}");
-        }
-        Require(hits.Count == 0, "conversion de repère écrite à la main hors CoordinateConverter : " + string.Join(", ", hits));
-    }
-
     // The client assembles nothing: session composition, the physics loop, stage and vehicle loading and the audio
     // runtime live in RacingGame.Host. Text search, comments included (as VerifyCoordinateConversions).
     private static readonly string[] CompositionTerms = ["SessionComposer", "RealtimePhysicsLoop", "StagePackage.Read", "VehicleConfigLoader", "new AudioRuntime"];
@@ -209,40 +131,6 @@ internal static class ArchitectureScenarios
                     hits.Add($"{relative} : composition hors de RacingGame.Host ({term})");
         }
         Require(hits.Count == 0, string.Join(" ; ", hits.Distinct()));
-    }
-
-    // ConfigFile (Godot .cfg) is read nowhere in src/ (headless excluded, it names the type in its own messages).
-    private static readonly Regex ConfigFileType = new(@"\bConfigFile\b");
-
-    // boîte : GearboxKind seulement dans GearboxBehavior. The step (Simulation/, VehicleSimulator*.cs) reads named fields.
-    private static void VerifyGearboxKind(string src)
-    {
-        string physics = Path.Combine(src, "RacingGame.Physics");
-        List<string> hits = [];
-        foreach (string path in Directory.GetFiles(physics, "*.cs", SearchOption.AllDirectories))
-        {
-            string relative = Path.GetRelativePath(physics, path).Replace('\\', '/');
-            bool step = relative.StartsWith("Simulation/") || relative.StartsWith("VehicleSimulator");
-            if (IsBuildOutput(path) || !step || relative == "Simulation/GearboxBehavior.cs") continue;
-            string[] lines = File.ReadAllLines(path);
-            for (int i = 0; i < lines.Length; i++)
-                if (lines[i].Contains("GearboxKind.")) hits.Add($"{relative}:{i + 1}");
-        }
-        Require(hits.Count == 0, "GearboxKind hors de GearboxBehavior.cs : " + string.Join(", ", hits));
-    }
-
-    private static void VerifyConfigFileOwner(string src)
-    {
-        List<string> hits = [];
-        foreach (string path in Directory.GetFiles(src, "*.cs", SearchOption.AllDirectories))
-        {
-            string relative = Path.GetRelativePath(src, path).Replace('\\', '/');
-            if (IsBuildOutput(path) || relative.StartsWith(Headless + "/")) continue;
-            string[] lines = File.ReadAllLines(path);
-            for (int i = 0; i < lines.Length; i++)
-                if (ConfigFileType.IsMatch(lines[i])) hits.Add($"{relative}:{i + 1}");
-        }
-        Require(hits.Count == 0, "ConfigFile dans src/ : " + string.Join(", ", hits));
     }
 
     // ---- determinism ------------------------------------------------------------------------------------------

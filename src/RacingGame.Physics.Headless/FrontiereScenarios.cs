@@ -75,7 +75,7 @@ internal static class FrontiereScenarios
     public static void VerifyLauncher() => VerifyLauncher(SourceRoot());
 
     // Launcher boundary: no project token, no native call, no process start; the client contract, the launcher contract and the loader are the only references.
-    private static readonly Regex LauncherToken = new(@"RacingGame\.(Physics|Session|Frontend|Controls|ForceFeedback|Audio)|Host\.Native|DllImport|LibraryImport|Process\.Start");
+    private static readonly Regex LauncherToken = new(@"RacingGame\.(Physics|Session|Frontend|Controls|ForceFeedback|Audio)|Host\.Native");
 
     private static void VerifyLauncher(string src)
     {
@@ -97,10 +97,8 @@ internal static class FrontiereScenarios
         Require(references.Order(StringComparer.Ordinal).SequenceEqual(ExpectedLauncherReferences), $"références du launcher [{string.Join(", ", references)}], attendu [{string.Join(", ", ExpectedLauncherReferences)}]");
     }
 
-    // Client image only: keys and mouse are read only by Controls/ControlsHost.cs; settings,
-    // FMOD and the option catalog are never touched by the client.
-    private const string KeyOwner = "Controls/ControlsHost.cs";
-    private static readonly Regex InputToken = new(@"\b(InputEventKey|InputEventMouse\w*|PhysicalKeycode|Input\.IsPhysicalKeyPressed|Input\.IsKeyPressed)\b");
+    // Client image only: settings, FMOD and the option catalog are never touched by the client
+    // (keys and mouse: RG2011 at build, only Controls/ControlsHost.cs reads them).
     private static readonly Regex WriterToken = new(@"\b(AtomicJsonFile|SettingsFile|FmodCoreAudioBackend)\b");
     private static readonly Regex CatalogToken = new(@"\bOptionCatalog\b");
 
@@ -109,16 +107,12 @@ internal static class FrontiereScenarios
     /// <summary>Forbidden tokens of one client file (relative path with forward slashes), as « token » strings.</summary>
     internal static IEnumerable<string> ImageOnlyHits(string relative, string text)
     {
-        if (relative != KeyOwner)
-            foreach (Match match in InputToken.Matches(text)) yield return match.Value;
         foreach (Match match in WriterToken.Matches(text)) yield return match.Value;
         foreach (Match match in CatalogToken.Matches(text)) yield return match.Value;
     }
 
     private static void VerifyImageOnly(string src)
     {
-        Require(ImageOnlyHits("Other.cs", "Input.IsKeyPressed(Key.A)").Any(), "jeton de touche hors ControlsHost : échec attendu");
-        Require(!ImageOnlyHits(KeyOwner, "Input.IsKeyPressed(Key.A)").Any(), "jeton de touche dans ControlsHost : succès attendu");
         string client = Path.Combine(src, "clients", "RacingGame.Client.Godot");
         List<string> hits = [];
         foreach (string path in Directory.GetFiles(client, "*.cs", SearchOption.AllDirectories))

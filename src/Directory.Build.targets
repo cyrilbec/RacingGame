@@ -14,20 +14,26 @@
          clients l'interdiction du type entier ; « architecture » refuse ce membre dans les sources écrites du client Godot. -->
     <AdditionalFiles Include="$(MSBuildThisFileDirectory)BannedSymbols.NativeLibrary.txt" Condition="'$(MSBuildProjectName)' != 'RacingGame.Client.Godot'" />
     <AdditionalFiles Include="$(MSBuildThisFileDirectory)BannedSymbols.Godot.txt" Condition="'$(MSBuildProjectName)' == 'RacingGame.Client.Godot'" />
+    <!-- Le launcher ne lance aucun processus (plan 115). -->
+    <AdditionalFiles Include="$(MSBuildThisFileDirectory)BannedSymbols.Launcher.txt" Condition="'$(MSBuildProjectName)' == 'RacingGame.Launcher'" />
   </ItemGroup>
   <PropertyGroup>
     <WarningsAsErrors>$(WarningsAsErrors);RS0030</WarningsAsErrors>
   </PropertyGroup>
 
-  <!-- Garde-fou G5 (plan 78) : RacingGame.Analyzers (RG1005) sur le contrat et l'API native. Chargé par le
-       compilateur seul : ni référence d'assemblage ni dépendance transmise. -->
+  <!-- Garde-fou G5 (plan 78) et règles RG2xxx (plan 115) : RacingGame.Analyzers est branché sur tous les projets sauf lui-même. Chargé
+       par le compilateur seul : ni référence d'assemblage ni dépendance transmise. Le contrat et l'API native reçoivent en plus la
+       liste de contrat-utilitaires.txt, qui active RG1005 et RG1003/RG1004. -->
   <ItemGroup>
     <_RgAnalyzed Include="@(RgProject->WithMetadataValue('Category', 'contrat')->WithMetadataValue('Identity', '$(MSBuildProjectName)'))" />
     <_RgAnalyzed Include="@(RgProject->WithMetadataValue('Category', 'natif')->WithMetadataValue('Identity', '$(MSBuildProjectName)'))" />
   </ItemGroup>
-  <ItemGroup Condition="'@(_RgAnalyzed)' != ''">
+  <ItemGroup Condition="'$(MSBuildProjectName)' != 'RacingGame.Analyzers'">
     <ProjectReference Include="$(MSBuildThisFileDirectory)RacingGame.Analyzers\RacingGame.Analyzers.csproj" OutputItemType="Analyzer"
                       ReferenceOutputAssembly="false" PrivateAssets="all" UndefineProperties="RuntimeIdentifier;SelfContained" />
+    <CompilerVisibleProperty Include="MSBuildProjectDirectory" />
+  </ItemGroup>
+  <ItemGroup Condition="'@(_RgAnalyzed)' != ''">
     <AdditionalFiles Include="$(MSBuildThisFileDirectory)contrat-utilitaires.txt" />
   </ItemGroup>
 

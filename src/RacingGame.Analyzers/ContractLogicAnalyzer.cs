@@ -43,7 +43,7 @@ public sealed class ContractLogicAnalyzer : DiagnosticAnalyzer
 
     private static void Start(CompilationStartAnalysisContext context)
     {
-        if (context.Compilation.AssemblyName != ContractAssembly) return;
+        if (context.Compilation.AssemblyName != ContractAssembly || !ProjectScope.Has(context.Options, UtilityFile)) return;
         Rule rule = new(context.Options, context.CancellationToken);
         context.RegisterSyntaxNodeAction(rule.Member,
             SyntaxKind.MethodDeclaration, SyntaxKind.OperatorDeclaration, SyntaxKind.ConversionOperatorDeclaration,

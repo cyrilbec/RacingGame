@@ -423,7 +423,7 @@ Run("frontend : réglages (aller-retour JSON, fichier absent et JSON corrompu ra
 Run("host : frameview (tailles, absence de référence, cas Unreal, ordre des roues, version, zéro allocation)", FrameViewScenarios.Verify);
 Run("host : gamehost (Create, Start, 120 Tick, zéro allocation, Dispose sans thread, empreinte au bit contre SessionComposer)", GameHostScenarios.Verify);
 Run("host : gamehost, peluche (volumes de contact renvoyés à chaque image : même état qu'après un envoi unique)", FrontiereClientScenarios.VerifyKeychainContactsResent);
-Run("architecture : dépendances des projets, code natif, types internes, sens solveur/présentation, conversions de repère", ArchitectureScenarios.Verify);
+Run("architecture : dépendances des projets, sens solveur/présentation", ArchitectureScenarios.Verify);
 Run("garde-fous : builds négatifs de G1 à G7 et témoins conformes", GardeFousScenarios.Verify);
 Run("architecture : déterminisme (horloge, attente, aléa, culture hors bancs et adaptateurs déclarés)", ArchitectureScenarios.VerifyDeterminism);
 Run("options : catalogue (ids, groupes, bornes, défauts)", OptionsScenarios.Catalogue);
@@ -482,8 +482,8 @@ Run("contrat d'hôte : 0 octet par Tick (session de la fabrique, client factice 
 Run("contrat d'hôte : adaptateur natif (contrat seul, 60 exports, racine NativeAOT)", ContratHoteScenarios.VerifyNative);
 Run("contrat d'hôte : constantes de scène (copies du contrat égales aux valeurs du cœur)", ContratHoteScenarios.VerifyConstants);
 Run("murs : grille (altitude au pied des murs : cas du contrat, long_beach égal à l'ancien calcul de Godot, JSON décodé)", WallGroundScenarios.Verify);
-Run("frontière : launcher (aucun jeton interdit, Host seule référence)", FrontiereScenarios.VerifyLauncher);
-Run("frontière : client image seule (aucune lecture de touche hors ControlsHost, aucun réglage, FMOD ni catalogue)", FrontiereScenarios.VerifyImageOnly);
+Run("frontière : launcher (aucun jeton de projet interdit, Host seule référence)", FrontiereScenarios.VerifyLauncher);
+Run("frontière : client image seule (aucun réglage, FMOD ni catalogue)", FrontiereScenarios.VerifyImageOnly);
 Run("frontière : surface de l'hôte (réflexion : aucun type de Physics, Session, Frontend dans une signature publique)", FrontiereSurfaceScenarios.Verify);
 Run("frontière : champs consommés : écrits par l'hôte (chaque champ feuille de FrameView, sessions factices)", FrontiereClientScenarios.VerifyWritten);
 foreach (ClientSource client in ClientRegistry.All)
