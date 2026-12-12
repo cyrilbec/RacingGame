@@ -448,7 +448,7 @@ internal static partial class PhysiqueModeleScenarios
         Require(after.AsSpan().SequenceEqual(replayed), "H8 : l'état de la session après LoadState et 200 ticks diffère de l'état du premier passage");
     }
 
-    private static bool AllZero(Simulation.PhysicsModelState state) =>
+    internal static bool AllZero(Simulation.PhysicsModelState state) =>
         state.WheelTravelMeters.Concat(state.WheelTravelRateMps).Concat(state.CarcassDeflectionMeters).Concat(state.CarcassTwistRadians)
             .Concat(state.MountCompliance).All(value => value == 0f) && state.SubRateSeconds == 0d && state.SubRatePhase == 0;
 

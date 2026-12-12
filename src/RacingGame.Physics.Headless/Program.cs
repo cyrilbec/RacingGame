@@ -628,6 +628,7 @@ ParcIndyCar.Register(Run, RunTuned, packagesDirectory);
 ParcAmg.Register(Run, RunTuned, packagesDirectory);
 ParcGt3R.Register(Run, RunTuned, packagesDirectory);
 ParcCup.Register(Run, RunTuned, packagesDirectory);
+ParcGrilleMixte.Register(Run, packagesDirectory, Sebring);
 Run("parc : liés pont rigide : masse et inertie d'essieu dans le pas (2×2 analytique, égalité à deux roues, inertie, énergie, zéro allocation)", () => SuspensionIntegrationScenarios.RigidAxle(LegacyPorsche()));
 Run("pas léger : identique au bit à Step (dix manœuvres de l'empreinte, 400 et 1 000 Hz)", () => PasLegerScenarios.Verify(LoadSpecs(porscheConfigPath)));
 Run("session : pas léger identique au bit (joueur, 5 adversaires, essuie-glaces, 400, 1 000 et 2 000 Hz)", () => PasLegerScenarios.VerifySession(LoadSpecs(porscheConfigPath)));
@@ -679,7 +680,7 @@ Run("IA : chrono optimal en limites strictes (marge d’une demi-largeur de voit
 });
 Run("tour optimal : ancien mode identique (OptimalLapMethod.Learning, temps de l'ovale et de la spéciale en ligne au bit près)", () =>
 {
-    VehicleSpecs specs = LoadSpecs(VehicleManifest(ReferenceVehicle));
+    VehicleSpecs specs = LoadSpecs(porscheLegacyPath);
     TourOptimalScenarios.VerifyLegacyIdentical(ReferenceVehicle, in specs);
 });
 Run("tour optimal : fichiers à jour (empreinte des .optimal.json hors Sebring)", () => TourOptimalScenarios.VerifyUpToDate(stagesDirectory, packagesDirectory));
@@ -975,6 +976,9 @@ Run("temps réel : zéro allocation sur le thread de simulation (session complè
 Run("temps réel : zéro allocation du worker FFB", RealtimeAllocationScenarios.ForceFeedbackWorker);
 Run("temps réel : zéro allocation de la boucle sur la minuterie réelle", () => RealtimeAllocationScenarios.RealDeadlineWaiter(LoadSpecs(porscheConfigPath)));
 Run("temps réel : zéro allocation du support de caméra capot (session sans puis avec ConfigureHoodMount)", () => RealtimeAllocationScenarios.HoodMountSession(LoadSpecs(porscheConfigPath)));
+Bench("temps réel : peloton de 31 adversaires, tous du mode nouveau, 1 000 Hz, sec puis pluie et gomme, série et 2 travailleurs", () => RealtimeBench.Peloton(packagesDirectory, Sebring(), PackMode.AllModern));
+Bench("temps réel : peloton de 31 adversaires, grille mixte des quatre voitures, 1 000 Hz, sec puis pluie et gomme, série et 2 travailleurs", () => RealtimeBench.Peloton(packagesDirectory, Sebring(), PackMode.Mixed));
+Bench("temps réel : peloton de 31 adversaires, tous du mode d'origine (référence de coût), 1 000 Hz, sec puis pluie et gomme, série et 2 travailleurs", () => RealtimeBench.Peloton(packagesDirectory, Sebring(), PackMode.AllHistorical));
 Bench("temps réel : pire cas du retard à 1 000 Hz", () => RealtimeBench.WorstCaseLateness(LoadSpecs(porscheConfigPath)));
 Bench("Fréquences temps réel par défaut : physique 1 000 Hz et FFB 360 Hz", () => FfbRateBench.DefaultRealtimeRates(LoadSpecs(porscheConfigPath)));
 Bench("Fréquence FFB temps réel : 2 000/1 000 Hz un envoi par lot, 400/360 Hz sans lot sauté", () => FfbRateBench.RealtimeFfbRate(LoadSpecs(porscheConfigPath)));
