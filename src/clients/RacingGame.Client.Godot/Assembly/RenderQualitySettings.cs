@@ -152,7 +152,7 @@ internal static class RenderQualitySettings
         viewport.Msaa3D = Viewport.Msaa.Disabled;
         viewport.ScreenSpaceAA = bas ? Viewport.ScreenSpaceAAEnum.Fxaa : Viewport.ScreenSpaceAAEnum.Disabled;
 
-        RenderingServer.DirectionalShadowAtlasSetSize(q <= RenderQuality.Moyen ? 4096 : 8192, false);
+        RenderingServer.DirectionalShadowAtlasSetSize(q == RenderQuality.Ultra ? 8192 : 4096, false); // défaut de GodotShadowAtlasSize (copié par RenderSettingTable)
         look.Sun.DirectionalShadowMaxDistance = q switch { RenderQuality.Bas => 150f, RenderQuality.Moyen => 200f, RenderQuality.Ultra => 500f, _ => 325f };
 
         global::Godot.Environment env = look.Environment;

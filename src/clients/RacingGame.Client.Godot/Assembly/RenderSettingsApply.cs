@@ -91,8 +91,7 @@ internal static class RenderSettingsApply
                     if (!auto) viewport.Scaling3DScale = v / 100f;
                     break;
                 case HostRenderSetting.ShadowQuality:
-                    if (auto) break;
-                    RenderingServer.DirectionalShadowAtlasSetSize(Pick(v, [2048, 4096, 8192, 8192]), false);
+                    if (auto) break; // taille de l'atlas : GodotShadowAtlasSize
                     RenderingServer.DirectionalSoftShadowFilterSetQuality(Pick(v, [
                         RenderingServer.ShadowQuality.SoftVeryLow, RenderingServer.ShadowQuality.SoftLow,
                         RenderingServer.ShadowQuality.SoftMedium, RenderingServer.ShadowQuality.SoftHigh]));
@@ -138,6 +137,9 @@ internal static class RenderSettingsApply
                     break;
                 case HostRenderSetting.VerticalSync:
                     if (!auto) DisplayServer.WindowSetVsyncMode(v == 1 ? DisplayServer.VSyncMode.Enabled : DisplayServer.VSyncMode.Disabled);
+                    break;
+                case HostRenderSetting.GodotShadowAtlasSize:
+                    if (!auto) RenderingServer.DirectionalShadowAtlasSetSize(v, false); // après StageLook : le choix du joueur prime
                     break;
                 case HostRenderSetting.GodotShadowDistance:
                     if (!auto) look.Sun.DirectionalShadowMaxDistance = v;

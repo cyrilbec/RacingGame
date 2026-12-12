@@ -119,6 +119,7 @@ internal static class RenderSettingTable
         (HostRenderSetting.UnrealTreeWindDistance, new(World, "Distance du vent dans les arbres", Format("{0} m", 40, 60, 80, 100, 120, 150, 180))),
         (HostRenderSetting.UnrealTreeShadowWind, new(Light, "Ombres des arbres dans le vent", Levels("Figées", "Animées"))),
         (HostRenderSetting.UnrealInstanceUpdate, new(World, "Mise à jour de la pluie, de la brume et des oiseaux", Levels("Complète", "Allégée"))),
+        (HostRenderSetting.GodotShadowAtlasSize, new(Light, "Taille de la carte d'ombres", Format("{0} px", 2048, 4096, 8192))),
     ]);
 
     private static Dictionary<int, Row> Build(Row[] dense, (HostRenderSetting Setting, Row Row)[] sparse)
@@ -215,6 +216,7 @@ internal static class RenderSettingTable
             HostRenderSetting.GodotBodyReflectionDetail => quality == HostRenderQuality.Ultra ? 2 : 4,
             HostRenderSetting.GodotVegetationSector => 256,
             HostRenderSetting.GodotOcclusionCulling => 1,
+            HostRenderSetting.GodotShadowAtlasSize => quality == HostRenderQuality.Ultra ? 8192 : 4096,
             HostRenderSetting.GodotMirrorResolution => 100,
             HostRenderSetting.GodotMirrorDistance => 4000,
             HostRenderSetting.GodotMirrorRefresh or HostRenderSetting.GodotMirrorSsao or HostRenderSetting.GodotMirrorSsil

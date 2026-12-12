@@ -55,6 +55,8 @@ public enum HostRenderSetting
     // 95 à 99 : fumée des pneus sous Unreal.
     UnrealSmokePersistence = 95, UnrealSmokeShading = 96, UnrealSmokeMotion = 97, UnrealSmokeEmission = 98, UnrealSmokeDetail = 99,
     UnrealTreeWindDistance = 100, UnrealTreeShadowWind = 101, UnrealInstanceUpdate = 102,
+    // 103 : taille de l'atlas des ombres du soleil, en pixels (2048, 4096, 8192), indépendante de ShadowQuality.
+    GodotShadowAtlasSize = 103,
 }
 
 /// <summary>Valeurs communes des réglages graphiques fins.</summary>
