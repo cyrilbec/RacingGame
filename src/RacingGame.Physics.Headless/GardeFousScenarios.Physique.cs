@@ -1,3 +1,5 @@
+using System.Text.RegularExpressions;
+
 namespace RacingGame.Physics.Headless;
 
 /// <summary>Preuves de RG2003 à RG2005 : sens solveur / présentation dans RacingGame.Physics (plan 115, contrat-analyseur.md).</summary>
@@ -33,5 +35,16 @@ internal static partial class GardeFousScenarios
             Write(src, $"{PhysicsProject}/RgImbriqueModel.cs",
                 "namespace RacingGame.Physics;\n\ninternal sealed class RgImbriqueModel { private sealed class Interne { public System.Func<System.Type> M() => () => typeof(VehicleSimulator); } }\n");
         }, "RgDirectModel.cs", "RgImbriqueModel.cs");
+
+        // Moins de 5 composants *Model internes : le contrôle serait inopérant (renommage du suffixe de tous les composants de l'arbre temporaire, sources du dépôt intactes).
+        yield return new("moins de 5 composants *Model", "RG2005", PhysicsProject, src =>
+        {
+            string[] files = Directory.GetFiles(Path.Combine(src, PhysicsProject), "*.cs", SearchOption.AllDirectories);
+            Regex declaration = new(@"^\s*internal\s+(?:(?:sealed|static|abstract|partial|readonly)\s+)*(?:class|struct|record)\s+(\w+Model)\b", RegexOptions.Multiline);
+            string[] names = [.. files.SelectMany(f => declaration.Matches(File.ReadAllText(f)).Select(m => m.Groups[1].Value)).Distinct()];
+            Require(names.Length >= 5, $"composants *Model introuvables dans les sources ({names.Length}) : le cas ne prouverait rien");
+            Regex usage = new(@"\b(" + string.Join("|", names) + @")\b");
+            foreach (string file in files) File.WriteAllText(file, usage.Replace(File.ReadAllText(file), "$1Mdl"));
+        }, "composants internes");
     }
 }
