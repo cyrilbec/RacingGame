@@ -82,7 +82,7 @@ internal static partial class GardeFousScenarios
                 Write(src, $"{Probe}/{file}.cs", $"public static partial class {file} {{ {member} }}\n");
             AddProperty(src, Probe, "AllowUnsafeBlocks", "true");
             // Sans les analyseurs d'élagage du client factice (IL2026, IL2057) : seul G2 doit refuser ces fichiers.
-            AddProperty(src, Probe, "IsAotCompatible", "false");
+            AddProperty(src, Probe, "NoWarn", "IL2026;IL2057");
         }, Banned.Select(b => b.File + ".cs").ToArray());
         yield return new("G2 API interdite (Godot)", "RS0030", Godot, src =>
         {
@@ -117,6 +117,7 @@ internal static partial class GardeFousScenarios
             src => File.AppendAllText(Path.Combine(src, Native, "include", "rg_frame_view.h"), "/* preuve */\n"), "rg_frame_view.h");
 
         foreach (Case contournement in ContournementCases()) yield return contournement;
+        foreach (Case regle in ReglesCases()) yield return regle;
 
         yield return new("G5 logique dans le contrat", "RG1005", Contract,
             src => Write(src, $"{Contract}/RgPreuve.cs", "namespace RacingGame.Host;\n\npublic static class RgLogique { public static int Double(int x) => x * 2; }\n"), "RgLogique");
@@ -310,7 +311,8 @@ internal static partial class GardeFousScenarios
         string sdk = (string)XDocument.Load(real).Root!.Attribute("Sdk")!;
         Write(src, $"{Godot}/RacingGame.Client.Godot.csproj",
             $"<Project Sdk=\"{sdk}\">\n  <PropertyGroup><TargetFramework>net10.0</TargetFramework><EnableDynamicLoading>true</EnableDynamicLoading></PropertyGroup>\n"
-            + @"  <ItemGroup><ProjectReference Include=""..\..\RacingGame.Host.Contract\RacingGame.Host.Contract.csproj"" /></ItemGroup>" + "\n</Project>\n");
+            + @"  <ItemGroup><ProjectReference Include=""..\..\RacingGame.Host.Contract\RacingGame.Host.Contract.csproj"" /></ItemGroup>" + "\n"
+            + @"  <Target Name=""RgTemoinTache"" Condition=""false""><MSBuild Projects=""..\..\RacingGame.Composition\RacingGame.Composition.csproj"" /></Target>" + "\n</Project>\n");
         Write(src, $"{Godot}/Temoin.cs", "public static class Temoin { public static string Nom => nameof(RacingGame.Host.IHostFactory); }\n");
     }
 

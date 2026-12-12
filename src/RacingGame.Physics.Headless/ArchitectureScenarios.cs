@@ -19,54 +19,14 @@ internal static class ArchitectureScenarios
     private static string[] Names(XElement project, string attribute) =>
         ((string?)project.Attribute(attribute) ?? "").Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
 
-    // Projets construits par une tâche MSBuild (jamais par ProjectReference) : seuls les clients qui chargent la racine de composition par nom
-    // y ont droit, et seulement pour elle. Un projet absent de la table n'a aucune tâche MSBuild.
-    private static readonly Dictionary<string, string[]> BuildTasks = new()
-    {
-        ["RacingGame.Client.Godot"] = ["RacingGame.Composition"],
-        ["RacingGame.Launcher"] = ["RacingGame.Composition"],
-    };
-
     // Only these projects may call native code: precise timers (Session), FMOD and DirectInput adapters.
     private static readonly HashSet<string> NativeCallers = ["RacingGame.Session", "RacingGame.Audio.Fmod", "RacingGame.Controls.DirectInput"];
-
-    private const int MaxLines = 500;
-
-    // Production files allowed above MaxLines, with the reason. A file back under the limit must leave the list.
-    private static readonly Dictionary<string, string> LargeFiles = new();
-
-    // Code tiers (liaisons du SDK FMOD, copiées telles quelles) hors de la règle de taille, fichier par fichier : une entrée sans fichier est une erreur.
-    private static readonly string[] ThirdPartyFiles =
-    [
-        "RacingGame.Audio.Fmod/Bindings/fmod.cs",
-        "RacingGame.Audio.Fmod/Bindings/fmod_dsp.cs",
-        "RacingGame.Audio.Fmod/Bindings/fmod_errors.cs",
-        "RacingGame.Audio.Fmod/Bindings/fmod_studio.cs",
-    ];
 
     private const string Headless = "RacingGame.Physics.Headless";
 
     // Axis swap ISO → Godot written by hand, e.g. (-a.Z, -a.X, a.Y) or (-a.Y, a.Z, -a.X), same identifier a.
     private static readonly Regex HandSwap = new(
         @"\(\s*-\s*(\w+)\s*\.\s*Z\s*,\s*-\s*\1\s*\.\s*X\s*,\s*\1\s*\.\s*Y\s*\)|\(\s*-\s*(\w+)\s*\.\s*Y\s*,\s*\2\s*\.\s*Z\s*,\s*-\s*\2\s*\.\s*X\s*\)");
-
-    // contenu : les données (vehicle.json, stage.json) vivent dans content/ ; sous src/ seules les jonctions (ReparsePoint, non suivies) y mènent.
-    public static void VerifyContentOutsideSrc()
-    {
-        List<string> found = [];
-        void Walk(string directory)
-        {
-            foreach (string file in Directory.GetFiles(directory))
-                if (Path.GetFileName(file) is "vehicle.json" or "stage.json" or "vegetation.json" or "species.json") found.Add(file);
-            foreach (string child in Directory.GetDirectories(directory))
-            {
-                if (IsBuildOutput(child + "/") || new DirectoryInfo(child).Attributes.HasFlag(FileAttributes.ReparsePoint)) continue;
-                Walk(child);
-            }
-        }
-        Walk(SourceRoot());
-        Require(found.Count == 0, "données de jeu sous src/ (à placer dans content/) : " + string.Join(", ", found.Take(5)));
-    }
 
     // Compiler plug-in (netstandard2.0): loaded by the compiler only, never referenced, loaded or published by the game.
     private const string Analyzers = "RacingGame.Analyzers";
@@ -85,12 +45,10 @@ internal static class ArchitectureScenarios
         VerifyNativeCalls(assemblies);
         VerifyInternalsVisibleTo(assemblies);
         VerifyPhysicsDirection(Assembly.Load(new AssemblyName("RacingGame.Physics")));
-        VerifyFileSizes(src);
         VerifyCoordinateConversions(src);
         VerifyClientComposition(src);
         VerifyConfigFileOwner(src);
         VerifyGearboxKind(src);
-        VerifyAot(src);
         VerifySinglePauseCaller(src);
         VerifyGodotResolverException(src);
     }
@@ -153,15 +111,6 @@ internal static class ArchitectureScenarios
                 .Select(r => Path.GetFileNameWithoutExtension((string)r.Attribute("Include")!.Value.Replace('\\', '/'))).Order().ToArray();
             Require(references.SequenceEqual(Graph[name].References.Order()),
                 $"{name} référence [{string.Join(", ", references)}], attendu [{string.Join(", ", Graph[name].References)}]");
-            string[] built = project.Descendants("MSBuild").Where(t => t.Attribute("Projects") is not null)
-                .Select(t => Path.GetFileNameWithoutExtension(((string)t.Attribute("Projects")!).Replace('\\', '/'))).Order().ToArray();
-            string[] allowedBuilt = BuildTasks.TryGetValue(name, out string[]? tasks) ? tasks : [];
-            Require(built.SequenceEqual(allowedBuilt.Order()),
-                $"{name} construit par tâche MSBuild [{string.Join(", ", built)}], attendu [{string.Join(", ", allowedBuilt)}] (hors ProjectReference : le graphe ne les voit pas sans ce contrôle)");
-            Require(!built.Any(b => references.Contains(b)), $"{name} référence aussi par ProjectReference un projet construit par tâche MSBuild");
-            string sdk = (string?)project.Root!.Attribute("Sdk") ?? "";
-            Require(name == "RacingGame.Client.Godot" ? sdk.StartsWith("Godot.NET.Sdk/") : sdk == "Microsoft.NET.Sdk",
-                $"{name} utilise le SDK « {sdk} » : Godot.NET.Sdk réservé à RacingGame.Client.Godot, Microsoft.NET.Sdk ailleurs");
             Require(project.Descendants("PackageReference").All(p => Graph[name].Packages.Contains((string?)p.Attribute("Include")))
                 && !project.Descendants("Reference").Any(),
                 $"{name} déclare une référence binaire ou un paquet absent de ProjectGraph.props");
@@ -222,25 +171,6 @@ internal static class ArchitectureScenarios
                 Require(used != simulator && !(used.Namespace == "RacingGame.Physics" && !used.IsVisible),
                     $"la présentation ({type.Name}.{method.Name}) atteint le solveur ({used.Name})");
         }
-    }
-
-    private static void VerifyFileSizes(string src)
-    {
-        List<string> errors = [];
-        foreach (string path in Directory.GetFiles(src, "*.cs", SearchOption.AllDirectories))
-        {
-            string relative = Path.GetRelativePath(src, path).Replace('\\', '/');
-            if (IsBuildOutput(path) || relative.StartsWith(Headless + "/") || ThirdPartyFiles.Contains(relative)) continue;
-            int lines = File.ReadLines(path).Count();
-            bool allowed = LargeFiles.ContainsKey(relative);
-            if (lines > MaxLines && !allowed) errors.Add($"{relative} : {lines} lignes (> {MaxLines})");
-            if (lines <= MaxLines && allowed) errors.Add($"{relative} : {lines} lignes, à retirer des exceptions");
-        }
-        foreach (string missing in LargeFiles.Keys.Where(file => !File.Exists(Path.Combine(src, file))))
-            errors.Add($"{missing} : exception sans fichier");
-        foreach (string missing in ThirdPartyFiles.Where(file => !File.Exists(Path.Combine(src, file))))
-            errors.Add($"{missing} : code tiers sans fichier");
-        Require(errors.Count == 0, "taille des fichiers : " + string.Join(" ; ", errors));
     }
 
     // The ISO 8855 ↔ Godot conversion is only written in CoordinateConverter (client) and EngineCoordinates (frontend
@@ -313,28 +243,6 @@ internal static class ArchitectureScenarios
                 if (ConfigFileType.IsMatch(lines[i])) hits.Add($"{relative}:{i + 1}");
         }
         Require(hits.Count == 0, "ConfigFile dans src/ : " + string.Join(", ", hits));
-    }
-
-    // Build and check tool (reflection over the contract), never published with the game.
-    private const string HeaderGenerator = "RacingGame.HeaderGenerator";
-
-    // AOT: every production project except the client, the headless runner and the build tools declares the analysis and the
-    // warnings-as-errors list below.
-    private const string AotWarnings = "$(WarningsAsErrors);IL2026;IL2046;IL2057;IL2067;IL2070;IL2072;IL2075;IL2087;IL2090;IL2091;IL3050;IL3051";
-
-    private static void VerifyAot(string src)
-    {
-        List<string> hits = [];
-        foreach (string path in Directory.GetFiles(src, "*.csproj", SearchOption.AllDirectories))
-        {
-            string name = Path.GetFileNameWithoutExtension(path);
-            if (IsBuildOutput(path) || name is "RacingGame.Client.Godot" or "RacingGame.Launcher" or Headless or Analyzers or HeaderGenerator) continue;
-            XDocument project = XDocument.Load(path);
-            bool aot = project.Descendants("IsAotCompatible").Any(e => (string)e == "true");
-            bool warnings = project.Descendants("WarningsAsErrors").Any(e => (string)e == AotWarnings);
-            if (!aot || !warnings) hits.Add($"{name} : IsAotCompatible ou WarningsAsErrors AOT manquant");
-        }
-        Require(hits.Count == 0, string.Join(" ; ", hits));
     }
 
     // ---- determinism ------------------------------------------------------------------------------------------

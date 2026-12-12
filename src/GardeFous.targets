@@ -94,4 +94,116 @@
                   NoWarn="$(NoWarn)" WarningsNotAsErrors="$(WarningsNotAsErrors)"
                   ExpectGuardAnalyzer="$(_RgExpectGuard)" ExpectBannedAnalyzer="$(_RgExpectBanned)" />
   </Target>
+
+  <!-- RG0005 à RG0009 : règles de projet (SDK, tâches MSBuild, AOT, taille des fichiers, contenu hors de src/). -->
+  <UsingTask TaskName="RgProjectRulesTask" TaskFactory="RoslynCodeTaskFactory" AssemblyFile="$(MSBuildToolsPath)\Microsoft.Build.Tasks.Core.dll">
+    <ParameterGroup>
+      <ProjectName ParameterType="System.String" Required="true" />
+      <ProjectFile ParameterType="System.String" Required="true" />
+      <ProjectDirectory ParameterType="System.String" Required="true" />
+      <SourceRoot ParameterType="System.String" Required="true" />
+      <BuildTasks ParameterType="System.String" />
+      <Aot ParameterType="System.String" />
+      <IsAotCompatible ParameterType="System.String" />
+      <WarningsAsErrors ParameterType="System.String" />
+      <Sources ParameterType="Microsoft.Build.Framework.ITaskItem[]" />
+    </ParameterGroup>
+    <Task>
+      <Using Namespace="System" />
+      <Using Namespace="System.Collections.Generic" />
+      <Using Namespace="System.IO" />
+      <Using Namespace="System.Linq" />
+      <Using Namespace="System.Xml.Linq" />
+      <Code Type="Fragment" Language="cs"><![CDATA[
+        Action<string, string, string> error = (code, file, message) => Log.LogError(null, code, null, file, 0, 0, 0, 0, message);
+        string here = Path.GetFullPath(ProjectDirectory).TrimEnd('\\', '/') + Path.DirectorySeparatorChar;
+        string root = Path.GetFullPath(SourceRoot).TrimEnd('\\', '/') + Path.DirectorySeparatorChar;
+        XDocument project = XDocument.Load(ProjectFile);
+        Func<string, string> baseName = value => Path.GetFileNameWithoutExtension(value.Replace('\\', '/'));
+
+        // RG0005 : SDK.
+        string sdk = (string)project.Root.Attribute("Sdk") ?? "";
+        bool godot = ProjectName == "RacingGame.Client.Godot";
+        if (godot ? !sdk.StartsWith("Godot.NET.Sdk/") : sdk != "Microsoft.NET.Sdk")
+            error("RG0005", ProjectFile, ProjectName + " utilise le SDK « " + sdk + " » : Godot.NET.Sdk réservé à RacingGame.Client.Godot, Microsoft.NET.Sdk ailleurs");
+
+        // RG0006 : projets construits par tâche MSBuild.
+        string[] expected = (BuildTasks ?? "").Split(new[] { ';' }, StringSplitOptions.RemoveEmptyEntries).Select(t => t.Trim()).OrderBy(t => t, StringComparer.Ordinal).ToArray();
+        string[] built = project.Descendants("MSBuild").Where(t => t.Attribute("Projects") != null).Select(t => baseName((string)t.Attribute("Projects"))).OrderBy(t => t, StringComparer.Ordinal).ToArray();
+        string[] references = project.Descendants("ProjectReference").Where(r => r.Attribute("Include") != null).Select(r => baseName((string)r.Attribute("Include"))).ToArray();
+        if (!built.SequenceEqual(expected))
+            error("RG0006", ProjectFile, ProjectName + " construit par tâche MSBuild [" + string.Join(", ", built) + "], attendu [" + string.Join(", ", expected) + "]");
+        foreach (string both in built.Where(b => references.Contains(b)))
+            error("RG0006", ProjectFile, ProjectName + " référence aussi par ProjectReference le projet construit par tâche MSBuild " + both);
+
+        // RG0007 : AOT.
+        if (!string.Equals(Aot, "false", StringComparison.OrdinalIgnoreCase))
+        {
+            string[] codes = { "IL2026", "IL2046", "IL2057", "IL2067", "IL2070", "IL2072", "IL2075", "IL2087", "IL2090", "IL2091", "IL3050", "IL3051" };
+            string[] listed = (WarningsAsErrors ?? "").Split(';').Select(c => c.Trim()).ToArray();
+            string[] missing = codes.Where(c => !listed.Contains(c)).ToArray();
+            if (!string.Equals(IsAotCompatible, "true", StringComparison.OrdinalIgnoreCase))
+                error("RG0007", ProjectFile, ProjectName + " : IsAotCompatible doit valoir true");
+            if (missing.Length > 0)
+                error("RG0007", ProjectFile, ProjectName + " : WarningsAsErrors sans " + string.Join(", ", missing));
+        }
+
+        // RG0008 : 500 lignes au plus par fichier compilé (hors code tiers listé).
+        List<string> tiers = new List<string>();
+        string tiersFile = Path.Combine(root, "code-tiers.txt");
+        if (File.Exists(tiersFile))
+            tiers = File.ReadAllLines(tiersFile).Select(l => l.Trim()).Where(l => l.Length > 0 && !l.StartsWith("#")).ToList();
+        foreach (string entry in tiers.Where(t => t.StartsWith(ProjectName + "/") && !File.Exists(Path.Combine(root, t))))
+            error("RG0008", tiersFile, entry + " : code tiers sans fichier");
+        if (ProjectName != "RacingGame.Physics.Headless")
+        {
+            foreach (ITaskItem item in Sources ?? new ITaskItem[0])
+            {
+                string path = item.GetMetadata("FullPath");
+                if (!path.StartsWith(here, StringComparison.OrdinalIgnoreCase) || !File.Exists(path)) continue;
+                string relative = path.Substring(here.Length).Replace('\\', '/');
+                if (relative.StartsWith("obj/") || relative.StartsWith("bin/") || relative.StartsWith(".godot/")) continue;
+                string fromRoot = path.Substring(root.Length).Replace('\\', '/');
+                if (tiers.Contains(fromRoot)) continue;
+                int lines = File.ReadLines(path).Count();
+                if (lines > 500) error("RG0008", path, fromRoot + " : " + lines + " lignes (> 500)");
+            }
+        }
+
+        // RG0009 : aucune donnée de jeu sous le projet (les jonctions vers content/ ne sont pas suivies).
+        Action<string> walk = null;
+        walk = directory =>
+        {
+            foreach (string file in Directory.GetFiles(directory))
+            {
+                string name = Path.GetFileName(file);
+                if (name == "vehicle.json" || name == "stage.json" || name == "vegetation.json" || name == "species.json")
+                    error("RG0009", file, "donnée de jeu sous src/ (à placer dans content/)");
+            }
+            foreach (string child in Directory.GetDirectories(directory))
+            {
+                string leaf = Path.GetFileName(child);
+                if (leaf == "bin" || leaf == "obj" || leaf == ".godot" || new DirectoryInfo(child).Attributes.HasFlag(FileAttributes.ReparsePoint)) continue;
+                walk(child);
+            }
+        };
+        walk(here);
+        Success = !Log.HasLoggedErrors;
+      ]]></Code>
+    </Task>
+  </UsingTask>
+
+  <Target Name="RgCheckProjectRules" BeforeTargets="ResolveProjectReferences" Condition="'$(DesignTimeBuild)' != 'true'">
+    <ItemGroup>
+      <_RgSelf Include="@(RgProject->WithMetadataValue('Identity', '$(MSBuildProjectName)'))" />
+    </ItemGroup>
+    <PropertyGroup>
+      <_RgBuildTasks>@(_RgSelf->'%(BuildTasks)')</_RgBuildTasks>
+      <_RgAot>@(_RgSelf->'%(Aot)')</_RgAot>
+    </PropertyGroup>
+    <RgProjectRulesTask Condition="'@(_RgSelf)' != ''" ProjectName="$(MSBuildProjectName)" ProjectFile="$(MSBuildProjectFullPath)"
+                        ProjectDirectory="$(MSBuildProjectDirectory)" SourceRoot="$(MSBuildThisFileDirectory)"
+                        BuildTasks="$(_RgBuildTasks)" Aot="$(_RgAot)" IsAotCompatible="$(IsAotCompatible)"
+                        WarningsAsErrors="$(WarningsAsErrors)" Sources="@(Compile)" />
+  </Target>
 </Project>
