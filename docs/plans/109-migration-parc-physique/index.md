@@ -24,6 +24,7 @@ Objectif : Étendre la couverture et qualifier voiture par voiture l’IndyCar, 
 - Prompt 01 : 24 scénarios « parc : » dans `ParcCouvertureScenarios.cs` et `ParcAnalytique.cs` ; références et tolérances figées, le prompt qui branche remplace seulement `ParcOptIn.Require`.
 - Prompt 01 : à créer par les prompts suivants : `snow` et `ice` au catalogue (03), `fingerprints/solver-m1.json` et `targets/indycar_2026_road.json` (05) ; la cartographie existant/adapter/implémenter est dans la doc de `ParcCouverture`.
 - Prompt 02 : producteurs MacPherson (`type: macPherson`, `strutTop`), multibras (`multiLink`) et basculeur (`rocker`) dans `SuspensionKinematics` ; le double triangle reste identique au bit près.
+- Prompt 03 : `Aquaplaning.EffectiveDepth` (`Lift` passe par elle, identique au bit), `SoilMechanics` (Bekker, compactage, Janosi), `SurfaceCatalog.Snow`/`Ice` en lois sans état. À faire : `Snow`/`Ice` dans `SurfaceType` et Janosi câblé dans `StepSoil` (`_surfaces` est indexé par l'enum).
 - Prompt 12 : compliance par roue `δ = (pincement, carrossage, recul)` pilotée par l'effort du pas précédent (`MountComplianceDynamics`) ; clés facultatives `mount*` dans `physicsModel.front|rear`, défaut 0 = rigide, sans changement de bits. `VehicleSimulator.cs` est à 500 lignes : toute logique de pas va dans un fichier partiel.
 - Prompt 11 : `LinkedAxle` porte torsion, butée `LimitTwist`, Panhard/Watt/quatre barres et `Mass()` 2×2 ; le pont rigide s'intègre au pas par cette matrice sur les vitesses absolues des moyeux. Producteur `linkage` exige `kinematics.linked` ; `tables` le refuse. Bilan d'énergie du pont vérifié en mode historique seulement.
 - Prompt 02 : `KinematicPose.AntiSquat`/`AntiDive`/`JackingForce` et amortisseur à quatre pentes ; tout nouveau champ public de config ou de specs change les empreintes `json :`, donc l'ajouter en `internal` + `[JsonInclude]`. L'échec `json : empreintes` est préexistant.
@@ -34,7 +35,7 @@ Objectif : Étendre la couverture et qualifier voiture par voiture l’IndyCar, 
 - [Prompt 02 — Étendre les trains indépendants](prompt-02.md) — Fait — dépend de 01
 - [Prompt 11 — Ajouter les trains liés](prompt-11.md) — Fait — dépend de 02
 - [Prompt 12 — Ajouter la compliance des silentblocs](prompt-12.md) — Fait — dépend de 11
-- [Prompt 03 — Étendre le contact humide et meuble](prompt-03.md) — À faire — dépend de 12
+- [Prompt 03 — Étendre le contact humide et meuble](prompt-03.md) — Fait — dépend de 12
 - [Prompt 04 — Intégrer les états du pneu et leurs sorties](prompt-04.md) — À faire — dépend de 03
 - [Prompt 05 — Migrer l’IndyCar](prompt-05.md) — À faire — dépend de 04 — essai en jeu
 - [Prompt 06 — Migrer l’AMG GT3](prompt-06.md) — À faire — dépend de 05 — essai en jeu
