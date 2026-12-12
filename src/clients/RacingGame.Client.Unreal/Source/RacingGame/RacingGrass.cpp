@@ -11,6 +11,7 @@
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Components/SceneComponent.h"
 #include "Engine/StaticMesh.h"
+#include "Engine/Texture2D.h"
 #include "GameFramework/PlayerController.h"
 #include "Materials/MaterialInstanceDynamic.h"
 
@@ -56,13 +57,21 @@ void ARacingGrass::SetPlacement(float InChunkMeters, float InMarginMeters, float
 	PointOrder = InPointOrder;
 }
 
-void ARacingGrass::SetLayout(float InRadiusMeters, float InFullDensityMeters, float InSparseDensityMeters, float InFarDensity)
+void ARacingGrass::SetLayout(float InRadiusMeters, const TArray<float>& InDensityByDistance)
 {
 	Modify();
 	RadiusMeters = InRadiusMeters;
-	FullDensityMeters = InFullDensityMeters;
-	ThinDensityMeters = InSparseDensityMeters;
-	FarDensity = InFarDensity;
+	DensityByDistance = InDensityByDistance;
+}
+
+/** Courbe publiée de l'hôte, interpolée linéairement entre ses échantillons réguliers (0 au rayon). */
+float ARacingGrass::DensityAt(float Distance) const
+{
+	if (DensityByDistance.IsEmpty() || RadiusMeters <= 0.f) return 1.f;
+	const float At = FMath::Clamp(Distance / RadiusMeters, 0.f, 1.f) * (DensityByDistance.Num() - 1);
+	const int32 Low = FMath::Min(FMath::FloorToInt32(At), DensityByDistance.Num() - 1);
+	const int32 High = FMath::Min(Low + 1, DensityByDistance.Num() - 1);
+	return FMath::Lerp(DensityByDistance[Low], DensityByDistance[High], At - Low);
 }
 
 int32 ARacingGrass::AddSurface(UMaterialInterface* BladeMaterial, const TArray<FVector>& Corners, const TArray<FVector2D>& Uvs)
@@ -91,6 +100,26 @@ void ARacingGrass::BeginPlay()
 {
 	Super::BeginPlay();
 	auto ToGodot = [](const FVector3f& P) { return FVector3f(P.Y * 0.01f, P.Z * 0.01f, -P.X * 0.01f); };
+	if (!DensityByDistance.IsEmpty())
+	{
+		// Courbe de densité de l'hôte en texture R32F (N x 1, point par point : le matériau interpole lui-même).
+		const int32 Count = DensityByDistance.Num();
+		DensityTexture = UTexture2D::CreateTransient(Count, 1, PF_R32_FLOAT);
+		if (DensityTexture)
+		{
+			DensityTexture->SRGB = false;
+			DensityTexture->Filter = TF_Nearest;
+			DensityTexture->AddressX = TA_Clamp;
+			DensityTexture->AddressY = TA_Clamp;
+			DensityTexture->NeverStream = true;
+			DensityTexture->MipGenSettings = TMGS_NoMipmaps;
+			FTexture2DMipMap& Mip = DensityTexture->GetPlatformData()->Mips[0];
+			void* Data = Mip.BulkData.Lock(LOCK_READ_WRITE);
+			FMemory::Memcpy(Data, DensityByDistance.GetData(), Count * sizeof(float));
+			Mip.BulkData.Unlock();
+			DensityTexture->UpdateResource();
+		}
+	}
 	for (int32 S = 0; S < Surfaces.Num(); ++S)
 	{
 		const FRacingGrassSurface& Surface = Surfaces[S];
@@ -98,9 +127,9 @@ void ARacingGrass::BeginPlay()
 		if (Material)
 		{
 			Material->SetScalarParameterValue(TEXT("Radius"), RadiusMeters);
-			Material->SetScalarParameterValue(TEXT("FullDensity"), FullDensityMeters);
-			Material->SetScalarParameterValue(TEXT("ThinDensity"), ThinDensityMeters);
-			Material->SetScalarParameterValue(TEXT("FarDensity"), FarDensity);
+			Material->SetScalarParameterValue(TEXT("DensityCount"), static_cast<float>(DensityByDistance.Num()));
+			Material->SetScalarParameterValue(TEXT("DensityBoost"), static_cast<float>(RG_GRASS_DENSITY_BOOST));
+			if (DensityTexture) Material->SetTextureParameterValue(TEXT("DensityTable"), DensityTexture);
 		}
 		Materials.Add(Material);
 		for (int32 T = 0; T + 2 < Surface.Corners.Num(); T += 3)
@@ -223,8 +252,7 @@ void ARacingGrass::Refresh(const FVector2f& At)
 	for (TPair<FIntPoint, FRacingGrassChunk>& Pair : Live)
 	{
 		const float Distance = DistanceTo(Pair.Key, At);
-		const float Density = 1.f - (1.f - FarDensity) * FMath::SmoothStep(FullDensityMeters, ThinDensityMeters, Distance);
-		const float Limit = FMath::Min(1.f, Density * 1.08f);
+		const float Limit = FMath::Min(1.f, DensityAt(Distance) * static_cast<float>(RG_GRASS_DENSITY_BOOST));
 		const bool bShadow = Distance < ShadowMeters;
 		for (const FRacingGrassChunk::FPart& Part : Pair.Value.Parts)
 		{

@@ -25,11 +25,7 @@ FRacingSkyState RacingSky::Evaluate(const rg_sky_view& Sky)
 		S.ToMoon = Moon.GetSafeNormal(1e-6f, FVector::UpVector);
 		S.MoonRotation = (-S.ToMoon).Rotation();
 		S.MoonIlluminanceRel = Sky.moon_illuminance_rel;
-		// Même loi de phase que SkyDriver.cs de Godot : on retrouve l'éclat de surface de la pleine lune.
-		const float CosPhase = FMath::Clamp(-FVector::DotProduct(S.ToSun, S.ToMoon), -1.f, 1.f);
-		const float PhaseDeg = FMath::RadiansToDegrees(FMath::Acos(CosPhase));
-		const float PhaseFactor = FMath::Pow(10.f, -0.4f * (0.026f * PhaseDeg + 4e-9f * PhaseDeg * PhaseDeg * PhaseDeg * PhaseDeg));
-		S.MoonSurface = S.MoonIlluminanceRel / FMath::Max(PhaseFactor, 1e-3f);
+		S.MoonSurface = Sky.moon_surface_rel;
 	}
 	// Quaternion ISO (x, y, z, w) : colonnes de la matrice = images des axes, converties comme une direction.
 	const FQuat Q(Sky.celestial_rotation.x, Sky.celestial_rotation.y, Sky.celestial_rotation.z, Sky.celestial_rotation.w);

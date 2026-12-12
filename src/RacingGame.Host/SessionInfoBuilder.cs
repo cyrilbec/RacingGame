@@ -71,7 +71,7 @@ internal static class SessionInfoBuilder
     {
         static LampAnchorInfo[] Anchors(IReadOnlyList<LampAnchor> a) => [.. a.Select(x => new LampAnchorInfo(x.Name, x.PositionMeters))];
         return l is null ? null : new VehicleLampsInfo(
-            l.Headlights is { } h ? new HeadlightsInfo(Anchors(h.Anchors), h.Candela, h.InnerConeDeg, h.OuterConeDeg, h.PitchDownDeg, h.ColorK, [.. h.Lens]) : null,
+            l.Headlights is { } h ? new HeadlightsInfo(Anchors(h.Anchors), h.Candela, h.InnerConeDeg, h.OuterConeDeg, h.PitchDownDeg, h.ColorK, [.. h.Lens], h.Color) : null,
             l.Tail is { } t ? new TailLampsInfo(Anchors(t.Anchors), [.. t.Lens], t.LuminanceNits, t.BrakeLuminanceNits, t.Color) : null,
             l.Rain is { } r ? new RainLampInfo(Anchors(r.Anchors), [.. r.Lens], r.LuminanceNits) : null,
             l.DashboardNightDim);
@@ -90,10 +90,10 @@ internal static class SessionInfoBuilder
                 Underpasses = [.. d.Underpasses.Select(u => new UnderpassInfo(u.Station, u.CenterMeters, u.Forward, u.LengthMeters, u.WidthMeters,
                     u.CeilingMeters, u.SkewMeters, u.Ambient))],
                 Grass = new GrassInfo(d.Grass.ChunkMeters, d.Grass.RadiusMeters, d.Grass.MarginMeters, d.Grass.ShadowMeters,
-                    d.Grass.FullDensityMeters, d.Grass.SparseDensityMeters, d.Grass.FarDensity, d.Grass.EdgeStartMeters, d.Grass.EdgeEndMeters,
-                    d.Grass.EdgeDensity, d.Grass.PointsPerSide, d.Grass.BladesPerTuft, d.Grass.Step, d.Grass.MinUpNormal, d.Grass.MaxRoadEdgeMeters,
+                    d.Grass.PointsPerSide, d.Grass.BladesPerTuft, d.Grass.Step, d.Grass.MinUpNormal, d.Grass.MaxRoadEdgeMeters,
                     d.Grass.CoverBelowMeters, d.Grass.CoverAboveMeters, d.Grass.CoverMarginMeters, d.Grass.CoverProbes())
                 {
+                    DensityByDistance = d.Grass.DensityTable(SceneConstants.GrassDensitySamples),
                     PointOrder = GrassPointOrder(d.Grass.PointsPerSide),
                 },
                 Plants = [.. d.Plants.Select(p => new PlantInfo(p.Species, p.Variant, p.PositionMeters, p.YawRad, p.Scale))],
@@ -115,9 +115,9 @@ internal static class SessionInfoBuilder
                 TracksideModels = d.TracksideModels.ToDictionary(p => p.Key, p => new TracksideModelInfo(p.Value.File, p.Value.Lod0EndMeters, p.Value.Lod1EndMeters, p.Value.Behavior is null ? TracksideBehaviorKind.None : Enum.Parse<TracksideBehaviorKind>(p.Value.Behavior))),
                 Look = Look(d.Vocabulary), Roles = Roles(d.Roles), Values = Values(d.Values),
                 NightLights = new NightLightsInfo(
-                    [.. d.NightLights.Lights.Select(n => new NightLightInfo(n.Group, n.Kind, n.PositionMeters, n.Direction, n.Candela, n.OuterConeDeg, n.ColorK, n.RangeMeters, n.CastsShadows))],
-                    [.. d.NightLights.Fixtures.Select(n => new NightFixtureInfo(n.Group, n.PositionMeters, n.SizeXMeters, n.SizeYMeters, n.LuminanceNits, n.ColorK))],
-                    [.. d.NightLights.EmissiveMaterials.Select(n => new NightEmissiveInfo(n.Match, n.LuminanceNits, n.ColorK, n.LitFraction, n.Assets))]),
+                    [.. d.NightLights.Lights.Select(n => new NightLightInfo(n.Group, n.Kind, n.PositionMeters, n.Direction, n.Candela, n.OuterConeDeg, n.ColorK, n.RangeMeters, n.CastsShadows, n.Color))],
+                    [.. d.NightLights.Fixtures.Select(n => new NightFixtureInfo(n.Group, n.PositionMeters, n.SizeXMeters, n.SizeYMeters, n.LuminanceNits, n.ColorK, n.Color))],
+                    [.. d.NightLights.EmissiveMaterials.Select(n => new NightEmissiveInfo(n.Match, n.LuminanceNits, n.ColorK, n.LitFraction, n.Assets, n.Color))]),
                 WallGround = d.WallGround is { } w ? new WallGroundInfo(w.OriginX, w.OriginZ, WallGroundGrid.CellMeters, w.Width, w.Height, WallGroundGrid.UnknownMeters, w.AltitudesMeters) : null,
             };
         }

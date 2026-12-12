@@ -1,7 +1,7 @@
 """Fonctions de matériau des calques de surface (plan 80), une par SurfaceLayerKind. Journal : lignes RG_MATERIAL.
 
-MF_RgStreaks et MF_RgWallBlocks : SurfaceDetail.gdshaderinc (coulures, murs béton) ; MF_RgSlabTint : teinte par dalle
-d'AcMultilayer.gdshader ; MF_RgSoilDetail : SoilGround.gdshader sans son parallax ; MF_RgRoadTone : StageMaterials.Road.cs.
+MF_RgStreaks et MF_RgWallBlocks : le client Godot (coulures, murs béton) ; MF_RgSlabTint : teinte par dalle
+du client Godot ; MF_RgSoilDetail : le client Godot sans son parallax ; MF_RgRoadTone : le client Godot.
 Chaque fonction est neutre quand Actif vaut 0 (qualité sous MinQuality). Position monde Unreal (cm) vers Godot (m) : (Y, Z, -X) / 100.
 """
 import unreal

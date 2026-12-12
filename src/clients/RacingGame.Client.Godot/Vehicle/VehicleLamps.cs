@@ -3,19 +3,6 @@ using RacingGame.Host;
 
 namespace RacingGame.Client.Godot.Vehicle;
 
-/// <summary>Couleur d'un corps noir (K) en sRGB, approximation de Tanner Helland (1 000 à 40 000 K).</summary>
-internal static class ColorTemperature
-{
-    public static Color ToColor(float kelvin)
-    {
-        float t = Mathf.Clamp(kelvin, 1000f, 40000f) / 100f;
-        float r = t <= 66f ? 255f : 329.698727446f * Mathf.Pow(t - 60f, -0.1332047592f);
-        float g = t <= 66f ? 99.4708025861f * Mathf.Log(t) - 161.1195681661f : 288.1221695283f * Mathf.Pow(t - 60f, -0.0755148492f);
-        float b = t >= 66f ? 255f : t <= 19f ? 0f : 138.5177312231f * Mathf.Log(t - 10f) - 305.0447927307f;
-        return new Color(Mathf.Clamp(r, 0f, 255f) / 255f, Mathf.Clamp(g, 0f, 255f) / 255f, Mathf.Clamp(b, 0f, 255f) / 255f);
-    }
-}
-
 /// <summary>
 /// Feux de nuit d'une voiture (bloc <c>lamps</c> de <c>vehicle.json</c>, <see cref="LampsView"/>) : projecteurs des phares aux ancres du modèle,
 /// lentilles émissives (phares, feux arrière, stop, feu de pluie) et, pour une voiture sans lumière réelle (bit 4), halo au sol par décalque additif.
@@ -56,7 +43,7 @@ internal sealed class VehicleLamps
     private VehicleLamps(VehicleLampsInfo info)
     {
         _info = info;
-        _headColor = ColorTemperature.ToColor(info.Headlights?.ColorK ?? 5600f);
+        _headColor = info.Headlights is { } headlights ? new Color(headlights.Color.X, headlights.Color.Y, headlights.Color.Z).LinearToSrgb() : Colors.White;
         System.Numerics.Vector3 tail = info.Tail?.Color ?? new System.Numerics.Vector3(1f, 0.05f, 0.02f);
         _tailColor = new Color(tail.X, tail.Y, tail.Z);
     }

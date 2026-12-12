@@ -158,7 +158,7 @@ def verify_road_debug():
 
 
 def build_skid():
-    """Decalque des traces de pneus (contrat-traces.md), portage de SkidMark.gdshader."""
+    """Decalque des traces de pneus (contrat-traces.md), portage du client Godot."""
     m = rg.create_material("M_RgSkid", unreal.MaterialDomain.MD_DEFERRED_DECAL)
     m.set_editor_property("blend_mode", unreal.BlendMode.BLEND_TRANSLUCENT)
     m.set_editor_property("two_sided", True)
@@ -318,7 +318,7 @@ def verify_wind():
 
 
 def build_wet_ground():
-    """MF_RgWetGround(Couleur, Rugosite, W) : portage de WetGround.gdshaderinc (l.3-6) et de la rugosité d'AcMultilayer.gdshader (l.111)."""
+    """MF_RgWetGround(Couleur, Rugosite, W) : portage du client Godot (l.3-6) et de la rugosité du client Godot (l.111)."""
     fn = rg.create_function("MF_RgWetGround")
     couleur = rg.add(fn, unreal.MaterialExpressionFunctionInput, -900, -200)
     couleur.set_editor_property("input_name", "Couleur")
@@ -329,7 +329,7 @@ def build_wet_ground():
     w = rg.add(fn, unreal.MaterialExpressionFunctionInput, -900, 400)
     w.set_editor_property("input_name", "W")
     w.set_editor_property("input_type", rg.function_input_type("FUNCTION_INPUT_SCALAR"))
-    # Couleur : luminance, mélange vers la couleur saturée (1 + 0,25 w), puis assombrissement (1 - 0,5 w), comme WetGround.gdshaderinc.
+    # Couleur : luminance, mélange vers la couleur saturée (1 + 0,25 w), puis assombrissement (1 - 0,5 w), comme le client Godot.
     couleur_humide = rg.custom(fn, """float luma = dot(Couleur, float3(0.299, 0.587, 0.114));
 return max(lerp(float3(luma, luma, luma), Couleur, 1.0 + 0.25 * W), float3(0.0, 0.0, 0.0)) * (1.0 - 0.5 * W);""",
                                unreal.CustomMaterialOutputType.CMOT_FLOAT3,

@@ -1,4 +1,4 @@
-"""Rubans de chaussée (plan 71, prompt 07) : M_RgRibbon, portage de RoadRibbons.gdshader (client Godot) en décalque de maillage.
+"""Rubans de chaussée (plan 71, prompt 07) : M_RgRibbon, portage du client Godot en décalque de maillage.
 
 Un matériau pour les huit types (6 wallfoot et 7 wallbase : plan 94, UV2 = (graine, teinte), UV1.y = largeur ; q du mur = abscisse monde dominante, altitude) (paramètre RibbonKind posé à l'exécution par ARacingRibbons). Sommets : UV0 = (travers, long), UV1 = (longueur totale m,
 largeur du maillage m), UV2 = (graine, largeur utile m), rouge de la couleur = opacité. Non portés : l'eau et le film d'humidité de la route sous le

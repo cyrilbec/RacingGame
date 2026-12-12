@@ -37,7 +37,7 @@ internal abstract class ClientReader : IClientReader
     };
 
     /// <summary>Fichiers des racines du client, hors <c>obj</c>, <c>bin</c>, jonctions de contenu et fichiers exclus.</summary>
-    protected static string[] Files(ClientSource client, params string[] extensions)
+    internal static string[] Files(ClientSource client, params string[] extensions)
     {
         string repository = Path.GetDirectoryName(GameHostScenarios.FindClientRoot())!;
         List<string> found = [];

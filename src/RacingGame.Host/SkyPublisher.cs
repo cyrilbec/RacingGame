@@ -89,17 +89,20 @@ internal sealed class SkyPublisher : IFramePublisher
         double beta = _beta;
         SkyLight light = NightSkyModel.ComputeLight(elevation, moonEl, phaseAngle, site.AltitudeM, beta);
         NightSky night = NightSkyModel.Compute(elevation, moonEl, phaseAngle, site.AltitudeM, beta);
+        Vector3 sunDirection = SkyGeometry.WorldDirection(azimuth, elevation, site.NorthBearingOfXDeg);
+        Vector3 moonDirection = SkyGeometry.WorldDirection(moonAz, moonEl, site.NorthBearingOfXDeg);
         _published = new SkyView
         {
             Mode = 1,
-            SunDirection = SkyGeometry.WorldDirection(azimuth, elevation, site.NorthBearingOfXDeg),
+            SunDirection = sunDirection,
             SunDisc = light.SunDisc,
             SunTransmittance = light.SunTransmittanceRel,
             SkyIlluminanceRel = light.SkyIlluminanceRel,
             ExposureOffsetEv = light.ExposureOffsetEv,
-            MoonDirection = SkyGeometry.WorldDirection(moonAz, moonEl, site.NorthBearingOfXDeg),
+            MoonDirection = moonDirection,
             MoonDisc = night.MoonDisc,
             MoonIlluminanceRel = night.MoonIlluminanceRel,
+            MoonSurfaceRel = NightSkyModel.MoonSurfaceRel(sunDirection, moonDirection, night.MoonDisc, night.MoonIlluminanceRel),
             MoonColor = night.MoonColor,
             StarVisibility = night.StarVisibility,
             CelestialRotation = NightSkyModel.CelestialRotation(utc, site.LatitudeDeg, site.LongitudeDeg, site.NorthBearingOfXDeg),
@@ -141,6 +144,7 @@ internal sealed class SkyPublisher : IFramePublisher
         MoonDirection = Vector3.Zero,
         MoonDisc = 0f,
         MoonIlluminanceRel = 0f,
+        MoonSurfaceRel = 0f,
         MoonColor = Vector3.Zero,
         StarVisibility = 0f,
         CelestialRotation = Quaternion.Identity,

@@ -13,7 +13,7 @@ class USceneComponent;
 class FRacingDashScreen;
 
 /**
- * Écrans de bord (plan 53, contrat-habitacle.md, « Écrans »), portage de VehicleDashboardDisplay.cs (Godot) : pour `dashboard` et
+ * Écrans de bord (plan 53, contrat-habitacle.md, « Écrans »), portage du client Godot : pour `dashboard` et
  * `lap_timer` de rg_vehicle_visual_info, une toile width_px × height_px dessinée à 30 Hz en vue intérieure et posée par
  * M_RgDashScreen sur les maillages sous `node`. Les écrans sont décrits en JSON (rg_display_info.screen) et dessinés par
  * FRacingDashScreen avec les valeurs de view.dash_screen.elements ; un écran sans description garde la texture du modèle.

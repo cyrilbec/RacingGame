@@ -6,16 +6,28 @@ namespace RacingGame.Frontend.Scene;
 
 /// <summary>Source réelle de nuit (contrat-eclairage-circuits.md), repère ISO de la spéciale, mètres.</summary>
 public readonly record struct NightLightSource(string Group, string Kind, Vector3 PositionMeters, Vector3 Direction, float Candela, float OuterConeDeg,
-    float ColorK, float RangeMeters, bool CastsShadows);
+    float ColorK, float RangeMeters, bool CastsShadows)
+{
+    /// <summary>Couleur RVB linéaire (0 à 1) de <see cref="ColorK"/>.</summary>
+    public Vector3 Color => ColorTemperature.ToLinear(ColorK);
+}
 
 /// <summary>Appareil visible (émissif seul).</summary>
-public readonly record struct NightFixture(string Group, Vector3 PositionMeters, float SizeXMeters, float SizeYMeters, float LuminanceNits, float ColorK);
+public readonly record struct NightFixture(string Group, Vector3 PositionMeters, float SizeXMeters, float SizeYMeters, float LuminanceNits, float ColorK)
+{
+    /// <summary>Couleur RVB linéaire (0 à 1) de <see cref="ColorK"/>.</summary>
+    public Vector3 Color => ColorTemperature.ToLinear(ColorK);
+}
 
 /// <summary>
 /// Matériau émissif de la scène : expression de nom, luminance, part de fenêtres allumées, et noms d'asset (noms du modèle passés à
 /// <see cref="NightLights.AssetName"/>) des matériaux du GLB que l'expression retient : un client dont les noms sont ceux d'asset n'applique aucune expression.
 /// </summary>
-public readonly record struct NightEmissiveMaterial(string Match, float LuminanceNits, float ColorK, float LitFraction, IReadOnlyList<string> Assets);
+public readonly record struct NightEmissiveMaterial(string Match, float LuminanceNits, float ColorK, float LitFraction, IReadOnlyList<string> Assets)
+{
+    /// <summary>Couleur RVB linéaire (0 à 1) de <see cref="ColorK"/>.</summary>
+    public Vector3 Color => ColorTemperature.ToLinear(ColorK);
+}
 
 /// <summary><c>night_lights.json</c> d'une spéciale ; absent ou illisible : vide.</summary>
 public sealed record NightLights(IReadOnlyList<NightLightSource> Lights, IReadOnlyList<NightFixture> Fixtures, IReadOnlyList<NightEmissiveMaterial> EmissiveMaterials)

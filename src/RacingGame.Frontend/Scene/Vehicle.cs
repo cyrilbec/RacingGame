@@ -110,7 +110,11 @@ public readonly record struct VehicleTireDeformationLook(bool Enabled, IReadOnly
 /// <summary>Ancre de feu : nom du nœud de <c>model.tscn</c> et position ISO (zéro si le nœud manque).</summary>
 public readonly record struct LampAnchor(string Name, Vector3 PositionMeters);
 
-public sealed record HeadlightsLook(IReadOnlyList<LampAnchor> Anchors, float Candela, float InnerConeDeg, float OuterConeDeg, float PitchDownDeg, float ColorK, IReadOnlyList<string> Lens);
+public sealed record HeadlightsLook(IReadOnlyList<LampAnchor> Anchors, float Candela, float InnerConeDeg, float OuterConeDeg, float PitchDownDeg, float ColorK, IReadOnlyList<string> Lens)
+{
+    /// <summary>Couleur RVB linéaire (0 à 1) de <see cref="ColorK"/>.</summary>
+    public System.Numerics.Vector3 Color => ColorTemperature.ToLinear(ColorK);
+}
 
 public sealed record TailLampsLook(IReadOnlyList<LampAnchor> Anchors, IReadOnlyList<string> Lens, float LuminanceNits, float BrakeLuminanceNits, Vector3 Color);
 

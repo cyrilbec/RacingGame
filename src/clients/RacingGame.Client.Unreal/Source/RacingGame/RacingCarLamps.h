@@ -8,7 +8,7 @@ class USceneComponent;
 class USpotLightComponent;
 
 /**
- * Feux de nuit d'une voiture (plan 89, contrat-feux-voitures.md), portage de VehicleLamps.cs (Godot) : projecteurs en candela aux ancres du
+ * Feux de nuit d'une voiture (plan 89, contrat-feux-voitures.md), portage du client Godot : projecteurs en candela aux ancres du
  * bloc lamps, lentilles émissives (phares, feux arrière, stop, feu de pluie) par le paramètre EmissiveFactor / EmissiveStrength de M_RgCarLens.
  * Joueur et adversaires : mêmes calculs. Mode 0 du ciel : Present(false, ...) éteint tout et rend les lentilles à leur valeur de l'import.
  * Les composants appartiennent à l'acteur (RegisterComponent) ; les instances dynamiques à leurs maillages.

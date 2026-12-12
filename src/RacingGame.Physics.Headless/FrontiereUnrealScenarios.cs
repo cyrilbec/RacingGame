@@ -21,6 +21,18 @@ internal static class FrontiereUnrealScenarios
         "road_cells", "WallGroundCellMeters",
     ];
 
+    /// <summary>
+    /// Anciennes formules de présentation que le cœur calcule désormais, communes aux deux clients (Unreal : <see cref="VerifyNoRule"/>, Godot : <see cref="FrontiereGodotScenarios.VerifyNoContentFile"/>) :
+    /// température de couleur (<c>SceneInfo</c> publie <c>Color</c>), loi de phase de la lune (<c>SkyView.MoonSurfaceRel</c>), courbe de densité de l'herbe
+    /// (<c>GrassInfo.DensityByDistance</c>, <c>PresentationConstants.GrassDensityBoost</c>). Commentaires compris.
+    /// </summary>
+    internal static readonly string[] RemovedFormulaTokens =
+    [
+        "ColorTemperature", "MakeFromColorTemperature", "ColorK", "colorK", "329.698727446", "99.4708025861", "288.1221695283", "138.5177312231",
+        "FullDensity", "SparseDensityMeters", "sparseDensityMeters", "ThinDensity", "FarDensity", "farDensity", "EdgeStartMeters", "EdgeEndMeters", "EdgeDensity",
+        "edge_thinning", "thinning", "4e-9", "4E-9", "PhaseFactor", "phaseFactor",
+    ];
+
     /// <summary>Fichiers de contenu que seul l'hôte lit (jeu complet des noms de <c>content/</c>) : leur nom ne paraît dans aucun script ni source C++ (les données viennent de <c>rg_scene.py</c>).</summary>
     internal static readonly string[] ForbiddenFiles =
         ["vegetation.json", "species.json", "materials.json", "materials_look.json", "road_materials.json", "ribbons.json", "trackside.json",
@@ -64,7 +76,7 @@ internal static class FrontiereUnrealScenarios
             string[] lines = File.ReadAllLines(file);
             for (int i = 0; i < lines.Length; i++)
             {
-                foreach (string token in ForbiddenTokens)
+                foreach (string token in ForbiddenTokens.Concat(RemovedFormulaTokens))
                     if (lines[i].Contains(token, StringComparison.Ordinal)) found.Add($"{Path.GetRelativePath(root, file)}:{i + 1} : {token}");
                 if ((lines[i].Contains("FJsonSerializer", StringComparison.Ordinal) || lines[i].Contains("LoadFileToString", StringComparison.Ordinal))
                     && !JsonReaders.ContainsKey(Path.GetFileName(file)))
@@ -78,7 +90,7 @@ internal static class FrontiereUnrealScenarios
             string[] lines = File.ReadAllLines(file);
             for (int i = 0; i < lines.Length; i++)
             {
-                foreach (string token in ForbiddenTokens)
+                foreach (string token in ForbiddenTokens.Concat(RemovedFormulaTokens))
                     if (lines[i].Contains(token, StringComparison.Ordinal)) found.Add($"{Path.GetRelativePath(root, file)}:{i + 1} : {token}");
                 foreach (string name in ForbiddenFiles)
                     if (lines[i].Contains(name, StringComparison.Ordinal)) found.Add($"{Path.GetRelativePath(root, file)}:{i + 1} : {name}");
@@ -87,7 +99,7 @@ internal static class FrontiereUnrealScenarios
         foreach (string reader in JsonReaders.Keys)
             Require(File.Exists(Path.Combine(UnrealSources(), "RacingGame", reader)), $"fichier admis absent du client : {reader} (liste périmée)");
         Require(found.Count == 0, $"{found.Count} règle(s) ou lecture(s) interdite(s) côté Unreal et import : {string.Join(" ; ", found.Take(25))}");
-        Console.WriteLine($"    client Unreal sans règle : {UnrealCode().Length} fichiers C++, {Scripts().Length} scripts, {ForbiddenTokens.Length} jetons, {ForbiddenFiles.Length} fichiers de contenu, {JsonReaders.Count} lecteurs de JSON admis");
+        Console.WriteLine($"    client Unreal sans règle : {UnrealCode().Length} fichiers C++, {Scripts().Length} scripts, {ForbiddenTokens.Length + RemovedFormulaTokens.Length} jetons, {ForbiddenFiles.Length} fichiers de contenu, {JsonReaders.Count} lecteurs de JSON admis");
     }
 
     private static void Require(bool condition, string message)

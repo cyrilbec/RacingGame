@@ -16,8 +16,6 @@
 
 namespace
 {
-	FLinearColor Kelvin(float K) { return FLinearColor::MakeFromColorTemperature(FMath::Clamp(K, 1000.f, 15000.f)); }
-
 	/** Premier nom présent parmi les candidats (la casse et les espaces varient d'un maître glTF à l'autre). */
 	FName FirstPresent(const TSet<FName>& Names, std::initializer_list<const TCHAR*> Candidates)
 	{
@@ -57,7 +55,7 @@ void FRacingNightLights::Create(AActor* Owner, UWorld* World, const FString& Sta
 		Light->SetMobility(EComponentMobility::Movable);
 		Light->SetIntensityUnits(ELightUnits::Candelas);
 		Light->SetIntensity(Item.Candela);
-		Light->SetLightColor(Kelvin(Item.ColorK), false);
+		Light->SetLightColor(Item.Color, false);
 		Light->SetCastShadows(Item.bCastsShadows);
 		Light->SetVolumetricScatteringIntensity(0.f);
 		Light->MaxDrawDistance = CutoffCm;
@@ -87,8 +85,8 @@ void FRacingNightLights::BuildFixtures(AActor* Owner, const TArray<RacingStageSc
 	TArray<UInstancedStaticMeshComponent*> Meshes;
 	for (const RacingStageScene::FNightFixture& Item : Items)
 	{
-		const float Nits = Item.Nits, K = Item.ColorK;
-		const FString Key = FString::Printf(TEXT("%.0f_%.0f"), Nits, K);
+		const float Nits = Item.Nits;
+		const FString Key = FString::Printf(TEXT("%.0f_%.3f_%.3f_%.3f"), Nits, Item.Color.R, Item.Color.G, Item.Color.B);
 		int32* Index = Groups.Find(Key);
 		if (!Index)
 		{
@@ -107,10 +105,10 @@ void FRacingNightLights::BuildFixtures(AActor* Owner, const TArray<RacingStageSc
 			Group.Mesh = Mesh;
 			Group.Material = UMaterialInstanceDynamic::Create(Base, Mesh);
 			Group.Material->SetVectorParameterValue(TEXT("BaseColor"), FLinearColor(0.02f, 0.02f, 0.02f));
-			Group.Material->SetVectorParameterValue(TEXT("EmissiveFactor"), Kelvin(K));
+			Group.Material->SetVectorParameterValue(TEXT("EmissiveFactor"), Item.Color);
 			Group.Material->SetScalarParameterValue(TEXT("EmissiveStrength"), 0.f);
 			Group.Nits = Nits;
-			Group.Color = Kelvin(K);
+			Group.Color = Item.Color;
 			Mesh->SetMaterial(0, Group.Material);
 			Meshes.Add(Mesh);
 			Index = &Groups.Add(Key, Fixtures.Add(Group));
@@ -168,7 +166,7 @@ void FRacingNightLights::BuildEmissive(UWorld* World, const TArray<RacingStageSc
 					Surface.RestFactor = Surface.Material->K2_GetVectorParameterValue(Surface.Factor);
 					Surface.RestStrength = Surface.Strength.IsNone() ? 1.f : Surface.Material->K2_GetScalarParameterValue(Surface.Strength);
 					Surface.Nits = (*Entry)->Nits * FMath::Clamp((*Entry)->LitFraction, 0.f, 1.f);
-					Surface.Color = Kelvin((*Entry)->ColorK);
+					Surface.Color = (*Entry)->Color;
 					Index = &Made.Add(Source->GetName(), Emissive.Add(Surface));
 				}
 				Mesh->SetMaterial(Slot, Emissive[*Index].Material);

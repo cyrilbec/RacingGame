@@ -119,6 +119,7 @@
     "sky.moon_direction.z",
     "sky.moon_disc",
     "sky.moon_illuminance_rel",
+    "sky.moon_surface_rel",
     "sky.moon_color.x",
     "sky.moon_color.y",
     "sky.moon_color.z",

@@ -12,6 +12,8 @@ public static class SceneConstants
     public const int VergeTexels = 512;
     public const float VergeTexelMeters = 0.25f, VergeMaxMeters = 5f, VergeWindowMeters = VergeTexels * VergeTexelMeters;
     public const float GrassTexelMeters = 0.08f, RutTexelMeters = 0.04f;
+    /// <summary>Échantillons réguliers (de 0 à <c>GrassInfo.RadiusMeters</c> inclus) de <c>GrassInfo.DensityByDistance</c>.</summary>
+    public const int GrassDensitySamples = 64;
     public const int WakeMaxCars = 8;
     public const float WakeMinSpeedMps = 10f;
 }
@@ -40,6 +42,8 @@ public static class PresentationConstants
     public const double BirdNeckBlendMeters = 0.03, BirdNeckMarginMeters = 0.02;
     /// <summary>Seul groupe d'instances d'oiseaux qui projette une ombre.</summary>
     public const int BirdShadowMesh = 0, BirdShadowLod = 0;
+    /// <summary>Herbe : facteur appliqué à <c>GrassInfo.DensityByDistance</c> avant de comparer au rang d'une touffe (limite = min(1, densité × facteur × réglage)).</summary>
+    public const double GrassDensityBoost = 1.08;
 }
 
 /// <summary>Tailles des tampons publiés (mêmes valeurs que les tampons de l'hôte).</summary>

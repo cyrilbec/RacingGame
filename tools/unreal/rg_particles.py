@@ -176,11 +176,11 @@ def scalar(m, name, value, y):
 def build_rain():
     """M_RgRain (contrat-effets.md, « Gouttes ») : traînée translucide le long de la vitesse de la goutte relative à la caméra
     (CameraVelocity, cm/s, posée par ARacingRain), longueur |v|/40 s bornée à 0,3-2,2 m, largeur 1 cm et opacité 0,32 comme
-    RainParticles.cs (streak_width, streak_color ; 1,5 mm et 0,15 du contrat : sous le pixel, invisibles).
+    le client Godot (streak_width, streak_color ; 1,5 mm et 0,15 du contrat : sous le pixel, invisibles).
     Largeur au moins LargeurMinPx pixels de rendu (sinon mangée par TSR au-delà de quelques mètres), opacité réduite d'autant
     en racine (moins de rideau au loin). Non éclairée comme le shader unshaded de Godot : émission / exposition de l'œil, donc la
     même luminance affichée quelle que soit l'exposition (l'éclairage en volume rendait les gouttes noires sous un ciel couvert).
-    Goutte masquée quand son centre est dans la boîte de la carrosserie (RainParticles.cs)."""
+    Goutte masquée quand son centre est dans la boîte de la carrosserie."""
     m = rg.create_material("M_RgRain", unreal.MaterialDomain.MD_SURFACE)
     m.set_editor_property("blend_mode", unreal.BlendMode.BLEND_TRANSLUCENT)
     m.set_editor_property("shading_model", unreal.MaterialShadingModel.MSM_UNLIT)
@@ -223,13 +223,13 @@ float3 p = PositionCm + Centre;
 float3 d = p - CarOrigin.xyz;
 float3 inCar = float3(dot(d, CarForward.xyz), dot(d, CarRight.xyz), dot(d, CarUp.xyz));
 if (all(abs(inCar) < CarHalf.xyz)) return Centre;
-// Air relatif à la caméra (RainParticles.cs : chute moins vitesse de la caméra) : traînée de flou de mouvement à l'écran.
+// Air relatif à la caméra (le client Godot : chute moins vitesse de la caméra) : traînée de flou de mouvement à l'écran.
 float3 velocity = float3(Vx, Vy, Vz) - CameraVelocity.xyz;
 float speed = max(length(velocity), 1e-3);
 float3 axis = velocity / speed;
 float3 side = cross(axis, p - CameraCm);
 side = dot(side, side) > 1e-6 ? normalize(side) : float3(1.0, 0.0, 0.0);
-float length = clamp(speed / 40.0, 30.0, 220.0);   // RainParticles.cs : 1/40 s de mouvement, 0,3 à 2,2 m
+float length = clamp(speed / 40.0, 30.0, 220.0);   // le client Godot : 1/40 s de mouvement, 0,3 à 2,2 m
 return Centre + side * ((UV.x - 0.5) * drawn) + axis * ((0.5 - UV.y) * length);""", FLOAT3, inputs, x=-500, y=700)
     # Facteur d'opacité de l'élargissement, calculé au sommet (même centre pour les quatre) et interpolé.
     thin = rg.custom(m, pixel + "\nreturn sqrt(Width / drawn);", FLOAT1,
@@ -242,7 +242,7 @@ float along = smoothstep(0.0, 0.35, UV.y) * (1.0 - smoothstep(0.65, 1.0, UV.y));
 return Opacity * Thin * across * along * Visible;""", FLOAT1,
                         [("UV", uv, ""), ("Opacity", scalar(m, "Opacite", 0.32, 0), ""), ("Thin", thin_pixel, ""),
                          ("Visible", call, "Visible")], x=-500, y=0)
-    # Couleur de RainParticles.cs (0,78 0,84 0,92 en sRGB), en linéaire, affichée telle quelle : émission / exposition.
+    # Couleur du client Godot (0,78 0,84 0,92 en sRGB), en linéaire, affichée telle quelle : émission / exposition.
     exposure = rg.add(m, unreal.MaterialExpressionEyeAdaptation, -800, -100)
     color = rg.custom(m, "return float3(0.571, 0.672, 0.828) * Luminance / max(Exposure, 1e-8);", FLOAT3,
                       [("Luminance", scalar(m, "Luminance", 1.0, -300), ""), ("Exposure", exposure, "")], x=-500, y=-200)
@@ -330,7 +330,7 @@ def interpolated(m, source, y):
 def build_spray():
     """M_RgSpray (contrat-effets.md, « Gerbes ») : bouffée face caméra des particules sans état. Taille : quad de 1 m à
     l'échelle tirée entre TailleMinCm et TailleMaxCm, grossie 0,6 -> 1,3 (à 40 % de la vie) -> 1,9 ; opacité 0 -> Opacite (10 %)
-    -> 0,6 Opacite (40 %) -> 0 (SprayView.cs). Motif tourné au hasard ; atténuation en profondeur de 30 cm."""
+    -> 0,6 Opacite (40 %) -> 0. Motif tourné au hasard ; atténuation en profondeur de 30 cm."""
     m = lit_puff_material("M_RgSpray")
     call = rg.add(m, unreal.MaterialExpressionMaterialFunctionCall, -600, 500)
     if not call.set_material_function(unreal.EditorAssetLibrary.load_asset(f"{rg.DOSSIER}/MF_RgParticle")):
@@ -399,7 +399,7 @@ return Alpha * chord * edges * saturate(0.85 + swirls * 0.9);""", FLOAT1,
 
 
 def build_tire_emitter(name, lit, rgb, expansion, peak, sizes, drag, gravity):
-    """Émission d'un pneu (contrat-effets.md, « Émissions des pneus » ; valeurs de VehicleTireEmissions.cs) : bouffée sans
+    """Émission d'un pneu (contrat-effets.md, « Émissions des pneus » ; valeurs du client Godot) : bouffée sans
     état, face caméra. expansion = (début, milieu à 35 % de la vie, fin) de la courbe d'échelle ; peak = opacité au plateau
     (ColorRamp Fade) ; sizes = (min, max) cm du quad ; drag = traînée 1/s ; gravity = facteur de g (négatif : monte).
     lit : éclairé en volume (poussière) ; sinon non éclairé (fumée, vapeur)."""

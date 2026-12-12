@@ -12,7 +12,7 @@ class UInstancedStaticMeshComponent;
 class UMaterialInstanceDynamic;
 
 /**
- * Eau projetée par toutes les voitures (SprayView.cs) (plan 51, contrat-effets.md, « Gerbes » et « Brume ») : arc et jet par roue
+ * Eau projetée par toutes les voitures (plan 51, contrat-effets.md, « Gerbes » et « Brume ») : arc et jet par roue
  * en particules de l'hôte (NS_RgParticles), brume en une instance par bouffée publiée. Débits et bouffées viennent de l'hôte : aucune masse n'est calculée ici.
  */
 UCLASS()

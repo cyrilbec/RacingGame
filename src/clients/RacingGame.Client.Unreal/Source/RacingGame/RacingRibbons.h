@@ -26,8 +26,7 @@ struct FRacingRibbon
 };
 
 /**
- * Rubans de chaussée : joints de dalles, réparations d'enrobé, taches d'huile, traces, plaques et grilles, passages piétons (RoadRibbons.cs,
- * Godot). Un maillage par type et par cellule de 100 m, matériau de décalque M_RgRibbon. Géométrie : bande de part et d'autre de la ligne
+ * Rubans de chaussée : joints de dalles, réparations d'enrobé, taches d'huile, traces, plaques et grilles, passages piétons. Un maillage par type et par cellule de 100 m, matériau de décalque M_RgRibbon. Géométrie : bande de part et d'autre de la ligne
  * des points, UV0 = (travers, long), UV1 = (longueur totale, largeur du maillage) en m, UV2 = (graine, largeur utile) en m, rouge des
  * sommets = opacité. Interrupteur : variable de console rg.Ribbons (1 par défaut).
  */

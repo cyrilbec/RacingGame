@@ -111,7 +111,7 @@ void ARacingRain::Tick(float DeltaSeconds)
 		Pool.Init(Drops, Capacity);
 		bRefill = true;
 	}
-	// Sous un passage couvert la caméra est abritée (publié par l'hôte) : plus aucune goutte (RainParticles.cs, Godot).
+	// Sous un passage couvert la caméra est abritée (publié par l'hôte) : plus aucune goutte .
 	const float Intensity = FMath::Clamp(Fx.rain_amount01, 0.f, 1.f) * (1.f - FMath::Clamp(Fx.camera_sheltered01, 0.f, 1.f));
 	const int32 Active = FMath::RoundToInt(Capacity * Intensity);
 	// Les bornes sont fixes autour du composant (200 m) : il suit la caméra.

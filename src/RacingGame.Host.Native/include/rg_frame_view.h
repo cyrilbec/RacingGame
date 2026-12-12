@@ -9,7 +9,7 @@
 #  define RG_STATIC_ASSERT(cond, msg) _Static_assert(cond, msg)
 #endif
 
-#define RG_FRAME_VIEW_VERSION 23
+#define RG_FRAME_VIEW_VERSION 24
 #define RG_HOST_RENDER_SETTING_RESOLUTION_SCALE 0
 #define RG_HOST_RENDER_SETTING_SHADOW_QUALITY 1
 #define RG_HOST_RENDER_SETTING_GLOBAL_ILLUMINATION 2
@@ -109,6 +109,7 @@
 #define RG_HOST_RENDER_SETTING_UNREAL_TREE_WIND_DISTANCE 100
 #define RG_HOST_RENDER_SETTING_UNREAL_TREE_SHADOW_WIND 101
 #define RG_HOST_RENDER_SETTING_UNREAL_INSTANCE_UPDATE 102
+#define RG_HOST_RENDER_SETTING_GODOT_SHADOW_ATLAS_SIZE 103
 #define RG_HOST_RENDER_EFFECT_ALPHA_HASH 0
 #define RG_HOST_RENDER_EFFECT_AUTO_EXPOSURE 1
 #define RG_HOST_RENDER_EFFECT_VOLUMETRIC_CLOUDS 2
@@ -752,6 +753,7 @@ typedef struct rg_sky_view {
     rg_vec3 moon_direction;
     float moon_disc;
     float moon_illuminance_rel;
+    float moon_surface_rel;
     rg_vec3 moon_color;
     float star_visibility;
     rg_quat celestial_rotation;
@@ -1314,7 +1316,7 @@ RG_STATIC_ASSERT(offsetof(rg_wake_cars, items) == 0, "rg_wake_cars.items");
 RG_STATIC_ASSERT(sizeof(rg_wake_view) == 228, "rg_wake_view");
 RG_STATIC_ASSERT(offsetof(rg_wake_view, count) == 0, "rg_wake_view.count");
 RG_STATIC_ASSERT(offsetof(rg_wake_view, cars) == 4, "rg_wake_view.cars");
-RG_STATIC_ASSERT(sizeof(rg_sky_view) == 104, "rg_sky_view");
+RG_STATIC_ASSERT(sizeof(rg_sky_view) == 108, "rg_sky_view");
 RG_STATIC_ASSERT(offsetof(rg_sky_view, mode) == 0, "rg_sky_view.mode");
 RG_STATIC_ASSERT(offsetof(rg_sky_view, sun_direction) == 4, "rg_sky_view.sun_direction");
 RG_STATIC_ASSERT(offsetof(rg_sky_view, sun_disc) == 16, "rg_sky_view.sun_disc");
@@ -1324,12 +1326,13 @@ RG_STATIC_ASSERT(offsetof(rg_sky_view, exposure_offset_ev) == 36, "rg_sky_view.e
 RG_STATIC_ASSERT(offsetof(rg_sky_view, moon_direction) == 40, "rg_sky_view.moon_direction");
 RG_STATIC_ASSERT(offsetof(rg_sky_view, moon_disc) == 52, "rg_sky_view.moon_disc");
 RG_STATIC_ASSERT(offsetof(rg_sky_view, moon_illuminance_rel) == 56, "rg_sky_view.moon_illuminance_rel");
-RG_STATIC_ASSERT(offsetof(rg_sky_view, moon_color) == 60, "rg_sky_view.moon_color");
-RG_STATIC_ASSERT(offsetof(rg_sky_view, star_visibility) == 72, "rg_sky_view.star_visibility");
-RG_STATIC_ASSERT(offsetof(rg_sky_view, celestial_rotation) == 76, "rg_sky_view.celestial_rotation");
-RG_STATIC_ASSERT(offsetof(rg_sky_view, emissive_scale) == 92, "rg_sky_view.emissive_scale");
-RG_STATIC_ASSERT(offsetof(rg_sky_view, track_lights_on) == 96, "rg_sky_view.track_lights_on");
-RG_STATIC_ASSERT(offsetof(rg_sky_view, local_minutes) == 100, "rg_sky_view.local_minutes");
+RG_STATIC_ASSERT(offsetof(rg_sky_view, moon_surface_rel) == 60, "rg_sky_view.moon_surface_rel");
+RG_STATIC_ASSERT(offsetof(rg_sky_view, moon_color) == 64, "rg_sky_view.moon_color");
+RG_STATIC_ASSERT(offsetof(rg_sky_view, star_visibility) == 76, "rg_sky_view.star_visibility");
+RG_STATIC_ASSERT(offsetof(rg_sky_view, celestial_rotation) == 80, "rg_sky_view.celestial_rotation");
+RG_STATIC_ASSERT(offsetof(rg_sky_view, emissive_scale) == 96, "rg_sky_view.emissive_scale");
+RG_STATIC_ASSERT(offsetof(rg_sky_view, track_lights_on) == 100, "rg_sky_view.track_lights_on");
+RG_STATIC_ASSERT(offsetof(rg_sky_view, local_minutes) == 104, "rg_sky_view.local_minutes");
 RG_STATIC_ASSERT(sizeof(rg_opponent_lamp_flags) == 31, "rg_opponent_lamp_flags");
 RG_STATIC_ASSERT(offsetof(rg_opponent_lamp_flags, items) == 0, "rg_opponent_lamp_flags.items");
 RG_STATIC_ASSERT(sizeof(rg_lamps_view) == 32, "rg_lamps_view");
@@ -1353,7 +1356,7 @@ RG_STATIC_ASSERT(offsetof(rg_photo_view, exposure_ev) == 16, "rg_photo_view.expo
 RG_STATIC_ASSERT(offsetof(rg_photo_view, focus_meters) == 20, "rg_photo_view.focus_meters");
 RG_STATIC_ASSERT(offsetof(rg_photo_view, near_sharp_meters) == 24, "rg_photo_view.near_sharp_meters");
 RG_STATIC_ASSERT(offsetof(rg_photo_view, far_sharp_meters) == 28, "rg_photo_view.far_sharp_meters");
-RG_STATIC_ASSERT(sizeof(rg_frame_view) == 36580, "rg_frame_view");
+RG_STATIC_ASSERT(sizeof(rg_frame_view) == 36584, "rg_frame_view");
 RG_STATIC_ASSERT(offsetof(rg_frame_view, version) == 0, "rg_frame_view.version");
 RG_STATIC_ASSERT(offsetof(rg_frame_view, attempt_id) == 4, "rg_frame_view.attempt_id");
 RG_STATIC_ASSERT(offsetof(rg_frame_view, tick) == 8, "rg_frame_view.tick");
@@ -1400,10 +1403,10 @@ RG_STATIC_ASSERT(offsetof(rg_frame_view, wake) == 36036, "rg_frame_view.wake");
 RG_STATIC_ASSERT(offsetof(rg_frame_view, telemetry_panel_visible) == 36264, "rg_frame_view.telemetry_panel_visible");
 RG_STATIC_ASSERT(offsetof(rg_frame_view, bird_count) == 36268, "rg_frame_view.bird_count");
 RG_STATIC_ASSERT(offsetof(rg_frame_view, sky) == 36272, "rg_frame_view.sky");
-RG_STATIC_ASSERT(offsetof(rg_frame_view, lamps) == 36376, "rg_frame_view.lamps");
-RG_STATIC_ASSERT(offsetof(rg_frame_view, season) == 36408, "rg_frame_view.season");
-RG_STATIC_ASSERT(offsetof(rg_frame_view, photo) == 36544, "rg_frame_view.photo");
-RG_STATIC_ASSERT(offsetof(rg_frame_view, trackside_object_count) == 36576, "rg_frame_view.trackside_object_count");
+RG_STATIC_ASSERT(offsetof(rg_frame_view, lamps) == 36380, "rg_frame_view.lamps");
+RG_STATIC_ASSERT(offsetof(rg_frame_view, season) == 36412, "rg_frame_view.season");
+RG_STATIC_ASSERT(offsetof(rg_frame_view, photo) == 36548, "rg_frame_view.photo");
+RG_STATIC_ASSERT(offsetof(rg_frame_view, trackside_object_count) == 36580, "rg_frame_view.trackside_object_count");
 RG_STATIC_ASSERT(sizeof(rg_host_event) == 76, "rg_host_event");
 RG_STATIC_ASSERT(offsetof(rg_host_event, kind) == 0, "rg_host_event.kind");
 RG_STATIC_ASSERT(offsetof(rg_host_event, action) == 4, "rg_host_event.action");

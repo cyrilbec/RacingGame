@@ -22,7 +22,8 @@ namespace RacingVehicleScene
 	{
 		bool bValid = false;
 		TArray<FVector> HeadAnchorsIso;
-		float Candela = 0.f, InnerConeDeg = 8.f, OuterConeDeg = 28.f, PitchDownDeg = 1.f, ColorK = 5600.f;
+		float Candela = 0.f, InnerConeDeg = 8.f, OuterConeDeg = 28.f, PitchDownDeg = 1.f;
+		FLinearColor Color = FLinearColor::White; // publiée par le cœur (RVB linéaire, clé color)
 		TArray<FString> HeadLens;
 		TArray<FString> TailLens;
 		float TailNits = 0.f, BrakeNits = 0.f;
@@ -83,21 +84,24 @@ namespace RacingStageScene
 		bool bPoint = false;                      // kind « Point » ; sinon projecteur
 		FVector PositionCm = FVector::ZeroVector;
 		FVector Direction = FVector(0.0, 0.0, -1.0);
-		float Candela = 0.f, OuterConeDeg = 60.f, ColorK = 4000.f, RangeCm = 6000.f;
+		float Candela = 0.f, OuterConeDeg = 60.f, RangeCm = 6000.f;
+		FLinearColor Color = FLinearColor::White;
 		bool bCastsShadows = false;
 	};
 
 	struct FNightFixture
 	{
 		FVector PositionCm = FVector::ZeroVector;
-		float SizeXCm = 60.f, SizeYCm = 30.f, Nits = 0.f, ColorK = 4000.f;
+		float SizeXCm = 60.f, SizeYCm = 30.f, Nits = 0.f;
+		FLinearColor Color = FLinearColor::White;
 	};
 
 	/** Matériaux émissifs : noms d'asset déjà résolus par l'hôte (aucune expression à évaluer), part allumée comprise. */
 	struct FNightEmissive
 	{
 		TArray<FString> Assets;
-		float Nits = 0.f, ColorK = 3500.f, LitFraction = 1.f;
+		float Nits = 0.f, LitFraction = 1.f;
+		FLinearColor Color = FLinearColor::White;
 	};
 
 	struct FNightLights

@@ -179,6 +179,7 @@ _Static_assert(sizeof(rg_session_info) == 216, "rg_session_info");
 #define RG_BIRD_NECK_MARGIN_METERS       0.02  /* oiseaux : marge sous le cou (m) */
 #define RG_BIRD_SHADOW_MESH              0     /* oiseaux : maillage qui projette une ombre */
 #define RG_BIRD_SHADOW_LOD               0     /* oiseaux : niveau de detail qui projette une ombre */
+#define RG_GRASS_DENSITY_BOOST           1.08  /* herbe : facteur de la densite publiee (grass.densityByDistance) avant comparaison au rang d'une touffe */
 #define RG_BIRD_CAPACITY                 256   /* oiseaux : instances au plus par image */
 
 #define RG_ROAD_TEXTURE_RUBBER 0  /* RGB8 : gomme R, billes G, debris B ; stations repliees par blocs de 16 384 au plus */

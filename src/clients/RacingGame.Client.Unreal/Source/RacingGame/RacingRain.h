@@ -9,7 +9,7 @@ class ARacingEnvironment;
 class UInstancedStaticMeshComponent;
 class UMaterialInstanceDynamic;
 
-/** Gouttes de pluie : particules sans état dans une boîte de 30 m qui suit la caméra (RainParticles.cs) (plan 51, contrat-effets.md, « Gouttes »). */
+/** Gouttes de pluie : particules sans état dans une boîte de 30 m qui suit la caméra (plan 51, contrat-effets.md, « Gouttes »). */
 UCLASS()
 class ARacingRain : public AActor
 {

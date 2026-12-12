@@ -1,7 +1,7 @@
 """Maîtres des sols, du feuillage et de l'écorce (docs/plans/52-unreal-sols-vegetation/contrat-sols.md, « Maîtres de sol »). Journal : lignes RG_MATERIAL.
 
-M_RgMultilayer porte AcMultilayer.gdshader (hors état de route, laissé au calque de route) ; M_RgGroundSimple garde couleur,
-rugosité et normale du glTF ; M_RgFoliage porte la couleur de Foliage.gdshaderinc. Les sols finissent par MF_RgWetGround.
+M_RgMultilayer porte le client Godot (hors état de route, laissé au calque de route) ; M_RgGroundSimple garde couleur,
+rugosité et normale du glTF ; M_RgFoliage porte la couleur du client Godot. Les sols finissent par MF_RgWetGround.
 """
 import unreal
 
@@ -122,7 +122,7 @@ def grass_green(m, y):
     return node
 
 
-# Herbe selon la saison (contrat-contenu-saisons.md) : couleur = mix(teinte jaunie, teinte actuelle, GrassGreen01), même formule que GrassSeason.gdshaderinc.
+# Herbe selon la saison (contrat-contenu-saisons.md) : couleur = mix(teinte jaunie, teinte actuelle, GrassGreen01), même formule que le client Godot.
 GRASS_SEASON_HLSL = "lerp(float3(0.62, 0.55, 0.36), C, saturate(G))"
 
 
@@ -132,7 +132,7 @@ def grass_season(m, color, condition, x, y, color_out=""):
                      [("C", color, color_out), ("G", grass_green(m, y + 100), ""), ("S", condition, "")], x=x, y=y)
 
 
-# Terrain lointain (plan 92, contrat-contenu-autres.md), même formule que season_far de GrassSeason.gdshaderinc : Far = (teinte linéaire, poids w) de
+# Terrain lointain (plan 92, contrat-contenu-autres.md), même formule que season_far du client Godot : Far = (teinte linéaire, poids w) de
 # MPC_RgWeather (SeasonFar, posé par ARacingVegetation) ; masque des pixels à dominante verte ; S = 1 hors herbe et hors surfaces en dur ; w = 0 : rien ne change.
 SEASON_FAR_HLSL = """if (Far.a <= 0.0 || S < 0.5) return C;
 float m = smoothstep(0.05, 0.15, C.g - max(C.r, C.b));
@@ -148,7 +148,7 @@ def season_far(m, color, grass, paved, x, y):
     return rg.custom(m, SEASON_FAR_HLSL, FLOAT3, [("C", color, ""), ("Far", far, ""), ("S", free, "")], x=x, y=y)
 
 
-# Saisons des arbres (contrat-contenu-saisons.md), même formules que Season.gdshaderinc : h = hachage de la position du pied de l'arbre.
+# Saisons des arbres (contrat-contenu-saisons.md), même formules que le client Godot : h = hachage de la position du pied de l'arbre.
 SEASON_HLSL = """struct FRgSeason
 {
     float Hash(float3 p)
@@ -163,7 +163,7 @@ FRgSeason rgs;
 SEASON_COLOR_HLSL = SEASON_HLSL + """if (On * Leaves < 0.5) return C;
 float h = rgs.Hash(Foot * 0.01);
 float autumn = saturate(Autumn + 0.2 * (h - 0.5));
-// Floraison (plan 92) : atlas fleuri mélangé à l'atlas feuillu selon Bloom (essences à SeasonBloomTexOn), comme rgs_summer de Season.gdshaderinc.
+// Floraison (plan 92) : atlas fleuri mélangé à l'atlas feuillu selon Bloom (essences à SeasonBloomTexOn), comme rgs_summer du client Godot.
 float3 summer = BloomTexOn > 0.5 ? lerp(C, B, saturate(Bloom)) : C;
 float3 c = summer;
 if (PaletteOn > 0.5)
@@ -211,7 +211,7 @@ def constant(m, value, y):
     return node
 
 
-# AcMultilayer.gdshader : hash, value_noise, detail_sample (deux lectures mélangées par un bruit large).
+# Client Godot : hash, value_noise, detail_sample (deux lectures mélangées par un bruit large).
 DETAIL_HLSL = """struct FRgDetail
 {
     float Hash(float2 p)
@@ -279,7 +279,7 @@ def build_multilayer(m):
     # Calque SlabTint (surfaces en dur seulement, comme Godot) ; teinte 0 : sans effet.
     paved = rg.custom(m, "return (UseBase > 0.5 && ReplaceBase < 0.5) ? 1.0 : 0.0;", FLOAT1,
                       [("UseBase", use_base, ""), ("ReplaceBase", replace_base, "")], x=-1300, y=1900)
-    # Sol d'herbe des textures AC (classe herbe, base remplacée) : teinte jaunie selon la saison (AcMultilayer.gdshader, grass_surface).
+    # Sol d'herbe des textures AC (classe herbe, base remplacée) : teinte jaunie selon la saison (le client Godot, grass_surface).
     grass = rg.custom(m, "return (G > 0.5 && R > 0.5) ? 1.0 : 0.0;", FLOAT1,
                       [("G", scalar(m, "GrassSurface", 0.0, 2300), ""), ("R", replace_base, "")], x=-1300, y=2300)
     seasonal = grass_season(m, albedo, grass, -1100, 2400)
@@ -332,7 +332,7 @@ def imported_inputs(m, normal_out=None):
     return sample, base, color
 
 
-# Champs de sol publiés par l'hôte (GroundFieldTextures.cs côté Godot) : herbe écrasée (RGBA : couchée, arrachée, direction X et Z, 128 = 0)
+# Champs de sol publiés par l'hôte  : herbe écrasée (RGBA : couchée, arrachée, direction X et Z, 128 = 0)
 # et ornières (R, 191 = sol intact, 0,2 m par unité). Fenêtre (origine X, origine Z, taille, texel) en mètres Godot ; taille 0 : champ absent.
 # Position monde Unreal (cm) vers le plan Godot : (Y, -X) / 100.
 FIELD_NOISE_HLSL = """struct FRgField
@@ -365,7 +365,7 @@ FIELD_NOISE_HLSL = """struct FRgField
 } rgf;
 """
 
-# Verge.gdshaderinc : distance au bitume et aux vibreurs (carte V, fenêtre VW = origine X, origine Z, taille, distance maximale codée) ;
+# Client Godot : distance au bitume et aux vibreurs (carte V, fenêtre VW = origine X, origine Z, taille, distance maximale codée) ;
 # entrées : world (plan Godot, m). Sorties : vd (m, 99 hors carte), vergeSoil (poids de la bande de terre), vergeWear (usure de l'herbe, 0 près de la piste).
 # Fenêtre de taille 0 (circuit sans bord de piste) : vd = 99, vergeSoil = 0, vergeWear = 1.
 VERGE_DISTANCE_HLSL = """float vd = 99.0;
@@ -406,7 +406,7 @@ VERGE_GROUND_HLSL = """if (VW.z > 0.0)
 }
 """
 
-# GrassCommon.gdshaderinc : grass_damage et grass_bare ; renvoie (couchée, arrachée, directionX, directionZ) en repère Godot.
+# Client Godot : grass_damage et grass_bare ; renvoie (couchée, arrachée, directionX, directionZ) en repère Godot.
 GRASS_DAMAGE_HLSL = """float4 damage = float4(0.0, 0.0, 0.0, 0.0);
 if (GW.z > 0.0)
 {
@@ -430,7 +430,7 @@ def field_texture(m, name, y):
     return node
 
 
-# grass.tint (GrassCommon.gdshaderinc, même bruit à quatre octaves que les brins) ; entrée world (plan Godot, m), colore col.
+# grass.tint (le client Godot, même bruit à quatre octaves que les brins) ; entrée world (plan Godot, m), colore col.
 # Le bord de piste (VW.z > 0) remplace cette variation, comme sous Godot.
 GROUND_TINT_HLSL = """struct FRgTint
 {
@@ -531,7 +531,7 @@ return normalize(float3(N.xy + xy * saturate(Blend), N.z));""", FLOAT3,
 
 def build_ground_simple(m):
     """Couleur, rugosité et normale du glTF, plus l'herbe écrasée (couchée, terre à nu) et les ornières des champs de l'hôte
-    (GrassGround.gdshader et SoilGround.gdshader, sans leur relief procédural ni les bas-côtés). Fenêtres de taille 0 : sol inchangé."""
+    (le client Godot, sans leur relief procédural ni les bas-côtés). Fenêtres de taille 0 : sol inchangé."""
     normal_nodes = []
     sample, _, color = imported_inputs(m, normal_nodes)
     metal_rough = sample("MetallicRoughnessTexture", BLANC, 0)
@@ -575,7 +575,7 @@ if (RW.z > 0.0)
 }
 float disturbed = saturate(-rut * 25.0);
 col = lerp(col, col * float3(0.736, 0.704, 0.678), disturbed);
-// grass.maxLuma : plafond doux de luminance du sol (GrassGround.gdshader) ; 0 : aucun.
+// grass.maxLuma : plafond doux de luminance du sol ; 0 : aucun.
 if (MaxLuma > 0.0)
 {
     float lum = dot(col, float3(0.299, 0.587, 0.114));
@@ -622,10 +622,10 @@ return float3(rz / (2.0 * er), -rx / (2.0 * er), 0.0);""", FLOAT3,
     normal = rg.custom(m, "return normalize(N + float3(D.xy, 0.0));", FLOAT3, [("N", scanned_normal, ""), ("D", tangent, "")], x=100, y=2500)
     rg.connect_property(normal, "", unreal.MaterialProperty.MP_NORMAL)
 
-    # Herbe selon la saison (GrassGround.gdshader) : GrassSurface = 1 sur les matériaux d'herbe, posé à l'import (rg_look_import.grass_season).
+    # Herbe selon la saison : GrassSurface = 1 sur les matériaux d'herbe, posé à l'import (rg_look_import.grass_season).
     seasonal = grass_season(m, rgb, scalar(m, "GrassSurface", 0.0, 4100), -300, 4100)
     humide = wet(m, seasonal, scuffed, wetness, 0)
-    # grass.backlight : reflet éteint aux angles rasants (GrassGround.gdshader) ; 0 : rugosité et spéculaire inchangés.
+    # grass.backlight : reflet éteint aux angles rasants ; 0 : rugosité et spéculaire inchangés.
     backlight = scalar(m, "GroundBacklight", 0.0, 4200)
     graze = rg.custom(m, "return pow(1.0 - saturate(dot(normalize(N), V)), 2.0) * K;", FLOAT1,
                       [("N", rg.add(m, unreal.MaterialExpressionVertexNormalWS, -1700, 4300), ""),
@@ -665,14 +665,14 @@ def build_surface_layers(m):
 
 
 def vertex_occlusion(m, color):
-    """Occlusion cuite dans la couleur de sommet des arbres 3D (ALBEDO · COLOR de Vegetation.gdshader) ; VertexAO = 0 : sans effet.
+    """Occlusion cuite dans la couleur de sommet des arbres 3D (ALBEDO · COLOR du client Godot) ; VertexAO = 0 : sans effet.
     Les couleurs de sommet du maillage construit sont codées en sRGB : décodées ici."""
     vertex = rg.add(m, unreal.MaterialExpressionVertexColor, -650, -1100)
     return rg.custom(m, "return C * lerp(float3(1.0, 1.0, 1.0), pow(saturate(V), 2.2), A);", FLOAT3,
                      [("C", color, ""), ("V", vertex, ""), ("A", scalar(m, "VertexAO", 0.0, -1000), "")], x=-300, y=-1000)
 
 
-# Souffle des voitures (contrat-souffle.md), même formule que rgw_wake (Wind.gdshaderinc) : poids = feuillage à la hauteur y (écorce : 0),
+# Souffle des voitures (contrat-souffle.md), même formule que rgw_wake : poids = feuillage à la hauteur y (écorce : 0),
 # pieds à moins de 60 m de la caméra. Variables attendues : WP0-7, WD0-7 (MPC_RgWind), WakeCount, WakeOn, Time, P, Foot, Cam, y, Leaves, move.
 WAKE_CORE_HLSL = """    float4 WP[8] = {WP0, WP1, WP2, WP3, WP4, WP5, WP6, WP7};
     float4 WD[8] = {WD0, WD1, WD2, WD3, WD4, WD5, WD6, WD7};
@@ -787,7 +787,7 @@ def wind_offset(m, leaves):
 
 
 def build_bark(m):
-    """Écorce des arbres 3D : opaque, couleur · occlusion, normale (Vegetation.gdshader, leaf = false)."""
+    """Écorce des arbres 3D : opaque, couleur · occlusion, normale (le client Godot, leaf = false)."""
     _, _, tint = imported_inputs(m)
     rg.connect_property(vertex_occlusion(m, tint), "", unreal.MaterialProperty.MP_BASE_COLOR)
     rg.connect_property(scalar(m, "RoughnessFactor", 0.9, 100), "", unreal.MaterialProperty.MP_ROUGHNESS)

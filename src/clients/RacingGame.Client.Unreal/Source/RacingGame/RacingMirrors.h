@@ -29,7 +29,7 @@ struct FRacingMirror
 	bool bShown = false;     // M_RgMirror posé
 	bool bSized = false;
 	bool bLogged = false;
-	// Repère local du maillage : centre et axes principaux de la glace (FitPlane de VehicleMirrors.cs), demi-dimensions.
+	// Repère local du maillage : centre et axes principaux de la glace (FitPlane du client Godot), demi-dimensions.
 	FVector Center = FVector::ZeroVector, U = FVector::RightVector, V = FVector::UpVector, Normal = FVector::ForwardVector;
 	double HalfU = 0.0, HalfV = 0.0;
 	FVector Corners[8];
@@ -48,7 +48,7 @@ struct FRacingMirrorFrame
 };
 
 /**
- * Rétroviseurs réels (plan 53, contrat-habitacle.md, « Rétroviseurs »), portage de VehicleMirrors.cs (Godot). Un miroir par maillage
+ * Rétroviseurs réels (plan 53, contrat-habitacle.md, « Rétroviseurs »), portage du client Godot. Un miroir par maillage
  * sous visual.nodes.centerMirror / sideMirrors / rearCameraScreen. Reflet : capture à l'œil symétrique par rapport au plan de la glace,
  * tronc de vue décentré dont le plan proche est la glace ; M_RgMirror reprojette l'image sur le maillage (retournement implicite).
  * Écran : caméra à l'arrière de la voiture, voiture du joueur cachée.

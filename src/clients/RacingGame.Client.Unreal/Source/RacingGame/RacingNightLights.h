@@ -10,7 +10,7 @@ class UMaterialInstanceDynamic;
 class UWorld;
 
 /**
- * Éclairage de nuit d'une spéciale (plan 89, contrat-eclairage-circuits.md), portage de NightLights.cs (Godot) : sources réelles en candela,
+ * Éclairage de nuit d'une spéciale (plan 89, contrat-eclairage-circuits.md), portage du client Godot : sources réelles en candela,
  * appareils visibles (émissif seul) et matériaux émissifs de la scène (fenêtres, enseignes, projecteurs). Données publiées par l'hôte
  * (bloc nightLights de rg_content_describe_stage, matériaux déjà résolus en noms d'asset) : le client ne lit aucun fichier de circuit ; rien n'est posé dans la
  * carte. Tout est éteint tant que le ciel est en mode 0, que view.sky.track_lights_on vaut 0 ou que le réglage « Éclairage des circuits » est

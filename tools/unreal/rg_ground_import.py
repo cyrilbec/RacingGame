@@ -1,6 +1,6 @@
 """Classement et re-parentage des matériaux de sol et de feuillage d'une spéciale (contrat-sols.md, « Re-parentage »).
 
-Même classement que Godot (StageVisualLoader.cs : Apply, ApplySoil, ApplyGrass, ApplyRoad, ApplyFamilies, ApplyFoliage) :
+Même classement que Godot (le client Godot : Apply, ApplySoil, ApplyGrass, ApplyRoad, ApplyFamilies, ApplyFoliage) :
 multicouche, puis sol (nom de sable, gravier ou herbe, opaque), puis route (inchangée), familles (inchangées), feuillage.
 Journal : RG_IMPORT sols famille=<f> materiaux=<n> manquants=<liste>.
 """
@@ -241,7 +241,7 @@ def reparent_stage_materials(stage, folder, glb, doc, root, scene):
                 missing.append(f"instance:{name}")
                 continue
             if family == "route":
-                # Matériau glTF gardé (le calque de route le couvre), spéculaire alignée sur Godot : RoadSurface.gdshader
+                # Matériau glTF gardé (le calque de route le couvre), spéculaire alignée sur Godot : le client Godot
                 # pose SPECULAR 0,5 (F0 0,04) sur toute route ou vibreur, quel que soit KHR_materials_specular. M_GLTF lit
                 # specularFactor (F0 = 0,04 x facteur) : 1,0 donne la base 0,5 que suppose le calque (plan 49, contrat-route.md).
                 parent = instance.get_editor_property("parent")

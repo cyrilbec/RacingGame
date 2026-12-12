@@ -12,7 +12,7 @@ namespace
 	TAutoConsoleVariable<int32> CVarScatter(TEXT("rg.Scatter"), 1,
 		TEXT("Billes et debris de bord de piste (instances publiees par l'hote) : 1 actif (defaut), 0 coupe."), ECVF_Default);
 
-	// Format du contenu : voir ScatterPublisher.cs (Host/Presentation) et RG_ROAD_TEXTURE_SCATTER (rg_host.h).
+	// Format du contenu : voir l'éditeur de dispersion de l'hôte (Host/Presentation) et RG_ROAD_TEXTURE_SCATTER (rg_host.h).
 	constexpr int32 HeaderBytes = 32, ChunkBytes = 48, MarbleFloats = 12, DebrisFloats = 16;
 	constexpr float SphereDiameterCm = 100.f;   // /Engine/BasicShapes/Sphere
 

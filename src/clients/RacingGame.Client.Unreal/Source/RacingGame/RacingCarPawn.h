@@ -65,7 +65,7 @@ public:
 	/** Applique une image : caisse, roues, caméra. */
 	void Present(const rg_frame_view& View, float Dt);
 
-	/** Caméra libre (ChaseCamera.Free.cs) : état publié par l'hôte, jamais calculé ici. */
+	/** Caméra libre : état publié par l'hôte, jamais calculé ici. */
 	bool FreeCameraActive() const { return bFreeActive; }
 	bool FreeCameraFlying() const { return bFreeFlying; }
 	float FreeCameraDistanceMeters() const { return FreeDistanceMeters; }

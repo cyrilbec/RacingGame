@@ -1,4 +1,4 @@
-"""Brins d'herbe (docs/plans/52-unreal-sols-vegetation/contrat-sols.md, « Herbe ») : portage de GrassBlades.cs et GrassBlades.gdshader.
+"""Brins d'herbe (docs/plans/52-unreal-sols-vegetation/contrat-sols.md, « Herbe ») : portage du client Godot.
 
 build_all (build_materials.py) génère le maillage d'une touffe et le matériau M_RgGrassBlade ; prepare et place
 (import_content.py) lisent les triangles d'herbe de la spéciale dans son GLB et les posent dans l'acteur RgGrass.
@@ -145,7 +145,7 @@ def build_tuft():
 
 # --- Matériau --------------------------------------------------------------------------------------------------------
 
-# GrassCommon.gdshaderinc : bruits partagés par la couleur et le déplacement.
+# Client Godot : bruits partagés par la couleur et le déplacement.
 BRUIT_HLSL = """struct FRgGrass
 {
     float Hash(float2 p)
@@ -161,7 +161,7 @@ BRUIT_HLSL = """struct FRgGrass
         f = f * f * (3.0 - 2.0 * f);
         return lerp(lerp(Hash(i), Hash(i + float2(1.0, 0.0)), f.x), lerp(Hash(i + float2(0.0, 1.0)), Hash(i + float2(1.0, 1.0)), f.x), f.y);
     }
-    // Variation de l'herbe (plan 86, GrassVariation) : bruit de valeur lissé, même formule que GrassCommon.gdshaderinc (gv_noise).
+    // Variation de l'herbe (plan 86, GrassVariation) : bruit de valeur lissé, même formule que le client Godot (gv_noise).
     float VHash(float2 i)
     {
         return frac(sin(dot(i, float2(127.1, 311.7))) * 43758.5453);
@@ -188,7 +188,7 @@ BRUIT_HLSL = """struct FRgGrass
 } rg;
 """
 
-# Couleur d'un sommet de brin (GrassBlades.gdshader, vertex). at : position Godot (m) de la racine.
+# Couleur d'un sommet de brin (le client Godot, vertex). at : position Godot (m) de la racine.
 COULEUR_HLSL = BRUIT_HLSL + maitres.FIELD_NOISE_HLSL + """float2 at = float2(RootY, -RootX) * 0.01;
 float2 world = at;
 float3 base = PlainColor;
@@ -208,7 +208,7 @@ float luma = dot(base, float3(0.299, 0.587, 0.114));
 float3 soil = lerp(base, float3(1.45, 1.12, 0.55) * luma, dry * 0.55);
 soil = lerp(soil, base * float3(0.78, 1.04, 0.72), lush * 0.6);
 soil *= 0.83 + 0.34 * (rg.Noise(at * 3.1 + 5.0) * 0.6 + rg.Noise(at * 8.7) * 0.4);
-// grass.tint (GrassCommon.gdshaderinc) : plages de centaines de mètres ; sans effet sous le bord de piste, comme Godot.
+// grass.tint : plages de centaines de mètres ; sans effet sous le bord de piste, comme Godot.
 if (GroundTint > 0.0 && VW.z <= 0.0)
 {
     float k = (rg.Fbm(at * 0.0042 + 71.0) * 0.65 + rg.Fbm(at * 0.013 + 13.0) * 0.35 - 0.5) * 2.0;
@@ -220,7 +220,7 @@ float3 col = lerp(soil * 0.85, tip, UV.y) * (0.9 + 0.2 * UV.x);
 col *= min(1.0, 0.3 / max(dot(col, float3(0.299, 0.587, 0.114)), 1e-3));
 // GrassVariation (plan 86) : teinte vers le paille par plages de 20 m, éclat par touffes de 2,5 m ; GV = 0 : inchangé.
 col = lerp(col, lerp(col, float3(0.62, 0.55, 0.30), 0.35 * rg.VNoise(at * 0.05)) * (0.85 + 0.3 * rg.VNoise(at * 0.4)), GV);
-""" + maitres.GRASS_DAMAGE_HLSL + """// Brin couché : plus clair et jauni (blade_color de GrassBlades.gdshader).
+""" + maitres.GRASS_DAMAGE_HLSL + """// Brin couché : plus clair et jauni (blade_color du client Godot).
 float lay = damage.x * (0.8 + 0.2 * Seed);
 float3 blade = lerp(col, col * float3(0.78, 0.72, 0.52), lay);
 // Herbe selon la saison (plan 91, grass_season) : GrassGreen = 1 (mode 0, F+22 coupé) laisse la couleur d'origine.
@@ -231,15 +231,20 @@ DEPLACEMENT_HLSL = (BRUIT_HLSL + maitres.FIELD_NOISE_HLSL + maitres.WIND_HLSL + 
 float3 offset = P - root;
 float2 at = float2(RootY, -RootX) * 0.01;
 float d = distance(root.xy, Eye.xy) * 0.01;
-float density = 1.0 - (1.0 - FarDensity) * smoothstep(FullDensity, ThinDensity, d);
-float keep = saturate((density * 1.08 - Rank) / 0.08);
+// Densité = courbe publiée par l'hôte (grass.densityByDistance, DensityCount échantillons de 0 à Radius), interpolée linéairement.
+float tableAt = saturate(d / Radius) * (DensityCount - 1.0);
+float tableLow = floor(tableAt);
+float tableHigh = min(tableLow + 1.0, DensityCount - 1.0);
+float density = lerp(Texture2DSampleLevel(DT, DTSampler, float2((tableLow + 0.5) / DensityCount, 0.5), 0).r,
+                     Texture2DSampleLevel(DT, DTSampler, float2((tableHigh + 0.5) / DensityCount, 0.5), 0).r, tableAt - tableLow);
+float keep = saturate((density * DensityBoost - Rank) / 0.08);
 float fade = 1.0 - smoothstep(Radius * 0.72, Radius, d);
 float2 lateral = float2(CosS * Width.x - SinS * Width.y, SinS * Width.x + CosS * Width.y);
 offset.xy += lateral * (1.0 / sqrt(density) - 1.0);
 offset.z *= 0.65 + 0.7 * rg.Noise(at * 0.9 + 3.0);
 offset.z *= lerp(1.0, 0.75 + 0.5 * rg.VNoise(at * 0.05), GV);   // GrassVariation (plan 86)
 float2 world = at;
-""" + maitres.GRASS_DAMAGE_HLSL + """// Brins arrachés avec la terre à nu ; couchés dans le sens du passage, sinon balancés (GrassBlades.gdshader).
+""" + maitres.GRASS_DAMAGE_HLSL + """// Brins arrachés avec la terre à nu ; couchés dans le sens du passage, sinon balancés.
 float uprooted = smoothstep(0.1, 0.55 + 0.4 * Seed, bare);
 float size = keep * fade * (1.0 - uprooted);
 """ + maitres.VERGE_DISTANCE_HLSL + """if (VW.z > 0.0)
@@ -337,9 +342,9 @@ def build_blade(m):
                        [("P", position, ""), ("RootX", root_x, ""), ("RootY", root_y, ""), ("RootZ", root_z, ""), ("Rank", rank, ""),
                         ("Seed", seed, ""), ("CosS", cos_s, ""), ("SinS", sin_s, ""), ("Width", width, ""), ("Along", along, ""),
                         ("Eye", maitres.vector3(m, "Eye", (0, 0, 0, 0), 1050), ""), ("Radius", maitres.scalar(m, "Radius", 45.0, 1200), ""),
-                        ("FullDensity", maitres.scalar(m, "FullDensity", 9.0, 1300), ""),
-                        ("ThinDensity", maitres.scalar(m, "ThinDensity", 40.0, 1400), ""),
-                        ("FarDensity", maitres.scalar(m, "FarDensity", 0.25, 1500), ""), ("Wet", wetness, ""),
+                        ("DT", maitres.field_texture(m, "DensityTable", 1300), ""),
+                        ("DensityCount", maitres.scalar(m, "DensityCount", 64.0, 1400), ""),
+                        ("DensityBoost", maitres.scalar(m, "DensityBoost", 1.08, 1500), ""), ("Wet", wetness, ""),
                         ("Time", rg.add(m, unreal.MaterialExpressionTime, -1700, 1600), ""),
                         ("DX", maitres.wind_param(m, "WindDirX", 1700), ""), ("DY", maitres.wind_param(m, "WindDirY", 1800), ""),
                         ("U", maitres.wind_param(m, "WindU", 1900), ""), ("SX", maitres.wind_param(m, "WindScrollX", 2000), ""),
@@ -361,7 +366,7 @@ def build_all():
     m = rg.create_material(MATERIAU, unreal.MaterialDomain.MD_SURFACE, maitres.DOSSIER)
     m.set_editor_property("used_with_instanced_static_meshes", True)
     build_blade(m)
-    return rg.finish(m) and maitres.verify(MATERIAU, ("GroundTexture", "UvScaleOffset", "Tint", "Eye", "Radius", "FarDensity", "DamageTex", "DamageWindow", "VergeTex", "VergeWindow", "GroundTint"))
+    return rg.finish(m) and maitres.verify(MATERIAU, ("GroundTexture", "UvScaleOffset", "Tint", "Eye", "Radius", "DensityTable", "DensityCount", "DensityBoost", "DamageTex", "DamageWindow", "VergeTex", "VergeWindow", "GroundTint"))
 
 
 # --- Import ----------------------------------------------------------------------------------------------------------
@@ -520,13 +525,13 @@ def place(actors, surfaces, missing, layout):
         actor = actors.spawn_actor_from_class(unreal.RacingGrass, unreal.Vector(0, 0, 0), unreal.Rotator(0, 0, 0))
         actor.set_actor_label("RgGrass")
         actor.set_tuft(tuft)
-        actor.set_layout(layout["radiusMeters"], layout["fullDensityMeters"], layout["sparseDensityMeters"], layout["farDensity"])
+        actor.set_layout(layout["radiusMeters"], layout["densityByDistance"])
         # Placement décrit par l'hôte (les tirages de chaque pavé viennent de lui en jeu) : le client n'en recopie aucune constante.
         actor.set_placement(layout["chunkMeters"], layout["marginMeters"], layout["shadowMeters"], layout["pointsPerSide"], layout["minUpNormal"],
                             layout["pointOrder"])
         for _, instance, corners, uvs in surfaces:
             total += actor.add_surface(instance, corners, uvs)
-    ground.log(f"herbe materiaux={len(surfaces)} triangles={total} rayon_m={layout['radiusMeters']} clairseme_m={layout['sparseDensityMeters']} "
+    ground.log(f"herbe materiaux={len(surfaces)} triangles={total} rayon_m={layout['radiusMeters']} echantillons_densite={len(layout['densityByDistance'])} "
                f"manquants={','.join(missing) or 'aucun'}")
     ground.log(f"herbe noms : {','.join(s[0] for s in surfaces) or 'aucun'}")
     return {"materials": len(surfaces), "triangles": total, "missing": missing}

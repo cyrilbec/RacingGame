@@ -25,12 +25,6 @@ internal sealed partial class GrassBlades : Node3D
     private static float RadiusMeters => _grass.RadiusMeters;
     private static float ReleaseMarginMeters => _grass.MarginMeters;
     private static float ShadowMeters => _grass.ShadowMeters;
-    private static float FullDensityMeters => _grass.FullDensityMeters;
-    private static float ThinDensityMeters => _grass.SparseDensityMeters;
-    private static float FarDensity => _grass.FarDensity;
-    private static float EdgeStartMeters => _grass.EdgeStartMeters;
-    private static float EdgeEndMeters => _grass.EdgeEndMeters;
-    private static float EdgeDensity => _grass.EdgeDensity;
     private static int PointsPerSide => _grass.PointsPerSide;
     private static int PointsPerChunk => _grass.PointsPerSide * _grass.PointsPerSide;
     private static int Stride => _grass.Step;
@@ -46,9 +40,20 @@ internal sealed partial class GrassBlades : Node3D
     private static float CoverAboveMeters => _grass.CoverAboveMeters;
     private static float CoverMarginMeters => _grass.CoverMarginMeters;
     private static Vector2[] _coverProbes = [];
+    /// <summary>Courbe de densité publiée (<see cref="GrassInfo.DensityByDistance"/>), de 0 à <see cref="RadiusMeters"/> ; interpolée linéairement.</summary>
+    private static float[] _densityTable = [];
+
+    private static float Density(float distance)
+    {
+        if (_densityTable.Length == 0) return 1f;
+        float at = Mathf.Clamp(distance / RadiusMeters, 0f, 1f) * (_densityTable.Length - 1);
+        int low = Math.Min((int)at, _densityTable.Length - 1), high = Math.Min(low + 1, _densityTable.Length - 1);
+        return Mathf.Lerp(_densityTable[low], _densityTable[high], at - low);
+    }
 
     private static GrassInfo Use(GrassInfo grass)
     {
+        _densityTable = [.. grass.DensityByDistance];
         _coverProbes = [.. grass.CoverProbes.Select(p => new Vector2(p.X, p.Y))];
         return _grass = grass;
     }
@@ -107,8 +112,8 @@ internal sealed partial class GrassBlades : Node3D
             material.SetShaderParameter("radius", RadiusMeters);
             material.SetShaderParameter("wind_on", RenderQualitySettings.Has(RenderFeature.WindGrass));
             material.SetShaderParameter("wake_on", RenderQualitySettings.Has(RenderFeature.WindWake));
-            material.SetShaderParameter("thinning", new Vector3(FullDensityMeters, ThinDensityMeters, FarDensity));
-            material.SetShaderParameter("edge_thinning", new Vector3(EdgeStartMeters, EdgeEndMeters, EdgeDensity / FarDensity));
+            material.SetShaderParameter("density_table", _densityTable);
+            material.SetShaderParameter("density_boost", (float)PresentationConstants.GrassDensityBoost);
         }
     }
 
@@ -215,9 +220,7 @@ internal sealed partial class GrassBlades : Node3D
         foreach ((Vector2I cell, List<Slot> slots) in _live)
         {
             float distance = Distance(cell, at);
-            float density = 1f - (1f - FarDensity) * Mathf.SmoothStep(FullDensityMeters, ThinDensityMeters, distance);
-            density *= 1f - (1f - EdgeDensity / FarDensity) * Mathf.SmoothStep(EdgeStartMeters, EdgeEndMeters, distance);
-            float limit = MathF.Min(1f, density * 1.08f * RenderSettingsApply.Percent(HostRenderSetting.GrassDensity) / 100f);
+            float limit = MathF.Min(1f, Density(distance) * (float)PresentationConstants.GrassDensityBoost *RenderSettingsApply.Percent(HostRenderSetting.GrassDensity) / 100f);
             bool shadow = distance < ShadowMeters;
             foreach (Slot slot in slots)
             {

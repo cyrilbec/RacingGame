@@ -20,6 +20,9 @@ internal sealed partial class NightLights : Node3D
     internal const float CutoffMeters = 150f, RefreshSeconds = 0.25f;
     private const uint Seed = 0x9E3779B9u;
 
+    /// <summary>Couleur publiée par le contrat (RVB linéaire) dans l'espace des couleurs de Godot (sRGB).</summary>
+    private static Color Display(System.Numerics.Vector3 linear) => new Color(linear.X, linear.Y, linear.Z).LinearToSrgb();
+
     private readonly List<Light3D> _lights = [];
     private readonly List<(StandardMaterial3D Material, float Nits)> _emissives = [];
     private float[] _distance = [];
@@ -51,7 +54,7 @@ internal sealed partial class NightLights : Node3D
         foreach (NightLightInfo source in sources)
         {
             Vector3 position = CoordinateConverter.ToGodotPosition(source.PositionMeters);
-            Color color = ColorTemperature.ToColor(source.ColorK);
+            Color color = Display(source.Color);
             float energy = source.Candela / VehicleLamps.LuxPerEnergy;
             Light3D light;
             if (string.Equals(source.Kind, "Point", StringComparison.OrdinalIgnoreCase))
@@ -80,10 +83,10 @@ internal sealed partial class NightLights : Node3D
     private void BuildFixtures(IReadOnlyList<NightFixtureInfo> fixtures)
     {
         BoxMesh unit = new() { Size = Vector3.One };
-        foreach (IGrouping<(float, float), NightFixtureInfo> group in fixtures.GroupBy(f => (f.ColorK, f.LuminanceNits)))
+        foreach (IGrouping<(System.Numerics.Vector3, float), NightFixtureInfo> group in fixtures.GroupBy(f => (f.Color, f.LuminanceNits)))
         {
             NightFixtureInfo[] items = [.. group];
-            Color color = ColorTemperature.ToColor(items[0].ColorK);
+            Color color = Display(items[0].Color);
             StandardMaterial3D material = new()
             {
                 AlbedoColor = new Color(0.02f, 0.02f, 0.02f), EmissionEnabled = true, Emission = color, EmissionEnergyMultiplier = 0f
@@ -133,7 +136,7 @@ internal sealed partial class NightLights : Node3D
                     {
                         copy = (StandardMaterial3D)standard.Duplicate();
                         copy.EmissionEnabled = true;
-                        copy.Emission = ColorTemperature.ToColor(rule.ColorK);
+                        copy.Emission = Display(rule.Color);
                         copy.EmissionEnergyMultiplier = 0f;
                         if (copy.AlbedoTexture is { } texture)
                         {

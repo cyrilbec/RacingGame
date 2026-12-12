@@ -5,7 +5,7 @@
 class SWidget;
 
 /**
- * Écran de chargement (comme LoadingScreen.cs, Godot) : libellé de l'étape et barre de progression par-dessus le jeu.
+ * Écran de chargement (comme le client Godot) : libellé de l'étape et barre de progression par-dessus le jeu.
  * La barre ne recule jamais. Un changement de carte retire les widgets : la dernière image reste à l'écran pendant qu'il bloque.
  */
 class FRacingLoadingScreen

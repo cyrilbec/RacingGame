@@ -162,11 +162,8 @@ internal sealed class SkyDriver
         }
         _moon.ShadowEnabled = moonUp && toSun.Y < 0f && _look.Sun.ShadowEnabled;
 
-        // Éclat de surface équivalent pleine lune : l'éclairement relatif contient la loi de phase, pas la surface éclairée.
-        float cosPhase = Mathf.Clamp(-toSun.Dot(toMoon), -1f, 1f);
-        float phaseDeg = Mathf.RadToDeg(Mathf.Acos(cosPhase));
-        float phaseFactor = Mathf.Pow(10f, -0.4f * (0.026f * phaseDeg + 4e-9f * phaseDeg * phaseDeg * phaseDeg * phaseDeg));
-        float surface = moonUp ? sky.MoonIlluminanceRel / Mathf.Max(phaseFactor, 1e-3f) : 0f;
+        // Éclat de surface équivalent pleine lune : calculé par l'hôte.
+        float surface = moonUp ? sky.MoonSurfaceRel : 0f;
 
         // Équatorial J2000 vers monde : colonnes = images des axes, converties en repère Godot (le ciel lit eq = Mᵀ · direction).
         System.Numerics.Quaternion q = sky.CelestialRotation;

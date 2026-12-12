@@ -16,6 +16,19 @@ public static class NightSkyModel
         return Math.Pow(10, -0.4 * (0.026 * a + 4e-9 * a * a * a * a));
     }
 
+    /// <summary>
+    /// Éclat de surface équivalent pleine lune : l'éclairement relatif contient la loi de phase, pas la surface éclairée.
+    /// Phase = angle entre la direction de la lune et l'opposé de celle du soleil (repère indifférent) ; 0 si la lune est couchée.
+    /// </summary>
+    public static float MoonSurfaceRel(Vector3 sunDirection, Vector3 moonDirection, float moonDisc, float moonIlluminanceRel)
+    {
+        if (moonDirection.LengthSquared() <= 0.5f || moonDisc <= 0f || moonIlluminanceRel <= 0f) return 0f;
+        Vector3 toSun = sunDirection.LengthSquared() > 1e-12f ? Vector3.Normalize(sunDirection) : Vector3.Zero;
+        float cosPhase = Math.Clamp(-Vector3.Dot(toSun, Vector3.Normalize(moonDirection)), -1f, 1f);
+        float phaseDeg = (float)(Math.Acos(cosPhase) * 180 / Math.PI);
+        return moonIlluminanceRel / Math.Max((float)PhaseFactor(phaseDeg), 1e-3f);
+    }
+
     /// <summary>Éclairement normal de la lune En (lux, formule 2), nul sous l'horizon.</summary>
     internal static double MoonNormalLux(double moonElevDeg, double phaseAngleDeg, double altitudeM, double beta)
     {
