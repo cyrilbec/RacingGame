@@ -229,7 +229,7 @@ internal static class MobileObjectScenarios
             && fallback.Obstacles.SequenceEqual(originals), "profil invalide : signalement et conservation atomique de la collision source");
     }
 
-    private sealed class Particle : IVehicleSimulation, IChassisCollisionBody, ISimulationStateStore
+    internal sealed class Particle : IVehicleSimulation, IChassisCollisionBody, ISimulationStateStore
     {
         public Vector3 Position, Velocity, TotalImpulse;
         private Vector3 _impulse;

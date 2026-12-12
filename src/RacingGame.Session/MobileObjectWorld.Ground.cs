@@ -53,26 +53,50 @@ internal sealed partial class MobileObjectWorld
         float penetration = support - Vector3.Dot(state.PositionMeters - planePoint, normal);
         if (penetration <= 0) return;
 
-        // The ground contact is the centre of the supporting face. A corner impulse
-        // here creates artificial spin on a flat surface and prevents stable sleep.
-        Vector3 arm = -SupportRadius(body.Half, state.Orientation, normal) * normal;
-        Vector3 point = state.PositionMeters + arm;
-        Vector3 velocity = VelocityAt(i, arm);
-        float normalSpeed = Vector3.Dot(velocity, normal);
-        float inverseMass = InverseMassAt(i, arm, normal);
-        float impulse = MathF.Max(0, (-(1 + body.Profile.Restitution) * normalSpeed + .2f * penetration / dt) / inverseMass);
-        if (impulse > 0) Apply(i, arm, impulse * normal);
-
-        velocity = VelocityAt(i, arm);
-        Vector3 tangentVelocity = velocity - Vector3.Dot(velocity, normal) * normal;
-        float tangentSpeed = tangentVelocity.Length();
-        if (tangentSpeed > 1e-5f)
+        // Contacts sit on the box vertices at or under the plane (a face rests on its four corners,
+        // an edge on two), so a tumbling box loses energy on each edge instead of rolling like a wheel.
+        Span<Vector3> arms = stackalloc Vector3[8];
+        Span<float> accumulatedNormal = stackalloc float[8];
+        Span<Vector3> accumulatedTangent = stackalloc Vector3[8];
+        float centreHeight = Vector3.Dot(state.PositionMeters - planePoint, normal);
+        int count = 0;
+        for (int corner = 0; corner < 8; corner++)
         {
-            Vector3 tangent = tangentVelocity / tangentSpeed;
-            float tangentMass = InverseMassAt(i, arm, tangent);
-            float frictionImpulse = MathF.Min(tangentSpeed / tangentMass, body.Profile.GroundFriction * impulse);
-            Apply(i, arm, -frictionImpulse * tangent);
+            Vector3 arm = ((corner & 1) == 0 ? -body.Half.X : body.Half.X) * x
+                + ((corner & 2) == 0 ? -body.Half.Y : body.Half.Y) * y
+                + ((corner & 4) == 0 ? -body.Half.Z : body.Half.Z) * z;
+            if (centreHeight + Vector3.Dot(arm, normal) <= .002f) arms[count++] = arm;
         }
+
+        float impulse = 0;
+        for (int iteration = 0; iteration < 4; iteration++)
+            for (int c = 0; c < count; c++)
+            {
+                Vector3 arm = arms[c];
+                float height = centreHeight + Vector3.Dot(arm, normal);
+                Vector3 velocity = VelocityAt(i, arm);
+                float normalSpeed = Vector3.Dot(velocity, normal);
+                float bounce = normalSpeed < -.5f ? body.Profile.Restitution : 0;
+                float wanted = height > 0 ? -(normalSpeed + height / dt) : -(1 + bounce) * normalSpeed - .2f * height / dt;
+                float delta = wanted / InverseMassAt(i, arm, normal);
+                float updated = MathF.Max(0, accumulatedNormal[c] + delta);
+                delta = updated - accumulatedNormal[c];
+                accumulatedNormal[c] = updated;
+                if (delta != 0) Apply(i, arm, delta * normal);
+
+                velocity = VelocityAt(i, arm);
+                Vector3 tangentVelocity = velocity - Vector3.Dot(velocity, normal) * normal;
+                float tangentSpeed = tangentVelocity.Length();
+                if (tangentSpeed <= 1e-6f) continue;
+                Vector3 tangent = tangentVelocity / tangentSpeed;
+                Vector3 friction = accumulatedTangent[c] - tangentSpeed / InverseMassAt(i, arm, tangent) * tangent;
+                float limit = body.Profile.GroundFriction * accumulatedNormal[c];
+                float length = friction.Length();
+                if (length > limit) friction *= limit / length;
+                Apply(i, arm, friction - accumulatedTangent[c]);
+                accumulatedTangent[c] = friction;
+            }
+        for (int c = 0; c < count; c++) impulse += accumulatedNormal[c];
 
         Vector3 angularVelocity = state.AngularVelocityRadPerSec;
         float angularSpeed = angularVelocity.Length();
@@ -86,7 +110,7 @@ internal sealed partial class MobileObjectWorld
         }
 
         state.PositionMeters += normal * MathF.Min(penetration, MathF.Max(.001f, support));
-        if (impulse > 0) _normalImpulses[i] += impulse;
+        // Ground impulses are not added to the break load: the board breaks under what hits it, not when it tips over.
     }
 
     private void ResolveStaticObstacle(int i, ITrackCollisionQuery collisions, float dt)

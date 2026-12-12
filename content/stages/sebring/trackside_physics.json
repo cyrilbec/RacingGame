@@ -4264,7 +4264,7 @@
   ],
   "profiles": {
     "braking-board": {
-      "breakForceN": 800,
+      "breakForceN": 1180,
       "family": "mobile",
       "visualOrigin": "base",
       "forceWindowSeconds": 0.02,
