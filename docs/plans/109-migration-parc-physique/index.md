@@ -21,11 +21,12 @@ Objectif : Étendre la couverture et qualifier voiture par voiture l’IndyCar, 
 
 ## Acquis
 
-- Aucun prompt fait pour l’instant.
+- Prompt 01 : 24 scénarios « parc : » dans `ParcCouvertureScenarios.cs` et `ParcAnalytique.cs` ; références et tolérances figées, le prompt qui branche remplace seulement `ParcOptIn.Require`.
+- Prompt 01 : à créer par les prompts suivants : `snow` et `ice` au catalogue (03), `fingerprints/solver-m1.json` et `targets/indycar_2026_road.json` (05) ; la cartographie existant/adapter/implémenter est dans la doc de `ParcCouverture`.
 
 ## Prompts
 
-- [Prompt 01 — Écrire les scénarios de couverture](prompt-01.md) — À faire
+- [Prompt 01 — Écrire les scénarios de couverture](prompt-01.md) — Fait
 - [Prompt 02 — Étendre les trains indépendants](prompt-02.md) — À faire — dépend de 01
 - [Prompt 11 — Ajouter les trains liés](prompt-11.md) — À faire — dépend de 02
 - [Prompt 12 — Ajouter la compliance des silentblocs](prompt-12.md) — À faire — dépend de 11
