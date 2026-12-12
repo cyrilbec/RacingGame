@@ -63,7 +63,9 @@ ARacingEnvironment::ARacingEnvironment()
 	Sun->LightSourceAngle = 0.5357f;
 	Sun->SetWorldRotation(FRotator(-48.f, 214.2f, 0.f));
 	Sun->SetAtmosphereSunLight(true);
-	Sun->bPerPixelAtmosphereTransmittance = true;
+	// Pas de transmittance par pixel : la planète de l'atmosphère affleure à l'altitude 0, et tout ce qui est plus bas (Long Beach,
+	// jusqu'à -2 m) ne recevait plus le soleil, avec un bord qui se déplaçait avec la caméra.
+	Sun->bPerPixelAtmosphereTransmittance = false;
 	Sun->SetCastShadows(true);
 		Sun->ForwardShadingPriority = 1;   // lumière retenue pour le forward shading (plusieurs directionnelles en concurrence)
 
@@ -76,7 +78,7 @@ ARacingEnvironment::ARacingEnvironment()
 	Moon->SetAtmosphereSunLight(true);
 	Moon->SetAtmosphereSunLightIndex(1);
 	Moon->AtmosphereSunDiskColorScale = FLinearColor::Black;   // le disque est celui de M_RgNightSky (phase)
-	Moon->bPerPixelAtmosphereTransmittance = true;
+	Moon->bPerPixelAtmosphereTransmittance = false;   // même raison que le soleil
 	Moon->SetCastShadows(false);
 	Moon->SetVisibility(false);
 
