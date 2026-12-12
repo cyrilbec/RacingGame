@@ -28,13 +28,15 @@ Objectif : toute entorse aux règles 1 à 24 du cadrage fait échouer la compila
 - Prompt 02 : cas de retrait d'analyseur = cible csproj `BeforeTargets=CoreCompile` qui précède celle de GardeFous.targets ; nouveaux cas dans `GardeFousScenarios.<Domaine>.cs` via une méthode `xxxCases()` ajoutée à `Cases()`.
 - Prompt 03 : RG0005 à RG0009 sont dans `RgProjectRulesTask` (`GardeFous.targets`) ; `RgProject` porte `BuildTasks` et `Aot="false"`, et `src/code-tiers.txt` liste le code tiers exempté de la taille.
 - Prompt 03 : `VerifyProjects` ne compare plus que projets, références et paquets ; `VerifyAot`, `VerifyFileSizes` et `VerifyContentOutsideSrc` sont retirés. Le cas G2 utilise `NoWarn` `IL2026;IL2057` au lieu de `IsAotCompatible=false`.
+- Prompt 04 : analyseur branché partout, RG2001/2002/2006/2007/2008/2010/2011 et RS0030 (ConfigFile, Process) prouvés par 9 cas, contrôles équivalents retirés des scénarios.
+- Prompt 04 : le témoin launcher exige un restore préalable de Composition dans l'arbre temporaire (fait dans `Build`).
 
 ## Prompts
 
 - [Prompt 01 — Mesures préalables](prompt-01.md) — Fait
 - [Prompt 02 — Contournements refusés au build](prompt-02.md) — Fait — dépend de 01
 - [Prompt 03 — Règles de projet au build](prompt-03.md) — Fait — dépend de 02
-- [Prompt 04 — Analyseur partout et règles simples](prompt-04.md) — À faire — dépend de 03
+- [Prompt 04 — Analyseur partout et règles simples](prompt-04.md) — Fait — dépend de 03
 - [Prompt 05 — Sens solveur et présentation](prompt-05.md) — À faire — dépend de 04
 - [Prompt 06 — Déterminisme au build](prompt-06.md) — À faire — dépend de 04
 - [Prompt 07 — Frontière Unreal au pré-build](prompt-07.md) — À faire
