@@ -24,11 +24,12 @@ Objectif : Donner au peloton un sillage physique (aspiration, perte d’appui av
 ## Acquis
 
 - Prompt 01 : 9 scénarios dans `AeroWakeScenarios.cs` (libellés « aérodynamique : sillage / vol / roue libre », « vent : advection ») ; ils échouent avec « API absente » jusqu'aux prompts 02 à 06 ; anciens scénarios aéro et vent verts.
+- Prompt 02 : `RacingGame.Physics.AeroWakeField.Deficit/Combine` et `AeroWakeSettings` (défauts du contrat par `default`) ; x = −Δ·ê (derrière le meneur), à corriger dans le contrat-sillage (signe) ; Combine = min(max, √(a²+b²)) replié par indice.
 
 ## Prompts
 
 - [Prompt 01 — Écrire les scénarios aéro](prompt-01.md) — Fait
-- [Prompt 02 — Calculer le champ de sillage](prompt-02.md) — À faire — dépend de 01
+- [Prompt 02 — Calculer le champ de sillage](prompt-02.md) — Fait — dépend de 01
 - [Prompt 03 — Appliquer le sillage aux efforts](prompt-03.md) — À faire — dépend de 02
 - [Prompt 04 — Brancher le sillage dans la session](prompt-04.md) — À faire — dépend de 03
 - [Prompt 05 — Ajouter l’écoulement transversal](prompt-05.md) — À faire — dépend de 01
