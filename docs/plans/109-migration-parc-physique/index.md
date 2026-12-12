@@ -24,6 +24,8 @@ Objectif : Étendre la couverture et qualifier voiture par voiture l’IndyCar, 
 - Prompt 01 : 24 scénarios « parc : » dans `ParcCouvertureScenarios.cs` et `ParcAnalytique.cs` ; références et tolérances figées, le prompt qui branche remplace seulement `ParcOptIn.Require`.
 - Prompt 01 : à créer par les prompts suivants : `snow` et `ice` au catalogue (03), `fingerprints/solver-m1.json` et `targets/indycar_2026_road.json` (05) ; la cartographie existant/adapter/implémenter est dans la doc de `ParcCouverture`.
 - Prompt 02 : producteurs MacPherson (`type: macPherson`, `strutTop`), multibras (`multiLink`) et basculeur (`rocker`) dans `SuspensionKinematics` ; le double triangle reste identique au bit près.
+- Prompt 06 : AMG basculée (`physicsModel` tables, copie d'origine `variants/mercedes_amg_gt3.historique.json`). Saturation de pneu du mode nouveau plafonnée à `min(u, 1)` ; traces de gomme (départ 1,2) muettes pour les voitures du mode nouveau, à traiter aux prompts 07 à 09.
+- Prompt 06 : écarts rattachés à D9 pour le prompt 09 : slalom à 197 km/h (dérive arrière 9,2° contre 5,3°, perte de contrôle au 3e cycle) ; creux statique historique 16 mm trop bas, corrigé en mode nouveau.
 - Prompt 05 : IndyCar basculée (`physicsModel` + `kinematics` pushrod). Manifeste d'origine en `variants/indycar_2026_road.historique.json` ; `solver-m1.json` porte le mode nouveau. Marqueur de chantier créé : `verify.ps1` complet refusé jusqu'à la finalisation.
 - Prompt 05 : `kinematics` au combiné : raideur, amortissement et barre = valeur à la roue ÷ rapport de levier² (IndyCar 0,585 AV, 0,578 AR). Pour AMG et Cup, convertir de la même façon ; retirer les clés de pivot de `steering.front` pour les trains à tables.
 - Prompt 05 : écarts documentés — D2 (1,83 g) et D5 (101 m) hors bande, rattachés à leur cible (prompt 09) ; MO1 (monte à bloc de pneu propre) non branché ; essai en jeu Road Atlanta à faire en fin de plan.
@@ -42,7 +44,7 @@ Objectif : Étendre la couverture et qualifier voiture par voiture l’IndyCar, 
 - [Prompt 03 — Étendre le contact humide et meuble](prompt-03.md) — Fait — dépend de 12
 - [Prompt 04 — Intégrer les états du pneu et leurs sorties](prompt-04.md) — Fait — dépend de 03
 - [Prompt 05 — Migrer l’IndyCar](prompt-05.md) — Fait — dépend de 04 — essai en jeu
-- [Prompt 06 — Migrer l’AMG GT3](prompt-06.md) — À faire — dépend de 05 — essai en jeu
+- [Prompt 06 — Migrer l’AMG GT3](prompt-06.md) — Fait — dépend de 05 — essai en jeu
 - [Prompt 07 — Migrer la Porsche Cup](prompt-07.md) — À faire — dépend de 06 — essai en jeu
 - [Prompt 13 — Migrer la Porsche GT3 R](prompt-13.md) — À faire — dépend de 07 — essai en jeu
 - [Prompt 08 — Vérifier le déploiement en grille mixte](prompt-08.md) — À faire — dépend de 05, 06, 07, 13
