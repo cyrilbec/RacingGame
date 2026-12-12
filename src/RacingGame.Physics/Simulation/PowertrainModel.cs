@@ -51,6 +51,12 @@ internal sealed partial class PowertrainModel
     /// <summary>Mechanical power of the electric motor (kW, positive when deploying); 0 without an <c>engine.hybrid</c> block.</summary>
     internal float HybridPowerKw => _hybridPowerKw;
 
+    /// <summary>Push-to-pass and hybrid outputs of the last step; null without either block.</summary>
+    internal PowertrainPresentation? Presentation => _pushToPass is null && _hybrid is null ? null : new PowertrainPresentation(
+        _pushToPass is not null, _pushToPass?.Active ?? false, _hybrid is not null,
+        (float)(_pushToPass?.RemainingSeconds ?? 0d), (float)(_pushToPass?.CooldownSeconds ?? 0d),
+        HybridEnergyKj, HybridEnergyFraction, _hybridPowerKw);
+
     public PowertrainModel(WheelTorqueDistributor distributeWheelTorque, WheelSpeedPredictor predictWheelSpeeds)
     {
         _distributeWheelTorque = distributeWheelTorque;

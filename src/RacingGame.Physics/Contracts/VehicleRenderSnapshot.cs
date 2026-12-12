@@ -111,4 +111,23 @@ public struct VehicleRenderSnapshot
     public Vector4? WheelSteeringAnglesRad;
     public Vector4? WheelCamberAnglesRad;
     public ForceFeedbackOutput? ForceFeedback;
+    /// <summary>Push-to-pass quota and hybrid energy; null when the vehicle has neither an <c>engine.pushToPass</c> nor an <c>engine.hybrid</c> block.</summary>
+    public PowertrainPresentation? Powertrain;
+}
+
+/// <summary>Powertrain outputs read by the HUD, the dashboard and the sound without feedback on the solver (plan 112).</summary>
+public readonly record struct PowertrainPresentation(
+    bool PushToPassPresent, bool PushToPassActive, bool HybridPresent,
+    float PushToPassRemainingSeconds, float PushToPassCooldownSeconds,
+    float HybridEnergyKj, float HybridEnergy01, float HybridPowerKw)
+{
+    /// <summary>Same blend for the continuous values, the newer state for the flags.</summary>
+    public static PowertrainPresentation Lerp(in PowertrainPresentation a, in PowertrainPresentation b, float t) => b with
+    {
+        PushToPassRemainingSeconds = float.Lerp(a.PushToPassRemainingSeconds, b.PushToPassRemainingSeconds, t),
+        PushToPassCooldownSeconds = float.Lerp(a.PushToPassCooldownSeconds, b.PushToPassCooldownSeconds, t),
+        HybridEnergyKj = float.Lerp(a.HybridEnergyKj, b.HybridEnergyKj, t),
+        HybridEnergy01 = float.Lerp(a.HybridEnergy01, b.HybridEnergy01, t),
+        HybridPowerKw = float.Lerp(a.HybridPowerKw, b.HybridPowerKw, t)
+    };
 }

@@ -71,6 +71,25 @@ internal static class FrameViewBuilder
         FillWipers(in presentation, ref view.Wipers);
         FillDashboard(in presentation, in status, ref view.Dashboard);
         FillTyres(in presentation, coordinates, inputs.Tires, inputs.DeltaSeconds, ref view.Tyres);
+        FillPowertrain(in presentation, ref view.Powertrain);
+    }
+
+    /// <summary>Push-to-pass et hybride : tout à zéro sans bloc <c>engine.pushToPass</c> ni <c>engine.hybrid</c>.</summary>
+    private static void FillPowertrain(in VehiclePresentation presentation, ref PowertrainView target)
+    {
+        if (presentation.Powertrain is not { } p)
+        {
+            target = default;
+            return;
+        }
+        target.PushToPassPresent = p.PushToPassPresent ? (byte)1 : (byte)0;
+        target.PushToPassActive = p.PushToPassActive ? (byte)1 : (byte)0;
+        target.HybridPresent = p.HybridPresent ? (byte)1 : (byte)0;
+        target.PushToPassRemainingSeconds = p.PushToPassRemainingSeconds;
+        target.PushToPassCooldownSeconds = p.PushToPassCooldownSeconds;
+        target.HybridEnergyKj = p.HybridEnergyKj;
+        target.HybridEnergy01 = p.HybridEnergy01;
+        target.HybridPowerKw = p.HybridPowerKw;
     }
 
     /// <summary>

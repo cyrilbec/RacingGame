@@ -41,6 +41,14 @@ public struct PhysicsTelemetry
     public float HybridEnergyKj;
     /// <summary>Mechanical power of the electric motor (kW), positive when deploying, negative when regenerating.</summary>
     public float HybridPowerKw;
+    /// <summary>Energy stored by the hybrid system as a fraction of the capacity (0 to 1); 0 without an <c>engine.hybrid</c> section.</summary>
+    public float HybridEnergyFraction;
+    /// <summary>Remaining push-to-pass quota (s); 0 without an <c>engine.pushToPass</c> section.</summary>
+    public float PushToPassRemainingSeconds;
+    /// <summary>Push-to-pass is active.</summary>
+    public bool PushToPassActive;
+    /// <summary>Delay before the push-to-pass can be activated again (s).</summary>
+    public float PushToPassCooldownSeconds;
 }
 
 /// <summary>Openness in manifest order, with up to four devices. Unused positions are zero.</summary>

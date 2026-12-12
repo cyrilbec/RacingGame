@@ -53,6 +53,8 @@ public readonly record struct VehiclePresentation(
     public RacingGame.Physics.Presentation.HoodMountPresentation? HoodMount { get; init; }
     /// <summary>Damage state; null when the mode is Off or the vehicle has no <c>physics.damage</c> section.</summary>
     public DamageState? Damage { get; init; }
+    /// <summary>Push-to-pass quota and hybrid energy; null when the vehicle has neither block.</summary>
+    public PowertrainPresentation? Powertrain { get; init; }
 
     /// <summary>Same value in every field. The built-in equality is invalid on the inline arrays this type holds, so the generated
     /// equality delegates here.</summary>
@@ -71,6 +73,7 @@ public readonly record struct VehiclePresentation(
         CenterOfMassFromAxleMidpointMeters == other.CenterOfMassFromAxleMidpointMeters &&
         TireDeformations == other.TireDeformations && TireFlatSpotDepthMm == other.TireFlatSpotDepthMm &&
         TireEmissions == other.TireEmissions && Wipers == other.Wipers && HoodMount == other.HoodMount &&
+        Powertrain == other.Powertrain &&
         (Damage is { } damage ? other.Damage is { } otherDamage && damage.SameAs(in otherDamage) : other.Damage is null);
 
     public readonly bool Equals(VehiclePresentation other) => SameAs(in other);
@@ -120,7 +123,8 @@ public readonly record struct VehicleFrame(VehicleState State, VehiclePresentati
                 TireDeformations = state.HasTireDeformations ? state.TireDeformations : null,
                 TireFlatSpotDepthMm = state.TireFlatSpotDepthMm,
                 TireEmissions = state.HasTireEmissions ? state.TireEmissions : null,
-                Damage = state.HasDamage ? state.Damage : null
+                Damage = state.HasDamage ? state.Damage : null,
+                Powertrain = state.Powertrain
             }){ ForceFeedback = state.ForceFeedback, GearChange = state.GearChange };
 }
 

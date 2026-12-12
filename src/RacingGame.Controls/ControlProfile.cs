@@ -70,6 +70,8 @@ public sealed class ControlProfile
     public int FreeCameraKeysRevision { get; set; }
     /// <summary>0 : profil écrit avant le mode photo, ses touches par défaut sont à ajouter (<see cref="ControlDefaults.AddPhotoKeys"/>).</summary>
     public int PhotoKeysRevision { get; set; }
+    /// <summary>0 : profil écrit avant le groupe motopropulseur (plan 112), ses touches par défaut sont à ajouter (<see cref="ControlDefaults.AddPowertrainKeys"/>).</summary>
+    public int PowertrainKeysRevision { get; set; }
     /// <summary>Total steering base rotation, lock to lock, in degrees. Configure the same value in its vendor driver.</summary>
     public float WheelRotationRangeDegrees { get; set; } = 900f;
     public ProfileFfb Ffb { get; set; } = new(FfbMode.Disabled, new(), true, 0);
@@ -98,6 +100,7 @@ public sealed class ControlProfile
         SuspensionHubEnabled = SuspensionHubEnabled,
         FreeCameraKeysRevision = FreeCameraKeysRevision,
         PhotoKeysRevision = PhotoKeysRevision,
+        PowertrainKeysRevision = PowertrainKeysRevision,
         WheelRotationRangeDegrees = WheelRotationRangeDegrees,
         Ffb = Ffb,
         Bindings = [.. Bindings]
@@ -182,12 +185,39 @@ public static class ControlDefaults
         (ControlActionKind.PhotoExposureIncrease, '6')
     ];
 
+    // Groupe motopropulseur (plan 112), clavier : P push-to-pass, O déploiement hybride (maintenu), L récupération. Les commandes
+    // sont ignorées par une voiture sans bloc ; la palette de récupération d'un volant s'affecte dans le lanceur.
+    private static readonly (ControlActionKind Action, int Key)[] PowertrainKeys =
+    [
+        (ControlActionKind.PushToPass, 'P'),
+        (ControlActionKind.HybridDeploy, 'O'),
+        (ControlActionKind.HybridRegen, 'L')
+    ];
+
     public static ControlProfile Hardware(string name)
     {
         ControlProfile profile = new() { Name = name };
         AddFreeCameraKeys(profile);
         AddPhotoKeys(profile);
+        AddPowertrainKeys(profile);
         return profile;
+    }
+
+    /// <summary>Ajoute les touches par défaut du push-to-pass et de l'hybride aux actions sans affectation, sauf si une autre
+    /// commande de conduite porte déjà la touche.</summary>
+    public static void AddPowertrainKeys(ControlProfile profile)
+    {
+        foreach ((ControlActionKind action, int key) in PowertrainKeys)
+        {
+            if (!profile.GetBindings(action).IsEmpty) continue;
+            if (profile.Bindings.Any(row =>
+                    !ControlCatalog.IsFreeCameraOnly(row.Action.Kind) && !ControlCatalog.IsPhotoOnly(row.Action.Kind) &&
+                    (Uses(row.Primary, key) || Uses(row.Secondary, key)))) continue;
+            profile.SetBindings(new(action, Primary: new DigitalBinding(KeyboardDevice, key)));
+        }
+        profile.PowertrainKeysRevision = 1;
+
+        static bool Uses(DigitalBinding? binding, int key) => binding is { Kind: InputKind.Key } && binding.Code == key;
     }
 
     /// <summary>Ajoute les touches par défaut du mode photo aux actions sans affectation. F11 n'est pas ajoutée si une autre
@@ -247,6 +277,7 @@ public static class ControlDefaults
         if (keys.SuspensionHub != 0) profile.Bindings.Add(Key(ControlActionKind.SuspensionHub, keys.SuspensionHub));
         AddFreeCameraKeys(profile);
         AddPhotoKeys(profile);
+        AddPowertrainKeys(profile);
         return profile;
 
         static ActionBindings Key(ControlAction action, int key) =>
