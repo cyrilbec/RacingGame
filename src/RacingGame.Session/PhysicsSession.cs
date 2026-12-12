@@ -106,11 +106,13 @@ public sealed partial class PhysicsSession(
     private void ApplyWind(long tick)
     {
         if (_wind is not { } wind) return;
-        System.Numerics.Vector3 velocity = wind.Evaluate(tick / (double)Rate.FrequencyHz).VelocityMps;
+        double t = tick / (double)Rate.FrequencyHz;
+        System.Numerics.Vector3 velocity = wind.EvaluateAt(t, _playerStep.State.PositionMeters).VelocityMps;
         _wakeWind = velocity;
         if (solver is IWindReceiver player) player.SetWind(velocity);
         for (int i = 0; i < _opponentCount; i++)
-            if (_opponentSolvers[i] is IWindReceiver opponent) opponent.SetWind(velocity);
+            if (_opponentSolvers[i] is IWindReceiver opponent)
+                opponent.SetWind(wind.EvaluateAt(t, _opponentResults[i].State.PositionMeters).VelocityMps);
     }
 
     private int StoreCount => 4 + _opponentCount + (_tireState is null ? 0 : 1) + (_mobileWorld is null ? 0 : 1) + (_scheduler is null ? 0 : 1);

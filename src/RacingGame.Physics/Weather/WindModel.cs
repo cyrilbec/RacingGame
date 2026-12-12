@@ -54,6 +54,17 @@ public sealed class WindModel
         return new WindSample((float)mean, (float)speed, (float)theta, velocity);
     }
 
+    /// <summary>Vent au point donné : le champ est advecté par le vent moyen, soit Evaluate(t − (p·ĥ)/max(U, 1)). Calme : Evaluate(t).</summary>
+    public WindSample EvaluateAt(double simulatedSeconds, Vector3 positionMeters)
+    {
+        WindSample now = Evaluate(simulatedSeconds);
+        if (now.MeanMps <= 0f) return now;
+        double rad = _settings.AzimuthDegrees * Math.PI / 180;
+        double along = positionMeters.X * Math.Cos(rad) - positionMeters.Y * Math.Sin(rad);
+        if (along == 0) return now;
+        return Evaluate(simulatedSeconds - along / Math.Max(now.MeanMps, 1.0));
+    }
+
     private static double Phase(uint seed, int i)
     {
         double x = seed * Golden * (i + 1);
