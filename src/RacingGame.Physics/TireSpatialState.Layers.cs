@@ -5,16 +5,20 @@ using RacingGame.Physics.Simulation;
 
 public sealed partial class TireSpatialState
 {
-    /// <summary>Pose la masse de gomme d'une roue à la température de sa carcasse (début de course).</summary>
-    internal void ResetMass(int wheel, Span<float> mass) => mass.Slice(wheel * Lanes, Lanes).Fill(_carcassC[wheel]);
+    /// <summary>Pose la masse de gomme et la jante d'une roue à la température de sa carcasse (début de course).</summary>
+    internal void ResetMass(int wheel, Span<float> mass, Span<float> rim)
+    {
+        mass.Slice(wheel * Lanes, Lanes).Fill(_carcassC[wheel]);
+        rim[wheel] = _carcassC[wheel];
+    }
 
     /// <summary>
     /// Étape 11 du mode nouveau (contrats C2 et C5) : intègre d'un seul pas implicite le temps accumulé (<see cref="TireAccumulator.Time"/>) de
-    /// la surface, de la masse, de la carcasse et du gaz d'une roue, puis l'usure et la pression. L'air et la route viennent de la météo
+    /// la surface, de la masse, de la carcasse, du gaz et de la jante d'une roue, puis l'usure et la pression. L'air et la route viennent de la météo
     /// de la session. Les puissances sont les énergies accumulées divisées par le temps : rien n'est perdu entre deux intégrations.
     /// </summary>
     internal void IntegrateLayers(int wheel, float airC, float roadC, in TireModelSettings settings, in TireThermalSettings thermal,
-        Span<float> mass, ReadOnlySpan<float> accumulated)
+        Span<float> mass, Span<float> rim, ReadOnlySpan<float> accumulated)
     {
         double dt = accumulated[TireAccumulator.Time];
         if (!(dt > 0d)) return;
@@ -37,7 +41,9 @@ public sealed partial class TireSpatialState
             surfaceCapacity / CellsPerWheel, surfaceToBulk / CellsPerWheel,
             bulkCapacity * TireThermalLayers.MassShare / Lanes, surfaceToBulk * TireThermalLayers.BandToCarcassFactor / Lanes,
             bulkCapacity * (1d - TireThermalLayers.MassShare), thermal.BulkAirWPerC + thermal.BulkAirWPerCPerMps * speed,
-            thermal.BulkToGasWPerC, thermal.GasHeatCapacityJPerC, thermal.GasToAirWPerC);
+            thermal.BulkToGasWPerC, thermal.GasHeatCapacityJPerC, 0d,
+            thermal.RimHeatCapacityJPerC ?? TireThermalLayers.DefaultRimCapacity, thermal.CarcassToRimWPerC ?? TireThermalLayers.DefaultCarcassToRim,
+            (thermal.RimAirWPerC ?? TireThermalLayers.DefaultRimAir) + (thermal.RimAirWPerCPerMps ?? TireThermalLayers.DefaultRimAirPerMps) * speed);
 
         _rotationPhase[wheel] += Math.Clamp(accumulated[TireAccumulator.RotationRadians] * Sectors / (2f * MathF.PI), -Sectors, Sectors);
         int advance = Math.Clamp((int)_rotationPhase[wheel], -Sectors, Sectors);
@@ -76,11 +82,12 @@ public sealed partial class TireSpatialState
             }
         }
         Span<float> bands = mass.Slice(wheel * Lanes, Lanes);
-        float carcass = _carcassC[wheel], gas = _gasC[wheel];
-        TireThermalLayers.Step(cells, bands, ref carcass, ref gas, in layers, cellPower, toAir, toRoad, bandPower, airC, roadC, dt);
+        float carcass = _carcassC[wheel], gas = _gasC[wheel], rimC = rim[wheel];
+        TireThermalLayers.Step(cells, bands, ref carcass, ref gas, ref rimC, in layers, cellPower, toAir, toRoad, bandPower, airC, roadC, dt);
         for (int i = 0; i < CellsPerWheel; i++) _treadC[start + i] = Math.Clamp(cells[i], -50f, 300f);
         _carcassC[wheel] = Math.Clamp(carcass, -50f, 250f);
         _gasC[wheel] = Math.Clamp(gas, -50f, 250f);
+        rim[wheel] = Math.Clamp(rimC, -50f, 400f);
         float pressure = GasPressureBar(thermal.ColdPressureBar, _gasC[wheel]);
         if (_leakBarPerSecond[wheel] > 0f || _airMass[wheel] < 1f)
         {

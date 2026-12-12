@@ -88,6 +88,10 @@ internal static class ParcCouverture
             () => Reference(ParcAnalytique.P3, () => ParcEtats.P3(packagesDirectory)));
         run("parc : états plat périodique : 2,0 mm à 0,2 MJ, 3,0 mm à 0,5 MJ, somme intégrée = somme des pas",
             () => Reference(ParcAnalytique.P4, ParcEtats.P4));
+        run("parc : états jante : G_j entre carcasse et jante, Σ C T conservé, jante vers l'air τ = C/G",
+            ParcEtats.PS2);
+        run("parc : états phase de sous-cadence : indice de grille mod N, intégration à 4 ms, Reset, joueur identique au bit",
+            () => ParcEtats.PS3(packagesDirectory));
         run("parc : états sorties visuelles et audio : lecture sans effet sur le solveur (identique au bit)",
             () => ParcEtats.PS1(packagesDirectory));
 

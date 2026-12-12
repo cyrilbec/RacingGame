@@ -16,11 +16,32 @@ public sealed partial class VehicleSimulator
         _tireRoadC = Math.Clamp(roadC, -30f, 90f);
     }
 
+    /// <inheritdoc />
+    public void SetTireSubRatePhase(int gridIndex, int playerHz)
+    {
+        if (_modelState is null || gridIndex < 0 || playerHz <= 0) return;
+        _tireGridIndex = gridIndex;
+        _tirePlayerHz = playerHz;
+        ApplySubRatePhase(_modelState);
+    }
+
+    /// <summary>Nombre de ticks de session que contient la sous-cadence : <c>ceil(4 ms × F_joueur)</c> (4 à 1 000 Hz).</summary>
+    internal static int SubRatePeriodTicks(int playerHz) => Math.Max(1, (int)Math.Ceiling(playerHz * TireSubRateSeconds - 1e-9));
+
+    /// <summary>Phase de départ : <c>indice de grille mod N</c> ticks déjà accumulés ; le joueur (indice 0) et une voiture sans grille partent à 0.</summary>
+    private void ApplySubRatePhase(PhysicsModelState model)
+    {
+        if (_tirePlayerHz <= 0) return;
+        model.SubRatePhase = _tireGridIndex % SubRatePeriodTicks(_tirePlayerHz);
+        model.SubRateSeconds = model.SubRatePhase / (double)_tirePlayerHz;
+    }
+
     private void ResetTireLayers()
     {
         _tireAirC = _tireRoadC = _tireAirStartC;
         if (_modelState is not { } model) return;
-        for (int wheel = 0; wheel < 4; wheel++) _tireSpatial.ResetMass(wheel, model.TireMassTemperatureC);
+        for (int wheel = 0; wheel < 4; wheel++) _tireSpatial.ResetMass(wheel, model.TireMassTemperatureC, model.TireRimTemperatureC);
+        ApplySubRatePhase(model);
     }
 
     /// <summary>Accumule les grandeurs d'un pas pour la sous-cadence ; rien n'est intégré ici.</summary>
@@ -50,7 +71,7 @@ public sealed partial class VehicleSimulator
             TireModelSettings settings = _specs.GetTireModel(wheel < 2);
             if (settings.Thermal is not { } thermal) continue;
             Span<float> acc = TireAccumulator.Of(model.TireAccumulated, wheel);
-            _tireSpatial.IntegrateLayers(wheel, _tireAirC, _tireRoadC, in settings, in thermal, model.TireMassTemperatureC, acc);
+            _tireSpatial.IntegrateLayers(wheel, _tireAirC, _tireRoadC, in settings, in thermal, model.TireMassTemperatureC, model.TireRimTemperatureC, acc);
             _tireTempC[wheel] = Math.Clamp(_tireSpatial.MeanTemperature(wheel), _tireAirC - 5f, 180f);
             TireAccumulator.DrainFlatSpot(acc, _tireFlatSpot, wheel, _specs.ContactPatchHalfLengthMeters / _specs.WheelRadius(wheel < 2), in settings,
                 2f * _specs.ContactPatchHalfLengthMeters * settings.WidthMeters);

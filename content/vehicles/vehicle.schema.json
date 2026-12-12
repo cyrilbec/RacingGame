@@ -3903,7 +3903,11 @@
             "bulkAirWPerC": { "type": "number", "description": "Bulk to air convection, constant part (W/degC, 0 to 100).", "minimum": 0, "maximum": 100 },
             "bulkAirWPerCPerMps": { "type": "number", "description": "Bulk to air convection, speed part (W/(degC.m/s), 0 to 5).", "minimum": 0, "maximum": 5 },
             "roadWPerC": { "type": "number", "description": "Conductance surface to road, contact cells only (W/degC, 0 to 2000).", "minimum": 0, "maximum": 2000 },
-            "coldPressureBar": { "type": "number", "description": "Gauge pressure at 20 degC, tyre cold (bar, 0.8 to 3).", "minimum": 0.8, "maximum": 3 }
+            "coldPressureBar": { "type": "number", "description": "Gauge pressure at 20 degC, tyre cold (bar, 0.8 to 3).", "minimum": 0.8, "maximum": 3 },
+            "rimHeatCapacityJPerC": { "type": "number", "description": "New calculation mode only: heat capacity of the wheel rim (J/degC, 500 to 30000); absent = estimate 6000.", "minimum": 500, "maximum": 30000 },
+            "carcassToRimWPerC": { "type": "number", "description": "New calculation mode only: conductance carcass to rim, G_j (W/degC, 0.1 to 200); absent = estimate 6.", "minimum": 0.1, "maximum": 200 },
+            "rimAirWPerC": { "type": "number", "description": "New calculation mode only: rim to air convection, constant part (W/degC, 0 to 200); absent = estimate 5.", "minimum": 0, "maximum": 200 },
+            "rimAirWPerCPerMps": { "type": "number", "description": "New calculation mode only: rim to air convection, speed part (W/(degC.m/s), 0 to 10); absent = estimate 0.4.", "minimum": 0, "maximum": 10 }
           },
           "required": [
             "surfaceHeatCapacityJPerC",
