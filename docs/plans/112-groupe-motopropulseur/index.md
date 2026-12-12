@@ -29,6 +29,7 @@ Objectif : Moteur à frottements sourcés, wastegate, push-to-pass et hybride de
 - Prompt 01 : 24 scénarios dans `PowertrainPhysicsScenarios.cs` (`RunPowertrain`, `Program.cs`), 4 patchs de test, noms d'API attendus listés dans le résumé de la classe ; échec attendu « API absente » jusqu'aux prompts 03 à 07. Non compilé.
 - Prompt 03 : blocs engine.friction, turbo.wastegateAbsoluteBar/availableBoostCurve, engine.pushToPass, engine.hybrid, physics.brakes.thermal déclarés au schéma, chargés et refusés hors plage ; VehicleSpecs.EngineFriction/Wastegate/PushToPass/Hybrid/BrakeThermal nullables. Non compilé, non testé.
 - Prompt 05 : `TurboWastegate` et `PushToPassState` ajoutés ; T_i = (T_e+T_f)·p/p_ref avec friction. Save/Load écrit toujours 5 valeurs push-to-pass (format de session modifié, même sans bloc) : à vérifier sur les tests de taille ou de version de sauvegarde. `DriverInputs.PushToPass` lu, non branché aux commandes (prompt 08). Non compilé, non testé.
+- Prompt 10 : blocs friction, wastegate, push-to-pass, hybride et brakes.thermal de l'IndyCar renseignés à leurs valeurs sourcées ou estimées ; cibles G4/H1 ajoutées ; mode chantier ouvert. Aucun banc, aucune empreinte régénérée, essai en jeu Road Atlanta non fait. Non compilé, non testé.
 - Prompt 09 : `PowertrainBench` imprime G1-G6, H, B1-B3 et D1 par voiture (commande `RG_ONLY="calibrage groupe motopropulseur"`). D1 sans mesure (pas de modèle d'assistance de direction). Non compilé, non testé.
 - Prompt 08 : commandes P (push-to-pass), O (hybride déploiement), L (récupération) ; `FrameView.Powertrain` v25 (en-tête édité à la main : à régénérer et comparer) ; replay format 5 ; HUD Godot. Signaux du tableau de bord reportés (structure figée à 29). Lecture Unreal non câblée. Non compilé, non testé.
 - Prompt 07 : `BrakeThermal` (fonctions pures), facteur μ dans `MaxBrakeTorque`, thermique par roue dans `UpdateWheelRotation` ; sans bloc, chemin historique conservé. À vérifier au build : `using` implicites de `BrakeThermal.cs` et visibilité de `BrakeDiscThermalSpecs`. Non compilé, non testé.
@@ -47,7 +48,7 @@ Objectif : Moteur à frottements sourcés, wastegate, push-to-pass et hybride de
 - [Prompt 07 — Friction et thermique des freins](prompt-07.md) — Fait — non validé : tests non lancés, sur consigne — dépend de 03
 - [Prompt 08 — Brancher commandes et sorties](prompt-08.md) — Fait — non validé : tests non lancés, sur consigne — dépend de 05, 06, 07
 - [Prompt 09 — Bancs virtuels moteur, transmission et frein](prompt-09.md) — Fait — non validé : tests non lancés, sur consigne — dépend de 04, 07
-- [Prompt 10 — Calibrer l’IndyCar](prompt-10.md) — À faire — dépend de 02, 08, 09 — essai en jeu
+- [Prompt 10 — Calibrer l’IndyCar](prompt-10.md) — Fait — non validé : aucune mesure ni essai lancés, sur consigne — dépend de 02, 08, 09 — essai en jeu
 - [Prompt 11 — Calibrer les GT3 R, AMG GT3 et Cup](prompt-11.md) — À faire — dépend de 10 — essai en jeu
 - [Prompt 12 — Revoir la physique du groupe motopropulseur](prompt-12.md) — À faire — dépend de 11
 - [Prompt 13 — Finaliser le groupe motopropulseur](prompt-13.md) — À faire — dépend de 12
