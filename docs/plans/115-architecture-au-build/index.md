@@ -32,6 +32,8 @@ Objectif : toute entorse aux règles 1 à 24 du cadrage fait échouer la compila
 - Prompt 04 : le témoin launcher exige un restore préalable de Composition dans l'arbre temporaire (fait dans `Build`).
 - Prompt 05 : RG2003, RG2004, RG2005 prouvés par build, chacun vu échouer (« diagnostic absent ») analyseur coupé puis réussir avec lui. Le cas « moins de 5 composants *Model » est prouvé par renommage du suffixe dans l'arbre temporaire.
 - Prompt 05 : une constante n'est pas une référence de type dans l'IL ; l'analyseur ignore les `IFieldReferenceOperation` des champs `const`.
+- Prompt 06 : RG2009 (`DeterminismAnalyzer`) lit appels, méthodes de groupe, créations et propriétés ; exceptions dans `src/determinisme-adaptateurs.txt` (`Assemblage;Type;raison`, `*`), entrée sans type = erreur ; descripteur de fin de compilation séparé (RS1037).
+- Prompt 06 : 4 entrées de l'ancienne liste étaient superflues (aucun appel refusé) et n'ont pas été reprises ; `VerifyDeterminism` et les aides IL sont retirés.
 
 ## Prompts
 
@@ -40,6 +42,6 @@ Objectif : toute entorse aux règles 1 à 24 du cadrage fait échouer la compila
 - [Prompt 03 — Règles de projet au build](prompt-03.md) — Fait — dépend de 02
 - [Prompt 04 — Analyseur partout et règles simples](prompt-04.md) — Fait — dépend de 03
 - [Prompt 05 — Sens solveur et présentation](prompt-05.md) — Fait — dépend de 04
-- [Prompt 06 — Déterminisme au build](prompt-06.md) — À faire — dépend de 04
+- [Prompt 06 — Déterminisme au build](prompt-06.md) — Fait — dépend de 04
 - [Prompt 07 — Frontière Unreal au pré-build](prompt-07.md) — À faire
 - [Prompt 08 — Finalisation](prompt-08.md) — À faire — dépend de 05, 06, 07
