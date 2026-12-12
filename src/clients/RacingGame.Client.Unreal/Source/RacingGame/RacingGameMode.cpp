@@ -17,6 +17,9 @@
 #include "RacingRain.h"
 #include "RacingSpray.h"
 #include "RacingTireEmissions.h"
+#include "RacingLoadingScreen.h"
+#include "Engine/AssetManager.h"
+#include "Engine/StreamableManager.h"
 #include "Engine/Engine.h"
 #include "Engine/GameInstance.h"
 #include "Engine/GameViewportClient.h"
@@ -113,6 +116,9 @@ void ARacingGameMode::StartPlay()
 	const bool bRender = RacingReplayRender::IsRequested(&RenderPath);
 	bool bHostForRender = false, bLevelChange = false;
 	if (FApp::CanEverRender()) RacingRender::LogState();
+	// Comme Godot (sans fenêtre ou sous un script d'outil : d'un bloc) : la partie est alors prête au retour.
+	const bool bScreen = FApp::CanEverRender() && !FApp::IsUnattended() && !GIsAutomationTesting && !bCapture && !bRender
+		&& GEngine && GEngine->GameViewport;
 	URacingHostSubsystem* HostForCapture = nullptr;
 	if (URacingHostSubsystem* Host = GetHost(this))
 	{
@@ -135,7 +141,16 @@ void ARacingGameMode::StartPlay()
 			{
 				// Autre carte que celle ouverte : l'hôte se crée au StartPlay suivant.
 				bLevelChange = true;
-				UGameplayStatics::OpenLevel(this, FName(*MapPath));
+				if (bScreen)
+				{
+					// L'écran doit être dessiné avant le changement de carte, qui bloque.
+					Screen = MakeShared<FRacingLoadingScreen>();
+					Steps.Add({ TEXT("Chargement du circuit…"), 0.f, [this, MapPath]() { UGameplayStatics::OpenLevel(this, FName(*MapPath)); return true; } });
+				}
+				else
+				{
+					UGameplayStatics::OpenLevel(this, FName(*MapPath));
+				}
 			}
 			else if (bCapture)
 			{
@@ -147,12 +162,148 @@ void ARacingGameMode::StartPlay()
 				// Rendu hors ligne : ni fenetre exclusive ni audio, comme la capture.
 				bHostForRender = Host->CreateHost(nullptr, false) && Host->StartHost();
 			}
-			else if (Host->CreateHost(FindGameWindowHandle(), FApp::CanEverRender()) && Host->StartHost() && FApp::CanEverRender())
+			else
 			{
-				Host->ApplyDisplaySettings();
+				if (bScreen)
+				{
+					LoadBehindScreen();
+				}
+				else
+				{
+					CreateSessionHost(*Host);
+					if (Host->StartHost() && FApp::CanEverRender()) Host->ApplyDisplaySettings();
+				}
 			}
 		}
 	}
+	if (Screen)
+	{
+		Screen->Show();
+		// Au changement de carte, la carte quittée démarre tout de suite, comme sans écran.
+		if (bLevelChange) FinishStartPlay(bRender, RenderPath, bHostForRender, bLevelChange, HostForCapture, CapturePath);
+		LoadingTicker = FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateUObject(this, &ARacingGameMode::TickLoading));
+		return;
+	}
+	FinishStartPlay(bRender, RenderPath, bHostForRender, bLevelChange, HostForCapture, CapturePath);
+}
+
+void ARacingGameMode::CreateSessionHost(URacingHostSubsystem& Host)
+{
+	Host.CreateHost(FindGameWindowHandle(), FApp::CanEverRender());
+}
+
+void ARacingGameMode::LoadBehindScreen()
+{
+	Screen = MakeShared<FRacingLoadingScreen>();
+	const auto PlayerVehicle = [this]()
+	{
+		TArray<FString> Ids;
+		FString VehicleId, StageId;
+		URacingHostSubsystem* Host = GetHost(this);
+		if (Host && Host->ResolveSession(VehicleId, StageId)) Ids.Add(VehicleId);
+		return Ids;
+	};
+	const auto Opponents = [this]()
+	{
+		TArray<FString> Ids;
+		const URacingHostSubsystem* Host = GetHost(this);
+		const rg_session_info* Session = Host ? Host->GetSessionInfo() : nullptr;
+		for (int32 i = 0; Session && Session->opponents && i < Session->opponent_count; ++i)
+			Ids.AddUnique(UTF8_TO_TCHAR(Session->opponents[i].id ? Session->opponents[i].id : ""));
+		return Ids;
+	};
+
+	// Maillages du joueur lus avant StartHost, qui y prend la géométrie des balais.
+	Steps.Add({ TEXT("Chargement des voitures…"), 0.05f, PreloadVehicles(PlayerVehicle, 0.05f, 0.55f) });
+	Steps.Add({ TEXT("Préparation de la session…"), 0.55f, [this]()
+	{
+		if (URacingHostSubsystem* Host = GetHost(this))
+		{
+			CreateSessionHost(*Host);
+			if (Host->StartHost()) Host->ApplyDisplaySettings();
+		}
+		return true;
+	} });
+	Steps.Add({ TEXT("Chargement des voitures…"), 0.65f, PreloadVehicles(Opponents, 0.65f, 0.8f) });
+	Steps.Add({ TEXT("Habillage du circuit…"), 0.8f, [this]()
+	{
+		FinishStartPlay(false, FString(), false, false, nullptr, FString());
+		return true;
+	} });
+	// Les premières images (shaders, textures) restent cachées par l'écran.
+	Steps.Add({ TEXT("Mise en piste…"), 1.f, [Frames = 10]() mutable { return --Frames <= 0; } });
+}
+
+TFunction<bool()> ARacingGameMode::PreloadVehicles(TFunction<TArray<FString>()> VehicleIds, float From, float To)
+{
+	TSharedPtr<FStreamableHandle> Handle;
+	bool bRequested = false;
+	return [this, VehicleIds = MoveTemp(VehicleIds), From, To, Handle, bRequested]() mutable
+	{
+		if (!bRequested)
+		{
+			bRequested = true;
+			TArray<FSoftObjectPath> Paths;
+			for (const FString& VehicleId : VehicleIds())
+			{
+				// Un modèle non importé est signalé plus loin par le chargeur concerné.
+				if (!FPaths::FileExists(RacingCarModel::NodesPath(VehicleId))) continue;
+				RacingCarModel::FNodeMap Nodes;
+				TArray<FString> Order;
+				if (!RacingCarModel::LoadNodes(VehicleId, Nodes, Order)) continue;
+				for (const auto& Node : Nodes)
+					if (!Node.second.MeshPath.IsEmpty()) Paths.AddUnique(FSoftObjectPath(Node.second.MeshPath));
+			}
+			if (Paths.Num() > 0) Handle = UAssetManager::GetStreamableManager().RequestAsyncLoad(MoveTemp(Paths));
+			if (Handle.IsValid()) Preloads.Add(Handle);
+		}
+		if (!Handle.IsValid() || Handle->HasLoadCompleted() || Handle->WasCanceled()) return true;
+		Screen->Advance(FMath::Lerp(From, To, Handle->GetProgress()));
+		return false;
+	};
+}
+
+bool ARacingGameMode::TickLoading(float DeltaSeconds)
+{
+	if (FramesToWait > 0)
+	{
+		--FramesToWait;
+		return true;
+	}
+	if (Steps.Num() == 0)
+	{
+		StopLoading();
+		return false;
+	}
+	if (!bStepShown)
+	{
+		// Le travail peut bloquer : on rend la main le temps que le libellé soit dessiné.
+		bStepShown = true;
+		Screen->SetLabel(Steps[0].Label);
+		Screen->Advance(Steps[0].Fraction);
+		FramesToWait = 2;
+		return true;
+	}
+	if (Steps[0].Work())
+	{
+		// Un EndPlay pendant le travail a pu tout vider.
+		if (Steps.Num() > 0) Steps.RemoveAt(0);
+		bStepShown = false;
+	}
+	return true;
+}
+
+void ARacingGameMode::StopLoading()
+{
+	if (LoadingTicker.IsValid()) FTSTicker::GetCoreTicker().RemoveTicker(LoadingTicker);
+	LoadingTicker.Reset();
+	Steps.Reset();
+	Preloads.Reset();
+	Screen.Reset();
+}
+
+void ARacingGameMode::FinishStartPlay(bool bRender, const FString& RenderPath, bool bHostForRender, bool bLevelChange, URacingHostSubsystem* HostForCapture, const FString& CapturePath)
+{
 	if (UWorld* World = GetWorld())
 	{
 		ARacingEnvironment* Env = World->SpawnActor<ARacingEnvironment>();
@@ -193,9 +344,17 @@ void ARacingGameMode::StartPlay()
 
 void ARacingGameMode::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
+	StopLoading();
 	if (URacingHostSubsystem* Host = GetHost(this))
 	{
 		Host->DestroyHost();
 	}
 	Super::EndPlay(EndPlayReason);
+}
+
+void ARacingGameMode::BeginDestroy()
+{
+	// Fermeture pendant le chargement : sans BeginPlay, EndPlay n'est pas appelé.
+	StopLoading();
+	Super::BeginDestroy();
 }
