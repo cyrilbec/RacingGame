@@ -352,6 +352,7 @@ internal static class ArchitectureScenarios
         ["RacingGame.Physics.Headless.DrainageMapTool"] = "outil hors suite (--build-drainage-map)",
         ["RacingGame.Physics.Headless.CostBench"] = "banc : coût des pas",
         ["RacingGame.Physics.Headless.BirdBench"] = "banc : coût des oiseaux",
+        ["RacingGame.Physics.Headless.AeroWakeCostBench"] = "banc : coût du calcul des sillages",
         ["RacingGame.Physics.Headless.FfbPhysicsBenchmark"] = "banc : coût du retour de force",
         ["RacingGame.Physics.Headless.FfbRateBench"] = "banc : cadences physique et FFB tenues",
         ["RacingGame.Physics.Headless.FfbRealtimeCadenceBenchmark"] = "banc : cadence FFB en temps réel",

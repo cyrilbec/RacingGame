@@ -75,6 +75,7 @@ public sealed partial class PhysicsSession(
             _opponentResults = new VehicleStepResult[MaxOpponents];
             _opponentStepSources = new IVehicleStepSource?[MaxOpponents];
             AllocateOpponentBuffers();
+            AllocateWakeBuffers();
             _bodies = new IChassisCollisionBody?[MaxOpponents + 1];
             _boundCenters = new Vector3[MaxOpponents + 1];
             _boundRadii = new float[MaxOpponents + 1];
@@ -106,6 +107,7 @@ public sealed partial class PhysicsSession(
     {
         if (_wind is not { } wind) return;
         System.Numerics.Vector3 velocity = wind.Evaluate(tick / (double)Rate.FrequencyHz).VelocityMps;
+        _wakeWind = velocity;
         if (solver is IWindReceiver player) player.SetWind(velocity);
         for (int i = 0; i < _opponentCount; i++)
             if (_opponentSolvers[i] is IWindReceiver opponent) opponent.SetWind(velocity);
@@ -158,6 +160,7 @@ public sealed partial class PhysicsSession(
             offset += store.StateSizeBytes;
         }
         _footprintsStale = true;
+        _wakesStale = true;
         RefreshScheduledOpponents();
     }
 
@@ -276,6 +279,7 @@ public sealed partial class PhysicsSession(
             _opponentResults[i] = VehicleStepResult.From(in opponentFrame);
         }
         _scheduler?.Reset();
+        ResetWakes();
         Attempt = nextAttempt;
         CarContactCount = 0;
         _tick = 0;
@@ -309,15 +313,6 @@ public sealed partial class PhysicsSession(
         });
     }
 
-    private void ResolveCarContacts() =>
-        CarContactCount += CarContactSolver.Resolve(_bodies, _boundCenters, _boundRadii, _opponentCount + 1);
-
-    private OpponentStates CollectOpponents()
-    {
-        OpponentStates states = default;
-        for (int i = 0; i < _opponentCount; i++) states[i] = OpponentState.From(in _opponentResults[i]);
-        return states;
-    }
 
     public PublishedStep Advance() => Advance(out _);
 
@@ -359,6 +354,7 @@ public sealed partial class PhysicsSession(
 
         long nextTick = checked(_tick + 1);
         ApplyWind(nextTick);
+        ComputeWakesIfDue();
         AdvanceTireBarriers();
         if (_mobileWorld is { } mobiles)
         {
@@ -373,7 +369,9 @@ public sealed partial class PhysicsSession(
             commands.UsesTarmacAssist ? assistTrack : null, _playerStep.GearChange, state.AngularVelocityRadPerSec.Z);
         DriverInputs command = commands.GetCommand(in step, in observation);
         float lockExcess = commands.SteeringLockExcessRadians;
-        if (_stepSource is { } lightSource) _playerStep = lightSource.Advance(Rate.StepDeltaSeconds, in command);
+        if (_stepSource is { } lightSource)
+            _playerStep = _opponentCount == 0 ? lightSource.Advance(Rate.StepDeltaSeconds, in command)
+                : lightSource.Advance(Rate.StepDeltaSeconds, in command, in _wakes[0]);
         else
         {
             _vehicle = solver.Step(Rate.StepDeltaSeconds, in command);

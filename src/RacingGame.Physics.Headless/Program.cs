@@ -387,6 +387,7 @@ Run("oiseaux : désactivés (None : ni file, ni publieur, tampon 0, vue identiqu
 Run("oiseaux : circuits (cinq circuits : espèces de la recette, modèles, publication)", OiseauxHoteScenarios.Circuits);
 Run("oiseaux : rejeu (30, 60 et 144 Hz : mêmes envols aux mêmes instants)", OiseauxHoteScenarios.Rejeu);
 Run("oiseaux : vent (vent de la météo transmis à Step)", OiseauxHoteScenarios.Vent);
+Bench("aérodynamique : sillage, coût de ComputeWakes avec 32 voitures (AVERT au-delà de 10 µs par pas)", () => AeroWakeCostBench.ComputeCost(LoadSpecs(porscheConfigPath)));
 Bench("oiseaux : coût par image (1 Step + 1 Evaluate, AVERT au-delà de 0,2 ms)", BirdBench.Cost);
 Run("adhérence mouillée : eau continue, freinage, virage, aquaplanage par roue, passage des roues, allocation", () => WetGripScenarios.Verify(LoadSpecs(porscheConfigPath)));
 RunTuned("pneus pluie : composés par nom, grip sous I 50 et sur le sec, aquaplanage à 1,5 mm (Porsche)", () => WetTireScenarios.Verify("Porsche", porscheConfigPath));
@@ -934,7 +935,7 @@ Run("adversaires parallèles : identiques au bit à la série (30 adversaires IA
 Run("adversaires parallèles : identiques au bit à la série (31 adversaires IA dont un hors route, série forcée, mêmes conditions)", () => ParallelismeScenarios.BitIdenticalOffRoad(LoadConfiguration(porscheConfigPath), ReferenceVehicle, LoadSpecs(porscheConfigPath), Sebring()));
 Run("adversaires parallèles : 0 octet par lot (31 adversaires, 4 travailleurs)", () => ParallelismeScenarios.NoAllocation(LoadSpecs(porscheConfigPath)));
 Run("adversaires parallèles : défaillance au plus petit indice (adversaires 7 et 3 non finis, même message qu'en série)", () => ParallelismeScenarios.FaultLowestIndex(LoadSpecs(porscheConfigPath)));
-Run("adversaires : grille IA (5 adversaires à AiDriver derrière le joueur, 60 s, états finis, 4 à plus de 500 m)", () => AdversairesScenarios.AiGrid(LoadConfiguration(porscheConfigPath), ReferenceVehicle, LoadSpecs(porscheConfigPath), Sebring()));
+Run("adversaires : grille IA (5 adversaires à AiDriver derrière le joueur, 60 s, états finis, 4 à plus de 450 m)", () => AdversairesScenarios.AiGrid(LoadConfiguration(porscheConfigPath), ReferenceVehicle, LoadSpecs(porscheConfigPath), Sebring()));
 Run("collisions : choc frontal (10 m/s face à face, quantité de mouvement, séparation = e × approche, interpénétration)", () => CollisionsScenarios.HeadOn(LoadSpecs(porscheConfigPath), LoadSpecs(VehicleManifest(SecondVehicle))));
 Run("collisions : sans contact (à 200 m, identique au bit à voitures indépendantes)", () => CollisionsScenarios.NoContact(LoadSpecs(porscheConfigPath)));
 Run("collisions : zéro allocation (5 voitures en contact)", () => CollisionsScenarios.NoAllocation(LoadSpecs(porscheConfigPath)));

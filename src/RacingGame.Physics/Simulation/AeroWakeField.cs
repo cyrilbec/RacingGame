@@ -27,12 +27,20 @@ public static class AeroWakeField
     {
         float speedSquared = leaderAirVelocity.LengthSquared();
         if (!(speedSquared >= settings.MinSpeedMps * settings.MinSpeedMps) || !(areaM2 > 0f) || !(dragAreaM2 > 0f)) return 0f;
-        Vector3 axis = leaderAirVelocity / MathF.Sqrt(speedSquared);
+        return DeficitAlongAxis(point, leaderPosition, leaderAirVelocity / MathF.Sqrt(speedSquared), MathF.Sqrt(areaM2), dragAreaM2, settings);
+    }
+
+    /// <summary>
+    /// Same value as <see cref="Deficit"/> with the leader constants hoisted by the caller: <paramref name="axis"/> the unit air velocity
+    /// of the leader, <paramref name="sqrtAreaM2"/> the root of its body area. The caller has checked the speed, area and drag guards.
+    /// </summary>
+    public static float DeficitAlongAxis(Vector3 point, Vector3 leaderPosition, Vector3 axis, float sqrtAreaM2, float dragAreaM2, AeroWakeSettings settings)
+    {
         Vector3 delta = point - leaderPosition;
         float x = -Vector3.Dot(delta, axis); // behind the leader: opposite to its air velocity
         if (!(x > 0f) || x > settings.RangeMeters) return 0f;
         float r2 = MathF.Max(0f, delta.LengthSquared() - x * x);
-        float root = MathF.Sqrt(areaM2);
+        float root = sqrtAreaM2;
         float sigma = settings.WidthFactor * root * MathF.Cbrt(1f + x / (settings.VirtualOriginFactor * root));
         float sigma2 = sigma * sigma;
         float t = MathF.Min(x / settings.OnsetMeters, 1f);

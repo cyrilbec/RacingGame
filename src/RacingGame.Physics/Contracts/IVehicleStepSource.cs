@@ -8,6 +8,16 @@ public interface IVehicleStepSource
     /// <summary>Advances exactly like <see cref="IVehicleSimulation.Step"/>, without building a <see cref="VehicleFrame"/>.</summary>
     VehicleStepResult Advance(float fixedDeltaSeconds, in DriverInputs command);
 
+    /// <summary>Advances like <see cref="Advance(float, in DriverInputs)"/> in the wake of other cars; a source that ignores the wake keeps the default.</summary>
+    VehicleStepResult Advance(float fixedDeltaSeconds, in DriverInputs command, in AeroWake wake) => Advance(fixedDeltaSeconds, in command);
+
+    /// <summary>Constants of the wake field of this car: body area (m2) and the abscissas of the front and rear axles from the centre of mass (m). False without aerodynamics body.</summary>
+    bool TryReadWakeGeometry(out float bodyAreaM2, out float frontAxleMeters, out float rearAxleMeters)
+    {
+        bodyAreaM2 = frontAxleMeters = rearAxleMeters = 0f;
+        return false;
+    }
+
     /// <summary>Pure: bit-identical to the <see cref="VehicleFrame"/> that Step would have returned at the same step.</summary>
     VehicleFrame ReadFrame();
 

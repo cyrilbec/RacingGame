@@ -279,11 +279,11 @@ internal static class AdversairesScenarios
 
     // ---- grille IA -------------------------------------------------------------------------------------------------
 
-    /// <summary>5 adversaires à <see cref="AiDriver"/> derrière le joueur (aussi à l'IA) sur le circuit, 60 s : états finis, au moins 4 à plus de 500 m de leur départ.</summary>
+    /// <summary>5 adversaires à <see cref="AiDriver"/> derrière le joueur (aussi à l'IA) sur le circuit, 60 s : états finis, au moins 4 à plus de 450 m de leur départ (le sillage des voitures de la grille coûte quelques mètres).</summary>
     public static void AiGrid(VehicleConfiguration configuration, string vehicleId, VehicleSpecs specs, StageSetup stage)
     {
         const int count = 5, seconds = 60;
-        const float minimumTravelMeters = 500f;
+        const float minimumTravelMeters = 450f;
         DriverCapability capability = AiDriverScenarios.CapabilityOf(vehicleId, in specs);
         RacingLine line = RacingLine.Constant(new DrivableCorridor(stage), 0);
         IDriverCommandSource NewDriver() => new AiDriver(in specs, line, capability, .8f);
