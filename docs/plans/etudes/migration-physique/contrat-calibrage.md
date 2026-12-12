@@ -1,6 +1,6 @@
 # C6 — Calibrage séparateur, bancs virtuels et sources
 
-Décision : [decision.md](decision.md). Lu par 108-01, 108-06, 108-07, 108-09, 109-01, 109-05 à 109-07. Complète `docs/plans/109-migration-parc-physique/contrat-parc.md` (ordre de calibrage par véhicule) et `docs/plans/110-aero-sillage/contrat-calibrage-aero.md` (essais A1 à A6).
+Décision : [decision.md](decision.md). Lu par 108-01, 108-06, 108-07, 108-09, 109-01, 109-05 à 109-07. Complète `docs/plans/archives/109-migration-parc-physique/contrat-parc.md` (ordre de calibrage par véhicule) et `docs/plans/110-aero-sillage/contrat-calibrage-aero.md` (essais A1 à A6).
 
 ## Règle d'admission
 

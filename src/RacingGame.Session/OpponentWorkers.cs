@@ -17,6 +17,8 @@ public sealed partial class PhysicsSession
     {
         if (opponentSolver is IPhysicsModelSource { PhysicsModelRevision: > PhysicsModelRevision.Historical })
             (_scheduler ??= new OpponentScheduler(Rate.FrequencyHz, MaxOpponents)).Schedule(index);
+        // Phase de la sous-cadence thermique : indice de grille (le joueur est 0) modulo N (C2). Le joueur garde la phase 0.
+        if (opponentSolver is ITireAmbientReceiver receiver) receiver.SetTireSubRatePhase(index + 1, Rate.FrequencyHz);
     }
 
     // Un adversaire du mode nouveau garde son dernier état publié entre deux de ses pas : il se relit du solveur restauré.

@@ -62,6 +62,21 @@ internal static class VerticalDynamics
         return ((rightHandLeft * diagonal - off * rightHandRight) / determinant, (diagonal * rightHandRight - off * rightHandLeft) / determinant);
     }
 
+    /// <summary>
+    /// Pas d'un pont rigide : deux coordonnées de roue couplées par la matrice de masse d'essieu <c>[[mass, coupling], [coupling, mass]]</c>
+    /// (<c>LinkedAxle.InverseMass</c>), amortissements et raideurs tangentes diagonaux propres à chaque roue. Système
+    /// <c>(M + dt C + dt² K) Δq̇ = dt (Q − dt K q̇)</c> résolu par la règle de Cramer 2×2, sans itération. Retourne <c>(Δq̇_G, Δq̇_D)</c>.
+    /// </summary>
+    public static (double Left, double Right) ImplicitCoupledPairSpeedChange(double mass, double coupling, double forceLeft, double forceRight,
+        double speedLeft, double speedRight, double dampingLeft, double dampingRight, double stiffnessLeft, double stiffnessRight, double dt)
+    {
+        double rightHandLeft = dt * (forceLeft - dt * stiffnessLeft * speedLeft);
+        double rightHandRight = dt * (forceRight - dt * stiffnessRight * speedRight);
+        double a = mass + dt * dampingLeft + dt * dt * stiffnessLeft, d = mass + dt * dampingRight + dt * dt * stiffnessRight;
+        double determinant = a * d - coupling * coupling;
+        return ((rightHandLeft * d - coupling * rightHandRight) / determinant, (a * rightHandRight - coupling * rightHandLeft) / determinant);
+    }
+
     /// <summary>Appui aéro <c>½ ρ S C_z V²</c> (N, positif vers le bas), lu sur la pose du début du pas par l'appelant.</summary>
     public static double Downforce(double airDensity, double liftArea, double speed) => .5d * airDensity * liftArea * speed * speed;
 

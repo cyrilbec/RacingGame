@@ -85,6 +85,36 @@
                  "roughnessLoadAmplitude":  0.06,
                  "roughnessWavelengthMeters":  0.5
              },
+    "snow":  {
+                 "temperatureDependent":  {
+                                              "meltCelsius":  0,
+                                              "meltFriction":  0.15,
+                                              "coldCelsius":  -15,
+                                              "coldFriction":  0.3
+                                          },
+                 "slidingFrictionFraction":  0.7,
+                 "cohesionPa":  1000,
+                 "frictionAngleDegrees":  20,
+                 "shearModulusMeters":  0.025,
+                 "sinkageExponent":  1.6,
+                 "cohesiveModulus":  4400,
+                 "frictionalModulus":  196700
+             },
+    "ice":  {
+                "temperatureDependent":  {
+                                             "meltCelsius":  0,
+                                             "meltFriction":  0.08,
+                                             "coldCelsius":  -20,
+                                             "coldFriction":  0.25
+                                         },
+                "slidingFrictionFraction":  0.5,
+                "cohesionPa":  0,
+                "frictionAngleDegrees":  0,
+                "shearModulusMeters":  0.025,
+                "sinkageExponent":  1,
+                "cohesiveModulus":  0,
+                "frictionalModulus":  0
+            },
     "curb":  {
                  "dryGripFactor":  0.9,
                  "wetGripFactor":  0.7,

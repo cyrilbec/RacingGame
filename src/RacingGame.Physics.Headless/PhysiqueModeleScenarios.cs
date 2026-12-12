@@ -22,15 +22,19 @@ internal static partial class PhysiqueModeleScenarios
     /// <summary>Libellés enregistrés, dans l'ordre ; RG_ONLY="physique : " les retient tous.</summary>
     internal static void Register(Action<string, Action> run, string packagesDirectory, string porscheManifest, Func<StageSetup> sebring)
     {
+        // La Porsche, voiture de référence, est basculée au mode nouveau (plan 109, prompt 13) : les cas H, S, V, K et T posent leur propre bloc sur son manifeste d'origine, sans bloc.
+        porscheManifest = SolverFingerprintScenarios.HistoricalManifest(Path.GetDirectoryName(porscheManifest)!);
         // C1 : chargement, versions, rejeu et caches.
         run("physique : H1 historique au bit : 4 manifestes sans bloc, 400 et 1 000 Hz, empreintes de solver.json, SolverRevision 10",
             () => H1(packagesDirectory));
         run("physique : H2 rejeu d'avant le bloc : signature absente lue legacy, verdict Exact, format 4",
             () => H2());
-        run("physique : H3 signatures croisées (m1|opp=550 contre legacy et inverse) : refus nommant les deux",
+        run("physique : H3 signatures croisées (m2|opp=550 contre legacy et inverse) : refus nommant les deux",
             () => H3());
         run("physique : H4 refus de chargement : revision 99, front absent, peakSlipAngleDegrees saisi, chemin JSON nommé",
             () => H4(porscheManifest));
+        run("physique : H4b producteur linkage : accepté avec un essieu lié et porté à la voiture, refusé sans essieu lié, « tables » refuse un essieu lié",
+            () => H4Linkage(porscheManifest));
         run("physique : H5 grille de 8 mixte : série = parallèle au bit, historiques = grille toute historique",
             () => H5(porscheManifest));
         run("physique : H6 OptimalTrajectory sans ModelSignature : ignorée avec AVERT",
@@ -132,9 +136,10 @@ internal static partial class PhysiqueModeleScenarios
         if (SolverRevision.Current != 10) throw new InvalidOperationException($"H1 : SolverRevision {SolverRevision.Current} au lieu de 10.");
         foreach (string folder in folders)
         {
-            JsonNode manifest = JsonNode.Parse(File.ReadAllText(Path.Combine(folder, "vehicle.json")))!;
+            // Une voiture basculée (plan 109) garde sa référence historique par la copie de son manifeste d'origine, sans bloc.
+            JsonNode manifest = JsonNode.Parse(File.ReadAllText(SolverFingerprintScenarios.HistoricalManifest(folder)))!;
             if (manifest["physicsModel"] is not null)
-                throw new InvalidOperationException($"H1 : {Path.GetFileName(folder)} porte déjà un bloc physicsModel (la référence historique est celle des manifestes sans bloc).");
+                throw new InvalidOperationException($"H1 : le manifeste historique de {Path.GetFileName(folder)} porte un bloc physicsModel (la référence historique est celle des manifestes sans bloc).");
             SolverFingerprintScenarios.Verify(folder, update: false);
         }
         JsonNode reference = JsonNode.Parse(File.ReadAllText(SolverFingerprintScenarios.ReferenceFile()))!;
@@ -146,7 +151,7 @@ internal static partial class PhysiqueModeleScenarios
 
     /// <summary>Signature construite par la règle de C1 ; la comparaison de deux sessions est le refus de H3.</summary>
     internal static string ExpectedSignature(int revision, params string[] cars) =>
-        cars.Length == 0 ? "legacy" : $"m{revision}|opp=550|{string.Join(',', cars.Select(car => $"{car}:{revision}"))}";
+        cars.Length == 0 ? "legacy" : $"m{PhysicsModelRevision.Current}|opp=550|{string.Join(',', cars.Select(car => $"{car}:{revision}"))}";
 }
 
 /// <summary>

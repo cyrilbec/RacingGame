@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using RacingGame.Physics.Track;
 
 namespace RacingGame.Physics.Contracts;
@@ -151,7 +152,26 @@ public readonly record struct TurboEngineSpecs(
 public readonly record struct HydraulicDamperSpecs(
     float SlowCompressionNsPerMeter, float FastCompressionNsPerMeter,
     float ReboundNsPerMeter, float BumpStopEngagementTravelFraction,
-    float BumpStopForceN, float BumpStopExponent);
+    float BumpStopForceN, float BumpStopExponent)
+{
+    /// <summary>Four-slope law (E12), active when this and <see cref="KneeSpeedMetersPerSecond"/> are positive: below the knee the
+    /// slopes are <c>SlowCompressionNsPerMeter</c> and <c>ReboundNsPerMeter</c>, above it <c>FastCompressionNsPerMeter</c> and this
+    /// one (N·s/m). The force is continuous at the knee and the coefficient returned to the solver is force over speed.</summary>
+    [JsonInclude] internal float ReboundFastNsPerMeter { get; init; }
+    /// <summary>Damper speed of the knee between the low and high slopes (m/s); 0 keeps the legacy law.</summary>
+    [JsonInclude] internal float KneeSpeedMetersPerSecond { get; init; }
+
+    internal bool HasKnee => KneeSpeedMetersPerSecond > 0f && ReboundFastNsPerMeter > 0f;
+
+    /// <summary>Damper force for a compression speed (N, positive in compression), four-slope law.</summary>
+    internal float KneeForce(float compressionRate)
+    {
+        float speed = MathF.Abs(compressionRate);
+        float low = compressionRate < 0f ? ReboundNsPerMeter : SlowCompressionNsPerMeter;
+        float high = compressionRate < 0f ? ReboundFastNsPerMeter : FastCompressionNsPerMeter;
+        return MathF.Sign(compressionRate) * (low * MathF.Min(speed, KneeSpeedMetersPerSecond) + high * MathF.Max(0f, speed - KneeSpeedMetersPerSecond));
+    }
+}
 
 /// <summary>Spring, damper and anti-roll bar settings shared by the two wheels on one axle.</summary>
 public readonly record struct AxleSuspensionSpecs(
@@ -200,6 +220,8 @@ public readonly record struct AxleSuspensionSpecs(
         HydraulicDamperSpecs damper = HydraulicDampers;
         if (damper.SlowCompressionNsPerMeter <= 0f || damper.FastCompressionNsPerMeter <= 0f || damper.ReboundNsPerMeter <= 0f)
             return DampingNsPerMeter;
+        if (damper.HasKnee)
+            return compressionRate == 0f ? damper.SlowCompressionNsPerMeter : damper.KneeForce(compressionRate) / compressionRate;
         if (compressionRate < 0f) return damper.ReboundNsPerMeter;
         float fastness = Math.Clamp((compressionRate - 0.08f) / 0.52f, 0f, 1f);
         return damper.SlowCompressionNsPerMeter +

@@ -46,7 +46,7 @@ internal static class CalibrationTargetScenarios
         string[] required = item["required"]!.AsArray().Select(n => (string)n!).ToArray();
         string[] confidences = item["properties"]!["confidence"]!["enum"]!.AsArray().Select(n => (string)n!).ToArray();
         string[] groups = item["properties"]!["group"]!["enum"]!.AsArray().Select(n => (string)n!).ToArray();
-        string[] shipped = ["2024_porsche_992_gt3_r", "mercedes_amg_gt3", "porsche_992_gt3_cup"];
+        string[] shipped = ["2024_porsche_992_gt3_r", "mercedes_amg_gt3", "porsche_992_gt3_cup", "indycar_2026_road"];
         List<string> failures = [];
         foreach (string vehicle in shipped)
         {

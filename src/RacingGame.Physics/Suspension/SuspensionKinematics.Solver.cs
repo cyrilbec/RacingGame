@@ -6,6 +6,8 @@ namespace RacingGame.Physics.Suspension;
 // rest points). Six constraints close the linkage:
 //   c0, c1 : upper ball joint at its rest distances from the two upper chassis pivots (a circle around the pivot axis),
 //   c2, c3 : same for the lower ball joint,
+//   (multi-link: the four links have their own outer ends; MacPherson: c0, c1 put the chassis top mount on the strut axis of the
+//   upright, a line, as two plane constraints; the rocker of a pushrod or pullrod only drives the spring, it does not constrain)
 //   c4     : tie rod length between its outer point and the rack end (rack displacement s along +Y),
 //   c5     : wheel centre height = rest height + travel z.
 // Newton iterations with an analytic Jacobian (rows: n . dT + (r x n) . w for a distance constraint, r = R p0); the pose
@@ -25,6 +27,11 @@ internal sealed partial class SuspensionKinematics
     private Vec3d _upperInner0, _upperInner1, _upperOuter, _lowerInner0, _lowerInner1, _lowerOuter, _tieInner, _tieOuter;
     private Vec3d _wheelCenter, _wheelAxis, _springInner, _springOuter, _antiRollOuter, _armAxis;
     private double _upperLength0, _upperLength1, _lowerLength0, _lowerLength1, _tieLength, _wheelRadius;
+    private LinkageKind _kind;
+    private Vec3d _upperOuter1, _lowerOuter1, _strutU0, _strutU1;
+    private RockerGeometry? _rocker;
+    private Vec3d _rockerPivot0, _rockerAxis, _rockerPushrodOuter, _rockerPushrodEnd, _rockerSpringEnd;
+    private double _rockerRodLength;
     private readonly double[] _jacobian = new double[36], _residual = new double[6], _work = new double[36], _step = new double[6];
 
     private void InitializeRestData(DoubleWishboneGeometry g)
@@ -43,10 +50,30 @@ internal sealed partial class SuspensionKinematics
         _springOuter = Vec3d.From(g.SpringOuter);
         _antiRollOuter = Vec3d.From(g.AntiRollOuter);
         _wheelRadius = g.WheelRadiusMeters;
+        _kind = g.Kind;
+        _upperOuter1 = g.UpperOuter1 is { } u1 ? Vec3d.From(u1) : _upperOuter;
+        _lowerOuter1 = g.LowerOuter1 is { } l1 ? Vec3d.From(l1) : _lowerOuter;
         _upperLength0 = (_upperOuter - _upperInner0).Length;
-        _upperLength1 = (_upperOuter - _upperInner1).Length;
+        _upperLength1 = (_upperOuter1 - _upperInner1).Length;
         _lowerLength0 = (_lowerOuter - _lowerInner0).Length;
-        _lowerLength1 = (_lowerOuter - _lowerInner1).Length;
+        _lowerLength1 = (_lowerOuter1 - _lowerInner1).Length;
+        if (_kind == LinkageKind.MacPherson)
+        {
+            Vec3d d = (_upperInner0 - _upperOuter).Normalized();
+            Vec3d helper = Math.Abs(d.X) < 0.9 ? new Vec3d(1, 0, 0) : new Vec3d(0, 1, 0);
+            _strutU0 = Vec3d.Cross(d, helper).Normalized();
+            _strutU1 = Vec3d.Cross(d, _strutU0);
+        }
+        _rocker = g.Rocker;
+        if (_rocker is { } rocker)
+        {
+            _rockerPivot0 = Vec3d.From(rocker.Pivot0);
+            _rockerAxis = (Vec3d.From(rocker.Pivot1) - _rockerPivot0).Normalized();
+            _rockerPushrodOuter = Vec3d.From(rocker.PushrodOuter);
+            _rockerPushrodEnd = Vec3d.From(rocker.PushrodEnd);
+            _rockerSpringEnd = Vec3d.From(rocker.SpringEnd);
+            _rockerRodLength = (_rockerPushrodEnd - _rockerPushrodOuter).Length;
+        }
         _tieLength = (_tieOuter - _tieInner).Length;
         _armAxis = (_lowerInner1 - _lowerInner0).Normalized();
     }
@@ -56,10 +83,18 @@ internal sealed partial class SuspensionKinematics
     /// <summary>Residuals and Jacobian at the current state; returns the largest residual.</summary>
     private double Evaluate(in State s, double travel, double rack)
     {
-        Distance(0, s, _upperOuter, _upperInner0, _upperLength0);
-        Distance(1, s, _upperOuter, _upperInner1, _upperLength1);
+        if (_kind == LinkageKind.MacPherson)
+        {
+            StrutLine(0, s, _strutU0);
+            StrutLine(1, s, _strutU1);
+        }
+        else
+        {
+            Distance(0, s, _upperOuter, _upperInner0, _upperLength0);
+            Distance(1, s, _upperOuter1, _upperInner1, _upperLength1);
+        }
         Distance(2, s, _lowerOuter, _lowerInner0, _lowerLength0);
-        Distance(3, s, _lowerOuter, _lowerInner1, _lowerLength1);
+        Distance(3, s, _lowerOuter1, _lowerInner1, _lowerLength1);
         Distance(4, s, _tieOuter, _tieInner + new Vec3d(0, rack, 0), _tieLength);
         Vec3d r = s.R.Apply(_wheelCenter);
         Row(5, Vec3d.UnitZ, Vec3d.Cross(r, Vec3d.UnitZ));
@@ -76,6 +111,15 @@ internal sealed partial class SuspensionKinematics
         Vec3d n = delta / d;
         Row(row, n, Vec3d.Cross(r, n));
         _residual[row] = d - length;
+    }
+
+    /// <summary>The chassis top mount lies on the strut axis of the upright: its offset from the axis has no component along
+    /// <paramref name="restNormal"/>, one of the two directions normal to the axis (carried by the upright).</summary>
+    private void StrutLine(int row, in State s, Vec3d restNormal)
+    {
+        Vec3d normal = s.R.Apply(restNormal);
+        Row(row, -normal, Vec3d.Cross(normal, _upperInner0 - s.T));
+        _residual[row] = Vec3d.Dot(_upperInner0 - Point(s, _upperOuter), normal);
     }
 
     private void Row(int row, Vec3d translation, Vec3d rotation)
@@ -132,6 +176,23 @@ internal sealed partial class SuspensionKinematics
         }
     }
 
+    /// <summary>Rocker angle from its rest position for the pushrod outer end at <paramref name="rodOuter"/> (rod of constant length).</summary>
+    private double SolveRocker(Vec3d rodOuter)
+    {
+        double theta = 0;
+        for (int i = 0; i < 40; i++)
+        {
+            Vec3d end = _rockerPivot0 + Rot.Axis(_rockerAxis, theta).Apply(_rockerPushrodEnd - _rockerPivot0);
+            Vec3d delta = end - rodOuter;
+            double error = delta.Length - _rockerRodLength;
+            if (Math.Abs(error) < 1e-13) return theta;
+            double slope = Vec3d.Dot(delta / delta.Length, Vec3d.Cross(_rockerAxis, end - _rockerPivot0));
+            if (Math.Abs(slope) < 1e-9) break;
+            theta -= error / slope;
+        }
+        throw new InvalidOperationException("cinématique de suspension : le basculeur n'a pas de solution (tringle en bout de course)");
+    }
+
     /// <summary>Pose and derivatives at a converged state (the Jacobian of the last evaluation is current).</summary>
     private KinematicPose MakePose(State s, double rack)
     {
@@ -168,18 +229,59 @@ internal sealed partial class SuspensionKinematics
             return centerRate - dUnit * _wheelRadius;
         }
 
-        // Lower wishbone: rotation angle about its pivot axis, from the lower ball joint.
-        Vec3d Radial(Vec3d p) { Vec3d q = p - _lowerInner0; return q - Vec3d.Dot(q, _armAxis) * _armAxis; }
-        Vec3d radial0 = Radial(_lowerOuter), radial = Radial(lower);
-        double angle = Math.Atan2(Vec3d.Dot(_armAxis, Vec3d.Cross(radial0, radial)), Vec3d.Dot(radial0, radial));
-        Vec3d tangent = Vec3d.Cross(_armAxis, radial);
-        double angleRate = Vec3d.Dot(Velocity(dTz, wz, lower), tangent) / Vec3d.Dot(tangent, tangent);
-        Rot arm = Rot.Axis(_armAxis, angle);
-        Vec3d springOuter = _lowerInner0 + arm.Apply(_springOuter - _lowerInner0), antiRoll = _lowerInner0 + arm.Apply(_antiRollOuter - _lowerInner0);
-        Vec3d springAxis = springOuter - _springInner;
-        double springLength = springAxis.Length;
-        double springRate = Vec3d.Dot(springAxis / springLength, Vec3d.Cross(_armAxis, springOuter - _lowerInner0)) * angleRate;
-        double antiRollRate = Vec3d.Cross(_armAxis, antiRoll - _lowerInner0).Z * angleRate;
+        bool onArm = _kind == LinkageKind.DoubleWishbone;
+        Vec3d springOuter, antiRoll, springAxis, rodOuter = default, rodVelocity = default;
+        double angleRate = 0;
+        Rot arm = Rot.Identity;
+        if (onArm)
+        {
+            // Lower wishbone: rotation angle about its pivot axis, from the lower ball joint.
+            Vec3d Radial(Vec3d p) { Vec3d q = p - _lowerInner0; return q - Vec3d.Dot(q, _armAxis) * _armAxis; }
+            Vec3d radial0 = Radial(_lowerOuter), radial = Radial(lower);
+            double angle = Math.Atan2(Vec3d.Dot(_armAxis, Vec3d.Cross(radial0, radial)), Vec3d.Dot(radial0, radial));
+            Vec3d tangent = Vec3d.Cross(_armAxis, radial);
+            angleRate = Vec3d.Dot(Velocity(dTz, wz, lower), tangent) / Vec3d.Dot(tangent, tangent);
+            arm = Rot.Axis(_armAxis, angle);
+        }
+        // A point carried by the lower arm (double wishbone) or by the upright (MacPherson, multi-link), with its speed per metre of travel.
+        Vec3d Carried(Vec3d rest, out Vec3d speed)
+        {
+            if (onArm)
+            {
+                Vec3d p = _lowerInner0 + arm.Apply(rest - _lowerInner0);
+                speed = Vec3d.Cross(_armAxis, p - _lowerInner0) * angleRate;
+                return p;
+            }
+            Vec3d q = Point(s, rest);
+            speed = Velocity(dTz, wz, q);
+            return q;
+        }
+        Vec3d springSpeed;
+        double springLength, springRate;
+        if (_rocker is null)
+        {
+            springOuter = Carried(_springOuter, out springSpeed);
+            springAxis = springOuter - _springInner;
+            springLength = springAxis.Length;
+            springRate = onArm ? Vec3d.Dot(springAxis / springLength, Vec3d.Cross(_armAxis, springOuter - _lowerInner0)) * angleRate
+                : Vec3d.Dot(springAxis / springLength, springSpeed);
+        }
+        else
+        {
+            // Pushrod or pullrod: the rod turns the rocker, whose spring end shortens the coil-over.
+            rodOuter = Carried(_rockerPushrodOuter, out rodVelocity);
+            double theta = SolveRocker(rodOuter);
+            Rot turn = Rot.Axis(_rockerAxis, theta);
+            Vec3d rodEnd = _rockerPivot0 + turn.Apply(_rockerPushrodEnd - _rockerPivot0);
+            springOuter = _rockerPivot0 + turn.Apply(_rockerSpringEnd - _rockerPivot0);
+            Vec3d rod = (rodEnd - rodOuter) / _rockerRodLength;
+            double rockerRate = Vec3d.Dot(rod, rodVelocity) / Vec3d.Dot(rod, Vec3d.Cross(_rockerAxis, rodEnd - _rockerPivot0));
+            springAxis = springOuter - _springInner;
+            springLength = springAxis.Length;
+            springRate = Vec3d.Dot(springAxis / springLength, Vec3d.Cross(_rockerAxis, springOuter - _rockerPivot0)) * rockerRate;
+        }
+        antiRoll = Carried(_antiRollOuter, out Vec3d antiRollSpeed);
+        double antiRollRate = onArm ? Vec3d.Cross(_armAxis, antiRoll - _lowerInner0).Z * angleRate : antiRollSpeed.Z;
 
         return new KinematicPose
         {

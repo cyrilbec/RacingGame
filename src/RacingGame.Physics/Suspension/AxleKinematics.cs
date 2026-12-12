@@ -26,10 +26,13 @@ internal sealed class AxleKinematics
     public float RackSign { get; }
     /// <summary>Rack stop (m, each side).</summary>
     public float RackLimitMeters => Tables.RackLimitMeters;
+    /// <summary>Linked-axle laws (twist beam, rigid axle) or null for independent wheels.</summary>
+    public LinkedAxle? Linked { get; }
     private readonly Vector3 _restWheelCenter;
 
-    private AxleKinematics(SuspensionKinematics tables, float reference, AxleSuspensionSpecs coilOver, float droopLength, float rackPerRadian)
+    private AxleKinematics(SuspensionKinematics tables, float reference, AxleSuspensionSpecs coilOver, float droopLength, float rackPerRadian, LinkedAxle? linked)
     {
+        Linked = linked;
         Tables = tables;
         ReferenceCompressionMeters = reference;
         CoilOver = coilOver;
@@ -38,6 +41,19 @@ internal sealed class AxleKinematics
         tables.Sample(0f, 0f, out KinematicPose rest);
         _restWheelCenter = rest.WheelCenter;
         RackSign = rest.RotationPerRack.Z < 0f ? -1f : 1f;
+    }
+
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<SuspensionKinematicsSpecs, object> RestRatios = new();
+
+    /// <summary>Squared lever ratio of the coil-over at the rest pose (wheel rate = coil-over rate x this), from a three-node table; memoised per block.</summary>
+    internal static float RestLeverRatioSquared(SuspensionKinematicsSpecs block, float wheelRadiusMeters)
+    {
+        if (RestRatios.TryGetValue(block, out object? known)) return (float)known;
+        var tables = new SuspensionKinematics(block.ToGeometry(wheelRadiusMeters), new KinematicsGrid(0.005f, 0.005f, TableStepMeters));
+        tables.Sample(0f, 0f, out KinematicPose rest);
+        float ratio = rest.SpringRatio > 0.05f ? rest.SpringRatio * rest.SpringRatio : 1f;
+        RestRatios.AddOrUpdate(block, ratio);
+        return ratio;
     }
 
     /// <summary>Tables of the axle, or null without a <c>kinematics</c> block. Throws on a geometry the linkage cannot follow.</summary>
@@ -67,7 +83,8 @@ internal sealed class AxleKinematics
         }
         float reference = (low + high) * 0.5f;
         AxleSuspensionSpecs coilOver = CoilSpec(tables, suspension, reference, out float droopLength);
-        return new AxleKinematics(tables, reference, coilOver, droopLength, block.RackTravelPerSteeringRadian);
+        return new AxleKinematics(tables, reference, coilOver, droopLength, block.RackTravelPerSteeringRadian,
+            block.Linked is { } linked ? new LinkedAxle(linked) : null);
     }
 
     private static float Length(SuspensionKinematics tables, float travel)
@@ -115,7 +132,8 @@ internal sealed class AxleKinematics
         damping /= 1f + damping * dt / wheelMassKg;
         float bar = CoilOver.AntiRollRateNPerMeter * pose.AntiRollRatio * (pose.AntiRollRatio * (compressionMeters - ReferenceCompressionMeters) -
             opposite.AntiRollRatio * (oppositeCompressionMeters - ReferenceCompressionMeters));
-        return ratio * spring + damping * travelSpeed + bar;
+        float torsion = Linked is { } axle ? axle.TorsionForce(compressionMeters, oppositeCompressionMeters) : 0f;
+        return ratio * spring + damping * travelSpeed + bar + torsion;
     }
 
     /// <summary>Tangent stiffness and damping along the wheel travel at the pose (mode nouveau, intégration implicite de la roue) : the
@@ -124,7 +142,7 @@ internal sealed class AxleKinematics
     {
         float ratio = pose.SpringRatio;
         stiffness = ratio * ratio * CoilOver.GetSpringTangent(DroopLengthMeters - pose.SpringLengthMeters) +
-            CoilOver.AntiRollRateNPerMeter * pose.AntiRollRatio * pose.AntiRollRatio;
+            CoilOver.AntiRollRateNPerMeter * pose.AntiRollRatio * pose.AntiRollRatio + (Linked?.TorsionTangent ?? 0f);
         damping = CoilOver.GetDamperCoefficient(ratio * travelSpeed) * ratio * ratio;
     }
 

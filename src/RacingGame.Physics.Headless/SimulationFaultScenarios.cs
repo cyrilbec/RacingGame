@@ -103,7 +103,8 @@ internal static class SimulationFaultScenarios
                 StageId = "sebring",
                 WindowHandle = 0,
                 DriverOverride = new ThrottleDriver(),
-                SimulationFactory = setup => new VehicleSimulator(setup with { TireForceModel = new NanModel(NanAfterCalls) }),
+                // Le modèle de pneu injecté ne sert que le solveur historique : la Porsche, basculée au mode nouveau (plan 109), est composée sans son bloc.
+                SimulationFactory = setup => new VehicleSimulator(setup with { Specs = setup.Specs with { PhysicsModel = null }, TireForceModel = new NanModel(NanAfterCalls) }),
                 LoopOptions = new RealtimeLoopOptions(HighPriority: false, Clock: new VirtualClock(free: true)),
                 Log = (_, _) => { },
             };

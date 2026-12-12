@@ -85,6 +85,35 @@ internal struct KinematicPose
         return true;
     }
 
+    /// <summary>Tangent of the side-view angle of the contact patch path: the line from the contact patch to the side-view instant
+    /// centre is normal to the patch velocity, so it leans by <c>atan(vx / vz)</c> from the horizontal. Positive when the patch moves
+    /// rearwards in bump (an instant centre behind and above the patch: anti-squat on a driven axle).</summary>
+    public readonly float SideViewTangent => -ContactPerTravel.X / ContactPerTravel.Z;
+
+    /// <summary>Anti-squat fraction of a driven axle (rear traction) : <c>tan ε × (l / h)</c>, with ε the side-view angle of the patch path,
+    /// the wheelbase and the height of the centre of gravity. Anti-dive of a braked axle is the same value times its brake share,
+    /// the sign being that of the front-axle convention (<c>VerticalDynamics.AntiDive</c>).</summary>
+    public readonly float AntiSquat(float wheelbaseMeters, float centerOfGravityHeightMeters) =>
+        SideViewTangent * wheelbaseMeters / centerOfGravityHeightMeters;
+
+    /// <summary>Anti-dive (or anti-squat of a driven axle with <paramref name="brakeShare"/> = 1) of this corner : the outboard brake or
+    /// driveshaft reacts on the upright, hence through the links, the inboard one on the chassis and loses the part
+    /// <c>tan ε × (r / h) × share</c> (<see cref="Simulation.VerticalDynamics.AntiDiveInboard"/>).</summary>
+    public readonly float AntiDive(float wheelbaseMeters, float centerOfGravityHeightMeters, float brakeShare, bool inboard, float wheelRadiusMeters)
+    {
+        double epsilon = Math.Atan(SideViewTangent);
+        return (float)(inboard
+            ? Simulation.VerticalDynamics.AntiDiveInboard(epsilon, wheelbaseMeters, centerOfGravityHeightMeters, brakeShare, wheelRadiusMeters)
+            : Simulation.VerticalDynamics.AntiDive(epsilon, wheelbaseMeters, centerOfGravityHeightMeters, brakeShare));
+    }
+
+    /// <summary>Vertical force that the links add to the suspension (N, positive upwards on the chassis) for a force <c>F</c> along +Y at the
+    /// contact patch of this wheel, by virtual work along the path of the patch: <c>F v_y / v_z</c>. The two wheels of an axle carry
+    /// opposite values (nil sum); with a roll centre <c>h</c> and a track <c>t</c> each carries <c>F_axle h / t</c> for an axle force shared by
+    /// two wheels.</summary>
+    public readonly float JackingForce(float contactLateralForceNewtons) =>
+        contactLateralForceNewtons * ContactPerTravel.Y / ContactPerTravel.Z;
+
     /// <summary>Same corner on the opposite side of the vehicle (Y reflected; rotation rates are pseudo-vectors).</summary>
     public readonly KinematicPose Mirrored() => this with
     {

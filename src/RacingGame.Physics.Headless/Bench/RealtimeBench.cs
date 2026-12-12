@@ -2,6 +2,7 @@ using System.Numerics;
 using RacingGame.Physics.Contracts;
 using RacingGame.Physics.Track;
 using RacingGame.Session;
+using RacingGame.Session.Hosting;
 
 namespace RacingGame.Physics.Headless;
 
@@ -84,6 +85,35 @@ internal static class RealtimeBench
         Console.WriteLine($"  ~ 2 000 Hz temps réel : {metrics.AchievedHz:F0} pas/s, lots {metrics.AchievedBatchHz:F0}/s, calcul moyen/max {metrics.AverageCalculationMs:F3}/{metrics.MaxCalculationMs:F3} ms, abandonnés {metrics.DroppedBatches}, rattrapés {metrics.CatchUpBatches}");
         Require(metrics.AchievedHz is >= 1990d and <= 2010d, $"cadence attendue 1 990 à 2 000 pas/s, mesurée {metrics.AchievedHz:F1}");
         Require(metrics.DroppedBatches == 0, $"aucun lot abandonné attendu ({metrics.DroppedBatches})");
+    }
+
+    /// <summary>
+    /// Banc du peloton (C2) : joueur GT3 R à 1 000 Hz en temps réel avec 31 adversaires IA des quatre voitures sur Sebring, sec puis
+    /// pluie et gomme, en série puis à 2 travailleurs. 1 000 pas/s à ±1 %, p99 du retard ≤ 1,0 ms, 0 lot abandonné, 0 octet alloué.
+    /// </summary>
+    public static void Peloton(string packagesDirectory, StageSetup sebring, PackMode mode)
+    {
+        List<string> failures = [];
+        foreach (bool wet in new[] { false, true })
+            foreach (int workers in new[] { 0, 2 })
+            {
+                string label = $"{mode switch { PackMode.AllModern => "31 livrés", PackMode.AllHistorical => "31 d'origine", _ => "grille mixte" }}, {(wet ? "pluie et gomme" : "sec")}, {(workers == 0 ? "série" : "2 travailleurs")}";
+                ComposedSession composed = ParcGrilleMixte.ComposePack(packagesDirectory, sebring, 1000, workers, wet, mode);
+                RealtimePhysicsLoop loop = new(composed.Session, composed.Spawn);
+                loop.Start();
+                RealtimeLoopMetrics metrics;
+                try { Thread.Sleep(TimeSpan.FromSeconds(5)); metrics = loop.Metrics; }
+                finally { bool stopped = loop.Stop(Timeout); composed.Session.Dispose(); if (!stopped) throw new InvalidOperationException("Arrêt du banc du peloton impossible."); }
+                Console.WriteLine(FormattableString.Invariant(
+                    $"  ~ peloton JIT, {label} : {metrics.AchievedHz:F1} pas/s, calcul moyen/max {metrics.AverageCalculationMs:F3}/{metrics.MaxCalculationMs:F3} ms, p99 {metrics.P99LatenessMs:F2} ms, abandons {metrics.DroppedBatches}, octets {metrics.AllocatedBytes}, fenêtre complète {metrics.WindowComplete}"));
+                if (!metrics.WindowComplete) failures.Add($"{label} : fenêtre de cadence incomplète");
+                if (metrics.AchievedHz is < 990d or > 1010d) failures.Add($"{label} : {metrics.AchievedHz:F1} pas/s hors de 990 à 1 010");
+                if (metrics.P99LatenessMs > 1.0f) failures.Add($"{label} : p99 du retard {metrics.P99LatenessMs:F2} ms > 1,0");
+                if (metrics.DroppedBatches != 0) failures.Add($"{label} : {metrics.DroppedBatches} lot(s) abandonné(s)");
+                if (metrics.AllocatedBytes != 0) failures.Add($"{label} : {metrics.AllocatedBytes} octet(s) alloué(s)");
+            }
+        Console.WriteLine($"  ~ machine : {System.Runtime.InteropServices.RuntimeInformation.OSDescription}, {Environment.ProcessorCount} processeurs logiques, {System.Runtime.InteropServices.RuntimeInformation.FrameworkDescription}");
+        Require(failures.Count == 0, string.Join(" ; ", failures));
     }
 
     public static void MeasureRealTimeRates(VehicleSpecs specs)
