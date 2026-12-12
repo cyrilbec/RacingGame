@@ -24,6 +24,8 @@ Objectif : Étendre la couverture et qualifier voiture par voiture l’IndyCar, 
 - Prompt 01 : 24 scénarios « parc : » dans `ParcCouvertureScenarios.cs` et `ParcAnalytique.cs` ; références et tolérances figées, le prompt qui branche remplace seulement `ParcOptIn.Require`.
 - Prompt 01 : à créer par les prompts suivants : `snow` et `ice` au catalogue (03), `fingerprints/solver-m1.json` et `targets/indycar_2026_road.json` (05) ; la cartographie existant/adapter/implémenter est dans la doc de `ParcCouverture`.
 - Prompt 02 : producteurs MacPherson (`type: macPherson`, `strutTop`), multibras (`multiLink`) et basculeur (`rocker`) dans `SuspensionKinematics` ; le double triangle reste identique au bit près.
+- Prompt 09 : C_α/Fz GT3 dérivé de 3 μ_lat / tan 8° (GT3 R 47,0 ; AMG 42,7 ; Cup 38,4) ; brosse latérale recalée ; traces de gomme (`SkidMarkSettings.For`) ; MO1 branchée (`ParcMontes`). Révision du modèle physique passée à 2 (`solver-m1.json`, 88 empreintes inchangées, chaînes `m1|…` devenues `m2|…`).
+- Prompt 09 : écarts documentés : FFB GT3 R Mz(α) pic à 5,32° pour 6° ; IndyCar D2/D5 rattachés aux cibles `estimate` ; slalom AMG D9 (dérive 9,2° contre 5,3°) ; Cup à −19 % de raideur (levier) ; AMG wet sec 1,20 g contre 1,11 g. Préexistants à reprendre au prompt 10 : adversaires en mode nouveau (gerbe, instantané, collisions, session), frontière/keychain/DashScreen, thermique Sebring, continuité du braquage IA Sebring, `json : configuration` (GT3 R).
 - Prompt 08 : `ParcGrilleMixte` (7 scénarios) valide montes, coexistence, retour arrière, Reset/LoadState, rejeu et trajectoires ; bancs `RealtimeBench.Peloton` enregistrés ; JIT = AOT. AVERT de cadence confirmé au repos : 31 en nouveau mode, p99 du retard 1,2 à 2,3 ms ; grille mixte 16 d'origine à 1000 Hz dépasse 1 ms par lot. Adaptation du pas ou de la sous-cadence à étudier au prompt 09 ou 10.
 - Prompt 08 : constats à relayer : un rejeu avec adversaires en mode nouveau est refusé en rejeu solo (signature de grille) ; `SaveState` copie des octets de remplissage de `DriverInputs` qui varient avec le JIT (3 octets, préexistant) ; aucun `.optimal.json` livré.
 - Prompt 13 : GT3 R basculée (copie `variants/2024_porsche_992_gt3_r.historique.json`, `solver-m1.json`), raideurs déjà au combiné. GT3 R = voiture de référence de la suite : les contrôles du solveur historique lisent `porscheLegacyPath`. À reprendre au prompt 09 : tour IA de Sebring qui décroche au nœud 1113 en mode nouveau, traces de gomme muettes, W9 à 0,961 pour la bande [0,7 ; 0,96].
@@ -52,5 +54,5 @@ Objectif : Étendre la couverture et qualifier voiture par voiture l’IndyCar, 
 - [Prompt 07 — Migrer la Porsche Cup](prompt-07.md) — Fait — dépend de 06 — essai en jeu
 - [Prompt 13 — Migrer la Porsche GT3 R](prompt-13.md) — Fait — dépend de 07 — essai en jeu
 - [Prompt 08 — Vérifier le déploiement en grille mixte](prompt-08.md) — Fait — dépend de 05, 06, 07, 13
-- [Prompt 09 — Revoir la physique du parc](prompt-09.md) — À faire — dépend de 08
+- [Prompt 09 — Revoir la physique du parc](prompt-09.md) — Fait — dépend de 08
 - [Prompt 10 — Finaliser la migration du parc](prompt-10.md) — À faire — dépend de 09
