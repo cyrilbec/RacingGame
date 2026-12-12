@@ -330,6 +330,7 @@ foreach (string benchVehicle in new[] { ReferenceVehicle, SecondVehicle, "porsch
     Run($"banc réel : {benchVehicle}", () => HandlingBenchScenarios.Verify(LoadConfiguration(VehicleManifest(benchVehicle))));
 foreach (string limitId in new[] { ReferenceVehicle, SecondVehicle, "porsche_992_gt3_cup" })
     RunTuned($"banc de limite : {limitId}", () => LimitBenchScenarios.Verify(limitId, LoadConfiguration(VehicleManifest(limitId))));
+PowertrainBench.Register(Run, id => LoadConfiguration(VehicleManifest(id)), [ReferenceVehicle, SecondVehicle, "porsche_992_gt3_cup", "indycar_2026_road"]);
 Run("banc de limite : déterminisme, pneu synthétique, signes et mesures finies", () => LimitBenchScenarios.Invariants(LoadConfiguration(VehicleManifest(ReferenceVehicle))));
 foreach (string noiseVehicle in new[] { ReferenceVehicle, "porsche_992_gt3_cup" })
     Run($"retour de force : ligne droite et arrêt sans vibration de la mécanique de direction (angle à ±1 pas de codeur, {noiseVehicle})", () => LimitBenchScenarios.StraightNoise(LoadConfiguration(VehicleManifest(noiseVehicle))));
