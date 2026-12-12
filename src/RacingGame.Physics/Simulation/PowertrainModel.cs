@@ -142,12 +142,33 @@ internal sealed partial class PowertrainModel
         availableNetTorque *= damageTorqueScale;
         float load = MathF.Pow(throttle, _engineDynamics.ThrottleExponent * (map?.ThrottleExponentScale ?? 1f));
         float dragCompensation = Unit(throttle * 4f);
-        float idle = (1f - dragCompensation) * Math.Clamp(
-            normalDrag + (specs.EngineIdleRpm - _engineRpm) * 0.65f, 0f, _engineDynamics.IdleControlTorqueNm);
-        // The map is net brake torque. Opening the throttle progressively offsets pumping losses
-        // before requesting useful torque, while closed throttle above idle retains engine braking.
-        float requestedTorque = load * availableNetTorque + dragCompensation * normalDrag + idle;
-        float appliedTorque = requestedTorque * combustionScale;
+        float requestedTorque, appliedTorque;
+        if (specs.EngineFriction is { } friction)
+        {
+            // Friction mode (plan 112): T = load*T_i - T_f - (1-load)*T_p, T_i = T_e + T_f; replaces normalDrag and dragCompensation.
+            float torquePerBar = 1e5f * friction.DisplacementLiters * 1e-3f / (4f * MathF.PI) *
+                Unit(_engineRpm / MathF.Max(100f, _engineDynamics.StallRpm));
+            float pistonSpeed = 2f * friction.StrokeMm * 1e-3f * _engineRpm / 60f;
+            float fmep = friction.FmepConstantBar + friction.FmepPerPistonSpeedBar * pistonSpeed +
+                friction.FmepPerPistonSpeedSquaredBar * pistonSpeed * pistonSpeed;
+            float frictionTorque = fmep * torquePerBar;
+            float pumpingTorque = friction.PmepClosedThrottleBar * torquePerBar;
+            float idleFriction = (1f - dragCompensation) * Math.Clamp(
+                frictionTorque + pumpingTorque + (specs.EngineIdleRpm - _engineRpm) * 0.65f, 0f, _engineDynamics.IdleControlTorqueNm);
+            requestedTorque = load * (availableNetTorque + frictionTorque) + idleFriction;
+            appliedTorque = requestedTorque * combustionScale;
+            drag = (frictionTorque + pumpingTorque * (1f - combustionScale * load)) *
+                (antiLag && combustionScale > 0f ? 1f - (1f - specs.Turbo.AntiLagEngineBrakingScale) * combustionScale : 1f);
+        }
+        else
+        {
+            float idle = (1f - dragCompensation) * Math.Clamp(
+                normalDrag + (specs.EngineIdleRpm - _engineRpm) * 0.65f, 0f, _engineDynamics.IdleControlTorqueNm);
+            // The map is net brake torque. Opening the throttle progressively offsets pumping losses
+            // before requesting useful torque, while closed throttle above idle retains engine braking.
+            requestedTorque = load * availableNetTorque + dragCompensation * normalDrag + idle;
+            appliedTorque = requestedTorque * combustionScale;
+        }
         if (_engineRunning && combustionScale >= 0.999f && specs.IdleCombustionFluctuation is { } fluctuation)
         {
             float fade = Unit(1f - MathF.Abs(_engineRpm - specs.EngineIdleRpm) / 500f);
