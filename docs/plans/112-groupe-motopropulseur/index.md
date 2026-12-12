@@ -30,7 +30,7 @@ Objectif : Moteur à frottements sourcés, wastegate, push-to-pass et hybride de
 
 ## Prompts
 
-- [Prompt 01 — Écrire les scénarios du groupe motopropulseur](prompt-01.md) — Fait (non validé : tests non lancés, sur consigne)
+- [Prompt 01 — Écrire les scénarios du groupe motopropulseur](prompt-01.md) — Fait — non validé : tests non lancés, sur consigne
 - [Prompt 02 — Sourcer les paramètres du parc](prompt-02.md) — À faire — parallélisable avec 01 (aucun code)
 - [Prompt 03 — Déclarer les blocs du manifeste](prompt-03.md) — À faire — dépend de 01
 - [Prompt 04 — Frottements et pompage du moteur](prompt-04.md) — À faire — dépend de 03
