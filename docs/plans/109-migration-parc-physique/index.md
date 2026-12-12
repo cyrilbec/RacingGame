@@ -23,11 +23,13 @@ Objectif : Étendre la couverture et qualifier voiture par voiture l’IndyCar, 
 
 - Prompt 01 : 24 scénarios « parc : » dans `ParcCouvertureScenarios.cs` et `ParcAnalytique.cs` ; références et tolérances figées, le prompt qui branche remplace seulement `ParcOptIn.Require`.
 - Prompt 01 : à créer par les prompts suivants : `snow` et `ice` au catalogue (03), `fingerprints/solver-m1.json` et `targets/indycar_2026_road.json` (05) ; la cartographie existant/adapter/implémenter est dans la doc de `ParcCouverture`.
+- Prompt 02 : producteurs MacPherson (`type: macPherson`, `strutTop`), multibras (`multiLink`) et basculeur (`rocker`) dans `SuspensionKinematics` ; le double triangle reste identique au bit près.
+- Prompt 02 : `KinematicPose.AntiSquat`/`AntiDive`/`JackingForce` et amortisseur à quatre pentes ; tout nouveau champ public de config ou de specs change les empreintes `json :`, donc l'ajouter en `internal` + `[JsonInclude]`. L'échec `json : empreintes` est préexistant.
 
 ## Prompts
 
 - [Prompt 01 — Écrire les scénarios de couverture](prompt-01.md) — Fait
-- [Prompt 02 — Étendre les trains indépendants](prompt-02.md) — À faire — dépend de 01
+- [Prompt 02 — Étendre les trains indépendants](prompt-02.md) — Fait — dépend de 01
 - [Prompt 11 — Ajouter les trains liés](prompt-11.md) — À faire — dépend de 02
 - [Prompt 12 — Ajouter la compliance des silentblocs](prompt-12.md) — À faire — dépend de 11
 - [Prompt 03 — Étendre le contact humide et meuble](prompt-03.md) — À faire — dépend de 12
