@@ -25,11 +25,11 @@ internal static partial class PhysiqueModeleScenarios
         // La Porsche, voiture de référence, est basculée au mode nouveau (plan 109, prompt 13) : les cas H, S, V, K et T posent leur propre bloc sur son manifeste d'origine, sans bloc.
         porscheManifest = SolverFingerprintScenarios.HistoricalManifest(Path.GetDirectoryName(porscheManifest)!);
         // C1 : chargement, versions, rejeu et caches.
-        run("physique : H1 historique au bit : 4 manifestes sans bloc, 400 et 1 000 Hz, empreintes de solver.json, SolverRevision 10",
+        run("physique : H1 historique au bit : 4 manifestes sans bloc, 400 et 1 000 Hz, empreintes de solver.json, SolverRevision 11",
             () => H1(packagesDirectory));
         run("physique : H2 rejeu d'avant le bloc : signature absente lue legacy, verdict Exact, format 4",
             () => H2());
-        run("physique : H3 signatures croisées (m3|opp=550 contre legacy et inverse) : refus nommant les deux",
+        run("physique : H3 signatures croisées (m4|opp=550 contre legacy et inverse) : refus nommant les deux",
             () => H3());
         run("physique : H4 refus de chargement : revision 99, front absent, peakSlipAngleDegrees saisi, chemin JSON nommé",
             () => H4(porscheManifest));
@@ -133,7 +133,7 @@ internal static partial class PhysiqueModeleScenarios
     {
         string[] folders = VehicleContractScenarios.PackageFolders(packagesDirectory).ToArray();
         if (folders.Length != 4) throw new InvalidOperationException($"H1 : {folders.Length} packages au lieu de 4.");
-        if (SolverRevision.Current != 10) throw new InvalidOperationException($"H1 : SolverRevision {SolverRevision.Current} au lieu de 10.");
+        if (SolverRevision.Current != 11) throw new InvalidOperationException($"H1 : SolverRevision {SolverRevision.Current} au lieu de 11.");
         foreach (string folder in folders)
         {
             // Une voiture basculée (plan 109) garde sa référence historique par la copie de son manifeste d'origine, sans bloc.
