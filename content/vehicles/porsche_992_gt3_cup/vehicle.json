@@ -58,6 +58,32 @@
       "cabin": ["Asset/COCKPIT_HR", "SteeringWheel"]
     }
   },
+  "physicsModel": {
+    "revision": 1,
+    "front": {
+      "radialStiffnessNPerM": 246000,
+      "radialDampingNsPerM": 1300,
+      "unsprungMassKg": 45,
+      "brushStiffnessLongitudinalNPerM2": 6300000,
+      "brushStiffnessLateralNPerM2": 7900000,
+      "carcassLongitudinalStiffnessNPerM": 480000,
+      "carcassLateralStiffnessNPerM": 250000,
+      "carcassTorsionalStiffnessNmPerRad": 600,
+      "brakeMount": "outboard"
+    },
+    "rear": {
+      "radialStiffnessNPerM": 255000,
+      "radialDampingNsPerM": 1400,
+      "unsprungMassKg": 56,
+      "brushStiffnessLongitudinalNPerM2": 6600000,
+      "brushStiffnessLateralNPerM2": 8200000,
+      "carcassLongitudinalStiffnessNPerM": 480000,
+      "carcassLateralStiffnessNPerM": 265000,
+      "carcassTorsionalStiffnessNmPerRad": 600,
+      "brakeMount": "outboard"
+    },
+    "suspension": { "producer": "tables" }
+  },
   "physics": {
     "drivetrain": "rwd",
     "massComponents": [
@@ -1649,7 +1675,7 @@
             "label": "Slicks",
             "treadDepthMm": 0,
             "evacuationMm": 0,
-            "squeal": { "onsetSaturation": 1.15, "fullSaturation": 2.5 },
+            "squeal": { "onsetSaturation": 0.97, "fullSaturation": 1.0 },
             "compound": {
               "front": {
                 "longitudinalGrip": 1.5540,
@@ -1712,7 +1738,7 @@
             "label": "Pluie",
             "treadDepthMm": 3,
             "evacuationMm": 0.4,
-            "squeal": { "onsetSaturation": 0.9, "fullSaturation": 2.0 },
+            "squeal": { "onsetSaturation": 0.85, "fullSaturation": 1.0 },
             "modelOverrides": {
               "optimalMinC": 40,
               "optimalMaxC": 75,

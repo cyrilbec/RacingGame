@@ -126,6 +126,29 @@ Cibles, bandes et écarts communs aux trois voitures (L9, L10, F1, tour lancé d
 - Retour de force : ressenti du grip jugé insuffisant en jeu (2026-12-02) ; vibration à l'arrêt de 0,12 N·m efficaces dans la chaîne, à confirmer à la base Moza.
 - Les chemins de nœuds du `model.tscn` (`Asset/COCKPIT_HR/STEER_HR`) et les pivots attendent un contrôle en jeu ; son, habitacle et essuie-glace : à valider.
 
+## Mode nouveau (`physicsModel`, plan 109)
+
+Le manifeste livré porte le bloc `physicsModel` (révision 1, producteur `tables`) ; sa copie d'origine, sans bloc, est `src/RacingGame.Physics.Headless/variants/porsche_992_gt3_cup.historique.json` (retour arrière, référence de `fingerprints/solver.json`) ; `fingerprints/solver-m1.json` porte les empreintes du mode nouveau.
+
+- **Pneu** (AV / AR, `estimate`, ±25 à 30 %, aucune donnée de manufacturier) : `k_z0` 246 / 255 kN/m et masses non suspendues 45 / 56 kg (manifeste d'origine) ; amortissement radial 1 300 / 1 400 N·s/m (valeurs de la GT3 R : les 600 N·s/m du manifeste d'origine ne sont pas une donnée) ; brosse latérale 7,9 / 8,2 MN/m², longitudinale 6,3 / 6,6 MN/m², carcasse longitudinale 480 kN/m, `c_ψ` 600 N·m/rad, freins `outboard` (variante GT3 R) ; carcasse latérale 250 / 265 kN/m, celle du manifeste d'origine (`carcassStiffnessNPerM`) et non les 515 kN/m de la GT3 R : avec 515 kN/m la colonne vibre à l'arrêt (0,011 N·m efficaces, bande 0,01), avec 250 / 265 kN/m elle est muette.
+- **Train** : raideurs, amortissement et barres sont déjà exprimés au combiné ; aucune conversion. Le rapport de levier de la géométrie du mod est 0,603 AV / 0,635 AR, au lieu des 0,67 supposés quand les combinés ont été mis à l'échelle de ceux de la GT3 R : raideur à la roue 69,0 / 92,9 kN/m contre 85,2 / 106,6 attendus de la fiche (-19 et -13 %), amortisseur 5,4 / 5,9 contre 6,5 kN·s/m, barre 22,5 / 8,5 contre 24,8 / 8,8 kN/m. Non corrigé : l'historique et ses bandes D, W et C sont calés sur ces valeurs, un changement de 20 % demande l'essai en jeu. Axe de direction issu des tables (chasse 0,131 rad, pivot 0,157 rad, déport 47 mm, carrossage -0,074 rad) ; ni `steering.front` ni `ackermannFraction` n'existent.
+- **Crissement** : la saturation publiée est plafonnée à 1 (`min(u, 1)`) ; `squeal` du slick 0,97 à 1,0 et de la pluie 0,85 à 1,0 (estimations, à régler à l'écoute) ; la copie historique garde 1,15 / 2,5 et 0,9 / 2,0.
+- **Assiette** : au repos 73,6 / 100,5 mm (carte aéro 70 / 103 mm, valeurs de la GT3 R reprises sans mesure sur la Cup, à 5 mm près) contre 53,8 / 80,7 mm à l'origine (`EstimateStaticRideHeight` prend le combiné pour une raideur à la roue) ; poids par roue et compressions identiques (31,6 / 33,8 mm). Plancher de 31,9 mm au freinage depuis 270 km/h (origine 19,0 mm).
+
+### Qualification (`RG_ONLY="parc : Cup"`)
+
+Trains, assiette, pompage (fréquence et amortissement à 10 % de l'origine), freinage en appui (1,0 à 1,3 g, frein 0,3 à 0,6 : a_y établie identique, dérive arrière à 0,4° près), freinage droit 150 km/h (1,13 g, tangage -0,42° contre -0,43°), direction (couple de colonne à 4 % de l'origine, angles de roue à 0,1 %), montes slick et pluie (a_y R 100 m sec 1,45 et 1,20 g contre 1,43 et 1,13 g ; mouillé R 60 m 0,44 et 0,82 g contre 0,43 et 0,82 g), transition sec/humide (sans ABS : pédale à 0,7, slick 1,28 g puis 0,50 g contre 1,26 et 0,49 g), commandes enregistrées (six manœuvres : vitesse à 1 %, distance à 1 %). Bandes de `targets/porsche_992_gt3_cup.json` (banc réel, banc de limite, calibrage réel sec, mouillé slick et pluie, QSS) toutes tenues en mode nouveau, sans changement de cible : aucune source publique nouvelle.
+
+### Écarts et issues
+
+- Départ à gaz pleins sans antipatinage : en mode nouveau la roue arrière patine à 0,4 à 0,5, perd tout effort latéral (modèle de brosse : effort dirigé par le glissement total) et la voiture part en tête-à-queue vers 70 km/h après 1,5 s ; le mode historique garde un effort latéral et reste droit (il dérive aussi, à 1,8° d'arrière à 2,5 s). **Réexprimé** : les pilotes de test retirent les gaz au-delà d'un patinage de 0,10 à 0,18 (commandes enregistrées de `parc : Cup`) ou de 0,20 à 0,28 (`HandlingBench.PrepareStraight`, sans antipatinage), et le contrat des véhicules ouvre les gaz à 60 % en 1re pour les voitures du mode nouveau sans antipatinage. **À confirmer en jeu** : au départ, la Cup sans aide exige de doser les gaz (réel : une Cup sans TC le demande aussi) ; revue du parc au prompt 09.
+- Tangage à 100 et 150 km/h sous gaz pleins : écart de 9 et 5 mm sur le train avant avec l'origine (patinage différent, non suspension) ; la comparaison porte sur 200 et 250 km/h (à 4 mm près).
+- Raideur à la roue de 19 % sous la fiche (voir « Train ») : **rattaché** à la revue du parc (prompt 09), sans retoucher les combinés sur cette observable.
+- Déport de pivot de 47 mm (GT3 R 12 mm) : points d'ancrage du mod, non sourcés ; identique dans les deux modes (couple de colonne à 4 %).
+- Traces de gomme (`SkidMarkSettings`, départ 1,2) muettes pour la Cup en mode nouveau, comme pour l'AMG : à traiter avec la revue du parc (prompt 09).
+- `physique : MO1` (monte à bloc de pneu propre) non branché et échecs `json : empreintes` : préexistants, inchangés. Aucun `ECART` des bandes de la Cup en mode nouveau.
+- Essai en jeu à Sebring et comparaison répétable à Daytona : à faire (aucun essai en roulage ici).
+
 ## Contrôles
 
 - Import Godot (`--headless --import`) : GLB importée, sans extraction de textures.

@@ -168,6 +168,14 @@ internal static partial class HandlingBench
             Vector3 heading = Vector3.Transform(Vector3.UnitX, s.Orientation);
             float steer = .8f * -MathF.Atan2(heading.Y, heading.X) + .02f * -s.PositionMeters.Y;
             (float throttle, float brake) = hold.Command(v, speed, settle < 0);
+            // Voiture du mode nouveau sans antipatinage (Cup, plan 109) : à gaz pleins au départ la roue patine à 0,4 à 0,5 et l'arrière, qui ne garde plus d'effort latéral
+            // (brosse, effort dirigé par le glissement total), part en tête-à-queue avant d'atteindre l'allure d'essai. Le pilote de test retire les gaz au-delà de 0,20 de patinage.
+            if (specs.PhysicsModel is not null && specs.TractionControl is null)
+            {
+                PhysicsTelemetry t = sim.ReadTelemetry();
+                float slip = (t.RearLeft.LongitudinalSlipRatio + t.RearRight.LongitudinalSlipRatio) * .5f;
+                throttle *= Math.Clamp(1f - (slip - .20f) / .08f, 0f, 1f);
+            }
             sim.SetDriverInputs(new DriverInputs { RequestedGear = v < 9f ? 2 : GearFor(speed), SteeringWheelAngleRad = steer * specs.SteeringRatio, Throttle = throttle, Brake = brake });
             sim.Step(Dt);
         }
