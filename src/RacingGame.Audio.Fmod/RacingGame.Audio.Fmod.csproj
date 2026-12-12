@@ -5,7 +5,6 @@
   </PropertyGroup>
   <PropertyGroup>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
-    <NoWarn>$(NoWarn);CS8600;CS8603;CS8625</NoWarn>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\RacingGame.Audio\RacingGame.Audio.csproj" />
