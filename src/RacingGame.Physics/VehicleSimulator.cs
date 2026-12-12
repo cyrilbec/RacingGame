@@ -477,8 +477,16 @@ public sealed partial class VehicleSimulator : IPhysicsTelemetrySource, IPhysics
         float inertia = _specs.GetTireModel(wheel < 2).InertiaKgM2;
         float nextSpeed = PredictWheelSpeed(wheel, wheelSpeed, driveTorque, brakeTorque, resistanceTorque, dt, out float brakeDelta);
         float brakeHeatWatts = (brakeDelta * inertia / dt) * (MathF.Abs(wheelSpeed) + MathF.Abs(nextSpeed)) * 0.5f;
-        _brakeDiscTempC[wheel] = Math.Clamp(_brakeDiscTempC[wheel] +
-            (brakeHeatWatts / 7000f - (_brakeDiscTempC[wheel] - 20f) * 0.003f) * dt, 20f, 950f);
+        if (_specs.BrakeThermal is { } thermal)
+        {
+            BrakeDiscThermalSpecs disc = wheel < 2 ? thermal.Front : thermal.Rear;
+            _brakeDiscTempC[wheel] = (float)BrakeThermal.StepTemperature(_brakeDiscTempC[wheel], _tireAirC, brakeHeatWatts, _velocity.Length(), dt,
+                disc.DiscMassKg, disc.SpecificHeatJPerKgK, disc.CoolingAreaM2, disc.ConvectionBaseWPerM2K, disc.ConvectionSpeedCoefficient,
+                disc.Emissivity, disc.HeatToDiscFraction, disc.MaxTemperatureC);
+        }
+        else
+            _brakeDiscTempC[wheel] = Math.Clamp(_brakeDiscTempC[wheel] +
+                (brakeHeatWatts / 7000f - (_brakeDiscTempC[wheel] - 20f) * 0.003f) * dt, 20f, 950f);
         _wheelAngularSpeed[wheel] = nextSpeed;
         float spinDelta = nextSpeed * dt;
         _wheelSpinDelta[wheel] = spinDelta;

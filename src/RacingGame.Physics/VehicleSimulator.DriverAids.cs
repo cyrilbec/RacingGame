@@ -40,6 +40,11 @@ public sealed partial class VehicleSimulator
             float total = _specs.EffectiveFrontBrakeTorqueNm + _specs.EffectiveRearBrakeTorqueNm;
             maxBrakeTorque = total * (front ? FrontBrakeShare() : 1f - FrontBrakeShare());
         }
+        if (_specs.BrakeThermal is { } thermal)
+        {
+            BrakeDiscThermalSpecs disc = front ? thermal.Front : thermal.Rear;
+            maxBrakeTorque *= BrakeThermal.FrictionFactor(disc.FrictionCurve, disc.NominalFriction, _brakeDiscTempC[wheel]);
+        }
         return maxBrakeTorque;
     }
 
