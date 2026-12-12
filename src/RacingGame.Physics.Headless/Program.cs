@@ -1154,6 +1154,16 @@ void RunAero()
         () => AeroScenarios.GroundEffect(LoadSpecs(porscheConfigPath)));
     RunTuned("aérodynamique active : DRS, reset, convergence et allocations",
         () => AeroScenarios.ActiveAndRealtime(LoadSpecs(porscheConfigPath)));
+    // Plan 110, prompt 01 : écrits avant le code, ils échouent tant que l'API des prompts 02 à 06 manque (API absente : …).
+    Run("aérodynamique : sillage, champ (tableau du contrat, combinaison, bornes x ≤ 0 et x > 150 m)", AeroWakeScenarios.Field);
+    Run("aérodynamique : sillage, facteur d'élément s_e = 4 (appui × 0,74022)", () => AeroWakeScenarios.Sensitivity(LoadSpecs(porscheConfigPath)));
+    Run("aérodynamique : sillage, partage avant/arrière d'une carte", () => AeroWakeScenarios.FrontRearShare(LoadSpecs(porscheConfigPath)));
+    Run("aérodynamique : sillage, air libre identique au bit", () => AeroWakeScenarios.CleanAirBitwise(LoadSpecs(porscheConfigPath)));
+    Run("aérodynamique : sillage, grille de deux voitures identique en série et en parallèle", () => AeroWakeScenarios.TwoCarGrid(LoadSpecs(porscheConfigPath)));
+    Run("aérodynamique : sillage, 0 allocation par pas avec 32 voitures", () => AeroWakeScenarios.NoAllocation32(LoadSpecs(porscheConfigPath)));
+    Run("aérodynamique : vol, écoulement transversal (563,5 N, vitesse limite 47,573 m/s, symétrie 0°/180°)", () => AeroWakeScenarios.Crossflow(LoadSpecs(porscheConfigPath)));
+    Run("aérodynamique : roue libre A1 sur véhicule de test à S·Cx connu", () => AeroWakeScenarios.Coastdown(LoadSpecs(porscheConfigPath)));
+    Run("vent : advection par voiture (origine, 50 m en aval, calme)", AeroWakeScenarios.Advection);
 }
 
 // A/B du pilote (plan 108, prompt 06) : RG_PHYSICS_MODEL=<fichier> pose ce bloc physicsModel sur le manifeste de la voiture de référence ;
