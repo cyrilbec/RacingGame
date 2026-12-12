@@ -24,6 +24,7 @@ Objectif : Étendre la couverture et qualifier voiture par voiture l’IndyCar, 
 - Prompt 01 : 24 scénarios « parc : » dans `ParcCouvertureScenarios.cs` et `ParcAnalytique.cs` ; références et tolérances figées, le prompt qui branche remplace seulement `ParcOptIn.Require`.
 - Prompt 01 : à créer par les prompts suivants : `snow` et `ice` au catalogue (03), `fingerprints/solver-m1.json` et `targets/indycar_2026_road.json` (05) ; la cartographie existant/adapter/implémenter est dans la doc de `ParcCouverture`.
 - Prompt 02 : producteurs MacPherson (`type: macPherson`, `strutTop`), multibras (`multiLink`) et basculeur (`rocker`) dans `SuspensionKinematics` ; le double triangle reste identique au bit près.
+- Prompt 07 : Cup basculée (`physicsModel` tables, copie d'origine `variants/porsche_992_gt3_cup.historique.json`). Sans antipatinage, une voiture du mode nouveau part en tête-à-queue à gaz pleins : pilotes de test à patinage limité (`HandlingBench.PrepareStraight`, contrat des véhicules à 60 % de gaz) ; à reprendre pour la GT3 R si elle n'a pas d'antipatinage. Raideur à la roue 19 % sous la fiche (levier 0,603 contre 0,67), rattachée au prompt 09. Essai en jeu Sebring et comparaison Daytona à faire.
 - Prompt 06 : AMG basculée (`physicsModel` tables, copie d'origine `variants/mercedes_amg_gt3.historique.json`). Saturation de pneu du mode nouveau plafonnée à `min(u, 1)` ; traces de gomme (départ 1,2) muettes pour les voitures du mode nouveau, à traiter aux prompts 07 à 09.
 - Prompt 06 : écarts rattachés à D9 pour le prompt 09 : slalom à 197 km/h (dérive arrière 9,2° contre 5,3°, perte de contrôle au 3e cycle) ; creux statique historique 16 mm trop bas, corrigé en mode nouveau.
 - Prompt 05 : IndyCar basculée (`physicsModel` + `kinematics` pushrod). Manifeste d'origine en `variants/indycar_2026_road.historique.json` ; `solver-m1.json` porte le mode nouveau. Marqueur de chantier créé : `verify.ps1` complet refusé jusqu'à la finalisation.
@@ -45,7 +46,7 @@ Objectif : Étendre la couverture et qualifier voiture par voiture l’IndyCar, 
 - [Prompt 04 — Intégrer les états du pneu et leurs sorties](prompt-04.md) — Fait — dépend de 03
 - [Prompt 05 — Migrer l’IndyCar](prompt-05.md) — Fait — dépend de 04 — essai en jeu
 - [Prompt 06 — Migrer l’AMG GT3](prompt-06.md) — Fait — dépend de 05 — essai en jeu
-- [Prompt 07 — Migrer la Porsche Cup](prompt-07.md) — À faire — dépend de 06 — essai en jeu
+- [Prompt 07 — Migrer la Porsche Cup](prompt-07.md) — Fait — dépend de 06 — essai en jeu
 - [Prompt 13 — Migrer la Porsche GT3 R](prompt-13.md) — À faire — dépend de 07 — essai en jeu
 - [Prompt 08 — Vérifier le déploiement en grille mixte](prompt-08.md) — À faire — dépend de 05, 06, 07, 13
 - [Prompt 09 — Revoir la physique du parc](prompt-09.md) — À faire — dépend de 08
