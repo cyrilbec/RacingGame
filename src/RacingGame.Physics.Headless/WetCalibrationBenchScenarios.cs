@@ -66,9 +66,9 @@ internal static class WetCalibrationBenchScenarios
         {
             Pair(bands, table, "W6", 1, H3);
             Pair(bands, table, "W7", 1, H4);
-            HandlingBenchScenarios.Line(bands, "W8", table.Ratio(1, H2, WetKind.Braking, 2) / table.Ratio(1, H2, WetKind.Braking, 0));
-            HandlingBenchScenarios.Line(bands, "W9", table.Ratio(1, H3, WetKind.Braking, 2) / table.Ratio(1, H3, WetKind.Braking, 0));
-            HandlingBenchScenarios.Line(bands, "W10", table.Ratio(1, H4, WetKind.Braking, 2) / table.Ratio(1, H4, WetKind.Braking, 0));
+            HandlingBenchScenarios.Line(bands, "W8", SpeedRatio(table, H2));
+            HandlingBenchScenarios.Line(bands, "W9", SpeedRatio(table, H3));
+            HandlingBenchScenarios.Line(bands, "W10", SpeedRatio(table, H4));
         }
         if (slick) HandlingBenchScenarios.Line(bands, "W11", table.Ratio(0, H3, WetKind.Braking, 1) / table.Ratio(0, H3, WetKind.Braking, 0));
         if (rain)
@@ -81,6 +81,15 @@ internal static class WetCalibrationBenchScenarios
         }
         Console.WriteLine(string.Create(C, $"~ DUREE wet {timer.Seconds:F1}"));
     }
+
+    /// <summary>
+    /// Perte de freinage mouillé entre 80 et 220 km/h pour un même pneu pluie : le ratio mouillé/sec de chaque vitesse est pris sur le sec du
+    /// <b>même composé</b> (W8 à W10, Persson 2005, Moore 1975, Horne 1963 décrivent l'effet de l'eau, pas celui de la fenêtre thermique
+    /// du composé, qui réchauffe le pneu pluie entre 80 et 220 km/h : sec pluie / sec slick 0,85 puis 0,93).
+    /// </summary>
+    private static float SpeedRatio(WetTable table, int depth) =>
+        table.Ratio(1, depth, WetKind.Braking, 2) / table.Ratio(1, 0, WetKind.Braking, 2) /
+        (table.Ratio(1, depth, WetKind.Braking, 0) / table.Ratio(1, 0, WetKind.Braking, 0));
 
     /// <summary>Groupe <c>qss</c> : Sebring sec slick, pluie H3 et H4 ; la Cup se compare à la GT3 R (C1).</summary>
     public static void Qss(string vehicle, VehicleConfiguration configuration, Func<string, VehicleConfiguration> load)

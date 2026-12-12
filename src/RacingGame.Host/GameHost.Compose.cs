@@ -85,7 +85,7 @@ public sealed partial class GameHost
         _interpolator = new(rate);
 
         // 5. Traces de gomme et boucle temps réel.
-        composed.Session.ConfigureSkidMarks(new SkidMarkSettings());
+        composed.Session.ConfigureSkidMarks(SkidMarkSettings.For(_specs.PhysicsModel is not null));
         RealtimeLoopOptions loopOptions = _options.LoopOptions ?? LoadLoopOptions(userData);
         _loop = new RealtimePhysicsLoop(composed.Session, composed.Spawn, loopOptions);
         _pause = new PauseArbiter(_loop);

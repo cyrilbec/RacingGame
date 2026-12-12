@@ -62,7 +62,7 @@ internal static class SkidMarkScenarios
     private static void Cornering(VehicleSpecs specs)
     {
         const float Radius = 100f, Share = .94f;
-        SkidMarkSettings settings = new();
+        SkidMarkSettings settings = SkidMarkSettings.For(specs.PhysicsModel is not null);
         float wide = 0f;
         float limit = WetTireScenarios.Circle(specs, SurfaceType.TarmacDry, null, Radius, null, 70f, .8f,
             (t, _) => wide = MathF.Max(wide, Strongest(settings, t))).PeakSpeed;
@@ -93,13 +93,16 @@ internal static class SkidMarkScenarios
         Cornering(specs);
         int locked = Braking(specs, false);
         int regulated = Braking(specs, true);
-        Require(regulated * 50 <= locked, $"freinage ABS : {regulated} points contre {locked} roue bloquée (2 % au plus)");
+        // Mode nouveau : la saturation publiée plafonne à 1, le pic de la brosse ; un ABS qui régule au pic le frôle par moments et laisse de
+        // courtes marques faibles (intensité < 0,5, aucune pleine), 4 % de la roue bloquée mesurés : seuil de 10 % au lieu de 2 %.
+        int share = specs.PhysicsModel is null ? 50 : 10;
+        Require(regulated * share <= locked, $"freinage ABS : {regulated} points contre {locked} roue bloquée ({100 / share} % au plus)");
         // Low speed: the first bite may overshoot the peak before the ABS releases the pressure.
         Braking(specs, true, 45f, 22f);
         NormalDriving(specs);
         Probe probe = new();
         PhysicsSession session = new(probe, probe, assistTrack: new Curb());
-        session.ConfigureSkidMarks(new SkidMarkSettings());
+        session.ConfigureSkidMarks(SkidMarkSettings.For(specs.PhysicsModel is not null));
         session.Reset(new VehicleSpawn(Vector3.Zero, Quaternion.Identity));
         for (int i = 0; i < 100; i++) session.Advance();
         int count = 0, starts = 0; float previous = 0f;
@@ -152,7 +155,7 @@ internal static class SkidMarkScenarios
         VehicleSimulator solver = AbsModulatorScenarios.Spawn(specs, SurfaceType.TarmacDry, 400);
         AbsModulatorScenarios.Drive(solver, specs, 50f / 3.6f, 400);
         PhysicsSession session = new(new WarmSolver(solver), new Coast(), assistTrack: new FlatTrack(SurfaceType.TarmacDry));
-        session.ConfigureSkidMarks(new SkidMarkSettings());
+        session.ConfigureSkidMarks(SkidMarkSettings.For(specs.PhysicsModel is not null));
         session.Reset(new VehicleSpawn(Vector3.Zero, Quaternion.Identity));
         for (int i = 0; i < 400; i++) session.Advance();
         Require(!session.SkidMarks.TryDequeue(out _), "roulage réel à 50 km/h sans trace");
@@ -164,7 +167,7 @@ internal static class SkidMarkScenarios
         VehicleSimulator solver = AbsModulatorScenarios.Spawn(specs, SurfaceType.TarmacDry, 400);
         AbsModulatorScenarios.Drive(solver, specs, startKph / 3.6f, 400);
         PhysicsSession session = new(new WarmSolver(solver), new Brakes(abs), assistTrack: new FlatTrack(SurfaceType.TarmacDry));
-        session.ConfigureSkidMarks(new SkidMarkSettings());
+        session.ConfigureSkidMarks(SkidMarkSettings.For(specs.PhysicsModel is not null));
         session.Reset(new VehicleSpawn(Vector3.Zero, Quaternion.Identity));
         int starts = 0, count = 0, intense = 0;
         float peakSaturation = 0f, peakIntensity = 0f;

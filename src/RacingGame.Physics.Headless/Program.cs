@@ -306,6 +306,7 @@ if (options.FfbTracePath is { } ffbTracePath)
     return SuiteRunner.Run(new SuiteRunner.Request(registry.Checks, false, workerArguments, tunedMode, "trace FFB", InProcess: true));
 }
 Run("traces de glisse : espacement, interruptions, roulement normal et file SPSC", () => SkidMarkScenarios.Verify(LoadSpecs(porscheLegacyPath)));
+Run("traces de glisse mode nouveau : voiture dont la saturation publiée est plafonnée à 1, mêmes règles (appui tenu sans trace, sortie large et roue bloquée marquent)", () => SkidMarkScenarios.Verify(LoadSpecs(porscheConfigPath)));
 Run("gomme : dépôt et rejeu", RubberDepositScenarios.Verify);
 Run("gomme : tour enregistré et rejoué", () => RubberDepositScenarios.ReplayLap(ReferenceVehicle, LoadSpecs(porscheConfigPath)));
 Run("gomme : format, interpolation, adhérence et publication", RubberScenarios.Verify);
@@ -395,7 +396,7 @@ RunTuned("pneus pluie : composés par nom, grip sous I 50 et sur le sec, aquapla
 RunTuned("pneus pluie : composés par nom, fenêtre de température après 120 s d'appui (Porsche)", () => WetTireScenarios.VerifyThermal("Porsche", porscheConfigPath));
 RunTuned("pneus pluie : composés par nom, grip sous I 50 et sur le sec, aquaplanage à 1,5 mm (Mercedes-AMG GT3)", () => WetTireScenarios.Verify("Mercedes-AMG GT3", VehicleManifest(SecondVehicle)));
 Run("aquaplanage gradué : λ croît entre 0,5, 1,0 et 2,5 mm d'eau (saturation)", AquaplaningDepthScenarios.Verify);
-Run("IA mouillée : Sebring I 50 (slick, pneus pluie), profil sec inchangé, couple au volant sous 2 mm d'eau", () => WetAiScenarios.Verify(Sebring(), porscheLegacyPath, ReferenceVehicle));
+Run("IA mouillée : Sebring I 50 (slick, pneus pluie), profil sec inchangé, couple au volant sous 2 mm d'eau", () => WetAiScenarios.Verify(Sebring(), porscheConfigPath, ReferenceVehicle));
 Run("météo et rejeu : averse x20 enregistrée puis rejouée (solveur et eau), replay sec sans champ, composé inconnu refusé", () => WeatherReplayScenarios.Verify(porscheConfigPath));
 Run("dévers : A, sans drapeau, 31° en travers (hauteurs de bande)", () => TireContactSlopeScenarios.CaseA(LoadSpecs(VehicleManifest("porsche_992_gt3_cup"))));
 Run("dévers : B, avec drapeau, 31° en travers (patch dans le plan tangent)", () => TireContactSlopeScenarios.CaseB(LoadSpecs(VehicleManifest("porsche_992_gt3_cup"))));
@@ -1078,9 +1079,9 @@ void RegisterStage(string stageId)
     });
     if (stageId == "sebring")
         Run("vent : IA par orage (tour complet de Sebring en Storm de travers, sans sortie ni abandon)",
-            () => WindScenarios.VerifyAiStorm(stage.Value, ReferenceVehicle, LoadSpecs(porscheLegacyPath)));
+            () => WindScenarios.VerifyAiStorm(stage.Value, ReferenceVehicle, LoadSpecs(porscheConfigPath)));
     if (stageId != "sebring") return;
-    Run("gomme Sebring : carte de référence et distribution", () => RubberBaselineTool.VerifySebringMap(Sebring(), LoadSpecs(porscheLegacyPath)));
+    Run("gomme Sebring : carte de référence et distribution", () => RubberBaselineTool.VerifySebringMap(Sebring(), LoadSpecs(porscheConfigPath)));
     RunTuned("Sebring : chemins, vibreurs, stands et tour à 400 Hz",
         () => SebringScenarios.Verify(Sebring(), LoadSpecs(VehicleManifest(ReferenceVehicle))));
     Run("IA : tour de Sebring piloté par le module d’IA",
@@ -1088,9 +1089,9 @@ void RegisterStage(string stageId)
     Run("IA : continuité du braquage à Sebring (vibreurs et bosses compris)",
         () => AiDriverScenarios.VerifySebringSteering(Sebring(), ReferenceVehicle, LoadSpecs(VehicleManifest(ReferenceVehicle))));
     RunTuned("fiche cible comportementale : g latéral établi, freinage 250 à 80 km/h (Porsche 992, bandes estimées)", () =>
-        TireTargetSheetScenarios.VerifyGripAndBraking("Porsche 992 GT3 R", LoadSpecs(porscheLegacyPath)));
+        TireTargetSheetScenarios.VerifyGripAndBraking("Porsche 992 GT3 R", LoadSpecs(porscheConfigPath)));
     RunTuned("fiche cible comportementale : tour de Sebring (Porsche 992, bandes estimées)", () =>
-        TireTargetSheetScenarios.VerifySebringLap("Porsche 992 GT3 R", LoadSpecs(porscheLegacyPath), Sebring(), ReferenceVehicle));
+        TireTargetSheetScenarios.VerifySebringLap("Porsche 992 GT3 R", LoadSpecs(porscheConfigPath), Sebring(), ReferenceVehicle));
     Run("Sebring : vibrations de l’habitacle sur le premier vibreur en ligne droite", () =>
         CabinVibrationScenarios.Curb(LoadSpecs(VehicleManifest(ReferenceVehicle)), Sebring().Terrain, Sebring().Course.Road, VehicleManifest(ReferenceVehicle)));
     Run("support de caméra capot : vibreur de Sebring", () =>

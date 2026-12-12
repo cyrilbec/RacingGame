@@ -97,7 +97,7 @@ internal static class ParcCouverture
 
         // Prompts 05 à 07 : monte et bascule par voiture.
         run("parc : monte diagonaux : carcasse plus souple (σ × 1/0,6), poussée de carrossage plus forte",
-            () => Mesure("MO1", ParcAnalytique.MO1, 5, "monte à bloc de pneu complet par monte absente (refus d'une monte sans bloc)"));
+            () => Reference(ParcAnalytique.MO1, () => ParcMontes.MO1(packagesDirectory)));
         run("parc : bascule IndyCar : bloc physicsModel, cibles et blocs de ses trois montes",
             () => Bascule("indycar_2026_road", packagesDirectory, 5));
         run("parc : bascule Mercedes-AMG GT3 : bloc physicsModel, cibles et blocs de ses montes",
