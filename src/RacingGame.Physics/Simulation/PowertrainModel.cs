@@ -109,10 +109,13 @@ internal sealed partial class PowertrainModel
         w.Write(_turboBoostAbsoluteBar); w.Write(_limiterCutTimeRemaining); w.Write(_limiterRecoveryElapsed);
         w.WriteStruct(_limiterState); w.Write(_backfireCooldown); w.Write(_starterTimeRemaining); w.Write(_idleCombustionPhase);
         w.WriteStruct(_engineTelemetry);
-        w.Write(_previousPushToPassButton);
-        PushToPassState saved = _pushToPass ?? new PushToPassState(0d, 0d, 0d);
-        saved.Save(ref w);
-        w.Write(_hybridEnergyJoules); w.Write(_hybridPowerKw);
+        // Plan 112 states are written only with their block: without one the saved bytes stay the historic ones.
+        if (_pushToPass is { } pushToPass)
+        {
+            w.Write(_previousPushToPassButton);
+            pushToPass.Save(ref w);
+        }
+        if (_hybrid is not null) { w.Write(_hybridEnergyJoules); w.Write(_hybridPowerKw); }
         Gearbox.Save(ref w);
         SaveDrivetrain(ref w);
     }
@@ -124,9 +127,12 @@ internal sealed partial class PowertrainModel
         _limiterState = r.ReadStruct<EngineLimiterState>(); _backfireCooldown = r.ReadSingle(); _starterTimeRemaining = r.ReadSingle();
         _idleCombustionPhase = r.ReadDouble();
         _engineTelemetry = r.ReadStruct<EngineTelemetry>();
-        _previousPushToPassButton = r.ReadBoolean();
-        (_pushToPass ?? new PushToPassState(0d, 0d, 0d)).Load(ref r);
-        _hybridEnergyJoules = r.ReadDouble(); _hybridPowerKw = r.ReadSingle();
+        if (_pushToPass is { } pushToPass)
+        {
+            _previousPushToPassButton = r.ReadBoolean();
+            pushToPass.Load(ref r);
+        }
+        if (_hybrid is not null) { _hybridEnergyJoules = r.ReadDouble(); _hybridPowerKw = r.ReadSingle(); }
         Gearbox.Load(ref r);
         LoadDrivetrain(ref r);
     }
@@ -206,7 +212,7 @@ internal sealed partial class PowertrainModel
                     frictionTorque) * boostFactor;
                 availableNetTorque = indicated - frictionTorque;
                 if (specs.Turbo.MaximumPowerKw > 0f && speed > 0f)
-                    availableNetTorque = MathF.Min(availableNetTorque, 1000f * specs.Turbo.MaximumPowerKw / speed);
+                    availableNetTorque = MathF.Min(availableNetTorque, 1000f * specs.Turbo.MaximumPowerKw / speed * damageTorqueScale);
             }
             float idleFriction = (1f - dragCompensation) * Math.Clamp(
                 frictionTorque + pumpingTorque + (specs.EngineIdleRpm - _engineRpm) * 0.65f, 0f, _engineDynamics.IdleControlTorqueNm);
