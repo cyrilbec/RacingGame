@@ -1,12 +1,13 @@
 namespace RacingGame.Host;
 
 // Dépendances entre réglages de rendu, telles que le client Unreal les applique (RacingRenderQuality.cpp, RacingLookLight.cpp,
-// RacingLookOptics.cpp, RacingPerf.cpp).
+// RacingLookOptics.cpp, RacingPerf.cpp) et le client Godot (NvidiaUpscaling.cs, addon latency_upscaling).
 public sealed partial class OptionCatalog
 {
     /// <summary>Pourquoi le réglage ne peut pas avoir d'effet avec les autres choix actuels ; vide s'il en a un.</summary>
     private string NoEffectReason(HostRenderSetting setting)
     {
+        if (_content.Engine == HostEngine.Godot) return GodotNoEffectReason(setting);
         if (_content.Engine != HostEngine.Unreal) return "";
         return setting switch
         {
@@ -32,6 +33,20 @@ public sealed partial class OptionCatalog
             _ => "",
         };
     }
+
+    private string GodotNoEffectReason(HostRenderSetting setting) => setting switch
+    {
+        HostRenderSetting.ResolutionScale or HostRenderSetting.GodotUpscaler when Current(HostRenderSetting.GodotDlss) > 0 =>
+            "Sans effet : le DLSS choisit la résolution",
+        HostRenderSetting.GodotAntiAliasing when Current(HostRenderSetting.GodotDlss) > 0 && Current(HostRenderSetting.GodotAntiAliasing) == 5 =>
+            "Sans effet : le DLSS remplace le TAA",
+        // « Préréglage » laisse la synchronisation verticale du projet, active.
+        HostRenderSetting.GodotFrameGeneration when Current(HostRenderSetting.VerticalSync) != 0 =>
+            "Sans effet : il faut couper la synchronisation verticale",
+        HostRenderSetting.GodotReflex when Current(HostRenderSetting.GodotFrameGeneration) >= 2 =>
+            "Toujours actif avec la génération d'images",
+        _ => "",
+    };
 
     /// <summary>Valeur appliquée : le choix enregistré, sinon celle de la qualité.</summary>
     private int Current(HostRenderSetting setting) =>

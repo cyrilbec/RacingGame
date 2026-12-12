@@ -120,6 +120,9 @@ internal static class RenderSettingTable
         (HostRenderSetting.UnrealTreeShadowWind, new(Light, "Ombres des arbres dans le vent", Levels("Figées", "Animées"))),
         (HostRenderSetting.UnrealInstanceUpdate, new(World, "Mise à jour de la pluie, de la brume et des oiseaux", Levels("Complète", "Allégée"))),
         (HostRenderSetting.GodotShadowAtlasSize, new(Light, "Taille de la carte d'ombres", Format("{0} px", 2048, 4096, 8192))),
+        (HostRenderSetting.GodotDlss, new(Image, "NVIDIA DLSS", Levels("Coupé", "DLAA (natif)", "Qualité", "Équilibré", "Performance", "Ultra performance"))),
+        (HostRenderSetting.GodotReflex, new(Image, "NVIDIA Reflex", Levels("Coupé", "Actif", "Actif + boost"))),
+        (HostRenderSetting.GodotFrameGeneration, new(Image, "Génération d'images", [new("1", "Coupée"), new("2", "x2"), new("3", "x3"), new("4", "x4")])),
     ]);
 
     private static Dictionary<int, Row> Build(Row[] dense, (HostRenderSetting Setting, Row Row)[] sparse)
@@ -215,10 +218,11 @@ internal static class RenderSettingTable
             HostRenderSetting.GodotBodyReflectionDistance => quality == HostRenderQuality.Ultra ? 200 : 150,
             HostRenderSetting.GodotBodyReflectionDetail => quality == HostRenderQuality.Ultra ? 2 : 4,
             HostRenderSetting.GodotVegetationSector => 256,
-            HostRenderSetting.GodotOcclusionCulling => 1,
+            HostRenderSetting.GodotOcclusionCulling or HostRenderSetting.GodotReflex or HostRenderSetting.GodotFrameGeneration => 1,
             HostRenderSetting.GodotShadowAtlasSize => quality == HostRenderQuality.Ultra ? 8192 : 4096,
             HostRenderSetting.GodotMirrorResolution => 100,
             HostRenderSetting.GodotMirrorDistance => 4000,
+            HostRenderSetting.GodotDlss => 0,
             HostRenderSetting.GodotMirrorRefresh or HostRenderSetting.GodotMirrorSsao or HostRenderSetting.GodotMirrorSsil
                 or HostRenderSetting.GodotMirrorSsr or HostRenderSetting.GodotMirrorSdfgi or HostRenderSetting.GodotMirrorGlow
                 or HostRenderSetting.GodotMirrorVolumetricFog => 0,

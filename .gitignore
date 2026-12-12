@@ -440,3 +440,8 @@ captures/
 /src/clients/RacingGame.Client.Godot/sky
 /src/clients/RacingGame.Client.Godot/fonts
 /src/clients/RacingGame.Client.Godot/Look/luts
+
+# Addon DLSS/Reflex : DLL MIT suivies ; le runtime NVIDIA (bin/nvidia) ne se redistribue pas
+!/src/clients/RacingGame.Client.Godot/addons/latency_upscaling/bin/
+/src/clients/RacingGame.Client.Godot/addons/latency_upscaling/bin/nvidia/
+/src/clients/RacingGame.Client.Godot/addons/latency_upscaling/bin/~*
