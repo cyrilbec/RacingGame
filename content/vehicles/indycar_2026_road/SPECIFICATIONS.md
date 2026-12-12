@@ -113,3 +113,21 @@ Reste à faire : essai en jeu à Road Atlanta (assiette sous charge et sur relie
 - Mesuré à 250 km/h en suivant une voiture identique à 10 et 20 m (nez-queue) : perte d'appui totale 42,0 % et 32,9 %, gain de traînée 26,8 % et 20,6 % (S·Cx 1,270 m²).
 - Source : FIA, voitures F1 2019-2021 : 35 % de perte à 20 m, 44 à 47 % à 10 m (Racecar Engineering ; Red Bull « Bull's guide to 2022 aerodynamics » ; The Race), transposées au kit IndyCar conventionnel. Incertitude : ± 5 points ; les sources divergent sur 44 ou 47 % à 10 m ; transposition F1 vers IndyCar non vérifiée ; `estimate`.
 
+
+## Groupe motopropulseur (plan 112, prompt 10)
+
+Sources : `docs/plans/etudes/groupe-motopropulseur/sources.md` (S1 à S12). Aucune mesure exécutée au prompt 10 : les paramètres sont à leur valeur sourcée ou estimée, non ajustés sur une voiture complète. Essais d'identification G1 à G6, H, B1 à B3 à lancer par `RG_ONLY="calibrage groupe motopropulseur"`.
+
+| Paramètre | Valeur | Source | Incertitude / statut |
+|---|---|---|---|
+| Cylindrée, course | 2,2 L ; course 51,9 mm (alésage max 95 mm) | S3, S5, calcul | ± 2 mm ; estimation |
+| Frottements A, C, D, PMEP | A 0,6 bar ; C 0,04 bar/(m/s) ; D 0,0025 bar/(m/s)² ; PMEP 0,6 bar (FMEP ≈ 2,5 bar à 12 000 tr/min) | S1, S2 ; les coefficients de forme Chen-Flynn sont convertis à la forme A + C·v + D·v² du schéma par ordre de grandeur, G2 non exécuté | A ± 0,2 ; D ± 0,04 ; estimation |
+| Inertie moteur | 0,08 kg·m² (défaut précédent 0,42) | littérature par architecture | plage 0,05 à 0,10 ; estimation |
+| Wastegate, courbe de compresseur | 1,50 bar absolu ; 1,0 bar à 2 600 tr/min, 1,7 bar de 6 000 à 12 000 | fiche IndyCar (S5, pression non retrouvée en ligne) ; courbe : presse technique | pression ± 0,05 ; courbe estimation (± 500 tr/min) |
+| Push-to-pass | +0,08 bar, quota 200 s, 20 s par poussée, délai 0 s | S3, S6, S7 | Δp estimé (0,05 à 0,12) ; quota 150 à 200 s selon l'épreuve |
+| Hybride | 60 kW en déploiement (120 N·m), 100 kW en récupération, 750 kJ utiles, rendements 0,92, récupération pédale 0,3 | S3, S4 | ± 20 % ; énergie et rendements estimés |
+| Rapports, pont, rendement | inchangés (2,8 à 1,21 ; 4,0 ; 0,92) | S5, Xtrac P1011 | rendement dans la plage 0,90 à 0,94 ; rapports estimés |
+| Couple de frein | inchangé : 2 500 / 1 800 N·m | catalogue d'étrier non retrouvé | ± 20 % ; estimation |
+| Frein thermique | disque acier ou fonte, 6 / 5 kg, c 470 J/kg·K, surface 0,15 / 0,12 m², h0 20, 8·v^0,8, ε 0,8, f 0,9 ; μ 0,35 à 20 °C, 0,45 de 150 à 450 °C, 0,25 à 700 °C, μ nominal 0,45 | S5 § 14.13, S12 | matériau (acier ou carbone-carbone) à trancher au règlement ; estimation |
+
+Reste à faire : essais G1 à H, B1 à B3 et contrôles de voiture complète ; régénération de l'empreinte `solver.json` de l'IndyCar ; essai en jeu à Road Atlanta (sortie de virage avec et sans push-to-pass et déploiement, freinage avec récupération, quota et charge au HUD). Écarts de contrôle à consigner ici après exécution.
