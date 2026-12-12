@@ -24,11 +24,13 @@ Objectif : toute entorse aux règles 1 à 24 du cadrage fait échouer la compila
 
 - Prompt 01 : RS0030 reproduit sur RacingGame.Client.Probe ; refusés : `.editorconfig` severity none et `-p:NoWarn=RS0030` ; passent : `-p:RunAnalyzers=false` et `#pragma warning disable RS0030` (à fermer au prompt 02).
 - Prompt 01 : build RacingGame.sln après clean 10,42 s ; second build sans changement 3,06 s ; 0 erreur.
+- Prompt 02 : `GardeFous.targets` importé par `Directory.Build.targets` ; RG0002 lit `@(EditorConfigFiles)`, `@(Analyzer)`, `@(Compile)` (hors obj/bin/.godot) ; les littéraux interdits (pragma, Suppress, ImportDirectoryBuild) sont coupés en chaînes dans toute source ou .targets lus par le dépôt.
+- Prompt 02 : cas de retrait d'analyseur = cible csproj `BeforeTargets=CoreCompile` qui précède celle de GardeFous.targets ; nouveaux cas dans `GardeFousScenarios.<Domaine>.cs` via une méthode `xxxCases()` ajoutée à `Cases()`.
 
 ## Prompts
 
 - [Prompt 01 — Mesures préalables](prompt-01.md) — Fait
-- [Prompt 02 — Contournements refusés au build](prompt-02.md) — À faire — dépend de 01
+- [Prompt 02 — Contournements refusés au build](prompt-02.md) — Fait — dépend de 01
 - [Prompt 03 — Règles de projet au build](prompt-03.md) — À faire — dépend de 02
 - [Prompt 04 — Analyseur partout et règles simples](prompt-04.md) — À faire — dépend de 03
 - [Prompt 05 — Sens solveur et présentation](prompt-05.md) — À faire — dépend de 04
