@@ -119,7 +119,8 @@
    "max": 20,
    "unit": "%",
    "confidence": "estimate",
-   "source": "est."
+   "source": "est.",
+   "note": "Mode nouveau (plan 109, prompt 06) : le slalom à la limite de la manœuvre « virage-a-la-limite » (±5,7° de braquage à 197 km/h, 0,4 Hz) donne à t = 12 s une dérive arrière de 9,2° contre 5,3° au manifeste d'origine, puis une perte de contrôle au troisième cycle que l'historique ne subit pas. Écart rattaché à cette cible, à traiter par la revue du parc (prompt 09), sans retoucher les paramètres du pneu sur cette observable de voiture complète."
   },
   {
    "id": "D10",

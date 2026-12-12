@@ -51,7 +51,7 @@ Le schéma (`content/vehicles/vehicle.schema.json`), le chargeur (`VehicleConfig
 | --- | --- | --- | --- |
 | H1 | Les 4 manifestes sans bloc, 400 et 1 000 Hz, 10 manœuvres | 80 empreintes de `solver.json` identiques (4 × 2 × 10) ; `SolverRevision` = 10 | égalité au bit |
 | H2 | Rejeu enregistré avant le bloc (`FormatVersion` ancien), grille historique | verdict `Exact` | exact |
-| H3 | Rejeu `m1|opp=550|…` lu par une grille historique, et inverse | `Refus`, message avec les deux signatures | exact |
+| H3 | Rejeu `m2|opp=550|…` lu par une grille historique, et inverse | `Refus`, message avec les deux signatures | exact |
 | H4 | `revision` 99 ; bloc sans `front` ; `peakSlipAngleDegrees` présent | trois erreurs de chargement distinctes, chemin JSON nommé | message contient le chemin |
 | H5 | Grille de 8 : joueur nouveau, adversaires 0,2,4,6 nouveaux et 1,3,5,7 historiques, série puis 2 travailleurs | série = parallèle au bit ; voitures historiques identiques à une grille toute historique | égalité au bit |
 | H6 | `OptimalTrajectory` sans `ModelSignature`, voiture nouveau mode | ignoré, `AVERT` | exact |

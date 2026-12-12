@@ -3473,6 +3473,11 @@
         "camberThrustPerRad": { "type": "number", "minimum": 0, "maximum": 20, "description": "Camber thrust C_gamma (1/rad)." },
         "camberOptimumRad": { "type": "number", "minimum": 0, "maximum": 0.2, "description": "Optimum camber gamma_opt (rad)." },
         "camberCurvaturePerRad2": { "type": "number", "minimum": 0, "maximum": 100000, "description": "Camber curvature k_gamma (1/rad²)." },
+        "mountToeLateralRadPerN": { "type": "number", "minimum": -0.0001, "maximum": 0.0001, "description": "Mount compliance: toe opening per newton of inward lateral force C_t (rad/N); 0 = rigid." },
+        "mountToeLongitudinalRadPerN": { "type": "number", "minimum": -0.0001, "maximum": 0.0001, "description": "Mount compliance: toe per newton of longitudinal force (rad/N, signed)." },
+        "mountCamberLateralRadPerN": { "type": "number", "minimum": -0.0001, "maximum": 0.0001, "description": "Mount compliance: camber (top outward) per newton of inward lateral force (rad/N, signed)." },
+        "mountSetbackLongitudinalMPerN": { "type": "number", "minimum": -0.00001, "maximum": 0.00001, "description": "Mount compliance: rearward hub setback per newton of braking force (m/N, signed)." },
+        "mountTimeConstantSeconds": { "type": "number", "minimum": 0.001, "maximum": 1, "description": "Mount compliance time constant tau_c (s, default 0.02)." },
         "brakeMount": { "enum": ["inboard", "outboard"], "description": "Brake mounted inboard or outboard of the axle (reaction of the brake torque on the chassis)." }
       },
       "required": ["radialStiffnessNPerM", "radialDampingNsPerM", "unsprungMassKg", "brushStiffnessLongitudinalNPerM2", "brushStiffnessLateralNPerM2", "carcassLongitudinalStiffnessNPerM", "carcassLateralStiffnessNPerM", "carcassTorsionalStiffnessNmPerRad"],
@@ -3898,7 +3903,11 @@
             "bulkAirWPerC": { "type": "number", "description": "Bulk to air convection, constant part (W/degC, 0 to 100).", "minimum": 0, "maximum": 100 },
             "bulkAirWPerCPerMps": { "type": "number", "description": "Bulk to air convection, speed part (W/(degC.m/s), 0 to 5).", "minimum": 0, "maximum": 5 },
             "roadWPerC": { "type": "number", "description": "Conductance surface to road, contact cells only (W/degC, 0 to 2000).", "minimum": 0, "maximum": 2000 },
-            "coldPressureBar": { "type": "number", "description": "Gauge pressure at 20 degC, tyre cold (bar, 0.8 to 3).", "minimum": 0.8, "maximum": 3 }
+            "coldPressureBar": { "type": "number", "description": "Gauge pressure at 20 degC, tyre cold (bar, 0.8 to 3).", "minimum": 0.8, "maximum": 3 },
+            "rimHeatCapacityJPerC": { "type": "number", "description": "New calculation mode only: heat capacity of the wheel rim (J/degC, 500 to 30000); absent = estimate 6000.", "minimum": 500, "maximum": 30000 },
+            "carcassToRimWPerC": { "type": "number", "description": "New calculation mode only: conductance carcass to rim, G_j (W/degC, 0.1 to 200); absent = estimate 6.", "minimum": 0.1, "maximum": 200 },
+            "rimAirWPerC": { "type": "number", "description": "New calculation mode only: rim to air convection, constant part (W/degC, 0 to 200); absent = estimate 5.", "minimum": 0, "maximum": 200 },
+            "rimAirWPerCPerMps": { "type": "number", "description": "New calculation mode only: rim to air convection, speed part (W/(degC.m/s), 0 to 10); absent = estimate 0.4.", "minimum": 0, "maximum": 10 }
           },
           "required": [
             "surfaceHeatCapacityJPerC",

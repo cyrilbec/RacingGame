@@ -6,7 +6,7 @@ using RacingGame.Physics.Surfaces;
 
 namespace RacingGame.Physics;
 
-public sealed partial class VehicleSimulator : IVehicleSimulation, IVehicleStepSource, IWindReceiver
+public sealed partial class VehicleSimulator : IVehicleSimulation, IVehicleStepSource, IWindReceiver, ITireAmbientReceiver
 {
     private ITrackCollisionQuery? _barriers;
     private TrackRubberState? _rubber;
@@ -28,7 +28,7 @@ public sealed partial class VehicleSimulator : IVehicleSimulation, IVehicleStepS
         if (!atmosphere.IsValid)
             throw new ArgumentException("Invalid atmosphere density or wind velocity.", nameof(setup));
         _aerodynamics.SetAtmosphere(atmosphere);
-        _tireAirC = setup.Tires?.AirTemperatureC ?? 20f;
+        _tireAirC = _tireAirStartC = _tireRoadC = setup.Tires?.AirTemperatureC ?? 20f;
         _tireBlanketFrontC = setup.Tires?.BlanketFrontC ?? 0f;
         _tireBlanketRearC = setup.Tires?.BlanketRearC ?? 0f;
         SetVehicleSpecs(setup.Specs);

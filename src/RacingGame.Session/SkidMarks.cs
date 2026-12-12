@@ -44,6 +44,15 @@ public sealed record SkidMarkSettings
     public float OnsetSaturation { get; init; } = 1.2f;
     /// <summary>Brush saturation of a full mark.</summary>
     public float FullSaturation { get; init; } = 2.5f;
+    /// <summary>
+    /// Réglages d'une voiture. Le mode nouveau publie la saturation plafonnée à 1 (<c>min(u, 1)</c>, contrat C4) : un pneu qui glisse sur
+    /// toute son empreinte atteint 1 sans jamais le dépasser, d'où un départ et une marque pleine à 0,97 et 1 (comme le crissement de ses
+    /// montes) ; avec les seuils du mode historique (1,2 et 2,5) cette voiture ne laisserait aucune trace.
+    /// </summary>
+    /// <param name="saturationCappedAtOne">Vrai pour une voiture du mode nouveau (<c>VehicleSpecs.PhysicsModel</c> non nul).</param>
+    public static SkidMarkSettings For(bool saturationCappedAtOne) =>
+        saturationCappedAtOne ? new SkidMarkSettings { OnsetSaturation = .97f, FullSaturation = 1f } : new SkidMarkSettings();
+
     /// <summary>Friction power of the tread (W) at which a sliding tyre starts to mark, then marks fully.</summary>
     public float StartWatts { get; init; } = 4_000f;
     public float FullWatts { get; init; } = 30_000f;

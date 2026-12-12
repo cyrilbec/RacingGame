@@ -4,6 +4,8 @@
                        "dirt":  {
                                     "$ref":  "#/$defs/surface"
                                 },
+                       "snow":  { "$ref":  "#/$defs/frozen" },
+                       "ice":  { "$ref":  "#/$defs/frozen" },
                        "contamination":  {
                                              "additionalProperties":  false,
                                              "properties":  {
@@ -88,6 +90,31 @@
                      "contamination"
                  ],
     "$defs":  {
+                  "frozen":  {
+                                  "additionalProperties":  false,
+                                  "type":  "object",
+                                  "properties":  {
+                                                     "temperatureDependent":  {
+                                                                                  "additionalProperties":  false,
+                                                                                  "type":  "object",
+                                                                                  "properties":  {
+                                                                                                     "meltCelsius":  { "type":  "number", "minimum":  -50, "maximum":  5 },
+                                                                                                     "meltFriction":  { "type":  "number", "minimum":  0.001, "maximum":  1 },
+                                                                                                     "coldCelsius":  { "type":  "number", "minimum":  -80, "maximum":  5 },
+                                                                                                     "coldFriction":  { "type":  "number", "minimum":  0.001, "maximum":  1 }
+                                                                                                 },
+                                                                                  "required":  [ "meltCelsius", "meltFriction", "coldCelsius", "coldFriction" ]
+                                                                              },
+                                                     "slidingFrictionFraction":  { "type":  "number", "minimum":  0.001, "maximum":  1 },
+                                                     "cohesionPa":  { "type":  "number", "minimum":  0, "maximum":  100000 },
+                                                     "frictionAngleDegrees":  { "type":  "number", "minimum":  0, "maximum":  60 },
+                                                     "shearModulusMeters":  { "type":  "number", "minimum":  0.001, "maximum":  1 },
+                                                     "sinkageExponent":  { "type":  "number", "minimum":  0.01, "maximum":  3 },
+                                                     "cohesiveModulus":  { "type":  "number", "minimum":  0, "maximum":  100000000 },
+                                                     "frictionalModulus":  { "type":  "number", "minimum":  0, "maximum":  100000000 }
+                                                 },
+                                  "required":  [ "temperatureDependent", "slidingFrictionFraction", "cohesionPa", "frictionAngleDegrees", "shearModulusMeters", "sinkageExponent", "cohesiveModulus", "frictionalModulus" ]
+                              },
                   "surface":  {
                                   "additionalProperties":  false,
                                   "properties":  {

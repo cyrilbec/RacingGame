@@ -242,6 +242,8 @@ if (!Directory.Exists(packagesDirectory))
 }
 
 string porscheConfigPath = VehicleManifest(ReferenceVehicle);
+// Manifeste d'origine de la Porsche (plan 109, prompt 13 : basculée au mode nouveau) : les contrôles du solveur historique (modèle de pneu injecté, traces de gomme, tour IA calé sur lui) le lisent.
+string porscheLegacyPath = SolverFingerprintScenarios.HistoricalManifest(Path.GetDirectoryName(porscheConfigPath)!);
 if (options.ChassisMode is { } chassisMode)
 {
     if (ToolStage() is not { } chassisStage) return 2;
@@ -303,7 +305,8 @@ if (options.FfbTracePath is { } ffbTracePath)
     RunFfbPhysics(new FfbPhysicsTrace(csv, options.TraceDecimation));
     return SuiteRunner.Run(new SuiteRunner.Request(registry.Checks, false, workerArguments, tunedMode, "trace FFB", InProcess: true));
 }
-Run("traces de glisse : espacement, interruptions, roulement normal et file SPSC", () => SkidMarkScenarios.Verify(LoadSpecs(porscheConfigPath)));
+Run("traces de glisse : espacement, interruptions, roulement normal et file SPSC", () => SkidMarkScenarios.Verify(LoadSpecs(porscheLegacyPath)));
+Run("traces de glisse mode nouveau : voiture dont la saturation publiée est plafonnée à 1, mêmes règles (appui tenu sans trace, sortie large et roue bloquée marquent)", () => SkidMarkScenarios.Verify(LoadSpecs(porscheConfigPath)));
 Run("gomme : dépôt et rejeu", RubberDepositScenarios.Verify);
 Run("gomme : tour enregistré et rejoué", () => RubberDepositScenarios.ReplayLap(ReferenceVehicle, LoadSpecs(porscheConfigPath)));
 Run("gomme : format, interpolation, adhérence et publication", RubberScenarios.Verify);
@@ -388,12 +391,12 @@ Run("oiseaux : circuits (cinq circuits : espèces de la recette, modèles, publi
 Run("oiseaux : rejeu (30, 60 et 144 Hz : mêmes envols aux mêmes instants)", OiseauxHoteScenarios.Rejeu);
 Run("oiseaux : vent (vent de la météo transmis à Step)", OiseauxHoteScenarios.Vent);
 Bench("oiseaux : coût par image (1 Step + 1 Evaluate, AVERT au-delà de 0,2 ms)", BirdBench.Cost);
-Run("adhérence mouillée : eau continue, freinage, virage, aquaplanage par roue, passage des roues, allocation", () => WetGripScenarios.Verify(LoadSpecs(porscheConfigPath)));
+Run("adhérence mouillée : eau continue, freinage, virage, aquaplanage par roue, passage des roues, allocation", () => WetGripScenarios.Verify(LoadSpecs(porscheLegacyPath)));
 RunTuned("pneus pluie : composés par nom, grip sous I 50 et sur le sec, aquaplanage à 1,5 mm (Porsche)", () => WetTireScenarios.Verify("Porsche", porscheConfigPath));
 RunTuned("pneus pluie : composés par nom, fenêtre de température après 120 s d'appui (Porsche)", () => WetTireScenarios.VerifyThermal("Porsche", porscheConfigPath));
 RunTuned("pneus pluie : composés par nom, grip sous I 50 et sur le sec, aquaplanage à 1,5 mm (Mercedes-AMG GT3)", () => WetTireScenarios.Verify("Mercedes-AMG GT3", VehicleManifest(SecondVehicle)));
 Run("aquaplanage gradué : λ croît entre 0,5, 1,0 et 2,5 mm d'eau (saturation)", AquaplaningDepthScenarios.Verify);
-Run("IA mouillée : Sebring I 50 (slick, pneus pluie), profil sec inchangé, couple au volant sous 2 mm d'eau", () => WetAiScenarios.Verify(Sebring(), VehicleManifest(ReferenceVehicle), ReferenceVehicle));
+Run("IA mouillée : Sebring I 50 (slick, pneus pluie), profil sec inchangé, couple au volant sous 2 mm d'eau", () => WetAiScenarios.Verify(Sebring(), porscheConfigPath, ReferenceVehicle));
 Run("météo et rejeu : averse x20 enregistrée puis rejouée (solveur et eau), replay sec sans champ, composé inconnu refusé", () => WeatherReplayScenarios.Verify(porscheConfigPath));
 Run("dévers : A, sans drapeau, 31° en travers (hauteurs de bande)", () => TireContactSlopeScenarios.CaseA(LoadSpecs(VehicleManifest("porsche_992_gt3_cup"))));
 Run("dévers : B, avec drapeau, 31° en travers (patch dans le plan tangent)", () => TireContactSlopeScenarios.CaseB(LoadSpecs(VehicleManifest("porsche_992_gt3_cup"))));
@@ -503,7 +506,7 @@ Run("l'hôte calcule : Unreal sans port (pendule, pilote, filet, mesure de pneu,
 Run("frontière : constantes de présentation (chaque constante lue par les deux clients, anciens noms absents)", FrontiereConstantesScenarios.Verify);
 Run("frontière : champs lus par les deux clients (aucune exception de lecture lue par Unreal hors [hôte] et [contrat])", FrontiereVueCommuneScenarios.VerifyBothClients);
 Run("frontière : Godot lit les réglages de vue par la vue (aucun jeton de lecture hors vue dans les sources de Godot)", FrontiereVueCommuneScenarios.VerifyGodotSettings);
-Run("défaut de simulation : NaN injecté (boucle temps réel, retour de force nul en moins de 35 ms, Porsche 992)", () => SimulationFaultScenarios.InjectedNan(LoadSpecs(porscheConfigPath)));
+Run("défaut de simulation : NaN injecté (boucle temps réel, retour de force nul en moins de 35 ms, Porsche 992)", () => SimulationFaultScenarios.InjectedNan(LoadSpecs(porscheLegacyPath)));
 Run("défaut de simulation : publié par l'hôte (un événement SimulationFault, Health.Faulted = 1)", SimulationFaultScenarios.PublishedByHost);
 Run("frontière : client factice (ProbeClient : RacingGame.Host seul, 10 s en pluie, collision, reset ; 0 octet par Tick et par lecture)", FrontiereClientScenarios.VerifyDummy);
 Run("frontière : adversaires (GameHost avec 3 adversaires : OpponentCount, SessionInfo.Opponents, poses finies, roues, 0 octet par Tick)", FrontiereClientScenarios.VerifyOpponents);
@@ -520,7 +523,7 @@ Run("frontière : équivalence configuration et tableau de bord (essuie-glaces, 
 Run("frontière : équivalence gomme et eau (textures publiées contre FoldRubber et FoldWater, taille et format, maillage prêt, Tick sans allocation)", FrontiereGommeScenarios.Verify);
 Run("frontière : équivalence météo (aspect lissé, débit, tendance, état de piste en piste et hors piste, composé ; 3 chronologies, 20 s)", FrontiereMeteoScenarios.Verify);
 Run("vent : modèle (moyennes, direction, rafales bornées, calme, reproductibilité au bit, 0 allocation)", WindScenarios.VerifyModel);
-Run("vent : physique (empreinte sans vent, traînée relative, dérive Storm, adversaire, ActsOnCar, rejeu au bit, clés absentes, 0 allocation)", () => WindScenarios.VerifyPhysics(porscheConfigPath));
+Run("vent : physique (empreinte sans vent, traînée relative, dérive Storm, adversaire, ActsOnCar, rejeu au bit, clés absentes, 0 allocation)", () => WindScenarios.VerifyPhysics(porscheLegacyPath));
 Run("vent : souffle (8 voitures rapides les plus proches lues dans FrameView, compte nul à l'arrêt, ordre, 0 allocation)", WindScenarios.VerifyWake);
 Run("vent : publié (axes Godot et Unreal pour 45°, Calm et sans Wind nuls, ActsOnCar faux publié, défilement figé en pause, 0 allocation)", WindScenarios.VerifyPublished);
 Run("frontière : meteo publiee(nuages et température de WeatherView, interpolés à t = 50 s ; 0,2 et 20 sans chronologie)", FrontiereMeteoScenarios.VerifyPublished);
@@ -614,14 +617,23 @@ Run("cinématique des véhicules : points d'ancrage de la Porsche 992 (raideurs 
 Run("cinématique des véhicules : points d'ancrage de la Mercedes-AMG GT3 (raideurs à la roue, assiette, période de caisse, roulis, plongée, couple au volant, braquage, contre la voie coulissante)", () =>
     VehicleKinematicsScenarios.Verify("Mercedes-AMG GT3", LoadSpecs(VehicleManifest(SecondVehicle)),
         VehicleKinematicsScenarios.Legacy(VehicleManifest(SecondVehicle), VehicleKinematicsScenarios.MercedesLegacy), 0f, 0f));
-Run("carcasse du pneu : relaxation longitudinale, ressort-amortisseur latéral, cohérence 400/4 000 Hz, zéro allocation, défaut inchangé (Porsche 992)", () => TireCarcassScenarios.Verify(LoadSpecs(porscheConfigPath)));
+Run("carcasse du pneu : relaxation longitudinale, ressort-amortisseur latéral, cohérence 400/4 000 Hz, zéro allocation, défaut inchangé (Porsche 992)", () => TireCarcassScenarios.Verify(LoadSpecs(porscheLegacyPath)));
 Run("constantes physiques des pneus dans le manifeste : défauts à l’identique, surcharges, valeurs refusées", () => TireConstantsScenarios.Verify(porscheConfigPath));
 Run("contrat des véhicules : chaque package se charge, se pose, accélère, freine, tourne, couple FFB borné", () => VehicleContractScenarios.Verify(packagesDirectory));
 Run("véhicule IndyCar : charge et cohérence des unités et de la géométrie des roues", () => VehicleContractScenarios.VerifyIndyCarGeometry(packagesDirectory));
 Run("véhicule IndyCar : banc des trois montes Firestone", () => VehicleContractScenarios.VerifyIndyCarTires(packagesDirectory));
 foreach (string folder in VehicleContractScenarios.PackageFolders(packagesDirectory))
     Run($"Empreinte du solveur au bit près : {Path.GetFileName(folder)}, 400 et 1 000 Hz, dix manœuvres", () => SolverFingerprintScenarios.Verify(folder, updateFingerprints));
+foreach (string folder in VehicleContractScenarios.PackageFolders(packagesDirectory).Where(SolverFingerprintScenarios.SwitchedToNewModel))
+    Run($"Empreinte du mode nouveau au bit près : {Path.GetFileName(folder)}, 400 et 1 000 Hz, dix manœuvres", () => SolverFingerprintScenarios.VerifyNewModel(folder, updateFingerprints));
 PhysiqueModeleScenarios.Register(Run, packagesDirectory, porscheConfigPath, Sebring);
+ParcCouverture.Register(Run, packagesDirectory);
+ParcIndyCar.Register(Run, RunTuned, packagesDirectory);
+ParcAmg.Register(Run, RunTuned, packagesDirectory);
+ParcGt3R.Register(Run, RunTuned, packagesDirectory);
+ParcCup.Register(Run, RunTuned, packagesDirectory);
+ParcGrilleMixte.Register(Run, packagesDirectory, Sebring);
+Run("parc : liés pont rigide : masse et inertie d'essieu dans le pas (2×2 analytique, égalité à deux roues, inertie, énergie, zéro allocation)", () => SuspensionIntegrationScenarios.RigidAxle(LegacyPorsche()));
 Run("pas léger : identique au bit à Step (dix manœuvres de l'empreinte, 400 et 1 000 Hz)", () => PasLegerScenarios.Verify(LoadSpecs(porscheConfigPath)));
 Run("session : pas léger identique au bit (joueur, 5 adversaires, essuie-glaces, 400, 1 000 et 2 000 Hz)", () => PasLegerScenarios.VerifySession(LoadSpecs(porscheConfigPath)));
 Run("révision du solveur : écriture refusée sans incrément (empreinte modifiée à révision égale)", SolverFingerprintScenarios.VerifyRevisionWrites);
@@ -672,7 +684,7 @@ Run("IA : chrono optimal en limites strictes (marge d’une demi-largeur de voit
 });
 Run("tour optimal : ancien mode identique (OptimalLapMethod.Learning, temps de l'ovale et de la spéciale en ligne au bit près)", () =>
 {
-    VehicleSpecs specs = LoadSpecs(VehicleManifest(ReferenceVehicle));
+    VehicleSpecs specs = LoadSpecs(porscheLegacyPath);
     TourOptimalScenarios.VerifyLegacyIdentical(ReferenceVehicle, in specs);
 });
 Run("tour optimal : fichiers à jour (empreinte des .optimal.json hors Sebring)", () => TourOptimalScenarios.VerifyUpToDate(stagesDirectory, packagesDirectory));
@@ -790,9 +802,9 @@ Run("thermique pneu : couvertures en session (80 °C au départ, 25 °C sans)", 
 Run("courbes du modèle de pneu à brosses : Fy, Mz, glissement combiné (Porsche 992)", () =>
     TireBrushScenarios.Curves(LoadSpecs(porscheConfigPath)));
 Run("angle de saturation selon la charge (Porsche 992)", () =>
-    TireBrushScenarios.LoadDependentSaturation(LoadSpecs(porscheConfigPath)));
+    TireBrushScenarios.LoadDependentSaturation(LoadSpecs(porscheLegacyPath)));
 Run("frontière du modèle de pneu : adaptateur à brosses à l’identique, modèle injecté pris en compte (Porsche 992)", () =>
-    TireForceModelScenarios.Seam(LoadSpecs(porscheConfigPath)));
+    TireForceModelScenarios.Seam(LoadSpecs(porscheLegacyPath)));
 Run("température, pression, usure spatiale et allocations du modèle de pneu", DynamicsScenarios.SpatialTireState);
 RunTuned("émissions : roulage sec, blocage et ABS (Porsche 992)", () => TireEmissionScenarios.Tarmac(LoadSpecs(porscheConfigPath)));
 Run("émissions : burnout à l’arrêt (Porsche 992)", () => TireEmissionScenarios.Burnout(LoadSpecs(porscheConfigPath)));
@@ -924,7 +936,7 @@ Run("trafic : cadence 20 Hz à 400, 800, 1 000 et 2 000 Hz", () => WildlifeTraff
 Run("trafic : contenu (joueur puis adversaires), nouvel essai et file pleine comptée", () => WildlifeTrafficScenarios.ContentAndRetry(LoadSpecs(porscheConfigPath)));
 Run("trafic : non configuré null, empreinte identique au bit et 0 octet par pas", () => WildlifeTrafficScenarios.Untouched(LoadSpecs(porscheConfigPath)));
 Run("adversaires : solo identique (0 adversaire, liste vide, empreinte et état de la session)", () => AdversairesScenarios.SoloIdentical(LoadConfiguration(porscheConfigPath), LoadSpecs(porscheConfigPath), Sebring()));
-Run("adversaires : voitures indépendantes (2 voitures à 200 m, empreinte de chacune égale à la voiture seule)", () => AdversairesScenarios.Independent(LoadSpecs(porscheConfigPath)));
+Run("adversaires : voitures indépendantes (2 voitures à 200 m, empreinte de chacune égale à la voiture seule)", () => AdversairesScenarios.Independent(LoadSpecs(porscheLegacyPath)));
 Run("adversaires : l'eau n'est avancée que par le solveur du joueur (AdvancesTrackState)", () => AdversairesScenarios.WaterAdvancedByPlayerOnly(LoadSpecs(porscheConfigPath)));
 Run("adversaires : coût par voiture (0, 1, 5 et 15 adversaires, µs par pas, sans seuil)", () => AdversairesScenarios.Cost(LoadSpecs(porscheConfigPath)));
 Run("adversaires : charge à 31 adversaires (1 000 et 2 000 Hz, % du budget, sans seuil)", () => AdversairesScenarios.Load(LoadSpecs(porscheConfigPath)));
@@ -968,6 +980,9 @@ Run("temps réel : zéro allocation sur le thread de simulation (session complè
 Run("temps réel : zéro allocation du worker FFB", RealtimeAllocationScenarios.ForceFeedbackWorker);
 Run("temps réel : zéro allocation de la boucle sur la minuterie réelle", () => RealtimeAllocationScenarios.RealDeadlineWaiter(LoadSpecs(porscheConfigPath)));
 Run("temps réel : zéro allocation du support de caméra capot (session sans puis avec ConfigureHoodMount)", () => RealtimeAllocationScenarios.HoodMountSession(LoadSpecs(porscheConfigPath)));
+Bench("temps réel : peloton de 31 adversaires, tous du mode nouveau, 1 000 Hz, sec puis pluie et gomme, série et 2 travailleurs", () => RealtimeBench.Peloton(packagesDirectory, Sebring(), PackMode.AllModern));
+Bench("temps réel : peloton de 31 adversaires, grille mixte des quatre voitures, 1 000 Hz, sec puis pluie et gomme, série et 2 travailleurs", () => RealtimeBench.Peloton(packagesDirectory, Sebring(), PackMode.Mixed));
+Bench("temps réel : peloton de 31 adversaires, tous du mode d'origine (référence de coût), 1 000 Hz, sec puis pluie et gomme, série et 2 travailleurs", () => RealtimeBench.Peloton(packagesDirectory, Sebring(), PackMode.AllHistorical));
 Bench("temps réel : pire cas du retard à 1 000 Hz", () => RealtimeBench.WorstCaseLateness(LoadSpecs(porscheConfigPath)));
 Bench("Fréquences temps réel par défaut : physique 1 000 Hz et FFB 360 Hz", () => FfbRateBench.DefaultRealtimeRates(LoadSpecs(porscheConfigPath)));
 Bench("Fréquence FFB temps réel : 2 000/1 000 Hz un envoi par lot, 400/360 Hz sans lot sauté", () => FfbRateBench.RealtimeFfbRate(LoadSpecs(porscheConfigPath)));
@@ -1069,9 +1084,9 @@ void RegisterStage(string stageId)
     });
     if (stageId == "sebring")
         Run("vent : IA par orage (tour complet de Sebring en Storm de travers, sans sortie ni abandon)",
-            () => WindScenarios.VerifyAiStorm(stage.Value, ReferenceVehicle, LoadSpecs(VehicleManifest(ReferenceVehicle))));
+            () => WindScenarios.VerifyAiStorm(stage.Value, ReferenceVehicle, LoadSpecs(porscheConfigPath)));
     if (stageId != "sebring") return;
-    Run("gomme Sebring : carte de référence et distribution", () => RubberBaselineTool.VerifySebringMap(Sebring(), LoadSpecs(VehicleManifest(ReferenceVehicle))));
+    Run("gomme Sebring : carte de référence et distribution", () => RubberBaselineTool.VerifySebringMap(Sebring(), LoadSpecs(porscheConfigPath)));
     RunTuned("Sebring : chemins, vibreurs, stands et tour à 400 Hz",
         () => SebringScenarios.Verify(Sebring(), LoadSpecs(VehicleManifest(ReferenceVehicle))));
     Run("IA : tour de Sebring piloté par le module d’IA",
@@ -1079,9 +1094,9 @@ void RegisterStage(string stageId)
     Run("IA : continuité du braquage à Sebring (vibreurs et bosses compris)",
         () => AiDriverScenarios.VerifySebringSteering(Sebring(), ReferenceVehicle, LoadSpecs(VehicleManifest(ReferenceVehicle))));
     RunTuned("fiche cible comportementale : g latéral établi, freinage 250 à 80 km/h (Porsche 992, bandes estimées)", () =>
-        TireTargetSheetScenarios.VerifyGripAndBraking("Porsche 992 GT3 R", LoadSpecs(VehicleManifest(ReferenceVehicle))));
+        TireTargetSheetScenarios.VerifyGripAndBraking("Porsche 992 GT3 R", LoadSpecs(porscheConfigPath)));
     RunTuned("fiche cible comportementale : tour de Sebring (Porsche 992, bandes estimées)", () =>
-        TireTargetSheetScenarios.VerifySebringLap("Porsche 992 GT3 R", LoadSpecs(VehicleManifest(ReferenceVehicle)), Sebring(), ReferenceVehicle));
+        TireTargetSheetScenarios.VerifySebringLap("Porsche 992 GT3 R", LoadSpecs(porscheConfigPath), Sebring(), ReferenceVehicle));
     Run("Sebring : vibrations de l’habitacle sur le premier vibreur en ligne droite", () =>
         CabinVibrationScenarios.Curb(LoadSpecs(VehicleManifest(ReferenceVehicle)), Sebring().Terrain, Sebring().Course.Road, VehicleManifest(ReferenceVehicle)));
     Run("support de caméra capot : vibreur de Sebring", () =>
@@ -1161,7 +1176,7 @@ void RunAero()
 
 // A/B du pilote (plan 108, prompt 06) : RG_PHYSICS_MODEL=<fichier> pose ce bloc physicsModel sur le manifeste de la voiture de référence ;
 // sans la variable, les manifestes livrés sont lus tels quels (mode historique). Voir variants/README.md.
-VehicleConfiguration LoadConfiguration(string path) => Path.GetFileName(path) == "vehicle.json"
+VehicleConfiguration LoadConfiguration(string path) => Path.GetFileName(path) == "vehicle.json" || path.EndsWith(".historique.json", StringComparison.Ordinal)
     ? PhysicsModelVariant.Load(path, ReferenceVehicle) ?? VehicleConfigLoader.LoadPackage(path).Physics
     : VehicleConfigLoader.Load(path);
 

@@ -9,7 +9,7 @@ namespace RacingGame.Physics.Contracts;
 /// </summary>
 public static class PhysicsModelRevision
 {
-    public const int Current = 1;
+    public const int Current = 2;
 
     /// <summary>Fréquence des adversaires du mode nouveau (Hz) ; un adversaire avance au plus à la fréquence du joueur.</summary>
     public const int OpponentHz = 550;
@@ -60,7 +60,9 @@ public enum PhysicsModelSuspensionProducer : byte
     /// <summary>Bloc <c>suspension</c> absent : suspension historique.</summary>
     Historical = 0,
     /// <summary>Tables issues des points durs de <c>physics.suspension.*.kinematics</c>.</summary>
-    Tables = 1
+    Tables = 1,
+    /// <summary>Tables des deux essieux et au moins un essieu lié (<c>kinematics.linked</c> : poutre de torsion ou pont rigide).</summary>
+    Linkage = 2
 }
 
 /// <summary>Paramètres d'un essieu du bloc <c>physicsModel</c> (unités SI ; les dérivées ne se saisissent jamais).</summary>
@@ -92,6 +94,21 @@ public sealed class PhysicsModelAxleSpecs
     public float? CamberCurvaturePerRad2 { get; init; }
     /// <summary>Frein à l'intérieur du train (réaction au châssis) ; null = non précisé.</summary>
     public bool? BrakeInboard { get; init; }
+
+    // Compliance des silentblocs (C5, prompt 12 du plan 109). Internal : l'empreinte par réflexion des contrats ne liste que les membres publics.
+    /// <summary>Ouverture du pincement par newton d'effort latéral vers l'intérieur <c>C_t</c> (rad/N) ; 0 = rigide.</summary>
+    internal float MountToeLateralRadPerN { get; init; }
+    /// <summary>Pincement par newton d'effort longitudinal (rad/N, signé).</summary>
+    internal float MountToeLongitudinalRadPerN { get; init; }
+    /// <summary>Carrossage (haut vers l'extérieur) par newton d'effort latéral vers l'intérieur (rad/N, signé).</summary>
+    internal float MountCamberLateralRadPerN { get; init; }
+    /// <summary>Recul du moyeu vers l'arrière par newton de freinage (m/N, signé).</summary>
+    internal float MountSetbackLongitudinalMPerN { get; init; }
+    /// <summary>Constante de temps <c>τ_c</c> de la compliance (s).</summary>
+    internal float MountTimeConstantSeconds { get; init; } = (float)Simulation.MountComplianceDynamics.DefaultTau;
+
+    internal Simulation.MountComplianceCoefficients MountCompliance => new(MountToeLateralRadPerN, MountToeLongitudinalRadPerN,
+        MountCamberLateralRadPerN, MountSetbackLongitudinalMPerN, MountTimeConstantSeconds);
 }
 
 /// <summary>Mode de calcul « nouveau » d'une voiture, lu du bloc <c>physicsModel</c> de son manifeste (null = historique).</summary>

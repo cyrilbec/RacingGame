@@ -213,10 +213,21 @@ public sealed partial class VehicleSimulator
         _tireContamination.Step(wheel, patch[2].Weight, patch[3].Weight, patch[4].Weight, patch[5].Weight,
             patch[0].Weight + patch[1].Weight + patch[6].Weight, travelSpeed * dt, slideSpeed * dt,
             tireSlipHeating * dt, _surfaceCatalog.Contamination);
-        _tireSpatial.Step(wheel, dt, _tireAirC, speed, _wheelAngularSpeed[wheel],
-            slip, effectiveAngle, tireSlipHeating + casingFlexHeating, normalLoad, patch.Length > 0 ? patch[0].Grip : 1f, waterDepthMeters, tireSettings,
-            inwardCamber, hysteresisPower);
-        _tireTempC[wheel] = Math.Clamp(_tireSpatial.MeanTemperature(wheel), _tireAirC - 5f, 180f);
+        bool layered = _modelState is not null && threeNode;
+        if (layered)
+        {
+            float wearDrive = (MathF.Abs(slip) + MathF.Abs(effectiveAngle) * .7f) * MathF.Max(0f, normalLoad / 4000f) *
+                Math.Clamp(patch.Length > 0 ? patch[0].Grip : 1f, .2f, 1.5f);
+            AccumulateTireLayers(wheel, dt, speed, _wheelAngularSpeed[wheel], tireSlipHeating * dt, hysteresisPower * dt, waterDepthMeters,
+                wearDrive, inwardCamber);
+        }
+        else
+        {
+            _tireSpatial.Step(wheel, dt, _tireAirC, speed, _wheelAngularSpeed[wheel],
+                slip, effectiveAngle, tireSlipHeating + casingFlexHeating, normalLoad, patch.Length > 0 ? patch[0].Grip : 1f, waterDepthMeters, tireSettings,
+                inwardCamber, hysteresisPower);
+            _tireTempC[wheel] = Math.Clamp(_tireSpatial.MeanTemperature(wheel), _tireAirC - 5f, 180f);
+        }
         TireEmission.Step(wheel, new TireEmissionInput
         {
             Dt = dt, SlipPowerW = tireSlipHeating, LongitudinalSpeedMps = longitudinalSpeed, LateralSpeedMps = lateralSpeed,
@@ -230,7 +241,8 @@ public sealed partial class VehicleSimulator
             // Only the slip power wears the tread; the interval is the angle swept by the previous step (material angle = -wheel angle).
             float spinFrom = -_wheelSpinAngle[wheel] + _wheelSpinDelta[wheel], spinTo = -_wheelSpinAngle[wheel];
             float referenceArea = 2f * _specs.ContactPatchHalfLengthMeters * tireSettings.WidthMeters;
-            _tireFlatSpot.Deposit(wheel, spinFrom, spinTo, _specs.ContactPatchHalfLengthMeters / _specs.WheelRadius(wheel < 2),
+            if (layered) TireAccumulator.AddFlatSpot(TireAccumulator.Of(_modelState!.TireAccumulated, wheel), spinFrom, spinTo, tireSlipHeating * dt);
+            else _tireFlatSpot.Deposit(wheel, spinFrom, spinTo, _specs.ContactPatchHalfLengthMeters / _specs.WheelRadius(wheel < 2),
                 tireSlipHeating * dt, in tireSettings, referenceArea);
         }
         float twistMoment = _modelState is not null ? tangentTwist : UpdateTreadTwist(wheel, twistDelta, relativeLoad, twistFrictionForce,

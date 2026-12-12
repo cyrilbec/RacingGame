@@ -35,7 +35,12 @@ internal static class PhysicsModelParser
         new("radialNonlinearityPerM", 0, 1000, false),
         new("camberThrustPerRad", 0, 20, false),
         new("camberOptimumRad", 0, 0.2, false),
-        new("camberCurvaturePerRad2", 0, 1e5, false)
+        new("camberCurvaturePerRad2", 0, 1e5, false),
+        new("mountToeLateralRadPerN", -1e-4, 1e-4, false),
+        new("mountToeLongitudinalRadPerN", -1e-4, 1e-4, false),
+        new("mountCamberLateralRadPerN", -1e-4, 1e-4, false),
+        new("mountSetbackLongitudinalMPerN", -1e-5, 1e-5, false),
+        new("mountTimeConstantSeconds", 1e-3, 1, false)
     ];
 
     private const string BrakeMount = "brakeMount";
@@ -104,13 +109,18 @@ internal static class PhysicsModelParser
             CamberThrustPerRad = Optional(values, "camberThrustPerRad"),
             CamberOptimumRad = Optional(values, "camberOptimumRad"),
             CamberCurvaturePerRad2 = Optional(values, "camberCurvaturePerRad2"),
+            MountToeLateralRadPerN = values.GetValueOrDefault("mountToeLateralRadPerN"),
+            MountToeLongitudinalRadPerN = values.GetValueOrDefault("mountToeLongitudinalRadPerN"),
+            MountCamberLateralRadPerN = values.GetValueOrDefault("mountCamberLateralRadPerN"),
+            MountSetbackLongitudinalMPerN = values.GetValueOrDefault("mountSetbackLongitudinalMPerN"),
+            MountTimeConstantSeconds = values.TryGetValue("mountTimeConstantSeconds", out float tau) ? tau : (float)Simulation.MountComplianceDynamics.DefaultTau,
             BrakeInboard = inboard
         };
     }
 
     private static float? Optional(Dictionary<string, float> values, string key) => values.TryGetValue(key, out float value) ? value : null;
 
-    /// <summary>Bloc <c>suspension</c> : absent = historique ; <c>producer</c> « tables » exige les tables de cinématique des deux essieux.</summary>
+    /// <summary>Bloc <c>suspension</c> : absent = historique ; <c>producer</c> « tables » exige les tables de cinématique des deux essieux, « linkage » en plus un essieu lié (<c>kinematics.linked</c>).</summary>
     private static PhysicsModelSuspensionProducer Suspension(JsonElement block, VehicleConfiguration physics)
     {
         string path = $"{Root}.suspension";
@@ -122,15 +132,20 @@ internal static class PhysicsModelParser
         if (!Find(suspension, "producer", out JsonElement producer) || producer.ValueKind == JsonValueKind.Null)
             throw new InvalidDataException($"{path}.producer is required (\"tables\").");
         string? text = producer.ValueKind == JsonValueKind.String ? producer.GetString() : null;
-        if (string.Equals(text, "linkage", StringComparison.OrdinalIgnoreCase))
-            throw new InvalidDataException($"{path}.producer \"linkage\" (linked axles) is not available in revision {PhysicsModelRevision.Current}: use \"tables\".");
-        if (!string.Equals(text, "tables", StringComparison.OrdinalIgnoreCase))
-            throw new InvalidDataException($"{path}.producer must be \"tables\".");
+        bool linkage = string.Equals(text, "linkage", StringComparison.OrdinalIgnoreCase);
+        if (!linkage && !string.Equals(text, "tables", StringComparison.OrdinalIgnoreCase))
+            throw new InvalidDataException($"{path}.producer must be \"tables\" or \"linkage\".");
+        string producerName = linkage ? "linkage" : "tables";
         foreach ((string axle, SuspensionKinematicsConfiguration? kinematics) in new[]
                      { ("front", physics.Suspension?.Front?.Kinematics), ("rear", physics.Suspension?.Rear?.Kinematics) })
             if (kinematics is null)
-                throw new InvalidDataException($"{path}.producer \"tables\" requires physics.suspension.{axle}.kinematics (kinematic tables are absent).");
-        return PhysicsModelSuspensionProducer.Tables;
+                throw new InvalidDataException($"{path}.producer \"{producerName}\" requires physics.suspension.{axle}.kinematics (kinematic tables are absent).");
+        bool anyLinked = physics.Suspension?.Front?.Kinematics?.Linked is not null || physics.Suspension?.Rear?.Kinematics?.Linked is not null;
+        if (linkage && !anyLinked)
+            throw new InvalidDataException($"{path}.producer \"linkage\" requires a linked axle (physics.suspension.front|rear.kinematics.linked is absent).");
+        if (!linkage && anyLinked)
+            throw new InvalidDataException($"{path}.producer \"tables\" does not drive a linked axle (physics.suspension.*.kinematics.linked): use \"linkage\".");
+        return linkage ? PhysicsModelSuspensionProducer.Linkage : PhysicsModelSuspensionProducer.Tables;
     }
 
     /// <summary>Refuse un paramètre dérivé, puis toute clé hors de la liste fermée, en nommant le chemin JSON.</summary>

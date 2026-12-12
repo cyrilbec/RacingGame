@@ -68,7 +68,11 @@ internal static class TireSquealScenarios
             if (!treaded)
             {
                 slick = squeal;
-                Require(squeal.OnsetSaturation >= 1f, $"{option.Name} : un slick ne crisse pas avant le glissement de toute son empreinte (onsetSaturation {squeal.OnsetSaturation:F2})");
+                // Mode nouveau : la saturation publiée est plafonnée à 1 (min(u, 1)), le glissement de toute l'empreinte la porte à 1 sans la dépasser ;
+                // le départ d'un slick se place donc juste sous 1 (une valeur au-dessus rendrait la voiture muette).
+                float floor = PhysicsModelConfiguration.RevisionOf(physics) > 0 ? .95f : 1f;
+                Require(squeal.OnsetSaturation >= floor, $"{option.Name} : un slick ne crisse pas avant le glissement de toute son empreinte (onsetSaturation {squeal.OnsetSaturation:F2})");
+                if (floor < 1f) Require(squeal.FullSaturation <= 1f + 1e-6f, $"{option.Name} : mode nouveau, la saturation plafonne à 1 : fullSaturation {squeal.FullSaturation:F2} ne serait jamais atteinte");
             }
             else if (slick is not null)
                 Require(squeal.OnsetSaturation < slick.Value.OnsetSaturation, $"{option.Name} : un pneu sculpté crisse plus tôt que le slick ({squeal.OnsetSaturation:F2} contre {slick.Value.OnsetSaturation:F2})");

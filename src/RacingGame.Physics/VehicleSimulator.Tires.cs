@@ -21,6 +21,9 @@ public sealed partial class VehicleSimulator
         profile.LongitudinalSlipStiffness > 0f ? profile.LongitudinalSlipStiffness : DefaultLongitudinalSlipStiffness;
     // Air temperature and blanket start temperatures of the tyres (SimulationSetup.Tires).
     private float _tireAirC = 20f;
+    private float _tireAirStartC = 20f;
+    private float _tireRoadC = 20f;
+    private int _tireGridIndex, _tirePlayerHz;   // phase de la sous-cadence thermique (SetTireSubRatePhase), 0 = joueur
     private float _tireBlanketFrontC, _tireBlanketRearC;
     private ITireForceModel _tireForceModel = BrushTireForceModel.Instance;
     private readonly SurfacePhysicsProfile[] _surfaceProfiles = new SurfacePhysicsProfile[2 * SurfaceCount]; // front slots, then rear slots

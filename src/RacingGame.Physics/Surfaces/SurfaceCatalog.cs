@@ -10,6 +10,7 @@ public sealed class SurfaceCatalog
     private readonly OffTrackSurfaceSpec[] _surfaces;
     private readonly CurbSurfaceSpec _curb;
     private readonly TireContaminationSpec _contamination;
+    private readonly FrozenSurfaceSpec _snow, _ice;
 
     // Estimations initiales : sable et limon sableux d'après Wong, Theory of Ground Vehicles ;
     // gravier, herbe, texture et constantes temporelles estimés, à calibrer.
@@ -18,11 +19,18 @@ public sealed class SurfaceCatalog
         new(.60f, .90f, 4f, .25f, 18f, .95f, .25f, 1f, 0f, 600000f, 25f, .1f, .2f, 70f, 1700f, .60f, .78f, .08f, .4f, .15f),
         new(.53f, .95f, 4f, .30f, 20f, 1.05f, .30f, 1.1f, 1000f, 1528000f, 100f, .1f, .2f, 30f, 1600f, .55f, .5f, .05f, .4f, .4f),
         new(.70f, .75f, 4f, .15f, 12f, .55f, .04f, .8f, 5000f, 1515000f, 20f, .1f, .2f, .6f, 1600f, .45f, .78f, .06f, .5f),
-        new(.90f, .70f, .85f), new(0.000001f, .05f, .25f, 300f, 1f));
+        new(.90f, .70f, .85f), new(0.000001f, .05f, .25f, 300f, 1f), DefaultSnow, DefaultIce);
+
+    // Estimations de la littérature (neige tassée, glace) : à calibrer ; mêmes valeurs que content/surfaces/surfaces.json.
+    private static readonly FrozenSurfaceSpec DefaultSnow = new(new(0f, .15f, -15f, .30f), .7f, 1000f, 20f, .025f, 1.6f, 4400f, 196700f);
+    private static readonly FrozenSurfaceSpec DefaultIce = new(new(0f, .08f, -20f, .25f), .5f, 0f, 0f, .025f, 1f, 0f, 0f);
 
     private SurfaceCatalog(OffTrackSurfaceSpec grass, OffTrackSurfaceSpec gravel, OffTrackSurfaceSpec sand,
-        OffTrackSurfaceSpec dirt, CurbSurfaceSpec curb, TireContaminationSpec contamination)
+        OffTrackSurfaceSpec dirt, CurbSurfaceSpec curb, TireContaminationSpec contamination,
+        FrozenSurfaceSpec snow, FrozenSurfaceSpec ice)
     {
+        _snow = snow;
+        _ice = ice;
         _surfaces = [default, default, grass, gravel, sand, dirt, default];
         _curb = curb;
         _contamination = contamination;
@@ -32,6 +40,10 @@ public sealed class SurfaceCatalog
     public ref readonly OffTrackSurfaceSpec Get(SurfaceType type) => ref _surfaces[(int)type];
     public ref readonly CurbSurfaceSpec Curb => ref _curb;
     public ref readonly TireContaminationSpec Contamination => ref _contamination;
+    /// <summary>Neige tassée : coefficient dépendant de la température et cisaillement de Janosi–Hanamoto.</summary>
+    public ref readonly FrozenSurfaceSpec Snow => ref _snow;
+    /// <summary>Glace : coefficient dépendant de la température.</summary>
+    public ref readonly FrozenSurfaceSpec Ice => ref _ice;
 
     private static SurfaceCatalog LoadDefault()
     {
@@ -53,12 +65,22 @@ public sealed class SurfaceCatalog
                 !Between(data.Contamination.MaxGripLoss, 0, 1) || !Between(data.Contamination.CleanDistanceMeters, .001f, 100000) ||
                 !Between(data.Contamination.SlideCleaningGain, 0, 100))
                 throw new InvalidDataException("Valeur hors bornes dans le catalogue de surfaces.");
-            return new(data.Grass, data.Gravel, data.Sand, data.Dirt, data.Curb, data.Contamination);
+            FrozenSurfaceSpec snow = data.Snow ?? DefaultSnow, ice = data.Ice ?? DefaultIce;
+            if (!ValidFrozen(snow) || !ValidFrozen(ice)) throw new InvalidDataException("Valeur hors bornes dans le catalogue de surfaces (neige ou glace).");
+            return new(data.Grass, data.Gravel, data.Sand, data.Dirt, data.Curb, data.Contamination, snow, ice);
         }
         catch (JsonException ex) { throw new InvalidDataException("Catalogue de surfaces invalide.", ex); }
     }
 
     private static bool Between(float x, float min, float max) => float.IsFinite(x) && x >= min && x <= max;
+    private static bool ValidFrozen(FrozenSurfaceSpec s) =>
+        Between(s.TemperatureDependent.MeltCelsius, -50, 5) && Between(s.TemperatureDependent.ColdCelsius, -80, 5) &&
+        s.TemperatureDependent.ColdCelsius < s.TemperatureDependent.MeltCelsius &&
+        Between(s.TemperatureDependent.MeltFriction, .001f, 1) && Between(s.TemperatureDependent.ColdFriction, .001f, 1) &&
+        Between(s.SlidingFrictionFraction, .001f, 1) && Between(s.CohesionPa, 0, 100000) && Between(s.FrictionAngleDegrees, 0, 60) &&
+        Between(s.ShearModulusMeters, .001f, 1) && Between(s.SinkageExponent, .01f, 3) &&
+        Between(s.CohesiveModulus, 0, 100000000) && Between(s.FrictionalModulus, 0, 100000000);
+
     private static bool Valid(OffTrackSurfaceSpec s) =>
         Between(s.PeakFriction, .001f, 3) && Between(s.SlidingFrictionFraction, .001f, 1) &&
         Between(s.SlidingVelocityScaleMps, .001f, 100) && Between(s.PeakSlipRatio, .001f, 2) &&
@@ -79,5 +101,7 @@ public sealed class SurfaceCatalog
         public required OffTrackSurfaceSpec Dirt { get; init; }
         public required CurbSurfaceSpec Curb { get; init; }
         public required TireContaminationSpec Contamination { get; init; }
+        public FrozenSurfaceSpec? Snow { get; init; }
+        public FrozenSurfaceSpec? Ice { get; init; }
     }
 }
