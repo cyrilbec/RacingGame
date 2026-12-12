@@ -23,6 +23,8 @@ public struct DriverInputs
     public CockpitSelection Cockpit;
     /// <summary>Hold to request deployment of driver-controlled aerodynamic devices.</summary>
     public bool ActiveAeroRequested;
+    /// <summary>Push-to-pass button, read on its rising edge. Ignored by a vehicle without an <c>engine.pushToPass</c> section.</summary>
+    public bool PushToPass;
     public bool DigitalClutch;
     /// <summary>An analog clutch pedal is present, including when its value is zero.</summary>
     public bool ManualClutch;

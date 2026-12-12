@@ -33,6 +33,11 @@ internal sealed partial class PowertrainModel
     private float _starterTimeRemaining;
     private double _idleCombustionPhase;
     private EngineTelemetry _engineTelemetry;
+    private PushToPassState? _pushToPass;
+    private bool _previousPushToPassButton;
+
+    /// <summary>Push-to-pass quota and state (plan 112); null without an <c>engine.pushToPass</c> block.</summary>
+    internal PushToPassState? PushToPass => _pushToPass;
 
     public PowertrainModel(WheelTorqueDistributor distributeWheelTorque, WheelSpeedPredictor predictWheelSpeeds)
     {
@@ -59,6 +64,7 @@ internal sealed partial class PowertrainModel
     {
         _engineDynamics = specs.EngineDynamics ?? DefaultEngineDynamics;
         _engineLimiter = specs.EngineLimiter ?? EngineLimiterSpecs.FromRedline(specs.EngineRedlineRpm);
+        _pushToPass = specs.PushToPass is { } p ? new PushToPassState(p.TotalSeconds, p.MaximumActivationSeconds, p.CooldownSeconds) : null;
     }
 
     public void ResetEngine(in VehicleSpecs specs, bool running)
@@ -70,6 +76,8 @@ internal sealed partial class PowertrainModel
         _limiterCutTimeRemaining = _limiterRecoveryElapsed = _backfireCooldown = _starterTimeRemaining = 0f;
         _limiterState = EngineLimiterState.Ready;
         _idleCombustionPhase = 0d;
+        _pushToPass?.Reset();
+        _previousPushToPassButton = false;
         _engineTelemetry = new(_engineRunning, _limiterState, CombustionCutCause.None, 0f, 0f, 0f, 1f, false);
     }
 
@@ -80,6 +88,9 @@ internal sealed partial class PowertrainModel
         w.Write(_turboBoostAbsoluteBar); w.Write(_limiterCutTimeRemaining); w.Write(_limiterRecoveryElapsed);
         w.WriteStruct(_limiterState); w.Write(_backfireCooldown); w.Write(_starterTimeRemaining); w.Write(_idleCombustionPhase);
         w.WriteStruct(_engineTelemetry);
+        w.Write(_previousPushToPassButton);
+        PushToPassState saved = _pushToPass ?? new PushToPassState(0d, 0d, 0d);
+        saved.Save(ref w);
         Gearbox.Save(ref w);
         SaveDrivetrain(ref w);
     }
@@ -91,6 +102,8 @@ internal sealed partial class PowertrainModel
         _limiterState = r.ReadStruct<EngineLimiterState>(); _backfireCooldown = r.ReadSingle(); _starterTimeRemaining = r.ReadSingle();
         _idleCombustionPhase = r.ReadDouble();
         _engineTelemetry = r.ReadStruct<EngineTelemetry>();
+        _previousPushToPassButton = r.ReadBoolean();
+        (_pushToPass ?? new PushToPassState(0d, 0d, 0d)).Load(ref r);
         Gearbox.Load(ref r);
         LoadDrivetrain(ref r);
     }
@@ -106,6 +119,11 @@ internal sealed partial class PowertrainModel
         if (seized) _engineRunning = false;
         bool antiLag = _engineRunning && specs.Turbo.AntiLagEnabled && inputs.AntiLagEnabled &&
             throttle <= 0.05f && inputs.Handbrake < 0.1f && _engineRpm > specs.EngineIdleRpm * 1.2f;
+        if (_pushToPass is not null)
+        {
+            _pushToPass.Update(inputs.PushToPass && !_previousPushToPassButton, dt);
+            _previousPushToPassButton = inputs.PushToPass;
+        }
         UpdateTurbo(in specs, dt, throttle, antiLag);
 
         float limiterScale = UpdateLimiter(dt);
@@ -134,8 +152,13 @@ internal sealed partial class PowertrainModel
         else _backfireCooldown = 0f;
 
         float maxBoost = MathF.Max(1f, specs.Turbo.MaximumBoostAbsoluteBar);
+        // Wastegate mode (plan 112): the factor is p/p_ref; with friction it applies to T_e + T_f below.
+        float boostFactor = specs.Wastegate is { } gate
+            ? _turboBoostAbsoluteBar / gate.AbsoluteBar
+            : Math.Clamp(_turboBoostAbsoluteBar / maxBoost, 0.45f, 1f);
+        bool wastegateWithFriction = specs.Wastegate is not null && specs.EngineFriction is not null;
         float availableNetTorque = EvaluateTorque(in specs, _engineRpm) *
-            Math.Clamp(_turboBoostAbsoluteBar / maxBoost, 0.45f, 1f) * (map?.TorqueScale ?? 1f);
+            (wastegateWithFriction ? 1f : boostFactor) * (map?.TorqueScale ?? 1f);
         float speed = _engineRpm / RpmPerRadPerSecond;
         if (specs.Turbo.MaximumPowerKw > 0f && speed > 0f)
             availableNetTorque = MathF.Min(availableNetTorque, 1000f * specs.Turbo.MaximumPowerKw / speed);
@@ -153,6 +176,15 @@ internal sealed partial class PowertrainModel
                 friction.FmepPerPistonSpeedSquaredBar * pistonSpeed * pistonSpeed;
             float frictionTorque = fmep * torquePerBar;
             float pumpingTorque = friction.PmepClosedThrottleBar * torquePerBar;
+            if (wastegateWithFriction)
+            {
+                // T_i = (T_e + T_f)*p/p_ref ; the power ceiling bounds T_i - T_f.
+                float indicated = (EvaluateTorque(in specs, _engineRpm) * (map?.TorqueScale ?? 1f) * damageTorqueScale +
+                    frictionTorque) * boostFactor;
+                availableNetTorque = indicated - frictionTorque;
+                if (specs.Turbo.MaximumPowerKw > 0f && speed > 0f)
+                    availableNetTorque = MathF.Min(availableNetTorque, 1000f * specs.Turbo.MaximumPowerKw / speed);
+            }
             float idleFriction = (1f - dragCompensation) * Math.Clamp(
                 frictionTorque + pumpingTorque + (specs.EngineIdleRpm - _engineRpm) * 0.65f, 0f, _engineDynamics.IdleControlTorqueNm);
             requestedTorque = load * (availableNetTorque + frictionTorque) + idleFriction;
@@ -237,14 +269,18 @@ internal sealed partial class PowertrainModel
     private void UpdateTurbo(in VehicleSpecs specs, float dt, float throttle, bool antiLag)
     {
         TurboEngineSpecs turbo = specs.Turbo;
-        if (turbo.MaximumBoostAbsoluteBar <= 1f) return;
+        TurboWastegateSpecs? gate = specs.Wastegate;
+        if (gate is null && turbo.MaximumBoostAbsoluteBar <= 1f) return;
 
         float start = turbo.BoostStartRpm > 0f ? turbo.BoostStartRpm : specs.EngineIdleRpm * 0.90f;
         float full = turbo.FullBoostRpm > 0f ? turbo.FullBoostRpm : specs.EngineRedlineRpm * 0.50f;
-        float spoolSpeed = Unit((_engineRpm - start) / MathF.Max(100f, full - start));
+        float available = gate is { } g ? (float)TurboWastegate.AvailablePressure(g.AvailableBoostCurve, _engineRpm) : 1f;
+        float spoolSpeed = gate is { } g2
+            ? Math.Clamp((available - 1f) / (g2.AbsoluteBar - 1f), 0f, 1f)
+            : Unit((_engineRpm - start) / MathF.Max(100f, full - start));
         float boostLoad = MathF.Pow(throttle, 0.75f);
-        float demand = spoolSpeed * boostLoad;
-        if (antiLag) demand = MathF.Max(demand, turbo.AntiLagBoostRetentionPercent * spoolSpeed);
+        float demand = gate is null ? spoolSpeed * boostLoad : boostLoad;
+        if (antiLag) demand = MathF.Max(demand, turbo.AntiLagBoostRetentionPercent * (gate is null ? spoolSpeed : 1f));
 
         if (turbo.RestrictorDiameterMm > 0f)
         {
@@ -254,7 +290,10 @@ internal sealed partial class PowertrainModel
             float referenceAreaRatio = 34f / turbo.RestrictorDiameterMm;
             demand *= 1f - MathF.Min(0.65f, loss * referenceAreaRatio * referenceAreaRatio) * restrictedFlow * restrictedFlow;
         }
-        float target = 1f + (turbo.MaximumBoostAbsoluteBar - 1f) * demand;
+        float target = gate is { } wastegate
+            ? (float)TurboWastegate.Target(wastegate.AbsoluteBar, specs.PushToPass?.BoostIncreaseBar ?? 0f,
+                _pushToPass is { Active: true }, available, demand)
+            : 1f + (turbo.MaximumBoostAbsoluteBar - 1f) * demand;
         float rise = MathF.Max(0.05f, turbo.TurboSpoolTimeSeconds) * (1.5f - 0.5f * spoolSpeed) *
             (1.20f - 0.20f * boostLoad);
         float fall = (turbo.BoostFallTimeSeconds > 0f ? turbo.BoostFallTimeSeconds : rise * 0.60f) *
