@@ -2,7 +2,7 @@
 
 Orchestrateur : Haiku, thinking low
 
-Objectif : Étendre la couverture et qualifier voiture par voiture l’IndyCar, l’AMG GT3 et la Porsche Cup.
+Objectif : Étendre la couverture et qualifier voiture par voiture l’IndyCar, l’AMG GT3, la Porsche Cup et la Porsche GT3 R.
 
 ## Prompt de lancement (à coller dans une nouvelle session)
 
@@ -44,6 +44,7 @@ Objectif : Étendre la couverture et qualifier voiture par voiture l’IndyCar, 
 - [Prompt 05 — Migrer l’IndyCar](prompt-05.md) — Fait — dépend de 04 — essai en jeu
 - [Prompt 06 — Migrer l’AMG GT3](prompt-06.md) — À faire — dépend de 05 — essai en jeu
 - [Prompt 07 — Migrer la Porsche Cup](prompt-07.md) — À faire — dépend de 06 — essai en jeu
-- [Prompt 08 — Vérifier le déploiement en grille mixte](prompt-08.md) — À faire — dépend de 05, 06, 07
+- [Prompt 13 — Migrer la Porsche GT3 R](prompt-13.md) — À faire — dépend de 07 — essai en jeu
+- [Prompt 08 — Vérifier le déploiement en grille mixte](prompt-08.md) — À faire — dépend de 05, 06, 07, 13
 - [Prompt 09 — Revoir la physique du parc](prompt-09.md) — À faire — dépend de 08
 - [Prompt 10 — Finaliser la migration du parc](prompt-10.md) — À faire — dépend de 09
