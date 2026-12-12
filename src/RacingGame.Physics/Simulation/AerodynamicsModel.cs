@@ -53,7 +53,7 @@ internal sealed class AerodynamicsModel
     private AeroElement[] _aeroElements = [];
     private float[] _aeroElementStall = [];
     private float[] _aeroOpenings = [];
-    private Vector3 _aeroBodyArm, _aeroDamping, _aeroMapDragArm;
+    private Vector3 _aeroBodyArm, _aeroDamping, _aeroMapDragArm, _aeroPlanformArm;
     private readonly Vector3[] _aeroCornerArms = new Vector3[4];
     private float _aeroMapStall, _aeroPreviousLateralAcceleration;
     private int _aeroMapGroup;
@@ -94,6 +94,7 @@ internal sealed class AerodynamicsModel
 
         Vector3 center = AerodynamicCenter(in specs, chassisCenterOffset);
         _aeroBodyArm = ReadVector(body.PositionMeters) - center;
+        _aeroPlanformArm = PlanformArm(body, center);
         _aeroDamping = ReadVector(body.RotationDampingMeterSeconds);
         _aeroElements = aero.Elements.Where(element => aero.AeroMap is null || element.AddWithAeroMap)
             .Select(element => new AeroElement(element, ReadVector(element.PositionMeters) - center,
@@ -129,6 +130,7 @@ internal sealed class AerodynamicsModel
         if (specs.Aerodynamics is not { Body: { } body } aero) return;
         Vector3 center = AerodynamicCenter(in specs, chassisCenterOffset);
         _aeroBodyArm = ReadVector(body.PositionMeters) - center;
+        _aeroPlanformArm = PlanformArm(body, center);
         for (int index = 0; index < _aeroElements.Length; index++)
             _aeroElements[index] = _aeroElements[index] with { Arm = ReadVector(_aeroElements[index].Spec.PositionMeters) - center };
         _aeroMapDragArm = new Vector3(0f, 0f, (aero.FrontReferenceHeightMeters + aero.RearReferenceHeightMeters) * .5f) - center;
@@ -143,6 +145,9 @@ internal sealed class AerodynamicsModel
     }
 
     private static Vector3 ReadVector(float[] values) => new(values[0], values[1], values[2]);
+
+    private static Vector3 PlanformArm(AeroBodySpec body, Vector3 center) =>
+        ReadVector(body.PlanformCentroidMeters.Length == 3 ? body.PlanformCentroidMeters : body.PositionMeters) - center;
 
     public void Reset()
     {
@@ -256,6 +261,15 @@ internal sealed class AerodynamicsModel
                 ElementDamageScale(in damage, FrontShare(element.Arm, in specs, chassisCenterOffset));
             loads.Add(element.Arm, -drag * flow.Direction - downforce * flow.LiftDirection,
                 drag, FrontShare(element.Arm, in specs, chassisCenterOffset));
+        }
+
+        if (body.PlanformAreaM2 > 0f)
+        {
+            // Crossflow of the planform: odd in the body-axis normal air speed w, so it only matters in flight and at large pitch.
+            Vector3 planformAir = localAirVelocity + Vector3.Cross(rotation, _aeroPlanformArm);
+            float crossflow = -halfDensity * body.CrossflowDragCoefficient * body.PlanformAreaM2 * planformAir.Z *
+                MathF.Abs(planformAir.Z) * Smooth(planformAir.LengthSquared());
+            loads.Add(_aeroPlanformArm, Vector3.UnitZ * crossflow, 0f, FrontShare(_aeroPlanformArm, in specs, chassisCenterOffset));
         }
 
         if (aero.AeroMap is { } map)

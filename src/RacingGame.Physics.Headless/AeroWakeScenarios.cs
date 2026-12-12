@@ -274,10 +274,11 @@ internal static class AeroWakeScenarios
         float speed = 0f;
         for (int i = 0; i < 6000; i++)
         {
+            AeroScenarios.Spin(car) = Vector3.Zero; // orientation fixée : le modèle n'impose aucun couple stabilisant
             car.Step(Dt, default);
             speed = -AeroScenarios.Velocity(car).Z;
         }
-        Near(speed, 47.573f, .05f, "vitesse limite de chute à plat (1 300 kg)");
+        Near(speed, 47.573f, .05f, "vitesse limite de chute à plat, orientation fixée (1 300 kg)");
     }
 
     private static VehicleSpecs FlierSpecs(VehicleSpecs source, float mass)

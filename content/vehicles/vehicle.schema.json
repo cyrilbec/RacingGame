@@ -653,6 +653,23 @@
                     0
                   ]
                 },
+                "planformAreaM2": {
+                  "type": "number",
+                  "description": "Planform area for the crossflow drag in flight (m2, >= 0); 0 disables it.",
+                  "minimum": 0,
+                  "default": 0
+                },
+                "planformCentroidMeters": {
+                  "description": "Planform centroid [x, y, z] (m, geometric frame); default positionMeters.",
+                  "$ref": "#/$defs/vec3"
+                },
+                "crossflowDragCoefficient": {
+                  "type": "number",
+                  "description": "Crossflow drag coefficient (0 to 2), read only when planformAreaM2 > 0.",
+                  "minimum": 0,
+                  "maximum": 2,
+                  "default": 1.15
+                },
                 "yawPolar": {
                   "type": "array",
                   "description": "Yaw polar; empty = none.",

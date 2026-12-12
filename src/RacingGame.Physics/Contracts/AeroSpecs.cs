@@ -61,8 +61,18 @@ public sealed record AeroBodySpec
     /// <summary>Roll, pitch and yaw damping. q × area × value × angular velocity gives N·m.</summary>
     public float[] RotationDampingMeterSeconds { get; set; } = [0f, 0f, 0f];
     public AeroBodyYawPoint[] YawPolar { get; set; } = [];
+    /// <summary>Planform area for the crossflow drag in flight (m2); 0 disables it.</summary>
+    public float PlanformAreaM2 { get; init; }
+    /// <summary>Centroid of the planform [x, y, z] in the geometric frame; empty = <see cref="PositionMeters"/>.</summary>
+    public float[] PlanformCentroidMeters { get; set; } = [];
+    /// <summary>Crossflow drag coefficient (0 to 2), read only when the planform area is positive.</summary>
+    public float CrossflowDragCoefficient { get; init; } = 1.15f;
 
-    internal bool IsValid => AeroValidation.Positive(AreaM2) && AeroValidation.Nonnegative(DragCoefficient) &&
+    private bool IsPlanformValid => AeroValidation.Nonnegative(PlanformAreaM2) && PlanformCentroidMeters is not null &&
+        (PlanformCentroidMeters.Length == 0 || AeroValidation.Vector(PlanformCentroidMeters)) &&
+        (PlanformAreaM2 == 0f || CrossflowDragCoefficient is >= 0f and <= 2f);
+
+    internal bool IsValid => AeroValidation.Positive(AreaM2) && AeroValidation.Nonnegative(DragCoefficient) && IsPlanformValid &&
         float.IsFinite(LiftCoefficient) && AeroValidation.Vector(PositionMeters) &&
         AeroValidation.Positive(MomentReferenceLengthMeters) &&
         AeroValidation.Vector(RotationDampingMeterSeconds) && RotationDampingMeterSeconds.All(AeroValidation.Nonnegative) &&
