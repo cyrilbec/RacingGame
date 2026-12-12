@@ -29,7 +29,7 @@ internal static partial class PhysiqueModeleScenarios
             () => H1(packagesDirectory));
         run("physique : H2 rejeu d'avant le bloc : signature absente lue legacy, verdict Exact, format 4",
             () => H2());
-        run("physique : H3 signatures croisées (m1|opp=550 contre legacy et inverse) : refus nommant les deux",
+        run("physique : H3 signatures croisées (m2|opp=550 contre legacy et inverse) : refus nommant les deux",
             () => H3());
         run("physique : H4 refus de chargement : revision 99, front absent, peakSlipAngleDegrees saisi, chemin JSON nommé",
             () => H4(porscheManifest));
@@ -151,7 +151,7 @@ internal static partial class PhysiqueModeleScenarios
 
     /// <summary>Signature construite par la règle de C1 ; la comparaison de deux sessions est le refus de H3.</summary>
     internal static string ExpectedSignature(int revision, params string[] cars) =>
-        cars.Length == 0 ? "legacy" : $"m{revision}|opp=550|{string.Join(',', cars.Select(car => $"{car}:{revision}"))}";
+        cars.Length == 0 ? "legacy" : $"m{PhysicsModelRevision.Current}|opp=550|{string.Join(',', cars.Select(car => $"{car}:{revision}"))}";
 }
 
 /// <summary>

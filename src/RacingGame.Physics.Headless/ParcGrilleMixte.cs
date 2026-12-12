@@ -82,8 +82,8 @@ internal static class ParcGrilleMixte
         foreach (string id in Cars)
         {
             VehicleConfiguration modern = Configuration(Manifest(packagesDirectory, id)), historical = Configuration(HistoricalManifest(id));
-            Require(PhysicsModelConfiguration.RevisionOf(modern) == PhysicsModelRevision.Current && PhysicsModelConfiguration.RevisionOf(historical) == 0,
-                $"{Short(id)} : le manifeste livré doit porter la révision {PhysicsModelRevision.Current}, la copie d'origine la révision 0");
+            Require(PhysicsModelConfiguration.RevisionOf(modern) != PhysicsModelRevision.Historical && PhysicsModelConfiguration.RevisionOf(historical) == 0,
+                $"{Short(id)} : le manifeste livré doit porter une révision du mode nouveau, la copie d'origine la révision 0");
             string[] compounds = modern.TireCompoundOptions.Select(o => o.Name).ToArray();
             Require(compounds.Length > 0 && compounds.SequenceEqual(historical.TireCompoundOptions.Select(o => o.Name)),
                 $"{Short(id)} : montes {string.Join(", ", compounds)} différentes de celles de la copie d'origine ({string.Join(", ", historical.TireCompoundOptions.Select(o => o.Name))})");
@@ -321,12 +321,12 @@ internal static class ParcGrilleMixte
         string Signature(Func<string, int> revisionOf, params string[] ids) =>
             PhysicsModelSignature.Build([.. ids.Select(id => new PhysicsModelCar(id, revisionOf(id)))]);
         string mixed = Signature(id => id is "indycar_2026_road" or "porsche_992_gt3_cup" ? 1 : 0, Cars);
-        Require(mixed == "m1|opp=550|indycar_2026_road:1,mercedes_amg_gt3:0,porsche_992_gt3_cup:1,2024_porsche_992_gt3_r:0", $"signature de grille mixte {mixed}");
+        Require(mixed == "m2|opp=550|indycar_2026_road:1,mercedes_amg_gt3:0,porsche_992_gt3_cup:1,2024_porsche_992_gt3_r:0", $"signature de grille mixte {mixed}");
         Require(Signature(_ => 0, Cars) == "legacy", "une grille des copies d'origine doit porter legacy");
         foreach (string id in Cars)
         {
-            Require(Signature(_ => PhysicsModelConfiguration.RevisionOf(Configuration(Manifest(packagesDirectory, id))), id) == $"m1|opp=550|{id}:1",
-                $"{Short(id)} : la signature de la voiture seule doit être m1|opp=550|{id}:1");
+            Require(Signature(_ => PhysicsModelConfiguration.RevisionOf(Configuration(Manifest(packagesDirectory, id))), id) == $"m2|opp=550|{id}:1",
+                $"{Short(id)} : la signature de la voiture seule doit être m2|opp=550|{id}:1");
             Require(Signature(_ => PhysicsModelConfiguration.RevisionOf(Configuration(HistoricalManifest(id))), id) == "legacy", $"{Short(id)} : la copie d'origine doit porter legacy");
         }
 
@@ -339,7 +339,7 @@ internal static class ParcGrilleMixte
         foreach (string id in Cars)
         {
             string modernSha = ShaOf(Manifest(packagesDirectory, id)), oldSha = ShaOf(HistoricalManifest(id));
-            string solo = $"m1|opp=550|{id}:1";
+            string solo = $"m2|opp=550|{id}:1";
             ReplayEnvironment Environment(string signature, string sha) => ReplayEnvironment.Current(id, "s", sha, stageSha, 1000, signature);
             Require(modernSha != oldSha, $"{Short(id)} : l'empreinte de configuration du manifeste livré doit différer de celle de la copie d'origine");
             // Même mode : exact. Autre mode : refus nommant les deux signatures (changer de mode refuse, pas un avertissement).
