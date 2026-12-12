@@ -55,4 +55,14 @@ Objectif : Étendre la couverture et qualifier voiture par voiture l’IndyCar, 
 - [Prompt 13 — Migrer la Porsche GT3 R](prompt-13.md) — Fait — dépend de 07 — essai en jeu
 - [Prompt 08 — Vérifier le déploiement en grille mixte](prompt-08.md) — Fait — dépend de 05, 06, 07, 13
 - [Prompt 09 — Revoir la physique du parc](prompt-09.md) — Fait — dépend de 08
-- [Prompt 10 — Finaliser la migration du parc](prompt-10.md) — À faire — dépend de 09
+- [Prompt 10 — Finaliser la migration du parc](prompt-10.md) — Fait (validation complète sautée sur décision de l'utilisateur) — dépend de 09
+
+## Finalisation (prompt 10)
+
+- Marqueur `fingerprints/chantier-calibrage.marker` retiré ; mode chantier fermé.
+- `verify-quick.ps1` complet et suite headless complète non relancés : décision de l'utilisateur. Le premier lancement a été refusé par le marqueur, comme attendu ; aucune validation complète n'est donc acquise.
+- `check_plans.py` : 0 erreur.
+- Écarts documentés à reprendre : FFB GT3 R Mz(α) pic à 5,32° pour 6° ; IndyCar D2/D5 rattachés aux cibles `estimate` ; slalom AMG D9 (dérive 9,2° contre 5,3°) ; Cup à −19 % de raideur ; AMG wet sec 1,20 g contre 1,11 g.
+- Échecs préexistants : adversaires en mode nouveau (gerbe, instantané, collisions, session), frontière/keychain/DashScreen, thermique et continuité du braquage IA Sebring, `json : configuration` (GT3 R), `json : empreintes`.
+- Essais en jeu à faire avant fusion : Sebring, Road Atlanta, Daytona.
+- Régénération des références (`--update-fingerprints`) non faite.
