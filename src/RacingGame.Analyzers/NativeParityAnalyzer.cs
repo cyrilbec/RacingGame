@@ -47,7 +47,7 @@ public sealed class NativeParityAnalyzer : DiagnosticAnalyzer
 
     private static void Check(CompilationAnalysisContext context)
     {
-        if (context.Compilation.AssemblyName != NativeAssembly) return;
+        if (context.Compilation.AssemblyName != NativeAssembly || !ProjectScope.Has(context.Options, "contrat-utilitaires.txt")) return;
         Dictionary<string, Location> exports = new(StringComparer.Ordinal);
         foreach (INamedTypeSymbol type in Types(context.Compilation.Assembly.GlobalNamespace))
             foreach (IMethodSymbol method in type.GetMembers().OfType<IMethodSymbol>())

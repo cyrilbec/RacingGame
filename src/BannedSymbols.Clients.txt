@@ -21,3 +21,4 @@ T:System.Runtime.InteropServices.LibraryImportAttribute;G2 : un client ne passe 
 T:System.IO.File;G2 : un client ne passe ni par la réflexion, ni par le natif, ni par les fichiers (src/RacingGame.Host.Loader, contrat d'hôte)
 T:System.IO.Directory;G2 : un client ne passe ni par la réflexion, ni par le natif, ni par les fichiers (src/RacingGame.Host.Loader, contrat d'hôte)
 T:System.IO.FileStream;G2 : un client ne passe ni par la réflexion, ni par le natif, ni par les fichiers (src/RacingGame.Host.Loader, contrat d'hôte)
+T:Godot.ConfigFile;G2 : le client ne lit pas de fichier .cfg Godot (réglages et options passent par le contrat d'hôte)

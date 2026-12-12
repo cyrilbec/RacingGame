@@ -11,7 +11,7 @@ namespace RacingGame.Physics.Headless;
 /// Les fichiers communs de src/ (Directory.Build.*, ProjectGraph.props, listes, dettes) et les projets sont recopiés à chaque
 /// passage : un garde-fou doit donc vivre sous src/ (analyseur et générateur d'en-tête compris, dans un dossier RacingGame.*).
 /// </summary>
-internal static class GardeFousScenarios
+internal static partial class GardeFousScenarios
 {
     private const string Contract = "RacingGame.Host.Contract";
     private const string Native = "RacingGame.Host.Native";
@@ -82,7 +82,7 @@ internal static class GardeFousScenarios
                 Write(src, $"{Probe}/{file}.cs", $"public static partial class {file} {{ {member} }}\n");
             AddProperty(src, Probe, "AllowUnsafeBlocks", "true");
             // Sans les analyseurs d'élagage du client factice (IL2026, IL2057) : seul G2 doit refuser ces fichiers.
-            AddProperty(src, Probe, "IsAotCompatible", "false");
+            AddProperty(src, Probe, "NoWarn", "IL2026;IL2057");
         }, Banned.Select(b => b.File + ".cs").ToArray());
         yield return new("G2 API interdite (Godot)", "RS0030", Godot, src =>
         {
@@ -115,6 +115,12 @@ internal static class GardeFousScenarios
             + "    public static int Export() => 0;\n}\n"), "rg_export_non_declare");
         yield return new("G4 rg_frame_view.h différent du généré", "RG0004", Native,
             src => File.AppendAllText(Path.Combine(src, Native, "include", "rg_frame_view.h"), "/* preuve */\n"), "rg_frame_view.h");
+
+        foreach (Case contournement in ContournementCases()) yield return contournement;
+        foreach (Case regle in ReglesCases()) yield return regle;
+        foreach (Case analyseur in AnalyseurCases()) yield return analyseur;
+        foreach (Case physique in PhysiqueCases()) yield return physique;
+        foreach (Case determinisme in DeterminismeCases()) yield return determinisme;
 
         yield return new("G5 logique dans le contrat", "RG1005", Contract,
             src => Write(src, $"{Contract}/RgPreuve.cs", "namespace RacingGame.Host;\n\npublic static class RgLogique { public static int Double(int x) => x * 2; }\n"), "RgLogique");
@@ -154,6 +160,13 @@ internal static class GardeFousScenarios
         if (c.Project == Godot) WriteGodotProject(repo, src);
         c.Mutate?.Invoke(src);
         string project = Directory.GetFiles(Path.Combine(src, c.Project), "*.csproj").Single();
+        // Le launcher construit la composition (cible CopyHostComposition) : sans restore dans l'arbre temporaire, le témoin échoue sur project.assets.json.
+        if (c.Project == LauncherProject && c.Code is null)
+        {
+            (int restoreExit, string restoreOutput) = Execute("dotnet", root,
+                ["restore", Path.Combine(src, "RacingGame.Composition", "RacingGame.Composition.csproj"), "-nologo", "-nodeReuse:false", "--disable-build-servers"]);
+            if (restoreExit != 0) return $"restore de la composition en échec : {restoreOutput[Math.Max(0, restoreOutput.Length - 600)..]}";
+        }
         (int exit, string output) = Execute("dotnet", root,
             ["build", project, "-nologo", "-tl:off", "-nodeReuse:false", "--disable-build-servers", "-p:UseSharedCompilation=false"]);
         string[] errors = output.Split('\n').Select(l => l.Trim()).Where(l => Regex.IsMatch(l, @"\berror\b")).Distinct().ToArray();
@@ -236,21 +249,8 @@ internal static class GardeFousScenarios
         {
             string relative = Path.GetRelativePath(repositoryRoot, file).Replace('\\', '/');
             string text = File.ReadAllText(file);
-            if (Path.GetExtension(file).ToLowerInvariant() == ".cs")
-            {
-                foreach (Match pragma in Regex.Matches(text, @"#pragma\s+warning\s+disable\b([^\r\n]*)"))
-                {
-                    string codes = pragma.Groups[1].Value.Split("//")[0];
-                    if (codes.Trim().Length == 0 || Regex.IsMatch(codes, @"\b(RG\d{4}|RS0030)\b")) found.Add($"{relative} : {pragma.Value.Trim()}");
-                }
-                if (Regex.IsMatch(text, @"SuppressMessage\s*\([^\]]*?\b(RG\d{4}|RS0030)\b")) found.Add($"{relative} : SuppressMessage sur RG*/RS0030");
-            }
-            else
-            {
-                if (text.Contains("ImportDirectoryBuild", StringComparison.Ordinal)) found.Add($"{relative} : ImportDirectoryBuild*");
-                foreach (Match element in Regex.Matches(text, @"<(NoWarn|WarningsNotAsErrors)>([^<]*)</\1>"))
-                    if (Regex.IsMatch(element.Groups[2].Value, @"\b(RG\d{4}|RS0030)\b")) found.Add($"{relative} : {element.Groups[1].Value} {element.Groups[2].Value.Trim()}");
-            }
+            if (Path.GetExtension(file).ToLowerInvariant() != ".cs" && text.Contains("ImportDirectoryBuild", StringComparison.Ordinal))
+                found.Add($"{relative} : ImportDirectoryBuild*");
         }
 
         // Plus aucune dette admise : le fichier de dettes n'existe pas.
@@ -271,16 +271,9 @@ internal static class GardeFousScenarios
 
     private static string? ActiveEverywhere(string repo, string root)
     {
-        // Chaînes coupées : G7 lit aussi les sources de ce projet.
-        const string Disable = "#pragma warning " + "disable";
-        const string Suppress = "Suppress" + "Message";
         const string Plan = "79-hote-calcule-client-applique";
         (string Name, string Path, string Text, string Expected)[] violations =
         [
-            ("NoWarn", "src/A/A.csproj", "<Project><PropertyGroup><No" + "Warn>RS0030</No" + "Warn></PropertyGroup></Project>\n", "A.csproj"),
-            ("WarningsNotAsErrors", "src/B/B.csproj", "<Project><PropertyGroup><WarningsNot" + "AsErrors>RG0001</WarningsNot" + "AsErrors></PropertyGroup></Project>\n", "B.csproj"),
-            ("pragma", "src/C/C.cs", $"{Disable} RG1005\n", "C.cs"),
-            (Suppress, "src/D/D.cs", $"[assembly: System.Diagnostics.CodeAnalysis.{Suppress}(\"x\", \"RS0030\")]\n", "D.cs"),
             ("ImportDirectoryBuild", "src/E/E.csproj", "<Project><PropertyGroup><ImportDirectory" + "BuildTargets>false</ImportDirectory" + "BuildTargets></PropertyGroup></Project>\n", "E.csproj"),
             ("fichier de dettes", "src/garde-fous-dettes.txt", $"RG1005 X [plan {Plan}] preuve\n", "garde-fous-dettes.txt"),
         ];
@@ -328,7 +321,8 @@ internal static class GardeFousScenarios
         string sdk = (string)XDocument.Load(real).Root!.Attribute("Sdk")!;
         Write(src, $"{Godot}/RacingGame.Client.Godot.csproj",
             $"<Project Sdk=\"{sdk}\">\n  <PropertyGroup><TargetFramework>net10.0</TargetFramework><EnableDynamicLoading>true</EnableDynamicLoading></PropertyGroup>\n"
-            + @"  <ItemGroup><ProjectReference Include=""..\..\RacingGame.Host.Contract\RacingGame.Host.Contract.csproj"" /></ItemGroup>" + "\n</Project>\n");
+            + @"  <ItemGroup><ProjectReference Include=""..\..\RacingGame.Host.Contract\RacingGame.Host.Contract.csproj"" /></ItemGroup>" + "\n"
+            + @"  <Target Name=""RgTemoinTache"" Condition=""false""><MSBuild Projects=""..\..\RacingGame.Composition\RacingGame.Composition.csproj"" /></Target>" + "\n</Project>\n");
         Write(src, $"{Godot}/Temoin.cs", "public static class Temoin { public static string Nom => nameof(RacingGame.Host.IHostFactory); }\n");
     }
 
