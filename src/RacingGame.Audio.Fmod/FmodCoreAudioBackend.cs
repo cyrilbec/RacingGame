@@ -63,7 +63,8 @@ public sealed unsafe partial class FmodCoreAudioBackend : IAudioBackend
     public long DroppedEventCount => 0;
     public long ProcessedBlocks => _context == null ? 0 : Interlocked.Read(ref _context->ProcessedBlocks);
 
-    public FmodCoreAudioBackend(AudioProfile? profile = null, StudioBankSource? studioBank = null, Action<string>? log = null, string? impactSamplesDirectory = null)
+    public FmodCoreAudioBackend(AudioProfile? profile = null, StudioBankSource? studioBank = null, Action<string>? log = null, string? impactSamplesDirectory = null,
+        string? surfaceSamplesDirectory = null)
     {
         _profile = profile ?? new AudioProfile();
         if (FMOD.VERSION.number != 0x00020400)
@@ -85,7 +86,7 @@ public sealed unsafe partial class FmodCoreAudioBackend : IAudioBackend
             _systemCreated = true;
             Check(_system.getSoftwareFormat(out int sampleRate, out _, out _), "getSoftwareFormat");
             _context->SampleRate = sampleRate is >= 8000 and <= 192000 ? sampleRate : 48000;
-            _surface = new SurfaceAudioSynth(_context->SampleRate);
+            _surface = new SurfaceAudioSynth(_context->SampleRate, SurfaceLoops.Load(surfaceSamplesDirectory, log));
             _surfaceHandle = GCHandle.Alloc(_surface);
             _context->SurfaceHandle = GCHandle.ToIntPtr(_surfaceHandle);
             if (_profile.CabinVibration is { } cabinSpec)

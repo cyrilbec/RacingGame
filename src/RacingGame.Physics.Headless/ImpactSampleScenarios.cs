@@ -58,7 +58,29 @@ internal static class ImpactSampleScenarios
 
         string repo = FindManifest();
         ImpactSampleBank real = ImpactSampleBank.Load(repo);
-        Require(real.FileCount == 0, $"fichiers présents attendus : 0, {real.FileCount}");
+        Require(real.FileCount is 0 or 10, $"fichiers présents attendus : 0 (non versionnés) ou 10, {real.FileCount}");
+
+        SurfaceLoops loops = SurfaceLoops.Load(Path.Combine(Path.GetDirectoryName(repo)!, "surfaces"), log2.Add);
+        string surfaces = Path.Combine(Path.GetDirectoryName(repo)!, "surfaces");
+        Require(!File.Exists(Path.Combine(surfaces, "grass.wav")) || loops is { Grass: not null, Sand: not null, Gravel: not null },
+            "boucles herbe, sable et gravier lisibles quand elles sont là");
+        SurfaceLoops absent = SurfaceLoops.Load(dir, log2.Add);
+        Require(absent is { Grass: null, Sand: null, Gravel: null }, "dossier absent : aucune boucle");
+
+        // Une roue sur l'herbe à pleine charge : la boucle joue, puis s'éteint une fois revenue sur l'asphalte.
+        AudioWheelState asphalt = new(true, true, System.Numerics.Vector3.Zero, 0f, 0f, 3000f, default, default, default);
+        AudioWheelState grass = asphalt with { SurfaceWeights0To3 = new System.Numerics.Vector4(0f, 0f, 1f, 0f) };
+        AudioVehicleState onGrass = new(1, 1, true, true, true, 4000f, 7000f, 0f, 1f, false,
+            System.Numerics.Vector3.Zero, System.Numerics.Vector3.Zero, grass, asphalt, asphalt, asphalt);
+        SurfaceAudioSynth synth = new(48000, new SurfaceLoops(new SurfaceLoop([.5f, .5f], 48000), null, null));
+        onGrass = onGrass with { VelocityMps = new System.Numerics.Vector3(20f, 0f, 0f) };
+        synth.SetVehicle(in onGrass);
+        float level = 0f;
+        for (int i = 0; i < 48000; i++) level = synth.NextSample();
+        Require(MathF.Abs(level - .5f * .25f * .8f * .25f) < 1e-4f, $"boucle d'herbe : niveau {level}");
+        synth.SetVehicle(onGrass with { FrontLeft = asphalt });
+        for (int i = 0; i < 48000; i++) level = synth.NextSample();
+        Require(level == 0f, $"retour sur l'asphalte : silence, {level}");
     }
 
     private static string FindManifest()

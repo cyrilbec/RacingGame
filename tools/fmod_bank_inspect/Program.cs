@@ -1,11 +1,12 @@
 // Inspecte une banque FMOD Studio : inventaire JSON (événements, paramètres, bus, VCA).
 // Usage : fmod_bank_inspect <bank> [--master <Master.bank> [--strings <Master.strings.bank>]]
 //         [--out artifacts/porsche-fmod-bank/inventory.json] [--instances]
+//         [--extract <dossier>] : écrit les échantillons de la banque en WAV PCM 16 bits, sans inventaire.
 using System.Text.Json;
 using FMOD;
 using FMOD.Studio;
 
-string bankPath = null, master = null, strings = null, outPath = "artifacts/porsche-fmod-bank/inventory.json";
+string bankPath = null, master = null, strings = null, extractDir = null, outPath = "artifacts/porsche-fmod-bank/inventory.json";
 bool instances = false, play = false;
 for (int i = 0; i < args.Length; i++)
 {
@@ -15,6 +16,7 @@ for (int i = 0; i < args.Length; i++)
         case "--strings": strings = args[++i]; break;
         case "--out": outPath = args[++i]; break;
         case "--instances": instances = true; break;
+        case "--extract": extractDir = args[++i]; break;
         case "--play": play = true; break;
         default: bankPath = args[i]; break;
     }
@@ -28,6 +30,8 @@ static string Fmt(FMOD.GUID g)
     return $"{{{(uint)g.Data1:x8}-{(g.Data2 & 0xffff):x4}-{((uint)g.Data2 >> 16):x4}-{b[0]:x2}{b[1]:x2}-{b[2]:x2}{b[3]:x2}{b[4]:x2}{b[5]:x2}{b[6]:x2}{b[7]:x2}}}";
 }
 static int Fail(string step, FMOD.RESULT r) { Console.Error.WriteLine($"ECHEC {step}: {r} ({FMOD.Error.String(r)})"); return 1; }
+
+if (extractDir != null) return SampleExtractor.Run(bankPath, extractDir);
 
 var r = FMOD.Studio.System.create(out var studio);
 if (r != FMOD.RESULT.OK) return Fail("Studio.create", r);

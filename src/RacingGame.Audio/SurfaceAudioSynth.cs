@@ -3,9 +3,13 @@ using System.Threading;
 namespace RacingGame.Audio;
 
 /// <summary>Continuous soil and underbody sound on the existing Core DSP bus.</summary>
-public sealed class SurfaceAudioSynth(int sampleRate)
+public sealed class SurfaceAudioSynth(int sampleRate, SurfaceLoops? loops = null)
 {
-    private float _grass, _gravel, _sand, _scrape;
+    private const float GrassLoopGain = .25f, GravelLoopGain = .7f, SandLoopGain = .25f;
+
+    private float _grass, _gravel, _sand, _scrape, _speed;
+    private float _grassGain, _gravelGain, _sandGain;
+    private double _grassAt, _gravelAt, _sandAt;
     private float _low, _slow;
     private uint _random = 0x31415926;
 
@@ -21,6 +25,7 @@ public sealed class SurfaceAudioSynth(int sampleRate)
         Volatile.Write(ref _gravel, gravel * speed * .25f);
         Volatile.Write(ref _sand, sand * speed * .25f);
         Volatile.Write(ref _scrape, vehicle.ChassisSoilContact ? speed : 0f);
+        Volatile.Write(ref _speed, speed);
     }
 
     private static void Accumulate(in AudioWheelState wheel, ref float grass, ref float gravel, ref float sand)
@@ -41,7 +46,27 @@ public sealed class SurfaceAudioSynth(int sampleRate)
         float rate = Math.Max(sampleRate, 8000);
         _low += Math.Clamp(1800f / rate, 0f, 1f) * (noise - _low);
         _slow += Math.Clamp(250f / rate, 0f, 1f) * (noise - _slow);
-        return .10f * Volatile.Read(ref _grass) * _low + .13f * Volatile.Read(ref _gravel) * (noise - _low) +
-            .10f * Volatile.Read(ref _sand) * (_low - _slow) + .12f * Volatile.Read(ref _scrape) * (noise - _slow);
+        float grass = loops?.Grass is { } g ? Loop(g, ref _grassAt, ref _grassGain, Volatile.Read(ref _grass) * GrassLoopGain)
+            : .10f * Volatile.Read(ref _grass) * _low;
+        float gravel = loops?.Gravel is { } v ? Loop(v, ref _gravelAt, ref _gravelGain, Volatile.Read(ref _gravel) * GravelLoopGain)
+            : .13f * Volatile.Read(ref _gravel) * (noise - _low);
+        float sand = loops?.Sand is { } s ? Loop(s, ref _sandAt, ref _sandGain, Volatile.Read(ref _sand) * SandLoopGain)
+            : .10f * Volatile.Read(ref _sand) * (_low - _slow);
+        return grass + gravel + sand + .12f * Volatile.Read(ref _scrape) * (noise - _slow);
+    }
+
+    /// <summary>Recorded loop, read faster with speed (0.8 to 1.2) and faded over 20 ms so a wheel leaving the soil does not click.</summary>
+    private float Loop(SurfaceLoop loop, ref double at, ref float gain, float target)
+    {
+        float rate = Math.Max(sampleRate, 8000);
+        gain += Math.Min(50f / rate, 1f) * (target - gain);
+        if (target == 0f && gain < 1e-5f) { gain = 0f; return 0f; }
+        float[] samples = loop.Samples;
+        int i = (int)at;
+        int next = i + 1 == samples.Length ? 0 : i + 1;
+        float value = samples[i] + (samples[next] - samples[i]) * (float)(at - i);
+        at += loop.SampleRateHz / rate * (.8 + .4 * Volatile.Read(ref _speed));
+        if (at >= samples.Length) at %= samples.Length;
+        return gain * value;
     }
 }

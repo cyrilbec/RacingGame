@@ -271,6 +271,10 @@ public sealed partial class GameHost
     private string? ImpactSamplesDirectory() =>
         _options.Content.TryGetDiskPath("audio/impacts/impacts.json", out string manifest) ? Path.GetDirectoryName(manifest) : null;
 
+    /// <summary>Dossier disque de <c>audio/surfaces</c> ; null si le contenu n'est pas sur disque.</summary>
+    private string? SurfaceSamplesDirectory() =>
+        _options.Content.TryGetDiskPath("audio/surfaces/README.md", out string readme) ? Path.GetDirectoryName(readme) : null;
+
     /// <summary>Audio runtime with the stage's acoustic field (impact materials, reverb input) and the reverb tuning; both optional.</summary>
     private AudioRuntime NewAudioRuntime(IAudioBackend backend)
     {
@@ -299,7 +303,7 @@ public sealed partial class GameHost
         {
             Action<string> warn = message => Report(HostLogLevel.Warning, message);
             StudioBankSource? banks = StudioBankLocator.Load(_store, _audioProfile, _vehicleDirectory, warn);
-            return new RacingGame.Audio.Fmod.FmodCoreAudioBackend(_audioProfile, banks, warn, ImpactSamplesDirectory());
+            return new RacingGame.Audio.Fmod.FmodCoreAudioBackend(_audioProfile, banks, warn, ImpactSamplesDirectory(), SurfaceSamplesDirectory());
         }
         return new NullAudioBackend();
     }
