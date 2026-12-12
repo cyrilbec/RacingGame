@@ -1164,6 +1164,10 @@ void RunAero()
     Run("aérodynamique : sillage, 0 allocation par pas avec 32 voitures", () => AeroWakeScenarios.NoAllocation32(LoadSpecs(porscheConfigPath)));
     Run("aérodynamique : vol, écoulement transversal (563,5 N, vitesse limite 47,573 m/s, symétrie 0°/180°)", () => AeroWakeScenarios.Crossflow(LoadSpecs(porscheConfigPath)));
     Run("aérodynamique : roue libre A1 sur véhicule de test à S·Cx connu", () => AeroWakeScenarios.Coastdown(LoadSpecs(porscheConfigPath)));
+    Run("aérodynamique : sillage, calibrage A5 2024_porsche_992_gt3_r", () => AeroWakeCalibration.Check("2024_porsche_992_gt3_r", LoadSpecs(VehicleManifest("2024_porsche_992_gt3_r"))));
+    Run("aérodynamique : sillage, calibrage A5 mercedes_amg_gt3", () => AeroWakeCalibration.Check("mercedes_amg_gt3", LoadSpecs(VehicleManifest("mercedes_amg_gt3"))));
+    Run("aérodynamique : sillage, calibrage A5 porsche_992_gt3_cup", () => AeroWakeCalibration.Check("porsche_992_gt3_cup", LoadSpecs(VehicleManifest("porsche_992_gt3_cup"))));
+    Run("aérodynamique : sillage, calibrage A5 indycar_2026_road", () => AeroWakeCalibration.Check("indycar_2026_road", LoadSpecs(VehicleManifest("indycar_2026_road"))));
     Run("vent : advection par voiture (origine, 50 m en aval, calme)", AeroWakeScenarios.Advection);
 }
 

@@ -39,6 +39,19 @@ Avec `DamageMode.Full` ([docs/degats.md](degats.md)), `AerodynamicsModel.Compute
 
 Au-delà de 250 Hz, le calcul se fait tous les `fréquence / 250` pas (phase 0 sur l'indice de pas de la session, retenu entre deux calculs ; recalculé au premier pas après `Reset` ou `LoadState`). Réglages : `PhysicsSession.WakeSettings` (défauts de `AeroWakeSettings`). Une grille multi-voitures existante change de résultat ; une session solo non. Coût : banc « aérodynamique : sillage, coût de ComputeWakes avec 32 voitures » (`AVERT` au-delà de 10 µs par pas).
 
+## Calibrage du sillage
+
+Essai A5 (contrat de calibrage aéro) : `AeroWakeCalibration` suit une voiture identique à 10 et 20 m nez-queue (centre à centre : écart + 4,7 m) et mesure la perte d'appui totale et le gain de traînée (scénarios « aérodynamique : sillage, calibrage A5 <véhicule> »). `VirtualOriginFactor` reste à 4 : pour une monoplace, le rapport perte à 20 m / perte à 10 m (0,78) tombe dans celui des chiffres FIA 2019-2021 (35 % à 20 m, 44 à 47 % à 10 m ; sources divergentes, [Racecar Engineering](https://issuu.com/chelseamagazines/docs/rcef122/s/14260512), [The Race](https://www.the-race.com/formula-1/exclusive-new-data-f1-aero-losses-ruining-close-racing)).
+
+| Voiture | `wakeSensitivityFront / Rear` | Perte d'appui 10 m / 20 m | Gain de traînée 10 m / 20 m | Confiance |
+| --- | --- | --- | --- | --- |
+| GT3 R (992) | 1,5 / 1,0 | 20,4 % / 15,9 % | 13,1 % / 10,2 % | estimate |
+| AMG GT3 | 1,5 / 1,0 | 19,3 % / 15,1 % | 12,4 % / 9,6 % | estimate |
+| 992 Cup | 1,5 / 1,0 | 17,0 % / 13,2 % | 11,0 % / 8,5 % | estimate |
+| IndyCar 2026 Road | 1,6 / 1,3 | 42,0 % / 32,9 % | 26,8 % / 20,6 % | estimate (FIA F1 transposé) |
+
+Bandes de contrôle : IndyCar 35-50 % et 25-38 % ; GT3 10-25 % et 6-16 % ; Cup 8-22 % et 5-14 %. Incertitude ± 5 points ; à confirmer en jeu.
+
 ## Télémétrie
 
 `PhysicsTelemetry.Aero` publie l’état du dernier sous-pas. Il contient la densité, la pression au centre suspendu, le vecteur vitesse air en axes caisse et `β = atan2(−v_y, v_x)`. Les hauteurs suivent AVG, AVD, ARG, ARD. Un bit du masque identifie chaque sonde avec échantillon. Une sonde hors terrain est traitée comme hors effet de sol. La traînée totale est la somme des modules des contributions. Les appuis sont les forces selon −Z réparties en équivalents avant/arrière par leurs bras de levier. `FrontBalance01` vaut `null` à appui net nul. Les forces et moments signés restent disponibles séparément dans les axes de la caisse. `Stall01` donne le maximum des éléments et de la carte, et `FlexFactor` le facteur de flexion le plus faible. Les ouvertures ont une copie de valeur distincte pour le HUD. [Contrat](../src/RacingGame.Physics/Contracts/PhysicsTelemetry.cs)

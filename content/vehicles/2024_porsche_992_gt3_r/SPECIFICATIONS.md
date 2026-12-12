@@ -289,3 +289,10 @@ Cibles, bandes et écarts communs aux trois voitures (L9, L10, F1, tour lancé d
 ## Attribution du modèle
 
 [2024 Porsche 992 GT3 R](https://sketchfab.com/3d-models/2024-porsche-992-gt3-r-b76c9b2ae2d548c3869426eac4ab8a19) par [Dave Love](https://sketchfab.com/Tyler_Dave), sous licence [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Adaptations pour RacingGame décrites ci-dessus.
+
+## Sillage (plan 110, prompt 07)
+
+- `aeroMap.wakeSensitivityFront` 1.5, `wakeSensitivityRear` 1.0 ; `VirtualOriginFactor` 4 (défaut, non modifié).
+- Mesuré à 200 km/h en suivant une voiture identique à 10 et 20 m (nez-queue) : perte d'appui totale 20.4 % et 15.9 %, gain de traînée 13.1 % et 10.2 % (S·Cx publié par le solveur 1,035 m²). Scénario « calibrage A5 ».
+- Source : estimation de catégorie GT3 (sensibilité par défaut, contrat de calibrage aéro). Incertitude : ± 5 points de perte d'appui ; confiance `estimate`, aucune donnée publiée ni télémétrie de suivi.
+
