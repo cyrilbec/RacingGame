@@ -336,6 +336,8 @@ foreach (string noiseVehicle in new[] { ReferenceVehicle, "porsche_992_gt3_cup" 
     Run($"retour de force : ligne droite et arrêt sans vibration de la mécanique de direction (angle à ±1 pas de codeur, {noiseVehicle})", () => LimitBenchScenarios.StraightNoise(LoadConfiguration(VehicleManifest(noiseVehicle))));
 foreach (string stickVehicle in new[] { ReferenceVehicle, SecondVehicle, "porsche_992_gt3_cup" })
     Run($"retour de force : volant lâché sans vibration entretenue à l'arrêt et à 100 km/h (base simulée, codeur, retard d'envoi, filtre 0/10/25 Hz, {stickVehicle})", () => FfbStickSlipScenarios.Verify(LoadConfiguration(VehicleManifest(stickVehicle))));
+Run("retour de force : volant lâché stable à haute vitesse (0, 100, 150 et 200 km/h, filtre 0/10/25 Hz, indycar_2026_road)", () => FfbStickSlipScenarios.Verify(LoadConfiguration(VehicleManifest("indycar_2026_road")), 0f, 100f, 150f, 200f));
+Run("direction IndyCar : rapport réel conforme au manifeste et poids du volant sans assistance", () => IndyCarSteeringScenarios.Verify(LoadConfiguration(VehicleManifest("indycar_2026_road"))));
 foreach (string benchVehicle in new[] { ReferenceVehicle, SecondVehicle, "porsche_992_gt3_cup" })
     foreach (string benchGroup in new[] { "dry", "wet", "qss" }.Intersect(CalibrationTargets.GroupsOf(benchVehicle)))
     {

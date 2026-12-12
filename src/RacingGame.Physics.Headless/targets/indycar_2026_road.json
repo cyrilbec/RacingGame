@@ -29,7 +29,7 @@
    "max": 2.8,
    "unit": "g",
    "confidence": "estimate",
-   "source": "est. kit route Dallara IR-18, appui équivalent 3,1 m2 (SPECIFICATIONS.md)"
+   "source": "est. kit route Dallara IR-18, appui équivalent 3,78 m2 (SPECIFICATIONS.md, recalé le 12 décembre 2026)"
   },
   {
    "id": "D5",
@@ -40,7 +40,7 @@
    "unit": "m",
    "confidence": "estimate",
    "source": "est. : freins carbone PFC, décélération moyenne 1,9 à 2,4 g avec l'appui (règlement INDYCAR § 14.13 pour le freinage)",
-   "note": "Le manifeste d'origine donne 95,9 m (SPECIFICATIONS.md) : écart rattaché à cette cible, à traiter par la revue du parc (prompt 09 du plan 109)."
+   "note": "Mesure à pédale à fond sans ABS : 94,4 m (12 décembre 2026, freins carbone et appui recalés). La bande suppose un freinage modulé ; écart rattaché à la méthode de mesure (banc de freinage modulé à créer), aucune donnée du manifeste ne le corrige."
   },
   {
    "id": "D6",

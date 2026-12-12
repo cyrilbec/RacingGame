@@ -53,4 +53,4 @@ Objectif : Moteur à frottements sourcés, wastegate, push-to-pass et hybride de
 - [Prompt 10 — Calibrer l’IndyCar](prompt-10.md) — Fait — non validé : aucune mesure ni essai lancés, sur consigne — dépend de 02, 08, 09 — essai en jeu
 - [Prompt 11 — Calibrer les GT3 R, AMG GT3 et Cup](prompt-11.md) — Fait — non validé : aucune mesure ni essai lancés, sur consigne — dépend de 10 — essai en jeu
 - [Prompt 12 — Revoir la physique du groupe motopropulseur](prompt-12.md) — Fait — non validé : revue faite, tests non lancés, sur consigne — dépend de 11
-- [Prompt 13 — Finaliser le groupe motopropulseur](prompt-13.md) — À faire — dépend de 12
+- [Prompt 13 — Finaliser le groupe motopropulseur](prompt-13.md) — Fait — non validé : revue faite, tests non lancés — dépend de 12

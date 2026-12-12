@@ -63,12 +63,12 @@ internal static class FfbStickSlipScenarios
             angles.Max() - angles.Min(), MathF.Sqrt(rates.Sum(x => x * x) / rates.Count));
     }
 
-    /// <summary>Volant lâché à l'arrêt et à 100 km/h, filtre du joueur à 0, 10 et 25 Hz : le volant se pose, sans vibration entretenue à la base.</summary>
-    public static void Verify(VehicleConfiguration configuration)
+    /// <summary>Volant lâché à l'arrêt et à 100 km/h (ou aux vitesses données), filtre du joueur à 0, 10 et 25 Hz : le volant se pose, sans vibration entretenue à la base.</summary>
+    public static void Verify(VehicleConfiguration configuration, params float[] speedsKmh)
     {
         VehicleSpecs specs = CalibrationBenchSetup.SpecsFor(configuration, 0);
         List<string> failures = [];
-        foreach (float speed in new[] { 0f, 100f / 3.6f })
+        foreach (float speed in (speedsKmh.Length > 0 ? speedsKmh : [0f, 100f]).Select(kmh => kmh / 3.6f))
             foreach (float filter in new[] { 0f, 10f, 25f })
             {
                 Result r = ReleasedWheel(specs, filter, speed);

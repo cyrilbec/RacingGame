@@ -8,6 +8,7 @@ namespace RacingGame.Physics;
 /// </summary>
 internal sealed class PushToPassState(double totalSeconds, double maximumActivationSeconds, double cooldownSeconds)
 {
+    private readonly double _totalSeconds = totalSeconds;
     private double _activeElapsed;
 
     public double RemainingSeconds { get; private set; } = totalSeconds;
@@ -16,7 +17,7 @@ internal sealed class PushToPassState(double totalSeconds, double maximumActivat
 
     public void Reset()
     {
-        RemainingSeconds = totalSeconds;
+        RemainingSeconds = _totalSeconds;
         Active = false;
         CooldownSeconds = 0d;
         _activeElapsed = 0d;

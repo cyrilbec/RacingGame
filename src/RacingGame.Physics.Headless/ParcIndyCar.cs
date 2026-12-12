@@ -18,6 +18,7 @@ internal static class ParcIndyCar
 
     internal static void Register(Action<string, Action> run, Action<string, Action> runTuned, string packagesDirectory)
     {
+        run("parc : IndyCar embrayage : recolle pédale relâchée après un patinage à pleine charge", () => Embrayage(packagesDirectory));
         run("parc : IndyCar trains : rapports de levier, centre de roulis, carrossage et pincement du pushrod à basculeur", () => Trains(packagesDirectory));
         run("parc : IndyCar assiette : hauteurs sous charge aéro dans la carte, sans talonnage, comparées à l'historique", () => Assiette(packagesDirectory));
         run("parc : IndyCar pompage : fréquence et amortissement de la caisse par la raideur à la roue", () => Pompage(packagesDirectory));
@@ -34,6 +35,31 @@ internal static class ParcIndyCar
     private static void Require(bool condition, string message)
     {
         if (!condition) throw new InvalidOperationException("parc : IndyCar : " + message);
+    }
+
+    // ---- embrayage -------------------------------------------------------------------------------------------------------
+
+    /// <summary>Patinage forcé à pleine charge, pédale à mi-course, puis pédale relâchée : l'embrayage doit recoller.</summary>
+    private static void Embrayage(string packagesDirectory)
+    {
+        VehicleSimulator sim = Create(Configuration(Manifest(packagesDirectory)).ToVehicleSpecs());
+        float dt = 1f / 1000f;
+        DriverInputs idle = new() { RequestedGear = 1, ManualClutch = true, ManualGate = true, Clutch = 1f };
+        for (int i = 0; i < 1500; i++) sim.Step(dt, idle);
+        for (int i = 0; i < 2000; i++) sim.Step(dt, idle with { Throttle = 1f });
+        DriverInputs slipping = idle with { Throttle = 1f, Clutch = .35f };
+        for (int i = 0; i < 3000; i++) sim.Step(dt, slipping);
+        DriverInputs released = slipping with { Clutch = 0f };
+        for (int gear = 2; gear <= 6; gear++)
+            for (int i = 0; i < 700; i++) sim.Step(dt, released with { RequestedGear = gear });
+        VehicleFrame frame = default;
+        for (int i = 0; i < 2000; i++) frame = sim.Step(dt, released with { RequestedGear = 6 });
+        DrivetrainTelemetry drivetrain = sim.ReadTelemetry().Drivetrain;
+        string etat = $"rapport {frame.State.Gear}, {frame.State.LinearVelocityMps.Length() * 3.6f:F0} km/h, {frame.State.EngineRpm:F0} tr/min, " +
+            $"{drivetrain.ClutchState}, glissement {drivetrain.ClutchSlipRpm:F0} tr/min, {drivetrain.ClutchTemperatureC:F0} °C";
+        Console.WriteLine("  " + etat);
+        Require(frame.State.Gear == 6, "le 6e rapport doit être engagé : " + etat);
+        Require(drivetrain.ClutchState == ClutchState.Locked, "embrayage relâché à pleine charge : " + etat);
     }
 
     // ---- trains ----------------------------------------------------------------------------------------------------------
@@ -74,10 +100,10 @@ internal static class ParcIndyCar
             Require(camberGain < 0f, $"{name} : le carrossage doit se fermer en compression (gain {camberGain * Deg:F2}°)");
             Require(rollMin > .02f && rollMax < .15f, $"{name} : centre de roulis [{rollMin * 1000:F0} ; {rollMax * 1000:F0}] mm hors de [20 ; 150] mm");
         }
-        // Chasse et pivot de l'axe de direction du manifeste d'origine (0,10 et 0,15 rad), repris des estimations historiques.
+        // Pivot du manifeste d'origine (0,15 rad) ; chasse 0,216 rad, pour le poids du volant sans assistance (SPECIFICATIONS.md).
         AxleKinematics.Create(in specs, true)!.SampleWheel(false, AxleKinematics.Create(in specs, true)!.ReferenceCompressionMeters, out KinematicPose steer, out _);
-        Require(MathF.Abs(steer.CasterRadians - .1f) < .01f && MathF.Abs(steer.KingpinInclinationRadians - .15f) < .01f,
-            $"axe de direction avant : chasse {steer.CasterRadians:F3} rad, pivot {steer.KingpinInclinationRadians:F3} rad au lieu de 0,10 et 0,15 du manifeste d'origine");
+        Require(MathF.Abs(steer.CasterRadians - .216f) < .01f && MathF.Abs(steer.KingpinInclinationRadians - .15f) < .01f,
+            $"axe de direction avant : chasse {steer.CasterRadians:F3} rad, pivot {steer.KingpinInclinationRadians:F3} rad au lieu de 0,216 et 0,15");
         Require(MathF.Abs(steer.CamberRadians + .035f) < .002f, $"carrossage statique avant {steer.CamberRadians:F4} rad au lieu de -0,035 du manifeste d'origine");
     }
 

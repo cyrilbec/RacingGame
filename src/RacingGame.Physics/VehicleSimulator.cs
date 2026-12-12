@@ -474,28 +474,6 @@ public sealed partial class VehicleSimulator : IPhysicsTelemetrySource, IPhysics
         if (_powertrain.BackfireTriggered) _backfireSnapshotRemaining = 0.12f;
     }
 
-    private void UpdateWheelRotation(int wheel, float driveTorque, float brakeTorque, float resistanceTorque, float dt)
-    {
-        float wheelSpeed = _wheelAngularSpeed[wheel];
-        float inertia = _specs.GetTireModel(wheel < 2).InertiaKgM2;
-        float nextSpeed = PredictWheelSpeed(wheel, wheelSpeed, driveTorque, brakeTorque, resistanceTorque, dt, out float brakeDelta);
-        float brakeHeatWatts = (brakeDelta * inertia / dt) * (MathF.Abs(wheelSpeed) + MathF.Abs(nextSpeed)) * 0.5f;
-        if (_specs.BrakeThermal is { } thermal)
-        {
-            BrakeDiscThermalSpecs disc = wheel < 2 ? thermal.Front : thermal.Rear;
-            _brakeDiscTempC[wheel] = (float)BrakeThermal.StepTemperature(_brakeDiscTempC[wheel], _tireAirC, brakeHeatWatts, _velocity.Length(), dt,
-                disc.DiscMassKg, disc.SpecificHeatJPerKgK, disc.CoolingAreaM2, disc.ConvectionBaseWPerM2K, disc.ConvectionSpeedCoefficient,
-                disc.Emissivity, disc.HeatToDiscFraction, disc.MaxTemperatureC);
-        }
-        else
-            _brakeDiscTempC[wheel] = Math.Clamp(_brakeDiscTempC[wheel] +
-                (brakeHeatWatts / 7000f - (_brakeDiscTempC[wheel] - 20f) * 0.003f) * dt, 20f, 950f);
-        _wheelAngularSpeed[wheel] = nextSpeed;
-        float spinDelta = nextSpeed * dt;
-        _wheelSpinDelta[wheel] = spinDelta;
-        _wheelSpinAngle[wheel] = MathF.IEEERemainder(_wheelSpinAngle[wheel] + spinDelta, MathF.Tau) is var a && a < 0f ? a + MathF.Tau : a;
-    }
-
     private static Vector3 TangentDirection(Vector3 vector, Vector3 normal)
     {
         Vector3 tangent = vector - normal * Vector3.Dot(vector, normal);

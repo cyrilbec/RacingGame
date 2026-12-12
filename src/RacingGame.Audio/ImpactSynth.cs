@@ -34,7 +34,8 @@ public sealed class ImpactSynth
     private static readonly Profile Concrete = new([new(83, .03f, .45f), new(147, .02f, .3f), new(331, .012f, .2f)], 150, 4500, .035f, 1.1f, .9f, 350f, false);
     private static readonly Profile Armco = new([new(310, .09f, .3f), new(797, .065f, .22f), new(1490, .045f, .15f), new(2630, .03f, .1f)], 300, 7000, .05f, .9f, .75f, 600f, false);
     private static readonly Profile Tyres = new([new(62, .05f, .7f), new(113, .03f, .3f)], 80, 700, .045f, .9f, .15f, 0f, false);
-    private static readonly Profile Fence = new([new(470, .05f, .15f), new(1130, .04f, .12f), new(2370, .025f, .08f)], 900, 9000, .07f, .75f, .45f, 1100f, false);
+    // Car into a sign: a heavy body thump, then the sheet wobbling and rattling on its post.
+    private static readonly Profile Fence = new([new(58, .05f, .7f), new(228, .09f, .22f), new(613, .07f, .16f), new(1370, .05f, .1f)], 180, 5500, .08f, .85f, .45f, 400f, false);
     private static readonly Profile Ground = new([new(60, .04f, .4f)], 200, 3000, .07f, .8f, .3f, 250f, false);
     private static readonly Mode[] Hull = [new(173, .018f, .4f), new(467, .013f, .3f), new(1210, .009f, .2f)];
     private const float HullLevel = .5f;

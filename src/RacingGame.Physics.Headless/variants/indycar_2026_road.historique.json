@@ -64,8 +64,8 @@
       },
       "ackermannFraction": 0.8
     },
-    "frontBrakeTorqueNm": 2500,
-    "rearBrakeTorqueNm": 1800,
+    "frontBrakeTorqueNm": 3600,
+    "rearBrakeTorqueNm": 2600,
     "aerodynamics": {
       "body": {
         "areaM2": 1.0,
@@ -84,19 +84,19 @@
         "reattachTimeSeconds": 0.045,
         "cells": [
           [
-            { "downforceCoefficient": 3.30, "dragCoefficient": 0.48, "frontBalance": 0.45 },
-            { "downforceCoefficient": 3.26, "dragCoefficient": 0.47, "frontBalance": 0.46 },
-            { "downforceCoefficient": 2.98, "dragCoefficient": 0.44, "frontBalance": 0.47 }
+            { "downforceCoefficient": 4.03, "dragCoefficient": 0.52, "frontBalance": 0.45 },
+            { "downforceCoefficient": 3.98, "dragCoefficient": 0.51, "frontBalance": 0.46 },
+            { "downforceCoefficient": 3.64, "dragCoefficient": 0.48, "frontBalance": 0.47 }
           ],
           [
-            { "downforceCoefficient": 3.18, "dragCoefficient": 0.46, "frontBalance": 0.43 },
-            { "downforceCoefficient": 3.10, "dragCoefficient": 0.45, "frontBalance": 0.44 },
-            { "downforceCoefficient": 2.82, "dragCoefficient": 0.42, "frontBalance": 0.45 }
+            { "downforceCoefficient": 3.88, "dragCoefficient": 0.50, "frontBalance": 0.43 },
+            { "downforceCoefficient": 3.78, "dragCoefficient": 0.49, "frontBalance": 0.44 },
+            { "downforceCoefficient": 3.44, "dragCoefficient": 0.45, "frontBalance": 0.45 }
           ],
           [
-            { "downforceCoefficient": 2.80, "dragCoefficient": 0.42, "frontBalance": 0.41 },
-            { "downforceCoefficient": 2.72, "dragCoefficient": 0.41, "frontBalance": 0.42 },
-            { "downforceCoefficient": 2.48, "dragCoefficient": 0.39, "frontBalance": 0.43 }
+            { "downforceCoefficient": 3.42, "dragCoefficient": 0.45, "frontBalance": 0.41 },
+            { "downforceCoefficient": 3.32, "dragCoefficient": 0.44, "frontBalance": 0.42 },
+            { "downforceCoefficient": 3.03, "dragCoefficient": 0.42, "frontBalance": 0.43 }
           ]
         ]
       }
@@ -154,14 +154,14 @@
       "springRateNPerMeter": 150000,
       "dampingNsPerMeter": 4800,
       "front": {
-        "springRateNPerMeter": 145000,
-        "dampingNsPerMeter": 4500,
+        "springRateNPerMeter": 195750,
+        "dampingNsPerMeter": 7200,
         "antiRollRateNPerMeter": 24000,
         "unsprungWheel": { "massKg": 22, "tireRateNPerMeter": 225000, "tireDampingNsPerMeter": 900 }
       },
       "rear": {
-        "springRateNPerMeter": 160000,
-        "dampingNsPerMeter": 5000,
+        "springRateNPerMeter": 216000,
+        "dampingNsPerMeter": 8000,
         "antiRollRateNPerMeter": 18000,
         "unsprungWheel": { "massKg": 26, "tireRateNPerMeter": 260000, "tireDampingNsPerMeter": 1000 }
       }
@@ -179,7 +179,12 @@
         "nominalPressureBar": 1.65, "nominalLoadNewtons": 1950,
         "optimalMinC": 65, "optimalMaxC": 100, "coldGripFloor": 0.90,
         "hotGripLoss": 0.25, "pressureSensitivity": 0.08, "wearRate": 0.002, "wearGripLoss": 0.25,
-        "longitudinalRelaxationLengthMeters": 0.13
+        "longitudinalRelaxationLengthMeters": 0.13,
+        "flatSpotDepthMmPerMJ": 4.5, "flatSpotMaxDepthMm": 3,
+        "camberThrustPerRad": 0.3, "camberGripOptimumRadians": 0.04, "camberGripLossPerRad2": 5, "camberLoadShiftPerRad": 4,
+        "offTrackGrip": { "grass": 0.85, "gravel": 1, "sand": 1, "dirt": 0.9, "curb": 1 },
+        "thermal": { "surfaceHeatCapacityJPerC": 650, "gasHeatCapacityJPerC": 35, "hysteresisLossFraction": 0.4, "surfaceToBulkWPerC": 400, "bulkToGasWPerC": 25,
+          "gasToAirWPerC": 2.5, "surfaceAirWPerC": 8, "surfaceAirWPerCPerMps": 1, "bulkAirWPerC": 2.5, "bulkAirWPerCPerMps": 0.25, "roadWPerC": 30, "coldPressureBar": 1.40 }
       },
       "rearModel": {
         "widthMeters": 0.370, "massKg": 12, "inertiaKgM2": 1.46,
@@ -187,7 +192,13 @@
         "nominalPressureBar": 1.65, "nominalLoadNewtons": 2430,
         "optimalMinC": 65, "optimalMaxC": 100, "coldGripFloor": 0.90,
         "hotGripLoss": 0.25, "pressureSensitivity": 0.08, "wearRate": 0.002, "wearGripLoss": 0.25,
-        "longitudinalRelaxationLengthMeters": 0.15
+        "longitudinalRelaxationLengthMeters": 0.15,
+        "staticCamberRadians": -0.026,
+        "flatSpotDepthMmPerMJ": 4.5, "flatSpotMaxDepthMm": 3,
+        "camberThrustPerRad": 0.3, "camberGripOptimumRadians": 0.04, "camberGripLossPerRad2": 5, "camberLoadShiftPerRad": 4,
+        "offTrackGrip": { "grass": 0.85, "gravel": 1, "sand": 1, "dirt": 0.9, "curb": 1 },
+        "thermal": { "surfaceHeatCapacityJPerC": 820, "gasHeatCapacityJPerC": 45, "hysteresisLossFraction": 0.4, "surfaceToBulkWPerC": 400, "bulkToGasWPerC": 25,
+          "gasToAirWPerC": 2.5, "surfaceAirWPerC": 8, "surfaceAirWPerCPerMps": 1, "bulkAirWPerC": 2.5, "bulkAirWPerCPerMps": 0.25, "roadWPerC": 30, "coldPressureBar": 1.40 }
       },
       "compounds": {
         "default": "slick",
@@ -250,14 +261,14 @@
             "compound": {
               "front": {
                 "longitudinalGrip": 1.38, "lateralGrip": 1.47, "peakSlipAngleDegrees": 9, "rollingResistance": 0.018,
-                "loadSensitivity": 0.15, "lateralRelaxationLengthMeters": 0.26,
+                "loadSensitivity": 0.14, "lateralRelaxationLengthMeters": 0.26,
                 "brakeSlip": { "peakSlipRatio": 0.16, "lockedGripFraction": 0.69 },
                 "tractionSlip": { "peakSlipRatio": 0.14, "spinningGripFraction": 0.76 },
                 "pneumaticTrail": { "nominalMeters": 0.032, "loadExponent": 0.2, "decayExponent": 3 }
               },
               "rear": {
                 "longitudinalGrip": 1.44, "lateralGrip": 1.52, "peakSlipAngleDegrees": 9, "rollingResistance": 0.018,
-                "loadSensitivity": 0.15, "lateralRelaxationLengthMeters": 0.29,
+                "loadSensitivity": 0.14, "lateralRelaxationLengthMeters": 0.29,
                 "brakeSlip": { "peakSlipRatio": 0.16, "lockedGripFraction": 0.69 },
                 "tractionSlip": { "peakSlipRatio": 0.14, "spinningGripFraction": 0.76 },
                 "pneumaticTrail": { "nominalMeters": 0.034, "loadExponent": 0.2, "decayExponent": 3 }

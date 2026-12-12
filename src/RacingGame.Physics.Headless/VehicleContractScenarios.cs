@@ -58,6 +58,7 @@ internal static partial class VehicleContractScenarios
         string folder = Path.Combine(packagesDirectory, "indycar_2026_road");
         VehiclePackageDefinition package = VehicleConfigLoader.LoadPackage(Path.Combine(folder, "vehicle.json"));
         VehicleSpecs specs = package.Physics.ToVehicleSpecs();
+        VerifyDoorMirrorGlasses(Path.Combine(folder, "assets", "model.glb"), package.Visual.Nodes?.SideMirrors);
         float importedRear = package.Visual.ImportedWheelRadiusMeters;
         float importedFront = package.Visual.ResolveImportedFrontWheelRadiusMeters();
         Require(MathF.Abs(importedRear - specs.WheelRadiusMeters) <= specs.WheelRadiusMeters * .05f,
@@ -184,6 +185,30 @@ internal static partial class VehicleContractScenarios
                 Require(profile.CabinVibration is not null, "audio.cabinVibration ne se charge pas");
             foreach (string file in (audio.Bank is { } bank ? [bank] : Array.Empty<string>()).Concat(audio.StudioMasterBanks ?? []))
                 Require(File.Exists(Path.Combine(folder, file)), $"fichier audio introuvable : {file}");
+        }
+    }
+
+    /// <summary>Both door mirrors are declared and each one names a mesh node of the imported GLB (paths start at <c>Asset</c>).</summary>
+    private static void VerifyDoorMirrorGlasses(string glb, IReadOnlyList<string>? sideMirrors)
+    {
+        Require(sideMirrors is { Count: 2 }, "visual.nodes.sideMirrors doit déclarer les deux rétroviseurs");
+        using BinaryReader reader = new(File.OpenRead(glb));
+        reader.BaseStream.Position = 12;
+        int length = reader.ReadInt32();
+        reader.BaseStream.Position += 4;
+        JsonNode document = JsonNode.Parse(reader.ReadBytes(length))!;
+        JsonArray nodes = document["nodes"]!.AsArray();
+        foreach (string path in sideMirrors!)
+        {
+            string[] names = path.Split('/');
+            IEnumerable<int> level = document["scenes"]![0]!["nodes"]!.AsArray().Select(index => index!.GetValue<int>());
+            JsonNode? found = null;
+            foreach (string name in names.Skip(1))
+            {
+                found = level.Select(index => nodes[index]!).FirstOrDefault(node => node["name"]?.GetValue<string>() == name);
+                level = found?["children"]?.AsArray().Select(index => index!.GetValue<int>()) ?? [];
+            }
+            Require(names[0] == "Asset" && found?["mesh"] is not null, $"glace de rétroviseur introuvable dans le GLB : {path}");
         }
     }
 

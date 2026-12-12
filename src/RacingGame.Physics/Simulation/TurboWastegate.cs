@@ -1,3 +1,5 @@
+using RacingGame.Physics.Contracts;
+
 namespace RacingGame.Physics;
 
 /// <summary>Wastegate target pressure (plan 112, contrat moteur): regulated pressure bounded by the compressor.</summary>
