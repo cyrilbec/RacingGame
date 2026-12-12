@@ -583,6 +583,26 @@
    "unit": "N·m",
    "confidence": "estimate",
    "source": "est."
+  },
+  {
+   "id": "G1",
+   "label": "puissance maximale au vilebrequin",
+   "group": "straight",
+   "min": 393,
+   "max": 417,
+   "unit": "kW",
+   "confidence": "estimate",
+   "source": "BoP, Haupt Racing Team (S9) : 405 kW à 7 300 tr/min"
+  },
+  {
+   "id": "G6",
+   "label": "rendement de transmission",
+   "group": "straight",
+   "min": 0.92,
+   "max": 0.95,
+   "unit": "-",
+   "confidence": "estimate",
+   "source": "Littérature (0,92 à 0,95), docs/plans/etudes/groupe-motopropulseur/sources.md"
   }
  ]
 }

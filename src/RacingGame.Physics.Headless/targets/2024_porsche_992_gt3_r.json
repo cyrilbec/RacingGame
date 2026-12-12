@@ -593,6 +593,26 @@
    "unit": "°",
    "confidence": "estimate",
    "source": "est. (bande initiale ; aucune source trouvée)"
+  },
+  {
+   "id": "G1",
+   "label": "puissance maximale au vilebrequin",
+   "group": "straight",
+   "min": 395,
+   "max": 437,
+   "unit": "kW",
+   "confidence": "estimate",
+   "source": "Porsche Newsroom (S8) : environ 416 kW"
+  },
+  {
+   "id": "G6",
+   "label": "rendement de transmission",
+   "group": "straight",
+   "min": 0.92,
+   "max": 0.95,
+   "unit": "-",
+   "confidence": "estimate",
+   "source": "Littérature (0,92 à 0,95), docs/plans/etudes/groupe-motopropulseur/sources.md"
   }
  ]
 }

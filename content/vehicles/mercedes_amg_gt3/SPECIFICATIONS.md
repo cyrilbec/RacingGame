@@ -278,3 +278,17 @@ Cibles, bandes et écarts communs aux trois voitures (L9, L10, F1, tour lancé d
 - Mesuré à 200 km/h en suivant une voiture identique à 10 et 20 m (nez-queue) : perte d'appui totale 19.3 % et 15.1 %, gain de traînée 12.4 % et 9.6 % (S·Cx publié par le solveur 1,035 m²). Scénario « calibrage A5 ».
 - Source : estimation de catégorie GT3 (mêmes sensibilités que la GT3 R). Incertitude : ± 5 points de perte d'appui ; confiance `estimate`, aucune donnée publiée ni télémétrie de suivi.
 
+## Groupe motopropulseur (plan 112, prompt 11)
+
+Sources : `docs/plans/etudes/groupe-motopropulseur/sources.md` (S1, S2, S8 à S12). Aucune mesure exécutée au prompt 11 : valeurs sourcées ou estimées, non ajustées sur une voiture complète. Essais G1 à G6 et B1 à B3 à lancer par `RG_ONLY="calibrage|gt3|cup|empreinte"`.
+
+| Paramètre | Valeur | Source | Incertitude / statut |
+|---|---|---|---|
+| Cylindrée, course | 6,208 L ; course 94,6 mm | S9 (M159) | ± 1 mm ; course non revérifiée en ligne |
+| Frottements A, C, D, PMEP | A 0,4 bar ; C 0,03 bar/(m/s) ; D 0,0019 bar/(m/s)² ; PMEP 0,6 bar (FMEP ≈ 2,9 bar au rupteur, cohérent avec l'ancien frein moteur de 140 N·m) | S1, S2 ; G2 non exécuté | estimation |
+| Inertie moteur | 0,24 kg·m² inchangée (plage 0,20 à 0,30) | littérature | estimation |
+| Rapports, pont, rendement | inchangés (2,857 à 1,0 ; 3,4 ; 0,94) | S9 | rendement dans la plage 0,92 à 0,95 ; estimation |
+| Couple de frein | inchangé : 3 300 / 1 900 N·m (disques acier 390 / 355 mm) | 24h Series | ± 15 % ; estimation |
+| Frein thermique | disque fonte/acier, c 480 J/kg·K, h0 20, 8·v^0,8, ε 0,8, f 0,9 ; μ 0,40 à 20 °C, 0,45 de 150 à 450 °C, 0,25 à 650 °C, μ nominal 0,45 ; disque 9,5 / 7 kg, surface 0,141 / 0,115 m² | S12, catalogue non retrouvé | ± 15 % ; estimation |
+
+Reste à faire : essais G1 à G6 et B1 à B3, contrôles (accélération, Vmax, distance de freinage, température sur relais), contrôle de la courbe d'assistance D1 (non touchée, aucune valeur sourcée), régénération de l'empreinte `solver.json` de la voiture, essai en jeu à Sebring (relais de dix tours : température des disques, distance de freinage au virage 1 aux tours 1, 5 et 10, récupération après un tour lent). Écarts de contrôle à consigner ici après exécution ; aucun `ECART` n'a pu être relevé ni résolu faute d'exécution.

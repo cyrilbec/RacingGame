@@ -604,6 +604,26 @@
    "unit": "N·m",
    "confidence": "estimate",
    "source": "est."
+  },
+  {
+   "id": "G1",
+   "label": "puissance maximale au vilebrequin",
+   "group": "straight",
+   "min": 367,
+   "max": 383,
+   "unit": "kW",
+   "confidence": "estimate",
+   "source": "Porsche, fiche Cup 992 (S10) : 375 kW à 8 400 tr/min"
+  },
+  {
+   "id": "G6",
+   "label": "rendement de transmission",
+   "group": "straight",
+   "min": 0.92,
+   "max": 0.95,
+   "unit": "-",
+   "confidence": "estimate",
+   "source": "Littérature (0,92 à 0,95), docs/plans/etudes/groupe-motopropulseur/sources.md"
   }
  ]
 }

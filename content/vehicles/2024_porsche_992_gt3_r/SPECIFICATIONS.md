@@ -316,3 +316,18 @@ Cibles, bandes et écarts communs aux trois voitures (L9, L10, F1, tour lancé d
 - Mesuré à 200 km/h en suivant une voiture identique à 10 et 20 m (nez-queue) : perte d'appui totale 20.4 % et 15.9 %, gain de traînée 13.1 % et 10.2 % (S·Cx publié par le solveur 1,035 m²). Scénario « calibrage A5 ».
 - Source : estimation de catégorie GT3 (sensibilité par défaut, contrat de calibrage aéro). Incertitude : ± 5 points de perte d'appui ; confiance `estimate`, aucune donnée publiée ni télémétrie de suivi.
 
+## Groupe motopropulseur (plan 112, prompt 11)
+
+Sources : `docs/plans/etudes/groupe-motopropulseur/sources.md` (S1, S2, S8 à S12). Aucune mesure exécutée au prompt 11 : valeurs sourcées ou estimées, non ajustées sur une voiture complète. Essais G1 à G6 et B1 à B3 à lancer par `RG_ONLY="calibrage|gt3|cup|empreinte"`.
+
+| Paramètre | Valeur | Source | Incertitude / statut |
+|---|---|---|---|
+| Cylindrée, course | 4,194 L ; course 81 mm | S8, catalogue Cup extrapolé | ± 3 mm ; estimation |
+| Frottements A, C, D, PMEP | A 0,4 bar ; C 0,04 bar/(m/s) ; D 0,0025 bar/(m/s)² ; PMEP 0,6 bar (FMEP total ≈ 3,6 bar au rupteur, cohérent avec l'ancien frein moteur de 122 N·m) | S1, S2 ; G2 non exécuté | A ± 0,15 ; estimation |
+| Inertie moteur | 0,27 kg·m² inchangée (plage 0,22 à 0,30) ; écart avec la Cup (0,112) signalé, G3 non exécuté | littérature | estimation |
+| Rapports, pont | inchangés (3,167 à 1,03 ; 4,0) | S8 | estimation ± 3 % |
+| Rendement | 0,96 ramené à 0,95 (borne haute de 0,92 à 0,95, boîte à crabots) | littérature | estimation |
+| Couple de frein | inchangé : 2 900 / 1 550 N·m | catalogue d'étrier non retrouvé | ± 15 % ; estimation |
+| Frein thermique | disque fonte/acier, c 480 J/kg·K, h0 20, 8·v^0,8, ε 0,8, f 0,9 ; μ 0,40 à 20 °C, 0,45 de 150 à 450 °C, 0,25 à 650 °C, μ nominal 0,45 ; disque 9 / 7 kg, surface 0,14 / 0,115 m² | S12, catalogue non retrouvé | ± 15 % ; estimation |
+
+Reste à faire : essais G1 à G6 et B1 à B3, contrôles (accélération, Vmax, distance de freinage, température sur relais), contrôle de la courbe d'assistance D1 (non touchée, aucune valeur sourcée), régénération de l'empreinte `solver.json` de la voiture, essai en jeu à Sebring (relais de dix tours : température des disques, distance de freinage au virage 1 aux tours 1, 5 et 10, récupération après un tour lent). Écarts de contrôle à consigner ici après exécution ; aucun `ECART` n'a pu être relevé ni résolu faute d'exécution.
