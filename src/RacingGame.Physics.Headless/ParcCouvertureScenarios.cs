@@ -43,17 +43,17 @@ internal static class ParcCouverture
     {
         // Prompt 02 : trains indépendants.
         run("parc : trains pushrod/pullrod : rapport de levier 0,68 et raideur à la roue 36 992 N/m",
-            () => Mesure("TR1", ParcAnalytique.TR1, 2, "producteur de tables pushrod/pullrod à basculeur absent"));
+            () => Reference(ParcAnalytique.TR1, ParcTrains.TR1));
         run("parc : trains MacPherson : rapport de levier cos 12° et raideur à la roue 143,5 kN/m",
-            () => Mesure("TR2", ParcAnalytique.TR2, 2, "producteur de tables MacPherson absent"));
+            () => Reference(ParcAnalytique.TR2, ParcTrains.TR2));
         run("parc : trains multibras (K&C paramétrique) : centre de roulis 0,1167 m",
-            () => Mesure("TR3", ParcAnalytique.TR3, 2, "producteur de tables multibras et courbes K&C paramétriques absents"));
+            () => Reference(ParcAnalytique.TR3, ParcTrains.TR3));
         run("parc : trains anti-cabrage : 29,5 % en traction arrière à 3°",
-            () => Mesure("TR4", ParcAnalytique.TR4, 2, "anti-cabrage du mode nouveau non mesuré"));
+            () => Reference(ParcAnalytique.TR4, ParcTrains.TR4));
         run("parc : trains effort de levage : 300 N pour 6 000 N de poussée et 80 mm de centre de roulis",
-            () => Mesure("TR5", ParcAnalytique.TR5, 2, "effort de levage non publié par le mode nouveau"));
+            () => Reference(ParcAnalytique.TR5, ParcTrains.TR5));
         run("parc : trains amortisseur asymétrique basse/haute vitesse : 330 N en compression et 660 N en détente à 0,2 m/s",
-            () => Mesure("TR6", ParcAnalytique.TR6, 2, "amortisseur du mode nouveau symétrique (pentes de détente et de compression non distinctes)"));
+            () => Reference(ParcAnalytique.TR6, ParcTrains.TR6));
 
         // Prompt 11 : trains liés.
         run("parc : liés poutre torsion : 200 N par roue en sens opposés, 0 N à débattements égaux",
@@ -102,6 +102,13 @@ internal static class ParcCouverture
         // Compatibilité et identité des caches.
         run("parc : identité signature de grille mixte (quatre voitures) et empreinte du mode nouveau",
             () => Identite(packagesDirectory));
+    }
+
+    /// <summary>Référence analytique figée puis mesure du code de production.</summary>
+    private static void Reference(Action reference, Action measure)
+    {
+        reference();
+        measure();
     }
 
     private static void Mesure(string cas, Action reference, int prompt, string cause)
