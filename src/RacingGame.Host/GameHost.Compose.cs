@@ -352,7 +352,8 @@ public sealed partial class GameHost
         foreach (MobileObjectDefinition mobile in _stage.MobileObjects)
         {
             objects.Add(new TracksideObjectInfo(mobile.Id, null, 2, Array.AsReadOnly(mobile.VisualBindings))
-            { PositionMeters = mobile.PositionMeters, Forward = mobile.Forward, Up = mobile.Up, HalfSizeMeters = mobile.HalfSizeMeters });
+            { PositionMeters = mobile.PositionMeters, Forward = mobile.Forward, Up = mobile.Up, HalfSizeMeters = mobile.HalfSizeMeters,
+              VisualOriginOffsetMeters = mobile.VisualOriginOffsetMeters });
             foreach (MobilePieceDefinition piece in mobile.Pieces)
             {
                 Vector3 side = Vector3.Normalize(Vector3.Cross(mobile.Up, mobile.Forward));

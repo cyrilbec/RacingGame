@@ -51,7 +51,7 @@ def place(actors, trackside, models, to_unreal):
     """Acteur RgTrackside de la carte courante : une transformation par instance de la description, regroupées par objet."""
     actor = actors.spawn_actor_from_class(unreal.RacingTrackside, unreal.Vector(0, 0, 0), unreal.Rotator(0, 0, 0))
     actor.set_actor_label("RgTrackside")
-    groups = {}
+    groups, keys = {}, {}
     for item in trackside:
         if item["asset"] not in models:
             continue
@@ -60,7 +60,10 @@ def place(actors, trackside, models, to_unreal):
         # Maillage importé : point glTF (x, y, z) en (x, z, y) ; lacet Godot (+Y) de yawRad, soit 90 - yaw en repère Unreal (comme les arbres).
         groups.setdefault(item["asset"], []).append(unreal.Transform(
             unreal.Vector(x, y, z), unreal.Rotator(0, 0, 90.0 - math.degrees(item["yawRad"])), unreal.Vector(sx, sz, sy)))
-    placed = sum(actor.add_asset(f"Trackside_{asset}", models[asset], transforms) for asset, transforms in sorted(groups.items()))
+        # Clé « fichier#rang » de la description : les liaisons replace des objets mobiles (table de liaison, API 26) la citent ; le jeu masque l'instance.
+        source = os.path.basename(item.get("sourceFile") or "")
+        keys.setdefault(item["asset"], []).append(f"{source}#{item.get('sourceIndex', 0)}" if source else "")
+    placed = sum(actor.add_asset(f"Trackside_{asset}", models[asset], transforms, keys[asset]) for asset, transforms in sorted(groups.items()))
     log(f"trackside objets={len(groups)} instances={placed} sur={len(trackside)}")
     return {"objects": len(groups), "instances": placed}
 

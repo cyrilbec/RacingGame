@@ -20,13 +20,21 @@ class ARacingTrackside : public AActor
 public:
 	ARacingTrackside();
 
-	/** Ajoute et enregistre dans la carte un composant d'instances ; transformées en repère monde. Renvoie le nombre d'instances. */
+	/** Ajoute et enregistre dans la carte un composant d'instances ; transformées en repère monde. Renvoie le nombre d'instances.
+	 *  SourceKeys (facultatif, même ordre que Transforms) : « fichier#rang » de la description (sourceFile, sourceIndex), cité par les liaisons replace. */
 	UFUNCTION(BlueprintCallable, Category = "RacingGame")
-	int32 AddAsset(FName ComponentName, UStaticMesh* Mesh, const TArray<FTransform>& Transforms);
+	int32 AddAsset(FName ComponentName, UStaticMesh* Mesh, const TArray<FTransform>& Transforms, const TArray<FString>& SourceKeys);
+
+	/** Instance posée de la clé « fichier#rang » : la masque (échelle nulle) et rend son maillage et sa transformée monde. Faux si absente ou déjà détachée. */
+	bool DetachSource(const FString& Key, UStaticMesh*& OutMesh, FTransform& OutWorld);
 
 	virtual void Tick(float DeltaSeconds) override;
 	static bool EffectOn();
 
 private:
 	bool bShown = true;
+	/** Tables parallèles écrites à l'import : clé source, composant et rang d'instance. */
+	UPROPERTY() TArray<FString> SourceKeys;
+	UPROPERTY() TArray<TObjectPtr<UHierarchicalInstancedStaticMeshComponent>> SourceComponents;
+	UPROPERTY() TArray<int32> SourceInstances;
 };

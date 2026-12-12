@@ -14,7 +14,7 @@
       "sleepSpeedMps": 0.04, "sleepAngularRadPerSec": 0.12, "sleepSeconds": 0.30
     },
     "braking-board": {
-      "family": "mobile", "massKg": 7, "inertiaKgM2": [3.13, 2.50, 0.64],
+      "family": "mobile", "visualOrigin": "base", "massKg": 7, "inertiaKgM2": [3.13, 2.50, 0.64],
       "groundFriction": 0.50, "restitution": 0.06, "rollingResistance": 0.08,
       "sleepSpeedMps": 0.04, "sleepAngularRadPerSec": 0.12, "sleepSeconds": 0.30,
       "breakForceN": 800, "forceWindowSeconds": 0.020,

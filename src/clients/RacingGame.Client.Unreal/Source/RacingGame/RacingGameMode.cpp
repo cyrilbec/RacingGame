@@ -17,6 +17,7 @@
 #include "RacingRain.h"
 #include "RacingSpray.h"
 #include "RacingTireEmissions.h"
+#include "RacingTracksideMotion.h"
 #include "RacingLoadingScreen.h"
 #include "Engine/AssetManager.h"
 #include "Engine/StreamableManager.h"
@@ -316,6 +317,7 @@ void ARacingGameMode::FinishStartPlay(bool bRender, const FString& RenderPath, b
 			if (ARacingRain* RainActor = World->SpawnActor<ARacingRain>()) RainActor->SetEnvironment(Env);
 			World->SpawnActor<ARacingSpray>();
 			World->SpawnActor<ARacingTireEmissions>();
+			World->SpawnActor<ARacingTracksideMotion>();
 			if (URacingHostSubsystem* OpponentHost = GetHost(this)) SpawnOpponents(*World, *OpponentHost);
 		}
 		if (ARacingParticleTest::IsRequested()) World->SpawnActor<ARacingParticleTest>();

@@ -63,6 +63,9 @@ public sealed class HostBuffers(int skidCapacity, int rubberTextureBytes, int wa
                 ClipCenterMeters = o.ClipCenterMeters,
                 ClipHalfSizeMeters = o.ClipHalfSizeMeters,
                 VisualKeys = o.VisualBindings.Count == 0 ? 0 : Marshal.UnsafeAddrOfPinnedArrayElement(table, first),
+                VisualOriginOffsetMeters = o.VisualOriginOffsetMeters,
+                LocalOffsetMeters = o.LocalOffsetMeters,
+                HalfSizeMeters = o.HalfSizeMeters,
             };
         }
         _visualKeyTable = table;

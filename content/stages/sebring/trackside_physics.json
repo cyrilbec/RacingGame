@@ -4266,6 +4266,7 @@
     "braking-board": {
       "breakForceN": 800,
       "family": "mobile",
+      "visualOrigin": "base",
       "forceWindowSeconds": 0.02,
       "groundFriction": 0.5,
       "inertiaKgM2": [

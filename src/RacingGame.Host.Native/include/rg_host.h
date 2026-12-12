@@ -12,7 +12,7 @@
 
 #include "rg_frame_view.h"
 
-#define RG_API_VERSION 25
+#define RG_API_VERSION 26
 
 #define RG_EVENT_ACTION            0
 #define RG_EVENT_NOTICE            1
@@ -240,7 +240,8 @@ typedef struct rg_trackside_object {
     uint8_t family, flags;
 } rg_trackside_object;
 RG_STATIC_ASSERT(sizeof(rg_trackside_object) == 40, "rg_trackside_object");
-/* API 25 : table statique de liaison, miroir de TracksideBindingView. */
+/* API 25 : table statique de liaison, miroir de TracksideBindingView.
+ * API 26 : decalages en fin de structure (repere ISO, metres, comme clip_center_m ; le client convertit comme un vecteur, sans translation). */
 typedef struct rg_trackside_binding {
     uint32_t binding_index;            /* offset  0 : rang = rg_trackside_object.binding_index */
     int32_t  parent_index;             /* offset  4 : binding_index du parent, -1 si aucun */
@@ -250,10 +251,17 @@ typedef struct rg_trackside_binding {
     rg_vec3  clip_center_m;            /* offset 16 */
     rg_vec3  clip_half_size_m;         /* offset 28 */
     const char* const* visual_keys;    /* offset 40 : visual_count chaines UTF-8 NUL ; NULL si visual_count == 0 */
+    rg_vec3  visual_origin_offset_m;   /* offset 48 : API 26, origine du visuel dans le repere du corps */
+    rg_vec3  local_offset_m;           /* offset 60 : API 26, position dans le repere du parent */
+    rg_vec3  half_size_m;              /* offset 72 : API 26, demi-dimensions du corps (boite d'une piece sans visuel) */
+    uint32_t reserved_tail;            /* offset 84 : zero */
 } rg_trackside_binding;
-RG_STATIC_ASSERT(sizeof(rg_trackside_binding) == 48, "rg_trackside_binding");
+RG_STATIC_ASSERT(sizeof(rg_trackside_binding) == 88, "rg_trackside_binding");
+RG_STATIC_ASSERT(offsetof(rg_trackside_binding, half_size_m) == 72, "rg_trackside_binding.half_size_m");
 RG_STATIC_ASSERT(offsetof(rg_trackside_binding, clip_center_m) == 16, "rg_trackside_binding.clip_center_m");
 RG_STATIC_ASSERT(offsetof(rg_trackside_binding, visual_keys) == 40, "rg_trackside_binding.visual_keys");
+RG_STATIC_ASSERT(offsetof(rg_trackside_binding, visual_origin_offset_m) == 48, "rg_trackside_binding.visual_origin_offset_m");
+RG_STATIC_ASSERT(offsetof(rg_trackside_binding, local_offset_m) == 60, "rg_trackside_binding.local_offset_m");
 
 /* API 21 : particules publiees par l'hote (plan 81). Miroirs de ParticleSpawnView et ParticleLookView (Pack 4). */
 typedef struct rg_particle_spawn {

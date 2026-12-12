@@ -38,6 +38,8 @@ public sealed record TracksideObjectInfo(string Id, string? ParentId, byte Famil
     public Vector3 Up { get; init; }
     /// <summary>Décalage local depuis le centre du corps parent, en mètres, nul pour un corps racine.</summary>
     public Vector3 LocalOffsetMeters { get; init; }
+    /// <summary>Origine du visuel depuis <see cref="PositionMeters"/>, dans le repère du corps (ISO 8855, mètres) ; nul si le visuel est centré sur le corps.</summary>
+    public Vector3 VisualOriginOffsetMeters { get; init; }
 }
 
 /// <summary>Spéciale de la session : identité, parcours, maillage de la superposition et grilles de gomme et d'eau.</summary>

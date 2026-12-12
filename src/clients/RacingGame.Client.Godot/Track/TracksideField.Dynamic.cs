@@ -75,7 +75,7 @@ internal sealed partial class TracksideField
         MeshInstance3D node = new() { Name = $"Trackside_{info.Id}", Mesh = meshes![0], Visible = false };
         AddChild(node);
         _movingMeshes[binding] = [node];
-        _movingOffsets[binding] = Transform3D.Identity;
+        _movingOffsets[binding] = new Transform3D(Basis.Identity, CoordinateConverter.ToGodotPosition(info.VisualOriginOffsetMeters));
     }
 
     private void AddPiece(TracksideObjectInfo info, int binding)

@@ -108,7 +108,12 @@ internal sealed record GrassJson(float ChunkMeters, float RadiusMeters, float Ma
 
 internal sealed record PlantJson(string Species, int Variant, float[] Position, float YawRad, float Scale);
 
-internal sealed record TracksideJson(string Asset, float[] Position, float YawRad, float Scale, int Cell, float[] ScaleXyz, float[] Tint);
+internal sealed record TracksideJson(string Asset, float[] Position, float YawRad, float Scale, int Cell, float[] ScaleXyz, float[] Tint)
+{
+    /// <summary>Champs ajoutés (plan 111), version 1 inchangée : fichier source et rang de l'instance, que les liaisons <c>replace</c> des objets mobiles citent.</summary>
+    public string SourceFile { get; init; } = "";
+    public int SourceIndex { get; init; }
+}
 
 /// <summary>Champs <c>meshWidth</c> (largeur du maillage, joints élargis) et <c>lift</c> (hauteur au-dessus du sol), ajoutés au plan 71 (prompt 07) : version 1 inchangée.</summary>
 internal sealed record RibbonJson(int Kind, float[][] Points, float Width, float Opacity, float[][]? Road, float MeshWidth, float Lift)
@@ -167,7 +172,8 @@ internal static class SceneDescriptionJson
             s.Grass.CoverAboveMeters, s.Grass.CoverMarginMeters, [.. s.Grass.CoverProbes.Select(p => new[] { p.X, p.Y })],
             [.. s.Grass.PointOrder], [.. s.Grass.DensityByDistance]),
         [.. s.Plants.Select(p => new PlantJson(p.Species, p.Variant, V(p.PositionMeters), p.YawRad, p.Scale))],
-        [.. s.Trackside.Select(t => new TracksideJson(t.Asset, V(t.PositionMeters), t.YawRad, t.Scale, t.Cell, V(t.ScaleXyz), V(t.Tint)))],
+        [.. s.Trackside.Select(t => new TracksideJson(t.Asset, V(t.PositionMeters), t.YawRad, t.Scale, t.Cell, V(t.ScaleXyz), V(t.Tint))
+            { SourceFile = t.SourceFile, SourceIndex = t.SourceIndex })],
         [.. s.Ribbons.Select(r => new RibbonJson(r.Kind, [.. r.PointsMeters.Select(V)], r.WidthMeters, r.Opacity,
             r.Road is null ? null : [.. r.Road.Select(p => new[] { p.X, p.Y })],
             r.Kind == 0 ? MathF.Max(r.WidthMeters, SceneConstants.MinJointMeshMeters) : r.WidthMeters, SceneConstants.RibbonLiftMeters)

@@ -69,13 +69,21 @@ internal static class TireBarrierManifest
                                     VectorArray(piece.GetProperty("offsetMeters")), VectorArray(piece.GetProperty("halfSizeMeters")),
                                     Number(piece, "massKg"), BoxInertia(VectorArray(piece.GetProperty("halfSizeMeters")), Number(piece, "massKg")))).ToArray()
                                 : [];
+                            string visualOrigin = profile.TryGetProperty("visualOrigin", out _) ? Text(profile, "visualOrigin") : "center";
+                            // Repère du corps : X avant, Y gauche, Z haut. « base » : origine du maillage au pied, sous le centre.
+                            Vector3 originOffset = visualOrigin switch
+                            {
+                                "center" => Vector3.Zero,
+                                "base" => new(0, 0, -half.Z),
+                                _ => throw new InvalidDataException("visualOrigin inconnu : center ou base.")
+                            };
                             mobiles.Add(new(id, position, normal, up, half, Number(profile, "massKg"), inertia,
                                 Number(profile, "groundFriction"), Number(profile, "restitution"), Number(profile, "sleepSpeedMps"),
                                 Number(profile, "sleepAngularRadPerSec"), Number(profile, "sleepSeconds"),
                                 rollingResistance: Number(profile, "rollingResistance"),
                                 breakForceNewtons: profile.TryGetProperty("breakForceN", out _) ? Number(profile, "breakForceN") : 0,
                                 breakWindowSeconds: profile.TryGetProperty("forceWindowSeconds", out _) ? Number(profile, "forceWindowSeconds") : 0,
-                                pieces: pieces, visualBindings: visualBindings));
+                                pieces: pieces, visualBindings: visualBindings, visualOriginOffsetMeters: originOffset));
                             foreach (int index in replace) replacements.Add(index, []);
                             continue;
                         }

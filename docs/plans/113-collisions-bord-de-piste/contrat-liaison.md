@@ -17,3 +17,10 @@ Lu par les prompts 07, 12 et 13. Données : `SessionInfo.TracksideObjects` (`Tra
 - Objet racine (`ParentId` nul) : visible si bit 0 et pas bit 2. Morceau (`ParentId` non nul) : visible si le bit 2 de son parent est levé ; maillage = celui du parent mis à l'échelle de `HalfSizeMeters` du morceau / parent, décalé de `LocalOffsetMeters` (comportement actuel de `AddPiece` Godot, à reproduire dans Unreal).
 - La pose publiée est appliquée telle quelle, sans interpolation ni physique côté client.
 - Unreal : maillages des nœuds GLB `replace` importés à part, nommés `SM_TS_<stage>_<node>` ; placements `replace` = instances HISM masquées par index dans `ARacingTrackside`.
+
+## Déjà codé (2026-12-12, hors plan)
+
+- Table de liaison API 26 (`rg_trackside_binding`, 88 octets) : `visual_origin_offset_m`, `local_offset_m`, `half_size_m` en mètres ISO, plus `reserved_tail`. Unreal lit la taille d'un morceau dans `half_size_m`, sans `SessionInfo`.
+- Placements `replace` : clé `fichier#rang` (`sourceFile`, `sourceIndex` de la description) dans `ARacingTrackside`. Masquage par `ARacingTrackside::DetachSource`, affichage par `ARacingTracksideMotion` (racine famille 2 et morceaux). Pour Unreal, cet acteur remplace `ARacingTracksideDynamic` prévu au prompt 13.
+- Écart à ce contrat : un morceau Unreal est un cube à `2 × half_size_m`, comme l'`AddPiece` actuel de Godot, et non le maillage du parent mis à l'échelle.
+- Non couvert : nœuds GLB `replace` (plot), aucun `SM_TS_*` produit.

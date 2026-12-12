@@ -27,7 +27,7 @@ bool ARacingTrackside::EffectOn()
 	return CVarTrackside.GetValueOnGameThread() != 0;
 }
 
-int32 ARacingTrackside::AddAsset(FName ComponentName, UStaticMesh* Mesh, const TArray<FTransform>& Transforms)
+int32 ARacingTrackside::AddAsset(FName ComponentName, UStaticMesh* Mesh, const TArray<FTransform>& Transforms, const TArray<FString>& Keys)
 {
 	if (!Mesh) return 0;
 	// Petits objets du pied de mur (wf_*, plan 94) : absents quand le réglage « Pied de mur » est Coupé (0) ; au-delà de la fin du LOD1 (60 m) ils ne s'affichent plus, sans ombre portée.
@@ -45,8 +45,31 @@ int32 ARacingTrackside::AddAsset(FName ComponentName, UStaticMesh* Mesh, const T
 	Objects->SetupAttachment(GetRootComponent());
 	AddInstanceComponent(Objects);
 	Objects->RegisterComponent();
+	const int32 First = Objects->GetInstanceCount();
 	Objects->AddInstances(Transforms, false, true);
+	for (int32 i = 0; i < Keys.Num() && i < Transforms.Num(); ++i)
+	{
+		if (Keys[i].IsEmpty()) continue;
+		SourceKeys.Add(Keys[i]);
+		SourceComponents.Add(Objects);
+		SourceInstances.Add(First + i);
+	}
 	return Objects->GetInstanceCount();
+}
+
+bool ARacingTrackside::DetachSource(const FString& Key, UStaticMesh*& OutMesh, FTransform& OutWorld)
+{
+	const int32 Row = SourceKeys.IndexOfByKey(Key);
+	if (Row == INDEX_NONE) return false;
+	UHierarchicalInstancedStaticMeshComponent* Objects = SourceComponents[Row];
+	const int32 Instance = SourceInstances[Row];
+	if (!Objects || !Objects->GetInstanceTransform(Instance, OutWorld, true) || OutWorld.GetScale3D().IsNearlyZero()) return false;
+	OutMesh = Objects->GetStaticMesh();
+	// Masquée sans retrait : les rangs des autres instances restent valables.
+	FTransform Hidden = OutWorld;
+	Hidden.SetScale3D(FVector::ZeroVector);
+	Objects->UpdateInstanceTransform(Instance, Hidden, true, true, true);
+	return OutMesh != nullptr;
 }
 
 void ARacingTrackside::Tick(float DeltaSeconds)

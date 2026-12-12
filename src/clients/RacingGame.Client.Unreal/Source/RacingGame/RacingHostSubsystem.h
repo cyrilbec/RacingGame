@@ -26,8 +26,10 @@ public:
 	/** Rend nullptr si aucun hôte ou en cas d'erreur. Vide le journal de l'hôte et ses événements. */
 	const rg_frame_view* TickHost(float Dt);
 	const rg_session_info* GetSessionInfo() const { return SessionInfo; }
-	/** Table de liaison de bord de piste (API 25), lue au demarrage ; ordre SessionInfo.trackside_objects. */
+	/** Table de liaison de bord de piste (API 26), lue au demarrage ; ordre SessionInfo.trackside_objects. */
 	const TArray<rg_trackside_binding>& GetTracksideBindings() const { return TracksideBindingTable; }
+	/** Poses de bord de piste de la derniere image (rg_host_trackside_objects, repere du moteur, cm). */
+	const TArray<rg_trackside_object>& GetTracksideObjectPoses() const { return TracksideObjectPoses; }
 	void ReadTracksideBindings();
 	void NotifyKey(int32 KeyCode);
 	/** Souris : kind = RG_POINTER_*, x et y bruts (pixels ou crans) ; le sens est donné par l'hôte. */

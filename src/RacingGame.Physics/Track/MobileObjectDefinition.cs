@@ -25,13 +25,15 @@ public sealed class MobileObjectDefinition
     public float BreakWindowSeconds { get; }
     public MobilePieceDefinition[] Pieces { get; }
     public string[] VisualBindings { get; }
+    /// <summary>Origine du visuel depuis le centre de la boîte, dans le repère du corps (ISO 8855, mètres) ; nul si le visuel est centré.</summary>
+    public Vector3 VisualOriginOffsetMeters { get; }
 
     public MobileObjectDefinition(string id, Vector3 positionMeters, Vector3 forward, Vector3 up,
         Vector3 halfSizeMeters, float massKg, Vector3 inertiaKgM2, float groundFriction,
         float restitution, float sleepSpeedMps, float sleepAngularRadPerSec, float sleepSeconds,
         float rollingResistance = .02f,
         float breakForceNewtons = 0, float breakWindowSeconds = 0, MobilePieceDefinition[]? pieces = null,
-        string[]? visualBindings = null)
+        string[]? visualBindings = null, Vector3? visualOriginOffsetMeters = null)
     {
         static bool Finite(Vector3 v) => float.IsFinite(v.X) && float.IsFinite(v.Y) && float.IsFinite(v.Z);
         if (string.IsNullOrWhiteSpace(id) || !Finite(positionMeters) || !Finite(forward) || !Finite(up)
@@ -62,5 +64,8 @@ public sealed class MobileObjectDefinition
         BreakForceNewtons = breakForceNewtons; BreakWindowSeconds = breakWindowSeconds;
         Pieces = (MobilePieceDefinition[])pieces.Clone();
         VisualBindings = visualBindings is null ? [] : (string[])visualBindings.Clone();
+        Vector3 origin = visualOriginOffsetMeters ?? Vector3.Zero;
+        if (!Finite(origin)) throw new InvalidDataException("Invalid visual origin offset.");
+        VisualOriginOffsetMeters = origin;
     }
 }

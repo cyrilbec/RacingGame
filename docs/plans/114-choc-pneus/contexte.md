@@ -16,6 +16,7 @@ Jamais lu par un prompt. Fiche d'origine : [../etudes/cadrage-choc-pneus-bord-de
 - Capacité : la courbe Sebring stocke ~50 kJ sur 1,07 m, contre ~540 kJ d'énergie cinétique à 28 m/s ; le reste part dans la butée rigide. Dissiper 50 % sur 1,07 m demande ~250 kN de force moyenne (~18 g) : tenable sous 50 g de pic avec une courbe plus raide.
 - Sebring n'a qu'une barrière liée (`sebring-tires-5418`, segment 242, lien manuel du lot). Les segments candidats existent déjà dans `detect()` du générateur ; le lien est manuel. `obstacles.json` n'identifie pas les pneus.
 - Le banc 2 000 Hz ne vise pas de circuit ; le plan 113 lui ajoute `--stage`.
+- 2026-12-12, hors plan : le contrat natif est passé à l'API 26 (`rg_trackside_binding` à 88 octets, avec `visual_origin_offset_m`, `local_offset_m`, `half_size_m` et `reserved_tail`). Unreal suit les mobiles de famille 2 (`ARacingTracksideMotion`), pas les barrières de pneus (famille 1), toujours statiques dans Unreal. La règle « aucun changement de contrat » de ce plan s'applique à partir de cette version. Détail : contexte du plan 113, « Travail hors plan ».
 
 ## Référence du domaine et sources
 

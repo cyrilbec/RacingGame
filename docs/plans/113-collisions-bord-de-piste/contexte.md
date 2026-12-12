@@ -20,6 +20,21 @@ Source : `docs/plans/etudes/cadrage-collisions-bord-de-piste.md` (dépôt princi
 - Données : panneaux de freinage dans `dressing.json` (Sebring 10, Road Atlanta 6, Daytona 0, Long Beach 0) ; aucun plot dans les données procédurales ; plots et panneaux éventuels dans les GLB des circuits, à inventorier (prompt 01).
 - Codage en dur côté Godot : `sebring.glb`, `sebring-cone-490`, `sebring-board-590` → `brake_board_300` (`TracksideField.Dynamic.cs:~34-39`).
 - Unreal : `TracksideObjectPoses` reçu (`RacingHostSubsystem.cpp:~315`) mais lu par personne ; seuls les objets statiques sont affichés (`ARacingTrackside`, HISM). Les particules passent par `FRacingNiagaraFeed` (`NS_RgParticles`).
+
+## Travail hors plan avant exécution (2026-12-12, session seule, non commité)
+
+Mobiles de Sebring (panneau `sebring-board-590` et ses morceaux) portés dans Unreal ; prompts 12 et 13 en partie couverts, restent « À faire ».
+
+- Cœur : `MobileObjectDefinition.VisualOriginOffsetMeters` ; manifeste `visualOrigin` (`center` | `base`) lu par `TireBarrierManifest`. `TracksideObjectInfo.VisualOriginOffsetMeters` est rempli par `GameHost.BuildTracksideObjects`. Godot applique ce décalage dans `TracksideField.AddMovingObject`.
+- Contrat natif API 26 (`RG_API_VERSION`, `Exports.ApiVersionValue`) : `rg_trackside_binding` / `TracksideBindingView` passe de 48 à 88 octets. Champs ajoutés en fin : `visual_origin_offset_m` (48), `local_offset_m` (60), `half_size_m` (72), `reserved_tail` (84), en mètres ISO, remplis par `HostBuffers.ConfigureTrackside`. Le client les convertit comme des vecteurs (cm, axes Unreal).
+- Description de scène : chaque entrée `trackside` porte `sourceFile` et `sourceIndex` (`TracksideJson`, version 1 inchangée).
+- Import : `rg_trackside_import.place` passe à `ARacingTrackside::AddAsset` une clé `fichier#rang` par instance, gardée dans `SourceKeys`, `SourceComponents` et `SourceInstances`. Aucune exclusion à l'import, faute de table de liaison hors session.
+- Exécution : `ARacingTracksideMotion` est créé par `ARacingGameMode::FinishStartPlay`. Il lit `GetTracksideBindings` et `GetTracksideObjectPoses`. `ARacingTrackside::DetachSource` masque l'instance citée en `replace` (échelle nulle) et un composant mobile la remplace. Transformée appliquée : correction de 90° du maillage, décalage d'origine, puis pose. Morceaux : cube `/Engine/BasicShapes/Cube` à `2 × half_size_m`. Visibilité comme Godot : bit 0 de l'objet ; un morceau exige en plus le bit 2 de son parent.
+- Build Unreal : un premier essai a échoué sur des fichiers non modifiés (« Expected X.h to be first header included »). Le second a réussi (`Result: Succeeded`). Aucun test ni essai en jeu.
+- Reste ouvert :
+  - Le plot `sebring-cone-490` (nœud GLB `cone_022.001`, liaison `replace` par triangles) n'est pas porté : avertissement dans le journal, plot laissé statique.
+  - Le masquage par échelle nulle d'une instance HISM de mobilité Static n'est pas vérifié en jeu.
+  - Les rangs `indices` sont lus par analyse de texte dans `RacingTracksideMotion.cpp`, `FJsonSerializer` étant hors de la liste `FrontiereUnrealScenarios.JsonReaders` : à reconsidérer, par exemple en publiant les rangs dans la table de liaison.
 - Particules : `ParticleSpawnView` (position, vitesse, Kind, Car, Wheel…) produites par `src/RacingGame.Host/Presentation/ParticlePublisher.cs`, qui reçoit le `FrameView` (donc les objets de bord de piste). `ParticleKind` va jusqu'à `Impact = 10`, `ParticleKinds.Count = 11`.
 - Option : groupe `simulation` (`OptionCatalog.Simulation.cs`, seule `simulation.rate`), réglages `SimulationSettings` (`src/RacingGame.Frontend/Settings/SimulationSettings.cs`). Point de coupure : `StagePackage.cs:~100` (`TireBarrierManifest.Load`), résultat vide = même forme que manifeste absent.
 - Banc 2 000 Hz : `RealtimeBench.Physics2000HzRealtime` sans spéciale ni manifeste ; `TracksidePilot` prend un `StageSetup` (Sebring en dur, `Program.cs:~280`) ; `HeadlessOptions` a déjà `--stage`.
