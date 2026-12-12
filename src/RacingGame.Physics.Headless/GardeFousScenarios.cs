@@ -158,6 +158,13 @@ internal static partial class GardeFousScenarios
         if (c.Project == Godot) WriteGodotProject(repo, src);
         c.Mutate?.Invoke(src);
         string project = Directory.GetFiles(Path.Combine(src, c.Project), "*.csproj").Single();
+        // Le launcher construit la composition (cible CopyHostComposition) : sans restore dans l'arbre temporaire, le témoin échoue sur project.assets.json.
+        if (c.Project == LauncherProject && c.Code is null)
+        {
+            (int restoreExit, string restoreOutput) = Execute("dotnet", root,
+                ["restore", Path.Combine(src, "RacingGame.Composition", "RacingGame.Composition.csproj"), "-nologo", "-nodeReuse:false", "--disable-build-servers"]);
+            if (restoreExit != 0) return $"restore de la composition en échec : {restoreOutput[Math.Max(0, restoreOutput.Length - 600)..]}";
+        }
         (int exit, string output) = Execute("dotnet", root,
             ["build", project, "-nologo", "-tl:off", "-nodeReuse:false", "--disable-build-servers", "-p:UseSharedCompilation=false"]);
         string[] errors = output.Split('\n').Select(l => l.Trim()).Where(l => Regex.IsMatch(l, @"\berror\b")).Distinct().ToArray();

@@ -11,6 +11,7 @@ internal static partial class GardeFousScenarios
     {
         yield return new("témoin solveur", null, PhysicsProject);
         yield return new("témoin frontend", null, FrontendProject);
+        yield return new("témoin launcher", null, LauncherProject);
 
         yield return new("InternalsVisibleTo hors banc", "RG2001", Probe,
             src => Write(src, $"{Probe}/RgAmi.cs", "[assembly: System.Runtime.CompilerServices.InternalsVisibleTo(\"RgIntrus\")]\n"), "RgIntrus", "RgAmi.cs");
