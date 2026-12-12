@@ -1,0 +1,17 @@
+{
+  "_commentaire": "Contenu de test (jamais dans content/) : manifeste de 2024_porsche_992_gt3_r avec le bloc physics.engine.friction du contrat moteur (cas M1 à M4). Plan 112, prompt 01.",
+  "id": "test_moteur_friction",
+  "displayName": "Véhicule de test frottements moteur",
+  "physics": {
+    "engine": {
+      "displacementLiters": 4.194,
+      "friction": {
+        "fmepConstantBar": 1.0,
+        "fmepPerPistonSpeedBar": 0.05,
+        "fmepPerPistonSpeedSquaredBar": 0.0012,
+        "pmepClosedThrottleBar": 0.8,
+        "strokeMm": 81.5
+      }
+    }
+  }
+}

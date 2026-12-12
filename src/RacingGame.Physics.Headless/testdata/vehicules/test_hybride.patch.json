@@ -1,0 +1,20 @@
+{
+  "_commentaire": "Contenu de test (jamais dans content/) : bloc physics.engine.hybrid du contrat hybride (cas H1 à H5). Plan 112, prompt 01.",
+  "id": "test_hybride",
+  "displayName": "Véhicule de test hybride",
+  "physics": {
+    "engine": {
+      "hybrid": {
+        "motorMaxTorqueNm": 100,
+        "motorMaxPowerKw": 45,
+        "regenMaxPowerKw": 45,
+        "storageCapacityKj": 100,
+        "initialChargeFraction": 1,
+        "deployEfficiency": 0.9,
+        "regenEfficiency": 0.85,
+        "brakeRegenFraction": 0,
+        "restartEnabled": true
+      }
+    }
+  }
+}
