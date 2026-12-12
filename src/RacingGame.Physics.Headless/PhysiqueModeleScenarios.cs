@@ -22,6 +22,8 @@ internal static partial class PhysiqueModeleScenarios
     /// <summary>Libellés enregistrés, dans l'ordre ; RG_ONLY="physique : " les retient tous.</summary>
     internal static void Register(Action<string, Action> run, string packagesDirectory, string porscheManifest, Func<StageSetup> sebring)
     {
+        // La Porsche, voiture de référence, est basculée au mode nouveau (plan 109, prompt 13) : les cas H, S, V, K et T posent leur propre bloc sur son manifeste d'origine, sans bloc.
+        porscheManifest = SolverFingerprintScenarios.HistoricalManifest(Path.GetDirectoryName(porscheManifest)!);
         // C1 : chargement, versions, rejeu et caches.
         run("physique : H1 historique au bit : 4 manifestes sans bloc, 400 et 1 000 Hz, empreintes de solver.json, SolverRevision 10",
             () => H1(packagesDirectory));

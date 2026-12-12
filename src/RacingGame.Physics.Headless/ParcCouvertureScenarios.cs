@@ -104,6 +104,8 @@ internal static class ParcCouverture
             () => Bascule("mercedes_amg_gt3", packagesDirectory, 6));
         run("parc : bascule Porsche Cup : bloc physicsModel, cibles et blocs de ses montes",
             () => Bascule("porsche_992_gt3_cup", packagesDirectory, 7));
+        run("parc : bascule Porsche GT3 R : bloc physicsModel, cibles et blocs de ses montes",
+            () => Bascule("2024_porsche_992_gt3_r", packagesDirectory, 13));
 
         // Compatibilité et identité des caches.
         run("parc : identité signature de grille mixte (quatre voitures) et empreinte du mode nouveau",

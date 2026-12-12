@@ -227,7 +227,7 @@ internal static class FrontiereRejeuScenarios
     private static void Same(DirectoryHostContent content, HostReplayPlayback playback, string vehicleSha, string stageSha, int hz)
     {
         ReplayFile file = ReplayFile.Load(playback.FilePath);
-        ReplayVerdict reference = ReplayCompatibility.Check(file.Header, ReplayEnvironment.Current(VehicleId, StageId, vehicleSha, stageSha, hz));
+        ReplayVerdict reference = ReplayCompatibility.Check(file.Header, ReplayEnvironment.Current(VehicleId, StageId, vehicleSha, stageSha, hz, SessionSignature(VehicleId)));
         Require((int)reference.Kind == (int)playback.Verdict && reference.Message == playback.VerdictMessage, "verdict égal à ReplayCompatibility");
         Require(content.Exists($"vehicles/{VehicleId}/vehicle.json"), "contenu : manifeste présent");
     }
@@ -238,9 +238,13 @@ internal static class FrontiereRejeuScenarios
             $"{label} : « {error} » au lieu de « {expected} »");
     }
 
+    /// <summary>Mode de calcul de la session de la voiture : la Porsche est en mode nouveau (plan 109, prompt 13).</summary>
+    private static string SessionSignature(string vehicle) => PhysicsModelSignature.Build([new PhysicsModelCar(vehicle, PhysicsModelRevision.Current)]);
+
     private static ReplayHeader Header(string vehicle, string stage, int hz, string vehicleSha, string stageSha, string solver) => new()
     {
-        VehicleId = vehicle, StageId = stage, PhysicsHz = hz, VehicleConfigSha256 = vehicleSha, StageConfigSha256 = stageSha, SolverVersion = solver
+        VehicleId = vehicle, StageId = stage, PhysicsHz = hz, VehicleConfigSha256 = vehicleSha, StageConfigSha256 = stageSha, SolverVersion = solver,
+        PhysicsModelSignature = SessionSignature(vehicle)
     };
 
     private static string WriteReplay(string root, string name, ReplayHeader header, int steps)
