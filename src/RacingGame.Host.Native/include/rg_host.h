@@ -282,12 +282,57 @@ typedef struct rg_wiper_blade_info {
     float sweep_angle_deg, rest_angle_deg, phase_deg, radius_m;
 } rg_wiper_blade_info;
 
+/* Ecrans de bord decrits en JSON (FrameView 23) : primitives resolues par l'hote, valeurs par image dans
+   rg_dashboard_screen_view.elements[slot]. Enumerations en int32 : kind = DashboardPrimitiveKind (0 rect, 1 texte, 2 barre, 3 arc,
+   4 LED, 5 image), align = DashboardTextAlign (0 gauche, 1 centre, 2 droite), font = DashboardFont (0 defaut, 1 sept segments),
+   direction = DashboardBarDirection (0 droite, 1 gauche, 2 haut, 3 bas, 4 centree). */
+typedef struct rg_dash_element_info {   /* DashboardElementInfo */
+    int32_t kind;
+    int32_t slot;                    /* indice des valeurs dans rg_dashboard_screen_view.elements */
+    float x, y, width, height;       /* pixels de l'image ; y = ligne de base d'un texte de police par defaut */
+    const char* fixed_text;          /* NULL = texte publie dans la vue */
+    float font_size;
+    int32_t align, font, max_lines;
+    float stroke_width;
+    int32_t direction;
+    float start_degrees, end_degrees, thickness;
+    int32_t image_count;             /* 0 hors kind image ; plusieurs = sequence (rg_dash_element_view.frame) */
+    const char* const* image_paths;  /* relatifs au paquet du vehicule */
+    float pivot_x, pivot_y;          /* pivot de la transformation animee, pixels de l'image */
+} rg_dash_element_info;
+
+typedef struct rg_dash_page_info {   /* DashboardPageInfo */
+    const char* id;
+    int32_t element_count;
+    const rg_dash_element_info* elements;
+} rg_dash_page_info;
+
+typedef struct rg_dash_notice_info { /* DashboardNoticeInfo */
+    float x, y, width, height;
+    rg_hud_color fill, stroke;
+    float stroke_width;
+    rg_hud_color text_color;
+    float font_size, text_baseline, padding;
+    int32_t align, max_lines, fade;
+} rg_dash_notice_info;
+
+typedef struct rg_display_screen {   /* contenu de DashboardDisplayInfo hors geometrie de l'ecran */
+    rg_hud_color background;
+    const char* font_file;           /* police TrueType relative au paquet ; NULL = police par defaut du client */
+    int32_t page_layout_count;       /* = rg_display_info.page_count */
+    const rg_dash_page_info* page_layouts;
+    int32_t layer_count;
+    const rg_dash_element_info* layers;   /* calques a plat, dessines apres la page */
+    int32_t has_notice;
+    rg_dash_notice_info notice;
+} rg_display_screen;
+
 typedef struct rg_display_info {     /* DashboardDisplayInfo ; node NULL = absent */
     const char* node;
     int32_t width_px, height_px;
     float uv_origin[2], uv_size[2];
     int32_t uv_transposed;
-    const char* layout;
+    const rg_display_screen* screen; /* primitives des pages et des calques ; NULL = absent (remplace l'ancien layout) */
     int32_t page_count;
     const char* const* pages;
     const char* first_page;          /* NULL si absent */
@@ -377,10 +422,18 @@ _Static_assert(offsetof(rg_road_overlay_info, water_format) == 100, "rg_road_ove
 #if INTPTR_MAX == INT64_MAX
 #  ifdef __cplusplus
 static_assert(sizeof(rg_wiper_blade_info) == 32, "rg_wiper_blade_info");
+static_assert(sizeof(rg_dash_element_info) == 88, "rg_dash_element_info");
+static_assert(sizeof(rg_dash_page_info) == 24, "rg_dash_page_info");
+static_assert(sizeof(rg_dash_notice_info) == 56, "rg_dash_notice_info");
+static_assert(sizeof(rg_display_screen) == 112, "rg_display_screen");
 static_assert(sizeof(rg_display_info) == 72, "rg_display_info");
 static_assert(sizeof(rg_vehicle_visual_info) == 456, "rg_vehicle_visual_info");
 #  else
 _Static_assert(sizeof(rg_wiper_blade_info) == 32, "rg_wiper_blade_info");
+_Static_assert(sizeof(rg_dash_element_info) == 88, "rg_dash_element_info");
+_Static_assert(sizeof(rg_dash_page_info) == 24, "rg_dash_page_info");
+_Static_assert(sizeof(rg_dash_notice_info) == 56, "rg_dash_notice_info");
+_Static_assert(sizeof(rg_display_screen) == 112, "rg_display_screen");
 _Static_assert(sizeof(rg_display_info) == 72, "rg_display_info");
 _Static_assert(sizeof(rg_vehicle_visual_info) == 456, "rg_vehicle_visual_info");
 #  endif

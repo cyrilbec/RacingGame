@@ -2,7 +2,10 @@ using System.Numerics;
 using System.Text;
 using RacingGame.Frontend;
 using RacingGame.Host;
+using RacingGame.Physics.Dashboard;
 using RacingGame.Session;
+using DashboardScreenLayout = RacingGame.Host.Presentation.DashboardScreenLayout;
+using DashExpandedScreen = RacingGame.Host.Presentation.DashExpandedScreen;
 
 namespace RacingGame.Physics.Headless;
 
@@ -407,7 +410,29 @@ internal static class FrontierePresentationScenarios
     public static void Ecrans()
     {
         Checks c = new("écrans");
+        // Écran décrit comme dans vehicle.json : mêmes formats que les anciennes mises en page codées (DashboardScreen.cs 156-160 « m:ss.000 » ;
+        // LapTimerDashboardScreen.cs 24-28 et Gt3DashboardScreen.cs 213-215 « +0.00;-0.00;0.00 », vert si <= 0, rouge sinon, prédit seulement en
+        // course ; Gt3DashboardScreen.cs 140-148 vitesse arrondie, R, N ; 267 « 0.0 L », densité 0,745 ; 235 « 0° »).
+        // Vert (0,18 ; 0,90 ; 0,40) = #2EE666, rouge (1 ; 0,20 ; 0,12) = #FF331F.
+        string[] templates = ["{lapTimeSeconds:time}", "{bestSeconds:time}", "{deltaSeconds:+0.00;-0.00;0.00}", "{predictedSeconds:time}",
+            "{speedKph:0}", "{gear:gear}", "{fuelLiters:0.0} L", "{waterTempC:0}°", "{oilTempC:0}°"];
+        List<DashboardScreenElementConfiguration> elements = [.. templates.Select((t, i) => new DashboardScreenElementConfiguration
+        {
+            Type = DashboardElementType.Text, Text = t, X = 10, Y = 30 + 30 * i, Color = "#2EE666",
+            Cases = i == 2 ? [new DashboardCaseConfiguration { When = new() { Source = DashboardSource.DeltaSeconds, Op = ">", Value = 0f }, Color = "#FF331F" }] : null,
+        })];
+        // Présence : une LED par source, visible tant que la source est disponible.
+        string[] presence = [DashboardSource.LapTimeSeconds, DashboardSource.BestSeconds, DashboardSource.DeltaSeconds, "speedKph", "oilTempC", DashboardSource.FuelLiters];
+        elements.AddRange(presence.Select(source => new DashboardScreenElementConfiguration
+        {
+            Type = DashboardElementType.Led, W = 10, H = 10, When = new() { Source = source, Available = true },
+        }));
+        DashboardDisplayConfiguration config = new() { Node = "Ecran", Pages = [new() { Id = "essai", Elements = elements }] };
+        config.Validate();
+        (DashExpandedScreen? screen, _) = DashboardScreenLayout.Expand(config, null);
+        int[] slots = [.. screen!.Pages[0].Select(e => e.Slot)];
         DashboardPublisher publisher = new();
+        publisher.Configure(screen, null, DashboardLimits.Default);
         FrameView[] view = new FrameView[1];
         DashboardScreenView Run(Action<FrameView[]> setup)
         {
@@ -417,60 +442,62 @@ internal static class FrontierePresentationScenarios
             Publish(publisher, view, Dt);
             return view[0].DashScreen;
         }
-        string T(in DashboardScreenView d, DashSlot slot) => d.Slots[(int)slot].Text.Text();
-        int Present(in DashboardScreenView d, DashSlot slot) => d.Slots[(int)slot].Present;
-        // DashboardScreen.cs 156-160 (m:ss.000) ; LapTimerDashboardScreen.cs 24-28 et Gt3DashboardScreen.cs 213-215 (« +0.00;-0.00;0.00 », vert si <= 0, rouge sinon,
-        // prédit = meilleur + écart seulement en course) ; vert (0,18 ; 0,90 ; 0,40), rouge (1 ; 0,20 ; 0,12) : DashboardScreen.cs 27-29.
+        string T(in DashboardScreenView d, int element) => d.Elements[slots[element]].Text.Text();
+        HudColor Col(in DashboardScreenView d, int element) => d.Elements[slots[element]].Color;
+        int Present(in DashboardScreenView d, string source) => d.Elements[slots[templates.Length + Array.IndexOf(presence, source)]].Visible;
+        const int Lap = 0, Best = 1, Delta = 2, Predicted = 3, Speed = 4, Gear = 5, Fuel = 6, Water = 7, Oil = 8;
 
         c.Case("course en cours, meilleur et écart négatif");
         DashboardScreenView dash = Run(v =>
         {
             v[0].Stage.State = 1; v[0].Stage.ElapsedSeconds = 83.4567; v[0].Stage.BestSeconds = 80.1; v[0].Stage.DeltaSeconds = -0.43; v[0].Stage.Flags = 3 | 4;
         });
-        c.Text(T(in dash, DashSlot.LapTime), "1:23.457", "LapTime", 16); c.Text(T(in dash, DashSlot.BestLap), "1:20.100", "BestLap", 16);
-        c.Text(T(in dash, DashSlot.Delta), "-0.43", "Delta", 16); c.Color(dash.Slots[(int)DashSlot.Delta].Color, 45.9, 229.5, 102, "Delta vert");
-        c.Text(T(in dash, DashSlot.Predicted), "1:19.670", "Predicted", 16);
+        c.Text(T(in dash, Lap), "1:23.457", "LapTime"); c.Text(T(in dash, Best), "1:20.100", "BestLap");
+        c.Text(T(in dash, Delta), "-0.43", "Delta"); c.Color(Col(in dash, Delta), 45.9, 229.5, 102, "Delta vert");
+        c.Text(T(in dash, Predicted), "1:19.670", "Predicted");
         c.Equal(dash.DeltaPresent, 1, "DeltaPresent"); c.Near(dash.DeltaSeconds, -0.43, "DeltaSeconds");
-        c.Equal(Present(in dash, DashSlot.LapTime), 1, "LapTime présent"); c.Equal(Present(in dash, DashSlot.Delta), 1, "Delta présent");
+        c.Equal(Present(in dash, DashboardSource.LapTimeSeconds), 1, "LapTime présent"); c.Equal(Present(in dash, DashboardSource.DeltaSeconds), 1, "Delta présent");
 
         c.Case("écart positif");
         dash = Run(v => { v[0].Stage.State = 1; v[0].Stage.ElapsedSeconds = 30.0; v[0].Stage.BestSeconds = 29.18; v[0].Stage.DeltaSeconds = 0.82; v[0].Stage.Flags = 3; });
-        c.Text(T(in dash, DashSlot.Delta), "+0.82", "Delta", 16); c.Color(dash.Slots[(int)DashSlot.Delta].Color, 255, 51, 30.6, "Delta rouge");
-        c.Text(T(in dash, DashSlot.Predicted), "0:30.000", "Predicted (29,18 + 0,82 = 30,0 s)", 16);
+        c.Text(T(in dash, Delta), "+0.82", "Delta"); c.Color(Col(in dash, Delta), 255, 51, 30.6, "Delta rouge");
+        c.Text(T(in dash, Predicted), "0:30.000", "Predicted (29,18 + 0,82 = 30,0 s)");
         c.Case("écart nul");
         dash = Run(v => { v[0].Stage.State = 1; v[0].Stage.ElapsedSeconds = 30.0; v[0].Stage.BestSeconds = 30.0; v[0].Stage.DeltaSeconds = 0.0; v[0].Stage.Flags = 3; });
-        c.Text(T(in dash, DashSlot.Delta), "0.00", "Delta", 16); c.Color(dash.Slots[(int)DashSlot.Delta].Color, 45.9, 229.5, 102, "Delta nul : vert");
+        c.Text(T(in dash, Delta), "0.00", "Delta"); c.Color(Col(in dash, Delta), 45.9, 229.5, 102, "Delta nul : vert");
 
         c.Case("spéciale non démarrée, sans meilleur ni écart");
         dash = Run(v => { });
-        c.Text(T(in dash, DashSlot.LapTime), "—", "LapTime", 16); c.Text(T(in dash, DashSlot.BestLap), "—", "BestLap", 16);
-        c.Text(T(in dash, DashSlot.Delta), "—", "Delta", 16); c.Text(T(in dash, DashSlot.Predicted), "—", "Predicted", 16);
-        c.Equal(dash.DeltaPresent, 0, "DeltaPresent"); c.Equal(Present(in dash, DashSlot.BestLap), 0, "BestLap absent"); c.Equal(Present(in dash, DashSlot.Delta), 0, "Delta absent");
+        c.Text(T(in dash, Lap), "—", "LapTime"); c.Text(T(in dash, Best), "—", "BestLap");
+        c.Text(T(in dash, Delta), "—", "Delta"); c.Text(T(in dash, Predicted), "—", "Predicted");
+        c.Equal(dash.DeltaPresent, 0, "DeltaPresent"); c.Equal(Present(in dash, DashboardSource.BestSeconds), 0, "BestLap absent");
+        c.Equal(Present(in dash, DashboardSource.DeltaSeconds), 0, "Delta absent");
 
         c.Case("spéciale terminée");   // temps final affiché, pas de prédit
         dash = Run(v => { v[0].Stage.State = 2; v[0].Stage.ElapsedSeconds = 100.0; v[0].Stage.BestSeconds = 99.5; v[0].Stage.DeltaSeconds = 0.5; v[0].Stage.Flags = 3; });
-        c.Text(T(in dash, DashSlot.LapTime), "1:40.000", "LapTime", 16); c.Text(T(in dash, DashSlot.Predicted), "—", "Predicted", 16);
-        c.Text(T(in dash, DashSlot.Delta), "+0.50", "Delta", 16);
+        c.Text(T(in dash, Lap), "1:40.000", "LapTime"); c.Text(T(in dash, Predicted), "—", "Predicted");
+        c.Text(T(in dash, Delta), "+0.50", "Delta");
 
-        // Gt3DashboardScreen.cs 140-148 (vitesse arrondie, R, N), 267 (« 0.0 L », densité 0,745), 235 et AmgDashboardScreen.cs 122 (« 0° »).
         c.Case("vitesse, rapport, carburant, températures");
         dash = Run(v =>
         {
             Signal(v, DashboardSignalId.SpeedKph, 187.6f); Signal(v, DashboardSignalId.Gear, 3f); Signal(v, DashboardSignalId.FuelKg, 30f);
             Signal(v, DashboardSignalId.WaterTempC, 87.4f);
         });
-        c.Text(T(in dash, DashSlot.Speed), "188", "Speed", 16); c.Text(T(in dash, DashSlot.Gear), "3", "Gear", 16);
-        c.Text(T(in dash, DashSlot.FuelLiters), "40.3 L", "FuelLiters (30 / 0,745)", 16); c.Text(T(in dash, DashSlot.WaterTemperature), "87°", "WaterTemperature", 16);
-        c.Text(T(in dash, DashSlot.OilTemperature), "—", "OilTemperature absente", 16); c.Equal(Present(in dash, DashSlot.OilTemperature), 0, "OilTemperature absente");
-        c.Equal(Present(in dash, DashSlot.Speed), 1, "Speed présent");
+        c.Text(T(in dash, Speed), "188", "Speed"); c.Text(T(in dash, Gear), "3", "Gear");
+        c.Text(T(in dash, Fuel), "40.3 L", "FuelLiters (30 / 0,745)"); c.Text(T(in dash, Water), "87°", "WaterTemperature");
+        c.Text(T(in dash, Oil), "—", "OilTemperature absente"); c.Equal(Present(in dash, "oilTempC"), 0, "OilTemperature absente");
+        c.Equal(Present(in dash, "speedKph"), 1, "Speed présent");
         c.Case("marche arrière et point mort");
         dash = Run(v => Signal(v, DashboardSignalId.Gear, -1f));
-        c.Text(T(in dash, DashSlot.Gear), "R", "Gear marche arrière", 16);
+        c.Text(T(in dash, Gear), "R", "Gear marche arrière");
         dash = Run(v => Signal(v, DashboardSignalId.Gear, 0f));
-        c.Text(T(in dash, DashSlot.Gear), "N", "Gear point mort", 16);
+        c.Text(T(in dash, Gear), "N", "Gear point mort");
         c.Case("sans signaux");
         dash = Run(v => { });
-        c.Text(T(in dash, DashSlot.FuelLiters), "—", "FuelLiters sans signal", 16); c.Equal(Present(in dash, DashSlot.FuelLiters), 0, "FuelLiters absent");
+        c.Text(T(in dash, Fuel), "—", "FuelLiters sans signal"); c.Equal(Present(in dash, DashboardSource.FuelLiters), 0, "FuelLiters absent");
+
+        Animations(c);
         c.Done();
 
         static void Signal(FrameView[] v, DashboardSignalId id, float value)
@@ -478,6 +505,60 @@ internal static class FrontierePresentationScenarios
             v[0].Dashboard.Values[(int)id] = value;
             v[0].Dashboard.AvailableMask |= 1UL << (int)id;
         }
+    }
+
+    /// <summary>
+    /// Valeurs locales, interpolation linéaire, transformation, séquence d'images, mélange de couleur et fraction par expression, calculés à la main :
+    /// horloge par pas de 0,25 s (exacte en binaire), interpolation de 1 s vers la vitesse.
+    /// </summary>
+    private static void Animations(Checks c)
+    {
+        c.Case("valeurs, interpolations, transformations");
+        DashboardDisplayConfiguration config = new()
+        {
+            Node = "Ecran",
+            Values = new() { ["double"] = "speedKph * 2" },
+            Animations = new() { ["anim"] = new DashboardAnimationConfiguration { Target = "speedKph", DurationSeconds = 1f, Easing = "linear" } },
+            Pages = [new() { Id = "essai", Elements = [
+                new() { Type = DashboardElementType.Text, Text = "{double:0}" },
+                new() { Type = DashboardElementType.Text, Text = "{anim:0}",
+                    Transform = new() { OffsetX = "anim / 10", Scale = "2", RotationDeg = "-90", Opacity = "1.5" } },
+                new() { Type = DashboardElementType.Image, W = 10, H = 10, Images = ["a.png", "b.png", "c.png"], Frame = "speedKph / 10 + 0.5" },
+                new() { Type = DashboardElementType.Rect, W = 10, H = 10, Color = "#000000", ColorTo = "#FFFFFF", ColorMix = "anim / 100" },
+                new() { Type = DashboardElementType.Bar, W = 10, H = 10, Value = new() { Expr = "max(speedKph, 0) / 2", Max = 100f } },
+            ]}],
+        };
+        config.Validate();
+        (DashExpandedScreen? screen, _) = DashboardScreenLayout.Expand(config, null);
+        int[] slots = [.. screen!.Pages[0].Select(e => e.Slot)];
+        DashboardPublisher publisher = new();
+        publisher.Configure(screen, null, DashboardLimits.Default);
+        FrameView[] view = new FrameView[1];
+        DashboardScreenView Step(float speed)
+        {
+            view[0] = default;
+            view[0].Dashboard.Values[(int)DashboardSignalId.SpeedKph] = speed;
+            view[0].Dashboard.AvailableMask |= 1UL << (int)DashboardSignalId.SpeedKph;
+            Publish(publisher, view, 0.25f);
+            return view[0].DashScreen;
+        }
+        Step(0f);                                       // t = 0,25 : l'interpolation part de sa première cible
+        Step(100f);                                     // t = 0,5 : nouvelle cible, départ de 0
+        DashboardScreenView d = Step(100f);             // t = 0,75 : 25 %
+        c.Text(d.Elements[slots[0]].Text.Text(), "200", "valeur locale speedKph * 2");
+        c.Text(d.Elements[slots[1]].Text.Text(), "25", "interpolation à 25 %");
+        d = Step(100f);                                 // t = 1,0 : 50 %
+        DashElementView moved = d.Elements[slots[1]];
+        c.Text(moved.Text.Text(), "50", "interpolation à 50 %");
+        c.Near(moved.OffsetX, 5.0, "offsetX = anim / 10"); c.Near(moved.OffsetY, 0.0, "offsetY neutre");
+        c.Near(moved.Scale, 2.0, "scale"); c.Near(moved.RotationDegrees, -90.0, "rotationDeg"); c.Near(moved.Opacity, 1.0, "opacity bornée à 1");
+        c.Equal(d.Elements[slots[2]].Frame, 1, "image floor(10,5) mod 3");
+        c.Color(d.Elements[slots[3]].Color, 127.5, 127.5, 127.5, "mélange à 50 %");
+        c.Near(d.Elements[slots[4]].Value, 0.5, "fraction par expression");
+        c.Near(d.Elements[slots[0]].Scale, 1.0, "échelle neutre sans transformation"); c.Near(d.Elements[slots[0]].Opacity, 1.0, "opacité neutre");
+        Step(100f);
+        d = Step(100f);                                 // t = 1,5 : arrivée
+        c.Text(d.Elements[slots[1]].Text.Text(), "100", "interpolation arrivée");
     }
 
     // ------------------------------------------------------------------ météo de présentation

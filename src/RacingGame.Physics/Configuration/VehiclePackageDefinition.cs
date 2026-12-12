@@ -17,7 +17,7 @@ public sealed partial class VehiclePackageDefinition
     public RacingGame.Physics.Dashboard.DashboardLightsConfiguration? DashboardLights { get; init; }
     /// <summary>Optional dashboard screen drawn on a model mesh; a vehicle without it keeps its model's texture.</summary>
     public RacingGame.Physics.Dashboard.DashboardDisplayConfiguration? DashboardDisplay { get; init; }
-    /// <summary>Optional second screen (the stand-alone stage timer unit), drawn like <see cref="DashboardDisplay"/> with the <c>lapTimer</c> layout.</summary>
+    /// <summary>Optional second screen (e.g. the stand-alone stage timer unit), described like <see cref="DashboardDisplay"/>.</summary>
     public RacingGame.Physics.Dashboard.DashboardDisplayConfiguration? LapTimerDisplay { get; init; }
     /// <summary>Optional night lamps (plan 89, <c>contrat-feux-voitures.md</c>); a vehicle without it has no night lights.</summary>
     public VehicleLampsConfiguration? Lamps { get; init; }

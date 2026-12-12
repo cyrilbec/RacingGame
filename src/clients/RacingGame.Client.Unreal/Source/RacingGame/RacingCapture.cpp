@@ -383,11 +383,11 @@ void ARacingCaptureDirector::Tick(float DeltaSeconds)
 			if (GEngine && GEngine->GameViewport) GEngine->GameViewport->GetViewportSize(Size);
 			if (FMath::RoundToInt(Size.X) != Width || FMath::RoundToInt(Size.Y) != Height)
 			{
-				UE_LOG(LogRacingRender, Error, TEXT("RG_CAPTURE %s taille du viewport %dx%d au lieu de %dx%d"), *View.Name, FMath::RoundToInt(Size.X), FMath::RoundToInt(Size.Y), Width, Height);
+				UE_LOG(LogRacingRender, Error, TEXT("RG_CAPTURE %s taille du viewport %dx%d au lieu de %dx%d"), *View.Name, static_cast<int32>(FMath::RoundToInt(Size.X)), static_cast<int32>(FMath::RoundToInt(Size.Y)), Width, Height);
 				++Failures;
 			}
 			UE_LOG(LogRacingRender, Log, TEXT("RG_CAPTURE %s ok gpu_ms=%.3f image_ms=%.3f taille=%dx%d %s"), *View.Name, GpuMs, ImageMs,
-				FMath::RoundToInt(Size.X), FMath::RoundToInt(Size.Y), Env ? *Env->Describe() : TEXT(""));
+				static_cast<int32>(FMath::RoundToInt(Size.X)), static_cast<int32>(FMath::RoundToInt(Size.Y)), Env ? *Env->Describe() : TEXT(""));
 			GpuLines.Add(FString::Printf(TEXT("%s-%s gpu_ms=%.3f image_ms=%.3f"), *Prefix, *View.Name, GpuMs, ImageMs));
 			++ViewIndex;
 			Stage = EStage::Pose;

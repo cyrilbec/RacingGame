@@ -598,25 +598,26 @@ Section optionnelle de `physics`. Chaque sous-section rend réglable un système
 }
 ```
 
-### Écran du tableau de bord (`dashboardDisplay`)
+### Écran du tableau de bord (`dashboardDisplay`, `lapTimerDisplay`)
 
-Section optionnelle **à la racine** de `vehicle.json`. Le jeu dessine l’écran dans un `SubViewport` et l’applique, avec un matériau sans éclairage, aux maillages situés sous `node`. Sans elle, la texture du modèle est conservée. Rien n’y est propre à un modèle.
+Sections optionnelles **à la racine** de `vehicle.json`, même schéma (`$defs/dashboardScreen`) : `dashboardDisplay` est l’écran principal (pages défilées par le pilote, notifications), `lapTimerDisplay` un second écran (par exemple l’afficheur de chrono). Le jeu dessine l’écran dans un `SubViewport` et l’applique, avec un matériau sans éclairage, aux maillages situés sous `node`. Sans section, la texture du modèle est conservée.
 
-- **`node`** : Chemin du nœud d’écran dans le modèle (obligatoire). Un nœud introuvable produit un avertissement et laisse le modèle intact.
-- **`layout`** : Gabarit qui dessine l’écran ; `generic` par défaut. Un autre gabarit s’ajoute en dérivant `DashboardScreen` côté client et en déclarant son nom et ses pages dans `DashboardLayout`.
-  - `generic` convient à toute voiture : pages `race`, `tyres`, `engine`, `timing`, `setup`, construites des seuls signaux.
-  - `gt3` reproduit l’écran de la 911 GT3 R (992) : pages `race1`, `race2`, `qual`, surcouches de limiteur, de valeur modifiée et de carburant bas.
-  - `amg` imite l’écran Bosch de la Mercedes-AMG GT3 Evo (`AmgDashboardScreen`) : bandeau ABS, TC, MAP et BB (ABS et TC passent à l’orange pendant leur action), rapport très grand avec la vitesse, temps du tour et écart, eau/huile et carburant. Pages `drive` (conduite), `tyres` (température et pression des quatre pneus), `timing` (tour, meilleur temps, écart). Surcouches du limiteur de stand (vert, rouge au dépassement), alarme moteur, réserve de carburant et valeur modifiée : comme la voiture n’a pas de LED de voyants, ABS, TC, réserve et alarme se montrent sur l’écran. La barre de régime est la rangée de 10 LED de `dashboardLights`. C’est une imitation : le contenu exact des pages de l’unité réelle n’est pas publié. Scénario Headless « tableau de bord : écran amg, chrono et LED de la Mercedes-AMG GT3 ».
-  - `lapTimer` : gabarit de l’afficheur de chrono (voir `lapTimerDisplay` ci-dessous).
-- **`widthPixels`, `heightPixels`** : Taille de l’image, 128 à 4096 pour la largeur, 64 à 4096 pour la hauteur ; 1024 × 512. Reprendre le rapport de l’écran.
-- **`uvOrigin`, `uvSize`** : Coin haut gauche et étendue, en UV du maillage, de la zone qui reçoit l’image ; `[0, 0]` et `[1, 1]`. Deux valeurs finies chacun, taille non nulle ; une taille négative retourne l’axe.
-- **`uvTransposed`** : Booléen, `false` par défaut. L’axe horizontal de l’image suit le V du maillage et l’axe vertical son U, pour un quad dont les UV sont tournés d’un quart de tour ; `uvOrigin` et `uvSize` sont alors donnés en (V, U).
-- **`pages`** : Pages offertes, dans l’ordre, parmi celles du gabarit, sans doublon ; toutes par défaut. Gabarit `generic` : `race` (rapport, vitesse, régime, ABS, TC, BB, MAP, carburant, températures, chrono), `tyres` (température, pression, usure et frein de chaque roue ; marqueur rouge sur la barre d’usure au-delà de 0,3 mm de plat), `engine` (eau, huile, carburant, débit, autonomie), `timing` (chrono, meilleur, écart, progression) et `setup` (réglages du cockpit et limiteur). Gabarit `gt3` : `race1`, `race2`, `qual`. Gabarit `amg` : `drive`, `tyres`, `timing`. Gabarit `lapTimer` : `timer`.
-- **`firstPage`** : Page affichée au départ ; la première de `pages` par défaut.
+**Tout l’écran est décrit ici** : aucune mise en page n’est codée, aucun code n’est propre à une voiture. L’hôte évalue textes, couleurs, fractions et visibilité ; chaque client dessine les primitives telles quelles. Schéma complet, catalogue des sources et spécification des primitives : [docs/ARCHITECTURE.md, « Écrans de bord »](../../docs/ARCHITECTURE.md#écrans-de-bord).
 
-Les seuils d’alarme (eau, huile), le régime maximal, la réserve et la consigne du limiteur viennent des sections `physics` de la voiture. Réglages de la Porsche (gabarit `gt3`, nœud `DISPLAY_243`, UV) : [SPECIFICATIONS.md](2024_porsche_992_gt3_r/SPECIFICATIONS.md).
+- **`node`** (obligatoire), **`widthPixels`**, **`heightPixels`** (128 à 4096, 64 à 4096 ; 1024 × 512 par défaut), **`uvOrigin`**, **`uvSize`**, **`uvTransposed`** : maillage et rectangle UV qui reçoivent l’image, comme avant. Un nœud introuvable produit un avertissement et laisse le modèle intact.
+- **`background`** : couleur du fond ; **`colors`** : palette nommée (`"label": "#9EABBD"`), utilisable partout où une couleur est attendue (`#RRGGBB`, `#RRGGBBAA` ou nom).
+- **`fontFile`** : police TrueType de l’écran, relative au paquet ; la police commune est `../../fonts/dashboard.ttf` (`content/fonts/`). Absente ou introuvable : police par défaut du client.
+- **`pages`** (obligatoire) : `[{ "id": …, "elements": [ … ] }]`, ids distincts, dans l’ordre de défilement ; **`firstPage`** : page affichée au départ.
+- **`layers`** : groupes d’éléments dessinés sur toutes les pages, après la page, tant que `when` est vrai ; `hidesPage` masque la page et les calques précédents (limiteur de stand, moteur coupé).
+- **`notice`** : cadre de la notification d’une valeur changée (boîte, couleurs, taille, ligne de base `textY`, `maxLines`, `fade`) ; absent : cadre centré qui s’estompe.
+- **Éléments** : `rect`, `text`, `bar`, `arc`, `led`, `image`, `segments` (rangée allumée jusqu’à une fraction, zones de couleur), `pageDots` (un point par page). Position et taille en pixels de l’image (`x`, `y`, `w`, `h`), condition d’affichage `when`, cas `cases` (texte, couleurs ou fraction remplacés quand une condition est vraie).
+- **Textes** : modèle avec champs `{source}`, `{source:format}`, `{source*k+o:format}` (format numérique .NET, `int`, `time`, `minutes`, `gear`) ; une source absente remplace le texte, ou son groupe `[ … ]`, par `missing` (« — »).
+- **Conditions** : source vraie, disponible, comparée à une valeur ou à une autre source, changée depuis moins de N s, clignotant (`blinkHz`), page affichée, et `all`, `any`, `not`.
+- **Animations** : `values` (expressions nommées : `+ - * /`, `min`, `max`, `clamp`, `abs`, `floor`, `lerp`, `step`) et `animations` (valeur qui rejoint sa cible en `durationSeconds` selon `easing`) deviennent des sources de l’écran ; tout élément accepte `transform` (décalage, échelle, rotation, opacité, en expressions), `colorTo` + `colorMix` ; une image accepte une séquence `images` choisie par `frame` (par exemple `clockSeconds * 12`). Plafonds : 64 valeurs, 32 interpolations, 256 caractères par expression (évaluées à chaque image).
 
-**Afficheur de chrono (`lapTimerDisplay`)** (facultatif) : second écran, même schéma que `dashboardDisplay` (nœud, `widthPixels`, `heightPixels`, `uvOrigin`, `uvSize`, `uvTransposed`, `layout`). Le manifeste doit renseigner `layout: "lapTimer"` : sans lui, le gabarit par défaut est `generic`. Page `timer` : chrono en direct de la spéciale, écart au meilleur temps ; texte blanc, chiffres sept segments italiques façon LCD Racelogic, segments éteints en filigrane, dessinés en polygones sans fichier de police.
+Procédure pas à pas pour un nouvel écran : [docs/dashboards-guide.md](../../docs/dashboards-guide.md).
+
+Le chargement refuse un type, une source, une couleur, un modèle de texte ou une page inconnus, en nommant le chemin JSON ; les deux écrans ensemble ont au plus 160 éléments (calques plus la plus grande page). Écrans migrés : gabarit GT3 des deux Porsche (pages `race1`, `race2`, `qual`, calques carburant bas et limiteur), Bosch de la Mercedes-AMG GT3 (`drive`, `tyres`, `timing`, bandeau ABS/TC/MAP/BB), chrono sept segments des GT3 R et AMG (`timer`), écran de la monoplace (`race`, `tyres`, `timing`). Réglages de la Porsche (nœud `DISPLAY_243`, UV) : [SPECIFICATIONS.md](2024_porsche_992_gt3_r/SPECIFICATIONS.md).
 
 ### Audio véhicule (optionnel)
 

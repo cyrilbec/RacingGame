@@ -100,7 +100,7 @@ internal sealed class CsClientReader : ClientReader
         _text = string.Join('\n', _files.Select(File.ReadAllText));
         // Une variable (alias) ne vaut que dans son groupe : fichiers d'une même classe partielle (même dossier, même nom avant le premier point),
         // jamais d'un nom de variable commun à deux types dans deux classes sans lien. Le chemin entier depuis le bloc se cherche partout.
-        // Les champs protégés d'une classe de base sont visibles de ses classes dérivées, d'un autre fichier (_screen de DashboardScreen dans Gt3DashboardScreen).
+        // Les champs protégés d'une classe de base sont visibles de ses classes dérivées, d'un autre fichier (un champ protégé d'une classe de base lu par une classe dérivée).
         string inherited = string.Join('\n', _files.SelectMany(File.ReadLines).Where(l => l.TrimStart().StartsWith("protected ", StringComparison.Ordinal) && l.TrimEnd().EndsWith(';')));
         _groups = [.. _files.GroupBy(f => Path.GetDirectoryName(f) + "/" + Path.GetFileName(f).Split('.')[0]).Select(g => string.Join('\n', g.Select(File.ReadAllText)) + "\n" + inherited)];
     }

@@ -336,7 +336,9 @@ bool ARacingCarPawn::BuildCar(const rg_session_info& Session)
 		});
 		Dashboard = NewObject<URacingDashboard>(this, TEXT("Dashboard"));
 		Dashboard->RegisterComponent();
-		Dashboard->Build(*VisualInfo, [&Nodes](const FString& Name) -> USceneComponent*
+		// Paquet du véhicule (police et images des écrans) : vehicles/<id> du dossier de contenu partagé.
+		const FString PackageDirectory = FPaths::Combine(URacingHostSettings::ResolveProjectPath(GetDefault<URacingHostSettings>()->ContentRoot), TEXT("vehicles"), VehicleId);
+		Dashboard->Build(*VisualInfo, PackageDirectory, [&Nodes](const FString& Name) -> USceneComponent*
 		{
 			const auto Found = Nodes.find(Key(Name));
 			return Found == Nodes.end() ? nullptr : Found->second.Component;

@@ -3,73 +3,63 @@ using RacingGame.Host;
 
 namespace RacingGame.Client.Godot.Vehicle;
 
-/// <summary>Static facts of the vehicle the screen needs for its scales and alarms.</summary>
-internal sealed record DashboardScreenLimits(
-    float IdleRpm, float RedlineRpm, float WaterAlarmC, float OilAlarmC, float FuelCapacityKg,
-    float FuelDensityKgPerLiter, float PitLimitKph, IReadOnlyList<string> EngineMapNames);
-
 /// <summary>
-/// Draws the pages of the dashboard screen with plain canvas items, for a <see cref="SubViewport"/>. It knows the
-/// signals and the vehicle limits, never the model: the pages offered come from <c>dashboardDisplay.pages</c>.
+/// Dessine un écran de bord décrit par <see cref="DashboardDisplayInfo"/> (JSON du véhicule résolu par l'hôte) dans un <see cref="SubViewport"/> :
+/// les éléments de la page affichée puis ceux des calques, chacun avec les valeurs publiées dans <c>DashboardScreenView.Elements[Slot]</c>.
+/// Aucune règle : primitives de docs/ARCHITECTURE.md (« Écrans de bord ») seulement, identiques pour tout véhicule.
 /// </summary>
-internal abstract partial class DashboardScreen : Control
+internal sealed partial class DashboardScreen : Control
 {
-    protected static readonly Color Background = new(0.015f, 0.02f, 0.03f);
-    protected static readonly Color Panel = new(0.07f, 0.09f, 0.12f);
-    protected static readonly Color Dim = new(0.45f, 0.52f, 0.6f);
-    protected static readonly Color White = new(0.95f, 0.97f, 1f);
-    protected static readonly Color Green = new(0.18f, 0.9f, 0.4f);
-    protected static readonly Color Amber = new(1f, 0.69f, 0.05f);
-    protected static readonly Color Red = new(1f, 0.2f, 0.12f);
-    protected static readonly Color Blue = new(0.25f, 0.6f, 1f);
-    protected static readonly Color Cyan = new(0.3f, 0.9f, 0.95f);
+    private readonly DashboardDisplayInfo _info;
+    private readonly bool _lapTimer;
+    private readonly string? _packageDirectory;
+    private readonly Dictionary<string, Texture2D?> _images = [];
+    private Font _font = null!;
+    private DashboardScreenView _screen;
+    private double _clock;
+    private double _noticeUntil;
+    private string _notice = "";
+    private int _page;
 
-
-    protected readonly IReadOnlyList<string> _pages;
-    protected readonly DashboardScreenLimits _limits;
-    protected Font _font = null!;
-    protected DashboardView _signals;
-    protected DashboardScreenView _screen;
-    protected double _clock;
-    protected double _noticeUntil;
-    protected string _notice = "";
-    protected int _page;
-
-    protected DashboardScreen(IReadOnlyList<string> pages, string? firstPage, DashboardScreenLimits limits)
+    /// <param name="lapTimer">Second écran : sa page est <c>LapTimerPage</c> au lieu de <c>Page</c>.</param>
+    /// <param name="packageDirectory">Dossier du paquet du véhicule, base des chemins de police et d'images.</param>
+    public DashboardScreen(DashboardDisplayInfo info, bool lapTimer, string? packageDirectory)
     {
-        _pages = pages;
-        _limits = limits;
-        _page = firstPage is null ? 0 : Math.Max(0, pages.ToList().IndexOf(firstPage));
+        _info = info;
+        _lapTimer = lapTimer;
+        _packageDirectory = packageDirectory;
+        _page = info.FirstPage is null ? 0 : Math.Max(0, info.Pages.ToList().IndexOf(info.FirstPage));
     }
 
-    /// <summary>Builds the screen of a layout (<see cref="DashboardLayoutId"/>); the generic one for an unknown name.</summary>
-    public static DashboardScreen Create(string layout, IReadOnlyList<string> pages, string? firstPage, DashboardScreenLimits limits) => layout switch
-    {
-        DashboardLayoutId.Gt3 => new Gt3DashboardScreen(pages, firstPage, limits),
-        DashboardLayoutId.Amg => new AmgDashboardScreen(pages, firstPage, limits),
-        DashboardLayoutId.LapTimer => new LapTimerDashboardScreen(pages, firstPage, limits),
-        _ => new GenericDashboardScreen(pages, firstPage, limits)
-    };
-
-    public string CurrentPage => _pages[_page];
-    public int PageCount => _pages.Count;
+    public string CurrentPage => _info.Pages.Count == 0 ? "" : _info.Pages[_page];
+    public int PageCount => _info.Pages.Count;
 
     public override void _Ready()
     {
-        _font = ThemeDB.FallbackFont;
+        _font = LoadFont() ?? ThemeDB.FallbackFont;
         MouseFilter = MouseFilterEnum.Ignore;
     }
 
-    /// <summary>Verification tools only: the page shown until the next presented frame, whose page comes from the host.</summary>
+    private Font? LoadFont()
+    {
+        if (_info.FontFile is null || _packageDirectory is null) return null;
+        string path = _packageDirectory.PathJoin(_info.FontFile).SimplifyPath();
+        FontFile font = new();
+        if (font.LoadDynamicFont(path) == Error.Ok) return font;
+        GD.PushWarning($"Dashboard font not found, default font used: {path}");
+        return null;
+    }
+
+    /// <summary>Outils de vérification seulement : page montrée jusqu'à la prochaine image, dont la page vient de l'hôte.</summary>
     public void SetPage(int index)
     {
-        _page = Math.Clamp(index, 0, _pages.Count - 1);
+        _page = Math.Clamp(index, 0, Math.Max(0, _info.Pages.Count - 1));
         QueueRedraw();
     }
 
     public bool ShowPage(string page)
     {
-        int index = _pages.ToList().IndexOf(page);
+        int index = _info.Pages.ToList().IndexOf(page);
         if (index < 0) return false;
         SetPage(index);
         return true;
@@ -81,70 +71,164 @@ internal abstract partial class DashboardScreen : Control
         _noticeUntil = clock + PresentationConstants.DashboardNoticeSeconds;
     }
 
-    /// <summary>Stores the frame the host published: the page, the slots to draw and the raw signals for the lights.</summary>
-    public void Present(in DashboardView signals, in DashboardScreenView screen, double clock)
+    /// <summary>Retient l'image publiée par l'hôte : page et valeurs des éléments.</summary>
+    public void Present(in DashboardScreenView screen, double clock)
     {
-        _signals = signals;
         _screen = screen;
         _clock = clock;
-        if (screen.PageCount > 0 && _pages.Count > 0) _page = Math.Min(screen.Page, _pages.Count - 1);
-        OnPresented();
+        int page = _lapTimer ? screen.LapTimerPage : screen.Page;
+        if (_info.Pages.Count > 0) _page = Math.Min(page, _info.Pages.Count - 1);
         QueueRedraw();
     }
 
     public override void _Draw()
     {
-        Vector2 size = Size;
-        DrawRect(new Rect2(Vector2.Zero, size), Background);
-        DrawLayout(new Rect2(Vector2.Zero, size));
-        if (_clock < _noticeUntil) DrawNotice(size);
+        DrawRect(new Rect2(Vector2.Zero, Size), ToColor(_info.Background));
+        if (_page < _info.PageLayouts.Count)
+            foreach (DashboardElementInfo element in _info.PageLayouts[_page].Elements) DrawElement(element);
+        foreach (DashboardElementInfo element in _info.Layers) DrawElement(element);
+        if (_info.Notice is { } notice && _clock < _noticeUntil) DrawNotice(notice);
     }
 
-    /// <summary>Draws the current page of the layout inside the given bounds.</summary>
-    protected abstract void DrawLayout(Rect2 bounds);
+    // ---------------------------------------------------------------- primitives
 
-    /// <summary>Called for each presented frame, after the data is stored, so a layout can track what changed.</summary>
-    protected virtual void OnPresented() { }
-
-
-    // ---------------------------------------------------------------- values
-
-    protected bool Active(DashboardSignalId id) => (_signals.AvailableMask & (1UL << (int)id)) != 0 && _signals.Values[(int)id] > 0.5f;
-    protected bool Blink(float hertz) => (int)(_clock * hertz * 2d) % 2 == 0;
-
-    protected ref readonly DashSlotView SlotOf(DashSlot slot) => ref _screen.Slots[(int)slot];
-    protected string SlotText(DashSlot slot) => _screen.Slots[(int)slot].Text.Text();
-    protected bool SlotPresent(DashSlot slot) => _screen.Slots[(int)slot].Present != 0;
-    protected float SlotValue(DashSlot slot) => _screen.Slots[(int)slot].Value;
-    protected Color SlotColor(DashSlot slot) => ToColor(_screen.Slots[(int)slot].Color);
-
-    protected static Color ToColor(HudColor color) => new(color.R / 255f, color.G / 255f, color.B / 255f, color.A / 255f);
-
-    protected void Text(string text, float x, float baseline, int size, Color color,
-        HorizontalAlignment alignment = HorizontalAlignment.Left, float width = -1f)
+    private void DrawElement(DashboardElementInfo e)
     {
-        // For centred and right-aligned text, x is the middle or right edge of a box of the given width.
-        float left = alignment switch
+        if (e.Slot < 0 || e.Slot >= DashElements.MaxElements) return;
+        ref readonly DashElementView view = ref _screen.Elements[e.Slot];
+        if (view.Visible == 0 || view.Opacity <= 0f) return;
+        Color color = ToColor(view.Color), secondary = ToColor(view.Secondary);
+        color.A *= view.Opacity;
+        secondary.A *= view.Opacity;
+        Rect2 box = new(e.X, e.Y, e.Width, e.Height);
+        // Transformation reçue de l'hôte : décalage, puis rotation et échelle autour du pivot.
+        bool transformed = view.OffsetX != 0f || view.OffsetY != 0f || view.Scale != 1f || view.RotationDegrees != 0f;
+        if (transformed)
         {
-            HorizontalAlignment.Center when width > 0f => x - width / 2f,
-            HorizontalAlignment.Right when width > 0f => x - width,
-            _ => x
+            Vector2 pivot = new(e.PivotX, e.PivotY);
+            Transform2D matrix = Transform2D.Identity.Translated(-pivot).Scaled(new Vector2(view.Scale, view.Scale))
+                .Rotated(Mathf.DegToRad(view.RotationDegrees)).Translated(pivot + new Vector2(view.OffsetX, view.OffsetY));
+            DrawSetTransformMatrix(matrix);
+        }
+        DrawPrimitive(e, in view, box, color, secondary);
+        if (transformed) DrawSetTransformMatrix(Transform2D.Identity);
+    }
+
+    private void DrawPrimitive(DashboardElementInfo e, in DashElementView view, Rect2 box, Color color, Color secondary)
+    {
+        switch (e.Kind)
+        {
+            case DashboardPrimitiveKind.Rect:
+                if (color.A > 0f) DrawRect(box, color);
+                if (e.StrokeWidth > 0f && secondary.A > 0f) DrawRect(box, secondary, false, e.StrokeWidth);
+                break;
+            case DashboardPrimitiveKind.Text:
+                DrawText(e, e.FixedText ?? view.Text.Text(), color);
+                break;
+            case DashboardPrimitiveKind.Bar:
+                DrawBar(box, e.Direction, view.Value, color, secondary);
+                break;
+            case DashboardPrimitiveKind.Arc:
+            {
+                Vector2 center = box.GetCenter();
+                float radius = Mathf.Min(box.Size.X, box.Size.Y) / 2f - e.Thickness / 2f;
+                float start = Mathf.DegToRad(e.StartDegrees), end = Mathf.DegToRad(e.EndDegrees);
+                DrawArc(center, radius, start, end, 64, secondary, e.Thickness, true);
+                float fraction = Mathf.Clamp(view.Value, 0f, 1f);
+                if (fraction > 0f) DrawArc(center, radius, start, start + (end - start) * fraction, 64, color, e.Thickness, true);
+                break;
+            }
+            case DashboardPrimitiveKind.Led:
+            {
+                float radius = Mathf.Min(box.Size.X, box.Size.Y) / 2f;
+                DrawCircle(box.GetCenter(), radius, color);
+                if (e.StrokeWidth > 0f && secondary.A > 0f) DrawArc(box.GetCenter(), radius, 0f, Mathf.Tau, 32, secondary, e.StrokeWidth, true);
+                break;
+            }
+            case DashboardPrimitiveKind.Image:
+                if (e.ImagePaths.Count > 0 && Image(e.ImagePaths[view.Frame % e.ImagePaths.Count]) is { } texture)
+                    DrawTextureRect(texture, box, false, color);
+                break;
+        }
+    }
+
+    /// <summary>Texte : x = bord gauche, centre ou bord droit de la boîte de largeur <c>Width</c> ; y = ligne de base (haut des chiffres en sept segments).</summary>
+    private void DrawText(DashboardElementInfo e, string text, Color color)
+    {
+        if (text.Length == 0) return;
+        HorizontalAlignment align = Align(e.Align);
+        if (e.Font == DashboardFont.SevenSegment)
+        {
+            DashboardSevenSegment.Draw(this, text, e.X, e.Y, e.FontSize, e.Width, align, color);
+            return;
+        }
+        float width = e.Width > 0f ? e.Width : -1f;
+        float left = align switch
+        {
+            HorizontalAlignment.Center when width > 0f => e.X - width / 2f,
+            HorizontalAlignment.Right when width > 0f => e.X - width,
+            _ => e.X
         };
-        DrawString(_font, new Vector2(left, baseline), text, alignment, width, size, color);
+        int size = Mathf.Max(1, Mathf.RoundToInt(e.FontSize));
+        if (e.MaxLines > 1) DrawMultilineString(_font, new Vector2(left, e.Y), text, align, width, size, e.MaxLines, color);
+        else DrawString(_font, new Vector2(left, e.Y), text, align, width, size, color);
     }
 
-    protected void Bar(Rect2 rect, float fraction, Color color)
+    private void DrawBar(Rect2 box, DashboardBarDirection direction, float value, Color color, Color track)
     {
-        DrawRect(rect, new Color(1, 1, 1, 0.1f));
-        DrawRect(new Rect2(rect.Position, new Vector2(rect.Size.X * Mathf.Clamp(fraction, 0f, 1f), rect.Size.Y)), color);
+        if (track.A > 0f) DrawRect(box, track);
+        if (direction == DashboardBarDirection.Centered)
+        {
+            float half = Mathf.Clamp(value, -1f, 1f) * box.Size.X / 2f, middle = box.GetCenter().X;
+            if (half != 0f) DrawRect(new Rect2(Mathf.Min(middle, middle + half), box.Position.Y, Mathf.Abs(half), box.Size.Y), color);
+            return;
+        }
+        float f = Mathf.Clamp(value, 0f, 1f);
+        if (f <= 0f) return;
+        Rect2 fill = direction switch
+        {
+            DashboardBarDirection.Left => new Rect2(box.End.X - box.Size.X * f, box.Position.Y, box.Size.X * f, box.Size.Y),
+            DashboardBarDirection.Up => new Rect2(box.Position.X, box.End.Y - box.Size.Y * f, box.Size.X, box.Size.Y * f),
+            DashboardBarDirection.Down => new Rect2(box.Position, new Vector2(box.Size.X, box.Size.Y * f)),
+            _ => new Rect2(box.Position, new Vector2(box.Size.X * f, box.Size.Y))
+        };
+        DrawRect(fill, color);
     }
 
-    protected virtual void DrawNotice(Vector2 size)
+    /// <summary>Notification d'une valeur changée (texte des événements de l'hôte) dans le cadre décrit ; estompée à la fin si demandé.</summary>
+    private void DrawNotice(DashboardNoticeInfo n)
     {
-        float fade = Mathf.Clamp((float)(_noticeUntil - _clock) / (float)PresentationConstants.DashboardNoticeFadeSeconds, 0f, 1f);
-        Rect2 box = new(size.X * 0.12f, size.Y * 0.3f, size.X * 0.76f, size.Y * 0.32f);
-        DrawRect(box, new Color(0f, 0f, 0f, 0.88f * fade));
-        DrawRect(box, new Color(Cyan, fade), false, 3f);
-        Text(_notice, box.GetCenter().X, box.GetCenter().Y + 22, 56, new Color(White, fade), HorizontalAlignment.Center, box.Size.X);
+        float fade = !n.Fade ? 1f
+            : Mathf.Clamp((float)(_noticeUntil - _clock) / (float)PresentationConstants.DashboardNoticeFadeSeconds, 0f, 1f);
+        Color Faded(HudColor c) { Color color = ToColor(c); color.A *= fade; return color; }
+        Rect2 box = new(n.X, n.Y, n.Width, n.Height);
+        DrawRect(box, Faded(n.Fill));
+        if (n.StrokeWidth > 0f) DrawRect(box, Faded(n.Stroke), false, n.StrokeWidth);
+        float width = n.Width - 2f * n.Padding;
+        Vector2 position = new(n.X + n.Padding, n.Y + n.TextBaseline);
+        int size = Mathf.Max(1, Mathf.RoundToInt(n.FontSize));
+        if (n.MaxLines > 1) DrawMultilineString(_font, position, _notice, Align(n.Align), width, size, n.MaxLines, Faded(n.TextColor));
+        else DrawString(_font, position, _notice, Align(n.Align), width, size, Faded(n.TextColor));
     }
+
+    private Texture2D? Image(string? path)
+    {
+        if (path is null || _packageDirectory is null) return null;
+        if (_images.TryGetValue(path, out Texture2D? cached)) return cached;
+        string full = _packageDirectory.PathJoin(path).SimplifyPath();
+        Image? image = global::Godot.Image.LoadFromFile(full);
+        Texture2D? texture = image is null ? null : ImageTexture.CreateFromImage(image);
+        if (texture is null) GD.PushWarning($"Dashboard image not found: {full}");
+        _images[path] = texture;
+        return texture;
+    }
+
+    private static HorizontalAlignment Align(DashboardTextAlign align) => align switch
+    {
+        DashboardTextAlign.Center => HorizontalAlignment.Center,
+        DashboardTextAlign.Right => HorizontalAlignment.Right,
+        _ => HorizontalAlignment.Left
+    };
+
+    private static Color ToColor(HudColor color) => new(color.R / 255f, color.G / 255f, color.B / 255f, color.A / 255f);
 }

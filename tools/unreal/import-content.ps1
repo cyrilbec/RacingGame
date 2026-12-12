@@ -11,7 +11,7 @@ $journal = Join-Path $depot 'src\clients\RacingGame.Client.Unreal\Saved\Logs\Rac
 $editeur = Join-Path $racine 'Engine\Binaries\Win64\UnrealEditor-Cmd.exe'
 
 $voitures = @($Vehicle | ForEach-Object { $_ -split ',' } | Where-Object { $_ } | Select-Object -Unique)
-$arguments = @($uproject, '-run=pythonscript', "-script=`"$script --stage $Stage$(if ($voitures) { ' --vehicle ' + ($voitures -join ' ') })`"", '-unattended', '-nosplash', '-nullrhi', '-LogCmds="LogJson off"')
+$arguments = @($uproject, '-run=pythonscript', "-script=`"$script --stage $Stage$(if ($voitures) { ' --vehicle ' + ($voitures -join ' ') })`"", '-unattended', '-nosplash', '-AllowCommandletRendering','-LogCmds="LogJson off"')
 # Réimport propre : les anciens assets (types de maillage, textures importées une seule fois) ne doivent pas subsister.
 # L'empreinte est retirée avant et écrite après un import réussi (rg_stamp.py, lue par prepare.ps1).
 $empreinte = Join-Path $PSScriptRoot 'rg_stamp.py'

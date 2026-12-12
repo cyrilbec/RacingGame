@@ -22,7 +22,7 @@ public sealed partial class GameHost
             return default;
         }
         if (!double.IsFinite(command.TimeSeconds)) throw new ArgumentException("répétition du tableau de bord : temps non fini.");
-        _dashboardRehearsal ??= new DashboardRehearsal(VehicleConfigurationInfo.Display(_definition.DashboardDisplay), _dashboardLimits,
+        _dashboardRehearsal ??= new DashboardRehearsal(_definition, _dashboardLimits,
             _fuelDensityKgPerLiter, DashboardLightsConversion.From(_definition.DashboardLights));
         _rehearsedScreen = _dashboardRehearsal.Present(in command);
         return _rehearsedScreen;

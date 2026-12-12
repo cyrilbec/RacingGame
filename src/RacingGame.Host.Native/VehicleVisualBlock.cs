@@ -13,6 +13,58 @@ internal unsafe struct RgWiperBladeInfo
     public float SweepAngleDeg, RestAngleDeg, PhaseDeg, RadiusM;
 }
 
+/// <summary>Miroir de <c>rg_dash_element_info</c> (rg_host.h) : énumérations en <c>int</c>.</summary>
+[StructLayout(LayoutKind.Sequential)]
+internal unsafe struct RgDashElementInfo
+{
+    public int Kind, Slot;
+    public float X, Y, Width, Height;
+    public byte* FixedText;
+    public float FontSize;
+    public int Align, Font, MaxLines;
+    public float StrokeWidth;
+    public int Direction;
+    public float StartDegrees, EndDegrees, Thickness;
+    public int ImageCount;
+    public byte** ImagePaths;
+    public float PivotX, PivotY;
+}
+
+/// <summary>Miroir de <c>rg_dash_page_info</c> (rg_host.h).</summary>
+[StructLayout(LayoutKind.Sequential)]
+internal unsafe struct RgDashPageInfo
+{
+    public byte* Id;
+    public int ElementCount;
+    public RgDashElementInfo* Elements;
+}
+
+/// <summary>Miroir de <c>rg_dash_notice_info</c> (rg_host.h).</summary>
+[StructLayout(LayoutKind.Sequential)]
+internal struct RgDashNoticeInfo
+{
+    public float X, Y, Width, Height;
+    public HudColor Fill, Stroke;
+    public float StrokeWidth;
+    public HudColor TextColor;
+    public float FontSize, TextBaseline, Padding;
+    public int Align, MaxLines, Fade;
+}
+
+/// <summary>Miroir de <c>rg_display_screen</c> (rg_host.h).</summary>
+[StructLayout(LayoutKind.Sequential)]
+internal unsafe struct RgDisplayScreen
+{
+    public HudColor Background;
+    public byte* FontFile;
+    public int PageLayoutCount;
+    public RgDashPageInfo* PageLayouts;
+    public int LayerCount;
+    public RgDashElementInfo* Layers;
+    public int HasNotice;
+    public RgDashNoticeInfo Notice;
+}
+
 /// <summary>Miroir de <c>rg_display_info</c> (rg_host.h) ; <see cref="Node"/> nul = écran absent.</summary>
 [StructLayout(LayoutKind.Sequential)]
 internal unsafe struct RgDisplayInfo
@@ -22,7 +74,7 @@ internal unsafe struct RgDisplayInfo
     public fixed float UvOrigin[2];
     public fixed float UvSize[2];
     public int UvTransposed;
-    public byte* Layout;
+    public RgDisplayScreen* Screen;
     public int PageCount;
     public byte** Pages;
     public byte* FirstPage;
@@ -135,6 +187,52 @@ internal sealed unsafe class VehicleVisualBlock : IDisposable
             }
             return array;
         }
+        RgDashElementInfo* Elements(IReadOnlyList<DashboardElementInfo> list)
+        {
+            if (list.Count == 0) return null;
+            RgDashElementInfo* array = (RgDashElementInfo*)Alloc((nuint)(sizeof(RgDashElementInfo) * list.Count), 8);
+            for (int i = 0; i < list.Count; i++)
+            {
+                DashboardElementInfo e = list[i];
+                RgDashElementInfo o = new()
+                {
+                    Kind = (int)e.Kind, Slot = e.Slot, X = e.X, Y = e.Y, Width = e.Width, Height = e.Height, FixedText = Str(e.FixedText),
+                    FontSize = e.FontSize, Align = (int)e.Align, Font = (int)e.Font, MaxLines = e.MaxLines, StrokeWidth = e.StrokeWidth,
+                    Direction = (int)e.Direction, StartDegrees = e.StartDegrees, EndDegrees = e.EndDegrees, Thickness = e.Thickness,
+                    ImageCount = e.ImagePaths.Count, ImagePaths = Strings(e.ImagePaths), PivotX = e.PivotX, PivotY = e.PivotY,
+                };
+                if (array != null) array[i] = o;
+            }
+            return array;
+        }
+        RgDisplayScreen* Screen(DashboardDisplayInfo d)
+        {
+            RgDisplayScreen* s = (RgDisplayScreen*)Alloc((nuint)sizeof(RgDisplayScreen), 8);
+            RgDashPageInfo* pages = d.PageLayouts.Count == 0 ? null : (RgDashPageInfo*)Alloc((nuint)(sizeof(RgDashPageInfo) * d.PageLayouts.Count), 8);
+            for (int i = 0; i < d.PageLayouts.Count; i++)
+            {
+                DashboardPageInfo page = d.PageLayouts[i];
+                RgDashPageInfo o = new() { Id = Str(page.Id), ElementCount = page.Elements.Count, Elements = Elements(page.Elements) };
+                if (pages != null) pages[i] = o;
+            }
+            RgDisplayScreen screen = new()
+            {
+                Background = d.Background, FontFile = Str(d.FontFile), PageLayoutCount = d.PageLayouts.Count, PageLayouts = pages,
+                LayerCount = d.Layers.Count, Layers = Elements(d.Layers),
+            };
+            if (d.Notice is { } n)
+            {
+                screen.HasNotice = 1;
+                screen.Notice = new RgDashNoticeInfo
+                {
+                    X = n.X, Y = n.Y, Width = n.Width, Height = n.Height, Fill = n.Fill, Stroke = n.Stroke, StrokeWidth = n.StrokeWidth,
+                    TextColor = n.TextColor, FontSize = n.FontSize, TextBaseline = n.TextBaseline, Padding = n.Padding, Align = (int)n.Align,
+                    MaxLines = n.MaxLines, Fade = n.Fade ? 1 : 0,
+                };
+            }
+            if (s != null) *s = screen;
+            return s;
+        }
         RgDisplayInfo Display(DashboardDisplayInfo? d)
         {
             RgDisplayInfo o = default;
@@ -145,7 +243,7 @@ internal sealed unsafe class VehicleVisualBlock : IDisposable
             o.UvOrigin[0] = d.UvOrigin[0]; o.UvOrigin[1] = d.UvOrigin[1];
             o.UvSize[0] = d.UvSize[0]; o.UvSize[1] = d.UvSize[1];
             o.UvTransposed = d.UvTransposed ? 1 : 0;
-            o.Layout = Str(d.Layout);
+            o.Screen = Screen(d);
             o.PageCount = d.Pages.Count;
             o.Pages = Strings(d.Pages);
             o.FirstPage = Str(d.FirstPage);

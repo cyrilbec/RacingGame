@@ -30,8 +30,8 @@ internal static class SessionInfoBuilder
             new SpawnInfo(coordinates.Position(spawn.PositionMeters), coordinates.Rotation(spawn.Orientation)),
             DamageZones(specs.Damage), specs.Damage is not null, Visual(definition.Visual) with
             {
-                DamageZoneNames = DamageZoneNames(), DashboardDisplay = VehicleConfigurationInfo.Display(definition.DashboardDisplay),
-                LapTimerDisplay = VehicleConfigurationInfo.Display(definition.LapTimerDisplay),
+                DamageZoneNames = DamageZoneNames(), DashboardDisplay = VehicleConfigurationInfo.Displays(definition).Main,
+                LapTimerDisplay = VehicleConfigurationInfo.Displays(definition).LapTimer,
                 DashboardLightNodes = DashboardLightNodes(definition),
                 DashboardSignals = RacingGame.Physics.Dashboard.DashboardSignal.All
             })

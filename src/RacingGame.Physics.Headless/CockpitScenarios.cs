@@ -53,26 +53,41 @@ internal static class CockpitScenarios
 
         DashboardDisplayConfiguration display = package.DashboardDisplay
             ?? throw new InvalidOperationException("la Porsche doit déclarer un écran de tableau de bord");
-        Require(display.Node.EndsWith("DISPLAY_243", StringComparison.Ordinal) && display.Layout == DashboardLayout.Gt3 &&
-            display.EffectivePages.SequenceEqual([DashboardPage.Race1, DashboardPage.Race2, DashboardPage.Qual]),
-            "l’écran de la Porsche est DISPLAY_243, gabarit gt3 avec les pages Race 1, Race 2 et Qual");
+        Require(display.Node.EndsWith("DISPLAY_243", StringComparison.Ordinal) && display.PageIds.SequenceEqual(["race1", "race2", "qual"])
+            && display.FirstPage == "race1" && display.Layers is { Count: 3 } && display.Layers[2].HidesPage,
+            "l’écran de la Porsche est DISPLAY_243, décrit en JSON avec les pages Race 1, Race 2 et Qual et les calques commun, carburant bas et limiteur");
         DashboardDisplayConfiguration timer = package.LapTimerDisplay
             ?? throw new InvalidOperationException("la Porsche doit déclarer l’afficheur de chrono (boîtier Racelogic)");
-        Require(timer.Node.EndsWith("DISPALY_RACELOGIC_245", StringComparison.Ordinal) && timer.Layout == DashboardLayout.LapTimer &&
-            timer.UvTransposed && timer.EffectivePages.SequenceEqual([DashboardPage.Timer]),
-            "l’afficheur de chrono de la Porsche est DISPALY_RACELOGIC_245, gabarit lapTimer, UV transposées");
-        Require(new DashboardDisplayConfiguration { Node = "A" }.EffectivePages.SequenceEqual(DashboardPage.All) &&
-            new DashboardDisplayConfiguration { Node = "A", Layout = DashboardLayout.Gt3 }.EffectivePages.Count == 3,
-            "sans liste de pages, l’écran offre les pages de son gabarit (générique par défaut)");
+        Require(timer.Node.EndsWith("DISPALY_RACELOGIC_245", StringComparison.Ordinal) && timer.UvTransposed && timer.PageIds.SequenceEqual(["timer"])
+            && timer.Pages[0].Elements.All(element => element.Font == "sevenSegment"),
+            "l’afficheur de chrono de la Porsche est DISPALY_RACELOGIC_245, page timer en sept segments, UV transposées");
 
-        ExpectInvalidDisplay(new() { Node = "" }, "node");
-        ExpectInvalidDisplay(new() { Node = "A", Pages = ["inconnue"] }, "pages");
-        ExpectInvalidDisplay(new() { Node = "A", Pages = ["race", "race"] }, "pages");
-        ExpectInvalidDisplay(new() { Node = "A", UvSize = [1f, 0f] }, "uvSize");
-        ExpectInvalidDisplay(new() { Node = "A", WidthPixels = 10 }, "widthPixels");
-        ExpectInvalidDisplay(new() { Node = "A", FirstPage = "setup", Pages = ["race"] }, "firstPage");
-        ExpectInvalidDisplay(new() { Node = "A", Layout = "inconnu" }, "layout");
-        ExpectInvalidDisplay(new() { Node = "A", Layout = DashboardLayout.Gt3, Pages = ["race"] }, "pages");
+        DashboardPageConfiguration Page(string id, params DashboardScreenElementConfiguration[] elements) => new() { Id = id, Elements = [.. elements] };
+        DashboardScreenElementConfiguration Text(string text) => new() { Type = "text", Text = text };
+        ExpectInvalidDisplay(new() { Node = "", Pages = [Page("race")] }, "node");
+        ExpectInvalidDisplay(new() { Node = "A" }, "pages");
+        ExpectInvalidDisplay(new() { Node = "A", Pages = [Page("race"), Page("race")] }, "pages");
+        ExpectInvalidDisplay(new() { Node = "A", Pages = [Page("race")], UvSize = [1f, 0f] }, "uvSize");
+        ExpectInvalidDisplay(new() { Node = "A", Pages = [Page("race")], WidthPixels = 10 }, "widthPixels");
+        ExpectInvalidDisplay(new() { Node = "A", FirstPage = "setup", Pages = [Page("race")] }, "firstPage");
+        ExpectInvalidDisplay(new() { Node = "A", Pages = [Page("race", new DashboardScreenElementConfiguration { Type = "inconnu" })] }, "unknown element type");
+        ExpectInvalidDisplay(new() { Node = "A", Pages = [Page("race", Text("{inconnue:0}"))] }, "source inconnue");
+        ExpectInvalidDisplay(new() { Node = "A", Pages = [Page("race", Text("{rpm:0"))] }, "sans « } »");
+        ExpectInvalidDisplay(new() { Node = "A", Pages = [Page("race", new DashboardScreenElementConfiguration { Type = "text", Text = "x", Color = "rouge" })] }, "is neither");
+        ExpectInvalidDisplay(new() { Node = "A", Pages = [Page("race", new DashboardScreenElementConfiguration { Type = "bar", W = 10, H = 2 })] }, "needs value");
+        ExpectInvalidDisplay(new() { Node = "A", Pages = [Page("race", new DashboardScreenElementConfiguration
+            { Type = "text", Text = "x", When = new DashboardConditionConfiguration { Page = "absente" } })] }, "unknown page");
+        new DashboardDisplayConfiguration { Node = "A", Pages = [Page("race", Text("{gear:gear} [{oilTempC:0}°]"))], Colors = new() { ["blanc"] = "#FFFFFF" } }.Validate();
+        // Valeurs, interpolations et transformations : noms, expressions et courbes vérifiés au chargement.
+        ExpectInvalidDisplay(new() { Node = "A", Pages = [Page("race")], Values = new() { ["x"] = "foo(rpm)" } }, "fonction inconnue");
+        ExpectInvalidDisplay(new() { Node = "A", Pages = [Page("race")], Values = new() { ["rpm"] = "1" } }, "not a catalogue source");
+        ExpectInvalidDisplay(new() { Node = "A", Pages = [Page("race")], Animations = new() { ["a"] = new() { Target = "rpm", Easing = "bounce" } } }, "easing");
+        ExpectInvalidDisplay(new() { Node = "A", Pages = [Page("race", new DashboardScreenElementConfiguration { Type = "rect", ColorTo = "#FFFFFF" })] }, "go together");
+        new DashboardDisplayConfiguration
+        {
+            Node = "A", Values = new() { ["k"] = "rpm / 1000" }, Animations = new() { ["g"] = new() { Target = "clamp(gear, 0, 8)" } },
+            Pages = [Page("race", new DashboardScreenElementConfiguration { Type = "text", Text = "{k:0.0} {g:0}", Transform = new() { Scale = "1 + abs(gear - g)" } })],
+        }.Validate();
 
         VehicleSpecs broken = specs;
         broken.Cockpit = new CockpitSpecs { Abs = new AidLevelSpecs { Levels = 12, DefaultLevel = 13 } };
@@ -84,7 +99,7 @@ internal static class CockpitScenarios
         Console.WriteLine("  configuration : section cockpit et écran de la Porsche, refus des valeurs invalides");
     }
 
-    /// <summary>Mercedes-AMG GT3 cockpit (estimated levels, see SPECIFICATIONS.md): 12 ABS and TC levels, bias, 10 pedal levels, three engine maps; amg display and lap timer.</summary>
+    /// <summary>Mercedes-AMG GT3 cockpit (estimated levels, see SPECIFICATIONS.md): 12 ABS and TC levels, bias, 10 pedal levels, three engine maps; Bosch display and lap timer.</summary>
     public static void AmgConfiguration(string packagePath)
     {
         VehiclePackageDefinition package = VehicleConfigLoader.LoadPackage(packagePath);
@@ -93,8 +108,9 @@ internal static class CockpitScenarios
             cockpit.ThrottleShape is { Levels: 10, DefaultLevel: 0 } && cockpit.EngineMaps is { Length: 3 } && cockpit.DefaultEngineMap == 0 &&
             cockpit.EngineMaps[0].TorqueScale == 1f && cockpit.EngineMaps.All(map => map.TorqueScale is > .5f and <= 1f && map.FuelFlowScale is > .5f and <= 1f),
             "l’AMG offre 12 niveaux d’ABS (8 par défaut) et de TC (6), une répartition, 10 niveaux de pédale et trois cartographies (RACE à pleine puissance)");
-        Require(package.LapTimerDisplay is { Layout: DashboardLayout.LapTimer } && package.DashboardDisplay is { Layout: DashboardLayout.Amg },
-            "l’AMG déclare l’écran amg et l’afficheur de chrono");
+        Require(package.LapTimerDisplay is { } amgTimer && amgTimer.PageIds.SequenceEqual(["timer"])
+            && package.DashboardDisplay is { } amgDisplay && amgDisplay.PageIds.SequenceEqual(["drive", "tyres", "timing"]),
+            "l’AMG déclare l’écran Bosch (drive, tyres, timing) et l’afficheur de chrono");
         Console.WriteLine("  configuration : section cockpit de l’AMG");
     }
 

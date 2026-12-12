@@ -35,6 +35,101 @@ Le manifeste commun (`vehicle.json`) décrit la physique et référence le modè
 
 Le ciel (heure, date, soleil, lumière) est calculé par l'hôte (`SkyPublisher`, `SiteClock`, `SkyLightModel`) et publié aux clients dans le bloc `SkyView` de `FrameView` ; les clients ne calculent rien.
 
+## Écrans de bord
+
+Tout écran de bord est décrit dans `vehicle.json` (`dashboardDisplay`, écran principal ; `lapTimerDisplay`, second écran) selon `$defs/dashboardScreen` de `vehicle.schema.json`. Aucune mise en page n'est codée.
+
+1. `DashboardDisplayConfiguration` (`Physics/Dashboard`) lit et valide la description au chargement.
+2. `DashboardScreenLayout` (`Host/Presentation`) développe `segments` et `pageDots` en primitives et attribue les créneaux.
+3. `VehicleConfigurationInfo.Displays` publie la géométrie dans `SessionInfo` (`DashboardDisplayInfo`).
+4. À chaque image, `DashboardScreenProgram` évalue les valeurs et interpolations de l'écran, puis calcule le texte, les couleurs, la fraction, la transformation, l'image d'une séquence et la visibilité de chaque élément de la page affichée et des calques, à partir de `DashboardSourceValues`.
+5. Il écrit ces valeurs dans `FrameView.DashScreen.Elements[Slot]`.
+6. Le client (`DashboardScreen` pour Godot) dessine les primitives sans rien formater ni comparer.
+
+Variante écartée, dessin de l'image par l'hôte : [étude](plans/etudes/dashboards-json.md).
+
+**Écran** : `node`, `widthPixels`, `heightPixels`, `uvOrigin`, `uvSize`, `uvTransposed`, `background`, `fontFile` (police TrueType relative au paquet ; police commune `../../fonts/dashboard.ttf`), `colors` (palette nommée ; une couleur est un nom ou `#RRGGBB[AA]`), `pages` (`[{ id, elements }]`), `firstPage`, `layers` (`{ when, hidesPage, elements }`, dessinés après la page ; un calque actif `hidesPage` masque la page et les calques précédents), `notice` (cadre de la notification d'une valeur changée), `values` (expressions nommées, 64 au plus), `animations` (interpolations nommées, 32 au plus).
+
+**Élément** : `type` parmi `rect`, `text`, `bar`, `arc`, `led`, `image`, `segments`, `pageDots`. Champs : `x`, `y`, `w`, `h`, `when` (condition d'affichage), `cases`, puis les champs propres au type :
+
+- texte : `text`, `size`, `align`, `font` (`default` ou `sevenSegment`), `maxLines`, `missing` ;
+- couleurs : `color`, `stroke`, `strokeWidth`, `track` ;
+- barres et arcs : `value` (`{ source | expr, min | minSource, max | maxSource }`), `direction`, `startDeg`, `endDeg`, `thickness` ;
+- segments et points de pages : `count`, `gap`, `zones` (`{ above | aboveSource, offset, color }`), `unlitAlpha`, `radius`, `currentColor` ;
+- image : `image`, ou `images` (séquence, 256 au plus) et `frame` (expression ; image affichée = partie entière modulo le nombre d'images) ;
+- tous types : `transform` (`offsetX`, `offsetY`, `scale`, `rotationDeg`, `opacity` : expressions ; `pivotX`, `pivotY` : nombres, depuis le coin haut gauche de la boîte, défaut son centre), `colorTo` et `colorMix` (mélange de `color`, après les cas, vers `colorTo`, borné à [0, 1]).
+
+**Expression** (`DashboardExpression`, 256 caractères au plus) : nombres, sources, `+ - * /`, parenthèses, `min(a, b, …)`, `max(a, b, …)` (2 à 8 arguments), `clamp(x, bas, haut)`, `abs(x)`, `floor(x)`, `lerp(a, b, t)`, `step(seuil, x)` (1 si x ≥ seuil). Une source absente ou un résultat non fini rend l'expression absente : la valeur locale devient absente, un champ de `transform` reprend sa valeur neutre, `frame` vaut 0, `colorMix` est ignoré.
+
+**Valeurs et interpolations** : chaque entrée de `values` (`"nom": "expression"`) et de `animations` (`"nom": { target, durationSeconds, easing }`) devient une source de l'écran, utilisable partout (modèles, conditions, `value`, expressions). L'hôte évalue à chaque image les valeurs dans l'ordre (une valeur lit les précédentes), puis les interpolations : quand `target` change, la valeur repart de sa position courante et rejoint la cible en `durationSeconds` (0,2 par défaut, au plus 60) selon `easing` (`linear`, `easeIn`, `easeOut` par défaut, `easeInOut`). Les noms locaux ne reprennent pas ceux du catalogue. Coût : chaque valeur, interpolation et champ animé est évalué à chaque image de présentation ; les plafonds (64 valeurs, 32 interpolations, 256 caractères) bornent ce coût, à mesurer au banc si un écran en abuse.
+
+Dans `cases`, chaque champ (`text`, `color`, `stroke`, `track`, `fraction`) prend la valeur du premier cas vrai qui le donne ; un cas vrai `hidden` masque l'élément.
+
+**Modèle de texte** : littéral avec `{source}`, `{source:format}` ou `{source*k+o:format}`. Formats :
+
+- format numérique .NET (`0`, `0.0`, `+0.00;-0.00;0.00`) ;
+- `int` : troncature ;
+- `time` : `m:ss.000` ;
+- `minutes` : `N min SS s` ;
+- `gear` : `R`, `N` ou le rapport.
+
+Une source absente remplace tout le texte par `missing` (« — » par défaut), ou seulement le groupe `[ … ]` qui la contient. `{{ }} [[ ]]` échappent.
+
+**Condition** : exactement une des formes suivantes.
+
+- `{ source }` : vraie si la source est disponible et vaut plus de 0,5.
+- `{ source, available }` : présence de la source.
+- `{ source, op, value | ref, offset }` : comparaison `<`, `<=`, `>`, `>=`, `==`, `!=` à une valeur ou à une autre source ; fausse si une source manque.
+- `{ source, changedWithinSeconds }` : la source a changé depuis moins de N s.
+- `{ blinkHz }` : phase allumée d'un clignotant, sur l'horloge de l'hôte.
+- `{ page }` : page affichée.
+- `all`, `any`, `not`.
+
+**Sources** (`DashboardSource`, jumeau `DashboardSourceId` du contrat ; à étendre dans `DashboardSourceValues`) :
+
+- les 29 signaux de `DashboardSignal` ;
+- limites du véhicule : `idleRpm`, `redlineRpm`, `pitLimitKph`, `waterAlarmC`, `oilAlarmC` ;
+- moteur et carburant : `rpmFraction`, `upshiftFraction`, `fuelLiters`, `fuelUsedLiters`, `fuelPerRunLiters`, `fuelFlowLitersPerMinute`, `fuelRangeSeconds`, `engineOff`, `engineMapCount`, `engineMapFraction` ;
+- chrono : `runTimeSeconds`, `lapTimeSeconds`, `lastRunSeconds`, `stageElapsedSeconds`, `timerSeconds`, `bestSeconds`, `deltaSeconds`, `predictedSeconds`, `stageWaiting`, `stageRunning`, `stageFinished`, `stageProgress01`, `checkpointsPassed`, `checkpointCount` ;
+- écran : `clockSeconds` (horloge de l'hôte), `pageIndex`, `pageCount` ;
+- par roue (suffixe `.fl`, `.fr`, `.rl`, `.rr`) : `tireTempC`, `tirePressureBar`, `tireWear01`, `brakeTempC`, `tireOptimalMinC`, `tireOptimalMaxC`, `flatSpotMm` ;
+- texte : `engineMapName`.
+
+```json
+"dashboardDisplay": {
+  "node": "Asset/Cockpit/Display", "widthPixels": 1024, "heightPixels": 390,
+  "colors": { "white": "#F2F7FF", "red": "#FF331F", "pit": "#05611F" },
+  "pages": [{ "id": "race", "elements": [
+    { "type": "text", "text": "{gear:gear}", "x": 512, "y": 268, "w": 484, "size": 205, "align": "center", "color": "white",
+      "cases": [{ "when": { "all": [{ "source": "revLimiter" }, { "blinkHz": 8 }] }, "color": "red" }] },
+    { "type": "text", "text": "[{oilTempC:0}°] / [{waterTempC:0}°]", "x": 20, "y": 360, "size": 24, "color": "white" }
+  ]}],
+  "layers": [{ "when": { "source": "pitLimiter" }, "hidesPage": true, "elements": [
+    { "type": "rect", "x": 0, "y": 0, "w": 1024, "h": 390, "color": "pit" },
+    { "type": "text", "text": "{speedKph:0} / {pitLimitKph:0} km/h", "x": 512, "y": 200, "w": 1024, "size": 96, "align": "center", "color": "white" }
+  ]}]
+}
+```
+
+### Spécification des primitives
+
+Godot et Unreal la suivent à l'identique. Coordonnées en pixels de l'image, origine en haut à gauche ; les valeurs viennent de `DashElementView` (`Text`, `Color` principale, `Secondary`, `Value`, `OffsetX`, `OffsetY`, `Scale`, `RotationDegrees`, `Opacity`, `Frame`, `Visible`) et la géométrie de `DashboardElementInfo`.
+
+- **Transformation** : si `OffsetX`, `OffsetY`, `RotationDegrees` sont non nuls ou `Scale` différent de 1, la primitive est dessinée avec la matrice « translation −pivot, échelle uniforme `Scale`, rotation `RotationDegrees` (sens horaire), translation pivot + (`OffsetX`, `OffsetY`) », pivot (`PivotX`, `PivotY`) de `DashboardElementInfo` ; matrice identité ensuite.
+- **Opacité** : l'alpha de `Color` et de `Secondary` est multiplié par `Opacity` ; à 0, l'élément n'est pas dessiné.
+
+- **Fond** : rectangle plein de `Background` sur toute l'image.
+- **Ordre** : éléments de la page `Page` (second écran : `LapTimerPage`) dans l'ordre, puis `Layers` dans l'ordre, puis la notification. Un élément dont `Visible` vaut 0 n'est pas dessiné.
+- **Rect** : remplissage `Color` si son alpha est non nul, puis contour `Secondary` d'épaisseur `StrokeWidth` si elle est positive.
+- **Text** : `FixedText`, ou à défaut `Text` (UTF-8, 31 octets au plus), couleur `Color`, taille `FontSize` en pixels.
+  - Police `Default` : police `FontFile` de l'écran, sinon celle du client. `Y` est la ligne de base. Selon `Align`, `X` est le bord gauche, le centre ou le bord droit d'une boîte de largeur `Width` (`Width` = 0 : aucune boîte, texte à partir de `X`). `MaxLines` > 1 : texte replié dans la boîte.
+  - Police `SevenSegment` : chiffres italiques à sept segments, en polygones (pente 0,12, pas 0,64 × hauteur, « : » et « . » 0,26, épaisseur 0,11, segments éteints à 8 % d'opacité). `Y` est le haut des chiffres, `FontSize` leur hauteur ; l'ensemble est réduit pour tenir dans `Width`.
+- **Bar** : fond `Secondary` sur toute la boîte, puis remplissage `Color` sur la fraction `Value` bornée à [0, 1], selon `Direction` (`Right` depuis la gauche, `Left`, `Up` depuis le bas, `Down`). `Centered` : remplissage depuis le milieu, sur `Value` × demi-largeur, de −1 à 1.
+- **Arc** : cercle inscrit dans la boîte, rayon diminué de la demi-épaisseur `Thickness`. Fond `Secondary` de `StartDegrees` à `EndDegrees`, puis `Color` sur la fraction `Value` ; angles en degrés, 0 à droite, sens horaire.
+- **Led** : disque plein `Color` inscrit dans la boîte, contour `Secondary` si `StrokeWidth` est positif.
+- **Image** : `ImagePaths[Frame mod nombre]`, relatif au paquet, étiré sur la boîte et teinté par `Color`.
+- **Notification** (`DashboardNoticeInfo`) : affichée `DashboardNoticeSeconds` après une valeur changée (texte des événements de l'hôte). Cadre `Fill`, contour `Stroke`, texte `TextColor` dont la ligne de base est à `TextBaseline` du haut, dans la boîte réduite de `Padding` à gauche et à droite. Avec `Fade`, l'opacité décroît sur les `DashboardNoticeFadeSeconds` finales.
+
 ## Règles
 
 « Vérifié » renvoie au contrôle qui échoue en cas d'écart ; `ArchitectureScenarios` est le scénario headless « architecture ».
@@ -46,6 +141,7 @@ Le ciel (heure, date, soleil, lumière) est calculé par l'hôte (`SkyPublisher`
 - Parité contrat et API C : tout membre d'une interface publique du contrat porte `[NativeExport("rg_…")]` nommant un `EntryPoint` de `Host.Native` (vérifié au build de `Host.Native`, erreur `RG1003`). `rg_host.h` déclare exactement les `EntryPoint` (`RG1004`) et `rg_frame_view.h` est celui que produit `HeaderGenerator` (`RG0004` ; régénérer : `dotnet run --project src/RacingGame.HeaderGenerator -c Release -- --write`).
 - `Session` ne référence pas `AI` : l'IA est câblée par l'hôte (`Host` → `AI`), la composition reçoit la fabrique de pilotes par `SessionCompositionRequest.OpponentDriverFactory` (vérifié : `ProjectGraph.props`).
 - Godot seulement dans `Client` (seul projet en `Godot.NET.Sdk`) ; aucune référence binaire ; `PackageReference` d'exécution seulement dans `Launcher`, noms commençant par `Avalonia` ; les clients (`Godot`, `Probe`, `Launcher`) reçoivent de `Directory.Build.targets` l'analyseur `BannedApiAnalyzers` : réflexion, chargement natif et `System.IO.File`, `Directory`, `FileStream` y sont l'erreur `RS0030` (`src/BannedSymbols.*.txt`) ; seule exception, `NativeLibrary.SetDllImportResolver` pour Godot (code généré par son SDK), refusé dans ses sources écrites (vérifié). `Launcher` n'a aucun jeton `Physics`, `Session`, `Frontend`, `Controls`, `ForceFeedback`, `Audio`, `Host.Native`, ni `DllImport`, `LibraryImport`, `Process.Start` (vérifié : scénario « frontière : launcher »).
+- Les dashboards sont décrits en JSON (`content/vehicles/<véhicule>/vehicle.json`, schéma `vehicle.schema.json`) et interprétés tels quels par chaque client : aucune classe ni logique de dashboard propre à un véhicule (non vérifié automatiquement).
 - Seules les racines de composition voient l'hôte : un projet construit par une tâche MSBuild (jamais par `ProjectReference`) figure dans `ArchitectureScenarios.BuildTasks` (Godot et Launcher : `Composition` seulement), sinon « architecture » échoue.
 - Code natif (P/Invoke) seulement dans `Session` (minuteries, affinité), `Audio.Fmod` et `Controls.DirectInput` (vérifié).
 - `InternalsVisibleTo` seulement vers `RacingGame.Physics.Headless` (vérifié). L'API publique du solveur passe par `Physics/Contracts`.
@@ -140,7 +236,7 @@ Le solveur publie dans `VehicleRenderSnapshot` → `VehicleFrame.Presentation` �
 
 - **Scène statique** : `StageSceneDescription` et `VehicleSceneDescription` (`RacingGame.Frontend/Scene`, copies dans `SessionInfo.StageScene` et `VehicleInfo.Scene`) donnent une fois les règles de la scène (matériaux, herbe, végétation, bord de piste, rubans, passages couverts, nœuds du véhicule). Godot les lit pour son rendu ; l'import Unreal les lit par `rg_content_describe_stage` et `rg_content_describe_vehicle` (API C version 15). La description du véhicule porte aussi `keychain` (activé, modèle) et `tireDeformation` (activé, pneus relatifs au groupe de roue), champs ajoutés au JSON v1 ; le pivot du marqueur « Keychain » est dans `nodes`. `materials_look.json` (version 2) y est publié en vocabulaire générique fermé (`StageSceneInfo.Look`, objet `look` du JSON depuis l'API 20) et, dérivés de lui, en rôles (`StageRoles` : listes de noms de matériaux et de nœuds du GLB, mêmes expressions que l'ancien Godot) et des valeurs (`StageValues` : réglages de contenu bornés), publiés dans le JSON de description version 1 (`roles`, `values`). Seul l'hôte lit `materials_look.json` ; Godot n'en relit que `vegetation.haut` (rendu Godot pur : niveaux de détail et ombres des arbres), liste `RenduGodotPur` du scénario « frontière : Godot ne lit pas materials_look.json ». Aucune copie de ces règles dans les clients. Oiseaux : `StageSceneDescription.Birds` (espèces, modèles, rig) fait partie de la scène statique (`SceneInfo.Birds`, JSON de description) ; Godot crée son `BirdField` seulement si la liste n'est pas vide, Unreal son `RacingWildlife` au même titre.
 
-- **Tableau de bord** : `DashboardSignals` (signaux identifiés par des chaînes stables, calculés par l'hôte ; `FrameView.Dashboard` les porte, dont `lapDeltaSeconds` de la spéciale). `VehicleDashboardLights` évalue `DashboardLightsEngine` à l'heure réelle (section `dashboardLights` du package) ; l'écran (`dashboardDisplay.layout` : `GenericDashboardScreen`, `Gt3DashboardScreen`, `AmgDashboardScreen`) est dessiné dans un `SubViewport` en vue intérieure seulement.
+- **Tableau de bord** : `DashboardSignals` (signaux identifiés par des chaînes stables, calculés par l'hôte ; `FrameView.Dashboard` les porte, dont `lapDeltaSeconds` de la spéciale). `VehicleDashboardLights` évalue `DashboardLightsEngine` à l'heure réelle (section `dashboardLights` du package) ; les écrans (`dashboardDisplay`, `lapTimerDisplay`, voir « Écrans de bord ») sont dessinés par `DashboardScreen` dans un `SubViewport`, en vue intérieure seulement.
 - **Télémétrie FFB** : `ForceFeedbackRuntime` → `FfbView` dans `FrameView` (version 7, `Transmission`) → `FfbTelemetryHud` ; la ligne est « périmée » après 0,25 s sans publication. Réglage au volant : actions `FfbTune*` traitées par `FfbTuner` (hôte), pas de panneau dans le client.
 - **Pause** : `PauseArbiter` (raisons Editing, Replay, User, Countdown) décide ; `FrameView.PauseState` et `ResumeCountdown` (3 s) sont affichés par `MinimalHud.PresentPause`.
 - **Commandes de cockpit** : touche transmise → hôte → `VehicleSettingsSession` (règles dans `CockpitAdjustments`) (choix par véhicule dans `VehicleUserSettings`) → `DriverInputs.Cockpit` → solveur, qui publie les valeurs appliquées (`absLevel`, `tcLevel`, `brakeBiasFrontPercent`, `engineMap`). `PitLimiter` suit le même chemin.

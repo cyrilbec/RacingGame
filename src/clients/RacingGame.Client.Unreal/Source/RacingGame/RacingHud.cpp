@@ -1011,7 +1011,7 @@ void ARacingHud::DrawHUD()
 		if (V.sky.mode == 1)
 		{
 			const int32 ClockMinutes = FMath::RoundToInt(V.sky.local_minutes) % 1440;
-			StageText += FString::Printf(TEXT("  %02d:%02d j%d%s"), ClockMinutes / 60, ClockMinutes % 60, V.sky.local_day_number, V.sky.time_advancing ? TEXT("") : TEXT(" (fige)"));   // jour local ; horloge arrêtée signalée
+			StageText += FString::Printf(TEXT("  %02d:%02d"), ClockMinutes / 60, ClockMinutes % 60);
 		}
 		Rows.Add({ StageText, 16.f, ColMint });
 		for (const FString& Part : P.Wrap(Status, 12.f, P.Px(282.f))) Rows.Add({ Part, 12.f, ColGrey });

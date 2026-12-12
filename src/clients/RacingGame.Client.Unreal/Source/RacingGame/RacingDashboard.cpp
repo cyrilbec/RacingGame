@@ -18,11 +18,13 @@ namespace
 	constexpr float LightNitsPerIntensity = 200.f;
 }
 
-int32 URacingDashboard::Build(const rg_vehicle_visual_info& Visual, TFunctionRef<USceneComponent*(const FString&)> FindNode)
+int32 URacingDashboard::Build(const rg_vehicle_visual_info& Visual, const FString& PackageDirectory,
+	TFunctionRef<USceneComponent*(const FString&)> FindNode)
 {
 	Targets.Reset();
 	Materials.Reset();
-	Layouts.Reset();
+	Screens.Reset();
+	ScreenIsSecond.Reset();
 	MainScreen = INDEX_NONE;
 	bDrawn = false;
 	BuildLights(Visual, FindNode);
@@ -39,15 +41,9 @@ int32 URacingDashboard::Build(const rg_vehicle_visual_info& Visual, TFunctionRef
 	}
 	Master->EnsureIsComplete();
 	if (GShaderCompilingManager) GShaderCompilingManager->FinishAllCompilation();
-	FRacingDashLimits Limits;
-	// Ordre de ERacingDashFlag.
-	const char* const FlagNames[] = { "lowFuel", "engineAlarm", "pitSpeeding", "absActive", "tcActive" };
-	for (int32 Flag = 0; Flag < static_cast<int32>(ERacingDashFlag::Count); ++Flag)
-		for (int32 i = 0; i < Visual.dashboard_signal_count; ++i)
-			if (FCStringAnsi::Strcmp(Visual.dashboard_signal_names[i], FlagNames[Flag]) == 0) Limits.FlagIndex[Flag] = i;
-	AddScreen(Visual.dashboard, TEXT("dashboard"), true, Limits, FindNode);
-	AddScreen(Visual.lap_timer, TEXT("lap_timer"), false, Limits, FindNode);
-	return Layouts.Num();
+	AddScreen(Visual.dashboard, TEXT("dashboard"), true, PackageDirectory, FindNode);
+	AddScreen(Visual.lap_timer, TEXT("lap_timer"), false, PackageDirectory, FindNode);
+	return Screens.Num();
 }
 
 void URacingDashboard::BuildLights(const rg_vehicle_visual_info& Visual, TFunctionRef<USceneComponent*(const FString&)> FindNode)
@@ -123,18 +119,16 @@ void URacingDashboard::PresentLights(const rg_frame_view& View)
 	}
 }
 
-bool URacingDashboard::AddScreen(const rg_display_info& Info, const TCHAR* Label, bool bMain, const FRacingDashLimits& Limits,
+bool URacingDashboard::AddScreen(const rg_display_info& Info, const TCHAR* Label, bool bMain, const FString& PackageDirectory,
 	TFunctionRef<USceneComponent*(const FString&)> FindNode)
 {
 	if (!Info.node || !*Info.node || Info.width_px <= 0 || Info.height_px <= 0) return false;
-	const FString LayoutName = UTF8_TO_TCHAR(Info.layout ? Info.layout : "");
-	TArray<FString> Pages;
-	for (int32 i = 0; i < Info.page_count; ++i) Pages.Add(UTF8_TO_TCHAR(Info.pages[i]));
-	TUniquePtr<FRacingDashLayout> Layout = bDebug ? FRacingDashLayout::CreateChecker()
-		: FRacingDashLayout::Create(LayoutName, Pages, UTF8_TO_TCHAR(Info.first_page ? Info.first_page : ""), Limits);
-	if (!Layout)
+	TUniquePtr<FRacingDashScreen> Screen;
+	if (bDebug) Screen = FRacingDashScreen::CreateChecker();
+	else if (Info.screen) Screen = MakeUnique<FRacingDashScreen>(Info, PackageDirectory);
+	if (!Screen)
 	{
-		UE_LOG(LogRacingHost, Log, TEXT("RG_DASH %s : mise en page '%s' non portee, texture du modele gardee"), Label, *LayoutName);
+		UE_LOG(LogRacingHost, Log, TEXT("RG_DASH %s : ecran sans description, texture du modele gardee"), Label);
 		return false;
 	}
 	FString Path = UTF8_TO_TCHAR(Info.node);
@@ -162,7 +156,7 @@ bool URacingDashboard::AddScreen(const rg_display_info& Info, const TCHAR* Label
 	Target->ClearColor = FLinearColor::Black;
 	Target->TargetGamma = 1.f;
 	Target->InitCustomFormat(Info.width_px, Info.height_px, PF_B8G8R8A8, true);
-	if (Layouts.IsEmpty()) Target->OnCanvasRenderTargetUpdate.AddDynamic(this, &URacingDashboard::PaintFirst);
+	if (Screens.IsEmpty()) Target->OnCanvasRenderTargetUpdate.AddDynamic(this, &URacingDashboard::PaintFirst);
 	else Target->OnCanvasRenderTargetUpdate.AddDynamic(this, &URacingDashboard::PaintSecond);
 
 	UMaterialInstanceDynamic* Material = UMaterialInstanceDynamic::Create(Master, this);
@@ -175,12 +169,13 @@ bool URacingDashboard::AddScreen(const rg_display_info& Info, const TCHAR* Label
 	for (UStaticMeshComponent* Mesh : Meshes)
 		for (int32 Slot = 0; Slot < Mesh->GetNumMaterials(); ++Slot, ++Slots) Mesh->SetMaterial(Slot, Material);
 
-	if (bMain) MainScreen = Layouts.Num();
+	if (bMain) MainScreen = Screens.Num();
 	Targets.Add(Target);
 	Materials.Add(Material);
-	Layouts.Add(MoveTemp(Layout));
-	UE_LOG(LogRacingHost, Log, TEXT("RG_DASH %s : %s '%s' %dx%d, %d maillage(s), %d emplacement(s), uv origine (%.4f, %.4f) taille (%.4f, %.4f) transpose %d, %.0f nits"),
-		Label, bDebug ? TEXT("damier pour") : TEXT("mise en page"), *LayoutName, Info.width_px, Info.height_px, Meshes.Num(), Slots,
+	ScreenIsSecond.Add(!bMain);
+	Screens.Add(MoveTemp(Screen));
+	UE_LOG(LogRacingHost, Log, TEXT("RG_DASH %s : %s %dx%d, %d page(s), %d maillage(s), %d emplacement(s), uv origine (%.4f, %.4f) taille (%.4f, %.4f) transpose %d, %.0f nits"),
+		Label, bDebug ? TEXT("damier") : TEXT("ecran decrit"), Info.width_px, Info.height_px, Info.page_count, Meshes.Num(), Slots,
 		Info.uv_origin[0], Info.uv_origin[1], Info.uv_size[0], Info.uv_size[1], Info.uv_transposed, Nits);
 	return true;
 }
@@ -188,13 +183,9 @@ bool URacingDashboard::AddScreen(const rg_display_info& Info, const TCHAR* Label
 void URacingDashboard::Present(const rg_frame_view& View, bool bInterior)
 {
 	PresentLights(View);
-	if (Layouts.IsEmpty() || (bDrawn && !bInterior)) return;
+	if (Screens.IsEmpty() || (bDrawn && !bInterior)) return;
 	const double Now = FPlatformTime::Seconds();
-	FRacingDashData Data;
-	Data.Signals = View.dashboard;
-	Data.Stage = View.stage;
-	Data.Screen = View.dash_screen;
-	for (const TUniquePtr<FRacingDashLayout>& Layout : Layouts) Layout->Present(Data, Now);
+	for (int32 i = 0; i < Screens.Num(); ++i) Screens[i]->Present(View.dash_screen, ScreenIsSecond[i], Now);
 	if (bDrawn && Now < NextDrawSeconds) return;
 	// Cadence de 30 Hz sans rattrapage après une image longue.
 	NextDrawSeconds = FMath::Max(NextDrawSeconds + RedrawSeconds, Now);
@@ -204,12 +195,11 @@ void URacingDashboard::Present(const rg_frame_view& View, bool bInterior)
 
 void URacingDashboard::Notify(const FString& Message)
 {
-	if (Layouts.IsValidIndex(MainScreen)) Layouts[MainScreen]->Notify(Message, FPlatformTime::Seconds());
+	if (Screens.IsValidIndex(MainScreen)) Screens[MainScreen]->Notify(Message, FPlatformTime::Seconds());
 }
 
 void URacingDashboard::Paint(int32 Screen, UCanvas* Canvas, int32 Width, int32 Height)
 {
-	if (!Canvas || !Layouts.IsValidIndex(Screen)) return;
-	FRacingDashPainter Painter(*Canvas, static_cast<float>(Width), static_cast<float>(Height));
-	Layouts[Screen]->Draw(Painter);
+	if (!Canvas || !Screens.IsValidIndex(Screen)) return;
+	Screens[Screen]->Draw(*Canvas, static_cast<float>(Width), static_cast<float>(Height));
 }

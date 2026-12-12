@@ -291,7 +291,7 @@ Le dossier `Dashboard/` (sans dépendance Godot) contient le registre des signau
 - La répartition déplace la part avant du couple de freinage total.
 - La cartographie multiplie le couple net, l’exposant du papillon et le débit de carburant.
 - Les signaux `absLevel`, `tcLevel`, `brakeBiasFrontPercent`, `throttleShape` et `engineMap` publient les valeurs appliquées. Le registre compte 29 signaux (64 au plus : le masque de disponibilité est un `ulong`).
-- `DashboardDisplayConfiguration` (`dashboardDisplay`) décrit l’écran du tableau de bord (nœud, taille, UV, gabarit `DashboardLayout` et pages), dessiné par le client. `lapTimerDisplay` (même classe, gabarit `lapTimer`, option `uvTransposed`) décrit l’afficheur de chrono autonome.
+- `DashboardDisplayConfiguration` (`dashboardDisplay`, `lapTimerDisplay`) décrit un écran de bord entier (nœud, taille, UV, palette, pages, calques, éléments, conditions) et le valide au chargement ; `DashboardSource` est le catalogue des sources nommées, `DashboardTextTemplate` analyse les modèles de texte. L’hôte évalue, le client dessine : [Écrans de bord](../../docs/ARCHITECTURE.md#écrans-de-bord).
 
 Les interventions ABS, TC et du limiteur de régime sont mémorisées 0,12 s dans le solveur (`DashboardEventLatchSeconds`). Une voiture sans ces sections se comporte exactement comme avant ; `DriverInputs.PitLimiter` est alors ignoré.
 

@@ -91,8 +91,9 @@ public struct HudView
 }
 
 /// <summary>
-/// Donnée affichée par au moins un écran de bord ; indice dans <see cref="DashboardScreenView.Slots"/> (au plus 32). Texte, couleur et
-/// <c>Value</c> (fraction de jauge ou valeur brute, voir <c>DashboardPublisher</c>) dépendent de la mise en page et de la page courantes.
+/// Créneaux communs, transitoires : lus par le client Unreal jusqu'à son passage aux écrans décrits en JSON
+/// (<see cref="DashboardScreenView.Elements"/>). Seuls les créneaux indépendants de l'écran (vitesse, rapport, régime, carburant, chrono commun)
+/// sont encore écrits ; les autres restent vides.
 /// </summary>
 public enum DashSlot : byte
 {
@@ -133,6 +134,34 @@ public struct DashWheels
     private DashWheelView _element0;
 }
 
+/// <summary>Valeurs d'un élément d'écran (<c>DashboardElementInfo.Slot</c>), calculées par l'hôte à chaque image (version 23).</summary>
+[StructLayout(LayoutKind.Sequential, Pack = 4)]
+public struct DashElementView
+{
+    /// <summary>Texte formaté (sans objet si l'élément a un <c>FixedText</c>).</summary>
+    public Utf8Text32 Text;
+    /// <summary>Couleur principale (texte, remplissage, LED, teinte) et secondaire (contour, fond de barre ou d'arc).</summary>
+    public HudColor Color, Secondary;
+    /// <summary>Fraction d'une barre ou d'un arc, 0 à 1 (−1 à 1 pour une barre centrée).</summary>
+    public float Value;
+    /// <summary>Transformation animée autour du pivot de l'élément : décalage (px), échelle (1 = taille d'origine), rotation (degrés, sens
+    /// horaire), opacité (0 à 1, multiplie toutes ses couleurs).</summary>
+    public float OffsetX, OffsetY, Scale, RotationDegrees, Opacity;
+    /// <summary>Image affichée d'une séquence (<c>DashboardElementInfo.ImagePaths</c>), 0 pour une image seule.</summary>
+    public ushort Frame;
+    /// <summary>1 si l'élément est dessiné à cette image.</summary>
+    public byte Visible;
+}
+
+/// <summary>Valeurs des éléments des écrans de bord ; seules celles de la page affichée et des calques sont écrites.</summary>
+[InlineArray(MaxElements)]
+public struct DashElements
+{
+    public const int MaxElements = 160;
+
+    private DashElementView _element0;
+}
+
 /// <summary>Écran de bord actif et ses valeurs prêtes à afficher (version 11).</summary>
 [StructLayout(LayoutKind.Sequential, Pack = 4)]
 public struct DashboardScreenView
@@ -146,6 +175,10 @@ public struct DashboardScreenView
     public DashLeds Lights;
     /// <summary>Nombre de voyants écrits dans <see cref="Lights"/> ; 0 sans voyants.</summary>
     public byte LightCount;
+    /// <summary>Page affichée du second écran (<c>LapTimerDisplay</c>) ; <see cref="Page"/> est celle de l'écran principal (version 23).</summary>
+    public byte LapTimerPage;
+    /// <summary>Valeurs des éléments des deux écrans, indexées par <c>DashboardElementInfo.Slot</c> (version 23).</summary>
+    public DashElements Elements;
 }
 
 /// <summary>Météo de présentation (version 11).</summary>

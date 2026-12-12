@@ -86,7 +86,8 @@ public sealed partial class GameHost : IGameSession
         _hudPublisher.FuelDensityKgPerLiter = fuelDensityKgPerLiter;
         _dashboardPublisher.FuelDensityKgPerLiter = fuelDensityKgPerLiter;
         _dashboardPublisher.ConfigureLights(Presentation.DashboardLightsConversion.From(definition.DashboardLights));
-        _dashboardPublisher.Configure(VehicleConfigurationInfo.Display(definition.DashboardDisplay), _dashboardLimits = new DashboardLimits(specs.EngineIdleRpm,
+        (Presentation.DashExpandedScreen? mainScreen, Presentation.DashExpandedScreen? lapTimerScreen) = Presentation.DashboardScreenLayout.Expand(definition);
+        _dashboardPublisher.Configure(mainScreen, lapTimerScreen, _dashboardLimits = new DashboardLimits(specs.EngineIdleRpm,
             specs.EngineRedlineRpm, specs.EngineThermal?.WaterAlarmC ?? EngineThermalSpecs.DefaultWaterAlarmC,
             specs.EngineThermal?.OilAlarmC ?? EngineThermalSpecs.DefaultOilAlarmC, specs.PitLimiter?.SpeedLimitKph ?? PitLimiterSpecs.DefaultSpeedLimitKph,
             [.. specs.Cockpit?.EngineMaps?.Select(map => map.Name) ?? []]));

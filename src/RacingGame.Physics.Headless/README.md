@@ -324,7 +324,7 @@ Options du lanceur, sans lancer la suite :
 `DashboardScenarios` couvre les LED, les packages de la Porsche, de la Mercedes et de la 992 Cup (écran `gt3`), les signaux du solveur, le point de passage, le carburant, la température moteur, le delta chrono, le signal `rainLight` et les seuils d’état de piste et de tendance de pluie du HUD ; `CockpitScenarios`, les niveaux d’ABS et d’antipatinage, les cartographies, la répartition de freinage, les commandes et réglages par véhicule et la 992 Cup sans aides.
 
 - **LED** (`DashboardLightsEngine`) : seuils relatifs à `upshiftRpm`, hystérésis (aucun scintillement à ±30 tr/min), clignotement à 8 Hz, maintien ABS de 0,2 s, tout éteint contact coupé.
-- **Mercedes** (`AmgPackage`) : écran en gabarit `amg`, chrono, 10 LED `Led_00…09`, barre verte puis rouge puis bleue.
+- **Mercedes** (`AmgPackage`) : écran Bosch décrit en JSON, chrono, 10 LED `Led_00…09`, barre verte puis rouge puis bleue.
 - **Porsche** : 17 LED dans l’ordre de la carte ; écran `DISPLAY_243` à trois pages (RACE 1, RACE 2, QUAL). `tools/godot/verify_dashboard_display.gd` et `tools/godot/verify_dashboard_leds.gd` complètent.
 - **Signaux et point de passage** : la frame porte ses signaux ; ABS et TC restent actifs après le pas qui les déclenche ; le point de passage optimal (`UpshiftRpmCalculator`) égale le croisement des poussées.
 - **Limiteur de stand** : 60 km/h stabilisé sans oscillation à pleine charge, retour de puissance progressif.

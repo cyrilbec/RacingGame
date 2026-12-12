@@ -106,7 +106,7 @@ Aucune donnée publiée de traînée ni d'appui n'a été trouvée pour l'AMG GT
 - Le contenu exact des pages de l'unité réelle n'étant pas publié, la disposition est une imitation (estimation) : bandeau ABS, TC, MAP, BB, rapport et vitesse, tour et écart, eau/huile, carburant.
 - ABS, TC, réserve de carburant et alarme moteur, sans LED sur ce modèle, s'affichent à l'écran.
 
-**Chrono.** Le modèle n'a pas de second écran : `model.tscn` ajoute un quad `Asset/Cockpit/LapTimer` (0,08 × 0,0203 m, soit le rapport 512 × 130 du gabarit `lapTimer`, à (−0,285 ; 0,77 ; −0,157), juste à droite de l'écran et 1 mm devant son plan). `lapTimerDisplay` : UV pleines (0 à 1, quad de Godot, sans transposition). Position et taille sont une estimation à confirmer en jeu.
+**Chrono.** Le modèle n'a pas de second écran : `model.tscn` ajoute un quad `Asset/Cockpit/LapTimer` (0,08 × 0,0203 m, soit le rapport 512 × 130 de l’afficheur de chrono, à (−0,285 ; 0,77 ; −0,157), juste à droite de l'écran et 1 mm devant son plan). `lapTimerDisplay` : UV pleines (0 à 1, quad de Godot, sans transposition). Position et taille sont une estimation à confirmer en jeu.
 
 ## LED du tableau de bord
 
@@ -115,7 +115,7 @@ Aucune donnée publiée de traînée ni d'appui n'a été trouvée pour l'AMG GT
 - Barre de régime (`segmentBar`) relative à `upshiftRpm` : seuils −1 900, −1 600, −1 300, −1 050, −820, −620, −440, −280, −140 et −40 tr/min (hystérésis 75), soit la première LED à environ 5 550 tr/min avec le point de passage de 7 450 tr/min mesuré en 1re (moteur M159, rupteur 7 600 tr/min, ralenti 1 200 tr/min) et les dix LED allumées au point de passage.
 - Couleurs : 4 vertes, 4 rouges, 2 bleues (estimation : les couleurs et les seuils exacts de la voiture ne sont pas publiés).
 - Au point de passage et au limiteur, la barre clignote à 8 Hz.
-- Le modèle ne contient pas d'autres LED : les voyants ABS, TC, limiteur de stand, réserve de carburant et alarme moteur sont montrés par l'écran (gabarit `amg`), non par des LED.
+- Le modèle ne contient pas d'autres LED : les voyants ABS, TC, limiteur de stand, réserve de carburant et alarme moteur sont montrés par l'écran (`dashboardDisplay`), non par des LED.
 - Contrôles : scénario headless « tableau de bord : écran amg, chrono et LED de la Mercedes-AMG GT3 » et scripts Godot `tools/godot/verify_dashboard_display.gd` et `verify_dashboard_leds.gd`.
 
 ## Direction et retour de force

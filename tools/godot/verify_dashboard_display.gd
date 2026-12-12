@@ -6,12 +6,12 @@ const Verify := preload("verify_vehicle.gd")
 # et que les commandes de cockpit (ABS, TC, répartition, cartographie) modifient la sélection envoyée au solveur.
 # Le rendu lui-même se contrôle avec tools/capture_dashboard_display.gd (fenêtré).
 
-# Gabarit, pages et nombre de cartographies moteur attendus par voiture (SPECIFICATIONS.md de chaque package).
+# Pages (décrites en JSON) et nombre de cartographies moteur attendus par voiture (SPECIFICATIONS.md de chaque package).
 const EXPECTED := {
-	"2024_porsche_992_gt3_r": {"layout": "gt3", "pages": ["race1", "race2", "qual"], "maps": 1},
-	"porsche_992_gt3_cup": {"layout": "gt3", "pages": ["race1", "race2", "qual"], "maps": 1, "lapTimer": false, "driverAids": false},
-	"mercedes_amg_gt3": {"layout": "amg", "pages": ["drive", "tyres", "timing"], "maps": 3},
-	"indycar_2026_road": {"layout": "generic", "pages": ["race", "tyres", "timing"], "maps": 1, "lapTimer": false, "driverAids": false, "cockpitControls": false},
+	"2024_porsche_992_gt3_r": {"pages": ["race1", "race2", "qual"], "maps": 1},
+	"porsche_992_gt3_cup": {"pages": ["race1", "race2", "qual"], "maps": 1, "lapTimer": false, "driverAids": false},
+	"mercedes_amg_gt3": {"pages": ["drive", "tyres", "timing"], "maps": 3},
+	"indycar_2026_road": {"pages": ["race", "tyres", "timing"], "maps": 1, "lapTimer": false, "driverAids": false, "cockpitControls": false},
 }
 
 func _initialize() -> void:
@@ -38,15 +38,21 @@ func verify() -> void:
 		fail("Le véhicule est absent.")
 		return
 
-	# 1. L'écran est résolu avec le gabarit gt3 du package, et ses pages sont celles du package.
+	# 1. L'écran est résolu, ses pages sont celles du JSON du package, et le chrono (s'il est attendu) a sa page timer.
 	if not EXPECTED.has(vehicle_id):
 		fail("Aucune attente d'écran pour %s : l'ajouter à EXPECTED." % vehicle_id)
 		return
 	var expected: Dictionary = EXPECTED[vehicle_id]
 	var expected_pages: Array = expected["pages"]
 	var manifest := Verify.manifest(vehicle_id)
-	if manifest.get("dashboardDisplay", {}).get("layout", "") != expected["layout"] 			or (expected.get("lapTimer", true) and manifest.get("lapTimerDisplay", {}).get("layout", "") != "lapTimer"):
-		fail("vehicle.json doit déclarer les gabarits d'écran %s (tableau de bord) et lapTimer (chrono)." % expected["layout"])
+	var manifest_pages: Array = []
+	for page in manifest.get("dashboardDisplay", {}).get("pages", []):
+		manifest_pages.append(page.get("id", ""))
+	var timer_pages: Array = []
+	for page in manifest.get("lapTimerDisplay", {}).get("pages", []):
+		timer_pages.append(page.get("id", ""))
+	if manifest_pages != expected_pages or (expected.get("lapTimer", true) and timer_pages != ["timer"]):
+		fail("vehicle.json doit décrire les pages %s (tableau de bord) et timer (chrono) : %s / %s." % [expected_pages, manifest_pages, timer_pages])
 		return
 	if not bool(car.call("DashboardDisplayResolved")) or int(car.call("DashboardDisplaySurfaceCount")) != 1:
 		fail("Le nœud d'écran doit recevoir l'écran (1 surface), pas %d." % int(car.call("DashboardDisplaySurfaceCount")))
@@ -79,7 +85,7 @@ func verify() -> void:
 		return
 
 	if not expected.get("cockpitControls", true):
-		print("PASS  [%s] écran résolu (gabarit %s, 3 pages); aucune commande de cockpit n'est configurée" % [vehicle_id, expected["layout"]])
+		print("PASS  [%s] écran résolu (%d pages JSON); aucune commande de cockpit n'est configurée" % [vehicle_id, expected_pages.size()])
 		quit()
 		return
 
@@ -167,7 +173,7 @@ func verify() -> void:
 	if weather_line == null or weather_line.visible:
 		fail("La ligne météo du HUD doit exister et rester masquée sans météo.")
 		return
-	print("PASS  [%s] écran résolu (gabarit %s, 3 pages), cockpit ABS/TC/répartition/pédale borné et sélectionné" % [vehicle_id, expected["layout"]])
+	print("PASS  [%s] écran résolu (%d pages JSON), cockpit ABS/TC/répartition/pédale borné et sélectionné" % [vehicle_id, expected_pages.size()])
 	quit()
 
 func fail(message: String) -> void:

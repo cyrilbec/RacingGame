@@ -1643,35 +1643,103 @@
     "node": "Asset/Cockpit/Display",
     "widthPixels": 1024,
     "heightPixels": 776,
-    "uvOrigin": [
-      0.0217,
-      0.8303
-    ],
-    "uvSize": [
-      0.9622,
-      -0.7287
-    ],
-    "layout": "amg",
+    "uvOrigin": [0.0217, 0.8303],
+    "uvSize": [0.9622, -0.7287],
+    "fontFile": "../../fonts/dashboard.ttf",
+    "colors": {"white": "#F2F7FF", "dim": "#738599", "panel": "#12171F", "green": "#2EE666", "amber": "#FFB00D", "red": "#FF331F", "blue": "#4099FF", "cyan": "#4CE6F2", "dark": "#0D0D0D", "label": "#9EABBD", "slot": "#0F141A", "lit": "#593D00", "pitGreen": "#05611F", "pitRed": "#800505", "notice": "#1452D9", "background": "#040508"},
+    "firstPage": "drive",
     "pages": [
-      "drive",
-      "tyres",
-      "timing"
+      { "id": "drive", "elements": [
+          {"type": "text", "text": "{gear:gear}", "x": 512, "y": 398, "size": 340, "color": "white", "w": 420, "align": "center", "cases": [{"when": {"all": [{"source": "revLimiter"}, {"blinkHz": 8}]}, "color": "red"}]},
+          {"type": "text", "text": "{speedKph:0}", "x": 512, "y": 694, "size": 120, "color": "white", "w": 420, "align": "center"},
+          {"type": "text", "text": "km/h", "x": 662, "y": 694, "size": 24, "color": "label"},
+          {"type": "rect", "x": 12, "y": 118, "w": 250, "h": 150, "color": "slot"},
+          {"type": "text", "text": "LAP TIME", "x": 22, "y": 144, "size": 18, "color": "label"},
+          {"type": "text", "text": "{runTimeSeconds:time}", "x": 22, "y": 218, "size": 40, "color": "white"},
+          {"type": "rect", "x": 762, "y": 118, "w": 250, "h": 150, "color": "slot"},
+          {"type": "text", "text": "DELTA", "x": 772, "y": 144, "size": 18, "color": "label"},
+          {"type": "text", "text": "{deltaSeconds:+0.00;-0.00;0.00}", "x": 1002, "y": 218, "size": 52, "color": "white", "w": 230, "align": "right", "cases": [{"when": {"source": "deltaSeconds", "op": "<=", "value": 0}, "color": "green"}, {"when": {"source": "deltaSeconds", "op": ">", "value": 0}, "color": "red"}]},
+          {"type": "rect", "x": 762, "y": 654, "w": 250, "h": 100, "color": "slot"},
+          {"type": "text", "text": "FUEL", "x": 772, "y": 680, "size": 18, "color": "label"},
+          {"type": "text", "text": "{fuelLiters:0.0} L", "x": 1002, "y": 748, "size": 40, "color": "white", "w": 230, "align": "right", "cases": [{"when": {"source": "lowFuel"}, "color": "amber"}]},
+          {"type": "rect", "x": 12, "y": 654, "w": 250, "h": 100, "color": "slot"},
+          {"type": "text", "text": "WATER / OIL", "x": 22, "y": 680, "size": 18, "color": "label"},
+          {"type": "text", "text": "[{waterTempC:0}°] / [{oilTempC:0}°]", "x": 22, "y": 748, "size": 34, "color": "white", "cases": [{"when": {"source": "engineAlarm"}, "color": "red"}]}
+      ]},
+      { "id": "tyres", "elements": [
+          {"type": "rect", "x": 12, "y": 98, "w": 494, "h": 327, "color": "slot"},
+          {"type": "text", "text": "FL", "x": 24, "y": 128, "size": 22, "color": "label"},
+          {"type": "text", "text": "{tireTempC.fl:0}°", "x": 259, "y": 281.5, "size": 84, "color": "white", "w": 494, "align": "center", "cases": [{"when": {"source": "tireTempC.fl", "op": "<", "ref": "tireOptimalMinC.fl"}, "color": "blue"}, {"when": {"source": "tireTempC.fl", "op": ">", "ref": "tireOptimalMaxC.fl"}, "color": "red"}, {"when": {"all": [{"source": "tireTempC.fl", "available": true}, {"source": "tireOptimalMinC.fl", "available": true}]}, "color": "green"}]},
+          {"type": "text", "text": "{tirePressureBar.fl:0.00} bar", "x": 259, "y": 405, "size": 32, "color": "white", "w": 494, "align": "center"},
+          {"type": "rect", "x": 518, "y": 98, "w": 494, "h": 327, "color": "slot"},
+          {"type": "text", "text": "FR", "x": 530, "y": 128, "size": 22, "color": "label"},
+          {"type": "text", "text": "{tireTempC.fr:0}°", "x": 765, "y": 281.5, "size": 84, "color": "white", "w": 494, "align": "center", "cases": [{"when": {"source": "tireTempC.fr", "op": "<", "ref": "tireOptimalMinC.fr"}, "color": "blue"}, {"when": {"source": "tireTempC.fr", "op": ">", "ref": "tireOptimalMaxC.fr"}, "color": "red"}, {"when": {"all": [{"source": "tireTempC.fr", "available": true}, {"source": "tireOptimalMinC.fr", "available": true}]}, "color": "green"}]},
+          {"type": "text", "text": "{tirePressureBar.fr:0.00} bar", "x": 765, "y": 405, "size": 32, "color": "white", "w": 494, "align": "center"},
+          {"type": "rect", "x": 12, "y": 437, "w": 494, "h": 327, "color": "slot"},
+          {"type": "text", "text": "RL", "x": 24, "y": 467, "size": 22, "color": "label"},
+          {"type": "text", "text": "{tireTempC.rl:0}°", "x": 259, "y": 620.5, "size": 84, "color": "white", "w": 494, "align": "center", "cases": [{"when": {"source": "tireTempC.rl", "op": "<", "ref": "tireOptimalMinC.rl"}, "color": "blue"}, {"when": {"source": "tireTempC.rl", "op": ">", "ref": "tireOptimalMaxC.rl"}, "color": "red"}, {"when": {"all": [{"source": "tireTempC.rl", "available": true}, {"source": "tireOptimalMinC.rl", "available": true}]}, "color": "green"}]},
+          {"type": "text", "text": "{tirePressureBar.rl:0.00} bar", "x": 259, "y": 744, "size": 32, "color": "white", "w": 494, "align": "center"},
+          {"type": "rect", "x": 518, "y": 437, "w": 494, "h": 327, "color": "slot"},
+          {"type": "text", "text": "RR", "x": 530, "y": 467, "size": 22, "color": "label"},
+          {"type": "text", "text": "{tireTempC.rr:0}°", "x": 765, "y": 620.5, "size": 84, "color": "white", "w": 494, "align": "center", "cases": [{"when": {"source": "tireTempC.rr", "op": "<", "ref": "tireOptimalMinC.rr"}, "color": "blue"}, {"when": {"source": "tireTempC.rr", "op": ">", "ref": "tireOptimalMaxC.rr"}, "color": "red"}, {"when": {"all": [{"source": "tireTempC.rr", "available": true}, {"source": "tireOptimalMinC.rr", "available": true}]}, "color": "green"}]},
+          {"type": "text", "text": "{tirePressureBar.rr:0.00} bar", "x": 765, "y": 744, "size": 32, "color": "white", "w": 494, "align": "center"}
+      ]},
+      { "id": "timing", "elements": [
+          {"type": "rect", "x": 12, "y": 98, "w": 1000, "h": 666, "color": "slot"},
+          {"type": "text", "text": "LAP TIME", "x": 28, "y": 132, "size": 22, "color": "label"},
+          {"type": "text", "text": "{runTimeSeconds:time}", "x": 28, "y": 228, "size": 96, "color": "white"},
+          {"type": "text", "text": "BEST", "x": 28, "y": 318, "size": 22, "color": "label"},
+          {"type": "text", "text": "{bestSeconds:time}", "x": 28, "y": 388, "size": 64, "color": "white"},
+          {"type": "text", "text": "DELTA", "x": 28, "y": 478, "size": 22, "color": "label"},
+          {"type": "text", "text": "{deltaSeconds:+0.00;-0.00;0.00}", "x": 28, "y": 558, "size": 80, "color": "white", "cases": [{"when": {"source": "deltaSeconds", "op": "<=", "value": 0}, "color": "green"}, {"when": {"source": "deltaSeconds", "op": ">", "value": 0}, "color": "red"}]}
+      ]}
     ],
-    "firstPage": "drive"
+    "layers": [
+      { "elements": [
+          {"type": "rect", "x": 12, "y": 12, "w": 244, "h": 74, "color": "slot", "cases": [{"when": {"source": "absActive"}, "color": "lit"}]},
+          {"type": "text", "text": "ABS", "x": 22, "y": 36, "size": 18, "color": "label"},
+          {"type": "text", "text": "{absLevel:int}", "x": 246, "y": 74, "size": 34, "color": "white", "w": 224, "align": "right", "cases": [{"when": {"source": "absLevel", "op": "<", "value": 0.5}, "text": "OFF"}, {"when": {"source": "absActive"}, "color": "amber"}]},
+          {"type": "rect", "x": 264, "y": 12, "w": 244, "h": 74, "color": "slot", "cases": [{"when": {"source": "tcActive"}, "color": "lit"}]},
+          {"type": "text", "text": "TC", "x": 274, "y": 36, "size": 18, "color": "label"},
+          {"type": "text", "text": "{tcLevel:int}", "x": 498, "y": 74, "size": 34, "color": "white", "w": 224, "align": "right", "cases": [{"when": {"source": "tcLevel", "op": "<", "value": 0.5}, "text": "OFF"}, {"when": {"source": "tcActive"}, "color": "amber"}]},
+          {"type": "rect", "x": 516, "y": 12, "w": 244, "h": 74, "color": "slot"},
+          {"type": "text", "text": "MAP", "x": 526, "y": 36, "size": 18, "color": "label"},
+          {"type": "text", "text": "{engineMap:int} · {engineMapName}", "x": 750, "y": 74, "size": 34, "color": "white", "w": 224, "align": "right", "cases": [{"when": {"source": "engineMapName", "available": false}, "text": "{engineMap:int}"}], "missing": "fixe"},
+          {"type": "rect", "x": 768, "y": 12, "w": 244, "h": 74, "color": "slot"},
+          {"type": "text", "text": "BB", "x": 778, "y": 36, "size": 18, "color": "label"},
+          {"type": "text", "text": "{brakeBiasFrontPercent:0.0}", "x": 1002, "y": 74, "size": 34, "color": "white", "w": 224, "align": "right"}
+      ]},
+      { "when": {"all": [{"source": "engineAlarm"}, {"blinkHz": 3}]}, "elements": [
+          {"type": "rect", "x": 12, "y": 338, "w": 1000, "h": 100, "color": "red"},
+          {"type": "text", "text": "ENGINE", "x": 512, "y": 408, "size": 56, "color": "background", "w": 1000, "align": "center"}
+      ]},
+      { "when": {"all": [{"source": "lowFuel"}, {"not": {"all": [{"source": "engineAlarm"}, {"blinkHz": 3}]}}]}, "elements": [
+          {"type": "rect", "x": 12, "y": 338, "w": 1000, "h": 100, "color": "amber"},
+          {"type": "text", "text": "LOW FUEL  [{fuelLiters:0.0} L]", "x": 512, "y": 408, "size": 56, "color": "background", "w": 1000, "align": "center"}
+      ]},
+      { "when": {"source": "pitLimiter"}, "hidesPage": true, "elements": [
+          {"type": "rect", "x": 0, "y": 0, "w": 1024, "h": 776, "color": "pitGreen", "cases": [{"when": {"source": "pitSpeeding"}, "color": "pitRed"}]},
+          {"type": "text", "text": "PIT LIMITER", "x": 512, "y": 90, "size": 52, "color": "white", "w": 1024, "align": "center"},
+          {"type": "text", "text": "{gear:gear}", "x": 512, "y": 420, "size": 300, "color": "white", "w": 1024, "align": "center"},
+          {"type": "text", "text": "[{speedKph:0}] / [{pitLimitKph:0}] km/h", "x": 512, "y": 726, "size": 56, "color": "white", "w": 1024, "align": "center"}
+      ]}
+    ],
+    "notice": {"x": 102.4, "y": 294.88, "w": 819.2, "h": 150, "color": "notice", "stroke": "#FFFFFFCC", "strokeWidth": 3, "textColor": "white", "size": 56, "textY": 97, "align": "center"}
   },
   "lapTimerDisplay": {
     "node": "Asset/Cockpit/LapTimer",
     "widthPixels": 512,
     "heightPixels": 130,
-    "uvOrigin": [
-      0,
-      0
-    ],
-    "uvSize": [
-      1,
-      1
-    ],
-    "layout": "lapTimer"
+    "uvOrigin": [0, 0],
+    "uvSize": [1, 1],
+    "fontFile": "../../fonts/dashboard.ttf",
+    "colors": {"white": "#F2F7FF"},
+    "pages": [
+      { "id": "timer", "elements": [
+          {"type": "text", "text": "{timerSeconds:time}", "x": 256, "y": 9.1, "size": 72.8, "color": "white", "w": 481.28, "align": "center", "font": "sevenSegment"},
+          {"type": "text", "text": "", "x": 256, "y": 92.3, "size": 28.6, "color": "white", "w": 481.28, "align": "center", "font": "sevenSegment", "cases": [{"when": {"source": "deltaSeconds", "available": true}, "text": "{deltaSeconds:+0.00;-0.00;0.00}"}, {"when": {"source": "stageFinished"}, "text": "FIn"}, {"when": {"not": {"source": "stageRunning"}}, "text": "PrEt"}]}
+      ]}
+    ]
   },
   "dashboardLights": {
     "onIntensity": 2.0,

@@ -6,7 +6,7 @@ namespace RacingGame.Client.Godot.Vehicle;
 /// <summary>
 /// The dashboard screen of a model: a <see cref="DashboardScreen"/> drawn in a <see cref="SubViewport"/> and shown on
 /// the meshes below the configured node, through an unshaded material that maps the mesh UV rectangle to the picture.
-/// Nothing here is specific to a model; the node, the UV rectangle and the pages come from vehicle.json.
+/// Nothing here is specific to a model; the node, the UV rectangle, the pages and their elements come from vehicle.json.
 /// </summary>
 internal sealed partial class VehicleDashboardDisplay : Node
 {
@@ -51,7 +51,8 @@ internal sealed partial class VehicleDashboardDisplay : Node
     public string CurrentPage => _screen.CurrentPage;
     public ViewportTexture Texture => _viewport.GetTexture();
 
-    public static VehicleDashboardDisplay? Create(Node3D model, DashboardDisplayInfo? configuration, DashboardScreenLimits limits)
+    /// <param name="lapTimer">Second écran (<c>LapTimerDisplay</c>) : page publiée dans <c>LapTimerPage</c>.</param>
+    public static VehicleDashboardDisplay? Create(Node3D model, DashboardDisplayInfo? configuration, bool lapTimer, string? packageDirectory)
     {
         if (configuration is null) return null;
         Node3D? node = model.GetNodeOrNull<Node3D>(configuration.Node);
@@ -63,7 +64,7 @@ internal sealed partial class VehicleDashboardDisplay : Node
             Disable3D = true,
             TransparentBg = false
         };
-        DashboardScreen screen = DashboardScreen.Create(configuration.Layout, configuration.Pages, configuration.FirstPage, limits);
+        DashboardScreen screen = new(configuration, lapTimer, packageDirectory);
         screen.Position = Vector2.Zero;
         screen.Size = new Vector2(configuration.WidthPixels, configuration.HeightPixels);
         viewport.AddChild(screen);
@@ -90,14 +91,14 @@ internal sealed partial class VehicleDashboardDisplay : Node
     }
 
     /// <summary>The screen is only drawn while it can be seen (interior view); a hidden screen costs nothing.</summary>
-    public void Present(in DashboardView signals, in DashboardScreenView screen, double clock, bool visible)
+    public void Present(in DashboardScreenView screen, double clock, bool visible)
     {
         if (visible != _active)
         {
             _active = visible;
             _viewport.RenderTargetUpdateMode = visible ? SubViewport.UpdateMode.Always : SubViewport.UpdateMode.Disabled;
         }
-        if (visible) _screen.Present(in signals, in screen, clock);
+        if (visible) _screen.Present(in screen, clock);
     }
 
     /// <summary>Night gain of the unshaded screen (EmissiveScale x nightDim); 1 in daytime.</summary>

@@ -13,20 +13,18 @@ public partial class VehicleView
     internal VehicleDashboardLights? DashboardLights => _dashboardLights;
 
     /// <summary>Dashboard screen from the vehicle package. Null leaves the model's screen texture. Resolved when the view enters the tree.</summary>
-    internal void ConfigureDisplay(DashboardDisplayInfo? configuration, DashboardScreenLimits limits,
-        DashboardDisplayInfo? timerConfiguration = null)
+    internal void ConfigureDisplay(DashboardDisplayInfo? configuration, DashboardDisplayInfo? timerConfiguration = null)
     {
         _timerConfiguration = timerConfiguration;
         _displayConfiguration = configuration;
-        _displayLimits = limits;
     }
 
     /// <summary>Draws the dashboard screen; it is only rendered while <paramref name="visible"/> (interior view).</summary>
     internal void PresentDisplay(in DashboardView signals, in DashboardScreenView screen, double timeSeconds, bool visible)
     {
         if (_dashboardForced) return;
-        _display?.Present(in signals, in screen, timeSeconds, visible);
-        _timer?.Present(in signals, in screen, timeSeconds, visible);
+        _display?.Present(in screen, timeSeconds, visible);
+        _timer?.Present(in screen, timeSeconds, visible);
     }
 
     internal void NotifyDisplay(string text, double timeSeconds) => _display?.Notify(text, timeSeconds);
@@ -125,8 +123,8 @@ public partial class VehicleView
         };
         DashboardScreenView forced = session.RehearseDashboard(in command);
         _dashboardLights?.Present(in forced);
-        _display?.Present(in signals, in forced, timeSeconds, true);
-        _timer?.Present(in signals, in forced, timeSeconds, true);
+        _display?.Present(in forced, timeSeconds, true);
+        _timer?.Present(in forced, timeSeconds, true);
     }
 
     private static System.Numerics.Vector4 ToNumerics(Vector4 v) => new(v.X, v.Y, v.Z, v.W);

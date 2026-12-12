@@ -59,7 +59,6 @@ public partial class VehicleView : Node3D
     private IReadOnlyList<string> _dashboardLightNodes = [];
     private VehicleDashboardLights? _dashboardLights;
     private DashboardDisplayInfo? _displayConfiguration;
-    private DashboardScreenLimits? _displayLimits;
     private VehicleDashboardDisplay? _display;
     private DashboardDisplayInfo? _timerConfiguration;
     private VehicleDashboardDisplay? _timer;
@@ -216,17 +215,14 @@ public partial class VehicleView : Node3D
         }
         try
         {
-            if (_displayLimits is not null)
-            {
-                _display = VehicleDashboardDisplay.Create(_model, _displayConfiguration, _displayLimits);
-                if (_displayConfiguration is not null && _display is null)
-                    GD.PushWarning($"Dashboard screen node not found in the model: {_displayConfiguration.Node}");
-                if (_display is not null) AddChild(_display);
-                _timer = VehicleDashboardDisplay.Create(_model, _timerConfiguration, _displayLimits);
-                if (_timerConfiguration is not null && _timer is null)
-                    GD.PushWarning($"Lap timer screen node not found in the model: {_timerConfiguration.Node}");
-                if (_timer is not null) AddChild(_timer);
-            }
+            _display = VehicleDashboardDisplay.Create(_model, _displayConfiguration, lapTimer: false, _packageDirectory);
+            if (_displayConfiguration is not null && _display is null)
+                GD.PushWarning($"Dashboard screen node not found in the model: {_displayConfiguration.Node}");
+            if (_display is not null) AddChild(_display);
+            _timer = VehicleDashboardDisplay.Create(_model, _timerConfiguration, lapTimer: true, _packageDirectory);
+            if (_timerConfiguration is not null && _timer is null)
+                GD.PushWarning($"Lap timer screen node not found in the model: {_timerConfiguration.Node}");
+            if (_timer is not null) AddChild(_timer);
         }
         catch (Exception exception)
         {

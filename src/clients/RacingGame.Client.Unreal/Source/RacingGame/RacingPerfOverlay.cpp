@@ -62,7 +62,7 @@ namespace
 
 		State.Lines.Reset();
 		State.Lines.Add(Row(TEXT("Image"), Ms(Average)));
-		State.Lines.Add(Row(TEXT("FPS"), FString::Printf(TEXT("%d"), FMath::RoundToInt(Fps))));
+		State.Lines.Add(Row(TEXT("FPS"), FString::Printf(TEXT("%d"), static_cast<int32>(FMath::RoundToInt(Fps)))));
 		State.Lines.Add(Row(TEXT("Pire"), Ms(State.Worst * 1000.0)));
 		State.Lines.Add(Row(TEXT("CPU rendu"), Ms(CpuRender)));
 		State.Lines.Add(Row(TEXT("GPU"), Ms(Gpu)));

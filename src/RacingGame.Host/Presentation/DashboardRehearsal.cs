@@ -1,4 +1,5 @@
 using RacingGame.Host.Presentation;
+using RacingGame.Physics.Configuration;
 using RacingGame.Session;
 
 namespace RacingGame.Host;
@@ -13,10 +14,11 @@ internal sealed class DashboardRehearsal
     private readonly DashboardLightsEngine? _lights;
     private FrameView _view;
 
-    internal DashboardRehearsal(DashboardDisplayInfo? display, DashboardLimits limits, float fuelDensityKgPerLiter, DashboardLightsConfiguration? lights)
+    internal DashboardRehearsal(VehiclePackageDefinition definition, DashboardLimits limits, float fuelDensityKgPerLiter, DashboardLightsConfiguration? lights)
     {
         _publisher.FuelDensityKgPerLiter = fuelDensityKgPerLiter;
-        _publisher.Configure(display, limits);
+        (DashExpandedScreen? main, DashExpandedScreen? lapTimer) = DashboardScreenLayout.Expand(definition);
+        _publisher.Configure(main, lapTimer, limits);
         _lights = lights is null ? null : new DashboardLightsEngine(lights);
     }
 
@@ -34,6 +36,7 @@ internal sealed class DashboardRehearsal
         byte given = command.TyrePresence;
         _view.Tyres.Presence = (byte)((given & 0b11) | ((given & 0b1100) << 1));
         _publisher.SetPage(command.Page);
+        _publisher.SetClock(command.TimeSeconds);
         PublishedStep none = default;
         FrameContext context = new(in none, in none, 1f, 0d, default, false, 1f, in _view);
         _publisher.Publish(in context, ref _view);

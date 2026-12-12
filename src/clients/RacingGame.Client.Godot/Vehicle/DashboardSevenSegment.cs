@@ -1,46 +1,43 @@
 using Godot;
-using RacingGame.Host;
 
 namespace RacingGame.Client.Godot.Vehicle;
 
 /// <summary>
-/// The stand-alone stage timer unit (Racelogic style box on the dash): the live stage time in large digits, the
-/// split to the best run below it, all in white; the state is shown by the LED_RACELOGIC light.
-/// Selected by <c>lapTimerDisplay.layout: "lapTimer"</c>. Everything is drawn in the unit's italic seven-segment LCD
-/// digits (polygons, no font file), with the unlit segments faintly visible like on the real display.
+/// Police <c>sevenSegment</c> des écrans de bord : chiffres italiques à sept segments dessinés en polygones (aucun fichier de police), segments
+/// éteints faiblement visibles. Primitive de dessin seulement : le texte vient de l'hôte.
 /// </summary>
-internal sealed partial class LapTimerDashboardScreen(IReadOnlyList<string> pages, string? firstPage, DashboardScreenLimits limits)
-    : DashboardScreen(pages, firstPage, limits)
+internal static class DashboardSevenSegment
 {
-    private const float Slant = 0.12f;          // italic: horizontal shift per unit of height
-    private const float CellWidth = 0.5f;       // segment cell width, × digit height
-    private const float Advance = 0.64f;        // digit pitch, × digit height
-    private const float NarrowAdvance = 0.26f;  // ':' and '.' pitch, × digit height
-    private const float Thickness = 0.11f;      // segment thickness, × digit height
-    private const float GhostAlpha = 0.08f;     // unlit segments
+    private const float Slant = 0.12f;          // italique : décalage horizontal par unité de hauteur
+    private const float CellWidth = 0.5f;       // largeur d'une cellule, × hauteur
+    private const float Advance = 0.64f;        // pas d'un chiffre, × hauteur
+    private const float NarrowAdvance = 0.26f;  // pas de « : » et « . », × hauteur
+    private const float Thickness = 0.11f;      // épaisseur d'un segment, × hauteur
+    private const float GhostAlpha = 0.08f;     // segments éteints
 
-    protected override void DrawLayout(Rect2 bounds)
+    /// <summary>
+    /// Dessine <paramref name="text"/> en chiffres de <paramref name="height"/> de haut à partir de <paramref name="top"/>, réduit pour tenir dans
+    /// <paramref name="maxWidth"/> (si positif) ; <paramref name="x"/> est le bord gauche, le centre ou le bord droit selon <paramref name="align"/>.
+    /// </summary>
+    public static void Draw(CanvasItem canvas, string text, float x, float top, float height, float maxWidth, HorizontalAlignment align, Color color)
     {
-        float width = bounds.Size.X, height = bounds.Size.Y;
-        SegmentText(SlotText(DashSlot.TimerTime), width / 2f, height * 0.07f, height * 0.56f, width * 0.94f, White);
-        string second = SlotText(DashSlot.TimerDelta);
-        if (second.Length > 0) SegmentText(second, width / 2f, height * 0.71f, height * 0.22f, width * 0.94f, White);
-    }
-
-    /// <summary>Draws centred seven-segment text whose digits are <paramref name="height"/> tall, shrunk to fit <paramref name="maxWidth"/>.</summary>
-    private void SegmentText(string text, float centerX, float top, float height, float maxWidth, Color color)
-    {
+        if (text.Length == 0) return;
         float measured = 0f;
         foreach (char c in text) measured += IsNarrow(c) ? NarrowAdvance : Advance;
         measured = (measured - (Advance - CellWidth)) * height + height * Slant;
-        if (measured > maxWidth)
+        if (maxWidth > 0f && measured > maxWidth)
         {
             top += height * (1f - maxWidth / measured) / 2f;
             height *= maxWidth / measured;
             measured = maxWidth;
         }
-        float x = centerX - measured / 2f;
-        Color ghost = new(color, GhostAlpha);
+        x = align switch
+        {
+            HorizontalAlignment.Center => x - measured / 2f,
+            HorizontalAlignment.Right => x - measured,
+            _ => x
+        };
+        Color ghost = new(color, color.A * GhostAlpha);
         foreach (char c in text)
         {
             if (IsNarrow(c))
@@ -48,27 +45,26 @@ internal sealed partial class LapTimerDashboardScreen(IReadOnlyList<string> page
                 float dot = height * Thickness, dotX = x + (height * NarrowAdvance - dot) / 2f - height * 0.04f;
                 if (c == ':')
                 {
-                    Dot(dotX, top, height, height * 0.3f, dot, color);
-                    Dot(dotX, top, height, height * 0.7f, dot, color);
+                    Dot(canvas, dotX, top, height, height * 0.3f, dot, color);
+                    Dot(canvas, dotX, top, height, height * 0.7f, dot, color);
                 }
-                else Dot(dotX, top, height, height - dot / 2f, dot, color);
+                else Dot(canvas, dotX, top, height, height - dot / 2f, dot, color);
                 x += height * NarrowAdvance;
                 continue;
             }
             int mask = Mask(c);
             for (int segment = 0; segment < 7; segment++)
-                DrawColoredPolygon(Segment(segment, x, top, height), (mask & (1 << segment)) != 0 ? color : ghost);
+                canvas.DrawColoredPolygon(Segment(segment, x, top, height), (mask & (1 << segment)) != 0 ? color : ghost);
             if (c == '+')
-                DrawColoredPolygon(SegmentBar(x, top, height, height * CellWidth / 2f, height * 0.22f, height * 0.78f,
-                    vertical: true), color);
+                canvas.DrawColoredPolygon(SegmentBar(x, top, height, height * CellWidth / 2f, height * 0.22f, height * 0.78f, vertical: true), color);
             x += height * Advance;
         }
     }
 
     private static bool IsNarrow(char c) => c is ':' or '.';
 
-    // Segment bits: a (top) = 1, b (top right) = 2, c (bottom right) = 4, d (bottom) = 8, e (bottom left) = 16,
-    // f (top left) = 32, g (middle) = 64.
+    // Bits des segments : a (haut) = 1, b (haut droite) = 2, c (bas droite) = 4, d (bas) = 8, e (bas gauche) = 16,
+    // f (haut gauche) = 32, g (milieu) = 64.
     private static int Mask(char c) => c switch
     {
         '0' => 63, '1' => 6, '2' => 91, '3' => 79, '4' => 102, '5' => 109, '6' => 125, '7' => 7, '8' => 127, '9' => 111,
@@ -91,8 +87,7 @@ internal sealed partial class LapTimerDashboardScreen(IReadOnlyList<string> page
         };
     }
 
-    /// <summary>Hexagonal segment centred on <paramref name="axis"/> (a row for a horizontal bar, a column for a vertical one),
-    /// spanning <paramref name="from"/>–<paramref name="to"/> in cell coordinates, sheared for the italic slant.</summary>
+    /// <summary>Segment hexagonal centré sur <paramref name="axis"/>, de <paramref name="from"/> à <paramref name="to"/> dans la cellule, incliné.</summary>
     private static Vector2[] SegmentBar(float x, float top, float height, float axis, float from, float to, bool vertical)
     {
         float h = height * Thickness / 2f;
@@ -104,14 +99,14 @@ internal sealed partial class LapTimerDashboardScreen(IReadOnlyList<string> page
         return points;
     }
 
-    private void Dot(float x, float top, float height, float centerY, float size, Color color)
+    private static void Dot(CanvasItem canvas, float x, float top, float height, float centerY, float size, Color color)
     {
         Vector2[] square =
         [
             Sheared(x, top, height, new(0f, centerY - size / 2f)), Sheared(x, top, height, new(size, centerY - size / 2f)),
             Sheared(x, top, height, new(size, centerY + size / 2f)), Sheared(x, top, height, new(0f, centerY + size / 2f))
         ];
-        DrawColoredPolygon(square, color);
+        canvas.DrawColoredPolygon(square, color);
     }
 
     private static Vector2 Sheared(float x, float top, float height, Vector2 local) =>

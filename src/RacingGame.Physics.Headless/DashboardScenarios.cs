@@ -136,28 +136,29 @@ internal static class DashboardScenarios
         Require(engine.Nodes.SequenceEqual(expected), "La Porsche doit piloter ses 17 LED dans l'ordre de la carte.");
     }
 
-    /// <summary>Mercedes-AMG GT3 Evo: screen on its model node with the "amg" layout, the lap timer quad, and the 10 shift lights driven by the solver's upshift point.</summary>
+    /// <summary>Mercedes-AMG GT3 Evo: screen on its model node with its three JSON pages, the lap timer quad, and the 10 shift lights driven by the solver's upshift point.</summary>
     public static void AmgPackage(string amgPath)
     {
         VehiclePackageDefinition amg = VehicleConfigLoader.LoadPackage(amgPath);
         DashboardDisplayConfiguration display = amg.DashboardDisplay ?? throw new InvalidOperationException("L'AMG doit déclarer dashboardDisplay.");
-        Require(display.Node == "Asset/Cockpit/Display" && display.Layout == DashboardLayout.Amg &&
-                display.EffectivePages.SequenceEqual([DashboardPage.Drive, DashboardPage.Tyres, DashboardPage.Timing]) && display.FirstPage == DashboardPage.Drive,
-            "L'écran de l'AMG est Asset/Cockpit/Display, gabarit amg, pages drive, tyres, timing.");
+        Require(display.Node == "Asset/Cockpit/Display" && display.PageIds.SequenceEqual(["drive", "tyres", "timing"]) && display.FirstPage == "drive",
+            "L'écran de l'AMG est Asset/Cockpit/Display, pages drive, tyres, timing.");
         Require(display.UvSize[1] < 0f && display.UvSize[0] > 0f && display.UvOrigin[0] + display.UvSize[0] <= 1f && display.UvOrigin[1] <= 1f &&
                 display.UvOrigin[1] + display.UvSize[1] >= 0f && MathF.Abs(display.WidthPixels / (float)display.HeightPixels - MathF.Abs(display.UvSize[0] / display.UvSize[1])) < 0.02f,
             "Les UV de l'écran de l'AMG restent dans [0, 1] et gardent le rapport d'aspect de l'image.");
-        Require(new DashboardDisplayConfiguration { Node = "A", Layout = DashboardLayout.Amg }.EffectivePages.Count == 3,
-            "Sans liste de pages, le gabarit amg offre ses trois pages.");
-        Require(DashboardLayout.PagesOf(DashboardLayout.Amg)!.All(page => page is "drive" or "tyres" or "timing"), "Pages du gabarit amg : drive, tyres, timing.");
-        new DashboardDisplayConfiguration { Node = "A", Layout = DashboardLayout.Amg, Pages = ["tyres", "drive"], FirstPage = "tyres" }.Validate();
+        new DashboardDisplayConfiguration { Node = "A", Pages = [new() { Id = "tyres" }, new() { Id = "drive" }], FirstPage = "tyres" }.Validate();
         bool refused = false;
-        try { new DashboardDisplayConfiguration { Node = "A", Layout = DashboardLayout.Amg, Pages = ["race1"] }.Validate(); }
+        try { new DashboardDisplayConfiguration { Node = "A", Pages = [new() { Id = "drive" }], FirstPage = "race1" }.Validate(); }
         catch (InvalidDataException) { refused = true; }
-        Require(refused, "Une page d'un autre gabarit est refusée pour amg.");
+        Require(refused, "Une première page absente de pages est refusée.");
+        refused = false;
+        try { new DashboardDisplayConfiguration { Node = "A", Pages = [new() { Id = "drive" }, new() { Id = "drive" }] }.Validate(); }
+        catch (InvalidDataException) { refused = true; }
+        Require(refused, "Des pages en double sont refusées.");
         DashboardDisplayConfiguration timer = amg.LapTimerDisplay ?? throw new InvalidOperationException("L'AMG doit déclarer lapTimerDisplay.");
-        Require(timer.Node == "Asset/Cockpit/LapTimer" && timer.Layout == DashboardLayout.LapTimer && !timer.UvTransposed,
-            "Le chrono de l'AMG est le quad Asset/Cockpit/LapTimer, gabarit lapTimer.");
+        Require(timer.Node == "Asset/Cockpit/LapTimer" && !timer.UvTransposed && timer.PageIds.SequenceEqual(["timer"])
+                && timer.Pages[0].Elements.Any(e => e.Type == DashboardElementType.Text && e.Font == "sevenSegment"),
+            "Le chrono de l'AMG est le quad Asset/Cockpit/LapTimer, page timer en sept segments.");
 
         DashboardLightsConfiguration lightsConfig = amg.DashboardLights ?? throw new InvalidOperationException("L'AMG doit déclarer dashboardLights.");
         LightsHarness engine = new(lightsConfig);
@@ -193,16 +194,16 @@ internal static class DashboardScenarios
         Require(blinkOn > 10 && blinkOff > 10, "Au point de passage, la barre clignote (allumée et éteinte).");
         Require(colors[0].G > colors[0].R && colors[5].R > colors[5].G && colors[9].B > colors[9].R,
             "Les LED sont vertes, puis rouges, puis bleues (de gauche à droite).");
-        Console.WriteLine($"  AMG : écran amg 3 pages, chrono, 10 LED (point de passage {upshift:F0} tr/min en 1re)");
+        Console.WriteLine($"  AMG : écran 3 pages, chrono, 10 LED (point de passage {upshift:F0} tr/min en 1re)");
     }
 
-    /// <summary>Porsche 992 GT3 Cup: the GT3 R screen layout on the mod's Display mesh, and the eight rev LEDs of digital_instruments.ini.</summary>
+    /// <summary>Porsche 992 GT3 Cup: the GT3 R screen pages on the mod's Display mesh, and the eight rev LEDs of digital_instruments.ini.</summary>
     public static void CupPackage(string cupPath)
     {
         VehiclePackageDefinition cup = VehicleConfigLoader.LoadPackage(cupPath);
         DashboardDisplayConfiguration display = cup.DashboardDisplay ?? throw new InvalidOperationException("La Cup doit déclarer dashboardDisplay.");
-        Require(display.Node == "Asset/COCKPIT_HR/DISPLAY_DATA/Display" && display.Layout == DashboardLayout.Gt3 && !display.UvTransposed,
-            "L'écran de la Cup est Asset/COCKPIT_HR/DISPLAY_DATA/Display, gabarit gt3.");
+        Require(display.Node == "Asset/COCKPIT_HR/DISPLAY_DATA/Display" && display.PageIds.SequenceEqual(["race1", "race2", "qual"]) && !display.UvTransposed,
+            "L'écran de la Cup est Asset/COCKPIT_HR/DISPLAY_DATA/Display, pages race1, race2, qual.");
         Require(display.UvOrigin[0] >= 0f && display.UvOrigin[0] + display.UvSize[0] <= 1f &&
                 display.UvOrigin[1] + MathF.Min(0f, display.UvSize[1]) >= -1f && display.UvOrigin[1] + MathF.Max(0f, display.UvSize[1]) <= 1f &&
                 MathF.Abs(display.WidthPixels / (float)display.HeightPixels - 0.2458f / 0.0935f) < 0.05f,

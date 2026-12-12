@@ -52,9 +52,16 @@ internal static class VehicleConfigurationInfo
         : new WipersInfo([.. wipers.Blades.Select(b => new WiperBladeInfo(b.Node, b.PivotMarker, b.SweepAngleDeg, b.RestAngleDeg, b.PhaseDeg, b.RadiusMeters))],
             wipers.Motor.Marker);
 
-    public static DashboardDisplayInfo? Display(DashboardDisplayConfiguration? display) => display is null ? null
-        : new DashboardDisplayInfo(display.Node, display.WidthPixels, display.HeightPixels, [.. display.UvOrigin], [.. display.UvSize],
-            display.UvTransposed, display.Layout, [.. display.EffectivePages], display.FirstPage);
+    /// <summary>Description des deux écrans du manifeste, éléments développés et créneaux attribués (<see cref="Presentation.DashboardScreenLayout"/>).</summary>
+    public static (DashboardDisplayInfo? Main, DashboardDisplayInfo? LapTimer) Displays(VehiclePackageDefinition definition) =>
+        Displays(definition.DashboardDisplay, definition.LapTimerDisplay);
+
+    public static (DashboardDisplayInfo? Main, DashboardDisplayInfo? LapTimer) Displays(DashboardDisplayConfiguration? main, DashboardDisplayConfiguration? lapTimer)
+    {
+        (Presentation.DashExpandedScreen? first, Presentation.DashExpandedScreen? second) = Presentation.DashboardScreenLayout.Expand(main, lapTimer);
+        return (first is null ? null : Presentation.DashboardScreenLayout.Describe(first, withNotice: true),
+            second is null ? null : Presentation.DashboardScreenLayout.Describe(second, withNotice: false));
+    }
 
     /// <summary>Spécifications du solveur : celles du manifeste, avec les repères et positions que le client a relevés sur le modèle.</summary>
     public static WiperSpecs ResolveSpecs(VehicleWipersConfiguration configuration, WiperGeometry geometry)

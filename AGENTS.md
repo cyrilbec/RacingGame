@@ -21,6 +21,7 @@ Fait foi pour tous les agents. `CLAUDE.md` l'importe et ajoute les règles propr
 - Avant de modifier le jeu : énoncer le résultat attendu et les comportements existants touchés.
 - Respecter la section « Règles » de `docs/ARCHITECTURE.md` ; le scénario headless « architecture » en vérifie une partie.
 - Client : lire uniquement le contrat de frontière ; toute donnée manquante s'y ajoute, jamais par accès direct aux couches internes. Le contrat ne porte pas de logique, ses membres publics respectent `RG1003`, et les clients ne réfléchissent ni ne chargent de code natif. Détails et contrôles : `docs/ARCHITECTURE.md`, « Frontière client » et « Règles ».
+- Dashboard : jamais de classe ni de logique d'écran propre à un véhicule. Il se décrit en JSON dans `content/vehicles/<véhicule>/vehicle.json` selon `content/vehicles/vehicle.schema.json`, et les deux clients (Godot, Unreal) l'interprètent sans code spécifique ; un besoin manquant étend le schéma générique et le contrat de frontière.
 - Échec après changement : vérifier s'il est préexistant (`git stash`) ; si oui, le signaler sans le corriger.
 - Correctif : reproduire le bug par un scénario `RacingGame.Physics.Headless` qui échoue avant et réussit après.
 
@@ -33,6 +34,8 @@ Banc obligatoire après une modification de la boucle temps réel, du FFB, de Di
 ## Selon la tâche (lire `docs/regles-agents.md`, section concernée)
 
 Validation ciblée ou mesure · Scénarios et seuils · Documentation · Worktrees et caches d'import · Sorties de diagnostic · Outils réutilisables.
+
+Écran de bord d'un véhicule : `docs/dashboards-guide.md` (tout en JSON, aucun code propre à une voiture).
 
 Worktree neuf : les caches d'import Godot et Unreal sont copiés du dépôt principal à sa création. Ne pas lancer d'import forcé (`prepare.ps1 -Force`, suppression de `.godot` ou `Content/`) sans raison constatée.
 

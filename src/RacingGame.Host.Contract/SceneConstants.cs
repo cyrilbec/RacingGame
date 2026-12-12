@@ -26,7 +26,6 @@ public static class PresentationConstants
     public const double FfbGraphWindowSeconds = 2.5, FfbMaxSampleAgeSeconds = 0.25;
     public const double HubAttitudeGain = 2.0;
     public const double DashboardNoticeSeconds = 1.6, DashboardNoticeFadeSeconds = 0.3;
-    public const double Gt3BiasBarSeconds = 3.0;
     /// <summary>Balancement des personnages de bord de piste (<see cref="TracksideBehaviorKind.PersonSway"/>) : décalage horizontal = amplitude × k × sin(t × vitesse + id × phase), k = (hauteur / <c>PersonSwayHeightMeters</c>)².</summary>
     public const double PersonSwayAmplitudeMeters = 0.025, PersonSwaySpeed = 1.4, PersonSwayHeightMeters = 1.6, PersonSwayPhasePerInstance = 1.7;
     /// <summary>Ondes du drapeau (<see cref="TracksideBehaviorKind.FlagWave"/>), données pour un drapeau de <c>FlagWaveReferenceLengthMeters</c> et proportionnelles à sa longueur : battement et plis (amplitude m, vitesse rad/s, longueur d'onde m).</summary>

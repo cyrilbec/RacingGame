@@ -73,7 +73,7 @@ Porsche décrit un plancher surélevé à l’avant, un fond lisse, un diffuseur
 
 ## Écran du tableau de bord et réglages du cockpit
 
-L’écran `DISPLAY_243` (maillage 2 × 2 de 0,246 × 0,093 m, matériau `DISPLAY` aux UV de 1,125 à 1,885 en V) reçoit une image de 1024 × 390 px dessinée par le jeu (`dashboardDisplay` de `vehicle.json`, gabarit `gt3`). La disposition suit le manuel iRacing de la 911 GT3 R (992), section « Dash Pages » ; les LED d’éclairage (barre de régime, ABS, TC, PIT) restent celles du modèle, décrites plus bas.
+L’écran `DISPLAY_243` (maillage 2 × 2 de 0,246 × 0,093 m, matériau `DISPLAY` aux UV de 1,125 à 1,885 en V) reçoit une image de 1024 × 390 px dessinée par le jeu (`dashboardDisplay` de `vehicle.json`, entièrement décrit en JSON). La disposition suit le manuel iRacing de la 911 GT3 R (992), section « Dash Pages » ; les LED d’éclairage (barre de régime, ABS, TC, PIT) restent celles du modèle, décrites plus bas.
 
 | Zone | Contenu |
 |---|---|
@@ -101,7 +101,7 @@ Les LED ABS et TC et les voyants du limiteur de stand continuent de suivre les s
 
 ## LED du tableau de bord
 
-Le boîtier de chronométrage Racelogic à droite de la planche de bord (`DISPALY_RACELOGIC_245`, quad de 0,080 × 0,026 m aux UV tournées d’un quart de tour) reçoit une image de 512 × 130 px, gabarit `lapTimer` (`lapTimerDisplay` de `vehicle.json`, `uvTransposed`) : chrono en direct de la spéciale en blanc et écart au meilleur temps, affichés en chiffres sept segments italiques comme l’écran LCD du vrai boîtier (segments éteints visibles en filigrane ; « PrEt » avant le départ, « FIn » à l’arrivée). Son voyant est `LED_RACELOGIC_325`, décrit plus bas.
+Le boîtier de chronométrage Racelogic à droite de la planche de bord (`DISPALY_RACELOGIC_245`, quad de 0,080 × 0,026 m aux UV tournées d’un quart de tour) reçoit une image de 512 × 130 px, page `timer` décrite en JSON (`lapTimerDisplay` de `vehicle.json`, `uvTransposed`) : chrono en direct de la spéciale en blanc et écart au meilleur temps, affichés en chiffres sept segments italiques comme l’écran LCD du vrai boîtier (segments éteints visibles en filigrane ; « PrEt » avant le départ, « FIn » à l’arrivée). Son voyant est `LED_RACELOGIC_325`, décrit plus bas.
 
 Les LED sont des enfants de `Asset/COCKPIT_HR_185` autour de l’écran `DISPLAY_243` (colonne, z ≈ −0,575 : elles ne tournent pas avec le volant). Elles partagent le matériau `INT_LED` (texture grise de lentilles, sans pictogramme ni couleur, sans émission) : chaque LED reçoit un matériau dupliqué, et les couleurs sont celles de la configuration. Le détail est dans `dashboardLights` de `vehicle.json`.
 

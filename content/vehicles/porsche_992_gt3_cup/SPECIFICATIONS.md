@@ -86,7 +86,7 @@ Ces multiplicateurs sont propres à la Cup (GT3 R : slick 0,30 / 0,31, pluie 0,6
 
 ## Habitacle, écran et audio
 
-- Écran : `Asset/COCKPIT_HR/DISPLAY_DATA/Display`, image 1 024 × 390, gabarit `gt3`, pages `race1`, `race2`, `qual` ; pas de boîtier chrono (`lapTimerDisplay` absent).
+- Écran : `Asset/COCKPIT_HR/DISPLAY_DATA/Display`, image 1 024 × 390, écran GT3 décrit dans `dashboardDisplay`, pages `race1`, `race2`, `qual` ; pas de boîtier chrono (`lapTimerDisplay` absent).
 - LED : 16 LED de régime (`RPM_LED_0` à `RPM_LED_16`, sans la 6) aux seuils absolus de 7 000 à 8 100 tr/min (pas d'environ 75 tr/min, hystérésis 75), clignotement à 8 300 tr/min à 5 Hz ; ni LED d'ABS, d'antipatinage ni de limiteur de stand.
 - Visuels : harnais `CINTURE_ON`, filet `CUP_NET`, rétroviseurs `MirrorLeft` / `MirrorRight` et rétroviseur central `CenterMirror` (`"mirror"`), éclairage d'habitacle `visual.cabinLighting` de 1,96 × 1,35 × 3,0 m.
 - Audio : banque `audio/bny_porsche_992_gt3_cup.bank`, `studioCabinVibrationGain` 6, `cabinVibration`, `audio.wipers` et crissement (`squeal`) identiques à ceux de la GT3 R ([vibrations d'habitacle](../2024_porsche_992_gt3_r/SPECIFICATIONS.md#audio)). Pas de `studioParameters` : la plage de régime de la banque n'est pas contrôlée contre le rupteur de 8 750 tr/min.

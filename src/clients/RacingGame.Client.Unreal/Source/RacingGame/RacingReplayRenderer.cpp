@@ -306,7 +306,7 @@ void ARacingReplayRenderer::Tick(float DeltaSeconds)
 			if (GEngine && GEngine->GameViewport) GEngine->GameViewport->GetViewportSize(Size);
 			if (FMath::RoundToInt(Size.X) != Width || FMath::RoundToInt(Size.Y) != Height)
 			{
-				Fail(FString::Printf(TEXT("taille du viewport %dx%d au lieu de %dx%d"), FMath::RoundToInt(Size.X), FMath::RoundToInt(Size.Y), Width, Height));
+				Fail(FString::Printf(TEXT("taille du viewport %dx%d au lieu de %dx%d"), static_cast<int32>(FMath::RoundToInt(Size.X)), static_cast<int32>(FMath::RoundToInt(Size.Y)), Width, Height));
 				break;
 			}
 			const double Now = FPlatformTime::Seconds();

@@ -46,7 +46,8 @@ internal static unsafe partial class NativeHostScenarios
                 Nodes = new VisualNodesInfo("harnais", "filet", "rétro", "pare-brise", ["g", "d"], "écran", ["habitacle"]),
                 CenterMirror = new CenterMirrorInfo(true, 1.5f, -2.5f),
                 Wipers = new WipersInfo([new WiperBladeInfo("a", "pa", 90f, 1f, 0f, 0.5f), new WiperBladeInfo("b", "pb", 80f, 2f, 3f, 0.4f)], "moteur"),
-                LapTimerDisplay = new DashboardDisplayInfo("chrono", 320, 160, [0.1f, 0.2f], [0.3f, 0.4f], true, "mise en page", ["p1", "p2"], "p2"),
+                LapTimerDisplay = new DashboardDisplayInfo("chrono", 320, 160, [0.1f, 0.2f], [0.3f, 0.4f], true, ["p1", "p2"], "p2", default, null,
+                    [new DashboardPageInfo("p1", []), new DashboardPageInfo("p2", [])], [], null),
                 RainLight = new RainLightInfo("feu", true, 4f),
             };
             VehicleDynamicsInfo dynamics = session.Vehicle.Dynamics with { EngineMapNames = ["pluie", "course"] };
@@ -143,7 +144,20 @@ internal static unsafe partial class NativeHostScenarios
             RequireBits(d->UvSize[i], e.UvSize[i], $"{name}.uv_size[{i}]");
         }
         Require(d->UvTransposed == (e.UvTransposed ? 1 : 0), $"{name}.uv_transposed");
-        RequireString(d->Layout, e.Layout, $"{name}.layout");
+        Require(d->Screen != null && d->Screen->PageLayoutCount == e.PageLayouts.Count && d->Screen->LayerCount == e.Layers.Count,
+            $"{name}.screen : {(d->Screen == null ? "NULL" : $"{d->Screen->PageLayoutCount} pages, {d->Screen->LayerCount} éléments de calque")} " +
+            $"(attendu {e.PageLayouts.Count}, {e.Layers.Count})");
+        for (int p = 0; p < e.PageLayouts.Count; p++)
+        {
+            RgDashPageInfo* page = d->Screen->PageLayouts + p;
+            Require(page->ElementCount == e.PageLayouts[p].Elements.Count && Str(page->Id) == e.PageLayouts[p].Id, $"{name}.screen.pages[{p}]");
+            for (int i = 0; i < page->ElementCount; i++)
+            {
+                DashboardElementInfo el = e.PageLayouts[p].Elements[i];
+                Require(page->Elements[i].Kind == (int)el.Kind && page->Elements[i].Slot == el.Slot && page->Elements[i].ImageCount == el.ImagePaths.Count,
+                    $"{name}.screen.pages[{p}].elements[{i}]");
+            }
+        }
         RequireStrings(d->Pages, d->PageCount, e.Pages, $"{name}.pages");
         RequireString(d->FirstPage, e.FirstPage, $"{name}.first_page");
     }

@@ -15,16 +15,12 @@ internal static class VehicleAssembler
                 VehicleView car = new() { Name = "Vehicle" };
         try
         {
-            VehicleDynamicsInfo dynamics = vehicle.Dynamics;
             car.ConfigureVisual(vehicle.Visual, packagePath.GetBaseDir());
             car.ConfigureSession(host);
             car.ConfigureTireHost(new TireHostLink(host.SetTirePoints, host.ForceTireShape));
             car.ConfigureSoftParts(host.SettleSoftParts);
             car.SetModel(model, vehicle.Visual.ImportedWheelRadiusMeters, vehicle.Visual.ImportedFrontWheelRadiusMeters);
-            car.ConfigureDisplay(vehicle.Visual.DashboardDisplay, new DashboardScreenLimits(
-                dynamics.EngineIdleRpm, dynamics.EngineRedlineRpm, dynamics.WaterAlarmC, dynamics.OilAlarmC,
-                dynamics.FuelCapacityKg, dynamics.FuelDensityKgPerLiter, dynamics.PitLimitKph, [.. dynamics.EngineMapNames]),
-                vehicle.Visual.LapTimerDisplay);
+            car.ConfigureDisplay(vehicle.Visual.DashboardDisplay, vehicle.Visual.LapTimerDisplay);
             return car;
         }
         catch
