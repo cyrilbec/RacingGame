@@ -10,7 +10,7 @@ class UTextureRenderTarget2D;
 
 /**
  * Film d'eau de la carrosserie, en projection vue de dessus (v = 0 avant, u = 0 gauche) : deux cibles de rendu 256² (R16F) en alternance,
- * chacune écrite par M_RgCarWaterFilmStep depuis l'autre. Portage de Vehicle/WaterFilm.cs (client Godot). Sans rendu : film inactif.
+ * chacune écrite par M_RgCarWaterFilmStep depuis l'autre. Portage du client Godot. Sans rendu : film inactif.
  */
 USTRUCT()
 struct RACINGGAME_API FRacingCarWaterFilm

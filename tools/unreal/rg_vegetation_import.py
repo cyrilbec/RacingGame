@@ -78,7 +78,7 @@ class Textures:
                 if usage == "normal":
                     texture.set_editor_property("flip_green_channel", True)  # convention glTF (+Y)
                 elif stem != "bark":
-                    # Équivalent de alpha_mip_scale de Vegetation.gdshader : la couverture du feuillage survit aux mipmaps.
+                    # Équivalent de alpha_mip_scale du client Godot : la couverture du feuillage survit aux mipmaps.
                     texture.set_editor_property("do_scale_mips_for_alpha_coverage", True)
                     texture.set_editor_property("alpha_coverage_thresholds", unreal.Vector4(0.0, 0.0, 0.0, 0.5))
                 unreal.EditorAssetLibrary.save_loaded_asset(texture)

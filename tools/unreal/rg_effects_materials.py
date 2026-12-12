@@ -1,8 +1,8 @@
 """Matériaux de l'eau, des drapeaux au vent et des jets d'eau (plan 80). build_all est appelé par build_materials.py, après
 les particules (SM_RgQuad) et la fonction de sol. Journal : lignes RG_MATERIAL.
 
-M_RgWater : UrbanWater.gdshader. M_RgFlag : shader de TracksideFlag.cs, sur le repère du drapeau posé à l'import (rg_look_effects.py).
-M_RgFountain : gouttes et brume de StageMaterials.Water.cs en particules sans état bouclées. Position monde Unreal (cm) vers Godot (m) :
+M_RgWater : le client Godot. M_RgFlag : shader du client Godot, sur le repère du drapeau posé à l'import (rg_look_effects.py).
+M_RgFountain : gouttes et brume du client Godot en particules sans état bouclées. Position monde Unreal (cm) vers Godot (m) :
 (Y, Z, -X) / 100.
 """
 import unreal
@@ -18,7 +18,7 @@ FLOAT4 = unreal.CustomMaterialOutputType.CMOT_FLOAT4
 
 # --- Eau -------------------------------------------------------------------------------------------------------------
 
-# Bruit à gradient et vagues d'UrbanWater.gdshader ; laisse n (normale monde Unreal), lost, footprint et p (plan Godot, m).
+# Bruit à gradient et vagues du client Godot ; laisse n (normale monde Unreal), lost, footprint et p (plan Godot, m).
 WAVES_HLSL = """struct FRgWater
 {
     float Hash(float2 p)
@@ -121,7 +121,7 @@ def maitres_check(m, expected):
 
 # --- Drapeaux --------------------------------------------------------------------------------------------------------
 
-# TracksideFlag.cs : ondes données pour un drapeau de 1,5 m, à l'échelle de sa longueur. Origin, Axis et Side (normale du tissu
+# Client Godot : ondes données pour un drapeau de 1,5 m, à l'échelle de sa longueur. Origin, Axis et Side (normale du tissu
 # au repos) en repère monde Unreal, Length en cm ; x le long du tissu et y au-dessus de son bas, en mètres.
 FLAG_HLSL = f"""float3 rel = (Position - Origin) * 0.01;
 float len = max(Length * 0.01, 0.05);
@@ -201,7 +201,7 @@ def build_flag():
 
 # --- Personnages de bord de piste ----------------------------------------------------------------------------------------
 
-# TracksideSway.cs : k = (hauteur / PersonSwayHeightMeters)^2, décalage = amplitude x k x sin(t x vitesse + id x phase) sur x puis, déphasé,
+# Client Godot : k = (hauteur / PersonSwayHeightMeters)^2, décalage = amplitude x k x sin(t x vitesse + id x phase) sur x puis, déphasé,
 # sur z (0,5 x amplitude), en mètres Godot ; Unreal (x, y) = (-z, x) Godot, cm, mis à l'échelle de l'instance comme le sommet local de Godot.
 # L'identifiant d'instance Godot devient l'aléa par instance (PerInstanceRandom, 0-1) étalé sur 256 pas de phase.
 PERSON_HLSL = f"""float scale = max(Scale, 1e-3);

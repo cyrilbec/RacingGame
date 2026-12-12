@@ -14,6 +14,13 @@ namespace
 		return true;
 	}
 
+	/** Couleur RVB linéaire publiée par le cœur (clé color) ; absente, la valeur reste inchangée. */
+	void ReadLinear(const TSharedPtr<FJsonObject>& Object, const TCHAR* Field, FLinearColor& Out)
+	{
+		FVector Value;
+		if (ReadVector(Object, Field, Value)) Out = FLinearColor(static_cast<float>(Value.X), static_cast<float>(Value.Y), static_cast<float>(Value.Z));
+	}
+
 	void ReadStrings(const TSharedPtr<FJsonObject>& Object, const TCHAR* Field, TArray<FString>& Out)
 	{
 		const TArray<TSharedPtr<FJsonValue>>* Values = nullptr;
@@ -44,7 +51,7 @@ namespace
 			Read(TEXT("innerConeDeg"), Out.InnerConeDeg);
 			Read(TEXT("outerConeDeg"), Out.OuterConeDeg);
 			Read(TEXT("pitchDownDeg"), Out.PitchDownDeg);
-			Read(TEXT("colorK"), Out.ColorK);
+			ReadLinear(*Part, TEXT("color"), Out.Color);
 			ReadStrings(*Part, TEXT("lens"), Out.HeadLens);
 		}
 		if ((*Block)->TryGetObjectField(TEXT("tail"), Part))
@@ -144,7 +151,7 @@ bool RacingStageScene::ParseNightLights(const FString& Json, FNightLights& Out)
 			Light.bPoint = Kind.Equals(TEXT("Point"), ESearchCase::IgnoreCase);
 			Light.Candela = StageNumber(*Item, TEXT("candela"), 0.f);
 			Light.OuterConeDeg = StageNumber(*Item, TEXT("outerConeDeg"), 60.f);
-			Light.ColorK = StageNumber(*Item, TEXT("colorK"), 4000.f);
+			ReadLinear(*Item, TEXT("color"), Light.Color);
 			Light.RangeCm = 100.f * StageNumber(*Item, TEXT("rangeMeters"), 60.f);
 			(*Item)->TryGetBoolField(TEXT("castsShadows"), Light.bCastsShadows);
 			Out.Lights.Add(Light);
@@ -160,7 +167,7 @@ bool RacingStageScene::ParseNightLights(const FString& Json, FNightLights& Out)
 			Fixture.SizeXCm = 100.f * StageNumber(*Item, TEXT("sizeXMeters"), 0.6f);
 			Fixture.SizeYCm = 100.f * StageNumber(*Item, TEXT("sizeYMeters"), 0.3f);
 			Fixture.Nits = StageNumber(*Item, TEXT("luminanceNits"), 0.f);
-			Fixture.ColorK = StageNumber(*Item, TEXT("colorK"), 4000.f);
+			ReadLinear(*Item, TEXT("color"), Fixture.Color);
 			Out.Fixtures.Add(Fixture);
 		}
 	if ((*Night)->TryGetArrayField(TEXT("emissiveMaterials"), Items))
@@ -171,7 +178,7 @@ bool RacingStageScene::ParseNightLights(const FString& Json, FNightLights& Out)
 			FNightEmissive Entry;
 			ReadStrings(*Item, TEXT("assets"), Entry.Assets);
 			Entry.Nits = StageNumber(*Item, TEXT("luminanceNits"), 0.f);
-			Entry.ColorK = StageNumber(*Item, TEXT("colorK"), 3500.f);
+			ReadLinear(*Item, TEXT("color"), Entry.Color);
 			Entry.LitFraction = StageNumber(*Item, TEXT("litFraction"), 1.f);
 			Out.Emissive.Add(Entry);
 		}

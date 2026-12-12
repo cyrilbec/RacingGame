@@ -41,6 +41,15 @@ internal static class SkyViewScenarios
         Require(night.EmissiveScale < 1f && night.EmissiveScale > 0f, $"vue du ciel : nuit, EmissiveScale < 1 ({night.EmissiveScale})");
         Require(night.TrackLightsOn == 1 && night.StarVisibility > 0f && night.CelestialRotation != Quaternion.Identity, "vue du ciel : nuit, éclairage du circuit, étoiles et rotation céleste");
         Require(Math.Abs(night.MoonDirection.Length() - 1f) < 1e-4f && night.ExposureOffsetEv < -5f, "vue du ciel : nuit, lune unitaire et exposition de nuit");
+        float expectedSurface = NightSkyModel.MoonSurfaceRel(night.SunDirection, night.MoonDirection, night.MoonDisc, night.MoonIlluminanceRel);
+        Require(night.MoonSurfaceRel == expectedSurface && (night.MoonDisc > 0f ? night.MoonSurfaceRel >= night.MoonIlluminanceRel : night.MoonSurfaceRel == 0f),
+            $"vue du ciel : nuit, MoonSurfaceRel publié par l'hôte ({night.MoonSurfaceRel:G4}, éclairement {night.MoonIlluminanceRel:G4})");
+        Require(actual.MoonSurfaceRel == 0f, "vue du ciel : mode 0, MoonSurfaceRel nul");
+        // Pleine lune (soleil opposé) : surface = éclairement / f(0) = éclairement ; lune couchée : 0.
+        Vector3 up = Vector3.UnitZ;
+        Require(Math.Abs(NightSkyModel.MoonSurfaceRel(-up, up, 1f, 2e-4f) - 2e-4f / (float)NightSkyModel.PhaseFactor(0)) < 1e-9f, "vue du ciel : pleine lune, MoonSurfaceRel = éclairement / f(0)");
+        Require(NightSkyModel.MoonSurfaceRel(-up, up, 0f, 2e-4f) == 0f && NightSkyModel.MoonSurfaceRel(-up, Vector3.Zero, 1f, 2e-4f) == 0f, "vue du ciel : lune couchée, MoonSurfaceRel nul");
+        Require(NightSkyModel.MoonSurfaceRel(Vector3.UnitX, Vector3.UnitY, 1f, 2e-4f) > 2e-4f * 1.5f, "vue du ciel : quartier, éclat de surface relevé par la loi de phase");
         LampsPublisher lamps = new();
         FrameView lit = new() { Sky = night };
         PublishLamps(lamps, ref lit, 0);

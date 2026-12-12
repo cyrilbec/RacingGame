@@ -29,15 +29,15 @@ internal sealed record StageSceneJson(int Version, Dictionary<string, string> Fa
 
 internal sealed record NightLightsJson(NightLightJson[] Lights, NightFixtureJson[] Fixtures, NightEmissiveJson[] EmissiveMaterials);
 
-internal sealed record NightLightJson(string Group, string Kind, float[] Position, float[] Direction, float Candela, float OuterConeDeg, float ColorK, float RangeMeters, bool CastsShadows);
+internal sealed record NightLightJson(string Group, string Kind, float[] Position, float[] Direction, float Candela, float OuterConeDeg, float ColorK, float RangeMeters, bool CastsShadows, float[] Color);
 
-internal sealed record NightFixtureJson(string Group, float[] Position, float SizeXMeters, float SizeYMeters, float LuminanceNits, float ColorK);
+internal sealed record NightFixtureJson(string Group, float[] Position, float SizeXMeters, float SizeYMeters, float LuminanceNits, float ColorK, float[] Color);
 
-internal sealed record NightEmissiveJson(string Match, float LuminanceNits, float ColorK, float LitFraction, string[] Assets);
+internal sealed record NightEmissiveJson(string Match, float LuminanceNits, float ColorK, float LitFraction, string[] Assets, float[] Color);
 
 internal sealed record LampAnchorJson(string Name, float[] Position);
 
-internal sealed record HeadlightsJson(LampAnchorJson[] Anchors, float Candela, float InnerConeDeg, float OuterConeDeg, float PitchDownDeg, float ColorK, string[] Lens);
+internal sealed record HeadlightsJson(LampAnchorJson[] Anchors, float Candela, float InnerConeDeg, float OuterConeDeg, float PitchDownDeg, float ColorK, string[] Lens, float[] Color);
 
 internal sealed record TailLampsJson(LampAnchorJson[] Anchors, string[] Lens, float LuminanceNits, float BrakeLuminanceNits, float[] Color);
 
@@ -102,10 +102,9 @@ internal sealed record PunctualLightJson(string Kind, float[] Position, float[] 
 
 internal sealed record UnderpassJson(float Station, float[] Center, float[] Forward, float Length, float Width, float Ceiling, float Skew, float Ambient);
 
-internal sealed record GrassJson(float ChunkMeters, float RadiusMeters, float MarginMeters, float ShadowMeters, float FullDensityMeters,
-    float SparseDensityMeters, float FarDensity, float EdgeStartMeters, float EdgeEndMeters, float EdgeDensity, int PointsPerSide,
+internal sealed record GrassJson(float ChunkMeters, float RadiusMeters, float MarginMeters, float ShadowMeters, int PointsPerSide,
     int BladesPerTuft, int Step, float MinUpNormal, float MaxRoadEdgeMeters, float CoverBelowMeters, float CoverAboveMeters,
-    float CoverMarginMeters, float[][] CoverProbes, int[] PointOrder);
+    float CoverMarginMeters, float[][] CoverProbes, int[] PointOrder, float[] DensityByDistance);
 
 internal sealed record PlantJson(string Species, int Variant, float[] Position, float YawRad, float Scale);
 
@@ -163,11 +162,10 @@ internal static class SceneDescriptionJson
         Look(s),
         [.. s.Underpasses.Select(u => new UnderpassJson(u.Station, V(u.CenterMeters), V(u.Forward), u.LengthMeters, u.WidthMeters, u.CeilingMeters,
             u.SkewMeters, u.Ambient))],
-        new GrassJson(s.Grass.ChunkMeters, s.Grass.RadiusMeters, s.Grass.MarginMeters, s.Grass.ShadowMeters, s.Grass.FullDensityMeters,
-            s.Grass.SparseDensityMeters, s.Grass.FarDensity, s.Grass.EdgeStartMeters, s.Grass.EdgeEndMeters, s.Grass.EdgeDensity,
+        new GrassJson(s.Grass.ChunkMeters, s.Grass.RadiusMeters, s.Grass.MarginMeters, s.Grass.ShadowMeters,
             s.Grass.PointsPerSide, s.Grass.BladesPerTuft, s.Grass.Step, s.Grass.MinUpNormal, s.Grass.MaxRoadEdgeMeters, s.Grass.CoverBelowMeters,
             s.Grass.CoverAboveMeters, s.Grass.CoverMarginMeters, [.. s.Grass.CoverProbes.Select(p => new[] { p.X, p.Y })],
-            [.. s.Grass.PointOrder]),
+            [.. s.Grass.PointOrder], [.. s.Grass.DensityByDistance]),
         [.. s.Plants.Select(p => new PlantJson(p.Species, p.Variant, V(p.PositionMeters), p.YawRad, p.Scale))],
         [.. s.Trackside.Select(t => new TracksideJson(t.Asset, V(t.PositionMeters), t.YawRad, t.Scale, t.Cell, V(t.ScaleXyz), V(t.Tint)))],
         [.. s.Ribbons.Select(r => new RibbonJson(r.Kind, [.. r.PointsMeters.Select(V)], r.WidthMeters, r.Opacity,
@@ -188,9 +186,9 @@ internal static class SceneDescriptionJson
             TracksideModels = s.TracksideModels.ToDictionary(p => p.Key, p => new TracksideModelJson(p.Value.File, p.Value.Lod0EndMeters, p.Value.Lod1EndMeters, p.Value.Behavior == TracksideBehaviorKind.None ? null : p.Value.Behavior.ToString())),
             SpeciesLooks = s.SpeciesLooks.ToDictionary(p => p.Key, p => new SpeciesLookJson(p.Value.Normal, p.Value.FixedCardNormals, p.Value.AlphaMipScale, p.Value.BloomTexture, p.Value.BloomColor)),
             NightLights = new NightLightsJson(
-                [.. s.NightLights.Lights.Select(n => new NightLightJson(n.Group, n.Kind, V(n.PositionMeters), V(n.Direction), n.Candela, n.OuterConeDeg, n.ColorK, n.RangeMeters, n.CastsShadows))],
-                [.. s.NightLights.Fixtures.Select(n => new NightFixtureJson(n.Group, V(n.PositionMeters), n.SizeXMeters, n.SizeYMeters, n.LuminanceNits, n.ColorK))],
-                [.. s.NightLights.EmissiveMaterials.Select(n => new NightEmissiveJson(n.Match, n.LuminanceNits, n.ColorK, n.LitFraction, [.. n.Assets]))]),
+                [.. s.NightLights.Lights.Select(n => new NightLightJson(n.Group, n.Kind, V(n.PositionMeters), V(n.Direction), n.Candela, n.OuterConeDeg, n.ColorK, n.RangeMeters, n.CastsShadows, V(n.Color)))],
+                [.. s.NightLights.Fixtures.Select(n => new NightFixtureJson(n.Group, V(n.PositionMeters), n.SizeXMeters, n.SizeYMeters, n.LuminanceNits, n.ColorK, V(n.Color)))],
+                [.. s.NightLights.EmissiveMaterials.Select(n => new NightEmissiveJson(n.Match, n.LuminanceNits, n.ColorK, n.LitFraction, [.. n.Assets], V(n.Color)))]),
             WallGround = s.WallGround is { } g ? new WallGroundJson("sol-tampons", g.OriginX, g.OriginZ, g.CellMeters, g.Width, g.Height, g.UnknownMeters, Altitudes(g.AltitudesMeters)) : null,
         },
         SceneJsonContext.Default.StageSceneJson);
@@ -236,7 +234,7 @@ internal static class SceneDescriptionJson
     private static LampAnchorJson[] Anchors(IReadOnlyList<LampAnchorInfo> a) => [.. a.Select(x => new LampAnchorJson(x.Name, V(x.PositionMeters)))];
 
     private static VehicleLampsJson? Lamps(VehicleLampsInfo? l) => l is null ? null : new VehicleLampsJson(
-        l.Headlights is { } h ? new HeadlightsJson(Anchors(h.Anchors), h.Candela, h.InnerConeDeg, h.OuterConeDeg, h.PitchDownDeg, h.ColorK, [.. h.Lens]) : null,
+        l.Headlights is { } h ? new HeadlightsJson(Anchors(h.Anchors), h.Candela, h.InnerConeDeg, h.OuterConeDeg, h.PitchDownDeg, h.ColorK, [.. h.Lens], V(h.Color)) : null,
         l.Tail is { } t ? new TailLampsJson(Anchors(t.Anchors), [.. t.Lens], t.LuminanceNits, t.BrakeLuminanceNits, V(t.Color)) : null,
         l.Rain is { } r ? new RainLampJson(Anchors(r.Anchors), [.. r.Lens], r.LuminanceNits) : null, l.DashboardNightDim);
 }

@@ -22,8 +22,8 @@ MEL = unreal.MaterialEditingLibrary
 
 # Familles de surface que Godot passe à TrackSurface (les autres gardent le matériau du glTF ou ont leur propre shader).
 DETAILED_FAMILIES = ("beton", "metal", "pneus", "tole", "toile", "crepi")
-SOIL_SPECULAR = 0.18   # SoilGround.gdshader : SPECULAR 0,3, même F0 en spéculaire Unreal (2 s²)
-ROAD_SPECULAR = 0.5    # RoadSurface.gdshader : SPECULAR 0,5
+SOIL_SPECULAR = 0.18   # le client Godot : SPECULAR 0,3, même F0 en spéculaire Unreal (2 s²)
+ROAD_SPECULAR = 0.5    # le client Godot : SPECULAR 0,5
 
 FULL_DETAIL_CULL_CM = 20000.0   # Godot : maillages à détail complet dessinés jusqu'à 200 m
 

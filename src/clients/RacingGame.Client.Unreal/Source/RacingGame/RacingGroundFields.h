@@ -11,7 +11,7 @@ struct rg_frame_view;
 /**
  * Herbe écrasée et ornières : textures calculées par l'hôte (rg_host_copy_road_texture, kinds RG_ROAD_TEXTURE_GRASS_DAMAGE et
  * RG_ROAD_TEXTURE_SOIL_RUTS), relues quand leur révision change (view.effects), au plus une fois toutes les 0,1 s chacune.
- * Portage de GroundFieldTextures.cs (Godot) : même fenêtre de 40,96 m, texel de 8 cm (herbe) et 4 cm (ornières), mêmes octets.
+ * Portage du client Godot : même fenêtre de 40,96 m, texel de 8 cm (herbe) et 4 cm (ornières), mêmes octets.
  * Les matériaux (M_RgGrassBlade, M_RgGroundSimple) lisent DamageTex / GroundGrassTex, GroundRutTex et leurs fenêtres.
  * Interrupteur : variable de console rg.GroundFields (1 par défaut).
  */

@@ -4,7 +4,7 @@ et matériau M_RgNightSky du dôme (RacingEnvironment.cpp). Appelé par build_ma
 M_RgNightSky : opaque (un matériau ciel doit l'être), sans éclairage, fond noir ; étoiles et lune s'additionnent dans l'émissif, deux faces, marqué ciel. Dôme centré sur la caméra : direction = position monde - origine de l'objet.
 Étoiles : carte équatoriale lue par la rotation céleste (colonnes CelX/Y/Z, repère Unreal) ; lune : disque de 0,52 degré éclairé par SunDir
 (phase), albédo / 0,12, lumière cendrée 0,002. Les facteurs StarScale et MoonScale (compensation d'exposition comprise) viennent de C++.
-Mêmes formules que SkyShader.gdshader (Godot) ; la lune est orientée par le zénith, le sens droit/haut suit la main gauche d'Unreal.
+Mêmes formules que le client Godot ; la lune est orientée par le zénith, le sens droit/haut suit la main gauche d'Unreal.
 """
 import os
 

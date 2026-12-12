@@ -10,6 +10,7 @@ class UInstancedStaticMeshComponent;
 class UMaterialInstanceDynamic;
 class UMaterialInterface;
 class UStaticMesh;
+class UTexture2D;
 
 /** Triangles d'un matériau d'herbe de la spéciale, repère monde Unreal (cm), trois coins par triangle. */
 USTRUCT()
@@ -39,7 +40,7 @@ struct FRacingGrassChunk
 	TArray<FPart> Parts;
 };
 
-/** Brins d'herbe autour de la caméra, comme GrassBlades.cs (contrat-sols.md, « Herbe ») : touffes posées sur les
+/** Brins d'herbe autour de la caméra, comme le client Godot (contrat-sols.md, « Herbe ») : touffes posées sur les
  *  triangles d'herbe lus à l'import (tools/unreal/rg_grass.py), par pavés de 6 m dans un rayon de 45 m. Les tirages d'un
  *  pavé viennent de l'hôte (rg_host_grass_chunk). Densité : préréglage de qualité (RacingRender::GrassDensity). */
 UCLASS()
@@ -54,9 +55,9 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "RacingGame")
 	void SetTuft(UStaticMesh* Mesh);
 
-	/** Rayon, densités pleine et clairsemée (m) et densité lointaine, lus à l'import dans la description de scène (herbe). */
+	/** Rayon (m) et courbe de densité selon la distance (grass.densityByDistance, de 0 au rayon), lus à l'import dans la description de scène. */
 	UFUNCTION(BlueprintCallable, Category = "RacingGame")
-	void SetLayout(float InRadiusMeters, float InFullDensityMeters, float InSparseDensityMeters, float InFarDensity);
+	void SetLayout(float InRadiusMeters, const TArray<float>& InDensityByDistance);
 
 	/** Pavé, marge de libération, rayon d'ombre (m), points par côté à la densité 1, pente minimale et ordre des points d'un pavé (grass de la description de scène, rien n'est écrit ici). */
 	UFUNCTION(BlueprintCallable, Category = "RacingGame")
@@ -92,14 +93,15 @@ private:
 	UPROPERTY()
 	float RadiusMeters = 80.f;
 
+	/** Courbe de densité publiée par l'hôte (0 à 1), échantillons réguliers de 0 à RadiusMeters ; interpolée linéairement. */
 	UPROPERTY()
-	float FullDensityMeters = 9.f;
+	TArray<float> DensityByDistance;
 
-	UPROPERTY()
-	float ThinDensityMeters = 40.f;
+	/** Texture R32F de cette courbe, lue par le matériau des brins (DensityTable). */
+	UPROPERTY(Transient)
+	TObjectPtr<UTexture2D> DensityTexture;
 
-	UPROPERTY()
-	float FarDensity = 0.25f;
+	float DensityAt(float Distance) const;
 
 	/** Placement décrit par l'hôte (SetPlacement) ; 0 tant que l'import ne l'a pas posé. */
 	UPROPERTY()

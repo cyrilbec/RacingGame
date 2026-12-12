@@ -11,8 +11,8 @@ render_mode cull_disabled, diffuse_lambert_wrap, specular_schlick_ggx, world_ver
 
 uniform vec3 eye;                                 // caméra principale (valable aussi pendant la passe d'ombre)
 uniform float radius = 28.0;                      // m
-uniform vec3 thinning = vec3(9.0, 24.0, 0.25);    // pleine densité jusqu'à x, densité z à partir de y (voir GrassBlades)
-uniform vec3 edge_thinning = vec3(40.0, 70.0, 0.4); // second palier : facteur z de la densité atteint entre x et y
+uniform float density_table[64];                  // GrassInfo.DensityByDistance : densité de 0 à radius (échantillons réguliers), posée par GrassBlades
+uniform float density_boost = 1.08;               // PresentationConstants.GrassDensityBoost
 uniform vec2 wind = vec2(0.83, 0.55);
 uniform bool wake_on = false;                     // souffle des voitures (WindWake)
 uniform bool wind_on = false;                    // vent publié (WindGrass) ; sinon balancement d'origine
@@ -31,9 +31,10 @@ void vertex() {
 
 	// Éclaircissement : les touffes de rang élevé s'effacent avec la distance, les survivantes s'élargissent.
 	float d = distance(at, eye.xz);
-	float density = 1.0 - (1.0 - thinning.z) * smoothstep(thinning.x, thinning.y, d);
-	density *= 1.0 - (1.0 - edge_thinning.z) * smoothstep(edge_thinning.x, edge_thinning.y, d);
-	float keep = clamp((density * 1.08 - rank) / 0.08, 0.0, 1.0);
+	float table_at = clamp(d / radius, 0.0, 1.0) * 63.0;
+	int table_low = min(int(table_at), 63);
+	float density = mix(density_table[table_low], density_table[min(table_low + 1, 63)], table_at - float(table_low));
+	float keep = clamp((density * density_boost - rank) / 0.08, 0.0, 1.0);
 	float fade = 1.0 - smoothstep(radius * 0.72, radius, d);
 	vec3 lateral = mat3(MODEL_MATRIX) * vec3(UV2.x, 0.0, UV2.y);
 	offset += lateral * (1.0 / sqrt(density) - 1.0);

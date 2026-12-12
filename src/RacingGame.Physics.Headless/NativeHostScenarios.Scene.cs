@@ -64,7 +64,8 @@ internal static unsafe partial class NativeHostScenarios
             }
             JsonElement grass = r.GetProperty("grass");
             RequireBits(grass.GetProperty("chunkMeters").GetSingle(), stage.Grass.ChunkMeters, "grass.chunkMeters");
-            RequireBits(grass.GetProperty("edgeEndMeters").GetSingle(), stage.Grass.EdgeEndMeters, "grass.edgeEndMeters");
+            RequireBits(grass.GetProperty("radiusMeters").GetSingle(), stage.Grass.RadiusMeters, "grass.radiusMeters");
+            Require(grass.GetProperty("densityByDistance").GetArrayLength() == SceneConstants.GrassDensitySamples, "grass.densityByDistance");
             Require(grass.GetProperty("coverProbes").GetArrayLength() == stage.Grass.CoverProbes().Length, "grass.coverProbes");
             Require(r.GetProperty("plants").GetArrayLength() == stage.Plants.Count && stage.Plants.Count > 0, "plantes");
             JsonElement plants = r.GetProperty("plants");

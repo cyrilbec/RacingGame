@@ -13,6 +13,27 @@ public sealed record GrassLayout(float ChunkMeters, float RadiusMeters, float Ma
     public float EdgeEndMeters { get; init; } = 70f;
     public float EdgeDensity { get; init; } = 0.1f;
 
+    /// <summary>Loi de densité (0 à 1) à la distance <paramref name="meters"/> : palier lointain puis palier de bordure, produits.</summary>
+    public float DensityAt(float meters)
+    {
+        float density = 1f - (1f - FarDensity) * SmoothStep(FullDensityMeters, SparseDensityMeters, meters);
+        return density * (1f - (1f - EdgeDensity / FarDensity) * SmoothStep(EdgeStartMeters, EdgeEndMeters, meters));
+    }
+
+    /// <summary>La loi échantillonnée en <paramref name="samples"/> points réguliers de 0 à <see cref="RadiusMeters"/> inclus (<c>GrassInfo.DensityByDistance</c>).</summary>
+    public float[] DensityTable(int samples)
+    {
+        float[] table = new float[samples];
+        for (int i = 0; i < samples; i++) table[i] = DensityAt(RadiusMeters * i / (samples - 1));
+        return table;
+    }
+
+    private static float SmoothStep(float from, float to, float x)
+    {
+        float t = Math.Clamp((x - from) / (to - from), 0f, 1f);
+        return t * t * (3f - 2f * t);
+    }
+
     /// <summary>Pente minimale (composante verticale de la normale) d'un triangle qui porte de l'herbe.</summary>
     public float MinUpNormal { get; init; } = 0.5f;
 

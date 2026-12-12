@@ -66,8 +66,19 @@ internal static class FrontiereGodotScenarios
             count++;
             found.AddRange(FileHits(relative, File.ReadAllText(file)));
         }
+        // Anciennes formules de présentation (commentaires compris) : C# et shaders.
+        foreach (string file in Directory.GetFiles(sources, "*.*", SearchOption.AllDirectories).Where(f => f.EndsWith(".cs") || f.EndsWith(".gdshader")))
+        {
+            string relative = Path.GetRelativePath(sources, file).Replace('\\', '/');
+            if (IsExcluded(relative)) continue;
+            string[] lines = File.ReadAllLines(file);
+            for (int i = 0; i < lines.Length; i++)
+                foreach (string token in FrontiereUnrealScenarios.RemovedFormulaTokens)
+                    if (lines[i].Contains(token, StringComparison.Ordinal)) found.Add($"{relative}:{i + 1} : {token}");
+        }
+        Require(FileHits("Probe.cs", "x").Count == 0 && FrontiereUnrealScenarios.RemovedFormulaTokens.Contains("ColorTemperature"), "auto-test : jeton de formule supprimée absent de la liste");
         Require(found.Count == 0, $"{found.Count} fichier(s) de contenu ou JSON hors liste admise dans le client Godot : {string.Join(" ; ", found.Take(25))}");
-        Console.WriteLine($"    client Godot sans fichier de contenu : {count} fichiers C#, {FrontiereUnrealScenarios.ForbiddenFiles.Length} noms interdits, {AdmittedNames.Count + AdmittedJson.Count} entrées admises");
+        Console.WriteLine($"    client Godot sans fichier de contenu : {count} fichiers C#, {FrontiereUnrealScenarios.ForbiddenFiles.Length} noms interdits, {FrontiereUnrealScenarios.RemovedFormulaTokens.Length} jetons de formule supprimée, {AdmittedNames.Count + AdmittedJson.Count} entrées admises");
     }
 
     private static void Require(bool condition, string message)

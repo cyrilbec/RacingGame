@@ -1,7 +1,7 @@
 """Géométrie des drapeaux au vent et des jets d'eau du vocabulaire (plan 80), appelée par les gestionnaires de rg_look_import.py.
 
-Drapeaux : repère de TracksideFlag.cs (Frame) calculé sur les sommets du GLB, une instance de M_RgFlag par emplacement de matériau,
-posée sur le composant de l'acteur. Jets : particules de StageMaterials.Water.cs (AttachFountain) dans un acteur RacingFountain.
+Drapeaux : repère du client Godot (Frame) calculé sur les sommets du GLB, une instance de M_RgFlag par emplacement de matériau,
+posée sur le composant de l'acteur. Jets : particules du client Godot (AttachFountain) dans un acteur RacingFountain.
 Repère glTF (celui de Godot, m) puis Unreal par to_unreal.
 """
 import math

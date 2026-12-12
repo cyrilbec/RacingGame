@@ -24,7 +24,7 @@
 #include "Misc/App.h"
 #include <limits>
 
-// Portage de MinimalHud.cs et MinimalHud.Fault.cs (client Godot) : mêmes éléments, mêmes positions et couleurs.
+// Portage du client Godot : mêmes éléments, mêmes positions et couleurs.
 // Coordonnées de référence en pixels d'un écran 1 080 p, mises à l'échelle par la hauteur de l'écran.
 
 namespace
@@ -194,7 +194,7 @@ namespace
 			FVector2D(SectionCenter - Reach * Scale, Baseline + (Shape.ground_depth_positive_meters - R) * Scale), ColGround, 1.f);
 	}
 
-	// ---- Vue des suspensions (SuspensionHubView.cs) : mêmes proportions et constantes de dessin, points publiés seulement ----
+	// ---- Vue des suspensions : mêmes proportions et constantes de dessin, points publiés seulement ----
 
 	constexpr int32 HubSpringTurns = 7;
 	constexpr float HubPanelWidth = 216.f, HubPanelHeight = 170.f, HubGap = 6.f;
@@ -594,7 +594,7 @@ namespace
 		}
 	}
 
-	// ---- Télémétrie FFB (FfbTelemetryHud.cs, ForceFeedbackGraph.cs) : échantillons publiés (API 17 : âge, tentative, saturation, statut) ----
+	// ---- Télémétrie FFB : échantillons publiés (API 17 : âge, tentative, saturation, statut) ----
 
 	const FLinearColor FfbClippingColor(1.f, 0.58f, 0.29f, 1.f);
 
@@ -834,7 +834,7 @@ namespace
 		}
 	}
 
-	/** Bandeau du rejeu (ReplayController.cs) : état, avertissement et aide ; fin de rejeu au centre. Textes publiés par l'hôte. */
+	/** Bandeau du rejeu : état, avertissement et aide ; fin de rejeu au centre. Textes publiés par l'hôte. */
 	void DrawReplayBanner(const FHudPainter& P, float W, float H, const rg_frame_view& V)
 	{
 		if (V.replay.active == 0) return;
@@ -969,7 +969,7 @@ void ARacingHud::DrawHUD()
 		if (!Detail.IsEmpty()) P.Text(Detail, W * 0.5f, P.Px(116.f), 20.f, ColOrange, EHudAlign::Center, true);
 	}
 
-	// Rejeu (ReplayController.cs), suspensions (SuspensionHubView.cs), télémétrie FFB (FfbTelemetryHud.cs) : données publiées seulement.
+	// Rejeu, suspensions, télémétrie FFB : données publiées seulement.
 	DrawReplayBanner(P, W, H, V);
 	if (V.inputs.suspension_hub_visible != 0 && V.dynamics.hub.present != 0)
 		DrawHubSuspension(P, W, V, SpinRadians, GetWorld() ? GetWorld()->GetDeltaSeconds() : 0.f);

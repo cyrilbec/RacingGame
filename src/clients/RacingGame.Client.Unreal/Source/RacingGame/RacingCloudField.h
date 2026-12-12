@@ -4,7 +4,7 @@
 
 class UTexture2D;
 
-/** Champ de couverture nuageuse : portage de CloudField.cs (client Godot). Contrat : contrat-nuages.md. */
+/** Champ de couverture nuageuse : portage du client Godot. Contrat : contrat-nuages.md. */
 struct FRacingCloudField
 {
 	static constexpr int32 Size = 1024;

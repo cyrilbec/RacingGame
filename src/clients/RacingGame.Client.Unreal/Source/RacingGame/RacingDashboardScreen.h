@@ -80,7 +80,7 @@ struct FRacingDashNotice
 /**
  * Un écran décrit en JSON (rg_display_info.screen) : dessine les éléments de la page affichée puis ceux des calques avec les valeurs
  * publiées par l'hôte (rg_dashboard_screen_view.elements[slot]). Aucune règle : texte, couleur, fraction, visibilité et transformation
- * viennent de l'hôte ; le même code sert tous les véhicules. Portage de DashboardScreen.cs (Godot).
+ * viennent de l'hôte ; le même code sert tous les véhicules. Portage du client Godot.
  */
 class FRacingDashScreen : public FGCObject
 {

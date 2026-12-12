@@ -31,7 +31,7 @@ namespace
 	constexpr float CaptureExposureBias = -10.f;
 	constexpr float CaptureLuminancePerUnit = 1.2f * 1024.f;
 
-	// Tailles de base explicites et mode adapté à la glace (VehicleMirrors.cs).
+	// Tailles de base explicites et mode adapté à la glace.
 	const FIntPoint FixedSizes[] = {{256, 128}, {384, 192}, {512, 256}, {768, 384}};
 	constexpr int32 FittedQuality = UE_ARRAY_COUNT(FixedSizes);
 	constexpr int32 TextureHeight = 320;

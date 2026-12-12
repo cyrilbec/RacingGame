@@ -73,7 +73,7 @@ namespace
 		return FString(UTF8_TO_TCHAR(Buffer));
 	}
 
-	// ---- Police sept segments (DashboardSevenSegment.cs) : chiffres italiques en polygones.
+	// ---- Police sept segments : chiffres italiques en polygones.
 	constexpr float Slant = 0.12f;          // italique : décalage horizontal par unité de hauteur
 	constexpr float CellWidth = 0.5f;       // largeur d'une cellule, × hauteur
 	constexpr float Advance = 0.64f;        // pas d'un chiffre, × hauteur

@@ -10,8 +10,7 @@
 class URacingHostSubsystem;
 
 /**
- * Voiture adverse : le modèle importé et ses quatre roues, sans caméra, entrée, habitacle ni écrans. Portage de
- * Vehicle/OpponentVehicleView.cs (client Godot) : elle applique rg_frame_view.opponents sans rien calculer.
+ * Voiture adverse : le modèle importé et ses quatre roues, sans caméra, entrée, habitacle ni écrans. Portage du client Godot : elle applique rg_frame_view.opponents sans rien calculer.
  * Matériaux : les instances posées à l'import (maîtres M_RgCar*).
  */
 UCLASS()

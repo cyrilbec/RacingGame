@@ -19,7 +19,7 @@ bool FRacingCarLamps::Create(AActor* Owner, USceneComponent* Model, const Racing
 	Spots.Reset();
 	Lenses.Reset();
 	if (!Owner || !Model || !Lamps.bValid || !(Factor > 0.0)) return false;
-	HeadColor = FLinearColor::MakeFromColorTemperature(FMath::Clamp(Lamps.ColorK, 1000.f, 15000.f));
+	HeadColor = Lamps.Color;
 	for (const FVector& Iso : Lamps.HeadAnchorsIso)
 	{
 		if (Spots.Num() >= MaxSpots) break;

@@ -15,7 +15,7 @@
 
 namespace
 {
-	// SprayView.cs : brume.
+	// Brume.
 	constexpr float MistFadeStartM = 100.f, MistFadeEndM = 150.f;
 	// Émetteurs : taille du quad de 1 m et opacité au plateau.
 	constexpr float BowSizeMinCm = 35.f, BowSizeMaxCm = 70.f, BowOpacity = 0.45f;

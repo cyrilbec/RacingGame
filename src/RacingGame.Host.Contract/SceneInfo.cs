@@ -34,14 +34,20 @@ public readonly record struct RibbonInfo(int Kind, Vector3[] PointsMeters, float
 }
 
 /// <summary>
-/// Constantes de placement de l'herbe (copie de la description du cœur) : pavé, rayon, densités, estompage au bord du rayon, pente et
+/// Constantes de placement de l'herbe (copie de la description du cœur) : pavé, rayon, courbe de densité selon la distance, pente et
 /// distance à la route, revêtement posé sur l'herbe. <c>CoverProbes</c> : points sondés autour d'une touffe, décalages horizontaux en mètres.
 /// </summary>
-public sealed record GrassInfo(float ChunkMeters, float RadiusMeters, float MarginMeters, float ShadowMeters, float FullDensityMeters,
-    float SparseDensityMeters, float FarDensity, float EdgeStartMeters, float EdgeEndMeters, float EdgeDensity, int PointsPerSide,
+public sealed record GrassInfo(float ChunkMeters, float RadiusMeters, float MarginMeters, float ShadowMeters, int PointsPerSide,
     int BladesPerTuft, int Step, float MinUpNormal, float MaxRoadEdgeMeters, float CoverBelowMeters, float CoverAboveMeters,
     float CoverMarginMeters, IReadOnlyList<Vector2> CoverProbes)
 {
+    /// <summary>
+    /// Densité de touffes (0 à 1, paliers de distance inclus) selon la distance à la caméra : <see cref="SceneConstants.GrassDensitySamples"/>
+    /// échantillons réguliers de 0 à <see cref="RadiusMeters"/> inclus. Le client interpole linéairement, multiplie par
+    /// <see cref="PresentationConstants.GrassDensityBoost"/> et compare au rang de la touffe ; aucune autre loi de densité côté client.
+    /// </summary>
+    public IReadOnlyList<float> DensityByDistance { get; init; } = [];
+
     /// <summary>Ordre mélangé des <c>PointsPerSide²</c> points d'un pavé (indices de <see cref="IGameSession.GrassChunk"/>) : tout préfixe couvre le pavé uniformément.</summary>
     public IReadOnlyList<int> PointOrder { get; init; } = [];
 }
@@ -109,15 +115,15 @@ public sealed record StageSceneInfo
 }
 
 /// <summary>Grille d'altitude (m) de la chaussée voisine, plan du sol des tampons, rangée selon Z (<c>index = z * Width + x</c>) ; rectangle d'échantillonnage (OriginX, OriginZ, 1 / (Width * CellMeters), 1 / (Height * CellMeters)).</summary>
-/// <summary>Source réelle de nuit : groupe, genre, position et direction ISO (mètres), intensité (cd), cône extérieur, couleur (K), portée, ombres.</summary>
+/// <summary>Source réelle de nuit : groupe, genre, position et direction ISO (mètres), intensité (cd), cône extérieur, couleur (K), couleur RVB linéaire 0 à 1 (<c>Color</c>, calculée par le cœur depuis la température, seule conversion du jeu), portée, ombres.</summary>
 public readonly record struct NightLightInfo(string Group, string Kind, Vector3 PositionMeters, Vector3 Direction, float Candela, float OuterConeDeg,
-    float ColorK, float RangeMeters, bool CastsShadows);
+    float ColorK, float RangeMeters, bool CastsShadows, Vector3 Color);
 
 /// <summary>Appareil visible (émissif seul) : position ISO, dimensions (m), luminance (nits), couleur (K).</summary>
-public readonly record struct NightFixtureInfo(string Group, Vector3 PositionMeters, float SizeXMeters, float SizeYMeters, float LuminanceNits, float ColorK);
+public readonly record struct NightFixtureInfo(string Group, Vector3 PositionMeters, float SizeXMeters, float SizeYMeters, float LuminanceNits, float ColorK, Vector3 Color);
 
 /// <summary>Matériau émissif : expression de nom (noms du GLB), luminance (nits), couleur (K), part de fenêtres allumées, et noms d'asset des matériaux qu'elle retient.</summary>
-public readonly record struct NightEmissiveInfo(string Match, float LuminanceNits, float ColorK, float LitFraction, IReadOnlyList<string> Assets);
+public readonly record struct NightEmissiveInfo(string Match, float LuminanceNits, float ColorK, float LitFraction, IReadOnlyList<string> Assets, Vector3 Color);
 
 public sealed record NightLightsInfo(IReadOnlyList<NightLightInfo> Lights, IReadOnlyList<NightFixtureInfo> Fixtures, IReadOnlyList<NightEmissiveInfo> EmissiveMaterials)
 {
@@ -127,7 +133,7 @@ public sealed record NightLightsInfo(IReadOnlyList<NightLightInfo> Lights, IRead
 /// <summary>Ancre de feu : nœud de <c>model.tscn</c> et position ISO (mètres).</summary>
 public readonly record struct LampAnchorInfo(string Name, Vector3 PositionMeters);
 
-public sealed record HeadlightsInfo(IReadOnlyList<LampAnchorInfo> Anchors, float Candela, float InnerConeDeg, float OuterConeDeg, float PitchDownDeg, float ColorK, IReadOnlyList<string> Lens);
+public sealed record HeadlightsInfo(IReadOnlyList<LampAnchorInfo> Anchors, float Candela, float InnerConeDeg, float OuterConeDeg, float PitchDownDeg, float ColorK, IReadOnlyList<string> Lens, Vector3 Color);
 
 public sealed record TailLampsInfo(IReadOnlyList<LampAnchorInfo> Anchors, IReadOnlyList<string> Lens, float LuminanceNits, float BrakeLuminanceNits, Vector3 Color);
 

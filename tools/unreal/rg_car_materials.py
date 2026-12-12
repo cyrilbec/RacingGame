@@ -87,7 +87,7 @@ class Surface:
 float H = Texture2DSampleLevel(Film, FilmSampler, UV, 0).r;
 return smoothstep(0.02, 0.15, H) * dedans * step(0.2, dot(N, Up));""", FLOAT1,
                               [("Film", film, ""), ("UV", uv, ""), ("N", normal, ""), ("Up", up, "")], x=-1100, y=1500)
-        # Gouttes (CarSurfaceCommon.gdshaderinc, drop_offset, film actif) : pente du film × 6 dans le repère de la voiture,
+        # Gouttes (le client Godot, drop_offset, film actif) : pente du film × 6 dans le repère de la voiture,
         # projetée sur le plan tangent, longueur ≤ 0,6, atténuée quand un pixel couvre plusieurs cellules de 1/60 m.
         drop = rg.custom(m, """const float px = 1.0 / 256.0;
 float h = Texture2DSampleLevel(Film, FilmSampler, UV, 0).r;
@@ -103,7 +103,7 @@ g -= N * dot(g, N);
 g *= min(1.0, 0.6 / max(length(g), 1e-4));
 return fade * g;""", FLOAT3, [("Film", film, ""), ("UV", uv, ""), ("Px", self.footprint, ""), ("N", normal, ""), ("Up", up, ""),
                                ("Right", right, ""), ("Fwd", forward, ""), ("Dirt", self.dirt, "")], x=-1100, y=1800)
-        # Ambiance de l'habitacle (visual.cabinLighting, sonde de VehicleView.Cockpit.cs) : couleur × énergie, noire hors habitacle.
+        # Ambiance de l'habitacle (visual.cabinLighting, sonde du client Godot) : couleur × énergie, noire hors habitacle.
         self.cabin = vector(m, "CabinAmbient", (0, 0, 0), 2500)
         self.drop = rg.add(m, unreal.MaterialExpressionTransform, -800, 1800)
         self.drop.set_editor_property("transform_source_type", unreal.MaterialVectorCoordTransformSource.TRANSFORMSOURCE_WORLD)
@@ -130,7 +130,7 @@ return fade * g;""", FLOAT3, [("Film", film, ""), ("UV", uv, ""), ("Px", self.fo
         return rg.custom(self.m, "return A * C * S * O;", FLOAT3,
                          [("A", albedo, "DiffuseAlbedo"), ("C", self.cabin, ""), ("S", sky, ""), ("O", occlusion, "R")], x=-150, y=2400)
 
-    # Saleté : portage de CarSurface.gdshaderinc et CarGlass.gdshader (client Godot). Eau = max(Wet, Film).
+    # Saleté : portage du client Godot. Eau = max(Wet, Film).
 
     def color(self, source, y, darken=True, dirt_weight=0.7):
         """Saleté claire à sec, sombre mouillée ; film : −25 % partout ; mouillé seul : −25 % · saleté² (zones sans vernis ni métal)."""
@@ -151,7 +151,7 @@ return lerp(lerp(R, 0.05, w), lerp(DirtDry, DirtWet, w) * (1.0 - Halving * w), s
                          [("R", source, ""), ("Dirt", self.dirt, ""), ("Wet", self.wet, ""), ("Film", self.film, "")], x=-700, y=y)
 
     def coat_rough(self, source, y):
-        """Vernis : lissé à 0,02 par l'eau (CarSurface.gdshaderinc : clearcoat_r = mix(clearcoat_r, 0.02, wet))."""
+        """Vernis : lissé à 0,02 par l'eau (le client Godot : clearcoat_r = mix(clearcoat_r, 0.02, wet))."""
         return rg.custom(self.m, "return lerp(R, 0.02, saturate(max(Wet, Film)));", FLOAT1,
                          [("R", source, ""), ("Wet", self.wet, ""), ("Film", self.film, "")], x=-700, y=y)
 
@@ -248,7 +248,7 @@ def build_paint(m, s):
     density = scalar(m, "FlakeDensity", 0.6, 200)
     size = scalar(m, "FlakeSize", 0.001, 300)
     coords = rg.add(m, unreal.MaterialExpressionTextureCoordinate, -1400, 200)
-    # 1 = aucune paillette. Comme Godot (CarSurface.gdshaderinc, flakes) : cellules de 1/900 m, paillettes effacées quand
+    # 1 = aucune paillette. Comme le client Godot : cellules de 1/900 m, paillettes effacées quand
     # un pixel couvre plusieurs cellules ; sinon la brillance clairsemée et sa réflectivité réduite (F0 · densité) assombrissent.
     glint_density = rg.custom(m, """float loin = smoothstep(0.4, 1.0, Px * 9.0);
 return lerp(lerp(D, 1.0, loin), 1.0, saturate(Dirt));""", FLOAT1,
@@ -293,7 +293,7 @@ def build_trim(m, s):
 
 
 def build_soft_trim(m, s):
-    """Garniture déformable du harnais et du filet (plan 53, contrat-habitacle.md ; VehicleHarness.cs, VehicleWindowNet.cs) :
+    """Garniture déformable du harnais et du filet (plan 53, contrat-habitacle.md ; le client Godot) :
     M_RgCarTrim, deux faces, sommets déplacés selon leur position locale (cm ; z = y glTF, y = z glTF). SoftNet = 0, harnais :
     SoftOffset (monde, cm) pondéré par la hauteur. SoftNet = 1, filet : bosse nulle au bord de la boîte SoftBox (min y, z ;
     taille R, G puis B, A), SoftOffset plus l'ondulation SoftRipple (monde, cm) le long du filet. Paramètres nuls : au repos."""
@@ -316,7 +316,7 @@ return (Offset + Ripple * wave) * bump;""", FLOAT3,
 
 
 def build_tire(m, s):
-    """Pneu déformable (plan 71, prompt 05 ; VehicleTireDeformation.cs et TireDeformation.gdshader, mêmes étapes dans le même ordre).
+    """Pneu déformable (plan 71, prompt 05 ; le client Godot, mêmes étapes dans le même ordre).
 
     Sommets déplacés selon leur position locale (PreSkinnedPosition, unités locales du maillage) : repère de roue TireCenter, TireAxle (vers la
     gauche du véhicule), TireForward, TireDown (unitaires, repère local) ; TireShape = écrasement radial, décalage latéral, longitudinal, inclinaison ;
@@ -435,7 +435,7 @@ def verify(name, attendus):
 
 
 def build_water_film_step():
-    """Un pas du film d'eau (portage de WaterFilmStep.gdshader) : lit PrevFilm, écrit l'épaisseur 0-1. Gains 0,25 / 0,6 / 0,15."""
+    """Un pas du film d'eau (portage du client Godot) : lit PrevFilm, écrit l'épaisseur 0-1. Gains 0,25 / 0,6 / 0,15."""
     nom = "M_RgCarWaterFilmStep"
     # Surface non éclairée : sortie émissive écrite telle quelle dans la cible de rendu.
     m = rg.create_material(nom, unreal.MaterialDomain.MD_SURFACE, DOSSIER)
@@ -468,7 +468,7 @@ return saturate(film);""", FLOAT1,
 
 
 def build_windscreen_drop():
-    """Goutte du pare-brise dessinée sur un triangle de canevas (WindscreenDrops.gdshader) : calotte d'angle de contact 60°.
+    """Goutte du pare-brise dessinée sur un triangle de canevas : calotte d'angle de contact 60°.
     R, G : pente de la hauteur (x droite, y haut de la vitre) codée 0,5 + pente / 4 (au plus tan 60° au bord) ; B : masque.
     La pente d'une calotte ne dépend pas de son rayon : elle remplace la hauteur en mm et ses différences finies de Godot."""
     nom = "M_RgWindscreenDrop"
@@ -491,7 +491,7 @@ return float3(0.5 - 0.25 * d.x / h, 0.5 + 0.25 * d.y / h, 1.0);""", FLOAT3, [("U
 
 
 def build_windscreen():
-    """Eau sur le pare-brise, matériau de superposition du verre (WindscreenGlass.gdshader) : la pente des gouttes (DropTex) réfracte
+    """Eau sur le pare-brise, matériau de superposition du verre : la pente des gouttes (DropTex) réfracte
     la scène, le film (WaterFilmTex, µm) la brouille. Écart à Godot : le haut de chaque goutte renvoie un peu de ciel (SkyGlint,
     luminance affichée), sans quoi les gouttes disparaissent devant l'habitacle sombre vu de l'extérieur. u, v : affines dans la position locale du maillage (UPlane, VPlane).
     Debug = 1 : damier de 10 cm, rouge croissant vers la droite de la vitre, vert vers le haut. Debug = 2 : gouttes seules (masque

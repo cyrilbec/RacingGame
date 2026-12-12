@@ -25,6 +25,8 @@ public struct SkyView
     public float MoonDisc;
     /// <summary>Éclairement de la lune relatif à la référence 48° (avec le gain de lune) ; mode 0 : 0.</summary>
     public float MoonIlluminanceRel;
+    /// <summary>Éclat de surface de la lune ramené à la pleine lune (MoonIlluminanceRel / loi de phase) ; 0 lune couchée ou mode 0.</summary>
+    public float MoonSurfaceRel;
     /// <summary>Couleur de la lune, composante maximale 1 ; mode 0 : zéro.</summary>
     public Vector3 MoonColor;
     /// <summary>Visibilité des étoiles, 0 à 1 ; mode 0 : 0.</summary>
