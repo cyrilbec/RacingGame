@@ -125,7 +125,7 @@ Pendant une partie liée, la pause se règle dans le launcher. `GameHost` (`Game
 - Compatible AOT (`IsAotCompatible`), comme `RacingGame.Frontend`.
 - Le client (`RacingGame.Client.Godot`) dépend de cette façade, jamais l'inverse.
 
-## Présentation (Host/Presentation, Host/Features)
+## Présentation (Host/Presentation)
 
 Calculs de présentation purs (sans Godot, sans allocation par pas), faits par l’hôte à partir des états publiés par le solveur. Chaque composant est documenté par son `/// <summary>`. Les fonctionnalités de l’hôte (modules `IHostFeature`) s’inscrivent dans `Host/Features/` (`HostFeatures.All`) ; `Host/Presentation/` garde les calculs et publieurs qu’elles appellent.
 
