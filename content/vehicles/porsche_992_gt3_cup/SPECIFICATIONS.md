@@ -138,7 +138,7 @@ Le manifeste livré porte le bloc `physicsModel` (révision 1, producteur `table
 
 Carrossage (plan 120, prompt 08) : le carrossage agit désormais en mode `physicsModel` (changement de comportement voulu, clés migrées de `tires.*Model`). `camberThrustPerRad` 0,3 rad⁻¹, `camberOptimumRad` 0,05 rad, `camberCurvaturePerRad2` 5 rad⁻², identiques à l'avant et à l'arrière : valeurs du manifeste d'origine (estimation, aucune donnée de manufacturier), jusqu'ici lues par l'ancien mode seul. Courbe μ(γ) = μ (1 − k (γ − γopt)²) : −1,25 % de μ à γ = 0 par rapport à l'ancien facteur 1 + k γ² (maximum 1 à l'optimum).
 
-### Qualification (`RG_ONLY="parc : Cup"`)
+### Qualification (cas retiré avec l'ancien mode)
 
 Trains, assiette, pompage (fréquence et amortissement à 10 % de l'origine), freinage en appui (1,0 à 1,3 g, frein 0,3 à 0,6 : a_y établie identique, dérive arrière à 0,4° près), freinage droit 150 km/h (1,13 g, tangage -0,42° contre -0,43°), direction (couple de colonne à 4 % de l'origine, angles de roue à 0,1 %), montes slick et pluie (a_y R 100 m sec 1,45 et 1,20 g contre 1,43 et 1,13 g ; mouillé R 60 m 0,44 et 0,82 g contre 0,43 et 0,82 g), transition sec/humide (sans ABS : pédale à 0,7, slick 1,28 g puis 0,50 g contre 1,26 et 0,49 g), commandes enregistrées (six manœuvres : vitesse à 1 %, distance à 1 %). Bandes de `targets/porsche_992_gt3_cup.json` (banc réel, banc de limite, calibrage réel sec, mouillé slick et pluie, QSS) toutes tenues en mode nouveau, sans changement de cible : aucune source publique nouvelle.
 

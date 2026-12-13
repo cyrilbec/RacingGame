@@ -2,6 +2,7 @@
 **/*Wind*	vent :
 src/RacingGame.Physics/Simulation/**	*
 src/RacingGame.Physics.Headless/Program.cs	*
+src/RacingGame.Physics.Headless/Registres/**	*
 src/RacingGame.Physics.Headless/MobileObjectScenarios.cs	mobiles bord de piste
 src/RacingGame.Physics/Track/MobileObjectDefinition.cs	mobiles bord de piste
 src/RacingGame.Session/MobileObjectWorld*.cs	mobiles bord de piste

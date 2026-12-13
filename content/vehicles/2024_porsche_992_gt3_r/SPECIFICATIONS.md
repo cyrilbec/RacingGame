@@ -202,7 +202,7 @@ Le manifeste livré porte le bloc `physicsModel` (révision 1, producteur `table
 - **Assiette** : au repos 74,3 / 99,6 mm (carte aéro 70 / 103 mm, à 5 mm près) contre 58,0 / 83,4 mm à l'origine (`EstimateStaticRideHeight` prend le combiné pour une raideur à la roue) ; poids par roue et compressions identiques (28,0 / 32,5 mm). Plancher de 50,3 mm au freinage depuis 270 km/h (origine 34,1 mm).
 - **Antipatinage et ABS** : la voiture en a ; aucun pilote de test à patinage limité n'est nécessaire (les commandes enregistrées tiennent leur trajectoire dans les deux modes).
 
-### Qualification (`RG_ONLY="parc : GT3 R"`, (cas retiré avec l'ancien mode))
+### Qualification (cas retiré avec l'ancien mode)
 
 Trains (raideurs à la roue à 5 % de la fiche, axe de direction), assiette, pompage (2,56 Hz contre 2,54 Hz), freinage en appui (a_y établie identique, dérive arrière à 0,6° près), freinage droit 150 km/h (1,27 g, tangage -0,66° contre -0,67°), direction (couple de colonne à 5 % de l'origine, angles de roue à 0,01 %), montes slick et pluie (a_y R 100 m sec 1,48 et 1,24 g contre 1,53 et 1,21 g ; mouillé R 60 m 0,61 et 0,89 g contre 0,62 et 0,93 g), transition sec/humide avec ABS (slick 1,62 g puis 0,54 g contre 1,57 et 0,53 g), commandes enregistrées (six manœuvres ; le slalom à la limite comparé sur 11 s). Bandes de `targets/2024_porsche_992_gt3_r.json` (banc réel, banc de limite, calibrage réel sec, mouillé, QSS) tenues, sauf W9 ; aucune source publique nouvelle, aucune cible modifiée.
 
