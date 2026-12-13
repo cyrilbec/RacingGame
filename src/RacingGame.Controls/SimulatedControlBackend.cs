@@ -34,8 +34,25 @@ public sealed class SimulatedControlBackend : IControlBackend, IForceFeedbackBac
         device.Values[element] = value;
     }
 
-    public IReadOnlyList<DeviceSample> ReadDevices() => _devices.Values
-        .Select(device => new DeviceSample(device.Descriptor, new Dictionary<InputElementId, float>(device.Values))).ToArray();
+    /// <summary>Instantané réutilisé (trois jeux préalloués, sans allocation tant que la liste ne change pas) : valable jusqu'à la lecture suivante.</summary>
+    public IReadOnlyList<DeviceSample> ReadDevices()
+    {
+        int set = _bank.BeginWrite(_devices.Count), index = 0;
+        foreach (SimulationDevice device in _devices.Values)
+        {
+            Dictionary<InputElementId, float> values = _bank.Device(set, index++, device.Descriptor, readable: true);
+            foreach (KeyValuePair<InputElementId, float> entry in device.Values) values[entry.Key] = entry.Value;
+            if (values.Count != device.Values.Count)
+            {
+                values.Clear();
+                foreach (KeyValuePair<InputElementId, float> entry in device.Values) values[entry.Key] = entry.Value;
+            }
+        }
+        _bank.Commit(set, 0);
+        return _bank.Read(out _);
+    }
+
+    private readonly DeviceSampleBank _bank = new();
 
     public IForceFeedbackOutput CreateOutput(DeviceIdentity device, int actuatorCode) =>
         DeviceIdentity.Same(device.Backend, Id) && _devices.TryGetValue(device.InstanceId, out SimulationDevice? connection)

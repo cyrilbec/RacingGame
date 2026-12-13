@@ -428,59 +428,6 @@ internal sealed partial class ControlsService : IDisposable
         }
     }
 
-    private void RefreshSamples()
-    {
-        var values = new Dictionary<InputElementId, float>();
-        if (_focused && _isKeyDown is { } isKeyDown)
-            foreach (InputElement key in _keyboard.Inputs)
-                values[key.Id] = isKeyDown(key.Code) ? 1f : 0f;
-        List<DeviceSample> samples = [new(_keyboard with { IsAvailable = _focused }, values)];
-        if (!IsSuspended && _feedback.Hardware is DirectInputWheelService native)
-        {
-            samples.AddRange(native.ReadDevices());
-            while (native.TryReadPress(out var press)) _presses.Add(press);
-        }
-
-        HashSet<(DeviceIdentity, InputElementId)> held = [];
-        foreach (IControlBackend backend in IsSuspended ? (IReadOnlyList<IControlBackend>)Array.Empty<IControlBackend>() : _backends)
-        {
-            foreach (var sample in backend.ReadDevices())
-            {
-                samples.Add(_focused ? sample : sample with { Device = sample.Device with { IsAvailable = false } });
-                if (!_focused || !sample.Device.IsAvailable) continue;
-                foreach (InputElement input in sample.Device.Inputs)
-                {
-                    if (input.Kind == InputKind.Axis || !sample.TryRead(input.Kind, input.Code, out float value) ||
-                        value < 0.5f) continue;
-                    var entry = (sample.Device.Identity, input.Id);
-                    held.Add(entry);
-                    if (_available.Contains(entry.Identity) && !_additionalHeld.Contains(entry))
-                        _presses.Add(new(entry.Identity, entry.Id, Now));
-                }
-            }
-        }
-        _additionalHeld = held;
-        Samples = samples;
-        Devices = samples.Select(sample => sample.Device).ToArray();
-    }
-
-    private void DetectDeviceChanges()
-    {
-        HashSet<DeviceIdentity> current = Samples.Where(sample => sample.Device.IsAvailable)
-            .Select(sample => sample.Device.Identity).ToHashSet();
-        if (current.SetEquals(_available)) return;
-        if (_focused && ActiveProfile.Transmission == TransmissionKind.HPattern &&
-            _heldGearDevices.Any(device => !current.Contains(device)))
-        {
-            IsGearConfirmationRequired = true;
-            _gates.AllowHeldGearOnClose = false;
-        }
-        // A first sample from a new acquisition is a level, not a new press.
-        BlockHeld(current.Except(_available).ToHashSet());
-        _available = current;
-        Invalidate(releaseHeld: false);
-    }
-
     private void Invalidate(bool releaseHeld)
     {
         _generation++;

@@ -26,7 +26,7 @@ internal static class PauseScenarios
         public HashSet<int> Held { get; } = [];
         public GameHost Host { get; }
 
-        public Rig(bool replay, string? linkName = null, bool replayCameras = false)
+        public Rig(bool replay, string? linkName = null, bool replayCameras = false, RacingGame.Controls.IControlBackend? backend = null)
         {
             _root = Path.Combine(Path.GetTempPath(), HeadlessEnvironment.UniqueName("rg-pause-"));
             Directory.CreateDirectory(_root);
@@ -41,6 +41,7 @@ internal static class PauseScenarios
                 ReplayPath = path,
                 ReplayCameras = replayCameras,
                 LinkName = linkName,
+                ControlBackendsFactory = backend is null ? null : _ => [backend],
                 IsKeyDown = code => (code == HostKeys.Shift && ShiftDown) || Held.Contains(code),
             });
             _pace.Start(Host);

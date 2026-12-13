@@ -317,10 +317,26 @@ internal static class ControlsHostScenarios
     /// <summary>HUD de télémétrie actif : <c>FfbTelemetryCount</c> croît ; inactif : 0 ; aucun octet alloué par <c>Tick</c>.</summary>
     public static void TelemetrieFfb()
     {
-        using PauseScenarios.Rig rig = new(replay: false);
+        SimulatedControlBackend simulated = new();
+        simulated.Connect(new ControlDevice(new DeviceIdentity(SimulatedControlBackend.BackendId, "base", "base", "Base simulée"),
+            [new InputElement(InputKind.Axis, 0, "Direction", -32768, 32767)], [new FfbActuator(0, "Direction")]));
+        simulated.Connect(new ControlDevice(new DeviceIdentity(SimulatedControlBackend.BackendId, "rim", "rim", "Boutons simulés"),
+            [new InputElement(InputKind.Button, 0, "Bouton", 0, 1), new InputElement(InputKind.Button, 1, "Bouton 2", 0, 1)], []));
+        using PauseScenarios.Rig rig = new(replay: false, backend: simulated);
         GameHost host = rig.Host;
         FrameView view = default;
         rig.Frames(10);
+        for (int i = 0; i < 10; i++) host.UpdateControls(1d / 60d);
+        Require(host.Controls.Devices.Count >= 3, "périphériques simulés présents (clavier compris)");
+        // RefreshSamples (par ControlsService.Update) : aucune allocation tant que la liste des périphériques ne change pas.
+        // Le reste de Update (mappeur de commandes, réglages de cockpit) alloue encore : la mesure vise RefreshSamples seule, par délégué sur la méthode privée.
+        Action refresh = (Action)Delegate.CreateDelegate(typeof(Action), host.Controls,
+            typeof(ControlsService).GetMethod("RefreshSamples", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!);
+        for (int i = 0; i < 10; i++) refresh();
+        long samplesBefore = GC.GetAllocatedBytesForCurrentThread();
+        for (int i = 0; i < 30; i++) refresh();
+        long samplesAllocated = GC.GetAllocatedBytesForCurrentThread() - samplesBefore;
+        Require(samplesAllocated == 0, $"0 octet par ControlsService.Update (RefreshSamples) avec périphériques simulés (obtenu {samplesAllocated})");
         Require(host.Buffers.FfbTelemetryCount == 0, "HUD inactif : aucun point publié");
         host.OnSideAction(ControlActionKind.Telemetry);
         int previous = 0;
