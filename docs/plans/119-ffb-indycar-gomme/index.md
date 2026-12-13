@@ -1,4 +1,4 @@
-# Chantier « FFB : allègement et texture de gomme » — index
+﻿# Chantier « FFB : allègement et texture de gomme » — index
 
 Orchestrateur : Haiku, thinking low
 
@@ -22,11 +22,11 @@ Objectif : sur les quatre voitures, un couple de volant qui s'allège à l'appro
 
 ## Acquis
 
-- Aucun prompt fait pour l'instant.
+- Prompt 01 : contrôles « texture FFB » pour les 4 voitures à 1 000 Hz ; H IndyCar = 98 (porte C′ dépassée d'emblée) ; Lache50 hors cible sur les 4 ; MzRatio hors bande 0,38-0,55 pour les 3 autres voitures. Régression Porsche/Empreinte : 5 échecs préexistants (git stash), non corrigés. Headless non relancé après le prompt (consigne utilisateur).
 
 ## Prompts
 
-- [Prompt 01 — Rapport « texture FFB » sur les quatre voitures](prompt-01.md) — À faire
+- [Prompt 01 — Rapport « texture FFB » sur les quatre voitures](prompt-01.md) — Fait
 - [Prompt 02 — Option A : paramètres de direction et de chasse sourcés](prompt-02.md) — À faire — dépend de 01 — essai en jeu
 - [Prompt 03 — Porte C′ et scénarios de la masse de bande](prompt-03.md) — À faire — dépend de 02
 - [Prompt 04 — Masse de bande dans le solveur](prompt-04.md) — À faire — dépend de 03
