@@ -45,7 +45,7 @@ Objectif : plots et panneaux percutables et cassables sur Sebring, Daytona, Long
 - [Prompt 04 — Générateur : classification mobile, profil panneau, mode mobile seul](prompt-04.md) — Fait — dépend de 01
 - [Prompt 05 — Manifestes Sebring et Road Atlanta](prompt-05.md) — Fait — dépend de 04 — vague 2, parallélisable
 - [Prompt 06 — Manifestes Daytona et Long Beach](prompt-06.md) — Fait — dépend de 04 — vague 2, parallélisable
-- [Prompt 07 — Liaison Godot générique des visuels mobiles](prompt-07.md) — Non testé (implémenté 975a7bec, validation demandée non faite) — dépend de 05, 06 — essai en jeu
+- [Prompt 07 — Liaison Godot générique des visuels mobiles](prompt-07.md) — Fait — non testé (975a7bec), validation demandée non faite par l'utilisateur — dépend de 05, 06 — essai en jeu
 - [Prompt 08 — Banc 1 000 Hz par circuit](prompt-08.md) — À faire — dépend de 05, 06
 - [Prompt 09 — Grille spatiale des mobiles (conditionnelle)](prompt-09.md) — À faire — dépend de 08
 - [Prompt 10 — Particules de débris côté hôte](prompt-10.md) — Fait — dépend de 03
