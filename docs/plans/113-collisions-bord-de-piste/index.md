@@ -30,6 +30,7 @@ Objectif : plots et panneaux percutables et cassables sur Sebring, Daytona, Long
 - Prompt 01 : inventaire plots/panneaux : plots retenus sebring 1, daytona 0, long_beach 12, road_atlanta 0 ; panneaux libres retenus 0 sur les 4 circuits ; brake_board dressing sebring 10, road_atlanta 6.
 - Prompt 02 : scénarios `ConeProjete`, `PanneauIntactLent`, `PanneauCasseRapide` passent (plages inchangées) après correction de `ResolveGround` (contact sur les sommets) et `braking-board` breakForceN 800 → 1180 (décision utilisateur, hors prompt). Contrôle « sillage 0 allocation » rendu stable (retente si le JIT compile pendant la fenêtre ; seuil 0 inchangé).
 - Prompt 02 : AVERT de cadence **préexistant** à 1 000 Hz sur le peloton 31 adversaires (mode d'origine compris : 816 pas/s, p99 du retard 5,5 ms ; mode nouveau 984–988 pas/s, p99 5 ms ; cible p99 ≤ 1,0 ms). Non corrigé ici ; à traiter avant la clôture du plan.
+- Prompt 16 : documentation mise à jour (ARCHITECTURE, README trackside, README Unreal) ; validation finale non lancée (suite headless, `verify-quick -Client all`, banc 1 000 Hz par circuit) ; archivage non fait.
 - Prompt 15 : revue par lecture ; une correction (`Lit = 0` des débris sans éclairage, `ParticleLooks.Fill`). Reste à valider en suite finale : `RG_ONLY=particules|bord de piste|natif :|options :|architecture`.
 - Prompt 14 : genre Debris (11) routé Unreal (feed à 12 émetteurs, Impact non alimenté) ; `NS_RgParticles` à reconstruire (`tools/unreal/build-materials.ps1`) avant tout essai, sinon l'émetteur Debris n'existe pas. Non testé. README Unreal non mis à jour (10 genres).
 - Prompt 13 : `ARacingTracksideMotion` lit les nœuds GLB `replace` de `trackside_visuals.json` et charge `SM_TS_*` ; visibilité par `IsVisible` ; test `RacingGame.Trackside.Dynamic` ajouté. Non testé : compilation, test, essai en jeu (Sebring, Road Atlanta). Les morceaux restent des cubes.
@@ -61,4 +62,4 @@ Objectif : plots et panneaux percutables et cassables sur Sebring, Daytona, Long
 - [Prompt 13 — Unreal : objets mobiles et morceaux à l'exécution](prompt-13.md) — Fait — non testé (724c8fcc), validation demandée non faite par l'utilisateur — dépend de 12 — essai en jeu
 - [Prompt 14 — Unreal : particules de débris](prompt-14.md) — Fait — non testé (a99e2950), validation demandée non faite par l'utilisateur — dépend de 10, 13 — essai en jeu
 - [Prompt 15 — Revue du diff](prompt-15.md) — Fait — non testé (71321fd5), revue par lecture seule — dépend de 09, 11, 14
-- [Prompt 16 — Finalisation](prompt-16.md) — À faire — dépend de 15
+- [Prompt 16 — Finalisation](prompt-16.md) — À faire — documentation faite (8ebdb53a), validation finale et archivage en attente — dépend de 15
