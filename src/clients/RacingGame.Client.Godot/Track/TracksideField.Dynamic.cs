@@ -37,7 +37,6 @@ internal sealed partial class TracksideField
                 catch (JsonException) { }
             }
             if (info.ParentId is not null) AddPiece(info, binding);
-            if (info.Family == 1) _movingMeshes[binding] = [];
             AddInspectionLabel(info, binding);
         }
     }
@@ -52,18 +51,45 @@ internal sealed partial class TracksideField
             InstanceCount++;
             return true;
         }
-        if (!Models(TyreAsset, out Mesh[]? meshes)) return true;
-        MeshInstance3D tyre = new()
-        {
-            Name = $"DynamicTyre_{binding}_{item.SourceIndex}", Mesh = meshes![0],
-            Transform = SourceTransform(item), Visible = true
-        };
-        AddChild(tyre);
-        if (!_movingMeshes.TryGetValue(binding, out List<MeshInstance3D>? list)) _movingMeshes[binding] = list = [];
-        list.Add(tyre);
-        _tyreSources[tyre] = item;
+        if (!Models(TyreAsset, out _)) return true;
+        if (!_tyreTransforms.TryGetValue(binding, out List<Transform3D>? list)) _tyreTransforms[binding] = list = [];
+        list.Add(SourceTransform(item));
         InstanceCount++;
         return true;
+    }
+
+    /// <summary>
+    /// Un <see cref="MultiMeshInstance3D"/> par barrière de pneus : les pneus y gardent leur pose source et la compression
+    /// s'applique en une seule transformation affine du nœud (écrasement vers la face arrière), sans écrire chaque pneu.
+    /// </summary>
+    private void BuildDynamicTyres()
+    {
+        if (_tyreTransforms.Count == 0 || !Models(TyreAsset, out Mesh[]? meshes)) return;
+        foreach ((int binding, List<Transform3D> transforms) in _tyreTransforms)
+        {
+            MultiMesh multimesh = new()
+            {
+                TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, Mesh = meshes![0], InstanceCount = transforms.Count
+            };
+            for (int i = 0; i < transforms.Count; i++) multimesh.SetInstanceTransform(i, transforms[i]);
+            MultiMeshInstance3D node = new() { Name = $"DynamicTyres_{binding}", Multimesh = multimesh };
+            AddChild(node);
+            _tyreBatches[binding] = node;
+            MultiMeshCount++;
+        }
+        _tyreTransforms.Clear();
+    }
+
+    /// <summary>Écrasement d'une barrière : x ↦ arrière + C(x − arrière), C retirant la fraction <c>strain</c> de la composante normale.</summary>
+    private static Transform3D BarrierCompression(TracksideObjectInfo info, float compressionMeters)
+    {
+        float depth = 2 * info.HalfSizeMeters.X;
+        Vector3 normal = CoordinateConverter.ToGodotPosition(info.Forward);
+        Vector3 rear = CoordinateConverter.ToGodotPosition(info.PositionMeters) - depth * normal;
+        float strain = Mathf.Clamp(compressionMeters / depth, 0, 1);
+        Vector3 Compress(Vector3 v) => v - strain * normal.Dot(v) * normal;
+        Basis basis = new(Compress(Vector3.Right), Compress(Vector3.Up), Compress(Vector3.Back));
+        return new Transform3D(basis, rear - basis * rear);
     }
 
     private Transform3D SourceTransform(TracksideInfo item)
@@ -191,6 +217,7 @@ internal sealed partial class TracksideField
 
     internal void Present(ReadOnlySpan<TracksideObjectView> states)
     {
+        if (_presented.Length != _dynamicInfo.Count) _presented = new PresentedState[_dynamicInfo.Count];
         for (int i = 0; i < states.Length; i++)
         {
             TracksideObjectView state = states[i];
@@ -201,36 +228,31 @@ internal sealed partial class TracksideField
             var position = state.Pose.Position;
             Transform3D pose = new(new Basis(new Quaternion(rotation.X, rotation.Y, rotation.Z, rotation.W)),
                 new Vector3(position.X, position.Y, position.Z));
-            if (_movingMeshes.TryGetValue(binding, out List<MeshInstance3D>? meshes))
+            bool visible = (state.Flags & 1) != 0 && (info.ParentId is null || !_bindingById.TryGetValue(info.ParentId, out int parentBinding)
+                || (parentBinding < states.Length && (states[parentBinding].Flags & 4) != 0));
+            // Objet inchangé depuis l'image précédente (cas courant : barrière au repos, objet endormi) : aucune écriture au moteur.
+            ref PresentedState last = ref _presented[binding];
+            if (last.Valid && last.Visible == visible && last.CompressionMeters == state.CompressionMeters && last.Pose == pose) continue;
+            last = new PresentedState(true, visible, state.CompressionMeters, pose);
+            if (info.Family == 1)
             {
-                bool active = (state.Flags & 1) != 0;
+                if (_tyreBatches.TryGetValue(binding, out MultiMeshInstance3D? batch))
+                {
+                    batch.Visible = visible;
+                    batch.Transform = BarrierCompression(info, state.CompressionMeters);
+                }
+            }
+            else if (_movingMeshes.TryGetValue(binding, out List<MeshInstance3D>? meshes))
+            {
+                Transform3D placed = pose * _movingOffsets.GetValueOrDefault(binding, Transform3D.Identity);
                 foreach (MeshInstance3D mesh in meshes)
                 {
-                    mesh.Visible = active && (info.ParentId is null || !_bindingById.TryGetValue(info.ParentId, out int parentBinding)
-                        || (parentBinding < states.Length && (states[parentBinding].Flags & 4) != 0));
-                    if (info.Family == 1)
-                    {
-                        if (_tyreSources.TryGetValue(mesh, out TracksideInfo item))
-                        {
-                            Transform3D local = SourceTransform(item);
-                            Vector3 anchor = CoordinateConverter.ToGodotPosition(info.PositionMeters);
-                            float depth = 2 * info.HalfSizeMeters.X;
-                            Vector3 normal = CoordinateConverter.ToGodotPosition(info.Forward);
-                            Vector3 rear = anchor - depth * normal;
-                            float strain = Mathf.Clamp(state.CompressionMeters / depth, 0, 1);
-                            Vector3 Compress(Vector3 v) => v - strain * normal.Dot(v) * normal;
-                            mesh.Transform = new Transform3D(new Basis(Compress(local.Basis.X), Compress(local.Basis.Y), Compress(local.Basis.Z)),
-                                rear + Compress(local.Origin - rear));
-                        }
-                    }
-                    else mesh.Transform = pose * _movingOffsets.GetValueOrDefault(binding, Transform3D.Identity);
+                    mesh.Visible = visible;
+                    mesh.Transform = placed;
                 }
             }
             if (_inspectionLabels.TryGetValue(binding, out Label3D? label))
-            {
                 label.GlobalPosition = pose.Origin + Vector3.Up * (info.HalfSizeMeters.Z + .25f);
-                label.Visible = _inspectionMode;
-            }
         }
     }
 

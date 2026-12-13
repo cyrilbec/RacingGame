@@ -40,7 +40,11 @@ internal sealed partial class TracksideField : Node3D
     private Node3D? _sourceVisual;
     private readonly Dictionary<string, int> _bindingById = new(StringComparer.Ordinal);
     private bool _inspectionMode;
-    private readonly Dictionary<MeshInstance3D, TracksideInfo> _tyreSources = [];
+    /// <summary>Pneus de chaque barrière (liaison), en attente de <see cref="BuildDynamicTyres"/>.</summary>
+    private readonly Dictionary<int, List<Transform3D>> _tyreTransforms = [];
+    private readonly Dictionary<int, MultiMeshInstance3D> _tyreBatches = [];
+    private readonly record struct PresentedState(bool Valid, bool Visible, float CompressionMeters, Transform3D Pose);
+    private PresentedState[] _presented = [];
     private readonly Dictionary<int, Transform3D> _movingOffsets = [];
 
     internal static TracksideField? Active { get; private set; }
@@ -71,6 +75,7 @@ internal sealed partial class TracksideField : Node3D
         field.UseLodMeters(models);
         foreach ((string asset, TracksideModelInfo model) in models) field._behaviors[asset] = model.Behavior;
         field.Build(instances);
+        field.BuildDynamicTyres();
         visual.AddChild(field);
         Active = field;
         GD.Print($"TRACKSIDE {packageDirectory.TrimEnd('/').GetFile()} instances={field.InstanceCount} noeuds={field.MultiMeshCount}");

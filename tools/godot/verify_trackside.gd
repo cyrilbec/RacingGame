@@ -93,9 +93,9 @@ func verify() -> void:
 			if multimesh == null or multimesh.mesh == null:
 				fail("Noeud %s sans maillage." % node.name)
 				return
-			if node.name.ends_with("_LOD0"):
+			if node.name.ends_with("_LOD0") or node.name.begins_with("DynamicTyres_"):
 				total += multimesh.instance_count
-		elif node is MeshInstance3D and node.mesh != null and (node.name.begins_with("DynamicTyre_") or node.name.begins_with("Trackside_")):
+		elif node is MeshInstance3D and node.mesh != null and node.name.begins_with("Trackside_"):
 			total += 1
 	if total != expected:
 		fail("Les nœuds LOD0 et objets détachés portent %d instances, les fichiers de placements en comptent %d." % [total, expected])
