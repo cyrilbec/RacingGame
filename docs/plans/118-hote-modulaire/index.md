@@ -33,6 +33,9 @@ Objectif : chaque fonctionnalité de présentation de l'hôte devient un module 
 - Prompt 03 : `Tick` ne publie plus hors de la boucle des modules, sauf la ligne `DashScreen` de la répétition (prompt 04). Entrées `Registry` provisoires.
 - Prompt 04 : `HostFeatures.CoreWriters` = « constructeur » (14 champs : Version, AttemptId, Tick, SimulatedSeconds, Body, Wheels, Dynamics, Dashboard, Stage, Damage, Inputs, Ground, Health, Powertrain) + « hôte » (10 champs : Replay, BodyAnchors, PauseState, ResumeCountdown, SteeringLockRad, TracksideObjectCount, TelemetryPanelVisible, Transmission, GearDiagnostic, Ffb).
 - Prompt 04 : `FrameViewBuilder.Fill` n'écrit plus Camera, Wipers, Tyres, WeatherFx ; `camera` est placé avant `weather-fx` ; `wipers` juste avant `windscreen` ; `IFeatureProbe` sert à la vérification.
+- Prompt 05 : modules éteignables : `opponents` (aucun adversaire), `spray` (Water null), `seasons` (Saisons coupé), `scatter` (rayon 0), `verge` (style d'herbe ≠ 2), `birds` (densité None) ; traces de pneus via `SkidMarks` faux ; bloc éteint = `default`.
+- Prompt 05 : écarts au contrat à contrôler : `weather-fx` reste composé (écrit `HeatHaze01`) ; éteindre `seasons` publie `default` et les feuilles pourraient passer à 0 au lieu de 255 côté Godot (`SeasonLook.Present`), à vérifier en jeu ; gomme et `verge` non couverts par le scénario.
+- Prompt 05 : échecs préexistants vérifiés par stash : « Dégâts : mode dans le rejeu v3 », « frontière : champs consommés » ; les autres « frontière » non revérifiés.
 - Prompt 04 : 4 échecs préexistants (« barrières pneus : manifeste et repli », « constantes physiques des pneus », « natif : description du véhicule », « équivalence dégâts ») vérifiés par stash ; l'écrivain unique et la vue rejouée passent.
 
 ## Prompts
@@ -41,7 +44,7 @@ Objectif : chaque fonctionnalité de présentation de l'hôte devient un module 
 - [Prompt 02 — Interface et migration des publieurs de la liste](prompt-02.md) — Fait — dépend de 01
 - [Prompt 03 — Migration des publieurs hors liste](prompt-03.md) — Fait — dépend de 02
 - [Prompt 04 — Écrivain unique par bloc](prompt-04.md) — Fait — dépend de 03 — essai en jeu
-- [Prompt 05 — Fonctionnalités éteintes non composées](prompt-05.md) — À faire — dépend de 04
+- [Prompt 05 — Fonctionnalités éteintes non composées](prompt-05.md) — Fait — dépend de 04
 - [Prompt 06 — RefreshSamples sans allocation](prompt-06.md) — À faire — dépend de 01
 - [Prompt 07 — Budgets par module](prompt-07.md) — À faire — dépend de 05, 06
 - [Prompt 08 — Registre et verrous](prompt-08.md) — À faire — dépend de 07
