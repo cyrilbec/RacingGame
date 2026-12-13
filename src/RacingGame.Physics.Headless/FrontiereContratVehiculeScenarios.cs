@@ -57,8 +57,10 @@ internal static unsafe partial class NativeHostScenarios
             Require(r.GetProperty("version").GetInt32() == 1, $"{id} : version 1 attendue");
 
             JsonElement keychain = r.GetProperty("keychain");
-            Require(keychain.GetProperty("enabled").GetBoolean(), $"{id} : keychain.enabled");
-            Require(keychain.GetProperty("model").GetString() == want!.Model, $"{id} : keychain.model");
+            Require(!keychain.GetProperty("enabled").GetBoolean(), $"{id} : keychain.enabled (désactivé par le manifeste)");
+            Require(!keychain.TryGetProperty("model", out JsonElement published) || published.ValueKind == JsonValueKind.Null, $"{id} : keychain.model publié désactivé");
+            using (JsonDocument shipped = JsonDocument.Parse(content.ReadBytes($"vehicles/{id}/vehicle.json")))
+                Require(shipped.RootElement.GetProperty("visual").GetProperty("keychain").GetProperty("model").GetString() == want!.Model, $"{id} : keychain.model du manifeste");
 
             JsonElement tires = r.GetProperty("tireDeformation");
             Require(tires.GetProperty("enabled").GetBoolean(), $"{id} : tireDeformation.enabled");
@@ -73,7 +75,7 @@ internal static unsafe partial class NativeHostScenarios
 
             // Description du Host : mêmes valeurs que le JSON.
             VehicleSceneInfo scene = HostSceneDescriptions.Vehicle(content, id);
-            Require(scene.Keychain.Enabled && scene.Keychain.Model == want.Model, $"{id} : VehicleSceneInfo.Keychain");
+            Require(!scene.Keychain.Enabled && scene.Keychain.Model is null, $"{id} : VehicleSceneInfo.Keychain");
             Require(scene.TireDeformation.Enabled && scene.TireDeformation.TireMeshes!.SequenceEqual(want.Tires), $"{id} : VehicleSceneInfo.TireDeformation");
             Console.WriteLine($"    {id} : peluche {want.Model}, pneus {want.Tires[0]}.., marqueur {want.KeychainPath} {want.KeychainOrigin}");
         }
@@ -89,8 +91,8 @@ internal static unsafe partial class NativeHostScenarios
             VehicleSceneInfo? scene = vehicle.Scene;
             KeychainInfo? keychain = vehicle.Visual.Keychain;
             TireDeformationInfo? tires = vehicle.Visual.TireDeformation;
-            Require(scene is not null && keychain is not null && tires is not null, "session : description et blocs visuels attendus");
-            Require(scene!.Keychain.Enabled && scene.Keychain.Model == keychain!.Model, "session : keychain.model égal à VehicleVisualInfo.Keychain");
+            Require(scene is not null && tires is not null, "session : description et blocs visuels attendus");
+            Require(!scene!.Keychain.Enabled && keychain is null, "session : peluche désactivée, ni description ni VehicleVisualInfo.Keychain");
             Require(scene!.TireDeformation.Enabled && scene.TireDeformation.TireMeshes!.SequenceEqual(tires!.TireMeshes), "session : tireMeshes égaux à VehicleVisualInfo.TireDeformation");
         }
         finally { host.Dispose(); }

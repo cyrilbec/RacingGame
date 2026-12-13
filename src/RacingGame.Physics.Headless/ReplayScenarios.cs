@@ -23,7 +23,7 @@ internal static class ReplayScenarios
     public static void RoundTrip()
     {
         // Garde-fou : un champ ajouté à DriverInputs ou CockpitSelection doit être ajouté au codec avant de passer ici.
-        Require(typeof(DriverInputs).GetFields(BindingFlags.Public | BindingFlags.Instance).Length == 17 &&
+        Require(typeof(DriverInputs).GetFields(BindingFlags.Public | BindingFlags.Instance).Length == 20 &&
                 typeof(CockpitSelection).GetFields(BindingFlags.Public | BindingFlags.Instance).Length == 5,
             "DriverInputs ou CockpitSelection a changé de champs : étendre ReplayCommand (codec) et ce contrôle");
 
@@ -219,7 +219,7 @@ internal static class ReplayScenarios
         byte[] wrongMagic = (byte[])bytes.Clone();
         wrongMagic[0] = (byte)'X';
         ExpectInvalid(wrongMagic, "signature fausse", "RGRP");
-        foreach (ushort version in new ushort[] { 0, 5, 999, ushort.MaxValue })
+        foreach (ushort version in new ushort[] { 0, 6, 999, ushort.MaxValue })
         {
             byte[] wrongVersion = (byte[])bytes.Clone();
             BitConverter.TryWriteBytes(wrongVersion.AsSpan(4), version);
@@ -288,7 +288,7 @@ internal static class ReplayScenarios
         byte[] extra = [.. payload, 1, 2, 3];
         ExpectInvalid(Wrap(extra), "octets en trop dans la charge utile", "en trop");
         ExpectInvalid(Wrap(payload[..^3]), "charge utile amputée de trois octets");
-        // Drapeaux inconnus : les bits 16 à 23 (3e plan, après les longueurs sur 1 octet et les deux premiers plans) sont réservés.
+        // Drapeaux inconnus : les bits 18 à 23 (3e plan, après les longueurs sur 1 octet et les deux premiers plans) sont réservés.
         byte[] badFlags = (byte[])payload.Clone();
         badFlags[at + 8 + 1 + 2] = 0xF0;
         ExpectInvalid(Wrap(badFlags), "drapeaux inconnus", "drapeaux");

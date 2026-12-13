@@ -134,7 +134,8 @@ internal static partial class VehicleContractScenarios
         float peakRpm = 0f;
         // Voiture du mode nouveau sans antipatinage (Cup, plan 109) : à gaz pleins en 1re la roue patine à 0,4 à 0,5, l'arrière perd tout effort latéral et la voiture part en tête-à-queue
         // (vitesse avant de -3 m/s après 5 s) ; consigne ouverte à 60 % pour ces voitures, sous la limite d'adhérence de l'essieu moteur.
-        float launchThrottle = specs.PhysicsModel is not null && specs.TractionControl is null ? .6f : 1f;
+        // Turbo à wastegate (IndyCar) : sous le régime de suralimentation, avec les pertes du moteur, il n'a pas de quoi patiner et s'engorge à 60 % : gaz pleins.
+        float launchThrottle = specs.PhysicsModel is not null && specs.TractionControl is null && specs.Wastegate is null ? .6f : 1f;
         for (int i = 0; i < 5 * Hz; i++)
         {
             launch.Step(new DriverInputs { RequestedGear = 1, Throttle = launchThrottle });

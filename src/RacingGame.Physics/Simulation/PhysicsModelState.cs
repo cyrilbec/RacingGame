@@ -39,7 +39,10 @@ internal sealed class PhysicsModelState(int revision)
     public int SubRatePhase;
 
     /// <summary>Octets écrits par <see cref="Save"/> : fixes une fois la voiture composée.</summary>
-    public int SizeBytes { get; } = 2 * sizeof(int) + (4 + 4 + 8 + 4 + 12 + 12 + 4 + 4 * TireAccumulator.Stride) * sizeof(float) + sizeof(double) + sizeof(int);
+    public int SizeBytes => BlockSizeBytes;
+
+    /// <summary>Taille du bloc, écrit en fin d'instantané.</summary>
+    public const int BlockSizeBytes = 2 * sizeof(int) + (4 + 4 + 8 + 4 + 12 + 12 + 4 + 4 * TireAccumulator.Stride) * sizeof(float) + sizeof(double) + sizeof(int);
 
     /// <summary>Valeur initiale de chaque état. L'équilibre statique (essai E4) de <c>q</c> est posé par le prompt 03 : 0 d'ici là.</summary>
     public void Reset()

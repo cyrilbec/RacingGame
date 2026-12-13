@@ -28,7 +28,7 @@ Fait foi pour tous les agents. `CLAUDE.md` l'importe et ajoute les règles propr
 
 ## Validation
 
-**Ne lancer que les contrôles pertinents pour les fichiers modifiés. Ne jamais lancer `./tools/verify.ps1`, `./tools/verify-quick.ps1` ni la suite headless complète sans demande explicite de l'utilisateur**, y compris en fin de tâche ou de plan. Valider une fois, sans répéter un contrôle identique, et dire ce qui n'a pas été vérifié. Choix des contrôles : `docs/regles-agents.md`, « Validation ».
+**Ne lancer que les tests ciblés pour les fichiers modifiés. Ne jamais lancer `./tools/verify.ps1`, `./tools/verify-quick.ps1` ni la suite headless complète sans demande explicite de l'utilisateur**, y compris en fin de tâche, en fin de prompt de plan, en fin de plan ou avant archivage. Valider une fois, sans répéter un contrôle identique, et dire ce qui n'a pas été vérifié. Choix des contrôles : `docs/regles-agents.md`, « Validation ».
 
 Banc obligatoire après une modification de la boucle temps réel, du FFB, de DirectInput ou du coût du pas ; signaler tout `AVERT` de cadence et le confirmer au repos. Rendu, caméra et FFB matériel se contrôlent en jeu. Avant de proposer un essai Unreal, lancer `./tools/unreal/prepare.ps1`. Les fréquences temps réel par défaut sont impératives : corriger l'écart à la source, jamais en élargissant une tolérance. Détails de ciblage et banc : `docs/regles-agents.md`, section « Validation ».
 

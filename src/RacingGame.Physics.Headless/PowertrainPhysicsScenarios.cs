@@ -98,7 +98,7 @@ internal static class PowertrainPhysicsScenarios
         Merge(manifest.AsObject(), patch);
         string file = Path.Combine(Path.GetTempPath(), $"{id}.{Environment.ProcessId}.json");
         File.WriteAllBytes(file, JsonSerializer.SerializeToUtf8Bytes(manifest));
-        try { return VehicleConfigLoader.Load(file).ToVehicleSpecs(); }
+        try { return VehicleConfigLoader.LoadPackage(file).Physics.ToVehicleSpecs(); }
         catch (Exception e) when (e is not InvalidOperationException { Message: ['A', 'P', 'I', ..] })
         {
             throw new InvalidOperationException($"API absente : bloc de {id} non reconnu par le manifeste ({prompt}) : {e.Message}");

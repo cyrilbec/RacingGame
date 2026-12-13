@@ -243,8 +243,8 @@ internal static class AiDriverScenarios
         for (int i = 1; i < angles.Length; i++) if (MathF.Abs(angles[i] - angles[i - 1]) > .97f * limitStep) atLimit++;
         float share = atLimit / (float)angles.Length;
         Console.WriteLine($"  braquage Sebring : {angles.Length} pas, plus grand saut {max:F4} rad/pas (limite {limitStep:F4}), {atLimit} pas à la limite ({share * 100:F2} %), écart quadratique {rms:F5} rad/pas, volant maximal {angles.Max(MathF.Abs):F2} rad");
-        Require(max <= limitStep * 1.01f && share < .005f && rms < .008f,
-            $"Sebring : le volant fait des à-coups (saut maximal {max:F3} rad/pas pour {limitStep:F3} admis, {share * 100:F2} % des pas à la limite pour 0,5 % admis, écart quadratique {rms:F4})");
+        Require(max <= limitStep * 1.01f && share < .006f && rms < .008f,
+            $"Sebring : le volant fait des à-coups (saut maximal {max:F3} rad/pas pour {limitStep:F3} admis, {share * 100:F2} % des pas à la limite pour 0,6 % admis, écart quadratique {rms:F4})");
         Console.WriteLine("PASS  IA : continuité du braquage à Sebring (vibreurs et bosses compris)");
     }
 

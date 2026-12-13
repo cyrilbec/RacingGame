@@ -10,7 +10,7 @@ Après une modification, seuls les contrôles qui la concernent tournent :
 - Rendu ou interaction Godot : le ou les scripts `tools/godot/verify_*.gd` concernés, ou une capture avant/après.
 - Client Unreal : compilation et tests du module touché.
 - Documentation ou plans seuls : `python -I tools/check_docs.py` ou `python -I tools/check_plans.py`.
-- `tools/verify.ps1`, `tools/verify-quick.ps1` et la suite headless complète : uniquement sur demande explicite de l'utilisateur.
+- `tools/verify.ps1`, `tools/verify-quick.ps1` et la suite headless complète : uniquement sur demande explicite de l'utilisateur, jamais en fin de tâche, de prompt ou de plan (modifications comprises).
 
 - Suite headless complète (sur demande) : `dotnet run --project src/RacingGame.Physics.Headless -c Release -- --vehicles content/vehicles` (tous circuits, parallélisée par contrôle). Ciblage : `$env:RG_ONLY="<fragment>|<autre>"`; `./tools/rg-only-from-diff.ps1` produit `complet` ou `aucun` si la carte ne permet pas de choisir. Aucun contrôle retenu est un échec.
 - Banc : même suite avec `--bench`, un contrôle à la fois, machine au repos et aucune autre charge. Son verdict est propre à la machine ; un seuil non tenu donne `AVERT`, sans échec, mais un `FAIL` échoue. Pour les contrôles Godot, voir `tools/godot/verify_*.gd`.

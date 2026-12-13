@@ -48,6 +48,8 @@ public sealed class VehicleAudioConfiguration
     /// in <c>visual.wipers</c>. Absent or <c>enabled: false</c> = silent wipers.
     /// </summary>
     public System.Text.Json.JsonElement? Wipers { get; init; }
+    /// <summary>Exhaust pops of a car without anti-lag, played by the audio layer only. Absent = none.</summary>
+    public VehicleBackfireConfiguration? Backfire { get; init; }
     public string? EngineEvent { get; init; }
     public string? TurboEvent { get; init; }
     public string? TireEvent { get; init; }
@@ -70,12 +72,14 @@ public sealed class VehicleAudioConfiguration
             throw new InvalidDataException("audio.studioMasterBanks must be relative resource paths without '..'.");
         if (StudioEvents is { } studio)
         {
-            string[] roles = ["engineExt", "engineInt", "limiter", "gearExt", "gearInt", "backfireExt", "backfireInt", "transmission", "skidExt", "skidInt", "wind"];
+            string[] roles = ["engineExt", "engineInt", "limiter", "gearExt", "gearInt", "backfireExt", "backfireInt", "transmission", "skidExt", "skidInt", "wind",
+                "turbo", "wheel", "bodywork", "tractionControlExt", "tractionControlInt"];
             foreach ((string role, string id) in studio)
                 if (!roles.Contains(role) || string.IsNullOrWhiteSpace(id))
                     throw new InvalidDataException($"audio.studioEvents has an unknown role or empty id: '{role}'.");
         }
         StudioParameters?.Validate();
+        Backfire?.Validate();
         foreach (string? id in new[] { EngineEvent, TurboEvent, TireEvent, ShiftEvent, BackfireEvent })
             if (id is not null && (!id.StartsWith("event:/", StringComparison.Ordinal) || id.Contains("..", StringComparison.Ordinal)))
                 throw new InvalidDataException("Audio event identifiers must be FMOD event:/ paths without '..'.");
@@ -90,51 +94,6 @@ public sealed class VehicleAudioConfiguration
     }
 
     private static bool ValidRange(float? value, float min, float max) => value is null || float.IsFinite(value.Value) && value.Value >= min && value.Value <= max;
-}
-
-/// <summary>FMOD Studio parameter names and bounds (<c>audio.studioParameters</c>); null fields keep the Porsche 992 GT3 R defaults.</summary>
-public sealed class VehicleStudioParametersConfiguration
-{
-    /// <summary>Engine rpm parameter (engine events), default "rpms".</summary>
-    public string? Rpm { get; init; }
-    /// <summary>Engine load parameter (engine, transmission and backfire events), default "throttle".</summary>
-    public string? Throttle { get; init; }
-    /// <summary>One-shot state parameter (gear events), default "state".</summary>
-    public string? State { get; init; }
-    /// <summary>Wind event speed parameter, default "speed".</summary>
-    public string? WindSpeed { get; init; }
-    /// <summary>Transmission event speed parameter, default "drivetrain_speed".</summary>
-    public string? DrivetrainSpeed { get; init; }
-    /// <summary>Wind event air-pressure parameter (set to 1, sea level), default "air_pressure".</summary>
-    public string? AirPressure { get; init; }
-    /// <summary>Limiter event parameter, default "decay".</summary>
-    public string? Decay { get; init; }
-    /// <summary>Rain intensity parameter (0 to 1), default "rain_intensity".</summary>
-    public string? RainIntensity { get; init; }
-    /// <summary>Tyre spray parameter (0 to 1), default "tire_spray".</summary>
-    public string? TireSpray { get; init; }
-    /// <summary>Upper bound of the exterior engine rpm parameter in rpm, default 20000.</summary>
-    public float? EngineExtMaxRpm { get; init; }
-    /// <summary>Upper bound of the interior engine rpm parameter in rpm, default 15000.</summary>
-    public float? EngineIntMaxRpm { get; init; }
-    /// <summary>Upper bound of the transmission speed parameter in km/h, default 350.</summary>
-    public float? TransmissionMaxKmh { get; init; }
-    /// <summary>Upper bound of the wind speed parameter in km/h, default 500.</summary>
-    public float? WindMaxKmh { get; init; }
-    /// <summary>Factor applied to the simulated rpm before the engine bounds, in (0, 2], default 1: maps the vehicle's rpm range onto the range the bank was recorded over.</summary>
-    public float? EngineRpmScale { get; init; }
-
-    internal void Validate()
-    {
-        foreach (string? name in new[] { Rpm, Throttle, State, WindSpeed, DrivetrainSpeed, AirPressure, Decay, RainIntensity, TireSpray })
-            if (name is not null && string.IsNullOrWhiteSpace(name))
-                throw new InvalidDataException("audio.studioParameters names must not be empty.");
-        foreach (float? max in new[] { EngineExtMaxRpm, EngineIntMaxRpm, TransmissionMaxKmh, WindMaxKmh })
-            if (max is { } v && (!float.IsFinite(v) || v <= 0f))
-                throw new InvalidDataException("audio.studioParameters bounds must be positive and finite.");
-        if (EngineRpmScale is { } scale && !(scale > 0f && scale <= 2f))
-            throw new InvalidDataException("audio.studioParameters.engineRpmScale must lie in (0, 2].");
-    }
 }
 
 public sealed class VehicleVisualConfiguration

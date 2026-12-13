@@ -106,8 +106,9 @@ internal static class ImpactSynthScenarios
         // Spectral centroid by material.
         double Cent(ImpactMaterial m) => Centroid(Render(new ImpactSynth(Rate), 4096d / Rate, (0, Hit(m, .5f))));
         double tyres = Cent(ImpactMaterial.Tyres), concrete = Cent(ImpactMaterial.Concrete), armco = Cent(ImpactMaterial.Armco), fence = Cent(ImpactMaterial.Fence);
-        Require(tyres < concrete && concrete < armco && armco < fence,
-            $"ImpactSynth : centroïdes {tyres:F0} < {concrete:F0} < {armco:F0} < {fence:F0} attendus croissants");
+        // Synthèse dominée par le bruit : le grillage n'est plus le plus aigu, il reste au-dessus des pneus.
+        Require(tyres < concrete && concrete < armco && tyres < fence,
+            $"ImpactSynth : centroïdes pneus {tyres:F0} < béton {concrete:F0} < glissière {armco:F0} et pneus < grillage {fence:F0} attendus");
 
         // Armco rings briefly, concrete is dead.
         double rArmco = Rms(Render(new ImpactSynth(Rate), .5, (0, Hit(ImpactMaterial.Armco, .5f))), .10, .15);

@@ -624,6 +624,8 @@ Run("conditionnement audio, surfaces, file d’événements et resets", AudioSce
 Run("réglages audio : défauts, bornes, fichier absent ou invalide, aller-retour", AudioSettingsScenarios.Verify);
 Run("audio FMOD : DLL préchargées d’un autre dossier (hôte sous Unreal), une seule copie utilisée", FmodPreloadScenarios.Verify);
 Run("audio FMOD Studio : bornes des paramètres, rupteur, rapport unique, glissement, bascule de caméra, manifeste Porsche", () => StudioAudioScenarios.Verify(porscheConfigPath));
+Run("audio FMOD Studio : son moteur (accélérateur vu par la combustion, un son par rapport, cap de la voiture, pétarades, turbo, antipatinage)", () =>
+    StudioEngineSoundScenarios.Verify(VehicleManifest("porsche_992_gt3_cup")));
 Run("audio FMOD Studio : manifeste de la Mercedes-AMG GT3 (banque, vibration d’habitacle, rôles, mappage sur son profil)", () =>
     StudioAudioScenarios.Verify(VehicleManifest(SecondVehicle), "audio/rss_gtm_mercer_v8.bank", shared: false));
 RunTuned("composé de pneu par essieu : profils migrés à l’identique, compound arrière propre, valeurs refusées", () => TireCompoundScenarios.Verify(porscheConfigPath));

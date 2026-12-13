@@ -1641,6 +1641,7 @@
       "audio/Master.bank"
     ],
     "studioCabinVibrationGain": 6.0,
+    "backfire": {},
     "studioEvents": {
       "engineExt": "{29cb5182-5101-47e7-8e13-665f95ba6c4b}",
       "engineInt": "{ef8aa8dd-1c82-4bd3-94da-b997ad824849}",
@@ -1652,7 +1653,11 @@
       "transmission": "{a3f59ec6-5189-40b4-8053-53859dfede99}",
       "skidExt": "{23a05cde-189b-4037-813c-2da36892e7bd}",
       "skidInt": "{f147e4bb-387d-4a6e-95dc-ab4bb9081f4e}",
-      "wind": "{4ebb5f4a-e52b-43d9-ba6d-837071bc7571}"
+      "wind": "{4ebb5f4a-e52b-43d9-ba6d-837071bc7571}",
+      "wheel": "{c594d12d-e8f5-465e-912b-a4d7d6da82f9}",
+      "bodywork": "{f28055a6-0d3b-4d90-994c-fde6a9b738dd}",
+      "tractionControlExt": "{44294436-c9f8-4ae5-be3a-64191c24ff1e}",
+      "tractionControlInt": "{d097d60b-1e50-4b72-9855-5e93f27f8565}"
     },
     "cabinVibration": {
       "enabled": true,

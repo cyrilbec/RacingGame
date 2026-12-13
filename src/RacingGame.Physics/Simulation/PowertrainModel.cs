@@ -198,18 +198,17 @@ internal sealed partial class PowertrainModel
         if (specs.EngineFriction is { } friction)
         {
             // Friction mode (plan 112): T = load*T_i - T_f - (1-load)*T_p, T_i = T_e + T_f; replaces normalDrag and dragCompensation.
-            float torquePerBar = 1e5f * friction.DisplacementLiters * 1e-3f / (4f * MathF.PI) *
+            float torquePerBar = EngineFriction.TorquePerBar(friction.DisplacementLiters) *
                 Unit(_engineRpm / MathF.Max(100f, _engineDynamics.StallRpm));
-            float pistonSpeed = 2f * friction.StrokeMm * 1e-3f * _engineRpm / 60f;
-            float fmep = friction.FmepConstantBar + friction.FmepPerPistonSpeedBar * pistonSpeed +
-                friction.FmepPerPistonSpeedSquaredBar * pistonSpeed * pistonSpeed;
+            float fmep = EngineFriction.Fmep(friction.FmepConstantBar, friction.FmepPerPistonSpeedBar,
+                friction.FmepPerPistonSpeedSquaredBar, friction.StrokeMm, _engineRpm);
             float frictionTorque = fmep * torquePerBar;
             float pumpingTorque = friction.PmepClosedThrottleBar * torquePerBar;
             if (wastegateWithFriction)
             {
                 // T_i = (T_e + T_f)*p/p_ref ; the power ceiling bounds T_i - T_f.
-                float indicated = (EvaluateTorque(in specs, _engineRpm) * (map?.TorqueScale ?? 1f) * damageTorqueScale +
-                    frictionTorque) * boostFactor;
+                float indicated = EngineFriction.IndicatedTorque(
+                    EvaluateTorque(in specs, _engineRpm) * (map?.TorqueScale ?? 1f) * damageTorqueScale, frictionTorque, boostFactor);
                 availableNetTorque = indicated - frictionTorque;
                 if (specs.Turbo.MaximumPowerKw > 0f && speed > 0f)
                     availableNetTorque = MathF.Min(availableNetTorque, 1000f * specs.Turbo.MaximumPowerKw / speed * damageTorqueScale);
@@ -218,7 +217,7 @@ internal sealed partial class PowertrainModel
                 frictionTorque + pumpingTorque + (specs.EngineIdleRpm - _engineRpm) * 0.65f, 0f, _engineDynamics.IdleControlTorqueNm);
             requestedTorque = load * (availableNetTorque + frictionTorque) + idleFriction;
             appliedTorque = requestedTorque * combustionScale;
-            drag = (frictionTorque + pumpingTorque * (1f - combustionScale * load)) *
+            drag = EngineFriction.LossTorque(frictionTorque, pumpingTorque, combustionScale * load) *
                 (antiLag && combustionScale > 0f ? 1f - (1f - specs.Turbo.AntiLagEngineBrakingScale) * combustionScale : 1f);
         }
         else
@@ -271,44 +270,23 @@ internal sealed partial class PowertrainModel
     private float UpdateHybrid(in HybridSpecs hybrid, in DriverInputs inputs, float load, float starterTorque, float dt, bool seized)
     {
         double omega = _engineRpm / RpmPerRadPerSecond;
-        double omegaFloor = Math.Max(omega, 1d);
-        double limitDeploy = Math.Min(hybrid.MotorMaxTorqueNm, 1000d * hybrid.MotorMaxPowerKw / omegaFloor);
-        double limitRegen = Math.Min(hybrid.MotorMaxTorqueNm, 1000d * hybrid.RegenMaxPowerKw / omegaFloor);
         double capacity = hybrid.StorageCapacityKj * 1e3d;
         double torque, deltaEnergy;
         if (hybrid.RestartEnabled && starterTorque > 0f && !_engineRunning && !seized && _hybridEnergyJoules > 0d)
         {
             // Restart: the MGU provides the starter torque (already in the net torque); the energy follows the deployment law.
             torque = 0d;
-            double starter = Math.Min(starterTorque, limitDeploy);
+            double starter = Math.Min(starterTorque, HybridMotor.TorqueLimit(hybrid.MotorMaxTorqueNm, hybrid.MotorMaxPowerKw, omega));
             deltaEnergy = -starter * omega * dt / hybrid.DeployEfficiency;
             if (_hybridEnergyJoules + deltaEnergy < 0d) deltaEnergy = -_hybridEnergyJoules;
             _hybridEnergyJoules += deltaEnergy;
             _hybridPowerKw = (float)(starter * omega * 1e-3);
             return 0f;
         }
-        if (inputs.HybridDeploy && _engineRunning && !seized && _hybridEnergyJoules > 0d)
-        {
-            torque = limitDeploy * load;
-            deltaEnergy = -torque * omega * dt / hybrid.DeployEfficiency;
-            if (_hybridEnergyJoules + deltaEnergy < 0d)
-            {
-                torque *= _hybridEnergyJoules / -deltaEnergy;
-                deltaEnergy = -_hybridEnergyJoules;
-            }
-        }
-        else
-        {
-            double r = Math.Max(Math.Clamp(inputs.HybridRegen, 0f, 1f), Math.Clamp(inputs.Brake, 0f, 1f) * (double)hybrid.BrakeRegenFraction);
-            torque = -limitRegen * r;
-            deltaEnergy = hybrid.RegenEfficiency * -torque * omega * dt;
-            if (_hybridEnergyJoules + deltaEnergy > capacity)
-            {
-                double room = Math.Max(0d, capacity - _hybridEnergyJoules);
-                torque *= deltaEnergy > 0d ? room / deltaEnergy : 0d;
-                deltaEnergy = room;
-            }
-        }
+        double regen = Math.Max(Math.Clamp(inputs.HybridRegen, 0f, 1f), Math.Clamp(inputs.Brake, 0f, 1f) * (double)hybrid.BrakeRegenFraction);
+        (torque, deltaEnergy) = HybridMotor.StepAt(hybrid.MotorMaxTorqueNm, hybrid.MotorMaxPowerKw, hybrid.RegenMaxPowerKw, capacity,
+            hybrid.DeployEfficiency, hybrid.RegenEfficiency, omega, load, regen, inputs.HybridDeploy && _engineRunning && !seized,
+            _hybridEnergyJoules, dt);
         _hybridEnergyJoules = _hybridEnergyJoules + deltaEnergy;
         if (_hybridEnergyJoules < 0d) _hybridEnergyJoules = 0d;
         _hybridPowerKw = (float)(torque * omega * 1e-3);

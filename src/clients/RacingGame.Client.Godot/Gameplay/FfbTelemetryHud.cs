@@ -125,7 +125,26 @@ internal partial class FfbTelemetryHud : CanvasLayer
         System.Numerics.Vector3 hood = view.BodyAnchors.Hood;
         text.Append($"Ancre capot  {hood.X:0.00} {hood.Y:0.00} {hood.Z:0.00} (valide {view.BodyAnchors.Valid})\n");
         text.Append($"Brume  {view.SprayPuffCount} bouffée(s), voiture émettrice de la première {(view.SprayPuffCount > 0 ? view.SprayPuffs[0].Car : -1)}");
+        AppendDashboard(text, in view.DashScreen);
         _readout.Text = text.ToString();
+    }
+
+    /// <summary>Créneaux et roues publiés pour l'écran de bord ; les écrans eux-mêmes sont dessinés depuis <c>DashboardScreenView.Elements</c>.</summary>
+    private static void AppendDashboard(System.Text.StringBuilder text, in DashboardScreenView screen)
+    {
+        text.Append($"\nTableau de bord  {screen.PageCount} page(s), écart {screen.DeltaSeconds:0.00} s (présent {screen.DeltaPresent}) :");
+        for (int slot = 0, shown = 0; slot < 32 && shown < 8; slot++)
+        {
+            DashSlotView item = screen.Slots[slot];
+            if (item.Present == 0) continue;
+            text.Append($"  {item.Text.Text()}={item.Value:0.0}");
+            shown++;
+        }
+        for (int wheel = 0; wheel < 4; wheel++)
+        {
+            DashWheelView tyre = screen.Wheels[wheel];
+            text.Append($"\n        roue {wheel}  {tyre.Temp.Text()} / {tyre.Pressure.Text()} / {tyre.Brake.Text()}  usure {tyre.WearBar01:0.00} (présente {tyre.WearPresent}) plat {tyre.FlatSpot}");
+        }
     }
 
     private void PresentHistory(in FrameView view, IHostBuffers buffers)

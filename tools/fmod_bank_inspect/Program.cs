@@ -121,6 +121,8 @@ if (play)
     foreach (var d in descs)
     {
         d.getID(out var gid);
+        // ONLY="début de GUID" : ne joue que cet événement.
+        if (Environment.GetEnvironmentVariable("ONLY") is { Length: > 0 } only && !Fmt(gid).Contains(only, StringComparison.OrdinalIgnoreCase)) continue;
         var rl = d.loadSampleData();
         FMOD.Studio.LOADING_STATE ls = default;
         for (int i = 0; i < 100; i++) { studio.update(); d.getSampleLoadingState(out ls); if (ls != FMOD.Studio.LOADING_STATE.LOADING) break; System.Threading.Thread.Sleep(20); }
@@ -131,6 +133,12 @@ if (play)
             d.getParameterDescriptionByIndex(p, out var pd);
             if ((pd.flags & FMOD.Studio.PARAMETER_FLAGS.READONLY) == 0) inst.setParameterByID(pd.id, pd.minimum + (pd.maximum - pd.minimum) * float.Parse(Environment.GetEnvironmentVariable("PV") ?? "0.4", System.Globalization.CultureInfo.InvariantCulture));
         }
+        // SET="nom=valeur,..." fixe des paramètres précis (valeurs réelles), après PV.
+        foreach (var kv in (Environment.GetEnvironmentVariable("SET") ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries))
+        {
+            var parts = kv.Split('=');
+            inst.setParameterByName(parts[0], float.Parse(parts[1], System.Globalization.CultureInfo.InvariantCulture));
+        }
         var src = at; src.position = new FMOD.VECTOR { x = float.Parse(Environment.GetEnvironmentVariable("SX") ?? "3", System.Globalization.CultureInfo.InvariantCulture) }; if (Environment.GetEnvironmentVariable("FWD") == "-1") src.forward = new FMOD.VECTOR { x = -1 };
         inst.set3DAttributes(src);
         string exp = Environment.GetEnvironmentVariable("EXP") ?? "";
@@ -138,7 +146,7 @@ if (play)
         if (exp.Contains("far")) { src.position = new FMOD.VECTOR { x = 386, y = -258, z = -11 }; inst.set3DAttributes(src); }
         var rs = inst.start();
         if (exp.Contains("vol0")) inst.setVolume(1f);
-        float peak = 0; string state = "";
+        float peak = 0, sum = 0; string state = "";
         for (int i = 0; i < int.Parse(Environment.GetEnvironmentVariable("DUR") ?? "75"); i++)
         {
             if (Environment.GetEnvironmentVariable("RAMP") is { } rp)
@@ -148,7 +156,7 @@ if (play)
             }
             studio.update();
             if (i < 4) { inst.getPlaybackState(out var s0); inst.getChannelGroup(out var cg0); cg0.getNumDSPs(out var nd); Console.WriteLine($"  step{i} state={s0} cgvalid={cg0.hasHandle()} dsps={nd}"); } System.Threading.Thread.Sleep(20);
-            if (head.getMeteringInfo(IntPtr.Zero, out var mi) == FMOD.RESULT.OK) { peak = Math.Max(peak, Math.Max(mi.peaklevel[0], mi.peaklevel[1])); if (Environment.GetEnvironmentVariable("RAMP") != null && i % 25 == 0) Console.WriteLine($"  t={i} peak={Math.Max(mi.peaklevel[0], mi.peaklevel[1]):F4}"); }
+            if (head.getMeteringInfo(IntPtr.Zero, out var mi) == FMOD.RESULT.OK) { sum += Math.Max(mi.peaklevel[0], mi.peaklevel[1]); peak = Math.Max(peak, Math.Max(mi.peaklevel[0], mi.peaklevel[1])); if (Environment.GetEnvironmentVariable("RAMP") != null && i % 25 == 0) Console.WriteLine($"  t={i} peak={Math.Max(mi.peaklevel[0], mi.peaklevel[1]):F4}"); }
         }
         if (Environment.GetEnvironmentVariable("CG") == "1")
         {
@@ -158,7 +166,7 @@ if (play)
             Console.WriteLine($"CG {Fmt(gid)} groupPeak={ip:F4} groups={ng} dsps={nd2} vol={gv} mute={gm}");
         }
         inst.getPlaybackState(out var ps); state = ps.ToString();
-        Console.WriteLine($"PLAY {Fmt(gid)} peak={peak:F4} state={state} load={rl}/{ls} start={rs}");
+        Console.WriteLine($"PLAY {Fmt(gid)} peak={peak:F4} sum={sum:F3} state={state} load={rl}/{ls} start={rs}");
         inst.stop(FMOD.Studio.STOP_MODE.IMMEDIATE); inst.release(); studio.update();
     }
 }

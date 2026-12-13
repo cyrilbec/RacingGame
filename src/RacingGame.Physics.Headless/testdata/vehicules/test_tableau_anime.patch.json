@@ -1,0 +1,32 @@
+{
+  "_commentaire": "Contenu de test (jamais dans content/) : turbo à push-to-pass et hybride, écran de bord à transformation et séquence d'images, second écran ouvert sur sa seconde page. Écrit les champs de FrameView qu'aucune voiture livrée n'écrit.",
+  "id": "test_tableau_anime",
+  "displayName": "Véhicule de test tableau animé",
+  "physics": {
+    "engine": {
+      "turbo": { "displacementLiters": 4, "maximumBoostAbsoluteBar": 2.2, "turboSpoolTimeSeconds": 0.3, "wastegateAbsoluteBar": 1.5, "availableBoostCurve": [[4000, 1.2], [9000, 1.6]] },
+      "pushToPass": { "boostIncreaseBar": 0.15, "totalSeconds": 200, "maximumActivationSeconds": 0, "cooldownSeconds": 2 },
+      "hybrid": {
+        "motorMaxTorqueNm": 100, "motorMaxPowerKw": 45, "regenMaxPowerKw": 45, "storageCapacityKj": 100, "initialChargeFraction": 1,
+        "deployEfficiency": 0.9, "regenEfficiency": 0.85, "brakeRegenFraction": 0, "restartEnabled": true
+      }
+    }
+  },
+  "dashboardDisplay": {
+    "firstPage": "anime",
+    "layers": [],
+    "pages": [
+      { "id": "anime", "elements": [
+          { "type": "rect", "x": 10, "y": 10, "w": 20, "h": 20, "color": "#FFFFFF", "transform": { "offsetX": "3", "offsetY": "4", "rotationDeg": "10" } },
+          { "type": "image", "x": 40, "y": 10, "w": 20, "h": 20, "images": ["a.png", "b.png"], "frame": "1" }
+      ]}
+    ]
+  },
+  "lapTimerDisplay": {
+    "firstPage": "second",
+    "pages": [
+      { "id": "premier", "elements": [ { "type": "text", "text": "1", "x": 10, "y": 20, "size": 20, "color": "#FFFFFF" } ] },
+      { "id": "second", "elements": [ { "type": "text", "text": "2", "x": 10, "y": 20, "size": 20, "color": "#FFFFFF" } ] }
+    ]
+  }
+}

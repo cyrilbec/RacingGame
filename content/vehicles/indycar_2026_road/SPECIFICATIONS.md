@@ -81,7 +81,7 @@ Firestone confirme les trois usages et adapte ses spécifications à chaque épr
 - Résultats finaux déjà obtenus avant la mise à jour de `origin/main` : le contrôle des plans a relevé 0 erreur et un avertissement préexistant; la suite headless a exécuté 597 contrôles et terminé avec 33 échecs. Plusieurs contrôles de catalogue, de scène, d’empreintes et d’essuie-glaces ne couvrent pas encore le nouveau package. `verify-quick.ps1 -Client all` s’est arrêté au build Godot sur `RacingGameRoot.cs(425)` (nullable `hud`) et `Gameplay/PhotoModeView.cs(69)` (API `Directory` interdite). Après intégration des commits récents de `origin/main`, `verify-quick` rapporte encore ces deux erreurs; à la demande de l’utilisateur, aucune nouvelle validation n’a été exécutée et la relance headless a été interrompue.
 - Essai en jeu à demander : depuis le menu, sélectionner l’IndyCar et un circuit routier; vérifier démarrage et comportement, braquage et rotation des quatre roues, cockpit et vues, écran et cinq LED, rapports et aides, puis son réel. La position de l’œil, les UV, l’éclairage et l’absence de miroir droit restent à observer; cet essai n’a pas été effectué.
 
-## Mode nouveau (plan 109, prompt 05)
+## Mode nouveau
 
 Le manifeste porte le bloc `physicsModel` (révision 1, producteur `tables`) et `kinematics` sur les deux essieux (pushrod à basculeur). Manifeste d'origine (sans bloc), pour le A/B et le retour arrière : `src/RacingGame.Physics.Headless/variants/indycar_2026_road.historique.json` (ses 20 empreintes restent dans `fingerprints/solver.json`, celles du mode nouveau dans `fingerprints/solver-m1.json`). Retour arrière : recopier cette variante sur `vehicle.json` ; une grille mixte relit alors la voiture en historique à la composition suivante.
 
@@ -117,9 +117,9 @@ Reste à faire : essai en jeu à Road Atlanta (assiette sous charge et sur relie
 - Source : FIA, voitures F1 2019-2021 : 35 % de perte à 20 m, 44 à 47 % à 10 m (Racecar Engineering ; Red Bull « Bull's guide to 2022 aerodynamics » ; The Race), transposées au kit IndyCar conventionnel. Incertitude : ± 5 points ; les sources divergent sur 44 ou 47 % à 10 m ; transposition F1 vers IndyCar non vérifiée ; `estimate`.
 
 
-## Groupe motopropulseur (plan 112, prompt 10)
+## Groupe motopropulseur
 
-Sources : `docs/plans/etudes/groupe-motopropulseur/sources.md` (S1 à S12). Aucune mesure exécutée au prompt 10 : les paramètres sont à leur valeur sourcée ou estimée, non ajustés sur une voiture complète. Essais d'identification G1 à G6, H, B1 à B3 à lancer par `RG_ONLY="calibrage groupe motopropulseur"`.
+Sources : S1 à S12 (liste sources.md supprimée du dépôt, historique git : 0a6d8488). Aucune mesure exécutée au prompt 10 : les paramètres sont à leur valeur sourcée ou estimée, non ajustés sur une voiture complète. Essais d'identification G1 à G6, H, B1 à B3 à lancer par `RG_ONLY="calibrage groupe motopropulseur"`.
 
 | Paramètre | Valeur | Source | Incertitude / statut |
 |---|---|---|---|

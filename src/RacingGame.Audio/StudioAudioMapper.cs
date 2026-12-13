@@ -6,7 +6,8 @@ namespace RacingGame.Audio;
 /// <summary>Studio event roles; the lowerCamel name is the key of the manifest <c>studioEvents</c> block.</summary>
 public enum StudioRole : byte
 {
-    EngineExt, EngineInt, Limiter, GearExt, GearInt, BackfireExt, BackfireInt, Transmission, SkidExt, SkidInt, Wind
+    EngineExt, EngineInt, Limiter, GearExt, GearInt, BackfireExt, BackfireInt, Transmission, SkidExt, SkidInt, Wind,
+    Turbo, Wheel, Bodywork, TractionControlExt, TractionControlInt
 }
 
 /// <summary>Per-frame Studio parameter values; every field already lies inside the bank's parameter bounds.</summary>
@@ -22,6 +23,10 @@ public struct StudioFrame
     /// <summary>Engine volume factor in [0.8, 1]: light fuel-cut flutter while the rev limiter acts, 1 otherwise.</summary>
     public float LimiterChop;
     public float Skid0, Skid1, Skid2, Skid3;
+    /// <summary>Turbo event: boost in [0, 1], blow-off level in [0, 1] and seconds since the lift-off in [0, 10].</summary>
+    public float Boost01, BlowOff01, BlowOffDecaySeconds;
+    public float WheelKmh, Suspension01;
+    public bool TractionControl;
     public bool SkidActive0, SkidActive1, SkidActive2, SkidActive3;
 }
 
@@ -42,6 +47,11 @@ public sealed class StudioAudioMapper
     private float _interior;
     private float _throttle;
     private float _chopPhase, _chop = 1f;
+    /// <summary>Traction control is heard below this torque share, and held for this long so a flickering intervention stays one sound.</summary>
+    public const float TractionOn = .97f, TractionHoldSeconds = .12f;
+    public const float BlowOffMaxSeconds = 10f;
+
+    private float _blowOff, _blowOffAge = BlowOffMaxSeconds, _previousPedal, _previousBoost, _tractionHold;
     private readonly float[] _skid = new float[4];
     private readonly bool[] _skidOn = new bool[4];
 
@@ -65,6 +75,8 @@ public sealed class StudioAudioMapper
         _throttle = 0f;
         _chopPhase = 0f;
         _chop = 1f;
+        _blowOff = _previousPedal = _previousBoost = _tractionHold = 0f;
+        _blowOffAge = BlowOffMaxSeconds;
         Array.Clear(_skid);
         Array.Clear(_skidOn);
     }
@@ -93,7 +105,23 @@ public sealed class StudioAudioMapper
         _chop += (chopTarget - _chop) * (f.Limiter ? 0.8f : step);
         f.LimiterChop = Math.Clamp(_chop, 0.8f, 1f);
 
+        StudioParameterSet p = _profile.StudioParameters;
+        float elapsed = dt > 0f && float.IsFinite(dt) ? dt : 0f;
+        f.Boost01 = running ? Math.Clamp(Finite(v.BoostBar) / MathF.Max(.01f, p.TurboFullBoostBar), 0f, 1f) : 0f;
+        float pedal = Math.Clamp(Finite(v.PedalThrottle01), 0f, 1f);
+        _blowOffAge = Math.Min(BlowOffMaxSeconds, _blowOffAge + elapsed);
+        if (pedal <= .1f && _previousPedal > .1f && _previousBoost > .2f) { _blowOff = _previousBoost; _blowOffAge = 0f; }
+        else if (pedal > .1f || _blowOffAge >= BlowOffMaxSeconds) { _blowOff = 0f; _blowOffAge = BlowOffMaxSeconds; }
+        _previousPedal = pedal;
+        _previousBoost = f.Boost01;
+        f.BlowOff01 = _blowOff;
+        f.BlowOffDecaySeconds = _blowOffAge;
+        f.Suspension01 = Math.Clamp(Finite(v.SuspensionSpeedMps) / MathF.Max(.01f, p.SuspensionFullSpeedMps), 0f, 1f);
+        _tractionHold = running && v.TractionTorqueFraction < TractionOn ? TractionHoldSeconds : Math.Max(0f, _tractionHold - elapsed);
+        f.TractionControl = _tractionHold > 0f;
+
         float speedKmh = Finite(v.VelocityMps.Length()) * 3.6f;
+        f.WheelKmh = Math.Clamp(speedKmh, 0f, _windMaxKmh);
         f.TransmissionKmh = Math.Clamp(speedKmh, 0f, _transmissionMaxKmh);
         f.TransmissionThrottle01 = f.EngineThrottle01;
         f.WindKmh = Math.Clamp(speedKmh, 0f, _windMaxKmh);
@@ -144,7 +172,8 @@ public sealed class StudioAudioMapper
         switch (e.Kind)
         {
             case AudioEventKind.GearShift:
-                shot = new(interior ? StudioRole.GearInt : StudioRole.GearExt, 0f, 0f);
+                StudioParameterSet states = _profile.StudioParameters;
+                shot = new(interior ? StudioRole.GearInt : StudioRole.GearExt, 0f, e.Downshift ? states.GearDownState : states.GearUpState);
                 return true;
             case AudioEventKind.Backfire:
                 shot = new(interior ? StudioRole.BackfireInt : StudioRole.BackfireExt, _throttle, 0f);
