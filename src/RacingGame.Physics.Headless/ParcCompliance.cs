@@ -17,7 +17,7 @@ internal static class ParcCompliance
     private const double C = PhysiqueAnalytique.WheelCornering, Ct = 3.5e-6;
     private static readonly int[] RatesHz = [400, 1000, 2000];
 
-    private static readonly string Axle = "{\"radialStiffnessNPerM\":300000,\"radialDampingNsPerM\":200,\"unsprungMassKg\":35," +
+    private static readonly string Axle = "{" +
         "\"brushStiffnessLongitudinalNPerM2\":7000000,\"brushStiffnessLateralNPerM2\":6900000,\"carcassLongitudinalStiffnessNPerM\":250000," +
         "\"carcassLateralStiffnessNPerM\":250000,\"carcassTorsionalStiffnessNmPerRad\":600,\"brakeMount\":\"outboard\"";
 

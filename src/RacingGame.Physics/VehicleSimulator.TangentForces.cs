@@ -21,7 +21,7 @@ public sealed partial class VehicleSimulator
         float normalLoad, float relativeLoad, float longitudinalSpeed, float lateralSpeed, float treadSpeed, float slipVelocity,
         float inwardCamber, float thermalGrip, float lift, float twistDelta, float dt)
     {
-        PhysicsModelState model = _modelState!;
+        PhysicsModelState model = _modelState;
         bool front = wheel < 2;
         PhysicsModelAxleSpecs axle = front ? _specs.PhysicsModel!.Front : _specs.PhysicsModel!.Rear;
         TireModelSettings tireSettings = _specs.GetTireModel(front);
@@ -56,7 +56,7 @@ public sealed partial class VehicleSimulator
         }
 
         double fz = normalLoad, wheelRadius = _specs.WheelRadius(front);
-        double compression = Math.Min(fz / axle.RadialStiffnessNPerM, .5d * wheelRadius);
+        double compression = Math.Min(fz / (double)_specs.GetUnsprungWheel(front)!.Value.TireRateNPerMeter, .5d * wheelRadius);
         double halfLength = TangentDynamics.ContactHalfLength(wheelRadius, compression);
         CarcassStiffness stiffness = new(TangentDynamics.SlipStiffness(axle.BrushStiffnessLongitudinalNPerM2, halfLength),
             TangentDynamics.SlipStiffness(axle.BrushStiffnessLateralNPerM2, halfLength),
@@ -85,7 +85,7 @@ public sealed partial class VehicleSimulator
             if (profile.PneumaticTrail is not { } trail) continue;
             float nominal = (float)TangentDynamics.NominalTrail(halfLength);
             if (lift > 0f && IsPaved(i)) nominal *= 1f - Aquaplaning.TrailLoss * lift;
-            trailLength += patch[i].Weight * nominal * _tireForceModel.TrailShape((float)saturation, trail.DecayExponent, trail.SlidingTrailFraction);
+            trailLength += patch[i].Weight * nominal * BrushTireModel.TrailShape((float)saturation, trail.DecayExponent, trail.SlidingTrailFraction);
         }
         float signedTrail = trailLength / (float)totalWeight * rollingDirection;
 
@@ -107,7 +107,7 @@ public sealed partial class VehicleSimulator
     /// <summary>Roue déchargée ou hors contact (mode nouveau) : <c>e</c> et <c>ψ</c> reviennent vers 0 avec <see cref="TangentDynamics.UnloadedTau"/>.</summary>
     private void ReleaseCarcass(int wheel, float dt)
     {
-        PhysicsModelState model = _modelState!;
+        PhysicsModelState model = _modelState;
         for (int axis = 0; axis < 2; axis++)
             model.CarcassDeflectionMeters[2 * wheel + axis] =
                 (float)TangentDynamics.ReleaseDeflection(model.CarcassDeflectionMeters[2 * wheel + axis], TangentDynamics.UnloadedTau, dt);

@@ -292,10 +292,8 @@ public sealed class TireCompoundConfiguration
     public float LongitudinalGrip { get; init; }
     public float LateralGrip { get; init; }
     public float PeakSlipAngleDegrees { get; init; }
-    public float PeakSlipAngleLoadExponent { get; init; }
     public float LoadSensitivity { get; init; }
     public float LateralRelaxationLengthMeters { get; init; }
-    public float LongitudinalSlipStiffness { get; init; }
     public float StaticGripMultiplier { get; init; }
     public float LateralSlidingGripFraction { get; init; }
     public float SlidingVelocityScaleMps { get; init; }
@@ -331,10 +329,8 @@ public sealed class SurfaceProfileConfiguration
     public TractionSlipCurve? TractionSlip { get; init; }
     public PneumaticTrailSpec? PneumaticTrail { get; init; }
     public float? StaticGripMultiplier { get; init; }
-    public float? LongitudinalSlipStiffness { get; init; }
     public float? LateralSlidingGripFraction { get; init; }
     public float? SlidingVelocityScaleMps { get; init; }
-    public float? PeakSlipAngleLoadExponent { get; init; }
 
     internal bool UsesCompound => LongitudinalGrip <= 0f && LateralGrip <= 0f &&
         (LongitudinalGripMultiplier is not null || LateralGripMultiplier is not null);
@@ -358,10 +354,8 @@ public sealed class SurfaceProfileConfiguration
             TractionSlip = TractionSlip ?? c.TractionSlip,
             PneumaticTrail = PneumaticTrail ?? c.PneumaticTrail,
             StaticGripMultiplier = StaticGripMultiplier ?? c.StaticGripMultiplier,
-            LongitudinalSlipStiffness = LongitudinalSlipStiffness ?? c.LongitudinalSlipStiffness,
             LateralSlidingGripFraction = LateralSlidingGripFraction ?? c.LateralSlidingGripFraction,
-            SlidingVelocityScaleMps = SlidingVelocityScaleMps ?? c.SlidingVelocityScaleMps,
-            PeakSlipAngleLoadExponent = PeakSlipAngleLoadExponent ?? c.PeakSlipAngleLoadExponent
+            SlidingVelocityScaleMps = SlidingVelocityScaleMps ?? c.SlidingVelocityScaleMps
         };
     }
 }

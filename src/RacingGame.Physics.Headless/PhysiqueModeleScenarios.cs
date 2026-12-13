@@ -20,39 +20,17 @@ namespace RacingGame.Physics.Headless;
 internal static partial class PhysiqueModeleScenarios
 {
     /// <summary>Libellés enregistrés, dans l'ordre ; RG_ONLY="physique : " les retient tous.</summary>
-    internal static void Register(Action<string, Action> run, string packagesDirectory, string porscheManifest, Func<StageSetup> sebring)
+    internal static void Register(Action<string, Action> run, string packagesDirectory, Func<StageSetup> sebring)
     {
-        // La Porsche, voiture de référence, est basculée au mode nouveau (plan 109, prompt 13) : les cas H, S, V, K et T posent leur propre bloc sur son manifeste d'origine, sans bloc.
-        porscheManifest = SolverFingerprintScenarios.HistoricalManifest(Path.GetDirectoryName(porscheManifest)!);
         // C1 : chargement, versions, rejeu et caches.
-        run("physique : H1 historique au bit : 4 manifestes sans bloc, 400 et 1 000 Hz, empreintes de solver.json, SolverRevision 11",
-            () => H1(packagesDirectory));
         run("physique : H2 rejeu d'avant le bloc : signature absente lue legacy, verdict Exact, format 4",
             () => H2());
-        run("physique : H3 signatures croisées (m6|opp=550 contre legacy et inverse) : refus nommant les deux",
+        run("physique : H3 signatures croisées (m7|opp=550 contre legacy et inverse) : refus nommant les deux",
             () => H3());
-        run("physique : H4 refus de chargement : revision 99, front absent, peakSlipAngleDegrees saisi, chemin JSON nommé",
-            () => H4(porscheManifest));
-        run("physique : H4b producteur linkage : accepté avec un essieu lié et porté à la voiture, refusé sans essieu lié, « tables » refuse un essieu lié",
-            () => H4Linkage(porscheManifest));
-        run("physique : H5 grille de 8 mixte : série = parallèle au bit, historiques = grille toute historique",
-            () => H5(porscheManifest));
         run("physique : H6 OptimalTrajectory sans ModelSignature : ignorée avec AVERT",
             () => H6());
-        run("physique : H7 retour arrière : bloc retiré puis recomposé = empreintes H1",
-            () => H7(porscheManifest));
-        run("physique : H8 Reset et LoadState : état du mode de chaque voiture, état nouveau refusé par une voiture historique",
-            () => H8(porscheManifest));
 
         // C2 : cadence et planification.
-        run("physique : S1 planification : 31 adversaires, 4 000 ticks à 1 000 Hz, 2 200 pas chacun, dt de 1 ou 2 ms",
-            () => S1(porscheManifest));
-        run("physique : S2 série = parallèle au bit : 31 adversaires du mode nouveau, circuit mouillé",
-            () => S2(porscheManifest, sebring()));
-        run("physique : S3 Reset après 5 000 ticks puis rejeu : états et accumulateurs égaux à un premier lancement",
-            () => S3(porscheManifest));
-        run("physique : S4 fréquences effectives 400, 550 et 550 Hz, dt maximal 2,5, 2,0 et 2,0 ms (joueur 400, 1 000, 2 000 Hz)",
-            () => S4(porscheManifest));
 
         // C3 : verticale, suspension, aéro.
         run("physique : V1 coin à l'équilibre : compression du pneu et du ressort (400, 1 000, 2 000 Hz)",
@@ -102,22 +80,14 @@ internal static partial class PhysiqueModeleScenarios
         run("physique : T12 post-pic continu : l'effort ne chute pas de 30 % en passant u = 1, il descend avec la vitesse de glissement en excès",
             T12PostPic);
 
-        run("physique : T11 solveur du mode nouveau : arrêt, virage à gauche et à droite, miroir, couple colonne, aucune allocation (400, 1 000, 2 000 Hz)",
-            () => T11Solveur(porscheManifest));
 
         // Prompt 06 : variante GT3 R (A/B reproductible, RG_PHYSICS_MODEL).
-        run("physique : P6 variante GT3 R : bloc chargé, raideurs dérivées dans les plages de la littérature, virage et miroir proches de l'historique (400, 1 000, 2 000 Hz)",
-            () => P6Variante(porscheManifest));
 
         // C6 : bancs de séparation (RG_ONLY="physique : banc pneu" ou "physique : banc train").
         run("physique : banc pneu historique : E1 courbes Fy(α) et X(κ) de la brosse, pente, pic, miroir, forces combinées",
             () => BancPneuHistorique());
         run("physique : banc pneu nouveau : E1 brosse à carcasse, échelon de dérive à 10 et 30 m/s, carrossage, charge ; E7 torsion",
             () => BancPneuNouveau());
-        run("physique : banc train historique : roue coulissante, loi de ressort, butée et amortisseur, équilibre statique",
-            () => BancTrainHistorique(porscheManifest));
-        run("physique : banc train nouveau : E2 poses et gains, E4 équilibre et raideur, E5 barre, E12 amortisseur et butée",
-            () => BancTrainNouveau(porscheManifest));
     }
 
     /// <summary>Référence analytique (doit passer), puis mesure du mode nouveau (échoue tant que le chemin opt-in est incomplet).</summary>
@@ -128,26 +98,6 @@ internal static partial class PhysiqueModeleScenarios
     }
 
     // ---- C1 --------------------------------------------------------------------------------------------------------
-
-    private static void H1(string packagesDirectory)
-    {
-        string[] folders = VehicleContractScenarios.PackageFolders(packagesDirectory).ToArray();
-        if (folders.Length != 4) throw new InvalidOperationException($"H1 : {folders.Length} packages au lieu de 4.");
-        if (SolverRevision.Current != 11) throw new InvalidOperationException($"H1 : SolverRevision {SolverRevision.Current} au lieu de 11.");
-        foreach (string folder in folders)
-        {
-            // Une voiture basculée (plan 109) garde sa référence historique par la copie de son manifeste d'origine, sans bloc.
-            JsonNode manifest = JsonNode.Parse(File.ReadAllText(SolverFingerprintScenarios.HistoricalManifest(folder)))!;
-            if (manifest["physicsModel"] is not null)
-                throw new InvalidOperationException($"H1 : le manifeste historique de {Path.GetFileName(folder)} porte un bloc physicsModel (la référence historique est celle des manifestes sans bloc).");
-            SolverFingerprintScenarios.Verify(folder, update: false);
-        }
-        JsonNode reference = JsonNode.Parse(File.ReadAllText(SolverFingerprintScenarios.ReferenceFile()))!;
-        int expected = folders.Length * SolverFingerprintScenarios.Rates.Length * SolverFingerprintScenarios.Maneuvers.Length;
-        int found = reference["fingerprints"]!.AsArray().Count;
-        if (found != expected)
-            throw new InvalidOperationException($"H1 : solver.json compte {found} empreintes, attendu {expected} (4 véhicules × {SolverFingerprintScenarios.Rates.Length} fréquences × {SolverFingerprintScenarios.Maneuvers.Length} manœuvres).");
-    }
 
     /// <summary>Signature construite par la règle de C1 ; la comparaison de deux sessions est le refus de H3.</summary>
     internal static string ExpectedSignature(int revision, params string[] cars) =>

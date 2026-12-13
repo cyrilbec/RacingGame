@@ -25,7 +25,6 @@ public sealed partial class VehicleSimulator
     private float _tireRoadC = 20f;
     private int _tireGridIndex, _tirePlayerHz;   // phase de la sous-cadence thermique (SetTireSubRatePhase), 0 = joueur
     private float _tireBlanketFrontC, _tireBlanketRearC;
-    private ITireForceModel _tireForceModel = BrushTireForceModel.Instance;
     private readonly SurfacePhysicsProfile[] _surfaceProfiles = new SurfacePhysicsProfile[2 * SurfaceCount]; // front slots, then rear slots
     private readonly Vector3[] _staticDeflections = new Vector3[4];
     private readonly TireDeformation[] _tireDeformations = new TireDeformation[4];

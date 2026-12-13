@@ -48,25 +48,25 @@
   "physicsModel": {
     "revision": 1,
     "front": {
-      "radialStiffnessNPerM": 275000,
-      "radialDampingNsPerM": 1300,
-      "unsprungMassKg": 37,
       "brushStiffnessLongitudinalNPerM2": 6300000,
       "brushStiffnessLateralNPerM2": 9300000,
       "carcassLongitudinalStiffnessNPerM": 480000,
       "carcassLateralStiffnessNPerM": 515000,
       "carcassTorsionalStiffnessNmPerRad": 600,
+      "camberThrustPerRad": 0.3,
+      "camberOptimumRad": 0.05,
+      "camberCurvaturePerRad2": 5,
       "brakeMount": "outboard"
     },
     "rear": {
-      "radialStiffnessNPerM": 285000,
-      "radialDampingNsPerM": 1400,
-      "unsprungMassKg": 40,
       "brushStiffnessLongitudinalNPerM2": 6600000,
       "brushStiffnessLateralNPerM2": 9600000,
       "carcassLongitudinalStiffnessNPerM": 480000,
       "carcassLateralStiffnessNPerM": 515000,
       "carcassTorsionalStiffnessNmPerRad": 600,
+      "camberThrustPerRad": 0.3,
+      "camberOptimumRad": 0.05,
+      "camberCurvaturePerRad2": 5,
       "brakeMount": "outboard"
     },
     "suspension": { "producer": "tables" }
@@ -411,11 +411,10 @@
             "squeal": { "onsetSaturation": 0.97, "fullSaturation": 1.0 },
             "compound": {
               "front": {
-                "longitudinalGrip": 1.85, "lateralGrip": 2.20, "peakSlipAngleDegrees": 8, "peakSlipAngleLoadExponent": 0.3,
+                "longitudinalGrip": 1.85, "lateralGrip": 2.20, "peakSlipAngleDegrees": 8,
                 "lateralSlidingGripFraction": 0.80, "slidingVelocityScaleMps": 5,
                 "rollingResistance": 0.014, "loadSensitivity": 0.15,
                 "lateralRelaxationLengthMeters": 0.27, "staticGripMultiplier": 1.1,
-                "longitudinalSlipStiffness": 25,
                 "tractionSlip": { "peakSlipRatio": 0.13, "spinningGripFraction": 0.80 },
                 "brakeSlip": { "peakSlipRatio": 0.16, "lockedGripFraction": 0.73 },
                 "pneumaticTrail": { "nominalMeters": 0.034, "loadExponent": 0.2, "decayExponent": 2.0, "slidingTrailFraction": -0.12 }
@@ -425,7 +424,7 @@
               "tarmacDry": { "longitudinalGripMultiplier": 1, "lateralGripMultiplier": 1 },
               "tarmacWet": {
                 "longitudinalGripMultiplier": 0.30, "lateralGripMultiplier": 0.31, "rollingResistanceMultiplier": 1.428571,
-                "peakSlipAngleDegrees": 6, "peakSlipAngleLoadExponent": 0, "loadSensitivity": 0, "staticGripMultiplier": 0,
+                "peakSlipAngleDegrees": 6, "loadSensitivity": 0, "staticGripMultiplier": 0,
                 "lateralSlidingGripFraction": 0.82, "slidingVelocityScaleMps": 4,
                 "waterDepthMeters": 0.002, "aquaplaningSpeedMps": 23,
                 "tractionSlip": { "peakSlipRatio": 0.15, "spinningGripFraction": 0.70 },
@@ -442,14 +441,12 @@
                 "longitudinalGrip": 1.48,
                 "lateralGrip": 1.76,
                 "peakSlipAngleDegrees": 9,
-                "peakSlipAngleLoadExponent": 0.3,
                 "lateralSlidingGripFraction": 0.8,
                 "slidingVelocityScaleMps": 5,
                 "rollingResistance": 0.016,
                 "loadSensitivity": 0.15,
                 "lateralRelaxationLengthMeters": 0.3,
                 "staticGripMultiplier": 1.1,
-                "longitudinalSlipStiffness": 22,
                 "tractionSlip": {
                   "peakSlipRatio": 0.15,
                   "spinningGripFraction": 0.8
@@ -476,7 +473,6 @@
                 "lateralGripMultiplier": 0.56,
                 "rollingResistanceMultiplier": 1.428571,
                 "peakSlipAngleDegrees": 6,
-                "peakSlipAngleLoadExponent": 0,
                 "loadSensitivity": 0,
                 "staticGripMultiplier": 0,
                 "lateralSlidingGripFraction": 0.82,
@@ -505,7 +501,7 @@
         "flatSpotDepthMmPerMJ": 4.5, "flatSpotMaxDepthMm": 3,
         "longitudinalRelaxationLengthMeters": 0.05,
         "offTrackGrip": { "grass": 0.85, "gravel": 1, "sand": 1, "dirt": 0.90, "curb": 1 },
-        "camberThrustPerRad": 0.3, "camberGripOptimumRadians": 0.05, "camberGripLossPerRad2": 5, "camberLoadShiftPerRad": 4
+        "camberLoadShiftPerRad": 4
       },
       "rearModel": {
         "widthMeters": 0.31, "massKg": 14, "inertiaKgM2": 1.75, "nominalLoadNewtons": 4000,
@@ -516,7 +512,7 @@
         "flatSpotDepthMmPerMJ": 4.5, "flatSpotMaxDepthMm": 3,
         "staticCamberRadians": -0.035, "longitudinalRelaxationLengthMeters": 0.05,
         "offTrackGrip": { "grass": 0.85, "gravel": 1, "sand": 1, "dirt": 0.90, "curb": 1 },
-        "camberThrustPerRad": 0.3, "camberGripOptimumRadians": 0.05, "camberGripLossPerRad2": 5, "camberLoadShiftPerRad": 4
+        "camberLoadShiftPerRad": 4
       }
     }
   },

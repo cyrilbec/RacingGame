@@ -461,7 +461,6 @@ internal static class SuspensionIntegrationScenarios
         {
             PhysicsModelAxleSpecs axle = new()
             {
-                RadialStiffnessNPerM = 300000f, RadialDampingNsPerM = 200f, UnsprungMassKg = v.RearUnsprungWheel!.Value.MassKg,
                 BrushStiffnessLongitudinalNPerM2 = 7e6f, BrushStiffnessLateralNPerM2 = 6.9e6f, CarcassLongitudinalStiffnessNPerM = 250000f,
                 CarcassLateralStiffnessNPerM = 250000f, CarcassTorsionalStiffnessNmPerRad = 600f, BrakeInboard = false
             };

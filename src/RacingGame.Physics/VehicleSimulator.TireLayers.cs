@@ -11,7 +11,7 @@ public sealed partial class VehicleSimulator
     /// <inheritdoc />
     public void SetTireAmbient(float airC, float roadC)
     {
-        if (_modelState is null || !float.IsFinite(airC) || !float.IsFinite(roadC)) return;
+        if (!float.IsFinite(airC) || !float.IsFinite(roadC)) return;
         _tireAirC = Math.Clamp(airC, -30f, 60f);
         _tireRoadC = Math.Clamp(roadC, -30f, 90f);
     }
@@ -19,7 +19,7 @@ public sealed partial class VehicleSimulator
     /// <inheritdoc />
     public void SetTireSubRatePhase(int gridIndex, int playerHz)
     {
-        if (_modelState is null || gridIndex < 0 || playerHz <= 0) return;
+        if (gridIndex < 0 || playerHz <= 0) return;
         _tireGridIndex = gridIndex;
         _tirePlayerHz = playerHz;
         ApplySubRatePhase(_modelState);
@@ -39,7 +39,7 @@ public sealed partial class VehicleSimulator
     private void ResetTireLayers()
     {
         _tireAirC = _tireRoadC = _tireAirStartC;
-        if (_modelState is not { } model) return;
+        PhysicsModelState model = _modelState;
         for (int wheel = 0; wheel < 4; wheel++) _tireSpatial.ResetMass(wheel, model.TireMassTemperatureC, model.TireRimTemperatureC);
         ApplySubRatePhase(model);
     }
@@ -48,7 +48,7 @@ public sealed partial class VehicleSimulator
     private void AccumulateTireLayers(int wheel, float dt, float speed, float rotationRadPerSec, float slipJoules, float hysteresisJoules,
         float waterDepthMeters, float wearDrive, float inwardCamberRad)
     {
-        Span<float> acc = TireAccumulator.Of(_modelState!.TireAccumulated, wheel);
+        Span<float> acc = TireAccumulator.Of(_modelState.TireAccumulated, wheel);
         acc[TireAccumulator.SlipJoules] += slipJoules;
         acc[TireAccumulator.HysteresisJoules] += hysteresisJoules;
         acc[TireAccumulator.RotationRadians] += rotationRadPerSec * dt;
@@ -62,7 +62,7 @@ public sealed partial class VehicleSimulator
     /// <summary>Étape 11 : intègre thermique, usure et plats sur le temps accumulé quand il atteint 4 ms, puis vide les accumulateurs.</summary>
     private void StepTireSubRate(float dt)
     {
-        if (_modelState is not { } model) return;
+        PhysicsModelState model = _modelState;
         model.SubRateSeconds += dt;
         if (model.SubRateSeconds < TireSubRateSeconds - 1e-9) return;
         model.SubRateSeconds = 0d;

@@ -1,6 +1,6 @@
 # Cadrage : refactorisation des composants physiques
 
-**Statut** : décidé (B : composants dans `Components/<Domaine>/`, `ITireForceModel` retiré)
+**Statut** : décidé (B : composants dans `Components/<Domaine>/`, `ITireForceModel` retiré) ; premier plan fait (120)
 **Date** : 2026-12-13
 
 Source du constat : [audit-physique-modulaire.md](audit-physique-modulaire.md) (étapes 1 à 3 de sa feuille de route). Cette fiche ne le recopie pas.
@@ -131,5 +131,7 @@ Scénarios sur l'ancien mode : `SimulationFaultScenarios` (`PhysicsModel = null`
 
 ## Questions ouvertes
 
-- `SolverRevision.Current` : faut-il l'incrémenter au retrait de l'ancien mode (seule `solver.json` disparaît, `PhysicsModelRevision` est inchangée) ? À trancher au premier plan selon `docs/replay.md`.
-- Analyseurs : les adapter dans le premier prompt du plan des composants, ou dans un petit plan séparé ? Par défaut, le premier prompt.
+- `SolverRevision.Current` : faut-il l'incrémenter au retrait de l'ancien mode ? Tranché au premier plan (120) : non, `SolverRevision.Current` reste à 11 ; seule `solver.json` a disparu, `PhysicsModelRevision` est inchangée.
+- Analyseurs : les adapter dans le premier prompt du plan des composants, ou dans un petit plan séparé ? Tranché : dans le premier prompt du plan des composants.
+
+Suivi : le premier plan (120, « Une seule voie de calcul ») est fait ; le plan des composants reste à écrire.

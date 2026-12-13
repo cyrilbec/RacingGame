@@ -163,8 +163,7 @@ public sealed partial class PhysicsSession(
     private long _tick;
     private int _lastGear;
     private bool _lastBackfire;
-    // A shift through neutral was already announced: the engagement of the new gear is silent.
-    private bool _shiftAnnounced;
+    private bool _shiftAnnounced; // a shift through neutral was already announced: the engagement of the new gear is silent
     private readonly ChassisImpactDetector _impactDetector = new();
     private readonly SimulationAudioEventQueue _audioEvents = new();
     private WheelImpactDetector? _wheelImpactDetector;

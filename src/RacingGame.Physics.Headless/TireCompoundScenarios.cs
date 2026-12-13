@@ -67,9 +67,8 @@ internal static class TireCompoundScenarios
             (float?)surface["waterDepthMeters"] ?? 0f, (float?)surface["aquaplaningSpeedMps"] ?? 0f, 0f, 0f)
         {
             LoadSensitivity = Of("loadSensitivity"), LateralRelaxationLengthMeters = Of("lateralRelaxationLengthMeters"),
-            StaticGripMultiplier = Of("staticGripMultiplier"), LongitudinalSlipStiffness = Of("longitudinalSlipStiffness"),
+            StaticGripMultiplier = Of("staticGripMultiplier"),
             LateralSlidingGripFraction = Of("lateralSlidingGripFraction"), SlidingVelocityScaleMps = Of("slidingVelocityScaleMps"),
-            PeakSlipAngleLoadExponent = Of("peakSlipAngleLoadExponent"),
             TractionSlip = new((float)traction["peakSlipRatio"]!, (float)traction["spinningGripFraction"]!),
             BrakeSlip = new((float)brake["peakSlipRatio"]!, (float)brake["lockedGripFraction"]!),
             PneumaticTrail = new((float)trail["nominalMeters"]!, (float)trail["loadExponent"]!, (float)trail["decayExponent"]!, (float)trail["slidingTrailFraction"]!)

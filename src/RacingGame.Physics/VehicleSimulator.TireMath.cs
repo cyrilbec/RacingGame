@@ -3,7 +3,7 @@ using RacingGame.Physics.Track;
 
 namespace RacingGame.Physics;
 
-/// <summary>Tire helpers: temperature grip, cooling, implicit static slip and grip-ellipse limits.</summary>
+/// <summary>Tire helpers: temperature grip, cooling and grip-ellipse limits.</summary>
 public sealed partial class VehicleSimulator
 {
     private float _longitudinalTreadRise, _longitudinalTreadRiseFront, _lateralTreadRise, _lateralTreadRiseFront;
@@ -29,7 +29,7 @@ public sealed partial class VehicleSimulator
 
     private void CoolTireTemperature(int wheel, float dt)
     {
-        if (_modelState is not null && _specs.GetTireModel(wheel < 2).Thermal.HasValue)
+        if (_specs.GetTireModel(wheel < 2).Thermal.HasValue)
         {
             AccumulateTireLayers(wheel, dt, 0f, 0f, 0f, 0f, 0f, 0f, 0f);
             return;
@@ -37,21 +37,6 @@ public sealed partial class VehicleSimulator
         _tireSpatial.Step(wheel, dt, _tireAirC, 0f, 0f, 0f, 0f, 0f, 0f, 1f,
             0f, _specs.GetTireModel(wheel < 2));
         _tireTempC[wheel] = _tireSpatial.MeanTemperature(wheel);
-    }
-
-    private float ImplicitStaticSlip(float treadSpeed, float roadSpeed, float radius, float load,
-        float previousDeflection, float decay, float driveTorque, float brakeTorque, float dt)
-    {
-        float treadPerTorque = radius * dt / _wheelInertiaKgM2;
-        float treadPerForce = treadPerTorque * radius;
-        float forceAtZeroSlip = -load * _staticStiffness * previousDeflection * decay;
-        float forcePerSlipSpeed = load * (_staticVelocityDamping + _staticStiffness * dt * decay);
-        // Solve the longitudinal bristle spring and wheel inertia together before
-        // limiting the resulting effort by the patch grip ellipse.
-        float residualTread = treadSpeed + treadPerTorque * driveTorque +
-            treadPerForce * (forcePerSlipSpeed * roadSpeed - forceAtZeroSlip);
-        float brakedTread = MathF.CopySign(MathF.Max(0f, MathF.Abs(residualTread) - treadPerTorque * brakeTorque), residualTread);
-        return brakedTread / (1f + treadPerForce * forcePerSlipSpeed) - roadSpeed;
     }
 
     /// <summary>Profile the solver reads for an axle and a surface, after <see cref="ConfigureSurfaceProfiles"/> (read-only, for the limit bench).</summary>

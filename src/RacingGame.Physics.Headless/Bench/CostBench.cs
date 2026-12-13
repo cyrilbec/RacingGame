@@ -72,6 +72,33 @@ internal static class CostBench
         Require(milliseconds <= 2.5, $"budget : {milliseconds:F3} ms par appel (≤ 2,5 attendu)");
     }
 
+    /// <summary>Coût d'un pas par voiture, même manœuvre que MicrosecondsPerStep : moyenne et 99e centile, après 2 s de préchauffage non comptées. Valeurs propres à la machine, aucun seuil.</summary>
+    public static void StepCostPerCar(VehicleSpecs specs, int hz)
+    {
+        VehicleSimulator sim = AbsModulatorScenarios.Spawn(specs, SurfaceType.TarmacDry, hz);
+        AbsModulatorScenarios.Drive(sim, specs, 180f / 3.6f, hz);
+        int steps = 20 * hz;
+        double[] durations = new double[steps];
+        void One(int i)
+        {
+            bool brake = i / (2 * hz) % 2 == 0;
+            sim.SetDriverInputs(new DriverInputs { RequestedGear = 4, Brake = brake ? 1f : 0f, Throttle = brake ? 0f : 1f, Cockpit = new CockpitSelection { AbsLevel = 0 } });
+            sim.Step(1f / hz);
+        }
+        for (int i = 0; i < 2 * hz; i++) One(i);
+        for (int i = 0; i < steps; i++)
+        {
+            long start = Stopwatch.GetTimestamp();
+            One(i);
+            durations[i] = Stopwatch.GetElapsedTime(start).TotalMilliseconds * 1000.0;
+        }
+        double mean = durations.Average();
+        Array.Sort(durations);
+        double p99 = durations[(int)Math.Ceiling(steps * .99) - 1];
+        Console.WriteLine(string.Create(System.Globalization.CultureInfo.InvariantCulture,
+            $"  ~ coût du pas à {hz} Hz : moyenne {mean:F2} µs, 99e centile {p99:F2} µs ({steps} pas)"));
+    }
+
     private static double MicrosecondsPerStep(VehicleSpecs specs, int hz)
     {
         VehicleSimulator sim = AbsModulatorScenarios.Spawn(specs, SurfaceType.TarmacDry, hz);

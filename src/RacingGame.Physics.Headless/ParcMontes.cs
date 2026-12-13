@@ -19,7 +19,7 @@ internal static class ParcMontes
     {
         VehicleSpecs specs = VehicleConfigLoader.LoadPackage(Path.Combine(packagesDirectory, "2024_porsche_992_gt3_r", "vehicle.json")).Physics.ToVehicleSpecs();
         PhysicsModelAxleSpecs radialAxle = specs.PhysicsModel!.Front;
-        double radius = specs.WheelRadius(true), compression = Fz / radialAxle.RadialStiffnessNPerM;
+        double radius = specs.WheelRadius(true), compression = Fz / specs.FrontUnsprungWheel!.Value.TireRateNPerMeter;
         double halfLength = TangentDynamics.ContactHalfLength(radius, compression);
         CarcassStiffness radial = Stiffness(radialAxle.CarcassLateralStiffnessNPerM, radialAxle, halfLength);
         CarcassStiffness diagonal = Stiffness(radialAxle.CarcassLateralStiffnessNPerM * Ratio, radialAxle, halfLength);

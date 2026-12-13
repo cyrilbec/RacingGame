@@ -16,14 +16,14 @@ public sealed partial class VehicleSimulator
     /// </summary>
     private bool BeginMountCompliance(float dt)
     {
-        if (_modelState is null || (MountComplianceOf(0).IsZero && MountComplianceOf(2).IsZero)) return false;
+        if (MountComplianceOf(0).IsZero && MountComplianceOf(2).IsZero) return false;
         StepMountCompliance(dt);
         return true;
     }
 
     private void StepMountCompliance(float dt)
     {
-        PhysicsModelState model = _modelState!;
+        PhysicsModelState model = _modelState;
         int saturated = 0;
         for (int wheel = 0; wheel < 4; wheel++)
         {
@@ -45,7 +45,7 @@ public sealed partial class VehicleSimulator
     /// </summary>
     private void ApplyMountComplianceGeometry(Span<WheelSteering> steering)
     {
-        PhysicsModelState model = _modelState!;
+        PhysicsModelState model = _modelState;
         Quaternion inverse = Quaternion.Conjugate(_orientation);
         for (int wheel = 0; wheel < 4; wheel++)
         {
@@ -68,8 +68,7 @@ public sealed partial class VehicleSimulator
     /// <summary>Recul du moyeu (m, vers l'arrière) de la compliance du début du pas, en repère monde ; nul sans compliance.</summary>
     private Vector3 MountSetbackOffset(int wheel)
     {
-        if (_modelState is not { } model) return Vector3.Zero;
-        float setback = model.MountCompliance[MountComplianceDynamics.StatesPerWheel * wheel + 2];
+        float setback = _modelState.MountCompliance[MountComplianceDynamics.StatesPerWheel * wheel + 2];
         return setback == 0f ? Vector3.Zero : Vector3.Transform(new Vector3(-setback, 0f, 0f), _orientation);
     }
 }

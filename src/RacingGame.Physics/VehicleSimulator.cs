@@ -36,8 +36,9 @@ public sealed partial class VehicleSimulator : IPhysicsTelemetrySource, IPhysics
     private readonly float[] _wheelSpinDelta = new float[4];
     private readonly float[] _flatSpotDeficit = new float[4];
     private VehicleSpecs _specs;
-    // États du mode nouveau (bloc physicsModel) : null pour une voiture historique, qui n'exécute alors rien de plus (mêmes bits).
-    private PhysicsModelState? _modelState;
+    // États du modèle physique (bloc physicsModel) : non nuls par construction ; la révision 0 de départ ne correspond à aucun modèle
+    // et SetVehicleSpecs, qui refuse un véhicule sans modèle, la remplace par celle du modèle.
+    private PhysicsModelState _modelState = new(Contracts.PhysicsModelRevision.Historical);
     private readonly AerodynamicsModel _aerodynamics = new();
     private ITrackQuery? _track;
     private DriverInputs _inputs;
@@ -60,6 +61,7 @@ public sealed partial class VehicleSimulator : IPhysicsTelemetrySource, IPhysics
     public void SetVehicleSpecs(in VehicleSpecs specs)
     {
         if (!specs.IsValid) throw new ArgumentException("VehicleSpecs are incomplete or invalid.", nameof(specs));
+        if (specs.PhysicsModel is null) throw new ArgumentException("VehicleSpecs.PhysicsModel est obligatoire : l'ancien mode de calcul est retiré.", nameof(specs));
         SprungChassis.TryCreate(in specs, out SprungChassis chassis);
         Vector3 centerShift = Vector3.Transform(chassis.CenterOffset - _chassis.CenterOffset, _orientation);
         _position += centerShift;
@@ -184,7 +186,7 @@ public sealed partial class VehicleSimulator : IPhysicsTelemetrySource, IPhysics
         _backfireSnapshotRemaining = 0f;
         _tick = 0;
         _simulationTime = 0;
-        _modelState?.Reset(); ResetTireLayers();
+        _modelState.Reset(); ResetTireLayers();
     }
 
     public void Step(float fixedDeltaSeconds) => StepCore(fixedDeltaSeconds, AeroWake.CleanAir);
@@ -393,7 +395,7 @@ public sealed partial class VehicleSimulator : IPhysicsTelemetrySource, IPhysics
                 _tireSaturation[wheel] = 0f;
                 _staticDeflections[wheel] = Vector3.Zero;
                 if (front) _treadTwist[wheel] = 0f;
-                if (_modelState is not null) ReleaseCarcass(wheel, dt);
+                ReleaseCarcass(wheel, dt);
                 CoolTireTemperature(wheel, dt);
                 TireEmission.NoContact(wheel);
             }

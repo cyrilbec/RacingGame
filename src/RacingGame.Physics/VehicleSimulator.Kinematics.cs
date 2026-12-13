@@ -236,7 +236,7 @@ public sealed partial class VehicleSimulator
         Vector3 axisRate = Vector3.Cross(_angularVelocity, guide);
         float pathRate = work / mass + Vector3.Dot(contact.HubVelocity, axisRate);
         if (RigidAxleOf(wheel) is { } rigidAxle) StepRigidAxleWheel(wheel, rigidAxle, in contact, guide, pathRate * mass, dt);
-        else _wheelAxialSpeeds[wheel] += _modelState is null ? pathRate * dt : ImplicitWheelSpeedChange(wheel, in contact, guide, pathRate * mass, mass, dt);
+        else _wheelAxialSpeeds[wheel] += ImplicitWheelSpeedChange(wheel, in contact, guide, pathRate * mass, mass, dt);
 
         Vector3 rotationalAcceleration = Vector3.Cross(_angularVelocity, Vector3.Cross(_angularVelocity, contact.HubOffset));
         Vector3 guideAcceleration = rotationalAcceleration + 2f * contact.CompressionSpeed * axisRate;

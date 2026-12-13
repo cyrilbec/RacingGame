@@ -93,25 +93,25 @@
   "physicsModel": {
     "revision": 1,
     "front": {
-      "radialStiffnessNPerM": 280000,
-      "radialDampingNsPerM": 1300,
-      "unsprungMassKg": 38,
       "brushStiffnessLongitudinalNPerM2": 6300000,
       "brushStiffnessLateralNPerM2": 8600000,
       "carcassLongitudinalStiffnessNPerM": 480000,
       "carcassLateralStiffnessNPerM": 515000,
       "carcassTorsionalStiffnessNmPerRad": 600,
+      "camberThrustPerRad": 0.3,
+      "camberOptimumRad": 0.05,
+      "camberCurvaturePerRad2": 5,
       "brakeMount": "outboard"
     },
     "rear": {
-      "radialStiffnessNPerM": 290000,
-      "radialDampingNsPerM": 1400,
-      "unsprungMassKg": 41,
       "brushStiffnessLongitudinalNPerM2": 6600000,
       "brushStiffnessLateralNPerM2": 9000000,
       "carcassLongitudinalStiffnessNPerM": 480000,
       "carcassLateralStiffnessNPerM": 515000,
       "carcassTorsionalStiffnessNmPerRad": 600,
+      "camberThrustPerRad": 0.3,
+      "camberOptimumRad": 0.05,
+      "camberCurvaturePerRad2": 5,
       "brakeMount": "outboard"
     },
     "suspension": { "producer": "tables" }
@@ -1476,14 +1476,12 @@
                 "longitudinalGrip": 1.85,
                 "lateralGrip": 2.0,
                 "peakSlipAngleDegrees": 8,
-                "peakSlipAngleLoadExponent": 0,
                 "lateralSlidingGripFraction": 0.80,
                 "slidingVelocityScaleMps": 5,
                 "rollingResistance": 0.014,
                 "loadSensitivity": 0.15,
                 "lateralRelaxationLengthMeters": 0.27,
                 "staticGripMultiplier": 1.1,
-                "longitudinalSlipStiffness": 25,
                 "tractionSlip": {
                   "peakSlipRatio": 0.13,
                   "spinningGripFraction": 0.8
@@ -1510,7 +1508,6 @@
                 "lateralGripMultiplier": 0.31,
                 "rollingResistanceMultiplier": 1.428571,
                 "peakSlipAngleDegrees": 6,
-                "peakSlipAngleLoadExponent": 0,
                 "loadSensitivity": 0,
                 "staticGripMultiplier": 0,
                 "lateralSlidingGripFraction": 0.82,
@@ -1537,14 +1534,12 @@
                 "longitudinalGrip": 1.48,
                 "lateralGrip": 1.6,
                 "peakSlipAngleDegrees": 9,
-                "peakSlipAngleLoadExponent": 0,
                 "lateralSlidingGripFraction": 0.8,
                 "slidingVelocityScaleMps": 5,
                 "rollingResistance": 0.016,
                 "loadSensitivity": 0.15,
                 "lateralRelaxationLengthMeters": 0.3,
                 "staticGripMultiplier": 1.1,
-                "longitudinalSlipStiffness": 22,
                 "tractionSlip": {
                   "peakSlipRatio": 0.15,
                   "spinningGripFraction": 0.8
@@ -1571,7 +1566,6 @@
                 "lateralGripMultiplier": 0.56,
                 "rollingResistanceMultiplier": 1.428571,
                 "peakSlipAngleDegrees": 6,
-                "peakSlipAngleLoadExponent": 0,
                 "loadSensitivity": 0,
                 "staticGripMultiplier": 0,
                 "lateralSlidingGripFraction": 0.82,

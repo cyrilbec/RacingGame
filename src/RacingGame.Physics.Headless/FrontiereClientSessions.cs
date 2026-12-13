@@ -365,7 +365,7 @@ internal static partial class FrontiereClientScenarios
     {
         HostOptions options = Options(clientRoot, userData, null, new ScriptedDriver(Build(new Seg(60, 1, 1f)))) with
         {
-            SimulationFactory = setup => new VehicleSimulator(setup with { TireForceModel = new SimulationFaultScenarios.NanModel(500) }),
+            SimulationFactory = setup => new SimulationFaultScenarios.NanFrameSolver(new VehicleSimulator(setup), 500),
             LoopOptions = new RealtimeLoopOptions(HighPriority: false, Clock: new VirtualClock(free: true)),
             Log = (_, _) => { },
         };

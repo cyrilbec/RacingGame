@@ -325,7 +325,7 @@
         "hotGripLoss": 0.25, "pressureSensitivity": 0.08, "wearRate": 0.002, "wearGripLoss": 0.25,
         "longitudinalRelaxationLengthMeters": 0.13,
         "flatSpotDepthMmPerMJ": 4.5, "flatSpotMaxDepthMm": 3,
-        "camberThrustPerRad": 0.3, "camberGripOptimumRadians": 0.04, "camberGripLossPerRad2": 5, "camberLoadShiftPerRad": 4,
+        "camberLoadShiftPerRad": 4,
         "offTrackGrip": { "grass": 0.85, "gravel": 1, "sand": 1, "dirt": 0.9, "curb": 1 },
         "thermal": { "surfaceHeatCapacityJPerC": 650, "gasHeatCapacityJPerC": 35, "hysteresisLossFraction": 0.4, "surfaceToBulkWPerC": 400, "bulkToGasWPerC": 25,
           "gasToAirWPerC": 2.5, "surfaceAirWPerC": 8, "surfaceAirWPerCPerMps": 1, "bulkAirWPerC": 2.5, "bulkAirWPerCPerMps": 0.25, "roadWPerC": 30, "coldPressureBar": 1.40 }
@@ -339,7 +339,7 @@
         "longitudinalRelaxationLengthMeters": 0.15,
         "staticCamberRadians": -0.026,
         "flatSpotDepthMmPerMJ": 4.5, "flatSpotMaxDepthMm": 3,
-        "camberThrustPerRad": 0.3, "camberGripOptimumRadians": 0.04, "camberGripLossPerRad2": 5, "camberLoadShiftPerRad": 4,
+        "camberLoadShiftPerRad": 4,
         "offTrackGrip": { "grass": 0.85, "gravel": 1, "sand": 1, "dirt": 0.9, "curb": 1 },
         "thermal": { "surfaceHeatCapacityJPerC": 820, "gasHeatCapacityJPerC": 45, "hysteresisLossFraction": 0.4, "surfaceToBulkWPerC": 400, "bulkToGasWPerC": 25,
           "gasToAirWPerC": 2.5, "surfaceAirWPerC": 8, "surfaceAirWPerCPerMps": 1, "bulkAirWPerC": 2.5, "bulkAirWPerCPerMps": 0.25, "roadWPerC": 30, "coldPressureBar": 1.40 }
@@ -529,25 +529,25 @@
   "physicsModel": {
     "revision": 1,
     "front": {
-      "radialStiffnessNPerM": 225000,
-      "radialDampingNsPerM": 900,
-      "unsprungMassKg": 22,
       "brushStiffnessLongitudinalNPerM2": 5600000,
       "brushStiffnessLateralNPerM2": 6400000,
       "carcassLongitudinalStiffnessNPerM": 489000,
       "carcassLateralStiffnessNPerM": 304000,
       "carcassTorsionalStiffnessNmPerRad": 350,
+      "camberThrustPerRad": 0.3,
+      "camberOptimumRad": 0.04,
+      "camberCurvaturePerRad2": 5,
       "brakeMount": "outboard"
     },
     "rear": {
-      "radialStiffnessNPerM": 260000,
-      "radialDampingNsPerM": 1000,
-      "unsprungMassKg": 26,
       "brushStiffnessLongitudinalNPerM2": 6100000,
       "brushStiffnessLateralNPerM2": 7000000,
       "carcassLongitudinalStiffnessNPerM": 528000,
       "carcassLateralStiffnessNPerM": 337000,
       "carcassTorsionalStiffnessNmPerRad": 350,
+      "camberThrustPerRad": 0.3,
+      "camberOptimumRad": 0.04,
+      "camberCurvaturePerRad2": 5,
       "brakeMount": "outboard"
     },
     "suspension": { "producer": "tables" }

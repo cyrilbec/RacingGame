@@ -3683,9 +3683,6 @@
       "type": "object",
       "description": "Parameters of one axle of the new physics mode (SI units). No derived value.",
       "properties": {
-        "radialStiffnessNPerM": { "type": "number", "minimum": 10000, "maximum": 2000000, "description": "Radial stiffness k_z0 at nominal load and pressure (N/m)." },
-        "radialDampingNsPerM": { "type": "number", "minimum": 0, "maximum": 20000, "description": "Radial damping c_z (N·s/m)." },
-        "unsprungMassKg": { "type": "number", "minimum": 1, "maximum": 200, "description": "Unsprung mass of the wheel (kg)." },
         "brushStiffnessLongitudinalNPerM2": { "type": "number", "minimum": 100000, "maximum": 1000000000, "description": "Longitudinal brush stiffness c_px (N/m²)." },
         "brushStiffnessLateralNPerM2": { "type": "number", "minimum": 100000, "maximum": 1000000000, "description": "Lateral brush stiffness c_py (N/m²)." },
         "carcassLongitudinalStiffnessNPerM": { "type": "number", "minimum": 1000, "maximum": 10000000, "description": "Longitudinal carcass stiffness c_x (N/m)." },
@@ -3702,7 +3699,7 @@
         "mountTimeConstantSeconds": { "type": "number", "minimum": 0.001, "maximum": 1, "description": "Mount compliance time constant tau_c (s, default 0.02)." },
         "brakeMount": { "enum": ["inboard", "outboard"], "description": "Brake mounted inboard or outboard of the axle (reaction of the brake torque on the chassis)." }
       },
-      "required": ["radialStiffnessNPerM", "radialDampingNsPerM", "unsprungMassKg", "brushStiffnessLongitudinalNPerM2", "brushStiffnessLateralNPerM2", "carcassLongitudinalStiffnessNPerM", "carcassLateralStiffnessNPerM", "carcassTorsionalStiffnessNmPerRad"],
+      "required": ["brushStiffnessLongitudinalNPerM2", "brushStiffnessLateralNPerM2", "carcassLongitudinalStiffnessNPerM", "carcassLateralStiffnessNPerM", "carcassTorsionalStiffnessNmPerRad"],
       "additionalProperties": false
     },
     "relPath": {
@@ -3990,27 +3987,6 @@
           "maximum": 0.2,
           "default": 0
         },
-        "camberThrustPerRad": {
-          "type": "number",
-          "description": "Camber thrust: lateral force per unit load and radian of inward lean, towards the lean (rad^-1, 0 to 6; typical 2 to 3); 0 = none.",
-          "minimum": 0,
-          "maximum": 6,
-          "default": 0
-        },
-        "camberGripOptimumRadians": {
-          "type": "number",
-          "description": "Inward lean at which the lateral friction peaks (rad, 0 to 0.15).",
-          "minimum": 0,
-          "maximum": 0.15,
-          "default": 0
-        },
-        "camberGripLossPerRad2": {
-          "type": "number",
-          "description": "Curvature of the lateral friction around the optimum lean: factor = clamp(1 + s(2 gammaOpt gamma - gamma^2), 0.5, 1.5) (rad^-2, 0 to 400); 0 = camber does not change mu.",
-          "minimum": 0,
-          "maximum": 400,
-          "default": 0
-        },
         "camberLoadShiftPerRad": {
           "type": "number",
           "description": "Share of the load moved to the inner tread band per radian of inward lean, for tread heating and wear (rad^-1, 0 to 15); 0 = none.",
@@ -4196,12 +4172,6 @@
           "type": "number",
           "description": "Slip angle where the whole contact patch slides (deg)."
         },
-        "peakSlipAngleLoadExponent": {
-          "type": "number",
-          "minimum": 0,
-          "maximum": 1,
-          "description": "Exponent of the saturation slip angle growth with relative load, alpha* = alpha*0 (Fz/Fz0)^n. 0 keeps a constant angle."
-        },
         "loadSensitivity": {
           "type": "number",
           "description": "Grip variation with load, [0, 1).",
@@ -4214,12 +4184,6 @@
           "description": "Lateral force build-up length at nominal load (m, >= 0).",
           "minimum": 0,
           "default": 0
-        },
-        "longitudinalSlipStiffness": {
-          "type": "number",
-          "description": "Longitudinal slip stiffness (0 to 60).",
-          "minimum": 0,
-          "maximum": 60
         },
         "staticGripMultiplier": {
           "type": "number",
@@ -4353,12 +4317,6 @@
           "type": "number",
           "description": "Slip angle where the whole contact patch slides (deg)."
         },
-        "peakSlipAngleLoadExponent": {
-          "type": "number",
-          "minimum": 0,
-          "maximum": 1,
-          "description": "Exponent of the saturation slip angle growth with relative load, alpha* = alpha*0 (Fz/Fz0)^n. 0 keeps a constant angle."
-        },
         "rollingResistance": {
           "type": "number",
           "description": "Rolling resistance coefficient."
@@ -4468,12 +4426,6 @@
           "type": "number",
           "description": "Static grip multiplier; 0 = unset, else 1 to 2.",
           "default": 0
-        },
-        "longitudinalSlipStiffness": {
-          "type": "number",
-          "description": "Longitudinal slip stiffness (0 to 60).",
-          "minimum": 0,
-          "maximum": 60
         },
         "lateralSlidingGripFraction": {
           "type": "number",

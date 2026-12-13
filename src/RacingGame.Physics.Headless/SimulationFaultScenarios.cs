@@ -14,13 +14,13 @@ internal static class SimulationFaultScenarios
     private const int NanAfterCalls = 500;
 
     /// <summary>
-    /// Boucle temps réel, solveur réel dont le modèle de pneu rend NaN dès le 500ᵉ appel, retour de force relié. Temps virtuel pas à
+    /// Boucle temps réel, solveur réel du mode physicsModel dont la sortie devient NaN dès le 500ᵉ pas, retour de force relié. Temps virtuel pas à
     /// pas : un lot par échéance, chaque publication est relue et passée au retour de force.
     /// </summary>
     public static void InjectedNan(VehicleSpecs specs)
     {
-        WatchingSolver solver = new(new VehicleSimulator(new SimulationSetup(specs, new FlatTrack(SurfaceType.TarmacDry),
-            TireForceModel: new NanModel(NanAfterCalls))));
+        WatchingSolver solver = new(new NanFrameSolver(new VehicleSimulator(new SimulationSetup(specs, new FlatTrack(SurfaceType.TarmacDry))),
+            NanAfterCalls));
         VirtualClock clock = new();
         RealtimePhysicsLoop loop = new(new PhysicsSession(solver, new ThrottleDriver()),
             new VehicleSpawn(new Vector3(0f, 0f, specs.CenterOfMassHeightMeters), Quaternion.Identity), new(Clock: clock));
@@ -88,7 +88,7 @@ internal static class SimulationFaultScenarios
         Console.WriteLine($"    défaut : NaN au pas {solver.FirstNonFiniteStep}, exception au pas {fault.Tick} ({fault.Field})");
     }
 
-    /// <summary>Hôte headless dont la fabrique de simulation injecte le modèle de pneu NaN : un événement, Health.Faulted = 1.</summary>
+    /// <summary>Hôte headless dont la fabrique de simulation injecte une sortie NaN : un événement, Health.Faulted = 1.</summary>
     public static void PublishedByHost()
     {
         string clientRoot = GameHostScenarios.FindClientRoot();
@@ -103,8 +103,8 @@ internal static class SimulationFaultScenarios
                 StageId = "sebring",
                 WindowHandle = 0,
                 DriverOverride = new ThrottleDriver(),
-                // Le modèle de pneu injecté ne sert que le solveur historique : la Porsche, basculée au mode nouveau (plan 109), est composée sans son bloc.
-                SimulationFactory = setup => new VehicleSimulator(setup with { Specs = setup.Specs with { PhysicsModel = null }, TireForceModel = new NanModel(NanAfterCalls) }),
+                // Le NaN est injecté dans la sortie du solveur réel.
+                SimulationFactory = setup => new NanFrameSolver(new VehicleSimulator(setup), NanAfterCalls),
                 LoopOptions = new RealtimeLoopOptions(HighPriority: false, Clock: new VirtualClock(free: true)),
                 Log = (_, _) => { },
             };
@@ -147,24 +147,18 @@ internal static class SimulationFaultScenarios
             new() { RequestedGear = 1, Throttle = 1f };
     }
 
-    /// <summary>Modèle à brosses qui rend NaN à partir du n-ième appel de <see cref="Evaluate"/>.</summary>
-    internal sealed class NanModel(int healthyCalls) : ITireForceModel
+    /// <summary>Solveur réel dont la sortie devient NaN (régime moteur) à partir du n-ième pas  (le pneu n'a plus d'interface injectable).</summary>
+    internal sealed class NanFrameSolver(IVehicleSimulation inner, int healthySteps) : IVehicleSimulation
     {
-        private int _calls;
+        private int _steps;
 
-        public float LongitudinalSlope(in SurfacePhysicsProfile profile, bool braking) =>
-            BrushTireForceModel.Instance.LongitudinalSlope(profile, braking);
+        public VehicleFrame Reset(in VehicleSpawn spawn) => inner.Reset(in spawn);
 
-        public float LateralSlope(in SurfacePhysicsProfile profile) => BrushTireForceModel.Instance.LateralSlope(profile);
-
-        public NormalizedTireForce Evaluate(in SurfacePhysicsProfile profile, float slip, bool braking, float sideSlip, float slideSpeed)
+        public VehicleFrame Step(float fixedDeltaSeconds, in DriverInputs command)
         {
-            if (++_calls > healthyCalls) return new NormalizedTireForce(float.NaN, float.NaN, float.NaN);
-            return BrushTireForceModel.Instance.Evaluate(profile, slip, braking, sideSlip, slideSpeed);
+            VehicleFrame frame = inner.Step(fixedDeltaSeconds, in command);
+            return ++_steps > healthySteps ? frame with { State = frame.State with { EngineRpm = float.NaN } } : frame;
         }
-
-        public float TrailShape(float saturation, float exponent, float slidingFraction) =>
-            BrushTireForceModel.Instance.TrailShape(saturation, exponent, slidingFraction);
     }
 
     /// <summary>Enveloppe d'un solveur : numéro du premier pas dont le résultat n'est pas fini.</summary>

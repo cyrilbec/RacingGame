@@ -10,6 +10,13 @@ public readonly record struct BrushForce(float X, float Y, float Saturation);
 /// the solver scales the result by mu Fz, adds the carcass relaxation and the static patch model.</summary>
 public static class BrushTireModel
 {
+    /// <summary>Initial brush slope: 3 / kappa*.</summary>
+    internal static float LongitudinalSlope(in SurfacePhysicsProfile profile, bool braking) =>
+        3f / LongitudinalSaturationSlip(profile, braking);
+
+    /// <summary>Initial brush slope: 3 / tan(alpha*).</summary>
+    internal static float LateralSlope(in SurfacePhysicsProfile profile) =>
+        3f / MathF.Tan(MathF.Max(profile.PeakSlipAngleRadians, 0.01f));
 
     /// <summary>Slip ratio at which the longitudinal brush saturates (kappa*), from the slip curve or the
     /// initial stiffness C = 3 mu / kappa*.</summary>

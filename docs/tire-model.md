@@ -87,12 +87,6 @@ L'AMG et la Cup ont le même `lateralSlidingGripFraction` (0,80) et le même `tr
 
 Sur mouillé, la Porsche garde la même carcasse et donc une raideur de dérive proche du sec, avec un frottement plus faible. L’empreinte sature ainsi plus tôt (`peakSlipAngleDegrees` 6°), conserve 0,82 du pic en glisse et perd son adhérence sur 4 m/s de glissement excédentaire. Les sols meubles et la bordure ont leurs fractions de glisse dans le catalogue [surfaces.json](../content/surfaces/surfaces.json).
 
-### Frontière du modèle d’efforts (`ITireForceModel`)
-
-Le solveur ne connaît la loi d’effort que par `ITireForceModel` ([contrat](../src/RacingGame.Physics/Contracts/ITireForceModel.cs)), appelée pour chaque élément d’empreinte et à chaque pas. Le contrat porte quatre opérations : `LongitudinalSlope` et `LateralSlope` (raideurs initiales par unité de charge limitée par l’adhérence, qui servent aux raideurs de carcasse publiées et à la stabilisation du glissement à basse vitesse), `Evaluate` (glissement longitudinal, tangente de la dérive effective, vitesse de glissement → `NormalizedTireForce` : `X` et `Y` normalisés par `μFz`, saturation de 0 à 1) et `TrailShape` (chasse pneumatique relative à sa valeur à glissement nul). Tout le reste (charge, adhérence de surface, température, pression, usure, relaxation de carcasse, modèle statique à l’arrêt, échauffement) appartient au solveur et ne change pas avec le modèle.
-
-`BrushTireForceModel.Instance` ([adaptateur](../src/RacingGame.Physics/BrushTireForceModel.cs)) délègue à `BrushTireModel` et sert par défaut. Un autre modèle se fournit par `SimulationSetup.TireForceModel` (`null` = brosses) ; il doit être sans allocation et utilisable depuis le thread de simulation. Le contrat de déformation visuelle (ci-dessous) est indépendant : un nouveau modèle n’a pas à le modifier. Scénario : `TireForceModelScenarios.Seam` (adaptateur identique à `BrushTireModel` valeur pour valeur, modèle explicite et défaut identiques bit à bit, modèle injecté appelé et pris en compte).
-
 ### Humidité continue et aquaplanage
 
 Avec un `TrackWaterState` (météo non sèche), la hauteur d'eau `h` sous l'empreinte vient de la grille d'eau, une projection par roue et par pas, et l'humidité `w = 1 − exp(−h / H0)` (H0 = 0,28 mm, voir [calibration-references.md](calibration-references.md#constante-deau-wetnessreferencemeters-h0)) remplace l'indicateur sec/mouillé. L'asphalte répartit son poids entre le profil sec (1 − w) et le profil mouillé (w) ; la gomme déposée sur la piste reçoit le même `w` ; le vibreur et le sol hors piste interpolent leurs facteurs de catalogue avec `w`. Sans état d'eau, la règle binaire sec/mouillé reste en vigueur, au bit près. Détail : [Adhérence mouillée et aquaplanage](../src/RacingGame.Physics/README.md#adhérence-mouillée-et-aquaplanage).
@@ -128,8 +122,8 @@ Le carrossage `γ` est l’inclinaison du pneu vers l’intérieur (rad, positiv
 
 | Paramètre | Rôle | Formule |
 |---|---|---|
-| `camberThrustPerRad` (rad⁻¹, 0 à 6, défaut 0 ; réel 2 à 3) | poussée de carrossage | `F = −côté · γ · k · Fz · μ_surface · charge_scale · thermique`, vers le côté où le pneu penche, ajoutée à la force latérale avant l’ellipse d’adhérence |
-| `camberGripOptimumRadians` (rad, 0 à 0,15, défaut 0) et `camberGripLossPerRad2` (rad⁻², 0 à 400, défaut 0) | μ(γ) avec un optimum | `μ_y × clamp(1 + s·(2·γo·γ − γ²), 0,5 ; 1,5)` : 1 à γ = 0, maximum `1 + s·γo²` en γ = γo, symétrique autour de γo ; le grip longitudinal ne change pas |
+| `physicsModel.front` ou `.rear` : `camberThrustPerRad` (rad⁻¹, 0 à 20, défaut : absent) | poussée de carrossage | `F = ∓ C_γ · γ · Fz · μ̄` (−  roue gauche, + roue droite), vers le côté où le pneu penche, ajoutée à la force latérale avant l’ellipse d’adhérence ; saisie dans `physicsModel`, plus dans `tires.*Model` (plan 120) |
+| `camberOptimumRad` (rad, 0 à 0,2) et `camberCurvaturePerRad2` (rad⁻², 0 à 100 000), mêmes blocs | μ(γ) avec un optimum | `μ_y × max(0 ; 1 − k·(γ − γo)²)` : maximum 1 en γ = γo, symétrique autour de γo ; le grip longitudinal ne change pas |
 | `camberLoadShiftPerRad` (rad⁻¹, 0 à 15, défaut 0) | charge sur les 3 bandes | `x = clamp(shift·γ, ±0,9)` : la bande intérieure reçoit ×(1+x) de l’échauffement et de l’usure, l’extérieure ×(1−x), le centre est inchangé (énergie conservée). Bande 0 = gauche du véhicule, 2 = droite ; l’intérieure d’une roue gauche est la bande 2 |
 
 ## Carcasse

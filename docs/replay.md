@@ -42,7 +42,7 @@ Tailles mesurées : un tour de l'ovale synthétique piloté par l'IA (13 924 pas
 
 ### Lecture et fichiers invalides
 
-Les versions 3, 4 et 5 sont lues (la 5 ajoute les commandes de push-to-pass et d'hybride). La version 3, d'avant le bloc `physicsModel` du manifeste, n'a pas de signature du mode de calcul : elle est lue `legacy` (`ReplayHeader.FormatVersion` rend 3) et ne rejoue que sur une grille historique ; un fichier écrit est toujours de version 5.
+Les versions 3, 4 et 5 sont lues (la 5 ajoute les commandes de push-to-pass et d'hybride). La version 3, d'avant le bloc `physicsModel` du manifeste, n'a pas de signature du mode de calcul : elle est lue avec la signature `legacy` (`ReplayHeader.FormatVersion` rend 3). Un rejeu `legacy` est refusé (`ReplayCompatibility`) : l'ancien mode de calcul n'existe plus. Un fichier écrit est toujours de version 5.
 
 `ReplayFile.Read` valide la signature, la version, la méthode de compression, les tailles annoncées (contenu ≤ 256 Mo), la longueur exacte du contenu décompressé, la somme de contrôle SHA-256, les bornes de chaque champ (fréquence, nombre de pas et de plages, chaînes, drapeaux, valeurs finies pour les poses) et la cohérence des comptes (somme des longueurs de plages = nombre de pas ; aucun octet en trop). Les versions 1 et 2 ne sont plus lues : elles sont refusées avec une demande de régénération (la version 3 ajoute le mode de dégâts, voir [degats.md](degats.md)). Tout fichier tronqué, de signature ou de version inconnue, altéré ou incohérent lève `InvalidDataException` avec un message en français. Un octet altéré dans le flux Brotli sans effet sur le contenu décompressé (bit inutilisé) est lu à l'identique : la somme de contrôle porte sur le contenu.
 
@@ -63,7 +63,7 @@ La simulation est déterministe à version identique : mêmes binaires, même v�
 Ce que le replay ne garantit pas :
 
 - un autre solveur, un autre compilateur ou un autre processeur peut changer les arrondis (sinus, racines et fusions multiplication-addition des flottants dépendent du matériel et de la version du runtime) : le rejeu est alors seulement approximatif, ce que l'en-tête ne peut pas détecter ;
-- la version du solveur est `SolverRevision.Current`, un entier incrémenté avec toute empreinte de référence modifiée (`fingerprints/solver.json`) : une modification du code qui laisse ces empreintes inchangées ne la change pas. Les empreintes SHA-256 des configurations du véhicule et du circuit sont le second garde-fou ;
+- la version du solveur est `SolverRevision.Current` (11) ; la révision qui suit le calcul est `PhysicsModelRevision.Current` (7), écrite dans `fingerprints/solver-m1.json` (`physicsModelRevision`) et incrémentée avec toute empreinte de référence modifiée. Une modification du code qui laisse ces empreintes inchangées ne change ni l'une ni l'autre ; Les empreintes SHA-256 des configurations du véhicule et du circuit sont le second garde-fou ;
 - le replay rejoue les commandes, pas la décision du pilote : une commande appliquée à un état légèrement différent (autre solveur) ne se corrige pas en cours de route et l'écart peut croître d'un virage à l'autre ;
 - la source rejouée ne reproduit ni `UsesTarmacAssist` ni `SteeringLockExcessRadians` (le retour de force de butée logicielle du volant), qui n'influencent pas le solveur.
 

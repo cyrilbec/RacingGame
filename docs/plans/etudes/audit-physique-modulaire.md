@@ -1,6 +1,6 @@
 # Audit : moteur physique et modèles de composants
 
-**Statut** : constat et proposition, aucune décision prise.
+**Statut** : constat et proposition. Suivi : étapes 1 et 2 de la feuille de route faites (plan 120) ; l'inertie de roue, qui a deux valeurs, est reportée au plan des composants.
 **Date** : 2026-12-13
 **Périmètre** : `src/RacingGame.Physics` (solveur, contrats, configuration) et blocs `physics` / `physicsModel` de `content/vehicles/*/vehicle.json`.
 
@@ -197,7 +197,7 @@ Chaque étape relève d'un `/cadrage-plan` puis d'un `/write-plan`. Les étapes 
 
 ## Questions ouvertes
 
-- Retirer le mode historique est-il acceptable ? Cela invalide les rejeux enregistrés sous l'ancienne signature `legacy`.
+- Retirer le mode historique est-il acceptable ? Cela invalide les rejeux enregistrés sous l'ancienne signature `legacy`. (Tranché : oui, fait au plan 120 ; ces rejeux sont refusés.)
 - Faut-il une seconde loi de pneu (type Pacejka) pour comparer, ou la brosse à carcasse suffit-elle à toutes les catégories ?
 - Quel ordre de priorité entre catégories : rallye (transmission, sols meubles) ou IndyCar (troisième ressort) ?
 - La règle « Solveur » de `docs/ARCHITECTURE.md` peut-elle être amendée dans le sens proposé ?

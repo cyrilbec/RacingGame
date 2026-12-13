@@ -1,9 +1,6 @@
 {
   "revision": 1,
   "front": {
-    "radialStiffnessNPerM": 275000,
-    "radialDampingNsPerM": 1300,
-    "unsprungMassKg": 37,
     "brushStiffnessLongitudinalNPerM2": 6300000,
     "brushStiffnessLateralNPerM2": 7900000,
     "carcassLongitudinalStiffnessNPerM": 480000,
@@ -12,9 +9,6 @@
     "brakeMount": "outboard"
   },
   "rear": {
-    "radialStiffnessNPerM": 285000,
-    "radialDampingNsPerM": 1400,
-    "unsprungMassKg": 40,
     "brushStiffnessLongitudinalNPerM2": 6600000,
     "brushStiffnessLateralNPerM2": 8200000,
     "carcassLongitudinalStiffnessNPerM": 480000,

@@ -14,7 +14,7 @@ namespace RacingGame.Physics;
 /// <c>_specs</c>, <c>_startSpecs</c>, <c>_startChassis</c>, <c>_startWheelOffsets</c>, <c>_chassis</c>, <c>_localWheelOffsets</c> (the starting values
 /// are configuration, the current ones follow the fuel level through <see cref="ApplyFuelMass"/>); <c>_steeringReferenceCompression</c> and the
 /// aerodynamic arms (rebuilt by <see cref="RefreshMassDependentCaches"/>); <c>_track</c>, <c>_barriers</c>, <c>_rubber</c>, <c>_water</c>, <c>_road</c>,
-/// <c>_surfaceCatalog</c>, <c>_tireForceModel</c> (references to the world, saved by their own owners); <c>_advancesTrackState</c> (configuration); <c>_tirePatchFollowsSlope</c>, <c>_kerbTeeth</c>, <c>_slabJoints</c> (read from the track by <see cref="SetTrackQuery"/>); <c>_wheelKerbCoverage</c>, <c>_sampledKerbCoverage</c> (rewritten by every contact sampling before use); <c>_configured</c>, <c>_wheelInertiaKgM2</c>,
+/// <c>_surfaceCatalog</c>, (references to the world, saved by their own owners); <c>_advancesTrackState</c> (configuration); <c>_tirePatchFollowsSlope</c>, <c>_kerbTeeth</c>, <c>_slabJoints</c> (read from the track by <see cref="SetTrackQuery"/>); <c>_wheelKerbCoverage</c>, <c>_sampledKerbCoverage</c> (rewritten by every contact sampling before use); <c>_configured</c>, <c>_wheelInertiaKgM2</c>,
 /// <c>_staticStiffness</c>, <c>_staticVelocityDamping</c>, <c>_surfaceProfiles</c>, <c>_longitudinalTreadRise*</c>, <c>_lateralTreadRise*</c>,
 /// <c>_frontPivots</c>, <c>_ackermannSpread</c>, <c>_axleKinematics</c>, <c>_hasKinematics</c>, <c>_rackSteering</c>, <c>_upshiftRpm</c> (set by
 /// Configure*); the damage specs; the delegates of the powertrain; the gearbox behavior.</para>
@@ -24,16 +24,15 @@ public sealed partial class VehicleSimulator : ISimulationStateStore
     private int _stateSizeBytes = -1;
 
     /// <inheritdoc />
-    public int PhysicsModelRevision => _modelState?.Revision ?? Contracts.PhysicsModelRevision.Historical;
+    public int PhysicsModelRevision => _modelState.Revision;
 
-    /// <summary>États du mode nouveau, ou null en mode historique (accès des contrôles).</summary>
-    internal PhysicsModelState? ModelState => _modelState;
+    /// <summary>États du modèle physique (accès des contrôles).</summary>
+    internal PhysicsModelState ModelState => _modelState;
 
-    /// <summary>Crée les états du mode nouveau à la composition (une fois par révision) ; null les retire.</summary>
-    private void PreparePhysicsModelState(PhysicsModelSpecs? model)
+    /// <summary>Crée les états du modèle physique à la composition (une fois par révision).</summary>
+    private void PreparePhysicsModelState(PhysicsModelSpecs model)
     {
-        if (model is null) _modelState = null;
-        else if (_modelState is null || _modelState.Revision != model.Revision) { _modelState = new PhysicsModelState(model.Revision); _modelState.Reset(); }
+        if (_modelState.Revision != model.Revision) { _modelState = new PhysicsModelState(model.Revision); _modelState.Reset(); }
     }
 
     /// <summary>Bytes written by <see cref="SaveState"/>: fixed once the vehicle is configured (measured once, no allocation afterwards).</summary>
@@ -63,24 +62,10 @@ public sealed partial class VehicleSimulator : ISimulationStateStore
     {
         if (source.Length < StateSizeBytes)
             throw new ArgumentException("The source is smaller than StateSizeBytes.", nameof(source));
-        // Le bloc du mode nouveau suit les octets historiques : une voiture historique refuse un état qui en porte un (jamais chargé en silence),
-        // une voiture du mode nouveau refuse un état sans bloc ou d'une autre révision, avant toute écriture.
-        if (_modelState is { } model) model.Validate(source[(StateSizeBytes - model.SizeBytes)..]);
-        else if (FindModelBlock(source) is >= 0 and var block)
-            throw new InvalidDataException(
-                $"Cet état porte le mode nouveau de révision {PhysicsModelState.RevisionOf(source[block..])} : une voiture historique le refuse.");
+        // Le bloc du modèle physique termine l'état : un état sans bloc ou d'une autre révision est refusé avant toute écriture.
+        _modelState.Validate(source[(StateSizeBytes - _modelState.SizeBytes)..]);
         StateReader reader = new(source);
         Load(ref reader);
-    }
-
-    // Voiture historique face à un état plus long que le sien : le bloc du mode nouveau suit les octets historiques, ou termine l'état
-    // quand le manifeste livré a gagné des états que la copie d'origine n'a pas (hybride, push-to-pass). -1 sans bloc.
-    private int FindModelBlock(ReadOnlySpan<byte> source)
-    {
-        if (source.Length < StateSizeBytes + sizeof(int)) return -1;
-        if (PhysicsModelState.HasMagic(source[StateSizeBytes..])) return StateSizeBytes;
-        int last = source.Length - PhysicsModelState.BlockSizeBytes;
-        return last > 0 && PhysicsModelState.HasMagic(source[last..]) ? last : -1;
     }
 
     /// <summary>Same bytes as <c>WriteNullable</c> of the output, with the three padding bytes after <c>IsValid</c> written as zero (a raw struct copy would carry stack garbage).</summary>
@@ -131,7 +116,7 @@ public sealed partial class VehicleSimulator : ISimulationStateStore
             // Full mode: the crushed copy of the collision spheres (moved by the crush, rebuilt only at the end of a step).
             if (_crushedSpheres is not null) w.WriteArray(_crushedSpheres);
         }
-        _modelState?.Save(ref w);
+        _modelState.Save(ref w);
     }
 
     private void Load(ref StateReader r)
@@ -172,7 +157,7 @@ public sealed partial class VehicleSimulator : ISimulationStateStore
             _damage.Load(ref r);
             if (_crushedSpheres is not null) r.ReadArray(_crushedSpheres);
         }
-        _modelState?.Load(ref r);
+        _modelState.Load(ref r);
     }
 
     /// <summary>
