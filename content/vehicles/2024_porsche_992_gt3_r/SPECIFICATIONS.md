@@ -302,6 +302,7 @@ Cibles, bandes et écarts communs aux trois voitures (L9, L10, F1, tour lancé d
 - F1 (couple de colonne à 1 g, R 80 m) : 37,8 N·m contre [5-25] : aucune assistance de direction dans le manifeste ni le solveur.
 - Perte de l'arrière peu perçue (essai en jeu) : L2, L7 et L12 sont dans leur bande, aucune mesure ne couvre la transmission de la perte de l'arrière au couple de colonne ; rien retouché.
 - Chasse de pivot, rapport de pont et 6e : estimations (pont et rapports non publiés).
+- Plan 119, chasse mécanique et direction (recherche web) : aucune valeur publiée de chasse, de frottement de crémaillère ni d'assistance pour la 992 GT3 R. Seuls repères indirects : chasse de 7 à 10° sur des 991 GT3 de route et de piste (messages de propriétaires, Rennlist, sans spécification Porsche), compatible avec la chasse de la cinématique ; `steering.system` reste une estimation, rotules non déplacées, aucun écart signalé au-delà de l'incertitude. La Mercedes AMG GT3 et la Cup (copie de la GT3 R) suivent la même conclusion.
 - Tour lancé du pilote à Imola : 2:27,565, soit 46,5 % au-dessus du QSS (P1 100,7 s dans la bande) ; écart du pilote (pneus froids, survirage au freinage), pas de la voiture.
 - T10 (vitesse mini Variante Bassa) : non mesurable, le profil n'y a pas de minimum de vitesse. A1-A4 (ABS, antipatinage) : pas de cible, aucune source.
 - Essais matériels restants (base Moza R12 V2) : vibration à l'arrêt, niveau du couple à 1 g, cadence de 360 Hz, résolution du codeur ; essais en jeu à refaire.
