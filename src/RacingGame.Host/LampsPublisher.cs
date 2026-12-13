@@ -1,3 +1,4 @@
+using RacingGame.Host.Features;
 using System.Numerics;
 using RacingGame.Frontend.Sky;
 
@@ -11,8 +12,10 @@ public enum HostHeadlightsMode : byte { Auto = 0, Always = 1, Never = 2 }
 /// et source de lumière réelle (joueur toujours ; adversaires : les plus proches de la caméra, au plus le réglage « Lumières des adversaires »).
 /// À appeler après la météo, le ciel, les adversaires et la caméra. Aucune allocation.
 /// </summary>
-internal sealed class LampsPublisher : IFramePublisher
+internal sealed class LampsPublisher : IHostFeature
 {
+    public string Name => "lamps";
+
     private readonly float[] _distance = new float[OpponentViews.MaxOpponents];
     private HostHeadlightsMode _mode;
     private int _realLights = 8;
@@ -24,7 +27,6 @@ internal sealed class LampsPublisher : IFramePublisher
         _realLights = Math.Clamp(opponentLights, 0, OpponentViews.MaxOpponents);
     }
 
-    public void Reset() { }
 
     public void Publish(in FrameContext context, ref FrameView view)
     {

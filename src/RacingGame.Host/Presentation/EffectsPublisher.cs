@@ -1,3 +1,4 @@
+using RacingGame.Host.Features;
 using System.Numerics;
 using RacingGame.Frontend;
 
@@ -10,8 +11,10 @@ namespace RacingGame.Host;
 /// champs au sol, copiés dans <see cref="HostBuffers"/> quand leur révision change. Plan du sol : X et Z du repère moteur de Godot et d'Unity,
 /// X et Y de celui d'Unreal, en mètres.
 /// </summary>
-internal sealed class EffectsPublisher : IFramePublisher
+internal sealed class EffectsPublisher : IHostFeature, IResettableFeature
 {
+    public string Name => "effects";
+
     private const double RubberSmokeParticleKg = 0.00015, SteamParticleKg = 0.002, SoilDustParticleKg = 0.002, GrassDustParticleKg = SoilDustParticleKg * 3.0;
     private const float MuddyWetness = 0.35f, RutHalfWidth = 0.16f, GrassHalfWidth = 0.15f, GrassSlipSeconds = 0.25f;
     private const float BowParticleKg = 0.5f, JetParticleKg = 0.3f;

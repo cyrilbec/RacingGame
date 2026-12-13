@@ -1,3 +1,4 @@
+using RacingGame.Host.Features;
 using System.Globalization;
 using System.Numerics;
 
@@ -7,8 +8,10 @@ namespace RacingGame.Host;
 /// Plan 68 : textes, couleurs et libellés du HUD (vitesse, régime, rapport, chrono, volant, essence, pneus, météo, rejeu), transcrits de
 /// <c>MinimalHud</c> et <c>ReplayController</c> du client Godot. Aucune allocation : tampons de pile et UTF-8 littéral.
 /// </summary>
-internal sealed class HudPublisher : IFramePublisher
+internal sealed class HudPublisher : IHostFeature
 {
+    public string Name => "hud";
+
     private static readonly CultureInfo Fr = CultureInfo.GetCultureInfo("fr-FR");
     private static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
 
@@ -21,7 +24,6 @@ internal sealed class HudPublisher : IFramePublisher
     internal double ReplayDurationSeconds { get; set; }
     internal string ReplayVerdictMessage { get; set; } = "";
 
-    public void Reset() { }
 
     public void Publish(in FrameContext context, ref FrameView view)
     {

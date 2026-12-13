@@ -5,6 +5,7 @@ using RacingGame.Frontend;
 using RacingGame.Frontend.Settings;
 using RacingGame.Frontend.Sky;
 using RacingGame.Frontend.Track;
+using RacingGame.Host.Features;
 using RacingGame.Host.Wildlife;
 using RacingGame.Physics.Contracts;
 using RacingGame.Physics.Presentation;
@@ -112,27 +113,19 @@ public sealed partial class GameHost
             }
             _info = _info with { Opponents = infos };
         }
-        _tires = _info.Vehicle.Visual.TireDeformation is { } tireVisual
-            ? new TyresPublisher(new TireDeformationVisualSettings(tireVisual.RadialGain, tireVisual.LateralGain, tireVisual.LongitudinalGain,
-                tireVisual.BulgeFactor, tireVisual.InfluenceAngleDegrees * MathF.PI / 180f, tireVisual.MaxDeflectionFraction, tireVisual.SmoothingSeconds))
-            : null;
         ConfigureWildlife(composed);
         _buffers = new HostBuffers(SkidMarkQueue.DefaultCapacity, RubberCapacity(composed), WaterCapacity(composed), birdCapacity: _birdDefinition is null ? 0 : HostBufferLimits.BirdCapacity, tracksideCapacity: _info.TracksideObjects.Count) { Windscreen = _windscreen, Verge = _vergePublisher, Scatter = _scatterPublisher };
         _buffers.ConfigureTrackside(_info.TracksideObjects);
         _scatterPublisher.Configure(_info.Stage, _coordinates, _buffers.RubberTexture.Length);
         _particlePublisher.ConfigureTrackside(_info.TracksideObjects.Count);
         _particlePublisher.Configure(0, _info.Vehicle.Dynamics.FrontWheelRadiusMeters, _info.Vehicle.Dynamics.WheelRadiusMeters);
-        {
-            // Lecture unique à l'ouverture de la session : le pas ne lit aucun fichier.
-            HostSettings settings = Settings;
-            HostRenderQuality quality = settings.RenderQuality;
-            int Effective(HostRenderSetting s) => RenderSettingTable.Effective(s, quality, settings.RenderSetting(s), _options.Content.Engine);
-            _effectsPublisher.ConfigureDensity(Effective(HostRenderSetting.ParticleDensity));
-            _particlePublisher.ConfigureSprayRange(Effective(HostRenderSetting.SprayRange));
-            _emitterCapacityPercent = Effective(HostRenderSetting.EmitterCapacity);
-            _particleLighting = Effective(HostRenderSetting.ParticleLighting) != 0;
-            _lampsPublisher.Configure(settings.Time.Headlights, Effective(HostRenderSetting.OpponentLights));
-        }
+        // Lecture unique à l'ouverture de la session : le pas ne lit aucun fichier.
+        HostSettings settings = Settings;
+        HostRenderQuality quality = settings.RenderQuality;
+        int Effective(HostRenderSetting s) => RenderSettingTable.Effective(s, quality, settings.RenderSetting(s), _options.Content.Engine);
+        _particlePublisher.ConfigureSprayRange(Effective(HostRenderSetting.SprayRange));
+        _emitterCapacityPercent = Effective(HostRenderSetting.EmitterCapacity);
+        _particleLighting = Effective(HostRenderSetting.ParticleLighting) != 0;
         {
             IReadOnlyList<VehicleInfo> opponentInfos = _info.Opponents;
             for (int i = 0; i < opponentInfos.Count && i + 1 < FrameView.MaxSprayCars; i++)
@@ -146,11 +139,21 @@ public sealed partial class GameHost
         }
         // Ciel : réglage Heure lu au départ de la séance ; site absent en mode Date : mode Actuel, journalisé une fois.
         SiteInfo? site = SiteData.Load(_store, _stageId);
-        _skyPublisher.Configure(site, Settings.Time, Settings.Time.Rate, SeasonData.LoadClimate(_store, _stageId), _stageId, (uint)Settings.Weather.Seed);
         if (Settings.Time.Mode == HostTimeMode.Date && site is null) Report(HostLogLevel.Warning, $"SITE absent {_stageId}");
-        _seasonPublisher.Configure(site, SeasonData.LoadSiteSeason(_store, _stageId), SeasonData.LoadSpeciesIds(_store), SeasonData.LoadPhenology(_store),
-            Settings.Time.Season == HostSeasonMode.Date && Settings.IsRenderEffectEnabled(HostRenderEffect.Seasons));
-        BuildFramePublishers();
+        HostFeatureContext features = new()
+        {
+            Options = _options, Definition = _definition, Specs = _specs, OpponentSpecs = [.. _opponentVehicles.Select(o => o.Specs)],
+            FuelDensityKgPerLiter = _fuelDensityKgPerLiter, ReplayDurationSeconds = _replayFile?.DurationSeconds ?? 0d, Info = _info,
+            Settings = settings, Store = _store, StageId = _stageId, Site = site, DashboardLimits = _dashboardLimits,
+            EffectiveRender = Effective, WeatherSources = WeatherSourcesOfFrame,
+        };
+        _features = HostFeatures.Build(features);
+        _resettable = [.. _features.OfType<IResettableFeature>()];
+        _tires = features.Get<TyresPublisher>();
+        _weatherPublisher = features.Get<WeatherPublisher>();
+        _dashboardPublisher = features.Get<DashboardPublisher>();
+        _effectsPublisher = features.Get<EffectsPublisher>();
+        if (_rainOverride >= 0f) _weatherPublisher?.SetRainOverride(_rainOverride);
         if (_birdDefinition is { } birds)
             _birdPublisher = new BirdPublisher(new BirdWorld(birds, WildlifeDensity), birds, composed.Session.WildlifeTraffic!, _buffers, WeatherSourcesOfFrame,
                 () => _hasViewerPose ? _coordinates.ToIsoPosition(_viewerPose.Position) : null);
@@ -341,8 +344,8 @@ public sealed partial class GameHost
             case RacingGame.Controls.ControlActionKind.FfbTuneNext or RacingGame.Controls.ControlActionKind.FfbTunePrevious
                 or RacingGame.Controls.ControlActionKind.FfbTuneIncrease or RacingGame.Controls.ControlActionKind.FfbTuneDecrease:
                 _ffbTuner.Run(kind); break;
-            case RacingGame.Controls.ControlActionKind.DashboardPageNext: _dashboardPublisher.StepPage(1); _events.EnqueueAction(HostAction.DashboardPageNext); break;
-            case RacingGame.Controls.ControlActionKind.DashboardPagePrevious: _dashboardPublisher.StepPage(-1); _events.EnqueueAction(HostAction.DashboardPagePrevious); break;
+            case RacingGame.Controls.ControlActionKind.DashboardPageNext: _dashboardPublisher?.StepPage(1); _events.EnqueueAction(HostAction.DashboardPageNext); break;
+            case RacingGame.Controls.ControlActionKind.DashboardPagePrevious: _dashboardPublisher?.StepPage(-1); _events.EnqueueAction(HostAction.DashboardPagePrevious); break;
         }
     }
 

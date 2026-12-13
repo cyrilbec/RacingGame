@@ -6,6 +6,7 @@ using RacingGame.Frontend.Weather;
 using RacingGame.Physics.Contracts;
 using RacingGame.Physics.Presentation;
 using RacingGame.Physics.Track;
+using RacingGame.Host.Features;
 using RacingGame.Host.Wildlife;
 using RacingGame.Session;
 
@@ -17,30 +18,11 @@ public sealed partial class GameHost
     private int? _engagedGear;
     private long _displayedAttempt = -1;
     private FreeCameraInput _freeInput;
-    private readonly WeatherPublisher _weatherPublisher = new();
-    private readonly SkyPublisher _skyPublisher = new();
-    private readonly LampsPublisher _lampsPublisher = new();
-    private readonly SeasonPublisher _seasonPublisher = new();
-
-    /// <summary>Publieurs sous <see cref="IFramePublisher"/>, dans l'ordre d'appel ; refait à la composition (les pneus n'existent qu'avec une déformation).</summary>
-    private IFramePublisher[] _framePublishers = [];
     /// <summary>Oiseaux (plan 64) : null sans circuit à oiseaux ou densité <c>None</c> ; appelé après <see cref="CameraDirector"/>.</summary>
     private BirdPublisher? _birdPublisher;
     internal BirdPublisher? Birds => _birdPublisher;
     /// <summary>La file de prélèvement des oiseaux existe (scénarios : absente sans oiseaux).</summary>
     internal bool HasWildlifeTraffic => _composed?.Session.WildlifeTraffic is not null;
-
-    private void BuildFramePublishers()
-    {
-        List<IFramePublisher> list = [];
-        if (_tires is not null) list.Add(_tires);
-        list.AddRange([_opponentPublisher, _sprayPublisher, _weatherPublisher, _surfacePublisher, _hudPublisher, _dashboardPublisher, _weatherFxPublisher, _effectsPublisher, _skyPublisher, _seasonPublisher, _lampsPublisher]);
-        _framePublishers = [.. list];
-        _weatherPublisher.Sources = WeatherSourcesOfFrame;
-        _weatherPublisher.FogScaleSource = () => _skyPublisher.FogScale;
-        _weatherFxPublisher.SunHazeSource = () => _skyPublisher.SunHaze;
-        _seasonPublisher.DayNumberSource = () => _skyPublisher.LocalDayNumber;
-    }
 
     private WeatherSources WeatherSourcesOfFrame()
     {
@@ -48,11 +30,6 @@ public sealed partial class GameHost
         return new WeatherSources(_conditions.Weather, water is not null, water?.Latest, water?.Road,
             water?.Settings.WetnessReferenceMeters ?? 0f, _conditions.TireCompound, _conditions.Wind);
     }
-    private readonly SurfacePublisher _surfacePublisher = new();
-    private readonly HudPublisher _hudPublisher = new();
-    private readonly DashboardPublisher _dashboardPublisher = new();
-    private readonly WeatherFxPublisher _weatherFxPublisher = new();
-    private readonly EffectsPublisher _effectsPublisher = new();
     private readonly ParticlePublisher _particlePublisher = new();
     private int _emitterCapacityPercent = 100;
     private bool _particleLighting = true;
@@ -79,10 +56,14 @@ public sealed partial class GameHost
     internal InterpolatedPresentation Presented { get; private set; }
 
     /// <summary>Météo lissée (nuages, pluie, humidité du sol) appliquée par le moteur au ciel, au soleil et au brouillard.</summary>
-    internal WeatherInputs Weather => _weatherPublisher.Smoothed;
+    internal WeatherInputs Weather => _weatherPublisher?.Smoothed ?? default;
 
     /// <summary>Vérification : intensité de pluie imposée de 0 à 1 ; négatif, la pluie suit la météo.</summary>
-    public void SetRainOverride(float intensity01) => _weatherPublisher.SetRainOverride(intensity01);
+    public void SetRainOverride(float intensity01)
+    {
+        _rainOverride = intensity01 < 0f ? -1f : intensity01;
+        _weatherPublisher?.SetRainOverride(intensity01);
+    }
 
     /// <summary>Vérification : déformation imposée d'un coup à une roue (sans lissage) ; forme au repos si la roue n'est pas déformée.</summary>
     public TireShapeView ForceTireShape(int wheel, float radial, float lateral, float longitudinal, float inclinationRad) =>
@@ -142,7 +123,7 @@ public sealed partial class GameHost
             _camera.ResetPresentation();
             _bodyMotion.Reset();
             _cameraMotion.Reset();
-            foreach (IFramePublisher publisher in _framePublishers) publisher.Reset();
+            foreach (IResettableFeature feature in _resettable) feature.Reset();
             _particlePublisher.Reset();
             _driverPublisher.Reset();
             _windscreen?.Reset();
@@ -184,9 +165,9 @@ public sealed partial class GameHost
         FrameContext context = new(in _interpolator.Previous, in published, (float)_interpolator.Blend, delta, _coordinates,
             _replayDirector is not null, (float)(_replayDirector?.TimeScale ?? 1d), ref view, frame, (float)_interpolator.AdvancedSeconds);
         // Publieurs de présentation, dans l'ordre des dépendances (pneus et adversaires avant la surface et les effets, météo avant la surface et les adversaires).
-        foreach (IFramePublisher publisher in _framePublishers) publisher.Publish(in context, ref view);
+        foreach (IHostFeature feature in _features) feature.Publish(in context, ref view);
         if (_dashboardRehearsal is not null) view.DashScreen = _rehearsedScreen;
-        _effectsPublisher.CopyTextures(_buffers);
+        _effectsPublisher?.CopyTextures(_buffers);
         _particlePublisher.Publish(in view, _coordinates, _buffers);
         _vergePublisher.Update(VergePublisher.Ground(_coordinates, state.PositionMeters));
         _scatterPublisher.Update(_buffers.RubberTexture, rubberRevision, _coordinates.Position(state.PositionMeters), (float)Math.Clamp(delta, 0.0, 0.1));
@@ -245,7 +226,7 @@ public sealed partial class GameHost
     private void UpdateWeather(double delta)
     {
         TrackWaterState? water = _composed?.Water;
-        _weatherPublisher.Update(water is not null, water?.Latest, delta);
+        _weatherPublisher?.Update(water is not null, water?.Latest, delta);
     }
 
     private uint CopyRubber()
@@ -310,7 +291,7 @@ public sealed partial class GameHost
         try
         {
             audio.Update(newest, loop.RequestedAttempt, loop.AudioEvents, in listener, dt, loop.CabinVibration,
-                interior ? 1f : 0f, loop.WiperAudio, _weatherPublisher.Smoothed.Rain, loop.IsPaused);
+                interior ? 1f : 0f, loop.WiperAudio, (_weatherPublisher?.Smoothed ?? default).Rain, loop.IsPaused);
         }
         catch (Exception exception)
         {

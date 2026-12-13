@@ -3,6 +3,7 @@ using RacingGame.Frontend;
 using RacingGame.Frontend.Content;
 using RacingGame.Frontend.Settings;
 using RacingGame.Frontend.Weather;
+using RacingGame.Host.Features;
 using RacingGame.Host.Presentation;
 using RacingGame.Physics.Configuration;
 using RacingGame.Physics.Contracts;
@@ -49,9 +50,7 @@ public sealed partial class GameHost : IGameSession
     private AudioRuntime? _audio;
     private VehiclePresentationInterpolator _interpolator = new();
     private readonly IReadOnlyList<OpponentVehicle> _opponentVehicles;
-    private readonly OpponentPublisher _opponentPublisher = new();
     private readonly DriverPublisher _driverPublisher;
-    private readonly SprayPublisher _sprayPublisher;
     private WindscreenBuffer? _windscreen;
     private DashboardLimits _dashboardLimits = DashboardLimits.Default;
     private ReplayDirector? _replayDirector;
@@ -62,7 +61,14 @@ public sealed partial class GameHost : IGameSession
     private readonly VehicleBodyMotion _bodyMotion = new();
     private readonly CameraMotion _cameraMotion = new();
     private readonly HoodMountSampler _hoodMountSampler = new();
+    // Modules de présentation (Features/HostFeatures.cs) : rien avant Compose ; les références typées servent aux commandes hors image.
+    private IHostFeature[] _features = [];
+    private IResettableFeature[] _resettable = [];
+    private WeatherPublisher? _weatherPublisher;
+    private DashboardPublisher? _dashboardPublisher;
+    private EffectsPublisher? _effectsPublisher;
     private TyresPublisher? _tires;
+    private float _rainOverride = -1f;
     private bool _disposed;
 
     private GameHost(HostOptions options, VehiclePackageDefinition definition, VehicleSpecs specs, StageSetup stage,
@@ -72,8 +78,6 @@ public sealed partial class GameHost : IGameSession
         _router = new InputRouter(this);
         _opponentVehicles = opponents;
         _scatterPublisher = new ScatterPublisher(ScatterRadiusMeters);
-        _opponentPublisher.Configure(opponents.Select(o => o.Specs).ToArray());
-        _sprayPublisher = new SprayPublisher(specs, opponents.Select(o => o.Specs).ToArray());
         _options = options;
         _commands = new HostCommands(this);
         _definition = definition;
@@ -84,16 +88,10 @@ public sealed partial class GameHost : IGameSession
         _audioProfile = audioProfile;
         _fuelDensityKgPerLiter = fuelDensityKgPerLiter;
         _replayFile = replayFile;
-        _hudPublisher.FuelDensityKgPerLiter = fuelDensityKgPerLiter;
-        _dashboardPublisher.FuelDensityKgPerLiter = fuelDensityKgPerLiter;
-        _dashboardPublisher.ConfigureLights(Presentation.DashboardLightsConversion.From(definition.DashboardLights));
-        (Presentation.DashExpandedScreen? mainScreen, Presentation.DashExpandedScreen? lapTimerScreen) = Presentation.DashboardScreenLayout.Expand(definition);
-        _dashboardPublisher.Configure(mainScreen, lapTimerScreen, _dashboardLimits = new DashboardLimits(specs.EngineIdleRpm,
+        _dashboardLimits = new DashboardLimits(specs.EngineIdleRpm,
             specs.EngineRedlineRpm, specs.EngineThermal?.WaterAlarmC ?? EngineThermalSpecs.DefaultWaterAlarmC,
             specs.EngineThermal?.OilAlarmC ?? EngineThermalSpecs.DefaultOilAlarmC, specs.PitLimiter?.SpeedLimitKph ?? PitLimiterSpecs.DefaultSpeedLimitKph,
-            [.. specs.Cockpit?.EngineMaps?.Select(map => map.Name) ?? []]));
-        _hudPublisher.ReplayDurationSeconds = replayFile?.DurationSeconds ?? 0d;
-        _hudPublisher.ReplayVerdictMessage = options.ReplayVerdictMessage;
+            [.. specs.Cockpit?.EngineMaps?.Select(map => map.Name) ?? []]);
         _cameraDirector.Enabled = options.ReplayCameras;
         _cameraDirector.CycleView = _camera.ToggleView;
         _conditions = conditions;
@@ -320,8 +318,8 @@ public sealed partial class GameHost : IGameSession
             case HostAction.ReplayTogglePause: _replayDirector?.TogglePause(); break;
             case HostAction.ReplaySpeedUp: _replayDirector?.SpeedUp(); break;
             case HostAction.ReplaySpeedDown: _replayDirector?.SpeedDown(); break;
-            case HostAction.DashboardPageNext: _dashboardPublisher.StepPage(1); break;
-            case HostAction.DashboardPagePrevious: _dashboardPublisher.StepPage(-1); break;
+            case HostAction.DashboardPageNext: _dashboardPublisher?.StepPage(1); break;
+            case HostAction.DashboardPagePrevious: _dashboardPublisher?.StepPage(-1); break;
         }
     }
 
@@ -457,6 +455,7 @@ public sealed partial class GameHost : IGameSession
         if (StoppedCleanly) _composed?.Session.Dispose();
         _audio?.Dispose();
         _audio = null;
+        for (int i = _features.Length - 1; i >= 0; i--) (_features[i] as IDisposable)?.Dispose();
         _vergePublisher.Dispose();
         _scatterPublisher.Dispose();
         _link?.Send(new EndedMessage("quit"));

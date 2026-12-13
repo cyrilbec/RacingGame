@@ -1,3 +1,4 @@
+using RacingGame.Host.Features;
 using System.Numerics;
 using RacingGame.Frontend;
 
@@ -7,8 +8,10 @@ namespace RacingGame.Host;
 /// Plan 68 : caméras de rejeu (transcrites de RacingReplayCameras.cpp, Unreal) et positions capot et arrière (règles de <c>VehicleView</c>).
 /// Tout le calcul est en repère ISO 8855 (m), converti en repère moteur à l'écriture de <c>view.Camera</c>.
 /// </summary>
-internal sealed class CameraDirector : IFramePublisher
+internal sealed class CameraDirector : IHostFeature, IResettableFeature
 {
+    public string Name => "camera";
+
     // RacingReplayCameras.h 24-30.
     private const float ChaseBackMeters = 6f, ChaseUpMeters = 1.8f, ChaseLookAheadMeters = 2f, ChaseFovVerticalDegrees = 60f;
     private const double ChaseSmoothSeconds = 0.3;

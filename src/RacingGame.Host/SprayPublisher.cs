@@ -1,3 +1,4 @@
+using RacingGame.Host.Features;
 using System.Numerics;
 using RacingGame.Frontend;
 using RacingGame.Host.Presentation;
@@ -11,8 +12,10 @@ namespace RacingGame.Host;
 /// fait tourner <see cref="SprayPlume"/> sur les débits d'eau publiés par le solveur du joueur et des adversaires.
 /// Tableaux préalloués, aucune allocation par image.
 /// </summary>
-internal sealed class SprayPublisher : IFramePublisher
+internal sealed class SprayPublisher : IHostFeature, IResettableFeature
 {
+    public string Name => "spray";
+
     /// <summary>Hauteur et recul (m) du point de pare-brise du joueur, depuis l'essieu avant.</summary>
     private const float WindscreenBackMeters = 0.9f, WindscreenHeightMeters = 0.9f;
     /// <summary>Distance au joueur au-delà de laquelle les bouffées ne sont pas publiées (m).</summary>

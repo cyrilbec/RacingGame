@@ -1,3 +1,4 @@
+using RacingGame.Host.Features;
 using RacingGame.Frontend.Sky;
 
 namespace RacingGame.Host;
@@ -7,8 +8,10 @@ namespace RacingGame.Host;
 /// l'option « Selon la date » et l'effet « Végétation saisonnière » sont actifs ; sinon les valeurs du mode 0.
 /// Recalculée une fois par jour local (jour fourni par <see cref="DayNumberSource"/>), jamais à chaque image.
 /// </summary>
-internal sealed class SeasonPublisher : IFramePublisher
+internal sealed class SeasonPublisher : IHostFeature, IResettableFeature
 {
+    public string Name => "seasons";
+
     private const int MaxSpecies = SeasonView.MaxSpecies;
 
     /// <summary>Jour local courant du circuit (<c>DateOnly.DayNumber</c>), fourni par le ciel de l'hôte.</summary>

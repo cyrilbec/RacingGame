@@ -1,3 +1,4 @@
+using RacingGame.Host.Features;
 using System.Numerics;
 using RacingGame.Frontend.Sky;
 
@@ -7,8 +8,10 @@ namespace RacingGame.Host;
 /// Soleil et ciel publiés dans <see cref="FrameView.Sky"/> (version 19). Mode Date seulement si le réglage le demande et que le site
 /// existe ; sinon mode Actuel (valeurs « mode 0 »). L'instant UTC vient de l'horloge de séance et du temps simulé de la vue.
 /// </summary>
-internal sealed class SkyPublisher : IFramePublisher
+internal sealed class SkyPublisher : IHostFeature, IResettableFeature
 {
+    public string Name => "sky";
+
     private SiteInfo? _site;
     private SessionClock? _clock;
     private SkyStepper _stepper;

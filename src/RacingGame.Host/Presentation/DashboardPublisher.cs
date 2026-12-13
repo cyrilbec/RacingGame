@@ -1,3 +1,4 @@
+using RacingGame.Host.Features;
 using System.Globalization;
 using RacingGame.Host.Presentation;
 
@@ -15,8 +16,10 @@ internal sealed record DashboardLimits(float IdleRpm, float RedlineRpm, float Wa
 /// (<see cref="DashboardScreenProgram"/>, à partir des sources de <see cref="DashboardSourceValues"/>), plus les voyants. Les créneaux communs
 /// (<see cref="DashSlot"/>) restent écrits pour le client Unreal jusqu'à son passage au JSON. Aucune allocation : tampons de pile.
 /// </summary>
-internal sealed partial class DashboardPublisher : IFramePublisher
+internal sealed partial class DashboardPublisher : IHostFeature, IResettableFeature
 {
+    public string Name => "dashboard";
+
     private static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
 
     private static readonly HudColor White = Rgb(0.95f, 0.97f, 1f), Dim = Rgb(0.45f, 0.52f, 0.6f), Green = Rgb(0.18f, 0.9f, 0.4f),
