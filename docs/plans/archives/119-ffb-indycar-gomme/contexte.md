@@ -1,6 +1,6 @@
 # Chantier « FFB : allègement et texture de gomme » — contexte
 
-Conception du plan : faits établis, constats, décisions. Jamais lu par un prompt. Cadrage (symptôme, « réussi si », options, pré-mortem) : [fiche décidée](../etudes/cadrage-ffb-indycar-gomme.md), option A puis C′ ; il n'est pas recopié ici.
+Conception du plan : faits établis, constats, décisions. Jamais lu par un prompt. Cadrage (symptôme, « réussi si », options, pré-mortem) : [fiche décidée](../../etudes/cadrage-ffb-indycar-gomme.md), option A puis C′ ; il n'est pas recopié ici.
 
 ## Faits établis (2026-12-12)
 
