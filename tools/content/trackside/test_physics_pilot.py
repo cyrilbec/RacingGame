@@ -108,6 +108,32 @@ class SebringPilot(unittest.TestCase):
         self.assertFalse([r for r in links if r["target"] == key])
         self.assertEqual(rejected["collision source hors couche avant butée"], 1)
 
+    def test_auto_link_tire_recessed_face_snapped(self):
+        boxes, meshes, placements, segments = self.data
+        segment = dict(segments["segment:242:0"])
+        n, _, thickness, _ = boxes.face(242)
+        base = boxes.centers[242]
+        face = pilot.array(segment["positionMeters"])
+        entries = [e for e in meshes.values() if e[0]["family"] == "tireBarrier" and e[0]["source"]["node"] in (69, 417)]
+        recessed = dict(segment, positionMeters=pilot.vec(face - ((face - base) @ n - thickness + .04) * n))
+        geom = pilot.tire(recessed, entries, boxes, placements)[0]
+        self.assertAlmostEqual(float((pilot.array(geom["positionMeters"]) - base) @ n), float(thickness), places=5)
+        far = dict(segment, positionMeters=pilot.vec(face - ((face - base) @ n - thickness + .08) * n))
+        with self.assertRaises(ValueError):
+            pilot.tire(far, entries, boxes, placements)
+
+    def test_only_clips_may_share_triangles(self):
+        self.assertEqual(pilot.shared_claims([("t", True), ("t", True)]), set())
+        self.assertEqual(pilot.shared_claims([("t", True), ("t", False)]), {"t"})
+        self.assertEqual(pilot.shared_claims([("p", False), ("p", False)]), {"p"})
+
+    def test_shared_placed_tire_animated_once(self):
+        def barrier(name, indices):
+            return {"id": name, "family": "tireBarrier", "visuals": [{"file": "trackside.json", "mode": "replace", "indices": indices}]}
+        objects = [barrier("b", [[2, 3]]), barrier("a", [[0, 3]]), barrier("c", [[1, 2]])]
+        pilot.trim_shared_tires(objects)
+        self.assertEqual([o["visuals"] and o["visuals"][0]["indices"] for o in objects], [[[3, 2]], [[0, 3]], []])
+
     def test_persistent_author_decision(self):
         rules = [{"op": "add", "target": "my-board", "source": "dressing:41"},
                  {"op": "reclassify", "target": "my-board", "family": "mobile"},

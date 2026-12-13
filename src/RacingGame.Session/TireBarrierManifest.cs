@@ -219,7 +219,7 @@ internal static class TireBarrierManifest
 
     private static HashSet<string> SharedVisuals(JsonElement[] objects)
     {
-        List<(string Id, string Source, int First, int Count)> claims = [];
+        List<(string Id, string Source, int First, int Count, bool Clip)> claims = [];
         HashSet<string> invalid = new(StringComparer.Ordinal);
         foreach (JsonElement entry in objects)
         foreach (JsonElement visual in entry.GetProperty("visuals").EnumerateArray())
@@ -231,16 +231,18 @@ internal static class TireBarrierManifest
                 ranges = "triangles";
                 source += $"/{visual.GetProperty("node").GetInt32()}/{visual.GetProperty("mesh").GetInt32()}/{visual.GetProperty("primitive").GetInt32()}";
             }
+            bool clip = Text(visual, "mode") == "clip";
             foreach (JsonElement range in visual.GetProperty(ranges).EnumerateArray())
             {
                 string id = Text(entry, "id");
                 int first = range[0].GetInt32(), count = range[1].GetInt32();
-                claims.Add((id, source, first, count));
+                claims.Add((id, source, first, count, clip));
             }
         }
         // Recouvrement de deux plages d'une même source (même résultat que la comparaison deux à deux, sans le coût quadratique).
-        static bool Overlap((string Id, string Source, int First, int Count) a, (string Id, string Source, int First, int Count) b) =>
-            (long)a.First < (long)b.First + b.Count && (long)b.First < (long)a.First + a.Count;
+        // Deux découpes (« clip ») peuvent partager des triangles : chaque client retranche ses boîtes l'une après l'autre.
+        static bool Overlap((string Id, string Source, int First, int Count, bool Clip) a, (string Id, string Source, int First, int Count, bool Clip) b) =>
+            !(a.Clip && b.Clip) && (long)a.First < (long)b.First + b.Count && (long)b.First < (long)a.First + a.Count;
         foreach (var group in claims.GroupBy(c => c.Source, StringComparer.Ordinal))
         {
             var all = group.ToList();
@@ -249,11 +251,12 @@ internal static class TireBarrierManifest
                 foreach (var other in all)
                     if (Overlap(claim, other)) { invalid.Add(claim.Id); invalid.Add(other.Id); }
             var sorted = all.Where(c => c.Count > 0).OrderBy(c => c.First).ToList();
-            List<(string Id, string Source, int First, int Count)> active = [];
+            List<(string Id, string Source, int First, int Count, bool Clip)> active = [];
             foreach (var claim in sorted)
             {
                 active.RemoveAll(a => (long)a.First + a.Count <= claim.First);
-                foreach (var other in active) { invalid.Add(claim.Id); invalid.Add(other.Id); }
+                foreach (var other in active)
+                    if (!(claim.Clip && other.Clip)) { invalid.Add(claim.Id); invalid.Add(other.Id); }
                 active.Add(claim);
             }
         }

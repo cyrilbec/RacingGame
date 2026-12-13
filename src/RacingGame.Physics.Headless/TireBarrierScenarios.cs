@@ -85,7 +85,7 @@ internal static class TireBarrierScenarios
     }
 
     // Les index changent avec le lot : l'objet est retrouvé par sa famille.
-    private static JsonNode Tire(JsonObject root) => root["objects"]!.AsArray().Single(x => x!["family"]!.GetValue<string>() == "tireBarrier")!;
+    private static JsonNode Tire(JsonObject root) => root["objects"]!.AsArray().Single(x => x!["id"]!.GetValue<string>() == "sebring-tires-5418")!;
     private static JsonNode Other(JsonObject root) => root["objects"]!.AsArray().First(x => x!["family"]!.GetValue<string>() != "tireBarrier")!;
 
     public static void Manifest(string stageDirectory)
@@ -95,8 +95,8 @@ internal static class TireBarrierScenarios
         StageSolid[] originals = JsonSerializer.Deserialize(source, SessionJsonContext.Stage.StageSolidArray)!;
         string text = File.ReadAllText(Path.Combine(stageDirectory, "trackside_physics.json"));
         TireBarrierManifest.Result valid = TireBarrierManifest.Load(Open, originals);
-        Check(valid.Barriers.Length == 1 && valid.Diagnostics.Length == 0, string.Join("; ", valid.Diagnostics));
-        TireBarrierDefinition b = valid.Barriers[0];
+        Check(valid.Barriers.Length > 1 && valid.Diagnostics.Length == 0, string.Join("; ", valid.Diagnostics));
+        TireBarrierDefinition b = valid.Barriers.Single(x => x.Id == "sebring-tires-5418");
         StageCollisionQuery query = new(valid.Obstacles);
         Check(!query.TryQueryCollision(b.FaceMeters + .05f * b.Normal, .1f, out _), "ancienne face désactivée");
         Check(query.TryQueryCollision(b.FaceMeters - b.Normal * b.StrokeMeters, .1f, out _), "butée active");
@@ -119,7 +119,13 @@ internal static class TireBarrierScenarios
             Stream Changed(string file) => file == "trackside_physics.json"
                 ? new MemoryStream(Encoding.UTF8.GetBytes(root.ToJsonString())) : Open(file);
             TireBarrierManifest.Result result = TireBarrierManifest.Load(Changed, originals);
-            Check(result.Barriers.Length == 0 && result.Diagnostics.Length > 0 && result.Obstacles.SequenceEqual(originals), "entrée invalide : repli atomique et diagnostic");
+            // Erreur d'en-tête : tout est rejeté ; erreur d'entrée : seules les entrées fautives gardent leur collision d'origine.
+            bool whole = root["schemaVersion"]!.GetValue<int>() != 1 || root["frame"]!.GetValue<string>() != "ISO8855"
+                || root["sourcesSha256"]!["obstacles.json"]!.GetValue<string>() == "stale"
+                || root["profiles"]!["tire-row"]!["compressionNsPerM"]!.ToJsonString().StartsWith('-')
+                || root["profiles"]!["tire-row"]!["forceCurve"]![1]![1]!.ToJsonString().StartsWith('-');
+            Check(result.Diagnostics.Length > 0 && result.Barriers.Length < valid.Barriers.Length, "entrée invalide : repli et diagnostic");
+            Check(!whole || result.Barriers.Length == 0, "erreur globale : aucune barrière");
         }
         Stream Missing(string file) => file == "trackside_physics.json" ? throw new FileNotFoundException() : Open(file);
         TireBarrierManifest.Result missing = TireBarrierManifest.Load(Missing, originals);

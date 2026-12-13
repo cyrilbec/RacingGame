@@ -3,6 +3,292 @@
   "objects": [
     {
       "backstopFaceMeters": {
+        "x": -375.545992,
+        "y": 187.216999,
+        "z": -21.446773
+      },
+      "clipCenterMeters": {
+        "x": -375.748301,
+        "y": 186.791225,
+        "z": -21.446773
+      },
+      "clipHalfSizeMeters": {
+        "x": 1.062787,
+        "y": 3.590011,
+        "z": 0.778227
+      },
+      "family": "tireBarrier",
+      "forward": {
+        "x": -0.429171,
+        "y": -0.903223,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.942787,
+        "y": 3.590011,
+        "z": 0.658227
+      },
+      "id": "road_atlanta-tires-1247",
+      "positionMeters": {
+        "x": -376.152918,
+        "y": 185.939678,
+        "z": -21.446773
+      },
+      "profile": "tire-row",
+      "replaceObstacles": [
+        1247
+      ],
+      "retainObstacles": [],
+      "stationMeters": 3990.0,
+      "strokeMeters": 1.414181,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "trackside.json",
+          "indices": [
+            [
+              1309,
+              5
+            ],
+            [
+              1349,
+              5
+            ],
+            [
+              1389,
+              5
+            ],
+            [
+              1399,
+              5
+            ],
+            [
+              1419,
+              5
+            ],
+            [
+              1434,
+              5
+            ],
+            [
+              1454,
+              5
+            ],
+            [
+              1469,
+              5
+            ],
+            [
+              1489,
+              5
+            ],
+            [
+              1499,
+              5
+            ],
+            [
+              1519,
+              5
+            ],
+            [
+              1529,
+              5
+            ],
+            [
+              1539,
+              5
+            ],
+            [
+              1559,
+              5
+            ],
+            [
+              1569,
+              5
+            ],
+            [
+              1589,
+              5
+            ],
+            [
+              1619,
+              5
+            ],
+            [
+              1649,
+              5
+            ]
+          ],
+          "mode": "replace"
+        },
+        {
+          "file": "road_atlanta.glb",
+          "material": "tire_cover",
+          "mesh": 293,
+          "mode": "clip",
+          "node": 293,
+          "nodeName": "T12_Twal_cover.014",
+          "primitive": 0,
+          "triangles": [
+            [
+              438,
+              48
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "backstopFaceMeters": {
+        "x": -361.649541,
+        "y": 180.598984,
+        "z": -21.803068
+      },
+      "clipCenterMeters": {
+        "x": -361.845656,
+        "y": 180.185877,
+        "z": -21.803068
+      },
+      "clipHalfSizeMeters": {
+        "x": 1.03459,
+        "y": 3.639239,
+        "z": 0.796932
+      },
+      "family": "tireBarrier",
+      "forward": {
+        "x": -0.428859,
+        "y": -0.903371,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.91459,
+        "y": 3.639239,
+        "z": 0.676932
+      },
+      "id": "road_atlanta-tires-1249",
+      "positionMeters": {
+        "x": -362.237886,
+        "y": 179.359663,
+        "z": -21.803068
+      },
+      "profile": "tire-row",
+      "replaceObstacles": [
+        1249
+      ],
+      "retainObstacles": [],
+      "stationMeters": 4004.0,
+      "strokeMeters": 1.371885,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "trackside.json",
+          "indices": [
+            [
+              1869,
+              5
+            ],
+            [
+              1889,
+              5
+            ],
+            [
+              1899,
+              5
+            ],
+            [
+              1909,
+              5
+            ],
+            [
+              1919,
+              5
+            ],
+            [
+              1929,
+              5
+            ],
+            [
+              1939,
+              5
+            ],
+            [
+              1949,
+              5
+            ],
+            [
+              1959,
+              5
+            ],
+            [
+              1969,
+              5
+            ],
+            [
+              1979,
+              5
+            ],
+            [
+              1989,
+              5
+            ],
+            [
+              1999,
+              5
+            ],
+            [
+              2009,
+              5
+            ],
+            [
+              2019,
+              5
+            ],
+            [
+              2029,
+              5
+            ],
+            [
+              2039,
+              5
+            ],
+            [
+              2059,
+              5
+            ],
+            [
+              2079,
+              5
+            ]
+          ],
+          "mode": "replace"
+        },
+        {
+          "file": "road_atlanta.glb",
+          "material": "tire_cover",
+          "mesh": 293,
+          "mode": "clip",
+          "node": 293,
+          "nodeName": "T12_Twal_cover.014",
+          "primitive": 0,
+          "triangles": [
+            [
+              528,
+              48
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "backstopFaceMeters": {
         "x": -351.670496,
         "y": 175.84824,
         "z": -22.079812
@@ -56,10 +342,6 @@
             ],
             [
               2069,
-              5
-            ],
-            [
-              2079,
               5
             ],
             [
@@ -185,6 +467,123 @@
             [
               570,
               96
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "backstopFaceMeters": {
+        "x": -341.221797,
+        "y": 170.523403,
+        "z": -22.357748
+      },
+      "clipCenterMeters": {
+        "x": -341.460216,
+        "y": 170.102294,
+        "z": -22.357748
+      },
+      "clipHalfSizeMeters": {
+        "x": 1.087836,
+        "y": 4.236633,
+        "z": 0.815252
+      },
+      "family": "tireBarrier",
+      "forward": {
+        "x": -0.492683,
+        "y": -0.870209,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.967836,
+        "y": 4.236633,
+        "z": 0.695252
+      },
+      "id": "road_atlanta-tires-1251",
+      "positionMeters": {
+        "x": -341.937052,
+        "y": 169.260074,
+        "z": -22.357748
+      },
+      "profile": "tire-row",
+      "replaceObstacles": [
+        1251
+      ],
+      "retainObstacles": [],
+      "stationMeters": 4026.0,
+      "strokeMeters": 1.451754,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "trackside.json",
+          "indices": [
+            [
+              2429,
+              5
+            ],
+            [
+              2449,
+              5
+            ],
+            [
+              2469,
+              10
+            ],
+            [
+              2489,
+              10
+            ],
+            [
+              2509,
+              10
+            ],
+            [
+              2529,
+              10
+            ],
+            [
+              2549,
+              10
+            ],
+            [
+              2569,
+              10
+            ],
+            [
+              2589,
+              10
+            ],
+            [
+              2609,
+              10
+            ],
+            [
+              2629,
+              10
+            ],
+            [
+              2654,
+              5
+            ]
+          ],
+          "mode": "replace"
+        },
+        {
+          "file": "road_atlanta.glb",
+          "material": "tire_cover",
+          "mesh": 293,
+          "mode": "clip",
+          "node": 293,
+          "nodeName": "T12_Twal_cover.014",
+          "primitive": 0,
+          "triangles": [
+            [
+              660,
+              60
             ]
           ]
         }
@@ -361,6 +760,147 @@
     },
     {
       "backstopFaceMeters": {
+        "x": -316.141819,
+        "y": 156.049687,
+        "z": -23.032031
+      },
+      "clipCenterMeters": {
+        "x": -316.435597,
+        "y": 155.597144,
+        "z": -23.032031
+      },
+      "clipHalfSizeMeters": {
+        "x": 1.199076,
+        "y": 6.498834,
+        "z": 0.851969
+      },
+      "family": "tireBarrier",
+      "forward": {
+        "x": -0.5445,
+        "y": -0.838761,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 1.079076,
+        "y": 6.498834,
+        "z": 0.731969
+      },
+      "id": "road_atlanta-tires-1253",
+      "positionMeters": {
+        "x": -317.023154,
+        "y": 154.692057,
+        "z": -23.032031
+      },
+      "profile": "tire-row",
+      "replaceObstacles": [
+        1253
+      ],
+      "retainObstacles": [],
+      "stationMeters": 4052.0,
+      "strokeMeters": 1.618614,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "trackside.json",
+          "indices": [
+            [
+              3114,
+              5
+            ],
+            [
+              3129,
+              5
+            ],
+            [
+              3149,
+              10
+            ],
+            [
+              3169,
+              10
+            ],
+            [
+              3189,
+              10
+            ],
+            [
+              3209,
+              10
+            ],
+            [
+              3229,
+              10
+            ],
+            [
+              3249,
+              10
+            ],
+            [
+              3269,
+              10
+            ],
+            [
+              3289,
+              10
+            ],
+            [
+              3334,
+              10
+            ],
+            [
+              3369,
+              10
+            ],
+            [
+              3424,
+              10
+            ],
+            [
+              3474,
+              10
+            ],
+            [
+              3520,
+              10
+            ],
+            [
+              3560,
+              10
+            ],
+            [
+              3601,
+              10
+            ],
+            [
+              3641,
+              5
+            ]
+          ],
+          "mode": "replace"
+        },
+        {
+          "file": "road_atlanta.glb",
+          "material": "tire_cover",
+          "mesh": 293,
+          "mode": "clip",
+          "node": 293,
+          "nodeName": "T12_Twal_cover.014",
+          "primitive": 0,
+          "triangles": [
+            [
+              822,
+              84
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "backstopFaceMeters": {
         "x": -304.17429,
         "y": 148.674141,
         "z": -23.425443
@@ -518,6 +1058,107 @@
     },
     {
       "backstopFaceMeters": {
+        "x": -295.606001,
+        "y": 143.459626,
+        "z": -23.754349
+      },
+      "clipCenterMeters": {
+        "x": -295.837091,
+        "y": 143.076677,
+        "z": -23.754349
+      },
+      "clipHalfSizeMeters": {
+        "x": 1.014546,
+        "y": 2.395976,
+        "z": 0.759651
+      },
+      "family": "tireBarrier",
+      "forward": {
+        "x": -0.516665,
+        "y": -0.856188,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.894546,
+        "y": 2.395976,
+        "z": 0.639651
+      },
+      "id": "road_atlanta-tires-1255",
+      "positionMeters": {
+        "x": -296.299272,
+        "y": 142.310777,
+        "z": -23.754349
+      },
+      "profile": "tire-row",
+      "replaceObstacles": [
+        1255
+      ],
+      "retainObstacles": [],
+      "stationMeters": 4076.0,
+      "strokeMeters": 1.341819,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "trackside.json",
+          "indices": [
+            [
+              4274,
+              5
+            ],
+            [
+              4314,
+              5
+            ],
+            [
+              4329,
+              10
+            ],
+            [
+              4354,
+              10
+            ],
+            [
+              4379,
+              10
+            ],
+            [
+              4399,
+              10
+            ],
+            [
+              4419,
+              5
+            ],
+            [
+              4429,
+              5
+            ]
+          ],
+          "mode": "replace"
+        },
+        {
+          "file": "road_atlanta.glb",
+          "material": "tire_cover",
+          "mesh": 293,
+          "mode": "clip",
+          "node": 293,
+          "nodeName": "T12_Twal_cover.014",
+          "primitive": 0,
+          "triangles": [
+            [
+              990,
+              54
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "backstopFaceMeters": {
         "x": -415.220824,
         "y": 198.05015,
         "z": -20.834805
@@ -631,6 +1272,127 @@
     },
     {
       "backstopFaceMeters": {
+        "x": -410.729425,
+        "y": 195.542024,
+        "z": -20.913885
+      },
+      "clipCenterMeters": {
+        "x": -410.972915,
+        "y": 195.120085,
+        "z": -20.913885
+      },
+      "clipHalfSizeMeters": {
+        "x": 1.094308,
+        "y": 2.946044,
+        "z": 0.738115
+      },
+      "family": "tireBarrier",
+      "forward": {
+        "x": -0.499821,
+        "y": -0.866129,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.974308,
+        "y": 2.946044,
+        "z": 0.618115
+      },
+      "id": "road_atlanta-tires-1281",
+      "positionMeters": {
+        "x": -411.459895,
+        "y": 194.276209,
+        "z": -20.913885
+      },
+      "profile": "tire-row",
+      "replaceObstacles": [
+        1281
+      ],
+      "retainObstacles": [],
+      "stationMeters": 3958.0,
+      "strokeMeters": 1.461463,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "trackside.json",
+          "indices": [
+            [
+              487,
+              5
+            ],
+            [
+              519,
+              5
+            ],
+            [
+              549,
+              10
+            ],
+            [
+              579,
+              10
+            ],
+            [
+              609,
+              5
+            ],
+            [
+              619,
+              5
+            ],
+            [
+              644,
+              10
+            ],
+            [
+              674,
+              5
+            ],
+            [
+              689,
+              5
+            ],
+            [
+              709,
+              5
+            ],
+            [
+              719,
+              5
+            ],
+            [
+              749,
+              5
+            ],
+            [
+              784,
+              5
+            ]
+          ],
+          "mode": "replace"
+        },
+        {
+          "file": "road_atlanta.glb",
+          "material": "tire_cover",
+          "mesh": 292,
+          "mode": "clip",
+          "node": 292,
+          "nodeName": "T12_Twal_cover.013",
+          "primitive": 0,
+          "triangles": [
+            [
+              72,
+              42
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "backstopFaceMeters": {
         "x": -405.787996,
         "y": 192.735531,
         "z": -20.974381
@@ -679,15 +1441,7 @@
           "file": "trackside.json",
           "indices": [
             [
-              719,
-              5
-            ],
-            [
               759,
-              5
-            ],
-            [
-              784,
               5
             ],
             [
@@ -760,13 +1514,825 @@
     },
     {
       "backstopFaceMeters": {
-        "x": 104.77737,
-        "y": -128.118332,
+        "x": -401.761918,
+        "y": 190.416285,
+        "z": -21.075295
+      },
+      "clipCenterMeters": {
+        "x": -402.009838,
+        "y": 190.005752,
+        "z": -21.075295
+      },
+      "clipHalfSizeMeters": {
+        "x": 1.07917,
+        "y": 1.824028,
+        "z": 0.714705
+      },
+      "family": "tireBarrier",
+      "forward": {
+        "x": -0.516946,
+        "y": -0.856018,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.95917,
+        "y": 1.824028,
+        "z": 0.594705
+      },
+      "id": "road_atlanta-tires-1283",
+      "positionMeters": {
+        "x": -402.505677,
+        "y": 189.184685,
+        "z": -21.075295
+      },
+      "profile": "tire-row",
+      "replaceObstacles": [
+        1283
+      ],
+      "retainObstacles": [],
+      "stationMeters": 3966.0,
+      "strokeMeters": 1.438755,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "trackside.json",
+          "indices": [
+            [
+              1014,
+              5
+            ],
+            [
+              1064,
+              5
+            ],
+            [
+              1109,
+              5
+            ],
+            [
+              1124,
+              5
+            ],
+            [
+              1154,
+              5
+            ],
+            [
+              1169,
+              5
+            ],
+            [
+              1194,
+              5
+            ],
+            [
+              1209,
+              5
+            ],
+            [
+              1254,
+              5
+            ]
+          ],
+          "mode": "replace"
+        },
+        {
+          "file": "road_atlanta.glb",
+          "material": "tire_cover",
+          "mesh": 292,
+          "mode": "clip",
+          "node": 292,
+          "nodeName": "T12_Twal_cover.013",
+          "primitive": 0,
+          "triangles": [
+            [
+              144,
+              24
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "backstopFaceMeters": {
+        "x": -398.815289,
+        "y": 188.705725,
+        "z": -21.122865
+      },
+      "clipCenterMeters": {
+        "x": -399.050118,
+        "y": 188.296574,
+        "z": -21.122865
+      },
+      "clipHalfSizeMeters": {
+        "x": 1.063505,
+        "y": 1.662261,
+        "z": 0.720135
+      },
+      "family": "tireBarrier",
+      "forward": {
+        "x": -0.497782,
+        "y": -0.867302,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.943505,
+        "y": 1.662261,
+        "z": 0.600135
+      },
+      "id": "road_atlanta-tires-1284",
+      "positionMeters": {
+        "x": -399.519778,
+        "y": 187.47827,
+        "z": -21.122865
+      },
+      "profile": "tire-row",
+      "replaceObstacles": [
+        1284
+      ],
+      "retainObstacles": [],
+      "stationMeters": 3968.0,
+      "strokeMeters": 1.415257,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "trackside.json",
+          "indices": [
+            [
+              1239,
+              5
+            ],
+            [
+              1289,
+              5
+            ],
+            [
+              1299,
+              5
+            ],
+            [
+              1339,
+              10
+            ],
+            [
+              1379,
+              10
+            ],
+            [
+              1424,
+              5
+            ]
+          ],
+          "mode": "replace"
+        },
+        {
+          "file": "road_atlanta.glb",
+          "material": "tire_cover",
+          "mesh": 292,
+          "mode": "clip",
+          "node": 292,
+          "nodeName": "T12_Twal_cover.013",
+          "primitive": 0,
+          "triangles": [
+            [
+              162,
+              36
+            ],
+            [
+              228,
+              4
+            ],
+            [
+              234,
+              36
+            ],
+            [
+              272,
+              2
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "backstopFaceMeters": {
+        "x": 98.635322,
+        "y": -207.774586,
+        "z": -30.802255
+      },
+      "clipCenterMeters": {
+        "x": 98.142545,
+        "y": -207.674773,
+        "z": -30.802255
+      },
+      "clipHalfSizeMeters": {
+        "x": 1.125568,
+        "y": 3.223664,
+        "z": 0.867745
+      },
+      "family": "tireBarrier",
+      "forward": {
+        "x": -0.980097,
+        "y": 0.19852,
+        "z": -0.0
+      },
+      "halfSizeMeters": {
+        "x": 1.005568,
+        "y": 3.223664,
+        "z": 0.747745
+      },
+      "id": "road_atlanta-tires-145",
+      "positionMeters": {
+        "x": 97.15699,
+        "y": -207.475148,
+        "z": -30.802255
+      },
+      "profile": "tire-row",
+      "replaceObstacles": [
+        145
+      ],
+      "retainObstacles": [],
+      "stationMeters": 556.0,
+      "strokeMeters": 1.508352,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "trackside.json",
+          "indices": [
+            [
+              7529,
+              86
+            ]
+          ],
+          "mode": "replace"
+        },
+        {
+          "file": "road_atlanta.glb",
+          "material": "tire_cover",
+          "mesh": 286,
+          "mode": "clip",
+          "node": 286,
+          "nodeName": "T1_Twal_cover.002",
+          "primitive": 0,
+          "triangles": [
+            [
+              666,
+              48
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "backstopFaceMeters": {
+        "x": 101.540995,
+        "y": -189.914687,
+        "z": -31.579029
+      },
+      "clipCenterMeters": {
+        "x": 101.034388,
+        "y": -189.836365,
+        "z": -31.579029
+      },
+      "clipHalfSizeMeters": {
+        "x": 1.145251,
+        "y": 4.148412,
+        "z": 0.853971
+      },
+      "family": "tireBarrier",
+      "forward": {
+        "x": -0.988259,
+        "y": 0.152786,
+        "z": -0.0
+      },
+      "halfSizeMeters": {
+        "x": 1.025251,
+        "y": 4.148412,
+        "z": 0.733971
+      },
+      "id": "road_atlanta-tires-148",
+      "positionMeters": {
+        "x": 100.021174,
+        "y": -189.679721,
+        "z": -31.579029
+      },
+      "profile": "tire-row",
+      "replaceObstacles": [
+        148
+      ],
+      "retainObstacles": [],
+      "stationMeters": 540.0,
+      "strokeMeters": 1.537877,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "trackside.json",
+          "indices": [
+            [
+              7284,
+              110
+            ]
+          ],
+          "mode": "replace"
+        },
+        {
+          "file": "road_atlanta.glb",
+          "material": "tire_cover",
+          "mesh": 286,
+          "mode": "clip",
+          "node": 286,
+          "nodeName": "T1_Twal_cover.002",
+          "primitive": 0,
+          "triangles": [
+            [
+              552,
+              54
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "backstopFaceMeters": {
+        "x": 104.168812,
+        "y": -170.519804,
+        "z": -32.17467
+      },
+      "clipCenterMeters": {
+        "x": 103.689818,
+        "y": -170.426853,
+        "z": -32.17467
+      },
+      "clipHalfSizeMeters": {
+        "x": 1.095858,
+        "y": 5.851706,
+        "z": 0.86533
+      },
+      "family": "tireBarrier",
+      "forward": {
+        "x": -0.981687,
+        "y": 0.190502,
+        "z": -0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.975858,
+        "y": 5.851706,
+        "z": 0.74533
+      },
+      "id": "road_atlanta-tires-151",
+      "positionMeters": {
+        "x": 102.731831,
+        "y": -170.24095,
+        "z": -32.17467
+      },
+      "profile": "tire-row",
+      "replaceObstacles": [
+        151
+      ],
+      "retainObstacles": [],
+      "stationMeters": 524.0,
+      "strokeMeters": 1.463787,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "trackside.json",
+          "indices": [
+            [
+              6899,
+              10
+            ],
+            [
+              6914,
+              10
+            ],
+            [
+              6929,
+              10
+            ],
+            [
+              6944,
+              10
+            ],
+            [
+              6959,
+              10
+            ],
+            [
+              6974,
+              10
+            ],
+            [
+              6989,
+              10
+            ],
+            [
+              7004,
+              10
+            ],
+            [
+              7019,
+              10
+            ],
+            [
+              7034,
+              10
+            ],
+            [
+              7049,
+              10
+            ],
+            [
+              7064,
+              10
+            ],
+            [
+              7079,
+              10
+            ],
+            [
+              7094,
+              10
+            ],
+            [
+              7109,
+              10
+            ]
+          ],
+          "mode": "replace"
+        },
+        {
+          "file": "road_atlanta.glb",
+          "material": "tire_cover",
+          "mesh": 286,
+          "mode": "clip",
+          "node": 286,
+          "nodeName": "T1_Twal_cover.002",
+          "primitive": 0,
+          "triangles": [
+            [
+              390,
+              72
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "backstopFaceMeters": {
+        "x": 106.172576,
+        "y": -158.984466,
+        "z": -32.435895
+      },
+      "clipCenterMeters": {
+        "x": 105.702133,
+        "y": -158.909391,
+        "z": -32.435895
+      },
+      "clipHalfSizeMeters": {
+        "x": 1.072789,
+        "y": 5.862947,
+        "z": 0.823105
+      },
+      "family": "tireBarrier",
+      "forward": {
+        "x": -0.987505,
+        "y": 0.15759,
+        "z": -0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.952789,
+        "y": 5.862947,
+        "z": 0.703105
+      },
+      "id": "road_atlanta-tires-152",
+      "positionMeters": {
+        "x": 104.76125,
+        "y": -158.759241,
+        "z": -32.435895
+      },
+      "profile": "tire-row",
+      "replaceObstacles": [
+        152
+      ],
+      "retainObstacles": [],
+      "stationMeters": 516.0,
+      "strokeMeters": 1.429184,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "trackside.json",
+          "indices": [
+            [
+              6674,
+              10
+            ],
+            [
+              6689,
+              10
+            ],
+            [
+              6704,
+              10
+            ],
+            [
+              6719,
+              10
+            ],
+            [
+              6734,
+              10
+            ],
+            [
+              6749,
+              10
+            ],
+            [
+              6764,
+              10
+            ],
+            [
+              6779,
+              10
+            ],
+            [
+              6794,
+              10
+            ],
+            [
+              6809,
+              10
+            ],
+            [
+              6824,
+              10
+            ],
+            [
+              6839,
+              10
+            ],
+            [
+              6854,
+              10
+            ],
+            [
+              6869,
+              10
+            ],
+            [
+              6884,
+              10
+            ]
+          ],
+          "mode": "replace"
+        },
+        {
+          "file": "road_atlanta.glb",
+          "material": "tire_cover",
+          "mesh": 286,
+          "mode": "clip",
+          "node": 286,
+          "nodeName": "T1_Twal_cover.002",
+          "primitive": 0,
+          "triangles": [
+            [
+              318,
+              78
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "backstopFaceMeters": {
+        "x": 107.575641,
+        "y": -149.947397,
+        "z": -32.590132
+      },
+      "clipCenterMeters": {
+        "x": 107.089056,
+        "y": -149.88217,
+        "z": -32.590132
+      },
+      "clipHalfSizeMeters": {
+        "x": 1.101875,
+        "y": 3.299027,
+        "z": 0.759868
+      },
+      "family": "tireBarrier",
+      "forward": {
+        "x": -0.991134,
+        "y": 0.132864,
+        "z": -0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.981875,
+        "y": 3.299027,
+        "z": 0.639868
+      },
+      "id": "road_atlanta-tires-153",
+      "positionMeters": {
+        "x": 106.115887,
+        "y": -149.751714,
+        "z": -32.590132
+      },
+      "profile": "tire-row",
+      "replaceObstacles": [
+        153
+      ],
+      "retainObstacles": [],
+      "stationMeters": 508.0,
+      "strokeMeters": 1.472812,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "trackside.json",
+          "indices": [
+            [
+              6554,
+              10
+            ],
+            [
+              6569,
+              10
+            ],
+            [
+              6584,
+              10
+            ],
+            [
+              6599,
+              10
+            ],
+            [
+              6614,
+              10
+            ],
+            [
+              6629,
+              10
+            ],
+            [
+              6644,
+              10
+            ],
+            [
+              6659,
+              10
+            ]
+          ],
+          "mode": "replace"
+        },
+        {
+          "file": "road_atlanta.glb",
+          "material": "tire_cover",
+          "mesh": 286,
+          "mode": "clip",
+          "node": 286,
+          "nodeName": "T1_Twal_cover.002",
+          "primitive": 0,
+          "triangles": [
+            [
+              282,
+              42
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "backstopFaceMeters": {
+        "x": 105.677163,
+        "y": -123.274256,
+        "z": -32.28913
+      },
+      "clipCenterMeters": {
+        "x": 105.170147,
+        "y": -123.197872,
+        "z": -32.28913
+      },
+      "clipHalfSizeMeters": {
+        "x": 1.145474,
+        "y": 2.340842,
+        "z": 0.81087
+      },
+      "family": "tireBarrier",
+      "forward": {
+        "x": -0.988841,
+        "y": 0.148974,
+        "z": -0.0
+      },
+      "halfSizeMeters": {
+        "x": 1.025474,
+        "y": 2.340842,
+        "z": 0.69087
+      },
+      "id": "road_atlanta-tires-229",
+      "positionMeters": {
+        "x": 104.156116,
+        "y": -123.045103,
+        "z": -32.28913
+      },
+      "profile": "tire-row",
+      "replaceObstacles": [
+        229
+      ],
+      "retainObstacles": [],
+      "stationMeters": 488.0,
+      "strokeMeters": 1.538212,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "trackside.json",
+          "indices": [
+            [
+              5655,
+              18
+            ],
+            [
+              5683,
+              18
+            ],
+            [
+              5711,
+              18
+            ],
+            [
+              5739,
+              18
+            ],
+            [
+              5767,
+              18
+            ],
+            [
+              5795,
+              18
+            ]
+          ],
+          "mode": "replace"
+        },
+        {
+          "file": "road_atlanta.glb",
+          "material": "tire_cover",
+          "mesh": 285,
+          "mode": "clip",
+          "node": 285,
+          "nodeName": "T1_Twal_cover",
+          "primitive": 0,
+          "triangles": [
+            [
+              0,
+              6
+            ],
+            [
+              60,
+              42
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "backstopFaceMeters": {
+        "x": 104.775585,
+        "y": -128.11797,
         "z": -32.344229
       },
       "clipCenterMeters": {
-        "x": 104.28784,
-        "y": -128.01905,
+        "x": 104.286055,
+        "y": -128.018688,
         "z": -32.344229
       },
       "clipHalfSizeMeters": {
@@ -787,8 +2353,8 @@
       },
       "id": "road_atlanta-tires-230",
       "positionMeters": {
-        "x": 103.30878,
-        "y": -127.820485,
+        "x": 103.306995,
+        "y": -127.820123,
         "z": -32.344229
       },
       "profile": "tire-row",
@@ -853,6 +2419,390 @@
           "triangles": [
             [
               96,
+              36
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "backstopFaceMeters": {
+        "x": 103.842742,
+        "y": -132.724994,
+        "z": -32.36684
+      },
+      "clipCenterMeters": {
+        "x": 103.339318,
+        "y": -132.610966,
+        "z": -32.36684
+      },
+      "clipHalfSizeMeters": {
+        "x": 1.152353,
+        "y": 2.152563,
+        "z": 0.79816
+      },
+      "family": "tireBarrier",
+      "forward": {
+        "x": -0.975294,
+        "y": 0.22091,
+        "z": -0.0
+      },
+      "halfSizeMeters": {
+        "x": 1.032353,
+        "y": 2.152563,
+        "z": 0.67816
+      },
+      "id": "road_atlanta-tires-231",
+      "positionMeters": {
+        "x": 102.332471,
+        "y": -132.382909,
+        "z": -32.36684
+      },
+      "profile": "tire-row",
+      "replaceObstacles": [
+        231
+      ],
+      "retainObstacles": [],
+      "stationMeters": 496.0,
+      "strokeMeters": 1.548529,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "trackside.json",
+          "indices": [
+            [
+              5995,
+              14
+            ],
+            [
+              6019,
+              9
+            ],
+            [
+              6033,
+              9
+            ],
+            [
+              6047,
+              9
+            ],
+            [
+              6061,
+              9
+            ],
+            [
+              6075,
+              9
+            ],
+            [
+              6089,
+              9
+            ],
+            [
+              6103,
+              9
+            ],
+            [
+              6117,
+              9
+            ],
+            [
+              6131,
+              9
+            ],
+            [
+              6145,
+              9
+            ]
+          ],
+          "mode": "replace"
+        },
+        {
+          "file": "road_atlanta.glb",
+          "material": "tire_cover",
+          "mesh": 285,
+          "mode": "clip",
+          "node": 285,
+          "nodeName": "T1_Twal_cover",
+          "primitive": 0,
+          "triangles": [
+            [
+              126,
+              30
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "backstopFaceMeters": {
+        "x": 102.747561,
+        "y": -136.645914,
+        "z": -32.408137
+      },
+      "clipCenterMeters": {
+        "x": 102.279704,
+        "y": -136.509619,
+        "z": -32.408137
+      },
+      "clipHalfSizeMeters": {
+        "x": 1.09461,
+        "y": 1.8842,
+        "z": 0.781863
+      },
+      "family": "tireBarrier",
+      "forward": {
+        "x": -0.96009,
+        "y": 0.27969,
+        "z": -0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.97461,
+        "y": 1.8842,
+        "z": 0.661863
+      },
+      "id": "road_atlanta-tires-232",
+      "positionMeters": {
+        "x": 101.343991,
+        "y": -136.237031,
+        "z": -32.408137
+      },
+      "profile": "tire-row",
+      "replaceObstacles": [
+        232
+      ],
+      "retainObstacles": [],
+      "stationMeters": 498.0,
+      "strokeMeters": 1.461915,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "trackside.json",
+          "indices": [
+            [
+              6159,
+              9
+            ],
+            [
+              6173,
+              9
+            ],
+            [
+              6187,
+              9
+            ],
+            [
+              6201,
+              9
+            ],
+            [
+              6215,
+              18
+            ],
+            [
+              6243,
+              14
+            ],
+            [
+              6262,
+              4
+            ],
+            [
+              6276,
+              18
+            ]
+          ],
+          "mode": "replace"
+        },
+        {
+          "file": "road_atlanta.glb",
+          "material": "tire_cover",
+          "mesh": 285,
+          "mode": "clip",
+          "node": 285,
+          "nodeName": "T1_Twal_cover",
+          "primitive": 0,
+          "triangles": [
+            [
+              150,
+              30
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "backstopFaceMeters": {
+        "x": 101.832103,
+        "y": -139.998144,
+        "z": -32.413637
+      },
+      "clipCenterMeters": {
+        "x": 101.357463,
+        "y": -139.875418,
+        "z": -32.413637
+      },
+      "clipHalfSizeMeters": {
+        "x": 1.100498,
+        "y": 1.682785,
+        "z": 0.787363
+      },
+      "family": "tireBarrier",
+      "forward": {
+        "x": -0.96816,
+        "y": 0.250334,
+        "z": -0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.980498,
+        "y": 1.682785,
+        "z": 0.667363
+      },
+      "id": "road_atlanta-tires-233",
+      "positionMeters": {
+        "x": 100.408184,
+        "y": -139.629966,
+        "z": -32.413637
+      },
+      "profile": "tire-row",
+      "replaceObstacles": [
+        233
+      ],
+      "retainObstacles": [],
+      "stationMeters": 500.0,
+      "strokeMeters": 1.470747,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "trackside.json",
+          "indices": [
+            [
+              6309,
+              9
+            ],
+            [
+              6323,
+              9
+            ],
+            [
+              6342,
+              14
+            ],
+            [
+              6361,
+              4
+            ],
+            [
+              6375,
+              18
+            ],
+            [
+              6408,
+              18
+            ]
+          ],
+          "mode": "replace"
+        },
+        {
+          "file": "road_atlanta.glb",
+          "material": "tire_cover",
+          "mesh": 285,
+          "mode": "clip",
+          "node": 285,
+          "nodeName": "T1_Twal_cover",
+          "primitive": 0,
+          "triangles": [
+            [
+              174,
+              30
+            ],
+            [
+              276,
+              6
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "backstopFaceMeters": {
+        "x": 71.561752,
+        "y": -271.757055,
+        "z": -24.734345
+      },
+      "clipCenterMeters": {
+        "x": 71.174509,
+        "y": -271.466358,
+        "z": -24.734345
+      },
+      "clipHalfSizeMeters": {
+        "x": 1.088422,
+        "y": 2.307,
+        "z": 0.898655
+      },
+      "family": "tireBarrier",
+      "forward": {
+        "x": -0.799737,
+        "y": 0.600351,
+        "z": -0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.968422,
+        "y": 2.307,
+        "z": 0.778655
+      },
+      "id": "road_atlanta-tires-283",
+      "positionMeters": {
+        "x": 70.400026,
+        "y": -270.884965,
+        "z": -24.734345
+      },
+      "profile": "tire-row",
+      "replaceObstacles": [
+        283
+      ],
+      "retainObstacles": [],
+      "stationMeters": 616.0,
+      "strokeMeters": 1.452634,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "trackside.json",
+          "indices": [
+            [
+              8538,
+              71
+            ]
+          ],
+          "mode": "replace"
+        },
+        {
+          "file": "road_atlanta.glb",
+          "material": "tire_cover",
+          "mesh": 286,
+          "mode": "clip",
+          "node": 286,
+          "nodeName": "T1_Twal_cover.002",
+          "primitive": 0,
+          "triangles": [
+            [
+              1086,
               36
             ]
           ]
@@ -927,6 +2877,427 @@
             [
               1032,
               60
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "backstopFaceMeters": {
+        "x": 81.206619,
+        "y": -256.168542,
+        "z": -26.643832
+      },
+      "clipCenterMeters": {
+        "x": 80.76103,
+        "y": -255.9546,
+        "z": -26.643832
+      },
+      "clipHalfSizeMeters": {
+        "x": 1.108576,
+        "y": 3.37506,
+        "z": 1.064168
+      },
+      "family": "tireBarrier",
+      "forward": {
+        "x": -0.901476,
+        "y": 0.432828,
+        "z": -0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.988576,
+        "y": 3.37506,
+        "z": 0.944168
+      },
+      "id": "road_atlanta-tires-286",
+      "positionMeters": {
+        "x": 79.869852,
+        "y": -255.526717,
+        "z": -26.643832
+      },
+      "profile": "tire-row",
+      "replaceObstacles": [
+        286
+      ],
+      "retainObstacles": [],
+      "stationMeters": 600.0,
+      "strokeMeters": 1.482864,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "trackside.json",
+          "indices": [
+            [
+              8243,
+              107
+            ]
+          ],
+          "mode": "replace"
+        },
+        {
+          "file": "road_atlanta.glb",
+          "material": "tire_cover",
+          "mesh": 286,
+          "mode": "clip",
+          "node": 286,
+          "nodeName": "T1_Twal_cover.002",
+          "primitive": 0,
+          "triangles": [
+            [
+              972,
+              48
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "backstopFaceMeters": {
+        "x": 83.810247,
+        "y": -250.724498,
+        "z": -27.210596
+      },
+      "clipCenterMeters": {
+        "x": 83.366773,
+        "y": -250.511923,
+        "z": -27.210596
+      },
+      "clipHalfSizeMeters": {
+        "x": 1.103579,
+        "y": 2.708654,
+        "z": 0.933404
+      },
+      "family": "tireBarrier",
+      "forward": {
+        "x": -0.901756,
+        "y": 0.432246,
+        "z": -0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.983579,
+        "y": 2.708654,
+        "z": 0.813404
+      },
+      "id": "road_atlanta-tires-287",
+      "positionMeters": {
+        "x": 82.479825,
+        "y": -250.086775,
+        "z": -27.210596
+      },
+      "profile": "tire-row",
+      "replaceObstacles": [
+        287
+      ],
+      "retainObstacles": [],
+      "stationMeters": 594.0,
+      "strokeMeters": 1.475369,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "trackside.json",
+          "indices": [
+            [
+              8169,
+              74
+            ]
+          ],
+          "mode": "replace"
+        },
+        {
+          "file": "road_atlanta.glb",
+          "material": "tire_cover",
+          "mesh": 286,
+          "mode": "clip",
+          "node": 286,
+          "nodeName": "T1_Twal_cover.002",
+          "primitive": 0,
+          "triangles": [
+            [
+              942,
+              36
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "backstopFaceMeters": {
+        "x": 88.072223,
+        "y": -241.47391,
+        "z": -28.262334
+      },
+      "clipCenterMeters": {
+        "x": 87.603858,
+        "y": -241.286913,
+        "z": -28.262334
+      },
+      "clipHalfSizeMeters": {
+        "x": 1.12863,
+        "y": 2.910706,
+        "z": 1.023666
+      },
+      "family": "tireBarrier",
+      "forward": {
+        "x": -0.928715,
+        "y": 0.370793,
+        "z": -0.0
+      },
+      "halfSizeMeters": {
+        "x": 1.00863,
+        "y": 2.910706,
+        "z": 0.903666
+      },
+      "id": "road_atlanta-tires-289",
+      "positionMeters": {
+        "x": 86.667129,
+        "y": -240.91292,
+        "z": -28.262334
+      },
+      "profile": "tire-row",
+      "replaceObstacles": [
+        289
+      ],
+      "retainObstacles": [],
+      "stationMeters": 586.0,
+      "strokeMeters": 1.512945,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "trackside.json",
+          "indices": [
+            [
+              7997,
+              108
+            ]
+          ],
+          "mode": "replace"
+        },
+        {
+          "file": "road_atlanta.glb",
+          "material": "tire_cover",
+          "mesh": 286,
+          "mode": "clip",
+          "node": 286,
+          "nodeName": "T1_Twal_cover.002",
+          "primitive": 0,
+          "triangles": [
+            [
+              876,
+              2
+            ],
+            [
+              880,
+              38
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "backstopFaceMeters": {
+        "x": 63.286114,
+        "y": -277.417417,
+        "z": -23.730025
+      },
+      "clipCenterMeters": {
+        "x": 63.278563,
+        "y": -276.926615,
+        "z": -23.730025
+      },
+      "clipHalfSizeMeters": {
+        "x": 1.101719,
+        "y": 1.000115,
+        "z": 0.845975
+      },
+      "family": "tireBarrier",
+      "forward": {
+        "x": -0.015383,
+        "y": 0.999882,
+        "z": -0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.981719,
+        "y": 1.000115,
+        "z": 0.725975
+      },
+      "id": "road_atlanta-tires-323",
+      "positionMeters": {
+        "x": 63.263461,
+        "y": -275.945012,
+        "z": -23.730025
+      },
+      "profile": "tire-row",
+      "replaceObstacles": [
+        323
+      ],
+      "retainObstacles": [],
+      "stationMeters": 622.0,
+      "strokeMeters": 1.472579,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "trackside.json",
+          "indices": [
+            [
+              8680,
+              4
+            ],
+            [
+              8689,
+              14
+            ],
+            [
+              8715,
+              5
+            ],
+            [
+              8840,
+              12
+            ]
+          ],
+          "mode": "replace"
+        },
+        {
+          "file": "road_atlanta.glb",
+          "material": "tire_cover",
+          "mesh": 281,
+          "mode": "clip",
+          "node": 281,
+          "nodeName": "T1_Twal_cover.003",
+          "primitive": 0,
+          "triangles": [
+            [
+              0,
+              24
+            ],
+            [
+              54,
+              2
+            ],
+            [
+              58,
+              26
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "backstopFaceMeters": {
+        "x": 60.868052,
+        "y": -277.488889,
+        "z": -23.538109
+      },
+      "clipCenterMeters": {
+        "x": 60.854455,
+        "y": -276.992605,
+        "z": -23.538109
+      },
+      "clipHalfSizeMeters": {
+        "x": 1.11294,
+        "y": 1.485548,
+        "z": 0.872891
+      },
+      "family": "tireBarrier",
+      "forward": {
+        "x": -0.027387,
+        "y": 0.999625,
+        "z": -0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.99294,
+        "y": 1.485548,
+        "z": 0.752891
+      },
+      "id": "road_atlanta-tires-324",
+      "positionMeters": {
+        "x": 60.827261,
+        "y": -276.000038,
+        "z": -23.538109
+      },
+      "profile": "tire-row",
+      "replaceObstacles": [
+        324
+      ],
+      "retainObstacles": [],
+      "stationMeters": 624.0,
+      "strokeMeters": 1.48941,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "trackside.json",
+          "indices": [
+            [
+              8671,
+              5
+            ],
+            [
+              8684,
+              5
+            ],
+            [
+              8703,
+              12
+            ],
+            [
+              8725,
+              14
+            ],
+            [
+              8743,
+              5
+            ],
+            [
+              8858,
+              18
+            ],
+            [
+              8881,
+              6
+            ]
+          ],
+          "mode": "replace"
+        },
+        {
+          "file": "road_atlanta.glb",
+          "material": "tire_cover",
+          "mesh": 281,
+          "mode": "clip",
+          "node": 281,
+          "nodeName": "T1_Twal_cover.003",
+          "primitive": 0,
+          "triangles": [
+            [
+              73,
+              1
+            ],
+            [
+              76,
+              1
+            ],
+            [
+              78,
+              24
             ]
           ]
         }
@@ -1012,6 +3383,91 @@
             [
               90,
               30
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "backstopFaceMeters": {
+        "x": 55.159483,
+        "y": -277.86305,
+        "z": -23.149078
+      },
+      "clipCenterMeters": {
+        "x": 55.121515,
+        "y": -277.37137,
+        "z": -23.149078
+      },
+      "clipHalfSizeMeters": {
+        "x": 1.106286,
+        "y": 1.323855,
+        "z": 0.885922
+      },
+      "family": "tireBarrier",
+      "forward": {
+        "x": -0.076991,
+        "y": 0.997032,
+        "z": -0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.986286,
+        "y": 1.323855,
+        "z": 0.765922
+      },
+      "id": "road_atlanta-tires-326",
+      "positionMeters": {
+        "x": 55.04558,
+        "y": -276.388011,
+        "z": -23.149078
+      },
+      "profile": "tire-row",
+      "replaceObstacles": [
+        326
+      ],
+      "retainObstacles": [],
+      "stationMeters": 626.0,
+      "strokeMeters": 1.47943,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "trackside.json",
+          "indices": [
+            [
+              8781,
+              18
+            ],
+            [
+              8804,
+              18
+            ],
+            [
+              8911,
+              12
+            ],
+            [
+              8940,
+              12
+            ]
+          ],
+          "mode": "replace"
+        },
+        {
+          "file": "road_atlanta.glb",
+          "material": "tire_cover",
+          "mesh": 281,
+          "mode": "clip",
+          "node": 281,
+          "nodeName": "T1_Twal_cover.003",
+          "primitive": 0,
+          "triangles": [
+            [
+              108,
+              24
             ]
           ]
         }
@@ -1206,6 +3662,216 @@
             [
               72,
               42
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "backstopFaceMeters": {
+        "x": 29.301171,
+        "y": -311.721354,
+        "z": -19.489361
+      },
+      "clipCenterMeters": {
+        "x": 29.313249,
+        "y": -311.219246,
+        "z": -19.489361
+      },
+      "clipHalfSizeMeters": {
+        "x": 1.124507,
+        "y": 1.480421,
+        "z": 0.918639
+      },
+      "family": "tireBarrier",
+      "forward": {
+        "x": 0.024048,
+        "y": 0.999711,
+        "z": -0.0
+      },
+      "halfSizeMeters": {
+        "x": 1.004507,
+        "y": 1.480421,
+        "z": 0.798639
+      },
+      "id": "road_atlanta-tires-339",
+      "positionMeters": {
+        "x": 29.337405,
+        "y": -310.215029,
+        "z": -19.489361
+      },
+      "profile": "tire-row",
+      "replaceObstacles": [
+        339
+      ],
+      "retainObstacles": [],
+      "stationMeters": 666.0,
+      "strokeMeters": 1.506761,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "trackside.json",
+          "indices": [
+            [
+              9757,
+              5
+            ],
+            [
+              9766,
+              4
+            ],
+            [
+              9800,
+              4
+            ],
+            [
+              9814,
+              9
+            ],
+            [
+              9828,
+              10
+            ],
+            [
+              9844,
+              5
+            ],
+            [
+              9938,
+              6
+            ],
+            [
+              9968,
+              6
+            ],
+            [
+              9980,
+              12
+            ]
+          ],
+          "mode": "replace"
+        },
+        {
+          "file": "road_atlanta.glb",
+          "material": "tire_cover",
+          "mesh": 283,
+          "mode": "clip",
+          "node": 283,
+          "nodeName": "T1_Twal_cover.004",
+          "primitive": 0,
+          "triangles": [
+            [
+              108,
+              24
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "backstopFaceMeters": {
+        "x": 23.449537,
+        "y": -311.520949,
+        "z": -19.111748
+      },
+      "clipCenterMeters": {
+        "x": 23.478223,
+        "y": -311.009018,
+        "z": -19.111748
+      },
+      "clipHalfSizeMeters": {
+        "x": 1.145467,
+        "y": 1.18682,
+        "z": 0.859252
+      },
+      "family": "tireBarrier",
+      "forward": {
+        "x": 0.055947,
+        "y": 0.998434,
+        "z": -0.0
+      },
+      "halfSizeMeters": {
+        "x": 1.025467,
+        "y": 1.18682,
+        "z": 0.739252
+      },
+      "id": "road_atlanta-tires-341",
+      "positionMeters": {
+        "x": 23.535594,
+        "y": -309.985157,
+        "z": -19.111748
+      },
+      "profile": "tire-row",
+      "replaceObstacles": [
+        341
+      ],
+      "retainObstacles": [],
+      "stationMeters": 670.0,
+      "strokeMeters": 1.538201,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "trackside.json",
+          "indices": [
+            [
+              9699,
+              19
+            ],
+            [
+              9721,
+              4
+            ],
+            [
+              9729,
+              4
+            ],
+            [
+              9742,
+              5
+            ],
+            [
+              9791,
+              5
+            ],
+            [
+              9884,
+              6
+            ],
+            [
+              9902,
+              6
+            ],
+            [
+              9920,
+              6
+            ],
+            [
+              9992,
+              6
+            ]
+          ],
+          "mode": "replace"
+        },
+        {
+          "file": "road_atlanta.glb",
+          "material": "tire_cover",
+          "mesh": 283,
+          "mode": "clip",
+          "node": 283,
+          "nodeName": "T1_Twal_cover.004",
+          "primitive": 0,
+          "triangles": [
+            [
+              144,
+              18
             ]
           ]
         }
@@ -1435,6 +4101,79 @@
     },
     {
       "backstopFaceMeters": {
+        "x": -221.822755,
+        "y": -556.774684,
+        "z": -20.836806
+      },
+      "clipCenterMeters": {
+        "x": -221.322552,
+        "y": -556.87999,
+        "z": -20.836806
+      },
+      "clipHalfSizeMeters": {
+        "x": 1.142336,
+        "y": 1.384154,
+        "z": 0.787194
+      },
+      "family": "tireBarrier",
+      "forward": {
+        "x": 0.97855,
+        "y": -0.20601,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 1.022336,
+        "y": 1.384154,
+        "z": 0.667194
+      },
+      "id": "road_atlanta-tires-391",
+      "positionMeters": {
+        "x": -220.322145,
+        "y": -557.090601,
+        "z": -20.836806
+      },
+      "profile": "tire-row",
+      "replaceObstacles": [
+        391
+      ],
+      "retainObstacles": [],
+      "stationMeters": 1024.0,
+      "strokeMeters": 1.533504,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "trackside.json",
+          "indices": [
+            [
+              13456,
+              49
+            ]
+          ],
+          "mode": "replace"
+        },
+        {
+          "file": "road_atlanta.glb",
+          "material": "tire_cover",
+          "mesh": 284,
+          "mode": "clip",
+          "node": 284,
+          "nodeName": "T3_Twal_cover.005",
+          "primitive": 0,
+          "triangles": [
+            [
+              36,
+              30
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "backstopFaceMeters": {
         "x": -220.341654,
         "y": -551.495498,
         "z": -20.61502
@@ -1500,6 +4239,79 @@
           "triangles": [
             [
               60,
+              54
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "backstopFaceMeters": {
+        "x": -217.855472,
+        "y": -543.773025,
+        "z": -20.197157
+      },
+      "clipCenterMeters": {
+        "x": -217.382751,
+        "y": -543.933912,
+        "z": -20.197157
+      },
+      "clipHalfSizeMeters": {
+        "x": 1.1187,
+        "y": 4.044335,
+        "z": 0.920843
+      },
+      "family": "tireBarrier",
+      "forward": {
+        "x": 0.946674,
+        "y": -0.322193,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.9987,
+        "y": 4.044335,
+        "z": 0.800843
+      },
+      "id": "road_atlanta-tires-393",
+      "positionMeters": {
+        "x": -216.437308,
+        "y": -544.255686,
+        "z": -20.197157
+      },
+      "profile": "tire-row",
+      "replaceObstacles": [
+        393
+      ],
+      "retainObstacles": [],
+      "stationMeters": 1012.0,
+      "strokeMeters": 1.498049,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "trackside.json",
+          "indices": [
+            [
+              13169,
+              144
+            ]
+          ],
+          "mode": "replace"
+        },
+        {
+          "file": "road_atlanta.glb",
+          "material": "tire_cover",
+          "mesh": 284,
+          "mode": "clip",
+          "node": 284,
+          "nodeName": "T3_Twal_cover.005",
+          "primitive": 0,
+          "triangles": [
+            [
+              108,
               54
             ]
           ]
@@ -1581,6 +4393,79 @@
     },
     {
       "backstopFaceMeters": {
+        "x": -212.307934,
+        "y": -530.654558,
+        "z": -19.585625
+      },
+      "clipCenterMeters": {
+        "x": -211.854126,
+        "y": -530.887502,
+        "z": -19.585625
+      },
+      "clipHalfSizeMeters": {
+        "x": 1.140208,
+        "y": 2.981248,
+        "z": 0.921375
+      },
+      "family": "tireBarrier",
+      "forward": {
+        "x": 0.889641,
+        "y": -0.45666,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 1.020208,
+        "y": 2.981248,
+        "z": 0.801375
+      },
+      "id": "road_atlanta-tires-395",
+      "positionMeters": {
+        "x": -210.946507,
+        "y": -531.35339,
+        "z": -19.585625
+      },
+      "profile": "tire-row",
+      "replaceObstacles": [
+        395
+      ],
+      "retainObstacles": [],
+      "stationMeters": 998.0,
+      "strokeMeters": 1.530311,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "trackside.json",
+          "indices": [
+            [
+              12940,
+              103
+            ]
+          ],
+          "mode": "replace"
+        },
+        {
+          "file": "road_atlanta.glb",
+          "material": "tire_cover",
+          "mesh": 284,
+          "mode": "clip",
+          "node": 284,
+          "nodeName": "T3_Twal_cover.005",
+          "primitive": 0,
+          "triangles": [
+            [
+              198,
+              42
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "backstopFaceMeters": {
         "x": -209.271464,
         "y": -525.368061,
         "z": -19.230738
@@ -1647,6 +4532,79 @@
             [
               234,
               42
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "backstopFaceMeters": {
+        "x": -205.663836,
+        "y": -520.083395,
+        "z": -18.976037
+      },
+      "clipCenterMeters": {
+        "x": -205.256853,
+        "y": -520.366289,
+        "z": -18.976037
+      },
+      "clipHalfSizeMeters": {
+        "x": 1.111289,
+        "y": 3.380183,
+        "z": 0.797963
+      },
+      "family": "tireBarrier",
+      "forward": {
+        "x": 0.821118,
+        "y": -0.570759,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.991289,
+        "y": 3.380183,
+        "z": 0.677963
+      },
+      "id": "road_atlanta-tires-397",
+      "positionMeters": {
+        "x": -204.442888,
+        "y": -520.932076,
+        "z": -18.976037
+      },
+      "profile": "tire-row",
+      "replaceObstacles": [
+        397
+      ],
+      "retainObstacles": [],
+      "stationMeters": 988.0,
+      "strokeMeters": 1.486933,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "trackside.json",
+          "indices": [
+            [
+              12716,
+              112
+            ]
+          ],
+          "mode": "replace"
+        },
+        {
+          "file": "road_atlanta.glb",
+          "material": "tire_cover",
+          "mesh": 284,
+          "mode": "clip",
+          "node": 284,
+          "nodeName": "T3_Twal_cover.005",
+          "primitive": 0,
+          "triangles": [
+            [
+              270,
+              48
             ]
           ]
         }
@@ -1748,6 +4706,135 @@
             [
               312,
               42
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "backstopFaceMeters": {
+        "x": -196.702987,
+        "y": -508.923165,
+        "z": -18.349367
+      },
+      "clipCenterMeters": {
+        "x": -196.324465,
+        "y": -509.262021,
+        "z": -18.349367
+      },
+      "clipHalfSizeMeters": {
+        "x": 1.136077,
+        "y": 4.507823,
+        "z": 0.920633
+      },
+      "family": "tireBarrier",
+      "forward": {
+        "x": 0.745066,
+        "y": -0.66699,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 1.016077,
+        "y": 4.507823,
+        "z": 0.800633
+      },
+      "id": "road_atlanta-tires-399",
+      "positionMeters": {
+        "x": -195.567421,
+        "y": -509.939734,
+        "z": -18.349367
+      },
+      "profile": "tire-row",
+      "replaceObstacles": [
+        399
+      ],
+      "retainObstacles": [],
+      "stationMeters": 976.0,
+      "strokeMeters": 1.524115,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "trackside.json",
+          "indices": [
+            [
+              12244,
+              7
+            ],
+            [
+              12263,
+              14
+            ],
+            [
+              12282,
+              4
+            ],
+            [
+              12290,
+              3
+            ],
+            [
+              12296,
+              18
+            ],
+            [
+              12319,
+              3
+            ],
+            [
+              12329,
+              14
+            ],
+            [
+              12355,
+              14
+            ],
+            [
+              12381,
+              14
+            ],
+            [
+              12407,
+              14
+            ],
+            [
+              12433,
+              14
+            ],
+            [
+              12459,
+              14
+            ],
+            [
+              12485,
+              14
+            ],
+            [
+              12511,
+              14
+            ],
+            [
+              12537,
+              7
+            ]
+          ],
+          "mode": "replace"
+        },
+        {
+          "file": "road_atlanta.glb",
+          "material": "tire_cover",
+          "mesh": 284,
+          "mode": "clip",
+          "node": 284,
+          "nodeName": "T3_Twal_cover.005",
+          "primitive": 0,
+          "triangles": [
+            [
+              348,
+              60
             ]
           ]
         }
@@ -1873,10 +4960,6 @@
             [
               12237,
               7
-            ],
-            [
-              12263,
-              4
             ]
           ],
           "mode": "replace"
@@ -1893,6 +4976,119 @@
             [
               402,
               60
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "backstopFaceMeters": {
+        "x": -185.471209,
+        "y": -497.099274,
+        "z": -17.663456
+      },
+      "clipCenterMeters": {
+        "x": -185.1394,
+        "y": -497.44524,
+        "z": -17.663456
+      },
+      "clipHalfSizeMeters": {
+        "x": 1.078728,
+        "y": 2.73381,
+        "z": 0.813544
+      },
+      "family": "tireBarrier",
+      "forward": {
+        "x": 0.692186,
+        "y": -0.721719,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.958728,
+        "y": 2.73381,
+        "z": 0.693544
+      },
+      "id": "road_atlanta-tires-401",
+      "positionMeters": {
+        "x": -184.475781,
+        "y": -498.137172,
+        "z": -17.663456
+      },
+      "profile": "tire-row",
+      "replaceObstacles": [
+        401
+      ],
+      "retainObstacles": [],
+      "stationMeters": 962.0,
+      "strokeMeters": 1.438092,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "trackside.json",
+          "indices": [
+            [
+              11805,
+              7
+            ],
+            [
+              11824,
+              14
+            ],
+            [
+              11845,
+              14
+            ],
+            [
+              11871,
+              14
+            ],
+            [
+              11890,
+              7
+            ],
+            [
+              11904,
+              7
+            ],
+            [
+              11916,
+              11
+            ],
+            [
+              11931,
+              3
+            ],
+            [
+              11937,
+              7
+            ],
+            [
+              11949,
+              7
+            ],
+            [
+              11963,
+              7
+            ]
+          ],
+          "mode": "replace"
+        },
+        {
+          "file": "road_atlanta.glb",
+          "material": "tire_cover",
+          "mesh": 284,
+          "mode": "clip",
+          "node": 284,
+          "nodeName": "T3_Twal_cover.005",
+          "primitive": 0,
+          "triangles": [
+            [
+              456,
+              42
             ]
           ]
         }
@@ -2002,6 +5198,135 @@
             [
               492,
               42
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "backstopFaceMeters": {
+        "x": -175.656659,
+        "y": -488.068095,
+        "z": -17.098055
+      },
+      "clipCenterMeters": {
+        "x": -175.321561,
+        "y": -488.441458,
+        "z": -17.098055
+      },
+      "clipHalfSizeMeters": {
+        "x": 1.123375,
+        "y": 4.613731,
+        "z": 0.881945
+      },
+      "family": "tireBarrier",
+      "forward": {
+        "x": 0.667941,
+        "y": -0.744215,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 1.003375,
+        "y": 4.613731,
+        "z": 0.761945
+      },
+      "id": "road_atlanta-tires-403",
+      "positionMeters": {
+        "x": -174.651366,
+        "y": -489.188185,
+        "z": -17.098055
+      },
+      "profile": "tire-row",
+      "replaceObstacles": [
+        403
+      ],
+      "retainObstacles": [],
+      "stationMeters": 948.0,
+      "strokeMeters": 1.505062,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "trackside.json",
+          "indices": [
+            [
+              11371,
+              7
+            ],
+            [
+              11390,
+              14
+            ],
+            [
+              11411,
+              14
+            ],
+            [
+              11430,
+              14
+            ],
+            [
+              11456,
+              14
+            ],
+            [
+              11477,
+              14
+            ],
+            [
+              11496,
+              7
+            ],
+            [
+              11507,
+              7
+            ],
+            [
+              11522,
+              14
+            ],
+            [
+              11548,
+              14
+            ],
+            [
+              11569,
+              14
+            ],
+            [
+              11588,
+              7
+            ],
+            [
+              11602,
+              7
+            ],
+            [
+              11614,
+              14
+            ],
+            [
+              11635,
+              7
+            ]
+          ],
+          "mode": "replace"
+        },
+        {
+          "file": "road_atlanta.glb",
+          "material": "tire_cover",
+          "mesh": 284,
+          "mode": "clip",
+          "node": 284,
+          "nodeName": "T3_Twal_cover.005",
+          "primitive": 0,
+          "triangles": [
+            [
+              528,
+              60
             ]
           ]
         }
@@ -2122,6 +5447,228 @@
     },
     {
       "backstopFaceMeters": {
+        "x": -163.626037,
+        "y": -478.272001,
+        "z": -16.492918
+      },
+      "clipCenterMeters": {
+        "x": -163.348743,
+        "y": -478.6767,
+        "z": -16.492918
+      },
+      "clipHalfSizeMeters": {
+        "x": 1.101172,
+        "y": 3.952595,
+        "z": 0.842082
+      },
+      "family": "tireBarrier",
+      "forward": {
+        "x": 0.565231,
+        "y": -0.824932,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.981172,
+        "y": 3.952595,
+        "z": 0.722082
+      },
+      "id": "road_atlanta-tires-405",
+      "positionMeters": {
+        "x": -162.794154,
+        "y": -479.4861,
+        "z": -16.492918
+      },
+      "profile": "tire-row",
+      "replaceObstacles": [
+        405
+      ],
+      "retainObstacles": [],
+      "stationMeters": 936.0,
+      "strokeMeters": 1.471757,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "trackside.json",
+          "indices": [
+            [
+              10954,
+              7
+            ],
+            [
+              10975,
+              7
+            ],
+            [
+              10994,
+              14
+            ],
+            [
+              11020,
+              28
+            ],
+            [
+              11060,
+              14
+            ],
+            [
+              11078,
+              11
+            ],
+            [
+              11092,
+              3
+            ],
+            [
+              11100,
+              14
+            ],
+            [
+              11126,
+              28
+            ],
+            [
+              11166,
+              7
+            ],
+            [
+              11187,
+              7
+            ]
+          ],
+          "mode": "replace"
+        },
+        {
+          "file": "road_atlanta.glb",
+          "material": "tire_cover",
+          "mesh": 284,
+          "mode": "clip",
+          "node": 284,
+          "nodeName": "T3_Twal_cover.005",
+          "primitive": 0,
+          "triangles": [
+            [
+              618,
+              2
+            ],
+            [
+              622,
+              50
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "backstopFaceMeters": {
+        "x": -157.118044,
+        "y": -473.996264,
+        "z": -16.159557
+      },
+      "clipCenterMeters": {
+        "x": -156.857846,
+        "y": -474.417536,
+        "z": -16.159557
+      },
+      "clipHalfSizeMeters": {
+        "x": 1.110299,
+        "y": 3.821436,
+        "z": 0.862443
+      },
+      "family": "tireBarrier",
+      "forward": {
+        "x": 0.525493,
+        "y": -0.850798,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.990299,
+        "y": 3.821436,
+        "z": 0.742443
+      },
+      "id": "road_atlanta-tires-406",
+      "positionMeters": {
+        "x": -156.337451,
+        "y": -475.26008,
+        "z": -16.159557
+      },
+      "profile": "tire-row",
+      "replaceObstacles": [
+        406
+      ],
+      "retainObstacles": [],
+      "stationMeters": 928.0,
+      "strokeMeters": 1.485448,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "trackside.json",
+          "indices": [
+            [
+              10768,
+              7
+            ],
+            [
+              10782,
+              7
+            ],
+            [
+              10801,
+              21
+            ],
+            [
+              10829,
+              7
+            ],
+            [
+              10841,
+              21
+            ],
+            [
+              10874,
+              28
+            ],
+            [
+              10914,
+              28
+            ],
+            [
+              10961,
+              7
+            ],
+            [
+              10982,
+              7
+            ]
+          ],
+          "mode": "replace"
+        },
+        {
+          "file": "road_atlanta.glb",
+          "material": "tire_cover",
+          "mesh": 284,
+          "mode": "clip",
+          "node": 284,
+          "nodeName": "T3_Twal_cover.005",
+          "primitive": 0,
+          "triangles": [
+            [
+              666,
+              54
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "backstopFaceMeters": {
         "x": -151.577027,
         "y": -470.714292,
         "z": -15.906472
@@ -2227,6 +5774,99 @@
     },
     {
       "backstopFaceMeters": {
+        "x": -147.016577,
+        "y": -468.157241,
+        "z": -15.710826
+      },
+      "clipCenterMeters": {
+        "x": -146.77955,
+        "y": -468.572038,
+        "z": -15.710826
+      },
+      "clipHalfSizeMeters": {
+        "x": 1.075487,
+        "y": 2.645234,
+        "z": 0.789174
+      },
+      "family": "tireBarrier",
+      "forward": {
+        "x": 0.496139,
+        "y": -0.868243,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.955487,
+        "y": 2.645234,
+        "z": 0.669174
+      },
+      "id": "road_atlanta-tires-408",
+      "positionMeters": {
+        "x": -146.305496,
+        "y": -469.401633,
+        "z": -15.710826
+      },
+      "profile": "tire-row",
+      "replaceObstacles": [
+        408
+      ],
+      "retainObstacles": [],
+      "stationMeters": 918.0,
+      "strokeMeters": 1.43323,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "trackside.json",
+          "indices": [
+            [
+              10502,
+              7
+            ],
+            [
+              10528,
+              28
+            ],
+            [
+              10568,
+              28
+            ],
+            [
+              10608,
+              14
+            ],
+            [
+              10629,
+              7
+            ],
+            [
+              10655,
+              7
+            ]
+          ],
+          "mode": "replace"
+        },
+        {
+          "file": "road_atlanta.glb",
+          "material": "tire_cover",
+          "mesh": 284,
+          "mode": "clip",
+          "node": 284,
+          "nodeName": "T3_Twal_cover.005",
+          "primitive": 0,
+          "triangles": [
+            [
+              744,
+              36
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "backstopFaceMeters": {
         "x": -142.893767,
         "y": -465.860933,
         "z": -15.541406
@@ -2305,6 +5945,156 @@
             [
               774,
               48
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "backstopFaceMeters": {
+        "x": -347.326575,
+        "y": -787.798127,
+        "z": -36.576646
+      },
+      "clipCenterMeters": {
+        "x": -347.610689,
+        "y": -787.408484,
+        "z": -36.576646
+      },
+      "clipHalfSizeMeters": {
+        "x": 1.084452,
+        "y": 1.213108,
+        "z": 0.775354
+      },
+      "family": "tireBarrier",
+      "forward": {
+        "x": -0.589172,
+        "y": 0.808008,
+        "z": -0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.964452,
+        "y": 1.213108,
+        "z": 0.655354
+      },
+      "id": "road_atlanta-tires-436",
+      "positionMeters": {
+        "x": -348.178917,
+        "y": -786.629199,
+        "z": -36.576646
+      },
+      "profile": "tire-row",
+      "replaceObstacles": [
+        436
+      ],
+      "retainObstacles": [],
+      "stationMeters": 1298.0,
+      "strokeMeters": 1.446678,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "trackside.json",
+          "indices": [
+            [
+              18337,
+              42
+            ]
+          ],
+          "mode": "replace"
+        },
+        {
+          "file": "road_atlanta.glb",
+          "material": "tire_cover",
+          "mesh": 287,
+          "mode": "clip",
+          "node": 287,
+          "nodeName": "Esses_Twal_cover.006",
+          "primitive": 0,
+          "triangles": [
+            [
+              582,
+              36
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "backstopFaceMeters": {
+        "x": -344.554697,
+        "y": -785.744624,
+        "z": -36.757415
+      },
+      "clipCenterMeters": {
+        "x": -344.848238,
+        "y": -785.356497,
+        "z": -36.757415
+      },
+      "clipHalfSizeMeters": {
+        "x": 1.093262,
+        "y": 2.263018,
+        "z": 0.848585
+      },
+      "family": "tireBarrier",
+      "forward": {
+        "x": -0.603212,
+        "y": 0.797581,
+        "z": -0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.973262,
+        "y": 2.263018,
+        "z": 0.728585
+      },
+      "id": "road_atlanta-tires-437",
+      "positionMeters": {
+        "x": -345.435321,
+        "y": -784.580242,
+        "z": -36.757415
+      },
+      "profile": "tire-row",
+      "replaceObstacles": [
+        437
+      ],
+      "retainObstacles": [],
+      "stationMeters": 1294.0,
+      "strokeMeters": 1.459892,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "trackside.json",
+          "indices": [
+            [
+              18253,
+              7
+            ],
+            [
+              18267,
+              70
+            ]
+          ],
+          "mode": "replace"
+        },
+        {
+          "file": "road_atlanta.glb",
+          "material": "tire_cover",
+          "mesh": 287,
+          "mode": "clip",
+          "node": 287,
+          "nodeName": "Esses_Twal_cover.006",
+          "primitive": 0,
+          "triangles": [
+            [
+              552,
+              36
             ]
           ]
         }
@@ -2409,6 +6199,208 @@
           "triangles": [
             [
               492,
+              30
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "backstopFaceMeters": {
+        "x": -331.846438,
+        "y": -775.461868,
+        "z": -37.565084
+      },
+      "clipCenterMeters": {
+        "x": -332.098063,
+        "y": -775.040968,
+        "z": -37.565084
+      },
+      "clipHalfSizeMeters": {
+        "x": 1.100758,
+        "y": 1.632801,
+        "z": 0.790916
+      },
+      "family": "tireBarrier",
+      "forward": {
+        "x": -0.513123,
+        "y": 0.858315,
+        "z": -0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.980758,
+        "y": 1.632801,
+        "z": 0.670916
+      },
+      "id": "road_atlanta-tires-442",
+      "positionMeters": {
+        "x": -332.601313,
+        "y": -774.199169,
+        "z": -37.565084
+      },
+      "profile": "tire-row",
+      "replaceObstacles": [
+        442
+      ],
+      "retainObstacles": [],
+      "stationMeters": 1278.0,
+      "strokeMeters": 1.471137,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "trackside.json",
+          "indices": [
+            [
+              17650,
+              3
+            ],
+            [
+              17656,
+              4
+            ],
+            [
+              17692,
+              7
+            ],
+            [
+              17706,
+              7
+            ],
+            [
+              17727,
+              14
+            ],
+            [
+              17765,
+              3
+            ],
+            [
+              17772,
+              11
+            ],
+            [
+              17807,
+              7
+            ]
+          ],
+          "mode": "replace"
+        },
+        {
+          "file": "road_atlanta.glb",
+          "material": "tire_cover",
+          "mesh": 287,
+          "mode": "clip",
+          "node": 287,
+          "nodeName": "Esses_Twal_cover.006",
+          "primitive": 0,
+          "triangles": [
+            [
+              396,
+              48
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "backstopFaceMeters": {
+        "x": -325.461264,
+        "y": -772.209597,
+        "z": -37.850786
+      },
+      "clipCenterMeters": {
+        "x": -325.663068,
+        "y": -771.76943,
+        "z": -37.850786
+      },
+      "clipHalfSizeMeters": {
+        "x": 1.088444,
+        "y": 1.680634,
+        "z": 0.721214
+      },
+      "family": "tireBarrier",
+      "forward": {
+        "x": -0.416759,
+        "y": 0.909017,
+        "z": -0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.968444,
+        "y": 1.680634,
+        "z": 0.601214
+      },
+      "id": "road_atlanta-tires-444",
+      "positionMeters": {
+        "x": -326.066676,
+        "y": -770.889098,
+        "z": -37.850786
+      },
+      "profile": "tire-row",
+      "replaceObstacles": [
+        444
+      ],
+      "retainObstacles": [],
+      "stationMeters": 1270.0,
+      "strokeMeters": 1.452667,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "trackside.json",
+          "indices": [
+            [
+              17279,
+              7
+            ],
+            [
+              17321,
+              7
+            ],
+            [
+              17349,
+              7
+            ],
+            [
+              17377,
+              7
+            ],
+            [
+              17391,
+              7
+            ],
+            [
+              17412,
+              14
+            ],
+            [
+              17454,
+              7
+            ],
+            [
+              17482,
+              7
+            ]
+          ],
+          "mode": "replace"
+        },
+        {
+          "file": "road_atlanta.glb",
+          "material": "tire_cover",
+          "mesh": 287,
+          "mode": "clip",
+          "node": 287,
+          "nodeName": "Esses_Twal_cover.006",
+          "primitive": 0,
+          "triangles": [
+            [
+              348,
               30
             ]
           ]
@@ -2542,6 +6534,119 @@
     },
     {
       "backstopFaceMeters": {
+        "x": -316.558885,
+        "y": -768.357282,
+        "z": -38.141379
+      },
+      "clipCenterMeters": {
+        "x": -316.741045,
+        "y": -767.910163,
+        "z": -38.141379
+      },
+      "clipHalfSizeMeters": {
+        "x": 1.085604,
+        "y": 2.503155,
+        "z": 0.778621
+      },
+      "family": "tireBarrier",
+      "forward": {
+        "x": -0.377297,
+        "y": 0.926092,
+        "z": -0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.965604,
+        "y": 2.503155,
+        "z": 0.658621
+      },
+      "id": "road_atlanta-tires-446",
+      "positionMeters": {
+        "x": -317.105364,
+        "y": -767.015925,
+        "z": -38.141379
+      },
+      "profile": "tire-row",
+      "replaceObstacles": [
+        446
+      ],
+      "retainObstacles": [],
+      "stationMeters": 1258.0,
+      "strokeMeters": 1.448406,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "trackside.json",
+          "indices": [
+            [
+              16796,
+              4
+            ],
+            [
+              16803,
+              3
+            ],
+            [
+              16831,
+              7
+            ],
+            [
+              16866,
+              7
+            ],
+            [
+              16905,
+              3
+            ],
+            [
+              16911,
+              11
+            ],
+            [
+              16947,
+              14
+            ],
+            [
+              16985,
+              14
+            ],
+            [
+              17016,
+              7
+            ],
+            [
+              17055,
+              7
+            ],
+            [
+              17083,
+              7
+            ]
+          ],
+          "mode": "replace"
+        },
+        {
+          "file": "road_atlanta.glb",
+          "material": "tire_cover",
+          "mesh": 287,
+          "mode": "clip",
+          "node": 287,
+          "nodeName": "Esses_Twal_cover.006",
+          "primitive": 0,
+          "triangles": [
+            [
+              288,
+              36
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "backstopFaceMeters": {
         "x": -312.248739,
         "y": -766.741689,
         "z": -38.167676
@@ -2655,6 +6760,276 @@
           "triangles": [
             [
               258,
+              36
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "backstopFaceMeters": {
+        "x": -306.965293,
+        "y": -765.106276,
+        "z": -38.11101
+      },
+      "clipCenterMeters": {
+        "x": -307.101784,
+        "y": -764.63509,
+        "z": -38.11101
+      },
+      "clipHalfSizeMeters": {
+        "x": 1.101116,
+        "y": 3.403406,
+        "z": 0.73799
+      },
+      "family": "tireBarrier",
+      "forward": {
+        "x": -0.278238,
+        "y": 0.960512,
+        "z": -0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.981116,
+        "y": 3.403406,
+        "z": 0.61799
+      },
+      "id": "road_atlanta-tires-448",
+      "positionMeters": {
+        "x": -307.374768,
+        "y": -763.692716,
+        "z": -38.11101
+      },
+      "profile": "tire-row",
+      "replaceObstacles": [
+        448
+      ],
+      "retainObstacles": [],
+      "stationMeters": 1248.0,
+      "strokeMeters": 1.471673,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "trackside.json",
+          "indices": [
+            [
+              16306,
+              7
+            ],
+            [
+              16341,
+              7
+            ],
+            [
+              16373,
+              7
+            ],
+            [
+              16394,
+              4
+            ],
+            [
+              16401,
+              3
+            ],
+            [
+              16429,
+              8
+            ],
+            [
+              16443,
+              6
+            ],
+            [
+              16460,
+              4
+            ],
+            [
+              16471,
+              10
+            ],
+            [
+              16488,
+              4
+            ],
+            [
+              16499,
+              10
+            ],
+            [
+              16533,
+              4
+            ],
+            [
+              16541,
+              10
+            ],
+            [
+              16565,
+              11
+            ],
+            [
+              16583,
+              3
+            ],
+            [
+              16593,
+              4
+            ],
+            [
+              16600,
+              3
+            ],
+            [
+              16635,
+              7
+            ],
+            [
+              16663,
+              7
+            ]
+          ],
+          "mode": "replace"
+        },
+        {
+          "file": "road_atlanta.glb",
+          "material": "tire_cover",
+          "mesh": 287,
+          "mode": "clip",
+          "node": 287,
+          "nodeName": "Esses_Twal_cover.006",
+          "primitive": 0,
+          "triangles": [
+            [
+              222,
+              44
+            ],
+            [
+              268,
+              2
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "backstopFaceMeters": {
+        "x": -302.309001,
+        "y": -763.809714,
+        "z": -38.129698
+      },
+      "clipCenterMeters": {
+        "x": -302.429374,
+        "y": -763.345877,
+        "z": -38.129698
+      },
+      "clipHalfSizeMeters": {
+        "x": 1.0784,
+        "y": 1.517866,
+        "z": 0.725302
+      },
+      "family": "tireBarrier",
+      "forward": {
+        "x": -0.251195,
+        "y": 0.967937,
+        "z": -0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.9584,
+        "y": 1.517866,
+        "z": 0.605302
+      },
+      "id": "road_atlanta-tires-449",
+      "positionMeters": {
+        "x": -302.67012,
+        "y": -762.418206,
+        "z": -38.129698
+      },
+      "profile": "tire-row",
+      "replaceObstacles": [
+        449
+      ],
+      "retainObstacles": [],
+      "stationMeters": 1242.0,
+      "strokeMeters": 1.437601,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "trackside.json",
+          "indices": [
+            [
+              16201,
+              7
+            ],
+            [
+              16226,
+              4
+            ],
+            [
+              16233,
+              3
+            ],
+            [
+              16253,
+              4
+            ],
+            [
+              16261,
+              3
+            ],
+            [
+              16278,
+              4
+            ],
+            [
+              16286,
+              3
+            ],
+            [
+              16313,
+              7
+            ],
+            [
+              16351,
+              4
+            ],
+            [
+              16359,
+              3
+            ],
+            [
+              16383,
+              7
+            ],
+            [
+              16408,
+              4
+            ],
+            [
+              16415,
+              3
+            ]
+          ],
+          "mode": "replace"
+        },
+        {
+          "file": "road_atlanta.glb",
+          "material": "tire_cover",
+          "mesh": 287,
+          "mode": "clip",
+          "node": 287,
+          "nodeName": "Esses_Twal_cover.006",
+          "primitive": 0,
+          "triangles": [
+            [
+              192,
               36
             ]
           ]
@@ -2777,6 +7152,111 @@
             [
               66,
               36
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "backstopFaceMeters": {
+        "x": -288.459241,
+        "y": -760.892088,
+        "z": -37.851729
+      },
+      "clipCenterMeters": {
+        "x": -288.669197,
+        "y": -760.409432,
+        "z": -37.851729
+      },
+      "clipHalfSizeMeters": {
+        "x": 1.17269,
+        "y": 2.206032,
+        "z": 0.808271
+      },
+      "family": "tireBarrier",
+      "forward": {
+        "x": -0.398894,
+        "y": 0.916997,
+        "z": -0.0
+      },
+      "halfSizeMeters": {
+        "x": 1.05269,
+        "y": 2.206032,
+        "z": 0.688271
+      },
+      "id": "road_atlanta-tires-455",
+      "positionMeters": {
+        "x": -289.089109,
+        "y": -759.444118,
+        "z": -37.851729
+      },
+      "profile": "tire-row",
+      "replaceObstacles": [
+        455
+      ],
+      "retainObstacles": [],
+      "stationMeters": 1232.0,
+      "strokeMeters": 1.579035,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "trackside.json",
+          "indices": [
+            [
+              15949,
+              7
+            ],
+            [
+              15970,
+              7
+            ],
+            [
+              15991,
+              4
+            ],
+            [
+              15998,
+              3
+            ],
+            [
+              16005,
+              21
+            ],
+            [
+              16033,
+              7
+            ],
+            [
+              16047,
+              21
+            ],
+            [
+              16089,
+              7
+            ],
+            [
+              16103,
+              7
+            ]
+          ],
+          "mode": "replace"
+        },
+        {
+          "file": "road_atlanta.glb",
+          "material": "tire_cover",
+          "mesh": 287,
+          "mode": "clip",
+          "node": 287,
+          "nodeName": "Esses_Twal_cover.006",
+          "primitive": 0,
+          "triangles": [
+            [
+              18,
+              54
             ]
           ]
         }
@@ -3026,6 +7506,352 @@
     },
     {
       "backstopFaceMeters": {
+        "x": -376.237352,
+        "y": -775.616275,
+        "z": -35.823141
+      },
+      "clipCenterMeters": {
+        "x": -375.857942,
+        "y": -775.945235,
+        "z": -35.823141
+      },
+      "clipHalfSizeMeters": {
+        "x": 1.124323,
+        "y": 3.658101,
+        "z": 0.922859
+      },
+      "family": "tireBarrier",
+      "forward": {
+        "x": 0.755553,
+        "y": -0.655088,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 1.004323,
+        "y": 3.658101,
+        "z": 0.802859
+      },
+      "id": "road_atlanta-tires-496",
+      "positionMeters": {
+        "x": -375.099123,
+        "y": -776.603155,
+        "z": -35.823141
+      },
+      "profile": "tire-row",
+      "replaceObstacles": [
+        496
+      ],
+      "retainObstacles": [],
+      "stationMeters": 1310.0,
+      "strokeMeters": 1.506484,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "trackside.json",
+          "indices": [
+            [
+              17556,
+              3
+            ],
+            [
+              17562,
+              4
+            ],
+            [
+              17580,
+              7
+            ],
+            [
+              17622,
+              7
+            ],
+            [
+              17636,
+              7
+            ],
+            [
+              17678,
+              3
+            ],
+            [
+              17688,
+              4
+            ],
+            [
+              17699,
+              7
+            ],
+            [
+              17741,
+              7
+            ],
+            [
+              17758,
+              3
+            ],
+            [
+              17768,
+              4
+            ],
+            [
+              17797,
+              10
+            ],
+            [
+              17814,
+              4
+            ],
+            [
+              17843,
+              3
+            ],
+            [
+              17857,
+              11
+            ],
+            [
+              17882,
+              10
+            ],
+            [
+              17899,
+              4
+            ],
+            [
+              17917,
+              3
+            ],
+            [
+              17927,
+              11
+            ],
+            [
+              17952,
+              10
+            ],
+            [
+              17969,
+              4
+            ]
+          ],
+          "mode": "replace"
+        },
+        {
+          "file": "road_atlanta.glb",
+          "material": "tire_cover",
+          "mesh": 280,
+          "mode": "clip",
+          "node": 280,
+          "nodeName": "Esses_Twal_cover.007",
+          "primitive": 0,
+          "triangles": [
+            [
+              306,
+              48
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "backstopFaceMeters": {
+        "x": -371.123094,
+        "y": -769.409434,
+        "z": -36.285536
+      },
+      "clipCenterMeters": {
+        "x": -370.736549,
+        "y": -769.734406,
+        "z": -36.285536
+      },
+      "clipHalfSizeMeters": {
+        "x": 1.13,
+        "y": 4.453837,
+        "z": 0.973464
+      },
+      "family": "tireBarrier",
+      "forward": {
+        "x": 0.765438,
+        "y": -0.64351,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 1.01,
+        "y": 4.453837,
+        "z": 0.853464
+      },
+      "id": "road_atlanta-tires-497",
+      "positionMeters": {
+        "x": -369.963457,
+        "y": -770.384351,
+        "z": -36.285536
+      },
+      "profile": "tire-row",
+      "replaceObstacles": [
+        497
+      ],
+      "retainObstacles": [],
+      "stationMeters": 1302.0,
+      "strokeMeters": 1.514999,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "trackside.json",
+          "indices": [
+            [
+              16694,
+              4
+            ],
+            [
+              16775,
+              3
+            ],
+            [
+              16782,
+              4
+            ],
+            [
+              16800,
+              3
+            ],
+            [
+              16810,
+              4
+            ],
+            [
+              16859,
+              7
+            ],
+            [
+              16894,
+              7
+            ],
+            [
+              16936,
+              7
+            ],
+            [
+              16964,
+              7
+            ],
+            [
+              17013,
+              3
+            ],
+            [
+              17023,
+              4
+            ],
+            [
+              17038,
+              7
+            ],
+            [
+              17097,
+              7
+            ],
+            [
+              17111,
+              7
+            ],
+            [
+              17160,
+              7
+            ],
+            [
+              17181,
+              7
+            ],
+            [
+              17223,
+              3
+            ],
+            [
+              17240,
+              4
+            ],
+            [
+              17251,
+              7
+            ],
+            [
+              17296,
+              3
+            ],
+            [
+              17303,
+              4
+            ],
+            [
+              17314,
+              7
+            ],
+            [
+              17363,
+              7
+            ],
+            [
+              17384,
+              7
+            ],
+            [
+              17426,
+              3
+            ],
+            [
+              17436,
+              4
+            ],
+            [
+              17447,
+              7
+            ],
+            [
+              17492,
+              3
+            ],
+            [
+              17499,
+              4
+            ],
+            [
+              17510,
+              3
+            ],
+            [
+              17520,
+              4
+            ]
+          ],
+          "mode": "replace"
+        },
+        {
+          "file": "road_atlanta.glb",
+          "material": "tire_cover",
+          "mesh": 280,
+          "mode": "clip",
+          "node": 280,
+          "nodeName": "Esses_Twal_cover.007",
+          "primitive": 0,
+          "triangles": [
+            [
+              252,
+              60
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "backstopFaceMeters": {
         "x": -364.381386,
         "y": -760.816388,
         "z": -36.830782
@@ -3227,7 +8053,7 @@
             ],
             [
               16691,
-              7
+              3
             ],
             [
               16712,
@@ -3255,13 +8081,126 @@
     },
     {
       "backstopFaceMeters": {
-        "x": -355.065383,
-        "y": -748.694689,
+        "x": -358.904992,
+        "y": -753.708577,
+        "z": -37.154175
+      },
+      "clipCenterMeters": {
+        "x": -358.518581,
+        "y": -754.006052,
+        "z": -37.154175
+      },
+      "clipHalfSizeMeters": {
+        "x": 1.095303,
+        "y": 2.410189,
+        "z": 0.759825
+      },
+      "family": "tireBarrier",
+      "forward": {
+        "x": 0.79239,
+        "y": -0.610015,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.975303,
+        "y": 2.410189,
+        "z": 0.639825
+      },
+      "id": "road_atlanta-tires-499",
+      "positionMeters": {
+        "x": -357.745761,
+        "y": -754.601001,
+        "z": -37.154175
+      },
+      "profile": "tire-row",
+      "replaceObstacles": [
+        499
+      ],
+      "retainObstacles": [],
+      "stationMeters": 1284.0,
+      "strokeMeters": 1.462955,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "trackside.json",
+          "indices": [
+            [
+              15563,
+              7
+            ],
+            [
+              15593,
+              3
+            ],
+            [
+              15601,
+              4
+            ],
+            [
+              15608,
+              7
+            ],
+            [
+              15638,
+              14
+            ],
+            [
+              15675,
+              7
+            ],
+            [
+              15690,
+              7
+            ],
+            [
+              15714,
+              7
+            ],
+            [
+              15726,
+              7
+            ],
+            [
+              15745,
+              14
+            ],
+            [
+              15791,
+              7
+            ]
+          ],
+          "mode": "replace"
+        },
+        {
+          "file": "road_atlanta.glb",
+          "material": "tire_cover",
+          "mesh": 280,
+          "mode": "clip",
+          "node": 280,
+          "nodeName": "Esses_Twal_cover.007",
+          "primitive": 0,
+          "triangles": [
+            [
+              144,
+              36
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "backstopFaceMeters": {
+        "x": -355.06432,
+        "y": -748.695509,
         "z": -37.321017
       },
       "clipCenterMeters": {
-        "x": -354.674221,
-        "y": -748.99655,
+        "x": -354.673158,
+        "y": -748.99737,
         "z": -37.321017
       },
       "clipHalfSizeMeters": {
@@ -3282,8 +8221,8 @@
       },
       "id": "road_atlanta-tires-500",
       "positionMeters": {
-        "x": -353.891895,
-        "y": -749.600274,
+        "x": -353.890832,
+        "y": -749.601094,
         "z": -37.321017
       },
       "profile": "tire-row",
@@ -3389,6 +8328,159 @@
             [
               96,
               54
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "backstopFaceMeters": {
+        "x": -350.216023,
+        "y": -742.520106,
+        "z": -37.488482
+      },
+      "clipCenterMeters": {
+        "x": -349.832773,
+        "y": -742.814156,
+        "z": -37.488482
+      },
+      "clipHalfSizeMeters": {
+        "x": 1.086117,
+        "y": 3.951235,
+        "z": 0.811518
+      },
+      "family": "tireBarrier",
+      "forward": {
+        "x": 0.793381,
+        "y": -0.608726,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.966117,
+        "y": 3.951235,
+        "z": 0.691518
+      },
+      "id": "road_atlanta-tires-501",
+      "positionMeters": {
+        "x": -349.066274,
+        "y": -743.402257,
+        "z": -37.488482
+      },
+      "profile": "tire-row",
+      "replaceObstacles": [
+        501
+      ],
+      "retainObstacles": [],
+      "stationMeters": 1270.0,
+      "strokeMeters": 1.449176,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "trackside.json",
+          "indices": [
+            [
+              14766,
+              7
+            ],
+            [
+              14797,
+              7
+            ],
+            [
+              14809,
+              7
+            ],
+            [
+              14823,
+              7
+            ],
+            [
+              14842,
+              7
+            ],
+            [
+              14854,
+              7
+            ],
+            [
+              14868,
+              7
+            ],
+            [
+              14881,
+              7
+            ],
+            [
+              14895,
+              7
+            ],
+            [
+              14914,
+              14
+            ],
+            [
+              14946,
+              7
+            ],
+            [
+              14958,
+              7
+            ],
+            [
+              14988,
+              7
+            ],
+            [
+              15000,
+              7
+            ],
+            [
+              15044,
+              7
+            ],
+            [
+              15056,
+              7
+            ],
+            [
+              15096,
+              3
+            ],
+            [
+              15104,
+              4
+            ],
+            [
+              15113,
+              7
+            ],
+            [
+              15173,
+              7
+            ]
+          ],
+          "mode": "replace"
+        },
+        {
+          "file": "road_atlanta.glb",
+          "material": "tire_cover",
+          "mesh": 280,
+          "mode": "clip",
+          "node": 280,
+          "nodeName": "Esses_Twal_cover.007",
+          "primitive": 0,
+          "triangles": [
+            [
+              48,
+              2
+            ],
+            [
+              52,
+              50
             ]
           ]
         }
@@ -3540,13 +8632,13 @@
     },
     {
       "backstopFaceMeters": {
-        "x": -495.190979,
-        "y": -998.495282,
+        "x": -495.190735,
+        "y": -998.49528,
         "z": -16.133282
       },
       "clipCenterMeters": {
-        "x": -494.690735,
-        "y": -998.491611,
+        "x": -494.690491,
+        "y": -998.491609,
         "z": -16.133282
       },
       "clipHalfSizeMeters": {
@@ -3567,8 +8659,8 @@
       },
       "id": "road_atlanta-tires-663",
       "positionMeters": {
-        "x": -493.690247,
-        "y": -998.484268,
+        "x": -493.690003,
+        "y": -998.484266,
         "z": -16.133282
       },
       "profile": "tire-row",
@@ -3630,6 +8722,87 @@
             [
               144,
               42
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "backstopFaceMeters": {
+        "x": -495.227369,
+        "y": -994.313337,
+        "z": -16.076033
+      },
+      "clipCenterMeters": {
+        "x": -494.733329,
+        "y": -994.28418,
+        "z": -16.076033
+      },
+      "clipHalfSizeMeters": {
+        "x": 1.1098,
+        "y": 1.552653,
+        "z": 0.722967
+      },
+      "family": "tireBarrier",
+      "forward": {
+        "x": 0.998263,
+        "y": 0.058914,
+        "z": -0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.9898,
+        "y": 1.552653,
+        "z": 0.602967
+      },
+      "id": "road_atlanta-tires-664",
+      "positionMeters": {
+        "x": -493.745248,
+        "y": -994.225867,
+        "z": -16.076033
+      },
+      "profile": "tire-row",
+      "replaceObstacles": [
+        664
+      ],
+      "retainObstacles": [],
+      "stationMeters": 1572.0,
+      "strokeMeters": 1.4847,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "trackside.json",
+          "indices": [
+            [
+              21290,
+              14
+            ],
+            [
+              21316,
+              14
+            ],
+            [
+              21342,
+              14
+            ]
+          ],
+          "mode": "replace"
+        },
+        {
+          "file": "road_atlanta.glb",
+          "material": "tire_cover",
+          "mesh": 282,
+          "mode": "clip",
+          "node": 282,
+          "nodeName": "T5_Twal_cover.008",
+          "primitive": 0,
+          "triangles": [
+            [
+              126,
+              24
             ]
           ]
         }
@@ -3746,6 +8919,91 @@
     },
     {
       "backstopFaceMeters": {
+        "x": -495.907455,
+        "y": -986.845351,
+        "z": -16.122147
+      },
+      "clipCenterMeters": {
+        "x": -495.409219,
+        "y": -986.789159,
+        "z": -16.122147
+      },
+      "clipHalfSizeMeters": {
+        "x": 1.122788,
+        "y": 1.363432,
+        "z": 0.720853
+      },
+      "family": "tireBarrier",
+      "forward": {
+        "x": 0.9937,
+        "y": 0.112071,
+        "z": -0.0
+      },
+      "halfSizeMeters": {
+        "x": 1.002788,
+        "y": 1.363432,
+        "z": 0.600853
+      },
+      "id": "road_atlanta-tires-666",
+      "positionMeters": {
+        "x": -494.412749,
+        "y": -986.676776,
+        "z": -16.122147
+      },
+      "profile": "tire-row",
+      "replaceObstacles": [
+        666
+      ],
+      "retainObstacles": [],
+      "stationMeters": 1564.0,
+      "strokeMeters": 1.504182,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "trackside.json",
+          "indices": [
+            [
+              21034,
+              7
+            ],
+            [
+              21060,
+              14
+            ],
+            [
+              21086,
+              14
+            ],
+            [
+              21112,
+              14
+            ]
+          ],
+          "mode": "replace"
+        },
+        {
+          "file": "road_atlanta.glb",
+          "material": "tire_cover",
+          "mesh": 282,
+          "mode": "clip",
+          "node": 282,
+          "nodeName": "T5_Twal_cover.008",
+          "primitive": 0,
+          "triangles": [
+            [
+              84,
+              18
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "backstopFaceMeters": {
         "x": -496.428276,
         "y": -983.654854,
         "z": -16.157616
@@ -3814,8 +9072,8 @@
               14
             ],
             [
-              21034,
-              14
+              21041,
+              7
             ]
           ],
           "mode": "replace"
@@ -3832,6 +9090,188 @@
             [
               42,
               48
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "backstopFaceMeters": {
+        "x": -497.386959,
+        "y": -979.010778,
+        "z": -16.229288
+      },
+      "clipCenterMeters": {
+        "x": -496.883428,
+        "y": -978.926695,
+        "z": -16.229288
+      },
+      "clipHalfSizeMeters": {
+        "x": 1.141006,
+        "y": 2.66607,
+        "z": 0.753712
+      },
+      "family": "tireBarrier",
+      "forward": {
+        "x": 0.986343,
+        "y": 0.164706,
+        "z": -0.0
+      },
+      "halfSizeMeters": {
+        "x": 1.021006,
+        "y": 2.66607,
+        "z": 0.633712
+      },
+      "id": "road_atlanta-tires-668",
+      "positionMeters": {
+        "x": -495.876366,
+        "y": -978.75853,
+        "z": -16.229288
+      },
+      "profile": "tire-row",
+      "replaceObstacles": [
+        668
+      ],
+      "retainObstacles": [],
+      "stationMeters": 1556.0,
+      "strokeMeters": 1.531509,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "trackside.json",
+          "indices": [
+            [
+              20748,
+              14
+            ],
+            [
+              20774,
+              14
+            ],
+            [
+              20800,
+              14
+            ],
+            [
+              20826,
+              14
+            ],
+            [
+              20852,
+              14
+            ],
+            [
+              20878,
+              14
+            ],
+            [
+              20911,
+              7
+            ]
+          ],
+          "mode": "replace"
+        },
+        {
+          "file": "road_atlanta.glb",
+          "material": "tire_cover",
+          "mesh": 282,
+          "mode": "clip",
+          "node": 282,
+          "nodeName": "T5_Twal_cover.008",
+          "primitive": 0,
+          "triangles": [
+            [
+              6,
+              2
+            ],
+            [
+              10,
+              44
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "backstopFaceMeters": {
+        "x": -496.976335,
+        "y": -974.849044,
+        "z": -16.331247
+      },
+      "clipCenterMeters": {
+        "x": -496.615058,
+        "y": -975.096534,
+        "z": -16.331247
+      },
+      "clipHalfSizeMeters": {
+        "x": 0.995839,
+        "y": 0.794708,
+        "z": 0.729753
+      },
+      "family": "tireBarrier",
+      "forward": {
+        "x": 0.824988,
+        "y": -0.56515,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.875839,
+        "y": 0.794708,
+        "z": 0.609753
+      },
+      "id": "road_atlanta-tires-669",
+      "positionMeters": {
+        "x": -495.892501,
+        "y": -975.591515,
+        "z": -16.331247
+      },
+      "profile": "tire-row",
+      "replaceObstacles": [
+        669
+      ],
+      "retainObstacles": [],
+      "stationMeters": 1554.0,
+      "strokeMeters": 1.313758,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "trackside.json",
+          "indices": [
+            [
+              20667,
+              12
+            ],
+            [
+              20691,
+              7
+            ],
+            [
+              20701,
+              5
+            ]
+          ],
+          "mode": "replace"
+        },
+        {
+          "file": "road_atlanta.glb",
+          "material": "tire_cover",
+          "mesh": 282,
+          "mode": "clip",
+          "node": 282,
+          "nodeName": "T5_Twal_cover.008",
+          "primitive": 0,
+          "triangles": [
+            [
+              0,
+              12
             ]
           ]
         }
@@ -3944,6 +9384,123 @@
           "triangles": [
             [
               198,
+              42
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "backstopFaceMeters": {
+        "x": -658.014575,
+        "y": -1355.976416,
+        "z": -23.857283
+      },
+      "clipCenterMeters": {
+        "x": -657.648743,
+        "y": -1356.201544,
+        "z": -23.857283
+      },
+      "clipHalfSizeMeters": {
+        "x": 0.979105,
+        "y": 3.383154,
+        "z": 0.748717
+      },
+      "family": "tireBarrier",
+      "forward": {
+        "x": 0.851658,
+        "y": -0.524097,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.859105,
+        "y": 3.383154,
+        "z": 0.628717
+      },
+      "id": "road_atlanta-tires-687",
+      "positionMeters": {
+        "x": -656.917079,
+        "y": -1356.651798,
+        "z": -23.857283
+      },
+      "profile": "tire-row",
+      "replaceObstacles": [
+        687
+      ],
+      "retainObstacles": [],
+      "stationMeters": 2264.0,
+      "strokeMeters": 1.288658,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "trackside.json",
+          "indices": [
+            [
+              23106,
+              10
+            ],
+            [
+              23136,
+              5
+            ],
+            [
+              23151,
+              5
+            ],
+            [
+              23171,
+              10
+            ],
+            [
+              23211,
+              10
+            ],
+            [
+              23251,
+              10
+            ],
+            [
+              23281,
+              5
+            ],
+            [
+              23291,
+              5
+            ],
+            [
+              23321,
+              10
+            ],
+            [
+              23361,
+              10
+            ],
+            [
+              23396,
+              5
+            ],
+            [
+              23406,
+              5
+            ]
+          ],
+          "mode": "replace"
+        },
+        {
+          "file": "road_atlanta.glb",
+          "material": "tire_cover",
+          "mesh": 290,
+          "mode": "clip",
+          "node": 290,
+          "nodeName": "T7_Twal_cover.011",
+          "primitive": 0,
+          "triangles": [
+            [
+              162,
               42
             ]
           ]
@@ -4073,6 +9630,143 @@
     },
     {
       "backstopFaceMeters": {
+        "x": -665.649997,
+        "y": -1367.865698,
+        "z": -23.799809
+      },
+      "clipCenterMeters": {
+        "x": -665.311227,
+        "y": -1368.108201,
+        "z": -23.799809
+      },
+      "clipHalfSizeMeters": {
+        "x": 0.953242,
+        "y": 4.569123,
+        "z": 0.751191
+      },
+      "family": "tireBarrier",
+      "forward": {
+        "x": 0.813138,
+        "y": -0.582071,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.833242,
+        "y": 4.569123,
+        "z": 0.631191
+      },
+      "id": "road_atlanta-tires-689",
+      "positionMeters": {
+        "x": -664.633686,
+        "y": -1368.593207,
+        "z": -23.799809
+      },
+      "profile": "tire-row",
+      "replaceObstacles": [
+        689
+      ],
+      "retainObstacles": [],
+      "stationMeters": 2250.0,
+      "strokeMeters": 1.249863,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "trackside.json",
+          "indices": [
+            [
+              23757,
+              5
+            ],
+            [
+              23797,
+              10
+            ],
+            [
+              23832,
+              5
+            ],
+            [
+              23842,
+              5
+            ],
+            [
+              23867,
+              10
+            ],
+            [
+              23902,
+              10
+            ],
+            [
+              23937,
+              5
+            ],
+            [
+              23947,
+              5
+            ],
+            [
+              23972,
+              10
+            ],
+            [
+              24012,
+              10
+            ],
+            [
+              24052,
+              10
+            ],
+            [
+              24082,
+              10
+            ],
+            [
+              24122,
+              10
+            ],
+            [
+              24152,
+              5
+            ],
+            [
+              24167,
+              5
+            ],
+            [
+              24187,
+              5
+            ],
+            [
+              24197,
+              5
+            ]
+          ],
+          "mode": "replace"
+        },
+        {
+          "file": "road_atlanta.glb",
+          "material": "tire_cover",
+          "mesh": 290,
+          "mode": "clip",
+          "node": 290,
+          "nodeName": "T7_Twal_cover.011",
+          "primitive": 0,
+          "triangles": [
+            [
+              66,
+              60
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "backstopFaceMeters": {
         "x": -669.305967,
         "y": -1372.002752,
         "z": -23.865624
@@ -4151,6 +9845,229 @@
             [
               12,
               48
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "backstopFaceMeters": {
+        "x": -678.418438,
+        "y": -1425.775718,
+        "z": -23.128847
+      },
+      "clipCenterMeters": {
+        "x": -677.942307,
+        "y": -1425.761124,
+        "z": -23.128847
+      },
+      "clipHalfSizeMeters": {
+        "x": 1.072707,
+        "y": 1.330613,
+        "z": 0.733153
+      },
+      "family": "tireBarrier",
+      "forward": {
+        "x": 0.999531,
+        "y": 0.030637,
+        "z": -0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.952707,
+        "y": 1.330613,
+        "z": 0.613153
+      },
+      "id": "road_atlanta-tires-709",
+      "positionMeters": {
+        "x": -676.990047,
+        "y": -1425.731936,
+        "z": -23.128847
+      },
+      "profile": "tire-row",
+      "replaceObstacles": [
+        709
+      ],
+      "retainObstacles": [],
+      "stationMeters": 2200.0,
+      "strokeMeters": 1.429061,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "trackside.json",
+          "indices": [
+            [
+              24827,
+              41
+            ]
+          ],
+          "mode": "replace"
+        },
+        {
+          "file": "road_atlanta.glb",
+          "material": "tire_cover",
+          "mesh": 289,
+          "mode": "clip",
+          "node": 289,
+          "nodeName": "T7_Twal_cover.010",
+          "primitive": 0,
+          "triangles": [
+            [
+              522,
+              30
+            ],
+            [
+              576,
+              48
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "backstopFaceMeters": {
+        "x": -677.987553,
+        "y": -1432.49982,
+        "z": -23.046346
+      },
+      "clipCenterMeters": {
+        "x": -677.503468,
+        "y": -1432.462305,
+        "z": -23.046346
+      },
+      "clipHalfSizeMeters": {
+        "x": 1.091072,
+        "y": 5.396057,
+        "z": 0.775654
+      },
+      "family": "tireBarrier",
+      "forward": {
+        "x": 0.997011,
+        "y": 0.077266,
+        "z": -0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.971072,
+        "y": 5.396057,
+        "z": 0.655654
+      },
+      "id": "road_atlanta-tires-710",
+      "positionMeters": {
+        "x": -676.535299,
+        "y": -1432.387274,
+        "z": -23.046346
+      },
+      "profile": "tire-row",
+      "replaceObstacles": [
+        710
+      ],
+      "retainObstacles": [],
+      "stationMeters": 2196.0,
+      "strokeMeters": 1.456608,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "trackside.json",
+          "indices": [
+            [
+              24868,
+              156
+            ]
+          ],
+          "mode": "replace"
+        },
+        {
+          "file": "road_atlanta.glb",
+          "material": "tire_cover",
+          "mesh": 289,
+          "mode": "clip",
+          "node": 289,
+          "nodeName": "T7_Twal_cover.010",
+          "primitive": 0,
+          "triangles": [
+            [
+              456,
+              72
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "backstopFaceMeters": {
+        "x": -677.251947,
+        "y": -1440.53151,
+        "z": -22.932665
+      },
+      "clipCenterMeters": {
+        "x": -676.796426,
+        "y": -1440.491418,
+        "z": -22.932665
+      },
+      "clipHalfSizeMeters": {
+        "x": 1.034563,
+        "y": 2.705322,
+        "z": 0.726335
+      },
+      "family": "tireBarrier",
+      "forward": {
+        "x": 0.996149,
+        "y": 0.087676,
+        "z": -0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.914563,
+        "y": 2.705322,
+        "z": 0.606335
+      },
+      "id": "road_atlanta-tires-711",
+      "positionMeters": {
+        "x": -675.885385,
+        "y": -1440.411232,
+        "z": -22.932665
+      },
+      "profile": "tire-row",
+      "replaceObstacles": [
+        711
+      ],
+      "retainObstacles": [],
+      "stationMeters": 2190.0,
+      "strokeMeters": 1.371845,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "trackside.json",
+          "indices": [
+            [
+              25024,
+              84
+            ]
+          ],
+          "mode": "replace"
+        },
+        {
+          "file": "road_atlanta.glb",
+          "material": "tire_cover",
+          "mesh": 289,
+          "mode": "clip",
+          "node": 289,
+          "nodeName": "T7_Twal_cover.010",
+          "primitive": 0,
+          "triangles": [
+            [
+              426,
+              36
             ]
           ]
         }
@@ -4240,6 +10157,478 @@
             [
               366,
               66
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "backstopFaceMeters": {
+        "x": -676.035507,
+        "y": -1456.05403,
+        "z": -22.862176
+      },
+      "clipCenterMeters": {
+        "x": -675.543767,
+        "y": -1456.016839,
+        "z": -22.862176
+      },
+      "clipHalfSizeMeters": {
+        "x": 1.106291,
+        "y": 3.605196,
+        "z": 0.744824
+      },
+      "family": "tireBarrier",
+      "forward": {
+        "x": 0.997152,
+        "y": 0.075415,
+        "z": -0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.986291,
+        "y": 3.605196,
+        "z": 0.624824
+      },
+      "id": "road_atlanta-tires-713",
+      "positionMeters": {
+        "x": -674.560285,
+        "y": -1455.942458,
+        "z": -22.862176
+      },
+      "profile": "tire-row",
+      "replaceObstacles": [
+        713
+      ],
+      "retainObstacles": [],
+      "stationMeters": 2180.0,
+      "strokeMeters": 1.479436,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "trackside.json",
+          "indices": [
+            [
+              25282,
+              5
+            ],
+            [
+              25297,
+              7
+            ],
+            [
+              25314,
+              5
+            ],
+            [
+              25329,
+              7
+            ],
+            [
+              25346,
+              5
+            ],
+            [
+              25361,
+              12
+            ],
+            [
+              25393,
+              7
+            ],
+            [
+              25410,
+              5
+            ],
+            [
+              25435,
+              7
+            ],
+            [
+              25447,
+              5
+            ],
+            [
+              25487,
+              7
+            ],
+            [
+              25499,
+              5
+            ],
+            [
+              25544,
+              4
+            ],
+            [
+              25553,
+              3
+            ],
+            [
+              25561,
+              5
+            ],
+            [
+              25601,
+              7
+            ],
+            [
+              25623,
+              5
+            ],
+            [
+              25678,
+              7
+            ]
+          ],
+          "mode": "replace"
+        },
+        {
+          "file": "road_atlanta.glb",
+          "material": "tire_cover",
+          "mesh": 289,
+          "mode": "clip",
+          "node": 289,
+          "nodeName": "T7_Twal_cover.010",
+          "primitive": 0,
+          "triangles": [
+            [
+              324,
+              54
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "backstopFaceMeters": {
+        "x": -675.506642,
+        "y": -1461.503101,
+        "z": -22.876788
+      },
+      "clipCenterMeters": {
+        "x": -675.004877,
+        "y": -1461.419951,
+        "z": -22.876788
+      },
+      "clipHalfSizeMeters": {
+        "x": 1.137217,
+        "y": 1.798866,
+        "z": 0.730212
+      },
+      "family": "tireBarrier",
+      "forward": {
+        "x": 0.986546,
+        "y": 0.163485,
+        "z": -0.0
+      },
+      "halfSizeMeters": {
+        "x": 1.017217,
+        "y": 1.798866,
+        "z": 0.610212
+      },
+      "id": "road_atlanta-tires-714",
+      "positionMeters": {
+        "x": -674.001345,
+        "y": -1461.253652,
+        "z": -22.876788
+      },
+      "profile": "tire-row",
+      "replaceObstacles": [
+        714
+      ],
+      "retainObstacles": [],
+      "stationMeters": 2178.0,
+      "strokeMeters": 1.525825,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "trackside.json",
+          "indices": [
+            [
+              25690,
+              5
+            ],
+            [
+              25745,
+              3
+            ],
+            [
+              25753,
+              9
+            ],
+            [
+              25792,
+              7
+            ],
+            [
+              25809,
+              5
+            ],
+            [
+              25834,
+              12
+            ],
+            [
+              25886,
+              12
+            ]
+          ],
+          "mode": "replace"
+        },
+        {
+          "file": "road_atlanta.glb",
+          "material": "tire_cover",
+          "mesh": 289,
+          "mode": "clip",
+          "node": 289,
+          "nodeName": "T7_Twal_cover.010",
+          "primitive": 0,
+          "triangles": [
+            [
+              282,
+              48
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "backstopFaceMeters": {
+        "x": -673.808291,
+        "y": -1465.109603,
+        "z": -22.846525
+      },
+      "clipCenterMeters": {
+        "x": -673.440014,
+        "y": -1464.79995,
+        "z": -22.846525
+      },
+      "clipHalfSizeMeters": {
+        "x": 1.082316,
+        "y": 1.625476,
+        "z": 0.728475
+      },
+      "family": "tireBarrier",
+      "forward": {
+        "x": 0.765397,
+        "y": 0.643558,
+        "z": -0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.962316,
+        "y": 1.625476,
+        "z": 0.608475
+      },
+      "id": "road_atlanta-tires-715",
+      "positionMeters": {
+        "x": -672.70346,
+        "y": -1464.180644,
+        "z": -22.846525
+      },
+      "profile": "tire-row",
+      "replaceObstacles": [
+        715
+      ],
+      "retainObstacles": [],
+      "stationMeters": 2176.0,
+      "strokeMeters": 1.443474,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "trackside.json",
+          "indices": [
+            [
+              25945,
+              5
+            ],
+            [
+              25975,
+              5
+            ],
+            [
+              25995,
+              7
+            ],
+            [
+              26022,
+              12
+            ],
+            [
+              26064,
+              12
+            ],
+            [
+              26111,
+              7
+            ]
+          ],
+          "mode": "replace"
+        },
+        {
+          "file": "road_atlanta.glb",
+          "material": "tire_cover",
+          "mesh": 289,
+          "mode": "clip",
+          "node": 289,
+          "nodeName": "T7_Twal_cover.010",
+          "primitive": 0,
+          "triangles": [
+            [
+              252,
+              36
+            ],
+            [
+              290,
+              4
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "backstopFaceMeters": {
+        "x": -670.726635,
+        "y": -1468.605761,
+        "z": -22.794441
+      },
+      "clipCenterMeters": {
+        "x": -670.369694,
+        "y": -1468.283157,
+        "z": -22.794441
+      },
+      "clipHalfSizeMeters": {
+        "x": 1.082249,
+        "y": 3.037578,
+        "z": 0.747559
+      },
+      "family": "tireBarrier",
+      "forward": {
+        "x": 0.74189,
+        "y": 0.670522,
+        "z": -0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.962249,
+        "y": 3.037578,
+        "z": 0.627559
+      },
+      "id": "road_atlanta-tires-716",
+      "positionMeters": {
+        "x": -669.655811,
+        "y": -1467.637948,
+        "z": -22.794441
+      },
+      "profile": "tire-row",
+      "replaceObstacles": [
+        716
+      ],
+      "retainObstacles": [],
+      "stationMeters": 2174.0,
+      "strokeMeters": 1.443373,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "trackside.json",
+          "indices": [
+            [
+              26106,
+              5
+            ],
+            [
+              26143,
+              5
+            ],
+            [
+              26158,
+              4
+            ],
+            [
+              26167,
+              3
+            ],
+            [
+              26190,
+              5
+            ],
+            [
+              26200,
+              7
+            ],
+            [
+              26232,
+              5
+            ],
+            [
+              26247,
+              7
+            ],
+            [
+              26279,
+              5
+            ],
+            [
+              26289,
+              7
+            ],
+            [
+              26316,
+              5
+            ],
+            [
+              26336,
+              7
+            ],
+            [
+              26368,
+              5
+            ],
+            [
+              26378,
+              7
+            ],
+            [
+              26405,
+              5
+            ],
+            [
+              26425,
+              7
+            ],
+            [
+              26462,
+              7
+            ]
+          ],
+          "mode": "replace"
+        },
+        {
+          "file": "road_atlanta.glb",
+          "material": "tire_cover",
+          "mesh": 289,
+          "mode": "clip",
+          "node": 289,
+          "nodeName": "T7_Twal_cover.010",
+          "primitive": 0,
+          "triangles": [
+            [
+              213,
+              45
             ]
           ]
         }
@@ -4360,6 +10749,470 @@
     },
     {
       "backstopFaceMeters": {
+        "x": -663.411836,
+        "y": -1474.856737,
+        "z": -22.620757
+      },
+      "clipCenterMeters": {
+        "x": -663.194681,
+        "y": -1474.421329,
+        "z": -22.620757
+      },
+      "clipHalfSizeMeters": {
+        "x": 1.093112,
+        "y": 2.243181,
+        "z": 0.727243
+      },
+      "family": "tireBarrier",
+      "forward": {
+        "x": 0.446312,
+        "y": 0.894878,
+        "z": -0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.973112,
+        "y": 2.243181,
+        "z": 0.607243
+      },
+      "id": "road_atlanta-tires-718",
+      "positionMeters": {
+        "x": -662.760369,
+        "y": -1473.550512,
+        "z": -22.620757
+      },
+      "profile": "tire-row",
+      "replaceObstacles": [
+        718
+      ],
+      "retainObstacles": [],
+      "stationMeters": 2170.0,
+      "strokeMeters": 1.459668,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "trackside.json",
+          "indices": [
+            [
+              26652,
+              5
+            ],
+            [
+              26689,
+              5
+            ],
+            [
+              26709,
+              7
+            ],
+            [
+              26726,
+              5
+            ],
+            [
+              26746,
+              12
+            ],
+            [
+              26778,
+              5
+            ],
+            [
+              26793,
+              7
+            ],
+            [
+              26815,
+              5
+            ],
+            [
+              26830,
+              7
+            ],
+            [
+              26857,
+              4
+            ],
+            [
+              26866,
+              3
+            ],
+            [
+              26894,
+              7
+            ]
+          ],
+          "mode": "replace"
+        },
+        {
+          "file": "road_atlanta.glb",
+          "material": "tire_cover",
+          "mesh": 289,
+          "mode": "clip",
+          "node": 289,
+          "nodeName": "T7_Twal_cover.010",
+          "primitive": 0,
+          "triangles": [
+            [
+              138,
+              36
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "backstopFaceMeters": {
+        "x": -659.861039,
+        "y": -1476.696347,
+        "z": -22.59723
+      },
+      "clipCenterMeters": {
+        "x": -659.636012,
+        "y": -1476.237638,
+        "z": -22.59723
+      },
+      "clipHalfSizeMeters": {
+        "x": 1.141863,
+        "y": 1.796017,
+        "z": 0.71577
+      },
+      "family": "tireBarrier",
+      "forward": {
+        "x": 0.440425,
+        "y": 0.897789,
+        "z": -0.0
+      },
+      "halfSizeMeters": {
+        "x": 1.021863,
+        "y": 1.796017,
+        "z": 0.59577
+      },
+      "id": "road_atlanta-tires-719",
+      "positionMeters": {
+        "x": -659.185958,
+        "y": -1475.320221,
+        "z": -22.59723
+      },
+      "profile": "tire-row",
+      "replaceObstacles": [
+        719
+      ],
+      "retainObstacles": [],
+      "stationMeters": 2166.0,
+      "strokeMeters": 1.532795,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "trackside.json",
+          "indices": [
+            [
+              26847,
+              5
+            ],
+            [
+              26879,
+              5
+            ],
+            [
+              26911,
+              5
+            ],
+            [
+              26926,
+              7
+            ],
+            [
+              26943,
+              5
+            ],
+            [
+              26958,
+              12
+            ],
+            [
+              26990,
+              4
+            ],
+            [
+              26999,
+              3
+            ],
+            [
+              27027,
+              7
+            ]
+          ],
+          "mode": "replace"
+        },
+        {
+          "file": "road_atlanta.glb",
+          "material": "tire_cover",
+          "mesh": 289,
+          "mode": "clip",
+          "node": 289,
+          "nodeName": "T7_Twal_cover.010",
+          "primitive": 0,
+          "triangles": [
+            [
+              120,
+              24
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "backstopFaceMeters": {
+        "x": -655.283291,
+        "y": -1478.201297,
+        "z": -22.562529
+      },
+      "clipCenterMeters": {
+        "x": -655.162259,
+        "y": -1477.728572,
+        "z": -22.562529
+      },
+      "clipHalfSizeMeters": {
+        "x": 1.095943,
+        "y": 2.806928,
+        "z": 0.742471
+      },
+      "family": "tireBarrier",
+      "forward": {
+        "x": 0.248029,
+        "y": 0.968753,
+        "z": -0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.975943,
+        "y": 2.806928,
+        "z": 0.622471
+      },
+      "id": "road_atlanta-tires-720",
+      "positionMeters": {
+        "x": -654.920197,
+        "y": -1476.783125,
+        "z": -22.562529
+      },
+      "profile": "tire-row",
+      "replaceObstacles": [
+        720
+      ],
+      "retainObstacles": [],
+      "stationMeters": 2164.0,
+      "strokeMeters": 1.463915,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "trackside.json",
+          "indices": [
+            [
+              26994,
+              5
+            ],
+            [
+              27017,
+              5
+            ],
+            [
+              27044,
+              5
+            ],
+            [
+              27071,
+              5
+            ],
+            [
+              27081,
+              7
+            ],
+            [
+              27093,
+              5
+            ],
+            [
+              27108,
+              12
+            ],
+            [
+              27130,
+              5
+            ],
+            [
+              27140,
+              7
+            ],
+            [
+              27162,
+              7
+            ],
+            [
+              27189,
+              7
+            ],
+            [
+              27211,
+              4
+            ],
+            [
+              27220,
+              3
+            ],
+            [
+              27238,
+              7
+            ]
+          ],
+          "mode": "replace"
+        },
+        {
+          "file": "road_atlanta.glb",
+          "material": "tire_cover",
+          "mesh": 289,
+          "mode": "clip",
+          "node": 289,
+          "nodeName": "T7_Twal_cover.010",
+          "primitive": 0,
+          "triangles": [
+            [
+              84,
+              42
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "backstopFaceMeters": {
+        "x": -649.894969,
+        "y": -1479.281799,
+        "z": -22.50408
+      },
+      "clipCenterMeters": {
+        "x": -649.8215,
+        "y": -1478.811598,
+        "z": -22.50408
+      },
+      "clipHalfSizeMeters": {
+        "x": 1.07181,
+        "y": 2.616062,
+        "z": 0.73492
+      },
+      "family": "tireBarrier",
+      "forward": {
+        "x": 0.154377,
+        "y": 0.988012,
+        "z": -0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.95181,
+        "y": 2.616062,
+        "z": 0.61492
+      },
+      "id": "road_atlanta-tires-721",
+      "positionMeters": {
+        "x": -649.674562,
+        "y": -1477.871199,
+        "z": -22.50408
+      },
+      "profile": "tire-row",
+      "replaceObstacles": [
+        721
+      ],
+      "retainObstacles": [],
+      "stationMeters": 2162.0,
+      "strokeMeters": 1.427716,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "trackside.json",
+          "indices": [
+            [
+              27152,
+              5
+            ],
+            [
+              27174,
+              5
+            ],
+            [
+              27196,
+              5
+            ],
+            [
+              27206,
+              5
+            ],
+            [
+              27233,
+              5
+            ],
+            [
+              27250,
+              12
+            ],
+            [
+              27277,
+              12
+            ],
+            [
+              27294,
+              4
+            ],
+            [
+              27308,
+              3
+            ],
+            [
+              27321,
+              7
+            ],
+            [
+              27348,
+              7
+            ],
+            [
+              27360,
+              7
+            ]
+          ],
+          "mode": "replace"
+        },
+        {
+          "file": "road_atlanta.glb",
+          "material": "tire_cover",
+          "mesh": 289,
+          "mode": "clip",
+          "node": 289,
+          "nodeName": "T7_Twal_cover.010",
+          "primitive": 0,
+          "triangles": [
+            [
+              54,
+              36
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "backstopFaceMeters": {
         "x": -646.740698,
         "y": -1479.961091,
         "z": -22.48608
@@ -4408,10 +11261,6 @@
           "file": "trackside.json",
           "indices": [
             [
-              27281,
-              5
-            ],
-            [
               27298,
               5
             ],
@@ -4442,6 +11291,99 @@
             [
               30,
               30
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "backstopFaceMeters": {
+        "x": -511.555705,
+        "y": -1482.60931,
+        "z": -26.367499
+      },
+      "clipCenterMeters": {
+        "x": -511.670005,
+        "y": -1482.138816,
+        "z": -26.367499
+      },
+      "clipHalfSizeMeters": {
+        "x": 1.088359,
+        "y": 0.935741,
+        "z": 0.706501
+      },
+      "family": "tireBarrier",
+      "forward": {
+        "x": -0.236071,
+        "y": 0.971736,
+        "z": -0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.968359,
+        "y": 0.935741,
+        "z": 0.586501
+      },
+      "id": "road_atlanta-tires-745",
+      "positionMeters": {
+        "x": -511.898607,
+        "y": -1481.197826,
+        "z": -26.367499
+      },
+      "profile": "tire-row",
+      "replaceObstacles": [
+        745
+      ],
+      "retainObstacles": [],
+      "stationMeters": 2050.0,
+      "strokeMeters": 1.452538,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "trackside.json",
+          "indices": [
+            [
+              27538,
+              5
+            ],
+            [
+              27548,
+              5
+            ],
+            [
+              27568,
+              5
+            ],
+            [
+              27603,
+              5
+            ],
+            [
+              27613,
+              5
+            ],
+            [
+              27628,
+              5
+            ]
+          ],
+          "mode": "replace"
+        },
+        {
+          "file": "road_atlanta.glb",
+          "material": "tire_cover",
+          "mesh": 288,
+          "mode": "clip",
+          "node": 288,
+          "nodeName": "T6_Twal_cover.009",
+          "primitive": 0,
+          "triangles": [
+            [
+              384,
+              28
             ]
           ]
         }
@@ -4535,6 +11477,111 @@
             [
               366,
               24
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "backstopFaceMeters": {
+        "x": -506.132856,
+        "y": -1480.954192,
+        "z": -26.432316
+      },
+      "clipCenterMeters": {
+        "x": -506.289257,
+        "y": -1480.522869,
+        "z": -26.432316
+      },
+      "clipHalfSizeMeters": {
+        "x": 1.037609,
+        "y": 1.902452,
+        "z": 0.735684
+      },
+      "family": "tireBarrier",
+      "forward": {
+        "x": -0.340888,
+        "y": 0.940104,
+        "z": -0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.917609,
+        "y": 1.902452,
+        "z": 0.615684
+      },
+      "id": "road_atlanta-tires-747",
+      "positionMeters": {
+        "x": -506.602059,
+        "y": -1479.660221,
+        "z": -26.432316
+      },
+      "profile": "tire-row",
+      "replaceObstacles": [
+        747
+      ],
+      "retainObstacles": [],
+      "stationMeters": 2046.0,
+      "strokeMeters": 1.376413,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "trackside.json",
+          "indices": [
+            [
+              27367,
+              5
+            ],
+            [
+              27394,
+              5
+            ],
+            [
+              27423,
+              5
+            ],
+            [
+              27443,
+              5
+            ],
+            [
+              27453,
+              5
+            ],
+            [
+              27463,
+              10
+            ],
+            [
+              27488,
+              5
+            ],
+            [
+              27508,
+              5
+            ],
+            [
+              27528,
+              5
+            ]
+          ],
+          "mode": "replace"
+        },
+        {
+          "file": "road_atlanta.glb",
+          "material": "tire_cover",
+          "mesh": 288,
+          "mode": "clip",
+          "node": 288,
+          "nodeName": "T6_Twal_cover.009",
+          "primitive": 0,
+          "triangles": [
+            [
+              342,
+              30
             ]
           ]
         }
@@ -4640,6 +11687,119 @@
             [
               324,
               24
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "backstopFaceMeters": {
+        "x": -498.686158,
+        "y": -1478.172131,
+        "z": -26.543712
+      },
+      "clipCenterMeters": {
+        "x": -498.870683,
+        "y": -1477.734164,
+        "z": -26.543712
+      },
+      "clipHalfSizeMeters": {
+        "x": 1.070504,
+        "y": 2.162709,
+        "z": 0.714288
+      },
+      "family": "tireBarrier",
+      "forward": {
+        "x": -0.388266,
+        "y": 0.921547,
+        "z": -0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.950504,
+        "y": 2.162709,
+        "z": 0.594288
+      },
+      "id": "road_atlanta-tires-749",
+      "positionMeters": {
+        "x": -499.239731,
+        "y": -1476.85823,
+        "z": -26.543712
+      },
+      "profile": "tire-row",
+      "replaceObstacles": [
+        749
+      ],
+      "retainObstacles": [],
+      "stationMeters": 2040.0,
+      "strokeMeters": 1.425756,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "trackside.json",
+          "indices": [
+            [
+              27002,
+              5
+            ],
+            [
+              27034,
+              5
+            ],
+            [
+              27053,
+              5
+            ],
+            [
+              27066,
+              5
+            ],
+            [
+              27088,
+              5
+            ],
+            [
+              27103,
+              5
+            ],
+            [
+              27125,
+              5
+            ],
+            [
+              27147,
+              5
+            ],
+            [
+              27169,
+              5
+            ],
+            [
+              27215,
+              5
+            ],
+            [
+              27262,
+              5
+            ]
+          ],
+          "mode": "replace"
+        },
+        {
+          "file": "road_atlanta.glb",
+          "material": "tire_cover",
+          "mesh": 288,
+          "mode": "clip",
+          "node": 288,
+          "nodeName": "T6_Twal_cover.009",
+          "primitive": 0,
+          "triangles": [
+            [
+              294,
+              36
             ]
           ]
         }
@@ -4760,6 +11920,123 @@
     },
     {
       "backstopFaceMeters": {
+        "x": -490.711266,
+        "y": -1474.447469,
+        "z": -26.568453
+      },
+      "clipCenterMeters": {
+        "x": -490.918285,
+        "y": -1474.033429,
+        "z": -26.568453
+      },
+      "clipHalfSizeMeters": {
+        "x": 1.04582,
+        "y": 2.305789,
+        "z": 0.712547
+      },
+      "family": "tireBarrier",
+      "forward": {
+        "x": -0.447214,
+        "y": 0.894427,
+        "z": -0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.92582,
+        "y": 2.305789,
+        "z": 0.592547
+      },
+      "id": "road_atlanta-tires-751",
+      "positionMeters": {
+        "x": -491.332325,
+        "y": -1473.205351,
+        "z": -26.568453
+      },
+      "profile": "tire-row",
+      "replaceObstacles": [
+        751
+      ],
+      "retainObstacles": [],
+      "stationMeters": 2034.0,
+      "strokeMeters": 1.38873,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "trackside.json",
+          "indices": [
+            [
+              26630,
+              5
+            ],
+            [
+              26662,
+              5
+            ],
+            [
+              26694,
+              5
+            ],
+            [
+              26704,
+              5
+            ],
+            [
+              26721,
+              5
+            ],
+            [
+              26736,
+              5
+            ],
+            [
+              26758,
+              5
+            ],
+            [
+              26768,
+              5
+            ],
+            [
+              26783,
+              5
+            ],
+            [
+              26800,
+              5
+            ],
+            [
+              26825,
+              5
+            ],
+            [
+              26861,
+              5
+            ]
+          ],
+          "mode": "replace"
+        },
+        {
+          "file": "road_atlanta.glb",
+          "material": "tire_cover",
+          "mesh": 288,
+          "mode": "clip",
+          "node": 288,
+          "nodeName": "T6_Twal_cover.009",
+          "primitive": 0,
+          "triangles": [
+            [
+              240,
+              36
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "backstopFaceMeters": {
         "x": -486.972221,
         "y": -1472.66252,
         "z": -26.571355
@@ -4865,6 +12142,95 @@
     },
     {
       "backstopFaceMeters": {
+        "x": -484.292132,
+        "y": -1471.21339,
+        "z": -26.582064
+      },
+      "clipCenterMeters": {
+        "x": -484.495178,
+        "y": -1470.824377,
+        "z": -26.582064
+      },
+      "clipHalfSizeMeters": {
+        "x": 0.997632,
+        "y": 1.181222,
+        "z": 0.707936
+      },
+      "family": "tireBarrier",
+      "forward": {
+        "x": -0.462714,
+        "y": 0.886508,
+        "z": -0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.877632,
+        "y": 1.181222,
+        "z": 0.587936
+      },
+      "id": "road_atlanta-tires-753",
+      "positionMeters": {
+        "x": -484.901271,
+        "y": -1470.046349,
+        "z": -26.582064
+      },
+      "profile": "tire-row",
+      "replaceObstacles": [
+        753
+      ],
+      "retainObstacles": [],
+      "stationMeters": 2030.0,
+      "strokeMeters": 1.316447,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "trackside.json",
+          "indices": [
+            [
+              26415,
+              5
+            ],
+            [
+              26447,
+              5
+            ],
+            [
+              26474,
+              10
+            ],
+            [
+              26511,
+              5
+            ],
+            [
+              26536,
+              5
+            ]
+          ],
+          "mode": "replace"
+        },
+        {
+          "file": "road_atlanta.glb",
+          "material": "tire_cover",
+          "mesh": 288,
+          "mode": "clip",
+          "node": 288,
+          "nodeName": "T6_Twal_cover.009",
+          "primitive": 0,
+          "triangles": [
+            [
+              204,
+              24
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "backstopFaceMeters": {
         "x": -481.56033,
         "y": -1469.778621,
         "z": -26.609465
@@ -4955,6 +12321,107 @@
             [
               186,
               24
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "backstopFaceMeters": {
+        "x": -478.238712,
+        "y": -1468.055895,
+        "z": -26.646524
+      },
+      "clipCenterMeters": {
+        "x": -478.442997,
+        "y": -1467.649757,
+        "z": -26.646524
+      },
+      "clipHalfSizeMeters": {
+        "x": 1.029245,
+        "y": 1.894358,
+        "z": 0.737476
+      },
+      "family": "tireBarrier",
+      "forward": {
+        "x": -0.449352,
+        "y": 0.893355,
+        "z": -0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.909245,
+        "y": 1.894358,
+        "z": 0.617476
+      },
+      "id": "road_atlanta-tires-755",
+      "positionMeters": {
+        "x": -478.851568,
+        "y": -1466.837478,
+        "z": -26.646524
+      },
+      "profile": "tire-row",
+      "replaceObstacles": [
+        755
+      ],
+      "retainObstacles": [],
+      "stationMeters": 2026.0,
+      "strokeMeters": 1.363867,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "trackside.json",
+          "indices": [
+            [
+              26170,
+              5
+            ],
+            [
+              26195,
+              5
+            ],
+            [
+              26207,
+              5
+            ],
+            [
+              26222,
+              10
+            ],
+            [
+              26254,
+              10
+            ],
+            [
+              26274,
+              5
+            ],
+            [
+              26284,
+              5
+            ],
+            [
+              26311,
+              5
+            ]
+          ],
+          "mode": "replace"
+        },
+        {
+          "file": "road_atlanta.glb",
+          "material": "tire_cover",
+          "mesh": 288,
+          "mode": "clip",
+          "node": 288,
+          "nodeName": "T6_Twal_cover.009",
+          "primitive": 0,
+          "triangles": [
+            [
+              162,
+              30
             ]
           ]
         }
@@ -5180,6 +12647,155 @@
     },
     {
       "backstopFaceMeters": {
+        "x": -631.899363,
+        "y": -1355.990461,
+        "z": -23.977973
+      },
+      "clipCenterMeters": {
+        "x": -632.327982,
+        "y": -1356.012834,
+        "z": -23.977973
+      },
+      "clipHalfSizeMeters": {
+        "x": 0.978405,
+        "y": 3.669955,
+        "z": 0.763027
+      },
+      "family": "tireBarrier",
+      "forward": {
+        "x": -0.99864,
+        "y": -0.052127,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.858405,
+        "y": 3.669955,
+        "z": 0.643027
+      },
+      "id": "road_atlanta-tires-780",
+      "positionMeters": {
+        "x": -633.18522,
+        "y": -1356.05758,
+        "z": -23.977973
+      },
+      "profile": "tire-row",
+      "replaceObstacles": [
+        780
+      ],
+      "retainObstacles": [],
+      "stationMeters": 2268.0,
+      "strokeMeters": 1.287608,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "trackside.json",
+          "indices": [
+            [
+              23039,
+              5
+            ],
+            [
+              23049,
+              5
+            ],
+            [
+              23079,
+              6
+            ],
+            [
+              23100,
+              6
+            ],
+            [
+              23121,
+              5
+            ],
+            [
+              23146,
+              5
+            ],
+            [
+              23161,
+              5
+            ],
+            [
+              23191,
+              5
+            ],
+            [
+              23201,
+              5
+            ],
+            [
+              23231,
+              5
+            ],
+            [
+              23246,
+              5
+            ],
+            [
+              23271,
+              5
+            ],
+            [
+              23296,
+              5
+            ],
+            [
+              23311,
+              5
+            ],
+            [
+              23336,
+              5
+            ],
+            [
+              23346,
+              5
+            ],
+            [
+              23376,
+              5
+            ],
+            [
+              23391,
+              5
+            ],
+            [
+              23416,
+              5
+            ],
+            [
+              23441,
+              5
+            ]
+          ],
+          "mode": "replace"
+        },
+        {
+          "file": "road_atlanta.glb",
+          "material": "tire_cover",
+          "mesh": 291,
+          "mode": "clip",
+          "node": 291,
+          "nodeName": "T7_Twal_cover.012",
+          "primitive": 0,
+          "triangles": [
+            [
+              120,
+              48
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "backstopFaceMeters": {
         "x": -631.540406,
         "y": -1362.453265,
         "z": -23.920413
@@ -5301,6 +12917,147 @@
           "triangles": [
             [
               84,
+              42
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "backstopFaceMeters": {
+        "x": -631.156861,
+        "y": -1368.601735,
+        "z": -23.826764
+      },
+      "clipCenterMeters": {
+        "x": -631.587384,
+        "y": -1368.63147,
+        "z": -23.826764
+      },
+      "clipHalfSizeMeters": {
+        "x": 0.983095,
+        "y": 3.362933,
+        "z": 0.793236
+      },
+      "family": "tireBarrier",
+      "forward": {
+        "x": -0.997623,
+        "y": -0.068905,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.863095,
+        "y": 3.362933,
+        "z": 0.673236
+      },
+      "id": "road_atlanta-tires-782",
+      "positionMeters": {
+        "x": -632.448427,
+        "y": -1368.690942,
+        "z": -23.826764
+      },
+      "profile": "tire-row",
+      "replaceObstacles": [
+        782
+      ],
+      "retainObstacles": [],
+      "stationMeters": 2256.0,
+      "strokeMeters": 1.294643,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "trackside.json",
+          "indices": [
+            [
+              23837,
+              5
+            ],
+            [
+              23852,
+              5
+            ],
+            [
+              23882,
+              5
+            ],
+            [
+              23897,
+              5
+            ],
+            [
+              23922,
+              5
+            ],
+            [
+              23942,
+              5
+            ],
+            [
+              23962,
+              5
+            ],
+            [
+              23987,
+              5
+            ],
+            [
+              24002,
+              5
+            ],
+            [
+              24027,
+              5
+            ],
+            [
+              24047,
+              5
+            ],
+            [
+              24072,
+              5
+            ],
+            [
+              24092,
+              5
+            ],
+            [
+              24112,
+              5
+            ],
+            [
+              24137,
+              5
+            ],
+            [
+              24162,
+              5
+            ],
+            [
+              24177,
+              5
+            ],
+            [
+              24207,
+              10
+            ]
+          ],
+          "mode": "replace"
+        },
+        {
+          "file": "road_atlanta.glb",
+          "material": "tire_cover",
+          "mesh": 291,
+          "mode": "clip",
+          "node": 291,
+          "nodeName": "T7_Twal_cover.012",
+          "primitive": 0,
+          "triangles": [
+            [
+              48,
               42
             ]
           ]
@@ -5434,6 +13191,394 @@
     },
     {
       "backstopFaceMeters": {
+        "x": -630.733343,
+        "y": -1378.581407,
+        "z": -23.581883
+      },
+      "clipCenterMeters": {
+        "x": -631.188558,
+        "y": -1378.597354,
+        "z": -23.581883
+      },
+      "clipHalfSizeMeters": {
+        "x": 1.030988,
+        "y": 1.595963,
+        "z": 0.719117
+      },
+      "family": "tireBarrier",
+      "forward": {
+        "x": -0.999387,
+        "y": -0.03501,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.910988,
+        "y": 1.595963,
+        "z": 0.599117
+      },
+      "id": "road_atlanta-tires-784",
+      "positionMeters": {
+        "x": -632.098988,
+        "y": -1378.629248,
+        "z": -23.581883
+      },
+      "profile": "tire-row",
+      "replaceObstacles": [
+        784
+      ],
+      "retainObstacles": [],
+      "stationMeters": 2244.0,
+      "strokeMeters": 1.366483,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "trackside.json",
+          "indices": [
+            [
+              24477,
+              5
+            ],
+            [
+              24487,
+              5
+            ],
+            [
+              24507,
+              10
+            ],
+            [
+              24537,
+              5
+            ],
+            [
+              24547,
+              5
+            ],
+            [
+              24567,
+              5
+            ],
+            [
+              24577,
+              5
+            ],
+            [
+              24597,
+              5
+            ]
+          ],
+          "mode": "replace"
+        },
+        {
+          "file": "road_atlanta.glb",
+          "material": "tire_cover",
+          "mesh": 291,
+          "mode": "clip",
+          "node": 291,
+          "nodeName": "T7_Twal_cover.012",
+          "primitive": 0,
+          "triangles": [
+            [
+              0,
+              24
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "backstopFaceMeters": {
+        "x": -649.442013,
+        "y": -1329.411419,
+        "z": -24.264597
+      },
+      "clipCenterMeters": {
+        "x": -648.980565,
+        "y": -1329.520265,
+        "z": -24.264597
+      },
+      "clipHalfSizeMeters": {
+        "x": 1.068221,
+        "y": 1.571302,
+        "z": 0.727403
+      },
+      "family": "tireBarrier",
+      "forward": {
+        "x": 0.97329,
+        "y": -0.22958,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.948221,
+        "y": 1.571302,
+        "z": 0.607403
+      },
+      "id": "road_atlanta-tires-859",
+      "positionMeters": {
+        "x": -648.057671,
+        "y": -1329.737958,
+        "z": -24.264597
+      },
+      "profile": "tire-row",
+      "replaceObstacles": [
+        859
+      ],
+      "retainObstacles": [],
+      "stationMeters": 2290.0,
+      "strokeMeters": 1.422332,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "trackside.json",
+          "indices": [
+            [
+              21948,
+              10
+            ],
+            [
+              21968,
+              10
+            ],
+            [
+              21988,
+              10
+            ],
+            [
+              22008,
+              10
+            ],
+            [
+              22028,
+              6
+            ]
+          ],
+          "mode": "replace"
+        },
+        {
+          "file": "road_atlanta.glb",
+          "material": "tire_cover",
+          "mesh": 290,
+          "mode": "clip",
+          "node": 290,
+          "nodeName": "T7_Twal_cover.011",
+          "primitive": 0,
+          "triangles": [
+            [
+              408,
+              36
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "backstopFaceMeters": {
+        "x": -651.618344,
+        "y": -1342.573593,
+        "z": -24.17931
+      },
+      "clipCenterMeters": {
+        "x": -651.221579,
+        "y": -1342.673898,
+        "z": -24.17931
+      },
+      "clipHalfSizeMeters": {
+        "x": 0.938495,
+        "y": 0.943001,
+        "z": 0.72769
+      },
+      "family": "tireBarrier",
+      "forward": {
+        "x": 0.969498,
+        "y": -0.245098,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.818495,
+        "y": 0.943001,
+        "z": 0.60769
+      },
+      "id": "road_atlanta-tires-863",
+      "positionMeters": {
+        "x": -650.42805,
+        "y": -1342.87451,
+        "z": -24.17931
+      },
+      "profile": "tire-row",
+      "replaceObstacles": [
+        863
+      ],
+      "retainObstacles": [],
+      "stationMeters": 2278.0,
+      "strokeMeters": 1.227742,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "trackside.json",
+          "indices": [
+            [
+              22389,
+              5
+            ],
+            [
+              22419,
+              5
+            ],
+            [
+              22429,
+              5
+            ],
+            [
+              22459,
+              10
+            ]
+          ],
+          "mode": "replace"
+        },
+        {
+          "file": "road_atlanta.glb",
+          "material": "tire_cover",
+          "mesh": 290,
+          "mode": "clip",
+          "node": 290,
+          "nodeName": "T7_Twal_cover.011",
+          "primitive": 0,
+          "triangles": [
+            [
+              264,
+              38
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "backstopFaceMeters": {
+        "x": -653.148331,
+        "y": -1345.637738,
+        "z": -24.079361
+      },
+      "clipCenterMeters": {
+        "x": -652.612647,
+        "y": -1345.847874,
+        "z": -24.079361
+      },
+      "clipHalfSizeMeters": {
+        "x": 1.270851,
+        "y": 2.667504,
+        "z": 0.777639
+      },
+      "family": "tireBarrier",
+      "forward": {
+        "x": 0.930935,
+        "y": -0.365184,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 1.150851,
+        "y": 2.667504,
+        "z": 0.657639
+      },
+      "id": "road_atlanta-tires-864",
+      "positionMeters": {
+        "x": -651.54128,
+        "y": -1346.268146,
+        "z": -24.079361
+      },
+      "profile": "tire-row",
+      "replaceObstacles": [
+        864
+      ],
+      "retainObstacles": [],
+      "stationMeters": 2274.0,
+      "strokeMeters": 1.726276,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "trackside.json",
+          "indices": [
+            [
+              22499,
+              10
+            ],
+            [
+              22534,
+              5
+            ],
+            [
+              22544,
+              5
+            ],
+            [
+              22574,
+              5
+            ],
+            [
+              22584,
+              5
+            ],
+            [
+              22604,
+              10
+            ],
+            [
+              22619,
+              5
+            ],
+            [
+              22644,
+              15
+            ],
+            [
+              22684,
+              15
+            ],
+            [
+              22729,
+              10
+            ],
+            [
+              22774,
+              5
+            ]
+          ],
+          "mode": "replace"
+        },
+        {
+          "file": "road_atlanta.glb",
+          "material": "tire_cover",
+          "mesh": 290,
+          "mode": "clip",
+          "node": 290,
+          "nodeName": "T7_Twal_cover.011",
+          "primitive": 0,
+          "triangles": [
+            [
+              234,
+              36
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "backstopFaceMeters": {
         "x": -627.25753,
         "y": -1315.694447,
         "z": -23.934949
@@ -5500,6 +13645,79 @@
             [
               438,
               42
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "backstopFaceMeters": {
+        "x": -628.162128,
+        "y": -1321.508796,
+        "z": -23.982672
+      },
+      "clipCenterMeters": {
+        "x": -628.577101,
+        "y": -1321.443402,
+        "z": -23.982672
+      },
+      "clipHalfSizeMeters": {
+        "x": 0.960188,
+        "y": 3.461895,
+        "z": 0.726328
+      },
+      "family": "tireBarrier",
+      "forward": {
+        "x": -0.98781,
+        "y": 0.155664,
+        "z": -0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.840188,
+        "y": 3.461895,
+        "z": 0.606328
+      },
+      "id": "road_atlanta-tires-894",
+      "positionMeters": {
+        "x": -629.407047,
+        "y": -1321.312615,
+        "z": -23.982672
+      },
+      "profile": "tire-row",
+      "replaceObstacles": [
+        894
+      ],
+      "retainObstacles": [],
+      "stationMeters": 2302.0,
+      "strokeMeters": 1.260282,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "trackside.json",
+          "indices": [
+            [
+              21798,
+              95
+            ]
+          ],
+          "mode": "replace"
+        },
+        {
+          "file": "road_atlanta.glb",
+          "material": "tire_cover",
+          "mesh": 291,
+          "mode": "clip",
+          "node": 291,
+          "nodeName": "T7_Twal_cover.012",
+          "primitive": 0,
+          "triangles": [
+            [
+              396,
+              48
             ]
           ]
         }
@@ -5644,6 +13862,107 @@
     },
     {
       "backstopFaceMeters": {
+        "x": -630.450934,
+        "y": -1336.161927,
+        "z": -23.952653
+      },
+      "clipCenterMeters": {
+        "x": -630.863404,
+        "y": -1336.105424,
+        "z": -23.952653
+      },
+      "clipHalfSizeMeters": {
+        "x": 0.952645,
+        "y": 1.498635,
+        "z": 0.706347
+      },
+      "family": "tireBarrier",
+      "forward": {
+        "x": -0.990747,
+        "y": 0.135719,
+        "z": -0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.832645,
+        "y": 1.498635,
+        "z": 0.586347
+      },
+      "id": "road_atlanta-tires-896",
+      "positionMeters": {
+        "x": -631.688345,
+        "y": -1335.992418,
+        "z": -23.952653
+      },
+      "profile": "tire-row",
+      "replaceObstacles": [
+        896
+      ],
+      "retainObstacles": [],
+      "stationMeters": 2288.0,
+      "strokeMeters": 1.248968,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "trackside.json",
+          "indices": [
+            [
+              22144,
+              5
+            ],
+            [
+              22154,
+              5
+            ],
+            [
+              22164,
+              5
+            ],
+            [
+              22174,
+              5
+            ],
+            [
+              22184,
+              5
+            ],
+            [
+              22194,
+              5
+            ],
+            [
+              22204,
+              5
+            ],
+            [
+              22214,
+              5
+            ]
+          ],
+          "mode": "replace"
+        },
+        {
+          "file": "road_atlanta.glb",
+          "material": "tire_cover",
+          "mesh": 291,
+          "mode": "clip",
+          "node": 291,
+          "nodeName": "T7_Twal_cover.012",
+          "primitive": 0,
+          "triangles": [
+            [
+              306,
+              36
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "backstopFaceMeters": {
         "x": -632.244561,
         "y": -1340.300325,
         "z": -23.93059
@@ -5746,6 +14065,135 @@
             [
               228,
               48
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "backstopFaceMeters": {
+        "x": -632.348029,
+        "y": -1344.587202,
+        "z": -23.941639
+      },
+      "clipCenterMeters": {
+        "x": -632.778693,
+        "y": -1344.598066,
+        "z": -23.941639
+      },
+      "clipHalfSizeMeters": {
+        "x": 0.981601,
+        "y": 2.800883,
+        "z": 0.726361
+      },
+      "family": "tireBarrier",
+      "forward": {
+        "x": -0.999682,
+        "y": -0.025217,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.861601,
+        "y": 2.800883,
+        "z": 0.606361
+      },
+      "id": "road_atlanta-tires-901",
+      "positionMeters": {
+        "x": -633.64002,
+        "y": -1344.619793,
+        "z": -23.941639
+      },
+      "profile": "tire-row",
+      "replaceObstacles": [
+        901
+      ],
+      "retainObstacles": [],
+      "stationMeters": 2278.0,
+      "strokeMeters": 1.292402,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "trackside.json",
+          "indices": [
+            [
+              22409,
+              5
+            ],
+            [
+              22439,
+              5
+            ],
+            [
+              22449,
+              5
+            ],
+            [
+              22479,
+              5
+            ],
+            [
+              22494,
+              5
+            ],
+            [
+              22514,
+              5
+            ],
+            [
+              22539,
+              5
+            ],
+            [
+              22559,
+              5
+            ],
+            [
+              22579,
+              5
+            ],
+            [
+              22594,
+              5
+            ],
+            [
+              22624,
+              5
+            ],
+            [
+              22634,
+              5
+            ],
+            [
+              22664,
+              5
+            ],
+            [
+              22674,
+              5
+            ],
+            [
+              22704,
+              5
+            ]
+          ],
+          "mode": "replace"
+        },
+        {
+          "file": "road_atlanta.glb",
+          "material": "tire_cover",
+          "mesh": 291,
+          "mode": "clip",
+          "node": 291,
+          "nodeName": "T7_Twal_cover.012",
+          "primitive": 0,
+          "triangles": [
+            [
+              192,
+              42
             ]
           ]
         }

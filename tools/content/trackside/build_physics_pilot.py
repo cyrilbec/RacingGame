@@ -104,6 +104,46 @@ def rigid(index, entries, boxes):
     return shape(center, n, [thickness, length, boxes.half[index, 1]]), witnesses, [index], []
 
 
+# Retrait maximal de la face visible derrière la collision source, rattrapé en avançant la face déformable.
+FACE_SNAP_METERS = .06
+
+
+def clip_only(visual):
+    return visual["mode"] == "clip"
+
+
+def shared_claims(claims):
+    """(source, triangle ou instance) revendiqués en double, hors découpes voisines : deux « clip » s'enchaînent."""
+    total, clips = Counter(), Counter()
+    for item, clip in claims:
+        total[item] += 1
+        clips[item] += clip
+    return {item for item, count in total.items() if count > 1 and count != clips[item]}
+
+
+def visual_claims(visuals):
+    for visual in visuals:
+        for start, count in visual.get("indices", visual.get("triangles", [])):
+            for i in range(start, start + count):
+                yield (visual["file"], visual.get("node"), visual.get("primitive"), i), clip_only(visual)
+
+
+def trim_shared_tires(objects):
+    """Un pneu posé à cheval sur deux barrières voisines n'est animé que par la première (ordre des identifiants)."""
+    taken = set()
+    for obj in sorted((o for o in objects if o["family"] == "tireBarrier"), key=lambda o: o["id"]):
+        visuals = []
+        for visual in obj["visuals"]:
+            if visual["mode"] == "replace" and "indices" in visual:
+                free = [i for (_, _, _, i), _ in visual_claims([visual]) if (visual["file"], i) not in taken]
+                taken.update((visual["file"], i) for i in free)
+                if not free:
+                    continue
+                visual = dict(visual, indices=ranges(free))
+            visuals.append(visual)
+        obj["visuals"] = visuals
+
+
 def tire(segment, entries, boxes, placements):
     index = segment["obstacle"]
     require(segment["coversBox"], "rangée de pneus incomplète le long du solide")
@@ -114,11 +154,15 @@ def tire(segment, entries, boxes, placements):
     face = array(segment["positionMeters"])
     depth, stroke = 2 * half[0], segment["strokeMeters"]
     front = (face - base) @ n
+    if thickness - FACE_SNAP_METERS <= front < thickness:
+        face, front = face + (thickness - front) * n, thickness
     require(front - thickness >= -.003 and front + thickness <= stroke,
             "collision source hors couche avant butée")
     rear, bottom, top = front - depth, face[2] - half[2], face[2] + half[2]
     require(.15 < stroke < 2 and not set(boxes.blocked(face + .3 * n)) - {index},
             "course incohérente ou approche obstruée")
+    # Même exigence que le chargement : la barrière ne dépasse pas la hauteur de la collision qu'elle remplace.
+    require(max(base[2] - bottom, top - base[2]) <= boxes.half[index, 1], "hauteur hors collision source")
     visual = [placement_visual(rows)]
     for info, coords, faces in entries:
         require(info["family"] == "tireBarrier", "famille GLB incohérente pour le segment")
@@ -279,7 +323,7 @@ def auto_tire_rules(directory, rules, profiles, boxes, meshes, placements, segme
     stage = directory.name
     handled = {r["target"] for r in rules if r.get("op") in ("link", "exclude")}
     manual = sum(1 for r in rules if r.get("op") == "link" and r.get("target") in segments)
-    rejected, new, claimed, seen = Counter(), [], set(), set()
+    rejected, new, claimed = Counter(), [], set()
     tires = {ref: entry for ref, entry in meshes.items() if entry[0]["family"] == "tireBarrier"}
     for key, segment in sorted(segments.items(), key=lambda kv: (kv[1]["obstacle"], kv[0])):
         if key in handled:
@@ -297,16 +341,13 @@ def auto_tire_rules(directory, rules, profiles, boxes, meshes, placements, segme
                 except ValueError as error:
                     if "isolat" not in str(error) and "correspondance" not in str(error):
                         raise
-            geom, visual, _, replace = tire(segment, [tires[r] for r in refs], boxes, placements)
-            items = {(v["file"], v.get("node"), v.get("primitive"), i) for v in visual
-                     for start, count in v.get("indices", v.get("triangles", [])) for i in range(start, start + count)}
-            if segment["obstacle"] in claimed or items & seen:
+            tire(segment, [tires[r] for r in refs], boxes, placements)
+            if segment["obstacle"] in claimed:
                 raise ValueError("conflit de revendication")
         except (ValueError, KeyError, IndexError) as error:
             rejected[str(error)] += 1
             continue
         claimed.add(segment["obstacle"])
-        seen |= items
         new.append({"op": "link", "id": f"{stage}-tires-{segment['obstacle']}", "target": key,
                     "signature": signature(boxes.records[segment["obstacle"]]), "profile": profile, "glb": refs,
                     "reason": "liaison automatique : rangée de pneus complète derrière la face"})
@@ -380,16 +421,12 @@ def apply_corrections(directory, rules, profiles, boxes, meshes, placements, seg
             issues.append(f"{rule.get('target')}: {error}")
     ids = Counter(o["id"] for o in objects)
     claimed = Counter(i for o in objects for i in o["replaceObstacles"] + o["retainObstacles"])
-    def claims(obj):
-        for visual in obj["visuals"]:
-            for start, count in visual.get("indices", visual.get("triangles", [])):
-                for i in range(start, start + count):
-                    yield (visual["file"], visual.get("node"), visual.get("primitive"), i)
-    visuals = Counter(item for o in objects for item in claims(o))
+    trim_shared_tires(objects)
+    shared = shared_claims(claim for o in objects for claim in visual_claims(o["visuals"]))
     valid = []
     for obj in objects:
         if ids[obj["id"]] > 1 or any(claimed[i] > 1 for i in obj["replaceObstacles"] + obj["retainObstacles"]) or any(
-                visuals[item] > 1 for item in claims(obj)):
+                item in shared for item, _ in visual_claims(obj["visuals"])):
             issues.append(f"{obj['id']}: identité ou source revendiquée plusieurs fois")
         else:
             valid.append(obj)
