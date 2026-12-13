@@ -19,6 +19,19 @@ public sealed partial class PhysicsSession
     internal long TireBarrierTicks { get; private set; }
     internal long TireBarrierSteps { get; private set; }
 
+    /// <summary>Élagage (plan 114) : sphères englobantes et voisines coplanaires. Sans effet sur le résultat, au bit près ; coupé seulement par les scénarios d'empreinte.</summary>
+    internal bool UseBarrierCulling { get; set; } = true;
+
+    // Par barrière (ordre trié) : sphère englobante de sa boîte [-course, 0] et voisines coplanaires au format CSR (indices croissants).
+    private Vector3[] _barrierCenters = [];
+    private float[] _barrierRadii = [];
+    private int[] _coplanarStart = [0];
+    private int[] _coplanarIndex = [];
+    // Par voiture (0 = joueur) : sphère englobante des sphères de collision, élargie du déplacement d'un pas.
+    private readonly IChassisCollisionBody?[] _cullBodies = new IChassisCollisionBody?[MaxOpponents + 1];
+    private readonly Vector3[] _cullCenters = new Vector3[MaxOpponents + 1];
+    private readonly float[] _cullRadii = new float[MaxOpponents + 1];
+
     /// <summary>Compression (m) in definition order, updated once per step on the simulation thread.</summary>
     public ReadOnlySpan<float> TireBarrierCompressions => _tireCompression;
 
@@ -34,19 +47,84 @@ public sealed partial class PhysicsSession
         _tireCompression = new float[definitions.Length];
         _tirePeak = _tireBarriers.Any(x => x.UnloadEnergyFraction > 0) ? new float[definitions.Length] : [];
         _tireState = definitions.Length == 0 ? null : new(_tireCompression, _tirePeak, _tireBarriers);
+        BuildBarrierCulling();
         RefreshTracksideBindingIds();
+    }
+
+    private void BuildBarrierCulling()
+    {
+        int n = _tireBarriers.Length;
+        _barrierCenters = new Vector3[n];
+        _barrierRadii = new float[n];
+        int[] start = new int[n + 1];
+        List<int> index = [];
+        for (int i = 0; i < n; i++)
+        {
+            TireBarrierDefinition b = _tireBarriers[i];
+            float half = .5f * b.StrokeMeters;
+            _barrierCenters[i] = b.FaceMeters - half * b.Normal;
+            _barrierRadii[i] = MathF.Sqrt(b.HalfWidthMeters * b.HalfWidthMeters + b.HalfHeightMeters * b.HalfHeightMeters + half * half);
+            start[i] = index.Count;
+            for (int j = 0; j < n; j++) if (IsCoplanarNeighbour(b, _tireBarriers[j])) index.Add(j);
+        }
+        start[n] = index.Count;
+        _coplanarStart = start;
+        _coplanarIndex = index.ToArray();
+    }
+
+    private static bool IsCoplanarNeighbour(TireBarrierDefinition candidate, TireBarrierDefinition other) =>
+        !ReferenceEquals(candidate, other) && Vector3.Dot(candidate.Normal, other.Normal) >= .99999f
+        && MathF.Abs(Vector3.Dot(other.FaceMeters - candidate.FaceMeters, candidate.Normal)) <= .001f;
+
+    private void PrepareBarrierCulling(float dt)
+    {
+        for (int car = 0; car <= _opponentCount; car++)
+        {
+            IChassisCollisionBody? body = car == 0 ? solver as IChassisCollisionBody : _opponentSolvers[car - 1] as IChassisCollisionBody;
+            _cullBodies[car] = body;
+            if (body is null || body.CollisionSphereCount == 0) { _cullBodies[car] = null; continue; }
+            body.GetBoundingSphere(out Vector3 center, out float reach);
+            float largest = 0;
+            for (int sphere = 0; sphere < body.CollisionSphereCount; sphere++)
+            {
+                body.GetCollisionSphere(sphere, out _, out float radius, out _, out _);
+                largest = MathF.Max(largest, radius);
+            }
+            // Un contact exige une sphère à au plus 3 rayons de la boîte de la barrière (plan : r ; normale : course + 2r) ;
+            // le déplacement d'un pas, doublé pour la rotation, et 1 m de garde couvrent la vitesse du point de contact.
+            float speed = body.ContactVelocityAt(center).Length();
+            _cullCenters[car] = center;
+            _cullRadii[car] = reach + 3 * largest + 2 * speed * dt + 1f;
+        }
     }
 
     private void AdvanceTireBarriers()
     {
         if (_tireBarriers.Length == 0) return;
         float dt = Rate.StepDeltaSeconds;
+        bool cull = UseBarrierCulling;
+        if (cull) PrepareBarrierCulling(dt);
         for (int i = 0; i < _tireBarriers.Length; i++)
         {
             TireBarrierDefinition b = _tireBarriers[i];
             int count = 0;
-            AddTireContact(solver as IChassisCollisionBody, b, dt, ref count);
-            for (int car = 0; car < _opponentCount; car++) AddTireContact(_opponentSolvers[car] as IChassisCollisionBody, b, dt, ref count);
+            if (cull)
+            {
+                Vector3 barrierCenter = _barrierCenters[i];
+                float barrierRadius = _barrierRadii[i];
+                for (int car = 0; car <= _opponentCount; car++)
+                {
+                    if (_cullBodies[car] is not { } body) continue;
+                    float reach = barrierRadius + _cullRadii[car];
+                    if (Vector3.DistanceSquared(_cullCenters[car], barrierCenter) > reach * reach) continue;
+                    AddTireContact(body, i, b, dt, ref count);
+                }
+            }
+            else
+            {
+                AddTireContact(solver as IChassisCollisionBody, i, b, dt, ref count);
+                for (int car = 0; car < _opponentCount; car++) AddTireContact(_opponentSolvers[car] as IChassisCollisionBody, i, b, dt, ref count);
+            }
             bool hysteresis = b.UnloadEnergyFraction > 0;
             float peak = hysteresis ? _tirePeak[i] : 0;
             float start = _tireCompression[i], free = hysteresis ? b.ResidualMeters(peak) : start * MathF.Exp(-dt / b.RecoverySeconds);
@@ -95,7 +173,7 @@ public sealed partial class PhysicsSession
         }
     }
 
-    private void AddTireContact(IChassisCollisionBody? body, TireBarrierDefinition b, float dt, ref int count)
+    private void AddTireContact(IChassisCollisionBody? body, int barrierIndex, TireBarrierDefinition b, float dt, ref int count)
     {
         if (body is null) return;
         TireContact best = default;
@@ -103,7 +181,7 @@ public sealed partial class PhysicsSession
         for (int sphere = 0; sphere < body.CollisionSphereCount; sphere++)
         {
             body.GetCollisionSphere(sphere, out Vector3 center, out float radius, out _, out _);
-                if (!OwnsTireSupport(b, center, radius)) continue;
+                if (!OwnsTireSupport(barrierIndex, b, center, radius)) continue;
                 Vector3 local = center - b.FaceMeters;
                 float y = Vector3.Dot(local, b.Tangent), z = Vector3.Dot(local, b.Up);
                 float yOutside = y - Math.Clamp(y, -b.HalfWidthMeters, b.HalfWidthMeters);
@@ -123,7 +201,7 @@ public sealed partial class PhysicsSession
         if (deepest > float.NegativeInfinity) _tireContacts[count++] = best;
     }
 
-    private bool OwnsTireSupport(TireBarrierDefinition candidate, Vector3 center, float radius)
+    private bool OwnsTireSupport(int candidateIndex, TireBarrierDefinition candidate, Vector3 center, float radius)
     {
         static float DistanceSquared(TireBarrierDefinition b, Vector3 center)
         {
@@ -134,10 +212,12 @@ public sealed partial class PhysicsSession
         }
         float distance = DistanceSquared(candidate, center);
         if (distance > radius * radius) return false;
-        foreach (TireBarrierDefinition other in _tireBarriers)
+        bool cull = UseBarrierCulling;
+        int from = cull ? _coplanarStart[candidateIndex] : 0, to = cull ? _coplanarStart[candidateIndex + 1] : _tireBarriers.Length;
+        for (int k = from; k < to; k++)
         {
-            if (ReferenceEquals(candidate, other) || Vector3.Dot(candidate.Normal, other.Normal) < .99999f
-                || MathF.Abs(Vector3.Dot(other.FaceMeters - candidate.FaceMeters, candidate.Normal)) > .001f) continue;
+            TireBarrierDefinition other = _tireBarriers[cull ? _coplanarIndex[k] : k];
+            if (!cull && !IsCoplanarNeighbour(candidate, other)) continue;
             float otherDistance = DistanceSquared(other, center);
             if (otherDistance < distance || otherDistance == distance && StringComparer.Ordinal.Compare(other.Id, candidate.Id) < 0) return false;
         }
