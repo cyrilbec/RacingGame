@@ -20,6 +20,7 @@ import rg_ground_scan as scan_twins  # noqa: E402
 import rg_scatter_import as scatter  # noqa: E402
 import rg_scene  # noqa: E402
 import rg_trackside_import as trackside  # noqa: E402
+import rg_trackside_visuals as rg_ts_visuals  # noqa: E402
 import rg_vegetation_import as vegetation  # noqa: E402
 import rg_wildlife as wildlife  # noqa: E402
 
@@ -792,9 +793,14 @@ def main():
     models_side = trackside.import_models(args.stage, scene["trackside"], rg_scene.trackside_models(scene), CONTENT, object_pipelines(),
                                           import_with_pipeline) if scene["trackside"] else {}
     birds = wildlife.import_species(args.stage, rg_scene.bird_species(scene), CONTENT, object_pipelines(), import_with_pipeline)
+    # Visuels mobiles (plan 113) : nœuds GLB en replace copiés en SM_TS_*, puis exclus du décor statique comme les nœuds masqués.
+    stage_dir = os.path.join(CONTENT, "stages", args.stage)
+    moving_nodes, _ = rg_ts_visuals.read(stage_dir)
+    moving = rg_ts_visuals.import_nodes(args.stage, stage_dir, mesh_asset_folder(f"/Game/Imported/Stages/{args.stage}"), find_asset)
     render = build_map(args.stage, objects, trees, herbe, look, (scene, models_side) if scene["trackside"] or scene["ribbons"] else None,
-                       {ground.nom_asset(n) for n in scene["roles"]["hiddenNodes"]}, scattered, birds)
+                       {ground.nom_asset(n) for n in scene["roles"]["hiddenNodes"]} | rg_ts_visuals.node_assets(moving_nodes), scattered, birds)
     render["scan"] = scan
+    render["trackside_visuals"] = moving
     applied = look.report()
     stage_check = check_stage(args.stage, glb)
     voitures = {}
