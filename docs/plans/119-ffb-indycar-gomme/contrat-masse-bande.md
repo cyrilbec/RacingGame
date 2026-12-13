@@ -31,6 +31,8 @@ Régime établi (`V = 0`, `E = f/kc`) : effort `γ kv s`, identique au modèle s
 
 - `PhysicsModelAxleSpecs.BeltMassKg` (`float`, 0 par défaut) ; `PhysicsModelState.CarcassVelocityMetersPerSecond` (`float[8]`, même rangement que `CarcassDeflectionMeters`), remis à zéro, écrit et relu avec lui.
 - `VehicleSimulator.StepTangent` : `τr = RadialDampingNsPerM / RadialStiffnessNPerM`, `belt = new(BeltMassKg, CarcassLongitudinalStiffnessNPerM × τr, CarcassLateralStiffnessNPerM × τr)`. Branche de relâchement (`TangentDynamics.ReleaseDeflection`) inchangée, avec `V = 0`.
+- **Source unique du radial (prompt 05).** `τr` doit être celui de la dynamique verticale, qui lit `physics.suspension.<essieu>.unsprungWheel` (`tireRateNPerMeter`, `tireDampingNsPerMeter`) et non `physicsModel`. Le chargeur refuse un manifeste dont `physicsModel.<essieu>.radialStiffnessNPerM` ou `radialDampingNsPerM` diffère de la valeur `unsprungWheel` du même essieu (écart relatif > 1e-6), avec les deux chemins JSON dans le message.
+- **Écart connu à arbitrer (prompt 05).** 992 Cup : `radialDampingNsPerM` 1 300 (avant) et 1 400 (arrière) contre `tireDampingNsPerMeter` 600 sur les deux essieux. Choisir une valeur sourcée par essieu et l'écrire dans les deux blocs ; sans source, garder 600 (valeur lue aujourd'hui par le solveur), marquée « estimation ». Les trois autres voitures sont déjà égales.
 
 ## Manifeste (prompt 05)
 
