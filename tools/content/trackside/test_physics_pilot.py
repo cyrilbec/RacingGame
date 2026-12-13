@@ -75,6 +75,30 @@ class SebringPilot(unittest.TestCase):
         self.assertLess(tire["strokeMeters"], 2 * tire["halfSizeMeters"]["x"])
         self.assertEqual({v["node"] for v in tire["visuals"] if v["mode"] == "clip"}, {69, 417})
 
+    def test_auto_link_tire_valid(self):
+        key = "segment:242:0"
+        rules = [r for r in self.config["corrections"] if r["target"] != key]
+        links, manual, rejected = pilot.auto_tire_rules(self.directory, rules, self.config["profiles"], *self.data)
+        mine = [r for r in links if r["target"] == key]
+        self.assertEqual(len(mine), 1)
+        self.assertEqual(mine[0]["id"], "sebring-tires-242")
+        active, issues = self.apply(rules + links)
+        self.assertEqual(issues, [])
+        self.assertIn(242, [i for o in active for i in o["replaceObstacles"]])
+        profile = dict(self.config["profiles"]["tire-row"], unloadEnergyFraction=.3)
+        pilot.validate_profile(profile)
+        with self.assertRaises(ValueError):
+            pilot.validate_profile(dict(profile, unloadEnergyFraction=.6))
+
+    def test_auto_link_tire_rejected_counted(self):
+        boxes, meshes, placements, segments = self.data
+        key = "segment:242:0"
+        bad = {key: dict(segments[key], coversBox=False)}
+        rules = [r for r in self.config["corrections"] if r["target"] != key]
+        links, _, rejected = pilot.auto_tire_rules(self.directory, rules, self.config["profiles"], boxes, meshes, placements, bad)
+        self.assertFalse([r for r in links if r["target"] == key])
+        self.assertEqual(rejected["rangée de pneus incomplète le long du solide"], 1)
+
     def test_persistent_author_decision(self):
         rules = [{"op": "add", "target": "my-board", "source": "dressing:41"},
                  {"op": "reclassify", "target": "my-board", "family": "mobile"},
