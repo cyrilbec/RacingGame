@@ -75,3 +75,7 @@ Client Unreal minimal, sans menu ni réglage (comme Godot ; les calculs de prés
 ## Mode photo
 
 F11 entre et sort du mode photo (touches réglables dans Commandes). Actif : 1 / 2 focale −/+, 3 / 4 ouverture −/+, 5 / 6 exposition −/+, Entrée capture, Échap sort sans autre effet. Le HUD est masqué pendant la capture. Les PNG sont enregistrés dans le dossier Images de l'utilisateur, sous-dossier `RacingGame` (`racinggame-AAAAMMJJ-HHMMSS.png`).
+
+## Objets mobiles de bord de piste
+
+`RacingTracksideMotion` applique aux objets mobiles les poses publiées par l'hôte (`rg_host_trackside_objects`, lues dans `URacingHostSubsystem`). Aucune règle de casse ni de classification côté Unreal : l'hôte décide. Option `simulation.tracksidePhysics` coupée : aucun objet mobile n'est publié.
