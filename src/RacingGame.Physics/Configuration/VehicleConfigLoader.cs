@@ -59,9 +59,27 @@ public static class VehicleConfigLoader
         return package.WithPhysicsModel();
     }
 
+    private static readonly string[] MovedCamberKeys = ["camberThrustPerRad", "camberGripOptimumRadians", "camberGripLossPerRad2"];
+
+    /// <summary>Clé de carrossage encore saisie dans <c>tires.frontModel</c> / <c>rearModel</c> (plan 120, prompt 08) : son chemin et l'essieu du bloc physicsModel qui la porte désormais.</summary>
+    private static (string Path, string Axle)? MovedCamberKey(JsonException error)
+    {
+        string path = error.Path ?? string.Empty;
+        string? key = MovedCamberKeys.FirstOrDefault(candidate => path.EndsWith("." + candidate, StringComparison.Ordinal) ||
+            error.Message.Contains($"'{candidate}'", StringComparison.Ordinal));
+        if (key is null) return null;
+        if (path.Contains("frontModel", StringComparison.Ordinal)) return (path, "front");
+        if (path.Contains("rearModel", StringComparison.Ordinal)) return (path, "rear");
+        return null;
+    }
+
     private static T? Deserialize<T>(Stream stream, JsonTypeInfo<T> typeInfo)
     {
         try { return JsonSerializer.Deserialize(stream, typeInfo); }
+        catch (JsonException ex) when (MovedCamberKey(ex) is { } moved)
+        {
+            throw new InvalidDataException($"{moved.Path} : déplacée dans physicsModel.{moved.Axle}", ex);
+        }
         catch (JsonException ex) when (ex.Path is { } path &&
             (path.Contains(".surfaces.", StringComparison.OrdinalIgnoreCase)) &&
             (path.EndsWith(".gravel", StringComparison.OrdinalIgnoreCase) ||

@@ -66,6 +66,9 @@
       "carcassLongitudinalStiffnessNPerM": 480000,
       "carcassLateralStiffnessNPerM": 250000,
       "carcassTorsionalStiffnessNmPerRad": 600,
+      "camberThrustPerRad": 0.3,
+      "camberOptimumRad": 0.05,
+      "camberCurvaturePerRad2": 5,
       "brakeMount": "outboard"
     },
     "rear": {
@@ -74,6 +77,9 @@
       "carcassLongitudinalStiffnessNPerM": 480000,
       "carcassLateralStiffnessNPerM": 265000,
       "carcassTorsionalStiffnessNmPerRad": 600,
+      "camberThrustPerRad": 0.3,
+      "camberOptimumRad": 0.05,
+      "camberCurvaturePerRad2": 5,
       "brakeMount": "outboard"
     },
     "suspension": { "producer": "tables" }
@@ -1838,9 +1844,6 @@
           "dirt": 0.9,
           "curb": 1
         },
-        "camberThrustPerRad": 0.3,
-        "camberGripOptimumRadians": 0.05,
-        "camberGripLossPerRad2": 5,
         "camberLoadShiftPerRad": 4
       },
       "rearModel": {
@@ -1871,9 +1874,6 @@
           "dirt": 0.9,
           "curb": 1
         },
-        "camberThrustPerRad": 0.3,
-        "camberGripOptimumRadians": 0.05,
-        "camberGripLossPerRad2": 5,
         "camberLoadShiftPerRad": 4
       }
     },

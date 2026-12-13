@@ -100,6 +100,8 @@ Modifications du manifeste : le bloc `steering.front` (chasse, pivot, fuite, car
 
 Correction de code liée : `VehicleSpecs.EstimateStaticRideHeight` (affaissement statique, utilisé par le point d'application de l'aéro et le placement initial) lisait le ressort du combiné comme une raideur à la roue ; avec un rapport de levier de 0,58 la hauteur aéro calculée était 9 mm trop basse. En mode nouveau, elle utilise désormais la raideur à la roue (`k` × rapport de levier² au repos) ; le mode historique est inchangé.
 
+Carrossage (plan 120, prompt 08) : le carrossage agit désormais en mode `physicsModel` (changement de comportement voulu, clés migrées de `tires.*Model`). `camberThrustPerRad` 0,3 rad⁻¹, `camberOptimumRad` 0,04 rad, `camberCurvaturePerRad2` 5 rad⁻², identiques à l'avant et à l'arrière : valeurs du manifeste d'origine (estimation, pas de donnée Firestone), jusqu'ici lues par l'ancien mode seul. Courbe μ(γ) = μ (1 − k (γ − γopt)²) : −1,25 % de μ à γ = 0 par rapport à l'ancien facteur 1 + k γ² (maximum 1 à l'optimum).
+
 ### Contrôles (`RG_ONLY="parc : IndyCar"`, mode nouveau contre manifeste d'origine)
 
 - Trains : raideur, amortissement et barre à la roue égaux à ceux du manifeste d'origine (écart < 0,2 %), pincement ≤ 0,26° sur −30 mm, centre de roulis dans [20 ; 150] mm, chasse 0,216 rad, pivot du manifeste d'origine.

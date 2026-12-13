@@ -164,9 +164,9 @@ Aucune donnée de manufacturier : valeurs d'estimation pour une GT3 sur slicks, 
 | --- | --- | --- | --- |
 | Carrossage statique | −0,04 rad (−2,3°), axe de roue de la cinématique | `staticCamberRadians` −0,035 rad (−2,0°) | négatif = haut vers l'intérieur ; plage GT3 usuelle −3 à −4° / −1,5 à −2,5° : l'avant est volontairement plus faible, −0,06 rad avec −0,6 rad/m fait échouer la cohérence 400 / 4 000 Hz du blocage et l'A/B Mz(α) |
 | Pente de débattement | issue de la cinématique du double triangle (pas de réglage dédié) | idem | plus de carrossage négatif en compression |
-| Poussée de carrossage | `camberThrustPerRad` 0,3 | 0,3 | rad⁻¹ ; 2 (valeur « typique » du schéma) fait passer le couple à 98 % du pic latéral de 88 % à 98 % et le délai de Mz de 12,5 à 190 ms : trop fort pour un pneu de course |
-| Optimum de μ | `camberGripOptimumRadians` 0,05 rad | 0,05 rad | — |
-| Courbure de μ | `camberGripLossPerRad2` 5 rad⁻² | 5 rad⁻² | gain de μ d'environ 1 % ; 20 portait l'allègement à 96 % |
+| Poussée de carrossage | `physicsModel.front.camberThrustPerRad` 0,3 | 0,3 | rad⁻¹ ; estimation (plan 120, prompt 08 : clé migrée de `tires.*Model`, le carrossage agit désormais en mode `physicsModel`) ; 2 (valeur « typique » du schéma) fait passer le couple à 98 % du pic latéral de 88 % à 98 % et le délai de Mz de 12,5 à 190 ms : trop fort pour un pneu de course |
+| Optimum de μ | `camberOptimumRad` 0,05 rad | 0,05 rad | estimation ; μ = 1 à l'optimum (ancien facteur : 1 + L γopt², soit +1,25 %, perdu à la migration) |
+| Courbure de μ | `camberCurvaturePerRad2` 5 rad⁻² | 5 rad⁻² | estimation ; μ(γ) = μ (1 − k (γ − γopt)²) : −1,25 % à γ = 0 |
 | Déport de charge | `camberLoadShiftPerRad` 4 rad⁻¹ | 4 rad⁻¹ | chauffe et usure seulement |
 | Relaxation longitudinale | `longitudinalRelaxationLengthMeters` 0,05 m | 0,05 m | 0,10 m fait échouer le roulage d'Imola (« chemins, vibreurs, stands et tour ») et 0,15 m empêche le départ arrêté du scénario du volant lâché |
 | Carcasse latérale ressort-amortisseur | `carcassLateralDampingRatio` 0 (filtre du 1er ordre, 0,27 m) | 0 | **non activée** : à ζ = 1, le pas de volant monte de 12,5 à 25 ms, mais la continuité du braquage de l'IA à Imola (1,46 % des pas à la limite pour 0,5 % admis) et le plafond FFB d'Imola échouent ; à ζ = 0,7 le rappel au décrochage tombe de 20,5 à 11 N·m |

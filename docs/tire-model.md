@@ -122,8 +122,8 @@ Le carrossage `γ` est l’inclinaison du pneu vers l’intérieur (rad, positiv
 
 | Paramètre | Rôle | Formule |
 |---|---|---|
-| `camberThrustPerRad` (rad⁻¹, 0 à 6, défaut 0 ; réel 2 à 3) | poussée de carrossage | `F = −côté · γ · k · Fz · μ_surface · charge_scale · thermique`, vers le côté où le pneu penche, ajoutée à la force latérale avant l’ellipse d’adhérence |
-| `camberGripOptimumRadians` (rad, 0 à 0,15, défaut 0) et `camberGripLossPerRad2` (rad⁻², 0 à 400, défaut 0) | μ(γ) avec un optimum | `μ_y × clamp(1 + s·(2·γo·γ − γ²), 0,5 ; 1,5)` : 1 à γ = 0, maximum `1 + s·γo²` en γ = γo, symétrique autour de γo ; le grip longitudinal ne change pas |
+| `physicsModel.front` ou `.rear` : `camberThrustPerRad` (rad⁻¹, 0 à 20, défaut : absent) | poussée de carrossage | `F = ∓ C_γ · γ · Fz · μ̄` (−  roue gauche, + roue droite), vers le côté où le pneu penche, ajoutée à la force latérale avant l’ellipse d’adhérence ; saisie dans `physicsModel`, plus dans `tires.*Model` (plan 120) |
+| `camberOptimumRad` (rad, 0 à 0,2) et `camberCurvaturePerRad2` (rad⁻², 0 à 100 000), mêmes blocs | μ(γ) avec un optimum | `μ_y × max(0 ; 1 − k·(γ − γo)²)` : maximum 1 en γ = γo, symétrique autour de γo ; le grip longitudinal ne change pas |
 | `camberLoadShiftPerRad` (rad⁻¹, 0 à 15, défaut 0) | charge sur les 3 bandes | `x = clamp(shift·γ, ±0,9)` : la bande intérieure reçoit ×(1+x) de l’échauffement et de l’usure, l’extérieure ×(1−x), le centre est inchangé (énergie conservée). Bande 0 = gauche du véhicule, 2 = droite ; l’intérieure d’une roue gauche est la bande 2 |
 
 ## Carcasse

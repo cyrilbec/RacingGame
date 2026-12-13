@@ -53,6 +53,9 @@
       "carcassLongitudinalStiffnessNPerM": 480000,
       "carcassLateralStiffnessNPerM": 515000,
       "carcassTorsionalStiffnessNmPerRad": 600,
+      "camberThrustPerRad": 0.3,
+      "camberOptimumRad": 0.05,
+      "camberCurvaturePerRad2": 5,
       "brakeMount": "outboard"
     },
     "rear": {
@@ -61,6 +64,9 @@
       "carcassLongitudinalStiffnessNPerM": 480000,
       "carcassLateralStiffnessNPerM": 515000,
       "carcassTorsionalStiffnessNmPerRad": 600,
+      "camberThrustPerRad": 0.3,
+      "camberOptimumRad": 0.05,
+      "camberCurvaturePerRad2": 5,
       "brakeMount": "outboard"
     },
     "suspension": { "producer": "tables" }
@@ -495,7 +501,7 @@
         "flatSpotDepthMmPerMJ": 4.5, "flatSpotMaxDepthMm": 3,
         "longitudinalRelaxationLengthMeters": 0.05,
         "offTrackGrip": { "grass": 0.85, "gravel": 1, "sand": 1, "dirt": 0.90, "curb": 1 },
-        "camberThrustPerRad": 0.3, "camberGripOptimumRadians": 0.05, "camberGripLossPerRad2": 5, "camberLoadShiftPerRad": 4
+        "camberLoadShiftPerRad": 4
       },
       "rearModel": {
         "widthMeters": 0.31, "massKg": 14, "inertiaKgM2": 1.75, "nominalLoadNewtons": 4000,
@@ -506,7 +512,7 @@
         "flatSpotDepthMmPerMJ": 4.5, "flatSpotMaxDepthMm": 3,
         "staticCamberRadians": -0.035, "longitudinalRelaxationLengthMeters": 0.05,
         "offTrackGrip": { "grass": 0.85, "gravel": 1, "sand": 1, "dirt": 0.90, "curb": 1 },
-        "camberThrustPerRad": 0.3, "camberGripOptimumRadians": 0.05, "camberGripLossPerRad2": 5, "camberLoadShiftPerRad": 4
+        "camberLoadShiftPerRad": 4
       }
     }
   },

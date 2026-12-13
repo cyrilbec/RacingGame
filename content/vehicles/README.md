@@ -428,8 +428,7 @@ Les adversaires du nouveau mode avancent à `min(550, fréquence du joueur)` Hz 
   - Plat de pneu, facultatif, à 0 par défaut : `flatSpotDepthMmPerMJ` (mm/MJ, 0 à 50) est la profondeur creusée par mégajoule de glissement sur une même portion de bande. `flatSpotMaxDepthMm` (mm, 0 ou 0,2 à 8) est obligatoire si le taux est > 0. Le solveur creuse le plat sur la roue qui glisse et le plat réduit la déflexion une fois par tour : [Plats](../../docs/tire-model.md#plats).
   - Carrossage, facultatif, tous à 0 par défaut (sans effet) :
     - `staticCamberRadians` (rad, −0,2 à 0,2, positif = haut vers l’extérieur) : carrossage d’une roue sans carrossage de direction, c’est-à-dire l’arrière.
-    - `camberThrustPerRad` (rad⁻¹, 0 à 6) : poussée latérale par charge et radian d’inclinaison vers l’intérieur.
-    - `camberGripOptimumRadians` (rad, 0 à 0,15) et `camberGripLossPerRad2` (rad⁻², 0 à 400) : μ latéral `1 + s(2γoγ − γ²)`, borné à 0,5-1,5.
+    - `camberThrustPerRad`, `camberGripOptimumRadians` et `camberGripLossPerRad2` sont retirés (plan 120) : la poussée, l'optimum et la courbure de μ se saisissent dans `physicsModel.front|rear` (`camberThrustPerRad`, `camberOptimumRad`, `camberCurvaturePerRad2`), μ(γ) = μ (1 − k (γ − γopt)²). Les anciennes clés sont refusées au chargement.
     - `camberLoadShiftPerRad` (rad⁻¹, 0 à 15) : charge déplacée vers la bande intérieure pour l’échauffement et l’usure.
   - Carcasse transitoire, facultative, à 0 par défaut (sans effet) :
     - `longitudinalRelaxationLengthMeters` (m, 0 à 1) : longueur de relaxation longitudinale (valeurs réelles de 0,05 à 0,3).

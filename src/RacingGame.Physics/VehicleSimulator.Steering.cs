@@ -24,11 +24,12 @@ public sealed partial class VehicleSimulator
         -_specs.EffectiveMaximumRoadWheelAngleRadians, _specs.EffectiveMaximumRoadWheelAngleRadians);
 
     /// <summary>Inward lean of a wheel against the ground (rad, positive = top towards the car axis): axle against the
-    /// contact normal, so suspension geometry, body roll and banking count. Zero when the axle's tire model uses no camber.</summary>
+    /// contact normal, so suspension geometry, body roll and banking count. Zero when neither the axle's tire model (load shift) nor its physicsModel block (thrust, curve) uses camber.</summary>
     private float GetInwardCamber(int wheel, Vector3 axle, Vector3 normal)
     {
         TireModelSettings tire = _specs.GetTireModel(wheel < 2);
-        if (!tire.UsesCamber) return 0f;
+        PhysicsModelAxleSpecs model = wheel < 2 ? _specs.PhysicsModel!.Front : _specs.PhysicsModel!.Rear;
+        if (!tire.UsesCamber && model.CamberThrustPerRad is null && model.CamberCurvaturePerRad2 is null) return 0f;
         float side = (wheel & 1) == 0 ? 1f : -1f;
         float inward = MathF.Asin(Math.Clamp(side * Vector3.Dot(axle, normal), -1f, 1f));
         // Front wheels with steering geometry already carry their static camber in the axle.

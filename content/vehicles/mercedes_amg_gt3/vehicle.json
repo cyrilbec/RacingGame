@@ -98,6 +98,9 @@
       "carcassLongitudinalStiffnessNPerM": 480000,
       "carcassLateralStiffnessNPerM": 515000,
       "carcassTorsionalStiffnessNmPerRad": 600,
+      "camberThrustPerRad": 0.3,
+      "camberOptimumRad": 0.05,
+      "camberCurvaturePerRad2": 5,
       "brakeMount": "outboard"
     },
     "rear": {
@@ -106,6 +109,9 @@
       "carcassLongitudinalStiffnessNPerM": 480000,
       "carcassLateralStiffnessNPerM": 515000,
       "carcassTorsionalStiffnessNmPerRad": 600,
+      "camberThrustPerRad": 0.3,
+      "camberOptimumRad": 0.05,
+      "camberCurvaturePerRad2": 5,
       "brakeMount": "outboard"
     },
     "suspension": { "producer": "tables" }

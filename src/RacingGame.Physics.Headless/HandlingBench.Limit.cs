@@ -34,18 +34,21 @@ internal static partial class HandlingBench
         PhysicsTelemetry t = sim.ReadTelemetry();
         // Carrossage de repos de la roue gauche : celui de la géométrie quand elle le porte, sinon le carrossage statique du pneu (GetInwardCamber).
         float geometryCamber = front ? t.FrontLeft.CamberAngleRadians : t.RearLeft.CamberAngleRadians;
-        float inward = tire.UsesCamber ? -(geometryCamber != 0f ? geometryCamber : tire.StaticCamberRadians) : 0f;
+        PhysicsModelAxleSpecs axle = front ? specs.PhysicsModel!.Front : specs.PhysicsModel!.Rear;
+        bool usesCamber = tire.CamberLoadShiftPerRad != 0f || axle.CamberThrustPerRad is not null || axle.CamberCurvaturePerRad2 is not null;
+        float inward = usesCamber ? -(geometryCamber != 0f ? geometryCamber : tire.StaticCamberRadians) : 0f;
         float nominal = tire.NominalLoadNewtons > 0f ? tire.NominalLoadNewtons : specs.MassKg * Gravity * .25f;
-        return TireLimit(sim.ReadSurfaceProfile(front, surface), tire, nominal, LimitSpeedMps, inward);
+        return TireLimit(sim.ReadSurfaceProfile(front, surface), tire, nominal, LimitSpeedMps, inward, axle);
     }
 
     /// <summary>Même mesure pour un pneu donné (profil de surface, réglages, charge nominale, carrossage vers l'intérieur de la roue gauche).</summary>
-    internal static TireLimitResult TireLimit(in SurfacePhysicsProfile profile, in TireModelSettings tire, float nominalLoadNewtons, float speedMps, float inwardCamber)
+    internal static TireLimitResult TireLimit(in SurfacePhysicsProfile profile, in TireModelSettings tire, float nominalLoadNewtons, float speedMps, float inwardCamber, PhysicsModelAxleSpecs? axle = null)
     {
         SurfacePhysicsProfile baseProfile = profile;
         TireModelSettings settings = tire;
-        float camberGrip = settings.CamberGripFactor(inwardCamber);
-        float camberThrust = settings.CamberThrustPerRad != 0f ? -inwardCamber * settings.CamberThrustPerRad : 0f;
+        float camberGrip = axle?.CamberCurvaturePerRad2 is { } curvature
+            ? (float)TangentDynamics.CamberMu(1d, inwardCamber, axle.CamberOptimumRad ?? 0f, curvature) : 1f;
+        float camberThrust = axle?.CamberThrustPerRad is { } thrust ? -inwardCamber * thrust : 0f;
 
         (float Fy, float Mz) Lateral(float alpha, float relativeLoad)
         {

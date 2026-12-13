@@ -3987,27 +3987,6 @@
           "maximum": 0.2,
           "default": 0
         },
-        "camberThrustPerRad": {
-          "type": "number",
-          "description": "Camber thrust: lateral force per unit load and radian of inward lean, towards the lean (rad^-1, 0 to 6; typical 2 to 3); 0 = none.",
-          "minimum": 0,
-          "maximum": 6,
-          "default": 0
-        },
-        "camberGripOptimumRadians": {
-          "type": "number",
-          "description": "Inward lean at which the lateral friction peaks (rad, 0 to 0.15).",
-          "minimum": 0,
-          "maximum": 0.15,
-          "default": 0
-        },
-        "camberGripLossPerRad2": {
-          "type": "number",
-          "description": "Curvature of the lateral friction around the optimum lean: factor = clamp(1 + s(2 gammaOpt gamma - gamma^2), 0.5, 1.5) (rad^-2, 0 to 400); 0 = camber does not change mu.",
-          "minimum": 0,
-          "maximum": 400,
-          "default": 0
-        },
         "camberLoadShiftPerRad": {
           "type": "number",
           "description": "Share of the load moved to the inner tread band per radian of inward lean, for tread heating and wear (rad^-1, 0 to 15); 0 = none.",
