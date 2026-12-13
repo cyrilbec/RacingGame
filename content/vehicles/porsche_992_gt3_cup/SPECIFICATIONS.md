@@ -108,6 +108,7 @@ Cibles du convertisseur (m²) : `claFront` 0,6488, `claRear` 1,1303, `cdaBody` 0
 ## Valeurs de repli
 
 - Suspension : raideurs et amortissements du mod hors plage (`SPRING_RATE` 1 336 N/m) : valeurs de la GT3 R × (masse suspendue par roue Cup / GT3 R) ; course 0,095 m de la GT3 R. Masse non suspendue AV / AR 45 / 56 kg, raideur radiale par pneu 246 / 255 kN/m, amortissement radial 600 N·s/m (valeurs du manifeste).
+- Plan 119 : `pneumaticTrail.decayExponent` 2 (avant 3) : calé sur la bande de référence, provisoire, non sourcé (`R98` 82,9 %, `MzRatio` 0,503). `steering.system` reste celui de la GT3 R (estimation) ; `Lache50` 0,185 rad (cible 0,03) : écart conservé, zone morte du frottement de crémaillère 0,5 N·m, couple d'auto-alignement faible à 50 km/h (il faudrait environ 0,07 N·m).
 - Copiés de la GT3 R : `upshift`, `damage`, `pitLimiter`, `engineThermal`, `steering.system`, cockpit hors ABS et TC, durées de passage, frein moteur, niveau de carburant bas (8 L).
 - Pincement (`TOE_OUT`) : pas de clé dans le manifeste, non reporté.
 

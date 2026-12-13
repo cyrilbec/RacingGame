@@ -52,7 +52,7 @@ DIR_RE = re.compile(r"^\d{2,3}-[a-z0-9-]+$")
 FILE_RE = re.compile(r"^\d{2,3}-[a-z0-9-]+\.md$")
 ORCH_RE = re.compile(rf"^Orchestrateur : ({MODELS}, thinking {LEVELS}|aucun\b.*)\s*$")
 MODEL_RE = re.compile(rf"^Modèle : {MODELS}, thinking {LEVELS}\b")
-LIST_RE = re.compile(r"^- \[Prompt (\d{2}) — (.+)\]\(prompt-(\d{2})\.md\) — (À faire|Fait)( — .+)?\s*$")
+LIST_RE = re.compile(r"^- \[Prompt (\d{2}) — (.+)\]\(prompt-(\d{2})\.md\) — (À faire|Fait|Abandonné)( — .+)?\s*$")
 PROMPT_FILE_RE = re.compile(r"^prompt-(\d{2})\.md$")
 PROMPT_TITLE_RE = re.compile(r"^# Prompt (\d{2}) — (.+?)\s*$")
 OLD_PROMPT_RE = re.compile(r"^## Prompt (\d{2}) — (.+) — (À faire|Fait)\s*$")
@@ -209,7 +209,7 @@ def check_dir(path, archived, numbers):
     for i, line in section(lines, "Prompts"):
         m = LIST_RE.match(line)
         if not m:
-            err(index, i, "entrée mal formée (attendu : « - [Prompt NN — Titre](prompt-NN.md) — À faire|Fait[ — note] »)")
+            err(index, i, "entrée mal formée (attendu : « - [Prompt NN — Titre](prompt-NN.md) — À faire|Fait|Abandonné[ — note] »)")
             continue
         num, title, file_num, status = m.group(1), m.group(2), m.group(3), m.group(4)
         if num != file_num:

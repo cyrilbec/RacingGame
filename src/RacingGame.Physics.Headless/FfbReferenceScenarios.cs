@@ -285,13 +285,14 @@ internal sealed partial class FfbPhysicsScenarios
         return (detail.Rms, depth);
     }
 
-    private (float Early, float Late, float Speed, float Reached) ReleasedWheel(VehicleSpecs source, float speedKmh)
+    private (float Early, float Late, float Speed, float Reached) ReleasedWheel(VehicleSpecs source, float speedKmh, bool staged = false)
     {
         VehicleSpecs specs = WithoutSyntheticRoughness(source);
         Trial trial = new(specs, new FlatTrack(SurfaceType.TarmacDry), StaticSpawn(in specs), $"ref_lache_{speedKmh:F0}", trace, Dt, Hz);
         int gear = speedKmh > 200f ? 6 : speedKmh > 100f ? 4 : 2;
         float target = MathF.Min(speedKmh / 3.6f, 67.5f);
-        trial.Accelerate(target, gear: gear, timeoutSeconds: 150f);
+        if (staged) trial.AccelerateStaged(target, gear);
+        else trial.Accelerate(target, gear: gear, timeoutSeconds: 150f);
         target = trial.Speed;
         const float inertia = .035f;
         float angle = MathF.Min(.6f, .6f * 13.9f / MathF.Max(target, 13.9f) * 1.5f), omega = 0f, early = 0f, late = 0f, lateSpeed = 0f;

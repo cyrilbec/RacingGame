@@ -418,7 +418,7 @@
                 "longitudinalSlipStiffness": 25,
                 "tractionSlip": { "peakSlipRatio": 0.13, "spinningGripFraction": 0.80 },
                 "brakeSlip": { "peakSlipRatio": 0.16, "lockedGripFraction": 0.73 },
-                "pneumaticTrail": { "nominalMeters": 0.034, "loadExponent": 0.2, "decayExponent": 3.0, "slidingTrailFraction": -0.12 }
+                "pneumaticTrail": { "nominalMeters": 0.034, "loadExponent": 0.2, "decayExponent": 2.0, "slidingTrailFraction": -0.12 }
               }
             },
             "surfaces": {
@@ -461,7 +461,7 @@
                 "pneumaticTrail": {
                   "nominalMeters": 0.034,
                   "loadExponent": 0.2,
-                  "decayExponent": 3.0,
+                  "decayExponent": 2.0,
                   "slidingTrailFraction": -0.12
                 }
               }

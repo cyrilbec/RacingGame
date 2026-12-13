@@ -127,7 +127,7 @@ Principe et chasse, pivot, déport, Ackermann (issus de la cinématique) : voir 
 | Rapport de direction (`steeringRatio`) | 13 | estimation |
 | Inertie ramenée au volant (`steering.system.inertiaKgM2`) | 0,02 kg·m² | estimation : valeur de la GT3 R (même rapport de direction 13, même classe de masse), sans source Mercedes |
 | Frottement de crémaillère (`steering.system.frictionNm`) | 0,5 N·m au volant | estimation : valeur de la GT3 R, sans source Mercedes |
-| Amortissement (`steering.system.dampingNmsPerRad`) | 0,7 N·m·s/rad | estimation : valeur de la GT3 R, retenue pour la stabilité du volant lâché (scénario « retour de force : volant lâché sans vibration entretenue à l'arrêt et à 100 km/h », boucle fermée) |
+| Amortissement (`steering.system.dampingNmsPerRad`) | 0,7 N·m·s/rad | estimation : valeur de la GT3 R, retenue pour la stabilité du volant lâché ; `Lache50` 0,091 rad (cible 0,03) : écart conservé, le frottement de crémaillère 0,5 N·m (plage publiée 0,3 à 0,8) bloque le volant dans sa zone morte à 50 km/h, et il faudrait descendre à 0,15 N·m pour passer sous 0,03 (scénario « retour de force : volant lâché sans vibration entretenue à l'arrêt et à 100 km/h », boucle fermée) |
 | Butée de crémaillère (`rackStopRampRadians`, `rackStopDampingNmsPerRad`) | 0,06 rad, 2 N·m·s/rad | défauts du bloc |
 
 Essais restants : réglage fin sur le Moza R12 V2 en jeu (sous-virage, contre-braquage, ABS, vibreurs, volant lâché).
@@ -248,7 +248,7 @@ Mesures `--calibrate mercedes_amg_gt3` et `--limit mercedes_amg_gt3`. E1 à E6, 
 | `massComponents[chassis].massKg` | 850 kg | E6 1319 kg | BoP « moins de 1285 kg » pilote compris : 1205 kg à vide estimé, fluides et carrosserie à ±10 kg |
 | `compound.front.lateralSlidingGripFraction` | 0,80 | L2 0,889 | un slick GT garde 85 à 95 % de son effort latéral à 2·α_pic (Pacejka, chap. 3) |
 | `compound.front.tractionSlip.peakSlipRatio` | 0,13 | L6 0,130 ; L7 0,897 | pic longitudinal d'un slick de course à 8-13 % |
-| `compound.front.pneumaticTrail.decayExponent` | 3,0 | L3 0,406 | valeur de la GT3 R, plage 2-4 |
+| `compound.front.pneumaticTrail.decayExponent` | 2,0 (avant 3,0) | L3 0,406 | calé sur la bande de référence, provisoire (plan 119) : `R98` 83,0 %, `MzRatio` 0,502 contre 0,58 avec 3,0 ; plage 2-4, non sourcé |
 
 Restent : L10 147° (cible contestée, voir « Limites connues »).
 

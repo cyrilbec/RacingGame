@@ -1495,7 +1495,7 @@
                 "pneumaticTrail": {
                   "nominalMeters": 0.034,
                   "loadExponent": 0.2,
-                  "decayExponent": 3.0,
+                  "decayExponent": 2.0,
                   "slidingTrailFraction": -0.12
                 }
               }

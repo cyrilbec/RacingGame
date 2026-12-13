@@ -1196,6 +1196,9 @@ void RunFfbPhysics(FfbPhysicsTrace? ffbTrace)
     Run("Porsche 992 GT3 R : référence « physique seule » du FFB, rapport des écarts par manœuvre (version actuelle contre physique seule)", () => porsche().PhysicsOnlyReferenceReport());
     Run("Porsche 992 GT3 R : composantes cohérentes entre 400 et 2 000 Hz",
         () => FfbPhysicsScenarios.ComponentsAcrossRates(LoadSpecs(porscheConfigPath), ffbTrace));
+    foreach (string textureVehicle in new[] { ReferenceVehicle, "porsche_992_gt3_cup", SecondVehicle, "indycar_2026_road" })
+        Run($"texture FFB : {textureVehicle} : allègement, ripage et volant lâché (rapport)",
+            () => new FfbPhysicsScenarios(LoadSpecs(VehicleManifest(textureVehicle)), ffbTrace, 1000).TextureReport());
 }
 
 // Enregistrement seul : SuiteRunner exécute chaque contrôle dans son propre processus. Bench : mesure du temps réel ou du coût

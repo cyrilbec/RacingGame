@@ -168,7 +168,7 @@ internal static class ParcCouverture
     private static void Identite(string packagesDirectory)
     {
         PhysicsModelCar[] grid = Cars.Select((id, i) => new PhysicsModelCar(id, i % 2 == 0 ? PhysicsModelRevision.Current : PhysicsModelRevision.Historical)).ToArray();
-        string expected = "m5|opp=550|indycar_2026_road:5,mercedes_amg_gt3:0,porsche_992_gt3_cup:5,2024_porsche_992_gt3_r:0";
+        string expected = "m6|opp=550|indycar_2026_road:6,mercedes_amg_gt3:0,porsche_992_gt3_cup:6,2024_porsche_992_gt3_r:0";
         string actual = PhysicsModelSignature.Build(grid);
         if (actual != expected) throw new InvalidOperationException($"parc : identité : signature {actual} au lieu de {expected}.");
         if (PhysicsModelSignature.Build(Cars.Select(id => new PhysicsModelCar(id, PhysicsModelRevision.Historical)).ToArray()) != PhysicsModelSignature.Legacy)

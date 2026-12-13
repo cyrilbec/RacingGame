@@ -29,7 +29,7 @@ internal static partial class PhysiqueModeleScenarios
             () => H1(packagesDirectory));
         run("physique : H2 rejeu d'avant le bloc : signature absente lue legacy, verdict Exact, format 4",
             () => H2());
-        run("physique : H3 signatures croisées (m5|opp=550 contre legacy et inverse) : refus nommant les deux",
+        run("physique : H3 signatures croisées (m6|opp=550 contre legacy et inverse) : refus nommant les deux",
             () => H3());
         run("physique : H4 refus de chargement : revision 99, front absent, peakSlipAngleDegrees saisi, chemin JSON nommé",
             () => H4(porscheManifest));

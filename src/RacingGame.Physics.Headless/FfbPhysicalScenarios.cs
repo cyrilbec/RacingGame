@@ -26,13 +26,14 @@ internal sealed partial class FfbPhysicsScenarios
             : MathF.Max(left.GripUtilization, right.GripUtilization);
     }
 
-    private readonly record struct RampSample(float AlphaDeg, float Align, float Mixed, float FrontForce, float Utilization, float TireMz, float Lever, float MzPivot);
+    private readonly record struct RampSample(float AlphaDeg, float Align, float Mixed, float FrontForce, float Utilization, float TireMz, float Lever, float MzPivot,
+        float Speed = 0f, float OuterAlphaDeg = 0f, float OuterFy = 0f, float OuterMz = 0f);
 
     /// <summary>Constant radius with a rising speed until the front tires stay at their limit: one sample per step after the settling time.</summary>
-    private List<RampSample> RampToLimit(VehicleSpecs specs, float radius, float speed, string name)
+    private List<RampSample> RampToLimit(VehicleSpecs specs, float radius, float speed, string name, float launchTimeoutSeconds = 6f)
     {
         Trial trial = new(WithoutSyntheticRoughness(specs), new FlatTrack(SurfaceType.TarmacDry), StaticSpawn(in specs), name, trace, Dt, Hz);
-        trial.Accelerate(speed, gear: 1);
+        trial.Accelerate(speed, gear: 1, timeoutSeconds: launchTimeoutSeconds);
         Vector2 center = XY(trial.Frame.State.PositionMeters) + new Vector2(0f, radius);
         List<RampSample> samples = [];
         int settle = 4 * Hz, limited = 0;
@@ -44,12 +45,14 @@ internal sealed partial class FfbPhysicsScenarios
             ForceFeedbackOutput o = trial.Frame.ForceFeedback.GetValueOrDefault();
             float utilization = FrontAxleUtilization(trial.Telemetry);
             // Column torque of the pivot moments, oriented to be positive: lever = lateral force and vertical load terms, MzPivot = tire aligning torque.
+            WheelTelemetry outer = fl.NormalLoadNewtons >= fr.NormalLoadNewtons ? fl : fr;
             float direction = MathF.Sign(fl.LateralForcePivotMomentNm + fr.LateralForcePivotMomentNm);
             samples.Add(new RampSample((fl.SlipAngleRadians + fr.SlipAngleRadians) * .5f * 180f / MathF.PI, MathF.Abs(o.SteeringWheelTorqueNm),
                 MathF.Abs(trial.Mixed.BeforeLimitNm.GetValueOrDefault()), MathF.Abs(fl.LateralForceNewtons) + MathF.Abs(fr.LateralForceNewtons), utilization,
                 MathF.Abs(fl.AligningMomentNm + fr.AligningMomentNm),
                 direction * (fl.LateralForcePivotMomentNm + fr.LateralForcePivotMomentNm + fl.NormalForcePivotMomentNm + fr.NormalForcePivotMomentNm),
-                direction * (fl.RollingAligningPivotMomentNm + fr.RollingAligningPivotMomentNm)));
+                direction * (fl.RollingAligningPivotMomentNm + fr.RollingAligningPivotMomentNm),
+                trial.Speed, MathF.Abs(outer.SlipAngleRadians) * 180f / MathF.PI, MathF.Abs(outer.LateralForceNewtons), MathF.Abs(outer.AligningMomentNm)));
             if (utilization >= .985f && ++limited >= Hz / 2) break;
         }
         return samples;
