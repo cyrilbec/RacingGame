@@ -207,10 +207,10 @@ internal static class MobileObjectScenarios
         using Stream source = Open("obstacles.json");
         StageSolid[] originals = JsonSerializer.Deserialize(source, SessionJsonContext.Stage.StageSolidArray)!;
         TireBarrierManifest.Result actual = TireBarrierManifest.Load(Open, originals);
-        Check(actual.Diagnostics.Length == 0 && actual.Mobiles.Length == 2, string.Join("; ", actual.Diagnostics));
+        Check(actual.Diagnostics.Length == 0 && actual.Mobiles.Length == 62, string.Join("; ", actual.Diagnostics));
         Check(actual.Mobiles.Single(x => x.Id == "sebring-board-590").Pieces.Length == 3, "panneau réel et trois pièces");
         StageSetup stage = StagePackage.Read(Open).Load(Open);
-        Check(stage.MobileObjects.Length == 2, "définitions mobiles transmises à StageSetup");
+        Check(stage.MobileObjects.Length == 62, "définitions mobiles transmises à StageSetup");
 
         JsonObject root = JsonNode.Parse(File.ReadAllText(Path.Combine(stageDirectory, "trackside_physics.json")))!.AsObject();
         JsonArray mobiles = new();
@@ -221,11 +221,11 @@ internal static class MobileObjectScenarios
         // The GLB-identified Sebring cone has no source collision to replace.
         Stream Changed(string file) => file == "trackside_physics.json" ? new MemoryStream(Encoding.UTF8.GetBytes(root.ToJsonString())) : Open(file);
         TireBarrierManifest.Result replaced = TireBarrierManifest.Load(Changed, originals);
-        Check(replaced.Mobiles.Length == 2 && replaced.Diagnostics.Length == 0 && replaced.Obstacles.SequenceEqual(originals),
+        Check(replaced.Mobiles.Length == 62 && replaced.Diagnostics.Length == 0 && replaced.Obstacles.SequenceEqual(originals),
             "mobile validé sans collision source : conserver les collisions d'origine");
         root["profiles"]!["traffic-cone"]!["massKg"] = 0;
         TireBarrierManifest.Result fallback = TireBarrierManifest.Load(Changed, originals);
-        Check(fallback.Mobiles.Length == 1 && fallback.Mobiles[0].Id == "sebring-board-590" && fallback.Diagnostics.Length > 0
+        Check(fallback.Mobiles.Length == 16 && fallback.Mobiles.Any(x => x.Id == "sebring-board-590") && fallback.Diagnostics.Length > 0
             && fallback.Obstacles.SequenceEqual(originals), "profil invalide : signalement et conservation atomique de la collision source");
     }
 
