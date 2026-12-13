@@ -30,6 +30,7 @@ Objectif : plots et panneaux percutables et cassables sur Sebring, Daytona, Long
 - Prompt 01 : inventaire plots/panneaux : plots retenus sebring 1, daytona 0, long_beach 12, road_atlanta 0 ; panneaux libres retenus 0 sur les 4 circuits ; brake_board dressing sebring 10, road_atlanta 6.
 - Prompt 02 : scénarios `ConeProjete`, `PanneauIntactLent`, `PanneauCasseRapide` passent (plages inchangées) après correction de `ResolveGround` (contact sur les sommets) et `braking-board` breakForceN 800 → 1180 (décision utilisateur, hors prompt). Contrôle « sillage 0 allocation » rendu stable (retente si le JIT compile pendant la fenêtre ; seuil 0 inchangé).
 - Prompt 02 : AVERT de cadence **préexistant** à 1 000 Hz sur le peloton 31 adversaires (mode d'origine compris : 816 pas/s, p99 du retard 5,5 ms ; mode nouveau 984–988 pas/s, p99 5 ms ; cible p99 ≤ 1,0 ms). Non corrigé ici ; à traiter avant la clôture du plan.
+- Prompt 06 : Daytona 129 mobiles (93 cônes, 36 panneaux libres) ; Long Beach 0 mobile, pas de manifeste (cône à 86,8 m exclu). Chargement Daytona en headless ou en jeu non contrôlé.
 - Prompt 05 : manifestes Sebring (62 mobiles : 46 cônes, 15 panneaux, 1 freinage ; les 9 freinages de dressing restent rigides, décision à prendre) et Road Atlanta (0 mobile, 4 panneaux hors piste exclus). Chargement Road Atlanta non contrôlé en headless.
 - Prompt 03 : option `simulation.tracksidePhysics` (défaut `true`) : `SimulationSettings.TracksidePhysics` → `GameHost.CreateCore` → `StagePackage.Load(open, tracksidePhysics)` ; option coupée = `new(obstacles, [], [], [])`, empreinte `OptionCoupee` identique. Contrôle `OptionCoupee` ne place pas la voiture sur le plot : identité seulement.
 - Prompt 04 : option `--families mobile` ; ids auto `<stage>-<plot|brake|sign>-<n>` ; profil `sign-panel` ; 9 panneaux de freinage de Sebring restent rigides (contrôle `panel()`, décision à prendre aux prompts 05/06).
@@ -41,7 +42,7 @@ Objectif : plots et panneaux percutables et cassables sur Sebring, Daytona, Long
 - [Prompt 03 — Option launcher « physique du bord de piste »](prompt-03.md) — Fait — dépend de 02
 - [Prompt 04 — Générateur : classification mobile, profil panneau, mode mobile seul](prompt-04.md) — Fait — dépend de 01
 - [Prompt 05 — Manifestes Sebring et Road Atlanta](prompt-05.md) — Fait — dépend de 04 — vague 2, parallélisable
-- [Prompt 06 — Manifestes Daytona et Long Beach](prompt-06.md) — À faire — dépend de 04 — vague 2, parallélisable
+- [Prompt 06 — Manifestes Daytona et Long Beach](prompt-06.md) — Fait — dépend de 04 — vague 2, parallélisable
 - [Prompt 07 — Liaison Godot générique des visuels mobiles](prompt-07.md) — À faire — dépend de 05, 06 — essai en jeu
 - [Prompt 08 — Banc 1 000 Hz par circuit](prompt-08.md) — À faire — dépend de 05, 06
 - [Prompt 09 — Grille spatiale des mobiles (conditionnelle)](prompt-09.md) — À faire — dépend de 08
