@@ -43,6 +43,7 @@ Objectif : choc contre les piles de pneus progressif et peu rebondissant (hysté
 - Prompt 09 : revue du diff sans correction : passivité, chemin sans ``unloadEnergyFraction`` inchangé, option coupée sans effet sur ``mobile``/``rigid``, zéro allocation dans ``Step``, aucun nom de circuit en dur.
 - Prompt 09 : ``SimulationSettingsView`` (contrat du lanceur, ``RacingGame.Host.Contract.Launcher``) étendu de ``TireBarriers`` avec défaut ; à trancher au prompt 10 (frontière client).
 - Prompt 06 : sans diagnostic au chargement sur les 4 circuits. Test de rejet non vu échouer avant le changement (à vérifier en finalisation). Long Beach passe à 0 barrière : à regarder en essai.
+- Prompt 10 : documentation ajoutée (`docs/ARCHITECTURE.md`, `tools/content/trackside/README.md`) ; suite headless et `verify-quick` non lancées (demande de l'utilisateur) ; archivé sans leur passage. Essai en jeu restant.
 - Prompt 04 : option `simulation.tireBarriers` (réglage `SimulationSettings.TireBarriers`, `ControlsService.SetTireBarriers`, paramètre `includeTireBarriers` de `TireBarrierManifest.Load`).
 - Prompt 04 : `TireBarrierOptionOff` Sebring : option coupée = manifeste sans `tireBarrier`, empreinte identique sur 2 000 pas ; `TireBarrier|ChocPneus|Options` : 26 contrôles verts.
 
@@ -57,7 +58,7 @@ Objectif : choc contre les piles de pneus progressif et peu rebondissant (hysté
 - [Prompt 07 — Banc 2 000 Hz par circuit avec barrières](prompt-07.md) — Fait — dépend de 04, 06
 - [Prompt 08 — Élagage des barrières (conditionnel)](prompt-08.md) — Fait — dépend de 07
 - [Prompt 09 — Revue du diff](prompt-09.md) — Fait — dépend de 08
-- [Prompt 10 — Finalisation](prompt-10.md) — À faire — dépend de 09 — essai en jeu
+- [Prompt 10 — Finalisation](prompt-10.md) — Fait (suite headless et verify-quick non lancées, sur demande) — dépend de 09 — essai en jeu
 
 
 
