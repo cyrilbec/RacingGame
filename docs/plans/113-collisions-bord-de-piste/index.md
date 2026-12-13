@@ -30,6 +30,7 @@ Objectif : plots et panneaux percutables et cassables sur Sebring, Daytona, Long
 - Prompt 01 : inventaire plots/panneaux : plots retenus sebring 1, daytona 0, long_beach 12, road_atlanta 0 ; panneaux libres retenus 0 sur les 4 circuits ; brake_board dressing sebring 10, road_atlanta 6.
 - Prompt 02 : scénarios `ConeProjete`, `PanneauIntactLent`, `PanneauCasseRapide` passent (plages inchangées) après correction de `ResolveGround` (contact sur les sommets) et `braking-board` breakForceN 800 → 1180 (décision utilisateur, hors prompt). Contrôle « sillage 0 allocation » rendu stable (retente si le JIT compile pendant la fenêtre ; seuil 0 inchangé).
 - Prompt 02 : AVERT de cadence **préexistant** à 1 000 Hz sur le peloton 31 adversaires (mode d'origine compris : 816 pas/s, p99 du retard 5,5 ms ; mode nouveau 984–988 pas/s, p99 5 ms ; cible p99 ≤ 1,0 ms). Non corrigé ici ; à traiter avant la clôture du plan.
+- Prompt 07 : `DetachNode` lit `nodeName` de la clé GLB `replace` ; `AddMovingObject` prend `asset` du placement source ; plus de nom de circuit dans `TracksideField*.cs`. Non testé : seul le scénario « mobiles racines à clé replace résoluble » a tourné (PASS). Essai en jeu : Sebring puis Road Atlanta.
 - Prompt 10 : `ParticleKind.Debris = 11`, API native 27 (contrôle `natif : API C` attendu 25 → 27, périmé avant ce prompt). Émission : `ParticlePublisher.ConfigureTrackside`. Référence `DebrisAbsentSansObjet` = flux vide (0 particule à 5 s) : prouve l'absence de Debris, pas que les particules de pneus sont inchangées au bit. Contrôle `natif : description du véhicule` (keychain Porsche) échoue, préexistant, non vérifié par stash.
 - Prompt 06 : Daytona 129 mobiles (93 cônes, 36 panneaux libres) ; Long Beach 0 mobile, pas de manifeste (cône à 86,8 m exclu). Chargement Daytona en headless ou en jeu non contrôlé.
 - Prompt 05 : manifestes Sebring (62 mobiles : 46 cônes, 15 panneaux, 1 freinage ; les 9 freinages de dressing restent rigides, décision à prendre) et Road Atlanta (0 mobile, 4 panneaux hors piste exclus). Chargement Road Atlanta non contrôlé en headless.
@@ -44,7 +45,7 @@ Objectif : plots et panneaux percutables et cassables sur Sebring, Daytona, Long
 - [Prompt 04 — Générateur : classification mobile, profil panneau, mode mobile seul](prompt-04.md) — Fait — dépend de 01
 - [Prompt 05 — Manifestes Sebring et Road Atlanta](prompt-05.md) — Fait — dépend de 04 — vague 2, parallélisable
 - [Prompt 06 — Manifestes Daytona et Long Beach](prompt-06.md) — Fait — dépend de 04 — vague 2, parallélisable
-- [Prompt 07 — Liaison Godot générique des visuels mobiles](prompt-07.md) — À faire — dépend de 05, 06 — essai en jeu
+- [Prompt 07 — Liaison Godot générique des visuels mobiles](prompt-07.md) — Non testé (implémenté 975a7bec, validation demandée non faite) — dépend de 05, 06 — essai en jeu
 - [Prompt 08 — Banc 1 000 Hz par circuit](prompt-08.md) — À faire — dépend de 05, 06
 - [Prompt 09 — Grille spatiale des mobiles (conditionnelle)](prompt-09.md) — À faire — dépend de 08
 - [Prompt 10 — Particules de débris côté hôte](prompt-10.md) — Fait — dépend de 03
