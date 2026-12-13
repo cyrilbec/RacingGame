@@ -83,7 +83,7 @@ Firestone confirme les trois usages et adapte ses spécifications à chaque épr
 
 ## Mode nouveau
 
-Le manifeste porte le bloc `physicsModel` (révision 1, producteur `tables`) et `kinematics` sur les deux essieux (pushrod à basculeur). Manifeste d'origine (sans bloc), pour le A/B et le retour arrière : `src/RacingGame.Physics.Headless/variants/indycar_2026_road.historique.json` (ses 20 empreintes restent dans `fingerprints/solver.json`, celles du mode nouveau dans `fingerprints/solver-m1.json`). Retour arrière : recopier cette variante sur `vehicle.json` ; une grille mixte relit alors la voiture en historique à la composition suivante.
+Le manifeste porte le bloc `physicsModel` (révision 1, producteur `tables`) et `kinematics` sur les deux essieux (pushrod à basculeur). Manifeste d'origine (sans bloc), pour le A/B et le retour arrière : manifeste d'origine retiré (variants/indycar_2026_road.historique.json) (ses 20 empreintes restent dans `fingerprints/solver-m1.json`, celles du mode nouveau dans `fingerprints/solver-m1.json`). Retour arrière : recopier cette variante sur `vehicle.json` ; une grille mixte relit alors la voiture en historique à la composition suivante.
 
 | Donnée | Valeur et source | Incertitude | Confiance |
 | --- | --- | --- | --- |
@@ -135,7 +135,7 @@ Sources : S1 à S12 (liste sources.md supprimée du dépôt, historique git : 0a
 | Couple de frein | 3 600 / 2 600 N·m (12 décembre 2026, auparavant 2 500 / 1 800) | décélération de 3,5 à 4 g publiée par PFC ; catalogue d'étrier non retrouvé | ± 20 % ; estimation |
 | Frein thermique | carbone-carbone PFC, 2,2 / 1,9 kg, c 1 100 J/kg·K, surface 0,11 / 0,095 m², h0 20, 8·v^0,8, ε 0,85, f 0,9 ; μ 0,40 à 20 °C, 0,50 à 200 °C, 0,55 à 800 °C, 0,45 à 1 100 °C, μ nominal 0,52 | S5 § 14.13, S12, PFC | matériau tranché (carbone) ; masses et μ(T) estimés |
 
-Reste à faire : essais G1 à H, B1 à B3 et contrôles de voiture complète ; régénération de l'empreinte `solver.json` de l'IndyCar ; essai en jeu à Road Atlanta (sortie de virage avec et sans push-to-pass et déploiement, freinage avec récupération, quota et charge au HUD). Écarts de contrôle à consigner ici après exécution.
+Reste à faire : essais G1 à H, B1 à B3 et contrôles de voiture complète ; régénération de l'empreinte `solver-m1.json` de l'IndyCar ; essai en jeu à Road Atlanta (sortie de virage avec et sans push-to-pass et déploiement, freinage avec récupération, quota et charge au HUD). Écarts de contrôle à consigner ici après exécution.
 
 ## Données complétées (12 décembre 2026)
 
@@ -153,10 +153,10 @@ Données publiques uniquement. Toutes les valeurs ci-dessous sont des estimation
 | Direction, assistance, sondes | vitesse de braquage 2,6 rad/s, assistance numérique à 22 m/s², raideur de torsion à l'arrêt 180 N·m/rad, frottement des sondes de plancher 0,35 | Reprises des GT, ajustées à la monoplace. |
 | `upshift` | indicateur actif | — |
 
-Report dans `src/RacingGame.Physics.Headless/variants/indycar_2026_road.historique.json` : carte aéro, couples de frein, raideurs et amortissements à la roue, modèles de pneu et sensibilité de la monte pluie, afin que les comparaisons nouveau/origine portent sur le seul changement de modèle.
+Report dans manifeste d'origine retiré (variants/indycar_2026_road.historique.json) : carte aéro, couples de frein, raideurs et amortissements à la roue, modèles de pneu et sensibilité de la monte pluie, afin que les comparaisons nouveau/origine portent sur le seul changement de modèle.
 
 Reste à faire :
-- régénérer les empreintes de `solver.json` et `solver-m1.json` : la régénération est refusée tant que `SolverRevision.Current` et `PhysicsModelRevision.Current` n'ont pas été incrémentés ;
+- régénérer l'empreinte `solver-m1.json` : la régénération est refusée tant que `PhysicsModelRevision.Current` n'a pas été incrémenté ;
 - un banc de freinage modulé pour D5 ;
 - l'essai en jeu (freinage à froid et à chaud, limiteur de stand, cartographies, dégâts).
 

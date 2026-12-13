@@ -45,4 +45,4 @@ Objectif : retirer l'ancien mode de calcul et `ITireForceModel` sans changer un 
 - [Prompt 07 — Données : radial à source unique, clés sans effet](prompt-07.md) — Fait
 - [Prompt 08 — Carrossage : migration et activation](prompt-08.md) — Fait — essai en jeu
 - [Prompt 09 — Revue et bancs](prompt-09.md) — Fait
-- [Prompt 10 — Finalisation](prompt-10.md) — À faire — dépend de 09 — essai en jeu
+- [Prompt 10 — Finalisation](prompt-10.md) — Fait — essai en jeu

@@ -116,7 +116,7 @@ Scénario de vérification : `TireConstantsScenarios` (défauts explicites ident
 
 ## Calibrage réel
 
-Le calibrage des véhicules se fait par des valeurs de manifeste (masses, rapports, profils de pneu, couples de frein), pas par des lois du solveur. `SolverRevision.Current` vaut 9 : toute retouche qui change les empreintes du solveur l'incrémente.
+Le calibrage des véhicules se fait par des valeurs de manifeste (masses, rapports, profils de pneu, couples de frein), pas par des lois du solveur. `PhysicsModelRevision.Current` vaut 7 : toute retouche qui change l'empreinte `fingerprints/solver-m1.json` l'incrémente.
 
 Hors solveur, le processeur de retour de force (`ForceFeedbackProcessor`) filtre l'accélération de l'inertie simulée à 10 Hz (`AccelerationFilterHertz`) et élargit la zone de frottement (`FrictionPreSlidingRadians`, pré-glissement de 0,02 rad) pour ne pas amplifier le bruit de quantification de l'angle de volant. `CalibrationScenarios.MeasureEnvelope` dose accélérateur et frein sur l'eau pour une voiture sans ABS ni antipatinage.
 
