@@ -169,7 +169,7 @@ internal static class WetTireScenarios
         for (int i = 0; i < 5600 && sim.ReadSnapshot().LinearVelocityMps.X < 9f; i++) sim.Step(Dt);
         VehicleRenderSnapshot snapshot = sim.ReadSnapshot();
         Vector2 center = new(snapshot.PositionMeters.X, snapshot.PositionMeters.Y + radius);
-        float peak = 0f, peakSpeed = 0f, sum = 0f, integral = 0f;
+        float peak = 0f, peakSpeed = 0f, sum = 0f, integral = 0f, fastest = 0f;
         int ticks = (int)(seconds * Hz), counted = 0;
         for (int tick = 0; tick < ticks; tick++)
         {
@@ -181,6 +181,9 @@ internal static class WetTireScenarios
                 break;
             }
             float speed = snapshot.LinearVelocityMps.Length(), target = hold ?? 9f + tick * Dt * ramp;
+            // Peak search: a car that loses 5 m/s on the ramp has spun; the force peaks of the slide are not the limit.
+            fastest = MathF.Max(fastest, speed);
+            if (hold is null && speed < fastest - 5f) break;
             integral = Math.Clamp(integral + .3f * (target - speed) * Dt, 0f, 1f);
             Vector3 heading = Vector3.Transform(Vector3.UnitX, snapshot.Orientation);
             float error = MathF.IEEERemainder(MathF.Atan2(radial.Y, radial.X) + MathF.PI * .5f + MathF.Atan((radial.Length() - radius) / 15f) - MathF.Atan2(heading.Y, heading.X), MathF.Tau);

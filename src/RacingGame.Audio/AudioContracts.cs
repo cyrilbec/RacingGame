@@ -15,6 +15,8 @@ public readonly record struct AudioDiscreteEvent(long Attempt, long Tick, AudioE
     public ImpactDetail Detail { get; init; }
     /// <summary>Surface hit, chosen by <see cref="AudioRuntime"/> (lookup at the contact point, Ground for the Ground cause).</summary>
     public ImpactMaterial Material { get; init; }
+    /// <summary>For a gear shift: it goes to a lower gear.</summary>
+    public bool Downshift { get; init; }
     /// <summary>Linear gain of the user's impact volume.</summary>
     public float Gain { get; init; } = 1f;
 }
@@ -52,7 +54,10 @@ public readonly record struct AudioVehicleState(long Attempt, long Tick, bool Te
     bool EngineRunningAvailable, bool EngineRunning, float Rpm, float RedlineRpm, float EngineLoad01, float BoostBar,
     bool LimiterActive, Vector3 EnginePositionMeters, Vector3 VelocityMps,
     AudioWheelState FrontLeft, AudioWheelState FrontRight, AudioWheelState RearLeft, AudioWheelState RearRight,
-    float EngineBrake01 = 0f, bool ChassisSoilContact = false, ChassisScrapeState Scrape = default);
+    float EngineBrake01 = 0f, bool ChassisSoilContact = false, ChassisScrapeState Scrape = default,
+    // Axes de la caisse (ISO 8855), pour les cônes des événements 3D ; nuls : axes du monde.
+    Vector3 Forward = default, Vector3 Up = default,
+    float PedalThrottle01 = 0f, float TractionTorqueFraction = 1f, float SuspensionSpeedMps = 0f);
 /// <summary>Smoothed engine load and limiter flag: the only conditioned values the Studio mapping reads.</summary>
 public readonly record struct ConditionedAudioState(float EngineLoad01, bool LimiterActive);
 
@@ -75,6 +80,18 @@ public sealed record StudioParameterSet
     public float WindMaxKmh { get; init; } = 500f;
     /// <summary>Factor applied to the simulated rpm before the engine bounds (1 = rpm sent as is).</summary>
     public float EngineRpmScale { get; init; } = 1f;
+    public string Boost { get; init; } = "boost";
+    public string BlowOff { get; init; } = "bov";
+    public string BlowOffDecay { get; init; } = "bov_decay";
+    public string Inflation { get; init; } = "inflation";
+    public string SuspensionSpeed { get; init; } = "susp_travel_speed";
+    /// <summary>Boost above atmosphere (bar) sent as 1 to the turbo event.</summary>
+    public float TurboFullBoostBar { get; init; } = 1f;
+    /// <summary>Damper speed (m/s) sent as 1 to the bodywork event.</summary>
+    public float SuspensionFullSpeedMps { get; init; } = .5f;
+    /// <summary>Value of the gear events' <see cref="State"/> parameter for an upshift and for a downshift.</summary>
+    public float GearUpState { get; init; } = 1f;
+    public float GearDownState { get; init; }
 
     public static StudioParameterSet FromVehicle(VehicleStudioParametersConfiguration? v)
     {
@@ -88,7 +105,10 @@ public sealed record StudioParameterSet
             RainIntensity = v.RainIntensity ?? d.RainIntensity, TireSpray = v.TireSpray ?? d.TireSpray,
             EngineExtMaxRpm = v.EngineExtMaxRpm ?? d.EngineExtMaxRpm, EngineIntMaxRpm = v.EngineIntMaxRpm ?? d.EngineIntMaxRpm,
             TransmissionMaxKmh = v.TransmissionMaxKmh ?? d.TransmissionMaxKmh, WindMaxKmh = v.WindMaxKmh ?? d.WindMaxKmh,
-            EngineRpmScale = v.EngineRpmScale ?? d.EngineRpmScale
+            EngineRpmScale = v.EngineRpmScale ?? d.EngineRpmScale,
+            TurboFullBoostBar = v.TurboFullBoostBar ?? d.TurboFullBoostBar,
+            SuspensionFullSpeedMps = v.SuspensionFullSpeedMps ?? d.SuspensionFullSpeedMps,
+            GearUpState = v.GearUpState ?? d.GearUpState, GearDownState = v.GearDownState ?? d.GearDownState
         };
     }
 }
@@ -101,6 +121,8 @@ public sealed record AudioProfile
     public IReadOnlyDictionary<string, string>? StudioEvents { get; init; }
     /// <summary>Studio parameter names and bounds (<c>audio.studioParameters</c>); defaults reproduce the Porsche bank.</summary>
     public StudioParameterSet StudioParameters { get; init; } = new();
+    /// <summary>Exhaust pops played by the audio layer on lift-off and upshift (<c>audio.backfire</c>); null = only the simulation's anti-lag.</summary>
+    public VehicleBackfireConfiguration? Backfire { get; init; }
     /// <summary>Master and strings banks loaded before <see cref="BankPath"/> (strings bank first), relative to the vehicle package. Default none.</summary>
     public IReadOnlyList<string>? StudioMasterBanks { get; init; }
     /// <summary>Linear boost of the interior wheel-vibration layer while a Studio bank is active, so curbs stay audible over the louder Studio engine (default 1 = none, range [1, 8]).</summary>
@@ -127,7 +149,7 @@ public sealed record AudioProfile
     public float MinTireLoadNewtons { get; init; } = 150f;
     public float MinDistanceMeters { get; init; } = 2f;
     public float MaxDistanceMeters { get; init; } = 80f;
-    public float SmoothingSeconds { get; init; } = 0.06f;
+    public float SmoothingSeconds { get; init; } = 0.02f;
 
     public static AudioProfile FromVehicle(VehicleAudioConfiguration? value)
     {
@@ -147,6 +169,7 @@ public sealed record AudioProfile
             TireEvent = value.TireEvent ?? defaults.TireEvent,
             ShiftEvent = value.ShiftEvent ?? defaults.ShiftEvent,
             BackfireEvent = value.BackfireEvent ?? defaults.BackfireEvent,
+            Backfire = value.Backfire,
             MinTireLoadNewtons = value.MinTireLoadNewtons ?? defaults.MinTireLoadNewtons,
             SmoothingSeconds = value.SmoothingSeconds ?? defaults.SmoothingSeconds,
             MinDistanceMeters = value.MinDistanceMeters ?? defaults.MinDistanceMeters,
@@ -272,9 +295,9 @@ public sealed class AudioConditioner
     public ConditionedAudioState Process(in AudioVehicleState v, float deltaSeconds)
     {
         float dt = float.IsFinite(deltaSeconds) ? Math.Clamp(deltaSeconds, 0f, .25f) : 0f;
-        float smoothing = float.IsFinite(_profile.SmoothingSeconds) ? Math.Clamp(_profile.SmoothingSeconds, .005f, 1f) : .06f;
+        float smoothing = float.IsFinite(_profile.SmoothingSeconds) ? Math.Clamp(_profile.SmoothingSeconds, .005f, 1f) : .02f;
         float alpha = 1f - MathF.Exp(-dt / smoothing);
-        // EngineLoad01 comes from the session's actual throttle command.
+        // EngineLoad01 is the throttle the combustion sees (cuts and blips included).
         _load += (Unit(v.EngineLoad01) - _load) * alpha;
         return new(_load, v.LimiterActive);
     }

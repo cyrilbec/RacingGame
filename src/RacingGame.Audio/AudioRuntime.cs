@@ -22,6 +22,7 @@ public sealed class AudioRuntime(IAudioBackend backend, AudioProfile? profile = 
     /// <summary>Reverb tuning read at audio start-up.</summary>
     public ReverbTuning ReverbTuning { get; set; } = new();
     private ChassisScrapeState _scrape;
+    private readonly BackfireScheduler? _backfire = (profile?.Backfire) is { } pops ? new BackfireScheduler(pops, profile!) : null;
     private SimulationAudioEventQueue? _events;
     private Vector3[] _wiperBody = [], _wiperWorld = [];
 
@@ -47,12 +48,15 @@ public sealed class AudioRuntime(IAudioBackend backend, AudioProfile? profile = 
             _attempt = requestedAttempt;
             _conditioner.Reset();
             _scrape = default;
+            _backfire?.Reset();
             _backend.Reset(_attempt);
             _reverbJump = true;
         }
+        AudioVehicleState? current = null;
         if (newest is { } step && step.Attempt == requestedAttempt)
         {
             AudioVehicleState vehicle = Map(step);
+            current = vehicle;
             ConditionedAudioState conditioned = _conditioner.Process(in vehicle, deltaSeconds);
             _backend.SetVehicle(in conditioned, in vehicle);
             _scrape = FiniteScrape(step.Scrape);
@@ -88,9 +92,16 @@ public sealed class AudioRuntime(IAudioBackend backend, AudioProfile? profile = 
             {
                 Detail = e.Detail,
                 Material = impact ? MaterialFor(e.Detail.Cause, e.Detail.ContactPointMeters) : ImpactMaterial.None,
+                Downshift = e.Downshift,
                 Gain = impact ? impactGain : 1f
             };
             _backend.Play(in converted);
+            if (kind == AudioEventKind.GearShift && !e.Downshift && current is { } shifting) _backfire?.Upshift(in shifting);
+        }
+        if (!paused && current is { } driving && _backfire is { } scheduler && scheduler.Step(in driving, deltaSeconds, out float strength))
+        {
+            AudioDiscreteEvent pop = new(driving.Attempt, driving.Tick, AudioEventKind.Backfire, strength);
+            _backend.Play(in pop);
         }
         _backend.SetPaused(paused);
         float interior = float.IsFinite(cabinViewGain01) ? Math.Clamp(cabinViewGain01, 0f, 1f) : 0f;
@@ -121,7 +132,11 @@ public sealed class AudioRuntime(IAudioBackend backend, AudioProfile? profile = 
         bool available = maybe.HasValue;
         PhysicsTelemetry t = maybe.GetValueOrDefault();
         float redline = Math.Max(_profile.RedlineRpm, _profile.IdleRpm + 1f);
-        float load = available ? s.Throttle01 : 0f;
+        float load = available ? Math.Clamp(t.EngineThrottle01, 0f, 1f) : 0f;
+        System.Numerics.Quaternion orientation = s.Vehicle.State.Orientation;
+        bool oriented = orientation.LengthSquared() > .5f;
+        float damper = available ? Math.Max(Math.Max(MathF.Abs(t.FrontLeft.SuspensionSpeedMps), MathF.Abs(t.FrontRight.SuspensionSpeedMps)),
+            Math.Max(MathF.Abs(t.RearLeft.SuspensionSpeedMps), MathF.Abs(t.RearRight.SuspensionSpeedMps))) : 0f;
         bool limiter = available && t.Engine.LimiterState is EngineLimiterState.Limiting or EngineLimiterState.Cut;
         float engineBrake = 0f;
         float speed = s.Vehicle.State.LinearVelocityMps.Length();
@@ -134,11 +149,14 @@ public sealed class AudioRuntime(IAudioBackend backend, AudioProfile? profile = 
             engineBrake = float.IsFinite(dragTorqueNm) ? Math.Clamp(dragTorqueNm / 60f, 0f, 1f) : 0f;
         }
         return new(s.Attempt, s.Tick, available, available, available && t.Engine.Running,
-            available ? t.EngineRpm : s.Vehicle.State.EngineRpm, redline, s.Throttle01,
+            available ? t.EngineRpm : s.Vehicle.State.EngineRpm, redline, load,
             available ? Math.Max(0f, t.Engine.BoostAbsoluteBar - 1f) : 0f, limiter,
             FiniteOrZero(s.Vehicle.State.PositionMeters), FiniteOrZero(s.Vehicle.State.LinearVelocityMps),
             Wheel(available, t.FrontLeft), Wheel(available, t.FrontRight), Wheel(available, t.RearLeft), Wheel(available, t.RearRight),
-            engineBrake, available && t.ChassisSoilContact, s.Scrape);
+            engineBrake, available && t.ChassisSoilContact, s.Scrape,
+            oriented ? Vector3.Transform(Vector3.UnitX, orientation) : Vector3.UnitX,
+            oriented ? Vector3.Transform(Vector3.UnitZ, orientation) : Vector3.UnitZ,
+            s.Throttle01, available ? t.TractionTorqueFraction : 1f, float.IsFinite(damper) ? damper : 0f);
     }
 
     /// <summary>Wheel telemetry as the audio layers read it (finite, bounded values).</summary>

@@ -824,6 +824,18 @@ namespace
 			++Shown;
 		}
 		Lines.Add(Dash);
+		FString DashWheelLine = FString::Printf(TEXT("        écart %.2f s (présent %d)  roues :"), V.dash_screen.delta_seconds, static_cast<int32>(V.dash_screen.delta_present));
+		for (int32 Wheel = 0; Wheel < 4; ++Wheel)
+		{
+			const rg_dash_wheel_view& Tyre = V.dash_screen.wheels.items[Wheel];
+			DashWheelLine += FString::Printf(TEXT("  %s/%s/%s usure %.2f (%d) plat %d"), *Utf8Field(Tyre.temp.items), *Utf8Field(Tyre.pressure.items), *Utf8Field(Tyre.brake.items),
+				Tyre.wear_bar01, static_cast<int32>(Tyre.wear_present), static_cast<int32>(Tyre.flat_spot));
+		}
+		Lines.Add(DashWheelLine);
+		FString Signals = FString::Printf(TEXT("Signaux  masque %llx :"), static_cast<unsigned long long>(V.dashboard.available_mask));
+		for (int32 Signal = 0; Signal < static_cast<int32>(UE_ARRAY_COUNT(V.dashboard.values.items)); ++Signal)
+			if ((V.dashboard.available_mask >> Signal) & 1) Signals += FString::Printf(TEXT(" %.0f"), V.dashboard.values.items[Signal]);
+		Lines.Add(Signals);
 
 		const float Left = P.Px(18.f), Top = P.Px(360.f), Step = P.Px(15.f), Width = P.Px(1180.f);
 		P.Rect(FfbPanelColor, Left, Top, Width, Step * Lines.Num() + P.Px(12.f));
@@ -1020,6 +1032,18 @@ void ARacingHud::DrawHUD()
 		for (const FString& Part : P.Wrap(Status, 12.f, P.Px(282.f))) Rows.Add({ Part, 12.f, ColGrey });
 		if (!Aero.IsEmpty()) Rows.Add({ Aero, 11.f, ColSky });
 		if (!Fuel.IsEmpty()) Rows.Add({ Fuel, 12.f, HudColor(V.hud.fuel_color) });
+		// Push-to-pass et charge hybride publiés par l'hôte ; ligne absente sans ces blocs.
+		const rg_powertrain_view& Power = V.powertrain;
+		FString Powertrain;
+		if (Power.push_to_pass_present != 0)
+		{
+			const FString State = Power.push_to_pass_active != 0 ? FString(TEXT("ACTIF"))
+				: Power.push_to_pass_cooldown_seconds > 0.f ? FrNumber(FString::Printf(TEXT("attente %.1f s"), Power.push_to_pass_cooldown_seconds)) : FString(TEXT("prêt"));
+			Powertrain = FrNumber(FString::Printf(TEXT("P2P  %.1f s · %s"), Power.push_to_pass_remaining_seconds, *State));
+		}
+		if (Power.hybrid_present != 0)
+			Powertrain += (Powertrain.IsEmpty() ? TEXT("") : TEXT("   ")) + FString::Printf(TEXT("CHARGE  %.0f %% (%.0f kJ) · %+.0f kW"), Power.hybrid_energy01 * 100.f, Power.hybrid_energy_kj, Power.hybrid_power_kw);
+		if (!Powertrain.IsEmpty()) Rows.Add({ Powertrain, 11.f, ColAmber });
 		if (!Weather.IsEmpty()) Rows.Add({ Weather, 12.f, ColSky });
 
 		const float PanelX = P.Px(18.f), PanelY = P.Px(18.f);

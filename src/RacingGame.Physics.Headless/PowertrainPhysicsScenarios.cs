@@ -98,7 +98,7 @@ internal static class PowertrainPhysicsScenarios
         Merge(manifest.AsObject(), patch);
         string file = Path.Combine(Path.GetTempPath(), $"{id}.{Environment.ProcessId}.json");
         File.WriteAllBytes(file, JsonSerializer.SerializeToUtf8Bytes(manifest));
-        try { return VehicleConfigLoader.Load(file).ToVehicleSpecs(); }
+        try { return VehicleConfigLoader.LoadPackage(file).Physics.ToVehicleSpecs(); }
         catch (Exception e) when (e is not InvalidOperationException { Message: ['A', 'P', 'I', ..] })
         {
             throw new InvalidOperationException($"API absente : bloc de {id} non reconnu par le manifeste ({prompt}) : {e.Message}");
@@ -120,15 +120,19 @@ internal static class PowertrainPhysicsScenarios
     {
         VehicleSpecs specs = LoadPatched(packagesDirectory, id, prompt);
         Require(Api.SpecsProperty(property, prompt).GetValue(specs) is not null, $"{id} : VehicleSpecs.{property} nul alors que le bloc est présent");
-        VehicleSpecs plain = VehicleConfigLoader.LoadPackage(Path.Combine(packagesDirectory, TestVehicleContent.BaseVehicle, "vehicle.json")).Physics.ToVehicleSpecs();
+        VehicleSpecs plain = PlainSpecs(packagesDirectory);
         Require(Api.SpecsProperty(property, prompt).GetValue(plain) is null, $"VehicleSpecs.{property} doit rester nul sans le bloc");
     }
+
+    /// <summary>Voiture de base sans les blocs du plan 112 : le manifeste historique (celui livré est calibré avec eux).</summary>
+    private static VehicleSpecs PlainSpecs(string packagesDirectory) => VehicleConfigLoader.LoadPackage(
+        SolverFingerprintScenarios.HistoricalManifest(Path.Combine(packagesDirectory, TestVehicleContent.BaseVehicle))).Physics.ToVehicleSpecs();
 
     /// <summary>Cas sans bloc (M3 historique, H6, B3) : propriété nulle et empreintes de <c>fingerprints/solver.json</c> inchangées.</summary>
     private static void NoBlockBitwise(string packagesDirectory, string property)
     {
         string folder = Path.Combine(packagesDirectory, TestVehicleContent.BaseVehicle);
-        VehicleSpecs specs = VehicleConfigLoader.LoadPackage(Path.Combine(folder, "vehicle.json")).Physics.ToVehicleSpecs();
+        VehicleSpecs specs = PlainSpecs(packagesDirectory);
         Require(Api.SpecsProperty(property, "prompt 03").GetValue(specs) is null, $"VehicleSpecs.{property} doit être nul sans bloc");
         SolverFingerprintScenarios.Verify(folder, update: false);
     }

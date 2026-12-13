@@ -508,7 +508,7 @@ internal static class FrontierePresentationScenarios
 
     /// <summary>
     /// Valeurs locales, interpolation linéaire, transformation, séquence d'images, mélange de couleur et fraction par expression, calculés à la main :
-    /// horloge par pas de 0,25 s (exacte en binaire), interpolation de 1 s vers la vitesse.
+    /// horloge par pas de 0,25 s en images de 1/32 s (exactes en binaire, sous le plafond d'image de l'hôte), interpolation de 1 s vers la vitesse.
     /// </summary>
     private static void Animations(Checks c)
     {
@@ -533,16 +533,19 @@ internal static class FrontierePresentationScenarios
         DashboardPublisher publisher = new();
         publisher.Configure(screen, null, DashboardLimits.Default);
         FrameView[] view = new FrameView[1];
-        DashboardScreenView Step(float speed)
+        DashboardScreenView Step(float speed, int images = 8)
         {
-            view[0] = default;
-            view[0].Dashboard.Values[(int)DashboardSignalId.SpeedKph] = speed;
-            view[0].Dashboard.AvailableMask |= 1UL << (int)DashboardSignalId.SpeedKph;
-            Publish(publisher, view, 0.25f);
+            for (int i = 0; i < images; i++)
+            {
+                view[0] = default;
+                view[0].Dashboard.Values[(int)DashboardSignalId.SpeedKph] = speed;
+                view[0].Dashboard.AvailableMask |= 1UL << (int)DashboardSignalId.SpeedKph;
+                Publish(publisher, view, 1f / 32f);
+            }
             return view[0].DashScreen;
         }
         Step(0f);                                       // t = 0,25 : l'interpolation part de sa première cible
-        Step(100f);                                     // t = 0,5 : nouvelle cible, départ de 0
+        Step(100f, 1);                                  // nouvelle cible, départ de 0
         DashboardScreenView d = Step(100f);             // t = 0,75 : 25 %
         c.Text(d.Elements[slots[0]].Text.Text(), "200", "valeur locale speedKph * 2");
         c.Text(d.Elements[slots[1]].Text.Text(), "25", "interpolation à 25 %");

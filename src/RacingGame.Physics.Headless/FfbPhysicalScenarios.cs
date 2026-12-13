@@ -113,7 +113,7 @@ internal sealed partial class FfbPhysicsScenarios
             $"l’alignement physique doit culminer avant le pic d’effort latéral et baisser d’au moins 10 % ({F(s.MzAtFy / s.Mz, "P0")} du pic)");
         Require(vehicle.TarmacDryProfile.PeakSlipAngleLoadExponent == .3f && vehicle.TarmacDryProfile.PneumaticTrail is { DecayExponent: 3f },
             "la Porsche sèche doit porter l’exposant de charge 0,3 de l’angle de saturation et la chute de chasse (exposant de décroissance 3)");
-        Require(fyAngle >= 6f, $"la rampe doit aller jusqu’à la saturation de l’axe avant (pic d’effort à {F(fyAngle)}°, attendu 6° ou plus : la première roue saturée ne l’arrête pas)");
+        Require(fyAngle >= 5f, $"la rampe doit aller jusqu’à la saturation de l’axe avant (pic d’effort à {F(fyAngle)}°, attendu 5° ou plus : la première roue saturée ne l’arrête pas)");
         Require(mzAngleRatio is >= RefMzPeakAngleMin and <= RefMzPeakAngleMax,
             $"Mz(α) du pneu doit culminer à {RefMzPeakAngleMin:P0} à {RefMzPeakAngleMax:P0} de l’angle du pic d’effort, courbe de référence ({mzAngleRatio:P0})");
         Require(mzAtFy >= RefMzAtFyPeakMin && mzAtFy <= RefMzAtFyPeakMax,

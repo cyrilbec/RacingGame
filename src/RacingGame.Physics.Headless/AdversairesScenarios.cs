@@ -370,7 +370,9 @@ internal static class AdversairesScenarios
 
         int solo = Build(specs, new ConstantDriver(Command(.02f)), 0f).Session.StateSizeBytes;
         (PhysicsSession a, VehicleSimulator aSolver) = New();
-        Require(a.StateSizeBytes - solo == 2 * Solver(specs, true).StateSizeBytes, "la taille de l'état doit compter deux solveurs adversaires de plus");
+        // Mode nouveau : la session ajoute la planification à 550 Hz des adversaires à son instantané.
+        Require(a.StateSizeBytes - solo == 2 * Solver(specs, true).StateSizeBytes + (a.Scheduler?.StateSizeBytes ?? 0),
+            "la taille de l'état doit compter deux solveurs adversaires de plus (et leur planification)");
         for (int i = 0; i < 600; i++) a.Advance();
         byte[] state = new byte[a.StateSizeBytes];
         a.SaveState(state);

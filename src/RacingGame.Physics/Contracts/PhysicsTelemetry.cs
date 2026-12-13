@@ -9,6 +9,8 @@ public struct PhysicsTelemetry
     public float SpeedMps;
     public float EngineRpm;
     public EngineTelemetry Engine;
+    /// <summary>Throttle the combustion sees, in [0, 1]: pedal after shaping, traction control and pit limiter, or the downshift blip; 0 during a shift cut.</summary>
+    public float EngineThrottle01;
     public DrivetrainTelemetry Drivetrain;
     public GearChangeTelemetry GearChange;
     /// <summary>Current total vehicle mass in kg (empty vehicle, driver, fuel and ballast).</summary>

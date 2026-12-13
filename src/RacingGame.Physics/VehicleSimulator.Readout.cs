@@ -14,6 +14,7 @@ public sealed partial class VehicleSimulator
         SpeedMps = _velocity.Length(),
         EngineRpm = _powertrain.EngineRpm,
         Engine = _powertrain.Engine,
+        EngineThrottle01 = _combustionThrottle,
         Drivetrain = _powertrain.Drivetrain,
         GearChange = _powertrain.Gearbox.Read(_inputs.RequestedGear),
         TotalForceNewtons = _totalForce,

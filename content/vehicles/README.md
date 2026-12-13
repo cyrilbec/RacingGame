@@ -629,8 +629,8 @@ Le son d'une voiture vient de deux sources : sa **banque FMOD Studio** (moteur, 
 |---|---|---|---|
 | `bank` | Banque Studio 2.04 du véhicule, relative au dossier du package (sans `..`). Absent : pas de son moteur. Chargement non bloquant ; échec ou DLL absente : message au journal, vibrations seules. | chemin | absent |
 | `studioMasterBanks` | `Master.strings.bank` puis `Master.bank` (2.04), chargées avant `bank`. Sans Master bank, les événements restent muets. | liste de chemins | absent |
-| `studioEvents` | Événement Studio par rôle : `engineExt`, `engineInt`, `limiter`, `gearExt`, `gearInt`, `backfireExt`, `backfireInt`, `transmission`, `skidExt`, `skidInt`, `wind`. Valeur `{guid}` (sans strings bank) ou `event:/chemin`. Un rôle absent reste muet. | objet | absent |
-| `studioParameters` | Noms et bornes des paramètres Studio : `rpm` ("rpms"), `throttle` ("throttle"), `state` ("state"), `windSpeed` ("speed"), `drivetrainSpeed` ("drivetrain_speed"), `airPressure` ("air_pressure"), `decay` ("decay"), `rainIntensity` ("rain_intensity") et `tireSpray` ("tire_spray") (0 à 1, réservés à une banque dotée de ces événements : la couche de pluie synthétisée ne les lit pas) ; `engineExtMaxRpm` (tr/min, 20000), `engineIntMaxRpm` (tr/min, 15000), `transmissionMaxKmh` (km/h, 350), `windMaxKmh` (km/h, 500) ; `engineRpmScale` (1) multiplie le régime simulé avant ces bornes, pour caler la plage de régime de la voiture sur celle de l’enregistrement. Chaque champ absent garde la valeur entre parenthèses (banque Porsche). | objet ; noms non vides, bornes > 0, `engineRpmScale` dans ]0, 2] | absent |
+| `studioEvents` | Événement Studio par rôle : `engineExt`, `engineInt`, `limiter`, `gearExt`, `gearInt`, `backfireExt`, `backfireInt`, `transmission`, `skidExt`, `skidInt`, `wind`, `turbo` (voiture suralimentée), `wheel`, `bodywork`, `tractionControlExt`, `tractionControlInt`. Valeur `{guid}` (sans strings bank) ou `event:/chemin`. Un rôle absent reste muet. | objet | absent |
+| `studioParameters` | Noms et bornes des paramètres Studio : `rpm` ("rpms"), `throttle` ("throttle"), `state` ("state"), `windSpeed` ("speed"), `drivetrainSpeed` ("drivetrain_speed"), `airPressure` ("air_pressure"), `decay` ("decay"), `rainIntensity` ("rain_intensity") et `tireSpray` ("tire_spray") (0 à 1, réservés à une banque dotée de ces événements : la couche de pluie synthétisée ne les lit pas) ; `engineExtMaxRpm` (tr/min, 20000), `engineIntMaxRpm` (tr/min, 15000), `transmissionMaxKmh` (km/h, 350), `windMaxKmh` (km/h, 500) ; `engineRpmScale` (1) multiplie le régime simulé avant ces bornes, pour caler la plage de régime de la voiture sur celle de l’enregistrement ; `turboFullBoostBar` (bar, 1), `suspensionFullSpeedMps` (m/s, 0,5), `gearUpState` (1) et `gearDownState` (0). Chaque champ absent garde la valeur entre parenthèses (banque Porsche). | objet ; noms non vides, bornes > 0, `engineRpmScale` dans ]0, 2] | absent |
 | `studioCabinVibrationGain` | Gain linéaire de la vibration des roues en vue intérieure quand la banque est active. | [1, 8] | 1 |
 
 Les `.bank` se placent dans `<id>/audio/` ; `export-godot.ps1` copie tout `vehicles/*/audio/*` à côté de l’exécutable. Sans `bank`, ou si la banque ne se charge pas, la voiture n'a pas de son moteur (vibrations seules). Banque de la Porsche : [SPECIFICATIONS.md](2024_porsche_992_gt3_r/SPECIFICATIONS.md#audio). Détails des rôles, paramètres et événements non branchés : [architecture audio](../../src/RacingGame.Audio/README.md#fmod-studio-et-manifeste-véhicule).
@@ -673,13 +673,15 @@ Exemple de forme (valeurs de la Porsche) :
     "lowPassHz": 380.0, "stereoWidth": 0.6, "latencyMs": 6.0, "fadeSeconds": 0.15, "exteriorGain": 3.0, "limiterCeiling": 0.9
   },
   "minTireLoadNewtons": 150,
-  "smoothingSeconds": 0.06,
+  "smoothingSeconds": 0.02,
   "minDistanceMeters": 2,
   "maxDistanceMeters": 90
 }
 ```
 
-Réglages communs (tous optionnels ; défauts 150 · 0,06 · 2 · 80) : `minTireLoadNewtons` [0–2000 N] (charge de roue sous laquelle le crissement se tait ; les seuils du crissement sont dans le bloc `squeal` du composé), `smoothingSeconds` [5 ms–1 s] (lissage de la charge moteur), `minDistanceMeters` et `maxDistanceMeters` (atténuation de distance des vibrations en vue extérieure, max > min > 0). Ils sont validés au chargement. Les identifiants `engineEvent`, `turboEvent`, `tireEvent`, `shiftEvent` et `backfireEvent` (chemins `event:/…`) sont validés mais aucun code ne les lit : les événements joués sont ceux de `studioEvents`.
+**`audio.backfire`** (optionnel, `{}` = défauts) : pétarades ajoutées par la couche audio. `minRpmFraction` (part du rupteur, 0,6), `minThrottle` (pédale avant le lever ou pendant le passage, 0,6), `pops` (1 à 12, 3), `intervalSeconds` (0,02 à 0,5 s, 0,09).
+
+Réglages communs (tous optionnels ; défauts 150 · 0,02 · 2 · 80) : `minTireLoadNewtons` [0–2000 N] (charge de roue sous laquelle le crissement se tait ; les seuils du crissement sont dans le bloc `squeal` du composé), `smoothingSeconds` [5 ms–1 s, 20 ms par défaut] (lissage de la charge moteur), `minDistanceMeters` et `maxDistanceMeters` (atténuation de distance des vibrations en vue extérieure, max > min > 0). Ils sont validés au chargement. Les identifiants `engineEvent`, `turboEvent`, `tireEvent`, `shiftEvent` et `backfireEvent` (chemins `event:/…`) sont validés mais aucun code ne les lit : les événements joués sont ceux de `studioEvents`.
 
 ## Réglage physique
 

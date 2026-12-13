@@ -100,6 +100,50 @@ internal static partial class FrontiereClientScenarios
         }
     }
 
+    // ---- Groupe motopropulseur et écran animé : véhicule de test sous la pluie derrière un adversaire (push-to-pass, hybride, transformation, images, second écran, gerbe) ----------
+
+    private const string AnimatedDashId = "test_tableau_anime";
+
+    /// <summary>L'IA suit la route ; les commandes du groupe motopropulseur sont ajoutées par-dessus, à heure fixe.</summary>
+    private sealed class PowertrainDriver(IDriverCommandSource ai) : IDriverCommandSource
+    {
+        public bool ReadsSharedTrackState => true;
+        public void Reset() => ai.Reset();
+
+        public DriverInputs GetCommand(in DriverStep step, in DriverObservation observation)
+        {
+            double seconds = step.StepNumber / 1000d;
+            return ai.GetCommand(in step, in observation) with
+            {
+                // Deux fronts : activation à 1 s, arrêt à 3 s (le délai de réactivation court alors).
+                PushToPass = seconds is (> 1 and < 1.2) or (> 3 and < 3.2),
+                HybridDeploy = seconds is > 1 and < 8,
+                HybridRegen = seconds > 8 ? 1f : 0f,
+            };
+        }
+    }
+
+    private static Played RunPowertrain(string clientRoot, string userData)
+    {
+        SteppedHost pace = new();
+        GameHost? created = null;
+        IDriverCommandSource driver = new PowertrainDriver(new LateDriver(() =>
+        {
+            VehicleSpecs specs = created!.Specs;
+            RacingLine line = RacingLine.Constant(new DrivableCorridor(created.Stage), 0);
+            return new AiDriver(in specs, line, AiDriverScenarios.CapabilityOf(VehicleId, in specs), .85f);
+        }));
+        // Piste détrempée et adversaire de l'IA devant : le joueur le suit dans sa gerbe, qui mouille le pare-brise.
+        HostOptions options = Options(clientRoot, userData, pace, driver, AnimatedDashId) with
+        {
+            Opponents = [VehicleId],
+            OpponentCapability = (id, specs) => AiDriverScenarios.CapabilityOf(id, in specs),
+            Conditions = new HostConditions(HostWeatherPreset.Constant, 90f, 1, 1d, HostInitialWater.Soaked, "wet"),
+        };
+        return Drive(ProbeScript.Powertrain, options, pace, 60 * 20, null, null,
+            host => created = host);
+    }
+
     // ---- Pluie : piste détrempée, départ en patinage, adversaire de l'IA qui double sous la pluie, balai au ressort affaibli -----------
 
     private static Played RunRain(string clientRoot, string userData)

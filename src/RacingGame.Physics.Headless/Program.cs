@@ -630,6 +630,8 @@ Run("conditionnement audio, surfaces, file d’événements et resets", AudioSce
 Run("réglages audio : défauts, bornes, fichier absent ou invalide, aller-retour", AudioSettingsScenarios.Verify);
 Run("audio FMOD : DLL préchargées d’un autre dossier (hôte sous Unreal), une seule copie utilisée", FmodPreloadScenarios.Verify);
 Run("audio FMOD Studio : bornes des paramètres, rupteur, rapport unique, glissement, bascule de caméra, manifeste Porsche", () => StudioAudioScenarios.Verify(porscheConfigPath));
+Run("audio FMOD Studio : son moteur (accélérateur vu par la combustion, un son par rapport, cap de la voiture, pétarades, turbo, antipatinage)", () =>
+    StudioEngineSoundScenarios.Verify(VehicleManifest("porsche_992_gt3_cup")));
 Run("audio FMOD Studio : manifeste de la Mercedes-AMG GT3 (banque, vibration d’habitacle, rôles, mappage sur son profil)", () =>
     StudioAudioScenarios.Verify(VehicleManifest(SecondVehicle), "audio/rss_gtm_mercer_v8.bank", shared: false));
 RunTuned("composé de pneu par essieu : profils migrés à l’identique, compound arrière propre, valeurs refusées", () => TireCompoundScenarios.Verify(porscheConfigPath));
@@ -648,7 +650,7 @@ Run("cinématique des véhicules : points d'ancrage de la Mercedes-AMG GT3 (raid
     VehicleKinematicsScenarios.Verify("Mercedes-AMG GT3", LoadSpecs(VehicleManifest(SecondVehicle)),
         VehicleKinematicsScenarios.Legacy(VehicleManifest(SecondVehicle), VehicleKinematicsScenarios.MercedesLegacy), 0f, 0f));
 Run("carcasse du pneu : relaxation longitudinale, ressort-amortisseur latéral, cohérence 400/4 000 Hz, zéro allocation, défaut inchangé (Porsche 992)", () => TireCarcassScenarios.Verify(LoadSpecs(porscheLegacyPath)));
-Run("constantes physiques des pneus dans le manifeste : défauts à l’identique, surcharges, valeurs refusées", () => TireConstantsScenarios.Verify(porscheConfigPath));
+Run("constantes physiques des pneus dans le manifeste : défauts à l’identique, surcharges, valeurs refusées", () => TireConstantsScenarios.Verify(porscheLegacyPath));
 Run("contrat des véhicules : chaque package se charge, se pose, accélère, freine, tourne, couple FFB borné", () => VehicleContractScenarios.Verify(packagesDirectory));
 Run("véhicule IndyCar : charge et cohérence des unités et de la géométrie des roues", () => VehicleContractScenarios.VerifyIndyCarGeometry(packagesDirectory));
 Run("véhicule IndyCar : banc des trois montes Firestone", () => VehicleContractScenarios.VerifyIndyCarTires(packagesDirectory));
@@ -990,7 +992,7 @@ Run("adversaires parallèles : 0 octet par lot (31 adversaires, 4 travailleurs)"
 Run("adversaires parallèles : défaillance au plus petit indice (adversaires 7 et 3 non finis, même message qu'en série)", () => ParallelismeScenarios.FaultLowestIndex(LoadSpecs(porscheConfigPath)));
 Run("adversaires : grille IA (5 adversaires à AiDriver derrière le joueur, 60 s, états finis, 4 à plus de 450 m)", () => AdversairesScenarios.AiGrid(LoadConfiguration(porscheConfigPath), ReferenceVehicle, LoadSpecs(porscheConfigPath), Sebring()));
 Run("collisions : choc frontal (10 m/s face à face, quantité de mouvement, séparation = e × approche, interpénétration)", () => CollisionsScenarios.HeadOn(LoadSpecs(porscheConfigPath), LoadSpecs(VehicleManifest(SecondVehicle))));
-Run("collisions : sans contact (à 200 m, identique au bit à voitures indépendantes)", () => CollisionsScenarios.NoContact(LoadSpecs(porscheConfigPath)));
+Run("collisions : sans contact (à 200 m, identique au bit à voitures indépendantes)", () => CollisionsScenarios.NoContact(LoadSpecs(porscheLegacyPath)));
 Run("collisions : zéro allocation (5 voitures en contact)", () => CollisionsScenarios.NoAllocation(LoadSpecs(porscheConfigPath)));
 Run("rampes clavier, marche arrière et délais au pas fixe", DrivingScenarios.KeyboardRampsAndReverse);
 Run("aide clavier selon la surface et fronts du volant", DrivingScenarios.KeyboardSurfaceAndWheelEdges);
@@ -1254,7 +1256,7 @@ void RunAero()
     Run("aérodynamique : sillage, air libre identique au bit", () => AeroWakeScenarios.CleanAirBitwise(LoadSpecs(porscheConfigPath)));
     Run("aérodynamique : sillage, grille de deux voitures identique en série et en parallèle", () => AeroWakeScenarios.TwoCarGrid(LoadSpecs(porscheConfigPath)));
     Run("aérodynamique : sillage, 0 allocation par pas avec 32 voitures", () => AeroWakeScenarios.NoAllocation32(LoadSpecs(porscheConfigPath)));
-    Run("aérodynamique : vol, écoulement transversal (563,5 N, vitesse limite 47,573 m/s, symétrie 0°/180°)", () => AeroWakeScenarios.Crossflow(LoadSpecs(porscheConfigPath)));
+    Run("aérodynamique : vol, écoulement transversal (563,5 N, vitesse limite 47,573 m/s, symétrie 0°/180°)", () => AeroWakeScenarios.Crossflow(LoadSpecs(porscheLegacyPath)));
     Run("aérodynamique : roue libre A1 sur véhicule de test à S·Cx connu", () => AeroWakeScenarios.Coastdown(LoadSpecs(porscheConfigPath)));
     Run("aérodynamique : sillage, calibrage A5 2024_porsche_992_gt3_r", () => AeroWakeCalibration.Check("2024_porsche_992_gt3_r", LoadSpecs(VehicleManifest("2024_porsche_992_gt3_r"))));
     Run("aérodynamique : sillage, calibrage A5 mercedes_amg_gt3", () => AeroWakeCalibration.Check("mercedes_amg_gt3", LoadSpecs(VehicleManifest("mercedes_amg_gt3"))));
