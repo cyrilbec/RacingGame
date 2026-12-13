@@ -237,16 +237,31 @@ internal static class AeroWakeScenarios
         return result;
     }
 
-    /// <summary>32 voitures en file, 0 octet par lot. Échec attendu : PhysicsSession.ComputeWakes absent (prompt 04).</summary>
+    /// <summary>32 voitures en file, 0 octet par lot. Échec attendu : PhysicsSession.ComputeWakes absent (prompt 04).
+    /// Le compte couvre tous les threads (les ouvriers compris), donc aussi le thread de paliers du JIT, qui compile encore en arrière-plan
+    /// les méthodes de la mise en place pendant les premiers milliers de lots et alloue lui-même (24 octets en compilant Enum.ToString,
+    /// boîte statique d'un CerHashtable du runtime). Une fenêtre où le JIT a compilé est reprise ; une fenêtre sans compilation doit rester
+    /// à 0 octet, et le contrôle échoue si le JIT n'est pas calme après <c>windows</c> fenêtres.</summary>
     public static void NoAllocation32(VehicleSpecs specs)
     {
         RequireSessionApi();
         (PhysicsSession session, _) = Follow(specs, 32, 4, 1000);
         for (int i = 0; i < 400; i++) session.AdvanceBatch(out _);
-        long before = GC.GetTotalAllocatedBytes(precise: true);
-        for (int i = 0; i < 1000; i++) session.AdvanceBatch(out _);
-        long bytes = GC.GetTotalAllocatedBytes(precise: true) - before;
-        Require(bytes == 0, $"{bytes} octet(s) alloués sur 1 000 lots (32 voitures en sillage)");
+        const int windows = 10;
+        long bytes = 0;
+        for (int window = 0; window < windows; window++)
+        {
+            long compiled = System.Runtime.JitInfo.GetCompiledMethodCount(currentThread: false);
+            long before = GC.GetTotalAllocatedBytes(precise: true);
+            for (int i = 0; i < 1000; i++) session.AdvanceBatch(out _);
+            bytes = GC.GetTotalAllocatedBytes(precise: true) - before;
+            if (bytes == 0) return;
+            // Une compilation commencée dans la fenêtre et finie juste après compte pour elle : quelques lots de plus avant de relire.
+            for (int i = 0; i < 50; i++) session.AdvanceBatch(out _);
+            Require(System.Runtime.JitInfo.GetCompiledMethodCount(currentThread: false) != compiled,
+                $"{bytes} octet(s) alloués sur 1 000 lots sans compilation du JIT (32 voitures en sillage)");
+        }
+        Require(false, $"{bytes} octet(s) alloués sur 1 000 lots, JIT encore actif après {windows} fenêtres (32 voitures en sillage)");
     }
 
     private static void RequireSessionApi()
