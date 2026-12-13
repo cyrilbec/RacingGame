@@ -37,5 +37,78 @@ Une ligne par contrôle qui échoue quand le solveur refuse un `VehicleSpecs` sa
 | banc de limite : porsche_992_gt3_cup, mercedes_amg_gt3, 2024_porsche_992_gt3_r, déterminisme | `HandlingBench.Limit` (`BrushTireForceModel.Instance`) | ITireForceModel | converti (passent avec exception temporaire) | 03 | prompt 03 : BrushTireModel direct, passe |
 | physique : banc pneu historique (E1) | `PhysiqueModeleScenarios.Bancs` | ITireForceModel | converti (passe) | 03 | prompt 03 : BrushTireModel direct, passe |
 | physique : banc pneu nouveau (E1, E7) | `PhysiqueModeleScenarios.Bancs` | ITireForceModel | converti (passe) | 03 | prompt 03 : BrushTireModel direct, passe |
- |
+| parc : AMG trains | `ParcAmg.cs` | specs sans modèle / manifeste historique | supprimé (06) | 06 | compare au manifeste d'origine (variants/*.historique.json), retiré |
+| parc : AMG assiette | `ParcAmg.cs` | specs sans modèle / manifeste historique | supprimé (06) | 06 | compare au manifeste d'origine (variants/*.historique.json), retiré |
+| parc : AMG pompage | `ParcAmg.cs` | specs sans modèle / manifeste historique | supprimé (06) | 06 | compare au manifeste d'origine (variants/*.historique.json), retiré |
+| parc : AMG montes | `ParcAmg.cs` | specs sans modèle / manifeste historique | supprimé (06) | 06 | compare au manifeste d'origine (variants/*.historique.json), retiré |
+| parc : AMG freinage en appui | `ParcAmg.cs` | specs sans modèle / manifeste historique | supprimé (06) | 06 | compare au manifeste d'origine (variants/*.historique.json), retiré |
+| parc : AMG transition sec/humide | `ParcAmg.cs` | specs sans modèle / manifeste historique | supprimé (06) | 06 | compare au manifeste d'origine (variants/*.historique.json), retiré |
+| parc : AMG direction | `ParcAmg.cs` | specs sans modèle / manifeste historique | supprimé (06) | 06 | compare au manifeste d'origine (variants/*.historique.json), retiré |
+| parc : AMG commandes enregistrées | `ParcAmg.cs` | specs sans modèle / manifeste historique | supprimé (06) | 06 | compare au manifeste d'origine (variants/*.historique.json), retiré |
+| parc : Cup trains | `ParcCup.cs` | specs sans modèle / manifeste historique | supprimé (06) | 06 | compare au manifeste d'origine (variants/*.historique.json), retiré |
+| parc : Cup assiette | `ParcCup.cs` | specs sans modèle / manifeste historique | supprimé (06) | 06 | compare au manifeste d'origine (variants/*.historique.json), retiré |
+| parc : Cup pompage | `ParcCup.cs` | specs sans modèle / manifeste historique | supprimé (06) | 06 | compare au manifeste d'origine (variants/*.historique.json), retiré |
+| parc : Cup montes | `ParcCup.cs` | specs sans modèle / manifeste historique | supprimé (06) | 06 | compare au manifeste d'origine (variants/*.historique.json), retiré |
+| parc : Cup freinage en appui | `ParcCup.cs` | specs sans modèle / manifeste historique | supprimé (06) | 06 | compare au manifeste d'origine (variants/*.historique.json), retiré |
+| parc : Cup transition sec/humide | `ParcCup.cs` | specs sans modèle / manifeste historique | supprimé (06) | 06 | compare au manifeste d'origine (variants/*.historique.json), retiré |
+| parc : Cup direction | `ParcCup.cs` | specs sans modèle / manifeste historique | supprimé (06) | 06 | compare au manifeste d'origine (variants/*.historique.json), retiré |
+| parc : Cup commandes enregistrées | `ParcCup.cs` | specs sans modèle / manifeste historique | supprimé (06) | 06 | compare au manifeste d'origine (variants/*.historique.json), retiré |
+| parc : GT3 R trains | `ParcGt3R.cs` | specs sans modèle / manifeste historique | supprimé (06) | 06 | compare au manifeste d'origine (variants/*.historique.json), retiré |
+| parc : GT3 R assiette | `ParcGt3R.cs` | specs sans modèle / manifeste historique | supprimé (06) | 06 | compare au manifeste d'origine (variants/*.historique.json), retiré |
+| parc : GT3 R pompage | `ParcGt3R.cs` | specs sans modèle / manifeste historique | supprimé (06) | 06 | compare au manifeste d'origine (variants/*.historique.json), retiré |
+| parc : GT3 R montes | `ParcGt3R.cs` | specs sans modèle / manifeste historique | supprimé (06) | 06 | compare au manifeste d'origine (variants/*.historique.json), retiré |
+| parc : GT3 R freinage en appui | `ParcGt3R.cs` | specs sans modèle / manifeste historique | supprimé (06) | 06 | compare au manifeste d'origine (variants/*.historique.json), retiré |
+| parc : GT3 R transition sec/humide | `ParcGt3R.cs` | specs sans modèle / manifeste historique | supprimé (06) | 06 | compare au manifeste d'origine (variants/*.historique.json), retiré |
+| parc : GT3 R direction | `ParcGt3R.cs` | specs sans modèle / manifeste historique | supprimé (06) | 06 | compare au manifeste d'origine (variants/*.historique.json), retiré |
+| parc : GT3 R commandes enregistrées | `ParcGt3R.cs` | specs sans modèle / manifeste historique | supprimé (06) | 06 | compare au manifeste d'origine (variants/*.historique.json), retiré |
+| parc : IndyCar trains | `ParcIndyCar.cs` | specs sans modèle / manifeste historique | supprimé (06) | 06 | charge ou compare au manifeste d'origine (historique), retiré |
+| parc : IndyCar assiette | `ParcIndyCar.cs` | specs sans modèle / manifeste historique | supprimé (06) | 06 | charge ou compare au manifeste d'origine (historique), retiré |
+| parc : IndyCar pompage | `ParcIndyCar.cs` | specs sans modèle / manifeste historique | supprimé (06) | 06 | charge ou compare au manifeste d'origine (historique), retiré |
+| parc : IndyCar cibles | `ParcIndyCar.cs` | specs sans modèle / manifeste historique | supprimé (06) | 06 | charge ou compare au manifeste d'origine (historique), retiré |
+| parc : IndyCar montes | `ParcIndyCar.cs` | specs sans modèle / manifeste historique | supprimé (06) | 06 | charge ou compare au manifeste d'origine (historique), retiré |
+| parc : grille mixte montes | `ParcGrilleMixte.cs` | specs sans modèle / manifeste historique | supprimé (06) | 06 | livré contre origine (HistoricalManifest), retiré |
+| parc : grille mixte quatre voitures : série = parallèle, historiques = grille historique | `ParcGrilleMixte.cs` | specs sans modèle / manifeste historique | supprimé (06) | 06 | grille historique, retiré |
+| parc : grille mixte retour arrière | `ParcGrilleMixte.cs` | specs sans modèle / manifeste historique | supprimé (06) | 06 | solver.json et manifestes d'origine, retiré |
+| parc : grille mixte Reset et LoadState | `ParcGrilleMixte.cs` | specs sans modèle / manifeste historique | supprimé (06) | 06 | état d'une voiture d'origine, retiré |
+| parc : grille mixte rejeu | `ParcGrilleMixte.cs` | specs sans modèle / manifeste historique | supprimé (06) | 06 | empreinte de la copie d'origine, retiré |
+| parc : grille mixte circuit mouillé | `ParcGrilleMixte.cs` | specs sans modèle / manifeste historique | supprimé (06) | 06 | modes alternés dont l'origine, retiré |
+| physique : H1 historique au bit | `PhysiqueModeleScenarios*.cs` | specs sans modèle / manifeste historique | supprimé (06) | 06 | solver.json, retiré |
+| physique : H4 refus de chargement | `PhysiqueModeleScenarios*.cs` | specs sans modèle / manifeste historique | supprimé (06) | 06 | base : manifeste d'origine, retiré |
+| physique : H4b producteur linkage | `PhysiqueModeleScenarios*.cs` | specs sans modèle / manifeste historique | supprimé (06) | 06 | base : manifeste d'origine, retiré |
+| physique : H5 grille de 8 mixte | `PhysiqueModeleScenarios*.cs` | specs sans modèle / manifeste historique | supprimé (06) | 06 | specs d'origine, retiré |
+| physique : H7 retour arrière | `PhysiqueModeleScenarios*.cs` | specs sans modèle / manifeste historique | supprimé (06) | 06 | solver.json, retiré |
+| physique : H8 Reset et LoadState | `PhysiqueModeleScenarios*.cs` | specs sans modèle / manifeste historique | supprimé (06) | 06 | voiture d'origine, retiré |
+| physique : S1 planification | `PhysiqueModeleScenarios*.cs` | specs sans modèle / manifeste historique | supprimé (06) | 06 | base : manifeste d'origine, retiré |
+| physique : S2 série = parallèle | `PhysiqueModeleScenarios*.cs` | specs sans modèle / manifeste historique | supprimé (06) | 06 | base : manifeste d'origine, retiré |
+| physique : S3 Reset puis rejeu | `PhysiqueModeleScenarios*.cs` | specs sans modèle / manifeste historique | supprimé (06) | 06 | base : manifeste d'origine, retiré |
+| physique : S4 fréquences effectives | `PhysiqueModeleScenarios*.cs` | specs sans modèle / manifeste historique | supprimé (06) | 06 | base : manifeste d'origine, retiré |
+| physique : T11 solveur du mode nouveau | `PhysiqueModeleScenarios*.cs` | specs sans modèle / manifeste historique | supprimé (06) | 06 | specs d'origine, retiré |
+| physique : P6 variante GT3 R | `PhysiqueModeleScenarios*.cs` | specs sans modèle / manifeste historique | supprimé (06) | 06 | base : manifeste d'origine, retiré |
+| physique : banc train historique | `PhysiqueModeleScenarios*.cs` | specs sans modèle / manifeste historique | supprimé (06) | 06 | manifeste d'origine, sans bloc, retiré |
+| physique : banc train nouveau | `PhysiqueModeleScenarios*.cs` | specs sans modèle / manifeste historique | supprimé (06) | 06 | chargeur du manifeste d'origine, retiré |
+| moteur : frottements, M3 bloc absent = empreintes historiques | `PowertrainPhysicsScenarios.cs` | specs sans modèle / manifeste historique | supprimé (06) | 06 | Verify de solver.json, retiré |
+| hybride : H6 bloc absent = empreintes historiques | `PowertrainPhysicsScenarios.cs` | specs sans modèle / manifeste historique | supprimé (06) | 06 | Verify de solver.json, retiré |
+| freins : thermique, B3 bloc absent = empreintes historiques | `PowertrainPhysicsScenarios.cs` | specs sans modèle / manifeste historique | supprimé (06) | 06 | Verify de solver.json, retiré |
+| Empreinte du solveur au bit près : <voiture> (4) | `Program.cs, SolverFingerprintScenarios.Verify` | specs sans modèle / manifeste historique | supprimé (06) | 06 | référence solver.json, retirée |
+| révision du solveur : écriture refusée sans incrément | `Program.cs, VerifyRevisionWrites` | specs sans modèle / manifeste historique | supprimé (06) | 06 | copie de solver.json, retirée |
+| traces de glisse (Porsche 992) | `Program.cs (porscheLegacyPath)` | specs sans modèle / manifeste historique | supprimé (06) | 06 | chargeait HistoricalManifest de la Porsche, retiré |
+| adhérence mouillée | `Program.cs (porscheLegacyPath)` | specs sans modèle / manifeste historique | supprimé (06) | 06 | chargeait HistoricalManifest de la Porsche, retiré |
+| vent : physique | `Program.cs (porscheLegacyPath)` | specs sans modèle / manifeste historique | supprimé (06) | 06 | chargeait HistoricalManifest de la Porsche, retiré |
+| carcasse du pneu | `Program.cs (porscheLegacyPath)` | specs sans modèle / manifeste historique | supprimé (06) | 06 | chargeait HistoricalManifest de la Porsche, retiré |
+| tour optimal : ancien mode identique | `Program.cs (porscheLegacyPath)` | specs sans modèle / manifeste historique | supprimé (06) | 06 | chargeait HistoricalManifest de la Porsche, retiré |
+| adversaires : voitures indépendantes | `Program.cs (porscheLegacyPath)` | specs sans modèle / manifeste historique | supprimé (06) | 06 | chargeait HistoricalManifest de la Porsche, retiré |
+| angle de saturation selon la charge | `Program.cs (porscheLegacyPath)` | specs sans modèle / manifeste historique | supprimé (06) | 06 | chargeait HistoricalManifest de la Porsche, retiré |
+| banc : peloton de 31 adversaires, tous du mode d'origine | `Program.cs, RealtimeBench.Peloton` | specs sans modèle / manifeste historique | supprimé (06) | 06 | PackMode.AllHistorical retiré |
+| banc : peloton, grille mixte des quatre voitures | `Program.cs` | specs sans modèle / manifeste historique | supprimé (06) | 06 | modes alternés dont l'origine : retiré (PackMode retiré, le peloton « livrés » reste) |
+| surfaces : freinage... (Porsche 992 à roue coulissante) | `Program.cs (LegacyPorsche / VehicleKinematicsScenarios.Legacy)` | specs sans modèle / manifeste historique | supprimé (06) | 06 | specs sans bloc physicsModel, refusées au chargement (hors liste utilisateur : échouent par construction) |
+| carrossage du pneu (roue coulissante) | `Program.cs (LegacyPorsche / VehicleKinematicsScenarios.Legacy)` | specs sans modèle / manifeste historique | supprimé (06) | 06 | specs sans bloc physicsModel, refusées au chargement (hors liste utilisateur : échouent par construction) |
+| cinématique intégrée : égalité sans bloc | `Program.cs (LegacyPorsche / VehicleKinematicsScenarios.Legacy)` | specs sans modèle / manifeste historique | supprimé (06) | 06 | specs sans bloc physicsModel, refusées au chargement (hors liste utilisateur : échouent par construction) |
+| cinématique intégrée : centre de roulis | `Program.cs (LegacyPorsche / VehicleKinematicsScenarios.Legacy)` | specs sans modèle / manifeste historique | supprimé (06) | 06 | specs sans bloc physicsModel, refusées au chargement (hors liste utilisateur : échouent par construction) |
+| cinématique intégrée : conservation de l'énergie | `Program.cs (LegacyPorsche / VehicleKinematicsScenarios.Legacy)` | specs sans modèle / manifeste historique | supprimé (06) | 06 | specs sans bloc physicsModel, refusées au chargement (hors liste utilisateur : échouent par construction) |
+| cinématique intégrée : direction par la crémaillère | `Program.cs (LegacyPorsche / VehicleKinematicsScenarios.Legacy)` | specs sans modèle / manifeste historique | supprimé (06) | 06 | specs sans bloc physicsModel, refusées au chargement (hors liste utilisateur : échouent par construction) |
+| hub de suspension | `Program.cs (LegacyPorsche / VehicleKinematicsScenarios.Legacy)` | specs sans modèle / manifeste historique | supprimé (06) | 06 | specs sans bloc physicsModel, refusées au chargement (hors liste utilisateur : échouent par construction) |
+| cinématique des véhicules : Porsche 992 | `Program.cs (LegacyPorsche / VehicleKinematicsScenarios.Legacy)` | specs sans modèle / manifeste historique | supprimé (06) | 06 | specs sans bloc physicsModel, refusées au chargement (hors liste utilisateur : échouent par construction) |
+| cinématique des véhicules : Mercedes-AMG GT3 | `Program.cs (LegacyPorsche / VehicleKinematicsScenarios.Legacy)` | specs sans modèle / manifeste historique | supprimé (06) | 06 | specs sans bloc physicsModel, refusées au chargement (hors liste utilisateur : échouent par construction) |
+| parc : liés pont rigide | `Program.cs (LegacyPorsche / VehicleKinematicsScenarios.Legacy)` | specs sans modèle / manifeste historique | supprimé (06) | 06 | specs sans bloc physicsModel, refusées au chargement (hors liste utilisateur : échouent par construction) |
+
 Causes : `specs sans modèle`, `HistoricalManifest`, `ITireForceModel`. Sorts : `converti` (même intention, voiture livrée ou variante avec modèle), `réécrit` (intention conservée, autre mesure), `supprimé` (raison : il ne teste que le mode ou l'interface retirés). Prompt : 02 pour `converti` et `réécrit`, 03 pour `ITireForceModel`, 06 pour les empreintes et bancs de l'ancien mode.

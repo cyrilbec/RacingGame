@@ -8,20 +8,20 @@ public sealed partial class VehiclePackageDefinition
 {
     /// <summary>
     /// Optional <c>physicsModel</c> block (plan 108): the new physics mode of this car, kept as raw JSON and parsed by
-    /// <see cref="PhysicsModelParser"/> (messages naming the JSON path). Absent = historical mode. Internal: the reflection fingerprint of
+    /// <see cref="PhysicsModelParser"/> (messages naming the JSON path). Obligatoire : un manifeste sans bloc est refusé. Internal: the reflection fingerprint of
     /// the manifests (JsonContextScenarios) lists public members only and must not move.
     /// </summary>
     [JsonInclude] internal JsonElement? PhysicsModel { get; init; }
 
     /// <summary>
-    /// Reads the <c>physicsModel</c> block into <see cref="VehicleConfiguration.PhysicsModel"/>. An absent or null block leaves the
-    /// historical mode, nothing is read. Any other block is parsed, and an unknown, incomplete or invalid one is a load error,
+    /// Reads the <c>physicsModel</c> block into <see cref="VehicleConfiguration.PhysicsModel"/>. An absent or null block is a load error. Any block is parsed, and an unknown, incomplete or invalid one is a load error,
     /// never a silent fallback.
     /// </summary>
     internal VehiclePackageDefinition WithPhysicsModel()
     {
-        if (PhysicsModel is { ValueKind: not JsonValueKind.Null } block)
-            Physics.PhysicsModel = PhysicsModelParser.Parse(block, Physics);
+        if (PhysicsModel is not { ValueKind: not JsonValueKind.Null } block)
+            throw new InvalidDataException("physicsModel : bloc obligatoire");
+        Physics.PhysicsModel = PhysicsModelParser.Parse(block, Physics);
         return this;
     }
 }

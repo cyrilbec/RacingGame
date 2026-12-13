@@ -14,7 +14,7 @@ namespace RacingGame.Physics.Headless;
 /// <summary>
 /// Solver fingerprint: SHA-256 of the bits of every <see cref="VehicleFrame"/> and <see cref="PhysicsTelemetry"/> over scripted
 /// open-loop manoeuvres, for every vehicle package at 400 and 1 000 Hz. A pure refactoring of the solver must leave every
-/// fingerprint unchanged; the reference is <c>fingerprints/solver.json</c>. It also bounds the bytes allocated per step.
+/// fingerprint unchanged; the reference is <c>fingerprints/solver-m1.json</c>. It also bounds the bytes allocated per step.
 /// </summary>
 internal static class SolverFingerprintScenarios
 {
@@ -81,36 +81,12 @@ internal static class SolverFingerprintScenarios
 
     private static int UpshiftGear(float t, float interval) => Math.Min(6, 1 + (int)(t / interval));
 
-    /// <summary>
-    /// Manifeste de la référence historique (<c>solver.json</c>) d'un package : le sien, ou, une fois la voiture basculée (bloc
-    /// <c>physicsModel</c>), la copie du manifeste d'origine <c>variants/&lt;id&gt;.historique.json</c> (retour arrière du plan 109).
-    /// </summary>
-    internal static string HistoricalManifest(string packageFolder)
+    /// <summary>Checks (or, with <paramref name="update"/>, rewrites) the fingerprints of one vehicle package against <c>solver-m1.json</c> (revision <see cref="PhysicsModelRevision.Current"/>).</summary>
+    public static void VerifyNewModel(string packageFolder, bool update)
     {
-        string own = Path.Combine(packageFolder, "vehicle.json");
-        if (!SwitchedToNewModel(packageFolder)) return own;
-        string frozen = Path.Combine(Path.GetDirectoryName(ReferencePath())!, "..", "variants", Path.GetFileName(packageFolder) + ".historique.json");
-        return File.Exists(frozen) ? frozen
-            : throw new InvalidOperationException($"{Path.GetFileName(packageFolder)} porte un bloc physicsModel sans manifeste historique ({frozen}).");
-    }
-
-    /// <summary>Vrai si le manifeste du package porte le bloc <c>physicsModel</c> (voiture basculée au mode nouveau).</summary>
-    internal static bool SwitchedToNewModel(string packageFolder) =>
-        JsonNode.Parse(File.ReadAllText(Path.Combine(packageFolder, "vehicle.json")))!["physicsModel"] is not null;
-
-    /// <summary>Checks (or, with <paramref name="update"/>, rewrites) the fingerprints of one vehicle package.</summary>
-    public static void Verify(string packageFolder, bool update) => Verify(packageFolder, update, newModel: false);
-
-    /// <summary>
-    /// Même contrôle pour le mode nouveau d'une voiture basculée : manifeste livré, référence <c>solver-m1.json</c> (révision
-    /// <see cref="PhysicsModelRevision.Current"/>), distincte de <c>solver.json</c> qui garde l'historique.
-    /// </summary>
-    public static void VerifyNewModel(string packageFolder, bool update) => Verify(packageFolder, update, newModel: true);
-
-    private static void Verify(string packageFolder, bool update, bool newModel)
-    {
+        const bool newModel = true;
         string id = Path.GetFileName(packageFolder);
-        string manifest = newModel ? Path.Combine(packageFolder, "vehicle.json") : HistoricalManifest(packageFolder);
+        string manifest = Path.Combine(packageFolder, "vehicle.json");
         VehicleSpecs specs = VehicleConfigLoader.LoadPackage(manifest).Physics.ToVehicleSpecs();
         if (newModel && specs.PhysicsModel is null) throw new InvalidOperationException($"{id} : le manifeste ne porte pas de bloc physicsModel (mode nouveau).");
         string revisionKey = newModel ? "physicsModelRevision" : "solverRevision";
@@ -135,7 +111,7 @@ internal static class SolverFingerprintScenarios
             Console.WriteLine($"  ~ empreinte {id} {hz} Hz : {microseconds / steps:F2} µs/pas");
         }
 
-        string path = newModel ? Path.Combine(Path.GetDirectoryName(ReferencePath())!, "solver-m1.json") : ReferencePath();
+        string path = newModel ? ReferencePath() : ReferencePath();
         if (update)
         {
             Write(path, id, results, allocations, revisionKey, currentRevision);
@@ -240,7 +216,7 @@ internal static class SolverFingerprintScenarios
 
     private static string ReferencePath([CallerFilePath] string source = "")
     {
-        string relative = Path.Combine("fingerprints", "solver.json");
+        string relative = Path.Combine("fingerprints", "solver-m1.json");
         string beside = Path.Combine(Path.GetDirectoryName(source) ?? "", relative);
         if (File.Exists(beside) || Directory.Exists(Path.GetDirectoryName(beside))) return beside;
         for (DirectoryInfo? dir = new(AppContext.BaseDirectory); dir is not null; dir = dir.Parent)
@@ -285,51 +261,6 @@ internal static class SolverFingerprintScenarios
             (string?)e?["vehicle"] == vehicle && (int?)e?["hz"] == r.Hz && (string?)e?["maneuver"] == r.Maneuver);
         return entry is not null && ((string?)entry["sha256"] != r.Sha256 || (int?)entry["steps"] != r.Steps);
     });
-
-    /// <summary>
-    /// Révision du solveur : sur une copie de la référence, une écriture sans changement réussit et une empreinte modifiée à
-    /// révision égale fait échouer <c>Write</c> sans rien écrire.
-    /// </summary>
-    public static void VerifyRevisionWrites()
-    {
-        string root = Path.Combine(Path.GetTempPath(), HeadlessEnvironment.UniqueName("rg-revision-"));
-        try
-        {
-            Directory.CreateDirectory(root);
-            string copy = Path.Combine(root, "solver.json");
-            File.Copy(ReferencePath(), copy);
-            JsonNode json = JsonNode.Parse(File.ReadAllText(copy))!;
-            string vehicle = (string)json["fingerprints"]!.AsArray()[0]!["vehicle"]!;
-            List<Result> results = json["fingerprints"]!.AsArray().Where(e => (string?)e?["vehicle"] == vehicle)
-                .Select(e => new Result((string)e!["maneuver"]!, (int)e["hz"]!, (int)e["steps"]!, (string)e["sha256"]!)).ToList();
-            List<(int Hz, long Bytes, long Steps, double Microseconds)> allocations = json["allocations"]!.AsArray()
-                .Where(e => (string?)e?["vehicle"] == vehicle)
-                .Select(e => ((int)e!["hz"]!, (long)e["bytes"]!, (long)e["steps"]!, 0d)).ToList();
-
-            Write(copy, vehicle, results, allocations);
-            int revision = (int?)JsonNode.Parse(File.ReadAllText(copy))!["solverRevision"] ?? 0;
-            if (revision != SolverRevision.Current) throw new InvalidOperationException($"écriture sans changement : révision {revision}, attendue {SolverRevision.Current}");
-
-            File.Copy(ReferencePath(), copy, overwrite: true);
-            List<Result> altered = results.Select((r, i) => i == 0 ? r with { Sha256 = new string('0', 64) } : r).ToList();
-            try
-            {
-                Write(copy, vehicle, altered, allocations);
-            }
-            catch (InvalidOperationException e) when (e.Message.Contains("incrémenter SolverRevision.Current", StringComparison.Ordinal))
-            {
-                if (File.ReadAllText(copy) != File.ReadAllText(ReferencePath()))
-                    throw new InvalidOperationException("écriture refusée mais le fichier a été modifié");
-                Console.WriteLine($"  révision {SolverRevision.Current} : écriture sans changement réussie, empreinte modifiée refusée ({e.Message})");
-                return;
-            }
-            throw new InvalidOperationException("empreinte modifiée à révision égale : écriture acceptée sans incrément");
-        }
-        finally
-        {
-            Directory.Delete(root, recursive: true);
-        }
-    }
 
     private static JsonArray Sorted(JsonArray entries, string? maneuverKey)
     {

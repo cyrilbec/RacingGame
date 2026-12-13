@@ -24,7 +24,7 @@ internal static class TunedCheck
 
     public static bool MarkerPresent(string path) => File.Exists(path);
 
-    /// <summary>Chemin du marqueur, résolu comme fingerprints/solver.json.</summary>
+    /// <summary>Chemin du marqueur, résolu comme fingerprints/solver-m1.json.</summary>
     public static string MarkerPath([CallerFilePath] string source = "")
     {
         string relative = Path.Combine("fingerprints", "chantier-calibrage.marker");

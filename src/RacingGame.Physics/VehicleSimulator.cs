@@ -58,6 +58,7 @@ public sealed partial class VehicleSimulator : IPhysicsTelemetrySource, IPhysics
     public void SetVehicleSpecs(in VehicleSpecs specs)
     {
         if (!specs.IsValid) throw new ArgumentException("VehicleSpecs are incomplete or invalid.", nameof(specs));
+        if (specs.PhysicsModel is null) throw new ArgumentException("VehicleSpecs.PhysicsModel est obligatoire : l'ancien mode de calcul est retiré.", nameof(specs));
         SprungChassis.TryCreate(in specs, out SprungChassis chassis);
         Vector3 centerShift = Vector3.Transform(chassis.CenterOffset - _chassis.CenterOffset, _orientation);
         _position += centerShift;

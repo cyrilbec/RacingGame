@@ -124,15 +124,6 @@ internal static class PowertrainPhysicsScenarios
         Require(Api.SpecsProperty(property, prompt).GetValue(plain) is null, $"VehicleSpecs.{property} doit rester nul sans le bloc");
     }
 
-    /// <summary>Cas sans bloc (M3 historique, H6, B3) : propriété nulle et empreintes de <c>fingerprints/solver.json</c> inchangées.</summary>
-    private static void NoBlockBitwise(string packagesDirectory, string property)
-    {
-        string folder = Path.Combine(packagesDirectory, TestVehicleContent.BaseVehicle);
-        VehicleSpecs specs = VehicleConfigLoader.LoadPackage(Path.Combine(folder, "vehicle.json")).Physics.ToVehicleSpecs();
-        Require(Api.SpecsProperty(property, "prompt 03").GetValue(specs) is null, $"VehicleSpecs.{property} doit être nul sans bloc");
-        SolverFingerprintScenarios.Verify(folder, update: false);
-    }
-
     // ---- Références analytiques des contrats -------------------------------------------------------------------------------------------
 
     private static double Fmep(double a, double c, double d, double strokeMm, double rpm)
@@ -161,14 +152,6 @@ internal static class PowertrainPhysicsScenarios
     {
         Near(Torque(.8, 4.194), 26.700, .01, "M2 T_p de référence");
         Near(Api.Number("EngineFriction", "PumpingTorque", "prompt 04", .8, 4.194, 9000), 26.700, .01, "M2 T_p");
-    }
-
-    public static void FrictionM3(string packagesDirectory)
-    {
-        double te = 420, tf = Torque(Fmep(1, .05, .0012, 81.5, 6000), 4.194);
-        Near(1 * (te + tf) * 1 - tf, te, 1e-3, "M3 T = T_e de référence");
-        Near(Api.Number("EngineFriction", "NetTorque", "prompt 04", 1.0, te, tf, 26.7, 1.0, 1.0), te, 1e-3, "M3 charge 1, p = p_ref");
-        NoBlockBitwise(packagesDirectory, "EngineFriction");
     }
 
     public static void FrictionM4()
@@ -343,7 +326,6 @@ internal static class PowertrainPhysicsScenarios
         Require(deployed > 0 && recovered > 0, "H5 : le cycle doit déployer puis récupérer");
     }
 
-    public static void HybridH6(string packagesDirectory) => NoBlockBitwise(packagesDirectory, "Hybrid");
 
     public static void HybridManifest(string packagesDirectory) => BlockLoads(packagesDirectory, "test_hybride", "Hybrid");
 
@@ -385,7 +367,6 @@ internal static class PowertrainPhysicsScenarios
         }
     }
 
-    public static void BrakeB3(string packagesDirectory) => NoBlockBitwise(packagesDirectory, "BrakeThermal");
 
     public static void BrakeB4()
     {
