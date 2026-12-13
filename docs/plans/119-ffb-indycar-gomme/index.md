@@ -22,6 +22,8 @@ Objectif : sur les quatre voitures, un couple de volant qui s'allège à l'appro
 
 ## Acquis
 
+- Prompt 08 : rapport « texture FFB » et docs de référence (`docs/force-feedback.md`) ; contrôles ciblés ; plan archivé.
+- Plan : partie C′ (masse de bande) abandonnée, option A seule livrée.
 - Prompt 02 : decayExponent 3 → 2 sur les 4 voitures (calé, provisoire) ; frottement de direction IndyCar 0,5 → 0,3 N·m (estimation) ; PhysicsModelRevision 5 → 6 (empreintes solver-m1 régénérées). R98 82,9-90,9 %, MzRatio 0,458-0,526, H IndyCar 64 (porte C′ toujours dépassée). Lache50 hors cible (0,073-0,185 rad) : écart accepté par l'utilisateur (zone morte du frottement 0,5 N·m, documentée). Chasse mécanique et direction : sans valeur publiée, restent « estimation » ; aucun changement. Échecs préexistants : physique : H2 ; parc : grille mixte Reset et LoadState ; natif : empreinte du solveur (non lancé).
 - Prompt 01 : contrôles « texture FFB » pour les 4 voitures à 1 000 Hz ; H IndyCar = 98 (porte C′ dépassée d'emblée) ; Lache50 hors cible sur les 4 ; MzRatio hors bande 0,38-0,55 pour les 3 autres voitures. Régression Porsche/Empreinte : 5 échecs préexistants (git stash), non corrigés. Headless non relancé après le prompt (consigne utilisateur).
 
@@ -29,9 +31,9 @@ Objectif : sur les quatre voitures, un couple de volant qui s'allège à l'appro
 
 - [Prompt 01 — Rapport « texture FFB » sur les quatre voitures](prompt-01.md) — Fait
 - [Prompt 02 — Option A : paramètres de direction et de chasse sourcés](prompt-02.md) — Fait — dépend de 01 — essai en jeu
-- [Prompt 03 — Porte C′ et scénarios de la masse de bande](prompt-03.md) — À faire — dépend de 02
-- [Prompt 04 — Masse de bande dans le solveur](prompt-04.md) — À faire — dépend de 03
-- [Prompt 05 — Clé `beltMassKg` et données des quatre voitures](prompt-05.md) — À faire — dépend de 04 — essai en jeu
-- [Prompt 06 — Mesure finale et banc temps réel](prompt-06.md) — À faire — dépend de 05
-- [Prompt 07 — Revue](prompt-07.md) — À faire — dépend de 06
-- [Prompt 08 — Finalisation](prompt-08.md) — À faire — dépend de 07 — essai en jeu
+- [Prompt 03 — Porte C′ et scénarios de la masse de bande](prompt-03.md) — Abandonné — décision utilisateur : option A seule — dépend de 02
+- [Prompt 04 — Masse de bande dans le solveur](prompt-04.md) — Abandonné — décision utilisateur : option A seule — dépend de 03
+- [Prompt 05 — Clé `beltMassKg` et données des quatre voitures](prompt-05.md) — Abandonné — décision utilisateur : option A seule — dépend de 04 — essai en jeu
+- [Prompt 06 — Mesure finale et banc temps réel](prompt-06.md) — Abandonné — décision utilisateur : option A seule — dépend de 05
+- [Prompt 07 — Revue](prompt-07.md) — Abandonné — décision utilisateur : option A seule — dépend de 06
+- [Prompt 08 — Finalisation](prompt-08.md) — Fait — dépend de 07 — essai en jeu

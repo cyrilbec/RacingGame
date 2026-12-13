@@ -236,6 +236,14 @@ Essais Moza R12 V2 à faire par l'utilisateur : entrée en virage, transitions g
 
 En `Full`, un choc de roue décale le pincement, le carrossage et la crémaillère (`docs/degats.md`, « Train roulant et pneus ») : les roues avant ne sont pas droites à volant droit. Le couple au volant vient toujours des moments de pivot ; il devient asymétrique sans code propre au retour de force (Porsche, frottement de 40 km/h : couple moyen volant fixe 2,0 N·m contre 0,15 N·m). Essai Moza R12 V2 à faire par l'utilisateur : sensation après un choc.
 
+### Rapport « texture FFB » et direction (option A)
+
+- Rapport headless : `RG_ONLY="texture FFB"`, quatre voitures à 1 000 Hz (allègement, ripage, volant lâché).
+- R98 (allègement à 98 % du pic) : Porsche GT3 R 87,7 %, Porsche GT3 Cup 82,9 %, AMG GT3 83,0 %, IndyCar 90,9 % ; MzRatio 0,458 / 0,503 / 0,502 / 0,526 ; hauteur H IndyCar 64.
+- Volant lâché à 50 km/h : amplitude 0,073 à 0,185 rad, hors cible ; écart accepté, dû à la zone morte du frottement de crémaillère (0,5 N·m).
+- Direction : decayExponent 2 sur les quatre voitures (calé, provisoire) ; frottement de direction IndyCar 0,3 N·m (estimation, non sourcé).
+- Masse de bande (partie C′) abandonnée par décision de l'utilisateur : aucun changement de solveur.
+
 ## Configurer et essayer sous Windows
 
 Dans le launcher, la page **Partie** propose la fréquence de simulation (400, 800, 1 000 Hz par défaut, 2 000 Hz) et la page **Retour de force** la cadence FFB (360 Hz par défaut, 500, 1 000 Hz), limitée par la cadence des publications physiques. Ces choix sont enregistrés dans simulation-settings.json et prennent effet au prochain lancement du jeu.
