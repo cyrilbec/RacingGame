@@ -23,7 +23,7 @@ internal static partial class PhysiqueModeleScenarios
 
     // ---- manifestes du mode nouveau ----------------------------------------------------------------------------------
 
-    private const string AxleJson = "{\"radialStiffnessNPerM\":300000,\"radialDampingNsPerM\":200,\"unsprungMassKg\":35," +
+    private const string AxleJson = "{" +
         "\"brushStiffnessLongitudinalNPerM2\":7000000,\"brushStiffnessLateralNPerM2\":6900000,\"carcassLongitudinalStiffnessNPerM\":250000," +
         "\"carcassLateralStiffnessNPerM\":250000,\"carcassTorsionalStiffnessNmPerRad\":600,\"brakeMount\":\"outboard\"}";
 

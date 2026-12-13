@@ -56,7 +56,7 @@ public sealed partial class VehicleSimulator
         }
 
         double fz = normalLoad, wheelRadius = _specs.WheelRadius(front);
-        double compression = Math.Min(fz / axle.RadialStiffnessNPerM, .5d * wheelRadius);
+        double compression = Math.Min(fz / (double)_specs.GetUnsprungWheel(front)!.Value.TireRateNPerMeter, .5d * wheelRadius);
         double halfLength = TangentDynamics.ContactHalfLength(wheelRadius, compression);
         CarcassStiffness stiffness = new(TangentDynamics.SlipStiffness(axle.BrushStiffnessLongitudinalNPerM2, halfLength),
             TangentDynamics.SlipStiffness(axle.BrushStiffnessLateralNPerM2, halfLength),

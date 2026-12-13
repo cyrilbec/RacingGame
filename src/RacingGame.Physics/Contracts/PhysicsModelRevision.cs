@@ -68,12 +68,6 @@ public enum PhysicsModelSuspensionProducer : byte
 /// <summary>Paramètres d'un essieu du bloc <c>physicsModel</c> (unités SI ; les dérivées ne se saisissent jamais).</summary>
 public sealed class PhysicsModelAxleSpecs
 {
-    /// <summary>Raideur radiale à charge et pression nominales <c>k_z0</c> (N/m).</summary>
-    public float RadialStiffnessNPerM { get; init; }
-    /// <summary>Amortissement radial <c>c_z</c> (N·s/m).</summary>
-    public float RadialDampingNsPerM { get; init; }
-    /// <summary>Masse non suspendue de la roue (kg).</summary>
-    public float UnsprungMassKg { get; init; }
     /// <summary>Raideur de brosse longitudinale <c>c_px</c> (N/m²).</summary>
     public float BrushStiffnessLongitudinalNPerM2 { get; init; }
     /// <summary>Raideur de brosse latérale <c>c_py</c> (N/m²).</summary>

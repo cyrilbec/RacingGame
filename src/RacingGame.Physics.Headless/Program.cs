@@ -637,6 +637,7 @@ Run("contrat des véhicules : chaque package se charge, se pose, accélère, fre
 Run("véhicule IndyCar : charge et cohérence des unités et de la géométrie des roues", () => VehicleContractScenarios.VerifyIndyCarGeometry(packagesDirectory));
 Run("véhicule IndyCar : banc des trois montes Firestone", () => VehicleContractScenarios.VerifyIndyCarTires(packagesDirectory));
 Run("modèle obligatoire : manifeste sans physicsModel refusé, VehicleSpecs sans modèle refusé par le solveur", () => ModeleObligatoireScenarios.Verify(packagesDirectory));
+Run("données du pneu : clés retirées refusées (radial à source unique, clés de composé sans effet)", () => DonneesPneuScenarios.Verify(packagesDirectory));
 foreach (string folder in VehicleContractScenarios.PackageFolders(packagesDirectory))
     Run($"Empreinte du mode nouveau au bit près : {Path.GetFileName(folder)}, 400 et 1 000 Hz, dix manœuvres", () => SolverFingerprintScenarios.VerifyNewModel(folder, updateFingerprints));
 PhysiqueModeleScenarios.Register(Run, packagesDirectory, Sebring);

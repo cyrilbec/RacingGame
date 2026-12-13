@@ -24,9 +24,6 @@ internal static class PhysicsModelParser
     /// <summary>Paramètres d'un essieu, dans l'ordre où le premier manquant est nommé. Bornes physiques, SI.</summary>
     private static readonly Parameter[] AxleParameters =
     [
-        new("radialStiffnessNPerM", 1e4, 2e6, true),
-        new("radialDampingNsPerM", 0, 2e4, true),
-        new("unsprungMassKg", 1, 200, true),
         new("brushStiffnessLongitudinalNPerM2", 1e5, 1e9, true),
         new("brushStiffnessLateralNPerM2", 1e5, 1e9, true),
         new("carcassLongitudinalStiffnessNPerM", 1e3, 1e7, true),
@@ -43,6 +40,9 @@ internal static class PhysicsModelParser
         new("mountTimeConstantSeconds", 1e-3, 1, false)
     ];
 
+    /// <summary>Clés d'essieu retirées (plan 120) : la raideur, l'amortissement et la masse non suspendue viennent de <c>unsprungWheel</c>.</summary>
+    private static readonly string[] RemovedAxleKeys = ["radialStiffnessNPerM", "radialDampingNsPerM", "unsprungMassKg"];
+
     private const string BrakeMount = "brakeMount";
 
     internal static PhysicsModelSpecs Parse(JsonElement block, VehicleConfiguration physics)
@@ -58,6 +58,9 @@ internal static class PhysicsModelParser
         if (revision < 1 || revision > PhysicsModelRevision.Current)
             throw new InvalidDataException($"{Root}.revision {revision} is unknown: this build knows revision {PhysicsModelRevision.Current}.");
 
+        if ((physics.Suspension?.Front?.UnsprungWheel ?? physics.Suspension?.UnsprungWheel) is null ||
+            (physics.Suspension?.Rear?.UnsprungWheel ?? physics.Suspension?.UnsprungWheel) is null)
+            throw new InvalidDataException("physicsModel : unsprungWheel obligatoire à l'avant et à l'arrière (source unique du radial)");
         PhysicsModelAxleSpecs front = Axle(block, "front");
         PhysicsModelAxleSpecs rear = Axle(block, "rear");
         PhysicsModelSuspensionProducer producer = Suspension(block, physics);
@@ -71,6 +74,9 @@ internal static class PhysicsModelParser
             throw new InvalidDataException($"{path} is required (axle parameters of the new physics model).");
         if (axle.ValueKind != JsonValueKind.Object)
             throw new InvalidDataException($"{path} must be an object.");
+        foreach (string removed in RemovedAxleKeys)
+            if (Find(axle, removed, out _))
+                throw new InvalidDataException($"{path}.{removed} est retirée : la source unique est physics.suspension.{name}.unsprungWheel.");
         string[] known = [.. AxleParameters.Select(parameter => parameter.Key), BrakeMount];
         RejectKeys(axle, path, known);
         foreach (Parameter parameter in AxleParameters)
@@ -97,9 +103,6 @@ internal static class PhysicsModelParser
         }
         return new PhysicsModelAxleSpecs
         {
-            RadialStiffnessNPerM = values["radialStiffnessNPerM"],
-            RadialDampingNsPerM = values["radialDampingNsPerM"],
-            UnsprungMassKg = values["unsprungMassKg"],
             BrushStiffnessLongitudinalNPerM2 = values["brushStiffnessLongitudinalNPerM2"],
             BrushStiffnessLateralNPerM2 = values["brushStiffnessLateralNPerM2"],
             CarcassLongitudinalStiffnessNPerM = values["carcassLongitudinalStiffnessNPerM"],
