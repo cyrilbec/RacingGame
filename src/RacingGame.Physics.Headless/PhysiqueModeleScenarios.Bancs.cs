@@ -1,5 +1,4 @@
 using System.Globalization;
-using System.Numerics;
 using RacingGame.Physics.Configuration;
 using RacingGame.Physics.Contracts;
 using RacingGame.Physics.Simulation;
@@ -167,66 +166,5 @@ internal static partial class PhysiqueModeleScenarios
 
         static double model(SurfacePhysicsProfile profile, double tan, double lambda) =>
             lambda < 1 ? BrushTireModel.Evaluate(in profile, 0, false, (float)tan, 0).Y : double.NaN;
-    }
-
-    // ---- Banc train seul -------------------------------------------------------------------------------------------
-
-    /// <summary>Loi de ressort du contrat : <c>k x</c> plus butée progressive <c>F_b ((x/c − e)/(1 − e))^p</c> au-delà de l'engagement.</summary>
-    private static double SpringAnalytic(in AxleSuspensionSpecs s, double x)
-    {
-        double force = s.SpringRateNPerMeter * x, engagement = Math.Clamp(s.HydraulicDampers.BumpStopEngagementTravelFraction, 0, .95);
-        if (s.HydraulicDampers.BumpStopForceN > 0 && x > s.TravelMeters * engagement)
-        {
-            double fraction = Math.Clamp((x / s.TravelMeters - engagement) / (1 - engagement), 0, 1);
-            force += s.HydraulicDampers.BumpStopForceN * Math.Pow(fraction, Math.Clamp(s.HydraulicDampers.BumpStopExponent, 1, 6));
-        }
-        return force;
-    }
-
-    /// <summary>Coefficient d'amortisseur à deux régimes : lent jusqu'à 0,08 m/s, rapide à 0,6 m/s, détente à part.</summary>
-    private static double DamperAnalytic(in AxleSuspensionSpecs s, double rate)
-    {
-        HydraulicDamperSpecs d = s.HydraulicDampers;
-        if (d.SlowCompressionNsPerMeter <= 0 || d.FastCompressionNsPerMeter <= 0 || d.ReboundNsPerMeter <= 0) return s.DampingNsPerMeter;
-        if (rate < 0) return d.ReboundNsPerMeter;
-        double fastness = Math.Clamp((rate - .08) / .52, 0, 1);
-        return d.SlowCompressionNsPerMeter + (d.FastCompressionNsPerMeter - d.SlowCompressionNsPerMeter) * fastness;
-    }
-
-    private static void LawChecks(List<string> failures, string axle, in AxleSuspensionSpecs spec)
-    {
-        for (int i = 0; i <= 10; i++)
-        {
-            double x = spec.TravelMeters * i / 10;
-            Near(failures, $"{axle} : ressort et butée à {x * 1e3:F1} mm (N)", SpringForce(spec, x), SpringAnalytic(in spec, x), 1e-4);
-        }
-        double previous = -1;
-        for (int i = 0; i <= 40; i++)
-        {
-            double force = SpringForce(spec, spec.TravelMeters * i / 40);
-            if (force < previous) failures.Add($"{axle} : force de ressort décroissante à {i}/40 de la course");
-            previous = force;
-        }
-        foreach (double rate in new[] { -.5, -.05, .01, .1, .3, .7 })
-        {
-            double coefficient = DamperCoefficient(spec, rate);
-            Near(failures, $"{axle} : amortisseur à {rate} m/s (N·s/m)", coefficient, DamperAnalytic(in spec, rate), 1e-6);
-            if (coefficient * rate * rate < 0) failures.Add($"{axle} : amortisseur actif à {rate} m/s");
-        }
-    }
-
-    // Accès aux membres internes de AxleSuspensionSpecs depuis le projet headless (InternalsVisibleTo).
-    private static double SpringForce(in AxleSuspensionSpecs s, double x) => s.GetSpringForce((float)x);
-    private static double DamperCoefficient(in AxleSuspensionSpecs s, double rate) => s.GetDamperCoefficient((float)rate);
-
-    /// <summary>Pincement (rad, positif vers l'axe) d'une pose : l'axe de la roue droite pointe vers −Y, sa lecture est celle de la gauche en miroir.</summary>
-    private static double ToeOf(in KinematicPose pose, bool right) => Math.Atan2(pose.WheelAxis.X, right ? -pose.WheelAxis.Y : pose.WheelAxis.Y);
-
-    /// <summary>Hauteur du centre de roulis (m) par le centre instantané de rotation de la roue dans le plan Y-Z, à partir de la vitesse du contact
-    /// et de la rotation de roulis par mètre de course : <c>IC = c + (−v_z, v_y)/…</c> puis intersection de la droite contact-IC avec le plan médian.</summary>
-    private static double RollCenter(Vector3 contact, Vector3 contactRate, float rollRate)
-    {
-        double omega = rollRate, ry = -contactRate.Z / omega, rz = contactRate.Y / omega;
-        return contact.Z - contact.Y * rz / ry;
     }
 }

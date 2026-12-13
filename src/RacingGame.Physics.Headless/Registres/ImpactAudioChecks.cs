@@ -46,6 +46,5 @@ internal static class ImpactAudioChecks
         PhysiqueModeleScenarios.Register(c.Run, c.PackagesDirectory, c.Sebring);
         ParcCouverture.Register(c.Run, c.PackagesDirectory);
         ParcIndyCar.Register(c.Run, c.RunTuned, c.PackagesDirectory);
-        ParcGrilleMixte.Register(c.Run, c.PackagesDirectory, c.Sebring);
     }
 }

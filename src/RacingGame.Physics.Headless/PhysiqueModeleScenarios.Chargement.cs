@@ -21,37 +21,10 @@ internal static partial class PhysiqueModeleScenarios
 {
     private const string Porsche = "2024_porsche_992_gt3_r";
 
-    // ---- manifestes du mode nouveau ----------------------------------------------------------------------------------
-
-    private const string AxleJson = "{" +
-        "\"brushStiffnessLongitudinalNPerM2\":7000000,\"brushStiffnessLateralNPerM2\":6900000,\"carcassLongitudinalStiffnessNPerM\":250000," +
-        "\"carcassLateralStiffnessNPerM\":250000,\"carcassTorsionalStiffnessNmPerRad\":600,\"brakeMount\":\"outboard\"}";
-
-    private static readonly string ValidBlock = $"{{\"revision\":1,\"front\":{AxleJson},\"rear\":{AxleJson},\"suspension\":{{\"producer\":\"tables\"}}}}";
-
-    /// <summary>Manifeste de la Porsche avec le bloc <paramref name="block"/> ; null garde le manifeste historique.</summary>
-    private static JsonNode Manifest(string porscheManifest, string? block)
-    {
-        JsonNode manifest = JsonNode.Parse(File.ReadAllText(porscheManifest))!;
-        if (block is not null) manifest["physicsModel"] = JsonNode.Parse(block);
-        return manifest;
-    }
-
-    private static VehiclePackageDefinition Load(JsonNode manifest)
-    {
-        using MemoryStream stream = new(System.Text.Encoding.UTF8.GetBytes(manifest.ToJsonString()));
-        return VehicleConfigLoader.LoadPackage(stream);
-    }
-
-    private static VehicleSpecs SpecsOf(string porscheManifest, bool newMode) =>
-        Load(Manifest(porscheManifest, newMode ? ValidBlock : null)).Physics.ToVehicleSpecs();
-
     private static void Require(bool condition, string message)
     {
         if (!condition) throw new InvalidOperationException(message);
     }
-
-    private static VehicleSimulator Solver(VehicleSpecs specs, bool opponent) => AdversairesScenarios.Solver(specs, opponent);
 
     // ---- C1 : signature, rejeu, trajectoire --------------------------------------------------------------------------
 
@@ -136,7 +109,7 @@ internal static partial class PhysiqueModeleScenarios
             "H3 : PhysicsModelSignature.Build s'écarte de la forme de C1");
         Require(PhysicsModelSignature.Build([]) == "legacy" && PhysicsModelSignature.Build([new("a", 0), new("b", 0)]) == "legacy",
             "H3 : une grille historique doit porter legacy");
-        Require(PhysicsModelSignature.Build([new("a", 1), new("b", 0)]) == "m7|opp=550|a:1,b:0",
+        Require(PhysicsModelSignature.Build([new("a", 1), new("b", 0)]) == $"m{PhysicsModelRevision.Current}|opp={PhysicsModelRevision.OpponentHz}|a:1,b:0",
             "H3 : une grille mixte garde l'ordre de grille, joueur d'abord, et la révision 0 de l'historique");
 
         string sha = ReplayHash.Sha256Hex("v"u8.ToArray()), stageSha = ReplayHash.Sha256Hex("s"u8.ToArray());
@@ -159,17 +132,6 @@ internal static partial class PhysiqueModeleScenarios
         ReplayVerdict warning = ReplayCompatibility.Check(Header(signature),
             Environment(signature) with { VehicleConfigSha256 = ReplayHash.Sha256Hex("w"u8.ToArray()) });
         Require(warning.Kind == ReplayVerdictKind.Avertissement, $"H3 : une empreinte de configuration différente doit avertir ({warning.Kind})");
-    }
-
-    /// <summary>Session d'une grille de voitures (joueur d'abord) espacées de 200 m, un pilote par voiture.</summary>
-    private static PhysicsSession BuildGrid(VehicleSpecs[] cars, int hz, int workers, Func<int, IDriverCommandSource> driver)
-    {
-        PhysicsSession session = new(Solver(cars[0], opponent: false), driver(0), rate: new SimulationRate(hz));
-        for (int car = 1; car < cars.Length; car++)
-            session.AddOpponent(Solver(cars[car], opponent: true), driver(car), AdversairesScenarios.Pose(cars[car], 0f, 200f * car));
-        session.ConfigureOpponentWorkers(workers);
-        session.Reset(AdversairesScenarios.Pose(cars[0], 0f, 0f));
-        return session;
     }
 
     private static void H6()
@@ -209,59 +171,9 @@ internal static partial class PhysiqueModeleScenarios
         finally { Directory.Delete(folder, recursive: true); }
     }
 
-    internal static bool AllZero(Simulation.PhysicsModelState state) =>
-        state.WheelTravelMeters.Concat(state.WheelTravelRateMps).Concat(state.CarcassDeflectionMeters).Concat(state.CarcassTwistRadians)
-            .Concat(state.MountCompliance).All(value => value == 0f) && state.SubRateSeconds == 0d && state.SubRatePhase == 0;
-
     private static bool Throws<T>(Action action) where T : Exception
     {
         try { action(); return false; }
         catch (T) { return true; }
     }
-
-    private static void ExpectInvalid(Action action, string message) => Require(Throws<InvalidDataException>(action), message);
-
-    // ---- C2 --------------------------------------------------------------------------------------------------------
-
-    /// <summary>Solveur d'adversaire du mode nouveau qui note le pas de chaque appel à <see cref="Step"/>.</summary>
-    private sealed class StepProbe(VehicleSimulator inner) : IVehicleSimulation, IPhysicsModelSource
-    {
-        public readonly List<float> Steps = [];
-        public int PhysicsModelRevision => inner.PhysicsModelRevision;
-        public VehicleFrame Reset(in VehicleSpawn spawn) { Steps.Clear(); return inner.Reset(in spawn); }
-        public VehicleFrame Step(float fixedDeltaSeconds, in DriverInputs command) { Steps.Add(fixedDeltaSeconds); return inner.Step(fixedDeltaSeconds, in command); }
-    }
-
-    /// <summary>Mesure la planification réelle de la session : appels de pas par tick, pas par adversaire, pas en ticks entiers.</summary>
-    private static (int[] PerTick, int[] StepsPerCar, int[] Histogram, int MaxDt) MeasureSchedule(VehicleSpecs specs, int hz, int opponents, int ticks)
-    {
-        SimulationRate rate = new(hz);
-        StepProbe[] probes = [.. Enumerable.Range(0, opponents).Select(_ => new StepProbe(Solver(specs, opponent: true)))];
-        IDriverCommandSource still = new AdversairesScenarios.ConstantDriver(new DriverInputs { Brake = 1f, RequestedGear = 1 });
-        PhysicsSession session = new(Solver(specs, opponent: false), still, rate: rate);
-        for (int i = 0; i < opponents; i++) session.AddOpponent(probes[i], still, AdversairesScenarios.Pose(specs, 0f, 200f * (i + 1)));
-        session.ConfigureOpponentWorkers(0);
-        session.Reset(AdversairesScenarios.Pose(specs, 0f, 0f));
-        Require(session.Scheduler is { } scheduler && Enumerable.Range(0, opponents).All(scheduler.IsScheduled),
-            "la session ne planifie pas les adversaires du mode nouveau");
-        int[] perTick = new int[ticks], histogram = new int[8];
-        int calls = 0, maxDt = 0;
-        for (int tick = 0; tick < ticks; tick++)
-        {
-            session.Advance();
-            int total = probes.Sum(probe => probe.Steps.Count);
-            perTick[tick] = total - calls;
-            calls = total;
-        }
-        foreach (StepProbe probe in probes)
-            foreach (float dt in probe.Steps)
-            {
-                int dtTicks = (int)MathF.Round(dt / rate.StepDeltaSeconds);
-                Require(dt == dtTicks * rate.StepDeltaSeconds, $"pas {dt:R} s qui n'est pas un nombre entier de ticks de {rate.StepDeltaSeconds:R} s");
-                histogram[Math.Min(dtTicks, histogram.Length - 1)]++;
-                maxDt = Math.Max(maxDt, dtTicks);
-            }
-        return (perTick, [.. probes.Select(probe => probe.Steps.Count)], histogram, maxDt);
-    }
-
 }

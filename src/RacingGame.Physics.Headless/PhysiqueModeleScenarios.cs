@@ -90,13 +90,6 @@ internal static partial class PhysiqueModeleScenarios
             () => BancPneuNouveau());
     }
 
-    /// <summary>Référence analytique (doit passer), puis mesure du mode nouveau (échoue tant que le chemin opt-in est incomplet).</summary>
-    private static void Mesure(string cas, Action reference, PhysiqueOptIn.Stage stage)
-    {
-        reference();
-        PhysiqueOptIn.Require(cas, stage);
-    }
-
     // ---- C1 --------------------------------------------------------------------------------------------------------
 
     /// <summary>Signature construite par la règle de C1 ; la comparaison de deux sessions est le refus de H3.</summary>
@@ -104,18 +97,3 @@ internal static partial class PhysiqueModeleScenarios
         cars.Length == 0 ? "legacy" : $"m{PhysicsModelRevision.Current}|opp=550|{string.Join(',', cars.Select(car => $"{car}:{revision}"))}";
 }
 
-/// <summary>
-/// Sonde du chemin opt-in : le chargement, la signature, la trajectoire et la planification sont branchés par le prompt 02 (voir
-/// PhysiqueModeleScenarios.Chargement.cs) ; restent les mesures de la verticale, du tangent et de la direction, qui échouent avec la
-/// cause attendue jusqu'aux prompts 03 à 05.
-/// </summary>
-internal static class PhysiqueOptIn
-{
-    internal enum Stage { Verticale, Tangent, Direction }
-
-    /// <summary>Échoue avec la cause attendue ; une fois l'étape branchée, le prompt concerné remplace l'appel par la mesure.</summary>
-    internal static void Require(string cas, Stage stage)
-    {
-        throw new InvalidOperationException($"{cas} : chemin opt-in incomplet : mesure du mode nouveau (étape {stage}) non branchée, à écrire par le prompt qui l'intègre (03 verticale, 04 tangent, 05 direction).");
-    }
-}
