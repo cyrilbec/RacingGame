@@ -1,0 +1,39 @@
+# Chantier « Une seule voie de calcul » — index
+
+Orchestrateur : Haiku, thinking low
+
+Objectif : retirer l'ancien mode de calcul et `ITireForceModel` sans changer un bit du mode `physicsModel`, unifier la source du radial, retirer les clés sans effet, puis activer le carrossage (seul changement de comportement).
+
+## Prompt de lancement (à coller dans une nouvelle session)
+
+> /launch-plan 120-une-voie-de-calcul
+
+## Règles communes
+
+- Prompts 02 à 07 : `fingerprints/solver-m1.json` inchangée au bit près (`RG_ONLY="Empreinte du mode nouveau"`) ; `--update-fingerprints` au prompt 08 seulement.
+- Voitures : `2024_porsche_992_gt3_r`, `porsche_992_gt3_cup`, `mercedes_amg_gt3`, `indycar_2026_road`. Toute valeur de manifeste changée a une source ou la mention « estimation » dans `SPECIFICATIONS.md`.
+- Prompts 07 et 08 : pas pendant la phase 2 du plan 117 (`content/**/*.json`).
+- Validation : exception au règlement de `AGENTS.md` ; ce plan : `RG_ONLY` du prompt à chaque prompt, suite headless complète aux prompts 01, 06 et 10 (inventaire par épreuve, retrait du mode), banc aux prompts 01 et 09.
+
+## Contrats figés
+
+- [contrat-voie-unique.md](contrat-voie-unique.md) : invariant d'empreinte, remplacements exacts de `ITireForceModel`, règle de retrait des branches, modèle obligatoire.
+- [contrat-donnees.md](contrat-donnees.md) : radial à source unique, épreuve des clés sans effet, migration du carrossage et scénario attendu.
+- [contrat-inventaire.md](contrat-inventaire.md) : mesures de référence et liste des contrôles de l'ancien mode, remplis par le prompt 01.
+
+## Acquis
+
+- Aucun prompt fait pour l'instant.
+
+## Prompts
+
+- [Prompt 01 — Mesure de référence et inventaire de l'ancien mode](prompt-01.md) — À faire
+- [Prompt 02 — Conversion des scénarios de l'ancien mode](prompt-02.md) — À faire — dépend de 01
+- [Prompt 03 — Retrait de `ITireForceModel`](prompt-03.md) — À faire — dépend de 02
+- [Prompt 06 — Modèle obligatoire, retrait de l'empreinte historique](prompt-06.md) — À faire — dépend de 03
+- [Prompt 04 — Retrait de l'ancien mode : pneu](prompt-04.md) — À faire — dépend de 06
+- [Prompt 05 — Retrait de l'ancien mode : châssis, direction, état](prompt-05.md) — À faire — dépend de 04
+- [Prompt 07 — Données : radial à source unique, clés sans effet](prompt-07.md) — À faire — dépend de 05
+- [Prompt 08 — Carrossage : migration et activation](prompt-08.md) — À faire — dépend de 07 — essai en jeu
+- [Prompt 09 — Revue et bancs](prompt-09.md) — À faire — dépend de 08
+- [Prompt 10 — Finalisation](prompt-10.md) — À faire — dépend de 09 — essai en jeu
