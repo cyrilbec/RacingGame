@@ -852,6 +852,9 @@ Run("émissions : patinage mouillé, vapeur (Porsche 992)", () => TireEmissionSc
 Run("émissions : gravier et terre (Porsche 992)", () => TireEmissionScenarios.Soils(LoadSpecs(porscheConfigPath)));
 Run("émissions : roue en l’air, reset, déterminisme et zéro allocation (Porsche 992)", () => TireEmissionScenarios.State(LoadSpecs(porscheConfigPath)));
 Run("émissions : publication des compteurs (Porsche 992)", () => TireEmissionScenarios.Publication(LoadSpecs(porscheConfigPath)));
+foreach (string costVehicle in new[] { ReferenceVehicle, "porsche_992_gt3_cup", SecondVehicle, "indycar_2026_road" })
+    foreach (int costHz in new[] { 1000, 2000 })
+        Bench($"coût du pas par voiture : moyenne et 99e centile, {costVehicle}, {costHz} Hz", () => CostBench.StepCostPerCar(LoadSpecs(VehicleManifest(costVehicle)), costHz));
 Bench("émissions : coût à 4 000 Hz (Porsche 992)", () => CostBench.Emissions(LoadSpecs(porscheConfigPath)));
 Run("gerbe : répartition", SprayPlumeScenarios.Split);
 Run("gerbe : bouffées et concentration", SprayPlumeScenarios.PuffsAndConcentration);

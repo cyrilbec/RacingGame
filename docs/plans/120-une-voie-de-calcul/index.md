@@ -13,7 +13,7 @@ Objectif : retirer l'ancien mode de calcul et `ITireForceModel` sans changer un 
 - Prompts 02 à 07 : `fingerprints/solver-m1.json` inchangée au bit près (`RG_ONLY="Empreinte du mode nouveau"`) ; `--update-fingerprints` au prompt 08 seulement.
 - Voitures : `2024_porsche_992_gt3_r`, `porsche_992_gt3_cup`, `mercedes_amg_gt3`, `indycar_2026_road`. Toute valeur de manifeste changée a une source ou la mention « estimation » dans `SPECIFICATIONS.md`.
 - Prompts 07 et 08 : pas pendant la phase 2 du plan 117 (`content/**/*.json`).
-- Validation : exception au règlement de `AGENTS.md` ; ce plan : `RG_ONLY` du prompt à chaque prompt, suite headless complète aux prompts 01, 06 et 10 (inventaire par épreuve, retrait du mode), banc aux prompts 01 et 09.
+- Validation : `RG_ONLY` du prompt à chaque prompt ; prompt 01 : scénarios ciblés sur l'ancien mode et `ITireForceModel` (décision de l'utilisateur, la suite complète n'est pas lancée à ce prompt) ; suite headless complète aux prompts 06 et 10 seulement, sur demande explicite de l'utilisateur (`AGENTS.md`) ; banc aux prompts 01 et 09.
 
 ## Contrats figés
 
