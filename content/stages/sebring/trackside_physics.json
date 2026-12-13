@@ -7077,7 +7077,7 @@
       "sleepSpeedMps": 0.04
     },
     "tire-row": {
-      "compressionNsPerM": 45000,
+      "compressionNsPerM": 2000,
       "family": "tireBarrier",
       "forceCurve": [
         [
@@ -7085,20 +7085,21 @@
           0
         ],
         [
-          0.5,
-          25000
+          0.05,
+          300000
         ],
         [
-          0.85,
-          85000
+          0.3,
+          460000
         ],
         [
           1,
-          180000
+          495000
         ]
       ],
-      "recoverySeconds": 0.25,
-      "returnNsPerM": 10000
+      "recoverySeconds": 3,
+      "returnNsPerM": 2000,
+      "unloadEnergyFraction": 0.1
     },
     "traffic-cone": {
       "family": "mobile",

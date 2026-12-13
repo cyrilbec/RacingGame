@@ -5,8 +5,8 @@
     "concrete": { "family": "rigid", "response": "existing" },
     "tire-row": {
       "family": "tireBarrier",
-      "forceCurve": [[0, 0], [0.5, 25000], [0.85, 85000], [1, 180000]],
-      "compressionNsPerM": 45000, "returnNsPerM": 10000, "recoverySeconds": 0.25
+      "forceCurve": [[0, 0], [0.05, 300000], [0.3, 460000], [1, 495000]],
+      "compressionNsPerM": 2000, "returnNsPerM": 2000, "recoverySeconds": 3, "unloadEnergyFraction": 0.1
     },
     "traffic-cone": {
       "family": "mobile", "massKg": 3.2, "inertiaKgM2": [0.14, 0.14, 0.064],
