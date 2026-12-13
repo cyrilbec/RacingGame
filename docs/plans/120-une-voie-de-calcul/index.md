@@ -27,7 +27,7 @@ Objectif : retirer l'ancien mode de calcul et `ITireForceModel` sans changer un 
 - Prompt 01 : « angle de saturation selon la charge » échoue (98 352 octets alloués dans ScaleForLoad) ; préexistant à confirmer (binaire compilé avec l'exception temporaire).
 - Prompt 02 : 2 contrôles « défaut de simulation » convertis au mode physicsModel (NaN injecté en sortie de solveur via NanFrameSolver), aucun seuil réajusté.
 - Prompt 03 : ITireForceModel, BrushTireForceModel et SimulationSetup.TireForceModel retirés ; empreinte solver-m1 inchangée (4 voitures) ; contrôle « frontière du modèle de pneu » supprimé, faute NaN couverte par NanFrameSolver.
-- Prompt 06 : physicsModel obligatoire (loader et solveur) ; solver.json, variantes historiques et HistoricalManifest retirés ; 59 contrôles supprimés (inventaire) ; empreinte solver-m1 inchangée ; échecs de groupe préexistants (7, vérifiés contre la base, dont « banc réel : mercedes_amg_gt3 »).
+- Prompt 06 : physicsModel obligatoire (loader et solveur) ; solver.json, variantes historiques et HistoricalManifest retirés ; 59 contrôles supprimés (inventaire) ; empreinte solver-m1 inchangée ; échecs de groupe préexistants, vérifiés contre la base (dont « banc réel : mercedes_amg_gt3 »).
 
 ## Prompts
 
