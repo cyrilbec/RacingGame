@@ -85,7 +85,7 @@ public sealed partial class VehicleSimulator
             if (profile.PneumaticTrail is not { } trail) continue;
             float nominal = (float)TangentDynamics.NominalTrail(halfLength);
             if (lift > 0f && IsPaved(i)) nominal *= 1f - Aquaplaning.TrailLoss * lift;
-            trailLength += patch[i].Weight * nominal * _tireForceModel.TrailShape((float)saturation, trail.DecayExponent, trail.SlidingTrailFraction);
+            trailLength += patch[i].Weight * nominal * BrushTireModel.TrailShape((float)saturation, trail.DecayExponent, trail.SlidingTrailFraction);
         }
         float signedTrail = trailLength / (float)totalWeight * rollingDirection;
 

@@ -79,8 +79,8 @@ internal static class TireBrushScenarios
         float expected = profile.PeakSlipAngleRadians * MathF.Pow(2f, 0.3f);
         Require(MathF.Abs(atTwo.PeakSlipAngleRadians - expected) < 1e-4f,
             $"α* à charge 2 {atTwo.PeakSlipAngleRadians:F6} au lieu de {expected:F6}");
-        float slopeOne = BrushTireForceModel.Instance.LateralSlope(atOne);
-        float slopeTwo = BrushTireForceModel.Instance.LateralSlope(atTwo);
+        float slopeOne = BrushTireModel.LateralSlope(atOne);
+        float slopeTwo = BrushTireModel.LateralSlope(atTwo);
         Require(slopeTwo < slopeOne, $"pente normalisée à charge 2 {slopeTwo:F4} >= charge 1 {slopeOne:F4}");
 
         PneumaticTrailSpec trail = profile.PneumaticTrail ??
@@ -109,8 +109,8 @@ internal static class TireBrushScenarios
         scaledSpecs.TarmacDryProfile = profile;
         VehicleSpecs neutralSpecs = specs;
         neutralSpecs.TarmacDryProfile = neutralProfile;
-        var reference = TireForceModelScenarios.Launch(neutralSpecs, SurfaceType.TarmacDry, null);
-        var scaled = TireForceModelScenarios.Launch(scaledSpecs, SurfaceType.TarmacDry, null);
+        var reference = TireForceModelScenarios.Launch(neutralSpecs, SurfaceType.TarmacDry);
+        var scaled = TireForceModelScenarios.Launch(scaledSpecs, SurfaceType.TarmacDry);
         Require(scaled != reference && float.IsFinite(scaled.Velocity.Length()),
             "le solveur doit appliquer l’exposant de charge pendant un départ braqué");
         Console.WriteLine($"  α* à charge 0,5/1/2 : {Deg(atHalf.PeakSlipAngleRadians):F2}/{Deg(atOne.PeakSlipAngleRadians):F2}/{Deg(atTwo.PeakSlipAngleRadians):F2}°, pics Fy/Mz à charge 2 : {Deg(peakFyAngle):F2}/{Deg(peakMzAngle):F2}°");

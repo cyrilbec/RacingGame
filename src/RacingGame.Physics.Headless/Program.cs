@@ -842,8 +842,6 @@ Run("courbes du modèle de pneu à brosses : Fy, Mz, glissement combiné (Porsch
     TireBrushScenarios.Curves(LoadSpecs(porscheConfigPath)));
 Run("angle de saturation selon la charge (Porsche 992)", () =>
     TireBrushScenarios.LoadDependentSaturation(LoadSpecs(porscheLegacyPath)));
-Run("frontière du modèle de pneu : adaptateur à brosses à l’identique, modèle injecté pris en compte (Porsche 992)", () =>
-    TireForceModelScenarios.Seam(LoadSpecs(porscheLegacyPath)));
 Run("température, pression, usure spatiale et allocations du modèle de pneu", DynamicsScenarios.SpatialTireState);
 RunTuned("émissions : roulage sec, blocage et ABS (Porsche 992)", () => TireEmissionScenarios.Tarmac(LoadSpecs(porscheConfigPath)));
 Run("émissions : burnout à l’arrêt (Porsche 992)", () => TireEmissionScenarios.Burnout(LoadSpecs(porscheConfigPath)));

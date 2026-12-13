@@ -28,14 +28,14 @@ Une ligne par contrôle qui échoue quand le solveur refuse un `VehicleSpecs` sa
 
 | Libellé du contrôle (fragment `RG_ONLY`) | Fichier et symbole | Cause | Sort prévu | Prompt | fait |
 |---|---|---|---|---|---|
-| frontière du modèle de pneu : adaptateur à brosses à l’identique… | `Program.cs`, `TireForceModelScenarios.Seam` (specs historiques) | ITireForceModel | à décider (échoue avec exception temporaire) | 03 | |
+| frontière du modèle de pneu : adaptateur à brosses à l’identique… | `Program.cs`, `TireForceModelScenarios.Seam` (specs historiques) | ITireForceModel | à décider (échoue avec exception temporaire) | 03 | supprimé (injection seule ; faute NaN couverte par « défaut de simulation » via NanFrameSolver) |
 | défaut de simulation : NaN injecté… | `SimulationFaultScenarios` (Porsche 992) | specs sans modèle | converti (échoue avec exception temporaire) | 02 | prompt 02 : specs du manifeste livré (mode physicsModel) ; NaN injecté dans la sortie du solveur (NanFrameSolver), ITireForceModel ignoré par ce mode |
 | défaut de simulation : publié par l'hôte… | `SimulationFaultScenarios` (Porsche 992) | specs sans modèle | converti (échoue avec exception temporaire) | 02 | prompt 02 : specs du manifeste livré (mode physicsModel) ; NaN injecté dans la sortie du solveur (NanFrameSolver), ITireForceModel ignoré par ce mode |
-| courbes du modèle de pneu à brosses… | `TireBrushScenarios.Curves` | ITireForceModel | à décider (passe avec exception temporaire) | 03 | |
-| angle de saturation selon la charge (Porsche 992) | `TireBrushScenarios.LoadDependentSaturation` | ITireForceModel | converti (échoue sans exception temporaire : ScaleForLoad alloue 98 352 octets ; échec préexistant, à signaler) | 03 |
-| frontière : client factice (ProbeClient) | `FrontiereClientSessions` (`SimulationFactory` avec `TireForceModel = NanModel`) | ITireForceModel | converti (passe avec exception temporaire ; le script Fault n'a pas de contrôle propre) | 03 |
-| banc de limite : porsche_992_gt3_cup, mercedes_amg_gt3, 2024_porsche_992_gt3_r, déterminisme | `HandlingBench.Limit` (`BrushTireForceModel.Instance`) | ITireForceModel | converti (passent avec exception temporaire) | 03 |
-| physique : banc pneu historique (E1) | `PhysiqueModeleScenarios.Bancs` | ITireForceModel | converti (passe) | 03 |
-| physique : banc pneu nouveau (E1, E7) | `PhysiqueModeleScenarios.Bancs` | ITireForceModel | converti (passe) | 03 |
+| courbes du modèle de pneu à brosses… | `TireBrushScenarios.Curves` | ITireForceModel | à décider (passe avec exception temporaire) | 03 | prompt 03 : appelle BrushTireModel directement |
+| angle de saturation selon la charge (Porsche 992) | `TireBrushScenarios.LoadDependentSaturation` | ITireForceModel | converti (échoue sans exception temporaire : ScaleForLoad alloue 98 352 octets ; échec préexistant, à signaler) | 03 | prompt 03 : BrushTireModel direct, passe |
+| frontière : client factice (ProbeClient) | `FrontiereClientSessions` (`SimulationFactory` avec `TireForceModel = NanModel`) | ITireForceModel | converti (passe avec exception temporaire ; le script Fault n'a pas de contrôle propre) | 03 | prompt 03 : BrushTireModel direct, passe |
+| banc de limite : porsche_992_gt3_cup, mercedes_amg_gt3, 2024_porsche_992_gt3_r, déterminisme | `HandlingBench.Limit` (`BrushTireForceModel.Instance`) | ITireForceModel | converti (passent avec exception temporaire) | 03 | prompt 03 : BrushTireModel direct, passe |
+| physique : banc pneu historique (E1) | `PhysiqueModeleScenarios.Bancs` | ITireForceModel | converti (passe) | 03 | prompt 03 : BrushTireModel direct, passe |
+| physique : banc pneu nouveau (E1, E7) | `PhysiqueModeleScenarios.Bancs` | ITireForceModel | converti (passe) | 03 | prompt 03 : BrushTireModel direct, passe |
  |
 Causes : `specs sans modèle`, `HistoricalManifest`, `ITireForceModel`. Sorts : `converti` (même intention, voiture livrée ou variante avec modèle), `réécrit` (intention conservée, autre mesure), `supprimé` (raison : il ne teste que le mode ou l'interface retirés). Prompt : 02 pour `converti` et `réécrit`, 03 pour `ITireForceModel`, 06 pour les empreintes et bancs de l'ancien mode.

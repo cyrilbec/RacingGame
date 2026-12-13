@@ -57,15 +57,15 @@ public sealed partial class VehicleSimulator
             if (stabilizeLongitudinalSlip)
             {
                 // Initial longitudinal slope of the force model, scaled by mu.
-                float slope = profile.LongitudinalGrip * _tireForceModel.LongitudinalSlope(profile, brakingSlip) *
+                float slope = profile.LongitudinalGrip * BrushTireModel.LongitudinalSlope(profile, brakingSlip) *
                     SurfaceGripScale(i, patch[i], tireSettings, wheel);
                 longitudinalStiffness += weight * slope * loadScales[i] * normalLoad;
             }
             float gripLoad = SurfaceGripScale(i, patch[i], tireSettings, wheel) * loadScales[i] * normalLoad;
             // Initial slopes of the force model: C_alpha and C_kappa = mu Fz x normalized slope.
-            cornering += weight * profile.LateralGrip * gripLoad * _tireForceModel.LateralSlope(profile);
+            cornering += weight * profile.LateralGrip * gripLoad * BrushTireModel.LateralSlope(profile);
             longitudinalSlope += weight * profile.LongitudinalGrip * gripLoad *
-                _tireForceModel.LongitudinalSlope(profile, brakingSlip);
+                BrushTireModel.LongitudinalSlope(profile, brakingSlip);
             relaxationLength += weight * length;
         }
         if (springCarcass && relaxationLength > 0f)
@@ -144,7 +144,7 @@ public sealed partial class VehicleSimulator
                 staticLimitY += holdY * weight;
                 twistFrictionForce += weight * MathF.Min(maxX, maxY) * MathF.Max(1f, profile.StaticGripMultiplier);
 
-                NormalizedTireForce brush = _tireForceModel.Evaluate(profile, treadSlip, brakingSlip, sideSlip, slideSpeed);
+                BrushForce brush = BrushTireModel.Evaluate(profile, treadSlip, brakingSlip, sideSlip, slideSpeed);
                 saturation += weight * brush.Saturation;
                 float longitudinal = brush.X * maxX;
                 float lateral = -brush.Y * maxY;
@@ -160,7 +160,7 @@ public sealed partial class VehicleSimulator
                     // It shrinks as the sliding zone grows, so Mz peaks well before Fy and drops toward the limit.
                     float nominalTrail = trail.NominalMeters * MathF.Pow(Math.Clamp(relativeLoad, 0.2f, 3f), trail.LoadExponent);
                     if (lift > 0f && IsPaved(i)) nominalTrail *= 1f - Aquaplaning.TrailLoss * lift;
-                    float length = nominalTrail * _tireForceModel.TrailShape(brush.Saturation, trail.DecayExponent, trail.SlidingTrailFraction);
+                    float length = nominalTrail * BrushTireModel.TrailShape(brush.Saturation, trail.DecayExponent, trail.SlidingTrailFraction);
                     float signedTrail = length * rollingDirection * (1f - parkedWeight);
                     // Pneumatic trail is measured behind the patch center in the direction of
                     // travel. Mz is a free couple around the local ground normal.

@@ -52,19 +52,19 @@ internal static partial class HandlingBench
             SurfacePhysicsProfile p = TireLoadScaling.ScaleForLoad(baseProfile, relativeLoad);
             float loadScale = p.LoadSensitivity > 0f ? MathF.Pow(relativeLoad, -p.LoadSensitivity) : 1f, fz = relativeLoad * nominalLoadNewtons;
             float side = MathF.Tan(alpha);
-            NormalizedTireForce brush = BrushTireForceModel.Instance.Evaluate(p, 0f, false, side, speedMps * side);
+            BrushForce brush = BrushTireModel.Evaluate(p, 0f, false, side, speedMps * side);
             float fy = -brush.Y * p.LateralGrip * loadScale * fz * camberGrip + camberThrust * loadScale * fz, mz = 0f;
             if (p.PneumaticTrail is { } trail)
             {
                 float nominalTrail = trail.NominalMeters * MathF.Pow(Math.Clamp(relativeLoad, .2f, 3f), trail.LoadExponent);
-                mz = -nominalTrail * BrushTireForceModel.Instance.TrailShape(brush.Saturation, trail.DecayExponent, trail.SlidingTrailFraction) * fy;
+                mz = -nominalTrail * BrushTireModel.TrailShape(brush.Saturation, trail.DecayExponent, trail.SlidingTrailFraction) * fy;
             }
             return (fy, mz);
         }
 
         float Longitudinal(float kappa)
         {
-            NormalizedTireForce brush = BrushTireForceModel.Instance.Evaluate(baseProfile, kappa, false, 0f, kappa * speedMps);
+            BrushForce brush = BrushTireModel.Evaluate(baseProfile, kappa, false, 0f, kappa * speedMps);
             return brush.X * baseProfile.LongitudinalGrip * nominalLoadNewtons;
         }
 

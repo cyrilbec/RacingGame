@@ -141,7 +141,7 @@ Les efforts de glissement viennent d’un **modèle à brosses** à glissement c
 
 #### Frontière du modèle d’efforts
 
-`VehicleSimulator.Tires.cs` appelle la loi d’effort par `ITireForceModel` (pentes initiales, `Evaluate`, `TrailShape`) ; `BrushTireForceModel` (modèle à brosses) est le défaut et `SimulationSetup.TireForceModel` en injecte un autre, sans allocation. Contrat et scénario : [Frontière du modèle d’efforts](../../docs/tire-model.md#frontière-du-modèle-defforts-itireforcemodel).
+`VehicleSimulator.Tires.cs` appelle directement le modèle à brosses `BrushTireModel` (pentes initiales, `Evaluate`, `TrailShape`), sans interface.
 
 - **Sensibilité à la charge.** Le coefficient d’adhérence est multiplié par `max(Fz / Fz0, 0.05)^(-loadSensitivity)`, où `Fz0` est la charge nominale du pneu de l’essieu (`nominalLoadNewtons`, à défaut `mg/4`). Une sensibilité positive augmente l’effort maximal moins vite que la charge. Les profils de gravier et d’asphalte se règlent indépendamment.
 - **Saturation et glisse.** `peakSlipAngleDegrees` fixe l’angle `α*` où l’empreinte glisse entièrement. `peakSlipAngleLoadExponent` (sans unité, de 0 à 1, 0 par défaut) fait croître cet angle avec la charge relative : `α* = α*0 · clamp(Fz/Fz0, 0.2, 3)^n`, borné à 1,2 rad pour un exposant non nul. L’effort latéral atteint 95 % de `μFz` vers 0,63 `α*`. `lateralSlidingGripFraction` (0 à 1, 0,7 par défaut) est la fraction conservée en glisse rapide. `slidingVelocityScaleMps` (m/s, 4 par défaut) règle la vitesse de cette baisse. La télémétrie publie par roue la saturation combinée (`WheelTelemetry.TireSaturation`, 1 = toute l’empreinte glisse) et la vitesse de la gomme sur la route (`SlideSpeedMps`, m/s).

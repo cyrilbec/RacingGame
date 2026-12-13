@@ -31,18 +31,17 @@ internal static partial class PhysiqueModeleScenarios
     /// <summary>Brosse parabolique, forme fermée du contrat : <c>3λ − 3λ² + λ³</c> jusqu'à la saturation, puis plateau.</summary>
     private static double BrushAnalytic(double lambda, double plateau) => lambda < 1 ? lambda * (3 - 3 * lambda + lambda * lambda) : plateau;
 
-    /// <summary>E1 historique : courbe Fy(α), pente initiale, pic, miroir, glissement longitudinal et combiné, par <see cref="BrushTireForceModel"/>.</summary>
+    /// <summary>E1 historique : courbe Fy(α), pente initiale, pic, miroir, glissement longitudinal et combiné, par <see cref="BrushTireModel"/>.</summary>
     private static void BancPneuHistorique()
     {
         List<string> failures = [];
         const double peakDegrees = 8;
         SurfacePhysicsProfile profile = BenchProfile(peakDegrees);
-        ITireForceModel model = BrushTireForceModel.Instance;
         double tanPeak = Math.Tan(peakDegrees * Math.PI / 180);
-        Near(failures, "pente latérale 3/tan α*", model.LateralSlope(in profile), 3 / tanPeak, 1e-4);
-        Near(failures, "pente longitudinale 3/κ*", model.LongitudinalSlope(in profile, false), 3 / .10, 1e-4);
+        Near(failures, "pente latérale 3/tan α*", BrushTireModel.LateralSlope(in profile), 3 / tanPeak, 1e-4);
+        Near(failures, "pente longitudinale 3/κ*", BrushTireModel.LongitudinalSlope(in profile, false), 3 / .10, 1e-4);
         float tiny = 1e-4f;
-        Near(failures, "pente numérique de Y en zéro", model.Evaluate(in profile, 0, false, tiny, 0).Y / tiny, 3 / tanPeak, 1e-3);
+        Near(failures, "pente numérique de Y en zéro", BrushTireModel.Evaluate(in profile, 0, false, tiny, 0).Y / tiny, 3 / tanPeak, 1e-3);
 
         Console.WriteLine("  banc pneu historique, E1 : α(°) Y(brosse) Y(banc) [glissement 0 m/s | 100 m/s]");
         double previous = 0;
@@ -51,9 +50,9 @@ internal static partial class PhysiqueModeleScenarios
             double alphaDegrees = i * .5, tan = Math.Tan(alphaDegrees * Math.PI / 180), lambda = tan / tanPeak;
             double kinetic = .8, slow = BrushAnalytic(lambda, 1);
             double fast = lambda < 1 ? slow : kinetic + (1 - kinetic) * Math.Exp(-100 * (1 - 1 / lambda) / 4);
-            NormalizedTireForce measured = model.Evaluate(in profile, 0, false, (float)tan, 0);
-            NormalizedTireForce measuredFast = model.Evaluate(in profile, 0, false, (float)tan, 100);
-            NormalizedTireForce mirror = model.Evaluate(in profile, 0, false, (float)-tan, 0);
+            BrushForce measured = BrushTireModel.Evaluate(in profile, 0, false, (float)tan, 0);
+            BrushForce measuredFast = BrushTireModel.Evaluate(in profile, 0, false, (float)tan, 100);
+            BrushForce mirror = BrushTireModel.Evaluate(in profile, 0, false, (float)-tan, 0);
             if (i % 4 == 0 || i == 1) Console.WriteLine($"    {F(alphaDegrees, "F1")} {F(slow, "F4")} {F(measured.Y, "F4")} | {F(fast, "F4")} {F(measuredFast.Y, "F4")}");
             if (Math.Abs(measured.Y - slow) > 2e-4) failures.Add($"α {alphaDegrees}° : Y {measured.Y:G5} au lieu de {slow:G5}");
             if (Math.Abs(measuredFast.Y - fast) > 2e-4) failures.Add($"α {alphaDegrees}° à 100 m/s : Y {measuredFast.Y:G5} au lieu de {fast:G5}");
@@ -61,15 +60,15 @@ internal static partial class PhysiqueModeleScenarios
             if (alphaDegrees <= peakDegrees && measured.Y < previous) failures.Add($"α {alphaDegrees}° : courbe décroissante avant le pic");
             previous = measured.Y;
         }
-        Near(failures, "Y au pic (α = α*)", model.Evaluate(in profile, 0, false, (float)tanPeak, 0).Y, 1, 1e-3);
+        Near(failures, "Y au pic (α = α*)", BrushTireModel.Evaluate(in profile, 0, false, (float)tanPeak, 0).Y, 1, 1e-3);
 
         // Glissement longitudinal : λ = κ/κ*, puis forces combinées (direction portée par le rapport des glissements normalisés).
         foreach (double kappa in new[] { .02, .05, .08, .10 })
         {
             double lambda = kappa / .10;
-            Near(failures, $"X(κ = {kappa})", model.Evaluate(in profile, (float)kappa, false, 0, 0).X, BrushAnalytic(lambda, 1), 2e-4);
+            Near(failures, $"X(κ = {kappa})", BrushTireModel.Evaluate(in profile, (float)kappa, false, 0, 0).X, BrushAnalytic(lambda, 1), 2e-4);
         }
-        NormalizedTireForce combined = model.Evaluate(in profile, .05f, false, (float)(.5 * tanPeak), 0);
+        BrushForce combined = BrushTireModel.Evaluate(in profile, .05f, false, (float)(.5 * tanPeak), 0);
         double combinedLambda = Math.Sqrt(.5 * .5 + .5 * .5), combinedMagnitude = BrushAnalytic(combinedLambda, 1);
         Near(failures, "forces combinées : |F|", Math.Sqrt(combined.X * combined.X + combined.Y * combined.Y), combinedMagnitude, 2e-4);
         Near(failures, "forces combinées : X/Y", combined.X / combined.Y, 1, 1e-3);
@@ -167,7 +166,7 @@ internal static partial class PhysiqueModeleScenarios
         Verify("banc pneu nouveau", failures);
 
         static double model(SurfacePhysicsProfile profile, double tan, double lambda) =>
-            lambda < 1 ? BrushTireForceModel.Instance.Evaluate(in profile, 0, false, (float)tan, 0).Y : double.NaN;
+            lambda < 1 ? BrushTireModel.Evaluate(in profile, 0, false, (float)tan, 0).Y : double.NaN;
     }
 
     // ---- Banc train seul -------------------------------------------------------------------------------------------

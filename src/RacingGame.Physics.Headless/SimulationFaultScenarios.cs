@@ -103,7 +103,7 @@ internal static class SimulationFaultScenarios
                 StageId = "sebring",
                 WindowHandle = 0,
                 DriverOverride = new ThrottleDriver(),
-                // Le mode physicsModel ignore ITireForceModel : le NaN est injecté dans la sortie du solveur réel.
+                // Le NaN est injecté dans la sortie du solveur réel.
                 SimulationFactory = setup => new NanFrameSolver(new VehicleSimulator(setup), NanAfterCalls),
                 LoopOptions = new RealtimeLoopOptions(HighPriority: false, Clock: new VirtualClock(free: true)),
                 Log = (_, _) => { },
@@ -147,8 +147,8 @@ internal static class SimulationFaultScenarios
             new() { RequestedGear = 1, Throttle = 1f };
     }
 
-    /// <summary>Solveur réel dont la sortie devient NaN (régime moteur) à partir du n-ième pas : le mode physicsModel n'appelle plus ITireForceModel.</summary>
-    private sealed class NanFrameSolver(IVehicleSimulation inner, int healthySteps) : IVehicleSimulation
+    /// <summary>Solveur réel dont la sortie devient NaN (régime moteur) à partir du n-ième pas  (le pneu n'a plus d'interface injectable).</summary>
+    internal sealed class NanFrameSolver(IVehicleSimulation inner, int healthySteps) : IVehicleSimulation
     {
         private int _steps;
 
@@ -159,26 +159,6 @@ internal static class SimulationFaultScenarios
             VehicleFrame frame = inner.Step(fixedDeltaSeconds, in command);
             return ++_steps > healthySteps ? frame with { State = frame.State with { EngineRpm = float.NaN } } : frame;
         }
-    }
-
-    /// <summary>Modèle à brosses qui rend NaN à partir du n-ième appel de <see cref="Evaluate"/>.</summary>
-    internal sealed class NanModel(int healthyCalls) : ITireForceModel
-    {
-        private int _calls;
-
-        public float LongitudinalSlope(in SurfacePhysicsProfile profile, bool braking) =>
-            BrushTireForceModel.Instance.LongitudinalSlope(profile, braking);
-
-        public float LateralSlope(in SurfacePhysicsProfile profile) => BrushTireForceModel.Instance.LateralSlope(profile);
-
-        public NormalizedTireForce Evaluate(in SurfacePhysicsProfile profile, float slip, bool braking, float sideSlip, float slideSpeed)
-        {
-            if (++_calls > healthyCalls) return new NormalizedTireForce(float.NaN, float.NaN, float.NaN);
-            return BrushTireForceModel.Instance.Evaluate(profile, slip, braking, sideSlip, slideSpeed);
-        }
-
-        public float TrailShape(float saturation, float exponent, float slidingFraction) =>
-            BrushTireForceModel.Instance.TrailShape(saturation, exponent, slidingFraction);
     }
 
     /// <summary>Enveloppe d'un solveur : numéro du premier pas dont le résultat n'est pas fini.</summary>

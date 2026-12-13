@@ -98,7 +98,6 @@ Seuils clés :
 - **Gomme** (`RubberDepositScenarios`, `RubberScenarios`) : format, interpolation, rejet des fichiers invalides, tour d’ovale rejoué au bit près (`ReplayLap`). `RubberScenarios` ajoute l’interpolation, la publication, l’adhérence en virage établi et le déterminisme du solveur. Carte Sebring (`RubberBaselineTool.VerifySebringMap`, allure 0,7 : à recalibrer) : moyenne sous les roues de l’IA > 0,6, moyenne à 4 m < 0,2, et plus de billes à l’extérieur qu’à l’intérieur des cinq virages les plus serrés (rapport > 2).
 - **Modèle à brosses** (`TireBrushScenarios`, Porsche sèche) : raideur de dérive égale à `3/tan(α*)` à 2 % près ; Fy culmine à μFz à α* ; pic de Mz avant 60 % de cet angle ; freinage à κ = −0,10 sous 4° retire plus de 20 % de l’effort latéral.
 - **Saturation selon la charge** (`LoadDependentSaturation`, exposant 0,3) : `α* = α*0 × 2^0,3` à charge relative 2. Mesures : α* 6,50/8,00/9,85° à charge 0,5/1/2 ; pics Fy/Mz à charge 2 : 9,82/3,35°. Zéro allocation sur 10 000 appels de `ScaleForLoad`.
-- **Frontière du modèle** (`TireForceModelScenarios.Seam`) : `BrushTireForceModel` et `BrushTireModel` donnent un départ identique au bit près ; un modèle aux efforts réduits de moitié doit ramener la vitesse finale sous 90 % de la référence.
 - **Température, pression, usure** (`SpatialTireState`) : 24 cellules par roue, cohérence 400/800 Hz, zéro allocation.
 - **Plats de pneu** (`TireFlatSpotScenarios`) :
   - `State` : plat centré à 1 %, aucun plat sur un tour, pas de motif (< 2 % d’un blocage).
