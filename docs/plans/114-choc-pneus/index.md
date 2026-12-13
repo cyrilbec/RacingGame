@@ -32,12 +32,13 @@ Objectif : choc contre les piles de pneus progressif et peu rebondissant (hysté
 - Prompt 02 : `TireBarrierDefinition.HysteresisAverageForceNewtons(start, end, peak)` avec `ResidualMeters(peak)` et `HysteresisForceNewtons(c, peak)` ; paramètre `unloadEnergyFraction` (0 = chemin actuel ; hors ]0 ; 0,5] = `InvalidDataException`) ; état 2·n flottants avec η, contrôle `0 ≤ c ≤ p ≤ course`.
 - Prompt 02 : cas du contrat vérifiés (r(0,5)=0,45 m ; moyennes 25 000 / 45 000 / 0 N ; 1 250 J restitués) ; passivité : 1 469 J restitués pour 1 894 J admis au dernier cycle.
 - Prompt 02 : empreinte `Legacy` (2 000 pas, 28 m/s) = `121b4321664b1756b43d2947dbe1fac6b40f1274afc5e16ac3ec4147ba7c178b` relevée avant changement du solveur.
+- Prompt 05 : option `--auto-link tireBarrier` (`--families mobile,tireBarrier`) ; liés auto Sebring 172, Daytona 1, Long Beach 14, Road Atlanta 83 ; rejet principal : conflit (Sebring 309) ou GLB absent (Daytona 67, Long Beach 138, Road Atlanta 96). Aucun manifeste de `content/` régénéré.
 
 ## Prompts
 
 - [Prompt 01 — Scénario « choc pneus » et mesure de référence](prompt-01.md) — Fait
 - [Prompt 02 — Hystérésis des barrières de pneus](prompt-02.md) — Fait — dépend de 01 — vague 1, parallélisable
-- [Prompt 05 — Générateur : liaison automatique des piles de pneus](prompt-05.md) — À faire — dépend de 01 — vague 1, parallélisable
+- [Prompt 05 — Générateur : liaison automatique des piles de pneus](prompt-05.md) — Fait — dépend de 01 — vague 1, parallélisable
 - [Prompt 03 — Recalibrage du profil `tire-row` de Sebring](prompt-03.md) — À faire — dépend de 02, 05 — essai en jeu
 - [Prompt 04 — Option launcher « barrières de pneus déformables »](prompt-04.md) — À faire — dépend de 03
 - [Prompt 06 — Manifestes des 4 circuits avec piles de pneus](prompt-06.md) — À faire — dépend de 03, 05
@@ -45,5 +46,6 @@ Objectif : choc contre les piles de pneus progressif et peu rebondissant (hysté
 - [Prompt 08 — Élagage des barrières (conditionnel)](prompt-08.md) — À faire — dépend de 07
 - [Prompt 09 — Revue du diff](prompt-09.md) — À faire — dépend de 08
 - [Prompt 10 — Finalisation](prompt-10.md) — À faire — dépend de 09 — essai en jeu
+
 
 
