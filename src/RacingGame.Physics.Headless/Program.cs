@@ -1094,6 +1094,9 @@ void RegisterStage(string stageId)
         Console.WriteLine($"  {stageId} : {setup.Course.Road.Length:F1} m, {setup.Terrain.Triangles.Count} triangles");
         StageReplayScenarios.Verify(setup.Course);
     });
+    foreach (bool loaded in new[] { false, true })
+        Bench($"banc bord de piste {stageId} 1000 Hz {(loaded ? "chargé" : "référence")}",
+            () => RealtimeBench.TracksidePilot(LoadSpecs(porscheConfigPath), stage.Value, 1000, loaded, stageId));
     if (stageId == "sebring")
         Run("vent : IA par orage (tour complet de Sebring en Storm de travers, sans sortie ni abandon)",
             () => WindScenarios.VerifyAiStorm(stage.Value, ReferenceVehicle, LoadSpecs(porscheConfigPath)));
