@@ -27,6 +27,8 @@ private:
 
 	/** Genres des pneus : Smoke à Shred (les gerbes sont ceux du prompt suivant). */
 	static constexpr int32 LastTireKind = 7;
+	static constexpr int32 DebrisKind = 11;          // ParticleKind.Debris (contrat-particules.md)
+	static constexpr uint8 WorldCar = 255;           // Car = 255 : émetteur monde, ni voiture ni roue
 
 	FRacingNiagaraFeed Feed;
 	float ForcedKgPerSecond = 0.f;

@@ -30,8 +30,10 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FRacingNiagaraFeedTest, "RacingGame.Particles.N
 bool FRacingNiagaraFeedTest::RunTest(const FString& Parameters)
 {
 	// Un lot de trois genres : nombres rangés par genre (Impact et genres inconnus ignorés), sans système.
-	rg_particle_spawn Batch[5] = {};
+	// Un éclat de bord de piste (Debris, Car = 255) est poussé et compté comme les autres genres.
+	rg_particle_spawn Batch[6] = {};
 	Batch[0].kind = 0; Batch[1].kind = 0; Batch[2].kind = 5; Batch[3].kind = 7; Batch[4].kind = 10;
+	Batch[5].kind = 11; Batch[5].car = 255;
 	FRacingNiagaraFeed Feed;
 	Feed.Push(Batch);
 	TestFalse(TEXT("sans systeme"), Feed.IsReady());
@@ -40,6 +42,7 @@ bool FRacingNiagaraFeedTest::RunTest(const FString& Parameters)
 	TestEqual(TEXT("Shred"), Feed.LastPushed(7), 1);
 	TestEqual(TEXT("Steam"), Feed.LastPushed(1), 0);
 	TestEqual(TEXT("Impact"), Feed.LastPushed(10), 0);
+	TestEqual(TEXT("Debris monde"), Feed.LastPushed(11), 1);
 	Feed.Push(TConstArrayView<rg_particle_spawn>());
 	TestEqual(TEXT("lot vide"), Feed.LastPushed(0), 0);
 

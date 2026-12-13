@@ -13,9 +13,13 @@
 namespace
 {
 	const TCHAR* const KindNames[FRacingNiagaraFeed::EmitterCount] = {
-		TEXT("Smoke"), TEXT("Steam"), TEXT("Dust"), TEXT("Grain"), TEXT("Sheet"), TEXT("Clod"), TEXT("Turf"), TEXT("Shred"), TEXT("SprayBow"), TEXT("SprayJet") };
+		TEXT("Smoke"), TEXT("Steam"), TEXT("Dust"), TEXT("Grain"), TEXT("Sheet"), TEXT("Clod"), TEXT("Turf"), TEXT("Shred"), TEXT("SprayBow"), TEXT("SprayJet"),
+		TEXT("Impact"), TEXT("Debris") };
 
 	FName Param(int32 Kind, const TCHAR* Suffix) { return FName(*FString::Printf(TEXT("User.%s_%s"), KindNames[Kind], Suffix)); }
+	/** Impact (10) n'a pas d'émetteur : ses particules sont ignorées. Les autres genres (y compris Debris) sont alimentés. */
+	constexpr int32 ImpactKind = 10;
+	bool Fed(int32 Kind) { return Kind >= 0 && Kind < FRacingNiagaraFeed::EmitterCount && Kind != ImpactKind; }
 	constexpr float CmPerM = 100.f;
 }
 
@@ -42,6 +46,7 @@ bool FRacingNiagaraFeed::Init(AActor& Owner, TConstArrayView<rg_particle_look> L
 	// Apparences : table de l'hôte (mètres), longueurs et vitesses en cm.
 	for (int32 K = 0; K < EmitterCount && K < Looks.Num(); ++K)
 	{
+		if (!Fed(K)) continue;
 		const rg_particle_look& L = Looks[K];
 		Spawned->SetVariableFloat(Param(K, TEXT("Life")), L.lifetime_s);
 		Spawned->SetVariableFloat(Param(K, TEXT("LifeRandom")), L.lifetime_randomness);
@@ -79,7 +84,7 @@ void FRacingNiagaraFeed::Push(TConstArrayView<rg_particle_spawn> Spawns)
 	}
 	for (const rg_particle_spawn& S : Spawns)
 	{
-		if (S.kind >= EmitterCount) continue;
+		if (!Fed(S.kind)) continue;   // car ni genre sans émetteur : aucun filtre par voiture ici
 		const int32 K = S.kind;
 		++Counts[K];
 		Positions[K].Add(FVector(S.position.x, S.position.y, S.position.z));
