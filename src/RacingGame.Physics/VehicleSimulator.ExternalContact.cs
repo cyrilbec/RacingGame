@@ -4,7 +4,7 @@ using RacingGame.Physics.Contracts;
 namespace RacingGame.Physics;
 
 /// <summary>Contacts with other cars: impulses accumulated as velocity changes, applied at the start of the next step.</summary>
-public sealed partial class VehicleSimulator : IChassisCollisionBody
+public sealed partial class VehicleSimulator : IWheelContactBody
 {
     private Vector3 _pendingLinearVelocity, _pendingAngularVelocity;
     private bool _hasPendingContact;
@@ -57,6 +57,29 @@ public sealed partial class VehicleSimulator : IChassisCollisionBody
         radiusMeters = sphere.RadiusMeters;
         friction = sphere.Friction;
         restitution = sphere.Restitution;
+    }
+
+    public int WheelContactCount => _localWheelOffsets.Length;
+
+    public void GetWheelContact(int index, out Vector3 centerMeters, out Vector3 axle, out float radiusMeters, out float halfWidthMeters)
+    {
+        bool front = index < 2;
+        Vector3 hub = _localWheelOffsets[index] + Vector3.UnitZ * _suspensionCompression[index];
+        Vector3 localAxle = Vector3.UnitY;
+        float yaw = front ? FrontYaw((index & 1) != 0) : 0f;
+        if (_hasKinematics && _kinematicWheels[index].Active)
+        {
+            hub = _kinematicWheels[index].HubLocal;
+            localAxle = KinematicAxle(in _kinematicWheels[index].Pose, index);
+            // The pose of a racked wheel already holds its steering.
+            if (_rackSteering) yaw = 0f;
+        }
+        (float sin, float cos) = MathF.SinCos(yaw);
+        localAxle = new Vector3(localAxle.X * cos - localAxle.Y * sin, localAxle.X * sin + localAxle.Y * cos, localAxle.Z);
+        centerMeters = _position + Vector3.Transform(hub, _orientation) + MountSetbackOffset(index);
+        axle = Vector3.Transform(localAxle, _orientation);
+        radiusMeters = _specs.WheelRadius(front);
+        halfWidthMeters = (_specs.TireWidthMeters ?? radiusMeters * .64f) * .5f;
     }
 
     public Vector3 ContactVelocityAt(Vector3 worldPointMeters) =>

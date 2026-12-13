@@ -88,6 +88,33 @@ internal static class BordDePisteScenarios
         }
     }
 
+    /// <summary>Vraie voiture sur sol plat : un plot dans l'axe d'une roue avant est percuté, un plot hors de la roue reste en place.</summary>
+    public static void PlotPercuteParRoue(string stageDirectory, VehicleSpecs specs)
+    {
+        float halfTrack = specs.FrontTrackMeters * .5f, tire = (specs.TireWidthMeters ?? specs.FrontWheelRadiusMeters * .64f) * .5f;
+        float inWheel = Displacement(halfTrack), inOtherWheel = Displacement(-halfTrack);
+        float beside = Displacement(halfTrack + tire + .45f);
+        Console.WriteLine(FormattableString.Invariant(
+            $"  plot à ±{halfTrack:F2} m de l'axe : déplacé de {inWheel:F2} / {inOtherWheel:F2} m ; hors roue : {beside:F2} m"));
+        Check(inWheel > 1 && inOtherWheel > 1, "PlotPercuteParRoue : une roue traverse le plot");
+        Check(beside == 0, "PlotPercuteParRoue : contact à côté de la roue");
+
+        float Displacement(float lateral)
+        {
+            MobileObjectDefinition cone = Load(stageDirectory, "sebring-cone-490", new(8, lateral, .318842f));
+            using PhysicsSession session = new(new VehicleSimulator(new SimulationSetup(specs, Terrain)),
+                new AdversairesScenarios.ConstantDriver(new DriverInputs { RequestedGear = 1, Throttle = 1f }));
+            session.ConfigureMobileObjects([cone], Terrain);
+            session.Reset(new(new(0, 0, specs.CenterOfMassHeightMeters), Quaternion.Identity));
+            Vector3 start = session.MobileObjects[0].PositionMeters;
+            float travelled = 0;
+            for (int i = 0; i < 20 * session.Rate.FrequencyHz && travelled < 15; i++)
+                travelled = session.Advance().Vehicle.State.PositionMeters.X;
+            Check(travelled >= 15, FormattableString.Invariant($"PlotPercuteParRoue : la voiture n'a parcouru que {travelled:F1} m"));
+            return Vector3.Distance(start, session.MobileObjects[0].PositionMeters);
+        }
+    }
+
     public static void PanneauIntactLent(string stageDirectory)
     {
         MobileObjectDefinition board = Load(stageDirectory, "sebring-board-590", new(0, 0, 1.035f));

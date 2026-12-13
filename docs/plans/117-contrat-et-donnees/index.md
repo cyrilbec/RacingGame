@@ -10,8 +10,7 @@ Objectif : politique d'évolution du contrat écrite et surface publique suivie 
 
 ## Règles communes
 
-- Prérequis : plan 118 (hôte modulaire) fusionné dans `main` ; le prompt 01 fusionne `origin/main` et s'arrête sinon. Indépendant du plan 116 (affinité de threads).
-- Aucune valeur de contenu ni de constante changée ; empreinte du solveur inchangée ; aucun changement de l'API C ni du C++ ou de l'import Unreal.
+- Prérequis : plan 118 (hôte modulaire) fusionné dans `main` ; le prompt 01 fusionne `origin/main` et s'arrête sinon.- Aucune valeur de contenu ni de constante changée ; empreinte du solveur inchangée ; aucun changement de l'API C ni du C++ ou de l'import Unreal.
 - Scénarios intouchables une fois écrits : `ContratDeprecationsScenarios.cs`, `ConstantesSourceUniqueScenarios.cs`, `ContenuVersionScenarios.cs` ; un schéma ne se relâche pas sans être noté dans « Acquis ».
 - Validation : exception à `AGENTS.md` ; `RG_ONLY` ou validateur Python à chaque prompt, suite complète aux prompts 05 et 09, `verify-quick` au dernier.
 

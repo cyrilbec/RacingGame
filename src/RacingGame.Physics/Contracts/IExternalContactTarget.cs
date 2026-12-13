@@ -32,11 +32,26 @@ public interface IChassisCollisionBody : IExternalContactTarget
     float InverseContactMass(Vector3 worldPointMeters, Vector3 direction);
 }
 
+/// <summary>
+/// Wheels of a body, as cylinders. Read by the session for the contacts with the light trackside objects only: walls, car-car and
+/// tyre barriers keep the chassis spheres. Impulses go through the chassis of the same body.
+/// </summary>
+public interface IWheelContactBody : IChassisCollisionBody
+{
+    int WheelContactCount { get; }
+
+    /// <summary>World center, unit spin axis, radius and half width of a wheel.</summary>
+    void GetWheelContact(int index, out Vector3 centerMeters, out Vector3 axle, out float radiusMeters, out float halfWidthMeters);
+}
+
 /// <summary>Contact parameters shared by the chassis-barrier and the car-car contacts, so that both read the same rules.</summary>
 public static class ChassisContactModel
 {
     /// <summary>Closing speed (m/s) under which a contact has no restitution.</summary>
     public const float RestitutionThreshold = 1f;
+
+    /// <summary>Friction and restitution of a tyre tread or sidewall against an object.</summary>
+    public const float TyreFriction = .8f, TyreRestitution = .2f;
 
     /// <summary>Friction of two surfaces: geometric mean, the second one never negative.</summary>
     public static float CombinedFriction(float friction, float otherFriction) => MathF.Sqrt(friction * MathF.Max(0f, otherFriction));

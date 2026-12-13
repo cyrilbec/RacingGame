@@ -10,8 +10,7 @@ Objectif : chaque fonctionnalité de présentation de l'hôte devient un module 
 
 ## Règles communes
 
-- À lancer avant le plan 117 (contrat et données), qui dépend de ce plan et le vérifie à son prompt 01. Indépendant du plan 116 (affinité de threads).
-- Intouchables une fois écrits : `HoteReferenceScenarios.cs`, `testdata/hote-reference.txt` et son masque (prompt 01), `EcrivainUniqueScenarios.cs`, `FonctionnalitesDesactiveesScenarios.cs` ; un écart = `Bloqué (échec : …)`.
+- À lancer avant le plan 117 (contrat et données), qui dépend de ce plan et le vérifie à son prompt 01.- Intouchables une fois écrits : `HoteReferenceScenarios.cs`, `testdata/hote-reference.txt` et son masque (prompt 01), `EcrivainUniqueScenarios.cs`, `FonctionnalitesDesactiveesScenarios.cs` ; un écart = `Bloqué (échec : …)`.
 - Aucun changement de `FrameView`, de `Host.Contract`, de l'API C, du client Unreal ni du solveur ; 0 octet par `Tick`.
 - Validation : exception à `AGENTS.md` ; `RG_ONLY` avec « hôte : vue rejouée identique » à chaque prompt, suite complète, banc et `verify-quick` au dernier.
 

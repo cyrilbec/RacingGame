@@ -10,6 +10,13 @@ internal sealed partial class MobileObjectWorld
         if (car is null) return;
         car.GetBoundingSphere(out Vector3 carCenter, out float carRadius);
         Vector3 carVelocity = car.ContactVelocityAt(carCenter);
+        // The wheels can reach past the chassis spheres.
+        if (car is IWheelContactBody wheels)
+            for (int k = 0; k < wheels.WheelContactCount; k++)
+            {
+                wheels.GetWheelContact(k, out Vector3 center, out _, out float radius, out float halfWidth);
+                carRadius = MathF.Max(carRadius, Vector3.Distance(center, carCenter) + radius + halfWidth);
+            }
         if (UseGrid)
         {
             // Unmoved bodies are asleep (zero velocity) at their initial place, so the swept car sphere bounds their reach.
@@ -29,35 +36,59 @@ internal sealed partial class MobileObjectWorld
         for (int k = 0; k < car.CollisionSphereCount; k++)
         {
             car.GetCollisionSphere(k, out Vector3 center, out float radius, out float friction, out float bounce);
-            Quaternion local = Quaternion.Conjugate(s.Orientation);
-            Vector3 origin = Vector3.Transform(center - s.PositionMeters, local);
-            Vector3 relative = car.ContactVelocityAt(center) - VelocityAt(i, center - s.PositionMeters);
-            if (!SweepBox(origin, Vector3.Transform(relative * _dt, local), radius, _bodies[i].Half,
-                out Vector3 localNormal, out Vector3 localPoint)) continue;
-            Vector3 normal = Vector3.Transform(localNormal, s.Orientation); // box to car
-            Vector3 arm = Vector3.Transform(localPoint, s.Orientation);
-            // At a swept contact use each body's own lever arm at impact.
-            Vector3 carPoint = center - normal * radius;
-            float closing = Vector3.Dot(VelocityAt(i, arm) - car.ContactVelocityAt(carPoint), normal);
-            if (closing <= 0) continue;
-            float inverse = car.InverseContactMass(carPoint, normal) + InverseMassAt(i, arm, normal);
-            float e = closing > ChassisContactModel.RestitutionThreshold
-                ? ChassisContactModel.CombinedRestitution(_bodies[i].Profile.Restitution, bounce) : 0;
-            float impulse = (1 + e) * closing / inverse;
-            car.ApplyContactImpulse(carPoint, normal * impulse);
-            Apply(i, arm, -normal * impulse);
-            s.RestSeconds = 0;
-            _normalImpulses[i] += impulse;
-            Vector3 slip = car.ContactVelocityAt(carPoint) - VelocityAt(i, arm);
-            slip -= Vector3.Dot(slip, normal) * normal;
-            float speed = slip.Length();
-            if (speed < 1e-6f) continue;
-            Vector3 tangent = slip / speed;
-            float drag = MathF.Min(impulse * ChassisContactModel.CombinedFriction(friction, _bodies[i].Profile.GroundFriction),
-                speed / (car.InverseContactMass(carPoint, tangent) + InverseMassAt(i, arm, tangent)));
-            car.ApplyContactImpulse(carPoint, -tangent * drag);
-            Apply(i, arm, tangent * drag);
+            ContactCarSphere(i, car, center, radius, friction, bounce);
         }
+        if (car is not IWheelContactBody wheels) return;
+        Span<Vector3> axes = stackalloc Vector3[3];
+        for (int a = 0; a < 3; a++)
+        {
+            Vector3 unit = default;
+            unit[a] = 1;
+            axes[a] = Vector3.Transform(unit, s.Orientation);
+        }
+        for (int k = 0; k < wheels.WheelContactCount; k++)
+        {
+            wheels.GetWheelContact(k, out Vector3 center, out Vector3 axle, out float radius, out float halfWidth);
+            // A wheel is a cylinder: the object must overlap its width, then touches the disc facing it.
+            float along = Vector3.Dot(s.PositionMeters - center, axle);
+            float travel = MathF.Abs(Vector3.Dot(car.ContactVelocityAt(center) - s.VelocityMps, axle)) * _dt;
+            if (MathF.Abs(along) > halfWidth + ProjectedRadius(axes, _bodies[i].Half, axle) + travel) continue;
+            ContactCarSphere(i, car, center + Math.Clamp(along, -halfWidth, halfWidth) * axle, radius,
+                ChassisContactModel.TyreFriction, ChassisContactModel.TyreRestitution);
+        }
+    }
+
+    private void ContactCarSphere(int i, IChassisCollisionBody car, Vector3 center, float radius, float friction, float bounce)
+    {
+        ref var s = ref States[i];
+        Quaternion local = Quaternion.Conjugate(s.Orientation);
+        Vector3 origin = Vector3.Transform(center - s.PositionMeters, local);
+        Vector3 relative = car.ContactVelocityAt(center) - VelocityAt(i, center - s.PositionMeters);
+        if (!SweepBox(origin, Vector3.Transform(relative * _dt, local), radius, _bodies[i].Half,
+            out Vector3 localNormal, out Vector3 localPoint)) return;
+        Vector3 normal = Vector3.Transform(localNormal, s.Orientation); // box to car
+        Vector3 arm = Vector3.Transform(localPoint, s.Orientation);
+        // At a swept contact use each body's own lever arm at impact.
+        Vector3 carPoint = center - normal * radius;
+        float closing = Vector3.Dot(VelocityAt(i, arm) - car.ContactVelocityAt(carPoint), normal);
+        if (closing <= 0) return;
+        float inverse = car.InverseContactMass(carPoint, normal) + InverseMassAt(i, arm, normal);
+        float e = closing > ChassisContactModel.RestitutionThreshold
+            ? ChassisContactModel.CombinedRestitution(_bodies[i].Profile.Restitution, bounce) : 0;
+        float impulse = (1 + e) * closing / inverse;
+        car.ApplyContactImpulse(carPoint, normal * impulse);
+        Apply(i, arm, -normal * impulse);
+        s.RestSeconds = 0;
+        _normalImpulses[i] += impulse;
+        Vector3 slip = car.ContactVelocityAt(carPoint) - VelocityAt(i, arm);
+        slip -= Vector3.Dot(slip, normal) * normal;
+        float speed = slip.Length();
+        if (speed < 1e-6f) return;
+        Vector3 tangent = slip / speed;
+        float drag = MathF.Min(impulse * ChassisContactModel.CombinedFriction(friction, _bodies[i].Profile.GroundFriction),
+            speed / (car.InverseContactMass(carPoint, tangent) + InverseMassAt(i, arm, tangent)));
+        car.ApplyContactImpulse(carPoint, -tangent * drag);
+        Apply(i, arm, tangent * drag);
     }
 
     // Conservative advancement against the rounded box. A separating tangent plane bounds

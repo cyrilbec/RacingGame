@@ -277,6 +277,7 @@ Run("mobiles bord de piste : GrilleIdentiqueBoucle", () => MobileObjectScenarios
 Run("mobiles bord de piste : PublicationTousCircuits", () => MobileObjectScenarios.PublicationTousCircuits(stagesDirectory, LoadConfiguration(VehicleManifest(ReferenceVehicle)), LoadSpecs(porscheConfigPath)));
 Run("mobiles bord de piste : PublicationTousCircuitsSansPlafond", MobileObjectScenarios.PublicationTousCircuitsSansPlafond);
 Run("bord de piste : ConeProjete", () => BordDePisteScenarios.ConeProjete(Path.Combine(stagesDirectory, "sebring")));
+Run("bord de piste : PlotPercuteParRoue", () => BordDePisteScenarios.PlotPercuteParRoue(Path.Combine(stagesDirectory, "sebring"), LoadSpecs(VehicleManifest("indycar_2026_road"))));
 Run("bord de piste : PanneauIntactLent", () => BordDePisteScenarios.PanneauIntactLent(Path.Combine(stagesDirectory, "sebring")));
 Run("bord de piste : PanneauCasseRapide", () => BordDePisteScenarios.PanneauCasseRapide(Path.Combine(stagesDirectory, "sebring")));
 Run("bord de piste : OptionCoupee", () => BordDePisteScenarios.OptionCoupee(Path.Combine(stagesDirectory, "sebring"), LoadConfiguration(VehicleManifest(ReferenceVehicle)), LoadSpecs(porscheConfigPath)));

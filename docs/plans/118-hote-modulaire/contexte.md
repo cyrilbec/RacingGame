@@ -11,7 +11,7 @@ Conception du plan : faits établis, constats, décisions. Jamais lu par un prom
 
 ## Décisions
 
-- Ordre des fiches : ce plan (A) passe avant le plan 117 (B, contrat et données), qui en dépend et le vérifie à son prompt 01. Le plan 116 (C, affinité de threads) est indépendant ; s'il passe après, il pose l'assertion `Main` dans la boucle des modules.
+- Ordre des fiches : ce plan (A) passe avant le plan 117 (B, contrat et données), qui en dépend et le vérifie à son prompt 01. Le plan 116 (C, affinité de threads) a été abandonné et supprimé le 2026-12-13.
 - Référence de non-régression : empreintes FNV-1a 64 bits par bloc de premier niveau de `FrameView` et par image (fichier texte suivi), capturées au prompt 01 sur le code inchangé. Les blocs qui diffèrent entre deux passages identiques (travailleurs d'arrière-plan, horloge réelle) forment une liste fermée masquée, constatée et non supposée.
 - Mesure par module déplacée au prompt 07 (budgets) : avant l'interface, il n'y a pas de point unique où chronométrer sans instrumenter chaque appel. Le prompt 01 mesure le `Tick` total et les allocations de `RefreshSamples`. Écart de découpage par rapport à l'ordre de la fiche.
 - Budgets par formule, pas au jugé : absolu = 2 × p99 mesuré arrondi aux 5 µs supérieurs (au moins 5 µs) ; relatif = 2 × part moyenne du `Tick`, arrondie au pour cent supérieur.
