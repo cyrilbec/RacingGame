@@ -13,8 +13,8 @@ internal sealed record RenderSettingsFile
     public int Quality { get; init; } = (int)HostSettings.DefaultRenderQuality;
     public int Display { get; init; } = (int)HostSettings.DefaultDisplayMode;
 
-    /// <summary>Masque des effets coupés (bits inconnus conservés) ; 0 = tous actifs.</summary>
-    public int DisabledEffects { get; init; }
+    /// <summary>Masque des effets coupés (bits inconnus conservés) ; flou de mouvement coupé par défaut.</summary>
+    public int DisabledEffects { get; init; } = 1 << (int)HostRenderEffect.MotionBlur;
 
     /// <summary>Réglages fins choisis, par nom de <see cref="HostRenderSetting"/> ; absent = suivre le préréglage.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]

@@ -355,10 +355,11 @@ internal static class OptionsScenarios
         {
             string id = "render.fx." + e.ToString().ToLowerInvariant();
             OptionDescriptor d = catalog.Descriptors.Single(x => x.Id == id);
+            bool expected = e != HostRenderEffect.MotionBlur;
             Require(d.Kind == OptionKind.Toggle && d.Group == "render" && d.Apply == OptionApply.NextStart
-                && catalog.GetState(id).Value.AsBool, $"{id} : Toggle render NextStart actif par défaut");
+                && catalog.GetState(id).Value.AsBool == expected, $"{id} : Toggle render NextStart, actif par défaut sauf flou de mouvement");
         }
-        Require(HostSettings.Open(content.UserDataDirectory).RenderEffects == All, "RenderEffects : tous actifs par défaut");
+        Require(HostSettings.Open(content.UserDataDirectory).RenderEffects == (All & ~(1 << (int)HostRenderEffect.MotionBlur)), "RenderEffects : tous actifs par défaut sauf flou de mouvement");
         Require(catalog.Set("render.fx.ssr", OptionValue.Of(false)).Status != OptionSetStatus.Rejected, "render.fx.ssr coupé");
         catalog.Flush();
         OptionCatalog reopened = OptionCatalog.Open(content);

@@ -2,6 +2,7 @@ using RacingGame.Session;
 
 namespace RacingGame.Frontend.Settings;
 
+// Accesseurs set et non init : avec init, le désérialiseur généré remet à false ou 0 un champ absent du fichier.
 /// <summary>Cadence de simulation, cadence de retour de force et options de threads (<c>simulation-settings.json</c>).</summary>
 public sealed record SimulationSettings
 {
@@ -10,16 +11,16 @@ public sealed record SimulationSettings
 
     public static SimulationSettings Default { get; } = new();
 
-    public int FrequencyHz { get; init; } = SimulationRate.DefaultFrequencyHz;
+    public int FrequencyHz { get; set; } = SimulationRate.DefaultFrequencyHz;
     /// <summary>Physique du bord de piste (<c>trackside_physics.json</c>) ; absente du fichier = activée.</summary>
-    public bool TracksidePhysics { get; init; } = true;
+    public bool TracksidePhysics { get; set; } = true;
     /// <summary>Barrières de pneus déformables (objets <c>tireBarrier</c> du manifeste) ; absente du fichier = activée.</summary>
-    public bool TireBarriers { get; init; } = true;
-    public int ForceFeedbackHz { get; init; } = ForceFeedbackRate.DefaultFrequencyHz;
-    public bool HighPriority { get; init; } = s_loop.HighPriority;
+    public bool TireBarriers { get; set; } = true;
+    public int ForceFeedbackHz { get; set; } = ForceFeedbackRate.DefaultFrequencyHz;
+    public bool HighPriority { get; set; } = s_loop.HighPriority;
     /// <summary>Cœur imposé au thread de simulation ; <c>null</c> sans affinité.</summary>
-    public int? AffinityCore { get; init; }
-    public int MaxCatchUpBatches { get; init; } = s_loop.MaxCatchUpBatches;
+    public int? AffinityCore { get; set; }
+    public int MaxCatchUpBatches { get; set; } = s_loop.MaxCatchUpBatches;
 
     /// <summary>Valeurs ramenées dans les plages acceptées : une fréquence non prise en charge reprend le défaut.</summary>
     public SimulationSettings Normalized() => this with

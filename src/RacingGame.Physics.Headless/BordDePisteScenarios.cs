@@ -115,6 +115,21 @@ internal static class BordDePisteScenarios
         }
     }
 
+    /// <summary>Un réglage absent d'un fichier ancien garde son défaut (le désérialiseur généré ignore les initialiseurs des propriétés init).</summary>
+    public static void ReglageAbsentActif()
+    {
+        string userData = Directory.CreateTempSubdirectory("rg-reglage-").FullName;
+        try
+        {
+            File.WriteAllText(Path.Combine(userData, SimulationSettings.FileName), """{"frequencyHz":1000}""");
+            SimulationSettings read = SimulationSettings.Load(userData);
+            Check(read.TracksidePhysics && read.TireBarriers, $"ReglageAbsentActif : bord de piste {read.TracksidePhysics}, barrières {read.TireBarriers}");
+            Check(read.HighPriority == SimulationSettings.Default.HighPriority && read.MaxCatchUpBatches == SimulationSettings.Default.MaxCatchUpBatches,
+                $"ReglageAbsentActif : priorité {read.HighPriority}, rattrapage {read.MaxCatchUpBatches}");
+        }
+        finally { Directory.Delete(userData, true); }
+    }
+
     public static void PanneauIntactLent(string stageDirectory)
     {
         MobileObjectDefinition board = Load(stageDirectory, "sebring-board-590", new(0, 0, 1.035f));
