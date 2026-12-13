@@ -140,11 +140,6 @@ public sealed partial class VehicleSimulator
         if (!settings.HasValue && compression <= 0f) return 0f;
         AxleSuspensionSpecs suspension = _specs.GetSuspension(front);
         float damping = suspension.GetDamperCoefficient(compressionSpeed);
-        if (settings is { } unsprung && _modelState is null)
-        {
-            // Integrate damper force implicitly along the wheel axis. The new model puts the damper in the implicit step of the wheel.
-            damping /= 1f + damping * dt / unsprung.MassKg;
-        }
         float opposite = _suspensionCompression[wheel ^ 1];
         float antiRoll = settings.HasValue || opposite > 0f ? suspension.AntiRollRateNPerMeter * (compression - opposite) : 0f;
         return (suspension.GetSpringForce(compression) + damping * compressionSpeed) * roughnessScale + antiRoll;
@@ -171,8 +166,7 @@ public sealed partial class VehicleSimulator
         Vector3 axisRate = Vector3.Cross(_angularVelocity, up);
         float axialAcceleration = (groundAxial + gravityAxial - suspensionForce) / unsprung.MassKg;
         float axialRate = axialAcceleration + Vector3.Dot(contact.HubVelocity, axisRate);
-        _wheelAxialSpeeds[wheel] += _modelState is null ? axialRate * dt
-            : ImplicitWheelSpeedChange(wheel, in contact, up, axialRate * unsprung.MassKg, unsprung.MassKg, dt);
+        _wheelAxialSpeeds[wheel] += ImplicitWheelSpeedChange(wheel, in contact, up, axialRate * unsprung.MassKg, unsprung.MassKg, dt);
 
         Vector3 rotationalAcceleration = Vector3.Cross(_angularVelocity, Vector3.Cross(_angularVelocity, contact.HubOffset));
         Vector3 guideAcceleration = rotationalAcceleration + 2f * contact.CompressionSpeed * axisRate;
@@ -229,19 +223,15 @@ public sealed partial class VehicleSimulator
     /// Pont rigide : la roue ne s'intègre pas seule. Son effort généralisé et sa tangente sont mis en attente ; la roue droite
     /// (seconde de la paire) déclenche la résolution 2×2 de la matrice de masse d'essieu (pompage et roulis, masse et inertie du pont)
     /// avec les tangentes de chaque roue, comme la roue non suspendue du pilote : Euler linéairement implicite, règle de Cramer, sans
-    /// itération. Hors mode nouveau, le même système sans tangente (Euler explicite).
+    /// itération.
     /// </summary>
     private void StepRigidAxleWheel(int wheel, LinkedAxle axle, in WheelContact contact, Vector3 guide, float generalizedForce, float dt)
     {
         _rigidForce[wheel] = generalizedForce;
         _rigidSpeed[wheel] = contact.CompressionSpeed;
-        if (_modelState is null) { _rigidStiffness[wheel] = 0f; _rigidDamping[wheel] = 0f; }
-        else
-        {
-            WheelTangent(wheel, in contact, guide, out float stiffness, out float damping);
-            _rigidStiffness[wheel] = stiffness;
-            _rigidDamping[wheel] = damping;
-        }
+        WheelTangent(wheel, in contact, guide, out float stiffness, out float damping);
+        _rigidStiffness[wheel] = stiffness;
+        _rigidDamping[wheel] = damping;
         if ((wheel & 1) == 0) return;
         int left = wheel - 1;
         (float diagonal, float coupling) = axle.Mass();

@@ -130,7 +130,7 @@ public sealed partial class VehicleSimulator
             // Only the slip power wears the tread; the interval is the angle swept by the previous step (material angle = -wheel angle).
             float spinFrom = -_wheelSpinAngle[wheel] + _wheelSpinDelta[wheel], spinTo = -_wheelSpinAngle[wheel];
             float referenceArea = 2f * _specs.ContactPatchHalfLengthMeters * tireSettings.WidthMeters;
-            if (threeNode) TireAccumulator.AddFlatSpot(TireAccumulator.Of(_modelState!.TireAccumulated, wheel), spinFrom, spinTo, tireSlipHeating * dt);
+            if (threeNode) TireAccumulator.AddFlatSpot(TireAccumulator.Of(_modelState.TireAccumulated, wheel), spinFrom, spinTo, tireSlipHeating * dt);
             else _tireFlatSpot.Deposit(wheel, spinFrom, spinTo, _specs.ContactPatchHalfLengthMeters / _specs.WheelRadius(wheel < 2),
                 tireSlipHeating * dt, in tireSettings, referenceArea);
         }

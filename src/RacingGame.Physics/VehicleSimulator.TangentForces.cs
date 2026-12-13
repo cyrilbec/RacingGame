@@ -21,7 +21,7 @@ public sealed partial class VehicleSimulator
         float normalLoad, float relativeLoad, float longitudinalSpeed, float lateralSpeed, float treadSpeed, float slipVelocity,
         float inwardCamber, float thermalGrip, float lift, float twistDelta, float dt)
     {
-        PhysicsModelState model = _modelState!;
+        PhysicsModelState model = _modelState;
         bool front = wheel < 2;
         PhysicsModelAxleSpecs axle = front ? _specs.PhysicsModel!.Front : _specs.PhysicsModel!.Rear;
         TireModelSettings tireSettings = _specs.GetTireModel(front);
@@ -107,7 +107,7 @@ public sealed partial class VehicleSimulator
     /// <summary>Roue déchargée ou hors contact (mode nouveau) : <c>e</c> et <c>ψ</c> reviennent vers 0 avec <see cref="TangentDynamics.UnloadedTau"/>.</summary>
     private void ReleaseCarcass(int wheel, float dt)
     {
-        PhysicsModelState model = _modelState!;
+        PhysicsModelState model = _modelState;
         for (int axis = 0; axis < 2; axis++)
             model.CarcassDeflectionMeters[2 * wheel + axis] =
                 (float)TangentDynamics.ReleaseDeflection(model.CarcassDeflectionMeters[2 * wheel + axis], TangentDynamics.UnloadedTau, dt);

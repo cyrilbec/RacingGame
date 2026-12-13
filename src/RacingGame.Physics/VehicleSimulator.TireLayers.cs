@@ -22,7 +22,7 @@ public sealed partial class VehicleSimulator
         if (gridIndex < 0 || playerHz <= 0) return;
         _tireGridIndex = gridIndex;
         _tirePlayerHz = playerHz;
-        ApplySubRatePhase(_modelState!);
+        ApplySubRatePhase(_modelState);
     }
 
     /// <summary>Nombre de ticks de session que contient la sous-cadence : <c>ceil(4 ms × F_joueur)</c> (4 à 1 000 Hz).</summary>
@@ -39,7 +39,7 @@ public sealed partial class VehicleSimulator
     private void ResetTireLayers()
     {
         _tireAirC = _tireRoadC = _tireAirStartC;
-        PhysicsModelState model = _modelState!;
+        PhysicsModelState model = _modelState;
         for (int wheel = 0; wheel < 4; wheel++) _tireSpatial.ResetMass(wheel, model.TireMassTemperatureC, model.TireRimTemperatureC);
         ApplySubRatePhase(model);
     }
@@ -48,7 +48,7 @@ public sealed partial class VehicleSimulator
     private void AccumulateTireLayers(int wheel, float dt, float speed, float rotationRadPerSec, float slipJoules, float hysteresisJoules,
         float waterDepthMeters, float wearDrive, float inwardCamberRad)
     {
-        Span<float> acc = TireAccumulator.Of(_modelState!.TireAccumulated, wheel);
+        Span<float> acc = TireAccumulator.Of(_modelState.TireAccumulated, wheel);
         acc[TireAccumulator.SlipJoules] += slipJoules;
         acc[TireAccumulator.HysteresisJoules] += hysteresisJoules;
         acc[TireAccumulator.RotationRadians] += rotationRadPerSec * dt;
@@ -62,7 +62,7 @@ public sealed partial class VehicleSimulator
     /// <summary>Étape 11 : intègre thermique, usure et plats sur le temps accumulé quand il atteint 4 ms, puis vide les accumulateurs.</summary>
     private void StepTireSubRate(float dt)
     {
-        PhysicsModelState model = _modelState!;
+        PhysicsModelState model = _modelState;
         model.SubRateSeconds += dt;
         if (model.SubRateSeconds < TireSubRateSeconds - 1e-9) return;
         model.SubRateSeconds = 0d;
