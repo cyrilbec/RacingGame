@@ -56,7 +56,7 @@
     "rearTrackMeters": 1.587,
     "wheelRadiusMeters": 0.3475,
     "frontWheelRadiusMeters": 0.32743,
-    "steeringRatio": 10,
+    "steeringRatio": 11.22,
     "maximumRoadWheelAngleRadians": 0.42,
     "steeringRateRadPerSecond": 2.6,
     "assistLateralAccelerationMps2": 22,
@@ -289,7 +289,7 @@
           "tieRodInner": [1.6085, 0.105, 0.3948], "tieRodOuter": [1.5885, 0.763, 0.3828],
           "wheelCenter": [1.5145, 0.838, 0.31783], "wheelAxis": [0, 0.99939, 0.03499],
           "springInner": [1.4425, 0.0001, 0.3124], "springOuter": [1.4425, 0.069, 0.4456], "antiRollOuter": [1.5225, 0.607, 0.1688],
-          "rackTravelPerSteeringRadian": 0.0113, "rackTravelLimitMeters": 0.047,
+          "rackTravelPerSteeringRadian": 0.01007, "rackTravelLimitMeters": 0.047,
           "rocker": { "pivot": [[1.5125, 0.1578, 0.3996], [1.3725, 0.1578, 0.3996]], "pushrodOuter": [1.5125, 0.716, 0.1898], "pushrodEnd": [1.4425, 0.19, 0.4618], "springEnd": [1.4425, 0.069, 0.4456] }
         }
       },

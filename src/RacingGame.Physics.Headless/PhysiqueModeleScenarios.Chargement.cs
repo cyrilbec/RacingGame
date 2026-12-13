@@ -70,7 +70,7 @@ internal static partial class PhysiqueModeleScenarios
 
         ReplayFile read4 = ReplayFile.Read(new MemoryStream(current));
         Require(read4.Header.FormatVersion == 4 && read4.Header.PhysicsModelSignature == "legacy", "H2 : un fichier écrit est de format 4 et legacy");
-        string mixed = "m4|opp=550|a:1,b:0";
+        string mixed = "m5|opp=550|a:1,b:0";
         ReplayFile signed = ReplayFile.Read(new MemoryStream(Bytes(new ReplayFile(header with { PhysicsModelSignature = mixed }, default, commands))));
         Require(signed.Header.PhysicsModelSignature == mixed, "H2 : la signature ne survit pas à l'aller-retour");
 
@@ -130,13 +130,13 @@ internal static partial class PhysiqueModeleScenarios
     private static void H3()
     {
         string signature = ExpectedSignature(1, "2024_porsche_992_gt3_r", "mercedes_amg_gt3");
-        if (signature != "m4|opp=550|2024_porsche_992_gt3_r:1,mercedes_amg_gt3:1" || ExpectedSignature(1) != "legacy")
+        if (signature != "m5|opp=550|2024_porsche_992_gt3_r:1,mercedes_amg_gt3:1" || ExpectedSignature(1) != "legacy")
             throw new InvalidOperationException($"H3 : forme de signature de référence incohérente avec C1 ({signature}).");
         Require(PhysicsModelSignature.Build([new("2024_porsche_992_gt3_r", 1), new("mercedes_amg_gt3", 1)]) == signature,
             "H3 : PhysicsModelSignature.Build s'écarte de la forme de C1");
         Require(PhysicsModelSignature.Build([]) == "legacy" && PhysicsModelSignature.Build([new("a", 0), new("b", 0)]) == "legacy",
             "H3 : une grille historique doit porter legacy");
-        Require(PhysicsModelSignature.Build([new("a", 1), new("b", 0)]) == "m4|opp=550|a:1,b:0",
+        Require(PhysicsModelSignature.Build([new("a", 1), new("b", 0)]) == "m5|opp=550|a:1,b:0",
             "H3 : une grille mixte garde l'ordre de grille, joueur d'abord, et la révision 0 de l'historique");
 
         string sha = ReplayHash.Sha256Hex("v"u8.ToArray()), stageSha = ReplayHash.Sha256Hex("s"u8.ToArray());
@@ -145,7 +145,7 @@ internal static partial class PhysiqueModeleScenarios
             VehicleId = "v", StageId = "s", PhysicsHz = 1000, VehicleConfigSha256 = sha, StageConfigSha256 = stageSha, PhysicsModelSignature = signatureOf
         };
         ReplayEnvironment Environment(string signatureOf) => ReplayEnvironment.Current("v", "s", sha, stageSha, 1000, signatureOf);
-        foreach ((string recorded, string session) in new[] { (signature, "legacy"), ("legacy", signature), (signature, "m4|opp=550|2024_porsche_992_gt3_r:1") })
+        foreach ((string recorded, string session) in new[] { (signature, "legacy"), ("legacy", signature), (signature, "m5|opp=550|2024_porsche_992_gt3_r:1") })
         {
             ReplayVerdict refusal = ReplayCompatibility.Check(Header(recorded), Environment(session));
             Require(refusal.Kind == ReplayVerdictKind.Refus && refusal.Message.Contains(recorded, StringComparison.Ordinal) &&
