@@ -20,7 +20,7 @@ Source du constat : [audit-physique-modulaire.md](audit-physique-modulaire.md) (
 ## Priorité et hors périmètre
 
 - Priorité : égalité au bit > coût du pas > durée du chantier.
-- Hors périmètre : gabarits JSON et fusion `template` + `overrides` (étape 4 de l'audit), suspension générique ([cadrage-suspension-generique.md](cadrage-suspension-generique.md)), nouveaux modèles par catégorie (troisième ressort, Rally2, chaîne de frein, carte de couple à charge partielle), arbitrage du radial de la 992 Cup (prompt 05 du plan 119), tout changement de comportement physique.
+- Hors périmètre : gabarits JSON et fusion `template` + `overrides` (étape 4 de l'audit), suspension générique ([cadrage-suspension-generique.md](cadrage-suspension-generique.md)), nouveaux modèles par catégorie (troisième ressort, Rally2, chaîne de frein, carte de couple à charge partielle), tout changement de comportement physique autre que l'arbitrage du radial de la 992 Cup (ci-dessous).
 
 ## Contraintes dures
 
@@ -102,7 +102,7 @@ Scénarios sur l'ancien mode : `SimulationFaultScenarios` (`PhysicsModel = null`
    - Conversion des scénarios de l'ancien mode au mode `physicsModel` ; aucun scénario supprimé sans être listé.
    - Retrait des branches `_modelState is null`, de l'adhérence statique, d'`ITireForceModel`, de `SimulationSetup.TireForceModel` et de `BrushTireForceModel`.
    - Retrait de `solver.json` et de `SolverFingerprintScenarios.Verify`.
-   - Nettoyage des données : clés mortes refusées dans `physics.tires.compounds`, un seul bloc de carrossage, `unsprungWheel` seule source du radial et de la masse non suspendue (`physicsModel.unsprungMassKg` et `radialDampingNsPerM` retirés ou refusés s'ils divergent), une seule inertie de roue.
+   - Nettoyage des données : clés mortes refusées dans `physics.tires.compounds`, un seul bloc de carrossage, `unsprungWheel` seule source du radial et de la masse non suspendue (`physicsModel.unsprungMassKg` et `radialDampingNsPerM` retirés ou refusés s'ils divergent), une seule inertie de roue. Le plan 119 a abandonné l'arbitrage de la 992 Cup (amortissement radial 1 300 et 1 400 contre 600 N·s/m) : il se fait ici, avec une valeur sourcée ou, à défaut, 600 (la valeur lue aujourd'hui par le solveur), marquée « estimation », en le signalant comme changement de comportement de cette voiture.
 2. **Composants.**
    - Analyseurs adaptés d'abord : RG2005 reconnaît `RacingGame.Physics.Components.*` ; RG2003 et RG2004 classent ces espaces de noms dans le solveur ; RG2007 et RG2008 couvrent `Components/`.
    - Puis extraction, sans changer un bit, dans l'ordre : différentiel (constantes nommées), frein (frein à main paramétré, valeur par défaut 2 400 N·m), pneu (`TangentDynamics` et l'état pneu), éléments de force de suspension, direction.
