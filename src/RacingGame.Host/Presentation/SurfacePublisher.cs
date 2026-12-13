@@ -1,11 +1,14 @@
+using RacingGame.Host.Features;
 namespace RacingGame.Host;
 
 /// <summary>
 /// Plan 68 : état de surface du véhicule joueur (saleté, mouillé, rayure, lueur des disques) et paramètres du pas du film d'eau,
 /// transcrits de <c>VehicleSurfaceState</c> et <c>WaterFilm.Step</c> du client Godot. Aucune allocation.
 /// </summary>
-internal sealed class SurfacePublisher : IFramePublisher
+internal sealed class SurfacePublisher : IHostFeature, IResettableFeature
 {
+    public string Name => "surface";
+
     private const float CrushForFullScratch = 0.05f;
     private const float AccelTimeConstantSeconds = 0.08f;
     private const float FrontSpeedThresholdMps = 15f;

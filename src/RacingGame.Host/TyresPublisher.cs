@@ -1,3 +1,4 @@
+using RacingGame.Host.Features;
 using System.Numerics;
 using RacingGame.Physics.Contracts;
 using RacingGame.Physics.Presentation;
@@ -7,12 +8,15 @@ namespace RacingGame.Host;
 /// <summary>
 /// Forme des pneus publiée par l'hôte : <see cref="TireDeformationVisualizer"/> (gains, bornes, lissage) puis <see cref="TireHudProfile"/>.
 /// La géométrie de chaque pneu est mesurée par le client sur son maillage (<see cref="SetGeometry"/>) ; une roue sans géométrie
-/// reste au repos avec la géométrie générique du HUD.
+/// reste au repos avec la géométrie générique du HUD. Seul écrivain du bloc <c>Tyres</c> : sans réglage de déformation, il le remplit
+/// sans les formes (<see cref="FrameViewBuilder.FillTyres"/>).
 /// </summary>
-internal sealed class TyresPublisher(TireDeformationVisualSettings settings) : IFramePublisher
+internal sealed class TyresPublisher(TireDeformationVisualSettings? settings) : IHostFeature, IResettableFeature
 {
+    public string Name => "tyres";
+
     private const int Wheels = 4;
-    private readonly TireDeformationVisualizer _visualizer = new(settings);
+    private readonly TireDeformationVisualizer? _visualizer = settings is { } visual ? new(visual) : null;
     private readonly TireVisualGeometry[] _geometry = new TireVisualGeometry[Wheels];
     private readonly bool[] _active = new bool[Wheels];
 
@@ -20,20 +24,20 @@ internal sealed class TyresPublisher(TireDeformationVisualSettings settings) : I
     public void SetGeometry(int wheel, float outer, float rim, float half)
     {
         if ((uint)wheel >= Wheels) throw new ArgumentOutOfRangeException(nameof(wheel));
+        if (_visualizer is null) return;
         _active[wheel] = outer > 0f && half > 0f && rim < outer;
         _geometry[wheel] = _active[wheel] ? new TireVisualGeometry(outer, rim, half) : default;
         _visualizer.Reset();
     }
 
     /// <summary>Remet les quatre pneus au repos (nouvel essai).</summary>
-    public void Reset() => _visualizer.Reset();
+    public void Reset() => _visualizer?.Reset();
 
-    /// <summary>Formes des quatre pneus et bit de présence 6, après <c>FrameViewBuilder.Fill</c> (même valeurs que l'ancien appel par le constructeur de vue).</summary>
+    /// <summary>Bloc des pneus entier : mesures, cellules, émissions, puis formes et bit de présence 6 si la déformation est réglée.</summary>
     public void Publish(in FrameContext context, ref FrameView view)
     {
         VehiclePresentation presentation = context.Player.Presentation;
-        Fill(in presentation, context.StepSeconds, ref view.Tyres.Shapes);
-        view.Tyres.Presence |= 1 << 6;
+        FrameViewBuilder.FillTyres(in presentation, context.Coordinates, _visualizer is null ? null : this, context.StepSeconds, ref view.Tyres);
     }
 
     /// <summary>Forme des quatre pneus pour cette image. Sans allocation.</summary>
@@ -47,7 +51,7 @@ internal sealed class TyresPublisher(TireDeformationVisualSettings settings) : I
             {
                 TireDeformation? published = presentation.TireDeformations is { } set ? set[wheel] : null;
                 geometry = _geometry[wheel];
-                shape = _visualizer.Update(wheel, published, geometry, dt);
+                shape = _visualizer!.Update(wheel, published, geometry, dt);
             }
             Write(in shape, in geometry, ref shapes[wheel]);
         }
@@ -57,12 +61,13 @@ internal sealed class TyresPublisher(TireDeformationVisualSettings settings) : I
     public TireShapeView Force(int wheel, float radial, float lateral, float longitudinal, float inclinationRad)
     {
         TireShapeView view = default;
+        if (_visualizer is null) return view;
         TireShapeParameters shape = default;
         TireVisualGeometry geometry = TireHudProfile.DefaultGeometry;
         if ((uint)wheel < Wheels && _active[wheel])
         {
             geometry = _geometry[wheel];
-            shape = _visualizer.Update(wheel, new TireDeformation(true, radial, lateral, longitudinal, inclinationRad), geometry, 0f);
+            shape = _visualizer!.Update(wheel, new TireDeformation(true, radial, lateral, longitudinal, inclinationRad), geometry, 0f);
         }
         Write(in shape, in geometry, ref view);
         return view;

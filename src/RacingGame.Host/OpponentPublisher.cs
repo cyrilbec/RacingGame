@@ -1,3 +1,4 @@
+using RacingGame.Host.Features;
 using System.Numerics;
 using RacingGame.Frontend;
 using RacingGame.Physics.Contracts;
@@ -9,8 +10,10 @@ namespace RacingGame.Host;
 /// Écrit <see cref="FrameView.Opponents"/> : interpole chaque adversaire entre les deux dernières publications au même poids que
 /// le joueur (<see cref="VehiclePresentationInterpolator.Blend"/>) et intègre la rotation des roues. Tableaux préalloués, aucune allocation par image.
 /// </summary>
-internal sealed class OpponentPublisher : IFramePublisher
+internal sealed class OpponentPublisher : IHostFeature, IResettableFeature
 {
+    public string Name => "opponents";
+
     private readonly SurfaceLevels[] _levels = new SurfaceLevels[OpponentViews.MaxOpponents];
     private readonly float[] _spin = new float[OpponentViews.MaxOpponents * 4];
     private float[][] _maxCrush = [];

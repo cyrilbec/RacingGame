@@ -1,3 +1,4 @@
+using RacingGame.Host.Features;
 using System.Numerics;
 using System.Text;
 using RacingGame.Frontend;
@@ -82,7 +83,7 @@ internal static class FrontierePresentationScenarios
         return System.Text.Encoding.UTF8.GetString(end < 0 ? bytes : bytes[..end]);
     }
 
-    private static void Publish(IFramePublisher publisher, FrameView[] view, float dt, EngineAxes axes = EngineAxes.Godot, bool replay = false, float timeScale = 1f)
+    private static void Publish(IHostFeature publisher, FrameView[] view, float dt, EngineAxes axes = EngineAxes.Godot, bool replay = false, float timeScale = 1f)
     {
         PublishedStep none = default;
         FrameContext context = new(in none, in none, 1f, dt, new EngineCoordinates(axes), replay, timeScale, in view[0]);
@@ -243,7 +244,6 @@ internal static class FrontierePresentationScenarios
         FrameView[] view = new FrameView[1];
         HudView Run(Action<FrameView[]> setup)
         {
-            publisher.Reset();
             view[0] = default;
             setup(view);
             Publish(publisher, view, Dt);
@@ -355,7 +355,6 @@ internal static class FrontierePresentationScenarios
         publisher.ReplayVerdictMessage = "Version différente.";
         void Replay(Action<FrameView[]> setup, out HudView result)
         {
-            publisher.Reset();
             view[0] = default;
             view[0].Replay.Active = 1;
             setup(view);

@@ -44,7 +44,8 @@ internal static class FrontierePneusScenarios
             for (int i = 0; i < SubSteps; i++) published = sim.Step(SimStep, in inputs);
             VehiclePresentation p = published.Presentation;
             FrameViewBuilder.Fill(in published, default, frame, 1, frame * FrameDelta, in camera, coordinates, ref view,
-                new FrameInputs(WheelRadiusMeters: specs.WheelRadiusMeters, Tires: publisher, DeltaSeconds: FrameDelta));
+                new FrameInputs(WheelRadiusMeters: specs.WheelRadiusMeters));
+            FrameViewBuilder.FillTyres(in p, coordinates, publisher, FrameDelta, ref view.Tyres);
             ref readonly TyresView t = ref view.Tyres;
 
             RequireVector(t.TemperatureC, p.TireTemperatureC, 0, t.Presence, frame, "températures");
@@ -102,6 +103,8 @@ internal static class FrontierePneusScenarios
         FrameView bare = default;
         VehicleFrame empty = new(new VehicleState(Vector3.Zero, Quaternion.Identity, Vector3.Zero, default, 1000f, 1), default);
         FrameViewBuilder.Fill(in empty, default, 1, 1, 0, in camera, coordinates, ref bare);
+        VehiclePresentation emptyPresentation = empty.Presentation;
+        FrameViewBuilder.FillTyres(in emptyPresentation, coordinates, null, 0f, ref bare.Tyres);
         Require(bare.Tyres.Presence == 0 && bare.Tyres.AeroCount == 0, $"publication vide : masque 0x{bare.Tyres.Presence:X2}");
         Console.WriteLine($"  pneus : {Frames} images, déformation radiale max {maxRadial * 1000f:F2} mm ({shapeFrames} formes actives), température max {maxTemperature:F1} C, masque 0x{presenceAll:X2}");
     }

@@ -1,3 +1,4 @@
+using RacingGame.Host.Features;
 using System.Numerics;
 using RacingGame.Frontend;
 
@@ -7,8 +8,10 @@ namespace RacingGame.Host;
 /// Plan 68 : caméras de rejeu (transcrites de RacingReplayCameras.cpp, Unreal) et positions capot et arrière (règles de <c>VehicleView</c>).
 /// Tout le calcul est en repère ISO 8855 (m), converti en repère moteur à l'écriture de <c>view.Camera</c>.
 /// </summary>
-internal sealed class CameraDirector : IFramePublisher
+internal sealed class CameraDirector : IHostFeature, IResettableFeature
 {
+    public string Name => "camera";
+
     // RacingReplayCameras.h 24-30.
     private const float ChaseBackMeters = 6f, ChaseUpMeters = 1.8f, ChaseLookAheadMeters = 2f, ChaseFovVerticalDegrees = 60f;
     private const double ChaseSmoothSeconds = 0.3;
@@ -37,6 +40,9 @@ internal sealed class CameraDirector : IFramePublisher
 
     /// <summary>Vrai pendant le mode photo : aucun plan de rejeu n'est publié (<c>ReplayShot</c> reste 0).</summary>
     internal bool Suspended { get; set; }
+
+    /// <summary>Lue à chaque image pour <see cref="Suspended"/> (mode photo) ; absente, <see cref="Suspended"/> reste tel que posé.</summary>
+    internal Func<bool>? SuspendedWhen { get; init; }
 
     /// <summary>Passe à la vue suivante de la caméra de l'hôte (l'embarquée garde la vue intérieure) ; absent : rien.</summary>
     internal Action? CycleView { get; set; }
@@ -100,6 +106,7 @@ internal sealed class CameraDirector : IFramePublisher
     public void Publish(in FrameContext context, ref FrameView view)
     {
         view.Camera.ReplayShot = 0;
+        if (SuspendedWhen is { } suspendedWhen) Suspended = suspendedWhen();
         if (!Enabled || Suspended || view.Replay.Active == 0) return;
         KeepInteriorView(in view.Camera);
 

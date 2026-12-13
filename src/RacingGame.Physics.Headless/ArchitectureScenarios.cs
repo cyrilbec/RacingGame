@@ -22,7 +22,27 @@ internal static class ArchitectureScenarios
         VerifyProjects(src);
         VerifyClientComposition(src);
         VerifyGodotResolverException(src);
+        VerifyGameHostPartials(src);
     }
+
+    // Liste fermée des partiels de GameHost (état en fin du plan 118) : une fonctionnalité s'ajoute dans HostFeatures.All, jamais en partiel ni en champ.
+    private static readonly string[] GameHostFiles =
+    [
+        "GameHost.ClientRelay.cs", "GameHost.Commands.cs", "GameHost.Compose.cs", "GameHost.HostComputed.cs", "GameHost.Info.cs", "GameHost.Link.cs",
+        "GameHost.Options.cs", "GameHost.Photo.cs", "GameHost.Presentation.cs", "GameHost.Recording.cs", "GameHost.Rehearsals.cs", "GameHost.Tick.cs", "GameHost.cs",
+    ];
+
+    private static void VerifyGameHostPartials(string src)
+    {
+        string[] files = Directory.GetFiles(Path.Combine(src, "RacingGame.Host"), "GameHost*.cs", SearchOption.TopDirectoryOnly).Select(Path.GetFileName).OfType<string>().Order(StringComparer.Ordinal).ToArray();
+        Require(files.SequenceEqual(GameHostFiles.Order(StringComparer.Ordinal)),
+            $"partiels de GameHost [{string.Join(", ", files)}] différents de la liste fermée [{string.Join(", ", GameHostFiles)}] : une fonctionnalité s'ajoute dans HostFeatures.All");
+        string[] bad = typeof(RacingGame.Host.GameHost).GetFields(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)
+            .Where(f => typeof(RacingGame.Host.Features.IHostFeature).IsAssignableFrom(f.FieldType))
+            .Select(f => f.Name).ToArray();
+        Require(bad.Length == 0, $"champs de GameHost de type module : {string.Join(", ", bad)} (passer par HostFeatures.All et context.Get<T>())");
+    }
+
 
     // G2 : seule exception, NativeLibrary.SetDllImportResolver pour le projet Godot (RG2010 refuse son écriture à la main) : la liste Godot
     // interdit tous les autres membres de NativeLibrary.

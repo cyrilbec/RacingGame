@@ -16,6 +16,7 @@ RacingGame.Physics.Headless;RacingGame.Physics.Headless.PilotAxisDelayBench;banc
 RacingGame.Physics.Headless;RacingGame.Physics.Headless.RealtimeBench;banc : boucle temps réel
 RacingGame.Physics.Headless;RacingGame.Physics.Headless.TracksideBench;banc : cadence et coût du choc de l'étude bord de piste
 RacingGame.Physics.Headless;RacingGame.Physics.Headless.AeroWakeCostBench;banc : coût du calcul de sillage
+RacingGame.Physics.Headless;RacingGame.Physics.Headless.HoteReferenceBench;banc : durée de Tick de la séquence de référence de l'hôte, jamais jugée
 RacingGame.Audio.Fmod;*;production : adaptateur FMOD
 RacingGame.Launcher;*;production : application de lancement
 RacingGame.Controls;RacingGame.Controls.AtomicJsonFile;production : nom du fichier temporaire d'une écriture atomique

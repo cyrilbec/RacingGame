@@ -42,6 +42,10 @@ Sans changer ces versions (champs ajoutés en fin de structure, testés par `str
 4. Le scénario « frontière : champs consommés » échoue si un champ n'est jamais écrit (≠ 0 dans la session du client factice) ou jamais lu par le client ; il n'existe aucune exception d'écriture : des sessions factices (`FrontiereClientSessions*.cs`) provoquent chaque état, véhicule de test sous `testdata/vehicules/` compris ; les exceptions de lecture sont la table `ReadElsewhere` de `FrontiereClientScenarios.cs`. Une exception de lecture est `[hôte]` (lue par un publieur, fichier cité) ou `[contrat]` ; toute autre est transitoire, nomme le plan qui la supprime et fait échouer le scénario « frontière : aucune exception transitoire » (plan 73).
 5. Relancer `dotnet run --project src/RacingGame.HeaderGenerator -c Release -- --write` et versionner `rg_frame_view.h` (le build de `Host.Native` échoue sinon, `RG0004`).
 
+## Ajouter une fonctionnalité à l'hôte
+
+Une fonctionnalité de présentation est un module `IHostFeature` ajouté par **une seule entrée** de `HostFeatures.All` (`src/RacingGame.Host/Features/HostFeatures.cs`) : nom, fabrique (null = éteinte), `Writes` (champs de premier niveau de `FrameView` écrits, disjoints de ceux des autres entrées), `Registry` (données sous `content/` ou « aucune », fichier Godot qui lit le bloc ou « dérogation : raison », scénario headless, ancre de documentation) et budgets. Aucun partiel ni champ de `GameHost` : les autres modules s'obtiennent par `HostFeatureContext.Get<T>()`. Vérifié par les scénarios « fonctionnalités complètes », « frontière : écrivain unique », « fonctionnalités : désactivées », « hôte : coût par module » et « architecture » (liste fermée des partiels de `GameHost`).
+
 ## Types publics principaux
 
 - `GameHost` : point d'entrée de la composition et de la boucle.
@@ -123,7 +127,7 @@ Pendant une partie liée, la pause se règle dans le launcher. `GameHost` (`Game
 
 ## Présentation (Host/Presentation)
 
-Calculs de présentation purs (sans Godot, sans allocation par pas), faits par l’hôte à partir des états publiés par le solveur. Chaque composant est documenté par son `/// <summary>`.
+Calculs de présentation purs (sans Godot, sans allocation par pas), faits par l’hôte à partir des états publiés par le solveur. Chaque composant est documenté par son `/// <summary>`. Les fonctionnalités de l’hôte (modules `IHostFeature`) s’inscrivent dans `Host/Features/` (`HostFeatures.All`) ; `Host/Presentation/` garde les calculs et publieurs qu’elles appellent.
 
 - Publieurs `IFramePublisher` (plan 68, `FrameView` version 11, API C 14) : `SurfacePublisher` (remplit `view.Surface`, film d'eau), `HudPublisher` (`view.Hud`, libellés du rejeu), `DashboardPublisher` (`view.Dashboard`), `WeatherFxPublisher` (`view.WeatherFx`), `EffectsPublisher` (`view.Effects`), `CameraDirector` (`view.Camera` : poursuite, postes TV, embarquée, capot, arrière, caméras de rejeu). Ils tournent sur le thread principal, une fois par image, jamais dans les boucles 1 000 Hz et 360 Hz.
 - `FrameView.Photo` (version 21, `PhotoView`) : mode photo (`GameHost.Photo.cs`, état `PhotoMode` de `RacingGame.Frontend`). Actions de commande `PhotoMode` (F11 par défaut), `PhotoCapture` (Entrée), `PhotoFocal*` (1 / 2), `PhotoAperture*` (3 / 4), `PhotoExposure*` (5 / 6), réglables dans Commandes (groupe « Mode photo ») ; Échap sort. Entrer lève `PauseReason.Photo`, active la caméra libre en orbite et met le rejeu en pause ; sortir rétablit l'état d'avant. Actif : FOV de `Camera` = optique de la focale, `CameraDirector` suspendu (`ReplayShot` 0).

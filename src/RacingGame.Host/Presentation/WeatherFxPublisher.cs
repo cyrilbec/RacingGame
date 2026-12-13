@@ -1,3 +1,4 @@
+using RacingGame.Host.Features;
 using System.Numerics;
 
 namespace RacingGame.Host;
@@ -6,8 +7,10 @@ namespace RacingGame.Host;
 /// Météo de présentation (plan 68, prompt 06) : transcription de CloudField.Present, HeatHaze01 et RainParticles.Present du client Godot.
 /// Dérive et couverture lissée des nuages, mirage, quantité, durée et traînée de la pluie, vitesse de l'air à la caméra.
 /// </summary>
-internal sealed class WeatherFxPublisher : IFramePublisher
+internal sealed class WeatherFxPublisher : IHostFeature, IResettableFeature
 {
+    public string Name => "weather-fx";
+
     private const float PeriodMeters = 12000f, MinimumWindSpeed = 3f, WindSpeedFactor = 1.5f, WindAzimuthDegrees = 45f, SmoothingSeconds = 10f;
     private const float InitialCoverage = 0.2f, FallSpeedMps = 9f, BoxMeters = 30f, StreakSecondsOfMotion = 1f / 40f;
     private const float MinLifetimeSeconds = 0.12f, MaxLifetimeSeconds = 3.5f, MinStreakMeters = 0.3f, MaxStreakMeters = 2.2f;
@@ -35,9 +38,13 @@ internal sealed class WeatherFxPublisher : IFramePublisher
         _hasCamera = false;
     }
 
+    /// <summary>Passages couverts de la spéciale ; null : jamais à l'abri.</summary>
+    internal IReadOnlyList<UnderpassInfo>? Shelters { get; init; }
+
     public void Publish(in FrameContext context, ref FrameView view)
     {
         ref WeatherFxView fx = ref view.WeatherFx;
+        fx.CameraSheltered01 = FrameViewBuilder.Sheltered(Shelters, context.Camera.PositionIso);
         ref readonly WeatherView weather = ref view.Weather;
         float step = context.DeltaSeconds;
 

@@ -1,3 +1,4 @@
+using RacingGame.Host.Features;
 using System.Numerics;
 using RacingGame.Frontend;
 using RacingGame.Frontend.Wildlife;
@@ -11,8 +12,10 @@ namespace RacingGame.Host.Wildlife;
 /// Chaque échantillon de trafic n'est consommé qu'une fois le temps simulé présenté atteint : les envols tombent aux mêmes ticks quelle que
 /// soit la cadence d'image. Choisit le <c>Lod</c> ; tampons préalloués, aucune allocation par image.
 /// </summary>
-internal sealed class BirdPublisher : IFramePublisher
+internal sealed class BirdPublisher : IHostFeature, IResettableFeature
 {
+    public string Name => "birds";
+
     /// <summary>Distances de l'hôte (m) : <c>Lod</c> 0 en deçà de <see cref="Lod0Meters"/>, 1 jusqu'à <see cref="Lod1Meters"/> (rapaces : <see cref="SoarMeters"/>).</summary>
     public const float Lod0Meters = 40f, Lod1Meters = 250f, SoarMeters = 1500f;
 

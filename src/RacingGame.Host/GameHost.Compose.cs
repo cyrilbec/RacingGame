@@ -5,6 +5,7 @@ using RacingGame.Frontend;
 using RacingGame.Frontend.Settings;
 using RacingGame.Frontend.Sky;
 using RacingGame.Frontend.Track;
+using RacingGame.Host.Features;
 using RacingGame.Host.Wildlife;
 using RacingGame.Physics.Contracts;
 using RacingGame.Physics.Presentation;
@@ -70,22 +71,26 @@ public sealed partial class GameHost
             OpponentDriverFactory: _options.OpponentDriverFactory ?? AiOpponentFactory(), Wind: _conditions.Wind));
         Report(HostLogLevel.Info, $"Vehicle solver: {composed.Solver.GetType().FullName}");
 
+        if (_controls.Cockpit.Current.DamageMode != DamageMode.Off) _damageMaxCrush = SessionInfoBuilder.DamageZones(_specs.Damage);
         // 4. Audio : fabrique du moteur, sinon silence.
-        IAudioBackend backend;
-        try
+        if (AudioComposed)
         {
-            backend = CreateAudioBackend();
+            IAudioBackend backend;
+            try
+            {
+                backend = CreateAudioBackend();
+            }
+            catch (Exception exception)
+            {
+                Report(HostLogLevel.Warning, $"FMOD Core audio is unavailable; continuing silently: {exception.GetBaseException().Message}");
+                backend = new NullAudioBackend();
+            }
+            _audio = NewAudioRuntime(backend);
         }
-        catch (Exception exception)
-        {
-            Report(HostLogLevel.Warning, $"FMOD Core audio is unavailable; continuing silently: {exception.GetBaseException().Message}");
-            backend = new NullAudioBackend();
-        }
-        _audio = NewAudioRuntime(backend);
         _interpolator = new(rate);
 
         // 5. Traces de gomme et boucle temps réel.
-        composed.Session.ConfigureSkidMarks(SkidMarkSettings.For(_specs.PhysicsModel is not null));
+        if (_options.SkidMarks) composed.Session.ConfigureSkidMarks(SkidMarkSettings.For(_specs.PhysicsModel is not null));
         RealtimeLoopOptions loopOptions = _options.LoopOptions ?? LoadLoopOptions(userData);
         _loop = new RealtimePhysicsLoop(composed.Session, composed.Spawn, loopOptions);
         _pause = new PauseArbiter(_loop);
@@ -98,7 +103,6 @@ public sealed partial class GameHost
             FfbStatusLabels = string.Join('\n', Enum.GetValues<RacingGame.ForceFeedback.ForceFeedbackStatus>().Select(s => HostBuffers.DescribeFfbStatus((byte)s))),
             TracksideObjects = BuildTracksideObjects(),
         };
-        _cameraDirector.ConfigureRoad(_info.Stage.RoadFrameAt, _info.Stage.RoadLengthMeters, _info.Stage.StartStation, _coordinates, GroundHeightIsoAt);
         if (_opponentVehicles.Count > 0)
         {
             VehicleSpawn[] grid = GridSpawns.Behind(_stage, composed.Spawn, _opponentVehicles.Count);
@@ -112,48 +116,33 @@ public sealed partial class GameHost
             }
             _info = _info with { Opponents = infos };
         }
-        _tires = _info.Vehicle.Visual.TireDeformation is { } tireVisual
-            ? new TyresPublisher(new TireDeformationVisualSettings(tireVisual.RadialGain, tireVisual.LateralGain, tireVisual.LongitudinalGain,
-                tireVisual.BulgeFactor, tireVisual.InfluenceAngleDegrees * MathF.PI / 180f, tireVisual.MaxDeflectionFraction, tireVisual.SmoothingSeconds))
-            : null;
         ConfigureWildlife(composed);
-        _buffers = new HostBuffers(SkidMarkQueue.DefaultCapacity, RubberCapacity(composed), WaterCapacity(composed), birdCapacity: _birdDefinition is null ? 0 : HostBufferLimits.BirdCapacity, tracksideCapacity: _info.TracksideObjects.Count) { Windscreen = _windscreen, Verge = _vergePublisher, Scatter = _scatterPublisher };
+        _buffers = new HostBuffers(SkidMarkQueue.DefaultCapacity, RubberCapacity(composed), WaterCapacity(composed), birdCapacity: _birdDefinition is null ? 0 : HostBufferLimits.BirdCapacity, tracksideCapacity: _info.TracksideObjects.Count);
         _buffers.ConfigureTrackside(_info.TracksideObjects);
-        _scatterPublisher.Configure(_info.Stage, _coordinates, _buffers.RubberTexture.Length);
-        _particlePublisher.ConfigureTrackside(_info.TracksideObjects.Count);
-        _particlePublisher.Configure(0, _info.Vehicle.Dynamics.FrontWheelRadiusMeters, _info.Vehicle.Dynamics.WheelRadiusMeters);
-        {
-            // Lecture unique à l'ouverture de la session : le pas ne lit aucun fichier.
-            HostSettings settings = Settings;
-            HostRenderQuality quality = settings.RenderQuality;
-            int Effective(HostRenderSetting s) => RenderSettingTable.Effective(s, quality, settings.RenderSetting(s), _options.Content.Engine);
-            _effectsPublisher.ConfigureDensity(Effective(HostRenderSetting.ParticleDensity));
-            _particlePublisher.ConfigureSprayRange(Effective(HostRenderSetting.SprayRange));
-            _emitterCapacityPercent = Effective(HostRenderSetting.EmitterCapacity);
-            _particleLighting = Effective(HostRenderSetting.ParticleLighting) != 0;
-            _lampsPublisher.Configure(settings.Time.Headlights, Effective(HostRenderSetting.OpponentLights));
-        }
-        {
-            IReadOnlyList<VehicleInfo> opponentInfos = _info.Opponents;
-            for (int i = 0; i < opponentInfos.Count && i + 1 < FrameView.MaxSprayCars; i++)
-            {
-                VehicleDynamicsInfo d = opponentInfos[i].Dynamics;
-                _particlePublisher.Configure(i + 1, d.FrontWheelRadiusMeters, d.WheelRadiusMeters);
-                // Centres de roue dans le repère de la caisse (ISO) : mêmes formules que VehicleSpecs.GetWheelOffset.
-                _particlePublisher.ConfigureWheelOffsets(i + 1, [
-                    WheelOffset(d, true, true), WheelOffset(d, true, false), WheelOffset(d, false, true), WheelOffset(d, false, false)]);
-            }
-        }
+        // Lecture unique à l'ouverture de la session : le pas ne lit aucun fichier.
+        HostSettings settings = Settings;
+        HostRenderQuality quality = settings.RenderQuality;
+        int Effective(HostRenderSetting s) => RenderSettingTable.Effective(s, quality, settings.RenderSetting(s), _options.Content.Engine);
+        _emitterCapacityPercent = Effective(HostRenderSetting.EmitterCapacity);
+        _particleLighting = Effective(HostRenderSetting.ParticleLighting) != 0;
         // Ciel : réglage Heure lu au départ de la séance ; site absent en mode Date : mode Actuel, journalisé une fois.
         SiteInfo? site = SiteData.Load(_store, _stageId);
-        _skyPublisher.Configure(site, Settings.Time, Settings.Time.Rate, SeasonData.LoadClimate(_store, _stageId), _stageId, (uint)Settings.Weather.Seed);
         if (Settings.Time.Mode == HostTimeMode.Date && site is null) Report(HostLogLevel.Warning, $"SITE absent {_stageId}");
-        _seasonPublisher.Configure(site, SeasonData.LoadSiteSeason(_store, _stageId), SeasonData.LoadSpeciesIds(_store), SeasonData.LoadPhenology(_store),
-            Settings.Time.Season == HostSeasonMode.Date && Settings.IsRenderEffectEnabled(HostRenderEffect.Seasons));
-        BuildFramePublishers();
-        if (_birdDefinition is { } birds)
-            _birdPublisher = new BirdPublisher(new BirdWorld(birds, WildlifeDensity), birds, composed.Session.WildlifeTraffic!, _buffers, WeatherSourcesOfFrame,
-                () => _hasViewerPose ? _coordinates.ToIsoPosition(_viewerPose.Position) : null);
+        HostFeatureContext features = new()
+        {
+            Options = _options, Definition = _definition, Specs = _specs, OpponentSpecs = [.. _opponentVehicles.Select(o => o.Specs)],
+            FuelDensityKgPerLiter = _fuelDensityKgPerLiter, ReplayDurationSeconds = _replayFile?.DurationSeconds ?? 0d, Info = _info,
+            Settings = settings, Store = _store, StageId = _stageId, Site = site, DashboardLimits = _dashboardLimits,
+            EffectiveRender = Effective, WeatherSources = WeatherSourcesOfFrame,
+            Buffers = _buffers, Coordinates = _coordinates, Composed = composed, Stage = _stage, BodyMotion = _bodyMotion,
+            ScatterRadiusMeters = ScatterRadiusMeters, UserSettings = () => _userSettings, Photo = _photo, Camera = _camera, CycleCameraView = _camera.ToggleView,
+            GroundHeightIso = GroundHeightIsoAt, BirdDefinition = _birdDefinition, BirdDensity = WildlifeDensity,
+            ViewerIsoPosition = () => _hasViewerPose ? _coordinates.ToIsoPosition(_viewerPose.Position) : null,
+        };
+        _features = HostFeatures.Build(features);
+        _resettable = [.. _features.OfType<IResettableFeature>()];
+        _featureTicks = new long[_features.Length];
+        if (_rainOverride >= 0f) _weatherPublisher?.SetRainOverride(_rainOverride);
     }
 
     private RacingGame.Frontend.Wildlife.BirdWorldDefinition? _birdDefinition;
@@ -163,19 +152,11 @@ public sealed partial class GameHost
     private void ConfigureWildlife(ComposedSession composed)
     {
         _birdDefinition = null;
-        _birdPublisher = null;
         if (WildlifeDensity != HostBirdDensity.None)
             _birdDefinition = RacingGame.Frontend.Wildlife.WildlifeData.TryLoad(_store, _stageId);
         if (_birdDefinition is not null) composed.Session.ConfigureWildlifeTraffic();
         // Désactivation totale : le client ne reçoit aucune espèce, donc ne charge rien.
         else if (_info?.StageScene is { } scene && scene.Birds.Species.Count > 0) _info = _info with { StageScene = scene with { Birds = new BirdSceneInfo([]) } };
-    }
-
-    private static System.Numerics.Vector3 WheelOffset(VehicleDynamicsInfo d, bool front, bool left)
-    {
-        float half = (front ? d.FrontTrackMeters : d.RearTrackMeters) * 0.5f;
-        return new(front ? d.FrontAxleOffsetMeters : d.RearAxleOffsetMeters, (left ? half : -half) - d.CenterOfMassLateralOffsetMeters,
-            (front ? d.FrontWheelRadiusMeters : d.WheelRadiusMeters) - d.CenterOfMassHeightMeters);
     }
 
     /// <summary>
@@ -198,7 +179,7 @@ public sealed partial class GameHost
             WiperSpecs wiperSpecs = VehicleConfigurationInfo.ResolveSpecs(wipers, geometry);
             if (_options.WiperSpecsOverride is { } adjust) wiperSpecs = adjust(wiperSpecs);
             composed.Session.ConfigureWipers(wiperSpecs, _audioProfile.Wipers is not null);
-            _audio!.ConfigureWipers([wiperSpecs.MotorBodyMeters, .. wiperSpecs.Blades.Select(blade => blade.PivotBodyMeters)]);
+            _audio?.ConfigureWipers([wiperSpecs.MotorBodyMeters, .. wiperSpecs.Blades.Select(blade => blade.PivotBodyMeters)]);
         }
 
         // Support de la caméra capot : présentation seule, jamais lu par le solveur.
@@ -291,6 +272,9 @@ public sealed partial class GameHost
         };
     }
 
+    /// <summary>Audio éteint (<see cref="HostAudio.None"/> sans fabrique du moteur) : aucun runtime, <c>UpdateAudio</c> ne fait rien.</summary>
+    private bool AudioComposed => _options.Audio != HostAudio.None || _options.AudioBackendContextFactory is not null || _options.AudioBackendFactory is not null;
+
     private IAudioBackend CreateAudioBackend()
     {
         if (_options.AudioBackendContextFactory is { } contextFactory)
@@ -341,8 +325,8 @@ public sealed partial class GameHost
             case RacingGame.Controls.ControlActionKind.FfbTuneNext or RacingGame.Controls.ControlActionKind.FfbTunePrevious
                 or RacingGame.Controls.ControlActionKind.FfbTuneIncrease or RacingGame.Controls.ControlActionKind.FfbTuneDecrease:
                 _ffbTuner.Run(kind); break;
-            case RacingGame.Controls.ControlActionKind.DashboardPageNext: _dashboardPublisher.StepPage(1); _events.EnqueueAction(HostAction.DashboardPageNext); break;
-            case RacingGame.Controls.ControlActionKind.DashboardPagePrevious: _dashboardPublisher.StepPage(-1); _events.EnqueueAction(HostAction.DashboardPagePrevious); break;
+            case RacingGame.Controls.ControlActionKind.DashboardPageNext: _dashboardPublisher?.StepPage(1); _events.EnqueueAction(HostAction.DashboardPageNext); break;
+            case RacingGame.Controls.ControlActionKind.DashboardPagePrevious: _dashboardPublisher?.StepPage(-1); _events.EnqueueAction(HostAction.DashboardPagePrevious); break;
         }
     }
 

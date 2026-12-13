@@ -42,6 +42,8 @@ public sealed record HostOptions
     public bool OfflineStep { get; init; }
     /// <summary>Caméras de rejeu (TV, poursuite, embarquée) gérées par l'hôte ; sans effet avant le plan 68 prompt 08.</summary>
     public bool ReplayCameras { get; init; }
+    /// <summary>Vérification : chronomètre chaque module du <c>Tick</c> (<c>GameHost.FeatureTicks</c>), sans allocation ; faux en jeu.</summary>
+    internal bool MeasureFeatures { get; init; }
     public float? FuelLoadKg { get; init; }
     public float? DriverMassKg { get; init; }
 
@@ -54,6 +56,8 @@ public sealed record HostOptions
     internal Func<AudioBackendContext, IAudioBackend>? AudioBackendContextFactory { get; init; }
     /// <summary>Backend audio composé par l'hôte : <see cref="HostAudio.None"/> = silence, <see cref="HostAudio.Fmod"/> = FMOD Core + Studio.</summary>
     public HostAudio Audio { get; init; } = HostAudio.None;
+    /// <summary>Traces de pneus : faux = aucun émetteur, <c>SkidPointCount</c> reste 0. Interne : non exposé au client.</summary>
+    internal bool SkidMarks { get; init; } = true;
     public Func<WiperGeometry?>? WiperGeometryProvider { get; init; }
     /// <summary>Retouche des spécifications des essuie-glaces résolues par l'hôte (essais : ressort affaibli pour provoquer le soulèvement du balai) ; null = celles du manifeste.</summary>
     internal Func<WiperSpecs, WiperSpecs>? WiperSpecsOverride { get; init; }

@@ -2,6 +2,7 @@ using System.Buffers.Binary;
 using System.Numerics;
 using RacingGame.Frontend;
 using RacingGame.Frontend.Scene;
+using RacingGame.Host.Features;
 
 namespace RacingGame.Host;
 
@@ -18,8 +19,21 @@ namespace RacingGame.Host;
 /// puis les billes (12 flottants : matrice 3 × 4 par lignes, repère moteur, unités du moteur) puis les débris (16 flottants : matrice 3 × 4, puis couleur RGBA
 /// sRGB). Une empreinte inchangée d'une révision à l'autre garantit des grains inchangés pour ce pavé.
 /// </remarks>
-internal sealed class ScatterPublisher : IDisposable
+internal sealed class ScatterPublisher : IHostFeature, IResettableFeature, IDisposable
 {
+    private HostBuffers? _buffers;
+
+    public string Name => "scatter";
+
+    /// <summary>Tampons dont la texture de gomme alimente <see cref="Update"/> à chaque image.</summary>
+    internal void Attach(HostBuffers buffers) => _buffers = buffers;
+
+    public void Publish(in FrameContext context, ref FrameView view)
+    {
+        Update(_buffers!.RubberTexture, view.Ground.RubberRevision, context.Coordinates.Position(context.Player.State.PositionMeters), context.StepSeconds);
+        view.Scatter = new ScatterView { Revision = Revision, ChunkCount = ChunkCount, MarbleCount = MarbleCount, DebrisCount = DebrisCount };
+    }
+
     public const int HeaderBytes = 32, ChunkBytes = 48, MarbleFloats = 12, DebrisFloats = 16;
     public const float ChunkMeters = 8f, RebuildMeters = 4f, MinIntervalSeconds = .25f;
     private const float MaxMarbles = 5f, MaxDebris = 4f, MinRadiusProbeSeconds = 1f;

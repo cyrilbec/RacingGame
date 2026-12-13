@@ -24,11 +24,13 @@ internal readonly ref struct FrameContext
     public readonly VehicleFrame Player;
     /// <summary>Temps simulé avancé depuis l'image précédente (s), non borné.</summary>
     public readonly float AdvancedSeconds;
+    /// <summary>Pose de la caméra de l'image, avant le directeur de rejeu et le mode photo (repère ISO).</summary>
+    public readonly CameraPose Camera;
     /// <summary>Temps réel d'image borné à 0,1 s (lissages des formes de pneus et du mouvement de caisse).</summary>
     public readonly float StepSeconds;
 
     public FrameContext(in PublishedStep previous, in PublishedStep latest, float blend, double deltaSeconds, EngineCoordinates coordinates,
-        bool replayActive, float replayTimeScale, ref readonly FrameView built, VehicleFrame player = default, float advancedSeconds = 0f)
+        bool replayActive, float replayTimeScale, ref readonly FrameView built, VehicleFrame player = default, float advancedSeconds = 0f, CameraPose camera = default)
     {
         Previous = previous;
         Latest = latest;
@@ -40,6 +42,7 @@ internal readonly ref struct FrameContext
         Built = ref built;
         Player = player;
         AdvancedSeconds = advancedSeconds;
+        Camera = camera;
         StepSeconds = (float)Math.Clamp(deltaSeconds, 0d, 0.1d);
     }
 }

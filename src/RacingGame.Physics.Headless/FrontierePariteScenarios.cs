@@ -94,15 +94,13 @@ internal static class FrontierePariteScenarios
             ("dehors, derrière le bord (avance 1,35 m)", 1.35f, 2f, 0f),
             ("dehors, au-dessus du plafond", 0f, 4.5f, 0f),
         ];
-        // Les passages sont fournis par le scénario (Fill ne lit aucune scène) : passage synthétique, valeurs données ci-dessus.
-        FrameInputs inputs = new(Shelters: [new UnderpassInfo(51.7f, center, forward, 2.5f, 26f, 4.0f, 0f, 0f)]);
+        // Les passages sont fournis par le scénario (la règle ne lit aucune scène) : passage synthétique, valeurs données ci-dessus.
+        UnderpassInfo[] shelters = [new UnderpassInfo(51.7f, center, forward, 2.5f, 26f, 4.0f, 0f, 0f)];
         foreach ((string name, float along, float height, float expected) in cases)
         {
             Vector3 position = center + forward * along + new Vector3(0f, 0f, height);
-            CameraPose camera = new(position, Quaternion.Identity, 60f);
-            FrameView view = default;
-            FrameViewBuilder.Fill(default(VehicleFrame), default, 1, 1, 0d, in camera, new EngineCoordinates(EngineAxes.Godot), ref view, in inputs);
-            Require(MathF.Abs(view.WeatherFx.CameraSheltered01 - expected) < Tolerance, $"abri {name} : {view.WeatherFx.CameraSheltered01} (attendu {expected})");
+            float sheltered = FrameViewBuilder.Sheltered(shelters, position);
+            Require(MathF.Abs(sheltered - expected) < Tolerance, $"abri {name} : {sheltered} (attendu {expected})");
         }
         Console.WriteLine("    abri de pluie : 4 positions (dedans, bord, dehors, au-dessus) comparées à la règle de Godot");
     }

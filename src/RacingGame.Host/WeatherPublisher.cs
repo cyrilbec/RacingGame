@@ -1,3 +1,4 @@
+using RacingGame.Host.Features;
 using System.Numerics;
 using System.Text;
 using RacingGame.Frontend;
@@ -15,13 +16,14 @@ internal readonly record struct WeatherSources(WeatherTimeline? Timeline, bool H
 /// Météo publiée par l'hôte : lissage de la pluie, des nuages et de l'humidité du sol (<see cref="WeatherLookModel"/>), aspect de la
 /// scène (<see cref="WeatherLookView"/>), débit de pluie, ligne de HUD (tendance, état de la piste sous la voiture).
 /// </summary>
-internal sealed class WeatherPublisher : IFramePublisher
+internal sealed class WeatherPublisher : IHostFeature
 {
+    public string Name => "weather";
+
     /// <summary>Lecteur des sources de l'image, posé par l'hôte une fois ; sans lecteur, <see cref="Publish"/> n'écrit rien.</summary>
     public Func<WeatherSources>? Sources { get; set; }
 
     /// <summary>Le lissage de la météo survit au changement d'essai : rien à remettre à zéro.</summary>
-    public void Reset() { }
 
     /// <summary>Multiplicateur climatique de la densité du brouillard (trouble du jour, brume matinale) ; sans source : 1.</summary>
     public Func<float>? FogScaleSource { get; set; }

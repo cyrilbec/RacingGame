@@ -1,6 +1,7 @@
 using System.Numerics;
 using RacingGame.Frontend;
 using RacingGame.Frontend.Scene;
+using RacingGame.Host.Features;
 using RacingGame.Physics.Track;
 
 namespace RacingGame.Host;
@@ -11,8 +12,12 @@ namespace RacingGame.Host;
 /// s'éloigne du centre. Les triangles sont ceux de la physique (asphalte et vibreurs), filtrés comme le client Godot (pente, arête courte).
 /// Lue par <c>rg_host_copy_road_texture</c> (kinds 4 et 5). Purement visuel.
 /// </summary>
-internal sealed class VergePublisher : IDisposable
+internal sealed class VergePublisher : IHostFeature, IResettableFeature, IDisposable
 {
+    public string Name => "verge";
+
+    public void Publish(in FrameContext context, ref FrameView view) => Update(Ground(context.Coordinates, context.Player.State.PositionMeters));
+
     public const float RecentreMeters = 28f, MinUpNormal = 0.5f, MaxEdgeMeters = 30f;
 
     private float[] _triangles = [];

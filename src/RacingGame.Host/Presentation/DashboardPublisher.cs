@@ -1,5 +1,7 @@
+using RacingGame.Host.Features;
 using System.Globalization;
 using RacingGame.Host.Presentation;
+using RacingGame.Physics.Configuration;
 
 namespace RacingGame.Host;
 
@@ -15,8 +17,10 @@ internal sealed record DashboardLimits(float IdleRpm, float RedlineRpm, float Wa
 /// (<see cref="DashboardScreenProgram"/>, à partir des sources de <see cref="DashboardSourceValues"/>), plus les voyants. Les créneaux communs
 /// (<see cref="DashSlot"/>) restent écrits pour le client Unreal jusqu'à son passage au JSON. Aucune allocation : tampons de pile.
 /// </summary>
-internal sealed partial class DashboardPublisher : IFramePublisher
+internal sealed partial class DashboardPublisher : IHostFeature, IResettableFeature
 {
+    public string Name => "dashboard";
+
     private static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
 
     private static readonly HudColor White = Rgb(0.95f, 0.97f, 1f), Dim = Rgb(0.45f, 0.52f, 0.6f), Green = Rgb(0.18f, 0.9f, 0.4f),
@@ -75,6 +79,28 @@ internal sealed partial class DashboardPublisher : IFramePublisher
     /// <summary>Fixe l'horloge de l'écran (répétition), base des clignotants et des changements récents.</summary>
     internal void SetClock(double seconds) => _clock = seconds;
 
+    private DashboardRehearsal? _rehearsal;
+    private DashboardScreenView _rehearsed;
+    private VehiclePackageDefinition? _definition;
+
+    /// <summary>Véhicule dont la répétition (<see cref="Rehearse"/>) rejoue l'écran de bord.</summary>
+    internal void ConfigureRehearsal(VehiclePackageDefinition definition) => _definition = definition;
+
+    /// <summary>Répétition (outils de vérification) : tant qu'elle est active, <see cref="Publish"/> publie son écran à la place de celui du jeu.</summary>
+    internal DashboardScreenView Rehearse(in DashboardRehearsalCommand command)
+    {
+        if (command.Active == 0)
+        {
+            _rehearsal = null;
+            return default;
+        }
+        if (!double.IsFinite(command.TimeSeconds)) throw new ArgumentException("répétition du tableau de bord : temps non fini.");
+        _rehearsal ??= new DashboardRehearsal(_definition ?? throw new InvalidOperationException("répétition du tableau de bord : véhicule non configuré."),
+            _limits, FuelDensityKgPerLiter, DashboardLightsConversion.From(_definition.DashboardLights));
+        _rehearsed = _rehearsal.Present(in command);
+        return _rehearsed;
+    }
+
     public void Reset()
     {
         _sources.Reset();
@@ -106,6 +132,7 @@ internal sealed partial class DashboardPublisher : IFramePublisher
         _lapTimer?.Evaluate(_sources, _lapTimerPage, ref screen.Elements);
         PublishCommon(ref screen, in signals, in stage);
         PublishWheels(ref screen, in view.Tyres);
+        if (_rehearsal is not null) screen = _rehearsed;
     }
 
     // ---------------------------------------------------------------- créneaux communs (transitoires, client Unreal)

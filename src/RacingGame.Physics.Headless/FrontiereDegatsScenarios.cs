@@ -39,6 +39,8 @@ internal static class FrontiereDegatsScenarios
             VehicleFrame published = new(state, new VehiclePresentation { Damage = damage, Wipers = frame % 7 == 6 ? null : wipers });
             FrameViewBuilder.Fill(in published, default, frame, 1, frame * 0.016, in camera, coordinates, ref view,
                 new FrameInputs(DamageMaxCrushMeters: maxCrush));
+            VehiclePresentation shown = published.Presentation;
+            FrameViewBuilder.FillWipers(in shown, ref view.Wipers);   // bloc écrit par le module wipers
 
             for (int z = 0; z < ReferenceZones; z++)
             {
@@ -63,6 +65,8 @@ internal static class FrontiereDegatsScenarios
         // Sans borne publiée ni dégâts : poids nuls, sans lame.
         VehicleFrame bare = new(state);
         FrameViewBuilder.Fill(in bare, default, 1, 1, 0.0, in camera, coordinates, ref view);
+        VehiclePresentation bareShown = bare.Presentation;
+        FrameViewBuilder.FillWipers(in bareShown, ref view.Wipers);
         for (int z = 0; z < ReferenceZones; z++) Require(view.Damage.ZoneWeight01[z] == 0f, $"zone {z} sans dégâts : poids non nul");
         Require(view.Wipers.BladeCount == 0, "sans essuie-glaces : lames publiées");
         Require(maxBlades == 4, $"{maxBlades} lames au plus au lieu de 4");

@@ -1,6 +1,7 @@
 using System.Numerics;
 using RacingGame.Frontend;
 using RacingGame.Physics.Track;
+using RacingGame.Host.Features;
 
 namespace RacingGame.Host;
 
@@ -48,10 +49,10 @@ public sealed partial class GameHost
         _camera.HeadOffsetIso = command.HeadOffset;
         _camera.HeadPitchDownRadians = command.HeadPitchDownRad;
         _camera.HeadRollLeftRadians = command.HeadRollLeftRad;
-        if (command.KeychainContacts is { } contacts) _driverPublisher.SetContacts(contacts);
+        if (command.KeychainContacts is { } contacts) Feature<DriverPublisher>()?.SetContacts(contacts);
     }
 
-    internal void ApplyKeychainContacts(in KeychainContactsCommand command) => _driverPublisher.SetContacts(command);
+    internal void ApplyKeychainContacts(in KeychainContactsCommand command) => Feature<DriverPublisher>()?.SetContacts(command);
 
     /// <summary>Capot et arrière déduits de la boîte de la caisse (ISO, m, repère de la voiture) par <see cref="CameraAnchorRules"/>.</summary>
     internal void ApplyBodyBounds(Vector3 min, Vector3 max)
@@ -62,13 +63,14 @@ public sealed partial class GameHost
         _bodyAnchors = (hood, rear);
         _bodyAnchorsView = new BodyAnchorsView { Hood = _coordinates.Position(hood), Rear = _coordinates.Position(rear), Valid = 1 };
         Anchors = new CameraAnchors(hood, Anchors.Interior, rear);
-        _cameraDirector.SetCarHeight(max.Z - min.Z);
+        Feature<CameraFeature>()?.Director.SetCarHeight(max.Z - min.Z);
     }
 
     internal void ApplyWindscreen(WindscreenFrame frame)
     {
-        _windscreen = new WindscreenBuffer(frame, Info.Vehicle.Visual.Wipers);
-        _buffers.Windscreen = _windscreen;
+        WindscreenBuffer windscreen = new(frame, Info.Vehicle.Visual.Wipers);
+        if (Feature<WindscreenFeature>() is { } feature) feature.Buffer = windscreen;
+        _buffers.Windscreen = windscreen;
     }
 
     internal void ApplyReplay(in ReplayCommand command)
