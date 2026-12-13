@@ -123,24 +123,4 @@ public sealed partial class VehicleSimulator
             float.IsFinite(output.VerticalNm) && float.IsFinite(output.LongitudinalNm) ? output : default(ForceFeedbackOutput);
         StoreSteeringGeometry(in left, in right);
     }
-
-    private float UpdateTreadTwist(int wheel, float twistDelta, float relativeLoad, float frictionForce,
-        float gripUtilization, float staticBlend, float speed, float dt)
-    {
-        if (wheel >= 2 || _specs.Steering is not { } steering) return 0f;
-        float stiffness = steering.StaticTwistStiffnessNmPerRad * relativeLoad;
-        if (stiffness <= 0f || staticBlend <= 0f)
-        {
-            _treadTwist[wheel] = 0f;
-            return 0f;
-        }
-
-        // Rolling or sliding exchanges the deformed tread in the patch, in either direction.
-        float relaxationLength = MathF.Max(.02f, _specs.ContactPatchHalfLengthMeters * 2f);
-        float twist = (_treadTwist[wheel] + twistDelta) * MathF.Exp(-speed * dt / relaxationLength);
-        float remainingGrip = MathF.Sqrt(MathF.Max(0f, 1f - gripUtilization * gripUtilization));
-        float limit = frictionForce * steering.StaticTwistFrictionRadiusMeters * remainingGrip / stiffness;
-        _treadTwist[wheel] = Math.Clamp(twist, -limit, limit);
-        return -_treadTwist[wheel] * stiffness * staticBlend;
-    }
 }
