@@ -27,6 +27,7 @@ internal static class TireBarrierManifest
         using (document)
         {
             List<string> diagnostics = [];
+            Dictionary<string, JsonDocument> visualData = new(StringComparer.Ordinal); // une lecture par fichier visuel
             try
             {
                 JsonElement root = document.RootElement;
@@ -39,8 +40,7 @@ internal static class TireBarrierManifest
                 HashSet<int> sharedObstacles = objects.SelectMany(o => Indices(o, "replaceObstacles").Concat(Indices(o, "retainObstacles")))
                     .GroupBy(i => i).Where(g => g.Count() > 1).Select(g => g.Key).ToHashSet();
                 HashSet<string> sharedVisuals = SharedVisuals(objects);
-                Dictionary<string, string?> hashes = new(StringComparer.Ordinal);
-                Dictionary<int, StageSolid[]> replacements = [];
+                Dictionary<string, string?> hashes = new(StringComparer.Ordinal);                Dictionary<int, StageSolid[]> replacements = [];
                 List<TireBarrierDefinition> barriers = [];
                 List<MobileObjectDefinition> mobiles = [];
                 foreach (JsonElement entry in objects.OrderBy(o => Text(o, "id"), StringComparer.Ordinal))
@@ -144,8 +144,12 @@ internal static class TireBarrierManifest
                 {
                     string file = Text(visual, "file"); VerifySource(file);
                     if (Text(visual, "mode") is not ("retain" or "replace" or "clip")) throw new InvalidDataException("Mode visuel invalide.");
-                    using Stream source = open(file);
-                    using JsonDocument data = file.EndsWith(".glb", StringComparison.Ordinal) ? ReadGlb(source) : JsonDocument.Parse(source);
+                    if (!visualData.TryGetValue(file, out JsonDocument? data))
+                    {
+                        using Stream source = open(file);
+                        data = file.EndsWith(".glb", StringComparison.Ordinal) ? ReadGlb(source) : JsonDocument.Parse(source);
+                        visualData.Add(file, data);
+                    }
                     int count;
                     string ranges;
                     if (file.EndsWith(".glb", StringComparison.Ordinal))
@@ -167,6 +171,7 @@ internal static class TireBarrierManifest
             }
             catch (Exception ex) when (InvalidEntry(ex))
             { return new(originals, [], [$"trackside_physics.json: {ex.Message} Collisions d'origine conservées."], []); }
+            finally { foreach (JsonDocument cached in visualData.Values) cached.Dispose(); }
         }
     }
 
@@ -230,10 +235,26 @@ internal static class TireBarrierManifest
             {
                 string id = Text(entry, "id");
                 int first = range[0].GetInt32(), count = range[1].GetInt32();
-                foreach (var claim in claims)
-                    if (claim.Source == source && (long)first < (long)claim.First + claim.Count && (long)claim.First < (long)first + count)
-                    { invalid.Add(id); invalid.Add(claim.Id); }
                 claims.Add((id, source, first, count));
+            }
+        }
+        // Recouvrement de deux plages d'une même source (même résultat que la comparaison deux à deux, sans le coût quadratique).
+        static bool Overlap((string Id, string Source, int First, int Count) a, (string Id, string Source, int First, int Count) b) =>
+            (long)a.First < (long)b.First + b.Count && (long)b.First < (long)a.First + a.Count;
+        foreach (var group in claims.GroupBy(c => c.Source, StringComparer.Ordinal))
+        {
+            var all = group.ToList();
+            var odd = all.Where(c => c.Count <= 0).ToList(); // plages vides ou négatives : comparaison exhaustive
+            foreach (var claim in odd)
+                foreach (var other in all)
+                    if (Overlap(claim, other)) { invalid.Add(claim.Id); invalid.Add(other.Id); }
+            var sorted = all.Where(c => c.Count > 0).OrderBy(c => c.First).ToList();
+            List<(string Id, string Source, int First, int Count)> active = [];
+            foreach (var claim in sorted)
+            {
+                active.RemoveAll(a => (long)a.First + a.Count <= claim.First);
+                foreach (var other in active) { invalid.Add(claim.Id); invalid.Add(other.Id); }
+                active.Add(claim);
             }
         }
         return invalid;
