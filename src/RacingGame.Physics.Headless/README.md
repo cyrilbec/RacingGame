@@ -42,7 +42,7 @@ Sans `--vehicles`, le dossier des packages est `vehicles` à côté du binaire s
 | `RG_CULTURE` | culture imposée au processus (preuve) ; défaut : culture invariante |
 
 Sorties : par contrôle, `<VERDICT> [<s> s] <libellé>[: message]` avec `PASS`, `FAIL`, `ECART` ou `AVERT` (banc seulement) ; en fin, `DUREE`, `Résultats : <chemin>`, la liste des `FAIL` et le total. Code de retour : `0` si aucun `FAIL`, `1` sinon, `2` pour un argument ou un libellé inconnu. Le fichier de résultats (UTF-8 sans BOM) porte une ligne `verdict<TAB>empreinte<TAB>secondes<TAB>libellé` par contrôle, triée par libellé. L’empreinte couvre le verdict, le message et la sortie, hors lignes `~`.
-- **Diagnostic d’un `FAIL`** : chercher le libellé dans `Program.cs`, lire le message et l’assertion. Vérifier véhicule, terrain, commandes et unités avant de toucher au solveur ou à un seuil.
+- **Diagnostic d’un `FAIL`** : chercher le libellé dans `Program.cs` ou `Registres/`, lire le message et l’assertion. Vérifier véhicule, terrain, commandes et unités avant de toucher au solveur ou à un seuil.
 
 ### Lanceur, banc et preuve
 
@@ -428,7 +428,7 @@ Porsche 992, asphalte sec et mouillé ; les scénarios sont les méthodes de `Ff
 - Marqueur présent, un contrôle `RunTuned` en exception s'affiche `ECART [x s] nom: message`, compte dans `ECARTS : n` (fin de sortie) et ne change pas le code de retour ; marqueur absent, il se comporte comme `Run`.
 - La décision est dans `TunedCheck` ; le contrôle `mode chantier : RunTuned rapporte sans échouer, Run échoue` l'exerce sur des actions factices.
 - `tools/verify-quick.ps1` totalise `ECARTS : n` et écrit les libellés triés dans `artifacts/verification/ecarts.txt` ; `tools/verify.ps1` sans `-HeadlessOnly` refuse de démarrer tant que le marqueur existe.
-- Les contrôles de réglage sont ceux lancés par `RunTuned` dans `Program.cs` (`RG_LIST=1` les affiche avec les autres).
+- Les contrôles de réglage sont ceux lancés par `RunTuned` dans `Program.cs` ou `Registres/` (`RG_LIST=1` les affiche avec les autres).
 
 ## Calibration sur circuit : variables utiles
 

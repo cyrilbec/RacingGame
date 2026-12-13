@@ -18,7 +18,7 @@ internal static partial class FonctionnalitesRegistreScenarios
     {
         string root = RepositoryRoot();
         string godot = Path.Combine(root, "src", "clients", "RacingGame.Client.Godot");
-        string[] runNames = RunNames(Path.Combine(Path.GetDirectoryName(SourceFile())!, "Program.cs"));
+        string[] runNames = RunNames(Path.GetDirectoryName(SourceFile())!);
         List<string> errors = [];
         int exemptions = 0;
         foreach (HostFeatureEntry entry in HostFeatures.All)
@@ -58,8 +58,17 @@ internal static partial class FonctionnalitesRegistreScenarios
             throw new InvalidOperationException("auto-test : un registre incomplet est accepté");
     }
 
-    private static string[] RunNames(string programPath) =>
-        [.. RunRegex().Matches(File.ReadAllText(programPath)).Select(m => m.Groups[1].Value)];
+    // Libellés de Program.cs et des registres Registres/*.cs (concaténés).
+    private static string[] RunNames(string headlessDirectory) =>
+        [.. RunRegex().Matches(ReadRegistries(headlessDirectory)).Select(m => m.Groups[1].Value)];
+
+    private static string ReadRegistries(string headlessDirectory)
+    {
+        string text = File.ReadAllText(Path.Combine(headlessDirectory, "Program.cs"));
+        foreach (string file in Directory.GetFiles(Path.Combine(headlessDirectory, "Registres"), "*.cs"))
+            text += "\n" + File.ReadAllText(file);
+        return text;
+    }
 
     [GeneratedRegex(@"(?:Run|Bench)\(""((?:[^""\\]|\\.)*)""")]
     private static partial Regex RunRegex();
