@@ -30,6 +30,7 @@ Objectif : plots et panneaux percutables et cassables sur Sebring, Daytona, Long
 - Prompt 01 : inventaire plots/panneaux : plots retenus sebring 1, daytona 0, long_beach 12, road_atlanta 0 ; panneaux libres retenus 0 sur les 4 circuits ; brake_board dressing sebring 10, road_atlanta 6.
 - Prompt 02 : scénarios `ConeProjete`, `PanneauIntactLent`, `PanneauCasseRapide` passent (plages inchangées) après correction de `ResolveGround` (contact sur les sommets) et `braking-board` breakForceN 800 → 1180 (décision utilisateur, hors prompt). Contrôle « sillage 0 allocation » rendu stable (retente si le JIT compile pendant la fenêtre ; seuil 0 inchangé).
 - Prompt 02 : AVERT de cadence **préexistant** à 1 000 Hz sur le peloton 31 adversaires (mode d'origine compris : 816 pas/s, p99 du retard 5,5 ms ; mode nouveau 984–988 pas/s, p99 5 ms ; cible p99 ≤ 1,0 ms). Non corrigé ici ; à traiter avant la clôture du plan.
+- Prompt 13 : `ARacingTracksideMotion` lit les nœuds GLB `replace` de `trackside_visuals.json` et charge `SM_TS_*` ; visibilité par `IsVisible` ; test `RacingGame.Trackside.Dynamic` ajouté. Non testé : compilation, test, essai en jeu (Sebring, Road Atlanta). Les morceaux restent des cubes.
 - Prompt 12 : maillages `/Game/Imported/Stages/<stage>/Moving/SM_TS_<stage>_<node>` ; table `Content/Imported/Stages/<stage>/trackside_visuals.json` (format 1) ; compte rendu `import-report.json` sous `stageRender.trackside_visuals`. Un nœud GLB regroupant plusieurs cônes donne un seul maillage (découpage par triangles non géré). Non testé : `prepare.ps1` et nombres de maillages par circuit à mesurer ; le C++ ne lit pas encore la table (prompt 13).
 - Prompt 11 : émetteur `TracksideDebris` (Godot `Track/`), routé depuis `RacingGameRoot` ; collision de sol par height field suivant la voiture (champ 48 m). Non testé : compilation, taille des éclats (0,007 m, très petits), essai en jeu à Sebring.
 - Prompt 09 : grille spatiale 8 m (CSR sur les poses initiales) complétée par la liste des corps réveillés ; `UseGrid` faux rétablit les boucles complètes. Non testé ; µs avant/après non mesurés. Si le banc montre que la grille n'apporte rien, annuler le commit `ac2662ad`.
@@ -55,7 +56,7 @@ Objectif : plots et panneaux percutables et cassables sur Sebring, Daytona, Long
 - [Prompt 10 — Particules de débris côté hôte](prompt-10.md) — Fait — dépend de 03
 - [Prompt 11 — Particules de débris dans Godot](prompt-11.md) — Fait — non testé (0f19fcdb), validation demandée non faite par l'utilisateur — dépend de 10 — essai en jeu
 - [Prompt 12 — Unreal : import des visuels mobiles](prompt-12.md) — Fait — non testé (1c947fea), validation demandée non faite par l'utilisateur — dépend de 05, 06
-- [Prompt 13 — Unreal : objets mobiles et morceaux à l'exécution](prompt-13.md) — À faire — dépend de 12 — essai en jeu
+- [Prompt 13 — Unreal : objets mobiles et morceaux à l'exécution](prompt-13.md) — Fait — non testé (724c8fcc), validation demandée non faite par l'utilisateur — dépend de 12 — essai en jeu
 - [Prompt 14 — Unreal : particules de débris](prompt-14.md) — À faire — dépend de 10, 13 — essai en jeu
 - [Prompt 15 — Revue du diff](prompt-15.md) — À faire — dépend de 09, 11, 14
 - [Prompt 16 — Finalisation](prompt-16.md) — À faire — dépend de 15
