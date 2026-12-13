@@ -31,13 +31,16 @@ Objectif : chaque fonctionnalité de présentation de l'hôte devient un module 
 - Prompt 02 : 8 échecs préexistants dans « frontière » (champs consommés ×3, client Unreal sans règle, rejeu refusé, équivalences, scène de véhicule Unreal), identiques sur l'origine (git stash).
 - Prompt 03 : modules ajoutés dans `All` après `lamps` : effects-textures, particles, verge, scatter, camera (`SuspendedWhen`), photo (provisoire), birds, wake, driver, windscreen ; `GameHost.Feature<T>()` donne les modules typés sans allocation.
 - Prompt 03 : `Tick` ne publie plus hors de la boucle des modules, sauf la ligne `DashScreen` de la répétition (prompt 04). Entrées `Registry` provisoires.
+- Prompt 04 : `HostFeatures.CoreWriters` = « constructeur » (14 champs : Version, AttemptId, Tick, SimulatedSeconds, Body, Wheels, Dynamics, Dashboard, Stage, Damage, Inputs, Ground, Health, Powertrain) + « hôte » (10 champs : Replay, BodyAnchors, PauseState, ResumeCountdown, SteeringLockRad, TracksideObjectCount, TelemetryPanelVisible, Transmission, GearDiagnostic, Ffb).
+- Prompt 04 : `FrameViewBuilder.Fill` n'écrit plus Camera, Wipers, Tyres, WeatherFx ; `camera` est placé avant `weather-fx` ; `wipers` juste avant `windscreen` ; `IFeatureProbe` sert à la vérification.
+- Prompt 04 : 4 échecs préexistants (« barrières pneus : manifeste et repli », « constantes physiques des pneus », « natif : description du véhicule », « équivalence dégâts ») vérifiés par stash ; l'écrivain unique et la vue rejouée passent.
 
 ## Prompts
 
 - [Prompt 01 — Référence de la vue et mesures](prompt-01.md) — Fait
 - [Prompt 02 — Interface et migration des publieurs de la liste](prompt-02.md) — Fait — dépend de 01
 - [Prompt 03 — Migration des publieurs hors liste](prompt-03.md) — Fait — dépend de 02
-- [Prompt 04 — Écrivain unique par bloc](prompt-04.md) — À faire — dépend de 03 — essai en jeu
+- [Prompt 04 — Écrivain unique par bloc](prompt-04.md) — Fait — dépend de 03 — essai en jeu
 - [Prompt 05 — Fonctionnalités éteintes non composées](prompt-05.md) — À faire — dépend de 04
 - [Prompt 06 — RefreshSamples sans allocation](prompt-06.md) — À faire — dépend de 01
 - [Prompt 07 — Budgets par module](prompt-07.md) — À faire — dépend de 05, 06
