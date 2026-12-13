@@ -6,5 +6,5 @@ Modèle : Haiku, thinking low
 - Fin de plan : passer les lignes de `PublicAPI.Unshipped.txt` dans `PublicAPI.Shipped.txt` (règle du contrat de politique, citée dans `docs/ARCHITECTURE.md`).
 - Validation : suite headless complète puis `./tools/verify-quick.ps1` complet. Correction de code délicate : sous-agent `sonnet` demandé explicitement.
 - Archivage selon `docs/plans/README.md`, « Fin de prompt et fin de plan ».
-- Essai à demander à l'utilisateur : lancer une partie sur chaque spéciale avec deux véhicules différents, tout le contenu se charge (aucun changement de comportement attendu). Signaler le conflit attendu sur `content/vehicles/indycar_2026_road/vehicle.json` si ses modifications locales de `main` ne sont pas encore commitées.
+- Essai à demander à l'utilisateur : lancer une partie sur chaque spéciale avec deux véhicules différents, tout le contenu se charge (aucun changement de comportement attendu). Signaler toute branche ouverte depuis le prompt 05 qui modifie un JSON de `content/` (conflit sur la ligne `version`).
 - Critère de sortie : suite et `verify-quick` verts, plan archivé.
