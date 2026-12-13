@@ -257,6 +257,7 @@ public sealed partial class PhysicsSession(
         }
         commands.Reset();
         Array.Clear(_tireCompression);
+        Array.Clear(_tirePeak);
         _mobileWorld?.Reset();
         _footprintsStale = true;
         EnsureWorkerThreads();
@@ -346,7 +347,14 @@ public sealed partial class PhysicsSession(
         ApplyWind(nextTick);
         ComputeWakesIfDue();
         ApplyTireAmbient(nextTick);
-        AdvanceTireBarriers();
+        if (MeasureTireBarrierCost)
+        {
+            long costStart = Stopwatch.GetTimestamp();
+            AdvanceTireBarriers();
+            TireBarrierTicks += Stopwatch.GetTimestamp() - costStart;
+            TireBarrierSteps++;
+        }
+        else AdvanceTireBarriers();
         if (_mobileWorld is { } mobiles)
         {
             mobiles.ContactCar(solver as IChassisCollisionBody);

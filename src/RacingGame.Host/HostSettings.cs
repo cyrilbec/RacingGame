@@ -185,6 +185,7 @@ public sealed partial class HostSettings : IHostSettings
     {
         FrequencyHz = view.FrequencyHz, ForceFeedbackHz = view.ForceFeedbackHz, HighPriority = view.HighPriority,
         AffinityCore = view.AffinityCore, MaxCatchUpBatches = view.MaxCatchUpBatches, TracksidePhysics = view.TracksidePhysics,
+        TireBarriers = view.TireBarriers,
     }.Normalized().Save(_directory);
 
     public void ImportWeather(WeatherSettingsView view)
@@ -263,7 +264,7 @@ public sealed partial class HostSettings : IHostSettings
         s.Wind, s.WindDirection, s.WindCar, s.Temperature, s.ClimateProposal, s.TireBlanketC);
 
     private static SimulationSettingsView ViewOf(SimulationSettings s) =>
-        new(s.FrequencyHz, s.ForceFeedbackHz, s.HighPriority, s.AffinityCore, s.MaxCatchUpBatches, s.TracksidePhysics);
+        new(s.FrequencyHz, s.ForceFeedbackHz, s.HighPriority, s.AffinityCore, s.MaxCatchUpBatches, s.TracksidePhysics, s.TireBarriers);
 
     private static MirrorView ViewOf(MirrorAdjustment m) => new(m.YawDegrees, m.PitchDegrees);
 

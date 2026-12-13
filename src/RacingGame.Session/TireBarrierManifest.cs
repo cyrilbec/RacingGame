@@ -10,7 +10,14 @@ internal static class TireBarrierManifest
 {
     internal sealed record Result(StageSolid[] Obstacles, TireBarrierDefinition[] Barriers, string[] Diagnostics, MobileObjectDefinition[] Mobiles);
 
-    public static Result Load(Func<string, Stream> open, StageSolid[] originals)
+    /// <summary>Vrai si le profil de l'objet est de la famille <c>tireBarrier</c> (profil absent ou illisible : faux).</summary>
+    static bool IsTireBarrier(JsonElement root, JsonElement entry) =>
+        entry.TryGetProperty("profile", out JsonElement name) && name.ValueKind == JsonValueKind.String
+        && root.TryGetProperty("profiles", out JsonElement profiles) && profiles.TryGetProperty(name.GetString()!, out JsonElement profile)
+        && profile.TryGetProperty("family", out JsonElement family) && family.ValueKind == JsonValueKind.String && family.GetString() == "tireBarrier";
+
+    /// <param name="includeTireBarriers">Faux : les objets de famille <c>tireBarrier</c> sont ignorés comme s'ils n'étaient pas dans le fichier.</param>
+    public static Result Load(Func<string, Stream> open, StageSolid[] originals, bool includeTireBarriers = true)
     {
         JsonDocument document;
         try { using Stream stream = open("trackside_physics.json"); document = JsonDocument.Parse(stream); }
@@ -25,7 +32,8 @@ internal static class TireBarrierManifest
                 JsonElement root = document.RootElement;
                 if (root.GetProperty("schemaVersion").GetInt32() != 1 || Text(root, "frame") != "ISO8855"
                     || !StagePackage.IsId(Text(root, "stage"))) throw new InvalidDataException("Version, repère ou circuit invalide.");
-                JsonElement[] objects = root.GetProperty("objects").EnumerateArray().ToArray();
+                JsonElement[] objects = root.GetProperty("objects").EnumerateArray()
+                    .Where(o => includeTireBarriers || !IsTireBarrier(root, o)).ToArray();
                 HashSet<string> duplicateIds = objects.GroupBy(o => Text(o, "id"), StringComparer.Ordinal)
                     .Where(g => g.Count() > 1).Select(g => g.Key).ToHashSet(StringComparer.Ordinal);
                 HashSet<int> sharedObstacles = objects.SelectMany(o => Indices(o, "replaceObstacles").Concat(Indices(o, "retainObstacles")))
@@ -99,7 +107,8 @@ internal static class TireBarrierManifest
                         JsonElement[] curve = profile.GetProperty("forceCurve").EnumerateArray().ToArray();
                         TireBarrierDefinition definition = new(id, position, normal, up, half.Y, half.Z, stroke,
                             curve.Select(p => p[0].GetSingle()).ToArray(), curve.Select(p => p[1].GetSingle()).ToArray(),
-                            Number(profile, "compressionNsPerM"), Number(profile, "returnNsPerM"), Number(profile, "recoverySeconds"), visualBindings)
+                            Number(profile, "compressionNsPerM"), Number(profile, "returnNsPerM"), Number(profile, "recoverySeconds"), visualBindings,
+                            unloadEnergyFraction: profile.TryGetProperty("unloadEnergyFraction", out _) ? Number(profile, "unloadEnergyFraction") : 0)
                         {
                             VisualDepthMeters = 2 * half.X,
                             ClipCenterMeters = entry.TryGetProperty("clipCenterMeters", out _) ? Vector(entry, "clipCenterMeters") : position - half.X * normal,

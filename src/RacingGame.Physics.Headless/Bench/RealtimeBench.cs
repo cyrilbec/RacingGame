@@ -118,6 +118,25 @@ internal static class RealtimeBench
         Require(failures.Count == 0, string.Join(" ; ", failures));
     }
 
+    /// <summary>Banc barrières (plan 114) : cadence 2 000 Hz temps réel du circuit avec ses barrières, et coût moyen de AdvanceTireBarriers (µs par pas) à l'arrêt puis en roulant.</summary>
+    public static void TireBarrierCost(VehicleSpecs specs, StageSetup stage, string stageId, int hz)
+    {
+        foreach ((string label, float throttle) in new[] { ("à l'arrêt", 0f), ("en roulant", .6f) })
+        {
+            using PhysicsSession session = TracksidePilotScenarios.Create(specs, stage, hz, true, out VehicleSpawn spawn, throttle);
+            session.MeasureTireBarrierCost = true;
+            RealtimePhysicsLoop loop = new(session, spawn);
+            loop.Start();
+            RealtimeLoopMetrics metrics;
+            try { Thread.Sleep(TimeSpan.FromSeconds(4)); metrics = loop.Metrics; }
+            finally { if (!loop.Stop(Timeout)) throw new InvalidOperationException("Arrêt du banc barrières impossible."); }
+            double microseconds = session.TireBarrierSteps == 0 ? 0 : session.TireBarrierTicks * 1_000_000.0 / System.Diagnostics.Stopwatch.Frequency / session.TireBarrierSteps;
+            Console.WriteLine(FormattableString.Invariant($"  ~ {stageId} {label} : {stage.TireBarriers.Length} barrières, {microseconds:F2} µs/pas AdvanceTireBarriers, {metrics.AchievedHz:F1} pas/s, abandons {metrics.DroppedBatches}, octets {metrics.AllocatedBytes}"));
+            if (!(metrics.AchievedHz is >= 1990d and <= 2010d)) throw new BenchThresholdException($"{stageId} {label} : cadence {metrics.AchievedHz:F1} pas/s hors de 1 990 à 2 010 (AVERT)");
+            Require(metrics.DroppedBatches == 0 && metrics.AllocatedBytes == 0 && metrics.WindowComplete, $"{stageId} {label} : lots abandonnés, allocations ou fenêtre incomplète");
+        }
+    }
+
     public static void MeasureRealTimeRates(VehicleSpecs specs)
     {
         foreach (int hz in new[] { 400, 800, 1000, 2000 })

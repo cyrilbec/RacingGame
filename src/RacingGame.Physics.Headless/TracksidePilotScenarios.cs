@@ -7,12 +7,12 @@ namespace RacingGame.Physics.Headless;
 
 internal static class TracksidePilotScenarios
 {
-    internal static PhysicsSession Create(VehicleSpecs specs, StageSetup stage, int hz, bool loaded, out VehicleSpawn spawn)
+    internal static PhysicsSession Create(VehicleSpecs specs, StageSetup stage, int hz, bool loaded, out VehicleSpawn spawn, float throttle = .6f)
     {
         FlatTrack surface = new(SurfaceType.TarmacDry);
         SimulationSetup setup = new(specs, surface);
         spawn = new(new(0, 0, specs.CenterOfMassHeightMeters), Quaternion.Identity);
-        var commands = new AdversairesScenarios.ConstantDriver(new() { RequestedGear = 1, Throttle = .6f });
+        var commands = new AdversairesScenarios.ConstantDriver(new() { RequestedGear = 1, Throttle = throttle });
         PhysicsSession session = new(new VehicleSimulator(setup), commands, rate: new(hz));
         session.AddOpponent(new VehicleSimulator(setup), commands, spawn with { PositionMeters = spawn.PositionMeters + 5 * Vector3.UnitY });
         if (loaded)

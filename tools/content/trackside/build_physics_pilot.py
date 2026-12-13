@@ -107,13 +107,15 @@ def rigid(index, entries, boxes):
 def tire(segment, entries, boxes, placements):
     index = segment["obstacle"]
     require(segment["coversBox"], "rangée de pneus incomplète le long du solide")
-    n, along, _, length = boxes.face(index)
+    n, along, thickness, length = boxes.face(index)
     base = boxes.centers[index]
     rows = [placements[k] for k in segment["placements"]]
     half = array(segment["halfSizeMeters"])
     face = array(segment["positionMeters"])
     depth, stroke = 2 * half[0], segment["strokeMeters"]
     front = (face - base) @ n
+    require(front - thickness >= -.003 and front + thickness <= stroke,
+            "collision source hors couche avant butée")
     rear, bottom, top = front - depth, face[2] - half[2], face[2] + half[2]
     require(.15 < stroke < 2 and not set(boxes.blocked(face + .3 * n)) - {index},
             "course incohérente ou approche obstruée")
@@ -163,6 +165,8 @@ def validate_profile(profile):
                 all(0 <= a[0] < b[0] <= 1 and 0 <= a[1] < b[1] for a, b in zip(curve, curve[1:])),
                 "courbe non monotone")
         require(all(profile[k] > 0 for k in ("compressionNsPerM", "returnNsPerM", "recoverySeconds")), "dissipation invalide")
+        require("unloadEnergyFraction" not in profile or 0 < profile["unloadEnergyFraction"] <= .5,
+                "fraction d'énergie de décharge invalide")
     else:
         require(profile["massKg"] > 0 and min(profile["inertiaKgM2"]) > 0 and len(profile["inertiaKgM2"]) == 3 and
                 0 <= profile["restitution"] <= 1 and profile["groundFriction"] >= 0 and profile["rollingResistance"] >= 0 and
@@ -269,6 +273,46 @@ def auto_rules(directory, rules, profiles, boxes, meshes, placements):
     return new, report
 
 
+def auto_tire_rules(directory, rules, profiles, boxes, meshes, placements, segments, profile="tire-row"):
+    """Link every tire segment without manual link/exclude. Failing segments are skipped and counted by reason.
+    Returns (link rules, manual count, rejection counter)."""
+    stage = directory.name
+    handled = {r["target"] for r in rules if r.get("op") in ("link", "exclude")}
+    manual = sum(1 for r in rules if r.get("op") == "link" and r.get("target") in segments)
+    rejected, new, claimed, seen = Counter(), [], set(), set()
+    tires = {ref: entry for ref, entry in meshes.items() if entry[0]["family"] == "tireBarrier"}
+    for key, segment in sorted(segments.items(), key=lambda kv: (kv[1]["obstacle"], kv[0])):
+        if key in handled:
+            continue
+        if profile not in profiles:
+            rejected["profil absent"] += 1
+            continue
+        try:
+            validate_profile(profiles[profile])
+            refs = []
+            for ref, entry in tires.items():
+                try:
+                    tire(segment, [entry], boxes, placements)
+                    refs.append(ref)
+                except ValueError as error:
+                    if "isolat" not in str(error) and "correspondance" not in str(error):
+                        raise
+            geom, visual, _, replace = tire(segment, [tires[r] for r in refs], boxes, placements)
+            items = {(v["file"], v.get("node"), v.get("primitive"), i) for v in visual
+                     for start, count in v.get("indices", v.get("triangles", [])) for i in range(start, start + count)}
+            if segment["obstacle"] in claimed or items & seen:
+                raise ValueError("conflit de revendication")
+        except (ValueError, KeyError, IndexError) as error:
+            rejected[str(error)] += 1
+            continue
+        claimed.add(segment["obstacle"])
+        seen |= items
+        new.append({"op": "link", "id": f"{stage}-tires-{segment['obstacle']}", "target": key,
+                    "signature": signature(boxes.records[segment["obstacle"]]), "profile": profile, "glb": refs,
+                    "reason": "liaison automatique : rangée de pneus complète derrière la face"})
+    return new, manual, rejected
+
+
 def apply_corrections(directory, rules, profiles, boxes, meshes, placements, segments, families=None):
     objects, issues, excluded, overrides, added = [], [], set(), {}, {}
     candidates = {**{k: row for k, (row, _, _) in meshes.items()}, **placements, **segments}
@@ -362,18 +406,26 @@ def main():
     parser.add_argument("--stage", type=Path, required=True)
     parser.add_argument("--corrections", type=Path, required=True)
     parser.add_argument("--inventory", type=Path)
-    parser.add_argument("--families", choices=["mobile"], help="mobile : n'écrit que les objets mobiles")
+    parser.add_argument("--families", help="liste séparée par des virgules (mobile, tireBarrier) : n'écrit que ces familles")
+    parser.add_argument("--auto-link", dest="auto_link", choices=["tireBarrier"],
+                        help="tireBarrier : lie automatiquement les piles de pneus sans entrée manuelle")
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
     directory = args.stage
     config = read(args.corrections)
     require(config["schemaVersion"] == 1 and config["stage"] == directory.name, "version ou circuit incohérent")
-    families = {args.families} if args.families else None
-    boxes, meshes, placements, segments = detect(directory, tires=families is None)
+    families = set(args.families.split(",")) if args.families else None
+    require(families is None or families <= {"mobile", "tireBarrier"}, "famille inconnue dans --families")
+    boxes, meshes, placements, segments = detect(directory, tires=families is None or "tireBarrier" in families)
     profiles = config["profiles"]
     extra, report = auto_rules(directory, config["corrections"], profiles, boxes, meshes, placements)
+    tire_links = []
+    if args.auto_link == "tireBarrier":
+        tire_links, manual, rejected = auto_tire_rules(directory, config["corrections"], profiles, boxes, meshes, placements, segments)
+        print(f"pneus : {len(tire_links)} liés auto, {manual} manuels, rejets : " +
+              (" ".join(f"{k}={v}" for k, v in sorted(rejected.items())) or "aucun"))
     # Reclassifications come first so that links see the mobile family.
-    rules = [r for r in extra if r["op"] == "reclassify"] + config["corrections"] + [r for r in extra if r["op"] == "link"]
+    rules = [r for r in extra if r["op"] == "reclassify"] + config["corrections"] + [r for r in extra if r["op"] == "link"] + tire_links
     active, issues = apply_corrections(directory, rules, profiles, boxes, meshes, placements, segments, families)
     stage = read(directory / "stage.json")
     sources = {}

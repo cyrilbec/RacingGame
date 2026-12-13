@@ -265,8 +265,14 @@ StageSetup Sebring() => sebringStage.Value;
 Run("barrières pneus : contacts et butée", () => TireBarrierScenarios.Contact(LoadSpecs(porscheConfigPath), Sebring()));
 Run("barrières pneus : état partagé et reset", () => TireBarrierScenarios.SharedAndReset(LoadSpecs(porscheConfigPath), Sebring()));
 Run("barrières pneus : manifeste et repli", () => TireBarrierScenarios.Manifest(Path.Combine(stagesDirectory, "sebring")));
+Run("choc pneus : ChocPneus", () => ChocPneusScenarios.Run(Path.Combine(stagesDirectory, "sebring"), LoadConfiguration(VehicleManifest(ReferenceVehicle)), LoadSpecs(porscheConfigPath)));
+Run("barrières pneus : TireBarrierCullingFingerprint", () => TireBarrierCullingScenarios.Fingerprint(stagesDirectory, LoadConfiguration(VehicleManifest(ReferenceVehicle)), LoadSpecs(porscheConfigPath)));
+Run("barrières pneus : TireBarrierOptionOff", () => TireBarrierOptionScenarios.Off(Path.Combine(stagesDirectory, "sebring"), LoadConfiguration(VehicleManifest(ReferenceVehicle)), LoadSpecs(porscheConfigPath)));
 Run("barrières pneus : empreinte sans configuration", () => TireBarrierScenarios.UnconfiguredFingerprint(LoadSpecs(porscheConfigPath), Sebring()));
 Run("barrières pneus : cycle passif et jonction", TireBarrierScenarios.CycleAndJunction);
+Run("barrières pneus : TireBarrierHysteresisCases", TireBarrierHysteresisScenarios.Cases);
+Run("barrières pneus : TireBarrierHysteresisPassive", TireBarrierHysteresisScenarios.Passive);
+Run("barrières pneus : TireBarrierHysteresisLegacy", TireBarrierHysteresisScenarios.Legacy);
 Run("mobiles bord de piste : état commun et impulsions", MobileObjectScenarios.SharedContact);
 Run("mobiles bord de piste : sommeil réveil et snapshot", MobileObjectScenarios.SleepWakeAndSnapshot);
 Run("mobiles bord de piste : balayage et contact entre objets", MobileObjectScenarios.FastAndObjectContact);
@@ -1110,6 +1116,7 @@ void RegisterStage(string stageId)
     foreach (bool loaded in new[] { false, true })
         Bench($"banc bord de piste {stageId} 1000 Hz {(loaded ? "chargé" : "référence")}",
             () => RealtimeBench.TracksidePilot(LoadSpecs(porscheConfigPath), stage.Value, 1000, loaded, stageId));
+    Bench($"banc barrières {stageId} 2 000 Hz : cadence et coût de AdvanceTireBarriers, à l'arrêt puis en roulant", () => RealtimeBench.TireBarrierCost(LoadSpecs(porscheConfigPath), stage.Value, stageId, 2000));
     if (stageId == "sebring")
         Run("vent : IA par orage (tour complet de Sebring en Storm de travers, sans sortie ni abandon)",
             () => WindScenarios.VerifyAiStorm(stage.Value, ReferenceVehicle, LoadSpecs(porscheConfigPath)));
