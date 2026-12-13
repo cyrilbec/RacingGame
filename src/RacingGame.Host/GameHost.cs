@@ -166,8 +166,9 @@ public sealed partial class GameHost : IGameSession
             stageId = StageCatalog.Discover(store).FirstOrDefault().Id
                 ?? throw new InvalidDataException("No stage package is available.");
         StagePackage package = StageCatalog.ReadPackage(store, stageId);
+        SimulationSettings simulationSettings = SimulationSettings.Load(options.Content.UserDataDirectory);
         StageSetup stage = package.Load(file => StageCatalog.Open(store, stageId, file),
-            SimulationSettings.Load(options.Content.UserDataDirectory).TracksidePhysics);
+            simulationSettings.TracksidePhysics, simulationSettings.TireBarriers);
         if (!conditions.IsDefault) stage = stage.WithConditions(conditions.Weather, conditions.InitialWater, conditions.TireCompound, conditions.TireBlanketC);
 
         // Adversaires : manifestes chargés comme celui du joueur, composé par défaut ; aucun pendant un rejeu (le rejeu ne les connaît pas).

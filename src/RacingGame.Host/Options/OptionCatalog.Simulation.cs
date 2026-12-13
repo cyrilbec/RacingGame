@@ -16,5 +16,7 @@ public sealed partial class OptionCatalog
         { Choices = () => RateChoices });
         Add(new(new("simulation.tracksidePhysics", "simulation", "Physique du bord de piste", OptionKind.Toggle, OptionApply.NextStart, 0, 1, 1, ""),
             () => OptionValue.Of(_settings.Simulation.TracksidePhysics), v => Controls.SetTracksidePhysics(v.AsBool)));
+        Add(new(new("simulation.tireBarriers", "simulation", "Barrières de pneus déformables", OptionKind.Toggle, OptionApply.NextStart, 0, 1, 1, ""),
+            () => OptionValue.Of(_settings.Simulation.TireBarriers), v => Controls.SetTireBarriers(v.AsBool)));
     }
 }

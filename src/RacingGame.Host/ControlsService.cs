@@ -143,8 +143,8 @@ internal sealed partial class ControlsService : IDisposable
         return true;
     }
 
-    public bool SetTracksidePhysics(bool enabled) =>
-        (SimulationSettings.Load(_userData) with { TracksidePhysics = enabled }).Save(_userData);
+    public bool SetTracksidePhysics(bool enabled) => (SimulationSettings.Load(_userData) with { TracksidePhysics = enabled }).Save(_userData);
+    public bool SetTireBarriers(bool enabled) => (SimulationSettings.Load(_userData) with { TireBarriers = enabled }).Save(_userData);
 
     public bool SetForceFeedbackRate(int frequencyHz)
     {
