@@ -276,6 +276,7 @@ Run("mobiles bord de piste : manifeste et repli", () => MobileObjectScenarios.Ma
 Run("bord de piste : ConeProjete", () => BordDePisteScenarios.ConeProjete(Path.Combine(stagesDirectory, "sebring")));
 Run("bord de piste : PanneauIntactLent", () => BordDePisteScenarios.PanneauIntactLent(Path.Combine(stagesDirectory, "sebring")));
 Run("bord de piste : PanneauCasseRapide", () => BordDePisteScenarios.PanneauCasseRapide(Path.Combine(stagesDirectory, "sebring")));
+Run("bord de piste : OptionCoupee", () => BordDePisteScenarios.OptionCoupee(Path.Combine(stagesDirectory, "sebring"), LoadConfiguration(VehicleManifest(ReferenceVehicle)), LoadSpecs(porscheConfigPath)));
 Run("bordpiste : table de liaison (rang, parent, famille, clip, liaisons)", TracksideBindingScenarios.Table);
 foreach (int hz in new[] { 1000, 2000 })
     Bench($"barrières pneus : cadence chargée {hz} Hz", () => RealtimeBench.TireBarrierCadence(LoadSpecs(porscheConfigPath), hz));

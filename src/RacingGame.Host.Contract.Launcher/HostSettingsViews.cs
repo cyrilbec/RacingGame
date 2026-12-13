@@ -23,7 +23,7 @@ public sealed record WeatherSettingsView(int Preset, int Intensity, int Seed, in
     int Wind = 0, int WindDirection = 45, bool WindCar = true, int Temperature = 20, bool ClimateProposal = true, int TireBlanketC = 0);
 
 /// <summary>Jumelle de <c>SimulationSettings</c> (<c>simulation-settings.json</c>), pour l'importation des anciens réglages.</summary>
-public sealed record SimulationSettingsView(int FrequencyHz, int ForceFeedbackHz, bool HighPriority, int? AffinityCore, int MaxCatchUpBatches);
+public sealed record SimulationSettingsView(int FrequencyHz, int ForceFeedbackHz, bool HighPriority, int? AffinityCore, int MaxCatchUpBatches, bool TracksidePhysics = true);
 
 /// <summary>Jumelle de <c>VehicleUserSettings</c> (sans <c>Unknown</c> ni <c>IsDefault</c>, internes au magasin).</summary>
 public sealed record UserSettingsView

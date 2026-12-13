@@ -1,6 +1,8 @@
 using System.Numerics;
 using System.Text.Json;
+using RacingGame.Physics.Configuration;
 using RacingGame.Physics.Contracts;
+using RacingGame.Session.Hosting;
 using RacingGame.Physics.Track;
 using RacingGame.Session;
 
@@ -136,5 +138,30 @@ internal static class BordDePisteScenarios
             Console.WriteLine(FormattableString.Invariant(
                 $"  panneau rapide : casse {delay * 1000:F1} ms après contact, {active} morceaux actifs, tous endormis {asleep / (float)hz:F2} s après la casse"));
         }
+    }
+
+    /// <summary>Sebring option coupée : empreinte identique, au bit, à la même session sans manifeste.</summary>
+    public static void OptionCoupee(string stageDirectory, VehicleConfiguration configuration, VehicleSpecs specs)
+    {
+        Stream Open(string file) => File.OpenRead(Path.Combine(stageDirectory, file));
+        Stream WithoutManifest(string file) => file == "trackside_physics.json" ? throw new FileNotFoundException(file) : Open(file);
+        StagePackage package = StagePackage.Read(Open);
+        string Run(StageSetup stage)
+        {
+            SimulationRate rate = new(SimulationRate.DefaultFrequencyHz);
+            DriverInputs throttle = new() { Throttle = 1f };
+            ComposedSession composed = SessionComposer.Compose(new SessionCompositionRequest(configuration, specs, stage, rate,
+                DriverOverride: new AdversairesScenarios.ConstantDriver(throttle)));
+            using PhysicsSession session = composed.Session;
+            using SolverFingerprintScenarios.BitHasher hasher = new();
+            session.Reset(composed.Spawn);
+            for (int i = 0; i < 20 * rate.FrequencyHz; i++) { VehicleFrame frame = session.Advance().Vehicle; hasher.Frame(in frame); }
+            return hasher.Finish();
+        }
+        StageSetup off = package.Load(Open, tracksidePhysics: false);
+        Check(off.MobileObjects.Length == 0 && off.TireBarriers.Length == 0 && off.TracksideDiagnostics.Length == 0, "OptionCoupee : option coupée mais mobiles, barrières ou diagnostics présents");
+        string coupee = Run(off), sansManifeste = Run(package.Load(WithoutManifest));
+        Console.WriteLine($"  empreinte option coupée {coupee[..16]}, sans manifeste {sansManifeste[..16]}");
+        Check(coupee == sansManifeste, "OptionCoupee : empreinte différente de la session sans manifeste");
     }
 }
