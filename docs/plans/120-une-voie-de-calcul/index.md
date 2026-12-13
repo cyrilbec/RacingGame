@@ -28,6 +28,7 @@ Objectif : retirer l'ancien mode de calcul et `ITireForceModel` sans changer un 
 - Prompt 02 : 2 contrôles « défaut de simulation » convertis au mode physicsModel (NaN injecté en sortie de solveur via NanFrameSolver), aucun seuil réajusté.
 - Prompt 03 : ITireForceModel, BrushTireForceModel et SimulationSetup.TireForceModel retirés ; empreinte solver-m1 inchangée (4 voitures) ; contrôle « frontière du modèle de pneu » supprimé, faute NaN couverte par NanFrameSolver.
 - Prompt 06 : physicsModel obligatoire (loader et solveur) ; solver.json, variantes historiques et HistoricalManifest retirés ; 59 contrôles supprimés (inventaire) ; empreinte solver-m1 inchangée ; échecs de groupe préexistants, vérifiés contre la base (dont « banc réel : mercedes_amg_gt3 »).
+- Prompt 04 : _modelState retiré de TireForces, TireLayers et TireMath (-146 lignes nettes, UpdateTreadTwist et ImplicitStaticSlip supprimés) ; empreinte solver-m1 inchangée (4 voitures) ; échec « host : frameview » préexistant, vérifié contre la base.
 
 ## Prompts
 
@@ -35,7 +36,7 @@ Objectif : retirer l'ancien mode de calcul et `ITireForceModel` sans changer un 
 - [Prompt 02 — Conversion des scénarios de l'ancien mode](prompt-02.md) — Fait
 - [Prompt 03 — Retrait de `ITireForceModel`](prompt-03.md) — Fait
 - [Prompt 06 — Modèle obligatoire, retrait de l'empreinte historique](prompt-06.md) — Fait
-- [Prompt 04 — Retrait de l'ancien mode : pneu](prompt-04.md) — À faire — dépend de 06
+- [Prompt 04 — Retrait de l'ancien mode : pneu](prompt-04.md) — Fait
 - [Prompt 05 — Retrait de l'ancien mode : châssis, direction, état](prompt-05.md) — À faire — dépend de 04
 - [Prompt 07 — Données : radial à source unique, clés sans effet](prompt-07.md) — À faire — dépend de 05
 - [Prompt 08 — Carrossage : migration et activation](prompt-08.md) — À faire — dépend de 07 — essai en jeu
