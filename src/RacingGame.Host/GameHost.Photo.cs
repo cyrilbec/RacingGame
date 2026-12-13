@@ -61,26 +61,4 @@ public sealed partial class GameHost
             case ControlActionKind.PhotoExposureIncrease: _photo.Adjust(PhotoSetting.Exposure, 1); break;
         }
     }
-
-    /// <summary>Publie le bloc photo et impose le champ de vision de la focale choisie ; sans effet hors mode photo.</summary>
-    private void FillPhoto(ref FrameView view)
-    {
-        ref PhotoView photo = ref view.Photo;
-        if (!_photo.Active)
-        {
-            photo = default;
-            return;
-        }
-        float focus = Vector3.Distance(view.Camera.Pose.Position, view.Body.Position);
-        PhotoSharpness sharp = PhotoOptics.Sharpness(_photo.FocalMm, _photo.FNumber, focus);
-        photo.Active = 1;
-        photo.CaptureSerial = _photo.CaptureSerial;
-        photo.FocalMm = _photo.FocalMm;
-        photo.FNumber = _photo.FNumber;
-        photo.ExposureEv = _photo.ExposureEv;
-        photo.FocusMeters = focus;
-        photo.NearSharpMeters = sharp.NearMeters;
-        photo.FarSharpMeters = sharp.FarMeters;
-        view.Camera.FovDegrees = PhotoOptics.VerticalFovDegrees(_photo.FocalMm);
-    }
 }

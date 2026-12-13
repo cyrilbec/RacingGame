@@ -41,6 +41,9 @@ internal sealed class CameraDirector : IHostFeature, IResettableFeature
     /// <summary>Vrai pendant le mode photo : aucun plan de rejeu n'est publié (<c>ReplayShot</c> reste 0).</summary>
     internal bool Suspended { get; set; }
 
+    /// <summary>Lue à chaque image pour <see cref="Suspended"/> (mode photo) ; absente, <see cref="Suspended"/> reste tel que posé.</summary>
+    internal Func<bool>? SuspendedWhen { get; init; }
+
     /// <summary>Passe à la vue suivante de la caméra de l'hôte (l'embarquée garde la vue intérieure) ; absent : rien.</summary>
     internal Action? CycleView { get; set; }
 
@@ -103,6 +106,7 @@ internal sealed class CameraDirector : IHostFeature, IResettableFeature
     public void Publish(in FrameContext context, ref FrameView view)
     {
         view.Camera.ReplayShot = 0;
+        if (SuspendedWhen is { } suspendedWhen) Suspended = suspendedWhen();
         if (!Enabled || Suspended || view.Replay.Active == 0) return;
         KeepInteriorView(in view.Camera);
 

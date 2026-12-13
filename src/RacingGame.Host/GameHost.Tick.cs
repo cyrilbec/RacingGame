@@ -18,9 +18,18 @@ public sealed partial class GameHost
     private int? _engagedGear;
     private long _displayedAttempt = -1;
     private FreeCameraInput _freeInput;
-    /// <summary>Oiseaux (plan 64) : null sans circuit à oiseaux ou densité <c>None</c> ; appelé après <see cref="CameraDirector"/>.</summary>
-    private BirdPublisher? _birdPublisher;
-    internal BirdPublisher? Birds => _birdPublisher;
+    /// <summary>Oiseaux (plan 64) : null sans circuit à oiseaux ou densité <c>None</c>.</summary>
+    internal BirdPublisher? Birds => Feature<BirdPublisher>();
+
+    /// <summary>Premier module de ce type, ou null ; sans allocation.</summary>
+    private T? Feature<T>() where T : class, IHostFeature
+    {
+        foreach (IHostFeature feature in _features)
+            if (feature is T typed) return typed;
+        return null;
+    }
+
+    private WindscreenBuffer? _windscreen => Feature<WindscreenFeature>()?.Buffer;
     /// <summary>La file de prélèvement des oiseaux existe (scénarios : absente sans oiseaux).</summary>
     internal bool HasWildlifeTraffic => _composed?.Session.WildlifeTraffic is not null;
 
@@ -30,13 +39,8 @@ public sealed partial class GameHost
         return new WeatherSources(_conditions.Weather, water is not null, water?.Latest, water?.Road,
             water?.Settings.WetnessReferenceMeters ?? 0f, _conditions.TireCompound, _conditions.Wind);
     }
-    private readonly ParticlePublisher _particlePublisher = new();
     private int _emitterCapacityPercent = 100;
     private bool _particleLighting = true;
-    private readonly VergePublisher _vergePublisher = new();
-    private readonly ScatterPublisher _scatterPublisher;
-    private readonly CameraDirector _cameraDirector = new();
-    private readonly WakePublisher _wakePublisher = new();
     private (Vector3 Hood, Vector3 Rear)? _bodyAnchors;
     private BodyAnchorsView _bodyAnchorsView;
     private bool _hasViewerPose;
@@ -124,13 +128,6 @@ public sealed partial class GameHost
             _bodyMotion.Reset();
             _cameraMotion.Reset();
             foreach (IResettableFeature feature in _resettable) feature.Reset();
-            _particlePublisher.Reset();
-            _driverPublisher.Reset();
-            _windscreen?.Reset();
-            _vergePublisher.Reset();
-            _scatterPublisher.Reset();
-            _cameraDirector.Reset();
-            _birdPublisher?.Reset();
         }
 
         VehicleFrame frame = presentation.Vehicle;
@@ -167,19 +164,6 @@ public sealed partial class GameHost
         // Publieurs de présentation, dans l'ordre des dépendances (pneus et adversaires avant la surface et les effets, météo avant la surface et les adversaires).
         foreach (IHostFeature feature in _features) feature.Publish(in context, ref view);
         if (_dashboardRehearsal is not null) view.DashScreen = _rehearsedScreen;
-        _effectsPublisher?.CopyTextures(_buffers);
-        _particlePublisher.Publish(in view, _coordinates, _buffers);
-        _vergePublisher.Update(VergePublisher.Ground(_coordinates, state.PositionMeters));
-        _scatterPublisher.Update(_buffers.RubberTexture, rubberRevision, _coordinates.Position(state.PositionMeters), (float)Math.Clamp(delta, 0.0, 0.1));
-        view.Scatter = new ScatterView { Revision = _scatterPublisher.Revision, ChunkCount = _scatterPublisher.ChunkCount, MarbleCount = _scatterPublisher.MarbleCount, DebrisCount = _scatterPublisher.DebrisCount };
-        _cameraDirector.Suspended = _photo.Active;
-        _cameraDirector.Publish(in context, ref view);
-        FillPhoto(ref view);
-        _birdPublisher?.Publish(in context, ref view);
-        _wakePublisher.Publish(in context, ref view);
-        if (_userSettings is { } userSettings) _driverPublisher.Publish(in context, ref view, userSettings);
-        _windscreen?.Step((float)Math.Clamp(_interpolator.AdvancedSeconds, 0d, .1d), view.Weather.RainRateMmPerHour,
-            view.WindscreenSprayKgPerM2PerS, in view.Wipers, _bodyMotion);
     }
 
     private CameraPose UpdateCamera(in VehicleState state, in InterpolatedPresentation presentation, double delta)

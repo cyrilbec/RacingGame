@@ -50,8 +50,6 @@ public sealed partial class GameHost : IGameSession
     private AudioRuntime? _audio;
     private VehiclePresentationInterpolator _interpolator = new();
     private readonly IReadOnlyList<OpponentVehicle> _opponentVehicles;
-    private readonly DriverPublisher _driverPublisher;
-    private WindscreenBuffer? _windscreen;
     private DashboardLimits _dashboardLimits = DashboardLimits.Default;
     private ReplayDirector? _replayDirector;
     private PauseArbiter? _pause;
@@ -66,7 +64,6 @@ public sealed partial class GameHost : IGameSession
     private IResettableFeature[] _resettable = [];
     private WeatherPublisher? _weatherPublisher;
     private DashboardPublisher? _dashboardPublisher;
-    private EffectsPublisher? _effectsPublisher;
     private TyresPublisher? _tires;
     private float _rainOverride = -1f;
     private bool _disposed;
@@ -77,11 +74,9 @@ public sealed partial class GameHost : IGameSession
     {
         _router = new InputRouter(this);
         _opponentVehicles = opponents;
-        _scatterPublisher = new ScatterPublisher(ScatterRadiusMeters);
         _options = options;
         _commands = new HostCommands(this);
         _definition = definition;
-        _driverPublisher = new DriverPublisher(definition.Visual.Keychain);
         _specs = specs;
         _damageMaxCrush = SessionInfoBuilder.DamageZones(specs.Damage);
         _stage = stage;
@@ -92,8 +87,6 @@ public sealed partial class GameHost : IGameSession
             specs.EngineRedlineRpm, specs.EngineThermal?.WaterAlarmC ?? EngineThermalSpecs.DefaultWaterAlarmC,
             specs.EngineThermal?.OilAlarmC ?? EngineThermalSpecs.DefaultOilAlarmC, specs.PitLimiter?.SpeedLimitKph ?? PitLimiterSpecs.DefaultSpeedLimitKph,
             [.. specs.Cockpit?.EngineMaps?.Select(map => map.Name) ?? []]);
-        _cameraDirector.Enabled = options.ReplayCameras;
-        _cameraDirector.CycleView = _camera.ToggleView;
         _conditions = conditions;
         _vehicleId = vehicleId;
         _stageId = stageId;
@@ -102,8 +95,6 @@ public sealed partial class GameHost : IGameSession
         _store = options.Content.AsContentStore();
         Anchors = CameraAnchors.Default;
         Terrain = stage.Terrain;
-        // Bas-côtés : seulement pour les circuits de style d'herbe 2 (comme le client Godot).
-        _vergePublisher.Configure(RacingGame.Frontend.Scene.GrassLayout.ReadStyle(_store, stageId) == 2 ? stage.Terrain.Triangles : null, _coordinates);
         _camera.GroundHeightIso = GroundHeightIsoAt;
     }
 
@@ -456,8 +447,6 @@ public sealed partial class GameHost : IGameSession
         _audio?.Dispose();
         _audio = null;
         for (int i = _features.Length - 1; i >= 0; i--) (_features[i] as IDisposable)?.Dispose();
-        _vergePublisher.Dispose();
-        _scatterPublisher.Dispose();
         _link?.Send(new EndedMessage("quit"));
         _link?.Dispose();
         _link = null;

@@ -99,7 +99,6 @@ public sealed partial class GameHost
             FfbStatusLabels = string.Join('\n', Enum.GetValues<RacingGame.ForceFeedback.ForceFeedbackStatus>().Select(s => HostBuffers.DescribeFfbStatus((byte)s))),
             TracksideObjects = BuildTracksideObjects(),
         };
-        _cameraDirector.ConfigureRoad(_info.Stage.RoadFrameAt, _info.Stage.RoadLengthMeters, _info.Stage.StartStation, _coordinates, GroundHeightIsoAt);
         if (_opponentVehicles.Count > 0)
         {
             VehicleSpawn[] grid = GridSpawns.Behind(_stage, composed.Spawn, _opponentVehicles.Count);
@@ -114,29 +113,14 @@ public sealed partial class GameHost
             _info = _info with { Opponents = infos };
         }
         ConfigureWildlife(composed);
-        _buffers = new HostBuffers(SkidMarkQueue.DefaultCapacity, RubberCapacity(composed), WaterCapacity(composed), birdCapacity: _birdDefinition is null ? 0 : HostBufferLimits.BirdCapacity, tracksideCapacity: _info.TracksideObjects.Count) { Windscreen = _windscreen, Verge = _vergePublisher, Scatter = _scatterPublisher };
+        _buffers = new HostBuffers(SkidMarkQueue.DefaultCapacity, RubberCapacity(composed), WaterCapacity(composed), birdCapacity: _birdDefinition is null ? 0 : HostBufferLimits.BirdCapacity, tracksideCapacity: _info.TracksideObjects.Count);
         _buffers.ConfigureTrackside(_info.TracksideObjects);
-        _scatterPublisher.Configure(_info.Stage, _coordinates, _buffers.RubberTexture.Length);
-        _particlePublisher.ConfigureTrackside(_info.TracksideObjects.Count);
-        _particlePublisher.Configure(0, _info.Vehicle.Dynamics.FrontWheelRadiusMeters, _info.Vehicle.Dynamics.WheelRadiusMeters);
         // Lecture unique à l'ouverture de la session : le pas ne lit aucun fichier.
         HostSettings settings = Settings;
         HostRenderQuality quality = settings.RenderQuality;
         int Effective(HostRenderSetting s) => RenderSettingTable.Effective(s, quality, settings.RenderSetting(s), _options.Content.Engine);
-        _particlePublisher.ConfigureSprayRange(Effective(HostRenderSetting.SprayRange));
         _emitterCapacityPercent = Effective(HostRenderSetting.EmitterCapacity);
         _particleLighting = Effective(HostRenderSetting.ParticleLighting) != 0;
-        {
-            IReadOnlyList<VehicleInfo> opponentInfos = _info.Opponents;
-            for (int i = 0; i < opponentInfos.Count && i + 1 < FrameView.MaxSprayCars; i++)
-            {
-                VehicleDynamicsInfo d = opponentInfos[i].Dynamics;
-                _particlePublisher.Configure(i + 1, d.FrontWheelRadiusMeters, d.WheelRadiusMeters);
-                // Centres de roue dans le repère de la caisse (ISO) : mêmes formules que VehicleSpecs.GetWheelOffset.
-                _particlePublisher.ConfigureWheelOffsets(i + 1, [
-                    WheelOffset(d, true, true), WheelOffset(d, true, false), WheelOffset(d, false, true), WheelOffset(d, false, false)]);
-            }
-        }
         // Ciel : réglage Heure lu au départ de la séance ; site absent en mode Date : mode Actuel, journalisé une fois.
         SiteInfo? site = SiteData.Load(_store, _stageId);
         if (Settings.Time.Mode == HostTimeMode.Date && site is null) Report(HostLogLevel.Warning, $"SITE absent {_stageId}");
@@ -146,17 +130,17 @@ public sealed partial class GameHost
             FuelDensityKgPerLiter = _fuelDensityKgPerLiter, ReplayDurationSeconds = _replayFile?.DurationSeconds ?? 0d, Info = _info,
             Settings = settings, Store = _store, StageId = _stageId, Site = site, DashboardLimits = _dashboardLimits,
             EffectiveRender = Effective, WeatherSources = WeatherSourcesOfFrame,
+            Buffers = _buffers, Coordinates = _coordinates, Composed = composed, Stage = _stage, BodyMotion = _bodyMotion,
+            ScatterRadiusMeters = ScatterRadiusMeters, UserSettings = () => _userSettings, Photo = _photo, CycleCameraView = _camera.ToggleView,
+            GroundHeightIso = GroundHeightIsoAt, BirdDefinition = _birdDefinition, BirdDensity = WildlifeDensity,
+            ViewerIsoPosition = () => _hasViewerPose ? _coordinates.ToIsoPosition(_viewerPose.Position) : null,
         };
         _features = HostFeatures.Build(features);
         _resettable = [.. _features.OfType<IResettableFeature>()];
         _tires = features.Get<TyresPublisher>();
         _weatherPublisher = features.Get<WeatherPublisher>();
         _dashboardPublisher = features.Get<DashboardPublisher>();
-        _effectsPublisher = features.Get<EffectsPublisher>();
         if (_rainOverride >= 0f) _weatherPublisher?.SetRainOverride(_rainOverride);
-        if (_birdDefinition is { } birds)
-            _birdPublisher = new BirdPublisher(new BirdWorld(birds, WildlifeDensity), birds, composed.Session.WildlifeTraffic!, _buffers, WeatherSourcesOfFrame,
-                () => _hasViewerPose ? _coordinates.ToIsoPosition(_viewerPose.Position) : null);
     }
 
     private RacingGame.Frontend.Wildlife.BirdWorldDefinition? _birdDefinition;
@@ -166,19 +150,11 @@ public sealed partial class GameHost
     private void ConfigureWildlife(ComposedSession composed)
     {
         _birdDefinition = null;
-        _birdPublisher = null;
         if (WildlifeDensity != HostBirdDensity.None)
             _birdDefinition = RacingGame.Frontend.Wildlife.WildlifeData.TryLoad(_store, _stageId);
         if (_birdDefinition is not null) composed.Session.ConfigureWildlifeTraffic();
         // Désactivation totale : le client ne reçoit aucune espèce, donc ne charge rien.
         else if (_info?.StageScene is { } scene && scene.Birds.Species.Count > 0) _info = _info with { StageScene = scene with { Birds = new BirdSceneInfo([]) } };
-    }
-
-    private static System.Numerics.Vector3 WheelOffset(VehicleDynamicsInfo d, bool front, bool left)
-    {
-        float half = (front ? d.FrontTrackMeters : d.RearTrackMeters) * 0.5f;
-        return new(front ? d.FrontAxleOffsetMeters : d.RearAxleOffsetMeters, (left ? half : -half) - d.CenterOfMassLateralOffsetMeters,
-            (front ? d.FrontWheelRadiusMeters : d.WheelRadiusMeters) - d.CenterOfMassHeightMeters);
     }
 
     /// <summary>

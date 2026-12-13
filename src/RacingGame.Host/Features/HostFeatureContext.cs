@@ -1,10 +1,15 @@
+using System.Numerics;
 using RacingGame.Frontend;
 using RacingGame.Frontend.Content;
 using RacingGame.Frontend.Settings;
 using RacingGame.Frontend.Sky;
 using RacingGame.Physics.Configuration;
 using RacingGame.Physics.Contracts;
+using RacingGame.Frontend.Wildlife;
+using RacingGame.Physics.Presentation;
+using RacingGame.Physics.Track;
 using RacingGame.Session;
+using RacingGame.Session.Hosting;
 
 namespace RacingGame.Host.Features;
 
@@ -32,6 +37,24 @@ internal sealed class HostFeatureContext
     public required Func<HostRenderSetting, int> EffectiveRender { get; init; }
     /// <summary>Sources de la météo à chaque image (chronologie, eau, route, composé, vent).</summary>
     public required Func<WeatherSources> WeatherSources { get; init; }
+    public required HostBuffers Buffers { get; init; }
+    public required EngineCoordinates Coordinates { get; init; }
+    public required ComposedSession Composed { get; init; }
+    public required StageSetup Stage { get; init; }
+    public required VehicleBodyMotion BodyMotion { get; init; }
+    /// <summary>Rayon de pose des billes et débris (m), lu par le module à chaque reconstruction.</summary>
+    public required Func<float> ScatterRadiusMeters { get; init; }
+    /// <summary>Réglages utilisateur du véhicule (null tant que non lus), relus à chaque image.</summary>
+    public required Func<RacingGame.Controls.VehicleUserSettings?> UserSettings { get; init; }
+    public required PhotoMode Photo { get; init; }
+    /// <summary>Passe à la vue suivante de la caméra de l'hôte.</summary>
+    public required Action CycleCameraView { get; init; }
+    public required Func<Vector3, float?> GroundHeightIso { get; init; }
+    /// <summary>Oiseaux décrits par la spéciale ; null sans oiseaux (densité <c>None</c> ou pas de <c>wildlife.json</c>).</summary>
+    public required BirdWorldDefinition? BirdDefinition { get; init; }
+    public required HostBirdDensity BirdDensity { get; init; }
+    /// <summary>Position ISO de la caméra réellement affichée, ou null tant que le moteur n'en a pas fourni.</summary>
+    public required Func<Vector3?> ViewerIsoPosition { get; init; }
 
     /// <summary>Module déjà créé de ce type, ou null.</summary>
     public T? Get<T>() where T : class, IHostFeature

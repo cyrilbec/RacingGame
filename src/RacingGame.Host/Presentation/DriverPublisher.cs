@@ -1,6 +1,7 @@
 using System.Numerics;
 using RacingGame.Controls;
 using RacingGame.Frontend;
+using RacingGame.Host.Features;
 using RacingGame.Physics.Configuration;
 
 namespace RacingGame.Host;
@@ -11,8 +12,18 @@ namespace RacingGame.Host;
 /// peluche ne le sont pas (objets physiques). Les volumes de contact et la distance boucle-centre de la peluche sont mesurés par le client
 /// sur son modèle ; sans eux, aucun contact. Aucune allocation par image.
 /// </summary>
-internal sealed class DriverPublisher
+internal sealed class DriverPublisher : IHostFeature, IResettableFeature
 {
+    private readonly Func<VehicleUserSettings?>? _user;
+
+    public string Name => "driver";
+
+    /// <summary>Sans réglages utilisateur (pas encore lus), rien n'est publié.</summary>
+    public void Publish(in FrameContext context, ref FrameView view)
+    {
+        if (_user?.Invoke() is { } user) Publish(in context, ref view, user);
+    }
+
     private static readonly EngineCoordinates ModelAxes = new(EngineAxes.Godot);
     private const float SettleStepSeconds = 1f / 120f, MaxSettleSeconds = 60f;
 
@@ -22,8 +33,9 @@ internal sealed class DriverPublisher
     private Presentation.KeychainPendulumSettings? _keychainSettings;
     private KeychainContactsCommand? _contacts;
 
-    public DriverPublisher(VehicleKeychainConfiguration? keychain)
+    public DriverPublisher(VehicleKeychainConfiguration? keychain, Func<VehicleUserSettings?>? user = null)
     {
+        _user = user;
         if (keychain is not { Enabled: true, Model: not null }) return;
         // Mêmes champs que le client Godot (VehicleView) : les autres gardent leur valeur par défaut.
         RacingGame.Physics.Presentation.KeychainPendulumSettings s = keychain.ToSettings();

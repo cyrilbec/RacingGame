@@ -137,7 +137,7 @@ public sealed class HostBuffers(int skidCapacity, int rubberTextureBytes, int wa
     internal Span<byte> SoilRutsWriteArea => _soilRuts;
 
     /// <summary>Carte des bas-côtés (plan 71, prompt 06) : publieur possédé par l'hôte.</summary>
-    internal VergePublisher? Verge { get; init; }
+    internal VergePublisher? Verge { get; set; }
     /// <summary>Distance au bitume et aux vibreurs (R8, <see cref="RacingGame.Frontend.Scene.VergeMap.Texels"/>², 5 m sur 255), valable depuis <see cref="VergeRevision"/> ; vide sans carte.</summary>
     public ReadOnlySpan<byte> VergeMap => Verge is { Revision: > 0 } v ? v.Map : default;
     /// <summary>Origine de la fenêtre des bas-côtés dans le plan du sol du moteur (m) ; fenêtre de <see cref="RacingGame.Frontend.Scene.VergeMap.WindowMeters"/> m.</summary>
@@ -146,7 +146,7 @@ public sealed class HostBuffers(int skidCapacity, int rubberTextureBytes, int wa
     public uint VergeRevision => Verge?.Revision ?? 0u;
 
     /// <summary>Billes et débris de bord de piste (plan 71, prompt 07) : publieur possédé par l'hôte.</summary>
-    internal ScatterPublisher? Scatter { get; init; }
+    internal ScatterPublisher? Scatter { get; set; }
     /// <summary>Billes et débris posés par l'hôte (format de <see cref="ScatterPublisher"/>), valables depuis <c>Scatter.Revision</c> de la vue ; vide sans révision.</summary>
     public ReadOnlySpan<byte> ScatterBlob => Scatter is { } s ? s.Blob : default;
 

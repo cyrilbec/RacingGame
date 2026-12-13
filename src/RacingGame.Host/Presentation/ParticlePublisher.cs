@@ -1,5 +1,6 @@
 using System.Numerics;
 using RacingGame.Frontend;
+using RacingGame.Host.Features;
 
 namespace RacingGame.Host;
 
@@ -7,8 +8,17 @@ namespace RacingGame.Host;
 /// Placement des particules de pneus et de gerbes (plan 81, <c>contrat-placement.md</c>) : calcul en ISO 8855, sortie dans le repère du moteur.
 /// Pneus du joueur seulement (les gerbes arrivent au prompt 08). Générateur SplitMix64 en champ, aucune allocation par image.
 /// </summary>
-internal sealed class ParticlePublisher
+internal sealed class ParticlePublisher : IHostFeature, IResettableFeature
 {
+    private readonly HostBuffers? _buffers;
+
+    /// <param name="buffers">Tampons où déposer les naissances ; absent : seul <see cref="Publish(in FrameView, EngineCoordinates, HostBuffers)"/> est utilisable.</param>
+    public ParticlePublisher(HostBuffers? buffers = null) => _buffers = buffers;
+
+    public string Name => "particles";
+
+    public void Publish(in FrameContext context, ref FrameView view) => Publish(in context.Built, context.Coordinates, _buffers!);
+
     private const float DefaultRadius = 0.33f, Deg2Rad = MathF.PI / 180f;
     private static readonly Vector3 Up = new(0f, 0f, 1f);
 

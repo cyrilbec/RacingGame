@@ -1,6 +1,9 @@
+using System.Numerics;
+using RacingGame.Frontend.Scene;
 using RacingGame.Frontend.Settings;
 using RacingGame.Frontend.Sky;
 using RacingGame.Host.Presentation;
+using RacingGame.Host.Wildlife;
 using RacingGame.Physics.Configuration;
 using RacingGame.Physics.Presentation;
 
@@ -27,6 +30,16 @@ internal static class HostFeatures
         new("sky", CreateSky, [nameof(FrameView.Sky)], Provisional),
         new("seasons", CreateSeasons, [nameof(FrameView.Season)], Provisional),
         new("lamps", CreateLamps, [nameof(FrameView.Lamps)], Provisional),
+        new("effects-textures", CreateEffectsTextures, [], Provisional),
+        new("particles", CreateParticles, [], Provisional),
+        new("verge", CreateVerge, [], Provisional),
+        new("scatter", CreateScatter, [nameof(FrameView.Scatter)], Provisional),
+        new("camera", CreateCamera, [nameof(FrameView.Camera)], Provisional),
+        new("photo", context => new PhotoFeature(context.Photo), [nameof(FrameView.Photo)], Provisional),
+        new("birds", CreateBirds, [nameof(FrameView.BirdCount)], Provisional),
+        new("wake", _ => new WakePublisher(), [nameof(FrameView.Wake)], Provisional),
+        new("driver", CreateDriver, [nameof(FrameView.Driver), nameof(FrameView.WindowNet), nameof(FrameView.View), nameof(FrameView.Keychain)], Provisional),
+        new("windscreen", context => new WindscreenFeature(context.BodyMotion), [], Provisional),
     ];
 
     /// <summary>Crée les modules dans l'ordre de <see cref="All"/> ; une fabrique qui rend null laisse la fonctionnalité éteinte.</summary>
@@ -87,6 +100,65 @@ internal static class HostFeatures
         if (context.Get<WeatherFxPublisher>() is { } weatherFx) weatherFx.SunHazeSource = () => sky.SunHaze;
         return sky;
     }
+
+    private static IHostFeature? CreateEffectsTextures(HostFeatureContext context) =>
+        context.Get<EffectsPublisher>() is { } effects ? new EffectsTexturesFeature(effects, context.Buffers) : null;
+
+    private static IHostFeature CreateParticles(HostFeatureContext context)
+    {
+        ParticlePublisher particles = new(context.Buffers);
+        particles.ConfigureTrackside(context.Info.TracksideObjects.Count);
+        particles.Configure(0, context.Info.Vehicle.Dynamics.FrontWheelRadiusMeters, context.Info.Vehicle.Dynamics.WheelRadiusMeters);
+        particles.ConfigureSprayRange(context.EffectiveRender(HostRenderSetting.SprayRange));
+        IReadOnlyList<VehicleInfo> opponents = context.Info.Opponents;
+        for (int i = 0; i < opponents.Count && i + 1 < FrameView.MaxSprayCars; i++)
+        {
+            VehicleDynamicsInfo d = opponents[i].Dynamics;
+            particles.Configure(i + 1, d.FrontWheelRadiusMeters, d.WheelRadiusMeters);
+            // Centres de roue dans le repère de la caisse (ISO) : mêmes formules que VehicleSpecs.GetWheelOffset.
+            particles.ConfigureWheelOffsets(i + 1, [WheelOffset(d, true, true), WheelOffset(d, true, false), WheelOffset(d, false, true), WheelOffset(d, false, false)]);
+        }
+        return particles;
+    }
+
+    private static Vector3 WheelOffset(VehicleDynamicsInfo d, bool front, bool left)
+    {
+        float half = (front ? d.FrontTrackMeters : d.RearTrackMeters) * 0.5f;
+        return new(front ? d.FrontAxleOffsetMeters : d.RearAxleOffsetMeters, (left ? half : -half) - d.CenterOfMassLateralOffsetMeters,
+            (front ? d.FrontWheelRadiusMeters : d.WheelRadiusMeters) - d.CenterOfMassHeightMeters);
+    }
+
+    /// <summary>Bas-côtés : seulement pour les circuits de style d'herbe 2 (comme le client Godot).</summary>
+    private static IHostFeature CreateVerge(HostFeatureContext context)
+    {
+        VergePublisher verge = new();
+        verge.Configure(GrassLayout.ReadStyle(context.Store, context.StageId) == 2 ? context.Stage.Terrain.Triangles : null, context.Coordinates);
+        context.Buffers.Verge = verge;
+        return verge;
+    }
+
+    private static IHostFeature CreateScatter(HostFeatureContext context)
+    {
+        ScatterPublisher scatter = new(context.ScatterRadiusMeters);
+        scatter.Configure(context.Info.Stage, context.Coordinates, context.Buffers.RubberTexture.Length);
+        scatter.Attach(context.Buffers);
+        context.Buffers.Scatter = scatter;
+        return scatter;
+    }
+
+    private static IHostFeature CreateCamera(HostFeatureContext context)
+    {
+        CameraDirector director = new() { Enabled = context.Options.ReplayCameras, CycleView = context.CycleCameraView, SuspendedWhen = () => context.Photo.Active };
+        director.ConfigureRoad(context.Info.Stage.RoadFrameAt, context.Info.Stage.RoadLengthMeters, context.Info.Stage.StartStation, context.Coordinates, context.GroundHeightIso);
+        return director;
+    }
+
+    private static IHostFeature? CreateBirds(HostFeatureContext context) =>
+        context.BirdDefinition is { } birds
+            ? new BirdPublisher(new BirdWorld(birds, context.BirdDensity), birds, context.Composed.Session.WildlifeTraffic!, context.Buffers, context.WeatherSources, context.ViewerIsoPosition)
+            : null;
+
+    private static IHostFeature CreateDriver(HostFeatureContext context) => new DriverPublisher(context.Definition.Visual.Keychain, context.UserSettings);
 
     private static IHostFeature CreateSeasons(HostFeatureContext context)
     {
