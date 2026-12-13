@@ -61,7 +61,7 @@
     "steeringRateRadPerSecond": 2.6,
     "assistLateralAccelerationMps2": 22,
     "steering": {
-      "system": { "inertiaKgM2": 0.02, "frictionNm": 0.5, "dampingNmsPerRad": 0.7 },
+      "system": { "inertiaKgM2": 0.02, "frictionNm": 0.3, "dampingNmsPerRad": 0.7 },
       "staticTwistStiffnessNmPerRad": 180,
       "staticTwistFrictionRadiusMeters": 0.04
     },
@@ -356,14 +356,14 @@
                 "loadSensitivity": 0.14, "lateralRelaxationLengthMeters": 0.24,
                 "brakeSlip": { "peakSlipRatio": 0.15, "lockedGripFraction": 0.73 },
                 "tractionSlip": { "peakSlipRatio": 0.13, "spinningGripFraction": 0.80 },
-                "pneumaticTrail": { "nominalMeters": 0.031, "loadExponent": 0.2, "decayExponent": 3 }
+                "pneumaticTrail": { "nominalMeters": 0.031, "loadExponent": 0.2, "decayExponent": 2.0 }
               },
               "rear": {
                 "longitudinalGrip": 1.69, "lateralGrip": 1.81, "peakSlipAngleDegrees": 8, "rollingResistance": 0.014,
                 "loadSensitivity": 0.14, "lateralRelaxationLengthMeters": 0.27,
                 "brakeSlip": { "peakSlipRatio": 0.15, "lockedGripFraction": 0.73 },
                 "tractionSlip": { "peakSlipRatio": 0.13, "spinningGripFraction": 0.80 },
-                "pneumaticTrail": { "nominalMeters": 0.033, "loadExponent": 0.2, "decayExponent": 3 }
+                "pneumaticTrail": { "nominalMeters": 0.033, "loadExponent": 0.2, "decayExponent": 2.0 }
               }
             },
             "surfaces": {
@@ -381,14 +381,14 @@
                 "loadSensitivity": 0.14, "lateralRelaxationLengthMeters": 0.24,
                 "brakeSlip": { "peakSlipRatio": 0.15, "lockedGripFraction": 0.73 },
                 "tractionSlip": { "peakSlipRatio": 0.13, "spinningGripFraction": 0.80 },
-                "pneumaticTrail": { "nominalMeters": 0.031, "loadExponent": 0.2, "decayExponent": 3 }
+                "pneumaticTrail": { "nominalMeters": 0.031, "loadExponent": 0.2, "decayExponent": 2.0 }
               },
               "rear": {
                 "longitudinalGrip": 1.76, "lateralGrip": 1.90, "peakSlipAngleDegrees": 8, "rollingResistance": 0.015,
                 "loadSensitivity": 0.14, "lateralRelaxationLengthMeters": 0.27,
                 "brakeSlip": { "peakSlipRatio": 0.15, "lockedGripFraction": 0.73 },
                 "tractionSlip": { "peakSlipRatio": 0.13, "spinningGripFraction": 0.80 },
-                "pneumaticTrail": { "nominalMeters": 0.033, "loadExponent": 0.2, "decayExponent": 3 }
+                "pneumaticTrail": { "nominalMeters": 0.033, "loadExponent": 0.2, "decayExponent": 2.0 }
               }
             },
             "surfaces": {
@@ -408,14 +408,14 @@
                 "loadSensitivity": 0.14, "lateralRelaxationLengthMeters": 0.26,
                 "brakeSlip": { "peakSlipRatio": 0.16, "lockedGripFraction": 0.69 },
                 "tractionSlip": { "peakSlipRatio": 0.14, "spinningGripFraction": 0.76 },
-                "pneumaticTrail": { "nominalMeters": 0.032, "loadExponent": 0.2, "decayExponent": 3 }
+                "pneumaticTrail": { "nominalMeters": 0.032, "loadExponent": 0.2, "decayExponent": 2.0 }
               },
               "rear": {
                 "longitudinalGrip": 1.44, "lateralGrip": 1.52, "peakSlipAngleDegrees": 9, "rollingResistance": 0.018,
                 "loadSensitivity": 0.14, "lateralRelaxationLengthMeters": 0.29,
                 "brakeSlip": { "peakSlipRatio": 0.16, "lockedGripFraction": 0.69 },
                 "tractionSlip": { "peakSlipRatio": 0.14, "spinningGripFraction": 0.76 },
-                "pneumaticTrail": { "nominalMeters": 0.034, "loadExponent": 0.2, "decayExponent": 3 }
+                "pneumaticTrail": { "nominalMeters": 0.034, "loadExponent": 0.2, "decayExponent": 2.0 }
               }
             },
             "surfaces": {

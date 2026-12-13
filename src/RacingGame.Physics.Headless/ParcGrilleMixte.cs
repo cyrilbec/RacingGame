@@ -321,12 +321,12 @@ internal static class ParcGrilleMixte
         string Signature(Func<string, int> revisionOf, params string[] ids) =>
             PhysicsModelSignature.Build([.. ids.Select(id => new PhysicsModelCar(id, revisionOf(id)))]);
         string mixed = Signature(id => id is "indycar_2026_road" or "porsche_992_gt3_cup" ? 1 : 0, Cars);
-        Require(mixed == "m5|opp=550|indycar_2026_road:1,mercedes_amg_gt3:0,porsche_992_gt3_cup:1,2024_porsche_992_gt3_r:0", $"signature de grille mixte {mixed}");
+        Require(mixed == "m6|opp=550|indycar_2026_road:1,mercedes_amg_gt3:0,porsche_992_gt3_cup:1,2024_porsche_992_gt3_r:0", $"signature de grille mixte {mixed}");
         Require(Signature(_ => 0, Cars) == "legacy", "une grille des copies d'origine doit porter legacy");
         foreach (string id in Cars)
         {
-            Require(Signature(_ => PhysicsModelConfiguration.RevisionOf(Configuration(Manifest(packagesDirectory, id))), id) == $"m5|opp=550|{id}:1",
-                $"{Short(id)} : la signature de la voiture seule doit être m5|opp=550|{id}:1");
+            Require(Signature(_ => PhysicsModelConfiguration.RevisionOf(Configuration(Manifest(packagesDirectory, id))), id) == $"m6|opp=550|{id}:1",
+                $"{Short(id)} : la signature de la voiture seule doit être m6|opp=550|{id}:1");
             Require(Signature(_ => PhysicsModelConfiguration.RevisionOf(Configuration(HistoricalManifest(id))), id) == "legacy", $"{Short(id)} : la copie d'origine doit porter legacy");
         }
 
@@ -339,7 +339,7 @@ internal static class ParcGrilleMixte
         foreach (string id in Cars)
         {
             string modernSha = ShaOf(Manifest(packagesDirectory, id)), oldSha = ShaOf(HistoricalManifest(id));
-            string solo = $"m5|opp=550|{id}:1";
+            string solo = $"m6|opp=550|{id}:1";
             ReplayEnvironment Environment(string signature, string sha) => ReplayEnvironment.Current(id, "s", sha, stageSha, 1000, signature);
             Require(modernSha != oldSha, $"{Short(id)} : l'empreinte de configuration du manifeste livré doit différer de celle de la copie d'origine");
             // Même mode : exact. Autre mode : refus nommant les deux signatures (changer de mode refuse, pas un avertissement).
