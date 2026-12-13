@@ -30,6 +30,7 @@ Objectif : plots et panneaux percutables et cassables sur Sebring, Daytona, Long
 - Prompt 01 : inventaire plots/panneaux : plots retenus sebring 1, daytona 0, long_beach 12, road_atlanta 0 ; panneaux libres retenus 0 sur les 4 circuits ; brake_board dressing sebring 10, road_atlanta 6.
 - Prompt 02 : scénarios `ConeProjete`, `PanneauIntactLent`, `PanneauCasseRapide` passent (plages inchangées) après correction de `ResolveGround` (contact sur les sommets) et `braking-board` breakForceN 800 → 1180 (décision utilisateur, hors prompt). Contrôle « sillage 0 allocation » rendu stable (retente si le JIT compile pendant la fenêtre ; seuil 0 inchangé).
 - Prompt 02 : AVERT de cadence **préexistant** à 1 000 Hz sur le peloton 31 adversaires (mode d'origine compris : 816 pas/s, p99 du retard 5,5 ms ; mode nouveau 984–988 pas/s, p99 5 ms ; cible p99 ≤ 1,0 ms). Non corrigé ici ; à traiter avant la clôture du plan.
+- Prompt 11 : émetteur `TracksideDebris` (Godot `Track/`), routé depuis `RacingGameRoot` ; collision de sol par height field suivant la voiture (champ 48 m). Non testé : compilation, taille des éclats (0,007 m, très petits), essai en jeu à Sebring.
 - Prompt 09 : grille spatiale 8 m (CSR sur les poses initiales) complétée par la liste des corps réveillés ; `UseGrid` faux rétablit les boucles complètes. Non testé ; µs avant/après non mesurés. Si le banc montre que la grille n'apporte rien, annuler le commit `ac2662ad`.
 - Prompt 08 : `TracksidePilot` accepte un `stageId` ; banc « banc bord de piste <stage> 1000 Hz référence/chargé » enregistré par circuit (`--bench --stage <id>`, Porsche seul). Non testé : compilation, mesures des 4 circuits et verdict de grille à faire par l'utilisateur, machine au repos.
 - Prompt 07 : `DetachNode` lit `nodeName` de la clé GLB `replace` ; `AddMovingObject` prend `asset` du placement source ; plus de nom de circuit dans `TracksideField*.cs`. Non testé : seul le scénario « mobiles racines à clé replace résoluble » a tourné (PASS). Essai en jeu : Sebring puis Road Atlanta.
@@ -51,7 +52,7 @@ Objectif : plots et panneaux percutables et cassables sur Sebring, Daytona, Long
 - [Prompt 08 — Banc 1 000 Hz par circuit](prompt-08.md) — Fait — non testé (899a6236), validation demandée non faite par l'utilisateur — dépend de 05, 06
 - [Prompt 09 — Grille spatiale des mobiles (conditionnelle)](prompt-09.md) — Fait — non testé (ac2662ad), validation demandée non faite par l'utilisateur, verdict de grille non établi — dépend de 08
 - [Prompt 10 — Particules de débris côté hôte](prompt-10.md) — Fait — dépend de 03
-- [Prompt 11 — Particules de débris dans Godot](prompt-11.md) — À faire — dépend de 10 — essai en jeu
+- [Prompt 11 — Particules de débris dans Godot](prompt-11.md) — Fait — non testé (0f19fcdb), validation demandée non faite par l'utilisateur — dépend de 10 — essai en jeu
 - [Prompt 12 — Unreal : import des visuels mobiles](prompt-12.md) — À faire — dépend de 05, 06
 - [Prompt 13 — Unreal : objets mobiles et morceaux à l'exécution](prompt-13.md) — À faire — dépend de 12 — essai en jeu
 - [Prompt 14 — Unreal : particules de débris](prompt-14.md) — À faire — dépend de 10, 13 — essai en jeu
