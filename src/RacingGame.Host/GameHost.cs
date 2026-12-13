@@ -62,9 +62,10 @@ public sealed partial class GameHost : IGameSession
     // Modules de présentation (Features/HostFeatures.cs) : rien avant Compose ; les références typées servent aux commandes hors image.
     private IHostFeature[] _features = [];
     private IResettableFeature[] _resettable = [];
-    private WeatherPublisher? _weatherPublisher;
-    private DashboardPublisher? _dashboardPublisher;
-    private TyresPublisher? _tires;
+    private WeatherPublisher? _weatherPublisher => Feature<WeatherPublisher>();
+    private DashboardPublisher? _dashboardPublisher => Feature<DashboardPublisher>();
+    private TyresPublisher? _tires => Feature<TyresPublisher>();
+
     private float _rainOverride = -1f;
     private bool _disposed;
 

@@ -12,34 +12,30 @@ namespace RacingGame.Host.Features;
 /// <summary>Modules de présentation de l'hôte, dans l'ordre d'exécution du <c>Tick</c> (pneus et adversaires avant la surface et les effets, météo avant la surface et les adversaires).</summary>
 internal static class HostFeatures
 {
-    private const string ToComplete = "à compléter";
-
-    private static FeatureRegistry Provisional => new(ToComplete, ToComplete, ToComplete, ToComplete);
-
     internal static readonly HostFeatureEntry[] All =
     [
-        new("tyres", CreateTyres, [nameof(FrameView.Tyres)], Provisional, 15, 0.01),
-        new("opponents", CreateOpponents, [nameof(FrameView.Opponents), nameof(FrameView.OpponentCount), nameof(FrameView.OpponentExtras)], Provisional, 20, 0.02),
-        new("spray", CreateSpray, [nameof(FrameView.SprayCars), nameof(FrameView.SprayPuffs), nameof(FrameView.SprayPuffCount), nameof(FrameView.WindscreenSprayKgPerM2PerS)], Provisional, 10, 0.01),
-        new("weather", CreateWeather, [nameof(FrameView.Weather)], Provisional, 10, 0.01),
-        new("surface", _ => new SurfacePublisher(), [nameof(FrameView.Surface)], Provisional, 5, 0.01),
-        new("hud", CreateHud, [nameof(FrameView.Hud)], Provisional, 25, 0.02),
-        new("dashboard", CreateDashboard, [nameof(FrameView.DashScreen)], Provisional, 55, 0.04),
-        new("camera", CreateCamera, [nameof(FrameView.Camera), nameof(FrameView.Photo)], Provisional, 5, 0.01),
-        new("weather-fx", CreateWeatherFx, [nameof(FrameView.WeatherFx)], Provisional, 5, 0.01),
-        new("effects", CreateEffects, [nameof(FrameView.Effects)], Provisional, 10, 0.01),
-        new("sky", CreateSky, [nameof(FrameView.Sky)], Provisional, 35, 0.01),
-        new("seasons", CreateSeasons, [nameof(FrameView.Season)], Provisional, 5, 0.01),
-        new("lamps", CreateLamps, [nameof(FrameView.Lamps)], Provisional, 5, 0.01),
-        new("effects-textures", CreateEffectsTextures, [], Provisional, 5, 0.01),
-        new("particles", CreateParticles, [], Provisional, 10, 0.01),
-        new("verge", CreateVerge, [], Provisional, 5, 0.01),
-        new("scatter", CreateScatter, [nameof(FrameView.Scatter)], Provisional, 785, 0.02),
-        new("birds", CreateBirds, [nameof(FrameView.BirdCount)], Provisional, 20, 0.01),
-        new("wake", _ => new WakePublisher(), [nameof(FrameView.Wake)], Provisional, 5, 0.01),
-        new("driver", CreateDriver, [nameof(FrameView.Driver), nameof(FrameView.WindowNet), nameof(FrameView.View), nameof(FrameView.Keychain)], Provisional, 5, 0.01),
-        new("wipers", CreateWipers, [nameof(FrameView.Wipers)], Provisional, 5, 0.01),
-        new("windscreen", context => new WindscreenFeature(context.BodyMotion), [], Provisional, 5, 0.01),
+        new("tyres", CreateTyres, [nameof(FrameView.Tyres)], new("content/vehicles/*/vehicle.json", "src/clients/RacingGame.Client.Godot/Gameplay/MinimalHud.cs", "gomme : format, interpolation, adhérence et publication", "src/RacingGame.Host/README.md#présentation-hostpresentation"), 15, 0.01),
+        new("opponents", CreateOpponents, [nameof(FrameView.Opponents), nameof(FrameView.OpponentCount), nameof(FrameView.OpponentExtras)], new("aucune", "src/clients/RacingGame.Client.Godot/RacingGameRoot.cs", "hôte : adversaires IA roulent", "src/RacingGame.Host/README.md#présentation-hostpresentation"), 20, 0.02),
+        new("spray", CreateSpray, [nameof(FrameView.SprayCars), nameof(FrameView.SprayPuffs), nameof(FrameView.SprayPuffCount), nameof(FrameView.WindscreenSprayKgPerM2PerS)], new("aucune", "src/clients/RacingGame.Client.Godot/Gameplay/SprayView.cs", "eau sur la piste : zéro allocation de Step et du passage des roues", "src/RacingGame.Host/README.md#présentation-hostpresentation"), 10, 0.01),
+        new("weather", CreateWeather, [nameof(FrameView.Weather)], new("aucune", "src/clients/RacingGame.Client.Godot/Gameplay/CloudField.cs", "météo : échelle d'intensité, interpolation, préréglages, Random, validation, zéro allocation", "src/RacingGame.Host/README.md#présentation-hostpresentation"), 10, 0.01),
+        new("surface", _ => new SurfacePublisher(), [nameof(FrameView.Surface)], new("content/surfaces", "src/clients/RacingGame.Client.Godot/Vehicle/VehicleSurfaceState.cs", "surfaces : catalogue, bornes et matériaux", "src/RacingGame.Host/README.md#présentation-hostpresentation"), 5, 0.01),
+        new("hud", CreateHud, [nameof(FrameView.Hud)], new("aucune", "src/clients/RacingGame.Client.Godot/Gameplay/MinimalHud.cs", "replay tv : hôte", "src/RacingGame.Host/README.md#présentation-hostpresentation"), 25, 0.02),
+        new("dashboard", CreateDashboard, [nameof(FrameView.DashScreen)], new("content/vehicles/*/vehicle.json", "src/clients/RacingGame.Client.Godot/Vehicle/VehicleView.Dashboard.cs", "hôte : vue rejouée identique", "src/RacingGame.Host/README.md#présentation-hostpresentation"), 55, 0.04),
+        new("camera", CreateCamera, [nameof(FrameView.Camera), nameof(FrameView.Photo)], new("aucune", "src/clients/RacingGame.Client.Godot/Gameplay/ChaseCamera.cs", "frontend : caméra", "src/RacingGame.Host/README.md#présentation-hostpresentation"), 5, 0.01),
+        new("weather-fx", CreateWeatherFx, [nameof(FrameView.WeatherFx)], new("aucune", "src/clients/RacingGame.Client.Godot/Gameplay/CloudField.cs", "frontend : météo et gomme", "src/RacingGame.Host/README.md#présentation-hostpresentation"), 5, 0.01),
+        new("effects", CreateEffects, [nameof(FrameView.Effects)], new("aucune", "src/clients/RacingGame.Client.Godot/Track/GroundFieldTextures.cs", "hôte : vue rejouée identique", "src/RacingGame.Host/README.md#présentation-hostpresentation"), 10, 0.01),
+        new("sky", CreateSky, [nameof(FrameView.Sky)], new("content/sky", "src/clients/RacingGame.Client.Godot/Assembly/WorldEnvironmentBuilder.cs", "vue du ciel : blocs FrameView.Sky et FrameView.Season", "src/RacingGame.Host/README.md#présentation-hostpresentation"), 35, 0.01),
+        new("seasons", CreateSeasons, [nameof(FrameView.Season)], new("content/sky", "src/clients/RacingGame.Client.Godot/RacingGameRoot.cs", "vue du ciel : blocs FrameView.Sky et FrameView.Season", "src/RacingGame.Host/README.md#présentation-hostpresentation"), 5, 0.01),
+        new("lamps", CreateLamps, [nameof(FrameView.Lamps)], new("aucune", "src/clients/RacingGame.Client.Godot/Vehicle/VehicleView.cs", "hôte : vue rejouée identique", "src/RacingGame.Host/README.md#présentation-hostpresentation"), 5, 0.01),
+        new("effects-textures", CreateEffectsTextures, [], new("aucune", "dérogation : sans bloc, textures déposées dans HostBuffers", "hôte : vue rejouée identique", "src/RacingGame.Host/README.md#présentation-hostpresentation"), 5, 0.01),
+        new("particles", CreateParticles, [], new("aucune", "dérogation : sans bloc, particules publiées par HostBuffers (ParticleSpawns)", "hôte : vue rejouée identique", "src/RacingGame.Host/README.md#présentation-hostpresentation"), 10, 0.01),
+        new("verge", CreateVerge, [], new("content/vegetation", "dérogation : sans bloc, bas-côtés publiés par HostBuffers", "hôte : vue rejouée identique", "src/RacingGame.Host/README.md#présentation-hostpresentation"), 5, 0.01),
+        new("scatter", CreateScatter, [nameof(FrameView.Scatter)], new("content/stages", "src/clients/RacingGame.Client.Godot/Track/RoadScatter.cs", "fonctionnalités : désactivées", "src/RacingGame.Host/README.md#présentation-hostpresentation"), 785, 0.02),
+        new("birds", CreateBirds, [nameof(FrameView.BirdCount)], new("content/wildlife", "src/clients/RacingGame.Client.Godot/RacingGameRoot.cs", "oiseaux : hôte", "src/RacingGame.Host/README.md#présentation-hostpresentation"), 20, 0.01),
+        new("wake", _ => new WakePublisher(), [nameof(FrameView.Wake)], new("aucune", "src/clients/RacingGame.Client.Godot/Gameplay/WakeField.cs", "aérodynamique : sillage, coût de ComputeWakes avec 32 voitures", "src/RacingGame.Host/README.md#présentation-hostpresentation"), 5, 0.01),
+        new("driver", CreateDriver, [nameof(FrameView.Driver), nameof(FrameView.WindowNet), nameof(FrameView.View), nameof(FrameView.Keychain)], new("content/vehicles/*/vehicle.json", "src/clients/RacingGame.Client.Godot/Vehicle/VehicleDriverMotion.cs", "hôte : vue rejouée identique", "src/RacingGame.Host/README.md#présentation-hostpresentation"), 5, 0.01),
+        new("wipers", CreateWipers, [nameof(FrameView.Wipers)], new("content/vehicles/*/vehicle.json", "src/clients/RacingGame.Client.Godot/Vehicle/VehicleWiper.cs", "hôte : vue rejouée identique", "src/RacingGame.Host/README.md#pare-brise--gouttes-simulées"), 5, 0.01),
+        new("windscreen", context => new WindscreenFeature(context.BodyMotion), [], new("aucune", "dérogation : sans bloc, gouttes publiées par HostBuffers", "hôte : vue rejouée identique", "src/RacingGame.Host/README.md#pare-brise--gouttes-simulées"), 5, 0.01),
     ];
 
     /// <summary>Écrivains hors modules : champs de premier niveau écrits par <c>FrameViewBuilder.Fill</c> (« constructeur ») et par le <c>Tick</c> de l'hôte (« hôte »).</summary>

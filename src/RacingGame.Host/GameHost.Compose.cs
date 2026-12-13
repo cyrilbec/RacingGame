@@ -142,9 +142,6 @@ public sealed partial class GameHost
         _features = HostFeatures.Build(features);
         _resettable = [.. _features.OfType<IResettableFeature>()];
         _featureTicks = new long[_features.Length];
-        _tires = features.Get<TyresPublisher>();
-        _weatherPublisher = features.Get<WeatherPublisher>();
-        _dashboardPublisher = features.Get<DashboardPublisher>();
         if (_rainOverride >= 0f) _weatherPublisher?.SetRainOverride(_rainOverride);
     }
 
