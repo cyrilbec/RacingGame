@@ -449,6 +449,20 @@ internal sealed partial class FfbPhysicsScenarios(VehicleSpecs vehicle, FfbPhysi
             _trace?.Write(in _traceContext, _tick, _time, Frame, in command, Telemetry);
         }
 
+        /// <summary>Lancement par rapports successifs (voitures dont le rapport cible cale à l'arrêt) : rapport 1 puis montée selon la vitesse, plafonnée à <paramref name="gear"/>.</summary>
+        public void AccelerateStaged(float targetSpeed, int gear, float timeoutSeconds = 150f)
+        {
+            float[] shiftUp = [33f, 42f, 51f, 59f, 67f];
+            for (int tick = 0; tick < (int)MathF.Ceiling(timeoutSeconds * _hz); tick++)
+            {
+                int stage = 1;
+                foreach (float threshold in shiftUp) if (Speed > threshold) stage++;
+                Step(new DriverInputs { RequestedGear = Math.Min(gear, stage), Throttle = .68f });
+                if (Speed >= targetSpeed) return;
+            }
+            throw new InvalidOperationException($"La vitesse de {targetSpeed:F1} m/s n’est pas atteinte ({Speed:F2} m/s après {timeoutSeconds:F0} s).");
+        }
+
         public void Accelerate(float targetSpeed, float timeoutSeconds = 6f, int? gear = null)
         {
             int selectedGear = gear ?? (targetSpeed > 12f ? 2 : 1);
