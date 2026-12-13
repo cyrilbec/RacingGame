@@ -71,22 +71,26 @@ public sealed partial class GameHost
             OpponentDriverFactory: _options.OpponentDriverFactory ?? AiOpponentFactory(), Wind: _conditions.Wind));
         Report(HostLogLevel.Info, $"Vehicle solver: {composed.Solver.GetType().FullName}");
 
+        if (_controls.Cockpit.Current.DamageMode != DamageMode.Off) _damageMaxCrush = SessionInfoBuilder.DamageZones(_specs.Damage);
         // 4. Audio : fabrique du moteur, sinon silence.
-        IAudioBackend backend;
-        try
+        if (AudioComposed)
         {
-            backend = CreateAudioBackend();
+            IAudioBackend backend;
+            try
+            {
+                backend = CreateAudioBackend();
+            }
+            catch (Exception exception)
+            {
+                Report(HostLogLevel.Warning, $"FMOD Core audio is unavailable; continuing silently: {exception.GetBaseException().Message}");
+                backend = new NullAudioBackend();
+            }
+            _audio = NewAudioRuntime(backend);
         }
-        catch (Exception exception)
-        {
-            Report(HostLogLevel.Warning, $"FMOD Core audio is unavailable; continuing silently: {exception.GetBaseException().Message}");
-            backend = new NullAudioBackend();
-        }
-        _audio = NewAudioRuntime(backend);
         _interpolator = new(rate);
 
         // 5. Traces de gomme et boucle temps réel.
-        composed.Session.ConfigureSkidMarks(SkidMarkSettings.For(_specs.PhysicsModel is not null));
+        if (_options.SkidMarks) composed.Session.ConfigureSkidMarks(SkidMarkSettings.For(_specs.PhysicsModel is not null));
         RealtimeLoopOptions loopOptions = _options.LoopOptions ?? LoadLoopOptions(userData);
         _loop = new RealtimePhysicsLoop(composed.Session, composed.Spawn, loopOptions);
         _pause = new PauseArbiter(_loop);
@@ -177,7 +181,7 @@ public sealed partial class GameHost
             WiperSpecs wiperSpecs = VehicleConfigurationInfo.ResolveSpecs(wipers, geometry);
             if (_options.WiperSpecsOverride is { } adjust) wiperSpecs = adjust(wiperSpecs);
             composed.Session.ConfigureWipers(wiperSpecs, _audioProfile.Wipers is not null);
-            _audio!.ConfigureWipers([wiperSpecs.MotorBodyMeters, .. wiperSpecs.Blades.Select(blade => blade.PivotBodyMeters)]);
+            _audio?.ConfigureWipers([wiperSpecs.MotorBodyMeters, .. wiperSpecs.Blades.Select(blade => blade.PivotBodyMeters)]);
         }
 
         // Support de la caméra capot : présentation seule, jamais lu par le solveur.
@@ -269,6 +273,9 @@ public sealed partial class GameHost
             Settings = Settings.Audio, AcousticField = field, MaterialLookup = field, ReverbTuning = tuning
         };
     }
+
+    /// <summary>Audio éteint (<see cref="HostAudio.None"/> sans fabrique du moteur) : aucun runtime, <c>UpdateAudio</c> ne fait rien.</summary>
+    private bool AudioComposed => _options.Audio != HostAudio.None || _options.AudioBackendContextFactory is not null || _options.AudioBackendFactory is not null;
 
     private IAudioBackend CreateAudioBackend()
     {

@@ -74,19 +74,24 @@ internal static class HostFeatures
                 tire.BulgeFactor, tire.InfluenceAngleDegrees * MathF.PI / 180f, tire.MaxDeflectionFraction, tire.SmoothingSeconds)
             : null);
 
+    /// <summary>Toujours composé : écrit aussi la brume de chaleur, qui ne dépend pas de l'état d'eau.</summary>
     private static IHostFeature CreateWeatherFx(HostFeatureContext context) => new WeatherFxPublisher { Shelters = context.Info.StageScene?.Underpasses };
 
     private static IHostFeature CreateWipers(HostFeatureContext context) =>
         new WipersFeature(context.Definition, context.Options.WiperGeometryProvider, () => context.Get<WindscreenFeature>()?.Buffer);
 
-    private static IHostFeature CreateOpponents(HostFeatureContext context)
+    /// <summary>Éteint sans adversaire : <c>OpponentCount</c> à 0, blocs à <c>default</c>.</summary>
+    private static IHostFeature? CreateOpponents(HostFeatureContext context)
     {
+        if (context.OpponentSpecs.Count == 0) return null;
         OpponentPublisher opponents = new();
         opponents.Configure(context.OpponentSpecs);
         return opponents;
     }
 
-    private static IHostFeature CreateSpray(HostFeatureContext context) => new SprayPublisher(context.Specs, context.OpponentSpecs);
+    /// <summary>Éteint sans état d'eau : blocs à <c>default</c>.</summary>
+    private static IHostFeature? CreateSpray(HostFeatureContext context) =>
+        context.Composed.Water is null ? null : new SprayPublisher(context.Specs, context.OpponentSpecs);
 
     private static IHostFeature CreateWeather(HostFeatureContext context) => new WeatherPublisher { Sources = context.WeatherSources };
 
@@ -153,16 +158,19 @@ internal static class HostFeatures
     }
 
     /// <summary>Bas-côtés : seulement pour les circuits de style d'herbe 2 (comme le client Godot).</summary>
-    private static IHostFeature CreateVerge(HostFeatureContext context)
+    private static IHostFeature? CreateVerge(HostFeatureContext context)
     {
+        if (GrassLayout.ReadStyle(context.Store, context.StageId) != 2) return null;
         VergePublisher verge = new();
-        verge.Configure(GrassLayout.ReadStyle(context.Store, context.StageId) == 2 ? context.Stage.Terrain.Triangles : null, context.Coordinates);
+        verge.Configure(context.Stage.Terrain.Triangles, context.Coordinates);
         context.Buffers.Verge = verge;
         return verge;
     }
 
-    private static IHostFeature CreateScatter(HostFeatureContext context)
+    /// <summary>Éteint à rayon nul (effet « Billes et débris » désactivé) : <c>Scatter</c> à <c>default</c>.</summary>
+    private static IHostFeature? CreateScatter(HostFeatureContext context)
     {
+        if (context.ScatterRadiusMeters() <= 0f) return null;
         ScatterPublisher scatter = new(context.ScatterRadiusMeters);
         scatter.Configure(context.Info.Stage, context.Coordinates, context.Buffers.RubberTexture.Length);
         scatter.Attach(context.Buffers);
@@ -184,12 +192,14 @@ internal static class HostFeatures
 
     private static IHostFeature CreateDriver(HostFeatureContext context) => new DriverPublisher(context.Definition.Visual.Keychain, context.UserSettings);
 
-    private static IHostFeature CreateSeasons(HostFeatureContext context)
+    /// <summary>Éteint quand l'effet de rendu « Saisons » l'est : <c>Season</c> à <c>default</c>.</summary>
+    private static IHostFeature? CreateSeasons(HostFeatureContext context)
     {
+        if (!context.Settings.IsRenderEffectEnabled(HostRenderEffect.Seasons)) return null;
         SeasonPublisher seasons = new();
         seasons.Configure(context.Site, SeasonData.LoadSiteSeason(context.Store, context.StageId), SeasonData.LoadSpeciesIds(context.Store),
             SeasonData.LoadPhenology(context.Store),
-            context.Settings.Time.Season == HostSeasonMode.Date && context.Settings.IsRenderEffectEnabled(HostRenderEffect.Seasons));
+            context.Settings.Time.Season == HostSeasonMode.Date);
         if (context.Get<SkyPublisher>() is { } sky) seasons.DayNumberSource = () => sky.LocalDayNumber;
         return seasons;
     }

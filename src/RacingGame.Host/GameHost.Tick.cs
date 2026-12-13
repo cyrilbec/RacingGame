@@ -26,6 +26,8 @@ public sealed partial class GameHost
 
     /// <summary>Modules composés, dans l'ordre d'exécution (vérification).</summary>
     internal IReadOnlyList<IHostFeature> Features => _features;
+    /// <summary>Un runtime audio est composé (scénarios : absent avec <see cref="HostAudio.None"/> sans fabrique).</summary>
+    internal bool HasAudioRuntime => _audio is not null;
 
     /// <summary>Premier module de ce type, ou null ; sans allocation.</summary>
     private T? Feature<T>() where T : class, IHostFeature
@@ -149,7 +151,7 @@ public sealed partial class GameHost
             SkidPointCount: (uint)skidCount, RubberRevision: rubberRevision, WaterRevision: waterRevision, WheelRadiusMeters: _specs.WheelRadiusMeters, FrontWheelRadiusMeters: _specs.FrontWheelRadiusMeters,
             BodyMotion: _bodyMotion,
             InputHudVisible: _controls?.InputHudVisible ?? false, SuspensionHubVisible: _controls?.SuspensionHubVisible ?? false,
-            SimulationRunning: IsRunning, DamageMaxCrushMeters: _damageMaxCrush,
+            SimulationRunning: IsRunning, DamageMaxCrushMeters: DamageMaxCrush(frame.Presentation),
             Faulted: _faulted, FaultTick: _faultTick).WithCommands(in commands);
         StageStatus stageStatus = published.Stage;
         FrameViewBuilder.Fill(in frame, in stageStatus, published.Tick, (uint)published.Attempt, published.SimulationTimeSeconds,
@@ -219,6 +221,10 @@ public sealed partial class GameHost
         TrackWaterState? water = _composed?.Water;
         _weatherPublisher?.Update(water is not null, water?.Latest, delta);
     }
+
+    /// <summary>Bornes d'écrasement des zones : calculées à la composition si les dégâts sont allumés, sinon au premier état endommagé ; nulles (poids de zone 0) tant qu'aucun dégât n'existe.</summary>
+    private float[]? DamageMaxCrush(VehiclePresentation presentation) =>
+        presentation.Damage is null ? _damageMaxCrush : _damageMaxCrush ??= SessionInfoBuilder.DamageZones(_specs.Damage);
 
     private uint CopyRubber()
     {

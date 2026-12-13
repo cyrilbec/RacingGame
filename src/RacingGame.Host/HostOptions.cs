@@ -54,6 +54,8 @@ public sealed record HostOptions
     internal Func<AudioBackendContext, IAudioBackend>? AudioBackendContextFactory { get; init; }
     /// <summary>Backend audio composé par l'hôte : <see cref="HostAudio.None"/> = silence, <see cref="HostAudio.Fmod"/> = FMOD Core + Studio.</summary>
     public HostAudio Audio { get; init; } = HostAudio.None;
+    /// <summary>Traces de pneus : faux = aucun émetteur, <c>SkidPointCount</c> reste 0. Interne : non exposé au client.</summary>
+    internal bool SkidMarks { get; init; } = true;
     public Func<WiperGeometry?>? WiperGeometryProvider { get; init; }
     /// <summary>Retouche des spécifications des essuie-glaces résolues par l'hôte (essais : ressort affaibli pour provoquer le soulèvement du balai) ; null = celles du manifeste.</summary>
     internal Func<WiperSpecs, WiperSpecs>? WiperSpecsOverride { get; init; }

@@ -27,7 +27,7 @@ public sealed partial class GameHost : IGameSession
     private readonly HostOptions _options;
     private readonly VehiclePackageDefinition _definition;
     private readonly VehicleSpecs _specs;
-    private readonly float[] _damageMaxCrush;
+    private float[]? _damageMaxCrush;
     private readonly StageSetup _stage;
     private readonly AudioProfile _audioProfile;
     private readonly float _fuelDensityKgPerLiter;
@@ -78,7 +78,6 @@ public sealed partial class GameHost : IGameSession
         _commands = new HostCommands(this);
         _definition = definition;
         _specs = specs;
-        _damageMaxCrush = SessionInfoBuilder.DamageZones(specs.Damage);
         _stage = stage;
         _audioProfile = audioProfile;
         _fuelDensityKgPerLiter = fuelDensityKgPerLiter;
