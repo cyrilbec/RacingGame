@@ -11,7 +11,7 @@ public sealed partial class RealtimePhysicsLoop
     private readonly PhysicsSession _session;
     private readonly VehicleSpawn _spawn;
     private readonly object _resetGate = new();
-    private readonly TripleBuffer<PublishedStep> _snapshots = new(default);
+    private readonly PublishedStepExchange _snapshots = new(default);
     private Thread? _worker;
     private bool _started;
     private volatile bool _running;

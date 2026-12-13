@@ -171,7 +171,7 @@ public sealed partial class GameHost
         FrameViewBuilder.Fill(in frame, in stageStatus, published.Tick, (uint)published.Attempt, published.SimulationTimeSeconds,
             in pose, _coordinates, ref view, in inputs);
         _buffers.PublishTrackside(in published, _coordinates);
-        view.TracksideObjectCount = published.TracksideObjectCount;
+        view.TracksideObjectCount = (uint)published.TracksideObjectCount;
         FrameViewBuilder.FillCamera(_camera, _coordinates, ref view.Camera);
         FrameViewBuilder.FillReplay(_replayDirector?.Status, ref view.Replay);
         // Avant les publieurs : la surface et l'eau du pare-brise suivent les balais publiés.

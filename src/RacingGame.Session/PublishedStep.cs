@@ -17,14 +17,6 @@ public struct TracksideMotion
     public byte Flags;
 }
 
-/// <summary>Capacité de la publication d'un pas ; bornée par le compteur d'un octet. Les morceaux d'un mobile comptent chacun (Daytona : 201).</summary>
-[InlineArray(Capacity)]
-public struct TracksideMotionArray
-{
-    public const int Capacity = byte.MaxValue;
-    private TracksideMotion _first;
-}
-
 /// <summary>One authoritative state and stage result from a single attempt and tick.</summary>
 public readonly record struct PublishedStep(
     long Attempt, long Tick, double SimulationTimeSeconds, VehicleFrame Vehicle, StageStatus Stage)
@@ -38,9 +30,12 @@ public readonly record struct PublishedStep(
     public float Throttle01 { get; init; }
     /// <summary>Steering-wheel angle applied to the solver at this step, in radians (positive to the left).</summary>
     public float SteeringWheelAngleRad { get; init; }
-    /// <summary>Trackside states captured on the simulation thread and published atomically with this step.</summary>
-    public TracksideMotionArray TracksideObjects { get; init; }
-    public byte TracksideObjectCount { get; init; }
+    /// <summary>Trackside states captured on the simulation thread and published atomically with this step, ordered by binding index.
+    /// Aucune borne fixe : le tampon est dimensionné une fois au nombre réel de corps (barrières, mobiles et morceaux). Le tampon est partagé :
+    /// celui d'une session reste valable jusqu'au pas suivant, celui d'une lecture de <c>RealtimePhysicsLoop</c> jusqu'à la lecture suivante.</summary>
+    public ReadOnlySpan<TracksideMotion> TracksideObjects => TracksideBuffer is null ? default : TracksideBuffer.AsSpan(0, TracksideObjectCount);
+    internal TracksideMotion[]? TracksideBuffer { get; init; }
+    public int TracksideObjectCount { get; init; }
 
     /// <summary>Same value in every field. The built-in equality is invalid on the inline arrays of the vehicle frame and of the
     /// opponents, so the generated equality delegates here.</summary>
@@ -53,9 +48,10 @@ public readonly record struct PublishedStep(
 
     private readonly bool SameTrackside(in PublishedStep other)
     {
-        for (int i = 0; i < TracksideObjectCount; i++)
+        ReadOnlySpan<TracksideMotion> mine = TracksideObjects, theirs = other.TracksideObjects;
+        for (int i = 0; i < mine.Length; i++)
         {
-            TracksideMotion a = TracksideObjects[i], b = other.TracksideObjects[i];
+            TracksideMotion a = mine[i], b = theirs[i];
             if (a.BindingIndex != b.BindingIndex || a.PositionMeters != b.PositionMeters || a.Orientation != b.Orientation ||
                 a.CompressionMeters != b.CompressionMeters || a.Family != b.Family || a.Flags != b.Flags) return false;
         }

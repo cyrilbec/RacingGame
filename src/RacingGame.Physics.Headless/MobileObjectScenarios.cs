@@ -249,6 +249,30 @@ internal static class MobileObjectScenarios
         }
     }
 
+    /// <summary>Aucun plafond de publication : 512 puis 4 500 corps (au-delà de 255 et de 4 096) publiés triés au reset et à chaque pas, sans allocation par pas.</summary>
+    public static void PublicationTousCircuitsSansPlafond()
+    {
+        foreach (int bodies in new[] { 512, 4500 })
+        {
+            using PhysicsSession session = new(new Particle(), Neutral);
+            session.ConfigureTireBarriers(Enumerable.Range(0, bodies).Select(i => new TireBarrierDefinition($"barrier-{(bodies - i):D5}", new(20 + i, 0, 1),
+                -Vector3.UnitX, Vector3.UnitZ, 1, 1, .5f, [0, 1], [0, 1000], 1000, 500, .25f, ["visual:barrier"])).ToArray());
+            PublishedStep reset = session.Reset(new(new(-10, 0, 1), Quaternion.Identity));
+            Check(reset.TracksideObjectCount == bodies && reset.TracksideObjects.Length == bodies, $"{bodies} corps : {reset.TracksideObjectCount} publiés au reset");
+            PublishedStep step = session.Advance();
+            Check(step.TracksideObjectCount == bodies, $"{bodies} corps : {step.TracksideObjectCount} publiés au pas");
+            for (int i = 0; i < bodies; i++)
+                Check(step.TracksideObjects[i].BindingIndex == (uint)i && step.TracksideObjects[i].Family == 1, $"{bodies} corps : rang {i} hors ordre");
+            Check(step.TracksideObjects[0].PositionMeters.X == 20 + bodies - 1 && step.TracksideObjects[bodies - 1].PositionMeters.X == 20,
+                $"{bodies} corps : tri par identifiant");
+            for (int i = 0; i < 20; i++) session.Advance();
+            long before = GC.GetAllocatedBytesForCurrentThread();
+            for (int i = 0; i < 20; i++) session.Advance();
+            long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+            Check(allocated == 0, $"{bodies} corps : {allocated} octets alloués sur 20 pas (attendu 0)");
+        }
+    }
+
     /// <summary>Grille spatiale contre boucles complètes : session Sebring de 20 s lancée sur un mobile réel, empreinte identique au bit.</summary>
     public static void GrilleIdentiqueBoucle(string stageDirectory, VehicleConfiguration configuration, VehicleSpecs specs)
     {

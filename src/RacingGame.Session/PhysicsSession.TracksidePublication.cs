@@ -6,6 +6,11 @@ namespace RacingGame.Session;
 public sealed partial class PhysicsSession
 {
     private string[] _tracksideBindingIds = [];
+    // Un seul tampon de travail, dimensionné au nombre réel de corps à la configuration (aucune borne fixe, aucune allocation par pas).
+    // L'indice de liaison de chaque corps est fixé une fois : la pose s'écrit directement à son rang, sans tri ni recherche par pas.
+    private TracksideMotion[] _tracksideWork = [];
+    private int[] _barrierBindings = [];
+    private int[] _mobileBindings = [];
 
     private void RefreshTracksideBindingIds()
     {
@@ -14,26 +19,29 @@ public sealed partial class PhysicsSession
         for (int i = 0; i < _tireBarriers.Length; i++) ids[i] = _tireBarriers[i].Id;
         if (_mobileWorld is { } mobiles) mobiles.Ids.CopyTo(ids.AsSpan(_tireBarriers.Length));
         Array.Sort(ids, StringComparer.Ordinal);
-        if (ids.Length > TracksideMotionArray.Capacity) throw new InvalidDataException("Trackside publication capacity exceeded.");
         for (int i = 1; i < ids.Length; i++)
             if (StringComparer.Ordinal.Equals(ids[i - 1], ids[i])) throw new InvalidDataException($"Duplicate trackside identity: {ids[i]}.");
         _tracksideBindingIds = ids;
+        _barrierBindings = new int[_tireBarriers.Length];
+        for (int i = 0; i < _barrierBindings.Length; i++) _barrierBindings[i] = Array.BinarySearch(ids, _tireBarriers[i].Id, StringComparer.Ordinal);
+        _mobileBindings = new int[_mobileWorld?.Ids.Length ?? 0];
+        for (int i = 0; i < _mobileBindings.Length; i++) _mobileBindings[i] = Array.BinarySearch(ids, _mobileWorld!.Ids[i], StringComparer.Ordinal);
+        _tracksideWork = new TracksideMotion[ids.Length];
     }
 
-    private (TracksideMotionArray Objects, byte Count) CaptureTrackside()
+    private void CaptureTrackside()
     {
-        TracksideMotionArray objects = default;
-        int count = 0;
-        string[] ids = _tracksideBindingIds;
+        TracksideMotion[] objects = _tracksideWork;
         for (int i = 0; i < _tireBarriers.Length; i++)
         {
             TireBarrierDefinition barrier = _tireBarriers[i];
             Vector3 side = Vector3.Normalize(Vector3.Cross(barrier.Up, barrier.Normal));
             Matrix4x4 basis = new(barrier.Normal.X, barrier.Normal.Y, barrier.Normal.Z, 0,
                 side.X, side.Y, side.Z, 0, barrier.Up.X, barrier.Up.Y, barrier.Up.Z, 0, 0, 0, 0, 1);
-            objects[count++] = new TracksideMotion
+            int binding = _barrierBindings[i];
+            objects[binding] = new TracksideMotion
             {
-                BindingIndex = (uint)Array.BinarySearch(ids, barrier.Id, StringComparer.Ordinal),
+                BindingIndex = (uint)binding,
                 PositionMeters = barrier.FaceMeters,
                 Orientation = Quaternion.Normalize(Quaternion.CreateFromRotationMatrix(basis)),
                 CompressionMeters = _tireCompression[i],
@@ -46,35 +54,21 @@ public sealed partial class PhysicsSession
             {
                 MobileObjectState state = world.States[i];
                 byte flags = (byte)((state.Active ? 1 : 0) | (state.Sleeping ? 2 : 0) | (state.Broken ? 4 : 0));
-                objects[count++] = new TracksideMotion
+                int binding = _mobileBindings[i];
+                objects[binding] = new TracksideMotion
                 {
-                    BindingIndex = (uint)Array.BinarySearch(ids, world.Ids[i], StringComparer.Ordinal),
+                    BindingIndex = (uint)binding,
                     PositionMeters = state.PositionMeters,
                     Orientation = state.Orientation,
                     Family = 2,
                     Flags = flags
                 };
             }
-        // The frame buffer is traversed by binding index, independent of the order in which
-        // fixed barriers and mobile bodies are configured.
-        for (int i = 1; i < count; i++)
-        {
-            TracksideMotion value = objects[i];
-            int j = i;
-            while (j > 0 && objects[j - 1].BindingIndex > value.BindingIndex)
-            {
-                objects[j] = objects[j - 1];
-                j--;
-            }
-            objects[j] = value;
-        }
-        if (count > TracksideMotionArray.Capacity) throw new InvalidOperationException("Trackside publication exceeds its byte count.");
-        return (objects, (byte)count);
     }
 
     private PublishedStep PublishTrackside(PublishedStep published)
     {
-        (TracksideMotionArray objects, byte count) = CaptureTrackside();
-        return published with { TracksideObjects = objects, TracksideObjectCount = count };
+        CaptureTrackside();
+        return published with { TracksideBuffer = _tracksideWork, TracksideObjectCount = _tracksideWork.Length };
     }
 }
