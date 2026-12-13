@@ -44,12 +44,15 @@ internal sealed partial class MobileObjectWorld : ISimulationStateStore
         States = new MobileObjectState[_bodies.Length];
         _normalImpulses = new float[_bodies.Length];
         StateSizeBytes = checked(MemoryMarshal.AsBytes(States.AsSpan()).Length + _bodies.Sum(b => b.History.Length) * sizeof(float));
+        AllocateGridStorage();
         Reset();
+        BuildGrid();
     }
 
     public void Reset()
     {
         Array.Clear(_normalImpulses);
+        ClearMoved();
         for (int i = 0; i < States.Length; i++)
         {
             Body b = _bodies[i];
@@ -90,16 +93,19 @@ internal sealed partial class MobileObjectWorld : ISimulationStateStore
         state.VelocityMps += impulse / _bodies[i].Mass;
         state.AngularVelocityRadPerSec += InverseInertia(i, Vector3.Cross(arm, impulse));
         state.Sleeping = false;
+        MarkMoved(i);
     }
 
     internal void Advance()
     {
-        for (int i = 0; i < States.Length; i++)
-        {
-            if (!States[i].Active) continue;
-            for (int j = i + 1; j < States.Length; j++)
-                if (States[j].Active && !(States[i].Sleeping && States[j].Sleeping)) ContactPair(i, j);
-        }
+        if (UseGrid) ContactPairsWithMoved();
+        else
+            for (int i = 0; i < States.Length; i++)
+            {
+                if (!States[i].Active) continue;
+                for (int j = i + 1; j < States.Length; j++)
+                    if (States[j].Active && !(States[i].Sleeping && States[j].Sleeping)) ContactPair(i, j);
+            }
         for (int i = 0; i < States.Length; i++)
         {
             ref var s = ref States[i];
@@ -160,6 +166,7 @@ internal sealed partial class MobileObjectWorld : ISimulationStateStore
                 AngularVelocityRadPerSec = spin,
                 VelocityMps = s.VelocityMps + Vector3.Cross(spin, Vector3.Transform(offset - centroid, s.Orientation))
             };
+            MarkMoved(j);
         }
         s.Active = false;
         s.Broken = true;
@@ -205,5 +212,6 @@ internal sealed partial class MobileObjectWorld : ISimulationStateStore
             offset += history.Length;
         }
         Array.Clear(_normalImpulses);
+        RebuildMoved();
     }
 }

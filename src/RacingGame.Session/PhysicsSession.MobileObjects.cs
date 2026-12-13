@@ -23,6 +23,12 @@ public sealed partial class PhysicsSession
 {
     private MobileObjectWorld? _mobileWorld;
     public ReadOnlySpan<MobileObjectState> MobileObjects => _mobileWorld is { } world ? world.States : [];
+    /// <summary>Headless fingerprint scenario only: false runs the full contact loops instead of the grid.</summary>
+    internal bool MobileGridEnabled
+    {
+        get => _mobileWorld?.UseGrid ?? true;
+        set { if (_mobileWorld is { } world) world.UseGrid = value; }
+    }
     public ReadOnlySpan<string> MobileObjectIds => _mobileWorld is { } world ? world.Ids : [];
 
     public void ConfigureMobileObjects(MobileObjectDefinition[] definitions, ITrackQuery terrain)
