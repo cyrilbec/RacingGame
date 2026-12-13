@@ -105,8 +105,15 @@ internal static partial class FrontiereClientScenarios
     private static Played RunRain(string clientRoot, string userData)
     {
         // Heure choisie (mode date, site de Sebring) : seule session qui écrit FrameView.Sky en mode 1.
-        new TimeSettingsFile { Mode = 1, DayNumber = new DateOnly(2026, 12, 24).DayNumber, LocalMinutes = 1230 }.Save(userData);   // 20 h 30 un soir de décembre (pleine lune) : nuit, soleil sous l'horizon, étoiles et éclairage des circuits, décalage d'exposition non nul
         SteppedHost pace = new();
+        HostOptions options = RainOptions(clientRoot, userData, pace, [VehicleId], null);
+        return Drive(ProbeScript.Rain, options, pace, 60 * 30, RainSetup, null);
+    }
+
+    /// <summary>Options de la session de pluie (écrit l'heure choisie dans <paramref name="userData"/>), partagées avec « hôte : vue rejouée identique ».</summary>
+    internal static HostOptions RainOptions(string clientRoot, string userData, SteppedHost pace, string[] opponents, HostBirdDensity? birds)
+    {
+        new TimeSettingsFile { Mode = 1, DayNumber = new DateOnly(2026, 12, 24).DayNumber, LocalMinutes = 1230 }.Save(userData);   // 20 h 30 un soir de décembre (pleine lune) : nuit, soleil sous l'horizon, étoiles et éclairage des circuits, décalage d'exposition non nul
         DriverInputs[] commands = new DriverInputs[60_000];
         for (int i = 0; i < commands.Length; i++)
         {
@@ -123,24 +130,26 @@ internal static partial class FrontiereClientScenarios
                 Wipers = WiperMode.High,
             };
         }
-        HostOptions options = Options(clientRoot, userData, pace, new CostlyDriver(new ScriptedDriver(commands), pace.Clock)) with
+        return Options(clientRoot, userData, pace, new CostlyDriver(new ScriptedDriver(commands), pace.Clock)) with
         {
-            Opponents = [VehicleId],
+            Birds = birds,
+            Opponents = opponents,
             OpponentCapability = (id, specs) => AiDriverScenarios.CapabilityOf(id, in specs),
             Conditions = new HostConditions(HostWeatherPreset.Constant, 90f, 1, 1d, HostInitialWater.Soaked, "wet"),
             WiperGeometryProvider = () => new WiperGeometry([new WiperBladeGeometry(Quaternion.Identity, new Vector3(.6f, 0f, .9f))], new Vector3(.6f, .3f, .9f)),
             // Ressort du balai de 5 rad/s² au lieu de 220 : la portance de l'air et l'inertie le soulèvent à vitesse de roulage (celui du manifeste ne le soulève jamais jusqu'à 340 km/h).
             WiperSpecsOverride = specs => specs with { Dynamics = specs.Dynamics with { SpringPreloadRadPerSec2 = 5f } },
         };
-        return Drive(ProbeScript.Rain, options, pace, 60 * 30, host =>
-        {
-            // Retour de force simulé : le travailleur envoie les couples, le délai de publication à l'envoi est mesuré.
-            ControlProfile draft = host.Controls.ActiveProfile.Clone();
-            draft.Ffb = draft.Ffb with { Mode = FfbMode.Simulated, Gain = 100 };
-            string? error = host.Controls.Apply(draft);
-            if (error is not null) throw new InvalidOperationException($"profil refusé : {error}");
-            host.SetFocused(true);
-        }, null);
+    }
+
+    internal static void RainSetup(GameHost host)
+    {
+        // Retour de force simulé : le travailleur envoie les couples, le délai de publication à l'envoi est mesuré.
+        ControlProfile draft = host.Controls.ActiveProfile.Clone();
+        draft.Ffb = draft.Ffb with { Mode = FfbMode.Simulated, Gain = 100 };
+        string? error = host.Controls.Apply(draft);
+        if (error is not null) throw new InvalidOperationException($"profil refusé : {error}");
+        host.SetFocused(true);
     }
 
     // ---- Saisons : Sebring un jour d'automne (couleurs) et un jour de printemps (floraison et poussée), seules sessions qui écrivent Season.Autumn, Bloom et SpringFlush -----
