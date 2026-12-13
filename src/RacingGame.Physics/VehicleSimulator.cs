@@ -47,6 +47,8 @@ public sealed partial class VehicleSimulator : IPhysicsTelemetrySource, IPhysics
     private Quaternion _orientation = Quaternion.Identity;
     private readonly PowertrainModel _powertrain;
     private float _backfireSnapshotRemaining;
+    // Diagnostic of the last step only: recomputed every step, not part of the saved state.
+    private float _combustionThrottle;
     private long _tick;
     private double _simulationTime;
     private bool _configured;
@@ -224,6 +226,7 @@ public sealed partial class VehicleSimulator : IPhysicsTelemetrySource, IPhysics
         UpdatePitLimiter(dt);
         float overallRatio = GearboxModel.GearRatio(in _specs, _powertrain.Gearbox.EngagedGear) * _specs.FinalDriveRatio;
         float engineThrottle = blip >= 0f ? blip : ShapedThrottle(_inputs.Throttle) * _aids.TractionTorqueFraction * _systems.PitCap;
+        _combustionThrottle = Math.Clamp(engineThrottle, 0f, 1f) * Math.Clamp(shiftScale, 0f, 1f);
         float engineTorque = _powertrain.UpdateEngineCombustion(in _specs, in _inputs, engineThrottle, HasFuel, EngineMap, dt, shiftScale,
             EngineDamageTorqueScale(), EngineSeized);
         Span<float> wheelDriveTorques = stackalloc float[4];

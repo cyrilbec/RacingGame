@@ -46,8 +46,13 @@ internal static class PasLegerScenarios
     private const double SessionSeconds = 3d;
 
     /// <summary>Enveloppe qui n'expose que <see cref="IVehicleSimulation"/> : la session prend le chemin de repli.</summary>
-    private sealed class FallbackSolver(IVehicleSimulation inner) : IVehicleSimulation
+    private sealed class FallbackSolver(VehicleSimulator solver) : IVehicleSimulation, IPhysicsModelSource, ITireAmbientReceiver
     {
+        // Même planification à 550 Hz et même phase de sous-cadence que le solveur : seul le chemin du pas diffère.
+        private readonly IVehicleSimulation inner = solver;
+        public int PhysicsModelRevision => solver.PhysicsModelRevision;
+        public void SetTireAmbient(float airC, float roadC) => solver.SetTireAmbient(airC, roadC);
+        public void SetTireSubRatePhase(int gridIndex, int playerHz) => solver.SetTireSubRatePhase(gridIndex, playerHz);
         public VehicleFrame Reset(in VehicleSpawn spawn) => inner.Reset(in spawn);
         public VehicleFrame Step(float fixedDeltaSeconds, in DriverInputs command) => inner.Step(fixedDeltaSeconds, in command);
     }

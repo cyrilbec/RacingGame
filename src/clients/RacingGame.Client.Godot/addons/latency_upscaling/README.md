@@ -63,7 +63,7 @@ DLSS library), which is not part of this addon. Enable the plugin: with DLSS on 
 missing it shows the licence files of the pinned NVIDIA release (checked against
 `nvidia_runtime.lock.json`), the download size and folder, and downloads only after you accept the
 NVIDIA RTX SDKs licence (Streamline's own is MIT); it records who accepted, when and how in
-`bin/nvidia/licence_acceptance.json`. The dialog opens when the plugin gets enabled, once per
+the acceptance record (licence_acceptance.json, created on acceptance, under `bin/nvidia/`). The dialog opens when the plugin gets enabled, once per
 project on a machine when the editor starts while the runtime is still missing (everyone who
 clones the project is asked once, not at every start), and any time from Project > Tools > "Latency & Upscaling: Get
 the NVIDIA DLSS Runtime...". It is the way to get the runtime when the addon was installed from
@@ -95,7 +95,7 @@ change nothing. Where it is permitted Reflex runs through Streamline, and while 
 while nothing is upscaled (a 2D menu) it is switched off by itself. For a clean UI on generated
 frames the game renders its HUD on a transparent `SubViewport` and hands the addon the HUD-less scene
 and the UI layer (`set_hudless_source()` / `set_ui_layer()`); otherwise FG is present-only and the
-HUD ghosts. Full details and the status API are in the repository README and `docs/PHASE3_FG.md`.
+HUD ghosts. Full details and the status API are in the repository README.
 
 ## Platforms
 

@@ -99,6 +99,26 @@
    "manque": null
   },
   {
+   "id": "vehicule.groupe-motopropulseur",
+   "famille": "vehicule",
+   "fonction": "afficher le quota de push-to-pass et la charge hybride (nuls sans ces blocs)",
+   "source": "frame",
+   "lectures": [
+    "powertrain.push_to_pass_present",
+    "powertrain.push_to_pass_active",
+    "powertrain.hybrid_present",
+    "powertrain.push_to_pass_remaining_seconds",
+    "powertrain.push_to_pass_cooldown_seconds",
+    "powertrain.hybrid_energy_kj",
+    "powertrain.hybrid_energy01",
+    "powertrain.hybrid_power_kw"
+   ],
+   "controle": "fini",
+   "partie": "sec",
+   "plan": null,
+   "manque": null
+  },
+  {
    "id": "meteo.nuit",
    "famille": "meteo",
    "fonction": "ciel de nuit : soleil, lune, étoiles, lueur, émissifs et lumières des circuits",

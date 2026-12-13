@@ -62,7 +62,7 @@ internal static class FrontiereSceneVehiculeScenarios
             new("Asset", Vector3.Zero, Placed: false),
             At("WheelFrontLeft", -0.8385f, 0.355448f, -1.325643f), At("WheelFrontRight", 0.8385f, 0.355448f, -1.325643f),
             At("WheelRearLeft", -0.7935f, 0.364582f, 1.703393f), At("WheelRearRight", 0.7935f, 0.364582f, 1.703393f),
-            At("DriverEye", 0f, 0.91f, -0.17f), At("HoodCamera", 0, 0.74f, -1.52f),
+            At("DriverEye", 0f, 0.8f, -0.17f), At("HoodCamera", 0, 0.74f, -1.52f),
             Tilted("SteeringWheel", 0.984808f, 0.173648f, new Vector3(0f, 0.556851f, -0.574792f)),
         ]),
         // Deux essuie-glaces : chaque marqueur porte un enfant « Axis » orienté (colonnes relevées à la main).

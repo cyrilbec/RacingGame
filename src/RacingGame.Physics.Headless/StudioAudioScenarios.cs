@@ -131,7 +131,8 @@ internal static class StudioAudioScenarios
     /// <summary>Every package that declares a Studio bank declares both Master banks, the eleven roles and a real bank file (not a Git LFS pointer).</summary>
     public static void VerifyPackages(string packagesDirectory)
     {
-        string[] roles = Enum.GetNames<StudioRole>().Select(r => char.ToLowerInvariant(r[0]) + r[1..]).ToArray();
+        // Les rôles au-delà du vent dépendent de la voiture (turbo) et sont contrôlés par StudioEngineSoundScenarios.
+        string[] roles = Enum.GetNames<StudioRole>().Take((int)StudioRole.Wind + 1).Select(r => char.ToLowerInvariant(r[0]) + r[1..]).ToArray();
         int banks = 0;
         foreach (string folder in VehicleContractScenarios.PackageFolders(packagesDirectory))
         {
@@ -155,7 +156,7 @@ internal static class StudioAudioScenarios
         Require(profile.BankPath == expectedBank, $"The manifest declares its Studio bank {expectedBank}.");
         Require(profile.CabinVibration is { Resonances.Count: 3 }, "The manifest declares audio.cabinVibration.");
         Require(profile.StudioCabinVibrationGain == 6f, "The manifest boosts the interior vibration by 6 under Studio.");
-        Require(profile.StudioEvents is { } map && Enum.GetNames<StudioRole>().All(r => map.ContainsKey(char.ToLowerInvariant(r[0]) + r[1..])),
+        Require(profile.StudioEvents is { } map && Enum.GetNames<StudioRole>().Take((int)StudioRole.Wind + 1).All(r => map.ContainsKey(char.ToLowerInvariant(r[0]) + r[1..])),
             "Every wired role has a Studio event id in the manifest.");
         AudioProfile other = AudioProfile.FromVehicle(null);
         Require(other.StudioCabinVibrationGain == 1f, "Interior vibration boost is neutral by default.");

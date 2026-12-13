@@ -2708,6 +2708,31 @@
               "type": "string",
               "description": "Event of role wind.",
               "minLength": 1
+            },
+            "turbo": {
+              "type": "string",
+              "description": "Event of role turbo.",
+              "minLength": 1
+            },
+            "wheel": {
+              "type": "string",
+              "description": "Event of role wheel.",
+              "minLength": 1
+            },
+            "bodywork": {
+              "type": "string",
+              "description": "Event of role bodywork.",
+              "minLength": 1
+            },
+            "tractionControlExt": {
+              "type": "string",
+              "description": "Event of role tractionControlExt.",
+              "minLength": 1
+            },
+            "tractionControlInt": {
+              "type": "string",
+              "description": "Event of role tractionControlInt.",
+              "minLength": 1
             }
           },
           "additionalProperties": false
@@ -2788,6 +2813,67 @@
               "exclusiveMinimum": 0,
               "maximum": 2,
               "default": 1
+            },
+            "turboFullBoostBar": {
+              "type": "number",
+              "description": "Boost above atmosphere (bar) sent as 1 to the turbo event.",
+              "exclusiveMinimum": 0,
+              "default": 1
+            },
+            "suspensionFullSpeedMps": {
+              "type": "number",
+              "description": "Damper speed (m/s) sent as 1 to the bodywork event.",
+              "exclusiveMinimum": 0,
+              "default": 0.5
+            },
+            "gearUpState": {
+              "type": "number",
+              "description": "State parameter of the gear events on an upshift.",
+              "minimum": 0,
+              "maximum": 1,
+              "default": 1
+            },
+            "gearDownState": {
+              "type": "number",
+              "description": "State parameter of the gear events on a downshift.",
+              "minimum": 0,
+              "maximum": 1,
+              "default": 0
+            }
+          },
+          "additionalProperties": false
+        },
+        "backfire": {
+          "type": "object",
+          "description": "Exhaust pops added by the audio layer on a lift-off or an upshift at high rpm. Absent = only the simulation's anti-lag.",
+          "properties": {
+            "minRpmFraction": {
+              "type": "number",
+              "description": "Rpm share of the redline above which pops are possible.",
+              "minimum": 0,
+              "maximum": 1,
+              "default": 0.6
+            },
+            "minThrottle": {
+              "type": "number",
+              "description": "Pedal held before the lift-off or during the upshift.",
+              "minimum": 0.1,
+              "maximum": 1,
+              "default": 0.6
+            },
+            "pops": {
+              "type": "integer",
+              "description": "Pops of a lift-off burst.",
+              "minimum": 1,
+              "maximum": 12,
+              "default": 3
+            },
+            "intervalSeconds": {
+              "type": "number",
+              "description": "Mean time between two pops.",
+              "minimum": 0.02,
+              "maximum": 0.5,
+              "default": 0.09
             }
           },
           "additionalProperties": false

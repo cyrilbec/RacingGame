@@ -238,8 +238,11 @@ internal static class FrontiereRejeuScenarios
             $"{label} : « {error} » au lieu de « {expected} »");
     }
 
+    /// <summary>Révision du bloc <c>physicsModel</c> du manifeste de la Porsche, distincte de la révision du modèle.</summary>
+    private const int PorscheBlockRevision = 1;
+
     /// <summary>Mode de calcul de la session de la voiture : la Porsche est en mode nouveau (plan 109, prompt 13).</summary>
-    private static string SessionSignature(string vehicle) => PhysicsModelSignature.Build([new PhysicsModelCar(vehicle, PhysicsModelRevision.Current)]);
+    private static string SessionSignature(string vehicle) => PhysicsModelSignature.Build([new PhysicsModelCar(vehicle, PorscheBlockRevision)]);
 
     private static ReplayHeader Header(string vehicle, string stage, int hz, string vehicleSha, string stageSha, string solver) => new()
     {

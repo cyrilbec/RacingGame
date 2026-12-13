@@ -28,7 +28,10 @@ internal sealed class FmodStudioLayer : IDisposable
     private readonly bool[] _hasRole = new bool[RoleCount];
     private readonly Loop?[] _skidExt = new Loop?[4], _skidInt = new Loop?[4];
     private readonly List<Loop> _all = new();
-    private Loop? _engineExt, _engineInt, _limiter, _transmission, _wind;
+    private Loop? _engineExt, _engineInt, _limiter, _transmission, _wind, _turbo, _bodywork, _tractionExt, _tractionInt;
+    private readonly Loop?[] _wheels = new Loop?[4];
+    private PARAMETER_ID _turboDecay;
+    private bool _hasTurboDecay;
     private readonly List<Bank> _banks = new();
     private readonly List<GCHandle> _pins = new();
     private int _engineStoppedFrames;
@@ -98,7 +101,7 @@ internal sealed class FmodStudioLayer : IDisposable
         if (role is StudioRole.BackfireExt or StudioRole.BackfireInt) SetByName(d, inst, _profile.StudioParameters.Throttle, shot.Throttle01);
         else SetByName(d, inst, _profile.StudioParameters.State, shot.State);
         bool interior = role is StudioRole.GearInt or StudioRole.BackfireInt;
-        inst.set3DAttributes(Attributes(interior ? _listener.PositionMeters : _vehicle.EnginePositionMeters,
+        inst.set3DAttributes(Source(interior ? _listener.PositionMeters : _vehicle.EnginePositionMeters,
             interior ? Vector3.Zero : _vehicle.VelocityMps));
         inst.setVolume(MathF.Max(0.1f, e.Strength));
         inst.start();
@@ -144,13 +147,13 @@ internal sealed class FmodStudioLayer : IDisposable
             Set(t.Instance, t.P0, t.Has0, f.TransmissionKmh);
             Set(t.Instance, t.P1, t.Has1, f.TransmissionThrottle01);
             t.Instance.setVolume(f.EngineActive ? 1f : 0f);
-            t.Instance.set3DAttributes(Attributes(engine, vel));
+            t.Instance.set3DAttributes(Source(engine, vel));
         }
         if (_wind is { } w)
         {
             Start(w);
             Set(w.Instance, w.P0, w.Has0, f.WindKmh);
-            w.Instance.set3DAttributes(Attributes(cockpit, Vector3.Zero));
+            w.Instance.set3DAttributes(Source(cockpit, Vector3.Zero));
         }
         if (_limiter is { } lim)
         {
@@ -159,7 +162,7 @@ internal sealed class FmodStudioLayer : IDisposable
             {
                 Start(lim);
                 Set(lim.Instance, lim.P0, lim.Has0, 0f);
-                lim.Instance.set3DAttributes(Attributes(inside ? cockpit : engine, inside ? Vector3.Zero : vel));
+                lim.Instance.set3DAttributes(Source(inside ? cockpit : engine, inside ? Vector3.Zero : vel));
             }
             else if (lim.Started)
             {
@@ -172,10 +175,62 @@ internal sealed class FmodStudioLayer : IDisposable
         Skid(1, f.SkidActive1, f.Skid1, _vehicle.FrontRight, in f);
         Skid(2, f.SkidActive2, f.Skid2, _vehicle.RearLeft, in f);
         Skid(3, f.SkidActive3, f.Skid3, _vehicle.RearRight, in f);
+        Wheel(0, _vehicle.FrontLeft, f.WheelKmh);
+        Wheel(1, _vehicle.FrontRight, f.WheelKmh);
+        Wheel(2, _vehicle.RearLeft, f.WheelKmh);
+        Wheel(3, _vehicle.RearRight, f.WheelKmh);
+        bool cabin = f.Interior01 > .5f;
+        Vector3 bodyPosition = cabin ? cockpit : engine, bodyVelocity = cabin ? Vector3.Zero : vel;
+        if (_turbo is { } turbo)
+        {
+            Start(turbo);
+            Set(turbo.Instance, turbo.P0, turbo.Has0, f.Boost01);
+            Set(turbo.Instance, turbo.P1, turbo.Has1, f.BlowOff01);
+            Set(turbo.Instance, _turboDecay, _hasTurboDecay, f.BlowOffDecaySeconds);
+            turbo.Instance.setVolume(f.EngineActive ? 1f : 0f);
+            turbo.Instance.set3DAttributes(Source(bodyPosition, bodyVelocity));
+        }
+        if (_bodywork is { } body)
+        {
+            Start(body);
+            Set(body.Instance, body.P0, body.Has0, f.Suspension01);
+            body.Instance.setVolume(1f);
+            body.Instance.set3DAttributes(Source(bodyPosition, bodyVelocity));
+        }
+        Traction(_tractionExt, f.TractionControl && !cabin, engine, vel);
+        Traction(_tractionInt, f.TractionControl && cabin, cockpit, Vector3.Zero);
+    }
+
+    private void Wheel(int i, AudioWheelState wheel, float kmh)
+    {
+        if (_wheels[i] is not { } loop) return;
+        Start(loop);
+        Set(loop.Instance, loop.P0, loop.Has0, kmh);
+        loop.Instance.setVolume(wheel.Available && wheel.HasContact ? 1f : 0f);
+        loop.Instance.set3DAttributes(Source(wheel.Available ? wheel.PositionMeters : _vehicle.EnginePositionMeters, _vehicle.VelocityMps));
+    }
+
+    /// <summary>The traction-control event sounds at decay 0 and is silent at decay 1.</summary>
+    private void Traction(Loop? loop, bool active, Vector3 position, Vector3 velocity)
+    {
+        if (loop is null) return;
+        if (active)
+        {
+            Start(loop);
+            Set(loop.Instance, loop.P0, loop.Has0, 0f);
+            loop.Instance.setVolume(1f);
+            loop.Instance.set3DAttributes(Source(position, velocity));
+        }
+        else if (loop.Started)
+        {
+            Set(loop.Instance, loop.P0, loop.Has0, 1f);
+            loop.Instance.stop(STOP_MODE.ALLOWFADEOUT);
+            loop.Started = false;
+        }
     }
 
     /// <summary>Starts the engine loop, restarts it if it ended by itself (the bank stops it near 0 rpm) and reports whether it keeps stopping while it should sound.</summary>
-    private static bool DriveEngine(Loop? loop, bool active, float rpm, float throttle, float volume, Vector3 position, Vector3 velocity)
+    private bool DriveEngine(Loop? loop, bool active, float rpm, float throttle, float volume, Vector3 position, Vector3 velocity)
     {
         if (loop is null) return false;
         bool shouldSound = active && rpm > 500f;
@@ -193,7 +248,7 @@ internal sealed class FmodStudioLayer : IDisposable
         Set(loop.Instance, loop.P0, loop.Has0, rpm);
         Set(loop.Instance, loop.P1, loop.Has1, throttle);
         loop.Instance.setVolume(active ? volume : 0f);
-        loop.Instance.set3DAttributes(Attributes(position, velocity));
+        loop.Instance.set3DAttributes(Source(position, velocity));
         return stopped;
     }
 
@@ -204,14 +259,14 @@ internal sealed class FmodStudioLayer : IDisposable
         DriveSkid(_skidInt[i], active, level * f.VolumeInt, _listener.PositionMeters, Vector3.Zero);
     }
 
-    private static void DriveSkid(Loop? loop, bool active, float volume, Vector3 position, Vector3 velocity)
+    private void DriveSkid(Loop? loop, bool active, float volume, Vector3 position, Vector3 velocity)
     {
         if (loop is null) return;
         if (active)
         {
             Start(loop);
             loop.Instance.setVolume(volume);
-            loop.Instance.set3DAttributes(Attributes(position, velocity));
+            loop.Instance.set3DAttributes(Source(position, velocity));
         }
         else if (loop.Started)
         {
@@ -264,6 +319,21 @@ internal sealed class FmodStudioLayer : IDisposable
             _skidExt[i] = Make(StudioRole.SkidExt, null, null);
             _skidInt[i] = Make(StudioRole.SkidInt, null, null);
         }
+        _turbo = Make(StudioRole.Turbo, sp.Boost, sp.BlowOff);
+        if (_turbo is not null && _descriptions[(int)StudioRole.Turbo].getParameterDescriptionByName(sp.BlowOffDecay, out PARAMETER_DESCRIPTION decay) == FMOD.RESULT.OK)
+        {
+            _turboDecay = decay.id;
+            _hasTurboDecay = true;
+        }
+        _bodywork = Make(StudioRole.Bodywork, sp.SuspensionSpeed, null);
+        _tractionExt = Make(StudioRole.TractionControlExt, sp.Decay, null);
+        _tractionInt = Make(StudioRole.TractionControlInt, sp.Decay, null);
+        for (int i = 0; i < 4; i++)
+        {
+            _wheels[i] = Make(StudioRole.Wheel, sp.WindSpeed, null);
+            // Inflation 0 is the sound of a flat tyre; the simulation has no puncture.
+            _wheels[i]?.Instance.setParameterByName(sp.Inflation, 1f);
+        }
         int roles = _hasRole.Count(h => h);
         Ready = roles > 0;
         if (!Ready) Fail("no configured Studio event resolved");
@@ -297,7 +367,10 @@ internal sealed class FmodStudioLayer : IDisposable
         }
     }
 
-    private static FMOD.ATTRIBUTES_3D Attributes(Vector3 p, Vector3 v) => Attributes(p, v, Vector3.UnitX, Vector3.UnitZ);
+    /// <summary>A source turned like the car body: the banks shape their 3D events by the angle to this orientation.</summary>
+    private FMOD.ATTRIBUTES_3D Source(Vector3 p, Vector3 v) => _vehicle.Forward == Vector3.Zero
+        ? Attributes(p, v, Vector3.UnitX, Vector3.UnitZ)
+        : Attributes(p, v, _vehicle.Forward, _vehicle.Up);
 
     private static FMOD.ATTRIBUTES_3D Attributes(Vector3 p, Vector3 v, Vector3 forward, Vector3 up) => new()
     {

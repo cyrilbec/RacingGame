@@ -49,8 +49,7 @@ Manzur. MIT licence, same text as godot-cpp above.
 `thirdparty/streamline/include/` holds the public headers of the Streamline SDK 2.14.1 (from
 `streamline-sdk-v2.14.1.zip`, NVIDIA's GitHub release), unmodified apart from line endings, except `sl_nvperf.h`, which is
 under the NSight Perf SDK licence and is left out. They declare the Streamline API that the DLSS
-backend and `tools/sl_probe` call at run time; no NVIDIA binary is linked. Licence text:
-`thirdparty/streamline/LICENSE.txt`.
+backend and `tools/sl_probe` call at run time; no NVIDIA binary is linked. Licence text: the `LICENSE` file of the Streamline SDK release (not vendored in this copy).
 
 ```
 Copyright (c) 2023 NVIDIA CORPORATION. All rights reserved
@@ -84,7 +83,7 @@ included. Streamline: Copyright (c) NVIDIA CORPORATION, MIT licence
 
 ## Not included: NVIDIA binaries
 
-No NVIDIA binary (`sl.*.dll`, `nvngx_*.dll`, `NvLowLatencyVk.dll`) is part of this repository or
+No NVIDIA binary (`sl.*.dll`, `nvngx_*.dll`, NvLowLatencyVk.dll) is part of this repository or
 its releases, and none must be committed (`.gitignore` excludes them). Reflex uses the
 Khronos-registered Vulkan extension `VK_NV_low_latency2`, implemented by the NVIDIA driver, and
 needs no NVIDIA SDK.
@@ -93,16 +92,16 @@ DLSS runs through Streamline. Its binaries come from NVIDIA's own GitHub release
 (`NVIDIA-RTX/Streamline` v2.14.1, `streamline-sdk-v2.14.1.zip`) onto the developer's machine, into
 the git-ignored `addons/latency_upscaling/bin/nvidia/`, only after the developer has read and
 accepted NVIDIA's licences: in the editor (Project > Tools > "Latency & Upscaling: Get the NVIDIA
-DLSS Runtime", offered when the plugin is enabled) or with `tools/fetch_nvidia_sdk.py`. Which files
+DLSS Runtime", offered when the plugin is enabled) or with the command-line script of the godot-latency-upscaling clone (not in this addon). Which files
 are taken is listed in `addons/latency_upscaling/nvidia_runtime.json`; the SHA-256 of the archive and
 of every file is pinned in `addons/latency_upscaling/nvidia_runtime.lock.json`, and anything that
-does not match is not installed. NVIDIA's own licence files (`nvngx_dlss.license.txt`,
-`license.txt`, `3rd-party-licenses.md`) are installed next to the DLLs and must travel with them.
+does not match is not installed. NVIDIA's own licence files (nvngx_dlss.license.txt,
+license.txt, 3rd-party-licenses.md) are installed next to the DLLs and must travel with them.
 The licence texts shown for acceptance are those files of the pinned release (checked against the
-lock's SHA-256), and `licence_acceptance.json` next to the DLLs records who accepted them, when and
+lock's SHA-256), and the acceptance record licence_acceptance.json next to the DLLs records who accepted them, when and
 how.
 
-The DLSS runtime DLLs are licensed under the **NVIDIA RTX SDKs licence** (`nvngx_dlss.license.txt`
+The DLSS runtime DLLs are licensed under the **NVIDIA RTX SDKs licence** (nvngx_dlss.license.txt
 of the release; the same text at
 https://github.com/NVIDIA-RTX/Streamline/blob/2122257e0fce486f91b385aa63b9a09b0a34b363/external/ngx-sdk/license.txt). Summary of the clauses that matter for a
 game using this addon (a reading, not legal advice):
@@ -123,7 +122,7 @@ game using this addon (a reading, not legal advice):
 - Only NVIDIA's own release DLLs may ship, unmodified (4(a); the lock's SHA-256), with NVIDIA's
   licence files beside them.
 
-Streamline itself (`sl.*.dll`) is MIT-licensed (`license.txt` of the release,
+Streamline itself (`sl.*.dll`) is MIT-licensed (license.txt of the release,
 https://github.com/NVIDIA-RTX/Streamline/blob/2122257e0fce486f91b385aa63b9a09b0a34b363/license.txt).
 
 ## Trademarks

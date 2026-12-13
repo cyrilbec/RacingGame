@@ -334,7 +334,7 @@ public partial class MinimalHud : CanvasLayer
             text = string.Create(fr, $"P2P  {powertrain.PushToPassRemainingSeconds:0.0} s · {state}");
         }
         if (hybrid)
-            text += (text.Length > 0 ? "   " : "") + string.Create(fr, $"CHARGE  {powertrain.HybridEnergy01 * 100f:0} % · {powertrain.HybridPowerKw:+0;-0;0} kW");
+            text += (text.Length > 0 ? "   " : "") + string.Create(fr, $"CHARGE  {powertrain.HybridEnergy01 * 100f:0} % ({powertrain.HybridEnergyKj:0} kJ) · {powertrain.HybridPowerKw:+0;-0;0} kW");
         _powertrain.Text = text;
     }
 

@@ -1920,6 +1920,7 @@
       "exteriorGain": 3.0,
       "limiterCeiling": 0.9
     },
+    "backfire": {},
     "studioEvents": {
       "engineExt": "{5eb91b08-6594-48d9-acd8-7985307a2b3a}",
       "engineInt": "{743ebaa9-78b3-4d5d-8132-a2d2a1d1d018}",
@@ -1931,7 +1932,11 @@
       "transmission": "{4ff37dc4-734e-4d74-98f3-f1f9e0617aa8}",
       "skidExt": "{f47f0ad6-c768-438d-a79f-177821d48044}",
       "skidInt": "{8f1845d9-228d-4a20-8c30-fa8e8b9e1f23}",
-      "wind": "{ce84cefc-b39e-46d6-9a24-e9869cd66ec5}"
+      "wind": "{ce84cefc-b39e-46d6-9a24-e9869cd66ec5}",
+      "wheel": "{6bfbcb67-0696-4bb6-bba3-42f10468490d}",
+      "bodywork": "{d01c352f-d3e7-48e4-9249-31e051b8e6ba}",
+      "tractionControlExt": "{83fcea63-b77f-4f3f-ac92-e0cdf7a38a14}",
+      "tractionControlInt": "{11eea959-a590-4edc-923c-ed0e2bfbdc56}"
     }
   },
   "dashboardDisplay": {

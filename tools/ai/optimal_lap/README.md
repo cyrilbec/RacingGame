@@ -1,6 +1,6 @@
 # Tour optimal : outil Python hors ligne
 
-Contrats : `docs/plans/97-tour-optimal/contrat-export.md` et `docs/plans/97-tour-optimal/contrat-modele.md`. Jamais appelé par la suite headless ni par le jeu.
+Contrats : supprimés du dépôt avec le plan 97 (historique git : 1984b461). Jamais appelé par la suite headless ni par le jeu.
 
 ## Installation
 

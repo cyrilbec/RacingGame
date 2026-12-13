@@ -7,7 +7,8 @@ namespace RacingGame.Physics.Headless;
 /// <summary>
 /// Contenu de test des sessions factices (jamais dans <c>content/</c>) : le dossier <c>content/</c> du dépôt, plus des véhicules
 /// décrits par un fichier de <c>testdata/vehicules/</c>. Le véhicule <c>x</c> est le manifeste de la voiture du dépôt <see cref="BaseVehicle"/>,
-/// fusionné avec <c>x.patch.json</c> ; ses autres fichiers (modèle, audio) sont ceux de la voiture de base.
+/// fusionné avec <c>x.patch.json</c> ; ses autres fichiers (modèle, audio) sont ceux de la voiture de base. La voiture de base et ses dérivées
+/// réactivent la peluche (désactivée par le manifeste livré), pour que les champs <c>Keychain</c> de la vue restent vérifiés.
 /// </summary>
 internal sealed class TestVehicleContent : HostContent
 {
@@ -44,7 +45,8 @@ internal sealed class TestVehicleContent : HostContent
 
     public override byte[] ReadBytes(string path)
     {
-        if (Redirect(path, out string vehicle) is not { } real) return _inner.ReadBytes(path);
+        if (Redirect(path, out string vehicle) is not { } real)
+            return path == Root + BaseVehicle + "/vehicle.json" ? WithKeychain(JsonNode.Parse(_inner.ReadBytes(path))!) : _inner.ReadBytes(path);
         return path.EndsWith("/vehicle.json", StringComparison.Ordinal) ? Patched(vehicle, real) : _inner.ReadBytes(real);
     }
 
@@ -63,6 +65,12 @@ internal sealed class TestVehicleContent : HostContent
         JsonObject patch = JsonNode.Parse(File.ReadAllBytes(Path.Combine(_testData, vehicle + ".patch.json")))!.AsObject();
         patch.Remove("_commentaire");
         Merge(manifest.AsObject(), patch);
+        return WithKeychain(manifest);
+    }
+
+    private static byte[] WithKeychain(JsonNode manifest)
+    {
+        manifest["visual"]!["keychain"]!["enabled"] = true;
         return JsonSerializer.SerializeToUtf8Bytes(manifest);
     }
 

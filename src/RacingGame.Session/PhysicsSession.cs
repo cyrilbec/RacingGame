@@ -17,6 +17,8 @@ public readonly record struct ImpactDetail(DamageZone Zone, byte Wheel, ImpactCa
 public readonly record struct SimulationAudioEvent(long Attempt, long Tick, SimulationAudioEventKind Kind, float Strength)
 {
     public ImpactDetail Detail { get; init; }
+    /// <summary>For a <see cref="SimulationAudioEventKind.GearShift"/>: the shift goes to a lower gear.</summary>
+    public bool Downshift { get; init; }
 }
 public readonly record struct ChassisScrapeState(bool Active, float SlideSpeedMps, float NormalForceNewtons,
     DamageZone Zone, System.Numerics.Vector3 ContactPointMeters);
@@ -161,6 +163,8 @@ public sealed partial class PhysicsSession(
     private long _tick;
     private int _lastGear;
     private bool _lastBackfire;
+    // A shift through neutral was already announced: the engagement of the new gear is silent.
+    private bool _shiftAnnounced;
     private readonly ChassisImpactDetector _impactDetector = new();
     private readonly SimulationAudioEventQueue _audioEvents = new();
     private WheelImpactDetector? _wheelImpactDetector;
@@ -276,6 +280,7 @@ public sealed partial class PhysicsSession(
         _tick = 0;
         _lastGear = _vehicle.State.Gear;
         _lastBackfire = false;
+        _shiftAnnounced = false;
         _cabinFilter?.Reset();
         _skidEmitter?.Reset();
         _impactDetector.Reset();
@@ -396,8 +401,7 @@ public sealed partial class PhysicsSession(
             CabinVibrationSample vibration = cabin.Process(Attempt, _tick, in wheels);
             _cabinVibration.TryWrite(in vibration);
         }
-        if (_playerStep.State.Gear != _lastGear)
-            _audioEvents.TryWrite(new SimulationAudioEvent(Attempt, _tick, SimulationAudioEventKind.GearShift, 1f));
+        if (_playerStep.State.Gear != _lastGear) AnnounceGearShift(_lastGear, _playerStep.State.Gear, telemetry);
         bool backfire = _playerStep.BackfireActive == true;
         if (backfire && !_lastBackfire)
             _audioEvents.TryWrite(new SimulationAudioEvent(Attempt, _tick, SimulationAudioEventKind.Backfire, 1f));

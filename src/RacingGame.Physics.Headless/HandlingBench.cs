@@ -170,7 +170,9 @@ internal static partial class HandlingBench
             (float throttle, float brake) = hold.Command(v, speed, settle < 0);
             // Voiture du mode nouveau sans antipatinage (Cup, plan 109) : à gaz pleins au départ la roue patine à 0,4 à 0,5 et l'arrière, qui ne garde plus d'effort latéral
             // (brosse, effort dirigé par le glissement total), part en tête-à-queue avant d'atteindre l'allure d'essai. Le pilote de test retire les gaz au-delà de 0,20 de patinage.
-            if (specs.PhysicsModel is not null && specs.TractionControl is null)
+            // Idem au démarrage d'une voiture à pertes moteur (plan 112) : sur sol mouillé l'antipatinage coupe presque tout le couple restant, l'embrayage
+            // assisté reste collé quand la roue reprend et le moteur cale.
+            if (specs.PhysicsModel is not null && (specs.TractionControl is null || specs.EngineFriction is not null && v < 9f))
             {
                 PhysicsTelemetry t = sim.ReadTelemetry();
                 float slip = (t.RearLeft.LongitudinalSlipRatio + t.RearRight.LongitudinalSlipRatio) * .5f;

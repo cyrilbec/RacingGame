@@ -192,9 +192,9 @@ Vibrations d'habitacle (`audio.cabinVibration`, `studioCabinVibrationGain` 6), r
 - Au-dessus de 200 Hz (physique à 400 Hz), la source ne contient rien : le bourdonnement demande une fréquence de simulation de 800 Hz ou plus.
 - `exteriorGain` 3 compense l'atténuation de distance de la caméra poursuite (~1/3 à 6 m). `gainPerNewton` 6,5e-4 et `limiterCeiling` 0,9 (le plafond doit rester sous 1 : la sortie est bornée à ±1, au-delà elle écrête). Avec `studioCabinVibrationGain` 6, le vibreur d'Imola atteint le plafond du limiteur dès 22 m/s et le sature sur les chocs à 45 m/s.
 
-## Mode nouveau (`physicsModel`, plan 109)
+## Mode nouveau (`physicsModel`)
 
-Le manifeste livré porte le bloc `physicsModel` (révision 1, producteur `tables`) ; sa copie d'origine, sans bloc, est `src/RacingGame.Physics.Headless/variants/2024_porsche_992_gt3_r.historique.json` (retour arrière, référence de `fingerprints/solver.json`) ; `fingerprints/solver-m1.json` porte les empreintes du mode nouveau. Le bloc est celui de la variante du plan 108 (`variants/2024_porsche_992_gt3_r.physicsmodel.json`, A/B par `RG_PHYSICS_MODEL` ou `tools/content/physics-model-variant.ps1`) ; sources, incertitudes et résultats de la passe 1 : `docs/plans/etudes/migration-physique/calibrage-gt3r.md`.
+Le manifeste livré porte le bloc `physicsModel` (révision 1, producteur `tables`) ; sa copie d'origine, sans bloc, est `src/RacingGame.Physics.Headless/variants/2024_porsche_992_gt3_r.historique.json` (retour arrière, référence de `fingerprints/solver.json`) ; `fingerprints/solver-m1.json` porte les empreintes du mode nouveau. Le bloc est celui de la variante du plan 108 (`variants/2024_porsche_992_gt3_r.physicsmodel.json`, A/B par `RG_PHYSICS_MODEL` ou `tools/content/physics-model-variant.ps1`) ; sources, incertitudes et résultats de la passe 1 : fichier `calibrage-gt3r` supprimé du dépôt (historique git : 0a6d8488).
 
 - **Pneu** (AV / AR, `estimate`, ±25 à 30 %, aucune donnée de manufacturier) : `k_z0` 275 / 285 kN/m, masses non suspendues 37 / 40 kg, amortissement radial 1 300 / 1 400 N·s/m, brosse latérale 7,9 / 8,2 MN/m², longitudinale 6,3 / 6,6 MN/m², carcasse 515 kN/m latérale et 480 kN/m longitudinale, `c_ψ` 600 N·m/rad, freins `outboard`. Aucune valeur changée par rapport à la variante.
 - **Train** : raideurs, amortissement et barres sont déjà au combiné ; aucune conversion (rapport de levier 0,670 AV, 0,680 AR : 83,1 / 102,9 kN/m à la roue, amortisseur 6,5 kN·s/m, barres 24,0 / 8,0 kN/m, identiques à la fiche). Le manifeste n'avait pas de clés de pivot (`steering.front`) : l'axe vient des tables dans les deux modes (chasse 0,165 rad, pivot 0,140 rad, carrossage -0,04 rad, pincement nul).
@@ -317,9 +317,9 @@ Cibles, bandes et écarts communs aux trois voitures (L9, L10, F1, tour lancé d
 - Mesuré à 200 km/h en suivant une voiture identique à 10 et 20 m (nez-queue) : perte d'appui totale 20.4 % et 15.9 %, gain de traînée 13.1 % et 10.2 % (S·Cx publié par le solveur 1,035 m²). Scénario « calibrage A5 ».
 - Source : estimation de catégorie GT3 (sensibilité par défaut, contrat de calibrage aéro). Incertitude : ± 5 points de perte d'appui ; confiance `estimate`, aucune donnée publiée ni télémétrie de suivi.
 
-## Groupe motopropulseur (plan 112, prompt 11)
+## Groupe motopropulseur
 
-Sources : `docs/plans/etudes/groupe-motopropulseur/sources.md` (S1, S2, S8 à S12). Aucune mesure exécutée au prompt 11 : valeurs sourcées ou estimées, non ajustées sur une voiture complète. Essais G1 à G6 et B1 à B3 à lancer par `RG_ONLY="calibrage|gt3|cup|empreinte"`.
+Sources : S1, S2, S8 à S12 (liste sources.md supprimée du dépôt, historique git : 0a6d8488). Aucune mesure exécutée au prompt 11 : valeurs sourcées ou estimées, non ajustées sur une voiture complète. Essais G1 à G6 et B1 à B3 à lancer par `RG_ONLY="calibrage|gt3|cup|empreinte"`.
 
 | Paramètre | Valeur | Source | Incertitude / statut |
 |---|---|---|---|

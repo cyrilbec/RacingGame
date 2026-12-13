@@ -148,7 +148,7 @@ Masse et répartition statique à l'avant : 1 319 kg / 48 % (1 195 kg à vide + 
 
 Composés (`physics.tires.compounds`) : `slick` et `wet`, valeurs de la GT3 R reprises par analogie, hors grip latéral du slick et du pluie (2,0 et 1,6, voir « Calibrage réel (sec) ») ([Masses non suspendues et pneus](../2024_porsche_992_gt3_r/SPECIFICATIONS.md#masses-non-suspendues-et-pneus)). Sur l'appui de 120 s du scénario `pneus pluie`, le slick de l'AMG sort de sa fenêtre par le haut : le test thermique ne porte que sur la Porsche.
 
-## Mode nouveau (`physicsModel`, plan 109)
+## Mode nouveau (`physicsModel`)
 
 Le manifeste livré porte le bloc `physicsModel` (révision 1, producteur `tables`) ; sa copie d'origine, sans bloc, est `src/RacingGame.Physics.Headless/variants/mercedes_amg_gt3.historique.json` (retour arrière, référence de `fingerprints/solver.json`) ; `fingerprints/solver-m1.json` porte les empreintes du mode nouveau.
 
@@ -278,9 +278,9 @@ Cibles, bandes et écarts communs aux trois voitures (L9, L10, F1, tour lancé d
 - Mesuré à 200 km/h en suivant une voiture identique à 10 et 20 m (nez-queue) : perte d'appui totale 19.3 % et 15.1 %, gain de traînée 12.4 % et 9.6 % (S·Cx publié par le solveur 1,035 m²). Scénario « calibrage A5 ».
 - Source : estimation de catégorie GT3 (mêmes sensibilités que la GT3 R). Incertitude : ± 5 points de perte d'appui ; confiance `estimate`, aucune donnée publiée ni télémétrie de suivi.
 
-## Groupe motopropulseur (plan 112, prompt 11)
+## Groupe motopropulseur
 
-Sources : `docs/plans/etudes/groupe-motopropulseur/sources.md` (S1, S2, S8 à S12). Aucune mesure exécutée au prompt 11 : valeurs sourcées ou estimées, non ajustées sur une voiture complète. Essais G1 à G6 et B1 à B3 à lancer par `RG_ONLY="calibrage|gt3|cup|empreinte"`.
+Sources : S1, S2, S8 à S12 (liste sources.md supprimée du dépôt, historique git : 0a6d8488). Aucune mesure exécutée au prompt 11 : valeurs sourcées ou estimées, non ajustées sur une voiture complète. Essais G1 à G6 et B1 à B3 à lancer par `RG_ONLY="calibrage|gt3|cup|empreinte"`.
 
 | Paramètre | Valeur | Source | Incertitude / statut |
 |---|---|---|---|

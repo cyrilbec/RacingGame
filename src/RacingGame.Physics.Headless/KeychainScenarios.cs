@@ -160,7 +160,11 @@ internal static class KeychainScenarios
 
     public static void Configuration(string porscheManifest)
     {
-        string text = File.ReadAllText(porscheManifest);
+        // Les manifestes livrés désactivent la peluche : la section est vérifiée sur une variante qui la réactive.
+        string shipped = File.ReadAllText(porscheManifest);
+        Require(Load(shipped).Visual.Keychain is { Enabled: false } && !Load(shipped).Visual.KeychainEnabled,
+            "le manifeste livré doit désactiver visual.keychain");
+        string text = With(shipped, keychain => keychain["enabled"] = true);
         VehiclePackageDefinition porsche = Load(text);
         Require(porsche.Visual.Keychain?.Enabled == true && porsche.Visual.KeychainEnabled, "la Porsche doit activer visual.keychain");
 

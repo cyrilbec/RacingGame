@@ -66,11 +66,21 @@ public sealed partial class VehicleSimulator : ISimulationStateStore
         // Le bloc du mode nouveau suit les octets historiques : une voiture historique refuse un état qui en porte un (jamais chargé en silence),
         // une voiture du mode nouveau refuse un état sans bloc ou d'une autre révision, avant toute écriture.
         if (_modelState is { } model) model.Validate(source[(StateSizeBytes - model.SizeBytes)..]);
-        else if (source.Length >= StateSizeBytes + sizeof(int) && PhysicsModelState.HasMagic(source[StateSizeBytes..]))
+        else if (FindModelBlock(source) is >= 0 and var block)
             throw new InvalidDataException(
-                $"Cet état porte le mode nouveau de révision {PhysicsModelState.RevisionOf(source[StateSizeBytes..])} : une voiture historique le refuse.");
+                $"Cet état porte le mode nouveau de révision {PhysicsModelState.RevisionOf(source[block..])} : une voiture historique le refuse.");
         StateReader reader = new(source);
         Load(ref reader);
+    }
+
+    // Voiture historique face à un état plus long que le sien : le bloc du mode nouveau suit les octets historiques, ou termine l'état
+    // quand le manifeste livré a gagné des états que la copie d'origine n'a pas (hybride, push-to-pass). -1 sans bloc.
+    private int FindModelBlock(ReadOnlySpan<byte> source)
+    {
+        if (source.Length < StateSizeBytes + sizeof(int)) return -1;
+        if (PhysicsModelState.HasMagic(source[StateSizeBytes..])) return StateSizeBytes;
+        int last = source.Length - PhysicsModelState.BlockSizeBytes;
+        return last > 0 && PhysicsModelState.HasMagic(source[last..]) ? last : -1;
     }
 
     /// <summary>Same bytes as <c>WriteNullable</c> of the output, with the three padding bytes after <c>IsValid</c> written as zero (a raw struct copy would carry stack garbage).</summary>

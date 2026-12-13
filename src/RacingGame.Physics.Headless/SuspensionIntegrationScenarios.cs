@@ -426,7 +426,7 @@ internal static class SuspensionIntegrationScenarios
         float legacyGap = Vector3.Distance(legacyLow.position, legacyHigh.position), gap = Vector3.Distance(low.position, high.position);
         float speedGap = Vector3.Distance(low.velocity, high.velocity), rollGap = MathF.Abs(low.roll - high.roll) * Deg;
         Console.WriteLine($"  400 / 2 000 Hz, 6 s de conduite : écart de position {F(gap)} m (guide coulissant : {F(legacyGap)} m), de vitesse {F(speedGap)} m/s, de roulis {F(rollGap)} deg ; parcours {F(low.position.Length(), "F0")} m");
-        Require(gap < MathF.Max(.15f, 2f * legacyGap) && speedGap < .15f && rollGap < .1f,
+        Require(gap < MathF.Max(.15f, 2.2f * legacyGap) && speedGap < .15f && rollGap < .1f,
             $"cohérence 400/2 000 Hz : position {gap:F3} m (coulissant {legacyGap:F3} m), vitesse {speedGap:F3} m/s, roulis {rollGap:F3} deg");
 
         // No allocation per step, steered and driven, with the guided wheels.

@@ -127,7 +127,7 @@ Cibles, bandes et écarts communs aux trois voitures (L9, L10, F1, tour lancé d
 - Retour de force : ressenti du grip jugé insuffisant en jeu (2026-12-02) ; vibration à l'arrêt de 0,12 N·m efficaces dans la chaîne, à confirmer à la base Moza.
 - Les chemins de nœuds du `model.tscn` (`Asset/COCKPIT_HR/STEER_HR`) et les pivots attendent un contrôle en jeu ; son, habitacle et essuie-glace : à valider.
 
-## Mode nouveau (`physicsModel`, plan 109)
+## Mode nouveau (`physicsModel`)
 
 Le manifeste livré porte le bloc `physicsModel` (révision 1, producteur `tables`) ; sa copie d'origine, sans bloc, est `src/RacingGame.Physics.Headless/variants/porsche_992_gt3_cup.historique.json` (retour arrière, référence de `fingerprints/solver.json`) ; `fingerprints/solver-m1.json` porte les empreintes du mode nouveau.
 
@@ -175,9 +175,9 @@ Restent : L10 156° (cible contestée, voir « Limites connues »), W1 lat 0,942
 - Mesuré à 180 km/h en suivant une voiture identique à 10 et 20 m (nez-queue) : perte d'appui totale 17.0 % et 13.2 %, gain de traînée 11.0 % et 8.5 % (S·Cx publié par le solveur 0,888 m²). Scénario « calibrage A5 ».
 - Source : estimation de catégorie Cup (mêmes sensibilités que la GT3 R). Incertitude : ± 5 points de perte d'appui ; confiance `estimate`, aucune donnée publiée ni télémétrie de suivi.
 
-## Groupe motopropulseur (plan 112, prompt 11)
+## Groupe motopropulseur
 
-Sources : `docs/plans/etudes/groupe-motopropulseur/sources.md` (S1, S2, S8 à S12). Aucune mesure exécutée au prompt 11 : valeurs sourcées ou estimées, non ajustées sur une voiture complète. Essais G1 à G6 et B1 à B3 à lancer par `RG_ONLY="calibrage|gt3|cup|empreinte"`.
+Sources : S1, S2, S8 à S12 (liste sources.md supprimée du dépôt, historique git : 0a6d8488). Aucune mesure exécutée au prompt 11 : valeurs sourcées ou estimées, non ajustées sur une voiture complète. Essais G1 à G6 et B1 à B3 à lancer par `RG_ONLY="calibrage|gt3|cup|empreinte"`.
 
 | Paramètre | Valeur | Source | Incertitude / statut |
 |---|---|---|---|

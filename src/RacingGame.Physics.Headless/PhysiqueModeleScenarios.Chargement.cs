@@ -57,7 +57,7 @@ internal static partial class PhysiqueModeleScenarios
 
     private static void H2()
     {
-        Require(ReplayFile.CurrentFormatVersion == 4, $"H2 : format {ReplayFile.CurrentFormatVersion} au lieu de 4");
+        Require(ReplayFile.CurrentFormatVersion == 5, $"H2 : format {ReplayFile.CurrentFormatVersion} au lieu de 5");
         string sha = ReplayHash.Sha256Hex("v"u8.ToArray()), stageSha = ReplayHash.Sha256Hex("s"u8.ToArray());
         ReplayHeader header = new()
         {
@@ -69,13 +69,12 @@ internal static partial class PhysiqueModeleScenarios
         byte[] current = Bytes(new ReplayFile(header, default, commands));
 
         ReplayFile read4 = ReplayFile.Read(new MemoryStream(current));
-        Require(read4.Header.FormatVersion == 4 && read4.Header.PhysicsModelSignature == "legacy", "H2 : un fichier écrit est de format 4 et legacy");
-        string mixed = "m6|opp=550|a:1,b:0";
-        ReplayFile signed = ReplayFile.Read(new MemoryStream(Bytes(new ReplayFile(header with { PhysicsModelSignature = mixed }, default, commands))));
+        Require(read4.Header.FormatVersion == 5 && read4.Header.PhysicsModelSignature == "legacy", "H2 : un fichier écrit est de format 5 et legacy");
+        string mixed = "m6|opp=550|a:1,b:0";        ReplayFile signed = ReplayFile.Read(new MemoryStream(Bytes(new ReplayFile(header with { PhysicsModelSignature = mixed }, default, commands))));
         Require(signed.Header.PhysicsModelSignature == mixed, "H2 : la signature ne survit pas à l'aller-retour");
 
         // Un rejeu d'avant le bloc : format 3, sans signature, lu legacy et accepté sur une grille historique.
-        byte[] old = ToVersion3(current);
+        byte[] old = ToVersion3(current, read4.StepCount);
         ReplayFile read3 = ReplayFile.Read(new MemoryStream(old));
         Require(read3.Header.FormatVersion == 3 && read3.Header.PhysicsModelSignature == "legacy", "H2 : le format 3 n'est pas lu legacy");
         Require(read3.Header.VehicleId == "v" && read3.Header.StageId == "s" && read3.Header.PhysicsHz == 1000 &&
@@ -84,7 +83,7 @@ internal static partial class PhysiqueModeleScenarios
         ReplayVerdict verdict = ReplayCompatibility.Check(read3.Header, ReplayEnvironment.Current("v", "s", sha, stageSha, 1000));
         Require(verdict.Kind == ReplayVerdictKind.Exact, $"H2 : le rejeu d'avant le bloc doit être Exact sur une grille historique ({verdict.Kind} : {verdict.Message})");
 
-        foreach (ushort version in new ushort[] { 2, 5 })
+        foreach (ushort version in new ushort[] { 2, 6 })
         {
             byte[] wrong = (byte[])current.Clone();
             BitConverter.TryWriteBytes(wrong.AsSpan(4), version);
@@ -99,11 +98,11 @@ internal static partial class PhysiqueModeleScenarios
         return stream.ToArray();
     }
 
-    /// <summary>Réécrit un fichier de format 4 en format 3 : charge utile sans la chaîne de signature, conteneur de version 3.</summary>
-    private static byte[] ToVersion3(byte[] version4)
+    /// <summary>Réécrit un fichier de format 5 en format 3 : charge utile sans la chaîne de signature ni les plans du douzième mot (palette hybride, derniers octets ; une plage par pas ici), conteneur de version 3.</summary>
+    private static byte[] ToVersion3(byte[] current, int runs)
     {
         const int container = 48;
-        using BrotliStream brotli = new(new MemoryStream(version4, container, version4.Length - container), CompressionMode.Decompress);
+        using BrotliStream brotli = new(new MemoryStream(current, container, current.Length - container), CompressionMode.Decompress);
         using MemoryStream decoded = new();
         brotli.CopyTo(decoded);
         byte[] payload = decoded.ToArray();
@@ -112,7 +111,7 @@ internal static partial class PhysiqueModeleScenarios
         int start = (int)reader.BaseStream.Position;
         reader.ReadString();
         int end = (int)reader.BaseStream.Position;
-        byte[] old = [.. payload.AsSpan(0, start), .. payload.AsSpan(end)];
+        byte[] old = [.. payload.AsSpan(0, start), .. payload.AsSpan(end, payload.Length - end - 4 * runs)];
         using MemoryStream packed = new();
         using (BrotliStream encoder = new(packed, CompressionLevel.Fastest, leaveOpen: true)) encoder.Write(old);
         byte[] compressed = packed.ToArray();
