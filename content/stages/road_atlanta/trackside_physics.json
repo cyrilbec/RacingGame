@@ -1,0 +1,13 @@
+{
+  "frame": "ISO8855",
+  "objects": [],
+  "profiles": {},
+  "schemaVersion": 1,
+  "sourcesSha256": {
+    "dressing.json": "43a885fda092350907af4ff82b9830178a58260db70f2b9ac941c9cb1bc3f292",
+    "obstacles.json": "f886240dd857713a2f342822c4ec2a495495257ca7d0cbfa04befb04a8787c44",
+    "road_atlanta.glb": "33f786c2dec9e651209fc92c2a22b5e9eadad8a55fbb6385fc2e27ad1c90afe6",
+    "trackside.json": "0a9fbf3bea03be6d4370dd7db5923a97f668038c780d2ff2528a7db9571c1ce6"
+  },
+  "stage": "road_atlanta"
+}

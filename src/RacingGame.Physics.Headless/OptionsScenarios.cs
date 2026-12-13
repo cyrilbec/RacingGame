@@ -39,7 +39,7 @@ internal static class OptionsScenarios
         "render.quality", "render.display",
         .. Enum.GetValues<HostRenderEffect>().Select(e => "render.fx." + e.ToString().ToLowerInvariant()),
         .. Enum.GetValues<HostRenderSetting>().Select(RenderSettingTable.OptionId),
-        "simulation.rate",
+        "simulation.rate", "simulation.tracksidePhysics",
     ];
 
     // Bornes de ForceFeedbackSettings.Validate attendues pour les options `ffb.*` numériques.

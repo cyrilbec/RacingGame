@@ -17,11 +17,21 @@
       "family": "mobile", "visualOrigin": "base", "massKg": 7, "inertiaKgM2": [3.13, 2.50, 0.64],
       "groundFriction": 0.50, "restitution": 0.06, "rollingResistance": 0.08,
       "sleepSpeedMps": 0.04, "sleepAngularRadPerSec": 0.12, "sleepSeconds": 0.30,
-      "breakForceN": 800, "forceWindowSeconds": 0.020,
+      "breakForceN": 1180, "forceWindowSeconds": 0.020,
       "pieces": [
         { "id": "board", "massKg": 4, "offsetMeters": [0.03, 0, 0.665], "halfSizeMeters": [0.009, 0.5, 0.35] },
         { "id": "left-post", "massKg": 1.5, "offsetMeters": [-0.015, 0.46, 0], "halfSizeMeters": [0.0275, 0.026, 1.025] },
         { "id": "right-post", "massKg": 1.5, "offsetMeters": [-0.015, -0.46, 0], "halfSizeMeters": [0.0275, 0.026, 1.025] }
+      ]
+    },
+    "sign-panel": {
+      "family": "mobile", "massKg": 12, "inertiaKgM2": [5.365714, 4.285714, 1.097143],
+      "groundFriction": 0.50, "restitution": 0.06, "rollingResistance": 0.08,
+      "sleepSpeedMps": 0.04, "sleepAngularRadPerSec": 0.12, "sleepSeconds": 0.30,
+      "breakForceN": 1770, "forceWindowSeconds": 0.020,
+      "pieces": [
+        { "id": "panel", "massKg": 8, "offsetMeters": [0, 0, 0.4], "halfSizeMeters": [0.05, 0.6, 0.4] },
+        { "id": "foot", "massKg": 4, "offsetMeters": [0, 0, -0.4], "halfSizeMeters": [0.05, 0.6, 0.4] }
       ]
     }
   },

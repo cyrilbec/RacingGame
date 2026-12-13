@@ -26,8 +26,10 @@ internal sealed class ParticlePublisher
     private struct SplitMix
     {
         private ulong _state;
-        public SplitMix() { _state = 1847UL; }
-        public void Reset() => _state = 1847UL;
+        private readonly ulong _seed;
+        public SplitMix() { _seed = 1847UL; _state = _seed; }
+        public SplitMix(ulong seed) { _seed = seed; _state = seed; }
+        public void Reset() => _state = _seed;
 
         public ulong Next()
         {
@@ -50,7 +52,20 @@ internal sealed class ParticlePublisher
     }
 
     private SplitMix _rng = new();
+    /// <summary>Tirages des débris de bord de piste, séparés de <see cref="_rng"/> : sans objet, la suite des autres particules est inchangée.</summary>
+    private SplitMix _debrisRng = new(DebrisSeed);
+    private const ulong DebrisSeed = 0x5EEDD0B5UL;
+    private const byte NoFlags = 0xFF;
+    private const int BreakDebris = 16, WakeDebris = 4;
+    private byte[] _previousFlags = [];
     private int _count, _dropped;
+
+    /// <summary>Dimensionne une fois le suivi des drapeaux des objets de bord de piste (un par entrée de <c>SessionInfo.TracksideObjects</c>).</summary>
+    public void ConfigureTrackside(int count)
+    {
+        _previousFlags = new byte[Math.Max(count, 0)];
+        Array.Fill(_previousFlags, NoFlags);
+    }
 
     /// <summary>Rayons des roues 0-1 et 2-3 de la voiture <paramref name="car"/> (0 = joueur) ; non configurée : 0,33 m.</summary>
     public void Configure(int car, float frontRadiusMeters, float rearRadiusMeters)
@@ -60,10 +75,12 @@ internal sealed class ParticlePublisher
         _rearRadius[car] = rearRadiusMeters;
     }
 
-    /// <summary>Générateur remis à 1847, tampon vidé.</summary>
+    /// <summary>Générateurs remis à leur graine, drapeaux de bord de piste oubliés, tampon vidé.</summary>
     public void Reset()
     {
         _rng.Reset();
+        _debrisRng.Reset();
+        Array.Fill(_previousFlags, NoFlags);
         _count = 0;
         _dropped = 0;
     }
@@ -77,7 +94,38 @@ internal sealed class ParticlePublisher
         if ((view.Tyres.Presence & (1 << 7)) != 0)
             for (int w = 0; w < 4; w++) EmitWheel(w, in view, coordinates, area);
         if (view.Effects.SprayPuffSpawn > 0) EmitSpray(in view, coordinates, area);
+        EmitDebris(buffers.TracksideObjects, coordinates, area);
         buffers.CommitParticles(_count, _dropped);
+    }
+
+    /// <summary>Débris des objets mobiles : 16 à la casse (bit 2 de 0 à 1), 4 au réveil par un choc (bit 1 de 1 à 0).</summary>
+    private void EmitDebris(ReadOnlySpan<TracksideObjectView> objects, EngineCoordinates coordinates, Span<ParticleSpawnView> area)
+    {
+        for (int i = 0; i < objects.Length; i++)
+        {
+            ref readonly TracksideObjectView o = ref objects[i];
+            if (o.Family != 2 || (uint)i >= (uint)_previousFlags.Length) continue;
+            byte before = _previousFlags[i], now = o.Flags;
+            _previousFlags[i] = now;
+            if (before == NoFlags) continue;
+            int n = (before & 4) == 0 && (now & 4) != 0 ? BreakDebris : (before & 2) != 0 && (now & 2) == 0 ? WakeDebris : 0;
+            if (n == 0) continue;
+            Vector3 origin = coordinates.ToIsoPosition(o.Pose.Position);
+            for (int k = 0; k < n; k++)
+            {
+                if (_count >= area.Length) { _dropped++; continue; }
+                Vector3 p = origin + new Vector3(_debrisRng.U(-.3f, .3f), _debrisRng.U(-.3f, .3f), _debrisRng.U(-.3f, .3f));
+                Vector3 v = new(_debrisRng.U(-2f, 2f), _debrisRng.U(-2f, 2f), _debrisRng.U(1f, 3f));
+                area[_count++] = new ParticleSpawnView
+                {
+                    Position = coordinates.Position(p),
+                    Velocity = coordinates.Direction(v) * coordinates.MetersToEngineUnits,
+                    Scale = 1f,
+                    Seed = (uint)_debrisRng.Next(),
+                    Kind = (byte)ParticleKind.Debris, Car = 255,
+                };
+            }
+        }
     }
 
     /// <summary>Centres de roue d'une voiture dans le repère de sa caisse (ISO, mètres), pour les adversaires dont la vue ne porte que la caisse.</summary>

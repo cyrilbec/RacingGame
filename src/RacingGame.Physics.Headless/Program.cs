@@ -273,7 +273,15 @@ Run("mobiles bord de piste : balayage et contact entre objets", MobileObjectScen
 Run("mobiles bord de piste : rupture et réinitialisation", MobileObjectScenarios.BreakingAndReset);
 Run("mobiles bord de piste : empreinte sans configuration", () => MobileObjectScenarios.UnconfiguredFingerprint(LoadSpecs(porscheConfigPath), Sebring()));
 Run("mobiles bord de piste : manifeste et repli", () => MobileObjectScenarios.Manifest(Path.Combine(stagesDirectory, "sebring")));
+Run("mobiles bord de piste : GrilleIdentiqueBoucle", () => MobileObjectScenarios.GrilleIdentiqueBoucle(Path.Combine(stagesDirectory, "sebring"), LoadConfiguration(VehicleManifest(ReferenceVehicle)), LoadSpecs(porscheConfigPath)));
+Run("bord de piste : ConeProjete", () => BordDePisteScenarios.ConeProjete(Path.Combine(stagesDirectory, "sebring")));
+Run("bord de piste : PanneauIntactLent", () => BordDePisteScenarios.PanneauIntactLent(Path.Combine(stagesDirectory, "sebring")));
+Run("bord de piste : PanneauCasseRapide", () => BordDePisteScenarios.PanneauCasseRapide(Path.Combine(stagesDirectory, "sebring")));
+Run("bord de piste : OptionCoupee", () => BordDePisteScenarios.OptionCoupee(Path.Combine(stagesDirectory, "sebring"), LoadConfiguration(VehicleManifest(ReferenceVehicle)), LoadSpecs(porscheConfigPath)));
+Run("bord de piste : DebrisCasse", () => BordDePisteScenarios.DebrisCasse(Path.Combine(stagesDirectory, "sebring")));
+Run("bord de piste : DebrisAbsentSansObjet", BordDePisteScenarios.DebrisAbsentSansObjet);
 Run("bordpiste : table de liaison (rang, parent, famille, clip, liaisons)", TracksideBindingScenarios.Table);
+Run("bordpiste : mobiles racines à clé replace résoluble", TracksideBindingScenarios.RootsResolvable);
 foreach (int hz in new[] { 1000, 2000 })
     Bench($"barrières pneus : cadence chargée {hz} Hz", () => RealtimeBench.TireBarrierCadence(LoadSpecs(porscheConfigPath), hz));
 Run("pilote Sebring : rejeu à 60 et 144 images/s", () => TracksidePilotScenarios.Replay(LoadSpecs(porscheConfigPath), Sebring()));
@@ -1096,6 +1104,9 @@ void RegisterStage(string stageId)
         Console.WriteLine($"  {stageId} : {setup.Course.Road.Length:F1} m, {setup.Terrain.Triangles.Count} triangles");
         StageReplayScenarios.Verify(setup.Course);
     });
+    foreach (bool loaded in new[] { false, true })
+        Bench($"banc bord de piste {stageId} 1000 Hz {(loaded ? "chargé" : "référence")}",
+            () => RealtimeBench.TracksidePilot(LoadSpecs(porscheConfigPath), stage.Value, 1000, loaded, stageId));
     if (stageId == "sebring")
         Run("vent : IA par orage (tour complet de Sebring en Storm de travers, sans sortie ni abandon)",
             () => WindScenarios.VerifyAiStorm(stage.Value, ReferenceVehicle, LoadSpecs(porscheConfigPath)));

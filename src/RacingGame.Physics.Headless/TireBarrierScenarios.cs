@@ -84,6 +84,10 @@ internal static class TireBarrierScenarios
         Check(session.TireBarrierCompressions[0] == 0, "reset de la compression");
     }
 
+    // Les index changent avec le lot : l'objet est retrouvé par sa famille.
+    private static JsonNode Tire(JsonObject root) => root["objects"]!.AsArray().Single(x => x!["family"]!.GetValue<string>() == "tireBarrier")!;
+    private static JsonNode Other(JsonObject root) => root["objects"]!.AsArray().First(x => x!["family"]!.GetValue<string>() != "tireBarrier")!;
+
     public static void Manifest(string stageDirectory)
     {
         Stream Open(string file) => File.OpenRead(Path.Combine(stageDirectory, file));
@@ -102,13 +106,13 @@ internal static class TireBarrierScenarios
             root => root["schemaVersion"] = 2,
             root => root["frame"] = "Godot",
             root => root["sourcesSha256"]!["obstacles.json"] = "stale",
-            root => root["objects"]![3]!["forward"]!["x"] = 4,
-            root => root["objects"]![3]!["replaceObstacles"]![0] = originals.Length,
+            root => Tire(root)["forward"]!["x"] = 4,
+            root => Tire(root)["replaceObstacles"]![0] = originals.Length,
             root => root["profiles"]!["tire-row"]!["compressionNsPerM"] = -1,
             root => root["profiles"]!["tire-row"]!["forceCurve"]![1]![1] = -1,
-            root => root["objects"]![0]!["id"] = "sebring-tires-5418",
-            root => { JsonNode copy = root["objects"]![3]!.DeepClone(); copy["id"] = "duplicate-claims"; root["objects"]!.AsArray().Add(copy); },
-            root => root["objects"]![3]!["visuals"]![0]!["indices"]![0]![0] = int.MaxValue,
+            root => Other(root)["id"] = "sebring-tires-5418",
+            root => { JsonNode copy = Tire(root).DeepClone(); copy["id"] = "duplicate-claims"; root["objects"]!.AsArray().Add(copy); },
+            root => Tire(root)["visuals"]![0]!["indices"]![0]![0] = int.MaxValue,
         })
         {
             JsonObject root = JsonNode.Parse(text)!.AsObject(); corrupt(root);

@@ -14,8 +14,8 @@ class UNiagaraComponent;
 class RACINGGAME_API FRacingNiagaraFeed
 {
 public:
-	/** Genres alimentés : Smoke à SprayJet (Impact est secondaire du client). */
-	static constexpr int32 EmitterCount = 10;
+	/** Genres alimentés : Smoke à SprayJet, puis Debris (11) ; Impact (10) est secondaire du client et n'a pas d'émetteur. */
+	static constexpr int32 EmitterCount = 12;
 	static constexpr const TCHAR* DefaultSystemPath = TEXT("/Game/Generated/Niagara/NS_RgParticles.NS_RgParticles");
 	static constexpr const TCHAR* ManualSystemPath = TEXT("/Game/RacingGame/Niagara/NS_RgParticles.NS_RgParticles");
 
@@ -26,7 +26,7 @@ public:
 	bool IsReady() const { return Component.IsValid(); }
 	UNiagaraComponent* GetComponent() const { return Component.Get(); }
 	/** Particules du dernier lot rangées pour ce genre (0 hors 0..EmitterCount-1). */
-	int32 LastPushed(int32 Kind) const { return Kind >= 0 && Kind < EmitterCount ? Counts[Kind] : 0; }
+	int32 LastPushed(int32 Kind) const { return Kind >= 0 && Kind < EmitterCount ? Counts[Kind] : 0; }   // Impact : toujours 0
 
 private:
 	TWeakObjectPtr<UNiagaraComponent> Component;

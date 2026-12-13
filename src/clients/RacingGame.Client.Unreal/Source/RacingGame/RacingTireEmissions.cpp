@@ -54,7 +54,7 @@ void ARacingTireEmissions::Tick(float DeltaSeconds)
 	Host->CopyParticleSpawns(Received);
 	Tires.Reset();
 	for (const rg_particle_spawn& S : Received)
-		if (S.car == 0 && S.kind <= LastTireKind) Tires.Add(S);
+		if ((S.car == 0 && S.kind <= LastTireKind) || (S.car == WorldCar && S.kind == DebrisKind)) Tires.Add(S);   // éclats de bord de piste : flux monde, sans voiture ni roue
 	if (const rg_frame_view* View = Host->GetLastView())
 	{
 		const rg_session_info* Info = Host->GetSessionInfo();

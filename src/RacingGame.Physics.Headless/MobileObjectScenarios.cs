@@ -5,9 +5,11 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using RacingGame.Frontend;
 using RacingGame.Host;
+using RacingGame.Physics.Configuration;
 using RacingGame.Physics.Contracts;
 using RacingGame.Physics.Track;
 using RacingGame.Session;
+using RacingGame.Session.Hosting;
 
 namespace RacingGame.Physics.Headless;
 
@@ -207,10 +209,10 @@ internal static class MobileObjectScenarios
         using Stream source = Open("obstacles.json");
         StageSolid[] originals = JsonSerializer.Deserialize(source, SessionJsonContext.Stage.StageSolidArray)!;
         TireBarrierManifest.Result actual = TireBarrierManifest.Load(Open, originals);
-        Check(actual.Diagnostics.Length == 0 && actual.Mobiles.Length == 2, string.Join("; ", actual.Diagnostics));
+        Check(actual.Diagnostics.Length == 0 && actual.Mobiles.Length == 62, string.Join("; ", actual.Diagnostics));
         Check(actual.Mobiles.Single(x => x.Id == "sebring-board-590").Pieces.Length == 3, "panneau réel et trois pièces");
         StageSetup stage = StagePackage.Read(Open).Load(Open);
-        Check(stage.MobileObjects.Length == 2, "définitions mobiles transmises à StageSetup");
+        Check(stage.MobileObjects.Length == 62, "définitions mobiles transmises à StageSetup");
 
         JsonObject root = JsonNode.Parse(File.ReadAllText(Path.Combine(stageDirectory, "trackside_physics.json")))!.AsObject();
         JsonArray mobiles = new();
@@ -221,15 +223,54 @@ internal static class MobileObjectScenarios
         // The GLB-identified Sebring cone has no source collision to replace.
         Stream Changed(string file) => file == "trackside_physics.json" ? new MemoryStream(Encoding.UTF8.GetBytes(root.ToJsonString())) : Open(file);
         TireBarrierManifest.Result replaced = TireBarrierManifest.Load(Changed, originals);
-        Check(replaced.Mobiles.Length == 2 && replaced.Diagnostics.Length == 0 && replaced.Obstacles.SequenceEqual(originals),
+        Check(replaced.Mobiles.Length == 62 && replaced.Diagnostics.Length == 0 && replaced.Obstacles.SequenceEqual(originals),
             "mobile validé sans collision source : conserver les collisions d'origine");
         root["profiles"]!["traffic-cone"]!["massKg"] = 0;
         TireBarrierManifest.Result fallback = TireBarrierManifest.Load(Changed, originals);
-        Check(fallback.Mobiles.Length == 1 && fallback.Mobiles[0].Id == "sebring-board-590" && fallback.Diagnostics.Length > 0
+        Check(fallback.Mobiles.Length == 16 && fallback.Mobiles.Any(x => x.Id == "sebring-board-590") && fallback.Diagnostics.Length > 0
             && fallback.Obstacles.SequenceEqual(originals), "profil invalide : signalement et conservation atomique de la collision source");
     }
 
-    private sealed class Particle : IVehicleSimulation, IChassisCollisionBody, ISimulationStateStore
+    /// <summary>Grille spatiale contre boucles complètes : session Sebring de 20 s lancée sur un mobile réel, empreinte identique au bit.</summary>
+    public static void GrilleIdentiqueBoucle(string stageDirectory, VehicleConfiguration configuration, VehicleSpecs specs)
+    {
+        Stream Open(string file) => File.OpenRead(Path.Combine(stageDirectory, file));
+        StageSetup stage = StagePackage.Read(Open).Load(Open);
+        MobileObjectDefinition target = stage.MobileObjects.Single(x => x.Id == "sebring-cone-490");
+        VehicleSpawn reference = stage.GetSpawn(specs, out _);
+        Vector3 heading = Vector3.Transform(Vector3.UnitX, reference.Orientation);
+        heading = Vector3.Normalize(new(heading.X, heading.Y, 0));
+        // Départ à 30 m du cône, dans le cap de la ligne de départ, pleins gaz : la voiture traverse les mobiles du secteur.
+        VehicleSpawn spawn = reference with { PositionMeters = new(target.PositionMeters.X - 30 * heading.X, target.PositionMeters.Y - 30 * heading.Y, reference.PositionMeters.Z) };
+        (string Hash, MobileObjectState[] Final, int Moved) Run(bool grid)
+        {
+            SimulationRate rate = new(SimulationRate.DefaultFrequencyHz);
+            DriverInputs throttle = new() { Throttle = 1f };
+            ComposedSession composed = SessionComposer.Compose(new SessionCompositionRequest(configuration, specs, stage, rate,
+                DriverOverride: new AdversairesScenarios.ConstantDriver(throttle)));
+            using PhysicsSession session = composed.Session;
+            using SolverFingerprintScenarios.BitHasher hasher = new();
+            session.MobileGridEnabled = grid;
+            session.Reset(spawn);
+            bool[] touched = new bool[session.MobileObjects.Length];
+            for (int i = 0; i < 20 * rate.FrequencyHz; i++)
+            {
+                VehicleFrame frame = session.Advance().Vehicle;
+                hasher.Frame(in frame);
+                for (int m = 0; m < touched.Length; m++) touched[m] |= !session.MobileObjects[m].Sleeping && session.MobileObjects[m].Active;
+            }
+            MobileObjectState[] final = session.MobileObjects.ToArray();
+            return (hasher.Finish(), final, touched.Count(t => t));
+        }
+        var full = Run(false);
+        var gridded = Run(true);
+        Console.WriteLine($"  empreinte boucle complète {full.Hash[..16]}, grille {gridded.Hash[..16]}, {gridded.Moved} mobiles touchés sur {gridded.Final.Length}");
+        Check(full.Moved > 0, "GrilleIdentiqueBoucle : aucun mobile touché, scénario sans effet sur les contacts");
+        Check(full.Hash == gridded.Hash, "GrilleIdentiqueBoucle : empreinte du véhicule différente entre grille et boucle complète");
+        Check(full.Final.SequenceEqual(gridded.Final), "GrilleIdentiqueBoucle : états mobiles finaux différents entre grille et boucle complète");
+    }
+
+    internal sealed class Particle : IVehicleSimulation, IChassisCollisionBody, ISimulationStateStore
     {
         public Vector3 Position, Velocity, TotalImpulse;
         private Vector3 _impulse;

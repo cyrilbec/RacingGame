@@ -11,6 +11,8 @@ public sealed record SimulationSettings
     public static SimulationSettings Default { get; } = new();
 
     public int FrequencyHz { get; init; } = SimulationRate.DefaultFrequencyHz;
+    /// <summary>Physique du bord de piste (<c>trackside_physics.json</c>) ; absente du fichier = activée.</summary>
+    public bool TracksidePhysics { get; init; } = true;
     public int ForceFeedbackHz { get; init; } = ForceFeedbackRate.DefaultFrequencyHz;
     public bool HighPriority { get; init; } = s_loop.HighPriority;
     /// <summary>Cœur imposé au thread de simulation ; <c>null</c> sans affinité.</summary>

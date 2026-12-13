@@ -70,6 +70,7 @@ public partial class RacingGameRoot : Node3D
     private PostChain? _postChain;
     private RainParticles? _rain;
     private SprayView? _spray;
+    private TracksideDebris? _debris;
 
     /// <summary>
     /// Loads the data through the host, then the stage scene and the vehicle view (same order as before); only
@@ -237,10 +238,12 @@ public partial class RacingGameRoot : Node3D
         _skyDriver = new SkyDriver(look);
         _rain = new RainParticles();
         AddChild(_rain);
-        ParticleLookView[] sprayLooks = new ParticleLookView[ParticleKinds.Count];
-        host.ParticleLooks(sprayLooks);
-        _spray = new SprayView(sprayLooks);
+        ParticleLookView[] particleLooks = new ParticleLookView[ParticleKinds.Count];
+        host.ParticleLooks(particleLooks);
+        _spray = new SprayView(particleLooks);
         AddChild(_spray);
+        _debris = new TracksideDebris(particleLooks);
+        AddChild(_debris);
         _skidMarks = new SkidMarkRenderer();
         AddChild(_skidMarks);
 
@@ -404,6 +407,7 @@ public partial class RacingGameRoot : Node3D
         car.Present(in _view, delta, host.Buffers.ParticleSpawns);
         PresentOpponents();
         _spray?.Present(in _view, host.Buffers.ParticleSpawns, _camera.GlobalPosition);
+        _debris?.Present(host.Buffers.ParticleSpawns, car.GlobalPosition);
         _camera.Apply(in _view, car.GlobalTransform);
         if (_weatherLook?.Attributes is { } attributes)
         {

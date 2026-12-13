@@ -42,6 +42,44 @@ def family(name):
     return None
 
 
+MOBILE_PROFILES = {"plot": "traffic-cone", "brake": "braking-board", "sign": "sign-panel"}
+RIGID_BLOCKER = r"pole|fence|armco"
+
+
+def mobile_class(name):
+    """Lexical class of a mobile candidate: plot, brake (braking board), sign (free panel) or None."""
+    name = name.lower()
+    if re.search(r"tyre|tire", name):
+        return None
+    if re.search(r"brake.board", name):
+        return "brake"
+    if re.search(r"cone|bollard|marker", name):
+        return "plot"
+    if re.search(r"sign|board|panel", name):
+        return "sign"
+    return None
+
+
+def size_verdict(kind, lo, hi, ground, blocked=False):
+    """True when the bounding box [lo, hi] (m, z up) fits the size rule of its class."""
+    hx, hy, hz = (np.asarray(hi) - np.asarray(lo)) / 2
+    if kind == "plot":
+        return bool(hz <= .6 and max(hx, hy) <= .4)
+    if kind == "sign":
+        return bool(hz <= .9 and max(hx, hy) <= 1.2 and min(hx, hy) <= .4 and lo[2] - ground <= .3 and not blocked)
+    return kind == "brake"
+
+
+def mesh_components(coords, faces):
+    """Welded connected components of a mesh as (triangle ids, low corner, high corner)."""
+    _, weld = np.unique(np.rint(coords / .002).astype(np.int64), axis=0, return_inverse=True)
+    labels = label_components(faces, weld.reshape(-1))
+    for label in np.unique(labels):
+        triangles = np.flatnonzero(labels == label)
+        points = coords[np.unique(faces[triangles])]
+        yield triangles, points.min(0), points.max(0)
+
+
 def scene_nodes(document):
     nodes = document["nodes"]
     roots = document["scenes"][document.get("scene", 0)]["nodes"]
@@ -281,12 +319,12 @@ def tire_segments(directory, placements, boxes):
     return segments
 
 
-def detect(directory):
+def detect(directory, tires=True):
     stage = read(directory / "stage.json")
     boxes = CollisionBoxes(read(directory / stage["obstacles"]) if stage.get("obstacles") else [],
                            read(directory / stage["route"])["frames"])
     meshes = mesh_candidates(directory / stage["visual"])
     placements = load_placements(directory, boxes)
     associate(meshes, placements, boxes)
-    segments = tire_segments(directory, placements, boxes)
+    segments = tire_segments(directory, placements, boxes) if tires else {}
     return boxes, meshes, placements, segments

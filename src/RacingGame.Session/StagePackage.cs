@@ -53,7 +53,8 @@ public sealed class StagePackage
         return package;
     }
 
-    public StageSetup Load(Func<string, Stream> open)
+    /// <param name="tracksidePhysics">Faux : le chargement ignore <c>trackside_physics.json</c> (obstacles d'origine, aucun mobile ni barrière).</param>
+    public StageSetup Load(Func<string, Stream> open, bool tracksidePhysics = true)
     {
         RouteDefinition route = ReadJson(open, Route, SessionJsonContext.Stage.RouteDefinition);
         if (route.Frames is null || route.Bends is null)
@@ -97,7 +98,7 @@ public sealed class StagePackage
             catch (InvalidDataException ex) { throw new InvalidDataException($"slabs.json: {ex.Message}", ex); }
         }
 
-        TireBarrierManifest.Result trackside = TireBarrierManifest.Load(open, obstacles);
+        TireBarrierManifest.Result trackside = tracksidePhysics ? TireBarrierManifest.Load(open, obstacles) : new(obstacles, [], [], []);
         foreach (string diagnostic in trackside.Diagnostics) Console.Error.WriteLine(diagnostic);
         using Stream stream = open(Terrain);
         ImportedTrack track;

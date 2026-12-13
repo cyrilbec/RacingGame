@@ -31,12 +31,11 @@ internal sealed partial class TracksideField
                             for (int i = first; i < first + count; i++) _dynamicSources[(file, i)] = binding;
                         }
                     }
-                    else if (parts[1] == "replace" && file == "sebring.glb" && info.Id == "sebring-cone-490") DetachCone(root, binding);
+                    else if (parts[1] == "replace" && file.EndsWith(".glb", StringComparison.OrdinalIgnoreCase) && root.TryGetProperty("nodeName", out _)) DetachNode(root, binding);
                     else if (parts[1] == "clip") TracksideClip.Apply(visual, info, root);
                 }
                 catch (JsonException) { }
             }
-            if (info.Family == 2 && info.ParentId is null && info.Id == "sebring-board-590") AddMovingObject(info, binding, "brake_board_300");
             if (info.ParentId is not null) AddPiece(info, binding);
             if (info.Family == 1) _movingMeshes[binding] = [];
             AddInspectionLabel(info, binding);
@@ -46,7 +45,13 @@ internal sealed partial class TracksideField
     private bool TryBuildDynamicPlacement(TracksideInfo item)
     {
         if (!_dynamicSources.TryGetValue((Path.GetFileName(item.SourceFile), item.SourceIndex), out int binding)) return false;
-        if (_dynamicInfo[binding].Family != 1) { InstanceCount++; return true; }
+        TracksideObjectInfo owner = _dynamicInfo[binding];
+        if (owner.Family != 1)
+        {
+            if (owner.Family == 2 && owner.ParentId is null && !_movingMeshes.ContainsKey(binding)) AddMovingObject(owner, binding, item.Asset);
+            InstanceCount++;
+            return true;
+        }
         if (!Models(TyreAsset, out Mesh[]? meshes)) return true;
         MeshInstance3D tyre = new()
         {
@@ -86,9 +91,10 @@ internal sealed partial class TracksideField
         _movingMeshes[binding] = [node];
     }
 
-    private void DetachCone(JsonElement visual, int binding)
+    private void DetachNode(JsonElement visual, int binding)
     {
-        if (_sourceVisual?.FindChild("cone_022.001", true, false) is not MeshInstance3D source) return;
+        string nodeName = visual.GetProperty("nodeName").GetString() ?? "";
+        if (_sourceVisual?.FindChild(nodeName, true, false) is not MeshInstance3D source) return;
         if (source.Mesh is not ArrayMesh original) return;
         Transform3D sourceToVisual = source.Transform;
         for (Node? parent = source.GetParent(); parent is not null && parent != _sourceVisual; parent = parent.GetParent())
@@ -152,7 +158,7 @@ internal sealed partial class TracksideField
         Transform3D initialPose = new(new Basis(CoordinateConverter.ToGodotRotation(rotation)), CoordinateConverter.ToGodotPosition(info.PositionMeters));
         Transform3D offset = initialPose.AffineInverse() * sourceToVisual;
         source.Mesh = retained;
-        MeshInstance3D node = new() { Name = "DynamicGLBCone_sebring-cone-490", Mesh = selected, Transform = offset, Visible = false };
+        MeshInstance3D node = new() { Name = $"DynamicGLBNode_{info.Id}", Mesh = selected, Transform = offset, Visible = false };
         AddChild(node);
         _movingMeshes[binding] = [node];
         _movingOffsets[binding] = offset;

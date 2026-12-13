@@ -154,6 +154,2706 @@
       ]
     },
     {
+      "family": "mobile",
+      "forward": {
+        "x": 1.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.172501,
+        "y": 0.172795,
+        "z": 0.318842
+      },
+      "id": "sebring-plot-1",
+      "positionMeters": {
+        "x": -355.561478,
+        "y": 6.814857,
+        "z": -1.098447
+      },
+      "profile": "traffic-cone",
+      "replaceObstacles": [],
+      "retainObstacles": [],
+      "stationMeters": 486.0,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "sebring.glb",
+          "material": "MI_cone.001",
+          "mesh": 146,
+          "mode": "replace",
+          "node": 146,
+          "nodeName": "cone_022.001",
+          "primitive": 0,
+          "triangles": [
+            [
+              6000,
+              500
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "family": "mobile",
+      "forward": {
+        "x": 1.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.172501,
+        "y": 0.172795,
+        "z": 0.318842
+      },
+      "id": "sebring-plot-10",
+      "positionMeters": {
+        "x": -288.749588,
+        "y": 7.178121,
+        "z": -0.979225
+      },
+      "profile": "traffic-cone",
+      "replaceObstacles": [],
+      "retainObstacles": [],
+      "stationMeters": 430.0,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "sebring.glb",
+          "material": "MI_cone.001",
+          "mesh": 146,
+          "mode": "replace",
+          "node": 146,
+          "nodeName": "cone_022.001",
+          "primitive": 0,
+          "triangles": [
+            [
+              1500,
+              500
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "family": "mobile",
+      "forward": {
+        "x": 1.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.172501,
+        "y": 0.172796,
+        "z": 0.318842
+      },
+      "id": "sebring-plot-11",
+      "positionMeters": {
+        "x": -280.019058,
+        "y": 5.82267,
+        "z": -0.959919
+      },
+      "profile": "traffic-cone",
+      "replaceObstacles": [],
+      "retainObstacles": [],
+      "stationMeters": 420.0,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "sebring.glb",
+          "material": "MI_cone.001",
+          "mesh": 146,
+          "mode": "replace",
+          "node": 146,
+          "nodeName": "cone_022.001",
+          "primitive": 0,
+          "triangles": [
+            [
+              1000,
+              500
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "family": "mobile",
+      "forward": {
+        "x": 1.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.172501,
+        "y": 0.172795,
+        "z": 0.318842
+      },
+      "id": "sebring-plot-12",
+      "positionMeters": {
+        "x": -273.186935,
+        "y": 4.708241,
+        "z": -0.962642
+      },
+      "profile": "traffic-cone",
+      "replaceObstacles": [],
+      "retainObstacles": [],
+      "stationMeters": 414.0,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "sebring.glb",
+          "material": "MI_cone.001",
+          "mesh": 146,
+          "mode": "replace",
+          "node": 146,
+          "nodeName": "cone_022.001",
+          "primitive": 0,
+          "triangles": [
+            [
+              500,
+              500
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "family": "mobile",
+      "forward": {
+        "x": 1.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.172501,
+        "y": 0.172795,
+        "z": 0.318842
+      },
+      "id": "sebring-plot-13",
+      "positionMeters": {
+        "x": -265.880844,
+        "y": 3.730853,
+        "z": -0.962258
+      },
+      "profile": "traffic-cone",
+      "replaceObstacles": [],
+      "retainObstacles": [],
+      "stationMeters": 408.0,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "sebring.glb",
+          "material": "MI_cone.001",
+          "mesh": 146,
+          "mode": "replace",
+          "node": 146,
+          "nodeName": "cone_022.001",
+          "primitive": 0,
+          "triangles": [
+            [
+              0,
+              500
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "family": "mobile",
+      "forward": {
+        "x": 1.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.172501,
+        "y": 0.172791,
+        "z": 0.318842
+      },
+      "id": "sebring-plot-14",
+      "positionMeters": {
+        "x": -377.933182,
+        "y": -474.741913,
+        "z": -0.228471
+      },
+      "profile": "traffic-cone",
+      "replaceObstacles": [],
+      "retainObstacles": [],
+      "stationMeters": 958.0,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "sebring.glb",
+          "material": "MI_cone.001",
+          "mesh": 147,
+          "mode": "replace",
+          "node": 147,
+          "nodeName": "cone_022.006",
+          "primitive": 0,
+          "triangles": [
+            [
+              500,
+              500
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "family": "mobile",
+      "forward": {
+        "x": 1.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.172501,
+        "y": 0.172791,
+        "z": 0.318842
+      },
+      "id": "sebring-plot-15",
+      "positionMeters": {
+        "x": -374.61171,
+        "y": -479.406952,
+        "z": -0.158323
+      },
+      "profile": "traffic-cone",
+      "replaceObstacles": [],
+      "retainObstacles": [],
+      "stationMeters": 962.0,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "sebring.glb",
+          "material": "MI_cone.001",
+          "mesh": 147,
+          "mode": "replace",
+          "node": 147,
+          "nodeName": "cone_022.006",
+          "primitive": 0,
+          "triangles": [
+            [
+              1000,
+              500
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "family": "mobile",
+      "forward": {
+        "x": 1.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.172501,
+        "y": 0.172791,
+        "z": 0.318842
+      },
+      "id": "sebring-plot-16",
+      "positionMeters": {
+        "x": -370.508743,
+        "y": -483.636993,
+        "z": -0.072557
+      },
+      "profile": "traffic-cone",
+      "replaceObstacles": [],
+      "retainObstacles": [],
+      "stationMeters": 968.0,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "sebring.glb",
+          "material": "MI_cone.001",
+          "mesh": 147,
+          "mode": "replace",
+          "node": 147,
+          "nodeName": "cone_022.006",
+          "primitive": 0,
+          "triangles": [
+            [
+              1500,
+              500
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "family": "mobile",
+      "forward": {
+        "x": 1.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.172501,
+        "y": 0.172791,
+        "z": 0.318842
+      },
+      "id": "sebring-plot-17",
+      "positionMeters": {
+        "x": -365.822006,
+        "y": -486.863922,
+        "z": -0.058188
+      },
+      "profile": "traffic-cone",
+      "replaceObstacles": [],
+      "retainObstacles": [],
+      "stationMeters": 972.0,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "sebring.glb",
+          "material": "MI_cone.001",
+          "mesh": 147,
+          "mode": "replace",
+          "node": 147,
+          "nodeName": "cone_022.006",
+          "primitive": 0,
+          "triangles": [
+            [
+              2000,
+              500
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "family": "mobile",
+      "forward": {
+        "x": 1.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.172501,
+        "y": 0.172791,
+        "z": 0.318842
+      },
+      "id": "sebring-plot-18",
+      "positionMeters": {
+        "x": -360.59816,
+        "y": -489.352722,
+        "z": -0.107836
+      },
+      "profile": "traffic-cone",
+      "replaceObstacles": [],
+      "retainObstacles": [],
+      "stationMeters": 976.0,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "sebring.glb",
+          "material": "MI_cone.001",
+          "mesh": 147,
+          "mode": "replace",
+          "node": 147,
+          "nodeName": "cone_022.006",
+          "primitive": 0,
+          "triangles": [
+            [
+              0,
+              500
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "family": "mobile",
+      "forward": {
+        "x": 1.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.172501,
+        "y": 0.172791,
+        "z": 0.318842
+      },
+      "id": "sebring-plot-19",
+      "positionMeters": {
+        "x": 407.793015,
+        "y": -505.143829,
+        "z": -1.043382
+      },
+      "profile": "traffic-cone",
+      "replaceObstacles": [],
+      "retainObstacles": [],
+      "stationMeters": 2272.0,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "sebring.glb",
+          "material": "MI_cone.001",
+          "mesh": 148,
+          "mode": "replace",
+          "node": 148,
+          "nodeName": "cone_022.011",
+          "primitive": 0,
+          "triangles": [
+            [
+              0,
+              500
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "family": "mobile",
+      "forward": {
+        "x": 1.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.172501,
+        "y": 0.172795,
+        "z": 0.318842
+      },
+      "id": "sebring-plot-2",
+      "positionMeters": {
+        "x": -350.78627,
+        "y": 7.819227,
+        "z": -1.084712
+      },
+      "profile": "traffic-cone",
+      "replaceObstacles": [],
+      "retainObstacles": [],
+      "stationMeters": 482.0,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "sebring.glb",
+          "material": "MI_cone.001",
+          "mesh": 146,
+          "mode": "replace",
+          "node": 146,
+          "nodeName": "cone_022.001",
+          "primitive": 0,
+          "triangles": [
+            [
+              5500,
+              500
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "family": "mobile",
+      "forward": {
+        "x": 1.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.172501,
+        "y": 0.172791,
+        "z": 0.318842
+      },
+      "id": "sebring-plot-20",
+      "positionMeters": {
+        "x": 412.576614,
+        "y": -503.397766,
+        "z": -1.050044
+      },
+      "profile": "traffic-cone",
+      "replaceObstacles": [],
+      "retainObstacles": [],
+      "stationMeters": 2268.0,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "sebring.glb",
+          "material": "MI_cone.001",
+          "mesh": 148,
+          "mode": "replace",
+          "node": 148,
+          "nodeName": "cone_022.011",
+          "primitive": 0,
+          "triangles": [
+            [
+              500,
+              500
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "family": "mobile",
+      "forward": {
+        "x": 1.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.172501,
+        "y": 0.172791,
+        "z": 0.318842
+      },
+      "id": "sebring-plot-21",
+      "positionMeters": {
+        "x": 417.760086,
+        "y": -500.993286,
+        "z": -1.051775
+      },
+      "profile": "traffic-cone",
+      "replaceObstacles": [],
+      "retainObstacles": [],
+      "stationMeters": 2262.0,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "sebring.glb",
+          "material": "MI_cone.001",
+          "mesh": 148,
+          "mode": "replace",
+          "node": 148,
+          "nodeName": "cone_022.011",
+          "primitive": 0,
+          "triangles": [
+            [
+              1000,
+              500
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "family": "mobile",
+      "forward": {
+        "x": 1.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.172501,
+        "y": 0.172791,
+        "z": 0.318842
+      },
+      "id": "sebring-plot-22",
+      "positionMeters": {
+        "x": 422.991165,
+        "y": -498.302032,
+        "z": -1.042403
+      },
+      "profile": "traffic-cone",
+      "replaceObstacles": [],
+      "retainObstacles": [],
+      "stationMeters": 2256.0,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "sebring.glb",
+          "material": "MI_cone.001",
+          "mesh": 148,
+          "mode": "replace",
+          "node": 148,
+          "nodeName": "cone_022.011",
+          "primitive": 0,
+          "triangles": [
+            [
+              1500,
+              500
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "family": "mobile",
+      "forward": {
+        "x": 1.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.172501,
+        "y": 0.172791,
+        "z": 0.318842
+      },
+      "id": "sebring-plot-23",
+      "positionMeters": {
+        "x": 428.635086,
+        "y": -495.168884,
+        "z": -1.083976
+      },
+      "profile": "traffic-cone",
+      "replaceObstacles": [],
+      "retainObstacles": [],
+      "stationMeters": 2250.0,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "sebring.glb",
+          "material": "MI_cone.001",
+          "mesh": 148,
+          "mode": "replace",
+          "node": 148,
+          "nodeName": "cone_022.011",
+          "primitive": 0,
+          "triangles": [
+            [
+              2000,
+              500
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "family": "mobile",
+      "forward": {
+        "x": 1.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.172516,
+        "y": 0.172791,
+        "z": 0.318842
+      },
+      "id": "sebring-plot-24",
+      "positionMeters": {
+        "x": 558.631805,
+        "y": -266.901672,
+        "z": -2.029613
+      },
+      "profile": "traffic-cone",
+      "replaceObstacles": [],
+      "retainObstacles": [],
+      "stationMeters": 1996.0,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "sebring.glb",
+          "material": "MI_cone.001",
+          "mesh": 149,
+          "mode": "replace",
+          "node": 149,
+          "nodeName": "cone_022.010",
+          "primitive": 0,
+          "triangles": [
+            [
+              0,
+              500
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "family": "mobile",
+      "forward": {
+        "x": 1.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.172485,
+        "y": 0.172791,
+        "z": 0.318842
+      },
+      "id": "sebring-plot-25",
+      "positionMeters": {
+        "x": 561.019653,
+        "y": -269.937012,
+        "z": -1.981091
+      },
+      "profile": "traffic-cone",
+      "replaceObstacles": [],
+      "retainObstacles": [],
+      "stationMeters": 1998.0,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "sebring.glb",
+          "material": "MI_cone.001",
+          "mesh": 149,
+          "mode": "replace",
+          "node": 149,
+          "nodeName": "cone_022.010",
+          "primitive": 0,
+          "triangles": [
+            [
+              1500,
+              500
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "family": "mobile",
+      "forward": {
+        "x": 1.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.172516,
+        "y": 0.172791,
+        "z": 0.318842
+      },
+      "id": "sebring-plot-26",
+      "positionMeters": {
+        "x": 563.093353,
+        "y": -272.961395,
+        "z": -1.993841
+      },
+      "profile": "traffic-cone",
+      "replaceObstacles": [],
+      "retainObstacles": [],
+      "stationMeters": 2000.0,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "sebring.glb",
+          "material": "MI_cone.001",
+          "mesh": 149,
+          "mode": "replace",
+          "node": 149,
+          "nodeName": "cone_022.010",
+          "primitive": 0,
+          "triangles": [
+            [
+              1000,
+              500
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "family": "mobile",
+      "forward": {
+        "x": 1.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.172485,
+        "y": 0.172791,
+        "z": 0.318842
+      },
+      "id": "sebring-plot-27",
+      "positionMeters": {
+        "x": 565.115112,
+        "y": -276.093201,
+        "z": -2.070939
+      },
+      "profile": "traffic-cone",
+      "replaceObstacles": [],
+      "retainObstacles": [],
+      "stationMeters": 2002.0,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "sebring.glb",
+          "material": "MI_cone.001",
+          "mesh": 149,
+          "mode": "replace",
+          "node": 149,
+          "nodeName": "cone_022.010",
+          "primitive": 0,
+          "triangles": [
+            [
+              500,
+              500
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "family": "mobile",
+      "forward": {
+        "x": 1.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.172501,
+        "y": 0.172791,
+        "z": 0.318842
+      },
+      "id": "sebring-plot-28",
+      "positionMeters": {
+        "x": 392.67308,
+        "y": 214.53006,
+        "z": -1.930874
+      },
+      "profile": "traffic-cone",
+      "replaceObstacles": [],
+      "retainObstacles": [],
+      "stationMeters": 5242.0,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "sebring.glb",
+          "material": "MI_cone.001",
+          "mesh": 150,
+          "mode": "replace",
+          "node": 150,
+          "nodeName": "cone_022.033",
+          "primitive": 0,
+          "triangles": [
+            [
+              500,
+              500
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "family": "mobile",
+      "forward": {
+        "x": 1.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.172501,
+        "y": 0.172798,
+        "z": 0.318842
+      },
+      "id": "sebring-plot-29",
+      "positionMeters": {
+        "x": 398.518997,
+        "y": 211.48069,
+        "z": -1.893925
+      },
+      "profile": "traffic-cone",
+      "replaceObstacles": [],
+      "retainObstacles": [],
+      "stationMeters": 5248.0,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "sebring.glb",
+          "material": "MI_cone.001",
+          "mesh": 150,
+          "mode": "replace",
+          "node": 150,
+          "nodeName": "cone_022.033",
+          "primitive": 0,
+          "triangles": [
+            [
+              1000,
+              500
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "family": "mobile",
+      "forward": {
+        "x": 1.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.172516,
+        "y": 0.172795,
+        "z": 0.318842
+      },
+      "id": "sebring-plot-3",
+      "positionMeters": {
+        "x": -344.523102,
+        "y": 8.398404,
+        "z": -1.093879
+      },
+      "profile": "traffic-cone",
+      "replaceObstacles": [],
+      "retainObstacles": [],
+      "stationMeters": 478.0,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "sebring.glb",
+          "material": "MI_cone.001",
+          "mesh": 146,
+          "mode": "replace",
+          "node": 146,
+          "nodeName": "cone_022.001",
+          "primitive": 0,
+          "triangles": [
+            [
+              5000,
+              500
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "family": "mobile",
+      "forward": {
+        "x": 1.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.172501,
+        "y": 0.172798,
+        "z": 0.318842
+      },
+      "id": "sebring-plot-30",
+      "positionMeters": {
+        "x": 404.952225,
+        "y": 207.655449,
+        "z": -1.869924
+      },
+      "profile": "traffic-cone",
+      "replaceObstacles": [],
+      "retainObstacles": [],
+      "stationMeters": 5254.0,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "sebring.glb",
+          "material": "MI_cone.001",
+          "mesh": 150,
+          "mode": "replace",
+          "node": 150,
+          "nodeName": "cone_022.033",
+          "primitive": 0,
+          "triangles": [
+            [
+              1500,
+              500
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "family": "mobile",
+      "forward": {
+        "x": 1.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.172501,
+        "y": 0.172791,
+        "z": 0.318842
+      },
+      "id": "sebring-plot-31",
+      "positionMeters": {
+        "x": 412.452194,
+        "y": 203.110764,
+        "z": -1.848853
+      },
+      "profile": "traffic-cone",
+      "replaceObstacles": [],
+      "retainObstacles": [],
+      "stationMeters": 5262.0,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "sebring.glb",
+          "material": "MI_cone.001",
+          "mesh": 150,
+          "mode": "replace",
+          "node": 150,
+          "nodeName": "cone_022.033",
+          "primitive": 0,
+          "triangles": [
+            [
+              2000,
+              500
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "family": "mobile",
+      "forward": {
+        "x": 1.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.172501,
+        "y": 0.172798,
+        "z": 0.318842
+      },
+      "id": "sebring-plot-32",
+      "positionMeters": {
+        "x": 419.005112,
+        "y": 198.844795,
+        "z": -1.806253
+      },
+      "profile": "traffic-cone",
+      "replaceObstacles": [],
+      "retainObstacles": [],
+      "stationMeters": 5270.0,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "sebring.glb",
+          "material": "MI_cone.001",
+          "mesh": 150,
+          "mode": "replace",
+          "node": 150,
+          "nodeName": "cone_022.033",
+          "primitive": 0,
+          "triangles": [
+            [
+              0,
+              500
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "family": "mobile",
+      "forward": {
+        "x": 1.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.172501,
+        "y": 0.172791,
+        "z": 0.318842
+      },
+      "id": "sebring-plot-33",
+      "positionMeters": {
+        "x": -458.783371,
+        "y": -492.010162,
+        "z": -0.874946
+      },
+      "profile": "traffic-cone",
+      "replaceObstacles": [],
+      "retainObstacles": [],
+      "stationMeters": 3514.0,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "sebring.glb",
+          "material": "MI_cone.001",
+          "mesh": 151,
+          "mode": "replace",
+          "node": 151,
+          "nodeName": "cone_022.025",
+          "primitive": 0,
+          "triangles": [
+            [
+              1500,
+              500
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "family": "mobile",
+      "forward": {
+        "x": 1.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.172501,
+        "y": 0.172806,
+        "z": 0.318842
+      },
+      "id": "sebring-plot-34",
+      "positionMeters": {
+        "x": -458.669785,
+        "y": -487.757126,
+        "z": -0.749322
+      },
+      "profile": "traffic-cone",
+      "replaceObstacles": [],
+      "retainObstacles": [],
+      "stationMeters": 3518.0,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "sebring.glb",
+          "material": "MI_cone.001",
+          "mesh": 151,
+          "mode": "replace",
+          "node": 151,
+          "nodeName": "cone_022.025",
+          "primitive": 0,
+          "triangles": [
+            [
+              1000,
+              500
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "family": "mobile",
+      "forward": {
+        "x": 1.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.172501,
+        "y": 0.172791,
+        "z": 0.318842
+      },
+      "id": "sebring-plot-35",
+      "positionMeters": {
+        "x": -458.501938,
+        "y": -484.026093,
+        "z": -0.757072
+      },
+      "profile": "traffic-cone",
+      "replaceObstacles": [],
+      "retainObstacles": [],
+      "stationMeters": 3522.0,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "sebring.glb",
+          "material": "MI_cone.001",
+          "mesh": 151,
+          "mode": "replace",
+          "node": 151,
+          "nodeName": "cone_022.025",
+          "primitive": 0,
+          "triangles": [
+            [
+              500,
+              500
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "family": "mobile",
+      "forward": {
+        "x": 1.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.172501,
+        "y": 0.172791,
+        "z": 0.318842
+      },
+      "id": "sebring-plot-36",
+      "positionMeters": {
+        "x": -458.398087,
+        "y": -480.11795,
+        "z": -0.852286
+      },
+      "profile": "traffic-cone",
+      "replaceObstacles": [],
+      "retainObstacles": [],
+      "stationMeters": 3526.0,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "sebring.glb",
+          "material": "MI_cone.001",
+          "mesh": 151,
+          "mode": "replace",
+          "node": 151,
+          "nodeName": "cone_022.025",
+          "primitive": 0,
+          "triangles": [
+            [
+              0,
+              500
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "family": "mobile",
+      "forward": {
+        "x": 1.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.172501,
+        "y": 0.172791,
+        "z": 0.318842
+      },
+      "id": "sebring-plot-37",
+      "positionMeters": {
+        "x": -474.751999,
+        "y": -733.823425,
+        "z": -0.944965
+      },
+      "profile": "traffic-cone",
+      "replaceObstacles": [],
+      "retainObstacles": [],
+      "stationMeters": 3280.0,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "sebring.glb",
+          "material": "MI_cone.001",
+          "mesh": 152,
+          "mode": "replace",
+          "node": 152,
+          "nodeName": "cone_022.024",
+          "primitive": 0,
+          "triangles": [
+            [
+              0,
+              500
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "family": "mobile",
+      "forward": {
+        "x": 1.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.172501,
+        "y": 0.172791,
+        "z": 0.318842
+      },
+      "id": "sebring-plot-38",
+      "positionMeters": {
+        "x": -472.139359,
+        "y": -738.202087,
+        "z": -0.947808
+      },
+      "profile": "traffic-cone",
+      "replaceObstacles": [],
+      "retainObstacles": [],
+      "stationMeters": 3276.0,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "sebring.glb",
+          "material": "MI_cone.001",
+          "mesh": 152,
+          "mode": "replace",
+          "node": 152,
+          "nodeName": "cone_022.024",
+          "primitive": 0,
+          "triangles": [
+            [
+              2000,
+              500
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "family": "mobile",
+      "forward": {
+        "x": 1.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.172501,
+        "y": 0.172791,
+        "z": 0.318842
+      },
+      "id": "sebring-plot-39",
+      "positionMeters": {
+        "x": -468.598984,
+        "y": -742.549561,
+        "z": -0.945
+      },
+      "profile": "traffic-cone",
+      "replaceObstacles": [],
+      "retainObstacles": [],
+      "stationMeters": 3272.0,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "sebring.glb",
+          "material": "MI_cone.001",
+          "mesh": 152,
+          "mode": "replace",
+          "node": 152,
+          "nodeName": "cone_022.024",
+          "primitive": 0,
+          "triangles": [
+            [
+              1500,
+              500
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "family": "mobile",
+      "forward": {
+        "x": 1.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.172501,
+        "y": 0.172795,
+        "z": 0.318842
+      },
+      "id": "sebring-plot-4",
+      "positionMeters": {
+        "x": -337.319107,
+        "y": 8.703021,
+        "z": -1.087745
+      },
+      "profile": "traffic-cone",
+      "replaceObstacles": [],
+      "retainObstacles": [],
+      "stationMeters": 472.0,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "sebring.glb",
+          "material": "MI_cone.001",
+          "mesh": 146,
+          "mode": "replace",
+          "node": 146,
+          "nodeName": "cone_022.001",
+          "primitive": 0,
+          "triangles": [
+            [
+              4500,
+              500
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "family": "mobile",
+      "forward": {
+        "x": 1.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.172501,
+        "y": 0.172821,
+        "z": 0.318842
+      },
+      "id": "sebring-plot-40",
+      "positionMeters": {
+        "x": -465.197037,
+        "y": -746.248566,
+        "z": -0.956565
+      },
+      "profile": "traffic-cone",
+      "replaceObstacles": [],
+      "retainObstacles": [],
+      "stationMeters": 3268.0,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "sebring.glb",
+          "material": "MI_cone.001",
+          "mesh": 152,
+          "mode": "replace",
+          "node": 152,
+          "nodeName": "cone_022.024",
+          "primitive": 0,
+          "triangles": [
+            [
+              1000,
+              500
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "family": "mobile",
+      "forward": {
+        "x": 1.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.172501,
+        "y": 0.172791,
+        "z": 0.318842
+      },
+      "id": "sebring-plot-41",
+      "positionMeters": {
+        "x": -461.111954,
+        "y": -749.99292,
+        "z": -0.976885
+      },
+      "profile": "traffic-cone",
+      "replaceObstacles": [],
+      "retainObstacles": [],
+      "stationMeters": 3264.0,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "sebring.glb",
+          "material": "MI_cone.001",
+          "mesh": 152,
+          "mode": "replace",
+          "node": 152,
+          "nodeName": "cone_022.024",
+          "primitive": 0,
+          "triangles": [
+            [
+              500,
+              500
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "family": "mobile",
+      "forward": {
+        "x": 1.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.172503,
+        "y": 0.172791,
+        "z": 0.318842
+      },
+      "id": "sebring-plot-42",
+      "positionMeters": {
+        "x": -16.908613,
+        "y": -791.863525,
+        "z": 0.238908
+      },
+      "profile": "traffic-cone",
+      "replaceObstacles": [],
+      "retainObstacles": [],
+      "stationMeters": 2790.0,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "sebring.glb",
+          "material": "MI_cone.001",
+          "mesh": 153,
+          "mode": "replace",
+          "node": 153,
+          "nodeName": "cone_022.019",
+          "primitive": 0,
+          "triangles": [
+            [
+              0,
+              500
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "family": "mobile",
+      "forward": {
+        "x": 1.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.172503,
+        "y": 0.172791,
+        "z": 0.318842
+      },
+      "id": "sebring-plot-43",
+      "positionMeters": {
+        "x": -12.69486,
+        "y": -792.935913,
+        "z": 0.241111
+      },
+      "profile": "traffic-cone",
+      "replaceObstacles": [],
+      "retainObstacles": [],
+      "stationMeters": 2786.0,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "sebring.glb",
+          "material": "MI_cone.001",
+          "mesh": 153,
+          "mode": "replace",
+          "node": 153,
+          "nodeName": "cone_022.019",
+          "primitive": 0,
+          "triangles": [
+            [
+              1500,
+              500
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "family": "mobile",
+      "forward": {
+        "x": 1.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.172503,
+        "y": 0.172791,
+        "z": 0.318842
+      },
+      "id": "sebring-plot-44",
+      "positionMeters": {
+        "x": -9.079401,
+        "y": -793.588623,
+        "z": 0.227052
+      },
+      "profile": "traffic-cone",
+      "replaceObstacles": [],
+      "retainObstacles": [],
+      "stationMeters": 2784.0,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "sebring.glb",
+          "material": "MI_cone.001",
+          "mesh": 153,
+          "mode": "replace",
+          "node": 153,
+          "nodeName": "cone_022.019",
+          "primitive": 0,
+          "triangles": [
+            [
+              1000,
+              500
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "family": "mobile",
+      "forward": {
+        "x": 1.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.172503,
+        "y": 0.172791,
+        "z": 0.318842
+      },
+      "id": "sebring-plot-45",
+      "positionMeters": {
+        "x": -4.874239,
+        "y": -793.730896,
+        "z": 0.194756
+      },
+      "profile": "traffic-cone",
+      "replaceObstacles": [],
+      "retainObstacles": [],
+      "stationMeters": 2780.0,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "sebring.glb",
+          "material": "MI_cone.001",
+          "mesh": 153,
+          "mode": "replace",
+          "node": 153,
+          "nodeName": "cone_022.019",
+          "primitive": 0,
+          "triangles": [
+            [
+              500,
+              500
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "family": "mobile",
+      "forward": {
+        "x": 1.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.172501,
+        "y": 0.172795,
+        "z": 0.318842
+      },
+      "id": "sebring-plot-5",
+      "positionMeters": {
+        "x": -329.157059,
+        "y": 8.789519,
+        "z": -1.085485
+      },
+      "profile": "traffic-cone",
+      "replaceObstacles": [],
+      "retainObstacles": [],
+      "stationMeters": 466.0,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "sebring.glb",
+          "material": "MI_cone.001",
+          "mesh": 146,
+          "mode": "replace",
+          "node": 146,
+          "nodeName": "cone_022.001",
+          "primitive": 0,
+          "triangles": [
+            [
+              4000,
+              500
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "family": "mobile",
+      "forward": {
+        "x": 1.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.172501,
+        "y": 0.172795,
+        "z": 0.318842
+      },
+      "id": "sebring-plot-6",
+      "positionMeters": {
+        "x": -320.629807,
+        "y": 8.837026,
+        "z": -1.072662
+      },
+      "profile": "traffic-cone",
+      "replaceObstacles": [],
+      "retainObstacles": [],
+      "stationMeters": 458.0,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "sebring.glb",
+          "material": "MI_cone.001",
+          "mesh": 146,
+          "mode": "replace",
+          "node": 146,
+          "nodeName": "cone_022.001",
+          "primitive": 0,
+          "triangles": [
+            [
+              3500,
+              500
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "family": "mobile",
+      "forward": {
+        "x": 1.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.172501,
+        "y": 0.172795,
+        "z": 0.318842
+      },
+      "id": "sebring-plot-7",
+      "positionMeters": {
+        "x": -312.812057,
+        "y": 8.882344,
+        "z": -1.072519
+      },
+      "profile": "traffic-cone",
+      "replaceObstacles": [],
+      "retainObstacles": [],
+      "stationMeters": 452.0,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "sebring.glb",
+          "material": "MI_cone.001",
+          "mesh": 146,
+          "mode": "replace",
+          "node": 146,
+          "nodeName": "cone_022.001",
+          "primitive": 0,
+          "triangles": [
+            [
+              3000,
+              500
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "family": "mobile",
+      "forward": {
+        "x": 1.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.172501,
+        "y": 0.172795,
+        "z": 0.318842
+      },
+      "id": "sebring-plot-8",
+      "positionMeters": {
+        "x": -304.858353,
+        "y": 8.883146,
+        "z": -1.033854
+      },
+      "profile": "traffic-cone",
+      "replaceObstacles": [],
+      "retainObstacles": [],
+      "stationMeters": 444.0,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "sebring.glb",
+          "material": "MI_cone.001",
+          "mesh": 146,
+          "mode": "replace",
+          "node": 146,
+          "nodeName": "cone_022.001",
+          "primitive": 0,
+          "triangles": [
+            [
+              2500,
+              500
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "family": "mobile",
+      "forward": {
+        "x": 1.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.172501,
+        "y": 0.172795,
+        "z": 0.318842
+      },
+      "id": "sebring-plot-9",
+      "positionMeters": {
+        "x": -297.961441,
+        "y": 8.756475,
+        "z": -1.000659
+      },
+      "profile": "traffic-cone",
+      "replaceObstacles": [],
+      "retainObstacles": [],
+      "stationMeters": 438.0,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "sebring.glb",
+          "material": "MI_cone.001",
+          "mesh": 146,
+          "mode": "replace",
+          "node": 146,
+          "nodeName": "cone_022.001",
+          "primitive": 0,
+          "triangles": [
+            [
+              2000,
+              500
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "family": "mobile",
+      "forward": {
+        "x": 1.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.523422,
+        "y": 0.062241,
+        "z": 0.231593
+      },
+      "id": "sebring-sign-1",
+      "positionMeters": {
+        "x": -460.200333,
+        "y": -409.404617,
+        "z": -1.106888
+      },
+      "profile": "sign-panel",
+      "replaceObstacles": [],
+      "retainObstacles": [],
+      "stationMeters": 3596.0,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "sebring.glb",
+          "material": "TURNSIGNAGE_1",
+          "mesh": 180,
+          "mode": "replace",
+          "node": 180,
+          "nodeName": "mp-Dist.012",
+          "primitive": 0,
+          "triangles": [
+            [
+              0,
+              108
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "family": "mobile",
+      "forward": {
+        "x": 1.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.517715,
+        "y": 0.066452,
+        "z": 0.217494
+      },
+      "id": "sebring-sign-10",
+      "positionMeters": {
+        "x": -380.235886,
+        "y": -386.20372,
+        "z": -0.745532
+      },
+      "profile": "sign-panel",
+      "replaceObstacles": [],
+      "retainObstacles": [],
+      "stationMeters": 878.0,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "sebring.glb",
+          "material": "TURNSIGNAGE_1",
+          "mesh": 204,
+          "mode": "replace",
+          "node": 204,
+          "nodeName": "mp-Dist.002",
+          "primitive": 0,
+          "triangles": [
+            [
+              0,
+              108
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "family": "mobile",
+      "forward": {
+        "x": 1.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.520798,
+        "y": 0.066162,
+        "z": 0.225308
+      },
+      "id": "sebring-sign-11",
+      "positionMeters": {
+        "x": -380.291702,
+        "y": -416.556213,
+        "z": -0.605406
+      },
+      "profile": "sign-panel",
+      "replaceObstacles": [],
+      "retainObstacles": [],
+      "stationMeters": 908.0,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "sebring.glb",
+          "material": "TURNSIGNAGE_1",
+          "mesh": 205,
+          "mode": "replace",
+          "node": 205,
+          "nodeName": "mp-Dist.003",
+          "primitive": 0,
+          "triangles": [
+            [
+              0,
+              108
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "family": "mobile",
+      "forward": {
+        "x": 1.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.071243,
+        "y": 0.524399,
+        "z": 0.231889
+      },
+      "id": "sebring-sign-12",
+      "positionMeters": {
+        "x": 446.455643,
+        "y": -265.005569,
+        "z": -1.862406
+      },
+      "profile": "sign-panel",
+      "replaceObstacles": [],
+      "retainObstacles": [],
+      "stationMeters": 1894.0,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "sebring.glb",
+          "material": "TURNSIGNAGE_1",
+          "mesh": 218,
+          "mode": "replace",
+          "node": 218,
+          "nodeName": "mp-Dist.004",
+          "primitive": 0,
+          "triangles": [
+            [
+              0,
+              108
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "family": "mobile",
+      "forward": {
+        "x": 1.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.0625,
+        "y": 0.520523,
+        "z": 0.223758
+      },
+      "id": "sebring-sign-13",
+      "positionMeters": {
+        "x": 476.560547,
+        "y": -264.769699,
+        "z": -1.97367
+      },
+      "profile": "sign-panel",
+      "replaceObstacles": [],
+      "retainObstacles": [],
+      "stationMeters": 1924.0,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "sebring.glb",
+          "material": "TURNSIGNAGE_1",
+          "mesh": 219,
+          "mode": "replace",
+          "node": 219,
+          "nodeName": "mp-Dist.005",
+          "primitive": 0,
+          "triangles": [
+            [
+              0,
+              108
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "family": "mobile",
+      "forward": {
+        "x": 1.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.058655,
+        "y": 0.521057,
+        "z": 0.226382
+      },
+      "id": "sebring-sign-14",
+      "positionMeters": {
+        "x": 501.616913,
+        "y": -264.285309,
+        "z": -2.036821
+      },
+      "profile": "sign-panel",
+      "replaceObstacles": [],
+      "retainObstacles": [],
+      "stationMeters": 1948.0,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "sebring.glb",
+          "material": "TURNSIGNAGE_1",
+          "mesh": 220,
+          "mode": "replace",
+          "node": 220,
+          "nodeName": "mp-Dist.006",
+          "primitive": 0,
+          "triangles": [
+            [
+              0,
+              108
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "family": "mobile",
+      "forward": {
+        "x": 1.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.071243,
+        "y": 0.524399,
+        "z": 0.231889
+      },
+      "id": "sebring-sign-15",
+      "positionMeters": {
+        "x": 415.846085,
+        "y": -265.39769,
+        "z": -1.80071
+      },
+      "profile": "sign-panel",
+      "replaceObstacles": [],
+      "retainObstacles": [],
+      "stationMeters": 1862.0,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "sebring.glb",
+          "material": "TURNSIGNAGE_1",
+          "mesh": 221,
+          "mode": "replace",
+          "node": 221,
+          "nodeName": "mp-Dist.007",
+          "primitive": 0,
+          "triangles": [
+            [
+              0,
+              108
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "family": "mobile",
+      "forward": {
+        "x": 1.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.521347,
+        "y": 0.067368,
+        "z": 0.225835
+      },
+      "id": "sebring-sign-2",
+      "positionMeters": {
+        "x": -459.938461,
+        "y": -377.703812,
+        "z": -1.265124
+      },
+      "profile": "sign-panel",
+      "replaceObstacles": [],
+      "retainObstacles": [],
+      "stationMeters": 3628.0,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "sebring.glb",
+          "material": "TURNSIGNAGE_1",
+          "mesh": 181,
+          "mode": "replace",
+          "node": 181,
+          "nodeName": "mp-Dist.013",
+          "primitive": 0,
+          "triangles": [
+            [
+              0,
+              108
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "family": "mobile",
+      "forward": {
+        "x": 1.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.514862,
+        "y": 0.182877,
+        "z": 0.215859
+      },
+      "id": "sebring-sign-3",
+      "positionMeters": {
+        "x": -457.047302,
+        "y": -346.712723,
+        "z": -1.072381
+      },
+      "profile": "sign-panel",
+      "replaceObstacles": [],
+      "retainObstacles": [],
+      "stationMeters": 3658.0,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "sebring.glb",
+          "material": "TURNSIGNAGE_1",
+          "mesh": 182,
+          "mode": "replace",
+          "node": 182,
+          "nodeName": "mp-Dist.014",
+          "primitive": 0,
+          "triangles": [
+            [
+              0,
+              108
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "family": "mobile",
+      "forward": {
+        "x": 1.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.398499,
+        "y": 0.421688,
+        "z": 0.229298
+      },
+      "id": "sebring-sign-4",
+      "positionMeters": {
+        "x": -584.755981,
+        "y": -122.99155,
+        "z": -1.557355
+      },
+      "profile": "sign-panel",
+      "replaceObstacles": [],
+      "retainObstacles": [],
+      "stationMeters": 3924.0,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "sebring.glb",
+          "material": "TURNSIGNAGE_1",
+          "mesh": 183,
+          "mode": "replace",
+          "node": 183,
+          "nodeName": "mp-Dist.015",
+          "primitive": 0,
+          "triangles": [
+            [
+              0,
+              108
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "family": "mobile",
+      "forward": {
+        "x": 1.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.060394,
+        "y": 0.52552,
+        "z": 0.237082
+      },
+      "id": "sebring-sign-5",
+      "positionMeters": {
+        "x": 313.513916,
+        "y": 219.621376,
+        "z": -2.062834
+      },
+      "profile": "sign-panel",
+      "replaceObstacles": [],
+      "retainObstacles": [],
+      "stationMeters": 5164.0,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "sebring.glb",
+          "material": "TURNSIGNAGE_1",
+          "mesh": 193,
+          "mode": "replace",
+          "node": 193,
+          "nodeName": "mp-Dist.019",
+          "primitive": 0,
+          "triangles": [
+            [
+              0,
+              108
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "family": "mobile",
+      "forward": {
+        "x": 1.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.057999,
+        "y": 0.516327,
+        "z": 0.214389
+      },
+      "id": "sebring-sign-6",
+      "positionMeters": {
+        "x": 344.136398,
+        "y": 220.102554,
+        "z": -2.077524
+      },
+      "profile": "sign-panel",
+      "replaceObstacles": [],
+      "retainObstacles": [],
+      "stationMeters": 5194.0,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "sebring.glb",
+          "material": "TURNSIGNAGE_1",
+          "mesh": 194,
+          "mode": "replace",
+          "node": 194,
+          "nodeName": "mp-Dist.020",
+          "primitive": 0,
+          "triangles": [
+            [
+              0,
+              108
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "family": "mobile",
+      "forward": {
+        "x": 1.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.071243,
+        "y": 0.524399,
+        "z": 0.231889
+      },
+      "id": "sebring-sign-7",
+      "positionMeters": {
+        "x": 252.800766,
+        "y": 218.992233,
+        "z": -1.963372
+      },
+      "profile": "sign-panel",
+      "replaceObstacles": [],
+      "retainObstacles": [],
+      "stationMeters": 5104.0,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "sebring.glb",
+          "material": "TURNSIGNAGE_1",
+          "mesh": 195,
+          "mode": "replace",
+          "node": 195,
+          "nodeName": "mp-Dist.021",
+          "primitive": 0,
+          "triangles": [
+            [
+              0,
+              108
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "family": "mobile",
+      "forward": {
+        "x": 1.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.071243,
+        "y": 0.524399,
+        "z": 0.231889
+      },
+      "id": "sebring-sign-8",
+      "positionMeters": {
+        "x": 283.410324,
+        "y": 219.384445,
+        "z": -2.022494
+      },
+      "profile": "sign-panel",
+      "replaceObstacles": [],
+      "retainObstacles": [],
+      "stationMeters": 5134.0,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "sebring.glb",
+          "material": "TURNSIGNAGE_1",
+          "mesh": 198,
+          "mode": "replace",
+          "node": 198,
+          "nodeName": "mp-Dist.018",
+          "primitive": 0,
+          "triangles": [
+            [
+              0,
+              108
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "family": "mobile",
+      "forward": {
+        "x": 1.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.527634,
+        "y": 0.068314,
+        "z": 0.243105
+      },
+      "id": "sebring-sign-9",
+      "positionMeters": {
+        "x": -379.975632,
+        "y": -355.868362,
+        "z": -0.765683
+      },
+      "profile": "sign-panel",
+      "replaceObstacles": [],
+      "retainObstacles": [],
+      "stationMeters": 848.0,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "sebring.glb",
+          "material": "TURNSIGNAGE_1",
+          "mesh": 203,
+          "mode": "replace",
+          "node": 203,
+          "nodeName": "mp-Dist.01",
+          "primitive": 0,
+          "triangles": [
+            [
+              0,
+              108
+            ]
+          ]
+        }
+      ]
+    },
+    {
       "backstopFaceMeters": {
         "x": 498.004899,
         "y": 73.135702,
@@ -4264,9 +6964,8 @@
   ],
   "profiles": {
     "braking-board": {
-      "breakForceN": 800,
+      "breakForceN": 1180,
       "family": "mobile",
-      "visualOrigin": "base",
       "forceWindowSeconds": 0.02,
       "groundFriction": 0.5,
       "inertiaKgM2": [
@@ -4323,11 +7022,59 @@
       "rollingResistance": 0.08,
       "sleepAngularRadPerSec": 0.12,
       "sleepSeconds": 0.3,
-      "sleepSpeedMps": 0.04
+      "sleepSpeedMps": 0.04,
+      "visualOrigin": "base"
     },
     "concrete": {
       "family": "rigid",
       "response": "existing"
+    },
+    "sign-panel": {
+      "breakForceN": 1770,
+      "family": "mobile",
+      "forceWindowSeconds": 0.02,
+      "groundFriction": 0.5,
+      "inertiaKgM2": [
+        5.365714,
+        4.285714,
+        1.097143
+      ],
+      "massKg": 12,
+      "pieces": [
+        {
+          "halfSizeMeters": [
+            0.05,
+            0.6,
+            0.4
+          ],
+          "id": "panel",
+          "massKg": 8,
+          "offsetMeters": [
+            0,
+            0,
+            0.4
+          ]
+        },
+        {
+          "halfSizeMeters": [
+            0.05,
+            0.6,
+            0.4
+          ],
+          "id": "foot",
+          "massKg": 4,
+          "offsetMeters": [
+            0,
+            0,
+            -0.4
+          ]
+        }
+      ],
+      "restitution": 0.06,
+      "rollingResistance": 0.08,
+      "sleepAngularRadPerSec": 0.12,
+      "sleepSeconds": 0.3,
+      "sleepSpeedMps": 0.04
     },
     "tire-row": {
       "compressionNsPerM": 45000,

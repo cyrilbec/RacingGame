@@ -14,5 +14,7 @@ public sealed partial class OptionCatalog
             () => OptionValue.Of(Invariant(_settings.Simulation.FrequencyHz)),
             v => Controls.SetSimulationRate(int.Parse(v.Choice!, System.Globalization.CultureInfo.InvariantCulture)))
         { Choices = () => RateChoices });
+        Add(new(new("simulation.tracksidePhysics", "simulation", "Physique du bord de piste", OptionKind.Toggle, OptionApply.NextStart, 0, 1, 1, ""),
+            () => OptionValue.Of(_settings.Simulation.TracksidePhysics), v => Controls.SetTracksidePhysics(v.AsBool)));
     }
 }

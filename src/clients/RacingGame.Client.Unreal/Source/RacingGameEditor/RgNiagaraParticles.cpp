@@ -44,6 +44,8 @@ namespace
 		{TEXT("Shred"), 1, 1, 1, 2, 2.4f, 0.3f, -9.81f, 7.2f, 9.f, 0.07f, 0.6f, 1.5f, 1.f, 0.85f, 1.f, 0.f, 1.f, 0.75f, 1.25f, 0.f, 0.f, 1.f, 1.f, 1.f},
 		{TEXT("SprayBow"), 0, 0, 0, 1, 0.6f, 0.3f, -9.8f, 0.f, 0.f, 1.f, 0.35f, 0.7f, 0.6f, 0.4f, 1.3f, 1.9f, 0.45f, 1.f, 1.f, 0.f, 0.f, 0.92f, 0.96f, 1.f},
 		{TEXT("SprayJet"), 0, 0, 0, 1, 0.5f, 0.3f, -9.8f, 0.f, 0.f, 1.f, 0.2f, 0.45f, 0.6f, 0.4f, 1.3f, 1.9f, 0.35f, 1.f, 1.f, 0.f, 0.f, 0.92f, 0.96f, 1.f},
+		// Debris : copie de Clod (contrat-particules.md) ; vie 2,5 s, dispersion 0,3, rebond (Collision = 2), éclairé.
+		{TEXT("Debris"), 2, 2, 1, 2, 2.5f, 0.3f, -9.81f, 0.f, 0.f, 0.007f, 1.f, 1.f, 1.f, 0.85f, 1.f, 0.f, 1.f, 0.75f, 1.15f, 0.12f, 0.9f, 1.f, 1.f, 1.f},
 	};
 
 	// Paramètres utilisateur par émetteur (suffixes) ; vérifiés au rechargement.

@@ -1,6 +1,7 @@
 using RacingGame.Audio;
 using RacingGame.Frontend;
 using RacingGame.Frontend.Content;
+using RacingGame.Frontend.Settings;
 using RacingGame.Frontend.Weather;
 using RacingGame.Host.Presentation;
 using RacingGame.Physics.Configuration;
@@ -165,7 +166,8 @@ public sealed partial class GameHost : IGameSession
             stageId = StageCatalog.Discover(store).FirstOrDefault().Id
                 ?? throw new InvalidDataException("No stage package is available.");
         StagePackage package = StageCatalog.ReadPackage(store, stageId);
-        StageSetup stage = package.Load(file => StageCatalog.Open(store, stageId, file));
+        StageSetup stage = package.Load(file => StageCatalog.Open(store, stageId, file),
+            SimulationSettings.Load(options.Content.UserDataDirectory).TracksidePhysics);
         if (!conditions.IsDefault) stage = stage.WithConditions(conditions.Weather, conditions.InitialWater, conditions.TireCompound, conditions.TireBlanketC);
 
         // Adversaires : manifestes chargés comme celui du joueur, composé par défaut ; aucun pendant un rejeu (le rejeu ne les connaît pas).
