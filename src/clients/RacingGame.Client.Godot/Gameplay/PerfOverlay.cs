@@ -31,6 +31,8 @@ internal sealed partial class PerfOverlay : CanvasLayer
 
         _panel = new PanelContainer { Name = "PerfPanel", MouseFilter = Control.MouseFilterEnum.Ignore };
         _panel.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.TopRight);
+        // Ancré à droite, le panneau doit grandir vers la gauche : par défaut il sort de l'écran.
+        _panel.GrowHorizontal = Control.GrowDirection.Begin;
         _panel.AddThemeStyleboxOverride("panel", new StyleBoxFlat
         {
             BgColor = new Color(0f, 0f, 0f, 0.6f),
@@ -71,7 +73,7 @@ internal sealed partial class PerfOverlay : CanvasLayer
     private void Fit()
     {
         float scale = GetViewport().GetVisibleRect().Size.Y / ReferenceHeight;
-        _panel.OffsetRight = -12f * scale;
+        _panel.OffsetLeft = _panel.OffsetRight = -12f * scale;
         _panel.OffsetTop = 12f * scale;
         _label.AddThemeFontSizeOverride("font_size", Mathf.Max(1, Mathf.RoundToInt(15f * scale)));
     }

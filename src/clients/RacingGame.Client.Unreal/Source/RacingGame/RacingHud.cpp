@@ -13,6 +13,7 @@
 #include "RacingPerf.h"
 #include "Misc/App.h"
 #include "Misc/DateTime.h"
+#include "Misc/ScopeExit.h"
 #include "Misc/FileHelper.h"
 #include "HAL/FileManager.h"
 #include "HAL/PlatformMisc.h"
@@ -903,11 +904,13 @@ void ARacingHud::DrawHUD()
 	Super::DrawHUD();
 	if (RacingCapture::IsRequested() || RacingReplayRender::IsRequested()) return;   // capture et rendu de rejeu : rien dessiné
 	if (!Canvas || !GEngine) return;
-	if (RacingRender::Setting(RG_HOST_RENDER_SETTING_PERF_OVERLAY) == 1)
+	// Dessiné en sortie de fonction, donc par-dessus le HUD (télémétrie FFB, suspensions en haut à droite), mode photo compris.
+	ON_SCOPE_EXIT
 	{
+		if (RacingRender::Setting(RG_HOST_RENDER_SETTING_PERF_OVERLAY) != 1) return;
 		RacingPerfOverlay::Tick(FApp::GetDeltaTime());
 		RacingPerfOverlay::Draw(Canvas, Canvas->SizeY / ReferenceHeight);
-	}
+	};
 
 	const FHudPainter P{ *this, Canvas, GEngine->GetMediumFont(), GEngine->GetLargeFont(), Canvas->SizeY / ReferenceHeight };
 	const float W = Canvas->SizeX, H = Canvas->SizeY;
