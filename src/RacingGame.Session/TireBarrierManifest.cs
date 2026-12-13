@@ -99,7 +99,8 @@ internal static class TireBarrierManifest
                         JsonElement[] curve = profile.GetProperty("forceCurve").EnumerateArray().ToArray();
                         TireBarrierDefinition definition = new(id, position, normal, up, half.Y, half.Z, stroke,
                             curve.Select(p => p[0].GetSingle()).ToArray(), curve.Select(p => p[1].GetSingle()).ToArray(),
-                            Number(profile, "compressionNsPerM"), Number(profile, "returnNsPerM"), Number(profile, "recoverySeconds"), visualBindings)
+                            Number(profile, "compressionNsPerM"), Number(profile, "returnNsPerM"), Number(profile, "recoverySeconds"), visualBindings,
+                            unloadEnergyFraction: profile.TryGetProperty("unloadEnergyFraction", out _) ? Number(profile, "unloadEnergyFraction") : 0)
                         {
                             VisualDepthMeters = 2 * half.X,
                             ClipCenterMeters = entry.TryGetProperty("clipCenterMeters", out _) ? Vector(entry, "clipCenterMeters") : position - half.X * normal,

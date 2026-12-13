@@ -257,6 +257,7 @@ public sealed partial class PhysicsSession(
         }
         commands.Reset();
         Array.Clear(_tireCompression);
+        Array.Clear(_tirePeak);
         _mobileWorld?.Reset();
         _footprintsStale = true;
         EnsureWorkerThreads();

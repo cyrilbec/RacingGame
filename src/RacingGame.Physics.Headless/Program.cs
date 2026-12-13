@@ -268,6 +268,9 @@ Run("barrières pneus : manifeste et repli", () => TireBarrierScenarios.Manifest
 Run("choc pneus : ChocPneus", () => ChocPneusScenarios.Run(Path.Combine(stagesDirectory, "sebring"), LoadConfiguration(VehicleManifest(ReferenceVehicle)), LoadSpecs(porscheConfigPath)));
 Run("barrières pneus : empreinte sans configuration", () => TireBarrierScenarios.UnconfiguredFingerprint(LoadSpecs(porscheConfigPath), Sebring()));
 Run("barrières pneus : cycle passif et jonction", TireBarrierScenarios.CycleAndJunction);
+Run("barrières pneus : TireBarrierHysteresisCases", TireBarrierHysteresisScenarios.Cases);
+Run("barrières pneus : TireBarrierHysteresisPassive", TireBarrierHysteresisScenarios.Passive);
+Run("barrières pneus : TireBarrierHysteresisLegacy", TireBarrierHysteresisScenarios.Legacy);
 Run("mobiles bord de piste : état commun et impulsions", MobileObjectScenarios.SharedContact);
 Run("mobiles bord de piste : sommeil réveil et snapshot", MobileObjectScenarios.SleepWakeAndSnapshot);
 Run("mobiles bord de piste : balayage et contact entre objets", MobileObjectScenarios.FastAndObjectContact);
