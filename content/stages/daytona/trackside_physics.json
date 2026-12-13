@@ -1,0 +1,6098 @@
+{
+  "frame": "ISO8855",
+  "objects": [
+    {
+      "family": "mobile",
+      "forward": {
+        "x": 1.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.203949,
+        "y": 0.204102,
+        "z": 0.412643
+      },
+      "id": "daytona-plot-1",
+      "positionMeters": {
+        "x": -18.736237,
+        "y": 133.074402,
+        "z": -6.382671
+      },
+      "profile": "traffic-cone",
+      "replaceObstacles": [],
+      "retainObstacles": [],
+      "stationMeters": 892.0,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "daytona.glb",
+          "material": "co_cone_orange_redux_001_diff",
+          "mesh": 1054,
+          "mode": "replace",
+          "node": 1054,
+          "nodeName": "co_cone_orange_001tm195",
+          "primitive": 0,
+          "triangles": [
+            [
+              684,
+              228
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "family": "mobile",
+      "forward": {
+        "x": 1.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.232452,
+        "y": 0.232422,
+        "z": 0.412291
+      },
+      "id": "daytona-plot-10",
+      "positionMeters": {
+        "x": 4.943573,
+        "y": 69.082703,
+        "z": -6.337533
+      },
+      "profile": "traffic-cone",
+      "replaceObstacles": [],
+      "retainObstacles": [],
+      "stationMeters": 1066.0,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "daytona.glb",
+          "material": "co_cone_orange_redux_001_diff",
+          "mesh": 1054,
+          "mode": "replace",
+          "node": 1054,
+          "nodeName": "co_cone_orange_001tm195",
+          "primitive": 0,
+          "triangles": [
+            [
+              1140,
+              228
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "family": "mobile",
+      "forward": {
+        "x": 1.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.203552,
+        "y": 0.203651,
+        "z": 0.412367
+      },
+      "id": "daytona-plot-11",
+      "positionMeters": {
+        "x": 5.213928,
+        "y": 132.417656,
+        "z": -6.342057
+      },
+      "profile": "traffic-cone",
+      "replaceObstacles": [],
+      "retainObstacles": [],
+      "stationMeters": 918.0,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "daytona.glb",
+          "material": "co_cone_orange_redux_001_diff",
+          "mesh": 1054,
+          "mode": "replace",
+          "node": 1054,
+          "nodeName": "co_cone_orange_001tm195",
+          "primitive": 0,
+          "triangles": [
+            [
+              1596,
+              228
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "family": "mobile",
+      "forward": {
+        "x": 1.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.22995,
+        "y": 0.22995,
+        "z": 0.412291
+      },
+      "id": "daytona-plot-12",
+      "positionMeters": {
+        "x": 8.57016,
+        "y": 69.933044,
+        "z": -6.34055
+      },
+      "profile": "traffic-cone",
+      "replaceObstacles": [],
+      "retainObstacles": [],
+      "stationMeters": 1062.0,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "daytona.glb",
+          "material": "co_cone_orange_redux_001_diff",
+          "mesh": 1054,
+          "mode": "replace",
+          "node": 1054,
+          "nodeName": "co_cone_orange_001tm195",
+          "primitive": 0,
+          "triangles": [
+            [
+              2964,
+              228
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "family": "mobile",
+      "forward": {
+        "x": 1.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.231689,
+        "y": 0.231705,
+        "z": 0.412291
+      },
+      "id": "daytona-plot-13",
+      "positionMeters": {
+        "x": 12.615356,
+        "y": 70.718063,
+        "z": -6.337788
+      },
+      "profile": "traffic-cone",
+      "replaceObstacles": [],
+      "retainObstacles": [],
+      "stationMeters": 1058.0,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "daytona.glb",
+          "material": "co_cone_orange_redux_001_diff",
+          "mesh": 1054,
+          "mode": "replace",
+          "node": 1054,
+          "nodeName": "co_cone_orange_001tm195",
+          "primitive": 0,
+          "triangles": [
+            [
+              2736,
+              228
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "family": "mobile",
+      "forward": {
+        "x": 1.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.231384,
+        "y": 0.231369,
+        "z": 0.412291
+      },
+      "id": "daytona-plot-14",
+      "positionMeters": {
+        "x": 16.478638,
+        "y": 71.532028,
+        "z": -6.349316
+      },
+      "profile": "traffic-cone",
+      "replaceObstacles": [],
+      "retainObstacles": [],
+      "stationMeters": 1054.0,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "daytona.glb",
+          "material": "co_cone_orange_redux_001_diff",
+          "mesh": 1054,
+          "mode": "replace",
+          "node": 1054,
+          "nodeName": "co_cone_orange_001tm195",
+          "primitive": 0,
+          "triangles": [
+            [
+              1368,
+              228
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "family": "mobile",
+      "forward": {
+        "x": 1.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.230011,
+        "y": 0.22998,
+        "z": 0.412291
+      },
+      "id": "daytona-plot-15",
+      "positionMeters": {
+        "x": 121.802094,
+        "y": -370.160889,
+        "z": -5.660832
+      },
+      "profile": "traffic-cone",
+      "replaceObstacles": [],
+      "retainObstacles": [],
+      "stationMeters": 3836.0,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "daytona.glb",
+          "material": "co_cone_orange_redux_001_diff",
+          "mesh": 778,
+          "mode": "replace",
+          "node": 778,
+          "nodeName": "co_cone_orange_001tm119",
+          "primitive": 0,
+          "triangles": [
+            [
+              1368,
+              228
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "family": "mobile",
+      "forward": {
+        "x": 1.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.240784,
+        "y": 0.241882,
+        "z": 0.412291
+      },
+      "id": "daytona-plot-16",
+      "positionMeters": {
+        "x": 126.2323,
+        "y": -369.087708,
+        "z": -5.715541
+      },
+      "profile": "traffic-cone",
+      "replaceObstacles": [],
+      "retainObstacles": [],
+      "stationMeters": 3840.0,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "daytona.glb",
+          "material": "co_cone_orange_redux_001_diff",
+          "mesh": 778,
+          "mode": "replace",
+          "node": 778,
+          "nodeName": "co_cone_orange_001tm119",
+          "primitive": 0,
+          "triangles": [
+            [
+              2280,
+              228
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "family": "mobile",
+      "forward": {
+        "x": 1.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.246201,
+        "y": 0.248291,
+        "z": 0.412291
+      },
+      "id": "daytona-plot-17",
+      "positionMeters": {
+        "x": 130.451797,
+        "y": -367.726685,
+        "z": -5.784648
+      },
+      "profile": "traffic-cone",
+      "replaceObstacles": [],
+      "retainObstacles": [],
+      "stationMeters": 3844.0,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "daytona.glb",
+          "material": "co_cone_orange_redux_001_diff",
+          "mesh": 778,
+          "mode": "replace",
+          "node": 778,
+          "nodeName": "co_cone_orange_001tm119",
+          "primitive": 0,
+          "triangles": [
+            [
+              3648,
+              228
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "family": "mobile",
+      "forward": {
+        "x": 1.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.253998,
+        "y": 0.256042,
+        "z": 0.412291
+      },
+      "id": "daytona-plot-18",
+      "positionMeters": {
+        "x": 134.442413,
+        "y": -366.116882,
+        "z": -5.867894
+      },
+      "profile": "traffic-cone",
+      "replaceObstacles": [],
+      "retainObstacles": [],
+      "stationMeters": 3848.0,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "daytona.glb",
+          "material": "co_cone_orange_redux_001_diff",
+          "mesh": 778,
+          "mode": "replace",
+          "node": 778,
+          "nodeName": "co_cone_orange_001tm119",
+          "primitive": 0,
+          "triangles": [
+            [
+              4332,
+              228
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "family": "mobile",
+      "forward": {
+        "x": 1.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.264099,
+        "y": 0.266052,
+        "z": 0.412291
+      },
+      "id": "daytona-plot-19",
+      "positionMeters": {
+        "x": 138.279602,
+        "y": -364.190125,
+        "z": -5.964725
+      },
+      "profile": "traffic-cone",
+      "replaceObstacles": [],
+      "retainObstacles": [],
+      "stationMeters": 3852.0,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "daytona.glb",
+          "material": "co_cone_orange_redux_001_diff",
+          "mesh": 778,
+          "mode": "replace",
+          "node": 778,
+          "nodeName": "co_cone_orange_001tm119",
+          "primitive": 0,
+          "triangles": [
+            [
+              4104,
+              228
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "family": "mobile",
+      "forward": {
+        "x": 1.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.205292,
+        "y": 0.205452,
+        "z": 0.412467
+      },
+      "id": "daytona-plot-2",
+      "positionMeters": {
+        "x": -14.731476,
+        "y": 132.974052,
+        "z": -6.380493
+      },
+      "profile": "traffic-cone",
+      "replaceObstacles": [],
+      "retainObstacles": [],
+      "stationMeters": 896.0,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "daytona.glb",
+          "material": "co_cone_orange_redux_001_diff",
+          "mesh": 1054,
+          "mode": "replace",
+          "node": 1054,
+          "nodeName": "co_cone_orange_001tm195",
+          "primitive": 0,
+          "triangles": [
+            [
+              228,
+              228
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "family": "mobile",
+      "forward": {
+        "x": 1.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.269104,
+        "y": 0.270935,
+        "z": 0.412291
+      },
+      "id": "daytona-plot-20",
+      "positionMeters": {
+        "x": 142.111206,
+        "y": -361.810242,
+        "z": -6.07938
+      },
+      "profile": "traffic-cone",
+      "replaceObstacles": [],
+      "retainObstacles": [],
+      "stationMeters": 3856.0,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "daytona.glb",
+          "material": "co_cone_orange_redux_001_diff",
+          "mesh": 778,
+          "mode": "replace",
+          "node": 778,
+          "nodeName": "co_cone_orange_001tm119",
+          "primitive": 0,
+          "triangles": [
+            [
+              4560,
+              228
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "family": "mobile",
+      "forward": {
+        "x": 1.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.272095,
+        "y": 0.273804,
+        "z": 0.412291
+      },
+      "id": "daytona-plot-21",
+      "positionMeters": {
+        "x": 145.568604,
+        "y": -359.152466,
+        "z": -6.209737
+      },
+      "profile": "traffic-cone",
+      "replaceObstacles": [],
+      "retainObstacles": [],
+      "stationMeters": 3860.0,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "daytona.glb",
+          "material": "co_cone_orange_redux_001_diff",
+          "mesh": 778,
+          "mode": "replace",
+          "node": 778,
+          "nodeName": "co_cone_orange_001tm119",
+          "primitive": 0,
+          "triangles": [
+            [
+              0,
+              228
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "family": "mobile",
+      "forward": {
+        "x": 1.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.272507,
+        "y": 0.274231,
+        "z": 0.412291
+      },
+      "id": "daytona-plot-22",
+      "positionMeters": {
+        "x": 148.811386,
+        "y": -356.091125,
+        "z": -6.325684
+      },
+      "profile": "traffic-cone",
+      "replaceObstacles": [],
+      "retainObstacles": [],
+      "stationMeters": 3864.0,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "daytona.glb",
+          "material": "co_cone_orange_redux_001_diff",
+          "mesh": 778,
+          "mode": "replace",
+          "node": 778,
+          "nodeName": "co_cone_orange_001tm119",
+          "primitive": 0,
+          "triangles": [
+            [
+              2052,
+              228
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "family": "mobile",
+      "forward": {
+        "x": 1.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.2715,
+        "y": 0.27301,
+        "z": 0.412291
+      },
+      "id": "daytona-plot-23",
+      "positionMeters": {
+        "x": 151.845596,
+        "y": -352.56366,
+        "z": -6.425371
+      },
+      "profile": "traffic-cone",
+      "replaceObstacles": [],
+      "retainObstacles": [],
+      "stationMeters": 3870.0,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "daytona.glb",
+          "material": "co_cone_orange_redux_001_diff",
+          "mesh": 778,
+          "mode": "replace",
+          "node": 778,
+          "nodeName": "co_cone_orange_001tm119",
+          "primitive": 0,
+          "triangles": [
+            [
+              2964,
+              228
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "family": "mobile",
+      "forward": {
+        "x": 1.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.267502,
+        "y": 0.26886,
+        "z": 0.412291
+      },
+      "id": "daytona-plot-24",
+      "positionMeters": {
+        "x": 154.529007,
+        "y": -348.627747,
+        "z": -6.462731
+      },
+      "profile": "traffic-cone",
+      "replaceObstacles": [],
+      "retainObstacles": [],
+      "stationMeters": 3874.0,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "daytona.glb",
+          "material": "co_cone_orange_redux_001_diff",
+          "mesh": 778,
+          "mode": "replace",
+          "node": 778,
+          "nodeName": "co_cone_orange_001tm119",
+          "primitive": 0,
+          "triangles": [
+            [
+              684,
+              228
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "family": "mobile",
+      "forward": {
+        "x": 1.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.266312,
+        "y": 0.2677,
+        "z": 0.412291
+      },
+      "id": "daytona-plot-25",
+      "positionMeters": {
+        "x": 156.908005,
+        "y": -344.126099,
+        "z": -6.503669
+      },
+      "profile": "traffic-cone",
+      "replaceObstacles": [],
+      "retainObstacles": [],
+      "stationMeters": 3878.0,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "daytona.glb",
+          "material": "co_cone_orange_redux_001_diff",
+          "mesh": 778,
+          "mode": "replace",
+          "node": 778,
+          "nodeName": "co_cone_orange_001tm119",
+          "primitive": 0,
+          "triangles": [
+            [
+              3420,
+              228
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "family": "mobile",
+      "forward": {
+        "x": 1.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.274139,
+        "y": 0.272461,
+        "z": 0.412291
+      },
+      "id": "daytona-plot-26",
+      "positionMeters": {
+        "x": 262.79425,
+        "y": -336.588867,
+        "z": -6.235439
+      },
+      "profile": "traffic-cone",
+      "replaceObstacles": [],
+      "retainObstacles": [],
+      "stationMeters": 4000.0,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "daytona.glb",
+          "material": "co_cone_orange_redux_001_diff",
+          "mesh": 778,
+          "mode": "replace",
+          "node": 778,
+          "nodeName": "co_cone_orange_001tm119",
+          "primitive": 0,
+          "triangles": [
+            [
+              3876,
+              228
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "family": "mobile",
+      "forward": {
+        "x": 1.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.2742,
+        "y": 0.272522,
+        "z": 0.412291
+      },
+      "id": "daytona-plot-27",
+      "positionMeters": {
+        "x": 266.899414,
+        "y": -340.931946,
+        "z": -6.198896
+      },
+      "profile": "traffic-cone",
+      "replaceObstacles": [],
+      "retainObstacles": [],
+      "stationMeters": 4006.0,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "daytona.glb",
+          "material": "co_cone_orange_redux_001_diff",
+          "mesh": 778,
+          "mode": "replace",
+          "node": 778,
+          "nodeName": "co_cone_orange_001tm119",
+          "primitive": 0,
+          "triangles": [
+            [
+              2508,
+              228
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "family": "mobile",
+      "forward": {
+        "x": 1.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.273697,
+        "y": 0.272095,
+        "z": 0.412291
+      },
+      "id": "daytona-plot-28",
+      "positionMeters": {
+        "x": 273.315506,
+        "y": -346.752075,
+        "z": -6.186098
+      },
+      "profile": "traffic-cone",
+      "replaceObstacles": [],
+      "retainObstacles": [],
+      "stationMeters": 4014.0,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "daytona.glb",
+          "material": "co_cone_orange_redux_001_diff",
+          "mesh": 778,
+          "mode": "replace",
+          "node": 778,
+          "nodeName": "co_cone_orange_001tm119",
+          "primitive": 0,
+          "triangles": [
+            [
+              912,
+              228
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "family": "mobile",
+      "forward": {
+        "x": 1.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.270599,
+        "y": 0.269226,
+        "z": 0.412291
+      },
+      "id": "daytona-plot-29",
+      "positionMeters": {
+        "x": 280.091797,
+        "y": -352.038635,
+        "z": -6.244152
+      },
+      "profile": "traffic-cone",
+      "replaceObstacles": [],
+      "retainObstacles": [],
+      "stationMeters": 4022.0,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "daytona.glb",
+          "material": "co_cone_orange_redux_001_diff",
+          "mesh": 778,
+          "mode": "replace",
+          "node": 778,
+          "nodeName": "co_cone_orange_001tm119",
+          "primitive": 0,
+          "triangles": [
+            [
+              1140,
+              228
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "family": "mobile",
+      "forward": {
+        "x": 1.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.204163,
+        "y": 0.204353,
+        "z": 0.412683
+      },
+      "id": "daytona-plot-3",
+      "positionMeters": {
+        "x": -10.694336,
+        "y": 132.86335,
+        "z": -6.374575
+      },
+      "profile": "traffic-cone",
+      "replaceObstacles": [],
+      "retainObstacles": [],
+      "stationMeters": 900.0,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "daytona.glb",
+          "material": "co_cone_orange_redux_001_diff",
+          "mesh": 1054,
+          "mode": "replace",
+          "node": 1054,
+          "nodeName": "co_cone_orange_001tm195",
+          "primitive": 0,
+          "triangles": [
+            [
+              2508,
+              228
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "family": "mobile",
+      "forward": {
+        "x": 1.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.266861,
+        "y": 0.265564,
+        "z": 0.412291
+      },
+      "id": "daytona-plot-30",
+      "positionMeters": {
+        "x": 286.803848,
+        "y": -356.68573,
+        "z": -6.276269
+      },
+      "profile": "traffic-cone",
+      "replaceObstacles": [],
+      "retainObstacles": [],
+      "stationMeters": 4030.0,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "daytona.glb",
+          "material": "co_cone_orange_redux_001_diff",
+          "mesh": 778,
+          "mode": "replace",
+          "node": 778,
+          "nodeName": "co_cone_orange_001tm119",
+          "primitive": 0,
+          "triangles": [
+            [
+              1824,
+              228
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "family": "mobile",
+      "forward": {
+        "x": 1.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.264343,
+        "y": 0.263123,
+        "z": 0.412291
+      },
+      "id": "daytona-plot-31",
+      "positionMeters": {
+        "x": 294.284546,
+        "y": -361.246277,
+        "z": -6.141135
+      },
+      "profile": "traffic-cone",
+      "replaceObstacles": [],
+      "retainObstacles": [],
+      "stationMeters": 4038.0,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "daytona.glb",
+          "material": "co_cone_orange_redux_001_diff",
+          "mesh": 778,
+          "mode": "replace",
+          "node": 778,
+          "nodeName": "co_cone_orange_001tm119",
+          "primitive": 0,
+          "triangles": [
+            [
+              3192,
+              228
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "family": "mobile",
+      "forward": {
+        "x": 1.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.261795,
+        "y": 0.260681,
+        "z": 0.412291
+      },
+      "id": "daytona-plot-32",
+      "positionMeters": {
+        "x": 302.034409,
+        "y": -365.377502,
+        "z": -5.936143
+      },
+      "profile": "traffic-cone",
+      "replaceObstacles": [],
+      "retainObstacles": [],
+      "stationMeters": 4046.0,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "daytona.glb",
+          "material": "co_cone_orange_redux_001_diff",
+          "mesh": 778,
+          "mode": "replace",
+          "node": 778,
+          "nodeName": "co_cone_orange_001tm119",
+          "primitive": 0,
+          "triangles": [
+            [
+              1596,
+              228
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "family": "mobile",
+      "forward": {
+        "x": 1.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.249603,
+        "y": 0.248779,
+        "z": 0.412291
+      },
+      "id": "daytona-plot-33",
+      "positionMeters": {
+        "x": 310.143707,
+        "y": -368.886475,
+        "z": -5.755338
+      },
+      "profile": "traffic-cone",
+      "replaceObstacles": [],
+      "retainObstacles": [],
+      "stationMeters": 4054.0,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "daytona.glb",
+          "material": "co_cone_orange_redux_001_diff",
+          "mesh": 778,
+          "mode": "replace",
+          "node": 778,
+          "nodeName": "co_cone_orange_001tm119",
+          "primitive": 0,
+          "triangles": [
+            [
+              456,
+              228
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "family": "mobile",
+      "forward": {
+        "x": 1.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.272461,
+        "y": 0.274155,
+        "z": 0.412292
+      },
+      "id": "daytona-plot-34",
+      "positionMeters": {
+        "x": -615.424194,
+        "y": -6.748733,
+        "z": -6.37353
+      },
+      "profile": "traffic-cone",
+      "replaceObstacles": [],
+      "retainObstacles": [],
+      "stationMeters": 1914.0,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "daytona.glb",
+          "material": "co_cone_orange_redux_001_diff",
+          "mesh": 779,
+          "mode": "replace",
+          "node": 779,
+          "nodeName": "co_cone_orange_001tm3",
+          "primitive": 0,
+          "triangles": [
+            [
+              10260,
+              228
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "family": "mobile",
+      "forward": {
+        "x": 1.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.272461,
+        "y": 0.274155,
+        "z": 0.412291
+      },
+      "id": "daytona-plot-35",
+      "positionMeters": {
+        "x": -612.567017,
+        "y": -3.94078,
+        "z": -6.37077
+      },
+      "profile": "traffic-cone",
+      "replaceObstacles": [],
+      "retainObstacles": [],
+      "stationMeters": 1918.0,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "daytona.glb",
+          "material": "co_cone_orange_redux_001_diff",
+          "mesh": 779,
+          "mode": "replace",
+          "node": 779,
+          "nodeName": "co_cone_orange_001tm3",
+          "primitive": 0,
+          "triangles": [
+            [
+              3420,
+              228
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "family": "mobile",
+      "forward": {
+        "x": 1.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.272461,
+        "y": 0.274155,
+        "z": 0.412291
+      },
+      "id": "daytona-plot-36",
+      "positionMeters": {
+        "x": -609.67981,
+        "y": -1.116683,
+        "z": -6.371671
+      },
+      "profile": "traffic-cone",
+      "replaceObstacles": [],
+      "retainObstacles": [],
+      "stationMeters": 1922.0,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "daytona.glb",
+          "material": "co_cone_orange_redux_001_diff",
+          "mesh": 779,
+          "mode": "replace",
+          "node": 779,
+          "nodeName": "co_cone_orange_001tm3",
+          "primitive": 0,
+          "triangles": [
+            [
+              3648,
+              228
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "family": "mobile",
+      "forward": {
+        "x": 1.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.272583,
+        "y": 0.274155,
+        "z": 0.412291
+      },
+      "id": "daytona-plot-37",
+      "positionMeters": {
+        "x": -606.799561,
+        "y": 1.690293,
+        "z": -6.381218
+      },
+      "profile": "traffic-cone",
+      "replaceObstacles": [],
+      "retainObstacles": [],
+      "stationMeters": 1926.0,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "daytona.glb",
+          "material": "co_cone_orange_redux_001_diff",
+          "mesh": 779,
+          "mode": "replace",
+          "node": 779,
+          "nodeName": "co_cone_orange_001tm3",
+          "primitive": 0,
+          "triangles": [
+            [
+              4788,
+              228
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "family": "mobile",
+      "forward": {
+        "x": 1.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.272461,
+        "y": 0.27417,
+        "z": 0.412291
+      },
+      "id": "daytona-plot-38",
+      "positionMeters": {
+        "x": -603.974976,
+        "y": 4.451203,
+        "z": -6.392952
+      },
+      "profile": "traffic-cone",
+      "replaceObstacles": [],
+      "retainObstacles": [],
+      "stationMeters": 1930.0,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "daytona.glb",
+          "material": "co_cone_orange_redux_001_diff",
+          "mesh": 779,
+          "mode": "replace",
+          "node": 779,
+          "nodeName": "co_cone_orange_001tm3",
+          "primitive": 0,
+          "triangles": [
+            [
+              7524,
+              228
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "family": "mobile",
+      "forward": {
+        "x": 1.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.272461,
+        "y": 0.274155,
+        "z": 0.412291
+      },
+      "id": "daytona-plot-39",
+      "positionMeters": {
+        "x": -601.143433,
+        "y": 7.227342,
+        "z": -6.414004
+      },
+      "profile": "traffic-cone",
+      "replaceObstacles": [],
+      "retainObstacles": [],
+      "stationMeters": 1934.0,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "daytona.glb",
+          "material": "co_cone_orange_redux_001_diff",
+          "mesh": 779,
+          "mode": "replace",
+          "node": 779,
+          "nodeName": "co_cone_orange_001tm3",
+          "primitive": 0,
+          "triangles": [
+            [
+              10488,
+              228
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "family": "mobile",
+      "forward": {
+        "x": 1.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.230957,
+        "y": 0.230972,
+        "z": 0.412291
+      },
+      "id": "daytona-plot-4",
+      "positionMeters": {
+        "x": -7.01062,
+        "y": 66.638351,
+        "z": -6.337918
+      },
+      "profile": "traffic-cone",
+      "replaceObstacles": [],
+      "retainObstacles": [],
+      "stationMeters": 1080.0,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "daytona.glb",
+          "material": "co_cone_orange_redux_001_diff",
+          "mesh": 1054,
+          "mode": "replace",
+          "node": 1054,
+          "nodeName": "co_cone_orange_001tm195",
+          "primitive": 0,
+          "triangles": [
+            [
+              2052,
+              228
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "family": "mobile",
+      "forward": {
+        "x": 1.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.272583,
+        "y": 0.274246,
+        "z": 0.412291
+      },
+      "id": "daytona-plot-40",
+      "positionMeters": {
+        "x": -598.296631,
+        "y": 10.004746,
+        "z": -6.440738
+      },
+      "profile": "traffic-cone",
+      "replaceObstacles": [],
+      "retainObstacles": [],
+      "stationMeters": 1938.0,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "daytona.glb",
+          "material": "co_cone_orange_redux_001_diff",
+          "mesh": 779,
+          "mode": "replace",
+          "node": 779,
+          "nodeName": "co_cone_orange_001tm3",
+          "primitive": 0,
+          "triangles": [
+            [
+              10716,
+              228
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "family": "mobile",
+      "forward": {
+        "x": 1.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.272461,
+        "y": 0.274155,
+        "z": 0.412291
+      },
+      "id": "daytona-plot-41",
+      "positionMeters": {
+        "x": -595.408081,
+        "y": 12.963365,
+        "z": -6.477522
+      },
+      "profile": "traffic-cone",
+      "replaceObstacles": [],
+      "retainObstacles": [],
+      "stationMeters": 1942.0,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "daytona.glb",
+          "material": "co_cone_orange_redux_001_diff",
+          "mesh": 779,
+          "mode": "replace",
+          "node": 779,
+          "nodeName": "co_cone_orange_001tm3",
+          "primitive": 0,
+          "triangles": [
+            [
+              3192,
+              228
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "family": "mobile",
+      "forward": {
+        "x": 1.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.272461,
+        "y": 0.274155,
+        "z": 0.412291
+      },
+      "id": "daytona-plot-42",
+      "positionMeters": {
+        "x": -592.52771,
+        "y": 15.770341,
+        "z": -6.51953
+      },
+      "profile": "traffic-cone",
+      "replaceObstacles": [],
+      "retainObstacles": [],
+      "stationMeters": 1946.0,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "daytona.glb",
+          "material": "co_cone_orange_redux_001_diff",
+          "mesh": 779,
+          "mode": "replace",
+          "node": 779,
+          "nodeName": "co_cone_orange_001tm3",
+          "primitive": 0,
+          "triangles": [
+            [
+              8664,
+              228
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "family": "mobile",
+      "forward": {
+        "x": 1.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.272583,
+        "y": 0.274155,
+        "z": 0.412291
+      },
+      "id": "daytona-plot-43",
+      "positionMeters": {
+        "x": -589.702881,
+        "y": 18.531237,
+        "z": -6.540116
+      },
+      "profile": "traffic-cone",
+      "replaceObstacles": [],
+      "retainObstacles": [],
+      "stationMeters": 1950.0,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "daytona.glb",
+          "material": "co_cone_orange_redux_001_diff",
+          "mesh": 779,
+          "mode": "replace",
+          "node": 779,
+          "nodeName": "co_cone_orange_001tm3",
+          "primitive": 0,
+          "triangles": [
+            [
+              9120,
+              228
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "family": "mobile",
+      "forward": {
+        "x": 1.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.272583,
+        "y": 0.274162,
+        "z": 0.412291
+      },
+      "id": "daytona-plot-44",
+      "positionMeters": {
+        "x": -586.871582,
+        "y": 21.307383,
+        "z": -6.563067
+      },
+      "profile": "traffic-cone",
+      "replaceObstacles": [],
+      "retainObstacles": [],
+      "stationMeters": 1954.0,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "daytona.glb",
+          "material": "co_cone_orange_redux_001_diff",
+          "mesh": 779,
+          "mode": "replace",
+          "node": 779,
+          "nodeName": "co_cone_orange_001tm3",
+          "primitive": 0,
+          "triangles": [
+            [
+              9348,
+              228
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "family": "mobile",
+      "forward": {
+        "x": 1.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.272461,
+        "y": 0.274155,
+        "z": 0.412291
+      },
+      "id": "daytona-plot-45",
+      "positionMeters": {
+        "x": -564.245728,
+        "y": -82.015549,
+        "z": -6.279365
+      },
+      "profile": "traffic-cone",
+      "replaceObstacles": [],
+      "retainObstacles": [],
+      "stationMeters": 1686.0,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "daytona.glb",
+          "material": "co_cone_orange_redux_001_diff",
+          "mesh": 779,
+          "mode": "replace",
+          "node": 779,
+          "nodeName": "co_cone_orange_001tm3",
+          "primitive": 0,
+          "triangles": [
+            [
+              0,
+              228
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "family": "mobile",
+      "forward": {
+        "x": 1.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.272461,
+        "y": 0.27417,
+        "z": 0.412291
+      },
+      "id": "daytona-plot-46",
+      "positionMeters": {
+        "x": -558.45105,
+        "y": -76.412445,
+        "z": -6.305616
+      },
+      "profile": "traffic-cone",
+      "replaceObstacles": [],
+      "retainObstacles": [],
+      "stationMeters": 1678.0,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "daytona.glb",
+          "material": "co_cone_orange_redux_001_diff",
+          "mesh": 779,
+          "mode": "replace",
+          "node": 779,
+          "nodeName": "co_cone_orange_001tm3",
+          "primitive": 0,
+          "triangles": [
+            [
+              684,
+              228
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "family": "mobile",
+      "forward": {
+        "x": 1.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.226562,
+        "y": 0.226593,
+        "z": 0.412292
+      },
+      "id": "daytona-plot-47",
+      "positionMeters": {
+        "x": -553.815063,
+        "y": 261.872894,
+        "z": -5.620542
+      },
+      "profile": "traffic-cone",
+      "replaceObstacles": [],
+      "retainObstacles": [],
+      "stationMeters": 2312.0,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "daytona.glb",
+          "material": "co_cone_orange_redux_001_diff",
+          "mesh": 779,
+          "mode": "replace",
+          "node": 779,
+          "nodeName": "co_cone_orange_001tm3",
+          "primitive": 0,
+          "triangles": [
+            [
+              5244,
+              228
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "family": "mobile",
+      "forward": {
+        "x": 1.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.272583,
+        "y": 0.27417,
+        "z": 0.412291
+      },
+      "id": "daytona-plot-48",
+      "positionMeters": {
+        "x": -552.768311,
+        "y": -70.902832,
+        "z": -6.329688
+      },
+      "profile": "traffic-cone",
+      "replaceObstacles": [],
+      "retainObstacles": [],
+      "stationMeters": 1670.0,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "daytona.glb",
+          "material": "co_cone_orange_redux_001_diff",
+          "mesh": 779,
+          "mode": "replace",
+          "node": 779,
+          "nodeName": "co_cone_orange_001tm3",
+          "primitive": 0,
+          "triangles": [
+            [
+              228,
+              228
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "family": "mobile",
+      "forward": {
+        "x": 1.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.272461,
+        "y": 0.27417,
+        "z": 0.412291
+      },
+      "id": "daytona-plot-49",
+      "positionMeters": {
+        "x": -547.074097,
+        "y": -65.41275,
+        "z": -6.335149
+      },
+      "profile": "traffic-cone",
+      "replaceObstacles": [],
+      "retainObstacles": [],
+      "stationMeters": 1662.0,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "daytona.glb",
+          "material": "co_cone_orange_redux_001_diff",
+          "mesh": 779,
+          "mode": "replace",
+          "node": 779,
+          "nodeName": "co_cone_orange_001tm3",
+          "primitive": 0,
+          "triangles": [
+            [
+              1140,
+              228
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "family": "mobile",
+      "forward": {
+        "x": 1.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.202057,
+        "y": 0.202255,
+        "z": 0.412587
+      },
+      "id": "daytona-plot-5",
+      "positionMeters": {
+        "x": -6.674164,
+        "y": 132.745651,
+        "z": -6.361578
+      },
+      "profile": "traffic-cone",
+      "replaceObstacles": [],
+      "retainObstacles": [],
+      "stationMeters": 904.0,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "daytona.glb",
+          "material": "co_cone_orange_redux_001_diff",
+          "mesh": 1054,
+          "mode": "replace",
+          "node": 1054,
+          "nodeName": "co_cone_orange_001tm195",
+          "primitive": 0,
+          "triangles": [
+            [
+              1824,
+              228
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "family": "mobile",
+      "forward": {
+        "x": 1.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.213989,
+        "y": 0.214096,
+        "z": 0.412291
+      },
+      "id": "daytona-plot-50",
+      "positionMeters": {
+        "x": -545.411377,
+        "y": 262.989792,
+        "z": -5.804782
+      },
+      "profile": "traffic-cone",
+      "replaceObstacles": [],
+      "retainObstacles": [],
+      "stationMeters": 2304.0,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "daytona.glb",
+          "material": "co_cone_orange_redux_001_diff",
+          "mesh": 779,
+          "mode": "replace",
+          "node": 779,
+          "nodeName": "co_cone_orange_001tm3",
+          "primitive": 0,
+          "triangles": [
+            [
+              8208,
+              228
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "family": "mobile",
+      "forward": {
+        "x": 1.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.272461,
+        "y": 0.27417,
+        "z": 0.412291
+      },
+      "id": "daytona-plot-51",
+      "positionMeters": {
+        "x": -541.245728,
+        "y": -59.856171,
+        "z": -6.303461
+      },
+      "profile": "traffic-cone",
+      "replaceObstacles": [],
+      "retainObstacles": [],
+      "stationMeters": 1652.0,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "daytona.glb",
+          "material": "co_cone_orange_redux_001_diff",
+          "mesh": 779,
+          "mode": "replace",
+          "node": 779,
+          "nodeName": "co_cone_orange_001tm3",
+          "primitive": 0,
+          "triangles": [
+            [
+              912,
+              228
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "family": "mobile",
+      "forward": {
+        "x": 1.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.272583,
+        "y": 0.274155,
+        "z": 0.412292
+      },
+      "id": "daytona-plot-52",
+      "positionMeters": {
+        "x": -538.938477,
+        "y": -73.096207,
+        "z": -6.284527
+      },
+      "profile": "traffic-cone",
+      "replaceObstacles": [],
+      "retainObstacles": [],
+      "stationMeters": 1660.0,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "daytona.glb",
+          "material": "co_cone_orange_redux_001_diff",
+          "mesh": 779,
+          "mode": "replace",
+          "node": 779,
+          "nodeName": "co_cone_orange_001tm3",
+          "primitive": 0,
+          "triangles": [
+            [
+              13680,
+              228
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "family": "mobile",
+      "forward": {
+        "x": 1.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.206177,
+        "y": 0.206345,
+        "z": 0.412291
+      },
+      "id": "daytona-plot-53",
+      "positionMeters": {
+        "x": -537.251709,
+        "y": 263.229843,
+        "z": -5.985923
+      },
+      "profile": "traffic-cone",
+      "replaceObstacles": [],
+      "retainObstacles": [],
+      "stationMeters": 2296.0,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "daytona.glb",
+          "material": "co_cone_orange_redux_001_diff",
+          "mesh": 779,
+          "mode": "replace",
+          "node": 779,
+          "nodeName": "co_cone_orange_001tm3",
+          "primitive": 0,
+          "triangles": [
+            [
+              7296,
+              228
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "family": "mobile",
+      "forward": {
+        "x": 1.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.272461,
+        "y": 0.274155,
+        "z": 0.412291
+      },
+      "id": "daytona-plot-54",
+      "positionMeters": {
+        "x": -535.51355,
+        "y": -54.382553,
+        "z": -6.30864
+      },
+      "profile": "traffic-cone",
+      "replaceObstacles": [],
+      "retainObstacles": [],
+      "stationMeters": 1644.0,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "daytona.glb",
+          "material": "co_cone_orange_redux_001_diff",
+          "mesh": 779,
+          "mode": "replace",
+          "node": 779,
+          "nodeName": "co_cone_orange_001tm3",
+          "primitive": 0,
+          "triangles": [
+            [
+              456,
+              228
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "family": "mobile",
+      "forward": {
+        "x": 1.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.272583,
+        "y": 0.27417,
+        "z": 0.412291
+      },
+      "id": "daytona-plot-55",
+      "positionMeters": {
+        "x": -533.255371,
+        "y": -67.428314,
+        "z": -6.273825
+      },
+      "profile": "traffic-cone",
+      "replaceObstacles": [],
+      "retainObstacles": [],
+      "stationMeters": 1652.0,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "daytona.glb",
+          "material": "co_cone_orange_redux_001_diff",
+          "mesh": 779,
+          "mode": "replace",
+          "node": 779,
+          "nodeName": "co_cone_orange_001tm3",
+          "primitive": 0,
+          "triangles": [
+            [
+              12768,
+              228
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "family": "mobile",
+      "forward": {
+        "x": 1.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.272583,
+        "y": 0.274155,
+        "z": 0.412291
+      },
+      "id": "daytona-plot-56",
+      "positionMeters": {
+        "x": -529.721191,
+        "y": -48.838943,
+        "z": -6.290839
+      },
+      "profile": "traffic-cone",
+      "replaceObstacles": [],
+      "retainObstacles": [],
+      "stationMeters": 1636.0,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "daytona.glb",
+          "material": "co_cone_orange_redux_001_diff",
+          "mesh": 779,
+          "mode": "replace",
+          "node": 779,
+          "nodeName": "co_cone_orange_001tm3",
+          "primitive": 0,
+          "triangles": [
+            [
+              1368,
+              228
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "family": "mobile",
+      "forward": {
+        "x": 1.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.220337,
+        "y": 0.220551,
+        "z": 0.412292
+      },
+      "id": "daytona-plot-57",
+      "positionMeters": {
+        "x": -529.220703,
+        "y": 262.613342,
+        "z": -6.180869
+      },
+      "profile": "traffic-cone",
+      "replaceObstacles": [],
+      "retainObstacles": [],
+      "stationMeters": 2288.0,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "daytona.glb",
+          "material": "co_cone_orange_redux_001_diff",
+          "mesh": 779,
+          "mode": "replace",
+          "node": 779,
+          "nodeName": "co_cone_orange_001tm3",
+          "primitive": 0,
+          "triangles": [
+            [
+              2736,
+              228
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "family": "mobile",
+      "forward": {
+        "x": 1.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.272461,
+        "y": 0.274155,
+        "z": 0.412291
+      },
+      "id": "daytona-plot-58",
+      "positionMeters": {
+        "x": -527.59314,
+        "y": -61.804733,
+        "z": -6.252065
+      },
+      "profile": "traffic-cone",
+      "replaceObstacles": [],
+      "retainObstacles": [],
+      "stationMeters": 1644.0,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "daytona.glb",
+          "material": "co_cone_orange_redux_001_diff",
+          "mesh": 779,
+          "mode": "replace",
+          "node": 779,
+          "nodeName": "co_cone_orange_001tm3",
+          "primitive": 0,
+          "triangles": [
+            [
+              12996,
+              228
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "family": "mobile",
+      "forward": {
+        "x": 1.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.272461,
+        "y": 0.274155,
+        "z": 0.412292
+      },
+      "id": "daytona-plot-59",
+      "positionMeters": {
+        "x": -521.966919,
+        "y": -56.205307,
+        "z": -6.263045
+      },
+      "profile": "traffic-cone",
+      "replaceObstacles": [],
+      "retainObstacles": [],
+      "stationMeters": 1636.0,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "daytona.glb",
+          "material": "co_cone_orange_redux_001_diff",
+          "mesh": 779,
+          "mode": "replace",
+          "node": 779,
+          "nodeName": "co_cone_orange_001tm3",
+          "primitive": 0,
+          "triangles": [
+            [
+              13452,
+              228
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "family": "mobile",
+      "forward": {
+        "x": 1.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.22998,
+        "y": 0.22995,
+        "z": 0.412291
+      },
+      "id": "daytona-plot-6",
+      "positionMeters": {
+        "x": -3.188293,
+        "y": 67.485321,
+        "z": -6.339833
+      },
+      "profile": "traffic-cone",
+      "replaceObstacles": [],
+      "retainObstacles": [],
+      "stationMeters": 1076.0,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "daytona.glb",
+          "material": "co_cone_orange_redux_001_diff",
+          "mesh": 1054,
+          "mode": "replace",
+          "node": 1054,
+          "nodeName": "co_cone_orange_001tm195",
+          "primitive": 0,
+          "triangles": [
+            [
+              0,
+              228
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "family": "mobile",
+      "forward": {
+        "x": 1.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.240234,
+        "y": 0.239487,
+        "z": 0.412291
+      },
+      "id": "daytona-plot-60",
+      "positionMeters": {
+        "x": -520.78479,
+        "y": 260.957901,
+        "z": -6.338548
+      },
+      "profile": "traffic-cone",
+      "replaceObstacles": [],
+      "retainObstacles": [],
+      "stationMeters": 2282.0,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "daytona.glb",
+          "material": "co_cone_orange_redux_001_diff",
+          "mesh": 779,
+          "mode": "replace",
+          "node": 779,
+          "nodeName": "co_cone_orange_001tm3",
+          "primitive": 0,
+          "triangles": [
+            [
+              8436,
+              228
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "family": "mobile",
+      "forward": {
+        "x": 1.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.272461,
+        "y": 0.273254,
+        "z": 0.418736
+      },
+      "id": "daytona-plot-61",
+      "positionMeters": {
+        "x": -516.25647,
+        "y": -50.532532,
+        "z": -6.300615
+      },
+      "profile": "traffic-cone",
+      "replaceObstacles": [],
+      "retainObstacles": [],
+      "stationMeters": 1628.0,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "daytona.glb",
+          "material": "co_cone_orange_redux_001_diff",
+          "mesh": 779,
+          "mode": "replace",
+          "node": 779,
+          "nodeName": "co_cone_orange_001tm3",
+          "primitive": 0,
+          "triangles": [
+            [
+              13224,
+              228
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "family": "mobile",
+      "forward": {
+        "x": 1.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.253296,
+        "y": 0.255188,
+        "z": 0.412292
+      },
+      "id": "daytona-plot-62",
+      "positionMeters": {
+        "x": -516.130859,
+        "y": 258.1875,
+        "z": -6.351408
+      },
+      "profile": "traffic-cone",
+      "replaceObstacles": [],
+      "retainObstacles": [],
+      "stationMeters": 2276.0,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "daytona.glb",
+          "material": "co_cone_orange_redux_001_diff",
+          "mesh": 779,
+          "mode": "replace",
+          "node": 779,
+          "nodeName": "co_cone_orange_001tm3",
+          "primitive": 0,
+          "triangles": [
+            [
+              5928,
+              228
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "family": "mobile",
+      "forward": {
+        "x": 1.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.272705,
+        "y": 0.273331,
+        "z": 0.419586
+      },
+      "id": "daytona-plot-63",
+      "positionMeters": {
+        "x": -510.644653,
+        "y": -44.945236,
+        "z": -6.316002
+      },
+      "profile": "traffic-cone",
+      "replaceObstacles": [],
+      "retainObstacles": [],
+      "stationMeters": 1620.0,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "daytona.glb",
+          "material": "co_cone_orange_redux_001_diff",
+          "mesh": 779,
+          "mode": "replace",
+          "node": 779,
+          "nodeName": "co_cone_orange_001tm3",
+          "primitive": 0,
+          "triangles": [
+            [
+              12540,
+              228
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "family": "mobile",
+      "forward": {
+        "x": 1.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.258911,
+        "y": 0.257904,
+        "z": 0.412291
+      },
+      "id": "daytona-plot-64",
+      "positionMeters": {
+        "x": -505.280273,
+        "y": 255.005096,
+        "z": -6.435424
+      },
+      "profile": "traffic-cone",
+      "replaceObstacles": [],
+      "retainObstacles": [],
+      "stationMeters": 2266.0,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "daytona.glb",
+          "material": "co_cone_orange_redux_001_diff",
+          "mesh": 779,
+          "mode": "replace",
+          "node": 779,
+          "nodeName": "co_cone_orange_001tm3",
+          "primitive": 0,
+          "triangles": [
+            [
+              5016,
+              228
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "family": "mobile",
+      "forward": {
+        "x": 1.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.272583,
+        "y": 0.274139,
+        "z": 0.412291
+      },
+      "id": "daytona-plot-65",
+      "positionMeters": {
+        "x": -493.013428,
+        "y": 111.207489,
+        "z": -6.793602
+      },
+      "profile": "traffic-cone",
+      "replaceObstacles": [],
+      "retainObstacles": [],
+      "stationMeters": 2084.0,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "daytona.glb",
+          "material": "co_cone_orange_redux_001_diff",
+          "mesh": 779,
+          "mode": "replace",
+          "node": 779,
+          "nodeName": "co_cone_orange_001tm3",
+          "primitive": 0,
+          "triangles": [
+            [
+              11628,
+              228
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "family": "mobile",
+      "forward": {
+        "x": 1.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.272461,
+        "y": 0.274155,
+        "z": 0.412291
+      },
+      "id": "daytona-plot-66",
+      "positionMeters": {
+        "x": -490.08844,
+        "y": 114.107285,
+        "z": -6.804555
+      },
+      "profile": "traffic-cone",
+      "replaceObstacles": [],
+      "retainObstacles": [],
+      "stationMeters": 2088.0,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "daytona.glb",
+          "material": "co_cone_orange_redux_001_diff",
+          "mesh": 779,
+          "mode": "replace",
+          "node": 779,
+          "nodeName": "co_cone_orange_001tm3",
+          "primitive": 0,
+          "triangles": [
+            [
+              11400,
+              228
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "family": "mobile",
+      "forward": {
+        "x": 1.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.272522,
+        "y": 0.274155,
+        "z": 0.412291
+      },
+      "id": "daytona-plot-67",
+      "positionMeters": {
+        "x": -487.256348,
+        "y": 116.880692,
+        "z": -6.826343
+      },
+      "profile": "traffic-cone",
+      "replaceObstacles": [],
+      "retainObstacles": [],
+      "stationMeters": 2092.0,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "daytona.glb",
+          "material": "co_cone_orange_redux_001_diff",
+          "mesh": 779,
+          "mode": "replace",
+          "node": 779,
+          "nodeName": "co_cone_orange_001tm3",
+          "primitive": 0,
+          "triangles": [
+            [
+              12084,
+              228
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "family": "mobile",
+      "forward": {
+        "x": 1.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.272522,
+        "y": 0.274155,
+        "z": 0.412291
+      },
+      "id": "daytona-plot-68",
+      "positionMeters": {
+        "x": -484.411133,
+        "y": 119.674484,
+        "z": -6.827585
+      },
+      "profile": "traffic-cone",
+      "replaceObstacles": [],
+      "retainObstacles": [],
+      "stationMeters": 2096.0,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "daytona.glb",
+          "material": "co_cone_orange_redux_001_diff",
+          "mesh": 779,
+          "mode": "replace",
+          "node": 779,
+          "nodeName": "co_cone_orange_001tm3",
+          "primitive": 0,
+          "triangles": [
+            [
+              12312,
+              228
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "family": "mobile",
+      "forward": {
+        "x": 1.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.272522,
+        "y": 0.274155,
+        "z": 0.412291
+      },
+      "id": "daytona-plot-69",
+      "positionMeters": {
+        "x": -481.580933,
+        "y": 122.440384,
+        "z": -6.814699
+      },
+      "profile": "traffic-cone",
+      "replaceObstacles": [],
+      "retainObstacles": [],
+      "stationMeters": 2100.0,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "daytona.glb",
+          "material": "co_cone_orange_redux_001_diff",
+          "mesh": 779,
+          "mode": "replace",
+          "node": 779,
+          "nodeName": "co_cone_orange_001tm3",
+          "primitive": 0,
+          "triangles": [
+            [
+              11856,
+              228
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "family": "mobile",
+      "forward": {
+        "x": 1.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.205292,
+        "y": 0.205444,
+        "z": 0.412566
+      },
+      "id": "daytona-plot-7",
+      "positionMeters": {
+        "x": -2.725739,
+        "y": 132.635849,
+        "z": -6.351363
+      },
+      "profile": "traffic-cone",
+      "replaceObstacles": [],
+      "retainObstacles": [],
+      "stationMeters": 910.0,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "daytona.glb",
+          "material": "co_cone_orange_redux_001_diff",
+          "mesh": 1054,
+          "mode": "replace",
+          "node": 1054,
+          "nodeName": "co_cone_orange_001tm195",
+          "primitive": 0,
+          "triangles": [
+            [
+              912,
+              228
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "family": "mobile",
+      "forward": {
+        "x": 1.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.272522,
+        "y": 0.2742,
+        "z": 0.412291
+      },
+      "id": "daytona-plot-70",
+      "positionMeters": {
+        "x": -478.734619,
+        "y": 125.270538,
+        "z": -6.798692
+      },
+      "profile": "traffic-cone",
+      "replaceObstacles": [],
+      "retainObstacles": [],
+      "stationMeters": 2104.0,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "daytona.glb",
+          "material": "co_cone_orange_redux_001_diff",
+          "mesh": 779,
+          "mode": "replace",
+          "node": 779,
+          "nodeName": "co_cone_orange_001tm3",
+          "primitive": 0,
+          "triangles": [
+            [
+              11172,
+              228
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "family": "mobile",
+      "forward": {
+        "x": 1.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.272522,
+        "y": 0.274155,
+        "z": 0.412291
+      },
+      "id": "daytona-plot-71",
+      "positionMeters": {
+        "x": -475.850952,
+        "y": 128.09758,
+        "z": -6.795902
+      },
+      "profile": "traffic-cone",
+      "replaceObstacles": [],
+      "retainObstacles": [],
+      "stationMeters": 2108.0,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "daytona.glb",
+          "material": "co_cone_orange_redux_001_diff",
+          "mesh": 779,
+          "mode": "replace",
+          "node": 779,
+          "nodeName": "co_cone_orange_001tm3",
+          "primitive": 0,
+          "triangles": [
+            [
+              10944,
+              228
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "family": "mobile",
+      "forward": {
+        "x": 1.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.254456,
+        "y": 0.256592,
+        "z": 0.41295
+      },
+      "id": "daytona-plot-72",
+      "positionMeters": {
+        "x": -403.53125,
+        "y": 51.480957,
+        "z": -6.391451
+      },
+      "profile": "traffic-cone",
+      "replaceObstacles": [],
+      "retainObstacles": [],
+      "stationMeters": 1478.0,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "daytona.glb",
+          "material": "co_cone_orange_redux_001_diff",
+          "mesh": 779,
+          "mode": "replace",
+          "node": 779,
+          "nodeName": "co_cone_orange_001tm3",
+          "primitive": 0,
+          "triangles": [
+            [
+              4104,
+              228
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "family": "mobile",
+      "forward": {
+        "x": 1.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.249664,
+        "y": 0.251846,
+        "z": 0.412964
+      },
+      "id": "daytona-plot-73",
+      "positionMeters": {
+        "x": -399.796722,
+        "y": 53.066086,
+        "z": -6.390558
+      },
+      "profile": "traffic-cone",
+      "replaceObstacles": [],
+      "retainObstacles": [],
+      "stationMeters": 1474.0,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "daytona.glb",
+          "material": "co_cone_orange_redux_001_diff",
+          "mesh": 779,
+          "mode": "replace",
+          "node": 779,
+          "nodeName": "co_cone_orange_001tm3",
+          "primitive": 0,
+          "triangles": [
+            [
+              6156,
+              228
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "family": "mobile",
+      "forward": {
+        "x": 1.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.242249,
+        "y": 0.243683,
+        "z": 0.412365
+      },
+      "id": "daytona-plot-74",
+      "positionMeters": {
+        "x": -395.901367,
+        "y": 54.448547,
+        "z": -6.395142
+      },
+      "profile": "traffic-cone",
+      "replaceObstacles": [],
+      "retainObstacles": [],
+      "stationMeters": 1470.0,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "daytona.glb",
+          "material": "co_cone_orange_redux_001_diff",
+          "mesh": 779,
+          "mode": "replace",
+          "node": 779,
+          "nodeName": "co_cone_orange_001tm3",
+          "primitive": 0,
+          "triangles": [
+            [
+              2508,
+              228
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "family": "mobile",
+      "forward": {
+        "x": 1.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.237396,
+        "y": 0.23806,
+        "z": 0.415385
+      },
+      "id": "daytona-plot-75",
+      "positionMeters": {
+        "x": -392.092987,
+        "y": 55.539879,
+        "z": -6.375417
+      },
+      "profile": "traffic-cone",
+      "replaceObstacles": [],
+      "retainObstacles": [],
+      "stationMeters": 1466.0,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "daytona.glb",
+          "material": "co_cone_orange_redux_001_diff",
+          "mesh": 779,
+          "mode": "replace",
+          "node": 779,
+          "nodeName": "co_cone_orange_001tm3",
+          "primitive": 0,
+          "triangles": [
+            [
+              6384,
+              228
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "family": "mobile",
+      "forward": {
+        "x": 1.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.225891,
+        "y": 0.225922,
+        "z": 0.414087
+      },
+      "id": "daytona-plot-76",
+      "positionMeters": {
+        "x": -388.198608,
+        "y": 56.412689,
+        "z": -6.376441
+      },
+      "profile": "traffic-cone",
+      "replaceObstacles": [],
+      "retainObstacles": [],
+      "stationMeters": 1462.0,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "daytona.glb",
+          "material": "co_cone_orange_redux_001_diff",
+          "mesh": 779,
+          "mode": "replace",
+          "node": 779,
+          "nodeName": "co_cone_orange_001tm3",
+          "primitive": 0,
+          "triangles": [
+            [
+              6612,
+              228
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "family": "mobile",
+      "forward": {
+        "x": 1.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.220398,
+        "y": 0.220291,
+        "z": 0.414982
+      },
+      "id": "daytona-plot-77",
+      "positionMeters": {
+        "x": -384.276978,
+        "y": 57.061234,
+        "z": -6.372494
+      },
+      "profile": "traffic-cone",
+      "replaceObstacles": [],
+      "retainObstacles": [],
+      "stationMeters": 1458.0,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "daytona.glb",
+          "material": "co_cone_orange_redux_001_diff",
+          "mesh": 779,
+          "mode": "replace",
+          "node": 779,
+          "nodeName": "co_cone_orange_001tm3",
+          "primitive": 0,
+          "triangles": [
+            [
+              2280,
+              228
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "family": "mobile",
+      "forward": {
+        "x": 1.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.210754,
+        "y": 0.210701,
+        "z": 0.415679
+      },
+      "id": "daytona-plot-78",
+      "positionMeters": {
+        "x": -380.244873,
+        "y": 57.51107,
+        "z": -6.35782
+      },
+      "profile": "traffic-cone",
+      "replaceObstacles": [],
+      "retainObstacles": [],
+      "stationMeters": 1456.0,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "daytona.glb",
+          "material": "co_cone_orange_redux_001_diff",
+          "mesh": 779,
+          "mode": "replace",
+          "node": 779,
+          "nodeName": "co_cone_orange_001tm3",
+          "primitive": 0,
+          "triangles": [
+            [
+              3876,
+              228
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "family": "mobile",
+      "forward": {
+        "x": 1.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.203979,
+        "y": 0.20401,
+        "z": 0.416468
+      },
+      "id": "daytona-plot-79",
+      "positionMeters": {
+        "x": -376.136047,
+        "y": 57.789917,
+        "z": -6.344135
+      },
+      "profile": "traffic-cone",
+      "replaceObstacles": [],
+      "retainObstacles": [],
+      "stationMeters": 1452.0,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "daytona.glb",
+          "material": "co_cone_orange_redux_001_diff",
+          "mesh": 779,
+          "mode": "replace",
+          "node": 779,
+          "nodeName": "co_cone_orange_001tm3",
+          "primitive": 0,
+          "triangles": [
+            [
+              9804,
+              228
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "family": "mobile",
+      "forward": {
+        "x": 1.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.230835,
+        "y": 0.230858,
+        "z": 0.412291
+      },
+      "id": "daytona-plot-8",
+      "positionMeters": {
+        "x": 0.846252,
+        "y": 68.295952,
+        "z": -6.340432
+      },
+      "profile": "traffic-cone",
+      "replaceObstacles": [],
+      "retainObstacles": [],
+      "stationMeters": 1070.0,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "daytona.glb",
+          "material": "co_cone_orange_redux_001_diff",
+          "mesh": 1054,
+          "mode": "replace",
+          "node": 1054,
+          "nodeName": "co_cone_orange_001tm195",
+          "primitive": 0,
+          "triangles": [
+            [
+              456,
+              228
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "family": "mobile",
+      "forward": {
+        "x": 1.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.200928,
+        "y": 0.201164,
+        "z": 0.416312
+      },
+      "id": "daytona-plot-80",
+      "positionMeters": {
+        "x": -371.997131,
+        "y": 57.904854,
+        "z": -6.330814
+      },
+      "profile": "traffic-cone",
+      "replaceObstacles": [],
+      "retainObstacles": [],
+      "stationMeters": 1448.0,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "daytona.glb",
+          "material": "co_cone_orange_redux_001_diff",
+          "mesh": 779,
+          "mode": "replace",
+          "node": 779,
+          "nodeName": "co_cone_orange_001tm3",
+          "primitive": 0,
+          "triangles": [
+            [
+              7068,
+              228
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "family": "mobile",
+      "forward": {
+        "x": 1.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.268707,
+        "y": 0.27005,
+        "z": 0.412291
+      },
+      "id": "daytona-plot-81",
+      "positionMeters": {
+        "x": -358.496002,
+        "y": 309.945038,
+        "z": -6.380138
+      },
+      "profile": "traffic-cone",
+      "replaceObstacles": [],
+      "retainObstacles": [],
+      "stationMeters": 424.0,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "daytona.glb",
+          "material": "co_cone_orange_redux_001_diff",
+          "mesh": 779,
+          "mode": "replace",
+          "node": 779,
+          "nodeName": "co_cone_orange_001tm3",
+          "primitive": 0,
+          "triangles": [
+            [
+              7980,
+              228
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "family": "mobile",
+      "forward": {
+        "x": 1.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.271606,
+        "y": 0.273102,
+        "z": 0.412291
+      },
+      "id": "daytona-plot-82",
+      "positionMeters": {
+        "x": -353.613403,
+        "y": 316.248596,
+        "z": -6.343212
+      },
+      "profile": "traffic-cone",
+      "replaceObstacles": [],
+      "retainObstacles": [],
+      "stationMeters": 416.0,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "daytona.glb",
+          "material": "co_cone_orange_redux_001_diff",
+          "mesh": 779,
+          "mode": "replace",
+          "node": 779,
+          "nodeName": "co_cone_orange_001tm3",
+          "primitive": 0,
+          "triangles": [
+            [
+              5472,
+              228
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "family": "mobile",
+      "forward": {
+        "x": 1.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.272308,
+        "y": 0.273895,
+        "z": 0.412291
+      },
+      "id": "daytona-plot-83",
+      "positionMeters": {
+        "x": -348.109406,
+        "y": 322.553101,
+        "z": -6.300215
+      },
+      "profile": "traffic-cone",
+      "replaceObstacles": [],
+      "retainObstacles": [],
+      "stationMeters": 408.0,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "daytona.glb",
+          "material": "co_cone_orange_redux_001_diff",
+          "mesh": 779,
+          "mode": "replace",
+          "node": 779,
+          "nodeName": "co_cone_orange_001tm3",
+          "primitive": 0,
+          "triangles": [
+            [
+              1824,
+              228
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "family": "mobile",
+      "forward": {
+        "x": 1.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.272278,
+        "y": 0.273895,
+        "z": 0.412291
+      },
+      "id": "daytona-plot-84",
+      "positionMeters": {
+        "x": -342.61438,
+        "y": 328.332794,
+        "z": -6.294024
+      },
+      "profile": "traffic-cone",
+      "replaceObstacles": [],
+      "retainObstacles": [],
+      "stationMeters": 400.0,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "daytona.glb",
+          "material": "co_cone_orange_redux_001_diff",
+          "mesh": 779,
+          "mode": "replace",
+          "node": 779,
+          "nodeName": "co_cone_orange_001tm3",
+          "primitive": 0,
+          "triangles": [
+            [
+              2964,
+              228
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "family": "mobile",
+      "forward": {
+        "x": 1.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.272308,
+        "y": 0.274002,
+        "z": 0.412291
+      },
+      "id": "daytona-plot-85",
+      "positionMeters": {
+        "x": -336.887482,
+        "y": 333.908401,
+        "z": -6.272574
+      },
+      "profile": "traffic-cone",
+      "replaceObstacles": [],
+      "retainObstacles": [],
+      "stationMeters": 392.0,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "daytona.glb",
+          "material": "co_cone_orange_redux_001_diff",
+          "mesh": 779,
+          "mode": "replace",
+          "node": 779,
+          "nodeName": "co_cone_orange_001tm3",
+          "primitive": 0,
+          "triangles": [
+            [
+              9576,
+              228
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "family": "mobile",
+      "forward": {
+        "x": 1.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.271912,
+        "y": 0.273697,
+        "z": 0.412291
+      },
+      "id": "daytona-plot-86",
+      "positionMeters": {
+        "x": -330.981201,
+        "y": 339.258408,
+        "z": -6.243607
+      },
+      "profile": "traffic-cone",
+      "replaceObstacles": [],
+      "retainObstacles": [],
+      "stationMeters": 384.0,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "daytona.glb",
+          "material": "co_cone_orange_redux_001_diff",
+          "mesh": 779,
+          "mode": "replace",
+          "node": 779,
+          "nodeName": "co_cone_orange_001tm3",
+          "primitive": 0,
+          "triangles": [
+            [
+              5700,
+              228
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "family": "mobile",
+      "forward": {
+        "x": 1.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.271027,
+        "y": 0.272797,
+        "z": 0.412291
+      },
+      "id": "daytona-plot-87",
+      "positionMeters": {
+        "x": -324.82193,
+        "y": 344.353699,
+        "z": -6.131654
+      },
+      "profile": "traffic-cone",
+      "replaceObstacles": [],
+      "retainObstacles": [],
+      "stationMeters": 376.0,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "daytona.glb",
+          "material": "co_cone_orange_redux_001_diff",
+          "mesh": 779,
+          "mode": "replace",
+          "node": 779,
+          "nodeName": "co_cone_orange_001tm3",
+          "primitive": 0,
+          "triangles": [
+            [
+              6840,
+              228
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "family": "mobile",
+      "forward": {
+        "x": 1.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.269501,
+        "y": 0.271347,
+        "z": 0.412291
+      },
+      "id": "daytona-plot-88",
+      "positionMeters": {
+        "x": -318.510284,
+        "y": 349.226944,
+        "z": -6.022937
+      },
+      "profile": "traffic-cone",
+      "replaceObstacles": [],
+      "retainObstacles": [],
+      "stationMeters": 368.0,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "daytona.glb",
+          "material": "co_cone_orange_redux_001_diff",
+          "mesh": 779,
+          "mode": "replace",
+          "node": 779,
+          "nodeName": "co_cone_orange_001tm3",
+          "primitive": 0,
+          "triangles": [
+            [
+              4332,
+              228
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "family": "mobile",
+      "forward": {
+        "x": 1.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.267792,
+        "y": 0.269699,
+        "z": 0.412291
+      },
+      "id": "daytona-plot-89",
+      "positionMeters": {
+        "x": -311.979095,
+        "y": 353.863693,
+        "z": -5.922814
+      },
+      "profile": "traffic-cone",
+      "replaceObstacles": [],
+      "retainObstacles": [],
+      "stationMeters": 360.0,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "daytona.glb",
+          "material": "co_cone_orange_redux_001_diff",
+          "mesh": 779,
+          "mode": "replace",
+          "node": 779,
+          "nodeName": "co_cone_orange_001tm3",
+          "primitive": 0,
+          "triangles": [
+            [
+              10032,
+              228
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "family": "mobile",
+      "forward": {
+        "x": 1.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.203125,
+        "y": 0.203247,
+        "z": 0.412439
+      },
+      "id": "daytona-plot-9",
+      "positionMeters": {
+        "x": 1.238159,
+        "y": 132.531952,
+        "z": -6.345801
+      },
+      "profile": "traffic-cone",
+      "replaceObstacles": [],
+      "retainObstacles": [],
+      "stationMeters": 914.0,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "daytona.glb",
+          "material": "co_cone_orange_redux_001_diff",
+          "mesh": 1054,
+          "mode": "replace",
+          "node": 1054,
+          "nodeName": "co_cone_orange_001tm195",
+          "primitive": 0,
+          "triangles": [
+            [
+              2280,
+              228
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "family": "mobile",
+      "forward": {
+        "x": 1.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.265991,
+        "y": 0.267944,
+        "z": 0.412291
+      },
+      "id": "daytona-plot-90",
+      "positionMeters": {
+        "x": -305.334106,
+        "y": 358.227142,
+        "z": -5.842197
+      },
+      "profile": "traffic-cone",
+      "replaceObstacles": [],
+      "retainObstacles": [],
+      "stationMeters": 354.0,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "daytona.glb",
+          "material": "co_cone_orange_redux_001_diff",
+          "mesh": 779,
+          "mode": "replace",
+          "node": 779,
+          "nodeName": "co_cone_orange_001tm3",
+          "primitive": 0,
+          "triangles": [
+            [
+              7752,
+              228
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "family": "mobile",
+      "forward": {
+        "x": 1.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.263702,
+        "y": 0.265656,
+        "z": 0.412291
+      },
+      "id": "daytona-plot-91",
+      "positionMeters": {
+        "x": -298.524384,
+        "y": 362.369049,
+        "z": -5.777963
+      },
+      "profile": "traffic-cone",
+      "replaceObstacles": [],
+      "retainObstacles": [],
+      "stationMeters": 346.0,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "daytona.glb",
+          "material": "co_cone_orange_redux_001_diff",
+          "mesh": 779,
+          "mode": "replace",
+          "node": 779,
+          "nodeName": "co_cone_orange_001tm3",
+          "primitive": 0,
+          "triangles": [
+            [
+              8892,
+              228
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "family": "mobile",
+      "forward": {
+        "x": 1.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.260193,
+        "y": 0.262192,
+        "z": 0.412291
+      },
+      "id": "daytona-plot-92",
+      "positionMeters": {
+        "x": -291.500977,
+        "y": 366.315598,
+        "z": -5.732638
+      },
+      "profile": "traffic-cone",
+      "replaceObstacles": [],
+      "retainObstacles": [],
+      "stationMeters": 338.0,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "daytona.glb",
+          "material": "co_cone_orange_redux_001_diff",
+          "mesh": 779,
+          "mode": "replace",
+          "node": 779,
+          "nodeName": "co_cone_orange_001tm3",
+          "primitive": 0,
+          "triangles": [
+            [
+              2052,
+              228
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "family": "mobile",
+      "forward": {
+        "x": 1.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.259827,
+        "y": 0.261749,
+        "z": 0.412291
+      },
+      "id": "daytona-plot-93",
+      "positionMeters": {
+        "x": -284.437012,
+        "y": 369.995239,
+        "z": -5.691426
+      },
+      "profile": "traffic-cone",
+      "replaceObstacles": [],
+      "retainObstacles": [],
+      "stationMeters": 330.0,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "daytona.glb",
+          "material": "co_cone_orange_redux_001_diff",
+          "mesh": 779,
+          "mode": "replace",
+          "node": 779,
+          "nodeName": "co_cone_orange_001tm3",
+          "primitive": 0,
+          "triangles": [
+            [
+              1596,
+              228
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "family": "mobile",
+      "forward": {
+        "x": 1.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.158844,
+        "y": 0.2644,
+        "z": 0.012524
+      },
+      "id": "daytona-sign-1",
+      "positionMeters": {
+        "x": -672.684174,
+        "y": -103.103397,
+        "z": -6.442403
+      },
+      "profile": "sign-panel",
+      "replaceObstacles": [],
+      "retainObstacles": [],
+      "stationMeters": 1804.0,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "daytona.glb",
+          "material": "co_shouldersign_rolex_001_diff",
+          "mesh": 693,
+          "mode": "replace",
+          "node": 693,
+          "nodeName": "co_shouldersign_001_lod0tm04",
+          "primitive": 0,
+          "triangles": [
+            [
+              1717,
+              2
+            ],
+            [
+              1741,
+              10
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "family": "mobile",
+      "forward": {
+        "x": 1.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.224121,
+        "y": 0.220051,
+        "z": 0.01231
+      },
+      "id": "daytona-sign-10",
+      "positionMeters": {
+        "x": -514.719299,
+        "y": 109.635151,
+        "z": -7.131321
+      },
+      "profile": "sign-panel",
+      "replaceObstacles": [],
+      "retainObstacles": [],
+      "stationMeters": 2068.0,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "daytona.glb",
+          "material": "co_shouldersign_rolex_001_diff",
+          "mesh": 693,
+          "mode": "replace",
+          "node": 693,
+          "nodeName": "co_shouldersign_001_lod0tm04",
+          "primitive": 0,
+          "triangles": [
+            [
+              921,
+              2
+            ],
+            [
+              945,
+              10
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "family": "mobile",
+      "forward": {
+        "x": 1.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.23735,
+        "y": 0.205058,
+        "z": 0.014524
+      },
+      "id": "daytona-sign-11",
+      "positionMeters": {
+        "x": -464.085648,
+        "y": -3.005163,
+        "z": -6.888829
+      },
+      "profile": "sign-panel",
+      "replaceObstacles": [],
+      "retainObstacles": [],
+      "stationMeters": 1558.0,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "daytona.glb",
+          "material": "co_shouldersign_rolex_001_diff",
+          "mesh": 693,
+          "mode": "replace",
+          "node": 693,
+          "nodeName": "co_shouldersign_001_lod0tm04",
+          "primitive": 0,
+          "triangles": [
+            [
+              1159,
+              6
+            ],
+            [
+              1173,
+              2
+            ],
+            [
+              1229,
+              4
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "family": "mobile",
+      "forward": {
+        "x": 1.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.23735,
+        "y": 0.205042,
+        "z": 0.014523
+      },
+      "id": "daytona-sign-12",
+      "positionMeters": {
+        "x": -462.381546,
+        "y": -5.058973,
+        "z": -6.921406
+      },
+      "profile": "sign-panel",
+      "replaceObstacles": [],
+      "retainObstacles": [],
+      "stationMeters": 1558.0,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "daytona.glb",
+          "material": "co_shouldersign_rolex_001_diff",
+          "mesh": 693,
+          "mode": "replace",
+          "node": 693,
+          "nodeName": "co_shouldersign_001_lod0tm04",
+          "primitive": 0,
+          "triangles": [
+            [
+              1157,
+              2
+            ],
+            [
+              1181,
+              10
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "family": "mobile",
+      "forward": {
+        "x": 1.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.253204,
+        "y": 0.181694,
+        "z": 0.012393
+      },
+      "id": "daytona-sign-13",
+      "positionMeters": {
+        "x": -430.432709,
+        "y": 40.881065,
+        "z": -6.834165
+      },
+      "profile": "sign-panel",
+      "replaceObstacles": [],
+      "retainObstacles": [],
+      "stationMeters": 1506.0,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "daytona.glb",
+          "material": "co_shouldersign_rolex_001_diff",
+          "mesh": 693,
+          "mode": "replace",
+          "node": 693,
+          "nodeName": "co_shouldersign_001_lod0tm04",
+          "primitive": 0,
+          "triangles": [
+            [
+              5,
+              6
+            ],
+            [
+              21,
+              2
+            ],
+            [
+              75,
+              4
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "family": "mobile",
+      "forward": {
+        "x": 1.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.253143,
+        "y": 0.181675,
+        "z": 0.012393
+      },
+      "id": "daytona-sign-14",
+      "positionMeters": {
+        "x": -428.973358,
+        "y": 38.646305,
+        "z": -6.810304
+      },
+      "profile": "sign-panel",
+      "replaceObstacles": [],
+      "retainObstacles": [],
+      "stationMeters": 1506.0,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "daytona.glb",
+          "material": "co_shouldersign_rolex_001_diff",
+          "mesh": 693,
+          "mode": "replace",
+          "node": 693,
+          "nodeName": "co_shouldersign_001_lod0tm04",
+          "primitive": 0,
+          "triangles": [
+            [
+              3,
+              2
+            ],
+            [
+              27,
+              10
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "family": "mobile",
+      "forward": {
+        "x": 1.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.281891,
+        "y": 0.05872,
+        "z": 0.012326
+      },
+      "id": "daytona-sign-15",
+      "positionMeters": {
+        "x": -368.627899,
+        "y": 45.84631,
+        "z": -6.911221
+      },
+      "profile": "sign-panel",
+      "replaceObstacles": [],
+      "retainObstacles": [],
+      "stationMeters": 1446.0,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "daytona.glb",
+          "material": "co_shouldersign_rolex_001_diff",
+          "mesh": 693,
+          "mode": "replace",
+          "node": 693,
+          "nodeName": "co_shouldersign_001_lod0tm04",
+          "primitive": 0,
+          "triangles": [
+            [
+              344,
+              6
+            ],
+            [
+              358,
+              2
+            ],
+            [
+              412,
+              4
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "family": "mobile",
+      "forward": {
+        "x": 1.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.281952,
+        "y": 0.058695,
+        "z": 0.012326
+      },
+      "id": "daytona-sign-16",
+      "positionMeters": {
+        "x": -368.39444,
+        "y": 43.189405,
+        "z": -6.98745
+      },
+      "profile": "sign-panel",
+      "replaceObstacles": [],
+      "retainObstacles": [],
+      "stationMeters": 1446.0,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "daytona.glb",
+          "material": "co_shouldersign_rolex_001_diff",
+          "mesh": 693,
+          "mode": "replace",
+          "node": 693,
+          "nodeName": "co_shouldersign_001_lod0tm04",
+          "primitive": 0,
+          "triangles": [
+            [
+              342,
+              2
+            ],
+            [
+              364,
+              10
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "family": "mobile",
+      "forward": {
+        "x": 1.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.279999,
+        "y": 0.034174,
+        "z": 0.011728
+      },
+      "id": "daytona-sign-17",
+      "positionMeters": {
+        "x": -316.506989,
+        "y": 58.231665,
+        "z": -6.788734
+      },
+      "profile": "sign-panel",
+      "replaceObstacles": [],
+      "retainObstacles": [],
+      "stationMeters": 1392.0,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "daytona.glb",
+          "material": "co_shouldersign_rolex_001_diff",
+          "mesh": 693,
+          "mode": "replace",
+          "node": 693,
+          "nodeName": "co_shouldersign_001_lod0tm04",
+          "primitive": 0,
+          "triangles": [
+            [
+              1371,
+              2
+            ],
+            [
+              1393,
+              10
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "family": "mobile",
+      "forward": {
+        "x": 1.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.279999,
+        "y": 0.034195,
+        "z": 0.011728
+      },
+      "id": "daytona-sign-18",
+      "positionMeters": {
+        "x": -316.506989,
+        "y": 60.900295,
+        "z": -6.826419
+      },
+      "profile": "sign-panel",
+      "replaceObstacles": [],
+      "retainObstacles": [],
+      "stationMeters": 1392.0,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "daytona.glb",
+          "material": "co_shouldersign_rolex_001_diff",
+          "mesh": 693,
+          "mode": "replace",
+          "node": 693,
+          "nodeName": "co_shouldersign_001_lod0tm04",
+          "primitive": 0,
+          "triangles": [
+            [
+              1373,
+              6
+            ],
+            [
+              1387,
+              2
+            ],
+            [
+              1441,
+              4
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "family": "mobile",
+      "forward": {
+        "x": 1.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.280045,
+        "y": 0.034195,
+        "z": 0.013137
+      },
+      "id": "daytona-sign-19",
+      "positionMeters": {
+        "x": -270.66185,
+        "y": 43.811905,
+        "z": -6.877704
+      },
+      "profile": "sign-panel",
+      "replaceObstacles": [],
+      "retainObstacles": [],
+      "stationMeters": 1346.0,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "daytona.glb",
+          "material": "co_shouldersign_rolex_001_diff",
+          "mesh": 693,
+          "mode": "replace",
+          "node": 693,
+          "nodeName": "co_shouldersign_001_lod0tm04",
+          "primitive": 0,
+          "triangles": [
+            [
+              574,
+              2
+            ],
+            [
+              596,
+              10
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "family": "mobile",
+      "forward": {
+        "x": 1.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.158844,
+        "y": 0.2644,
+        "z": 0.012525
+      },
+      "id": "daytona-sign-2",
+      "positionMeters": {
+        "x": -670.313873,
+        "y": -101.878597,
+        "z": -6.416261
+      },
+      "profile": "sign-panel",
+      "replaceObstacles": [],
+      "retainObstacles": [],
+      "stationMeters": 1804.0,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "daytona.glb",
+          "material": "co_shouldersign_rolex_001_diff",
+          "mesh": 693,
+          "mode": "replace",
+          "node": 693,
+          "nodeName": "co_shouldersign_001_lod0tm04",
+          "primitive": 0,
+          "triangles": [
+            [
+              1719,
+              6
+            ],
+            [
+              1733,
+              2
+            ],
+            [
+              1789,
+              4
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "family": "mobile",
+      "forward": {
+        "x": 1.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.28006,
+        "y": 0.03422,
+        "z": 0.013137
+      },
+      "id": "daytona-sign-20",
+      "positionMeters": {
+        "x": -270.662048,
+        "y": 46.480539,
+        "z": -6.835558
+      },
+      "profile": "sign-panel",
+      "replaceObstacles": [],
+      "retainObstacles": [],
+      "stationMeters": 1346.0,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "daytona.glb",
+          "material": "co_shouldersign_rolex_001_diff",
+          "mesh": 693,
+          "mode": "replace",
+          "node": 693,
+          "nodeName": "co_shouldersign_001_lod0tm04",
+          "primitive": 0,
+          "triangles": [
+            [
+              576,
+              6
+            ],
+            [
+              590,
+              2
+            ],
+            [
+              644,
+              4
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "family": "mobile",
+      "forward": {
+        "x": 1.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.280052,
+        "y": 0.034109,
+        "z": 0.012474
+      },
+      "id": "daytona-sign-21",
+      "positionMeters": {
+        "x": -219.138649,
+        "y": 57.97315,
+        "z": -6.756987
+      },
+      "profile": "sign-panel",
+      "replaceObstacles": [],
+      "retainObstacles": [],
+      "stationMeters": 1296.0,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "daytona.glb",
+          "material": "co_shouldersign_rolex_001_diff",
+          "mesh": 693,
+          "mode": "replace",
+          "node": 693,
+          "nodeName": "co_shouldersign_001_lod0tm04",
+          "primitive": 0,
+          "triangles": [
+            [
+              1954,
+              2
+            ],
+            [
+              1980,
+              10
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "family": "mobile",
+      "forward": {
+        "x": 1.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.280045,
+        "y": 0.03413,
+        "z": 0.012474
+      },
+      "id": "daytona-sign-22",
+      "positionMeters": {
+        "x": -219.138748,
+        "y": 60.641781,
+        "z": -6.779401
+      },
+      "profile": "sign-panel",
+      "replaceObstacles": [],
+      "retainObstacles": [],
+      "stationMeters": 1296.0,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "daytona.glb",
+          "material": "co_shouldersign_rolex_001_diff",
+          "mesh": 693,
+          "mode": "replace",
+          "node": 693,
+          "nodeName": "co_shouldersign_001_lod0tm04",
+          "primitive": 0,
+          "triangles": [
+            [
+              1956,
+              6
+            ],
+            [
+              1972,
+              2
+            ],
+            [
+              2028,
+              4
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "family": "mobile",
+      "forward": {
+        "x": 1.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.279999,
+        "y": 0.034195,
+        "z": 0.011992
+      },
+      "id": "daytona-sign-23",
+      "positionMeters": {
+        "x": -160.864395,
+        "y": 43.761814,
+        "z": -6.94636
+      },
+      "profile": "sign-panel",
+      "replaceObstacles": [],
+      "retainObstacles": [],
+      "stationMeters": 1236.0,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "daytona.glb",
+          "material": "co_shouldersign_rolex_001_diff",
+          "mesh": 693,
+          "mode": "replace",
+          "node": 693,
+          "nodeName": "co_shouldersign_001_lod0tm04",
+          "primitive": 0,
+          "triangles": [
+            [
+              115,
+              2
+            ],
+            [
+              139,
+              10
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "family": "mobile",
+      "forward": {
+        "x": 1.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.279999,
+        "y": 0.034216,
+        "z": 0.011992
+      },
+      "id": "daytona-sign-24",
+      "positionMeters": {
+        "x": -160.864395,
+        "y": 46.430445,
+        "z": -6.904051
+      },
+      "profile": "sign-panel",
+      "replaceObstacles": [],
+      "retainObstacles": [],
+      "stationMeters": 1236.0,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "daytona.glb",
+          "material": "co_shouldersign_rolex_001_diff",
+          "mesh": 693,
+          "mode": "replace",
+          "node": 693,
+          "nodeName": "co_shouldersign_001_lod0tm04",
+          "primitive": 0,
+          "triangles": [
+            [
+              117,
+              6
+            ],
+            [
+              131,
+              2
+            ],
+            [
+              187,
+              4
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "family": "mobile",
+      "forward": {
+        "x": 1.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.279999,
+        "y": 0.034075,
+        "z": 0.011442
+      },
+      "id": "daytona-sign-25",
+      "positionMeters": {
+        "x": -103.928299,
+        "y": 58.022825,
+        "z": -6.831083
+      },
+      "profile": "sign-panel",
+      "replaceObstacles": [],
+      "retainObstacles": [],
+      "stationMeters": 1180.0,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "daytona.glb",
+          "material": "co_shouldersign_rolex_001_diff",
+          "mesh": 693,
+          "mode": "replace",
+          "node": 693,
+          "nodeName": "co_shouldersign_001_lod0tm04",
+          "primitive": 0,
+          "triangles": [
+            [
+              688,
+              2
+            ],
+            [
+              712,
+              10
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "family": "mobile",
+      "forward": {
+        "x": 1.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.279999,
+        "y": 0.034096,
+        "z": 0.011442
+      },
+      "id": "daytona-sign-26",
+      "positionMeters": {
+        "x": -103.928299,
+        "y": 60.691456,
+        "z": -6.8446
+      },
+      "profile": "sign-panel",
+      "replaceObstacles": [],
+      "retainObstacles": [],
+      "stationMeters": 1180.0,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "daytona.glb",
+          "material": "co_shouldersign_rolex_001_diff",
+          "mesh": 693,
+          "mode": "replace",
+          "node": 693,
+          "nodeName": "co_shouldersign_001_lod0tm04",
+          "primitive": 0,
+          "triangles": [
+            [
+              690,
+              6
+            ],
+            [
+              704,
+              2
+            ],
+            [
+              760,
+              4
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "family": "mobile",
+      "forward": {
+        "x": 1.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.280033,
+        "y": 0.034149,
+        "z": 0.012272
+      },
+      "id": "daytona-sign-27",
+      "positionMeters": {
+        "x": -93.035175,
+        "y": 130.315155,
+        "z": -7.073267
+      },
+      "profile": "sign-panel",
+      "replaceObstacles": [],
+      "retainObstacles": [],
+      "stationMeters": 818.0,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "daytona.glb",
+          "material": "co_shouldersign_rolex_001_diff",
+          "mesh": 693,
+          "mode": "replace",
+          "node": 693,
+          "nodeName": "co_shouldersign_001_lod0tm04",
+          "primitive": 0,
+          "triangles": [
+            [
+              807,
+              2
+            ],
+            [
+              831,
+              10
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "family": "mobile",
+      "forward": {
+        "x": 1.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.280022,
+        "y": 0.034203,
+        "z": 0.012273
+      },
+      "id": "daytona-sign-28",
+      "positionMeters": {
+        "x": -93.035255,
+        "y": 132.983803,
+        "z": -7.042056
+      },
+      "profile": "sign-panel",
+      "replaceObstacles": [],
+      "retainObstacles": [],
+      "stationMeters": 818.0,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "daytona.glb",
+          "material": "co_shouldersign_rolex_001_diff",
+          "mesh": 693,
+          "mode": "replace",
+          "node": 693,
+          "nodeName": "co_shouldersign_001_lod0tm04",
+          "primitive": 0,
+          "triangles": [
+            [
+              809,
+              6
+            ],
+            [
+              823,
+              2
+            ],
+            [
+              879,
+              4
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "family": "mobile",
+      "forward": {
+        "x": 1.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.279999,
+        "y": 0.034019,
+        "z": 0.011179
+      },
+      "id": "daytona-sign-29",
+      "positionMeters": {
+        "x": -42.50478,
+        "y": 43.28754,
+        "z": -6.860091
+      },
+      "profile": "sign-panel",
+      "replaceObstacles": [],
+      "retainObstacles": [],
+      "stationMeters": 1118.0,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "daytona.glb",
+          "material": "co_shouldersign_rolex_001_diff",
+          "mesh": 693,
+          "mode": "replace",
+          "node": 693,
+          "nodeName": "co_shouldersign_001_lod0tm04",
+          "primitive": 0,
+          "triangles": [
+            [
+              1038,
+              2
+            ],
+            [
+              1062,
+              10
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "family": "mobile",
+      "forward": {
+        "x": 1.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.225891,
+        "y": 0.21863,
+        "z": 0.01582
+      },
+      "id": "daytona-sign-3",
+      "positionMeters": {
+        "x": -609.527893,
+        "y": 20.735704,
+        "z": -6.975379
+      },
+      "profile": "sign-panel",
+      "replaceObstacles": [],
+      "retainObstacles": [],
+      "stationMeters": 1938.0,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "daytona.glb",
+          "material": "co_shouldersign_rolex_001_diff",
+          "mesh": 693,
+          "mode": "replace",
+          "node": 693,
+          "nodeName": "co_shouldersign_001_lod0tm04",
+          "primitive": 0,
+          "triangles": [
+            [
+              1610,
+              6
+            ],
+            [
+              1624,
+              2
+            ],
+            [
+              1678,
+              4
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "family": "mobile",
+      "forward": {
+        "x": 1.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.279999,
+        "y": 0.03404,
+        "z": 0.011179
+      },
+      "id": "daytona-sign-30",
+      "positionMeters": {
+        "x": -42.50478,
+        "y": 45.956171,
+        "z": -6.86009
+      },
+      "profile": "sign-panel",
+      "replaceObstacles": [],
+      "retainObstacles": [],
+      "stationMeters": 1118.0,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "daytona.glb",
+          "material": "co_shouldersign_rolex_001_diff",
+          "mesh": 693,
+          "mode": "replace",
+          "node": 693,
+          "nodeName": "co_shouldersign_001_lod0tm04",
+          "primitive": 0,
+          "triangles": [
+            [
+              1040,
+              6
+            ],
+            [
+              1056,
+              2
+            ],
+            [
+              1110,
+              4
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "family": "mobile",
+      "forward": {
+        "x": 1.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.280031,
+        "y": 0.034252,
+        "z": 0.01261
+      },
+      "id": "daytona-sign-31",
+      "positionMeters": {
+        "x": -3.991092,
+        "y": 124.052151,
+        "z": -6.918536
+      },
+      "profile": "sign-panel",
+      "replaceObstacles": [],
+      "retainObstacles": [],
+      "stationMeters": 908.0,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "daytona.glb",
+          "material": "co_shouldersign_rolex_001_diff",
+          "mesh": 693,
+          "mode": "replace",
+          "node": 693,
+          "nodeName": "co_shouldersign_001_lod0tm04",
+          "primitive": 0,
+          "triangles": [
+            [
+              229,
+              6
+            ],
+            [
+              245,
+              2
+            ],
+            [
+              301,
+              4
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "family": "mobile",
+      "forward": {
+        "x": 1.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.280031,
+        "y": 0.034248,
+        "z": 0.012609
+      },
+      "id": "daytona-sign-32",
+      "positionMeters": {
+        "x": -3.990948,
+        "y": 121.38475,
+        "z": -6.977703
+      },
+      "profile": "sign-panel",
+      "replaceObstacles": [],
+      "retainObstacles": [],
+      "stationMeters": 908.0,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "daytona.glb",
+          "material": "co_shouldersign_rolex_001_diff",
+          "mesh": 693,
+          "mode": "replace",
+          "node": 693,
+          "nodeName": "co_shouldersign_001_lod0tm04",
+          "primitive": 0,
+          "triangles": [
+            [
+              227,
+              2
+            ],
+            [
+              253,
+              10
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "family": "mobile",
+      "forward": {
+        "x": 1.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.233986,
+        "y": 0.209099,
+        "z": 0.012533
+      },
+      "id": "daytona-sign-33",
+      "positionMeters": {
+        "x": 64.443077,
+        "y": 129.7407,
+        "z": -6.555511
+      },
+      "profile": "sign-panel",
+      "replaceObstacles": [],
+      "retainObstacles": [],
+      "stationMeters": 972.0,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "daytona.glb",
+          "material": "co_shouldersign_rolex_001_diff",
+          "mesh": 693,
+          "mode": "replace",
+          "node": 693,
+          "nodeName": "co_shouldersign_001_lod0tm04",
+          "primitive": 0,
+          "triangles": [
+            [
+              455,
+              2
+            ],
+            [
+              479,
+              10
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "family": "mobile",
+      "forward": {
+        "x": 1.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.234001,
+        "y": 0.209053,
+        "z": 0.012534
+      },
+      "id": "daytona-sign-34",
+      "positionMeters": {
+        "x": 66.190422,
+        "y": 131.757851,
+        "z": -6.565343
+      },
+      "profile": "sign-panel",
+      "replaceObstacles": [],
+      "retainObstacles": [],
+      "stationMeters": 970.0,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "daytona.glb",
+          "material": "co_shouldersign_rolex_001_diff",
+          "mesh": 693,
+          "mode": "replace",
+          "node": 693,
+          "nodeName": "co_shouldersign_001_lod0tm04",
+          "primitive": 0,
+          "triangles": [
+            [
+              457,
+              6
+            ],
+            [
+              471,
+              2
+            ],
+            [
+              527,
+              4
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "family": "mobile",
+      "forward": {
+        "x": 1.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.154606,
+        "y": 0.266331,
+        "z": 0.012362
+      },
+      "id": "daytona-sign-35",
+      "positionMeters": {
+        "x": 72.459217,
+        "y": 85.289822,
+        "z": -6.526564
+      },
+      "profile": "sign-panel",
+      "replaceObstacles": [],
+      "retainObstacles": [],
+      "stationMeters": 1004.0,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "daytona.glb",
+          "material": "co_shouldersign_rolex_001_diff",
+          "mesh": 693,
+          "mode": "replace",
+          "node": 693,
+          "nodeName": "co_shouldersign_001_lod0tm04",
+          "primitive": 0,
+          "triangles": [
+            [
+              1491,
+              6
+            ],
+            [
+              1505,
+              2
+            ],
+            [
+              1559,
+              4
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "family": "mobile",
+      "forward": {
+        "x": 1.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.154583,
+        "y": 0.266323,
+        "z": 0.012361
+      },
+      "id": "daytona-sign-36",
+      "positionMeters": {
+        "x": 74.851566,
+        "y": 84.1105,
+        "z": -6.601856
+      },
+      "profile": "sign-panel",
+      "replaceObstacles": [],
+      "retainObstacles": [],
+      "stationMeters": 1006.0,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "daytona.glb",
+          "material": "co_shouldersign_rolex_001_diff",
+          "mesh": 693,
+          "mode": "replace",
+          "node": 693,
+          "nodeName": "co_shouldersign_001_lod0tm04",
+          "primitive": 0,
+          "triangles": [
+            [
+              1489,
+              2
+            ],
+            [
+              1511,
+              10
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "family": "mobile",
+      "forward": {
+        "x": 1.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.22583,
+        "y": 0.218615,
+        "z": 0.015818
+      },
+      "id": "daytona-sign-4",
+      "positionMeters": {
+        "x": -607.681458,
+        "y": 18.809879,
+        "z": -6.898866
+      },
+      "profile": "sign-panel",
+      "replaceObstacles": [],
+      "retainObstacles": [],
+      "stationMeters": 1938.0,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "daytona.glb",
+          "material": "co_shouldersign_rolex_001_diff",
+          "mesh": 693,
+          "mode": "replace",
+          "node": 693,
+          "nodeName": "co_shouldersign_001_lod0tm04",
+          "primitive": 0,
+          "triangles": [
+            [
+              1608,
+              2
+            ],
+            [
+              1630,
+              10
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "family": "mobile",
+      "forward": {
+        "x": 1.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.248108,
+        "y": 0.189955,
+        "z": 0.013793
+      },
+      "id": "daytona-sign-5",
+      "positionMeters": {
+        "x": -555.481079,
+        "y": -61.842466,
+        "z": -6.789773
+      },
+      "profile": "sign-panel",
+      "replaceObstacles": [],
+      "retainObstacles": [],
+      "stationMeters": 1664.0,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "daytona.glb",
+          "material": "co_shouldersign_rolex_001_diff",
+          "mesh": 693,
+          "mode": "replace",
+          "node": 693,
+          "nodeName": "co_shouldersign_001_lod0tm04",
+          "primitive": 0,
+          "triangles": [
+            [
+              1267,
+              6
+            ],
+            [
+              1281,
+              2
+            ],
+            [
+              1337,
+              4
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "family": "mobile",
+      "forward": {
+        "x": 1.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.248138,
+        "y": 0.189938,
+        "z": 0.013793
+      },
+      "id": "daytona-sign-6",
+      "positionMeters": {
+        "x": -553.93576,
+        "y": -64.018566,
+        "z": -6.785771
+      },
+      "profile": "sign-panel",
+      "replaceObstacles": [],
+      "retainObstacles": [],
+      "stationMeters": 1666.0,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "daytona.glb",
+          "material": "co_shouldersign_rolex_001_diff",
+          "mesh": 693,
+          "mode": "replace",
+          "node": 693,
+          "nodeName": "co_shouldersign_001_lod0tm04",
+          "primitive": 0,
+          "triangles": [
+            [
+              1265,
+              2
+            ],
+            [
+              1289,
+              10
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "family": "mobile",
+      "forward": {
+        "x": 1.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.220001,
+        "y": 0.224291,
+        "z": 0.015085
+      },
+      "id": "daytona-sign-7",
+      "positionMeters": {
+        "x": -546.879791,
+        "y": 58.00001,
+        "z": -7.082109
+      },
+      "profile": "sign-panel",
+      "replaceObstacles": [],
+      "retainObstacles": [],
+      "stationMeters": 2008.0,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "daytona.glb",
+          "material": "co_shouldersign_rolex_001_diff",
+          "mesh": 693,
+          "mode": "replace",
+          "node": 693,
+          "nodeName": "co_shouldersign_001_lod0tm04",
+          "primitive": 0,
+          "triangles": [
+            [
+              1832,
+              6
+            ],
+            [
+              1848,
+              2
+            ],
+            [
+              1902,
+              4
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "family": "mobile",
+      "forward": {
+        "x": 1.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.220001,
+        "y": 0.224276,
+        "z": 0.015084
+      },
+      "id": "daytona-sign-8",
+      "positionMeters": {
+        "x": -544.969574,
+        "y": 56.136595,
+        "z": -7.08832
+      },
+      "profile": "sign-panel",
+      "replaceObstacles": [],
+      "retainObstacles": [],
+      "stationMeters": 2008.0,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "daytona.glb",
+          "material": "co_shouldersign_rolex_001_diff",
+          "mesh": 693,
+          "mode": "replace",
+          "node": 693,
+          "nodeName": "co_shouldersign_001_lod0tm04",
+          "primitive": 0,
+          "triangles": [
+            [
+              1830,
+              2
+            ],
+            [
+              1854,
+              10
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "family": "mobile",
+      "forward": {
+        "x": 1.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.22403,
+        "y": 0.2201,
+        "z": 0.012311
+      },
+      "id": "daytona-sign-9",
+      "positionMeters": {
+        "x": -516.583954,
+        "y": 111.544098,
+        "z": -7.143139
+      },
+      "profile": "sign-panel",
+      "replaceObstacles": [],
+      "retainObstacles": [],
+      "stationMeters": 2068.0,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "daytona.glb",
+          "material": "co_shouldersign_rolex_001_diff",
+          "mesh": 693,
+          "mode": "replace",
+          "node": 693,
+          "nodeName": "co_shouldersign_001_lod0tm04",
+          "primitive": 0,
+          "triangles": [
+            [
+              923,
+              6
+            ],
+            [
+              939,
+              2
+            ],
+            [
+              993,
+              4
+            ]
+          ]
+        }
+      ]
+    }
+  ],
+  "profiles": {
+    "sign-panel": {
+      "breakForceN": 1770,
+      "family": "mobile",
+      "forceWindowSeconds": 0.02,
+      "groundFriction": 0.5,
+      "inertiaKgM2": [
+        5.365714,
+        4.285714,
+        1.097143
+      ],
+      "massKg": 12,
+      "pieces": [
+        {
+          "halfSizeMeters": [
+            0.05,
+            0.6,
+            0.4
+          ],
+          "id": "panel",
+          "massKg": 8,
+          "offsetMeters": [
+            0,
+            0,
+            0.4
+          ]
+        },
+        {
+          "halfSizeMeters": [
+            0.05,
+            0.6,
+            0.4
+          ],
+          "id": "foot",
+          "massKg": 4,
+          "offsetMeters": [
+            0,
+            0,
+            -0.4
+          ]
+        }
+      ],
+      "restitution": 0.06,
+      "rollingResistance": 0.08,
+      "sleepAngularRadPerSec": 0.12,
+      "sleepSeconds": 0.3,
+      "sleepSpeedMps": 0.04
+    },
+    "traffic-cone": {
+      "family": "mobile",
+      "groundFriction": 0.55,
+      "inertiaKgM2": [
+        0.14,
+        0.14,
+        0.064
+      ],
+      "massKg": 3.2,
+      "restitution": 0.08,
+      "rollingResistance": 0.08,
+      "sleepAngularRadPerSec": 0.12,
+      "sleepSeconds": 0.3,
+      "sleepSpeedMps": 0.04
+    }
+  },
+  "schemaVersion": 1,
+  "sourcesSha256": {
+    "daytona.glb": "58c2b081f650562aa9e1c1178215662899589fb4aeaa88fa9cb521ced3b75749",
+    "dressing.json": "5bed845bd08a8f4120a49a8a4a7697e945d7814a23a4afe793aacf912f69d095",
+    "obstacles.json": "67dc39a7b0609e3101c77b21336bd407152a37d74d1dca15bf533ad609e70b9a",
+    "trackside.json": "ccc3535a0c17c080c2f0701735e17fc1a8e0af36edac9f6941bcc6fed74540d1"
+  },
+  "stage": "daytona"
+}
