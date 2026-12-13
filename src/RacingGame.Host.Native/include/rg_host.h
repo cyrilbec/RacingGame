@@ -165,6 +165,9 @@ _Static_assert(sizeof(rg_session_info) == 216, "rg_session_info");
 #define RG_FLAG_WAVE_RIPPLE_SPEED        16.0  /* drapeau : vitesse des plis (rad/s) */
 #define RG_FLAG_WAVE_RIPPLE_WAVELENGTH_METERS 0.8 /* drapeau : longueur d'onde des plis (m) */
 #define RG_FLAG_WAVE_REFERENCE_LENGTH_METERS 1.5  /* drapeau : longueur de reference des ondes (m) */
+#define RG_FLAG_WAVE_FULL_WIND_MPS       8.0   /* drapeau : vent (m/s) donnant les ondes pleines */
+#define RG_FLAG_WAVE_CALM_SHARE          0.35  /* drapeau : part des ondes conservee sans vent */
+#define RG_FLAG_WAVE_CALM_DROOP          0.3   /* drapeau : tombe du bord libre sans vent, en longueurs */
 #define RG_CLOUD_AMBIENT_COLOR_R         0.62  /* meteo : couleur ambiante lineaire vers laquelle tirent les nuages (poids ambient_color_weight) */
 #define RG_CLOUD_AMBIENT_COLOR_G         0.69
 #define RG_CLOUD_AMBIENT_COLOR_B         0.78
@@ -172,6 +175,10 @@ _Static_assert(sizeof(rg_session_info) == 216, "rg_session_info");
 #define RG_CLOUD_FOG_COLOR_G             0.53
 #define RG_CLOUD_FOG_COLOR_B             0.57
 #define RG_CLOUD_SKY_AFFECT              0.9   /* meteo : part du ciel dans le brouillard sous nuages (poids cloud_weight) */
+#define RG_CLOUD_BASE_ALTITUDE_METERS    1200.0  /* nuages : altitude de la base de la couche (m) */
+#define RG_CLOUD_THICKNESS_METERS        1000.0  /* nuages : epaisseur de la couche (m) */
+#define RG_CLOUD_PERIOD_METERS           12000.0 /* nuages : periode de la couverture et de la derive (m) */
+#define RG_CLOUD_COVERAGE_SEED           37      /* nuages : graine de la texture de couverture */
 #define RG_BIRD_WING_FLAP_DEG            60.0  /* oiseaux : battement de l'aile (deg) */
 #define RG_BIRD_WING_TIP_FLAP_DEG        25.0  /* oiseaux : battement du bout d'aile (deg) */
 #define RG_BIRD_WING_TIP_LAG_RAD         0.9   /* oiseaux : retard du bout d'aile (rad) */

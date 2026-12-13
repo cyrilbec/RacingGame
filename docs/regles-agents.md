@@ -4,7 +4,15 @@ Lu à la demande depuis `AGENTS.md`. Lire uniquement la section utile.
 
 ## Validation
 
-- Suite headless : `dotnet run --project src/RacingGame.Physics.Headless -c Release -- --vehicles content/vehicles` (tous circuits, parallélisée par contrôle). Ciblage : `$env:RG_ONLY="<fragment>|<autre>"`; `./tools/rg-only-from-diff.ps1` produit `complet` ou `aucun` si la carte ne permet pas de choisir. Aucun contrôle retenu est un échec.
+Après une modification, seuls les contrôles qui la concernent tournent :
+
+- `src/` ou `tools/` en C# : build des projets touchés, puis les scénarios headless visés par `RG_ONLY` (fragments donnés par `./tools/rg-only-from-diff.ps1`). S'il rend `complet`, choisir à la main les fragments liés à la modification ; `aucun` : pas de scénario.
+- Rendu ou interaction Godot : le ou les scripts `tools/godot/verify_*.gd` concernés, ou une capture avant/après.
+- Client Unreal : compilation et tests du module touché.
+- Documentation ou plans seuls : `python -I tools/check_docs.py` ou `python -I tools/check_plans.py`.
+- `tools/verify.ps1`, `tools/verify-quick.ps1` et la suite headless complète : uniquement sur demande explicite de l'utilisateur.
+
+- Suite headless complète (sur demande) : `dotnet run --project src/RacingGame.Physics.Headless -c Release -- --vehicles content/vehicles` (tous circuits, parallélisée par contrôle). Ciblage : `$env:RG_ONLY="<fragment>|<autre>"`; `./tools/rg-only-from-diff.ps1` produit `complet` ou `aucun` si la carte ne permet pas de choisir. Aucun contrôle retenu est un échec.
 - Banc : même suite avec `--bench`, un contrôle à la fois, machine au repos et aucune autre charge. Son verdict est propre à la machine ; un seuil non tenu donne `AVERT`, sans échec, mais un `FAIL` échoue. Pour les contrôles Godot, voir `tools/godot/verify_*.gd`.
 - La suite bloquante est déterministe à commit et SDK identiques ; preuve réduite dans `src/RacingGame.Physics.Headless/README.md`, « Déterminisme et preuve ». Les écarts d'instructions `isa` et empreintes solveur restent ouverts.
 - Paramètres et emplacement Godot : `tools/README.md` ; chemin par défaut `Godot_exe/Godot_v4.7.2-stable_mono_win64_console.exe`, sinon `RACINGGAME_GODOT` ou `-GodotPath`. Unreal absent donne une validation partielle (`AVERT`).

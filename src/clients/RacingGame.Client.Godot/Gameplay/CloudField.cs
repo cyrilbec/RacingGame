@@ -14,11 +14,11 @@ internal sealed class CloudField
     internal const string ParamsBParameter = "rg_cloud_params_b";
 
     internal const int TextureSize = 1024;
-    internal const float PeriodMeters = 12000f;
-    internal const float BaseAltitudeMeters = 1200f;
-    internal const float ThicknessMeters = 1000f;
+    internal const float PeriodMeters = (float)RacingGame.Host.PresentationConstants.CloudPeriodMeters;
+    internal const float BaseAltitudeMeters = (float)RacingGame.Host.PresentationConstants.CloudBaseAltitudeMeters;
+    internal const float ThicknessMeters = (float)RacingGame.Host.PresentationConstants.CloudThicknessMeters;
     internal const float Density = 0.04f;
-    internal const int Seed = 37;
+    internal const int Seed = RacingGame.Host.PresentationConstants.CloudCoverageSeed;
     internal const float WindAzimuthDegrees = 45f;
 
     /// <summary>Direction du vent dans le plan XZ (x, z) : azimut depuis le nord (-Z) vers l'est (+X). Lue par le feuillage.</summary>
@@ -34,6 +34,8 @@ internal sealed class CloudField
         _sun = sun;
         CoverageTexture = CreateTexture();
         RenderingServer.GlobalShaderParameterSet(CoverageParameter, CoverageTexture);
+        RenderingServer.GlobalShaderParameterSet(CloudNoise.ShapeParameter, CloudNoise.CreateShape());
+        RenderingServer.GlobalShaderParameterSet(CloudNoise.DetailParameter, CloudNoise.CreateDetail());
         Publish();
     }
 

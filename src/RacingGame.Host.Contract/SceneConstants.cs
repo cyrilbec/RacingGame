@@ -33,10 +33,15 @@ public static class PresentationConstants
     /// <summary>Ondes du drapeau (<see cref="TracksideBehaviorKind.FlagWave"/>), données pour un drapeau de <c>FlagWaveReferenceLengthMeters</c> et proportionnelles à sa longueur : battement et plis (amplitude m, vitesse rad/s, longueur d'onde m).</summary>
     public const double FlagWaveFlapMeters = 0.25, FlagWaveFlapSpeed = 7.0, FlagWaveFlapWavelengthMeters = 3.0,
         FlagWaveRippleMeters = 0.08, FlagWaveRippleSpeed = 16.0, FlagWaveRippleWavelengthMeters = 0.8, FlagWaveReferenceLengthMeters = 1.5;
+    /// <summary>Réponse du drapeau au vent : ondes pleines à <c>FlagWaveFullWindMps</c> (m/s, rafales comprises), réduites à la part <c>FlagWaveCalmShare</c> sans vent ; bord libre tombant alors de <c>FlagWaveCalmDroop</c> fois la longueur.</summary>
+    public const double FlagWaveFullWindMps = 8.0, FlagWaveCalmShare = 0.35, FlagWaveCalmDroop = 0.3;
     // Météo (contrat-meteo-telemetrie.md) : couleurs linéaires vers lesquelles les nuages tirent l'ambiance et le brouillard, part du ciel.
     public const double CloudAmbientColorR = 0.62, CloudAmbientColorG = 0.69, CloudAmbientColorB = 0.78;
     public const double CloudFogColorR = 0.50, CloudFogColorG = 0.53, CloudFogColorB = 0.57;
     public const double CloudSkyAffect = 0.9;
+    /// <summary>Couche nuageuse commune aux clients : base et épaisseur (m), période de la couverture et de la dérive (m), graine de la couverture.</summary>
+    public const double CloudBaseAltitudeMeters = 1200.0, CloudThicknessMeters = 1000.0, CloudPeriodMeters = 12000.0;
+    public const int CloudCoverageSeed = 37;
     // Oiseaux (plan 64, contrat-rendu.md) : battement des ailes et picorage, appliqués aux données de BirdInstanceView.
     public const double BirdWingFlapDeg = 60.0, BirdWingTipFlapDeg = 25.0, BirdWingTipLagRad = 0.9;
     public const double BirdNeckBlendMeters = 0.03, BirdNeckMarginMeters = 0.02;

@@ -9,8 +9,9 @@ namespace RacingGame.Client.Godot.Track;
 /// (<see cref="Animate"/>). L'ondulation se fait au shader (aucun coût CPU) ; son amplitude suit la coordonnée u du maillage (0 au
 /// mât, 1 au bord libre), ou x / <c>flag_length</c> pour les drapeaux du circuit. Deux ondes remontent du mât vers le bord libre,
 /// valeurs données pour un drapeau de 1,5 m et proportionnelles à <c>flag_length</c> : battement (0,25 m, longueur d'onde 3 m,
-/// 1,1 Hz), visible même sur les niveaux grossiers, et plis (0,08 m, 0,8 m, 2,5 Hz) ; le bord libre se relève et retombe, une
-/// rafale lente module le tout. Phase propre à chaque mât (position). Normale du côté de celle du maillage (tissu à deux faces).
+/// 1,1 Hz), visible même sur les niveaux grossiers, et plis (0,08 m, 0,8 m, 2,5 Hz) déformés par le battement ; le bord libre se
+/// relève et retombe, deux variations lentes modulent force et rythme. Le vent publié (<c>rg_wind</c>) règle l'amplitude et le
+/// tombé du bord libre. Phase propre à chaque mât (position). Normale du côté de celle du maillage (tissu à deux faces).
 /// </summary>
 internal static class TracksideFlag
 {
@@ -21,8 +22,8 @@ internal static class TracksideFlag
 
     private static string F(double value) => value.ToString("0.0###", CultureInfo.InvariantCulture);
 
-    /// <summary>Écart maximal du tissu à sa position de repos (battement + plis + relèvement), marge comprise, pour 1,5 m de long.</summary>
-    private const float MaxSwayMeters = 0.4f;
+    /// <summary>Écart maximal du tissu à sa position de repos (battement + plis + relèvement, ou tombé sans vent), marge comprise, pour 1,5 m de long.</summary>
+    private const float MaxSwayMeters = 0.65f;
 
     /// <summary>Longueur du drapeau de l'habillage, à laquelle se rapportent les ondes du shader.</summary>
     private const float ReferenceLength = (float)PresentationConstants.FlagWaveReferenceLengthMeters;
@@ -42,24 +43,39 @@ internal static class TracksideFlag
         uniform float ripple_wavelength = {{F(PresentationConstants.FlagWaveRippleWavelengthMeters)}};
         uniform float flag_length = {{F(PresentationConstants.FlagWaveReferenceLengthMeters)}};
         uniform bool weight_from_x = false;
+        global uniform vec4 rg_wind; // z : vitesse avec rafales (m/s)
         void vertex() {
             float size = flag_length / {{F(PresentationConstants.FlagWaveReferenceLengthMeters)}};
             float k = clamp(weight_from_x ? VERTEX.x / flag_length : UV.x, 0.0, 1.0);
             float side = NORMAL.z < 0.0 ? -1.0 : 1.0;
             vec3 origin = (MODEL_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
             float seed = origin.x * 0.73 + origin.z * 1.37 + float(INSTANCE_ID) * 1.7;
-            float gust = 0.75 + 0.25 * sin(TIME * 0.7 + seed);
+            float blow = clamp(rg_wind.z / {{F(PresentationConstants.FlagWaveFullWindMps)}}, 0.0, 1.0);
+            // Deux variations lentes sans période commune : force et rythme ne se répètent pas.
+            float g1 = sin(TIME * 0.7 + seed);
+            float g2 = sin(TIME * 1.93 + seed * 3.1);
+            float gust = (0.75 + 0.15 * g1 + 0.1 * g2) * mix({{F(PresentationConstants.FlagWaveCalmShare)}}, 1.0, blow);
             float w1 = 6.2832 / (flap_wavelength * size);
             float w2 = 6.2832 / (ripple_wavelength * size);
-            float p1 = VERTEX.x * w1 - TIME * flap_speed + seed;
-            float p2 = VERTEX.x * w2 - TIME * ripple_speed + VERTEX.y / size * 1.3 + seed * 2.3;
+            float p1 = VERTEX.x * w1 - TIME * flap_speed + seed + 1.6 * g2;
+            float s1 = sin(p1);
+            float c1 = cos(p1);
+            // Les plis sont déformés par le battement : ils se resserrent et s'étirent au lieu de défiler à intervalle fixe.
+            float p2 = VERTEX.x * w2 - TIME * ripple_speed + VERTEX.y / size * 1.3 + seed * 2.3 + 1.7 * s1 + 2.0 * g1;
+            float s2 = sin(p2);
+            float c2 = cos(p2);
             float a1 = flap * size * gust;
             float a2 = ripple * size * gust;
-            float z = a1 * sin(p1) + a2 * sin(p2);
-            float dzdx = z / flag_length + k * (a1 * w1 * cos(p1) + a2 * w2 * cos(p2));
-            float dzdy = k * a2 * 1.3 / size * cos(p2);
+            float whip = 0.4 + 0.9 * k; // plis plus marqués vers le bord libre
+            float z = a1 * s1 + a2 * whip * s2;
+            float dzdx = (z + a2 * 0.9 * k * s2) / flag_length + k * (a1 * w1 * c1 + a2 * whip * (w2 + 1.7 * w1 * c1) * c2);
+            float dzdy = k * a2 * whip * 1.3 / size * c2;
+            // Tombé du bord libre par vent faible, raccourci d'autant ; nul au-delà de 6 m (guirlandes, grandes banderoles).
+            float droop = {{F(PresentationConstants.FlagWaveCalmDroop)}} * (1.0 - blow) * clamp(2.0 - flag_length / 3.0, 0.0, 1.0);
             VERTEX.z += z * k;
-            VERTEX.y += (0.25 * a1 * sin(p1 + 1.2) - 0.04 * size * k) * k;
+            // 0.362 et 0.932 : cos et sin de 1,2 rad (relèvement déphasé du battement).
+            VERTEX.y += (0.25 * a1 * (0.362 * s1 + 0.932 * c1) - 0.04 * size * k - droop * flag_length * k) * k;
+            VERTEX.x -= 0.67 * droop * droop * flag_length * k * k * k;
             NORMAL = normalize(vec3(-dzdx, -dzdy, 1.0)) * side;
         }
         void fragment() {

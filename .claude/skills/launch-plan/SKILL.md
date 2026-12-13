@@ -26,7 +26,7 @@ Lancer un sous-agent (Agent) avec `model` et `effort` lus sur la ligne `Modèle`
 - la branche ;
 - le worktree de travail (chemin absolu) ;
 - les lignes `ABSENT` de l'étape 1.4, s'il y en a, avec la consigne : « retrouver ces noms par grep (renommés ou déplacés), sans autre exploration ; introuvables = `Bloqué (information manquante : …)` » ;
-- la consigne : exécuter le prompt ; itérer sur les scénarios `RG_ONLY` qu'il déclare (la suite complète ne tourne qu'en finalisation, `AGENTS.md`) ; **ne pas écrire dans l'index** ; si `Fait` seulement, commit de ses fichiers avec chemins explicites, après `python -I tools/check_plans.py` ; si `Bloqué`, aucun commit ;
+- la consigne : exécuter le prompt ; itérer sur les scénarios `RG_ONLY` qu'il déclare (jamais la suite complète ni `verify-quick` sans demande de l'utilisateur, `AGENTS.md`) ; **ne pas écrire dans l'index** ; si `Fait` seulement, commit de ses fichiers avec chemins explicites, après `python -I tools/check_plans.py` ; si `Bloqué`, aucun commit ;
 - le compte rendu : 5 lignes au plus, dont la ligne `Statut : Fait | Bloqué (échec : <cause>) | Bloqué (information manquante : <question>)` et les lignes « Acquis » proposées (`- Prompt NN : …`).
 
 Après chaque sous-agent terminé, l'orchestrateur :
@@ -52,11 +52,11 @@ Prompt bloquant dont dépendent les suivants : arrêt. Les prompts indépendants
 
 ## 4. Finalisation
 
-Le dernier prompt du plan (finalisation) lance `./tools/verify-quick.ps1` complet et archive le plan (`git mv docs/plans/<plan> docs/plans/archives/`, liens corrigés, commit) : c'est son travail, pas celui de l'orchestrateur.
+Le dernier prompt du plan (finalisation) lance les contrôles ciblés sur l'ensemble du chantier et archive le plan (`git mv docs/plans/<plan> docs/plans/archives/`, liens corrigés, commit) : c'est son travail, pas celui de l'orchestrateur.
 
 Quand tous les prompts sont `Fait` :
 
-1. Vérifier : `python -I tools/check_plans.py` sans erreur, et le compte rendu du dernier prompt indique la suite headless complète (une commande, parallèle) et `verify-quick` complet passés. Sinon, signaler et s'arrêter.
+1. Vérifier : `python -I tools/check_plans.py` sans erreur, et le compte rendu du dernier prompt indique les contrôles ciblés du chantier passés (la suite complète, non lancée, est signalée à l'utilisateur). Sinon, signaler et s'arrêter.
 2. **Essai en jeu avant toute fusion** : donner à l'utilisateur le worktree et la commande pour lancer la branche, et les essais à faire (critère de sortie de l'index, prompts notés `— essai en jeu` : voiture, circuit, manœuvre, ressenti attendu). Attendre son retour ; rien ne part vers `main` avant.
 3. Essai réussi : dans le dépôt principal, sur `main` à jour et arbre propre, `git merge --no-ff feature/<chantier>` puis `git push origin main`. Signaler tout conflit ou échec de push, sans forcer. Puis libérer : `./tools/worktree-slot.ps1 -Release <chemin du worktree>` ; la branche et les caches restent.
 4. Essai raté : ne pas fusionner, garder le worktree ; signaler le symptôme et proposer un plan correctif (`/write-plan`) dont le premier prompt le reproduit par un scénario qui échoue.

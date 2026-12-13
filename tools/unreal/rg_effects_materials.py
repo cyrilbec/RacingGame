@@ -130,21 +130,32 @@ float y = rel.z;
 float size = len / {rg_constants.host_constant("RG_FLAG_WAVE_REFERENCE_LENGTH_METERS")};
 float k = saturate(x / len);
 float seed = Origin.y * 0.0073 - Origin.x * 0.0137;
-float gust = 0.75 + 0.25 * sin(Time * 0.7 + seed);
+float blow = saturate(WindU / {rg_constants.host_constant("RG_FLAG_WAVE_FULL_WIND_MPS")});
+float g1 = sin(Time * 0.7 + seed);
+float g2 = sin(Time * 1.93 + seed * 3.1);
+float gust = (0.75 + 0.15 * g1 + 0.1 * g2) * lerp({rg_constants.host_constant("RG_FLAG_WAVE_CALM_SHARE")}, 1.0, blow);
 float w1 = 6.2832 / ({rg_constants.host_constant("RG_FLAG_WAVE_FLAP_WAVELENGTH_METERS")} * size);
 float w2 = 6.2832 / ({rg_constants.host_constant("RG_FLAG_WAVE_RIPPLE_WAVELENGTH_METERS")} * size);
-float p1 = x * w1 - Time * Frequency + seed;
-float p2 = x * w2 - Time * {rg_constants.host_constant("RG_FLAG_WAVE_RIPPLE_SPEED")} + y / size * 1.3 + seed * 2.3;
+float p1 = x * w1 - Time * Frequency + seed + 1.6 * g2;
+float s1 = sin(p1);
+float c1 = cos(p1);
+float p2 = x * w2 - Time * {rg_constants.host_constant("RG_FLAG_WAVE_RIPPLE_SPEED")} + y / size * 1.3 + seed * 2.3 + 1.7 * s1 + 2.0 * g1;
+float s2 = sin(p2);
+float c2 = cos(p2);
 float a1 = Amplitude * size * gust;
 float a2 = {rg_constants.host_constant("RG_FLAG_WAVE_RIPPLE_METERS")} * size * gust;
-float z = a1 * sin(p1) + a2 * sin(p2);
+float whip = 0.4 + 0.9 * k;
+float z = a1 * s1 + a2 * whip * s2;
 """
 
-FLAG_OFFSET_HLSL = FLAG_HLSL + """float lift = (0.25 * a1 * sin(p1 + 1.2) - 0.04 * size * k) * k;
-return (Side * (z * k) + float3(0.0, 0.0, lift)) * 100.0;"""
+# 0.362 et 0.932 : cos et sin de 1,2 rad. Tombé sans vent, nul au-delà de 6 m ; le tissu raccourcit d'autant.
+FLAG_OFFSET_HLSL = FLAG_HLSL + f"""float droop = {rg_constants.host_constant("RG_FLAG_WAVE_CALM_DROOP")} * (1.0 - blow) * saturate(2.0 - len / 3.0);
+float lift = (0.25 * a1 * (0.362 * s1 + 0.932 * c1) - 0.04 * size * k - droop * len * k) * k;
+float shrink = 0.67 * droop * droop * len * k * k * k;
+return (Side * (z * k) - Axis * shrink + float3(0.0, 0.0, lift)) * 100.0;"""
 
-FLAG_NORMAL_HLSL = FLAG_HLSL + """float dzdx = z / len + k * (a1 * w1 * cos(p1) + a2 * w2 * cos(p2));
-float dzdy = k * a2 * 1.3 / size * cos(p2);
+FLAG_NORMAL_HLSL = FLAG_HLSL + """float dzdx = (z + a2 * 0.9 * k * s2) / len + k * (a1 * w1 * c1 + a2 * whip * (w2 + 1.7 * w1 * c1) * c2);
+float dzdy = k * a2 * whip * 1.3 / size * c2;
 float3 n = normalize(Side - Axis * dzdx - float3(0.0, 0.0, dzdy));
 return dot(n, View) < 0.0 ? -n : n;"""
 
@@ -185,7 +196,8 @@ def build_flag():
              ("Length", maitres.scalar(m, "FlagLength", 150.0, 600), ""),
              ("Amplitude", maitres.scalar(m, "FlagAmplitude", rg_constants.host_constant("RG_FLAG_WAVE_FLAP_METERS"), 700), ""),
              ("Frequency", maitres.scalar(m, "FlagFrequency", rg_constants.host_constant("RG_FLAG_WAVE_FLAP_SPEED"), 800), ""),
-             ("Time", rg.add(m, unreal.MaterialExpressionTime, -1700, 900), "")]
+             ("Time", rg.add(m, unreal.MaterialExpressionTime, -1700, 900), ""),
+             ("WindU", maitres.wind_param(m, "WindU", 1600), "")]
     offset = rg.custom(m, FLAG_OFFSET_HLSL, FLOAT3, waves, x=-700, y=300)
     normal = rg.custom(m, FLAG_NORMAL_HLSL, FLOAT3, waves + [("View", rg.add(m, unreal.MaterialExpressionCameraVectorWS, -1700, 1000), "")], x=-700, y=700)
     opacity = rg.custom(m, "return lerp(1.0, A, UseAlpha);", FLOAT1,

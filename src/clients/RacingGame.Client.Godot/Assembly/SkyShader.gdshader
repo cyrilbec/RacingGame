@@ -1,10 +1,12 @@
 // Ciel : atmosphère de Rayleigh et de Mie (paramètres par défaut du PhysicalSkyMaterial de Godot) et nuages
 // volumétriques en marche de rayons, pilotés par les uniformes globaux rg_cloud_* de CloudField.cs.
-// Les nuages sont calculés au quart de résolution ; la radiance (reflets, ambiance) en reçoit une version à pas réduits.
+// Les nuages sont calculés à demi-résolution ; la radiance (reflets, ambiance) en reçoit une version à pas réduits.
 shader_type sky;
-render_mode use_quarter_res_pass;
+render_mode use_half_res_pass;
 
 global uniform sampler2D rg_cloud_coverage : filter_linear, repeat_enable;
+global uniform sampler3D rg_cloud_shape : filter_linear, repeat_enable;  // CloudNoise.cs
+global uniform sampler3D rg_cloud_detail : filter_linear, repeat_enable;
 global uniform vec4 rg_cloud_params;   // décalage X (m), décalage Z (m), couverture 0..1, altitude de base (m)
 global uniform vec3 rg_sun_direction;  // mode date et heure : direction du soleil (Godot) ; zéro en mode Actuel
 global uniform vec4 rg_cloud_params_b; // épaisseur (m), densité (sigma), sun_dir.y, réservé
@@ -23,7 +25,7 @@ uniform int light_steps = 6;
 // Réglages de ressemblance avec le panorama qu'ils remplacent (pas de virage de teinte, exposition inchangée).
 // L'énergie de la lumière ne sert pas ici : WeatherLook pilote l'éclat du ciel par BackgroundEnergyMultiplier, comme pour le panorama.
 uniform float sky_gain = 0.00466;
-uniform float cloud_gain = 1.25;
+uniform float cloud_gain = 1.0;
 uniform float ambient_gain = 2.2;
 uniform float radiance_gain = 0.5;
 uniform float radiance_saturation = 0.5;
@@ -52,14 +54,20 @@ const float MOON_ALBEDO_MEAN = 0.12;
 const float EARTHSHINE = 0.002;
 const vec3 NIGHT_GLOW_COLOR = vec3(0.35, 0.5, 1.0);
 // Part de l'extinction appliquée au rayon de vue (la lumière garde sigma entier) : adoucit les bords et le grain des pas.
-const float VIEW_EXTINCTION = 0.4;
-// Dôme des nuages (fractions de l'épaisseur) : sommet = base + hauteur * demi-ellipse de d, avec des bosses et un sommet adouci.
-const float DOME_BASE = 0.08;
-const float DOME_HEIGHT = 0.5;
-const float DOME_BUMPS = 0.18;
-const float DOME_SOFTNESS = 0.22;
-// Le dôme borne le sommet (base + hauteur + bosses = 0,67) : la marche ne parcourt que le bas de la tranche, à pas égaux plus fins.
-const float MARCH_TOP = 0.7;
+const float VIEW_EXTINCTION = 0.6;
+// Périodes (m) des bruits 3D : diviseurs de la période de la couverture (12 000 m), sinon la dérive sauterait en rebouclant.
+const float SHAPE_PERIOD = 3000.0;
+const float DETAIL_PERIOD = 750.0;
+const float EROSION = 0.55;
+// Courbure de la couche (rayon de planète réduit, m) : la couche rejoint l'horizon au lieu de s'étirer à l'infini.
+const float PLANET_RADIUS = 600000.0;
+const float MAX_MARCH = 12000.0;
+// Marche adaptative : pas de recherche dans le vide (au plus COARSE_STEP m), pas fins (COARSE_STEP / REFINE) dans le nuage.
+const float COARSE_STEP = 160.0;
+const float REFINE = 4.0;
+// Perspective aérienne (m) : fondu vers l'atmosphère au-delà de HAZE_START.
+const float HAZE_START = 4000.0;
+const float HAZE_RANGE = 18000.0;
 
 float henyey_greenstein(float cos_theta, float g) {
 	float g2 = g * g;
@@ -160,32 +168,12 @@ void cloud_light(vec3 sun_dir, vec3 sun_radiance, out vec3 dir, out vec3 radianc
 
 // --- Nuages -------------------------------------------------------------------------------------------------------------------
 
-float hash13(vec3 p) {
-	p = fract(p * 0.1031);
-	p += dot(p, p.zyx + 31.32);
-	return fract((p.x + p.y) * p.z);
-}
-
-float noise3(vec3 x) {
-	vec3 i = floor(x);
-	vec3 f = fract(x);
-	f = f * f * (3.0 - 2.0 * f);
-	return mix(
-		mix(mix(hash13(i), hash13(i + vec3(1, 0, 0)), f.x), mix(hash13(i + vec3(0, 1, 0)), hash13(i + vec3(1, 1, 0)), f.x), f.y),
-		mix(mix(hash13(i + vec3(0, 0, 1)), hash13(i + vec3(1, 0, 1)), f.x), mix(hash13(i + vec3(0, 1, 1)), hash13(i + vec3(1, 1, 1)), f.x), f.y),
-		f.z);
-}
-
-// d = clamp((cov - (1 - couverture)) / max(couverture, 0,05), 0, 1) * profil(h) * detail.
-// Pour le ciel seul, le nuage est un dôme : la hauteur du sommet suit la racine de d (profil d'une demi-ellipse), donc nulle sur le bord et
-// maximale au coeur ; la hauteur reste de l'ordre de la largeur, sans colonnes verticales. La base reste plate. Les ombres de nuages
-// utilisent d sans détail ni dôme.
-float cloud_density(vec3 p, bool fine) {
-	float base = rg_cloud_params.w;
-	float thickness = rg_cloud_params_b.x;
-	float u = (p.y - base) / thickness;
-	float profile = smoothstep(0.0, 0.15, u) * smoothstep(1.0, 0.6, u);
-	if (profile <= 0.0) {
+// d = clamp((cov - (1 - couverture)) / max(couverture, 0,05), 0, 1) place les nuages en plan (les ombres de nuages utilisent ce même d).
+// Le bruit 3D de forme les sculpte dans ce cadre (base plate, sommet plus haut au coeur), le détail érode les bords : filaments à la
+// base, boules au sommet. altitude : hauteur au-dessus de la couche courbe.
+float cloud_density(vec3 p, float altitude, float detail_weight) {
+	float u = (altitude - rg_cloud_params.w) / rg_cloud_params_b.x;
+	if (u <= 0.0 || u >= 1.0) {
 		return 0.0;
 	}
 	float coverage = rg_cloud_params.z;
@@ -194,15 +182,27 @@ float cloud_density(vec3 p, bool fine) {
 	if (d <= 0.0) {
 		return 0.0;
 	}
-	vec3 q = vec3(p.x + rg_cloud_params.x, p.y, p.z + rg_cloud_params.y);
-	float n = noise3(q / 150.0);
-	if (fine) {
-		n = 0.65 * n + 0.35 * noise3(q.zyx / 55.0 + vec3(7.3, 2.1, 5.9));
+	float top = mix(0.22, 0.7, smoothstep(0.0, 1.0, d)) + 0.3 * smoothstep(0.6, 1.0, coverage);
+	float profile = smoothstep(0.0, 0.07, u) * (1.0 - smoothstep(top * 0.4, top, u));
+	// Ciel chargé : la couche se referme.
+	float local = clamp(d * (1.6 + smoothstep(0.6, 1.0, coverage)), 0.0, 1.0) * profile;
+	vec3 q = vec3(p.x + rg_cloud_params.x, altitude, p.z + rg_cloud_params.y);
+	float density = clamp((textureLod(rg_cloud_shape, q / SHAPE_PERIOD, 0.0).r - (1.0 - local)) * 2.0, 0.0, 1.0);
+	if (density <= 0.0) {
+		return 0.0;
 	}
-	float top = DOME_BASE + DOME_HEIGHT * sqrt(d * (2.0 - d)) + (n - 0.5) * DOME_BUMPS;
-	float dome = 1.0 - smoothstep(top - DOME_SOFTNESS, top, u);
-	float detail = 0.65 + 0.35 * n;
-	return d * profile * dome * detail;
+	if (detail_weight > 0.0) {
+		float detail = textureLod(rg_cloud_detail, q / DETAIL_PERIOD, 0.0).r;
+		float erosion = mix(detail, 1.0 - detail, clamp(u * 4.0, 0.0, 1.0)) * EROSION * detail_weight;
+		density = clamp((density - erosion) / (1.0 - erosion), 0.0, 1.0);
+	}
+	return density * mix(0.6, 1.0, u);
+}
+
+// Distance le long du rayon jusqu'à l'altitude h de la couche courbe (altitude(t) = y + dir.y t + a t²).
+float layer_distance(float y, float dir_y, float a, float h) {
+	float rise = max(h - y, 0.0);
+	return 2.0 * rise / max(dir_y + sqrt(dir_y * dir_y + 4.0 * a * rise), 1e-6);
 }
 
 // Retourne (lumière diffusée vers l'oeil, opacité). Ambiance : couleur du ciel au zénith.
@@ -210,47 +210,85 @@ vec4 cloud_march(vec3 origin, vec3 dir, vec3 sun_dir, vec3 sun_radiance, vec3 am
 	float base = rg_cloud_params.w;
 	float thickness = rg_cloud_params_b.x;
 	float sigma = rg_cloud_params_b.y;
-	if (dir.y < 0.015 || origin.y >= base + thickness || steps <= 0) {
+	if (dir.y < 0.0 || origin.y >= base + thickness || steps <= 0) {
 		return vec4(0.0);
 	}
-	float t0 = max((base - origin.y) / dir.y, 0.0);
-	float t1 = (base + thickness * MARCH_TOP - origin.y) / dir.y;
-	float dt = (t1 - t0) / float(steps);
-	float jitter = fract(sin(dot(coords, vec2(12.9898, 78.233))) * 43758.5453);
-	float t = t0 + dt * jitter;
+	float a = max(1.0 - dir.y * dir.y, 0.0) / (2.0 * PLANET_RADIUS);
+	float t0 = layer_distance(origin.y, dir.y, a, base);
+	float t1 = layer_distance(origin.y, dir.y, a, base + thickness);
+	float march = min(t1 - t0, MAX_MARCH);
+	float coarse = min(march / float(steps) * 2.0, COARSE_STEP);
+	float fine_step = coarse / REFINE;
+	// Décalage du départ par un bruit blanc par texel du ciel : grain fin, sans motif.
+	vec3 h3 = fract(vec3(floor(coords * vec2(8192.0, 4096.0)).xyx) * 0.1031);
+	h3 += dot(h3, h3.yzx + 33.33);
+	float jitter = fract((h3.x + h3.y) * h3.z);
 
 	float cos_theta = dot(dir, sun_dir);
-	float phase = mix(henyey_greenstein(cos_theta, -0.3), henyey_greenstein(cos_theta, 0.6), 0.7) * 4.0 * PI;
-	float light_len = thickness * 0.7 / float(max(lsteps, 1));
+	// Diffusion multiple approchée par trois octaves : chacune plus faible, moins directionnelle et moins atténuée.
+	vec3 phase;
+	float g = 1.0;
+	for (int k = 0; k < 3; k++) {
+		phase[k] = mix(henyey_greenstein(cos_theta, -0.25 * g), henyey_greenstein(cos_theta, 0.65 * g), 0.6) * 4.0 * PI;
+		g *= 0.5;
+	}
+	// Pas de lumière croissants (chacun double du précédent) sur la moitié de l'épaisseur.
+	float light_step = thickness * 0.5 / (exp2(float(max(lsteps, 1))) - 1.0);
+	// Poudre : bords sombres face au soleil, absents à contre-jour.
+	float powder_weight = 0.6 * (1.0 - clamp(cos_theta, 0.0, 1.0));
 
 	float transmittance = 1.0;
 	vec3 scattered = vec3(0.0);
-	for (int i = 0; i < steps; i++) {
+	float depth_sum = 0.0;
+	float t = t0 + coarse * jitter;
+	float end_t = t0 + march;
+	int empty = int(REFINE); // échantillons vides de suite ; à partir de REFINE, recherche à grands pas
+	// Budget : la recherche, puis le raffinement des nuages traversés.
+	for (int i = 0; i < steps * 5 && t < end_t; i++) {
 		vec3 p = origin + dir * t;
-		float d = cloud_density(p, true);
+		float altitude = p.y + a * t * t;
+		bool searching = empty >= int(REFINE);
+		// En recherche, la forme sans érosion (surensemble du nuage érodé) suffit. Au loin, le détail est plus fin que les pas : il s'efface.
+		float d = cloud_density(p, altitude, searching ? 0.0 : 1.0 - smoothstep(5000.0, 14000.0, t));
+		if (searching && d > 0.0) {
+			// Nuage touché : revenir d'un grand pas et avancer finement.
+			t = max(t - coarse + fine_step * jitter, t0);
+			empty = 0;
+			continue;
+		}
 		if (d > 0.002) {
+			empty = 0;
 			float optical = 0.0;
+			float travelled = 0.0;
+			float len = light_step;
 			for (int j = 0; j < lsteps; j++) {
-				optical += cloud_density(p + sun_dir * (light_len * (float(j) + 0.5)), false);
+				vec3 offset = sun_dir * (travelled + len * 0.5);
+				optical += cloud_density(p + offset, altitude + offset.y, j < 2 ? 1.0 : 0.0) * len;
+				travelled += len;
+				len *= 2.0;
 			}
-			// Diffusion multiple approchée : une part de la lumière traverse les nuages épais bien plus loin que Beer-Lambert seul.
-			float tau = sigma * optical * light_len;
-			float sun_t = max(exp(-tau), 0.7 * exp(-0.25 * tau));
-			float powder = 1.0 - exp(-2.0 * d);
-			float u = clamp((p.y - base) / thickness, 0.0, 1.0);
-			vec3 light = sun_radiance * sun_t * phase * mix(1.0, powder, 0.7) + ambient * ambient_gain * mix(0.45, 1.0, u);
-			float absorb = 1.0 - exp(-sigma * VIEW_EXTINCTION * d * dt);
+			float tau = sigma * optical;
+			float sun = phase.x * exp(-tau) + 0.5 * phase.y * exp(-0.3 * tau) + 0.25 * phase.z * exp(-0.09 * tau);
+			float powder = 1.0 - exp(-4.0 * d);
+			float u = clamp((altitude - base) / thickness, 0.0, 1.0);
+			vec3 light = sun_radiance * sun * mix(1.0, powder, powder_weight) + ambient * ambient_gain * mix(0.35, 1.0, u);
+			float absorb = 1.0 - exp(-sigma * VIEW_EXTINCTION * d * fine_step);
 			scattered += transmittance * absorb * light;
+			depth_sum += transmittance * absorb * t;
 			transmittance *= 1.0 - absorb;
 			if (transmittance < 0.01) {
 				break;
 			}
+		} else {
+			empty++;
 		}
-		t += dt;
+		t += empty >= int(REFINE) ? coarse : fine_step;
 	}
-	// Fondu vers l'atmosphère près de l'horizon (couche plate, distances énormes).
-	float fade = smoothstep(0.015, 0.14, dir.y);
-	return vec4(scattered * fade * cloud_gain, (1.0 - transmittance) * fade);
+	float alpha = 1.0 - transmittance;
+	// Perspective aérienne : les nuages lointains se fondent dans l'atmosphère.
+	float depth = alpha > 0.0 ? depth_sum / alpha : t0;
+	float fade = exp(-max(depth - HAZE_START, 0.0) / HAZE_RANGE) * smoothstep(0.0, 0.03, dir.y);
+	return vec4(scattered * fade * cloud_gain, alpha * fade);
 }
 
 void sky() {
@@ -260,7 +298,7 @@ void sky() {
 	vec3 cloud_radiance;
 	cloud_light(sun_dir, sun_radiance, cloud_dir, cloud_radiance);
 
-	if (AT_QUARTER_RES_PASS) {
+	if (AT_HALF_RES_PASS) {
 		vec3 ambient = atmosphere(vec3(0.0, 1.0, 0.0), sun_dir, LIGHT0_COLOR, false, 0.0) + night_glow(sun_dir);
 		vec4 c = cloud_march(POSITION, EYEDIR, cloud_dir, cloud_radiance, ambient, cloud_steps, light_steps, SKY_COORDS);
 		COLOR = c.rgb;
@@ -280,7 +318,7 @@ void sky() {
 			// Ambiance et reflets : plus neutres et moins vifs que le fond, pour garder l'éclairage du panorama remplacé.
 			COLOR = mix(vec3(dot(radiance, vec3(0.2126, 0.7152, 0.0722))), radiance, radiance_saturation) * radiance_gain;
 		} else {
-			vec4 c = QUARTER_RES_COLOR;
+			vec4 c = HALF_RES_COLOR;
 			COLOR = sky_color * (1.0 - c.a) + c.rgb;
 		}
 	}

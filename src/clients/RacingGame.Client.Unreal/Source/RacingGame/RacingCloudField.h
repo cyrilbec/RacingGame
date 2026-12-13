@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "rg_host.h"
 
 class UTexture2D;
 
@@ -8,8 +9,8 @@ class UTexture2D;
 struct FRacingCloudField
 {
 	static constexpr int32 Size = 1024;
-	static constexpr float PeriodMeters = 12000.f;
-	static constexpr int32 Seed = 37;
+	static constexpr float PeriodMeters = static_cast<float>(RG_CLOUD_PERIOD_METERS);
+	static constexpr int32 Seed = RG_CLOUD_COVERAGE_SEED;
 	/** Vitesse de repli (pluie : inclinaison des gouttes). */
 	static constexpr float WindSpeed = 6.f;
 	/** Vitesse des nuages : max(MinimumWindSpeed ; WindSpeedFactor · Um) (contrat-publication.md). */

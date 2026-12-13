@@ -1,4 +1,4 @@
-// Densité des nuages, portée de cloud_density (SkyShader.gdshader, client Godot).
+// Densité des nuages du client Unreal (le client Godot a son propre modèle).
 // P : position monde absolue en cm ; U : altitude normalisée dans la couche (0..1).
 // CloudParams : (décalage X m, décalage Z m, couverture 0..1, 0).
 #pragma once

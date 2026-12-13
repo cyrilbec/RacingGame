@@ -11,7 +11,7 @@ internal sealed class WeatherFxPublisher : IHostFeature, IResettableFeature
 {
     public string Name => "weather-fx";
 
-    private const float PeriodMeters = 12000f, MinimumWindSpeed = 3f, WindSpeedFactor = 1.5f, WindAzimuthDegrees = 45f, SmoothingSeconds = 10f;
+    private const float PeriodMeters = (float)PresentationConstants.CloudPeriodMeters, MinimumWindSpeed = 3f, WindSpeedFactor = 1.5f, WindAzimuthDegrees = 45f, SmoothingSeconds = 10f;
     private const float InitialCoverage = 0.2f, FallSpeedMps = 9f, BoxMeters = 30f, StreakSecondsOfMotion = 1f / 40f;
     private const float MinLifetimeSeconds = 0.12f, MaxLifetimeSeconds = 3.5f, MinStreakMeters = 0.3f, MaxStreakMeters = 2.2f;
     private const float MaxCameraSpeedMps = 150f;

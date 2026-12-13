@@ -148,8 +148,8 @@ ARacingEnvironment::ARacingEnvironment()
 
 	Clouds = CreateDefaultSubobject<UVolumetricCloudComponent>(TEXT("Clouds"));
 	Clouds->SetupAttachment(Sun);
-	Clouds->SetLayerBottomAltitude(1.2f);
-	Clouds->SetLayerHeight(1.0f);
+	Clouds->SetLayerBottomAltitude(static_cast<float>(RG_CLOUD_BASE_ALTITUDE_METERS / 1000.0)); // km
+	Clouds->SetLayerHeight(static_cast<float>(RG_CLOUD_THICKNESS_METERS / 1000.0)); // km
 	Clouds->TracingMaxDistanceMode = EVolumetricCloudTracingMaxDistanceMode::DistanceFromPointOfView;
 	Clouds->SetTracingMaxDistance(50.f);
 	Clouds->SetbUsePerSampleAtmosphericLightTransmittance(true);

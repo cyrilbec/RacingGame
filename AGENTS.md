@@ -28,7 +28,7 @@ Fait foi pour tous les agents. `CLAUDE.md` l'importe et ajoute les règles propr
 
 ## Validation
 
-Après une modification, valider une fois, sans répéter un contrôle identique, et signaler ce qui reste à faire. Prompt intermédiaire de plan : ciblé seulement ; dernier prompt : finalisation, suite headless et `./tools/verify-quick.ps1` complet. Fin hors plan : `./tools/verify-quick.ps1` complet ; `-HeadlessOnly` si Godot est indisponible. Choix client : `-Client godot|unreal|all`.
+**Ne lancer que les contrôles pertinents pour les fichiers modifiés. Ne jamais lancer `./tools/verify.ps1`, `./tools/verify-quick.ps1` ni la suite headless complète sans demande explicite de l'utilisateur**, y compris en fin de tâche ou de plan. Valider une fois, sans répéter un contrôle identique, et dire ce qui n'a pas été vérifié. Choix des contrôles : `docs/regles-agents.md`, « Validation ».
 
 Banc obligatoire après une modification de la boucle temps réel, du FFB, de DirectInput ou du coût du pas ; signaler tout `AVERT` de cadence et le confirmer au repos. Rendu, caméra et FFB matériel se contrôlent en jeu. Avant de proposer un essai Unreal, lancer `./tools/unreal/prepare.ps1`. Les fréquences temps réel par défaut sont impératives : corriger l'écart à la source, jamais en élargissant une tolérance. Détails de ciblage et banc : `docs/regles-agents.md`, section « Validation ».
 

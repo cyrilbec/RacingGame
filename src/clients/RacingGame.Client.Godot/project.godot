@@ -55,6 +55,14 @@ rg_cloud_coverage={
 "type": "sampler2D",
 "value": ""
 }
+rg_cloud_shape={
+"type": "sampler3D",
+"value": ""
+}
+rg_cloud_detail={
+"type": "sampler3D",
+"value": ""
+}
 rg_cloud_params={
 "type": "vec4",
 "value": Vector4(0, 0, 0.2, 1200)
