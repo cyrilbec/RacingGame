@@ -23,11 +23,13 @@ Objectif : chaque fonctionnalité de présentation de l'hôte devient un module 
 
 ## Acquis
 
-- Aucun prompt fait pour l'instant.
+- Prompt 01 : masque = Ffb (horloge réelle du travailleur FFB) et Scatter (diffère dès l'image 463, cause non élucidée) ; 48 autres champs identiques. Référence : 600 images, Rain + 2 adversaires + oiseaux Normal, ResetAttempt à l'image 300.
+- Prompt 01 : Tick moyen ~0,92-0,98 ms, p99 ~10 ms (sous charge), 0,0 octet par Tick ; ControlsService.Update (RefreshSamples) ~7,8 Ko par appel.
+- Prompt 01 : réserve préexistante « frontière : champs consommés : écrits par l'hôte » (23 champs jamais écrits), identique sur l'origine ; non corrigée.
 
 ## Prompts
 
-- [Prompt 01 — Référence de la vue et mesures](prompt-01.md) — À faire
+- [Prompt 01 — Référence de la vue et mesures](prompt-01.md) — Fait
 - [Prompt 02 — Interface et migration des publieurs de la liste](prompt-02.md) — À faire — dépend de 01
 - [Prompt 03 — Migration des publieurs hors liste](prompt-03.md) — À faire — dépend de 02
 - [Prompt 04 — Écrivain unique par bloc](prompt-04.md) — À faire — dépend de 03 — essai en jeu
