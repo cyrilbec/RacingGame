@@ -10,7 +10,7 @@ Lu par les prompts 08 et 09.
 
 ## Règle de grille (prompt 09)
 
-Grille requise si, sur un circuit : `AVERT` de cadence 2 000 Hz confirmé au repos, ou coût moyen du monde mobile > 25 µs par pas (5 % de 500 µs). Sinon prompt 09 `Fait` sans code, Acquis « grille inutile : <max µs> ».
+Grille requise si, sur un circuit : `AVERT` de cadence 1 000 Hz confirmé au repos, ou coût moyen du monde mobile > 25 µs par pas (5 % de 500 µs). Sinon prompt 09 `Fait` sans code, Acquis « grille inutile : <max µs> ».
 
 Grille si requise (`MobileObjectWorld`, fichier `MobileObjectWorld.Grid.cs`) :
 - grille 2D uniforme sur x, y, maille 8 m, construite une fois au constructeur au format CSR (`int[] cellStart`, `int[] cellBodies`, indices croissants dans chaque maille) sur les poses initiales ; corps réveillés tenus dans une liste à capacité fixe ;

@@ -1,4 +1,4 @@
-# Prompt 08 — Banc 2 000 Hz par circuit
+# Prompt 08 — Banc 1 000 Hz par circuit
 
 Modèle : Sonnet, thinking low
 
