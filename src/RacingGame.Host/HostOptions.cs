@@ -42,6 +42,8 @@ public sealed record HostOptions
     public bool OfflineStep { get; init; }
     /// <summary>Caméras de rejeu (TV, poursuite, embarquée) gérées par l'hôte ; sans effet avant le plan 68 prompt 08.</summary>
     public bool ReplayCameras { get; init; }
+    /// <summary>Vérification : chronomètre chaque module du <c>Tick</c> (<c>GameHost.FeatureTicks</c>), sans allocation ; faux en jeu.</summary>
+    internal bool MeasureFeatures { get; init; }
     public float? FuelLoadKg { get; init; }
     public float? DriverMassKg { get; init; }
 

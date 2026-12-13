@@ -5,7 +5,9 @@ internal sealed record HostFeatureEntry(
     string Name,
     Func<HostFeatureContext, IHostFeature?> Create,
     string[] Writes,
-    FeatureRegistry Registry);
+    FeatureRegistry Registry,
+    double BudgetMicroseconds = 5,
+    double BudgetShare = 0.01);
 
 /// <summary>Écrivain hors modules (« constructeur », « hôte ») et champs de premier niveau de <see cref="FrameView"/> qu'il écrit.</summary>
 internal sealed record CoreWriter(string Name, string[] Writes);

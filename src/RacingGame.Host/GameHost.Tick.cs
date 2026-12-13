@@ -24,6 +24,10 @@ public sealed partial class GameHost
     /// <summary>Vérification : observateur appelé autour de chaque module ; null en jeu.</summary>
     internal IFeatureProbe? FeatureProbe { get; set; }
 
+    /// <summary>Durée du dernier <c>Publish</c> de chaque module, en ticks de <c>Stopwatch</c>, dans l'ordre de <see cref="Features"/> ; remplie seulement avec <c>HostOptions.MeasureFeatures</c>.</summary>
+    internal long[] FeatureTicks => _featureTicks;
+    private long[] _featureTicks = [];
+
     /// <summary>Modules composés, dans l'ordre d'exécution (vérification).</summary>
     internal IReadOnlyList<IHostFeature> Features => _features;
     /// <summary>Un runtime audio est composé (scénarios : absent avec <see cref="HostAudio.None"/> sans fabrique).</summary>
@@ -167,6 +171,20 @@ public sealed partial class GameHost
         FrameContext context = new(in _interpolator.Previous, in published, (float)_interpolator.Blend, delta, _coordinates,
             _replayDirector is not null, (float)(_replayDirector?.TimeScale ?? 1d), ref view, frame, (float)_interpolator.AdvancedSeconds, pose);
         // Publieurs de présentation, dans l'ordre des dépendances (pneus et adversaires avant la surface et les effets, météo avant la surface et les adversaires).
+        if (_options.MeasureFeatures)
+        {
+            long[] ticks = _featureTicks;
+            for (int i = 0; i < _features.Length; i++)
+            {
+                IHostFeature feature = _features[i];
+                FeatureProbe?.Before(feature, in view);
+                long start = System.Diagnostics.Stopwatch.GetTimestamp();
+                feature.Publish(in context, ref view);
+                ticks[i] = System.Diagnostics.Stopwatch.GetTimestamp() - start;
+                FeatureProbe?.After(feature, in view);
+            }
+            return;
+        }
         foreach (IHostFeature feature in _features)
         {
             FeatureProbe?.Before(feature, in view);
