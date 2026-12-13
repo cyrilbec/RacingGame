@@ -265,6 +265,7 @@ StageSetup Sebring() => sebringStage.Value;
 Run("barrières pneus : contacts et butée", () => TireBarrierScenarios.Contact(LoadSpecs(porscheConfigPath), Sebring()));
 Run("barrières pneus : état partagé et reset", () => TireBarrierScenarios.SharedAndReset(LoadSpecs(porscheConfigPath), Sebring()));
 Run("barrières pneus : manifeste et repli", () => TireBarrierScenarios.Manifest(Path.Combine(stagesDirectory, "sebring")));
+Run("choc pneus : ChocPneus", () => ChocPneusScenarios.Run(Path.Combine(stagesDirectory, "sebring"), LoadConfiguration(VehicleManifest(ReferenceVehicle)), LoadSpecs(porscheConfigPath)));
 Run("barrières pneus : empreinte sans configuration", () => TireBarrierScenarios.UnconfiguredFingerprint(LoadSpecs(porscheConfigPath), Sebring()));
 Run("barrières pneus : cycle passif et jonction", TireBarrierScenarios.CycleAndJunction);
 Run("mobiles bord de piste : état commun et impulsions", MobileObjectScenarios.SharedContact);
