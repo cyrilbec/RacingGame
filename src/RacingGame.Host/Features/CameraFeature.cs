@@ -3,13 +3,24 @@ using RacingGame.Frontend;
 
 namespace RacingGame.Host.Features;
 
-/// <summary>Mode photo : publie le bloc photo et impose le champ de vision de la focale choisie ; sans effet hors mode photo. Provisoire, fondu dans <c>camera</c> au prompt 04.</summary>
-internal sealed class PhotoFeature(PhotoMode photo) : IHostFeature
+/// <summary>
+/// Seul écrivain des blocs <c>Camera</c> et <c>Photo</c> : pose et état de la caméra de vue, puis plans du directeur de rejeu, puis mode photo
+/// (qui impose le champ de vision de la focale choisie). Sans effet du directeur ni de la photo, la vue est celle de la caméra.
+/// </summary>
+internal sealed class CameraFeature(CameraRig rig, CameraDirector director, PhotoMode photo) : IHostFeature, IResettableFeature
 {
-    public string Name => "photo";
+    public string Name => "camera";
+
+    /// <summary>Directeur de rejeu (hauteur de caisse, route).</summary>
+    internal CameraDirector Director => director;
+
+    public void Reset() => director.Reset();
 
     public void Publish(in FrameContext context, ref FrameView view)
     {
+        FrameViewBuilder.FillCameraPose(in context.Camera, context.Coordinates, ref view.Camera);
+        FrameViewBuilder.FillCamera(rig, context.Coordinates, ref view.Camera);
+        director.Publish(in context, ref view);
         ref PhotoView block = ref view.Photo;
         if (!photo.Active)
         {

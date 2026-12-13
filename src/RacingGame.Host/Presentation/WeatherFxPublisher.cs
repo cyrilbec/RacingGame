@@ -38,9 +38,13 @@ internal sealed class WeatherFxPublisher : IHostFeature, IResettableFeature
         _hasCamera = false;
     }
 
+    /// <summary>Passages couverts de la spéciale ; null : jamais à l'abri.</summary>
+    internal IReadOnlyList<UnderpassInfo>? Shelters { get; init; }
+
     public void Publish(in FrameContext context, ref FrameView view)
     {
         ref WeatherFxView fx = ref view.WeatherFx;
+        fx.CameraSheltered01 = FrameViewBuilder.Sheltered(Shelters, context.Camera.PositionIso);
         ref readonly WeatherView weather = ref view.Weather;
         float step = context.DeltaSeconds;
 

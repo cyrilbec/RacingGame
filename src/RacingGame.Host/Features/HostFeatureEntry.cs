@@ -7,6 +7,9 @@ internal sealed record HostFeatureEntry(
     string[] Writes,
     FeatureRegistry Registry);
 
+/// <summary>Écrivain hors modules (« constructeur », « hôte ») et champs de premier niveau de <see cref="FrameView"/> qu'il écrit.</summary>
+internal sealed record CoreWriter(string Name, string[] Writes);
+
 /// <summary>
 /// Data : chemin sous <c>content/</c> ou « aucune » ; GodotRead : fichier du client qui lit le bloc, ou « dérogation : raison » ;
 /// Scenario : nom exact d'un scénario headless ; Doc : « fichier.md#ancre ».

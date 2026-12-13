@@ -131,7 +131,7 @@ public sealed partial class GameHost
             Settings = settings, Store = _store, StageId = _stageId, Site = site, DashboardLimits = _dashboardLimits,
             EffectiveRender = Effective, WeatherSources = WeatherSourcesOfFrame,
             Buffers = _buffers, Coordinates = _coordinates, Composed = composed, Stage = _stage, BodyMotion = _bodyMotion,
-            ScatterRadiusMeters = ScatterRadiusMeters, UserSettings = () => _userSettings, Photo = _photo, CycleCameraView = _camera.ToggleView,
+            ScatterRadiusMeters = ScatterRadiusMeters, UserSettings = () => _userSettings, Photo = _photo, Camera = _camera, CycleCameraView = _camera.ToggleView,
             GroundHeightIso = GroundHeightIsoAt, BirdDefinition = _birdDefinition, BirdDensity = WildlifeDensity,
             ViewerIsoPosition = () => _hasViewerPose ? _coordinates.ToIsoPosition(_viewerPose.Position) : null,
         };

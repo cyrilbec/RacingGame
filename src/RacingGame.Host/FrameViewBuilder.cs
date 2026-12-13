@@ -12,10 +12,9 @@ internal readonly record struct FrameInputs(
     float Throttle01 = 0f, float Brake01 = 0f, float Clutch01 = 0f, float SteeringWheelRadians = 0f,
     uint SkidPointCount = 0, uint RubberRevision = 0, uint WaterRevision = 0,
     float WheelRadiusMeters = 0f, float FrontWheelRadiusMeters = 0f, VehicleBodyMotion? BodyMotion = null,
-    TyresPublisher? Tires = null, float DeltaSeconds = 0f,
     float Steering01 = 0f, float Handbrake01 = 0f, bool InputHudVisible = false, bool SuspensionHubVisible = false,
     bool SimulationRunning = false, IReadOnlyList<float>? DamageMaxCrushMeters = null,
-    bool Faulted = false, long FaultTick = 0, IReadOnlyList<UnderpassInfo>? Shelters = null)
+    bool Faulted = false, long FaultTick = 0)
 {
     /// <summary>Commandes affichées du HUD des entrées (braquage, gaz, frein, embrayage, frein à main).</summary>
     public FrameInputs WithCommands(in InputHudState hud) => this with
@@ -41,10 +40,6 @@ internal static class FrameViewBuilder
         view.SimulatedSeconds = simulatedSeconds;
         view.Body.Position = coordinates.Position(state.PositionMeters);
         view.Body.Rotation = coordinates.Rotation(state.Orientation);
-        view.Camera.Pose.Position = coordinates.Position(camera.PositionIso);
-        view.Camera.Pose.Rotation = coordinates.Rotation(camera.RotationIso);
-        view.Camera.FovDegrees = camera.FovDegrees;
-        view.WeatherFx.CameraSheltered01 = Sheltered(inputs.Shelters, camera.PositionIso);
 
         view.Dynamics.SpeedMps = state.LinearVelocityMps.Length();
         view.Dynamics.EngineRpm = state.EngineRpm;
@@ -68,9 +63,7 @@ internal static class FrameViewBuilder
         FillWheels(in presentation, in state, coordinates, inputs.WheelRadiusMeters, inputs.FrontWheelRadiusMeters, ref view);
         FillDynamics(in presentation, in state, inputs.BodyMotion, ref view.Dynamics);
         FillDamage(in presentation, inputs.DamageMaxCrushMeters, ref view.Damage);
-        FillWipers(in presentation, ref view.Wipers);
         FillDashboard(in presentation, in status, ref view.Dashboard);
-        FillTyres(in presentation, coordinates, inputs.Tires, inputs.DeltaSeconds, ref view.Tyres);
         FillPowertrain(in presentation, ref view.Powertrain);
     }
 
@@ -141,7 +134,15 @@ internal static class FrameViewBuilder
         target.AvailableMask = mask;
     }
 
-    /// <summary>État publié de la caméra de vue (cycle des vues, siège, regard arrière, caméra libre) ; la pose est remplie par <see cref="Fill"/>.</summary>
+    /// <summary>Pose de la caméra affichée, en repère moteur ; écrite par le module <c>camera</c>.</summary>
+    internal static void FillCameraPose(in CameraPose camera, EngineCoordinates coordinates, ref CameraView target)
+    {
+        target.Pose.Position = coordinates.Position(camera.PositionIso);
+        target.Pose.Rotation = coordinates.Rotation(camera.RotationIso);
+        target.FovDegrees = camera.FovDegrees;
+    }
+
+    /// <summary>État publié de la caméra de vue (cycle des vues, siège, regard arrière, caméra libre) ; la pose est remplie par <see cref="FillCameraPose"/>.</summary>
     public static void FillCamera(CameraRig rig, EngineCoordinates coordinates, ref CameraView camera)
     {
         camera.ViewIndex = rig.ViewIndex;
@@ -244,7 +245,8 @@ internal static class FrameViewBuilder
         }
     }
 
-    private static void FillTyres(in VehiclePresentation presentation, EngineCoordinates coordinates, TyresPublisher? tires, float dt, ref TyresView target)
+    /// <summary>Bloc des pneus, écrit par le module <c>tyres</c> ; <paramref name="tires"/> nul : pas de déformation.</summary>
+    internal static void FillTyres(in VehiclePresentation presentation, EngineCoordinates coordinates, TyresPublisher? tires, float dt, ref TyresView target)
     {
         byte presence = 0;
         target.TemperatureC = presentation.TireTemperatureC ?? default;
@@ -302,7 +304,8 @@ internal static class FrameViewBuilder
         target.Surface = (int)source.Surface;
     }
 
-    private static void FillWipers(in VehiclePresentation presentation, ref WipersView target)
+    /// <summary>Balais d'essuie-glace, écrits par le module <c>wipers</c>.</summary>
+    internal static void FillWipers(in VehiclePresentation presentation, ref WipersView target)
     {
         if (presentation.Wipers is not { } wipers) { target = default; return; }
         target.BladeCount = wipers.BladeCount;

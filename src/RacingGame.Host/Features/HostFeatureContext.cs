@@ -47,6 +47,7 @@ internal sealed class HostFeatureContext
     /// <summary>Réglages utilisateur du véhicule (null tant que non lus), relus à chaque image.</summary>
     public required Func<RacingGame.Controls.VehicleUserSettings?> UserSettings { get; init; }
     public required PhotoMode Photo { get; init; }
+    public required CameraRig Camera { get; init; }
     /// <summary>Passe à la vue suivante de la caméra de l'hôte.</summary>
     public required Action CycleCameraView { get; init; }
     public required Func<Vector3, float?> GroundHeightIso { get; init; }

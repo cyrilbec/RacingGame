@@ -21,6 +21,12 @@ public sealed partial class GameHost
     /// <summary>Oiseaux (plan 64) : null sans circuit à oiseaux ou densité <c>None</c>.</summary>
     internal BirdPublisher? Birds => Feature<BirdPublisher>();
 
+    /// <summary>Vérification : observateur appelé autour de chaque module ; null en jeu.</summary>
+    internal IFeatureProbe? FeatureProbe { get; set; }
+
+    /// <summary>Modules composés, dans l'ordre d'exécution (vérification).</summary>
+    internal IReadOnlyList<IHostFeature> Features => _features;
+
     /// <summary>Premier module de ce type, ou null ; sans allocation.</summary>
     private T? Feature<T>() where T : class, IHostFeature
     {
@@ -141,29 +147,30 @@ public sealed partial class GameHost
         InputHudState commands = ReadCommands(in published);
         FrameInputs inputs = new FrameInputs(SteeringWheelRadians: published.SteeringWheelAngleRad,
             SkidPointCount: (uint)skidCount, RubberRevision: rubberRevision, WaterRevision: waterRevision, WheelRadiusMeters: _specs.WheelRadiusMeters, FrontWheelRadiusMeters: _specs.FrontWheelRadiusMeters,
-            BodyMotion: _bodyMotion, DeltaSeconds: (float)Math.Clamp(delta, 0.0, 0.1),
+            BodyMotion: _bodyMotion,
             InputHudVisible: _controls?.InputHudVisible ?? false, SuspensionHubVisible: _controls?.SuspensionHubVisible ?? false,
             SimulationRunning: IsRunning, DamageMaxCrushMeters: _damageMaxCrush,
-            Faulted: _faulted, FaultTick: _faultTick, Shelters: _info?.StageScene?.Underpasses).WithCommands(in commands);
+            Faulted: _faulted, FaultTick: _faultTick).WithCommands(in commands);
         StageStatus stageStatus = published.Stage;
         FrameViewBuilder.Fill(in frame, in stageStatus, published.Tick, (uint)published.Attempt, published.SimulationTimeSeconds,
             in pose, _coordinates, ref view, in inputs);
         _buffers.PublishTrackside(in published, _coordinates);
         view.TracksideObjectCount = (uint)published.TracksideObjectCount;
-        FrameViewBuilder.FillCamera(_camera, _coordinates, ref view.Camera);
         FrameViewBuilder.FillReplay(_replayDirector?.Status, ref view.Replay);
-        // Avant les publieurs : la surface et l'eau du pare-brise suivent les balais publiés.
-        if (_wiperRehearsalActive) view.Wipers = _rehearsedWipers.View;
         view.BodyAnchors = _bodyAnchorsView;
         view.PauseState = (byte)PauseState;
         view.ResumeCountdown = ResumeCountdown;
         view.SteeringLockRad = _specs.SteeringRatio * _specs.EffectiveMaximumRoadWheelAngleRadians;
         FillControlsPresentation(ref view);
         FrameContext context = new(in _interpolator.Previous, in published, (float)_interpolator.Blend, delta, _coordinates,
-            _replayDirector is not null, (float)(_replayDirector?.TimeScale ?? 1d), ref view, frame, (float)_interpolator.AdvancedSeconds);
+            _replayDirector is not null, (float)(_replayDirector?.TimeScale ?? 1d), ref view, frame, (float)_interpolator.AdvancedSeconds, pose);
         // Publieurs de présentation, dans l'ordre des dépendances (pneus et adversaires avant la surface et les effets, météo avant la surface et les adversaires).
-        foreach (IHostFeature feature in _features) feature.Publish(in context, ref view);
-        if (_dashboardRehearsal is not null) view.DashScreen = _rehearsedScreen;
+        foreach (IHostFeature feature in _features)
+        {
+            FeatureProbe?.Before(feature, in view);
+            feature.Publish(in context, ref view);
+            FeatureProbe?.After(feature, in view);
+        }
     }
 
     private CameraPose UpdateCamera(in VehicleState state, in InterpolatedPresentation presentation, double delta)

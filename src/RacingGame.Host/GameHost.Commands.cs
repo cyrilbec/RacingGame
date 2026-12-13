@@ -63,7 +63,7 @@ public sealed partial class GameHost
         _bodyAnchors = (hood, rear);
         _bodyAnchorsView = new BodyAnchorsView { Hood = _coordinates.Position(hood), Rear = _coordinates.Position(rear), Valid = 1 };
         Anchors = new CameraAnchors(hood, Anchors.Interior, rear);
-        Feature<CameraDirector>()?.SetCarHeight(max.Z - min.Z);
+        Feature<CameraFeature>()?.Director.SetCarHeight(max.Z - min.Z);
     }
 
     internal void ApplyWindscreen(WindscreenFrame frame)

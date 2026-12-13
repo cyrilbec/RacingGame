@@ -25,7 +25,8 @@ internal static class HostFeatures
         new("surface", _ => new SurfacePublisher(), [nameof(FrameView.Surface)], Provisional),
         new("hud", CreateHud, [nameof(FrameView.Hud)], Provisional),
         new("dashboard", CreateDashboard, [nameof(FrameView.DashScreen)], Provisional),
-        new("weather-fx", _ => new WeatherFxPublisher(), [nameof(FrameView.WeatherFx)], Provisional),
+        new("camera", CreateCamera, [nameof(FrameView.Camera), nameof(FrameView.Photo)], Provisional),
+        new("weather-fx", CreateWeatherFx, [nameof(FrameView.WeatherFx)], Provisional),
         new("effects", CreateEffects, [nameof(FrameView.Effects)], Provisional),
         new("sky", CreateSky, [nameof(FrameView.Sky)], Provisional),
         new("seasons", CreateSeasons, [nameof(FrameView.Season)], Provisional),
@@ -34,12 +35,28 @@ internal static class HostFeatures
         new("particles", CreateParticles, [], Provisional),
         new("verge", CreateVerge, [], Provisional),
         new("scatter", CreateScatter, [nameof(FrameView.Scatter)], Provisional),
-        new("camera", CreateCamera, [nameof(FrameView.Camera)], Provisional),
-        new("photo", context => new PhotoFeature(context.Photo), [nameof(FrameView.Photo)], Provisional),
         new("birds", CreateBirds, [nameof(FrameView.BirdCount)], Provisional),
         new("wake", _ => new WakePublisher(), [nameof(FrameView.Wake)], Provisional),
         new("driver", CreateDriver, [nameof(FrameView.Driver), nameof(FrameView.WindowNet), nameof(FrameView.View), nameof(FrameView.Keychain)], Provisional),
+        new("wipers", CreateWipers, [nameof(FrameView.Wipers)], Provisional),
         new("windscreen", context => new WindscreenFeature(context.BodyMotion), [], Provisional),
+    ];
+
+    /// <summary>Écrivains hors modules : champs de premier niveau écrits par <c>FrameViewBuilder.Fill</c> (« constructeur ») et par le <c>Tick</c> de l'hôte (« hôte »).</summary>
+    internal static readonly CoreWriter[] CoreWriters =
+    [
+        new("constructeur",
+        [
+            nameof(FrameView.Version), nameof(FrameView.AttemptId), nameof(FrameView.Tick), nameof(FrameView.SimulatedSeconds), nameof(FrameView.Body),
+            nameof(FrameView.Wheels), nameof(FrameView.Dynamics), nameof(FrameView.Dashboard), nameof(FrameView.Stage), nameof(FrameView.Damage),
+            nameof(FrameView.Inputs), nameof(FrameView.Ground), nameof(FrameView.Health), nameof(FrameView.Powertrain),
+        ]),
+        new("hôte",
+        [
+            nameof(FrameView.Replay), nameof(FrameView.BodyAnchors), nameof(FrameView.PauseState), nameof(FrameView.ResumeCountdown),
+            nameof(FrameView.SteeringLockRad), nameof(FrameView.TracksideObjectCount), nameof(FrameView.TelemetryPanelVisible),
+            nameof(FrameView.Transmission), nameof(FrameView.GearDiagnostic), nameof(FrameView.Ffb),
+        ]),
     ];
 
     /// <summary>Crée les modules dans l'ordre de <see cref="All"/> ; une fabrique qui rend null laisse la fonctionnalité éteinte.</summary>
@@ -50,11 +67,17 @@ internal static class HostFeatures
         return context.Created();
     }
 
-    private static IHostFeature? CreateTyres(HostFeatureContext context) =>
-        context.Info.Vehicle.Visual.TireDeformation is { } tire
-            ? new TyresPublisher(new TireDeformationVisualSettings(tire.RadialGain, tire.LateralGain, tire.LongitudinalGain,
-                tire.BulgeFactor, tire.InfluenceAngleDegrees * MathF.PI / 180f, tire.MaxDeflectionFraction, tire.SmoothingSeconds))
-            : null;
+    /// <summary>Toujours composé : seul écrivain du bloc des pneus ; sans déformation visuelle, il le remplit sans les formes.</summary>
+    private static IHostFeature CreateTyres(HostFeatureContext context) =>
+        new TyresPublisher(context.Info.Vehicle.Visual.TireDeformation is { } tire
+            ? new TireDeformationVisualSettings(tire.RadialGain, tire.LateralGain, tire.LongitudinalGain,
+                tire.BulgeFactor, tire.InfluenceAngleDegrees * MathF.PI / 180f, tire.MaxDeflectionFraction, tire.SmoothingSeconds)
+            : null);
+
+    private static IHostFeature CreateWeatherFx(HostFeatureContext context) => new WeatherFxPublisher { Shelters = context.Info.StageScene?.Underpasses };
+
+    private static IHostFeature CreateWipers(HostFeatureContext context) =>
+        new WipersFeature(context.Definition, context.Options.WiperGeometryProvider, () => context.Get<WindscreenFeature>()?.Buffer);
 
     private static IHostFeature CreateOpponents(HostFeatureContext context)
     {
@@ -77,6 +100,7 @@ internal static class HostFeatures
     private static IHostFeature CreateDashboard(HostFeatureContext context)
     {
         DashboardPublisher dashboard = new() { FuelDensityKgPerLiter = context.FuelDensityKgPerLiter };
+        dashboard.ConfigureRehearsal(context.Definition);
         dashboard.ConfigureLights(DashboardLightsConversion.From(context.Definition.DashboardLights));
         (DashExpandedScreen? mainScreen, DashExpandedScreen? lapTimerScreen) = DashboardScreenLayout.Expand(context.Definition);
         dashboard.Configure(mainScreen, lapTimerScreen, context.DashboardLimits);
@@ -150,7 +174,7 @@ internal static class HostFeatures
     {
         CameraDirector director = new() { Enabled = context.Options.ReplayCameras, CycleView = context.CycleCameraView, SuspendedWhen = () => context.Photo.Active };
         director.ConfigureRoad(context.Info.Stage.RoadFrameAt, context.Info.Stage.RoadLengthMeters, context.Info.Stage.StartStation, context.Coordinates, context.GroundHeightIso);
-        return director;
+        return new CameraFeature(context.Camera, director, context.Photo);
     }
 
     private static IHostFeature? CreateBirds(HostFeatureContext context) =>
