@@ -1,4 +1,6 @@
-﻿# Chantier « choc-pneus » — index
+﻿
+- Prompt 04 : option `simulation.tireBarriers` (réglage `SimulationSettings.TireBarriers`, `ControlsService.SetTireBarriers`, paramètre `includeTireBarriers` de `TireBarrierManifest.Load`).
+- Prompt 04 : `TireBarrierOptionOff` Sebring : option coupée = manifeste sans `tireBarrier`, empreinte identique sur 2 000 pas ; `TireBarrier|ChocPneus|Options` : 26 contrôles verts.# Chantier « choc-pneus » — index
 
 Orchestrateur : Haiku, thinking low
 
@@ -42,12 +44,13 @@ Objectif : choc contre les piles de pneus progressif et peu rebondissant (hysté
 - [Prompt 02 — Hystérésis des barrières de pneus](prompt-02.md) — Fait — dépend de 01 — vague 1, parallélisable
 - [Prompt 05 — Générateur : liaison automatique des piles de pneus](prompt-05.md) — Fait — dépend de 01 — vague 1, parallélisable
 - [Prompt 03 — Recalibrage du profil `tire-row` de Sebring](prompt-03.md) — Fait — dépend de 02, 05 — essai en jeu
-- [Prompt 04 — Option launcher « barrières de pneus déformables »](prompt-04.md) — À faire — dépend de 03
-- [Prompt 06 — Manifestes des 4 circuits avec piles de pneus](prompt-06.md) — À faire — dépend de 03, 05
+- [Prompt 04 — Option launcher « barrières de pneus déformables »](prompt-04.md) — Fait — dépend de 03
+- [Prompt 06 — Manifestes des 4 circuits avec piles de pneus](prompt-06.md) — Fait — dépend de 03, 05
 - [Prompt 07 — Banc 2 000 Hz par circuit avec barrières](prompt-07.md) — À faire — dépend de 04, 06
 - [Prompt 08 — Élagage des barrières (conditionnel)](prompt-08.md) — À faire — dépend de 07
 - [Prompt 09 — Revue du diff](prompt-09.md) — À faire — dépend de 08
 - [Prompt 10 — Finalisation](prompt-10.md) — À faire — dépend de 09 — essai en jeu
+
 
 
 
