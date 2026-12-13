@@ -14,6 +14,11 @@ public sealed partial class PhysicsSession
     private readonly TireContact[] _tireContacts = new TireContact[MaxOpponents + 1];
     private readonly record struct TireContact(IChassisCollisionBody Body, Vector3 Point, float Depth, float Velocity, float InverseMass);
 
+    /// <summary>Banc seulement : chronomètre autour de <see cref="AdvanceTireBarriers"/> (aucune allocation), désactivé par défaut.</summary>
+    internal bool MeasureTireBarrierCost { get; set; }
+    internal long TireBarrierTicks { get; private set; }
+    internal long TireBarrierSteps { get; private set; }
+
     /// <summary>Compression (m) in definition order, updated once per step on the simulation thread.</summary>
     public ReadOnlySpan<float> TireBarrierCompressions => _tireCompression;
 

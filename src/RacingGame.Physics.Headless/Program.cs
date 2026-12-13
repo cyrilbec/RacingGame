@@ -1114,6 +1114,7 @@ void RegisterStage(string stageId)
     foreach (bool loaded in new[] { false, true })
         Bench($"banc bord de piste {stageId} 1000 Hz {(loaded ? "chargé" : "référence")}",
             () => RealtimeBench.TracksidePilot(LoadSpecs(porscheConfigPath), stage.Value, 1000, loaded, stageId));
+    Bench($"banc barrières {stageId} 2 000 Hz : cadence et coût de AdvanceTireBarriers, à l'arrêt puis en roulant", () => RealtimeBench.TireBarrierCost(LoadSpecs(porscheConfigPath), stage.Value, stageId, 2000));
     if (stageId == "sebring")
         Run("vent : IA par orage (tour complet de Sebring en Storm de travers, sans sortie ni abandon)",
             () => WindScenarios.VerifyAiStorm(stage.Value, ReferenceVehicle, LoadSpecs(porscheConfigPath)));
