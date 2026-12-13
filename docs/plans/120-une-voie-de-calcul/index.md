@@ -30,6 +30,7 @@ Objectif : retirer l'ancien mode de calcul et `ITireForceModel` sans changer un 
 - Prompt 06 : physicsModel obligatoire (loader et solveur) ; solver.json, variantes historiques et HistoricalManifest retirés ; 59 contrôles supprimés (inventaire) ; empreinte solver-m1 inchangée ; échecs de groupe préexistants, vérifiés contre la base (dont « banc réel : mercedes_amg_gt3 »).
 - Prompt 04 : _modelState retiré de TireForces, TireLayers et TireMath (-146 lignes nettes, UpdateTreadTwist et ImplicitStaticSlip supprimés) ; empreinte solver-m1 inchangée (4 voitures) ; échec « host : frameview » préexistant, vérifié contre la base.
 - Prompt 05 : branches de l'ancien mode retirées de Suspension, Kinematics, SteeringCues, MountCompliance, State et VehicleSimulator (-25 lignes nettes) ; _modelState non nul par construction ; empreinte solver-m1 inchangée (4 voitures) ; échecs « host : frameview » et « instantané : session avec deux adversaires » préexistants, vérifiés contre la base.
+- Prompt 07 : radial lu seulement dans unsprungWheel (3 clés d'essieu retirées et refusées) ; 2 clés de composé mortes retirées sur 6 prévues (les 4 autres sont vivantes) ; échecs préexistants : constantes physiques des pneus, FFB Mz alignement, IA continuité du braquage Sebring ; 	ools/content/tire_sheet.py écrit encore les clés retirées (à traiter).
 
 ## Prompts
 
@@ -39,7 +40,7 @@ Objectif : retirer l'ancien mode de calcul et `ITireForceModel` sans changer un 
 - [Prompt 06 — Modèle obligatoire, retrait de l'empreinte historique](prompt-06.md) — Fait
 - [Prompt 04 — Retrait de l'ancien mode : pneu](prompt-04.md) — Fait
 - [Prompt 05 — Retrait de l'ancien mode : châssis, direction, état](prompt-05.md) — Fait
-- [Prompt 07 — Données : radial à source unique, clés sans effet](prompt-07.md) — À faire — dépend de 05
+- [Prompt 07 — Données : radial à source unique, clés sans effet](prompt-07.md) — Fait
 - [Prompt 08 — Carrossage : migration et activation](prompt-08.md) — À faire — dépend de 07 — essai en jeu
 - [Prompt 09 — Revue et bancs](prompt-09.md) — À faire — dépend de 08
 - [Prompt 10 — Finalisation](prompt-10.md) — À faire — dépend de 09 — essai en jeu
