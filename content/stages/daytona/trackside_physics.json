@@ -6021,6 +6021,219 @@
           ]
         }
       ]
+    },
+    {
+      "backstopFaceMeters": {
+        "x": -635.429702,
+        "y": -158.240009,
+        "z": -5.801629
+      },
+      "clipCenterMeters": {
+        "x": -635.185674,
+        "y": -157.891514,
+        "z": -5.801629
+      },
+      "clipHalfSizeMeters": {
+        "x": 0.970875,
+        "y": 2.631386,
+        "z": 0.248371
+      },
+      "family": "tireBarrier",
+      "forward": {
+        "x": 0.573591,
+        "y": 0.819142,
+        "z": -0.0
+      },
+      "halfSizeMeters": {
+        "x": 0.850875,
+        "y": 2.631386,
+        "z": 0.128371
+      },
+      "id": "daytona-tires-553",
+      "positionMeters": {
+        "x": -634.69762,
+        "y": -157.194527,
+        "z": -5.801629
+      },
+      "profile": "tire-row",
+      "replaceObstacles": [
+        553
+      ],
+      "retainObstacles": [],
+      "stationMeters": 1764.0,
+      "strokeMeters": 1.276313,
+      "up": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+      },
+      "visuals": [
+        {
+          "file": "trackside.json",
+          "indices": [
+            [
+              5295,
+              1
+            ],
+            [
+              5302,
+              1
+            ],
+            [
+              5308,
+              2
+            ],
+            [
+              5315,
+              2
+            ],
+            [
+              5322,
+              2
+            ],
+            [
+              5329,
+              2
+            ],
+            [
+              5336,
+              1
+            ],
+            [
+              5342,
+              1
+            ]
+          ],
+          "mode": "replace"
+        },
+        {
+          "file": "daytona.glb",
+          "material": "co_tire_002_diff",
+          "mesh": 688,
+          "mode": "clip",
+          "node": 688,
+          "nodeName": "WALL-co_twall_2x4_v2_002tm116_SUB0",
+          "primitive": 0,
+          "triangles": [
+            [
+              2824,
+              40
+            ],
+            [
+              2865,
+              1
+            ],
+            [
+              2867,
+              1
+            ],
+            [
+              2871,
+              1
+            ],
+            [
+              2873,
+              6
+            ],
+            [
+              2885,
+              2
+            ],
+            [
+              2889,
+              4
+            ],
+            [
+              2921,
+              14
+            ],
+            [
+              2946,
+              3
+            ],
+            [
+              2964,
+              12
+            ],
+            [
+              2995,
+              51
+            ],
+            [
+              3052,
+              9
+            ],
+            [
+              3102,
+              37
+            ],
+            [
+              3144,
+              24
+            ],
+            [
+              3188,
+              16
+            ],
+            [
+              3276,
+              34
+            ],
+            [
+              3320,
+              2
+            ],
+            [
+              3330,
+              1
+            ],
+            [
+              3353,
+              4
+            ],
+            [
+              3367,
+              24
+            ],
+            [
+              3506,
+              29
+            ],
+            [
+              3584,
+              41
+            ],
+            [
+              3626,
+              122
+            ],
+            [
+              3758,
+              3
+            ],
+            [
+              3828,
+              8
+            ],
+            [
+              3905,
+              12
+            ],
+            [
+              3928,
+              44
+            ],
+            [
+              3980,
+              12
+            ],
+            [
+              4017,
+              7
+            ]
+          ]
+        }
+      ]
     }
   ],
   "profiles": {
@@ -6070,6 +6283,31 @@
       "sleepAngularRadPerSec": 0.12,
       "sleepSeconds": 0.3,
       "sleepSpeedMps": 0.04
+    },
+    "tire-row": {
+      "compressionNsPerM": 2000,
+      "family": "tireBarrier",
+      "forceCurve": [
+        [
+          0,
+          0
+        ],
+        [
+          0.05,
+          300000
+        ],
+        [
+          0.3,
+          460000
+        ],
+        [
+          1,
+          495000
+        ]
+      ],
+      "recoverySeconds": 3,
+      "returnNsPerM": 2000,
+      "unloadEnergyFraction": 0.1
     },
     "traffic-cone": {
       "family": "mobile",

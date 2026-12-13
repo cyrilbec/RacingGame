@@ -107,13 +107,15 @@ def rigid(index, entries, boxes):
 def tire(segment, entries, boxes, placements):
     index = segment["obstacle"]
     require(segment["coversBox"], "rangée de pneus incomplète le long du solide")
-    n, along, _, length = boxes.face(index)
+    n, along, thickness, length = boxes.face(index)
     base = boxes.centers[index]
     rows = [placements[k] for k in segment["placements"]]
     half = array(segment["halfSizeMeters"])
     face = array(segment["positionMeters"])
     depth, stroke = 2 * half[0], segment["strokeMeters"]
     front = (face - base) @ n
+    require(front - thickness >= -.003 and front + thickness <= stroke,
+            "collision source hors couche avant butée")
     rear, bottom, top = front - depth, face[2] - half[2], face[2] + half[2]
     require(.15 < stroke < 2 and not set(boxes.blocked(face + .3 * n)) - {index},
             "course incohérente ou approche obstruée")

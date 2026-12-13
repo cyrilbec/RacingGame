@@ -1,0 +1,13 @@
+{
+  "frame": "ISO8855",
+  "objects": [],
+  "profiles": {},
+  "schemaVersion": 1,
+  "sourcesSha256": {
+    "dressing.json": "5d41aa378bf30096150d6c99e5a0f782c81e29f0be1590dd455b861729ea5272",
+    "long_beach.glb": "712a13f372070a73d3b53ba63302248df7ccdbbf8ba97888ae1cfd74bad7d343",
+    "obstacles.json": "9279ba6367f45da5367d274f62725b26395cc11c1fa46830d4c92765cc2da49c",
+    "trackside.json": "f9099f74e3956451f4d9af11e7b0c16b8d79600c3007707f50fe96ebbbd4096e"
+  },
+  "stage": "long_beach"
+}

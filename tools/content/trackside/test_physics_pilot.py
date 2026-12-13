@@ -99,6 +99,15 @@ class SebringPilot(unittest.TestCase):
         self.assertFalse([r for r in links if r["target"] == key])
         self.assertEqual(rejected["rangée de pneus incomplète le long du solide"], 1)
 
+    def test_auto_link_tire_outside_front_layer_rejected(self):
+        boxes, meshes, placements, segments = self.data
+        key = "segment:242:0"
+        bad = {key: dict(segments[key], strokeMeters=.16)}
+        rules = [r for r in self.config["corrections"] if r["target"] != key]
+        links, _, rejected = pilot.auto_tire_rules(self.directory, rules, self.config["profiles"], boxes, meshes, placements, bad)
+        self.assertFalse([r for r in links if r["target"] == key])
+        self.assertEqual(rejected["collision source hors couche avant butée"], 1)
+
     def test_persistent_author_decision(self):
         rules = [{"op": "add", "target": "my-board", "source": "dressing:41"},
                  {"op": "reclassify", "target": "my-board", "family": "mobile"},

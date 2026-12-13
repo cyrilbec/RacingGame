@@ -6,6 +6,7 @@ Lu par les prompts 05 et 06. Outils : `tools/content/trackside/build_physics_pil
 
 - Chaque segment candidat de `detect()` sans entrée `link` ni `exclude` dans le lot est lié au profil `tire-row` du lot, sans entrée manuelle.
 - Les contrôles de `tire()` (rangée complète `coversBox`, `0,15 < stroke < 2`, rien de bloquant devant la face, famille GLB `tireBarrier`, correspondance GLB présente) s'appliquent. En liaison automatique, un segment qui échoue n'arrête pas le générateur : il est ignoré, reste rigide dans `obstacles.json`, et compté par raison. Un lien manuel garde le comportement actuel (`require` bloquant).
+- Motif de rejet « collision source hors couche avant butée » : la collision source doit tenir entièrement dans la couche avant la butée (`front - épaisseur >= -0,003` et `front + épaisseur <= course`), comme le contrôle de `TireBarrierManifest.Split`. Sinon la barrière est ignorée et comptée.
 - Deux segments liés ne peuvent revendiquer le même obstacle (règle `claims` existante) ; en cas de conflit, le plus petit indice d'obstacle gagne, l'autre est compté rejeté.
 - Identifiant : `<stage>-tires-<indice d'obstacle>` (forme actuelle de `sebring-tires-5418`).
 - Combinable avec `--families` : `--families mobile,tireBarrier` écrit les deux familles ; sans `--families`, lot complet (Sebring).
