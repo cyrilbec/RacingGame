@@ -125,9 +125,9 @@ Pendant une partie liée, la pause se règle dans le launcher. `GameHost` (`Game
 - Compatible AOT (`IsAotCompatible`), comme `RacingGame.Frontend`.
 - Le client (`RacingGame.Client.Godot`) dépend de cette façade, jamais l'inverse.
 
-## Présentation (Host/Presentation)
+## Présentation (Host/Presentation, Host/Features)
 
-Calculs de présentation purs (sans Godot, sans allocation par pas), faits par l’hôte à partir des états publiés par le solveur. Chaque composant est documenté par son `/// <summary>`.
+Calculs de présentation purs (sans Godot, sans allocation par pas), faits par l’hôte à partir des états publiés par le solveur. Chaque composant est documenté par son `/// <summary>`. Les fonctionnalités de l’hôte (modules `IHostFeature`) s’inscrivent dans `Host/Features/` (`HostFeatures.All`) ; `Host/Presentation/` garde les calculs et publieurs qu’elles appellent.
 
 - Publieurs `IFramePublisher` (plan 68, `FrameView` version 11, API C 14) : `SurfacePublisher` (remplit `view.Surface`, film d'eau), `HudPublisher` (`view.Hud`, libellés du rejeu), `DashboardPublisher` (`view.Dashboard`), `WeatherFxPublisher` (`view.WeatherFx`), `EffectsPublisher` (`view.Effects`), `CameraDirector` (`view.Camera` : poursuite, postes TV, embarquée, capot, arrière, caméras de rejeu). Ils tournent sur le thread principal, une fois par image, jamais dans les boucles 1 000 Hz et 360 Hz.
 - `FrameView.Photo` (version 21, `PhotoView`) : mode photo (`GameHost.Photo.cs`, état `PhotoMode` de `RacingGame.Frontend`). Actions de commande `PhotoMode` (F11 par défaut), `PhotoCapture` (Entrée), `PhotoFocal*` (1 / 2), `PhotoAperture*` (3 / 4), `PhotoExposure*` (5 / 6), réglables dans Commandes (groupe « Mode photo ») ; Échap sort. Entrer lève `PauseReason.Photo`, active la caméra libre en orbite et met le rejeu en pause ; sortir rétablit l'état d'avant. Actif : FOV de `Camera` = optique de la focale, `CameraDirector` suspendu (`ReplayShot` 0).
