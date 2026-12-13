@@ -38,6 +38,8 @@ Objectif : choc contre les piles de pneus progressif et peu rebondissant (hysté
 - Prompt 06 : barrières écrites Sebring 126 auto + 1 manuelle, Daytona 1, Long Beach 0, Road Atlanta 51. Rejets : conflit (Sebring 309, Daytona 0, Long Beach 46, Road Atlanta 69), GLB absent (Sebring 14, Daytona 67, Long Beach 138, Road Atlanta 96), course/approche (Sebring 6, Daytona 3, Long Beach 113, Road Atlanta 23), rangée incomplète (Sebring 21, Daytona 13, Long Beach 28, Road Atlanta 8), collision source hors couche avant butée (Sebring 243, Daytona 12, Long Beach 274, Road Atlanta 98) : rejet ajouté au générateur sur décision de l'utilisateur.
 - Prompt 07 : coût ``AdvanceTireBarriers`` à l'arrêt / en roulant : Sebring 127 barrières 119,0 / 49,3 µs ; Road Atlanta 51, 78,1 / 19,3 µs ; Daytona 1, 2,0 / 0,5 µs ; Long Beach 0, 0,1 / 0,0 µs. Élagage requis (Sebring et Road Atlanta au-dessus de 15 µs/pas à l'arrêt). Banc ``banc barrières <id> 2 000 Hz``, 2 000 Hz tenus sur Sebring et Road Atlanta.
 - Prompt 07 : un AVERT de cadence au premier passage Daytona, non reproduit au repos. « En roulant » non vérifié près des barrières.
+- Prompt 08 : élagage par sphères englobantes et voisines coplanaires (drapeau interne ``UseBarrierCulling``), au bit près. Coût ``AdvanceTireBarriers`` à l'arrêt avant → après : Sebring 119,0 → 8,4 µs, Road Atlanta 78,1 → 4,2 µs, Daytona 2,0 et Long Beach 0,1 inchangés ; 2 000 Hz tenus.
+- Prompt 08 : ``TireBarrierCullingFingerprint`` égal avec et sans élagage sur Daytona et Sebring. ``barrières pneus : manifeste et repli`` échoue sans message, déjà avant le prompt 08 (préexistant, à examiner en prompt 10).
 - Prompt 06 : sans diagnostic au chargement sur les 4 circuits. Test de rejet non vu échouer avant le changement (à vérifier en finalisation). Long Beach passe à 0 barrière : à regarder en essai.
 - Prompt 04 : option `simulation.tireBarriers` (réglage `SimulationSettings.TireBarriers`, `ControlsService.SetTireBarriers`, paramètre `includeTireBarriers` de `TireBarrierManifest.Load`).
 - Prompt 04 : `TireBarrierOptionOff` Sebring : option coupée = manifeste sans `tireBarrier`, empreinte identique sur 2 000 pas ; `TireBarrier|ChocPneus|Options` : 26 contrôles verts.
@@ -51,7 +53,7 @@ Objectif : choc contre les piles de pneus progressif et peu rebondissant (hysté
 - [Prompt 04 — Option launcher « barrières de pneus déformables »](prompt-04.md) — Fait — dépend de 03
 - [Prompt 06 — Manifestes des 4 circuits avec piles de pneus](prompt-06.md) — Fait — dépend de 03, 05
 - [Prompt 07 — Banc 2 000 Hz par circuit avec barrières](prompt-07.md) — Fait — dépend de 04, 06
-- [Prompt 08 — Élagage des barrières (conditionnel)](prompt-08.md) — À faire — dépend de 07
+- [Prompt 08 — Élagage des barrières (conditionnel)](prompt-08.md) — Fait — dépend de 07
 - [Prompt 09 — Revue du diff](prompt-09.md) — À faire — dépend de 08
 - [Prompt 10 — Finalisation](prompt-10.md) — À faire — dépend de 09 — essai en jeu
 
