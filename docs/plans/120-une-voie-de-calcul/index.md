@@ -32,6 +32,7 @@ Objectif : retirer l'ancien mode de calcul et `ITireForceModel` sans changer un 
 - Prompt 05 : branches de l'ancien mode retirées de Suspension, Kinematics, SteeringCues, MountCompliance, State et VehicleSimulator (-25 lignes nettes) ; _modelState non nul par construction ; empreinte solver-m1 inchangée (4 voitures) ; échecs « host : frameview » et « instantané : session avec deux adversaires » préexistants, vérifiés contre la base.
 - Prompt 07 : radial lu seulement dans unsprungWheel (3 clés d'essieu retirées et refusées) ; 2 clés de composé mortes retirées sur 6 prévues (les 4 autres sont vivantes) ; échecs préexistants : constantes physiques des pneus, FFB Mz alignement, IA continuité du braquage Sebring ; 	ools/content/tire_sheet.py écrit encore les clés retirées (à traiter).
 - Prompt 08 : carrossage actif en physicsModel sur 4 voitures (ΔFy −63 / −112 / −46 / −1,2 N : GT3 R / Cup / IndyCar / AMG) ; PhysicsModelRevision 7, solver-m1.json régénérée ; texture FFB R98 +0,2 à +4,0 points ; échec préexistant « direction IndyCar : rapport réel ».
+- Prompt 09 : revue sans erreur de signe ni d'unité ; coût du pas dépassé (accepté par décision de l'utilisateur, à relire en finalisation) : Cup 1 000 Hz 18,2 → 16,9 µs (base du jour 14,6 → 16,7, +14 %), IndyCar 2 000 Hz 8,2 → 8,5 µs (base du jour +10 %) ; bruit de machine ±10 % (MOZA Pit House et SimHub actifs) ; peloton identique à la base ; AVERT p99 du peloton préexistant.
 
 ## Prompts
 
@@ -43,5 +44,5 @@ Objectif : retirer l'ancien mode de calcul et `ITireForceModel` sans changer un 
 - [Prompt 05 — Retrait de l'ancien mode : châssis, direction, état](prompt-05.md) — Fait
 - [Prompt 07 — Données : radial à source unique, clés sans effet](prompt-07.md) — Fait
 - [Prompt 08 — Carrossage : migration et activation](prompt-08.md) — Fait — essai en jeu
-- [Prompt 09 — Revue et bancs](prompt-09.md) — À faire — dépend de 08
+- [Prompt 09 — Revue et bancs](prompt-09.md) — Fait
 - [Prompt 10 — Finalisation](prompt-10.md) — À faire — dépend de 09 — essai en jeu
