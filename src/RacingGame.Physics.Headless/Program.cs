@@ -280,6 +280,7 @@ Run("bord de piste : OptionCoupee", () => BordDePisteScenarios.OptionCoupee(Path
 Run("bord de piste : DebrisCasse", () => BordDePisteScenarios.DebrisCasse(Path.Combine(stagesDirectory, "sebring")));
 Run("bord de piste : DebrisAbsentSansObjet", BordDePisteScenarios.DebrisAbsentSansObjet);
 Run("bordpiste : table de liaison (rang, parent, famille, clip, liaisons)", TracksideBindingScenarios.Table);
+Run("bordpiste : mobiles racines à clé replace résoluble", TracksideBindingScenarios.RootsResolvable);
 foreach (int hz in new[] { 1000, 2000 })
     Bench($"barrières pneus : cadence chargée {hz} Hz", () => RealtimeBench.TireBarrierCadence(LoadSpecs(porscheConfigPath), hz));
 Run("pilote Sebring : rejeu à 60 et 144 images/s", () => TracksidePilotScenarios.Replay(LoadSpecs(porscheConfigPath), Sebring()));
