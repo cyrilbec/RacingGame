@@ -23,11 +23,12 @@ Objectif : retirer l'ancien mode de calcul et `ITireForceModel` sans changer un 
 
 ## Acquis
 
-- Aucun prompt fait pour l'instant.
+- Prompt 01 : banc StepCostPerCar (8 mesures) ; inventaire de l'ancien mode : 3 990 lignes, 28 fichiers VehicleSimulator*.cs, 33 occurrences de _modelState.
+- Prompt 01 : « angle de saturation selon la charge » échoue (98 352 octets alloués dans ScaleForLoad) ; préexistant à confirmer (binaire compilé avec l'exception temporaire).
 
 ## Prompts
 
-- [Prompt 01 — Mesure de référence et inventaire de l'ancien mode](prompt-01.md) — À faire
+- [Prompt 01 — Mesure de référence et inventaire de l'ancien mode](prompt-01.md) — Fait
 - [Prompt 02 — Conversion des scénarios de l'ancien mode](prompt-02.md) — À faire — dépend de 01
 - [Prompt 03 — Retrait de `ITireForceModel`](prompt-03.md) — À faire — dépend de 02
 - [Prompt 06 — Modèle obligatoire, retrait de l'empreinte historique](prompt-06.md) — À faire — dépend de 03
