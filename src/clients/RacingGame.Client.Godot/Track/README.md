@@ -133,7 +133,7 @@ Les noms de clés de cette page sont ceux de la version 1 ; leur forme actuelle 
 
 - Le niveau est choisi par le CPU à 10 Hz, ou dès que la caméra s'est déplacée de plus de 4 m, avec 5 % d'hystérésis. Fondu tramé de 0,3 s entre deux niveaux, dont le niveau 3D et l'imposteur.
 - Seuils par réglage graphique (`RenderQualitySettings.VegetationLodDistances`), en mètres, LOD0 / LOD1 / LOD2 : Bas 0 / 60 / 150, Moyen 25 / 90 / 200, Haut 40 / 110 / 250, Ultra 60 / 160 / 350. L'imposteur sert au-delà, sans limite de distance (un arbre qui apparaît à l'horizon scintille).
-- Ombres jusqu'à LOD2 (LOD1 en Bas et Moyen) ; imposteurs sans ombre.
+- Ombres jusqu'à LOD1 (LOD2 en Ultra) ; un arbre en LOD0 projette l'ombre de son LOD1 (nœud `_SHADOW`, ombre seule) ; imposteurs sans ombre.
 
 ### Stabilité au loin
 

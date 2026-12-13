@@ -12,6 +12,7 @@ namespace RacingGame.Client.Godot.Track;
 /// Les arbres sont groupés par secteur carré du terrain (<see cref="RenderQualitySettings.VegetationSectorMeters"/>), chaque groupe avec sa
 /// boîte englobante : Godot écarte les secteurs hors du champ de la caméra, des cascades d'ombre et des sondes de reflet.
 /// Calque de rendu partagé avec <see cref="GrassBlades"/> : exclu des rétroviseurs. Quatrième niveau : imposteur (quad à 8 vues). Fondu tramé de 0,3 s entre niveaux.
+/// Ombres : un arbre en LOD0 projette celle de son LOD1 (nœud <c>_SHADOW</c>, ombre seule), moins coûteuse dans chaque cascade et chaque rétroviseur.
 /// </summary>
 internal sealed partial class VegetationField : Node3D
 {
@@ -21,6 +22,8 @@ internal sealed partial class VegetationField : Node3D
     private const float UpdateSeconds = 0.1f, MoveMeters = 4f, Hysteresis = 0.05f, FadeSeconds = 0.3f;
     private const int Levels = 4, Stride = 16, Impostor = 3;
     private const int Hidden = -1;
+    /// <summary>Niveau dont le maillage projette l'ombre des arbres en LOD0.</summary>
+    private const int ShadowProxyLevel = 1;
     // Emplacement libre d'un tampon : arbre de taille nulle, sous le sol (fini, pour le balancement du shader).
     private const float HoleScale = 1e-6f, HoleY = -1000f;
 
@@ -47,6 +50,9 @@ internal sealed partial class VegetationField : Node3D
         public required Model Model;
         public required List<TreeData> Trees;
         public required MultiMeshInstance3D[] Nodes;
+        /// <summary>Ombre seule des arbres en LOD0, maillage du LOD1 ; tampon compact (pas de vecteurs de mouvement en passe d'ombre).</summary>
+        public required MultiMeshInstance3D Shadow;
+        public required float[] ShadowBuffer;
         public required float[][] Buffers;
         public required int[] Counts;
         public required int[][] Slots;
@@ -164,6 +170,7 @@ internal sealed partial class VegetationField : Node3D
             Group group = new()
             {
                 Model = model, Trees = list, Nodes = new MultiMeshInstance3D[Levels], Buffers = new float[Levels][],
+                Shadow = new MultiMeshInstance3D(), ShadowBuffer = new float[list.Count * Stride],
                 Counts = new int[Levels], Slots = new int[Levels][], Used = new bool[Levels][], Dirty = new bool[Levels], Level = Enumerable.Repeat(Hidden - 1, list.Count).ToArray(),
                 Previous = Enumerable.Repeat(Hidden, list.Count).ToArray(), Fade = Enumerable.Repeat(1f, list.Count).ToArray(), Variant = variant, Bare = bare
             };
@@ -183,7 +190,7 @@ internal sealed partial class VegetationField : Node3D
                 {
                     Name = sector > 0f ? $"{species}_v{variant}_{cell.X}_{cell.Y}_{LevelNames[level]}" : $"{species}_v{variant}_{LevelNames[level]}",
                     Multimesh = multimesh, Layers = GrassBlades.RenderLayer,
-                    CastShadow = level <= _shadowLod && level < Impostor ? GeometryInstance3D.ShadowCastingSetting.On : GeometryInstance3D.ShadowCastingSetting.Off,
+                    CastShadow = level <= _shadowLod && level < Impostor && level != 0 ? GeometryInstance3D.ShadowCastingSetting.On : GeometryInstance3D.ShadowCastingSetting.Off,
                     CustomAabb = bounds,
                     // La caméra est hors de la boîte d'un secteur lointain : sans ce biais, Godot y simplifierait les maillages
                     // (le niveau de détail des arbres est déjà choisi arbre par arbre).
@@ -194,6 +201,7 @@ internal sealed partial class VegetationField : Node3D
                 group.Nodes[level] = node;
                 AddChild(node);
             }
+            CreateShadow(group, sector > 0f ? $"{species}_v{variant}_{cell.X}_{cell.Y}_SHADOW" : $"{species}_v{variant}_SHADOW", bounds);
             _groups.Add(group);
             TreeCount += list.Count;
         }
@@ -415,6 +423,7 @@ internal sealed partial class VegetationField : Node3D
                 group.Fading |= !first;
                 group.Level[i] = wanted;
             }
+            if (group.Dirty[0]) UploadShadow(group);
             for (int level = 0; level < Levels; level++)
                 if (group.Dirty[level]) Upload(group, level);
         }

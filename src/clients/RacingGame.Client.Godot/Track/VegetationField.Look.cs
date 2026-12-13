@@ -53,6 +53,7 @@ internal sealed partial class VegetationField
             {
                 Model shown = showBare ? group.Bare.Model! : group.Model;
                 for (int level = 0; level < Levels; level++) group.Nodes[level].Multimesh.Mesh = shown.Meshes[level];
+                group.Shadow.Multimesh.Mesh = shown.Meshes[ShadowProxyLevel];
                 group.Bare.Shown = showBare;
             }
             foreach (Model? model in new Model?[] { group.Model, group.Bare.Model })
