@@ -1,6 +1,4 @@
-﻿
-- Prompt 04 : option `simulation.tireBarriers` (réglage `SimulationSettings.TireBarriers`, `ControlsService.SetTireBarriers`, paramètre `includeTireBarriers` de `TireBarrierManifest.Load`).
-- Prompt 04 : `TireBarrierOptionOff` Sebring : option coupée = manifeste sans `tireBarrier`, empreinte identique sur 2 000 pas ; `TireBarrier|ChocPneus|Options` : 26 contrôles verts.# Chantier « choc-pneus » — index
+﻿# Chantier « choc-pneus » — index
 
 Orchestrateur : Haiku, thinking low
 
@@ -37,6 +35,8 @@ Objectif : choc contre les piles de pneus progressif et peu rebondissant (hysté
 - Prompt 05 : option `--auto-link tireBarrier` (`--families mobile,tireBarrier`) ; liés auto Sebring 172, Daytona 1, Long Beach 14, Road Atlanta 83 ; rejet principal : conflit (Sebring 309) ou GLB absent (Daytona 67, Long Beach 138, Road Atlanta 96). Aucun manifeste de `content/` régénéré.
 - Prompt 03 : profil `tire-row` : courbe normalisée (0 ; 300 kN à 0,05 ; 460 kN à 0,3 ; 495 kN à 1), `compressionNsPerM` 2000, `returnNsPerM` 2000, `recoverySeconds` 3, `unloadEnergyFraction` 0,1 ; course 1,07 m.
 - Prompt 03 : `ChocPneus` v0=27,78 : pic 49,3 g (sous 50 g), compression 1,001 m (marge 0,07 m) ; v0=15,00 : pic 37,3 g. Contrôles `ChocPneus|TireBarrier` verts.
+- Prompt 04 : option `simulation.tireBarriers` (réglage `SimulationSettings.TireBarriers`, `ControlsService.SetTireBarriers`, paramètre `includeTireBarriers` de `TireBarrierManifest.Load`).
+- Prompt 04 : `TireBarrierOptionOff` Sebring : option coupée = manifeste sans `tireBarrier`, empreinte identique sur 2 000 pas ; `TireBarrier|ChocPneus|Options` : 26 contrôles verts.
 
 ## Prompts
 
@@ -45,12 +45,11 @@ Objectif : choc contre les piles de pneus progressif et peu rebondissant (hysté
 - [Prompt 05 — Générateur : liaison automatique des piles de pneus](prompt-05.md) — Fait — dépend de 01 — vague 1, parallélisable
 - [Prompt 03 — Recalibrage du profil `tire-row` de Sebring](prompt-03.md) — Fait — dépend de 02, 05 — essai en jeu
 - [Prompt 04 — Option launcher « barrières de pneus déformables »](prompt-04.md) — Fait — dépend de 03
-- [Prompt 06 — Manifestes des 4 circuits avec piles de pneus](prompt-06.md) — Fait — dépend de 03, 05
+- [Prompt 06 — Manifestes des 4 circuits avec piles de pneus](prompt-06.md) — À faire — dépend de 03, 05
 - [Prompt 07 — Banc 2 000 Hz par circuit avec barrières](prompt-07.md) — À faire — dépend de 04, 06
 - [Prompt 08 — Élagage des barrières (conditionnel)](prompt-08.md) — À faire — dépend de 07
 - [Prompt 09 — Revue du diff](prompt-09.md) — À faire — dépend de 08
 - [Prompt 10 — Finalisation](prompt-10.md) — À faire — dépend de 09 — essai en jeu
-
 
 
 
