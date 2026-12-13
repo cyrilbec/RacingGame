@@ -12,7 +12,7 @@
 
 #include "rg_frame_view.h"
 
-#define RG_API_VERSION 26
+#define RG_API_VERSION 27
 
 #define RG_EVENT_ACTION            0
 #define RG_EVENT_NOTICE            1
@@ -282,7 +282,7 @@ typedef struct rg_particle_look {    /* longueurs en metres (Unreal x 100) */
     int32_t capacity_per_emitter;
 } rg_particle_look;
 
-#define RG_PARTICLE_KIND_COUNT 11
+#define RG_PARTICLE_KIND_COUNT 12
 #define RG_PARTICLE_SPAWN_CAPACITY 4096
 
 typedef struct rg_wiper_blade_info {

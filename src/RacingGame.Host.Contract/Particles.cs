@@ -4,11 +4,11 @@ using System.Runtime.InteropServices;
 namespace RacingGame.Host;
 
 /// <summary>Genre de particule publié par l'hôte ; <see cref="Impact"/> est un secondaire du client (contact d'un grain), jamais publié.</summary>
-public enum ParticleKind : byte { Smoke = 0, Steam = 1, Dust = 2, Grain = 3, Sheet = 4, Clod = 5, Turf = 6, Shred = 7, SprayBow = 8, SprayJet = 9, Impact = 10 }
+public enum ParticleKind : byte { Smoke = 0, Steam = 1, Dust = 2, Grain = 3, Sheet = 4, Clod = 5, Turf = 6, Shred = 7, SprayBow = 8, SprayJet = 9, Impact = 10, Debris = 11 }
 
 public static class ParticleKinds
 {
-    public const int Count = 11;
+    public const int Count = 12;
 }
 
 /// <summary>Une particule née pendant l'image (plan 81) ; repère et unités du moteur (Godot m, Unreal cm), comme <see cref="SkidPointView"/>.</summary>
@@ -22,7 +22,7 @@ public struct ParticleSpawnView
     public float Scale;
     /// <summary>Tirages visuels du client (rotation, durée, nuance), déterministe.</summary>
     public uint Seed;
-    /// <summary>Kind : <see cref="ParticleKind"/> ; Car : 0 = joueur, i + 1 = adversaire i ; Wheel : 0 à 3 ; Surface : <see cref="HostSurfaceKind"/>.</summary>
+    /// <summary>Kind : <see cref="ParticleKind"/> ; Car : 0 = joueur, i + 1 = adversaire i, 255 = bord de piste (émetteur monde, ni voiture ni roue) ; Wheel : 0 à 3 ; Surface : <see cref="HostSurfaceKind"/>.</summary>
     public byte Kind, Car, Wheel, Surface;
     /// <summary>Flags : bit 0 herbe, bit 1 boue.</summary>
     public byte Flags, Reserved0;

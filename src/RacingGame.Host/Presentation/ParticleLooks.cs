@@ -38,6 +38,9 @@ internal static class ParticleLooks
         new() { Kind = (byte)ParticleKind.Impact, Shape = 0, Collision = 0, Lit = 1, Fade = 0, LifetimeSeconds = 1.4f, LifetimeRandomness01 = 0f, GravityMps2 = 0.1f, DampingMin = 0.5f, DampingMax = 1f,
             BaseSizeMeters = 1f, ScaleMin = 0.12f, ScaleMax = 0.3f, SizeStart = 0.4f, SizeMidT = 0.35f, SizeMid = 1f, SizeEnd = 2f, OpacityPeak = 0.06f,
             SpinDegPerSecondMax = 0f, ShadeMin = 1f, ShadeMax = 1f, Bounce = 0f, Friction = 0f, ColorLinear = new(1f, 1f, 1f), CapacityPerEmitter = 600 },
+        new() { Kind = (byte)ParticleKind.Debris, Shape = 2, Collision = 2, Lit = 1, Fade = 2, LifetimeSeconds = 2.5f, LifetimeRandomness01 = 0.3f, GravityMps2 = -9.81f, DampingMin = 0f, DampingMax = 0f,
+            BaseSizeMeters = 0.007f, ScaleMin = 1f, ScaleMax = 1f, SizeStart = 1f, SizeMidT = 0.85f, SizeMid = 1f, SizeEnd = 0f, OpacityPeak = 1f,
+            SpinDegPerSecondMax = 0f, ShadeMin = 0.75f, ShadeMax = 1.15f, Bounce = 0.12f, Friction = 0.9f, ColorLinear = new(1f, 1f, 1f), CapacityPerEmitter = 1500 },
     ];
 
     public static ReadOnlySpan<ParticleLookView> All => Rows;

@@ -1,5 +1,10 @@
 using System.Numerics;
+using System.Runtime.InteropServices;
+using System.Security.Cryptography;
 using System.Text.Json;
+using RacingGame.Frontend;
+using RacingGame.Frontend.Settings;
+using RacingGame.Host;
 using RacingGame.Physics.Configuration;
 using RacingGame.Physics.Contracts;
 using RacingGame.Session.Hosting;
@@ -163,5 +168,92 @@ internal static class BordDePisteScenarios
         string coupee = Run(off), sansManifeste = Run(package.Load(WithoutManifest));
         Console.WriteLine($"  empreinte option coupée {coupee[..16]}, sans manifeste {sansManifeste[..16]}");
         Check(coupee == sansManifeste, "OptionCoupee : empreinte différente de la session sans manifeste");
+    }
+
+    /// <summary>Panneau cassé à grande vitesse : 1 à 16 débris dans la trame de la casse, aucun avant le premier contact.</summary>
+    public static void DebrisCasse(string stageDirectory)
+    {
+        MobileObjectDefinition board = Load(stageDirectory, "sebring-board-590", new(0, 0, 1.035f));
+        (MobileObjectScenarios.Particle car, PhysicsSession session) = Setup(board, 22.22f);
+        using (session)
+        {
+            EngineCoordinates coordinates = new(EngineAxes.Godot);
+            HostBuffers buffers = new(16, 0, 0, HostBufferLimits.ParticleSpawnCapacity, tracksideCapacity: session.MobileObjects.Length);
+            ParticlePublisher publisher = new();
+            publisher.ConfigureTrackside(session.MobileObjects.Length);
+            FrameView[] view = new FrameView[1];
+            int hz = session.Rate.FrequencyHz, contact = -1, broke = -1, debrisAtBreak = -1;
+            for (int i = 0; i < 2 * hz && broke < 0; i++)
+            {
+                PublishedStep step = session.Advance();
+                if (contact < 0 && car.TotalImpulse != default) contact = i;
+                buffers.PublishTrackside(in step, coordinates);
+                publisher.Publish(in view[0], coordinates, buffers);
+                int debris = 0, wrong = 0;
+                foreach (ParticleSpawnView p in buffers.ParticleSpawns)
+                    if (p.Kind == (byte)ParticleKind.Debris) { debris++; if (p.Car != 255) wrong++; }
+                Check(wrong == 0, "DebrisCasse : débris avec Car != 255");
+                if (session.MobileObjects[0].Broken) { broke = i; debrisAtBreak = debris; }
+                else Check(debris == 0, $"DebrisCasse : {debris} débris à la trame {i} avant la casse (contact {(contact < 0 ? "non" : contact.ToString())})");
+            }
+            Check(contact >= 0 && broke >= 0, "DebrisCasse : ni contact ni casse");
+            Check(debrisAtBreak is >= 1 and <= 16, $"DebrisCasse : {debrisAtBreak} débris dans la trame de la casse (attendu 1 à 16)");
+            Console.WriteLine($"  débris à la casse : {debrisAtBreak}");
+        }
+    }
+
+    /// <summary>Empreinte des <c>ParticleSpawns</c> de Sebring option coupée (5 s, 60 images/s), calculée sur l'arbre avant le plan.</summary>
+    private const string ReferenceParticuleSansObjet = "655A3EF0465A9F30FDDF25F4DDE0C19A05C6F9069B83961800C1944165955273";
+
+    /// <summary>Sebring option coupée : aucune particule débris, publication des autres particules inchangée au bit.</summary>
+    public static void DebrisAbsentSansObjet()
+    {
+        string clientRoot = GameHostScenarios.FindClientRoot();
+        string userData = Path.Combine(Path.GetTempPath(), HeadlessEnvironment.UniqueName("rg-debris-"));
+        Directory.CreateDirectory(userData);
+        try
+        {
+            Check(new SimulationSettings { TracksidePhysics = false }.Save(userData), "DebrisAbsentSansObjet : réglages non écrits");
+            SteppedHost pace = new();
+            DriverInputs[] script = new DriverInputs[20_000];
+            for (int i = 0; i < script.Length; i++) script[i] = new DriverInputs { RequestedGear = 1, Throttle = 1f, RestartEngine = i < 500, SteeringWheelAngleRad = i < 2500 ? 0f : .6f };
+            GameHost host = GameHost.Create(new HostOptions
+            {
+                LoopOptions = pace.LoopOptions,
+                Content = new DirectoryHostContent(clientRoot, userData, HostEngine.Godot),
+                VehicleId = "2024_porsche_992_gt3_r",
+                StageId = "sebring",
+                WindowHandle = 0,
+                DriverOverride = new ScriptedDriver(script),
+            });
+            try
+            {
+                using SteppedHost running = pace.Start(host);
+                FrameView view = default;
+                const double frame = 1d / 60d;
+                using IncrementalHash hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+                int total = 0, debris = 0;
+                for (int i = 0; i < 5 * 60; i++)
+                {
+                    host.Tick(frame, ref view);
+                    pace.Advance(frame);
+                    ReadOnlySpan<ParticleSpawnView> spawns = host.Buffers.ParticleSpawns;
+                    total += spawns.Length;
+                    foreach (ParticleSpawnView p in spawns) if (p.Kind == (byte)ParticleKind.Debris) debris++;
+                    hash.AppendData(BitConverter.GetBytes(spawns.Length));
+                    hash.AppendData(MemoryMarshal.AsBytes(spawns));
+                }
+                string value = Convert.ToHexString(hash.GetHashAndReset());
+                Console.WriteLine($"  particules {total}, débris {debris}, empreinte {value}");
+                Check(debris == 0, $"DebrisAbsentSansObjet : {debris} particules Debris");
+                Check(value == ReferenceParticuleSansObjet, $"DebrisAbsentSansObjet : empreinte {value} différente de la référence {ReferenceParticuleSansObjet}");
+            }
+            finally { host.Dispose(); }
+        }
+        finally
+        {
+            try { Directory.Delete(userData, recursive: true); }
+            catch (IOException) { }
+        }
     }
 }
