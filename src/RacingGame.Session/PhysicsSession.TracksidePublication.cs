@@ -14,7 +14,7 @@ public sealed partial class PhysicsSession
         for (int i = 0; i < _tireBarriers.Length; i++) ids[i] = _tireBarriers[i].Id;
         if (_mobileWorld is { } mobiles) mobiles.Ids.CopyTo(ids.AsSpan(_tireBarriers.Length));
         Array.Sort(ids, StringComparer.Ordinal);
-        if (ids.Length > 128) throw new InvalidDataException("Trackside publication capacity exceeded.");
+        if (ids.Length > TracksideMotionArray.Capacity) throw new InvalidDataException("Trackside publication capacity exceeded.");
         for (int i = 1; i < ids.Length; i++)
             if (StringComparer.Ordinal.Equals(ids[i - 1], ids[i])) throw new InvalidDataException($"Duplicate trackside identity: {ids[i]}.");
         _tracksideBindingIds = ids;
@@ -68,7 +68,7 @@ public sealed partial class PhysicsSession
             }
             objects[j] = value;
         }
-        if (count > byte.MaxValue) throw new InvalidOperationException("Trackside publication exceeds its byte count.");
+        if (count > TracksideMotionArray.Capacity) throw new InvalidOperationException("Trackside publication exceeds its byte count.");
         return (objects, (byte)count);
     }
 

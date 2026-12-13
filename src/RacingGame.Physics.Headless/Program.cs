@@ -274,6 +274,7 @@ Run("mobiles bord de piste : rupture et réinitialisation", MobileObjectScenario
 Run("mobiles bord de piste : empreinte sans configuration", () => MobileObjectScenarios.UnconfiguredFingerprint(LoadSpecs(porscheConfigPath), Sebring()));
 Run("mobiles bord de piste : manifeste et repli", () => MobileObjectScenarios.Manifest(Path.Combine(stagesDirectory, "sebring")));
 Run("mobiles bord de piste : GrilleIdentiqueBoucle", () => MobileObjectScenarios.GrilleIdentiqueBoucle(Path.Combine(stagesDirectory, "sebring"), LoadConfiguration(VehicleManifest(ReferenceVehicle)), LoadSpecs(porscheConfigPath)));
+Run("mobiles bord de piste : PublicationTousCircuits", () => MobileObjectScenarios.PublicationTousCircuits(stagesDirectory, LoadConfiguration(VehicleManifest(ReferenceVehicle)), LoadSpecs(porscheConfigPath)));
 Run("bord de piste : ConeProjete", () => BordDePisteScenarios.ConeProjete(Path.Combine(stagesDirectory, "sebring")));
 Run("bord de piste : PanneauIntactLent", () => BordDePisteScenarios.PanneauIntactLent(Path.Combine(stagesDirectory, "sebring")));
 Run("bord de piste : PanneauCasseRapide", () => BordDePisteScenarios.PanneauCasseRapide(Path.Combine(stagesDirectory, "sebring")));

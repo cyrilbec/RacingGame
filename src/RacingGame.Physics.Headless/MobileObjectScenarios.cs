@@ -231,6 +231,24 @@ internal static class MobileObjectScenarios
             && fallback.Obstacles.SequenceEqual(originals), "profil invalide : signalement et conservation atomique de la collision source");
     }
 
+    /// <summary>Publication du bord de piste : chaque circuit à manifeste (Sebring 96 corps, Daytona 201 avec les morceaux) doit se composer et publier tous ses corps au reset.</summary>
+    public static void PublicationTousCircuits(string stagesDirectory, VehicleConfiguration configuration, VehicleSpecs specs)
+    {
+        foreach (string stageDirectory in Directory.EnumerateDirectories(stagesDirectory).OrderBy(d => d, StringComparer.Ordinal))
+        {
+            if (!File.Exists(Path.Combine(stageDirectory, "trackside_physics.json"))) continue;
+            Stream Open(string file) => File.OpenRead(Path.Combine(stageDirectory, file));
+            StageSetup stage = StagePackage.Read(Open).Load(Open);
+            if (stage.MobileObjects.Length + stage.TireBarriers.Length == 0) continue;
+            int bodies = stage.TireBarriers.Length + stage.MobileObjects.Sum(m => 1 + m.Pieces.Length);
+            ComposedSession composed = SessionComposer.Compose(new SessionCompositionRequest(configuration, specs, stage, new SimulationRate(SimulationRate.DefaultFrequencyHz)));
+            using PhysicsSession session = composed.Session;
+            PublishedStep reset = session.Reset(stage.GetSpawn(specs, out _));
+            Check(reset.TracksideObjectCount == bodies,
+                $"{Path.GetFileName(stageDirectory)} : {reset.TracksideObjectCount} corps publiés au reset, {bodies} attendus");
+        }
+    }
+
     /// <summary>Grille spatiale contre boucles complètes : session Sebring de 20 s lancée sur un mobile réel, empreinte identique au bit.</summary>
     public static void GrilleIdentiqueBoucle(string stageDirectory, VehicleConfiguration configuration, VehicleSpecs specs)
     {

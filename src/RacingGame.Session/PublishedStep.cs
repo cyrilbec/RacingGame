@@ -17,9 +17,11 @@ public struct TracksideMotion
     public byte Flags;
 }
 
-[InlineArray(128)]
+/// <summary>Capacité de la publication d'un pas ; bornée par le compteur d'un octet. Les morceaux d'un mobile comptent chacun (Daytona : 201).</summary>
+[InlineArray(Capacity)]
 public struct TracksideMotionArray
 {
+    public const int Capacity = byte.MaxValue;
     private TracksideMotion _first;
 }
 
