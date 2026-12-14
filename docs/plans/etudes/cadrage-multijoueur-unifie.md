@@ -1,6 +1,6 @@
 # Cadrage : multijoueur unifié (IA locale, IA distante et joueurs derrière une même connexion)
 
-**Statut** : en attente de décision
+**Statut** : décidé (C)
 **Date** : 2026-12-14
 
 ## Symptôme
@@ -128,13 +128,53 @@ Contrôles éliminatoires :
 
 ## Option retenue et pourquoi
 
-**Recommandation : C**, en attente de la décision de l'utilisateur.
-- Elle exerce en solo, à chaque partie, tout ce dont le réseau aura besoin : voitures fantômes, échange des contacts, messages datés, directeur de course.
-- Elle garde le déterminisme et la cadence, sans thread supplémentaire.
-- Passer plus tard au thread dédié de l'option B reste possible sans changer l'interface : il suffit de changer l'ordonnancement du transport en mémoire. On le fera si le coût processeur l'exige.
-- Elle laisse de côté l'exécution réellement parallèle des IA par rapport au joueur.
+**Décidé : C** (décision de l'utilisateur du 2026-12-14). L'option B est écartée : sa seule contribution propre, le parallélisme réel du monde des IA, est obtenue de façon reproductible par la variante en pipeline ci-dessous.
+- C exerce en solo, à chaque partie, tout ce dont le réseau aura besoin : voitures fantômes, échange des contacts, messages datés, directeur de course.
+- Elle garde le déterminisme et la cadence.
+- Cette option est aussi la plus proche de la pratique du domaine :
+  - les simulations courantes (Assetto Corsa, ACC, iRacing hors ligne) calculent l'IA dans le pas physique du joueur, avec un parallélisme synchronisé à chaque pas ;
+  - rFactor 2 et LMU font tourner le solo sur un serveur local ;
+  - aucune simulation majeure connue ne fait tourner l'IA sur un thread libre.
+
+  Ces informations viennent de connaissances générales et n'ont pas été vérifiées par une source pendant ce cadrage.
 
 **Inconnue décisive** : la qualité des contacts asymétriques. Il faut la mesurer avant de figer le reste (voir ci-dessous).
+
+### Exigence de conception : une latence fixe paramétrable
+
+Le transport en mémoire livre chaque message **à un pas fixé à l'avance** : le pas d'émission plus L lots, avec L entier et configurable (L = 1 par défaut). Jamais « dès qu'il arrive ». Ce choix garantit la reproductibilité dans tous les modes ci-dessous, et le même code servira le réseau, où L sera estimé et variable, mais daté.
+
+### Variante en pipeline (plan 1 : conception ; mise en service selon le banc)
+
+- **Mode synchrone** (livré en premier) : le monde des IA avance dans le thread de simulation, après le joueur, avec une latence d'un lot.
+- **Mode en pipeline** :
+  - le monde des IA calcule son pas N sur un thread dédié, pendant que le joueur calcule le sien ;
+  - chacun lit l'état de l'autre au pas N−1 ;
+  - un rendez-vous a lieu à chaque lot, sur le modèle de la barrière d'`OpponentWorkers`.
+
+  Le résultat doit être **identique au bit près au mode synchrone avec la même latence L**. C'est le critère de sortie.
+- **Activation** : seulement si le banc montre que le coût du pas avec 31 IA en mode synchrone menace la cadence à 1 000 ou 2 000 Hz.
+  - Le plan 1 prévoit l'interface d'ordonnancement et le scénario d'égalité au bit près.
+  - La mise en service peut attendre si le banc ne l'exige pas.
+- **Risque** : si le monde des IA prend du retard, le joueur attend au rendez-vous, comme avec les workers actuels. Le banc est obligatoire et aucun `AVERT` n'est toléré.
+
+### Rollback de la voiture du joueur (chantier UDP ; prérequis dans le plan 1)
+
+- **Principe** (*rollback netcode*, GGPO) : quand un événement de contact arrive en retard, la voiture du joueur :
+  - restaure son état N pas en arrière (`PhysicsSession.SaveState` et `LoadState`, `ISimulationStateStore`) ;
+  - applique l'impulsion au pas où elle a eu lieu ;
+  - re-simule jusqu'au présent.
+- **Usage** :
+  - inutile en solo, puisque la latence fixe d'un lot rend les événements toujours à l'heure ;
+  - indispensable en réseau, avec 20 à 150 ms de latence.
+- **Prérequis dans le plan 1** :
+  - les événements de contact sont datés au pas d'origine et portent l'impulsion complète (point, normale, impulsion) ;
+  - la voiture du joueur peut être sauvegardée seule, dans un tampon circulaire et sans allocation ;
+  - la mesure du coût est faite (voir « Mesures préalables »).
+- **Limites** :
+  - le couple de retour de force déjà envoyé ne peut pas être annulé : il faut lisser la correction, et le chantier UDP précisera comment ;
+  - l'état de piste partagé (gomme) doit être restauré avec la voiture, ou figé pendant la fenêtre de rollback.
+- **Au chantier UDP également** : la prédiction des voitures distantes par leurs commandes, avec un modèle simplifié, plutôt que par simple extrapolation de leur mouvement. Pour la préparer, les messages d'état transportent dès le plan 1 les dernières commandes de chaque voiture.
 
 ## Mesures préalables (premier prompt du plan)
 
@@ -144,7 +184,8 @@ Contrôles éliminatoires :
 
    On mesure la variation de vitesse des deux voitures, l'impulsion totale et l'interpénétration maximale. Seuil d'acceptation : ±10 %. Si le seuil n'est pas tenu, on revoit C (par exemple, contacts entre le joueur et une IA locale résolus dans le serveur) avant d'écrire la suite.
 2. **Reproductibilité actuelle.** Une course avec 8 `AiDriver` sur l'ovale est rejouée deux fois. Les poses de tous les adversaires sont-elles identiques au bit près ? Le résultat fixe la référence de parité.
-3. **Coût.** Le banc mesure le coût du pas avec 31 IA, avant le changement, comme référence.
+3. **Coût.** Le banc mesure le coût du pas avec 31 IA, avant le changement, comme référence. Ce chiffre décide aussi de la mise en service du mode en pipeline.
+4. **Coût du rollback.** On mesure la sauvegarde et la restauration de la seule voiture du joueur, puis la re-simulation de 50, 100 et 150 pas à 1 000 Hz. Cette mesure n'est pas bloquante pour le plan 1. Elle fixe la profondeur maximale de rollback possible pour le chantier UDP.
 
 ## Pré-mortem : causes et contre-mesures
 
@@ -160,6 +201,9 @@ Contrôles éliminatoires :
 | Un replay hybride ne re-simule pas au bit près (état de piste modifié par les autres voitures, impulsion datée au mauvais pas). | Scénario avec 8 IA, contacts et gomme activée. On enregistre ou on fige l'état de piste partagé, et on vérifie que les impulsions sont appliquées au même pas que dans la course d'origine. |
 | Les anciens replays ou les outils (`--ai-lap --record`, scénarios de rejeu) cassent. | Le format version 5 reste lisible. Le contrôle de compatibilité (`ReplayCompatibility`) reconnaît la nouvelle version. Les scénarios de rejeu existants passent inchangés. |
 | Les fichiers de replay deviennent trop gros. | Mesure de taille sur une course d'1 h avec 31 voitures, avec un seuil fixé au plan (ordre de grandeur visé : quelques dizaines de Mo). |
+| Le mode en pipeline diverge du mode synchrone (lecture d'un état N au lieu de N−1, ordre des contacts). | Scénario d'égalité au bit près entre le mode synchrone et le mode en pipeline, à latence L égale, avec 8 IA et des contacts. |
+| Le rendez-vous du pipeline provoque des saccades quand le monde des IA est en retard. | Banc à 1 000 et 2 000 Hz, 31 IA, sans `AVERT`. Le mode en pipeline n'est mis en service que s'il fait mieux que le mode synchrone au banc. |
+| Le rollback est impossible au chantier UDP (état du joueur non séparable, coût trop élevé, allocation). | Prérequis du plan 1 : sauvegarde de la seule voiture du joueur dans un tampon circulaire sans allocation, événements de contact datés et complets, mesure du coût (mesure 4). |
 | Le contre-la-montre est modifié par le passage obligatoire par `RaceServer`. | Contrôle au bit près sans adversaire (`TourOptimalScenarios`, empreinte du solveur). |
 | Le fichier `PhysicsSession` grossit au-delà de 500 lignes. | `AdvanceOpponents`, `OpponentWorkers` et `OpponentScheduler` sortent de la session vers le monde des IA. |
 
