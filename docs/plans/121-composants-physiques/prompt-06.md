@@ -1,0 +1,14 @@
+# Prompt 06 — Pneu : `TireTangentModel`
+
+Modèle : Sonnet, thinking high (égalité au bit, zéro allocation dans le pas)
+
+Contrats à lire : [contrat-extraction.md](contrat-extraction.md), [contrat-caracterisation.md](contrat-caracterisation.md).
+
+- Objectif : le calcul tangent du pneu (`StepTangent`, `ReleaseCarcass`) devient un composant ; `VehicleSimulator` n'en garde que le calcul de la surface et l'appel.
+- Fichiers de départ : `src/RacingGame.Physics/VehicleSimulator.TangentForces.cs` (`StepTangent`, `TangentResult`, `ReleaseCarcass`), `src/RacingGame.Physics/VehicleSimulator.TireForces.cs` (`ComputeTireForces`), `src/RacingGame.Physics/VehicleSimulator.SurfaceProfiles.cs` (`SurfaceProfile`, `SurfaceGripScale`, `IsPaved`), `src/RacingGame.Physics/Components/Tires/TangentDynamics.cs`, `src/RacingGame.Physics/Components/PhysicsModelState.cs` (`CarcassDeflectionMeters`, `CarcassTwistRadians`), `src/RacingGame.Physics/VehicleSimulator.State.cs` (`PreparePhysicsModelState`). Le sous-agent ne cherche rien d'autre.
+- `Components/Tires/TireTangentModel.cs`, `internal sealed class TireTangentModel(float[] carcassDeflection, float[] carcassTwist)` : les tableaux sont ceux de `PhysicsModelState` (même instance) ; recréé quand `_modelState` est remplacé ; pas de `Save`/`Load` (le bloc du mode les écrit déjà, octets inchangés). `TangentResult` devient public interne du composant ; les mêmes champs.
+- `TangentResult Step(int wheel, in TireTangentInput input, in PhysicsModelAxleSpecs axle, in TireModelSettings tire, ...)` : le sous-agent regroupe les arguments actuels de `StepTangent` dans `TireTangentInput` (`readonly ref struct`, `ReadOnlySpan` pour la surface) et en déduit le reste ; il garde `float`/`double` des variables actuelles.
+- Surface : `SurfaceProfile`, `SurfaceGripScale`, `AquaplaningScale`, `IsPaved`, `ClampGrip`, `SmoothUnit` dépendent de l'état du simulateur : ils restent dans `VehicleSimulator`, évalués pour chaque surface `i` dans le même ordre, et leurs résultats (`profile`, `gripScale` multiplié par `loadScales[i]` puis par l'aquaplanage, `paved`) passent par un tampon préalloué (champ, `SurfaceCount` entrées) lu par le composant dans les deux boucles de `StepTangent`. Une fonction pure sans dépendance (`ClampGrip`, `SmoothUnit`) peut rejoindre le composant ou un type statique voisin, corps inchangé.
+- Fichiers hors périmètre : thermique, usure, contamination, émissions (`ComputeTireForces` après l'appel), `TangentDynamics`.
+- Scénarios d'itération : `RG_ONLY="Empreinte du mode nouveau|caractérisation des composants|zéro allocation|instantané|pneu|échauffement de la bande|dévers|plats de pneu|composant"` ; banc avant et après.
+- Critère de sortie : empreintes inchangées ; allocation par pas inchangée ; coût dans le seuil ; plus de `PhysicsModelState` lu dans `VehicleSimulator.TangentForces.cs` ; `MinimumComponents` relevé de 1. Acquis : forme de `TireTangentInput`, coûts avant/après.

@@ -1,0 +1,42 @@
+# Chantier « Composants physiques » — index
+
+Orchestrateur : Haiku, thinking low
+
+Objectif : ranger les composants de `RacingGame.Physics` par domaine (`Components/<Domaine>/`) et en extraire le différentiel, le frein, le pneu, la suspension et la direction sans changer un bit ; prouver l'extensibilité par un pont bloqué ajouté sans toucher `VehicleSimulator*.cs`.
+
+## Prompt de lancement (à coller dans une nouvelle session)
+
+> /launch-plan 121-composants-physiques
+
+## Règles communes
+
+- Prompts 04 à 08 : `solver-m1.json` et `composants-m1.json` inchangées au bit près ; jamais `--update-fingerprints` ni `--update-characterization` après le prompt 01.
+- Prompts 04 à 07 : banc de coût avant et après, seuil +3 % (contrat-extraction). Aucun autre plan physique ne tourne pendant celui-ci.
+- Voitures : `2024_porsche_992_gt3_r`, `porsche_992_gt3_cup`, `mercedes_amg_gt3`, `indycar_2026_road`.
+- Validation : exception au règlement de `AGENTS.md` ; ce plan : `RG_ONLY` du prompt à chaque prompt, jamais la suite complète sans demande explicite de l'utilisateur.
+
+## Contrats figés
+
+- [contrat-composants.md](contrat-composants.md) : arborescence `Components/<Domaine>/`, espaces de noms, règles des analyseurs RG2003 à RG2007.
+- [contrat-extraction.md](contrat-extraction.md) : invariants d'égalité au bit, forme d'un composant, état, coût du pas, liste des nouveaux composants.
+- [contrat-caracterisation.md](contrat-caracterisation.md) : variantes de l'empreinte `composants-m1.json`, mesures et couverture remplies par le prompt 01.
+- [contrat-differentiel.md](contrat-differentiel.md) : API de `DifferentialModel`, constantes nommées, `DifferentialKind` et clé `kind`.
+- [contrat-suspension-direction.md](contrat-suspension-direction.md) : signatures de `SuspensionForceModel` et `SteeringModel`.
+- [contrat-pont-bloque.md](contrat-pont-bloque.md) : formule, cas numériques et scénarios du pont bloqué.
+
+## Acquis
+
+- Aucun prompt fait pour l'instant.
+
+## Prompts
+
+- [Prompt 01 — Mesure de référence et empreinte de caractérisation](prompt-01.md) — À faire
+- [Prompt 02 — Analyseurs : composants par domaine](prompt-02.md) — À faire — dépend de 01
+- [Prompt 03 — Déplacement des composants existants](prompt-03.md) — À faire — dépend de 02
+- [Prompt 04 — Différentiels : `DifferentialModel`](prompt-04.md) — À faire — dépend de 03
+- [Prompt 05 — Freins : `BrakeModel`](prompt-05.md) — À faire — dépend de 04
+- [Prompt 06 — Pneu : `TireTangentModel`](prompt-06.md) — À faire — dépend de 05
+- [Prompt 07 — Suspension et direction : `SuspensionForceModel`, `SteeringModel`](prompt-07.md) — À faire — dépend de 06
+- [Prompt 08 — Pont bloqué témoin](prompt-08.md) — À faire — dépend de 07
+- [Prompt 09 — Revue et bancs](prompt-09.md) — À faire — dépend de 08
+- [Prompt 10 — Finalisation](prompt-10.md) — À faire — dépend de 09 — essai en jeu
