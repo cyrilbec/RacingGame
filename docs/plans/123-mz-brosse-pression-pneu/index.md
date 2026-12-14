@@ -40,6 +40,8 @@ Objectif : remplacer la forme de chasse calée par une brosse discrétisée (`Di
 - Prompt 04 : FAIL préexistants (aussi sur `main`), non corrigés : `json : empreintes`, `hôte : vue rejouée`, `constantes physiques des pneus` (surcharge `staticStiffness` ignorée, TarmacDry).
 - Prompt 05 : `DiscreteBrushModel` (étapes 1 à 10), `GripFactor` et `CarcassStiffness` implémentés, conformes à l'oracle ; cas de référence à 1e-4, cadences 3,3e-6 (adhérence) et 1,1e-5 (au-delà) ; `PressureRatio` et `RadialStiffness` en NaN pour le prompt 06.
 - Prompt 05 : scénario cadences corrigé (exception à « intouchable », préférence de l'utilisateur) : paliers établis de 0,5 s au lieu de 0,06 s, seuils inchangés ; l'ancien masque lu à l'étape 4 ne sert plus (classe refaite à l'étape 5).
+- Prompt 06 : `_radialRate`, `UpdateRadialRates()` (dans `VehicleSimulator.Suspension.cs`, `VehicleSimulator.cs` à 500 lignes) et `PressureRatio` en place ; `pressureGrip` = 1 pour `discreteBrush` ; `Empreinte` inchangée au bit.
+- Prompt 06 : couple de colonne de la 992 GT3 R à -2,4 % de 1,45 à 1,95 bar ; bande du scénario abaissée à -25 % / -1 % (physique fait foi, exception à « intouchable »), coefficients du contrat inchangés.
 - Prompt 01 : AVERT du banc présents (boucle pilote 5,52 ms ; peloton 31 adversaires 1 000 Hz pluie, p99 5,10 ms), non confirmés au repos ; FAIL json et hôte préexistants, non analysés.
 
 ## Prompts
@@ -49,7 +51,7 @@ Objectif : remplacer la forme de chasse calée par une brosse discrétisée (`Di
 - [Prompt 03 — Squelettes et scénarios d'abord](prompt-03.md) — Fait — dépend de 02
 - [Prompt 04 — Variante, manifeste et état](prompt-04.md) — Fait — dépend de 03
 - [Prompt 05 — Brosse discrétisée](prompt-05.md) — Fait — dépend de 04
-- [Prompt 06 — Pression MF-Tyre 6.1](prompt-06.md) — À faire — dépend de 05
+- [Prompt 06 — Pression MF-Tyre 6.1](prompt-06.md) — Fait — dépend de 05
 - [Prompt 07 — Bascule de la Porsche 992 GT3 R et de l'IndyCar](prompt-07.md) — À faire — dépend de 06 — essai en jeu
 - [Prompt 08 — Bascule de la Cup et de l'AMG, retrait de l'ancienne voie](prompt-08.md) — À faire — dépend de 07 — essai en jeu
 - [Prompt 09 — Revue](prompt-09.md) — À faire — dépend de 08
