@@ -40,7 +40,8 @@ internal static class PowertrainPhysicsScenarios
         private const BindingFlags Any = BindingFlags.Public | BindingFlags.NonPublic;
 
         public static Type Type(string name, string prompt) =>
-            Physics.GetType("RacingGame.Physics." + name) ?? throw new InvalidOperationException($"API absente : {name} ({prompt})");
+            Physics.GetType("RacingGame.Physics." + name) ?? Physics.GetType("RacingGame.Physics.Components.Brakes." + name)
+            ?? throw new InvalidOperationException($"API absente : {name} ({prompt})");
 
         private static object?[] Convert(MethodBase method, object?[] args, string prompt)
         {

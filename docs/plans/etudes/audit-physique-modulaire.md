@@ -1,6 +1,6 @@
 # Audit : moteur physique et modèles de composants
 
-**Statut** : constat et proposition. Suivi : étapes 1 et 2 de la feuille de route faites (plan 120) ; l'inertie de roue, qui a deux valeurs, est reportée au plan des composants.
+**Statut** : constat et proposition. Suivi : étapes 1 et 2 de la feuille de route faites (plan 120), étape 3 faite (plan 121) ; l’inertie de roue a toujours deux valeurs, non unifiée par le plan 121.
 **Date** : 2026-12-13
 **Périmètre** : `src/RacingGame.Physics` (solveur, contrats, configuration) et blocs `physics` / `physicsModel` de `content/vehicles/*/vehicle.json`.
 
@@ -181,7 +181,7 @@ Les étapes sont ordonnées pour que chacune soit vérifiable par les empreintes
 
 1. **Retirer le mode historique.** Il faut d'abord convertir les scénarios synthétiques au mode `physicsModel`, puis supprimer les branches `_modelState is null`, l'adhérence statique et les paramètres dérivés du schéma. C'est le plus gros gain de lisibilité. Seule `solver.json` disparaît ou se régénère, avec incrément de `SolverRevision`.
 2. **Nettoyer les données.** Une seule source pour la masse non suspendue et les raideurs et amortissements radiaux. Refus des clés mortes dans `physics.tires.compounds`. Un seul bloc de carrossage. Arbitrer d'abord l'amortissement radial de la 992 Cup (600 contre 1 300 et 1 400 N·s/m) ; cet arbitrage change le comportement de cette voiture.
-3. **Extraire les composants sans changer les bits** : différentiels, freins, pneu, éléments de force, direction, chacun vers `Components/<Domaine>/` avec ses specs. Les constantes sans nom deviennent des paramètres dont la valeur par défaut garde les bits.
+3. **Extraire les composants sans changer les bits** (fait, plan 121) : différentiels, freins, pneu, éléments de force, direction, chacun vers `Components/<Domaine>/` avec ses specs. Les constantes sans nom deviennent des paramètres dont la valeur par défaut garde les bits.
 4. **Gabarits et fusion** dans le chargeur, avec schémas par catalogue et migration des quatre voitures sans changement de bits.
 5. **Suspension générique** : le plan issu de [cadrage-suspension-generique.md](cadrage-suspension-generique.md), à écrire après l'étape 3 pour qu'il porte sur des composants déjà isolés.
 6. **Nouveaux modèles par catégorie** : transmission Rally2 et répartition AWD, troisième ressort IndyCar, chaîne hydraulique des freins, carte de couple à charge partielle, gabarits BTCC et rallye. Chaque modèle arrive avec un scénario analytique et une voiture de test en headless.

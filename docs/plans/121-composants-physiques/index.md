@@ -26,6 +26,7 @@ Objectif : ranger les composants de `RacingGame.Physics` par domaine (`Component
 
 ## Acquis
 
+- Prompt 10 : finalisation. Contrôles ciblés passés (46 scénarios, échecs préexistants seulement : `json : configuration`, direction IndyCar, `host : frameview`, `freins : thermique manifeste`). Documentation mise à jour (architecture, aérodynamique, dégâts, README Physics et Headless). Essai en jeu non fait à ce stade.
 - Prompt 01 : coût moyen de la GT3 R à 1 000 Hz 14,5 à 14,7 µs ; 7 variantes, 73 empreintes ; flag `--update-characterization` avec `RG_JOBS=1`.
 - Prompt 01 : les quatre voitures ont cinématique et crémaillère sans `Linked` ; branche classique de suspension, anti-roulis classique, `_hasKinematics` faux, `_rackSteering` faux et `RigidAxleOf` non nul couverts seulement par les deux variantes ajoutées ; seul « non couvert » : essieu semi-rigide (`SemiRigid`).
 - Prompt 09 : revue sans écart de calcul ni de forme ; empreintes et caractérisation inchangées ; garde-fous RG2003 à RG2007 réussis. Banc 1 000 Hz contre la base (3 passes) : GT3 R +6 % (+2,8 % sur 9 passes, dans le bruit, à signaler), IndyCar −8,5 %, Mercedes −5 %, Cup −2,5 % ; 2 000 Hz de −6 % à +2 %. Temps réel sans `AVERT`. Seul échec : `host : frameview` (préexistant).
@@ -49,4 +50,4 @@ Objectif : ranger les composants de `RacingGame.Physics` par domaine (`Component
 - [Prompt 07 — Suspension et direction : `SuspensionForceModel`, `SteeringModel`](prompt-07.md) — Fait — dépend de 06
 - [Prompt 08 — Pont bloqué témoin](prompt-08.md) — Fait — dépend de 07
 - [Prompt 09 — Revue et bancs](prompt-09.md) — Fait — dépend de 08
-- [Prompt 10 — Finalisation](prompt-10.md) — À faire — dépend de 09 — essai en jeu
+- [Prompt 10 — Finalisation](prompt-10.md) — Fait — dépend de 09 — essai en jeu

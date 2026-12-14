@@ -120,7 +120,7 @@ Les clients et le launcher ne voient que `RacingGame.Host` (le client Unreal, sa
 
 ### RacingGame.Physics : le solveur
 
-Le cœur physique. `VehicleSimulator` calcule un pas de simulation du véhicule : pneus (modèle à brosse), suspension, transmission, aérodynamique, aides à la conduite, dégâts, carburant, eau et contamination des pneus. Chaque sous-système est un composant isolé dans `Simulation/`. Le module contient aussi les contrats publics (`Contracts/`, dont `IVehicleSimulation` et `DriverInputs`), le chargement des manifestes JSON (`Configuration/`), les requêtes de terrain (`Track/`) et des calculs de présentation purs (`Presentation/`, `Dashboard/`).
+Le cœur physique. `VehicleSimulator` calcule un pas de simulation du véhicule : pneus (modèle à brosse), suspension, transmission, aérodynamique, aides à la conduite, dégâts, carburant, eau et contamination des pneus. Chaque sous-système est un composant isolé dans `Components/<Domaine>/`. Le module contient aussi les contrats publics (`Contracts/`, dont `IVehicleSimulation` et `DriverInputs`), le chargement des manifestes JSON (`Configuration/`), les requêtes de terrain (`Track/`) et des calculs de présentation purs (`Presentation/`, `Dashboard/`).
 
 Trois exigences le caractérisent : aucune allocation mémoire pendant un pas, un déterminisme au bit près (même entrée, même résultat) et le repère ISO 8855 en unités SI. [README de la physique](../src/RacingGame.Physics/README.md) · [Modèle de pneus](tire-model.md) · [Aérodynamique](aerodynamics.md) · [Dégâts](degats.md)
 
