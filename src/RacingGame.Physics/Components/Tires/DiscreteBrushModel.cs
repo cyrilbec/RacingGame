@@ -3,15 +3,24 @@ using RacingGame.Physics.Contracts;
 namespace RacingGame.Physics.Components.Tires;
 
 /// <summary>
-/// Brosse discrétisée avec carcasse (plan 123, contrat-brosse). Squelette : <see cref="Step"/> renvoie <c>default</c>, la logique vient au prompt 05.
-/// Les tableaux sont ceux de <c>PhysicsModelState</c> (même instance).
+/// Brosse discrétisée avec carcasse (plan 123, contrat-brosse, étapes 1 à 10) : <c>N</c> éléments le long de l'empreinte, advectés par la
+/// vitesse de défilement (semi-lagrangien), couplés à la carcasse par dix itérations de point fixe sur le glissement de la base.
+/// Les tableaux sont ceux de <c>PhysicsModelState</c> (même instance). Les tampons de travail sont alloués au constructeur : <see cref="Step"/>
+/// n'alloue rien. Un seul appel à la fois par instance.
 /// </summary>
 internal sealed class DiscreteBrushModel
 {
     public const int MaxElements = 32;
+    private const int FixedPointIterations = 10;
 
     private readonly float[] _carcassDeflection, _carcassTwist, _brushDeflection;
     private readonly int[] _slidingMask;
+
+    // Working buffers (contract: allocated once). Index = element.
+    private readonly double[] _xi = new double[MaxElements], _weight = new double[MaxElements], _load = new double[MaxElements],
+        _tau = new double[MaxElements], _d0X = new double[MaxElements], _d0Y = new double[MaxElements], _g0 = new double[MaxElements],
+        _oldX = new double[MaxElements], _oldY = new double[MaxElements];
+    private readonly bool[] _sliding = new bool[MaxElements];
 
     internal DiscreteBrushModel(float[] carcassDeflection, float[] carcassTwist, float[] brushDeflection, int[] slidingMask, int elementCount)
     {
@@ -22,13 +31,249 @@ internal sealed class DiscreteBrushModel
         _brushDeflection = brushDeflection;
         _slidingMask = slidingMask;
         ElementCount = elementCount;
+        for (int i = 0; i < elementCount; i++) _xi[i] = -1d + (2d * i + 1d) / elementCount;
     }
 
     internal int ElementCount { get; }
 
-    internal TangentResult Step(int wheel, in TireTangentInput input, PhysicsModelAxleSpecs axle) => default;
+    internal TangentResult Step(int wheel, in TireTangentInput input, PhysicsModelAxleSpecs axle)
+    {
+        int n = ElementCount;
+        bool front = wheel < 2;
+        ReadOnlySpan<TireSurfaceContact> patch = input.Surfaces;
+        float longitudinalSpeed = input.LongitudinalSpeed, lateralSpeed = input.LateralSpeed, slipVelocity = input.SlipVelocity;
+        float speed = MathF.Abs(longitudinalSpeed);
+
+        // 1. Friction of the patch (same loop as TireTangentModel), then pressure grip factors.
+        double muX = 0d, muY = 0d, sliding = 0d, slidingX = 0d, velocityScale = 0d, gripMean = 0d, rolling = 0d, totalWeight = 0d, pavedWeight = 0d;
+        bool braking = longitudinalSpeed * slipVelocity < 0f;
+        for (int i = 0; i < patch.Length; i++)
+        {
+            float weight = patch[i].Weight;
+            if (weight <= 0f) continue;
+            SurfacePhysicsProfile profile = patch[i].Profile;
+            float gripScale = patch[i].GripScale;
+            totalWeight += weight;
+            if (patch[i].Paved) pavedWeight += weight;
+            muX += weight * profile.LongitudinalGrip * gripScale * input.ThermalGrip;
+            muY += weight * profile.LateralGrip * gripScale * input.ThermalGrip;
+            double lateralKinetic = profile.LateralSlidingGripFraction > 0f ? profile.LateralSlidingGripFraction : .7f;
+            sliding += weight * lateralKinetic;
+            slidingX += weight * (braking ? profile.BrakeSlip?.LockedGripFraction ?? lateralKinetic : profile.TractionSlip?.SpinningGripFraction ?? lateralKinetic);
+            velocityScale += weight * (profile.SlidingVelocityScaleMps > 0f ? profile.SlidingVelocityScaleMps : 4f);
+            gripMean += weight * gripScale * input.ThermalGrip;
+            if (patch[i].Paved && speed > .15f) rolling += weight * profile.RollingResistance;
+        }
+        if (axle.CamberCurvaturePerRad2 is { } curvature)
+            muY = TangentDynamics.CamberMu(muY, input.InwardCamber, axle.CamberOptimumRad ?? 0f, curvature);
+        if (!(totalWeight > 0d) || !(muX > 1e-9) || !(muY > 1e-9))
+        {
+            ReleaseCarcass(wheel, input.Dt);
+            return default;
+        }
+        double dp = input.PressureRatio;
+        muX *= TirePressureLaw.GripFactor(dp, axle.PressureGripLongitudinalLinear, axle.PressureGripLongitudinalQuadratic);
+        muY *= TirePressureLaw.GripFactor(dp, axle.PressureGripLateralLinear, axle.PressureGripLateralQuadratic);
+        if (!(muX > 1e-9) || !(muY > 1e-9))
+        {
+            ReleaseCarcass(wheel, input.Dt);
+            return default;
+        }
+
+        // 2. Footprint.
+        double fz = input.NormalLoad, wheelRadius = input.WheelRadius, dt = input.Dt;
+        double compression = Math.Min(fz / (double)input.TireRateNPerMeter, .5d * wheelRadius);
+        double halfLength = TangentDynamics.ContactHalfLength(wheelRadius, compression);
+        if (!(halfLength > 1e-6))
+        {
+            ReleaseCarcass(wheel, input.Dt);
+            return default;
+        }
+        double elementLength = 2d * halfLength / n, kx = axle.BrushStiffnessLongitudinalNPerM2 * elementLength, ky = axle.BrushStiffnessLateralNPerM2 * elementLength;
+        double cx = TirePressureLaw.CarcassStiffness(axle.CarcassLongitudinalStiffnessNPerM, dp, axle.PressureCarcassLongitudinalFactor);
+        double cy = TirePressureLaw.CarcassStiffness(axle.CarcassLateralStiffnessNPerM, dp, axle.PressureCarcassLateralFactor);
+
+        // 3. Load distribution (parabolic, cut by the water lift at the trailing side).
+        double sigma = input.TreadSpeed >= 0f ? 1d : -1d;
+        double lift = input.Lift * (pavedWeight / totalWeight), xiW = 1d - 2d * lift, weightSum = 0d;
+        for (int i = 0; i < n; i++)
+        {
+            double h = Math.Clamp((xiW - sigma * _xi[i]) * n / 2d + .5d, 0d, 1d);
+            _weight[i] = (1d - _xi[i] * _xi[i]) * h;
+            weightSum += _weight[i];
+        }
+        if (!(weightSum > 0d))
+        {
+            ReleaseCarcass(wheel, input.Dt);
+            return default;
+        }
+        for (int i = 0; i < n; i++) _load[i] = fz * _weight[i] / weightSum;
+
+        // 4. Semi-Lagrangian advection of the brush field.
+        double speedAlong = input.TreadSpeed + sigma * TangentDynamics.DefaultVn, shift = speedAlong * dt / halfLength;
+        int baseIndex = wheel * MaxElements * 2;
+        for (int i = 0; i < n; i++)
+        {
+            _oldX[i] = _brushDeflection[baseIndex + 2 * i];
+            _oldY[i] = _brushDeflection[baseIndex + 2 * i + 1];
+        }
+        for (int i = 0; i < n; i++)
+        {
+            double xiDeparture = _xi[i] + shift;
+            if (sigma * xiDeparture >= 1d)
+            {
+                _tau[i] = (sigma - _xi[i]) * halfLength / speedAlong;
+                _d0X[i] = 0d;
+                _d0Y[i] = 0d;
+            }
+            else
+            {
+                double position = (xiDeparture + 1d) * n / 2d - .5d;
+                _tau[i] = dt;
+                _d0X[i] = Interpolate(_oldX, n, position, sigma);
+                _d0Y[i] = Interpolate(_oldY, n, position, sigma);
+            }
+        }
+
+        // 5. Carcass coupling: class fixed once from the trial at v_s, then ten fixed-point iterations on the base slip v_sb.
+        double vsx = slipVelocity, vsy = -(double)lateralSpeed;
+        double slideSpeed = Math.Sqrt(vsx * vsx + vsy * vsy), velocityReference = velocityScale / totalWeight;
+        double kappaY = sliding / totalWeight, kappaX = slidingX / totalWeight, expSlide = Math.Exp(-slideSpeed / velocityReference);
+        double sumAx = 0d, sumAy = 0d, sumBx = 0d, sumBy = 0d;
+        for (int i = 0; i < n; i++)
+        {
+            _sliding[i] = false;
+            _g0[i] = kappaY + (1d - kappaY) * expSlide;
+            if (!(_load[i] > 0d)) continue;
+            double nx = kx * (_d0X[i] + vsx * _tau[i]) / (muX * _load[i]), ny = ky * (_d0Y[i] + vsy * _tau[i]) / (muY * _load[i]);
+            double u2 = nx * nx + ny * ny, u = Math.Sqrt(u2);
+            double kappa = u > 0d ? kappaY + (kappaX - kappaY) * nx * nx / u2 : kappaY;
+            _g0[i] = kappa + (1d - kappa) * expSlide;
+            if (!(u > 0d)) continue;
+            if (u > _g0[i]) _sliding[i] = true;
+            else
+            {
+                sumAx += kx * _d0X[i];
+                sumAy += ky * _d0Y[i];
+                sumBx += kx * _tau[i];
+                sumBy += ky * _tau[i];
+            }
+        }
+        double oldEx = _carcassDeflection[2 * wheel], oldEy = _carcassDeflection[2 * wheel + 1];
+        double vsbx = vsx, vsby = vsy, starX = oldEx, starY = oldEy;
+        for (int iteration = 0; iteration < FixedPointIterations; iteration++)
+        {
+            double slidingSumX = 0d, slidingSumY = 0d;
+            for (int i = 0; i < n; i++)
+            {
+                if (!_sliding[i]) continue;
+                double dx = _d0X[i] + vsbx * _tau[i], dy = _d0Y[i] + vsby * _tau[i];
+                double nx = kx * dx / (muX * _load[i]), ny = ky * dy / (muY * _load[i]);
+                double u = Math.Sqrt(nx * nx + ny * ny), scale = u > 0d ? Math.Min(1d, _g0[i] / u) : 1d;
+                slidingSumX += kx * dx * scale;
+                slidingSumY += ky * dy * scale;
+            }
+            starX = (sumAx + slidingSumX + sumBx * (vsx + oldEx / dt)) / (cx + sumBx / dt);
+            starY = (sumAy + slidingSumY + sumBy * (vsy + oldEy / dt)) / (cy + sumBy / dt);
+            vsbx = vsx - (starX - oldEx) / dt;
+            vsby = vsy - (starY - oldEy) / dt;
+        }
+
+        // 6 and 7. Elements at the final v_sb (class of step 5 kept), sums and aligning moment.
+        double forceXSum = 0d, forceYSum = 0d, brushMoment = 0d, slidingLoad = 0d;
+        int mask = 0;
+        for (int i = 0; i < n; i++)
+        {
+            double deltaX = 0d, deltaY = 0d;
+            if (_load[i] > 0d)
+            {
+                double dx = _d0X[i] + vsbx * _tau[i], dy = _d0Y[i] + vsby * _tau[i];
+                double nx = kx * dx / (muX * _load[i]), ny = ky * dy / (muY * _load[i]);
+                double u = Math.Sqrt(nx * nx + ny * ny);
+                if (u > 0d)
+                {
+                    double scale = Math.Min(1d, (_sliding[i] ? _g0[i] : 1d) / u);
+                    deltaX = dx * scale;
+                    deltaY = dy * scale;
+                    if (_sliding[i])
+                    {
+                        mask |= 1 << i;
+                        slidingLoad += _load[i];
+                    }
+                }
+            }
+            _brushDeflection[baseIndex + 2 * i] = (float)deltaX;
+            _brushDeflection[baseIndex + 2 * i + 1] = (float)deltaY;
+            double fx = kx * deltaX, fy = ky * deltaY;
+            forceXSum += fx;
+            forceYSum += fy;
+            brushMoment += _xi[i] * halfLength * fy - (starY + deltaY) * fx;
+        }
+        for (int i = n; i < MaxElements; i++)
+        {
+            _brushDeflection[baseIndex + 2 * i] = 0f;
+            _brushDeflection[baseIndex + 2 * i + 1] = 0f;
+        }
+        _slidingMask[wheel] = mask;
+        _carcassDeflection[2 * wheel] = (float)(forceXSum / cx);
+        _carcassDeflection[2 * wheel + 1] = (float)(forceYSum / cy);
+
+        // 8. After the brush: camber thrust, rolling resistance, grip clamp.
+        double fxOut = forceXSum, fyOut = forceYSum;
+        if (axle.CamberThrustPerRad is { } thrust)
+            fyOut += TangentDynamics.CamberThrust(thrust, input.InwardCamber, fz, (wheel & 1) == 0) * gripMean;
+        if (rolling > 0d) fxOut -= MathF.Sign(longitudinalSpeed) * rolling * fz;
+        float forceX = (float)fxOut, forceY = (float)fyOut, limitX = (float)(muX * fz), limitY = (float)(muY * fz);
+        TireGripMath.ClampGrip(ref forceX, ref forceY, limitX, limitY);
+
+        // 9. Torsion at standstill (same as TireTangentModel).
+        double slipStiffnessY = TangentDynamics.SlipStiffness(axle.BrushStiffnessLateralNPerM2, halfLength);
+        float twistMoment = 0f;
+        if (front && input.HasSteering)
+        {
+            double psi = _carcassTwist[wheel];
+            twistMoment = (float)TangentDynamics.TorsionStep(ref psi, -input.TwistDelta / dt, Math.Abs((double)input.TreadSpeed),
+                TangentDynamics.RelaxationLength(slipStiffnessY, cy), axle.CarcassTorsionalStiffnessNmPerRad, 0d, fz,
+                Math.Min(muX, muY), halfLength, TangentDynamics.DefaultVn, dt);
+            _carcassTwist[wheel] = (float)psi;
+        }
+        else _carcassTwist[wheel] = 0f;
+
+        // 10. Output.
+        float trail = MathF.Abs(forceY) >= 1f ? (float)(-brushMoment / forceY) : 0f;
+        return new TangentResult(forceX, forceY, (float)brushMoment + twistMoment, twistMoment, trail, (float)(slidingLoad / fz),
+            limitX, limitY, (float)cx, (float)cy);
+    }
+
+    /// <summary>Linear interpolation of the old field at a fractional element position; zero at the leading edge (cell centre + half a cell).</summary>
+    private static double Interpolate(double[] field, int n, double position, double sigma)
+    {
+        if (sigma > 0d)
+        {
+            if (position <= 0d) return field[0];
+            if (position >= n - .5d) return 0d;
+            if (position >= n - 1d) return field[n - 1] * (1d - (position - (n - 1d)) / .5d);
+        }
+        else
+        {
+            if (position <= -.5d) return 0d;
+            if (position <= 0d) return field[0] * ((position + .5d) / .5d);
+            if (position >= n - 1d) return field[n - 1];
+        }
+        int index = (int)position;
+        double fraction = position - index;
+        return field[index] + (field[index + 1] - field[index]) * fraction;
+    }
 
     internal void ReleaseCarcass(int wheel, float dt)
     {
+        for (int axis = 0; axis < 2; axis++)
+            _carcassDeflection[2 * wheel + axis] =
+                (float)TangentDynamics.ReleaseDeflection(_carcassDeflection[2 * wheel + axis], TangentDynamics.UnloadedTau, dt);
+        _carcassTwist[wheel] = (float)TangentDynamics.ReleaseDeflection(_carcassTwist[wheel], TangentDynamics.UnloadedTau, dt);
+        int baseIndex = wheel * MaxElements * 2;
+        for (int i = 0; i < 2 * MaxElements; i++)
+            _brushDeflection[baseIndex + i] = (float)TangentDynamics.ReleaseDeflection(_brushDeflection[baseIndex + i], TangentDynamics.UnloadedTau, dt);
+        _slidingMask[wheel] = 0;
     }
 }

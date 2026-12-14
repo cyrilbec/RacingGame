@@ -102,7 +102,7 @@ internal static class BrosseDiscretiseeScenarios
         Console.WriteLine($"  a = {a:F5} m ; adhérence et chasse conformes pour N = 10, 20, 32, carcasse × 1 et × 0,4");
     }
 
-    /// <summary>Cohérence entre 400, 1 000, 2 000 et 4 000 Hz (N = 20) : balayage en continuation, 0,05° par palier de 0,06 s.</summary>
+    /// <summary>Cohérence entre 400, 1 000, 2 000 et 4 000 Hz (N = 20) : balayage en continuation, 0,05° par palier de 0,5 s (paliers établis, prompt 05, décision de l'orchestrateur).</summary>
     public static void RateConsistency()
     {
         int[] rates = [400, 1000, 2000, 4000];
@@ -114,7 +114,7 @@ internal static class BrosseDiscretiseeScenarios
         {
             Wheel wheel = NewWheel(n);
             float dt = 1f / rates[r];
-            int hold = (int)MathF.Round(.06f / dt);
+            int hold = (int)MathF.Round(.5f / dt);
             sweep[r] = new TangentResult[steps];
             for (int i = 0; i < steps; i++)
             {

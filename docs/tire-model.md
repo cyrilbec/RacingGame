@@ -139,6 +139,19 @@ La carcasse règle la **réponse transitoire** du pneu, sans changer son régime
 
 Non modélisés : effet du carrossage sur `Mz` et sur l’angle de glisse de crête, carrossage dynamique arrière (gain à la course). Scénario : `TireCamberScenarios` (voir le README de `RacingGame.Physics.Headless`).
 
+## Brosse discrétisée
+
+Variante `physicsModel.tireModel = discreteBrush` (plan 123), implémentée par `DiscreteBrushModel` ; le contrat pas à pas est `docs/plans/123-mz-brosse-pression-pneu/contrat-brosse.md`, le prototype hors jeu `tools/pneu/brosse_discretisee.py`. Sources : Pacejka, *Tire and Vehicle Dynamics* (2012), chap. 3 (brosse, carcasse, chasse pneumatique) ; modèle TreadSim (empreinte discrétisée, advection).
+
+- Empreinte : `ρ = min(F_z / k_z, 0,5 r)`, `a = √(2 r ρ)`, `N` éléments de centres `ξ_i = −1 + (2i+1)/N`, raideurs `k_x = c_px Δx`, `k_y = c_py Δx`, `Δx = 2a/N`.
+- Charge parabolique `q_i = F_z w_i / W`, `w_i = (1 − ξ_i²) h_i` ; `h_i` coupe le côté de sortie quand l'eau soulève l'empreinte (`ξ_W = 1 − 2L`).
+- Advection semi-lagrangienne à la vitesse `s = u_r + σ v_n` : le champ de déflexion `δ` est interpolé au pied de la caractéristique, l'élément entrant repart de 0 et accumule `v_s τ`.
+- Couplage carcasse : classe glissant/adhérent fixée une fois par pas à `|v_s|`, puis dix itérations de point fixe sur le glissement de la base `v_sb = v_s − (e* − e)/dt` avec `e* = (A + S + B (v_s + e/dt)) / (c + B/dt)`.
+- Frottement par élément : `δ_i = δᵗ_i min(1, g/u_i)` (glissant) ou `min(1, 1/u_i)` (adhérent), `g = κ + (1 − κ) exp(−|v_s|/v_ref)`.
+- Sorties : `F = Σ f_i`, `M_b = Σ (x_i f_iy − y_i f_ix)`, `y_i = e*_y + δ_iy`, chasse `−M_b/F_y` ; poussée de carrossage, roulement, borne d'adhérence puis torsion à l'arrêt comme le modèle à brosses. Stationnaire en adhérence : `F_j = 2 c_pj a² v_sj / s` et chasse `(a/3)(1 − 1/N²)`.
+- Pression : `GripFactor` multiplie `μ_x`, `μ_y` et `CarcassStiffness` les raideurs de carcasse (`TirePressureLaw`).
+- État : `PhysicsModelState.BrushDeflectionMeters` (`float[4·32·2]`) et `BrushSlidingMask` ; aucune allocation par pas.
+
 ## Déformation visuelle
 
 Le pneu se déforme à l’écran (écrasement de la bande, gonflement du flanc, décalage latéral et longitudinal de l’empreinte, inclinaison sur vibreur ou carrossage). Cette déformation est **purement visuelle** : elle ne change aucun effort, aucun état ni `TireDeflectionMeters`. Le HUD en reprend la forme (voir plus haut) au lieu de lire `TireDeflectionMeters`.

@@ -10,8 +10,8 @@ internal static class TirePressureLaw
     internal static double RadialStiffness(double nominal, double dp, double pfz1) => double.NaN;
 
     /// <summary><c>nominal (1 + p_cf3 dp)</c>.</summary>
-    internal static double CarcassStiffness(double nominal, double dp, double pcf3) => double.NaN;
+    internal static double CarcassStiffness(double nominal, double dp, double pcf3) => nominal * (1d + pcf3 * dp);
 
     /// <summary><c>max(0, 1 + p_p3 dp + p_p4 dp²)</c>.</summary>
-    internal static double GripFactor(double dp, double pp3, double pp4) => double.NaN;
+    internal static double GripFactor(double dp, double pp3, double pp4) => Math.Max(0d, 1d + pp3 * dp + pp4 * dp * dp);
 }

@@ -41,7 +41,7 @@ Lu par les prompts 02, 03, 05, 08, 09. Un prompt peut ajouter, pas renommer. Seu
 ## Propriétés (scénarios du prompt 03)
 
 - Adhérence stationnaire, sans élément glissant (`v_s/s = 1e-4`, `μ = 1,6`, `F_z = 4 000 N`) : `F_j = 2 c_pj a² v_sj / s` et `−M_b/F_y = (a/3)(1 − 1/N²)`, à 1e-5 relatif près, quelle que soit la carcasse.
-- Même régime stationnaire à 400, 1 000, 2 000 et 4 000 Hz : écarts ≤ 1e-5 relatif en adhérence, et ≤ la tolérance du prototype au-delà du pic.
+- Même régime stationnaire à 400, 1 000, 2 000 et 4 000 Hz (comparaison en régime établi par palier : environ 0,5 s par angle, en continuation) : écarts ≤ 1e-5 relatif en adhérence, et ≤ la tolérance du prototype au-delà du pic.
 - Marche arrière : chasse de signe opposé.
 - Finitude : vitesses 0, 0,5, 5, 30 et 90 m/s × charges 0, 100, 4 000 et 8 000 N × pas 0,25, 1 et 2,5 ms × α 0, 5, 30 et 90° × taux de glissement −1, 0 et 0,2 ; 200 pas par combinaison ; sorties finies, avec `|F_x| ≤ LimitX` et `|F_y| ≤ LimitY` à 1e-4 près.
 
