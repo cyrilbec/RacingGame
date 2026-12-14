@@ -26,7 +26,7 @@ Décisions déjà prises par l'utilisateur :
     - Les poses des IA relues à partir des états restent à moins de 1 cm de l'original, interpolation comprise.
     - Les replays de commandes existants (version 5) se relisent sans changement.
 - **Essai en jeu.** Sebring, Porsche 992 GT3 Cup, 8 IA locales choisies dans le launcher. On pousse une IA par l'arrière et on la percute sur le côté en courbe. Aucun rebond, accrochage ni téléportation perceptible, et pas de saccade des IA. Le chrono et le classement s'affichent.
-- **Réseau, scénario et mesure (plans 3 à 5).** Un serveur et deux clients sans rendu tournent sur la même machine, reliés par UDP réel en boucle locale, avec une latence injectée de 100 ms ± 20 ms et 2 % de pertes.
+- **Réseau, scénario et mesure (plan 3 sur le transport en mémoire, puis plan 4 en UDP réel).** Un serveur et deux clients sans rendu tournent sur la même machine. Ils sont d'abord reliés par le transport en mémoire, puis par UDP réel en boucle locale, avec une latence injectée de 100 ms ± 20 ms et 2 % de pertes.
   - **Position des voitures distantes** : hors contact, l'écart entre la position affichée et la position réelle reste sous 0,5 m à 250 km/h, prédiction comprise.
   - **Contacts en réseau** : la variation de vitesse et l'impulsion restent à ±20 % du contact symétrique, rollback compris.
   - **Bande passante** : avec 32 voitures, chaque client reçoit moins de 1 Mbit/s. Le serveur envoie moins de 5 Mbit/s au total avec 8 joueurs humains, ce qui permet d'héberger sur une connexion domestique.
@@ -40,7 +40,7 @@ Décisions déjà prises par l'utilisateur :
 ## Priorité et hors périmètre
 
 - **Priorité** : le ressenti du solo reste intact, en contacts comme en cadence, quitte à allonger le chantier.
-- **Dans le périmètre depuis l'ajout de l'utilisateur** : le **multijoueur complet en réseau**, avec le transport UDP, le serveur dédié, l'hébergement, les contacts et le rollback. Il fait l'objet des plans 3 à 5 (voir la section « Multijoueur en réseau »).
+- **Dans le périmètre depuis l'ajout de l'utilisateur** : le **multijoueur complet en réseau**, avec le transport UDP, le serveur dédié, l'hébergement, les contacts et le rollback. Sa logique se construit sans réseau au plan 3, puis l'UDP arrive aux plans 4 et 5 (voir la section « Multijoueur en réseau »).
 - **Hors périmètre** :
   - la traversée de NAT, les relais et le serveur maître (liste publique des parties) ;
   - la recherche automatique d'adversaires (*matchmaking*), les comptes de joueurs et les classements en ligne ;
@@ -196,7 +196,7 @@ Le transport en mémoire livre chaque message **à un pas fixé à l'avance** : 
   - l'état de piste partagé (gomme) doit être restauré avec la voiture, ou figé pendant la fenêtre de rollback.
 - **Au chantier UDP également** : la prédiction des voitures distantes par leurs commandes, avec un modèle simplifié, plutôt que par simple extrapolation de leur mouvement. Pour la préparer, les messages d'état transportent dès le plan 1 les dernières commandes de chaque voiture.
 
-## Multijoueur en réseau (plans 3 à 5)
+## Multijoueur en réseau (plans 3 à 5, d'abord sans réseau)
 
 ### Choix décidés par l'utilisateur (2026-12-14)
 
@@ -315,5 +315,5 @@ Ce découpage respecte la règle d'au plus deux plans écrits et non commencés 
 
 1. **La taille du plan 1.** Le découpage est décidé : d'abord sans réseau (voir « Découpage décidé »). Avec le replay hybride, le plan 1 approche ou dépasse 10 prompts. `/write-plan` devra regrouper (par exemple le format et l'enregistreur dans un même prompt), ou reporter au plan 2 le fantôme du meilleur tour.
 2. **Le projet et sa catégorie.** Un seul projet `RacingGame.Race` (contrat de connexion et serveur), ou deux projets séparés : le contrat de connexion, référencé par l'hôte, et le serveur, référencé par l'hôte et plus tard par le serveur dédié ?
-3. **Le contenu sur le serveur dédié.** Le serveur a besoin des données physiques des voitures et des circuits (`vehicle.json`, tracé, terrain), mais pas des modèles 3D (`.glb`). Un paquet de serveur réduit est-il prévu, ou le serveur lit-il le dossier `content/` complet ? À trancher au plan 3.
+3. **Le contenu sur le serveur dédié.** Le serveur a besoin des données physiques des voitures et des circuits (`vehicle.json`, tracé, terrain), mais pas des modèles 3D (`.glb`). Un paquet de serveur réduit est-il prévu, ou le serveur lit-il le dossier `content/` complet ? À trancher au plan 4.
 4. **La perception de l'IA.** Elle ne voit pas les autres voitures. On garde ce comportement pour la parité. L'évitement est un chantier distinct.
