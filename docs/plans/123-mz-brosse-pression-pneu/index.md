@@ -31,6 +31,7 @@ Objectif : remplacer la forme de chasse calée par une brosse discrétisée (`Di
 - Prompt 02 : l'étape 6 déclasse des éléments classés glissants : régime parasite au grand glissement depuis zéro et cadences incohérentes au-delà du pic ; à corriger avant reprise.
 - Prompt 02 (bande 0,35) : bloqué sur les cadences ; bande tenue (MzRatio 0,355-0,387 pour N de 16 à 32) ; cadences incohérentes dès 0,9 α_pic (dM_b 0,097 à 4 kHz) et au-delà du pic (dF_y 2e-2 à 4e-2 avec rampe, jusqu'à 7,6 à froid) ; cause probable : reclassement de l'étape 6 et advection à pas de 0,25 ms.
 - Prompt 02 (contrat étapes 5-6 corrigées) : bloqué sur les cadences ; adhérence concordante (< 3e-6) ; au-delà du pic, divergence (dF_y 1,5 à 32) : boucle de carcasse à 4 kHz (gain ≈ 1,2) et S figé à v_s à pas grossier. Piste testée hors contrat : g à |v_s| et 3 itérations de S, concordance à 4 chiffres sur 6 cas, mais rompt « sans itération ».
+- Prompt 02 (étape 5 en 3 itérations) : bloqué sur les cadences ; au-delà du pic, 3 itérations ne convergent pas (400 Hz, et 1 000 Hz à 10°) ; 10 itérations concordent en essai (F_y 6 092 N à 5°, identique aux 4 cadences) ; MzRatio 0,355-0,407, N=16 de la 992 GT3 R à 0,3547, au bord de la bande.
 - Prompt 01 : AVERT du banc présents (boucle pilote 5,52 ms ; peloton 31 adversaires 1 000 Hz pluie, p99 5,10 ms), non confirmés au repos ; FAIL json et hôte préexistants, non analysés.
 
 ## Prompts
