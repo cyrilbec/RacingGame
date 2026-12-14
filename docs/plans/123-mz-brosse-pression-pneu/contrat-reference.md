@@ -21,5 +21,39 @@ Rapport « texture FFB », une ligne par voiture : `R98`, `MzRatio`, `HF_sous`, 
 ## Prototype (prompt 02, `tools/pneu/brosse_discretisee.py`)
 
 - `ElementCount`, `OpponentElementCount`, ondulation admise et tolérance entre cadences : reportés dans [contrat-brosse.md](contrat-brosse.md), section « Réglé par le prototype ».
-- Par voiture : MzRatio du prototype, indicateur R98, `F_y` max et angle du pic, comparés au modèle actuel (`BrushCarcass` avec `decayExponent` 2).
-- Cas de référence : entrées complètes (`F_z`, `r`, raideurs, μ, κ, `v_ref`, `u_r`, `v_s`, dt, nombre de pas, N, pression), puis sorties `F_x`, `F_y`, `M_b` et `Saturation` après le dernier pas. Au moins 8 cas : adhérence, pic, glissement, freinage combiné, marche arrière, 0,5 m/s, levée d'eau 0,5, pression 1,45 bar. Tolérance des scénarios C# : 1e-4 relatif, plancher 1e-3 N et 1e-4 N·m.
+Mesures du 14 décembre 2026 (contrat-brosse à la lettre : dix itérations, classe fixée à l'étape 5), roue avant extérieure, 17 m/s, 1 000 Hz, μ = 1,6, κ = 0,7, `v_ref` = 4 m/s (un seul profil de sol ; résistance au roulement et carrossage à 0). Le balayage de la brosse se fait en continuation (état conservé d'un α au suivant, pas de 0,05°, 60 pas par α) ; le modèle actuel est recopié (`TangentDynamics.Step` + `TrailShape`, `decayExponent` 2, `slidingTrailFraction` −0,12) et balayé à froid par pas de 0,25°.
+
+**Par voiture, N = 32 (`ElementCount`) contre le modèle actuel** (`F_z` = charge extérieure, N ; `M_b` max en N·m ; α en degrés) :
+
+| Voiture | `F_z` | `F_y` max actuel / brosse | α du pic `F_y` actuel / brosse | MzRatio actuel / brosse | R98 actuel / brosse (%) | `M_b` max brosse | α du pic de `M_b` brosse |
+|---|---|---|---|---|---|---|---|
+| 2024_porsche_992_gt3_r | 4 200,04 | 6 720,0 / 6 121,3 | 5,75 / 4,45 | 0,4633 / 0,3791 | 15,57 / 23,76 | 70,96 | 1,36 |
+| porsche_992_gt3_cup | 4 213,5 | 6 741,6 / 6 048,1 | 7,00 / 5,30 | 0,4634 / 0,3875 | 15,61 / 25,03 | 72,45 | 1,66 |
+| mercedes_amg_gt3 | 4 871,4 | 7 794,0 / 7 046,2 | 6,50 / 4,90 | 0,4635 / 0,3839 | 15,65 / 24,41 | 87,38 | 1,51 |
+| indycar_2026_road | 3 337,5 | 5 340,0 / 4 777,1 | 7,25 / 5,50 | 0,4633 / 0,3874 | 15,49 / 25,23 | 53,56 | 1,71 |
+
+- R98 ci-dessus = `M_b` de la roue seule à `F_y` = 98 % du maximum, divisé par le maximum de `M_b` : il n'inclut ni la chasse mécanique ni le couple de colonne, d'où l'écart avec les 82 à 93 % mesurés au prompt 01 (rapport « texture FFB » de la voiture complète). Il est cependant plus haut pour la brosse que pour le modèle actuel recopié (+8 à +10 points), ce qui va dans le sens de la bande 75 à 92 % ; à vérifier en jeu aux prompts 07 et 08.
+- `F_y` max : la brosse est 9 à 11 % plus basse et le pic arrive 1,3 à 1,7° plus tôt (modèle actuel : μ 1,6 plein au pic ; brosse : la répartition de charge parabolique fait glisser la queue de l'empreinte avant). Cet écart est à traiter aux prompts 07 et 08 par les leviers physiques (μ du composé, raideurs), jamais par un paramètre de forme.
+- Ondulation (écart type de `M_b` / moyenne à 0,9 α_pic, 1 000 Hz) : au plus 4,5e-16 pour N = 10 à 32 à 50 m/s, au plus 2,8e-8 à 5, 20, 50 et 90 m/s (N = 20).
+- Cadences 400 à 4 000 Hz (N = 20) : `F_y` ≤ 2,8e-6 en adhérence, ≤ 1,5e-7 au pic et au-delà ; `M_b` ≤ 1,9e-5 au pic et au-delà (voir contrat-brosse).
+- Finitude (N = 20, vitesses 0 / 0,5 / 5 / 90 m/s × charges 0 / 100 / 1 000 / 4 000 / 8 000 N × pas 1 et 2,5 ms × α 0 / 5 / 30 / 90° × taux −1 / 0 / 0,2 ; 200 pas) : 480 combinaisons par voiture, toutes finies, 0 hors borne, `|F| / (μ F_z)` ≤ 0,9935.
+- Propriétés analytiques (adhérence, `v_s/s` = 1e-4, `F_z` = 4 000 N, 992 GT3 R, carcasse × 1 et × 0,4, N = 10, 20, 32) : `F_y` à 2,1e-6 relatif de `2 c_py a² v_s / s`, chasse à 3,2e-8 relatif de `(a/3)(1 − 1/N²)` ; marche arrière : `F_y` et `M_b` d'amplitude égale, de signe opposé.
+- Coût (décompte à la main, `cmd_cout`) : 266 opérations flottantes par élément et par pas (étape 5 : 190, avec l'essai et les dix itérations ; étapes 3, 4, 6, 7 : 76) plus 90 constantes par roue. À 0,5 à 1 ns par opération : N = 32, 4,3 à 8,6 µs par roue, 17 à 34 µs pour quatre roues (1,7 à 3,4 % du pas de 1 ms) ; N = 10, 1,4 à 2,8 µs par roue. Grille de 32 voitures à N = 10 : 352 µs par lot à 1 ns par opération (contre 497 µs mesurés pour la grille actuelle au prompt 01) ; à N = 16, 556 µs.
+
+**Cas de référence** (992 GT3 R, `r` = 0,3475 m, `F_z` = 4 200,04154 N, `k_z` nominal = 275 000 N/m, `c_px` = 6,3e6, `c_py` = 9,3e6 N/m², `c_x` = 480 000, `c_y` = 515 000 N/m, `k_ψ` = 600 N·m/rad, μ = 1,6, κ = 0,7, `v_ref` = 4 m/s, torsion et `lift` selon le tableau, état initial nul, `u_r` en m/s, `v_s` en m/s, dt en s ; générés par `python -I tools/pneu/brosse_discretisee.py cas 32 10 4.45`, 9 chiffres significatifs, valeurs après le dernier pas) :
+
+| Cas | N | u_r | v_sx | v_sy | lift | dt | pas | pression | F_x | F_y | M_b | Saturation |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| adhérence | 32 | 17 | 0 | 0.00171 | 0 | 0.001 | 400 | nominale | 0 | 19.7432311 | -0.677369279 | 0 |
+| pic | 32 | 17 | 0 | 1.32300285 | 0 | 0.001 | 400 | nominale | 0 | 6121.28369 | -2.66130138 | 0.907668375 |
+| glissement | 32 | 17 | 0 | 3.61346155 | 0 | 0.001 | 400 | nominale | 0 | 5520.94526 | 2.22044605e-15 | 1 |
+| freinage combiné | 32 | 17 | -2.5 | 1.1887558 | 0 | 0.001 | 400 | nominale | -1825.69198 | 5402.18605 | 3.87106158 | 1 |
+| marche arrière | 32 | -10 | 0 | 1 | 0 | 0.001 | 400 | nominale | 0 | 6274.12444 | -8.8817842e-15 | 1 |
+| 0,5 m/s | 32 | 0.5 | 0 | 0.05 | 0 | 0.001 | 400 | nominale | 0 | 5893.06403 | -38.4604135 | 0.453193631 |
+| levée d'eau 0,5 | 32 | 17 | 0 | 1.1887558 | 0.5 | 0.001 | 400 | nominale | 0 | 2852.75035 | -157.500546 | 0.131314056 |
+| pression 1,45 bar | 32 | 17 | 0 | 1.1887558 | 0 | 0.001 | 400 | 1,45 bar (`p_fz1` 0,7, `p_cfx3` = `p_cfy3` 0,5, `p0` 1,95) | 0 | 6195.26205 | -0.665793056 | 0.975247072 |
+| adversaire, 2 kHz | 10 | 30 | 0 | 1.57223338 | 0 | 0.0005 | 800 | nominale | 0 | 5578.58599 | -28.9255632 | 0.647761194 |
+| glissement, 400 Hz | 32 | 17 | 0 | 3.61346155 | 0 | 0.0025 | 100 | nominale | 0 | 5520.94526 | -1.77635684e-15 | 1 |
+
+- Sens du tableau : `M_b` au pic et au-delà est faible (chasse tombée), et les valeurs en e-15 sont du bruit d'arrondi (comparaison par le plancher 1e-4 N·m).
+- Tolérance des scénarios C# : 1e-4 relatif, plancher 1e-3 N et 1e-4 N·m.

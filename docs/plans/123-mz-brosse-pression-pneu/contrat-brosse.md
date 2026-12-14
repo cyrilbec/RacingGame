@@ -47,6 +47,11 @@ Lu par les prompts 02, 03, 05, 08, 09. Un prompt peut ajouter, pas renommer. Seu
 
 ## Réglé par le prototype (prompt 02)
 
-- `ElementCount` = à fixer ; `OpponentElementCount` = à fixer (plus petit N admissible).
-- Ondulation admise (écart type de `M_b` / moyenne, glissement constant, 50 m/s, 1 000 Hz) : à fixer.
-- Tolérance de cohérence entre cadences au-delà du pic : à fixer.
+Mesuré par `tools/pneu/brosse_discretisee.py` avec les étapes 1 à 10 ci-dessus (dix itérations à l'étape 5), quatre voitures, roue extérieure avant (1,4 × la charge statique), 17 m/s.
+
+- `ElementCount` = **32**. MzRatio à N = 10, 16, 20, 24, 32 : 992 GT3 R 0,3962 / 0,3547 / 0,3661 / 0,3745 / 0,3791 ; Cup 0,4063 / 0,3665 / 0,3745 / 0,3781 / 0,3875 ; AMG GT3 0,4008 / 0,3616 / 0,3713 / 0,3735 / 0,3839 ; IndyCar 0,4073 / 0,3664 / 0,3742 / 0,3783 / 0,3874. Écart maximal à N = 32 : 0,0199 (N = 10), 0,0244 (16), 0,0132 (20), 0,0104 (24, AMG GT3 : juste au-dessus de 0,01, d'où 32).
+- `OpponentElementCount` = **10** (écart maximal à N = 32 : 0,0199 ≤ 0,03, et N = 16, 20, 24 restent ≤ 0,0244).
+- Bande MzRatio 0,35 à 0,55 : respectée pour tout N de 10 à 32 (minimum 0,3547 : 992 GT3 R, N = 16 ; 0,3791 à 0,3875 à N = 32).
+- Ondulation admise (écart type de `M_b` / moyenne, glissement constant, 0,9 α_pic, 50 m/s, 1 000 Hz) : **1e-6**. Mesuré à N = 32 : au plus 4,5e-16 (régime établi exactement constant), soit 6,8e-16 une fois multiplié par 1,5 ; au plus 2,8e-8 sur les vitesses 5 à 90 m/s à N = 20. La valeur 1e-6 est un plancher qui absorbe l'arrondi de l'état `float` en C#.
+- Tolérance de cohérence entre cadences (400, 1 000, 2 000, 4 000 Hz, N = 20) : adhérence ≤ 2,8e-6 mesuré, donc 1e-5 ; au pic et au-delà **3,8e-5** relatif (mesuré 1,874e-5 sur `M_b` au pic de la Cup, × 2). `F_y` : au plus 1,5e-7 au pic ; `M_b` se compare à `max(|moyenne|, 5 % du maximum de `M_b` du balayage)`, car au-delà de 1,25 α_pic tous les éléments glissent et `M_b` = 0 (symétrie de `q_i`, écart ≤ 6e-15).
+- Constat pour le prompt 03 : à glissement latéral pur, `M_b` du régime totalement glissant vaut 0 (valeurs 1e-15 à 1e-14 N·m selon l'arrondi) : le plancher de 1e-4 N·m s'y applique.
