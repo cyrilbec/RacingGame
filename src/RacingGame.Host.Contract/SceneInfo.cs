@@ -72,8 +72,17 @@ public readonly record struct SpeciesLookInfo(string? Normal, bool FixedCardNorm
 /// <summary>Modèle d'un objet de bord de piste : fichier relatif au contenu, fin du LOD0 et du LOD1 (mètres ; nuls : valeurs par défaut du client), comportement animé.</summary>
 public readonly record struct TracksideModelInfo(string File, float? Lod0EndMeters, float? Lod1EndMeters, TracksideBehaviorKind Behavior = TracksideBehaviorKind.None);
 
+/// <summary>
+/// Sept réglages d'image d'un moteur pour une spéciale (<c>look.render.&lt;moteur&gt;</c>), dans l'unité de ce moteur : compensation d'exposition (EV),
+/// facteur d'éclat du ciel, pente et pied de la courbe de tons, contraste d'étalonnage, contraste des ombres, vignettage (0 à 1). Nul : valeur par défaut du client.
+/// </summary>
+public readonly record struct RenderLookInfo(float? ExposureEv, float? SkyLuminance, float? ToneSlope, float? ToneToe, float? Contrast,
+    float? ShadowContrast, float? Vignette);
+
 public sealed record StageSceneInfo
 {
+    /// <summary>Réglages d'image par identifiant de moteur (<c>"godot"</c>, <c>"unreal"</c>) ; un moteur absent garde ses valeurs par défaut.</summary>
+    public IReadOnlyDictionary<string, RenderLookInfo> RenderLooks { get; init; } = new Dictionary<string, RenderLookInfo>();
     /// <summary>Scène visuelle (GLB) de la spéciale, chemin relatif au contenu.</summary>
     public string VisualModel { get; init; } = "";
     /// <summary>Modèle de chaque objet de bord de piste posé, par identifiant d'objet.</summary>

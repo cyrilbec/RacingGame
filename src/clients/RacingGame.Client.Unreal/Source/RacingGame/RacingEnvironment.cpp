@@ -84,6 +84,8 @@ ARacingEnvironment::ARacingEnvironment()
 
 	Atmosphere = CreateDefaultSubobject<USkyAtmosphereComponent>(TEXT("Atmosphere"));
 	Atmosphere->SetupAttachment(Sun);
+	// Facteur de luminance du ciel (RenderLook.SkyLuminance), posé par ApplyRenderLook.
+	Atmosphere->SkyAndAerialPerspectiveLuminanceFactor = FLinearColor(RenderLook.SkyLuminance, RenderLook.SkyLuminance, RenderLook.SkyLuminance);
 
 	SkyLight = CreateDefaultSubobject<USkyLightComponent>(TEXT("SkyLight"));
 	SkyLight->SetupAttachment(Sun);
@@ -117,7 +119,7 @@ ARacingEnvironment::ARacingEnvironment()
 	S.bOverride_AutoExposureMaxBrightness = true;
 	S.AutoExposureMaxBrightness = 15.5f;
 	S.bOverride_AutoExposureBias = true;
-	S.AutoExposureBias = 0.f;
+	S.AutoExposureBias = RenderLook.ExposureEv;
 	S.bOverride_AutoExposureSpeedUp = true;
 	S.AutoExposureSpeedUp = 3.f;
 	S.bOverride_AutoExposureSpeedDown = true;
@@ -128,11 +130,16 @@ ARacingEnvironment::ARacingEnvironment()
 	S.bOverride_LocalExposureHighlightContrastScale = true;
 	S.LocalExposureHighlightContrastScale = 0.8f;
 	S.bOverride_LocalExposureShadowContrastScale = true;
-	S.LocalExposureShadowContrastScale = 0.8f;
+	S.LocalExposureShadowContrastScale = RenderLook.ShadowContrast;
 	S.bOverride_LocalExposureDetailStrength = true;
 	S.LocalExposureDetailStrength = 1.f;
 	S.bOverride_ColorContrast = true;
-	S.ColorContrast = FVector4(1.06f, 1.06f, 1.06f, 1.f);
+	S.ColorContrast = FVector4(RenderLook.Contrast, RenderLook.Contrast, RenderLook.Contrast, 1.f);
+	// Courbe de tons plus douce que celle du moteur (pente 0,88, pied 0,55) : tons sombres relevés, clairs moins poussés.
+	S.bOverride_FilmSlope = true;
+	S.FilmSlope = RenderLook.ToneSlope;
+	S.bOverride_FilmToe = true;
+	S.FilmToe = RenderLook.ToneToe;
 	S.bOverride_ColorGainShadows = true;
 	S.ColorGainShadows = FVector4(0.98f, 1.00f, 1.03f, 1.f);
 	S.bOverride_ColorGainHighlights = true;
@@ -255,17 +262,36 @@ void ARacingEnvironment::BeginPlay()
 	DryFogColor = Fog->FogInscatteringLuminance;
 	DryFogSkyAffect = Fog->SkyAtmosphereAmbientContributionColorScale.R;
 	DryDirectionalInscattering = Fog->DirectionalInscatteringLuminance;
-	RacingRender::ApplyQuality(RacingRender::CurrentQuality(), this);
-	// Éclairage de nuit de la spéciale (plan 89) : description publiée par l'hôte ; éteint de jour et en mode 0 du ciel.
+	// Description de la spéciale publiée par l'hôte (une seule lecture) : réglages d'image look.render.unreal, appliqués avant le préréglage
+	// (le contraste et le vignettage en dépendent), et éclairage de nuit (plan 89), éteint de jour et en mode 0 du ciel.
+	FString NightStageId;
+	RacingStageScene::FNightLights Night;
+	bool bNight = false;
 	if (UGameInstance* GI = World->GetGameInstance())
 		if (const URacingHostSubsystem* Host = GI->GetSubsystem<URacingHostSubsystem>())
 			if (const rg_session_info* Session = Host->GetSessionInfo())
 			{
-				const FString StageId = UTF8_TO_TCHAR(Session->stage.id ? Session->stage.id : "");
-				RacingStageScene::FNightLights Night;
-				if (!StageId.IsEmpty() && Host->DescribeNightLights(StageId, Night)) NightLights.Create(this, World, StageId, Night);
+				NightStageId = UTF8_TO_TCHAR(Session->stage.id ? Session->stage.id : "");
+				bNight = !NightStageId.IsEmpty() && Host->DescribeNightLights(NightStageId, Night, &RenderLook);
 			}
+	ApplyRenderLook();
+	RacingRender::ApplyQuality(RacingRender::CurrentQuality(), this);
+	if (bNight) NightLights.Create(this, World, NightStageId, Night);
 	UE_LOG(LogRacingRender, Log, TEXT("RG_ENV pret %s"), *Describe());
+}
+
+void ARacingEnvironment::ApplyRenderLook()
+{
+	Atmosphere->SkyAndAerialPerspectiveLuminanceFactor = FLinearColor(RenderLook.SkyLuminance, RenderLook.SkyLuminance, RenderLook.SkyLuminance);
+	FPostProcessSettings& S = Post->Settings;
+	S.bOverride_AutoExposureBias = true;
+	S.AutoExposureBias = RenderLook.ExposureEv;
+	S.bOverride_FilmSlope = true;
+	S.FilmSlope = RenderLook.ToneSlope;
+	S.bOverride_FilmToe = true;
+	S.FilmToe = RenderLook.ToneToe;
+	S.bOverride_LocalExposureShadowContrastScale = true;
+	S.LocalExposureShadowContrastScale = RenderLook.ShadowContrast;
 }
 
 void ARacingEnvironment::Tick(float DeltaSeconds)

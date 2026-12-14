@@ -4,6 +4,7 @@
 #include "GameFramework/Actor.h"
 #include "rg_host.h"
 #include "RacingNightLights.h"
+#include "RacingVehicleScene.h"
 #include "RacingEnvironment.generated.h"
 
 class UDirectionalLightComponent;
@@ -39,6 +40,14 @@ class ARacingEnvironment : public AActor
 	GENERATED_BODY()
 public:
 	ARacingEnvironment();
+
+	/**
+	 * Réglages d'image de la spéciale (look.render.unreal) : exposition de base (le mode photo s'y ajoute), luminance du ciel, courbe de tons,
+	 * contraste d'étalonnage et des ombres, vignettage. Valeurs par défaut = réglage validé ; lus par BeginPlay depuis la description de l'hôte.
+	 */
+	RacingStageScene::FRenderLook RenderLook;
+	/** Pose sur les composants les réglages de RenderLook qui ne dépendent pas du préréglage (ciel, exposition, courbe de tons, ombres locales). */
+	void ApplyRenderLook();
 
 	UPROPERTY() TObjectPtr<UDirectionalLightComponent> Sun;
 	UPROPERTY() TObjectPtr<USkyAtmosphereComponent> Atmosphere;

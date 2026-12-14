@@ -18,7 +18,7 @@ namespace RacingRender
 	void UpdateDepthOfFieldTo(FPostProcessSettings& S, int32 Value, bool bReplay, bool bInterior, float FocusCm);
 	/** Mode photo : profondeur de champ (mise au point, ouverture, capteur 36 mm) et décalage d'exposition en IL ajouté à
 	 *  l'existant (0). Inactif : exposition rétablie et capteur par défaut ; la profondeur de champ reste celle de UpdateDepthOfField. */
-	void UpdatePhotoTo(FPostProcessSettings& S, bool bActive, float FNumber, float FocusMeters, float ExposureEv, float NearSharpMeters, float FarSharpMeters);
+	void UpdatePhotoTo(FPostProcessSettings& S, float BaseExposureEv, bool bActive, float FNumber, float FocusMeters, float ExposureEv, float NearSharpMeters, float FarSharpMeters);
 	void UpdatePhoto(ARacingEnvironment* Env, bool bActive, float FNumber, float FocusMeters, float ExposureEv, float NearSharpMeters, float FarSharpMeters);
 	/** Valeur du préréglage courant (contrat-reglages.md, colonnes Bas / Moyen / Haut / Ultra). */
 	int32 OpticsPreset(int32 Setting);

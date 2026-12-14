@@ -602,7 +602,7 @@ bool URacingHostSubsystem::DescribeVehicle(const FString& VehicleId, RacingVehic
 	return true;
 }
 
-bool URacingHostSubsystem::DescribeNightLights(const FString& StageId, RacingStageScene::FNightLights& Out) const
+bool URacingHostSubsystem::DescribeNightLights(const FString& StageId, RacingStageScene::FNightLights& Out, RacingStageScene::FRenderLook* OutRender) const
 {
 	FString Json;
 	const FString ContentRoot = URacingHostSettings::ResolveProjectPath(GetDefault<URacingHostSettings>()->ContentRoot);
@@ -611,6 +611,7 @@ bool URacingHostSubsystem::DescribeNightLights(const FString& StageId, RacingSta
 		UE_LOG(LogRacingHost, Warning, TEXT("Description du circuit '%s' illisible : eclairage de nuit absent"), *StageId);
 		return false;
 	}
+	if (OutRender) RacingStageScene::ParseRenderLook(Json, *OutRender);
 	return true;
 }
 

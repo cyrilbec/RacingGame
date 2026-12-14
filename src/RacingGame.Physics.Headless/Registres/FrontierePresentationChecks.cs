@@ -56,6 +56,7 @@ internal static class FrontierePresentationChecks
         c.Run("particules : déterminisme, capacité, reset, sans allocation", ParticuleScenarios.Etat);
         c.Run("particules : apparences (table de l'hôte)", ParticuleScenarios.Apparences);
         c.Run("frontière : équivalence caméras (plan de rejeu, poursuite, cap lissé, embarquée)", FrontierePresentationScenarios.Cameras);
+        c.Run("frontière : réglages d'image par moteur (look.render : quatre circuits, bornes, clés absentes)", FrontiereSceneScenarios.VerifyRenderLook);
         c.Run("frontière : équivalence scène de piste : matériaux et aspect (familles, look, passages couverts, rubans ; sebring, sebring, daytona)", FrontiereSceneScenarios.VerifyAppearance);
         c.Run("frontière : équivalence scène de piste : placement (hachages, herbe, plantes et bord de piste de Sebring)", FrontiereSceneScenarios.VerifyPlacement);
         c.Run("végétation : aucune couronne ne traverse un mur (long_beach)", () => VegetationMursScenarios.Verify("long_beach"));
