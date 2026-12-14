@@ -1,4 +1,5 @@
 using System.Numerics;
+using RacingGame.Physics.Components.Steering;
 using RacingGame.Physics.Contracts;
 
 namespace RacingGame.Physics;
@@ -13,12 +14,6 @@ public sealed partial class VehicleSimulator
     private Vector4? _wheelSteeringAngles;
     private Vector4? _wheelCamberAngles;
     private ForceFeedbackOutput? _steeringOutput;
-
-    private readonly record struct FrontPivot(SteeringWheelGeometry Settings, Vector3 Axis, Vector3 HubToPivot);
-
-    private readonly record struct WheelSteering(Vector3 Forward, Vector3 Axle, Vector3 PivotAxis = default,
-        Vector3 HubToPivot = default, float PivotAngle = 0f, float WheelPerColumn = 0f, float TreadTwistDelta = 0f,
-        float Yaw = 0f, float Camber = 0f);
 
     private float CentralSteeringAngle => Math.Clamp(_inputs.SteeringWheelAngleRad / _specs.SteeringRatio,
         -_specs.EffectiveMaximumRoadWheelAngleRadians, _specs.EffectiveMaximumRoadWheelAngleRadians);
@@ -76,37 +71,15 @@ public sealed partial class VehicleSimulator
         else
         {
             (float sin, float cos) = MathF.SinCos(CentralSteeringAngle);
-            left = GetFrontWheelSteering(0, sin, cos, _suspensionCompression[0]);
-            right = GetFrontWheelSteering(1, sin, cos, _suspensionCompression[1]);
+            left = FrontWheelSteering(0, sin, cos, _suspensionCompression[0]);
+            right = FrontWheelSteering(1, sin, cos, _suspensionCompression[1]);
         }
         StoreSteeringGeometry(in left, in right);
     }
 
-    private WheelSteering GetFrontWheelSteering(int wheel, float sin, float cos, float compression)
-    {
-        FrontPivot pivot = _frontPivots[wheel];
-        SteeringWheelGeometry geometry = pivot.Settings;
-        float side = wheel == 0 ? 1f : -1f;
-        float bump = compression - _steeringReferenceCompression;
-        float denominator = cos - side * _ackermannSpread * sin;
-        float leverage = geometry.Leverage + bump * geometry.LeverageGainPerMeter;
-        float steer = MathF.Atan2(sin, denominator) * leverage;
-        float toe = geometry.ToeRadians + bump * geometry.ToeGainRadiansPerMeter;
-        float pivotAngle = Math.Clamp(steer, -geometry.MaxPivotAngleRadians, geometry.MaxPivotAngleRadians) - side * toe;
-        // Virtual work through the rigid linkage uses the derivative of the Ackermann
-        // mapping. Extend it up to the lock so the road can still push back at full steer.
-        float wheelPerColumn = leverage / ((sin * sin + denominator * denominator) * _specs.SteeringRatio);
-        float camber = geometry.CamberRadians + bump * geometry.CamberGainRadiansPerMeter;
-        (float camberSin, float camberCos) = MathF.SinCos(camber);
-        Vector3 axle = Vector3.Transform(new Vector3(0f, camberCos, -side * camberSin),
-            Quaternion.CreateFromAxisAngle(pivot.Axis, pivotAngle));
-        float yaw = MathF.Atan2(-axle.X, axle.Y);
-        camber = MathF.Asin(Math.Clamp(-side * axle.Z, -1f, 1f));
-        Vector3 forward = Vector3.Normalize(Vector3.Cross(axle, Vector3.UnitZ));
-        return new WheelSteering(Vector3.Transform(forward, _orientation), Vector3.Transform(axle, _orientation),
-            Vector3.Transform(pivot.Axis, _orientation), Vector3.Transform(pivot.HubToPivot, _orientation),
-            pivotAngle, wheelPerColumn, pivotAngle - _previousPivotAngle[wheel], yaw, camber);
-    }
+    private WheelSteering FrontWheelSteering(int wheel, float sin, float cos, float compression) =>
+        SteeringModel.FrontWheel(in _frontPivots[wheel], wheel, sin, cos, compression, _steeringReferenceCompression, _ackermannSpread,
+            _specs.SteeringRatio, _previousPivotAngle[wheel], _orientation);
 
     private void StoreSteeringGeometry(in WheelSteering left, in WheelSteering right)
     {
@@ -119,7 +92,7 @@ public sealed partial class VehicleSimulator
     private void UpdateSteeringTorque(in WheelSteering left, in WheelSteering right, float dt)
     {
         if (_specs.Steering is null) return;
-        ForceFeedbackOutput output = BuildSteeringOutput(in left, in right);
+        ForceFeedbackOutput output = SteeringModel.ColumnOutput(in left, in right, in _wheelTelemetry[0], in _wheelTelemetry[1], _velocity.Length());
         _steeringOutput = float.IsFinite(output.SteeringWheelTorqueNm) && float.IsFinite(output.LateralNm) &&
             float.IsFinite(output.VerticalNm) && float.IsFinite(output.LongitudinalNm) ? output : default(ForceFeedbackOutput);
         StoreSteeringGeometry(in left, in right);

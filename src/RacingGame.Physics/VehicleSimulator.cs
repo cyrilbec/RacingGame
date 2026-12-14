@@ -1,4 +1,5 @@
 using System.Numerics;
+using RacingGame.Physics.Components.Steering;
 using RacingGame.Physics.Contracts;
 using RacingGame.Physics.Components.Aero;
 using RacingGame.Physics.Components.Drivetrain;
@@ -249,8 +250,8 @@ public sealed partial class VehicleSimulator : IPhysicsTelemetrySource, IPhysics
         bool steeringEnabled = _specs.Steering.HasValue;
         if (steeringEnabled)
         {
-            steering[0] = GetFrontWheelSteering(0, steerSin, steerCos, _suspensionCompression[0]);
-            steering[1] = GetFrontWheelSteering(1, steerSin, steerCos, _suspensionCompression[1]);
+            steering[0] = FrontWheelSteering(0, steerSin, steerCos, _suspensionCompression[0]);
+            steering[1] = FrontWheelSteering(1, steerSin, steerCos, _suspensionCompression[1]);
         }
         else
         {
