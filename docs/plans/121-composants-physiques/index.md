@@ -28,12 +28,13 @@ Objectif : ranger les composants de `RacingGame.Physics` par domaine (`Component
 
 - Prompt 01 : coût moyen de la GT3 R à 1 000 Hz 14,5 à 14,7 µs ; 7 variantes, 73 empreintes ; flag `--update-characterization` avec `RG_JOBS=1`.
 - Prompt 01 : les quatre voitures ont cinématique et crémaillère sans `Linked` ; branche classique de suspension, anti-roulis classique, `_hasKinematics` faux, `_rackSteering` faux et `RigidAxleOf` non nul couverts seulement par les deux variantes ajoutées ; seul « non couvert » : essieu semi-rigide (`SemiRigid`).
+- Prompt 02 : les cinq cas fautifs des garde-fous sont préfixés « composants : » ; le contrôle « garde-fous » (environ 190 s, 55 cas) ne se réduit pas par RG_ONLY. Un type de l'espace `Components` lui-même n'a pas de domaine et n'est pas soumis à RG2005.
 - Prompt 01 : échecs préexistants sur la base (non corrigés) : direction IndyCar (rapport 10,95:1 contre 11,2:1), json : configuration, freins : thermique manifeste, host : frameview (cas Unreal).
 
 ## Prompts
 
 - [Prompt 01 — Mesure de référence et empreinte de caractérisation](prompt-01.md) — Fait
-- [Prompt 02 — Analyseurs : composants par domaine](prompt-02.md) — À faire — dépend de 01
+- [Prompt 02 — Analyseurs : composants par domaine](prompt-02.md) — Fait — dépend de 01
 - [Prompt 03 — Déplacement des composants existants](prompt-03.md) — À faire — dépend de 02
 - [Prompt 04 — Différentiels : `DifferentialModel`](prompt-04.md) — À faire — dépend de 03
 - [Prompt 05 — Freins : `BrakeModel`](prompt-05.md) — À faire — dépend de 04
