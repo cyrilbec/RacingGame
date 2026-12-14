@@ -1,6 +1,6 @@
 using System.Numerics;
 using RacingGame.Physics.Contracts;
-using RacingGame.Physics.Simulation;
+using RacingGame.Physics.Components.Tires;
 using RacingGame.Physics.Track;
 using RacingGame.Physics.Surfaces;
 
@@ -74,7 +74,7 @@ public sealed partial class VehicleSimulator
 
         float staticSpeed = MathF.Max(travelSpeed, MathF.Abs(treadSpeed));
         float transition = Math.Clamp((staticSpeed - 0.25f) / 0.5f, 0f, 1f);
-        float parkedWeight = 1f - SmoothUnit(transition);
+        float parkedWeight = 1f - TireGripMath.SmoothUnit(transition);
         float staticBlend = staticCoverage > 0f ? parkedWeight : 0f;
         float slideSpeed = MathF.Sqrt(slipVelocity * slipVelocity + lateralSpeed * lateralSpeed);
         // Carcass states and combined brush in TangentDynamics.
@@ -84,7 +84,7 @@ public sealed partial class VehicleSimulator
         float aligningMoment = tangent.AligningMoment, pneumaticTrail = tangent.PneumaticTrail, tangentTwist = tangent.TwistMoment;
         float saturation = tangent.Saturation;
         _tireSaturation[wheel] = saturation;
-        float utilization = MathF.Min(1f, GripUsage(forceX, forceY, limitX, limitY, 1f));
+        float utilization = MathF.Min(1f, TireGripMath.GripUsage(forceX, forceY, limitX, limitY, 1f));
         // Slip work and carcass flex heat the tread; carcass response is slower. Brake power
         // goes to the disc (brake thermal model): the tyre only sees its own slip work, which
         // already covers braking slip and lock-ups.

@@ -4,7 +4,7 @@ using System.Runtime.CompilerServices;
 using System.Text.Json.Nodes;
 using RacingGame.Physics.Configuration;
 using RacingGame.Physics.Contracts;
-using RacingGame.Physics.Simulation;
+using RacingGame.Physics.Components.Drivetrain;
 using RacingGame.Physics.Track;
 
 namespace RacingGame.Physics.Headless;

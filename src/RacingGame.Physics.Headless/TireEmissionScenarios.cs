@@ -1,7 +1,7 @@
 using System.Numerics;
 using System.Reflection;
 using RacingGame.Physics.Contracts;
-using RacingGame.Physics.Simulation;
+using RacingGame.Physics.Components.Tires;
 using RacingGame.Physics.Track;
 
 namespace RacingGame.Physics.Headless;

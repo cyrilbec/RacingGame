@@ -2,6 +2,7 @@ using System.Numerics;
 using RacingGame.Physics.Contracts;
 using RacingGame.Physics.Track;
 using RacingGame.Session;
+using RacingGame.Physics.Components.Aero;
 
 namespace RacingGame.Physics.Headless;
 

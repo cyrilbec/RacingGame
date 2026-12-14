@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Threading;
@@ -17,7 +18,7 @@ public sealed class PhysicsDirectionAnalyzer : DiagnosticAnalyzer
 {
     private const string Assembly = "RacingGame.Physics";
     private const string Root = "RacingGame.Physics";
-    private const int MinimumComponents = 5;
+    private const int MinimumComponents = 13;
 
     private static readonly DiagnosticDescriptor Solver = ProjectScope.Rule("RG2003", "Solveur et moteur de présentation");
     private static readonly DiagnosticDescriptor Presentation = ProjectScope.Rule("RG2004", "Présentation et solveur");
@@ -72,9 +73,11 @@ public sealed class PhysicsDirectionAnalyzer : DiagnosticAnalyzer
             Location location = context.Operation.Syntax.GetLocation();
             if (component && isSimulator)
                 context.ReportDiagnostic(Diagnostic.Create(Component, location, $"le composant {outer.Name} ({where}) référence VehicleSimulator"));
+            if (component && Domain(Namespace(type)) is { } domain && IsComponent(Outermost(named)) && Domain(Namespace(named)) is { } other && other != domain)
+                context.ReportDiagnostic(Diagnostic.Create(Component, location, $"le composant {outer.Name} ({where}) référence le composant {named.Name} d'un autre domaine ({other})"));
             if (solver && IsPresentation(Namespace(named)) && !named.IsValueType)
                 context.ReportDiagnostic(Diagnostic.Create(Solver, location, $"le solveur ({type.Name}.{where}) appelle le moteur de présentation {named.Name}"));
-            if (presentation && (isSimulator || Namespace(named) == Root && !IsVisible(named)))
+            if (presentation && (isSimulator || IsInternalNamespace(Namespace(named)) && !IsVisible(named)))
                 context.ReportDiagnostic(Diagnostic.Create(Presentation, location, $"la présentation ({type.Name}.{where}) atteint le solveur ({named.Name})"));
         }
     }
@@ -96,7 +99,21 @@ public sealed class PhysicsDirectionAnalyzer : DiagnosticAnalyzer
         }
     }
 
-    private static bool IsSolver(string ns) => ns is Root or Root + ".Contracts" or Root + ".Track" or Root + ".Threading";
+    private static bool IsSolver(string ns) => ns is Root or Root + ".Contracts" or Root + ".Track" or Root + ".Threading" || IsComponentNamespace(ns);
+
+    private static bool IsComponentNamespace(string ns) => ns == Root + ".Components" || ns.StartsWith(Root + ".Components.", StringComparison.Ordinal);
+
+    private static bool IsInternalNamespace(string ns) => ns == Root || IsComponentNamespace(ns);
+
+    // Domaine d'un composant : premier segment après Components. ; null pour la racine ou hors Components.
+    private static string? Domain(string ns)
+    {
+        const string prefix = Root + ".Components.";
+        if (!ns.StartsWith(prefix, StringComparison.Ordinal)) return null;
+        string rest = ns.Substring(prefix.Length);
+        int dot = rest.IndexOf('.');
+        return dot < 0 ? rest : rest.Substring(0, dot);
+    }
 
     private static bool IsPresentation(string ns) => ns is Root + ".Presentation" or Root + ".Dashboard";
 
@@ -110,7 +127,7 @@ public sealed class PhysicsDirectionAnalyzer : DiagnosticAnalyzer
 
     // Type externe non public du solveur, nom en « Model » (ses types imbriqués en font partie).
     private static bool IsComponent(INamedTypeSymbol outer) =>
-        outer.ContainingType is null && Namespace(outer) == Root && outer.DeclaredAccessibility != Accessibility.Public && outer.Name.EndsWith("Model");
+        outer.ContainingType is null && IsInternalNamespace(Namespace(outer)) && outer.DeclaredAccessibility != Accessibility.Public && outer.Name.EndsWith("Model");
 
     // Équivalent de Type.IsVisible : public, et tous ses types englobants publics.
     private static bool IsVisible(INamedTypeSymbol type)

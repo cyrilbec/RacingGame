@@ -1,4 +1,4 @@
-using RacingGame.Physics.Simulation;
+using RacingGame.Physics.Components.Tires;
 using RacingGame.Physics.Track;
 
 namespace RacingGame.Physics;

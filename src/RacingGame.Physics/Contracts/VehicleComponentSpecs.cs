@@ -89,7 +89,8 @@ public readonly record struct UnsprungWheelSpecs(float MassKg, float TireRateNPe
 public readonly record struct ActiveDiffConfig(
     float PreloadNm, float AccelerationLockPercent, float DecelerationLockPercent,
     float ThrottleSensitivity, float BrakeSensitivity, float SteeringSensitivity,
-    float AxleSpeedDifferenceSensitivity, RampLimitedSlipSpecs? RampLsd = null)
+    float AxleSpeedDifferenceSensitivity, RampLimitedSlipSpecs? RampLsd = null,
+    DifferentialKind Kind = DifferentialKind.Clutch)
 {
     internal bool HasValidPreload => float.IsFinite(PreloadNm) && PreloadNm >= 0f;
 }

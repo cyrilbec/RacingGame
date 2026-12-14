@@ -1,4 +1,6 @@
 using System.Numerics;
+using RacingGame.Physics.Components.Chassis;
+using RacingGame.Physics.Components.Steering;
 using RacingGame.Physics.Contracts;
 using RacingGame.Physics.Suspension;
 
@@ -213,7 +215,7 @@ public sealed partial class VehicleSimulator
     private float ComputeKinematicSuspensionForce(int wheel, AxleKinematics axle, float compressionSpeed, float dt)
     {
         int opposite = wheel ^ 1;
-        return axle.TravelForce(in _kinematicWheels[wheel].Pose, _suspensionCompression[wheel], in _kinematicWheels[opposite].Pose,
+        return SuspensionForceModel.GuidedForce(axle, in _kinematicWheels[wheel].Pose, _suspensionCompression[wheel], in _kinematicWheels[opposite].Pose,
             _suspensionCompression[opposite], compressionSpeed, dt, _specs.GetUnsprungWheel(wheel < 2)!.Value.MassKg);
     }
 

@@ -1,10 +1,13 @@
 using RacingGame.Physics.Contracts;
+using RacingGame.Physics.Components.Aids;
+using RacingGame.Physics.Components.Brakes;
 
 namespace RacingGame.Physics;
 
 public sealed partial class VehicleSimulator
 {
     private readonly DriverAidsModel _aids = new();
+    private readonly BrakeModel _brakes = new();
 
     private void ResetDriverAids() => _aids.Reset();
 
@@ -28,26 +31,11 @@ public sealed partial class VehicleSimulator
         };
     }
 
-    private float RemovedBrakeTorque(int wheel) => _inputs.Brake * MaxBrakeTorque(wheel) * (1f - _aids.AbsPressure(wheel));
+    private float RemovedBrakeTorque(int wheel) =>
+        _inputs.Brake * _brakes.MaxTorque(wheel, in _specs, BrakeFrontShare()) * (1f - _aids.AbsPressure(wheel));
 
-    private float MaxBrakeTorque(int wheel)
-    {
-        bool front = wheel < 2;
-        float maxBrakeTorque = front ? _specs.EffectiveFrontBrakeTorqueNm : _specs.EffectiveRearBrakeTorqueNm;
-        if (_specs.Cockpit?.BrakeBias is not null)
-        {
-            // The total torque stays the same; the bias moves the share between the axles.
-            float total = _specs.EffectiveFrontBrakeTorqueNm + _specs.EffectiveRearBrakeTorqueNm;
-            maxBrakeTorque = total * (front ? FrontBrakeShare() : 1f - FrontBrakeShare());
-        }
-        if (_specs.BrakeThermal is { } thermal)
-        {
-            BrakeDiscThermalSpecs disc = front ? thermal.Front : thermal.Rear;
-            maxBrakeTorque *= BrakeThermal.FrictionFactor(disc.FrictionCurve, disc.NominalFriction, _brakeDiscTempC[wheel]);
-        }
-        return maxBrakeTorque;
-    }
+    private float? BrakeFrontShare() => _specs.Cockpit?.BrakeBias is not null ? FrontBrakeShare() : null;
 
     private float GetWheelBrakeTorque(int wheel) =>
-        _inputs.Brake * MaxBrakeTorque(wheel) * _aids.AbsPressure(wheel) + (wheel >= 2 ? _inputs.Handbrake * 2400f : 0f);
+        _brakes.WheelTorque(wheel, in _specs, BrakeFrontShare(), _inputs.Brake, _inputs.Handbrake, _aids.AbsPressure(wheel));
 }

@@ -1,5 +1,7 @@
 using RacingGame.Physics.Contracts;
 using RacingGame.Physics.Dashboard;
+using RacingGame.Physics.Components.Drivetrain;
+using RacingGame.Physics.Components.Systems;
 
 namespace RacingGame.Physics;
 
@@ -122,8 +124,8 @@ public sealed partial class VehicleSimulator
         if (EngineMapIndex is { } mapIndex) signals.Set(DashboardSignal.EngineMap, mapIndex + 1);
         signals.Set(DashboardSignal.TirePressureMaxBar, MathF.Max(MathF.Max(_tireSpatial.PressureBar(0), _tireSpatial.PressureBar(1)),
             MathF.Max(_tireSpatial.PressureBar(2), _tireSpatial.PressureBar(3))));
-        signals.Set(DashboardSignal.BrakeTempMaxC, MathF.Max(MathF.Max(_brakeDiscTempC[0], _brakeDiscTempC[1]),
-            MathF.Max(_brakeDiscTempC[2], _brakeDiscTempC[3])));
+        signals.Set(DashboardSignal.BrakeTempMaxC, MathF.Max(MathF.Max(_brakes.DiscTempC[0], _brakes.DiscTempC[1]),
+            MathF.Max(_brakes.DiscTempC[2], _brakes.DiscTempC[3])));
         return signals;
     }
 }

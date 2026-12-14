@@ -35,6 +35,7 @@ internal sealed partial class PhysicsJsonContext : JsonSerializerContext
         Converters =
         {
             new JsonStringEnumConverter<Drivetrain>(JsonNamingPolicy.CamelCase, allowIntegerValues: false),
+            new JsonStringEnumConverter<DifferentialKind>(JsonNamingPolicy.CamelCase, allowIntegerValues: false),
             new JsonStringEnumConverter<GearboxKind>(JsonNamingPolicy.CamelCase, allowIntegerValues: false),
             new JsonStringEnumConverter<AeroElementKind>(JsonNamingPolicy.CamelCase, allowIntegerValues: false),
             new JsonStringEnumConverter<AeroActivation>(JsonNamingPolicy.CamelCase, allowIntegerValues: false),

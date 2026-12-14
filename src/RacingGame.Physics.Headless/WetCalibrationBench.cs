@@ -1,7 +1,6 @@
 using System.Numerics;
 using RacingGame.Physics.Configuration;
 using RacingGame.Physics.Contracts;
-using RacingGame.Physics.Simulation;
 using RacingGame.Physics.Track;
 using RacingGame.Physics.Weather;
 using static RacingGame.Physics.Headless.CalibrationBenchSetup;

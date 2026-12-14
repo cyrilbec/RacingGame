@@ -39,6 +39,9 @@ internal static class RubberSurfaceChecks
         c.Run("autobloquant à rampes : formule", RampLsdScenarios.Formula);
         c.Run("autobloquant à rampes : manifeste", () => RampLsdScenarios.Manifest(c.PorscheConfigPath));
         c.Run("autobloquant à rampes : virage lent en traction", () => RampLsdScenarios.SlowCornerUnderPower(c.PorscheConfigPath));
+        c.Run("pont bloque : formule", SpoolDifferentialScenarios.Formula);
+        c.Run("pont bloque : manifeste", () => SpoolDifferentialScenarios.Manifest(c.VehicleManifest("2024_porsche_992_gt3_r")));
+        c.Run("pont bloque : virage a rayon constant", () => SpoolDifferentialScenarios.ConstantRadiusCorner(c.LoadSpecs(c.VehicleManifest("2024_porsche_992_gt3_r"))));
         foreach (string benchVehicle in new[] { c.ReferenceVehicle, c.SecondVehicle, "porsche_992_gt3_cup" })
             c.Run($"banc réel : {benchVehicle}", () => HandlingBenchScenarios.Verify(c.LoadConfiguration(c.VehicleManifest(benchVehicle))));
         foreach (string limitId in new[] { c.ReferenceVehicle, c.SecondVehicle, "porsche_992_gt3_cup" })

@@ -1,7 +1,11 @@
 using System.Numerics;
+using RacingGame.Physics.Components.Steering;
 using RacingGame.Physics.Contracts;
-using RacingGame.Physics.Simulation;
+using RacingGame.Physics.Components.Aero;
+using RacingGame.Physics.Components.Drivetrain;
+using RacingGame.Physics.Components.Tires;
 using RacingGame.Physics.Track;
+using RacingGame.Physics.Components;
 
 namespace RacingGame.Physics;
 
@@ -26,7 +30,6 @@ public sealed partial class VehicleSimulator : IPhysicsTelemetrySource, IPhysics
     private readonly float[] _effectiveSlips = new float[4];
     private readonly float[] _tireSaturation = new float[4];
     private readonly WheelTelemetry[] _wheelTelemetry = new WheelTelemetry[4];
-    private readonly float[] _brakeDiscTempC = [20f, 20f, 20f, 20f];
     private readonly float[] _tireTempC = [20f, 20f, 20f, 20f];
     private readonly TireSpatialState _tireSpatial = new();
     private readonly TireFlatSpotState _tireFlatSpot = new();
@@ -39,6 +42,7 @@ public sealed partial class VehicleSimulator : IPhysicsTelemetrySource, IPhysics
     // États du modèle physique (bloc physicsModel) : non nuls par construction ; la révision 0 de départ ne correspond à aucun modèle
     // et SetVehicleSpecs, qui refuse un véhicule sans modèle, la remplace par celle du modèle.
     private PhysicsModelState _modelState = new(Contracts.PhysicsModelRevision.Historical);
+    private TireTangentModel _tangent;
     private readonly AerodynamicsModel _aerodynamics = new();
     private ITrackQuery? _track;
     private DriverInputs _inputs;
@@ -175,7 +179,7 @@ public sealed partial class VehicleSimulator : IPhysicsTelemetrySource, IPhysics
         _inputs = new DriverInputs { RequestedGear = 1 };
         SeedSuspension();
         ResetSteering();
-        Array.Fill(_brakeDiscTempC, 20f);
+        _brakes.Reset();
         _powertrain.ResetEngine(in _specs, _configured);
         ResetSystems();
         _powertrain.Gearbox.Reset(_inputs.RequestedGear);
@@ -246,8 +250,8 @@ public sealed partial class VehicleSimulator : IPhysicsTelemetrySource, IPhysics
         bool steeringEnabled = _specs.Steering.HasValue;
         if (steeringEnabled)
         {
-            steering[0] = GetFrontWheelSteering(0, steerSin, steerCos, _suspensionCompression[0]);
-            steering[1] = GetFrontWheelSteering(1, steerSin, steerCos, _suspensionCompression[1]);
+            steering[0] = FrontWheelSteering(0, steerSin, steerCos, _suspensionCompression[0]);
+            steering[1] = FrontWheelSteering(1, steerSin, steerCos, _suspensionCompression[1]);
         }
         else
         {
@@ -395,7 +399,7 @@ public sealed partial class VehicleSimulator : IPhysicsTelemetrySource, IPhysics
                 _tireSaturation[wheel] = 0f;
                 _staticDeflections[wheel] = Vector3.Zero;
                 if (front) _treadTwist[wheel] = 0f;
-                ReleaseCarcass(wheel, dt);
+                _tangent.ReleaseCarcass(wheel, dt);
                 CoolTireTemperature(wheel, dt);
                 TireEmission.NoContact(wheel);
             }

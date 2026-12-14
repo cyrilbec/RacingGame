@@ -286,6 +286,13 @@ Même commit et même `dotnet --version`. Sur la machine A, `./tools/headless-pr
 - **Révision** : `physicsModelRevision` (schéma 2) de `solver-m1.json` doit égaler `PhysicsModelRevision.Current` ; une empreinte qui change sans incrément échoue. `SolverRevision.Current` (11) n'est pas liée à cette empreinte.
 - **Limite** : l’empreinte dépend du runtime .NET et du processeur ; comparer sur la même machine avec `git stash`.
 
+## Composants physiques : caractérisation et pont bloqué
+
+- **Caractérisation** : [`ComponentCharacterizationScenarios`](ComponentCharacterizationScenarios.cs) compare `fingerprints/composants-m1.json` (7 variantes en mémoire de la 992 GT3 R, à 1 000 Hz) : branches de suspension, anti-roulis, cinématique, essieu rigide non couvertes par les quatre voitures. Référence enregistrée une seule fois avant l'extraction des composants (plan 121), jamais régénérée. Commande : `RG_ONLY="caractérisation des composants"`.
+- **`--update-characterization`** : réécrit `composants-m1.json`. Réservé à la création de la référence ; une refactorisation qui la modifie est une régression. Faire tourner avec `RG_JOBS=1`.
+- **Pont bloqué** (`SpoolDifferentialScenarios`, enregistré dans `Registres/RubberSurfaceChecks.cs`) : `pont bloque : formule`, `pont bloque : manifeste`, `pont bloque : virage a rayon constant`. Le virage à rayon constant vérifie que le pont impose Δω' = 0 (0,000 rad/s) contre 1,909 rad/s pour le différentiel ouvert à 1 000 Hz.
+- **Commandes** : `RG_ONLY="pont bloque"`.
+
 ## Dégâts
 
 [`DamageScenarios`](DamageScenarios.cs) couvre le système décrit dans [`docs/degats.md`](../../docs/degats.md). Itération : `RG_ONLY="Dégâts"`.

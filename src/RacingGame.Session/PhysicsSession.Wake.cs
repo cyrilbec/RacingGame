@@ -1,6 +1,7 @@
 using System.Numerics;
 using RacingGame.Physics;
 using RacingGame.Physics.Contracts;
+using RacingGame.Physics.Components.Aero;
 
 namespace RacingGame.Session;
 

@@ -1,5 +1,6 @@
 using System.Text.Json;
 using RacingGame.Physics.Contracts;
+using RacingGame.Physics.Components.Chassis;
 
 namespace RacingGame.Physics.Configuration;
 
@@ -116,7 +117,7 @@ internal static class PhysicsModelParser
             MountToeLongitudinalRadPerN = values.GetValueOrDefault("mountToeLongitudinalRadPerN"),
             MountCamberLateralRadPerN = values.GetValueOrDefault("mountCamberLateralRadPerN"),
             MountSetbackLongitudinalMPerN = values.GetValueOrDefault("mountSetbackLongitudinalMPerN"),
-            MountTimeConstantSeconds = values.TryGetValue("mountTimeConstantSeconds", out float tau) ? tau : (float)Simulation.MountComplianceDynamics.DefaultTau,
+            MountTimeConstantSeconds = values.TryGetValue("mountTimeConstantSeconds", out float tau) ? tau : (float)Components.Chassis.MountComplianceDynamics.DefaultTau,
             BrakeInboard = inboard
         };
     }

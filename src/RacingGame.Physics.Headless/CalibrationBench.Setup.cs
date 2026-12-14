@@ -1,7 +1,6 @@
 using RacingGame.Physics.Configuration;
 using System.Numerics;
 using RacingGame.Physics.Contracts;
-using RacingGame.Physics.Simulation;
 using RacingGame.Physics.Track;
 using RacingGame.Physics.Weather;
 

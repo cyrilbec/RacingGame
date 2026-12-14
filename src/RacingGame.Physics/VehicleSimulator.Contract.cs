@@ -1,7 +1,7 @@
 using System.Numerics;
 using RacingGame.Physics.Contracts;
 using RacingGame.Physics.Track;
-using RacingGame.Physics.Simulation;
+using RacingGame.Physics.Components.Systems;
 using RacingGame.Physics.Surfaces;
 
 namespace RacingGame.Physics;
@@ -16,6 +16,7 @@ public sealed partial class VehicleSimulator : IVehicleSimulation, IVehicleStepS
     public VehicleSimulator(SurfaceCatalog? surfaceCatalog = null)
     {
         _surfaceCatalog = surfaceCatalog ?? SurfaceCatalog.Default;
+        _tangent = CreateTangent();
         _powertrain = new(DistributeWheelTorque, PredictNextWheelSpeeds);
     }
 

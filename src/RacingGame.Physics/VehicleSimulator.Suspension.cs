@@ -1,6 +1,7 @@
 using System.Numerics;
 using RacingGame.Physics.Contracts;
-using RacingGame.Physics.Simulation;
+using RacingGame.Physics.Components.Chassis;
+using RacingGame.Physics.Components.Steering;
 using RacingGame.Physics.Suspension;
 using RacingGame.Physics.Track;
 
@@ -45,7 +46,7 @@ public sealed partial class VehicleSimulator
             }
             Vector3 hub = _position + Vector3.Transform(_localWheelOffsets[wheel], _orientation);
             WheelSteering geometry = front && _specs.Steering.HasValue
-                ? GetFrontWheelSteering(wheel, 0f, 1f, _steeringReferenceCompression)
+                ? FrontWheelSteering(wheel, 0f, 1f, _steeringReferenceCompression)
                 : new WheelSteering(forward, axis);
             float deflectionAtDroop = SampleTireSupport(wheel, hub, geometry.Axle, geometry.Forward, [], out Vector3 normal, out _);
             if (deflectionAtDroop <= 0f) continue;
@@ -139,10 +140,8 @@ public sealed partial class VehicleSimulator
         if (_hasKinematics && KinematicsOf(wheel) is { } guided) return ComputeKinematicSuspensionForce(wheel, guided, compressionSpeed, dt);
         if (!settings.HasValue && compression <= 0f) return 0f;
         AxleSuspensionSpecs suspension = _specs.GetSuspension(front);
-        float damping = suspension.GetDamperCoefficient(compressionSpeed);
-        float opposite = _suspensionCompression[wheel ^ 1];
-        float antiRoll = settings.HasValue || opposite > 0f ? suspension.AntiRollRateNPerMeter * (compression - opposite) : 0f;
-        return (suspension.GetSpringForce(compression) + damping * compressionSpeed) * roughnessScale + antiRoll;
+        return SuspensionForceModel.ClassicForce(in suspension, settings.HasValue, compression, _suspensionCompression[wheel ^ 1],
+            compressionSpeed, roughnessScale);
     }
 
     private void TransferWheelForces(int wheel, in WheelContact contact, Vector3 up, Vector3 groundForce,

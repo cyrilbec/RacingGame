@@ -1,6 +1,8 @@
 using System.Globalization;
 using RacingGame.Physics.Configuration;
 using RacingGame.Physics.Contracts;
+using RacingGame.Physics.Components.Brakes;
+using RacingGame.Physics.Components.Drivetrain;
 
 namespace RacingGame.Physics.Headless;
 

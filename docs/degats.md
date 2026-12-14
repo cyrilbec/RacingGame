@@ -44,7 +44,7 @@ Les défauts de `DamageSpecs` sont les valeurs initiales de la Porsche 992 GT3 R
 
 ## Énergie et écrasement
 
-`DamageModel` (`Physics/Simulation/DamageModel.cs`) n'existe qu'en mode `VisualOnly` ou `Full` et pour un véhicule qui a une section `physics.damage`. Sinon `VehicleSimulator` ne l'appelle jamais : rien n'est écrit et les empreintes restent identiques au bit près.
+`DamageModel` (`Physics/Components/Systems/DamageModel.cs`) n'existe qu'en mode `VisualOnly` ou `Full` et pour un véhicule qui a une section `physics.damage`. Sinon `VehicleSimulator` ne l'appelle jamais : rien n'est écrit et les empreintes restent identiques au bit près.
 
 - **Capture.** Chaque contact de caisse porte sa zone (zone de la sphère, `Floor` pour les sondes de sol). Après la résolution des vitesses d'un collecteur, le solveur calcule l'énergie dissipée par ses impulsions *normales* : `−(s·W₁ + ½·s²·W₂)`, bornée à 0, où `W₁` et `W₂` sont les travaux linéaire et quadratique des impulsions normales (formule de `linearWork`/`quadraticWork`) et `s` le facteur de réduction du collecteur. Cette énergie est répartie sur les contacts au prorata de leur impulsion normale. L'impulsion tangentielle est enregistrée mais jamais comptée : le frottement d'une glissade ne dégrade pas la caisse. Un contact fusionné (même point, même normale) garde la zone du contact le plus profond.
 - **Tampon.** `DamageModel.Record(zone, impulsion normale, impulsion tangentielle, énergie)` cumule par zone sur le pas dans des tableaux préalloués (dix zones) : pas d'allocation, taille indépendante du nombre de contacts et des résolutions successives du pas.

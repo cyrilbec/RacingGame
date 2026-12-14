@@ -82,6 +82,13 @@ if (damageReport) args = args.Where(argument => argument != "--damage-report").T
 bool updateFingerprints = args.Contains("--update-fingerprints");
 if (updateFingerprints) args = args.Where(argument => argument != "--update-fingerprints").ToArray();
 
+// --update-characterization: rewrites fingerprints/composants-m1.json (référence du plan 121, enregistrée une seule fois, avant l'extraction).
+if (args.Contains("--update-characterization"))
+{
+    ComponentCharacterizationScenarios.Update = true;
+    args = args.Where(argument => argument != "--update-characterization").ToArray();
+}
+
 if (!HeadlessOptions.TryParse(args, out HeadlessOptions options))
 {
     Console.Error.WriteLine(HeadlessOptions.Usage);

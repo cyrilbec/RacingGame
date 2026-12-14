@@ -1,7 +1,8 @@
 using System.Text.Json.Nodes;
 using RacingGame.Physics.Configuration;
 using RacingGame.Physics.Contracts;
-using RacingGame.Physics.Simulation;
+using RacingGame.Physics.Components.Chassis;
+using RacingGame.Physics.Components.Tires;
 
 namespace RacingGame.Physics.Headless;
 

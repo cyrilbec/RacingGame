@@ -1,4 +1,5 @@
-using RacingGame.Physics.Simulation;
+using RacingGame.Physics.Components.Steering;
+using RacingGame.Physics.Components.Tires;
 
 namespace RacingGame.Physics.Headless;
 

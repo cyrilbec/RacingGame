@@ -58,6 +58,8 @@ public sealed class HybridConfiguration
 /// <summary><c>physics.brakes</c>: only the <c>thermal</c> block for now.</summary>
 public sealed class BrakesConfiguration
 {
+    /// <summary>Handbrake torque per rear wheel (N·m, finite, &gt;= 0); absent = 2400.</summary>
+    public float? HandbrakeTorqueNm { get; set; }
     public BrakeThermalConfiguration? Thermal { get; set; }
 }
 
@@ -186,8 +188,10 @@ public sealed class DifferentialConfiguration
     public float ViscousCouplingNmPerRadPerSec { get; init; }
     /// <summary>Autobloquant à rampes de l'essieu ; exclusif de preloadNm, des verrouillages et de la sensibilité au régime.</summary>
     public RampLsdConfiguration? RampLsd { get; init; }
+    /// <summary>Torque-distribution law of the axle (<c>clutch</c> by default); ignored by the centre differential.</summary>
+    public DifferentialKind Kind { get; init; }
     public ActiveDiffConfig ToSpec() => new(PreloadNm, AccelerationLockPercent, DecelerationLockPercent,
-        ThrottleSensitivity, BrakeSensitivity, SteeringSensitivity, AxleSpeedDifferenceSensitivity, RampLsd?.ToSpec());
+        ThrottleSensitivity, BrakeSensitivity, SteeringSensitivity, AxleSpeedDifferenceSensitivity, RampLsd?.ToSpec(), Kind);
 }
 /// <summary>Bloc <c>rampLsd</c> du manifeste. Toutes les bornes sont dans <see cref="RampLimitedSlipSpecs"/>.</summary>
 public sealed class RampLsdConfiguration

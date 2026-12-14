@@ -1,5 +1,7 @@
 using System.Numerics;
 using RacingGame.Physics.Track;
+using RacingGame.Physics.Components.Brakes;
+using RacingGame.Physics.Components.Drivetrain;
 
 namespace RacingGame.Physics.Contracts;
 
@@ -70,6 +72,14 @@ public struct VehicleSpecs
     public float? RearBrakeTorqueNm;
     /// <summary>Front brake torque per wheel used when <see cref="FrontBrakeTorqueNm"/> is absent (N·m).</summary>
     public const float DefaultFrontBrakeTorqueNm = 760f;
+
+    /// <summary>Handbrake torque on each rear wheel (N·m); null = <see cref="DefaultHandbrakeTorqueNm"/>.</summary>
+    public float? HandbrakeTorqueNm;
+
+    /// <summary>Handbrake torque used when <see cref="HandbrakeTorqueNm"/> is absent (N·m).</summary>
+    public const float DefaultHandbrakeTorqueNm = 2400f;
+
+    public readonly float EffectiveHandbrakeTorqueNm => HandbrakeTorqueNm ?? DefaultHandbrakeTorqueNm;
     /// <summary>Rear brake torque per wheel used when <see cref="RearBrakeTorqueNm"/> is absent (N·m).</summary>
     public const float DefaultRearBrakeTorqueNm = 560f;
     public readonly float EffectiveFrontBrakeTorqueNm => FrontBrakeTorqueNm ?? DefaultFrontBrakeTorqueNm;
@@ -219,6 +229,7 @@ public struct VehicleSpecs
                 !IsPositiveOverride(AerodynamicDragKgPerMeter) || Aerodynamics is { IsValid: false } ||
                 !IsPositiveOverride(FrontBrakeTorqueNm) ||
                 !IsPositiveOverride(RearBrakeTorqueNm) ||
+                !(EffectiveHandbrakeTorqueNm >= 0f && float.IsFinite(EffectiveHandbrakeTorqueNm)) ||
                 !(EngineIdleRpm > 0f && EngineRedlineRpm > EngineIdleRpm && float.IsFinite(EngineRedlineRpm)) ||
                 EngineDynamics?.IsValid(EngineIdleRpm) == false ||
                 IdleCombustionFluctuation is { IsValid: false } ||

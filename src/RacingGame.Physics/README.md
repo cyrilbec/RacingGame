@@ -161,7 +161,7 @@ Les efforts de glissement viennent d’un **modèle à brosses** à glissement c
 - **Carrossage du pneu.** Le carrossage par rapport au sol (suspension, roulis, dévers) alimente, par essieu et sans effet par défaut, une poussée latérale, un μ latéral à optimum et un déport de charge entre les trois bandes (`TireModelSettings`, plus `staticCamberRadians` pour l’arrière). Tous à 0, le solveur est inchangé au bit près. Paramètres, formules : [Carrossage](../../docs/tire-model.md#carrossage) ; scénario `TireCamberScenarios`.
 - **Carcasse du pneu.** `TireCarcass` règle la réponse transitoire, par essieu et sans effet par défaut (`longitudinalRelaxationLengthMeters`, `carcassLateralDampingRatio`). Paramètres, formules : [Carcasse](../../docs/tire-model.md#carcasse) ; scénario `TireCarcassScenarios`.
 - **Déformation publiée pour le rendu.** `BrushTireDeformation.Estimate` (interne, pur, sans allocation) convertit l’état du pneu en contrat neutre `TireDeformation` (radial, déport latéral et longitudinal de l’empreinte, inclinaison du sol ; repère de roue ISO 8855). Déports `Δy = Fy / k_y` avec `k_y = Cα / σy` (repli `σy` = 0,25 m) et `Δx = Fx / k_x` avec `k_x = Cκ / σx` (`σx` = demi-longueur d’empreinte, au moins 0,05 m), bornés à ±0,05 m ; inclinaison `−asin(n·Y)` bornée à ±0,3 rad. Le solveur publie le résultat dans `VehicleRenderSnapshot.TireDeformations` (`HasTireDeformations`) ; ces calculs lisent les pentes des brosses mais n’influencent aucun effort, aucun état ni `TireDeflectionMeters`. C’est le seul code qui connaît le modèle à brosses pour cette fonction : un autre modèle de pneus publie le même contrat. Usage visuel : [Déformation visuelle](../../docs/tire-model.md#déformation-visuelle).
-- **Émissions des pneus.** `TireEmissionModel` (`Simulation/`), remis à zéro au `Reset`, calcule par roue les débits de fumée de gomme, vapeur, gerbe, poussière et projections selon la surface et la puissance de glissement ; sortie seule, publiée en `WheelTelemetry.Emission`. Équations et table : [docs/tire-model.md](../../docs/tire-model.md#émissions--fumée-vapeur-projections).
+- **Émissions des pneus.** `TireEmissionModel` (`Components/Tires/`), remis à zéro au `Reset`, calcule par roue les débits de fumée de gomme, vapeur, gerbe, poussière et projections selon la surface et la puissance de glissement ; sortie seule, publiée en `WheelTelemetry.Emission`. Équations et table : [docs/tire-model.md](../../docs/tire-model.md#émissions--fumée-vapeur-projections).
 - **Plat de pneu.** Voir la section « Plats de pneu » ci-dessous.
 
 #### Caoutchouc
@@ -180,17 +180,21 @@ Le caoutchouc (grip de pic, réponse au glissement, traînée, glisse) est décr
 
 ## Transmission
 
-La carte moteur donne le couple net à pleine charge. Le solveur calcule le couple de combustion demandé à partir du régime, de l’accélérateur et de la suralimentation. Le frein moteur et la correction de ralenti agissent séparément. Le rupteur réduit progressivement le couple de combustion, puis le suspend jusqu’à la fin de la temporisation et au retour sous le seuil de réarmement. La phase de boîte partage cette commande de combustion. Le régime résulte de l’inertie et des couples aux arbres, y compris lorsque les roues dépassent le seuil de coupure en entraînant le moteur. [Moteur et rupteur](Simulation/PowertrainModel.cs)
+La carte moteur donne le couple net à pleine charge. Le solveur calcule le couple de combustion demandé à partir du régime, de l’accélérateur et de la suralimentation. Le frein moteur et la correction de ralenti agissent séparément. Le rupteur réduit progressivement le couple de combustion, puis le suspend jusqu’à la fin de la temporisation et au retour sous le seuil de réarmement. La phase de boîte partage cette commande de combustion. Le régime résulte de l’inertie et des couples aux arbres, y compris lorsque les roues dépassent le seuil de coupure en entraînant le moteur. [Moteur et rupteur](Components/Drivetrain/PowertrainModel.cs)
 
 `engine.idleRpm` reste la consigne moyenne. Si le profil définit `idleCombustionFluctuation`, le couple de combustion appliqué reçoit près du ralenti une modulation périodique liée à la phase de rotation et une variation déterministe d’intensité d’un cycle au suivant. La phase avance avec le régime et le pas d’intégration; l’inertie moteur et les couples transmis aux arbres produisent les variations visibles dans la télémétrie brute. La modulation s’atténue progressivement à plus de 500 tr/min de la consigne et disparaît dès qu’une coupure de combustion est active. Aucun bruit n’est injecté directement dans le régime ni dans le compte-tours. Sans le bloc, aucune modulation n’est appliquée.
 
-L’embrayage relie le volant moteur au côté boîte. En patinage, le couple s’oppose à l’écart de vitesse. Une fois les arbres synchronisés, la contrainte les solidarise tant que le couple nécessaire reste sous la capacité statique. Le calcul tient compte de l’inertie ramenée des roues motrices, de leur résistance et du couple de frein. Le travail de glissement chauffe le disque. La capacité baisse avec la température et se reconstitue en refroidissant. Le convertisseur ajoute un transfert hydraulique, un rapport de multiplication lié aux vitesses de pompe et de turbine et un embrayage de verrouillage progressif. [Solveur et pertes](Simulation/PowertrainModel.Drivetrain.cs)
+L’embrayage relie le volant moteur au côté boîte. En patinage, le couple s’oppose à l’écart de vitesse. Une fois les arbres synchronisés, la contrainte les solidarise tant que le couple nécessaire reste sous la capacité statique. Le calcul tient compte de l’inertie ramenée des roues motrices, de leur résistance et du couple de frein. Le travail de glissement chauffe le disque. La capacité baisse avec la température et se reconstitue en refroidissant. Le convertisseur ajoute un transfert hydraulique, un rapport de multiplication lié aux vitesses de pompe et de turbine et un embrayage de verrouillage progressif. [Solveur et pertes](Components/Drivetrain/PowertrainModel.Drivetrain.cs)
 
-La boîte distingue la demande du rapport engagé, réduit puis rétablit le couple et organise la synchronisation selon le type de boîte. Les rapports assistés sont vérifiés avant le passage et à l’engagement en comparant les régimes qui résulteraient de la vitesse mesurée des roues et de la vitesse longitudinale. La boîte en H à pédale analogique autorise l’accord de régime par le conducteur. La séquentielle à crabots commande la coupure à la montée et le coup de gaz à la descente. [Phases et contrôles de la boîte](Simulation/GearboxModel.cs)
+La boîte distingue la demande du rapport engagé, réduit puis rétablit le couple et organise la synchronisation selon le type de boîte. Les rapports assistés sont vérifiés avant le passage et à l’engagement en comparant les régimes qui résulteraient de la vitesse mesurée des roues et de la vitesse longitudinale. La boîte en H à pédale analogique autorise l’accord de régime par le conducteur. La séquentielle à crabots commande la coupure à la montée et le coup de gaz à la descente. [Phases et contrôles de la boîte](Components/Drivetrain/GearboxModel.cs)
 
 Dans un différentiel actif, la précharge est disponible même quand le couple d’entrée est nul. Le verrouillage freine le côté qui tourne le plus vite et applique le couple opposé à l’autre côté. Le couple est borné pour que le verrouillage seul ne puisse inverser leur différence de vitesse en un pas. Le couplage visqueux central utilise l’écart de vitesse entre essieux et une limite liée au couple d’entrée.
 
 L’autobloquant à rampes (bloc `rampLsd` du manifeste) borne la différence de couple entre les deux roues d’un essieu : |ΔT| ≤ ½·(ΔT_précharge + L·|T_essieu|). La précharge ΔT_précharge (`preloadNm`) est toujours disponible, même à couple nul. Le taux de blocage L vaut min(1, μ·n·r_f / (r_r·tan θ)), avec θ la pente de rampe en traction (`powerRampDeg`) ou en frein moteur (`coastRampDeg`), μ le coefficient de friction (`frictionCoefficient`), n le nombre de faces (`frictionFaces`), r_f le rayon de friction (`frictionRadiusMeters`) et r_r le rayon de rampe (`rampRadiusMeters`). Le plafond à 1 borne L.
+
+La loi de répartition d'un différentiel d'essieu se choisit par `differentials.<essieu>.kind` (minuscules, défaut `clutch` : autobloquant à lames ou à rampes, calcul de `DifferentialModel`) ; une valeur inconnue est refusée au chargement et le différentiel central ignore la clé ; `spool` est un pont bloqué (`SpoolDifferential`) qui impose l'égalité des vitesses des deux roues à la fin de chaque pas, couple de résistance des pneus compris.
+
+Le couple de frein et la température des quatre disques sont calculés par `BrakeModel` (`Components/Brakes/`). Le frein à main (roues arrière) se règle par `brakes.handbrakeTorqueNm` (N·m, fini, >= 0, défaut 2 400) ; le bloc `brakes.thermal` reste optionnel.
 
 - Les bornes du manifeste sont dans `RampLimitedSlipSpecs`.
 - Valeurs de référence (μ·n·r_f/r_r = 1 avec les valeurs des manifestes, donc L = 1/tan θ) : 992 GT3 R, précharge 110 N·m, L ≈ 0,18 en traction et 0,11 au frein moteur ; 992 GT3 Cup, précharge 196 N·m, L ≈ 0,20 et 0,14 ; AMG GT3, précharge 160 N·m, L ≈ 0,16 et 0,10.
@@ -363,7 +367,7 @@ La documentation Simscape décrit la chasse pneumatique comme le bras de levier 
 
 Dégâts permanents issus de l’énergie absorbée aux contacts de caisse : mode (`DamageMode`), zones de caisse et section `physics.damage` du manifeste. Le principe et le contrat sont dans [../../docs/degats.md](../../docs/degats.md).
 
-`DamageModel` (`Simulation/DamageModel.cs`, instancié seulement si le mode n’est pas `Off` et si le véhicule a une section `physics.damage`) mesure l’énergie absorbée par zone. À chaque résolution de vitesses, `RecordDamage` répartit l’énergie dissipée par les impulsions normales du collecteur sur les contacts, au prorata de leur impulsion normale, et les enregistre par zone ; `EndStep` regroupe ensuite les contacts d’une zone en événements (`eventGapSeconds`) et cumule l’écrasement. L’état est publié par `VehicleRenderSnapshot.Damage` sans effet sur le solveur. [Modèle](Simulation/DamageModel.cs) · [Capture](VehicleSimulator.Chassis.cs)
+`DamageModel` (`Components/Systems/DamageModel.cs`, instancié seulement si le mode n’est pas `Off` et si le véhicule a une section `physics.damage`) mesure l’énergie absorbée par zone. À chaque résolution de vitesses, `RecordDamage` répartit l’énergie dissipée par les impulsions normales du collecteur sur les contacts, au prorata de leur impulsion normale, et les enregistre par zone ; `EndStep` regroupe ensuite les contacts d’une zone en événements (`eventGapSeconds`) et cumule l’écrasement. L’état est publié par `VehicleRenderSnapshot.Damage` sans effet sur le solveur. [Modèle](Components/Systems/DamageModel.cs) · [Capture](VehicleSimulator.Chassis.cs)
 
 ## Contacts de caisse
 
@@ -420,21 +424,27 @@ En `DamageMode.Full`, `AdvanceChassis` et `FindChassisImpact` lisent une copie p
 
 ## Organisation interne de VehicleSimulator
 
-`VehicleSimulator` reste la façade publique (`IVehicleSimulation`, `IPhysicsTelemetrySource`) et garde les étapes de pas dans ses partiels `VehicleSimulator.*.cs`. Les sous-systèmes qui possèdent leur état vivent dans `Simulation/`, en `internal sealed`, créés au constructeur ou au `Reset` :
+`VehicleSimulator` reste la façade publique (`IVehicleSimulation`, `IPhysicsTelemetrySource`) et garde les étapes de pas dans ses partiels `VehicleSimulator.*.cs`. Les sous-systèmes qui possèdent leur état vivent dans `Components/<Domaine>/`, en `internal sealed`, créés au constructeur ou au `Reset` :
 
 | Classe | Rôle | Fichier |
 |---|---|---|
-| `PowertrainModel` (`_powertrain`) | Moteur, boîte (`Gearbox`) et transmission | `Simulation/PowertrainModel*.cs` |
-| `GearboxModel` | Rapports et passages, calcul du rapport global | `Simulation/GearboxModel.cs` |
-| `DriverAidsModel` (`_aids`) | ABS et antipatinage | `Simulation/DriverAidsModel.cs` |
-| `AerodynamicsModel` (`_aerodynamics`) | Atmosphère, ouvertures, télémétrie aéro | `Simulation/AerodynamicsModel.cs` |
-| `VehicleSystemsModel` (`_systems`) | Carburant, thermique, trappe | `Simulation/VehicleSystemsModel.cs` |
-| `TireContaminationModel` (`_tireContamination`) | Contamination de chaque roue, suivie par surface d’origine | `Simulation/TireContaminationModel.cs` |
-| `TireEmissionModel` | Débits de fumée, vapeur, gerbe, poussière et projections de chaque roue | `Simulation/TireEmissionModel.cs` |
-| `DamageModel` (`_damage`) | Énergie absorbée et écrasement par zone, publiés sans effet sur le solveur | `Simulation/DamageModel.cs` |
-| `RampLimitedSlip` (statique, sans état) | Limite de couple de l'autobloquant à rampes, appelée par `VehicleSimulator.WheelDrive.cs` si le différentiel porte `RampLsd` | `Simulation/RampLimitedSlip.cs` |
+| `PowertrainModel` (`_powertrain`) | Moteur, boîte (`Gearbox`) et transmission | `Components/Drivetrain/PowertrainModel*.cs` |
+| `GearboxModel` | Rapports et passages, calcul du rapport global | `Components/Drivetrain/GearboxModel.cs` |
+| `DriverAidsModel` (`_aids`) | ABS et antipatinage | `Components/Aids/DriverAidsModel.cs` |
+| `AerodynamicsModel` (`_aerodynamics`) | Atmosphère, ouvertures, télémétrie aéro | `Components/Aero/AerodynamicsModel.cs` |
+| `VehicleSystemsModel` (`_systems`) | Carburant, thermique, trappe | `Components/Systems/VehicleSystemsModel.cs` |
+| `TireContaminationModel` (`_tireContamination`) | Contamination de chaque roue, suivie par surface d’origine | `Components/Tires/TireContaminationModel.cs` |
+| `TireEmissionModel` | Débits de fumée, vapeur, gerbe, poussière et projections de chaque roue | `Components/Tires/TireEmissionModel.cs` |
+| `DamageModel` (`_damage`) | Énergie absorbée et écrasement par zone, publiés sans effet sur le solveur | `Components/Systems/DamageModel.cs` |
+| `RampLimitedSlip` (statique, sans état) | Limite de couple de l'autobloquant à rampes, appelée par `VehicleSimulator.WheelDrive.cs` si le différentiel porte `RampLsd` | `Components/Drivetrain/RampLimitedSlip.cs` |
+| `DifferentialModel` | Loi de répartition d'un différentiel d'essieu (`differentials.<essieu>.kind`) | `Components/Drivetrain/DifferentialModel.cs` |
+| `SpoolDifferential` | Pont bloqué : égalité des vitesses des deux roues à la fin du pas | `Components/Drivetrain/SpoolDifferential.cs` |
+| `BrakeModel` | Couple de frein et température des quatre disques | `Components/Brakes/BrakeModel.cs` |
+| `TireTangentModel` | Pneu, force tangentielle de chaque roue | `Components/Tires/TireTangentModel.cs` |
+| `SuspensionForceModel` | Force de suspension (branche classique et guidée) | `Components/Chassis/SuspensionForceModel.cs` |
+| `SteeringModel` | Direction : angle de roue avant et couple de colonne | `Components/Steering/SteeringModel.cs` |
 
-Les composants ne lisent que le cœur du solveur et ne le modifient pas. Les freins, les différentiels et `ApplyFuelMass` restent dans le cœur de `VehicleSimulator`. Aucune allocation par pas : les tableaux sont préalloués, sans interface, sans méthode virtuelle ni LINQ dans `Step`.
+Les composants ne lisent que le cœur du solveur et ne le modifient pas. `ApplyFuelMass` reste dans le cœur de `VehicleSimulator`. Les composants de chaque domaine sont sous `Components/<Domaine>/`, espaces de noms par domaine ; les dépendances entre domaines sont vérifiées par `RG2005`, et `MinimumComponents` fixe le nombre minimal de composants attendus. Aucune allocation par pas : les tableaux sont préalloués, sans interface, sans méthode virtuelle ni LINQ dans `Step`.
 
 ### Instantané et collisions entre voitures
 
