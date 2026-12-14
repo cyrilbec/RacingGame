@@ -4446,6 +4446,12 @@
       "type": "object",
       "description": "Active differential.",
       "properties": {
+        "kind": {
+          "type": "string",
+          "enum": ["clutch"],
+          "default": "clutch",
+          "description": "Torque-distribution law of the axle differential; ignored on differentials.center."
+        },
         "preloadNm": {
           "type": "number",
           "description": "Preload (N.m, >= 0).",

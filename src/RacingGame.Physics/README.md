@@ -192,6 +192,8 @@ Dans un différentiel actif, la précharge est disponible même quand le couple 
 
 L’autobloquant à rampes (bloc `rampLsd` du manifeste) borne la différence de couple entre les deux roues d’un essieu : |ΔT| ≤ ½·(ΔT_précharge + L·|T_essieu|). La précharge ΔT_précharge (`preloadNm`) est toujours disponible, même à couple nul. Le taux de blocage L vaut min(1, μ·n·r_f / (r_r·tan θ)), avec θ la pente de rampe en traction (`powerRampDeg`) ou en frein moteur (`coastRampDeg`), μ le coefficient de friction (`frictionCoefficient`), n le nombre de faces (`frictionFaces`), r_f le rayon de friction (`frictionRadiusMeters`) et r_r le rayon de rampe (`rampRadiusMeters`). Le plafond à 1 borne L.
 
+La loi de répartition d'un différentiel d'essieu se choisit par `differentials.<essieu>.kind` (minuscules, défaut `clutch` : autobloquant à lames ou à rampes, calcul de `DifferentialModel`) ; une valeur inconnue est refusée au chargement et le différentiel central ignore la clé.
+
 - Les bornes du manifeste sont dans `RampLimitedSlipSpecs`.
 - Valeurs de référence (μ·n·r_f/r_r = 1 avec les valeurs des manifestes, donc L = 1/tan θ) : 992 GT3 R, précharge 110 N·m, L ≈ 0,18 en traction et 0,11 au frein moteur ; 992 GT3 Cup, précharge 196 N·m, L ≈ 0,20 et 0,14 ; AMG GT3, précharge 160 N·m, L ≈ 0,16 et 0,10.
 - `RampLimitedSlip.Limit` est un calcul pur sans état, appelé par `VehicleSimulator.WheelDrive.cs` quand le différentiel porte `RampLsd`.
