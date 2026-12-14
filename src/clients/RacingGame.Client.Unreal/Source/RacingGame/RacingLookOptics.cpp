@@ -132,10 +132,10 @@ namespace RacingRender
 		}
 	}
 
-	void UpdatePhotoTo(FPostProcessSettings& S, bool bActive, float FNumber, float FocusMeters, float ExposureEv, float NearSharpMeters, float FarSharpMeters)
+	void UpdatePhotoTo(FPostProcessSettings& S, float BaseExposureEv, bool bActive, float FNumber, float FocusMeters, float ExposureEv, float NearSharpMeters, float FarSharpMeters)
 	{
 		S.bOverride_AutoExposureBias = true;
-		S.AutoExposureBias = bActive ? ExposureEv : 0.f;   // 0 = valeur de base de ARacingEnvironment
+		S.AutoExposureBias = BaseExposureEv + (bActive ? ExposureEv : 0.f);   // le mode photo s'ajoute à la base
 		S.bOverride_DepthOfFieldSensorWidth = bActive;
 		if (!bActive) return;
 		S.DepthOfFieldSensorWidth = 36.f;
@@ -150,7 +150,7 @@ namespace RacingRender
 
 	void UpdatePhoto(ARacingEnvironment* Env, bool bActive, float FNumber, float FocusMeters, float ExposureEv, float NearSharpMeters, float FarSharpMeters)
 	{
-		if (Env && Env->Post) UpdatePhotoTo(Env->Post->Settings, bActive, FNumber, FocusMeters, ExposureEv, NearSharpMeters, FarSharpMeters);
+		if (Env && Env->Post) UpdatePhotoTo(Env->Post->Settings, Env->RenderLook.ExposureEv, bActive, FNumber, FocusMeters, ExposureEv, NearSharpMeters, FarSharpMeters);
 	}
 
 	void UpdateDepthOfField(ARacingEnvironment* Env, int32 Value, bool bReplay, bool bInterior, float FocusCm)

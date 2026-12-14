@@ -141,7 +141,7 @@ namespace RacingRender
 			const float MotionBlur = PresetOrSetting(RG_HOST_RENDER_SETTING_UNREAL_MOTION_BLUR_AMOUNT, FMath::RoundToInt(R.MotionBlur * 100.f)) / 100.f;
 			S.MotionBlurAmount = EffectActive(RG_HOST_RENDER_EFFECT_MOTION_BLUR) ? MotionBlur : 0.f;
 			S.bOverride_VignetteIntensity = true;
-			const float Vignette = PresetOrSetting(RG_HOST_RENDER_SETTING_UNREAL_VIGNETTE, R.Vignette > 0.f ? 1 : 0) > 0 ? 0.25f : 0.f;
+			const float Vignette = PresetOrSetting(RG_HOST_RENDER_SETTING_UNREAL_VIGNETTE, R.Vignette > 0.f ? 1 : 0) > 0 ? Env->RenderLook.Vignette : 0.f;
 			S.VignetteIntensity = EffectActive(RG_HOST_RENDER_EFFECT_FILM_FINISH) ? Vignette : 0.f;
 			S.bOverride_FilmGrainIntensity = true;
 			S.FilmGrainIntensity = EffectActive(RG_HOST_RENDER_EFFECT_FILM_FINISH) ? R.Grain : 0.f;
@@ -150,7 +150,8 @@ namespace RacingRender
 			S.AutoExposureMaxBrightness = EffectActive(RG_HOST_RENDER_EFFECT_AUTO_EXPOSURE) ? 15.5f : 12.75f;
 			// Étalonnage coupé : contraste et gains neutres (la saturation météo est neutralisée par Tick).
 			const bool bGrade = EffectActive(RG_HOST_RENDER_EFFECT_COLOR_GRADE);
-			S.ColorContrast = bGrade ? FVector4(1.06f, 1.06f, 1.06f, 1.f) : FVector4(1.f, 1.f, 1.f, 1.f);
+			const float Contrast = bGrade ? Env->RenderLook.Contrast : 1.f;
+			S.ColorContrast = FVector4(Contrast, Contrast, Contrast, 1.f);
 			S.ColorGainShadows = bGrade ? FVector4(0.98f, 1.00f, 1.03f, 1.f) : FVector4(1.f, 1.f, 1.f, 1.f);
 			S.ColorGainHighlights = bGrade ? FVector4(1.03f, 1.00f, 0.97f, 1.f) : FVector4(1.f, 1.f, 1.f, 1.f);
 			S.bOverride_AmbientOcclusionIntensity = true;

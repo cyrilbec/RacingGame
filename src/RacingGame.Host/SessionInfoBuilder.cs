@@ -87,6 +87,8 @@ internal static class SessionInfoBuilder
                 SurfaceFamilies = d.Families.ToDictionary(pair => pair.Key, pair => (int)pair.Value),
                 Exposure = d.Look.Exposure, SsaoIntensity = d.Look.SsaoIntensity, ContactShadows = d.Look.ContactShadows,
                 ShadowAtlasHaut = d.Look.ShadowAtlasHaut,
+                RenderLooks = d.Look.RenderByEngine.ToDictionary(p => p.Key, p => new RenderLookInfo(p.Value.ExposureEv, p.Value.SkyLuminance,
+                    p.Value.ToneSlope, p.Value.ToneToe, p.Value.Contrast, p.Value.ShadowContrast, p.Value.Vignette)),
                 Underpasses = [.. d.Underpasses.Select(u => new UnderpassInfo(u.Station, u.CenterMeters, u.Forward, u.LengthMeters, u.WidthMeters,
                     u.CeilingMeters, u.SkewMeters, u.Ambient))],
                 Grass = new GrassInfo(d.Grass.ChunkMeters, d.Grass.RadiusMeters, d.Grass.MarginMeters, d.Grass.ShadowMeters,

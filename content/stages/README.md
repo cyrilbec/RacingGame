@@ -151,7 +151,7 @@ Lu par l'hôte seul ; une autre version est refusée (conversion : `python -I to
 |---|---|---|
 | `families` | `family`, `match` : familles de matériaux, première règle gagnante ([familles](../../src/clients/RacingGame.Client.Godot/Track/README.md#familles-de-matériaux-et-feuillage)) | inchangée |
 | `road`, `soil.match`, `hiddenNodes` | surfaces en dur, sols meubles, nœuds masqués | inchangées |
-| `multilayer`, `look`, `underpasses`, `vegetation.haut` | réglages multicouches, environnement, passages couverts, arbres en Haut | inchangées |
+| `multilayer`, `look` (dont `render`, [ci-dessous](#lookrender--réglages-dimage-par-moteur)), `underpasses`, `vegetation.haut` | réglages multicouches, environnement, passages couverts, arbres en Haut | inchangées |
 | `materials` | `match` et `alphaMode`, `alphaCutoff`, `roughnessFactor`, `specularFactor`, `doubleSided`, `shadows`, `anisotropic` | `opaque`, `grass.matte` (`roughnessFactor` 1 et `specularFactor` 0), `walls.posters`, `underpassCasters` |
 | `layers` | `kind`, `match`, `minQuality` et : `Streaks` (`strength`), `SlabTint` (`tint`, `cells`), `WallBlocks` (`albedoMax`, `jointSpacing`, `top`, `wear`), `SoilDetail` (`tile`, `relief`, `pebble`, `tintScale`), `RoadTone` (`albedo`, `roughness`) | `streaks`, `slabs`, `walls`, `soil.overrides`, `roadLook` ; `familiesMinQuality` devient le `minQuality` des calques `Streaks` et `WallBlocks` |
 | `ground` | `style` (`Classic`, `Varied`), `tint`, `maxLuma`, `backlight`, `names` (regex de matériaux d'herbe sans « grass » dans le nom) | `grass` |
@@ -160,6 +160,22 @@ Lu par l'hôte seul ; une autre version est refusée (conversion : `python -I to
 | `nodes` | `kind`, `nodes` : `WindSway` (nœuds, `amplitude`, `frequency`), `KeepFullDetail` (noms de matériaux) | `flagNodes`, `fullDetail` |
 | `emitters` | `kind` `WaterJet`, `at`, `height`, `lean` | `fountainJets` |
 | `lights` | `kind` `Point`, `position`, `color`, `range`, `energy`, `castsShadows` | `lights` |
+
+### `look.render` : réglages d'image par moteur
+
+`look.render` porte un bloc par moteur (`"godot"`, `"unreal"`), avec les mêmes sept clés facultatives. **Les valeurs de chaque bloc sont dans l'unité du moteur concerné** : chaque client lit seulement son bloc, par le contrat (`StageSceneInfo.RenderLooks`, objet `look.render` du JSON de description). Clé ou bloc absent : le client garde sa valeur par défaut. Valeur hors bornes : ramenée aux bornes par le cœur (`RenderLookSettings`).
+
+| Clé | Bornes | Godot (défaut) | Unreal (défaut) |
+|---|---|---|---|
+| `exposureEv` | -3 à 3 | EV multipliant `TonemapExposure` par 2^EV, après `look.exposure` (0) | `AutoExposureBias` de base, le mode photo s'y ajoute (0) |
+| `skyLuminance` | 0,1 à 10 | facteur de l'éclat du ciel (`BackgroundEnergyMultiplier`) (1) | `SkyAndAerialPerspectiveLuminanceFactor` (2,5) |
+| `toneSlope` | 0,3 à 1,5 | multiplie le contraste de l'étalonnage (1) | `FilmSlope` (0,80) |
+| `toneToe` | 0 à 1 | assombrit les tons les plus sombres de la LUT (0) | `FilmToe` (0,40) |
+| `contrast` | 0,5 à 2 | contraste de la LUT d'étalonnage (1,06) | `ColorContrast`, étalonnage actif seulement (1) |
+| `shadowContrast` | 0,3 à 1,5 | contraste sous le pivot de la LUT, inférieur à 1 relève les ombres (1) | `LocalExposureShadowContrastScale` (0,65) |
+| `vignette` | 0 à 1 | intensité du vignettage de la finition (0,15) | `VignetteIntensity`, réglage et finition actifs seulement (0,12) |
+
+Les quatre circuits portent les valeurs par défaut ci-dessus : l'image ne change pas tant qu'un circuit ne s'en écarte pas.
 
 Les familles sont actives dès Haut quand un calque `Streaks` ou `WallBlocks` a un `minQuality` inférieur à `Ultra` ; sinon en Ultra seul.
 

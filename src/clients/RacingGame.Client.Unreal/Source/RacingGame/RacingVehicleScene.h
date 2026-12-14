@@ -113,4 +113,17 @@ namespace RacingStageScene
 
 	/** Analyse le JSON de la description d'une spéciale. Faux si le JSON est illisible ; sans bloc nightLights, rend vrai avec des listes vides. */
 	bool ParseNightLights(const FString& Json, FNightLights& Out);
+
+	/**
+	 * Réglages d'image de la spéciale pour Unreal (look.render.unreal du JSON de description, unités du moteur) : compensation d'exposition (EV),
+	 * facteur de luminance du ciel, pente et pied de la courbe de tons, contraste d'étalonnage, contraste local des ombres, intensité du vignettage.
+	 * Les valeurs par défaut sont celles du client : une clé absente les laisse.
+	 */
+	struct FRenderLook
+	{
+		float ExposureEv = 0.f, SkyLuminance = 2.5f, ToneSlope = 0.80f, ToneToe = 0.40f, Contrast = 1.f, ShadowContrast = 0.65f, Vignette = 0.12f;
+	};
+
+	/** Lit look.render.unreal ; sans ce bloc, Out garde ses valeurs par défaut et le résultat est vrai. Faux si le JSON est illisible. */
+	bool ParseRenderLook(const FString& Json, FRenderLook& Out);
 }

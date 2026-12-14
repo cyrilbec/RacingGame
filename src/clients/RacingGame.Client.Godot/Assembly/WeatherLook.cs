@@ -39,7 +39,8 @@ internal sealed partial class WeatherLook : Node
         _drySunColor = sun.LightColor;
         _dryFogLightEnergy = environment.FogLightEnergy;
         _dryAmbientEnergy = environment.AmbientLightEnergy;
-        _dryBackground = environment.BackgroundEnergyMultiplier;
+        // Base sèche du ciel : éclat du circuit (look.render) inclus, donc suivi par les facteurs de la météo.
+        _dryBackground = environment.BackgroundEnergyMultiplier * StageLook.SkyLuminance;
         _drySkyAffect = environment.FogSkyAffect;
         _dryAmbientColor = environment.AmbientLightColor;
         _dryFogColor = environment.FogLightColor;

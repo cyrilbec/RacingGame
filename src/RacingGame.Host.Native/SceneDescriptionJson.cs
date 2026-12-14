@@ -71,6 +71,8 @@ internal sealed record ValuesJson(TuningJson[] Multilayer);
 /// <summary>Réglages d'image et, depuis l'API 20, vocabulaire générique de la spéciale (énumérations : noms du contrat).</summary>
 internal sealed record LookJson(float? Exposure, float? SsaoIntensity, float ContactShadows, int? ShadowAtlasHaut)
 {
+    /// <summary>Réglages d'image par moteur (<c>look.render</c>), valeurs absentes omises.</summary>
+    public Dictionary<string, RenderLookJson> Render { get; init; } = [];
     public MaterialOverrideJson[] Materials { get; init; } = [];
     public SurfaceLayerJson[] Layers { get; init; } = [];
     public GroundLookJson? Ground { get; init; }
@@ -80,6 +82,15 @@ internal sealed record LookJson(float? Exposure, float? SsaoIntensity, float Con
     public EmitterJson[] Emitters { get; init; } = [];
     public PunctualLightJson[] Lights { get; init; } = [];
 }
+
+internal sealed record RenderLookJson(
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] float? ExposureEv,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] float? SkyLuminance,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] float? ToneSlope,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] float? ToneToe,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] float? Contrast,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] float? ShadowContrast,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] float? Vignette);
 
 internal sealed record MaterialOverrideJson(string[] Match, string? AlphaMode, float? AlphaCutoff, float? RoughnessFactor, float? SpecularFactor,
     bool? DoubleSided, string? Shadows, bool? Anisotropic);
@@ -208,6 +219,8 @@ internal static class SceneDescriptionJson
 
     private static LookJson Look(StageSceneInfo s) => new(s.Exposure, s.SsaoIntensity, s.ContactShadows, s.ShadowAtlasHaut)
     {
+        Render = s.RenderLooks.ToDictionary(p => p.Key, p => new RenderLookJson(p.Value.ExposureEv, p.Value.SkyLuminance, p.Value.ToneSlope,
+            p.Value.ToneToe, p.Value.Contrast, p.Value.ShadowContrast, p.Value.Vignette)),
         Materials = [.. s.Look.Materials.Select(m => new MaterialOverrideJson([.. m.Match], m.AlphaMode?.ToString(), m.AlphaCutoff,
             m.RoughnessFactor, m.SpecularFactor, m.DoubleSided, m.Shadows?.ToString(), m.Anisotropic))],
         Layers = [.. s.Look.Layers.Select(l => new SurfaceLayerJson(l.Kind.ToString(), [.. l.Match], l.MinQuality.ToString(), l.Strength, l.Tint,

@@ -14,7 +14,7 @@
     {"family": "vehicule", "match": "(?i)^veh_(?!.*(tires|awning))[a-z0-9_]+_diff$"},
     {"family": "metal", "match": "(?i)^bldg_dayt_fandeckstairs_002_diff$"}
   ],
-  "look": {"exposure": 0.95},
+  "look": {"exposure": 0.95, "render": {"unreal": {"exposureEv": 0.0, "skyLuminance": 2.5, "toneSlope": 0.80, "toneToe": 0.40, "contrast": 1.0, "shadowContrast": 0.65, "vignette": 0.12}, "godot": {"exposureEv": 0.0, "skyLuminance": 1.0, "toneSlope": 1.0, "toneToe": 0.0, "contrast": 1.06, "shadowContrast": 1.0, "vignette": 0.15}}},
   "multilayer": {
     "ac_ml_0": {"detailStrength": 1.2, "roughness": 0.9},
     "ac_ml_1": {"detailStrength": 1.2, "roughness": 0.9},

@@ -11,7 +11,7 @@
     {"family": "tole", "match": "(?i)^SEBRING_(OUTBUILDING_BLUECORRU_|OUTBUILDINGS_BLUE_|OUTBUILDINGBLUE_VAR_|OUTBUILDINGS_BAIGEGREEN_|OUTBUILDINGSBLACK_|OUTBUILDINGVAR_|OUTBUILDINGS_(1|OPT)$|GASOMETERS_)"},
     {"family": "crepi", "match": "(?i)^SEBRING_(PITBUILDING_MAIN_|HOTELWALL_|TOWER_|MARSHALLHUT_|OUTBUILDINGS_MISC_|GRAVELYBRIDGE_)"}
   ],
-  "look": {"exposure": 0.95, "ssaoIntensity": 1.2, "contactShadows": 0.6},
+  "look": {"exposure": 0.95, "ssaoIntensity": 1.2, "contactShadows": 0.6, "render": {"unreal": {"exposureEv": 0.0, "skyLuminance": 2.5, "toneSlope": 0.80, "toneToe": 0.40, "contrast": 1.0, "shadowContrast": 0.65, "vignette": 0.12}, "godot": {"exposureEv": 0.0, "skyLuminance": 1.0, "toneSlope": 1.0, "toneToe": 0.0, "contrast": 1.06, "shadowContrast": 1.0, "vignette": 0.15}}},
   "layers": [
     {"kind": "Streaks", "match": "(?i)^(SEBRING_(CONCBARRIERS(_ADVERTS)?_|PITBUILDING_MAIN_)|CONCBARRENDS$)", "minQuality": "High", "strength": 0.3},
     {"kind": "SlabTint", "match": ["ac_ml_7"], "tint": 0.08, "cells": [4, 8]},

@@ -73,6 +73,42 @@ internal static class FrontiereSceneScenarios
         }
     }
 
+    /// <summary>
+    /// <c>look.render</c> : valeurs écrites dans le contenu des quatre circuits (un bloc par moteur, mêmes sept clés), lecture bornée
+    /// (valeur hors bornes ramenée aux bornes, clé absente nulle, moteur absent absent du dictionnaire).
+    /// </summary>
+    public static void VerifyRenderLook()
+    {
+        IContentStore store = Store();
+        RenderLookSettings unreal = new(0f, 2.5f, 0.80f, 0.40f, 1f, 0.65f, 0.12f);
+        RenderLookSettings godot = new(0f, 1f, 1f, 0f, 1.06f, 1f, 0.15f);
+        foreach (string id in new[] { "sebring", "long_beach", "daytona", "road_atlanta" })
+        {
+            IReadOnlyDictionary<string, RenderLookSettings> render = StageLookSettings.Read(store, id).RenderByEngine;
+            Require(render.Count == 2, $"{id} : un bloc par moteur");
+            Require(render.TryGetValue("unreal", out RenderLookSettings u) && u == unreal, $"{id} : bloc unreal");
+            Require(render.TryGetValue("godot", out RenderLookSettings g) && g == godot, $"{id} : bloc godot");
+        }
+
+        string root = Path.Combine(Path.GetTempPath(), HeadlessEnvironment.UniqueName("rg-look-render-"));
+        try
+        {
+            Directory.CreateDirectory(Path.Combine(root, StageCatalog.PackageDirectory("limites")));
+            File.WriteAllText(Path.Combine(root, StageCatalog.PackageDirectory("limites"), "materials_look.json"),
+                """{"version": 2, "look": {"render": {"unreal": {"exposureEv": 9, "skyLuminance": 0, "toneSlope": 5, "toneToe": -1, "contrast": 0, "shadowContrast": 9, "vignette": 3}, "godot": {"contrast": 1.5}}}}""");
+            IReadOnlyDictionary<string, RenderLookSettings> bounded = StageLookSettings.Read(new DirectoryContentStore(root), "limites").RenderByEngine;
+            Require(bounded.Count == 2, "limites : deux moteurs");
+            Require(bounded["unreal"] == new RenderLookSettings(3f, 0.1f, 1.5f, 0f, 0.5f, 1.5f, 1f), "limites : valeurs ramenées aux bornes");
+            Require(bounded["godot"] == new RenderLookSettings(null, null, null, null, 1.5f, null, null), "limites : clés absentes nulles");
+            Require(!bounded.ContainsKey("unity"), "limites : moteur absent");
+            Require(StageLookSettings.Read(new DirectoryContentStore(root), "inconnu").RenderByEngine.Count == 0, "sans fichier : aucun réglage");
+        }
+        finally
+        {
+            Directory.Delete(root, true);
+        }
+    }
+
     // Hachage : entrées fixes, valeurs calculées à la main avec GrassBlades.Hash ~454 (LCG 1103515245, masque 0xFFFFFF) en arithmétique 32 bits.
     private static readonly (int X, int Z, int Salt, uint Hash)[] Hashes =
     [

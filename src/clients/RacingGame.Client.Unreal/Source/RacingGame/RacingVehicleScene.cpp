@@ -128,6 +128,26 @@ namespace
 	FVector IsoToEngine(const FVector& Iso, double Scale) { return FVector(Iso.X, -Iso.Y, Iso.Z) * Scale; }
 }
 
+bool RacingStageScene::ParseRenderLook(const FString& Json, FRenderLook& Out)
+{
+	Out = FRenderLook();
+	TSharedPtr<FJsonObject> Root;
+	if (!FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Json), Root) || !Root.IsValid()) return false;
+	const TSharedPtr<FJsonObject>* Look = nullptr;
+	const TSharedPtr<FJsonObject>* Render = nullptr;
+	const TSharedPtr<FJsonObject>* Block = nullptr;
+	if (!Root->TryGetObjectField(TEXT("look"), Look) || !(*Look)->TryGetObjectField(TEXT("render"), Render)
+		|| !(*Render)->TryGetObjectField(TEXT("unreal"), Block)) return true;
+	Out.ExposureEv = StageNumber(*Block, TEXT("exposureEv"), Out.ExposureEv);
+	Out.SkyLuminance = StageNumber(*Block, TEXT("skyLuminance"), Out.SkyLuminance);
+	Out.ToneSlope = StageNumber(*Block, TEXT("toneSlope"), Out.ToneSlope);
+	Out.ToneToe = StageNumber(*Block, TEXT("toneToe"), Out.ToneToe);
+	Out.Contrast = StageNumber(*Block, TEXT("contrast"), Out.Contrast);
+	Out.ShadowContrast = StageNumber(*Block, TEXT("shadowContrast"), Out.ShadowContrast);
+	Out.Vignette = StageNumber(*Block, TEXT("vignette"), Out.Vignette);
+	return true;
+}
+
 bool RacingStageScene::ParseNightLights(const FString& Json, FNightLights& Out)
 {
 	Out = FNightLights();

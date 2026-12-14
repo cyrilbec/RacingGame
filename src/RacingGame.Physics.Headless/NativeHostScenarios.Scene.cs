@@ -55,6 +55,20 @@ internal static unsafe partial class NativeHostScenarios
                 Require(families.GetProperty(material).GetString() == family.ToString().ToLowerInvariant(), $"famille de {material}");
             JsonElement look = r.GetProperty("look");
             Require(look.GetProperty("contactShadows").GetSingle() == stage.Look.ContactShadows, "look.contactShadows");
+            JsonElement render = look.GetProperty("render");
+            Require(render.EnumerateObject().Count() == stage.Look.RenderByEngine.Count && stage.Look.RenderByEngine.Count == 2, "look.render : un bloc par moteur");
+            foreach ((string engine, RenderLookSettings expected) in stage.Look.RenderByEngine)
+            {
+                JsonElement block = render.GetProperty(engine);
+                RequireBits(block.GetProperty("exposureEv").GetSingle(), expected.ExposureEv!.Value, $"look.render.{engine}.exposureEv");
+                RequireBits(block.GetProperty("skyLuminance").GetSingle(), expected.SkyLuminance!.Value, $"look.render.{engine}.skyLuminance");
+                RequireBits(block.GetProperty("toneSlope").GetSingle(), expected.ToneSlope!.Value, $"look.render.{engine}.toneSlope");
+                RequireBits(block.GetProperty("toneToe").GetSingle(), expected.ToneToe!.Value, $"look.render.{engine}.toneToe");
+                RequireBits(block.GetProperty("contrast").GetSingle(), expected.Contrast!.Value, $"look.render.{engine}.contrast");
+                RequireBits(block.GetProperty("shadowContrast").GetSingle(), expected.ShadowContrast!.Value, $"look.render.{engine}.shadowContrast");
+                RequireBits(block.GetProperty("vignette").GetSingle(), expected.Vignette!.Value, $"look.render.{engine}.vignette");
+            }
+            Require(render.GetProperty("unreal").GetProperty("skyLuminance").GetSingle() == 2.5f, "look.render.unreal.skyLuminance = 2,5");
             Require(r.GetProperty("underpasses").GetArrayLength() == stage.Underpasses.Count, "passages couverts");
             for (int i = 0; i < stage.Underpasses.Count; i++)
             {
