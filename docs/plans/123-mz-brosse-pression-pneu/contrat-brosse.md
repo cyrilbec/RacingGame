@@ -1,4 +1,4 @@
-# Contrat — brosse discrétisée
+﻿# Contrat — brosse discrétisée
 
 Lu par les prompts 02, 03, 05, 08, 09. Un prompt peut ajouter, pas renommer. Seul le prompt 02 remplit « Réglé par le prototype ».
 
@@ -28,7 +28,7 @@ Lu par les prompts 02, 03, 05, 08, 09. Un prompt peut ajouter, pas renommer. Seu
 4. **Advection** (semi-lagrangienne) : `s = u_r + σ v_n` (`v_n = TangentDynamics.DefaultVn`), `ξ_L = σ`, `dξ = s dt / a`. Copier l'ancien champ et l'ancien masque de la roue. Pour chaque `i`, `ξ_d = ξ_i + dξ` :
    - si `σ ξ_d ≥ 1` (entrée pendant le pas), alors `τ_i = (ξ_L − ξ_i) a / s`, `δ⁰_i = 0` et l'élément n'est pas glissant ;
    - sinon `τ_i = dt`, `δ⁰_i` = interpolation linéaire de l'ancien champ en `ξ_d` (valeur 0 au bord `ξ_L` entre la cellule de tête et le bord), et l'élément est glissant si le bit `j = clamp(round((ξ_d + 1) N/2 − 0,5), 0, N−1)` de l'ancien masque l'est.
-5. **Couplage carcasse** (trois itérations de point fixe), par axe `j`. Classe fixée une fois par pas : `g⁰ = κ + (1 − κ) exp(−|v_s| / v_ref)` ; pour tout `i`, `δᵗ_i = δ⁰_i + v_s τ_i`, `u_i` ; `i` est glissant si `u_i > g⁰`, adhérent sinon. Cet ensemble ne change plus et sert à `S`, `A`, `B` ; l'étape 6 ne le reclasse jamais. Itérations, `v_sb⁽⁰⁾ = v_s` : pour `k = 0, 1, 2`, `δᵗ_i = δ⁰_i + v_sb⁽ᵏ⁾ τ_i`, `u_i` recalculés, `S_j = Σ_glissants k_j δ_ij` avec `δ_i = δᵗ_i min(1, g⁰/u_i)`, `A_j = Σ_adhérents k_j δ⁰_ij`, `B_j = Σ_adhérents k_j τ_i`, `e*_j = (A_j + S_j + B_j (v_sj + e_j/dt)) / (c_j + B_j/dt)`, puis `v_sb⁽ᵏ⁺¹⁾,j = v_sj − (e*_j − e_j)/dt`. Le `v_sb` final est `v_sb⁽³⁾`, utilisé à l'étape 6.
+5. **Couplage carcasse** (dix itérations de point fixe), par axe `j`. Classe fixée une fois par pas : `g⁰ = κ + (1 − κ) exp(−|v_s| / v_ref)` ; pour tout `i`, `δᵗ_i = δ⁰_i + v_s τ_i`, `u_i` ; `i` est glissant si `u_i > g⁰`, adhérent sinon. Cet ensemble ne change plus et sert à `S`, `A`, `B` ; l'étape 6 ne le reclasse jamais. Itérations, `v_sb⁽⁰⁾ = v_s` : pour `k = 0 … 9`, `δᵗ_i = δ⁰_i + v_sb⁽ᵏ⁾ τ_i`, `u_i` recalculés, `S_j = Σ_glissants k_j δ_ij` avec `δ_i = δᵗ_i min(1, g⁰/u_i)`, `A_j = Σ_adhérents k_j δ⁰_ij`, `B_j = Σ_adhérents k_j τ_i`, `e*_j = (A_j + S_j + B_j (v_sj + e_j/dt)) / (c_j + B_j/dt)`, puis `v_sb⁽ᵏ⁺¹⁾,j = v_sj − (e*_j − e_j)/dt`. Le `v_sb` final est `v_sb⁽¹⁰⁾`, utilisé à l'étape 6.
 6. **Éléments** : `δᵗ_i = δ⁰_i + v_sb τ_i` ; `n_i = (k_x δᵗ_ix / (μ_x q_i), k_y δᵗ_iy / (μ_y q_i))`, `u_i = |n_i|`. Cinétique : `κ = κ_y + (κ_x − κ_y) n_x²/u_i²`, `g = κ + (1 − κ) exp(−|v_s| / v_ref)` (même `g⁰` que l'étape 5, calculé à `|v_s|`).
    - La classe (glissant ou adhérent) est celle de l'étape 5 et n'est jamais recalculée. Le facteur de limitation est continu : adhérent, `δ_i = δᵗ_i min(1, 1/u_i)` ; glissant, `δ_i = δᵗ_i min(1, g/u_i)`, `g` à `|v_s|`, `δᵗ` au `v_sb` final.
    - Bit = 1 si l'élément est glissant (classe de l'étape 5), 0 sinon.
