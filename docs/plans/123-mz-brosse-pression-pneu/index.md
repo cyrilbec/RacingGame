@@ -36,6 +36,8 @@ Objectif : remplacer la forme de chasse calée par une brosse discrétisée (`Di
 - Prompt 02 : F_y max 9-11 % sous l'actuel, pic 1,3-1,7° plus tôt ; M_b nul en régime totalement glissant ; démarrage à froid à grand glissement encore en régime parasite (balayage en continuation) ; coût 4,3-8,6 µs par roue à N=32.
 - Prompt 03 : scénarios intouchables dans `BrosseDiscretiseeScenarios.cs` (registre `Registres/TireStateChecks.cs`) : 7 échecs attendus, 3 réussites (copie d'état au bit, zéro allocation, finitude) ; `DiscreteBrushModel` et `TirePressureLaw` en squelettes.
 - Prompt 03 : `TireTangentInput.PressureRatio` (facultatif, dernier), `TireModelKind` et `PhysicsModelSpecs.TireModel` internes, 7 propriétés de pression internes ; parser et `VehicleSimulator` inchangés ; marche arrière = M_b opposé à 1e-4 près, colonne = `FfbPhysicsScenarios.MeanPressureTorque`.
+- Prompt 04 : `physicsModel.tireModel` (`brushCarcass` par défaut, `discreteBrush`) et clés de pression d'essieu (refusées sans `discreteBrush`) dans le parseur et le schéma ; état PMS2 (`BrushDeflectionMeters`, `BrushSlidingMask`) ; `VehicleSimulator._discreteBrush` (32 éléments) aiguille `Step` et `ReleaseCarcass` ; `Empreinte` inchangée.
+- Prompt 04 : FAIL préexistants (aussi sur `main`), non corrigés : `json : empreintes`, `hôte : vue rejouée`, `constantes physiques des pneus` (surcharge `staticStiffness` ignorée, TarmacDry).
 - Prompt 01 : AVERT du banc présents (boucle pilote 5,52 ms ; peloton 31 adversaires 1 000 Hz pluie, p99 5,10 ms), non confirmés au repos ; FAIL json et hôte préexistants, non analysés.
 
 ## Prompts
@@ -43,7 +45,7 @@ Objectif : remplacer la forme de chasse calée par une brosse discrétisée (`Di
 - [Prompt 01 — Mesure de référence](prompt-01.md) — Fait
 - [Prompt 02 — Prototype hors jeu de la brosse discrétisée](prompt-02.md) — Fait — dépend de 01
 - [Prompt 03 — Squelettes et scénarios d'abord](prompt-03.md) — Fait — dépend de 02
-- [Prompt 04 — Variante, manifeste et état](prompt-04.md) — À faire — dépend de 03
+- [Prompt 04 — Variante, manifeste et état](prompt-04.md) — Fait — dépend de 03
 - [Prompt 05 — Brosse discrétisée](prompt-05.md) — À faire — dépend de 04
 - [Prompt 06 — Pression MF-Tyre 6.1](prompt-06.md) — À faire — dépend de 05
 - [Prompt 07 — Bascule de la Porsche 992 GT3 R et de l'IndyCar](prompt-07.md) — À faire — dépend de 06 — essai en jeu
