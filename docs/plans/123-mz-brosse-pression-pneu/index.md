@@ -1,0 +1,41 @@
+# Chantier « Mz de brosse et pression du pneu » — index
+
+Orchestrateur : Haiku, thinking low
+
+Objectif : remplacer la forme de chasse calée par une brosse discrétisée (`DiscreteBrushModel`), où Mz émerge des éléments de l'empreinte, et donner à la pression ses effets mécaniques selon MF-Tyre 6.1. Une seule voie reste en fin de plan.
+
+## Prompt de lancement (à coller dans une nouvelle session)
+
+> /launch-plan 123-mz-brosse-pression-pneu
+
+## Règles communes
+
+- Physique pure : aucun signal ajouté au couple, et aucun paramètre de forme de chasse réintroduit. Un écart aux bandes se signale `Bloqué` avec les leviers physiques chiffrés.
+- Le prompt 02 est une porte : s'il est bloqué, le plan s'arrête et se met à jour.
+- Une voiture non basculée reste identique au bit : `RG_ONLY=Empreinte` passe sans régénération jusqu'au prompt 06.
+- `BrosseDiscretiseeScenarios.cs` est intouchable à partir du prompt 04.
+- Validation : `RG_ONLY` ciblé à chaque prompt ; banc temps réel aux prompts 01, 07 et 08.
+
+## Contrats figés
+
+- [contrat-brosse.md](contrat-brosse.md) : type, algorithme pas à pas et propriétés de la brosse discrétisée.
+- [contrat-pression.md](contrat-pression.md) : lois MF 6.1, clés d'essieu, application dans le solveur, cas numériques.
+- [contrat-variante.md](contrat-variante.md) : clé `tireModel` transitoire, état sauvé, bascule d'une voiture, liste du retrait.
+- [contrat-reference.md](contrat-reference.md) : mesures avant chantier (prompt 01) et cas du prototype (prompt 02).
+
+## Acquis
+
+- Aucun prompt fait pour l'instant.
+
+## Prompts
+
+- [Prompt 01 — Mesure de référence](prompt-01.md) — À faire
+- [Prompt 02 — Prototype hors jeu de la brosse discrétisée](prompt-02.md) — À faire — dépend de 01
+- [Prompt 03 — Squelettes et scénarios d'abord](prompt-03.md) — À faire — dépend de 02
+- [Prompt 04 — Variante, manifeste et état](prompt-04.md) — À faire — dépend de 03
+- [Prompt 05 — Brosse discrétisée](prompt-05.md) — À faire — dépend de 04
+- [Prompt 06 — Pression MF-Tyre 6.1](prompt-06.md) — À faire — dépend de 05
+- [Prompt 07 — Bascule de la Porsche 992 GT3 R et de l'IndyCar](prompt-07.md) — À faire — dépend de 06 — essai en jeu
+- [Prompt 08 — Bascule de la Cup et de l'AMG, retrait de l'ancienne voie](prompt-08.md) — À faire — dépend de 07 — essai en jeu
+- [Prompt 09 — Revue](prompt-09.md) — À faire — dépend de 08
+- [Prompt 10 — Finalisation](prompt-10.md) — À faire — dépend de 09 — essai en jeu
