@@ -38,6 +38,8 @@ Objectif : remplacer la forme de chasse calée par une brosse discrétisée (`Di
 - Prompt 03 : `TireTangentInput.PressureRatio` (facultatif, dernier), `TireModelKind` et `PhysicsModelSpecs.TireModel` internes, 7 propriétés de pression internes ; parser et `VehicleSimulator` inchangés ; marche arrière = M_b opposé à 1e-4 près, colonne = `FfbPhysicsScenarios.MeanPressureTorque`.
 - Prompt 04 : `physicsModel.tireModel` (`brushCarcass` par défaut, `discreteBrush`) et clés de pression d'essieu (refusées sans `discreteBrush`) dans le parseur et le schéma ; état PMS2 (`BrushDeflectionMeters`, `BrushSlidingMask`) ; `VehicleSimulator._discreteBrush` (32 éléments) aiguille `Step` et `ReleaseCarcass` ; `Empreinte` inchangée.
 - Prompt 04 : FAIL préexistants (aussi sur `main`), non corrigés : `json : empreintes`, `hôte : vue rejouée`, `constantes physiques des pneus` (surcharge `staticStiffness` ignorée, TarmacDry).
+- Prompt 05 : `DiscreteBrushModel` (étapes 1 à 10), `GripFactor` et `CarcassStiffness` implémentés, conformes à l'oracle ; cas de référence à 1e-4, cadences 3,3e-6 (adhérence) et 1,1e-5 (au-delà) ; `PressureRatio` et `RadialStiffness` en NaN pour le prompt 06.
+- Prompt 05 : scénario cadences corrigé (exception à « intouchable », préférence de l'utilisateur) : paliers établis de 0,5 s au lieu de 0,06 s, seuils inchangés ; l'ancien masque lu à l'étape 4 ne sert plus (classe refaite à l'étape 5).
 - Prompt 01 : AVERT du banc présents (boucle pilote 5,52 ms ; peloton 31 adversaires 1 000 Hz pluie, p99 5,10 ms), non confirmés au repos ; FAIL json et hôte préexistants, non analysés.
 
 ## Prompts
@@ -46,7 +48,7 @@ Objectif : remplacer la forme de chasse calée par une brosse discrétisée (`Di
 - [Prompt 02 — Prototype hors jeu de la brosse discrétisée](prompt-02.md) — Fait — dépend de 01
 - [Prompt 03 — Squelettes et scénarios d'abord](prompt-03.md) — Fait — dépend de 02
 - [Prompt 04 — Variante, manifeste et état](prompt-04.md) — Fait — dépend de 03
-- [Prompt 05 — Brosse discrétisée](prompt-05.md) — À faire — dépend de 04
+- [Prompt 05 — Brosse discrétisée](prompt-05.md) — Fait — dépend de 04
 - [Prompt 06 — Pression MF-Tyre 6.1](prompt-06.md) — À faire — dépend de 05
 - [Prompt 07 — Bascule de la Porsche 992 GT3 R et de l'IndyCar](prompt-07.md) — À faire — dépend de 06 — essai en jeu
 - [Prompt 08 — Bascule de la Cup et de l'AMG, retrait de l'ancienne voie](prompt-08.md) — À faire — dépend de 07 — essai en jeu
