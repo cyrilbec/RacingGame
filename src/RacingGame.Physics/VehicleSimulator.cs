@@ -191,7 +191,7 @@ public sealed partial class VehicleSimulator : IPhysicsTelemetrySource, IPhysics
         _backfireSnapshotRemaining = 0f;
         _tick = 0;
         _simulationTime = 0;
-        _modelState.Reset(); ResetTireLayers();
+        _modelState.Reset(); ResetTireLayers(); UpdateRadialRates();
     }
 
     public void Step(float fixedDeltaSeconds) => StepCore(fixedDeltaSeconds, AeroWake.CleanAir);
@@ -214,6 +214,7 @@ public sealed partial class VehicleSimulator : IPhysicsTelemetrySource, IPhysics
 
     private void Advance(float dt, AeroWake wake)
     {
+        UpdateRadialRates();
         _backfireSnapshotRemaining = MathF.Max(0f, _backfireSnapshotRemaining - dt);
         _powertrain.BeginSubstep();
         float frontSpeed = (_wheelAngularSpeed[0] + _wheelAngularSpeed[1]) * 0.5f;

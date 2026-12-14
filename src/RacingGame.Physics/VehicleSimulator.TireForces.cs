@@ -17,8 +17,9 @@ public sealed partial class VehicleSimulator
         int profileBase = wheel < 2 ? 0 : SurfaceCount;
         float waterDepthMeters = 0f;
         for (int i = 0; i < patch.Length; i++) waterDepthMeters += patch[i].WaterDepth * patch[i].Weight;
-        float pressureGrip = Math.Clamp(1f - MathF.Abs(_tireSpatial.PressureBar(wheel) - tireSettings.NominalPressureBar) *
-            tireSettings.PressureSensitivity, 0.75f, 1f);
+        float pressureGrip = _discreteBrush is not null ? 1f
+            : Math.Clamp(1f - MathF.Abs(_tireSpatial.PressureBar(wheel) - tireSettings.NominalPressureBar) *
+                tireSettings.PressureSensitivity, 0.75f, 1f);
         float thermalGrip = TireTemperatureGrip(_tireTempC[wheel], tireSettings) * pressureGrip *
             Math.Clamp(1f - _tireSpatial.MeanWear(wheel) * tireSettings.WearGripLoss,
                 1f - tireSettings.WearGripLoss, 1f);

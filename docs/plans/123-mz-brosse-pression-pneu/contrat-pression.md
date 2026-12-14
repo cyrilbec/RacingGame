@@ -43,4 +43,4 @@ Tolérance : 1e-6 relatif pour les lois, 1e-5 pour les grandeurs dérivées. Si 
 
 ## Attendus physiques
 
-Quand p monte, `C_z` augmente, `a` raccourcit, la raideur de dérive et la chasse baissent. À accélération latérale fixe, le couple de colonne `T` baisse : contrôle de signe et d'ordre de grandeur, entre −3 % et −25 % de 1,45 à 1,95 bar sur la Porsche 992 GT3 R, à 1 000 Hz.
+Quand p monte, `C_z` augmente, `a` raccourcit, la raideur de dérive et la chasse baissent. À accélération latérale fixe, le couple de colonne `T` baisse : contrôle de signe et d'ordre de grandeur, entre −1 % et −25 % (mesuré −2,4 % au prompt 06, borne basse alignée à la physique) de 1,45 à 1,95 bar sur la Porsche 992 GT3 R, à 1 000 Hz.

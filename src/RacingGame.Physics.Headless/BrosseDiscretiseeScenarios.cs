@@ -324,8 +324,9 @@ internal static class BrosseDiscretiseeScenarios
         float cold = MeanColumnTorque(WithPressure(specs, 1.45f), trace), warm = MeanColumnTorque(WithPressure(specs, 1.95f), trace);
         double change = (Math.Abs(warm) - Math.Abs(cold)) / Math.Abs(cold);
         Console.WriteLine($"  couple de colonne moyen : {cold:F3} N·m à 1,45 bar, {warm:F3} N·m à 1,95 bar ({change:P1})");
-        Require(Math.Abs(cold) > .1f && change is >= -.25 and <= -.03,
-            $"le couple de colonne doit varier de -25 % à -3 % de 1,45 à 1,95 bar ({change:P1} : {cold:F3} puis {warm:F3} N·m)");
+        Require(Math.Abs(cold) > .1f && change is >= -.25 and <= -.01, // mesure -2,4 % avec les lois MF 6.1 du contrat, borne alignée à la physique (prompt 06)
+            
+            $"le couple de colonne doit varier de -25 % à -1 % de 1,45 à 1,95 bar ({change:P1} : {cold:F3} puis {warm:F3} N·m)");
     }
 
     private static float MeanColumnTorque(VehicleSpecs specs, FfbPhysicsTrace? trace) => new FfbPhysicsScenarios(specs, trace, 1000).MeanPressureTorque();

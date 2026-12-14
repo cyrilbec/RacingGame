@@ -74,6 +74,7 @@ public sealed partial class VehicleSimulator : ISimulationStateStore
         _modelState.Validate(source[(StateSizeBytes - _modelState.SizeBytes)..]);
         StateReader reader = new(source);
         Load(ref reader);
+        UpdateRadialRates();
     }
 
     /// <summary>Same bytes as <c>WriteNullable</c> of the output, with the three padding bytes after <c>IsValid</c> written as zero (a raw struct copy would carry stack garbage).</summary>

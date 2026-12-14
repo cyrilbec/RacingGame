@@ -4,10 +4,10 @@ namespace RacingGame.Physics.Components.Tires;
 internal static class TirePressureLaw
 {
     /// <summary><c>(p - p0) / p0</c>, pressions en bar.</summary>
-    internal static double PressureRatio(double pressureBar, double nominalBar) => double.NaN;
+    internal static double PressureRatio(double pressureBar, double nominalBar) => (pressureBar - nominalBar) / nominalBar;
 
     /// <summary><c>nominal (1 + p_fz1 dp)</c>.</summary>
-    internal static double RadialStiffness(double nominal, double dp, double pfz1) => double.NaN;
+    internal static double RadialStiffness(double nominal, double dp, double pfz1) => nominal * (1d + pfz1 * dp);
 
     /// <summary><c>nominal (1 + p_cf3 dp)</c>.</summary>
     internal static double CarcassStiffness(double nominal, double dp, double pcf3) => nominal * (1d + pcf3 * dp);
