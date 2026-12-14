@@ -23,17 +23,17 @@ Objectif : vibreurs en géométrie issue du profil physique publié, gravier, te
 
 ## Acquis
 
-- Aucun prompt fait pour l'instant.
+- Aucun prompt fait : plan clos sans être lancé le 2026-12-14, absorbé par le chantier « réalisme du rendu des circuits » (voir les décisions de [contexte.md](contexte.md)).
 
 ## Prompts
 
-- [Prompt 01 — Mesure de référence et outils de capture](prompt-01.md) — À faire
-- [Prompt 02 — Sondes : déplacement Nanite (S5) et subdivision des vibreurs (S7)](prompt-02.md) — À faire — dépend de 01
-- [Prompt 03 — Cœur : amplitudes publiées et hauteur brute des dents](prompt-03.md) — À faire
-- [Prompt 04 — Réglages 37 et 38, forçage et accès côté Unreal](prompt-04.md) — À faire — dépend de 03
-- [Prompt 05 — Vibreurs : géométrie des dents à l'import et choix au chargement](prompt-05.md) — À faire — dépend de 02, 03, 04 — essai en jeu
-- [Prompt 06 — Sols et murs : relief borné par classe](prompt-06.md) — À faire — dépend de 02, 04 — essai en jeu
-- [Prompt 07 — Godot : relief des sols meubles depuis la valeur publiée](prompt-07.md) — À faire — dépend de 03
-- [Prompt 08 — Mesure finale sur les quatre spéciales et préréglages](prompt-08.md) — À faire — dépend de 05, 06
-- [Prompt 09 — Revue du diff](prompt-09.md) — À faire — dépend de 07, 08
-- [Prompt 10 — Finalisation](prompt-10.md) — À faire — dépend de 09
+- [Prompt 01 — Mesure de référence et outils de capture](prompt-01.md) — Abandonné
+- [Prompt 02 — Sondes : déplacement Nanite (S5) et subdivision des vibreurs (S7)](prompt-02.md) — Abandonné — dépend de 01
+- [Prompt 03 — Cœur : amplitudes publiées et hauteur brute des dents](prompt-03.md) — Abandonné
+- [Prompt 04 — Réglages 37 et 38, forçage et accès côté Unreal](prompt-04.md) — Abandonné — dépend de 03
+- [Prompt 05 — Vibreurs : géométrie des dents à l'import et choix au chargement](prompt-05.md) — Abandonné — dépend de 02, 03, 04 — essai en jeu
+- [Prompt 06 — Sols et murs : relief borné par classe](prompt-06.md) — Abandonné — dépend de 02, 04 — essai en jeu
+- [Prompt 07 — Godot : relief des sols meubles depuis la valeur publiée](prompt-07.md) — Abandonné — dépend de 03
+- [Prompt 08 — Mesure finale sur les quatre spéciales et préréglages](prompt-08.md) — Abandonné — dépend de 05, 06
+- [Prompt 09 — Revue du diff](prompt-09.md) — Abandonné — dépend de 07, 08
+- [Prompt 10 — Finalisation](prompt-10.md) — Abandonné — dépend de 09

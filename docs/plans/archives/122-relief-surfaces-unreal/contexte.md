@@ -1,6 +1,6 @@
 # Chantier « relief des surfaces Unreal » — contexte
 
-Conception du plan : faits établis, constats, décisions. Jamais lu par un prompt. Cadrage (symptôme, réussi si, options, pré-mortem) : [cadrage-relief-surfaces-unreal.md](../etudes/cadrage-relief-surfaces-unreal.md), option C retenue, Imola hors périmètre.
+Conception du plan : faits établis, constats, décisions. Jamais lu par un prompt. Cadrage (symptôme, réussi si, options, pré-mortem) : [cadrage-relief-surfaces-unreal.md](../../etudes/cadrage-relief-surfaces-unreal.md), option C retenue, Imola hors périmètre.
 
 ## Faits établis (2026-12-14)
 
@@ -22,3 +22,4 @@ Conception du plan : faits établis, constats, décisions. Jamais lu par un prom
 - Réglages : rang 37 `UnrealSurfaceRelief` (sols et murs), rang 38 `UnrealKerbGeometry` (vibreurs) ; forçage pour la capture par `-rgrelief=` et `-rgkerbs=`, comme `-rgfg=`.
 - Godot : seul le relief des sols meubles lit la valeur publiée ; les dents des vibreurs sous Godot restent hors chantier.
 - Le plan touche `KerbTeeth.cs` (méthode ajoutée) : prompt de revue avant la finalisation.
+- 2026-12-14, utilisateur : plan clos sans être lancé, absorbé par le chantier « réalisme du rendu des circuits » ([cadrage-realisme-rendu-circuits.md](../../etudes/cadrage-realisme-rendu-circuits.md)). Le relief des sols et des murs y est repris dans la tranche 2 « Matière de la piste et relief » ; la branche vibreurs (géométrie des dents) est abandonnée. Les dix prompts passent à « Abandonné ».

@@ -89,6 +89,5 @@ Chaque tranche est un plan, écrit juste avant d'être lancé ; la suivante ne s
 
 ## Questions ouvertes
 
-- Clôture du plan 122 (absorbé) : à faire selon `docs/plans/README.md` avant d'écrire la tranche 1.
 - Seuil GPU : +1,0 ms repris du plan 122, à confirmer pour un chantier plus large.
 - Qui répare les trois contrôles de frontière en échec sur `main`, et quand.
