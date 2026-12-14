@@ -28,6 +28,7 @@ Objectif : ranger les composants de `RacingGame.Physics` par domaine (`Component
 
 - Prompt 01 : coût moyen de la GT3 R à 1 000 Hz 14,5 à 14,7 µs ; 7 variantes, 73 empreintes ; flag `--update-characterization` avec `RG_JOBS=1`.
 - Prompt 01 : les quatre voitures ont cinématique et crémaillère sans `Linked` ; branche classique de suspension, anti-roulis classique, `_hasKinematics` faux, `_rackSteering` faux et `RigidAxleOf` non nul couverts seulement par les deux variantes ajoutées ; seul « non couvert » : essieu semi-rigide (`SemiRigid`).
+- Prompt 05 : `BrakeModel` (`DiscTempC`, `MaxTorque`, `WheelTorque`, `StepDisc`) ; frein à main via `brakes.handbrakeTorqueNm` (défaut 2 400) ; bloc `brakes.thermal` optionnel ; `MinimumComponents` = 10. Échecs préexistants à la base, non corrigés : ABS Mercedes cycles, émissions blocage Porsche 992, frontière constantes de présentation (38 au lieu de 31), en plus de `json : configuration` et `freins : thermique manifeste`. Coût GT3 R 1 000 Hz : 12,97 à 13,14 µs avant, 13,0 à 15,6 µs après (bruit).
 - Prompt 04 : `DifferentialModel` (constantes nommées, `CenterDriverInputs`), `DifferentialKind.Clutch`, clé `differentials.<essieu>.kind` (défaut `clutch`) ; `MinimumComponents` = 9. Banc de coût très bruité (GT3 R 1 000 Hz de 13 à 20 µs) : comparer sur au moins deux passes ; écart non mesurable au-delà de la variance. `json : configuration` échoue déjà à la base sur les clés `vehicle:*` (non recalées).
 - Prompt 03 : 25 fichiers déplacés sous `Components/<Domaine>/` ; `MinimumComponents` = 8 composants `*Model` non publics. Dépendance inter-domaines admise : `MountComplianceDynamics` (Chassis) lit `CarcassState` (Tires). Docs de `RacingGame.Physics` encore citant `Simulation/` (hors périmètre, non modifiées).
 - Prompt 02 : les cinq cas fautifs des garde-fous sont préfixés « composants : » ; le contrôle « garde-fous » (environ 190 s, 55 cas) ne se réduit pas par RG_ONLY. Un type de l'espace `Components` lui-même n'a pas de domaine et n'est pas soumis à RG2005.
@@ -39,7 +40,7 @@ Objectif : ranger les composants de `RacingGame.Physics` par domaine (`Component
 - [Prompt 02 — Analyseurs : composants par domaine](prompt-02.md) — Fait — dépend de 01
 - [Prompt 03 — Déplacement des composants existants](prompt-03.md) — Fait — dépend de 02
 - [Prompt 04 — Différentiels : `DifferentialModel`](prompt-04.md) — Fait — dépend de 03
-- [Prompt 05 — Freins : `BrakeModel`](prompt-05.md) — À faire — dépend de 04
+- [Prompt 05 — Freins : `BrakeModel`](prompt-05.md) — Fait — dépend de 04
 - [Prompt 06 — Pneu : `TireTangentModel`](prompt-06.md) — À faire — dépend de 05
 - [Prompt 07 — Suspension et direction : `SuspensionForceModel`, `SteeringModel`](prompt-07.md) — À faire — dépend de 06
 - [Prompt 08 — Pont bloqué témoin](prompt-08.md) — À faire — dépend de 07
