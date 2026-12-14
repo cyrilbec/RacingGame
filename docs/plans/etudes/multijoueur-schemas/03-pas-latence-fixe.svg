@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="760" viewBox="0 0 1400 760">
+  <style>
+    text { font-family: Inter, 'DejaVu Sans', sans-serif; fill: #202124; }
+    .t { font-size: 30px; font-weight: 700; }
+    .st { font-size: 17px; fill: #5f6368; }
+    .h { font-size: 19px; font-weight: 700; }
+    .b { font-size: 15px; }
+    .s { font-size: 13px; fill: #5f6368; }
+    .j { fill: #dbe7fd; stroke: #3b6fd8; stroke-width: 2; }
+    .i { fill: #e6f4ea; stroke: #2e8b57; stroke-width: 2; }
+    .ar { stroke: #c0392b; stroke-width: 2.5; fill: none; marker-end: url(#a); }
+    .ab { stroke: #3b6fd8; stroke-width: 2.5; fill: none; marker-end: url(#b); }
+    .bar { stroke: #202124; stroke-width: 2; stroke-dasharray: 4 4; }
+    .axis { stroke: #9aa0a6; stroke-width: 1.5; }
+  </style>
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#c0392b"/></marker>
+    <marker id="b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#3b6fd8"/></marker>
+  </defs>
+  <rect width="1400" height="760" fill="#ffffff"/>
+  <text x="40" y="52" class="t">Pas de simulation : latence fixe de L lots (ici L = 1)</text>
+  <text x="40" y="82" class="st">Un message émis au pas N est livré au pas N + L, jamais « dès qu'il arrive ». Le résultat ne dépend donc pas de l'ordonnancement du système.</text>
+
+  <!-- Synchrone -->
+  <text x="40" y="135" class="h">Mode synchrone (plan 1) · un seul thread de simulation</text>
+  <line x1="200" y1="270" x2="1360" y2="270" class="axis"/>
+  <text x="40" y="200" class="b" font-weight="700">Thread de</text>
+  <text x="40" y="220" class="b" font-weight="700">simulation</text>
+  <!-- step N-1 -->
+  <rect x="200" y="165" width="170" height="60" rx="8" class="j"/><text x="285" y="200" class="b" text-anchor="middle">joueur N−1</text>
+  <rect x="375" y="165" width="170" height="60" rx="8" class="i"/><text x="460" y="200" class="b" text-anchor="middle">monde IA N−1</text>
+  <rect x="580" y="165" width="170" height="60" rx="8" class="j"/><text x="665" y="200" class="b" text-anchor="middle">joueur N</text>
+  <rect x="755" y="165" width="170" height="60" rx="8" class="i"/><text x="840" y="200" class="b" text-anchor="middle">monde IA N</text>
+  <rect x="960" y="165" width="170" height="60" rx="8" class="j"/><text x="1045" y="200" class="b" text-anchor="middle">joueur N+1</text>
+  <rect x="1135" y="165" width="170" height="60" rx="8" class="i"/><text x="1220" y="200" class="b" text-anchor="middle">monde IA N+1</text>
+  <text x="372" y="292" class="s" text-anchor="middle">lot N−1 (1 ms)</text>
+  <text x="752" y="292" class="s" text-anchor="middle">lot N</text>
+  <text x="1132" y="292" class="s" text-anchor="middle">lot N+1</text>
+  <path d="M460 230 C 520 262, 600 262, 655 230" class="ar"/>
+  <path d="M285 230 C 480 268, 680 268, 830 230" class="ab"/>
+  <text x="200" y="330" class="s">Rouge : le joueur au pas N lit l'état des IA du pas N−1. Bleu : les IA au pas N lisent l'état du joueur au pas N−1.</text>
+
+  <!-- Pipeline -->
+  <text x="40" y="395" class="h">Mode pipeline (activé seulement si le banc l'exige) · deux threads, rendez-vous à chaque lot</text>
+  <text x="40" y="470" class="b" font-weight="700">Thread</text>
+  <text x="40" y="490" class="b" font-weight="700">joueur</text>
+  <text x="40" y="580" class="b" font-weight="700">Thread</text>
+  <text x="40" y="600" class="b" font-weight="700">monde IA</text>
+  <rect x="200" y="440" width="300" height="60" rx="8" class="j"/><text x="350" y="475" class="b" text-anchor="middle">joueur N−1</text>
+  <rect x="580" y="440" width="300" height="60" rx="8" class="j"/><text x="730" y="475" class="b" text-anchor="middle">joueur N</text>
+  <rect x="960" y="440" width="300" height="60" rx="8" class="j"/><text x="1110" y="475" class="b" text-anchor="middle">joueur N+1</text>
+  <rect x="200" y="555" width="340" height="60" rx="8" class="i"/><text x="370" y="590" class="b" text-anchor="middle">monde IA N−1</text>
+  <rect x="580" y="555" width="340" height="60" rx="8" class="i"/><text x="750" y="590" class="b" text-anchor="middle">monde IA N</text>
+  <rect x="960" y="555" width="340" height="60" rx="8" class="i"/><text x="1130" y="590" class="b" text-anchor="middle">monde IA N+1</text>
+  <line x1="560" y1="425" x2="560" y2="635" class="bar"/>
+  <line x1="940" y1="425" x2="940" y2="635" class="bar"/>
+  <line x1="1320" y1="425" x2="1320" y2="635" class="bar"/>
+  <text x="560" y="655" class="s" text-anchor="middle">rendez-vous</text>
+  <text x="940" y="655" class="s" text-anchor="middle">rendez-vous</text>
+  <path d="M520 590 C 545 560, 560 520, 600 503" class="ar"/>
+  <path d="M480 503 C 540 520, 560 540, 600 553" class="ab"/>
+  <text x="40" y="700" class="b">Critère de sortie : identique au bit près au mode synchrone avec la même latence L.</text>
+  <text x="40" y="725" class="s">Si le monde des IA est en retard, le joueur attend au rendez-vous (comme avec OpponentWorkers aujourd'hui) : banc obligatoire à 1 000 et 2 000 Hz, sans AVERT.</text>
+</svg>

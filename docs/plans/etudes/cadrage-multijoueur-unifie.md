@@ -3,6 +3,14 @@
 **Statut** : décidé (C)
 **Date** : 2026-12-14
 
+**Schémas** (sources SVG et images PNG dans [`multijoueur-schemas/`](multijoueur-schemas/)) :
+- [vue d'ensemble](multijoueur-schemas/01-vue-ensemble.png)
+- [déploiements](multijoueur-schemas/02-deploiements.png)
+- [pas à latence fixe](multijoueur-schemas/03-pas-latence-fixe.png)
+- [contacts et rollback](multijoueur-schemas/04-contact-rollback.png)
+- [replay hybride](multijoueur-schemas/05-replay-hybride.png)
+- [feuille de route](multijoueur-schemas/06-feuille-de-route.png)
+
 ## Symptôme
 
 Le jeu ne connaît que « le joueur + des adversaires simulés dans sa propre session ». `PhysicsSession` a un `_playerStep` et un seul `StageTiming`. Les adversaires sont des `VehicleSimulator` internes, pilotés par `AiDriver`. Il n'existe aucun chemin pour des voitures venant d'ailleurs : réseau, serveur ou replay d'une autre voiture. Ajouter le multijoueur plus tard demanderait de réécrire la session. L'objectif est que l'IA locale, l'IA distante et les joueurs humains arrivent tous par **la même interface**, et que le launcher choisisse leur provenance.
