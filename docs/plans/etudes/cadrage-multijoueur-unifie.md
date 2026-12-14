@@ -21,6 +21,10 @@ Décisions déjà prises par l'utilisateur :
   - Les contacts entre le joueur et une IA, mesurés dans un scénario de choc (variation de vitesse des deux voitures, impulsion), restent à ±10 % du solveur symétrique actuel.
   - Sans adversaire, la sortie du joueur est identique au bit près à l'existant (empreinte du solveur, `TourOptimalScenarios`).
   - Le banc de cadence passe sans `AVERT` à 1 000 Hz (et 2 000 Hz) avec 31 IA.
+  - **Replay hybride.** Une course de 8 IA avec contacts est enregistrée puis relue.
+    - La voiture du joueur, re-simulée à partir de ses commandes et des impulsions extérieures enregistrées, est identique au bit près à la course d'origine.
+    - Les poses des IA relues à partir des états restent à moins de 1 cm de l'original, interpolation comprise.
+    - Les replays de commandes existants (version 5) se relisent sans changement.
 - **Essai en jeu.** Sebring, Porsche 992 GT3 Cup, 8 IA locales choisies dans le launcher. On pousse une IA par l'arrière et on la percute sur le côté en courbe. Aucun rebond, accrochage ni téléportation perceptible, et pas de saccade des IA. Le chrono et le classement s'affichent.
 
 ## Priorité et hors périmètre
@@ -29,10 +33,25 @@ Décisions déjà prises par l'utilisateur :
 - **Hors périmètre de ce chantier** : le transport UDP et le serveur dédié, qui feront le chantier suivant.
 - **Dans le périmètre** (non exclus par l'utilisateur) :
   - le client Unreal, sans doute sans travail puisque le contrat client ne change pas ;
-  - le replay de course fondé sur les états ;
-  - le directeur de course complet (phases, drapeaux, pénalités).
+  - le **replay hybride**, **dans le plan 1** par décision de l'utilisateur (voir la section « Replay hybride ») ;
+  - le directeur de course complet (phases, drapeaux, pénalités), dans le plan 2 (voir « Questions ouvertes »).
 
-  Ces deux derniers alourdissent le chantier : voir « Questions ouvertes ».
+## Replay hybride (décidé, plan 1)
+
+On complète le replay de commandes, on ne le remplace pas. Il garde trois usages qu'un replay d'états ne permet pas : la vérification des tours, la re-simulation avec un nouveau solveur (calibration, `--ai-lap --record`, scénarios de rejeu) et une petite taille.
+
+Un même fichier, sous une nouvelle version de format, contient :
+1. **les états de toutes les voitures** à environ 60 Hz, quantifiés et compressés comme le flux de commandes. Ils servent à revoir la course et à alimenter les voitures fantômes, y compris le fantôme du meilleur tour ;
+2. **les commandes du joueur** à la fréquence de la physique, comme dans le format actuel (`ReplayFile`, `ReplayRecorder`) ;
+3. **les impulsions extérieures reçues par la voiture du joueur**, datées au pas : contacts avec les autres voitures et avec les objets mobiles.
+
+La conséquence : la voiture du joueur se re-simule au bit près **même si les autres voitures ne sont pas reproductibles** (IA sur un thread asynchrone dans l'option B, ou réseau plus tard). Le tour reste donc vérifiable.
+
+Deux limites à traiter dans le plan :
+- **L'état de piste.** Si les autres voitures modifient l'état de piste lu par le joueur (dépôt de gomme partagé, `DepositObserved`), il faut l'enregistrer ou le figer pendant la session.
+- **La re-simulation complète d'une course** à plusieurs voitures n'est garantie que dans le mode synchrone.
+
+**Effet sur la décision entre B et C.** Avec le replay hybride, la reproductibilité ne pèse plus contre l'option B. Le choix ne dépend plus que du ressenti des contacts (latence fixe ou variable) et du coût processeur.
 
 ## Contraintes dures
 
@@ -105,7 +124,7 @@ Décisions déjà prises par l'utilisateur :
 Contrôles éliminatoires :
 - **A, B et C respectent les règles d'architecture**, avec `RaceServer` comme racine de composition.
 - **Sans adversaire, la sortie reste identique au bit près** dans les trois options.
-- **B** est la seule à dégrader la reproductibilité et la stabilité de cadence. Elle n'est pas éliminée, mais elle s'oppose à la priorité « ressenti solo intact ».
+- **B** est la seule à exposer la stabilité de cadence et le ressenti des contacts à la gigue entre threads. Elle n'est pas éliminée, mais elle s'oppose à la priorité « ressenti solo intact ». Sa perte de reproductibilité est compensée par le replay hybride : la voiture du joueur reste re-simulable au bit près.
 
 ## Option retenue et pourquoi
 
@@ -137,13 +156,20 @@ Contrôles éliminatoires :
 | Le comportement réseau n'est pas testé avant UDP. | Le transport en mémoire accepte une latence, une gigue et des pertes injectées. Un scénario à 100 ms vérifie l'absence de téléportation et de divergence. |
 | La frontière client casse Unreal. | `FrameView` est inchangé et l'interpolation reste dans l'hôte. Contrôles « frontière » et `OpponentAlignmentTest`. |
 | Les messages d'état ne suffiront pas au son des adversaires ni au réseau. | Le message d'état d'une voiture porte dès maintenant le régime, le rapport, l'accélérateur et le braquage, même s'ils ne sont pas encore affichés. |
-| Les replays de course deviennent inutilisables. | Le rejeu reste synchrone et déterministe. Le replay fondé sur les états forme un incrément du plan. |
+| Les replays de course deviennent inutilisables. | Replay hybride dans le plan 1 : les états de toutes les voitures pour revoir, les commandes et les impulsions extérieures du joueur pour re-simuler. Scénario de re-simulation au bit près de la voiture du joueur. |
+| Un replay hybride ne re-simule pas au bit près (état de piste modifié par les autres voitures, impulsion datée au mauvais pas). | Scénario avec 8 IA, contacts et gomme activée. On enregistre ou on fige l'état de piste partagé, et on vérifie que les impulsions sont appliquées au même pas que dans la course d'origine. |
+| Les anciens replays ou les outils (`--ai-lap --record`, scénarios de rejeu) cassent. | Le format version 5 reste lisible. Le contrôle de compatibilité (`ReplayCompatibility`) reconnaît la nouvelle version. Les scénarios de rejeu existants passent inchangés. |
+| Les fichiers de replay deviennent trop gros. | Mesure de taille sur une course d'1 h avec 31 voitures, avec un seuil fixé au plan (ordre de grandeur visé : quelques dizaines de Mo). |
 | Le contre-la-montre est modifié par le passage obligatoire par `RaceServer`. | Contrôle au bit près sans adversaire (`TourOptimalScenarios`, empreinte du solveur). |
 | Le fichier `PhysicsSession` grossit au-delà de 500 lignes. | `AdvanceOpponents`, `OpponentWorkers` et `OpponentScheduler` sortent de la session vers le monde des IA. |
 
 ## Questions ouvertes
 
-1. **Le découpage.** Le directeur complet (drapeaux, pénalités) et le replay fondé sur les états restent dans le périmètre. Avec le cœur, le total dépasse les 10 prompts d'un seul plan. Proposition : un plan 1 pour la connexion, le serveur en mémoire et l'IA locale à parité, avec un directeur minimal (phases et classement). Puis un plan 2 pour le directeur complet et le replay fondé sur les états, avant le chantier UDP.
+1. **Le découpage.** Proposé, et pas encore validé :
+   - **plan 1** : la connexion, le serveur en mémoire, l'IA locale à parité, un directeur minimal (phases et classement) et le **replay hybride** (décidé) ;
+   - **plan 2** : le directeur complet (drapeaux, pénalités), avant le chantier UDP.
+
+   Avec le replay hybride, le plan 1 approche ou dépasse 10 prompts. `/write-plan` devra regrouper (par exemple le format et l'enregistreur dans un même prompt), ou reporter au plan 2 le fantôme du meilleur tour.
 2. **Le projet et sa catégorie.** Un seul projet `RacingGame.Race` (contrat de connexion et serveur), ou deux projets séparés : le contrat de connexion, référencé par l'hôte, et le serveur, référencé par l'hôte et plus tard par le serveur dédié ?
 3. **L'état de piste en réseau.** En mémoire, le monde des IA partage l'eau et la gomme du joueur. À distance, qui fait foi : le serveur, qui diffuse, ou chaque client localement ? À décider au chantier UDP, mais l'interface doit le permettre.
 4. **La perception de l'IA.** Elle ne voit pas les autres voitures. On garde ce comportement pour la parité. L'évitement est un chantier distinct.
