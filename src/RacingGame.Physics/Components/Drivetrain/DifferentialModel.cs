@@ -20,9 +20,9 @@ internal static class DifferentialModel
     /// <summary>Upper bound of the centre lock speed correction.</summary>
     internal const float CenterSpeedCorrectionMax = 0.2f;
 
-    /// <summary>Left wheel torque of an axle: half the axle torque minus the locking transfer.</summary>
+    /// <summary>Left wheel torque of an axle: half the axle torque minus the locking transfer. <paramref name="resistanceDifference"/> (left minus right tire resistance, N·m) is read by the spool only.</summary>
     internal static float AxleLeftTorque(in ActiveDiffConfig diff, bool driving, float axleTorque, float leftRightSpeed,
-        float sideInertiaKgM2, float dt)
+        float sideInertiaKgM2, float dt, float resistanceDifference = 0f)
     {
         float limit;
         switch (diff.Kind)
@@ -39,6 +39,8 @@ internal static class DifferentialModel
                     limit = diff.PreloadNm + MathF.Abs(axleTorque) * rampLock * ClutchRampLockFraction;
                 }
                 break;
+            case DifferentialKind.Spool:
+                return SpoolDifferential.AxleLeftTorque(axleTorque, leftRightSpeed, resistanceDifference, sideInertiaKgM2, dt);
             default:
                 throw new UnreachableException();
         }

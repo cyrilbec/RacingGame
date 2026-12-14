@@ -192,7 +192,7 @@ Dans un différentiel actif, la précharge est disponible même quand le couple 
 
 L’autobloquant à rampes (bloc `rampLsd` du manifeste) borne la différence de couple entre les deux roues d’un essieu : |ΔT| ≤ ½·(ΔT_précharge + L·|T_essieu|). La précharge ΔT_précharge (`preloadNm`) est toujours disponible, même à couple nul. Le taux de blocage L vaut min(1, μ·n·r_f / (r_r·tan θ)), avec θ la pente de rampe en traction (`powerRampDeg`) ou en frein moteur (`coastRampDeg`), μ le coefficient de friction (`frictionCoefficient`), n le nombre de faces (`frictionFaces`), r_f le rayon de friction (`frictionRadiusMeters`) et r_r le rayon de rampe (`rampRadiusMeters`). Le plafond à 1 borne L.
 
-La loi de répartition d'un différentiel d'essieu se choisit par `differentials.<essieu>.kind` (minuscules, défaut `clutch` : autobloquant à lames ou à rampes, calcul de `DifferentialModel`) ; une valeur inconnue est refusée au chargement et le différentiel central ignore la clé.
+La loi de répartition d'un différentiel d'essieu se choisit par `differentials.<essieu>.kind` (minuscules, défaut `clutch` : autobloquant à lames ou à rampes, calcul de `DifferentialModel`) ; une valeur inconnue est refusée au chargement et le différentiel central ignore la clé ; `spool` est un pont bloqué (`SpoolDifferential`) qui impose l'égalité des vitesses des deux roues à la fin de chaque pas, couple de résistance des pneus compris.
 
 Le couple de frein et la température des quatre disques sont calculés par `BrakeModel` (`Components/Brakes/`). Le frein à main (roues arrière) se règle par `brakes.handbrakeTorqueNm` (N·m, fini, >= 0, défaut 2 400) ; le bloc `brakes.thermal` reste optionnel.
 

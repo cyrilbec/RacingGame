@@ -63,6 +63,7 @@ internal sealed partial class PowertrainModel
         float engineSpeed = _engineRpm / RpmPerRadPerSecond;
         int engagedGear = Gearbox.EngagedGear;
         bool inGear = overallRatio != 0f;
+        SpoolAxles spool = new(in specs, wheelInertiaKgM2, wheelAngularSpeed);
         float shaftSpeed = inGear
             ? DrivenShaftSpeed(overallRatio, frontDriveShare, wheelAngularSpeed)
             : _transmissionInputSpeed;
@@ -94,7 +95,7 @@ internal sealed partial class PowertrainModel
         if (inGear)
         {
             TransmissionStep step = new(overallRatio, frontDriveShare, dt, shaftInertia, engineResponse,
-                engineFreeSpeed, shaftSpeed, turbineTorque, specs.DrivetrainEfficiency ?? 0.88f);
+                engineFreeSpeed, shaftSpeed, turbineTorque, specs.DrivetrainEfficiency ?? 0.88f, spool);
             CouplingSolution solution = SolveCoupling(in step, synchronized ? staticCapacity : dynamicCapacity,
                 resistanceTorques, wheelDriveTorques);
             if (synchronized && staticCapacity > 0f && MathF.Abs(solution.RequiredClutchTorque) > staticCapacity + 0.01f)
@@ -118,6 +119,7 @@ internal sealed partial class PowertrainModel
             _transmissionInputSpeed = shaftFreeSpeed + clutchTorque * shaftResponse;
             shaftInputTorque = shaftTorqueAfterLoss = 0f;
             _distributeWheelTorque(-synchronizerTorque * synchronizerRatio, frontDriveShare, dt, wheelDriveTorques);
+            spool.Apply(resistanceTorques, dt, wheelDriveTorques);
             float averageInputSpeed = (shaftSpeed + _transmissionInputSpeed) * 0.5f;
             _gearboxEnergyLossJ += MathF.Max(0f, synchronizerTorque *
                 (Gearbox.ShiftDrivenWheelSpeed * synchronizerRatio - averageInputSpeed) * dt);
@@ -239,7 +241,40 @@ internal sealed partial class PowertrainModel
 
     private readonly record struct TransmissionStep(float Ratio, float FrontShare, float Dt, float ShaftInertia,
         float EngineResponse, float EngineFreeSpeed, float ShaftSpeed, float TurbineTorque,
-        float Efficiency);
+        float Efficiency, SpoolAxles Spool);
+
+    /// <summary>
+    /// Spool axles of the step. A locked axle must cancel its speed difference after the tire resistance, which the
+    /// wheel-side distributor does not see: the axle split is recomputed here from the resistance torques.
+    /// </summary>
+    private readonly struct SpoolAxles
+    {
+        private readonly bool _front, _rear;
+        private readonly float _inertiaKgM2;
+        private readonly Vector4 _speeds;
+
+        public SpoolAxles(in VehicleSpecs specs, float wheelInertiaKgM2, ReadOnlySpan<float> wheelSpeeds)
+        {
+            _front = specs.Drivetrain != Contracts.Drivetrain.Rwd && specs.FrontDifferential.Kind == DifferentialKind.Spool;
+            _rear = specs.Drivetrain != Contracts.Drivetrain.Fwd && specs.RearDifferential.Kind == DifferentialKind.Spool;
+            _inertiaKgM2 = wheelInertiaKgM2;
+            _speeds = new Vector4(wheelSpeeds[0], wheelSpeeds[1], wheelSpeeds[2], wheelSpeeds[3]);
+        }
+
+        public void Apply(ReadOnlySpan<float> resistanceTorques, float dt, Span<float> wheelDriveTorques)
+        {
+            if (_front) Lock(0, _speeds.X - _speeds.Y, resistanceTorques, dt, wheelDriveTorques);
+            if (_rear) Lock(2, _speeds.Z - _speeds.W, resistanceTorques, dt, wheelDriveTorques);
+        }
+
+        private void Lock(int left, float speedDifference, ReadOnlySpan<float> resistanceTorques, float dt, Span<float> wheelDriveTorques)
+        {
+            float axleTorque = wheelDriveTorques[left] + wheelDriveTorques[left + 1];
+            wheelDriveTorques[left] = SpoolDifferential.AxleLeftTorque(axleTorque, speedDifference,
+                resistanceTorques[left] - resistanceTorques[left + 1], _inertiaKgM2, dt);
+            wheelDriveTorques[left + 1] = axleTorque - wheelDriveTorques[left];
+        }
+    }
 
     private readonly record struct CouplingSolution(float ShaftSpeed, float RequiredClutchTorque, float ClutchTorque,
         float ShaftInputTorque, float ShaftTorqueAfterLoss, float Residual);
@@ -274,6 +309,7 @@ internal sealed partial class PowertrainModel
         ReadOnlySpan<float> resistanceTorques, Span<float> wheelDriveTorques)
     {
         _distributeWheelTorque(wheelTorque * step.Ratio, step.FrontShare, step.Dt, wheelDriveTorques);
+        step.Spool.Apply(resistanceTorques, step.Dt, wheelDriveTorques);
         Span<float> nextSpeeds = stackalloc float[4];
         _predictWheelSpeeds(wheelDriveTorques, resistanceTorques, step.Dt, nextSpeeds);
 

@@ -4448,7 +4448,7 @@
       "properties": {
         "kind": {
           "type": "string",
-          "enum": ["clutch"],
+          "enum": ["clutch", "spool"],
           "default": "clutch",
           "description": "Torque-distribution law of the axle differential; ignored on differentials.center."
         },

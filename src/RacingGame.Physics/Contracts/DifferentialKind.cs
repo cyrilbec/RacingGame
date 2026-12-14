@@ -4,5 +4,7 @@ namespace RacingGame.Physics.Contracts;
 public enum DifferentialKind : byte
 {
     /// <summary>Clutch-pack or ramp limited slip (default).</summary>
-    Clutch = 0
+    Clutch = 0,
+    /// <summary>Locked axle: both wheels forced to the same speed.</summary>
+    Spool = 1
 }
