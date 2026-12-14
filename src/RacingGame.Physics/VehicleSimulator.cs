@@ -29,7 +29,6 @@ public sealed partial class VehicleSimulator : IPhysicsTelemetrySource, IPhysics
     private readonly float[] _effectiveSlips = new float[4];
     private readonly float[] _tireSaturation = new float[4];
     private readonly WheelTelemetry[] _wheelTelemetry = new WheelTelemetry[4];
-    private readonly float[] _brakeDiscTempC = [20f, 20f, 20f, 20f];
     private readonly float[] _tireTempC = [20f, 20f, 20f, 20f];
     private readonly TireSpatialState _tireSpatial = new();
     private readonly TireFlatSpotState _tireFlatSpot = new();
@@ -178,7 +177,7 @@ public sealed partial class VehicleSimulator : IPhysicsTelemetrySource, IPhysics
         _inputs = new DriverInputs { RequestedGear = 1 };
         SeedSuspension();
         ResetSteering();
-        Array.Fill(_brakeDiscTempC, 20f);
+        _brakes.Reset();
         _powertrain.ResetEngine(in _specs, _configured);
         ResetSystems();
         _powertrain.Gearbox.Reset(_inputs.RequestedGear);

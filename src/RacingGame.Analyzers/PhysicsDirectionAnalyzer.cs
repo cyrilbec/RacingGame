@@ -18,7 +18,7 @@ public sealed class PhysicsDirectionAnalyzer : DiagnosticAnalyzer
 {
     private const string Assembly = "RacingGame.Physics";
     private const string Root = "RacingGame.Physics";
-    private const int MinimumComponents = 9;
+    private const int MinimumComponents = 10;
 
     private static readonly DiagnosticDescriptor Solver = ProjectScope.Rule("RG2003", "Solveur et moteur de présentation");
     private static readonly DiagnosticDescriptor Presentation = ProjectScope.Rule("RG2004", "Présentation et solveur");

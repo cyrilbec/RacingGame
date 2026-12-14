@@ -58,6 +58,8 @@ public sealed class HybridConfiguration
 /// <summary><c>physics.brakes</c>: only the <c>thermal</c> block for now.</summary>
 public sealed class BrakesConfiguration
 {
+    /// <summary>Handbrake torque per rear wheel (N·m, finite, &gt;= 0); absent = 2400.</summary>
+    public float? HandbrakeTorqueNm { get; set; }
     public BrakeThermalConfiguration? Thermal { get; set; }
 }
 

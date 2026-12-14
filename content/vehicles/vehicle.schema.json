@@ -1203,6 +1203,7 @@
           "type": "object",
           "description": "Brake models; absent = historical friction and temperature.",
           "properties": {
+            "handbrakeTorqueNm": { "type": "number", "description": "Handbrake torque on each rear wheel (N.m, finite, >= 0).", "minimum": 0, "default": 2400 },
             "thermal": {
               "type": "object",
               "description": "Friction against temperature and disc heat balance, per axle (plan 112, contrat freins).",
@@ -1214,8 +1215,7 @@
               "required": ["front", "rear"]
             }
           },
-          "additionalProperties": false,
-          "required": ["thermal"]
+          "additionalProperties": false
         },
         "damage": {
           "type": "object",

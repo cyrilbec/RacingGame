@@ -93,7 +93,7 @@ public sealed partial class VehicleSimulator : ISimulationStateStore
         w.WriteArray(_tireSlip); w.WriteArray(_effectiveSlipAngles); w.WriteArray(_effectiveSlipRates); w.WriteArray(_effectiveSlips);
         w.WriteArray(_tireSaturation); w.WriteArray(_staticDeflections); w.WriteArray(_tireDeformations); w.WriteArray(_wheelTelemetry);
         w.WriteArray(_sinkageMeters); w.WriteArray(_soilResistanceNewtons);
-        w.WriteArray(_brakeDiscTempC); w.WriteArray(_tireTempC);
+        _brakes.Save(ref w); w.WriteArray(_tireTempC);
         w.WriteArray(_wheelSpinAngle); w.WriteArray(_wheelSpinDelta); w.WriteArray(_flatSpotDeficit);
         w.WriteArray(_wheelRoad); w.WriteStruct(_sampledRoad);
         w.WriteStruct(_bodyResponse);
@@ -134,7 +134,7 @@ public sealed partial class VehicleSimulator : ISimulationStateStore
         r.ReadArray(_tireSlip); r.ReadArray(_effectiveSlipAngles); r.ReadArray(_effectiveSlipRates); r.ReadArray(_effectiveSlips);
         r.ReadArray(_tireSaturation); r.ReadArray(_staticDeflections); r.ReadArray(_tireDeformations); r.ReadArray(_wheelTelemetry);
         r.ReadArray(_sinkageMeters); r.ReadArray(_soilResistanceNewtons);
-        r.ReadArray(_brakeDiscTempC); r.ReadArray(_tireTempC);
+        _brakes.Load(ref r); r.ReadArray(_tireTempC);
         r.ReadArray(_wheelSpinAngle); r.ReadArray(_wheelSpinDelta); r.ReadArray(_flatSpotDeficit);
         r.ReadArray(_wheelRoad); _sampledRoad = r.ReadStruct<RoadProjection>();
         _bodyResponse = r.ReadStruct<BodyResponse>();

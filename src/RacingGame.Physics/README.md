@@ -194,6 +194,8 @@ L’autobloquant à rampes (bloc `rampLsd` du manifeste) borne la différence de
 
 La loi de répartition d'un différentiel d'essieu se choisit par `differentials.<essieu>.kind` (minuscules, défaut `clutch` : autobloquant à lames ou à rampes, calcul de `DifferentialModel`) ; une valeur inconnue est refusée au chargement et le différentiel central ignore la clé.
 
+Le couple de frein et la température des quatre disques sont calculés par `BrakeModel` (`Components/Brakes/`). Le frein à main (roues arrière) se règle par `brakes.handbrakeTorqueNm` (N·m, fini, >= 0, défaut 2 400) ; le bloc `brakes.thermal` reste optionnel.
+
 - Les bornes du manifeste sont dans `RampLimitedSlipSpecs`.
 - Valeurs de référence (μ·n·r_f/r_r = 1 avec les valeurs des manifestes, donc L = 1/tan θ) : 992 GT3 R, précharge 110 N·m, L ≈ 0,18 en traction et 0,11 au frein moteur ; 992 GT3 Cup, précharge 196 N·m, L ≈ 0,20 et 0,14 ; AMG GT3, précharge 160 N·m, L ≈ 0,16 et 0,10.
 - `RampLimitedSlip.Limit` est un calcul pur sans état, appelé par `VehicleSimulator.WheelDrive.cs` quand le différentiel porte `RampLsd`.
