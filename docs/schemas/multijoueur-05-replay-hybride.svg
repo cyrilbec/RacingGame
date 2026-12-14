@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="640" viewBox="0 0 1400 640">
+  <style>
+    text { font-family: Inter, 'DejaVu Sans', sans-serif; fill: #202124; }
+    .t { font-size: 30px; font-weight: 700; }
+    .st { font-size: 17px; fill: #5f6368; }
+    .h { font-size: 19px; font-weight: 700; }
+    .b { font-size: 15px; }
+    .s { font-size: 13px; fill: #5f6368; }
+    .file { fill: #f8f9fa; stroke: #3c4043; stroke-width: 2; }
+    .st1 { fill: #e6f4ea; stroke: #2e8b57; stroke-width: 2; }
+    .st2 { fill: #dbe7fd; stroke: #3b6fd8; stroke-width: 2; }
+    .st3 { fill: #fdecea; stroke: #c0392b; stroke-width: 2; }
+    .use { fill: #ffffff; stroke-width: 2; }
+    .ar { stroke: #3c4043; stroke-width: 2.5; fill: none; marker-end: url(#a); }
+  </style>
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#3c4043"/></marker>
+  </defs>
+  <rect width="1400" height="640" fill="#ffffff"/>
+  <text x="40" y="52" class="t">Replay hybride (plan 1)</text>
+  <text x="40" y="82" class="st">Il complète le replay de commandes actuel (version 5, toujours lisible) au lieu de le remplacer.</text>
+
+  <rect x="40" y="115" width="560" height="470" rx="14" class="file"/>
+  <text x="60" y="148" class="h">Fichier .rgreplay (nouvelle version)</text>
+  <text x="60" y="172" class="s">en-tête : voitures, circuit, empreintes SHA-256, solveur, fréquence</text>
+
+  <rect x="65" y="192" width="510" height="110" rx="10" class="st1"/>
+  <text x="85" y="222" class="b" font-weight="700">1. États de toutes les voitures · ≈ 60 Hz</text>
+  <text x="85" y="246" class="s">pose, vitesses, roues, feux, dégâts, régime, rapport</text>
+  <text x="85" y="266" class="s">quantifiés, en écart au précédent, Brotli</text>
+  <text x="85" y="286" class="s">ne dépendent pas du déterminisme</text>
+
+  <rect x="65" y="317" width="510" height="110" rx="10" class="st2"/>
+  <text x="85" y="347" class="b" font-weight="700">2. Commandes du joueur · fréquence physique</text>
+  <text x="85" y="371" class="s">comme aujourd'hui (ReplayFile, ReplayRecorder)</text>
+  <text x="85" y="391" class="s">sans perte, par plages et plans d'octets</text>
+
+  <rect x="65" y="442" width="510" height="120" rx="10" class="st3"/>
+  <text x="85" y="472" class="b" font-weight="700">3. Impulsions extérieures sur ma voiture</text>
+  <text x="85" y="496" class="s">datées au pas : contacts voitures et objets mobiles</text>
+  <text x="85" y="516" class="s">+ état de piste partagé figé ou enregistré</text>
+  <text x="85" y="536" class="s">(gomme déposée par les autres)</text>
+
+  <!-- Uses -->
+  <rect x="760" y="160" width="600" height="130" rx="12" class="use" stroke="#2e8b57"/>
+  <text x="782" y="193" class="h">Revoir la course, fantômes</text>
+  <text x="782" y="222" class="b">toutes les voitures, IA asynchrones ou réseau compris</text>
+  <text x="782" y="246" class="s">fantôme du meilleur tour en contre-la-montre</text>
+  <text x="782" y="268" class="s">poses relues à moins de 1 cm de l'original</text>
+
+  <rect x="760" y="335" width="600" height="190" rx="12" class="use" stroke="#3b6fd8"/>
+  <text x="782" y="368" class="h">Re-simuler ma voiture au bit près</text>
+  <text x="782" y="397" class="b">même si les autres voitures ne sont pas reproductibles</text>
+  <text x="782" y="425" class="s">→ vérification des tours par le serveur (anti-triche)</text>
+  <text x="782" y="449" class="s">→ calibration, --ai-lap --record, scénarios de rejeu</text>
+  <text x="782" y="473" class="s">→ re-simulation avec un nouveau solveur</text>
+  <text x="782" y="503" class="s">la re-simulation complète d'une course n'est garantie qu'en mode synchrone</text>
+
+  <path d="M575 247 L752 225" class="ar"/>
+  <path d="M575 372 L752 410" class="ar"/>
+  <path d="M575 502 L752 450" class="ar"/>
+
+  <text x="40" y="615" class="s">Ordre de grandeur à mesurer : quelques dizaines de Mo pour une course d'une heure à 31 voitures.</text>
+</svg>
