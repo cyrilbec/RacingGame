@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="780" viewBox="0 0 1400 780">
+  <style>
+    text { font-family: Inter, 'DejaVu Sans', sans-serif; fill: #202124; }
+    .t { font-size: 30px; font-weight: 700; }
+    .st { font-size: 17px; fill: #5f6368; }
+    .h { font-size: 19px; font-weight: 700; }
+    .b { font-size: 15px; }
+    .s { font-size: 13px; fill: #5f6368; }
+    .lane { stroke: #9aa0a6; stroke-width: 2; }
+    .j { fill: #dbe7fd; stroke: #3b6fd8; stroke-width: 2; }
+    .r { fill: #fdecea; stroke: #c0392b; stroke-width: 2; }
+    .srv { fill: #fff1e0; stroke: #d9822b; stroke-width: 2; }
+    .msg { stroke: #8e44ad; stroke-width: 2.5; fill: none; marker-end: url(#p); stroke-dasharray: 8 5; }
+    .back { stroke: #c0392b; stroke-width: 2.5; fill: none; marker-end: url(#r); }
+    .dot { fill: #c0392b; }
+  </style>
+  <defs>
+    <marker id="p" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#8e44ad"/></marker>
+    <marker id="r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#c0392b"/></marker>
+  </defs>
+  <rect width="1400" height="780" fill="#ffffff"/>
+  <text x="40" y="52" class="t">Contact en réseau : impulsions datées et rollback</text>
+  <text x="40" y="82" class="st">Chaque jeu fait foi pour sa voiture. Un contact est résolu localement contre la voiture fantôme, puis l'impulsion datée est échangée.</text>
+
+  <!-- axis labels -->
+  <text x="200" y="128" class="s">temps (pas de 1 ms) →</text>
+
+  <!-- Lanes -->
+  <text x="40" y="190" class="h">Jeu B</text>
+  <line x1="180" y1="185" x2="1360" y2="185" class="lane"/>
+  <text x="40" y="380" class="h">RaceServer</text>
+  <line x1="180" y1="375" x2="1360" y2="375" class="lane"/>
+  <text x="40" y="570" class="h">Jeu A</text>
+  <line x1="180" y1="565" x2="1360" y2="565" class="lane"/>
+
+  <!-- ticks -->
+  <line x1="320" y1="150" x2="320" y2="610" stroke="#dadce0" stroke-width="1.5"/>
+  <text x="320" y="635" class="b" text-anchor="middle" font-weight="700">pas 1 000</text>
+  <line x1="880" y1="150" x2="880" y2="610" stroke="#dadce0" stroke-width="1.5"/>
+  <text x="880" y="635" class="b" text-anchor="middle" font-weight="700">pas 1 100 (≈ 100 ms plus tard)</text>
+
+  <!-- B detects contact -->
+  <circle cx="320" cy="185" r="9" class="dot"/>
+  <rect x="40" y="200" width="265" height="75" rx="8" class="j"/>
+  <text x="52" y="224" class="b" font-weight="700">B touche le fantôme de A</text>
+  <text x="52" y="245" class="s">B applique son impulsion tout de suite</text>
+  <text x="52" y="263" class="s">et émet « impulsion sur A, pas 1 000 »</text>
+
+  <!-- message path -->
+  <path d="M335 190 L590 368" class="msg"/>
+  <rect x="560" y="390" width="230" height="60" rx="8" class="srv"/>
+  <text x="572" y="415" class="b" font-weight="700">Relais + contrôle</text>
+  <text x="572" y="435" class="s">vraisemblance, pénalité éventuelle</text>
+  <path d="M700 452 L865 558" class="msg"/>
+  <text x="490" y="250" class="s" style="fill:#8e44ad">canal fiable, message daté au pas 1 000</text>
+
+  <!-- A side: at 1000 A did not see the contact (prediction) -->
+  <rect x="40" y="455" width="270" height="75" rx="8" class="j"/>
+  <text x="52" y="480" class="b" font-weight="700">A au pas 1 000</text>
+  <text x="52" y="501" class="s">la prédiction de B était un peu en retard :</text>
+  <text x="52" y="519" class="s">pas de contact vu, A continue</text>
+  <line x1="320" y1="565" x2="880" y2="565" stroke="#3b6fd8" stroke-width="6" opacity="0.35"/>
+
+  <!-- rollback -->
+  <circle cx="880" cy="565" r="9" class="dot"/>
+  <path d="M870 588 C 760 660, 440 660, 330 590" class="back"/>
+  <text x="600" y="675" class="b" text-anchor="middle" style="fill:#c0392b" font-weight="700">rollback : restaurer l'état du pas 1 000</text>
+
+  <rect x="910" y="420" width="450" height="200" rx="10" class="r"/>
+  <text x="928" y="448" class="h">À la réception (pas 1 100), A :</text>
+  <text x="928" y="478" class="b">1. restaure sa voiture au pas 1 000</text>
+  <text x="948" y="498" class="s">tampon circulaire SaveState / LoadState, sans allocation</text>
+  <text x="928" y="525" class="b">2. applique l'impulsion au pas 1 000</text>
+  <text x="928" y="552" class="b">3. re-simule 100 pas jusqu'au présent</text>
+  <text x="948" y="572" class="s">profondeur bornée par la mesure de coût (mesure 4)</text>
+  <text x="928" y="599" class="b">4. lisse l'écart de pose et de couple FFB</text>
+
+  <text x="40" y="720" class="s">En solo (transport mémoire, L = 1), l'impulsion arrive toujours à l'heure : pas de rollback, même code. Au-delà de la profondeur maximale, l'impulsion est appliquée au présent puis lissée.</text>
+  <text x="40" y="745" class="s">Les impulsions reçues sont enregistrées dans le replay hybride : la voiture de A reste re-simulable au bit près.</text>
+</svg>

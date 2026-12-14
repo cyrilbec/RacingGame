@@ -1,0 +1,111 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="900" viewBox="0 0 1400 900">
+  <style>
+    text { font-family: Inter, 'DejaVu Sans', sans-serif; fill: #202124; }
+    .t { font-size: 30px; font-weight: 700; }
+    .st { font-size: 17px; fill: #5f6368; }
+    .h { font-size: 19px; font-weight: 700; }
+    .b { font-size: 15px; }
+    .s { font-size: 13px; fill: #5f6368; }
+    .jeu { fill: #e8f0fe; stroke: #3b6fd8; stroke-width: 2; }
+    .srv { fill: #fff1e0; stroke: #d9822b; stroke-width: 2; }
+    .ia  { fill: #e6f4ea; stroke: #2e8b57; stroke-width: 2; }
+    .tr  { fill: #f1f3f4; stroke: #5f6368; stroke-width: 2; }
+    .net { fill: #f3e8fd; stroke: #8e44ad; stroke-width: 2; }
+    .in  { fill: #ffffff; stroke-width: 1.5; }
+    .ar  { stroke: #3c4043; stroke-width: 2.5; fill: none; marker-end: url(#a); }
+    .ar2 { stroke: #3c4043; stroke-width: 2.5; fill: none; marker-end: url(#a); marker-start: url(#a2); }
+    .dash { stroke-dasharray: 7 5; }
+  </style>
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#3c4043"/></marker>
+    <marker id="a2" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M10,0 L0,5 L10,10 z" fill="#3c4043"/></marker>
+  </defs>
+  <rect width="1400" height="900" fill="#ffffff"/>
+  <text x="40" y="52" class="t">Multijoueur unifié : vue d'ensemble</text>
+  <text x="40" y="82" class="st">Une seule interface côté jeu (IRaceConnection). Le jeu ne sait pas si une voiture est une IA locale, une IA distante ou un humain.</text>
+
+  <!-- Jeu -->
+  <rect x="40" y="115" width="470" height="600" rx="14" class="jeu"/>
+  <text x="60" y="148" class="h">Processus du jeu</text>
+  <rect x="65" y="165" width="420" height="70" rx="10" class="in" stroke="#3b6fd8"/>
+  <text x="85" y="193" class="b" font-weight="700">Client Godot / Unreal</text>
+  <text x="85" y="218" class="s">rendu, HUD, entrées · inchangé (FrameView)</text>
+  <path d="M275 235 L275 275" class="ar2"/>
+  <text x="292" y="261" class="s">FrameView / commandes</text>
+  <rect x="65" y="280" width="420" height="415" rx="10" class="in" stroke="#3b6fd8"/>
+  <text x="85" y="308" class="b" font-weight="700">GameHost (RacingGame.Host)</text>
+  <rect x="85" y="322" width="380" height="80" rx="8" fill="#dbe7fd" stroke="#3b6fd8"/>
+  <text x="100" y="348" class="b" font-weight="700">PhysicsSession · ma voiture</text>
+  <text x="100" y="370" class="s">physique complète 1 000 Hz, FFB, chrono local</text>
+  <text x="100" y="390" class="s">sauvegarde circulaire (rollback)</text>
+  <rect x="85" y="414" width="380" height="80" rx="8" fill="#dbe7fd" stroke="#3b6fd8"/>
+  <text x="100" y="440" class="b" font-weight="700">Voitures fantômes</text>
+  <text x="100" y="462" class="s">prédites par leurs commandes, corrections lissées</text>
+  <text x="100" y="482" class="s">corps de contact (IChassisCollisionBody)</text>
+  <rect x="85" y="506" width="380" height="62" rx="8" fill="#dbe7fd" stroke="#3b6fd8"/>
+  <text x="100" y="532" class="b" font-weight="700">OpponentPublisher</text>
+  <text x="100" y="552" class="s">interpolation pour l'image (inchangé)</text>
+  <rect x="85" y="590" width="380" height="85" rx="8" fill="#3b6fd8" stroke="#2a52a8"/>
+  <text x="275" y="625" class="h" text-anchor="middle" style="fill:#ffffff">IRaceConnection</text>
+  <text x="275" y="650" class="s" text-anchor="middle" style="fill:#e8f0fe">états datés au pas · contacts · événements</text>
+
+  <!-- Transports -->
+  <rect x="565" y="430" width="270" height="120" rx="12" class="tr"/>
+  <text x="700" y="462" class="h" text-anchor="middle">Transport mémoire</text>
+  <text x="700" y="488" class="s" text-anchor="middle">livraison au pas N + L (fixe)</text>
+  <text x="700" y="508" class="s" text-anchor="middle">latence, gigue, pertes simulées</text>
+  <text x="700" y="530" class="s" text-anchor="middle">phase A · aucun socket</text>
+  <rect x="565" y="585" width="270" height="120" rx="12" class="net"/>
+  <text x="700" y="617" class="h" text-anchor="middle">Transport UDP</text>
+  <text x="700" y="643" class="s" text-anchor="middle">LiteNetLib · canal fiable</text>
+  <text x="700" y="663" class="s" text-anchor="middle">et non fiable · protocole versionné</text>
+  <text x="700" y="685" class="s" text-anchor="middle">phase B</text>
+  <path d="M465 632 L560 490" class="ar2"/>
+  <path d="M465 640 L560 645" class="ar2 dash"/>
+  <path d="M835 490 L915 490" class="ar2"/>
+  <path d="M835 645 L915 645" class="ar2 dash"/>
+
+  <!-- RaceServer -->
+  <rect x="920" y="115" width="440" height="600" rx="14" class="srv"/>
+  <text x="940" y="148" class="h">RaceServer</text>
+  <text x="940" y="170" class="s">dans le processus du jeu, ou serveur dédié (Windows / Linux)</text>
+  <rect x="945" y="188" width="390" height="80" rx="8" class="in" stroke="#d9822b"/>
+  <text x="962" y="214" class="b" font-weight="700">Directeur de course</text>
+  <text x="962" y="236" class="s">phases, drapeaux, pénalités, chrono officiel</text>
+  <text x="962" y="255" class="s">classement</text>
+  <rect x="945" y="282" width="390" height="100" rx="8" class="ia"/>
+  <text x="962" y="308" class="b" font-weight="700">Monde des IA</text>
+  <text x="962" y="330" class="s">AiDriver + physique 550 Hz, contacts IA–IA</text>
+  <text x="962" y="350" class="s">OpponentWorkers · fichiers de circuit locaux</text>
+  <text x="962" y="370" class="s">mode synchrone ou pipeline</text>
+  <rect x="945" y="396" width="390" height="70" rx="8" class="in" stroke="#d9822b"/>
+  <text x="962" y="422" class="b" font-weight="700">Relais des joueurs humains</text>
+  <text x="962" y="444" class="s">états, commandes, impulsions de contact</text>
+  <rect x="945" y="480" width="390" height="70" rx="8" class="in" stroke="#d9822b"/>
+  <text x="962" y="506" class="b" font-weight="700">État de piste (fait foi)</text>
+  <text x="962" y="528" class="s">météo, eau, gomme → instantanés diffusés</text>
+  <rect x="945" y="564" width="390" height="70" rx="8" class="in" stroke="#d9822b"/>
+  <text x="962" y="590" class="b" font-weight="700">Contrôle et vérification</text>
+  <text x="962" y="612" class="s">vraisemblance, tours re-simulés (replay hybride)</text>
+  <rect x="945" y="648" width="390" height="48" rx="8" class="in" stroke="#d9822b"/>
+  <text x="962" y="678" class="b" font-weight="700">Arrivées, départs, reconnexions</text>
+
+  <!-- Modes -->
+  <text x="40" y="760" class="h">Le launcher choisit la provenance (choix exclusif)</text>
+  <rect x="40" y="775" width="320" height="95" rx="10" class="jeu"/>
+  <text x="58" y="803" class="b" font-weight="700">Aucun · contre-la-montre</text>
+  <text x="58" y="826" class="s">RaceServer local vide</text>
+  <text x="58" y="846" class="s">transport mémoire</text>
+  <rect x="375" y="775" width="320" height="95" rx="10" class="ia"/>
+  <text x="393" y="803" class="b" font-weight="700">IA locale</text>
+  <text x="393" y="826" class="s">RaceServer local + monde des IA</text>
+  <text x="393" y="846" class="s">transport mémoire</text>
+  <rect x="710" y="775" width="320" height="95" rx="10" class="net"/>
+  <text x="728" y="803" class="b" font-weight="700">Rejoindre (IP / nom)</text>
+  <text x="728" y="826" class="s">RaceServer distant : humains + IA du serveur</text>
+  <text x="728" y="846" class="s">transport UDP</text>
+  <rect x="1045" y="775" width="315" height="95" rx="10" class="srv"/>
+  <text x="1063" y="803" class="b" font-weight="700">Héberger</text>
+  <text x="1063" y="826" class="s">RaceServer local : mémoire pour soi,</text>
+  <text x="1063" y="846" class="s">UDP ouvert pour les autres joueurs</text>
+</svg>

@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="560" viewBox="0 0 1400 560">
+  <style>
+    text { font-family: Inter, 'DejaVu Sans', sans-serif; fill: #202124; }
+    .t { font-size: 30px; font-weight: 700; }
+    .st { font-size: 17px; fill: #5f6368; }
+    .h { font-size: 19px; font-weight: 700; }
+    .b { font-size: 15px; font-weight: 700; }
+    .s { font-size: 13px; fill: #5f6368; }
+    .pa { fill: #f1f3f4; stroke: #5f6368; stroke-width: 2; }
+    .pb { fill: #f3e8fd; stroke: #8e44ad; stroke-width: 2; }
+    .card { fill: #ffffff; stroke-width: 2; }
+    .ar { stroke: #3c4043; stroke-width: 3; fill: none; marker-end: url(#a); }
+  </style>
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#3c4043"/></marker>
+  </defs>
+  <rect width="1400" height="560" fill="#ffffff"/>
+  <text x="40" y="52" class="t">Feuille de route : d'abord sans réseau</text>
+  <text x="40" y="82" class="st">Toute la logique du multijoueur se construit et se teste avec le transport mémoire. La phase B ne fait que brancher l'UDP.</text>
+
+  <rect x="40" y="110" width="900" height="420" rx="16" class="pa"/>
+  <text x="62" y="143" class="h">Phase A · sans réseau · scénarios headless sur une machine</text>
+  <rect x="60" y="165" width="270" height="345" rx="12" class="card" stroke="#3b6fd8"/>
+  <text x="78" y="196" class="b">Plan 1 · Connexion et IA locale</text>
+  <text x="78" y="226" class="s">IRaceConnection</text>
+  <text x="78" y="248" class="s">transport mémoire synchrone (L fixe)</text>
+  <text x="78" y="270" class="s">RaceServer + directeur minimal</text>
+  <text x="78" y="292" class="s">IA locale à parité (±0,5 %)</text>
+  <text x="78" y="314" class="s">contacts asymétriques (±10 %)</text>
+  <text x="78" y="336" class="s">replay hybride</text>
+  <text x="78" y="358" class="s">prérequis pipeline et rollback</text>
+  <text x="78" y="380" class="s">choix « Adversaires » du launcher</text>
+  <text x="78" y="420" class="s" font-style="italic">1er prompt : mesures</text>
+  <text x="78" y="440" class="s" font-style="italic">(contacts, reproductibilité, coûts)</text>
+
+  <rect x="350" y="165" width="270" height="345" rx="12" class="card" stroke="#d9822b"/>
+  <text x="368" y="196" class="b">Plan 2 · Directeur complet</text>
+  <text x="368" y="226" class="s">phases (essais, qualif, course)</text>
+  <text x="368" y="248" class="s">grille, départ</text>
+  <text x="368" y="270" class="s">drapeaux, pénalités</text>
+  <text x="368" y="292" class="s">limites de piste</text>
+  <text x="368" y="314" class="s">classement officiel</text>
+
+  <rect x="640" y="165" width="280" height="345" rx="12" class="card" stroke="#c0392b"/>
+  <text x="658" y="196" class="b">Plan 3 · Réseau simulé</text>
+  <text x="658" y="226" class="s">latence, gigue, pertes injectées</text>
+  <text x="658" y="248" class="s">prédiction par les commandes</text>
+  <text x="658" y="270" class="s">horloge et dérive simulée</text>
+  <text x="658" y="292" class="s">impulsions datées + rollback</text>
+  <text x="658" y="314" class="s">lissage du FFB</text>
+  <text x="658" y="336" class="s">état de piste diffusé</text>
+  <text x="658" y="358" class="s">arrivée en course, reconnexion</text>
+  <text x="658" y="380" class="s">contrôles de vraisemblance</text>
+  <text x="658" y="420" class="s" font-style="italic">critères : 100 ms ± 20 ms,</text>
+  <text x="658" y="440" class="s" font-style="italic">2 % de pertes, écart &lt; 0,5 m</text>
+
+  <path d="M945 320 L985 320" class="ar"/>
+
+  <rect x="990" y="110" width="370" height="420" rx="16" class="pb"/>
+  <text x="1012" y="143" class="h">Phase B · réseau</text>
+  <rect x="1010" y="165" width="330" height="215" rx="12" class="card" stroke="#8e44ad"/>
+  <text x="1028" y="196" class="b">Plan 4 · UDP et programmes</text>
+  <text x="1028" y="226" class="s">LiteNetLib derrière IRaceConnection</text>
+  <text x="1028" y="248" class="s">protocole binaire versionné</text>
+  <text x="1028" y="270" class="s">serveur dédié Windows / Linux</text>
+  <text x="1028" y="292" class="s">launcher : Rejoindre, Héberger</text>
+  <text x="1028" y="314" class="s">vérification des tours serveur</text>
+  <text x="1028" y="336" class="s">bande passante : &lt; 1 Mbit/s par client</text>
+  <text x="1028" y="358" class="s">hôte &lt; 5 Mbit/s (8 joueurs)</text>
+  <rect x="1010" y="395" width="330" height="115" rx="12" class="card" stroke="#8e44ad" stroke-dasharray="7 5"/>
+  <text x="1028" y="426" class="b">Plan 5 · si nécessaire</text>
+  <text x="1028" y="454" class="s">essais sur 2 PC en réseau local</text>
+  <text x="1028" y="476" class="s">réglage fréquences, quantification</text>
+  <text x="1028" y="498" class="s">paquet de contenu du serveur</text>
+</svg>
