@@ -19,13 +19,15 @@ internal struct TireSurfaceContact
 /// <summary>Entrées d'une roue pour <see cref="TireTangentModel.Step"/> : surfaces évaluées et grandeurs du début du pas.</summary>
 internal readonly ref struct TireTangentInput(ReadOnlySpan<TireSurfaceContact> surfaces, float normalLoad, float longitudinalSpeed,
     float lateralSpeed, float treadSpeed, float slipVelocity, float inwardCamber, float thermalGrip, float lift, float twistDelta, float dt,
-    float wheelRadius, float tireRateNPerMeter, bool hasSteering)
+    float wheelRadius, float tireRateNPerMeter, bool hasSteering, float pressureRatio = 0f)
 {
     public readonly ReadOnlySpan<TireSurfaceContact> Surfaces = surfaces;
     public readonly float NormalLoad = normalLoad, LongitudinalSpeed = longitudinalSpeed, LateralSpeed = lateralSpeed, TreadSpeed = treadSpeed,
         SlipVelocity = slipVelocity, InwardCamber = inwardCamber, ThermalGrip = thermalGrip, Lift = lift, TwistDelta = twistDelta, Dt = dt,
         WheelRadius = wheelRadius, TireRateNPerMeter = tireRateNPerMeter;
     public readonly bool HasSteering = hasSteering;
+    /// <summary>Pression relative <c>dp = (p - p0) / p0</c> (0 hors brosse discrétisée).</summary>
+    public readonly float PressureRatio = pressureRatio;
 }
 
 /// <summary>

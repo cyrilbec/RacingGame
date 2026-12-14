@@ -102,6 +102,22 @@ public sealed class PhysicsModelAxleSpecs
     /// <summary>Constante de temps <c>τ_c</c> de la compliance (s).</summary>
     internal float MountTimeConstantSeconds { get; init; } = (float)Components.Chassis.MountComplianceDynamics.DefaultTau;
 
+    // Pression du pneu (MF-Tyre 6.1, plan 123, contrat-pression). Internal : l'empreinte des contrats ne lit que les membres publics.
+    /// <summary>Facteur de raideur radiale <c>p_fz1</c> (plage 0 à 1).</summary>
+    internal float PressureRadialStiffnessFactor { get; init; }
+    /// <summary>Facteur de raideur de carcasse longitudinale <c>p_cfx3</c> (plage -1 à 2).</summary>
+    internal float PressureCarcassLongitudinalFactor { get; init; }
+    /// <summary>Facteur de raideur de carcasse latérale <c>p_cfy3</c> (plage -1 à 2).</summary>
+    internal float PressureCarcassLateralFactor { get; init; }
+    /// <summary>Terme linéaire de μ longitudinal <c>p_px3</c> (plage -1 à 1).</summary>
+    internal float PressureGripLongitudinalLinear { get; init; }
+    /// <summary>Terme quadratique de μ longitudinal <c>p_px4</c> (plage -1 à 1).</summary>
+    internal float PressureGripLongitudinalQuadratic { get; init; }
+    /// <summary>Terme linéaire de μ latéral <c>p_py3</c> (plage -1 à 1).</summary>
+    internal float PressureGripLateralLinear { get; init; }
+    /// <summary>Terme quadratique de μ latéral <c>p_py4</c> (plage -1 à 1).</summary>
+    internal float PressureGripLateralQuadratic { get; init; }
+
     internal Components.Chassis.MountComplianceCoefficients MountCompliance => new(MountToeLateralRadPerN, MountToeLongitudinalRadPerN,
         MountCamberLateralRadPerN, MountSetbackLongitudinalMPerN, MountTimeConstantSeconds);
 }
@@ -114,4 +130,15 @@ public sealed class PhysicsModelSpecs
     public required PhysicsModelAxleSpecs Front { get; init; }
     public required PhysicsModelAxleSpecs Rear { get; init; }
     public PhysicsModelSuspensionProducer SuspensionProducer { get; init; }
+    /// <summary>Modèle de pneu de la voiture (transitoire, plan 123). Interne : l'empreinte des contrats ne lit que les membres publics.</summary>
+    internal TireModelKind TireModel { get; init; }
+}
+
+/// <summary>Modèle tangent du pneu (transitoire jusqu'au retrait de <c>BrushCarcass</c>, plan 123).</summary>
+internal enum TireModelKind
+{
+    /// <summary>Brosse analytique avec carcasse (<c>TireTangentModel</c>).</summary>
+    BrushCarcass = 0,
+    /// <summary>Brosse discrétisée (<c>DiscreteBrushModel</c>).</summary>
+    DiscreteBrush = 1
 }
