@@ -34,7 +34,12 @@ public sealed partial class VehicleSimulator : ISimulationStateStore
     private void PreparePhysicsModelState(PhysicsModelSpecs model)
     {
         if (_modelState.Revision != model.Revision) { _modelState = new PhysicsModelState(model.Revision); _modelState.Reset(); _tangent = CreateTangent(); }
+        _discreteBrush = CreateDiscreteBrush(model);
     }
+
+    private DiscreteBrushModel? CreateDiscreteBrush(PhysicsModelSpecs model) => model.TireModel == TireModelKind.DiscreteBrush
+        ? new(_modelState.CarcassDeflectionMeters, _modelState.CarcassTwistRadians, _modelState.BrushDeflectionMeters, _modelState.BrushSlidingMask, DiscreteBrushModel.MaxElements)
+        : null;
 
     private TireTangentModel CreateTangent() => new(_modelState.CarcassDeflectionMeters, _modelState.CarcassTwistRadians);
 

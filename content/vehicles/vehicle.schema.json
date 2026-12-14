@@ -3612,6 +3612,7 @@
         "revision": { "type": "integer", "minimum": 1, "maximum": 1, "description": "PhysicsModelRevision this block was written for (this build knows 1)." },
         "front": { "$ref": "#/$defs/physicsModelAxle" },
         "rear": { "$ref": "#/$defs/physicsModelAxle" },
+        "tireModel": { "enum": ["brushCarcass", "discreteBrush"], "description": "Tire tangent model (plan 123); brushCarcass when absent. The pressure keys of the axles require discreteBrush." },
         "suspension": {
           "type": "object",
           "description": "Producer of the kinematic tables; absent = historical suspension. \"tables\" requires physics.suspension.front.kinematics and physics.suspension.rear.kinematics.",
@@ -3697,7 +3698,14 @@
         "mountCamberLateralRadPerN": { "type": "number", "minimum": -0.0001, "maximum": 0.0001, "description": "Mount compliance: camber (top outward) per newton of inward lateral force (rad/N, signed)." },
         "mountSetbackLongitudinalMPerN": { "type": "number", "minimum": -0.00001, "maximum": 0.00001, "description": "Mount compliance: rearward hub setback per newton of braking force (m/N, signed)." },
         "mountTimeConstantSeconds": { "type": "number", "minimum": 0.001, "maximum": 1, "description": "Mount compliance time constant tau_c (s, default 0.02)." },
-        "brakeMount": { "enum": ["inboard", "outboard"], "description": "Brake mounted inboard or outboard of the axle (reaction of the brake torque on the chassis)." }
+        "brakeMount": { "enum": ["inboard", "outboard"], "description": "Brake mounted inboard or outboard of the axle (reaction of the brake torque on the chassis)." },
+        "pressureRadialStiffnessFactor": { "type": "number", "minimum": 0, "maximum": 1, "description": "Radial stiffness pressure factor p_fz1 (needs tireModel discreteBrush)." },
+        "pressureCarcassLongitudinalFactor": { "type": "number", "minimum": -1, "maximum": 2, "description": "Longitudinal carcass pressure factor p_cfx3 (needs tireModel discreteBrush)." },
+        "pressureCarcassLateralFactor": { "type": "number", "minimum": -1, "maximum": 2, "description": "Lateral carcass pressure factor p_cfy3 (needs tireModel discreteBrush)." },
+        "pressureGripLongitudinalLinear": { "type": "number", "minimum": -1, "maximum": 1, "description": "Longitudinal grip pressure term p_px3 (needs tireModel discreteBrush)." },
+        "pressureGripLongitudinalQuadratic": { "type": "number", "minimum": -1, "maximum": 1, "description": "Longitudinal grip pressure term p_px4 (needs tireModel discreteBrush)." },
+        "pressureGripLateralLinear": { "type": "number", "minimum": -1, "maximum": 1, "description": "Lateral grip pressure term p_py3 (needs tireModel discreteBrush)." },
+        "pressureGripLateralQuadratic": { "type": "number", "minimum": -1, "maximum": 1, "description": "Lateral grip pressure term p_py4 (needs tireModel discreteBrush)." }
       },
       "required": ["brushStiffnessLongitudinalNPerM2", "brushStiffnessLateralNPerM2", "carcassLongitudinalStiffnessNPerM", "carcassLateralStiffnessNPerM", "carcassTorsionalStiffnessNmPerRad"],
       "additionalProperties": false

@@ -37,6 +37,7 @@ public sealed partial class VehicleSimulator
         TireTangentInput input = new(_tangentSurfaces.AsSpan(0, patch.Length), normalLoad, longitudinalSpeed, lateralSpeed, treadSpeed,
             slipVelocity, inwardCamber, thermalGrip, lift, twistDelta, dt, _specs.WheelRadius(front),
             _specs.GetUnsprungWheel(front)!.Value.TireRateNPerMeter, _specs.Steering.HasValue);
-        return _tangent.Step(wheel, in input, front ? _specs.PhysicsModel!.Front : _specs.PhysicsModel!.Rear);
+        PhysicsModelAxleSpecs axle = front ? _specs.PhysicsModel!.Front : _specs.PhysicsModel!.Rear;
+        return _discreteBrush is null ? _tangent.Step(wheel, in input, axle) : _discreteBrush.Step(wheel, in input, axle);
     }
 }

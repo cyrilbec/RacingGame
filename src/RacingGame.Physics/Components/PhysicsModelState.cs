@@ -12,7 +12,7 @@ namespace RacingGame.Physics.Components;
 /// </summary>
 internal sealed class PhysicsModelState(int revision)
 {
-    private const int Magic = 0x31534D50; // « PMS1 », écrit au début du bloc : une voiture historique le reconnaît et refuse.
+    private const int Magic = 0x32534D50; // « PMS2 », écrit au début du bloc : une voiture historique le reconnaît et refuse.
 
     public int Revision { get; } = revision;
 
@@ -39,11 +39,16 @@ internal sealed class PhysicsModelState(int revision)
     /// <summary>Phase de la sous-cadence en ticks de session (0 à N − 1) : <c>indice de grille mod N</c>, posée par <c>SetTireSubRatePhase</c>.</summary>
     public int SubRatePhase;
 
+    /// <summary>Déflexion des éléments de brosse par roue (plan 123) : <c>2 × MaxElements</c> flottants par roue.</summary>
+    public readonly float[] BrushDeflectionMeters = new float[4 * DiscreteBrushModel.MaxElements * 2];
+    /// <summary>Masque des éléments glissants, un entier par roue.</summary>
+    public readonly int[] BrushSlidingMask = new int[4];
+
     /// <summary>Octets écrits par <see cref="Save"/> : fixes une fois la voiture composée.</summary>
     public int SizeBytes => BlockSizeBytes;
 
     /// <summary>Taille du bloc, écrit en fin d'instantané.</summary>
-    public const int BlockSizeBytes = 2 * sizeof(int) + (4 + 4 + 8 + 4 + 12 + 12 + 4 + 4 * TireAccumulator.Stride) * sizeof(float) + sizeof(double) + sizeof(int);
+    public const int BlockSizeBytes = 2 * sizeof(int) + (4 + 4 + 8 + 4 + 12 + 12 + 4 + 4 * TireAccumulator.Stride + 4 * DiscreteBrushModel.MaxElements * 2) * sizeof(float) + 4 * sizeof(int) + sizeof(double) + sizeof(int);
 
     /// <summary>Valeur initiale de chaque état. L'équilibre statique (essai E4) de <c>q</c> est posé par le prompt 03 : 0 d'ici là.</summary>
     public void Reset()
@@ -56,6 +61,8 @@ internal sealed class PhysicsModelState(int revision)
         Array.Clear(TireMassTemperatureC);
         Array.Clear(TireRimTemperatureC);
         Array.Clear(TireAccumulated);
+        Array.Clear(BrushDeflectionMeters);
+        Array.Clear(BrushSlidingMask);
         MountComplianceSaturationMask = 0;
         SubRateSeconds = 0d;
         SubRatePhase = 0;
@@ -68,6 +75,7 @@ internal sealed class PhysicsModelState(int revision)
         w.WriteArray(WheelTravelMeters); w.WriteArray(WheelTravelRateMps);
         w.WriteArray(CarcassDeflectionMeters); w.WriteArray(CarcassTwistRadians); w.WriteArray(MountCompliance);
         w.WriteArray(TireMassTemperatureC); w.WriteArray(TireRimTemperatureC); w.WriteArray(TireAccumulated);
+        w.WriteArray(BrushDeflectionMeters); w.WriteArray(BrushSlidingMask);
         w.Write(SubRateSeconds); w.Write(SubRatePhase);
     }
 
@@ -77,6 +85,7 @@ internal sealed class PhysicsModelState(int revision)
         r.ReadArray(WheelTravelMeters); r.ReadArray(WheelTravelRateMps);
         r.ReadArray(CarcassDeflectionMeters); r.ReadArray(CarcassTwistRadians); r.ReadArray(MountCompliance);
         r.ReadArray(TireMassTemperatureC); r.ReadArray(TireRimTemperatureC); r.ReadArray(TireAccumulated);
+        r.ReadArray(BrushDeflectionMeters); r.ReadArray(BrushSlidingMask);
         SubRateSeconds = r.ReadDouble(); SubRatePhase = r.ReadInt32();
     }
 

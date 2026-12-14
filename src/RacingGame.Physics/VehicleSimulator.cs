@@ -43,6 +43,7 @@ public sealed partial class VehicleSimulator : IPhysicsTelemetrySource, IPhysics
     // et SetVehicleSpecs, qui refuse un véhicule sans modèle, la remplace par celle du modèle.
     private PhysicsModelState _modelState = new(Contracts.PhysicsModelRevision.Historical);
     private TireTangentModel _tangent;
+    private DiscreteBrushModel? _discreteBrush;
     private readonly AerodynamicsModel _aerodynamics = new();
     private ITrackQuery? _track;
     private DriverInputs _inputs;
@@ -399,7 +400,7 @@ public sealed partial class VehicleSimulator : IPhysicsTelemetrySource, IPhysics
                 _tireSaturation[wheel] = 0f;
                 _staticDeflections[wheel] = Vector3.Zero;
                 if (front) _treadTwist[wheel] = 0f;
-                _tangent.ReleaseCarcass(wheel, dt);
+                if (_discreteBrush is null) _tangent.ReleaseCarcass(wheel, dt); else _discreteBrush.ReleaseCarcass(wheel, dt);
                 CoolTireTemperature(wheel, dt);
                 TireEmission.NoContact(wheel);
             }

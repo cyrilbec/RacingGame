@@ -40,7 +40,23 @@ internal static class DonneesPneuScenarios
             compound[key] = 8;
             Expect(manifest, key, $"clé morte {key}");
         }
-        Console.WriteLine($"  {RemovedAxleKeys.Length * 2} clés d'essieu retirées, unsprungWheel absent, {DeadCompoundKeys.Length} clés de composé mortes : toutes refusées");
+        {
+            JsonNode manifest = JsonNode.Parse(File.ReadAllText(path))!;
+            manifest["physicsModel"]!["tireModel"] = "inconnu";
+            Expect(manifest, "physicsModel.tireModel must be", "tireModel inconnu");
+        }
+        {
+            JsonNode manifest = JsonNode.Parse(File.ReadAllText(path))!;
+            manifest["physicsModel"]!["front"]!["pressureRadialStiffnessFactor"] = 0.7;
+            Expect(manifest, "physicsModel.front.pressureRadialStiffnessFactor exige physicsModel.tireModel", "pression avec brushCarcass");
+        }
+        {
+            JsonNode manifest = JsonNode.Parse(File.ReadAllText(path))!;
+            manifest["physicsModel"]!["tireModel"] = "discreteBrush";
+            manifest["physicsModel"]!["rear"]!["pressureCarcassLateralFactor"] = 5;
+            Expect(manifest, "physicsModel.rear.pressureCarcassLateralFactor = 5 is outside", "coefficient de pression hors plage");
+        }
+        Console.WriteLine($"  {RemovedAxleKeys.Length * 2} clés d'essieu retirées, unsprungWheel absent, {DeadCompoundKeys.Length} clés de composé mortes : toutes refusées ; tireModel inconnu, pression sans discreteBrush et coefficient hors plage refusés");
     }
 
     private static JsonObject? FirstCompound(JsonNode manifest) =>

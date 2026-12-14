@@ -41,6 +41,18 @@ internal static class PhysicsModelParser
         new("mountTimeConstantSeconds", 1e-3, 1, false)
     ];
 
+    /// <summary>Clés de pression (MF-Tyre 6.1, plan 123), acceptées avec <c>tireModel = "discreteBrush"</c> seulement.</summary>
+    private static readonly Parameter[] PressureParameters =
+    [
+        new("pressureRadialStiffnessFactor", 0, 1, false),
+        new("pressureCarcassLongitudinalFactor", -1, 2, false),
+        new("pressureCarcassLateralFactor", -1, 2, false),
+        new("pressureGripLongitudinalLinear", -1, 1, false),
+        new("pressureGripLongitudinalQuadratic", -1, 1, false),
+        new("pressureGripLateralLinear", -1, 1, false),
+        new("pressureGripLateralQuadratic", -1, 1, false)
+    ];
+
     /// <summary>Clés d'essieu retirées (plan 120) : la raideur, l'amortissement et la masse non suspendue viennent de <c>unsprungWheel</c>.</summary>
     private static readonly string[] RemovedAxleKeys = ["radialStiffnessNPerM", "radialDampingNsPerM", "unsprungMassKg"];
 
@@ -50,7 +62,8 @@ internal static class PhysicsModelParser
     {
         if (block.ValueKind != JsonValueKind.Object)
             throw new InvalidDataException($"{Root} must be an object.");
-        RejectKeys(block, Root, ["revision", "front", "rear", "suspension"]);
+        RejectKeys(block, Root, ["revision", "front", "rear", "suspension", "tireModel"]);
+        TireModelKind tireModel = TireModel(block);
 
         if (!Find(block, "revision", out JsonElement revisionElement) || revisionElement.ValueKind == JsonValueKind.Null)
             throw new InvalidDataException($"{Root}.revision is required (this build knows revision {PhysicsModelRevision.Current}).");
@@ -62,13 +75,22 @@ internal static class PhysicsModelParser
         if ((physics.Suspension?.Front?.UnsprungWheel ?? physics.Suspension?.UnsprungWheel) is null ||
             (physics.Suspension?.Rear?.UnsprungWheel ?? physics.Suspension?.UnsprungWheel) is null)
             throw new InvalidDataException("physicsModel : unsprungWheel obligatoire à l'avant et à l'arrière (source unique du radial)");
-        PhysicsModelAxleSpecs front = Axle(block, "front");
-        PhysicsModelAxleSpecs rear = Axle(block, "rear");
+        PhysicsModelAxleSpecs front = Axle(block, "front", tireModel);
+        PhysicsModelAxleSpecs rear = Axle(block, "rear", tireModel);
         PhysicsModelSuspensionProducer producer = Suspension(block, physics);
-        return new PhysicsModelSpecs { Revision = revision, Front = front, Rear = rear, SuspensionProducer = producer };
+        return new PhysicsModelSpecs { Revision = revision, Front = front, Rear = rear, SuspensionProducer = producer, TireModel = tireModel };
     }
 
-    private static PhysicsModelAxleSpecs Axle(JsonElement block, string name)
+    private static TireModelKind TireModel(JsonElement block)
+    {
+        if (!Find(block, "tireModel", out JsonElement element) || element.ValueKind == JsonValueKind.Null) return TireModelKind.BrushCarcass;
+        string? text = element.ValueKind == JsonValueKind.String ? element.GetString() : null;
+        if (string.Equals(text, "brushCarcass", StringComparison.OrdinalIgnoreCase)) return TireModelKind.BrushCarcass;
+        if (string.Equals(text, "discreteBrush", StringComparison.OrdinalIgnoreCase)) return TireModelKind.DiscreteBrush;
+        throw new InvalidDataException($"{Root}.tireModel must be \"brushCarcass\" or \"discreteBrush\".");
+    }
+
+    private static PhysicsModelAxleSpecs Axle(JsonElement block, string name, TireModelKind tireModel)
     {
         string path = $"{Root}.{name}";
         if (!Find(block, name, out JsonElement axle) || axle.ValueKind == JsonValueKind.Null)
@@ -78,7 +100,10 @@ internal static class PhysicsModelParser
         foreach (string removed in RemovedAxleKeys)
             if (Find(axle, removed, out _))
                 throw new InvalidDataException($"{path}.{removed} est retirée : la source unique est physics.suspension.{name}.unsprungWheel.");
-        string[] known = [.. AxleParameters.Select(parameter => parameter.Key), BrakeMount];
+        string[] known = [.. AxleParameters.Select(parameter => parameter.Key), BrakeMount, .. PressureParameters.Select(parameter => parameter.Key)];
+        foreach (Parameter pressure in PressureParameters)
+            if (tireModel != TireModelKind.DiscreteBrush && Find(axle, pressure.Key, out _))
+                throw new InvalidDataException($"{path}.{pressure.Key} exige {Root}.tireModel = \"discreteBrush\".");
         RejectKeys(axle, path, known);
         foreach (Parameter parameter in AxleParameters)
             if (parameter.Required && (!Find(axle, parameter.Key, out JsonElement present) || present.ValueKind == JsonValueKind.Null))
@@ -92,6 +117,15 @@ internal static class PhysicsModelParser
                 throw new InvalidDataException($"{path}.{parameter.Key} must be a finite number.");
             if (value < parameter.Min || value > parameter.Max)
                 throw new InvalidDataException($"{path}.{parameter.Key} = {value:R} is outside [{parameter.Min:R}, {parameter.Max:R}] (SI units).");
+            values[parameter.Key] = (float)value;
+        }
+        foreach (Parameter parameter in PressureParameters)
+        {
+            if (!Find(axle, parameter.Key, out JsonElement element) || element.ValueKind == JsonValueKind.Null) continue;
+            if (element.ValueKind != JsonValueKind.Number || !element.TryGetDouble(out double value) || !double.IsFinite(value))
+                throw new InvalidDataException($"{path}.{parameter.Key} must be a finite number.");
+            if (value < parameter.Min || value > parameter.Max)
+                throw new InvalidDataException($"{path}.{parameter.Key} = {value:R} is outside [{parameter.Min:R}, {parameter.Max:R}].");
             values[parameter.Key] = (float)value;
         }
         bool? inboard = null;
@@ -118,7 +152,14 @@ internal static class PhysicsModelParser
             MountCamberLateralRadPerN = values.GetValueOrDefault("mountCamberLateralRadPerN"),
             MountSetbackLongitudinalMPerN = values.GetValueOrDefault("mountSetbackLongitudinalMPerN"),
             MountTimeConstantSeconds = values.TryGetValue("mountTimeConstantSeconds", out float tau) ? tau : (float)Components.Chassis.MountComplianceDynamics.DefaultTau,
-            BrakeInboard = inboard
+            BrakeInboard = inboard,
+            PressureRadialStiffnessFactor = values.GetValueOrDefault("pressureRadialStiffnessFactor"),
+            PressureCarcassLongitudinalFactor = values.GetValueOrDefault("pressureCarcassLongitudinalFactor"),
+            PressureCarcassLateralFactor = values.GetValueOrDefault("pressureCarcassLateralFactor"),
+            PressureGripLongitudinalLinear = values.GetValueOrDefault("pressureGripLongitudinalLinear"),
+            PressureGripLongitudinalQuadratic = values.GetValueOrDefault("pressureGripLongitudinalQuadratic"),
+            PressureGripLateralLinear = values.GetValueOrDefault("pressureGripLateralLinear"),
+            PressureGripLateralQuadratic = values.GetValueOrDefault("pressureGripLateralQuadratic")
         };
     }
 
