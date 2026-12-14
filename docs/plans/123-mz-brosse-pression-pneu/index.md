@@ -34,13 +34,15 @@ Objectif : remplacer la forme de chasse calée par une brosse discrétisée (`Di
 - Prompt 02 (étape 5 en 3 itérations) : bloqué sur les cadences ; au-delà du pic, 3 itérations ne convergent pas (400 Hz, et 1 000 Hz à 10°) ; 10 itérations concordent en essai (F_y 6 092 N à 5°, identique aux 4 cadences) ; MzRatio 0,355-0,407, N=16 de la 992 GT3 R à 0,3547, au bord de la bande.
 - Prompt 02 : fait après correction du contrat (étape 5 : classe fixée, g à |v_s|, dix itérations de point fixe ; étape 6 sans reclassement) et bande MzRatio abaissée à 0,35-0,55 ; ElementCount=32, OpponentElementCount=10 ; MzRatio 0,3547-0,4073 (marge faible à N=16) ; tolérance cadences 3,8e-5 (1e-5 en adhérence) ; ondulation admise 1e-6.
 - Prompt 02 : F_y max 9-11 % sous l'actuel, pic 1,3-1,7° plus tôt ; M_b nul en régime totalement glissant ; démarrage à froid à grand glissement encore en régime parasite (balayage en continuation) ; coût 4,3-8,6 µs par roue à N=32.
+- Prompt 03 : scénarios intouchables dans `BrosseDiscretiseeScenarios.cs` (registre `Registres/TireStateChecks.cs`) : 7 échecs attendus, 3 réussites (copie d'état au bit, zéro allocation, finitude) ; `DiscreteBrushModel` et `TirePressureLaw` en squelettes.
+- Prompt 03 : `TireTangentInput.PressureRatio` (facultatif, dernier), `TireModelKind` et `PhysicsModelSpecs.TireModel` internes, 7 propriétés de pression internes ; parser et `VehicleSimulator` inchangés ; marche arrière = M_b opposé à 1e-4 près, colonne = `FfbPhysicsScenarios.MeanPressureTorque`.
 - Prompt 01 : AVERT du banc présents (boucle pilote 5,52 ms ; peloton 31 adversaires 1 000 Hz pluie, p99 5,10 ms), non confirmés au repos ; FAIL json et hôte préexistants, non analysés.
 
 ## Prompts
 
 - [Prompt 01 — Mesure de référence](prompt-01.md) — Fait
 - [Prompt 02 — Prototype hors jeu de la brosse discrétisée](prompt-02.md) — Fait — dépend de 01
-- [Prompt 03 — Squelettes et scénarios d'abord](prompt-03.md) — À faire — dépend de 02
+- [Prompt 03 — Squelettes et scénarios d'abord](prompt-03.md) — Fait — dépend de 02
 - [Prompt 04 — Variante, manifeste et état](prompt-04.md) — À faire — dépend de 03
 - [Prompt 05 — Brosse discrétisée](prompt-05.md) — À faire — dépend de 04
 - [Prompt 06 — Pression MF-Tyre 6.1](prompt-06.md) — À faire — dépend de 05
