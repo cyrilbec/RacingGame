@@ -1,0 +1,14 @@
+# Prompt 04 — Témoins : vues, état initial des deux clients et albédo
+
+Modèle : Sonnet, thinking medium
+
+Contrats à lire : [contrat-mesure.md](contrat-mesure.md).
+
+- Objectif et périmètre : choisir les vues témoins des quatre circuits, y poser les zones, mesurer l'état initial d'Unreal et de Godot face aux cibles, et relever l'albédo sous Unreal. Mesure seule : ni contenu ni code de jeu modifiés ; seul `tools/look/render_reference.json` change (listes `views`).
+- Fichiers de départ : `tools/unreal/capture-track-render.ps1` (paramètres d'ordres console et d'état) ; `src/clients/RacingGame.Client.Unreal/Source/RacingGame/RacingCapture.cpp` (exécution des ordres console) ; `tools/godot/capture-track-render.ps1` ; `tools/godot/capture_track_views.json` ; `tools/look/render_compare.py` ; `tools/look/render_reference.json`. Le sous-agent ne cherche rien d'autre.
+- Étape 1, captures `etat0` : pour chaque circuit, Unreal puis Godot, selon le contrat (huit lancements, l'un après l'autre).
+- Étape 2, vues témoins : par circuit, planches-contact des captures d'Unreal (`sheet`), puis trois vues parmi celles de `capture_track_views.json` (ne pas en ajouter) qui montrent à elles trois chaque famille obligatoire dans deux zones au moins, plus le ciel, et le béton s'il existe. Poser les zones avec les règles du prompt 03 (une seule famille, au soleil, sans voiture ni ligne) ; les contrôler par `zones --view … --image …` sur l'image d'Unreal et sur celle de Godot (même caméra : mêmes zones).
+- Étape 3, état initial : `compare` pour les deux clients et les quatre circuits, sorties dans `captures/p124/etat0-<client>-<circuit>.txt`. Ne rien corriger.
+- Étape 4, albédo : obtenir par `-Exec` une capture du tampon de couleur de base d'Unreal (piste : `r.BufferVisualizationTarget BaseColor` avec `ShowFlag.VisualizeBuffer 1` ; lire dans le script et dans `RacingCapture.cpp` comment `-Exec` transmet un ou plusieurs ordres). Preuve exigée : sur une même vue, les couleurs des zones sont égales à 0,01 près entre `-State sec` et `-State couvert` (indépendance de la lumière). Deux pistes essayées sans cette preuve : `Bloqué (échec : tampon de couleur de base)`. Puis captures `p124-albedo-<circuit>` et commande `albedo` pour les quatre circuits ; relever les familles hors plage, sans corriger.
+- Scénarios d'itération : aucun ; `python -I tools/look/test_render_compare.py` reste vert.
+- Critère de sortie : trois vues témoins et leurs zones déclarées pour chaque circuit ; huit tableaux `etat0` et quatre tableaux d'albédo produits ; « Acquis » proposé, avec les noms exacts : vues témoins par circuit, commande complète de capture d'albédo, plus grand écart par circuit et par client, familles hors plage d'albédo, `gpu_ms` moyen de Sebring en Haut sous Unreal (référence du seuil de +1,0 ms).
