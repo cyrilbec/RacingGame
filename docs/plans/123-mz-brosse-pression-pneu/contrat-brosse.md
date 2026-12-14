@@ -28,9 +28,9 @@ Lu par les prompts 02, 03, 05, 08, 09. Un prompt peut ajouter, pas renommer. Seu
 4. **Advection** (semi-lagrangienne) : `s = u_r + σ v_n` (`v_n = TangentDynamics.DefaultVn`), `ξ_L = σ`, `dξ = s dt / a`. Copier l'ancien champ et l'ancien masque de la roue. Pour chaque `i`, `ξ_d = ξ_i + dξ` :
    - si `σ ξ_d ≥ 1` (entrée pendant le pas), alors `τ_i = (ξ_L − ξ_i) a / s`, `δ⁰_i = 0` et l'élément n'est pas glissant ;
    - sinon `τ_i = dt`, `δ⁰_i` = interpolation linéaire de l'ancien champ en `ξ_d` (valeur 0 au bord `ξ_L` entre la cellule de tête et le bord), et l'élément est glissant si le bit `j = clamp(round((ξ_d + 1) N/2 − 0,5), 0, N−1)` de l'ancien masque l'est.
-5. **Couplage carcasse** (forme close, sans itération), par axe `j` : pré-passe de l'étape 6 avec `v_sb = v_s` pour les éléments glissants, qui donne `S_j = Σ_glissants f_ij`. Ensuite `A_j = Σ_adhérents k_j δ⁰_ij`, `B_j = Σ_adhérents k_j τ_i`, `e*_j = (A_j + S_j + B_j (v_sj + e_j/dt)) / (c_j + B_j/dt)` et `v_sb,j = v_sj − (e*_j − e_j)/dt`.
+5. **Couplage carcasse** (forme close, sans itération), par axe `j`. Classification d'essai, une seule fois par pas : pour tout `i`, `δᵗ_i = δ⁰_i + v_s τ_i`, `u_i` et `g` calculés comme à l'étape 6 avec `v_sb = v_s` ; `i` est glissant si `u_i > g`, adhérent sinon. Cet ensemble est fixé pour le pas et sert à `S`, `A`, `B`, et l'étape 6 l'applique sans le reclasser. `S_j = Σ_glissants f_ij`, où `f_ij = k_j δ_ij` avec `δ_i = δᵗ_i g / u_i` à l'essai. Ensuite `A_j = Σ_adhérents k_j δ⁰_ij`, `B_j = Σ_adhérents k_j τ_i`, `e*_j = (A_j + S_j + B_j (v_sj + e_j/dt)) / (c_j + B_j/dt)` et `v_sb,j = v_sj − (e*_j − e_j)/dt`.
 6. **Éléments** : `δᵗ_i = δ⁰_i + v_sb τ_i` ; `n_i = (k_x δᵗ_ix / (μ_x q_i), k_y δᵗ_iy / (μ_y q_i))`, `u_i = |n_i|`. Cinétique : `κ = κ_y + (κ_x − κ_y) n_x²/u_i²`, `g = κ + (1 − κ) exp(−|v_sb| / v_ref)`.
-   - Adhérent et `u_i ≤ 1` : `δ_i = δᵗ_i`, bit 0.
+   - Adhérent et `u_i ≤ 1` : `δ_i = δᵗ_i`, bit 0. (La classe glissant/adhérent est celle de l'étape 5 ; les règles suivantes s'appliquent à cette classe, avec `v_sb` final.)
    - Adhérent et `u_i > 1`, ou glissant et `u_i > g` : `δ_i = δᵗ_i g / u_i`, bit 1.
    - Glissant et `u_i ≤ g` : `δ_i = δᵗ_i`, bit 0.
    - `u_i = 0` ou `q_i = 0` : `δ_i = 0`, bit 0. Ensuite `f_i = (k_x δ_ix, k_y δ_iy)`.
