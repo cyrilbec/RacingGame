@@ -42,25 +42,4 @@ public sealed partial class VehicleSimulator
     /// <summary>Profile the solver reads for an axle and a surface, after <see cref="ConfigureSurfaceProfiles"/> (read-only, for the limit bench).</summary>
     internal SurfacePhysicsProfile ReadSurfaceProfile(bool front, SurfaceType surface) =>
         _surfaceProfiles[(front ? 0 : SurfaceCount) + (int)surface];
-
-    internal static float SmoothUnit(float value)
-    {
-        float unit = Math.Clamp(value, 0f, 1f);
-        return unit * unit * (3f - 2f * unit);
-    }
-
-    private static float GripUsage(float x, float y, float limitX, float limitY, float minLimit)
-    {
-        float ratioX = x / MathF.Max(limitX, minLimit);
-        float ratioY = y / MathF.Max(limitY, minLimit);
-        return MathF.Sqrt(ratioX * ratioX + ratioY * ratioY);
-    }
-
-    private static void ClampGrip(ref float x, ref float y, float limitX, float limitY, float minLimit = 1f)
-    {
-        float usage = GripUsage(x, y, limitX, limitY, minLimit);
-        if (usage <= 1f) return;
-        x /= usage;
-        y /= usage;
-    }
 }

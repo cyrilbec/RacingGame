@@ -1,3 +1,4 @@
+using RacingGame.Physics.Components.Tires;
 using System.Numerics;
 using RacingGame.Physics.Contracts;
 using RacingGame.Physics.Threading;
@@ -32,8 +33,10 @@ public sealed partial class VehicleSimulator : ISimulationStateStore
     /// <summary>Crée les états du modèle physique à la composition (une fois par révision).</summary>
     private void PreparePhysicsModelState(PhysicsModelSpecs model)
     {
-        if (_modelState.Revision != model.Revision) { _modelState = new PhysicsModelState(model.Revision); _modelState.Reset(); }
+        if (_modelState.Revision != model.Revision) { _modelState = new PhysicsModelState(model.Revision); _modelState.Reset(); _tangent = CreateTangent(); }
     }
+
+    private TireTangentModel CreateTangent() => new(_modelState.CarcassDeflectionMeters, _modelState.CarcassTwistRadians);
 
     /// <summary>Bytes written by <see cref="SaveState"/>: fixed once the vehicle is configured (measured once, no allocation afterwards).</summary>
     public int StateSizeBytes

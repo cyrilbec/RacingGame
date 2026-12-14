@@ -1,3 +1,4 @@
+using RacingGame.Physics.Components.Tires;
 using RacingGame.Physics.Contracts;
 
 namespace RacingGame.Physics;
@@ -65,6 +66,6 @@ public static class BrushTireModel
         float shaped = MathF.Pow(Math.Clamp(saturation, 0f, 1f), exponent);
         float adhesion = 1f - shaped;
         float adhesionTrail = 3f * adhesion * adhesion * adhesion / (3f - 3f * shaped + shaped * shaped);
-        return adhesionTrail + slidingFraction * VehicleSimulator.SmoothUnit(saturation);
+        return adhesionTrail + slidingFraction * TireGripMath.SmoothUnit(saturation);
     }
 }
