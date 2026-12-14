@@ -14,5 +14,5 @@ Contrats à lire : [contrat-brosse.md](contrat-brosse.md), [contrat-pression.md]
   5. Vitesses 0, 0,5, 5 et 90 m/s, de 0 à 8 000 N : valeurs finies et `|F| ≤ μ F_z`.
   6. Coût : nombre d'opérations par élément et par pas, puis estimation en µs par roue.
 - Inscrire `ElementCount`, `OpponentElementCount`, l'ondulation admise (valeur mesurée pour `ElementCount` × 1,5) et la tolérance entre cadences (écart mesuré × 2, au moins 1e-5) dans la section « Réglé par le prototype » de contrat-brosse. Inscrire les résultats et au moins 8 cas de référence dans contrat-reference, section « Prototype », avec 9 chiffres significatifs.
-- Porte : si le MzRatio d'une voiture sort de 0,38 à 0,55 pour tout N ≤ 32, rendre `Bloqué (échec : bandes)` sans commit. Chiffrer alors les leviers physiques : carcasse en corde tendue, répartition de pression, raideurs. Ne jamais introduire de paramètre de forme.
+- Porte : si le MzRatio d'une voiture sort de 0,35 à 0,55 pour tout N ≤ 32, rendre `Bloqué (échec : bandes)` sans commit. Chiffrer alors les leviers physiques : carcasse en corde tendue, répartition de pression, raideurs. Ne jamais introduire de paramètre de forme.
 - Critère de sortie : script, contrats et index des outils committés (`docs(plan 123): prompt 02, prototype de brosse discrétisée`).

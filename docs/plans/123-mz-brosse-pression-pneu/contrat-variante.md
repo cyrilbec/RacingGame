@@ -14,7 +14,7 @@ Lu par les prompts 03, 04, 07, 08. Un prompt peut ajouter, pas renommer.
 
 - Le manifeste `content/vehicles/<id>/vehicle.json` reçoit `physicsModel.tireModel: "discreteBrush"` et les clés de pression (valeurs « estimation » du contrat-pression), sur les deux essieux. On retire `pneumaticTrail` des composés de cette voiture si le chargeur le permet déjà ; sinon on le retire au prompt 08.
 - `PhysicsModelRevision.Current` est incrémenté une fois par prompt de bascule, puis `--update-fingerprints` est lancé une fois, en le signalant dans le compte rendu.
-- Bandes du rapport « texture FFB » pour chaque voiture basculée : `R98` de 75 à 92 %, `MzRatio` de 0,38 à 0,55, `HF_sous` ≤ 1,2 × la valeur de référence ([contrat-reference.md](contrat-reference.md)). Un écart se signale `Bloqué (échec : …)`, avec les leviers physiques chiffrés ; on ne réintroduit jamais de paramètre de forme.
+- Bandes du rapport « texture FFB » pour chaque voiture basculée : `R98` de 75 à 92 %, `MzRatio` de 0,35 à 0,55 (bande abaissée au prototype, décision de l'utilisateur), `HF_sous` ≤ 1,2 × la valeur de référence ([contrat-reference.md](contrat-reference.md)). Un écart se signale `Bloqué (échec : …)`, avec les leviers physiques chiffrés ; on ne réintroduit jamais de paramètre de forme.
 - Les valeurs attendues des scénarios existants touchés par la bascule (calibrage, FFB, limite) se réajustent à la nouvelle physique, avec l'écart consigné dans le compte rendu. Font exception les scénarios et seuils du prompt 03, ainsi que les bandes ci-dessus.
 
 ## Retrait (prompt 08, après la bascule des quatre voitures)
