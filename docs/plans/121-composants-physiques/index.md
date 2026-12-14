@@ -28,6 +28,7 @@ Objectif : ranger les composants de `RacingGame.Physics` par domaine (`Component
 
 - Prompt 01 : coût moyen de la GT3 R à 1 000 Hz 14,5 à 14,7 µs ; 7 variantes, 73 empreintes ; flag `--update-characterization` avec `RG_JOBS=1`.
 - Prompt 01 : les quatre voitures ont cinématique et crémaillère sans `Linked` ; branche classique de suspension, anti-roulis classique, `_hasKinematics` faux, `_rackSteering` faux et `RigidAxleOf` non nul couverts seulement par les deux variantes ajoutées ; seul « non couvert » : essieu semi-rigide (`SemiRigid`).
+- Prompt 07 : `SuspensionForceModel.ClassicForce` et `GuidedForce` ; `SteeringModel.FrontWheel` et `ColumnOutput` ; `FrontPivot` et `WheelSteering` internes à `Components/Steering` ; `MinimumComponents` = 13. Échecs préexistants inchangés, non corrigés : direction IndyCar (10,95:1 pour 11,2:1), host : frameview. Coût dans le bruit : GT3 R 1 000 Hz 14,4 à 14,6 µs avant, 13,3 à 15,1 µs après ; IndyCar 2 000 Hz 7,3 à 8,3 µs avant, 8,1 à 8,3 µs après.
 - Prompt 06 : `TireTangentModel.Step(wheel, in TireTangentInput, PhysicsModelAxleSpecs)` ; `TireTangentInput` (`readonly ref struct`) porte `ReadOnlySpan<TireSurfaceContact>` et les grandeurs du pas ; `TireGripMath` (`SmoothUnit`, `GripUsage`, `ClampGrip`) ; `MinimumComponents` = 11. Tampon préalloué du solveur hors bloc d'état : exclusion dans `SnapshotScenarios.Exclusions`. Échecs préexistants (non corrigés) en plus : hôte : vue rejouée identique, constantes physiques des pneus (`staticStiffness`). Coût : GT3 R 1 000 Hz 15,19 → 15,23 µs, IndyCar 2 000 Hz 8,52 → 8,72 µs (bruit).
 - Prompt 05 : `BrakeModel` (`DiscTempC`, `MaxTorque`, `WheelTorque`, `StepDisc`) ; frein à main via `brakes.handbrakeTorqueNm` (défaut 2 400) ; bloc `brakes.thermal` optionnel ; `MinimumComponents` = 10. Échecs préexistants à la base, non corrigés : ABS Mercedes cycles, émissions blocage Porsche 992, frontière constantes de présentation (38 au lieu de 31), en plus de `json : configuration` et `freins : thermique manifeste`. Coût GT3 R 1 000 Hz : 12,97 à 13,14 µs avant, 13,0 à 15,6 µs après (bruit).
 - Prompt 04 : `DifferentialModel` (constantes nommées, `CenterDriverInputs`), `DifferentialKind.Clutch`, clé `differentials.<essieu>.kind` (défaut `clutch`) ; `MinimumComponents` = 9. Banc de coût très bruité (GT3 R 1 000 Hz de 13 à 20 µs) : comparer sur au moins deux passes ; écart non mesurable au-delà de la variance. `json : configuration` échoue déjà à la base sur les clés `vehicle:*` (non recalées).
@@ -43,7 +44,7 @@ Objectif : ranger les composants de `RacingGame.Physics` par domaine (`Component
 - [Prompt 04 — Différentiels : `DifferentialModel`](prompt-04.md) — Fait — dépend de 03
 - [Prompt 05 — Freins : `BrakeModel`](prompt-05.md) — Fait — dépend de 04
 - [Prompt 06 — Pneu : `TireTangentModel`](prompt-06.md) — Fait — dépend de 05
-- [Prompt 07 — Suspension et direction : `SuspensionForceModel`, `SteeringModel`](prompt-07.md) — À faire — dépend de 06
+- [Prompt 07 — Suspension et direction : `SuspensionForceModel`, `SteeringModel`](prompt-07.md) — Fait — dépend de 06
 - [Prompt 08 — Pont bloqué témoin](prompt-08.md) — À faire — dépend de 07
 - [Prompt 09 — Revue et bancs](prompt-09.md) — À faire — dépend de 08
 - [Prompt 10 — Finalisation](prompt-10.md) — À faire — dépend de 09 — essai en jeu
