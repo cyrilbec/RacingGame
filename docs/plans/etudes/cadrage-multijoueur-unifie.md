@@ -236,21 +236,41 @@ Le transport en mémoire livre chaque message **à un pas fixé à l'avance** : 
 - **L'hébergement.** Le launcher peut créer un `RaceServer` dans le processus du jeu, avec le transport UDP ouvert : c'est le serveur d'écoute.
 - **Le launcher.** Le choix « Adversaires » propose : Aucun, IA locale, Rejoindre (adresse IP ou nom), Héberger (port, nombre d'IA). Ce choix est exclusif.
 
-### Découpage proposé
+### Découpage décidé : d'abord sans réseau (2026-12-14)
 
-- **Plan 3 — Transport et serveur dédié.**
-  - Le transport LiteNetLib, le protocole versionné et la synchronisation d'horloge.
-  - Le serveur dédié et l'option « Rejoindre » du launcher.
-  - Les voitures distantes prédites, **sans contact**.
-  - Le scénario de boucle locale avec latence et pertes.
-- **Plan 4 — Contacts en réseau.**
-  - L'échange des impulsions, le rollback de la voiture locale et le lissage du retour de force.
-  - Les scénarios de contact à 100 ms de latence.
-- **Plan 5 — Piste partagée et robustesse.**
-  - L'état de piste diffusé par le serveur.
-  - L'arrivée en cours de course, les déconnexions et reconnexions.
-  - L'hébergement depuis le launcher.
-  - La vérification des tours sur le serveur.
+**Exigence de l'utilisateur** : on écrit et on implémente d'abord des plans **sans connexion réseau**.
+
+- La **phase A** n'utilise que le transport en mémoire. Elle n'ajoute aucun paquet réseau et n'ouvre aucun socket. Tout s'y vérifie par des scénarios headless sur une seule machine.
+- Le transport en mémoire **simule** le réseau : latence, gigue et pertes injectées, dérive d'horloge simulée. Toute la logique du multijoueur se construit et se teste donc en phase A.
+- La **phase B** ne fait plus que brancher l'UDP et livrer les programmes.
+
+**Phase A — sans réseau**
+
+- **Plan 1 — Connexion et IA locale.**
+  - `IRaceConnection`, le transport en mémoire synchrone et `RaceServer` avec un directeur minimal.
+  - L'IA locale à parité.
+  - Le replay hybride.
+  - Les prérequis du pipeline et du rollback.
+- **Plan 2 — Directeur de course complet.** Phases, drapeaux, pénalités et classement officiel.
+- **Plan 3 — Comportement réseau simulé en mémoire.**
+  - **Défauts injectés** : latence, gigue et pertes dans le transport en mémoire.
+  - **Voitures distantes** : prédiction par les commandes, avec une correction lissée.
+  - **Horloge** : synchronisation et correction de cadence face à une dérive simulée.
+  - **Contacts** : échange des impulsions avec latence, rollback de la voiture locale et lissage du retour de force.
+  - **Piste partagée** : instantanés diffusés par le serveur.
+  - **Robustesse et contrôle** : arrivée en cours de course, déconnexion et reconnexion simulées, contrôles de vraisemblance du serveur.
+
+  Les critères réseau de « Réussi si » (écart de position, contacts, cadence pendant un rollback) se vérifient ici **sur le transport en mémoire**, avec 100 ms ± 20 ms et 2 % de pertes.
+
+**Phase B — réseau.** Ces plans ne s'écrivent qu'après la livraison de la phase A.
+
+- **Plan 4 — UDP et programmes.**
+  - **Transport UDP** : LiteNetLib derrière `IRaceConnection`, encodage binaire du protocole et versions.
+  - **Programmes** : le serveur dédié (Windows et Linux), les options « Rejoindre » et « Héberger » du launcher, la vérification des tours sur le serveur.
+  - **Vérifications** : le scénario en boucle locale UDP reprend les critères du plan 3, plus les mesures de bande passante.
+- **Plan 5, s'il est nécessaire — Essais sur le réseau local et finitions.** Essais sur deux PC, réglage des fréquences d'envoi et de la quantification d'après les mesures réelles, paquet de contenu du serveur.
+
+Ce découpage respecte la règle d'au plus deux plans écrits et non commencés : on écrit le plan 1, puis le 2 quand le 1 démarre, et ainsi de suite.
 
 ## Mesures préalables (premier prompt du plan)
 
@@ -293,12 +313,7 @@ Le transport en mémoire livre chaque message **à un pas fixé à l'avance** : 
 
 ## Questions ouvertes
 
-1. **Le découpage.** Proposé, et pas encore validé :
-   - **plan 1** : la connexion, le serveur en mémoire, l'IA locale à parité, un directeur minimal (phases et classement) et le **replay hybride** (décidé) ;
-   - **plan 2** : le directeur complet (drapeaux, pénalités), avant le chantier UDP ;
-   - **plans 3 à 5** : le multijoueur en réseau (voir « Multijoueur en réseau, Découpage proposé »).
-
-   Avec le replay hybride, le plan 1 approche ou dépasse 10 prompts. `/write-plan` devra regrouper (par exemple le format et l'enregistreur dans un même prompt), ou reporter au plan 2 le fantôme du meilleur tour.
+1. **La taille du plan 1.** Le découpage est décidé : d'abord sans réseau (voir « Découpage décidé »). Avec le replay hybride, le plan 1 approche ou dépasse 10 prompts. `/write-plan` devra regrouper (par exemple le format et l'enregistreur dans un même prompt), ou reporter au plan 2 le fantôme du meilleur tour.
 2. **Le projet et sa catégorie.** Un seul projet `RacingGame.Race` (contrat de connexion et serveur), ou deux projets séparés : le contrat de connexion, référencé par l'hôte, et le serveur, référencé par l'hôte et plus tard par le serveur dédié ?
 3. **Le contenu sur le serveur dédié.** Le serveur a besoin des données physiques des voitures et des circuits (`vehicle.json`, tracé, terrain), mais pas des modèles 3D (`.glb`). Un paquet de serveur réduit est-il prévu, ou le serveur lit-il le dossier `content/` complet ? À trancher au plan 3.
 4. **La perception de l'IA.** Elle ne voit pas les autres voitures. On garde ce comportement pour la parité. L'évitement est un chantier distinct.
