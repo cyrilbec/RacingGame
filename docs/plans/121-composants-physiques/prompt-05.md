@@ -1,0 +1,13 @@
+# Prompt 05 — Freins : `BrakeModel`
+
+Modèle : Sonnet, thinking medium
+
+Contrats à lire : [contrat-extraction.md](contrat-extraction.md), [contrat-caracterisation.md](contrat-caracterisation.md).
+
+- Objectif : couple de frein et disques quittent le cœur du solveur, sans changer un bit ; le frein à main (2 400 N·m en dur) devient `brakes.handbrakeTorqueNm`, défaut 2 400.
+- Fichiers de départ : `src/RacingGame.Physics/VehicleSimulator.DriverAids.cs` (`MaxBrakeTorque`, `GetWheelBrakeTorque`, `RemovedBrakeTorque`), `src/RacingGame.Physics/VehicleSimulator.WheelDrive.cs` (`UpdateWheelRotation`, `PredictNextWheelSpeeds`), `src/RacingGame.Physics/VehicleSimulator.State.cs` (`_brakeDiscTempC`), `src/RacingGame.Physics/VehicleSimulator.cs` (la méthode qui remplit `_brakeDiscTempC` à 20), `src/RacingGame.Physics/Components/Brakes/BrakeThermal.cs`, `src/RacingGame.Physics/Contracts/VehicleSpecs.cs` (`EffectiveFrontBrakeTorqueNm`, `BrakeThermal`), `content/vehicles/vehicle.schema.json` (`brakes`). Le sous-agent ne cherche rien d'autre.
+- `Components/Brakes/BrakeModel.cs`, `internal sealed class BrakeModel` : possède `DiscTempC` (4 flottants, 20 au `Reset`) ; `Save`/`Load` appelés à la place de `w.WriteArray(_brakeDiscTempC)` et `r.ReadArray(...)` ; `float MaxTorque(int wheel, float frontShare...)` et `float WheelTorque(...)` reprennent `MaxBrakeTorque` et `GetWheelBrakeTorque` avec leurs entrées en paramètres (pédale, frein à main, `absPressure` déjà évaluée, part avant du cockpit `FrontBrakeShare()` ou absence) ; `void StepDisc(int wheel, float brakeHeatWatts, float ambientC, float speedMps, float dt)` reprend le bloc thermique de `UpdateWheelRotation` (avec bloc `BrakeThermal` ou repli) ; constantes du repli nommées : `FallbackHeatDivisorW = 7000f`, `FallbackCoolingPerSecond = 0.003f`, `AmbientC = 20f`, `MaxC = 950f`.
+- Frein à main : `VehicleSpecs.HandbrakeTorqueNm` (défaut `2400f`), `brakes.handbrakeTorqueNm` optionnel (>= 0, fini), schéma et README. `GetWheelBrakeTorque` utilise `HandbrakeTorqueNm` à la place de `2400f` ; les quatre manifestes n'ont pas la clé.
+- La rotation de roue (`PredictWheelSpeed`, `UpdateWheelRotation` hors thermique) et l'ABS (`DriverAidsModel`) restent où ils sont. `_brakeDiscTempC` disparaît de `VehicleSimulator` ; `Readout` et `Systems` lisent `_brakes.DiscTempC`.
+- Scénarios d'itération : `RG_ONLY="Empreinte du mode nouveau|caractérisation des composants|freins :|cockpit : répartition de freinage|ABS|zéro allocation|instantané|composant|json : configuration"` ; banc avant et après.
+- Critère de sortie : empreintes inchangées ; `StateSizeBytes` inchangé ; coût dans le seuil ; `MinimumComponents` relevé de 1. Acquis : coûts avant/après, `vehicle:*` recalées ou non.
