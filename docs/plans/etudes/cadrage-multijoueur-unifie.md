@@ -204,6 +204,82 @@ Le transport en mémoire livre chaque message **à un pas fixé à l'avance** : 
   - l'état de piste partagé (gomme) doit être restauré avec la voiture, ou figé pendant la fenêtre de rollback.
 - **Au chantier UDP également** : la prédiction des voitures distantes par leurs commandes, avec un modèle simplifié, plutôt que par simple extrapolation de leur mouvement. Pour la préparer, les messages d'état transportent dès le plan 1 les dernières commandes de chaque voiture.
 
+### Compléments de la revue d'architecture (2026-12-14)
+
+La relecture critique de l'option C a trouvé trois trous de conception et un manque de sécurité. Ils sont tranchés ici pour que `/write-plan` ne parte pas d'inconnues.
+
+#### 1. Arbitrage des contacts (plan 1)
+
+**Problème** : deux jeux peuvent détecter le même contact, chacun avec sa propre prédiction de l'autre voiture. Il y a alors deux risques :
+- l'impulsion est appliquée deux fois ;
+- les deux impulsions ne sont pas opposées, et la quantité de mouvement n'est plus conservée.
+
+**Règle : un seul résolveur par paire de voitures.** Il envoie à l'autre l'impulsion exactement opposée, datée au pas du contact.
+
+| Paire | Résolveur | Raison |
+|---|---|---|
+| IA contre IA | Monde des IA, avec `CarContactSolver` symétrique, comme aujourd'hui | Les deux corps sont dans le même monde. |
+| Humain contre IA | Jeu de l'humain | L'humain ressent le contact au pas même, retour de force compris. L'IA reçoit l'impulsion opposée L lots plus tard. |
+| Humain contre humain (plan 3) | Participant au plus petit `ParticipantId` | Règle connue des deux côtés sans échange. |
+| Voiture contre objet mobile ou décor | Propriétaire de la voiture | Inchangé (`MobileObjectWorld`). |
+
+**Ce que fait l'autre côté** (en réseau, plan 3) :
+- il peut appliquer une impulsion **provisoire** calculée avec sa propre prédiction, pour ne pas laisser les voitures s'interpénétrer pendant la latence ;
+- à l'arrivée de l'impulsion du résolveur, le rollback **remplace** l'impulsion provisoire par celle-ci, au pas du contact ;
+- en solo, avec L = 1, ce cas est négligeable, mais le code est le même.
+
+**Message de contact** : identifiants de la paire, pas, point, normale, impulsion normale et tangentielle, identifiant du résolveur.
+
+**Critère de sortie (plan 1)** : dans le scénario de choc, la somme des impulsions sur la paire est nulle à 1e-6 N·s près. Aucune impulsion n'est appliquée deux fois, ce qu'on vérifie avec un compteur par paire et par pas.
+
+#### 2. Déterminisme entre machines (plan 1, mesure 5)
+
+**Problème** : la vérification des tours par le serveur suppose que le serveur obtient les mêmes bits que le PC du joueur. Plusieurs facteurs peuvent faire diverger les résultats :
+- des processeurs différents ;
+- Windows ou Linux ;
+- les choix d'instructions vectorielles (AVX) et de fusion des multiplications-additions (FMA) faits par le compilateur JIT de .NET.
+
+La « signature du mode de calcul » de l'en-tête du replay montre que ce risque est déjà connu.
+
+**Mesure, au plan 1 et non au plan 4.** La même suite tourne sur au moins deux machines :
+- Windows x64 et Linux x64, et un processeur ARM64 si on en dispose ;
+- la suite comprend l'empreinte du solveur, les temps figés de `TourOptimalScenarios`, et le rejeu d'un tour d'IA et d'un tour avec contacts.
+
+**Décision selon le résultat :**
+- **identique au bit près** : la vérification des tours est exacte ;
+- **sinon** : on fige un mode de calcul commun (pas de fusion FMA, chemin vectoriel fixe, réglages du runtime documentés), puis on mesure à nouveau ;
+- **sinon, en dernier recours** : la vérification se fait avec une tolérance (écart de position par tour, écart de temps au tour). Les seuils seront fixés au plan 4, et la vérification sera documentée comme non exacte.
+
+La mesure est manuelle, faute d'intégration continue. Elle doit être consignée avant d'écrire le plan 4.
+
+#### 3. Rollback hors budget (plan 3)
+
+**Problème** : re-simuler 100 pas de physique complète pendant le reste d'un lot de 1 ms est probablement impossible.
+
+**Stratégie, en trois niveaux, avec les coûts de la mesure 4** (coût c d'un pas re-simulé, temps libre f d'un lot) :
+1. **Rollback immédiat** si la re-simulation de D pas tient dans le temps libre du lot en cours (c × D ≤ f).
+2. **Rollback étalé** sinon :
+   - une **copie fantôme** de la voiture locale est restaurée au pas du contact ;
+   - elle re-simule sur un thread de travail, pendant k lots ;
+   - pendant ce temps, la voiture principale continue sans correction ;
+   - quand la copie a rattrapé le présent, on bascule sur son état **à un pas daté**, puis on lisse l'écart de pose ;
+   - la condition de rattrapage est k ≥ c × D / (1 ms − c) ;
+   - le pas de bascule est enregistré dans le replay hybride : le résultat reste reproductible.
+3. **Au-delà de la profondeur maximale Dmax**, fixée par la mesure 4 : l'impulsion est appliquée au présent, puis lissée.
+
+**Retour de force** : la correction du couple suit une rampe. Critère de sortie : pendant un rollback, la variation de couple due à la correction reste sous 10 % du couple maximal par tranche de 10 ms, et le banc ne montre aucun `AVERT`.
+
+#### 4. Jeton de session (protocole conçu au plan 3, mis en œuvre au plan 4)
+
+**Problème** : LiteNetLib n'authentifie ni ne chiffre par défaut. Avec une connexion par adresse IP, un tiers peut rejoindre une partie ou se faire passer pour un joueur.
+
+**Mesures :**
+- **Clé de partie** : à chaque session, le serveur tire une clé aléatoire. Le launcher de l'hôte l'affiche dans un code de connexion (adresse, port et clé). Une demande de connexion sans la bonne clé est refusée dès la poignée de main.
+- **Jeton par participant** : à l'arrivée d'un joueur, le serveur émet un jeton et l'associe à la connexion LiteNetLib. Le serveur ignore tout message qui prétend venir d'un autre participant que celui de sa connexion. Le jeton sert aussi à la reconnexion.
+- **Messages fiables** : contacts, événements et tours soumis à vérification portent une signature HMAC-SHA256, tronquée, calculée avec une clé dérivée du jeton. Les états à 60 Hz ne sont pas signés, mais ils sont liés à la connexion.
+- **Hors périmètre** : le chiffrement des échanges. On le reconsidérera si la traversée de NAT ou les parties publiques arrivent.
+- **Déterminisme** : le tirage aléatoire de la clé et du jeton est un adaptateur à inscrire dans `determinisme-adaptateurs.txt` (RG2009).
+
 ## Multijoueur en réseau (plans 3 à 5, d'abord sans réseau)
 
 ### Choix décidés par l'utilisateur (2026-12-14)
@@ -289,7 +365,8 @@ Ce découpage respecte la règle d'au plus deux plans écrits et non commencés 
    On mesure la variation de vitesse des deux voitures, l'impulsion totale et l'interpénétration maximale. Seuil d'acceptation : ±10 %. Si le seuil n'est pas tenu, on revoit C (par exemple, contacts entre le joueur et une IA locale résolus dans le serveur) avant d'écrire la suite.
 2. **Reproductibilité actuelle.** Une course avec 8 `AiDriver` sur l'ovale est rejouée deux fois. Les poses de tous les adversaires sont-elles identiques au bit près ? Le résultat fixe la référence de parité.
 3. **Coût.** Le banc mesure le coût du pas avec 31 IA, avant le changement, comme référence. Ce chiffre décide aussi de la mise en service du mode en pipeline.
-4. **Coût du rollback.** On mesure la sauvegarde et la restauration de la seule voiture du joueur, puis la re-simulation de 50, 100 et 150 pas à 1 000 Hz. Cette mesure n'est pas bloquante pour le plan 1. Elle fixe la profondeur maximale de rollback possible pour le chantier UDP.
+4. **Coût du rollback.** On mesure la sauvegarde et la restauration de la seule voiture du joueur, puis la re-simulation de 50, 100 et 150 pas à 1 000 Hz. Cette mesure n'est pas bloquante pour le plan 1. Elle fixe la profondeur maximale de rollback possible pour le chantier UDP, ainsi que le coût c et le temps libre f utilisés par la stratégie de rollback hors budget.
+5. **Déterminisme entre machines.** La suite décrite en « Compléments, point 2 » tourne sur Windows x64 et sur Linux x64. Le résultat, identique au bit près ou non, et le mode de calcul retenu sont consignés dans cette fiche avant l'écriture du plan 4.
 
 ## Pré-mortem : causes et contre-mesures
 
@@ -316,6 +393,10 @@ Ce découpage respecte la règle d'au plus deux plans écrits et non commencés 
 | Un client triche sur sa voiture (vitesse, téléportation, coupe de virage). | Contrôles de vraisemblance du serveur et vérification des tours par replay hybride. Un état incohérent entraîne une pénalité ou l'exclusion de la session. |
 | Le serveur dédié dépend de Windows ou d'un composant client. | Règle d'architecture sur le projet du serveur dans `ArchitectureScenarios`, et compilation sous Linux. |
 | Un joueur qui rejoint ou se reconnecte bloque la course, ou voit une piste différente. | Instantané complet à l'arrivée (état de piste, participants, phase), et scénario « arrivée en cours de course » et « reconnexion ». |
+| Un contact est appliqué deux fois, ou de façon non opposée (une voiture est éjectée, l'autre ne sent rien). | Un seul résolveur par paire (« Compléments, point 1 ») et un scénario de conservation à 1e-6 N·s, avec un compteur d'application par paire et par pas. |
+| La vérification des tours échoue entre le PC du joueur et le serveur (bits différents). | Mesure 5 au plan 1, mode de calcul commun figé, ou vérification avec tolérance documentée (« Compléments, point 2 »). |
+| Le rollback fait saccader la boucle (re-simulation plus longue qu'un lot). | Rollback étalé sur une copie fantôme, avec une bascule datée, et Dmax fixé par la mesure 4 (« Compléments, point 3 »). Banc pendant le rollback. |
+| Un tiers rejoint la partie ou usurpe un joueur. | Clé de partie à la poignée de main, jeton par participant lié à la connexion, signature HMAC des messages fiables (« Compléments, point 4 »). Scénario de refus d'une clé fausse et d'un participant usurpé. |
 | Le contre-la-montre est modifié par le passage obligatoire par `RaceServer`. | Contrôle au bit près sans adversaire (`TourOptimalScenarios`, empreinte du solveur). |
 | Le fichier `PhysicsSession` grossit au-delà de 500 lignes. | `AdvanceOpponents`, `OpponentWorkers` et `OpponentScheduler` sortent de la session vers le monde des IA. |
 
