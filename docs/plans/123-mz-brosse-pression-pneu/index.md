@@ -26,6 +26,7 @@ Objectif : remplacer la forme de chasse calée par une brosse discrétisée (`Di
 ## Acquis
 
 - Prompt 01 : HF_sous par voiture (N·m) : 2024_porsche_992_gt3_r 5,721e-4 ; porsche_992_gt3_cup 3,9878e-4 ; mercedes_amg_gt3 6,2165e-4 ; indycar_2026_road 4,1113e-4.
+- Prompt 02 : bloqué ; l'étape 5 du contrat biaise le glissement stationnaire d'environ 1/N et le rend dépendant du pas ; le MzRatio d'une brosse parabolique vaut ≈ 0,34 (0,375-0,40 à 1 kHz avec classification cohérente), sous la bande 0,38-0,55.
 - Prompt 01 : AVERT du banc présents (boucle pilote 5,52 ms ; peloton 31 adversaires 1 000 Hz pluie, p99 5,10 ms), non confirmés au repos ; FAIL json et hôte préexistants, non analysés.
 
 ## Prompts
