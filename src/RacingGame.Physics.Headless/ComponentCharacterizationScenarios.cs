@@ -4,6 +4,7 @@ using System.Text.Json.Nodes;
 using RacingGame.Physics.Configuration;
 using RacingGame.Physics.Contracts;
 using RacingGame.Physics.Suspension;
+using RacingGame.Physics.Components.Brakes;
 
 namespace RacingGame.Physics.Headless;
 

@@ -1,7 +1,7 @@
 namespace RacingGame.Physics;
 
 using RacingGame.Physics.Contracts;
-using RacingGame.Physics.Simulation;
+using RacingGame.Physics.Components.Tires;
 
 public sealed partial class TireSpatialState
 {

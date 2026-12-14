@@ -2,7 +2,7 @@ using RacingGame.Physics.Surfaces;
 using RacingGame.Physics.Threading;
 using RacingGame.Physics.Track;
 
-namespace RacingGame.Physics.Simulation;
+namespace RacingGame.Physics.Components.Tires;
 
 /// <summary>Per-wheel contamination, tracked by origin to preserve the dominant shed surface.</summary>
 internal sealed class TireContaminationModel

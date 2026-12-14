@@ -1,4 +1,4 @@
-namespace RacingGame.Physics;
+namespace RacingGame.Physics.Components.Drivetrain;
 
 /// <summary>Friction and pumping torques of the engine (plan 112, contrat moteur): pure functions shared with the powertrain.</summary>
 internal static class EngineFriction

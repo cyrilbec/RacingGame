@@ -1,7 +1,7 @@
 using RacingGame.Physics.Contracts;
 using RacingGame.Physics.Threading;
 
-namespace RacingGame.Physics;
+namespace RacingGame.Physics.Components.Drivetrain;
 
 /// <summary>Spreads a total axle torque over the four wheels through the differentials (wheel side, owned by the solver).</summary>
 internal delegate void WheelTorqueDistributor(float totalTorque, float frontDriveShare, float dt, Span<float> wheelDriveTorques);

@@ -1,5 +1,5 @@
 using RacingGame.Physics.Contracts;
-using RacingGame.Physics.Simulation;
+using RacingGame.Physics.Components.Steering;
 
 namespace RacingGame.Physics;
 

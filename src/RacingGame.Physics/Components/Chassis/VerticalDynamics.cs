@@ -1,4 +1,4 @@
-namespace RacingGame.Physics.Simulation;
+namespace RacingGame.Physics.Components.Chassis;
 
 /// <summary>
 /// Primitives de la verticale du mode de calcul « nouveau » (contrat C3 du plan 107, étapes 3, 6, 7, 8 et 9 du pas de C2) :

@@ -1,6 +1,6 @@
 using RacingGame.Physics.Contracts;
 
-namespace RacingGame.Physics;
+namespace RacingGame.Physics.Components.Drivetrain;
 
 /// <summary>What a gearbox kind changes in the shift logic, as named effects. The only place that reads <see cref="GearboxKind"/>.</summary>
 internal readonly record struct GearboxBehavior(

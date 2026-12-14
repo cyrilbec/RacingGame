@@ -1,7 +1,7 @@
 using System.Globalization;
 using RacingGame.Physics.Configuration;
 using RacingGame.Physics.Contracts;
-using RacingGame.Physics.Simulation;
+using RacingGame.Physics.Components.Tires;
 using RacingGame.Physics.Suspension;
 
 namespace RacingGame.Physics.Headless;

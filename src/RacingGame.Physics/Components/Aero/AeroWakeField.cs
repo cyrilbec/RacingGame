@@ -1,6 +1,6 @@
 using System.Numerics;
 
-namespace RacingGame.Physics;
+namespace RacingGame.Physics.Components.Aero;
 
 /// <summary>
 /// Wake field settings (contract "Sillage"). Each field is stored as an offset from its default, so that

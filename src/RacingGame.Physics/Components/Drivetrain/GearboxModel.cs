@@ -2,7 +2,7 @@ using System.Numerics;
 using RacingGame.Physics.Contracts;
 using RacingGame.Physics.Threading;
 
-namespace RacingGame.Physics;
+namespace RacingGame.Physics.Components.Drivetrain;
 
 /// <summary>Per-substep values the gearbox reads from the driver and the rest of the solver.</summary>
 internal readonly record struct GearboxInputs(int RequestedGear, bool ManualGate, bool ManualClutch, float Clutch,

@@ -1,5 +1,7 @@
 using RacingGame.Physics.Contracts;
 using RacingGame.Physics.Dashboard;
+using RacingGame.Physics.Components.Drivetrain;
+using RacingGame.Physics.Components.Systems;
 
 namespace RacingGame.Physics;
 

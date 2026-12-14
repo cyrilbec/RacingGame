@@ -1,4 +1,4 @@
-namespace RacingGame.Physics.Simulation;
+namespace RacingGame.Physics.Components.Tires;
 
 /// <summary>
 /// Thermique à couches du mode nouveau (contrat C5 du plan 107) : surface (une cellule par secteur et bande), masse (une température par

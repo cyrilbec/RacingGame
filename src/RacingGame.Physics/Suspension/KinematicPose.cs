@@ -1,4 +1,5 @@
 using System.Numerics;
+using RacingGame.Physics.Components.Chassis;
 
 namespace RacingGame.Physics.Suspension;
 
@@ -98,13 +99,13 @@ internal struct KinematicPose
 
     /// <summary>Anti-dive (or anti-squat of a driven axle with <paramref name="brakeShare"/> = 1) of this corner : the outboard brake or
     /// driveshaft reacts on the upright, hence through the links, the inboard one on the chassis and loses the part
-    /// <c>tan ε × (r / h) × share</c> (<see cref="Simulation.VerticalDynamics.AntiDiveInboard"/>).</summary>
+    /// <c>tan ε × (r / h) × share</c> (<see cref="Components.Chassis.VerticalDynamics.AntiDiveInboard"/>).</summary>
     public readonly float AntiDive(float wheelbaseMeters, float centerOfGravityHeightMeters, float brakeShare, bool inboard, float wheelRadiusMeters)
     {
         double epsilon = Math.Atan(SideViewTangent);
         return (float)(inboard
-            ? Simulation.VerticalDynamics.AntiDiveInboard(epsilon, wheelbaseMeters, centerOfGravityHeightMeters, brakeShare, wheelRadiusMeters)
-            : Simulation.VerticalDynamics.AntiDive(epsilon, wheelbaseMeters, centerOfGravityHeightMeters, brakeShare));
+            ? Components.Chassis.VerticalDynamics.AntiDiveInboard(epsilon, wheelbaseMeters, centerOfGravityHeightMeters, brakeShare, wheelRadiusMeters)
+            : Components.Chassis.VerticalDynamics.AntiDive(epsilon, wheelbaseMeters, centerOfGravityHeightMeters, brakeShare));
     }
 
     /// <summary>Vertical force that the links add to the suspension (N, positive upwards on the chassis) for a force <c>F</c> along +Y at the

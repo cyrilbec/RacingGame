@@ -3,7 +3,7 @@ using RacingGame.Physics.Contracts;
 using RacingGame.Physics.Threading;
 using RacingGame.Physics.Track;
 
-namespace RacingGame.Physics.Simulation;
+namespace RacingGame.Physics.Components.Tires;
 
 /// <summary>Everything the emission model reads from one wheel step. Patch weights are normalized and the water depth
 /// is per unit weight, as in the solver's contact patch.</summary>

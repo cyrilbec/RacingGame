@@ -1,6 +1,7 @@
 using RacingGame.Physics.Threading;
+using RacingGame.Physics.Components.Tires;
 
-namespace RacingGame.Physics.Simulation;
+namespace RacingGame.Physics.Components;
 
 /// <summary>
 /// États du mode de calcul « nouveau » d'une voiture (contrat C2 du plan 107) : un tableau plat par état, préalloué à la composition,

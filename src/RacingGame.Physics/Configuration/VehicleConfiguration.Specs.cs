@@ -2,6 +2,8 @@ using System.Numerics;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using RacingGame.Physics.Contracts;
+using RacingGame.Physics.Components.Brakes;
+using RacingGame.Physics.Components.Drivetrain;
 
 namespace RacingGame.Physics.Configuration;
 

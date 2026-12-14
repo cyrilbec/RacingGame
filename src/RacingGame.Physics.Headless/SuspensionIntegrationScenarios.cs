@@ -6,6 +6,7 @@ using RacingGame.Physics.Configuration;
 using RacingGame.Physics.Contracts;
 using RacingGame.Physics.Suspension;
 using RacingGame.Physics.Track;
+using RacingGame.Physics.Components.Chassis;
 
 namespace RacingGame.Physics.Headless;
 
@@ -502,8 +503,8 @@ internal static class SuspensionIntegrationScenarios
         // 1. Analytic 2x2 solve without stiffness nor damping: heave m/2 per wheel, roll I/t² per wheel.
         const double mass = 90, inertia = 40, track = 1.5, dt = 1e-3, force = 100;
         double a = mass / 4 + inertia / (track * track), b = mass / 4 - inertia / (track * track);
-        (double heaveLeft, double heaveRight) = Simulation.VerticalDynamics.ImplicitCoupledPairSpeedChange(a, b, force, force, 0, 0, 0, 0, 0, 0, dt);
-        (double rollLeft, double rollRight) = Simulation.VerticalDynamics.ImplicitCoupledPairSpeedChange(a, b, force, -force, 0, 0, 0, 0, 0, 0, dt);
+        (double heaveLeft, double heaveRight) = Components.Chassis.VerticalDynamics.ImplicitCoupledPairSpeedChange(a, b, force, force, 0, 0, 0, 0, 0, 0, dt);
+        (double rollLeft, double rollRight) = Components.Chassis.VerticalDynamics.ImplicitCoupledPairSpeedChange(a, b, force, -force, 0, 0, 0, 0, 0, 0, dt);
         Require(Math.Abs(heaveLeft - dt * force / (mass / 2)) < 1e-12 && Math.Abs(heaveRight - heaveLeft) < 1e-12,
             $"pompage pur : Δq̇ {heaveLeft:G6} au lieu de {dt * force / (mass / 2):G6}");
         double expectedRoll = dt * force * track * track / (2 * inertia);

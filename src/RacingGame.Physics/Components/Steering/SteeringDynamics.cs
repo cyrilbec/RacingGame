@@ -1,4 +1,4 @@
-namespace RacingGame.Physics.Simulation;
+namespace RacingGame.Physics.Components.Steering;
 
 /// <summary>
 /// Primitives de la direction mécanique du mode de calcul « nouveau » (contrat C4 du plan 107, section « Retour de force »), appelées

@@ -3,7 +3,7 @@ using RacingGame.Physics.Contracts;
 using RacingGame.Physics.Threading;
 using RacingGame.Physics.Track;
 
-namespace RacingGame.Physics;
+namespace RacingGame.Physics.Components.Aero;
 
 internal readonly record struct AeroElement(AeroElementSpec Spec, Vector3 Arm, int Group);
 internal readonly record struct AirFlow(Vector3 Direction, float Pressure, float BetaDeg, float YawWeight)

@@ -1,6 +1,7 @@
 using System.Numerics;
 using RacingGame.Physics.Contracts;
-using RacingGame.Physics.Simulation;
+using RacingGame.Physics.Components.Chassis;
+using RacingGame.Physics.Components;
 
 namespace RacingGame.Physics;
 

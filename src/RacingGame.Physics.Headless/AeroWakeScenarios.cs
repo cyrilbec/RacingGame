@@ -5,6 +5,7 @@ using RacingGame.Physics.Contracts;
 using RacingGame.Physics.Track;
 using RacingGame.Physics.Weather;
 using RacingGame.Session;
+using RacingGame.Physics.Components.Aero;
 
 namespace RacingGame.Physics.Headless;
 

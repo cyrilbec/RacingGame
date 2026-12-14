@@ -1,5 +1,6 @@
 using System.Reflection;
 using System.Runtime.CompilerServices;
+using System.Text.RegularExpressions;
 using System.Xml.Linq;
 
 /// <summary>
@@ -23,6 +24,27 @@ internal static class ArchitectureScenarios
         VerifyClientComposition(src);
         VerifyGodotResolverException(src);
         VerifyGameHostPartials(src);
+    }
+
+    // Dossier = espace de noms : chaque .cs de Components/<D>/ déclare RacingGame.Physics.Components.<D>, ceux de la racine Components/ RacingGame.Physics.Components ; Simulation/ n'existe plus.
+    public static void VerifyComponents()
+    {
+        string physics = Path.Combine(SourceRoot(), "RacingGame.Physics");
+        Require(!Directory.Exists(Path.Combine(physics, "Simulation")), "le dossier Simulation/ existe encore : les composants vivent sous Components/<Domaine>/");
+        string root = Path.Combine(physics, "Components");
+        Require(Directory.Exists(root), "Components/ introuvable");
+        Regex declared = new(@"^namespace\s+([\w.]+)\s*;", RegexOptions.Multiline);
+        List<string> errors = [];
+        foreach (string path in Directory.GetFiles(root, "*.cs", SearchOption.AllDirectories))
+        {
+            if (IsBuildOutput(path)) continue;
+            string folder = Path.GetRelativePath(root, Path.GetDirectoryName(path)!).Replace('\\', '/');
+            string expected = folder == "." ? "RacingGame.Physics.Components" : "RacingGame.Physics.Components." + folder.Replace('/', '.');
+            Match match = declared.Match(File.ReadAllText(path));
+            if (!match.Success || match.Groups[1].Value != expected)
+                errors.Add($"{Path.GetRelativePath(physics, path).Replace('\\', '/')} : espace attendu {expected}, trouvé {(match.Success ? match.Groups[1].Value : "aucun")}");
+        }
+        Require(errors.Count == 0, string.Join(" ; ", errors));
     }
 
     // Liste fermée des partiels de GameHost (état en fin du plan 118) : une fonctionnalité s'ajoute dans HostFeatures.All, jamais en partiel ni en champ.

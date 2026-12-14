@@ -1,7 +1,10 @@
 using System.Numerics;
 using RacingGame.Physics.Contracts;
-using RacingGame.Physics.Simulation;
+using RacingGame.Physics.Components.Aero;
+using RacingGame.Physics.Components.Drivetrain;
+using RacingGame.Physics.Components.Tires;
 using RacingGame.Physics.Track;
+using RacingGame.Physics.Components;
 
 namespace RacingGame.Physics;
 

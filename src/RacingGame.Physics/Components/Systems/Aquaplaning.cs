@@ -1,4 +1,4 @@
-namespace RacingGame.Physics.Simulation;
+namespace RacingGame.Physics.Components.Systems;
 
 /// <summary>
 /// Dynamic aquaplaning of one tyre (Horne): the speed at which the water wedge lifts the tread falls with the

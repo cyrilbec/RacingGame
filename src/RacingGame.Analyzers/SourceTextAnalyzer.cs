@@ -62,12 +62,12 @@ public sealed class SourceTextAnalyzer : DiagnosticAnalyzer
     private static void Report(SyntaxTreeAnalysisContext context, DiagnosticDescriptor rule, SourceText text, TextLine line, string message) =>
         context.ReportDiagnostic(Diagnostic.Create(rule, Location.Create(context.Tree, line.Span), message));
 
-    // boîte : GearboxKind seulement dans GearboxBehavior. Le pas (Simulation/, VehicleSimulator*.cs) lit des champs nommés.
+    // boîte : GearboxKind seulement dans GearboxBehavior. Le pas (Components/, VehicleSimulator*.cs) lit des champs nommés.
     private static void GearboxLine(SyntaxTreeAnalysisContext context, string relative, SourceText text, TextLine line, string content)
     {
-        bool step = relative.StartsWith("Simulation/", StringComparison.Ordinal) || relative.StartsWith("Components/", StringComparison.Ordinal) || relative.StartsWith("VehicleSimulator", StringComparison.Ordinal);
-        if (step && relative != "Simulation/GearboxBehavior.cs" && relative != "Components/Drivetrain/GearboxBehavior.cs" && content.Contains("GearboxKind."))
-            Report(context, Gearbox, text, line, "GearboxKind hors de Simulation/GearboxBehavior.cs : " + relative);
+        bool step = relative.StartsWith("Components/", StringComparison.Ordinal) || relative.StartsWith("VehicleSimulator", StringComparison.Ordinal);
+        if (step && relative != "Components/Drivetrain/GearboxBehavior.cs" && content.Contains("GearboxKind."))
+            Report(context, Gearbox, text, line, "GearboxKind hors de Components/Drivetrain/GearboxBehavior.cs : " + relative);
     }
 
     private static void SwapLine(SyntaxTreeAnalysisContext context, string relative, SourceText text, TextLine line, string content)

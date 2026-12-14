@@ -1,6 +1,6 @@
 using RacingGame.Physics.Contracts;
 
-namespace RacingGame.Physics;
+namespace RacingGame.Physics.Components.Drivetrain;
 
 /// <summary>Wastegate target pressure (plan 112, contrat moteur): regulated pressure bounded by the compressor.</summary>
 internal static class TurboWastegate

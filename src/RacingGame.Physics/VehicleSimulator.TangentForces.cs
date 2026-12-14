@@ -1,6 +1,8 @@
 using RacingGame.Physics.Contracts;
-using RacingGame.Physics.Simulation;
+using RacingGame.Physics.Components.Systems;
+using RacingGame.Physics.Components.Tires;
 using RacingGame.Physics.Surfaces;
+using RacingGame.Physics.Components;
 
 namespace RacingGame.Physics;
 

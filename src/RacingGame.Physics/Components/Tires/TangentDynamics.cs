@@ -1,4 +1,4 @@
-namespace RacingGame.Physics.Simulation;
+namespace RacingGame.Physics.Components.Tires;
 
 /// <summary>État de carcasse d'une roue (contrat C4) : déflexions longitudinale et latérale de l'empreinte (m) et torsion autour de la normale (rad).</summary>
 internal struct CarcassState

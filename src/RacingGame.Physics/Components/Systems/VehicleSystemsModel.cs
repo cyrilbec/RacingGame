@@ -1,7 +1,7 @@
 using RacingGame.Physics.Contracts;
 using RacingGame.Physics.Threading;
 
-namespace RacingGame.Physics;
+namespace RacingGame.Physics.Components.Systems;
 
 /// <summary>Vehicle systems state: fuel burn, fuel-mass bookkeeping, engine temperatures, pit-limiter throttle cap and speed override.</summary>
 internal sealed class VehicleSystemsModel

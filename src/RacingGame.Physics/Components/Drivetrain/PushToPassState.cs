@@ -1,6 +1,6 @@
 using RacingGame.Physics.Threading;
 
-namespace RacingGame.Physics;
+namespace RacingGame.Physics.Components.Drivetrain;
 
 /// <summary>
 /// Push-to-pass quota (plan 112, contrat moteur). Remaining quota <see cref="RemainingSeconds"/> in seconds (double), <see cref="Active"/>

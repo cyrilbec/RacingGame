@@ -1,4 +1,4 @@
-namespace RacingGame.Physics.Simulation;
+namespace RacingGame.Physics.Components.Chassis;
 
 /// <summary>
 /// Compliance des silentblocs d'un train routier (contrat C5 du plan 107, plan 109 prompt 12) : <c>τ_c δ̇ + δ = C · F_moyeu</c> avec

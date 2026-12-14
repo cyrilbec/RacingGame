@@ -1,8 +1,8 @@
 using System.Numerics;
 using RacingGame.Physics.Contracts;
-using RacingGame.Physics.Simulation;
 using RacingGame.Physics.Threading;
 using RacingGame.Physics.Track;
+using RacingGame.Physics.Components;
 
 namespace RacingGame.Physics;
 

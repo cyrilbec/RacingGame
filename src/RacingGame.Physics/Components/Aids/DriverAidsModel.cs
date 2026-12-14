@@ -1,7 +1,7 @@
 using RacingGame.Physics.Contracts;
 using RacingGame.Physics.Threading;
 
-namespace RacingGame.Physics;
+namespace RacingGame.Physics.Components.Aids;
 
 /// <summary>Driver aids state: cycling or proportional ABS modulator per wheel, traction-control torque cut.</summary>
 internal sealed class DriverAidsModel

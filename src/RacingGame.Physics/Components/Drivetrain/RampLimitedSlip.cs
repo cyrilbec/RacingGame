@@ -1,6 +1,6 @@
 using RacingGame.Physics.Contracts;
 
-namespace RacingGame.Physics.Simulation;
+namespace RacingGame.Physics.Components.Drivetrain;
 
 /// <summary>Pure ramp-type limited-slip calculation.</summary>
 internal static class RampLimitedSlip

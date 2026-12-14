@@ -1,4 +1,4 @@
-namespace RacingGame.Physics;
+namespace RacingGame.Physics.Components.Drivetrain;
 
 /// <summary>Electric motor and storage (plan 112, contrat hybride): pure functions shared with the powertrain.</summary>
 internal static class HybridMotor

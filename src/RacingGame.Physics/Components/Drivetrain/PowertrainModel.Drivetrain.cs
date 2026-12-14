@@ -2,7 +2,7 @@ using RacingGame.Physics.Contracts;
 using RacingGame.Physics.Threading;
 using System.Numerics;
 
-namespace RacingGame.Physics;
+namespace RacingGame.Physics.Components.Drivetrain;
 
 internal sealed partial class PowertrainModel
 {

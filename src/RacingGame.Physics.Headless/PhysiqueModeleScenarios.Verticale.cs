@@ -1,4 +1,4 @@
-using RacingGame.Physics.Simulation;
+using RacingGame.Physics.Components.Chassis;
 
 namespace RacingGame.Physics.Headless;
 

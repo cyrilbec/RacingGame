@@ -1,6 +1,6 @@
 using RacingGame.Physics.Contracts;
 
-namespace RacingGame.Physics;
+namespace RacingGame.Physics.Components.Brakes;
 
 /// <summary>Brake disc friction and thermal balance (plan 112, contrat freins). Pure functions, no allocation per call on the simulator path.</summary>
 internal static class BrakeThermal

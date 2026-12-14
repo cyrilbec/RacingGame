@@ -1,6 +1,6 @@
 using RacingGame.Physics.Contracts;
 
-namespace RacingGame.Physics.Simulation;
+namespace RacingGame.Physics.Components.Tires;
 
 /// <summary>
 /// Grandeurs d'une roue accumulées à chaque pas du mode nouveau puis consommées par la sous-cadence (étape 11 du contrat C2) : rien n'est

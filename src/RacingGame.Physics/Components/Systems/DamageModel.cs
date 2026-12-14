@@ -3,7 +3,7 @@ using System.Runtime.CompilerServices;
 using RacingGame.Physics.Contracts;
 using RacingGame.Physics.Threading;
 
-namespace RacingGame.Physics.Simulation;
+namespace RacingGame.Physics.Components.Systems;
 
 /// <summary>
 /// Energy and crush of each body zone (docs/degats.md). The solver records, per chassis contact, the zone, the

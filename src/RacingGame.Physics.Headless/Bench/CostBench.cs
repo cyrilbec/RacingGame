@@ -4,7 +4,7 @@ using RacingGame.Host.Presentation;
 using RacingGame.Physics;
 using RacingGame.Physics.Contracts;
 using RacingGame.Physics.Presentation;
-using RacingGame.Physics.Simulation;
+using RacingGame.Physics.Components.Tires;
 using RacingGame.Physics.Track;
 using RacingGame.Physics.Weather;
 

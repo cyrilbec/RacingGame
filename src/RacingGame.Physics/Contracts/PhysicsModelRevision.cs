@@ -1,4 +1,5 @@
 using System.Text;
+using RacingGame.Physics.Components.Chassis;
 
 namespace RacingGame.Physics.Contracts;
 
@@ -99,9 +100,9 @@ public sealed class PhysicsModelAxleSpecs
     /// <summary>Recul du moyeu vers l'arrière par newton de freinage (m/N, signé).</summary>
     internal float MountSetbackLongitudinalMPerN { get; init; }
     /// <summary>Constante de temps <c>τ_c</c> de la compliance (s).</summary>
-    internal float MountTimeConstantSeconds { get; init; } = (float)Simulation.MountComplianceDynamics.DefaultTau;
+    internal float MountTimeConstantSeconds { get; init; } = (float)Components.Chassis.MountComplianceDynamics.DefaultTau;
 
-    internal Simulation.MountComplianceCoefficients MountCompliance => new(MountToeLateralRadPerN, MountToeLongitudinalRadPerN,
+    internal Components.Chassis.MountComplianceCoefficients MountCompliance => new(MountToeLateralRadPerN, MountToeLongitudinalRadPerN,
         MountCamberLateralRadPerN, MountSetbackLongitudinalMPerN, MountTimeConstantSeconds);
 }
 
