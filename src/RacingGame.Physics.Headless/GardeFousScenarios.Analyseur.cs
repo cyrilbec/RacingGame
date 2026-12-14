@@ -35,6 +35,11 @@ internal static partial class GardeFousScenarios
             Write(src, $"{PhysicsProject}/VehicleSimulator.RgBoite.cs", string.Format(Body, "RgBoiteSimulateur"));
         }, "RgBoite.cs", "VehicleSimulator.RgBoite.cs");
 
+        yield return new("composants : GearboxKind dans le pas", "RG2007", PhysicsProject,
+            src => Write(src, $"{PhysicsProject}/Components/Drivetrain/RgBoite.cs",
+                "namespace RacingGame.Physics.Components.Drivetrain;\n\ninternal static class RgBoite { public static bool M(RacingGame.Physics.Contracts.GearboxKind kind) => kind == RacingGame.Physics.Contracts.GearboxKind.Dog; }\n"),
+            "RgBoite.cs");
+
         yield return new("conversion de repère à la main", "RG2008", FrontendProject, src =>
             Write(src, $"{FrontendProject}/RgRepere.cs", "// (-a.Z, -a.X, a.Y)\npublic static class RgRepere { }\n"), "RgRepere.cs");
 

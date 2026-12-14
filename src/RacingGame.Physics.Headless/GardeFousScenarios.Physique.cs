@@ -36,6 +36,32 @@ internal static partial class GardeFousScenarios
                 "namespace RacingGame.Physics;\n\ninternal sealed class RgImbriqueModel { private sealed class Interne { public System.Func<System.Type> M() => () => typeof(VehicleSimulator); } }\n");
         }, "RgDirectModel.cs", "RgImbriqueModel.cs");
 
+        // Composants par domaine (plan 121, contrat-composants.md) : fichiers fautifs créés sous Components/ de l'arbre temporaire.
+        const string Components = "RacingGame.Physics.Components";
+        yield return new("composants : un composant référence VehicleSimulator", "RG2005", PhysicsProject, src =>
+            Write(src, $"{PhysicsProject}/Components/Tires/RgLitSimulateurModel.cs",
+                $"namespace {Components}.Tires;\n\ninternal sealed class RgLitSimulateurModel {{ public System.Type M() => typeof(RacingGame.Physics.VehicleSimulator); }}\n"),
+            "RgLitSimulateurModel.cs");
+
+        yield return new("composants : un composant lit un autre domaine", "RG2005", PhysicsProject, src =>
+        {
+            Write(src, $"{PhysicsProject}/Components/Brakes/RgFreinModel.cs", $"namespace {Components}.Brakes;\n\ninternal sealed class RgFreinModel {{ }}\n");
+            Write(src, $"{PhysicsProject}/Components/Tires/RgPneuModel.cs",
+                $"namespace {Components}.Tires;\n\ninternal sealed class RgPneuModel {{ public object M() => new {Components}.Brakes.RgFreinModel(); }}\n");
+        }, "RgPneuModel.cs");
+
+        yield return new("composants : la présentation atteint un type interne", "RG2004", PhysicsProject, src =>
+        {
+            Write(src, $"{PhysicsProject}/Components/Tires/RgCoeur.cs", $"namespace {Components}.Tires;\n\ninternal sealed class RgCoeur {{ }}\n");
+            Write(src, $"{PhysicsProject}/Presentation/RgLitCoeur.cs",
+                $"namespace {Presentation};\n\npublic static class RgLitCoeur {{ public static System.Type M() => typeof({Components}.Tires.RgCoeur); }}\n");
+        }, "RgLitCoeur.cs");
+
+        yield return new("composants : le solveur d'un composant appelle la présentation", "RG2003", PhysicsProject, src =>
+            Write(src, $"{PhysicsProject}/Components/Tires/RgAppelPresentation.cs",
+                $"namespace {Components}.Tires;\n\ninternal static class RgAppelPresentation {{ public static object M() => new {Presentation}.WiperDynamics(); }}\n"),
+            "RgAppelPresentation.cs");
+
         // Moins de 5 composants *Model internes : le contrôle serait inopérant (renommage du suffixe de tous les composants de l'arbre temporaire, sources du dépôt intactes).
         yield return new("moins de 5 composants *Model", "RG2005", PhysicsProject, src =>
         {

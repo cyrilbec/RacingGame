@@ -65,8 +65,8 @@ public sealed class SourceTextAnalyzer : DiagnosticAnalyzer
     // boîte : GearboxKind seulement dans GearboxBehavior. Le pas (Simulation/, VehicleSimulator*.cs) lit des champs nommés.
     private static void GearboxLine(SyntaxTreeAnalysisContext context, string relative, SourceText text, TextLine line, string content)
     {
-        bool step = relative.StartsWith("Simulation/", StringComparison.Ordinal) || relative.StartsWith("VehicleSimulator", StringComparison.Ordinal);
-        if (step && relative != "Simulation/GearboxBehavior.cs" && content.Contains("GearboxKind."))
+        bool step = relative.StartsWith("Simulation/", StringComparison.Ordinal) || relative.StartsWith("Components/", StringComparison.Ordinal) || relative.StartsWith("VehicleSimulator", StringComparison.Ordinal);
+        if (step && relative != "Simulation/GearboxBehavior.cs" && relative != "Components/Drivetrain/GearboxBehavior.cs" && content.Contains("GearboxKind."))
             Report(context, Gearbox, text, line, "GearboxKind hors de Simulation/GearboxBehavior.cs : " + relative);
     }
 
