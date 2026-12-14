@@ -1,4 +1,4 @@
-# Cadrage : multijoueur unifié (IA locale, IA distante et joueurs derrière une même connexion)
+# Cadrage : multijoueur unifié (IA locale, IA distante et joueurs derrière une même connexion, jusqu'au réseau)
 
 **Statut** : décidé (C)
 **Date** : 2026-12-14
@@ -26,11 +26,26 @@ Décisions déjà prises par l'utilisateur :
     - Les poses des IA relues à partir des états restent à moins de 1 cm de l'original, interpolation comprise.
     - Les replays de commandes existants (version 5) se relisent sans changement.
 - **Essai en jeu.** Sebring, Porsche 992 GT3 Cup, 8 IA locales choisies dans le launcher. On pousse une IA par l'arrière et on la percute sur le côté en courbe. Aucun rebond, accrochage ni téléportation perceptible, et pas de saccade des IA. Le chrono et le classement s'affichent.
+- **Réseau, scénario et mesure (plans 3 à 5).** Un serveur et deux clients sans rendu tournent sur la même machine, reliés par UDP réel en boucle locale, avec une latence injectée de 100 ms ± 20 ms et 2 % de pertes.
+  - **Position des voitures distantes** : hors contact, l'écart entre la position affichée et la position réelle reste sous 0,5 m à 250 km/h, prédiction comprise.
+  - **Contacts en réseau** : la variation de vitesse et l'impulsion restent à ±20 % du contact symétrique, rollback compris.
+  - **Bande passante** : avec 32 voitures, chaque client reçoit moins de 1 Mbit/s. Le serveur envoie moins de 5 Mbit/s au total avec 8 joueurs humains, ce qui permet d'héberger sur une connexion domestique.
+  - **Cadence** : le banc passe à 1 000 et 2 000 Hz sans `AVERT` côté client, même pendant un rollback.
+  - **Vérification des tours** : le serveur re-simule au bit près un tour envoyé sous forme de replay hybride.
+- **Réseau, essai en jeu.** Deux PC sur le réseau local, Sebring, 2 joueurs humains et 14 IA du serveur, une course de 10 tours.
+  - Un contact roue contre roue entre les deux humains est cohérent sur les deux écrans.
+  - Une déconnexion puis une reconnexion pendant la course ne bloque ni la course ni l'autre joueur.
+  - Le même essai est refait avec un serveur dédié lancé seul, et avec un hébergement depuis le launcher.
 
 ## Priorité et hors périmètre
 
 - **Priorité** : le ressenti du solo reste intact, en contacts comme en cadence, quitte à allonger le chantier.
-- **Hors périmètre de ce chantier** : le transport UDP et le serveur dédié, qui feront le chantier suivant.
+- **Dans le périmètre depuis l'ajout de l'utilisateur** : le **multijoueur complet en réseau**, avec le transport UDP, le serveur dédié, l'hébergement, les contacts et le rollback. Il fait l'objet des plans 3 à 5 (voir la section « Multijoueur en réseau »).
+- **Hors périmètre** :
+  - la traversée de NAT, les relais et le serveur maître (liste publique des parties) ;
+  - la recherche automatique d'adversaires (*matchmaking*), les comptes de joueurs et les classements en ligne ;
+  - les grilles de plus de 32 voitures ;
+  - l'évitement des autres voitures par l'IA.
 - **Dans le périmètre** (non exclus par l'utilisateur) :
   - le client Unreal, sans doute sans travail puisque le contrat client ne change pas ;
   - le **replay hybride**, **dans le plan 1** par décision de l'utilisateur (voir la section « Replay hybride ») ;
@@ -64,6 +79,11 @@ Deux limites à traiter dans le plan :
   - Toute nouvelle lecture d'horloge passe par une horloge injectable, ou est inscrite dans `determinisme-adaptateurs.txt` (règle RG2009).
 - **Frontière client.** `FrameView`, `OpponentView` et `SessionInfo` restent la seule entrée des clients, et l'interpolation reste dans l'hôte. Les clients Godot et Unreal n'ont pas à connaître la provenance des voitures.
 - **Aucune allocation** dans le pas du solveur, et pas de verrou.
+- **Réseau.**
+  - Le paquet LiteNetLib est déclaré dans `ProjectGraph.props` (champ `Packages`), dans le seul projet de transport.
+  - Les lectures d'horloge et de sockets passent par des adaptateurs inscrits dans `determinisme-adaptateurs.txt` (RG2009).
+  - Le thread de simulation ne fait jamais d'entrée-sortie réseau : les échanges passent par des tampons sans verrou, sur le modèle de `PublishedStepExchange`.
+  - Le serveur dédié ne dépend d'aucun moteur de rendu, d'aucun son et d'aucun matériel. Il doit compiler et tourner sous Windows et sous Linux.
 
 ## État existant (repris par /write-plan)
 
@@ -176,6 +196,62 @@ Le transport en mémoire livre chaque message **à un pas fixé à l'avance** : 
   - l'état de piste partagé (gomme) doit être restauré avec la voiture, ou figé pendant la fenêtre de rollback.
 - **Au chantier UDP également** : la prédiction des voitures distantes par leurs commandes, avec un modèle simplifié, plutôt que par simple extrapolation de leur mouvement. Pour la préparer, les messages d'état transportent dès le plan 1 les dernières commandes de chaque voiture.
 
+## Multijoueur en réseau (plans 3 à 5)
+
+### Choix décidés par l'utilisateur (2026-12-14)
+
+| Sujet | Décision |
+|---|---|
+| Portée | Réseau local et connexion par adresse IP ou nom. Internet fonctionne si l'hôte ouvre son port. Pas de relais ni de serveur maître. |
+| Transport | **LiteNetLib** (licence MIT, C#, sans bibliothèque native) : canaux UDP fiables et non fiables. |
+| Grille | **32 voitures au plus**, humains et IA compris : la limite actuelle (31 adversaires et le joueur, `OpponentViews.MaxOpponents`). Le contrat client ne change pas. |
+| État de piste | **Le serveur fait foi et diffuse** la météo, l'eau et la gomme. Tous les clients roulent sur la même piste. |
+
+### Architecture
+
+- **Le transport se branche derrière `IRaceConnection`.** Le transport UDP s'ajoute à côté du transport en mémoire. Ni le jeu ni `RaceServer` ne changent de code selon le transport choisi.
+- **Le protocole.**
+  - Il est versionné, et vérifié à la connexion avec les empreintes SHA-256 des voitures et du circuit, comme `ReplayCompatibility` le fait déjà.
+  - Le canal non fiable porte les états des voitures (60 Hz pour les voitures proches, moins pour les lointaines) et les dernières commandes de chaque voiture.
+  - Le canal fiable porte les événements de course, les événements de contact datés au pas, les instantanés d'état de piste et les arrivées et départs des participants.
+- **L'horloge.**
+  - Le serveur donne la référence de pas. Chaque client estime son décalage et l'aller-retour.
+  - `RealtimePhysicsLoop` corrige sa dérive par une légère correction de cadence (±0,5 %), sans jamais sauter de pas.
+  - La latence L de la section « Exigence de conception » devient estimée, mais tous les messages restent datés au pas.
+- **L'autorité.**
+  - Chaque client fait foi pour sa propre voiture.
+  - Le serveur fait foi pour la course : phases, chrono officiel, classement, pénalités et état de piste.
+  - Le serveur vérifie la vraisemblance des états reçus (vitesse, accélération, téléportation, passage des portes). Il peut re-simuler un tour à partir du replay hybride : c'est la vérification des tours.
+- **Les voitures distantes.** Elles sont prédites à partir de leurs commandes avec un modèle simplifié, puis la correction est lissée. L'interpolation pour le rendu reste dans l'hôte (`OpponentPublisher`), et le contrat client ne change pas.
+- **Les contacts.**
+  - Ils sont asymétriques, avec un échange d'impulsions datées.
+  - Une impulsion qui arrive en retard déclenche un rollback de la voiture locale, borné par la mesure 4. Au-delà de cette borne, l'impulsion est appliquée au présent et lissée.
+- **L'état de piste.** Le serveur fait avancer l'eau et la gomme, et diffuse des instantanés compressés à basse fréquence, ainsi qu'un instantané complet à l'arrivée d'un joueur. Côté client, ces instantanés sont appliqués entre deux pas, sans allocation.
+- **Les IA en réseau.** Elles tournent dans le monde des IA du serveur, le même code que l'IA locale, et sont diffusées comme des joueurs.
+- **La robustesse.**
+  - Un joueur qui rejoint une course en cours reçoit un instantané complet et prend le départ depuis les stands ou en spectateur.
+  - Un joueur qui perd la connexion voit sa voiture rangée ou retirée après un délai, sans bloquer la course.
+  - Une reconnexion est possible pendant la session.
+- **Le serveur dédié.** C'est un nouveau programme console sur le modèle du programme headless. Il compose `RaceServer` avec le transport UDP, à partir d'un fichier de configuration (circuit, grille, IA, sessions).
+- **L'hébergement.** Le launcher peut créer un `RaceServer` dans le processus du jeu, avec le transport UDP ouvert : c'est le serveur d'écoute.
+- **Le launcher.** Le choix « Adversaires » propose : Aucun, IA locale, Rejoindre (adresse IP ou nom), Héberger (port, nombre d'IA). Ce choix est exclusif.
+
+### Découpage proposé
+
+- **Plan 3 — Transport et serveur dédié.**
+  - Le transport LiteNetLib, le protocole versionné et la synchronisation d'horloge.
+  - Le serveur dédié et l'option « Rejoindre » du launcher.
+  - Les voitures distantes prédites, **sans contact**.
+  - Le scénario de boucle locale avec latence et pertes.
+- **Plan 4 — Contacts en réseau.**
+  - L'échange des impulsions, le rollback de la voiture locale et le lissage du retour de force.
+  - Les scénarios de contact à 100 ms de latence.
+- **Plan 5 — Piste partagée et robustesse.**
+  - L'état de piste diffusé par le serveur.
+  - L'arrivée en cours de course, les déconnexions et reconnexions.
+  - L'hébergement depuis le launcher.
+  - La vérification des tours sur le serveur.
+
 ## Mesures préalables (premier prompt du plan)
 
 1. **Contacts.** Un scénario headless de choc arrière et de choc latéral en courbe compare `CarContactSolver` symétrique à un contact asymétrique, en deux variantes :
@@ -204,6 +280,14 @@ Le transport en mémoire livre chaque message **à un pas fixé à l'avance** : 
 | Le mode en pipeline diverge du mode synchrone (lecture d'un état N au lieu de N−1, ordre des contacts). | Scénario d'égalité au bit près entre le mode synchrone et le mode en pipeline, à latence L égale, avec 8 IA et des contacts. |
 | Le rendez-vous du pipeline provoque des saccades quand le monde des IA est en retard. | Banc à 1 000 et 2 000 Hz, 31 IA, sans `AVERT`. Le mode en pipeline n'est mis en service que s'il fait mieux que le mode synchrone au banc. |
 | Le rollback est impossible au chantier UDP (état du joueur non séparable, coût trop élevé, allocation). | Prérequis du plan 1 : sauvegarde de la seule voiture du joueur dans un tampon circulaire sans allocation, événements de contact datés et complets, mesure du coût (mesure 4). |
+| La bande passante de l'hôte sature : avec 32 voitures à 60 Hz pour 8 joueurs, le flux brut atteint plusieurs dizaines de Mbit/s. | États quantifiés et envoyés en écart à l'état précédent. Fréquence réduite pour les voitures lointaines. Mesure du débit dans le scénario de boucle locale, avec les seuils de « Réussi si ». |
+| Les voitures distantes sautent ou dérivent malgré la prédiction. | Prédiction par les commandes et correction lissée. Scénario à 100 ms ± 20 ms et 2 % de pertes, avec un écart de position sous 0,5 m. |
+| Un contact en réseau est vu différemment sur les deux écrans (l'un est percuté, l'autre non). | Impulsions datées et échangées, et rollback. Essai en jeu entre deux humains sur le réseau local, et scénario de contact à 100 ms. |
+| Le rollback provoque des à-coups du retour de force. | Lissage de la correction du couple et banc du retour de force pendant un rollback. Rollback borné par la mesure 4. |
+| L'horloge du client dérive de celle du serveur, ou se corrige par sauts. | Correction de cadence bornée à ±0,5 %, jamais de saut de pas. Scénario de dérive d'horloge de 200 ppm sur 30 minutes. |
+| Un client triche sur sa voiture (vitesse, téléportation, coupe de virage). | Contrôles de vraisemblance du serveur et vérification des tours par replay hybride. Un état incohérent entraîne une pénalité ou l'exclusion de la session. |
+| Le serveur dédié dépend de Windows ou d'un composant client. | Règle d'architecture sur le projet du serveur dans `ArchitectureScenarios`, et compilation sous Linux. |
+| Un joueur qui rejoint ou se reconnecte bloque la course, ou voit une piste différente. | Instantané complet à l'arrivée (état de piste, participants, phase), et scénario « arrivée en cours de course » et « reconnexion ». |
 | Le contre-la-montre est modifié par le passage obligatoire par `RaceServer`. | Contrôle au bit près sans adversaire (`TourOptimalScenarios`, empreinte du solveur). |
 | Le fichier `PhysicsSession` grossit au-delà de 500 lignes. | `AdvanceOpponents`, `OpponentWorkers` et `OpponentScheduler` sortent de la session vers le monde des IA. |
 
@@ -211,9 +295,10 @@ Le transport en mémoire livre chaque message **à un pas fixé à l'avance** : 
 
 1. **Le découpage.** Proposé, et pas encore validé :
    - **plan 1** : la connexion, le serveur en mémoire, l'IA locale à parité, un directeur minimal (phases et classement) et le **replay hybride** (décidé) ;
-   - **plan 2** : le directeur complet (drapeaux, pénalités), avant le chantier UDP.
+   - **plan 2** : le directeur complet (drapeaux, pénalités), avant le chantier UDP ;
+   - **plans 3 à 5** : le multijoueur en réseau (voir « Multijoueur en réseau, Découpage proposé »).
 
    Avec le replay hybride, le plan 1 approche ou dépasse 10 prompts. `/write-plan` devra regrouper (par exemple le format et l'enregistreur dans un même prompt), ou reporter au plan 2 le fantôme du meilleur tour.
 2. **Le projet et sa catégorie.** Un seul projet `RacingGame.Race` (contrat de connexion et serveur), ou deux projets séparés : le contrat de connexion, référencé par l'hôte, et le serveur, référencé par l'hôte et plus tard par le serveur dédié ?
-3. **L'état de piste en réseau.** En mémoire, le monde des IA partage l'eau et la gomme du joueur. À distance, qui fait foi : le serveur, qui diffuse, ou chaque client localement ? À décider au chantier UDP, mais l'interface doit le permettre.
+3. **Le contenu sur le serveur dédié.** Le serveur a besoin des données physiques des voitures et des circuits (`vehicle.json`, tracé, terrain), mais pas des modèles 3D (`.glb`). Un paquet de serveur réduit est-il prévu, ou le serveur lit-il le dossier `content/` complet ? À trancher au plan 3.
 4. **La perception de l'IA.** Elle ne voit pas les autres voitures. On garde ce comportement pour la parité. L'évitement est un chantier distinct.
