@@ -1,4 +1,4 @@
-# Chantier « Mz de brosse et pression du pneu » — index
+﻿# Chantier « Mz de brosse et pression du pneu » — index
 
 Orchestrateur : Haiku, thinking low
 
@@ -25,11 +25,12 @@ Objectif : remplacer la forme de chasse calée par une brosse discrétisée (`Di
 
 ## Acquis
 
-- Aucun prompt fait pour l'instant.
+- Prompt 01 : HF_sous par voiture (N·m) : 2024_porsche_992_gt3_r 5,721e-4 ; porsche_992_gt3_cup 3,9878e-4 ; mercedes_amg_gt3 6,2165e-4 ; indycar_2026_road 4,1113e-4.
+- Prompt 01 : AVERT du banc présents (boucle pilote 5,52 ms ; peloton 31 adversaires 1 000 Hz pluie, p99 5,10 ms), non confirmés au repos ; FAIL json et hôte préexistants, non analysés.
 
 ## Prompts
 
-- [Prompt 01 — Mesure de référence](prompt-01.md) — À faire
+- [Prompt 01 — Mesure de référence](prompt-01.md) — Fait
 - [Prompt 02 — Prototype hors jeu de la brosse discrétisée](prompt-02.md) — À faire — dépend de 01
 - [Prompt 03 — Squelettes et scénarios d'abord](prompt-03.md) — À faire — dépend de 02
 - [Prompt 04 — Variante, manifeste et état](prompt-04.md) — À faire — dépend de 03
