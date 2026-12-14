@@ -3,13 +3,13 @@
 **Statut** : décidé (C)
 **Date** : 2026-12-14
 
-**Schémas** (sources SVG et images PNG dans [`multijoueur-schemas/`](multijoueur-schemas/)) :
-- [vue d'ensemble](multijoueur-schemas/01-vue-ensemble.png)
-- [déploiements](multijoueur-schemas/02-deploiements.png)
-- [pas à latence fixe](multijoueur-schemas/03-pas-latence-fixe.png)
-- [contacts et rollback](multijoueur-schemas/04-contact-rollback.png)
-- [replay hybride](multijoueur-schemas/05-replay-hybride.png)
-- [feuille de route](multijoueur-schemas/06-feuille-de-route.png)
+**Schémas** (sources SVG et images PNG dans [`docs/schemas/`](../../schemas/)) :
+- [vue d'ensemble](../../schemas/multijoueur-01-vue-ensemble.png)
+- [déploiements](../../schemas/multijoueur-02-deploiements.png)
+- [pas à latence fixe](../../schemas/multijoueur-03-pas-latence-fixe.png)
+- [contacts et rollback](../../schemas/multijoueur-04-contact-rollback.png)
+- [replay hybride](../../schemas/multijoueur-05-replay-hybride.png)
+- [feuille de route](../../schemas/multijoueur-06-feuille-de-route.png)
 
 ## Symptôme
 
