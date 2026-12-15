@@ -52,6 +52,8 @@ Objectif : remplacer la forme de chasse calée par une brosse discrétisée (`Di
 - Prompt 07 (repli, commit 7bc68ac1) : bande R98 relevée à 75-99 % (décision de l'utilisateur : l'ancienne bande reprenait le modèle calé, sans source) ; adversaires à `OpponentElementCount` = 10 via `SimulationSetup.BrushElements`, joueur à `ElementCount` = 32 ; peloton 1 000 Hz à parité avec `main` mesuré dans le même passage (machine non au repos absolu : `main` aussi en AVERT) ; bancs 2 000 Hz sans AVERT ; coût du pas du joueur en hausse (jusqu'à ≈ 2× à 2 000 Hz), sans AVERT.
 - Prompt 08 (commit dc6c1d36) : Cup et AMG basculées, `PhysicsModelRevision` 9, empreintes régénérées ; ancienne voie retirée (`TireTangentModel`, `TireModelKind`/`tireModel`, `TrailShape`, `PneumaticTrailSpec`/`pneumaticTrail`, `pressureGrip`, `PressureSensitivity`, `TrailLoss`), refusée par le chargeur ; types restants dans `TireTangentTypes.cs`.
 - Prompt 08 : Cup R98 95,98 % / MzRatio 0,445 / HF_sous 3,30e-4 ; AMG 95,88 % / 0,442 / 4,29e-4 ; bandes tenues pour les quatre voitures ; banc à parité avec `main` (peloton 827 pas/s des deux côtés) ; `HoldFraction` pluie 0,86 et α_pic synthétique 3,75° réajustés à la physique.
+- Prompt 09 : revue sans écart de `DiscreteBrushModel`, `TirePressureLaw`, `_radialRate` (après `LoadState`) et de l'état Save/Load (signes ISO 8855, unités, masque, aucune allocation) ; scénarios ciblés PASS, seuls FAIL préexistants `json : empreintes` et `hôte : vue rejouée`.
+- Prompt 09 : `tools/content/tire_sheet.py` et `tools/content/tire_sheets/*.json` citent encore `pneumaticTrail` / `decayExponent`, retirés du chargeur (hors `src/` et `content/`, à traiter en finalisation).
 - Prompt 01 : AVERT du banc présents (boucle pilote 5,52 ms ; peloton 31 adversaires 1 000 Hz pluie, p99 5,10 ms), non confirmés au repos ; FAIL json et hôte préexistants, non analysés.
 
 ## Prompts
@@ -64,5 +66,5 @@ Objectif : remplacer la forme de chasse calée par une brosse discrétisée (`Di
 - [Prompt 06 — Pression MF-Tyre 6.1](prompt-06.md) — Fait — dépend de 05
 - [Prompt 07 — Bascule de la Porsche 992 GT3 R et de l'IndyCar](prompt-07.md) — Fait — dépend de 06 — essai en jeu
 - [Prompt 08 — Bascule de la Cup et de l'AMG, retrait de l'ancienne voie](prompt-08.md) — Fait — dépend de 07 — essai en jeu
-- [Prompt 09 — Revue](prompt-09.md) — À faire — dépend de 08
+- [Prompt 09 — Revue](prompt-09.md) — Fait — dépend de 08
 - [Prompt 10 — Finalisation](prompt-10.md) — À faire — dépend de 09 — essai en jeu
