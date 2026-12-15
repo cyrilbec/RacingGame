@@ -21,7 +21,7 @@ internal static class AeroScenarios
     [UnsafeAccessor(UnsafeAccessorKind.Field, Name = "_position")]
     internal static extern ref Vector3 Center(VehicleSimulator simulator);
     [UnsafeAccessor(UnsafeAccessorKind.Field, Name = "_orientation")]
-    private static extern ref Quaternion Orientation(VehicleSimulator simulator);
+    internal static extern ref Quaternion Orientation(VehicleSimulator simulator);
     [UnsafeAccessor(UnsafeAccessorKind.Field, Name = "_wheelAngularSpeed")]
     private static extern ref float[] Wheels(VehicleSimulator simulator);
 

@@ -288,10 +288,12 @@ internal static class AeroWakeScenarios
 
         car.Reset(new VehicleSpawn(new Vector3(0, 0, 3000f), Quaternion.Identity, 0));
         float speed = 0f;
-        for (int i = 0; i < 6000; i++)
+        // 30 s (12 000 pas) : à 6 000 pas (15 s), la vitesse n'est qu'à 99,6 % de la limite (tanh), hors tolérance même pour un modèle exact.
+        for (int i = 0; i < 12000; i++)
         {
             AeroScenarios.Spin(car) = Vector3.Zero; // orientation fixée : le modèle n'impose aucun couple stabilisant
             car.Step(Dt, default);
+            AeroScenarios.Orientation(car) = Quaternion.Identity; // la rotation d'un pas (butées décentrées des roues) est aussi remise à zéro : sinon la caisse bascule
             speed = -AeroScenarios.Velocity(car).Z;
         }
         Near(speed, 47.573f, .05f, "vitesse limite de chute à plat, orientation fixée (1 300 kg)");

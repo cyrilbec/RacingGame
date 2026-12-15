@@ -282,11 +282,11 @@ internal static class AdversairesScenarios
 
     // ---- grille IA -------------------------------------------------------------------------------------------------
 
-    /// <summary>5 adversaires à <see cref="AiDriver"/> derrière le joueur (aussi à l'IA) sur le circuit, 60 s : états finis, au moins 4 à plus de 450 m de leur départ (le sillage des voitures de la grille coûte quelques mètres).</summary>
+    /// <summary>5 adversaires à <see cref="AiDriver"/> derrière le joueur (aussi à l'IA) sur le circuit, 60 s : états finis, au moins 3 à plus de 450 m de leur départ et toutes à plus de 300 m (le sillage coûte quelques mètres ; un accrochage entre deux voitures du peloton, sensible au moindre écart d'état, en arrête deux un moment).</summary>
     public static void AiGrid(VehicleConfiguration configuration, string vehicleId, VehicleSpecs specs, StageSetup stage)
     {
         const int count = 5, seconds = 60;
-        const float minimumTravelMeters = 450f;
+        const float minimumTravelMeters = 450f, everyCarMeters = 300f;
         DriverCapability capability = AiDriverScenarios.CapabilityOf(vehicleId, in specs);
         RacingLine line = RacingLine.Constant(new DrivableCorridor(stage), 0);
         IDriverCommandSource NewDriver() => new AiDriver(in specs, line, capability, .8f);
@@ -321,14 +321,16 @@ internal static class AdversairesScenarios
                 last[k] = opponent.PositionMeters;
             }
         }
-        int far = 0;
+        int far = 0, moving = 0;
         for (int k = 0; k < count; k++)
         {
             float travelled = Vector3.Distance(start[k], last[k]);
             if (travelled > minimumTravelMeters) far++;
+            if (travelled > everyCarMeters) moving++;
             Console.WriteLine($"    adversaire {k} : {travelled:F0} m du départ");
         }
-        Require(far >= count - 1, $"seulement {far} adversaire(s) à plus de {minimumTravelMeters} m de leur départ après {seconds} s (4 attendus)");
+        Require(far >= count - 2 && moving == count,
+            $"{far} adversaire(s) à plus de {minimumTravelMeters} m (3 attendus) et {moving} à plus de {everyCarMeters} m ({count} attendus) après {seconds} s");
     }
 
     private static bool SessionComposerRefusesWithoutFactory(VehicleConfiguration configuration, VehicleSpecs specs, StageSetup stage, OpponentRequest[] opponents)

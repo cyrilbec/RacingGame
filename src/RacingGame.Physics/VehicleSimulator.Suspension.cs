@@ -209,6 +209,12 @@ public sealed partial class VehicleSimulator
     private float ImplicitWheelSpeedChange(int wheel, in WheelContact contact, Vector3 guide, float generalizedForce, float mass, float dt)
     {
         float guideSquared = guide.LengthSquared();
+        // Roue en butée de détente que l'effort pousse encore vers l'extérieur : la butée (IntegrateSuspensionTravel) annulera toute la
+        // vitesse relative et transmet à la caisse l'impulsion égale et opposée. Le terme implicite d'amortissement et de raideur,
+        // calculé comme si la roue allait se déplacer, retrancherait à la roue une part de son poids sans réaction sur la caisse
+        // (en chute libre, un tiers du poids des roues disparaissait) : pas explicite, la butée porte l'effort entier.
+        if (_suspensionCompression[wheel] <= 0f && generalizedForce < 0f)
+            return dt * generalizedForce / mass;
         WheelTangent(wheel, in contact, guide, out float stiffness, out float damping);
         return guideSquared * (float)VerticalDynamics.ImplicitSpeedChange(mass * guideSquared, generalizedForce, contact.CompressionSpeed,
             damping, stiffness, dt);
