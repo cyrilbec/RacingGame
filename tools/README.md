@@ -80,6 +80,7 @@ Un script à lancer à la main depuis l'éditeur s'ajoute aussi comme tâche de 
 
 ## Calibrage et mesures
 
+- **`look/render_compare.py`** : mesure une image (statistiques de luma, zones par famille), calcule les cibles depuis des photos hors dépôt (`render_reference.json`), compare des captures Unreal ou Godot à ces cibles et contrôle l'albédo (plan 124). `python -I tools/look/render_compare.py stats|sheet|zones|targets|compare|albedo` (`--help` par commande) ; test : `python -I tools/look/test_render_compare.py`.
 - **`content/surfaces/calibrate_offtrack.py`** : lance le scénario headless de décélération et d'enfoncement hors piste de la Porsche 992, puis imprime le tableau mesures/cibles. `python -I tools/content/surfaces/calibrate_offtrack.py [--vehicles dossier]`. Les cases « à calibrer » requièrent une cible définie avant réglage.
 - **`godot/perf-ablation.ps1`** : mesure le coût de chaque poste de rendu (`perf_ablation.gd`).
   - Porsche au départ, plein écran, sans synchro verticale, dossier utilisateur isolé ; référence en vue de poursuite et cockpit, puis un poste coupé ou allégé à la fois (rétroviseurs, sonde de carrosserie, FSR2, ombres, SSAO, SSIL, SSR, brouillard, ciel, compositeur, herbe, arbres, interface).
