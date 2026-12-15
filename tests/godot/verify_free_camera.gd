@@ -1,6 +1,6 @@
 extends SceneTree
 
-const Verify := preload("verify_vehicle.gd")
+const Verify := preload("../../tools/godot/verify_vehicle.gd")
 
 # Verifie la camera libre (ChaseCamera.Free.cs) sur la Porsche (ou `--vehicle <id>`) : entree sans saut, orbite a 180 degres, tangage negatif
 # (dessous) borne, repere voiture stable quand la voiture roule, sortie qui retablit la vue precedente, souris liberee.

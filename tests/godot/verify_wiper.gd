@@ -1,6 +1,6 @@
 extends SceneTree
 
-const Verify := preload("verify_vehicle.gd")
+const Verify := preload("../../tools/godot/verify_vehicle.gd")
 
 # Verifie (Porsche par defaut, ou `--vehicle <id>` en dernier argument) que la voiture declare ses essuie-glaces (visual.wipers, marqueur WiperPivot) et que le balai bouge sous le vent et les accelerations :
 # immobile a l'arret, plaque sur la vitre a haute vitesse et au freinage, devie par un vent de travers ; puis le moteur : Off immobile, Low balaie son amplitude dans la vitre,

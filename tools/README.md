@@ -100,27 +100,4 @@ Un script à lancer à la main depuis l'éditeur s'ajoute aussi comme tâche de 
 
 ## Scénarios Godot
 
-Scripts `godot/verify_*.gd`, lancés par `verify.ps1` (sauf `verify_water_film.gd`, à lancer à la main avec affichage). `verify_vehicle.gd` est l'aide partagée (analyse de `--vehicle`, lecture du manifeste, dossier utilisateur isolé, démarrage de la scène de jeu).
-
-**Par véhicule.** `verify_wiper`, `verify_dashboard_display`, `verify_dashboard_leds`, `verify_tire_deformation`, `verify_center_mirror`, `verify_fuel_menu` et `verify_free_camera` acceptent `--vehicle <id>` en dernier argument (défaut : la Porsche, `2024_porsche_992_gt3_r`). `verify.ps1` les lance une fois par package de `content/vehicles` (la Porsche d'abord, puis les autres dans un sous-dossier `<test>/<id>`). Les attentes propres à une voiture (gabarit et pages de l'écran, capacité du curseur d'essence) sont des tables `EXPECTED*` en tête des scripts, à compléter pour une nouvelle voiture ; les noms de nœuds viennent du `vehicle.json`. La barre de régime d'une voiture autre que la Porsche est contrôlée d'après `dashboardLights.segmentBar` du manifeste.
-
-- `verify_wiper.gd` : essuie-glaces, harnais, filet de vitre et peluche (arguments : `--wiper` et dossier utilisateur isolé).
-  - Nombre de balais comparé à `visual.wipers` ; balai passif sous le vent et les accélérations.
-  - Moteur : `Off` immobile, `Low` balaie l'amplitude de `visual.wipers` dans la vitre, retour au repos en `Off`, un balayage depuis `Off`.
-  - Géométrie, si `visual.nodes.windshield` est déclaré : tant que le balai est au-dessus de la vitre, son écart au verre varie de moins de 7,5 % de sa longueur, et la zone essuyée sous la pluie part à moins de 15° de la pointe du balai.
-- `verify_center_mirror.gd` : rétroviseur central (type `mirror` ou `camera` attendu, maillages de rétroviseur résolus, rendu actif en vue intérieure ; arguments : `--center-mirror`, dossier utilisateur isolé, type attendu, et en option un `.png` de capture en fenêtre réelle, par ex. dans `artifacts/center-mirror/`).
-- `verify_tire_deformation.gd` : déformation visuelle des pneus (noms lus dans `visual.tireDeformation.tireMeshes` ; shader sur les pneus seuls, géométrie mesurée, uniformes locaux, bas local qui tourne avec la roue, forme transmise au HUD identique à celle du pneu 3D, retour aux matériaux d'origine).
-- `verify_free_camera.gd` : caméra libre (entrée sans saut, orbite à 180°, jamais sous la piste, repère voiture stable, sortie, souris libérée).
-- `verify_dashboard_display.gd` : écran du tableau de bord (écran résolu, pages parcourues, commandes de cockpit transmises au solveur).
-- `verify_dashboard_leds.gd` : LED du tableau de bord (matériaux distincts, émission qui suit les signaux forcés, barre de régime, clignotement au limiteur, extinction contact coupé).
-- `verify_fuel_menu.gd` : essence au départ (argument `--fuel-menu`, dossier utilisateur isolé).
-
-**Par circuit et rendu.**
-
-- `verify_sebring_stage.gd` : chargement et départ à Sebring (`--sebring` ou `--porsche`, dossier utilisateur isolé).
-- `verify_stage_replay.gd` : mode rejeu du client sur des replays que `verify.ps1` fait produire au headless dans `artifacts/verification/<run>/replays/` (refus sans crash, véhicule et circuit de l'en-tête, avancée sur l'axe, pause, reprise, vitesses, redémarrage, avertissement, fin ; arguments : `--stage-replay`, dossier utilisateur isolé, trois `.rgreplay`).
-- `verify_stage_materials.gd` : shaders Assetto Corsa des circuits (`AcMultilayer.gdshader` se compile avec ses uniformes ; chaque `stages/*/materials.json` ne référence que des textures existantes et des paramètres cohérents).
-- `verify_vegetation.gd` : arbres 3D de Sebring (`VegetationField` présent, autant d'arbres que `vegetation.json`, aucune surface des matériaux remplacés visible, aucune couronne dans le couloir de l'axe).
-- `verify_tire_emissions.gd` : rendu des émissions de pneus (quatre roues équipées ; compteurs injectés par l'API de vérification : rien à l'arrêt ni en roulage sec, fumée à l'avant seulement pendant un blocage, rien à la première image après un reset ; arguments : `--tire-emissions` et dossier utilisateur isolé).
-- Avec affichage, pour leurs captures : `verify_rubber_overlay.gd` (gomme sur la piste), `verify_skidmarks.gd` (traces de pneus), `verify_wet_track.gd` (piste sèche, I 30 et I 100 ; vues virage, ligne droite, flaque), `verify_rain_render.gd` (pluie et pare-brise : particules proportionnelles à l'intensité, gouttes de la carte de hauteur égales aux gouttes simulées, secteurs balayés plus secs, surcoût GPU du calque d'au plus 1,0 ms ; captures dans `artifacts/pluie/`).
-- `verify_water_film.gd` : film d'eau sur la carrosserie (`WaterFilmStep.gdshader` : film non nul après la pluie, dérive vers l'avant au freinage et latérale en virage, bornes [0, 1] ; capture `artifacts/gouttes-carrosserie/film.png`). Exige un rendu GPU.
+Scripts et arguments : [tests/godot/README.md](../tests/godot/README.md).

@@ -170,7 +170,7 @@ try {
         else { Add-Porte 'V5' 'FAIL' 'rejeu dans le client : aucun tour d''IA terminé à rejouer' }
 
         if (Test-Path -LiteralPath (Join-Path $stageDir 'vegetation.json')) {
-            $trees = Invoke-GodotIsole "vegetation/$Stage" @('--max-fps', '60', '--quit-after', '3600', '--script', (Join-Path $repository 'tools/godot/verify_vegetation.gd'), '--', '--vegetation', '{userdata}', '--stage', $Stage) '^(PASS|FAIL) '
+            $trees = Invoke-GodotIsole "vegetation/$Stage" @('--max-fps', '60', '--quit-after', '3600', '--script', (Join-Path $repository 'tests/godot/verify_vegetation.gd'), '--', '--vegetation', '{userdata}', '--stage', $Stage) '^(PASS|FAIL) '
             $ok = $trees.Code -eq 0 -and @($trees.Lines | Where-Object { $_ -match '^PASS ' }).Count -gt 0
             $trees.Lines | Where-Object { $_ -match '^(PASS|FAIL|VEGETATION (?!masque))' } | Select-Object -First 3 | ForEach-Object { Write-Host "  $_" }
             Add-Porte 'V6' $(if ($ok) { 'PASS' } else { 'FAIL' }) "arbres 3D (journal : $($trees.Log))"

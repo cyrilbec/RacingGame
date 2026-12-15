@@ -1,6 +1,6 @@
 extends SceneTree
 
-const Verify := preload("verify_vehicle.gd")
+const Verify := preload("../../tools/godot/verify_vehicle.gd")
 
 func _initialize() -> void:
 	call_deferred("verify")

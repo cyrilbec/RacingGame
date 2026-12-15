@@ -1,6 +1,6 @@
 extends SceneTree
 
-const Verify := preload("verify_vehicle.gd")
+const Verify := preload("../../tools/godot/verify_vehicle.gd")
 
 # Verifie le retroviseur central (Porsche par defaut, ou `--vehicle <id>` en dernier argument) (visual.centerMirrorMode) : type attendu (mirror = vrai reflet,
 # camera = ecran de camera de recul), maillages de retroviseur resolus (central + portes) et rendu actif en vue
@@ -8,7 +8,7 @@ const Verify := preload("verify_vehicle.gd")
 # de la vue interieure (artifacts/center-mirror/).
 # --mirror-overrides force la cadence, la résolution, la portée et le brouillard volumétrique ; --mirror-wet-night ajoute pluie, nuit et adversaire.
 # Usage : tools/verify.ps1 (mode --center-mirror, dossier userdata isole, "mirror") ou, a la main avec une fenetre :
-# godot --path src/clients/RacingGame.Client.Godot --script tools/godot/verify_center_mirror.gd -- --center-mirror ignore <mirror|camera> [capture.png]
+# godot --path src/clients/RacingGame.Client.Godot --script tests/godot/verify_center_mirror.gd -- --center-mirror ignore <mirror|camera> [capture.png]
 
 func _initialize() -> void:
 	call_deferred("verify")

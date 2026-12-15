@@ -11,7 +11,7 @@ const COUNT := 40
 const SHADOW_MESH := 0
 const SHADOW_LOD := 0
 
-const Verify := preload("verify_vehicle.gd")
+const Verify := preload("../../tools/godot/verify_vehicle.gd")
 const VEHICLE := "2024_porsche_992_gt3_r"
 const SPECIES_IDS := ["white_ibis", "cattle_egret", "grackle", "turkey_vulture"]
 

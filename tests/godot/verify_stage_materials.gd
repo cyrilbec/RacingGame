@@ -9,7 +9,7 @@ extends SceneTree
 # `--stage <id>` limite le controle a un circuit (verify.ps1 lance un processus par circuit) ; sans lui, tous.
 # Chaque circuit n'est demarre qu'une fois : tous ses controles portent sur la meme partie.
 
-const Verify := preload("verify_vehicle.gd")
+const Verify := preload("../../tools/godot/verify_vehicle.gd")
 const GRASS_GROUND := "res://Track/GrassGround.gdshader"
 const BLADE_HEIGHT_M := 0.10   # au plus haut : brins de 9 cm
 const KERB_CHUNKS := 40        # paves de 6 m controles par circuit, repartis sur les vibreurs

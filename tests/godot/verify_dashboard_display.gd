@@ -1,6 +1,6 @@
 extends SceneTree
 
-const Verify := preload("verify_vehicle.gd")
+const Verify := preload("../../tools/godot/verify_vehicle.gd")
 
 # Verifie que l'écran du tableau de bord (Porsche par defaut, ou `--vehicle <id>`) est résolu, que ses pages se parcourent,
 # et que les commandes de cockpit (ABS, TC, répartition, cartographie) modifient la sélection envoyée au solveur.

@@ -107,7 +107,7 @@ Pour un correctif de recouvrement, reproduisez le défaut sur une copie des donn
 
 ### Sélecteur, rendu et chrono en jeu
 
-Adaptez [verify_sebring_stage.gd](../tools/godot/verify_sebring_stage.gd) au nom affiché, à l’identifiant, à un maillage texturé attendu et aux coordonnées de spawn du nouveau stage. Ce test ouvre le vrai sélecteur, lance le stage, vérifie le véhicule et fait franchir la ligne avec une commande d’accélération. Utilisez un répertoire utilisateur Godot isolé.
+Adaptez [verify_sebring_stage.gd](../tests/godot/verify_sebring_stage.gd) au nom affiché, à l’identifiant, à un maillage texturé attendu et aux coordonnées de spawn du nouveau stage. Ce test ouvre le vrai sélecteur, lance le stage, vérifie le véhicule et fait franchir la ligne avec une commande d’accélération. Utilisez un répertoire utilisateur Godot isolé.
 
 Pour préparer cet essai seul, compilez avec `dotnet build src/clients/RacingGame.Client.Godot -c Debug`, puis importez si nécessaire avec `& $env:RACINGGAME_GODOT --headless --path src/clients/RacingGame.Client.Godot --import` (`RACINGGAME_GODOT` : chemin de la console Godot). Pour reproduire l’essai rendu après compilation et import, exécutez depuis la racine.
 
@@ -118,7 +118,7 @@ $run = (New-Item -ItemType Directory -Force "artifacts/toolkit/$([guid]::NewGuid
 try {
     $env:APPDATA = $run
     $env:RACINGGAME_USERDATA = "$run/RacingGame"
-    & $env:RACINGGAME_GODOT --path src/clients/RacingGame.Client.Godot --resolution 960x540 --max-fps 60 --quit-after 1800 --log-file "$run/render.log" --script (Resolve-Path tools/godot/verify_sebring_stage.gd).Path -- --sebring "$run/RacingGame/godot" "$run/spawn.png"
+    & $env:RACINGGAME_GODOT --path src/clients/RacingGame.Client.Godot --resolution 960x540 --max-fps 60 --quit-after 1800 --log-file "$run/render.log" --script (Resolve-Path tests/godot/verify_sebring_stage.gd).Path -- --sebring "$run/RacingGame/godot" "$run/spawn.png"
     if ($LASTEXITCODE -ne 0 -or -not (Select-String -LiteralPath "$run/render.log" -Pattern '^PASS  ' -Quiet)) {
         throw "Le test rendu a échoué. Voir $run/render.log"
     }

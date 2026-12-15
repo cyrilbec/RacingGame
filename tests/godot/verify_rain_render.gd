@@ -1,6 +1,6 @@
 extends SceneTree
 
-const Verify := preload("verify_vehicle.gd")
+const Verify := preload("../../tools/godot/verify_vehicle.gd")
 
 # Verifie le rendu de la pluie et du pare-brise (Porsche par defaut, ou `--vehicle <id>`), avec affichage : vue interieure sous I 60,
 # particules proportionnelles a l'intensite et inclinees par l'air relatif, aucune quand l'intensite est nulle ; eau du pare-brise :

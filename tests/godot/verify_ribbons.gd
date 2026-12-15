@@ -4,7 +4,7 @@ extends SceneTree
 # autant de rubans par type que ribbons.json, aucun noeud sans maillage, aucun point de ruban a plus de 3 cm du sol visible.
 # Affiche RUBANS total=<n> et l'ecart maximal au sol.
 
-const Verify := preload("verify_vehicle.gd")
+const Verify := preload("../../tools/godot/verify_vehicle.gd")
 
 const DEFAULT_STAGE := "sebring"
 const GROUND_TOLERANCE := 0.03

@@ -5,7 +5,7 @@ extends SceneTree
 # Arguments : --stage-replay, dossier utilisateur isolé, replay exact (Sebring, tour complet), replay à avertissement
 # (circuit Sebring raccourci : empreinte de stage.json différente, 12 s), replay d'un circuit absent du jeu.
 
-const Verify := preload("verify_vehicle.gd")
+const Verify := preload("../../tools/godot/verify_vehicle.gd")
 
 var pending_error := ""
 

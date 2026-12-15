@@ -261,7 +261,7 @@ Le manifeste `vehicle.json` est validé par `vehicle.schema.json`. Le programme 
 
 | Emplacement | Usage |
 |---|---|
-| `tools/verify.ps1`, `tools/verify-quick.ps1` | Validation complète : documentation, build, scénarios headless, puis tests Godot (`tools/godot/verify_*.gd`) ; `-Client godot\|unreal\|all` (défaut `godot`) choisit les contrôles client. |
+| `tools/verify.ps1`, `tools/verify-quick.ps1` | Validation complète : documentation, build, scénarios headless, puis tests Godot (`tests/godot/verify_*.gd`) ; `-Client godot\|unreal\|all` (défaut `godot`) choisit les contrôles client. |
 | `tools/content/` | Import et préparation des modèles, circuits et revêtements (Blender, Assetto Corsa) ; analyses (aérodynamique, fiches de pneus, géométrie GLB) ; contrôle des schémas. |
 | `tools/godot/` | Tests Godot, captures de rendu, cuissons, mesures de performance, export. |
 | `tools/native/`, `tools/unreal/` | Publication de la DLL de l'hôte ; import, build et tests du client Unreal. |

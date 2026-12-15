@@ -1,6 +1,6 @@
 extends SceneTree
 
-const Verify := preload("verify_vehicle.gd")
+const Verify := preload("../../tools/godot/verify_vehicle.gd")
 
 # Verifie (Porsche par defaut, ou `--vehicle <id>`) que les LED du tableau de bord sont resolues avec des materiaux distincts et que
 # leur emission suit les signaux forces. Une voiture sans section dashboardLights ne doit pas etre touchee.

@@ -1,6 +1,6 @@
 extends SceneTree
 
-const Verify := preload("verify_vehicle.gd")
+const Verify := preload("../../tools/godot/verify_vehicle.gd")
 
 # Verifie le rendu des emissions de pneus (Porsche par defaut, ou `--vehicle <id>`) : quatre roues equipees, aucune particule
 # a l'arret ni en roulage sur bitume sec (aucune particule comptee), fumee a l'avant seulement pendant un blocage scripte (particules

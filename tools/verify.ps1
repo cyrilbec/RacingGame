@@ -74,7 +74,7 @@ function Invoke-GodotTest {
         $lancement = [Diagnostics.Stopwatch]::StartNew()
         Invoke-Checked $godot ($displayArguments + @(
             '--path', $clientProject, '--max-fps', '60', '--quit-after', '3600',
-            '--log-file', $log, '--script', (Join-Path (Join-Path $PSScriptRoot 'godot') $Script), '--', $mode, $userData
+            '--log-file', $log, '--script', (Join-Path (Join-Path (Join-Path $PSScriptRoot '..') 'tests/godot') $Script), '--', $mode, $userData
         ) + $ExtraArguments)
         # Le journal peut etre cree et rempli apres la sortie du processus Godot : attente bornee (60 s) de la confirmation ou de l'echec.
         $deadline = [DateTime]::UtcNow.AddSeconds(60)
@@ -148,7 +148,7 @@ function Start-GodotJobMode {
     $userData = Join-Path $Job.AppData 'RacingGame/godot'
     $Job.Log = Join-Path $Job.AppData ($mode.TrimStart('-') + '.log')
     $arguments = @('--headless', '--path', $clientProject, '--max-fps', '60', '--quit-after', '3600',
-        '--log-file', $Job.Log, '--script', (Join-Path (Join-Path $PSScriptRoot 'godot') $Job.Script), '--', $mode, $userData) + $Job.ExtraArguments
+        '--log-file', $Job.Log, '--script', (Join-Path (Join-Path (Join-Path $PSScriptRoot '..') 'tests/godot') $Job.Script), '--', $mode, $userData) + $Job.ExtraArguments
     $out = Join-Path $Job.AppData ($mode.TrimStart('-'))
     $env:APPDATA = $Job.AppData
     $env:RACINGGAME_USERDATA = Join-Path $Job.AppData 'RacingGame'

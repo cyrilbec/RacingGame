@@ -4,7 +4,7 @@ extends SceneTree
 # autant d'instances que trackside.json et dressing.json (habillage) ensemble, aucun objet d'habillage a moins de 4 m du bord de piste, chaque objet a son fichier dans la bibliotheque, aucun noeud MultiMesh sans maillage.
 # Affiche TRACKSIDE instances=<n> noeuds=<m>.
 
-const Verify := preload("verify_vehicle.gd")
+const Verify := preload("../../tools/godot/verify_vehicle.gd")
 
 const DEFAULT_STAGE := "sebring"
 # Demi-largeur de piste (road_frames.json) et marge exigee entre le bord et un objet d'habillage (contrat-bord.md).

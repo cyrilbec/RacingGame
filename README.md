@@ -85,7 +85,7 @@ Le modèle physique, les règles de conduite et le chrono sont indépendants du 
 
 ## Vérifier les changements
 
-`tools/verify.ps1` enchaîne le contrôle de la documentation, la compilation, les scénarios headless (Release, répartis sur plusieurs processus) puis les tests Godot (`tools/godot/verify_*.gd`). `tools/verify-quick.ps1` l’enveloppe et n’affiche que les échecs, le nombre de contrôles réussis et les durées. Godot .NET 4.7.2 est pris dans `-GodotPath`, sinon `RACINGGAME_GODOT`, sinon `Godot_exe/`. [Options des scripts](tools/README.md#validation-du-dépôt)
+`tools/verify.ps1` enchaîne le contrôle de la documentation, la compilation, les scénarios headless (Release, répartis sur plusieurs processus) puis les tests Godot (`tests/godot/verify_*.gd`). `tools/verify-quick.ps1` l’enveloppe et n’affiche que les échecs, le nombre de contrôles réussis et les durées. Godot .NET 4.7.2 est pris dans `-GodotPath`, sinon `RACINGGAME_GODOT`, sinon `Godot_exe/`. [Options des scripts](tools/README.md#validation-du-dépôt)
 
 ```powershell
 ./tools/verify-quick.ps1                  # validation complète, sortie réduite aux échecs

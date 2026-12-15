@@ -1,6 +1,6 @@
 extends SceneTree
 
-const Verify := preload("verify_vehicle.gd")
+const Verify := preload("../../tools/godot/verify_vehicle.gd")
 
 # Verifie la deformation visuelle des pneus (Porsche par defaut, ou `--vehicle <id>`) (visual.tireDeformation) : les quatre pneus portent le shader
 # TireDeformation.gdshader (jantes et etriers gardent leur materiau), la geometrie mesuree est plausible, ForceTireDeformation
