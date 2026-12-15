@@ -35,6 +35,8 @@ public static class PresentationConstants
         FlagWaveRippleMeters = 0.08, FlagWaveRippleSpeed = 16.0, FlagWaveRippleWavelengthMeters = 0.8, FlagWaveReferenceLengthMeters = 1.5;
     /// <summary>Réponse du drapeau au vent : ondes pleines à <c>FlagWaveFullWindMps</c> (m/s, rafales comprises), réduites à la part <c>FlagWaveCalmShare</c> sans vent ; bord libre tombant alors de <c>FlagWaveCalmDroop</c> fois la longueur.</summary>
     public const double FlagWaveFullWindMps = 8.0, FlagWaveCalmShare = 0.35, FlagWaveCalmDroop = 0.3;
+    /// <summary>Seconde rafale du drapeau : pulsation <c>FlagWaveGustSpeed</c> (rad/s) ; relèvement du bord libre déphasé du battement de <c>FlagWaveLiftPhaseRad</c> (rad).</summary>
+    public const double FlagWaveGustSpeed = 1.93, FlagWaveLiftPhaseRad = 1.2;
     // Météo (contrat-meteo-telemetrie.md) : couleurs linéaires vers lesquelles les nuages tirent l'ambiance et le brouillard, part du ciel.
     public const double CloudAmbientColorR = 0.62, CloudAmbientColorG = 0.69, CloudAmbientColorB = 0.78;
     public const double CloudFogColorR = 0.50, CloudFogColorG = 0.53, CloudFogColorB = 0.57;

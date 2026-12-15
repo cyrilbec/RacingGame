@@ -168,6 +168,8 @@ _Static_assert(sizeof(rg_session_info) == 216, "rg_session_info");
 #define RG_FLAG_WAVE_FULL_WIND_MPS       8.0   /* drapeau : vent (m/s) donnant les ondes pleines */
 #define RG_FLAG_WAVE_CALM_SHARE          0.35  /* drapeau : part des ondes conservee sans vent */
 #define RG_FLAG_WAVE_CALM_DROOP          0.3   /* drapeau : tombe du bord libre sans vent, en longueurs */
+#define RG_FLAG_WAVE_GUST_SPEED          1.93  /* drapeau : pulsation de la seconde rafale (rad/s) */
+#define RG_FLAG_WAVE_LIFT_PHASE_RAD      1.2   /* drapeau : dephasage du relevement du bord libre (rad) */
 #define RG_CLOUD_AMBIENT_COLOR_R         0.62  /* meteo : couleur ambiante lineaire vers laquelle tirent les nuages (poids ambient_color_weight) */
 #define RG_CLOUD_AMBIENT_COLOR_G         0.69
 #define RG_CLOUD_AMBIENT_COLOR_B         0.78
