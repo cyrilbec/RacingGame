@@ -547,6 +547,33 @@ def log_vehicle_lods(vehicle, meshes, doc):
         f"gltf_triangles={gltf}")
 
 
+def node_trs(n):
+    """Translation, rotation (x, y, z, w) et échelle d'un nœud glTF, qu'il porte TRS ou une matrice (les GLB exportés par Blender en ont)."""
+    if "matrix" not in n:
+        return n.get("translation", [0, 0, 0]), n.get("rotation", [0, 0, 0, 1]), n.get("scale", [1, 1, 1])
+    m = local_matrix(n)
+    s = [math.sqrt(sum(m[r][c] ** 2 for r in range(3))) or 1.0 for c in range(3)]
+    det = (m[0][0] * (m[1][1] * m[2][2] - m[1][2] * m[2][1]) - m[0][1] * (m[1][0] * m[2][2] - m[1][2] * m[2][0])
+           + m[0][2] * (m[1][0] * m[2][1] - m[1][1] * m[2][0]))
+    if det < 0:
+        s[0] = -s[0]
+    r = [[m[i][c] / s[c] for c in range(3)] for i in range(3)]
+    tr = r[0][0] + r[1][1] + r[2][2]
+    if tr > 0:
+        k = math.sqrt(tr + 1) * 2
+        q = [(r[2][1] - r[1][2]) / k, (r[0][2] - r[2][0]) / k, (r[1][0] - r[0][1]) / k, k / 4]
+    elif r[0][0] > r[1][1] and r[0][0] > r[2][2]:
+        k = math.sqrt(1 + r[0][0] - r[1][1] - r[2][2]) * 2
+        q = [k / 4, (r[0][1] + r[1][0]) / k, (r[0][2] + r[2][0]) / k, (r[2][1] - r[1][2]) / k]
+    elif r[1][1] > r[2][2]:
+        k = math.sqrt(1 + r[1][1] - r[0][0] - r[2][2]) * 2
+        q = [(r[0][1] + r[1][0]) / k, k / 4, (r[1][2] + r[2][1]) / k, (r[0][2] - r[2][0]) / k]
+    else:
+        k = math.sqrt(1 + r[2][2] - r[0][0] - r[1][1]) * 2
+        q = [(r[0][2] + r[2][0]) / k, (r[1][2] + r[2][1]) / k, k / 4, (r[1][0] - r[0][1]) / k]
+    return [m[0][3], m[1][3], m[2][3]], q, s
+
+
 def write_nodes(vehicle, glb, damage):
     """Manifeste nodes.json lu dans le GLB : repère glTF (x, y, z) m -> Unreal 100*(-z, x, y) cm.
 
@@ -564,9 +591,7 @@ def write_nodes(vehicle, glb, damage):
     for i, n in enumerate(nodes):
         visible = "mesh" in n and not invisible_mesh(doc, n["mesh"])
         hidden += "mesh" in n and not visible
-        r = n.get("rotation", [0, 0, 0, 1])
-        s = n.get("scale", [1, 1, 1])
-        t = n.get("translation", [0, 0, 0])
+        t, r, s = node_trs(n)
         entry = {
             "name": n.get("name", f"node{i}"),
             "parent": nodes[parent[i]].get("name", f"node{parent[i]}") if i in parent else None,

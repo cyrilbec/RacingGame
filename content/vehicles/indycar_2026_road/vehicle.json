@@ -17,7 +17,7 @@
       {
         "name": "chassis",
         "massKg": 809.6624,
-        "positionMeters": [-0.08, 0, 0.307],
+        "positionMeters": [-0.4068, 0, 0.307],
         "inertiaKgM2": [386.7, 1942.8, 2100.4]
       },
       {
@@ -64,17 +64,17 @@
     "rearTrackMeters": 1.587,
     "wheelRadiusMeters": 0.3475,
     "frontWheelRadiusMeters": 0.32743,
-    "steeringRatio": 11.22,
-    "maximumRoadWheelAngleRadians": 0.42,
+    "steeringRatio": 15,
+    "maximumRoadWheelAngleRadians": 0.3142,
     "steeringRateRadPerSecond": 2.6,
     "assistLateralAccelerationMps2": 22,
     "steering": {
-      "system": { "inertiaKgM2": 0.02, "frictionNm": 0.3, "dampingNmsPerRad": 0.7 },
+      "system": { "inertiaKgM2": 0.0112, "frictionNm": 0.22, "dampingNmsPerRad": 0.39 },
       "staticTwistStiffnessNmPerRad": 180,
       "staticTwistFrictionRadiusMeters": 0.04
     },
-    "frontBrakeTorqueNm": 3600,
-    "rearBrakeTorqueNm": 2600,
+    "frontBrakeTorqueNm": 3410,
+    "rearBrakeTorqueNm": 2790,
     "brakes": {
       "thermal": {
         "front": {
@@ -137,19 +137,19 @@
         ],
         "cells": [
           [
-            { "downforceCoefficient": 4.03, "dragCoefficient": 0.52, "frontBalance": 0.45 },
-            { "downforceCoefficient": 3.98, "dragCoefficient": 0.51, "frontBalance": 0.46 },
-            { "downforceCoefficient": 3.64, "dragCoefficient": 0.48, "frontBalance": 0.47 }
+            { "downforceCoefficient": 4.03, "dragCoefficient": 0.52, "frontBalance": 0.38 },
+            { "downforceCoefficient": 3.98, "dragCoefficient": 0.51, "frontBalance": 0.39 },
+            { "downforceCoefficient": 3.64, "dragCoefficient": 0.48, "frontBalance": 0.40 }
           ],
           [
-            { "downforceCoefficient": 3.88, "dragCoefficient": 0.50, "frontBalance": 0.43 },
-            { "downforceCoefficient": 3.78, "dragCoefficient": 0.49, "frontBalance": 0.44 },
-            { "downforceCoefficient": 3.44, "dragCoefficient": 0.45, "frontBalance": 0.45 }
+            { "downforceCoefficient": 3.88, "dragCoefficient": 0.50, "frontBalance": 0.36 },
+            { "downforceCoefficient": 3.78, "dragCoefficient": 0.49, "frontBalance": 0.37 },
+            { "downforceCoefficient": 3.44, "dragCoefficient": 0.45, "frontBalance": 0.38 }
           ],
           [
-            { "downforceCoefficient": 3.42, "dragCoefficient": 0.45, "frontBalance": 0.41 },
-            { "downforceCoefficient": 3.32, "dragCoefficient": 0.44, "frontBalance": 0.42 },
-            { "downforceCoefficient": 3.03, "dragCoefficient": 0.42, "frontBalance": 0.43 }
+            { "downforceCoefficient": 3.42, "dragCoefficient": 0.45, "frontBalance": 0.34 },
+            { "downforceCoefficient": 3.32, "dragCoefficient": 0.44, "frontBalance": 0.35 },
+            { "downforceCoefficient": 3.03, "dragCoefficient": 0.42, "frontBalance": 0.36 }
           ]
         ]
       }
@@ -292,12 +292,12 @@
         "unsprungWheel": { "massKg": 22, "tireRateNPerMeter": 225000, "tireDampingNsPerMeter": 900 },
         "kinematics": {
           "type": "doubleWishbone",
-          "upperInner": [[1.5795, 0.216, 0.3888], [0.8735, 0.274, 0.3878]], "upperOuter": [1.4631, 0.7257, 0.3758],
+          "upperInner": [[1.5795, 0.216, 0.3888], [0.8735, 0.274, 0.3878]], "upperOuter": [1.5021, 0.7257, 0.3758],
           "lowerInner": [[1.6355, 0.203, 0.1968], [0.8635, 0.267, 0.1928]], "lowerOuter": [1.5225, 0.757, 0.1688],
           "tieRodInner": [1.6085, 0.105, 0.3948], "tieRodOuter": [1.5885, 0.763, 0.3828],
           "wheelCenter": [1.5145, 0.838, 0.31783], "wheelAxis": [0, 0.99939, 0.03499],
           "springInner": [1.4425, 0.0001, 0.3124], "springOuter": [1.4425, 0.069, 0.4456], "antiRollOuter": [1.5225, 0.607, 0.1688],
-          "rackTravelPerSteeringRadian": 0.0109, "rackTravelLimitMeters": 0.0509,
+          "rackTravelPerSteeringRadian": 0.005786, "rackTravelLimitMeters": 0.0272,
           "rocker": { "pivot": [[1.5125, 0.1578, 0.3996], [1.3725, 0.1578, 0.3996]], "pushrodOuter": [1.5125, 0.716, 0.1898], "pushrodEnd": [1.4425, 0.19, 0.4618], "springEnd": [1.4425, 0.069, 0.4456] }
         }
       },
@@ -360,13 +360,13 @@
             "label": "Firestone Firehawk primaire",
             "compound": {
               "front": {
-                "longitudinalGrip": 1.63, "lateralGrip": 1.75, "peakSlipAngleDegrees": 8, "rollingResistance": 0.014,
+                "longitudinalGrip": 1.63, "lateralGrip": 1.89, "peakSlipAngleDegrees": 4.5, "rollingResistance": 0.014,
                 "loadSensitivity": 0.14, "lateralRelaxationLengthMeters": 0.24,
                 "brakeSlip": { "peakSlipRatio": 0.15, "lockedGripFraction": 0.73 },
                 "tractionSlip": { "peakSlipRatio": 0.13, "spinningGripFraction": 0.80 }
               },
               "rear": {
-                "longitudinalGrip": 1.69, "lateralGrip": 1.81, "peakSlipAngleDegrees": 8, "rollingResistance": 0.014,
+                "longitudinalGrip": 1.69, "lateralGrip": 1.955, "peakSlipAngleDegrees": 4.5, "rollingResistance": 0.014,
                 "loadSensitivity": 0.14, "lateralRelaxationLengthMeters": 0.27,
                 "brakeSlip": { "peakSlipRatio": 0.15, "lockedGripFraction": 0.73 },
                 "tractionSlip": { "peakSlipRatio": 0.13, "spinningGripFraction": 0.80 }
@@ -383,13 +383,13 @@
             "modelOverrides": { "optimalMinC": 60, "optimalMaxC": 94, "wearRate": 0.0032, "wearGripLoss": 0.32 },
             "compound": {
               "front": {
-                "longitudinalGrip": 1.70, "lateralGrip": 1.84, "peakSlipAngleDegrees": 8, "rollingResistance": 0.015,
+                "longitudinalGrip": 1.70, "lateralGrip": 1.987, "peakSlipAngleDegrees": 4.5, "rollingResistance": 0.015,
                 "loadSensitivity": 0.14, "lateralRelaxationLengthMeters": 0.24,
                 "brakeSlip": { "peakSlipRatio": 0.15, "lockedGripFraction": 0.73 },
                 "tractionSlip": { "peakSlipRatio": 0.13, "spinningGripFraction": 0.80 }
               },
               "rear": {
-                "longitudinalGrip": 1.76, "lateralGrip": 1.90, "peakSlipAngleDegrees": 8, "rollingResistance": 0.015,
+                "longitudinalGrip": 1.76, "lateralGrip": 2.052, "peakSlipAngleDegrees": 4.5, "rollingResistance": 0.015,
                 "loadSensitivity": 0.14, "lateralRelaxationLengthMeters": 0.27,
                 "brakeSlip": { "peakSlipRatio": 0.15, "lockedGripFraction": 0.73 },
                 "tractionSlip": { "peakSlipRatio": 0.13, "spinningGripFraction": 0.80 }
@@ -408,13 +408,13 @@
             "modelOverrides": { "optimalMinC": 40, "optimalMaxC": 75, "wearRate": 0.005, "wearGripLoss": 0.35, "hotGripLoss": 0.40 },
             "compound": {
               "front": {
-                "longitudinalGrip": 1.38, "lateralGrip": 1.47, "peakSlipAngleDegrees": 9, "rollingResistance": 0.018,
+                "longitudinalGrip": 1.38, "lateralGrip": 1.588, "peakSlipAngleDegrees": 5.5, "rollingResistance": 0.018,
                 "loadSensitivity": 0.14, "lateralRelaxationLengthMeters": 0.26,
                 "brakeSlip": { "peakSlipRatio": 0.16, "lockedGripFraction": 0.69 },
                 "tractionSlip": { "peakSlipRatio": 0.14, "spinningGripFraction": 0.76 }
               },
               "rear": {
-                "longitudinalGrip": 1.44, "lateralGrip": 1.52, "peakSlipAngleDegrees": 9, "rollingResistance": 0.018,
+                "longitudinalGrip": 1.44, "lateralGrip": 1.642, "peakSlipAngleDegrees": 5.5, "rollingResistance": 0.018,
                 "loadSensitivity": 0.14, "lateralRelaxationLengthMeters": 0.29,
                 "brakeSlip": { "peakSlipRatio": 0.16, "lockedGripFraction": 0.69 },
                 "tractionSlip": { "peakSlipRatio": 0.14, "spinningGripFraction": 0.76 }
@@ -529,10 +529,10 @@
     ]
   },
   "physicsModel": {
-    "revision": 1,
+    "revision": 1,
     "front": {
       "brushStiffnessLongitudinalNPerM2": 5600000,
-      "brushStiffnessLateralNPerM2": 6400000,
+      "brushStiffnessLateralNPerM2": 8760000,
       "carcassLongitudinalStiffnessNPerM": 489000,
       "carcassLateralStiffnessNPerM": 304000,
       "carcassTorsionalStiffnessNmPerRad": 350,
@@ -544,7 +544,7 @@
     },
     "rear": {
       "brushStiffnessLongitudinalNPerM2": 6100000,
-      "brushStiffnessLateralNPerM2": 7000000,
+      "brushStiffnessLateralNPerM2": 9600000,
       "carcassLongitudinalStiffnessNPerM": 528000,
       "carcassLateralStiffnessNPerM": 337000,
       "carcassTorsionalStiffnessNmPerRad": 350,

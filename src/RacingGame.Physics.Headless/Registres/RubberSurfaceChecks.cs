@@ -49,7 +49,7 @@ internal static class RubberSurfaceChecks
         c.Run("pont bloque : virage a rayon constant", () => SpoolDifferentialScenarios.ConstantRadiusCorner(c.LoadSpecs(c.VehicleManifest("2024_porsche_992_gt3_r"))));
         foreach (string benchVehicle in new[] { c.ReferenceVehicle, c.SecondVehicle, "porsche_992_gt3_cup" })
             c.Run($"banc réel : {benchVehicle}", () => HandlingBenchScenarios.Verify(c.LoadConfiguration(c.VehicleManifest(benchVehicle))));
-        foreach (string limitId in new[] { c.ReferenceVehicle, c.SecondVehicle, "porsche_992_gt3_cup" })
+        foreach (string limitId in new[] { c.ReferenceVehicle, c.SecondVehicle, "porsche_992_gt3_cup", "indycar_2026_road" })
             c.RunTuned($"banc de limite : {limitId}", () => LimitBenchScenarios.Verify(limitId, c.LoadConfiguration(c.VehicleManifest(limitId))));
         PowertrainBench.Register(c.Run, id => c.LoadConfiguration(c.VehicleManifest(id)), [c.ReferenceVehicle, c.SecondVehicle, "porsche_992_gt3_cup", "indycar_2026_road"]);
         c.Run("banc de limite : déterminisme, pneu synthétique, signes et mesures finies", () => LimitBenchScenarios.Invariants(c.LoadConfiguration(c.VehicleManifest(c.ReferenceVehicle))));

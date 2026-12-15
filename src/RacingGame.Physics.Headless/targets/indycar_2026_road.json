@@ -15,21 +15,21 @@
    "id": "D1",
    "label": "a_y max, R 40 m",
    "group": "dry",
-   "min": 1.5,
-   "max": 2.0,
+   "min": 1.9,
+   "max": 2.4,
    "unit": "g",
    "confidence": "estimate",
-   "source": "est. monoplace à slick Firestone Firehawk (grip de manifeste 1,75), peu d'appui à 95 km/h"
+   "source": "journal rF2 du 2026-12-15 (Dallara IR18, Long Beach, alternés, tools/rf2/rf2_journal.py), référence de simulation : 2,0 à 2,25 g établis et 2,4 g au 98e centile entre 100 et 130 km/h"
   },
   {
    "id": "D2",
    "label": "a_y max, 150 km/h",
    "group": "dry",
-   "min": 1.9,
+   "min": 2.2,
    "max": 2.8,
    "unit": "g",
    "confidence": "estimate",
-   "source": "est. kit route Dallara IR-18, appui équivalent 3,78 m2 (SPECIFICATIONS.md, recalé le 12 décembre 2026)"
+   "source": "est. : adhérence de plateau du journal rF2 du 2026-12-15 (Dallara IR18, Long Beach, alternés, tools/rf2/rf2_journal.py), référence de simulation (Fy/Fz 1,51 à 1,54 par essieu) et SCz 3,9 à 4,1 m² du même journal"
   },
   {
    "id": "D5",
@@ -81,6 +81,156 @@
    "unit": "kW",
    "confidence": "estimate",
    "source": "IndyCar Hybrid Power Unit Overview (S3, S4) : environ 60 kW, ± 20 % ; chiffres divergents entre sources"
+  },
+  {
+   "id": "L1",
+   "label": "dérive au pic",
+   "group": "limit",
+   "min": 3.5,
+   "max": 5.5,
+   "unit": "°",
+   "confidence": "estimate",
+   "source": "journal rF2 du 2026-12-15 (Dallara IR18, Long Beach, alternés, tools/rf2/rf2_journal.py), référence de simulation : Fy/Fz à 90 % du plateau vers 2,5°, à 99 % vers 4,5°, AV et AR"
+  },
+  {
+   "id": "L2",
+   "label": "chute latérale Fy(2 pic)/Fy(pic)",
+   "group": "limit",
+   "min": 0.93,
+   "max": 1.0,
+   "unit": "-",
+   "confidence": "estimate",
+   "source": "journal rF2 du 2026-12-15 (Dallara IR18, Long Beach, alternés, tools/rf2/rf2_journal.py), référence de simulation : aucune chute de Fy/Fz jusqu'à 8° de dérive"
+  },
+  {
+   "id": "L3",
+   "label": "position du pic de Mz / dérive au pic",
+   "group": "limit",
+   "min": 0.2,
+   "max": 0.5,
+   "unit": "-",
+   "confidence": "estimate",
+   "source": "est. : couple de colonne du journal rF2 du 2026-12-15 (Dallara IR18, Long Beach, alternés, tools/rf2/rf2_journal.py), référence de simulation maximal vers 1,5 à 2,5° pour un pic latéral vers 4,5° (chasse mécanique comprise, le pic de Mz seul est plus tôt)"
+  },
+  {
+   "id": "L4",
+   "label": "Mz résiduel au pic",
+   "group": "limit",
+   "min": 0.0,
+   "max": 0.3,
+   "unit": "-",
+   "confidence": "estimate",
+   "source": "est. : bras équivalent du journal rF2 du 2026-12-15 (Dallara IR18, Long Beach, alternés, tools/rf2/rf2_journal.py), référence de simulation stable de 3 à 6° (chasse pneumatique épuisée au pic)"
+  },
+  {
+   "id": "L5",
+   "label": "sensibilité à la charge mu(1,5 Fz0)/mu(Fz0)",
+   "group": "limit",
+   "min": 0.9,
+   "max": 0.97,
+   "unit": "-",
+   "confidence": "estimate",
+   "source": "reprise de la bande initiale de la 992 GT3 R (aucune mesure IndyCar)"
+  },
+  {
+   "id": "L6",
+   "label": "glissement au pic en traction",
+   "group": "limit",
+   "min": 0.07,
+   "max": 0.14,
+   "unit": "-",
+   "confidence": "estimate",
+   "source": "reprise de la bande initiale de la 992 GT3 R (aucune mesure IndyCar)"
+  },
+  {
+   "id": "L7",
+   "label": "chute longitudinale Fx(2 pic)/Fx(pic)",
+   "group": "limit",
+   "min": 0.85,
+   "max": 0.97,
+   "unit": "-",
+   "confidence": "estimate",
+   "source": "reprise de la bande initiale de la 992 GT3 R (aucune mesure IndyCar)"
+  },
+  {
+   "id": "L8",
+   "label": "a_y au max du couple / a_y max",
+   "group": "limit",
+   "min": 0.65,
+   "max": 0.92,
+   "unit": "-",
+   "confidence": "estimate",
+   "source": "journal rF2 du 2026-12-15 (Dallara IR18, Long Beach, alternés, tools/rf2/rf2_journal.py), référence de simulation : médiane 0,775, quartiles 0,68 à 0,90 sur 100 virages au-delà de 1 g"
+  },
+  {
+   "id": "L9",
+   "label": "couple à a_y max / couple max",
+   "group": "limit",
+   "min": 0.5,
+   "max": 0.85,
+   "unit": "-",
+   "confidence": "estimate",
+   "source": "journal rF2 du 2026-12-15 (Dallara IR18, Long Beach, alternés, tools/rf2/rf2_journal.py), référence de simulation : médiane 0,67, quartiles 0,52 à 0,81 sur 100 virages au-delà de 1 g"
+  },
+  {
+   "id": "L10",
+   "label": "angle volant 0,95 a_y max à 2 alpha_pic",
+   "group": "limit",
+   "min": 10,
+   "max": 90,
+   "unit": "°",
+   "confidence": "estimate",
+   "source": "est. : bande large, rapport 15:1 du journal rF2 du 2026-12-15 (Dallara IR18, Long Beach, alternés, tools/rf2/rf2_journal.py), référence de simulation"
+  },
+  {
+   "id": "L11",
+   "label": "dérive arrière max, freinage en virage",
+   "group": "limit",
+   "min": 0,
+   "max": 8,
+   "unit": "°",
+   "confidence": "estimate",
+   "source": "journal rF2 du 2026-12-15 (Dallara IR18, Long Beach, alternés, tools/rf2/rf2_journal.py), référence de simulation : dérive arrière au 99e centile 4,3°"
+  },
+  {
+   "id": "L12",
+   "label": "dérive arrière max, gaz en virage",
+   "group": "limit",
+   "min": 0,
+   "max": 12,
+   "unit": "°",
+   "confidence": "estimate",
+   "source": "journal rF2 du 2026-12-15 (Dallara IR18, Long Beach, alternés, tools/rf2/rf2_journal.py), référence de simulation : dérive arrière au 99e centile 4,3°, marge pour la glisse au gaz"
+  },
+  {
+   "id": "F1",
+   "label": "couple à la colonne à 1 g",
+   "group": "ffb",
+   "min": 9,
+   "max": 17,
+   "unit": "N·m",
+   "confidence": "estimate",
+   "source": "journal rF2 du 2026-12-15 (Dallara IR18, Long Beach, alternés, tools/rf2/rf2_journal.py), référence de simulation : 12,6 à 13 N·m établis entre 1 et 1,75 g, rapport 15:1"
+  },
+  {
+   "id": "F2",
+   "label": "couple à la colonne au pic",
+   "group": "ffb",
+   "min": 12,
+   "max": 25,
+   "unit": "N·m",
+   "confidence": "estimate",
+   "source": "journal rF2 du 2026-12-15 (Dallara IR18, Long Beach, alternés, tools/rf2/rf2_journal.py), référence de simulation : 16,5 N·m établis à 2 g ; pic par virage médian 27 N·m, transitoires compris"
+  },
+  {
+   "id": "F3",
+   "label": "couple à la colonne, maximum sur un tour",
+   "group": "ffb",
+   "min": 20,
+   "max": 45,
+   "unit": "N·m",
+   "confidence": "estimate",
+   "source": "journal rF2 du 2026-12-15 (Dallara IR18, Long Beach, alternés, tools/rf2/rf2_journal.py), référence de simulation : 99e centile 28,6 N·m, pic par virage au 3e quartile 33,7 N·m"
   }
  ]
 }

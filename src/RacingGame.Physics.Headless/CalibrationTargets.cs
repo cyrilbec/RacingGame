@@ -25,6 +25,7 @@ internal static class CalibrationTargets
     {
         "2024_porsche_992_gt3_r" or "mercedes_amg_gt3" => "gt3",
         "porsche_992_gt3_cup" => "cup",
+        "indycar_2026_road" => "indycar",
         _ => throw new ArgumentException($"Dossier véhicule inconnu : {vehicleFolder}", nameof(vehicleFolder)),
     };
 

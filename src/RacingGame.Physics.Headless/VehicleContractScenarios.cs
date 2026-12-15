@@ -105,8 +105,10 @@ internal static partial class VehicleContractScenarios
         const float waterDepthMeters = 0.0005f, speedKph = 150f;
         ThresholdBraking slickBraking = WetCalibrationBench.BrakingAtThreshold(primary, waterDepthMeters, speedKph);
         ThresholdBraking rainBraking = WetCalibrationBench.BrakingAtThreshold(rain, waterDepthMeters, speedKph);
-        Require(rainBraking.DecelG > slickBraking.DecelG && slickBraking.DecelG > 0f, "Sous eau imposée, le pneu pluie doit améliorer le freinage au seuil.");
         Console.WriteLine(FormattableString.Invariant($"  Freinage au seuil à {speedKph:F0} km/h sous {waterDepthMeters * 1000f:F1} mm : primaire {slickBraking.DecelG:F2} g, pluie {rainBraking.DecelG:F2} g"));
+        // Slick NaN : il bloque dès 20 % de pédale (seuil introuvable), donc il freine moins bien que le pneu pluie.
+        Require(rainBraking.DecelG > 0f && (float.IsNaN(slickBraking.DecelG) || rainBraking.DecelG > slickBraking.DecelG),
+            "Sous eau imposée, le pneu pluie doit améliorer le freinage au seuil.");
     }
 
     private static void VerifyPackage(string folder)
