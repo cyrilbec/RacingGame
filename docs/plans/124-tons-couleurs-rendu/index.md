@@ -27,11 +27,13 @@ Objectif : sur sebring, daytona, long_beach et road_atlanta, dans Unreal et Godo
 
 - Prompt 01 : constantes `FlagWaveGustSpeed` (1,93) et `FlagWaveLiftPhaseRad` (1,2) publiées avec leurs miroirs `RG_*`, lues par les deux clients.
 - Prompt 01 : `PresentationConstants` compte 40 constantes, toutes lues par les deux clients ; ligne périmée `31.32` retirée de `doublons-formules.txt`.
+- Prompt 02 : `render_compare.py` fournit stats|sheet|zones|targets|compare|albedo ; options globales avant la commande (`--config`, `--photos` pour targets/zones, `--captures <dossier>`, `--state` = `sec` par défaut).
+- Prompt 02 : cibles écrites avec 6 décimales (4 décimales faussaient l'écart attendu de +0,10168) ; `targets --write` écrit même avec des MANQUE.
 
 ## Prompts
 
 - [Prompt 01 — Frontière : trois contrôles réparés](prompt-01.md) — Fait
-- [Prompt 02 — Outil de comparaison capture / photo](prompt-02.md) — À faire
+- [Prompt 02 — Outil de comparaison capture / photo](prompt-02.md) — Fait
 - [Prompt 03 — Cibles : zones des photos et cibles par circuit](prompt-03.md) — À faire — dépend de 02
 - [Prompt 04 — Témoins : vues, état initial des deux clients et albédo](prompt-04.md) — À faire — dépend de 03
 - [Prompt 05 — Cœur et contrat : matrices de couleur publiées](prompt-05.md) — À faire — dépend de 01
