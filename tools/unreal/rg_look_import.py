@@ -169,11 +169,28 @@ def layer_road_tone(look, instance, name, layer):
     if name not in look.roads or not look.surface(instance, name):
         return False
     ground.set_scalar(instance, "Specular", ROAD_SPECULAR)
-    # Étape du plan 124 : la diagonale de la matrice publiée (facteur linéaire) ; la matrice complète vient avec le prompt 07.
     color = layer.get("color")
-    ground.set_scalar(instance, "RoadAlbedo", 1.0 if color is None else color[0])
+    if color is not None:   # absente : identité du maître, image inchangée
+        set_matrix(instance, "Road", color)
     ground.set_scalar(instance, "RoadRoughness", layer["roughness"] or 0.0)
     return True
+
+
+def set_matrix(instance, prefix, matrix):
+    """Matrice de couleur publiée (neuf nombres, ligne par ligne) en trois vecteurs <prefix>Matrix0-2 du matériau ; False si le maître ne les expose pas."""
+    if f"{prefix}Matrix0" not in {str(n) for n in MEL.get_vector_parameter_names(instance)}:
+        return False
+    for row in range(3):
+        ground.set_vector(instance, f"{prefix}Matrix{row}", [matrix[3 * row], matrix[3 * row + 1], matrix[3 * row + 2], 1.0])
+    return True
+
+
+def grass_matrix(instance, matrix):
+    return set_matrix(instance, "Grass", matrix)
+
+
+def foliage_matrix(instance, matrix):
+    return set_matrix(instance, "Foliage", matrix)
 
 
 # --- ombres : (composant du maillage) ---
@@ -398,6 +415,8 @@ HANDLERS = {
     ("EmitterKind", "WaterJet"): emitter_water_jet,
     ("LightKind", "Point"): point_light,
     ("VegetationLook", "AlphaCutoffFloor"): alpha_cutoff_floor,
+    ("VegetationLook", "Grass"): grass_matrix,
+    ("VegetationLook", "Foliage"): foliage_matrix,
     ("HostRenderQuality", "Low"): min_quality(0),
     ("HostRenderQuality", "Medium"): min_quality(1),
     ("HostRenderQuality", "High"): min_quality(2),
@@ -574,16 +593,21 @@ class StageLook:
         """Après grass.prepare (qui efface les paramètres des brins). blades : surfaces (nom, instance, coins, UV) de l'herbe ;
         les sols visés sont les instances des matériaux d'herbe opaques."""
         entry = self.look["ground"]
-        if not entry:
+        matrix = (self.look["vegetation"] or {}).get("grass")
+        if not entry and not matrix:
             return
         instances = [surface[1] for surface in blades]
         for name in self.grass_names:
             instance = self.instance(name)
             if instance is not None and parent_name(instance) == "M_RgGroundSimple":
                 instances.append(instance)
-        wanted = [(("GroundStyle", entry["style"]), None)]
-        wanted += [(("GroundLook", field), entry[key]) for key, field in (("tint", "Tint"), ("maxLuma", "MaxLuma"), ("backlight", "Backlight"))
-                   if entry[key]]
+        wanted = []
+        if entry:
+            wanted = [(("GroundStyle", entry["style"]), None)]
+            wanted += [(("GroundLook", field), entry[key]) for key, field in (("tint", "Tint"), ("maxLuma", "MaxLuma"), ("backlight", "Backlight"))
+                       if entry[key]]
+        if matrix:
+            wanted.append((("VegetationLook", "Grass"), matrix))
         for key, _ in wanted:
             self.count(*key, 0)
         for instance in instances:
@@ -611,19 +635,25 @@ class StageLook:
 
     def vegetation(self, models):
         """models : {clé : (maillage, extras, écart)} des arbres 3D importés."""
-        floor = (self.look["vegetation"] or {}).get("alphaCutoffFloor")
-        if floor is None:
+        vegetation = self.look["vegetation"] or {}
+        floor, matrix = vegetation.get("alphaCutoffFloor"), vegetation.get("foliage")
+        if floor is None and not matrix:
             return
-        key = ("VegetationLook", "AlphaCutoffFloor")
-        self.count(*key, 0)
+        wanted = ([(("VegetationLook", "AlphaCutoffFloor"), floor)] if floor is not None else []) + ([(("VegetationLook", "Foliage"), matrix)] if matrix else [])
+        for key, _ in wanted:
+            self.count(*key, 0)
         instances = {}
         for mesh, _, _ in models.values():
             for slot in mesh.get_editor_property("static_materials"):
                 if slot.material_interface is not None:
                     instances[slot.material_interface.get_path_name()] = slot.material_interface
         for instance in instances.values():
-            if HANDLERS[key](instance, floor):
-                self.count(*key)
+            done = False
+            for key, value in wanted:
+                if HANDLERS[key](instance, value):
+                    self.count(*key)
+                    done = True
+            if done:
                 self.save(instance)
 
     def slot_names(self, mesh):

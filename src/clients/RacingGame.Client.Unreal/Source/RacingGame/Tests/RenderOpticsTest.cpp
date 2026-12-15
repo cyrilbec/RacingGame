@@ -17,7 +17,7 @@ bool FRacingRenderOpticsTest::RunTest(const FString& Parameters)
 	FPostProcessSettings S;
 
 	// Effets d'objectif.
-	const float Fringe[3] = { 0.f, 0.6f, 1.5f }, Flare[3] = { 0.f, 0.25f, 0.6f };
+	const float Fringe[3] = { 0.f, 0.2f, 0.5f }, Flare[3] = { 0.f, 0.25f, 0.6f };
 	for (int32 V = 0; V < 3; ++V)
 	{
 		ApplyOpticsTo(&S, RG_HOST_RENDER_SETTING_LENS_EFFECTS, V);

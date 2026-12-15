@@ -49,7 +49,7 @@ namespace RacingRender
 		case RG_HOST_RENDER_SETTING_LENS_EFFECTS:
 			if (S)
 			{
-				static const float Fringe[3] = { 0.f, 0.6f, 1.5f };
+				static const float Fringe[3] = { 0.f, 0.2f, 0.5f };
 				static const float Flare[3] = { 0.f, 0.25f, 0.6f };
 				const int32 I = FMath::Clamp(V, 0, 2);
 				S->bOverride_SceneFringeIntensity = true;
