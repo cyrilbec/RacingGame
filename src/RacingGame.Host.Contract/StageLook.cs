@@ -41,7 +41,7 @@ public sealed record MaterialOverride
 /// <summary>
 /// Calque de surface des matériaux nommés, actif à partir de <see cref="MinQuality"/>. Paramètres par type : <c>Streaks</c> {Strength} ;
 /// <c>SlabTint</c> {Tint, Cells (u, v)} ; <c>WallBlocks</c> {AlbedoMax, JointSpacing, Top, Wear} ; <c>SoilDetail</c> {Tile, Relief,
-/// Pebble, TintScale} ; <c>RoadTone</c> {Albedo, Roughness}. Les paramètres des autres types sont nuls.
+/// Pebble, TintScale (facteur linéaire)} ; <c>RoadTone</c> {Color, Roughness}. Les paramètres des autres types sont nuls.
 /// </summary>
 public sealed record SurfaceLayer
 {
@@ -59,14 +59,22 @@ public sealed record SurfaceLayer
     public float? Relief { get; init; }
     public float? Pebble { get; init; }
     public float? TintScale { get; init; }
-    public float? Albedo { get; init; }
+    /// <summary>Matrice de couleur linéaire du calque <c>RoadTone</c> ; <c>null</c> : rien à appliquer.</summary>
+    public ColorMatrix? Color { get; init; }
     public float? Roughness { get; init; }
 }
 
 /// <summary>Herbe : style, amplitude des plages de teinte (0 à 0,5), luminance maximale et rétroéclairage (0 : aucun).</summary>
 public sealed record GroundLook(GroundStyle Style, float Tint, float MaxLuma, float Backlight);
 
-public sealed record VegetationLook(float? AlphaCutoffFloor);
+/// <summary>
+/// Matrice 3x3 de couleur linéaire, ligne par ligne, calculée par le cœur : <c>c' = max(M × c, 0)</c>, <c>c</c> étant la couleur de base
+/// linéaire du matériau avant l'éclairage.
+/// </summary>
+public readonly record struct ColorMatrix(float M00, float M01, float M02, float M10, float M11, float M12, float M20, float M21, float M22);
+
+/// <summary>Végétation : plancher de coupure alpha et matrices de couleur de l'herbe (sol herbeux et brins) et du feuillage ; <c>null</c> : rien à appliquer.</summary>
+public sealed record VegetationLook(float? AlphaCutoffFloor, ColorMatrix? Grass = null, ColorMatrix? Foliage = null);
 
 public sealed record WaterSurface
 {

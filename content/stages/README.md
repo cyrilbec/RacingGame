@@ -153,9 +153,12 @@ Lu par l'hôte seul ; une autre version est refusée (conversion : `python -I to
 | `road`, `soil.match`, `hiddenNodes` | surfaces en dur, sols meubles, nœuds masqués | inchangées |
 | `multilayer`, `look` (dont `render`, [ci-dessous](#lookrender--réglages-dimage-par-moteur)), `underpasses`, `vegetation.haut` | réglages multicouches, environnement, passages couverts, arbres en Haut | inchangées |
 | `materials` | `match` et `alphaMode`, `alphaCutoff`, `roughnessFactor`, `specularFactor`, `doubleSided`, `shadows`, `anisotropic` | `opaque`, `grass.matte` (`roughnessFactor` 1 et `specularFactor` 0), `walls.posters`, `underpassCasters` |
-| `layers` | `kind`, `match`, `minQuality` et : `Streaks` (`strength`), `SlabTint` (`tint`, `cells`), `WallBlocks` (`albedoMax`, `jointSpacing`, `top`, `wear`), `SoilDetail` (`tile`, `relief`, `pebble`, `tintScale`), `RoadTone` (`albedo`, `roughness`) | `streaks`, `slabs`, `walls`, `soil.overrides`, `roadLook` ; `familiesMinQuality` devient le `minQuality` des calques `Streaks` et `WallBlocks` |
+| `layers` | `kind`, `match`, `minQuality` et : `Streaks` (`strength`), `SlabTint` (`tint`, `cells`), `WallBlocks` (`albedoMax`, `jointSpacing`, `top`, `wear`), `SoilDetail` (`tile`, `relief`, `pebble`, `tintScale`), `RoadTone` (`albedo`, `saturation`, `tint`, `roughness`) | `streaks`, `slabs`, `walls`, `soil.overrides`, `roadLook` ; `familiesMinQuality` devient le `minQuality` des calques `Streaks` et `WallBlocks` |
 | `ground` | `style` (`Classic`, `Varied`), `tint`, `maxLuma`, `backlight`, `names` (regex de matériaux d'herbe sans « grass » dans le nom) | `grass` |
 | `vegetation.alphaCutoffFloor` | alpha sous lequel le feuillage est effacé (0 à 0,45) | `vegetation.alphaFloor` |
+| `vegetation.grass`, `vegetation.foliage` | `gain` (0,3 à 1,5), `saturation` (0 à 1,5), `tint` `[r, v, b]` (chaque terme 0,5 à 1,5) : herbe (sol herbeux et brins) et feuillage ; défauts 1, 1, `[1, 1, 1]` | nouveau |
+
+Couleur (plan 124) : `albedo` de `RoadTone` sert de gain ; `saturation` et `tint` s'ajoutent. Les multiplicateurs sont perceptuels (0,78 assombrit l'image d'environ 22 %) ; le cœur calcule la matrice linéaire `G × T_i × (s × δ + (1 − s) × w)` (`G = gain^2,2`) et la publie en neuf nombres (`color`, `grass`, `foliage` du JSON de scène), `null` si tout est au défaut. `tintScale` de `SoilDetail` est publié en facteur linéaire (`tintScale^2,2`). Valeur hors bornes : ramenée à la borne.
 | `water` | `kind` (`Sea`, `Pool`, `Fountain`), `match` | `water` |
 | `nodes` | `kind`, `nodes` : `WindSway` (nœuds, `amplitude`, `frequency`), `KeepFullDetail` (noms de matériaux) | `flagNodes`, `fullDetail` |
 | `emitters` | `kind` `WaterJet`, `at`, `height`, `lean` | `fountainJets` |

@@ -109,6 +109,105 @@ internal static class FrontiereSceneScenarios
         }
     }
 
+    /// <summary>
+    /// Matrices de couleur (plan 124, contrat-couleur.md) : cas de référence du contrat, bornes, clés absentes ; sur le contenu des quatre
+    /// circuits (sans valeur recopiée), chaque calque <c>RoadTone</c> publie la matrice de <see cref="ColorTone.Matrix"/> pour ses clés relues
+    /// dans le JSON, et <c>Grass</c> et <c>Foliage</c> sont publiés si et seulement si leur bloc d'auteur est à valeurs utiles.
+    /// </summary>
+    public static void VerifyColorMatrices()
+    {
+        Require(ColorTone.Matrix(null, null, null) is null && ColorTone.Matrix(1f, 1f, (1f, 1f, 1f)) is null, "matrice : clés absentes ou par défaut -> null");
+        RequireMatrix(ColorTone.Matrix(0.78f, null, null), [0.57891f, 0, 0, 0, 0.57891f, 0, 0, 0, 0.57891f], "albedo 0,78");
+        RequireMatrix(ColorTone.Matrix(0.72f, null, null), [0.48544f, 0, 0, 0, 0.48544f, 0, 0, 0, 0.48544f], "albedo 0,72");
+        RequireMatrix(ColorTone.Matrix(0.9f, 0.5f, null), [0.48086f, 0.28362f, 0.02863f, 0.08431f, 0.68017f, 0.02863f, 0.08431f, 0.28362f, 0.42519f], "gain 0,9 saturation 0,5");
+        RequireMatrix(ColorTone.Matrix(null, null, (0.9f, 1f, 1.1f)), [0.79311f, 0, 0, 0, 1f, 0, 0, 0, 1.23329f], "teinte 0,9 ; 1 ; 1,1");
+        Require(MathF.Abs(ColorTone.Linear(0.78f) - 0.57891f) < 1e-4f, "tintScale 0,78 -> 0,57891");
+
+        ColorMatrix applied = ColorTone.Matrix(0.9f, 0.5f, null)!.Value;
+        (float r, float g, float b) = (0.10f, 0.20f, 0.04f);
+        float[] got = [applied.M00 * r + applied.M01 * g + applied.M02 * b, applied.M10 * r + applied.M11 * g + applied.M12 * b,
+            applied.M20 * r + applied.M21 * g + applied.M22 * b];
+        float[] expectedColor = [0.10596f, 0.14561f, 0.08216f];
+        for (int i = 0; i < 3; i++) Require(MathF.Abs(got[i] - expectedColor[i]) < 1e-4f, $"matrice appliquée à (0,10 ; 0,20 ; 0,04) : composante {i}");
+
+        // Bornes : gain 0,3 à 1,5 ; saturation 0 à 1,5 ; teinte 0,5 à 1,5.
+        Require(ColorTone.Matrix(9f, 1f, null) is { } high && MathF.Abs(high.M00 - MathF.Pow(1.5f, 2.2f)) < 1e-4f, "gain borné à 1,5");
+        Require(ColorTone.Matrix(0f, 1f, null) is { } low && MathF.Abs(low.M11 - MathF.Pow(0.3f, 2.2f)) < 1e-4f, "gain borné à 0,3");
+        Require(ColorTone.Matrix(null, 9f, null) is { } sat && MathF.Abs(sat.M00 - (1.5f + (1f - 1.5f) * 0.2126f)) < 1e-4f, "saturation bornée à 1,5");
+        Require(ColorTone.Matrix(null, -3f, null) is { } grey && MathF.Abs(grey.M01 - 0.7152f) < 1e-4f && MathF.Abs(grey.M00 - 0.2126f) < 1e-4f, "saturation bornée à 0");
+        Require(ColorTone.Matrix(null, null, (9f, 0f, 1f)) is { } tinted && MathF.Abs(tinted.M00 - MathF.Pow(1.5f, 2.2f)) < 1e-4f
+            && MathF.Abs(tinted.M11 - MathF.Pow(0.5f, 2.2f)) < 1e-4f, "teinte bornée à 0,5 et 1,5");
+
+        // Lecture du vocabulaire : bornes, clés absentes, blocs de végétation.
+        string root = Path.Combine(Path.GetTempPath(), HeadlessEnvironment.UniqueName("rg-look-color-"));
+        try
+        {
+            string file = Path.Combine(root, StageCatalog.PackageDirectory("limites"), "materials_look.json");
+            Directory.CreateDirectory(Path.GetDirectoryName(file)!);
+            File.WriteAllText(file, """
+                {"version": 2,
+                 "layers": [{"kind": "RoadTone", "match": ["a"], "albedo": 9, "saturation": 9, "tint": [9, 0, 1]},
+                            {"kind": "RoadTone", "match": ["b"], "roughness": 0.5},
+                            {"kind": "SoilDetail", "match": ["c"], "tintScale": 0.78}],
+                 "vegetation": {"grass": {"gain": 0.9, "saturation": 0.5}, "foliage": {"tint": [0.9, 1, 1.1]}}}
+                """);
+            StageVocabulary vocabulary = StageVocabulary.Read(new DirectoryContentStore(root), "limites", [], []);
+            RequireMatrix(vocabulary.Layers[0].Color, MatrixValues(ColorTone.Matrix(1.5f, 1.5f, (1.5f, 0.5f, 1f))), "limites : calque aux bornes");
+            Require(vocabulary.Layers[1].Color is null, "limites : calque sans clé de couleur -> null");
+            Require(vocabulary.Layers[2].TintScale is { } scale && MathF.Abs(scale - 0.57891f) < 1e-4f, "limites : tintScale publié en facteur linéaire");
+            RequireMatrix(vocabulary.Grass, [0.48086f, 0.28362f, 0.02863f, 0.08431f, 0.68017f, 0.02863f, 0.08431f, 0.28362f, 0.42519f], "limites : herbe");
+            RequireMatrix(vocabulary.Foliage, [0.79311f, 0, 0, 0, 1f, 0, 0, 0, 1.23329f], "limites : feuillage");
+
+            File.WriteAllText(file, """{"version": 2, "vegetation": {"alphaCutoffFloor": 0.25}}""");
+            StageVocabulary plain = StageVocabulary.Read(new DirectoryContentStore(root), "limites", [], []);
+            Require(plain.Grass is null && plain.Foliage is null && plain.AlphaCutoffFloor == 0.25f, "limites : herbe et feuillage absents -> null");
+        }
+        finally
+        {
+            Directory.Delete(root, true);
+        }
+
+        // Quatre circuits : les clés relues dans le JSON redonnent la matrice publiée.
+        IContentStore store = Store();
+        foreach (string id in new[] { "sebring", "long_beach", "daytona", "road_atlanta" })
+        {
+            using System.Text.Json.JsonDocument document = System.Text.Json.JsonDocument.Parse(
+                File.ReadAllBytes(Path.Combine(GameHostScenarios.FindClientRoot(), StageCatalog.PackageDirectory(id), "materials_look.json")));
+            System.Text.Json.JsonElement json = document.RootElement;
+            RacingGame.Host.StageSceneInfo scene = RacingGame.Host.SessionInfoBuilder.StageScene(store, id) ?? throw new InvalidOperationException($"{id} : description illisible");
+            RacingGame.Host.SurfaceLayer[] published = [.. scene.Look!.Layers.Where(l => l.Kind == RacingGame.Host.SurfaceLayerKind.RoadTone)];
+            System.Text.Json.JsonElement[] authored = json.TryGetProperty("layers", out System.Text.Json.JsonElement layers)
+                ? [.. layers.EnumerateArray().Where(l => l.GetProperty("kind").GetString() == "RoadTone")] : [];
+            Require(published.Length == authored.Length, $"{id} : {published.Length} calques RoadTone publiés pour {authored.Length} écrits");
+            for (int i = 0; i < authored.Length; i++)
+                RequireMatrix(Convert(published[i].Color), MatrixValues(ColorTone.Matrix(Key(authored[i], "albedo"), Key(authored[i], "saturation"), Triple(authored[i]))),
+                    $"{id} : calque RoadTone {i}");
+            System.Text.Json.JsonElement vegetation = default;
+            bool hasVegetation = json.TryGetProperty("vegetation", out vegetation);
+            foreach ((string name, RacingGame.Host.ColorMatrix? matrix) in new[] { ("grass", scene.Look.Vegetation?.Grass), ("foliage", scene.Look.Vegetation?.Foliage) })
+            {
+                bool block = hasVegetation && vegetation.TryGetProperty(name, out System.Text.Json.JsonElement authoredBlock)
+                    && ColorTone.Matrix(Key(authoredBlock, "gain"), Key(authoredBlock, "saturation"), Triple(authoredBlock)) is not null;
+                Require(block == matrix.HasValue, $"{id} : vegetation.{name} publié seulement avec son bloc d'auteur");
+            }
+        }
+
+        static float? Key(System.Text.Json.JsonElement e, string key) => e.TryGetProperty(key, out System.Text.Json.JsonElement v) ? v.GetSingle() : null;
+        static (float, float, float)? Triple(System.Text.Json.JsonElement e) =>
+            e.TryGetProperty("tint", out System.Text.Json.JsonElement t) ? (t[0].GetSingle(), t[1].GetSingle(), t[2].GetSingle()) : null;
+        static ColorMatrix? Convert(RacingGame.Host.ColorMatrix? m) => m is { } c ? new ColorMatrix(c.M00, c.M01, c.M02, c.M10, c.M11, c.M12, c.M20, c.M21, c.M22) : null;
+    }
+
+    private static float[]? MatrixValues(ColorMatrix? m) => m is { } c ? [c.M00, c.M01, c.M02, c.M10, c.M11, c.M12, c.M20, c.M21, c.M22] : null;
+
+    private static void RequireMatrix(ColorMatrix? actual, float[]? expected, string what)
+    {
+        if (expected is null) { Require(actual is null, $"matrice {what} : null attendu"); return; }
+        Require(actual is not null, $"matrice {what} : absente");
+        float[] values = MatrixValues(actual)!;
+        for (int i = 0; i < 9; i++) Require(MathF.Abs(values[i] - expected[i]) < 1e-4f, $"matrice {what} : terme {i} = {values[i]} au lieu de {expected[i]}");
+    }
+
     // Hachage : entrées fixes, valeurs calculées à la main avec GrassBlades.Hash ~454 (LCG 1103515245, masque 0xFFFFFF) en arithmétique 32 bits.
     private static readonly (int X, int Z, int Salt, uint Hash)[] Hashes =
     [

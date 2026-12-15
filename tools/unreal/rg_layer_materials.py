@@ -145,9 +145,9 @@ SOIL_METHODS = "struct FRgSoil\n{\n" + NOISE_METHODS + """    float Fbm(float2 p
 float2 p = float2(Position.y, -Position.x) * 0.01;
 """
 
-# Teinte de Godot multipliée en sRGB (tint · tintScale) : facteur linéaire = TintScale puissance 2,2.
+# TintScale arrive déjà en facteur linéaire (publié par le cœur, plan 124) : aucune puissance ici.
 SOIL_COLOR_HLSL = SOIL_METHODS + """if (Actif < 0.5) return float4(Couleur, Rugosite);
-float3 col = Texture2DSample(Grain, GrainSampler, p * Tuile).rgb * Teinte * pow(max(TintScale, 0.0), 2.2) * (0.9 + 0.2 * rgs.Fbm(p * 0.35));
+float3 col = Texture2DSample(Grain, GrainSampler, p * Tuile).rgb * Teinte * max(TintScale, 0.0) * (0.9 + 0.2 * rgs.Fbm(p * 0.35));
 col *= 0.84 + 0.16 * saturate(rgs.Height(p, Relief, Cailloux) / max(Relief, 1e-3) * 1.2 + 0.5);
 return float4(col, 0.96);"""
 
@@ -161,9 +161,9 @@ float2 g = float2(-hx / (2.0 * e), -hz / (2.0 * e));
 g += (float2(rgs.Noise(p * 260.0), rgs.Noise(p * 260.0 + 51.7)) - 0.5) * 0.9 * (1.0 - smoothstep(0.002, 0.009, fw));
 return float3(-g.y, g.x, 0.0);"""
 
-# Godot multiplie la couleur de base en sRGB et relève la rugosité du matériau (avant sa texture).
+# Facteur linéaire publié par le cœur (diagonale de la matrice) ; relève la rugosité du matériau (avant sa texture).
 ROAD_TONE_HLSL = """if (Actif < 0.5) return float4(Couleur, Rugosite);
-return float4(Couleur * pow(max(Albedo, 0.0), 2.2), max(Rugosite, Plancher));"""
+return float4(Couleur * max(Albedo, 0.0), max(Rugosite, Plancher));"""
 
 # (nom, entrées (nom, type), corps (code, type de sortie, sorties (nom, canaux ou None))).
 FUNCTIONS = (

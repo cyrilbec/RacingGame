@@ -169,7 +169,9 @@ def layer_road_tone(look, instance, name, layer):
     if name not in look.roads or not look.surface(instance, name):
         return False
     ground.set_scalar(instance, "Specular", ROAD_SPECULAR)
-    ground.set_scalar(instance, "RoadAlbedo", 1.0 if layer["albedo"] is None else layer["albedo"])
+    # Étape du plan 124 : la diagonale de la matrice publiée (facteur linéaire) ; la matrice complète vient avec le prompt 07.
+    color = layer.get("color")
+    ground.set_scalar(instance, "RoadAlbedo", 1.0 if color is None else color[0])
     ground.set_scalar(instance, "RoadRoughness", layer["roughness"] or 0.0)
     return True
 

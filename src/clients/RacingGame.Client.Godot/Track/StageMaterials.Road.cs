@@ -43,9 +43,10 @@ internal static partial class StageMaterials
         if (kinds.Count == 0) return 0;
         HashSet<string> added = [.. roadRole];
         Shader shader = GD.Load<Shader>(RoadSurfaceShaderPath);
-        // Calques RoadTone (déjà bornés par l'hôte) : facteur d'albédo (1 par défaut) et rugosité minimale (0 par défaut).
-        Dictionary<string, (float Albedo, float Roughness)> roadLook = tones.ToDictionary(t => t.Key,
-            t => (t.Value.Albedo ?? 1f, t.Value.Roughness ?? 0f));
+        // Calques RoadTone (déjà bornés par l'hôte) : diagonale de la matrice de couleur (1 par défaut ; étape du plan 124, avant la matrice
+        // complète) et rugosité minimale (0 par défaut).
+        Dictionary<string, (Vector3 Diagonal, float Roughness)> roadLook = tones.ToDictionary(t => t.Key,
+            t => (t.Value.Color is { } m ? new Vector3(m.M00, m.M11, m.M22) : Vector3.One, t.Value.Roughness ?? 0f));
         Shader? decalShader = null;
         Dictionary<Material, ShaderMaterial> converted = [];
         int recognised = 0;
@@ -85,17 +86,16 @@ internal static partial class StageMaterials
         return recognised;
     }
 
-    private static ShaderMaterial RoadSurface(Shader shader, BaseMaterial3D original, bool kerb, Dictionary<string, (float Albedo, float Roughness)> roadLook)
+    private static ShaderMaterial RoadSurface(Shader shader, BaseMaterial3D original, bool kerb, Dictionary<string, (Vector3 Diagonal, float Roughness)> roadLook)
     {
         ShaderMaterial road = new() { Shader = shader, ResourceName = original.ResourceName };
         if (original.AlbedoTexture is { } albedo) road.SetShaderParameter("albedo_tex", albedo);
         road.SetShaderParameter("albedo_color", original.AlbedoColor);
         float roughnessFloor = 0f;
-        if (roadLook.TryGetValue(original.ResourceName, out (float Albedo, float Roughness) look))
+        if (roadLook.TryGetValue(original.ResourceName, out (Vector3 Diagonal, float Roughness) look))
         {
-            float factor = look.Albedo;
             Color tint = original.AlbedoColor;
-            road.SetShaderParameter("albedo_color", new Color(tint.R * factor, tint.G * factor, tint.B * factor, tint.A));
+            road.SetShaderParameter("albedo_color", new Color(tint.R * look.Diagonal.X, tint.G * look.Diagonal.Y, tint.B * look.Diagonal.Z, tint.A));
             roughnessFloor = look.Roughness;
         }
         road.SetShaderParameter("uv1_scale", original.Uv1Scale);

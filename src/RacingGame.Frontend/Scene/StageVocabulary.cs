@@ -23,7 +23,7 @@ public sealed record LookLayer(string Kind, IReadOnlyList<string> Match, string 
     public float? Relief { get; init; }
     public float? Pebble { get; init; }
     public float? TintScale { get; init; }
-    public float? Albedo { get; init; }
+    public ColorMatrix? Color { get; init; }
     public float? Roughness { get; init; }
 }
 
@@ -54,6 +54,9 @@ public sealed record StageVocabulary
     public IReadOnlyList<LookLayer> Layers { get; init; } = [];
     public GrassLook? Ground { get; init; }
     public float? AlphaCutoffFloor { get; init; }
+    /// <summary>Matrices de <c>vegetation.grass</c> et <c>vegetation.foliage</c> ; <c>null</c> : bloc absent ou à ses défauts.</summary>
+    public ColorMatrix? Grass { get; init; }
+    public ColorMatrix? Foliage { get; init; }
     public IReadOnlyList<LookWater> Water { get; init; } = [];
     public IReadOnlyList<LookNodes> Nodes { get; init; } = [];
     /// <summary>Entrées <c>emitters</c> de genre <c>WaterJet</c> (seul genre).</summary>
@@ -77,6 +80,8 @@ public sealed record StageVocabulary
                 Layers = [.. Entries(root, "layers").Select(e => Layer(e, materials))],
                 Ground = ReadGround(root),
                 AlphaCutoffFloor = root.TryGetProperty("vegetation", out JsonElement v) && Bounded(v, "alphaCutoffFloor", 0f, 0.45f) is { } floor ? floor : null,
+                Grass = root.TryGetProperty("vegetation", out JsonElement grass) ? Tone(grass, "grass", "gain") : null,
+                Foliage = root.TryGetProperty("vegetation", out JsonElement foliage) ? Tone(foliage, "foliage", "gain") : null,
                 Water = [.. Entries(root, "water").Select(e => new LookWater(Name(e, "kind", "Sea", "Pool", "Fountain"), Select(e, "match", materials)))],
                 Nodes = [.. Entries(root, "nodes").Select(e => Behavior(e, materials, nodes))],
                 Emitters = [.. Entries(root, "emitters").Select(Jet)],
@@ -96,6 +101,14 @@ public sealed record StageVocabulary
     private static float? Number(JsonElement e, string key) => e.TryGetProperty(key, out JsonElement v) ? v.GetSingle() : null;
 
     private static float? Bounded(JsonElement e, string key, float min, float max) => Number(e, key) is { } n ? Math.Clamp(n, min, max) : null;
+
+    private static (float R, float G, float B)? Tint3(JsonElement e) =>
+        e.TryGetProperty("tint", out JsonElement t) ? (t[0].GetSingle(), t[1].GetSingle(), t[2].GetSingle()) : null;
+
+    /// <summary>Matrice d'un bloc <c>vegetation.&lt;name&gt;</c> (clés gain, saturation, tint), <c>null</c> sans bloc ou sans clé utile.</summary>
+    private static ColorMatrix? Tone(JsonElement vegetation, string name, string gainKey) =>
+        vegetation.TryGetProperty(name, out JsonElement block) && block.ValueKind == JsonValueKind.Object
+            ? ColorTone.Matrix(Number(block, gainKey), Number(block, "saturation"), Tint3(block)) : null;
 
     private static bool? Flag(JsonElement e, string key) => e.TryGetProperty(key, out JsonElement v) ? v.GetBoolean() : null;
 
@@ -142,9 +155,9 @@ public sealed record StageVocabulary
             "SoilDetail" => layer with
             {
                 Tile = Bounded(e, "tile", 0.05f, 8f), Relief = Bounded(e, "relief", 0f, 0.15f),
-                Pebble = Bounded(e, "pebble", 0f, 0.08f), TintScale = Bounded(e, "tintScale", 0.2f, 2f),
+                Pebble = Bounded(e, "pebble", 0f, 0.08f), TintScale = Bounded(e, "tintScale", 0.2f, 2f) is { } scale ? ColorTone.Linear(scale) : null,
             },
-            _ => layer with { Albedo = Bounded(e, "albedo", 0.3f, 1.5f), Roughness = Bounded(e, "roughness", 0f, 1f) },
+            _ => layer with { Color = ColorTone.Matrix(Number(e, "albedo"), Number(e, "saturation"), Tint3(e)), Roughness = Bounded(e, "roughness", 0f, 1f) },
         };
     }
 

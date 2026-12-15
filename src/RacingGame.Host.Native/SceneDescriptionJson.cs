@@ -96,12 +96,25 @@ internal sealed record MaterialOverrideJson(string[] Match, string? AlphaMode, f
     bool? DoubleSided, string? Shadows, bool? Anisotropic);
 
 internal sealed record SurfaceLayerJson(string Kind, string[] Match, string MinQuality, float? Strength, float? Tint, float[]? Cells,
-    float? AlbedoMax, float? JointSpacing, float? Top, float? Wear, float? Tile, float? Relief, float? Pebble, float? TintScale, float? Albedo,
-    float? Roughness);
+    float? AlbedoMax, float? JointSpacing, float? Top, float? Wear, float? Tile, float? Relief, float? Pebble, float? TintScale,
+    float? Roughness)
+{
+    /// <summary>Matrice de couleur linéaire (neuf nombres, ligne par ligne) du calque <c>RoadTone</c> ; clé omise si <c>null</c>.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public float[]? Color { get; init; }
+}
 
 internal sealed record GroundLookJson(string Style, float Tint, float MaxLuma, float Backlight);
 
-internal sealed record VegetationLookJson(float? AlphaCutoffFloor);
+internal sealed record VegetationLookJson(float? AlphaCutoffFloor)
+{
+    /// <summary>Matrices de couleur linéaire (neuf nombres, ligne par ligne) de l'herbe et du feuillage ; clé omise si <c>null</c>.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public float[]? Grass { get; init; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public float[]? Foliage { get; init; }
+}
 
 internal sealed record WaterSurfaceJson(string Kind, string[] Match);
 
@@ -224,15 +237,20 @@ internal static class SceneDescriptionJson
         Materials = [.. s.Look.Materials.Select(m => new MaterialOverrideJson([.. m.Match], m.AlphaMode?.ToString(), m.AlphaCutoff,
             m.RoughnessFactor, m.SpecularFactor, m.DoubleSided, m.Shadows?.ToString(), m.Anisotropic))],
         Layers = [.. s.Look.Layers.Select(l => new SurfaceLayerJson(l.Kind.ToString(), [.. l.Match], l.MinQuality.ToString(), l.Strength, l.Tint,
-            l.Cells is { } c ? [c.X, c.Y] : null, l.AlbedoMax, l.JointSpacing, l.Top, l.Wear, l.Tile, l.Relief, l.Pebble, l.TintScale, l.Albedo,
-            l.Roughness))],
+            l.Cells is { } c ? [c.X, c.Y] : null, l.AlbedoMax, l.JointSpacing, l.Top, l.Wear, l.Tile, l.Relief, l.Pebble, l.TintScale,
+            l.Roughness) { Color = l.Color is { } color ? Nine(color) : null })],
         Ground = s.Look.Ground is { } g ? new GroundLookJson(g.Style.ToString(), g.Tint, g.MaxLuma, g.Backlight) : null,
-        Vegetation = s.Look.Vegetation is { } v ? new VegetationLookJson(v.AlphaCutoffFloor) : null,
+        Vegetation = s.Look.Vegetation is { } v ? new VegetationLookJson(v.AlphaCutoffFloor)
+        {
+            Grass = v.Grass is { } grass ? Nine(grass) : null, Foliage = v.Foliage is { } foliage ? Nine(foliage) : null,
+        } : null,
         Water = [.. s.Look.Water.Select(w => new WaterSurfaceJson(w.Kind.ToString(), [.. w.Match]))],
         Nodes = [.. s.Look.Nodes.Select(n => new NodeBehaviorJson(n.Kind.ToString(), [.. n.Nodes], n.Amplitude, n.Frequency))],
         Emitters = [.. s.Look.Emitters.Select(e => new EmitterJson(e.Kind.ToString(), V(e.At), e.Height, V(e.Lean)))],
         Lights = [.. s.Look.Lights.Select(l => new PunctualLightJson(l.Kind.ToString(), V(l.Position), V(l.Color), l.Range, l.Energy, l.CastsShadows))],
     };
+
+    private static float[] Nine(ColorMatrix m) => [m.M00, m.M01, m.M02, m.M10, m.M11, m.M12, m.M20, m.M21, m.M22];
 
     private static RolesJson Roles(StageRolesInfo r) => new([.. r.Road], [.. r.SoilLook], [.. r.HiddenNodes]);
 
