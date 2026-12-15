@@ -1,0 +1,43 @@
+# Chantier « refonte des tests : nettoyage, outils, gel » — index
+
+Orchestrateur : Haiku, thinking low
+
+Objectif : plan 1 sur 3 de la [refonte des tests](../etudes/cadrage-refonte-tests.md). Il retire le code de test mort et sort de l'exécutable de tests les outils et le calibrage (`RacingGame.Harness`, `RacingGame.DevTools`). Il range aussi les scripts Godot dans `tests/godot/`, crée l'entrée unique `tools/test.ps1` et gèle l'ancienne suite.
+
+## Prompt de lancement (à coller dans une nouvelle session)
+
+> /launch-plan 125-refonte-tests-nettoyage
+
+## Règles communes
+
+- **Aucun comportement du jeu ne change.** Le code se déplace, il ne se réécrit pas. Aucune assertion, aucun seuil et aucun libellé de contrôle ne change, sauf ce qu'un prompt prévoit expressément.
+- **Garde anti-régression** : la liste `RG_LIST=1` (suite et banc) est comparée à `controles-apres-retraits.txt` à chaque prompt à partir du 03. Le compte rendu énumère chaque écart.
+- **Arrêt entre 01 et 02** : le prompt 02 attend que l'utilisateur ait écrit `Validé : oui` en tête de `retraits.md`.
+- **Validation** : celle d'`AGENTS.md`, avec deux précisions :
+  - jamais de suite headless complète, de passe Godot complète, de `verify.ps1` ni de `verify-quick.ps1` (refus de l'utilisateur du 2026-12-15) ;
+  - un échec préexistant se démontre dans un worktree sur `origin/main`, jamais par `git stash`.
+
+## Contrats figés
+
+- [contrat-retraits.md](contrat-retraits.md) : format de `retraits.md` et de `controles-avant.txt`, catégories, actions.
+- [contrat-projets.md](contrat-projets.md) : projets Harness et DevTools, règle de placement, câblage, invariant `RG_LIST`.
+- [contrat-outils.md](contrat-outils.md) : drapeaux déplacés, prompt par prompt, et leurs appelants.
+- [contrat-calibrage.md](contrat-calibrage.md) : `--calibration-report`, sortie des `RunTuned`, contrôle transitoire.
+- [contrat-test-ps1.md](contrat-test-ps1.md) : paliers et comportement de `tools/test.ps1`, enveloppe `verify.ps1`.
+
+## Acquis
+
+- Aucun prompt fait pour l'instant.
+
+## Prompts
+
+- [Prompt 01 — Inventaire des retraits](prompt-01.md) — À faire
+- [Prompt 02 — Retraits validés](prompt-02.md) — À faire — dépend de 01
+- [Prompt 03 — Bibliothèque RacingGame.Harness](prompt-03.md) — À faire — dépend de 02
+- [Prompt 04 — RacingGame.DevTools et outils purs](prompt-04.md) — À faire — dépend de 03
+- [Prompt 05 — Outils mêlés aux scénarios](prompt-05.md) — À faire — dépend de 04
+- [Prompt 06 — Rapport de calibrage, fin de RunTuned](prompt-06.md) — À faire — dépend de 05
+- [Prompt 07 — Scripts Godot dans tests/godot](prompt-07.md) — À faire — dépend de 02
+- [Prompt 08 — Entrée unique tools/test.ps1](prompt-08.md) — À faire — dépend de 06, 07
+- [Prompt 09 — Gel de l'ancienne suite](prompt-09.md) — À faire — dépend de 08
+- [Prompt 10 — Finalisation](prompt-10.md) — À faire — dépend de 09
