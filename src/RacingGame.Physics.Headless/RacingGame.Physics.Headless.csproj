@@ -35,5 +35,6 @@
     <None Include="..\..\content\stages\**\*.json;..\..\content\stages\**\*.bin"
           Link="stages\%(RecursiveDir)%(Filename)%(Extension)"
           CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <None Include="gel.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

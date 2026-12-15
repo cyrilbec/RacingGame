@@ -1,3 +1,5 @@
+using System.Runtime.CompilerServices;
+
 namespace RacingGame.Physics.Headless;
 
 /// <summary>Bloquant : verdict de la suite. Banc : mesure du temps réel ou du coût, verdict propre à la machine (--bench).</summary>
@@ -15,6 +17,9 @@ internal sealed record Check(string Name, CheckKind Kind, Action Body, string? S
 /// </summary>
 internal sealed class CheckRegistry
 {
+    /// <summary>Libellés figés (gel.txt), lus une fois par processus ; null si le fichier est absent (aucune vérification).</summary>
+    internal static readonly HashSet<string>? GelLabels = LoadGel();
+
     private readonly List<Check> _checks = [];
     private readonly HashSet<string> _names = new(StringComparer.Ordinal);
 
@@ -30,6 +35,24 @@ internal sealed class CheckRegistry
     private void Add(string name, CheckKind kind, Action body)
     {
         if (!_names.Add(name)) throw new InvalidOperationException($"libellé de contrôle en double : {name}");
+        if (GelLabels is not null && !GelLabels.Contains(name))
+            throw new InvalidOperationException($"contrôle hors gel (gel.txt) : {name}");
         _checks.Add(new Check(name, kind, body, Stage));
+    }
+
+    /// <summary>gel.txt à côté de ce fichier source (Runner/ → racine du projet), sinon à côté du binaire.</summary>
+    private static HashSet<string>? LoadGel([CallerFilePath] string source = "")
+    {
+        string[] candidates =
+        [
+            Path.GetFullPath(Path.Combine(Path.GetDirectoryName(source) ?? "", "..", "gel.txt")),
+            Path.Combine(AppContext.BaseDirectory, "gel.txt"),
+        ];
+        string? path = candidates.FirstOrDefault(File.Exists);
+        if (path is null) return null;
+        return File.ReadAllLines(path)
+            .Select(line => line.Trim())
+            .Where(line => line.Length > 0 && !line.StartsWith('#'))
+            .ToHashSet(StringComparer.Ordinal);
     }
 }

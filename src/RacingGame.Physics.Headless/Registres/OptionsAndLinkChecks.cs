@@ -64,5 +64,15 @@ internal static class OptionsAndLinkChecks
         c.Run("contrôles : télémétrie FFB (points publiés seulement HUD actif, 0 octet par Tick)", ControlsHostScenarios.TelemetrieFfb);
         c.Run("contrôles : présentation (Transmission, GearDiagnostic, cadences)", ControlsHostScenarios.Presentation);
         c.Run("frontière : refus de rapport (motif publié dans FrameView.GearDiagnostic et HostBuffers)", ControlsHostScenarios.GearRefusal);
+        c.Run("gel : gel.txt égal au registre", () => VerifierGel(c.Registered()));
+    }
+
+    /// <summary>Lignes de gel.txt sans contrôle enregistré : un contrôle retiré sort aussi du gel.</summary>
+    private static void VerifierGel(IReadOnlyList<Check> enregistres)
+    {
+        if (CheckRegistry.GelLabels is null) throw new InvalidOperationException("gel.txt introuvable : rien à comparer au registre");
+        HashSet<string> noms = enregistres.Select(check => check.Name).ToHashSet(StringComparer.Ordinal);
+        string[] absents = CheckRegistry.GelLabels.Where(label => !noms.Contains(label)).Order(StringComparer.Ordinal).ToArray();
+        if (absents.Length > 0) throw new InvalidOperationException($"gel.txt : {absents.Length} ligne(s) non enregistrée(s) : " + string.Join(" | ", absents));
     }
 }

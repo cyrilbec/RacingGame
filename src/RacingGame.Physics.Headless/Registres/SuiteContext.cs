@@ -31,7 +31,8 @@ internal sealed class SuiteContext(
     string porscheConfigPath,
     string referenceVehicle,
     string secondVehicle,
-    bool updateFingerprints)
+    bool updateFingerprints,
+    Func<IReadOnlyList<Check>> registered)
 {
     /// <summary>Contrôle bloquant de la suite.</summary>
     public Action<string, Action> Run { get; } = run;
@@ -68,4 +69,7 @@ internal sealed class SuiteContext(
     public string SecondVehicle { get; } = secondVehicle;
 
     public bool UpdateFingerprints { get; } = updateFingerprints;
+
+    /// <summary>Contrôles enregistrés jusqu'ici (gel.txt).</summary>
+    public Func<IReadOnlyList<Check>> Registered { get; } = registered;
 }

@@ -19,7 +19,7 @@ Après une modification, seuls les contrôles qui la concernent tournent :
 
 ## Scénarios et seuils
 
-- Ajouter ou compléter un scénario quand un comportement nouveau ou corrigé échappe aux assertions existantes.
+- La suite headless est gelée (`gel.txt`) : un comportement nouveau ou corrigé se prouve d'abord par un contrôle existant ; un ajout exige sa ligne dans `gel.txt` et une justification dans le commit.
 - `RacingGame.Physics.Headless` couvre règles de conduite, physique, chrono, profils, traitement du retour de force. Physique : pas fixe, entrées reproductibles, tolérances liées au comportement attendu.
 - Interactions Godot : scripts `tests/godot/verify_*.gd`.
 - Contrôles : tout `Run` est un invariant (déterminisme, contrats, architecture, formules) ; l'empreinte (`solver-m1.json`) est régénérée par le prompt qui change le comportement. Un réglage se compare à une bande de `targets/<véhicule>.json` (confiance `estimate` non bloquante) et se lit par `--calibration-report` de `RacingGame.DevTools` (`--strict` : code 1 si une bande bloquante est hors cible). Le contrôle transitoire « calibrage : bandes bloquantes » garde les bandes non `estimate` jusqu'au plan 3. Détails : `src/RacingGame.Physics.Headless/README.md`, section « Rapport de calibrage ».

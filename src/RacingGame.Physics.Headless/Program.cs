@@ -112,7 +112,7 @@ StageSetup Sebring() => sebringStage.Value;
 // Dépendances partagées des registres de contrôles (Registres/) : aucune logique, cf. SuiteContext.
 SuiteContext c = new(Run, Bench, stage => registry.Stage = stage, HarnessLoader.LoadSpecs, HarnessLoader.LoadConfiguration, VehicleManifest,
     LoadStage, Sebring, sebringStage, packagesDirectory, stagesDirectory, porscheConfigPath, ReferenceVehicle, SecondVehicle,
-    updateFingerprints);
+    updateFingerprints, () => registry.Checks);
 TracksideChecks.Register(c);
 
 if (options.FfbTracePath is { } ffbTracePath)
