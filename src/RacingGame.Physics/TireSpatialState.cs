@@ -65,12 +65,22 @@ public sealed partial class TireSpatialState
             float blanket = wheel < 2 ? blanketFrontC : blanketRearC;
             float start = blanket > 0f ? blanket : airC;
             SetTemperatures(wheel, start, start, start);
-            _pressureBar[wheel] = Math.Clamp(GasPressureBar(thermal.ColdPressureBar, start), .5f, 5f);
+            _pressureBar[wheel] = Math.Clamp(GasPressureBar(thermal.ColdPressureBar, start), 0f, 5f);
         }
     }
 
     internal static float GasPressureBar(float coldPressureBar, float gasC) =>
         (coldPressureBar + AtmosphericPressureBar) * (273.15f + gasC) / (273.15f + 20f) - AtmosphericPressureBar;
+
+    /// <summary>Gauge pressure after the leak of one step. The gas pressure is absolute: the remaining air mass fraction multiplies
+    /// <c>p_rel + atmosphere</c>, so at constant temperature the gauge pressure falls by <paramref name="leakBarPerSecond"/> bar per
+    /// second down to 0 (a flat tyre). The mass fraction falls by <c>leak · dt / p_abs</c>.</summary>
+    internal static float LeakedPressureBar(float gaugeBar, ref float airMass, float leakBarPerSecond, float dt)
+    {
+        float absolute = gaugeBar + AtmosphericPressureBar;
+        airMass = MathF.Max(0f, airMass - leakBarPerSecond * dt / absolute);
+        return MathF.Max(0f, absolute * airMass - AtmosphericPressureBar);
+    }
 
     /// <summary>Sets every tread cell, the carcass and the inner gas of one wheel (checks and tools).</summary>
     internal void SetTemperatures(int wheel, float surfaceC, float bulkC, float gasC)
@@ -183,14 +193,10 @@ public sealed partial class TireSpatialState
         }
         float mean = MeanTemperature(wheel);
         _carcassC[wheel] = Math.Clamp(_carcassC[wheel] + (mean - _carcassC[wheel]) * Math.Clamp(dt / settings.CarcassTimeSeconds, 0f, 1f), ambientC - 10f, 180f);
-        float pressure = settings.NominalPressureBar * (273.15f + _carcassC[wheel]) / (273.15f + 20f);
+        float pressure = GasPressureBar(settings.NominalPressureBar, _carcassC[wheel]);
         if (_leakBarPerSecond[wheel] > 0f || _airMass[wheel] < 1f)
-        {
-            float excess = MathF.Max(.01f, pressure - AtmosphericPressureBar);
-            _airMass[wheel] = MathF.Max(0f, _airMass[wheel] - _leakBarPerSecond[wheel] * dt / excess);
-            pressure = AtmosphericPressureBar + excess * _airMass[wheel];
-        }
-        _pressureBar[wheel] = Math.Clamp(pressure, .5f, 5f);
+            pressure = LeakedPressureBar(pressure, ref _airMass[wheel], _leakBarPerSecond[wheel], dt);
+        _pressureBar[wheel] = Math.Clamp(pressure, 0f, 5f);
     }
 
     private void StepThreeNodes(int wheel, float dt, float airC, float speedMps, float rotationRadPerSec,
@@ -263,12 +269,8 @@ public sealed partial class TireSpatialState
             (bulkToGasW - thermal.GasToAirWPerC * (gasC - airC)), airC - 10f, 180f);
         float pressure = GasPressureBar(thermal.ColdPressureBar, _gasC[wheel]);
         if (_leakBarPerSecond[wheel] > 0f || _airMass[wheel] < 1f)
-        {
-            float excess = MathF.Max(.01f, pressure - AtmosphericPressureBar);
-            _airMass[wheel] = MathF.Max(0f, _airMass[wheel] - _leakBarPerSecond[wheel] * dt / excess);
-            pressure = AtmosphericPressureBar + excess * _airMass[wheel];
-        }
-        _pressureBar[wheel] = Math.Clamp(pressure, .5f, 5f);
+            pressure = LeakedPressureBar(pressure, ref _airMass[wheel], _leakBarPerSecond[wheel], dt);
+        _pressureBar[wheel] = Math.Clamp(pressure, 0f, 5f);
     }
 
     private static int Index(int wheel, int lane, int sector)

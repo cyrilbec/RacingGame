@@ -101,8 +101,11 @@ internal sealed partial class FfbPhysicsScenarios
                 $"patinage RMS {spin.RmsNm:F4} (crête {spin.PeakNm:F3})");
             Require(lockUp.RmsNm >= .2f && lockUp.DominantHz is >= 10f and <= 40f, $"{hz} Hz : blocage : RMS {lockUp.RmsNm:F3} N·m, pic à {lockUp.DominantHz:F0} Hz (attendu >= 0,2 N·m et 10 à 40 Hz)");
             Require(abs.RmsNm >= .2f && abs.DominantHz is >= 10f and <= 40f, $"{hz} Hz : ABS : RMS {abs.RmsNm:F3} N·m, pic à {abs.DominantHz:F0} Hz (attendu >= 0,2 N·m et 10 à 40 Hz)");
-            Require(MathF.Abs(abs.DominantHz - abs.CyclesPerSecond) <= .2f * abs.CyclesPerSecond + 2f,
-                $"{hz} Hz : le pic de l’ABS ({abs.DominantHz:F0} Hz) doit suivre les cycles du modulateur ({abs.CyclesPerSecond:F1} par seconde et par roue)");
+            // La crémaillère somme les deux roues avant : leurs cycles décalés (et la précession des roues, modulée par l'ABS) peuvent
+            // placer le pic sur le double de la cadence par roue (25 Hz pour 13,3 cycles/s, Porsche 992 GT3 R à 400 Hz).
+            static bool Tracks(float peak, float cycles) => MathF.Abs(peak - cycles) <= .2f * cycles + 2f || MathF.Abs(peak - 2f * cycles) <= .4f * cycles + 2f;
+            Require(Tracks(abs.DominantHz, abs.CyclesPerSecond),
+                $"{hz} Hz : le pic de l’ABS ({abs.DominantHz:F0} Hz) doit suivre les cycles du modulateur ou leur double ({abs.CyclesPerSecond:F1} par seconde et par roue)");
             Require(lockUp.BandRatio >= .1f && abs.BandRatio >= .1f, $"{hz} Hz : le contenu doit être concentré dans une bande (parts {lockUp.BandRatio:P0}, {abs.BandRatio:P0})");
             Require(spin.RmsNm < .05f, $"{hz} Hz : le patinage ne doit rien mettre sur les pivots avant d’une propulsion ({spin.RmsNm:F4} N·m)");
         }

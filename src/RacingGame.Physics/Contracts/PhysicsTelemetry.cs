@@ -103,6 +103,8 @@ public readonly record struct WheelTelemetry(
     public float LateralForcePivotMomentNm { get; init; }
     public float RollingAligningPivotMomentNm { get; init; }
     public float StaticTwistPivotMomentNm { get; init; }
+    /// <summary>Gyroscopic moment of the wheel spin about the steering pivot (N.m, sign of the other pivot moments); part of <see cref="SteeringPivotMomentNm"/>.</summary>
+    public float GyroscopicPivotMomentNm { get; init; }
     public float WheelToColumnRatio { get; init; }
     public float SteeringAngleRadians { get; init; }
     public float CamberAngleRadians { get; init; }

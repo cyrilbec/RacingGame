@@ -128,6 +128,7 @@ internal sealed partial class PowertrainModel
         wheelDriveTorques.CopyTo(_previousWheelDriveTorques);
         float nextEngineSpeed = MathF.Max(0f, engineFreeSpeed - clutchTorque * engineResponse);
         _engineRpm = nextEngineSpeed * RpmPerRadPerSecond;
+        EngineAngularAcceleration = (nextEngineSpeed - engineSpeed) / dt;
         float slip = nextEngineSpeed - _transmissionInputSpeed;
         float averageEngineSpeed = 0.5f * (engineSpeed + nextEngineSpeed);
         float averageShaftSpeed = 0.5f * (shaftSpeed + _transmissionInputSpeed);
@@ -156,7 +157,7 @@ internal sealed partial class PowertrainModel
         ratio = GearboxModel.GearRatio(in specs, Gearbox.ShiftTargetGear) * specs.FinalDriveRatio;
         float speedGap = Gearbox.ShiftDrivenWheelSpeed * ratio - shaftSpeed;
         float responseTime = MathF.Max(0.015f, settings.SynchronizationSeconds * 0.23f);
-        return Math.Clamp(speedGap * shaftInertia / responseTime, -70f, 70f);
+        return Math.Clamp(speedGap * shaftInertia / responseTime, -settings.Tune.SynchronizerTorqueLimitNm, settings.Tune.SynchronizerTorqueLimitNm);
     }
 
     private float GetClutchEngagement(in VehicleSpecs specs, in DriverInputs inputs, ClutchDynamicsSpecs clutch,

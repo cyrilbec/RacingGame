@@ -9,17 +9,6 @@ internal readonly record struct CenterDriverInputs(float Throttle, float Brake, 
 /// <summary>Pure axle and centre differential torque split (wheel side of the drivetrain).</summary>
 internal static class DifferentialModel
 {
-    /// <summary>Fraction of axle torque locked by the clutch-pack ramp.</summary>
-    internal const float ClutchRampLockFraction = 0.3f;
-    /// <summary>Fraction of total torque locked by the centre differential.</summary>
-    internal const float CenterLockFraction = 0.25f;
-    /// <summary>Viscous coupling torque cap as a fraction of total torque.</summary>
-    internal const float ViscousTorqueFraction = 0.4f;
-    /// <summary>Centre lock gain per rad/s of front-rear speed difference.</summary>
-    internal const float CenterSpeedGain = 0.03f;
-    /// <summary>Upper bound of the centre lock speed correction.</summary>
-    internal const float CenterSpeedCorrectionMax = 0.2f;
-
     /// <summary>Left wheel torque of an axle: half the axle torque minus the locking transfer. <paramref name="resistanceDifference"/> (left minus right tire resistance, N·m) is read by the spool only.</summary>
     internal static float AxleLeftTorque(in ActiveDiffConfig diff, bool driving, float axleTorque, float leftRightSpeed,
         float sideInertiaKgM2, float dt, float resistanceDifference = 0f)
@@ -36,7 +25,9 @@ internal static class DifferentialModel
                 {
                     float lockPercent = driving ? diff.AccelerationLockPercent : diff.DecelerationLockPercent;
                     float rampLock = Math.Clamp(lockPercent * 0.01f * diff.AxleSpeedDifferenceSensitivity, 0f, 1f);
-                    limit = diff.PreloadNm + MathF.Abs(axleTorque) * rampLock * ClutchRampLockFraction;
+                    // Same convention as RampLimitedSlip: the lock torque (left minus right) is the sum of the preload and the
+                    // ramp term, and each side carries half of it.
+                    limit = 0.5f * (diff.PreloadNm + MathF.Abs(axleTorque) * rampLock * diff.ClutchRampLockFraction);
                 }
                 break;
             case DifferentialKind.Spool:
@@ -56,11 +47,12 @@ internal static class DifferentialModel
         float speedDifference = frontSpeed - rearSpeed;
         if (viscousNmPerRadPerSec > 0f)
         {
-            float viscousLimit = MathF.Min(MathF.Abs(speedDifference) * viscousNmPerRadPerSec, MathF.Abs(totalTorque) * ViscousTorqueFraction);
+            // A viscous coupling transmits c·Δω whatever the input torque; LimitTransfer only keeps it from reversing the speed difference.
+            float viscousLimit = MathF.Abs(speedDifference) * viscousNmPerRadPerSec;
             return totalTorque * 0.5f - LimitTransfer(speedDifference, viscousLimit, sideInertiaKgM2, dt);
         }
 
-        float limit = diff.PreloadNm + MathF.Abs(totalTorque) * ComputeCenterLock(diff, inputs, speedDifference) * CenterLockFraction;
+        float limit = diff.PreloadNm + MathF.Abs(totalTorque) * ComputeCenterLock(diff, inputs, speedDifference) * diff.CenterLockFraction;
         return totalTorque * 0.5f - LimitTransfer(speedDifference, limit, sideInertiaKgM2, dt);
     }
 
@@ -73,7 +65,7 @@ internal static class DifferentialModel
         float acceleration = diff.AccelerationLockPercent * 0.01f * inputs.Throttle * diff.ThrottleSensitivity;
         float deceleration = diff.DecelerationLockPercent * 0.01f * inputs.Brake * diff.BrakeSensitivity;
         float turnRelease = Math.Clamp(MathF.Abs(inputs.SteeringWheelAngleRad) / MathF.Max(inputs.SteeringRatio * 0.5f, 0.1f), 0f, 1f) * diff.SteeringSensitivity;
-        float speedCorrection = Math.Clamp(MathF.Abs(speedDifference) * diff.AxleSpeedDifferenceSensitivity * CenterSpeedGain, 0f, CenterSpeedCorrectionMax);
+        float speedCorrection = Math.Clamp(MathF.Abs(speedDifference) * diff.AxleSpeedDifferenceSensitivity * diff.CenterSpeedGain, 0f, diff.CenterSpeedCorrectionMax);
         return Math.Clamp(acceleration + deceleration - turnRelease + speedCorrection, 0f, 1f);
     }
 }

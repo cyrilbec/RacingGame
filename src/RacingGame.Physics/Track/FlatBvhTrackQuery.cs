@@ -21,6 +21,7 @@ public sealed class FlatBvhTrackQuery : ITrackQuery, ITrackCollisionQuery
     private struct Node
     {
         public Vector2 Min, Max;
+        public float ZMin, ZMax;
         public int Left, Right, Start, Count;
     }
     private readonly record struct Barrier(Vector2 A, Vector2 B, float MinZ, float MaxZ, float Restitution, float Friction);
@@ -67,6 +68,25 @@ public sealed class FlatBvhTrackQuery : ITrackQuery, ITrackCollisionQuery
         if (_barriers.Length > 0) BuildBarriers(0, _barriers.Length, ref barrierNext);
     }
 
+    /// <summary>Highest a surface may sit above the queried point and still support it: the point is a hub or a probe
+    /// above the ground, so a deck higher than this (a bridge over the point) is not the ground.</summary>
+    internal const float SurfaceReachMeters = 1f;
+    /// <summary>Height gap under which two overlapping triangles are one surface (kerb laid on asphalt): the legacy
+    /// order (<c>preferEarlierTriangles</c>, then first found) decides between them.</summary>
+    internal const float CoplanarToleranceMeters = .25f;
+    private const float HeightSlack = .01f;
+
+    // Among the triangles holding (X, Y): the highest surface not above p.Z + reach, else the lowest one above it;
+    // surfaces within the coplanar tolerance of each other keep the legacy order.
+    private bool Better(float h, int index, float bestH, int bestIndex, float reach)
+    {
+        bool ok = h <= reach;
+        if (ok != (bestH <= reach)) return ok;
+        float d = h - bestH;
+        if (MathF.Abs(d) <= CoplanarToleranceMeters) return _preferEarlierTriangles && index < bestIndex;
+        return ok ? d > 0f : d < 0f;
+    }
+
     public bool TryQuery(in Vector3 p, out TrackSurfaceSample sample)
     {
         sample = default;
@@ -74,11 +94,18 @@ public sealed class FlatBvhTrackQuery : ITrackQuery, ITrackCollisionQuery
         Span<int> stack = stackalloc int[64];
         int top = 0;
         int bestTriangle = int.MaxValue;
+        float bestH = 0f, reach = p.Z + SurfaceReachMeters;
         stack[top++] = 0;
         while (top > 0)
         {
             Node node = _nodes[stack[--top]];
             if (p.X < node.Min.X || p.X > node.Max.X || p.Y < node.Min.Y || p.Y > node.Max.Y) continue;
+            if (bestTriangle != int.MaxValue)
+            {
+                // A node whose heights cannot beat the best surface is not visited (single-level tracks stop early).
+                if (bestH <= reach ? node.ZMax + HeightSlack < bestH - CoplanarToleranceMeters || node.ZMin - HeightSlack > reach
+                                   : node.ZMin - HeightSlack > bestH + CoplanarToleranceMeters) continue;
+            }
             if (node.Count == 0)
             {
                 if (top + 2 > stack.Length) return false;
@@ -89,10 +116,9 @@ public sealed class FlatBvhTrackQuery : ITrackQuery, ITrackCollisionQuery
             for (int j = node.Start; j < node.Start + node.Count; j++)
             {
                 int index = _order[j];
-                if (index >= bestTriangle) continue;
-                if (!TrySampleTriangle(j, index, in p, ref sample)) continue;
-                if (!_preferEarlierTriangles) return true;
-                bestTriangle = index;
+                if (!TrySampleTriangle(j, index, in p, out TrackSurfaceSample candidate)) continue;
+                if (bestTriangle != int.MaxValue && !Better(candidate.HeightMeters, index, bestH, bestTriangle, reach)) continue;
+                sample = candidate; bestH = candidate.HeightMeters; bestTriangle = index;
             }
         }
         return bestTriangle != int.MaxValue;
@@ -106,22 +132,23 @@ public sealed class FlatBvhTrackQuery : ITrackQuery, ITrackCollisionQuery
     {
         sample = default;
         int bestTriangle = int.MaxValue;
+        float bestH = 0f, reach = p.Z + SurfaceReachMeters;
         foreach (int j in slots)
         {
             Node leaf = _nodes[_slotLeaf[j]];
             if (p.X < leaf.Min.X || p.X > leaf.Max.X || p.Y < leaf.Min.Y || p.Y > leaf.Max.Y) continue;
             int index = _order[j];
-            if (index >= bestTriangle) continue;
-            if (!TrySampleTriangle(j, index, in p, ref sample)) continue;
-            if (!_preferEarlierTriangles) return true;
-            bestTriangle = index;
+            if (!TrySampleTriangle(j, index, in p, out TrackSurfaceSample candidate)) continue;
+            if (bestTriangle != int.MaxValue && !Better(candidate.HeightMeters, index, bestH, bestTriangle, reach)) continue;
+            sample = candidate; bestH = candidate.HeightMeters; bestTriangle = index;
         }
         return bestTriangle != int.MaxValue;
     }
 
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
-    private bool TrySampleTriangle(int j, int index, in Vector3 p, ref TrackSurfaceSample sample)
+    private bool TrySampleTriangle(int j, int index, in Vector3 p, out TrackSurfaceSample sample)
     {
+        sample = default;
         Vector4 bounds = _leafBounds[j];
         if (p.X < bounds.X || p.Y < bounds.Y || p.X > bounds.Z || p.Y > bounds.W) return false;
         ref readonly TrackTriangle tri = ref _triangles[index];
@@ -250,14 +277,14 @@ public sealed class FlatBvhTrackQuery : ITrackQuery, ITrackCollisionQuery
     private int Build(int start, int count, ref int next)
     {
         int index = next++;
-        Bounds(start, count, out Vector2 min, out Vector2 max);
-        _nodes[index] = new Node { Min = min, Max = max, Start = start, Count = count };
+        Bounds(start, count, out Vector2 min, out Vector2 max, out float zMin, out float zMax);
+        _nodes[index] = new Node { Min = min, Max = max, ZMin = zMin, ZMax = zMax, Start = start, Count = count };
         if (count <= LeafSize) return index;
         bool splitX = max.X - min.X >= max.Y - min.Y;
         Array.Sort(_order, start, count, Comparer<int>.Create((a, b) => Center(a, splitX).CompareTo(Center(b, splitX))));
         int half = count / 2;
         int left = Build(start, half, ref next), right = Build(start + half, count - half, ref next);
-        _nodes[index] = new Node { Min = min, Max = max, Left = left, Right = right };
+        _nodes[index] = new Node { Min = min, Max = max, ZMin = zMin, ZMax = zMax, Left = left, Right = right };
         return index;
     }
 
@@ -282,12 +309,15 @@ public sealed class FlatBvhTrackQuery : ITrackQuery, ITrackCollisionQuery
 
     private float BarrierCenter(int i, bool x) => x ? (_barriers[i].A.X + _barriers[i].B.X) * .5f : (_barriers[i].A.Y + _barriers[i].B.Y) * .5f;
 
-    private void Bounds(int start, int count, out Vector2 min, out Vector2 max)
+    private void Bounds(int start, int count, out Vector2 min, out Vector2 max, out float zMin, out float zMax)
     {
         min = new Vector2(float.PositiveInfinity); max = new Vector2(float.NegativeInfinity);
+        zMin = float.PositiveInfinity; zMax = float.NegativeInfinity;
         for (int i = start; i < start + count; i++)
         {
             TrackTriangle t = _triangles[_order[i]];
+            zMin = MathF.Min(zMin, MathF.Min(t.A.Z, MathF.Min(t.B.Z, t.C.Z)));
+            zMax = MathF.Max(zMax, MathF.Max(t.A.Z, MathF.Max(t.B.Z, t.C.Z)));
             min = Vector2.Min(min, new Vector2(MathF.Min(t.A.X, MathF.Min(t.B.X, t.C.X)), MathF.Min(t.A.Y, MathF.Min(t.B.Y, t.C.Y))));
             max = Vector2.Max(max, new Vector2(MathF.Max(t.A.X, MathF.Max(t.B.X, t.C.X)), MathF.Max(t.A.Y, MathF.Max(t.B.Y, t.C.Y))));
         }

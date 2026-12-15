@@ -48,6 +48,16 @@ public struct VehicleSpecs
     }
     /// <summary>Wheel radius of an axle (m): per-wheel contact, height and geometry sites use it, the drive-axle sites use <see cref="WheelRadiusMeters"/>.</summary>
     public readonly float WheelRadius(bool front) => front ? FrontWheelRadiusMeters : WheelRadiusMeters;
+
+    /// <summary>Radius (m) turning the driven wheel angular speed into road speed: the driven axle's, or on all-wheel drive the harmonic mean
+    /// of both (the driven speed is the average of the axle angular speeds).</summary>
+    internal readonly float DrivenWheelRadiusMeters => Drivetrain switch
+    {
+        Drivetrain.Fwd => FrontWheelRadiusMeters,
+        Drivetrain.Rwd => WheelRadiusMeters,
+        _ => FrontWheelRadiusMeters == WheelRadiusMeters ? WheelRadiusMeters
+            : 2f / (1f / FrontWheelRadiusMeters + 1f / WheelRadiusMeters)
+    };
     /// <summary>Full tire section width. A missing width scales with the wheel radius.</summary>
     public float? TireWidthMeters;
     public TireModelSettings? FrontTireModel;
@@ -223,7 +233,7 @@ public struct VehicleSpecs
                 !ChassisInertia.IsFinite(CenterOfMassFromAxleMidpointMeters) ||
                 !(MathF.Abs(CenterOfMassLateralOffsetMeters) <
                   (RearTrackMeters + (FrontTrackMeters - RearTrackMeters) * FrontWeightDistribution) * 0.5f) ||
-                ChassisCollisionSpheres is not { Length: > 0 and <= 12 } ||
+                ChassisCollisionSpheres is not { Length: > 0 and <= 16 } ||
                 ChassisCollisionSpheres.Any(sphere => !sphere.IsValid) ||
                 ChassisGroundProbes is { IsValid: false } ||
                 !IsPositiveOverride(AerodynamicDragKgPerMeter) || Aerodynamics is { IsValid: false } ||
@@ -269,6 +279,7 @@ public struct VehicleSpecs
                 !(EvacuationMeters >= 0f && TreadDepthMeters >= 0f && EvacuationMeters <= TreadDepthMeters && float.IsFinite(TreadDepthMeters)) ||
                 EngineTorqueCurveNm is not { Length: > 0 } || ForwardGearRatios is not { Length: > 0 } ||
                 !FrontDifferential.HasValidPreload || !CenterDifferential.HasValidPreload || !RearDifferential.HasValidPreload ||
+                !FrontDifferential.HasValidTuning || !CenterDifferential.HasValidTuning || !RearDifferential.HasValidTuning ||
                 (CenterDiffHandbrakeThreshold < 0f || CenterDiffHandbrakeThreshold > 1f) ||
                 !float.IsFinite(CenterViscousCouplingNmPerRadPerSec) || CenterViscousCouplingNmPerRadPerSec < 0f)
                 return false;

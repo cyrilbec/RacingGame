@@ -30,7 +30,7 @@ Champ facultatif `damageZone` d'une sphère (nom camelCase). Sans ce champ, le c
 2. Sinon `|y| >= 0,6 m` : `Left` (`y > 0`) ou `Right`.
 3. Sinon `z >= 0,8 m` : `Roof`, sinon `Floor`.
 
-La Porsche déclare les zones de ses 12 sphères explicitement ; la zone `rear` n'a pas de sphère.
+La Porsche déclare les zones de ses 16 sphères explicitement ; la zone `rear` n'a pas de sphère.
 
 ## Section `physics.damage` du manifeste
 
@@ -86,7 +86,7 @@ Aucun écart au défaut n'atteint un facteur 2 (le plus grand est 1,8 sur `plate
 
 ## Calibration Mercedes-AMG GT3
 
-Même outil (`--damage-report` mesure chaque véhicule livré), même méthode et mêmes marges que la Porsche. Les 12 sphères de caisse n'ont pas de champ `damageZone` : zones déduites par `DamageZoneRules.FromCenter`, géométrie inchangée. Masse mesurée 1329 kg (Porsche 1293 kg) ; le manifeste donne aujourd'hui 1319 kg.
+Même outil (`--damage-report` mesure chaque véhicule livré), même méthode et mêmes marges que la Porsche. Les 16 sphères de caisse n'ont pas de champ `damageZone` : zones déduites par `DamageZoneRules.FromCenter`, géométrie inchangée. Masse mesurée 1329 kg (Porsche 1293 kg) ; le manifeste donne aujourd'hui 1319 kg.
 
 | Mesure (Mercedes) | Énergie max d'événement | Charge normale max d'un pneu | Écrasement |
 |---|---|---|---|
@@ -114,7 +114,9 @@ Actif en `Full` seulement ; en `VisualOnly` les décalages sont calculés et pub
 - **Charge normale** : l'excès au-dessus de `bendLoadN`, intégré sur le pas, s'ajoute à l'impulsion. `breakLoadN` ou `breakImpulseNs` : roue cassée (`BrokenWheelMask`), pincement `brokenToeRad`, carrossage `brokenCamberRad`.
 - **Déformation** : au-delà de `bendImpulseNs`, pincement (`toePerNsRad`), carrossage (`camberPerNsRad`) et, aux roues avant, `RackOffsetRad` (`rackOffsetPerNsRad`, borné par `maxRackOffsetRad`) croissent avec l'excès. Signe : poussée vers l'intérieur = pincement positif (convergence), carrossage négatif ; la crémaillère tourne les deux roues avant du côté poussé.
 - **Application** (`VehicleSimulator.DamageWheels.cs`) : après la cinématique, l'axe de chaque roue est tourné dans le repère caisse (carrossage autour de X, lacet autour de Z : convergence à gauche = lacet négatif). Le décalage de crémaillère s'ajoute à l'angle des roues avant, jamais à l'angle du volant. `WheelSteeringAnglesRad` et `WheelCamberAnglesRad` montrent la roue faussée, arrière comprise ; dérive, couple de rappel asymétrique et usure en découlent sans autre code.
-- **Fuite** : `slowLeakLoadN` et `burstLoadN` (charge normale) fixent un taux permanent `TireLeakBarPerSecond` (`slowLeakBarPerSecond`, `burstBarPerSecond`). Choix : la pression étant recalculée à chaque pas depuis la température de carcasse, la fuite agit par une masse d'air par roue (`TireSpatialState`, remise à 1 par `Reset`) qui multiplie l'excès de pression sur l'atmosphère (1,013 bar) ; elle décroît de `taux · dt / excès`, donc la pression baisse linéairement de `taux` bar/s à température constante et tend vers l'atmosphère. Une roue intacte garde la formule d'origine au bit près.
+- **Fuite** : `slowLeakLoadN` et `burstLoadN` (charge normale) fixent un taux permanent `TireLeakBarPerSecond` (`slowLeakBarPerSecond`, `burstBarPerSecond`). Choix : la pression étant recalculée à chaque pas depuis la température de carcasse, la fuite agit par une fraction de masse d'air par roue (`TireSpatialState`, remise à 1 par `Reset`) qui multiplie la pression absolue (relative + 1,01325 bar) ; elle décroît de `taux · dt / p_abs`, donc la pression relative (`max(0, p_abs · m − atmosphère)`) baisse linéairement de `taux` bar/s à température constante jusqu'à 0 (pneu à plat).
+- **Pneu à plat** : le plancher de pression du pneu est 0 bar relatif ; les raideurs radiale et de carcasse gardent au moins 20 % de leur valeur nominale (`TirePressureLaw`, le flanc et la jante portent la charge). Les trois calculs de pression (sans bloc thermique, trois nœuds, couches) partagent `TireSpatialState.LeakedPressureBar` ; le chemin sans bloc thermique suit la loi des gaz parfaits sur la pression absolue.
+- **Déclenchement des fuites** : `slowLeakLoadN` et `burstLoadN` se comparent à la charge normale filtrée (filtre du premier ordre exact, constante de temps fixe de 10 ms), pas à la charge d'un seul pas : un choc d'impulsion J lit J / 10 ms quelle que soit la cadence, un pic d'un pas ne crève pas. Une roue sans fuite ne passe pas par `LeakedPressureBar` (au bit près d'un pas à l'autre).
 
 Mesure (Porsche, bande de frottement à gauche, 40 km/h, 8°) : pincement avant gauche 0,64°, crémaillère −0,32°, lacet moyen −0,033 rad/s (0,000 sans dégât), couple moyen au volant 2,0 N·m (0,15 sans dégât) ; à 100 km/h la roue casse. Fuite de 0,05 bar/s pendant 10 s : −0,500 bar. Essai matériel restant : sensation au Moza R12 après un choc.
 

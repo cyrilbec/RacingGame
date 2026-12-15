@@ -21,6 +21,9 @@ internal static class PowertrainChecks
     public static void Register(SuiteContext c)
     {
             // Plan 112, prompt 01 : écrits avant le code, ils échouent tant que l'API des prompts 03 à 07 manque (API absente : …).
+            c.Run("rotors : précession des roues sous lacet imposé (Σ I·ω·Ω) et pivot de direction", () => RotorGyroScenarios.WheelPrecession(c.LoadSpecs(c.PorscheConfigPath)));
+            c.Run("rotors : réaction du moteur au point mort (−I_e·α_e, premier pas)", () => RotorGyroScenarios.EngineReaction(c.LoadSpecs(c.PorscheConfigPath)));
+            c.Run("rotors : 0 octet alloué par pas (roues et moteur en rotation)", () => RotorGyroScenarios.NoAllocation(c.LoadSpecs(c.PorscheConfigPath)));
             c.Run("moteur : frottements, M1 FMEP et couple de frottement (4,194 L, 2000 et 9000 tr/min)", PowertrainPhysicsScenarios.FrictionM1);
             c.Run("moteur : frottements, M2 pompage à gaz fermés (26,700 N·m)", PowertrainPhysicsScenarios.FrictionM2);
             c.Run("moteur : frottements, M4 combustion coupée (-124,817 N·m)", PowertrainPhysicsScenarios.FrictionM4);

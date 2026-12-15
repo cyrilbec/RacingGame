@@ -115,8 +115,8 @@ public sealed partial class VehicleConfiguration
                 "see docs/force-feedback.md, section \"Principe : physique pure\", and the specification of the project.");
         if (MassComponents is not { Count: > 0 })
             throw new InvalidDataException("physics.massComponents is required.");
-        if (ChassisCollisionSpheres is not { Count: > 0 and <= 12 })
-            throw new InvalidDataException("physics.chassisCollisionSpheres is required (1 to 12 spheres).");
+        if (ChassisCollisionSpheres is not { Count: > 0 and <= 16 })
+            throw new InvalidDataException("physics.chassisCollisionSpheres is required (1 to 16 spheres).");
         if (MassComponents.Count(IsDriver) != 1)
             throw new InvalidDataException("physics.massComponents requires exactly one 'driver' component.");
         if (!(DefaultDriverMassKg >= MinimumDriverMassKg && DefaultDriverMassKg <= MaximumDriverMassKg))

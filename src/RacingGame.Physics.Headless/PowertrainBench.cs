@@ -95,13 +95,13 @@ internal static class PowertrainBench
         // G4 : turbo, pression cible par régime (échelon de gaz) et push-to-pass.
         if (specs.Wastegate is { } gate)
         {
-            double[][] bounds = [.. gate.AvailableBoostCurve.Select(p => new double[] { p.EngineRpm, p.AbsoluteBar })];
             double dp = specs.PushToPass?.BoostIncreaseBar ?? 0;
             string parts = "";
             List<double> measured = [];
             foreach (float rpm in new[] { specs.EngineIdleRpm, .5f * (specs.EngineIdleRpm + specs.EngineRedlineRpm), specs.EngineRedlineRpm })
             {
-                double p = TurboWastegate.TargetPressure(gate.AbsoluteBar, 0, false, bounds, rpm, 1), pp = TurboWastegate.TargetPressure(gate.AbsoluteBar, dp, true, bounds, rpm, 1);
+                double available = TurboWastegate.AvailablePressure(gate.AvailableBoostCurve, rpm);
+                double p = TurboWastegate.Target(gate.AbsoluteBar, 0, false, available, 1), pp = TurboWastegate.Target(gate.AbsoluteBar, dp, true, available, 1);
                 parts += $" | {rpm:F0} tr/min : {p:F2} bar, push-to-pass {pp:F2} bar";
                 measured.AddRange([p, pp]);
             }

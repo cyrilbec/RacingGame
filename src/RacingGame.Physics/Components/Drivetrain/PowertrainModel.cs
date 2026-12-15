@@ -69,6 +69,10 @@ internal sealed partial class PowertrainModel
 
     public GearboxModel Gearbox { get; } = new();
     public float EngineRpm => _engineRpm;
+    /// <summary>Rotational inertia of the crankshaft, flywheel and clutch drive plate (kg.m2).</summary>
+    public float EngineInertiaKgM2 => _engineDynamics.InertiaKgM2;
+    /// <summary>Angular acceleration of the crankshaft over the last drivetrain step (rad/s2); derived, rewritten every step.</summary>
+    public float EngineAngularAcceleration { get; private set; }
     public bool EngineRunning => _engineRunning;
     public EngineLimiterSpecs Limiter => _engineLimiter;
     public EngineTelemetry Engine => _engineTelemetry;
@@ -326,6 +330,7 @@ internal sealed partial class PowertrainModel
     private void UpdateTurbo(in VehicleSpecs specs, float dt, float throttle, bool antiLag)
     {
         TurboEngineSpecs turbo = specs.Turbo;
+        TurboTuning tune = turbo.Tune;
         TurboWastegateSpecs? gate = specs.Wastegate;
         if (gate is null && turbo.MaximumBoostAbsoluteBar <= 1f) return;
 
@@ -335,17 +340,17 @@ internal sealed partial class PowertrainModel
         float spoolSpeed = gate is { } g2
             ? Math.Clamp((available - 1f) / (g2.AbsoluteBar - 1f), 0f, 1f)
             : Unit((_engineRpm - start) / MathF.Max(100f, full - start));
-        float boostLoad = MathF.Pow(throttle, 0.75f);
+        float boostLoad = MathF.Pow(throttle, tune.BoostLoadExponent);
         float demand = gate is null ? spoolSpeed * boostLoad : boostLoad;
         if (antiLag) demand = MathF.Max(demand, turbo.AntiLagBoostRetentionPercent * (gate is null ? spoolSpeed : 1f));
 
         if (turbo.RestrictorDiameterMm > 0f)
         {
-            float onset = turbo.RestrictorStartRpm > 0f ? turbo.RestrictorStartRpm : full * 1.35f;
+            float onset = turbo.RestrictorStartRpm > 0f ? turbo.RestrictorStartRpm : full * tune.RestrictorOnsetFullBoostRatio;
             float loss = turbo.RestrictorLossAtRedline > 0f ? turbo.RestrictorLossAtRedline : 0.08f;
             float restrictedFlow = Unit((_engineRpm - onset) / MathF.Max(100f, specs.EngineRedlineRpm - onset));
-            float referenceAreaRatio = 34f / turbo.RestrictorDiameterMm;
-            demand *= 1f - MathF.Min(0.65f, loss * referenceAreaRatio * referenceAreaRatio) * restrictedFlow * restrictedFlow;
+            float referenceAreaRatio = tune.RestrictorReferenceDiameterMm / turbo.RestrictorDiameterMm;
+            demand *= 1f - MathF.Min(tune.RestrictorLossCeiling, loss * referenceAreaRatio * referenceAreaRatio) * restrictedFlow * restrictedFlow;
         }
         float target = gate is { } wastegate
             ? (float)TurboWastegate.Target(wastegate.AbsoluteBar, specs.PushToPass?.BoostIncreaseBar ?? 0f,

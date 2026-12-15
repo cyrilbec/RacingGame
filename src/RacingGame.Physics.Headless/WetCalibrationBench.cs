@@ -136,7 +136,7 @@ internal static class WetCalibrationBench
     {
         TrackWaterState? water = depth > 0f ? NewWater(WeatherTimeline.Dry) : null;
         VehicleSimulator sim = NewSim(specs, water);
-        AbsModulatorScenarios.Drive(sim, specs, startMps, Hz);
+        AbsModulatorScenarios.Drive(sim, specs, startMps, Hz, limitWheelspin: true);
         water?.Fill(depth);
         float[] time = new float[marks.Length], x = new float[marks.Length];
         Array.Fill(time, float.NaN);

@@ -60,5 +60,8 @@ internal static class RealtimeAdversaireChecks
         c.Run("collisions : choc frontal (10 m/s face à face, quantité de mouvement, séparation = e × approche, interpénétration)", () => CollisionsScenarios.HeadOn(c.LoadSpecs(c.PorscheConfigPath), c.LoadSpecs(c.VehicleManifest(c.SecondVehicle))));
         c.Run("collisions : sans contact (à 200 m, identique au bit à voitures indépendantes)", () => CollisionsScenarios.NoContact(c.LoadSpecs(c.PorscheConfigPath)));
         c.Run("collisions : zéro allocation (5 voitures en contact)", () => CollisionsScenarios.NoAllocation(c.LoadSpecs(c.PorscheConfigPath)));
+        c.Run("collisions : poussée de 5 s (interpénétration bornée par la tolérance de ChassisContactModel)", () => CollisionsScenarios.LongPush(c.LoadSpecs(c.PorscheConfigPath)));
+        c.Run("collisions : énergie cinétique jamais augmentée par un contact (chocs obliques, restitution 1, contacts multiples)", CollisionsScenarios.EnergyNeverIncreases);
+        c.Run("collisions : au-delà de huit contacts, les plus profonds sont gardés (ordre des sphères sans effet)", CollisionsScenarios.DeepestContactsKept);
     }
 }

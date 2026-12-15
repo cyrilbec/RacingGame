@@ -357,7 +357,7 @@ internal static class AeroWakeScenarios
         static void Property(out PropertyInfo property) => property = Api.Property(typeof(VehicleStepResult), "DragAreaM2", "prompt 03");
     }
 
-    private static VehicleSpecs TestCar(VehicleSpecs source, float scx)
+    internal static VehicleSpecs TestCar(VehicleSpecs source, float scx)
     {
         VehicleSpecs car = source;
         car.Aerodynamics = new AerodynamicsSpec

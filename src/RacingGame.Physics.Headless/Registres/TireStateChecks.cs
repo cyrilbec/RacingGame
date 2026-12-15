@@ -45,6 +45,8 @@ internal static class TireStateChecks
         c.Run("brosse discrétisée : copie d'état au bit", BrosseDiscretiseeScenarios.BitwiseStateCopy);
         c.Run("brosse discrétisée : zéro allocation", BrosseDiscretiseeScenarios.ZeroAllocation);
         c.Run("brosse parasite : pas d'alternance de Fx et Mz au-delà du pic (rampe et départs à froid)", BrosseParasiteScenarios.NoAlternation);
+        c.Run("roulement : décélération en roue libre = Crr·g (point mort, sans aéro)", () => RollingScenarios.FreeRollDeceleration(c.LoadSpecs(c.PorscheConfigPath)));
+        c.Run("roulement : rayon de roulement effectif R − δ/3 en roulement libre", () => RollingScenarios.EffectiveRollingRadius(c.LoadSpecs(c.PorscheConfigPath)));
         c.Run("pression : lois MF 6.1", BrosseDiscretiseeScenarios.PressureLaws);
         c.Run("pression : couple de colonne et pression (Porsche 992 GT3 R)",
             () => BrosseDiscretiseeScenarios.ColumnTorqueAgainstPressure(c.LoadSpecs(c.PorscheConfigPath), null));

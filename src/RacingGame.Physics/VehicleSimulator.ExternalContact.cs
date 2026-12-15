@@ -6,7 +6,7 @@ namespace RacingGame.Physics;
 /// <summary>Contacts with other cars: impulses accumulated as velocity changes, applied at the start of the next step.</summary>
 public sealed partial class VehicleSimulator : IWheelContactBody
 {
-    private Vector3 _pendingLinearVelocity, _pendingAngularVelocity;
+    private Vector3 _pendingLinearVelocity, _pendingAngularVelocity, _pendingPositionShift;
     private bool _hasPendingContact;
 
     private ReadOnlySpan<ChassisCollisionSphere> ContactSpheres => _crushedSpheres ?? _specs.ChassisCollisionSpheres;
@@ -25,16 +25,24 @@ public sealed partial class VehicleSimulator : IWheelContactBody
         _hasPendingContact = true;
     }
 
+    public void ApplyContactPositionShift(Vector3 shiftMeters)
+    {
+        if (!_configured) return;
+        _pendingPositionShift += shiftMeters;
+        _hasPendingContact = true;
+    }
+
     private void ApplyPendingContact()
     {
         _velocity += _pendingLinearVelocity;
         _angularVelocity += _pendingAngularVelocity;
+        _position += _pendingPositionShift;
         ClearPendingContact();
     }
 
     private void ClearPendingContact()
     {
-        _pendingLinearVelocity = _pendingAngularVelocity = Vector3.Zero;
+        _pendingLinearVelocity = _pendingAngularVelocity = _pendingPositionShift = Vector3.Zero;
         _hasPendingContact = false;
     }
 

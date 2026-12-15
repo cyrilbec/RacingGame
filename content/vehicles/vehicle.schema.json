@@ -572,6 +572,17 @@
               },
               "additionalProperties": false
             },
+            "assist": {
+              "type": "object",
+              "description": "Power-assist curve seen from the torsion bar: T_column = T_bar + A(T_bar), A odd and piecewise linear; the wheel feels T_bar. Absent = unassisted (T_bar = T_column). No shipped vehicle sets it: no measured assistance curve is available.",
+              "properties": {
+                "kneeNm": { "type": "number", "description": "Torsion-bar torque of the slope change (N.m, 0 to 100).", "minimum": 0, "maximum": 100 },
+                "lowSlope": { "type": "number", "description": "Assist per unit of bar torque up to the knee (dimensionless, 0 to 20).", "minimum": 0, "maximum": 20 },
+                "highSlope": { "type": "number", "description": "Assist per unit of bar torque beyond the knee (dimensionless, 0 to 20).", "minimum": 0, "maximum": 20 }
+              },
+              "additionalProperties": false,
+              "required": ["kneeNm", "lowSlope", "highSlope"]
+            },
             "staticTwistStiffnessNmPerRad": {
               "type": "number",
               "description": "Static twist stiffness (N.m/rad, 0 to 5000).",
@@ -1801,7 +1812,7 @@
             ]
           },
           "minItems": 1,
-          "maxItems": 12
+          "maxItems": 16
         },
         "engine": {
           "type": "object",
@@ -1928,6 +1939,17 @@
                   "description": "Restrictor loss at redline (0 to 0.65 excluded).",
                   "minimum": 0,
                   "exclusiveMaximum": 0.65
+                },
+                "tuning": {
+                  "type": "object",
+                  "description": "Constants of the boost and restrictor model; every key optional, absent = the default shown.",
+                  "properties": {
+                    "restrictorReferenceDiameterMm": { "type": "number", "description": "Restrictor diameter for which restrictorLossAtRedline is given (mm, 0 excluded to 120).", "exclusiveMinimum": 0, "maximum": 120, "default": 34 },
+                    "restrictorLossCeiling": { "type": "number", "description": "Ceiling of the restrictor loss (0 excluded to 1).", "exclusiveMinimum": 0, "maximum": 1, "default": 0.65 },
+                    "restrictorOnsetFullBoostRatio": { "type": "number", "description": "Restrictor onset as a multiple of the full-boost speed when restrictorStartRpm is absent (0 excluded to 10).", "exclusiveMinimum": 0, "maximum": 10, "default": 1.35 },
+                    "boostLoadExponent": { "type": "number", "description": "Exponent of the throttle in the boost demand (0 excluded to 4).", "exclusiveMinimum": 0, "maximum": 4, "default": 0.75 }
+                  },
+                  "additionalProperties": false
                 }
               },
               "additionalProperties": false
@@ -2390,6 +2412,23 @@
                   "description": "Downshift blip throttle (0 to 1).",
                   "minimum": 0,
                   "maximum": 1
+                },
+                "tuning": {
+                  "type": "object",
+                  "description": "Control constants of the gear change; every key optional, absent = the default shown.",
+                  "properties": {
+                    "recoveryExcessOnsetRpm": { "type": "number", "description": "Engine speed excess over the target input shaft from which the torque recovery is limited and held (rpm, 0 to 5000).", "minimum": 0, "maximum": 5000, "default": 180 },
+                    "recoveryExcessSpanRpm": { "type": "number", "description": "Excess above the onset over which the limitation reaches its full reduction (rpm, 0 excluded to 10000).", "exclusiveMinimum": 0, "maximum": 10000, "default": 720 },
+                    "recoveryExcessReduction": { "type": "number", "description": "Fraction of the torque removed from the recovery at full excess (0 to 1).", "minimum": 0, "maximum": 1, "default": 0.84 },
+                    "recoveryExcessTimeoutSeconds": { "type": "number", "description": "Longest wait beyond torqueRecoverySeconds while the speed excess persists (s, 0 to 2).", "minimum": 0, "maximum": 2, "default": 0.33 },
+                    "blipSettleSeconds": { "type": "number", "description": "Longest wait beyond synchronizationSeconds for a dog downshift blip to match the speed (s, 0 to 2).", "minimum": 0, "maximum": 2, "default": 0.1 },
+                    "blipTargetMarginRpm": { "type": "number", "description": "Margin added to the target input speed by the downshift blip (rpm, 0 to 2000).", "minimum": 0, "maximum": 2000, "default": 80 },
+                    "blipSpanRpm": { "type": "number", "description": "Speed gap that opens the blip fully (rpm, 0 excluded to 10000).", "exclusiveMinimum": 0, "maximum": 10000, "default": 600 },
+                    "matchToleranceBaseRpm": { "type": "number", "description": "Constant part of the engagement speed tolerance with the clutch open (rpm, 0 to 4000).", "minimum": 0, "maximum": 4000, "default": 200 },
+                    "matchToleranceFraction": { "type": "number", "description": "Part of that tolerance proportional to the target input speed (0 to 1).", "minimum": 0, "maximum": 1, "default": 0.13 },
+                    "synchronizerTorqueLimitNm": { "type": "number", "description": "Torque limit of the synchronizer (N.m, 0 to 1000).", "minimum": 0, "maximum": 1000, "default": 70 }
+                  },
+                  "additionalProperties": false
                 }
               },
               "additionalProperties": false,
@@ -4426,6 +4465,34 @@
           "description": "Center viscous coupling (N.m per rad/s, >= 0).",
           "minimum": 0,
           "default": 0
+        },
+        "clutchRampLockFraction": {
+          "type": "number",
+          "description": "Fraction of the axle torque locked by the clutch-pack ramp, without rampLsd (0 to 1); the lock torque (left minus right) is the preload plus this ramp term, half on each side.",
+          "minimum": 0,
+          "maximum": 1,
+          "default": 0.3
+        },
+        "centerLockFraction": {
+          "type": "number",
+          "description": "Fraction of the total torque locked by the centre differential at full lock demand (0 to 1); differentials.center only.",
+          "minimum": 0,
+          "maximum": 1,
+          "default": 0.25
+        },
+        "centerSpeedGain": {
+          "type": "number",
+          "description": "Centre lock gain per rad/s of front-rear speed difference (0 to 1); differentials.center only.",
+          "minimum": 0,
+          "maximum": 1,
+          "default": 0.03
+        },
+        "centerSpeedCorrectionMax": {
+          "type": "number",
+          "description": "Upper bound of the centre lock speed correction (0 to 1); differentials.center only.",
+          "minimum": 0,
+          "maximum": 1,
+          "default": 0.2
         },
         "rampLsd": {
           "type": "object",

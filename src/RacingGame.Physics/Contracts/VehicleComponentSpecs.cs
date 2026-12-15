@@ -80,7 +80,18 @@ public readonly record struct ActiveDiffConfig(
     float AxleSpeedDifferenceSensitivity, RampLimitedSlipSpecs? RampLsd = null,
     DifferentialKind Kind = DifferentialKind.Clutch)
 {
+    /// <summary>Fraction of the axle torque locked by the clutch-pack ramp when the axle has no <c>rampLsd</c>. Default 0.3. Internal: outside the public fingerprint of the manifests.</summary>
+    internal float ClutchRampLockFraction { get; init; } = 0.3f;
+    /// <summary>Fraction of the total torque locked by the centre differential. Default 0.25.</summary>
+    internal float CenterLockFraction { get; init; } = 0.25f;
+    /// <summary>Centre lock gain per rad/s of front-rear speed difference. Default 0.03.</summary>
+    internal float CenterSpeedGain { get; init; } = 0.03f;
+    /// <summary>Upper bound of the centre lock speed correction. Default 0.2.</summary>
+    internal float CenterSpeedCorrectionMax { get; init; } = 0.2f;
+
     internal bool HasValidPreload => float.IsFinite(PreloadNm) && PreloadNm >= 0f;
+    internal bool HasValidTuning => ClutchRampLockFraction is >= 0f and <= 1f && CenterLockFraction is >= 0f and <= 1f &&
+        CenterSpeedGain is >= 0f and <= 1f && CenterSpeedCorrectionMax is >= 0f and <= 1f;
 }
 
 /// <summary>Ramp-type limited-slip differential. Fractions of axle torque locked in power and coast.</summary>
@@ -128,8 +139,13 @@ public readonly record struct TurboEngineSpecs(
     /// <summary>Compressor limit as [rpm, bar absolute] pairs; required with a wastegate, absent without one. Internal, as above.</summary>
     [JsonInclude] internal float[][]? AvailableBoostCurve { get; init; }
 
+    /// <summary>Control constants of the boost and of the restrictor (<c>turbo.tuning</c>); absent = the defaults of <see cref="TurboTuning"/>. Internal, as above.</summary>
+    [JsonInclude] internal TurboTuning? Tuning { get; init; }
+
+    internal TurboTuning Tune => Tuning ?? new TurboTuning();
+
     internal bool IsValid(float redline) =>
-        DisplacementLiters is >= 0f and <= 15f && RestrictorDiameterMm is >= 0f and <= 120f &&
+        Tune.IsValid && DisplacementLiters is >= 0f and <= 15f && RestrictorDiameterMm is >= 0f and <= 120f &&
         (MaximumBoostAbsoluteBar == 0f || MaximumBoostAbsoluteBar is >= 1f and <= 6f) &&
         TurboSpoolTimeSeconds is >= 0f and <= 10f && BoostFallTimeSeconds is >= 0f and <= 10f &&
         AntiLagBoostRetentionPercent is >= 0f and <= 1f && AntiLagEngineBrakingScale is >= 0f and <= 1f &&
@@ -141,6 +157,27 @@ public readonly record struct TurboEngineSpecs(
         (WastegateAbsoluteBar == 0f ? AvailableBoostCurve is null
             : WastegateAbsoluteBar is > 1f and <= 6f && TurboWastegateSpecs.IsValidCurve(AvailableBoostCurve)) &&
         (RestrictorDiameterMm > 0f || RestrictorStartRpm == 0f && RestrictorLossAtRedline == 0f);
+}
+
+/// <summary>
+/// Constants of the turbo and restrictor model (<c>turbo.tuning</c>). Every member is optional in the manifest; the defaults are
+/// the values the model always used.
+/// </summary>
+internal record struct TurboTuning
+{
+    public TurboTuning() { }
+
+    /// <summary>Restrictor diameter, in mm, for which <c>restrictorLossAtRedline</c> is given; the loss scales with the inverse square of the diameter ratio. Default 34.</summary>
+    public float RestrictorReferenceDiameterMm { get; set; } = 34f;
+    /// <summary>Ceiling of the restrictor loss, as a fraction of the boost demand (0 to 1). Default 0.65.</summary>
+    public float RestrictorLossCeiling { get; set; } = 0.65f;
+    /// <summary>Restrictor onset as a multiple of the full-boost speed when <c>restrictorStartRpm</c> is absent. Default 1.35.</summary>
+    public float RestrictorOnsetFullBoostRatio { get; set; } = 1.35f;
+    /// <summary>Exponent of the throttle in the boost demand. Default 0.75.</summary>
+    public float BoostLoadExponent { get; set; } = 0.75f;
+
+    internal bool IsValid => RestrictorReferenceDiameterMm is > 0f and <= 120f && RestrictorLossCeiling is > 0f and <= 1f &&
+        RestrictorOnsetFullBoostRatio is > 0f and <= 10f && BoostLoadExponent is > 0f and <= 4f;
 }
 
 /// <summary>Two-stage damper calibration with progressive hydraulic bump stops.</summary>

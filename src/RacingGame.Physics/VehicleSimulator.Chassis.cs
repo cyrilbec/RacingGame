@@ -296,10 +296,9 @@ public sealed partial class VehicleSimulator
         }
         // Independent restitution targets can conflict on a manifold. Cap total impulse work at
         // zero, using the same effective mass as the solve and leaving external work outside it.
-        float scale = 1f;
-        if (linearWork + .5 * quadraticWork > 0 && quadraticWork > 0)
+        float scale = ChassisContactModel.EnergyScale(linearWork, quadraticWork);
+        if (scale < 1f)
         {
-            scale = (float)Math.Clamp(-2 * linearWork / quadraticWork, 0, 1);
             _velocity = Vector3.Lerp(beforeVelocity, _velocity, scale);
             _angularVelocity = Vector3.Lerp(beforeSpin, _angularVelocity, scale);
         }

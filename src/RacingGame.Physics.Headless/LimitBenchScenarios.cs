@@ -142,7 +142,9 @@ internal static class LimitBenchScenarios
         {
             HandlingBench.StraightNoiseResult n = HandlingBench.StraightNoise(specs, speed, EncoderStepRadians);
             Console.WriteLine(string.Create(C, $"  {speed * 3.6f:F0} km/h : colonne écart type {n.ColumnRmsNm:F4} N·m ; base {n.BaseJitterRmsNm:F3} N·m efficaces, pic {n.BaseJitterPeakNm:F2} (frottement {n.FrictionRmsNm:F3}, amortissement {n.DampingRmsNm:F3}, inertie {n.InertiaRmsNm:F3})"));
-            Require(n.ColumnRmsNm <= .01f, $"le couple physique d'une ligne droite sur sol plat doit être muet ({n.ColumnRmsNm:F4} N·m efficaces à {speed * 3.6f:F0} km/h)");
+            // Moteur au ralenti (0 km/h) : les à-coups de combustion et le régime de ralenti agissent sur la caisse par −I_e·α_e (0,04 et 0,02 N·m
+            // efficaces mesurés au volant), à l'arrêt seulement ; en roulant (rapport engagé) la colonne reste muette.
+            Require(n.ColumnRmsNm <= (speed == 0f ? .06f : .01f), $"le couple physique d'une ligne droite sur sol plat doit être muet ({n.ColumnRmsNm:F4} N·m efficaces à {speed * 3.6f:F0} km/h)");
             Require(n.BaseJitterRmsNm <= .15f && n.BaseJitterPeakNm <= .5f,
                 $"angle de volant à ±1 pas de codeur : {n.BaseJitterRmsNm:F3} N·m efficaces et {n.BaseJitterPeakNm:F2} N·m de crête à la base à {speed * 3.6f:F0} km/h (limites 0,15 et 0,5 N·m)");
         }

@@ -17,7 +17,7 @@ public sealed partial class VehicleSimulator
     private readonly record struct WheelContact(Vector3 BaseOffset, Vector3 HubOffset, Vector3 HubVelocity,
         Vector3 Normal, Vector3 ContactArm, float TreadWeight, float CompressionSpeed, float TireDeflection, float NormalLoad);
 
-    private readonly record struct BodyResponse(Vector3 InverseMass, Vector3 WheelFirstMoment, ChassisInertia InverseInertia)
+    private readonly record struct BodyResponse(Vector3 InverseMass, Vector3 WheelFirstMoment, ChassisInertia InverseInertia, ChassisInertia Inertia)
     {
         public (Vector3 Linear, Vector3 Angular) Solve(Vector3 force, Vector3 moment)
         {
@@ -106,6 +106,8 @@ public sealed partial class VehicleSimulator
         else if (unsprung.HasValue) hubOffset += up * compression;
         Vector3 hub = _position + hubOffset;
         float deflection = SampleTireSupport(wheel, hub, axis, wheelForward, patch, out Vector3 normal, out TireSupport support);
+        // Road roughness is a height profile added to the tyre deflection: it goes through the tyre and the suspension like a bump.
+        if (deflection > 0f) deflection += RoadProfileHeight(wheel, patch, hub);
         deflection = MathF.Max(0f, deflection - _sinkageMeters[wheel]);
         Vector3 hubVelocity = VelocityAtOffset(hubOffset);
         if (unsprung is not { } settings)
@@ -152,7 +154,7 @@ public sealed partial class VehicleSimulator
             support.TreadWeight, compressionSpeed, deflection, normalLoad);
     }
 
-    private float ComputeSuspensionForce(int wheel, float compressionSpeed, float dt, float roughnessScale)
+    private float ComputeSuspensionForce(int wheel, float compressionSpeed, float dt)
     {
         float compression = _suspensionCompression[wheel];
         bool front = wheel < 2;
@@ -161,7 +163,7 @@ public sealed partial class VehicleSimulator
         if (!settings.HasValue && compression <= 0f) return 0f;
         AxleSuspensionSpecs suspension = _specs.GetSuspension(front);
         return SuspensionForceModel.ClassicForce(in suspension, settings.HasValue, compression, _suspensionCompression[wheel ^ 1],
-            compressionSpeed, roughnessScale);
+            compressionSpeed);
     }
 
     private void TransferWheelForces(int wheel, in WheelContact contact, Vector3 up, Vector3 groundForce,
@@ -265,7 +267,7 @@ public sealed partial class VehicleSimulator
     {
         float inverseSprungMass = 1f / _chassis.MassKg;
         if (!_specs.FrontUnsprungWheel.HasValue)
-            return new BodyResponse(new Vector3(inverseSprungMass), Vector3.Zero, _chassis.InverseInertia);
+            return new BodyResponse(new Vector3(inverseSprungMass), Vector3.Zero, _chassis.InverseInertia, _chassis.Inertia);
 
         float inverseTotalMass = 1f / _specs.MassKg;
         Vector3 firstMoment = Vector3.Zero;
@@ -283,7 +285,7 @@ public sealed partial class VehicleSimulator
         AddTransverseInertia(ref diagonal, ref offDiagonal, firstMoment, -inverseTotalMass);
         ChassisInertia effectiveInertia = new(diagonal, offDiagonal);
         effectiveInertia.TryInvert(out ChassisInertia inverse);
-        return new BodyResponse(new Vector3(inverseTotalMass, inverseTotalMass, inverseSprungMass), firstMoment, inverse);
+        return new BodyResponse(new Vector3(inverseTotalMass, inverseTotalMass, inverseSprungMass), firstMoment, inverse, effectiveInertia);
     }
 
     private static void AddTransverseInertia(ref Vector3 diagonal, ref Vector3 offDiagonal, Vector3 hub, float mass)
@@ -321,7 +323,40 @@ public sealed partial class VehicleSimulator
         if (_hasKinematics)
             for (int pair = 0; pair < 4; pair += 2)
                 if (KinematicsOf(pair)?.Linked is { } linked)
-                    linked.LimitTwist(ref _suspensionCompression[pair], ref _suspensionCompression[pair + 1]);
+                    if (linked.LimitTwist(ref _suspensionCompression[pair], ref _suspensionCompression[pair + 1]))
+                        LimitTwistSpeed(pair, linked, wheels, inverseOrientation);
+    }
+
+    /// <summary>
+    /// Butée de torsion, part vitesse : le débattement relatif des deux roues d'une paire vient d'être ramené au maximum ; la vitesse
+    /// relative qui pousse encore dans la butée est annulée par deux impulsions égales et opposées le long des guides, chacune avec sa
+    /// réaction sur le châssis (comme les butées de course). Sans cela la butée ne ferait que corriger la position et rendrait de
+    /// l'énergie au pas suivant. Les guides sont pris de longueur voisine de 1 pour le couplage d'un pont rigide.
+    /// </summary>
+    private void LimitTwistSpeed(int pair, LinkedAxle axle, ReadOnlySpan<WheelContact> wheels, Quaternion inverseOrientation)
+    {
+        int right = pair + 1;
+        float twistSign = MathF.Sign(_suspensionCompression[pair] - _suspensionCompression[right]);
+        Vector3 guideLeft = _kinematicWheels[pair].GuideWorld, guideRight = _kinematicWheels[right].GuideWorld;
+        float lengthLeft = guideLeft.Length(), lengthRight = guideRight.Length();
+        Vector3 directionLeft = guideLeft / lengthLeft, directionRight = guideRight / lengthRight;
+        Vector3 offsetLeft = wheels[pair].HubOffset, offsetRight = wheels[right].HubOffset;
+        float speedLeft = (_wheelAxialSpeeds[pair] - Vector3.Dot(VelocityAtOffset(offsetLeft), guideLeft)) / (lengthLeft * lengthLeft);
+        float speedRight = (_wheelAxialSpeeds[right] - Vector3.Dot(VelocityAtOffset(offsetRight), guideRight)) / (lengthRight * lengthRight);
+        float closing = twistSign * (speedLeft - speedRight);
+        if (!(closing > 0f)) return;
+        (float inverseWheelMass, float inverseCoupling) = axle.Specs.Kind == LinkedAxleKind.Rigid
+            ? axle.InverseMass()
+            : (1f / _specs.GetUnsprungWheel(pair < 2)!.Value.MassKg, 0f);
+        float responseLeft = (inverseWheelMass + GetInverseContactMass(offsetLeft, directionLeft, inverseOrientation)) / lengthLeft;
+        float responseRight = (inverseWheelMass + GetInverseContactMass(offsetRight, directionRight, inverseOrientation)) / lengthRight;
+        // Opposite impulses -s*J (left) and +s*J (right) change the relative speed by -s*J*(responseLeft + responseRight - 2*coupling).
+        float impulse = closing / (responseLeft + responseRight - 2f * inverseCoupling);
+        float left = -twistSign * impulse, rightImpulse = twistSign * impulse;
+        _wheelAxialSpeeds[pair] += left * lengthLeft * inverseWheelMass + rightImpulse * lengthRight * inverseCoupling * lengthLeft * lengthLeft;
+        _wheelAxialSpeeds[right] += rightImpulse * lengthRight * inverseWheelMass + left * lengthLeft * inverseCoupling * lengthRight * lengthRight;
+        ApplyBodyImpulse(offsetLeft, -directionLeft * left, inverseOrientation);
+        ApplyBodyImpulse(offsetRight, -directionRight * rightImpulse, inverseOrientation);
     }
 
     private Vector3 VelocityAtOffset(Vector3 offset) => _velocity + Vector3.Cross(_angularVelocity, offset);

@@ -19,10 +19,7 @@ internal static class TurboWastegate
         return curve[^1].AbsoluteBar;
     }
 
-    /// <summary>p_cible = 1 + (min(p_ref + dp * active, p_dispo) - 1) * boostLoad, with the curve as [rpm, bar] pairs.</summary>
-    public static double TargetPressure(double pRef, double deltaP, bool active, double[][] curve, double rpm, double boostLoad) =>
-        Target(pRef, deltaP, active, AvailablePressure([.. curve.Select(p => new BoostCurvePoint((float)p[0], (float)p[1]))], rpm), boostLoad);
-
+    /// <summary>p_cible = 1 + (min(p_ref + dp * active, p_dispo) - 1) * boostLoad.</summary>
     public static double Target(double pRef, double deltaP, bool active, double available, double boostLoad) =>
         1d + (Math.Min(pRef + (active ? deltaP : 0d), available) - 1d) * boostLoad;
 

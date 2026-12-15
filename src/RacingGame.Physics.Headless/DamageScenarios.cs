@@ -9,6 +9,7 @@ using RacingGame.Physics.Configuration;
 using RacingGame.Physics.Contracts;
 using RacingGame.Physics.Dashboard;
 using RacingGame.Physics.Components.Systems;
+using RacingGame.Physics.Components.Tires;
 using RacingGame.Physics.Track;
 using RacingGame.Session;
 using RacingGame.Session.Hosting;
@@ -22,11 +23,12 @@ namespace RacingGame.Physics.Headless;
 /// </summary>
 internal static class DamageScenarios
 {
-    // Ordre des 12 sphères de la Porsche.
+    // Ordre des 16 sphères de la Porsche : 12 de caisse, puis les 4 passages de roue (AVG, AVD, ARG, ARD).
     private static readonly DamageZone[] PorscheZones =
     [
         DamageZone.Front, DamageZone.FrontRight, DamageZone.FrontLeft, DamageZone.RearRight, DamageZone.RearLeft,
-        DamageZone.Right, DamageZone.Left, DamageZone.Right, DamageZone.Left, DamageZone.Floor, DamageZone.Roof, DamageZone.Roof
+        DamageZone.Right, DamageZone.Left, DamageZone.Right, DamageZone.Left, DamageZone.Floor, DamageZone.Roof, DamageZone.Roof,
+        DamageZone.FrontLeft, DamageZone.FrontRight, DamageZone.RearLeft, DamageZone.RearRight
     ];
 
     public static void PorscheSpecs(string porscheManifest)
@@ -49,7 +51,7 @@ internal static class DamageScenarios
         Require(damage.Engine is { OverheatWaterC: 125, OverheatOilC: 155, OverrevRpm: 9700, InstantFailureRpm: 11000, TorqueLossAtFullDamage: 0.6f }, "section engine");
 
         ChassisCollisionSphere[] spheres = specs.ChassisCollisionSpheres!;
-        Require(spheres.Length == PorscheZones.Length, "douze sphères attendues");
+        Require(spheres.Length == PorscheZones.Length, "seize sphères attendues");
         for (int i = 0; i < spheres.Length; i++)
             Require(spheres[i].Zone == PorscheZones[i], $"sphère {i} : zone {spheres[i].Zone} au lieu de {PorscheZones[i]}");
         Console.WriteLine($"  Dégâts : section Porsche chargée, {damage.Zones.Count} zones, {spheres.Length} sphères attribuées");
@@ -74,7 +76,7 @@ internal static class DamageScenarios
         ];
         foreach ((Vector3 center, DamageZone zone) in cases)
             Require(DamageZoneRules.FromCenter(center) == zone, $"règle automatique en {center} : {DamageZoneRules.FromCenter(center)} au lieu de {zone}");
-        Console.WriteLine($"  Dégâts : zone automatique, {cases.Length} positions et les 12 sphères de la Porsche retrouvées");
+        Console.WriteLine($"  Dégâts : zone automatique, {cases.Length} positions et les 16 sphères de la Porsche retrouvées");
     }
 
     public static void NoSection(string porscheManifest, string mercedesManifest)
@@ -421,10 +423,90 @@ internal static class DamageScenarios
         leaky.Damage = specs.Damage with { Wheels = law with { SlowLeakLoadN = 1000f, BurstLoadN = 1e9f, BendLoadN = 1e8f, BreakLoadN = 1e9f, SlowLeakBarPerSecond = .05f } };
         const float seconds = 10f;
         Vector4 withLeak = ParkedPressure(leaky, DamageMode.Full, seconds), withoutLeak = ParkedPressure(leaky, DamageMode.VisualOnly, seconds);
-        float drop = withoutLeak.X - withLeak.X, expected = MathF.Min(law.SlowLeakBarPerSecond * seconds, withoutLeak.X - TireSpatialState.AtmosphericPressureBar); // bloc thermique (plan 98) : pneu froid à 1,45 bar, la fuite de 0,5 bar est plafonnée par l'atmosphère (0,437 bar)
+        // Pression relative : à température constante la fuite la baisse du taux annoncé (0,05 bar/s sur 10 s : 0,5 bar), jamais sous 0.
+        float drop = withoutLeak.X - withLeak.X, expected = MathF.Min(leaky.Damage!.Wheels.SlowLeakBarPerSecond * seconds, withoutLeak.X);
         Console.WriteLine($"  Dégâts : fuite lente de {law.SlowLeakBarPerSecond:F2} bar/s pendant {seconds:F0} s : pression {withLeak.X:F3} bar contre {withoutLeak.X:F3} bar sans fuite (baisse {drop:F3} bar, attendu {expected:F3})");
         Require(MathF.Abs(drop - expected) < .1f * expected, $"baisse de pression {drop:F3} bar, {expected:F3} attendu à 10 % près");
-        Require(withLeak.X >= TireSpatialState.AtmosphericPressureBar - 1e-4f, "la pression tend vers l'atmosphère sans la dépasser par le bas");
+        Require(withLeak.X >= 0f, "la pression relative ne devient pas négative");
+    }
+
+    /// <summary>Fuite de pneu : pression relative (0 à plat), baisse linéaire au taux annoncé, roue intacte inchangée, loi des gaz parfaits absolue.</summary>
+    public static void TirePressureLeak(VehicleSpecs specs)
+    {
+        TireModelSettings front = specs.GetTireModel(true), rear = specs.GetTireModel(false);
+        static float Run(TireSpatialState tire, TireModelSettings front, TireModelSettings rear, float ambientC, float seconds)
+        {
+            for (int i = 0; i < (int)(seconds * Hz); i++)
+                for (int wheel = 0; wheel < 4; wheel++)
+                    tire.Step(wheel, 1f / Hz, ambientC, 0f, 0f, 0f, 0f, 0f, 0f, 1f, 0f, wheel < 2 ? front : rear);
+            return tire.PressureBar(0);
+        }
+        var sealedTire = new TireSpatialState(); sealedTire.Reset(20f, front, rear);
+        float cold = Run(sealedTire, front, rear, 20f, 1f);
+        var slow = new TireSpatialState(); slow.Reset(20f, front, rear); slow.SetLeak(0, .05f);
+        float afterSlow = Run(slow, front, rear, 20f, 4f);
+        Require(MathF.Abs((cold - afterSlow) - .2f) < .01f, $"fuite lente de 0,05 bar/s pendant 4 s : baisse {cold - afterSlow:F4} bar, 0,2 attendu (linéaire, pression relative)");
+        var fast = new TireSpatialState(); fast.Reset(20f, front, rear); fast.SetLeak(0, .5f);
+        float afterOne = Run(fast, front, rear, 20f, 1f);
+        Require(MathF.Abs((cold - afterOne) - .5f) < .02f, $"fuite de 0,5 bar/s pendant 1 s : baisse {cold - afterOne:F4} bar, 0,5 attendu (ni plateau à l'atmosphère)");
+        float afterLong = Run(fast, front, rear, 20f, 10f);
+        Require(afterLong == 0f, $"fuite longue : pression relative {afterLong:F4} bar, 0 attendu");
+        Console.WriteLine($"  Pneu : froid {cold:F3} bar, fuite 0,05 bar/s sur 4 s {afterSlow:F3} bar, fuite 0,5 bar/s sur 1 s {afterOne:F3} bar, sur 11 s {afterLong:F3} bar");
+        // Pneu à plat : raideurs et adhérence restent positives et finies.
+        foreach (bool isFront in new[] { true, false })
+        {
+            TireModelSettings tireModel = isFront ? front : rear;
+            PhysicsModelAxleSpecs axle = isFront ? specs.PhysicsModel!.Front : specs.PhysicsModel!.Rear;
+            double dp = TirePressureLaw.PressureRatio(0d, tireModel.NominalPressureBar);
+            double radial = TirePressureLaw.RadialStiffness(1d, dp, axle.PressureRadialStiffnessFactor);
+            double carcassX = TirePressureLaw.CarcassStiffness(1d, dp, axle.PressureCarcassLongitudinalFactor);
+            double carcassY = TirePressureLaw.CarcassStiffness(1d, dp, axle.PressureCarcassLateralFactor);
+            double gripX = TirePressureLaw.GripFactor(dp, axle.PressureGripLongitudinalLinear, axle.PressureGripLongitudinalQuadratic);
+            double gripY = TirePressureLaw.GripFactor(dp, axle.PressureGripLateralLinear, axle.PressureGripLateralQuadratic);
+            Require(double.IsFinite(dp) && radial > 0d && carcassX > 0d && carcassY > 0d && gripX > 0d && gripY > 0d && double.IsFinite(radial + carcassX + carcassY + gripX + gripY),
+                $"pneu à plat (dp = {dp:F2}) : raideurs {radial:F3}, {carcassX:F3}, {carcassY:F3} et adhérences {gripX:F3}, {gripY:F3} doivent rester positives");
+        }
+        // Roue intacte : une instance sans fuite reste identique au bit près à celle dont la fuite est remise à 0.
+        var reference = new TireSpatialState(); reference.Reset(20f, front, rear);
+        var zeroLeak = new TireSpatialState(); zeroLeak.Reset(20f, front, rear); zeroLeak.SetLeak(0, 0f);
+        Require(Run(reference, front, rear, 35f, 3f) == Run(zeroLeak, front, rear, 35f, 3f), "une roue sans fuite ne change pas");
+        // Loi des gaz parfaits sur la pression absolue, pneu sans bloc thermique (thermique d'origine) : 20 -> 80 °C.
+        TireModelSettings plain = TireModelSettings.Generic;
+        var heated = new TireSpatialState(); heated.Reset(20f, plain, plain);
+        float hot = Run(heated, plain, plain, 80f, 150f);
+        float expectedHot = (plain.NominalPressureBar + TireSpatialState.AtmosphericPressureBar) * (273.15f + 80f) / (273.15f + 20f) - TireSpatialState.AtmosphericPressureBar;
+        Console.WriteLine($"  Pneu sans bloc thermique : 20 à 80 °C, {plain.NominalPressureBar:F3} -> {hot:F3} bar (gaz parfait absolu {expectedHot:F3})");
+        Require(MathF.Abs(hot - expectedHot) < .01f, $"chauffe de 20 à 80 °C : {hot:F3} bar, {expectedHot:F3} attendu (loi des gaz parfaits sur la pression absolue)");
+    }
+
+    /// <summary>Déclenchement des fuites : un même choc donne le même verdict à 400, 1 000 et 2 000 Hz, un pic d'un seul pas ne crève pas.</summary>
+    public static void LeakTriggerIndependentOfRate(VehicleSpecs specs)
+    {
+        DamageWheelSpecs law = specs.Damage!.Wheels;
+        static Vector4 Leak(DamageSpecs damage, float hz, float pulseLoadN, float pulseSeconds)
+        {
+            DamageModel model = new(damage);
+            model.Reset();
+            Span<float> loads = stackalloc float[4];
+            int pulse = Math.Max(1, (int)MathF.Round(pulseSeconds * hz));
+            for (int i = 0; i < (int)(.3f * hz); i++)
+            {
+                loads[0] = i < pulse ? pulseLoadN : 0f;
+                model.BeginStep();
+                model.EndStep(1f / hz, loads);
+            }
+            return model.State.TireLeakBarPerSecond;
+        }
+        foreach (float hz in new[] { 400f, 1000f, 2000f })
+        {
+            float burst = Leak(specs.Damage!, hz, law.BurstLoadN * 1.5f, .05f).X;
+            float slow = Leak(specs.Damage!, hz, law.SlowLeakLoadN * 1.2f, .05f).X;
+            float spike = Leak(specs.Damage!, hz, law.BurstLoadN * 3f, 1f / hz).X;
+            Console.WriteLine($"  Fuite à {hz:F0} Hz : choc de 50 ms au-dessus du seuil d'éclatement {burst:F3} bar/s, de fuite lente {slow:F3} bar/s, pic d'un pas {spike:F3} bar/s");
+            Require(burst == law.BurstBarPerSecond, $"{hz:F0} Hz : un choc soutenu au-dessus de burstLoadN doit crever ({burst:F3} bar/s)");
+            Require(slow == law.SlowLeakBarPerSecond, $"{hz:F0} Hz : un choc soutenu au-dessus de slowLeakLoadN doit fuir lentement ({slow:F3} bar/s)");
+            Require(spike == 0f, $"{hz:F0} Hz : un pic d'un seul pas ne doit pas crever ({spike:F3} bar/s)");
+        }
     }
 
     private static Vector4 ParkedPressure(VehicleSpecs specs, DamageMode mode, float seconds)

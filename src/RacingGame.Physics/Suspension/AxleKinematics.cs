@@ -121,15 +121,15 @@ internal sealed class AxleKinematics
         pose.ContactPerRack *= rate;
     }
 
-    /// <summary>Force along the wheel travel (virtual work of the spring, the damper and the bar) at the pose, N. The damper is
-    /// integrated implicitly with the wheel mass; the bar couples the two wheels by the travel of their links.</summary>
+    /// <summary>Force along the wheel travel (virtual work of the spring, the damper and the bar) at the pose, N. The damper acts with its
+    /// full coefficient: the wheel's implicit step (<see cref="TravelTangent"/>) already puts it in the denominator, so the chassis and the
+    /// wheel see the same force; the bar couples the two wheels by the travel of their links.</summary>
     public float TravelForce(in KinematicPose pose, float compressionMeters, in KinematicPose opposite, float oppositeCompressionMeters,
-        float travelSpeed, float dt, float wheelMassKg)
+        float travelSpeed)
     {
         float ratio = pose.SpringRatio;
         float spring = CoilOver.GetSpringForce(DroopLengthMeters - pose.SpringLengthMeters);
         float damping = CoilOver.GetDamperCoefficient(ratio * travelSpeed) * ratio * ratio;
-        damping /= 1f + damping * dt / wheelMassKg;
         float bar = CoilOver.AntiRollRateNPerMeter * pose.AntiRollRatio * (pose.AntiRollRatio * (compressionMeters - ReferenceCompressionMeters) -
             opposite.AntiRollRatio * (oppositeCompressionMeters - ReferenceCompressionMeters));
         float torsion = Linked is { } axle ? axle.TorsionForce(compressionMeters, oppositeCompressionMeters) : 0f;

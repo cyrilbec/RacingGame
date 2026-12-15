@@ -92,7 +92,8 @@ public sealed partial class VehicleSimulator
     private void UpdateSteeringTorque(in WheelSteering left, in WheelSteering right, float dt)
     {
         if (_specs.Steering is null) return;
-        ForceFeedbackOutput output = SteeringModel.ColumnOutput(in left, in right, in _wheelTelemetry[0], in _wheelTelemetry[1], _velocity.Length());
+        ForceFeedbackOutput output = SteeringModel.ColumnOutput(in left, in right, in _wheelTelemetry[0], in _wheelTelemetry[1], _velocity.Length(),
+            _specs.Steering.Value.Assist);
         _steeringOutput = float.IsFinite(output.SteeringWheelTorqueNm) && float.IsFinite(output.LateralNm) &&
             float.IsFinite(output.VerticalNm) && float.IsFinite(output.LongitudinalNm) ? output : default(ForceFeedbackOutput);
         StoreSteeringGeometry(in left, in right);

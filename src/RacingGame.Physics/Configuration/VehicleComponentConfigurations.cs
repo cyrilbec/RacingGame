@@ -190,8 +190,20 @@ public sealed class DifferentialConfiguration
     public RampLsdConfiguration? RampLsd { get; init; }
     /// <summary>Torque-distribution law of the axle (<c>clutch</c> by default); ignored by the centre differential.</summary>
     public DifferentialKind Kind { get; init; }
+    /// <summary>Fraction of the axle torque locked by the clutch-pack ramp (0 to 1) when the axle has no <c>rampLsd</c>. Default 0.3. Internal: outside the public fingerprint of the manifests; <c>set</c> keeps the initializer when absent.</summary>
+    [JsonInclude] internal float ClutchRampLockFraction { get; set; } = 0.3f;
+    /// <summary>Fraction of the total torque locked by the centre differential (0 to 1). Default 0.25.</summary>
+    [JsonInclude] internal float CenterLockFraction { get; set; } = 0.25f;
+    /// <summary>Centre lock gain per rad/s of front-rear speed difference (0 to 1). Default 0.03.</summary>
+    [JsonInclude] internal float CenterSpeedGain { get; set; } = 0.03f;
+    /// <summary>Upper bound of the centre lock speed correction (0 to 1). Default 0.2.</summary>
+    [JsonInclude] internal float CenterSpeedCorrectionMax { get; set; } = 0.2f;
     public ActiveDiffConfig ToSpec() => new(PreloadNm, AccelerationLockPercent, DecelerationLockPercent,
-        ThrottleSensitivity, BrakeSensitivity, SteeringSensitivity, AxleSpeedDifferenceSensitivity, RampLsd?.ToSpec(), Kind);
+        ThrottleSensitivity, BrakeSensitivity, SteeringSensitivity, AxleSpeedDifferenceSensitivity, RampLsd?.ToSpec(), Kind)
+    {
+        ClutchRampLockFraction = ClutchRampLockFraction, CenterLockFraction = CenterLockFraction,
+        CenterSpeedGain = CenterSpeedGain, CenterSpeedCorrectionMax = CenterSpeedCorrectionMax
+    };
 }
 /// <summary>Bloc <c>rampLsd</c> du manifeste. Toutes les bornes sont dans <see cref="RampLimitedSlipSpecs"/>.</summary>
 public sealed class RampLsdConfiguration
