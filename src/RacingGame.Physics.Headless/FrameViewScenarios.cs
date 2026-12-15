@@ -76,6 +76,7 @@ internal static class FrameViewScenarios
         CameraPose camera = new(new Vector3(1f, 2f, 3f), Quaternion.Identity, 70f);
         VehicleFrame frame = Frame(new Vector3(10f, 2f, 0.5f));
         FrameViewBuilder.Fill(in frame, default, 7, 2, 1.5, in camera, new EngineCoordinates(EngineAxes.Unreal), ref view);
+        FrameViewBuilder.FillCameraPose(in camera, new EngineCoordinates(EngineAxes.Unreal), ref view.Camera);
         Require(Near(view.Body.Position, new Vector3(1000f, -200f, 50f)), $"cas Unreal : Body.Position = {view.Body.Position} (attendu (1000, -200, 50))");
         Require(Near(new Vector3(view.Body.Rotation.X, view.Body.Rotation.Y, view.Body.Rotation.Z), Vector3.Zero) && MathF.Abs(view.Body.Rotation.W - 1f) < 1e-6f,
             $"cas Unreal : Body.Rotation = {view.Body.Rotation} (attendu (0, 0, 0, 1))");

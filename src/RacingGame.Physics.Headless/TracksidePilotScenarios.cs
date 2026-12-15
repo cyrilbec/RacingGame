@@ -18,9 +18,11 @@ internal static class TracksidePilotScenarios
         if (loaded)
         {
             session.ConfigureTireBarriers(stage.TireBarriers);
-            // Same profiles and six published slots as Sebring. Each car has a target in its lane.
+            // Same profiles and slots as the stage. Each car has a target in its lane: the first object of a lane is at 6 m, the next
+            // ones every 3 m further, so that the stage's objects (dozens of cones, plots, signs) never start stacked on one another.
+            int[] perLane = new int[2];
             session.ConfigureMobileObjects(stage.MobileObjects.Select(d => new MobileObjectDefinition(
-                d.Id, new Vector3(6, d.Pieces.Length == 0 ? 5 : 0, d.HalfSizeMeters.Z), Vector3.UnitX,
+                d.Id, new Vector3(6 + 3 * perLane[d.Pieces.Length == 0 ? 1 : 0]++, d.Pieces.Length == 0 ? 5 : 0, d.HalfSizeMeters.Z), Vector3.UnitX,
                 Vector3.UnitZ, d.HalfSizeMeters, d.MassKg, d.InertiaKgM2, d.GroundFriction, d.Restitution,
                 d.SleepSpeedMps, d.SleepAngularRadPerSec, d.SleepSeconds, d.RollingResistance, d.BreakForceNewtons,
                 d.BreakWindowSeconds, d.Pieces)).ToArray(), surface);

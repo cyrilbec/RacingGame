@@ -210,12 +210,12 @@ Mêmes multiplicateurs et même `WetnessReferenceMeters` (0,28 mm) que la GT3 R 
 |---|---|---|---|
 | slick `tarmacWet` multiplicateurs long / lat | 0,30 / 0,31 | W1, W3, W5 | W1 0,87 / 0,81 ; W3 lat 0,49 ; W5 0,39 / 0,34 |
 | pluie `tarmacWet` multiplicateur lat (long 0,662) | 0,56 | W2, W4, W6, W7 | W4 lat 0,56 ; W6 lat 0,51 |
-| pluie `evacuationMm` | 0,4 | W8, W10 | W8 0,87 ; W10 0,39 ; W9 0,33 |
+| pluie `evacuationMm` | 0,2 | W8, W9, W10 | W8 1,08 ; W9 0,905 ; W10 0,865 |
 
-W16 0,89, M1 99,3 s et D1 à D10 dans leur bande. Points ouverts :
+M1 99,3 s et D1 à D10 dans leur bande. Balayage d'`evacuationMm` (loi d'aquaplanage graduée, pilote de banc parti en première) : 0,4 donne W8 1,14 et W9 0,969, hors bande ; 0,3 donne W8 1,11 ; 0,25 à 0,27 laissent W8 à 1,10, au ras de la borne ; 0,2 est la première valeur avec de la marge sur W8. W8 dépend peu de l'évacuation sur cette plage. Points ouverts :
 
-- W9 0,325 (bande [0,7 ; 0,96]) et W10 0,388 (bande [0,4 ; 1,2]) : bloquantes (`sourced`), hors bande. Mesures relevées avec une loi d'aquaplanage saturée dès 0,3 mm ; la loi actuelle (`Aquaplaning`) est graduée par l'épaisseur avec `FullLiftDepthMeters` = 1,9 mm, valeur estimée à la main et non recalée sur les bandes W8 à W10 : à remesurer.
-- W4 lat 0,559 et W6 lat 0,508 : estimées, au ras de la borne basse de [0,55 ; 0,78] et [0,5 ; 0,72]. Le grip latéral mouillé de la Mercedes reste sous celui de la GT3 R : 0,60 et 0,55 demanderaient un multiplicateur propre à la voiture, sans source.
+- W16 0,571 (bande estimée [0,7 ; 0,92]) : hors bande, déjà 0,60 avec 0,4 mm ; la mesure varie de façon irrégulière avec l'évacuation (0,73 à 0,3 mm), à revoir avec le pilote du banc latéral.
+- W4 frein 0,526 et W6 frein 0,494 : estimées, juste sous la borne basse. W4 lat 0,562 et W6 lat 0,505 : estimées, au ras de la borne basse de [0,55 ; 0,78] et [0,5 ; 0,72]. Le grip latéral mouillé de la Mercedes reste sous celui de la GT3 R : 0,60 et 0,55 demanderaient un multiplicateur propre à la voiture, sans source.
 - W12 0,425 (bande [0,08 ; 0,3]) et W13 0,797 (bande [0,15 ; 0,65]) : estimées, validation.
 
 ## Sources des valeurs

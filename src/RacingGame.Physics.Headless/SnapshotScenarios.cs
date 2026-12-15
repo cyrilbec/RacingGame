@@ -117,6 +117,19 @@ internal static class SnapshotScenarios
         "VehicleSimulator._footprintLoaded",
         // Surfaces évaluées pour DiscreteBrushModel : tampon réécrit à chaque pas de roue en contact, non sauvé.
         "VehicleSimulator._tangentSurfaces",
+        // Tampons de travail de DiscreteBrushModel : _weight, _load, _tau, _d0X/_d0Y, _g0, _oldX/_oldY, _sliding sont intégralement réécrits
+        // (indices 0..n-1) avant toute lecture à chaque Step ; les états réels (brosse, carcasse, masque) sont dans PhysicsModelState, sauvé.
+        // Raideur radiale par roue : recalculée depuis la pression (état sauvé) par UpdateRadialRates au début de chaque Advance et au LoadState.
+        "VehicleSimulator._radialRate",
+        "DiscreteBrushModel._weight",
+        "DiscreteBrushModel._load",
+        "DiscreteBrushModel._tau",
+        "DiscreteBrushModel._d0X",
+        "DiscreteBrushModel._d0Y",
+        "DiscreteBrushModel._g0",
+        "DiscreteBrushModel._oldX",
+        "DiscreteBrushModel._oldY",
+        "DiscreteBrushModel._sliding",
     ];
 
     private static void Require(bool condition, string message)

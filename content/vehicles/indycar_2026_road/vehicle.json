@@ -292,12 +292,12 @@
         "unsprungWheel": { "massKg": 22, "tireRateNPerMeter": 225000, "tireDampingNsPerMeter": 900 },
         "kinematics": {
           "type": "doubleWishbone",
-          "upperInner": [[1.5795, 0.216, 0.3888], [0.8735, 0.274, 0.3878]], "upperOuter": [1.4771, 0.7257, 0.3758],
+          "upperInner": [[1.5795, 0.216, 0.3888], [0.8735, 0.274, 0.3878]], "upperOuter": [1.4631, 0.7257, 0.3758],
           "lowerInner": [[1.6355, 0.203, 0.1968], [0.8635, 0.267, 0.1928]], "lowerOuter": [1.5225, 0.757, 0.1688],
           "tieRodInner": [1.6085, 0.105, 0.3948], "tieRodOuter": [1.5885, 0.763, 0.3828],
           "wheelCenter": [1.5145, 0.838, 0.31783], "wheelAxis": [0, 0.99939, 0.03499],
           "springInner": [1.4425, 0.0001, 0.3124], "springOuter": [1.4425, 0.069, 0.4456], "antiRollOuter": [1.5225, 0.607, 0.1688],
-          "rackTravelPerSteeringRadian": 0.01007, "rackTravelLimitMeters": 0.047,
+          "rackTravelPerSteeringRadian": 0.0109, "rackTravelLimitMeters": 0.0509,
           "rocker": { "pivot": [[1.5125, 0.1578, 0.3996], [1.3725, 0.1578, 0.3996]], "pushrodOuter": [1.5125, 0.716, 0.1898], "pushrodEnd": [1.4425, 0.19, 0.4618], "springEnd": [1.4425, 0.069, 0.4456] }
         }
       },

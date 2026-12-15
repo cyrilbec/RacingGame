@@ -178,7 +178,8 @@ internal static partial class HandlingBench
                 float slip = (t.RearLeft.LongitudinalSlipRatio + t.RearRight.LongitudinalSlipRatio) * .5f;
                 throttle *= Math.Clamp(1f - (slip - .20f) / .08f, 0f, 1f);
             }
-            sim.SetDriverInputs(new DriverInputs { RequestedGear = v < 9f ? 2 : GearFor(speed), SteeringWheelAngleRad = steer * specs.SteeringRatio, Throttle = throttle, Brake = brake });
+            // Pertes moteur (plan 112) : départ en première, la deuxième cale le moteur sur eau profonde (gaz coupés par le patinage, régime sous le ralenti, embrayage recollé).
+            sim.SetDriverInputs(new DriverInputs { RequestedGear = v < 9f ? (specs.EngineFriction is not null ? 1 : 2) : GearFor(speed), SteeringWheelAngleRad = steer * specs.SteeringRatio, Throttle = throttle, Brake = brake });
             sim.Step(Dt);
         }
         throw new InvalidOperationException($"vitesse d'essai {speed:F1} m/s non atteinte en 60 s");

@@ -53,7 +53,7 @@ internal static class AeroWakeScenarios
         /// <summary>AeroWakeSettings aux défauts du contrat, avec les champs de <paramref name="overrides"/> remplacés.</summary>
         public static object Settings(params (string Name, float Value)[] overrides)
         {
-            object settings = Activator.CreateInstance(Type("RacingGame.Physics.AeroWakeSettings", "prompt 02"))!;
+            object settings = Activator.CreateInstance(Type("RacingGame.Physics.Components.Aero.AeroWakeSettings", "prompt 02"))!;
             foreach ((string name, float value) in overrides)
                 Property(settings.GetType(), name, "prompt 02").SetValue(settings, value);
             return settings;
@@ -61,7 +61,7 @@ internal static class AeroWakeScenarios
 
         public static float Deficit(Vector3 point, Vector3 leader, Vector3 airVelocity, float area, float dragArea, object settings)
         {
-            MethodInfo method = Method(Type("RacingGame.Physics.AeroWakeField", "prompt 02"), "Deficit", "prompt 02");
+            MethodInfo method = Method(Type("RacingGame.Physics.Components.Aero.AeroWakeField", "prompt 02"), "Deficit", "prompt 02");
             return (float)method.Invoke(null, [point, leader, airVelocity, area, dragArea, settings])!;
         }
     }
@@ -109,7 +109,7 @@ internal static class AeroWakeScenarios
 
         float near = Api.Deficit(leader + new Vector3(-20f, 0f, 0f), leader, air, 2f, .8f, settings);
         float far = Api.Deficit(leader + new Vector3(-40f, .5f, 0f), leader, air, 2f, .8f, settings);
-        MethodInfo combine = Api.Method(Api.Type("RacingGame.Physics.AeroWakeField", "prompt 02"), "Combine", "prompt 02");
+        MethodInfo combine = Api.Method(Api.Type("RacingGame.Physics.Components.Aero.AeroWakeField", "prompt 02"), "Combine", "prompt 02");
         Near((float)combine.Invoke(null, [.9f, near, far])!, .05517f, 1e-4f, "deux meneurs (x = 20 et x = 40, r = 0,5)");
         Near((float)combine.Invoke(null, [.9f, 2f, 0f])!, .9f, 1e-6f, "plafond MaxDeficit");
 

@@ -20,7 +20,10 @@ internal static class SoilScenarios
         Console.WriteLine($"  gravier : {gravel.Distance:F1} m, {gravel.Time:F1} s, z max {gravel.Sinkage:F3} m ; sable : {sand.Distance:F1} m, z max {sand.Sinkage:F3} m");
         Require(deceleration is >= .5f and <= 1.1f && gravel.Distance is >= 50f and <= 150f,
             $"gravier : {deceleration:F2} g, {gravel.Distance:F1} m");
-        Require(gravel.Sinkage is >= .04f and <= .12f, $"enfoncement gravier : {gravel.Sinkage:F3} m");
+        // Borne basse : 0,035 m, enfoncement à partir duquel le fond plat (environ 4 cm) porte sur le gravier (docs/PHYSICS.md,
+        // « Sol meuble »), ce que la glisse ci-dessous exige. Elle remplace 0,04 m, posée au-dessus d'une ancienne mesure (0,041 m)
+        // alors que l'équilibre de Bekker (z = p / k_φ, n = 1, k_φ = 600 kPa/m) donne 0,0397 m depuis la révision 10 des pneus.
+        Require(gravel.Sinkage is >= .035f and <= .12f, $"enfoncement gravier : {gravel.Sinkage:F3} m");
         Require(sand.Distance < gravel.Distance, $"sable {sand.Distance:F1} m, gravier {gravel.Distance:F1} m");
         Result grass = Coast(specs, SurfaceType.Grass, 150f / 3.6f, 0f);
         Require(grass.Sinkage < .02f, $"enfoncement herbe : {grass.Sinkage:F3} m");
