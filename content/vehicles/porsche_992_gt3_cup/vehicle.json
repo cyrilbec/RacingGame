@@ -1311,6 +1311,42 @@
         ],
         "radiusMeters": 0.213,
         "damageZone": "roof"
+      },
+      {
+        "centerMeters": [
+          1.4,
+          0.82,
+          0.26
+        ],
+        "radiusMeters": 0.2,
+        "damageZone": "frontLeft"
+      },
+      {
+        "centerMeters": [
+          1.4,
+          -0.82,
+          0.26
+        ],
+        "radiusMeters": 0.2,
+        "damageZone": "frontRight"
+      },
+      {
+        "centerMeters": [
+          -1.43,
+          0.78,
+          0.26
+        ],
+        "radiusMeters": 0.2,
+        "damageZone": "rearLeft"
+      },
+      {
+        "centerMeters": [
+          -1.43,
+          -0.78,
+          0.26
+        ],
+        "radiusMeters": 0.2,
+        "damageZone": "rearRight"
       }
     ],
     "engine": {

@@ -312,7 +312,11 @@
       { "centerMeters": [-0.45, 0.72, 0.45], "radiusMeters": 0.27, "damageZone": "left" },
       { "centerMeters": [0, 0, 0.31], "radiusMeters": 0.24, "damageZone": "floor" },
       { "centerMeters": [0.05, 0, 0.98], "radiusMeters": 0.22, "damageZone": "roof" },
-      { "centerMeters": [-0.55, 0, 0.97], "radiusMeters": 0.22, "damageZone": "roof" }
+      { "centerMeters": [-0.55, 0, 0.97], "radiusMeters": 0.22, "damageZone": "roof" },
+      { "centerMeters": [1.44, 0.80, 0.26], "radiusMeters": 0.20, "damageZone": "frontLeft" },
+      { "centerMeters": [1.44, -0.80, 0.26], "radiusMeters": 0.20, "damageZone": "frontRight" },
+      { "centerMeters": [-1.44, 0.78, 0.26], "radiusMeters": 0.20, "damageZone": "rearLeft" },
+      { "centerMeters": [-1.44, -0.78, 0.26], "radiusMeters": 0.20, "damageZone": "rearRight" }
     ],
     "engine": {
       "displacementLiters": 4.194,

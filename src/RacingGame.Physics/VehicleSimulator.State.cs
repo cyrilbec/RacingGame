@@ -114,7 +114,7 @@ public sealed partial class VehicleSimulator : ISimulationStateStore
         _aerodynamics.Save(ref w);
         _powertrain.Save(ref w);
         _aids.Save(ref w);
-        w.Write(_pendingLinearVelocity); w.Write(_pendingAngularVelocity);
+        w.Write(_pendingLinearVelocity); w.Write(_pendingAngularVelocity); w.Write(_pendingPositionShift);
         if (_damage is not null)
         {
             _damage.Save(ref w);
@@ -155,8 +155,8 @@ public sealed partial class VehicleSimulator : ISimulationStateStore
         _aerodynamics.Load(ref r);
         _powertrain.Load(ref r);
         _aids.Load(ref r);
-        _pendingLinearVelocity = r.ReadVector3(); _pendingAngularVelocity = r.ReadVector3();
-        _hasPendingContact = _pendingLinearVelocity != Vector3.Zero || _pendingAngularVelocity != Vector3.Zero;
+        _pendingLinearVelocity = r.ReadVector3(); _pendingAngularVelocity = r.ReadVector3(); _pendingPositionShift = r.ReadVector3();
+        _hasPendingContact = _pendingLinearVelocity != Vector3.Zero || _pendingAngularVelocity != Vector3.Zero || _pendingPositionShift != Vector3.Zero;
         if (_damage is not null)
         {
             _damage.Load(ref r);

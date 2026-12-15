@@ -90,11 +90,7 @@ public sealed partial class TireSpatialState
         rim[wheel] = Math.Clamp(rimC, -50f, 400f);
         float pressure = GasPressureBar(thermal.ColdPressureBar, _gasC[wheel]);
         if (_leakBarPerSecond[wheel] > 0f || _airMass[wheel] < 1f)
-        {
-            float excess = MathF.Max(.01f, pressure - AtmosphericPressureBar);
-            _airMass[wheel] = MathF.Max(0f, _airMass[wheel] - _leakBarPerSecond[wheel] * (float)dt / excess);
-            pressure = AtmosphericPressureBar + excess * _airMass[wheel];
-        }
-        _pressureBar[wheel] = Math.Clamp(pressure, .5f, 5f);
+            pressure = LeakedPressureBar(pressure, ref _airMass[wheel], _leakBarPerSecond[wheel], (float)dt);
+        _pressureBar[wheel] = Math.Clamp(pressure, 0f, 5f);
     }
 }

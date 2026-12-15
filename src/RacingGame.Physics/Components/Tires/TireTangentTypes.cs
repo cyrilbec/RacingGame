@@ -3,9 +3,9 @@ using RacingGame.Physics.Contracts;
 
 namespace RacingGame.Physics.Components.Tires;
 
-/// <summary>Résultat de l'étape 4 d'une roue en mode nouveau : efforts de contact, moment d'auto-alignement et raideurs de carcasse publiées.</summary>
+/// <summary>Résultat de l'étape 4 d'une roue en mode nouveau : efforts de contact, moment d'auto-alignement et raideurs de carcasse publiées. <c>RollingCoefficient</c> : Crr pondéré des surfaces revêtues (sans unité), appliqué par le solveur en moment sur la roue.</summary>
 internal readonly record struct TangentResult(float ForceX, float ForceY, float AligningMoment, float TwistMoment, float PneumaticTrail,
-    float Saturation, float LimitX, float LimitY, float LongitudinalCarcass, float LateralCarcass);
+    float Saturation, float LimitX, float LimitY, float LongitudinalCarcass, float LateralCarcass, float RollingCoefficient = 0f);
 
 /// <summary>Une surface du contact, déjà évaluée par le solveur : poids, profil, échelle de grip (charge, aquaplanage) et chaussée.</summary>
 internal struct TireSurfaceContact

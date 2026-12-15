@@ -84,7 +84,7 @@ internal static class SuspensionIntegrationScenarios
     /// <summary>The same car on both layouts: steering geometry and aerodynamics removed (the steered axle keeps its slopes until the
     /// rack steering; the splitter would touch the ground), no road roughness. <paramref name="kinematic"/> false is the wheel
     /// sliding on the vertical axis.</summary>
-    private static VehicleSpecs Variant(VehicleSpecs porsche, bool kinematic, float rollCenter = 0f, float sideTilt = 0f, float arm = ArmMeters)
+    internal static VehicleSpecs Variant(VehicleSpecs porsche, bool kinematic, float rollCenter = 0f, float sideTilt = 0f, float arm = ArmMeters)
     {
         VehicleSpecs v = porsche;
         v.Steering = null;

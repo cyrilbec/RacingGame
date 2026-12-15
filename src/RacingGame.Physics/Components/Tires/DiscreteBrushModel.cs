@@ -93,7 +93,7 @@ internal sealed class DiscreteBrushModel
         double cx = TirePressureLaw.CarcassStiffness(axle.CarcassLongitudinalStiffnessNPerM, dp, axle.PressureCarcassLongitudinalFactor);
         double cy = TirePressureLaw.CarcassStiffness(axle.CarcassLateralStiffnessNPerM, dp, axle.PressureCarcassLateralFactor);
 
-        // 3. Load distribution (parabolic, cut by the water lift at the trailing side).
+        // 3. Load distribution (parabolic, cut by the water lift at the leading edge).
         double sigma = input.TreadSpeed >= 0f ? 1d : -1d;
         double lift = input.Lift * (pavedWeight / totalWeight), xiW = 1d - 2d * lift, weightSum = 0d;
         for (int i = 0; i < n; i++)
@@ -230,11 +230,10 @@ internal sealed class DiscreteBrushModel
         _carcassDeflection[2 * wheel] = (float)(forceXSum / cx);
         _carcassDeflection[2 * wheel + 1] = (float)(forceYSum / cy);
 
-        // 8. After the brush: camber thrust, rolling resistance, grip clamp.
+        // 8. After the brush: camber thrust, grip clamp. The rolling resistance is not a force here: the solver applies it as a moment on the wheel\n        //    (Crr·Fz·r against the rotation), and the brush then transmits it to the ground as a longitudinal force.
         double fxOut = forceXSum, fyOut = forceYSum;
         if (axle.CamberThrustPerRad is { } thrust)
             fyOut += TangentDynamics.CamberThrust(thrust, input.InwardCamber, fz, (wheel & 1) == 0) * gripMean;
-        if (rolling > 0d) fxOut -= MathF.Sign(longitudinalSpeed) * rolling * fz;
         float forceX = (float)fxOut, forceY = (float)fyOut, limitX = (float)(muX * fz), limitY = (float)(muY * fz);
         TireGripMath.ClampGrip(ref forceX, ref forceY, limitX, limitY);
 
@@ -254,7 +253,7 @@ internal sealed class DiscreteBrushModel
         // 10. Output.
         float trail = MathF.Abs(forceY) >= 1f ? (float)(-brushMoment / forceY) : 0f;
         return new TangentResult(forceX, forceY, (float)brushMoment + twistMoment, twistMoment, trail, (float)(slidingLoad / fz),
-            limitX, limitY, (float)cx, (float)cy);
+            limitX, limitY, (float)cx, (float)cy, (float)rolling);
     }
 
     /// <summary>Linear interpolation of the old field at a fractional element position; zero at the leading edge (cell centre + half a cell).</summary>

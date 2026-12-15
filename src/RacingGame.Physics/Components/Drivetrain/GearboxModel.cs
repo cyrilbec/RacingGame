@@ -75,6 +75,7 @@ internal sealed class GearboxModel
         float drivenWheelSpeed, float dt)
     {
         GearChangeSpecs settings = Settings(in specs);
+        GearShiftTuning tune = settings.Tune;
         int request = inputs.RequestedGear;
         _shiftDrivenWheelSpeed = drivenWheelSpeed;
         _shiftTargetInputRpm = MathF.Abs(drivenWheelSpeed * GearRatio(in specs, request) * specs.FinalDriveRatio) *
@@ -116,7 +117,7 @@ internal sealed class GearboxModel
             bool dogStillMatching = _behavior.MatchesDogDownshift && _shiftOriginGear > _shiftTargetGear &&
                 _shiftTargetGear > 0 && settings.BlipThrottle > 0f &&
                 MathF.Abs(inputs.EngineRpm - _shiftTargetInputRpm) > settings.ManualMatchToleranceRpm &&
-                _shiftElapsed < settings.SynchronizationSeconds + .10f;
+                _shiftElapsed < settings.SynchronizationSeconds + tune.BlipSettleSeconds;
             if (!dogStillMatching) SetShiftPhase(GearShiftPhase.Engagement);
         }
         if (_shiftPhase == GearShiftPhase.Engagement && _shiftElapsed >= settings.EngagementSeconds)
@@ -130,7 +131,8 @@ internal sealed class GearboxModel
             }
         }
         if (_shiftPhase == GearShiftPhase.TorqueRecovery && _shiftElapsed >= settings.TorqueRecoverySeconds &&
-            (RecoverySpeedExcess(in inputs, in settings) < 180f || _shiftElapsed >= settings.TorqueRecoverySeconds + .33f))
+            (RecoverySpeedExcess(in inputs, in settings) < tune.RecoveryExcessOnsetRpm ||
+             _shiftElapsed >= settings.TorqueRecoverySeconds + tune.RecoveryExcessTimeoutSeconds))
             SetShiftPhase(GearShiftPhase.Idle);
 
         var command = ShiftCommand(in inputs, in settings, manualGate);
@@ -146,13 +148,14 @@ internal sealed class GearboxModel
             _shiftTargetGear > 0 && _shiftOriginGear == -1 && MathF.Abs(forwardSpeed) >= ReverseEngagementSpeedMps)
             return GearEngagementRefusal.ReverseSpeed;
 
-        float roadInputRpm = MathF.Abs(forwardSpeed / specs.WheelRadiusMeters *
+        float roadInputRpm = MathF.Abs(forwardSpeed / specs.DrivenWheelRadiusMeters *
             GearRatio(in specs, _shiftTargetGear) * specs.FinalDriveRatio) * PowertrainModel.RpmPerRadPerSecond;
         if (!manualGate && MathF.Max(_shiftTargetInputRpm, roadInputRpm) >= inputs.EngineCutRpm)
             return GearEngagementRefusal.Overrev;
 
         // With the clutch open, the synchronizer only matches the free input shaft to the chosen ratio.
-        float matchTolerance = MathF.Min(settings.ManualMatchToleranceRpm, 200f + .13f * _shiftTargetInputRpm);
+        float matchTolerance = MathF.Min(settings.ManualMatchToleranceRpm,
+            settings.Tune.MatchToleranceBaseRpm + settings.Tune.MatchToleranceFraction * _shiftTargetInputRpm);
         float clutchBitePoint = (specs.ClutchDynamics ?? PowertrainModel.DefaultClutch).BitePedalPosition;
         if (manualGate && inputs.Clutch < clutchBitePoint && MathF.Abs(inputs.EngineRpm - _shiftTargetInputRpm) > matchTolerance)
             return GearEngagementRefusal.ClutchOrRevMatch;
@@ -181,14 +184,17 @@ internal sealed class GearboxModel
             blend *= blend * (3f - 2f * blend);
             float recovery = float.Lerp(torqueScale, 1f, blend);
             float speedExcess = RecoverySpeedExcess(in inputs, in settings);
-            if (speedExcess > 180f)
-                recovery = MathF.Min(recovery, 1f - 0.84f * Unit((speedExcess - 180f) / 720f));
+            GearShiftTuning tune = settings.Tune;
+            if (speedExcess > tune.RecoveryExcessOnsetRpm)
+                recovery = MathF.Min(recovery, 1f - tune.RecoveryExcessReduction *
+                    Unit((speedExcess - tune.RecoveryExcessOnsetRpm) / tune.RecoveryExcessSpanRpm));
             return (recovery, -1f, clutch * (1f - blend));
         }
         if (dogDownshift && _gearRefusal == GearEngagementRefusal.None)
         {
             // Feed the gap into a bounded throttle request. The combustion controller still owns the cut.
-            float blip = Math.Clamp((_shiftTargetInputRpm + 80f - inputs.EngineRpm) / 600f, 0f, 1f) * settings.BlipThrottle;
+            float blip = Math.Clamp((_shiftTargetInputRpm + settings.Tune.BlipTargetMarginRpm - inputs.EngineRpm) / settings.Tune.BlipSpanRpm, 0f, 1f) *
+                settings.BlipThrottle;
             return (1f, blip, clutch);
         }
         return (torqueScale, -1f, clutch);

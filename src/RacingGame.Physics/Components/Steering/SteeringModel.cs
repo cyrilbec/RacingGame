@@ -48,24 +48,33 @@ internal static class SteeringModel
     /// à gauche, publié avec sa partition exacte par source d'effort (vertical, longitudinal, latéral = reste).
     /// </summary>
     public static ForceFeedbackOutput ColumnOutput(in WheelSteering left, in WheelSteering right, in WheelTelemetry frontLeft,
-        in WheelTelemetry frontRight, float speedMps)
+        in WheelTelemetry frontRight, float speedMps, SteeringAssistSpecs? assist = null)
     {
         WheelTelemetry fl = frontLeft, fr = frontRight;
         float leftMoment = fl.SteeringPivotMomentNm, rightMoment = fr.SteeringPivotMomentNm;
-        // Virtual work of the mechanical contact efforts on the rack, one contribution per effort. The manifest has
-        // no assistCurve yet (closed list), so the steering is unassisted: T_bt = T_col. Only contact efforts enter, never a cue.
+        // Virtual work of the mechanical contact efforts on the rack, one contribution per effort. The assistance curve of the manifest
+        // (absent = unassisted, T_bt = T_col) splits the column torque: T_col = T_bt + A(T_bt), and the published torque is T_bt.
+        // Only contact efforts enter, never a cue.
         double column = SteeringDynamics.ColumnTorque(left.WheelPerColumn, leftMoment) + SteeringDynamics.ColumnTorque(right.WheelPerColumn, rightMoment);
-        SteeringDynamics.SolveAssist(column, false, 0d, 0d, 0d, out double bar, out _);
+        SteeringAssistSpecs curve = assist.GetValueOrDefault();
+        SteeringDynamics.SolveAssist(column, assist is not null, curve.KneeNm, curve.LowSlope, curve.HighSlope, out double bar, out _);
         float torque = (float)bar;
-        float vertical = (float)(SteeringDynamics.ColumnTorque(left.WheelPerColumn, fl.NormalForcePivotMomentNm) +
-            SteeringDynamics.ColumnTorque(right.WheelPerColumn, fr.NormalForcePivotMomentNm));
-        float longitudinal = (float)(SteeringDynamics.ColumnTorque(left.WheelPerColumn, fl.LongitudinalForcePivotMomentNm) +
-            SteeringDynamics.ColumnTorque(right.WheelPerColumn, fr.LongitudinalForcePivotMomentNm));
+        double vertical = SteeringDynamics.ColumnTorque(left.WheelPerColumn, fl.NormalForcePivotMomentNm) +
+            SteeringDynamics.ColumnTorque(right.WheelPerColumn, fr.NormalForcePivotMomentNm);
+        double longitudinal = SteeringDynamics.ColumnTorque(left.WheelPerColumn, fl.LongitudinalForcePivotMomentNm) +
+            SteeringDynamics.ColumnTorque(right.WheelPerColumn, fr.LongitudinalForcePivotMomentNm);
+        if (assist is not null && column != 0d)
+        {
+            // The partition follows the torque the driver feels: the assistance carries the same share of every source.
+            double share = bar / column;
+            vertical *= share;
+            longitudinal *= share;
+        }
         return new ForceFeedbackOutput(torque, leftMoment, rightMoment, true)
         {
-            LateralNm = torque - vertical - longitudinal,
-            VerticalNm = vertical,
-            LongitudinalNm = longitudinal,
+            LateralNm = torque - (float)vertical - (float)longitudinal,
+            VerticalNm = (float)vertical,
+            LongitudinalNm = (float)longitudinal,
             SpeedMps = speedMps
         };
     }

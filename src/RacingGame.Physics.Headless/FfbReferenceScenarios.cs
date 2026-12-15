@@ -290,7 +290,7 @@ internal sealed partial class FfbPhysicsScenarios
         VehicleSpecs specs = WithoutSyntheticRoughness(source);
         Trial trial = new(specs, new FlatTrack(SurfaceType.TarmacDry), StaticSpawn(in specs), $"ref_lache_{speedKmh:F0}", trace, Dt, Hz);
         int gear = speedKmh > 200f ? 6 : speedKmh > 100f ? 4 : 2;
-        float target = MathF.Min(speedKmh / 3.6f, 67.5f);
+        float target = MathF.Min(speedKmh / 3.6f, 66f); // pointe en 6e : 66,24 m/s avec la résistance au roulement
         if (staged) trial.AccelerateStaged(target, gear);
         else trial.Accelerate(target, gear: gear, timeoutSeconds: 150f);
         target = trial.Speed;

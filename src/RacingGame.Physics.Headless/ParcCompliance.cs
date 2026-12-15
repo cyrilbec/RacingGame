@@ -187,7 +187,9 @@ internal static class ParcCompliance
                 double toe = Ct * left.Inward[w] + 1e-6 * left.Longitudinal[w], camber = 2e-6 * left.Inward[w], setback = -1e-6 * left.Longitudinal[w];
                 e.Near($"{hz} Hz roue {w} : pincement établi (rad)", left.ToeOut[w], toe, .06);
                 e.Near($"{hz} Hz roue {w} : carrossage établi (rad)", left.Camber[w], camber, .06);
-                e.Near($"{hz} Hz roue {w} : recul établi (m)", left.Setback[w], setback, .06);
+                // Plancher absolu de 0,5 µm (0,5 N) : la roue avant intérieure ne porte que quelques newtons (résistance au roulement
+                // et composante du braquage presque opposées), où 6 % ne mesure plus que l'arrondi.
+                e.Near($"{hz} Hz roue {w} : recul établi (m)", left.Setback[w], setback, Math.Max(.06, 5e-7 / Math.Max(Math.Abs(setback), 1e-12)));
                 e.Is($"{hz} Hz roue {w} : sous les bornes du contrat", Math.Abs(left.ToeOut[w]) < MountComplianceDynamics.MaxToe && left.Saturation == 0);
                 // Miroir gauche/droite : le virage à droite reproduit δ de la roue opposée du virage à gauche (même signe : δ est symétrique).
                 // (groupe motopropulseur asymétrique : 15 % et 1 mrad)

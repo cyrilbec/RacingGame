@@ -89,7 +89,8 @@ internal sealed partial class FfbPhysicsScenarios(VehicleSpecs vehicle, FfbPhysi
             // Brosse discrétisée (plan 123, prompt 07) : mesuré sur la Porsche 992 GT3 R, le couple limite reste à 94 % du pic sur le sec et à 99 % sur
             // le mouillé (la chasse mécanique domine le couple, R98 98 %), et la demande de braquage mouillée varie de +3 % (gauche) à -2 % (droite) pour un rayon élargi
             // de 0,14 m : la demande n'est plus exigée en hausse, seulement sans chute de plus de 5 % ; bornes réajustées à la physique, à juger en jeu.
-            const float requiredSteering = .95f, limitShare = .995f;
+            // Correctifs de l'audit (roulement, rayon effectif, gyroscopie) : couple limite à 99,5 % du pic sur le mouillé (99,3 % avant).
+            const float requiredSteering = .95f, limitShare = .997f;
             bool understeerObserved = meanSaturatedSteering > steadySteering * requiredSteering && meanSaturatedRadius > steadyRadius + requiredWidening;
             Console.WriteLine($"  {side} : rayon {steadyRadius:F2}→{meanSaturatedRadius:F2} m à {steadySpeed:F2} m/s, braquage demandé moyen {steadySteering:F2}→{meanSaturatedSteering:F2} rad volant (sous-virage {understeerObserved}), couple établi {steadyTorque:F2} N·m, pic {peakTorque:F2} N·m, limite {meanSaturated:F2} N·m, reprise {recoveryTorque:F2} N·m, chasse pneu {steadyTrail * 1000:F1} → {meanSaturatedTrail * 1000:F1} mm ({saturationSteps} pas)");
             Require(understeerObserved,
@@ -434,9 +435,11 @@ internal sealed partial class FfbPhysicsScenarios(VehicleSpecs vehicle, FfbPhysi
             _time += dt;
             WheelTelemetry left = Telemetry.FrontLeft, right = Telemetry.FrontRight;
             float leftComponents = left.NormalForcePivotMomentNm + left.LongitudinalForcePivotMomentNm
-                + left.LateralForcePivotMomentNm + left.RollingAligningPivotMomentNm + left.StaticTwistPivotMomentNm;
+                + left.LateralForcePivotMomentNm + left.RollingAligningPivotMomentNm + left.StaticTwistPivotMomentNm
+                + left.GyroscopicPivotMomentNm;
             float rightComponents = right.NormalForcePivotMomentNm + right.LongitudinalForcePivotMomentNm
-                + right.LateralForcePivotMomentNm + right.RollingAligningPivotMomentNm + right.StaticTwistPivotMomentNm;
+                + right.LateralForcePivotMomentNm + right.RollingAligningPivotMomentNm + right.StaticTwistPivotMomentNm
+                + right.GyroscopicPivotMomentNm;
             if (Frame.ForceFeedback is not { IsValid: true } output || !float.IsFinite(Torque) ||
                 !float.IsFinite(Telemetry.FrontLeft.AligningMomentNm) || !float.IsFinite(Telemetry.FrontRight.AligningMomentNm) ||
                 !float.IsFinite(output.FrontLeftPivotMomentNm) || !float.IsFinite(output.FrontRightPivotMomentNm) ||

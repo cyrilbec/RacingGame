@@ -10,17 +10,26 @@ public sealed partial class VehicleSimulator
 {
     private TireForces ComputeTireForces(int wheel, ReadOnlySpan<TireSurface> patch, float normalLoad,
         Vector3 forward, Vector3 left, float longitudinalSpeed, float lateralSpeed, float rollingRadius,
-        float twistDelta, float driveTorque, float brakeTorque, float dt, float inwardCamber = 0f)
+        float twistDelta, float dt, float inwardCamber = 0f)
     {
         _tireTempC[wheel] = _tireSpatial.MeanTemperature(wheel);
         TireModelSettings tireSettings = _specs.GetTireModel(wheel < 2);
         int profileBase = wheel < 2 ? 0 : SurfaceCount;
-        float waterDepthMeters = 0f;
-        for (int i = 0; i < patch.Length; i++) waterDepthMeters += patch[i].WaterDepth * patch[i].Weight;
+        float waterDepthMeters = 0f, gripSum = 0f, gripWeight = 0f;
+        for (int i = 0; i < patch.Length; i++)
+        {
+            waterDepthMeters += patch[i].WaterDepth * patch[i].Weight;
+            if (!(patch[i].Weight > 0f)) continue;
+            gripSum += patch[i].Grip * patch[i].Weight;
+            gripWeight += patch[i].Weight;
+        }
+        // Ground grip of the footprint (wear and legacy thermal model): mean over the surfaces under the tire, not the dry tarmac slot alone.
+        float footprintGrip = gripWeight > 0f ? gripSum / gripWeight : 1f;
         float thermalGrip = TireTemperatureGrip(_tireTempC[wheel], tireSettings) *
             Math.Clamp(1f - _tireSpatial.MeanWear(wheel) * tireSettings.WearGripLoss,
                 1f - tireSettings.WearGripLoss, 1f);
-        float treadSpeed = _wheelAngularSpeed[wheel] * rollingRadius;
+        // Tread speed uses the effective rolling radius (R - deflection / 3); rollingRadius, the loaded one, stays the lever arm of the longitudinal force.
+        float treadSpeed = _wheelAngularSpeed[wheel] * EffectiveRollingRadius(rollingRadius, _specs.WheelRadius(wheel < 2));
         float slipVelocity = treadSpeed - longitudinalSpeed;
         float speed = MathF.Abs(longitudinalSpeed);
         bool brakingSlip = longitudinalSpeed * slipVelocity < 0f;
@@ -33,7 +42,6 @@ public sealed partial class VehicleSimulator
         float relaxationLength = 0f;
         float nominalLoad = tireSettings.NominalLoadNewtons > 0f ? tireSettings.NominalLoadNewtons : _specs.MassKg * Gravity * 0.25f;
         float relativeLoad = MathF.Max(normalLoad / nominalLoad, 0.05f);
-        bool stabilizeLongitudinalSlip = _specs.Steering.HasValue;
         Span<float> loadScales = stackalloc float[SurfaceCount];
         bool springCarcass = tireSettings.CarcassLateralDampingRatio > 0f;
         for (int i = 0; i < patch.Length; i++)
@@ -50,13 +58,10 @@ public sealed partial class VehicleSimulator
             else effectiveAngle += weight * float.Lerp(slipAngle, _effectiveSlipAngles[wheel], decay);
             if (profile.StaticGripMultiplier > 0f) staticCoverage += weight;
             loadScales[i] = profile.LoadSensitivity > 0f ? MathF.Pow(relativeLoad, -profile.LoadSensitivity) : 1f;
-            if (stabilizeLongitudinalSlip)
-            {
-                // Initial longitudinal slope of the force model, scaled by mu.
-                float slope = profile.LongitudinalGrip * BrushTireModel.LongitudinalSlope(profile, brakingSlip) *
-                    SurfaceGripScale(i, patch[i], tireSettings, wheel);
-                longitudinalStiffness += weight * slope * loadScales[i] * normalLoad;
-            }
+            // Initial longitudinal slope of the force model, scaled by mu.
+            float slope = profile.LongitudinalGrip * BrushTireModel.LongitudinalSlope(profile, brakingSlip) *
+                SurfaceGripScale(i, patch[i], tireSettings, wheel);
+            longitudinalStiffness += weight * slope * loadScales[i] * normalLoad;
             relaxationLength += weight * length;
         }
         if (springCarcass && relaxationLength > 0f)
@@ -97,7 +102,7 @@ public sealed partial class VehicleSimulator
             (2f * MathF.Max(1000f, tireSettings.CarcassStiffnessNPerM)) * speed * 0.01f;
         float hysteresisPower = threeNode
             ? TireThermalModel.HysteresisPowerW(tireSettings.Thermal!.Value.HysteresisLossFraction,
-                MathF.Abs(_wheelAngularSpeed[wheel] * rollingRadius), 2f * _specs.ContactPatchHalfLengthMeters,
+                MathF.Abs(treadSpeed), 2f * _specs.ContactPatchHalfLengthMeters,
                 normalLoad, forceX, forceY, tireSettings.CarcassStiffnessNPerM, longitudinalCarcass, lateralCarcass)
             : 0f;
         float tireSlipHeating = MathF.Abs(forceX * slipVelocity) + MathF.Abs(forceY * lateralSpeed);
@@ -107,14 +112,14 @@ public sealed partial class VehicleSimulator
         if (threeNode)
         {
             float wearDrive = (MathF.Abs(slip) + MathF.Abs(effectiveAngle) * .7f) * MathF.Max(0f, normalLoad / 4000f) *
-                Math.Clamp(patch.Length > 0 ? patch[0].Grip : 1f, .2f, 1.5f);
+                Math.Clamp(footprintGrip, .2f, 1.5f);
             AccumulateTireLayers(wheel, dt, speed, _wheelAngularSpeed[wheel], tireSlipHeating * dt, hysteresisPower * dt, waterDepthMeters,
                 wearDrive, inwardCamber);
         }
         else
         {
             _tireSpatial.Step(wheel, dt, _tireAirC, speed, _wheelAngularSpeed[wheel],
-                slip, effectiveAngle, tireSlipHeating + casingFlexHeating, normalLoad, patch.Length > 0 ? patch[0].Grip : 1f, waterDepthMeters, tireSettings,
+                slip, effectiveAngle, tireSlipHeating + casingFlexHeating, normalLoad, footprintGrip, waterDepthMeters, tireSettings,
                 inwardCamber, hysteresisPower);
             _tireTempC[wheel] = Math.Clamp(_tireSpatial.MeanTemperature(wheel), _tireAirC - 5f, 180f);
         }
@@ -138,6 +143,6 @@ public sealed partial class VehicleSimulator
         float twistMoment = tangentTwist;
         return new TireForces(forceX, forceY, slip, slipAngle, effectiveAngle, utilization, staticBlend * staticCoverage,
             pneumaticTrail, aligningMoment + twistMoment, twistMoment, longitudinalCarcass, lateralCarcass, lift, waterDepthMeters,
-            saturation, slideSpeed);
+            saturation, slideSpeed, tangent.RollingCoefficient);
     }
 }

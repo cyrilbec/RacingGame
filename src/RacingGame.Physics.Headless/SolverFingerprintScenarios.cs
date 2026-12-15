@@ -227,20 +227,38 @@ internal static class SolverFingerprintScenarios
         return beside;
     }
 
+    private static readonly Lock WriteLock = new();
+
     private static void Write(string path, string vehicle, List<Result> results, List<(int Hz, long Bytes, long Steps, double Microseconds)> allocations,
         string revisionKey = "solverRevision", int revision = -1)
     {
+        lock (WriteLock) WriteLocked(path, vehicle, results, allocations, revisionKey, revision);
+    }
+
+    private static void WriteLocked(string path, string vehicle, List<Result> results, List<(int Hz, long Bytes, long Steps, double Microseconds)> allocations,
+        string revisionKey, int revision)
+    {
         if (revision < 0) revision = SolverRevision.Current;
         JsonArray fingerprints = [], allocationEntries = [];
+        JsonObject vehicleRevisions = [];
         if (File.Exists(path) && JsonNode.Parse(File.ReadAllText(path)) is { } existing)
         {
-            if ((int?)existing[revisionKey] == revision && FingerprintsChanged(existing, vehicle, results))
+            // Révision sous laquelle cette voiture a été écrite (celle du fichier pour une ancienne référence) : une révision
+            // incrémentée permet de réécrire chaque voiture une fois, même si une autre a déjà porté le fichier à la nouvelle révision.
+            int? vehicleRevision = (int?)existing["vehicleRevisions"]?[vehicle] ?? (int?)existing[revisionKey];
+            if (vehicleRevision == revision && FingerprintsChanged(existing, vehicle, results))
                 throw new InvalidOperationException($"{vehicle} : les empreintes changent : incrémenter {(revisionKey == "solverRevision" ? "SolverRevision" : "PhysicsModelRevision")}.Current");
             foreach (JsonNode? entry in existing["fingerprints"]?.AsArray() ?? [])
                 if ((string?)entry?["vehicle"] != vehicle) fingerprints.Add(entry!.DeepClone());
             foreach (JsonNode? entry in existing["allocations"]?.AsArray() ?? [])
                 if ((string?)entry?["vehicle"] != vehicle) allocationEntries.Add(entry!.DeepClone());
+            foreach ((string name, JsonNode? value) in existing["vehicleRevisions"]?.AsObject() ?? [])
+                if (name != vehicle) vehicleRevisions[name] = value?.DeepClone();
+            foreach (JsonNode? entry in existing["fingerprints"]?.AsArray() ?? [])
+                if ((string?)entry?["vehicle"] is { } other && other != vehicle && !vehicleRevisions.ContainsKey(other))
+                    vehicleRevisions[other] = (int?)existing[revisionKey];
         }
+        vehicleRevisions[vehicle] = revision;
         foreach (Result r in results)
             fingerprints.Add(new JsonObject { ["vehicle"] = vehicle, ["hz"] = r.Hz, ["maneuver"] = r.Maneuver, ["steps"] = r.Steps, ["sha256"] = r.Sha256 });
         foreach ((int hz, long bytes, long steps, _) in allocations)
@@ -249,6 +267,7 @@ internal static class SolverFingerprintScenarios
         JsonObject root = new()
         {
             ["schema"] = 2, [revisionKey] = revision,
+            ["vehicleRevisions"] = new JsonObject(vehicleRevisions.OrderBy(pair => pair.Key, StringComparer.Ordinal).Select(pair => KeyValuePair.Create(pair.Key, pair.Value?.DeepClone()))),
             ["fingerprints"] = Sorted(fingerprints, "maneuver"), ["allocations"] = Sorted(allocationEntries, null)
         };
         File.WriteAllText(path, root.ToJsonString(new JsonSerializerOptions { WriteIndented = true }) + "\n");

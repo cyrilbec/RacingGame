@@ -216,7 +216,7 @@ public sealed partial class VehicleSimulator
     {
         int opposite = wheel ^ 1;
         return SuspensionForceModel.GuidedForce(axle, in _kinematicWheels[wheel].Pose, _suspensionCompression[wheel], in _kinematicWheels[opposite].Pose,
-            _suspensionCompression[opposite], compressionSpeed, dt, _specs.GetUnsprungWheel(wheel < 2)!.Value.MassKg);
+            _suspensionCompression[opposite], compressionSpeed);
     }
 
     /// <summary>Forces of a guided wheel on the chassis. The wheel is a particle on the hub path; the linkage and the upright are

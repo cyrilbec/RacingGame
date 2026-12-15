@@ -22,6 +22,9 @@ public record struct SteeringSpecs
     public float? RemovedColumnFrictionNm { get; init; }
     public float StaticTwistStiffnessNmPerRad { get; init; }
     public float StaticTwistFrictionRadiusMeters { get; init; }
+    /// <summary>Power-assist curve (<c>physics.steering.assist</c>); null = unassisted, the torque at the steering wheel is the column torque.
+    /// Internal: outside the public fingerprint of the manifests.</summary>
+    [global::System.Text.Json.Serialization.JsonInclude] internal SteeringAssistSpecs? Assist { get; init; }
 
     /// <summary>True when the pivot geometry and the Ackermann fraction keep their defaults: with a rack (<c>kinematics</c> on the
     /// front axle) the tables replace them, so any other value would count twice.</summary>
@@ -31,10 +34,22 @@ public record struct SteeringSpecs
     internal SteeringWheelGeometry GetWheel(int wheel) => (wheel == 0 ? FrontLeft : FrontRight) ?? Front;
 
     internal bool IsValid(float travelMeters, float radiusMeters) => AckermannFraction is >= 0f and <= 1f && System.IsValid &&
-        StaticTwistStiffnessNmPerRad is >= 0f and <= 5000f &&
+        StaticTwistStiffnessNmPerRad is >= 0f and <= 5000f && (Assist?.IsValid ?? true) &&
         StaticTwistFrictionRadiusMeters >= 0f && StaticTwistFrictionRadiusMeters <= radiusMeters &&
         Front.IsValid(travelMeters) && (FrontLeft?.IsValid(travelMeters) ?? true) &&
         (FrontRight?.IsValid(travelMeters) ?? true);
+}
+
+/// <summary>
+/// Power-assist curve of the steering, as seen from the torsion bar: the column torque <c>T_col</c> is shared between the bar and the assistance,
+/// <c>T_col = T_bar + A(T_bar)</c>, with <c>A</c> odd and piecewise linear (slope <see cref="LowSlope"/> up to <see cref="KneeNm"/>, then
+/// <see cref="HighSlope"/>). The driver feels <c>T_bar</c>. Both slopes are non-negative so that the relation stays invertible.
+/// </summary>
+internal readonly record struct SteeringAssistSpecs(float KneeNm, float LowSlope, float HighSlope)
+{
+    internal bool IsValid => float.IsFinite(KneeNm) && KneeNm >= 0f && KneeNm <= 100f &&
+        float.IsFinite(LowSlope) && LowSlope >= 0f && LowSlope <= 20f &&
+        float.IsFinite(HighSlope) && HighSlope >= 0f && HighSlope <= 20f;
 }
 
 /// <summary>Positive caster tilts the pivot top rearward, kingpin inclination tilts it inward,

@@ -48,11 +48,11 @@ internal static class WheelRadiusScenarios
 
         // Case 2: free rolling at 30 m/s.
         FreeRoll(smaller, out float speed, out float[] omega, out float[] deflection);
-        Console.WriteLine($"  roue libre à {speed:F2} m/s : ω avant {omega[0]:F2}/{omega[1]:F2} (v/(R−δ) avec δ = {deflection[0] * 1000:F1} mm), ω arrière {omega[2]:F2}/{omega[3]:F2} (δ = {deflection[2] * 1000:F1} mm)");
+        Console.WriteLine($"  roue libre à {speed:F2} m/s : ω avant {omega[0]:F2}/{omega[1]:F2} (v/(R−δ/3) avec δ = {deflection[0] * 1000:F1} mm), ω arrière {omega[2]:F2}/{omega[3]:F2} (δ = {deflection[2] * 1000:F1} mm)");
         for (int wheel = 0; wheel < 4; wheel++)
         {
-            // Rolling radius = the wheel radius of its axle minus the tire deflection (loaded rolling radius of the solver).
-            float expected = speed / ((wheel < 2 ? frontRadius : rearRadius) - deflection[wheel]);
+            // Tread speed uses the effective rolling radius: the wheel radius of its axle minus a third of the tire deflection (the loaded radius R - delta stays the force lever arm).
+            float expected = speed / ((wheel < 2 ? frontRadius : rearRadius) - deflection[wheel] / 3f);
             Require(MathF.Abs(omega[wheel] / expected - 1f) <= 0.01f,
                 $"roue libre : ω de la roue {wheel} = {omega[wheel]:F3} rad/s, attendu {expected:F3} (v = {speed:F2} m/s, δ = {deflection[wheel] * 1000:F1} mm, 1 %)");
         }
@@ -115,10 +115,10 @@ internal static class WheelRadiusScenarios
             new FrameInputs(WheelRadiusMeters: rearRadius, FrontWheelRadiusMeters: specs.FrontWheelRadiusMeters));
         for (int wheel = 0; wheel < 4; wheel++)
         {
-            float expected = speed / ((wheel < 2 ? FrontRadius : rearRadius) - deflection[wheel]);
+            float expected = speed / ((wheel < 2 ? FrontRadius : rearRadius) - deflection[wheel] / 3f);
             float published = view.Wheels[wheel].AngularSpeedRadPerSec;
             Require(MathF.Abs(published / expected - 1f) <= 0.01f,
-                $"frontière : ω publié de la roue {wheel} = {published:F3} rad/s, attendu v/(R−δ) = {expected:F3} (v = {speed:F2} m/s, δ = {deflection[wheel] * 1000:F1} mm, 1 %)");
+                $"frontière : ω publié de la roue {wheel} = {published:F3} rad/s, attendu v/(R−δ/3) = {expected:F3} (v = {speed:F2} m/s, δ = {deflection[wheel] * 1000:F1} mm, 1 %)");
         }
         Console.WriteLine($"  frontière : à {speed:F2} m/s, ω publié avant {view.Wheels[0].AngularSpeedRadPerSec:F2}, arrière {view.Wheels[2].AngularSpeedRadPerSec:F2} rad/s ; SessionInfo avant {FrontRadius} m");
 

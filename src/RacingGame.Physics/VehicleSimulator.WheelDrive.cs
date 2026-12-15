@@ -38,13 +38,43 @@ public sealed partial class VehicleSimulator
         }
     }
 
+    /// <summary>Wheel speed bound (rad/s): the wheel speed at the limiter cut rpm in the longest gear, 15 % margin, never below 260 rad/s.</summary>
+    private float _maxWheelSpeed = MinimumWheelSpeedBound;
+
+    /// <summary>Rolling resistance moment per wheel (N·m, Crr·Fz·r), set each step from the tread forces and applied to the wheel against its rotation by <see cref="PredictWheelSpeed"/>.</summary>
+    private readonly float[] _rollingMoment = new float[4];
+
+    /// <summary>Effective rolling radius R - deflection / 3 from the loaded radius R - deflection; the tread speed uses it, the longitudinal force lever arm stays the loaded one.</summary>
+    private static float EffectiveRollingRadius(float loadedRadius, float unloadedRadius) => loadedRadius + (unloadedRadius - loadedRadius) * (2f / 3f);
+    private const float MinimumWheelSpeedBound = 260f;
+
+    private void ConfigureWheelSpeedBound(in VehicleSpecs specs)
+    {
+        _maxWheelSpeed = MinimumWheelSpeedBound;
+        float longest = 0f;
+        if (specs.ForwardGearRatios is { } ratios)
+            foreach (float ratio in ratios)
+                if (ratio > 0f && (longest == 0f || ratio < longest)) longest = ratio;
+        float overall = longest * specs.FinalDriveRatio;
+        float cutRpm = specs.EngineLimiter?.CutRpm ?? specs.EngineRedlineRpm;
+        if (overall > 0f && cutRpm > 0f)
+            _maxWheelSpeed = MathF.Max(MinimumWheelSpeedBound, 1.15f * cutRpm / PowertrainModel.RpmPerRadPerSecond / overall);
+    }
+
+    /// <summary>
+    /// Next wheel speed. The rolling resistance moment (<c>_rollingMoment</c>) and the brake torque are dissipative: each one only brings the
+    /// speed toward zero and never reverses it; the rolling moment fades linearly under 1 rad/s to avoid chatter around rest.
+    /// </summary>
     private float PredictWheelSpeed(int wheel, float wheelSpeed, float driveTorque, float brakeTorque, float resistanceTorque,
         float dt, out float brakeDelta)
     {
         float inertia = _specs.GetTireModel(wheel < 2).InertiaKgM2;
         float freeSpeed = wheelSpeed + (driveTorque - resistanceTorque) / inertia * dt;
+        float rollingTorque = _rollingMoment[wheel] * MathF.Min(1f, MathF.Abs(wheelSpeed));
+        float rollingDelta = MathF.Min(MathF.Abs(freeSpeed), rollingTorque / inertia * dt);
+        freeSpeed = MathF.CopySign(MathF.Abs(freeSpeed) - rollingDelta, freeSpeed);
         brakeDelta = MathF.Min(MathF.Abs(freeSpeed), brakeTorque / inertia * dt);
-        return Math.Clamp(MathF.CopySign(MathF.Abs(freeSpeed) - brakeDelta, freeSpeed), -260f, 260f);
+        return Math.Clamp(MathF.CopySign(MathF.Abs(freeSpeed) - brakeDelta, freeSpeed), -_maxWheelSpeed, _maxWheelSpeed);
     }
 
     private void UpdateWheelRotation(int wheel, float driveTorque, float brakeTorque, float resistanceTorque, float dt)

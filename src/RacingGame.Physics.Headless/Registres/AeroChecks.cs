@@ -40,5 +40,7 @@ internal static class AeroChecks
             c.Run("aérodynamique : sillage, calibrage A5 porsche_992_gt3_cup", () => AeroWakeCalibration.Check("porsche_992_gt3_cup", c.LoadSpecs(c.VehicleManifest("porsche_992_gt3_cup"))));
             c.Run("aérodynamique : sillage, calibrage A5 indycar_2026_road", () => AeroWakeCalibration.Check("indycar_2026_road", c.LoadSpecs(c.VehicleManifest("indycar_2026_road"))));
             c.Run("vent : advection par voiture (origine, 50 m en aval, calme)", AeroWakeScenarios.Advection);
+            c.Run("aérodynamique : carte, cubique monotone (pente non nulle aux nœuds, bornes des nœuds voisins)", AeroInterpolationScenarios.Cubic);
+            c.Run("aérodynamique : polaire de lacet de la carte, cubique monotone", AeroInterpolationScenarios.Yaw);
     }
 }

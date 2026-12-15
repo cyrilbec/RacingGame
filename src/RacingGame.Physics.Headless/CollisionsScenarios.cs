@@ -96,6 +96,115 @@ internal static class CollisionsScenarios
         Require(deepest < .05f, $"interpénétration maximale {deepest:F4} m");
     }
 
+    // ---- poussée, énergie, choix des contacts ----------------------------------------------------------------------
+
+    /// <summary>
+    /// Deux voitures de même modèle, la première freinée à fond, la seconde à pleine charge pendant 5 s : l'interpénétration sphère contre sphère
+    /// reste bornée par la tolérance de ChassisContactModel (plus une marge d'un pas) au lieu de croître avec la poussée.
+    /// </summary>
+    public static void LongPush(VehicleSpecs specs)
+    {
+        const int steps = 5 * Hz;
+        DriverInputs push = new() { RequestedGear = 2, Throttle = 1f }, hold = new() { RequestedGear = 0, Brake = 1f, Handbrake = 1f };
+        VehicleSimulator pusher = AdversairesScenarios.Solver(specs, false), front = AdversairesScenarios.Solver(specs, true);
+        PhysicsSession session = new(pusher, new AdversairesScenarios.ConstantDriver(push), rate: Rate);
+        session.AddOpponent(front, new AdversairesScenarios.ConstantDriver(hold), AdversairesScenarios.Pose(specs, 4.4f, 0f));
+        session.Reset(AdversairesScenarios.Pose(specs, 0f, 0f));
+        float deepest = 0f;
+        for (int i = 0; i < steps; i++)
+        {
+            session.Advance();
+            if (i > Hz / 2) deepest = MathF.Max(deepest, Overlap(front, pusher, out _, out _, out _));
+        }
+        Console.WriteLine($"    {session.CarContactCount} contacts de paires, interpénétration maximale {deepest * 1000:F1} mm (tolérance {ChassisContactModel.PenetrationTolerance * 1000:F0} mm)");
+        Require(session.CarContactCount > 100, "les voitures ne se poussent pas");
+        Require(deepest < ChassisContactModel.PenetrationTolerance + .02f, $"interpénétration maximale {deepest * 1000:F1} mm sous une poussée de 5 s");
+    }
+
+    /// <summary>
+    /// Solide rigide à sphères (masse, inertie scalaire) qui applique ses impulsions tout de suite : banc du solveur de paires sans simulateur.
+    /// </summary>
+    private sealed class Rigid(float mass, float inertia, params (Vector3 Center, float Radius, float Restitution)[] spheres) : IChassisCollisionBody
+    {
+        public Vector3 Position, Velocity, Spin, Shift;
+        public readonly List<Vector3> Points = [];
+        public int CollisionSphereCount => spheres.Length;
+        public float Energy => .5f * mass * Velocity.LengthSquared() + .5f * inertia * Spin.LengthSquared();
+        public void GetBoundingSphere(out Vector3 center, out float radius) { center = Position; radius = 10f; }
+        public void GetCollisionSphere(int index, out Vector3 center, out float radius, out float friction, out float restitution)
+        { center = Position + spheres[index].Center; radius = spheres[index].Radius; friction = .5f; restitution = spheres[index].Restitution; }
+        public Vector3 ContactVelocityAt(Vector3 point) => Velocity + Vector3.Cross(Spin, point - Position);
+        public float InverseContactMass(Vector3 point, Vector3 direction)
+        {
+            Vector3 arm = Vector3.Cross(point - Position, direction);
+            return 1f / mass + arm.LengthSquared() / inertia;
+        }
+        public void ApplyContactImpulse(Vector3 point, Vector3 impulse)
+        {
+            Velocity += impulse / mass;
+            Spin += Vector3.Cross(point - Position, impulse) / inertia;
+            Points.Add(point);
+        }
+        public void ApplyContactPositionShift(Vector3 shift) => Shift += shift;
+    }
+
+    /// <summary>
+    /// Chocs obliques entre deux solides dont les sphères ont des restitution 1, contacts multiples (0,9 et 0) : l'énergie cinétique du couple n'augmente
+    /// jamais, quelle que soit la vitesse, la rotation ou le décalage (travail des impulsions plafonné à 0, règle de ChassisContactModel).
+    /// </summary>
+    public static void EnergyNeverIncreases()
+    {
+        float worst = float.NegativeInfinity;
+        int cases = 0;
+        for (int offsetStep = -2; offsetStep <= 2; offsetStep++)
+            for (int spinStep = -2; spinStep <= 2; spinStep++)
+                for (int speedStep = 1; speedStep <= 4; speedStep++)
+                {
+                    var spheres = new[] { (new Vector3(0, -.7f, 0), .9f, 1f), (new Vector3(0, .7f, 0), .9f, 1f), (new Vector3(.8f, 0, 0), .5f, 1f), (new Vector3(-.8f, .3f, 0), .5f, 1f) };
+                    Rigid a = new(1300, 900, spheres) { Position = new(0, offsetStep * .4f, 0), Velocity = new(speedStep * 3f, 0, 0), Spin = new(0, 0, spinStep * .8f) };
+                    Rigid b = new(1100, 700, spheres) { Position = new(1.5f, 0, 0), Velocity = new(-speedStep * 2f, .3f * offsetStep, 0), Spin = new(0, 0, -spinStep * .5f) };
+                    IChassisCollisionBody?[] bodies = [a, b];
+                    Vector3[] centers = new Vector3[2]; float[] radii = new float[2];
+                    float before = a.Energy + b.Energy;
+                    int resolved = CarContactSolver.Resolve(bodies, centers, radii, 2);
+                    if (resolved == 0) continue;
+                    cases++;
+                    worst = MathF.Max(worst, (a.Energy + b.Energy - before) / before);
+                }
+        Console.WriteLine($"    {cases} chocs obliques, variation relative maximale de l'énergie cinétique {worst:E2}");
+        Require(cases >= 20, $"seulement {cases} chocs résolus");
+        Require(worst <= 1e-5f, $"énergie cinétique augmentée de {worst:E2} (relatif) par un contact");
+    }
+
+    /// <summary>
+    /// Une sphère de B touche douze sphères de A, les huit premières à peine, les deux dernières très profondément : au-delà de MaxPairContacts,
+    /// les contacts gardés sont les plus profonds (la correction de position suit le plus profond, quel que soit l'ordre des sphères).
+    /// </summary>
+    public static void DeepestContactsKept()
+    {
+        // Sphère k de A recouverte de 20 + k mm : la plus profonde fait 31 mm.
+        float[] depths = new float[12];
+        for (int i = 0; i < 12; i++) depths[i] = .02f + .001f * i;
+        for (int order = 0; order < 2; order++)
+        {
+            var spheres = new (Vector3, float, float)[12];
+            for (int i = 0; i < 12; i++)
+            {
+                int k = order == 0 ? i : 11 - i;
+                // Distance centre à centre = somme des rayons - profondeur : les deux solides sont alignés sur X.
+                spheres[i] = (new Vector3(-(1.5f - depths[k]), 0, 0), .5f, 0f);
+            }
+            Rigid a = new(1000, 1000, spheres) { Position = new(0, 0, 0) };
+            Rigid b = new(1000, 1000, (new Vector3(0, 0, 0), 1f, 0f)) { Position = new(0, 0, 0), Velocity = new(-1f, 0, 0) };
+            IChassisCollisionBody?[] bodies = [a, b];
+            CarContactSolver.Resolve(bodies, new Vector3[2], new float[2], 2);
+            float expected = (.031f - ChassisContactModel.PenetrationTolerance) * ChassisContactModel.PenetrationCorrection;
+            float shift = (a.Shift - b.Shift).Length();
+            Require(MathF.Abs(shift - expected) < 2e-4f, $"correction {shift * 1000:F2} mm au lieu de {expected * 1000:F2} mm (ordre {order}) : le contact le plus profond n'est pas gardé");
+        }
+        Console.WriteLine("    douze contacts, huit gardés : le plus profond (31 mm) fixe la correction dans les deux ordres de sphères");
+    }
+
     /// <summary>Plus grande interpénétration sphère contre sphère, avec restitution, point et normale (de B vers A) de la paire la plus profonde.</summary>
     private static float Overlap(IChassisCollisionBody a, IChassisCollisionBody b, out float restitution, out Vector3 point, out Vector3 normal)
     {

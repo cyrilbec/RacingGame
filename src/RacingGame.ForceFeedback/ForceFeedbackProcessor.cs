@@ -198,8 +198,10 @@ public sealed class ForceFeedbackProcessor : IForceFeedbackProcessor
     private void Accept(in SteeringTorqueSample sample)
     {
         if (_last.Tick != 0) _missed += Math.Max(0, (sample.Tick - _last.Tick) / _rate.SubStepsPerBatch - sample.Batches);
-        double elapsed = _last.Tick == 0 ? _rate.StepSeconds * _rate.SubStepsPerBatch : ElapsedSeconds(sample.Timestamp, _last.Timestamp);
-        bool filterWarm = _last.IsValid && elapsed <= _settings.MaxSampleAgeSeconds;
+        // Filter time = simulated time between the samples (ticks x step), as the steering mechanics: catch-up bursts of the real-time
+        // loop publish samples close in wall time but a batch apart in simulated time. Only the freshness of the previous sample reads the wall clock.
+        double elapsed = _last.Tick == 0 ? _rate.StepSeconds * _rate.SubStepsPerBatch : _rate.StepSeconds * Math.Max(1, sample.Tick - _last.Tick);
+        bool filterWarm = _last.IsValid && (_last.Tick == 0 ? elapsed : ElapsedSeconds(sample.Timestamp, _last.Timestamp)) <= _settings.MaxSampleAgeSeconds;
         long previousTick = _last.Tick;
         _last = sample;
         if (!sample.IsValid || !float.IsFinite(sample.SteeringWheelTorqueNm))

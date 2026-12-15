@@ -57,6 +57,7 @@ internal sealed class AerodynamicsModel
     private readonly Vector3[] _aeroCornerArms = new Vector3[4];
     private float _aeroMapStall, _aeroPreviousLateralAcceleration;
     private int _aeroMapGroup;
+    private readonly AeroMapInterpolator _mapInterpolator = new();
     private AeroTelemetry? _aeroTelemetry;
 
     public AtmosphereSpecs Atmosphere => _atmosphere;
@@ -102,6 +103,7 @@ internal sealed class AerodynamicsModel
         _aeroElementStall = new float[_aeroElements.Length];
         _aeroOpenings = new float[aero.ActiveAero.Length];
         _aeroMapGroup = FindGroup(aero.AeroMap?.ActiveGroup);
+        _mapInterpolator.Build(aero.AeroMap);
         _aeroMapDragArm = new Vector3(0f, 0f, (aero.FrontReferenceHeightMeters + aero.RearReferenceHeightMeters) * .5f) - center;
         for (int corner = 0; corner < 4; corner++)
         {
@@ -291,13 +293,7 @@ internal sealed class AerodynamicsModel
         float halfDensity, Vector4 heights, byte groundMask, float frontHeight, float rearHeight,
         float steering, float dt, AeroWake wake, in AeroDamageFactors damage, ref AeroLoads loads)
     {
-        var (frontIndex, frontWeight) = MapInterval(map.FrontHeightsMeters, frontHeight);
-        var (rearIndex, rearWeight) = MapInterval(map.RearHeightsMeters, rearHeight);
-        AeroMapCell[] lower = map.Cells[frontIndex];
-        AeroMapCell[] upper = map.Cells[frontIndex + 1];
-        AeroMapCell cell = AeroMapCell.Lerp(
-            AeroMapCell.Lerp(lower[rearIndex], lower[rearIndex + 1], rearWeight),
-            AeroMapCell.Lerp(upper[rearIndex], upper[rearIndex + 1], rearWeight), frontWeight);
+        AeroMapCell cell = _mapInterpolator.Sample(map, frontHeight, rearHeight);
 
         float ground = 1f - Smooth((MathF.Max(frontHeight, rearHeight) - map.GroundEffectFadeStartMeters) /
             (map.GroundEffectFadeMeters - map.GroundEffectFadeStartMeters));
@@ -305,7 +301,7 @@ internal sealed class AerodynamicsModel
         AirFlow flow = AirFlow.At(velocity + Vector3.Cross(rotation, _aeroMapDragArm), halfDensity);
         float retained = UpdateFlow(map, flow, ground * RideStall(map.StallRideHeightMeters, map.StallTransitionMeters, floor),
             dt, ref _aeroMapStall, ref loads, out float flex);
-        AeroMapYawPoint yaw = MapPolar(map.YawPolar, MathF.Abs(flow.BetaDeg));
+        AeroMapYawPoint yaw = _mapInterpolator.Polar(map.YawPolar, MathF.Abs(flow.BetaDeg));
         float balance = Math.Clamp(cell.FrontBalance + yaw.FrontBalanceOffset * flow.YawWeight +
             aero.CoolingDrag.DuctOpening * damage.DuctScale * aero.CoolingDrag.FrontBalanceOffset + damage.BalanceShift, 0f, 1f);
         var (activeDrag, activeLift) = ActiveScales(aero.ActiveAero, _aeroMapGroup);
@@ -412,15 +408,6 @@ internal sealed class AerodynamicsModel
         return t * t * (3f - 2f * t);
     }
 
-    // The tensor product of two monotone cubic blends is C1 at all cell boundaries and edges.
-    private static (int Index, float Weight) MapInterval(float[] axis, float value)
-    {
-        int index = Array.BinarySearch(axis, value);
-        if (index < 0) index = ~index - 1;
-        index = Math.Clamp(index, 0, axis.Length - 2);
-        return (index, Smooth((value - axis[index]) / (axis[index + 1] - axis[index])));
-    }
-
     private static AeroBodyYawPoint BodyPolar(AeroBodyYawPoint[] points, float beta)
     {
         if (points.Length == 0) return new(beta, 1f, 1f, 0f, 0f);
@@ -430,16 +417,5 @@ internal sealed class AerodynamicsModel
         float t = Math.Clamp((beta - a.AngleDeg) / (b.AngleDeg - a.AngleDeg), 0f, 1f);
         return new(beta, float.Lerp(a.DragFactor, b.DragFactor, t), float.Lerp(a.LiftFactor, b.LiftFactor, t),
             float.Lerp(a.SideCoefficient, b.SideCoefficient, t), float.Lerp(a.YawMomentCoefficient, b.YawMomentCoefficient, t));
-    }
-
-    private static AeroMapYawPoint MapPolar(AeroMapYawPoint[] points, float beta)
-    {
-        if (points.Length == 0) return new(beta, 1f, 0f);
-        int index = 1;
-        while (index < points.Length - 1 && beta > points[index].AngleDeg) index++;
-        AeroMapYawPoint a = points[index - 1], b = points[index];
-        float t = Smooth((beta - a.AngleDeg) / (b.AngleDeg - a.AngleDeg));
-        return new(beta, float.Lerp(a.DownforceRetention, b.DownforceRetention, t),
-            float.Lerp(a.FrontBalanceOffset, b.FrontBalanceOffset, t));
     }
 }

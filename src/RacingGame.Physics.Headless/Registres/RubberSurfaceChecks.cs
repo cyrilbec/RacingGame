@@ -25,6 +25,7 @@ internal static class RubberSurfaceChecks
         c.Run("gomme : tour enregistré et rejoué", () => RubberDepositScenarios.ReplayLap(c.ReferenceVehicle, c.LoadSpecs(c.PorscheConfigPath)));
         c.Run("gomme : format, interpolation, adhérence et publication", RubberScenarios.Verify);
         c.Run("surfaces : catalogue, bornes et matériaux", () => SurfaceCatalogScenarios.Verify(c.PorscheConfigPath));
+        c.Run("surfaces : requête de sol à plusieurs niveaux (pont) et vibreur posé sur l'asphalte", TrackMultiLevelScenarios.Verify);
         c.Run("débris : retour sur piste et balayage", () => TrackDebrisScenarios.DepositAndSweep(c.LoadSpecs(c.PorscheConfigPath)));
         c.Run("débris : adhérence en virage", () => TrackDebrisScenarios.Cornering(c.LoadSpecs(c.PorscheConfigPath)));
         c.Run("débris : format et rejeu", () => TrackDebrisScenarios.FormatAndReplay(c.LoadSpecs(c.PorscheConfigPath)));
@@ -39,6 +40,10 @@ internal static class RubberSurfaceChecks
         c.Run("autobloquant à rampes : formule", RampLsdScenarios.Formula);
         c.Run("autobloquant à rampes : manifeste", () => RampLsdScenarios.Manifest(c.PorscheConfigPath));
         c.Run("autobloquant à rampes : virage lent en traction", () => RampLsdScenarios.SlowCornerUnderPower(c.PorscheConfigPath));
+        c.Run("transmission : différentiels (précharge, visco-coupleur)", TransmissionAuditScenarios.Differentials);
+        c.Run("transmission : constantes de pilotage du manifeste", () => TransmissionAuditScenarios.Tuning(c.PorscheConfigPath));
+        c.Run("transmission : rayon des roues motrices dans la boîte", () => TransmissionAuditScenarios.GearboxDrivenRadius(c.PorscheConfigPath));
+        c.Run("direction : courbe d'assistance du manifeste", () => TransmissionAuditScenarios.SteeringAssist(c.PorscheConfigPath));
         c.Run("pont bloque : formule", SpoolDifferentialScenarios.Formula);
         c.Run("pont bloque : manifeste", () => SpoolDifferentialScenarios.Manifest(c.VehicleManifest("2024_porsche_992_gt3_r")));
         c.Run("pont bloque : virage a rayon constant", () => SpoolDifferentialScenarios.ConstantRadiusCorner(c.LoadSpecs(c.VehicleManifest("2024_porsche_992_gt3_r"))));

@@ -179,7 +179,7 @@ internal static class PowertrainPhysicsScenarios
         {
             double available = rpm == 4000 ? 1.2 : 1.6;
             Near(Target(1.5, .15, active, available, 1), expected, 1e-9, $"T1 de référence à {rpm}");
-            Near(Api.Number("TurboWastegate", "TargetPressure", "prompt 05", 1.5, .15, active, curve, rpm, 1.0), expected, 1e-6, $"T1 cible à {rpm} tr/min, actif {active}");
+            Near(TurboWastegate.Target(1.5, .15, active, TurboWastegate.AvailablePressure([.. curve.Select(p => new BoostCurvePoint((float)p[0], (float)p[1]))], rpm), 1.0), expected, 1e-6, $"T1 cible à {rpm} tr/min, actif {active}");
         }
     }
 
@@ -366,7 +366,7 @@ internal static class PowertrainPhysicsScenarios
                 mu = curve[j][1] + (curve[j + 1][1] - curve[j][1]) * (temps[i] - curve[j][0]) / (curve[j + 1][0] - curve[j][0]);
             }
             Near(3000 * mu / .45, expected[i], 1e-2, $"B2 de référence à {temps[i]} °C");
-            Near(Api.Number("BrakeThermal", "FrictionTorque", "prompt 07", 3000.0, curve, .45, temps[i], 1.0), expected[i], 1e-2, $"B2 couple à {temps[i]} °C");
+            Near(3000.0 * BrakeThermal.FrictionFactor([.. curve.Select(p => new BrakeFrictionPoint((float)p[0], (float)p[1]))], .45f, (float)temps[i]) * 1.0, expected[i], 1e-2, $"B2 couple à {temps[i]} °C");
         }
     }
 

@@ -17,14 +17,14 @@ namespace RacingGame.Physics.Headless;
 /// </summary>
 internal static class JsonContextScenarios
 {
-    // Empreintes SHA-256 mesurées avec le JSON par réflexion (commit précédant la bascule), jamais modifiées ensuite ; les trois empreintes « vehicle » ont été recalées après la fusion avec main, puis regénérées (décision utilisateur, 2026-12-03) : elles dépendent des dossiers audio/ et props/ locaux, ignorés par git. Les trois empreintes « stage » ont été recalées au plan 47 (champ tirePatchFollowsSlope de StagePackage) ; les clés « vehicle » et « surfaces » sont inchangées.
+    // Empreintes SHA-256 mesurées avec le JSON par réflexion (commit précédant la bascule), jamais modifiées ensuite ; les trois empreintes « vehicle » ont été recalées après la fusion avec main, puis regénérées (décision utilisateur, 2026-12-03) : elles dépendent des dossiers audio/ et props/ locaux, ignorés par git. Les quatre empreintes « vehicle » ont été recalées après l'audit du moteur physique (sphères de passage de roue, constantes de transmission et d'assistance lues du manifeste). Les trois empreintes « stage » ont été recalées au plan 47 (champ tirePatchFollowsSlope de StagePackage) ; les clés « vehicle » et « surfaces » sont inchangées.
     // Clé : « vehicle:<dossier> », « surfaces », « stage:<dossier> ». Une clé absente fait échouer le scénario en affichant l'empreinte observée.
     private static readonly Dictionary<string, string> Expected = new(StringComparer.Ordinal)
     {
-        ["vehicle:2024_porsche_992_gt3_r"] = "C539F8C61A7DB6A643681E84FD562169076D154CFBCC413E7E3861F33FECF82B",
-        ["vehicle:mercedes_amg_gt3"] = "3DF7C24E9197373C304432999B1E74D12EDC983FBA33B1F2952FB02FFF843610",
-        ["vehicle:porsche_992_gt3_cup"] = "9DB57C0F284184E71B3BD146C3876CCB1D0AA1B361E97F4937137367E18FF829",
-        ["vehicle:indycar_2026_road"] = "8761A3E514AE01A5FDA06E4EAA465FB9CE1C38F19A678AD3CCFC4BF153FA1A21",
+        ["vehicle:2024_porsche_992_gt3_r"] = "91D0EBB8CA5B750276AACD2C704ABBA0F7EA1FA68707F6FC148105A79F4F9535",
+        ["vehicle:mercedes_amg_gt3"] = "5C8E854BD5EB69E969E0C0531EFE2382E67B9737B2FF1D9857F07F7216729681",
+        ["vehicle:porsche_992_gt3_cup"] = "A80E8537522197564FCD0143F47261F12A052A052DED41DB22B7CE1BB0F936D2",
+        ["vehicle:indycar_2026_road"] = "FBB15E26508EDC2D62F6A2502D005D67A1893E07D19625E38E03BEBBBF1C6B39",
         ["surfaces"] = "7C6A8CACC2CA08E2AD46D98592D1844CB3BCED6465F29545F0FBABAB6B0EE015",
         ["stage:sebring"] = "92A925B8F6024AFD5CEC8385818ED581BB7ACE3BE3C44A9806E840D26814E084",
         ["stage:daytona"] = "00E6FD290823AF2696A9EE7193A2B656BBDCE7C3FC68F85BEBACFCC5D427110A",

@@ -14,6 +14,8 @@ internal sealed class DamageModel
 {
     private const int Zones = DamageZoneValues.Length;
     private const float ImpulseWindowSeconds = .1f;
+    // Time constant of the tyre load seen by the leak thresholds: a shock of impulse J reads J / tau whatever the step, a one-step spike does not.
+    private const float LeakLoadFilterSeconds = .01f;
 
     private readonly DamageSpecs _specs;
     private readonly DamageZoneSpec[] _zoneSpecs = new DamageZoneSpec[Zones];
@@ -35,6 +37,7 @@ internal sealed class DamageModel
     private readonly float[] _wheelEventLateral = new float[4];
     private readonly float[] _wheelEventApplied = new float[4];
     private readonly float[] _wheelSinceContact = new float[4];
+    private readonly float[] _wheelLeakLoadN = new float[4];
     private readonly bool[] _wheelEventActive = new bool[4];
     private DamageState _state = DamageState.Intact;
 
@@ -61,6 +64,7 @@ internal sealed class DamageModel
         Array.Clear(_wheelEventLateral);
         Array.Clear(_wheelEventApplied);
         Array.Clear(_wheelSinceContact);
+        Array.Clear(_wheelLeakLoadN);
         Array.Clear(_wheelEventActive);
         BeginStep();
     }
@@ -74,7 +78,7 @@ internal sealed class DamageModel
         w.WriteArray(_eventEnergyJ); w.WriteArray(_eventCrushMeters); w.WriteArray(_sinceContactSeconds);
         w.WriteArray(_eventActive); w.WriteArray(_eventCounted);
         w.WriteArray(_stepWheelImpulse); w.WriteArray(_stepWheelLateral); w.WriteArray(_wheelEventImpulse);
-        w.WriteArray(_wheelEventLateral); w.WriteArray(_wheelEventApplied); w.WriteArray(_wheelSinceContact); w.WriteArray(_wheelEventActive);
+        w.WriteArray(_wheelEventLateral); w.WriteArray(_wheelEventApplied); w.WriteArray(_wheelSinceContact); w.WriteArray(_wheelEventActive); w.WriteArray(_wheelLeakLoadN);
     }
 
     internal void Load(ref StateReader r)
@@ -84,7 +88,7 @@ internal sealed class DamageModel
         r.ReadArray(_eventEnergyJ); r.ReadArray(_eventCrushMeters); r.ReadArray(_sinceContactSeconds);
         r.ReadArray(_eventActive); r.ReadArray(_eventCounted);
         r.ReadArray(_stepWheelImpulse); r.ReadArray(_stepWheelLateral); r.ReadArray(_wheelEventImpulse);
-        r.ReadArray(_wheelEventLateral); r.ReadArray(_wheelEventApplied); r.ReadArray(_wheelSinceContact); r.ReadArray(_wheelEventActive);
+        r.ReadArray(_wheelEventLateral); r.ReadArray(_wheelEventApplied); r.ReadArray(_wheelSinceContact); r.ReadArray(_wheelEventActive); r.ReadArray(_wheelLeakLoadN);
     }
 
     /// <summary>Clears the contacts recorded by the previous step.</summary>
@@ -235,18 +239,21 @@ internal sealed class DamageModel
     /// Wheels hit by an event: the impulse of the corner contacts, plus the tyre load above <c>bendLoadN</c> (integrated over the step),
     /// bends toe, camber and rack in proportion to the excess over <c>bendImpulseNs</c>; the sign follows the lateral impulse
     /// (pushed inward = toe-in). Past <c>breakImpulseNs</c> or <c>breakLoadN</c> the wheel breaks. A tyre load past the leak
-    /// thresholds sets a permanent leak rate.
+    /// thresholds, filtered with a fixed 10 ms time constant (so the verdict does not depend on the step rate), sets a permanent leak rate.
     /// </summary>
     private void UpdateWheels(float dt, ReadOnlySpan<float> loads)
     {
         DamageWheelSpecs law = _wheelSpecs;
+        float leakAlpha = 1f - MathF.Exp(-dt / LeakLoadFilterSeconds);
         for (int wheel = 0; wheel < 4; wheel++)
         {
             float load = wheel < loads.Length ? loads[wheel] : 0f;
+            // Exact first-order filter: the leak thresholds read a load that does not depend on the step rate.
+            float leakLoad = _wheelLeakLoadN[wheel] += (load - _wheelLeakLoadN[wheel]) * leakAlpha;
             float loadImpulse = MathF.Max(0f, load - law.BendLoadN) * dt;
             float side = (wheel & 1) == 0 ? 1f : -1f;
-            if (load >= law.BurstLoadN) Component(ref _state.TireLeakBarPerSecond, wheel) = MathF.Max(Component(ref _state.TireLeakBarPerSecond, wheel), law.BurstBarPerSecond);
-            else if (load >= law.SlowLeakLoadN) Component(ref _state.TireLeakBarPerSecond, wheel) = MathF.Max(Component(ref _state.TireLeakBarPerSecond, wheel), law.SlowLeakBarPerSecond);
+            if (leakLoad >= law.BurstLoadN) Component(ref _state.TireLeakBarPerSecond, wheel) = MathF.Max(Component(ref _state.TireLeakBarPerSecond, wheel), law.BurstBarPerSecond);
+            else if (leakLoad >= law.SlowLeakLoadN) Component(ref _state.TireLeakBarPerSecond, wheel) = MathF.Max(Component(ref _state.TireLeakBarPerSecond, wheel), law.SlowLeakBarPerSecond);
 
             bool touched = _stepWheelImpulse[wheel] > 0f || loadImpulse > 0f;
             if (!touched)

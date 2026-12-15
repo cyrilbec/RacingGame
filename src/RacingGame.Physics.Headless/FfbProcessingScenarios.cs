@@ -23,6 +23,7 @@ internal static class FfbProcessingScenarios
             if (gain == 0) Check(output.SendCount == 0, "0 % ne démarre pas d’effet");
         }
         FilterAndRamp();
+        FilterIgnoresWallClock();
         SoftLock();
         RateConvergence();
         SafetyLifecycle();
@@ -236,6 +237,31 @@ internal static class FfbProcessingScenarios
             GainRampSeconds: 0f, SoftLockRampRadians: 0f));
         off.Update(new SteeringTorqueSample(1, 1, Step, true, 0f, SteeringLockExcessRad: 1f), 1, true, Step, disabled);
         Close(disabled.Command, 0f, "une rampe nulle désactive la butée logicielle");
+    }
+
+    /// <summary>
+    /// The filters (detail band, smoothing) run on the simulated time between samples: the same samples published with regular wall-clock
+    /// timestamps or in catch-up bursts (many samples a few ticks of the clock apart, then a gap) give the same filtered output.
+    /// </summary>
+    private static void FilterIgnoresWallClock()
+    {
+        const int samples = 80, burst = 8;
+        float[] Run(Func<int, long> stamp)
+        {
+            SimulatedForceFeedbackOutput output = new();
+            ForceFeedbackProcessor processor = new(new(NominalGain: 1f, GainRampSeconds: 0f, FilterHertz: 35f, DetailGain: 2f), 100);
+            float[] filtered = new float[samples];
+            for (int i = 0; i < samples; i++)
+            {
+                long tick = i + 1, now = stamp(i);
+                float torque = 6f * MathF.Sin(.37f * i) + (i % 7 == 0 ? 3f : 0f);
+                filtered[i] = processor.Update(Sample(1, tick, now, torque), 1, true, now, output).FilteredTorqueNm.GetValueOrDefault();
+            }
+            return filtered;
+        }
+        float[] regular = Run(i => Step * (i + 1)), bursts = Run(i => Step * burst * (i / burst + 1) + (i % burst));
+        for (int i = 0; i < samples; i++)
+            Check(regular[i] == bursts[i], $"filtre sur l'horloge murale : échantillon {i}, {regular[i]} en cadence régulière contre {bursts[i]} en rafales");
     }
 
     private static void FilterAndRamp()

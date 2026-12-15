@@ -358,7 +358,8 @@ internal sealed partial class FfbPhysicsScenarios
         Trial trial = OnFlat(SurfaceType.TarmacDry, $"volant_lache_{speedKmh:F0}");
         int gear = speedKmh > 200f ? 6 : speedKmh > 100f ? 4 : 2;
         // The car tops out near 245 km/h on the flat track: the last test runs at the speed it reaches within 150 s.
-        float reachable = MathF.Min(target, 67.5f);
+        // Vitesse de pointe atteignable en 6e : 66,24 m/s en 150 s avec la résistance au roulement Crr·Fz·r (67,41 m/s sans).
+        float reachable = MathF.Min(target, 66f);
         trial.Accelerate(reachable, gear: gear, timeoutSeconds: 150f);
         target = reachable;
         const float wheelInertia = .035f; // hands off: rim, hub and the base's own rotor

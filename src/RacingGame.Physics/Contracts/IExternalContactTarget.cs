@@ -30,6 +30,12 @@ public interface IChassisCollisionBody : IExternalContactTarget
 
     /// <summary>Velocity change (m/s) at the point, along <paramref name="direction"/> (unit), per N·s applied there along it.</summary>
     float InverseContactMass(Vector3 worldPointMeters, Vector3 direction);
+
+    /// <summary>
+    /// Accumulates a translation (m) of the body, applied with the pending impulses at the start of the next step: position correction of
+    /// an interpenetration, without velocity. Default: ignored.
+    /// </summary>
+    void ApplyContactPositionShift(Vector3 shiftMeters) { }
 }
 
 /// <summary>
@@ -49,6 +55,20 @@ public static class ChassisContactModel
 {
     /// <summary>Closing speed (m/s) under which a contact has no restitution.</summary>
     public const float RestitutionThreshold = 1f;
+
+    /// <summary>Interpenetration (m) tolerated between two cars before the position correction moves them apart.</summary>
+    public const float PenetrationTolerance = .01f;
+
+    /// <summary>Fraction of the interpenetration beyond the tolerance removed per correction (no velocity is injected).</summary>
+    public const float PenetrationCorrection = .5f;
+
+    /// <summary>
+    /// Scale (0 to 1) applied to a solved set of impulses so that their total work is not positive. The work is
+    /// <c>linearWork + ½·quadraticWork</c>: the impulses against the velocities before the solve, and against the change of velocity
+    /// they caused. Independent restitution targets can conflict on a manifold and add energy; chassis-barrier and car-car contacts share this rule.
+    /// </summary>
+    public static float EnergyScale(double linearWork, double quadraticWork) =>
+        linearWork + .5 * quadraticWork > 0 && quadraticWork > 0 ? (float)Math.Clamp(-2 * linearWork / quadraticWork, 0, 1) : 1f;
 
     /// <summary>Friction and restitution of a tyre tread or sidewall against an object.</summary>
     public const float TyreFriction = .8f, TyreRestitution = .2f;

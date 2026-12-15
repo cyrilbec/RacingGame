@@ -60,7 +60,7 @@ La silhouette du GLB rasterisée à 1 mm donne **2,082 m²** après normalisatio
 Le contact de la caisse avec le sol utilise 84 sondes `chassisGroundProbes` générées depuis le GLB par `tools/content/generate_chassis_probes.py` (pas final 0,43 m dessous, 0,80 m dessus).
 
 - Elles suivent le fond plat et le splitter (57 à 63 mm), les boucliers, les bas de caisse et le dessus de la caisse, hors boîtes des roues élargies de 40 mm.
-- Les 12 sphères ne traitent que les obstacles.
+- Les 16 sphères ne traitent que les obstacles. Quatre sphères de passage de roue (rayon 0,20 m, bas à 6 cm du sol, ±1,44 m ; ±0,80 m AV et ±0,78 m AR) ferment l'enveloppe face à un mur : une roue y entre de 1,4 cm au plus avant tout contact de sphère, contre 14 cm sans elles.
 - Elles suivent la carrosserie du GLB, hors volumes des roues (X de 0,91 à 1,59 m à l’avant, de −1,60 à −0,90 m à l’arrière, |Y| de 0,62 à 0,98 m).
 - Le nez et les angles du bouclier avant atteignent X = 2,32 m avec un bas à 80 mm.
 - Les angles arrière couvrent le bouclier jusqu’à X = −2,40 m et |Y| = 0,83 m, avec un bas à 140 mm au-dessus du diffuseur.

@@ -38,9 +38,17 @@
       }
     ],
     "chassisCollisionSpheres": [
-      { "centerMeters": [1.8, 0, 0.38], "radiusMeters": 0.34 },
-      { "centerMeters": [0, 0, 0.53], "radiusMeters": 0.5 },
-      { "centerMeters": [-1.8, 0, 0.38], "radiusMeters": 0.34 }
+      { "centerMeters": [1.5145, 0.838, 0.318], "radiusMeters": 0.36, "damageZone": "frontLeft" },
+      { "centerMeters": [1.5145, -0.838, 0.318], "radiusMeters": 0.36, "damageZone": "frontRight" },
+      { "centerMeters": [-1.5145, 0.7935, 0.3385], "radiusMeters": 0.4, "damageZone": "rearLeft" },
+      { "centerMeters": [-1.5145, -0.7935, 0.3385], "radiusMeters": 0.4, "damageZone": "rearRight" },
+      { "centerMeters": [1.2, 0.5, 0.28], "radiusMeters": 0.3, "damageZone": "left" },
+      { "centerMeters": [-1.0, 0.5, 0.28], "radiusMeters": 0.3, "damageZone": "left" },
+      { "centerMeters": [1.2, -0.5, 0.28], "radiusMeters": 0.3, "damageZone": "right" },
+      { "centerMeters": [-1.0, -0.5, 0.28], "radiusMeters": 0.3, "damageZone": "right" },
+      { "centerMeters": [1.95, 0, 0.3], "radiusMeters": 0.3, "damageZone": "front" },
+      { "centerMeters": [-2.05, 0, 0.75], "radiusMeters": 0.35, "damageZone": "rear" },
+      { "centerMeters": [0, 0, 0.53], "radiusMeters": 0.5, "damageZone": "floor" }
     ],
     "chassisGroundProbes": {
       "pointsMeters": [

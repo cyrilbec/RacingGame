@@ -41,8 +41,4 @@ internal static class BrakeThermal
         }
         return mu / nominalFriction;
     }
-
-    /// <summary>Brake torque = T_max · μ(T_d)/μ_nom · pedal, with the curve as [°C, μ] pairs.</summary>
-    public static double FrictionTorque(double maxTorqueNm, double[][] curve, double nominalFriction, double discC, double pedal) =>
-        maxTorqueNm * FrictionFactor([.. curve.Select(p => new BrakeFrictionPoint((float)p[0], (float)p[1]))], (float)nominalFriction, (float)discC) * pedal;
 }

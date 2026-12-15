@@ -74,7 +74,7 @@ public sealed partial class VehicleSimulator
         float EffectiveSlipAngle, float GripUtilization, float StaticWeight, float PneumaticTrail,
         float AligningMoment, float StaticTwistMoment,
         float LongitudinalCarcassStiffness = 0f, float LateralCarcassStiffness = 0f, float AquaplaningLift = 0f, float WaterDepth = 0f,
-        float Saturation = 0f, float SlideSpeed = 0f);
+        float Saturation = 0f, float SlideSpeed = 0f, float RollingCoefficient = 0f);
 
     private readonly record struct TireSupport(Vector3 Arm, float TreadWeight);
 

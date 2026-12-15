@@ -13,10 +13,14 @@ internal static class OffTrackFfbScenarios
         var asphalt = catalog.Get(SurfaceType.TarmacDry);
         var gravel = catalog.Get(SurfaceType.Gravel);
         Vector3 point = new(gravel.RoughnessWavelengthMeters / 3.2f, 0f, 0f);
-        float road = VehicleSimulator.SoilTextureAt(in asphalt, .05f, point, 20f);
-        float slow = VehicleSimulator.SoilTextureAt(in gravel, .05f, point, 5f);
-        float fast = VehicleSimulator.SoilTextureAt(in gravel, .05f, point, 20f);
-        Require(road == 0f && fast > slow && slow > 0f, "texture : asphalte nul et gravier croissant avec la vitesse");
+        // The soil profile is a height (m), independent of the speed: nil on asphalt, growing with the sinkage, bounded by its amplitude.
+        const float staticDeflection = .013f;
+        float road = VehicleSimulator.SoilProfileAt(in asphalt, .05f, point, staticDeflection);
+        float shallow = VehicleSimulator.SoilProfileAt(in gravel, .01f, point, staticDeflection);
+        float deep = VehicleSimulator.SoilProfileAt(in gravel, .05f, point, staticDeflection);
+        float bound = gravel.Roughness * gravel.RoughnessLoadAmplitude * staticDeflection;
+        Require(road == 0f && MathF.Abs(deep) > MathF.Abs(shallow) && shallow != 0f && MathF.Abs(deep) <= bound,
+            "texture : asphalte nul, hauteur du gravier croissante avec l'enfoncement et bornée par son amplitude");
         float grass = Aligning(specs, SurfaceType.Grass);
         float tarmac = Aligning(specs, SurfaceType.TarmacDry);
         Require(grass < tarmac, $"chasse à dérive égale : herbe {grass:F3}, asphalte {tarmac:F3} N·m");

@@ -15,6 +15,7 @@ public sealed partial class VehicleSimulator
         _lateralTreadRise = TreadRise(specs.WheelRadiusMeters, specs.ContactPatchHalfWidthMeters);
         _longitudinalTreadRiseFront = TreadRise(specs.FrontWheelRadiusMeters, specs.ContactPatchHalfLengthMeters);
         _lateralTreadRiseFront = TreadRise(specs.FrontWheelRadiusMeters, specs.ContactPatchHalfWidthMeters);
+        ConfigureWheelSpeedBound(in specs);
     }
 
     private static float TireTemperatureGrip(float temperatureC, TireModelSettings settings)
@@ -31,10 +32,10 @@ public sealed partial class VehicleSimulator
     {
         if (_specs.GetTireModel(wheel < 2).Thermal.HasValue)
         {
-            AccumulateTireLayers(wheel, dt, 0f, 0f, 0f, 0f, 0f, 0f, 0f);
+            AccumulateTireLayers(wheel, dt, _velocity.Length(), _wheelAngularSpeed[wheel], 0f, 0f, 0f, 0f, 0f);
             return;
         }
-        _tireSpatial.Step(wheel, dt, _tireAirC, 0f, 0f, 0f, 0f, 0f, 0f, 1f,
+        _tireSpatial.Step(wheel, dt, _tireAirC, _velocity.Length(), _wheelAngularSpeed[wheel], 0f, 0f, 0f, 0f, 1f,
             0f, _specs.GetTireModel(wheel < 2));
         _tireTempC[wheel] = _tireSpatial.MeanTemperature(wheel);
     }

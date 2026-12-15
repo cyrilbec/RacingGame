@@ -99,7 +99,7 @@ Cibles du convertisseur (m²) : `claFront` 0,6488, `claRear` 1,1303, `cdaBody` 0
 
 ## Contact de caisse
 
-115 sondes `chassisGroundProbes` (`tools/content/generate_chassis_probes.py --length 4.592 --axle-midpoint 0.0172 --max-points 128`, pas 0,35 m dessous, 0,66 m dessus, point le plus bas 101 mm). Les 12 sphères `chassisCollisionSpheres` de la GT3 R sont remises à l'échelle de l'emprise des sondes (X avant ×0,986, arrière ×0,961, |Y| ×0,960, Z ×1,070, rayons ×0,977).
+115 sondes `chassisGroundProbes` (`tools/content/generate_chassis_probes.py --length 4.592 --axle-midpoint 0.0172 --max-points 128`, pas 0,35 m dessous, 0,66 m dessus, point le plus bas 101 mm). Les 12 sphères `chassisCollisionSpheres` de la GT3 R sont remises à l'échelle de l'emprise des sondes (X avant ×0,986, arrière ×0,961, |Y| ×0,960, Z ×1,070, rayons ×0,977), plus quatre sphères de passage de roue (rayon 0,20 m, bas à 6 cm ; 1,40 ; ±0,82 et −1,43 ; ±0,78) : une roue entre de 1,8 cm au plus dans un mur avant tout contact de sphère, contre 18,8 cm sans elles.
 
 ## Configuration sans ABS ni antipatinage
 
