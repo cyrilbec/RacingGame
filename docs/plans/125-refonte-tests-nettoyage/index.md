@@ -33,6 +33,7 @@ Objectif : plan 1 sur 3 de la [refonte des tests](../etudes/cadrage-refonte-test
 - Prompt 04 : RacingGame.DevTools créé avec 7 outils purs (write-session, ffb-replay, ffb-benchmark, road-frames, bank-report, ai-diagnose, lap) ; Headless rend le code 2 pour ces drapeaux ; ScriptedDriver passé dans Harness ; RG_LIST identique (769 suite, 40 banc, écart 0).
 - Prompt 05 : 7 outils mêlés (gomme, drainage, rejeu, MLTP, check-vehicle, chassis) dans DevTools, 9 types partagés dans Harness, Headless rend le code 2 pour ces drapeaux ; RG_LIST identique (769 suite, 40 banc, écart 0) ; échecs préexistants non corrigés : gomme virage établi, gomme Sebring, export-mltp (Math.Clamp), chassis Sebring.
 - Prompt 06 : `--calibration-report` en place (183 bandes, 44 hors cible, 0 bloquante) ; 6 outils de calibrage dans DevTools ; `RunTuned`, `TunedCheck`, `ECART` supprimés ; RG_LIST : 11 contrôles retirés, 1 transitoire ajouté (760 suite, 40 banc) ; échecs préexistants non corrigés : gomme virage établi, pneus pluie Mercedes, plats de pneu, ABS à cycles ×2, fiche cible 220 km/h. Écart au contrat : valeurs littérales des 32 corps `RunTuned` non extraites vers `targets/` (à trancher) ; `InternalsVisibleTo` Harness ajouté dans Physics et exemption RG2001 pour Harness.
+- Prompt 07 : 22 scripts `verify_*.gd` déplacés vers `tests/godot` (`verify_vehicle.gd` reste), `tests/godot/README.md` créé, références corrigées ; free camera PASS, check-only 22/22 ; `verify_trackside_geometry.gd` non branché (à trancher, action « brancher » de retraits.md non faite).
 
 ## Prompts
 
@@ -42,7 +43,7 @@ Objectif : plan 1 sur 3 de la [refonte des tests](../etudes/cadrage-refonte-test
 - [Prompt 04 — RacingGame.DevTools et outils purs](prompt-04.md) — Fait — dépend de 03
 - [Prompt 05 — Outils mêlés aux scénarios](prompt-05.md) — Fait — dépend de 04
 - [Prompt 06 — Rapport de calibrage, fin de RunTuned](prompt-06.md) — Fait — dépend de 05
-- [Prompt 07 — Scripts Godot dans tests/godot](prompt-07.md) — À faire — dépend de 02
+- [Prompt 07 — Scripts Godot dans tests/godot](prompt-07.md) — Fait — dépend de 02
 - [Prompt 08 — Entrée unique tools/test.ps1](prompt-08.md) — À faire — dépend de 06, 07
 - [Prompt 09 — Gel de l'ancienne suite](prompt-09.md) — À faire — dépend de 08
 - [Prompt 10 — Finalisation](prompt-10.md) — À faire — dépend de 09
