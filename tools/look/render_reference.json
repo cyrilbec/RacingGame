@@ -150,7 +150,174 @@
           ]
         }
       ],
-      "views": []
+      "views": [
+        {
+          "name": "aerien",
+          "zones": [
+            {
+              "family": "asphalte",
+              "rect": [
+                0.43,
+                0.62,
+                0.5,
+                0.85
+              ]
+            },
+            {
+              "family": "asphalte",
+              "rect": [
+                0.44,
+                0.48,
+                0.485,
+                0.58
+              ]
+            },
+            {
+              "family": "herbe",
+              "rect": [
+                0.02,
+                0.36,
+                0.14,
+                0.47
+              ]
+            },
+            {
+              "family": "herbe",
+              "rect": [
+                0.29,
+                0.7,
+                0.4,
+                0.9
+              ]
+            },
+            {
+              "family": "feuillage",
+              "rect": [
+                0.8,
+                0.28,
+                0.95,
+                0.4
+              ]
+            },
+            {
+              "family": "feuillage",
+              "rect": [
+                0.04,
+                0.51,
+                0.13,
+                0.6
+              ]
+            }
+          ]
+        },
+        {
+          "name": "ciel",
+          "zones": [
+            {
+              "family": "ciel",
+              "rect": [
+                0.19,
+                0.02,
+                0.26,
+                0.1
+              ]
+            },
+            {
+              "family": "asphalte",
+              "rect": [
+                0.45,
+                0.85,
+                0.58,
+                0.98
+              ]
+            },
+            {
+              "family": "herbe",
+              "rect": [
+                0.05,
+                0.88,
+                0.3,
+                0.97
+              ]
+            },
+            {
+              "family": "feuillage",
+              "rect": [
+                0.0,
+                0.32,
+                0.08,
+                0.52
+              ]
+            }
+          ]
+        },
+        {
+          "name": "beton-virage",
+          "zones": [
+            {
+              "family": "beton",
+              "rect": [
+                0.67,
+                0.58,
+                0.9,
+                0.78
+              ]
+            },
+            {
+              "family": "beton",
+              "rect": [
+                0.0,
+                0.55,
+                0.08,
+                0.67
+              ]
+            },
+            {
+              "family": "ciel",
+              "rect": [
+                0.36,
+                0.14,
+                0.5,
+                0.24
+              ]
+            }
+          ]
+        }
+      ],
+      "targets": {
+        "image": {
+          "p2": 0.07291,
+          "p50": 0.561304,
+          "p98": 0.864352
+        },
+        "families": {
+          "asphalte": {
+            "luma": 0.558515,
+            "saturation": 0.063643,
+            "hue": 21.964286
+          },
+          "feuillage": {
+            "luma": 0.236305,
+            "saturation": 0.193401,
+            "hue": 118.951049
+          },
+          "beton": {
+            "luma": 0.803005,
+            "saturation": 0.080569,
+            "hue": 35.294118
+          },
+          "herbe": {
+            "luma": 0.441146,
+            "saturation": 0.46281,
+            "hue": 78.0
+          },
+          "ciel": {
+            "luma": 0.682227,
+            "saturation": 0.396396,
+            "hue": 207.954545
+          }
+        }
+      }
     },
     "daytona": {
       "photos": [
@@ -265,7 +432,123 @@
           ]
         }
       ],
-      "views": []
+      "views": [
+        {
+          "name": "tour02",
+          "zones": [
+            {
+              "family": "asphalte",
+              "rect": [
+                0.45,
+                0.72,
+                0.75,
+                0.9
+              ]
+            },
+            {
+              "family": "herbe",
+              "rect": [
+                0.0,
+                0.78,
+                0.1,
+                0.92
+              ]
+            },
+            {
+              "family": "herbe",
+              "rect": [
+                0.75,
+                0.52,
+                0.95,
+                0.56
+              ]
+            },
+            {
+              "family": "ciel",
+              "rect": [
+                0.3,
+                0.0,
+                0.45,
+                0.08
+              ]
+            }
+          ]
+        },
+        {
+          "name": "tour09",
+          "zones": [
+            {
+              "family": "asphalte",
+              "rect": [
+                0.15,
+                0.78,
+                0.4,
+                0.88
+              ]
+            },
+            {
+              "family": "ciel",
+              "rect": [
+                0.3,
+                0.03,
+                0.42,
+                0.1
+              ]
+            }
+          ]
+        },
+        {
+          "name": "tour11",
+          "zones": [
+            {
+              "family": "asphalte",
+              "rect": [
+                0.45,
+                0.82,
+                0.75,
+                0.95
+              ]
+            },
+            {
+              "family": "herbe",
+              "rect": [
+                0.03,
+                0.52,
+                0.3,
+                0.58
+              ]
+            },
+            {
+              "family": "ciel",
+              "rect": [
+                0.2,
+                0.0,
+                0.3,
+                0.05
+              ]
+            }
+          ]
+        }
+      ],
+      "targets": {
+        "families": {
+          "asphalte": {
+            "luma": 0.599583,
+            "saturation": 0.022507,
+            "hue": 0.0
+          },
+          "herbe": {
+            "luma": 0.472198,
+            "saturation": 0.690722,
+            "hue": 62.790698
+          },
+          "ciel": {
+            "luma": 0.76636,
+            "saturation": 0.279352,
+            "hue": 210.566038
+          }
+        }
+      }
     },
     "long_beach": {
       "photos": [
@@ -494,7 +777,174 @@
           ]
         }
       ],
-      "views": []
+      "views": [
+        {
+          "name": "tribunes",
+          "zones": [
+            {
+              "family": "herbe",
+              "rect": [
+                0.12,
+                0.5,
+                0.28,
+                0.57
+              ]
+            },
+            {
+              "family": "herbe",
+              "rect": [
+                0.02,
+                0.54,
+                0.1,
+                0.61
+              ]
+            },
+            {
+              "family": "feuillage",
+              "rect": [
+                0.15,
+                0.18,
+                0.25,
+                0.26
+              ]
+            },
+            {
+              "family": "beton",
+              "rect": [
+                0.86,
+                0.64,
+                0.97,
+                0.67
+              ]
+            },
+            {
+              "family": "asphalte",
+              "rect": [
+                0.55,
+                0.72,
+                0.72,
+                0.88
+              ]
+            },
+            {
+              "family": "ciel",
+              "rect": [
+                0.3,
+                0.04,
+                0.4,
+                0.1
+              ]
+            }
+          ]
+        },
+        {
+          "name": "fontaine",
+          "zones": [
+            {
+              "family": "asphalte",
+              "rect": [
+                0.35,
+                0.72,
+                0.55,
+                0.9
+              ]
+            },
+            {
+              "family": "feuillage",
+              "rect": [
+                0.17,
+                0.33,
+                0.28,
+                0.42
+              ]
+            },
+            {
+              "family": "feuillage",
+              "rect": [
+                0.875,
+                0.16,
+                0.94,
+                0.23
+              ]
+            },
+            {
+              "family": "ciel",
+              "rect": [
+                0.55,
+                0.0,
+                0.7,
+                0.04
+              ]
+            }
+          ]
+        },
+        {
+          "name": "tour10",
+          "zones": [
+            {
+              "family": "beton",
+              "rect": [
+                0.29,
+                0.605,
+                0.33,
+                0.625
+              ]
+            },
+            {
+              "family": "asphalte",
+              "rect": [
+                0.5,
+                0.75,
+                0.75,
+                0.9
+              ]
+            },
+            {
+              "family": "ciel",
+              "rect": [
+                0.4,
+                0.02,
+                0.5,
+                0.08
+              ]
+            }
+          ]
+        }
+      ],
+      "targets": {
+        "image": {
+          "p2": 0.102296,
+          "p50": 0.469152,
+          "p98": 0.743618
+        },
+        "families": {
+          "asphalte": {
+            "luma": 0.541449,
+            "saturation": 0.108104,
+            "hue": 110.318182
+          },
+          "herbe": {
+            "luma": 0.235377,
+            "saturation": 0.690141,
+            "hue": 102.857143
+          },
+          "feuillage": {
+            "luma": 0.143195,
+            "saturation": 0.576389,
+            "hue": 114.307692
+          },
+          "ciel": {
+            "luma": 0.516122,
+            "saturation": 0.514563,
+            "hue": 208.604651
+          },
+          "beton": {
+            "luma": 0.717445,
+            "saturation": 0.085561,
+            "hue": 146.25
+          }
+        }
+      }
     },
     "road_atlanta": {
       "photos": [
@@ -627,7 +1077,196 @@
           ]
         }
       ],
-      "views": []
+      "views": [
+        {
+          "name": "tour05",
+          "zones": [
+            {
+              "family": "asphalte",
+              "rect": [
+                0.4,
+                0.75,
+                0.65,
+                0.9
+              ]
+            },
+            {
+              "family": "herbe",
+              "rect": [
+                0.02,
+                0.68,
+                0.12,
+                0.82
+              ]
+            },
+            {
+              "family": "herbe",
+              "rect": [
+                0.82,
+                0.62,
+                0.95,
+                0.65
+              ]
+            },
+            {
+              "family": "feuillage",
+              "rect": [
+                0.02,
+                0.46,
+                0.18,
+                0.52
+              ]
+            },
+            {
+              "family": "beton",
+              "rect": [
+                0.02,
+                0.6,
+                0.08,
+                0.65
+              ]
+            },
+            {
+              "family": "ciel",
+              "rect": [
+                0.88,
+                0.02,
+                0.98,
+                0.1
+              ]
+            }
+          ]
+        },
+        {
+          "name": "tour08",
+          "zones": [
+            {
+              "family": "asphalte",
+              "rect": [
+                0.35,
+                0.78,
+                0.65,
+                0.95
+              ]
+            },
+            {
+              "family": "herbe",
+              "rect": [
+                0.0,
+                0.61,
+                0.12,
+                0.67
+              ]
+            },
+            {
+              "family": "feuillage",
+              "rect": [
+                0.82,
+                0.35,
+                0.95,
+                0.45
+              ]
+            },
+            {
+              "family": "feuillage",
+              "rect": [
+                0.0,
+                0.25,
+                0.08,
+                0.38
+              ]
+            },
+            {
+              "family": "beton",
+              "rect": [
+                0.8,
+                0.54,
+                0.9,
+                0.57
+              ]
+            },
+            {
+              "family": "ciel",
+              "rect": [
+                0.8,
+                0.05,
+                0.95,
+                0.12
+              ]
+            }
+          ]
+        },
+        {
+          "name": "tour06",
+          "zones": [
+            {
+              "family": "asphalte",
+              "rect": [
+                0.15,
+                0.7,
+                0.5,
+                0.9
+              ]
+            },
+            {
+              "family": "herbe",
+              "rect": [
+                0.75,
+                0.6,
+                0.9,
+                0.65
+              ]
+            },
+            {
+              "family": "feuillage",
+              "rect": [
+                0.06,
+                0.33,
+                0.2,
+                0.4
+              ]
+            },
+            {
+              "family": "ciel",
+              "rect": [
+                0.55,
+                0.03,
+                0.65,
+                0.1
+              ]
+            }
+          ]
+        }
+      ],
+      "targets": {
+        "families": {
+          "feuillage": {
+            "luma": 0.246963,
+            "saturation": 0.2578,
+            "hue": 126.0
+          },
+          "herbe": {
+            "luma": 0.482902,
+            "saturation": 0.507583,
+            "hue": 53.093822
+          },
+          "asphalte": {
+            "luma": 0.658782,
+            "saturation": 0.056303,
+            "hue": 16.5
+          },
+          "beton": {
+            "luma": 0.712959,
+            "saturation": 0.078947,
+            "hue": 208.0
+          },
+          "ciel": {
+            "luma": 0.390517,
+            "saturation": 0.900498,
+            "hue": 209.171271
+          }
+        }
+      }
     }
   }
 }
