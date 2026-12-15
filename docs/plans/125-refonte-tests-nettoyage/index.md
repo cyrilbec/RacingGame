@@ -35,7 +35,7 @@ Objectif : plan 1 sur 3 de la [refonte des tests](../etudes/cadrage-refonte-test
 
 - [Prompt 01 — Inventaire des retraits](prompt-01.md) — Fait
 - [Prompt 02 — Retraits validés](prompt-02.md) — Fait — dépend de 01
-- [Prompt 03 — Bibliothèque RacingGame.Harness](prompt-03.md) — À faire — dépend de 02
+- [Prompt 03 — Bibliothèque RacingGame.Harness](prompt-03.md) — Fait — dépend de 02
 - [Prompt 04 — RacingGame.DevTools et outils purs](prompt-04.md) — À faire — dépend de 03
 - [Prompt 05 — Outils mêlés aux scénarios](prompt-05.md) — À faire — dépend de 04
 - [Prompt 06 — Rapport de calibrage, fin de RunTuned](prompt-06.md) — À faire — dépend de 05
