@@ -86,6 +86,9 @@ public sealed partial class VehicleSimulator
         float saturation = tangent.Saturation;
         _tireSaturation[wheel] = saturation;
         float utilization = MathF.Min(1f, TireGripMath.GripUsage(forceX, forceY, limitX, limitY, 1f));
+        // Discrete brush: the force peaks below mu*Fz (the rear of the patch slides first), so the usage against mu*Fz never reaches 1;
+        // the sliding share of the patch load is the saturation of the tire.
+        if (_discreteBrush is not null) utilization = MathF.Max(utilization, MathF.Min(1f, saturation));
         // Slip work and carcass flex heat the tread; carcass response is slower. Brake power
         // goes to the disc (brake thermal model): the tyre only sees its own slip work, which
         // already covers braking slip and lock-ups.

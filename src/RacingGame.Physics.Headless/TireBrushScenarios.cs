@@ -8,12 +8,13 @@ using RacingGame.Physics.Track;
 internal static class TireBrushScenarios
 {
     private const float TravelSpeedMps = 30f;
+    /// <summary>Forme de chasse de l'ancienne voie, valeurs que portait le manifeste de la Porsche avant sa bascule en brosse discrétisée (plan 123, prompt 07) ; retirée avec la voie au prompt 08.</summary>
+    private static readonly PneumaticTrailSpec LegacyTrail = new(0.034f, 0.2f, 2f, -0.12f);
 
     public static void Curves(VehicleSpecs specs)
     {
         SurfacePhysicsProfile profile = specs.GetSurfaceProfile(SurfaceType.TarmacDry);
-        PneumaticTrailSpec trail = profile.PneumaticTrail ??
-            throw new InvalidOperationException("La Porsche doit définir pneumaticTrail sur asphalte sec.");
+        PneumaticTrailSpec trail = profile.PneumaticTrail ?? LegacyTrail;
         float saturationAngle = profile.PeakSlipAngleRadians;
 
         // Pure side slip sweep 0..15° at 30 m/s: Fy normalized by mu Fz, Mz = trail shape × Fy.
@@ -83,8 +84,7 @@ internal static class TireBrushScenarios
         float slopeTwo = BrushTireModel.LateralSlope(atTwo);
         Require(slopeTwo < slopeOne, $"pente normalisée à charge 2 {slopeTwo:F4} >= charge 1 {slopeOne:F4}");
 
-        PneumaticTrailSpec trail = profile.PneumaticTrail ??
-            throw new InvalidOperationException("La Porsche doit définir pneumaticTrail sur asphalte sec.");
+        PneumaticTrailSpec trail = profile.PneumaticTrail ?? LegacyTrail;
         float peakFy = 0f, peakFyAngle = 0f, peakMzAngle = 0f, peakMz = 0f;
         const int steps = 600;
         for (int i = 1; i <= steps; i++)

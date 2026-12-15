@@ -103,7 +103,7 @@ internal static partial class PhysiqueModeleScenarios
     private static void H3()
     {
         string signature = ExpectedSignature(1, "2024_porsche_992_gt3_r", "mercedes_amg_gt3");
-        if (signature != "m7|opp=550|2024_porsche_992_gt3_r:1,mercedes_amg_gt3:1" || ExpectedSignature(1) != "legacy")
+        if (signature != $"m{PhysicsModelRevision.Current}|opp=550|2024_porsche_992_gt3_r:1,mercedes_amg_gt3:1" || ExpectedSignature(1) != "legacy")
             throw new InvalidOperationException($"H3 : forme de signature de référence incohérente avec C1 ({signature}).");
         Require(PhysicsModelSignature.Build([new("2024_porsche_992_gt3_r", 1), new("mercedes_amg_gt3", 1)]) == signature,
             "H3 : PhysicsModelSignature.Build s'écarte de la forme de C1");
@@ -118,7 +118,7 @@ internal static partial class PhysiqueModeleScenarios
             VehicleId = "v", StageId = "s", PhysicsHz = 1000, VehicleConfigSha256 = sha, StageConfigSha256 = stageSha, PhysicsModelSignature = signatureOf
         };
         ReplayEnvironment Environment(string signatureOf) => ReplayEnvironment.Current("v", "s", sha, stageSha, 1000, signatureOf);
-        foreach ((string recorded, string session) in new[] { (signature, "legacy"), ("legacy", signature), (signature, "m7|opp=550|2024_porsche_992_gt3_r:1") })
+        foreach ((string recorded, string session) in new[] { (signature, "legacy"), ("legacy", signature), (signature, $"m{PhysicsModelRevision.Current}|opp=550|2024_porsche_992_gt3_r:1") })
         {
             ReplayVerdict refusal = ReplayCompatibility.Check(Header(recorded), Environment(session));
             Require(refusal.Kind == ReplayVerdictKind.Refus && refusal.Message.Contains(recorded, StringComparison.Ordinal) &&

@@ -47,6 +47,7 @@
   },
   "physicsModel": {
     "revision": 1,
+    "tireModel": "discreteBrush",
     "front": {
       "brushStiffnessLongitudinalNPerM2": 6300000,
       "brushStiffnessLateralNPerM2": 9300000,
@@ -56,7 +57,8 @@
       "camberThrustPerRad": 0.3,
       "camberOptimumRad": 0.05,
       "camberCurvaturePerRad2": 5,
-      "brakeMount": "outboard"
+      "brakeMount": "outboard",
+      "pressureRadialStiffnessFactor": 0.7, "pressureCarcassLongitudinalFactor": 0.5, "pressureCarcassLateralFactor": 0.5
     },
     "rear": {
       "brushStiffnessLongitudinalNPerM2": 6600000,
@@ -67,7 +69,8 @@
       "camberThrustPerRad": 0.3,
       "camberOptimumRad": 0.05,
       "camberCurvaturePerRad2": 5,
-      "brakeMount": "outboard"
+      "brakeMount": "outboard",
+      "pressureRadialStiffnessFactor": 0.7, "pressureCarcassLongitudinalFactor": 0.5, "pressureCarcassLateralFactor": 0.5
     },
     "suspension": { "producer": "tables" }
   },
@@ -416,8 +419,7 @@
                 "rollingResistance": 0.014, "loadSensitivity": 0.15,
                 "lateralRelaxationLengthMeters": 0.27, "staticGripMultiplier": 1.1,
                 "tractionSlip": { "peakSlipRatio": 0.13, "spinningGripFraction": 0.80 },
-                "brakeSlip": { "peakSlipRatio": 0.16, "lockedGripFraction": 0.73 },
-                "pneumaticTrail": { "nominalMeters": 0.034, "loadExponent": 0.2, "decayExponent": 2.0, "slidingTrailFraction": -0.12 }
+                "brakeSlip": { "peakSlipRatio": 0.16, "lockedGripFraction": 0.73 }
               }
             },
             "surfaces": {
@@ -454,12 +456,6 @@
                 "brakeSlip": {
                   "peakSlipRatio": 0.16,
                   "lockedGripFraction": 0.73
-                },
-                "pneumaticTrail": {
-                  "nominalMeters": 0.034,
-                  "loadExponent": 0.2,
-                  "decayExponent": 2.0,
-                  "slidingTrailFraction": -0.12
                 }
               }
             },

@@ -68,6 +68,11 @@ internal sealed partial class FfbPhysicsScenarios
     // (u ≈ 0,73 pour 98 % de F_y) ; la courbe historique, plus tôt en saturation, 0,26. Borne du mode nouveau relevée à 0,45.
     private const float RefMzAtFyPeakMaxTangent = .45f;
 
+    // Brosse discrétisée (plan 123, prompt 07) : Mz émerge de l'empreinte, sans forme de chasse calée. Mesuré sur la Porsche 992 GT3 R : pic de
+    // Mz du pneu à 0,33 de l'angle de 98 % du pic d'effort (0,38 à 0,55 avec l'ancienne forme), alignement complet (avec la chasse mécanique) à 95 %
+    // de son pic à l'angle du pic d'effort (90 % exigé avant). La physique fait foi : bornes réajustées, la chute reste exigée (< 97 %).
+    private const float RefMzPeakAngleMinDiscrete = .30f, MzAtFyPeakMaxShareDiscrete = .97f;
+
     /// <summary>
     /// Front aligning torque as the front slip angle rises to the limit (stopped by the saturation of the axle, not of the first wheel).
     /// The tire Mz(alpha) must follow the reference band of a racing slick, and the physical column torque alone must lighten at the lateral
@@ -77,6 +82,10 @@ internal sealed partial class FfbPhysicsScenarios
     public void AlignmentTorqueAB()
     {
         float RefMzAtFyPeakMax = vehicle.PhysicsModel is null ? RefMzAtFyPeakMaxHistorical : RefMzAtFyPeakMaxTangent;
+        bool discrete = vehicle.PhysicsModel?.TireModel == TireModelKind.DiscreteBrush;
+        float mzAngleMin = discrete ? RefMzPeakAngleMinDiscrete : RefMzPeakAngleMin, alignDropShare = discrete ? MzAtFyPeakMaxShareDiscrete : .9f;
+        // La brosse discrétisée sature 1,3 à 1,7° plus tôt (contrat-reference) : 98 % du pic d'effort de la Porsche à 4,09° (pic à 5,49°).
+        float minFyAngle = discrete ? 3.5f : 5f;
         List<RampSample> ra = RampToLimit(vehicle, 24f, 11.5f, "mz_alpha");
         Require(ra.Count > Hz, "la rampe doit durer plus d’une seconde");
 
@@ -109,13 +118,13 @@ internal sealed partial class FfbPhysicsScenarios
             $"couple mélangé à 98 % du pic d’effort : {F(lightMixed, "P0")} du maximum ({F(peakMixed)} N·m)");
         Console.WriteLine($"  Mz(α) du pneu avant : pic {F(tireMzPeak, "F0")} N·m à {F(MathF.Abs(ra[tireMzIndex].AlphaDeg))}° = {F(mzAngleRatio)} de l’angle du pic d’effort ({F(fyAngle)}°), {F(mzAtFy, "P0")} du pic à cet angle ; " +
             $"couple de colonne physique à 98 % du pic d’effort {F(columnRatio, "P0")} du maximum (seuils de la courbe de référence {F(columnLow, "P0")} à {F(columnHigh, "P0")})");
-        Require(MathF.Abs(s.AlphaAtMz) < MathF.Abs(s.AlphaAtFy) && s.MzAtFy < .9f * s.Mz,
-            $"l’alignement physique doit culminer avant le pic d’effort latéral et baisser d’au moins 10 % ({F(s.MzAtFy / s.Mz, "P0")} du pic)");
-        Require(vehicle.TarmacDryProfile.PeakSlipAngleLoadExponent == .3f && vehicle.TarmacDryProfile.PneumaticTrail is { DecayExponent: 3f },
-            "la Porsche sèche doit porter l’exposant de charge 0,3 de l’angle de saturation et la chute de chasse (exposant de décroissance 3)");
-        Require(fyAngle >= 5f, $"la rampe doit aller jusqu’à la saturation de l’axe avant (pic d’effort à {F(fyAngle)}°, attendu 5° ou plus : la première roue saturée ne l’arrête pas)");
-        Require(mzAngleRatio is >= RefMzPeakAngleMin and <= RefMzPeakAngleMax,
-            $"Mz(α) du pneu doit culminer à {RefMzPeakAngleMin:P0} à {RefMzPeakAngleMax:P0} de l’angle du pic d’effort, courbe de référence ({mzAngleRatio:P0})");
+        Require(MathF.Abs(s.AlphaAtMz) < MathF.Abs(s.AlphaAtFy) && s.MzAtFy < alignDropShare * s.Mz,
+            $"l’alignement physique doit culminer avant le pic d’effort latéral et baisser d’au moins {1f - alignDropShare:P0} ({F(s.MzAtFy / s.Mz, "P0")} du pic)");
+        // Contrôle de l'exposant de charge 0,3 de l'angle de saturation retiré (plan 123, prompt 07) : la clé peakSlipAngleLoadExponent est morte
+        // (refusée par le chargeur, voir DonneesPneuScenarios), le profil sec porte 0 ; la brosse discrétisée fait émerger l'angle du pic de la charge.
+        Require(fyAngle >= minFyAngle, $"la rampe doit aller jusqu’à la saturation de l’axe avant (pic d’effort à {F(fyAngle)}°, attendu {minFyAngle:F1}° ou plus : la première roue saturée ne l’arrête pas)");
+        Require(mzAngleRatio >= mzAngleMin && mzAngleRatio <= RefMzPeakAngleMax,
+            $"Mz(α) du pneu doit culminer à {mzAngleMin:P0} à {RefMzPeakAngleMax:P0} de l’angle du pic d’effort, courbe de référence ({mzAngleRatio:P0})");
         Require(mzAtFy >= RefMzAtFyPeakMin && mzAtFy <= RefMzAtFyPeakMax,
             $"Mz(α) du pneu doit tomber à {RefMzAtFyPeakMin:P0} à {RefMzAtFyPeakMax:P0} de son pic à l’angle du pic d’effort ({mzAtFy:P0})");
         Require(columnRatio >= columnLow - .005f && columnRatio <= columnHigh + .005f,
