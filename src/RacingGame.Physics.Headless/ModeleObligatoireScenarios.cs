@@ -1,3 +1,4 @@
+using RacingGame.Harness;
 using System.Text;
 using System.Text.Json.Nodes;
 using RacingGame.Physics.Configuration;
@@ -10,7 +11,7 @@ internal static class ModeleObligatoireScenarios
 {
     public static void Verify(string packagesDirectory)
     {
-        string[] folders = [.. VehicleContractScenarios.PackageFolders(packagesDirectory)];
+        string[] folders = [.. VehiclePackages.PackageFolders(packagesDirectory)];
         if (folders.Length == 0) throw new InvalidOperationException("aucun package de véhicule");
         foreach (string folder in folders)
         {

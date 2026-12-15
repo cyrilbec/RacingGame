@@ -40,6 +40,7 @@ $stagesRoot = [IO.Path]::GetFullPath([IO.Path]::Combine($repository, $Stages))
 $stageDir = Join-Path $stagesRoot $Stage
 $client = Join-Path $repository 'src/clients/RacingGame.Client.Godot'
 $dll = Join-Path $repository 'src/RacingGame.Physics.Headless/bin/Release/net10.0/RacingGame.Physics.Headless.dll'
+$devToolsDll = Join-Path $repository 'src/RacingGame.DevTools/bin/Release/net10.0/RacingGame.DevTools.dll'
 $recipePath = Join-Path $PSScriptRoot "recipes/$Stage.json"
 $waivers = $null
 if (Test-Path -LiteralPath $recipePath) { $waivers = (Get-Content -LiteralPath $recipePath -Raw -Encoding UTF8 | ConvertFrom-Json).waivers }
@@ -95,6 +96,8 @@ try {
 
     $log = Join-Path $out 'build.log'
     if ((Invoke-Journal 'dotnet' @('build', 'src/RacingGame.Physics.Headless', '-c', 'Release', '-v', 'q', '-nologo') $log) -ne 0) { throw "compilation du banc headless (journal : $log)" }
+    $log = Join-Path $out 'build-devtools.log'
+    if ((Invoke-Journal 'dotnet' @('build', 'src/RacingGame.DevTools', '-c', 'Release', '-v', 'q', '-nologo') $log) -ne 0) { throw "compilation des outils (journal : $log)" }
     $base = @($dll, '--vehicles', (Join-Path $repository 'content/vehicles'), '--stages', $stagesRoot)
 
     # V2 : chrono et rejeu.
@@ -108,14 +111,14 @@ try {
         $log = Join-Path $out "ia-$vehicle.log"
         $replay = Join-Path $out "ia-$vehicle.rgreplay"
         $watch = [Diagnostics.Stopwatch]::StartNew()
-        $code = Invoke-Journal 'dotnet' ($base + @('--ai-lap', $vehicle, '--stage', $Stage, '--record', $replay)) $log
+        $code = Invoke-Journal 'dotnet' (@($devToolsDll, '--vehicles', (Join-Path $repository 'content/vehicles'), '--stages', $stagesRoot) + @('--ai-lap', $vehicle, '--stage', $Stage, '--record', $replay)) $log
         $watch.Stop()
         $line = (Select-String -LiteralPath $log -Pattern "Tour de l'IA : .* en ([0-9]+[,.][0-9]+) s" -Encoding UTF8 | Select-Object -First 1)
         $seconds = if ($line) { [double]::Parse($line.Matches[0].Groups[1].Value.Replace(',', '.'), [Globalization.CultureInfo]::InvariantCulture) } else { 0 }
         $stop = ''
         if ($code -ne 0 -and (Test-Path -LiteralPath $replay)) {
             $infoLog = Join-Path $out "ia-$vehicle-info.log"
-            $null = Invoke-Journal 'dotnet' @($dll, '--replay-info', $replay) $infoLog
+            $null = Invoke-Journal 'dotnet' @($devToolsDll, '--replay-info', $replay) $infoLog
             $end = Select-String -LiteralPath $infoLog -Pattern 'arriv.e \((-?[0-9]+[,.][0-9]+), (-?[0-9]+[,.][0-9]+)' -Encoding UTF8 | Select-Object -First 1
             if ($end) {
                 $point = '{0},{1}' -f $end.Matches[0].Groups[1].Value.Replace(',', '.'), $end.Matches[0].Groups[2].Value.Replace(',', '.')

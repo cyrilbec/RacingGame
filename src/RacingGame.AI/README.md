@@ -165,7 +165,7 @@ Un tour simulé coûte 0,3 s (ovale, sans échauffement) à 3,5 s (Imola), soit 
 - Un `OptimalLapResult` ne se rejoue que sur le même solveur, la même capacité et les mêmes options.
 - La capacité se mesure dans le projet headless (`CalibrationScenarios.MeasureEnvelope`) ; le module ne sait pas la mesurer, l'appelant la fournit (`HostOptions.OpponentCapability` pour l'hôte).
 - Asphalte sec ou eau lue sous la ligne (voir adhérence variable) ; pas de reprise après une sortie de piste.
-- Le module n'enregistre rien lui-même : le résultat optimal est rejouable en recréant le pilote (`OptimalLapResult.Replay`), et `Replay` accepte un `wrap` pour y poser un `ReplayRecorder` (le headless écrit ainsi un `.rgreplay` avec `--ai-lap … --ai-mode optimal --record`, voir [replay.md](../../docs/replay.md)).
+- Le module n'enregistre rien lui-même : le résultat optimal est rejouable en recréant le pilote (`OptimalLapResult.Replay`), et `Replay` accepte un `wrap` pour y poser un `ReplayRecorder` (`RacingGame.DevTools` écrit ainsi un `.rgreplay` avec `--ai-lap … --ai-mode optimal --record`, voir [replay.md](../../docs/replay.md)).
 
 ## Vérification
 

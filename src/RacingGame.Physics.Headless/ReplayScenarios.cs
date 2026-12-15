@@ -3,6 +3,7 @@ using System.Numerics;
 using System.Reflection;
 using System.Security.Cryptography;
 using RacingGame.AI;
+using RacingGame.Harness;
 using RacingGame.Physics.Contracts;
 using RacingGame.Physics.Track;
 using RacingGame.Session;
@@ -11,13 +12,10 @@ using RacingGame.Session.Replay;
 namespace RacingGame.Physics.Headless;
 
 /// <summary>
-/// Contrôles du noyau d'enregistrement et de rejeu (<c>RacingGame.Session.Replay</c>) et des deux options
-/// <c>--ai-lap … --record</c> / <c>--replay-info</c>. Un replay ne contient que des commandes : le rejeu re-simule.
+/// Contrôles du noyau d'enregistrement et de rejeu (<c>RacingGame.Session.Replay</c>) (les options <c>--ai-lap … --record</c> et <c>--replay-info</c> sont dans RacingGame.DevTools). Un replay ne contient que des commandes : le rejeu re-simule.
 /// </summary>
 internal static class ReplayScenarios
 {
-    public const float AiPace = .85f;
-
     // ---- Aller-retour d'écriture et de lecture ----
 
     public static void RoundTrip()
@@ -120,9 +118,9 @@ internal static class ReplayScenarios
         StageSetup oval = SyntheticStage.Oval();
         VehicleSpawn spawn = oval.GetSpawn(in specs, out _);
         DriverInputs[] script = ScriptedLap(3000);
-        List<PublishedStep> plain = RunSteps(oval, specs, new ScriptedDriver(script), spawn, script.Length);
+        List<PublishedStep> plain = ReplayLapRecorder.RunSteps(oval, specs, new ScriptedDriver(script), spawn, script.Length);
         ReplayRecorder recorder = new(new ScriptedDriver(script), script.Length);
-        List<PublishedStep> recorded = RunSteps(oval, specs, recorder, spawn, script.Length);
+        List<PublishedStep> recorded = ReplayLapRecorder.RunSteps(oval, specs, recorder, spawn, script.Length);
         Require(plain.Count == recorded.Count, "même nombre de publications attendu avec et sans enregistreur");
         for (int i = 0; i < plain.Count; i++)
             Require(SameStep(plain[i], recorded[i]), $"l'enregistreur a modifié la publication du pas {i}");
@@ -165,7 +163,7 @@ internal static class ReplayScenarios
     public static void DeterministicLap(string vehicleId, VehicleSpecs specs)
     {
         StageSetup oval = SyntheticStage.Oval();
-        LapRecording lap = RecordLap(oval, "ovale_synthetique", vehicleId, specs, "", "", AiPace);
+        ReplayLapRecorder.LapRecording lap = ReplayLapRecorder.RecordLap(oval, "ovale_synthetique", vehicleId, specs, "", "", ReplayLapRecorder.AiPace);
         Require(lap.Finished && lap.File.Header.Integrity is { CheckpointsPassed: 4 },
             $"l'IA doit boucler l'ovale pour enregistrer le tour (fini {lap.Finished})");
 
@@ -372,154 +370,7 @@ internal static class ReplayScenarios
 
     // ---- Options de ligne de commande ----
 
-    /// <summary>Fait piloter un tour par l'IA, l'enregistre et écrit le replay ; rend le code de sortie du programme.</summary>
-    public static int RecordAiLap(string vehicleId, VehicleSpecs specs, string vehicleJson, string stageId, StageSetup stage,
-        string stageJson, string path)
-    {
-        LapRecording lap = RecordLap(stage, stageId, vehicleId, specs, ReplayHash.OfFile(vehicleJson), ReplayHash.OfFile(stageJson), AiPace);
-        if (Path.GetDirectoryName(Path.GetFullPath(path)) is { Length: > 0 } directory) Directory.CreateDirectory(directory);
-        lap.File.Save(path);
-        ReplayIntegrity result = lap.File.Header.Integrity!.Value;
-        Console.WriteLine($"Replay écrit : {path} ({new FileInfo(path).Length} octets, {lap.File.StepCount} pas, {lap.File.DurationSeconds:F1} s simulées)");
-        Console.WriteLine($"Tour de l'IA : {(lap.Finished ? "terminé" : "NON terminé")} en {result.ElapsedSeconds:F3} s, {result.CheckpointsPassed} porte(s) franchie(s)");
-        return lap.Finished ? 0 : 1;
-    }
-
-    /// <summary>
-    /// Cherche le chrono optimal du pilote (<see cref="OptimalLapSearch"/>) et enregistre le tour retenu. Le replay contient
-    /// les tours d'échauffement puis le tour lancé : le chrono de la session, lui, s'arrête à la première arrivée, donc
-    /// <c>Integrity.ElapsedSeconds</c> porte le temps du tour lancé mesuré par la recherche, pas celui de la session.
-    /// </summary>
-    public static int RecordOptimalLap(string vehicleId, VehicleSpecs specs, string vehicleJson, string stageId, StageSetup stage,
-        string stageJson, string path)
-    {
-        DriverCapability capability = AiDriverScenarios.CapabilityOf(vehicleId, in specs);
-        OptimalLapResult result = OptimalLapSearch.Run(stage, in specs, capability);
-        Console.WriteLine($"Chrono optimal : {result.LapSeconds:F3} s contre {result.RegularSeconds:F3} s au tour régulier " +
-            $"({result.Iterations} itérations, {result.Evaluations} tours simulés en {result.ElapsedSeconds:F0} s, arrêt « {result.StopReason} »)");
-        if (!result.Valid)
-        {
-            Console.Error.WriteLine("Aucun tour valide : le replay n'est pas écrit.");
-            return 1;
-        }
-
-        ReplayRecorder? recorder = null;
-        LapRun run = result.Replay(stage, in specs, driver => recorder = new ReplayRecorder(driver, 60_000));
-        VehicleSpawn spawn = stage.GetSpawn(in specs, out _);
-        ReplayHeader header = new()
-        {
-            VehicleId = vehicleId, StageId = stageId, VehicleConfigSha256 = ReplayHash.OfFile(vehicleJson),
-            StageConfigSha256 = ReplayHash.OfFile(stageJson), PhysicsHz = PhysicsSession.ReferenceFrequencyHz,
-            Origin = ReplayOrigin.VirtualDriver,
-            DriverParameters = new Dictionary<string, string>
-            {
-                ["driver"] = nameof(AiDriver), ["mode"] = "optimal",
-                ["pace"] = result.Pace.ToString("R", System.Globalization.CultureInfo.InvariantCulture),
-                ["warmupLaps"] = result.WarmupLaps.ToString(System.Globalization.CultureInfo.InvariantCulture),
-                ["lapSeconds"] = run.Seconds.ToString("R", System.Globalization.CultureInfo.InvariantCulture),
-                ["regularSeconds"] = result.RegularSeconds.ToString("R", System.Globalization.CultureInfo.InvariantCulture),
-            }
-        };
-        // Le résultat d'intégrité vient d'une re-simulation du fichier : elle donne la pose finale réelle.
-        ReplayFile draft = recorder!.ToFile(header, in spawn);
-        PublishedStep last = RunSteps(stage, specs, new ReplaySource(draft), spawn, draft.StepCount)[^1];
-        ReplayFile file = recorder.ToFile(header with
-        {
-            Integrity = new ReplayIntegrity(run.Seconds, stage.Course.CheckpointStations.Length,
-                last.Vehicle.State.PositionMeters, last.Vehicle.State.Orientation)
-        }, in spawn);
-        if (Path.GetDirectoryName(Path.GetFullPath(path)) is { Length: > 0 } directory) Directory.CreateDirectory(directory);
-        file.Save(path);
-        Console.WriteLine($"Replay écrit : {path} ({new FileInfo(path).Length} octets, {file.StepCount} pas, {file.DurationSeconds:F1} s simulées, " +
-            $"dont {result.WarmupLaps} tour(s) d'échauffement)");
-        Console.WriteLine($"Tour lancé : {run.Seconds:F3} s, {stage.Course.CheckpointStations.Length} porte(s), limites {(run.LimitsRespected ? "respectées" : "NON respectées")}");
-        return run.Valid ? 0 : 1;
-    }
-
-    public static int Info(string path)
-    {
-        ReplayFile file;
-        try { file = ReplayFile.Load(path); }
-        catch (Exception ex) when (ex is InvalidDataException or IOException or UnauthorizedAccessException)
-        {
-            Console.Error.WriteLine($"Replay illisible « {path} » : {ex.Message}");
-            return 2;
-        }
-        ReplayHeader h = file.Header;
-        Console.WriteLine($"Replay {path} ({new FileInfo(path).Length} octets)");
-        Console.WriteLine($"  format {h.FormatVersion}, origine {h.Origin}, solveur {h.SolverVersion}");
-        Console.WriteLine($"  véhicule {h.VehicleId} (empreinte {Fingerprint(h.VehicleConfigSha256)})");
-        Console.WriteLine($"  circuit {h.StageId} (empreinte {Fingerprint(h.StageConfigSha256)})");
-        Console.WriteLine($"  durée {file.DurationSeconds:F3} s : {file.StepCount} pas à {h.PhysicsHz} Hz");
-        foreach ((string key, string value) in h.DriverParameters.OrderBy(p => p.Key, StringComparer.Ordinal))
-            Console.WriteLine($"  paramètre du pilote {key} = {value}");
-        VehicleSpawn s = file.Spawn;
-        Console.WriteLine($"  départ : position ({s.PositionMeters.X:F2}, {s.PositionMeters.Y:F2}, {s.PositionMeters.Z:F2}) m, rapport {s.InitialGear}");
-        if (h.Integrity is { } r)
-            Console.WriteLine($"  résultat enregistré : {r.ElapsedSeconds:F3} s, {r.CheckpointsPassed} porte(s), arrivée ({r.FinalPosition.X:F2}, {r.FinalPosition.Y:F2}, {r.FinalPosition.Z:F2}) m");
-        else
-            Console.WriteLine("  résultat enregistré : aucun");
-        return 0;
-
-        static string Fingerprint(string sha) => sha.Length == 0 ? "non fournie" : sha[..12] + "…";
-    }
-
     // ---- Outils ----
-
-    internal sealed class LapRecording(ReplayFile file, bool finished, List<VehicleState> states, List<StageStatus> stages)
-    {
-        public ReplayFile File { get; } = file;
-        public bool Finished { get; } = finished;
-        public List<VehicleState> States { get; } = states;
-        public List<StageStatus> Stages { get; } = stages;
-    }
-
-    /// <summary>Un tour piloté par l'IA enregistré par un <see cref="ReplayRecorder"/>, avec l'état publié à chaque pas.</summary>
-    internal static LapRecording RecordLap(StageSetup stage, string stageId, string vehicleId, VehicleSpecs specs,
-        string vehicleSha, string stageSha, float pace, float maxSeconds = 600f, RubberGrid? initialRubber = null)
-    {
-        DriverCapability capability = AiDriverScenarios.CapabilityOf(vehicleId, in specs);
-        RacingLine line = RacingLine.Constant(new DrivableCorridor(stage), 0);
-        ReplayRecorder recorder = new(new AiDriver(in specs, line, capability, pace), 30_000);
-        TrackRubberState? rubber = initialRubber is null ? null : new(stage.Course.Road, initialRubber,
-            new RubberSettings { DepositPerJoule = 1e-9f, MarblesPerJoule = 1e-9f });
-        VehicleSimulator simulator = new(new SimulationSetup(specs, stage.Terrain, stage.Terrain, Rubber: rubber));
-        PhysicsSession session = new(simulator, recorder, stage.Course, stage.Terrain);
-        if (rubber is not null) session.ConfigureTrackRubber(rubber);
-        VehicleSpawn spawn = stage.GetSpawn(in specs, out _);
-        session.Reset(in spawn);
-        List<VehicleState> states = [];
-        List<StageStatus> stages = [];
-        PublishedStep step = default;
-        int limit = (int)(maxSeconds * session.Rate.FrequencyHz);
-        while (states.Count < limit && !step.Stage.IsFinished)
-        {
-            step = session.Advance();
-            states.Add(step.Vehicle.State);
-            stages.Add(step.Stage);
-        }
-        ReplayHeader header = new()
-        {
-            VehicleId = vehicleId, StageId = stageId, VehicleConfigSha256 = vehicleSha, StageConfigSha256 = stageSha,
-            PhysicsHz = session.Rate.FrequencyHz, Origin = ReplayOrigin.VirtualDriver,
-            DriverParameters = new Dictionary<string, string>
-            {
-                ["driver"] = nameof(AiDriver), ["pace"] = pace.ToString("R", System.Globalization.CultureInfo.InvariantCulture)
-            },
-            Integrity = ReplayIntegrity.FromStep(in step)
-        };
-        return new LapRecording(recorder.ToFile(header, spawn, session.AttemptRubber, initialRubber is null ? 0f : 1f), step.Stage.IsFinished, states, stages);
-    }
-
-    private static List<PublishedStep> RunSteps(StageSetup stage, VehicleSpecs specs, IDriverCommandSource source, VehicleSpawn spawn, int steps)
-    {
-        VehicleSimulator simulator = new(new SimulationSetup(specs, stage.Terrain, stage.Terrain));
-        PhysicsSession session = new(simulator, source, stage.Course, stage.Terrain);
-        session.Reset(in spawn);
-        List<PublishedStep> published = new(steps);
-        for (int i = 0; i < steps; i++) published.Add(session.Advance());
-        return published;
-    }
 
     private static bool SameStep(in PublishedStep a, in PublishedStep b) =>
         a.Attempt == b.Attempt && a.Tick == b.Tick && a.SimulationTimeSeconds == b.SimulationTimeSeconds &&

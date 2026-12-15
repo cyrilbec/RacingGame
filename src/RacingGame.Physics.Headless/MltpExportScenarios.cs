@@ -1,5 +1,6 @@
 using System.Text.Json;
 using RacingGame.AI;
+using RacingGame.Harness;
 using RacingGame.Physics.Contracts;
 using RacingGame.Session;
 

@@ -1,14 +1,15 @@
 using System.Numerics;
+using RacingGame.Physics;
 using RacingGame.Physics.Contracts;
 
-namespace RacingGame.Physics.Headless;
+namespace RacingGame.Harness;
 
 /// <summary>
 /// Essais d'identification de <c>ident.json</c> (contrat-export) sur piste plane, pneus portés à leur température de
 /// fonctionnement par une montée en charge en cercle (équivalent des deux tours d'échauffement de l'ovale), puis : arrêt,
 /// accélération pleine, freinage plein, plateaux aérodynamiques, et un skidpad par vitesse (rampe de braquage de 0,5 °/s au volant).
 /// </summary>
-internal static class MltpIdentificationRuns
+public static class MltpIdentificationRuns
 {
     private const int Hz = 400;
     private const float Dt = 1f / Hz;

@@ -1,3 +1,4 @@
+using RacingGame.Harness;
 using System.Numerics;
 using System.Text;
 using System.Text.Json;
@@ -23,10 +24,10 @@ internal static class AiOptimalReplayChecks
         c.Run("pas léger : identique au bit à Step (dix manœuvres de l'empreinte, 400 et 1 000 Hz)", () => PasLegerScenarios.Verify(c.LoadSpecs(c.PorscheConfigPath)));
         c.Run("session : pas léger identique au bit (joueur, 5 adversaires, essuie-glaces, 400, 1 000 et 2 000 Hz)", () => PasLegerScenarios.VerifySession(c.LoadSpecs(c.PorscheConfigPath)));
         c.Run("IA : couloir roulable (boucle, spéciale en ligne, matériaux autorisés)", AiDriverScenarios.VerifyCorridors);
-        c.Run("gomme : tour de référence le long d'un mur proche de l'axe", () => RubberBaselineTool.VerifyWallClearance(c.LoadSpecs(c.PorscheConfigPath)));
+        c.Run("gomme : tour de référence le long d'un mur proche de l'axe", () => RubberBaselineScenarios.VerifyWallClearance(c.LoadSpecs(c.PorscheConfigPath)));
         c.RunTuned("IA : profil de vitesse, tours de l’ovale pour chaque véhicule, déterminisme, rythme, ligne décalée, spéciale en ligne", () =>
         {
-            (string Id, VehicleSpecs Specs)[] vehicles = VehicleContractScenarios.PackageFolders(c.PackagesDirectory)
+            (string Id, VehicleSpecs Specs)[] vehicles = VehiclePackages.PackageFolders(c.PackagesDirectory)
                 .Select(folder => (Id: Path.GetFileName(folder), Specs: c.LoadSpecs(Path.Combine(folder, "vehicle.json"))))
                 .OrderBy(vehicle => vehicle.Id != c.ReferenceVehicle).ThenBy(vehicle => vehicle.Id, StringComparer.Ordinal).ToArray();
             AiDriverScenarios.VerifyProfile(AiDriverScenarios.CapabilityOf(vehicles[0].Id, vehicles[0].Specs));

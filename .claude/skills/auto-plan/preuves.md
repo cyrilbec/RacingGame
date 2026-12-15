@@ -20,7 +20,7 @@ Prendre le niveau le plus bas qui peut démontrer le critère.
 |---|---|---|
 | N1 | build, `check_plans.py`, `check_docs.py`, scénarios « architecture » et « frontière » | structure, règles |
 | N2 | scénario `RacingGame.Physics.Headless` ciblé (`RG_ONLY`, libellés par `RG_LIST=1`) | physique, règles de jeu, pause, rejeu, hôte, lien |
-| N3 | tour d'IA enregistré (`--ai-lap <véhicule> --stage <id> --record <fichier>`), joué sur la base et sur la branche | effet sur un tour entier : temps, glisses, charges, températures |
+| N3 | tour d'IA enregistré (`RacingGame.DevTools --ai-lap <véhicule> --stage <id> --record <fichier>`), joué sur la base et sur la branche | effet sur un tour entier : temps, glisses, charges, températures |
 | N4 | `--ffb-trace` (Headless) puis `--ffb-replay` (`RacingGame.DevTools`), analysés par script | couple : amplitude, spectre, saturation, discontinuités, cadence |
 | N5 | script `tools/godot/verify_*.gd` en `--headless`, commandes simulées | comportement du client |
 | N6 | rejeu dans le client (`-- --replay <fichier>`) et captures (`capture-track-render.ps1`, `capture-car-render.ps1`, `-Compare`) | rendu, caméra, interface |

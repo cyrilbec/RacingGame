@@ -1,3 +1,4 @@
+using RacingGame.Harness;
 using System.Numerics;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
@@ -702,7 +703,7 @@ internal static class DamageScenarios
         for (int i = 0; i < (int)(seconds * Hz); i++)
         {
             frame = solver.Step(1f / Hz, in inputs);
-            if (hold) ChassisContactScenarios.LinearVelocity.SetValue(solver, velocity);
+            if (hold) ChassisContactFields.LinearVelocity.SetValue(solver, velocity);
         }
         PhysicsTelemetry t = solver.ReadTelemetry();
         return new CruiseResult(t.WaterTempC, t.Aero?.FrontDownforceNewtons ?? 0f, t.Aero?.DragNewtons ?? 0f,

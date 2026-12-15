@@ -1,20 +1,16 @@
 using System.Diagnostics;
 using System.Numerics;
-using System.Reflection;
+using RacingGame.Harness;
+using RacingGame.Physics;
 using RacingGame.Physics.Contracts;
 using RacingGame.Physics.Track;
 using RacingGame.Session;
 
-namespace RacingGame.Physics.Headless;
+namespace RacingGame.DevTools;
 
-internal static class ChassisContactScenarios
+internal static class ChassisContactScenariosTool
 {
     private const float Dt = 1f / 400f;
-    internal static readonly FieldInfo LinearVelocity = VelocityField("_velocity");
-    private static readonly FieldInfo AngularVelocity = VelocityField("_angularVelocity");
-    private static FieldInfo VelocityField(string name) =>
-        typeof(VehicleSimulator).GetField(name, BindingFlags.Instance | BindingFlags.NonPublic)!;
-
     public static void Measure(VehicleSpecs specs, StageSetup stage, string mode)
     {
         Trial[] trials = CreateTrials(specs, stage);
@@ -280,8 +276,8 @@ internal static class ChassisContactScenarios
     private static void Start(VehicleSimulator simulator, Trial trial)
     {
         simulator.ResetVehicle(trial.Position, trial.Orientation);
-        LinearVelocity.SetValue(simulator, trial.Velocity);
-        AngularVelocity.SetValue(simulator, trial.Spin);
+        ChassisContactFields.LinearVelocity.SetValue(simulator, trial.Velocity);
+        ChassisContactFields.AngularVelocity.SetValue(simulator, trial.Spin);
         simulator.SetDriverInputs(trial.Rolling ? new DriverInputs { RequestedGear = 3, Throttle = .3f } : default);
     }
 

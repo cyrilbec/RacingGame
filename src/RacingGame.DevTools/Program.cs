@@ -32,13 +32,26 @@ string VehicleManifest(string id) => HarnessLoader.VehicleManifest(packagesDirec
 
 StageSetup LoadStage(string id) => HarnessLoader.LoadStage(stagesDirectory, id);
 
+if (options.ReplayInfoPath is { } replayInfo)
+    return ReplayScenariosTool.Info(replayInfo);
+
+if (options.CheckVehicle is { } checkVehicle)
+    return VehicleContractScenariosTool.Check(packagesDirectory, checkVehicle);
+
 if (options is { RoadFramesStage: { } framesStage, RoadFramesPath: { } framesPath })
     return RoadFramesTool.Export(LoadStage(framesStage), framesStage, framesPath);
 
 if (options.BankReportStage is { } bankStage)
     return BankReportTool.Report(LoadStage(bankStage), bankStage);
 
-// Spéciale des outils (--lap, --ai-diagnose, --ffb-benchmark).
+if (options.BuildRubberMap && options.StageId is { } rubberStage)
+    return RubberBaselineTool.Build(LoadStage(rubberStage), HarnessLoader.LoadSpecs(VehicleManifest(HarnessLoader.ReferenceVehicle)),
+        Path.Combine(stagesDirectory, rubberStage, "stage.json"), options.CarLaps, options.Spread, options.Seed);
+
+if (options.BuildDrainageMap && options.StageId is { } drainageStage)
+    return DrainageMapTool.Build(LoadStage(drainageStage), Path.Combine(stagesDirectory, drainageStage, "stage.json"));
+
+// Spéciale des outils (--lap, --ai-diagnose, --ffb-benchmark, --ai-lap, --export-mltp, --chassis).
 StageSetup? ToolStage()
 {
     try
@@ -50,6 +63,34 @@ StageSetup? ToolStage()
         Console.Error.WriteLine($"Impossible de charger la spéciale sous « {stagesDirectory} ». {ex.Message}");
         return null;
     }
+}
+
+if (options is { AiLapVehicle: { } aiLapVehicle, RecordPath: { } recordPath, StageId: { } aiLapStage })
+{
+    if (ToolStage() is not { } importedStage) return 2;
+    string vehicleJson = VehicleManifest(aiLapVehicle);
+    string stageJson = Path.Combine(stagesDirectory, aiLapStage, "stage.json");
+    if (!File.Exists(vehicleJson))
+    {
+        Console.Error.WriteLine($"Véhicule introuvable : {vehicleJson}.");
+        return 2;
+    }
+    return options.AiMode == "optimal"
+        ? ReplayScenariosTool.RecordOptimalLap(aiLapVehicle, HarnessLoader.LoadSpecs(vehicleJson), vehicleJson, aiLapStage, importedStage, stageJson, recordPath)
+        : ReplayScenariosTool.RecordAiLap(aiLapVehicle, HarnessLoader.LoadSpecs(vehicleJson), vehicleJson, aiLapStage, importedStage, stageJson, recordPath);
+}
+
+if (options is { ExportMltp: true, DiagnoseVehicle: { } exportVehicle, StageId: { } exportStage })
+{
+    if (ToolStage() is not { } exportStageSetup) return 2;
+    string exportJson = VehicleManifest(exportVehicle);
+    if (!File.Exists(exportJson))
+    {
+        Console.Error.WriteLine($"Véhicule introuvable : {exportJson}.");
+        return 2;
+    }
+    VehicleSpecs exportSpecs = HarnessLoader.LoadSpecs(exportJson);
+    return MltpExportTool.Run(exportVehicle, in exportSpecs, exportStage, exportStageSetup, options.ExportOut);
 }
 
 if (options is { AiDiagnose: true, DiagnoseVehicle: { } diagnoseVehicle, StageId: { } diagnoseStage })
@@ -82,6 +123,13 @@ if (!Directory.Exists(packagesDirectory))
 {
     Console.Error.WriteLine($"Dossier des manifestes introuvable : {packagesDirectory}. Indiquez-le avec --vehicles.");
     return 2;
+}
+
+if (options.ChassisMode is { } chassisMode)
+{
+    if (ToolStage() is not { } chassisStage) return 2;
+    ChassisContactScenariosTool.Measure(HarnessLoader.LoadSpecs(VehicleManifest(HarnessLoader.ReferenceVehicle)), chassisStage, chassisMode);
+    return 0;
 }
 
 if (options.FfbBenchmarkMode is { } benchmarkMode)

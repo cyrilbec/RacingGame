@@ -125,6 +125,13 @@ function Invoke-Headless {
     return Invoke-Journal 'dotnet' $arguments $Log
 }
 
+function Invoke-DevTools {
+    param([string[]]$Options, [string]$Log)
+
+    $arguments = @($script:devToolsDll, '--vehicles', $script:vehicles, '--stages', $script:stages) + $Options
+    return Invoke-Journal 'dotnet' $arguments $Log
+}
+
 Invoke-Etape 'identifiant' {
     $script:trackFull = [IO.Path]::GetFullPath([IO.Path]::Combine($callerDirectory, $Track))
     if (-not (Test-Path -LiteralPath $trackFull -PathType Container)) { throw "dossier de circuit absent : $trackFull" }
@@ -203,7 +210,7 @@ else {
     Invoke-Etape 'cartes' {
         foreach ($carte in '--build-drainage-map', '--build-rubber-map') {
             $log = Join-Path $outDir "$($carte.TrimStart('-')).log"
-            if ((Invoke-Headless @($carte, '--stage', $Id) $log) -ne 0) {
+            if ((Invoke-DevTools @($carte, '--stage', $Id) $log) -ne 0) {
                 throw "$carte en échec (journal : $log). Relancer avec -SkipMaps pour importer sans cartes."
             }
         }

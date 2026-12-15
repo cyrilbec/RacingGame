@@ -1,37 +1,15 @@
-using System.Diagnostics;
-using System.Text.Json;
-using System.Text.Json.Nodes;
 using RacingGame.Physics.Track;
 using RacingGame.Session;
 
-namespace RacingGame.Physics.Headless;
+namespace RacingGame.Harness;
 
-/// <summary>Builds the drainage map (puddle basins and runoff slopes) of a stage from its contact surface.</summary>
-internal static class DrainageMapTool
+/// <summary>Mesures de la carte de drainage, lues par l'outil <c>--build-drainage-map</c> et par ses contrôles.</summary>
+public static class DrainageMapStats
 {
     public const float HalfWidthMeters = StageSetup.DefaultDrainageHalfWidthMeters;
     public const float PoolThresholdMeters = .002f;
 
-    internal readonly record struct Stats(int Pools, float CapacityP50, float CapacityP95, float CapacityMax, float MedianCrossSlope);
-
-    public static int Build(StageSetup stage, string stageJsonPath)
-    {
-        Stopwatch clock = Stopwatch.StartNew();
-        TrackDrainageMap map = TrackDrainageMap.Build(stage.Course.Road, stage.Terrain, HalfWidthMeters);
-        double seconds = clock.Elapsed.TotalSeconds;
-        string mapPath = Path.Combine(Path.GetDirectoryName(stageJsonPath)!, "water.bin");
-        using (FileStream output = File.Create(mapPath)) map.Write(output);
-        JsonObject root = JsonNode.Parse(File.ReadAllText(stageJsonPath))!.AsObject();
-        JsonObject water = root["water"] as JsonObject ?? new JsonObject();
-        water["map"] = "water.bin"; water["halfWidthMeters"] = HalfWidthMeters;
-        root["water"] = water;
-        File.WriteAllText(stageJsonPath, root.ToJsonString(new JsonSerializerOptions { WriteIndented = true }) + Environment.NewLine);
-        Stats stats = Measure(map);
-        Console.WriteLine($"drainage {map.Layout.StationCells}x{map.Layout.LateralCells}, {new FileInfo(mapPath).Length / 1024} Ko, {seconds:F1} s ; " +
-            $"cuvettes > 2 mm : {stats.Pools} ; capacité p50/p95/max {stats.CapacityP50 * 1000:F3}/{stats.CapacityP95 * 1000:F2}/{stats.CapacityMax * 1000:F1} mm ; " +
-            $"dévers médian {stats.MedianCrossSlope * 100:F2} %");
-        return 0;
-    }
+    public readonly record struct Stats(int Pools, float CapacityP50, float CapacityP95, float CapacityMax, float MedianCrossSlope);
 
     /// <summary>Basins above 2 mm are counted as 4-connected groups of cells; the cross slope is the median |dz/dd| on asphalt and kerbs.</summary>
     public static Stats Measure(TrackDrainageMap map)

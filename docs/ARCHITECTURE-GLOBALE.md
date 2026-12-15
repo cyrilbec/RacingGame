@@ -174,7 +174,7 @@ Assemble la scène (`RacingGameRoot`), charge les modèles et les circuits, et a
 
 ### RacingGame.Physics.Headless : la validation
 
-Programme console qui exécute les scénarios de validation sans Godot : dynamique du véhicule, manifestes, conduite, chrono, rejeu, empreinte du solveur, respect de l'architecture. Il sert aussi aux diagnostics et au calibrage (`--calibrate`, `--ai-lap`, traces FFB). C'est le premier contrôle à lancer après une modification. [Catalogue des contrôles](../src/RacingGame.Physics.Headless/README.md)
+Programme console qui exécute les scénarios de validation sans Godot : dynamique du véhicule, manifestes, conduite, chrono, rejeu, empreinte du solveur, respect de l'architecture. Il sert aussi aux diagnostics et au calibrage (`--calibrate`, traces FFB ; `--ai-lap` est dans `RacingGame.DevTools`). C'est le premier contrôle à lancer après une modification. [Catalogue des contrôles](../src/RacingGame.Physics.Headless/README.md)
 
 ## Ce qui se passe pendant la course
 

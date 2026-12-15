@@ -1,6 +1,6 @@
 extends SceneTree
 
-# Mode rejeu du client : charge des replays produits par le headless (--ai-lap ... --record), refait le tour avec la vraie
+# Mode rejeu du client : charge des replays produits par RacingGame.DevTools (--ai-lap ... --record), refait le tour avec la vraie
 # simulation et contrôle la lecture (pause, reprise, vitesse, redémarrage, fin) et les refus. Aucun chrono absolu.
 # Arguments : --stage-replay, dossier utilisateur isolé, replay exact (Sebring, tour complet), replay à avertissement
 # (circuit Sebring raccourci : empreinte de stage.json différente, 12 s), replay d'un circuit absent du jeu.

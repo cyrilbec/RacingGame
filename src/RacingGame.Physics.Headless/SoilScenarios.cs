@@ -1,3 +1,4 @@
+using RacingGame.Harness;
 using System.Numerics;
 using System.Reflection;
 using RacingGame.Physics.Contracts;
@@ -77,7 +78,7 @@ internal static class SoilScenarios
     {
         VehicleSimulator sim = Create(specs, SurfaceType.TarmacDry);
         sim.SetTrackQuery(new FlatTrack(surface));
-        ChassisContactScenarios.LinearVelocity.SetValue(sim, new Vector3(speed * MathF.Cos(angle), speed * MathF.Sin(angle), 0f));
+        ChassisContactFields.LinearVelocity.SetValue(sim, new Vector3(speed * MathF.Cos(angle), speed * MathF.Sin(angle), 0f));
         Array.Fill((float[])WheelSpeed.GetValue(sim)!, speed * MathF.Cos(angle) / specs.WheelRadiusMeters);
         Vector3 start = sim.ReadSnapshot().PositionMeters;
         float distance = 0f, sink = 0f, roll = 0f, soil = 0f, time = 0f;

@@ -1,3 +1,4 @@
+using RacingGame.Harness;
 using System.Numerics;
 using System.Text;
 using System.Text.Json;
@@ -45,7 +46,7 @@ internal static class ImpactAudioChecks
         c.Run("modèle obligatoire : manifeste sans physicsModel refusé, VehicleSpecs sans modèle refusé par le solveur", () => ModeleObligatoireScenarios.Verify(c.PackagesDirectory));
         c.Run("données du pneu : clés retirées refusées (radial à source unique, clés de composé sans effet)", () => DonneesPneuScenarios.Verify(c.PackagesDirectory));
         c.Run("carrossage : poussée active en mode physicsModel (quatre voitures, ΔFy avec et sans clés, anciennes clés refusées)", () => CarrossageScenarios.Verify(c.PackagesDirectory));
-        foreach (string folder in VehicleContractScenarios.PackageFolders(c.PackagesDirectory))
+        foreach (string folder in VehiclePackages.PackageFolders(c.PackagesDirectory))
             c.Run($"Empreinte du mode nouveau au bit près : {Path.GetFileName(folder)}, 400 et 1 000 Hz, dix manœuvres", () => SolverFingerprintScenarios.VerifyNewModel(folder, c.UpdateFingerprints));
         foreach (ComponentCharacterizationScenarios.Variant variant in ComponentCharacterizationScenarios.Variants)
             c.Run($"Caractérisation des composants au bit près : {variant.Name}", () => ComponentCharacterizationScenarios.Verify(c.PackagesDirectory, variant.Name));

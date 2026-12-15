@@ -1,3 +1,4 @@
+using RacingGame.Harness;
 using System.Numerics;
 using RacingGame.Physics.Track;
 using RacingGame.Physics.Contracts;
@@ -13,7 +14,7 @@ internal static class RubberDepositScenarios
         StageSetup oval = SyntheticStage.Oval();
         RubberGrid initial = new(oval.Course.Road.Length, 10);
         initial.Rubber.Fill(.25f);
-        ReplayScenarios.LapRecording lap = ReplayScenarios.RecordLap(oval, "ovale_synthetique", vehicleId, specs,
+        ReplayLapRecorder.LapRecording lap = ReplayLapRecorder.RecordLap(oval, "ovale_synthetique", vehicleId, specs,
             "", "", .85f, initialRubber: initial);
         Require(lap.Finished, "tour enregistré complet");
         string path = Path.Combine(Path.GetTempPath(), HeadlessEnvironment.UniqueName("rubber-lap-") + ".replay");

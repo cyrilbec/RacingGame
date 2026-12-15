@@ -75,13 +75,13 @@ Les fichiers de rendu facultatifs (`road_materials.json` cuit par `tools/content
 
 ### Carte de gomme de référence
 
-Après avoir assemblé la route et le terrain, générez la carte de fin de week-end avec `dotnet run --project src/RacingGame.Physics.Headless -c Release -- --build-rubber-map --stages content/stages --stage <id>`. L'outil simule un tour IA, accumule les dépôts avant saturation, puis répète la grille sur `--car-laps` tours (600 par défaut) avec une marche aléatoire latérale corrélée sur 50 m (`--spread`, 0,35 par défaut ; `--seed`, 1 par défaut). Il crée `rubber.bin` et renseigne les coefficients dans `stage.json`.
+Après avoir assemblé la route et le terrain, générez la carte de fin de week-end avec `dotnet run --project src/RacingGame.DevTools -c Release -- --build-rubber-map --stages content/stages --stage <id>`. L'outil simule un tour IA, accumule les dépôts avant saturation, puis répète la grille sur `--car-laps` tours (600 par défaut) avec une marche aléatoire latérale corrélée sur 50 m (`--spread`, 0,35 par défaut ; `--seed`, 1 par défaut). Il crée `rubber.bin` et renseigne les coefficients dans `stage.json`.
 
 La carte normalise le 95e centile des cellules non nulles à 1 pour la gomme fine et à 0,6 pour les billes. Une courbe en racine carrée représente la saturation progressive de la couverture de gomme. Livrez `rubber.bin` avec le manifeste pour activer le choix de l'état de piste dans le menu.
 
 ### Carte de drainage
 
-Après la carte de gomme, générez la carte de drainage avec `dotnet run --project src/RacingGame.Physics.Headless -c Release -- --build-drainage-map --stages content/stages --stage <id>`. L'outil échantillonne le contact du circuit au centre de chaque cellule de la grille route (0,5 m le long de la route, 0,25 m en travers, ±12 m), remplit les cuvettes par inondation prioritaire et calcule les pentes de la surface remplie. Il crée `water.bin` (RWB1 : capacité de cuvette, pentes longitudinale et latérale, matériau) et le bloc `water` de `stage.json`, sans aucune retouche manuelle. Il affiche la taille, la durée, le nombre de cuvettes de plus de 2 mm, les capacités p50/p95/max et le dévers médian (asphalte et vibreurs). Sans bloc `water`, le jeu retombe sur un dévers uniforme de 2 % sans cuvette.
+Après la carte de gomme, générez la carte de drainage avec `dotnet run --project src/RacingGame.DevTools -c Release -- --build-drainage-map --stages content/stages --stage <id>`. L'outil échantillonne le contact du circuit au centre de chaque cellule de la grille route (0,5 m le long de la route, 0,25 m en travers, ±12 m), remplit les cuvettes par inondation prioritaire et calcule les pentes de la surface remplie. Il crée `water.bin` (RWB1 : capacité de cuvette, pentes longitudinale et latérale, matériau) et le bloc `water` de `stage.json`, sans aucune retouche manuelle. Il affiche la taille, la durée, le nombre de cuvettes de plus de 2 mm, les capacités p50/p95/max et le dévers médian (asphalte et vibreurs). Sans bloc `water`, le jeu retombe sur un dévers uniforme de 2 % sans cuvette.
 
 ## 6. Valider du sol au client graphique
 
@@ -129,7 +129,7 @@ finally {
 }
 ```
 
-Pour les essais complets, conduisez en jeu ou rejouez les trajectoires avec le solveur natif dans une exécution de test. `--ai-lap <véhicule> --stage <id> --record <fichier.rgreplay>` du headless fait conduire un tour par l’IA et écrit le replay (voir [replay.md](replay.md)). Le chrono de référence est celui du test au pas fixe. Dans le client, contrôlez l’affichage de l’arrivée, la progression, l’alignement voiture–sol et la liberté des passages. Ajoutez deux trajets courts indépendants pour le dégagement et les stands.
+Pour les essais complets, conduisez en jeu ou rejouez les trajectoires avec le solveur natif dans une exécution de test. `--ai-lap <véhicule> --stage <id> --record <fichier.rgreplay>` de `RacingGame.DevTools` fait conduire un tour par l’IA et écrit le replay (voir [replay.md](replay.md)). Le chrono de référence est celui du test au pas fixe. Dans le client, contrôlez l’affichage de l’arrivée, la progression, l’alignement voiture–sol et la liberté des passages. Ajoutez deux trajets courts indépendants pour le dégagement et les stands.
 
 ### Validation de fin
 

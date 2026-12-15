@@ -6,7 +6,7 @@ Usage (requires the `jsonschema` package):
 Without arguments, every content/vehicles/*/vehicle.json is checked.
 Prints one line per schema error and exits with 1 if any; prints nothing but "OK <path>" otherwise.
 The schema is stricter than the loader on key names only (unknown keys are rejected); the loader
-(`--check-vehicle <id>` of RacingGame.Physics.Headless) remains the authority on cross-field rules.
+(`--check-vehicle <id>` of RacingGame.DevTools) remains the authority on cross-field rules.
 """
 import json
 import sys

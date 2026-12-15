@@ -12,7 +12,7 @@ param(
     [string]$GodotPath = $(if ($env:RACINGGAME_GODOT) { $env:RACINGGAME_GODOT } else { 'Godot_exe\Godot_v4.7.2-stable_mono_win64_console.exe' })
 )
 
-# Banc des figements sur un tour (tools/godot/hitch_lap.gd) : l'IA conduit un tour (headless --ai-lap ... --record), puis le client
+# Banc des figements sur un tour (tools/godot/hitch_lap.gd) : l'IA conduit un tour (DevTools --ai-lap ... --record), puis le client
 # Godot le rejoue avec affichage et regroupe les images de plus de -ThresholdMs en episodes situes sur le trace. Code 1 si une image
 # depasse -FailMs ou en cas d'erreur. Verdict propre a la machine : un banc, pas un controle de la suite.
 # Dossier utilisateur isole ; le cache de shaders reel y est copie (mesure en regime etabli) sauf avec -ColdCache.
@@ -34,7 +34,7 @@ try {
     if (-not $Replay) {
         # Toujours reenregistre : un replay d'une autre revision du solveur est refuse par le client.
         $Replay = Join-Path $output "$Stage-$Vehicle.rgreplay"
-        $record = & dotnet run --project src/RacingGame.Physics.Headless -c Release -- --vehicles content/vehicles --stages content/stages `
+        $record = & dotnet run --project src/RacingGame.DevTools -c Release -- --vehicles content/vehicles --stages content/stages `
             --ai-lap $Vehicle --stage $Stage --record $Replay
         if ($LASTEXITCODE -ne 0) { $record | Select-Object -Last 5 | ForEach-Object { Write-Host $_ }; throw "Echec de l'enregistrement du tour IA." }
         $record | Where-Object { $_ -match "^(Replay|Tour)" } | ForEach-Object { Write-Host "INFO  $_" }

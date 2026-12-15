@@ -417,9 +417,9 @@ En `DamageMode.Full`, `AdvanceChassis` et `FindChassisImpact` lisent une copie p
 
 | Changement | Code et scénario à vérifier |
 |---|---|
-| Déplacer une jonction ou libérer un passage | Le package contient les obstacles (`obstacles.json`). [Vérifications de piste](../RacingGame.Physics.Headless/StageSetupScenarios.cs) · [Scénarios de caisse](../RacingGame.Physics.Headless/ChassisContactScenarios.cs) |
-| Modifier la détection continue | `StageCollisionQuery.SweepSolid` teste la géométrie et `ChassisSphereSweep` définit la trajectoire. Les essais `--chassis metrics` (frontal, angle à deux appuis, glissière, bord mince, frottement soutenu) contrôlent la pénétration, la translation, la rotation et le passage proche libre ; ils demandent une spéciale avec un mur et une glissière, absents d'Imola. [Balayage](Track/StageCollisionQuery.cs) · [Scénarios de caisse](../RacingGame.Physics.Headless/ChassisContactScenarios.cs) |
-| Modifier la réponse ou la répartition des forces | `VehicleSimulator.Chassis.cs` contient le solveur. [Solveur](VehicleSimulator.Chassis.cs) · [Scénarios de caisse](../RacingGame.Physics.Headless/ChassisContactScenarios.cs) |
+| Déplacer une jonction ou libérer un passage | Le package contient les obstacles (`obstacles.json`). [Vérifications de piste](../RacingGame.Physics.Headless/StageSetupScenarios.cs) · [Outil de caisse](../RacingGame.DevTools/ChassisContactScenariosTool.cs) |
+| Modifier la détection continue | `StageCollisionQuery.SweepSolid` teste la géométrie et `ChassisSphereSweep` définit la trajectoire. Les essais `--chassis metrics` (frontal, angle à deux appuis, glissière, bord mince, frottement soutenu) contrôlent la pénétration, la translation, la rotation et le passage proche libre ; ils demandent une spéciale avec un mur et une glissière, absents d'Imola. [Balayage](Track/StageCollisionQuery.cs) · [Outil de caisse](../RacingGame.DevTools/ChassisContactScenariosTool.cs) |
+| Modifier la réponse ou la répartition des forces | `VehicleSimulator.Chassis.cs` contient le solveur. [Solveur](VehicleSimulator.Chassis.cs) · [Outil de caisse](../RacingGame.DevTools/ChassisContactScenariosTool.cs) |
 
 ## Organisation interne de VehicleSimulator
 
@@ -467,20 +467,22 @@ Le scénario de rejeu compare les publications à chaque pas sous plusieurs cade
 
 ### Mesurer les contacts de caisse
 
-Depuis la racine du dépôt, compiler le headless en Release et utiliser le même exécutable pour les assertions et les mesures.
+Depuis la racine du dépôt, compiler le headless en Release pour les assertions et `RacingGame.DevTools` pour les mesures `--chassis`.
 
 ```powershell
 dotnet build src/RacingGame.Physics.Headless -c Release
+dotnet build src/RacingGame.DevTools -c Release
+$devtools = "src/RacingGame.DevTools/bin/Release/net10.0/RacingGame.DevTools.dll"
 $headless = "src/RacingGame.Physics.Headless/bin/Release/net10.0/RacingGame.Physics.Headless.dll"
 dotnet $headless
-dotnet $headless --chassis metrics
-dotnet $headless --chassis queries
-dotnet $headless --chassis cpu
+dotnet $devtools --chassis metrics
+dotnet $devtools --chassis queries
+dotnet $devtools --chassis cpu
 ```
 
 Avec les dépendances déjà restaurées, la compilation peut aussi se faire avec `dotnet build src/RacingGame.Physics.Headless -c Release --no-restore --disable-build-servers -m:1`.
 
-L’option `--chassis metrics` rejoue les poses, vitesses et commandes fixes et imprime les mesures. La pénétration maximale est relevée aux fins de pas, la pénétration résiduelle à la dernière pose. Les vitesses normale et tangentielle de la caisse, le lacet et la première impulsion nette sont relevés au premier pas avec une impulsion supérieure à 1 N·s. L’impulsion cumulée est la somme des normes des impulsions nettes par pas. Le délai de stabilisation court jusqu’au dernier pas dont le recouvrement dépasse 3 mm ou dont la vitesse entrante dépasse 0,05 m/s avec plus de 0,5 mm de recouvrement. Les assertions rejouent aussi chaque impact après reset et comparent les états et la télémétrie à chaque pas. [Scénarios de caisse](../RacingGame.Physics.Headless/ChassisContactScenarios.cs)
+L’option `--chassis metrics` rejoue les poses, vitesses et commandes fixes et imprime les mesures. La pénétration maximale est relevée aux fins de pas, la pénétration résiduelle à la dernière pose. Les vitesses normale et tangentielle de la caisse, le lacet et la première impulsion nette sont relevés au premier pas avec une impulsion supérieure à 1 N·s. L’impulsion cumulée est la somme des normes des impulsions nettes par pas. Le délai de stabilisation court jusqu’au dernier pas dont le recouvrement dépasse 3 mm ou dont la vitesse entrante dépasse 0,05 m/s avec plus de 0,5 mm de recouvrement. Les assertions rejouent aussi chaque impact après reset et comparent les états et la télémétrie à chaque pas. [Outil de caisse](../RacingGame.DevTools/ChassisContactScenariosTool.cs)
 
 Le seuil de 1,5 mm des essais usuels laisse 0,5 mm au-delà de la tolérance du solveur. La vitesse entrante de stabilisation correspond à environ deux pas de chute libre et le seuil de repos de 0,015 m/s à moins d’un pas. La réception dispose de 0,18 s pour se stabiliser, soit 72 pas et une marge de 24 pas sur la valeur mesurée. Pour le frontal, à 12 m/s et avec une restitution de 0,12, la vitesse de rebond attendue est de l’ordre de 1,44 m/s. Le bord de la glissière de 0,18 m est testé avec une sphère de 0,05 m et un déplacement d’environ 0,185 m par pas. Le témoin libre passe à 3 mm de l’arête arrondie.
 

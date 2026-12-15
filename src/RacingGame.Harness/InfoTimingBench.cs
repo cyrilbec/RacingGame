@@ -1,12 +1,12 @@
 using System.Diagnostics;
 
-namespace RacingGame.Physics.Headless;
+namespace RacingGame.Harness;
 
 /// <summary>
 /// Durée murale mesurée dans un contrôle bloquant pour information seulement : à afficher sur une ligne « ~ », hors empreinte.
 /// Elle ne décide d'aucun verdict : une mesure avec seuil relève du banc (<see cref="CostBench"/>).
 /// </summary>
-internal readonly struct InfoTimingBench
+public readonly struct InfoTimingBench
 {
     private readonly long _start;
 

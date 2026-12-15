@@ -253,6 +253,7 @@ $vehicleIds = @(Get-ChildItem -Directory -LiteralPath (Join-Path $contentRoot 'v
     Where-Object { Test-Path -LiteralPath (Join-Path $_.FullName 'vehicle.json') -PathType Leaf } |
     Sort-Object { $_.Name -ne $referenceVehicle }, Name | ForEach-Object { $_.Name })
 $headlessProject = 'src/RacingGame.Physics.Headless'
+$devToolsProject = 'src/RacingGame.DevTools'
 $buildOptions = @('--nologo', '-p:UseSharedCompilation=false')
 $previousAppData = $env:APPDATA
 $previousUserData = $env:RACINGGAME_USERDATA
@@ -287,7 +288,11 @@ try {
     $releaseOptions = if ($HeadlessOnly) { $buildOptions } else { $buildOptions + '--no-restore' }
     $releaseFailure = $null
     try {
-        Measure-Step 'build release' { Invoke-Checked dotnet (@('build', $headlessProject, '-c', 'Release') + $releaseOptions) }
+        Measure-Step 'build release' {
+            Invoke-Checked dotnet (@('build', $headlessProject, '-c', 'Release') + $releaseOptions)
+            # Outils (plan 125) : --ai-lap des enregistrements Godot.
+            Invoke-Checked dotnet (@('build', $devToolsProject, '-c', 'Release') + $releaseOptions)
+        }
     } catch { $releaseFailure = $_ }
     if ($debugProcess) {
         $debugProcess.WaitForExit()
@@ -373,7 +378,7 @@ try {
             @{ File = 'sebring-court.rgreplay'; Stage = 'sebring'; Stages = (Join-Path $replayDirectory 'stages_short') },
             @{ File = 'autre-circuit.rgreplay'; Stage = 'sebring_other'; Stages = (Join-Path $replayDirectory 'stages_other') })
         foreach ($recording in $recordings) {
-            $recordingArguments = @($scenarios[0], '--vehicles', $vehicles, '--stages', $recording.Stages, '--ai-lap', '2024_porsche_992_gt3_r',
+            $recordingArguments = @("$devToolsProject/bin/Release/net10.0/RacingGame.DevTools.dll", '--vehicles', $vehicles, '--stages', $recording.Stages, '--ai-lap', '2024_porsche_992_gt3_r',
                 '--stage', $recording.Stage, '--record', (Join-Path $replayDirectory $recording.File))
             $outputBase = Join-Path $replayDirectory $recording.File
             $process = Start-Process dotnet -NoNewWindow -PassThru -RedirectStandardOutput "$outputBase.out" -RedirectStandardError "$outputBase.err" `

@@ -1,3 +1,4 @@
+using RacingGame.Harness;
 using System.Globalization;
 using RacingGame.Physics.Configuration;
 using RacingGame.Physics.Contracts;

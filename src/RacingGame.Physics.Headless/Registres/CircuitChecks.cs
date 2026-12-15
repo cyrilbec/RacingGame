@@ -36,7 +36,7 @@ internal static class CircuitChecks
                 c.Run("vent : IA par orage (tour complet de Sebring en Storm de travers, sans sortie ni abandon)",
                     () => WindScenarios.VerifyAiStorm(stage.Value, c.ReferenceVehicle, c.LoadSpecs(c.PorscheConfigPath)));
             if (stageId != "sebring") return;
-            c.Run("gomme Sebring : carte de référence et distribution", () => RubberBaselineTool.VerifySebringMap(c.Sebring(), c.LoadSpecs(c.PorscheConfigPath)));
+            c.Run("gomme Sebring : carte de référence et distribution", () => RubberBaselineScenarios.VerifySebringMap(c.Sebring(), c.LoadSpecs(c.PorscheConfigPath)));
             c.RunTuned("Sebring : chemins, vibreurs, stands et tour à 400 Hz",
                 () => SebringScenarios.Verify(c.Sebring(), c.LoadSpecs(c.VehicleManifest(c.ReferenceVehicle))));
             c.Run("IA : tour de Sebring piloté par le module d’IA",

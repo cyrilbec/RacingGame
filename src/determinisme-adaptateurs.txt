@@ -5,13 +5,13 @@
 # Une entrée dont le type n'existe pas dans l'assemblage est refusée au build.
 RacingGame.Physics.Headless;RacingGame.Physics.Headless.SuiteRunner;lanceur : durées affichées, ordre de lancement, délai de garde
 RacingGame.Harness;RacingGame.Harness.HeadlessEnvironment;banc : fixe la culture, attente avec délai de garde
-RacingGame.Physics.Headless;RacingGame.Physics.Headless.DrainageMapTool;outil hors suite (--build-drainage-map)
+RacingGame.DevTools;RacingGame.DevTools.DrainageMapTool;outil hors suite (--build-drainage-map)
 RacingGame.Physics.Headless;RacingGame.Physics.Headless.CostBench;banc : coût des pas
 RacingGame.Physics.Headless;RacingGame.Physics.Headless.BirdBench;banc : coût des oiseaux
 RacingGame.DevTools;RacingGame.DevTools.FfbPhysicsBenchmark;banc : coût du retour de force
 RacingGame.Physics.Headless;RacingGame.Physics.Headless.FfbRateBench;banc : cadences physique et FFB tenues
 RacingGame.DevTools;RacingGame.DevTools.FfbRealtimeCadenceBenchmark;banc : cadence FFB en temps réel
-RacingGame.Physics.Headless;RacingGame.Physics.Headless.InfoTimingBench;banc : durée affichée sur ligne ~ par un contrôle bloquant, jamais jugée
+RacingGame.Harness;RacingGame.Harness.InfoTimingBench;banc : durée affichée sur ligne ~ par un contrôle bloquant, jamais jugée
 RacingGame.Physics.Headless;RacingGame.Physics.Headless.PilotAxisDelayBench;banc : retard des axes
 RacingGame.Physics.Headless;RacingGame.Physics.Headless.RealtimeBench;banc : boucle temps réel
 RacingGame.Physics.Headless;RacingGame.Physics.Headless.AeroWakeCostBench;banc : coût du calcul de sillage
@@ -33,3 +33,4 @@ RacingGame.Session;RacingGame.Session.CadenceTimer;production : minuterie préci
 RacingGame.Session;RacingGame.Session.PhysicsSession;production : session temps réel et travailleurs des adversaires, horloge injectable
 RacingGame.Session;RacingGame.Session.Driving.ConfiguredDriver;production : TimeProvider.System par défaut, injectable
 RacingGame.AI;RacingGame.AI.OptimalLapSearch;production : budget en durée, horloge injectable
+RacingGame.DevTools;RacingGame.DevTools.MltpExportTool;outil hors suite : durée de l'export affichée (--export-mltp)

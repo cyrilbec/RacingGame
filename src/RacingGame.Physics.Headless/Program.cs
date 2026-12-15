@@ -24,7 +24,8 @@ Console.OutputEncoding = Encoding.UTF8;
 HeadlessEnvironment.Apply();
 
 // Outils déplacés dans RacingGame.DevTools (plan 125) : le drapeau n'est plus lu ici.
-string[] movedFlags = ["--write-session", "--ffb-replay", "--ffb-benchmark", "--road-frames", "--bank-report", "--ai-diagnose", "--lap"];
+string[] movedFlags = ["--write-session", "--ffb-replay", "--ffb-benchmark", "--road-frames", "--bank-report", "--ai-diagnose", "--lap",
+    "--build-rubber-map", "--build-drainage-map", "--replay-info", "--ai-lap", "--export-mltp", "--check-vehicle", "--chassis"];
 if (args.FirstOrDefault(argument => movedFlags.Contains(argument, StringComparer.Ordinal)) is { } movedFlag)
 {
     Console.Error.WriteLine($"{movedFlag} : outil déplacé dans RacingGame.DevTools (dotnet run --project src/RacingGame.DevTools -c Release -- {movedFlag} …)");
@@ -97,9 +98,6 @@ if (!HeadlessOptions.TryParse(args, out HeadlessOptions options))
     return 2;
 }
 
-if (options.ReplayInfoPath is { } replayInfo)
-    return ReplayScenarios.Info(replayInfo);
-
 // Registre des contrôles (SuiteRunner les exécute) ; RG_ONLY, RG_SKIP, RG_LIST, RG_JOBS, RG_ORDER : voir le README.
 CheckRegistry registry = new();
 // Mode chantier : marqueur commité ; présent, RunTuned rapporte ECART sans échouer.
@@ -111,9 +109,6 @@ string stagesDirectory = options.StagesDirectory ?? (Directory.Exists(siblingSta
     ? siblingStages : Path.Combine(AppContext.BaseDirectory, "stages"));
 
 string VehicleManifest(string id) => HarnessLoader.VehicleManifest(packagesDirectory, id);
-
-if (options.CheckVehicle is { } checkVehicle)
-    return VehicleContractScenarios.Check(packagesDirectory, checkVehicle);
 
 if (options.CalibrateVehicle is { } calibrateVehicle)
 {
@@ -148,14 +143,7 @@ if (options.LimitVehicle is { } limitVehicle)
 
 StageSetup LoadStage(string id) => HarnessLoader.LoadStage(stagesDirectory, id);
 
-if (options.BuildRubberMap && options.StageId is { } rubberStage)
-    return RubberBaselineTool.Build(LoadStage(rubberStage), HarnessLoader.LoadSpecs(VehicleManifest(ReferenceVehicle)),
-        Path.Combine(stagesDirectory, rubberStage, "stage.json"), options.CarLaps, options.Spread, options.Seed);
-
-if (options.BuildDrainageMap && options.StageId is { } drainageStage)
-    return DrainageMapTool.Build(LoadStage(drainageStage), Path.Combine(stagesDirectory, drainageStage, "stage.json"));
-
-// Spéciale des outils (--ai-lap, --damage-report, --chassis) ; la suite charge ses circuits dans ses contrôles.
+// Spéciale des outils (--damage-report) ; la suite charge ses circuits dans ses contrôles.
 StageSetup? ToolStage()
 {
     try
@@ -167,34 +155,6 @@ StageSetup? ToolStage()
         Console.Error.WriteLine($"Impossible de charger la spéciale sous « {stagesDirectory} ». {ex.Message}");
         return null;
     }
-}
-
-if (options is { AiLapVehicle: { } aiLapVehicle, RecordPath: { } recordPath, StageId: { } aiLapStage })
-{
-    if (ToolStage() is not { } importedStage) return 2;
-    string vehicleJson = VehicleManifest(aiLapVehicle);
-    string stageJson = Path.Combine(stagesDirectory, aiLapStage, "stage.json");
-    if (!File.Exists(vehicleJson))
-    {
-        Console.Error.WriteLine($"Véhicule introuvable : {vehicleJson}.");
-        return 2;
-    }
-    return options.AiMode == "optimal"
-        ? ReplayScenarios.RecordOptimalLap(aiLapVehicle, HarnessLoader.LoadSpecs(vehicleJson), vehicleJson, aiLapStage, importedStage, stageJson, recordPath)
-        : ReplayScenarios.RecordAiLap(aiLapVehicle, HarnessLoader.LoadSpecs(vehicleJson), vehicleJson, aiLapStage, importedStage, stageJson, recordPath);
-}
-
-if (options is { ExportMltp: true, DiagnoseVehicle: { } exportVehicle, StageId: { } exportStage })
-{
-    if (ToolStage() is not { } exportStageSetup) return 2;
-    string exportJson = VehicleManifest(exportVehicle);
-    if (!File.Exists(exportJson))
-    {
-        Console.Error.WriteLine($"Véhicule introuvable : {exportJson}.");
-        return 2;
-    }
-    VehicleSpecs exportSpecs = HarnessLoader.LoadSpecs(exportJson);
-    return MltpExport.Run(exportVehicle, in exportSpecs, exportStage, exportStageSetup, options.ExportOut);
 }
 
 if (damageReport)
@@ -221,12 +181,6 @@ if (!Directory.Exists(packagesDirectory))
 }
 
 string porscheConfigPath = VehicleManifest(ReferenceVehicle);
-if (options.ChassisMode is { } chassisMode)
-{
-    if (ToolStage() is not { } chassisStage) return 2;
-    ChassisContactScenarios.Measure(HarnessLoader.LoadSpecs(porscheConfigPath), chassisStage, chassisMode);
-    return 0;
-}
 
 // Sebring, circuit des contrôles de la suite principale : chargé au premier contrôle qui le demande, une fois par processus.
 Lazy<StageSetup> sebringStage = new(() => LoadStage("sebring"));
