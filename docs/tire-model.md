@@ -30,11 +30,11 @@ Les réglages thermiques et d’adhérence sont des valeurs de calibration du je
 - `massKg` : estimation. La dynamique verticale utilise la masse totale non suspendue et ne lui ajoute pas une seconde masse.
 - `carcassStiffnessNPerM` : règle l’apport de flexion à l’échauffement. La raideur radiale verticale reste le champ `unsprungWheel.tireRateNPerMeter` du manifeste.
 - `heatCapacityJPerC`, `carcassTimeSeconds` (constante de transfert), `nominalPressureBar`, `optimalMinC` / `optimalMaxC` (fenêtre) et `wearRate` : pilotent le modèle spatial.
-- `coldGripFloor` (0,5 à 1 admis ; 0,95 sur les trois véhicules) ; l'ancienne `pressureSensitivity` est retirée (plan 123) : l'effet de la pression passe par les clés `pressure*` de `physicsModel`.
+- `coldGripFloor` (0,5 à 1 admis ; 0,95 sur les trois véhicules) ; l'effet de la pression passe par les clés `pressure*` de `physicsModel`.
 
-| Véhicule | Masse / inertie pneu | Carcasse et refroidissement | Pression / fenêtre / sensibilité | Usure |
+| Véhicule | Masse / inertie pneu | Carcasse et refroidissement | Pression / fenêtre | Usure |
 |---|---|---|---|---|
-| Porsche 911 GT3 R | AV 300 mm, 13 kg / 1.55; AR 310 mm, 14 kg / 1.75 kg·m² | AV 250 kN/m, 9.5 kJ/°C, 18 s; AR 265 kN/m, 10.3 kJ/°C, 20 s | 1.95 bar; .09/bar; 65–100 °C; froid .95 | taux .002; perte max 30% |
+| Porsche 911 GT3 R | AV 300 mm, 13 kg / 1.55; AR 310 mm, 14 kg / 1.75 kg·m² | AV 250 kN/m, 9.5 kJ/°C, 18 s; AR 265 kN/m, 10.3 kJ/°C, 20 s | 1.95 bar; 65–100 °C; froid .95 | taux .002; perte max 30% |
 
 ### Résolution thermique et coût
 
@@ -82,7 +82,7 @@ Valeurs du slick du manifeste sur asphalte sec, estimées et non mesurées :
 | `lateralSlidingGripFraction` / `slidingVelocityScaleMps` | 0,80 / 5 m/s | Un slick garde 85 à 95 % de son effort latéral à 2·α_pic ; valeur de l'effet à 15° et 30 m/s : à confirmer |
 | `lateralRelaxationLengthMeters` | 0,27 m (sec et mouillé) | Retard de carcasse, même carcasse sur les deux surfaces |
 
-L'AMG et la Cup ont le même `lateralSlidingGripFraction` (0,80) et le même `tractionSlip.peakSlipRatio` (0,13) sur sec ; l'AMG porte aussi `decayExponent` 3. Les effets chiffrés de la dernière colonne n'ont pas été remesurés depuis le dernier recalage du slick sec : à confirmer au banc `--limit`, qui mesure la forme de ce modèle (cibles : `targets/*.json`, [calibration-references.md](calibration-references.md)).
+L'AMG et la Cup ont le même `lateralSlidingGripFraction` (0,80) et le même `tractionSlip.peakSlipRatio` (0,13) sur sec . Les effets chiffrés de la dernière colonne n'ont pas été remesurés depuis le dernier recalage du slick sec : à confirmer au banc `--limit`, qui mesure la forme de ce modèle (cibles : `targets/*.json`, [calibration-references.md](calibration-references.md)).
 
 Sur mouillé, la Porsche garde la même carcasse et donc une raideur de dérive proche du sec, avec un frottement plus faible. L’empreinte sature ainsi plus tôt (`peakSlipAngleDegrees` 6°), conserve 0,82 du pic en glisse et perd son adhérence sur 4 m/s de glissement excédentaire. Les sols meubles et la bordure ont leurs fractions de glisse dans le catalogue [surfaces.json](../content/surfaces/surfaces.json).
 
@@ -140,7 +140,7 @@ Non modélisés : effet du carrossage sur `Mz` et sur l’angle de glisse de cr�
 
 ## Brosse discrétisée
 
-Voie unique du pneu (plan 123, la clé `physicsModel.tireModel` et la forme de chasse `pneumaticTrail` sont retirées et refusées), implémentée par `DiscreteBrushModel` ; le contrat pas à pas est `docs/plans/123-mz-brosse-pression-pneu/contrat-brosse.md`, le prototype hors jeu `tools/pneu/brosse_discretisee.py`. Sources : Pacejka, *Tire and Vehicle Dynamics* (2012), chap. 3 (brosse, carcasse, chasse pneumatique) ; modèle TreadSim (empreinte discrétisée, advection).
+Voie unique du pneu (plan 123 : l'ancienne voie et la forme de chasse calée sont retirées et refusées par le chargeur), implémentée par `DiscreteBrushModel` ; le contrat pas à pas est `docs/plans/archives/123-mz-brosse-pression-pneu/contrat-brosse.md`, le prototype hors jeu `tools/pneu/brosse_discretisee.py`. Sources : Pacejka, *Tire and Vehicle Dynamics* (2012), chap. 3 (brosse, carcasse, chasse pneumatique) ; modèle TreadSim (empreinte discrétisée, advection).
 
 - Empreinte : `ρ = min(F_z / k_z, 0,5 r)`, `a = √(2 r ρ)`, `N` éléments de centres `ξ_i = −1 + (2i+1)/N`, raideurs `k_x = c_px Δx`, `k_y = c_py Δx`, `Δx = 2a/N`.
 - Charge parabolique `q_i = F_z w_i / W`, `w_i = (1 − ξ_i²) h_i` ; `h_i` coupe le côté de sortie quand l'eau soulève l'empreinte (`ξ_W = 1 − 2L`).
@@ -149,7 +149,7 @@ Voie unique du pneu (plan 123, la clé `physicsModel.tireModel` et la forme de c
 - Frottement par élément : `δ_i = δᵗ_i min(1, g/u_i)` (glissant) ou `min(1, 1/u_i)` (adhérent), `g = κ + (1 − κ) exp(−|v_s|/v_ref)`.
 - Sorties : `F = Σ f_i`, `M_b = Σ (x_i f_iy − y_i f_ix)`, `y_i = e*_y + δ_iy`, chasse `−M_b/F_y` ; poussée de carrossage, roulement, borne d'adhérence puis torsion à l'arrêt comme le modèle à brosses. Stationnaire en adhérence : `F_j = 2 c_pj a² v_sj / s` et chasse `(a/3)(1 − 1/N²)`.
 - Pression : `GripFactor` multiplie `μ_x`, `μ_y` et `CarcassStiffness` les raideurs de carcasse (`TirePressureLaw`).
-- Pression MF-Tyre 6.1 (Besselink et al. 2010), toutes les voitures, `dp = (p − p0)/p0` avec `p` la pression instantanée de la roue : `RadialStiffness = k_z (1 + p_fz1 dp)` (empreinte, dynamique verticale, tangente de suspension ; `_radialRate`), `CarcassStiffness = c (1 + p_cf3 dp)`, `GripFactor = max(0, 1 + p_p3 dp + p_p4 dp²)`. Clés d'essieu facultatives de `physicsModel` (0 si absentes) : `pressureRadialStiffnessFactor` [0, 1], `pressureCarcassLongitudinalFactor` et `pressureCarcassLateralFactor` [−1, 2], `pressureGripLongitudinalLinear|Quadratic` et `pressureGripLateralLinear|Quadratic` [−1, 1]. Valeurs des voitures basculées, toutes des estimations : `p_fz1 = 0,7` (exemple MF 6.1 : 0,7098), `p_cfx3 = p_cfy3 = 0,5`, termes de μ à 0. Pour ces voitures `pressureSensitivity` n'agit plus (`pressureGrip = 1`) ; son retrait est prévu au prompt 08. Effet mesuré sur la 992 GT3 R (cercle de 24 m à 15 m/s) : couple de colonne −2,4 % de 1,45 à 1,95 bar.
+- Pression MF-Tyre 6.1 (Besselink et al. 2010), toutes les voitures, `dp = (p − p0)/p0` avec `p` la pression instantanée de la roue : `RadialStiffness = k_z (1 + p_fz1 dp)` (empreinte, dynamique verticale, tangente de suspension ; `_radialRate`), `CarcassStiffness = c (1 + p_cf3 dp)`, `GripFactor = max(0, 1 + p_p3 dp + p_p4 dp²)`. Clés d'essieu facultatives de `physicsModel` (0 si absentes) : `pressureRadialStiffnessFactor` [0, 1], `pressureCarcassLongitudinalFactor` et `pressureCarcassLateralFactor` [−1, 2], `pressureGripLongitudinalLinear|Quadratic` et `pressureGripLateralLinear|Quadratic` [−1, 1]. Valeurs des voitures basculées, toutes des estimations : `p_fz1 = 0,7` (exemple MF 6.1 : 0,7098), `p_cfx3 = p_cfy3 = 0,5`, termes de μ à 0. Effet mesuré sur la 992 GT3 R (cercle de 24 m à 15 m/s) : couple de colonne −2,4 % de 1,45 à 1,95 bar.
 - État : `PhysicsModelState.BrushDeflectionMeters` (`float[4·32·2]`) et `BrushSlidingMask` ; aucune allocation par pas.
 
 ## Déformation visuelle

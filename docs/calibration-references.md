@@ -83,6 +83,7 @@ Valeur finale : 0,28 mm (défaut de `TrackWaterSettings`, [0,15 ; 2] mm autoris�
 - L9 (couple à a_y max / couple maximal, `estimate`) : GT3 R 0,932 contre [0,40-0,90]. AMG et Cup dans la bande.
 - F1 (couple de colonne à 1 g, `estimate`) : GT3 R 37,8 et AMG 39,6 N·m contre [5-25] ; Cup dans la bande. Aucune assistance de direction dans le manifeste ni le solveur.
 - Tour lancé du pilote à 46-55 % du QSS : écart du pilote (pneus froids, survirage au freinage), pas de la voiture.
+- Pression MF-Tyre 6.1 (plan 123) : `p_fz1` 0,7, `p_cfx3` = `p_cfy3` 0,5, termes de μ à 0, sur les quatre voitures : `estimation`, sans source chiffrée ; à recaler au banc de pression.
 - T10 (vitesse mini Variante Bassa) : non mesurable avec le profil actuel (pas de minimum de vitesse à Bassa).
 
 Les valeurs mesurées de cette section sont celles de la dernière exécution du banc ; elles se confirment en relançant `--calibrate-real` et `--limit` (voir [le catalogue des scénarios](../src/RacingGame.Physics.Headless/README.md#cibles-de-calibrage-et-banc-de-limite)).

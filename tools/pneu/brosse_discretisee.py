@@ -1,6 +1,6 @@
 """Prototype hors jeu de la brosse discretisee (plan 123, prompt 02).
 
-Implemente les etapes 1 a 10 de docs/plans/123-mz-brosse-pression-pneu/contrat-brosse.md et les lois de contrat-pression.md pour une
+Implemente les etapes 1 a 10 de docs/plans/archives/123-mz-brosse-pression-pneu/contrat-brosse.md et les lois de contrat-pression.md pour une
 roue au glissement impose (v_s, u_r, F_z donnes). Oracle des scenarios C# : memes formules, etat stocke en float32, calculs en double.
 
 Correctif du prompt 07 : l'etape 5 resout l'equilibre de la carcasse par Newton (SOLVER = "newton") ; l'ancien point fixe a dix iterations

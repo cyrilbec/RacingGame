@@ -188,17 +188,17 @@ Lecture : le couple physique garde l'essentiel de son maximum à la limite avant
 
 Aucun signal ajouté : le pneu avant de la Porsche suit une courbe Mz(α) de slick, et le scénario [`AlignmentTorqueAB`](../src/RacingGame.Physics.Headless/FfbPhysicalScenarios.cs) en tire ses seuils.
 
-- `peakSlipAngleLoadExponent` à 0,3 sur sec (l'angle de saturation croît avec la charge : la roue extérieure, plus chargée, sature plus tard que l'intérieure) ; la chasse émerge de la brosse discrétisée (la forme de chasse `pneumaticTrail` est retirée, plan 123). Le mouillé garde un exposant de charge 0.
+- `peakSlipAngleLoadExponent` à 0,3 sur sec (l'angle de saturation croît avec la charge : la roue extérieure, plus chargée, sature plus tard que l'intérieure) ; la chasse émerge de la brosse discrétisée (la forme de chasse calée est retirée, plan 123). Le mouillé garde un exposant de charge 0.
 - Les rampes jusqu'à la limite (scénarios de rayon constant, d'anticipation du sous-virage, A/B Mz(α), garde de pureté) s'arrêtent sur la **saturation de l'axe** (utilisation des deux roues avant pondérée par leur charge verticale), non sur la première roue : la roue intérieure atteint 98,5 % avant l'extérieure, et la rampe s'arrêterait à 4,2° au lieu de 7,0°.
 - Le rappel au décrochage arrière est purement physique (20,7 N·m, 300 ms après +1° de dérive arrière) : aucun code ne le produit.
 
-**Courbe de référence Mz(α) d'un slick de course.** Sources publiques : H. B. Pacejka, *Tire and Vehicle Dynamics*, 3e éd., Butterworth-Heinemann, 2012 (chap. 1, modèle à brosses et chasse pneumatique ; chap. 4, Mz de la Formule Magique) ; W. F. et D. L. Milliken, *Race Car Vehicle Dynamics*, SAE, 1995 (chap. 2, couple d'alignement en fonction de la dérive) ; T. D. Gillespie, *Fundamentals of Vehicle Dynamics*, SAE, 1992 (chap. 6, couple d'alignement et chasse pneumatique) ; essais de pneus de Formula SAE (Tire Test Consortium, Calspan TIRF, Hoosier R25B ; Kasprzak et Gentz, SAE 2006-01-3606). Les valeurs ci-dessous sont lues sur la **forme** de ces courbes, pas sur des fichiers de mesure téléchargés : estimation, confiance moyenne.
+**Courbe de référence Mz(α) d'un slick de course.** Mz sort de la brosse discrétisée (`DiscreteBrushModel`, plan 123) : la chasse émerge des éléments de l'empreinte, sans forme calée. Sources publiques : H. B. Pacejka, *Tire and Vehicle Dynamics*, 3e éd., Butterworth-Heinemann, 2012 (chap. 1, modèle à brosses et chasse pneumatique ; chap. 4, Mz de la Formule Magique) ; W. F. et D. L. Milliken, *Race Car Vehicle Dynamics*, SAE, 1995 (chap. 2, couple d'alignement en fonction de la dérive) ; T. D. Gillespie, *Fundamentals of Vehicle Dynamics*, SAE, 1992 (chap. 6, couple d'alignement et chasse pneumatique) ; essais de pneus de Formula SAE (Tire Test Consortium, Calspan TIRF, Hoosier R25B ; Kasprzak et Gentz, SAE 2006-01-3606). Les valeurs ci-dessous sont lues sur la **forme** de ces courbes, pas sur des fichiers de mesure téléchargés : estimation, confiance moyenne.
 
 | Grandeur (normalisée) | Bande de référence | Mesure Porsche (avant, sec) |
 | --- | --- | --- |
-| Angle du pic de Mz / angle du pic d'effort latéral | 0,38 à 0,55 | 0,44 (2,9° et 6,5°) |
-| Mz à l'angle du pic d'effort / pic de Mz | −0,10 à 0,40 | 0,32 |
-| Couple de colonne physique à 98 % du pic d'effort / maximum | 75 à 99 % (calculé) | 91 % |
+| Angle du pic de Mz / angle du pic d'effort latéral (MzRatio) | 0,38 à 0,55 | 0,39 (rapport « texture FFB », brosse discrétisée) |
+| Mz à l'angle du pic d'effort / pic de Mz | −0,10 à 0,40 | 0,32 (mesure du modèle calé, non remesurée) |
+| Couple de colonne physique à 98 % du pic d'effort / maximum | 75 à 99 % (calculé) | 98 % (R98 du rapport, brosse discrétisée) |
 
 Le seuil du couple de colonne vient de la courbe : au pic d'effort, le terme de l'effort latéral au bras de levier mécanique (chasse géométrique 58 mm) et de la charge verticale, plus la part de Mz de la bande de référence, rapportés au maximum du couple de colonne de la rampe. Le bras de levier mécanique porte près de 90 % du couple au pic d'effort : tant que la chasse géométrique reste de 0,165 rad, la physique seule ne peut alléger la colonne que d'environ 10 à 15 % au pic d'effort latéral, même avec une chasse pneumatique entièrement épuisée.
 
@@ -241,7 +241,7 @@ En `Full`, un choc de roue décale le pincement, le carrossage et la crémaillè
 - Rapport headless : `RG_ONLY="texture FFB"`, quatre voitures à 1 000 Hz (allègement, ripage, volant lâché).
 - R98 (allègement à 98 % du pic) : Porsche GT3 R 87,7 %, Porsche GT3 Cup 82,9 %, AMG GT3 83,0 %, IndyCar 90,9 % ; MzRatio 0,458 / 0,503 / 0,502 / 0,526 ; hauteur H IndyCar 64.
 - Volant lâché à 50 km/h : amplitude 0,073 à 0,185 rad, hors cible ; écart accepté, dû à la zone morte du frottement de crémaillère (0,5 N·m).
-- Direction : decayExponent 2 sur les quatre voitures (calé, provisoire) ; frottement de direction IndyCar 0,3 N·m (estimation, non sourcé).
+- Direction : frottement de direction IndyCar 0,3 N·m (estimation, non sourcé).
 - Masse de bande (partie C′) abandonnée par décision de l'utilisateur : aucun changement de solveur.
 
 ## Configurer et essayer sous Windows
@@ -329,7 +329,7 @@ Les contrôles headless mesurent la cohérence interne et les régressions du mo
 
 #### Chasse et rétention
 
-Le pneu avant de la Porsche porte une chasse pneumatique nominale de 34 mm (`loadExponent` 0,2, `decayExponent` 3, `slidingTrailFraction` −0,12), identique sur sec et sur mouillé, dont la longueur de relaxation latérale est celle du sec. Il n'y a pas de facteur de rétention du couple de route : le chargeur refuse la clé `roadTorqueRetention` du bloc `physics.steering` (le couple de colonne est le couple physique seul). La chasse décroît au voisinage de la limite, puis tend vers une valeur légèrement négative en glisse : l'allègement du volant vient de cette chute.
+La chasse du pneu avant de la Porsche n'a plus de forme calée : elle émerge de la brosse discrétisée (plan 123). La longueur de relaxation latérale est celle du sec, sur sec comme sur mouillé. Il n'y a pas de facteur de rétention du couple de route : le chargeur refuse la clé `roadTorqueRetention` du bloc `physics.steering` (le couple de colonne est le couple physique seul). La chasse décroît au voisinage de la limite, comme la brosse le produit ; l'allègement du volant tient à cette chute et à la chasse géométrique.
 
 #### Modèle à brosses
 

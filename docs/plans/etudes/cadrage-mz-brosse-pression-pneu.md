@@ -1,6 +1,6 @@
 # Cadrage : Mz de brosse et pression du pneu
 
-**Statut** : décidé (3 : brosse discrétisée ; `pressureGrip` remplacé par la forme MF-Tyre 6.1)
+**Statut** : fait, plan 123 (3 : brosse discrétisée ; `pressureGrip` remplacé par la forme MF-Tyre 6.1)
 **Date** : 2026-12-13
 
 ## Symptôme
