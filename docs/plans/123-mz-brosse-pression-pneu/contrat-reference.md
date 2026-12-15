@@ -21,7 +21,7 @@ Rapport « texture FFB », une ligne par voiture : `R98`, `MzRatio`, `HF_sous`, 
 ## Prototype (prompt 02, `tools/pneu/brosse_discretisee.py`)
 
 - `ElementCount`, `OpponentElementCount`, ondulation admise et tolérance entre cadences : reportés dans [contrat-brosse.md](contrat-brosse.md), section « Réglé par le prototype ».
-Mesures du 14 décembre 2026 (contrat-brosse à la lettre : dix itérations, classe fixée à l'étape 5), roue avant extérieure, 17 m/s, 1 000 Hz, μ = 1,6, κ = 0,7, `v_ref` = 4 m/s (un seul profil de sol ; résistance au roulement et carrossage à 0). Le balayage de la brosse se fait en continuation (état conservé d'un α au suivant, pas de 0,05°, 60 pas par α) ; le modèle actuel est recopié (`TangentDynamics.Step` + `TrailShape`, `decayExponent` 2, `slidingTrailFraction` −0,12) et balayé à froid par pas de 0,25°.
+Mesures du 14 décembre 2026 (contrat-brosse de l'époque : dix itérations de point fixe, classe fixée à l'étape 5 ; voir le correctif du prompt 07 ci-dessous), roue avant extérieure, 17 m/s, 1 000 Hz, μ = 1,6, κ = 0,7, `v_ref` = 4 m/s (un seul profil de sol ; résistance au roulement et carrossage à 0). Le balayage de la brosse se fait en continuation (état conservé d'un α au suivant, pas de 0,05°, 60 pas par α) ; le modèle actuel est recopié (`TangentDynamics.Step` + `TrailShape`, `decayExponent` 2, `slidingTrailFraction` −0,12) et balayé à froid par pas de 0,25°.
 
 **Par voiture, N = 32 (`ElementCount`) contre le modèle actuel** (`F_z` = charge extérieure, N ; `M_b` max en N·m ; α en degrés) :
 
@@ -47,7 +47,7 @@ Mesures du 14 décembre 2026 (contrat-brosse à la lettre : dix itérations, cla
 | adhérence | 32 | 17 | 0 | 0.00171 | 0 | 0.001 | 400 | nominale | 0 | 19.7432311 | -0.677369279 | 0 |
 | pic | 32 | 17 | 0 | 1.32300285 | 0 | 0.001 | 400 | nominale | 0 | 6121.28369 | -2.66130138 | 0.907668375 |
 | glissement | 32 | 17 | 0 | 3.61346155 | 0 | 0.001 | 400 | nominale | 0 | 5520.94526 | 2.22044605e-15 | 1 |
-| freinage combiné | 32 | 17 | -2.5 | 1.1887558 | 0 | 0.001 | 400 | nominale | -1825.69198 | 5402.18605 | 3.87106158 | 1 |
+| freinage combiné | 32 | 17 | -2.5 | 1.1887558 | 0 | 0.001 | 400 | nominale | -4676.15005 | 3282.33821 | 39.405354 | 1 |
 | marche arrière | 32 | -10 | 0 | 1 | 0 | 0.001 | 400 | nominale | 0 | 6274.12444 | -8.8817842e-15 | 1 |
 | 0,5 m/s | 32 | 0.5 | 0 | 0.05 | 0 | 0.001 | 400 | nominale | 0 | 5893.06403 | -38.4604135 | 0.453193631 |
 | levée d'eau 0,5 | 32 | 17 | 0 | 1.1887558 | 0.5 | 0.001 | 400 | nominale | 0 | 2852.75035 | -157.500546 | 0.131314056 |
@@ -55,5 +55,6 @@ Mesures du 14 décembre 2026 (contrat-brosse à la lettre : dix itérations, cla
 | adversaire, 2 kHz | 10 | 30 | 0 | 1.57223338 | 0 | 0.0005 | 800 | nominale | 0 | 5578.58599 | -28.9255632 | 0.647761194 |
 | glissement, 400 Hz | 32 | 17 | 0 | 3.61346155 | 0 | 0.0025 | 100 | nominale | 0 | 5520.94526 | -1.77635684e-15 | 1 |
 
+- Correctif du prompt 07 : seule la ligne « freinage combiné » change (équilibre de la carcasse par Newton, voir [contrat-brosse.md](contrat-brosse.md) ; ancienne valeur : F_x −1 825,69198, F_y 5 402,18605, M_b 3,87106158, issue d'un point fixe divergent). Les autres lignes sont inchangées (aux bruits d'arrondi près sous le plancher).
 - Sens du tableau : `M_b` au pic et au-delà est faible (chasse tombée), et les valeurs en e-15 sont du bruit d'arrondi (comparaison par le plancher 1e-4 N·m).
 - Tolérance des scénarios C# : 1e-4 relatif, plancher 1e-3 N et 1e-4 N·m.

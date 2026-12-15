@@ -4,14 +4,14 @@ namespace RacingGame.Physics.Components.Tires;
 
 /// <summary>
 /// Brosse discrétisée avec carcasse (plan 123, contrat-brosse, étapes 1 à 10) : <c>N</c> éléments le long de l'empreinte, advectés par la
-/// vitesse de défilement (semi-lagrangien), couplés à la carcasse par dix itérations de point fixe sur le glissement de la base.
+/// vitesse de défilement (semi-lagrangien), couplés à la carcasse par six itérations de Newton sur le glissement de la base.
 /// Les tableaux sont ceux de <c>PhysicsModelState</c> (même instance). Les tampons de travail sont alloués au constructeur : <see cref="Step"/>
 /// n'alloue rien. Un seul appel à la fois par instance.
 /// </summary>
 internal sealed class DiscreteBrushModel
 {
     public const int MaxElements = 32;
-    private const int FixedPointIterations = 10;
+    private const int NewtonIterations = 6;
 
     private readonly float[] _carcassDeflection, _carcassTwist, _brushDeflection;
     private readonly int[] _slidingMask;
@@ -135,11 +135,12 @@ internal sealed class DiscreteBrushModel
             }
         }
 
-        // 5. Carcass coupling: class fixed once from the trial at v_s, then ten fixed-point iterations on the base slip v_sb.
+        // 5. Carcass equilibrium: classes fixed once from the trial at v_s (sliding: limit g0, adherent: limit 1), then Newton on the base slip v_sb
+        // of c e* = sum f_i(v_sb), e* = e + (v_s - v_sb) dt. The elements are projections on their limit ellipse (monotone map), so the
+        // Jacobian c dt I + sum J_i is positive definite and the solve is unique.
         double vsx = slipVelocity, vsy = -(double)lateralSpeed;
         double slideSpeed = Math.Sqrt(vsx * vsx + vsy * vsy), velocityReference = velocityScale / totalWeight;
         double kappaY = sliding / totalWeight, kappaX = slidingX / totalWeight, expSlide = Math.Exp(-slideSpeed / velocityReference);
-        double sumAx = 0d, sumAy = 0d, sumBx = 0d, sumBy = 0d;
         for (int i = 0; i < n; i++)
         {
             _sliding[i] = false;
@@ -149,35 +150,46 @@ internal sealed class DiscreteBrushModel
             double u2 = nx * nx + ny * ny, u = Math.Sqrt(u2);
             double kappa = u > 0d ? kappaY + (kappaX - kappaY) * nx * nx / u2 : kappaY;
             _g0[i] = kappa + (1d - kappa) * expSlide;
-            if (!(u > 0d)) continue;
             if (u > _g0[i]) _sliding[i] = true;
-            else
-            {
-                sumAx += kx * _d0X[i];
-                sumAy += ky * _d0Y[i];
-                sumBx += kx * _tau[i];
-                sumBy += ky * _tau[i];
-            }
         }
         double oldEx = _carcassDeflection[2 * wheel], oldEy = _carcassDeflection[2 * wheel + 1];
         double vsbx = vsx, vsby = vsy, starX = oldEx, starY = oldEy;
-        for (int iteration = 0; iteration < FixedPointIterations; iteration++)
+        for (int iteration = 0; iteration < NewtonIterations; iteration++)
         {
-            double slidingSumX = 0d, slidingSumY = 0d;
+            double sumX = 0d, sumY = 0d, j00 = 0d, j01 = 0d, j10 = 0d, j11 = 0d;
             for (int i = 0; i < n; i++)
             {
-                if (!_sliding[i]) continue;
+                if (!(_load[i] > 0d)) continue;
                 double dx = _d0X[i] + vsbx * _tau[i], dy = _d0Y[i] + vsby * _tau[i];
-                double nx = kx * dx / (muX * _load[i]), ny = ky * dy / (muY * _load[i]);
-                double u = Math.Sqrt(nx * nx + ny * ny), scale = u > 0d ? Math.Min(1d, _g0[i] / u) : 1d;
-                slidingSumX += kx * dx * scale;
-                slidingSumY += ky * dy * scale;
+                double mx = muX * _load[i], my = muY * _load[i], nx = kx * dx / mx, ny = ky * dy / my;
+                double u = Math.Sqrt(nx * nx + ny * ny), limit = _sliding[i] ? _g0[i] : 1d, tau = _tau[i];
+                if (u > limit)
+                {
+                    double scale = limit / u, hx = nx / u, hy = ny / u, cross = -scale * hx * hy;
+                    sumX += kx * dx * scale;
+                    sumY += ky * dy * scale;
+                    j00 += tau * kx * scale * (1d - hx * hx);
+                    j11 += tau * ky * scale * (1d - hy * hy);
+                    j01 += tau * (mx / my) * cross * ky;
+                    j10 += tau * (my / mx) * cross * kx;
+                }
+                else
+                {
+                    sumX += kx * dx;
+                    sumY += ky * dy;
+                    j00 += tau * kx;
+                    j11 += tau * ky;
+                }
             }
-            starX = (sumAx + slidingSumX + sumBx * (vsx + oldEx / dt)) / (cx + sumBx / dt);
-            starY = (sumAy + slidingSumY + sumBy * (vsy + oldEy / dt)) / (cy + sumBy / dt);
-            vsbx = vsx - (starX - oldEx) / dt;
-            vsby = vsy - (starY - oldEy) / dt;
+            starX = oldEx + (vsx - vsbx) * dt;
+            starY = oldEy + (vsy - vsby) * dt;
+            double residualX = cx * starX - sumX, residualY = cy * starY - sumY;
+            double a00 = cx * dt + j00, a11 = cy * dt + j11, determinant = a00 * a11 - j01 * j10;
+            vsbx += (a11 * residualX - j01 * residualY) / determinant;
+            vsby += (a00 * residualY - j10 * residualX) / determinant;
         }
+        starX = oldEx + (vsx - vsbx) * dt;
+        starY = oldEy + (vsy - vsby) * dt;
 
         // 6 and 7. Elements at the final v_sb (class of step 5 kept), sums and aligning moment.
         double forceXSum = 0d, forceYSum = 0d, brushMoment = 0d, slidingLoad = 0d;

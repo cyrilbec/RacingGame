@@ -3,10 +3,14 @@
 Implemente les etapes 1 a 10 de docs/plans/123-mz-brosse-pression-pneu/contrat-brosse.md et les lois de contrat-pression.md pour une
 roue au glissement impose (v_s, u_r, F_z donnes). Oracle des scenarios C# : memes formules, etat stocke en float32, calculs en double.
 
+Correctif du prompt 07 : l'etape 5 resout l'equilibre de la carcasse par Newton (SOLVER = "newton") ; l'ancien point fixe a dix iterations
+("picard") divergeait au-dela du pic des que v_sx != 0 (commande "parasite").
+
 Usage (depuis la racine du depot) :
   python -I tools/pneu/brosse_discretisee.py mesures [--rapide]   mesures 1 a 5 du prompt 02 (texte, longue : ~1 h)
   python -I tools/pneu/brosse_discretisee.py cadences             mesure 4 seule (cadences 400 a 4 000 Hz)
   python -I tools/pneu/brosse_discretisee.py cas 32 10 4.45       cas de reference (tableau markdown : N, N adversaire, angle du pic en degres)
+  python -I tools/pneu/brosse_discretisee.py parasite            parasite de l'ancien point fixe (picard) contre Newton, roue avant de la 992 GT3 R
   python -I tools/pneu/brosse_discretisee.py cout                 decompte du cout (mesure 6)
   python -I tools/pneu/brosse_discretisee.py proprietes           verifie les proprietes analytiques du contrat
 
@@ -30,6 +34,8 @@ DEFAULT_VN = 0.1
 UNLOADED_TAU = 0.02
 MAX_ELEMENTS = 32
 FIXED_POINT_ITERATIONS = 10
+SOLVER = "newton"        # "newton" (contrat, etape 5) ou "picard" (ancien point fixe, divergent : sert a reproduire le parasite)
+NEWTON_ITERATIONS = 6
 MU, KAPPA, V_REF = 1.6, 0.7, 4.0
 CARS = ("2024_porsche_992_gt3_r", "porsche_992_gt3_cup", "mercedes_amg_gt3", "indycar_2026_road")
 F32 = np.float32
@@ -65,6 +71,7 @@ class Wheel:
     ccy: float = 515000.0
     k_psi: float = 600.0               # raideur de torsion (N.m/rad)
     mu: float = MU
+    mu_x_ratio: float = 1.0            # mu_x / mu_y (1 : isotrope, comme le reste du prototype)
     kappa_x: float = KAPPA
     kappa_y: float = KAPPA
     v_ref: float = V_REF
@@ -152,12 +159,48 @@ class DiscreteBrush:
         f = np.stack([kx * delta[:, 0], ky * delta[:, 1]], axis=1)
         return delta, bit, f
 
+    def _newton(self, d0, tau, cls, g0, kx, ky, mux, muy, q, vs, e_old, c, dt, valid):
+        """Equilibre de la carcasse c e* = sum f_i(v_sb) par Newton (essai) : delta_i = projection de delta^t sur l'ellipse de limite G_i
+        (G_i = g0_i glissant, 1 adherent), e* = e + (v_s - v_sb) dt. Jacobien : somme de matrices 2x2 (monotone, donc bien pose)."""
+        lim = np.where(cls, g0, 1.0)
+        m = np.stack([mux * q, muy * q], axis=1)                 # diag M_i = mu q (N)
+        k = np.array([kx, ky])
+        v = vs.copy()
+        for _ in range(NEWTON_ITERATIONS):
+            dt_ = d0 + tau[:, None] * v[None, :]
+            n = k[None, :] * dt_ / np.where(valid[:, None], m, 1.0)
+            u = np.hypot(n[:, 0], n[:, 1])
+            over = valid & (u > lim)
+            scale = np.where(over, lim / np.where(u > 0, u, 1.0), 1.0)
+            delta = np.where(valid[:, None], dt_ * scale[:, None], 0.0)
+            f_sum = (k[None, :] * delta).sum(axis=0)
+            # Jacobien df/dv : tau M dnp/dn D, D = K M^-1
+            uu = np.where(u > 0, u, 1.0)
+            nh = n / uu[:, None]
+            sc = np.where(over, scale, 1.0)
+            ov = over.astype(float)
+            dn = np.empty((len(u), 2, 2))
+            dn[:, 0, 0] = 1.0 - ov * (1.0 - sc * (1.0 - nh[:, 0] * nh[:, 0]))
+            dn[:, 1, 1] = 1.0 - ov * (1.0 - sc * (1.0 - nh[:, 1] * nh[:, 1]))
+            dn[:, 0, 1] = dn[:, 1, 0] = -ov * sc * nh[:, 0] * nh[:, 1]
+            mm = np.where(valid[:, None], m, 1.0)
+            w_t = np.where(valid, tau, 0.0)
+            jac = np.zeros((2, 2))
+            for aa in range(2):
+                for bq in range(2):
+                    jac[aa, bq] = float((w_t * mm[:, aa] * dn[:, aa, bq] * k[bq] / mm[:, bq]).sum())
+            e_star = e_old + (vs - v) * dt
+            r = c * e_star - f_sum
+            v = v + np.linalg.solve(c[:, None] * dt * np.eye(2) + jac, r)
+        e_star = e_old + (vs - v) * dt
+        return v, e_star
+
     def step(self, wh: Wheel, fz: float, u_r: float, v_s, dt: float, lift: float = 0.0, front: bool = True,
              has_steering: bool = True, twist_delta: float = 0.0):
         """Retourne un dict : fx, fy, mb, mpsi, aligning, trail, saturation, limx, limy, cx, cy."""
         n, xi = self.n, self.xi
         dp = wh.dp
-        mux = wh.mu * grip_factor(dp, wh.ppx3, wh.ppx4)                      # etape 1 (un seul profil)
+        mux = wh.mu * wh.mu_x_ratio * grip_factor(dp, wh.ppx3, wh.ppx4)                      # etape 1 (un seul profil)
         muy = wh.mu * grip_factor(dp, wh.ppy3, wh.ppy4)
         if not (mux > 1e-9 and muy > 1e-9):
             self.release(dt)
@@ -201,19 +244,22 @@ class DiscreteBrush:
         cls = valid_a & (u_t > g0)                            # classe fixee une fois par pas, jamais recalculee
         adh = valid_a & ~cls                              # elements sans charge ou sans deflexion : delta = 0, hors A et B
         k = np.array([kx, ky])
-        a_sum = (k[None, :] * d0 * adh[:, None]).sum(axis=0)
-        b_sum = (k[None, :] * tau[:, None] * adh[:, None]).sum(axis=0)
         c = np.array([cx, cy])
         e_old = self.e.astype(np.float64)
-        vsb = vs.copy()
-        for _ in range(FIXED_POINT_ITERATIONS):               # dix iterations de point fixe sur v_sb (contrat-brosse, etape 5)
-            dt_ = d0 + tau[:, None] * vsb[None, :]
-            with np.errstate(divide="ignore", invalid="ignore"):
-                un = np.hypot(kx * dt_[:, 0] / (mux * q), ky * dt_[:, 1] / (muy * q))
-                d_sl = dt_ * np.minimum(1.0, g0 / un)[:, None]
-            s_sum = (k[None, :] * np.where(cls[:, None], d_sl, 0.0)).sum(axis=0)
-            e_star = (a_sum + s_sum + b_sum * (vs + e_old / dt)) / (c + b_sum / dt)
-            vsb = vs - (e_star - e_old) / dt
+        if SOLVER == "picard":
+            a_sum = (k[None, :] * d0 * adh[:, None]).sum(axis=0)
+            b_sum = (k[None, :] * tau[:, None] * adh[:, None]).sum(axis=0)
+            vsb = vs.copy()
+            for _ in range(FIXED_POINT_ITERATIONS):               # dix iterations de point fixe sur v_sb (contrat-brosse, etape 5)
+                dt_ = d0 + tau[:, None] * vsb[None, :]
+                with np.errstate(divide="ignore", invalid="ignore"):
+                    un = np.hypot(kx * dt_[:, 0] / (mux * q), ky * dt_[:, 1] / (muy * q))
+                    d_sl = dt_ * np.minimum(1.0, g0 / un)[:, None]
+                s_sum = (k[None, :] * np.where(cls[:, None], d_sl, 0.0)).sum(axis=0)
+                e_star = (a_sum + s_sum + b_sum * (vs + e_old / dt)) / (c + b_sum / dt)
+                vsb = vs - (e_star - e_old) / dt
+        else:
+            vsb, e_star = self._newton(d0, tau, cls, g0, kx, ky, mux, muy, q, vs, e_old, c, dt, q > 0)
         delta, bit, f = self._elements(d0, tau, cls, g0, kx, ky, mux, muy, q, vsb, wh)   # etape 6 : classe de l'etape 5
         fx_sum, fy_sum = float(f[:, 0].sum()), float(f[:, 1].sum())            # etape 7
         x = xi * a
@@ -409,6 +455,46 @@ def finiteness(wh, n):
     return cases, bad, worst
 
 
+def alternation(x: np.ndarray) -> float:
+    """Amplitude d'une alternance d'un pas a l'autre : ecart maximal d'un echantillon a la moyenne de ses deux voisins (nul sur une rampe)."""
+    return float(np.abs(x[1:-1] - 0.5 * (x[:-2] + x[2:])).max())
+
+
+def cmd_parasite():
+    """Regime parasite de l'ancienne etape 5 (point fixe a dix iterations) : alternance de F_x et M_b a chaque pas au-dela du pic des que
+    v_sx != 0. Roue avant de la 992 GT3 R (mu_y 2,2, mu_x 1,85, kappa 0,8, v_ref 5 m/s), 1 kHz, 17 m/s, v_sx = 1 % de v_sy (le jeu donne
+    0,016 m/s pour 1,6 m/s). Balayage continu en alpha (0,05 deg tous les 20 pas) et departs a froid. Alternance = max |x_k - (x_k-1 + x_k+1)/2| sur les derniers pas."""
+    global SOLVER
+    base = load_car(CARS[0])
+    w = replace(base, mu=2.2, mu_x_ratio=1.85 / 2.2, kappa_x=0.8, kappa_y=0.8, v_ref=5.0)
+    fz, speed, dt = w.outer_load, 17.0, 1e-3
+    print(f"roue : {w.name}, F_z = {fz:.1f} N, N = 32")
+    for solver in ("picard", "newton"):
+        SOLVER = solver
+        m = DiscreteBrush(32)
+        worst_fx = worst_mz = 0.0
+        first = None
+        for a in np.arange(3.0, 12.0 + 1e-9, 0.05):
+            vsy = speed * math.tan(math.radians(float(a)))
+            rec = [m.step(w, fz, speed, (0.01 * vsy, vsy), dt) for _ in range(20)]
+            fx = alternation(np.array([r["fx"] for r in rec[-10:]]))
+            mz = alternation(np.array([r["mb"] for r in rec[-10:]]))
+            if fx > 5.0 and first is None:
+                first = float(a)
+            worst_fx, worst_mz = max(worst_fx, fx), max(worst_mz, mz)
+        print(f"{solver:6s} balayage 3 a 12 deg : alternance max F_x {worst_fx:9.3f} N, M_b {worst_mz:8.3f} N.m, premier angle > 5 N : "
+              f"{'aucun' if first is None else f'{first:.2f} deg'}")
+        for a in (6.0, 8.0, 10.0, 12.0, 20.0):
+            m = DiscreteBrush(32)
+            vsy = speed * math.tan(math.radians(a))
+            rec = [m.step(w, fz, speed, (0.01 * vsy, vsy), dt) for _ in range(600)]
+            fx = np.array([r["fx"] for r in rec[-50:]])
+            mz = np.array([r["mb"] for r in rec[-50:]])
+            fy = np.array([r["fy"] for r in rec[-50:]])
+            print(f"{solver:6s} depart a froid {a:4.1f} deg : F_y {fy.mean():7.1f} N, alternance F_x {alternation(fx):9.3f} N, M_b {alternation(mz):8.3f} N.m")
+    SOLVER = "newton"
+
+
 def cmd_cadences(whs, sw20=None):
     """Mesure 4 : ecart relatif stationnaire de F_y et M_b entre 400, 1 000, 2 000 et 4 000 Hz (N = 20), moyenne sur 0,5 s apres 0,5 s.
     M_b se normalise par max(|moyenne|, 5 % du M_b max du balayage) : au-dela du pic tous les elements glissent, la chasse tombe a
@@ -509,7 +595,7 @@ def cmd_proprietes():
 OPS_PER_ELEMENT = {
     "etape 3 (poids h, w, q)": 12,
     "etape 4 (advection : xd, tau, interpolation x2, masque)": 22,
-    "etape 5 (essai + 10 iterations : delta, n, u, facteur, sommes S/A/B, e*)": 190,
+    "etape 5 (essai + 6 iterations de Newton : delta, n, u, facteur, sommes F et jacobien, solution 2x2)": 310,
     "etape 6 (delta, n, u, kappa, classe, delta final, f)": 30,
     "etape 7 (F, M_b, ecriture float)": 12,
 }
@@ -574,6 +660,8 @@ if __name__ == "__main__":
         cmd_mesures("--rapide" in sys.argv)
     elif cmd == "cadences":
         cmd_cadences({c: load_car(c) for c in CARS})
+    elif cmd == "parasite":
+        cmd_parasite()
     elif cmd == "cout":
         cmd_cout()
     elif cmd == "proprietes":

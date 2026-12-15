@@ -174,7 +174,8 @@ internal static class BrosseDiscretiseeScenarios
             new("adhérence", 32, 17f, 0f, .00171f, 0f, .001f, 400, false, 0d, 19.7432311, -0.677369279, 0d),
             new("pic", 32, 17f, 0f, 1.32300285f, 0f, .001f, 400, false, 0d, 6121.28369, -2.66130138, 0.907668375),
             new("glissement", 32, 17f, 0f, 3.61346155f, 0f, .001f, 400, false, 0d, 5520.94526, 2.22044605e-15, 1d),
-            new("freinage combiné", 32, 17f, -2.5f, 1.1887558f, 0f, .001f, 400, false, -1825.69198, 5402.18605, 3.87106158, 1d),
+            // Correctif du prompt 07 : équilibre de la carcasse par Newton (l'ancien point fixe divergeait en glissement combiné) ; la physique fait foi.
+            new("freinage combiné", 32, 17f, -2.5f, 1.1887558f, 0f, .001f, 400, false, -4676.15005, 3282.33821, 39.405354, 1d),
             new("marche arrière", 32, -10f, 0f, 1f, 0f, .001f, 400, false, 0d, 6274.12444, -8.8817842e-15, 1d),
             new("0,5 m/s", 32, .5f, 0f, .05f, 0f, .001f, 400, false, 0d, 5893.06403, -38.4604135, 0.453193631),
             new("levée d'eau 0,5", 32, 17f, 0f, 1.1887558f, .5f, .001f, 400, false, 0d, 2852.75035, -157.500546, 0.131314056),
