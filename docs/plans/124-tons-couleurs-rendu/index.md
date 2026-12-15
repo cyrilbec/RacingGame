@@ -30,6 +30,7 @@ Objectif : sur sebring, daytona, long_beach et road_atlanta, dans Unreal et Godo
 - Prompt 02 : `render_compare.py` fournit stats|sheet|zones|targets|compare|albedo ; options globales avant la commande (`--config`, `--photos` pour targets/zones, `--captures <dossier>`, `--state` = `sec` par défaut).
 - Prompt 02 : cibles écrites avec 6 décimales (4 décimales faussaient l'écart attendu de +0,10168) ; `targets --write` écrit même avec des MANQUE.
 - Prompt 05 : `ColorTone.Matrix`/`Linear` publient `SurfaceLayer.Color` et `VegetationLook.Grass`/`Foliage` (contrat et JSON natif, clé omise si null) ; `TintScale` publié en facteur linéaire (`tintScale^2,2`). Godot lit la diagonale M00/M11/M22 ; Unreal pose `layer["color"][0]` sans puissance 2,2 : le prompt 07 doit appliquer la matrice complète.
+- Prompt 06 (partiel, accepté par l'utilisateur) : uniformes `color_tone` (mat3) et `grass_tone` posés via `StageMaterials.ToneBasis` ; Long Beach calé (`skyLuminance` 0,5 ; ciel 0,546, p50 0,484). Sebring, Daytona et Road Atlanta restent aux valeurs neutres de `look.render.godot` : écart connu (ciel Sebring −0,217, médiane −0,051 ; Daytona p2/p98/ciel hors seuil ; Road Atlanta ciel +0,091 après trois passes, levier de ciel manquant).
 - Prompt 05 : `VerifyColorMatrices` passe ; attendus `FrontiereMateriauxAttendus` aux valeurs publiées (color 0,5789 ; tintScale 0,6121 / 0,7931). `test.ps1` Unreal : 7 échecs préexistants (CameraAnchors, Wipers, Rubber, TireShape, Water, Cockpit, SimulatedControls), à ne pas imputer au plan.
 - Prompt 04 : vues témoins par circuit (sebring aerien/ciel/beton-virage ; daytona tour02/tour09/tour11 ; long_beach tribunes/fontaine/tour10 ; road_atlanta tour05/tour08/tour06) ; `targets --write` écrit. Albédo : preuve sec/couvert écart 0,0000 ; le ciel sort noir en albédo.
 - Prompt 04 : plus grand écart état 0 (hors teinte) : sebring feuillage sat +0,26 / béton luma -0,37 ; daytona ciel luma -0,43 / herbe sat -0,32 ; long_beach herbe sat -0,53 / -0,54 ; road_atlanta ciel sat -0,44 / -0,63. Aucun des 8 verdicts n'est OK. Albédo hors plage : sebring asphalte 0,027, béton 0,181, feuillage 0,018 ; daytona asphalte 0,251 ; road_atlanta asphalte 0,204, herbe 0,431 ; long_beach conforme.
@@ -43,7 +44,7 @@ Objectif : sur sebring, daytona, long_beach et road_atlanta, dans Unreal et Godo
 - [Prompt 03 — Cibles : zones des photos et cibles par circuit](prompt-03.md) — Fait — dépend de 02
 - [Prompt 04 — Témoins : vues, état initial des deux clients et albédo](prompt-04.md) — Fait — dépend de 03
 - [Prompt 05 — Cœur et contrat : matrices de couleur publiées](prompt-05.md) — Fait — dépend de 01
-- [Prompt 06 — Godot : matrices de couleur et calage de la lumière](prompt-06.md) — À faire — dépend de 04, 05
+- [Prompt 06 — Godot : matrices de couleur et calage de la lumière](prompt-06.md) — Fait (partiel, accepté) — dépend de 04, 05
 - [Prompt 07 — Unreal : matrices de couleur et frange](prompt-07.md) — À faire — dépend de 04, 05 — essai en jeu
 - [Prompt 08 — Calage des revêtements : chaussée et béton](prompt-08.md) — À faire — dépend de 06, 07 — essai en jeu
 - [Prompt 09 — Calage de la végétation : herbe et feuillage](prompt-09.md) — À faire — dépend de 08 — essai en jeu
