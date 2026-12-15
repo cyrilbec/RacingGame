@@ -47,10 +47,10 @@ $chrono = [Diagnostics.Stopwatch]::StartNew()
 
 # 1. Repères de route (seulement s'ils manquent ; bake-road-uv.ps1 les régénère ensuite).
 if (-not (Test-Path -LiteralPath $framesPath -PathType Leaf)) {
-    $headlessProject = Join-Path $repository 'src/RacingGame.Physics.Headless'
+    $headlessProject = Join-Path $repository 'src/RacingGame.DevTools'
     $log = Join-Path $outDir 'road-frames.log'
-    if ((Invoke-Journal 'dotnet' @('build', $headlessProject, '-c', 'Release', '-v', 'q', '-nologo') $log) -ne 0) { Stop-Echec "compilation du banc headless (journal : $log)" }
-    $dll = Join-Path $repository 'src/RacingGame.Physics.Headless/bin/Release/net10.0/RacingGame.Physics.Headless.dll'
+    if ((Invoke-Journal 'dotnet' @('build', $headlessProject, '-c', 'Release', '-v', 'q', '-nologo') $log) -ne 0) { Stop-Echec "compilation des outils (journal : $log)" }
+    $dll = Join-Path $repository 'src/RacingGame.DevTools/bin/Release/net10.0/RacingGame.DevTools.dll'
     $arguments = @($dll, '--vehicles', (Join-Path $repository 'content/vehicles'), '--stages', (Join-Path $repository 'content/stages'), '--road-frames', $Stage, $framesPath)
     if ((Invoke-Journal 'dotnet' $arguments $log) -ne 0) { Stop-Echec "--road-frames (journal : $log)" }
 }

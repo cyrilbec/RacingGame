@@ -8,9 +8,9 @@ RacingGame.Harness;RacingGame.Harness.HeadlessEnvironment;banc : fixe la culture
 RacingGame.Physics.Headless;RacingGame.Physics.Headless.DrainageMapTool;outil hors suite (--build-drainage-map)
 RacingGame.Physics.Headless;RacingGame.Physics.Headless.CostBench;banc : coût des pas
 RacingGame.Physics.Headless;RacingGame.Physics.Headless.BirdBench;banc : coût des oiseaux
-RacingGame.Physics.Headless;RacingGame.Physics.Headless.FfbPhysicsBenchmark;banc : coût du retour de force
+RacingGame.DevTools;RacingGame.DevTools.FfbPhysicsBenchmark;banc : coût du retour de force
 RacingGame.Physics.Headless;RacingGame.Physics.Headless.FfbRateBench;banc : cadences physique et FFB tenues
-RacingGame.Physics.Headless;RacingGame.Physics.Headless.FfbRealtimeCadenceBenchmark;banc : cadence FFB en temps réel
+RacingGame.DevTools;RacingGame.DevTools.FfbRealtimeCadenceBenchmark;banc : cadence FFB en temps réel
 RacingGame.Physics.Headless;RacingGame.Physics.Headless.InfoTimingBench;banc : durée affichée sur ligne ~ par un contrôle bloquant, jamais jugée
 RacingGame.Physics.Headless;RacingGame.Physics.Headless.PilotAxisDelayBench;banc : retard des axes
 RacingGame.Physics.Headless;RacingGame.Physics.Headless.RealtimeBench;banc : boucle temps réel

@@ -18,7 +18,7 @@ namespace RacingGame.Harness;
 public sealed partial class LapDriver
 {
     private const float NominalSpacing = 5f;
-    private const float Gravity = 9.80665f;
+    public const float Gravity = 9.80665f;
     // Car centre to the edge of asphalt or kerb: the outer wheels may run just past the kerb, as track limits allow.
     private const float EdgeMargin = 0f;
     // Fraction of the target speed on the tyre warm-up laps (cold tyres, nothing is timed).
@@ -455,7 +455,7 @@ public sealed partial class LapDriver
         return FfbMeter.Percentile(values, fraction);
     }
 
-    private void WriteProfile(string path)
+    public void WriteProfile(string path)
     {
         StringBuilder text = new("station;lower;upper;offset;curvature;qssKph;x;y\n");
         for (int i = 0; i < _count; i++)

@@ -1,18 +1,21 @@
 using System.Globalization;
 using System.Numerics;
 using System.Text;
+using RacingGame.Harness;
 using RacingGame.Physics;
 using RacingGame.Physics.Contracts;
 using RacingGame.Physics.Track;
 using RacingGame.Session;
 
-namespace RacingGame.Harness;
+namespace RacingGame.DevTools;
 
-/// <summary>Rapport du pilote de référence (suite de <see cref="LapDriver"/>).</summary>
-public sealed partial class LapDriver
+/// <summary>Rapport du pilote de référence (outil de <see cref="LapDriver"/>).</summary>
+internal static class LapDriverReport
 {
+    private const float Gravity = LapDriver.Gravity;
+
     /// <summary>Measures the envelope, runs the quasi-steady estimate and the reference driver, and prints key figures.</summary>
-    public static Result Report(StageSetup stage, VehicleSpecs specs, string name, string artifactDirectory, int maxIterations = 300)
+    public static LapDriver.Result Report(StageSetup stage, VehicleSpecs specs, string name, string artifactDirectory, int maxIterations = 300)
     {
         Directory.CreateDirectory(artifactDirectory);
         CalibrationEnvelope.Envelope envelope = CalibrationEnvelope.MeasureEnvelope(specs);
@@ -25,8 +28,8 @@ public sealed partial class LapDriver
         for (int kph = 40; kph <= 260; kph += 20)
             table.Append(string.Create(c, $" {kph}:{envelope.Acceleration(kph / 3.6f) / Gravity:F2}/{envelope.Deceleration(kph / 3.6f) / Gravity:F2}"));
         Console.WriteLine($"LAP  enveloppe km/h:accélération/décélération (g){table}");
-        if (Environment.GetEnvironmentVariable("LAP_QSS_ONLY") == "1") return new Result(false, 0, [], 0, 0, [], 0, 0);
-        Result result = driver.Calibrate(maxIterations, Path.Combine(artifactDirectory, $"{name}_lap.csv"),
+        if (Environment.GetEnvironmentVariable("LAP_QSS_ONLY") == "1") return new LapDriver.Result(false, 0, [], 0, 0, [], 0, 0);
+        LapDriver.Result result = driver.Calibrate(maxIterations, Path.Combine(artifactDirectory, $"{name}_lap.csv"),
             Path.Combine(artifactDirectory, $"{name}_scales.txt"));
         if (!result.Completed)
         {

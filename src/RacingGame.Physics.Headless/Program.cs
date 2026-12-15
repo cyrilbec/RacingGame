@@ -23,9 +23,13 @@ const string SecondVehicle = "mercedes_amg_gt3";
 Console.OutputEncoding = Encoding.UTF8;
 HeadlessEnvironment.Apply();
 
-// --write-session : requête de session des scripts tools/godot (SessionWriter).
-if (args.FirstOrDefault() == SessionWriter.Flag)
-    return SessionWriter.Run(args[1..]);
+// Outils déplacés dans RacingGame.DevTools (plan 125) : le drapeau n'est plus lu ici.
+string[] movedFlags = ["--write-session", "--ffb-replay", "--ffb-benchmark", "--road-frames", "--bank-report", "--ai-diagnose", "--lap"];
+if (args.FirstOrDefault(argument => movedFlags.Contains(argument, StringComparer.Ordinal)) is { } movedFlag)
+{
+    Console.Error.WriteLine($"{movedFlag} : outil déplacé dans RacingGame.DevTools (dotnet run --project src/RacingGame.DevTools -c Release -- {movedFlag} …)");
+    return 2;
+}
 
 // --run-check <libellé> : processus d'un seul contrôle, lancé par SuiteRunner ; --bench : banc de mesure (temps réel, coût).
 string? runCheck = null;
@@ -40,9 +44,6 @@ bool benchMode = args.Contains("--bench", StringComparer.Ordinal);
 if (benchMode) args = args.Where(argument => argument != "--bench").ToArray();
 // Arguments qui reconstruisent le même registre dans chaque processus de contrôle.
 string[] workerArguments = args;
-
-if (args.FirstOrDefault() == "--ffb-replay")
-    return FfbReplay.Run(args[1..]);
 
 if (args.FirstOrDefault() == "--directinput-runtime")
 {
@@ -154,13 +155,7 @@ if (options.BuildRubberMap && options.StageId is { } rubberStage)
 if (options.BuildDrainageMap && options.StageId is { } drainageStage)
     return DrainageMapTool.Build(LoadStage(drainageStage), Path.Combine(stagesDirectory, drainageStage, "stage.json"));
 
-if (options is { RoadFramesStage: { } framesStage, RoadFramesPath: { } framesPath })
-    return RoadFramesTool.Export(LoadStage(framesStage), framesStage, framesPath);
-
-if (options.BankReportStage is { } bankStage)
-    return BankReportTool.Report(LoadStage(bankStage), bankStage);
-
-// Spéciale des outils (--ai-lap, --damage-report, --lap, --chassis, --ffb-benchmark) ; la suite charge ses circuits dans ses contrôles.
+// Spéciale des outils (--ai-lap, --damage-report, --chassis) ; la suite charge ses circuits dans ses contrôles.
 StageSetup? ToolStage()
 {
     try
@@ -189,18 +184,6 @@ if (options is { AiLapVehicle: { } aiLapVehicle, RecordPath: { } recordPath, Sta
         : ReplayScenarios.RecordAiLap(aiLapVehicle, HarnessLoader.LoadSpecs(vehicleJson), vehicleJson, aiLapStage, importedStage, stageJson, recordPath);
 }
 
-if (options is { AiDiagnose: true, DiagnoseVehicle: { } diagnoseVehicle, StageId: { } diagnoseStage })
-{
-    if (ToolStage() is not { } diagnosisStage) return 2;
-    string diagnoseJson = VehicleManifest(diagnoseVehicle);
-    if (!File.Exists(diagnoseJson))
-    {
-        Console.Error.WriteLine($"Véhicule introuvable : {diagnoseJson}.");
-        return 2;
-    }
-    return OptimalLapDiagnosis.Run(diagnoseVehicle, HarnessLoader.LoadSpecs(diagnoseJson), diagnoseStage, diagnosisStage);
-}
-
 if (options is { ExportMltp: true, DiagnoseVehicle: { } exportVehicle, StageId: { } exportStage })
 {
     if (ToolStage() is not { } exportStageSetup) return 2;
@@ -225,14 +208,6 @@ if (damageReport)
     return 0;
 }
 
-if (options is { LapVehicle: { } lapVehicle, StageId: not null })
-{
-    if (ToolStage() is not { } lapStage) return 2;
-    LapDriver.Report(lapStage, HarnessLoader.LoadSpecs(VehicleManifest(lapVehicle)), lapVehicle,
-        Path.GetFullPath(Path.Combine("artifacts", "sebring-calibration")));
-    return 0;
-}
-
 if (options.StageId is { } requestedStage && !File.Exists(Path.Combine(stagesDirectory, requestedStage, "stage.json")))
 {
     Console.Error.WriteLine($"Impossible de charger la spéciale « {requestedStage} » sous « {stagesDirectory} ».");
@@ -250,14 +225,6 @@ if (options.ChassisMode is { } chassisMode)
 {
     if (ToolStage() is not { } chassisStage) return 2;
     ChassisContactScenarios.Measure(HarnessLoader.LoadSpecs(porscheConfigPath), chassisStage, chassisMode);
-    return 0;
-}
-if (options.FfbBenchmarkMode is { } benchmarkMode)
-{
-    if (ToolStage() is not { } benchmarkStage) return 2;
-    VehicleSpecs benchmarkSpecs = HarnessLoader.LoadSpecs(porscheConfigPath);
-    if (benchmarkMode == "cpu") FfbPhysicsBenchmark.Run(benchmarkSpecs, benchmarkStage);
-    else FfbRealtimeCadenceBenchmark.Run(benchmarkSpecs, benchmarkStage);
     return 0;
 }
 

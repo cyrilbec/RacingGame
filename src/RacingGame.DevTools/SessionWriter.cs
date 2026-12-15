@@ -1,7 +1,7 @@
 using System.Globalization;
 using RacingGame.Host;
 
-namespace RacingGame.Physics.Headless;
+namespace RacingGame.DevTools;
 
 /// <summary>
 /// <c>--write-session &lt;véhicule|-&gt; &lt;spéciale|-&gt; [--replay fichier] [--content racine] [--set option=valeur]…</c> : écrit la requête de

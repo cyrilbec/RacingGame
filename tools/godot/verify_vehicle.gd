@@ -49,7 +49,7 @@ static func describe_cockpit(controls: Node, vehicle: String) -> Dictionary:
 	return {"abs": read.call("absLevel", -1.0), "tc": read.call("tcLevel", -1.0), "bias": read.call("brakeBiasOffsetPercent", NAN),
 		"map": read.call("engineMap", -1.0), "throttle": read.call("throttleLevel", -1.0)}
 
-# Ecrit la requete de session du dossier utilisateur (`--write-session` de Physics.Headless, comme le launcher).
+# Ecrit la requete de session du dossier utilisateur (`--write-session` de RacingGame.DevTools, comme le launcher).
 # `vehicle` et `stage` : "-" garde la valeur courante. Rend "" si elle est ecrite, sinon le message de refus.
 # `replay_step_count` : nombre de pas du dernier rejeu ecrit (0 sans rejeu ou apres un refus).
 static var replay_step_count := 0
@@ -57,7 +57,7 @@ static var replay_step_count := 0
 static func write_session(vehicle: String, stage: String, options: Dictionary = {}, replay: String = "") -> String:
 	replay_step_count = 0
 	var client := ProjectSettings.globalize_path("res://")
-	var args := PackedStringArray(["run", "--project", client.path_join("../../RacingGame.Physics.Headless").simplify_path(),
+	var args := PackedStringArray(["run", "--project", client.path_join("../../RacingGame.DevTools").simplify_path(),
 		"-c", "Release", "--no-build", "--", "--write-session", vehicle, stage, "--content", client])
 	for id in options:
 		args.append_array(PackedStringArray(["--set", "%s=%s" % [id, options[id]]]))
@@ -65,8 +65,8 @@ static func write_session(vehicle: String, stage: String, options: Dictionary = 
 		args.append_array(PackedStringArray(["--replay", ProjectSettings.globalize_path(replay)]))
 	var output := []
 	var code := OS.execute("dotnet", args, output, true)
-	# Headless pas encore compile en Release : le compiler puis reessayer.
-	if code != 0 and not FileAccess.file_exists(args[2].path_join("bin/Release/net10.0/RacingGame.Physics.Headless.dll")):
+	# DevTools pas encore compile en Release : le compiler puis reessayer.
+	if code != 0 and not FileAccess.file_exists(args[2].path_join("bin/Release/net10.0/RacingGame.DevTools.dll")):
 		args.remove_at(args.find("--no-build"))
 		output = []
 		code = OS.execute("dotnet", args, output, true)

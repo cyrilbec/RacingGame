@@ -3,7 +3,7 @@ using System.Globalization;
 using RacingGame.ForceFeedback;
 using RacingGame.Session;
 
-namespace RacingGame.Physics.Headless;
+namespace RacingGame.DevTools;
 
 internal static class FfbReplay
 {

@@ -2,7 +2,7 @@ using System.Numerics;
 using RacingGame.Physics.Track;
 using RacingGame.Session;
 
-namespace RacingGame.Physics.Headless;
+namespace RacingGame.DevTools;
 
 /// <summary>Measurement only: cross slope and height regularity of an imported stage along its route.</summary>
 internal static class BankReportTool

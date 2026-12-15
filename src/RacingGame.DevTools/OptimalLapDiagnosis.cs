@@ -1,12 +1,13 @@
 using System.Globalization;
 using System.Numerics;
 using RacingGame.AI;
+using RacingGame.Harness;
 using RacingGame.Physics;
 using RacingGame.Physics.Contracts;
 using RacingGame.Physics.Track;
 using RacingGame.Session;
 
-namespace RacingGame.Physics.Headless;
+namespace RacingGame.DevTools;
 
 /// <summary>
 /// <c>--ai-diagnose --vehicle id --stage id</c> : rejoue le meilleur tour d'<see cref="OptimalLapSearch"/> (options par défaut),
@@ -31,7 +32,9 @@ internal static class OptimalLapDiagnosis
 
     public static int Run(string vehicleId, VehicleSpecs specs, string stageId, StageSetup stage)
     {
-        DriverCapability capability = AiDriverScenarios.CapabilityOf(vehicleId, in specs);
+        CalibrationEnvelope.Envelope measured = CalibrationEnvelope.MeasureEnvelope(specs);
+        DriverCapability capability = new(measured.AccelerationMps2, measured.DecelerationMps2, measured.LateralBaseG,
+            measured.LateralPerSpeedSqG, measured.MaxSpeedMps);
         OptimalLapResult result = OptimalLapSearch.Run(stage, in specs, capability);
         Console.WriteLine($"Recherche : {result.LapSeconds:F3} s (régulier {result.RegularSeconds:F3} s, quasi-statique {result.QuasiStaticSeconds:F3} s, " +
             $"{result.Iterations} itérations, {result.Evaluations} tours, {result.ElapsedSeconds:F0} s, arrêt « {result.StopReason} »)");

@@ -55,7 +55,7 @@ try {
     }
 
     # Requete de session du rejeu, ecrite comme par le launcher dans le dossier utilisateur isole.
-    $written = & dotnet run --project src/RacingGame.Physics.Headless -c Release -- --write-session '-' '-' --content $client --replay $Replay
+    $written = & dotnet run --project src/RacingGame.DevTools -c Release -- --write-session '-' '-' --content $client --replay $Replay
     if ($LASTEXITCODE -ne 0) { throw "Rejeu refuse : $($written | Select-Object -Last 1)" }
     $session = $written | Select-Object -Last 1
 

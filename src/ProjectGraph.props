@@ -29,6 +29,7 @@
     <RgProject Include="RacingGame.Composition.Native" Category="composition" References="RacingGame.Host;RacingGame.Host.Contract;RacingGame.Host.Native" Packages="" />
     <RgProject Include="RacingGame.Host.Native" Category="natif" References="RacingGame.Host.Contract" Packages="" />
     <RgProject Include="RacingGame.Harness" Aot="false" Category="outils" References="RacingGame.ForceFeedback;RacingGame.Host;RacingGame.Host.Native;RacingGame.Physics;RacingGame.Session" Packages="" />
+    <RgProject Include="RacingGame.DevTools" Aot="false" Category="outils" References="RacingGame.AI;RacingGame.ForceFeedback;RacingGame.Frontend;RacingGame.Harness;RacingGame.Host;RacingGame.Host.Native;RacingGame.Physics;RacingGame.Session" Packages="" />
     <RgProject Include="RacingGame.Physics.Headless" Aot="false" Category="outils" References="RacingGame.AI;RacingGame.Audio;RacingGame.Controls;RacingGame.Controls.DirectInput;RacingGame.ForceFeedback;RacingGame.Physics;RacingGame.Harness;RacingGame.Session;RacingGame.Frontend;RacingGame.Host;RacingGame.Host.Contract;RacingGame.Host.Loader;RacingGame.Composition;RacingGame.Client.Probe;RacingGame.Host.Native;RacingGame.HeaderGenerator" Packages="" />
   </ItemGroup>
 </Project>

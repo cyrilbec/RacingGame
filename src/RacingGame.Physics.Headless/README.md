@@ -59,13 +59,13 @@ Preuve de déterminisme et empreintes entre processus, ordres, cultures : sectio
 Chacun s’exécute seul, sans suite, et rend `0` (`2` pour un usage invalide) ; `Program.cs` et `HeadlessOptions` fixent les combinaisons admises.
 
 - **`--build-rubber-map --stage <id>`** (avec `--car-laps` 600, `--spread` 0,35 et `--seed` 1 par défaut, refusés sans `--build-rubber-map`) : calcule la gomme de fin de week-end d’après un tour de l’IA à 85 % sur la Porsche et écrit `rubber.bin` dans le dossier du circuit et met à jour la section `rubber` de son `stage.json` (`RubberBaselineTool.Build`). **`--build-drainage-map --stage <id>`** écrit de même `water.bin` et la section `water` (`DrainageMapTool.Build`).
-- **`--road-frames <id> <sortie.json>`** : exporte les repères de la route, la matrice GLB vers ISO et 200 vérifications de projection (`RoadFramesTool.Export`).
-- **`--bank-report <id>`** : relevé seul du dévers (99ᵉ centile et maximum à 0 et ±3 m, plages > 20°) et de la différence seconde des hauteurs (±6 m) le long de la route ; aucune correction (`BankReportTool.Report`).
+- **`--road-frames <id> <sortie.json>`** (`RacingGame.DevTools`) : exporte les repères de la route, la matrice GLB vers ISO et 200 vérifications de projection (`RoadFramesTool.Export`).
+- **`--bank-report <id>`** (`RacingGame.DevTools`) : relevé seul du dévers (99ᵉ centile et maximum à 0 et ±3 m, plages > 20°) et de la différence seconde des hauteurs (±6 m) le long de la route ; aucune correction (`BankReportTool.Report`).
 - `rg_frame_view.h` est généré hors du banc, par `dotnet run --project src/RacingGame.HeaderGenerator -c Release -- --write`. **`RG_NATIVE_HASH_OUT=<fichier>`** écrit dans ce fichier l’empreinte du solveur calculée par le scénario natif.
 - **`--offtrack-calibration`** : tableau de la décélération, de la distance d’arrêt, du g latéral et de l’enfoncement sur herbe, gravier, sable et terre, puis les mesures d’adhérence hors piste (`SoilScenarios.ReportCalibration`, `OffTrackGripScenarios.ReportCalibration`).
 - **`--calibrate <véhicule>`** avec `CAL_BALANCE=1` (`ReportBalance` : cercles de 80, 160 et 300 m à plusieurs vitesses) ou `CAL_TRAIL=1` (`ReportTrailBrake` : freinage dégressif en virage) : rapport seul, sans les contrôles d’aides. `CAL_BALANCE_DEBUG=<rayon>/<km/h>` et `CAL_TRAIL_DEBUG=<g latéral>/<frein>` (nombres formatés comme dans le code) trace un pas sur 20 du cas désigné ; avec `CAL_TRAIL=1`, `CAL_TRAIL_CLOSED=1` compare des amortissements de lacet et `CAL_TRAIL_VARIANTS=1` des variantes de véhicule.
 - **`RG_DUMP_SIMS=1`** : `FrontiereSimulationsScenarios` affiche les hachés de référence des simulations (`DUMP <nom> 0x…UL`) avant de les comparer.
-- `--write-session <véhicule|-> <spéciale|-> [--replay fichier] [--content racine] [--set option=valeur]` : écrit la requête de session du dossier utilisateur Godot (`SessionWriter`), comme le launcher ; utilisé par les scripts `tools/godot` (qui entrent ensuite `Main.tscn`) et `hitch-lap.ps1` (`--session`). La dernière ligne de la sortie est le chemin écrit.
+- `--write-session` (`RacingGame.DevTools`) `<véhicule|-> <spéciale|-> [--replay fichier] [--content racine] [--set option=valeur]` : écrit la requête de session du dossier utilisateur Godot (`SessionWriter`), comme le launcher ; utilisé par les scripts `tools/godot` (qui entrent ensuite `Main.tscn`) et `hitch-lap.ps1` (`--session`). La dernière ligne de la sortie est le chemin écrit.
 
 ## Véhicules : Porsche 992 et Mercedes-AMG GT3
 
@@ -370,16 +370,16 @@ Le signal est `SuspensionForceNewtons`. Pour la Porsche, la rugosité agit sur l
 
 - **Volant lâché** : `RG_DEBUG_WHEEL=1` ou `2` affiche la dynamique.
 - **Trace** : `--ffb-trace <fichier>` écrit un échantillon par pas (400 Hz) ; `--trace-decimation N` n’en garde qu’un sur N (N = 10 à 4 000 Hz). Colonnes : scénario, essai, pas, temps, validité, couple brut et moments de pivot gauche et droit, commandes (volant, accélérateur, frein, embrayage, frein à main, rapport), état de la voiture (vitesses, lacet, accélération latérale, rayon, direction réelle, position), `lateral_nm`, `vertical_nm`, `longitudinal_nm`, puis, pour chaque roue (`fl`, `fr`, `rl`, `rr`), contact, surface, charge, efforts, glissements, utilisation de l’adhérence, `mz`, `pivot`, chasse, torsion statique, composantes du pivot et rapport roue-colonne. Une ligne de pas zéro (non valide) ouvre chaque essai.
-- **Benchmarks** : `--ffb-benchmark cpu` (30 000 pas à 400 Hz après 10 000 pas de chauffe, coût par pas et par lot de 4 pas contre le budget de 1 ms) ; `--ffb-benchmark realtime` (cadence, retard de réveil, rattrapages, lots abandonnés, délai publication → envoi).
-- **Rejeu de trace** : `--ffb-replay <trace.csv> <traitement.csv>` repasse une trace par le processeur du jeu (`FfbReplay`) ; options `--gain` (0 à 100, défaut 100), `--filter-hz`, `--limit-percent`, `--reference-nm`, `--nominal-gain`, `--sign` et `--gain-ramp-ms`.
+- **Benchmarks** (`RacingGame.DevTools`) : `--ffb-benchmark cpu` (30 000 pas à 400 Hz après 10 000 pas de chauffe, coût par pas et par lot de 4 pas contre le budget de 1 ms) ; `--ffb-benchmark realtime` (cadence, retard de réveil, rattrapages, lots abandonnés, délai publication → envoi).
+- **Rejeu de trace** (`RacingGame.DevTools`) : `--ffb-replay <trace.csv> <traitement.csv>` repasse une trace par le processeur du jeu (`FfbReplay`) ; options `--gain` (0 à 100, défaut 100), `--filter-hz`, `--limit-percent`, `--reference-nm`, `--nominal-gain`, `--sign` et `--gain-ramp-ms`.
 
 Depuis la racine ; utiliser de nouveaux noms de fichiers CSV à chaque export :
 
 ```powershell
 New-Item -ItemType Directory -Force artifacts | Out-Null
 dotnet run --project src/RacingGame.Physics.Headless -c Release -- --ffb-trace artifacts/ffb-physique.csv
-dotnet run --project src/RacingGame.Physics.Headless -c Release -- --ffb-replay artifacts/ffb-physique.csv artifacts/ffb-35.csv --gain 35
-dotnet run --project src/RacingGame.Physics.Headless -c Release -- --ffb-benchmark cpu
+dotnet run --project src/RacingGame.DevTools -c Release -- --ffb-replay artifacts/ffb-physique.csv artifacts/ffb-35.csv --gain 35
+dotnet run --project src/RacingGame.DevTools -c Release -- --ffb-benchmark cpu
 ```
 
 Architecture, réglages et bilan : [force-feedback.md](../../docs/force-feedback.md).
@@ -424,7 +424,7 @@ Porsche 992, asphalte sec et mouillé ; les scénarios sont les méthodes de `Ff
 - `--limit <véhicule>` : banc de limite (`LimitBenchScenarios`), mesures L1-L12 (pneu isolé par essieu à 100 km/h, voiture en R 80 m) et F1-F2 (retour de force), chacune avec sa bande ; CSV dans `artifacts/calibrage-reel/<véhicule>_limit.csv` (à résumer par script). `--limit-wet <composé>` ajoute L1, L2, L6 et L7 du composé sur `TarmacWet`, sans bande ni CSV.
 - Bancs du groupe motopropulseur (`PowertrainBench`, plan 112) : essais G1 à G6 (moteur seul, frottements, inertie, turbo, rapports, transmission à couple imposé), H (énergie hybride), B1 à B3 (frein froid, μ(T), refroidissement du disque) et D1 (assistance de direction, sans modèle : aucune mesure). Un contrôle par véhicule, sans assertion de voiture complète, une ligne par essai face à sa cible ; seule une mesure non finie échoue. Lancement : `RG_ONLY="calibrage groupe motopropulseur"` (les quatre voitures) ou `RG_ONLY="calibrage groupe motopropulseur : indycar_2026_road"` ; sortie résumée sur la console.
 - Contrôle `Run` « retour de force : ligne droite et arrêt sans vibration… » : bruit du couple à la base avec un angle de volant quantifié, limites 0,15 et 0,5 N·m efficaces et crête.
-- `--lap <véhicule>` (avec `--stage`, `LapDriver.Report`) : tour lancé du pilote (F3, colonne) ; plusieurs minutes, hors `Run`.
+- `--lap <véhicule>` (`RacingGame.DevTools`, avec `--stage`, `LapDriverReport.Report`) : tour lancé du pilote (F3, colonne) ; plusieurs minutes, hors `Run`.
 - **Variante du bloc `physicsModel` (A/B)** : `variants/<véhicule>.physicsmodel.json` (bloc `physicsModel`, copié au binaire). `RG_PHYSICS_MODEL=<fichier>` pose ce bloc sur la voiture de référence (Porsche 992 GT3 R) pour tout contrôle ou banc lancé dans le processus (`PhysicsModelVariant`) ; sans la variable, le bloc livré du manifeste. Mode chantier ouvert (marqueur) : les `ECART` de la variante se consignent dans le fichier de calibrage GT3 R supprimé du dépôt (historique git : 0a6d8488).
 
 ## Mode chantier
@@ -438,4 +438,4 @@ Porsche 992, asphalte sec et mouillé ; les scénarios sont les méthodes de `Ff
 
 ## Calibration sur circuit : variables utiles
 
-`--stage <circuit> --lap <véhicule>` accepte `LAP_QSS_ONLY=1` (s’arrête après le temps quasi-statique et affiche l’enveloppe tous les 20 km/h) et `LAP_DEBUG=<fichier.csv>`. Pour recaler sur une télémétrie MoTeC, voir le [guide de calibration](../../docs/vehicle-calibration.md#recalage-sur-télémétrie-motec-2026-11-24-et-2026-11-25).
+`--stage <circuit> --lap <véhicule>` (`RacingGame.DevTools`) accepte `LAP_QSS_ONLY=1` (s’arrête après le temps quasi-statique et affiche l’enveloppe tous les 20 km/h) et `LAP_DEBUG=<fichier.csv>`. Pour recaler sur une télémétrie MoTeC, voir le [guide de calibration](../../docs/vehicle-calibration.md#recalage-sur-télémétrie-motec-2026-11-24-et-2026-11-25).

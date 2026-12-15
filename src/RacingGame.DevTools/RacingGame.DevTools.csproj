@@ -1,0 +1,23 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\RacingGame.Physics\RacingGame.Physics.csproj" />
+    <ProjectReference Include="..\RacingGame.Harness\RacingGame.Harness.csproj" />
+    <ProjectReference Include="..\RacingGame.Session\RacingGame.Session.csproj" />
+    <ProjectReference Include="..\RacingGame.ForceFeedback\RacingGame.ForceFeedback.csproj" />
+    <ProjectReference Include="..\RacingGame.AI\RacingGame.AI.csproj" />
+    <ProjectReference Include="..\RacingGame.Frontend\RacingGame.Frontend.csproj" />
+    <ProjectReference Include="..\RacingGame.Host\RacingGame.Host.csproj" />
+    <ProjectReference Include="..\RacingGame.Host.Native\RacingGame.Host.Native.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="..\..\content\surfaces\surfaces.json"
+          Link="surfaces\surfaces.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <None Include="..\RacingGame.Physics.Headless\variants\*.json" Link="variants\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <None Include="..\..\content\stages\**\*.json;..\..\content\stages\**\*.bin"
+          Link="stages\%(RecursiveDir)%(Filename)%(Extension)"
+          CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

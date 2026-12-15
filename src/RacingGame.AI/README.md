@@ -129,7 +129,7 @@ Coût mesuré : 0,4 s sur l'ovale (4 500 évaluations), 6 s à Imola (67 000). L
 | `CandidatesPerIteration` | Candidats par piste et par itération : le premier applique la mise à jour simple, les autres multiplient la croissance par un facteur aléatoire (graine) par tronçon de 16 nœuds ; le résultat dépend de ce nombre, jamais du degré de parallélisme | 1 |
 | `MaxParallelism` | Simulations simultanées (0 = tous les cœurs) ; ne change que la durée | 0 |
 
-L'outil `--lap` du headless (`LapDriver`) n'utilise pas `OptimalLapSearch` : il apprend avec sa propre boucle simplifiée (croissance de 1 %, plafond de 1,04, gain minimal de 0,05 s, réduction de 10 % autour d'un échec, arrêt après 3 itérations sans gain).
+L'outil `--lap` de `RacingGame.DevTools` (`LapDriver`) n'utilise pas `OptimalLapSearch` : il apprend avec sa propre boucle simplifiée (croissance de 1 %, plafond de 1,04, gain minimal de 0,05 s, réduction de 10 % autour d'un échec, arrêt après 3 itérations sans gain).
 
 Si le budget est épuisé (`StopReason` « iterations » ou « time »), le résultat est le meilleur tour valide déjà trouvé, au minimum le tour régulier, qui est toujours roulé (une durée maximale ne l'interrompt pas, et la recherche de ligne, bornée par `MaxEvaluations`, n'est pas interrompue non plus).
 

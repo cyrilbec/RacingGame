@@ -1,10 +1,11 @@
 using System.Diagnostics;
 using RacingGame.ForceFeedback;
+using RacingGame.Harness;
 using RacingGame.Physics;
 using RacingGame.Physics.Contracts;
 using RacingGame.Session;
 
-namespace RacingGame.Physics.Headless;
+namespace RacingGame.DevTools;
 
 internal static class FfbRealtimeCadenceBenchmark
 {

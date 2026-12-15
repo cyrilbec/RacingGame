@@ -5,7 +5,7 @@ using RacingGame.Frontend;
 using RacingGame.Physics.Track;
 using RacingGame.Session;
 
-namespace RacingGame.Physics.Headless;
+namespace RacingGame.DevTools;
 
 /// <summary>Exports the road frames, the GLB-to-ISO matrix and 200 projection checks.</summary>
 internal static class RoadFramesTool
