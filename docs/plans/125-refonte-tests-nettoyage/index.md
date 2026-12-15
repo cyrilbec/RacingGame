@@ -31,6 +31,7 @@ Objectif : plan 1 sur 3 de la [refonte des tests](../etudes/cadrage-refonte-test
 - Prompt 02 : 23 retraits appliqués, plus `WetGripScenarios.cs` entier, `TracksideBench`/`TracksideStudy` et 8 helpers orphelins ; `controles-apres-retraits.txt` identique à `controles-avant.txt` (769 suite, 40 banc, écart 0).
 - Prompt 03 : `RacingGame.Harness` créé (9 types dont FfbMeter, PhysicsModelVariant et CalibrationBenchSetup), `LapDriver` scindé en deux fichiers (RG0008), RG_LIST identique (769 suite, 40 banc, écart 0).
 - Prompt 04 : RacingGame.DevTools créé avec 7 outils purs (write-session, ffb-replay, ffb-benchmark, road-frames, bank-report, ai-diagnose, lap) ; Headless rend le code 2 pour ces drapeaux ; ScriptedDriver passé dans Harness ; RG_LIST identique (769 suite, 40 banc, écart 0).
+- Prompt 05 : 7 outils mêlés (gomme, drainage, rejeu, MLTP, check-vehicle, chassis) dans DevTools, 9 types partagés dans Harness, Headless rend le code 2 pour ces drapeaux ; RG_LIST identique (769 suite, 40 banc, écart 0) ; échecs préexistants non corrigés : gomme virage établi, gomme Sebring, export-mltp (Math.Clamp), chassis Sebring.
 
 ## Prompts
 
@@ -38,7 +39,7 @@ Objectif : plan 1 sur 3 de la [refonte des tests](../etudes/cadrage-refonte-test
 - [Prompt 02 — Retraits validés](prompt-02.md) — Fait — dépend de 01
 - [Prompt 03 — Bibliothèque RacingGame.Harness](prompt-03.md) — Fait — dépend de 02
 - [Prompt 04 — RacingGame.DevTools et outils purs](prompt-04.md) — Fait — dépend de 03
-- [Prompt 05 — Outils mêlés aux scénarios](prompt-05.md) — À faire — dépend de 04
+- [Prompt 05 — Outils mêlés aux scénarios](prompt-05.md) — Fait — dépend de 04
 - [Prompt 06 — Rapport de calibrage, fin de RunTuned](prompt-06.md) — À faire — dépend de 05
 - [Prompt 07 — Scripts Godot dans tests/godot](prompt-07.md) — À faire — dépend de 02
 - [Prompt 08 — Entrée unique tools/test.ps1](prompt-08.md) — À faire — dépend de 06, 07
