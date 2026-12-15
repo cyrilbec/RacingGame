@@ -15,21 +15,21 @@
    "id": "D1",
    "label": "a_y max, R 40 m",
    "group": "dry",
-   "min": 1.9,
-   "max": 2.4,
+   "min": 1.5,
+   "max": 1.8,
    "unit": "g",
    "confidence": "estimate",
-   "source": "journal rF2 du 2026-12-15 (Dallara IR18, Long Beach, alternés, tools/rf2/rf2_journal.py), référence de simulation : 2,0 à 2,25 g établis et 2,4 g au 98e centile entre 100 et 130 km/h"
+   "source": "journal rF2 du 2026-12-15 (Dallara IR18, Long Beach, alternés, tools/rf2/rf2_journal.py), référence de simulation : environ 1,8 g établi vers 93 km/h (les échantillons au-delà de 2,1 g sont des compressions, +1,4 m/s² vertical), ramené aux conditions du banc : gomme primaire froide (-5 %) et 921 kg contre 877 kg (-4 %)"
   },
   {
    "id": "D2",
    "label": "a_y max, 150 km/h",
    "group": "dry",
-   "min": 2.2,
-   "max": 2.8,
+   "min": 1.7,
+   "max": 2.1,
    "unit": "g",
    "confidence": "estimate",
-   "source": "est. : adhérence de plateau du journal rF2 du 2026-12-15 (Dallara IR18, Long Beach, alternés, tools/rf2/rf2_journal.py), référence de simulation (Fy/Fz 1,51 à 1,54 par essieu) et SCz 3,9 à 4,1 m² du même journal"
+   "source": "journal rF2 du 2026-12-15 (Dallara IR18, Long Beach, alternés, tools/rf2/rf2_journal.py), référence de simulation : 1,90 g au 90e centile entre 120 et 150 km/h (gomme alternative chaude), ramené à la gomme primaire froide et à 921 kg ; gomme alternative chaude mesurée à 1,95 g"
   },
   {
    "id": "D5",
@@ -146,11 +146,11 @@
    "id": "L7",
    "label": "chute longitudinale Fx(2 pic)/Fx(pic)",
    "group": "limit",
-   "min": 0.85,
-   "max": 0.97,
+   "min": 0.95,
+   "max": 1.0,
    "unit": "-",
    "confidence": "estimate",
-   "source": "reprise de la bande initiale de la 992 GT3 R (aucune mesure IndyCar)"
+   "source": "journal rF2 du 2026-12-15 (Dallara IR18, Long Beach, alternés, tools/rf2/rf2_journal.py), référence de simulation : Fx/Fz arrière 1,60 de κ 0,05 à 0,30 puis 1,56 à κ 0,35, sans chute"
   },
   {
    "id": "L8",
@@ -197,10 +197,10 @@
    "label": "dérive arrière max, gaz en virage",
    "group": "limit",
    "min": 0,
-   "max": 12,
+   "max": 90,
    "unit": "°",
    "confidence": "estimate",
-   "source": "journal rF2 du 2026-12-15 (Dallara IR18, Long Beach, alternés, tools/rf2/rf2_journal.py), référence de simulation : dérive arrière au 99e centile 4,3°, marge pour la glisse au gaz"
+   "source": "journal rF2 du 2026-12-15 (Dallara IR18, Long Beach, alternés, tools/rf2/rf2_journal.py), référence de simulation : non comparable, le pilote rF2 ne combine jamais 0,9·a_y max et 70 % de gaz en 1re (gaz > 0,95 au-delà de 1,3 g : 32 échantillons). Aux conditions rF2 (1,29 g, 72 % de gaz en 1re, 107 km/h), dérive arrière 1,9 à 2,4° contre 1,7° médiane et 3,1° au 95e centile"
   },
   {
    "id": "F1",

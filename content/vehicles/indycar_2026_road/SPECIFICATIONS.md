@@ -44,11 +44,11 @@ Honda Racing publie des diamètres gonflés de 635–660,4 mm à l’avant et de
 
 | Monte | Paramètres distinctifs au manifeste |
 |---|---|
-| Primaire (`slick`, défaut) | Grip latéral de pic AV/AR 1,89/1,95 sur asphalte sec, fenêtre 65–100 °C, taux d’usure 0,002. |
-| Alterné (`alternate`) | Grip latéral de pic AV/AR 1,99/2,05 sur asphalte sec, fenêtre 60–94 °C, taux d’usure 0,0032. |
+| Primaire (`slick`, défaut) | Grip latéral AV/AR 1,58/1,59 et longitudinal 1,49/1,62 sur asphalte sec, fenêtre 65–100 °C, taux d’usure 0,002. |
+| Alterné (`alternate`) | Grip latéral AV/AR 1,66/1,67 et longitudinal 1,55/1,69 sur asphalte sec, fenêtre 60–94 °C, taux d’usure 0,0032. |
 | Pluie (`wet`) | Sculptures 3 mm et évacuation 0,45 mm, fenêtre 40–75 °C, taux d’usure 0,005, sensibilité à la charge 0,14 (0,15 avant le 12 décembre 2026 : avec l’appui recalé, le rapport de pic au primaire sortait de la tolérance du grip déclaré). Profil mouillé plus adhérent que le slick et profil sec moins adhérent. |
 
-Communs aux trois montes (12 décembre 2026, estimations reprises de la 992 GT3 R faute de données Firestone) : thermique à trois nœuds (bande, carcasse, gaz ; capacités de bande 650/820 J/°C AV/AR, pression à froid 1,40 bar), méplats (4,5 mm/MJ, 3 mm au plus), carrossage (poussée 0,3 rad⁻¹, optimum 0,04 rad) et adhérence hors piste. Au calage du 15 décembre 2026 : grip latéral +8 % sur les trois composés, AV et AR ; dérive au pic de 4,5° (slick, alterné) et 5,5° (pluie) ; effort latéral à 90 % du plateau vers 2,5°, 99 % vers 4,5°, sans chute jusqu'à 8° dans rFactor 2. Sur le banc de cercle R160, qui maintient le virage une minute, le pneu avant extérieur atteint 145 °C et la voiture sort du rayon vers 193 km/h ; la 992 GT3 R fait de même vers 183 km/h. C’est une limite du banc, les cibles D1 et D2 restant dans leur bande.
+Communs aux trois montes (12 décembre 2026, estimations reprises de la 992 GT3 R faute de données Firestone) : thermique à trois nœuds (bande, carcasse, gaz ; capacités de bande 650/820 J/°C AV/AR, pression à froid 1,40 bar), méplats (4,5 mm/MJ, 3 mm au plus), carrossage (poussée 0,3 rad⁻¹, optimum 0,04 rad) et adhérence hors piste. Au calage du 15 décembre 2026 : grip latéral +8 % sur les trois composés, AV et AR (remplacé pour les deux montes sèches par le recalage du pneu ci-dessous) ; dérive au pic de 4,5° (slick, alterné) et 5,5° (pluie) ; effort latéral à 90 % du plateau vers 2,5°, 99 % vers 4,5°, sans chute jusqu'à 8° dans rFactor 2. Sur le banc de cercle R160, qui maintient le virage une minute, le pneu avant extérieur atteint 145 °C et la voiture sort du rayon vers 193 km/h ; la 992 GT3 R fait de même vers 183 km/h. C’est une limite du banc, les cibles D1 et D2 restant dans leur bande.
 
 Firestone confirme les trois usages et adapte ses spécifications à chaque épreuve. Les valeurs numériques de gomme, les courbes de glissement, la chasse, la relaxation, la rigidité, la masse, l’inertie, la pression, la thermique et l’usure sont des estimations de simulation. La pression de référence de 1,65 bar sert au modèle. Les 35 psi de la fiche sont la condition de mesure des diamètres. [Technologie INDYCAR](https://www.indycar.com/Fan-Info/INDYCAR-101/Technology) · [Firestone Racing](https://www.firestonetire.com/firestone-racing/indycar-experience/)
 
@@ -166,13 +166,31 @@ Visuel non traité : caméra de capot, éclairage d'habitacle, matériaux, feu d
 
 Référence : journal de l'IR18 à Long Beach, enregistré par `tools/rf2/rf2_journal.py` (pneus alternés, 20 L d'essence, volant 540°). Les paramètres issus de ce journal (direction, rotule, masses, freins, aéro, pneus) sont décrits dans les tableaux ci-dessus ; ce sont des estimations.
 
-Banc de limite : l'IndyCar y entre (classe `indycar`). Les bandes L1-L12 et F1-F3 se trouvent dans `targets/indycar_2026_road.json`, tirées du journal (confiance `estimate`). Mesures après calage : L1 4,5°, L8 0,914, L9 0,859, F1 10,4 N·m, F2 13,0 N·m ; D1 1,67 g, D2 1,90 g, D6 0,17 °/g, D7 0,25 °/g ; 0-100 km/h en 5,18 s. Ces mesures remplacent celles des bancs du 12 décembre 2026.
+Banc de limite : l'IndyCar y entre (classe `indycar`). Les bandes L1-L12 et F1-F3 se trouvent dans `targets/indycar_2026_road.json`, tirées du journal (confiance `estimate`).
 
-Écarts restants, non résolus :
+### Recalage du pneu sur le journal
 
-- L12 : tête-à-queue de 90° au gaz sur un cercle de 40 m, alors que rFactor 2 garde une dérive arrière ≤ 5° à 81 % de gaz moyen en virage.
-- Adhérence latérale en virage lent : 1,67 g contre 2,0 à 2,25 g dans rFactor 2.
-- Motricité : rFactor 2 donne 1,35 g d'accélération entre 70 et 130 km/h ; l'écart n'est pas chiffré ici.
-- Cause commune non identifiée.
+Le journal donne le plateau d'adhérence de l'IR18 selon la charge (gommes alternées, médianes) : latéral avant 1,56 à 1 950 N, arrière 1,58 à 2 430 N, traction arrière 1,61, avec une sensibilité à la charge de 0,06 à 0,09. Le plateau ne chute pas : Fx/Fz arrière vaut 1,60 de κ 0,05 à 0,30, Fy/Fz avant reste plat de 4,5 à 9° de dérive.
 
-Les empreintes IndyCar de `fingerprints/solver-m1.json` sont régénérées pour `PhysicsModelRevision` 12.
+Le pneu d'origine laissait le frottement de glisse par défaut de la brosse (0,7 en latéral, 0,8 au patinage) et atteignait son pic longitudinal vers κ 0,13. L'arrière patinait donc à fond (κ 0,37, μ 1,26) et l'accélération restait à 0,92-1,00 g entre 70 et 130 km/h.
+
+Manifeste recalé, montes sèches : frottement de glisse latéral 0,95 (vitesse de référence 8 m/s), au patinage 0,95, au blocage 0,93, glissement de pic 0,06, sensibilité à la charge 0,08, raideur longitudinale de brosse 13,8/15,0 MN/m² AV/AR (×2,46), grip ramené au plateau du journal (tableau ci-dessus). Le pneu pluie est inchangé.
+
+Mesures après recalage :
+
+| Mesure | Avant | Après | rFactor 2 |
+|---|---|---|---|
+| Accélération 70-130 km/h, alterné chaud | 1,00 g | 1,25 g | 1,02 à 1,14 g (médianes) |
+| Dérive AR à 72 % de gaz en 1re, 1,29 g, 107 km/h | 2,0 à 2,6° | 1,9 à 2,4° | 1,7° médiane, 3,1° au 95e centile |
+| Dérive AR à fond, même virage, primaire froid | 19° | 12° | non mesuré |
+| D1 (primaire froid) | 1,67 g | 1,59 g | environ 1,8 g établi vers 93 km/h, alterné chaud |
+| D2 (primaire froid) | 1,90 g | 1,89 g | 1,90 g au 90e centile entre 120 et 150 km/h |
+
+L'écart de virage n'était pas un défaut de pneu : le μ total au pic est le même que dans rFactor 2. Les anciennes cibles D1 et D2 venaient d'échantillons en compression (+1,4 m/s² vertical) et ne tenaient compte ni de la gomme (primaire froide au banc) ni de la masse (921 kg contre environ 877 kg pour l'IR18, d'après les charges des pneus). Les bandes D1, D2, L7 et L12 sont corrigées en conséquence ; L12 n'est pas comparable, car le pilote rFactor 2 ne combine jamais 0,9·a_y max et 70 % de gaz en 1re.
+
+Écarts restants :
+
+- L9 0,895 contre 0,67 dans rFactor 2 : l'allègement du volant à la limite reste trop faible ; un frottement de glisse plus bas ne l'améliore pas (0,907 à 0,85, 0,912 à 0,80). Piste : le couple d'auto-alignement (carrossage, carcasse).
+- L8 0,933 et L10 101° hors de leur bande estimée ; D5 125 m (121 m avant) hors de [65 ; 85] m, écart préexistant du banc de freinage sans modulation.
+
+Les empreintes IndyCar de `fingerprints/solver-m1.json` sont régénérées pour `PhysicsModelRevision` 13.

@@ -360,16 +360,16 @@
             "label": "Firestone Firehawk primaire",
             "compound": {
               "front": {
-                "longitudinalGrip": 1.63, "lateralGrip": 1.89, "peakSlipAngleDegrees": 4.5, "rollingResistance": 0.014,
-                "loadSensitivity": 0.14, "lateralRelaxationLengthMeters": 0.24,
-                "brakeSlip": { "peakSlipRatio": 0.15, "lockedGripFraction": 0.73 },
-                "tractionSlip": { "peakSlipRatio": 0.13, "spinningGripFraction": 0.80 }
+                "longitudinalGrip": 1.49, "lateralGrip": 1.58, "peakSlipAngleDegrees": 4.5, "rollingResistance": 0.014,
+                "loadSensitivity": 0.08, "lateralRelaxationLengthMeters": 0.24, "lateralSlidingGripFraction": 0.95, "slidingVelocityScaleMps": 8,
+                "brakeSlip": { "peakSlipRatio": 0.06, "lockedGripFraction": 0.93 },
+                "tractionSlip": { "peakSlipRatio": 0.06, "spinningGripFraction": 0.95 }
               },
               "rear": {
-                "longitudinalGrip": 1.69, "lateralGrip": 1.955, "peakSlipAngleDegrees": 4.5, "rollingResistance": 0.014,
-                "loadSensitivity": 0.14, "lateralRelaxationLengthMeters": 0.27,
-                "brakeSlip": { "peakSlipRatio": 0.15, "lockedGripFraction": 0.73 },
-                "tractionSlip": { "peakSlipRatio": 0.13, "spinningGripFraction": 0.80 }
+                "longitudinalGrip": 1.62, "lateralGrip": 1.59, "peakSlipAngleDegrees": 4.5, "rollingResistance": 0.014,
+                "loadSensitivity": 0.08, "lateralRelaxationLengthMeters": 0.27, "lateralSlidingGripFraction": 0.95, "slidingVelocityScaleMps": 8,
+                "brakeSlip": { "peakSlipRatio": 0.06, "lockedGripFraction": 0.93 },
+                "tractionSlip": { "peakSlipRatio": 0.06, "spinningGripFraction": 0.95 }
               }
             },
             "surfaces": {
@@ -383,16 +383,16 @@
             "modelOverrides": { "optimalMinC": 60, "optimalMaxC": 94, "wearRate": 0.0032, "wearGripLoss": 0.32 },
             "compound": {
               "front": {
-                "longitudinalGrip": 1.70, "lateralGrip": 1.987, "peakSlipAngleDegrees": 4.5, "rollingResistance": 0.015,
-                "loadSensitivity": 0.14, "lateralRelaxationLengthMeters": 0.24,
-                "brakeSlip": { "peakSlipRatio": 0.15, "lockedGripFraction": 0.73 },
-                "tractionSlip": { "peakSlipRatio": 0.13, "spinningGripFraction": 0.80 }
+                "longitudinalGrip": 1.55, "lateralGrip": 1.66, "peakSlipAngleDegrees": 4.5, "rollingResistance": 0.015,
+                "loadSensitivity": 0.08, "lateralRelaxationLengthMeters": 0.24, "lateralSlidingGripFraction": 0.95, "slidingVelocityScaleMps": 8,
+                "brakeSlip": { "peakSlipRatio": 0.06, "lockedGripFraction": 0.93 },
+                "tractionSlip": { "peakSlipRatio": 0.06, "spinningGripFraction": 0.95 }
               },
               "rear": {
-                "longitudinalGrip": 1.76, "lateralGrip": 2.052, "peakSlipAngleDegrees": 4.5, "rollingResistance": 0.015,
-                "loadSensitivity": 0.14, "lateralRelaxationLengthMeters": 0.27,
-                "brakeSlip": { "peakSlipRatio": 0.15, "lockedGripFraction": 0.73 },
-                "tractionSlip": { "peakSlipRatio": 0.13, "spinningGripFraction": 0.80 }
+                "longitudinalGrip": 1.69, "lateralGrip": 1.67, "peakSlipAngleDegrees": 4.5, "rollingResistance": 0.015,
+                "loadSensitivity": 0.08, "lateralRelaxationLengthMeters": 0.27, "lateralSlidingGripFraction": 0.95, "slidingVelocityScaleMps": 8,
+                "brakeSlip": { "peakSlipRatio": 0.06, "lockedGripFraction": 0.93 },
+                "tractionSlip": { "peakSlipRatio": 0.06, "spinningGripFraction": 0.95 }
               }
             },
             "surfaces": {
@@ -531,7 +531,7 @@
   "physicsModel": {
     "revision": 1,
     "front": {
-      "brushStiffnessLongitudinalNPerM2": 5600000,
+      "brushStiffnessLongitudinalNPerM2": 13800000,
       "brushStiffnessLateralNPerM2": 8760000,
       "carcassLongitudinalStiffnessNPerM": 489000,
       "carcassLateralStiffnessNPerM": 304000,
@@ -543,7 +543,7 @@
       "pressureRadialStiffnessFactor": 0.7, "pressureCarcassLongitudinalFactor": 0.5, "pressureCarcassLateralFactor": 0.5
     },
     "rear": {
-      "brushStiffnessLongitudinalNPerM2": 6100000,
+      "brushStiffnessLongitudinalNPerM2": 15000000,
       "brushStiffnessLateralNPerM2": 9600000,
       "carcassLongitudinalStiffnessNPerM": 528000,
       "carcassLateralStiffnessNPerM": 337000,
