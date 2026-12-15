@@ -39,7 +39,7 @@
   ],
   "soil": {"match": "^RATL_DIRT$"},
   "ground": {"style": "Varied", "tint": 0.25, "maxLuma": 0.13, "backlight": 0.7},
-  "vegetation": {"alphaCutoffFloor": 0.25},
+  "vegetation": {"alphaCutoffFloor": 0.25, "grass": {"gain": 0.75, "saturation": 1.45, "tint": [1.05, 1.0, 1.0]}, "foliage": {"gain": 1.5, "saturation": 0.7, "tint": [0.7, 1.0, 1.0]}},
   "nodes": [
     {"kind": "WindSway", "nodes": "(?i)^ballon_string_flags(\\.\\d+)?$"},
     {"kind": "KeepFullDetail", "nodes": "^(RATL_FENCE|RATL_FENCE2)$"}

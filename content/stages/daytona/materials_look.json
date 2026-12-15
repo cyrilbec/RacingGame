@@ -39,7 +39,7 @@
   ],
   "soil": {"match": "^(shldr_dayt_drymud_002_diff|terr_dayt_redtile_001_diff|terr_dayt_lakerubble_001_diff)$"},
   "ground": {"style": "Varied", "tint": 0.3},
-  "vegetation": {"alphaCutoffFloor": 0.25},
+  "vegetation": {"alphaCutoffFloor": 0.25, "grass": {"gain": 1.3, "saturation": 1.5, "tint": [0.78, 1.0, 0.78]}},
   "nodes": [
     {"kind": "WindSway", "nodes": "(?i)^(Us_flags_waving(_\\d+)?|FLAGS_LIT[1-3]|USA_Flag)$"}
   ]

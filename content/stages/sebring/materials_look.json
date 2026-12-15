@@ -21,6 +21,10 @@
     {"kind": "RoadTone", "match": ["ac_ml_0", "ac_ml_1", "ac_ml_2", "ac_ml_3", "ac_ml_9", "ac_ml_12", "ac_ml_13", "ac_ml_14", "ac_ml_15", "ac_ml_16", "ac_ml_17", "ac_ml_18", "ac_ml_20", "ac_ml_21", "ac_ml_23", "ac_ml_27"], "albedo": 1.5, "saturation": 0.4, "tint": [1.5, 1.5, 1.5]}
   ],
   "ground": {"style": "Varied", "tint": 0.3},
+  "vegetation": {
+    "grass": {"gain": 0.67, "saturation": 1.4, "tint": [0.82, 1.0, 1.0]},
+    "foliage": {"gain": 1.5, "saturation": 0.5, "tint": [1.0, 1.0, 1.0]}
+  },
   "nodes": [
     {"kind": "WindSway", "nodes": "(?i)flags_waving"}
   ]

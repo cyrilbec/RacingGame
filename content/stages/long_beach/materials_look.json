@@ -54,6 +54,8 @@
   "ground": {"style": "Varied", "tint": 0.3},
   "vegetation": {
     "alphaCutoffFloor": 0.25,
+    "grass": {"gain": 0.58, "saturation": 1.5, "tint": [0.68, 1.0, 0.75]},
+    "foliage": {"gain": 0.78, "saturation": 1.5, "tint": [0.6, 1.0, 0.8]},
     "haut": {"lodMeters": [25, 70, 180], "shadowLod": 1}
   },
   "water": [
