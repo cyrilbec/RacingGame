@@ -44,6 +44,8 @@ Objectif : remplacer la forme de chasse calée par une brosse discrétisée (`Di
 - Prompt 06 : couple de colonne de la 992 GT3 R à -2,4 % de 1,45 à 1,95 bar ; bande du scénario abaissée à -25 % / -1 % (physique fait foi, exception à « intouchable »), coefficients du contrat inchangés.
 - Prompt 07 : bloqué ; IndyCar R98 90,45 %, MzRatio 0,451, HF_sous 3,00e-4 (bandes tenues) ; Porsche 992 GT3 R R98 97,5 % (96-98 % pour tous les leviers, chasse mécanique dominante), MzRatio 1,26 dû à un régime parasite au-delà du pic (α > 4,7°, Mz alterne à chaque pas ; 0,39 hors parasite), HF_sous 4,16e-4.
 - Prompt 07 : le parasite relève de l'étape 5 de `DiscreteBrushModel` (classe fixée sur l'essai à v_s) ; il disparaît avec la carcasse latérale avant à 420 000 N/m. Travail non commité dans le worktree : bascule des deux `vehicle.json`, révision 8, contrôle `DecayExponent: 3f` retiré, `utilization = max(usage, saturation)` pour `discreteBrush` (hors contrat).
+- Prompt 07 (correctif) : parasite dû au point fixe explicite de l'étape 5, divergent dès que v_sx ≠ 0 (gain ≈ −2 en x), pas à la classe ; étape 5 résolue par Newton (6 itérations, sans constante) ; scénario `brosse parasite` (échoue avant, réussit après) ; cas « freinage combiné » régénéré.
+- Prompt 07 (correctif) : texture FFB Porsche 992 GT3 R R98 97,95 %, MzRatio 0,391, HF_sous 4,10e-4 ; IndyCar R98 98,56 % (90,45 % avant), MzRatio 0,455, HF_sous 3,02e-4 ; R98 hors bande pour les deux, laissé au jugement en jeu (décision de l'utilisateur) ; coût de l'étape 5 en hausse, banc à refaire.
 - Prompt 01 : AVERT du banc présents (boucle pilote 5,52 ms ; peloton 31 adversaires 1 000 Hz pluie, p99 5,10 ms), non confirmés au repos ; FAIL json et hôte préexistants, non analysés.
 
 ## Prompts
