@@ -89,7 +89,6 @@
 216;mise en page ou résolution (HUD, écran de bord, textures) portée de Godot vers Unreal avant ce contrôle
 292;mise en page ou résolution (HUD, écran de bord, textures) portée de Godot vers Unreal avant ce contrôle
 3.17;réglage visuel (seuil, gain, teinte, fréquence) de shader ou d'import porté de Godot vers Unreal avant ce contrôle
-31.32;réglage visuel (seuil, gain, teinte, fréquence) de shader ou d'import porté de Godot vers Unreal avant ce contrôle
 33.33;réglage visuel (seuil, gain, teinte, fréquence) de shader ou d'import porté de Godot vers Unreal avant ce contrôle
 37.1;réglage visuel (seuil, gain, teinte, fréquence) de shader ou d'import porté de Godot vers Unreal avant ce contrôle
 51.7;réglage visuel (seuil, gain, teinte, fréquence) de shader ou d'import porté de Godot vers Unreal avant ce contrôle

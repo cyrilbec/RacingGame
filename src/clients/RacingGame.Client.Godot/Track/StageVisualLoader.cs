@@ -34,13 +34,13 @@ internal static class StageVisualLoader
                 StageMaterials.ApplyHiddenNodes(visual, package, roles.HiddenNodes);
                 StageMaterials.LowerTyreMarkLayer(visual);
                 StageMaterials.ApplySoil(visual, description?.SoilMaterials ?? []);
-                if (description is not null && session is not null) StageMaterials.ApplyGrass(session, visual, package, description.Grass, description.GrassMaterials, description.RoadMaterials, roles.SoilLook, look.Ground, layers);
+                if (description is not null && session is not null) StageMaterials.ApplyGrass(session, visual, package, description.Grass, description.GrassMaterials, description.RoadMaterials, roles.SoilLook, look.Ground, layers, look.Vegetation?.Grass);
                 if (StageMaterials.ApplyRoad(visual, description?.RoadMaterials ?? [], roles.Road, layers.RoadTone) > 0)
                     visual.SetMeta(StageMaterials.RoadStateMeta, true);
                 StageMaterials.ApplySlabLook(visual, layers.SlabTint);
                 if (description is not null) StageMaterials.ApplyFamilies(visual, package, description.SurfaceFamilies, layers, description.WallGround);
                 StageMaterials.ApplyAlphaHash(visual);
-                StageMaterials.ApplyFoliage(visual, package, description?.FoliageMaterials ?? []);
+                StageMaterials.ApplyFoliage(visual, package, description?.FoliageMaterials ?? [], look.Vegetation?.Foliage);
                 StageMaterials.ApplyNodeBehaviors(visual, package, look.Nodes);
                 StageMaterials.ApplyWater(visual, package, look.Water);
                 if (description is not null)

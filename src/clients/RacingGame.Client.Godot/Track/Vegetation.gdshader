@@ -23,6 +23,8 @@ uniform float backlight_scale = 0.45;
 uniform float alpha_mip_scale = 0.25;
 // Alpha rejeté sous ce seuil, sans trame (0 : rien ne change).
 uniform float alpha_floor : hint_range(0.0, 0.45) = 0.0;
+// Matrice de couleur vegetation.foliage (contrat) des feuilles, identité par défaut.
+uniform mat3 color_tone = mat3(1.0);
 
 #include "res://Track/Wind.gdshaderinc"
 #include "res://Track/Season.gdshaderinc"
@@ -102,6 +104,7 @@ void fragment() {
 	}
 	ALBEDO = rgs_color(leaf ? rgs_summer(base.rgb, UV) : base.rgb, tree_h) * COLOR.rgb;
 	if (leaf) {
+		ALBEDO = max(color_tone * ALBEDO, vec3(0.0));
 		// Les mipmaps moyennent l'alpha : de loin, le feuillage deviendrait translucide et ne se remplirait que de près.
 		// L'alpha est regonflé selon le niveau de mipmap, puis sa transition est resserrée à un pixel autour du seuil.
 		vec2 texel = UV * vec2(textureSize(albedo_tex, 0));

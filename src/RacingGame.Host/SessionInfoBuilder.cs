@@ -150,10 +150,11 @@ internal static class SessionInfoBuilder
         {
             Kind = Enum.Parse<SurfaceLayerKind>(l.Kind), Match = l.Match, MinQuality = Enum.Parse<HostRenderQuality>(l.MinQuality),
             Strength = l.Strength, Tint = l.Tint, Cells = l.Cells, AlbedoMax = l.AlbedoMax, JointSpacing = l.JointSpacing, Top = l.Top,
-            Wear = l.Wear, Tile = l.Tile, Relief = l.Relief, Pebble = l.Pebble, TintScale = l.TintScale, Albedo = l.Albedo, Roughness = l.Roughness,
+            Wear = l.Wear, Tile = l.Tile, Relief = l.Relief, Pebble = l.Pebble, TintScale = l.TintScale, Color = l.Color is { } c ? Matrix(c) : null, Roughness = l.Roughness,
         })],
         Ground = v.Ground is { } g ? new GroundLook((GroundStyle)g.Style, g.Tint, g.MaxLuma, g.Backlight) : null,
-        Vegetation = v.AlphaCutoffFloor is { } floor ? new VegetationLook(floor) : null,
+        Vegetation = v.AlphaCutoffFloor is not null || v.Grass is not null || v.Foliage is not null
+            ? new VegetationLook(v.AlphaCutoffFloor, v.Grass is { } grass ? Matrix(grass) : null, v.Foliage is { } foliage ? Matrix(foliage) : null) : null,
         Water = [.. v.Water.Select(w => new WaterSurface { Kind = Enum.Parse<WaterKind>(w.Kind), Match = w.Match })],
         Nodes = [.. v.Nodes.Select(n => new NodeBehavior
         {
@@ -162,6 +163,8 @@ internal static class SessionInfoBuilder
         Emitters = [.. v.Emitters.Select(j => new Emitter(EmitterKind.WaterJet, j.At, j.Height, j.Lean))],
         Lights = [.. v.Lights.Select(l => new PunctualLight(LightKind.Point, l.Position, l.Color, l.Range, l.Energy, l.CastsShadows))],
     };
+
+    private static ColorMatrix Matrix(RacingGame.Frontend.Scene.ColorMatrix m) => new(m.M00, m.M01, m.M02, m.M10, m.M11, m.M12, m.M20, m.M21, m.M22);
 
     private static StageRolesInfo Roles(StageRoles r) => new()
     {

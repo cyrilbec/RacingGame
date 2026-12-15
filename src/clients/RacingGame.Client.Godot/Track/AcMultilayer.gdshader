@@ -35,6 +35,8 @@ uniform float specular_level : hint_range(0.0, 1.0) = 0.3;
 uniform float anti_tiling : hint_range(0.0, 1.0) = 1.0;
 global uniform float rg_offroad_wetness;
 #include "res://Track/GrassSeason.gdshaderinc"
+uniform mat3 grass_tone = mat3(1.0);    // matrice de couleur vegetation.grass (contrat) du sol d'herbe, identité par défaut
+uniform mat3 color_tone = mat3(1.0);    // matrice de couleur du calque RoadTone (contrat) des surfaces en dur, identité par défaut
 uniform bool grass_surface = false;     // sol d'herbe des textures AC (classe herbe) : teinte jaunie selon la saison
 #include "res://Track/WetGround.gdshaderinc"
 uniform bool road_state = false;        // route ou vibreur cuit (UV2) : applique l'état de route
@@ -113,13 +115,14 @@ void fragment() {
 		float h2 = hash(cell + vec2(19.3, 1.9));
 		albedo *= (1.0 + slab_tint * (h1 - 0.5) * 2.0) * vec3(1.0 + 0.35 * slab_tint * (h2 - 0.5), 1.0, 1.0 - 0.5 * slab_tint * (h2 - 0.5));
 	}
+	albedo = max(color_tone * albedo, vec3(0.0));   // calque RoadTone : après la teinte par dalle, avant le détail d'asphalte et l'éclairage
 	float verge_soil_weight = 0.0;
 	if (grass_ground && replace_base && verge_on()) albedo = verge_ground(albedo, (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xz, verge_soil_weight);
 	// Humidité hors piste : sols teintés (herbe, terre) ; les surfaces en dur (mode modulate) reçoivent la carte d'eau ou,
 	// hors carte, le film paved_wet_film.
 	bool paved = use_base && !replace_base;
 	float ground_wet = paved ? 0.0 : rg_offroad_wetness;
-	if (grass_surface && replace_base) albedo = grass_season(albedo);
+	if (grass_surface && replace_base) albedo = max(grass_tone * grass_season(albedo), vec3(0.0));
 	else if (!road_on && !paved) albedo = season_far(albedo);
 	ALBEDO = wet_ground(albedo, ground_wet);
 

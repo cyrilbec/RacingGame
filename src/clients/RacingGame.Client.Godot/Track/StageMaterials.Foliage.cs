@@ -1,4 +1,5 @@
 using Godot;
+using RacingGame.Host;
 
 namespace RacingGame.Client.Godot.Track;
 
@@ -21,12 +22,13 @@ internal static partial class StageMaterials
     /// <see cref="ApplyAlphaHash"/>. Sans <see cref="RenderFeature.WindTrees"/>, rien ne change.
     /// Journal : <c>FEUILLAGE id surfaces=n materiaux=noms</c>. Retourne le nombre de surfaces converties.
     /// </summary>
-    internal static int ApplyFoliage(Node3D visual, string packageDirectory, IReadOnlyList<string> foliageMaterials)
+    internal static int ApplyFoliage(Node3D visual, string packageDirectory, IReadOnlyList<string> foliageMaterials, ColorMatrix? foliageTone = null)
     {
         if (!RenderQualitySettings.Has(RenderFeature.WindTrees)) return 0;
         HashSet<string> foliageNames = [.. foliageMaterials];
         Shader oneSided = GD.Load<Shader>(FoliageShaderPath), twoSided = GD.Load<Shader>(FoliageTwoSidedShaderPath);
         Dictionary<(BaseMaterial3D, int), ShaderMaterial> converted = [];
+        Basis tone = ToneBasis(foliageTone);
         Dictionary<string, ArrayMesh> anchored = [];
         long started = System.Diagnostics.Stopwatch.GetTimestamp();
         int surfaces = 0;
@@ -51,7 +53,7 @@ internal static partial class StageMaterials
             {
                 int slot = FoliageSlots[rebuilt][surface];
                 if (!converted.TryGetValue((material, slot), out ShaderMaterial? foliage))
-                    converted[(material, slot)] = foliage = FoliageSurface(material.CullMode == BaseMaterial3D.CullModeEnum.Disabled ? twoSided : oneSided, material, slot);
+                    converted[(material, slot)] = foliage = FoliageSurface(material.CullMode == BaseMaterial3D.CullModeEnum.Disabled ? twoSided : oneSided, material, slot, tone);
                 instance.SetSurfaceOverrideMaterial(surface, foliage);
                 surfaces++;
             }
@@ -63,7 +65,7 @@ internal static partial class StageMaterials
         return surfaces;
     }
 
-    private static ShaderMaterial FoliageSurface(Shader shader, BaseMaterial3D original, int slot)
+    private static ShaderMaterial FoliageSurface(Shader shader, BaseMaterial3D original, int slot, Basis tone)
     {
         ShaderMaterial material = new() { Shader = shader, ResourceName = original.ResourceName };
         material.SetShaderParameter("albedo_tex", original.AlbedoTexture);
@@ -82,6 +84,7 @@ internal static partial class StageMaterials
         material.SetShaderParameter("metallic_value", original.Metallic);
         material.SetShaderParameter("specular_value", original.MetallicSpecular);
         material.SetShaderParameter("anchor_slot", slot);
+        material.SetShaderParameter("color_tone", tone);
         material.SetShaderParameter("wake_on", RenderQualitySettings.Has(RenderFeature.WindWake));
         return material;
     }

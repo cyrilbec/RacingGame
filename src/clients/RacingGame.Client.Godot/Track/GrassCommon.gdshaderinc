@@ -6,6 +6,7 @@ uniform bool use_texture = true;
 uniform vec2 uv_scale = vec2(1.0);
 uniform vec2 uv_offset = vec2(0.0);
 uniform vec3 tint : source_color = vec3(1.0);
+uniform mat3 color_tone = mat3(1.0);                                // matrice de couleur vegetation.grass (contrat), identité par défaut
 uniform vec3 plain_color : source_color = vec3(0.33, 0.40, 0.18);   // sans texture
 uniform vec3 soil_color : source_color = vec3(0.29, 0.23, 0.16);    // terre à nu
 global uniform sampler2D rg_grass_damage : filter_linear, repeat_disable;

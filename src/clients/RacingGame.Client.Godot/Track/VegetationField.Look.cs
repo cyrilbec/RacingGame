@@ -20,6 +20,20 @@ internal sealed partial class VegetationField
         }
     }
 
+    // Matrice de couleur du feuillage (vegetation.foliage) : feuilles des matériaux d'essence et imposteurs ; identité sans matrice publiée.
+    private void SetFoliageTone(ColorMatrix? matrix)
+    {
+        Basis tone = StageMaterials.ToneBasis(matrix);
+        foreach (Group group in _groups)
+        foreach (Mesh mesh in group.Model.Meshes)
+        {
+            if (mesh is QuadMesh quad) ((ShaderMaterial)quad.Material).SetShaderParameter("color_tone", tone);
+            else
+                for (int s = 0; s < mesh.GetSurfaceCount(); s++)
+                    (mesh.SurfaceGetMaterial(s) as ShaderMaterial)?.SetShaderParameter("color_tone", tone);
+        }
+    }
+
     private int _seasonVersion = -1;
 
     /// <summary>
@@ -46,7 +60,10 @@ internal sealed partial class VegetationField
                 group.Bare.Tried = true;
                 group.Bare.Model = LoadModel(Library, species, group.Variant, bare: true);
                 if (group.Bare.Model?.Meshes[Impostor] is QuadMesh { Material: ShaderMaterial bareQuad } && group.Model.Meshes[Impostor] is QuadMesh { Material: ShaderMaterial leafyQuad })
+                    {
                     bareQuad.SetShaderParameter("alpha_floor", leafyQuad.GetShaderParameter("alpha_floor"));
+                    bareQuad.SetShaderParameter("color_tone", leafyQuad.GetShaderParameter("color_tone"));
+                }
             }
             bool showBare = wantBare && group.Bare.Model is not null;
             if (showBare != group.Bare.Shown)

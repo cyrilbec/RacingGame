@@ -132,7 +132,7 @@ float k = saturate(x / len);
 float seed = Origin.y * 0.0073 - Origin.x * 0.0137;
 float blow = saturate(WindU / {rg_constants.host_constant("RG_FLAG_WAVE_FULL_WIND_MPS")});
 float g1 = sin(Time * 0.7 + seed);
-float g2 = sin(Time * 1.93 + seed * 3.1);
+float g2 = sin(Time * {rg_constants.host_constant("RG_FLAG_WAVE_GUST_SPEED")} + seed * 3.1);
 float gust = (0.75 + 0.15 * g1 + 0.1 * g2) * lerp({rg_constants.host_constant("RG_FLAG_WAVE_CALM_SHARE")}, 1.0, blow);
 float w1 = 6.2832 / ({rg_constants.host_constant("RG_FLAG_WAVE_FLAP_WAVELENGTH_METERS")} * size);
 float w2 = 6.2832 / ({rg_constants.host_constant("RG_FLAG_WAVE_RIPPLE_WAVELENGTH_METERS")} * size);
@@ -148,9 +148,9 @@ float whip = 0.4 + 0.9 * k;
 float z = a1 * s1 + a2 * whip * s2;
 """
 
-# 0.362 et 0.932 : cos et sin de 1,2 rad. Tombé sans vent, nul au-delà de 6 m ; le tissu raccourcit d'autant.
+# Tombé sans vent, nul au-delà de 6 m ; le tissu raccourcit d'autant.
 FLAG_OFFSET_HLSL = FLAG_HLSL + f"""float droop = {rg_constants.host_constant("RG_FLAG_WAVE_CALM_DROOP")} * (1.0 - blow) * saturate(2.0 - len / 3.0);
-float lift = (0.25 * a1 * (0.362 * s1 + 0.932 * c1) - 0.04 * size * k - droop * len * k) * k;
+float lift = (0.25 * a1 * (cos({rg_constants.host_constant("RG_FLAG_WAVE_LIFT_PHASE_RAD")}) * s1 + sin({rg_constants.host_constant("RG_FLAG_WAVE_LIFT_PHASE_RAD")}) * c1) - 0.04 * size * k - droop * len * k) * k;
 float shrink = 0.67 * droop * droop * len * k * k * k;
 return (Side * (z * k) - Axis * shrink + float3(0.0, 0.0, lift)) * 100.0;"""
 

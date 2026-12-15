@@ -4,7 +4,7 @@ Clés lues dans `content/stages/<id>/trackside_physics.json` (objets[].visuals[]
 Un nœud GLB `replace` donne un maillage `SM_TS_<stage>_<node>` (copie du maillage importé ; l'original n'est pas placé dans la carte).
 Table produite : Content/Imported/Stages/<stage>/trackside_visuals.json, format 1 :
   nodes      : {nom de nœud GLB : chemin du maillage SM_TS_*}
-  placements : [{file, indices: [[premier, nombre], ...]}]  (trackside.json / dressing.json en replace, masqués à l'exécution par clé fichier#rang)
+  placements : [{file, indices: [[premier, nombre], ...]}]  (fichiers de placement du circuit en replace, masqués à l'exécution par clé fichier#rang)
 Journal : RG_IMPORT trackside_visuals.
 """
 import json

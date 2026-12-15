@@ -139,7 +139,7 @@ internal static class VocabulaireScenarios
         foreach (Match road in Regex.Matches(values["roadLook"], @"\s*([^{}]+)\{([^}]*)\}"))
         {
             Dictionary<string, string> tone = road.Groups[2].Value.Split(';').Select(p => p.Split('=')).ToDictionary(p => p[0], p => p[1]);
-            Add(result, "layers.RoadTone", $"{road.Groups[1].Value}|{tone.GetValueOrDefault("albedo", "-")},{tone.GetValueOrDefault("roughness", "-")}");
+            Add(result, "layers.RoadTone", $"{road.Groups[1].Value}|{Diagonal(tone.GetValueOrDefault("color"))},{tone.GetValueOrDefault("roughness", "-")}");
         }
 
         Add(result, "ground", values["grass"]);
@@ -171,14 +171,19 @@ internal static class VocabulaireScenarios
                 "WallBlocks" => $"{Text(Get(layer, "MinQuality"))}|{Fields(layer, "AlbedoMax", "JointSpacing", "Top", "Wear")}",
                 "SlabTint" => $"{Text(Get(layer, "Tint"))}|{Text(Get(layer, "Cells"))}",
                 "SoilDetail" => Fields(layer, "Tile", "Relief", "Pebble", "TintScale"),
-                "RoadTone" => Fields(layer, "Albedo", "Roughness"),
+                "RoadTone" => Fields(layer, "Color", "Roughness"),
                 _ => "?",
             };
             foreach (string m in Names(layer, "Match")) Add(result, "layers." + kind, $"{m}|{values}");
         }
         if (Get(look, "Ground") is { } ground)
             Add(result, "ground", $"{StyleNumber(Get(ground, "Style"))}|{Text(Get(ground, "Tint"))}|{Text(Get(ground, "MaxLuma"))}|{Text(Get(ground, "Backlight"))}");
-        if (Get(look, "Vegetation") is { } vegetation && Get(vegetation, "AlphaCutoffFloor") is { } floor) Add(result, "vegetation", Text(floor));
+        if (Get(look, "Vegetation") is { } vegetation)
+        {
+            if (Get(vegetation, "AlphaCutoffFloor") is { } floor) Add(result, "vegetation", Text(floor));
+            foreach (string name in new[] { "Grass", "Foliage" })
+                if (Get(vegetation, name) is { } matrix) Add(result, "vegetation." + name, Text(matrix));
+        }
         foreach (object water in Items(look, "Water"))
             foreach (string m in Names(water, "Match")) Add(result, "water", $"{m}|{Text(Get(water, "Kind")).ToLowerInvariant()}");
         foreach (object behavior in Items(look, "Nodes"))
@@ -191,11 +196,17 @@ internal static class VocabulaireScenarios
     /// <summary>Le JSON natif écrit le nom du style, le cœur porte l'énumération ; les attendus, son numéro.</summary>
     private static int StyleNumber(object? style) => Convert.ToInt32(style is string name ? Enum.Parse<GroundStyle>(name) : style);
 
+    /// <summary>Matrice diagonale (facteur linéaire) en neuf nombres ; sans valeur : « - » (matrice absente).</summary>
+    private static string Diagonal(string? factor) => factor is null ? "-" : factor.Contains(',') ? factor : string.Join(",", Enumerable.Range(0, 9).Select(i => i % 4 == 0 ? factor : "0"));
+
+    /// <summary>Clés omises du JSON natif quand elles sont nulles (matrices de couleur).</summary>
+    private static readonly string[] OmittedWhenNull = ["Color", "Grass", "Foliage"];
+
     private static object? Get(object target, string name)
     {
         if (target is JsonElement json)
             return json.TryGetProperty(JsonNamingPolicy.CamelCase.ConvertName(name), out JsonElement member) ? FromJson(member)
-                : throw new InvalidOperationException($"clé JSON {name} absente");
+                : OmittedWhenNull.Contains(name) ? null : throw new InvalidOperationException($"clé JSON {name} absente");
         return (target.GetType().GetProperty(name) ?? throw new InvalidOperationException($"propriété {target.GetType().Name}.{name} absente")).GetValue(target);
     }
 
@@ -224,6 +235,7 @@ internal static class VocabulaireScenarios
         float f => FrontiereMateriauxScenarios.N(f),
         Vector2 v => $"{Text(v.X)},{Text(v.Y)}",
         Vector3 v => $"{Text(v.X)},{Text(v.Y)},{Text(v.Z)}",
+        ColorMatrix m => string.Join(",", new[] { m.M00, m.M01, m.M02, m.M10, m.M11, m.M12, m.M20, m.M21, m.M22 }.Select(f => Text(f))),
         ITuple t => string.Join(",", Enumerable.Range(0, t.Length).Select(i => Text(t[i]))),
         string s => s,
         IEnumerable list => string.Join(",", list.Cast<object>().Select(Text)),

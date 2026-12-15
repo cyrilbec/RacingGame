@@ -17,7 +17,7 @@ internal static partial class StageMaterials
     /// <see cref="ApplySoil"/>, qui la vide. Les vibreurs de la route cuite écartent les brins qu'ils recouvrent.
     /// Retourne le nombre de surfaces couvertes de brins.
     /// </summary>
-    internal static int ApplyGrass(IGameSession session, Node3D visual, string packageDirectory, GrassInfo grassInfo, IReadOnlyList<string> grassMaterials, IReadOnlyList<RoadMaterialInfo> baked, IReadOnlyList<string> soilRole, GroundLook? look, SurfaceLayers layers)
+    internal static int ApplyGrass(IGameSession session, Node3D visual, string packageDirectory, GrassInfo grassInfo, IReadOnlyList<string> grassMaterials, IReadOnlyList<RoadMaterialInfo> baked, IReadOnlyList<string> soilRole, GroundLook? look, SurfaceLayers layers, ColorMatrix? grassTone = null)
     {
         Shader groundShader = GD.Load<Shader>(GrassShaderPath), bladeShader = GD.Load<Shader>(GrassBlades.ShaderPath);
         GrassMaterials = [.. grassMaterials];
@@ -33,6 +33,7 @@ internal static partial class StageMaterials
         }
         ApplySoilLook(visual, soilRole, layers.SoilDetail);
         float maxLuma = look?.MaxLuma ?? 0f, backlight = look?.Backlight ?? 0f;
+        Basis tone = ToneBasis(grassTone);
         RenderingServer.GlobalShaderParameterSet("rg_ground_tint", look?.Tint ?? 0f);
         Dictionary<Material, (int Index, ShaderMaterial? Ground)> converted = [];
         List<ShaderMaterial> blades = [];
@@ -48,6 +49,7 @@ internal static partial class StageMaterials
                 if (!converted.TryGetValue(source, out (int Index, ShaderMaterial? Ground) grass))
                 {
                     ShaderMaterial blade = new() { Shader = bladeShader, ResourceName = source.ResourceName };
+                    blade.SetShaderParameter("color_tone", tone);
                     ShaderMaterial? ground = null;
                     Texture2D? texture;
                     Color tint = Colors.White;
@@ -59,6 +61,7 @@ internal static partial class StageMaterials
                         Vector2 scale = new(original.Uv1Scale.X, original.Uv1Scale.Y), offset = new(original.Uv1Offset.X, original.Uv1Offset.Y);
                         GrassLook(ground, texture, scale, offset, tint);
                         GrassLook(blade, texture, scale, offset, tint);
+                        ground.SetShaderParameter("color_tone", tone);
                         ground.SetShaderParameter("max_luma", Math.Clamp(maxLuma, 0f, 2f));
                         ground.SetShaderParameter("backlight_specular", Math.Clamp(backlight, 0f, 1f));
                     }
@@ -68,6 +71,7 @@ internal static partial class StageMaterials
                         texture = layer.Texture;
                         GrassLook(blade, texture, Vector2.One * layer.Tile, Vector2.Zero, tint);
                         multilayer.SetShaderParameter("grass_surface", true);
+                        multilayer.SetShaderParameter("grass_tone", tone);
                         if (varied) multilayer.SetShaderParameter("grass_ground", true);
                     }
                     else continue;
