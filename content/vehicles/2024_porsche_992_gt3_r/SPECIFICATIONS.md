@@ -285,7 +285,7 @@ Résultat : 0-100 3,82 s, 0-200 9,86 s, 100-200 5,97 s, pointe 272 km/h, SCx de 
 
 ## Pneu sec
 
-Mesures `--limit 2024_porsche_992_gt3_r` (L1 à L7, bandes `estimate` guidant le réglage par exception) puis `--calibrate`. L1 à L7 sont dans leur bande aux deux essieux (L2 0,889 en bord de bande), D1 1,67 g et D2 1,79 g (aucun réglage de grip ni d'appui), E1 à E5 tenues (0-100 3,82 s, pointe 272 km/h), P1 100,7 s. La fiche `tools/content/tire_sheets/porsche_992_gt3r_dry.json` est alignée sur le manifeste (exposant de charge de la dérive au pic 0,3, exposant de chasse 3,0) et le fragment du composé est contrôlé par `tools/content/tire_sheet.py --check`. Le freinage (`brakeSlip` 0,16), le grip et la sensibilité à la charge sont ceux du manifeste, sans réglage.
+Mesures `--limit 2024_porsche_992_gt3_r` (L1 à L7, bandes `estimate` guidant le réglage par exception) puis `--calibrate`. L1 à L7 sont dans leur bande aux deux essieux (L2 0,889 en bord de bande), D1 1,67 g et D2 1,79 g (aucun réglage de grip ni d'appui), E1 à E5 tenues (0-100 3,82 s, pointe 272 km/h), P1 100,7 s. La fiche `tools/content/tire_sheets/porsche_992_gt3r_dry.json` est alignée sur le manifeste (composé et paramètres de brosse des deux essieux), contrôlée par `tools/content/tire_sheet.py --check` ; ses courbes Mz viennent de la brosse discrétisée (MzRatio 0,38 à l'avant à charge nominale). Le freinage (`brakeSlip` 0,16), le grip et la sensibilité à la charge sont ceux du manifeste, sans réglage.
 
 | Réglage | Valeur | Mesure | Source ou calcul |
 |---|---|---|---|
