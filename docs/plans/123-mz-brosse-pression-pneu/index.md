@@ -50,6 +50,8 @@ Objectif : remplacer la forme de chasse calée par une brosse discrétisée (`Di
 - Prompt 07 : non validé ; banc : AVERT peloton aggravé à 2 travailleurs (sec 916 pas/s et 85 abandons, contre 1 000 et 0 sur `main`), repli `OpponentElementCount` prévu au prompt 08 ; R98 hors bande (Porsche 97,95 %, IndyCar 98,56 %) : l'utilisateur choisit de revoir la chasse mécanique (sources publiques), R98 redevient bloquant ; `direction IndyCar : poids du volant` 23,5 N·m pour 28 minimum (27,7 sur `main`, déjà en échec).
 - Prompt 07 (géométrie) : bloqué ; chasses de pivot estimées, sans source directe (repère public : 7 à 10° sur des 991 GT3) ; 992 GT3 R à 7° : R98 94,5 % (sous 92 % il faut ≈ 6°) ; IndyCar à 32 mm de chasse au sol : R98 93,2 % mais volant 15,4 N·m (28 requis) ; R98 et poids du volant viennent du même terme F_y × chasse au sol, rien modifié ; tableau des sources dans contrat-reference.md (non commité).
 - Prompt 07 (repli, commit 7bc68ac1) : bande R98 relevée à 75-99 % (décision de l'utilisateur : l'ancienne bande reprenait le modèle calé, sans source) ; adversaires à `OpponentElementCount` = 10 via `SimulationSetup.BrushElements`, joueur à `ElementCount` = 32 ; peloton 1 000 Hz à parité avec `main` mesuré dans le même passage (machine non au repos absolu : `main` aussi en AVERT) ; bancs 2 000 Hz sans AVERT ; coût du pas du joueur en hausse (jusqu'à ≈ 2× à 2 000 Hz), sans AVERT.
+- Prompt 08 (commit dc6c1d36) : Cup et AMG basculées, `PhysicsModelRevision` 9, empreintes régénérées ; ancienne voie retirée (`TireTangentModel`, `TireModelKind`/`tireModel`, `TrailShape`, `PneumaticTrailSpec`/`pneumaticTrail`, `pressureGrip`, `PressureSensitivity`, `TrailLoss`), refusée par le chargeur ; types restants dans `TireTangentTypes.cs`.
+- Prompt 08 : Cup R98 95,98 % / MzRatio 0,445 / HF_sous 3,30e-4 ; AMG 95,88 % / 0,442 / 4,29e-4 ; bandes tenues pour les quatre voitures ; banc à parité avec `main` (peloton 827 pas/s des deux côtés) ; `HoldFraction` pluie 0,86 et α_pic synthétique 3,75° réajustés à la physique.
 - Prompt 01 : AVERT du banc présents (boucle pilote 5,52 ms ; peloton 31 adversaires 1 000 Hz pluie, p99 5,10 ms), non confirmés au repos ; FAIL json et hôte préexistants, non analysés.
 
 ## Prompts
@@ -61,6 +63,6 @@ Objectif : remplacer la forme de chasse calée par une brosse discrétisée (`Di
 - [Prompt 05 — Brosse discrétisée](prompt-05.md) — Fait — dépend de 04
 - [Prompt 06 — Pression MF-Tyre 6.1](prompt-06.md) — Fait — dépend de 05
 - [Prompt 07 — Bascule de la Porsche 992 GT3 R et de l'IndyCar](prompt-07.md) — Fait — dépend de 06 — essai en jeu
-- [Prompt 08 — Bascule de la Cup et de l'AMG, retrait de l'ancienne voie](prompt-08.md) — À faire — dépend de 07 — essai en jeu
+- [Prompt 08 — Bascule de la Cup et de l'AMG, retrait de l'ancienne voie](prompt-08.md) — Fait — dépend de 07 — essai en jeu
 - [Prompt 09 — Revue](prompt-09.md) — À faire — dépend de 08
 - [Prompt 10 — Finalisation](prompt-10.md) — À faire — dépend de 09 — essai en jeu
