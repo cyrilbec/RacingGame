@@ -58,3 +58,35 @@ Mesures du 14 décembre 2026 (contrat-brosse de l'époque : dix itérations de p
 - Correctif du prompt 07 : seule la ligne « freinage combiné » change (équilibre de la carcasse par Newton, voir [contrat-brosse.md](contrat-brosse.md) ; ancienne valeur : F_x −1 825,69198, F_y 5 402,18605, M_b 3,87106158, issue d'un point fixe divergent). Les autres lignes sont inchangées (aux bruits d'arrondi près sous le plancher).
 - Sens du tableau : `M_b` au pic et au-delà est faible (chasse tombée), et les valeurs en e-15 sont du bruit d'arrondi (comparaison par le plancher 1e-4 N·m).
 - Tolérance des scénarios C# : 1e-4 relatif, plancher 1e-3 N et 1e-4 N·m.
+
+## Géométrie de direction (sources)
+
+Relevé du 15 décembre 2026 (prompt 07, correctif de géométrie), roue avant gauche, hauteur statique, calculé depuis `physics.suspension.front.kinematics` (axe de pivot = rotule inférieure vers rotule supérieure ; chasse au sol = distance longitudinale entre l'axe au sol et le centre de contact). Aucune clé de chasse n'existe en direct : tout vient des points d'ancrage, qui sont des **estimations** pour les quatre voitures.
+
+| Voiture | Chasse (°) | Inclinaison de pivot (°) | Déport (mm) | Chasse au sol (mm) | Rapport de direction | Statut des valeurs |
+|---|---|---|---|---|---|---|
+| 2024_porsche_992_gt3_r | 9,46 | 8,03 | 25,9 | 57,9 | 13,0 | estimées, sans source directe |
+| porsche_992_gt3_cup | 7,49 | 9,00 | 46,7 | 45,0 | 13,5 | estimées (copie de la GT3 R, non traitée ici) |
+| mercedes_amg_gt3 | 8,02 | 6,87 | 10,0 | 48,7 | 13,0 | estimées (non traitée ici) |
+| indycar_2026_road | 12,37 | 8,60 | 65,5 | 47,1 (axe 24,7 mm derrière le centre de roue) | 11,22 | estimées ; rotule supérieure placée au plan 109 « pour le poids du volant » (non sourcé) |
+
+Sources publiques trouvées (aucune ne donne la valeur d'une des quatre voitures) :
+- 911 GT3 de route et de piste : chasse de 7 à 10° (propriétaires, forums Rennlist ; 996 GT3 : fiche d'alignement à 8° ± 30') ; « plus de 7° courant avec des pneus radiaux » (Wikipedia, « Caster angle »). Aucune spécification Porsche. Ni inclinaison de pivot ni déport publiés (un fil de forum donne un déport de +3 mm pour une jante ET52, faible confiance).
+- 992 GT3 R : double triangle à l'avant, direction assistée électrohydraulique (fiche constructeur relayée par stuttcars.com) ; le solveur n'a pas d'assistance de direction (`assistLateralAccelerationMps2` est un réglage du pilote IA). Rapport de la 992 GT3 de route : 14,2:1 au centre à 11,2:1 (fiche Porsche), non transposable à la GT3 R.
+- IndyCar : pas de direction assistée (indycar.com, « Inside INDYCAR Racing ») ; aucune chasse publiée pour la Dallara IR-18 / DW12. La chasse de 7,36° d'une base iRacing n'est pas une mesure réelle, écartée.
+- Mercedes AMG GT3 et Cup : aucune valeur publique trouvée.
+
+Mesures de sensibilité (texture FFB, 1 000 Hz, valeurs temporaires non retenues, axe de pivot gardé par le centre de roue pour la Porsche) :
+
+| Voiture | Chasse (°) | Chasse au sol (mm) | R98 (%) | Couple de colonne à 1 g (N·m) |
+|---|---|---|---|---|
+| 992 GT3 R | 9,46 (actuelle) | 57,9 | 97,95 | non mesuré (hors scénario) |
+| 992 GT3 R | 7 (bas de la plage publique) | 42,7 | 94,50 | |
+| 992 GT3 R | 5 (hors plage publique) | 30,4 | 88,45 | |
+| IndyCar | 12,37 (actuelle) | 47 | 98,56 | 23,5 |
+| IndyCar | axe reculé de 15 mm | 32 | 93,19 | 15,4 (rapport 12,38:1) |
+| IndyCar | axe reculé de 27 mm | 20 | 79,04 | 10,2 (rapport 13,53:1) |
+
+- MzRatio (0,391 / 0,453) et HF_sous varient peu avec la chasse (HF_sous 3,6e-4 à 4,1e-4 pour la Porsche) ; seule R98 réagit.
+- Porsche : la bande R98 (≤ 92 %) demande une chasse au sol d'environ 37 mm, soit environ 6° de chasse, sous les 7 à 10° publiés.
+- IndyCar : R98 ≤ 92 % demande une chasse au sol d'environ 30 mm, où le couple à 1 g tombe à environ 15 N·m (minimum 28, 27,7 sur `main`). Les deux exigences sont contradictoires, car le couple de colonne à 1 g et la chute avant le pic viennent du même terme, F_y × chasse au sol. Le déplacement des rotules change aussi le rapport de direction (tringle inchangée) : le couple en N·m au volant est surévalué à la baisse par ce test.
