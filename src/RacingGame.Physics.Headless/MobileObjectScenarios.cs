@@ -287,7 +287,7 @@ internal static class MobileObjectScenarios
         (string Hash, MobileObjectState[] Final, int Moved) Run(bool grid)
         {
             SimulationRate rate = new(SimulationRate.DefaultFrequencyHz);
-            DriverInputs throttle = new() { Throttle = 1f };
+            DriverInputs throttle = new() { Throttle = 1f, RequestedGear = 1 }; // le point mort (RequestedGear = 0) est respecté : sans rapport demandé la voiture reste immobile
             ComposedSession composed = SessionComposer.Compose(new SessionCompositionRequest(configuration, specs, stage, rate,
                 DriverOverride: new AdversairesScenarios.ConstantDriver(throttle)));
             using PhysicsSession session = composed.Session;
