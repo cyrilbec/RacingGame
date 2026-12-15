@@ -35,6 +35,7 @@ Objectif : plan 1 sur 3 de la [refonte des tests](../etudes/cadrage-refonte-test
 - Prompt 06 : `--calibration-report` en place (183 bandes, 44 hors cible, 0 bloquante) ; 6 outils de calibrage dans DevTools ; `RunTuned`, `TunedCheck`, `ECART` supprimés ; RG_LIST : 11 contrôles retirés, 1 transitoire ajouté (760 suite, 40 banc) ; échecs préexistants non corrigés : gomme virage établi, pneus pluie Mercedes, plats de pneu, ABS à cycles ×2, fiche cible 220 km/h. Écart au contrat : valeurs littérales des 32 corps `RunTuned` non extraites vers `targets/` (à trancher) ; `InternalsVisibleTo` Harness ajouté dans Physics et exemption RG2001 pour Harness.
 - Prompt 07 : 22 scripts `verify_*.gd` déplacés vers `tests/godot` (`verify_vehicle.gd` reste), `tests/godot/README.md` créé, références corrigées ; free camera PASS, check-only 22/22 ; `verify_trackside_geometry.gd` non branché (à trancher, action « brancher » de retraits.md non faite).
 - Prompt 08 : `tools/test.ps1` en place (paliers docs, python, headless, bench, godot, unreal, tout), `verify.ps1` réduit à une enveloppe ; pytest borné par `tools/conftest.py`, qui exclut 2 fichiers aux échecs préexistants (`test_validate.py`, `test_extract_card_trees.py`, à réparer ou réintégrer) ; 4 passes ciblées à 0 ; `verify_trackside_geometry.gd` toujours non branché.
+- Prompt 09 : `gel.txt` (800 libellés) et contrôle « gel : gel.txt égal au registre » ; `CheckRegistry` refuse tout libellé hors gel ; écart de comptage à trancher : 759 suite hors gel contre 760 annoncés par l''index après le prompt 06.
 
 ## Prompts
 
@@ -46,5 +47,5 @@ Objectif : plan 1 sur 3 de la [refonte des tests](../etudes/cadrage-refonte-test
 - [Prompt 06 — Rapport de calibrage, fin de RunTuned](prompt-06.md) — Fait — dépend de 05
 - [Prompt 07 — Scripts Godot dans tests/godot](prompt-07.md) — Fait — dépend de 02
 - [Prompt 08 — Entrée unique tools/test.ps1](prompt-08.md) — Fait — dépend de 06, 07
-- [Prompt 09 — Gel de l'ancienne suite](prompt-09.md) — À faire — dépend de 08
+- [Prompt 09 — Gel de l'ancienne suite](prompt-09.md) — Fait — dépend de 08
 - [Prompt 10 — Finalisation](prompt-10.md) — À faire — dépend de 09
