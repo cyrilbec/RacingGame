@@ -29,6 +29,9 @@ Objectif : sur sebring, daytona, long_beach et road_atlanta, dans Unreal et Godo
 - Prompt 01 : `PresentationConstants` compte 40 constantes, toutes lues par les deux clients ; ligne périmée `31.32` retirée de `doublons-formules.txt`.
 - Prompt 02 : `render_compare.py` fournit stats|sheet|zones|targets|compare|albedo ; options globales avant la commande (`--config`, `--photos` pour targets/zones, `--captures <dossier>`, `--state` = `sec` par défaut).
 - Prompt 02 : cibles écrites avec 6 décimales (4 décimales faussaient l'écart attendu de +0,10168) ; `targets --write` écrit même avec des MANQUE.
+- Prompt 04 : vues témoins par circuit (sebring aerien/ciel/beton-virage ; daytona tour02/tour09/tour11 ; long_beach tribunes/fontaine/tour10 ; road_atlanta tour05/tour08/tour06) ; `targets --write` écrit. Albédo : preuve sec/couvert écart 0,0000 ; le ciel sort noir en albédo.
+- Prompt 04 : plus grand écart état 0 (hors teinte) : sebring feuillage sat +0,26 / béton luma -0,37 ; daytona ciel luma -0,43 / herbe sat -0,32 ; long_beach herbe sat -0,53 / -0,54 ; road_atlanta ciel sat -0,44 / -0,63. Aucun des 8 verdicts n'est OK. Albédo hors plage : sebring asphalte 0,027, béton 0,181, feuillage 0,018 ; daytona asphalte 0,251 ; road_atlanta asphalte 0,204, herbe 0,431 ; long_beach conforme.
+- Prompt 04 : `gpu_ms` moyen Sebring Haut sous Unreal 10,44 ms, seuil +1,0 ms = 11,44 ms. Godot : journal `WASAPI: init_output_device error` (pas de périphérique audio), code 1 aux 4 captures ; PNG produits.
 - Prompt 03 : zones posées (sebring 4/10, daytona 4/8, long_beach 7/16, road_atlanta 4/10). Daytona feuillage : aucune zone, `targets` reste en MANQUE (choix de l'utilisateur : sans feuillage Daytona pour l'instant). Test `test_json_manque_daytona_feuillage` à réécrire quand les photos seront là.
 
 ## Prompts
@@ -36,7 +39,7 @@ Objectif : sur sebring, daytona, long_beach et road_atlanta, dans Unreal et Godo
 - [Prompt 01 — Frontière : trois contrôles réparés](prompt-01.md) — Fait
 - [Prompt 02 — Outil de comparaison capture / photo](prompt-02.md) — Fait
 - [Prompt 03 — Cibles : zones des photos et cibles par circuit](prompt-03.md) — Fait — dépend de 02
-- [Prompt 04 — Témoins : vues, état initial des deux clients et albédo](prompt-04.md) — À faire — dépend de 03
+- [Prompt 04 — Témoins : vues, état initial des deux clients et albédo](prompt-04.md) — Fait — dépend de 03
 - [Prompt 05 — Cœur et contrat : matrices de couleur publiées](prompt-05.md) — À faire — dépend de 01
 - [Prompt 06 — Godot : matrices de couleur et calage de la lumière](prompt-06.md) — À faire — dépend de 04, 05
 - [Prompt 07 — Unreal : matrices de couleur et frange](prompt-07.md) — À faire — dépend de 04, 05 — essai en jeu
