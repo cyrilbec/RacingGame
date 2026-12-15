@@ -2,7 +2,7 @@
 
 Conception du plan : faits établis, constats, décisions. Jamais lu par un prompt.
 
-Cadrage (symptôme, « réussi si », options, pré-mortem) : [cadrage-mz-brosse-pression-pneu.md](../../etudes/cadrage-mz-brosse-pression-pneu.md), statut « décidé » (option 3, brosse discrétisée ; pression selon MF-Tyre 6.1). Ce fichier n'ajoute que ce qui a changé depuis la fiche et les décisions de découpage.
+Cadrage (symptôme, « réussi si », options, pré-mortem) : [cadrage-mz-brosse-pression-pneu.md](../cadrage-mz-brosse-pression-pneu.md), statut « décidé » (option 3, brosse discrétisée ; pression selon MF-Tyre 6.1). Ce fichier n'ajoute que ce qui a changé depuis la fiche et les décisions de découpage.
 
 ## Faits établis (2026-12-14, après la fusion du plan 121)
 

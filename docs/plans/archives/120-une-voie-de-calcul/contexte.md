@@ -2,7 +2,7 @@
 
 Conception du plan : faits établis, constats, décisions. Jamais lu par un prompt.
 
-Cadrage : [cadrage-refactorisation-composants-physiques.md](../etudes/cadrage-refactorisation-composants-physiques.md) (décidé, option B). Ce plan en est le premier des deux ; le plan des composants s'écrira après sa fusion.
+Cadrage : [cadrage-refactorisation-composants-physiques.md](../cadrage-refactorisation-composants-physiques.md) (décidé, option B). Ce plan en est le premier des deux ; le plan des composants s'écrira après sa fusion.
 
 ## Faits établis (2026-12-13)
 

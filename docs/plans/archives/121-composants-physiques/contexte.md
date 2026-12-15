@@ -2,7 +2,7 @@
 
 Conception du plan : faits établis, constats, décisions. Jamais lu par un prompt.
 
-Cadrage : [cadrage-refactorisation-composants-physiques.md](../etudes/cadrage-refactorisation-composants-physiques.md) (décidé, option B). Second des deux plans ; le premier (120, « Une seule voie de calcul ») est fusionné dans `main`. Source du constat : [audit-physique-modulaire.md](../etudes/audit-physique-modulaire.md).
+Cadrage : [cadrage-refactorisation-composants-physiques.md](../cadrage-refactorisation-composants-physiques.md) (décidé, option B). Second des deux plans ; le premier (120, « Une seule voie de calcul ») est fusionné dans `main`. Source du constat : [audit-physique-modulaire.md](../etudes/audit-physique-modulaire.md).
 
 ## Faits établis (2026-12-14)
 
