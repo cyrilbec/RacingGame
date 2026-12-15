@@ -1,138 +1,159 @@
 #!/usr/bin/env python3
-"""Render a compact brush-tire sheet as a manifest fragment and curves."""
+"""Fiche de pneu compacte : fragment du composé, paramètres de brosse par essieu, courbes Fy/Mz de la brosse discrétisée.
+
+Les courbes viennent de l'oracle tools/pneu/brosse_discretisee.py (mêmes formules que DiscreteBrushModel) : balayage stationnaire
+de la dérive par continuation, roue seule, sans carrossage, roulement ni torsion de l'arrêt, à la pression nominale.
+"""
 import argparse
 import csv
 import json
 import math
+from dataclasses import replace
 from pathlib import Path
 import sys
 
 sys.stdout.reconfigure(encoding="utf-8")
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "pneu"))
+import brosse_discretisee as brush  # noqa: E402  (oracle de la brosse, dépend de numpy)
+
+import numpy as np  # noqa: E402
+
+ELEMENTS = brush.MAX_ELEMENTS
+SPEED_MPS = 17.0
+DT = 1e-3
+ALPHA_STEP_DEG = 0.2
+ALPHA_MAX_DEG = 15.0
+RELATIVE_LOADS = (0.5, 1.0, 2.0)
+# Paramètres de brosse lus dans physicsModel.<essieu> (les autres clés de l'essieu ne concernent pas le pneu).
+BRUSH_KEYS = ("brushStiffnessLongitudinalNPerM2", "brushStiffnessLateralNPerM2", "carcassLongitudinalStiffnessNPerM",
+              "carcassLateralStiffnessNPerM", "carcassTorsionalStiffnessNmPerRad", "pressureRadialStiffnessFactor",
+              "pressureCarcassLongitudinalFactor", "pressureCarcassLateralFactor")
 
 
-def tire_values(sheet):
-    radius = sheet["radiusMeters"]
-    half_length = sheet["contactPatchHalfLengthMeters"]
-    lateral = sheet["lateral"]
-    longitudinal = sheet["longitudinal"]
-    mu = sheet["mu"]
-    trail = sheet.get("trail", {})
-    exponent = lateral.get("peakSlipAngleLoadExponent", 0.0)
-    peak_angle = math.radians(lateral["peakSlipAngleDegrees"])
-    manifest = {
+def compound_values(sheet):
+    """Fragment physics.tires.compound.<essieu> (le même aux deux essieux)."""
+    lateral, longitudinal, mu = sheet["lateral"], sheet["longitudinal"], sheet["mu"]
+    return {
         "longitudinalGrip": mu["longitudinal"], "lateralGrip": mu["lateral"],
         "peakSlipAngleDegrees": lateral["peakSlipAngleDegrees"],
-        "peakSlipAngleLoadExponent": exponent,
         "lateralSlidingGripFraction": lateral["slidingGripFraction"],
-        "lateralRelaxationLengthMeters": lateral.get("relaxationLengthMeters", 0.78 * radius),
+        "lateralRelaxationLengthMeters": lateral["relaxationLengthMeters"],
         "brakeSlip": {"peakSlipRatio": longitudinal["brakePeakSlipRatio"],
                       "lockedGripFraction": longitudinal["lockedGripFraction"]},
         "tractionSlip": {"peakSlipRatio": longitudinal["tractionPeakSlipRatio"],
                          "spinningGripFraction": longitudinal["spinningGripFraction"]},
-        "longitudinalSlipStiffness": longitudinal["slipStiffness"],
         "slidingVelocityScaleMps": sheet["slidingVelocityScaleMps"],
         "staticGripMultiplier": sheet["staticGripMultiplier"],
         "rollingResistance": sheet["rollingResistance"],
-        "pneumaticTrail": {
-            "nominalMeters": trail.get("nominalMeters", half_length / 3.0),
-            "loadExponent": trail.get("loadExponent", 0.0),
-            "decayExponent": trail.get("decayExponent", 2.0),
-            "slidingTrailFraction": trail.get("slidingTrailFraction", 0.0),
-        },
         "loadSensitivity": mu["loadSensitivity"],
     }
-    return manifest, peak_angle
 
 
-def curve(sheet, rel, alpha):
-    manifest, base_angle = tire_values(sheet)
-    fz = rel * sheet.get("nominalLoadNewtons", 3100.0)
-    mu = sheet["mu"]["lateral"] * max(rel, 0.05) ** (-sheet["mu"]["loadSensitivity"])
-    exponent = manifest["peakSlipAngleLoadExponent"]
-    alpha_star = min(base_angle * max(0.2, min(rel, 3.0)) ** exponent, 1.2) if exponent else base_angle
-    lam = math.tan(alpha) / math.tan(max(alpha_star, 0.01))
-    if lam < 1e-6:
-        fy_n = 3.0 * lam
-    elif lam < 1.0:
-        fy_n = lam * (3.0 - 3.0 * lam + lam * lam)
-    else:
-        speed = 30.0 * abs(math.tan(alpha))
-        excess = speed * (1.0 - 1.0 / lam)
-        # Same fallbacks as BrushTireModel.Evaluate when a field is zero.
-        sliding = sheet["lateral"]["slidingGripFraction"] or 0.7
-        scale = sheet["slidingVelocityScaleMps"] or 4.0
-        magnitude = sliding + (1.0 - sliding) * math.exp(-excess / scale)
-        fy_n = magnitude
-    shaped = max(0.0, min(1.0, lam)) ** manifest["pneumaticTrail"]["decayExponent"]
-    adhesion = 1.0 - shaped
-    trail_shape = 3.0 * adhesion**3 / (3.0 - 3.0 * shaped + shaped**2)
-    smooth_x = max(0.0, min(1.0, lam))
-    smooth = smooth_x * smooth_x * (3.0 - 2.0 * smooth_x)
-    trail_shape += manifest["pneumaticTrail"]["slidingTrailFraction"] * smooth
-    trail = manifest["pneumaticTrail"]["nominalMeters"] * max(0.2, min(rel, 3.0)) ** manifest["pneumaticTrail"]["loadExponent"]
-    return mu * fz * fy_n, mu * fz * fy_n * trail_shape * trail
+def manifest_axle(vehicle, axle):
+    """Valeurs de l'essieu dans le manifeste, aux clés de la fiche (axles.<essieu>)."""
+    physics, model = vehicle["physics"], vehicle["physicsModel"][axle]
+    tire = physics["tires"].get(f"{axle}Model") or physics["tires"]["frontModel"]
+    values = {
+        "radiusMeters": physics.get(f"{axle}WheelRadiusMeters") or physics["wheelRadiusMeters"],
+        "nominalLoadNewtons": tire["nominalLoadNewtons"],
+        "nominalPressureBar": tire.get("nominalPressureBar", 1.95),
+        "tireRateNPerMeter": physics["suspension"][axle]["unsprungWheel"]["tireRateNPerMeter"],
+    }
+    values.update({key: model[key] for key in BRUSH_KEYS if key in model})
+    return values
 
 
-def evaluate(sheet, csv_path):
-    manifest, base_angle = tire_values(sheet)
-    nominal = sheet.get("nominalLoadNewtons", 3100.0)
-    rows = []
-    summaries = {}
-    for rel in (0.5, 1.0, 2.0):
-        best_fy = (-1.0, 0.0)
-        best_mz = (-1.0, 0.0)
-        for j in range(151):
-            deg = j / 10.0
-            alpha = math.radians(deg)
-            fy, mz = curve(sheet, rel, alpha)
-            rows.append((rel, f"{deg:.1f}", f"{fy:.9g}", f"{mz:.9g}"))
-            if fy > best_fy[0]: best_fy = (fy, deg)
-            if mz > best_mz[0]: best_mz = (mz, deg)
-        exponent = manifest["peakSlipAngleLoadExponent"]
-        alpha_star = min(base_angle * max(0.2, min(rel, 3.0)) ** exponent, 1.2) if exponent else base_angle
-        ca = sheet["mu"]["lateral"] * rel * nominal * max(rel, 0.05) ** (-sheet["mu"]["loadSensitivity"]) * 3.0 / math.tan(max(alpha_star, 0.01)) * math.pi / 180.0
-        summaries[rel] = (ca, best_fy, best_mz)
+def wheel(sheet, axle, rel):
+    """Roue de l'oracle pour une charge relative : μ selon la sensibilité à la charge du jeu, frottement du composé."""
+    a, mu = sheet["axles"][axle], sheet["mu"]
+    mu_y = mu["lateral"] * max(rel, 0.05) ** (-mu["loadSensitivity"])
+    kappa = sheet["lateral"]["slidingGripFraction"]
+    return replace(brush.Wheel(), name=f"{sheet['name']}:{axle}", radius=a["radiusMeters"], tire_rate=a["tireRateNPerMeter"],
+                   cpx=a["brushStiffnessLongitudinalNPerM2"], cpy=a["brushStiffnessLateralNPerM2"],
+                   ccx=a["carcassLongitudinalStiffnessNPerM"], ccy=a["carcassLateralStiffnessNPerM"],
+                   k_psi=a["carcassTorsionalStiffnessNmPerRad"], mu=mu_y, mu_x_ratio=mu["longitudinal"] / mu["lateral"],
+                   kappa_x=kappa, kappa_y=kappa, v_ref=sheet["slidingVelocityScaleMps"],
+                   nominal_bar=a.get("nominalPressureBar", 1.95), pfz1=a.get("pressureRadialStiffnessFactor", 0.0),
+                   pcfx3=a.get("pressureCarcassLongitudinalFactor", 0.0), pcfy3=a.get("pressureCarcassLateralFactor", 0.0))
+
+
+def sweep(sheet, axle, rel):
+    """Balayage stationnaire par continuation (état gardé d'un angle au suivant) : angles, Fy (N), Mz aligneur (N·m)."""
+    wh = wheel(sheet, axle, rel)
+    fz = rel * sheet["axles"][axle]["nominalLoadNewtons"]
+    model = brush.DiscreteBrush(ELEMENTS)
+    alphas = np.arange(0.0, ALPHA_MAX_DEG + 1e-9, ALPHA_STEP_DEG)
+    fy, mz = np.zeros(len(alphas)), np.zeros(len(alphas))
+    for i, deg in enumerate(alphas):
+        slip = (0.0, SPEED_MPS * math.tan(math.radians(float(deg))))
+        for _ in range(240 if i == 0 else 60):
+            out = model.step(wh, fz, SPEED_MPS, slip, DT)
+        fy[i], mz[i] = abs(out["fy"]), -out["mb"] if out["fy"] >= 0 else out["mb"]
+    return alphas, fy, mz
+
+
+def evaluate(sheet, axles, csv_path):
+    rows, summaries = [], {}
+    for axle in axles:
+        for rel in RELATIVE_LOADS:
+            alphas, fy, mz = sweep(sheet, axle, rel)
+            rows.extend((axle, rel, f"{a:.1f}", f"{f:.9g}", f"{m:.9g}") for a, f, m in zip(alphas, fy, mz))
+            small = 1  # premier angle non nul : raideur de dérive et chasse au petit glissement
+            summaries[(axle, rel)] = dict(brush._indicators(alphas, fy, mz), ca=fy[small] / alphas[small],
+                                          trail0=mz[small] / fy[small])
     csv_path.parent.mkdir(parents=True, exist_ok=True)
     with csv_path.open("w", newline="", encoding="utf-8") as out:
         writer = csv.writer(out)
-        writer.writerow(("rel_load", "alpha_deg", "fy_n", "mz_nm"))
+        writer.writerow(("axle", "rel_load", "alpha_deg", "fy_n", "mz_nm"))
         writer.writerows(rows)
-    return manifest, summaries
+    return summaries
+
+
+def check(sheet, vehicle, axle, compound_name):
+    physics = vehicle["physics"]
+    compound = physics.get("tires", {}).get("compound", {})
+    # Avec tires.compounds : composé nommé par --compound (défaut : le composé par défaut du manifeste).
+    catalog = physics.get("tires", {}).get("compounds")
+    if catalog:
+        wanted = compound_name or catalog.get("default") or catalog["list"][0]["name"]
+        compound = next(entry for entry in catalog["list"] if entry["name"] == wanted)["compound"]
+    # Composé par essieu (l'arrière reprend l'avant s'il est absent).
+    actual = compound.get(axle) or compound["front"]
+    differences = []
+
+    def compare(prefix, expected, got):
+        if isinstance(expected, dict):
+            for key, value in expected.items():
+                compare(f"{prefix}.{key}" if prefix else key, value, got.get(key, {}) if isinstance(got, dict) else {})
+        elif isinstance(expected, (int, float)) and isinstance(got, (int, float)):
+            if abs(expected - got) > 1e-6: differences.append(f"{prefix}: fiche={expected}, manifeste={got}")
+        elif expected != got: differences.append(f"{prefix}: fiche={expected}, manifeste={got}")
+
+    compare("", compound_values(sheet), actual)
+    compare(f"axles.{axle}", sheet["axles"][axle], manifest_axle(vehicle, axle))
+    return differences
 
 
 def main():
-    parser = argparse.ArgumentParser()
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("sheet", type=Path)
-    parser.add_argument("--check", type=Path)
-    parser.add_argument("--axle", choices=("front", "rear"), default="front", help="essieu du composé comparé (avec --check)")
+    parser.add_argument("--check", type=Path, help="manifeste vehicle.json comparé à la fiche (sans courbes)")
+    parser.add_argument("--axle", choices=("front", "rear"), help="essieu comparé ou tracé (défaut : les deux)")
     parser.add_argument("--compound", help="nom du composé comparé quand le manifeste déclare tires.compounds (défaut : le composé par défaut)")
     args = parser.parse_args()
     sheet = json.loads(args.sheet.read_text(encoding="utf-8"))
-    manifest, summaries = evaluate(sheet, Path("artifacts/tire-sheet") / f"{sheet['name']}.csv")
+    axles = (args.axle,) if args.axle else ("front", "rear")
     if args.check:
-        vehicle = json.loads(args.check.read_text(encoding="utf-8"))
-        physics = vehicle["physics"]
-        compound = physics.get("tires", {}).get("compound", {})
-        # Avec tires.compounds : composé nommé par --compound (défaut : le composé par défaut du manifeste).
-        catalog = physics.get("tires", {}).get("compounds")
-        if catalog:
-            wanted = args.compound or catalog.get("default") or catalog["list"][0]["name"]
-            compound = next(entry for entry in catalog["list"] if entry["name"] == wanted)["compound"]
-        # Composé par essieu (le arrière reprend l'avant s'il est absent) ; ancien format : profil tarmacDry.
-        actual = compound.get(args.axle) or compound.get("front") or physics["surfaces"]["tarmacDry"]
-        differences = []
-        def compare(prefix, expected, got):
-            if isinstance(expected, dict):
-                for key, value in expected.items(): compare(f"{prefix}.{key}" if prefix else key, value, got.get(key, {}) if isinstance(got, dict) else {})
-            elif isinstance(expected, (int, float)) and isinstance(got, (int, float)):
-                if abs(expected - got) > 1e-6: differences.append(f"{prefix}: fiche={expected}, manifeste={got}")
-            elif expected != got: differences.append(f"{prefix}: fiche={expected}, manifeste={got}")
-        compare("", manifest, actual)
+        vehicle = json.loads(args.check.read_text(encoding="utf-8-sig"))
+        differences = [line for axle in axles for line in check(sheet, vehicle, axle, args.compound)]
         if differences: print("\n".join(differences))
         raise SystemExit(1 if differences else 0)
-    print(json.dumps(manifest, indent=2, ensure_ascii=False))
-    for rel, (ca, fy, mz) in summaries.items():
-        print(f"rel={rel:g}: Cα={ca:.1f} N/°; pic Fy={fy[0]:.1f} N à {fy[1]:.1f}°; pic Mz={mz[0]:.2f} N·m à {mz[1]:.1f}°")
+    summaries = evaluate(sheet, axles, Path("artifacts/tire-sheet") / f"{sheet['name']}.csv")
+    print(json.dumps(compound_values(sheet), indent=2, ensure_ascii=False))
+    for (axle, rel), s in summaries.items():
+        print(f"{axle} rel={rel:g}: Cα={s['ca']:.1f} N/°; chasse au petit glissement {s['trail0'] * 1000:.1f} mm; "
+              f"pic Fy={s['fymax']:.1f} N à {s['alpha_fy']:.1f}°; pic Mz={s['mzmax']:.2f} N·m à {s['alpha_mz']:.2f}°; "
+              f"MzRatio={s['mz_ratio']:.3f}; Mz à 98 % du pic Fy = {s['r98']:.1f} % du pic Mz")
 
 
 if __name__ == "__main__":

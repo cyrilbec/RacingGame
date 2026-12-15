@@ -16,7 +16,7 @@ Source : dimensions et masses des manifestes. Les valeurs chiffrées des section
 
 ### Fiche de pneu
 
-La fiche compacte `tools/content/tire_sheets/porsche_992_gt3r_dry.json` (la Cup a la sienne) décrit les paramètres du composé et leurs sources. `python -I tools/content/tire_sheet.py <fiche.json>` produit le fragment de composé du manifeste, les courbes Fy/Mz en CSV (`artifacts/tire-sheet/`) et les chiffres de raideur et des pics ; `--check <vehicle.json>` compare la fiche au manifeste (`--axle`, `--compound`). Sa courbe Mz suit encore l'ancienne forme de chasse calée (`decayExponent`, `slidingTrailFraction`), retirée du chargeur : elle ne décrit plus le jeu, où Mz émerge de la brosse discrétisée ; à reprendre dans un plan à part.
+La fiche compacte `tools/content/tire_sheets/porsche_992_gt3r_dry.json` (la Cup a la sienne) décrit les paramètres du composé et leurs sources. Elle porte aussi, par essieu (`axles`), le rayon, la charge et la pression nominales, la raideur radiale et les paramètres de la brosse discrétisée (`physicsModel.<essieu>`). `python -I tools/content/tire_sheet.py <fiche.json>` produit le fragment de composé du manifeste, les courbes Fy/Mz de chaque essieu en CSV (`artifacts/tire-sheet/`) et leurs chiffres (Cα, chasse au petit glissement, pics, MzRatio), calculés par l'oracle `tools/pneu/brosse_discretisee.py` en balayage stationnaire, roue seule à la pression nominale ; `--check <vehicle.json>` compare la fiche au manifeste (`--axle`, `--compound`).
 
 Pour la fiche Porsche actuelle (charge nominale avant, 3 100 N, `peakSlipAngleLoadExponent` 0,3), à charge relative 1 puis 2, l’outil donne respectivement une raideur Cα de 2 540,9 et 3 707,4 N/°, un pic de Fy à 8,0° et 9,8°, un pic de Mz à 3,3° et 4,0°.
 
