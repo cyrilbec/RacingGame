@@ -72,6 +72,13 @@ def wet(m, color, rough, w, y, color_out=""):
     return function_call(m, "MF_RgWetGround", [("Couleur", color, color_out), ("Rugosite", rough, ""), ("W", w, "")], y)
 
 
+def color_matrix(m, color, prefix, y, color_out=""):
+    """Matrice de couleur du contrat (c' = max(M x c, 0)), cuite à l'import en trois vecteurs <prefix>Matrix0-2 ; identité par défaut."""
+    rows = [(f"M{i}", vector3(m, f"{prefix}Matrix{i}", tuple(1.0 if i == j else 0.0 for j in range(3)) + (1.0,), y + 100 + 60 * i), "")
+            for i in range(3)]
+    return rg.custom(m, "return max(float3(dot(M0, C), dot(M1, C), dot(M2, C)), 0.0);", FLOAT3, [("C", color, color_out)] + rows, x=-100, y=y)
+
+
 def layer_active(m, y, condition=None):
     """Actif d'un calque (plan 80) : qualité RenderQuality de MPC_RgWeather au moins égale à MinQuality, et condition (0 ou 1) du maître."""
     quality = rg.add(m, unreal.MaterialExpressionCollectionParameter, -1700, y)
@@ -288,7 +295,9 @@ def build_multilayer(m):
                                               ("Cellules", two_components(m, vector3(m, "SlabCells", (0, 0, 0, 0), 2000), 2000), ""),
                                               ("Teinte", scalar(m, "SlabTint", 0.0, 2100), ""),
                                               ("Actif", layer_active(m, 2200, paved), "")], -300)
-    humide = wet(m, slab, rough, w, 0, color_out="Couleur")
+    # Calque RoadTone (surfaces en dur) : matrice du contrat sur la couleur après SlabTint ; identité par défaut.
+    toned = color_matrix(m, slab, "Road", 2600, color_out="Couleur")
+    humide = wet(m, toned, rough, w, 0)
     # Même F0 que Godot (0,16 s²) : spéculaire Unreal (F0 = 0,08 s) = 2 s².
     specular = rg.custom(m, "float s = min(1.0, Level + 0.12 * W); return 2.0 * s * s;", FLOAT1,
                          [("Level", scalar(m, "SpecularLevel", 0.3, 1300), ""), ("W", w, "")], x=-300, y=400)
@@ -624,7 +633,8 @@ return float3(rz / (2.0 * er), -rx / (2.0 * er), 0.0);""", FLOAT3,
 
     # Herbe selon la saison : GrassSurface = 1 sur les matériaux d'herbe, posé à l'import (rg_look_import.grass_season).
     seasonal = grass_season(m, rgb, scalar(m, "GrassSurface", 0.0, 4100), -300, 4100)
-    humide = wet(m, seasonal, scuffed, wetness, 0)
+    toned = color_matrix(m, seasonal, "Grass", 4600)
+    humide = wet(m, toned, scuffed, wetness, 0)
     # grass.backlight : reflet éteint aux angles rasants ; 0 : rugosité et spéculaire inchangés.
     backlight = scalar(m, "GroundBacklight", 0.0, 4200)
     graze = rg.custom(m, "return pow(1.0 - saturate(dot(normalize(N), V)), 2.0) * K;", FLOAT1,
@@ -646,7 +656,8 @@ def build_surface_layers(m):
     actif = layer_active(m, 800)
     tone = function_call(m, "MF_RgRoadTone", [
         ("Couleur", color, ""), ("Rugosite", scalar(m, "RoughnessFactor", 1.0, 100), ""),
-        ("Albedo", scalar(m, "RoadAlbedo", 1.0, 1000), ""), ("Plancher", scalar(m, "RoadRoughness", 0.0, 1100), ""), ("Actif", actif, "")], 0)
+        ("L0", vector3(m, "RoadMatrix0", (1, 0, 0, 1), 1000), ""), ("L1", vector3(m, "RoadMatrix1", (0, 1, 0, 1), 1020), ""),
+        ("L2", vector3(m, "RoadMatrix2", (0, 0, 1, 1), 1040), ""), ("Plancher", scalar(m, "RoadRoughness", 0.0, 1100), ""), ("Actif", actif, "")], 0)
     rough = rg.custom(m, "return T * F;", FLOAT1, [("T", metal_rough, "G"), ("F", tone, "Rugosite")], x=-100, y=100)
     wall = function_call(m, "MF_RgWallBlocks", [
         ("Couleur", tone, "Couleur"), ("Rugosite", rough, ""), ("Position", position, ""), ("Normale", normal_ws, ""),
@@ -811,7 +822,7 @@ def build_foliage(m):
                           ("Flush", scalar(m, "SeasonFlush", 0.0, 3400), ""), ("PaletteOn", scalar(m, "SeasonPaletteOn", 0.0, 3500), ""),
                           ("Pal", texture_object(m, "SeasonPalette", BLANC, 3600), ""), ("Bloom", scalar(m, "SeasonBloom", 0.0, 3900), ""),
                           ("BloomTexOn", scalar(m, "SeasonBloomTexOn", 0.0, 4000), ""), ("B", sample("SeasonBloomTex", BLANC, 3950), "RGB")], x=-500, y=-1000)
-    color = vertex_occlusion(m, seasonal)
+    color = vertex_occlusion(m, color_matrix(m, seasonal, "Foliage", -1300))
     mask = rg.custom(m, SEASON_MASK_HLSL, FLOAT1,
                      [("A", base, "A"), ("Foot", foot, ""), ("P", world_position(m, 3700), ""), ("On", on, ""), ("Leaves", leaves, ""),
                       ("Leaf", scalar(m, "SeasonLeaf", 1.0, 3800), "")], x=-300, y=-800)
@@ -833,20 +844,20 @@ def build_foliage(m):
 
 MAITRES = (
     ("M_RgMultilayer", build_multilayer, ("Mask", "LayerR", "LayerG", "LayerB", "LayerA", "BaseTex", "DetailNormal", "LayerEnabled", "LayerTile",
-                                          "SlabCells", "SlabTint", "MinQuality", "GrassSurface")),
+                                          "SlabCells", "SlabTint", "MinQuality", "GrassSurface", "RoadMatrix0", "RoadMatrix1", "RoadMatrix2")),
     ("M_RgGroundSimple", build_ground_simple, ("BaseColorTexture", "NormalTexture", "BaseColor", "UvScaleOffset", "RoughnessFactor",
                                               "GroundGrassTex", "GroundGrassWindow", "GroundRutTex", "GroundRutWindow", "GroundVergeTex", "GroundVergeWindow",
                                               "SoilTexture", "SoilDetail", "SoilTile", "SoilRelief", "SoilPebble", "SoilTintScale", "MinQuality",
                                               "GroundTint", "GroundMaxLuma", "GroundBacklight",
                                               "ScanBlend", "ScanTile", "ScanKeepColor", "ScanColorRatio", "ScanMeanLuma",
-                                              "ScanColorTex", "ScanNormalTex", "ScanRoughTex", "GrassSurface")),
+                                              "ScanColorTex", "ScanNormalTex", "ScanRoughTex", "GrassSurface", "GrassMatrix0", "GrassMatrix1", "GrassMatrix2")),
     ("M_RgSurfaceLayers", build_surface_layers, ("BaseColorTexture", "NormalTexture", "MetallicRoughnessTexture", "BaseColor", "UvScaleOffset",
                                                 "RoughnessFactor", "MetallicFactor", "Specular", "StreakStrength", "WallAlbedoMax",
                                                 "WallJointSpacing", "WallTop", "WallWear", "WallGroundTex", "WallGroundRect",
-                                                "WallGroundAltitude", "RoadAlbedo", "RoadRoughness", "MinQuality")),
+                                                "WallGroundAltitude", "RoadMatrix0", "RoadMatrix1", "RoadMatrix2", "RoadRoughness", "MinQuality")),
     ("M_RgFoliage", build_foliage, ("BaseColorTexture", "NormalTexture", "BaseColor", "UvScaleOffset", "BacklightScale", "VertexAO", "TreeHeight",
                                    "SeasonOn", "SeasonLeaves", "SeasonLeaf", "SeasonAutumn", "SeasonFlush", "SeasonPaletteOn", "SeasonPalette",
-                                   "SeasonBloom", "SeasonBloomTexOn", "SeasonBloomTex")),
+                                   "SeasonBloom", "SeasonBloomTexOn", "SeasonBloomTex", "FoliageMatrix0", "FoliageMatrix1", "FoliageMatrix2")),
     ("M_RgBark", build_bark, ("BaseColorTexture", "NormalTexture", "BaseColor", "UvScaleOffset", "VertexAO", "TreeHeight")),
 )
 

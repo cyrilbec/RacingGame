@@ -57,7 +57,7 @@ internal static unsafe partial class NativeHostScenarios
     /// <summary>Chaque propriété de chaque objet du vocabulaire, sans clé en moins ni en trop dans le JSON.</summary>
     private static void SameAsCore(object? core, JsonElement json, string path, List<string> errors)
     {
-        if (core is null || core is string || core is Vector2 || core is Vector3 || core.GetType().IsPrimitive || core.GetType().IsEnum)
+        if (core is null || core is string || core is Vector2 || core is Vector3 || core is ColorMatrix || core.GetType().IsPrimitive || core.GetType().IsEnum)
         {
             string expected = VocabulaireScenarios.Text(core), actual = VocabulaireScenarios.Text(VocabulaireScenarios.FromJson(json));
             if (expected != actual) errors.Add($"{path} « {actual} » au lieu de « {expected} »");
@@ -71,7 +71,7 @@ internal static unsafe partial class NativeHostScenarios
         else
         {
             System.Reflection.PropertyInfo[] properties = core.GetType().GetProperties();
-            if (json.ValueKind != JsonValueKind.Object || json.EnumerateObject().Count() != properties.Length)
+            if (json.ValueKind != JsonValueKind.Object || json.EnumerateObject().Count() > properties.Length)
             {
                 errors.Add($"{path} : objet à {properties.Length} clés attendu");
                 return;
@@ -80,7 +80,7 @@ internal static unsafe partial class NativeHostScenarios
             {
                 if (json.TryGetProperty(JsonNamingPolicy.CamelCase.ConvertName(property.Name), out JsonElement member))
                     SameAsCore(property.GetValue(core), member, $"{path}.{property.Name}", errors);
-                else errors.Add($"{path}.{property.Name} absent");
+                else if (property.GetValue(core) is not null) errors.Add($"{path}.{property.Name} absent");
             }
         }
     }

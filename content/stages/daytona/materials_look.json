@@ -34,11 +34,12 @@
     {"kind": "SoilDetail", "match": ["terr_dayt_redtile_001_diff"], "tile": 0.4, "relief": 0.02, "pebble": 0.0, "tintScale": 1.0},
     {"kind": "SoilDetail", "match": ["terr_dayt_lakerubble_001_diff"], "tile": 0.35, "relief": 0.06, "pebble": 0.03, "tintScale": 0.9},
     {"kind": "RoadTone", "match": ["road_dayt_concrete_001_diff"], "albedo": 0.78, "roughness": 0.88},
-    {"kind": "RoadTone", "match": ["road_dayt_rumbconcrete_001_diff"], "albedo": 0.72, "roughness": 0.9}
+    {"kind": "RoadTone", "match": ["road_dayt_rumbconcrete_001_diff"], "albedo": 0.72, "roughness": 0.9},
+    {"kind": "RoadTone", "match": ["ac_ml_3"], "albedo": 0.85, "saturation": 0.35}
   ],
   "soil": {"match": "^(shldr_dayt_drymud_002_diff|terr_dayt_redtile_001_diff|terr_dayt_lakerubble_001_diff)$"},
   "ground": {"style": "Varied", "tint": 0.3},
-  "vegetation": {"alphaCutoffFloor": 0.25},
+  "vegetation": {"alphaCutoffFloor": 0.25, "grass": {"gain": 1.3, "saturation": 1.5, "tint": [0.78, 1.0, 0.78]}},
   "nodes": [
     {"kind": "WindSway", "nodes": "(?i)^(Us_flags_waving(_\\d+)?|FLAGS_LIT[1-3]|USA_Flag)$"}
   ]

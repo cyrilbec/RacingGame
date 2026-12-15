@@ -34,11 +34,12 @@
     {"kind": "SoilDetail", "match": ["RATL_MAINGRAVEL"], "tile": 0.9, "relief": 0.06, "pebble": 0.025, "tintScale": 0.8},
     {"kind": "SoilDetail", "match": ["RATL_DIRT"], "tile": 0.5, "relief": 0.04, "pebble": 0.015, "tintScale": 0.9},
     {"kind": "RoadTone", "match": ["RATL_CONC_PITS"], "albedo": 0.78, "roughness": 0.88},
-    {"kind": "RoadTone", "match": ["Material #19174"], "roughness": 0.9}
+    {"kind": "RoadTone", "match": ["Material #19174"], "roughness": 0.9},
+    {"kind": "RoadTone", "match": ["ac_ml_2", "ac_ml_3", "ac_ml_4"], "albedo": 0.93, "saturation": 0.5}
   ],
   "soil": {"match": "^RATL_DIRT$"},
   "ground": {"style": "Varied", "tint": 0.25, "maxLuma": 0.13, "backlight": 0.7},
-  "vegetation": {"alphaCutoffFloor": 0.25},
+  "vegetation": {"alphaCutoffFloor": 0.25, "grass": {"gain": 0.75, "saturation": 1.45, "tint": [1.05, 1.0, 1.0]}, "foliage": {"gain": 1.5, "saturation": 0.7, "tint": [0.7, 1.0, 1.0]}},
   "nodes": [
     {"kind": "WindSway", "nodes": "(?i)^ballon_string_flags(\\.\\d+)?$"},
     {"kind": "KeepFullDetail", "nodes": "^(RATL_FENCE|RATL_FENCE2)$"}

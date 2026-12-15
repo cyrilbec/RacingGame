@@ -45,6 +45,7 @@ internal static class FrontiereUnrealScenarios
         ["RacingReplayRenderer.cpp"] = "tâche d'outil : rendu hors ligne d'un rejeu",
         ["RacingCapture.cpp"] = "tâche d'outil : planches de capture",
         ["RacingCarModel.cpp"] = "manifeste nodes.json écrit par l'import d'Unreal (noms de nœuds importés), aucune donnée de jeu",
+        ["RacingTracksideMotion.cpp"] = "manifeste trackside_visuals.json écrit par l'import d'Unreal (rangs d'instances importées), aucune donnée de jeu",
         ["RacingCarSoftParts.cpp"] = "manifeste keychain.json écrit par l'import d'Unreal (maillages importés), aucune donnée de jeu",
         ["RacingVehicleScene.cpp"] = "analyse du texte de rg_content_describe_vehicle publié par l'hôte, aucun fichier",
         ["RacingHostSubsystem.cpp"] = "requête de session recopiée dans le journal, telle que l'hôte la lit",

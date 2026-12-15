@@ -224,7 +224,9 @@ col = lerp(col, lerp(col, float3(0.62, 0.55, 0.30), 0.35 * rg.VNoise(at * 0.05))
 float lay = damage.x * (0.8 + 0.2 * Seed);
 float3 blade = lerp(col, col * float3(0.78, 0.72, 0.52), lay);
 // Herbe selon la saison (plan 91, grass_season) : GrassGreen = 1 (mode 0, F+22 coupé) laisse la couleur d'origine.
-return lerp(float3(0.62, 0.55, 0.36), blade, saturate(GG));"""
+float3 seasonal = lerp(float3(0.62, 0.55, 0.36), blade, saturate(GG));
+// Matrice de couleur de l'herbe (contrat-couleur.md), après la saison et avant l'éclairage.
+return max(float3(dot(GM0, seasonal), dot(GM1, seasonal), dot(GM2, seasonal)), 0.0);"""
 
 # Déplacement d'un sommet (cm) : éclaircissement avec la distance, élargissement des survivantes, vent.
 DEPLACEMENT_HLSL = (BRUIT_HLSL + maitres.FIELD_NOISE_HLSL + maitres.WIND_HLSL + """float3 root = float3(RootX, RootY, RootZ);
@@ -327,7 +329,9 @@ def build_blade(m):
                        ("PlainColor", maitres.vector3(m, "PlainColor", (0.089, 0.133, 0.027, 1), 700), ""),
                        ("G", damage_tex, ""), ("GW", damage_window, ""), ("VW", verge_window, ""),
                        ("GroundTint", maitres.scalar(m, "GroundTint", 0.0, 3000), ""), ("GV", variation, ""),
-                       ("GG", maitres.grass_green(m, 3200), "")], x=-900, y=-900)
+                       ("GG", maitres.grass_green(m, 3200), ""),
+                       ("GM0", maitres.vector3(m, "GrassMatrix0", (1, 0, 0, 1), 3300), ""), ("GM1", maitres.vector3(m, "GrassMatrix1", (0, 1, 0, 1), 3360), ""),
+                       ("GM2", maitres.vector3(m, "GrassMatrix2", (0, 0, 1, 1), 3420), "")], x=-900, y=-900)
     interpolated = rg.add(m, unreal.MaterialExpressionVertexInterpolator, -600, -900)
     rg.connect(color, "", interpolated, "")
 
@@ -366,7 +370,7 @@ def build_all():
     m = rg.create_material(MATERIAU, unreal.MaterialDomain.MD_SURFACE, maitres.DOSSIER)
     m.set_editor_property("used_with_instanced_static_meshes", True)
     build_blade(m)
-    return rg.finish(m) and maitres.verify(MATERIAU, ("GroundTexture", "UvScaleOffset", "Tint", "Eye", "Radius", "DensityTable", "DensityCount", "DensityBoost", "DamageTex", "DamageWindow", "VergeTex", "VergeWindow", "GroundTint"))
+    return rg.finish(m) and maitres.verify(MATERIAU, ("GroundTexture", "UvScaleOffset", "Tint", "Eye", "Radius", "DensityTable", "DensityCount", "DensityBoost", "DamageTex", "DamageWindow", "VergeTex", "VergeWindow", "GroundTint", "GrassMatrix0", "GrassMatrix1", "GrassMatrix2"))
 
 
 # --- Import ----------------------------------------------------------------------------------------------------------

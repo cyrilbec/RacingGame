@@ -7,6 +7,7 @@
 
 uniform sampler2D albedo_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform vec4 albedo_color : source_color = vec4(1.0);
+uniform mat3 color_tone = mat3(1.0);   // matrice de couleur vegetation.foliage (contrat), identité par défaut
 uniform vec3 uv1_scale = vec3(1.0);
 uniform vec3 uv1_offset = vec3(0.0);
 uniform sampler2D normal_tex : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
@@ -48,6 +49,7 @@ void fragment() {
 	vec2 uv = UV * uv1_scale.xy + uv1_offset.xy;
 	vec4 base = texture(albedo_tex, uv) * albedo_color;
 	if (use_vertex_color) base *= COLOR;
+	base.rgb = max(color_tone * base.rgb, vec3(0.0));
 	vec3 normal = NORMAL;
 
 	if (use_normal) {

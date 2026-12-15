@@ -43,9 +43,8 @@ internal static partial class StageMaterials
         if (kinds.Count == 0) return 0;
         HashSet<string> added = [.. roadRole];
         Shader shader = GD.Load<Shader>(RoadSurfaceShaderPath);
-        // Calques RoadTone (déjà bornés par l'hôte) : facteur d'albédo (1 par défaut) et rugosité minimale (0 par défaut).
-        Dictionary<string, (float Albedo, float Roughness)> roadLook = tones.ToDictionary(t => t.Key,
-            t => (t.Value.Albedo ?? 1f, t.Value.Roughness ?? 0f));
+        // Calques RoadTone (déjà bornés par l'hôte) : matrice de couleur (identité par défaut) et rugosité minimale (0 par défaut).
+        Dictionary<string, (Basis Tone, float Roughness)> roadLook = tones.ToDictionary(t => t.Key, t => (ToneBasis(t.Value.Color), t.Value.Roughness ?? 0f));
         Shader? decalShader = null;
         Dictionary<Material, ShaderMaterial> converted = [];
         int recognised = 0;
@@ -55,6 +54,7 @@ internal static partial class StageMaterials
             for (int surface = 0; surface < mesh.GetSurfaceCount(); surface++)
             {
                 Material? source = instance.GetSurfaceOverrideMaterial(surface) ?? mesh.SurfaceGetMaterial(surface);
+                ApplyMultilayerTone(source, roadLook);
                 if (source is null || !kinds.TryGetValue(source.ResourceName, out bool kerb) && !added.Contains(source.ResourceName)) continue;
                 if (source is ShaderMaterial multilayer && multilayer.Shader?.ResourcePath == MultilayerShaderPath)
                 {
@@ -85,17 +85,22 @@ internal static partial class StageMaterials
         return recognised;
     }
 
-    private static ShaderMaterial RoadSurface(Shader shader, BaseMaterial3D original, bool kerb, Dictionary<string, (float Albedo, float Roughness)> roadLook)
+    /// <summary>Calque RoadTone d'un matériau multicouche (<c>ac_ml_*</c>) : matrice de couleur du contrat, posée sur le shader sans autre traitement de la route.</summary>
+    private static void ApplyMultilayerTone(Material? source, Dictionary<string, (Basis Tone, float Roughness)> roadLook)
+    {
+        if (source is ShaderMaterial multilayer && multilayer.Shader?.ResourcePath == MultilayerShaderPath && roadLook.TryGetValue(multilayer.ResourceName, out (Basis Tone, float Roughness) look))
+            multilayer.SetShaderParameter("color_tone", look.Tone);
+    }
+
+    private static ShaderMaterial RoadSurface(Shader shader, BaseMaterial3D original, bool kerb, Dictionary<string, (Basis Tone, float Roughness)> roadLook)
     {
         ShaderMaterial road = new() { Shader = shader, ResourceName = original.ResourceName };
         if (original.AlbedoTexture is { } albedo) road.SetShaderParameter("albedo_tex", albedo);
         road.SetShaderParameter("albedo_color", original.AlbedoColor);
         float roughnessFloor = 0f;
-        if (roadLook.TryGetValue(original.ResourceName, out (float Albedo, float Roughness) look))
+        if (roadLook.TryGetValue(original.ResourceName, out (Basis Tone, float Roughness) look))
         {
-            float factor = look.Albedo;
-            Color tint = original.AlbedoColor;
-            road.SetShaderParameter("albedo_color", new Color(tint.R * factor, tint.G * factor, tint.B * factor, tint.A));
+            road.SetShaderParameter("color_tone", look.Tone);
             roughnessFloor = look.Roughness;
         }
         road.SetShaderParameter("uv1_scale", original.Uv1Scale);

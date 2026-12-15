@@ -80,7 +80,7 @@ internal static class FrontiereMateriauxAttendus
             ["walls"] = "null",
             ["streakStrength"] = "0.3",
             ["familiesMinQuality"] = "Haut",
-            ["roadLook"] = "",
+            ["roadLook"] = "ac_ml_0{color=3.141,2.5549,0.2579,0.7595,4.9365,0.2579,0.7595,2.5549,2.6395} ac_ml_1{color=3.141,2.5549,0.2579,0.7595,4.9365,0.2579,0.7595,2.5549,2.6395} ac_ml_2{color=3.141,2.5549,0.2579,0.7595,4.9365,0.2579,0.7595,2.5549,2.6395} ac_ml_3{color=3.141,2.5549,0.2579,0.7595,4.9365,0.2579,0.7595,2.5549,2.6395} ac_ml_9{color=3.141,2.5549,0.2579,0.7595,4.9365,0.2579,0.7595,2.5549,2.6395} ac_ml_12{color=3.141,2.5549,0.2579,0.7595,4.9365,0.2579,0.7595,2.5549,2.6395} ac_ml_13{color=3.141,2.5549,0.2579,0.7595,4.9365,0.2579,0.7595,2.5549,2.6395} ac_ml_14{color=3.141,2.5549,0.2579,0.7595,4.9365,0.2579,0.7595,2.5549,2.6395} ac_ml_15{color=3.141,2.5549,0.2579,0.7595,4.9365,0.2579,0.7595,2.5549,2.6395} ac_ml_16{color=3.141,2.5549,0.2579,0.7595,4.9365,0.2579,0.7595,2.5549,2.6395} ac_ml_17{color=3.141,2.5549,0.2579,0.7595,4.9365,0.2579,0.7595,2.5549,2.6395} ac_ml_18{color=3.141,2.5549,0.2579,0.7595,4.9365,0.2579,0.7595,2.5549,2.6395} ac_ml_20{color=3.141,2.5549,0.2579,0.7595,4.9365,0.2579,0.7595,2.5549,2.6395} ac_ml_21{color=3.141,2.5549,0.2579,0.7595,4.9365,0.2579,0.7595,2.5549,2.6395} ac_ml_23{color=3.141,2.5549,0.2579,0.7595,4.9365,0.2579,0.7595,2.5549,2.6395} ac_ml_27{color=3.141,2.5549,0.2579,0.7595,4.9365,0.2579,0.7595,2.5549,2.6395}",
             ["multilayer"] = "",
             ["slabs"] = "0.08|ac_ml_11=6,3;ac_ml_19=6,3;ac_ml_28=4,8;ac_ml_7=4,8",
             ["fountainJets"] = "",
@@ -90,11 +90,11 @@ internal static class FrontiereMateriauxAttendus
         ["road_atlanta"] = new()
         {
             ["grass"] = "2|0.25|0.13|0.7",
-            ["soilOverrides"] = "RATL_MAINGRAVEL:0.9,0.06,0.025,0.8;RATL_DIRT:0.5,0.04,0.015,0.9",
+            ["soilOverrides"] = "RATL_MAINGRAVEL:0.9,0.06,0.025,0.6121;RATL_DIRT:0.5,0.04,0.015,0.7931",
             ["walls"] = "0.46|3|1.1|1",
             ["streakStrength"] = "null",
             ["familiesMinQuality"] = "Haut",
-            ["roadLook"] = "RATL_CONC_PITS{albedo=0.78;roughness=0.88} Material #19174{roughness=0.9}",
+            ["roadLook"] = "RATL_CONC_PITS{color=0.5789;roughness=0.88} Material #19174{roughness=0.9} ac_ml_2{color=0.5168,0.3048,0.0308,0.0906,0.7311,0.0308,0.0906,0.3048,0.457} ac_ml_3{color=0.5168,0.3048,0.0308,0.0906,0.7311,0.0308,0.0906,0.3048,0.457} ac_ml_4{color=0.5168,0.3048,0.0308,0.0906,0.7311,0.0308,0.0906,0.3048,0.457}",
             ["multilayer"] = "ac_ml_2{detailStrength=1.3;roughness=0.86} ac_ml_3{detailStrength=1.3;roughness=0.86} ac_ml_4{detailStrength=1.3;roughness=0.86}",
             ["slabs"] = "null",
             ["fountainJets"] = "",
@@ -104,11 +104,11 @@ internal static class FrontiereMateriauxAttendus
         ["daytona"] = new()
         {
             ["grass"] = "2|0.3|0|0",
-            ["soilOverrides"] = "shldr_dayt_drymud_002_diff:0.9,0.04,0.015,0.9;terr_dayt_redtile_001_diff:0.4,0.02,0,1;terr_dayt_lakerubble_001_diff:0.35,0.06,0.03,0.9",
+            ["soilOverrides"] = "shldr_dayt_drymud_002_diff:0.9,0.04,0.015,0.7931;terr_dayt_redtile_001_diff:0.4,0.02,0,1;terr_dayt_lakerubble_001_diff:0.35,0.06,0.03,0.7931",
             ["walls"] = "0.46|3|1.05|1",
             ["streakStrength"] = "null",
             ["familiesMinQuality"] = "Haut",
-            ["roadLook"] = "road_dayt_concrete_001_diff{albedo=0.78;roughness=0.88} road_dayt_rumbconcrete_001_diff{albedo=0.72;roughness=0.9}",
+            ["roadLook"] = "road_dayt_concrete_001_diff{color=0.5789;roughness=0.88} road_dayt_rumbconcrete_001_diff{color=0.4854;roughness=0.9} ac_ml_3{color=0.3414,0.3251,0.0328,0.0966,0.5699,0.0328,0.0966,0.3251,0.2776}",
             ["multilayer"] = "ac_ml_0{detailStrength=1.2;roughness=0.9} ac_ml_1{detailStrength=1.2;roughness=0.9} ac_ml_4{detailStrength=1.2;roughness=0.9} ac_ml_2{detailStrength=1.4;roughness=0.88} ac_ml_3{detailStrength=1.4;roughness=0.88}",
             ["slabs"] = "null",
             ["fountainJets"] = "",

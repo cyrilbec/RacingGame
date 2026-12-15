@@ -1,6 +1,6 @@
 # Cadrage : réalisme du rendu des circuits
 
-**Statut** : décidé (B, quatre tranches, avec le garde-fou d'albédo de C)
+**Statut** : décidé (B, quatre tranches, avec le garde-fou d'albédo de C) ; tranche 1 faite (plan 124)
 **Date** : 2026-12-14
 
 ## Symptôme

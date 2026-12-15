@@ -53,7 +53,7 @@ internal static class TracksideFlag
             float blow = clamp(rg_wind.z / {{F(PresentationConstants.FlagWaveFullWindMps)}}, 0.0, 1.0);
             // Deux variations lentes sans période commune : force et rythme ne se répètent pas.
             float g1 = sin(TIME * 0.7 + seed);
-            float g2 = sin(TIME * 1.93 + seed * 3.1);
+            float g2 = sin(TIME * {{F(PresentationConstants.FlagWaveGustSpeed)}} + seed * 3.1);
             float gust = (0.75 + 0.15 * g1 + 0.1 * g2) * mix({{F(PresentationConstants.FlagWaveCalmShare)}}, 1.0, blow);
             float w1 = 6.2832 / (flap_wavelength * size);
             float w2 = 6.2832 / (ripple_wavelength * size);
@@ -73,8 +73,7 @@ internal static class TracksideFlag
             // Tombé du bord libre par vent faible, raccourci d'autant ; nul au-delà de 6 m (guirlandes, grandes banderoles).
             float droop = {{F(PresentationConstants.FlagWaveCalmDroop)}} * (1.0 - blow) * clamp(2.0 - flag_length / 3.0, 0.0, 1.0);
             VERTEX.z += z * k;
-            // 0.362 et 0.932 : cos et sin de 1,2 rad (relèvement déphasé du battement).
-            VERTEX.y += (0.25 * a1 * (0.362 * s1 + 0.932 * c1) - 0.04 * size * k - droop * flag_length * k) * k;
+            VERTEX.y += (0.25 * a1 * (cos({{F(PresentationConstants.FlagWaveLiftPhaseRad)}}) * s1 + sin({{F(PresentationConstants.FlagWaveLiftPhaseRad)}}) * c1) - 0.04 * size * k - droop * flag_length * k) * k;
             VERTEX.x -= 0.67 * droop * droop * flag_length * k * k * k;
             NORMAL = normalize(vec3(-dzdx, -dzdy, 1.0)) * side;
         }
