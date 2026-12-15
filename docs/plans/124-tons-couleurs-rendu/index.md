@@ -52,4 +52,4 @@ Objectif : sur sebring, daytona, long_beach et road_atlanta, dans Unreal et Godo
 - [Prompt 07 — Unreal : matrices de couleur et frange](prompt-07.md) — Fait — dépend de 04, 05 — essai en jeu
 - [Prompt 08 — Calage des revêtements : chaussée et béton](prompt-08.md) — Fait — dépend de 06, 07 — essai en jeu — partiel, béton et écarts acceptés par l'utilisateur
 - [Prompt 09 — Calage de la végétation : herbe et feuillage](prompt-09.md) — Fait — dépend de 08 — essai en jeu — partiel, écarts acceptés par l'utilisateur
-- [Prompt 10 — Finalisation](prompt-10.md) — À faire — dépend de 09
+- [Prompt 10 — Finalisation](prompt-10.md) — Fait — dépend de 09 — contrôles ciblés passés ; suite complète et essais en jeu non lancés
