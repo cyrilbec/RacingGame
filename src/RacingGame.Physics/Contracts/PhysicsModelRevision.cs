@@ -15,6 +15,12 @@ public static class PhysicsModelRevision
     /// <summary>Fréquence des adversaires du mode nouveau (Hz) ; un adversaire avance au plus à la fréquence du joueur.</summary>
     public const int OpponentHz = 550;
 
+    /// <summary>Éléments de la brosse discrétisée du joueur (contrat-brosse, « Réglé par le prototype »).</summary>
+    public const int ElementCount = 32;
+
+    /// <summary>Éléments de la brosse discrétisée des adversaires (repli de coût du plan 123, prompt 07 ; écart de MzRatio à 32 éléments : 0,0199 au plus).</summary>
+    public const int OpponentElementCount = 10;
+
     /// <summary>Révision portée par une voiture historique (sans bloc).</summary>
     public const int Historical = 0;
 }

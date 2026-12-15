@@ -74,7 +74,9 @@ public static class SessionComposer
             SimulationSetup opponentSetup = new(opponent.Specs, stage.Terrain, stage.Terrain, PitLimitKph: stage.PitLimitKph,
                 Rubber: rubber, Water: water, AdvancesTrackState: false,
                 // Dégâts visuels seulement : la caisse des adversaires s'écrase (publiée dans la vue), sans effet sur leur dynamique.
-                Damage: setup.Damage == DamageMode.Off ? DamageMode.Off : DamageMode.VisualOnly, Tires: tires);
+                Damage: setup.Damage == DamageMode.Off ? DamageMode.Off : DamageMode.VisualOnly, Tires: tires,
+                // Brosse discrétisée à 10 éléments pour les adversaires (coût du peloton) ; le joueur reste à 32.
+                BrushElements: PhysicsModelRevision.OpponentElementCount);
             IVehicleSimulation opponentSolver = request.SimulationFactory is { } opponentFactory
                 ? opponentFactory(opponentSetup) ?? throw new InvalidOperationException("The simulation factory returned no solver.")
                 : new VehicleSimulator(opponentSetup);

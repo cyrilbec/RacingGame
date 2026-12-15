@@ -4,12 +4,14 @@ using RacingGame.Physics.Track;
 namespace RacingGame.Physics.Contracts;
 
 /// <summary>Terrain and vehicle parameters installed before the simulation starts. <c>AdvancesTrackState</c> false: the solver
-/// leaves the step of the shared water and its publication to another solver (opponent cars share the track of the player).</summary>
+/// leaves the step of the shared water and its publication to another solver (opponent cars share the track of the player).
+/// <c>BrushElements</c>: elements of the discretized brush (null: the full resolution, <see cref="PhysicsModelRevision.ElementCount"/>); opponents use <see cref="PhysicsModelRevision.OpponentElementCount"/> (plan 123, cost fallback).</summary>
 public readonly record struct SimulationSetup(
     VehicleSpecs Specs, ITrackQuery Surface, ITrackCollisionQuery? Barriers = null,
     AtmosphereSpecs? Atmosphere = null, float? PitLimitKph = null,
     TrackRubberState? Rubber = null, TrackWaterState? Water = null,
-    DamageMode Damage = DamageMode.Off, bool AdvancesTrackState = true, TireStartConditions? Tires = null);
+    DamageMode Damage = DamageMode.Off, bool AdvancesTrackState = true, TireStartConditions? Tires = null,
+    int? BrushElements = null);
 
 public readonly record struct VehicleSpawn(
     Vector3 PositionMeters, Quaternion Orientation, int InitialGear = 1);

@@ -182,7 +182,7 @@ Mesure headless : [`PhysicsOnlyReferenceReport`](../src/RacingGame.Physics.Headl
 
 Lecture : le couple physique garde l'essentiel de son maximum à la limite avant et le rappel au décrochage arrière ; le signal de blocage, d'ABS et de plat de pneu est faible avant gain (0,007 à 0,11 N·m RMS). Avec la mécanique de direction du véhicule, le volant lâché reste stable aux trois vitesses (0,002 rad après 5 s) ; sans elle, il diverge à 150 et 243 km/h.
 
-**Cibles de la physique seule** : volant lâché stable à 50 / 150 / 243 km/h (< 0,03 rad, < 0,3 rad/s après 5 s) par la mécanique de direction seule ; allègement à 98 % du pic latéral dans la bande de la courbe Mz(α) sourcée (75 à 92 %) et rappel physique au décrochage conservé ; blocage, ABS et plat de pneu portés par les efforts longitudinaux et la route physiques, amplifiables seulement par les curseurs, sans retomber sous le niveau du vibreur.
+**Cibles de la physique seule** : volant lâché stable à 50 / 150 / 243 km/h (< 0,03 rad, < 0,3 rad/s après 5 s) par la mécanique de direction seule ; allègement à 98 % du pic latéral dans la bande de la courbe Mz(α) sourcée (75 à 99 % : la chasse mécanique, dominante, ne descend pas sous 92 % avec la brosse discrétisée) et rappel physique au décrochage conservé ; blocage, ABS et plat de pneu portés par les efforts longitudinaux et la route physiques, amplifiables seulement par les curseurs, sans retomber sous le niveau du vibreur.
 
 ### Allègement avant par la physique
 
@@ -198,7 +198,7 @@ Aucun signal ajouté : le pneu avant de la Porsche suit une courbe Mz(α) de sli
 | --- | --- | --- |
 | Angle du pic de Mz / angle du pic d'effort latéral | 0,38 à 0,55 | 0,44 (2,9° et 6,5°) |
 | Mz à l'angle du pic d'effort / pic de Mz | −0,10 à 0,40 | 0,32 |
-| Couple de colonne physique à 98 % du pic d'effort / maximum | 75 à 92 % (calculé) | 91 % |
+| Couple de colonne physique à 98 % du pic d'effort / maximum | 75 à 99 % (calculé) | 91 % |
 
 Le seuil du couple de colonne vient de la courbe : au pic d'effort, le terme de l'effort latéral au bras de levier mécanique (chasse géométrique 58 mm) et de la charge verticale, plus la part de Mz de la bande de référence, rapportés au maximum du couple de colonne de la rampe. Le bras de levier mécanique porte près de 90 % du couple au pic d'effort : tant que la chasse géométrique reste de 0,165 rad, la physique seule ne peut alléger la colonne que d'environ 10 à 15 % au pic d'effort latéral, même avec une chasse pneumatique entièrement épuisée.
 

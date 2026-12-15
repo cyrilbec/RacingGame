@@ -23,6 +23,7 @@ namespace RacingGame.Physics;
 public sealed partial class VehicleSimulator : ISimulationStateStore
 {
     private int _stateSizeBytes = -1;
+    private int _brushElements = Contracts.PhysicsModelRevision.ElementCount;
 
     /// <inheritdoc />
     public int PhysicsModelRevision => _modelState.Revision;
@@ -38,7 +39,7 @@ public sealed partial class VehicleSimulator : ISimulationStateStore
     }
 
     private DiscreteBrushModel? CreateDiscreteBrush(PhysicsModelSpecs model) => model.TireModel == TireModelKind.DiscreteBrush
-        ? new(_modelState.CarcassDeflectionMeters, _modelState.CarcassTwistRadians, _modelState.BrushDeflectionMeters, _modelState.BrushSlidingMask, DiscreteBrushModel.MaxElements)
+        ? new(_modelState.CarcassDeflectionMeters, _modelState.CarcassTwistRadians, _modelState.BrushDeflectionMeters, _modelState.BrushSlidingMask, _brushElements)
         : null;
 
     private TireTangentModel CreateTangent() => new(_modelState.CarcassDeflectionMeters, _modelState.CarcassTwistRadians);
