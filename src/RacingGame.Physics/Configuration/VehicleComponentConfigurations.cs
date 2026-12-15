@@ -304,7 +304,6 @@ public sealed class TireCompoundConfiguration
     public float RollingResistance { get; init; }
     public BrakeSlipCurve? BrakeSlip { get; init; }
     public TractionSlipCurve? TractionSlip { get; init; }
-    public PneumaticTrailSpec? PneumaticTrail { get; init; }
     internal bool IsValid => LongitudinalGrip > 0f && LateralGrip > 0f && PeakSlipAngleDegrees > 0f &&
         float.IsFinite(LongitudinalGrip + LateralGrip + PeakSlipAngleDegrees + RollingResistance);
 }
@@ -331,7 +330,6 @@ public sealed class SurfaceProfileConfiguration
     public float? LateralRelaxationLengthMeters { get; init; }
     public BrakeSlipCurve? BrakeSlip { get; init; }
     public TractionSlipCurve? TractionSlip { get; init; }
-    public PneumaticTrailSpec? PneumaticTrail { get; init; }
     public float? StaticGripMultiplier { get; init; }
     public float? LateralSlidingGripFraction { get; init; }
     public float? SlidingVelocityScaleMps { get; init; }
@@ -356,7 +354,6 @@ public sealed class SurfaceProfileConfiguration
             LateralRelaxationLengthMeters = LateralRelaxationLengthMeters ?? c.LateralRelaxationLengthMeters,
             BrakeSlip = BrakeSlip ?? c.BrakeSlip,
             TractionSlip = TractionSlip ?? c.TractionSlip,
-            PneumaticTrail = PneumaticTrail ?? c.PneumaticTrail,
             StaticGripMultiplier = StaticGripMultiplier ?? c.StaticGripMultiplier,
             LateralSlidingGripFraction = LateralSlidingGripFraction ?? c.LateralSlidingGripFraction,
             SlidingVelocityScaleMps = SlidingVelocityScaleMps ?? c.SlidingVelocityScaleMps

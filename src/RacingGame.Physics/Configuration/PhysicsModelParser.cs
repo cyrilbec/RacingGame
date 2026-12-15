@@ -41,7 +41,7 @@ internal static class PhysicsModelParser
         new("mountTimeConstantSeconds", 1e-3, 1, false)
     ];
 
-    /// <summary>Clés de pression (MF-Tyre 6.1, plan 123), acceptées avec <c>tireModel = "discreteBrush"</c> seulement.</summary>
+    /// <summary>Clés de pression (MF-Tyre 6.1, plan 123).</summary>
     private static readonly Parameter[] PressureParameters =
     [
         new("pressureRadialStiffnessFactor", 0, 1, false),
@@ -62,8 +62,7 @@ internal static class PhysicsModelParser
     {
         if (block.ValueKind != JsonValueKind.Object)
             throw new InvalidDataException($"{Root} must be an object.");
-        RejectKeys(block, Root, ["revision", "front", "rear", "suspension", "tireModel"]);
-        TireModelKind tireModel = TireModel(block);
+        RejectKeys(block, Root, ["revision", "front", "rear", "suspension"]);
 
         if (!Find(block, "revision", out JsonElement revisionElement) || revisionElement.ValueKind == JsonValueKind.Null)
             throw new InvalidDataException($"{Root}.revision is required (this build knows revision {PhysicsModelRevision.Current}).");
@@ -75,22 +74,13 @@ internal static class PhysicsModelParser
         if ((physics.Suspension?.Front?.UnsprungWheel ?? physics.Suspension?.UnsprungWheel) is null ||
             (physics.Suspension?.Rear?.UnsprungWheel ?? physics.Suspension?.UnsprungWheel) is null)
             throw new InvalidDataException("physicsModel : unsprungWheel obligatoire à l'avant et à l'arrière (source unique du radial)");
-        PhysicsModelAxleSpecs front = Axle(block, "front", tireModel);
-        PhysicsModelAxleSpecs rear = Axle(block, "rear", tireModel);
+        PhysicsModelAxleSpecs front = Axle(block, "front");
+        PhysicsModelAxleSpecs rear = Axle(block, "rear");
         PhysicsModelSuspensionProducer producer = Suspension(block, physics);
-        return new PhysicsModelSpecs { Revision = revision, Front = front, Rear = rear, SuspensionProducer = producer, TireModel = tireModel };
+        return new PhysicsModelSpecs { Revision = revision, Front = front, Rear = rear, SuspensionProducer = producer };
     }
 
-    private static TireModelKind TireModel(JsonElement block)
-    {
-        if (!Find(block, "tireModel", out JsonElement element) || element.ValueKind == JsonValueKind.Null) return TireModelKind.BrushCarcass;
-        string? text = element.ValueKind == JsonValueKind.String ? element.GetString() : null;
-        if (string.Equals(text, "brushCarcass", StringComparison.OrdinalIgnoreCase)) return TireModelKind.BrushCarcass;
-        if (string.Equals(text, "discreteBrush", StringComparison.OrdinalIgnoreCase)) return TireModelKind.DiscreteBrush;
-        throw new InvalidDataException($"{Root}.tireModel must be \"brushCarcass\" or \"discreteBrush\".");
-    }
-
-    private static PhysicsModelAxleSpecs Axle(JsonElement block, string name, TireModelKind tireModel)
+    private static PhysicsModelAxleSpecs Axle(JsonElement block, string name)
     {
         string path = $"{Root}.{name}";
         if (!Find(block, name, out JsonElement axle) || axle.ValueKind == JsonValueKind.Null)
@@ -101,9 +91,6 @@ internal static class PhysicsModelParser
             if (Find(axle, removed, out _))
                 throw new InvalidDataException($"{path}.{removed} est retirée : la source unique est physics.suspension.{name}.unsprungWheel.");
         string[] known = [.. AxleParameters.Select(parameter => parameter.Key), BrakeMount, .. PressureParameters.Select(parameter => parameter.Key)];
-        foreach (Parameter pressure in PressureParameters)
-            if (tireModel != TireModelKind.DiscreteBrush && Find(axle, pressure.Key, out _))
-                throw new InvalidDataException($"{path}.{pressure.Key} exige {Root}.tireModel = \"discreteBrush\".");
         RejectKeys(axle, path, known);
         foreach (Parameter parameter in AxleParameters)
             if (parameter.Required && (!Find(axle, parameter.Key, out JsonElement present) || present.ValueKind == JsonValueKind.Null))

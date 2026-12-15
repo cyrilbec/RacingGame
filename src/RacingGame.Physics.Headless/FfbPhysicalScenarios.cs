@@ -82,10 +82,9 @@ internal sealed partial class FfbPhysicsScenarios
     public void AlignmentTorqueAB()
     {
         float RefMzAtFyPeakMax = vehicle.PhysicsModel is null ? RefMzAtFyPeakMaxHistorical : RefMzAtFyPeakMaxTangent;
-        bool discrete = vehicle.PhysicsModel?.TireModel == TireModelKind.DiscreteBrush;
-        float mzAngleMin = discrete ? RefMzPeakAngleMinDiscrete : RefMzPeakAngleMin, alignDropShare = discrete ? MzAtFyPeakMaxShareDiscrete : .9f;
+        float mzAngleMin = RefMzPeakAngleMinDiscrete, alignDropShare = MzAtFyPeakMaxShareDiscrete;
         // La brosse discrétisée sature 1,3 à 1,7° plus tôt (contrat-reference) : 98 % du pic d'effort de la Porsche à 4,09° (pic à 5,49°).
-        float minFyAngle = discrete ? 3.5f : 5f;
+        const float minFyAngle = 3.5f;
         List<RampSample> ra = RampToLimit(vehicle, 24f, 11.5f, "mz_alpha");
         Require(ra.Count > Hz, "la rampe doit durer plus d’une seconde");
 

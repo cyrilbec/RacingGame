@@ -250,7 +250,7 @@ Mesures `--calibrate mercedes_amg_gt3` et `--limit mercedes_amg_gt3`. E1 à E6, 
 | `massComponents[chassis].massKg` | 850 kg | E6 1319 kg | BoP « moins de 1285 kg » pilote compris : 1205 kg à vide estimé, fluides et carrosserie à ±10 kg |
 | `compound.front.lateralSlidingGripFraction` | 0,80 | L2 0,889 | un slick GT garde 85 à 95 % de son effort latéral à 2·α_pic (Pacejka, chap. 3) |
 | `compound.front.tractionSlip.peakSlipRatio` | 0,13 | L6 0,130 ; L7 0,897 | pic longitudinal d'un slick de course à 8-13 % |
-| `compound.front.pneumaticTrail.decayExponent` | 2,0 (avant 3,0) | L3 0,406 | calé sur la bande de référence, provisoire (plan 119) : `R98` 83,0 %, `MzRatio` 0,502 contre 0,58 avec 3,0 ; plage 2-4, non sourcé |
+| exposant de décroissance de la chasse (retiré au plan 123) | 2,0 (avant 3,0) | L3 0,406 | calé sur la bande de référence, provisoire (plan 119) : `R98` 83,0 %, `MzRatio` 0,502 contre 0,58 avec 3,0 ; plage 2-4, non sourcé |
 
 Restent : L10 147° (cible contestée, voir « Limites connues »).
 

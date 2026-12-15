@@ -3612,7 +3612,6 @@
         "revision": { "type": "integer", "minimum": 1, "maximum": 1, "description": "PhysicsModelRevision this block was written for (this build knows 1)." },
         "front": { "$ref": "#/$defs/physicsModelAxle" },
         "rear": { "$ref": "#/$defs/physicsModelAxle" },
-        "tireModel": { "enum": ["brushCarcass", "discreteBrush"], "description": "Tire tangent model (plan 123); brushCarcass when absent. The pressure keys of the axles require discreteBrush." },
         "suspension": {
           "type": "object",
           "description": "Producer of the kinematic tables; absent = historical suspension. \"tables\" requires physics.suspension.front.kinematics and physics.suspension.rear.kinematics.",
@@ -3699,13 +3698,13 @@
         "mountSetbackLongitudinalMPerN": { "type": "number", "minimum": -0.00001, "maximum": 0.00001, "description": "Mount compliance: rearward hub setback per newton of braking force (m/N, signed)." },
         "mountTimeConstantSeconds": { "type": "number", "minimum": 0.001, "maximum": 1, "description": "Mount compliance time constant tau_c (s, default 0.02)." },
         "brakeMount": { "enum": ["inboard", "outboard"], "description": "Brake mounted inboard or outboard of the axle (reaction of the brake torque on the chassis)." },
-        "pressureRadialStiffnessFactor": { "type": "number", "minimum": 0, "maximum": 1, "description": "Radial stiffness pressure factor p_fz1 (needs tireModel discreteBrush)." },
-        "pressureCarcassLongitudinalFactor": { "type": "number", "minimum": -1, "maximum": 2, "description": "Longitudinal carcass pressure factor p_cfx3 (needs tireModel discreteBrush)." },
-        "pressureCarcassLateralFactor": { "type": "number", "minimum": -1, "maximum": 2, "description": "Lateral carcass pressure factor p_cfy3 (needs tireModel discreteBrush)." },
-        "pressureGripLongitudinalLinear": { "type": "number", "minimum": -1, "maximum": 1, "description": "Longitudinal grip pressure term p_px3 (needs tireModel discreteBrush)." },
-        "pressureGripLongitudinalQuadratic": { "type": "number", "minimum": -1, "maximum": 1, "description": "Longitudinal grip pressure term p_px4 (needs tireModel discreteBrush)." },
-        "pressureGripLateralLinear": { "type": "number", "minimum": -1, "maximum": 1, "description": "Lateral grip pressure term p_py3 (needs tireModel discreteBrush)." },
-        "pressureGripLateralQuadratic": { "type": "number", "minimum": -1, "maximum": 1, "description": "Lateral grip pressure term p_py4 (needs tireModel discreteBrush)." }
+        "pressureRadialStiffnessFactor": { "type": "number", "minimum": 0, "maximum": 1, "description": "Radial stiffness pressure factor p_fz1." },
+        "pressureCarcassLongitudinalFactor": { "type": "number", "minimum": -1, "maximum": 2, "description": "Longitudinal carcass pressure factor p_cfx3." },
+        "pressureCarcassLateralFactor": { "type": "number", "minimum": -1, "maximum": 2, "description": "Lateral carcass pressure factor p_cfy3." },
+        "pressureGripLongitudinalLinear": { "type": "number", "minimum": -1, "maximum": 1, "description": "Longitudinal grip pressure term p_px3." },
+        "pressureGripLongitudinalQuadratic": { "type": "number", "minimum": -1, "maximum": 1, "description": "Longitudinal grip pressure term p_px4." },
+        "pressureGripLateralLinear": { "type": "number", "minimum": -1, "maximum": 1, "description": "Lateral grip pressure term p_py3." },
+        "pressureGripLateralQuadratic": { "type": "number", "minimum": -1, "maximum": 1, "description": "Lateral grip pressure term p_py4." }
       },
       "required": ["brushStiffnessLongitudinalNPerM2", "brushStiffnessLateralNPerM2", "carcassLongitudinalStiffnessNPerM", "carcassLateralStiffnessNPerM", "carcassTorsionalStiffnessNmPerRad"],
       "additionalProperties": false
@@ -4075,12 +4074,6 @@
           "minimum": 0,
           "maximum": 0.6
         },
-        "pressureSensitivity": {
-          "type": "number",
-          "description": "Grip sensitivity to pressure (0 to 0.5).",
-          "minimum": 0,
-          "maximum": 0.5
-        },
         "wearRate": {
           "type": "number",
           "description": "Wear rate (0 to 0.01).",
@@ -4144,7 +4137,6 @@
         "optimalMaxC",
         "coldGripFloor",
         "hotGripLoss",
-        "pressureSensitivity",
         "wearRate",
         "wearGripLoss"
       ]
@@ -4248,40 +4240,6 @@
               "description": "Grip fraction kept when spinning (0 excluded to 1).",
               "maximum": 1,
               "exclusiveMinimum": 0
-            }
-          },
-          "additionalProperties": false
-        },
-        "pneumaticTrail": {
-          "type": "object",
-          "description": "Pneumatic trail.",
-          "properties": {
-            "nominalMeters": {
-              "type": "number",
-              "description": "Nominal trail (m, 0 excluded to 0.25).",
-              "maximum": 0.25,
-              "exclusiveMinimum": 0
-            },
-            "loadExponent": {
-              "type": "number",
-              "description": "Load exponent (0 to 1).",
-              "minimum": 0,
-              "maximum": 1,
-              "default": 0
-            },
-            "decayExponent": {
-              "type": "number",
-              "description": "Decay exponent (0.5 to 4).",
-              "minimum": 0.5,
-              "maximum": 4,
-              "default": 1
-            },
-            "slidingTrailFraction": {
-              "type": "number",
-              "description": "Trail fraction while sliding (-0.5 to 0).",
-              "minimum": -0.5,
-              "maximum": 0,
-              "default": 0
             }
           },
           "additionalProperties": false
@@ -4392,40 +4350,6 @@
               "description": "Grip fraction kept when spinning (0 excluded to 1).",
               "maximum": 1,
               "exclusiveMinimum": 0
-            }
-          },
-          "additionalProperties": false
-        },
-        "pneumaticTrail": {
-          "type": "object",
-          "description": "Pneumatic trail.",
-          "properties": {
-            "nominalMeters": {
-              "type": "number",
-              "description": "Nominal trail (m, 0 excluded to 0.25).",
-              "maximum": 0.25,
-              "exclusiveMinimum": 0
-            },
-            "loadExponent": {
-              "type": "number",
-              "description": "Load exponent (0 to 1).",
-              "minimum": 0,
-              "maximum": 1,
-              "default": 0
-            },
-            "decayExponent": {
-              "type": "number",
-              "description": "Decay exponent (0.5 to 4).",
-              "minimum": 0.5,
-              "maximum": 4,
-              "default": 1
-            },
-            "slidingTrailFraction": {
-              "type": "number",
-              "description": "Trail fraction while sliding (-0.5 to 0).",
-              "minimum": -0.5,
-              "maximum": 0,
-              "default": 0
             }
           },
           "additionalProperties": false

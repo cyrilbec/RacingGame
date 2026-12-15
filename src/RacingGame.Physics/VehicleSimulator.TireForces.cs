@@ -17,10 +17,7 @@ public sealed partial class VehicleSimulator
         int profileBase = wheel < 2 ? 0 : SurfaceCount;
         float waterDepthMeters = 0f;
         for (int i = 0; i < patch.Length; i++) waterDepthMeters += patch[i].WaterDepth * patch[i].Weight;
-        float pressureGrip = _discreteBrush is not null ? 1f
-            : Math.Clamp(1f - MathF.Abs(_tireSpatial.PressureBar(wheel) - tireSettings.NominalPressureBar) *
-                tireSettings.PressureSensitivity, 0.75f, 1f);
-        float thermalGrip = TireTemperatureGrip(_tireTempC[wheel], tireSettings) * pressureGrip *
+        float thermalGrip = TireTemperatureGrip(_tireTempC[wheel], tireSettings) *
             Math.Clamp(1f - _tireSpatial.MeanWear(wheel) * tireSettings.WearGripLoss,
                 1f - tireSettings.WearGripLoss, 1f);
         float treadSpeed = _wheelAngularSpeed[wheel] * rollingRadius;
@@ -88,7 +85,7 @@ public sealed partial class VehicleSimulator
         float utilization = MathF.Min(1f, TireGripMath.GripUsage(forceX, forceY, limitX, limitY, 1f));
         // Discrete brush: the force peaks below mu*Fz (the rear of the patch slides first), so the usage against mu*Fz never reaches 1;
         // the sliding share of the patch load is the saturation of the tire.
-        if (_discreteBrush is not null) utilization = MathF.Max(utilization, MathF.Min(1f, saturation));
+        utilization = MathF.Max(utilization, MathF.Min(1f, saturation));
         // Slip work and carcass flex heat the tread; carcass response is slower. Brake power
         // goes to the disc (brake thermal model): the tyre only sees its own slip work, which
         // already covers braking slip and lock-ups.

@@ -44,7 +44,7 @@ internal sealed class DiscreteBrushModel
         float longitudinalSpeed = input.LongitudinalSpeed, lateralSpeed = input.LateralSpeed, slipVelocity = input.SlipVelocity;
         float speed = MathF.Abs(longitudinalSpeed);
 
-        // 1. Friction of the patch (same loop as TireTangentModel), then pressure grip factors.
+        // 1. Friction of the patch (sum over the surfaces of the weighted mu), then pressure grip factors.
         double muX = 0d, muY = 0d, sliding = 0d, slidingX = 0d, velocityScale = 0d, gripMean = 0d, rolling = 0d, totalWeight = 0d, pavedWeight = 0d;
         bool braking = longitudinalSpeed * slipVelocity < 0f;
         for (int i = 0; i < patch.Length; i++)
@@ -238,7 +238,7 @@ internal sealed class DiscreteBrushModel
         float forceX = (float)fxOut, forceY = (float)fyOut, limitX = (float)(muX * fz), limitY = (float)(muY * fz);
         TireGripMath.ClampGrip(ref forceX, ref forceY, limitX, limitY);
 
-        // 9. Torsion at standstill (same as TireTangentModel).
+        // 9. Torsion at standstill (carcass torsion).
         double slipStiffnessY = TangentDynamics.SlipStiffness(axle.BrushStiffnessLateralNPerM2, halfLength);
         float twistMoment = 0f;
         if (front && input.HasSteering)

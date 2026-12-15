@@ -115,7 +115,7 @@ internal static class SnapshotScenarios
         "VehicleSimulator._footprintPoint",
         "VehicleSimulator._footprintRoad",
         "VehicleSimulator._footprintLoaded",
-        // Surfaces évaluées pour TireTangentModel : tampon réécrit à chaque pas de roue en contact, non sauvé.
+        // Surfaces évaluées pour DiscreteBrushModel : tampon réécrit à chaque pas de roue en contact, non sauvé.
         "VehicleSimulator._tangentSurfaces",
     ];
 

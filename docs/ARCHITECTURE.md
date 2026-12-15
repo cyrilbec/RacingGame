@@ -190,7 +190,7 @@ Contrat d'un moteur par l'API C : [contrat-client.md](contrat-client.md).
 - Déterminisme : à version, véhicule, circuit et fréquence identiques, un même flux de commandes donne le même résultat au bit près (vérifié : `fingerprints/solver-m1.json`, rejeu). Une refactorisation conserve l'ordre des opérations flottantes et les types (`float`/`double`). Un changement de comportement voulu régénère l'empreinte (`--update-fingerprints`) dans un commit qui le justifie.
 - Déterminisme des contrôles : voir `docs/regles-agents.md` (« Scénarios et seuils ») ; le build le vérifie (`RG2009`, exceptions dans `src/determinisme-adaptateurs.txt`).
 - `PhysicsModelRevision.Current` s'incrémente avec chaque changement de comportement qui régénère `fingerprints/solver-m1.json` (vérifié : `SolverFingerprintScenarios`, « incrémenter PhysicsModelRevision »). `SolverRevision.Current` (11) ne bouge pas avec ces empreintes.
-- Une seule voie de calcul : le solveur appelle directement `BrushTireModel` pour l'effort de pneu. Il n'existe ni interface de pneu (ITireForceModel) ni ancien mode de calcul ; un manifeste sans bloc `physicsModel` est refusé au chargement. Un rejeu enregistré sous une autre révision est refusé (vérifié : `ReplayCompatibility`).
+- Une seule voie de calcul : le solveur appelle directement `DiscreteBrushModel` pour l'effort de pneu. Il n'existe ni interface de pneu (ITireForceModel) ni ancien mode de calcul ; un manifeste sans bloc `physicsModel` est refusé au chargement. Un rejeu enregistré sous une autre révision est refusé (vérifié : `ReplayCompatibility`).
 
 ### Règles de threads
 

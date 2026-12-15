@@ -322,7 +322,7 @@
         "carcassStiffnessNPerM": 225000, "heatCapacityJPerC": 8200, "carcassTimeSeconds": 17,
         "nominalPressureBar": 1.65, "nominalLoadNewtons": 1950,
         "optimalMinC": 65, "optimalMaxC": 100, "coldGripFloor": 0.90,
-        "hotGripLoss": 0.25, "pressureSensitivity": 0.08, "wearRate": 0.002, "wearGripLoss": 0.25,
+        "hotGripLoss": 0.25, "wearRate": 0.002, "wearGripLoss": 0.25,
         "longitudinalRelaxationLengthMeters": 0.13,
         "flatSpotDepthMmPerMJ": 4.5, "flatSpotMaxDepthMm": 3,
         "camberLoadShiftPerRad": 4,
@@ -335,7 +335,7 @@
         "carcassStiffnessNPerM": 260000, "heatCapacityJPerC": 10400, "carcassTimeSeconds": 20,
         "nominalPressureBar": 1.65, "nominalLoadNewtons": 2430,
         "optimalMinC": 65, "optimalMaxC": 100, "coldGripFloor": 0.90,
-        "hotGripLoss": 0.25, "pressureSensitivity": 0.08, "wearRate": 0.002, "wearGripLoss": 0.25,
+        "hotGripLoss": 0.25, "wearRate": 0.002, "wearGripLoss": 0.25,
         "longitudinalRelaxationLengthMeters": 0.15,
         "staticCamberRadians": -0.026,
         "flatSpotDepthMmPerMJ": 4.5, "flatSpotMaxDepthMm": 3,
@@ -521,8 +521,7 @@
     ]
   },
   "physicsModel": {
-    "revision": 1,
-    "tireModel": "discreteBrush",
+    "revision": 1,
     "front": {
       "brushStiffnessLongitudinalNPerM2": 5600000,
       "brushStiffnessLateralNPerM2": 6400000,

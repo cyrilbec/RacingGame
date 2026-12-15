@@ -58,14 +58,4 @@ public static class BrushTireModel
         }
         return new BrushForce(magnitude * ux / lambda, magnitude * uy / lambda, lambda);
     }
-
-    /// <summary>Pneumatic trail relative to its zero-slip value for a parabolic brush:
-    /// t/t0 = 3 (1-l)^3 / (3 - 3l + l^2) with l = lambda^exponent, blended toward the sliding fraction.</summary>
-    public static float TrailShape(float saturation, float exponent, float slidingFraction)
-    {
-        float shaped = MathF.Pow(Math.Clamp(saturation, 0f, 1f), exponent);
-        float adhesion = 1f - shaped;
-        float adhesionTrail = 3f * adhesion * adhesion * adhesion / (3f - 3f * shaped + shaped * shaped);
-        return adhesionTrail + slidingFraction * TireGripMath.SmoothUnit(saturation);
-    }
 }

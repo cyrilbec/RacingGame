@@ -32,21 +32,21 @@ public sealed partial class VehicleSimulator
 
     private readonly float[] _radialRate = new float[4];
 
-    /// <summary>Raideur radiale par roue : nominale, ou modulée par la pression pour une voiture <c>discreteBrush</c> (contrat-pression).</summary>
+    /// <summary>Raideur radiale par roue : nominale modulée par la pression (contrat-pression).</summary>
     private void UpdateRadialRates()
     {
         for (int wheel = 0; wheel < 4; wheel++)
         {
             bool front = wheel < 2;
             float nominal = _specs.GetUnsprungWheel(front) is { } unsprung ? unsprung.TireRateNPerMeter : 0f;
-            _radialRate[wheel] = _discreteBrush is null || _specs.PhysicsModel is not { } model ? nominal
-                : (float)TirePressureLaw.RadialStiffness(nominal, PressureRatioOf(wheel), (front ? model.Front : model.Rear).PressureRadialStiffnessFactor);
+            PhysicsModelAxleSpecs axle = front ? _specs.PhysicsModel!.Front : _specs.PhysicsModel!.Rear;
+            _radialRate[wheel] = (float)TirePressureLaw.RadialStiffness(nominal, PressureRatioOf(wheel), axle.PressureRadialStiffnessFactor);
         }
     }
 
-    /// <summary>Pression relative <c>dp</c> de la roue pour une voiture <c>discreteBrush</c>, 0 sinon.</summary>
-    private float PressureRatioOf(int wheel) => _discreteBrush is null ? 0f
-        : (float)TirePressureLaw.PressureRatio(_tireSpatial.PressureBar(wheel), _specs.GetTireModel(wheel < 2).NominalPressureBar);
+    /// <summary>Pression relative <c>dp</c> de la roue.</summary>
+    private float PressureRatioOf(int wheel) =>
+        (float)TirePressureLaw.PressureRatio(_tireSpatial.PressureBar(wheel), _specs.GetTireModel(wheel < 2).NominalPressureBar);
 
     private void SeedSuspension()
     {

@@ -60,7 +60,7 @@ internal static class TireCompoundScenarios
         JsonNode front = slick["compound"]!["front"]!, surface = slick["surfaces"]![surfaceName]!;
         float Of(string key) => (float?)surface[key] ?? (float?)front[key] ?? 0f;
         float Mult(string key) => (float?)surface[key] ?? 1f;
-        JsonNode traction = surface["tractionSlip"] ?? front["tractionSlip"]!, brake = surface["brakeSlip"] ?? front["brakeSlip"]!, trail = front["pneumaticTrail"]!;
+        JsonNode traction = surface["tractionSlip"] ?? front["tractionSlip"]!, brake = surface["brakeSlip"] ?? front["brakeSlip"]!;
         return new SurfacePhysicsProfile(
             (float)front["longitudinalGrip"]! * Mult("longitudinalGripMultiplier"), (float)front["lateralGrip"]! * Mult("lateralGripMultiplier"),
             Of("peakSlipAngleDegrees") * (MathF.PI / 180f), (float)front["rollingResistance"]! * Mult("rollingResistanceMultiplier"),
@@ -70,8 +70,7 @@ internal static class TireCompoundScenarios
             StaticGripMultiplier = Of("staticGripMultiplier"),
             LateralSlidingGripFraction = Of("lateralSlidingGripFraction"), SlidingVelocityScaleMps = Of("slidingVelocityScaleMps"),
             TractionSlip = new((float)traction["peakSlipRatio"]!, (float)traction["spinningGripFraction"]!),
-            BrakeSlip = new((float)brake["peakSlipRatio"]!, (float)brake["lockedGripFraction"]!),
-            PneumaticTrail = new((float)trail["nominalMeters"]!, (float)trail["loadExponent"]!, (float)trail["decayExponent"]!, (float)trail["slidingTrailFraction"]!)
+            BrakeSlip = new((float)brake["peakSlipRatio"]!, (float)brake["lockedGripFraction"]!)
         };
     }
 
@@ -84,12 +83,12 @@ internal static class TireCompoundScenarios
                 Near(actual.StaticGripMultiplier, expected.StaticGripMultiplier) && Near(actual.LongitudinalSlipStiffness, expected.LongitudinalSlipStiffness) &&
                 Near(actual.LateralSlidingGripFraction, expected.LateralSlidingGripFraction) && Near(actual.SlidingVelocityScaleMps, expected.SlidingVelocityScaleMps) &&
                 Near(actual.PeakSlipAngleLoadExponent, expected.PeakSlipAngleLoadExponent) &&
-                actual.TractionSlip == expected.TractionSlip && actual.BrakeSlip == expected.BrakeSlip && actual.PneumaticTrail == expected.PneumaticTrail,
+                actual.TractionSlip == expected.TractionSlip && actual.BrakeSlip == expected.BrakeSlip,
             $"le profil {label} migré diffère de celui d’avant le composé : attendu {Dump(expected)}, observé {Dump(actual)}");
     }
 
     private static string Dump(in SurfacePhysicsProfile p) =>
-        $"[long {p.LongitudinalGrip:G9}, lat {p.LateralGrip:G9}, pk {p.PeakSlipAngleRadians:G5}, rr {p.RollingResistance:G5}, eau {p.WaterDepthMeters:G5}, aqua {p.AquaplaningSpeedMps:G5}, load {p.LoadSensitivity:G5}, relax {p.LateralRelaxationLengthMeters:G5}, static {p.StaticGripMultiplier:G5}, lslip {p.LongitudinalSlipStiffness:G5}, slide {p.LateralSlidingGripFraction:G5}, vslide {p.SlidingVelocityScaleMps:G5}, pkexp {p.PeakSlipAngleLoadExponent:G5}, trac {p.TractionSlip}, brake {p.BrakeSlip}, trail {p.PneumaticTrail}]";
+        $"[long {p.LongitudinalGrip:G9}, lat {p.LateralGrip:G9}, pk {p.PeakSlipAngleRadians:G5}, rr {p.RollingResistance:G5}, eau {p.WaterDepthMeters:G5}, aqua {p.AquaplaningSpeedMps:G5}, load {p.LoadSensitivity:G5}, relax {p.LateralRelaxationLengthMeters:G5}, static {p.StaticGripMultiplier:G5}, lslip {p.LongitudinalSlipStiffness:G5}, slide {p.LateralSlidingGripFraction:G5}, vslide {p.SlidingVelocityScaleMps:G5}, pkexp {p.PeakSlipAngleLoadExponent:G5}, trac {p.TractionSlip}, brake {p.BrakeSlip}]";
 
     /// <summary>The <c>compound</c> object of the slick entry of <c>physics.tires.compounds</c>.</summary>
     private static JsonNode SlickCompound(JsonNode root) => root["physics"]!["tires"]!["compounds"]!["list"]![0]!["compound"]!;

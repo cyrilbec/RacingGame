@@ -10,7 +10,7 @@ namespace RacingGame.Physics.Contracts;
 /// </summary>
 public static class PhysicsModelRevision
 {
-    public const int Current = 8;
+    public const int Current = 9;
 
     /// <summary>Fréquence des adversaires du mode nouveau (Hz) ; un adversaire avance au plus à la fréquence du joueur.</summary>
     public const int OpponentHz = 550;
@@ -136,15 +136,4 @@ public sealed class PhysicsModelSpecs
     public required PhysicsModelAxleSpecs Front { get; init; }
     public required PhysicsModelAxleSpecs Rear { get; init; }
     public PhysicsModelSuspensionProducer SuspensionProducer { get; init; }
-    /// <summary>Modèle de pneu de la voiture (transitoire, plan 123). Interne : l'empreinte des contrats ne lit que les membres publics.</summary>
-    internal TireModelKind TireModel { get; init; }
-}
-
-/// <summary>Modèle tangent du pneu (transitoire jusqu'au retrait de <c>BrushCarcass</c>, plan 123).</summary>
-internal enum TireModelKind
-{
-    /// <summary>Brosse analytique avec carcasse (<c>TireTangentModel</c>).</summary>
-    BrushCarcass = 0,
-    /// <summary>Brosse discrétisée (<c>DiscreteBrushModel</c>).</summary>
-    DiscreteBrush = 1
 }

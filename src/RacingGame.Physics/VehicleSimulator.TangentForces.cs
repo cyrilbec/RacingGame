@@ -8,12 +8,12 @@ namespace RacingGame.Physics;
 
 public sealed partial class VehicleSimulator
 {
-    /// <summary>Surfaces du contact évaluées par le solveur pour <see cref="TireTangentModel"/> (tampon préalloué, une entrée par surface).</summary>
+    /// <summary>Surfaces du contact évaluées par le solveur pour <see cref="DiscreteBrushModel"/> (tampon préalloué, une entrée par surface).</summary>
     private readonly TireSurfaceContact[] _tangentSurfaces = new TireSurfaceContact[SurfaceCount];
 
     /// <summary>
     /// Étape 4 du pas du mode nouveau pour une roue en contact : évalue chaque surface (profil, grip de sol, charge, aquaplanage, chaussée),
-    /// puis appelle <see cref="TireTangentModel.Step"/>. Les entrées viennent du début du pas ; la sortie est appliquée une fois par l'appelant.
+    /// puis appelle <see cref="DiscreteBrushModel.Step"/>. Les entrées viennent du début du pas ; la sortie est appliquée une fois par l'appelant.
     /// </summary>
     private TangentResult StepTangent(int wheel, ReadOnlySpan<TireSurface> patch, ReadOnlySpan<float> loadScales, int profileBase,
         float normalLoad, float relativeLoad, float longitudinalSpeed, float lateralSpeed, float treadSpeed, float slipVelocity,
@@ -38,6 +38,6 @@ public sealed partial class VehicleSimulator
             slipVelocity, inwardCamber, thermalGrip, lift, twistDelta, dt, _specs.WheelRadius(front),
             _radialRate[wheel], _specs.Steering.HasValue, PressureRatioOf(wheel));
         PhysicsModelAxleSpecs axle = front ? _specs.PhysicsModel!.Front : _specs.PhysicsModel!.Rear;
-        return _discreteBrush is null ? _tangent.Step(wheel, in input, axle) : _discreteBrush.Step(wheel, in input, axle);
+        return _discreteBrush.Step(wheel, in input, axle);
     }
 }

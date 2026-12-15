@@ -16,7 +16,6 @@ public sealed partial class VehicleSimulator : IVehicleSimulation, IVehicleStepS
     public VehicleSimulator(SurfaceCatalog? surfaceCatalog = null)
     {
         _surfaceCatalog = surfaceCatalog ?? SurfaceCatalog.Default;
-        _tangent = CreateTangent();
         _powertrain = new(DistributeWheelTorque, PredictNextWheelSpeeds);
     }
 

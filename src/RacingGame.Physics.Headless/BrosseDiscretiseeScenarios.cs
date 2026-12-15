@@ -337,7 +337,7 @@ internal static class BrosseDiscretiseeScenarios
         PhysicsModelSpecs model = specs.PhysicsModel ?? throw new InvalidOperationException("La Porsche doit porter un bloc physicsModel.");
         specs.PhysicsModel = new PhysicsModelSpecs
         {
-            Revision = model.Revision, SuspensionProducer = model.SuspensionProducer, TireModel = TireModelKind.DiscreteBrush,
+            Revision = model.Revision, SuspensionProducer = model.SuspensionProducer,
             Front = WithPressureKeys(model.Front), Rear = WithPressureKeys(model.Rear)
         };
         TireModelSettings front = specs.GetTireModel(true), rear = specs.GetTireModel(false);

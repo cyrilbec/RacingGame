@@ -34,15 +34,10 @@ public sealed partial class VehicleSimulator : ISimulationStateStore
     /// <summary>Crée les états du modèle physique à la composition (une fois par révision).</summary>
     private void PreparePhysicsModelState(PhysicsModelSpecs model)
     {
-        if (_modelState.Revision != model.Revision) { _modelState = new PhysicsModelState(model.Revision); _modelState.Reset(); _tangent = CreateTangent(); }
-        _discreteBrush = CreateDiscreteBrush(model);
+        if (_modelState.Revision != model.Revision) { _modelState = new PhysicsModelState(model.Revision); _modelState.Reset(); }
+        _discreteBrush = new(_modelState.CarcassDeflectionMeters, _modelState.CarcassTwistRadians, _modelState.BrushDeflectionMeters,
+            _modelState.BrushSlidingMask, _brushElements);
     }
-
-    private DiscreteBrushModel? CreateDiscreteBrush(PhysicsModelSpecs model) => model.TireModel == TireModelKind.DiscreteBrush
-        ? new(_modelState.CarcassDeflectionMeters, _modelState.CarcassTwistRadians, _modelState.BrushDeflectionMeters, _modelState.BrushSlidingMask, _brushElements)
-        : null;
-
-    private TireTangentModel CreateTangent() => new(_modelState.CarcassDeflectionMeters, _modelState.CarcassTwistRadians);
 
     /// <summary>Bytes written by <see cref="SaveState"/>: fixed once the vehicle is configured (measured once, no allocation afterwards).</summary>
     public int StateSizeBytes
