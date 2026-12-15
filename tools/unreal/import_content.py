@@ -435,10 +435,12 @@ def corner_gap(expected, actual):
 
 
 def find_asset(folder, name):
-    for sub in ("StaticMeshes", "SkeletalMeshes"):
-        path = f"{folder}/{sub}/{name}"
-        if unreal.EditorAssetLibrary.does_asset_exist(path):
-            return path
+    # Interchange remplace le point d'un nom glTF (mesh_0_113.001) par un tiret bas (mesh_0_113_001).
+    for candidate in dict.fromkeys((name, name.replace(".", "_"))):
+        for sub in ("StaticMeshes", "SkeletalMeshes"):
+            path = f"{folder}/{sub}/{candidate}"
+            if unreal.EditorAssetLibrary.does_asset_exist(path):
+                return path
     return None
 
 
