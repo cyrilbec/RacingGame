@@ -23,6 +23,7 @@ namespace RacingGame.Physics;
 public sealed partial class VehicleSimulator : ISimulationStateStore
 {
     private int _stateSizeBytes = -1;
+    private int _brushElements = Contracts.PhysicsModelRevision.ElementCount;
 
     /// <inheritdoc />
     public int PhysicsModelRevision => _modelState.Revision;
@@ -33,10 +34,10 @@ public sealed partial class VehicleSimulator : ISimulationStateStore
     /// <summary>Crée les états du modèle physique à la composition (une fois par révision).</summary>
     private void PreparePhysicsModelState(PhysicsModelSpecs model)
     {
-        if (_modelState.Revision != model.Revision) { _modelState = new PhysicsModelState(model.Revision); _modelState.Reset(); _tangent = CreateTangent(); }
+        if (_modelState.Revision != model.Revision) { _modelState = new PhysicsModelState(model.Revision); _modelState.Reset(); }
+        _discreteBrush = new(_modelState.CarcassDeflectionMeters, _modelState.CarcassTwistRadians, _modelState.BrushDeflectionMeters,
+            _modelState.BrushSlidingMask, _brushElements);
     }
-
-    private TireTangentModel CreateTangent() => new(_modelState.CarcassDeflectionMeters, _modelState.CarcassTwistRadians);
 
     /// <summary>Bytes written by <see cref="SaveState"/>: fixed once the vehicle is configured (measured once, no allocation afterwards).</summary>
     public int StateSizeBytes
@@ -69,6 +70,7 @@ public sealed partial class VehicleSimulator : ISimulationStateStore
         _modelState.Validate(source[(StateSizeBytes - _modelState.SizeBytes)..]);
         StateReader reader = new(source);
         Load(ref reader);
+        UpdateRadialRates();
     }
 
     /// <summary>Same bytes as <c>WriteNullable</c> of the output, with the three padding bytes after <c>IsValid</c> written as zero (a raw struct copy would carry stack garbage).</summary>

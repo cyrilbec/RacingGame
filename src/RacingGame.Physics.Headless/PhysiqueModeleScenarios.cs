@@ -25,7 +25,7 @@ internal static partial class PhysiqueModeleScenarios
         // C1 : chargement, versions, rejeu et caches.
         run("physique : H2 rejeu d'avant le bloc : signature absente lue legacy, verdict Exact, format 4",
             () => H2());
-        run("physique : H3 signatures croisées (m7|opp=550 contre legacy et inverse) : refus nommant les deux",
+        run("physique : H3 signatures croisées (m<révision>|opp=550 contre legacy et inverse) : refus nommant les deux",
             () => H3());
         run("physique : H6 OptimalTrajectory sans ModelSignature : ignorée avec AVERT",
             () => H6());

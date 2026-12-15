@@ -18,7 +18,6 @@ internal static class ParcSurfaces
         e.Near("h_eff pneu pluie (mm)", Aquaplaning.EffectiveDepth(.002f, 1f, .2f, .006f) * 1e3, .8, 1e-5);
         e.Near("h_eff slick (mm)", Aquaplaning.EffectiveDepth(.002f, 1f, .2f, 0f) * 1e3, 2.0, 1e-5);
         e.Near("facteur d'adhérence", Aquaplaning.GripFactor(.5f), .575, 1e-6);
-        e.Near("facteur de chasse", Aquaplaning.TrailFactor(.5f), .6, 1e-6);
         // Même résultat par la voie historique de Lift (évacuation × sculpture restante) : h_eff identique au bit.
         e.Is("Lift : évacuation 1,2 mm équivaut à k_d φ_v d_t", Aquaplaning.Lift(.002f, 240f, 40f, .0012f, 1f) == Aquaplaning.Lift(.002f, 240f, 40f, 1f * .2f * .006f, 1f));
         // Un pneu pluie usé perd son drainage : sculpture nulle, même portance qu'un slick.

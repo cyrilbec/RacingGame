@@ -8,7 +8,9 @@ namespace RacingGame.Physics.Headless;
 internal static class DonneesPneuScenarios
 {
     private static readonly string[] RemovedAxleKeys = ["radialStiffnessNPerM", "radialDampingNsPerM", "unsprungMassKg"];
-    private static readonly string[] DeadCompoundKeys = ["peakSlipAngleLoadExponent", "longitudinalSlipStiffness"];
+    private static readonly string[] DeadCompoundKeys = ["peakSlipAngleLoadExponent", "longitudinalSlipStiffness", "pneumaticTrail"];
+    /// <summary>Clés de la forme de chasse calée (plan 123, prompt 08) : <c>pneumaticTrail</c> et ses champs sont refusés, la chasse émerge de la brosse discrétisée.</summary>
+    private static readonly string[] TrailFields = ["nominalMeters", "loadExponent", "decayExponent", "slidingTrailFraction"];
 
     public static void Verify(string packagesDirectory)
     {
@@ -40,7 +42,29 @@ internal static class DonneesPneuScenarios
             compound[key] = 8;
             Expect(manifest, key, $"clé morte {key}");
         }
-        Console.WriteLine($"  {RemovedAxleKeys.Length * 2} clés d'essieu retirées, unsprungWheel absent, {DeadCompoundKeys.Length} clés de composé mortes : toutes refusées");
+        foreach (string field in TrailFields)
+        {
+            JsonNode manifest = JsonNode.Parse(File.ReadAllText(path))!;
+            JsonObject compound = FirstCompound(manifest) ?? throw new InvalidOperationException("aucun composé dans le manifeste livré");
+            compound["pneumaticTrail"] = new JsonObject { [field] = 0.03 };
+            Expect(manifest, "pneumaticTrail", $"pneumaticTrail.{field}");
+        }
+        {
+            JsonNode manifest = JsonNode.Parse(File.ReadAllText(path))!;
+            manifest["physicsModel"]!["tireModel"] = "discreteBrush";
+            Expect(manifest, "tireModel", "physicsModel.tireModel");
+        }
+        {
+            JsonNode manifest = JsonNode.Parse(File.ReadAllText(path))!;
+            manifest["physics"]!["tires"]!["frontModel"]!["pressureSensitivity"] = 0.09;
+            Expect(manifest, "pressureSensitivity", "pressureSensitivity du pneu");
+        }
+        {
+            JsonNode manifest = JsonNode.Parse(File.ReadAllText(path))!;
+            manifest["physicsModel"]!["rear"]!["pressureCarcassLateralFactor"] = 5;
+            Expect(manifest, "physicsModel.rear.pressureCarcassLateralFactor = 5 is outside", "coefficient de pression hors plage");
+        }
+        Console.WriteLine($"  {RemovedAxleKeys.Length * 2} clés d'essieu retirées, unsprungWheel absent, {DeadCompoundKeys.Length} clés de composé mortes (pneumaticTrail compris) : toutes refusées ; pneumaticTrail et ses champs, tireModel, pressureSensitivity et coefficient de pression hors plage refusés");
     }
 
     private static JsonObject? FirstCompound(JsonNode manifest) =>

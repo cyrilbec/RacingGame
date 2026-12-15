@@ -154,7 +154,6 @@ public sealed partial class VehicleSimulator
                     LateralRelaxationLengthMeters = profile.LateralRelaxationLengthMeters,
                     BrakeSlip = profile.BrakeSlip,
                     TractionSlip = profile.TractionSlip,
-                    PneumaticTrail = profile.PneumaticTrail,
                     StaticGripMultiplier = profile.StaticGripMultiplier,
                     LongitudinalSlipStiffness = profile.LongitudinalSlipStiffness,
                     LateralSlidingGripFraction = profile.LateralSlidingGripFraction,

@@ -16,7 +16,7 @@ Source : dimensions et masses des manifestes. Les valeurs chiffrées des section
 
 ### Fiche de pneu
 
-La fiche compacte `tools/content/tire_sheets/porsche_992_gt3r_dry.json` (la Cup a la sienne) décrit les paramètres du composé et leurs sources. `python -I tools/content/tire_sheet.py <fiche.json>` produit le fragment de composé du manifeste, les courbes Fy/Mz en CSV (`artifacts/tire-sheet/`) et les chiffres de raideur et des pics ; `--check <vehicle.json>` compare la fiche au manifeste (`--axle`, `--compound`). Sans valeur de chasse nominale, la règle de pression parabolique de la théorie des brosses donne `trail₀ = a/3`, avec `a` la demi-longueur de l’empreinte.
+La fiche compacte `tools/content/tire_sheets/porsche_992_gt3r_dry.json` (la Cup a la sienne) décrit les paramètres du composé et leurs sources. `python -I tools/content/tire_sheet.py <fiche.json>` produit le fragment de composé du manifeste, les courbes Fy/Mz en CSV (`artifacts/tire-sheet/`) et les chiffres de raideur et des pics ; `--check <vehicle.json>` compare la fiche au manifeste (`--axle`, `--compound`). Sa courbe Mz suit encore l'ancienne forme de chasse calée (`decayExponent`, `slidingTrailFraction`), retirée du chargeur : elle ne décrit plus le jeu, où Mz émerge de la brosse discrétisée ; à reprendre dans un plan à part.
 
 Pour la fiche Porsche actuelle (charge nominale avant, 3 100 N, `peakSlipAngleLoadExponent` 0,3), à charge relative 1 puis 2, l’outil donne respectivement une raideur Cα de 2 540,9 et 3 707,4 N/°, un pic de Fy à 8,0° et 9,8°, un pic de Mz à 3,3° et 4,0°.
 
@@ -30,11 +30,11 @@ Les réglages thermiques et d’adhérence sont des valeurs de calibration du je
 - `massKg` : estimation. La dynamique verticale utilise la masse totale non suspendue et ne lui ajoute pas une seconde masse.
 - `carcassStiffnessNPerM` : règle l’apport de flexion à l’échauffement. La raideur radiale verticale reste le champ `unsprungWheel.tireRateNPerMeter` du manifeste.
 - `heatCapacityJPerC`, `carcassTimeSeconds` (constante de transfert), `nominalPressureBar`, `optimalMinC` / `optimalMaxC` (fenêtre) et `wearRate` : pilotent le modèle spatial.
-- `coldGripFloor` (0,5 à 1 admis ; 0,95 sur les trois véhicules) et `pressureSensitivity` (0 à 0,5 par bar admis ; 0,09 sur les trois véhicules).
+- `coldGripFloor` (0,5 à 1 admis ; 0,95 sur les trois véhicules) ; l'effet de la pression passe par les clés `pressure*` de `physicsModel`.
 
-| Véhicule | Masse / inertie pneu | Carcasse et refroidissement | Pression / fenêtre / sensibilité | Usure |
+| Véhicule | Masse / inertie pneu | Carcasse et refroidissement | Pression / fenêtre | Usure |
 |---|---|---|---|---|
-| Porsche 911 GT3 R | AV 300 mm, 13 kg / 1.55; AR 310 mm, 14 kg / 1.75 kg·m² | AV 250 kN/m, 9.5 kJ/°C, 18 s; AR 265 kN/m, 10.3 kJ/°C, 20 s | 1.95 bar; .09/bar; 65–100 °C; froid .95 | taux .002; perte max 30% |
+| Porsche 911 GT3 R | AV 300 mm, 13 kg / 1.55; AR 310 mm, 14 kg / 1.75 kg·m² | AV 250 kN/m, 9.5 kJ/°C, 18 s; AR 265 kN/m, 10.3 kJ/°C, 20 s | 1.95 bar; 65–100 °C; froid .95 | taux .002; perte max 30% |
 
 ### Résolution thermique et coût
 
@@ -80,10 +80,9 @@ Valeurs du slick du manifeste sur asphalte sec, estimées et non mesurées :
 | `peakSlipAngleDegrees` | 8° | Raideur de dérive 21,3 μFz/rad (≈ 2,5 kN/° pour 3,1 kN à l’avant) ; 95 % de `Fy` vers 5° |
 | `brakeSlip` / `tractionSlip` | κ* 0,16 / 0,13 (traction) ; bloqué 0,73, patinage 0,80 | L’ABS (0,12) et l’antipatinage (0,11) agissent à environ 98 % de l’effort maximal |
 | `lateralSlidingGripFraction` / `slidingVelocityScaleMps` | 0,80 / 5 m/s | Un slick garde 85 à 95 % de son effort latéral à 2·α_pic ; valeur de l'effet à 15° et 30 m/s : à confirmer |
-| `pneumaticTrail` | 34 mm, `loadExponent` 0,2, `decayExponent` 3, glisse −0,12 | Chasse ≈ demi-empreinte de 0,10 m / 3 ; pic de `Mz` à 3,3°, `Mz` à 66 % de son pic quand `Fy` atteint 95 % (fiche) |
 | `lateralRelaxationLengthMeters` | 0,27 m (sec et mouillé) | Retard de carcasse, même carcasse sur les deux surfaces |
 
-L'AMG et la Cup ont le même `lateralSlidingGripFraction` (0,80) et le même `tractionSlip.peakSlipRatio` (0,13) sur sec ; l'AMG porte aussi `decayExponent` 3. Les effets chiffrés de la dernière colonne n'ont pas été remesurés depuis le dernier recalage du slick sec : à confirmer au banc `--limit`, qui mesure la forme de ce modèle (cibles : `targets/*.json`, [calibration-references.md](calibration-references.md)).
+L'AMG et la Cup ont le même `lateralSlidingGripFraction` (0,80) et le même `tractionSlip.peakSlipRatio` (0,13) sur sec . Les effets chiffrés de la dernière colonne n'ont pas été remesurés depuis le dernier recalage du slick sec : à confirmer au banc `--limit`, qui mesure la forme de ce modèle (cibles : `targets/*.json`, [calibration-references.md](calibration-references.md)).
 
 Sur mouillé, la Porsche garde la même carcasse et donc une raideur de dérive proche du sec, avec un frottement plus faible. L’empreinte sature ainsi plus tôt (`peakSlipAngleDegrees` 6°), conserve 0,82 du pic en glisse et perd son adhérence sur 4 m/s de glissement excédentaire. Les sols meubles et la bordure ont leurs fractions de glisse dans le catalogue [surfaces.json](../content/surfaces/surfaces.json).
 
@@ -91,7 +90,7 @@ Sur mouillé, la Porsche garde la même carcasse et donc une raideur de dérive 
 
 Avec un `TrackWaterState` (météo non sèche), la hauteur d'eau `h` sous l'empreinte vient de la grille d'eau, une projection par roue et par pas, et l'humidité `w = 1 − exp(−h / H0)` (H0 = 0,28 mm, voir [calibration-references.md](calibration-references.md#constante-deau-wetnessreferencemeters-h0)) remplace l'indicateur sec/mouillé. L'asphalte répartit son poids entre le profil sec (1 − w) et le profil mouillé (w) ; la gomme déposée sur la piste reçoit le même `w` ; le vibreur et le sol hors piste interpolent leurs facteurs de catalogue avec `w`. Sans état d'eau, la règle binaire sec/mouillé reste en vigueur, au bit près. Détail : [Adhérence mouillée et aquaplanage](../src/RacingGame.Physics/README.md#adhérence-mouillée-et-aquaplanage).
 
-L'aquaplanage par roue remplace la formule linéaire du profil mouillé. La formule de Horne `v_H = 1,76 √p` (p en kPa, pression instantanée) et la portance `λ` sont décrites dans le README du moteur physique ; la hauteur d'eau effective est `h_eff = max(0, h − evacuationMm · bande restante)` (0 pour un slick). Effets : adhérence × `(1 − 0,85 λ)`, chasse pneumatique du modèle à brosses × `(1 − 0,8 λ)`, ce qui allège le couple d'auto-alignement sans effet ajouté.
+L'aquaplanage par roue remplace la formule linéaire du profil mouillé. La formule de Horne `v_H = 1,76 √p` (p en kPa, pression instantanée) et la portance `λ` sont décrites dans le README du moteur physique ; la hauteur d'eau effective est `h_eff = max(0, h − evacuationMm · bande restante)` (0 pour un slick). Effets : adhérence × `(1 − 0,85 λ)` et empreinte de la brosse discrétisée tronquée à `ξ_W = 1 − 2λ` (étape « Charge ») ; le couple d'auto-alignement en découle sans facteur sur la chasse.
 
 Mesures (valeurs initiales à calibrer, scénario `WetGripScenarios`) :
 
@@ -138,6 +137,20 @@ La carcasse règle la **réponse transitoire** du pneu, sans changer son régime
 À l’arrêt, la carcasse n’écrit pas la déflexion statique : le mélange `staticBlend` reste seul maître de la force. Scénario : `TireCarcassScenarios`.
 
 Non modélisés : effet du carrossage sur `Mz` et sur l’angle de glisse de crête, carrossage dynamique arrière (gain à la course). Scénario : `TireCamberScenarios` (voir le README de `RacingGame.Physics.Headless`).
+
+## Brosse discrétisée
+
+Voie unique du pneu (plan 123 : l'ancienne voie et la forme de chasse calée sont retirées et refusées par le chargeur), implémentée par `DiscreteBrushModel` ; le contrat pas à pas est `docs/plans/archives/123-mz-brosse-pression-pneu/contrat-brosse.md`, le prototype hors jeu `tools/pneu/brosse_discretisee.py`. Sources : Pacejka, *Tire and Vehicle Dynamics* (2012), chap. 3 (brosse, carcasse, chasse pneumatique) ; modèle TreadSim (empreinte discrétisée, advection).
+
+- Empreinte : `ρ = min(F_z / k_z, 0,5 r)`, `a = √(2 r ρ)`, `N` éléments de centres `ξ_i = −1 + (2i+1)/N`, raideurs `k_x = c_px Δx`, `k_y = c_py Δx`, `Δx = 2a/N`.
+- Charge parabolique `q_i = F_z w_i / W`, `w_i = (1 − ξ_i²) h_i` ; `h_i` coupe le côté de sortie quand l'eau soulève l'empreinte (`ξ_W = 1 − 2L`).
+- Advection semi-lagrangienne à la vitesse `s = u_r + σ v_n` : le champ de déflexion `δ` est interpolé au pied de la caractéristique, l'élément entrant repart de 0 et accumule `v_s τ`.
+- Couplage carcasse : classe glissant/adhérent fixée une fois par pas à `|v_s|`, puis dix itérations de point fixe sur le glissement de la base `v_sb = v_s − (e* − e)/dt` avec `e* = (A + S + B (v_s + e/dt)) / (c + B/dt)`.
+- Frottement par élément : `δ_i = δᵗ_i min(1, g/u_i)` (glissant) ou `min(1, 1/u_i)` (adhérent), `g = κ + (1 − κ) exp(−|v_s|/v_ref)`.
+- Sorties : `F = Σ f_i`, `M_b = Σ (x_i f_iy − y_i f_ix)`, `y_i = e*_y + δ_iy`, chasse `−M_b/F_y` ; poussée de carrossage, roulement, borne d'adhérence puis torsion à l'arrêt comme le modèle à brosses. Stationnaire en adhérence : `F_j = 2 c_pj a² v_sj / s` et chasse `(a/3)(1 − 1/N²)`.
+- Pression : `GripFactor` multiplie `μ_x`, `μ_y` et `CarcassStiffness` les raideurs de carcasse (`TirePressureLaw`).
+- Pression MF-Tyre 6.1 (Besselink et al. 2010), toutes les voitures, `dp = (p − p0)/p0` avec `p` la pression instantanée de la roue : `RadialStiffness = k_z (1 + p_fz1 dp)` (empreinte, dynamique verticale, tangente de suspension ; `_radialRate`), `CarcassStiffness = c (1 + p_cf3 dp)`, `GripFactor = max(0, 1 + p_p3 dp + p_p4 dp²)`. Clés d'essieu facultatives de `physicsModel` (0 si absentes) : `pressureRadialStiffnessFactor` [0, 1], `pressureCarcassLongitudinalFactor` et `pressureCarcassLateralFactor` [−1, 2], `pressureGripLongitudinalLinear|Quadratic` et `pressureGripLateralLinear|Quadratic` [−1, 1]. Valeurs des voitures basculées, toutes des estimations : `p_fz1 = 0,7` (exemple MF 6.1 : 0,7098), `p_cfx3 = p_cfy3 = 0,5`, termes de μ à 0. Effet mesuré sur la 992 GT3 R (cercle de 24 m à 15 m/s) : couple de colonne −2,4 % de 1,45 à 1,95 bar.
+- État : `PhysicsModelState.BrushDeflectionMeters` (`float[4·32·2]`) et `BrushSlidingMask` ; aucune allocation par pas.
 
 ## Déformation visuelle
 

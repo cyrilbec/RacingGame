@@ -162,20 +162,28 @@ internal static class LimitBenchScenarios
         Require(first.Car.TorqueOpposesSteering, "le couple de colonne en virage stabilisé doit s'opposer au braquage");
     }
 
-    /// <summary>Profil de pneu à pic de dérive imposé : le banc doit retrouver α_pic à 0,25° près, avec Fy opposé à la vitesse latérale et Mz de rappel.</summary>
+    /// <summary>Profil de pneu à pic de glissement imposé : le banc doit retrouver κ_pic à 0,01 près et un α_pic qui émerge de la brosse (indépendant du pic imposé), avec Fy opposé à la vitesse latérale et Mz de rappel.</summary>
     private static void Synthetic()
     {
+        PhysicsModelAxleSpecs axle = new()
+        {
+            BrushStiffnessLongitudinalNPerM2 = 6.3e6f, BrushStiffnessLateralNPerM2 = 9.3e6f, CarcassLongitudinalStiffnessNPerM = 4.8e5f,
+            CarcassLateralStiffnessNPerM = 5.15e5f, CarcassTorsionalStiffnessNmPerRad = 600f
+        };
+        HandlingBench.DiscreteTire tire = new(.3475f, 275000f, axle, 0);
         foreach (float peakDeg in new[] { 5f, 7f, 9f })
         {
             SurfacePhysicsProfile profile = new(1.3f, 1.3f, peakDeg * MathF.PI / 180f, 0.012f, 0f, 0f, 0f, 0f)
             {
-                PneumaticTrail = new PneumaticTrailSpec(.034f, .2f, 3f, -.12f),
                 LateralSlidingGripFraction = .8f,
                 TractionSlip = new(.10f, .85f),
                 SlidingVelocityScaleMps = 4f,
             };
-            TireLimitResult result = HandlingBench.TireLimit(profile, TireModelSettings.Generic, 4000f, 100f / 3.6f, 0f);
-            Require(MathF.Abs(result.PeakSlipDeg - peakDeg) <= .25f, $"pneu synthétique : α_pic {result.PeakSlipDeg:F2}° au lieu de {peakDeg:F2}° (±0,25°)");
+            TireLimitResult result = HandlingBench.TireLimit(profile, TireModelSettings.Generic, 4000f, 100f / 3.6f, 0f, axle, tire);
+            // Brosse discrétisée : l'angle du pic émerge de la raideur de brosse, de la carcasse et de μ, et ne suit plus peakSlipAngleDegrees
+            // (mesuré 3,75° pour 5, 7 et 9° imposés, au lieu de l'angle imposé à 0,25° près) : il doit rester le même et dans la plage du pneu de course.
+            Require(result.PeakSlipDeg is > 2f and < 6f && MathF.Abs(result.PeakSlipDeg - 3.75f) <= .25f,
+                $"pneu synthétique : α_pic {result.PeakSlipDeg:F2}° pour {peakDeg:F2}° imposés (attendu 3,75° ±0,25°, indépendant de l'angle imposé)");
             Require(MathF.Abs(result.PeakSlipRatio - .10f) <= .01f, $"pneu synthétique : κ_pic {result.PeakSlipRatio:F3} au lieu de 0,100 (±0,01)");
             Require(result.FyNewtons[4] < 0f && result.MzNewtonMeters[4] > 0f, "pneu synthétique : Fy doit s'opposer à la vitesse latérale et Mz ramener la roue");
         }

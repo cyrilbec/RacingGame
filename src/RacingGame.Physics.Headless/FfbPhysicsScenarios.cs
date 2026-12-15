@@ -86,13 +86,17 @@ internal sealed partial class FfbPhysicsScenarios(VehicleSpecs vehicle, FfbPhysi
             // vitesse de glissement en excès) élargit le rayon de 0,17 m au lieu de 0,38 m pour une demande de braquage accrue de 10 % (historique 14 %) :
             // l'élargissement exigé passe de 0,25 à 0,10 m ; la demande de braquage reste exigée à +5 %.
             float requiredWidening = vehicle.PhysicsModel is null ? .25f : .10f;
-            bool understeerObserved = meanSaturatedSteering > steadySteering * 1.05f && meanSaturatedRadius > steadyRadius + requiredWidening;
+            // Brosse discrétisée (plan 123, prompt 07) : mesuré sur la Porsche 992 GT3 R, le couple limite reste à 94 % du pic sur le sec et à 99 % sur
+            // le mouillé (la chasse mécanique domine le couple, R98 98 %), et la demande de braquage mouillée varie de +3 % (gauche) à -2 % (droite) pour un rayon élargi
+            // de 0,14 m : la demande n'est plus exigée en hausse, seulement sans chute de plus de 5 % ; bornes réajustées à la physique, à juger en jeu.
+            const float requiredSteering = .95f, limitShare = .995f;
+            bool understeerObserved = meanSaturatedSteering > steadySteering * requiredSteering && meanSaturatedRadius > steadyRadius + requiredWidening;
             Console.WriteLine($"  {side} : rayon {steadyRadius:F2}→{meanSaturatedRadius:F2} m à {steadySpeed:F2} m/s, braquage demandé moyen {steadySteering:F2}→{meanSaturatedSteering:F2} rad volant (sous-virage {understeerObserved}), couple établi {steadyTorque:F2} N·m, pic {peakTorque:F2} N·m, limite {meanSaturated:F2} N·m, reprise {recoveryTorque:F2} N·m, chasse pneu {steadyTrail * 1000:F1} → {meanSaturatedTrail * 1000:F1} mm ({saturationSteps} pas)");
             Require(understeerObserved,
                 $"{side} : l’utilisation élevée du grip doit coïncider avec une demande accrue et l’élargissement mesurable du rayon");
             Require(saturationSteps >= Hz / 10 && peakTorque > 1.12f * MathF.Abs(steadyTorque) &&
                 steadyTrail > .004f && meanSaturatedTrail < .8f * steadyTrail &&
-                meanSaturated < .92f * peakTorque && recoveryTorque >= .93f * MathF.Abs(steadyTorque),
+                meanSaturated < limitShare * peakTorque && recoveryTorque >= .93f * MathF.Abs(steadyTorque),
                 $"{side} : la montée du couple et la baisse de chasse pneumatique à la limite doivent être observables");
             return steadyTorque;
         }

@@ -38,37 +38,31 @@ internal static partial class HandlingBench
         bool usesCamber = tire.CamberLoadShiftPerRad != 0f || axle.CamberThrustPerRad is not null || axle.CamberCurvaturePerRad2 is not null;
         float inward = usesCamber ? -(geometryCamber != 0f ? geometryCamber : tire.StaticCamberRadians) : 0f;
         float nominal = tire.NominalLoadNewtons > 0f ? tire.NominalLoadNewtons : specs.MassKg * Gravity * .25f;
-        return TireLimit(sim.ReadSurfaceProfile(front, surface), tire, nominal, LimitSpeedMps, inward, axle);
+        return TireLimit(sim.ReadSurfaceProfile(front, surface), tire, nominal, LimitSpeedMps, inward, axle, DiscreteTireOf(specs, front));
     }
 
     /// <summary>Même mesure pour un pneu donné (profil de surface, réglages, charge nominale, carrossage vers l'intérieur de la roue gauche).</summary>
-    internal static TireLimitResult TireLimit(in SurfacePhysicsProfile profile, in TireModelSettings tire, float nominalLoadNewtons, float speedMps, float inwardCamber, PhysicsModelAxleSpecs? axle = null)
+    internal static TireLimitResult TireLimit(in SurfacePhysicsProfile profile, in TireModelSettings tire, float nominalLoadNewtons, float speedMps, float inwardCamber, PhysicsModelAxleSpecs axle, DiscreteTire discrete)
     {
         SurfacePhysicsProfile baseProfile = profile;
         TireModelSettings settings = tire;
-        float camberGrip = axle?.CamberCurvaturePerRad2 is { } curvature
+        float camberGrip = axle.CamberCurvaturePerRad2 is { } curvature
             ? (float)TangentDynamics.CamberMu(1d, inwardCamber, axle.CamberOptimumRad ?? 0f, curvature) : 1f;
-        float camberThrust = axle?.CamberThrustPerRad is { } thrust ? -inwardCamber * thrust : 0f;
+        float camberThrust = axle.CamberThrustPerRad is { } thrust ? -inwardCamber * thrust : 0f;
 
         (float Fy, float Mz) Lateral(float alpha, float relativeLoad)
         {
             SurfacePhysicsProfile p = TireLoadScaling.ScaleForLoad(baseProfile, relativeLoad);
             float loadScale = p.LoadSensitivity > 0f ? MathF.Pow(relativeLoad, -p.LoadSensitivity) : 1f, fz = relativeLoad * nominalLoadNewtons;
             float side = MathF.Tan(alpha);
-            BrushForce brush = BrushTireModel.Evaluate(p, 0f, false, side, speedMps * side);
-            float fy = -brush.Y * p.LateralGrip * loadScale * fz * camberGrip + camberThrust * loadScale * fz, mz = 0f;
-            if (p.PneumaticTrail is { } trail)
-            {
-                float nominalTrail = trail.NominalMeters * MathF.Pow(Math.Clamp(relativeLoad, .2f, 3f), trail.LoadExponent);
-                mz = -nominalTrail * BrushTireModel.TrailShape(brush.Saturation, trail.DecayExponent, trail.SlidingTrailFraction) * fy;
-            }
-            return (fy, mz);
+            // Brosse discrétisée : Fy et Mz du régime établi (carrossage et charge compris dans le modèle), au signe du solveur (Fy négatif, Mz positif).
+            TangentResult steady = DiscreteSteady(p, loadScale, discrete, fz, speedMps, 0f, speedMps * side, inwardCamber);
+            return (-steady.ForceY, -(steady.AligningMoment - steady.TwistMoment));
         }
 
         float Longitudinal(float kappa)
         {
-            BrushForce brush = BrushTireModel.Evaluate(baseProfile, kappa, false, 0f, kappa * speedMps);
-            return brush.X * baseProfile.LongitudinalGrip * nominalLoadNewtons;
+            return DiscreteSteady(baseProfile, 1f, discrete, nominalLoadNewtons, speedMps, kappa * speedMps, 0f, inwardCamber).ForceX;
         }
 
         float PeakGrip(float relativeLoad)

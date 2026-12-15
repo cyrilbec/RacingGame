@@ -158,8 +158,8 @@ internal static class SprayPlumeScenarios
         playerSolver.SetTrackQuery(track);
         opponentSolver.SetTrackQuery(track);
         PhysicsSession session = new(playerSolver, new AdversairesScenarios.ConstantDriver(new DriverInputs { RequestedGear = 1 }), rate: rate);
-        // 45 % de gaz : à fond sur 1 mm d'eau, le slick patine, part en tête-à-queue ou fait caler le moteur avant 100 km/h.
-        session.AddOpponent(opponentSolver, new AdversairesScenarios.ConstantDriver(new DriverInputs { RequestedGear = 2, Throttle = .45f }),
+        // 45 % de gaz : à fond sur 1 mm d'eau, le slick patine, part en tête-à-queue ou fait caler le moteur avant 100 km/h. Rapport 3 (brosse discrétisée, plan 123 prompt 07) : au rapport 2 la voiture décroche vers 96 km/h.
+        session.AddOpponent(opponentSolver, new AdversairesScenarios.ConstantDriver(new DriverInputs { RequestedGear = 3, Throttle = .45f }),
             AdversairesScenarios.Pose(specs, 0f, 20f));
         session.Reset(AdversairesScenarios.Pose(specs, 80f, 0f));
 

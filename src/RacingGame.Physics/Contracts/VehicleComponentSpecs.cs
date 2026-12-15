@@ -17,7 +17,6 @@ public readonly record struct SurfacePhysicsProfile(
     public float LateralRelaxationLengthMeters { get; init; }
     public BrakeSlipCurve? BrakeSlip { get; init; }
     public TractionSlipCurve? TractionSlip { get; init; }
-    public PneumaticTrailSpec? PneumaticTrail { get; init; }
     public float StaticGripMultiplier { get; init; }
     /// <summary>Initial longitudinal slip stiffness per unit load, used when no slip curve sets the peak.
     /// Zero keeps the historical solver value.</summary>
@@ -33,7 +32,7 @@ public readonly record struct SurfacePhysicsProfile(
     internal bool HasValidTireResponse => LoadSensitivity is >= 0f and < 1f &&
         float.IsFinite(LateralRelaxationLengthMeters) && LateralRelaxationLengthMeters >= 0f &&
         BrakeSlip is not { IsValid: false } && TractionSlip is not { IsValid: false } &&
-        PneumaticTrail is not { IsValid: false } && (StaticGripMultiplier == 0f || StaticGripMultiplier is >= 1f and <= 2f) &&
+        (StaticGripMultiplier == 0f || StaticGripMultiplier is >= 1f and <= 2f) &&
         LongitudinalSlipStiffness is >= 0f and <= 60f &&
         (LateralSlidingGripFraction == 0f || LateralSlidingGripFraction is > 0f and <= 1f) &&
         SlidingVelocityScaleMps is >= 0f and <= 50f &&
@@ -58,17 +57,6 @@ public sealed record AxleSurfaceProfiles(
 public readonly record struct TractionSlipCurve(float PeakSlipRatio, float SpinningGripFraction)
 {
     internal bool IsValid => PeakSlipRatio is > 0f and <= 1f && SpinningGripFraction is > 0f and <= 1f;
-}
-
-/// <summary>Pneumatic trail of the brush model. At zero slip the trail equals NominalMeters × (Fz/Fz0)^LoadExponent
-/// (a third of the patch half-length for a parabolic pressure). It shrinks as the sliding zone grows with the
-/// combined saturation λ, evaluated at λ^DecayExponent (1 = rigid brush; higher values model carcass compliance
-/// that keeps the trail longer), and tends to SlidingTrailFraction × nominal once the patch slides.</summary>
-public readonly record struct PneumaticTrailSpec(float NominalMeters, float LoadExponent = 0f,
-    float DecayExponent = 1f, float SlidingTrailFraction = 0f)
-{
-    internal bool IsValid => NominalMeters is > 0f and <= 0.25f && LoadExponent is >= 0f and <= 1f &&
-        DecayExponent is >= 0.5f and <= 4f && SlidingTrailFraction is >= -0.5f and <= 0f;
 }
 
 /// <summary>Braking slip ratio at which the patch fully slides, and the friction fraction kept at full lock.</summary>

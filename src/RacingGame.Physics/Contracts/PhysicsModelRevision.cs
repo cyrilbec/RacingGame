@@ -10,10 +10,16 @@ namespace RacingGame.Physics.Contracts;
 /// </summary>
 public static class PhysicsModelRevision
 {
-    public const int Current = 7;
+    public const int Current = 9;
 
     /// <summary>Fréquence des adversaires du mode nouveau (Hz) ; un adversaire avance au plus à la fréquence du joueur.</summary>
     public const int OpponentHz = 550;
+
+    /// <summary>Éléments de la brosse discrétisée du joueur (contrat-brosse, « Réglé par le prototype »).</summary>
+    public const int ElementCount = 32;
+
+    /// <summary>Éléments de la brosse discrétisée des adversaires (repli de coût du plan 123, prompt 07 ; écart de MzRatio à 32 éléments : 0,0199 au plus).</summary>
+    public const int OpponentElementCount = 10;
 
     /// <summary>Révision portée par une voiture historique (sans bloc).</summary>
     public const int Historical = 0;
@@ -101,6 +107,22 @@ public sealed class PhysicsModelAxleSpecs
     internal float MountSetbackLongitudinalMPerN { get; init; }
     /// <summary>Constante de temps <c>τ_c</c> de la compliance (s).</summary>
     internal float MountTimeConstantSeconds { get; init; } = (float)Components.Chassis.MountComplianceDynamics.DefaultTau;
+
+    // Pression du pneu (MF-Tyre 6.1, plan 123, contrat-pression). Internal : l'empreinte des contrats ne lit que les membres publics.
+    /// <summary>Facteur de raideur radiale <c>p_fz1</c> (plage 0 à 1).</summary>
+    internal float PressureRadialStiffnessFactor { get; init; }
+    /// <summary>Facteur de raideur de carcasse longitudinale <c>p_cfx3</c> (plage -1 à 2).</summary>
+    internal float PressureCarcassLongitudinalFactor { get; init; }
+    /// <summary>Facteur de raideur de carcasse latérale <c>p_cfy3</c> (plage -1 à 2).</summary>
+    internal float PressureCarcassLateralFactor { get; init; }
+    /// <summary>Terme linéaire de μ longitudinal <c>p_px3</c> (plage -1 à 1).</summary>
+    internal float PressureGripLongitudinalLinear { get; init; }
+    /// <summary>Terme quadratique de μ longitudinal <c>p_px4</c> (plage -1 à 1).</summary>
+    internal float PressureGripLongitudinalQuadratic { get; init; }
+    /// <summary>Terme linéaire de μ latéral <c>p_py3</c> (plage -1 à 1).</summary>
+    internal float PressureGripLateralLinear { get; init; }
+    /// <summary>Terme quadratique de μ latéral <c>p_py4</c> (plage -1 à 1).</summary>
+    internal float PressureGripLateralQuadratic { get; init; }
 
     internal Components.Chassis.MountComplianceCoefficients MountCompliance => new(MountToeLateralRadPerN, MountToeLongitudinalRadPerN,
         MountCamberLateralRadPerN, MountSetbackLongitudinalMPerN, MountTimeConstantSeconds);

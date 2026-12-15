@@ -1,4 +1,5 @@
 using System.Numerics;
+using RacingGame.Physics.Components.Tires;
 using RacingGame.Physics.Contracts;
 using RacingGame.Physics.Components.Chassis;
 using RacingGame.Physics.Components.Steering;
@@ -29,9 +30,28 @@ public sealed partial class VehicleSimulator
         private static Vector3 Transverse(Vector3 vector) => new(vector.X, vector.Y, 0f);
     }
 
+    private readonly float[] _radialRate = new float[4];
+
+    /// <summary>Raideur radiale par roue : nominale modulée par la pression (contrat-pression).</summary>
+    private void UpdateRadialRates()
+    {
+        for (int wheel = 0; wheel < 4; wheel++)
+        {
+            bool front = wheel < 2;
+            float nominal = _specs.GetUnsprungWheel(front) is { } unsprung ? unsprung.TireRateNPerMeter : 0f;
+            PhysicsModelAxleSpecs axle = front ? _specs.PhysicsModel!.Front : _specs.PhysicsModel!.Rear;
+            _radialRate[wheel] = (float)TirePressureLaw.RadialStiffness(nominal, PressureRatioOf(wheel), axle.PressureRadialStiffnessFactor);
+        }
+    }
+
+    /// <summary>Pression relative <c>dp</c> de la roue.</summary>
+    private float PressureRatioOf(int wheel) =>
+        (float)TirePressureLaw.PressureRatio(_tireSpatial.PressureBar(wheel), _specs.GetTireModel(wheel < 2).NominalPressureBar);
+
     private void SeedSuspension()
     {
         if (_track is null) return;
+        UpdateRadialRates();
         Vector3 forward = Vector3.Transform(Vector3.UnitX, _orientation);
         Vector3 axis = Vector3.Transform(Vector3.UnitY, _orientation);
         Vector3 up = Vector3.Transform(Vector3.UnitZ, _orientation);
@@ -63,7 +83,7 @@ public sealed partial class VehicleSimulator
             for (int i = 0; i < 16; i++)
             {
                 float middle = (low + high) * 0.5f;
-                float tireForce = unsprung.TireRateNPerMeter * (deflectionAtDroop - middle * normalProjection);
+                float tireForce = _radialRate[wheel] * (deflectionAtDroop - middle * normalProjection);
                 float supportedWeight = suspension.GetSpringForce(middle) + unsprung.MassKg * Gravity * up.Z;
                 if (tireForce * normalProjection > supportedWeight) low = middle;
                 else high = middle;
@@ -125,7 +145,7 @@ public sealed partial class VehicleSimulator
         Vector3 contactArm = support.Arm + normal * armCompression;
         Vector3 contactVelocity = hubVelocity + Vector3.Cross(_angularVelocity, contactArm);
         float normalLoad = deflection > 0f
-            ? MathF.Max(0f, settings.TireRateNPerMeter * deflection -
+            ? MathF.Max(0f, _radialRate[wheel] * deflection -
                 settings.TireDampingNsPerMeter * Vector3.Dot(contactVelocity, normal))
             : 0f;
         return new WheelContact(baseOffset, hubOffset, hubVelocity, normal, contactArm,
@@ -207,7 +227,7 @@ public sealed partial class VehicleSimulator
         {
             float alongNormal = Vector3.Dot(contact.Normal, guide);
             UnsprungWheelSpecs tire = _specs.GetUnsprungWheel(wheel < 2)!.Value;
-            stiffness += tire.TireRateNPerMeter * alongNormal * alongNormal;
+            stiffness += _radialRate[wheel] * alongNormal * alongNormal;
             damping += tire.TireDampingNsPerMeter * alongNormal * alongNormal;
         }
     }

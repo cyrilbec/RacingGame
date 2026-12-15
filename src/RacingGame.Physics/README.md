@@ -119,7 +119,7 @@ Valeurs initiales à calibrer : `ManningN` 0,015, `EvaporationMmPerHourAt20C` 0,
 
 - **Une projection par roue et par pas** (`Road.Project`, au point de sonde de l'empreinte) : elle donne la hauteur d'eau (`DepthMeters`, ou `OffRoadDepthMeters` hors bande) affectée aux cinq échantillons, la gomme (`GripFactor(matériau, w, ...)`) et le passage de la roue (`ApplyWheelPass`, largeur du pneu, vitesse au sol).
 - **Humidité continue** `w = 1 − exp(−h / H0)`, calculée en un seul endroit (`VehicleSimulator.WetnessOf`). L'asphalte partage le poids de l'échantillon entre `TarmacDry` (1 − w) et `TarmacWet` (w) ; les deux entrées portent la hauteur d'eau (émissions et refroidissement inchangés). Vibreur : facteur de catalogue `lerp(sec, mouillé, w)` ; le profil d'asphalte du vibreur passe au mouillé à w ≥ 0,5. Herbe, gravier, sable, terre : `lerp(1, WetFrictionFactor, w)`.
-- **Aquaplanage** (`Aquaplaning.Lift`, contrat pneus). Avec un état d'eau, il remplace la rampe de vitesse des profils de surface (`waterDepthMeters`/`aquaplaningSpeedMps`), qui ne s'applique que sans état d'eau : `λ = smoothstep(0,75 v_on ; 1,1 v_on ; v) · (1 − exp(−h_eff / 1,9 mm))`, `v_on = 1,76 √p[kPa] · clamp((3 mm / h_eff)^0,3 ; 1 ; 2,5)`. Adhérence × `(1 − 0,85 λ)` et chasse pneumatique × `(1 − 0,8 λ)` sur les entrées d'asphalte et de vibreur seulement. `WheelTelemetry.AquaplaningLift01` et `WaterDepthMeters`.
+- **Aquaplanage** (`Aquaplaning.Lift`, contrat pneus). Avec un état d'eau, il remplace la rampe de vitesse des profils de surface (`waterDepthMeters`/`aquaplaningSpeedMps`), qui ne s'applique que sans état d'eau : `λ = smoothstep(0,75 v_on ; 1,1 v_on ; v) · (1 − exp(−h_eff / 1,9 mm))`, `v_on = 1,76 √p[kPa] · clamp((3 mm / h_eff)^0,3 ; 1 ; 2,5)`. Adhérence × `(1 − 0,85 λ)` sur les entrées d'asphalte et de vibreur seulement ; la brosse discrétisée tronque son empreinte à `ξ_W = 1 − 2λ` pondéré par la part d'asphalte, sans facteur sur la chasse. `WheelTelemetry.AquaplaningLift01` et `WaterDepthMeters`.
 - `TrackWaterState.Fill(h)` impose une hauteur uniforme (scénarios, outils) ; `Road` expose la route de la grille.
 
 ## Forces des pneus
@@ -141,7 +141,7 @@ Les efforts de glissement viennent d’un **modèle à brosses** à glissement c
 
 #### Frontière du modèle d’efforts
 
-`VehicleSimulator.Tires.cs` appelle directement le modèle à brosses `BrushTireModel` (pentes initiales, `Evaluate`, `TrailShape`), sans interface. Il n'existe plus d'ITireForceModel ni d'ancien mode de calcul : une seule voie de calcul, le bloc `physicsModel` est obligatoire.
+`VehicleSimulator.Tires.cs` appelle directement le modèle à brosses `BrushTireModel` (pentes initiales, `Evaluate`) pour les pentes du solveur et `DiscreteBrushModel` pour l'effort et le moment de chaque roue, sans interface. Il n'existe plus d'ITireForceModel ni d'ancien mode de calcul : une seule voie de calcul, le bloc `physicsModel` est obligatoire.
 
 - **Sensibilité à la charge.** Le coefficient d’adhérence est multiplié par `max(Fz / Fz0, 0.05)^(-loadSensitivity)`, où `Fz0` est la charge nominale du pneu de l’essieu (`nominalLoadNewtons`, à défaut `mg/4`). Une sensibilité positive augmente l’effort maximal moins vite que la charge. Les profils de gravier et d’asphalte se règlent indépendamment.
 - **Saturation et glisse.** `peakSlipAngleDegrees` fixe l’angle `α*` où l’empreinte glisse entièrement. `peakSlipAngleLoadExponent` (sans unité, de 0 à 1, 0 par défaut) fait croître cet angle avec la charge relative : `α* = α*0 · clamp(Fz/Fz0, 0.2, 3)^n`, borné à 1,2 rad pour un exposant non nul. L’effort latéral atteint 95 % de `μFz` vers 0,63 `α*`. `lateralSlidingGripFraction` (0 à 1, 0,7 par défaut) est la fraction conservée en glisse rapide. `slidingVelocityScaleMps` (m/s, 4 par défaut) règle la vitesse de cette baisse. La télémétrie publie par roue la saturation combinée (`WheelTelemetry.TireSaturation`, 1 = toute l’empreinte glisse) et la vitesse de la gomme sur la route (`SlideSpeedMps`, m/s).
@@ -313,17 +313,7 @@ La projection par pivot se calcule avec l’axe unitaire orienté vers le haut, 
 
 #### Chasse pneumatique
 
-Chaque profil de surface peut configurer `pneumaticTrail`, qui suit le modèle à brosses.
-
-- `nominalMeters` (m) est la chasse sans glissement à charge nominale, soit environ le tiers de la demi-longueur d’empreinte pour une pression parabolique.
-- `loadExponent` (0 à 1, 0 par défaut) la fait varier en `(Fz/Fz0)^loadExponent`.
-- La chasse décroît avec la saturation combinée `λ` selon `t/t0 = 3(1−l)³ / (3 − 3l + l²)`, avec `l = λ^decayExponent`.
-- Un `decayExponent` de 1 (défaut, plage 0,5 à 4) correspond à une brosse rigide.
-- Une valeur plus élevée représente une carcasse souple qui garde la chasse plus longtemps (la Porsche sèche utilise 3, pour un pic de Mz à 0,44 de l’angle du pic d’effort latéral, comme un slick de course ; voir `docs/force-feedback.md`).
-- Le `Mz` culmine donc nettement avant l’effort latéral, puis s’effondre à l’approche de la limite : c’est l’allègement du volant qui annonce la perte d’adhérence.
-- Le freinage augmente aussi `λ` et allège la direction.
-- `slidingTrailFraction` (plage [−0,5, 0], 0 par défaut) donne la fraction du nominal vers laquelle la chasse tend une fois l’empreinte en glisse
-- une valeur négative reproduit l’inversion légère d’un pneu réel en glisse. La chasse signée suit le sens de roulage, et le `Mz` roulant se calcule à partir de l’effort latéral combiné. La torsion à l’arrêt oppose la rotation du pivot dans la limite d’adhérence disponible. Elle se dissipe avec le déplacement du pneu et s’efface progressivement de 0,25 à 0,75 m/s, en marche avant comme en marche arrière. Le reset purge le déplacement de torsion. [Calcul des pneus](VehicleSimulator.Tires.cs) · [Paramètres par surface](Contracts/VehicleComponentSpecs.cs)
+Il n'y a plus de forme de chasse paramétrée : `pneumaticTrail` et ses champs sont refusés au chargement. La chasse et le moment d'auto-alignement `Mz` émergent des éléments de la brosse discrétisée (`DiscreteBrushModel`) : `Mz` culmine avant l'effort latéral, puis s'allège à l'approche de la limite, ce qui annonce la perte d'adhérence ; le freinage augmente aussi la saturation et allège la direction. La chasse signée suit le sens de roulage, et le `Mz` roulant se calcule à partir de l’effort latéral combiné. La torsion à l’arrêt oppose la rotation du pivot dans la limite d’adhérence disponible. Elle se dissipe avec le déplacement du pneu et s’efface progressivement de 0,25 à 0,75 m/s, en marche avant comme en marche arrière. Le reset purge le déplacement de torsion. [Calcul des pneus](VehicleSimulator.Tires.cs) · [Paramètres par surface](Contracts/VehicleComponentSpecs.cs)
 
 #### Retour de force
 
@@ -440,7 +430,7 @@ En `DamageMode.Full`, `AdvanceChassis` et `FindChassisImpact` lisent une copie p
 | `DifferentialModel` | Loi de répartition d'un différentiel d'essieu (`differentials.<essieu>.kind`) | `Components/Drivetrain/DifferentialModel.cs` |
 | `SpoolDifferential` | Pont bloqué : égalité des vitesses des deux roues à la fin du pas | `Components/Drivetrain/SpoolDifferential.cs` |
 | `BrakeModel` | Couple de frein et température des quatre disques | `Components/Brakes/BrakeModel.cs` |
-| `TireTangentModel` | Pneu, force tangentielle de chaque roue | `Components/Tires/TireTangentModel.cs` |
+| `DiscreteBrushModel` | Pneu, force tangentielle et moment de chaque roue | `Components/Tires/DiscreteBrushModel.cs` |
 | `SuspensionForceModel` | Force de suspension (branche classique et guidée) | `Components/Chassis/SuspensionForceModel.cs` |
 | `SteeringModel` | Direction : angle de roue avant et couple de colonne | `Components/Steering/SteeringModel.cs` |
 

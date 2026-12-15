@@ -36,6 +36,18 @@ internal static class TireStateChecks
         c.Run("courbes du modèle de pneu à brosses : Fy, Mz, glissement combiné (Porsche 992)", () =>
             TireBrushScenarios.Curves(c.LoadSpecs(c.PorscheConfigPath)));
         c.Run("température, pression, usure spatiale et allocations du modèle de pneu", DynamicsScenarios.SpatialTireState);
+        c.Run("brosse discrétisée : adhérence stationnaire et chasse", BrosseDiscretiseeScenarios.StationaryAndTrail);
+        c.Run("brosse discrétisée : cadences 400 à 4 000 Hz", BrosseDiscretiseeScenarios.RateConsistency);
+        c.Run("brosse discrétisée : marche arrière", BrosseDiscretiseeScenarios.Reverse);
+        c.Run("brosse discrétisée : cas de référence du prototype", BrosseDiscretiseeScenarios.PrototypeCases);
+        c.Run("brosse discrétisée : finitude", BrosseDiscretiseeScenarios.Finiteness);
+        c.Run("brosse discrétisée : ondulation de Mz", BrosseDiscretiseeScenarios.MomentRipple);
+        c.Run("brosse discrétisée : copie d'état au bit", BrosseDiscretiseeScenarios.BitwiseStateCopy);
+        c.Run("brosse discrétisée : zéro allocation", BrosseDiscretiseeScenarios.ZeroAllocation);
+        c.Run("brosse parasite : pas d'alternance de Fx et Mz au-delà du pic (rampe et départs à froid)", BrosseParasiteScenarios.NoAlternation);
+        c.Run("pression : lois MF 6.1", BrosseDiscretiseeScenarios.PressureLaws);
+        c.Run("pression : couple de colonne et pression (Porsche 992 GT3 R)",
+            () => BrosseDiscretiseeScenarios.ColumnTorqueAgainstPressure(c.LoadSpecs(c.PorscheConfigPath), null));
         c.RunTuned("émissions : roulage sec, blocage et ABS (Porsche 992)", () => TireEmissionScenarios.Tarmac(c.LoadSpecs(c.PorscheConfigPath)));
         c.Run("émissions : burnout à l’arrêt (Porsche 992)", () => TireEmissionScenarios.Burnout(c.LoadSpecs(c.PorscheConfigPath)));
         c.Run("émissions : mouillé, vapeur et gerbe (Porsche 992)", () => TireEmissionScenarios.Wet(c.LoadSpecs(c.PorscheConfigPath)));

@@ -16,7 +16,6 @@ public sealed partial class VehicleSimulator : IVehicleSimulation, IVehicleStepS
     public VehicleSimulator(SurfaceCatalog? surfaceCatalog = null)
     {
         _surfaceCatalog = surfaceCatalog ?? SurfaceCatalog.Default;
-        _tangent = CreateTangent();
         _powertrain = new(DistributeWheelTorque, PredictNextWheelSpeeds);
     }
 
@@ -29,6 +28,7 @@ public sealed partial class VehicleSimulator : IVehicleSimulation, IVehicleStepS
         if (!atmosphere.IsValid)
             throw new ArgumentException("Invalid atmosphere density or wind velocity.", nameof(setup));
         _aerodynamics.SetAtmosphere(atmosphere);
+        _brushElements = setup.BrushElements ?? Contracts.PhysicsModelRevision.ElementCount;
         _tireAirC = _tireAirStartC = _tireRoadC = setup.Tires?.AirTemperatureC ?? 20f;
         _tireBlanketFrontC = setup.Tires?.BlanketFrontC ?? 0f;
         _tireBlanketRearC = setup.Tires?.BlanketRearC ?? 0f;

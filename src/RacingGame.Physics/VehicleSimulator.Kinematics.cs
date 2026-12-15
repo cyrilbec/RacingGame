@@ -204,7 +204,7 @@ public sealed partial class VehicleSimulator
             Vector3 forward = Vector3.Transform(Vector3.Normalize(Vector3.Cross(chassisAxle, Vector3.UnitZ)), _orientation);
             float deflection = SampleTireSupport(wheel, hub, Vector3.Transform(chassisAxle, _orientation), forward, [], out Vector3 normal, out _);
             Vector3 guide = Vector3.Transform(pose.WheelCenterPerTravel, _orientation);
-            float tireForce = unsprung.TireRateNPerMeter * MathF.Max(0f, deflection);
+            float tireForce = _radialRate[wheel] * MathF.Max(0f, deflection);
             float supported = axle.SpringTravelForce(in pose) + unsprung.MassKg * Gravity * guide.Z;
             if (tireForce * Vector3.Dot(normal, guide) > supported) low = middle;
             else high = middle;
@@ -338,7 +338,7 @@ public sealed partial class VehicleSimulator
                 }
             }
             energy += .5 * unsprung.MassKg * velocity.LengthSquared() + unsprung.MassKg * Gravity * (_position.Z + offset.Z) +
-                spring + bar + .5 * unsprung.TireRateNPerMeter * deflection * deflection;
+                spring + bar + .5 * _radialRate[wheel] * deflection * deflection;
         }
         return energy;
     }

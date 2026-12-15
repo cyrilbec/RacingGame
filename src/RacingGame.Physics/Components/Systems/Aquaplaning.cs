@@ -15,8 +15,6 @@ public static class Aquaplaning
     public const float OnsetLow = 0.75f, OnsetHigh = 1.1f, MaxThinFilmFactor = 2.5f, ThinFilmExponent = 0.3f;
     /// <summary>Share of the grip lost at full lift.</summary>
     public const float GripLoss = 0.85f;
-    /// <summary>Share of the pneumatic trail (brush half-length) lost at full lift.</summary>
-    public const float TrailLoss = 0.8f;
 
     /// <summary>Speed at which the water wedge starts to lift a tread under a film of <paramref name="effectiveDepthMeters"/>
     /// (depth left once the grooves have cleared theirs), in m/s.</summary>
@@ -35,9 +33,6 @@ public static class Aquaplaning
 
     /// <summary>Grip factor at lift λ: <c>1 − 0,85 λ</c>.</summary>
     public static float GripFactor(float lift) => 1f - GripLoss * lift;
-
-    /// <summary>Pneumatic trail factor at lift λ: <c>1 − 0,8 λ</c>.</summary>
-    public static float TrailFactor(float lift) => 1f - TrailLoss * lift;
 
     /// <summary>Lift λ from 0 (tread on the road) to 1 (afloat).</summary>
     /// <param name="depthMeters">Water depth at the centre of the contact.</param>

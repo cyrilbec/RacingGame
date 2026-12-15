@@ -12,7 +12,7 @@ public readonly record struct OffTrackGripFactors(float Grass = 1f, float Gravel
 public readonly record struct TireModelSettings(
     float WidthMeters, float MassKg, float InertiaKgM2, float CarcassStiffnessNPerM, float HeatCapacityJPerC,
     float CarcassTimeSeconds, float NominalPressureBar, float OptimalMinC, float OptimalMaxC,
-    float ColdGripFloor, float HotGripLoss, float PressureSensitivity, float WearRate,
+    float ColdGripFloor, float HotGripLoss, float WearRate,
     float WearGripLoss)
 {
     public OffTrackGripFactors? OffTrackGrip { get; init; }
@@ -57,10 +57,10 @@ public readonly record struct TireModelSettings(
         CarcassTimeSeconds is >= 2f and <= 90f && NominalPressureBar is >= 0.8f and <= 4f &&
         OptimalMinC is >= 25f and <= 120f && OptimalMaxC > OptimalMinC && OptimalMaxC <= 160f &&
         ColdGripFloor is >= 0.5f and <= 1f && HotGripLoss is >= 0f and <= .6f &&
-        PressureSensitivity is >= 0f and <= .5f && WearRate is >= 0f and <= .01f &&
+        WearRate is >= 0f and <= .01f &&
         WearGripLoss is >= 0f and <= .6f && (Thermal is not { } thermal ||
             (thermal.IsValid && HeatCapacityJPerC - thermal.SurfaceHeatCapacityJPerC >= 1000f));
 
     public static TireModelSettings Generic => new(.24f, 10f, 1.2f, 180000f, 9000f, 18f,
-        2.1f, 70f, 105f, .995f, .32f, .09f, .002f, .32f);
+        2.1f, 70f, 105f, .995f, .32f, .002f, .32f);
 }

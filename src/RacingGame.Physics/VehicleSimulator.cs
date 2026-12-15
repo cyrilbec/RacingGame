@@ -42,7 +42,7 @@ public sealed partial class VehicleSimulator : IPhysicsTelemetrySource, IPhysics
     // États du modèle physique (bloc physicsModel) : non nuls par construction ; la révision 0 de départ ne correspond à aucun modèle
     // et SetVehicleSpecs, qui refuse un véhicule sans modèle, la remplace par celle du modèle.
     private PhysicsModelState _modelState = new(Contracts.PhysicsModelRevision.Historical);
-    private TireTangentModel _tangent;
+    private DiscreteBrushModel _discreteBrush = null!;
     private readonly AerodynamicsModel _aerodynamics = new();
     private ITrackQuery? _track;
     private DriverInputs _inputs;
@@ -190,7 +190,7 @@ public sealed partial class VehicleSimulator : IPhysicsTelemetrySource, IPhysics
         _backfireSnapshotRemaining = 0f;
         _tick = 0;
         _simulationTime = 0;
-        _modelState.Reset(); ResetTireLayers();
+        _modelState.Reset(); ResetTireLayers(); UpdateRadialRates();
     }
 
     public void Step(float fixedDeltaSeconds) => StepCore(fixedDeltaSeconds, AeroWake.CleanAir);
@@ -213,6 +213,7 @@ public sealed partial class VehicleSimulator : IPhysicsTelemetrySource, IPhysics
 
     private void Advance(float dt, AeroWake wake)
     {
+        UpdateRadialRates();
         _backfireSnapshotRemaining = MathF.Max(0f, _backfireSnapshotRemaining - dt);
         _powertrain.BeginSubstep();
         float frontSpeed = (_wheelAngularSpeed[0] + _wheelAngularSpeed[1]) * 0.5f;
@@ -399,7 +400,7 @@ public sealed partial class VehicleSimulator : IPhysicsTelemetrySource, IPhysics
                 _tireSaturation[wheel] = 0f;
                 _staticDeflections[wheel] = Vector3.Zero;
                 if (front) _treadTwist[wheel] = 0f;
-                _tangent.ReleaseCarcass(wheel, dt);
+                _discreteBrush.ReleaseCarcass(wheel, dt);
                 CoolTireTemperature(wheel, dt);
                 TireEmission.NoContact(wheel);
             }

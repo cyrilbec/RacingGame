@@ -41,6 +41,18 @@ internal static class PhysicsModelParser
         new("mountTimeConstantSeconds", 1e-3, 1, false)
     ];
 
+    /// <summary>Clés de pression (MF-Tyre 6.1, plan 123).</summary>
+    private static readonly Parameter[] PressureParameters =
+    [
+        new("pressureRadialStiffnessFactor", 0, 1, false),
+        new("pressureCarcassLongitudinalFactor", -1, 2, false),
+        new("pressureCarcassLateralFactor", -1, 2, false),
+        new("pressureGripLongitudinalLinear", -1, 1, false),
+        new("pressureGripLongitudinalQuadratic", -1, 1, false),
+        new("pressureGripLateralLinear", -1, 1, false),
+        new("pressureGripLateralQuadratic", -1, 1, false)
+    ];
+
     /// <summary>Clés d'essieu retirées (plan 120) : la raideur, l'amortissement et la masse non suspendue viennent de <c>unsprungWheel</c>.</summary>
     private static readonly string[] RemovedAxleKeys = ["radialStiffnessNPerM", "radialDampingNsPerM", "unsprungMassKg"];
 
@@ -78,7 +90,7 @@ internal static class PhysicsModelParser
         foreach (string removed in RemovedAxleKeys)
             if (Find(axle, removed, out _))
                 throw new InvalidDataException($"{path}.{removed} est retirée : la source unique est physics.suspension.{name}.unsprungWheel.");
-        string[] known = [.. AxleParameters.Select(parameter => parameter.Key), BrakeMount];
+        string[] known = [.. AxleParameters.Select(parameter => parameter.Key), BrakeMount, .. PressureParameters.Select(parameter => parameter.Key)];
         RejectKeys(axle, path, known);
         foreach (Parameter parameter in AxleParameters)
             if (parameter.Required && (!Find(axle, parameter.Key, out JsonElement present) || present.ValueKind == JsonValueKind.Null))
@@ -92,6 +104,15 @@ internal static class PhysicsModelParser
                 throw new InvalidDataException($"{path}.{parameter.Key} must be a finite number.");
             if (value < parameter.Min || value > parameter.Max)
                 throw new InvalidDataException($"{path}.{parameter.Key} = {value:R} is outside [{parameter.Min:R}, {parameter.Max:R}] (SI units).");
+            values[parameter.Key] = (float)value;
+        }
+        foreach (Parameter parameter in PressureParameters)
+        {
+            if (!Find(axle, parameter.Key, out JsonElement element) || element.ValueKind == JsonValueKind.Null) continue;
+            if (element.ValueKind != JsonValueKind.Number || !element.TryGetDouble(out double value) || !double.IsFinite(value))
+                throw new InvalidDataException($"{path}.{parameter.Key} must be a finite number.");
+            if (value < parameter.Min || value > parameter.Max)
+                throw new InvalidDataException($"{path}.{parameter.Key} = {value:R} is outside [{parameter.Min:R}, {parameter.Max:R}].");
             values[parameter.Key] = (float)value;
         }
         bool? inboard = null;
@@ -118,7 +139,14 @@ internal static class PhysicsModelParser
             MountCamberLateralRadPerN = values.GetValueOrDefault("mountCamberLateralRadPerN"),
             MountSetbackLongitudinalMPerN = values.GetValueOrDefault("mountSetbackLongitudinalMPerN"),
             MountTimeConstantSeconds = values.TryGetValue("mountTimeConstantSeconds", out float tau) ? tau : (float)Components.Chassis.MountComplianceDynamics.DefaultTau,
-            BrakeInboard = inboard
+            BrakeInboard = inboard,
+            PressureRadialStiffnessFactor = values.GetValueOrDefault("pressureRadialStiffnessFactor"),
+            PressureCarcassLongitudinalFactor = values.GetValueOrDefault("pressureCarcassLongitudinalFactor"),
+            PressureCarcassLateralFactor = values.GetValueOrDefault("pressureCarcassLateralFactor"),
+            PressureGripLongitudinalLinear = values.GetValueOrDefault("pressureGripLongitudinalLinear"),
+            PressureGripLongitudinalQuadratic = values.GetValueOrDefault("pressureGripLongitudinalQuadratic"),
+            PressureGripLateralLinear = values.GetValueOrDefault("pressureGripLateralLinear"),
+            PressureGripLateralQuadratic = values.GetValueOrDefault("pressureGripLateralQuadratic")
         };
     }
 
