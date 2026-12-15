@@ -90,7 +90,7 @@ La poussée par roue vaut ρ·b·z·(C_b·g·z + C_i·v²).
 
 - C_b (`bulldozingCoefficient`) est la poussée passive 0,5·K_pγ (Wong, *Theory of Ground Vehicles*, Terzaghi), d'environ 70 pour un gravier roulé (φ ≈ 40°) et 30 pour le sable sec (φ ≈ 30°).
 - C_i (`soilInertiaCoefficient`, facultatif, 0 par défaut) est la part du flux de quantité de mouvement du sol déplacé, estimée à 0,15 pour le gravier et 0,4 pour le sable. Ce terme freine fort à l'entrée du bac et s'annule au pas : sans lui, une résistance assez forte pour arrêter la voiture en moins de 150 m l'empêcherait aussi de rouler au pas dans le sable (motricité d'environ 6,7 kN).
-- Mesures Porsche 992 depuis 150 km/h : gravier 110 m (0,69 g), z max 0,041 m ; sable 84 m, z max 0,032 m (k_φ de Wong, allègement en vitesse à 100 m/s).
+- Mesures Porsche 992 depuis 150 km/h : gravier 112 m (0,69 g), z max 0,040 m ; sable 84 m, z max 0,032 m (k_φ de Wong, allègement en vitesse à 100 m/s).
 - Le fond plat (environ 4 cm) porte sur le gravier dès 0,035 m d'enfoncement.
 - En glisse à 30°, la poussée latérale du sol l'emporte et fait rouler la caisse plus que sur l'herbe.
 

@@ -30,6 +30,7 @@ internal sealed partial class PowertrainModel
         _clutchEnergyJ = _converterEnergyLossJ = _gearboxEnergyLossJ = 0f;
         _converterLockupRequested = false;
         _converterLockup = 0f;
+        EngineAngularAcceleration = 0f;
         Array.Clear(_previousWheelDriveTorques);
         _drivetrainTelemetry = new(ClutchState.Open, 0f, _engineRpm, 0f,
             AmbientClutchTemperatureC, 0f, 0f, 0f, 1f, 0f, 0f, 0f);
@@ -40,6 +41,7 @@ internal sealed partial class PowertrainModel
         w.Write(_transmissionInputSpeed); w.Write(_assistedClutchEngagement); w.Write(_clutchTemperatureC);
         w.Write(_clutchEnergyJ); w.Write(_converterEnergyLossJ); w.Write(_gearboxEnergyLossJ);
         w.Write(_converterLockupRequested); w.Write(_converterLockup);
+        w.Write(EngineAngularAcceleration); // lue par RotorReaction avant StepDrivetrain : état du pas précédent
         w.WriteArray(_previousWheelDriveTorques);
         w.WriteStruct(_drivetrainTelemetry);
     }
@@ -49,6 +51,7 @@ internal sealed partial class PowertrainModel
         _transmissionInputSpeed = r.ReadSingle(); _assistedClutchEngagement = r.ReadSingle(); _clutchTemperatureC = r.ReadSingle();
         _clutchEnergyJ = r.ReadSingle(); _converterEnergyLossJ = r.ReadSingle(); _gearboxEnergyLossJ = r.ReadSingle();
         _converterLockupRequested = r.ReadBoolean(); _converterLockup = r.ReadSingle();
+        EngineAngularAcceleration = r.ReadSingle();
         r.ReadArray(_previousWheelDriveTorques);
         _drivetrainTelemetry = r.ReadStruct<DrivetrainTelemetry>();
     }

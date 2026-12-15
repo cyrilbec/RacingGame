@@ -1558,7 +1558,7 @@
             }
           },
           {
-            "name": "wet", "label": "Pluie", "treadDepthMm": 3, "evacuationMm": 0.4,
+            "name": "wet", "label": "Pluie", "treadDepthMm": 3, "evacuationMm": 0.2,
             "squeal": { "onsetSaturation": 0.85, "fullSaturation": 1.0 },
             "modelOverrides": { "optimalMinC": 40, "optimalMaxC": 75, "hotGripLoss": 0.45, "wearRate": 0.006, "heatCapacityJPerC": 6500 },
             "compound": {

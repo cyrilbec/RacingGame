@@ -114,6 +114,9 @@ internal static class AdversairesScenarios
         (PhysicsSession duo, VehicleSimulator duoSolver) = Build(specs, Driver(), 0f, Driver());
         (PhysicsSession soloA, VehicleSimulator soloASolver) = Build(specs, Driver(), 0f);
         (PhysicsSession soloB, VehicleSimulator soloBSolver) = Build(specs, Driver(), Spacing);
+        // L'adversaire est la voiture d'indice de grille 1 : sa sous-cadence thermique (4 ms) a la phase 1 mod N (C2, PhysicsSession.ScheduleIfNewMode).
+        // La voiture seule de référence prend la même phase ; sans elle, l'intégration thermique tombe sur d'autres pas et diffère au dernier bit.
+        soloBSolver.SetTireSubRatePhase(1, Hz);
         using SolverFingerprintScenarios.BitHasher duoHash = new(), aHash = new();
         using IncrementalHash duoOpponent = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
         using IncrementalHash soloOpponent = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);

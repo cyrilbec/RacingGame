@@ -40,7 +40,7 @@ internal static class PowertrainPhysicsScenarios
         private const BindingFlags Any = BindingFlags.Public | BindingFlags.NonPublic;
 
         public static Type Type(string name, string prompt) =>
-            Physics.GetType("RacingGame.Physics." + name) ?? Physics.GetType("RacingGame.Physics.Components.Brakes." + name)
+            Physics.GetType("RacingGame.Physics." + name) ?? Physics.GetType("RacingGame.Physics.Components.Brakes." + name) ?? Physics.GetType("RacingGame.Physics.Components.Drivetrain." + name)
             ?? throw new InvalidOperationException($"API absente : {name} ({prompt})");
 
         private static object?[] Convert(MethodBase method, object?[] args, string prompt)
@@ -119,11 +119,27 @@ internal static class PowertrainPhysicsScenarios
         }
     }
 
-    private static void BlockLoads(string packagesDirectory, string id, string property, string prompt = "prompt 03")
+    /// <summary>Véhicule de base dont le bloc <paramref name="blockPath"/> (ex. « brakes.thermal ») est retiré du manifeste.</summary>
+    private static VehicleSpecs LoadWithoutBlock(string packagesDirectory, string blockPath, string id)
+    {
+        JsonObject manifest = JsonNode.Parse(File.ReadAllBytes(Path.Combine(packagesDirectory, TestVehicleContent.BaseVehicle, "vehicle.json")))!.AsObject();
+        string[] parts = blockPath.Split('.');
+        JsonObject parent = manifest["physics"]!.AsObject();
+        for (int i = 0; i < parts.Length - 1; i++) parent = parent[parts[i]]!.AsObject();
+        parent.Remove(parts[^1]);
+        string file = Path.Combine(Path.GetTempPath(), $"{id}.plain.{Environment.ProcessId}.json");
+        File.WriteAllBytes(file, JsonSerializer.SerializeToUtf8Bytes(manifest));
+        try { return VehicleConfigLoader.LoadPackage(file).Physics.ToVehicleSpecs(); }
+        finally { File.Delete(file); }
+    }
+
+    private static void BlockLoads(string packagesDirectory, string id, string property, string prompt = "prompt 03", string? blockPath = null)
     {
         VehicleSpecs specs = LoadPatched(packagesDirectory, id, prompt);
         Require(Api.SpecsProperty(property, prompt).GetValue(specs) is not null, $"{id} : VehicleSpecs.{property} nul alors que le bloc est présent");
-        VehicleSpecs plain = VehicleConfigLoader.LoadPackage(Path.Combine(packagesDirectory, TestVehicleContent.BaseVehicle, "vehicle.json")).Physics.ToVehicleSpecs();
+        VehicleSpecs plain = blockPath is null
+            ? VehicleConfigLoader.LoadPackage(Path.Combine(packagesDirectory, TestVehicleContent.BaseVehicle, "vehicle.json")).Physics.ToVehicleSpecs()
+            : LoadWithoutBlock(packagesDirectory, blockPath, id);
         Require(Api.SpecsProperty(property, prompt).GetValue(plain) is null, $"VehicleSpecs.{property} doit rester nul sans le bloc");
     }
 
@@ -391,5 +407,5 @@ internal static class PowertrainPhysicsScenarios
         Require(Cool(50, true) < Cool(0, true), "B4 : le refroidissement à 50 m/s doit être plus rapide qu'à l'arrêt");
     }
 
-    public static void BrakeManifest(string packagesDirectory) => BlockLoads(packagesDirectory, "test_freins_thermique", "BrakeThermal");
+    public static void BrakeManifest(string packagesDirectory) => BlockLoads(packagesDirectory, "test_freins_thermique", "BrakeThermal", blockPath: "brakes.thermal");
 }
