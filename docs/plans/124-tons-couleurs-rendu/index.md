@@ -44,7 +44,7 @@ Objectif : sur sebring, daytona, long_beach et road_atlanta, dans Unreal et Godo
 - [Prompt 03 — Cibles : zones des photos et cibles par circuit](prompt-03.md) — Fait — dépend de 02
 - [Prompt 04 — Témoins : vues, état initial des deux clients et albédo](prompt-04.md) — Fait — dépend de 03
 - [Prompt 05 — Cœur et contrat : matrices de couleur publiées](prompt-05.md) — Fait — dépend de 01
-- [Prompt 06 — Godot : matrices de couleur et calage de la lumière](prompt-06.md) — Fait (partiel, accepté) — dépend de 04, 05
+- [Prompt 06 — Godot : matrices de couleur et calage de la lumière](prompt-06.md) — Fait — dépend de 04, 05 — partiel, écart accepté par l'utilisateur
 - [Prompt 07 — Unreal : matrices de couleur et frange](prompt-07.md) — À faire — dépend de 04, 05 — essai en jeu
 - [Prompt 08 — Calage des revêtements : chaussée et béton](prompt-08.md) — À faire — dépend de 06, 07 — essai en jeu
 - [Prompt 09 — Calage de la végétation : herbe et feuillage](prompt-09.md) — À faire — dépend de 08 — essai en jeu
