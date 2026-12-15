@@ -70,7 +70,7 @@ internal static partial class VehicleContractScenarios
         Require(specs.FrontTrackMeters > 2f * specs.FrontWheelRadiusMeters &&
                 specs.RearTrackMeters > 2f * specs.WheelRadiusMeters,
             "voies incohérentes avec le diamètre des roues");
-        PhysicsTelemetry telemetry = CalibrationScenarios.Create(specs).ReadTelemetry();
+        PhysicsTelemetry telemetry = CalibrationEnvelope.Create(specs).ReadTelemetry();
         Require(telemetry.FrontLeft.CamberAngleRadians < 0f && telemetry.FrontRight.CamberAngleRadians < 0f,
             "Les deux roues avant de l’IndyCar Road doivent être inclinées vers l’intérieur au repos.");
         Console.WriteLine($"  géométrie IndyCar : empattement {specs.WheelbaseMeters:F3} m, voies {specs.FrontTrackMeters:F3}/{specs.RearTrackMeters:F3} m, rayons {specs.FrontWheelRadiusMeters:F3}/{specs.WheelRadiusMeters:F3} m");

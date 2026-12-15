@@ -7,6 +7,7 @@ using RacingGame.AI;
 using RacingGame.Physics;
 using RacingGame.Physics.Configuration;
 using RacingGame.Physics.Contracts;
+using RacingGame.Harness;
 using RacingGame.Physics.Headless;
 using RacingGame.Physics.Track;
 using RacingGame.Controls.DirectInput;
@@ -15,7 +16,7 @@ using RacingGame.Audio;
 using RacingGame.Physics.Headless.Registres;
 
 // Vehicle the calibration scenarios (masses, downforce, ABS/TC, LEDs, cockpit, fuel, Sebring kerb...) are tuned on.
-const string ReferenceVehicle = "2024_porsche_992_gt3_r";
+const string ReferenceVehicle = HarnessLoader.ReferenceVehicle;
 const string SecondVehicle = "mercedes_amg_gt3";
 
 // UTF-8 so the accented check names survive the redirection of each check process to the launcher (SuiteRunner).
@@ -69,8 +70,8 @@ if (args.Contains("--offtrack-calibration", StringComparer.Ordinal))
         Console.Error.WriteLine($"Véhicule introuvable : {manifest}.");
         return 2;
     }
-    SoilScenarios.ReportCalibration(LoadSpecs(manifest));
-    OffTrackGripScenarios.ReportCalibration(LoadSpecs(manifest));
+    SoilScenarios.ReportCalibration(HarnessLoader.LoadSpecs(manifest));
+    OffTrackGripScenarios.ReportCalibration(HarnessLoader.LoadSpecs(manifest));
     return 0;
 }
 
@@ -108,14 +109,14 @@ string siblingStages = Path.GetFullPath(Path.Combine(packagesDirectory, "..", "s
 string stagesDirectory = options.StagesDirectory ?? (Directory.Exists(siblingStages)
     ? siblingStages : Path.Combine(AppContext.BaseDirectory, "stages"));
 
-string VehicleManifest(string id) => Path.Combine(packagesDirectory, id, "vehicle.json");
+string VehicleManifest(string id) => HarnessLoader.VehicleManifest(packagesDirectory, id);
 
 if (options.CheckVehicle is { } checkVehicle)
     return VehicleContractScenarios.Check(packagesDirectory, checkVehicle);
 
 if (options.CalibrateVehicle is { } calibrateVehicle)
 {
-    VehicleSpecs calibrated = LoadSpecs(VehicleManifest(calibrateVehicle));
+    VehicleSpecs calibrated = HarnessLoader.LoadSpecs(VehicleManifest(calibrateVehicle));
     CalibrationScenarios.Report(calibrateVehicle, calibrated);
     if (Environment.GetEnvironmentVariable("CAL_BALANCE") == "1")
     {
@@ -136,23 +137,18 @@ CalibrationQss.LoadStage = () => LoadStage("sebring");
 if (options.CalibrateRealVehicle is { } calibrateRealVehicle)
 {
     if (options.WetnessRefMm is { } wetnessRefMm) CalibrationBenchSetup.WetnessReferenceMeters = wetnessRefMm / 1000f;
-    return HandlingBenchScenarios.Report(calibrateRealVehicle, LoadConfiguration(VehicleManifest(calibrateRealVehicle)), options.CalibrateGroup, id => LoadConfiguration(VehicleManifest(id)));
+    return HandlingBenchScenarios.Report(calibrateRealVehicle, HarnessLoader.LoadConfiguration(VehicleManifest(calibrateRealVehicle)), options.CalibrateGroup, id => HarnessLoader.LoadConfiguration(VehicleManifest(id)));
 }
 
 if (options.LimitVehicle is { } limitVehicle)
     return options.LimitWetCompound is { } limitWet
-        ? LimitBenchScenarios.ReportWet(limitVehicle, limitWet, LoadConfiguration(VehicleManifest(limitVehicle)))
-        : LimitBenchScenarios.Report(limitVehicle, LoadConfiguration(VehicleManifest(limitVehicle)));
+        ? LimitBenchScenarios.ReportWet(limitVehicle, limitWet, HarnessLoader.LoadConfiguration(VehicleManifest(limitVehicle)))
+        : LimitBenchScenarios.Report(limitVehicle, HarnessLoader.LoadConfiguration(VehicleManifest(limitVehicle)));
 
-StageSetup LoadStage(string id)
-{
-    string directory = Path.Combine(stagesDirectory, id);
-    Stream Open(string name) => File.OpenRead(Path.Combine(directory, name));
-    return StagePackage.Read(Open).Load(Open);
-}
+StageSetup LoadStage(string id) => HarnessLoader.LoadStage(stagesDirectory, id);
 
 if (options.BuildRubberMap && options.StageId is { } rubberStage)
-    return RubberBaselineTool.Build(LoadStage(rubberStage), LoadSpecs(VehicleManifest(ReferenceVehicle)),
+    return RubberBaselineTool.Build(LoadStage(rubberStage), HarnessLoader.LoadSpecs(VehicleManifest(ReferenceVehicle)),
         Path.Combine(stagesDirectory, rubberStage, "stage.json"), options.CarLaps, options.Spread, options.Seed);
 
 if (options.BuildDrainageMap && options.StageId is { } drainageStage)
@@ -189,8 +185,8 @@ if (options is { AiLapVehicle: { } aiLapVehicle, RecordPath: { } recordPath, Sta
         return 2;
     }
     return options.AiMode == "optimal"
-        ? ReplayScenarios.RecordOptimalLap(aiLapVehicle, LoadSpecs(vehicleJson), vehicleJson, aiLapStage, importedStage, stageJson, recordPath)
-        : ReplayScenarios.RecordAiLap(aiLapVehicle, LoadSpecs(vehicleJson), vehicleJson, aiLapStage, importedStage, stageJson, recordPath);
+        ? ReplayScenarios.RecordOptimalLap(aiLapVehicle, HarnessLoader.LoadSpecs(vehicleJson), vehicleJson, aiLapStage, importedStage, stageJson, recordPath)
+        : ReplayScenarios.RecordAiLap(aiLapVehicle, HarnessLoader.LoadSpecs(vehicleJson), vehicleJson, aiLapStage, importedStage, stageJson, recordPath);
 }
 
 if (options is { AiDiagnose: true, DiagnoseVehicle: { } diagnoseVehicle, StageId: { } diagnoseStage })
@@ -202,7 +198,7 @@ if (options is { AiDiagnose: true, DiagnoseVehicle: { } diagnoseVehicle, StageId
         Console.Error.WriteLine($"Véhicule introuvable : {diagnoseJson}.");
         return 2;
     }
-    return OptimalLapDiagnosis.Run(diagnoseVehicle, LoadSpecs(diagnoseJson), diagnoseStage, diagnosisStage);
+    return OptimalLapDiagnosis.Run(diagnoseVehicle, HarnessLoader.LoadSpecs(diagnoseJson), diagnoseStage, diagnosisStage);
 }
 
 if (options is { ExportMltp: true, DiagnoseVehicle: { } exportVehicle, StageId: { } exportStage })
@@ -214,7 +210,7 @@ if (options is { ExportMltp: true, DiagnoseVehicle: { } exportVehicle, StageId: 
         Console.Error.WriteLine($"Véhicule introuvable : {exportJson}.");
         return 2;
     }
-    VehicleSpecs exportSpecs = LoadSpecs(exportJson);
+    VehicleSpecs exportSpecs = HarnessLoader.LoadSpecs(exportJson);
     return MltpExport.Run(exportVehicle, in exportSpecs, exportStage, exportStageSetup, options.ExportOut);
 }
 
@@ -224,7 +220,7 @@ if (damageReport)
     foreach (string damageVehicle in new[] { ReferenceVehicle, SecondVehicle })
     {
         Console.WriteLine($"  Dégâts : véhicule {damageVehicle}");
-        DamageScenarios.Report(damageStage, options.StageId ?? "sebring", damageVehicle, LoadSpecs(VehicleManifest(damageVehicle)));
+        DamageScenarios.Report(damageStage, options.StageId ?? "sebring", damageVehicle, HarnessLoader.LoadSpecs(VehicleManifest(damageVehicle)));
     }
     return 0;
 }
@@ -232,7 +228,7 @@ if (damageReport)
 if (options is { LapVehicle: { } lapVehicle, StageId: not null })
 {
     if (ToolStage() is not { } lapStage) return 2;
-    LapDriver.Report(lapStage, LoadSpecs(VehicleManifest(lapVehicle)), lapVehicle,
+    LapDriver.Report(lapStage, HarnessLoader.LoadSpecs(VehicleManifest(lapVehicle)), lapVehicle,
         Path.GetFullPath(Path.Combine("artifacts", "sebring-calibration")));
     return 0;
 }
@@ -253,13 +249,13 @@ string porscheConfigPath = VehicleManifest(ReferenceVehicle);
 if (options.ChassisMode is { } chassisMode)
 {
     if (ToolStage() is not { } chassisStage) return 2;
-    ChassisContactScenarios.Measure(LoadSpecs(porscheConfigPath), chassisStage, chassisMode);
+    ChassisContactScenarios.Measure(HarnessLoader.LoadSpecs(porscheConfigPath), chassisStage, chassisMode);
     return 0;
 }
 if (options.FfbBenchmarkMode is { } benchmarkMode)
 {
     if (ToolStage() is not { } benchmarkStage) return 2;
-    VehicleSpecs benchmarkSpecs = LoadSpecs(porscheConfigPath);
+    VehicleSpecs benchmarkSpecs = HarnessLoader.LoadSpecs(porscheConfigPath);
     if (benchmarkMode == "cpu") FfbPhysicsBenchmark.Run(benchmarkSpecs, benchmarkStage);
     else FfbRealtimeCadenceBenchmark.Run(benchmarkSpecs, benchmarkStage);
     return 0;
@@ -269,7 +265,7 @@ if (options.FfbBenchmarkMode is { } benchmarkMode)
 Lazy<StageSetup> sebringStage = new(() => LoadStage("sebring"));
 StageSetup Sebring() => sebringStage.Value;
 // Dépendances partagées des registres de contrôles (Registres/) : aucune logique, cf. SuiteContext.
-SuiteContext c = new(Run, RunTuned, Bench, stage => registry.Stage = stage, LoadSpecs, LoadConfiguration, VehicleManifest,
+SuiteContext c = new(Run, RunTuned, Bench, stage => registry.Stage = stage, HarnessLoader.LoadSpecs, HarnessLoader.LoadConfiguration, VehicleManifest,
     LoadStage, Sebring, sebringStage, packagesDirectory, stagesDirectory, porscheConfigPath, ReferenceVehicle, SecondVehicle,
     updateFingerprints);
 TracksideChecks.Register(c);
@@ -341,25 +337,3 @@ void Run(string name, Action test) => registry.Run(name, test);
 void RunTuned(string name, Action test) => registry.RunTuned(name, test);
 
 void Bench(string name, Action test) => registry.Bench(name, test);
-
-// A/B du pilote (plan 108, prompt 06) : RG_PHYSICS_MODEL=<fichier> pose ce bloc physicsModel sur le manifeste de la voiture de référence ;
-// sans la variable, les manifestes livrés sont lus tels quels (mode historique). Voir variants/README.md.
-VehicleConfiguration LoadConfiguration(string path) => Path.GetFileName(path) == "vehicle.json"
-    ? PhysicsModelVariant.Load(path, ReferenceVehicle) ?? VehicleConfigLoader.LoadPackage(path).Physics
-    : VehicleConfigLoader.Load(path);
-
-VehicleSpecs LoadSpecs(string path) => LoadConfiguration(path).ToVehicleSpecs();
-
-
-sealed class FlatTrack(SurfaceType surface, float leftGrip = 1f, float rightGrip = 1f, float waterDepthMeters = 0f) : ITrackQuery
-{
-    public bool TryQuery(in Vector3 point, out TrackSurfaceSample sample)
-    {
-        sample = new TrackSurfaceSample
-        {
-            HeightMeters = 0f, Normal = Vector3.UnitZ, MaterialId = SurfaceMaterialId.Dirt,
-            GripScale = point.Y >= 0f ? leftGrip : rightGrip, Surface = surface, WaterDepthMeters = waterDepthMeters
-        };
-        return true;
-    }
-}

@@ -19,7 +19,7 @@ internal static class AiDriverScenarios
     public static DriverCapability CapabilityOf(string id, in VehicleSpecs specs)
     {
         if (Capabilities.TryGetValue(id, out DriverCapability? known)) return known;
-        CalibrationScenarios.Envelope e = CalibrationScenarios.MeasureEnvelope(specs);
+        CalibrationEnvelope.Envelope e = CalibrationEnvelope.MeasureEnvelope(specs);
         return Capabilities[id] = new DriverCapability(e.AccelerationMps2, e.DecelerationMps2, e.LateralBaseG,
             e.LateralPerSpeedSqG, e.MaxSpeedMps);
     }

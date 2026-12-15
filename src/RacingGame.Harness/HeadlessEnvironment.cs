@@ -1,13 +1,13 @@
 using System.Globalization;
 
-namespace RacingGame.Physics.Headless;
+namespace RacingGame.Harness;
 
 /// <summary>
 /// Environnement fixé au démarrage de chaque processus du banc, pour qu'un verdict ne dépende pas de la machine : culture
 /// invariante (nombres affichés et relus avec un point, quelle que soit la culture de Windows). RG_CULTURE=&lt;nom&gt; impose une
 /// autre culture, pour prouver qu'aucun verdict ni aucune valeur n'en dépend (tools/compare-headless.ps1).
 /// </summary>
-internal static class HeadlessEnvironment
+public static class HeadlessEnvironment
 {
     /// <summary>Délai de garde commun des attentes de fil d'exécution : large, il n'arrête qu'un blocage et ne décide d'aucun verdict.</summary>
     public static readonly TimeSpan Guard = TimeSpan.FromSeconds(60);

@@ -37,7 +37,7 @@ internal static class MltpIdentificationRuns
         // (un skidpad par vitesse, ceux déjà faits réutilisés) ; ax+ et ax- = accélération mesurée par tranche dans les mêmes
         // essais que la table de puissance.
         float[] ggvAy = GgvSpeeds.Select(v => (skidpad.FirstOrDefault(s => s.SpeedMps == v) ?? Skidpad(specs, v)).PeakTireLateralMps2).ToArray();
-        CalibrationScenarios.Envelope envelope = CalibrationScenarios.MeasureEnvelope(source);
+        CalibrationEnvelope.Envelope envelope = CalibrationEnvelope.MeasureEnvelope(source);
         return new
         {
             schemaVersion = 1,
@@ -102,10 +102,10 @@ internal static class MltpIdentificationRuns
     /// <see cref="WarmMinSeconds"/> s, au plus <see cref="WarmMaxSeconds"/> s), puis arrêt de la montée en charge au passage au point de
     /// départ (cap +X, sur l'axe) : la voiture repart en ligne droite avec le pilote rectiligne. Un cercle à gauche puis un à droite
     /// (huit tangent) chauffent les deux côtés ; la gomme du solveur plafonne vers 40 °C à cette charge.</summary>
-    internal static (VehicleSimulator Sim, CalibrationScenarios.StraightDriver Driver, Warmup Report) Warm(VehicleSpecs specs)
+    internal static (VehicleSimulator Sim, CalibrationEnvelope.StraightDriver Driver, Warmup Report) Warm(VehicleSpecs specs)
     {
-        VehicleSimulator sim = CalibrationScenarios.Create(specs, tires: TireStartConditions.Optimal(in specs, 20f));
-        CalibrationScenarios.StraightDriver straight = new(sim, specs);
+        VehicleSimulator sim = CalibrationEnvelope.Create(specs, tires: TireStartConditions.Optimal(in specs, 20f));
+        CalibrationEnvelope.StraightDriver straight = new(sim, specs);
         straight.ReachSpeed(WarmSpeed);
         VehicleRenderSnapshot state = sim.ReadSnapshot();
         Vector2 origin = new(state.PositionMeters.X, state.PositionMeters.Y);
@@ -160,7 +160,7 @@ internal static class MltpIdentificationRuns
 
     private static StraightResult Straight(VehicleSpecs specs)
     {
-        (VehicleSimulator sim, CalibrationScenarios.StraightDriver driver, Warmup warm) = Warm(specs);
+        (VehicleSimulator sim, CalibrationEnvelope.StraightDriver driver, Warmup warm) = Warm(specs);
 
         // Arrêt puis accélération pleine, toutes vitesses engagées : la force des quatre pneus par tranche de 2 m/s.
         for (int i = 0; i < 40 * Hz && sim.ReadSnapshot().LinearVelocityMps.Length() > .3f; i++) driver.Step(0f, 1f, neutral: true);
@@ -251,7 +251,7 @@ internal static class MltpIdentificationRuns
     /// Virage à gauche ; les grandeurs sont des valeurs absolues.</summary>
     internal static SkidpadRun Skidpad(VehicleSpecs specs, float speed)
     {
-        (VehicleSimulator sim, CalibrationScenarios.StraightDriver driver, _) = Warm(specs);
+        (VehicleSimulator sim, CalibrationEnvelope.StraightDriver driver, _) = Warm(specs);
         for (int i = 0; i < 90 * Hz; i++)
         {
             driver.Hold(speed);

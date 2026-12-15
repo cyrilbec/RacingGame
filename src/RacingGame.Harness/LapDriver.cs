@@ -6,7 +6,7 @@ using RacingGame.Physics.Contracts;
 using RacingGame.Physics.Track;
 using RacingGame.Session;
 
-namespace RacingGame.Physics.Headless;
+namespace RacingGame.Harness;
 
 /// <summary>
 /// Reference driver for lap-time validation on a closed circuit. The racing line is computed from geometry
@@ -15,7 +15,7 @@ namespace RacingGame.Physics.Headless;
 /// learns local speed scales. The quasi-steady lap time is the theoretical reference that separates the car
 /// from the driver: the simulated lap should stay within a few percent of it.
 /// </summary>
-internal sealed class LapDriver
+public sealed partial class LapDriver
 {
     private const float NominalSpacing = 5f;
     private const float Gravity = 9.80665f;
@@ -34,7 +34,7 @@ internal sealed class LapDriver
 
     private readonly StageSetup _stage;
     private readonly VehicleSpecs _specs;
-    private readonly CalibrationScenarios.Envelope _envelope;
+    private readonly CalibrationEnvelope.Envelope _envelope;
     private readonly int _count;
     private readonly float _spacing;
     private readonly float _startStation;
@@ -51,7 +51,7 @@ internal sealed class LapDriver
     public float QuasiSteadySeconds { get; }
     public float[] QuasiSteadySpeeds { get; }
 
-    public LapDriver(StageSetup stage, VehicleSpecs specs, CalibrationScenarios.Envelope envelope)
+    public LapDriver(StageSetup stage, VehicleSpecs specs, CalibrationEnvelope.Envelope envelope)
     {
         _stage = stage;
         _specs = specs;
@@ -196,7 +196,7 @@ internal sealed class LapDriver
     /// <summary>Quasi-steady speed profile on the closed loop with a friction ellipse.</summary>
     private float[] Profile(bool useScale)
     {
-        CalibrationScenarios.Envelope e = _envelope;
+        CalibrationEnvelope.Envelope e = _envelope;
         float[] cap = new float[_count];
         for (int i = 0; i < _count; i++)
         {
@@ -488,46 +488,5 @@ internal sealed class LapDriver
             if (minimum) corners.Add(new Corner(i * _spacing, v * 3.6f));
         }
         return corners.ToArray();
-    }
-
-    /// <summary>Measures the envelope, runs the quasi-steady estimate and the reference driver, and prints key figures.</summary>
-    public static Result Report(StageSetup stage, VehicleSpecs specs, string name, string artifactDirectory, int maxIterations = 300)
-    {
-        Directory.CreateDirectory(artifactDirectory);
-        CalibrationScenarios.Envelope envelope = CalibrationScenarios.MeasureEnvelope(specs);
-        LapDriver driver = new(stage, specs, envelope);
-        CultureInfo c = CultureInfo.InvariantCulture;
-        Console.WriteLine(string.Create(c, $"LAP  {name} : quasi-statique {Format(driver.QuasiSteadySeconds)} " +
-            $"(latéral {envelope.LateralBaseG:F2} g + {envelope.LateralPerSpeedSqG * 1e4:F2}e-4 v², vmax {envelope.MaxSpeedMps * 3.6f:F0} km/h)"));
-        driver.WriteProfile(Path.Combine(artifactDirectory, $"{name}_profile.csv"));
-        StringBuilder table = new();
-        for (int kph = 40; kph <= 260; kph += 20)
-            table.Append(string.Create(c, $" {kph}:{envelope.Acceleration(kph / 3.6f) / Gravity:F2}/{envelope.Deceleration(kph / 3.6f) / Gravity:F2}"));
-        Console.WriteLine($"LAP  enveloppe km/h:accélération/décélération (g){table}");
-        if (Environment.GetEnvironmentVariable("LAP_QSS_ONLY") == "1") return new Result(false, 0, [], 0, 0, [], 0, 0);
-        Result result = driver.Calibrate(maxIterations, Path.Combine(artifactDirectory, $"{name}_lap.csv"),
-            Path.Combine(artifactDirectory, $"{name}_scales.txt"));
-        if (!result.Completed)
-        {
-            Console.WriteLine(string.Create(c, $"LAP  {name} : tour non terminé après {result.Iterations} essais (sortie à {result.FailureStation:F0} m)"));
-            return result;
-        }
-        string splits = string.Join(" / ", result.SplitSeconds.Select(s => s.ToString("F1", c)));
-        string corners = string.Join(", ", result.Corners.Select(k => k.Station.ToString("F0", c) + " m " + k.SpeedKph.ToString("F0", c)));
-        float gap = (float)(result.LapSeconds / driver.QuasiSteadySeconds - 1);
-        Console.WriteLine(string.Create(c, $"LAP  {name} : tour lancé {Format((float)result.LapSeconds)} (écart QSS {gap:P1}), passages {splits} s, " +
-            $"vmax {result.MaxSpeedKph:F0} km/h, g lat. max {result.MaxLateralG:F2}, {result.Iterations} essais"));
-        Console.WriteLine(string.Create(c, $"LAP  F3 couple de colonne sur le tour : maximum {result.ColumnMaxNm:F1} N·m, 99e centile {result.ColumnP99Nm:F1} N·m ; " +
-            $"demandé à la base (poids 0,19, 12 N·m) : poids seul maximum {result.WeightedMaxNm:F2} N·m, 99e centile {result.WeightedP99Nm:F2} N·m ; " +
-            $"avec la mécanique de direction (pilote IA, volant rapide) maximum {result.BaseMaxNm:F2} N·m, 99e centile {result.BaseP99Nm:F2} N·m ; maximum de la colonne à {result.ColumnMaxStation:F0} m"));
-        Console.WriteLine(string.Create(c, $"LAP  pneus (bande moyenne max) : avant {result.MaxFrontTireC:F0} °C, arrière {result.MaxRearTireC:F0} °C"));
-        Console.WriteLine($"LAP  vitesses mini (station km/h) : {corners}");
-        return result;
-    }
-
-    private static string Format(float seconds)
-    {
-        TimeSpan t = TimeSpan.FromSeconds(seconds);
-        return $"{t.Minutes}:{t.Seconds:00}.{t.Milliseconds:000}";
     }
 }

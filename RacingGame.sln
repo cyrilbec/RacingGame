@@ -51,6 +51,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "RacingGame.HeaderGenerator"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "RacingGame.Host.Contract.Launcher", "src\RacingGame.Host.Contract.Launcher\RacingGame.Host.Contract.Launcher.csproj", "{C403BF22-2227-443B-883A-D3A1183BD5CE}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "RacingGame.Harness", "src\RacingGame.Harness\RacingGame.Harness.csproj", "{6121BC15-99FF-4745-8843-26E1EA1CCDE4}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -325,6 +327,18 @@ Global
 		{C403BF22-2227-443B-883A-D3A1183BD5CE}.Release|x64.Build.0 = Release|Any CPU
 		{C403BF22-2227-443B-883A-D3A1183BD5CE}.Release|x86.ActiveCfg = Release|Any CPU
 		{C403BF22-2227-443B-883A-D3A1183BD5CE}.Release|x86.Build.0 = Release|Any CPU
+		{6121BC15-99FF-4745-8843-26E1EA1CCDE4}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{6121BC15-99FF-4745-8843-26E1EA1CCDE4}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{6121BC15-99FF-4745-8843-26E1EA1CCDE4}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{6121BC15-99FF-4745-8843-26E1EA1CCDE4}.Debug|x64.Build.0 = Debug|Any CPU
+		{6121BC15-99FF-4745-8843-26E1EA1CCDE4}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{6121BC15-99FF-4745-8843-26E1EA1CCDE4}.Debug|x86.Build.0 = Debug|Any CPU
+		{6121BC15-99FF-4745-8843-26E1EA1CCDE4}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{6121BC15-99FF-4745-8843-26E1EA1CCDE4}.Release|Any CPU.Build.0 = Release|Any CPU
+		{6121BC15-99FF-4745-8843-26E1EA1CCDE4}.Release|x64.ActiveCfg = Release|Any CPU
+		{6121BC15-99FF-4745-8843-26E1EA1CCDE4}.Release|x64.Build.0 = Release|Any CPU
+		{6121BC15-99FF-4745-8843-26E1EA1CCDE4}.Release|x86.ActiveCfg = Release|Any CPU
+		{6121BC15-99FF-4745-8843-26E1EA1CCDE4}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -351,6 +365,7 @@ Global
 		{C2F0D4F8-1031-4509-95DF-F11F6BEDD8B5} = {827E0CD3-B72D-47B6-A68D-7590B98EB39B}
 		{18372F07-3558-4B83-921A-69F8E8599B10} = {827E0CD3-B72D-47B6-A68D-7590B98EB39B}
 		{C403BF22-2227-443B-883A-D3A1183BD5CE} = {827E0CD3-B72D-47B6-A68D-7590B98EB39B}
+		{6121BC15-99FF-4745-8843-26E1EA1CCDE4} = {827E0CD3-B72D-47B6-A68D-7590B98EB39B}
 	EndGlobalSection
 	GlobalSection(ExtensibilityGlobals) = postSolution
 		SolutionGuid = {7742CAC3-0074-4A6C-9566-AFEBB29F901A}

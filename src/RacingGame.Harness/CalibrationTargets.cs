@@ -1,12 +1,12 @@
 using System.Runtime.CompilerServices;
 using System.Text.Json.Nodes;
 
-namespace RacingGame.Physics.Headless;
+namespace RacingGame.Harness;
 
 /// <summary>Bandes de référence. Source « est. » = estimation non sourcée.</summary>
-internal static class CalibrationTargets
+public static class CalibrationTargets
 {
-    internal readonly record struct Band(string Id, string Label, float Min, float Max, string Unit, string Source, string Group, string Confidence, string Note = "")
+    public readonly record struct Band(string Id, string Label, float Min, float Max, string Unit, string Source, string Group, string Confidence, string Note = "")
     {
         public bool Contains(float v) => v >= Min && v <= Max;
 
@@ -15,13 +15,13 @@ internal static class CalibrationTargets
     }
 
     /// <summary>Une bande listée ici est affichée mais n'est plus exigée par le scénario. Cup W10 et W11 : la Cup n'a pas d'ABS, le freinage au seuil bloque et la mesure de référence n'existe pas (NaN attendu).</summary>
-    internal static readonly HashSet<(string Vehicle, string Id)> Informative = new()
+    public static readonly HashSet<(string Vehicle, string Id)> Informative = new()
     {
         ("porsche_992_gt3_cup", "W10"),
         ("porsche_992_gt3_cup", "W11"),
     };
 
-    internal static string ClassOf(string vehicleFolder) => vehicleFolder switch
+    public static string ClassOf(string vehicleFolder) => vehicleFolder switch
     {
         "2024_porsche_992_gt3_r" or "mercedes_amg_gt3" => "gt3",
         "porsche_992_gt3_cup" => "cup",
@@ -32,7 +32,7 @@ internal static class CalibrationTargets
     private static readonly object CacheLock = new();
 
     /// <summary>Bandes du fichier <c>targets/&lt;véhicule&gt;.json</c>, lu une fois.</summary>
-    internal static IReadOnlyList<Band> For(string vehicleFolder)
+    public static IReadOnlyList<Band> For(string vehicleFolder)
     {
         _ = ClassOf(vehicleFolder);
         lock (CacheLock)
@@ -44,7 +44,7 @@ internal static class CalibrationTargets
         }
     }
 
-    internal static IReadOnlyList<Band> Load(string path)
+    public static IReadOnlyList<Band> Load(string path)
     {
         JsonNode root = JsonNode.Parse(File.ReadAllText(path))!;
         List<Band> list = [];
@@ -55,10 +55,10 @@ internal static class CalibrationTargets
     }
 
     /// <summary>Groupes présents dans le fichier du véhicule, dans l'ordre d'apparition.</summary>
-    internal static IReadOnlyList<string> GroupsOf(string vehicleFolder) => For(vehicleFolder).Select(b => b.Group).Distinct().ToList();
+    public static IReadOnlyList<string> GroupsOf(string vehicleFolder) => For(vehicleFolder).Select(b => b.Group).Distinct().ToList();
 
     /// <summary>Chemin d'un fichier de <c>targets/</c>, résolu comme <c>fingerprints/</c>.</summary>
-    internal static string TargetsPath(string file, [CallerFilePath] string source = "")
+    public static string TargetsPath(string file, [CallerFilePath] string source = "")
     {
         string relative = Path.Combine("targets", file);
         string beside = Path.Combine(Path.GetDirectoryName(source) ?? "", relative);

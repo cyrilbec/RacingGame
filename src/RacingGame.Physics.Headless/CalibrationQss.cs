@@ -16,12 +16,12 @@ internal static class CalibrationQss
     /// <summary>Chargeur de la spéciale de Sebring, posé par <c>Program.cs</c> ; la spéciale est lue une seule fois.</summary>
     public static Func<StageSetup>? LoadStage { get; set; }
 
-    /// <summary>Enveloppe sur route plate ; sans eau (hauteur nulle), celle de <see cref="CalibrationScenarios.MeasureEnvelope"/> au bit.</summary>
-    public static CalibrationScenarios.Envelope Envelope(VehicleSpecs specs, int compound, float depthMeters)
+    /// <summary>Enveloppe sur route plate ; sans eau (hauteur nulle), celle de <see cref="CalibrationEnvelope.MeasureEnvelope"/> au bit.</summary>
+    public static CalibrationEnvelope.Envelope Envelope(VehicleSpecs specs, int compound, float depthMeters)
     {
         _ = compound; // les specs reçues portent déjà le composé (CalibrationBenchSetup.SpecsFor)
-        if (depthMeters <= 0f) return CalibrationScenarios.MeasureEnvelope(specs);
-        return CalibrationScenarios.MeasureEnvelope(specs, CalibrationBenchSetup.NewWater(WeatherTimeline.Dry), depthMeters);
+        if (depthMeters <= 0f) return CalibrationEnvelope.MeasureEnvelope(specs);
+        return CalibrationEnvelope.MeasureEnvelope(specs, CalibrationBenchSetup.NewWater(WeatherTimeline.Dry), depthMeters);
     }
 
     /// <summary>Temps QSS de Sebring (s), chemin de <c>LAP_QSS_ONLY</c> de <see cref="LapDriver"/>.</summary>

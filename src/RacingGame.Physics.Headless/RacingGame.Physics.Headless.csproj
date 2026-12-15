@@ -8,6 +8,7 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\RacingGame.Physics\RacingGame.Physics.csproj" />
+    <ProjectReference Include="..\RacingGame.Harness\RacingGame.Harness.csproj" />
     <ProjectReference Include="..\RacingGame.Session\RacingGame.Session.csproj" />
     <ProjectReference Include="..\RacingGame.ForceFeedback\RacingGame.ForceFeedback.csproj" />
     <ProjectReference Include="..\RacingGame.Controls\RacingGame.Controls.csproj" />
@@ -25,6 +26,7 @@
   </ItemGroup>
   <ItemGroup>
     <Using Include="RacingGame.HeaderGenerator" />
+    <Using Include="RacingGame.Harness" />
   </ItemGroup>
   <ItemGroup>
     <None Include="..\..\content\surfaces\surfaces.json"

@@ -4,7 +4,7 @@
 # contrôle bloquant n'y figure jamais, son code de banc va dans un type de banc ajouté ici. Host et Controls : type par type, jamais l'assemblage.
 # Une entrée dont le type n'existe pas dans l'assemblage est refusée au build.
 RacingGame.Physics.Headless;RacingGame.Physics.Headless.SuiteRunner;lanceur : durées affichées, ordre de lancement, délai de garde
-RacingGame.Physics.Headless;RacingGame.Physics.Headless.HeadlessEnvironment;banc : fixe la culture, attente avec délai de garde
+RacingGame.Harness;RacingGame.Harness.HeadlessEnvironment;banc : fixe la culture, attente avec délai de garde
 RacingGame.Physics.Headless;RacingGame.Physics.Headless.DrainageMapTool;outil hors suite (--build-drainage-map)
 RacingGame.Physics.Headless;RacingGame.Physics.Headless.CostBench;banc : coût des pas
 RacingGame.Physics.Headless;RacingGame.Physics.Headless.BirdBench;banc : coût des oiseaux

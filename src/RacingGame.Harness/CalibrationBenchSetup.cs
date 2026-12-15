@@ -1,13 +1,14 @@
+using RacingGame.Physics;
 using RacingGame.Physics.Configuration;
 using System.Numerics;
 using RacingGame.Physics.Contracts;
 using RacingGame.Physics.Track;
 using RacingGame.Physics.Weather;
 
-namespace RacingGame.Physics.Headless;
+namespace RacingGame.Harness;
 
 /// <summary>Route plate, eau imposée et simulateur communs aux bancs de calibrage réel. Cadence 1000 Hz.</summary>
-internal static class CalibrationBenchSetup
+public static class CalibrationBenchSetup
 {
     public const int Hz = RacingGame.Session.SimulationRate.DefaultFrequencyHz;
     public const float Dt = 1f / Hz, Gravity = 9.80665f, RoadLength = 4000f, RoadStart = -500f;

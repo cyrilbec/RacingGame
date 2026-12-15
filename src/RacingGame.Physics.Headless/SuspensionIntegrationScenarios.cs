@@ -120,8 +120,8 @@ internal static class SuspensionIntegrationScenarios
 
     internal static Turn SteadyTurn(VehicleSpecs specs, float radius, float speed)
     {
-        VehicleSimulator sim = CalibrationScenarios.Create(specs);
-        var straight = new CalibrationScenarios.StraightDriver(sim, specs);
+        VehicleSimulator sim = CalibrationEnvelope.Create(specs);
+        var straight = new CalibrationEnvelope.StraightDriver(sim, specs);
         straight.ReachSpeed(speed * .85f);
         VehicleRenderSnapshot state = sim.ReadSnapshot();
         Vector2 centre = new(state.PositionMeters.X, state.PositionMeters.Y + radius);
@@ -178,8 +178,8 @@ internal static class SuspensionIntegrationScenarios
 
     internal static Brake Braking(VehicleSpecs specs, float kph, float pedal)
     {
-        VehicleSimulator sim = CalibrationScenarios.Create(specs);
-        var driver = new CalibrationScenarios.StraightDriver(sim, specs);
+        VehicleSimulator sim = CalibrationEnvelope.Create(specs);
+        var driver = new CalibrationEnvelope.StraightDriver(sim, specs);
         Require(driver.ReachSpeed(kph / 3.6f), "vitesse de départ non atteinte");
         for (int i = 0; i < Hz / 2; i++) driver.Step(0f, 0f, neutral: true);
         float speed0 = sim.ReadSnapshot().LinearVelocityMps.Length();
@@ -242,7 +242,7 @@ internal static class SuspensionIntegrationScenarios
         Require(loaded.IsValid && loaded.FrontSuspension!.Value.Kinematics == source.FrontSuspension!.Value.Kinematics &&
             loaded.RearSuspension!.Value.Kinematics == source.RearSuspension!.Value.Kinematics,
             "physics.suspension.*.kinematics doit atteindre les specs à l'identique");
-        VehicleSimulator sim = CalibrationScenarios.Create(loaded);
+        VehicleSimulator sim = CalibrationEnvelope.Create(loaded);
         Require(sim.ReadTelemetry().FrontLeft.NormalLoadNewtons > 1000f, "un véhicule chargé depuis le manifeste doit se poser sur ses roues");
 
         void Refused(string what, Action<JsonObject> edit)
@@ -327,7 +327,7 @@ internal static class SuspensionIntegrationScenarios
     /// <summary>Drop on a rolled car: peak change of the rear travel difference over the first 80 ms and the state after one second.</summary>
     private static (float Difference, Vector3 Position, float RollRad, float RearLeft, float RearRight) RigidDrop(VehicleSpecs specs, float rollRad = .03f)
     {
-        float rest = CalibrationScenarios.Create(Variant(specs, false)).ReadSnapshot().PositionMeters.Z;
+        float rest = CalibrationEnvelope.Create(Variant(specs, false)).ReadSnapshot().PositionMeters.Z;
         VehicleSimulator sim = new(new SimulationSetup(specs, new FlatTrack(SurfaceType.TarmacDry)));
         sim.ResetVehicle(new Vector3(0f, 0f, rest + .02f), Quaternion.CreateFromAxisAngle(Vector3.UnitX, rollRad));
         sim.SetDriverInputs(new DriverInputs { RequestedGear = 0 });
@@ -395,7 +395,7 @@ internal static class SuspensionIntegrationScenarios
                          { ("roues libres", (float?)null, 0f), ("masses ponctuelles", 2f * mu, mu * t * t / 2f), ("pont réaliste", 3f * mu, 1.5f * mu * t * t / 2f), ("pont lourd", 5f * mu, 3f * mu * t * t / 2f) })
             {
                 VehicleSpecs specs = RigidVariant(porsche, modern, axleMass, axleInertia, undamped: true);
-                float rest = CalibrationScenarios.Create(Variant(porsche, false)).ReadSnapshot().PositionMeters.Z;
+                float rest = CalibrationEnvelope.Create(Variant(porsche, false)).ReadSnapshot().PositionMeters.Z;
                 VehicleSimulator sim = new(new SimulationSetup(specs, new FlatTrack(SurfaceType.TarmacDry)));
                 sim.ResetVehicle(new Vector3(0f, 0f, rest + .003f), Quaternion.CreateFromAxisAngle(Vector3.UnitX, .002f));
                 sim.SetDriverInputs(new DriverInputs { RequestedGear = 0 });

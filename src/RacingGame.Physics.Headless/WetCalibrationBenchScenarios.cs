@@ -35,7 +35,7 @@ internal static class WetCalibrationBenchScenarios
         }
 
         float qss = CalibrationQss.SebringSeconds(specs, 0, 0f);
-        CalibrationScenarios.Envelope reference = CalibrationScenarios.MeasureEnvelope(specs);
+        CalibrationEnvelope.Envelope reference = CalibrationEnvelope.MeasureEnvelope(specs);
         float lap = new LapDriver(CalibrationQss.Stage, specs, reference).QuasiSteadySeconds;
         Console.WriteLine(string.Create(C, $"  QSS Sebring sec slick : banc {qss:F2} s, chemin LAP_QSS_ONLY {lap:F2} s (écart {qss - lap:+0.000;-0.000;0.000} s)"));
         Require(MathF.Abs(qss - lap) <= .1f && BitConverter.SingleToInt32Bits(qss) == BitConverter.SingleToInt32Bits(lap), $"QSS sec du banc {qss:F3} s contre {lap:F3} s (enveloppe sèche différente)");

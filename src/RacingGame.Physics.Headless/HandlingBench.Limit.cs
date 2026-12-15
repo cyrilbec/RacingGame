@@ -2,7 +2,7 @@ using System.Numerics;
 using RacingGame.Physics.Contracts;
 using RacingGame.Physics.Components.Tires;
 using RacingGame.Physics.Track;
-using static RacingGame.Physics.Headless.CalibrationBenchSetup;
+using static RacingGame.Harness.CalibrationBenchSetup;
 
 namespace RacingGame.Physics.Headless;
 

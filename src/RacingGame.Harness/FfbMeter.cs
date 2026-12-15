@@ -3,13 +3,13 @@ using RacingGame.ForceFeedback;
 using RacingGame.Physics.Contracts;
 using RacingGame.Session;
 
-namespace RacingGame.Physics.Headless;
+namespace RacingGame.Harness;
 
 /// <summary>
 /// Passe le couple de colonne d'une manœuvre dans la chaîne de sortie réelle (<see cref="ForceFeedbackProcessor"/>, réglages par défaut :
 /// poids 0,19, base 12 N·m, aucun filtre ni rampe) et rend le couple demandé à la base avant l'écrêtage de sécurité. Mesure seulement.
 /// </summary>
-internal sealed class FfbMeter
+public sealed class FfbMeter
 {
     private readonly ForceFeedbackProcessor _processor;
     private readonly SimulatedForceFeedbackOutput _output = new();

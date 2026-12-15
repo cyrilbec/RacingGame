@@ -95,7 +95,7 @@ internal static class MltpExportScenarios
                 ident.GetProperty("longitudinal").GetProperty("braking").GetProperty("front").GetArrayLength() > 20, "longitudinal : échantillons de traction et de freinage");
 
         // g-g-v : l'enveloppe mesurée par MeasureEnvelope, à 2 %.
-        CalibrationScenarios.Envelope envelope = CalibrationScenarios.MeasureEnvelope(specs);
+        CalibrationEnvelope.Envelope envelope = CalibrationEnvelope.MeasureEnvelope(specs);
         foreach (JsonElement g in ident.GetProperty("ggv").EnumerateArray())
         {
             float v = g.GetProperty("speedMps").GetSingle();

@@ -3,7 +3,7 @@ using RacingGame.Physics.Configuration;
 using RacingGame.Physics.Contracts;
 using RacingGame.Physics.Track;
 using RacingGame.Physics.Weather;
-using static RacingGame.Physics.Headless.CalibrationBenchSetup;
+using static RacingGame.Harness.CalibrationBenchSetup;
 
 namespace RacingGame.Physics.Headless;
 
