@@ -31,6 +31,7 @@ Lu par les prompts 03, 04, 06, 07, 08, 09, 10. Outil : `tools/look/render_compar
 | saturation d'une famille | écart ≤ 0,08 |
 | teinte de l'herbe et du feuillage | écart ≤ 15° |
 | `p2`, `p50`, `p98` de l'image (circuits ayant une photo `utilisateur_*`) | écart ≤ 0,04 |
+| `p50` de l'image, sebring et daytona (décision de l'utilisateur, plan 124 prompt 06) | écart ≤ 0,04 à la médiane d'Unreal de l'état initial du même circuit ; la photo ne sert plus de cible pour ce seul point |
 | pixels noirs, pixels brûlés | ≤ 0,5 % chacun |
 | albédo (`albedo --tag p124-albedo-<circuit> --circuit <circuit>`) | dans la plage de la famille |
 
