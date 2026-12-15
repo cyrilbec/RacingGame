@@ -81,9 +81,10 @@ internal static class FrontiereSceneScenarios
     {
         IContentStore store = Store();
         RenderLookSettings unreal = new(0f, 2.5f, 0.80f, 0.40f, 1f, 0.65f, 0.12f);
-        RenderLookSettings godot = new(0f, 1f, 1f, 0f, 1.06f, 1f, 0.15f);
         foreach (string id in new[] { "sebring", "long_beach", "daytona", "road_atlanta" })
         {
+            // Long Beach : lumière de Godot calée sur la photo (plan 124, prompt 06) ; les autres circuits gardent les valeurs neutres.
+            RenderLookSettings godot = new(0f, id == "long_beach" ? 0.5f : 1f, 1f, 0f, 1.06f, 1f, 0.15f);
             IReadOnlyDictionary<string, RenderLookSettings> render = StageLookSettings.Read(store, id).RenderByEngine;
             Require(render.Count == 2, $"{id} : un bloc par moteur");
             Require(render.TryGetValue("unreal", out RenderLookSettings u) && u == unreal, $"{id} : bloc unreal");

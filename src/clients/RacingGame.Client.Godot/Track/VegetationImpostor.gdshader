@@ -12,6 +12,8 @@ uniform float specular_value : hint_range(0.0, 1.0) = 0.2;
 uniform float backlight_scale = 0.45;
 // Alpha rejeté sous ce seuil, sans trame : bords flous et mélange des deux vues (0 : rien ne change).
 uniform float alpha_floor : hint_range(0.0, 0.45) = 0.0;
+// Matrice de couleur vegetation.foliage (contrat), identité par défaut.
+uniform mat3 color_tone = mat3(1.0);
 // Vent (WindImpostors) : le haut du quad se décale comme le tronc des arbres 3D.
 uniform bool wind = false;
 uniform float height_m = 10.0;
@@ -107,7 +109,7 @@ void fragment() {
 	} else if (base.a < 0.5) {
 		discard;
 	}
-	ALBEDO = rgs_color(base.rgb, tree_h);
+	ALBEDO = max(color_tone * rgs_color(base.rgb, tree_h), vec3(0.0));
 	vec3 wn = normalize(mix(view_normal(k0, UV), view_normal(k1, UV), blend));
 	NORMAL = (VIEW_MATRIX * vec4(wn, 0.0)).xyz;
 	ROUGHNESS = roughness_value;

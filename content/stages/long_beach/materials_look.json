@@ -14,7 +14,7 @@
     {"family": "beton", "match": "^(concrete5|floor|bridge_new_deck_[AB]|BridgeB1_Top|Bottom_Floor)$"},
     {"family": "vehicule", "match": "(?i)^(VEH_Semi_001_.+|VEH_SemiTent_Only_001_Trailer|VEH_RV_A_001_body|VEH_RV_Awning_A_Mirrored_001_paint|VEH_(Flatbed|Trailer|NA_Ambulance_A|News_A|BMW_135iCoupe_09|CHE_Express2500Cargo_05)_001_paint|car_?paint(_veh_.+)?|paint_veh_.+)$"}
   ],
-  "look": {"exposure": 0.95, "shadowAtlasHaut": 4096, "render": {"unreal": {"exposureEv": 0.0, "skyLuminance": 2.5, "toneSlope": 0.80, "toneToe": 0.40, "contrast": 1.0, "shadowContrast": 0.65, "vignette": 0.12}, "godot": {"exposureEv": 0.0, "skyLuminance": 1.0, "toneSlope": 1.0, "toneToe": 0.0, "contrast": 1.06, "shadowContrast": 1.0, "vignette": 0.15}}},
+  "look": {"exposure": 0.95, "shadowAtlasHaut": 4096, "render": {"unreal": {"exposureEv": 0.0, "skyLuminance": 2.5, "toneSlope": 0.80, "toneToe": 0.40, "contrast": 1.0, "shadowContrast": 0.65, "vignette": 0.12}, "godot": {"exposureEv": 0.0, "skyLuminance": 0.5, "toneSlope": 1.0, "toneToe": 0.0, "contrast": 1.06, "shadowContrast": 1.0, "vignette": 0.15}}},
   "multilayer": {
     "ac_ml_1": {"layerTile": [3.0, 3.0, 3.0, 3.0], "detailStrength": 1.6},
     "ac_ml_5": {"replaceBase": true},

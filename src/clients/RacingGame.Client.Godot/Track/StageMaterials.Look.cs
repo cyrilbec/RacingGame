@@ -18,6 +18,10 @@ internal static partial class StageMaterials
         public bool FamiliesFromHigh { get; set; }
     }
 
+    /// <summary>Matrice de couleur du contrat (lignes M00..M22) en uniforme <c>mat3</c> ; absente : identité. Aucune formule : les neuf nombres viennent de l'hôte.</summary>
+    internal static Basis ToneBasis(ColorMatrix? matrix) => matrix is not { } m ? Basis.Identity
+        : new Basis { Row0 = new Vector3(m.M00, m.M01, m.M02), Row1 = new Vector3(m.M10, m.M11, m.M12), Row2 = new Vector3(m.M20, m.M21, m.M22) };
+
     internal static SurfaceLayers ReadLayers(IReadOnlyList<SurfaceLayer> layers)
     {
         SurfaceLayers result = new();

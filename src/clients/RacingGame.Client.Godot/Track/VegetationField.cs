@@ -97,6 +97,7 @@ internal sealed partial class VegetationField : Node3D
         field.UseHighTuning(scene.Values.VegetationHigh);
         field.Build(scene.Plants, Library);
         field.SetAlphaFloor(scene.Look.Vegetation?.AlphaCutoffFloor ?? 0f);
+        field.SetFoliageTone(scene.Look.Vegetation?.Foliage);
         field.ApplySeason();
         SeasonLook.UseForest(field._groups.GroupBy(g => g.Model.Species).Where(g => speciesRanks.ContainsKey(g.Key)).Select(g => (g.Key, speciesRanks[g.Key], g.Sum(x => x.Trees.Count))));
         visual.AddChild(field);
