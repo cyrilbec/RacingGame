@@ -1,0 +1,36 @@
+# RacingGame.DevTools
+
+Exécutable des outils qui ne sont pas des contrôles : mesures, rapports, cartes, rejeux et calibrage. Il ne lance aucune suite ; chaque drapeau s'exécute seul et rend `0` (`2` pour un usage invalide). Il lit la bibliothèque [`RacingGame.Harness`](../RacingGame.Harness/README.md) et le solveur ; la suite de contrôles reste dans [`RacingGame.Physics.Headless`](../RacingGame.Physics.Headless/README.md).
+
+Lancement, depuis la racine du dépôt :
+
+```powershell
+dotnet run --project src/RacingGame.DevTools -c Release -- --check-vehicle porsche_992_gt3_cup
+```
+
+Drapeaux (`Usage` dans [`DevToolsOptions.cs`](DevToolsOptions.cs)) :
+
+- `--vehicles <dossier>`, `--stages <dossier>` : dossiers des packages et des circuits (mêmes défauts que Headless).
+- `--stage <id>` : circuit des outils qui en ont besoin.
+- `--road-frames <id> <sortie.json>` : repères de la route et vérifications de projection (`RoadFramesTool`).
+- `--bank-report <id>` : relevé du dévers et de la différence seconde des hauteurs (`BankReportTool`).
+- `--ffb-benchmark cpu|realtime [--stage id]` : banc du retour de force (`FfbPhysicsBenchmark`, `FfbRealtimeCadenceBenchmark`).
+- `--ffb-replay …` : rejeu FFB (`FfbReplay`).
+- `--ai-diagnose --vehicle <id> --stage <id>` : diagnostic de l'IA sur un circuit.
+- `--lap <véhicule> --stage <id>` : rapport de tour (`LapDriverReport`).
+- `--build-rubber-map --stage <id> [--car-laps 600] [--spread 0.35] [--seed 1]` : écrit `rubber.bin` et la section `rubber` du `stage.json` (`RubberBaselineTool`).
+- `--build-drainage-map --stage <id>` : écrit `water.bin` et la section `water` (`DrainageMapTool`).
+- `--chassis metrics|cpu|queries` : mesures de caisse (`ChassisContactScenariosTool`).
+- `--check-vehicle <id>` : validation du package puis fonctions présentes ou absentes (`VehicleContractScenariosTool`).
+- `--ai-lap <véhicule> --stage <id> --record fichier.rgreplay [--ai-mode regular|optimal]` : enregistrement d'un tour de l'IA (`ReplayScenariosTool`).
+- `--replay-info fichier.rgreplay` : lecture des informations d'un replay.
+- `--export-mltp --vehicle <id> --stage <id> [--out dossier]` : export MLTP (`MltpExportTool`).
+- `--calibrate <véhicule>` (`CAL_BALANCE=1`, `CAL_TRAIL=1`) : rapports d'équilibre et de freinage dégressif (`CalibrationScenariosTool`).
+- `--calibrate-real <véhicule> [--group dry|wet|qss] [--wetness-ref-mm x]` : calibrage sur journaux réels (`CalibrationScenariosTool`).
+- `--limit <véhicule> [--limit-wet composé]` : banc de limite (`LimitBenchScenariosTool`, `HandlingBenchScenariosTool`).
+- `--offtrack-calibration` : tableau hors piste (`SoilScenariosTool`, `OffTrackGripScenariosTool`).
+- `--damage-report [--stage id]` : rapport des dégâts (`DamageScenariosTool`).
+- `--calibration-report [--vehicle id] [--strict] [--out fichier.tsv]` : rapport de calibrage (`CalibrationReportTool`).
+- `--write-session <véhicule|-> <spéciale|-> [--replay fichier] [--content racine] [--set option=valeur]` : écrit la requête de session du dossier utilisateur Godot (`SessionWriter`) ; la dernière ligne de sortie est le chemin écrit.
+
+Règle de placement : un outil dont la sortie ne sert qu'à lire un résultat va ici ; un type partagé avec la suite va dans `RacingGame.Harness`.

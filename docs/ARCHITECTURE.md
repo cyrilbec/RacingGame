@@ -30,6 +30,8 @@ Le jeu doit pouvoir changer de client en conservant la physique, les règles de 
 | `RacingGame.Client.Probe` | Client factice : lit les vues par le contrat seul (scénarios « frontière »). | Host.Contract |
 | `RacingGame.Launcher` | Launcher Avalonia (`WinExe`) : seule interface d'avant-partie (partie, options, commandes, retour de force), client de l'hôte comme un autre par `ILauncherServices` (`ILauncherFactory`) ; aucune règle dans le projet. Charge `Composition` par nom (tâche MSBuild). Seul projet avec des paquets NuGet d'exécution (`Avalonia*`). | Host.Contract, Host.Contract.Launcher, Host.Loader |
 | `RacingGame.Physics.Headless` | Validation sans Godot (scénarios, empreinte du solveur). | tous sauf Client.Godot, Launcher, Audio.Fmod et Composition.Native |
+| `RacingGame.Harness` | Outils de test partagés (plan 125) : environnement headless, chargeurs, pilotes, bancs de calibrage et de limite, cartes de gomme ; lu par Headless et DevTools, sans `Main`. [README](../src/RacingGame.Harness/README.md) | Physics, Session, Content |
+| `RacingGame.DevTools` | Outils purs en ligne de commande (catégorie outils, plan 125) : mesures, rapports, cartes, rejeux et calibrage, un drapeau par lancement, aucune suite. [README](../src/RacingGame.DevTools/README.md) | Harness, Physics, Session |
 
 Le manifeste commun (`vehicle.json`) décrit la physique et référence le modèle visuel par un chemin relatif au package ; chaque client choisit les formats qu'il sait charger. Le headless lit les manifestes de `content/vehicles` comme données d'exécution. `StagePackage` lit le parcours et la géométrie physique importés, `StageSetup` fournit parcours et pose de départ au solveur.
 
