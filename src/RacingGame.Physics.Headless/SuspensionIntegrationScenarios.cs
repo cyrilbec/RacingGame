@@ -96,14 +96,6 @@ internal static class SuspensionIntegrationScenarios
         return v;
     }
 
-    /// <summary>Wheel path (metres per metre of travel) of the front corner at rest.</summary>
-    private static Vector3 PathSlope(in VehicleSpecs porsche, float rollCenter, float sideTilt)
-    {
-        var tables = new SuspensionKinematics(Corner(in porsche, true, rollCenter, sideTilt, ArmMeters).ToGeometry(porsche.WheelRadiusMeters), new KinematicsGrid());
-        tables.Sample(0f, 0f, out KinematicPose rest);
-        return rest.WheelCenterPerTravel;
-    }
-
     private static VehicleSpecs Undamped(VehicleSpecs v)
     {
         // No dissipation: the dampers and the tyre damping removed, the patch of the tyre made free to slide.
@@ -216,45 +208,6 @@ internal static class SuspensionIntegrationScenarios
 
     // ---- equality without block, vertical guide, manifest --------------------------------------------------------
 
-    public static void Equivalence(VehicleSpecs porsche, string manifest)
-    {
-        // Without block the solver is the historical one, bit for bit (the fingerprints of the solver guard it on both packages).
-        VehicleSpecs explicitNull = porsche;
-        explicitNull.FrontSuspension = porsche.GetSuspension(true) with { Kinematics = null };
-        explicitNull.RearSuspension = porsche.GetSuspension(false) with { Kinematics = null };
-        Require(porsche.FrontSuspension!.Value.Kinematics is null && porsche.RearSuspension!.Value.Kinematics is null, "le manifeste livré ne doit pas porter de bloc kinematics");
-        Require(TireConstantsScenarios.Launch(porsche, SurfaceType.TarmacDry) == TireConstantsScenarios.Launch(explicitNull, SurfaceType.TarmacDry),
-            "kinematics absent : la simulation doit être identique au bit près");
-        Require(TireConstantsScenarios.Launch(Load(manifest, false), SurfaceType.TarmacDry) == TireConstantsScenarios.Launch(porsche, SurfaceType.TarmacDry),
-            "le manifeste rechargé sans bloc doit reproduire la simulation au bit près");
-
-        Manifest(porsche, manifest);
-
-        // Arms long enough to make the path vertical: the legacy sliding wheel is recovered (static ride, roll, braking).
-        VehicleSpecs legacy = Variant(porsche, false), vertical = Variant(porsche, true, 0f, 0f, 50f), arcs = Variant(porsche, true);
-        VehicleSimulator restLegacy = CalibrationScenarios.Create(legacy), restVertical = CalibrationScenarios.Create(vertical);
-        PhysicsTelemetry at = restVertical.ReadTelemetry(), bt = restLegacy.ReadTelemetry();
-        float heightGap = MathF.Abs(restLegacy.ReadSnapshot().PositionMeters.Z - restVertical.ReadSnapshot().PositionMeters.Z);
-        float frontGap = MathF.Abs(at.FrontLeft.SuspensionCompressionMeters - bt.FrontLeft.SuspensionCompressionMeters);
-        float rearGap = MathF.Abs(at.RearLeft.SuspensionCompressionMeters - bt.RearLeft.SuspensionCompressionMeters);
-        Require(heightGap < 2e-4f && frontGap < 2e-4f && rearGap < 2e-4f,
-            $"assiette statique : écart de hauteur {heightGap * 1000:F3} mm, de compression AV {frontGap * 1000:F3} mm et AR {rearGap * 1000:F3} mm");
-        Turn l = SteadyTurn(legacy, 60f, 80f / 3.6f), v = SteadyTurn(vertical, 60f, 80f / 3.6f), a = SteadyTurn(arcs, 60f, 80f / 3.6f);
-        Brake bl = Braking(legacy, 150f, .6f), bv = Braking(vertical, 150f, .6f), ba = Braking(arcs, 150f, .6f);
-        float rollL = l.RollRad / l.LateralG, rollV = v.RollRad / v.LateralG, rollA = a.RollRad / a.LateralG;
-        Console.WriteLine($"  assiette statique : écart de hauteur {F(heightGap * 1000)} mm, de compression {F(frontGap * 1000)} / {F(rearGap * 1000)} mm");
-        Console.WriteLine($"  virage 60 m à 80 km/h : roulis {F(rollL * Deg)} deg/g coulissant, {F(rollV * Deg)} guide vertical (bras de 50 m), {F(rollA * Deg)} bras de {ArmMeters * 100:F0} cm ; " +
-            $"transfert AV {F(l.FrontLoad, "F0")} / {F(v.FrontLoad, "F0")} / {F(a.FrontLoad, "F0")} N");
-        Console.WriteLine($"  freinage 150 km/h : tangage {F(bl.PitchRad * Deg)} deg coulissant, {F(bv.PitchRad * Deg)} guide vertical, {F(ba.PitchRad * Deg)} bras de {ArmMeters * 100:F0} cm");
-        Require(MathF.Abs(rollV / rollL - 1f) < .01f && MathF.Abs(v.FrontLoad / l.FrontLoad - 1f) < .01f && MathF.Abs(v.RearLoad / l.RearLoad - 1f) < .01f,
-            $"guide vertical : roulis {rollV * Deg:F3} contre {rollL * Deg:F3} deg/g, transferts {v.FrontLoad:F0}/{v.RearLoad:F0} contre {l.FrontLoad:F0}/{l.RearLoad:F0} N (écart > 1 %)");
-        Require(MathF.Abs(bv.PitchRad / bl.PitchRad - 1f) < .01f && MathF.Abs(bv.DecelerationG / bl.DecelerationG - 1f) < .005f,
-            $"guide vertical : tangage au freinage {bv.PitchRad * Deg:F3} contre {bl.PitchRad * Deg:F3} deg (écart > 1 %)");
-        // Real arms (45 cm) bend the path: the gap stays small but is not zero (the roll centre moves with the travel).
-        Require(MathF.Abs(rollA / rollL - 1f) < .03f && MathF.Abs(ba.PitchRad / bl.PitchRad - 1f) < .03f,
-            $"bras de {ArmMeters * 100:F0} cm : roulis {rollA * Deg:F3} contre {rollL * Deg:F3} deg/g, tangage {ba.PitchRad * Deg:F3} contre {bl.PitchRad * Deg:F3} deg (écart > 3 %)");
-    }
-
     private static VehicleSpecs Load(string manifest, bool withKinematics, Action<JsonObject>? edit = null, VehicleSpecs? like = null)
     {
         JsonNode root = JsonNode.Parse(manifest)!;
@@ -315,79 +268,7 @@ internal static class SuspensionIntegrationScenarios
 
     // ---- roll centre and anti-dive -------------------------------------------------------------------------------
 
-    public static void RollAndDive(VehicleSpecs porsche)
-    {
-        float halfFront = porsche.FrontTrackMeters * .5f, halfRear = porsche.RearTrackMeters * .5f;
-        float frontMass = porsche.FrontUnsprungWheel!.Value.MassKg, rearMass = porsche.RearUnsprungWheel!.Value.MassKg;
-        Turn flat = SteadyTurn(Variant(porsche, true, 0f), 60f, 80f / 3.6f);
-        float rollFlat = flat.RollRad / flat.LateralG;
-        float previousRoll = rollFlat;
-        foreach (float rc in new[] { .10f, .20f })
-        {
-            Turn t = SteadyTurn(Variant(porsche, true, rc), 60f, 80f / 3.6f);
-            float ay = t.LateralG * G;
-            // Load moved by the links (right minus left wheel) beyond what the springs carry: the lateral force of the axle times the
-            // slope of the path (roll centre height over half track), less the part of it that accelerates the two wheels.
-            float frontGeometric = t.FrontLoad - t.FrontGen - (flat.FrontLoad - flat.FrontGen);
-            float rearGeometric = t.RearLoad - t.RearGen - (flat.RearLoad - flat.RearGen);
-            float frontExpected = rc / halfFront * (t.FrontLateralN - 2f * frontMass * ay), rearExpected = rc / halfRear * (t.RearLateralN - 2f * rearMass * ay);
-            Console.WriteLine($"  centre de roulis {F(rc)} m : transfert géométrique AV {F(frontGeometric, "F0")} N (attendu {F(frontExpected, "F0")}), AR {F(rearGeometric, "F0")} N (attendu {F(rearExpected, "F0")}) ; roulis {F(t.RollRad / t.LateralG * Deg)} deg/g (à plat {F(rollFlat * Deg)})");
-            Require(MathF.Abs(frontGeometric / frontExpected - 1f) < .06f && MathF.Abs(rearGeometric / rearExpected - 1f) < .06f,
-                $"centre de roulis {rc:F2} m : transfert géométrique {frontGeometric:F0}/{rearGeometric:F0} N au lieu de {frontExpected:F0}/{rearExpected:F0} N (écart > 6 %)");
-            Require(t.RollRad / t.LateralG < previousRoll * .95f, $"centre de roulis {rc:F2} m : le roulis doit diminuer ({t.RollRad / t.LateralG * Deg:F3} deg/g après {previousRoll * Deg:F3})");
-            previousRoll = t.RollRad / t.LateralG;
-        }
-
-        Brake plain = Braking(Variant(porsche, true), 150f, .6f);
-        float frontRate = porsche.GetSuspension(true).SpringRateNPerMeter;
-        foreach (float tilt in new[] { .15f, -.15f })
-        {
-            VehicleSpecs specs = Variant(porsche, true);
-            specs.FrontSuspension = Guided(in porsche, true, 0f, tilt, ArmMeters);
-            Brake b = Braking(specs, 150f, .6f);
-            // Anti-dive: the braking force of the front axle pushes the wheel along its path (D.x metres of travel per metre of
-            // path), so the springs carry F.x D.x less, less the share that decelerates the two wheels.
-            float slope = PathSlope(in porsche, 0f, tilt).X, ax = -b.DecelerationG * G;
-            float expected = b.FrontLongitudinalN * slope - 2f * frontMass * ax * slope, measured = b.FrontGen - plain.FrontGen;
-            // The front axle rises by the springs' relief: the pitch changes by that over the wheelbase.
-            float expectedPitch = -expected / (2f * frontRate) / porsche.WheelbaseMeters, measuredPitch = b.PitchRad - plain.PitchRad;
-            Console.WriteLine($"  anti-plongée, axes inclinés de {F(tilt * Deg, "F1")} deg : pente {F(slope)}, effort aux ressorts {F(measured, "F0")} N (attendu {F(expected, "F0")}), tangage {F(b.PitchRad * Deg)} deg ({F(plain.PitchRad * Deg)} sans), variation {F(measuredPitch * Deg)} (attendue {F(expectedPitch * Deg)}) ; freinage {F(b.DecelerationG)} g");
-            if (tilt < 0f)
-            {
-                // Pro-dive: the nose goes down far enough to rest on the ground (the force law then includes the support of the
-                // bodywork), so only the direction is checked.
-                Require(measuredPitch < -.05f / Deg, $"pente de chemin {slope:F2} : la plongée doit augmenter (variation du tangage {measuredPitch * Deg:F3} deg)");
-                continue;
-            }
-            Require(MathF.Abs(measured / expected - 1f) < .06f, $"anti-plongée {tilt:F2} rad : effort aux ressorts {measured:F0} N au lieu de {expected:F0} N (écart > 6 %)");
-            Require(MathF.Abs(measuredPitch / expectedPitch - 1f) < .15f, $"anti-plongée {tilt:F2} rad : tangage {measuredPitch * Deg:F3} deg au lieu de {expectedPitch * Deg:F3} deg (écart > 15 %)");
-            Require(MathF.Abs(b.DecelerationG / plain.DecelerationG - 1f) < .03f, $"anti-plongée {tilt:F2} rad : la décélération {b.DecelerationG:F3} g ne doit pas changer ({plain.DecelerationG:F3} g)");
-        }
-    }
-
     // ---- energy, rate, allocation --------------------------------------------------------------------------------
-
-    private static (double Drift, double Scale) FreeOscillation(VehicleSpecs porsche, bool kinematic, float rollCenter, float sideTilt, int hz)
-    {
-        const float release = .003f;
-        float rest = CalibrationScenarios.Create(Variant(porsche, false)).ReadSnapshot().PositionMeters.Z;
-        VehicleSpecs specs = Undamped(Variant(porsche, kinematic, rollCenter, sideTilt));
-        VehicleSimulator sim = new(new SimulationSetup(specs, new FlatTrack(SurfaceType.TarmacDry)));
-        sim.ResetVehicle(new Vector3(0f, 0f, rest + release), Quaternion.Identity);
-        sim.SetDriverInputs(new DriverInputs { RequestedGear = 0 });
-        float dt = 1f / hz;
-        sim.Step(dt);
-        double e0 = sim.MechanicalEnergyJoules(), drift = 0;
-        for (int i = 0; i < 3 * hz; i++)
-        {
-            sim.Step(dt);
-            drift = Math.Max(drift, Math.Abs(sim.MechanicalEnergyJoules() - e0));
-        }
-        // Energy of the oscillation: half the stiffness of the car on its tyres (four springs in series with four tyres) times the release squared.
-        double spring = 2 * porsche.GetSuspension(true).SpringRateNPerMeter + 2 * porsche.GetSuspension(false).SpringRateNPerMeter;
-        double tyre = 2 * porsche.FrontUnsprungWheel!.Value.TireRateNPerMeter + 2 * porsche.RearUnsprungWheel!.Value.TireRateNPerMeter;
-        return (drift, .5 * spring * tyre / (spring + tyre) * release * release);
-    }
 
     private static (Vector3 Position, Vector3 Velocity, float Roll) Maneuver(VehicleSpecs specs, int hz)
     {
@@ -405,37 +286,6 @@ internal static class SuspensionIntegrationScenarios
         }
         Vector3 up = Vector3.Transform(Vector3.UnitZ, Quaternion.Conjugate(frame.State.Orientation));
         return (frame.State.PositionMeters, frame.State.LinearVelocityMps, MathF.Atan2(up.Y, up.Z));
-    }
-
-    public static void EnergyAndRate(VehicleSpecs porsche)
-    {
-        // Free oscillation without damping nor dissipation: the energy of the sprung body, the wheels, the springs, the bars and the tyres is conserved.
-        double legacyDrift = FreeOscillation(porsche, false, 0f, 0f, 400).Drift;
-        foreach (var (kinematic, rollCenter, tilt) in new[] { (false, 0f, 0f), (true, 0f, 0f), (true, .08f, .10f), (true, .16f, -.15f) })
-        {
-            (double slow, double scale) = FreeOscillation(porsche, kinematic, rollCenter, tilt, 400);
-            (double fast, _) = FreeOscillation(porsche, kinematic, rollCenter, tilt, 2000);
-            Console.WriteLine($"  oscillation libre, {(kinematic ? $"cinématique RC {F(rollCenter)} m, axes {F(tilt * Deg, "F1")} deg" : "coulissant")} : dérive de l'énergie {F(slow, "F3")} J à 400 Hz, {F(fast, "F3")} J à 2 000 Hz (énergie de l'oscillation {F(scale)} J)");
-            Require(slow < .10 * scale && fast < .10 * scale && slow < 1.25 * legacyDrift + .01,
-                $"oscillation libre : l'énergie dérive de {slow:F3} J (400 Hz, {legacyDrift:F3} J pour le guide coulissant) et {fast:F3} J (2 000 Hz), plus de 10 % de {scale:F3} J");
-        }
-
-        // The same scripted run at 400 and 2 000 Hz.
-        VehicleSpecs legacy = Variant(porsche, false), guided = Variant(porsche, true, .08f, .10f);
-        (Vector3 position, Vector3 velocity, float roll) legacyLow = Maneuver(legacy, 400), legacyHigh = Maneuver(legacy, 2000);
-        (Vector3 position, Vector3 velocity, float roll) low = Maneuver(guided, 400), high = Maneuver(guided, 2000);
-        float legacyGap = Vector3.Distance(legacyLow.position, legacyHigh.position), gap = Vector3.Distance(low.position, high.position);
-        float speedGap = Vector3.Distance(low.velocity, high.velocity), rollGap = MathF.Abs(low.roll - high.roll) * Deg;
-        Console.WriteLine($"  400 / 2 000 Hz, 6 s de conduite : écart de position {F(gap)} m (guide coulissant : {F(legacyGap)} m), de vitesse {F(speedGap)} m/s, de roulis {F(rollGap)} deg ; parcours {F(low.position.Length(), "F0")} m");
-        Require(gap < MathF.Max(.15f, 2.2f * legacyGap) && speedGap < .15f && rollGap < .1f,
-            $"cohérence 400/2 000 Hz : position {gap:F3} m (coulissant {legacyGap:F3} m), vitesse {speedGap:F3} m/s, roulis {rollGap:F3} deg");
-
-        // No allocation per step, steered and driven, with the guided wheels.
-        (long bytes, double microseconds) = Cost(guided);
-        (long legacyBytes, double legacyMicroseconds) = Cost(legacy);
-        Console.WriteLine($"  ~ 4 000 pas à 2 000 Hz : {F(microseconds, "F1")} µs par pas (roues guidées), {F(legacyMicroseconds, "F1")} µs (guide coulissant)");
-        Console.WriteLine($"  4 000 pas à 2 000 Hz : roues guidées {bytes} octet ; guide coulissant {legacyBytes} octet");
-        Require(bytes == 0, $"les roues guidées ont alloué {bytes} octets en 4 000 pas");
     }
 
     // ---- rigid axle (plan 109, prompt 11) ------------------------------------------------------------------------

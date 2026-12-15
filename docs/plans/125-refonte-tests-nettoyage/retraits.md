@@ -1,4 +1,4 @@
-Validé : non
+Validé : oui
 
 # Retraits proposés (plan 125, prompt 01)
 

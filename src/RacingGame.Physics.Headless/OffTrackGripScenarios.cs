@@ -30,36 +30,6 @@ internal static class OffTrackGripScenarios
         Console.WriteLine($"porsche-factors-rear;{rear.Grass:F3};{rear.Gravel:F3};{rear.Sand:F3};{rear.Dirt:F3};{rear.Curb:F3}");
     }
 
-    public static void VehicleGrip(VehicleSpecs specs)
-    {
-        VehicleSpecs unit = Factors(specs, 1f), reduced = Factors(specs, .85f);
-        float asphalt = Brake(unit, SurfaceType.TarmacDry), grass = Brake(unit, SurfaceType.Grass);
-        float asphaltReduced = Brake(reduced, SurfaceType.TarmacDry);
-        float wetGrass = Brake(unit, SurfaceType.Grass, true), dirt = Brake(unit, SurfaceType.Dirt);
-        float reducedGrass = Brake(reduced, SurfaceType.Grass);
-        VehicleSpecs omitted = specs;
-        omitted.FrontTireModel = specs.GetTireModel(true) with { OffTrackGrip = null };
-        omitted.RearTireModel = specs.GetTireModel(false) with { OffTrackGrip = null };
-        float implicitGrass = Brake(omitted, SurfaceType.Grass);
-        Require(grass / asphalt is >= 2.5f and <= 4.5f && wetGrass / grass >= 1.6f && dirt < grass,
-            $"freinage : asphalte {asphalt:F1} m, herbe {grass:F1}, mouillée {wetGrass:F1}, terre {dirt:F1}");
-        Require(reducedGrass / grass is >= 1.1f and <= 1.25f && implicitGrass == grass,
-            $"facteur herbe : {reducedGrass / grass:F3}, défaut {implicitGrass:F1}/{grass:F1}");
-        Require(asphaltReduced == asphalt, "sans contact hors piste, les facteurs de pneu ne changent pas le freinage sur asphalte");
-        float dirtG = Corner(unit, SurfaceType.Dirt, false, false);
-        // 60 km/h on 24 m asks 1.18 g, below the dry slick limit: compare the curb at a speed that saturates grip.
-        const float LimitKmh = 80f;
-        float dry = Corner(unit, SurfaceType.TarmacDry, false, false, LimitKmh);
-        float curb = Corner(unit, SurfaceType.Curb, false, true, LimitKmh);
-        float wet = Corner(unit, SurfaceType.TarmacWet, true, false, LimitKmh);
-        float wetCurb = Corner(unit, SurfaceType.Curb, true, true, LimitKmh);
-        Require(dirtG is >= .55f and <= .8f, $"terre : {dirtG:F3} g");
-        Require(curb / dry is >= .88f and <= .99f && wetCurb / wet < curb / dry,
-            $"vibreur : sec {curb / dry:F3} ({dry:F2} g), mouillé {wetCurb / wet:F3} ({wet:F2} g)");
-        MixedBraking(unit);
-        DirtyReturn(unit);
-    }
-
     private static VehicleSpecs Factors(VehicleSpecs specs, float grass)
     {
         var factors = new OffTrackGripFactors(Grass: grass);
@@ -116,39 +86,6 @@ internal static class OffTrackGripScenarios
             peak = MathF.Max(peak, MathF.Abs(Vector3.Dot(sim.ReadTelemetry().TotalForceNewtons, lateral)) / (specs.MassKg * 9.80665f));
         }
         return peak;
-    }
-
-    private static void MixedBraking(VehicleSpecs specs)
-    {
-        VehicleSimulator sim = AtSpeed(specs, 100f / 3.6f);
-        sim.SetTrackQuery(new GripTrack(SurfaceType.Grass, false, false, true));
-        for (int i = 0; i < 400; i++) sim.Step(Dt, new DriverInputs { RequestedGear = 0, Brake = 1f, Cockpit = new CockpitSelection { AbsLevel = 1 } });
-        // Split-μ braking: the left wheels on asphalt brake harder, so the nose yaws towards the
-        // asphalt (+Z in ISO 8855, +Y left) and the tail swings towards the grass.
-        float yawRate = sim.ReadSnapshot().AngularVelocityRadPerSec.Z;
-        Require(yawRate > 0f, $"freinage à cheval : le nez doit partir vers l'asphalte (gauche), lacet {yawRate:F3} rad/s");
-    }
-
-    private static void DirtyReturn(VehicleSpecs specs)
-    {
-        VehicleSimulator sim = AtSpeed(specs, 20f);
-        sim.SetTrackQuery(new FlatTrack(SurfaceType.Grass));
-        for (int i = 0; i < 1200; i++) sim.Step(Dt, new DriverInputs { RequestedGear = 1, Throttle = 1f });
-        float dirty = sim.ReadTelemetry().FrontLeft.TireContamination;
-        Require(dirty > 0f, "la glisse dans l'herbe doit salir le pneu");
-        sim.SetTrackQuery(new FlatTrack(SurfaceType.TarmacDry));
-        float travelled = 0f, shed = 0f;
-        Vector3 previous = sim.ReadSnapshot().PositionMeters;
-        for (int i = 0; i < 400 * 120 && travelled < 500f; i++)
-        {
-            sim.Step(Dt, new DriverInputs { RequestedGear = 3, Throttle = .8f });
-            Vector3 position = sim.ReadSnapshot().PositionMeters;
-            travelled += Vector3.Distance(position, previous); previous = position;
-            shed += sim.TakeShedContamination(0, out _);
-        }
-        float clean = sim.ReadTelemetry().FrontLeft.TireContamination;
-        Require(travelled >= 500f && clean < dirty * .05f && MathF.Abs(shed - (dirty - clean)) < dirty * .01f,
-            $"nettoyage 500 m : {dirty:F3} → {clean:F3}, dépôt {shed:F3}, distance {travelled:F0} m");
     }
 
     private sealed class GripTrack(SurfaceType surface, bool wet, bool halfCurb, bool rightGrass = false) : ITrackQuery

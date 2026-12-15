@@ -24,7 +24,7 @@ namespace RacingGame.Physics.Headless;
 ///   (<see cref="TireFlatSpotScenarios"/>), perte et reprise de contact V4, salissure (<c>RubberScenarios</c>, <c>TrackDebrisScenarios</c>).
 ///   Couvert (prompt 04) : couches surface/masse/carcasse/gaz P1 à P3, sous-cadence à 250 Hz, plat par énergie vidée P4, sorties lues sans effet
 ///   sur le solveur PS1 (<see cref="ParcEtats"/>).</item>
-/// <item>Pneus et surfaces. Couvert : <c>Aquaplaning.Lift</c> (Horne, <see cref="WetGripScenarios"/>, <c>AquaplaningDepthScenarios</c>),
+/// <item>Pneus et surfaces. Couvert : <c>Aquaplaning.Lift</c> (Horne, <c>AquaplaningDepthScenarios</c>),
 ///   sol meuble historique (<see cref="SoilScenarios"/>, herbe, gravier, sable, terre). À adapter : P5 (<c>h_eff</c> par sculpture),
 ///   film variable SU2. À implémenter : Bekker et Janosi–Hanamoto P6, neige et glace SU3 (matériaux repliés sur la terre dans le
 ///   catalogue). Prompt 03.</item>

@@ -377,12 +377,4 @@ internal static class ChassisContactScenarios
         }
     }
 
-    private sealed class LegacyWall : ITrackCollisionQuery
-    {
-        public bool TryQueryCollision(in Vector3 point, float radius, out TrackCollisionSample sample)
-        {
-            sample = new() { Normal = -Vector3.UnitX, PenetrationMeters = point.X + radius - 2f, Friction = .5f, Restitution = .07f };
-            return sample.PenetrationMeters > 0;
-        }
-    }
 }

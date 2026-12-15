@@ -18,7 +18,7 @@ internal static partial class HandlingBench
 {
     private const float StartSpeed = 8f, SpeedRamp = .1f, SteerRampRadps = 5f * MathF.PI / 180f, SampleSeconds = .01f;
 
-    /// <summary>Cercle de <paramref name="radiusMeters"/> suivi par le correcteur de <c>WetGripScenarios.LateralPeak</c>, vitesse croissante de 0,1 m/s² depuis 8 m/s.</summary>
+    /// <summary>Cercle de <paramref name="radiusMeters"/> suivi par un correcteur de virage, vitesse croissante de 0,1 m/s² depuis 8 m/s.</summary>
     public static UndersteerResult UndersteerConstantRadius(VehicleSpecs specs, float radiusMeters, int compound, TrackWaterState? water, Action<VehicleSimulator, VehicleRenderSnapshot, float>? observe = null)
     {
         _ = compound; // les specs reçues portent déjà le composé (CalibrationBenchSetup.SpecsFor)
