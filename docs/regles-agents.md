@@ -6,11 +6,11 @@ Lu à la demande depuis `AGENTS.md`. Lire uniquement la section utile.
 
 Après une modification, seuls les contrôles qui la concernent tournent :
 
-- `src/` ou `tools/` en C# : build des projets touchés, puis les scénarios headless visés par `RG_ONLY` (fragments donnés par `./tools/rg-only-from-diff.ps1`). S'il rend `complet`, choisir à la main les fragments liés à la modification ; `aucun` : pas de scénario.
-- Rendu ou interaction Godot : le ou les scripts `tests/godot/verify_*.gd` concernés, ou une capture avant/après.
+- `src/` ou `tools/` en C# : build des projets touchés, puis les scénarios headless visés par `RG_ONLY` ou `./tools/test.ps1 -Palier headless -Only "<fragment>"` (fragments donnés par `./tools/rg-only-from-diff.ps1`). S'il rend `complet`, choisir à la main les fragments liés à la modification ; `aucun` : pas de scénario.
+- Rendu ou interaction Godot : `./tools/test.ps1 -Palier godot -Only <fragment de script>`, ou une capture avant/après.
 - Client Unreal : compilation et tests du module touché.
-- Documentation ou plans seuls : `python -I tools/check_docs.py` ou `python -I tools/check_plans.py`.
-- `tools/verify.ps1`, `tools/verify-quick.ps1` et la suite headless complète : uniquement sur demande explicite de l'utilisateur, jamais en fin de tâche, de prompt ou de plan (modifications comprises).
+- Documentation ou plans seuls : `./tools/test.ps1 -Palier docs` (`check_docs.py` puis `check_plans.py`). Outils Python : `./tools/test.ps1 -Palier python`.
+- `tools/verify.ps1`, `tools/verify-quick.ps1`, les paliers de `tools/test.ps1` sans `-Only` (`headless`, `bench`, `godot`, `unreal`, `tout`) et la suite headless complète : uniquement sur demande explicite de l'utilisateur, jamais en fin de tâche, de prompt ou de plan (modifications comprises).
 
 - Suite headless complète (sur demande) : `dotnet run --project src/RacingGame.Physics.Headless -c Release -- --vehicles content/vehicles` (tous circuits, parallélisée par contrôle). Ciblage : `$env:RG_ONLY="<fragment>|<autre>"`; `./tools/rg-only-from-diff.ps1` produit `complet` ou `aucun` si la carte ne permet pas de choisir. Aucun contrôle retenu est un échec.
 - Banc : même suite avec `--bench`, un contrôle à la fois, machine au repos et aucune autre charge. Son verdict est propre à la machine ; un seuil non tenu donne `AVERT`, sans échec, mais un `FAIL` échoue. Pour les contrôles Godot, voir `tests/godot/verify_*.gd`.

@@ -6,7 +6,8 @@ Un script à lancer à la main depuis l'éditeur s'ajoute aussi comme tâche de 
 
 ## Validation du dépôt
 
-- **`verify.ps1`** : validation du dépôt : contrôle de la documentation, compilation, scénarios `RacingGame.Physics.Headless`, puis scripts Godot.
+- **`test.ps1`** : entrée unique des contrôles (plan 125). Usage : `./tools/test.ps1 -Palier <palier>[,<palier>…] [-Only <fragments>] [-GodotPath <exe>] [-GodotJobs <n>] [-ImportAssets]`. Paliers : `docs` (`check_docs.py`, `check_plans.py`), `python` (`pytest tools -q -rs`, fichiers retenus par `tools/conftest.py`), `headless` (build Release puis suite ; `-Only` devient `RG_ONLY`), `bench`, `godot` (scripts de `tests/godot/` ; `-Only` : scripts dont le nom contient un fragment), `unreal`, `tout`. Sans `-Only`, `headless`, `bench`, `godot`, `unreal` et `tout` demandent l'accord de l'utilisateur (`AGENTS.md`). Un échec n'arrête pas la passe : lignes `FAIL  <étape> : <message>` et code 1 ; lignes `DUREE` conservées.
+- **`verify.ps1`** : enveloppe de `test.ps1` : `-HeadlessOnly` = `docs,python,headless` et banc (si le diff le touche, ou `-Bench`) ; sinon tout, avec `-Client` pour Godot et Unreal. Mêmes paramètres qu'avant. Détail des étapes :
   - `-GodotPath <exe>` (défaut : `RACINGGAME_GODOT`) ; `-HeadlessOnly` saute Godot ; `-ImportAssets` importe d'abord les ressources.
   - `-Client godot|unreal|all` (défaut `godot`) choisit les contrôles client : `unreal` lance `native/publish-host.ps1`, `unreal/build.ps1` et `unreal/test.ps1` (Unreal absent : avertissement, code 0).
   - `-GodotJobs <n>` fixe le nombre de processus Godot simultanés pour les tests sans rendu, lancés avec les enregistrements `--ai-lap` (`RacingGame.DevTools`) (1 = séquentiel ; 0 ou absent = valeur par défaut `$defaultGodotJobs`).
