@@ -54,6 +54,7 @@ internal static partial class StageMaterials
             for (int surface = 0; surface < mesh.GetSurfaceCount(); surface++)
             {
                 Material? source = instance.GetSurfaceOverrideMaterial(surface) ?? mesh.SurfaceGetMaterial(surface);
+                ApplyMultilayerTone(source, roadLook);
                 if (source is null || !kinds.TryGetValue(source.ResourceName, out bool kerb) && !added.Contains(source.ResourceName)) continue;
                 if (source is ShaderMaterial multilayer && multilayer.Shader?.ResourcePath == MultilayerShaderPath)
                 {
@@ -82,6 +83,13 @@ internal static partial class StageMaterials
             }
         }
         return recognised;
+    }
+
+    /// <summary>Calque RoadTone d'un matériau multicouche (<c>ac_ml_*</c>) : matrice de couleur du contrat, posée sur le shader sans autre traitement de la route.</summary>
+    private static void ApplyMultilayerTone(Material? source, Dictionary<string, (Basis Tone, float Roughness)> roadLook)
+    {
+        if (source is ShaderMaterial multilayer && multilayer.Shader?.ResourcePath == MultilayerShaderPath && roadLook.TryGetValue(multilayer.ResourceName, out (Basis Tone, float Roughness) look))
+            multilayer.SetShaderParameter("color_tone", look.Tone);
     }
 
     private static ShaderMaterial RoadSurface(Shader shader, BaseMaterial3D original, bool kerb, Dictionary<string, (Basis Tone, float Roughness)> roadLook)

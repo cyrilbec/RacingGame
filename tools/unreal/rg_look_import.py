@@ -166,6 +166,9 @@ def layer_soil_detail(look, instance, name, layer):
 
 
 def layer_road_tone(look, instance, name, layer):
+    if parent_name(instance) == "M_RgMultilayer":   # asphalte multicouche (ac_ml_*) : matrice après SlabTint, le reste du matériau inchangé
+        color = layer.get("color")
+        return color is not None and set_matrix(instance, "Road", color)
     if name not in look.roads or not look.surface(instance, name):
         return False
     ground.set_scalar(instance, "Specular", ROAD_SPECULAR)

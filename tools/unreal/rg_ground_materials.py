@@ -295,7 +295,9 @@ def build_multilayer(m):
                                               ("Cellules", two_components(m, vector3(m, "SlabCells", (0, 0, 0, 0), 2000), 2000), ""),
                                               ("Teinte", scalar(m, "SlabTint", 0.0, 2100), ""),
                                               ("Actif", layer_active(m, 2200, paved), "")], -300)
-    humide = wet(m, slab, rough, w, 0, color_out="Couleur")
+    # Calque RoadTone (surfaces en dur) : matrice du contrat sur la couleur après SlabTint ; identité par défaut.
+    toned = color_matrix(m, slab, "Road", 2600, color_out="Couleur")
+    humide = wet(m, toned, rough, w, 0)
     # Même F0 que Godot (0,16 s²) : spéculaire Unreal (F0 = 0,08 s) = 2 s².
     specular = rg.custom(m, "float s = min(1.0, Level + 0.12 * W); return 2.0 * s * s;", FLOAT1,
                          [("Level", scalar(m, "SpecularLevel", 0.3, 1300), ""), ("W", w, "")], x=-300, y=400)
@@ -842,7 +844,7 @@ def build_foliage(m):
 
 MAITRES = (
     ("M_RgMultilayer", build_multilayer, ("Mask", "LayerR", "LayerG", "LayerB", "LayerA", "BaseTex", "DetailNormal", "LayerEnabled", "LayerTile",
-                                          "SlabCells", "SlabTint", "MinQuality", "GrassSurface")),
+                                          "SlabCells", "SlabTint", "MinQuality", "GrassSurface", "RoadMatrix0", "RoadMatrix1", "RoadMatrix2")),
     ("M_RgGroundSimple", build_ground_simple, ("BaseColorTexture", "NormalTexture", "BaseColor", "UvScaleOffset", "RoughnessFactor",
                                               "GroundGrassTex", "GroundGrassWindow", "GroundRutTex", "GroundRutWindow", "GroundVergeTex", "GroundVergeWindow",
                                               "SoilTexture", "SoilDetail", "SoilTile", "SoilRelief", "SoilPebble", "SoilTintScale", "MinQuality",

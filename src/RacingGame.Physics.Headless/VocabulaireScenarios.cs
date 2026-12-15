@@ -197,7 +197,7 @@ internal static class VocabulaireScenarios
     private static int StyleNumber(object? style) => Convert.ToInt32(style is string name ? Enum.Parse<GroundStyle>(name) : style);
 
     /// <summary>Matrice diagonale (facteur linéaire) en neuf nombres ; sans valeur : « - » (matrice absente).</summary>
-    private static string Diagonal(string? factor) => factor is null ? "-" : string.Join(",", Enumerable.Range(0, 9).Select(i => i % 4 == 0 ? factor : "0"));
+    private static string Diagonal(string? factor) => factor is null ? "-" : factor.Contains(',') ? factor : string.Join(",", Enumerable.Range(0, 9).Select(i => i % 4 == 0 ? factor : "0"));
 
     /// <summary>Clés omises du JSON natif quand elles sont nulles (matrices de couleur).</summary>
     private static readonly string[] OmittedWhenNull = ["Color", "Grass", "Foliage"];
