@@ -16,7 +16,7 @@ Source : dimensions et masses des manifestes. Les valeurs chiffrées des section
 
 ### Fiche de pneu
 
-La fiche compacte `tools/content/tire_sheets/porsche_992_gt3r_dry.json` (la Cup a la sienne) décrit les paramètres du composé et leurs sources. `python -I tools/content/tire_sheet.py <fiche.json>` produit le fragment de composé du manifeste, les courbes Fy/Mz en CSV (`artifacts/tire-sheet/`) et les chiffres de raideur et des pics ; `--check <vehicle.json>` compare la fiche au manifeste (`--axle`, `--compound`). Sans valeur de chasse nominale, la règle de pression parabolique de la théorie des brosses donne `trail₀ = a/3`, avec `a` la demi-longueur de l’empreinte.
+La fiche compacte `tools/content/tire_sheets/porsche_992_gt3r_dry.json` (la Cup a la sienne) décrit les paramètres du composé et leurs sources. `python -I tools/content/tire_sheet.py <fiche.json>` produit le fragment de composé du manifeste, les courbes Fy/Mz en CSV (`artifacts/tire-sheet/`) et les chiffres de raideur et des pics ; `--check <vehicle.json>` compare la fiche au manifeste (`--axle`, `--compound`). Sa courbe Mz suit encore l'ancienne forme de chasse calée (`decayExponent`, `slidingTrailFraction`), retirée du chargeur : elle ne décrit plus le jeu, où Mz émerge de la brosse discrétisée ; à reprendre dans un plan à part.
 
 Pour la fiche Porsche actuelle (charge nominale avant, 3 100 N, `peakSlipAngleLoadExponent` 0,3), à charge relative 1 puis 2, l’outil donne respectivement une raideur Cα de 2 540,9 et 3 707,4 N/°, un pic de Fy à 8,0° et 9,8°, un pic de Mz à 3,3° et 4,0°.
 
@@ -90,7 +90,7 @@ Sur mouillé, la Porsche garde la même carcasse et donc une raideur de dérive 
 
 Avec un `TrackWaterState` (météo non sèche), la hauteur d'eau `h` sous l'empreinte vient de la grille d'eau, une projection par roue et par pas, et l'humidité `w = 1 − exp(−h / H0)` (H0 = 0,28 mm, voir [calibration-references.md](calibration-references.md#constante-deau-wetnessreferencemeters-h0)) remplace l'indicateur sec/mouillé. L'asphalte répartit son poids entre le profil sec (1 − w) et le profil mouillé (w) ; la gomme déposée sur la piste reçoit le même `w` ; le vibreur et le sol hors piste interpolent leurs facteurs de catalogue avec `w`. Sans état d'eau, la règle binaire sec/mouillé reste en vigueur, au bit près. Détail : [Adhérence mouillée et aquaplanage](../src/RacingGame.Physics/README.md#adhérence-mouillée-et-aquaplanage).
 
-L'aquaplanage par roue remplace la formule linéaire du profil mouillé. La formule de Horne `v_H = 1,76 √p` (p en kPa, pression instantanée) et la portance `λ` sont décrites dans le README du moteur physique ; la hauteur d'eau effective est `h_eff = max(0, h − evacuationMm · bande restante)` (0 pour un slick). Effets : adhérence × `(1 − 0,85 λ)`, chasse pneumatique du modèle à brosses × `(1 − 0,8 λ)`, ce qui allège le couple d'auto-alignement sans effet ajouté.
+L'aquaplanage par roue remplace la formule linéaire du profil mouillé. La formule de Horne `v_H = 1,76 √p` (p en kPa, pression instantanée) et la portance `λ` sont décrites dans le README du moteur physique ; la hauteur d'eau effective est `h_eff = max(0, h − evacuationMm · bande restante)` (0 pour un slick). Effets : adhérence × `(1 − 0,85 λ)` et empreinte de la brosse discrétisée tronquée à `ξ_W = 1 − 2λ` (étape « Charge ») ; le couple d'auto-alignement en découle sans facteur sur la chasse.
 
 Mesures (valeurs initiales à calibrer, scénario `WetGripScenarios`) :
 

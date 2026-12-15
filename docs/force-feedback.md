@@ -206,7 +206,7 @@ Le seuil du couple de colonne vient de la courbe : au pic d'effort, le terme de 
 
 ### Allègement par aquaplanage
 
-Aucun signal ajouté : sous un film d'eau, la portance `λ` de chaque roue multiplie la chasse pneumatique du modèle à brosses par `1 − 0,8 λ` et l'adhérence par `1 − 0,85 λ`. Le couple d'auto-alignement et le couple de colonne s'allègent donc d'eux-mêmes quand les roues avant décollent (Porsche, 3 mm à 82 km/h, λ 0,66 : couple d'auto-alignement avant en baisse de 91 % par rapport à 0,05 mm à la même vitesse). Sans film d'eau, λ vaut 0 et les deux facteurs valent 1.
+Aucun signal ajouté : sous un film d'eau, la portance `λ` de chaque roue multiplie l'adhérence par `1 − 0,85 λ` et retire à l'empreinte de la brosse discrétisée une part `2λ` de sa longueur (charge parabolique tronquée à `ξ_W = 1 − 2λ`, [tire-model.md](tire-model.md)). Aucun facteur ne s'applique à la chasse : le couple d'auto-alignement et le couple de colonne suivent d'eux-mêmes la charge restante quand les roues avant décollent. Sans film d'eau, λ vaut 0, l'empreinte est entière et l'adhérence intacte.
 
 ### Cohérence mouillé
 
