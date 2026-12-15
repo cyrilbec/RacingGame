@@ -119,10 +119,10 @@ class RenderCompareTest(unittest.TestCase):
             self.assertEqual(code, 1)
             self.assertIn("MANQUE c1 herbe", out)
 
-    def test_initial_json_twelve_manque(self):
+    def test_json_manque_daytona_feuillage(self):
         code, out = run(["targets"])
         self.assertEqual(code, 1)
-        self.assertEqual(sum(1 for x in out.splitlines() if x.startswith("MANQUE")), 12)
+        self.assertEqual([x for x in out.splitlines() if x.startswith("MANQUE")], ["MANQUE daytona feuillage"])
 
 
 if __name__ == "__main__":

@@ -10,15 +10,624 @@
     "burnedPct": 0.5
   },
   "albedoRanges": {
-    "asphalte": [0.03, 0.18],
-    "beton": [0.25, 0.55],
-    "herbe": [0.08, 0.25],
-    "feuillage": [0.03, 0.20]
+    "asphalte": [
+      0.03,
+      0.18
+    ],
+    "beton": [
+      0.25,
+      0.55
+    ],
+    "herbe": [
+      0.08,
+      0.25
+    ],
+    "feuillage": [
+      0.03,
+      0.2
+    ]
   },
   "circuits": {
-    "sebring": {"photos": [], "views": []},
-    "daytona": {"photos": [], "views": []},
-    "long_beach": {"photos": [], "views": []},
-    "road_atlanta": {"photos": [], "views": []}
+    "sebring": {
+      "photos": [
+        {
+          "file": "2022_1000_Miles_of_Sebring_Start_of_the_race.jpg",
+          "zones": [
+            {
+              "family": "asphalte",
+              "rect": [
+                0.35,
+                0.88,
+                0.5,
+                0.97
+              ]
+            },
+            {
+              "family": "asphalte",
+              "rect": [
+                0.05,
+                0.84,
+                0.18,
+                0.92
+              ]
+            }
+          ]
+        },
+        {
+          "file": "images.jpg",
+          "zones": [
+            {
+              "family": "feuillage",
+              "rect": [
+                0.1,
+                0.08,
+                0.3,
+                0.15
+              ]
+            },
+            {
+              "family": "beton",
+              "rect": [
+                0.15,
+                0.34,
+                0.3,
+                0.39
+              ]
+            },
+            {
+              "family": "herbe",
+              "rect": [
+                0.6,
+                0.3,
+                0.8,
+                0.36
+              ]
+            },
+            {
+              "family": "herbe",
+              "rect": [
+                0.1,
+                0.82,
+                0.5,
+                0.87
+              ]
+            }
+          ]
+        },
+        {
+          "file": "Porsche_Corvette_BMW_388.jpg",
+          "zones": [
+            {
+              "family": "asphalte",
+              "rect": [
+                0.2,
+                0.83,
+                0.5,
+                0.92
+              ]
+            },
+            {
+              "family": "feuillage",
+              "rect": [
+                0.37,
+                0.15,
+                0.47,
+                0.22
+              ]
+            }
+          ]
+        },
+        {
+          "file": "utilisateur_piste_herbe.jpg",
+          "zones": [
+            {
+              "family": "ciel",
+              "rect": [
+                0.1,
+                0.12,
+                0.45,
+                0.18
+              ]
+            },
+            {
+              "family": "herbe",
+              "rect": [
+                0.65,
+                0.78,
+                0.9,
+                0.88
+              ]
+            },
+            {
+              "family": "asphalte",
+              "rect": [
+                0.0,
+                0.42,
+                0.12,
+                0.48
+              ]
+            }
+          ]
+        }
+      ],
+      "views": []
+    },
+    "daytona": {
+      "photos": [
+        {
+          "file": "2014_Rolex_24_12178633616.jpg",
+          "zones": [
+            {
+              "family": "asphalte",
+              "rect": [
+                0.72,
+                0.1,
+                0.85,
+                0.2
+              ]
+            },
+            {
+              "family": "asphalte",
+              "rect": [
+                0.32,
+                0.43,
+                0.4,
+                0.5
+              ]
+            },
+            {
+              "family": "herbe",
+              "rect": [
+                0.76,
+                0.01,
+                0.9,
+                0.07
+              ]
+            },
+            {
+              "family": "herbe",
+              "rect": [
+                0.77,
+                0.85,
+                0.9,
+                0.92
+              ]
+            }
+          ]
+        },
+        {
+          "file": "Daytona-International-Speedway-July-1-2005.jpg",
+          "zones": [
+            {
+              "family": "ciel",
+              "rect": [
+                0.4,
+                0.1,
+                0.5,
+                0.17
+              ]
+            },
+            {
+              "family": "herbe",
+              "rect": [
+                0.06,
+                0.7,
+                0.14,
+                0.76
+              ]
+            }
+          ]
+        },
+        {
+          "file": "daytona-international-speedway-piste-1600x1000.jpg",
+          "zones": [
+            {
+              "family": "asphalte",
+              "rect": [
+                0.4,
+                0.6,
+                0.55,
+                0.68
+              ]
+            },
+            {
+              "family": "ciel",
+              "rect": [
+                0.8,
+                0.1,
+                0.9,
+                0.17
+              ]
+            }
+          ]
+        },
+        {
+          "file": "EMV_5840_51858381935.jpg",
+          "zones": [
+            {
+              "family": "ciel",
+              "rect": [
+                0.3,
+                0.02,
+                0.45,
+                0.09
+              ]
+            },
+            {
+              "family": "asphalte",
+              "rect": [
+                0.45,
+                0.92,
+                0.58,
+                0.98
+              ]
+            }
+          ]
+        }
+      ],
+      "views": []
+    },
+    "long_beach": {
+      "photos": [
+        {
+          "file": "utilisateur_long_beach_01.png",
+          "zones": [
+            {
+              "family": "asphalte",
+              "rect": [
+                0.58,
+                0.88,
+                0.64,
+                0.94
+              ]
+            },
+            {
+              "family": "herbe",
+              "rect": [
+                0.78,
+                0.52,
+                0.88,
+                0.58
+              ]
+            },
+            {
+              "family": "feuillage",
+              "rect": [
+                0.03,
+                0.38,
+                0.09,
+                0.44
+              ]
+            },
+            {
+              "family": "ciel",
+              "rect": [
+                0.45,
+                0.05,
+                0.65,
+                0.15
+              ]
+            }
+          ]
+        },
+        {
+          "file": "LongBeachCircuit-BackStraight.jpg",
+          "zones": [
+            {
+              "family": "asphalte",
+              "rect": [
+                0.1,
+                0.8,
+                0.2,
+                0.855
+              ]
+            },
+            {
+              "family": "ciel",
+              "rect": [
+                0.45,
+                0.03,
+                0.65,
+                0.15
+              ]
+            },
+            {
+              "family": "feuillage",
+              "rect": [
+                0.7,
+                0.45,
+                0.78,
+                0.52
+              ]
+            }
+          ]
+        },
+        {
+          "file": "LongBeachCircuit-LindenDownhill.jpg",
+          "zones": [
+            {
+              "family": "asphalte",
+              "rect": [
+                0.45,
+                0.85,
+                0.6,
+                0.95
+              ]
+            },
+            {
+              "family": "ciel",
+              "rect": [
+                0.47,
+                0.08,
+                0.6,
+                0.22
+              ]
+            }
+          ]
+        },
+        {
+          "file": "LongBeachCircuit-NearEndOfSeaside.jpg",
+          "zones": [
+            {
+              "family": "beton",
+              "rect": [
+                0.7,
+                0.8,
+                0.85,
+                0.9
+              ]
+            },
+            {
+              "family": "ciel",
+              "rect": [
+                0.3,
+                0.01,
+                0.45,
+                0.08
+              ]
+            },
+            {
+              "family": "feuillage",
+              "rect": [
+                0.15,
+                0.5,
+                0.22,
+                0.56
+              ]
+            }
+          ]
+        },
+        {
+          "file": "LongBeachCircuit-SeasideWayTurn.jpg",
+          "zones": [
+            {
+              "family": "asphalte",
+              "rect": [
+                0.58,
+                0.8,
+                0.68,
+                0.87
+              ]
+            },
+            {
+              "family": "ciel",
+              "rect": [
+                0.35,
+                0.05,
+                0.5,
+                0.2
+              ]
+            }
+          ]
+        },
+        {
+          "file": "LongBeachCircuit-ShorelineCurve.jpg",
+          "zones": [
+            {
+              "family": "herbe",
+              "rect": [
+                0.02,
+                0.85,
+                0.14,
+                0.95
+              ]
+            },
+            {
+              "family": "ciel",
+              "rect": [
+                0.2,
+                0.05,
+                0.5,
+                0.25
+              ]
+            },
+            {
+              "family": "asphalte",
+              "rect": [
+                0.6,
+                0.85,
+                0.75,
+                0.95
+              ]
+            }
+          ]
+        },
+        {
+          "file": "LongBeachCircuit-StartFinishLine.jpg",
+          "zones": [
+            {
+              "family": "ciel",
+              "rect": [
+                0.4,
+                0.05,
+                0.7,
+                0.25
+              ]
+            },
+            {
+              "family": "herbe",
+              "rect": [
+                0.72,
+                0.69,
+                0.85,
+                0.745
+              ]
+            },
+            {
+              "family": "asphalte",
+              "rect": [
+                0.15,
+                0.92,
+                0.3,
+                0.98
+              ]
+            },
+            {
+              "family": "feuillage",
+              "rect": [
+                0.04,
+                0.2,
+                0.12,
+                0.27
+              ]
+            }
+          ]
+        }
+      ],
+      "views": []
+    },
+    "road_atlanta": {
+      "photos": [
+        {
+          "file": "2019_Petit_Le_Mans_starting_grid.jpg",
+          "zones": [
+            {
+              "family": "feuillage",
+              "rect": [
+                0.1,
+                0.05,
+                0.3,
+                0.12
+              ]
+            },
+            {
+              "family": "feuillage",
+              "rect": [
+                0.5,
+                0.03,
+                0.7,
+                0.08
+              ]
+            },
+            {
+              "family": "herbe",
+              "rect": [
+                0.12,
+                0.74,
+                0.22,
+                0.82
+              ]
+            }
+          ]
+        },
+        {
+          "file": "Chicane_Road_Atlanta_Esses.jpg",
+          "zones": [
+            {
+              "family": "asphalte",
+              "rect": [
+                0.65,
+                0.72,
+                0.85,
+                0.78
+              ]
+            },
+            {
+              "family": "herbe",
+              "rect": [
+                0.72,
+                0.45,
+                0.88,
+                0.55
+              ]
+            },
+            {
+              "family": "feuillage",
+              "rect": [
+                0.05,
+                0.0,
+                0.3,
+                0.08
+              ]
+            }
+          ]
+        },
+        {
+          "file": "DSC0335_48817523726.jpg",
+          "zones": [
+            {
+              "family": "herbe",
+              "rect": [
+                0.1,
+                0.22,
+                0.4,
+                0.32
+              ]
+            },
+            {
+              "family": "asphalte",
+              "rect": [
+                0.55,
+                0.5,
+                0.8,
+                0.57
+              ]
+            },
+            {
+              "family": "beton",
+              "rect": [
+                0.15,
+                0.04,
+                0.3,
+                0.15
+              ]
+            }
+          ]
+        },
+        {
+          "file": "images (2).jpg",
+          "zones": [
+            {
+              "family": "ciel",
+              "rect": [
+                0.2,
+                0.05,
+                0.6,
+                0.25
+              ]
+            },
+            {
+              "family": "feuillage",
+              "rect": [
+                0.3,
+                0.42,
+                0.45,
+                0.475
+              ]
+            },
+            {
+              "family": "herbe",
+              "rect": [
+                0.1,
+                0.7,
+                0.2,
+                0.78
+              ]
+            }
+          ]
+        }
+      ],
+      "views": []
+    }
   }
 }
