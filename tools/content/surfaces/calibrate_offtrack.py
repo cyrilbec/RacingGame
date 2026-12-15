@@ -20,7 +20,7 @@ TARGETS = {
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--vehicles", default="content/vehicles")
-    parser.add_argument("--project", default="src/RacingGame.Physics.Headless")
+    parser.add_argument("--project", default="src/RacingGame.DevTools")
     args = parser.parse_args()
     command = ["dotnet", "run", "--project", args.project, "-c", "Release", "--",
                "--offtrack-calibration", "--vehicles", args.vehicles]

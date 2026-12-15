@@ -1,7 +1,7 @@
 namespace RacingGame.Physics.Headless;
 
-/// <summary>Bloquant : verdict de la suite. Réglage : ECART en mode chantier. Banc : mesure du temps réel ou du coût, verdict propre à la machine (--bench).</summary>
-internal enum CheckKind { Blocking, Tuned, Bench }
+/// <summary>Bloquant : verdict de la suite. Banc : mesure du temps réel ou du coût, verdict propre à la machine (--bench).</summary>
+internal enum CheckKind { Blocking, Bench }
 
 /// <summary>Contrôle du banc hors seuil : verdict AVERT, sans échec de la passe (il dépend de la charge de la machine). Toute autre exception reste un FAIL.</summary>
 internal sealed class BenchThresholdException(string message) : Exception(message);
@@ -24,8 +24,6 @@ internal sealed class CheckRegistry
     public IReadOnlyList<Check> Checks => _checks;
 
     public void Run(string name, Action body) => Add(name, CheckKind.Blocking, body);
-
-    public void RunTuned(string name, Action body) => Add(name, CheckKind.Tuned, body);
 
     public void Bench(string name, Action body) => Add(name, CheckKind.Bench, body);
 

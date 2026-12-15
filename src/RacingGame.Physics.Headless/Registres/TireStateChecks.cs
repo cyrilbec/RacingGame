@@ -50,7 +50,7 @@ internal static class TireStateChecks
         c.Run("pression : lois MF 6.1", BrosseDiscretiseeScenarios.PressureLaws);
         c.Run("pression : couple de colonne et pression (Porsche 992 GT3 R)",
             () => BrosseDiscretiseeScenarios.ColumnTorqueAgainstPressure(c.LoadSpecs(c.PorscheConfigPath), null));
-        c.RunTuned("émissions : roulage sec, blocage et ABS (Porsche 992)", () => TireEmissionScenarios.Tarmac(c.LoadSpecs(c.PorscheConfigPath)));
+        c.Run("émissions : roulage sec, blocage et ABS (Porsche 992)", () => TireEmissionScenarios.Tarmac(c.LoadSpecs(c.PorscheConfigPath)));
         c.Run("émissions : burnout à l’arrêt (Porsche 992)", () => TireEmissionScenarios.Burnout(c.LoadSpecs(c.PorscheConfigPath)));
         c.Run("émissions : mouillé, vapeur et gerbe (Porsche 992)", () => TireEmissionScenarios.Wet(c.LoadSpecs(c.PorscheConfigPath)));
         c.Run("émissions : patinage mouillé, vapeur (Porsche 992)", () => TireEmissionScenarios.WetSpin(c.LoadSpecs(c.PorscheConfigPath)));
@@ -68,8 +68,8 @@ internal static class TireStateChecks
         c.Run("gerbe : publication des adversaires", () => SprayPlumeScenarios.Publication(c.LoadSpecs(c.PorscheConfigPath)));
 
         c.Run("plats de pneu : état, formation, absence de motif au roulement, lecture et validation", TireFlatSpotScenarios.State);
-        c.RunTuned("plats de pneu : formation au blocage (Porsche 992)", () => TireFlatSpotScenarios.Lockup(c.LoadSpecs(c.PorscheConfigPath)));
-        c.RunTuned("plats de pneu : valeurs livrées de la Porsche (blocage de 0,5 s et de 1,5 s)", () => TireFlatSpotScenarios.LockupShipped(c.LoadSpecs(c.PorscheConfigPath)));
+        c.Run("plats de pneu : formation au blocage (Porsche 992)", () => TireFlatSpotScenarios.Lockup(c.LoadSpecs(c.PorscheConfigPath)));
+        c.Run("plats de pneu : valeurs livrées de la Porsche (blocage de 0,5 s et de 1,5 s)", () => TireFlatSpotScenarios.LockupShipped(c.LoadSpecs(c.PorscheConfigPath)));
         c.Run("plats de pneu : zéro allocation par pas à 4 000 Hz (Porsche 992)", () => TireFlatSpotScenarios.StepAllocation(c.LoadSpecs(c.PorscheConfigPath)));
         c.Bench("plats de pneu : coût par pas à 4 000 Hz (Porsche 992)", () => CostBench.FlatSpot(c.LoadSpecs(c.PorscheConfigPath)));
         c.Run("plats de pneu : charge au roulement (Porsche 992)", () => TireFlatSpotScenarios.RollingLoad(c.LoadSpecs(c.PorscheConfigPath)));

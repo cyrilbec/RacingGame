@@ -37,15 +37,15 @@ internal static class CircuitChecks
                     () => WindScenarios.VerifyAiStorm(stage.Value, c.ReferenceVehicle, c.LoadSpecs(c.PorscheConfigPath)));
             if (stageId != "sebring") return;
             c.Run("gomme Sebring : carte de référence et distribution", () => RubberBaselineScenarios.VerifySebringMap(c.Sebring(), c.LoadSpecs(c.PorscheConfigPath)));
-            c.RunTuned("Sebring : chemins, vibreurs, stands et tour à 400 Hz",
+            c.Run("Sebring : chemins, vibreurs, stands et tour à 400 Hz",
                 () => SebringScenarios.Verify(c.Sebring(), c.LoadSpecs(c.VehicleManifest(c.ReferenceVehicle))));
             c.Run("IA : tour de Sebring piloté par le module d’IA",
                 () => AiDriverScenarios.VerifySebring(c.Sebring(), c.ReferenceVehicle, c.LoadSpecs(c.VehicleManifest(c.ReferenceVehicle))));
             c.Run("IA : continuité du braquage à Sebring (vibreurs et bosses compris)",
                 () => AiDriverScenarios.VerifySebringSteering(c.Sebring(), c.ReferenceVehicle, c.LoadSpecs(c.VehicleManifest(c.ReferenceVehicle))));
-            c.RunTuned("fiche cible comportementale : g latéral établi, freinage 250 à 80 km/h (Porsche 992, bandes estimées)", () =>
+            c.Run("fiche cible comportementale : g latéral établi, freinage 250 à 80 km/h (Porsche 992, bandes estimées)", () =>
                 TireTargetSheetScenarios.VerifyGripAndBraking("Porsche 992 GT3 R", c.LoadSpecs(c.PorscheConfigPath)));
-            c.RunTuned("fiche cible comportementale : tour de Sebring (Porsche 992, bandes estimées)", () =>
+            c.Run("fiche cible comportementale : tour de Sebring (Porsche 992, bandes estimées)", () =>
                 TireTargetSheetScenarios.VerifySebringLap("Porsche 992 GT3 R", c.LoadSpecs(c.PorscheConfigPath), c.Sebring(), c.ReferenceVehicle));
             c.Run("Sebring : vibrations de l’habitacle sur le premier vibreur en ligne droite", () =>
                 CabinVibrationScenarios.Curb(c.LoadSpecs(c.VehicleManifest(c.ReferenceVehicle)), c.Sebring().Terrain, c.Sebring().Course.Road, c.VehicleManifest(c.ReferenceVehicle)));

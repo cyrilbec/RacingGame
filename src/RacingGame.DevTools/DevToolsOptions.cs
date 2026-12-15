@@ -6,12 +6,16 @@ internal readonly record struct DevToolsOptions(string PackagesDirectory, string
     bool AiDiagnose = false, string? DiagnoseVehicle = null, string? ChassisMode = null, string? CheckVehicle = null,
     string? AiLapVehicle = null, string? RecordPath = null, string? ReplayInfoPath = null, string? AiMode = null,
     bool BuildRubberMap = false, int CarLaps = 600, float Spread = .35f, int Seed = 1, bool BuildDrainageMap = false,
-    bool ExportMltp = false, string? ExportOut = null)
+    bool ExportMltp = false, string? ExportOut = null, string? CalibrateVehicle = null, string? CalibrateRealVehicle = null,
+    string? CalibrateGroup = null, float? WetnessRefMm = null, string? LimitVehicle = null, string? LimitWetCompound = null,
+    bool OfftrackCalibration = false, bool DamageReport = false, bool CalibrationReport = false, bool Strict = false)
 {
     public const string Usage = "Usage : RacingGame.DevTools [--vehicles dossier] [--stages dossier] [--road-frames id sortie.json | --bank-report id | --ffb-benchmark cpu|realtime [--stage id] | --ai-diagnose --vehicle id --stage id | --lap vehicule --stage id\n"
         + "         | --build-rubber-map --stage id [--car-laps 600] [--spread 0.35] [--seed 1] | --build-drainage-map --stage id | --chassis metrics|cpu|queries\n"
         + "         | --check-vehicle id | --ai-lap vehicule --stage id --record fichier.rgreplay [--ai-mode regular|optimal] | --replay-info fichier.rgreplay\n"
-        + "         | --export-mltp --vehicle id --stage id [--out dossier]]\n"
+        + "         | --export-mltp --vehicle id --stage id [--out dossier]\n"
+        + "         | --calibrate vehicule | --calibrate-real vehicule [--group dry|wet|qss] [--wetness-ref-mm x] | --limit vehicule [--limit-wet composé]\n"
+        + "         | --offtrack-calibration | --damage-report [--stage id] | --calibration-report [--vehicle id] [--strict] [--out fichier.tsv]]\n"
         + "         RacingGame.DevTools --write-session ... | --ffb-replay ...\n" + FfbReplay.Usage;
 
     public static bool TryParse(string[] args, out DevToolsOptions options)
@@ -25,6 +29,16 @@ internal readonly record struct DevToolsOptions(string PackagesDirectory, string
         args = args.Where(argument => argument != "--build-drainage-map").ToArray();
         bool exportMltp = args.Contains("--export-mltp", StringComparer.Ordinal);
         args = args.Where(argument => argument != "--export-mltp").ToArray();
+        bool offtrackCalibration = args.Contains("--offtrack-calibration", StringComparer.Ordinal);
+        args = args.Where(argument => argument != "--offtrack-calibration").ToArray();
+        bool damageReport = args.Contains("--damage-report", StringComparer.Ordinal);
+        args = args.Where(argument => argument != "--damage-report").ToArray();
+        bool calibrationReport = args.Contains("--calibration-report", StringComparer.Ordinal);
+        args = args.Where(argument => argument != "--calibration-report").ToArray();
+        bool strict = args.Contains("--strict", StringComparer.Ordinal);
+        args = args.Where(argument => argument != "--strict").ToArray();
+        string? calibrate = null, calibrateReal = null, limit = null, limitWet = null, group = null;
+        float? wetnessRefMm = null;
         string? exportOut = null, chassisMode = null, check = null, aiLap = null, record = null, replayInfo = null, aiMode = null;
         int carLaps = 600, seed = 1;
         float spread = .35f;
@@ -107,6 +121,24 @@ internal readonly record struct DevToolsOptions(string PackagesDirectory, string
                 case "--replay-info" when replayInfo is null:
                     replayInfo = args[i + 1];
                     break;
+                case "--calibrate" when calibrate is null:
+                    calibrate = args[i + 1];
+                    break;
+                case "--calibrate-real" when calibrateReal is null:
+                    calibrateReal = args[i + 1];
+                    break;
+                case "--limit" when limit is null:
+                    limit = args[i + 1];
+                    break;
+                case "--limit-wet" when limitWet is null:
+                    limitWet = args[i + 1];
+                    break;
+                case "--group" when group is null && args[i + 1] is "dry" or "wet" or "qss":
+                    group = args[i + 1];
+                    break;
+                case "--wetness-ref-mm" when wetnessRefMm is null && float.TryParse(args[i + 1], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float parsedWetness) && parsedWetness is >= .001f and <= 10f:
+                    wetnessRefMm = parsedWetness;
+                    break;
                 default:
                     return false;
             }
@@ -116,11 +148,17 @@ internal readonly record struct DevToolsOptions(string PackagesDirectory, string
         int modes = (aiDiagnose ? 1 : 0) + (roadFramesStage is not null ? 1 : 0) + (bankReportStage is not null ? 1 : 0)
             + (ffbBenchmark is not null ? 1 : 0) + (lap is not null ? 1 : 0) + (buildRubberMap ? 1 : 0) + (buildDrainageMap ? 1 : 0)
             + (chassisMode is not null ? 1 : 0) + (check is not null ? 1 : 0) + (aiLap is not null || record is not null ? 1 : 0)
-            + (replayInfo is not null ? 1 : 0) + (exportMltp ? 1 : 0);
+            + (replayInfo is not null ? 1 : 0) + (exportMltp ? 1 : 0) + (calibrate is not null ? 1 : 0) + (calibrateReal is not null ? 1 : 0)
+            + (limit is not null ? 1 : 0) + (offtrackCalibration ? 1 : 0) + (damageReport ? 1 : 0) + (calibrationReport ? 1 : 0);
         if (modes != 1) return false;
         // --vehicle va avec --ai-diagnose (et --stage) ou --export-mltp (et --stage, --out), et ne se lit qu'avec eux.
-        if ((aiDiagnose || exportMltp) != (diagnoseVehicle is not null) || ((aiDiagnose || exportMltp) && stage is null)) return false;
-        if (exportOut is not null && !exportMltp) return false;
+        if (diagnoseVehicle is not null && !(aiDiagnose || exportMltp || calibrationReport)) return false;
+        if ((aiDiagnose || exportMltp) && (diagnoseVehicle is null || stage is null)) return false;
+        if (exportOut is not null && !exportMltp && !calibrationReport) return false;
+        // --strict ne se lit qu'avec --calibration-report ; --limit-wet avec --limit ; --group et --wetness-ref-mm avec --calibrate-real.
+        if (strict && !calibrationReport) return false;
+        if (limitWet is not null && limit is null) return false;
+        if ((group is not null || wetnessRefMm is not null) && calibrateReal is null) return false;
         // --ai-lap et --record vont ensemble, sur un circuit explicite ; --ai-mode ne se lit qu'avec --ai-lap.
         if ((aiLap is null) != (record is null) || (aiLap is not null && stage is null)) return false;
         if (aiMode is not null && aiLap is null) return false;
@@ -135,7 +173,8 @@ internal readonly record struct DevToolsOptions(string PackagesDirectory, string
         if ((roadFramesStage is not null || bankReportStage is not null) && stage is not null) return false;
         options = new DevToolsOptions(directory ?? DefaultPackagesDirectory(), stages, stage, ffbBenchmark, lap,
             roadFramesStage, roadFramesPath, bankReportStage, aiDiagnose, diagnoseVehicle, chassisMode, check, aiLap, record,
-            replayInfo, aiMode, buildRubberMap, carLaps, spread, seed, buildDrainageMap, exportMltp, exportOut);
+            replayInfo, aiMode, buildRubberMap, carLaps, spread, seed, buildDrainageMap, exportMltp, exportOut,
+            calibrate, calibrateReal, group, wetnessRefMm, limit, limitWet, offtrackCalibration, damageReport, calibrationReport, strict);
         return true;
     }
 

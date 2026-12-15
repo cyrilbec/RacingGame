@@ -4,38 +4,18 @@ using RacingGame.Physics.Configuration;
 
 namespace RacingGame.Physics.Headless;
 
-/// <summary>Scénario « calibrage réel » : un contrôle par bande de <see cref="CalibrationTargets.For"/> du groupe.</summary>
+/// <summary>Contrôles des bandes de <c>targets/</c> : fichiers valides, et bandes bloquantes de toutes les voitures.</summary>
 internal static class CalibrationTargetScenarios
 {
     private static readonly CultureInfo C = CultureInfo.InvariantCulture;
 
-    /// <summary>Mesure le groupe comme <c>--calibrate-real</c> puis exige chaque bande ; toutes les bandes hors sont listées dans un seul échec.</summary>
-    /// <param name="wetPart">Groupe <c>wet</c> scindé : 0 les bandes du slick, 1 les autres ; null le groupe entier.</param>
-    public static void Verify(string vehicleFolder, VehicleConfiguration configuration, string group, Func<string, VehicleConfiguration> load, int? wetPart = null)
+    /// <summary>Même code que <c>--calibration-report --strict</c> : échoue en listant les bandes bloquantes hors cible, pour toutes les voitures qui ont des cibles.</summary>
+    public static void BlockingBands(string packagesDirectory)
     {
-        List<(string Id, float Value)> values = [];
-        HandlingBenchScenarios.Sink = values;
-        try { HandlingBenchScenarios.RunGroup(group, vehicleFolder, configuration, load, wetPart); }
-        finally { HandlingBenchScenarios.Sink = null; }
-
-        List<string> failures = [];
-        foreach (CalibrationTargets.Band band in CalibrationTargets.For(vehicleFolder))
-        {
-            if (band.Group != group || CalibrationTargets.Informative.Contains((vehicleFolder, band.Id))) continue;
-            if (wetPart is { } part && WetCalibrationBenchScenarios.SlickWetBands.Contains(band.Id) != (part == 0)) continue;
-            bool found = false;
-            foreach ((string id, float value) in values)
-            {
-                if (id != band.Id && !id.StartsWith(band.Id + " ", StringComparison.Ordinal)) continue;
-                found = true;
-                // Seule l'estimation sans source n'est pas bloquante (HORS(est) affiché par le banc, pas d'échec).
-                if (band.Blocking && !band.Contains(value))
-                    failures.Add(string.Create(C, $"REF {id} : {value.ToString("G3", C)} hors [{band.Min:G3} ; {band.Max:G3}]"));
-            }
-            if (!found) failures.Add($"REF {band.Id} : non mesurée");
-        }
+        CalibrationReport.Result result = CalibrationReport.MeasureAll(null, packagesDirectory);
+        IReadOnlyList<string> failures = CalibrationReport.BlockingFailures(result);
         if (failures.Count > 0)
-            throw new InvalidOperationException($"{failures.Count} bande(s) hors : {string.Join(" ; ", failures)}");
+            throw new InvalidOperationException($"{failures.Count} bande(s) bloquante(s) hors cible : {string.Join(" ; ", failures)}");
     }
 
     /// <summary>Chaque fichier de <c>targets/</c> est valide contre le schéma, chaque voiture livrée a le sien, bornes ordonnées, ids uniques, sources des cibles sourced/derived.</summary>

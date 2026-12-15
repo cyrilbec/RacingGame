@@ -31,13 +31,13 @@ internal static class ImpactAudioChecks
             StudioEngineSoundScenarios.Verify(c.VehicleManifest("porsche_992_gt3_cup")));
         c.Run("audio FMOD Studio : manifeste de la Mercedes-AMG GT3 (banque, vibration d’habitacle, rôles, mappage sur son profil)", () =>
             StudioAudioScenarios.Verify(c.VehicleManifest(c.SecondVehicle), "audio/rss_gtm_mercer_v8.bank", shared: false));
-        c.RunTuned("composé de pneu par essieu : profils migrés à l’identique, compound arrière propre, valeurs refusées", () => TireCompoundScenarios.Verify(c.PorscheConfigPath));
+        c.Run("composé de pneu par essieu : profils migrés à l’identique, compound arrière propre, valeurs refusées", () => TireCompoundScenarios.Verify(c.PorscheConfigPath));
         c.Run("cinématique de suspension : double triangle (parallélogramme, angles statiques, Ackermann, braquage induit, centre de roulis, leviers), dérivées, tables, zéro allocation", SuspensionKinematicsScenarios.Verify);
         c.Run("suspension guidée : réponse de la caisse et de la roue identique à 400, 1 000 et 2 000 Hz", () => SuspensionFrequenceScenarios.Verify(c.PorscheConfigPath));
         c.Run("butée de torsion : vitesse relative annulée par impulsions égales et opposées (poutre et pont rigide)", () => SuspensionFrequenceScenarios.VerifyTwistStop(c.PorscheConfigPath));
         c.Run("rugosité de la route : profil de hauteur par le pneu et la suspension, sans énergie injectée, même réponse à 400 et 2 000 Hz", () => SuspensionFrequenceScenarios.VerifyRoadProfile(c.PorscheConfigPath));
-        c.RunTuned("rayon par essieu : hauteur de roue au repos, roue libre à 30 m/s, valeur par défaut et refus (Porsche 992 GT3 R)", () => WheelRadiusScenarios.Verify(c.PorscheConfigPath));
-        c.RunTuned("rayon par essieu : frontière (SessionInfo avant 0,3175, vitesse angulaire publiée v/(R−δ/3) à 20 m/s, repli par essieu)", () => WheelRadiusScenarios.VerifyFrontier(c.PorscheConfigPath));
+        c.Run("rayon par essieu : hauteur de roue au repos, roue libre à 30 m/s, valeur par défaut et refus (Porsche 992 GT3 R)", () => WheelRadiusScenarios.Verify(c.PorscheConfigPath));
+        c.Run("rayon par essieu : frontière (SessionInfo avant 0,3175, vitesse angulaire publiée v/(R−δ/3) à 20 m/s, repli par essieu)", () => WheelRadiusScenarios.VerifyFrontier(c.PorscheConfigPath));
         c.Run("constantes physiques des pneus dans le manifeste : défauts à l’identique, surcharges, valeurs refusées", () => TireConstantsScenarios.Verify(c.PorscheConfigPath));
         c.Run("contrat des véhicules : chaque package se charge, se pose, accélère, freine, tourne, couple FFB borné", () => VehicleContractScenarios.Verify(c.PackagesDirectory));
         c.Run("contacts de caisse : roues dans l'enveloppe des sphères face à un mur, tous les véhicules", () => CouvertureRouesScenarios.Verify(c.PackagesDirectory));
@@ -52,6 +52,6 @@ internal static class ImpactAudioChecks
             c.Run($"Caractérisation des composants au bit près : {variant.Name}", () => ComponentCharacterizationScenarios.Verify(c.PackagesDirectory, variant.Name));
         PhysiqueModeleScenarios.Register(c.Run, c.PackagesDirectory, c.Sebring);
         ParcCouverture.Register(c.Run, c.PackagesDirectory);
-        ParcIndyCar.Register(c.Run, c.RunTuned, c.PackagesDirectory);
+        ParcIndyCar.Register(c.Run, c.PackagesDirectory);
     }
 }

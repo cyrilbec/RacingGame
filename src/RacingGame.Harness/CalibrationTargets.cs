@@ -25,6 +25,7 @@ public static class CalibrationTargets
     {
         "2024_porsche_992_gt3_r" or "mercedes_amg_gt3" => "gt3",
         "porsche_992_gt3_cup" => "cup",
+        "indycar_2026_road" => "indycar",
         _ => throw new ArgumentException($"Dossier véhicule inconnu : {vehicleFolder}", nameof(vehicleFolder)),
     };
 
@@ -61,6 +62,9 @@ public static class CalibrationTargets
     public static string TargetsPath(string file, [CallerFilePath] string source = "")
     {
         string relative = Path.Combine("targets", file);
+        // Dossier courant : racine du dépôt (outils lancés depuis le dépôt).
+        string fromRoot = Path.Combine(Directory.GetCurrentDirectory(), "src", "RacingGame.Physics.Headless", relative);
+        if (File.Exists(fromRoot)) return fromRoot;
         string beside = Path.Combine(Path.GetDirectoryName(source) ?? "", relative);
         if (File.Exists(beside) || Directory.Exists(Path.GetDirectoryName(beside))) return beside;
         for (DirectoryInfo? dir = new(AppContext.BaseDirectory); dir is not null; dir = dir.Parent)
@@ -69,5 +73,13 @@ public static class CalibrationTargets
             if (Directory.Exists(Path.GetDirectoryName(candidate))) return candidate;
         }
         return beside;
+    }
+
+    /// <summary>Véhicules qui ont un fichier de cibles, dans l'ordre alphabétique.</summary>
+    public static IReadOnlyList<string> VehiclesWithTargets()
+    {
+        string directory = Path.GetDirectoryName(TargetsPath("targets.schema.json"))!;
+        return Directory.GetFiles(directory, "*.json").Select(Path.GetFileNameWithoutExtension)
+            .Where(name => name is not null && name != "targets.schema").Select(name => name!).Order(StringComparer.Ordinal).ToList();
     }
 }

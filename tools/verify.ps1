@@ -242,11 +242,6 @@ if ($runGodot) {
 $clientProject = Join-Path $repository 'src/clients/RacingGame.Client.Godot'
 # Donnees communes : lues ici directement (les jonctions du projet Godot n'existent qu'apres link-content.ps1).
 $contentRoot = Join-Path $repository 'content'
-# Mode chantier : tant que le marqueur existe, la validation complete est refusee ; -HeadlessOnly reste permis.
-$chantierMarker = Join-Path $repository 'src/RacingGame.Physics.Headless/fingerprints/chantier-calibrage.marker'
-if (-not $HeadlessOnly -and (Test-Path -LiteralPath $chantierMarker -PathType Leaf)) {
-    throw 'Mode chantier ouvert : validation complete refusee (supprimer fingerprints/chantier-calibrage.marker pour clore le chantier), -HeadlessOnly seulement.'
-}
 
 $referenceVehicle = '2024_porsche_992_gt3_r'
 $vehicleIds = @(Get-ChildItem -Directory -LiteralPath (Join-Path $contentRoot 'vehicles') |

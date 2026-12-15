@@ -31,6 +31,17 @@ string stagesDirectory = options.StagesDirectory ?? (Directory.Exists(siblingSta
 string VehicleManifest(string id) => HarnessLoader.VehicleManifest(packagesDirectory, id);
 
 StageSetup LoadStage(string id) => HarnessLoader.LoadStage(stagesDirectory, id);
+CalibrationQss.LoadStage = () => LoadStage("sebring");
+
+if (options.CalibrationReport)
+{
+    if (!Directory.Exists(packagesDirectory))
+    {
+        Console.Error.WriteLine($"Dossier des manifestes introuvable : {packagesDirectory}. Indiquez-le avec --vehicles.");
+        return 2;
+    }
+    return CalibrationReportTool.Run(packagesDirectory, options.DiagnoseVehicle, options.Strict, options.ExportOut);
+}
 
 if (options.ReplayInfoPath is { } replayInfo)
     return ReplayScenariosTool.Info(replayInfo);
@@ -113,6 +124,49 @@ if (options is { LapVehicle: { } lapVehicle, StageId: not null })
     return 0;
 }
 
+if (options.OfftrackCalibration)
+{
+    string manifest = VehicleManifest(HarnessLoader.ReferenceVehicle);
+    if (!File.Exists(manifest))
+    {
+        Console.Error.WriteLine($"Véhicule introuvable : {manifest}.");
+        return 2;
+    }
+    SoilScenariosTool.ReportCalibration(HarnessLoader.LoadSpecs(manifest));
+    OffTrackGripScenariosTool.ReportCalibration(HarnessLoader.LoadSpecs(manifest));
+    return 0;
+}
+
+if (options.CalibrateVehicle is { } calibrateVehicle)
+{
+    VehicleSpecs calibrated = HarnessLoader.LoadSpecs(VehicleManifest(calibrateVehicle));
+    CalibrationScenariosTool.Report(calibrateVehicle, calibrated);
+    if (Environment.GetEnvironmentVariable("CAL_BALANCE") == "1")
+    {
+        CalibrationScenariosTool.ReportBalance(calibrated);
+        return 0;
+    }
+    if (Environment.GetEnvironmentVariable("CAL_TRAIL") == "1")
+    {
+        CalibrationScenariosTool.ReportTrailBrake(calibrated);
+        return 0;
+    }
+    if (calibrated.Abs.HasValue && calibrated.TractionControl.HasValue)
+        CalibrationScenarios.VerifyDriverAids(calibrateVehicle, calibrated);
+    return 0;
+}
+
+if (options.CalibrateRealVehicle is { } calibrateRealVehicle)
+{
+    if (options.WetnessRefMm is { } wetnessRefMm) CalibrationBenchSetup.WetnessReferenceMeters = wetnessRefMm / 1000f;
+    return HandlingBenchScenariosTool.Report(calibrateRealVehicle, HarnessLoader.LoadConfiguration(VehicleManifest(calibrateRealVehicle)), options.CalibrateGroup, id => HarnessLoader.LoadConfiguration(VehicleManifest(id)));
+}
+
+if (options.LimitVehicle is { } limitVehicle)
+    return options.LimitWetCompound is { } limitWet
+        ? LimitBenchScenariosTool.ReportWet(limitVehicle, limitWet, HarnessLoader.LoadConfiguration(VehicleManifest(limitVehicle)))
+        : LimitBenchScenariosTool.Report(limitVehicle, HarnessLoader.LoadConfiguration(VehicleManifest(limitVehicle)));
+
 if (options.StageId is { } requestedStage && !File.Exists(Path.Combine(stagesDirectory, requestedStage, "stage.json")))
 {
     Console.Error.WriteLine($"Impossible de charger la spéciale « {requestedStage} » sous « {stagesDirectory} ».");
@@ -123,6 +177,17 @@ if (!Directory.Exists(packagesDirectory))
 {
     Console.Error.WriteLine($"Dossier des manifestes introuvable : {packagesDirectory}. Indiquez-le avec --vehicles.");
     return 2;
+}
+
+if (options.DamageReport)
+{
+    if (ToolStage() is not { } damageStage) return 2;
+    foreach (string damageVehicle in new[] { HarnessLoader.ReferenceVehicle, "mercedes_amg_gt3" })
+    {
+        Console.WriteLine($"  Dégâts : véhicule {damageVehicle}");
+        DamageScenariosTool.Report(damageStage, options.StageId ?? "sebring", damageVehicle, HarnessLoader.LoadSpecs(VehicleManifest(damageVehicle)));
+    }
+    return 0;
 }
 
 if (options.ChassisMode is { } chassisMode)

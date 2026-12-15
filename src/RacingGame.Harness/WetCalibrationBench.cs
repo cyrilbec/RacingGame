@@ -1,3 +1,4 @@
+using RacingGame.Physics;
 using System.Numerics;
 using RacingGame.Physics.Configuration;
 using RacingGame.Physics.Contracts;
@@ -5,15 +6,15 @@ using RacingGame.Physics.Track;
 using RacingGame.Physics.Weather;
 using static RacingGame.Harness.CalibrationBenchSetup;
 
-namespace RacingGame.Physics.Headless;
+namespace RacingGame.Harness;
 
-internal enum WetKind { Lateral, Braking }
+public enum WetKind { Lateral, Braking }
 
 /// <summary>Freinage au seuil : décélération moyenne, pédale retenue et plus longue durée de blocage de la passe rendue.</summary>
-internal readonly record struct ThresholdBraking(float DecelG, float Pedal, float LockedSeconds);
+public readonly record struct ThresholdBraking(float DecelG, float Pedal, float LockedSeconds);
 
 /// <summary>Mesures des deux composés sur les hauteurs de <see cref="WetCalibrationBench.DepthsMeters"/> ; le dénominateur des ratios est le slick sur le sec.</summary>
-internal sealed class WetTable(float[,,] decelG, float[,] lateralG)
+public sealed class WetTable(float[,,] decelG, float[,] lateralG)
 {
     public float DecelG(int compound, int depth, int speed) => decelG[compound, depth, speed];
     public float LateralG(int compound, int depth) => lateralG[compound, depth];
@@ -25,7 +26,7 @@ internal sealed class WetTable(float[,,] decelG, float[,] lateralG)
 }
 
 /// <summary>Banc mouillé : freinage et tenue de route à hauteur d'eau imposée (route plate, 1000 Hz). Mesure seulement.</summary>
-internal static class WetCalibrationBench
+public static class WetCalibrationBench
 {
     public static readonly float[] DepthsMeters = [0f, 1e-4f, 5e-4f, 1e-3f, 2.5e-3f];
     public static readonly float[] SpeedsKph = [80f, 150f, 220f];
@@ -136,7 +137,7 @@ internal static class WetCalibrationBench
     {
         TrackWaterState? water = depth > 0f ? NewWater(WeatherTimeline.Dry) : null;
         VehicleSimulator sim = NewSim(specs, water);
-        AbsModulatorScenarios.Drive(sim, specs, startMps, Hz, limitWheelspin: true);
+        RollingStart.Drive(sim, specs, startMps, Hz, limitWheelspin: true);
         water?.Fill(depth);
         float[] time = new float[marks.Length], x = new float[marks.Length];
         Array.Fill(time, float.NaN);

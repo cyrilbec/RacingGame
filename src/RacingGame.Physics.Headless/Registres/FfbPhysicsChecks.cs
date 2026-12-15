@@ -24,11 +24,11 @@ internal static class FfbPhysicsChecks
             // Construit au premier contrôle qui le demande : l'enregistrement ne charge rien.
             Lazy<FfbPhysicsScenarios> lazyPorsche = new(() => new(c.LoadSpecs(c.PorscheConfigPath), ffbTrace, 400));
             FfbPhysicsScenarios porsche() => lazyPorsche.Value;
-            c.RunTuned("Porsche 992 GT3 R : couple FFB en virage lent sur asphalte sec à 400 Hz",
+            c.Run("Porsche 992 GT3 R : couple FFB en virage lent sur asphalte sec à 400 Hz",
                 () => porsche().ConstantRadius(SurfaceType.TarmacDry, 24f, 11.5f));
-            c.RunTuned("Porsche 992 GT3 R : couple FFB en virage lent sur asphalte mouillé à 400 Hz",
+            c.Run("Porsche 992 GT3 R : couple FFB en virage lent sur asphalte mouillé à 400 Hz",
                 () => porsche().ConstantRadius(SurfaceType.TarmacWet, 24f, 8.5f));
-            c.RunTuned("Porsche 992 GT3 R : écrêtage du couple FFB en virage rapide à 400 Hz", () => porsche().FastCornerClipping());
+            c.Run("Porsche 992 GT3 R : écrêtage du couple FFB en virage rapide à 400 Hz", () => porsche().FastCornerClipping());
             c.Run("Porsche 992 GT3 R : couple FFB au début de dérive du train arrière à 400 Hz", () => porsche().RearSlipOnset());
             c.Run("Porsche 992 GT3 R : le couple physique de l’avant annonce le sous-virage sur sec",
                 () => porsche().UndersteerAnticipation(SurfaceType.TarmacDry, 24f, 11.5f));

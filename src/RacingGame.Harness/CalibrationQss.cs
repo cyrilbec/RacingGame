@@ -1,12 +1,13 @@
+using RacingGame.Physics;
 using RacingGame.Physics.Contracts;
 using RacingGame.Physics.Track;
 using RacingGame.Physics.Weather;
 using RacingGame.Session;
 
-namespace RacingGame.Physics.Headless;
+namespace RacingGame.Harness;
 
 /// <summary>Temps quasi-statique de Sebring avec une hauteur d'eau uniforme. Mesure seulement.</summary>
-internal static class CalibrationQss
+public static class CalibrationQss
 {
     private static StageSetup? _stage;
 

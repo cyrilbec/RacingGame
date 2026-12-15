@@ -25,7 +25,8 @@ HeadlessEnvironment.Apply();
 
 // Outils déplacés dans RacingGame.DevTools (plan 125) : le drapeau n'est plus lu ici.
 string[] movedFlags = ["--write-session", "--ffb-replay", "--ffb-benchmark", "--road-frames", "--bank-report", "--ai-diagnose", "--lap",
-    "--build-rubber-map", "--build-drainage-map", "--replay-info", "--ai-lap", "--export-mltp", "--check-vehicle", "--chassis"];
+    "--build-rubber-map", "--build-drainage-map", "--replay-info", "--ai-lap", "--export-mltp", "--check-vehicle", "--chassis",
+    "--calibrate", "--calibrate-real", "--limit", "--limit-wet", "--offtrack-calibration", "--damage-report", "--calibration-report"];
 if (args.FirstOrDefault(argument => movedFlags.Contains(argument, StringComparer.Ordinal)) is { } movedFlag)
 {
     Console.Error.WriteLine($"{movedFlag} : outil déplacé dans RacingGame.DevTools (dotnet run --project src/RacingGame.DevTools -c Release -- {movedFlag} …)");
@@ -61,26 +62,6 @@ if (args.FirstOrDefault() == "--directinput-runtime")
     }
 }
 
-if (args.Contains("--offtrack-calibration", StringComparer.Ordinal))
-{
-    int vehiclesIndex = Array.IndexOf(args, "--vehicles");
-    string packages = vehiclesIndex >= 0 && vehiclesIndex + 1 < args.Length
-        ? args[vehiclesIndex + 1] : Path.Combine("content", "vehicles");
-    string manifest = Path.Combine(packages, ReferenceVehicle, "vehicle.json");
-    if (!File.Exists(manifest))
-    {
-        Console.Error.WriteLine($"Véhicule introuvable : {manifest}.");
-        return 2;
-    }
-    SoilScenarios.ReportCalibration(HarnessLoader.LoadSpecs(manifest));
-    OffTrackGripScenarios.ReportCalibration(HarnessLoader.LoadSpecs(manifest));
-    return 0;
-}
-
-// --damage-report : outil de calibration des dégâts, retiré des arguments avant l'analyse des options.
-bool damageReport = args.Contains("--damage-report", StringComparer.Ordinal);
-if (damageReport) args = args.Where(argument => argument != "--damage-report").ToArray();
-
 // --update-fingerprints: rewrites fingerprints/solver-m1.json instead of comparing (changes of behaviour wanted outside the architecture plan only).
 bool updateFingerprints = args.Contains("--update-fingerprints");
 if (updateFingerprints) args = args.Where(argument => argument != "--update-fingerprints").ToArray();
@@ -100,8 +81,6 @@ if (!HeadlessOptions.TryParse(args, out HeadlessOptions options))
 
 // Registre des contrôles (SuiteRunner les exécute) ; RG_ONLY, RG_SKIP, RG_LIST, RG_JOBS, RG_ORDER : voir le README.
 CheckRegistry registry = new();
-// Mode chantier : marqueur commité ; présent, RunTuned rapporte ECART sans échouer.
-bool tunedMode = TunedCheck.MarkerPresent(TunedCheck.MarkerPath());
 
 string packagesDirectory = options.PackagesDirectory;
 string siblingStages = Path.GetFullPath(Path.Combine(packagesDirectory, "..", "stages"));
@@ -110,63 +89,8 @@ string stagesDirectory = options.StagesDirectory ?? (Directory.Exists(siblingSta
 
 string VehicleManifest(string id) => HarnessLoader.VehicleManifest(packagesDirectory, id);
 
-if (options.CalibrateVehicle is { } calibrateVehicle)
-{
-    VehicleSpecs calibrated = HarnessLoader.LoadSpecs(VehicleManifest(calibrateVehicle));
-    CalibrationScenarios.Report(calibrateVehicle, calibrated);
-    if (Environment.GetEnvironmentVariable("CAL_BALANCE") == "1")
-    {
-        CalibrationScenarios.ReportBalance(calibrated);
-        return 0;
-    }
-    if (Environment.GetEnvironmentVariable("CAL_TRAIL") == "1")
-    {
-        CalibrationScenarios.ReportTrailBrake(calibrated);
-        return 0;
-    }
-    if (calibrated.Abs.HasValue && calibrated.TractionControl.HasValue)
-        CalibrationScenarios.VerifyDriverAids(calibrateVehicle, calibrated);
-    return 0;
-}
-
-CalibrationQss.LoadStage = () => LoadStage("sebring");
-if (options.CalibrateRealVehicle is { } calibrateRealVehicle)
-{
-    if (options.WetnessRefMm is { } wetnessRefMm) CalibrationBenchSetup.WetnessReferenceMeters = wetnessRefMm / 1000f;
-    return HandlingBenchScenarios.Report(calibrateRealVehicle, HarnessLoader.LoadConfiguration(VehicleManifest(calibrateRealVehicle)), options.CalibrateGroup, id => HarnessLoader.LoadConfiguration(VehicleManifest(id)));
-}
-
-if (options.LimitVehicle is { } limitVehicle)
-    return options.LimitWetCompound is { } limitWet
-        ? LimitBenchScenarios.ReportWet(limitVehicle, limitWet, HarnessLoader.LoadConfiguration(VehicleManifest(limitVehicle)))
-        : LimitBenchScenarios.Report(limitVehicle, HarnessLoader.LoadConfiguration(VehicleManifest(limitVehicle)));
-
 StageSetup LoadStage(string id) => HarnessLoader.LoadStage(stagesDirectory, id);
-
-// Spéciale des outils (--damage-report) ; la suite charge ses circuits dans ses contrôles.
-StageSetup? ToolStage()
-{
-    try
-    {
-        return LoadStage(options.StageId ?? "sebring");
-    }
-    catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException)
-    {
-        Console.Error.WriteLine($"Impossible de charger la spéciale sous « {stagesDirectory} ». {ex.Message}");
-        return null;
-    }
-}
-
-if (damageReport)
-{
-    if (ToolStage() is not { } damageStage) return 2;
-    foreach (string damageVehicle in new[] { ReferenceVehicle, SecondVehicle })
-    {
-        Console.WriteLine($"  Dégâts : véhicule {damageVehicle}");
-        DamageScenarios.Report(damageStage, options.StageId ?? "sebring", damageVehicle, HarnessLoader.LoadSpecs(VehicleManifest(damageVehicle)));
-    }
-    return 0;
-}
+CalibrationQss.LoadStage = () => LoadStage("sebring");
 
 if (options.StageId is { } requestedStage && !File.Exists(Path.Combine(stagesDirectory, requestedStage, "stage.json")))
 {
@@ -186,7 +110,7 @@ string porscheConfigPath = VehicleManifest(ReferenceVehicle);
 Lazy<StageSetup> sebringStage = new(() => LoadStage("sebring"));
 StageSetup Sebring() => sebringStage.Value;
 // Dépendances partagées des registres de contrôles (Registres/) : aucune logique, cf. SuiteContext.
-SuiteContext c = new(Run, RunTuned, Bench, stage => registry.Stage = stage, HarnessLoader.LoadSpecs, HarnessLoader.LoadConfiguration, VehicleManifest,
+SuiteContext c = new(Run, Bench, stage => registry.Stage = stage, HarnessLoader.LoadSpecs, HarnessLoader.LoadConfiguration, VehicleManifest,
     LoadStage, Sebring, sebringStage, packagesDirectory, stagesDirectory, porscheConfigPath, ReferenceVehicle, SecondVehicle,
     updateFingerprints);
 TracksideChecks.Register(c);
@@ -195,7 +119,7 @@ if (options.FfbTracePath is { } ffbTracePath)
 {
     using StreamWriter csv = new(new FileStream(ffbTracePath, FileMode.CreateNew));
     FfbPhysicsChecks.Register(c, new FfbPhysicsTrace(csv, options.TraceDecimation));
-    return SuiteRunner.Run(new SuiteRunner.Request(registry.Checks, false, workerArguments, tunedMode, "trace FFB", InProcess: true));
+    return SuiteRunner.Run(new SuiteRunner.Request(registry.Checks, false, workerArguments, "trace FFB", InProcess: true));
 }
 RubberSurfaceChecks.Register(c);
 TerrainWildlifeChecks.Register(c);
@@ -233,7 +157,7 @@ if (runCheck is { } checkName)
         Console.Error.WriteLine($"Contrôle inconnu : {checkName}");
         return 2;
     }
-    return SuiteRunner.RunWorker(check, tunedMode);
+    return SuiteRunner.RunWorker(check);
 }
 
 IReadOnlyList<Check> suite = registry.Checks;
@@ -248,13 +172,10 @@ else if (options.AeroOnly)
     suite = suite.Where(check => check.Name.StartsWith("aérodynamique", StringComparison.Ordinal)).ToList();
     title += " (aérodynamique)";
 }
-return SuiteRunner.Run(new SuiteRunner.Request(suite, benchMode, workerArguments, tunedMode, title));
+return SuiteRunner.Run(new SuiteRunner.Request(suite, benchMode, workerArguments, title));
 
 // Enregistrement seul : SuiteRunner exécute chaque contrôle dans son propre processus. Bench : mesure du temps réel ou du coût
 // (cadences, retards, µs par pas), hors suite bloquante, lancée par --bench ; son verdict dépend de la machine.
 void Run(string name, Action test) => registry.Run(name, test);
-
-// Contrôle de réglage : marqueur de chantier présent, l'exception est un ECART, pas un échec.
-void RunTuned(string name, Action test) => registry.RunTuned(name, test);
 
 void Bench(string name, Action test) => registry.Bench(name, test);

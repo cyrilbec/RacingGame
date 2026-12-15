@@ -18,7 +18,6 @@ namespace RacingGame.Physics.Headless.Registres;
 // Dépendances que Program.cs remet aux registres de contrôles. Aucune logique.
 internal sealed class SuiteContext(
     Action<string, Action> run,
-    Action<string, Action> runTuned,
     Action<string, Action> bench,
     Action<string> setStage,
     Func<string, VehicleSpecs> loadSpecs,
@@ -38,7 +37,6 @@ internal sealed class SuiteContext(
     public Action<string, Action> Run { get; } = run;
 
     /// <summary>Contrôle de réglage (marqueur de chantier).</summary>
-    public Action<string, Action> RunTuned { get; } = runTuned;
 
     /// <summary>Mesure du banc, hors suite bloquante.</summary>
     public Action<string, Action> Bench { get; } = bench;

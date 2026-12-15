@@ -1,20 +1,21 @@
+using RacingGame.Physics;
 using System.Numerics;
 using RacingGame.Physics.Contracts;
 using RacingGame.Physics.Components.Drivetrain;
 using RacingGame.Physics.Track;
 using static RacingGame.Harness.CalibrationBenchSetup;
 
-namespace RacingGame.Physics.Headless;
+namespace RacingGame.Harness;
 
-internal readonly record struct UndersteerResult(float GradientDegPerG, float FitR2, float PeakLateralG, int Samples);
+public readonly record struct UndersteerResult(float GradientDegPerG, float FitR2, float PeakLateralG, int Samples);
 
-internal readonly record struct StepSteerResult(float SteeringWheelRad, float SteadyYawRateRadps, float SteadyLateralG, float YawGainPerS, float YawT90S, float LateralT90S, float YawOvershoot)
+public readonly record struct StepSteerResult(float SteeringWheelRad, float SteadyYawRateRadps, float SteadyLateralG, float YawGainPerS, float YawT90S, float LateralT90S, float YawOvershoot)
 {
     public float LatLagS => LateralT90S - YawT90S;
 }
 
 /// <summary>Tenue de route sur route plate : gradient de sous-virage (ISO 4138, rayon et vitesse constants) et échelon de braquage (ISO 7401). Mesure seulement, 1000 Hz, virage à gauche.</summary>
-internal static partial class HandlingBench
+public static partial class HandlingBench
 {
     private const float StartSpeed = 8f, SpeedRamp = .1f, SteerRampRadps = 5f * MathF.PI / 180f, SampleSeconds = .01f;
 
@@ -114,7 +115,7 @@ internal static partial class HandlingBench
     }
 
     /// <summary>Pente des moindres carrés de y (°) sur x (g) pour x dans [0,15 ; 0,60]·pic, et son R².</summary>
-    internal static UndersteerResult Fit(IReadOnlyList<(float X, float Y)> samples, float peakG)
+    public static UndersteerResult Fit(IReadOnlyList<(float X, float Y)> samples, float peakG)
     {
         double lo = .15 * peakG - 1e-6, hi = .60 * peakG + 1e-6, n = 0, sx = 0, sy = 0, sxx = 0, sxy = 0, syy = 0;
         foreach ((float x, float y) in samples)
@@ -129,9 +130,9 @@ internal static partial class HandlingBench
         return new UndersteerResult((float)slope, (float)r2, peakG, (int)n);
     }
 
-    internal static float Speed(VehicleRenderSnapshot s) => new Vector2(s.LinearVelocityMps.X, s.LinearVelocityMps.Y).Length();
+    public static float Speed(VehicleRenderSnapshot s) => new Vector2(s.LinearVelocityMps.X, s.LinearVelocityMps.Y).Length();
 
-    internal static int GearFor(float speed) => speed < 30f ? 3 : speed < 40f ? 4 : 5;
+    public static int GearFor(float speed) => speed < 30f ? 3 : speed < 40f ? 4 : 5;
 
     private static float LateralG(VehicleSimulator sim, VehicleRenderSnapshot s, VehicleSpecs specs)
     {
@@ -156,7 +157,7 @@ internal static partial class HandlingBench
     }
 
     /// <summary>Mise en vitesse en ligne droite (cap tenu), puis 3 s à la vitesse d'essai : pneus déjà chauds avant la mesure.</summary>
-    internal static void PrepareStraight(VehicleSimulator sim, VehicleSpecs specs, float speed, SpeedHold hold)
+    public static void PrepareStraight(VehicleSimulator sim, VehicleSpecs specs, float speed, SpeedHold hold)
     {
         int ticks = 60 * Hz, settle = -1;
         for (int i = 0; i < ticks; i++)
@@ -186,7 +187,7 @@ internal static partial class HandlingBench
     }
 
     /// <summary>PI sur les gaz (frein au-delà de 2 m/s d'excès). Pas d'antipatinage : stable sans aide.</summary>
-    internal sealed class SpeedHold
+    public sealed class SpeedHold
     {
         private float _integral;
         public float LastThrottle { get; private set; }

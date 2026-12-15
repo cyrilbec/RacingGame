@@ -1,30 +1,31 @@
+using RacingGame.Physics;
 using System.Numerics;
 using RacingGame.Physics.Contracts;
 using RacingGame.Physics.Components.Tires;
 using RacingGame.Physics.Track;
 using static RacingGame.Harness.CalibrationBenchSetup;
 
-namespace RacingGame.Physics.Headless;
+namespace RacingGame.Harness;
 
 /// <summary>Mesures L1 à L7 d'un essieu. Courbes au signe du solveur : Fy négatif pour une dérive positive, Mz positif.</summary>
-internal readonly record struct TireLimitResult(
+public readonly record struct TireLimitResult(
     float PeakSlipDeg, float LateralDrop, float MzPeakRatio, float MzResidual, float LoadSensitivity, float PeakSlipRatio, float LongitudinalDrop,
     float[] AlphaDeg, float[] FyNewtons, float[] MzNewtonMeters, float[] Kappa, float[] FxNewtons);
 
 /// <summary>Mesures L8 à L12 de la voiture et la courbe couple de colonne (lissé 0,5 s) en fonction de a_y.</summary>
-internal readonly record struct VehicleLimitResult(
+public readonly record struct VehicleLimitResult(
     float AyAtTorquePeakRatio, float TorqueAtAyPeakRatio, float SteerWindowDeg, float TrailBrakeRearSlipDeg, float PowerRearSlipDeg,
     float PeakLateralG, float PeakTorqueNm, bool SteerWindowReached, bool PowerSpun, bool TorqueOpposesSteering, float[] CurveLateralG, float[] CurveTorqueNm,
     float Torque1gNm = float.NaN, float Processed1gNm = float.NaN, float ProcessedPeakNm = float.NaN, float ProcessedTorqueAtAyPeakRatio = float.NaN, float[]? CurveProcessedNm = null, float WeightedTorqueAtAyPeakRatio = float.NaN, float Wheel1gDeg = float.NaN);
 
 /// <summary>Banc de limite : lisibilité du décrochage. Mesure seulement, aucune assertion ; le modèle est lu tel qu'il est.</summary>
-internal static partial class HandlingBench
+public static partial class HandlingBench
 {
     private const float LimitSpeedMps = 100f / 3.6f, LimitAlphaStepDeg = .25f, LimitAlphaMaxDeg = 20f, LimitKappaStep = .005f, LimitKappaMax = .30f;
     private const float LimitRadiusMeters = 80f, TorqueSmoothSeconds = .5f, CornerRadiusMeters = 40f;
     private const float WindowSpeedMps = 120f / 3.6f, WindowRampRadps = 10f * MathF.PI / 180f;
     /// <summary>Amortissement du lacet du conducteur correcteur de <c>CAL_TRAIL_CLOSED</c> (colonne « 0,2 »), repris pour L11 et L12.</summary>
-    internal const float LimitYawDamping = .2f;
+    public const float LimitYawDamping = .2f;
 
     /// <summary>L1 à L7 d'un essieu (L2, L4 et L7 en valeur absolue, sans signe) : pneu isolé (sans voiture) par les fonctions du solveur, au milieu de la fenêtre de température, à 100 km/h.</summary>
     public static TireLimitResult TireLimit(VehicleSpecs specs, bool front, SurfaceType surface = SurfaceType.TarmacDry)
@@ -42,7 +43,7 @@ internal static partial class HandlingBench
     }
 
     /// <summary>Même mesure pour un pneu donné (profil de surface, réglages, charge nominale, carrossage vers l'intérieur de la roue gauche).</summary>
-    internal static TireLimitResult TireLimit(in SurfacePhysicsProfile profile, in TireModelSettings tire, float nominalLoadNewtons, float speedMps, float inwardCamber, PhysicsModelAxleSpecs axle, DiscreteTire discrete)
+    public static TireLimitResult TireLimit(in SurfacePhysicsProfile profile, in TireModelSettings tire, float nominalLoadNewtons, float speedMps, float inwardCamber, PhysicsModelAxleSpecs axle, DiscreteTire discrete)
     {
         SurfacePhysicsProfile baseProfile = profile;
         TireModelSettings settings = tire;
@@ -166,7 +167,7 @@ internal static partial class HandlingBench
     }
 
     /// <summary>Bruit du couple en ligne droite : couple de colonne physique, et couple demandé à la base quand le volant mesuré par la base oscille de ±1 pas du codeur.</summary>
-    internal readonly record struct StraightNoiseResult(float ColumnMeanNm, float ColumnRmsNm, float ColumnPeakNm, float BaseCleanRmsNm, float BaseJitterRmsNm, float BaseJitterPeakNm, float MechanicsJitterRmsNm, float FrictionRmsNm, float DampingRmsNm, float InertiaRmsNm);
+    public readonly record struct StraightNoiseResult(float ColumnMeanNm, float ColumnRmsNm, float ColumnPeakNm, float BaseCleanRmsNm, float BaseJitterRmsNm, float BaseJitterPeakNm, float MechanicsJitterRmsNm, float FrictionRmsNm, float DampingRmsNm, float InertiaRmsNm);
 
     /// <summary>
     /// Volant immobile à zéro, droit, à <paramref name="speedMps"/> (0 = arrêtée, freinée). Colonne : couple physique du solveur sur 3 s après 1 s d'établissement, sol plat.

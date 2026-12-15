@@ -101,7 +101,7 @@ $env:RG_ONLY = "pneu|architecture"
 dotnet run --project src/RacingGame.Physics.Headless -c Release -- --vehicles content/vehicles
 ```
 
-Chaque contrôle affiche `PASS` ou `FAIL` et le processus renvoie un code non nul en cas d’échec. Le [catalogue des contrôles](src/RacingGame.Physics.Headless/README.md) relie chaque libellé à sa méthode et décrit les modes de diagnostic (châssis, traces et bancs du retour de force, aérodynamique), le [calibrage](docs/vehicle-calibration.md) (`--calibrate`, `--stage <circuit> --lap <véhicule>`, ce dernier dans `RacingGame.DevTools`) et l’enregistrement d’un tour du pilote virtuel (`--ai-lap … --record`, dans `RacingGame.DevTools`, voir [replay](docs/replay.md)). `--stages <dossier> --stage <id>` valide un autre package de circuit. Écrire les sorties dans `artifacts/<nom-de-tâche>/`. [Essais et export de la télémétrie](src/RacingGame.Physics/README.md#essais-et-télémétrie)
+Chaque contrôle affiche `PASS` ou `FAIL` et le processus renvoie un code non nul en cas d’échec. Le [catalogue des contrôles](src/RacingGame.Physics.Headless/README.md) relie chaque libellé à sa méthode et décrit les modes de diagnostic (châssis, traces et bancs du retour de force, aérodynamique), le [calibrage](docs/vehicle-calibration.md) (`--calibrate`, `--calibration-report`, `--stage <circuit> --lap <véhicule>`, tous dans `RacingGame.DevTools`) et l’enregistrement d’un tour du pilote virtuel (`--ai-lap … --record`, dans `RacingGame.DevTools`, voir [replay](docs/replay.md)). `--stages <dossier> --stage <id>` valide un autre package de circuit. Écrire les sorties dans `artifacts/<nom-de-tâche>/`. [Essais et export de la télémétrie](src/RacingGame.Physics/README.md#essais-et-télémétrie)
 
 ## Organisation du dépôt
 

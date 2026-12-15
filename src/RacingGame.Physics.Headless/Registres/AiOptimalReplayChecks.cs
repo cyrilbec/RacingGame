@@ -25,7 +25,7 @@ internal static class AiOptimalReplayChecks
         c.Run("session : pas léger identique au bit (joueur, 5 adversaires, essuie-glaces, 400, 1 000 et 2 000 Hz)", () => PasLegerScenarios.VerifySession(c.LoadSpecs(c.PorscheConfigPath)));
         c.Run("IA : couloir roulable (boucle, spéciale en ligne, matériaux autorisés)", AiDriverScenarios.VerifyCorridors);
         c.Run("gomme : tour de référence le long d'un mur proche de l'axe", () => RubberBaselineScenarios.VerifyWallClearance(c.LoadSpecs(c.PorscheConfigPath)));
-        c.RunTuned("IA : profil de vitesse, tours de l’ovale pour chaque véhicule, déterminisme, rythme, ligne décalée, spéciale en ligne", () =>
+        c.Run("IA : profil de vitesse, tours de l’ovale pour chaque véhicule, déterminisme, rythme, ligne décalée, spéciale en ligne", () =>
         {
             (string Id, VehicleSpecs Specs)[] vehicles = VehiclePackages.PackageFolders(c.PackagesDirectory)
                 .Select(folder => (Id: Path.GetFileName(folder), Specs: c.LoadSpecs(Path.Combine(folder, "vehicle.json"))))

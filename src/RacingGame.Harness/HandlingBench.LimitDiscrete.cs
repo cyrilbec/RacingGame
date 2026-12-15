@@ -1,16 +1,17 @@
+using RacingGame.Physics;
 using RacingGame.Physics.Contracts;
 using RacingGame.Physics.Components.Tires;
 
-namespace RacingGame.Physics.Headless;
+namespace RacingGame.Harness;
 
 /// <summary>Banc de limite d'un pneu (plan 123) : le pneu isolé est mené en régime établi par <see cref="DiscreteBrushModel"/>, comme dans le solveur.</summary>
-internal static partial class HandlingBench
+public static partial class HandlingBench
 {
     private const int DiscreteStages = 20, DiscreteStepsPerStage = 30;
     private const float DiscreteDt = .001f;
 
     /// <summary>Roue isolée : rayon, raideur radiale nominale, essieu et indice de roue (0 avant gauche, 2 arrière gauche).</summary>
-    internal readonly record struct DiscreteTire(float WheelRadius, float RateNPerMeter, PhysicsModelAxleSpecs Axle, int Wheel);
+    public readonly record struct DiscreteTire(float WheelRadius, float RateNPerMeter, PhysicsModelAxleSpecs Axle, int Wheel);
 
     /// <summary>Dernier pas d'une rampe de glissement (de 0 au glissement demandé en 20 paliers de 30 ms) : état établi, sans régime parasite de départ à froid.</summary>
     private static TangentResult DiscreteSteady(in SurfacePhysicsProfile profile, float gripScale, in DiscreteTire tire, float load, float speed,
