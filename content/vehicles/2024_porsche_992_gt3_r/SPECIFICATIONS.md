@@ -208,7 +208,7 @@ Trains (raideurs à la roue à 5 % de la fiche, axe de direction), assiette, pom
 
 ### Écarts et issues
 
-- **W9** (pluie H3, ratio de freinage 220/80 km/h, bande `sourced` [0,7 ; 0,96]) : 0,961 en mode nouveau, 0,959 à l'origine (bord de bande dans les deux modes ; 0,905 à la fin du plan 108, avant les lois de contact humide du plan 109). **Rattaché à sa cible** (revue du parc, prompt 09, avec la loi d'aquaplanage `FullLiftDepthMeters` non recalée) ; un balayage de `c_px` de -5 % ne le déplace pas. L8 (0,953), L10 (140°) et F1 (36,2 N·m) restent hors bande `estimate` dans les deux modes (inchangé).
+- **W9** (pluie H3, ratio de freinage 220/80 km/h, bande `sourced` [0,7 ; 0,96]) : recalé à 0,931 par `evacuationMm` 0,3 du pneu pluie (0,962 à 0,4 mm une fois la résistance au roulement effective, qui ajoute la même décélération au sec et au mouillé). L8 (0,953), L10 (140°) et F1 (36,2 N·m) restent hors bande `estimate` dans les deux modes (inchangé).
 - **Tour d'IA à Sebring** : le tour de vérification de la carte de gomme (`gomme Sebring`) et le tour de la fiche cible comportementale sortent en tête-à-queue au nœud 1113 en mode nouveau (référence quasi-statique 121,9 s, tour invalide) ; le g latéral établi à 220 km/h (1,64 g) ne dépasse pas celui à vitesse inférieure (1,65 g). **Rattaché** à la revue du parc (prompt 09) : ces contrôles lisent le manifeste d'origine (`porscheLegacyPath` dans `Program.cs`) tant que l'IA et la carte de gomme ne sont pas recalés sur le mode nouveau ; aucune trajectoire optimale n'est versionnée à recalculer.
 - **Traces de gomme** (`SkidMarkSettings`, départ 1,2) muettes en mode nouveau (la saturation est plafonnée à 1), comme pour l'AMG et la Cup : le contrôle `traces de glisse` lit le manifeste d'origine ; à traiter au prompt 09.
 - **Contrôles du solveur historique** lisant désormais le manifeste d'origine : modèle de pneu injecté (`frontière du modèle de pneu`, défaut de simulation, `angle de saturation selon la charge`, carcasse), vent (physique, IA par orage), adhérence mouillée, IA mouillée, adversaires indépendants (la phase de sous-cadence du mode nouveau dépend de l'indice de grille). Les cas « physique : » H posent leur bloc sur ce même manifeste. L'hôte injecte son défaut sans bloc (`SimulationFaultScenarios`) ; les rejeux de `FrontiereRejeuScenarios` portent la signature du mode nouveau.
@@ -240,11 +240,10 @@ Bandes W1 à W16 de `targets/2024_porsche_992_gt3_r.json`, mesurées par `--cali
 |---|---|---|---|
 | slick `tarmacWet` multiplicateurs long / lat | 0,30 / 0,31 | W1, W3, W5, W11 | W1 0,87 / 0,80 ; W3 0,54 / 0,44 ; W5 0,41 / 0,33 |
 | pluie `tarmacWet` multiplicateur lat (long 0,662) | 0,56 | W2, W4, W6, W7, W16 | W4 lat 0,61 ; W6 lat 0,56 ; W7 lat 0,55 ; rapport pluie / slick mouillé latéral 1,445 (« pneus pluie » : 1,4 ± 0,05, d'où le 0,31) |
-| pluie `evacuationMm` | 0,4 | W8, W9, W10, W7 frein | W8 0,91 ; W9 0,32 ; W10 0,38 ; W7 frein 0,49 |
+| pluie `evacuationMm` | 0,3 | W8, W9, W10, W7 frein, W16 | W8 1,07 ; W9 0,931 ; W10 0,872 ; W7 frein 0,366 |
 
-W16 0,91. 0,4 mm garde W8 : en dessous de 0,3 mm, W8 s'effondre (0,31). Sans effet sur W10 : `slidingVelocityScaleMps` (1 et 12) et `loadSensitivity` du pluie (0,15). Points ouverts :
+W16 0,774. Balayage de `evacuationMm` (loi `Aquaplaning` graduée par l'épaisseur, résistance au roulement effective) : 0,4 mm donne W9 0,962 (hors bande) et W16 0,636 ; 0,35 mm donne W9 0,946 et W8 1,09 ; 0,3 mm éloigne W8 de son bord (1,12). `aquaplaningSpeedMps` du bloc `tarmacWet` n'a pas d'effet en mode nouveau (W9 inchangé de 35 à 38 m/s). Sans effet sur W10 : `slidingVelocityScaleMps` (1 et 12) et `loadSensitivity` du pluie (0,15). Points ouverts :
 
-- W9 0,326 (bande [0,7 ; 0,96]) et W10 0,378 (bande [0,4 ; 1,2]) : bloquantes (`sourced`), hors bande. Mesures relevées avec une loi d'aquaplanage saturée dès 0,3 mm de hauteur utile (h − `evacuationMm`) ; la loi actuelle (`Aquaplaning`) est graduée par l'épaisseur avec `FullLiftDepthMeters` = 1,9 mm, valeur estimée à la main et non recalée sur les bandes W8 à W10 : à remesurer.
 - W12 0,374 (bande [0,08 ; 0,3]) et W13 0,732 (bande [0,15 ; 0,65]) : hors bande, estimées, validation sans réglage.
 
 ## Sources des valeurs
