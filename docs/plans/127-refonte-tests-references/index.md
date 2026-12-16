@@ -1,0 +1,46 @@
+# Chantier « refonte des tests : références et fin » — index
+
+Orchestrateur : Haiku, thinking low
+
+Objectif : plan 3 sur 3 de la [refonte des tests](../etudes/cadrage-refonte-tests.md). Il crée l'outil des courses de référence, les invariants, le déterminisme, la preuve de couverture, les projets bout en bout et banc, puis supprime l'ancienne suite `RacingGame.Physics.Headless` et `rg-only-*`.
+
+## Prompt de lancement (à coller dans une nouvelle session)
+
+> /launch-plan 127-refonte-tests-references
+
+## Règles communes
+
+- **Aucun comportement du jeu ne change.** Les références sont produites par le code actuel ; les corps portés ne changent ni assertion ni seuil ; un échec préexistant reçoit `Skip` avec sa raison, sans correction. Aucune tolérance élargie pour passer.
+- **Portes écrites par l'utilisateur** : `Mesures autorisées : oui` en tête de `contrat-couverture.md` (avant le prompt 09) ; `Exceptions acceptées : oui` dans `couverture.md` (avant le 10) ; `Validé : oui` en tête de `contrat-regles.md` (avant le 12).
+- **Aucune suppression sans preuve** : les prompts 04 à 08 ne retirent que les sites qu'ils portent ; seul le prompt 10 retire des sites couverts par une course.
+- **Validation** : exception au règlement d'`AGENTS.md` ; chaque prompt lance son palier avec `-Only` (jamais `verify*.ps1`, `-Palier tout` ni un palier entier, sauf prompts 09 et 12) ; sous PowerShell `-Palier` se passe en tableau : `-Command "& './tools/test.ps1' -Palier a,b"`. Garde : `RG_LIST` comparé à `controles-avant.txt`.
+- 12 prompts, justifiés dans `contexte.md` : au-delà de 10, volume de sites.
+
+## Contrats figés
+
+- [contrat-inventaire.md](contrat-inventaire.md) : fichiers et colonnes de `inventaire-restes.tsv`, valeurs de `cible`, catalogue `courses.md`, `correctifs.tsv`.
+- [contrat-reference.md](contrat-reference.md) : types, grandeurs et tolérances, comparaison, format `.rgref`, enregistrement, journal, sensibilité.
+- [contrat-invariants.md](contrat-invariants.md) : invariants portés, invariant de repos, tests de déterminisme.
+- [contrat-portage.md](contrat-portage.md) : procédure de portage d'un site, contrôles, échec d'un test porté.
+- [contrat-couverture.md](contrat-couverture.md) : porte `Mesures autorisées`, rejeu des correctifs, exceptions, mesures de fin.
+- [contrat-projets.md](contrat-projets.md) : projets `Reference`, `EndToEnd`, `Bench`, paliers, suppression de l'ancienne suite.
+- [contrat-regles.md](contrat-regles.md) : textes de l'amendement final des règles, porte `Validé`.
+
+## Acquis
+
+- Aucun prompt fait pour l'instant.
+
+## Prompts
+
+- [Prompt 01 — Inventaire des restes, catalogue de courses et correctifs](prompt-01.md) — À faire
+- [Prompt 02 — Projet Reference.Tests et tests du comparateur](prompt-02.md) — À faire — dépend de 01
+- [Prompt 03 — Enregistrement et comparaison des courses de référence](prompt-03.md) — À faire — dépend de 02
+- [Prompt 04 — Invariants analytiques et déterminisme](prompt-04.md) — À faire — dépend de 03
+- [Prompt 05 — Courses de référence, lot A (solveur seul, piste plate)](prompt-05.md) — À faire — dépend de 04
+- [Prompt 06 — Courses de référence, lot B (circuits) et tests lents du palier unitaire](prompt-06.md) — À faire — dépend de 05
+- [Prompt 07 — Projet bout en bout](prompt-07.md) — À faire — dépend de 01
+- [Prompt 08 — Projet banc](prompt-08.md) — À faire — dépend de 07
+- [Prompt 09 — Preuve de couverture et sensibilité](prompt-09.md) — À faire — dépend de 06, 08
+- [Prompt 10 — Retrait des simulations couvertes](prompt-10.md) — À faire — dépend de 09
+- [Prompt 11 — Suppression de l'ancienne suite](prompt-11.md) — À faire — dépend de 10
+- [Prompt 12 — Finalisation](prompt-12.md) — À faire — dépend de 11
