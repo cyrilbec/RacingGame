@@ -32,11 +32,12 @@ ordre du contrat l'
 '
 emporte.
 - Prompt 01 : `inventaire.py` est relançable (`python -I`) et reconstruit le `.tsv` et le `.md` ; les cas tranchés à la lecture sont dans `TRANCHES`.
+- Prompt 02 : socle en place (xunit.v3 4.0.4, Microsoft.NET.Test.Sdk 18.13.0, Analyzer.Testing 1.1.4, Roslyn Workspaces 4.14.0 et Pkcs 10.0.16 pour les analyseurs ; Support : TestPaths, TestVehicles, SeededOrder, InvariantCultureFixture) ; `global.json` impose Microsoft.Testing.Platform ; paliers `./tools/test.ps1 -Palier unit,architecture [-Only <fragment>]` ; `vocabulaire : équivalence` en échec, rattaché à « gel », non démontré préexistant.
 
 ## Prompts
 
 - [Prompt 01 — Inventaire et classement des contrôles](prompt-01.md) — Fait
-- [Prompt 02 — Socle des projets de tests](prompt-02.md) — À faire — dépend de 01
+- [Prompt 02 — Socle des projets de tests](prompt-02.md) — Fait — dépend de 01
 - [Prompt 03 — Tests des règles RG2001 à RG2009](prompt-03.md) — À faire — dépend de 02
 - [Prompt 04 — Tests des règles de contrat, de saisie et de parité](prompt-04.md) — À faire — dépend de 03
 - [Prompt 05 — Tests d'architecture : projets, contrat d'hôte, état statique](prompt-05.md) — À faire — dépend de 04
