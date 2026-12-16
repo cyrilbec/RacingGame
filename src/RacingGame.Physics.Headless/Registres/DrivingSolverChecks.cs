@@ -20,15 +20,10 @@ internal static class DrivingSolverChecks
 {
     public static void Register(SuiteContext c)
     {
-        c.Run("rampes clavier, marche arrière et délais au pas fixe", DrivingScenarios.KeyboardRampsAndReverse);
-        c.Run("aide clavier selon la surface et fronts du volant", DrivingScenarios.KeyboardSurfaceAndWheelEdges);
-        c.Run("direction clavier progressive à haute vitesse", DrivingScenarios.KeyboardSteeringIsProgressive);
         c.Run("plage de rotation base et angle mécanique par véhicule", DrivingScenarios.WheelRotationRangeAdaptsPerVehicle);
-        c.Run("changement de rapport au volant avec convertisseur", DrivingScenarios.TorqueConverterShift);
         c.Run("commandes normalisées et transmission séquentielle", DrivingScenarios.ConfiguredSequential);
         c.Run("rétrogradage séquentiel jusqu’au neutre et à la marche arrière", DrivingScenarios.SequentialDownshiftToReverse);
         c.Run("transmission en H, diagnostic et reconnexion", DrivingScenarios.ConfiguredHPattern);
-        c.Run("contrat du solveur natif : mesures de roue et couple de direction", () => SolverContractScenarios.WheelAvailability(c.LoadSpecs(c.PorscheConfigPath), new FlatTrack(SurfaceType.TarmacDry)));
         c.Run("composition de session : pilote, injection, rejeu et fabrique", () => SessionCompositionScenarios.Verify(c.LoadConfiguration(c.PorscheConfigPath), c.LoadSpecs(c.PorscheConfigPath), c.Sebring()));
         c.Run("assemblage partagé de la piste et de la pose de départ", () => StageSetupScenarios.Verify(c.VehicleManifest, c.Sebring()));
         c.Run("terrain : requête par emprise identique au bit et majorant des hauteurs (sondes de caisse)", () => TerrainRegionScenarios.Verify(c.Sebring()));

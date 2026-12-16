@@ -28,11 +28,6 @@ internal static class TerrainWildlifeChecks
         c.Run("dents : stabilité (volant droit 2 s)", () => KerbTeethSolverScenarios.Stabilite(c.LoadSpecs(c.VehicleManifest(c.ReferenceVehicle))));
         c.Run("dents : sans fichier (état identique au bit)", () => KerbTeethSolverScenarios.SansFichier(c.LoadSpecs(c.VehicleManifest(c.ReferenceVehicle))));
         c.Run("dents : allocation (0 octet par pas)", () => KerbTeethSolverScenarios.Allocation(c.LoadSpecs(c.VehicleManifest(c.ReferenceVehicle))));
-        c.Run("dents : sebring (champ chargé, contact et couverture aux milieux de bande)", () => KerbTeethScenarios.Sebring(c.StagesDirectory));
-        c.Run("dents : long beach (champ chargé, contact, couverture, pas, hauteur et coude)", () => KerbTeethScenarios.LongBeach(c.StagesDirectory));
-        c.Run("dents : road atlanta (champ chargé, contact, couverture, pas, hauteur et coude)", () => KerbTeethScenarios.RoadAtlanta(c.StagesDirectory));
-        c.Run("dents : daytona (champ chargé, contact, couverture, pas, hauteur et coude)", () => KerbTeethScenarios.Daytona(c.StagesDirectory));
-        c.Run("dalles : sebring (paquet chargé, chaque joint répond)", () => SlabJointScenarios.Sebring(c.StagesDirectory));
         c.Run("dalles : charge (raie 6,9 Hz, amplitude, charge jamais nulle)", () => SlabJointSolverScenarios.Charge(c.LoadSpecs(c.VehicleManifest(c.ReferenceVehicle))));
         c.Run("dalles : stabilité (volant droit 3 s)", () => SlabJointSolverScenarios.Stabilite(c.LoadSpecs(c.VehicleManifest(c.ReferenceVehicle))));
         c.Run("dalles : sans fichier (état identique au bit)", () => SlabJointSolverScenarios.SansFichier(c.LoadSpecs(c.VehicleManifest(c.ReferenceVehicle))));

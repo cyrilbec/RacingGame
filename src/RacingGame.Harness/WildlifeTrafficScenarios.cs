@@ -1,12 +1,13 @@
+using RacingGame.Physics;
 using System.Numerics;
 using RacingGame.Physics.Contracts;
 using RacingGame.Physics.Configuration;
 using RacingGame.Session;
 
-namespace RacingGame.Physics.Headless;
+namespace RacingGame.Harness;
 
 /// <summary>Prélèvement des voitures pour les oiseaux (plan 64) : cadence, contenu, nouvel essai, file pleine, coût et solveur intact.</summary>
-internal static class WildlifeTrafficScenarios
+public static class WildlifeTrafficScenarios
 {
     private static void Require(bool condition, string message)
     {

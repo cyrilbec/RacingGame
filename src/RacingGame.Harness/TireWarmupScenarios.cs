@@ -1,3 +1,4 @@
+using RacingGame.Physics;
 using System.Numerics;
 using RacingGame.AI;
 using RacingGame.Physics.Configuration;
@@ -7,10 +8,10 @@ using RacingGame.Session.Hosting;
 using RacingGame.Physics.Track;
 using RacingGame.Session;
 
-namespace RacingGame.Physics.Headless;
+namespace RacingGame.Harness;
 
 /// <summary>Cold start on Sebring: the slicks must reach their window in three laps (contrat-thermique.md).</summary>
-internal static class TireWarmupScenarios
+public static class TireWarmupScenarios
 {
     public static void Sebring(StageSetup stage, in VehicleSpecs specs, string id)
     {

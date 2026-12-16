@@ -1,10 +1,11 @@
+using RacingGame.Physics;
 using System.Numerics;
 using RacingGame.Physics.Contracts;
 using RacingGame.Physics.Track;
 
-namespace RacingGame.Physics.Headless;
+namespace RacingGame.Harness;
 
-internal static class SolverContractScenarios
+public static class SolverContractScenarios
 {
     public static void WheelAvailability(in VehicleSpecs specs, ITrackQuery track)
     {

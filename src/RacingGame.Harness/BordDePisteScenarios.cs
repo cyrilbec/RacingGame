@@ -1,3 +1,4 @@
+using RacingGame.Physics;
 using System.Numerics;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
@@ -11,10 +12,10 @@ using RacingGame.Session.Hosting;
 using RacingGame.Physics.Track;
 using RacingGame.Session;
 
-namespace RacingGame.Physics.Headless;
+namespace RacingGame.Harness;
 
 /// <summary>Scénarios de réception du plan 113 (contrat-scenarios.md) : plot et panneau réels de Sebring, voiture lancée droit sur leur centre.</summary>
-internal static class BordDePisteScenarios
+public static class BordDePisteScenarios
 {
     private static readonly FlatTrack Terrain = new(SurfaceType.TarmacDry);
     private static readonly IDriverCommandSource Neutral = new AdversairesScenarios.ConstantDriver(default);
@@ -250,7 +251,7 @@ internal static class BordDePisteScenarios
     /// <summary>Sebring option coupée : aucune particule débris, publication des autres particules inchangée au bit.</summary>
     public static void DebrisAbsentSansObjet()
     {
-        string clientRoot = GameHostScenarios.FindClientRoot();
+        string clientRoot = Path.Combine(FrameViewLeaves.Repository(), "content");
         string userData = Path.Combine(Path.GetTempPath(), HeadlessEnvironment.UniqueName("rg-debris-"));
         Directory.CreateDirectory(userData);
         try

@@ -22,7 +22,7 @@ src/RacingGame.Physics/Surfaces/**	gomme :|débris
 src/RacingGame.Physics/Suspension/**	suspension
 src/RacingGame.Physics/Weather/**	météo|eau sur la piste|pare-brise
 src/RacingGame.Physics/Track/**	drainage|eau sur la piste|sebring
-src/RacingGame.Physics/Presentation/**	mouvements de la tête|interpolation|instantané
+src/RacingGame.Physics/Presentation/**	mouvements de la tête|interpolation
 src/RacingGame.Physics/Dashboard/**	tableau de bord|cockpit
 src/RacingGame.Physics/Configuration/**	json|contrat des véhicules|manifeste
 src/RacingGame.Physics/Contracts/**	frontière|json

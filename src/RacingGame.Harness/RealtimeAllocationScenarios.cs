@@ -1,3 +1,4 @@
+using RacingGame.Physics;
 using System.Numerics;
 using RacingGame.Controls;
 using RacingGame.ForceFeedback;
@@ -7,10 +8,10 @@ using RacingGame.Physics.Track;
 using RacingGame.Physics.Contracts;
 using RacingGame.Session;
 
-namespace RacingGame.Physics.Headless;
+namespace RacingGame.Harness;
 
 /// <summary>Allocations des threads temps réel (bloquant, temps virtuel pour la boucle) ; le pire cas du retard est dans <see cref="RealtimeBench"/>.</summary>
-internal static class RealtimeAllocationScenarios
+public static class RealtimeAllocationScenarios
 {
     private const string VehicleId = "2024_porsche_992_gt3_r";
     private const string StageId = "sebring";
@@ -18,7 +19,7 @@ internal static class RealtimeAllocationScenarios
     /// <summary>Session complète sous pluie : AllocatedBytes de chaque fenêtre de la boucle de simulation.</summary>
     public static void SimulationThread()
     {
-        string clientRoot = GameHostScenarios.FindClientRoot();
+        string clientRoot = Path.Combine(FrameViewLeaves.Repository(), "content");
         string userData = Path.Combine(Path.GetTempPath(), HeadlessEnvironment.UniqueName("rg-alloc-"));
         Directory.CreateDirectory(userData);
         try
@@ -42,7 +43,7 @@ internal static class RealtimeAllocationScenarios
             };
             using GameHost host = GameHost.Create(options);
             host.Compose();
-            for (int wheel = 0; wheel < 4; wheel++) host.SetTirePoints(wheel, FrontiereClientScenarios.TirePoints(.3475f, .22f, .15f), out _);
+            for (int wheel = 0; wheel < 4; wheel++) host.SetTirePoints(wheel, ScenarioFixtures.TirePoints(.3475f, .22f, .15f), out _);
             host.Start();
             FrameView view = default;
             const double frame = 1d / 60d;
@@ -83,7 +84,7 @@ internal static class RealtimeAllocationScenarios
     {
         float sag = specs.EstimateStaticRideHeight(false).RideHeightLossMeters;
         VehicleSpawn spawn = new(new(0f, 0f, specs.CenterOfMassHeightMeters - sag), Quaternion.Identity);
-        RealtimePhysicsLoop loop = new(new PhysicsSession(new VehicleSimulator(new SimulationSetup(specs, new FlatTrack(SurfaceType.TarmacDry))), new RealtimeLoopScenarios.FixedCommands(), rate: new SimulationRate(1000)), spawn);
+        RealtimePhysicsLoop loop = new(new PhysicsSession(new VehicleSimulator(new SimulationSetup(specs, new FlatTrack(SurfaceType.TarmacDry))), new FixedDriverCommands(), rate: new SimulationRate(1000)), spawn);
         loop.Start();
         try
         {
@@ -105,7 +106,7 @@ internal static class RealtimeAllocationScenarios
         VehicleSpawn spawn = new(new(0f, 0f, specs.CenterOfMassHeightMeters - sag), Quaternion.Identity);
         long Measure(bool withMount)
         {
-            PhysicsSession session = new(new VehicleSimulator(new SimulationSetup(specs, new FlatTrack(SurfaceType.TarmacDry))), new RealtimeLoopScenarios.FixedCommands(), rate: new SimulationRate(1000));
+            PhysicsSession session = new(new VehicleSimulator(new SimulationSetup(specs, new FlatTrack(SurfaceType.TarmacDry))), new FixedDriverCommands(), rate: new SimulationRate(1000));
             if (withMount) session.ConfigureHoodMount(new HoodMountSettings(), new Vector3(1.5f, 0f, .5f));
             session.Reset(spawn);
             for (int i = 0; i < 500; i++) session.Advance();
@@ -139,7 +140,7 @@ internal static class RealtimeAllocationScenarios
     /// Attend que le travailleur FFB ait publié <paramref name="count"/> traitements de plus (1 200 au plus, taille de l'historique).
     /// Le travailleur reste cadencé en temps réel : on attend un état, sa cadence se mesure au banc.
     /// </summary>
-    internal static void WaitWorkerTicks(ForceFeedbackRuntime runtime, int count)
+    public static void WaitWorkerTicks(ForceFeedbackRuntime runtime, int count)
     {
         ForceFeedbackTelemetry[] history = new ForceFeedbackTelemetry[1200];
         long mark = runtime.History.CopyLatest(history.AsSpan(0, 1)) == 1 ? history[0].Timestamp : long.MinValue;

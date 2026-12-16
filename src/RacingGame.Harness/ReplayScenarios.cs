@@ -1,3 +1,4 @@
+using RacingGame.Physics;
 using System.IO.Compression;
 using System.Numerics;
 using System.Reflection;
@@ -9,12 +10,12 @@ using RacingGame.Physics.Track;
 using RacingGame.Session;
 using RacingGame.Session.Replay;
 
-namespace RacingGame.Physics.Headless;
+namespace RacingGame.Harness;
 
 /// <summary>
 /// Contrôles du noyau d'enregistrement et de rejeu (<c>RacingGame.Session.Replay</c>) (les options <c>--ai-lap … --record</c> et <c>--replay-info</c> sont dans RacingGame.DevTools). Un replay ne contient que des commandes : le rejeu re-simule.
 /// </summary>
-internal static class ReplayScenarios
+public static class ReplayScenarios
 {
     // ---- Aller-retour d'écriture et de lecture ----
 

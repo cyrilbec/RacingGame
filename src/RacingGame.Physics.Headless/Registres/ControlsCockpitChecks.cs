@@ -31,7 +31,6 @@ internal static class ControlsCockpitChecks
         c.Run("temps réel : zéro allocation sur le thread de simulation (session complète)", RealtimeAllocationScenarios.SimulationThread);
         c.Run("temps réel : zéro allocation du worker FFB", RealtimeAllocationScenarios.ForceFeedbackWorker);
         c.Run("temps réel : zéro allocation de la boucle sur la minuterie réelle", () => RealtimeAllocationScenarios.RealDeadlineWaiter(c.LoadSpecs(c.PorscheConfigPath)));
-        c.Run("temps réel : zéro allocation du support de caméra capot (session sans puis avec ConfigureHoodMount)", () => RealtimeAllocationScenarios.HoodMountSession(c.LoadSpecs(c.PorscheConfigPath)));
         c.Bench("temps réel : peloton de 31 adversaires, tous du mode nouveau, 1 000 Hz, sec puis pluie et gomme, série et 2 travailleurs", () => RealtimeBench.Peloton(c.PackagesDirectory, c.Sebring()));
         c.Bench("temps réel : pire cas du retard à 1 000 Hz", () => RealtimeBench.WorstCaseLateness(c.LoadSpecs(c.PorscheConfigPath)));
         c.Bench("Fréquences temps réel par défaut : physique 1 000 Hz et FFB 360 Hz", () => FfbRateBench.DefaultRealtimeRates(c.LoadSpecs(c.PorscheConfigPath)));

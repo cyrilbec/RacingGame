@@ -1,3 +1,4 @@
+using RacingGame.Physics;
 using RacingGame.Harness;
 using System.Numerics;
 using System.Text;
@@ -8,10 +9,10 @@ using RacingGame.Physics.Track;
 using RacingGame.Session;
 using RacingGame.Session.Hosting;
 
-namespace RacingGame.Physics.Headless;
+namespace RacingGame.Harness;
 
 /// <summary>Plan 114, contrat-option.md : option <c>simulation.tireBarriers</c> coupée = manifeste sans objet <c>tireBarrier</c>, au bit près.</summary>
-internal static class TireBarrierOptionScenarios
+public static class TireBarrierOptionScenarios
 {
     private const int Hz = 2000, Steps = 2000;
     private const float V0 = 27.78f;

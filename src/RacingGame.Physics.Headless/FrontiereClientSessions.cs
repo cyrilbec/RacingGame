@@ -171,14 +171,7 @@ internal static partial class FrontiereClientScenarios
     }
 
     // Sommets d'un pneu aux dimensions données (repère de la roue), dans les axes pour que l'hôte les mesure au bit près.
-    internal static Vector3[] TirePoints(float outer, float rim, float half)
-    {
-        List<Vector3> points = [];
-        foreach (float axial in (float[])[-half, half])
-            foreach (float radius in (float[])[outer, rim])
-                points.AddRange([new(axial, radius, 0f), new(axial, 0f, radius), new(axial, -radius, 0f), new(axial, 0f, -radius)]);
-        return [.. points];
-    }
+    internal static Vector3[] TirePoints(float outer, float rim, float half) => ScenarioFixtures.TirePoints(outer, rim, half);
 
     private static void BaseStep(GameHost host, int i, ref long keys)
     {

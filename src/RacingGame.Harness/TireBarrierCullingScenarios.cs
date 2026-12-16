@@ -1,3 +1,4 @@
+using RacingGame.Physics;
 using RacingGame.Harness;
 using System.Numerics;
 using RacingGame.Frontend;
@@ -7,10 +8,10 @@ using RacingGame.Physics.Track;
 using RacingGame.Session;
 using RacingGame.Session.Hosting;
 
-namespace RacingGame.Physics.Headless;
+namespace RacingGame.Harness;
 
 /// <summary>Plan 114, prompt 08 : l'élagage des barrières (sphères englobantes, voisines coplanaires) ne change rien au bit. Impact frontal à 27,78 m/s posé comme dans ChocPneus.</summary>
-internal static class TireBarrierCullingScenarios
+public static class TireBarrierCullingScenarios
 {
     private const int Hz = 2000;
 

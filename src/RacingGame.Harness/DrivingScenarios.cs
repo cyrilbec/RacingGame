@@ -1,9 +1,10 @@
+using RacingGame.Physics;
 using RacingGame.Physics.Configuration;
 using RacingGame.Physics.Contracts;
 using RacingGame.Session;
 using RacingGame.Session.Driving;
 
-internal static class DrivingScenarios
+public static class DrivingScenarios
 {
     private static readonly GearboxConfiguration Gearbox = new() { ForwardRatios = [3f, 2f], ReverseRatio = 2.5f };
     private const float SteeringRatio = 12f;

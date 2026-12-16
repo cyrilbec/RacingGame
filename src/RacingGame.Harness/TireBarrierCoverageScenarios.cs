@@ -1,8 +1,9 @@
+using RacingGame.Physics;
 using System.Text.Json;
 using RacingGame.Physics.Track;
 using RacingGame.Session;
 
-internal static class TireBarrierCoverageScenarios
+public static class TireBarrierCoverageScenarios
 {
     /// <summary>Aucun circuit ne publie de barrière que le jeu rejette au chargement.</summary>
     public static void NoRejectedEntry(string stagesDirectory)

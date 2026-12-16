@@ -21,7 +21,6 @@ internal static class RubberSurfaceChecks
     public static void Register(SuiteContext c)
     {
         c.Run("traces de glisse mode nouveau : voiture dont la saturation publiée est plafonnée à 1, mêmes règles (appui tenu sans trace, sortie large et roue bloquée marquent)", () => SkidMarkScenarios.Verify(c.LoadSpecs(c.PorscheConfigPath)));
-        c.Run("gomme : dépôt et rejeu", RubberDepositScenarios.Verify);
         c.Run("gomme : tour enregistré et rejoué", () => RubberDepositScenarios.ReplayLap(c.ReferenceVehicle, c.LoadSpecs(c.PorscheConfigPath)));
         c.Run("débris : retour sur piste et balayage", () => TrackDebrisScenarios.DepositAndSweep(c.LoadSpecs(c.PorscheConfigPath)));
         c.Run("débris : adhérence en virage", () => TrackDebrisScenarios.Cornering(c.LoadSpecs(c.PorscheConfigPath)));

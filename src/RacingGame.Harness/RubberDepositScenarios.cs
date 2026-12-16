@@ -5,9 +5,8 @@ using RacingGame.Physics.Contracts;
 using RacingGame.Session.Replay;
 using RacingGame.Session;
 using RacingGame.Physics;
-using RacingGame.Physics.Headless;
 
-internal static class RubberDepositScenarios
+public static class RubberDepositScenarios
 {
     public static void ReplayLap(string vehicleId, VehicleSpecs specs)
     {

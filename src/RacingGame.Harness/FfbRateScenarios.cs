@@ -1,13 +1,14 @@
+using RacingGame.Physics;
 using System.Diagnostics;
 using System.Numerics;
 using RacingGame.ForceFeedback;
 using RacingGame.Physics.Contracts;
 using RacingGame.Session;
 
-namespace RacingGame.Physics.Headless;
+namespace RacingGame.Harness;
 
 /// <summary>Fréquence FFB : <see cref="ForceFeedbackRate"/>, file de lots et lecture décimée du couple.</summary>
-internal static class FfbRateScenarios
+public static class FfbRateScenarios
 {
     private const int ToneHz = 19;
     private const double ToneAmplitudeNm = 1.5, OffsetNm = 2d;

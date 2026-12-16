@@ -1,3 +1,4 @@
+using RacingGame.Physics;
 using RacingGame.Harness;
 using System.Numerics;
 using RacingGame.Frontend;
@@ -7,10 +8,10 @@ using RacingGame.Physics.Track;
 using RacingGame.Session;
 using RacingGame.Session.Hosting;
 
-namespace RacingGame.Physics.Headless;
+namespace RacingGame.Harness;
 
 /// <summary>Réception du plan 114 (contrat-scenario-choc.md) : Porsche 992 lancée droit sur la pile de pneus réelle de Sebring, 2 000 Hz.</summary>
-internal static class ChocPneusScenarios
+public static class ChocPneusScenarios
 {
     private const string BarrierId = "sebring-tires-5418";
     private const float G = 9.80665f;

@@ -21,8 +21,6 @@ internal static class AiOptimalReplayChecks
 {
     public static void Register(SuiteContext c)
     {
-        c.Run("pas léger : identique au bit à Step (dix manœuvres de l'empreinte, 400 et 1 000 Hz)", () => PasLegerScenarios.Verify(c.LoadSpecs(c.PorscheConfigPath)));
-        c.Run("session : pas léger identique au bit (joueur, 5 adversaires, essuie-glaces, 400, 1 000 et 2 000 Hz)", () => PasLegerScenarios.VerifySession(c.LoadSpecs(c.PorscheConfigPath)));
         c.Run("IA : couloir roulable (boucle, spéciale en ligne, matériaux autorisés)", AiDriverScenarios.VerifyCorridors);
         c.Run("gomme : tour de référence le long d'un mur proche de l'axe", () => RubberBaselineScenarios.VerifyWallClearance(c.LoadSpecs(c.PorscheConfigPath)));
         c.Run("IA : profil de vitesse, tours de l’ovale pour chaque véhicule, déterminisme, rythme, ligne décalée, spéciale en ligne", () =>
@@ -75,7 +73,6 @@ internal static class AiOptimalReplayChecks
             MltpExportScenarios.VerifyTrack(c.Sebring(), "sebring", in specs);
         });
         c.Run("Replay : aller-retour d’écriture et de lecture, toutes les commandes au bit près", ReplayScenarios.RoundTrip);
-        c.Run("Replay : taille bornée d’un flux de 160 000 pas qui varient à chaque pas", ReplayScenarios.SizeBound);
         c.Run("Replay : le décorateur d’enregistrement est transparent, la source rejoue pas à pas (Porsche 992)", () =>
             ReplayScenarios.RecorderIsTransparent(c.ReferenceVehicle, c.LoadSpecs(c.PorscheConfigPath)));
         c.Run("Replay : un tour de l’ovale piloté par l’IA, écrit, relu et re-simulé à l’identique (Porsche 992)", () =>
@@ -84,7 +81,5 @@ internal static class AiOptimalReplayChecks
             ReplayScenarios.RecorderIsTransparent(c.SecondVehicle, c.LoadSpecs(c.VehicleManifest(c.SecondVehicle))));
         c.Run("Replay : un tour de l’ovale piloté par l’IA, écrit, relu et re-simulé à l’identique (Mercedes-AMG GT3)", () =>
             ReplayScenarios.DeterministicLap(c.SecondVehicle, c.LoadSpecs(c.VehicleManifest(c.SecondVehicle))));
-        c.Run("Replay : fichiers tronqués, de signature ou de version fausse, altérés ou aux comptes incohérents refusés", ReplayScenarios.InvalidFiles);
-        c.Run("Replay : compatibilité (exact, avertissement, refus)", ReplayScenarios.Compatibility);
     }
 }

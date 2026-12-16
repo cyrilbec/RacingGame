@@ -9,6 +9,7 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\RacingGame.Session\RacingGame.Session.csproj" />
+    <ProjectReference Include="..\..\src\RacingGame.Harness\RacingGame.Harness.csproj" />
     <ProjectReference Include="..\RacingGame.Tests.Support\RacingGame.Tests.Support.csproj" />
   </ItemGroup>
   <ItemGroup>

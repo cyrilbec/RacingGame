@@ -22,8 +22,6 @@ internal static class TireStateChecks
     {
         c.Run("thermique pneu : chauffe sur Sebring (départ à froid, 3 tours d'échauffement)", () =>
             TireWarmupScenarios.Sebring(c.Sebring(), c.LoadSpecs(c.VehicleManifest(c.ReferenceVehicle)), c.ReferenceVehicle));
-        c.Run("thermique pneu : couvertures en session (80 °C au départ, 25 °C sans)", () =>
-            TireWarmupScenarios.BlanketsInSession(c.VehicleManifest(c.ReferenceVehicle)));
         c.Run("température, pression, usure spatiale et allocations du modèle de pneu", DynamicsScenarios.SpatialTireState);
         c.Run("brosse parasite : pas d'alternance de Fx et Mz au-delà du pic (rampe et départs à froid)", BrosseParasiteScenarios.NoAlternation);
         c.Run("émissions : roulage sec, blocage et ABS (Porsche 992)", () => TireEmissionScenarios.Tarmac(c.LoadSpecs(c.PorscheConfigPath)));
@@ -49,17 +47,9 @@ internal static class TireStateChecks
         c.Bench("plats de pneu : coût par pas à 4 000 Hz (Porsche 992)", () => CostBench.FlatSpot(c.LoadSpecs(c.PorscheConfigPath)));
         c.Run("plats de pneu : charge au roulement (Porsche 992)", () => TireFlatSpotScenarios.RollingLoad(c.LoadSpecs(c.PorscheConfigPath)));
         c.Run("plats de pneu : ressenti au volant et dans l’habitacle (Porsche 992)", () => TireFlatSpotScenarios.SteeringCue(c.LoadSpecs(c.PorscheConfigPath)));
-        c.Run("interpolation entre publications espacées", PresentationScenarios.SpacedPublications);
-        c.Run("rejeu en pause : l'horloge de présentation et la rotation des roues s'arrêtent", PresentationScenarios.PausedClockStopsAdvancing);
-        c.Run("transmission et interpolation de la déflexion des pneus", PresentationScenarios.TireDeflectionPresentation);
-        c.Run("transmission du plat de pneu à la présentation", PresentationScenarios.TireFlatSpotPresentation);
-        c.Run("émissions : transmission à la présentation sans interpolation", PresentationScenarios.TireEmissionPresentation);
         c.Run("émissions : conversion des compteurs en particules (reste, plafond, remise de référence)", PresentationScenarios.EmissionParticleBudget);
-        c.Run("transmission et interpolation des déformations de pneus (contrat)", TireDeformationScenarios.ContractInterpolation);
-        c.Run("déformations de pneus : publication du solveur (Porsche 992)", () => TireDeformationScenarios.SolverPublishes(c.LoadSpecs(c.PorscheConfigPath)));
         c.Run("déformations de pneus : visual.tireDeformation du vehicle.json (bloc complet, absent, clé inconnue, bornes)", () =>
             TireDeformationScenarios.Configuration(c.VehicleManifest(c.ReferenceVehicle)));
-        c.Run("réinitialisation de l’interpolation au changement d’essai", PresentationScenarios.AttemptChange);
         c.Run("mouvements de la tête du pilote : repos, freinage, virage, choc, bornes", () =>
         {
             DriverBodyScenarios.RestAndDirections();

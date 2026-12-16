@@ -1,12 +1,13 @@
+using RacingGame.Physics;
 using System.Numerics;
 using RacingGame.Host;
 using RacingGame.Physics.Contracts;
 using RacingGame.Physics.Track;
 using RacingGame.Session;
 
-namespace RacingGame.Physics.Headless;
+namespace RacingGame.Harness;
 
-internal static class PresentationScenarios
+public static class PresentationScenarios
 {
     public static void SpacedPublications()
     {

@@ -102,7 +102,7 @@ public static partial class PhysiqueModeleScenarios
         return file;
     }
 
-    private static void H3()
+    public static void H3()
     {
         string signature = ExpectedSignature(1, "2024_porsche_992_gt3_r", "mercedes_amg_gt3");
         if (signature != $"m{PhysicsModelRevision.Current}|opp=550|2024_porsche_992_gt3_r:1,mercedes_amg_gt3:1" || ExpectedSignature(1) != "legacy")

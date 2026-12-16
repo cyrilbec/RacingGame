@@ -1,12 +1,13 @@
+using RacingGame.Physics;
 using System.Numerics;
 using RacingGame.Physics.Contracts;
 using RacingGame.Physics.Track;
 using RacingGame.Session;
 
-namespace RacingGame.Physics.Headless;
+namespace RacingGame.Harness;
 
 /// <summary>Contrat « hystérésis des barrières de pneus » (plan 114, prompt 02) : cas numériques, passivité, chemin sans η au bit.</summary>
-internal static class TireBarrierHysteresisScenarios
+public static class TireBarrierHysteresisScenarios
 {
     // Empreinte de 2 000 pas relevée sur le code d'avant le prompt 02 (impact à 28 m/s, barrière sans η).
     private const string LegacyFingerprint = "121b4321664b1756b43d2947dbe1fac6b40f1274afc5e16ac3ec4147ba7c178b";

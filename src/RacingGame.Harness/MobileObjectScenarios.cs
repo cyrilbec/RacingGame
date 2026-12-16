@@ -1,3 +1,4 @@
+using RacingGame.Physics;
 using System.Numerics;
 using System.Runtime.InteropServices;
 using System.Text;
@@ -11,9 +12,9 @@ using RacingGame.Physics.Track;
 using RacingGame.Session;
 using RacingGame.Session.Hosting;
 
-namespace RacingGame.Physics.Headless;
+namespace RacingGame.Harness;
 
-internal static class MobileObjectScenarios
+public static class MobileObjectScenarios
 {
     private static readonly FlatTrack Terrain = new(SurfaceType.TarmacDry);
     private static readonly IDriverCommandSource Neutral = new AdversairesScenarios.ConstantDriver(default);
@@ -312,7 +313,7 @@ internal static class MobileObjectScenarios
         Check(full.Final.SequenceEqual(gridded.Final), "GrilleIdentiqueBoucle : états mobiles finaux différents entre grille et boucle complète");
     }
 
-    internal sealed class Particle : IVehicleSimulation, IChassisCollisionBody, ISimulationStateStore
+    public sealed class Particle : IVehicleSimulation, IChassisCollisionBody, ISimulationStateStore
     {
         public Vector3 Position, Velocity, TotalImpulse;
         private Vector3 _impulse;

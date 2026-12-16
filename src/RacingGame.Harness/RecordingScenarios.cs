@@ -1,3 +1,4 @@
+using RacingGame.Physics;
 using RacingGame.Host;
 using RacingGame.Physics.Configuration;
 using RacingGame.Physics.Contracts;
@@ -7,10 +8,10 @@ using RacingGame.Session.Driving;
 using RacingGame.Session.Hosting;
 using RacingGame.Session.Replay;
 
-namespace RacingGame.Physics.Headless;
+namespace RacingGame.Harness;
 
 /// <summary>Enregistrement des tours du joueur : tour rejoué à l'identique, zéro allocation par pas, réserve vide.</summary>
-internal static class RecordingScenarios
+public static class RecordingScenarios
 {
     private const int Hz = 400, Steps = 3000;
     private const string VehicleId = "essai_joueur", StageId = "ovale_synthetique";
@@ -171,7 +172,7 @@ internal static class RecordingScenarios
     /// </summary>
     public static void HostWritesLap()
     {
-        string clientRoot = GameHostScenarios.FindClientRoot();
+        string clientRoot = Path.Combine(FrameViewLeaves.Repository(), "content");
         string userData = Path.Combine(Path.GetTempPath(), HeadlessEnvironment.UniqueName("rg-enregistrement-hote-"));
         Directory.CreateDirectory(userData);
         try

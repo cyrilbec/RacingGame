@@ -1,3 +1,4 @@
+using RacingGame.Physics;
 using RacingGame.Harness;
 using System.Numerics;
 using System.Text;
@@ -7,9 +8,9 @@ using RacingGame.Physics.Contracts;
 using RacingGame.Physics.Track;
 using RacingGame.Session;
 
-namespace RacingGame.Physics.Headless;
+namespace RacingGame.Harness;
 
-internal static class TireBarrierScenarios
+public static class TireBarrierScenarios
 {
     private static void Check(bool value, string why)
     { if (!value) throw new InvalidOperationException(why); }
@@ -58,7 +59,7 @@ internal static class TireBarrierScenarios
         return new(peak, rebound, depth, compression);
     }
 
-    internal static TireBarrierDefinition Definition(Vector3 face, string id) =>
+    public static TireBarrierDefinition Definition(Vector3 face, string id) =>
         new(id, face, -Vector3.UnitX, Vector3.UnitZ, 5, 2, 1.069826f,
             [0, .5f, .85f, 1], [0, 25000, 85000, 180000], 45000, 10000, .25f);
 

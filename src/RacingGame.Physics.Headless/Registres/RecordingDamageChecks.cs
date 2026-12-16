@@ -21,8 +21,6 @@ internal static class RecordingDamageChecks
     public static void Register(SuiteContext c)
     {
         c.Run("enregistrement : tour du joueur rejoué à l'identique", () => RecordingScenarios.ReplayedIdentically(c.LoadConfiguration(c.PorscheConfigPath), c.LoadSpecs(c.PorscheConfigPath)));
-        c.Run("enregistrement : zéro allocation par pas", RecordingScenarios.ZeroAllocationPerStep);
-        c.Run("enregistrement : réserve vide", RecordingScenarios.EmptyReserve);
         c.Run("enregistrement : hôte (essai de plus de 0,5 s écrit sous replays/, rechargé avec un verdict Exact)", RecordingScenarios.HostWritesLap);
         c.Run("Dégâts : mode dans le rejeu v3, version 2 refusée, mode transmis au solveur", () =>
             DamageScenarios.ReplayMode(c.LoadConfiguration(c.PorscheConfigPath), c.LoadSpecs(c.PorscheConfigPath), c.Sebring()));
