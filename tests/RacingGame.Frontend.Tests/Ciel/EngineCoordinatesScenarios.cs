@@ -1,7 +1,7 @@
 using System.Numerics;
 using RacingGame.Frontend;
 
-namespace RacingGame.Physics.Headless;
+namespace RacingGame.Frontend.Tests;
 
 // Préréglages de repère moteur : cas de référence, rotations, bits Godot et aller-retour.
 internal static class EngineCoordinatesScenarios

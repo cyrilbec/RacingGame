@@ -5,10 +5,10 @@ using RacingGame.Physics.Contracts;
 using RacingGame.Session;
 using RacingGame.Session.Hosting;
 
-namespace RacingGame.Physics.Headless;
+namespace RacingGame.Harness;
 
 // Mouvement de caméra (CameraMotion) : cas de référence de contrat-mouvement.md, pas de 1/60 s.
-internal static class CameraMotionScenarios
+public static class CameraMotionScenarios
 {
     private const float Dt = 1f / 60f;
     private const float G = 9.80665f;

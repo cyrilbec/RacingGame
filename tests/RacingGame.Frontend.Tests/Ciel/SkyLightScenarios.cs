@@ -1,6 +1,6 @@
 using RacingGame.Frontend.Sky;
 
-namespace RacingGame.Physics.Headless;
+namespace RacingGame.Frontend.Tests;
 
 // Contrôle « ciel : éclairage » : cas de référence de contrat-eclairage-ciel.md (altitude 0, beta = 0,08).
 internal static class SkyLightScenarios

@@ -3,10 +3,10 @@ using RacingGame.Frontend;
 using RacingGame.Host;
 using RacingGame.Session;
 
-namespace RacingGame.Physics.Headless;
+namespace RacingGame.Harness;
 
 // Replay télévisé sans moteur : postes sur la route, poses des plans, montage. Cas de référence de docs/plans/100-replay-tv.
-internal static class ReplayTvScenarios
+public static class ReplayTvScenarios
 {
     private const float Dt = 1f / 60f;
     private const float Rest = 9.81f;

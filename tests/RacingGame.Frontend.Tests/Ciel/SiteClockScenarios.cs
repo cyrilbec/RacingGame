@@ -1,7 +1,7 @@
 using RacingGame.Frontend.Content;
 using RacingGame.Frontend.Sky;
 
-namespace RacingGame.Physics.Headless;
+namespace RacingGame.Frontend.Tests;
 
 // Contrôle « ciel : horloge du site » : heure locale vers UTC (heure d'été, trou, répétition) et lecture de site.json.
 internal static class SiteClockScenarios

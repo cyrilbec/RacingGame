@@ -77,7 +77,6 @@ bord de piste : DebrisCasse
 bord de piste : OptionCoupee
 bord de piste : PanneauCasseRapide
 bord de piste : PlotPercuteParRoue
-bord de piste : ReglageAbsentActif
 bordpiste : table de liaison (rang, parent, famille, clip, liaisons)
 bosses : balayage de mesure (Porsche 992)
 boucle pilote : retard des axes par l'image
@@ -86,13 +85,6 @@ brosse parasite : pas d'alternance de Fx et Mz au-delà du pic (rampe et départ
 carrossage : poussée active en mode physicsModel (quatre voitures, ΔFy avec et sans clés, anciennes clés refusées)
 chocs de carrosserie : fenêtre, réfractaire, frottement, zones, 400 et 1000 Hz, allocations
 chocs de roue : butée, retombée, vibreur, réfractaire, 400 et 1000 Hz, allocations
-ciel : climat (température du jour, interpolation mensuelle, préréglage proposé, brume, air chaud)
-ciel : horloge de séance (instant UTC accéléré, changement d'heure, pas de republication, rejeu)
-ciel : horloge du site (heure locale vers UTC, trou et répétition d'heure d'été, site.json)
-ciel : nuit (lune, phase, étoiles, émissifs, rotation céleste, règle des phares)
-ciel : saisons (feuillage, couleurs d'automne, floraison, décalage en latitude, herbe)
-ciel : éclairage (disque, transmittance, ciel diffus, décalage d'exposition)
-ciel : éphéméride (temps sidéral, soleil, lune, phase, culminations, directions monde)
 client de référence : API seule et besoins couverts (parties sec, pluie et rejeu : aucun fichier, symbole ou jeton interdit, exports appelés ou exemptés, aucun besoin absent ni manque)
 client de référence : couverture des vues (chaque feuille de la vue, de la session, du visuel, chaque export et événement classé)
 client de référence : liaison C (ctypes depuis les en-têtes seuls, tailles et offsets des static_assert, rg_frame_view_size)
@@ -162,10 +154,6 @@ fonctionnalités : désactivées (adversaires, eau, saisons, billes, oiseaux, au
 fonctionnalités complètes (chaque entrée de HostFeatures.All : données, lecture Godot ou dérogation motivée, scénario et ancre de documentation existants ; registre incomplet refusé)
 franchissements chronométrés et reset de la spéciale
 frontend : caméra (cycle des vues, poursuite, convergence du lissage, FOV, zéro allocation)
-frontend : catalogues (véhicules et spéciales via DirectoryContentStore, identifiants et ordre)
-frontend : météo et gomme (extrêmes sec et pluie maximale, lissage monotone, bande droite de 100 m)
-frontend : repères moteur (Godot, Unreal, Unity) : positions, directions, rotations, bits Godot et aller-retour
-frontend : réglages (aller-retour JSON, fichier absent et JSON corrompu ramenés aux défauts, bornes)
 frontière : adversaires (GameHost avec 3 adversaires : OpponentCount, SessionInfo.Opponents, poses finies, roues, 0 octet par Tick)
 frontière : caméra libre (W, Tab, bouton secondaire)
 frontière : champs consommés : écrits par l'hôte (chaque champ feuille de FrameView, sessions factices)
@@ -219,7 +207,6 @@ host : gamehost, peluche (volumes de contact renvoyés à chaque image : même �
 hôte : adversaires IA roulent (GameHost avec 2 adversaires et la capacité de conduite : plus de 30 m depuis la grille en 5 s, 0 octet par Tick)
 hôte : coût par module (séquence de référence, p99 et part du Tick par module ; AVERT au-delà du budget de HostFeatureEntry)
 hôte : vue rejouée identique (session de pluie, deux adversaires, oiseaux, 600 images, changement d'essai à l'image 300 ; empreinte de chaque champ de FrameView égale à testdata/hote-reference.txt hors masque)
-json : configuration, empreintes des véhicules, des surfaces et des spéciales (identiques avant et après le JSON généré)
 l'hôte calcule : équivalence (valeurs publiées = références du plan 79, session Base+ image 400 et commandes hors image)
 lien : autonome (sans lien)
 lien : dialogue (hello, welcome, pid et poignées de fenêtre)
@@ -236,7 +223,6 @@ mobiles bord de piste : empreinte sans configuration
 mobiles bord de piste : rupture et réinitialisation
 mobiles bord de piste : sommeil réveil et snapshot
 mode photo : optique et état
-mouvement caméra : calcul (repos, directions, choc, intensité, cadence, zéro allocation)
 mouvement caméra : hôte (décalage de pose par vue, intensité 0 au bit, habitacle stable sur terrain plat)
 mouvements de la tête du pilote : repos, freinage, virage, choc, bornes
 météo et rejeu : averse x20 enregistrée puis rejouée (solveur et eau), replay sec sans champ, composé inconnu refusé
@@ -361,9 +347,6 @@ rendu : particules réglées par l'hôte (densité, portée des gerbes, capacit�
 rendu : performances graphiques masquées par défaut, réglables (render.set.perf_overlay)
 rendu : réglages traités par les deux clients (case Godot, case Unreal, rg_frame_view.h)
 replay tv : hôte (droite de 600 m, plans 5, 1, 3, 1)
-replay tv : montage (droite à 30 m/s, voiture arrêtée, saut, déterminisme, 0 allocation)
-replay tv : poses (hélicoptère, poste Tele et Ground, roue)
-replay tv : postes (droite, virage à gauche, droite courte, sol relevé, TryLift)
 road_atlanta : franchissements chronométrés et rejeu de la spéciale
 runtime DirectInput : cadence configurée, statut et arrêt du travailleur
 sebring : franchissements chronométrés et rejeu de la spéciale
@@ -399,7 +382,6 @@ vocabulaire : drapeaux au vent (chaque nœud animé est un seul drapeau, 10 m au
 vocabulaire : tous les clients (chaque valeur traitée par chaque client du registre, vocabulaire importé à jour)
 vocabulaire : équivalence (anciennes valeurs retrouvées dans StageLook ; sebring, sebring, road_atlanta, daytona, long_beach)
 vue du ciel : blocs FrameView.Sky et FrameView.Season (mode Actuel, Road Atlanta à 13 h 30 en juin, saisons de janvier et d'octobre, site absent, zéro allocation)
-végétation : aucune couronne ne traverse un mur (long_beach)
 échelle de temps de la boucle : cadence proportionnelle, états identiques au pas près (Porsche 992)
 émissions : burnout à l’arrêt (Porsche 992)
 émissions : conversion des compteurs en particules (reste, plafond, remise de référence)

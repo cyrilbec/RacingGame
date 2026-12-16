@@ -1,7 +1,7 @@
 using RacingGame.Frontend.Sky;
 using RacingGame.Physics.Weather;
 
-namespace RacingGame.Physics.Headless;
+namespace RacingGame.Frontend.Tests;
 
 // Contrôle « ciel : climat » : cas de référence de docs/plans/91-saisons-road-atlanta/contrat-climat.md. Échoue tant que ClimateModel n'est pas écrit.
 internal static class ClimateScenarios

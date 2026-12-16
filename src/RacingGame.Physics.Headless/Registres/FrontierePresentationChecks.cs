@@ -53,7 +53,6 @@ internal static class FrontierePresentationChecks
         c.Run("particules : déterminisme, capacité, reset, sans allocation", ParticuleScenarios.Etat);
         c.Run("particules : apparences (table de l'hôte)", ParticuleScenarios.Apparences);
         c.Run("frontière : équivalence caméras (plan de rejeu, poursuite, cap lissé, embarquée)", FrontierePresentationScenarios.Cameras);
-        c.Run("végétation : aucune couronne ne traverse un mur (long_beach)", () => VegetationMursScenarios.Verify("long_beach"));
         c.Run("frontière : densité de l'herbe (table publiée = loi de référence à 0,01 près, bornes et paliers, JSON de description)", () => GrassDensityScenarios.Verify(c.StagesDirectory));
     }
 }

@@ -3,7 +3,7 @@ using RacingGame.Frontend.Track;
 using RacingGame.Frontend.Weather;
 using RacingGame.Physics.Track;
 
-namespace RacingGame.Physics.Headless;
+namespace RacingGame.Frontend.Tests;
 
 // Météo et gomme sans moteur : extrêmes sec et pluie maximale, lissage monotone, bande droite de 100 m.
 internal static class FrontendWeatherScenarios

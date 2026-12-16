@@ -1,6 +1,6 @@
 using RacingGame.Frontend.Content;
 
-namespace RacingGame.Physics.Headless;
+namespace RacingGame.Frontend.Tests;
 
 // Catalogues sans moteur : mêmes identifiants et même ordre que les dossiers du client.
 internal static class FrontendContentScenarios

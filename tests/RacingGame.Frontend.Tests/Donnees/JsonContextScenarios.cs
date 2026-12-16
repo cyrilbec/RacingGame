@@ -9,7 +9,7 @@ using RacingGame.Physics.Surfaces;
 using RacingGame.Physics.Track;
 using RacingGame.Session;
 
-namespace RacingGame.Physics.Headless;
+namespace RacingGame.Frontend.Tests;
 
 /// <summary>
 /// json : configuration. Empreinte canonique de ce que lisent les chargeurs JSON (véhicules, catalogue de surfaces, spéciales) :

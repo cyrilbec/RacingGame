@@ -1,7 +1,7 @@
 using System.Numerics;
 using RacingGame.Frontend.Sky;
 
-namespace RacingGame.Physics.Headless;
+namespace RacingGame.Frontend.Tests;
 
 // Contrôle « ciel : nuit » : cas de référence de contrat-nuit-modele.md (altitude 0, beta = 0,08). Échoue tant que le prompt 03 n'est pas fait.
 internal static class NightSkyScenarios

@@ -29,7 +29,6 @@ internal static class TracksideChecks
         c.Run("mobiles bord de piste : GrilleIdentiqueBoucle", () => MobileObjectScenarios.GrilleIdentiqueBoucle(Path.Combine(c.StagesDirectory, "sebring"), c.LoadConfiguration(c.VehicleManifest(c.ReferenceVehicle)), c.LoadSpecs(c.PorscheConfigPath)));
         c.Run("bord de piste : ConeProjete", () => BordDePisteScenarios.ConeProjete(Path.Combine(c.StagesDirectory, "sebring")));
         c.Run("bord de piste : PlotPercuteParRoue", () => BordDePisteScenarios.PlotPercuteParRoue(Path.Combine(c.StagesDirectory, "sebring"), c.LoadSpecs(c.VehicleManifest("indycar_2026_road"))));
-        c.Run("bord de piste : ReglageAbsentActif", BordDePisteScenarios.ReglageAbsentActif);
         c.Run("bord de piste : PanneauCasseRapide", () => BordDePisteScenarios.PanneauCasseRapide(Path.Combine(c.StagesDirectory, "sebring")));
         c.Run("bord de piste : OptionCoupee", () => BordDePisteScenarios.OptionCoupee(Path.Combine(c.StagesDirectory, "sebring"), c.LoadConfiguration(c.VehicleManifest(c.ReferenceVehicle)), c.LoadSpecs(c.PorscheConfigPath)));
         c.Run("bord de piste : DebrisCasse", () => BordDePisteScenarios.DebrisCasse(Path.Combine(c.StagesDirectory, "sebring")));

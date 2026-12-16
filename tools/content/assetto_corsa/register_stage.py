@@ -22,7 +22,7 @@ sys.path.insert(0, str(HERE.parent))
 import audit_stage  # noqa: E402
 
 FRONTIER = "src/RacingGame.Physics.Headless/FrontiereRejeuScenarios.cs"
-CONTEXT = "src/RacingGame.Physics.Headless/JsonContextScenarios.cs"
+CONTEXT = "tests/RacingGame.Frontend.Tests/Donnees/JsonContextScenarios.cs"
 README = "content/stages/README.md"
 README_ANCHOR = "## Importer un circuit Assetto Corsa"
 

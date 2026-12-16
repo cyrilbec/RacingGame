@@ -3,7 +3,7 @@ using System.Text.Json;
 using RacingGame.Frontend.Content;
 using RacingGame.Frontend.Scene;
 
-namespace RacingGame.Physics.Headless;
+namespace RacingGame.Frontend.Tests;
 
 /// <summary>
 /// Aucune couronne d'arbre ne traverse un mur (<c>obstacles.json</c>) : sur une piste en ville, tout l'espace roulant est entre les murs.

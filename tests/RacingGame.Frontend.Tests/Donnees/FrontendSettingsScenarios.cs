@@ -1,6 +1,6 @@
 using RacingGame.Frontend.Settings;
 
-namespace RacingGame.Physics.Headless;
+namespace RacingGame.Frontend.Tests;
 
 // Réglages JSON : aller-retour, fichier absent et JSON corrompu ramenés aux défauts, bornes.
 internal static class FrontendSettingsScenarios

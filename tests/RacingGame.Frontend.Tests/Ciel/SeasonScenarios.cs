@@ -1,6 +1,6 @@
 using RacingGame.Frontend.Sky;
 
-namespace RacingGame.Physics.Headless;
+namespace RacingGame.Frontend.Tests;
 
 // Contrôle « ciel : saisons » : cas de référence de docs/plans/91-saisons-road-atlanta/contrat-phenologie.md. Échoue tant que SeasonModel n'est pas écrit.
 internal static class SeasonScenarios

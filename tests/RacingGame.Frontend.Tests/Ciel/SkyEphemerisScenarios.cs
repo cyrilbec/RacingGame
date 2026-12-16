@@ -1,7 +1,7 @@
 using System.Numerics;
 using RacingGame.Frontend.Sky;
 
-namespace RacingGame.Physics.Headless;
+namespace RacingGame.Frontend.Tests;
 
 // Contrôle « ciel : éphéméride » : temps sidéral, soleil, lune, phase, directions monde (contrat-ephemeride.md).
 internal static class SkyEphemerisScenarios

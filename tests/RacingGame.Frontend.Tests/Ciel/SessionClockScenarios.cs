@@ -3,7 +3,7 @@ using RacingGame.Physics.Track;
 using RacingGame.Physics.Weather;
 using RacingGame.Session.Replay;
 
-namespace RacingGame.Physics.Headless;
+namespace RacingGame.Frontend.Tests;
 
 // Contrôle « ciel : horloge de séance » : cas de référence de docs/plans/90-temps-qui-avance/contrat-horloge-seance.md.
 internal static class SessionClockScenarios
