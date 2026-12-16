@@ -83,7 +83,7 @@ internal static partial class StageOccluders
     /// <summary>Code du shader suivi de celui de ses inclusions.</summary>
     private static string Expand(string code, HashSet<string> seen)
     {
-        string all = Comments().Replace(code, "");
+        string all = Comments().Replace(code, static m => m.Value[0] == '"' ? m.Value : "");
         foreach (Match include in Includes().Matches(all))
         {
             string path = include.Groups[1].Value;
@@ -96,7 +96,8 @@ internal static partial class StageOccluders
     [GeneratedRegex(@"\bdiscard\b|\bALPHA(_SCISSOR_THRESHOLD|_HASH_SCALE)?\s*[-+*/]?=[^=]|\b(VERTEX|POSITION)(\.[xyz]+)?\s*[-+*/]?=[^=]")]
     private static partial Regex CutsOrMoves();
 
-    [GeneratedRegex(@"//[^\n]*|/\*.*?\*/", RegexOptions.Singleline)]
+    // Les chaînes sont reconnues pour être conservées : « res://… » ne doit pas être pris pour un début de commentaire.
+    [GeneratedRegex("\"[^\"\\n]*\"|//[^\\n]*|/\\*.*?\\*/", RegexOptions.Singleline)]
     private static partial Regex Comments();
 
     [GeneratedRegex("#include\\s+\"([^\"]+)\"")]
