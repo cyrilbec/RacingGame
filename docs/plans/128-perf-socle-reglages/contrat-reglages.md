@@ -42,11 +42,12 @@ Valeurs de départ, revues par la dernière mesure de chaque plan. Les autres pr
 - `RenderSettingTable.Effective(setting, quality, stored, engine)` rend `stored` s'il est choisi, sinon le préréglage ci-dessus ; `Auto` seulement pour un réglage que l'hôte ne décide pas. `PresetValue` s'appuie sur la même table (plus de copie pour ces réglages).
 - `AppliedByHost` gagne `MirrorCadence` (prompt 03) et `GodotBodyReflectionRefresh` (prompt 04, quand Godot obéit à `ProbeDue`) : l'hôte les applique par le planning. `IsDecidedByHost(setting)` = `AppliedByHost` ou l'un des réglages du tableau ci-dessus (les clients appliquent la valeur décidée).
 - Contrat : `IHostRenderSettings.EffectiveRenderSetting(HostRenderSetting)` avec `[NativeExport("rg_host_render_setting_effective")]` ; export natif de même forme que `rg_host_render_setting` (poignée nulle ou rang inconnu : -2). `HostSettings.Open(dossier, moteur = Godot)` porte le moteur. Réglage hors moteur : `Auto`. `RG_API_VERSION` 29.
+- Sous Godot, `EffectiveRenderSetting(SunShadowDistance)` rend la valeur finale : `GodotShadowDistance` s'il est choisi, sinon le choix ou le préréglage de `SunShadowDistance`. Test de la preuve 1 étendu à cette priorité ; Unreal inchangé.
 - Lecture client : une fois au chargement, comme le cache actuel (jamais par image).
 
 ## Application par les clients
 
-- Godot (`RenderSettingsApply`, accesseur `Decided(setting)` lisant l'export, mis en cache) : `ResolutionScale` -> `Scaling3DScale = valeur / 100` ; `GodotUpscaler` -> `Scaling3DMode` (`Pick` existant) ; `FrameRateLimit` -> `Engine.MaxFps`, sauf `DisplayServer.GetName() == "headless"` ; `GodotMirrorResolution` lu par `VehicleMirrors` ; `SunShadowCascades` -> `DirectionalShadowMode` (1 orthogonal, 2 deux découpes, 4 quatre) ; `SunShadowDistance` -> `DirectionalShadowMaxDistance`, sauf `GodotShadowDistance` choisi. `MirrorContent`, `MirrorShadows`, `StaticShadows` : `case` avec `break` et commentaire « lu par … (plan 130 ou 131) ». Supprimer de `RenderQualitySettings.Apply` les lignes `Scaling3DMode`, `Scaling3DScale` et `DirectionalShadowMaxDistance` ; `BodyProbeInterval` et le `case GodotBodyReflectionRefresh` disparaissent au prompt 04.
+- Godot (`RenderSettingsApply`, accesseur `Decided(setting)` lisant l'export, mis en cache) : `ResolutionScale` -> `Scaling3DScale = valeur / 100` ; `GodotUpscaler` -> `Scaling3DMode` (`Pick` existant) ; `FrameRateLimit` -> `Engine.MaxFps`, sauf `DisplayServer.GetName() == "headless"` ; `GodotMirrorResolution` lu par `VehicleMirrors` ; `SunShadowCascades` -> `DirectionalShadowMode` (1 orthogonal, 2 deux découpes, 4 quatre) ; `SunShadowDistance` -> `DirectionalShadowMaxDistance` (valeur finale décidée par l'hôte, le client applique seulement). `MirrorContent`, `MirrorShadows`, `StaticShadows` : `case` avec `break` et commentaire « lu par … (plan 130 ou 131) ». Supprimer de `RenderQualitySettings.Apply` les lignes `Scaling3DMode`, `Scaling3DScale` et `DirectionalShadowMaxDistance` ; `BodyProbeInterval` et le `case GodotBodyReflectionRefresh` disparaissent au prompt 04.
 - Unreal (`RacingRender::Decided(id)`, chargé comme `SetSetting`) : `ResolutionScale` -> `r.ScreenPercentage` dans `ApplyQuality` (colonne `ScreenPercentage` supprimée) ; `FrameRateLimit` -> `t.MaxFPS` ; `UnrealMirrorResolution` lu par `RacingMirrors` ; `SunShadowCascades` -> `r.Shadow.CSM.MaxCascades` et propriété du soleil ; `SunShadowDistance` -> distance de la lumière du soleil (mètres vers centimètres, conversion existante). Mêmes `case` neutres pour les trois autres.
 - Les deux clients : aucune table de préréglage, aucune formule recopiée ; `doublons-formules.txt` ne grossit pas.
 
@@ -54,7 +55,7 @@ Valeurs de départ, revues par la dernière mesure de chaque plan. Les autres pr
 
 - `StaticShadows` (tous moteurs) : « Sans effet : aucun précalcul d'ombres fourni » (plan 131 retire la ligne).
 - `MirrorShadows` sous Godot : « Sans effet sous Godot : pas de coupure d'ombre par caméra » (plan 130 retire la ligne si la faisabilité est prouvée).
-- `SunShadowDistance` sous Godot : « Sans effet : « Distance des ombres » (Godot) est fixée » quand `GodotShadowDistance` est choisi.
+- `SunShadowDistance` sous Godot : « Sans effet : « Distance des ombres » (Godot) est fixée » quand `GodotShadowDistance` est choisi (priorité décidée par l'hôte).
 
 ## Aide (`OptionHelp`)
 

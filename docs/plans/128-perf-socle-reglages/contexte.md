@@ -13,10 +13,10 @@ Conception du plan 128 (campagne `perf-affichage`, premier plan). Jamais lu par 
 ## Décisions prises seul
 
 - A1 à A7 de la campagne reprises telles quelles. A1 : export `rg_host_render_setting_effective` ; seuls les réglages de la campagne migrent (borné, réversible).
-- A6 lue ainsi : les choix du plafond restent ceux de la table (A3 : rien ne disparaît) ; le préréglage Haut vaut 120 (fiche : concessions actives dans Haut), Ultra 0 ; réversible par une ligne de table.
+- A6 lue ainsi : les choix du plafond restent ceux de la table (A3 : rien ne disparaît) ; le préréglage Haut vaut 120 (fiche : concessions actives dans Haut), Ultra 0 ; réversible par une ligne de table. Décision du coordinateur : le défaut du réglage reste `Auto`, le préréglage Haut vaut 120 et Ultra 0 ; l'essai final doit mentionner le plafond de 120 i/s actif en Haut.
 - `VerticalSync` **non migré** (feuille de route : migré) : aucun gain attendu et la valeur du projet Unreal est inconnue ; le préréglage reste « valeur du projet » dans les deux clients.
 - `MirrorCadence` et `GodotBodyReflectionRefresh` deviennent `AppliedByHost` : l'hôte décide (préréglage compris) et publie `FrameView.RenderSchedule` ; les clients obéissent à `MirrorsDue` et `ProbeDue`, sans `case` ni formule. La sonde garde son rendu actuel, déclenché par `ProbeDue` à la place de `_bodyProbeFrame % intervalle` ; l'étalement par face reste au plan 130.
-- Cascades et distance des ombres du soleil (`SunShadowCascades`, `SunShadowDistance`) sont appliquées ici, par les deux clients : le plan 131 n'a plus que le précalcul. `GodotShadowDistance` (existant) prime sur `SunShadowDistance` sous Godot s'il est choisi.
+- Cascades et distance des ombres du soleil (`SunShadowCascades`, `SunShadowDistance`) sont appliquées ici, par les deux clients : le plan 131 n'a plus que le précalcul. `GodotShadowDistance` (existant) prime sur `SunShadowDistance` sous Godot s'il est choisi : règle dans l'hôte (`EffectiveRenderSetting` rend la valeur finale), le client applique seulement.
 - Réglages sans effet tant que leur plan n'a pas fusionné : `StaticShadows` (plan 131) et `MirrorShadows` sous Godot (plan 130, A7) reçoivent un motif « Sans effet » dans `OptionCatalog.RenderRules` ; chacun de ces plans retire sa seule ligne. `MirrorContent` et `MirrorCadence` n'ont d'effet qu'avec le plan 130 (risque accepté : plan 130 parqué = options inertes).
 - `SmallSceneryMeters` : constante du cœur `SceneRules`, copie `SceneConstants`, macro `RG_SMALL_SCENERY_METERS` (comme `RibbonCellMeters`) ; Godot la lit, Unreal la lira au plan 130 (aucun contrôle ne l'exige avant).
 - Champs de la ligne `RG_PERF` ajoutés : `cpu_jeu_ms`, `cpu_rendu_ms`, `cpu_rhi_ms` (la feuille de route disait `jeu_ms`, déjà pris).
@@ -30,3 +30,4 @@ Conception du plan 128 (campagne `perf-affichage`, premier plan). Jamais lu par 
 ## Suite
 
 Plans 130 (rétroviseur et sonde, consomme `RenderSchedule`, `MirrorContent`, `MirrorShadows`, `SmallSceneryMeters`), 131 (précalcul des ombres, `StaticShadows`), 132 (décors : rangs 117 à 120 réservés), 133 (rang 121 réservé).
+- Pas de banc de cadence au plan : le module de planning est dans le tick de présentation (décision du coordinateur) ; banc obligatoire seulement si le pas physique ou la boucle temps réel est touché.

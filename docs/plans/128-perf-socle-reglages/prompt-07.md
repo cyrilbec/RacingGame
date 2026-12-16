@@ -9,7 +9,7 @@ Contrats à lire : [contrat-preuves.md](contrat-preuves.md).
 - Godot (une seule construction, puis `-NoBuild`) :
   1. `./tools/godot/perf-ablation.ps1 -MainThread -Seconds 30` (préréglage Haut décidé par l'hôte).
   2. `./tools/godot/perf-ablation.ps1 -MainThread -Seconds 30 -NoBuild -Set "resolution_scale=100"` (équivalent de l'avant : FSR 2 sans réduction).
-  Relever médiane et p99 de l'image, GPU, CPU du fil principal.
+  Relever médiane et p99 de l'image, GPU, CPU du fil principal. Relire la ligne `INFO` après chaque mesure : limite d'images 0 et synchro coupée ; absente ou autre = `Bloqué (échec : la mesure applique un plafond)`.
 - Unreal : `./tools/unreal/prepare.ps1`, `./tools/unreal/build.ps1`, puis
   1. `./tools/unreal/perf-unreal.ps1 -Tag 128-apres-haut -Set "unreal_dynamic_resolution=0"` ;
   2. `./tools/unreal/perf-unreal.ps1 -Tag 128-equiv-avant -Set "unreal_dynamic_resolution=0|resolution_scale=100|frame_rate_limit=0"`.
