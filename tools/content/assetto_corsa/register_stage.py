@@ -46,9 +46,9 @@ def frontier(text, stage_id):
 
 
 def headless_output(root):
-    command = ["dotnet", "run", "--project", "src/RacingGame.Physics.Headless", "-c", "Release", "--",
-               "--vehicles", "content/vehicles"]
-    result = subprocess.run(command, cwd=root, env=dict(os.environ, RG_ONLY="json"), capture_output=True)
+    command = ["dotnet", "test", "tests/RacingGame.Frontend.Tests", "-c", "Release",
+               "--filter", "FullyQualifiedName~JsonContext"]
+    result = subprocess.run(command, cwd=root, capture_output=True)
     return result.stdout + result.stderr
 
 

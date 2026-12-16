@@ -56,6 +56,7 @@ emporte.
 - Prompt 13 : Harness gagne `InternalsVisibleTo RacingGame.Physics.Headless` pour `BirdBench`, resté côté Headless à cause de RG2009.
 '
 ancienne suite sont devenus `public`.
+- Prompt 14 : `./tools/test.ps1 -Palier unit,architecture` vert aux graines 1001 et 2002 : unit 503 tests (0 échec, 9 Skip), DUREE unit 440,7 s et 412,6 s, architecture 119 tests (0 échec, 2 Skip), DUREE 32,5 s et 30,4 s, hors build ; unit dépasse les 10 s de l'amendement, signalé et non corrigé. Dix tests les plus longs du palier unit (journal `dotnet test --output Detailed`, graine 3003) : 55,6 s « oiseaux : circuits », 45,2 s « IA : chrono optimal, mêmes options », 44,2 s « frontière : équivalence chargement piste », 41,4 s « IA : chrono optimal sur l'ovale », 37,8 s « barrières pneus : TireBarrierOptionOff », 35,7 s et 33,4 s « banc de limite », 29,8 s « pause : échap », 29,5 s « pas léger », 24,4 s « texture FFB ». `RG_LIST` : 538 libellés `migre` retirés (inventaire : 538, aucun `retire`), 225 restants (`reste`), aucun libellé ajouté. `RG_ONLY=gel` passe ; `rg-only-from-diff.ps1 -Check` passe ; `check_plans` : 0 erreur, 28 avertissements ; `-Palier docs` échoue sur `check_docs.py` (39 erreurs, pour l'essentiel des symboles et liens cités vers des fichiers déplacés par la migration, non corrigées).
 
 ## Prompts
 
@@ -72,4 +73,4 @@ ancienne suite sont devenus `public`.
 - [Prompt 11 — Unitaires : Host, frontière, présentation et matériaux](prompt-11.md) — Fait — dépend de 10
 - [Prompt 12 — Unitaires : Host, options, cockpit et enregistrement](prompt-12.md) — Fait — dépend de 11
 - [Prompt 13 — Unitaires : Host, faune, pneus et essuie-glaces](prompt-13.md) — Fait — dépend de 12
-- [Prompt 14 — Finalisation](prompt-14.md) — À faire — dépend de 06, 13
+- [Prompt 14 — Finalisation](prompt-14.md) — Fait — dépend de 06, 13

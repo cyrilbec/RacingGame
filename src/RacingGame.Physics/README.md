@@ -231,7 +231,7 @@ La boîte est choisie une fois par `GearboxBehavior.From(kind)` (`GearboxKind` n
   - Lectures : `DropVelocityGlass`, `SmallDropVelocityGlass`, `DropOffsetGlass`, `SmallDropOffsetGlass`, `RenewPhase`, `FlowDirectionGlass` (dérivé de la vitesse des grosses gouttes). Par balai : `BladeLoad(int)` (charge de la lame, eau portée), dépôt en fin de course, `EdgeWater(int, bool)` (bord net côté max ou min), `BladeDirection(int)`, `SinceWipe(int)` (temps depuis le passage du balai), remplissage entre balayages.
   - Contrôles : `WindscreenScenarios.VerifyDrops` et `VerifyBlades`. Le branchement client et le shader sont décrits dans [Client, Pluie et pare-brise](../clients/RacingGame.Client.Godot/Track/README.md#pluie-et-pare-brise).
 
-Contrôles : scénarios Headless « essuie-glaces » (voir [Headless](../RacingGame.Physics.Headless/README.md#essuie-glaces-pare-brise-et-pluie)).
+Contrôles : tests unitaires « essuie-glaces » (`tests/RacingGame.Physics.Tests/Essuie-glaces/`).
 
 ## Essuie-glace passif
 

@@ -134,11 +134,11 @@ Godot et Unreal la suivent à l'identique. Coordonnées en pixels de l'image, or
 
 ## Règles
 
-« Vérifié » renvoie au contrôle qui échoue en cas d'écart ; `ArchitectureScenarios` (`tests/RacingGame.Architecture.Tests/Projets/ArchitectureScenarios.cs`) porte les tests d'architecture « architecture : ».
+« Vérifié » renvoie au contrôle qui échoue en cas d'écart. Les règles de frontière et d'architecture sont testées par deux projets du palier `architecture` : `tests/RacingGame.Architecture.Tests` (`Projets/ArchitectureScenarios.cs`, tests « architecture : » et « frontière : ») et `tests/RacingGame.Analyzers.Tests` (règles Roslyn RG…). Lancement : `./tools/test.ps1 -Palier architecture`.
 
 ### Dépendances
 
-- Les références de projet sont exactement celles du tableau (source unique : `src/ProjectGraph.props` ; vérifié au build par `src/Directory.Build.targets`, erreur `RG0001`, et par le scénario « architecture »). Ajouter un projet, une référence ou un paquet modifie ce fichier et ce document dans le même changement. Aucune violation n'est tolérée.
+- Les références de projet sont exactement celles du tableau (source unique : `src/ProjectGraph.props` ; vérifié au build par `src/Directory.Build.targets`, erreur `RG0001`, et par le palier `architecture`). Ajouter un projet, une référence ou un paquet modifie ce fichier et ce document dans le même changement. Aucune violation n'est tolérée.
 - Le contrat d'hôte ne porte pas de logique : tout membre à corps y est l'erreur `RG1005`, sauf dans les types utilitaires de `src/contrat-utilitaires.txt` (liste fermée) et les constructeurs qui n'affectent que des champs (vérifié au build par `RacingGame.Analyzers`).
 - Parité contrat et API C : tout membre d'une interface publique du contrat porte `[NativeExport("rg_…")]` nommant un `EntryPoint` de `Host.Native` (vérifié au build de `Host.Native`, erreur `RG1003`). `rg_host.h` déclare exactement les `EntryPoint` (`RG1004`) et `rg_frame_view.h` est celui que produit `HeaderGenerator` (`RG0004` ; régénérer : `dotnet run --project src/RacingGame.HeaderGenerator -c Release -- --write`).
 - `Session` ne référence pas `AI` : l'IA est câblée par l'hôte (`Host` → `AI`), la composition reçoit la fabrique de pilotes par `SessionCompositionRequest.OpponentDriverFactory` (vérifié : `ProjectGraph.props`).
