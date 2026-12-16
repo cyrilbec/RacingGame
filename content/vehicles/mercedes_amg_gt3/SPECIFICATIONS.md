@@ -266,7 +266,7 @@ Mesures `--calibrate`, `CAL_BALANCE=1`, `CAL_TRAIL=1`, `CAL_TRAIL_CLOSED=1`. D6 
 
 Cibles, bandes et écarts communs aux trois voitures (L9, L10, F1, tour lancé du pilote, T10) : [Références de calibrage](../../../docs/calibration-references.md#écarts-connus).
 
-- Cibles de `src/RacingGame.Physics.Headless/targets/mercedes_amg_gt3.json` : 58 cibles, 6 bloquantes (`sourced`), 52 `estimate` (dont M1, D1-D10, W1-W7, W12-W14, W16, E1-E5, T1-T10, F1-F3, L1-L12 : aucune cible du banc de limite n'est `validated`).
+- Cibles de `src/RacingGame.Harness/targets/mercedes_amg_gt3.json` : 58 cibles, 6 bloquantes (`sourced`), 52 `estimate` (dont M1, D1-D10, W1-W7, W12-W14, W16, E1-E5, T1-T10, F1-F3, L1-L12 : aucune cible du banc de limite n'est `validated`).
 - L10 (angle de volant à 2·α_pic, [10-60] °) : 147 °, hors bande, cible contestée (même cause que la GT3 R) ; aucune source ne corrige la bande.
 - F1 (couple de colonne à 1 g, R 80 m) : 39,6 N·m contre [5-25] : aucune assistance de direction dans le manifeste ni le solveur.
 - Freinage : répartition de couple de 3300 / 1900 N·m par roue (63 % à l'avant) calée sur D4 (1,68 g, bande [1,35-1,70], au bord) ; frein, rapports, voies et courbe moteur du mod restent des estimations.
@@ -282,7 +282,7 @@ Cibles, bandes et écarts communs aux trois voitures (L9, L10, F1, tour lancé d
 
 ## Groupe motopropulseur
 
-Sources : S1, S2, S8 à S12 (liste sources.md supprimée du dépôt, historique git : 0a6d8488). Aucune mesure exécutée au prompt 11 : valeurs sourcées ou estimées, non ajustées sur une voiture complète. Essais G1 à G6 et B1 à B3 à lancer par `RG_ONLY="calibrage|gt3|cup|empreinte"`.
+Sources : S1, S2, S8 à S12 (liste sources.md supprimée du dépôt, historique git : 0a6d8488). Aucune mesure exécutée au prompt 11 : valeurs sourcées ou estimées, non ajustées sur une voiture complète. Essais G1 à G6 et B1 à B3 à lancer par `./tools/test.ps1 -Palier unit -Only PowertrainBench` (banc de calibrage du groupe motopropulseur).
 
 | Paramètre | Valeur | Source | Incertitude / statut |
 |---|---|---|---|

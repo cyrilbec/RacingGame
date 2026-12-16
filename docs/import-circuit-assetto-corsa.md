@@ -7,7 +7,7 @@ Pour un import mené entièrement par un agent, jusqu'à un seul essai en jeu av
 ## 1. Prérequis
 
 - Python 3 avec NumPy et Pillow (`python -m pip install numpy pillow`).
-- .NET (SDK compatible avec `src/RacingGame.Physics.Headless`), utilisé par les étapes de contrôle et de cartes.
+- .NET (SDK compatible avec `src/RacingGame.DevTools`), utilisé par les étapes de contrôle et de cartes.
 - Godot 4.7.2 .NET, seulement pour `-ImportGodot`. Le chemin par défaut est `Godot_exe/Godot_v4.7.2-stable_mono_win64_console.exe` ; `RACINGGAME_GODOT` indique un autre emplacement ; s'il désigne l'exécutable graphique, les scripts d'import, de capture et de cuisson prennent la console voisine.
 - Le mod est rangé **hors** de `src/clients/RacingGame.Client.Godot/`. Godot importerait sinon ses textures et ses `.kn5`. Un `.gdignore` dans le dossier du mod est une autre solution.
 
@@ -47,7 +47,7 @@ Chaque étape est chronométrée. La commande s'arrête au premier échec, avec 
 
 1. **Identifiant** : vérifie qu'un package de même `id` n'existe pas déjà, sauf avec `-Force`.
 2. **Import** : `import_ac_track.py` écrit `stage.json`, `route.json`, `terrain.bin`, `obstacles.json`, le GLB visuel, `materials.json` (sols multicouches) et `attribution.json`, puis le rapport JSON dans `artifacts/ac-import/<id>/`. Le journal complet est dans `import.log` ; seuls les avertissements s'affichent.
-3. **Headless** : compile `src/RacingGame.Physics.Headless`.
+3. **Outils** : compile `src/RacingGame.DevTools`.
 4. **Cartes** (sauf `-SkipMaps`) : construit la carte de drainage, puis la carte de gomme.
 5. **Contrôle** : charge le package avec le chargeur du jeu. Le code de retour 0 est exigé.
 6. **Cuisson** : `tools/content/bake-road-uv.ps1 -Stage <id> -SkipGodot` cuit les coordonnées de route dans le GLB et écrit `road_materials.json`, avant le rangement (voir ci-dessous).
@@ -141,10 +141,10 @@ python -I -m unittest discover -s tools/content/assetto_corsa -p "test_*.py"
 
 Le mini-mod synthétique est construit par `ac_track_fixture.py` pendant les tests. Il couvre les circuits, les layouts, les spéciales, les clés inconnues, les instances, l'audit, l'inventaire et l'inscription. Il n'a pas besoin de fichiers AC réels.
 
-Contrôle headless d'un package :
+Chargement d'un package par le chargeur du jeu :
 
 ```powershell
-dotnet run --project src/RacingGame.Physics.Headless -c Release -- --stages content/stages --stage sebring
+dotnet run --project src/RacingGame.DevTools -c Release -- --stages content/stages --road-frames sebring artifacts/sebring-frames.json
 ```
 
 ## 8. Import autonome et validation

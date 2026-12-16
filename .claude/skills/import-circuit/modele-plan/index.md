@@ -12,7 +12,7 @@ Objectif : circuit `{ID}` jouable et validé sans l'utilisateur, prêt pour un s
 
 - Mod (lecture seule) : `{TRACK}` ; layout : {LAYOUT} ; identifiant : `{ID}`.
 - Aucune question à l'utilisateur ; décisions écrites dans le compte rendu. Itérer avec `-NoStore`, ne rien ranger.
-- Validation : exception à `AGENTS.md` ; ni suite headless complète ni `verify-quick`, portes du contrat et `RG_ONLY` ciblés.
+- Validation : exception à `AGENTS.md` ; ni palier complet ni `verify-quick`, portes du contrat et `-Only` ciblés.
 
 ## Contrats figés
 

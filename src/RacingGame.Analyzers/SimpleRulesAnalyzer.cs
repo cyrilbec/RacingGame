@@ -16,13 +16,12 @@ namespace RacingGame.Analyzers;
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class SimpleRulesAnalyzer : DiagnosticAnalyzer
 {
-    private const string Headless = "RacingGame.Physics.Headless";
     private const string Harness = "RacingGame.Harness";
     private const string PauseOwner = "RacingGame.Host.PauseArbiter";
     private const string LoopType = "RacingGame.Session.RealtimePhysicsLoop";
 
     private static readonly string[] NativeCallers = { "RacingGame.Session", "RacingGame.Audio.Fmod", "RacingGame.Controls.DirectInput" };
-    private static readonly string[] PauseExempt = { "RacingGame.Session", Headless, "RacingGame.Bench" };
+    private static readonly string[] PauseExempt = { "RacingGame.Session", "RacingGame.Bench" };
 
     private static readonly DiagnosticDescriptor Friends = ProjectScope.Rule("RG2001", "InternalsVisibleTo");
     private static readonly DiagnosticDescriptor PInvoke = ProjectScope.Rule("RG2002", "Code natif");
@@ -57,10 +56,10 @@ public sealed class SimpleRulesAnalyzer : DiagnosticAnalyzer
             if (attribute.AttributeClass?.ToDisplayString() != "System.Runtime.CompilerServices.InternalsVisibleToAttribute") continue;
             string full = attribute.ConstructorArguments.Length > 0 ? attribute.ConstructorArguments[0].Value as string ?? "" : "";
             string friend = full.Split(',')[0].Trim();
-            if (friend == Headless || friend == Harness || friend == "RacingGame.Bench" || friend.StartsWith("RacingGame.", StringComparison.Ordinal) && friend.EndsWith(".Tests", StringComparison.Ordinal)) continue;
+            if (friend == Harness || friend == "RacingGame.Bench" || friend.StartsWith("RacingGame.", StringComparison.Ordinal) && friend.EndsWith(".Tests", StringComparison.Ordinal)) continue;
             Location location = attribute.ApplicationSyntaxReference?.GetSyntax(context.CancellationToken).GetLocation() ?? Location.None;
             context.ReportDiagnostic(Diagnostic.Create(Friends, location,
-                $"{context.Compilation.AssemblyName} ouvre ses types internes à {friend} : seul {Headless}, {Harness}, RacingGame.Bench ou un projet RacingGame.*.Tests y a droit"));
+                $"{context.Compilation.AssemblyName} ouvre ses types internes à {friend} : seul {Harness}, RacingGame.Bench ou un projet RacingGame.*.Tests y a droit"));
         }
     }
 

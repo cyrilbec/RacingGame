@@ -5,7 +5,7 @@ namespace RacingGame.Harness;
 /// <summary>
 /// Environnement fixé au démarrage de chaque processus du banc, pour qu'un verdict ne dépende pas de la machine : culture
 /// invariante (nombres affichés et relus avec un point, quelle que soit la culture de Windows). RG_CULTURE=&lt;nom&gt; impose une
-/// autre culture, pour prouver qu'aucun verdict ni aucune valeur n'en dépend (tools/compare-headless.ps1).
+/// autre culture, pour prouver qu'aucun verdict ni aucune valeur n'en dépend (tools/test-passes.ps1).
 /// </summary>
 public static class HeadlessEnvironment
 {

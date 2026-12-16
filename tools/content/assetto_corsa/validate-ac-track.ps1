@@ -3,7 +3,7 @@
 Valide un circuit importé sans l'utilisateur : audit des données, chrono, tours d'IA, puis client Godot et captures.
 
 .DESCRIPTION
-Portes : V1 audit_stage.py ; V2 chrono et rejeu headless ; V3 tours d'IA des trois voitures (tous terminés, temps à 20 % au plus
+Portes : V1 audit_stage.py ; V2 chrono et rejeu ; V3 tours d'IA des trois voitures (tous terminés, temps à 20 % au plus
 du meilleur) ; avec -Godot : V4 import des ressources, V5 rejeu d'un tour dans le client, V6 arbres 3D ; avec -Capture : V7 captures
 du tour (fenêtre Godot requise) et planche ; avec -Recipes : V8 non-régression de l'importeur sur tous les circuits livrés.
 Une porte non demandée s'affiche « NON LANCE » : le circuit n'est complet qu'avec -Godot -Capture -Recipes.
@@ -39,7 +39,6 @@ New-Item -ItemType Directory -Force -Path $out | Out-Null
 $stagesRoot = [IO.Path]::GetFullPath([IO.Path]::Combine($repository, $Stages))
 $stageDir = Join-Path $stagesRoot $Stage
 $client = Join-Path $repository 'src/clients/RacingGame.Client.Godot'
-$dll = Join-Path $repository 'src/RacingGame.Physics.Headless/bin/Release/net10.0/RacingGame.Physics.Headless.dll'
 $devToolsDll = Join-Path $repository 'src/RacingGame.DevTools/bin/Release/net10.0/RacingGame.DevTools.dll'
 $recipePath = Join-Path $PSScriptRoot "recipes/$Stage.json"
 $waivers = $null
@@ -94,17 +93,16 @@ try {
     Get-Content -LiteralPath $log -Encoding UTF8 | Where-Object { $_ -match '^(FAIL|AVERT|DEROG|AUDIT)' } | ForEach-Object { Write-Host "  $_" }
     Add-Porte 'V1' $(if ($code -eq 0) { 'PASS' } else { 'FAIL' }) "audit $Phase (journal : $log)"
 
-    $log = Join-Path $out 'build.log'
-    if ((Invoke-Journal 'dotnet' @('build', 'src/RacingGame.Physics.Headless', '-c', 'Release', '-v', 'q', '-nologo') $log) -ne 0) { throw "compilation du banc headless (journal : $log)" }
     $log = Join-Path $out 'build-devtools.log'
     if ((Invoke-Journal 'dotnet' @('build', 'src/RacingGame.DevTools', '-c', 'Release', '-v', 'q', '-nologo') $log) -ne 0) { throw "compilation des outils (journal : $log)" }
-    $base = @($dll, '--vehicles', (Join-Path $repository 'content/vehicles'), '--stages', $stagesRoot)
+    $tools = @($devToolsDll, '--vehicles', (Join-Path $repository 'content/vehicles'), '--stages', $stagesRoot)
 
-    # V2 : chrono et rejeu.
+    # V2 : chrono et rejeu (tour d'IA de la voiture de référence enregistré, puis en-tête du rejeu relu).
     $log = Join-Path $out 'chrono.log'
-    $code = Invoke-Journal 'dotnet' ($base + @('--stage', $Stage)) $log
-    $pass = @(Select-String -LiteralPath $log -Pattern '^PASS ' -Encoding UTF8).Count
-    Add-Porte 'V2' $(if ($code -eq 0 -and $pass -gt 0) { 'PASS' } else { 'FAIL' }) "chrono et rejeu : $pass contrôle(s) PASS (journal : $log)"
+    $replay = Join-Path $out 'chrono.rgreplay'
+    $code = Invoke-Journal 'dotnet' ($tools + @('--ai-lap', $vehicles[0], '--stage', $Stage, '--record', $replay)) $log
+    if ($code -eq 0) { $code = Invoke-Journal 'dotnet' @($devToolsDll, '--replay-info', $replay) (Join-Path $out 'chrono-info.log') }
+    Add-Porte 'V2' $(if ($code -eq 0 -and (Test-Path -LiteralPath $replay)) { 'PASS' } else { 'FAIL' }) "chrono et rejeu : tour d'IA enregistré et relu (journal : $log)"
 
     # V3 : tours d'IA.
     $laps = foreach ($vehicle in $vehicles) {

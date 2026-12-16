@@ -213,7 +213,7 @@ Le plat agit sur le contact, sur l’essieu avant comme sur l’arrière. Sur la
 
 **Affichage.** `VehicleRenderSnapshot.TireFlatSpotDepthMm` (mm, AVG/AVD/ARG/ARD) est publié à chaque pas. Le HUD l’affiche sur la ligne d’usure au-delà de 0,1 mm (orange) ; le tableau de bord passe au rouge au-delà de 0,3 mm.
 
-**Limites assumées.** Un plat profond ne réduit pas encore la surface de contact locale : seule l’usure moyenne agit sur l’adhérence. La chauffe locale du plat est négligée, et la phase de rotation visuelle n’est pas celle du solveur, donc le plat ne se voit pas à l’écran. Le changement de pneus au stand n’est pas encore modélisé. Scénarios : `TireFlatSpotScenarios` (voir le README de `RacingGame.Physics.Headless`).
+**Limites assumées.** Un plat profond ne réduit pas encore la surface de contact locale : seule l’usure moyenne agit sur l’adhérence. La chauffe locale du plat est négligée, et la phase de rotation visuelle n’est pas celle du solveur, donc le plat ne se voit pas à l’écran. Le changement de pneus au stand n’est pas encore modélisé. Scénarios : `TireFlatSpotScenarios` (voir [`tests/README.md`](../tests/README.md)).
 
 ## Émissions : fumée, vapeur, projections
 

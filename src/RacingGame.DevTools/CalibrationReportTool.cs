@@ -9,7 +9,7 @@ internal static class CalibrationReportTool
     {
         if (vehicle is not null && !CalibrationTargets.VehiclesWithTargets().Contains(vehicle, StringComparer.Ordinal))
         {
-            Console.Error.WriteLine($"Aucun fichier de cibles pour « {vehicle} » (dossier targets/ de src/RacingGame.Physics.Headless).");
+            Console.Error.WriteLine($"Aucun fichier de cibles pour « {vehicle} » (dossier targets/ de src/RacingGame.Harness).");
             return 2;
         }
         CalibrationReport.Result result = CalibrationReport.MeasureAll(vehicle, packagesDirectory);

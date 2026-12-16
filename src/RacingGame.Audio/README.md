@@ -71,7 +71,7 @@ Le signal source est échantillonné à la fréquence physique, donc limité à 
 | `latencyMs` | Tampon de latence (hors durée du bloc) | ms, [1, 50] | 6 |
 | `fadeSeconds` | Fondu du gain de vue | s, [0,01, 2] | 0,15 |
 
-Contrôles : `CabinVibrationScenarios` (voir [`tests/RacingGame.Reference.Tests/Invariants`](../../tests/RacingGame.Reference.Tests/Invariants/CabinVibrationScenarios.cs)). Le rendu et le synchronisme avec le retour de force restent à écouter en jeu.
+Contrôles : scénario de vibrations de l’habitacle (voir [`tests/RacingGame.Reference.Tests/Invariants`](../../tests/RacingGame.Reference.Tests/Invariants/CabinVibrationScenarios.cs)). Le rendu et le synchronisme avec le retour de force restent à écouter en jeu.
 
 ## Essuie-glaces : moteur et frottement
 
@@ -124,7 +124,7 @@ Même principe que les vibreurs : **tout le son vient de la physique**, à pas f
 
 Les paramètres physiques (précharge, rayon, coefficients de frottement, couple) ne sont **jamais** redéclarés ici : ils sont dans `visual.wipers`. Les niveaux des véhicules livrés sont des **réglages de départ à valider à l’écoute** (sous le moteur thermique en vue intérieure).
 
-Contrôles : `tests/RacingGame.Audio.Tests/Son/WiperAudioScenarios.cs` et `WiperSystemScenarios` (`src/RacingGame.Harness/`) (voir [Headless](../RacingGame.Physics.Headless/README.md)). Les niveaux, les timbres et l’équilibre avec le moteur thermique restent à écouter en jeu.
+Contrôles : `tests/RacingGame.Audio.Tests/Son/WiperAudioScenarios.cs` et `WiperSystemScenarios` (`src/RacingGame.Harness/`) (voir [Headless](../../tests/README.md)). Les niveaux, les timbres et l’équilibre avec le moteur thermique restent à écouter en jeu.
 
 ## Pluie
 

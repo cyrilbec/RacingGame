@@ -164,7 +164,7 @@ AMD Ryzen 7 5700X, .NET 10, Windows 11, Release, `DOTNET_TieredCompilation=0`, P
 | Poids par défaut, tour d’Imola (voiture pilotée, volant limité à 4 rad/s) | pic demandé à la base 11,9 N·m pour 40,9 N·m de couple physique, 0 échantillon au-delà du plafond de 12 N·m |
 | Virage rapide de 80 m | pic demandé 7,5 N·m pour 38,1 N·m de couple physique |
 
-Les mesures du sous-virage, du survirage, du blocage, de la stabilité et de la cohérence entre cadences sont dans [les scénarios headless](../src/RacingGame.Physics.Headless/README.md). Les essais au volant sur la Moza R12 V2 restent à faire : réglage de `NominalGain`, ressenti des vibrations de glissement, rappel à 1 à 2° de dérive, redémarrage du bail toutes les 20 ms, charge processeur de l’attente active, et mesure du délai réel entre publication et envoi DirectInput dans la télémétrie F7.
+Les mesures du sous-virage, du survirage, du blocage, de la stabilité et de la cohérence entre cadences sont dans [les tests](../tests/README.md). Les essais au volant sur la Moza R12 V2 restent à faire : réglage de `NominalGain`, ressenti des vibrations de glissement, rappel à 1 à 2° de dérive, redémarrage du bail toutes les 20 ms, charge processeur de l’attente active, et mesure du délai réel entre publication et envoi DirectInput dans la télémétrie F7.
 
 ## Référence physique seule
 
@@ -240,7 +240,7 @@ En `Full`, un choc de roue décale le pincement, le carrossage et la crémaillè
 
 ### Rapport « texture FFB » et direction (option A)
 
-- Rapport headless : `RG_ONLY="texture FFB"`, quatre voitures à 1 000 Hz (allègement, ripage, volant lâché).
+- Rapport : test « texture FFB » (`./tools/test.ps1 -Palier reference -Only Ffb`), quatre voitures à 1 000 Hz (allègement, ripage, volant lâché).
 - R98 (allègement à 98 % du pic) : Porsche GT3 R 87,7 %, Porsche GT3 Cup 82,9 %, AMG GT3 83,0 %, IndyCar 90,9 % ; MzRatio 0,458 / 0,503 / 0,502 / 0,526 ; hauteur H IndyCar 64.
 - Volant lâché à 50 km/h : amplitude 0,073 à 0,185 rad, hors cible ; écart accepté, dû à la zone morte du frottement de crémaillère (0,5 N·m).
 - Direction : frottement de direction IndyCar 0,3 N·m (estimation, non sourcé).
@@ -296,15 +296,14 @@ Depuis la racine du dépôt, avec le SDK .NET 10. Les chemins CSV de sortie doiv
 
 ```powershell
 dotnet build RacingGame.sln
-dotnet run --project src/RacingGame.Physics.Headless -c Release
 dotnet run --project src/RacingGame.DevTools -c Release -- --ffb-benchmark cpu
-dotnet run --project src/RacingGame.Physics.Headless -c Release -- --ffb-trace direction.csv
+dotnet run --project src/RacingGame.DevTools -c Release -- --ffb-trace direction.csv
 dotnet run --project src/RacingGame.DevTools -c Release -- --ffb-replay direction.csv gain-25.csv --gain 25 --filter-hz 35 --gain-ramp-ms 0
 dotnet run --project src/RacingGame.DevTools -c Release -- --ffb-replay direction.csv gain-100.csv --gain 100 --filter-hz 35 --gain-ramp-ms 0
 dotnet run --project src/RacingGame.DevTools -c Release -- --ffb-replay direction.csv gain-0.csv --gain 0 --filter-hz 35 --gain-ramp-ms 0
 ```
 
-La trace brute contient l’état de validité, les forces, les charges, les glissements, `Mz` et les moments de pivot. Le rejeu calcule le filtre, le couple avant et après plafond, la consigne simulée et la saturation à partir du temps de la trace. Les lignes des trois rejeux se comparent par tentative et pas. Pour mesurer le retard d’un transitoire, comparer le temps de montée et le temps du pic du couple brut et filtré, avec le même gain et un plafond suffisamment haut pour conserver la forme. Le compteur de pertes part de zéro à chaque essai. Dans un CSV complet, les intervalles restent ceux du solveur. Dans le jeu, les pas sautés, le délai du service et celui du pilote s’ajoutent au filtre. [Guide du banc headless](../src/RacingGame.Physics.Headless/README.md)
+La trace brute contient l’état de validité, les forces, les charges, les glissements, `Mz` et les moments de pivot. Le rejeu calcule le filtre, le couple avant et après plafond, la consigne simulée et la saturation à partir du temps de la trace. Les lignes des trois rejeux se comparent par tentative et pas. Pour mesurer le retard d’un transitoire, comparer le temps de montée et le temps du pic du couple brut et filtré, avec le même gain et un plafond suffisamment haut pour conserver la forme. Le compteur de pertes part de zéro à chaque essai. Dans un CSV complet, les intervalles restent ceux du solveur. Dans le jeu, les pas sautés, le délai du service et celui du pilote s’ajoutent au filtre. [Guide des tests](../tests/README.md)
 
 Les scénarios « contrôles : » et « options : réglage au volant » du headless vérifient le test d’effet et le réglage au volant de l’hôte ; la page Retour de force du launcher se contrôle à l’écran.
 

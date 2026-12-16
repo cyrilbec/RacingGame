@@ -26,7 +26,7 @@ Lancer un sous-agent (Agent) avec `model` et `effort` lus sur la ligne `Modèle`
 - la branche ;
 - le worktree de travail (chemin absolu) ;
 - les lignes `ABSENT` de l'étape 1.4, s'il y en a, avec la consigne : « retrouver ces noms par grep (renommés ou déplacés), sans autre exploration ; introuvables = `Bloqué (information manquante : …)` » ;
-- la consigne : exécuter le prompt ; itérer sur les scénarios `RG_ONLY` qu'il déclare (jamais la suite complète ni `verify-quick` sans demande de l'utilisateur, `AGENTS.md`) ; **ne pas écrire dans l'index** ; si `Fait` seulement, commit de ses fichiers avec chemins explicites, après `python -I tools/check_plans.py` ; si `Bloqué`, aucun commit ;
+- la consigne : exécuter le prompt ; itérer sur les tests ciblés qu'il déclare (`./tools/test.ps1 -Palier <palier> -Only <fragment>` ; jamais un palier sans `-Only` ni `verify-quick` sans demande de l'utilisateur, `AGENTS.md`) ; **ne pas écrire dans l'index** ; si `Fait` seulement, commit de ses fichiers avec chemins explicites, après `python -I tools/check_plans.py` ; si `Bloqué`, aucun commit ;
 - le compte rendu : 5 lignes au plus, dont la ligne `Statut : Fait | Bloqué (échec : <cause>) | Bloqué (information manquante : <question>)` et les lignes « Acquis » proposées (`- Prompt NN : …`).
 
 Après chaque sous-agent terminé, l'orchestrateur :
@@ -46,7 +46,7 @@ Une seule règle, pas de cascade :
 - `Bloqué (information manquante)` : pas d'escalade ; poser la question à l'utilisateur, puis relancer la tentative en cours avec sa réponse.
 - Tentatives 2 et 3 : elles reprennent l'arbre de la précédente au lieu de repartir de zéro. Leur prompt ajoute aux chemins habituels le compte rendu de la tentative précédente, la sortie de `git status --short` et de `git diff --stat`, et la consigne de partir de ces changements (les garder, les corriger ou les retirer).
 
-Erreur de validation (`RG_ONLY`, headless, `verify-quick`) : le sous-agent du prompt corrige au plus deux fois. Si l'erreur persiste, un sous-agent correcteur, un cran de modèle au-dessus, une seule tentative, avec : le chemin de `prompt-NN.md`, la sortie d'erreur filtrée, le résumé des tentatives (fichiers touchés, hypothèse écartée), et la consigne de ne corriger que l'erreur. S'il échoue, arrêt et signalement.
+Erreur de validation (`test.ps1 -Only`, `verify-quick`) : le sous-agent du prompt corrige au plus deux fois. Si l'erreur persiste, un sous-agent correcteur, un cran de modèle au-dessus, une seule tentative, avec : le chemin de `prompt-NN.md`, la sortie d'erreur filtrée, le résumé des tentatives (fichiers touchés, hypothèse écartée), et la consigne de ne corriger que l'erreur. S'il échoue, arrêt et signalement.
 
 Prompt bloquant dont dépendent les suivants : arrêt. Les prompts indépendants peuvent continuer.
 

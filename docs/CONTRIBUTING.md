@@ -13,7 +13,7 @@ Le processus complet est dans [`AGENTS.md`](../AGENTS.md) (section « Validation
 
 1. Préciser le résultat attendu et les comportements existants touchés.
 2. Pour un correctif, écrire un scénario headless qui échoue avant et réussit après.
-3. Itérer avec les contrôles ciblés : `RG_ONLY` (fragments donnés par `./tools/rg-only-from-diff.ps1`) et le programme headless, ou `./tools/verify-quick.ps1 -HeadlessOnly`.
+3. Itérer avec les contrôles ciblés : `./tools/test.ps1 -Palier <palier> -Only <fragment>` (paliers `unit`, `architecture`, `reference`, `e2e`).
 4. En fin de tâche, `./tools/verify-quick.ps1` depuis la racine (Godot pris dans `Godot_exe/`, sinon `-GodotPath` ou `RACINGGAME_GODOT`) ; `-ImportAssets` si des ressources sont à importer, `-Client unreal|all` pour les contrôles Unreal.
 5. Contrôler en jeu le rendu, la caméra et le retour de force matériel, et signaler ce qui reste à tester.
 6. Mettre la documentation à jour dans le même changement ; `python -I tools/check_docs.py` doit passer.
@@ -32,7 +32,7 @@ Le processus complet est dans [`AGENTS.md`](../AGENTS.md) (section « Validation
 
 ## Ajouter un scénario headless
 
-1. Ajouter une méthode dans le fichier `*Scenarios.cs` du domaine concerné (`src/RacingGame.Physics.Headless/`), en réutilisant `PhysicsSession`, un pas fixe et des commandes reproductibles.
+1. Ajouter une méthode dans le fichier `*Scenarios.cs` du domaine concerné (`tests/RacingGame.<Assemblage>.Tests/` ou `src/RacingGame.Harness/`), en réutilisant `PhysicsSession`, un pas fixe et des commandes reproductibles.
 2. L’enregistrer avec un appel `Run` portant un libellé `PASS` / `FAIL` explicite.
-3. Inscrire le libellé dans le [catalogue des contrôles](../src/RacingGame.Physics.Headless/README.md).
+3. Écrire le test (`[Fact(DisplayName = …)]`) dans le projet xUnit ; voir le [guide des tests](../tests/README.md).
 4. Utiliser `PhysicsSession.ReferenceStepDeltaSeconds` seulement si le scénario est volontairement à 400 Hz ; sinon passer par `Rate`.

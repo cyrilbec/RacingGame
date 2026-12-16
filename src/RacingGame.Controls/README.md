@@ -26,6 +26,6 @@ Un backend implémente `IControlBackend` et publie des `DeviceSample` avec l’i
 
 ## Vérification
 
-Le backend simulé fournit des relevés et une sortie FFB de test. Le lanceur [RacingGame.Physics.Headless](../RacingGame.Physics.Headless/README.md) vérifie la calibration asymétrique, les axes bruités, les conflits, la reconnexion et la récupération des profils.
+Le backend simulé fournit des relevés et une sortie FFB de test. Les tests de [`RacingGame.Controls.Tests`](../../tests/README.md) vérifient la calibration asymétrique, les axes bruités, les conflits, la reconnexion et la récupération des profils.
 
 L’hôte ajoute lui-même ce banc (`HostOptions.SimulatedControls`, `GameHost.SimulatedControls`) : cinq périphériques simulés, mêmes points d’entrée que DirectInput.

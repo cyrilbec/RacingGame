@@ -105,7 +105,7 @@ Après chaque compte rendu, lancer tous les prompts prêts, tous plans confondus
 
 - worktrees et bases de l'étape 3 ; sa règle « un prompt à la fois » est remplacée par ce qui précède ;
 - `Bloqué (information manquante)` : sous-agent arbitre (`sonnet`, high) selon l'étape 7, puis relance ;
-- finalisation : **ni suite headless complète ni `verify-quick`** (consigne durable de l'utilisateur) ; preuves du plan, fragments de `./tools/rg-only-from-diff.ps1 -Base campagne/<campagne>`, scripts `verify_*.gd` concernés ; le compte rendu dit que la suite complète n'a pas tourné ;
+- finalisation : **ni palier complet (`reference`, `e2e`, `tout`) ni `verify-quick`** (consigne durable de l'utilisateur) ; preuves du plan, tests ciblés (`./tools/test.ps1 -Palier <palier> -Only <fragment>`) des fichiers modifiés depuis `campagne/<campagne>`, scripts `verify_*.gd` concernés ; le compte rendu dit que la suite complète n'a pas tourné ;
 - section 4 remplacée par l'étape 6 : rien vers `main`, aucun push.
 
 ## 6. Recette et intégration

@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-Convertit un mod de circuit Assetto Corsa en package RacingGame : import, contrôles headless, cartes, rangement des ressources.
+Convertit un mod de circuit Assetto Corsa en package RacingGame : import, chargement de la spéciale, cartes, rangement des ressources.
 
 .DESCRIPTION
 Étapes chronométrées, arrêt au premier échec (code 1, message nommant l'étape).
@@ -79,7 +79,6 @@ if ($Recipe) {
 if (-not $Track) { Write-Host 'Échec : -Track ou -Recipe est obligatoire.'; exit 1 }
 
 $script:etapes = [ordered]@{}
-$script:headlessDll = Join-Path $repository 'src/RacingGame.Physics.Headless/bin/Release/net10.0/RacingGame.Physics.Headless.dll'
 $script:devToolsDll = Join-Path $repository 'src/RacingGame.DevTools/bin/Release/net10.0/RacingGame.DevTools.dll'
 $script:vehicles = Join-Path $repository 'content/vehicles'
 $script:stages = Join-Path $repository 'content/stages'
@@ -116,13 +115,6 @@ function Invoke-Journal {
     try { & $Executable @Arguments *> $Log }
     finally { $ErrorActionPreference = $precedent }
     return $LASTEXITCODE
-}
-
-function Invoke-Headless {
-    param([string[]]$Options, [string]$Log)
-
-    $arguments = @($script:headlessDll, '--vehicles', $script:vehicles, '--stages', $script:stages) + $Options
-    return Invoke-Journal 'dotnet' $arguments $Log
 }
 
 function Invoke-DevTools {
@@ -194,11 +186,7 @@ if ($Contact) {
     exit 0
 }
 
-Invoke-Etape 'headless' {
-    $log = Join-Path $outDir 'build-headless.log'
-    if ((Invoke-Journal 'dotnet' @('build', 'src/RacingGame.Physics.Headless', '-c', 'Release', '-v', 'q', '-nologo') $log) -ne 0) {
-        throw "compilation du banc headless (journal : $log)"
-    }
+Invoke-Etape 'outils' {
     $log = Join-Path $outDir 'build-devtools.log'
     if ((Invoke-Journal 'dotnet' @('build', 'src/RacingGame.DevTools', '-c', 'Release', '-v', 'q', '-nologo') $log) -ne 0) {
         throw "compilation des outils (journal : $log)"
@@ -218,13 +206,15 @@ else {
 }
 
 Invoke-Etape 'controle' {
+    # Chargement de la spéciale par le chargeur du jeu (route, terrain, chrono, boîtes) : les repères de route sont écrits puis jetés.
     $log = Join-Path $outDir 'controle.log'
-    if ((Invoke-Headless @('--stage', $Id) $log) -ne 0) { throw "contrôle headless en échec (journal : $log)" }
+    $frames = Join-Path $outDir 'controle-frames.json'
+    if ((Invoke-DevTools @('--road-frames', $Id, $frames) $log) -ne 0) { throw "chargement de la spéciale en échec (journal : $log)" }
 }
 
 # TEXCOORD_1 (station, décalage de route) cuit dans le GLB avant son rangement (le magasin reçoit le GLB cuit, que sync-assets.ps1 ne contredit donc pas) ; le réimport Godot suit.
 # Bord de piste : vibreurs (build_kerbs.py, relevé sur le GLB d'origine) puis objets du lot (build-trackside.ps1, sans cuisson Godot : la cuisson suit).
-# Les repères de route sont refaits à chaque import (le tracé peut avoir changé), le headless est déjà compilé à l'étape précédente.
+# Les repères de route sont refaits à chaque import (le tracé peut avoir changé), les outils sont déjà compilés à l'étape précédente.
 if ($trackside) {
     Invoke-Etape 'bord' {
         $frames = Join-Path $repository "artifacts/road-uv/$Id/road_frames.json"

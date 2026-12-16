@@ -1,2 +1,0 @@
-# Suite gelée par le plan 125 : un contrôle ajouté exige sa ligne ici et une justification dans le commit ;
-# les nouveaux tests vont dans tests/ dès le plan 2.

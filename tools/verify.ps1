@@ -9,9 +9,9 @@ param(
     [string]$Client = 'godot'
 )
 
-# Enveloppe de tools/test.ps1 (plan 125). -HeadlessOnly : docs, python, headless et banc (si le diff le touche, ou avec -Bench) ;
+# Enveloppe de tools/test.ps1 (plan 127). -HeadlessOnly : docs, python, unit, architecture, reference, e2e et banc (si le diff le touche, ou avec -Bench) ;
 # sinon tout, avec Godot (defaut), Unreal, ou les deux selon -Client.
-$palier = @('docs', 'python', 'headless', $(if ($Bench) { 'bench' } else { 'bench-si-diff' }))
+$palier = @('docs', 'python', 'unit', 'architecture', 'reference', 'e2e', $(if ($Bench) { 'bench' } else { 'bench-si-diff' }))
 if (-not $HeadlessOnly) {
     if ($Client -ne 'unreal') { $palier += 'godot' }
     if ($Client -in 'unreal', 'all') { $palier += 'unreal' }

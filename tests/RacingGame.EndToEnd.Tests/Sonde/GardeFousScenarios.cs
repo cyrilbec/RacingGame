@@ -272,7 +272,7 @@ internal static partial class GardeFousScenarios
         Directory.CreateDirectory(src);
         File.Copy(Path.Combine(repo, ".editorconfig"), Path.Combine(root, ".editorconfig"));
         foreach (string file in Directory.GetFiles(from)) File.Copy(file, Path.Combine(src, Path.GetFileName(file)));
-        foreach (string project in Directory.GetDirectories(from, "RacingGame.*").Where(d => Path.GetFileName(d) != "RacingGame.Physics.Headless"))
+        foreach (string project in Directory.GetDirectories(from, "RacingGame.*"))
             CopyDirectory(project, Path.Combine(src, Path.GetFileName(project)));
         CopyDirectory(Path.Combine(from, Probe), Path.Combine(src, Probe));
         return src;

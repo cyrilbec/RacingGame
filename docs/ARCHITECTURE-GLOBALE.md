@@ -96,7 +96,7 @@ flowchart TB
         Physics["RacingGame.Physics<br/>solveur véhicule, pneus, terrain, contrats"]
     end
 
-    Headless["RacingGame.Physics.Headless<br/>validation sans Godot"]
+    Headless["tests/<br/>validation sans Godot"]
 
     Client --> Host
     Unreal -. "API C" .-> Native
@@ -172,9 +172,9 @@ Assemble la scène (`RacingGameRoot`), charge les modèles et les circuits, et a
 
 `Host.Native` publie l'hôte en DLL NativeAOT avec une API C ([rg_host.h](../src/RacingGame.Host.Native/include/rg_host.h)) ; il ne fait que traduire. Le client Unreal (C++) l'appelle pour créer l'hôte, lire l'image et transmettre les entrées, comme le fait Godot en C#. [Guide de portage](portage-moteur.md) · [Client Unreal](../src/clients/RacingGame.Client.Unreal/README.md)
 
-### RacingGame.Physics.Headless : la validation
+### tests/ : la validation
 
-Programme console qui exécute les scénarios de validation sans Godot : dynamique du véhicule, manifestes, conduite, chrono, rejeu, empreinte du solveur, respect de l'architecture. Il sert aussi aux diagnostics et au calibrage (traces FFB ; `--calibrate`, `--calibration-report` et `--ai-lap` sont dans `RacingGame.DevTools`). C'est le premier contrôle à lancer après une modification. [Catalogue des contrôles](../src/RacingGame.Physics.Headless/README.md)
+Programme console qui exécute les scénarios de validation sans Godot : dynamique du véhicule, manifestes, conduite, chrono, rejeu, empreinte du solveur, respect de l'architecture. Il sert aussi aux diagnostics et au calibrage (traces FFB ; `--calibrate`, `--calibration-report` et `--ai-lap` sont dans `RacingGame.DevTools`). C'est le premier contrôle à lancer après une modification. [Catalogue des contrôles](../tests/README.md)
 
 ## Ce qui se passe pendant la course
 

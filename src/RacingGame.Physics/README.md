@@ -352,13 +352,13 @@ Pour la direction configurable, le calcul du glissement longitudinal à basse vi
 
 **Mécanique de direction.** `steering.system` (`SteeringSystemSpecs`, facultatif) : `inertiaKgM2` (inertie ramenée au volant moins la jante de la base, kg·m², 0 à 1, défaut 0), `frictionNm` (Coulomb au volant, N·m, 0 à 5, défaut 0), `dampingNmsPerRad` (visqueux, N·m·s/rad, 0 à 20, défaut 0), `rackStopRampRadians` (rad, 0 à 1, défaut 0,06 ; 0 = pas de butée) et `rackStopDampingNmsPerRad` (N·m·s/rad, 0 à 20, défaut 2). Le solveur ne les utilise pas : la session les transmet au processeur de retour de force, qui calcule `SteeringSystemNm` avec l'angle de la base ([force-feedback.md](../../docs/force-feedback.md)).
 
-**Garde de pureté.** Le solveur ne publie que `T` et sa partition ; le processeur en déduit la consigne `NominalGain × T + SteeringSystemGain × SteeringSystemNm` (mécanique de direction hors du poids, à gains 1 et lissage 0). `FfbPurityScenarios` du projet headless l'exige à 1e-3 N·m, vérifie la partition, la consigne nulle volant immobile sans couple physique et la linéarité de chaque curseur ([catalogue](../RacingGame.Physics.Headless/README.md)).
+**Garde de pureté.** Le solveur ne publie que `T` et sa partition ; le processeur en déduit la consigne `NominalGain × T + SteeringSystemGain × SteeringSystemNm` (mécanique de direction hors du poids, à gains 1 et lissage 0). `FfbPurityScenarios` du projet headless l'exige à 1e-3 N·m, vérifie la partition, la consigne nulle volant immobile sans couple physique et la linéarité de chaque curseur ([catalogue](../../tests/README.md)).
 
 **Pas de calcul.** `Step` borne le pas entre 1/8 000 et 1/100 s. À partir de 400 Hz, il n’y a qu’un sous-pas d’intégration par appel (les sous-pas de 2,5 ms ne servent qu’aux appels plus longs). Les dépendances au pas (glissement implicite à basse vitesse, relaxation, torsion statique, thermique des pneus, aides, carburant) sont indépendantes de la cadence ; les scénarios d’aérodynamique, de pneu spatial, de relief, de traitement FFB et de composantes vérifient la cohérence entre 400, 800 et 4 000 Hz.
 
 #### Validation et références
 
-Les trois véhicules livrés disposent d’un modèle de direction estimé, décrit dans le bloc `steering` de leur manifeste. Les manœuvres de validation FFB utilisent la Porsche sur asphalte sec et mouillé. Sur ces profils, les sollicitations dues au relief proviennent de l’empreinte et des masses non suspendues. Le pivot suit le guide du moyeu et la liaison de direction est rigide. Les mesures de géométrie en fonction du débattement, les courbes de forces et de moments du pneu sous charge et la cartographie d’assistance permettraient d’affiner ce modèle. [Manifeste de référence](../../content/vehicles/2024_porsche_992_gt3_r/vehicle.json) · [Essais headless](../RacingGame.Physics.Headless/README.md)
+Les trois véhicules livrés disposent d’un modèle de direction estimé, décrit dans le bloc `steering` de leur manifeste. Les manœuvres de validation FFB utilisent la Porsche sur asphalte sec et mouillé. Sur ces profils, les sollicitations dues au relief proviennent de l’empreinte et des masses non suspendues. Le pivot suit le guide du moyeu et la liaison de direction est rigide. Les mesures de géométrie en fonction du débattement, les courbes de forces et de moments du pneu sous charge et la cartographie d’assistance permettraient d’affiner ce modèle. [Manifeste de référence](../../content/vehicles/2024_porsche_992_gt3_r/vehicle.json) · [Essais headless](../../tests/README.md)
 
 La documentation Simscape décrit la chasse pneumatique comme le bras de levier de la résultante latérale et détaille le couplage entre l’inertie de roue et la raideur longitudinale. Ces références décrivent les mécanismes physiques. Les coefficients du manifeste proviennent des estimations du prototype. [Chasse pneumatique et moment de pneu](https://www.mathworks.com/help/sm/ref/magicformulatireforceandtorque.html) · [Interaction longitudinale pneu–roue](https://www.mathworks.com/help/sdl/ref/tiremagicformula.html)
 
@@ -453,34 +453,33 @@ Les voitures entrent en collision par sphères (`CarContactSolver`, dans la sess
 
 ## Essais et télémétrie
 
-Le [catalogue des contrôles Headless](../RacingGame.Physics.Headless/README.md) indique, pour chaque scénario, les comportements vérifiés et la méthode qui contient les assertions.
+Le [guide des tests](../../tests/README.md) indique, pour chaque projet, les comportements vérifiés et la méthode qui contient les assertions.
 
 Depuis la racine du dépôt, lancer les contrôles de physique.
 
 ```powershell
-dotnet run --project src/RacingGame.Physics.Headless
+./tools/test.ps1 -Palier unit,architecture,reference
 ```
 
-Pour une exécution autonome, fournir le manifeste de la Porsche dans `vehicles/<id>/vehicle.json` à côté du binaire ou passer `--vehicles <dossier>`. Ce manifeste est le même que dans le client Godot. Les circuits livrés sont copiés dans le dossier de sortie. Le lanceur charge leurs réglages physiques à partir des JSON et le client résout les ressources visuelles. Le SDK .NET suffit pour compiler le projet headless.
+Les tests lisent les manifestes de `content/vehicles/` (les mêmes que dans le client Godot) ; les circuits livrés sont copiés dans le dossier de sortie. Le SDK .NET suffit pour compiler les projets de tests.
 
 Le scénario de rejeu compare les publications à chaque pas sous plusieurs cadences de lecture simulées. Il couvre la trajectoire scriptée, les passages, le chrono et le reset. Course de référence `b-sebring-passages-cup` (plan 127).
 
 ### Mesurer les contacts de caisse
 
-Depuis la racine du dépôt, compiler le headless en Release pour les assertions et `RacingGame.DevTools` pour les mesures `--chassis`.
+Depuis la racine du dépôt, compiler les tests en Release pour les assertions et `RacingGame.DevTools` pour les mesures `--chassis`.
 
 ```powershell
-dotnet build src/RacingGame.Physics.Headless -c Release
+dotnet build tests/RacingGame.Reference.Tests -c Release
 dotnet build src/RacingGame.DevTools -c Release
 $devtools = "src/RacingGame.DevTools/bin/Release/net10.0/RacingGame.DevTools.dll"
-$headless = "src/RacingGame.Physics.Headless/bin/Release/net10.0/RacingGame.Physics.Headless.dll"
-dotnet $headless
+./tools/test.ps1 -Palier reference -Only Chassis
 dotnet $devtools --chassis metrics
 dotnet $devtools --chassis queries
 dotnet $devtools --chassis cpu
 ```
 
-Avec les dépendances déjà restaurées, la compilation peut aussi se faire avec `dotnet build src/RacingGame.Physics.Headless -c Release --no-restore --disable-build-servers -m:1`.
+Avec les dépendances déjà restaurées, la compilation peut aussi se faire avec `dotnet build tests/RacingGame.Reference.Tests -c Release --no-restore --disable-build-servers -m:1`.
 
 L’option `--chassis metrics` rejoue les poses, vitesses et commandes fixes et imprime les mesures. La pénétration maximale est relevée aux fins de pas, la pénétration résiduelle à la dernière pose. Les vitesses normale et tangentielle de la caisse, le lacet et la première impulsion nette sont relevés au premier pas avec une impulsion supérieure à 1 N·s. L’impulsion cumulée est la somme des normes des impulsions nettes par pas. Le délai de stabilisation court jusqu’au dernier pas dont le recouvrement dépasse 3 mm ou dont la vitesse entrante dépasse 0,05 m/s avec plus de 0,5 mm de recouvrement. Les assertions rejouent aussi chaque impact après reset et comparent les états et la télémétrie à chaque pas. [Outil de caisse](../RacingGame.DevTools/ChassisContactScenariosTool.cs)
 

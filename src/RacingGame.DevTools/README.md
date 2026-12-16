@@ -1,6 +1,6 @@
 # RacingGame.DevTools
 
-Exécutable des outils qui ne sont pas des contrôles : mesures, rapports, cartes, rejeux et calibrage. Il ne lance aucune suite ; chaque drapeau s'exécute seul et rend `0` (`2` pour un usage invalide). Il lit la bibliothèque [`RacingGame.Harness`](../RacingGame.Harness/README.md) et le solveur ; la suite de contrôles reste dans [`RacingGame.Physics.Headless`](../RacingGame.Physics.Headless/README.md).
+Exécutable des outils qui ne sont pas des contrôles : mesures, rapports, cartes, rejeux et calibrage. Il ne lance aucune suite ; chaque drapeau s'exécute seul et rend `0` (`2` pour un usage invalide). Il lit la bibliothèque [`RacingGame.Harness`](../RacingGame.Harness/README.md) et le solveur ; les contrôles vivent dans les projets de [`tests/`](../../tests/README.md).
 
 Lancement, depuis la racine du dépôt :
 

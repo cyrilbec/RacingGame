@@ -19,7 +19,7 @@ Prendre le niveau le plus bas qui peut démontrer le critère.
 | Niveau | Moyen | Démontre |
 |---|---|---|
 | N1 | build, `check_plans.py`, `check_docs.py`, scénarios « architecture » et « frontière » | structure, règles |
-| N2 | scénario `RacingGame.Physics.Headless` ciblé (`RG_ONLY`, libellés par `RG_LIST=1`) | physique, règles de jeu, pause, rejeu, hôte, lien |
+| N2 | test ciblé (`./tools/test.ps1 -Palier reference -Only <fragment>`, noms par `dotnet test --list-tests`) | physique, règles de jeu, pause, rejeu, hôte, lien |
 | N3 | tour d'IA enregistré (`RacingGame.DevTools --ai-lap <véhicule> --stage <id> --record <fichier>`), joué sur la base et sur la branche | effet sur un tour entier : temps, glisses, charges, températures |
 | N4 | `--ffb-trace` (Headless) puis `--ffb-replay` (`RacingGame.DevTools`), analysés par script | couple : amplitude, spectre, saturation, discontinuités, cadence |
 | N5 | script `tests/godot/verify_*.gd` en `--headless`, commandes simulées | comportement du client |
@@ -39,9 +39,9 @@ Un critère sans moyen de preuve n'autorise pas « ça devrait marcher ». Dans 
 ## Contrôles anti-complaisance (recetteur)
 
 1. **Rouge avant vert** : chaque nouveau scénario, copié dans un worktree jetable de la base, échoue pour la raison annoncée (une erreur de compilation seule ne prouve rien si le scénario peut s'écrire sur l'API existante).
-2. **Rien d'affaibli** : dans `git diff <base>...HEAD`, aucune assertion retirée, aucun seuil élargi, aucun contrôle ajouté à `RG_SKIP`, aucune empreinte ou cible modifiée sans décision écrite.
+2. **Rien d'affaibli** : dans `git diff <base>...HEAD`, aucune assertion retirée, aucun seuil élargi, aucun test passé en `Skip`, aucune empreinte ou cible modifiée sans décision écrite.
 3. **Preuve réellement exécutée** : nombre de `PASS` non nul et libellés attendus présents ; un filtre vide ou une capture absente est un échec.
-4. **Non-régression** : fragments de `rg-only-from-diff.ps1` ; sans le nouveau bloc de manifeste, empreinte identique au bit.
+4. **Non-régression** : tests ciblés des fichiers modifiés (`-Only`) ; sans le nouveau bloc de manifeste, empreinte identique au bit.
 5. **Préexistant** : un échec se rejoue sur la base avant d'être imputé à la branche ; préexistant, il est signalé, pas corrigé.
 
 ## Machine

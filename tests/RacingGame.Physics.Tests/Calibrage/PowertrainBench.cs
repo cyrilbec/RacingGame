@@ -11,7 +11,7 @@ namespace RacingGame.Physics.Tests;
 /// <c>docs/plans/112-groupe-motopropulseur/contrat-calibrage-gmp.md</c>). Chaque banc isole son sous-système (moteur seul, transmission
 /// à couple imposé, roue freinée seule, intégration thermique du disque), est déterministe, imprime la grandeur identifiée face à sa cible
 /// et n'asserte rien d'une voiture complète : seule une mesure non finie échoue. Cibles issues du manifeste du véhicule
-/// (<c>SPECIFICATIONS.md</c> et <c>sources.md</c> pour leur source). Lancement : <c>RG_ONLY=calibrage groupe motopropulseur</c>.
+/// (<c>SPECIFICATIONS.md</c> et <c>sources.md</c> pour leur source). Lancement : <c>./tools/test.ps1 -Palier unit -Only PowertrainBench</c>.
 /// </summary>
 internal static class PowertrainBench
 {

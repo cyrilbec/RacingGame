@@ -19,7 +19,7 @@ internal static partial class FonctionnalitesRegistreScenarios
     {
         string root = RepositoryRoot();
         string godot = Path.Combine(root, "src", "clients", "RacingGame.Client.Godot");
-        string[] runNames = RunNames(Path.Combine(root, "src", "RacingGame.Physics.Headless"));
+        string[] runNames = RunNames(Path.Combine(root, "tests"));
         List<string> errors = [];
         int exemptions = 0;
         foreach (HostFeatureEntry entry in HostFeatures.All)
@@ -47,7 +47,7 @@ internal static partial class FonctionnalitesRegistreScenarios
             }
             if (r.GodotRead.StartsWith(Exemption, StringComparison.Ordinal)) exemptions++;
 
-            if (!runNames.Any(n => n == r.Scenario || n.StartsWith(r.Scenario + " (", StringComparison.Ordinal))) errors.Add($"{entry.Name} : scénario « {r.Scenario} » absent de Program.cs");
+            if (!runNames.Any(n => n == r.Scenario || n.StartsWith(r.Scenario + " (", StringComparison.Ordinal))) errors.Add($"{entry.Name} : scénario « {r.Scenario} » absent des tests (DisplayName)");
             if (!DocAnchorExists(root, r.Doc)) errors.Add($"{entry.Name} : documentation « {r.Doc} » introuvable");
             if (entry.Create is null) errors.Add($"{entry.Name} : fabrique nulle");
         }
@@ -59,20 +59,14 @@ internal static partial class FonctionnalitesRegistreScenarios
             throw new InvalidOperationException("auto-test : un registre incomplet est accepté");
     }
 
-    // Libellés de Program.cs et des registres Registres/*.cs (concaténés).
-    private static string[] RunNames(string headlessDirectory) =>
-        [.. RunRegex().Matches(ReadRegistries(headlessDirectory)).Select(m => m.Groups[1].Value)];
+    // Libellés des tests (DisplayName) de tests/ : le scénario d'une fonctionnalité en est un, ou son préfixe suivi de « (… »).
+    private static string[] RunNames(string testsDirectory) =>
+        [.. Directory.EnumerateFiles(testsDirectory, "*.cs", SearchOption.AllDirectories)
+            .Where(file => !file.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}") && !file.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}"))
+            .SelectMany(file => DisplayNameRegex().Matches(File.ReadAllText(file)).Select(m => m.Groups[1].Value.Replace("\\\"", "\"")))];
 
-    private static string ReadRegistries(string headlessDirectory)
-    {
-        string text = File.ReadAllText(Path.Combine(headlessDirectory, "Program.cs"));
-        foreach (string file in Directory.GetFiles(Path.Combine(headlessDirectory, "Registres"), "*.cs"))
-            text += "\n" + File.ReadAllText(file);
-        return text;
-    }
-
-    [GeneratedRegex(@"(?:Run|Bench)\(""((?:[^""\\]|\\.)*)""")]
-    private static partial Regex RunRegex();
+    [GeneratedRegex(@"DisplayName = ""((?:[^""\\]|\\.)*)""")]
+    private static partial Regex DisplayNameRegex();
 
     private static bool DataExists(string root, string data)
     {

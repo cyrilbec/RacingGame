@@ -3,7 +3,6 @@
 # imbriqués et ses fermetures. Seuls des adaptateurs de production, des outils hors suite et des bancs, chacun avec sa raison : le type d'un
 # contrôle bloquant n'y figure jamais, son code de banc va dans un type de banc ajouté ici. Host et Controls : type par type, jamais l'assemblage.
 # Une entrée dont le type n'existe pas dans l'assemblage est refusée au build.
-RacingGame.Physics.Headless;RacingGame.Physics.Headless.SuiteRunner;lanceur : durées affichées, ordre de lancement, délai de garde
 RacingGame.Harness;RacingGame.Harness.HeadlessEnvironment;banc : fixe la culture, attente avec délai de garde
 RacingGame.DevTools;RacingGame.DevTools.DrainageMapTool;outil hors suite (--build-drainage-map)
 RacingGame.DevTools;RacingGame.DevTools.ReferenceRecordTool;outil hors suite : date du journal des références (--reference-record)

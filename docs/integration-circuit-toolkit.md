@@ -98,10 +98,10 @@ Prenez les courses `b-sebring-*` de `tests/RacingGame.Reference.Tests` (plan 127
 | Roulage complet | Trajectoire proche de l’axe avec le vrai solveur à la fréquence de référence des scénarios (400 Hz), deux portes et arrivée pour Sebring. |
 
 ```powershell
-dotnet run --project src/RacingGame.Physics.Headless -- --vehicles content/vehicles --stage sebring
+dotnet run --project src/RacingGame.DevTools -c Release -- --vehicles content/vehicles --stages content/stages --road-frames sebring artifacts/sebring-frames.json
 ```
 
-À Sebring, `CabinVibrationScenarios.Curb` fait franchir les vibreurs à la Porsche 992. [Scénario de régression](../tests/RacingGame.Reference.Tests/Invariants/CabinVibrationScenarios.cs) · [Règle de contact de caisse](../src/RacingGame.Physics/README.md#contacts-de-caisse)
+À Sebring, le scénario de vibreurs de `tests/RacingGame.Reference.Tests/Invariants` (méthode `Curb`) fait franchir les vibreurs à la Porsche 992. [Scénario de régression](../tests/RacingGame.Reference.Tests/Invariants/CabinVibrationScenarios.cs) · [Règle de contact de caisse](../src/RacingGame.Physics/README.md#contacts-de-caisse)
 
 Pour un correctif de recouvrement, reproduisez le défaut sur une copie des données dans `artifacts/` et utilisez `--stages` pour pointer le headless vers ce dossier. Désactiver la priorité dans la copie doit faire échouer le scénario à l’endroit où la requête renvoie le paysage sous la chaussée.
 

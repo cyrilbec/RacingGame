@@ -14,7 +14,6 @@
     <ProjectReference Include="..\clients\RacingGame.Client.Probe\RacingGame.Client.Probe.csproj" />
   </ItemGroup>
   <ItemGroup>
-    <InternalsVisibleTo Include="RacingGame.Physics.Headless" />
     <InternalsVisibleTo Include="RacingGame.Bench" />
   </ItemGroup>
 </Project>

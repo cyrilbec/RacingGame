@@ -6,13 +6,13 @@ Procédure complète (commande unique, cas particuliers, rangement) : [guide d�
 
 | Fichier | Rôle |
 |---|---|
-| [import-ac-track.ps1](import-ac-track.ps1) | Commande unique : import, contrôles headless, cartes, cuisson, rangement, import Godot. Paramètres et étapes : [guide d’import](../../../docs/import-circuit-assetto-corsa.md#2-commande-unique). |
+| [import-ac-track.ps1](import-ac-track.ps1) | Commande unique : import, chargement de la spéciale, cartes, cuisson, rangement, import Godot. Paramètres et étapes : [guide d’import](../../../docs/import-circuit-assetto-corsa.md#2-commande-unique). |
 | [import_ac_track.py](import_ac_track.py) | Script d’import seul. Lit les `.kn5`, `data/`, `ai/`, `ui/` d’un mod et écrit `stage.json`, `route.json`, `terrain.bin`, `obstacles.json`, le GLB visuel, `materials.json` et `attribution.json` ; `--report <fichier>` écrit en plus un rapport JSON. |
 | [inventory_ac_track.py](inventory_ac_track.py) | Inventaire d’un mod avant import : layouts classés, fichiers à écarter, clés de surface à trancher, recette proposée. |
 | [recipes/](recipes/) | Options de chaque circuit importé (`import-ac-track.ps1 -Recipe <id>`). |
 | [audit_stage.py](audit_stage.py) | Contrôle en lecture seule d’un package : route, contact, marches, obstacles, dévers, décor sous le contact, fichiers de livraison ; `--locate=<x>,<y>` situe un point. |
 | [register_stage.py](register_stage.py) | Inscrit un circuit importé dans les listes du dépôt (porte C14), sans modifier les entrées existantes. |
-| [validate-ac-track.ps1](validate-ac-track.ps1) | Portes de validation V1 à V8 : audit, headless, tours d’IA, client Godot, captures, non-régression. |
+| [validate-ac-track.ps1](validate-ac-track.ps1) | Portes de validation V1 à V8 : audit, chrono et rejeu, tours d’IA, client Godot, captures, non-régression. |
 | [check_recipes.py](check_recipes.py) | Réimporte les recettes et compare aux packages livrés. |
 | [contact_sheet.py](contact_sheet.py) | Planche de vignettes d’un dossier de captures : `<dossier> <planche.png> [--columns 4]`. |
 | [retours.md](retours.md), [ameliorations.md](ameliorations.md) | Défauts rencontrés et chantiers d’amélioration de l’import, tenus par le skill `/import-circuit`. |
@@ -26,7 +26,7 @@ Procédure complète (commande unique, cas particuliers, rangement) : [guide d�
 ```powershell
 python tools/content/assetto_corsa/import_ac_track.py <dossier_du_mod> --list-layouts
 python tools/content/assetto_corsa/import_ac_track.py <dossier_du_mod> --layout trackday --id sebring
-dotnet run --project src/RacingGame.Physics.Headless -c Release -- --stages content/stages --stage sebring
+dotnet run --project src/RacingGame.DevTools -c Release -- --stages content/stages --road-frames sebring artifacts/sebring-frames.json
 Godot_console --headless --path src/clients/RacingGame.Client.Godot --import
 Godot_console --headless --path src/clients/RacingGame.Client.Godot --script <chemin absolu de tools/godot/probe_stage_visual.gd> -- res://stages/sebring/sebring.glb
 ```

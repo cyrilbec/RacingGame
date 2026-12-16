@@ -9,7 +9,7 @@ namespace RacingGame.Harness;
 /// cas de la matrice vérifie d'abord sa référence analytique (<see cref="ParcAnalytique"/>, qui passe), puis la mesure du mode nouveau
 /// (<see cref="ParcOptIn"/>), qui échoue avec la cause attendue tant que le prompt cité ne l'a pas branchée. Les prompts 02 à 08
 /// remplacent seulement l'appel à <see cref="ParcOptIn.Require"/> par la mesure : références, valeurs et tolérances sont
-/// intouchables (une valeur ne se règle jamais sur la mesure courante). Itération : <c>RG_ONLY="parc : "</c> ; un lot :
+/// intouchables (une valeur ne se règle jamais sur la mesure courante). Itération : tests « parc : » ; un lot :
 /// <c>"parc : trains"</c>, <c>"parc : liés"</c>, <c>"parc : compliance"</c>, <c>"parc : états"</c>, <c>"parc : surfaces"</c>,
 /// <c>"parc : monte"</c>, <c>"parc : bascule"</c>, <c>"parc : identité"</c>.
 ///
