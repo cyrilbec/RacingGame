@@ -9,10 +9,11 @@ Collection xUnit `Allocations` (non parallèle) déjà définie dans chaque proj
 | Projet | Classe | Méthode | Rôle |
 |---|---|---|---|
 | `tests/RacingGame.Controls.Tests/` | `AllocationsPilotageTests` | `Resolution_identique_a_la_reference` | ancienne `BindingResolver.Resolve` copiée dans le test (référence) comparée à la version courante : `Axis` égal au bit (`BitConverter.SingleToInt32Bits`), `Primary` et `Secondary` : `Binding`, `Device`, `IsDown`, `IsAvailable` égaux, sur au moins 6 jeux d'échantillons (axe seul, bouton seul, appareil absent, appareil non disponible, deux appareils proches, valeurs limites 0,5 et 0,5001) |
+| idem | idem | `Resolution_sans_allocation_existante` | écrit au prompt 01 sur l'API existante `BindingResolver.Resolve(profile, samples)` : 0 octet après chauffe attendu ; rouge (octets > 0 dans `rouge.md`), puis `Skip` ; le prompt 03 le bascule sur la surcharge `reuse` (renommé `Resolution_sans_allocation`) et le réactive |
 | idem | idem | `Mappeur_sans_allocation` | `DrivingCommandMapper.Map` : 0 octet sur 2 000 appels après chauffe, profil A (volant, pédalier, palettes, boîte séquentielle) et profil B (boîte en H, grille tenue) ; entrées qui varient, chaque séquence d'entrées jouée deux fois en chauffe |
 | `tests/RacingGame.Host.Tests/` | `AllocationsHoteTests` | `Image_sans_allocation_en_regime_etabli` | hôte réel Sebring (modèle `HostRun` de `tests/RacingGame.Host.Tests/Faune/OiseauxHoteScenarios.cs`) avec `SimulatedControls = true`, sans `DriverOverride`, `SetFocused(true)`, accélérateur du fixture `pedals` à mi-course ; chauffe 130 images ; puis 1 800 images à 60 i/s virtuelles : somme des octets de `UpdateControls(1/60)` + `Tick(1/60, ref view)` == 0 |
 
-Test écrit au prompt 03 : `Resolution_sans_allocation` (même classe) : surcharge `Resolve(profile, samples, reuse)` à 0 octet après chauffe, et mêmes valeurs que la référence quand les échantillons changent d'une image à l'autre (aucune valeur de l'image précédente ne survit).
+Prompt 03 : `Resolution_sans_allocation` (même classe, issu de `Resolution_sans_allocation_existante`) : surcharge `Resolve(profile, samples, reuse)` à 0 octet après chauffe, et mêmes valeurs que la référence quand les échantillons changent d'une image à l'autre (aucune valeur de l'image précédente ne survit).
 
 ## B. Résolution et mappeur (prompts 03, 04)
 
