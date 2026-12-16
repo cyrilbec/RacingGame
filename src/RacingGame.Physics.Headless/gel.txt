@@ -143,7 +143,6 @@ frontière : équivalence rejeu et catalogues (véhicules, spéciales, scène vi
 fréquences configurées 400/800/1000/2000 Hz, temps, reset et pause
 garde-fous : builds négatifs de G1 à G7 et témoins conformes
 gel : gel.txt égal au registre
-gerbe : pare-brise reçu
 glisse avant de se retourner : cercle de 35 m à vitesse croissante, inclinaison sous 12° (quatre voitures)
 glisse avant de se retourner : replay du joueur, IndyCar au virage 6 de Long Beach (commandes rejouées, inclinaison sous 12°)
 gomme : adhérence en virage établi
@@ -206,22 +205,11 @@ parc : monte diagonaux : carcasse plus souple (σ × 1/0,6), poussée de carross
 parc : états jante : G_j entre carcasse et jante, Σ C T conservé, jante vers l'air τ = C/G
 parc : états thermique conservatif : système isolé à 30 °C, Σ C T constant
 pare-brise : eau poussée par les balais (charge, dépôt, traces, remplissage)
-pare-brise : glissement des gouttes (vitesse, vent, mouvements de la caisse)
 pare-brise mouillé : couverture, essuyage, décrochage par le vent, frottement des balais sur vitre mouillée, séchage
-pare-brise simulé : adhérence et gravité
-pare-brise simulé : balai
-pare-brise simulé : budget
 pare-brise simulé : budget : durée
-pare-brise simulé : coalescence
-pare-brise simulé : film et sillages
-pare-brise simulé : impacts
-pare-brise simulé : inertie et vibrations
-pare-brise simulé : traînée et écoulement
 pause : couple (nul en Paused et Resuming, gain repart de 0, 0 octet par Tick)
 pause du chrono et reprise du couple au pas suivant
 peluche capybara : repos, virage, freinage, oscillation, fil détendu, vrille, contacts, reproductibilité
-peluche capybara : visual.keychain du vehicle.json (Porsche, absente, désactivée, surcharges invalides)
-peluche capybara : visual.keychain et visual.nodes du vehicle.json (Mercedes-AMG GT3)
 physique : T12 post-pic continu : l'effort ne chute pas de 30 % en passant u = 1, il descend avec la vitesse de glissement en excès
 physique : V2 coin sans amortissement : périodes propres 346,43 et 55,05 ms (400, 1 000, 2 000 Hz)
 pilote Sebring 1000 Hz chargé

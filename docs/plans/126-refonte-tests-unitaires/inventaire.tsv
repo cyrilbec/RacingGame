@@ -649,27 +649,27 @@ VisualWiperChecks.cs	"déformations de pneus : visual.tireDeformation du vehicle
 VisualWiperChecks.cs	"rétroviseur central : visual.centerMirrorMode (défaut mirror, camera lu, valeur invalide rejetée, Porsche = mirror)"	1	VehicleContractScenarios	unitaire	Audio	non		migre	RacingGame.Audio.Tests.VisualWiperTests.VehicleContractScenarios_CenterMirrorMode	
 VisualWiperChecks.cs	"habitacle sombre : visual.cabinLighting (Porsche lue, absente = pas de sonde, défauts, valeurs invalides rejetées)"	1	VehicleContractScenarios	unitaire	Audio	non		migre	RacingGame.Audio.Tests.VisualWiperTests.VehicleContractScenarios_CabinLighting	
 VisualWiperChecks.cs	"contrat manifeste : visual.hoodCamera (bloc complet du contrat lu, défauts partiels, sans mount, bornes refusées dont mount.pitchHz 200)"	1	VehicleContractScenarios	unitaire	Audio	non		migre	RacingGame.Audio.Tests.VisualWiperTests.VehicleContractScenarios_HoodCamera	
-VisualWiperChecks.cs	"peluche capybara : visual.keychain du vehicle.json (Porsche, absente, désactivée, surcharges invalides)"	1	KeychainScenarios	unitaire	Host	non		a-porter		
+VisualWiperChecks.cs	"peluche capybara : visual.keychain du vehicle.json (Porsche, absente, désactivée, surcharges invalides)"	1	KeychainScenarios	unitaire	Host	non		migre	RacingGame.Host.Tests.VisualWiperTests.KeychainScenarios_ConfigurationPorsche	
 VisualWiperChecks.cs	"rétroviseur central : visual.centerMirrorMode (Mercedes-AMG GT3 = mirror)"	1	VehicleContractScenarios	unitaire	Audio	non		migre	RacingGame.Audio.Tests.VisualWiperTests.VehicleContractScenarios_CenterMirrorMode_MercedesAmgGt3	
 VisualWiperChecks.cs	"habitacle sombre : visual.cabinLighting (Mercedes-AMG GT3)"	1	VehicleContractScenarios	unitaire	Audio	non		migre	RacingGame.Audio.Tests.VisualWiperTests.VehicleContractScenarios_CabinLighting_MercedesAmgGt3	
 VisualWiperChecks.cs	"support de caméra capot : réponse, signes, bras de levier, moyenne d'image, robustesse"	1	HoodMountScenarios	reste	simulation	non		reste		boucle de pas de 3000
-VisualWiperChecks.cs	"peluche capybara : visual.keychain et visual.nodes du vehicle.json (Mercedes-AMG GT3)"	1	KeychainScenarios	unitaire	Host	non		a-porter		
+VisualWiperChecks.cs	"peluche capybara : visual.keychain et visual.nodes du vehicle.json (Mercedes-AMG GT3)"	1	KeychainScenarios	unitaire	Host	non		migre	RacingGame.Host.Tests.VisualWiperTests.KeychainScenarios_ConfigurationMercedes	
 VisualWiperChecks.cs	"essuie-glace : repos, contact permanent sur la vitre, vent de travers, accélérations"	1	WiperScenarios	unitaire	Physics	non	B	migre	RacingGame.Physics.Tests.VisualWiperTests.WiperScenarios_Verify	boucle de pas non évaluée : i < (int)(seconds / Dt)
 VisualWiperChecks.cs	"essuie-glaces : moteur, tringlerie, parking, intermittent, balayage, deux balais, Off = passif"	1	WiperSystemScenarios	reste	simulation	non		reste		boucle de pas de 4800
 VisualWiperChecks.cs	"essuie-glaces : frottement (repos, vitesse, adhérence-glissement, décollage, indépendance, sans allocation)"	1	WiperSystemScenarios	reste	simulation	non		reste		boucle de pas de 20000
 VisualWiperChecks.cs	"essuie-glaces : données du moteur (rotor, courant, événements)"	1	WiperSystemScenarios	reste	simulation	non		reste		boucle de pas de 5600
 VisualWiperChecks.cs	"pare-brise mouillé : couverture, essuyage, décrochage par le vent, frottement des balais sur vitre mouillée, séchage"	1	WindscreenScenarios	reste	simulation	non		reste		boucle de pas de 20000
-VisualWiperChecks.cs	"pare-brise : glissement des gouttes (vitesse, vent, mouvements de la caisse)"	1	WindscreenScenarios	unitaire	Host	non		a-porter		
-VisualWiperChecks.cs	"gerbe : pare-brise reçu"	1	WindscreenDropScenarios	unitaire	Host	non		a-porter		boucle de pas non évaluée : i < steps
+VisualWiperChecks.cs	"pare-brise : glissement des gouttes (vitesse, vent, mouvements de la caisse)"	1	WindscreenScenarios	unitaire	Host	non		migre	RacingGame.Host.Tests.VisualWiperTests.WindscreenScenarios_VerifyDrops	
+VisualWiperChecks.cs	"gerbe : pare-brise reçu"	1	WindscreenDropScenarios	unitaire	Host	non		migre	RacingGame.Host.Tests.VisualWiperTests.WindscreenDropScenarios_SprayReceived	boucle de pas non évaluée : i < steps
 VisualWiperChecks.cs	"pare-brise : eau poussée par les balais (charge, dépôt, traces, remplissage)"	1	WindscreenScenarios	reste	simulation	non		reste		boucle de pas de 20000
-VisualWiperChecks.cs	"pare-brise simulé : impacts"	1	WindscreenDropScenarios	unitaire	Host	non		a-porter		
-VisualWiperChecks.cs	"pare-brise simulé : adhérence et gravité"	1	WindscreenDropScenarios	unitaire	Host	non		a-porter		
-VisualWiperChecks.cs	"pare-brise simulé : traînée et écoulement"	1	WindscreenDropScenarios	unitaire	Host	non		a-porter		
-VisualWiperChecks.cs	"pare-brise simulé : inertie et vibrations"	1	WindscreenDropScenarios	unitaire	Host	non		a-porter		
-VisualWiperChecks.cs	"pare-brise simulé : coalescence"	1	WindscreenDropScenarios	unitaire	Host	non		a-porter		
-VisualWiperChecks.cs	"pare-brise simulé : budget"	1	WindscreenDropScenarios	unitaire	Host	non		a-porter		
-VisualWiperChecks.cs	"pare-brise simulé : film et sillages"	1	WindscreenDropScenarios	unitaire	Host	non		a-porter		
-VisualWiperChecks.cs	"pare-brise simulé : balai"	1	WindscreenDropScenarios	unitaire	Host	non		a-porter		
+VisualWiperChecks.cs	"pare-brise simulé : impacts"	1	WindscreenDropScenarios	unitaire	Host	non		migre	RacingGame.Host.Tests.VisualWiperTests.WindscreenDropScenarios_Impacts	
+VisualWiperChecks.cs	"pare-brise simulé : adhérence et gravité"	1	WindscreenDropScenarios	unitaire	Host	non		migre	RacingGame.Host.Tests.VisualWiperTests.WindscreenDropScenarios_AdhesionAndGravity	
+VisualWiperChecks.cs	"pare-brise simulé : traînée et écoulement"	1	WindscreenDropScenarios	unitaire	Host	non		migre	RacingGame.Host.Tests.VisualWiperTests.WindscreenDropScenarios_DragAndFlow	
+VisualWiperChecks.cs	"pare-brise simulé : inertie et vibrations"	1	WindscreenDropScenarios	unitaire	Host	non		migre	RacingGame.Host.Tests.VisualWiperTests.WindscreenDropScenarios_InertiaAndVibrations	
+VisualWiperChecks.cs	"pare-brise simulé : coalescence"	1	WindscreenDropScenarios	unitaire	Host	non		migre	RacingGame.Host.Tests.VisualWiperTests.WindscreenDropScenarios_Coalescence	
+VisualWiperChecks.cs	"pare-brise simulé : budget"	1	WindscreenDropScenarios	unitaire	Host	non		migre	RacingGame.Host.Tests.VisualWiperAllocationsTests.WindscreenDropScenarios_Budget	
+VisualWiperChecks.cs	"pare-brise simulé : film et sillages"	1	WindscreenDropScenarios	unitaire	Host	non		migre	RacingGame.Host.Tests.VisualWiperTests.WindscreenDropScenarios_FilmAndTrails	
+VisualWiperChecks.cs	"pare-brise simulé : balai"	1	WindscreenDropScenarios	unitaire	Host	non		migre	RacingGame.Host.Tests.VisualWiperTests.WindscreenDropScenarios_Blade	
 VisualWiperChecks.cs	"essuie-glaces : session physique (mode de la commande, balais publiés, file audio, 400 et 2000 Hz, replay)"	1	WiperSystemScenarios	reste	simulation	non		reste		boucle de pas de 3600
 VisualWiperChecks.cs	"essuie-glaces : son (silence, porte, tentative, borne, déterminisme, extérieur, sifflement, frottement, clac, allocation, audio.wipers, runtime)"	1	WiperAudioScenarios	unitaire	Audio	non		migre	RacingGame.Audio.Tests.VisualWiperAllocationsTests.WiperAudioScenarios_Verify	
 VisualWiperChecks.cs	"pluie : son (silence au sec, niveau croissant, toit, déterminisme, gerbe des pneus, crissement mouillé, balais sans broutement, runtime, allocation)"	1	RainAudioScenarios	reste	simulation	non		reste		boucle de pas de 2400

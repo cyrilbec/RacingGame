@@ -2,10 +2,10 @@ using System.Numerics;
 using RacingGame.Host.Presentation;
 using RacingGame.Physics.Presentation;
 
-namespace RacingGame.Physics.Headless;
+namespace RacingGame.Harness;
 
 /// <summary>Water on the windscreen (rain, wiping, blow-off) and rubber friction on wet glass.</summary>
-internal static class WindscreenScenarios
+public static class WindscreenScenarios
 {
     private const float Dt = 1f / 400f;
     private static readonly Vector3 Level = new(0f, 8.7f, 0f);

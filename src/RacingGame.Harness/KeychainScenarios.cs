@@ -5,10 +5,10 @@ using RacingGame.Host.Presentation;
 using RacingGame.Physics.Presentation;
 using KeychainPendulumSettings = RacingGame.Physics.Presentation.KeychainPendulumSettings;
 
-namespace RacingGame.Physics.Headless;
+namespace RacingGame.Harness;
 
 /// <summary>Capybara plush on its string, in the vehicle model axes (+X right, +Y up, +Z backwards) with the pivot at the origin.</summary>
-internal static class KeychainScenarios
+public static class KeychainScenarios
 {
     private const float Dt = 1f / 120f, G = 9.81f;
     private static readonly Vector3 Rest = new(0f, G, 0f);
