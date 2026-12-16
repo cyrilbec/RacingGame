@@ -4,7 +4,7 @@ using RacingGame.Physics.Contracts;
 using RacingGame.Physics.Track;
 using RacingGame.Session;
 
-namespace RacingGame.Physics.Headless;
+namespace RacingGame.Audio.Tests;
 
 internal static class AudioScenarios
 {

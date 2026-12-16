@@ -7,7 +7,7 @@ using RacingGame.Physics.Configuration;
 using RacingGame.Physics.Contracts;
 using RacingGame.Physics.Track;
 
-namespace RacingGame.Physics.Headless;
+namespace RacingGame.Audio.Tests;
 
 /// <summary>Tyre squeal: from the simulated tyres of a shipped car to the level of the skid loops, then the mapping and the <c>squeal</c> block of a compound.</summary>
 internal static class TireSquealScenarios

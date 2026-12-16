@@ -2,7 +2,7 @@ using System.IO.Compression;
 using System.Numerics;
 using RacingGame.Audio;
 
-namespace RacingGame.Physics.Headless;
+namespace RacingGame.Audio.Tests;
 
 /// <summary>Acoustic field reading: layout, bilinear interpolation, material neighbourhood, absences, real Sebring file.</summary>
 internal static class AcousticFieldScenarios

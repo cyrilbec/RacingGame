@@ -3,9 +3,9 @@ using System.Numerics;
 using RacingGame.Physics.Track;
 using RacingGame.Session;
 
-namespace RacingGame.Physics.Headless;
+namespace RacingGame.Harness;
 
-internal static class DrainageScenarios
+public static class DrainageScenarios
 {
     public static void Verify()
     {

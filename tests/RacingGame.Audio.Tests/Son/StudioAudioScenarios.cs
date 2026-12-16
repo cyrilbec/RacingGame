@@ -6,7 +6,7 @@ using RacingGame.Physics.Configuration;
 using RacingGame.Physics.Contracts;
 using RacingGame.Physics.Track;
 
-namespace RacingGame.Physics.Headless;
+namespace RacingGame.Audio.Tests;
 
 /// <summary>Pure FMOD Studio mapping (state to parameters and one-shots) and the Porsche manifest block; no FMOD involved.</summary>
 internal static class StudioAudioScenarios

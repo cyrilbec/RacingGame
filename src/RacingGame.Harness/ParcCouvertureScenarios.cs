@@ -41,8 +41,6 @@ public static class ParcCouverture
     public static void Register(Action<string, Action> run, string packagesDirectory)
     {
         // Prompt 02 : trains indépendants.
-        run("parc : trains multibras (K&C paramétrique) : centre de roulis 0,1167 m",
-            () => Reference(ParcAnalytique.TR3, ParcTrains.TR3));
 
         // Prompt 11 : trains liés.
 
@@ -57,10 +55,6 @@ public static class ParcCouverture
             () => Reference(ParcAnalytique.P2, ParcEtats.P2));
         run("parc : états jante : G_j entre carcasse et jante, Σ C T conservé, jante vers l'air τ = C/G",
             ParcEtats.PS2);
-        run("parc : états phase de sous-cadence : indice de grille mod N, intégration à 4 ms, Reset, joueur identique au bit",
-            () => ParcEtats.PS3(packagesDirectory));
-        run("parc : états sorties visuelles et audio : lecture sans effet sur le solveur (identique au bit)",
-            () => ParcEtats.PS1(packagesDirectory));
 
         // Prompts 05 à 07 : monte et bascule par voiture.
         run("parc : monte diagonaux : carcasse plus souple (σ × 1/0,6), poussée de carrossage plus forte",

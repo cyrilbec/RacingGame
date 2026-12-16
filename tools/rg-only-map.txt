@@ -15,9 +15,9 @@ src/RacingGame.Host.Native/include/**	natif :|client de référence :
 tools/reference_client/**	client de référence :
 src/RacingGame.Host.Native/**	natif :
 **/*.csproj	*
-src/RacingGame.Physics/VehicleSimulator.Tires.cs	pneu|émissions :|plats de pneu|déformations de pneus|dévers
-src/RacingGame.Physics/*Tire*.cs	pneu|émissions :|plats de pneu|déformations de pneus
-src/RacingGame.Physics/*Brush*.cs	pneu|déformations de pneus
+src/RacingGame.Physics/VehicleSimulator.Tires.cs	pneu|émissions :|plats de pneu|dévers
+src/RacingGame.Physics/*Tire*.cs	pneu|émissions :|plats de pneu
+src/RacingGame.Physics/*Brush*.cs	pneu
 src/RacingGame.Physics/Surfaces/**	gomme :|débris
 src/RacingGame.Physics/Suspension/**	suspension
 src/RacingGame.Physics/Weather/**	météo|eau sur la piste|pare-brise
@@ -28,10 +28,9 @@ src/RacingGame.Physics/Configuration/**	json|contrat des véhicules|manifeste
 src/RacingGame.Physics/Contracts/**	frontière|json
 src/RacingGame.Physics/Threading/**	cadence|temps réel|Fréquence FFB
 src/RacingGame.AI/**	IA :|Replay :|adversaires
-src/RacingGame.Audio.Fmod/**	audio FMOD Studio|conditionnement audio
-src/RacingGame.Audio/**	conditionnement audio|pluie : son|essuie-glaces : son|crissement des pneus
-src/RacingGame.Controls.DirectInput/**	runtime DirectInput|profils, affectations
-src/RacingGame.Controls/**	commandes|clavier|transmission|profils, affectations
+src/RacingGame.Audio/**	pluie : son
+src/RacingGame.Controls.DirectInput/**	runtime DirectInput
+src/RacingGame.Controls/**	commandes|clavier|transmission
 src/RacingGame.ForceFeedback/**	retour de force|FFB :
 src/RacingGame.Frontend/**	frontend :
 src/RacingGame.Host/Controls/**	contrôles :|frontière

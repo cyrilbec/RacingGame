@@ -1,7 +1,7 @@
 using RacingGame.Audio;
 using RacingGame.Session;
 
-namespace RacingGame.Physics.Headless;
+namespace RacingGame.Audio.Tests;
 
 /// <summary>Modal impact synthesis (<see cref="ImpactSynth"/>): determinism, levels, materials, view, voices, allocations.</summary>
 internal static class ImpactSynthScenarios

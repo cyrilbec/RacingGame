@@ -2,7 +2,7 @@ using System.Runtime.InteropServices;
 using RacingGame.Audio;
 using RacingGame.Audio.Fmod;
 
-namespace RacingGame.Physics.Headless;
+namespace RacingGame.Audio.Tests;
 
 /// <summary>Hôte natif sous Unreal : les DLL FMOD sont préchargées d'un autre dossier que celui de l'application, qui en a sa propre copie.</summary>
 internal static class FmodPreloadScenarios

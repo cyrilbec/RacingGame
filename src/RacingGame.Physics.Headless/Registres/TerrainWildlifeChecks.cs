@@ -32,7 +32,6 @@ internal static class TerrainWildlifeChecks
         c.Run("dalles : stabilité (volant droit 3 s)", () => SlabJointSolverScenarios.Stabilite(c.LoadSpecs(c.VehicleManifest(c.ReferenceVehicle))));
         c.Run("dalles : sans fichier (état identique au bit)", () => SlabJointSolverScenarios.SansFichier(c.LoadSpecs(c.VehicleManifest(c.ReferenceVehicle))));
         c.Run("dalles : allocation du pas (0 octet par pas)", () => SlabJointSolverScenarios.Allocation(c.LoadSpecs(c.VehicleManifest(c.ReferenceVehicle))));
-        c.Run("drainage : format RWB1, cuvette synthétique, pentes et repli", DrainageScenarios.Verify);
         c.Run("drainage : carte de Sebring (chargement, cuvettes, dévers)", () => DrainageScenarios.Sebring(c.Sebring()));
         c.Run("eau sur la piste : bilan de masse, équilibre, cuvette, séchage, trajectoire des roues, états initiaux, déterminisme", TrackWaterScenarios.Verify);
         c.Run("eau sur la piste : température saisonnière (évaporation, chronologie)", SeasonTemperatureScenarios.Verify);

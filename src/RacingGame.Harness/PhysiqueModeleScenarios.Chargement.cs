@@ -29,7 +29,7 @@ public static partial class PhysiqueModeleScenarios
 
     // ---- C1 : signature, rejeu, trajectoire --------------------------------------------------------------------------
 
-    private static void H2()
+    public static void H2()
     {
         Require(ReplayFile.CurrentFormatVersion == 6, $"H2 : format {ReplayFile.CurrentFormatVersion} au lieu de 6");
         string sha = ReplayHash.Sha256Hex("v"u8.ToArray()), stageSha = ReplayHash.Sha256Hex("s"u8.ToArray());

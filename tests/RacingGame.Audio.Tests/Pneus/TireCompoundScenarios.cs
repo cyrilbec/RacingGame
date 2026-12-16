@@ -4,7 +4,7 @@ using RacingGame.Physics.Contracts;
 using RacingGame.Physics.Track;
 using RacingGame.Physics.Surfaces;
 
-namespace RacingGame.Physics.Headless;
+namespace RacingGame.Audio.Tests;
 
 /// <summary>physics.tires.compounds[slick].compound: the compound carries the rubber (grip, slip response, drag) per axle and the surfaces
 /// only scale it. The migrated Porsche must resolve to the profiles it had when the surfaces carried absolute values.</summary>

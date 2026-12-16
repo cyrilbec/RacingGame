@@ -8,11 +8,11 @@ using RacingGame.Session;
 using RacingGame.Session.Hosting;
 using RacingGame.Session.Replay;
 
-namespace RacingGame.Physics.Headless;
+namespace RacingGame.Harness;
 
 // GameHost : composition, cycle de vie, image, zéro allocation, arrêt des threads et égalité au bit avec
 // SessionComposer sur les premiers pas.
-internal static class GameHostScenarios
+public static class GameHostScenarios
 {
     private const string VehicleId = "2024_porsche_992_gt3_r";
     private const string StageId = "sebring";
@@ -190,10 +190,10 @@ internal static class GameHostScenarios
     }
 
     /// <summary>Sources du client Godot (lecture de code, pas de données).</summary>
-    internal static string FindClientSources() => Path.Combine(Path.GetDirectoryName(FindClientRoot())!, "src", "clients", "RacingGame.Client.Godot");
+    public static string FindClientSources() => Path.Combine(Path.GetDirectoryName(FindClientRoot())!, "src", "clients", "RacingGame.Client.Godot");
 
     /// <summary>Dossier <c>content/</c> du dépôt (données communes).</summary>
-    internal static string FindClientRoot()
+    public static string FindClientRoot()
     {
         for (DirectoryInfo? dir = new(AppContext.BaseDirectory); dir is not null; dir = dir.Parent)
         {

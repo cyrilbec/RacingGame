@@ -1,6 +1,6 @@
 using RacingGame.Audio;
 
-namespace RacingGame.Physics.Headless;
+namespace RacingGame.Audio.Tests;
 
 internal static class AudioSettingsScenarios
 {

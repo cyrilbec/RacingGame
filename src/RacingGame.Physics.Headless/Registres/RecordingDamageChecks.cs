@@ -30,13 +30,6 @@ internal static class RecordingDamageChecks
             DamageScenarios.PorscheCalibration(c.Sebring(), c.SecondVehicle, c.LoadSpecs(c.VehicleManifest(c.SecondVehicle))));
         c.Run("Dégâts : aéro, refroidissement et moteur (appui, eau sur 60 s, surrégime, casse, moteur serré, VisualOnly)", () => DamageScenarios.AeroCoolingEngine(c.LoadSpecs(c.PorscheConfigPath)));
         c.Run("Dégâts : tableau de bord damageWarning, force audio et réglage du mode", () => DamageScenarios.WarningAudioSetting(c.LoadSpecs(c.PorscheConfigPath)));
-        c.Run("synthèse des chocs : déterminisme, niveaux, matières, vue, voix, allocations", ImpactSynthScenarios.Verify);
-        c.Run("frottement contre un mur : silence, niveau, hauteur, déterminisme, allocations", ScrapeSynthScenarios.Verify);
-        c.Run("branchement des chocs : filtrage par réglage, matière, gain, frottement, Studio muet", ImpactRoutingScenarios.Verify);
-        c.Run("échantillons de choc : manifeste, paliers, variantes, fichiers absents", ImpactSampleScenarios.Verify);
-        c.Run("champ acoustique : lecture, interpolation, matière, absences", AcousticFieldScenarios.Verify);
-        c.Run("réverbération : modèle, lissage, réglages", ReverbScenarios.Verify);
-        c.Run("réverbération appliquée : écouteur, vue, interrupteur, tentative", ReverbScenarios.VerifyApplied);
         c.Run("vibrations des roues dans l’habitacle : filtre, file, rééchantillonnage, stéréo, fondu, robustesse, configuration, Porsche", () => CabinVibrationScenarios.Verify(c.PorscheConfigPath, c.LoadSpecs(c.PorscheConfigPath)));
         c.Run("vibrations des roues dans l’habitacle : configuration et réponse à la bosse de 30 mm (Mercedes-AMG GT3)", () =>
             CabinVibrationScenarios.Verify(c.VehicleManifest(c.SecondVehicle), c.LoadSpecs(c.VehicleManifest(c.SecondVehicle)), shared: false, delayToleranceSteps: 2f));

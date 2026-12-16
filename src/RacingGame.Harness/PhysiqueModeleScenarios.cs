@@ -24,8 +24,6 @@ public static partial class PhysiqueModeleScenarios
     public static void Register(Action<string, Action> run, string packagesDirectory, Func<StageSetup> sebring)
     {
         // C1 : chargement, versions, rejeu et caches.
-        run("physique : H2 rejeu d'avant le bloc : signature absente lue legacy, verdict Exact, format 4",
-            () => H2());
 
         // C2 : cadence et planification.
 

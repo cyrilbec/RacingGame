@@ -31,7 +31,6 @@ internal static class ControlsCockpitChecks
         c.Bench("temps réel : pire cas du retard à 1 000 Hz", () => RealtimeBench.WorstCaseLateness(c.LoadSpecs(c.PorscheConfigPath)));
         c.Bench("Fréquences temps réel par défaut : physique 1 000 Hz et FFB 360 Hz", () => FfbRateBench.DefaultRealtimeRates(c.LoadSpecs(c.PorscheConfigPath)));
         c.Bench("Fréquence FFB temps réel : 2 000/1 000 Hz un envoi par lot, 400/360 Hz sans lot sauté", () => FfbRateBench.RealtimeFfbRate(c.LoadSpecs(c.PorscheConfigPath)));
-        c.Run("profils, affectations, calibration et reconnexion simulée", ControlsScenarios.Verify);
         c.Run("tableau de bord : logique des LED, config invalide et config fictive", DashboardScenarios.Logic);
         c.Run("tableau de bord : écran amg, chrono et LED de la Mercedes-AMG GT3", () => DashboardScenarios.AmgPackage(c.VehicleManifest("mercedes_amg_gt3")));
         c.Run("tableau de bord : écran gt3 de la 992 Cup", () => DashboardScenarios.CupPackage(c.VehicleManifest("porsche_992_gt3_cup")));

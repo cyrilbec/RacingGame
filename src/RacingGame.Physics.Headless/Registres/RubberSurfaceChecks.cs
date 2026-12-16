@@ -24,7 +24,6 @@ internal static class RubberSurfaceChecks
         c.Run("gomme : tour enregistré et rejoué", () => RubberDepositScenarios.ReplayLap(c.ReferenceVehicle, c.LoadSpecs(c.PorscheConfigPath)));
         c.Run("débris : retour sur piste et balayage", () => TrackDebrisScenarios.DepositAndSweep(c.LoadSpecs(c.PorscheConfigPath)));
         c.Run("débris : adhérence en virage", () => TrackDebrisScenarios.Cornering(c.LoadSpecs(c.PorscheConfigPath)));
-        c.Run("débris : format et rejeu", () => TrackDebrisScenarios.FormatAndReplay(c.LoadSpecs(c.PorscheConfigPath)));
         // Les contrôles de surfaces et de carrossage mesurent le modèle de pneu, pas la suspension. Le premier prend un virage de 2,1 g demandé,
         // très au-delà de la limite, où l'issue (maintien ou tête-à-queue) dépend du moindre réglage de la voiture ; le second règle le carrossage par le modèle de pneu.
         // Ils tournent donc sur la Porsche à roue coulissante (LegacyPorsche), la voiture livrée est couverte par les autres contrôles.

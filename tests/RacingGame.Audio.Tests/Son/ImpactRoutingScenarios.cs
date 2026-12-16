@@ -3,7 +3,7 @@ using RacingGame.Audio;
 using RacingGame.Physics.Contracts;
 using RacingGame.Session;
 
-namespace RacingGame.Physics.Headless;
+namespace RacingGame.Audio.Tests;
 
 /// <summary>Routing of impacts and scrape from <see cref="AudioRuntime"/> to the backend: settings filter, material, gain, Studio silence.</summary>
 internal static class ImpactRoutingScenarios

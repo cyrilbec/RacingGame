@@ -1,3 +1,4 @@
+using RacingGame.Physics;
 using RacingGame.Harness;
 using System.Numerics;
 using RacingGame.Audio;
@@ -6,7 +7,7 @@ using RacingGame.Physics.Contracts;
 using RacingGame.Physics.Track;
 using RacingGame.Session;
 
-namespace RacingGame.Physics.Headless;
+namespace RacingGame.Audio.Tests;
 
 /// <summary>What the engine sound reads, as Assetto Corsa feeds it: combustion throttle, one sound per shift, car orientation, pops and extra loops.</summary>
 internal static class StudioEngineSoundScenarios

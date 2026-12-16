@@ -1,7 +1,7 @@
 using System.Runtime.InteropServices;
 using RacingGame.Audio;
 
-namespace RacingGame.Physics.Headless;
+namespace RacingGame.Audio.Tests;
 
 /// <summary>Chassis scrape synthesis (<see cref="ScrapeSynth"/>): silence, levels, centroid by speed and material, finiteness, determinism, allocations.</summary>
 internal static class ScrapeSynthScenarios

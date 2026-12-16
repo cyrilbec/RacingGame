@@ -6,13 +6,13 @@ using RacingGame.Physics.Contracts;
 using RacingGame.Session;
 using RacingGame.Physics.Presentation;
 
-namespace RacingGame.Physics.Headless;
+namespace RacingGame.Harness;
 
 /// <summary>
 /// Wiper system: motor, linkage, friction and the motor data for the sound. The glass frame of the test blades is the body
 /// frame (identity rotation): glass +Y is the body's left. Everything is stepped at a fixed rate with reproducible inputs.
 /// </summary>
-internal static class WiperSystemScenarios
+public static class WiperSystemScenarios
 {
     private static readonly Vector3 Level = new(0f, 8.7f, 0f);
     private static readonly Vector3 NoAir = Vector3.Zero;

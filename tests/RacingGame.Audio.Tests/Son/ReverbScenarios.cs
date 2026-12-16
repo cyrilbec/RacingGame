@@ -1,7 +1,7 @@
 using RacingGame.Audio;
 using RacingGame.Session;
 
-namespace RacingGame.Physics.Headless;
+namespace RacingGame.Audio.Tests;
 
 /// <summary>Reverb model (reference table of the contract), smoothing and tuning file.</summary>
 internal static class ReverbScenarios

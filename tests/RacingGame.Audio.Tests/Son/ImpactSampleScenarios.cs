@@ -1,6 +1,6 @@
 using RacingGame.Audio;
 
-namespace RacingGame.Physics.Headless;
+namespace RacingGame.Audio.Tests;
 
 /// <summary>Body-impact sample bank (<see cref="ImpactSampleBank"/>): manifest, tiers, variants, absent files.</summary>
 internal static class ImpactSampleScenarios

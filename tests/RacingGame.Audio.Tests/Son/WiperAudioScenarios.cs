@@ -7,7 +7,7 @@ using RacingGame.Physics.Contracts;
 using RacingGame.Physics.Presentation;
 using RacingGame.Session;
 
-namespace RacingGame.Physics.Headless;
+namespace RacingGame.Audio.Tests;
 
 /// <summary>Synthesis of the wiper sound (<see cref="WiperAudioSynth"/>), its configuration and its mounting in the audio runtime.</summary>
 internal static class WiperAudioScenarios

@@ -5,9 +5,9 @@ using RacingGame.Physics.Contracts;
 using RacingGame.Physics.Track;
 using RacingGame.Session.Replay;
 
-namespace RacingGame.Physics.Headless;
+namespace RacingGame.Harness;
 
-internal static class TrackDebrisScenarios
+public static class TrackDebrisScenarios
 {
     private const float Dt = .0025f;
 

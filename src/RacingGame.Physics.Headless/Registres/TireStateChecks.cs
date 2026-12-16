@@ -48,8 +48,6 @@ internal static class TireStateChecks
         c.Run("plats de pneu : charge au roulement (Porsche 992)", () => TireFlatSpotScenarios.RollingLoad(c.LoadSpecs(c.PorscheConfigPath)));
         c.Run("plats de pneu : ressenti au volant et dans l’habitacle (Porsche 992)", () => TireFlatSpotScenarios.SteeringCue(c.LoadSpecs(c.PorscheConfigPath)));
         c.Run("émissions : conversion des compteurs en particules (reste, plafond, remise de référence)", PresentationScenarios.EmissionParticleBudget);
-        c.Run("déformations de pneus : visual.tireDeformation du vehicle.json (bloc complet, absent, clé inconnue, bornes)", () =>
-            TireDeformationScenarios.Configuration(c.VehicleManifest(c.ReferenceVehicle)));
         c.Run("mouvements de la tête du pilote : repos, freinage, virage, choc, bornes", () =>
         {
             DriverBodyScenarios.RestAndDirections();

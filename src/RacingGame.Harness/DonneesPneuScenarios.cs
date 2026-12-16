@@ -2,10 +2,10 @@ using System.Text;
 using System.Text.Json.Nodes;
 using RacingGame.Physics.Configuration;
 
-namespace RacingGame.Physics.Headless;
+namespace RacingGame.Harness;
 
 /// <summary>Plan 120, prompt 07 : le radial a une seule source (<c>unsprungWheel</c>) et les clés de composé sans effet sont refusées au chargement.</summary>
-internal static class DonneesPneuScenarios
+public static class DonneesPneuScenarios
 {
     private static readonly string[] RemovedAxleKeys = ["radialStiffnessNPerM", "radialDampingNsPerM", "unsprungMassKg"];
     private static readonly string[] DeadCompoundKeys = ["peakSlipAngleLoadExponent", "longitudinalSlipStiffness", "pneumaticTrail"];
