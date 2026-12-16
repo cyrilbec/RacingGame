@@ -1,0 +1,41 @@
+# Chantier « refonte des tests : unitaire et architecture » — index
+
+Orchestrateur : Haiku, thinking low
+
+Objectif : plan 2 sur 3 de la [refonte des tests](../etudes/cadrage-refonte-tests.md). Il crée les projets xUnit `tests/RacingGame.<Assemblage>.Tests` (palier unitaire, en processus et en parallèle) et le palier architecture (règles de l'analyseur testées, règles de frontière en tests d'architecture), porte les contrôles concernés et les retire de l'ancienne suite.
+
+## Prompt de lancement (à coller dans une nouvelle session)
+
+> /launch-plan 126-refonte-tests-unitaires
+
+## Règles communes
+
+- **Aucun comportement du jeu ne change.** Les contrôles se déplacent, ils ne se réécrivent pas : aucune assertion, aucun seuil, aucune valeur attendue ne change. Un échec préexistant reçoit `Skip` avec sa raison ; il ne se corrige pas.
+- **Garde anti-régression** : `controles-avant.txt` (prompt 01) est comparé à `RG_LIST=1` à chaque prompt de portage ; l'écart est exactement la liste des libellés migrés ou retirés.
+- **Arrêt avant le prompt 10** : l'amendement des règles exige `Validé : oui` en tête de `contrat-regles.md` (écrit par l'utilisateur, à tout moment).
+- **Validation** : exception au règlement d'`AGENTS.md` ; ce plan lance seulement le projet de tests touché (`tools/test.ps1 -Palier unit|architecture -Only`), les contrôles ciblés de l'ancienne suite et `rg-only-from-diff.ps1 -Check`. Jamais la suite complète, `verify.ps1`, `verify-quick.ps1` ni une passe Godot ; un échec préexistant se démontre sur un worktree, jamais par `git stash`.
+
+## Contrats figés
+
+- [contrat-classement.md](contrat-classement.md) : colonnes de `inventaire.tsv`, catégories, marqueurs « reste », lots, convention de nom des tests.
+- [contrat-socle.md](contrat-socle.md) : projets, fichiers de build, `RacingGame.Tests.Support`, assouplissements RG2001 et RG0008, paliers de `tools/test.ps1`.
+- [contrat-portage.md](contrat-portage.md) : procédure de portage d'un site vers xUnit, contrôles, échec d'un test porté.
+- [contrat-analyseurs.md](contrat-analyseurs.md) : modèle de test des règles Roslyn, règles par prompt, retrait des cas de sonde.
+- [contrat-regles.md](contrat-regles.md) : textes de l'amendement d'`AGENTS.md`, de `docs/regles-agents.md` et de `docs/plans/README.md`, porte `Validé`.
+
+## Acquis
+
+- Aucun prompt fait pour l'instant.
+
+## Prompts
+
+- [Prompt 01 — Inventaire et classement des contrôles](prompt-01.md) — À faire
+- [Prompt 02 — Socle des projets de tests](prompt-02.md) — À faire — dépend de 01
+- [Prompt 03 — Tests des règles RG2001 à RG2009](prompt-03.md) — À faire — dépend de 02
+- [Prompt 04 — Tests des règles de contrat, de saisie et de parité](prompt-04.md) — À faire — dépend de 03
+- [Prompt 05 — Tests d'architecture : projets, contrat d'hôte, état statique](prompt-05.md) — À faire — dépend de 04
+- [Prompt 06 — Tests d'architecture : frontière client et présentation](prompt-06.md) — À faire — dépend de 05
+- [Prompt 07 — Unitaires de Physics, lot A](prompt-07.md) — À faire — dépend de 02
+- [Prompt 08 — Unitaires de Physics, lot B](prompt-08.md) — À faire — dépend de 07
+- [Prompt 09 — Unitaires des autres assemblages](prompt-09.md) — À faire — dépend de 08
+- [Prompt 10 — Finalisation](prompt-10.md) — À faire — dépend de 06, 09
