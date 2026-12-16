@@ -17,6 +17,8 @@ internal sealed class WaterFilm
     private readonly SubViewport[] _viewports = new SubViewport[2];
     private readonly ViewportTexture[] _textures = new ViewportTexture[2];
     private readonly ShaderMaterial[] _materials = new ShaderMaterial[2];
+    // Variants of the two textures made once: converting the object at every step would allocate a native-variant owner.
+    private readonly Variant[] _textureVariants = new Variant[2];
     private int _write;
 
     private WaterFilm() { }
@@ -46,6 +48,7 @@ internal sealed class WaterFilm
             film._viewports[i] = viewport;
             film._materials[i] = material;
             film._textures[i] = viewport.GetTexture();
+            film._textureVariants[i] = Variant.From(film._textures[i]);
         }
         film.Reset();
         return film;
@@ -56,7 +59,7 @@ internal sealed class WaterFilm
     {
         int read = 1 - _write;
         ShaderMaterial material = _materials[_write];
-        material.SetShaderParameter(UniformPrev, _textures[read]);
+        material.SetShaderParameter(UniformPrev, _textureVariants[read]);
         material.SetShaderParameter(UniformAccel, new Vector2(film.AccelXMps2, film.AccelYMps2));
         material.SetShaderParameter(UniformDt, film.Dt);
         material.SetShaderParameter(UniformWet, film.Wet);

@@ -14,11 +14,12 @@ public partial class SkidMarkRenderer : Node3D
     public const int ChunkCount = 64, QuadsPerChunk = 512;
     private sealed class Chunk
     {
-        public readonly List<Vector3> Vertices = [];
-        public readonly List<Vector3> Normals = [];
-        public readonly List<Vector2> Uvs = [];
-        public readonly List<Color> Colors = [];
-        public readonly List<int> Indices = [];
+        // Capacity of a full chunk reserved at construction: a ribbon growing while driving never reallocates a list.
+        public readonly List<Vector3> Vertices = new(QuadsPerChunk * 4);
+        public readonly List<Vector3> Normals = new(QuadsPerChunk * 4);
+        public readonly List<Vector2> Uvs = new(QuadsPerChunk * 4);
+        public readonly List<Color> Colors = new(QuadsPerChunk * 4);
+        public readonly List<int> Indices = new(QuadsPerChunk * 6);
         public MeshInstance3D Instance = null!;
         public ArrayMesh Mesh = null!;
         // Working arrays at full capacity, reused by every upload (surplus indices are degenerate).
