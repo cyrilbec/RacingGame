@@ -203,7 +203,7 @@ Contrôles du module [`RacingGame.AI`](../RacingGame.AI/README.md), dans [`AiDri
 - **Braquage à Sebring** (`VerifySebringSteering`) : aucun saut au-delà de `MaxWheelRateRadPerSec` (16 rad/s, soit 0,04 rad par pas) ; moins de 0,5 % des pas à cette limite (mesuré 0,12 %).
 - **Limites de piste** (`VerifyLimitsAndScale`) : demi-largeur de voiture de 0,97 m ; Strict n’autorise que l’asphalte ; ovale borné à ±5,03 m en Strict et ±6 m en Free.
 
-**Mode chrono optimal** ([`OptimalLapScenarios`](OptimalLapScenarios.cs)). Les seuils sont bien en dessous des mesures (Porsche : ovale 8,7 %, spéciale en ligne 4,8 %).
+**Mode chrono optimal** ([`OptimalLapScenarios`](../../tests/RacingGame.AI.Tests/Ia/OptimalLapScenarios.cs)). Les seuils sont bien en dessous des mesures (Porsche : ovale 8,7 %, spéciale en ligne 4,8 %).
 
 - **Ligne au chrono** (`VerifyLineOptimizer`) : la ligne raccourcit le tour théorique, reste dans le couloir, pente sous 0,25 m/m.
 - **Ovale** (`VerifyStage`) : tour valide, au moins 4 % plus rapide que le régulier (mesuré 8,7 %), aucun tour sous 90 % de la référence quasi-statique ; le régulier lancé après échauffement est plus rapide (30,51 s contre 31,60 s à froid).

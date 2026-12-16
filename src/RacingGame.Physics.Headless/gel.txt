@@ -19,16 +19,7 @@ Fréquence FFB temps réel : 2 000/1 000 Hz un envoi par lot, 400/360 Hz sans lo
 Fréquence physique 2 000 Hz : lots de 2 pas, cadencement en temps virtuel, replays 2 000 et 400 Hz (Porsche 992)
 Fréquence physique 2 000 Hz temps réel : 1 990 à 2 010 pas/s, aucun lot abandonné (Porsche 992)
 Fréquences temps réel par défaut : physique 1 000 Hz et FFB 360 Hz
-IA : chrono optimal en limites strictes (marge d’une demi-largeur de voiture, ligne et trajectoire dans le couloir)
-IA : chrono optimal sur la spéciale en ligne (valide, jamais plus lent que le régulier, plus rapide, rejeu exact)
-IA : chrono optimal sur l’ovale (valide, jamais plus lent que le régulier, plus rapide, échauffement, rejeu exact)
-IA : chrono optimal, mêmes options et même tour (parallèle ou séquentiel, graine), budget et repli sur le tour régulier
-IA : continuité du braquage (le volant ne fait pas d’à-coups au passage des nœuds de la ligne)
 IA : continuité du braquage à Sebring (vibreurs et bosses compris)
-IA : couloir roulable (boucle, spéciale en ligne, matériaux autorisés)
-IA : ligne au chrono (bornes du couloir, pente, boucle refermée, premier nœud d’une spéciale, déterminisme, plafond)
-IA : limites de piste (Strict, Curbs, Free, marge d’une demi-largeur de voiture) et coefficients de vitesse du profil
-IA : profil de vitesse, tours de l’ovale pour chaque véhicule, déterminisme, rythme, ligne décalée, spéciale en ligne
 IA : tour de Sebring piloté par le module d’IA
 IA mouillée : Sebring I 50 (slick, pneus pluie), profil sec inchangé, couple au volant sous 2 mm d'eau
 Porsche 992 GT3 R : ABS ressenti au volant (niveaux 2, 8, 12 et 0, arrêtée, 400, 800, 1 000 et 2 000 Hz)
@@ -270,7 +261,6 @@ gerbe : répartition
 glisse avant de se retourner : cercle de 35 m à vitesse croissante, inclinaison sous 12° (quatre voitures)
 glisse avant de se retourner : replay du joueur, IndyCar au virage 6 de Long Beach (commandes rejouées, inclinaison sous 12°)
 gomme : adhérence en virage établi
-gomme : tour de référence le long d'un mur proche de l'axe
 gomme : tour enregistré et rejoué
 gomme Sebring : carte de référence et distribution
 habitacle sombre : visual.cabinLighting (Mercedes-AMG GT3)
@@ -408,7 +398,6 @@ peluche capybara : repos, virage, freinage, oscillation, fil détendu, vrille, c
 peluche capybara : visual.keychain du vehicle.json (Porsche, absente, désactivée, surcharges invalides)
 peluche capybara : visual.keychain et visual.nodes du vehicle.json (Mercedes-AMG GT3)
 physique : H2 rejeu d'avant le bloc : signature absente lue legacy, verdict Exact, format 4
-physique : H6 OptimalTrajectory sans ModelSignature : ignorée avec AVERT
 physique : T12 post-pic continu : l'effort ne chute pas de 30 % en passant u = 1, il descend avec la vitesse de glissement en excès
 physique : V2 coin sans amortissement : périodes propres 346,43 et 55,05 ms (400, 1 000, 2 000 Hz)
 pilote Sebring 1000 Hz chargé
@@ -475,7 +464,6 @@ température, pression, usure spatiale et allocations du modèle de pneu
 températures moteur et alarme
 terrain : requête par emprise identique au bit et majorant des hauteurs (sondes de caisse)
 thermique pneu : chauffe sur Sebring (départ à froid, 3 tours d'échauffement)
-tour optimal : fichiers à jour (empreinte des .optimal.json hors Sebring)
 traces de glisse mode nouveau : voiture dont la saturation publiée est plafonnée à 1, mêmes règles (appui tenu sans trace, sortie large et roue bloquée marquent)
 trafic : contenu (joueur puis adversaires), nouvel essai et file pleine comptée
 traitement, rejeu et cycle de vie du retour de force

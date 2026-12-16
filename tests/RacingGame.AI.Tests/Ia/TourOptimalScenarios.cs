@@ -3,7 +3,7 @@ using RacingGame.Physics.Configuration;
 using RacingGame.Physics.Contracts;
 using RacingGame.Session;
 
-namespace RacingGame.Physics.Headless;
+namespace RacingGame.AI.Tests;
 
 /// <summary>
 /// Vérifie les empreintes des fichiers de trajectoire présents hors Sebring et les temps du mode d'apprentissage sur les circuits synthétiques.

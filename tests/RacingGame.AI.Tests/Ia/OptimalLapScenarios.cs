@@ -4,7 +4,7 @@ using RacingGame.Physics.Contracts;
 using RacingGame.Physics.Track;
 using RacingGame.Session;
 
-namespace RacingGame.Physics.Headless;
+namespace RacingGame.AI.Tests;
 
 /// <summary>
 /// Checks of the optimal-lap mode of <c>RacingGame.AI</c>: track-limits rules, the speed coefficients of the profile, the

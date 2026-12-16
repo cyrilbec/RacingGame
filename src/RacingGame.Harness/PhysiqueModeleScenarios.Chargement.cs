@@ -136,7 +136,7 @@ public static partial class PhysiqueModeleScenarios
         Require(warning.Kind == ReplayVerdictKind.Avertissement, $"H3 : une empreinte de configuration différente doit avertir ({warning.Kind})");
     }
 
-    private static void H6()
+    public static void H6()
     {
         OptimalTrajectory Trajectory(string? signature) => new()
         {

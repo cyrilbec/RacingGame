@@ -1,15 +1,15 @@
+using RacingGame.Physics;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using RacingGame.AI;
-using RacingGame.Harness;
 using RacingGame.Physics.Contracts;
 using RacingGame.Physics.Track;
 using RacingGame.Session;
 
-namespace RacingGame.Physics.Headless;
+namespace RacingGame.Harness;
 
 /// <summary>Contrôles de la carte de gomme de référence (l'outil <c>--build-rubber-map</c> est dans RacingGame.DevTools).</summary>
-internal static class RubberBaselineScenarios
+public static class RubberBaselineScenarios
 {
     public static void VerifySebringMap(StageSetup stage, in VehicleSpecs specs)
     {
