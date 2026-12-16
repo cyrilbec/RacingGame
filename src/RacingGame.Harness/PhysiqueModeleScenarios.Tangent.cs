@@ -319,7 +319,7 @@ public static partial class PhysiqueModeleScenarios
     /// puis il descend vers la fraction glissante quand la vitesse de glissement en excès croît ; avec l'échelle nulle la fraction constante
     /// donne le saut de 30 % qui faisait décrocher l'arrière du mode nouveau en virage rapide.
     /// </summary>
-    private static void T12PostPic()
+    public static void T12PostPic()
     {
         List<string> failures = [];
         const double fz = PhysiqueAnalytique.WheelFz, mu = PhysiqueAnalytique.WheelMu, fraction = .7, scale = 4;

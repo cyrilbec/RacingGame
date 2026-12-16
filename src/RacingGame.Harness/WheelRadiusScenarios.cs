@@ -1,3 +1,4 @@
+using RacingGame.Physics;
 using System.Numerics;
 using System.Text;
 using System.Text.Json.Nodes;
@@ -7,14 +8,14 @@ using RacingGame.Physics.Configuration;
 using RacingGame.Physics.Contracts;
 using RacingGame.Physics.Track;
 
-namespace RacingGame.Physics.Headless;
+namespace RacingGame.Harness;
 
 /// <summary>
 /// Wheel radius per axle: <c>physics.frontWheelRadiusMeters</c> gives the front axle its own radius, the rear
 /// radius (<c>wheelRadiusMeters</c>) staying the reference of the drive axle. Three reference cases:
 /// the hub height at rest, the free-rolling angular speed of each axle (v / (R - tire deflection)), and the bit-identical default without the key.
 /// </summary>
-internal static class WheelRadiusScenarios
+public static class WheelRadiusScenarios
 {
     private const float Dt = 1f / 1000f;
     private const float FrontGapMeters = 0.03f;

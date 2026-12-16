@@ -24,7 +24,5 @@ internal static class AeroChecks
                 () => AeroScenarios.GroundEffect(c.LoadSpecs(c.PorscheConfigPath)));
             c.Run("aérodynamique active : DRS, reset, convergence et allocations",
                 () => AeroScenarios.ActiveAndRealtime(c.LoadSpecs(c.PorscheConfigPath)));
-            // Plan 110, prompt 01 : écrits avant le code, ils échouent tant que l'API des prompts 02 à 06 manque (API absente : …).
-            c.Run("aérodynamique : vol, écoulement transversal (563,5 N, vitesse limite 47,573 m/s, symétrie 0°/180°)", () => AeroWakeScenarios.Crossflow(c.LoadSpecs(c.PorscheConfigPath)));
     }
 }

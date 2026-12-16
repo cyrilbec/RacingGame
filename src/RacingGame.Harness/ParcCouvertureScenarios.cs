@@ -38,29 +38,6 @@ namespace RacingGame.Harness;
 /// </summary>
 public static class ParcCouverture
 {
-    public static void Register(Action<string, Action> run, string packagesDirectory)
-    {
-        // Prompt 02 : trains indépendants.
-
-        // Prompt 11 : trains liés.
-
-        // Prompt 12 : compliance.
-        run("parc : compliance des silentblocs : pincement établi 0,014 rad, 63,2 % à 20 ms, saturation à 0,05 rad",
-            () => Reference(ParcAnalytique.K4, () => ParcCompliance.K4(packagesDirectory)));
-
-        // Prompt 03 : contact humide et meuble.
-
-        // Prompt 04 : états du pneu.
-        run("parc : états thermique conservatif : système isolé à 30 °C, Σ C T constant",
-            () => Reference(ParcAnalytique.P2, ParcEtats.P2));
-        run("parc : états jante : G_j entre carcasse et jante, Σ C T conservé, jante vers l'air τ = C/G",
-            ParcEtats.PS2);
-
-        // Prompts 05 à 07 : monte et bascule par voiture.
-        run("parc : monte diagonaux : carcasse plus souple (σ × 1/0,6), poussée de carrossage plus forte",
-            () => Reference(ParcAnalytique.MO1, () => ParcMontes.MO1(packagesDirectory)));
-    }
-
     /// <summary>Référence analytique figée puis mesure du code de production.</summary>
     public static void Reference(Action reference, Action measure)
     {

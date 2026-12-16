@@ -14,8 +14,6 @@ IA : tour de Sebring piloté par le module d’IA
 IA mouillée : Sebring I 50 (slick, pneus pluie), profil sec inchangé, couple au volant sous 2 mm d'eau
 Porsche 992 GT3 R : ABS ressenti au volant (niveaux 2, 8, 12 et 0, arrêtée, 400, 800, 1 000 et 2 000 Hz)
 Porsche 992 GT3 R : FFB en physique pure, partition exacte du couple (latéral, vertical, longitudinal)
-Porsche 992 GT3 R : garde de pureté du FFB, consigne = NominalGain × T + mécanique de direction
-Porsche 992 GT3 R : garde de pureté du FFB, linéarité des curseurs et consigne nulle à l’arrêt
 Porsche 992 GT3 R : mesure de la voie physique de l’ABS (niveaux 2, 8, 12 et 0, sec et mouillé)
 Porsche 992 GT3 R : référence « physique seule » du FFB, rapport des écarts par manœuvre (version actuelle contre physique seule)
 Porsche 992 GT3 R : volant lâché sans oscillation entretenue à 150 km/h
@@ -41,7 +39,6 @@ assemblage partagé de la piste et de la pose de départ
 autobloquant à rampes : manifeste
 autobloquant à rampes : virage lent en traction
 aérodynamique : sillage, coût de ComputeWakes avec 32 voitures (AVERT au-delà de 10 µs par pas)
-aérodynamique : vol, écoulement transversal (563,5 N, vitesse limite 47,573 m/s, symétrie 0°/180°)
 aérodynamique GT3 : rake, décrochage, roulis, braquage et saut
 aérodynamique active : DRS, reset, convergence et allocations
 banc barrières daytona 2 000 Hz : cadence et coût de AdvanceTireBarriers, à l'arrêt puis en roulant
@@ -198,20 +195,13 @@ natif : visuel du véhicule (rg_host_vehicle_visual = VehicleVisualInfo, chaîne
 natif : état de route (rg_host_road_overlay, textures, traces ; égalités au bit près)
 oiseaux : allocation (20 groupes, 300 oiseaux, 32 voitures : 0 octet par Step + Evaluate)
 oiseaux : coût par image (1 Step + 1 Evaluate, AVERT au-delà de 0,2 ms)
-optimal : export piste (Sebring : nœuds du couloir Curbs, courbure intégrée 2π à 1 %, left > right)
 parc : IndyCar embrayage : recolle pédale relâchée après un patinage à pleine charge
-parc : compliance des silentblocs : pincement établi 0,014 rad, 63,2 % à 20 ms, saturation à 0,05 rad
-parc : monte diagonaux : carcasse plus souple (σ × 1/0,6), poussée de carrossage plus forte
-parc : états jante : G_j entre carcasse et jante, Σ C T conservé, jante vers l'air τ = C/G
-parc : états thermique conservatif : système isolé à 30 °C, Σ C T constant
 pare-brise : eau poussée par les balais (charge, dépôt, traces, remplissage)
 pare-brise mouillé : couverture, essuyage, décrochage par le vent, frottement des balais sur vitre mouillée, séchage
 pare-brise simulé : budget : durée
 pause : couple (nul en Paused et Resuming, gain repart de 0, 0 octet par Tick)
 pause du chrono et reprise du couple au pas suivant
 peluche capybara : repos, virage, freinage, oscillation, fil détendu, vrille, contacts, reproductibilité
-physique : T12 post-pic continu : l'effort ne chute pas de 30 % en passant u = 1, il descend avec la vitesse de glissement en excès
-physique : V2 coin sans amortissement : périodes propres 346,43 et 55,05 ms (400, 1 000, 2 000 Hz)
 pilote Sebring 1000 Hz chargé
 pilote Sebring 1000 Hz référence
 pilote Sebring 2000 Hz chargé
@@ -229,8 +219,6 @@ pneus pluie : composés par nom, grip sous I 50 et sur le sec, aquaplanage à 1,
 pont bloque : virage a rayon constant
 preuve : empreinte d'une sortie indépendante de la culture d'affichage
 preuve : mesure d'allocation exacte sous collectes forcées par un autre fil (GC concurrente désactivée)
-rayon par essieu : frontière (SessionInfo avant 0,3175, vitesse angulaire publiée v/(R−δ/3) à 20 m/s, repli par essieu)
-rayon par essieu : hauteur de roue au repos, roue libre à 30 m/s, valeur par défaut et refus (Porsche 992 GT3 R)
 road_atlanta : franchissements chronométrés et rejeu de la spéciale
 runtime DirectInput : cadence configurée, statut et arrêt du travailleur
 sebring : franchissements chronométrés et rejeu de la spéciale

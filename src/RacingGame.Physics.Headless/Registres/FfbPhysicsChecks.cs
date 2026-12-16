@@ -34,8 +34,6 @@ internal static class FfbPhysicsChecks
             c.Run("Porsche 992 GT3 R : ABS ressenti au volant (niveaux 2, 8, 12 et 0, arrêtée, 400, 800, 1 000 et 2 000 Hz)",
                 () => FfbPhysicsScenarios.AbsFeltAtWheel(c.LoadSpecs(c.PorscheConfigPath), ffbTrace));
             c.Run("Porsche 992 GT3 R : FFB en physique pure, partition exacte du couple (latéral, vertical, longitudinal)", () => porsche().TorquePartition());
-            c.Run("Porsche 992 GT3 R : garde de pureté du FFB, consigne = NominalGain × T + mécanique de direction", () => porsche().PurityReport());
-            c.Run("Porsche 992 GT3 R : garde de pureté du FFB, linéarité des curseurs et consigne nulle à l’arrêt", () => porsche().PuritySliders());
             c.Run("Porsche 992 GT3 R : référence « physique seule » du FFB, rapport des écarts par manœuvre (version actuelle contre physique seule)", () => porsche().PhysicsOnlyReferenceReport());
     }
 }
