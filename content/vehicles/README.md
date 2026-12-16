@@ -183,7 +183,7 @@ Deux enfants directs facultatifs de la racine de `model.tscn` activent l’habit
   - **« Par défaut »** (mode initial) : la vitre renvoie le rayon de l’œil de repos du pilote (marqueur `DriverEye` + siège, sans mouvement de tête) droit vers l’arrière du véhicule ; la visée est recalculée à chaque changement de siège. Pour le central, l’œil est ramené latéralement sur l’axe du miroir (de repos pour la visée, réel pour l’image, donc avec la parallaxe de la tête) et le rayon central repart parallèle aux flancs. Le décalage fixe `visual.centerMirrorYawDegrees` / `centerMirrorPitchDegrees` (degrés de vitre, ±15, défaut 0 ; yaw positif = voit plus à droite, pitch positif = voit plus haut) corrige ensuite cette visée ; aucune voiture livrée ne le renseigne.
   - **« Réglé »** : l’utilisateur ajoute un décalage (`mirrorLeft` / `mirrorRight` / `mirrorCenter` : `yawDegrees` positif = voit plus à droite, `pitchDegrees` positif = voit plus haut ; degrés de vitre, ±15°, pas 0,5°, défaut 0) à cette visée. L’image bouge du double de l’angle de la vitre.
   - Le mode est `mirrorLeftCustom` / `mirrorRightCustom` / `mirrorCenterCustom` (booléens, défaut faux). Repasser en « Par défaut » conserve les valeurs, réappliquées au retour en « Réglé ». Un fichier de réglages sans ces champs se charge en « Par défaut », sauf si `mirrorLeft` / `mirrorRight` sont non nuls : ils sont alors lus en « Réglé ».
-  - Menu des options, groupe « view » : lacet et tangage de chaque rétroviseur (`view.mirror.<left|right|center>.yaw` / `.pitch`), bascule « réglé » des deux rétroviseurs de portière (`view.mirror.<left|right>.custom`) et commande « Rétroviseurs par défaut » (les trois à zéro, en « Par défaut »). En mode caméra, l’écran garde l’orientation du maillage et n’est pas réglable. Contrôle : scénario `VehicleSettingsScenarios` (`RacingGame.Physics.Headless`).
+  - Menu des options, groupe « view » : lacet et tangage de chaque rétroviseur (`view.mirror.<left|right|center>.yaw` / `.pitch`), bascule « réglé » des deux rétroviseurs de portière (`view.mirror.<left|right>.custom`) et commande « Rétroviseurs par défaut » (les trois à zéro, en « Par défaut »). En mode caméra, l’écran garde l’orientation du maillage et n’est pas réglable. Contrôle : `tests/RacingGame.Controls.Tests/Pilotage/VehicleSettingsScenarios.cs`.
 
 ##### Volant et balais
 
@@ -715,7 +715,7 @@ Pour établir une loi de montée, comparer le couple aux roues dans les deux rap
 
 ### Mesures de validation
 
-Les mesures proviennent des scénarios à entrées fixes du programme headless : rupteur à plein accélérateur au point mort, passage mesuré de la demande à l’engagement en automatique (pic aux roues = somme des couples pendant ce passage et sa reprise), montée à 75 % d’accélérateur sur une pente de 7,5 % pendant quatre secondes, échauffement par cinq prises partielles successives avec les roues retenues au frein. [Scénarios et protocole](../../src/RacingGame.Physics.Headless/README.md#pneus-freinage-et-suspension)
+Les mesures proviennent des scénarios à entrées fixes du programme headless : rupteur à plein accélérateur au point mort, passage mesuré de la demande à l’engagement en automatique (pic aux roues = somme des couples pendant ce passage et sa reprise), montée à 75 % d’accélérateur sur une pente de 7,5 % pendant quatre secondes, échauffement par cinq prises partielles successives avec les roues retenues au frein. [Scénarios et protocole](../../src/RacingGame.Physics.Headless/README.md)
 
 ### Fluctuations estimées du ralenti
 

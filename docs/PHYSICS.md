@@ -112,7 +112,7 @@ Ces quatre valeurs sont des constantes du solveur. Elles se règlent dans `physi
 | `staticVelocityDamping` | Amortissement de l’empreinte à l’arrêt, par unité de charge | s/m | 0,85 |
 | `longitudinalSlipStiffness` | Raideur longitudinale des profils de surface qui n’ont pas la leur (`surfaces.<profil>.longitudinalSlipStiffness`, 0 à 60, reste prioritaire) | par unité de glissement | 5,2 |
 
-Scénario de vérification : `TireConstantsScenarios` (`tests/RacingGame.Audio.Tests/Pneus/`) (défauts explicites identiques à l’absence de champ, surcharges prises en compte, valeurs négatives, nulles ou non finies refusées).
+Scénario de vérification : `tests/RacingGame.Audio.Tests/Pneus/TireConstantsScenarios.cs` (défauts explicites identiques à l’absence de champ, surcharges prises en compte, valeurs négatives, nulles ou non finies refusées).
 
 ## Calibrage réel
 

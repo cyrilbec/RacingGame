@@ -164,6 +164,6 @@ Mercedes-AMG GT3 : `damage_morphs.run(entrée, vehicle.json, sortie, MERCEDES)` 
 
 ## Vérification
 
-Scénarios headless « Dégâts » (`DamageScenarios.cs`, `RG_ONLY="Dégâts"`) : catalogue détaillé dans le [README de `RacingGame.Physics.Headless`](../src/RacingGame.Physics.Headless/README.md#dégâts). Ils couvrent la configuration, les modes (trajectoire de `VisualOnly` identique à `Off`, reset, zéro allocation en `Full`), les chocs, les roues, l'aéro, le moteur, le tableau de bord, l'audio, le réglage du mode et la calibration des deux véhicules calibrés.
+Scénarios headless « Dégâts » (`DamageScenarios.cs`, `RG_ONLY="Dégâts"`) : catalogue détaillé dans le [README de `RacingGame.Physics.Headless`](../src/RacingGame.Physics.Headless/README.md). Ils couvrent la configuration, les modes (trajectoire de `VisualOnly` identique à `Off`, reset, zéro allocation en `Full`), les chocs, les roues, l'aéro, le moteur, le tableau de bord, l'audio, le réglage du mode et la calibration des deux véhicules calibrés.
 
 En `Full`, la trajectoire du choc frontal s'écarte de `Off` (aéro abîmée, puis sphères reculées) : la manœuvre `choc-frontal-degats` (60 km/h, `Full`) de `SolverFingerprintScenarios` fige l'état publié dans `fingerprints/solver-m1.json`, les autres manœuvres restent celles de `Off`.
