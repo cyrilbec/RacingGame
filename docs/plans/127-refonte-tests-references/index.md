@@ -31,6 +31,7 @@ Objectif : plan 3 sur 3 de la [refonte des tests](../etudes/cadrage-refonte-test
 - Prompt 01 : 234 sites pour 265 libellés (80 course, 13 invariant, 48 porte Reference, 57 porte EndToEnd, 31 porte Bench, 1 sonde, 4 retire gel) ; 215 sites repris de l'archive 126 plus 19 `c.Bench`.
 - Prompt 01 : 18 courses (lot A 10, lot B 8), 715 s simulées sur 900 ; 52 correctifs candidats dans `correctifs.tsv`, `attendu` déduit du domaine.
 - Prompt 02 : projet `tests/RacingGame.Reference.Tests` (filtre `tests/reference.slnf`), 21 tests ; squelettes `src/RacingGame.Harness/References/` (`NotImplementedException`, `ReferenceCatalog.All` vide) ; 19 échecs attendus, 1 Skip (catalogue vide).
+- Prompt 12 : documentation des règles mise à jour (AGENTS, regles-agents, plans, tests/README) ; contrôles finaux et mesures (durées, 10 passes sous charge) NON lancés, à la demande de l'utilisateur. Plan archivé. Fusion vers `main` pas faite : elle attend l'essai en jeu.
 - Prompt 11 : Headless, `rg-only-*` et `headless-proof`/`compare-headless` supprimés ; données dans Harness ; `tools/test-passes.ps1` créé. Vibrations habitacle portées sans pause (`e8a9fa38`), test en `Skip` (échec préexistant `PorscheResponse`, 0 pas au lieu de 24,1) : ~20 sous-contrôles non exécutés. Scripts Assetto Corsa modifiés, non exécutés (pas de circuit). Docs de règles (`AGENTS.md`, `docs/regles-agents.md`, `docs/plans/README.md`) citent encore RG_ONLY : prompt 12. Commit `8c56a18e`.
 - Prompt 10 : 84 sites retirés (80 `course:`, 4 `retire:gel`), 13 registres supprimés. Réserves acceptées : `RG_ONLY=gel` échoue (site gel retiré), validation de référence faible (2 tests), option `--ffb-trace` sans effet à trancher, libellé « vibrations des roues dans l'habitacle » restant (site `reste`). Commit `21f05efa`.
 - Prompt 09 : sensibilité 3/3 verts ; couverture 2 correctifs sur 12 (seuil abaissé à 2 par décision de l'utilisateur, contrat modifié) ; 10 exceptions listées dans `couverture.md`, dont 10 résultats de rejeu repris de logs antérieurs, à vérifier. Palier références ≈ 5 min par rejeu, au-delà du critère de 2 min. `Exceptions acceptées : non` : à passer à `oui` par l'utilisateur avant le prompt 10. Commit `1e9ca833`.
@@ -55,4 +56,4 @@ Objectif : plan 3 sur 3 de la [refonte des tests](../etudes/cadrage-refonte-test
 - [Prompt 09 — Preuve de couverture et sensibilité](prompt-09.md) — Fait — dépend de 06, 08
 - [Prompt 10 — Retrait des simulations couvertes](prompt-10.md) — Fait — dépend de 09
 - [Prompt 11 — Suppression de l'ancienne suite](prompt-11.md) — Fait — dépend de 10
-- [Prompt 12 — Finalisation](prompt-12.md) — À faire — dépend de 11
+- [Prompt 12 — Finalisation](prompt-12.md) — Fait — dépend de 11

@@ -12,9 +12,9 @@
 Le processus complet est dans [`AGENTS.md`](../AGENTS.md) (section « Validation ») et [regles-agents.md](regles-agents.md). En résumé :
 
 1. Préciser le résultat attendu et les comportements existants touchés.
-2. Pour un correctif, écrire un scénario headless qui échoue avant et réussit après.
+2. Pour un correctif, écrire un test qui échoue avant et réussit après.
 3. Itérer avec les contrôles ciblés : `./tools/test.ps1 -Palier <palier> -Only <fragment>` (paliers `unit`, `architecture`, `reference`, `e2e`).
-4. En fin de tâche, `./tools/verify-quick.ps1` depuis la racine (Godot pris dans `Godot_exe/`, sinon `-GodotPath` ou `RACINGGAME_GODOT`) ; `-ImportAssets` si des ressources sont à importer, `-Client unreal|all` pour les contrôles Unreal.
+4. En fin de tâche, `./tools/test.ps1 -Palier unit,architecture` (et `reference` avant fusion) ; `verify.ps1` et `verify-quick.ps1` ne se lancent que sur demande explicite. Godot : `Godot_exe/`, sinon `-GodotPath` ou `RACINGGAME_GODOT`.
 5. Contrôler en jeu le rendu, la caméra et le retour de force matériel, et signaler ce qui reste à tester.
 6. Mettre la documentation à jour dans le même changement ; `python -I tools/check_docs.py` doit passer.
 
