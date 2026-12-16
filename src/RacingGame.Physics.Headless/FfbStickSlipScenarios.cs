@@ -36,7 +36,7 @@ internal static class FfbStickSlipScenarios
         if (speedMps > 0f) HandlingBench.PrepareStraight(sim, specs, speedMps, hold);
         FfbMeter meter = new(specs, CalibrationBenchSetup.Hz, null, new ForceFeedbackSettings(GainRampSeconds: 0f, FilterHertz: filterHertz));
         int hz = CalibrationBenchSetup.Hz, every = hz / OutputHz;
-        float dt = 1f / hz, step = LimitBenchScenarios.EncoderStepRadians;
+        float dt = 1f / hz, step = LimitBenchMeasures.EncoderStepRadians;
         float angle = kickRad, omega = 0f, applied = 0f, pending = 0f;
         List<float> torque = [], angles = [], rates = [];
         for (int tick = 0; tick < (int)(totalSeconds * hz); tick++)

@@ -20,25 +20,6 @@ internal static class TourOptimalScenarios
 
     // ---- Ancien mode identique ----
 
-    public static void VerifyLegacyIdentical(string id, in VehicleSpecs specs)
-    {
-        DriverCapability capability = AiDriverScenarios.CapabilityOf(id, in specs);
-        OptimalLapOptions options = new() { Clock = new VirtualClock() };
-        Require(options.Method == OptimalLapMethod.Learning, "la méthode par défaut doit être l'apprentissage");
-        List<string> failures = [];
-        foreach ((string name, StageSetup stage, long lapBits, long regularBits) in new[]
-                 { ("ovale", SyntheticStage.Oval(), OvalLapBits, OvalRegularBits), ("spéciale en ligne", SyntheticStage.Chicane(), ChicaneLapBits, ChicaneRegularBits) })
-        {
-            OptimalLapResult r = OptimalLapSearch.Run(stage, in specs, capability, options);
-            long gotLap = BitConverter.DoubleToInt64Bits(r.LapSeconds), gotRegular = BitConverter.DoubleToInt64Bits(r.RegularSeconds);
-            Console.WriteLine($"  {name} : tour {r.LapSeconds:R} s (0x{gotLap:X16}), régulier {r.RegularSeconds:R} s (0x{gotRegular:X16}), {r.Iterations} itérations, {r.Evaluations} tours");
-            Require(r.Trajectory is null, $"{name} : le mode d'apprentissage ne doit pas porter de trajectoire");
-            if (!(gotLap == lapBits && gotRegular == regularBits)) failures.Add($"{name} : tour {r.LapSeconds:R} s (0x{gotLap:X16}) et régulier {r.RegularSeconds:R} s (0x{gotRegular:X16}) attendus à 0x{lapBits:X16} et 0x{regularBits:X16}");
-        }
-        Require(failures.Count == 0, string.Join(" ; ", failures));
-        Console.WriteLine("PASS  tour optimal : ancien mode identique (ovale et spéciale en ligne, temps au bit près)");
-    }
-
     // ---- Fichiers ----
 
     public static void VerifyUpToDate(string stagesDirectory, string packagesDirectory)

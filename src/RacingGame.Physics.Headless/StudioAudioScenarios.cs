@@ -1,3 +1,4 @@
+using RacingGame.Harness;
 using System.Numerics;
 using System.Text.Json;
 using RacingGame.Audio;
@@ -134,7 +135,7 @@ internal static class StudioAudioScenarios
         // Les rôles au-delà du vent dépendent de la voiture (turbo) et sont contrôlés par StudioEngineSoundScenarios.
         string[] roles = Enum.GetNames<StudioRole>().Take((int)StudioRole.Wind + 1).Select(r => char.ToLowerInvariant(r[0]) + r[1..]).ToArray();
         int banks = 0;
-        foreach (string folder in VehicleContractScenarios.PackageFolders(packagesDirectory))
+        foreach (string folder in VehiclePackages.PackageFolders(packagesDirectory))
         {
             string id = Path.GetFileName(folder);
             VehicleAudioConfiguration? audio = VehicleConfigLoader.LoadPackage(Path.Combine(folder, "vehicle.json")).Audio;

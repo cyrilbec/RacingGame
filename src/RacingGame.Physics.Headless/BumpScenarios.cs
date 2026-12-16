@@ -11,18 +11,6 @@ internal static class BumpScenarios
 
     internal readonly record struct BumpResult(float PeakUpwardSpeed, float PeakAirborneHeight, float PeakWheelLoadRatio, float AirborneSeconds, float PeakChassisAcceleration);
 
-    /// <summary>Crosses a 30 mm strip at 150 km/h and reports how much the chassis is thrown up.</summary>
-    public static void KerbStrike(string name, VehicleSpecs specs, float maximumUpwardSpeed, float maximumAirborneSeconds)
-    {
-        BumpResult result = Cross(specs, 150f / 3.6f, .030f, .25f, bothSides: false);
-        Console.WriteLine($"  {name}: vitesse verticale max {result.PeakUpwardSpeed:F2} m/s, accélération caisse {result.PeakChassisAcceleration / 9.80665f:F1} g, " +
-            $"charge roue max {result.PeakWheelLoadRatio:F1}× statique, roues décollées {result.AirborneSeconds * 1000f:F0} ms, hauteur gagnée {result.PeakAirborneHeight * 1000f:F0} mm");
-        if (result.PeakUpwardSpeed > maximumUpwardSpeed)
-            throw new InvalidOperationException($"le vibreur de 30 mm projette la caisse à {result.PeakUpwardSpeed:F2} m/s (maximum {maximumUpwardSpeed:F2})");
-        if (result.AirborneSeconds > maximumAirborneSeconds)
-            throw new InvalidOperationException($"les roues décollent {result.AirborneSeconds * 1000f:F0} ms après le vibreur (maximum {maximumAirborneSeconds * 1000f:F0})");
-    }
-
     /// <summary>Prints the response for a set of strip heights and speeds without asserting; used for tuning.</summary>
     public static void Sweep(string name, VehicleSpecs specs)
     {

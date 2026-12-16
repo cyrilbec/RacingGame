@@ -1,3 +1,4 @@
+using RacingGame.Harness;
 using System.Numerics;
 using RacingGame.Physics.Contracts;
 using RacingGame.Physics.Surfaces;
@@ -34,7 +35,7 @@ internal static class OffTrackFfbScenarios
         car.ResetVehicle(new Vector3(0f, 0f, specs.CenterOfMassHeightMeters - .03f), Quaternion.Identity);
         car.SetDriverInputs(new DriverInputs { RequestedGear = 0 });
         for (int i = 0; i < 800; i++) car.Step(.0025f);
-        ChassisContactScenarios.LinearVelocity.SetValue(car, new Vector3(12f, 1f, 0f));
+        ChassisContactFields.LinearVelocity.SetValue(car, new Vector3(12f, 1f, 0f));
         car.Step(.0025f);
         PhysicsTelemetry t = car.ReadTelemetry();
         return MathF.Abs(t.FrontLeft.AligningMomentNm) + MathF.Abs(t.FrontRight.AligningMomentNm);

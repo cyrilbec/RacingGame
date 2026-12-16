@@ -11,7 +11,7 @@ internal static class DynamicsScenarios
     public static void SpatialTireState()
     {
         var tire = new TireSpatialState();
-        var timer = RacingGame.Physics.Headless.InfoTimingBench.Start();
+        var timer = RacingGame.Harness.InfoTimingBench.Start();
         long allocated = GC.GetAllocatedBytesForCurrentThread();
         for (int tick = 0; tick < 4000; tick++)
             for (int wheel = 0; wheel < 4; wheel++)

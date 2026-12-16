@@ -22,7 +22,7 @@ Le processus complet est dans [`AGENTS.md`](../AGENTS.md) (section « Validation
 
 1. Créer `content/vehicles/<id>/` avec `vehicle.json`, la scène `model.tscn` (racine `Node3D`, enfant `Asset`, quatre pivots de roue) et le GLB.
 2. Suivre le [guide des véhicules](../content/vehicles/README.md) (import, normalisation, manifeste, fiche `SPECIFICATIONS.md`, validation) ; valider le manifeste avec `tools/content/validate_vehicle_schema.py`.
-3. Ajouter le véhicule aux tableaux de documentation ([README](../README.md#choisir-ou-créer-un-véhicule), guide des véhicules, [tire-model.md](tire-model.md), README audio), compléter les tables `EXPECTED*` des scripts `tools/godot/verify_*.gd` et vérifier que le headless le charge.
+3. Ajouter le véhicule aux tableaux de documentation ([README](../README.md#choisir-ou-créer-un-véhicule), guide des véhicules, [tire-model.md](tire-model.md), README audio), compléter les tables `EXPECTED*` des scripts `tests/godot/verify_*.gd` et vérifier que le headless le charge.
 
 ## Ajouter une spéciale
 

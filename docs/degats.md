@@ -58,7 +58,7 @@ En `Full`, une caisse écrasée est réellement plus courte. Les sphères de col
 
 ## Calibration Porsche
 
-Outil : `dotnet run --project src/RacingGame.Physics.Headless -c Release -- --vehicles content/vehicles --damage-report` (tour propre d'Imola, vibreurs compris, puis chocs et atterrissages de référence, tout en `Full`). Le tour est piloté par le module d'IA (rythme 85 %), pas par le `LapDriver`, qui ne termine plus le tour d'Imola (sortie à 660 m). Impulsion = `m·|Δv|` sur le choc (le tour propre n'a aucun contact de coin). Les mesures datent d'une masse de 1293 kg ; le manifeste donne aujourd'hui 1283 kg (à remesurer avec `--damage-report`).
+Outil : `dotnet run --project src/RacingGame.DevTools -c Release -- --vehicles content/vehicles --damage-report` (tour propre d'Imola, vibreurs compris, puis chocs et atterrissages de référence, tout en `Full`). Le tour est piloté par le module d'IA (rythme 85 %), pas par le `LapDriver`, qui ne termine plus le tour d'Imola (sortie à 660 m). Impulsion = `m·|Δv|` sur le choc (le tour propre n'a aucun contact de coin). Les mesures datent d'une masse de 1293 kg ; le manifeste donne aujourd'hui 1283 kg (à remesurer avec `--damage-report`).
 
 | Mesure (Porsche, 1293 kg) | Énergie max d'événement | Charge normale max d'un pneu | Écrasement |
 |---|---|---|---|

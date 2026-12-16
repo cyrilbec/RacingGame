@@ -174,7 +174,7 @@ Assemble la scène (`RacingGameRoot`), charge les modèles et les circuits, et a
 
 ### RacingGame.Physics.Headless : la validation
 
-Programme console qui exécute les scénarios de validation sans Godot : dynamique du véhicule, manifestes, conduite, chrono, rejeu, empreinte du solveur, respect de l'architecture. Il sert aussi aux diagnostics et au calibrage (`--calibrate`, `--ai-lap`, traces FFB). C'est le premier contrôle à lancer après une modification. [Catalogue des contrôles](../src/RacingGame.Physics.Headless/README.md)
+Programme console qui exécute les scénarios de validation sans Godot : dynamique du véhicule, manifestes, conduite, chrono, rejeu, empreinte du solveur, respect de l'architecture. Il sert aussi aux diagnostics et au calibrage (traces FFB ; `--calibrate`, `--calibration-report` et `--ai-lap` sont dans `RacingGame.DevTools`). C'est le premier contrôle à lancer après une modification. [Catalogue des contrôles](../src/RacingGame.Physics.Headless/README.md)
 
 ## Ce qui se passe pendant la course
 
@@ -261,7 +261,7 @@ Le manifeste `vehicle.json` est validé par `vehicle.schema.json`. Le programme 
 
 | Emplacement | Usage |
 |---|---|
-| `tools/verify.ps1`, `tools/verify-quick.ps1` | Validation complète : documentation, build, scénarios headless, puis tests Godot (`tools/godot/verify_*.gd`) ; `-Client godot\|unreal\|all` (défaut `godot`) choisit les contrôles client. |
+| `tools/verify.ps1`, `tools/verify-quick.ps1` | Validation complète : documentation, build, scénarios headless, puis tests Godot (`tests/godot/verify_*.gd`) ; `-Client godot\|unreal\|all` (défaut `godot`) choisit les contrôles client. |
 | `tools/content/` | Import et préparation des modèles, circuits et revêtements (Blender, Assetto Corsa) ; analyses (aérodynamique, fiches de pneus, géométrie GLB) ; contrôle des schémas. |
 | `tools/godot/` | Tests Godot, captures de rendu, cuissons, mesures de performance, export. |
 | `tools/native/`, `tools/unreal/` | Publication de la DLL de l'hôte ; import, build et tests du client Unreal. |

@@ -76,12 +76,12 @@ Bloc `visual` du `vehicle.json`. Nœuds de `visual.nodes` : `Asset/Cabin/Harness
   - Pose : le modèle est sculpté balais garés, bras horizontal vers la droite (bras à 9° (gauche) et 38° (droit) au-dessus de l'horizontale de la vitre, soit +81° / +52° du haut de la vitre) : `restAngleDeg` 0 (pose du modèle = parking), balayage vers le haut `sweepAngleDeg` −75 (gauche) et −55 (droit).
   - Emprise calculée sur les sommets : balai gauche dans x ∈ [−0,75 ; −0,10], hauteur de vitre ≤ 0,61 m (vitre : x ±0,77, 0,66 m) ; balai droit dans x ∈ [0,16 ; 0,75], hauteur ≤ 0,44 m. Les balais ne se croisent pas (écart en x ≥ 0,32 m sur tout le balayage).
   - `radiusMeters` 0,60 / 0,50 et `preloadNewtons` 10 : **estimations** (longueurs de bras 0,81 / 0,66 m) ; cadences, moteur et frottement **repris de la Porsche** ; amplitudes et phase à confirmer sur vidéo de l'AMG GT3 Evo (non faites).
-  - Écart au contrat : le marqueur n'est pas aligné sur le bras (+Z = haut de la vitre, comme la Porsche), car la physique ignore `restAngleDeg` et pose le bras garé le long de +Z ; avec +Z le long du bras horizontal, la gravité latérale fait dériver le balai à l'arrêt (27 mm, `tools/godot/verify_wiper.gd` en échec). La pose du bras étant lue sur le maillage, la zone essuyée sous la pluie part quand même du balai garé.
+  - Écart au contrat : le marqueur n'est pas aligné sur le bras (+Z = haut de la vitre, comme la Porsche), car la physique ignore `restAngleDeg` et pose le bras garé le long de +Z ; avec +Z le long du bras horizontal, la gravité latérale fait dériver le balai à l'arrêt (27 mm, `tests/godot/verify_wiper.gd` en échec). La pose du bras étant lue sur le maillage, la zone essuyée sous la pluie part quand même du balai garé.
 - **Son** (`audio.wipers`) : repris de la Porsche (timbre), à régler en jeu.
 - **Peluche** (`visual.keychain`) : `props/capybara_plush.glb` copié de la Porsche ; marqueur `Keychain` (0 ; 1,014 ; −0,121), sous la face avant du boîtier du rétroviseur central (bornes du boîtier : y 1,014–1,105, z −0,121 à −0,059).
 - **Éclairage d'habitacle** (`visual.cabinLighting`) : reprise de la Porsche (couleur, énergies), boîte 2,1 × 1,35 × 2,8 m centrée à (+0,4 ; −0,275 ; −0,055) de l'œil (le conducteur est à x = −0,40), calée sur l'emprise des pièces de `visual.nodes.cabin` (`Asset/Cockpit`, `Asset/Cabin`, `SteeringWheel` et les maillages de `Asset/Body` aux matériaux d'intérieur : sièges, console, châssis intérieur, arceau, pédalier).
 - **Déformation des pneus** (`visual.tireDeformation.tireMeshes`) : `TireFrontLeft|FrontRight|RearLeft|RearRight` (relatifs au groupe de roue).
-- **Contrôles** : `--check-vehicle mercedes_amg_gt3` PASS ; `tools/godot/verify_wiper.gd`, `verify_tire_deformation.gd` et `verify_center_mirror.gd` PASS avec la Mercedes comme cible ; capture intérieure (rétroviseur central, peluche, rétroviseurs de portière) vérifiée. Réserves : les balais sont masqués par la planche de bord en vue intérieure (vérification géométrique seulement) ; harnais et filet de vitre à confirmer en jeu (le GLB ne contient pas de harnais distinct, voir réserve 2).
+- **Contrôles** : `--check-vehicle mercedes_amg_gt3` PASS ; `tests/godot/verify_wiper.gd`, `verify_tire_deformation.gd` et `verify_center_mirror.gd` PASS avec la Mercedes comme cible ; capture intérieure (rétroviseur central, peluche, rétroviseurs de portière) vérifiée. Réserves : les balais sont masqués par la planche de bord en vue intérieure (vérification géométrique seulement) ; harnais et filet de vitre à confirmer en jeu (le GLB ne contient pas de harnais distinct, voir réserve 2).
 
 ## Aérodynamique
 
@@ -116,7 +116,7 @@ Aucune donnée publiée de traînée ni d'appui n'a été trouvée pour l'AMG GT
 - Couleurs : 4 vertes, 4 rouges, 2 bleues (estimation : les couleurs et les seuils exacts de la voiture ne sont pas publiés).
 - Au point de passage et au limiteur, la barre clignote à 8 Hz.
 - Le modèle ne contient pas d'autres LED : les voyants ABS, TC, limiteur de stand, réserve de carburant et alarme moteur sont montrés par l'écran (`dashboardDisplay`), non par des LED.
-- Contrôles : scénario headless « tableau de bord : écran amg, chrono et LED de la Mercedes-AMG GT3 » et scripts Godot `tools/godot/verify_dashboard_display.gd` et `verify_dashboard_leds.gd`.
+- Contrôles : scénario headless « tableau de bord : écran amg, chrono et LED de la Mercedes-AMG GT3 » et scripts Godot `tests/godot/verify_dashboard_display.gd` et `verify_dashboard_leds.gd`.
 
 ## Direction et retour de force
 
@@ -187,7 +187,7 @@ Trains, assiette, pompage (2,58 Hz, ζ 0,34 contre 2,55 Hz et 0,34 à l'origine,
 **Bloc `audio`.** `bank`, `studioMasterBanks` (strings puis Master), `studioEvents` (GUID de GUIDs.txt). `studioCabinVibrationGain` 6 et `cabinVibration` sont repris de la Porsche, **estimation non mesurée sur la Mercedes, à régler en jeu** (le V8 et la masse diffèrent). Les réglages communs (`minTireLoadNewtons`, `smoothingSeconds`, `minDistanceMeters`, `maxDistanceMeters`) ne sont pas déclarés : ce sont les défauts documentés, comme pour la Porsche. Crissement : bloc `squeal` de chaque composé (slick 1,15 à 2,5 de saturation, pluie 0,9 à 2,0), **estimation à régler à l'écoute** ; modèle dans [Crissement des pneus](../../../src/RacingGame.Audio/README.md#crissement-des-pneus).
 **Pas de turbo.** Le V8 atmosphérique n'a pas d'événement `turbo` ni de `physics.engine.turbo` ; les événements `tractioncontrol_*`, `gear_grind`, `horn`, `door`, `wheel` et `bodywork` ne sont pas branchés, comme pour la Porsche.
 
-**Vérification.** `RacingGame.Physics.Headless` : `StudioAudioScenarios` vérifie, pour chaque package qui déclare une banque, les deux Master banks, les 11 rôles et un fichier de banque réel (plus de 1 Mo). Essais restants en jeu : niveau du moteur et des vibrations, crissement, et vérification de la lecture réelle dans Godot (`tools/godot/verify_*` non exécutés ici).
+**Vérification.** `RacingGame.Physics.Headless` : `StudioAudioScenarios` vérifie, pour chaque package qui déclare une banque, les deux Master banks, les 11 rôles et un fichier de banque réel (plus de 1 Mo). Essais restants en jeu : niveau du moteur et des vibrations, crissement, et vérification de la lecture réelle dans Godot (`tests/godot/verify_*` non exécutés ici).
 
 ## Calibrage réel (sec)
 

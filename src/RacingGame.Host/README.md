@@ -20,7 +20,7 @@ Aucun type de `Physics`, `Session`, `Frontend`, `Controls`, `ForceFeedback` ou `
 
 | API C | `FrameView` | Plan | Apport |
 |---|---|---|---|
-| 14 | 11 | 68 | publieurs de présentation sous `IFramePublisher` (surface, HUD, tableau de bord, météo de présentation, effets, caméra) |
+| 14 | 11 | 68 | publieurs de présentation (surface, HUD, tableau de bord, météo de présentation, effets, caméra) |
 | 15 | 11 | 69 | `rg_content_describe_stage`, `rg_content_describe_vehicle`, `rg_content_free` (description de scène en JSON) |
 | 16 | 12 | 71 | sous-vues de parité Unreal, textures d'herbe écrasée et d'ornières de `rg_host_copy_road_texture` |
 | 17 | 13 | 71 | complément de contrat natif (prompt 11) |
@@ -32,7 +32,7 @@ Aucun type de `Physics`, `Session`, `Frontend`, `Controls`, `ForceFeedback` ou `
 
 Réglages fins (API C 22) : `HostSettings.RenderSetting` et `SetRenderSetting` lisent et écrivent le champ `settings` de `RenderSettingsFile`. `rg_host_render_setting` renvoie `-1` pour le préréglage et `-2` en cas d'erreur ; `Auto` (`RG_RENDER_AUTO`) ne change rien.
 
-Sans changer ces versions (champs ajoutés en fin de structure, testés par `struct_size`, ou clés ajoutées au JSON de description) : plan 72, `rg_session_info.ffb_status_labels` (libellés du retour de force) et, dans la description de spéciale, `grass.pointOrder` (à la place du hachage publié), `multilayerMaterials`, `roadMaterials`, `speciesFoliage`. Température de couleur : `NightLightInfo`, `NightFixtureInfo`, `NightEmissiveInfo` et `HeadlightsInfo` portent `Color` (RVB linéaire 0 à 1, calculé par `ColorTemperature` du cœur, seule conversion K vers couleur) et le JSON de description la clé `color` à côté de `colorK` ; les clients ne convertissent plus. Le plan 72 range aussi `TyresPublisher`, `WeatherPublisher`, `SprayPublisher` et `OpponentPublisher` sous `IFramePublisher`.
+Sans changer ces versions (champs ajoutés en fin de structure, testés par `struct_size`, ou clés ajoutées au JSON de description) : plan 72, `rg_session_info.ffb_status_labels` (libellés du retour de force) et, dans la description de spéciale, `grass.pointOrder` (à la place du hachage publié), `multilayerMaterials`, `roadMaterials`, `speciesFoliage`. Température de couleur : `NightLightInfo`, `NightFixtureInfo`, `NightEmissiveInfo` et `HeadlightsInfo` portent `Color` (RVB linéaire 0 à 1, calculé par `ColorTemperature` du cœur, seule conversion K vers couleur) et le JSON de description la clé `color` à côté de `colorK` ; les clients ne convertissent plus. Le plan 72 range aussi `TyresPublisher`, `WeatherPublisher`, `SprayPublisher` et `OpponentPublisher` parmi les publieurs.
 
 ## Ajouter un champ à FrameView
 
@@ -129,7 +129,7 @@ Pendant une partie liée, la pause se règle dans le launcher. `GameHost` (`Game
 
 Calculs de présentation purs (sans Godot, sans allocation par pas), faits par l’hôte à partir des états publiés par le solveur. Chaque composant est documenté par son `/// <summary>`. Les fonctionnalités de l’hôte (modules `IHostFeature`) s’inscrivent dans `Host/Features/` (`HostFeatures.All`) ; `Host/Presentation/` garde les calculs et publieurs qu’elles appellent.
 
-- Publieurs `IFramePublisher` (plan 68, `FrameView` version 11, API C 14) : `SurfacePublisher` (remplit `view.Surface`, film d'eau), `HudPublisher` (`view.Hud`, libellés du rejeu), `DashboardPublisher` (`view.Dashboard`), `WeatherFxPublisher` (`view.WeatherFx`), `EffectsPublisher` (`view.Effects`), `CameraDirector` (`view.Camera` : poursuite, postes TV, embarquée, capot, arrière, caméras de rejeu). Ils tournent sur le thread principal, une fois par image, jamais dans les boucles 1 000 Hz et 360 Hz.
+- Publieurs (plan 68, `FrameView` version 11, API C 14) : `SurfacePublisher` (remplit `view.Surface`, film d'eau), `HudPublisher` (`view.Hud`, libellés du rejeu), `DashboardPublisher` (`view.Dashboard`), `WeatherFxPublisher` (`view.WeatherFx`), `EffectsPublisher` (`view.Effects`), `CameraDirector` (`view.Camera` : poursuite, postes TV, embarquée, capot, arrière, caméras de rejeu). Ils tournent sur le thread principal, une fois par image, jamais dans les boucles 1 000 Hz et 360 Hz.
 - `FrameView.Photo` (version 21, `PhotoView`) : mode photo (`GameHost.Photo.cs`, état `PhotoMode` de `RacingGame.Frontend`). Actions de commande `PhotoMode` (F11 par défaut), `PhotoCapture` (Entrée), `PhotoFocal*` (1 / 2), `PhotoAperture*` (3 / 4), `PhotoExposure*` (5 / 6), réglables dans Commandes (groupe « Mode photo ») ; Échap sort. Entrer lève `PauseReason.Photo`, active la caméra libre en orbite et met le rejeu en pause ; sortir rétablit l'état d'avant. Actif : FOV de `Camera` = optique de la focale, `CameraDirector` suspendu (`ReplayShot` 0).
 - `FrameView.Season` (version 20, `SeasonView`) : `SeasonPublisher` publie feuillage, couleurs d'automne, floraison, poussée de printemps (32 essences, rang de `species.json`) et verdure de l'herbe ; mode 1 si le ciel est en mode Date, `time.season` vaut `Date` et l'effet `Seasons` (F+22) est actif ; recalculé une fois par jour local.
 - `FrameView.Sky` (version 17, `SkyView`) : `SkyPublisher` publie le soleil et le ciel, mode Date seulement si le réglage « Heure » le demande et que `site.json` existe (`SiteData`, `SolarEphemeris`, `SkyGeometry`, `SkyLightModel`) ; sinon mode Actuel. Journal `SITE absent <stage>` une fois par séance.

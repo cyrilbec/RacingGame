@@ -12,7 +12,7 @@ internal static class ParcIndyCar
     internal const string Id = "indycar_2026_road";
     private const float Deg = 57.29578f;
 
-    internal static void Register(Action<string, Action> run, Action<string, Action> runTuned, string packagesDirectory)
+    internal static void Register(Action<string, Action> run, string packagesDirectory)
     {
         run("parc : IndyCar embrayage : recolle pédale relâchée après un patinage à pleine charge", () => Embrayage(packagesDirectory));
     }

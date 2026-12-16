@@ -47,7 +47,7 @@ public partial class ChaseCamera
         Input.MouseMode = Input.MouseModeEnum.Visible;
     }
 
-    // Accès de vérification (tools/godot/verify_free_camera.gd) : mêmes chemins que la souris, sans événement. Sans Tick entre deux appels,
+    // Accès de vérification (tests/godot/verify_free_camera.gd) : mêmes chemins que la souris, sans événement. Sans Tick entre deux appels,
     // l'état publié est relu sur l'hôte (SyncPublished).
     private void SyncPublished() => _published = _commands.CameraState;
 
