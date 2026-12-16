@@ -44,7 +44,7 @@ Un prompt lit l'index, son fichier et ses contrats : tout ce qui est dans l'inde
 - **Dernier prompt réservé à la finalisation** : documentation, tests ciblés sur l'ensemble du chantier (pas la suite complète), corrections éventuelles, archivage. Pas de nouvelle fonctionnalité. Modèle `Haiku, thinking low`. Une correction de code délicate est confiée à un sous-agent `sonnet` que le prompt demande explicitement.
 - Les plans antérieurs en un seul fichier (`NN-<chantier>.md`) restent valides jusqu'à leur archivage ; ne pas les convertir en cours d'exécution.
 - Branche et worktree dédiés : un plan s'implémente dans un worktree séparé du dépôt principal, sur une branche `feature/<chantier>`. Démarrage avec fetch et base distante : `./tools/plan-start.ps1 -Name <chantier>` (ou prise directe d'un emplacement depuis `origin/main` à jour avec `./tools/worktree-slot.ps1 -Branch feature/<chantier> -From origin/main`). Tout le travail, y compris celui des sous-agents, se fait dans ce worktree, par chemins absolus. Le dépôt principal reste sur `main`.
-- Preuve d'un prompt : contrôles existants d'abord ; un nouveau contrôle n'est admis que pour un comportement non couvert, sous les règles du gel.
+- Preuve d'un prompt : palier unitaire et palier architecture d'abord (`tools/test.ps1 -Palier unit,architecture`) ; un nouveau test (xUnit sous `tests/`, jamais un contrôle de l'ancienne suite gelée) n'est admis que pour un comportement non couvert.
 
 ## Fin de prompt et fin de plan
 

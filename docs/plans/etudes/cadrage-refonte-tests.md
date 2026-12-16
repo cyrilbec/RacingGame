@@ -127,6 +127,7 @@ Ce que D laisse de côté :
 1. **Nettoyage, outils, gel, entrée unique** (plan 125) : liste de retraits validée puis appliquée ; extraction de `src/RacingGame.Harness` et `src/RacingGame.DevTools` ; rapport de calibrage ; mise à jour des appelants ; scripts Godot dans `tests/godot/` ; `tools/test.ps1` ; gel de l'ancienne suite.
    Plan 1 terminé (plan 125) : archivé dans `docs/plans/archives/125-refonte-tests-nettoyage/`.
 2. **Unitaire et architecture** : projets `tests/RacingGame.<Assemblage>.Tests` ; portage des 244 unitaires ; conversion des règles « frontière » et garde-fous en règles d'analyseur testées ; amendement d'`AGENTS.md` (« Validation ») ; suppression des registres migrés.
+   Plan 2 terminé (plan 126), archivé dans `docs/plans/archives/126-refonte-tests-unitaires/`.
 3. **Références et fin** : outil d'enregistrement et de comparaison des courses de référence ; invariants ; déterminisme ; preuve de couverture par rejeu des correctifs ; projets bout en bout et banc ; suppression de l'ancienne suite et de `rg-only-*`.
 
 ## Mesures préalables

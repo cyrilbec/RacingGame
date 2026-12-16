@@ -57,10 +57,10 @@ public sealed class SimpleRulesAnalyzer : DiagnosticAnalyzer
             if (attribute.AttributeClass?.ToDisplayString() != "System.Runtime.CompilerServices.InternalsVisibleToAttribute") continue;
             string full = attribute.ConstructorArguments.Length > 0 ? attribute.ConstructorArguments[0].Value as string ?? "" : "";
             string friend = full.Split(',')[0].Trim();
-            if (friend == Headless || friend == Harness) continue;
+            if (friend == Headless || friend == Harness || friend.StartsWith("RacingGame.", StringComparison.Ordinal) && friend.EndsWith(".Tests", StringComparison.Ordinal)) continue;
             Location location = attribute.ApplicationSyntaxReference?.GetSyntax(context.CancellationToken).GetLocation() ?? Location.None;
             context.ReportDiagnostic(Diagnostic.Create(Friends, location,
-                $"{context.Compilation.AssemblyName} ouvre ses types internes à {friend} : seul {Headless} ou {Harness} y a droit"));
+                $"{context.Compilation.AssemblyName} ouvre ses types internes à {friend} : seul {Headless}, {Harness} ou un projet RacingGame.*.Tests y a droit"));
         }
     }
 

@@ -1,3 +1,4 @@
+using static RacingGame.Harness.FrontiereClientScenarios;
 using System.Numerics;
 using RacingGame.Frontend.Scene;
 using RacingGame.Host;
@@ -10,7 +11,7 @@ namespace RacingGame.Physics.Headless;
 /// l'image 400, puis par les commandes hors image. Tolérances : 1e-4, 1e-5 sur les petites longueurs, la demi-unité du dernier chiffre écrit
 /// quand la référence est plus courte ; jamais d'égalité au bit sur un flottant intégré. Tous les écarts sont relevés avant le verdict.
 /// </summary>
-internal static partial class FrontiereClientScenarios
+internal static partial class FrontiereClientHote
 {
     private const int ReferenceImage = 400;
     private const float Tolerance = 1e-4f, SmallTolerance = 1e-5f;

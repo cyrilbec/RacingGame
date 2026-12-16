@@ -276,4 +276,4 @@ Le manifeste `vehicle.json` est validé par `vehicle.schema.json`. Le programme 
 - **Comprendre la physique** : [PHYSICS.md](PHYSICS.md), puis le [README de la physique](../src/RacingGame.Physics/README.md).
 - **Modifier le rendu ou le HUD** : partir de `RacingGameRoot` et de `FrameView` ; si une donnée manque, l'ajouter à `FrameView` ([procédure](../src/RacingGame.Host/README.md#ajouter-un-champ-à-frameview)) plutôt que de lire la physique depuis le client.
 - **Ajouter un véhicule, un circuit ou un scénario de test** : [CONTRIBUTING.md](CONTRIBUTING.md).
-- **Avant tout changement structurant** : relire les [règles d'architecture](ARCHITECTURE.md#règles). Le scénario headless « architecture » en vérifie une bonne partie et échoue en cas d'écart.
+- **Avant tout changement structurant** : relire les [règles d'architecture](ARCHITECTURE.md#règles). Le palier `architecture` (`tests/RacingGame.Architecture.Tests`, `tests/RacingGame.Analyzers.Tests`) en vérifie une bonne partie et échoue en cas d'écart.

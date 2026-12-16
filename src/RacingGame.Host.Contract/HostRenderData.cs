@@ -59,6 +59,8 @@ public enum HostRenderSetting
     GodotShadowAtlasSize = 103,
     // 104 à 106 : NVIDIA sous Godot (addon latency_upscaling).
     GodotDlss = 104, GodotReflex = 105, GodotFrameGeneration = 106,
+    // 107 : accentuation du tonemapper (r.Tonemapper.Sharpen = valeur / 100) ; 108 : modèle du DLSS (r.NGX.DLSS.Preset).
+    UnrealSharpness = 107, UnrealDlssModel = 108,
 }
 
 /// <summary>Valeurs communes des réglages graphiques fins.</summary>

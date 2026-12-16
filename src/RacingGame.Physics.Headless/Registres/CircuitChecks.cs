@@ -43,8 +43,6 @@ internal static class CircuitChecks
                 () => AiDriverScenarios.VerifySebring(c.Sebring(), c.ReferenceVehicle, c.LoadSpecs(c.VehicleManifest(c.ReferenceVehicle))));
             c.Run("IA : continuité du braquage à Sebring (vibreurs et bosses compris)",
                 () => AiDriverScenarios.VerifySebringSteering(c.Sebring(), c.ReferenceVehicle, c.LoadSpecs(c.VehicleManifest(c.ReferenceVehicle))));
-            c.Run("fiche cible comportementale : g latéral établi, freinage 250 à 80 km/h (Porsche 992, bandes estimées)", () =>
-                TireTargetSheetScenarios.VerifyGripAndBraking("Porsche 992 GT3 R", c.LoadSpecs(c.PorscheConfigPath)));
             c.Run("fiche cible comportementale : tour de Sebring (Porsche 992, bandes estimées)", () =>
                 TireTargetSheetScenarios.VerifySebringLap("Porsche 992 GT3 R", c.LoadSpecs(c.PorscheConfigPath), c.Sebring(), c.ReferenceVehicle));
             c.Run("Sebring : vibrations de l’habitacle sur le premier vibreur en ligne droite", () =>

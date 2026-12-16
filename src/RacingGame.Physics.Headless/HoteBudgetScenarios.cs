@@ -1,3 +1,4 @@
+using static RacingGame.Harness.FrontiereClientScenarios;
 using System.Globalization;
 using RacingGame.Host;
 using RacingGame.Host.Features;
@@ -18,7 +19,7 @@ internal static class HoteBudgetScenarios
         List<Cost> best = [];
         for (int pass = 0; pass < 2; pass++)
         {
-            List<Cost> run = FrontiereClientScenarios.PlayHoteBudget();
+            List<Cost> run = FrontiereClientHote.PlayHoteBudget();
             if (best.Count == 0) best = run;
             else best = [.. best.Select((c, i) => run[i].P99Micros < c.P99Micros ? run[i] : c)];
         }
@@ -40,7 +41,7 @@ internal static class HoteBudgetScenarios
     }
 }
 
-internal static partial class FrontiereClientScenarios
+internal static partial class FrontiereClientHote
 {
     /// <summary>Séquence de référence avec <c>MeasureFeatures</c> : coût par module (µs) sur les images 30 à 599 ; échoue si le Tick alloue.</summary>
     internal static List<HoteBudgetScenarios.Cost> PlayHoteBudget()

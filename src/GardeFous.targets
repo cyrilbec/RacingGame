@@ -155,7 +155,7 @@
             tiers = File.ReadAllLines(tiersFile).Select(l => l.Trim()).Where(l => l.Length > 0 && !l.StartsWith("#")).ToList();
         foreach (string entry in tiers.Where(t => t.StartsWith(ProjectName + "/") && !File.Exists(Path.Combine(root, t))))
             error("RG0008", tiersFile, entry + " : code tiers sans fichier");
-        if (ProjectName != "RacingGame.Physics.Headless")
+        if (ProjectName != "RacingGame.Physics.Headless" && !ProjectName.EndsWith(".Tests"))
         {
             foreach (ITaskItem item in Sources ?? new ITaskItem[0])
             {

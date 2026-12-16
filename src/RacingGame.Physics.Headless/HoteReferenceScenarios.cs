@@ -1,3 +1,4 @@
+using static RacingGame.Harness.FrontiereClientScenarios;
 using System.Diagnostics;
 using System.Globalization;
 using System.Reflection;
@@ -30,7 +31,7 @@ internal static class HoteReferenceScenarios
 
     public static void Verify()
     {
-        Sequence run = FrontiereClientScenarios.PlayHoteReference();
+        Sequence run = FrontiereClientHote.PlayHoteReference();
         Console.WriteLine($"  hôte : Tick moyen {run.TickMeanMicros:F1} µs, p99 {run.TickP99Micros:F1} µs, {run.TickBytesPerCall:F1} octets par Tick ; ControlsService.Update (RefreshSamples) {run.SamplesBytesPerCall:F1} octets par appel");
         string path = ReferencePath();
         if (Environment.GetEnvironmentVariable("RG_HOTE_REFERENCE") == "write")
@@ -123,7 +124,7 @@ internal static class HoteReferenceBench
     public static double Micros(long from, long to) => (to - from) * 1e6 / Stopwatch.Frequency;
 }
 
-internal static partial class FrontiereClientScenarios
+internal static partial class FrontiereClientHote
 {
     /// <summary>Séquence de référence du plan 118 : session de pluie, deux adversaires, oiseaux, 600 images à 1/60 s, changement d'essai à l'image 300.</summary>
     internal static HoteReferenceScenarios.Sequence PlayHoteReference()

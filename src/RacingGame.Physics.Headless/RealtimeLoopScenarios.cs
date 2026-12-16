@@ -300,11 +300,7 @@ internal static class RealtimeLoopScenarios
             new() { RequestedGear = 1, Throttle = Math.Min(1f, step.StepNumber / 800f), SteeringWheelAngleRad = .03f };
     }
 
-    internal sealed class FixedCommands : IDriverCommandSource
-    {
-        public DriverInputs GetCommand(in DriverStep step, in DriverObservation observation) =>
-            new() { RequestedGear = 1, Throttle = .25f, SteeringWheelAngleRad = .03f };
-    }
+    internal sealed class FixedCommands : FixedDriverCommands;
 
     private sealed class GatedSolver(ManualResetEventSlim stepEntered, ManualResetEventSlim allowSteps)
         : IVehicleSimulation, IDriverCommandSource

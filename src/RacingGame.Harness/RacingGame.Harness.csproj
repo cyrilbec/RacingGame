@@ -1,11 +1,19 @@
 <Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\RacingGame.Physics\RacingGame.Physics.csproj" />
     <ProjectReference Include="..\RacingGame.AI\RacingGame.AI.csproj" />
     <ProjectReference Include="..\RacingGame.Audio\RacingGame.Audio.csproj" />
     <ProjectReference Include="..\RacingGame.Session\RacingGame.Session.csproj" />
     <ProjectReference Include="..\RacingGame.ForceFeedback\RacingGame.ForceFeedback.csproj" />
+    <ProjectReference Include="..\RacingGame.HeaderGenerator\RacingGame.HeaderGenerator.csproj" />
     <ProjectReference Include="..\RacingGame.Host.Native\RacingGame.Host.Native.csproj" />
     <ProjectReference Include="..\RacingGame.Host\RacingGame.Host.csproj" />
+    <ProjectReference Include="..\clients\RacingGame.Client.Probe\RacingGame.Client.Probe.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="RacingGame.Physics.Headless" />
   </ItemGroup>
 </Project>

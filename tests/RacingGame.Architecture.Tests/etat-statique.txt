@@ -1,0 +1,4 @@
+# Type.Champ;raison (une raison propre à chaque ligne). Écarts à la règle « aucun état statique modifiable » justifiés un à un.
+RacingGame.Host.EngineSession.s_linkCounter;compteur incrémenté par Interlocked pour nommer de façon unique chaque tube de lien du processus ; n'influence aucun état de simulation
+RacingGame.Physics.Track.TrackWaterState._journalOnThisThread;champ [ThreadStatic] : journal des volumes de roue d'un banc de mesure, local au thread qui l'installe, vide hors de ce banc
+RacingGame.Physics.Track.TrackWaterState.JournalOnThisThread;accesseur public du champ [ThreadStatic] précédent, installé et retiré par le seul banc de mesure du thread appelant

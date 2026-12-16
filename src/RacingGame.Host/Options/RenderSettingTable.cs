@@ -123,6 +123,11 @@ internal static class RenderSettingTable
         (HostRenderSetting.GodotDlss, new(Image, "NVIDIA DLSS", Levels("Coupé", "DLAA (natif)", "Qualité", "Équilibré", "Performance", "Ultra performance"))),
         (HostRenderSetting.GodotReflex, new(Image, "NVIDIA Reflex", Levels("Coupé", "Actif", "Actif + boost"))),
         (HostRenderSetting.GodotFrameGeneration, new(Image, "Génération d'images", [new("1", "Coupée"), new("2", "x2"), new("3", "x3"), new("4", "x4")])),
+        (HostRenderSetting.UnrealSharpness, new(Image, "Netteté", [new("0", "Coupée"), .. Format("{0} %", 25, 50, 75, 100)])),
+        // Valeurs de r.NGX.DLSS.Preset (plugin DLSS 8.9) : 6 = F, 10 à 13 = J à M ; les autres reviennent au défaut.
+        (HostRenderSetting.UnrealDlssModel, new(Image, "Modèle DLSS", [new("0", "Choix de NVIDIA"), new("6", "F : ancien (CNN)"),
+            new("10", "J : transformer"), new("11", "K : transformer"), new("12", "L : transformer 2, le plus net"),
+            new("13", "M : transformer 2, plus léger")])),
     ]);
 
     private static Dictionary<int, Row> Build(Row[] dense, (HostRenderSetting Setting, Row Row)[] sparse)
@@ -275,7 +280,7 @@ internal static class RenderSettingTable
             HostRenderSetting.UnrealReflectionLighting => From(0, 0, 1, 1),
             HostRenderSetting.UnrealReflectionBounces => From(1, 1, 2, 2),
             HostRenderSetting.UnrealTreeWindDistance => From(60, 80, 80, 100),
-            HostRenderSetting.UnrealTreeShadowWind => 0,
+            HostRenderSetting.UnrealTreeShadowWind or HostRenderSetting.UnrealSharpness or HostRenderSetting.UnrealDlssModel => 0,
             HostRenderSetting.UnrealInstanceUpdate => 1,
             HostRenderSetting.LensEffects => From(0, 1, 1, 2),
             HostRenderSetting.DepthOfField => From(0, 1, 2, 2),

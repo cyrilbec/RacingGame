@@ -100,7 +100,7 @@ Mesures (valeurs initiales à calibrer) :
 
 ### Lever de pied en virage
 
-Le contrôle `lever de pied : virage stabilisé` (`LiftOffScenarios`) tient un cercle de 90 m à 80, 90 et 95 % de la vitesse limite, coupe les gaz en gardant le volant et mesure le dérapage de la caisse ; il tourne aussi avec l'arrière à 100 °C et l'avant à 70 °C, état atteint après quelques tours. Il exige moins de 8° de dérapage à 95 % sur les quatre voitures. Réglages qui le tiennent : `hotGripLoss` 0,12 (perte à chaud douce, sinon l'arrière chaud perd son adhérence, glisse, chauffe davantage et part), capacité thermique ×1,4, grip latéral arrière +5 % sur la Cup (1,89) et +2 % sur l'IndyCar (1,62). Le train avant limite toujours en régime établi : la limite de virage ne change pas.
+Le test `lever de pied : virage stabilisé` (`tests/RacingGame.Physics.Tests/Pneus/LiftOffTests.cs`) tient un cercle de 90 m à 80, 90, 93 et 95 % de la vitesse limite, coupe les gaz en gardant le volant et mesure le dérapage de la caisse ; il tourne aussi avec l'arrière à 100 °C et l'avant à 70 °C, état atteint après quelques tours. Il exige moins de 8° de dérapage à 90 et 93 % sur les quatre voitures, arrière à 100 °C (à 95 % avec un arrière chaud, le cercle lui-même dépasse la limite du pneu). Réglages qui le tiennent : `hotGripLoss` 0,12 (perte à chaud douce, sinon l'arrière chaud perd son adhérence, glisse, chauffe davantage et part), capacité thermique ×1,4, grip latéral arrière +5 % sur la Cup (1,89) et +2 % sur l'IndyCar (1,62). Le train avant limite toujours en régime établi : la limite de virage ne change pas.
 
 ### Écart de température avant/arrière
 
@@ -115,7 +115,7 @@ L'arrière, chauffé par la traction (glissement longitudinal 3,6 MJ contre 1,5 
 | `slick` | 1 | 0,68 | 65–100 °C | `hotGripLoss` 0,12, `wearRate` 0,002 | 0 / 0 mm |
 | `wet` (pneu pluie) | 0,80 | 0,99 (× 1,45) | 40–75 °C | `hotGripLoss` 0,45, `wearRate` 0,006, `heatCapacityJPerC` 6 500 | 3 mm, évacue 0,4 mm |
 
-Les valeurs du pneu pluie sont des estimations de simulation (pas de donnée du manufacturier) ; l'AMG et la Cup ont les mêmes sculptures, fenêtre, surchauffe, usure et capacité thermique, avec leurs propres coefficients de grip. Le scénario exige que le pneu pluie neuf ait un λ inférieur à 0,5 à 200 km/h sous 1,5 mm d'eau (le slick au moins 0,5) et qu'usé à 70 % son aquaplanage commence au moins 5 % plus bas. La capacité thermique réduite (6 500 J/°C contre 13 300 à 14 400) fait dépasser 75 °C à la bande du pneu pluie après 120 s d'appui sur le sec, le slick restant dans sa fenêtre. Scénario : `pneus pluie` ([`WetTireScenarios`](../src/RacingGame.Physics.Headless/WetTireScenarios.cs)).
+Les valeurs du pneu pluie sont des estimations de simulation (pas de donnée du manufacturier) ; l'AMG et la Cup ont les mêmes sculptures, fenêtre, surchauffe, usure et capacité thermique, avec leurs propres coefficients de grip. Le scénario exige que le pneu pluie neuf ait un λ inférieur à 0,5 à 200 km/h sous 1,5 mm d'eau (le slick au moins 0,5) et qu'usé à 70 % son aquaplanage commence au moins 5 % plus bas. La capacité thermique réduite (6 500 J/°C contre 13 300 à 14 400) fait dépasser 75 °C à la bande du pneu pluie après 120 s d'appui sur le sec, le slick restant dans sa fenêtre. Scénario : `pneus pluie` ([`WetTireScenarios`](../src/RacingGame.Harness/WetTireScenarios.cs)).
 
 ### Patch de pneu sur un dévers
 
