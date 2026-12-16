@@ -16,6 +16,9 @@
 #include "UObject/UObjectGlobals.h"
 #include "Components/PostProcessComponent.h"
 #include "RHI.h"
+#include "RacingHostSubsystem.h"
+#include "Misc/CommandLine.h"
+#include "Misc/Parse.h"
 
 namespace
 {
@@ -30,6 +33,7 @@ namespace
 	TArray<float> GFrameMs;
 	double GWindowSeconds = 0.0;
 	double GGpuMsSum = 0.0;
+	double GCpuGameSum = 0.0, GCpuRenderSum = 0.0, GCpuRhiSum = 0.0;
 
 	/**
 	 * Latence Reflex (ms) lue par la bibliothèque Blueprint de Streamline (UStreamlineLibraryReflex, greffon facultatif),
@@ -145,12 +149,24 @@ namespace RacingPerf
 		}
 	}
 
+	void ForceCockpit(const URacingHostSubsystem* Host, const rg_frame_view& View)
+	{
+		static const bool bWanted = [] { int32 V = 0; FParse::Value(FCommandLine::Get(), TEXT("-rgcockpit="), V); return V != 0; }();
+		static int32 Frames = 0, Tries = 0;
+		if (!bWanted || !Host || Tries > 8) return;
+		if (View.camera.view_index == 2 && View.camera.free_active == 0) { Tries = 9; UE_LOG(LogRacingRender, Log, TEXT("RG_PERF vue interieure atteinte")); return; }
+		if (++Frames % 15 == 0 && ++Tries <= 8) const_cast<URacingHostSubsystem*>(Host)->SendAction(1);
+	}
+
 	void Sample(float DeltaSeconds)
 	{
 		if (IsOffline()) return;
 		GFrameMs.Add(DeltaSeconds * 1000.f);
 		GWindowSeconds += DeltaSeconds;
 		GGpuMsSum += FPlatformTime::ToMilliseconds(RHIGetGPUFrameCycles());
+		GCpuGameSum += FPlatformTime::ToMilliseconds(GGameThreadTime);
+		GCpuRenderSum += FPlatformTime::ToMilliseconds(GRenderThreadTime);
+		GCpuRhiSum += FPlatformTime::ToMilliseconds(GRHIThreadTime);
 		if (GWindowSeconds < 5.0) return;
 
 		const int32 Count = GFrameMs.Num();
@@ -165,12 +181,14 @@ namespace RacingPerf
 				StreamlineLatencyMs(TEXT("GetGameLatencyInMs")), StreamlineLatencyMs(TEXT("GetRenderLatencyInMs")));
 
 		const UGameUserSettings* User = bGPerfHdr && GEngine ? GEngine->GetGameUserSettings() : nullptr;
-		UE_LOG(LogRacingRender, Log, TEXT("RG_PERF images=%d image_ms=%.3f p99_ms=%.3f gpu_ms=%.3f ecran_pct=%.1f %s reflex=%d dynres=%d megalights=%d hdr=%d"),
-			Count, GWindowSeconds * 1000.0 / Count, P99, GGpuMsSum / Count, ScreenPercent(), *Latency,
+		UE_LOG(LogRacingRender, Log, TEXT("RG_PERF images=%d image_ms=%.3f p99_ms=%.3f gpu_ms=%.3f ecran_pct=%.1f cpu_jeu_ms=%.3f cpu_rendu_ms=%.3f cpu_rhi_ms=%.3f %s reflex=%d dynres=%d megalights=%d hdr=%d"),
+			Count, GWindowSeconds * 1000.0 / Count, P99, GGpuMsSum / Count, ScreenPercent(),
+			GCpuGameSum / Count, GCpuRenderSum / Count, GCpuRhiSum / Count, *Latency,
 			GPerfReflex, DynamicTargetFps(GPerfTargetFps), MegaLights(GPerfQuality), User ? User->GetCurrentHDRDisplayNits() : 0);
 
 		GFrameMs.Reset();
 		GWindowSeconds = 0.0;
 		GGpuMsSum = 0.0;
+		GCpuGameSum = GCpuRenderSum = GCpuRhiSum = 0.0;
 	}
 }
