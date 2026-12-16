@@ -19,7 +19,7 @@ Present(eye, active, screenCamera, aimEye):
     si render : mode = Once ; RedrawRequests++ ; si !refreshed : refreshed = true ; _turn = (i + 1) % n
 ```
 
-Un miroir inactif est réévalué à chaque image jusqu'à son activation (première image immédiate, comme aujourd'hui). Cas de référence, trois miroirs actifs, N images en cockpit : `RedrawRequests` = ceil(N / c) pour la cadence c (1, 2, 3) à plus ou moins 1.
+Un miroir inactif est réévalué à chaque image jusqu'à son activation (première image immédiate, comme aujourd'hui). Cas de référence, trois miroirs actifs, N images en cockpit : `RedrawRequests` = ceil(N / c) pour la cadence c (1, 2, 3) à plus ou moins 1. Fréquence par miroir à 120 i/s : 40 Hz (c = 1, comme avant), 20 Hz (c = 2), 13 Hz (c = 3).
 
 Zéro allocation : `StringName` statiques pour `mirror_view_projection`, `screen_center`, `axis_u`, `axis_v`, `screen_texture`, `mirror_texture` ; aucun LINQ ni fermeture dans `Present`, `Update`, `UpdateScreen`, `UpdateParallelFrustum`. `CenterKind` (LINQ) n'est pas dans le chemin par image.
 
@@ -30,11 +30,12 @@ Zéro allocation : `StringName` statiques pour `mirror_view_projection`, `screen
 - `T0` : `UpdateMode = Always` sur cette image, `Once` à la suivante (`_probeSettle`) ; création en `Always`.
 - `T1` : `UpdateMode` reste `Once` (création en `Once`) ; seul le déplacement relance.
 
-Plus d'écriture de `UpdateMode` ni de lecture de propriété sur les images non dues. `_bodyProbeFrame` n'existe plus. `VehicleView.ProbeState()` rend `{refreshes, frames, mode}` (`refreshes` = relances, `frames` = images où `UpdateBodyProbe` a tourné). Cas : p = 0 donne exactement 1 relance ; p = 1 donne N ; p = 2 et 6 donnent N / p à plus ou moins 2.
+Plus d'écriture de `UpdateMode` ni de lecture de propriété sur les images non dues. `_bodyProbeFrame` n'existe plus. `VehicleView.ProbeState()` rend `{refreshes, frames, mode, idle_writes}` (`refreshes` = relances, `frames` = images où `UpdateBodyProbe` a tourné, `idle_writes` = écritures de `UpdateMode` faites hors image due et hors `_probeSettle` de `T0` ; doit valoir 0 ; le compteur est posé dans le code de la base avant la correction, où il est > 0). Cas : p = 0 donne exactement 1 relance ; p = 1 donne N ; p = 2 et 6 donnent N / p à plus ou moins 2.
 
 ## C. Godot : contenu allégé
 
 - `StageMaterials.SmallSceneryLayer = 1u << 13` ; `StageMaterials.MarkSmallScenery(Node3D visual, IReadOnlySet<string> ground)` : pour chaque `MeshInstance3D` sans matériau dans `ground` (même test que `ApplyScenery`) et dont `LongestSide(visual, instance, mesh) <= SceneConstants.SmallSceneryMeters` : `Layers |= SmallSceneryLayer` ; journal `DECOR <id> calque_petits=<n>`. Appelée dans `StageVisualLoader`, juste après `ApplyScenery`. Indépendante de `ApplyScenery` (ne dépend ni du biais ni de la distance).
+- Adversaires : `VehicleView.OpponentRenderLayer` passe de `1u << 11` à `1u << 14` (calque propre ; tous ses lecteurs passent par la constante : `OpponentVehicleView`, `RoadReflectionProbes.CullMask`). `MirrorCameraCullMask` ne retire plus que `MirrorLayer` et `GrassBlades.RenderLayer` : les adversaires deviennent visibles depuis les rétroviseurs. Preuve : une instance adverse a `(layers & cull_mask) != 0` pour les caméras de rétroviseur ; sur la base, le bit 11 commun est retiré du masque.
 - `VehicleMirrors` : masque de visée des caméras = `0xFFFFF & ~MirrorLayer & ~GrassBlades.RenderLayer`, privé de `SmallSceneryLayer` si `RenderSettingsApply.Decided(MirrorContent) == 1`. Calculé à la construction, jamais par image.
 
 ## D. Godot : ombres des rétroviseurs (faisabilité, A7)
@@ -56,4 +57,5 @@ Tables d'essai `ShouldCapture` (bShown, bDue, bRotate, bRefreshed) : (0,x,x,x) v
 - `Present` : la boucle existante appelle `ShouldCapture(Mirror.bShown, RacingRender::MirrorsDue(), bRotate, bRefreshed)` à la place de `bRotate && bRefreshed && Mirror.bShown` ; `UpdateReflection` / `UpdateScreen` ne sont appelés que si la capture a lieu (projection gardée entre deux captures).
 - Contenu : si `RacingRender::Decided(RG_HOST_RENDER_SETTING_MIRROR_CONTENT) == 1`, `HideInCaptures` ajoute à chaque capture (`HideComponent`) les `UPrimitiveComponent` des `AStaticMeshActor` du monde tels que `IsSmallDecor(2 * Bounds.BoxExtent.GetMax(), RG_SMALL_SCENERY_METERS)` ; classement une fois, à la première image active.
 - Ombres : `ConfigureCapture` pose `Capture.ShowFlags.SetDynamicShadows(RacingRender::Decided(RG_HOST_RENDER_SETTING_MIRROR_SHADOWS) != 0)`.
+- Contrôle explicite : `IsSmallDecor` compare à la constante publiée, pas de formule recopiée ; vérifier que « frontière : formules en double » passe, sinon `Bloqué (échec : …)`.
 - Journal `RG_MIRROR` : ajouter `cadence_due`, `petits=<n>`, `ombres=<0|1>`.
