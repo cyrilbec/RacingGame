@@ -31,7 +31,6 @@ internal static class TracksideChecks
         c.Run("bord de piste : PlotPercuteParRoue", () => BordDePisteScenarios.PlotPercuteParRoue(Path.Combine(c.StagesDirectory, "sebring"), c.LoadSpecs(c.VehicleManifest("indycar_2026_road"))));
         c.Run("bord de piste : PanneauCasseRapide", () => BordDePisteScenarios.PanneauCasseRapide(Path.Combine(c.StagesDirectory, "sebring")));
         c.Run("bord de piste : OptionCoupee", () => BordDePisteScenarios.OptionCoupee(Path.Combine(c.StagesDirectory, "sebring"), c.LoadConfiguration(c.VehicleManifest(c.ReferenceVehicle)), c.LoadSpecs(c.PorscheConfigPath)));
-        c.Run("bord de piste : DebrisCasse", () => BordDePisteScenarios.DebrisCasse(Path.Combine(c.StagesDirectory, "sebring")));
         c.Run("bord de piste : DebrisAbsentSansObjet", BordDePisteScenarios.DebrisAbsentSansObjet);
         c.Run("bordpiste : table de liaison (rang, parent, famille, clip, liaisons)", TracksideBindingScenarios.Table);
         foreach (int hz in new[] { 1000, 2000 })

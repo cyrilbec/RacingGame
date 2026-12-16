@@ -73,7 +73,6 @@ barrières pneus : empreinte sans configuration
 barrières pneus : état partagé et reset
 bord de piste : ConeProjete
 bord de piste : DebrisAbsentSansObjet
-bord de piste : DebrisCasse
 bord de piste : OptionCoupee
 bord de piste : PanneauCasseRapide
 bord de piste : PlotPercuteParRoue

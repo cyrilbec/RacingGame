@@ -640,7 +640,7 @@ TracksideChecks.cs	"bord de piste : ReglageAbsentActif"	1	BordDePisteScenarios	u
 TracksideChecks.cs	"bord de piste : PanneauIntactLent"	1	BordDePisteScenarios	unitaire	Session	oui		migre	RacingGame.Session.Tests.TracksideTests.BordDePisteScenarios_PanneauIntactLent	
 TracksideChecks.cs	"bord de piste : PanneauCasseRapide"	1	BordDePisteScenarios	reste	simulation	oui		reste		boucle de pas de 6000
 TracksideChecks.cs	"bord de piste : OptionCoupee"	1	BordDePisteScenarios	reste	simulation	oui		reste		boucle de pas de 8000
-TracksideChecks.cs	"bord de piste : DebrisCasse"	1	BordDePisteScenarios	unitaire	Host	oui		a-porter		
+TracksideChecks.cs	"bord de piste : DebrisCasse"	1	BordDePisteScenarios	unitaire	Host	oui		migre	RacingGame.Host.Tests.TracksideTests.BordDePisteScenarios_DebrisCasse	
 TracksideChecks.cs	"bord de piste : DebrisAbsentSansObjet"	1	BordDePisteScenarios	reste	simulation	oui		reste		marqueur ScriptedDriver
 TracksideChecks.cs	"bordpiste : table de liaison (rang, parent, famille, clip, liaisons)"	1	TracksideBindingScenarios	reste	natif	non		reste		marqueur Exports
 TracksideChecks.cs	"bordpiste : mobiles racines à clé replace résoluble"	1	TracksideBindingScenarios	unitaire	Physics	non	A	migre	RacingGame.Physics.Tests.TracksideTests.TracksideBinding_RootsResolvable	méthodes RootsResolvable et Resolves déplacées dans le test (TracksideBindingScenarios reste en Headless)
