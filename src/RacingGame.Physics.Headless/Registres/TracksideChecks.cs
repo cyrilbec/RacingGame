@@ -51,7 +51,6 @@ internal static class TracksideChecks
         c.Run("bord de piste : DebrisCasse", () => BordDePisteScenarios.DebrisCasse(Path.Combine(c.StagesDirectory, "sebring")));
         c.Run("bord de piste : DebrisAbsentSansObjet", BordDePisteScenarios.DebrisAbsentSansObjet);
         c.Run("bordpiste : table de liaison (rang, parent, famille, clip, liaisons)", TracksideBindingScenarios.Table);
-        c.Run("bordpiste : mobiles racines à clé replace résoluble", TracksideBindingScenarios.RootsResolvable);
         foreach (int hz in new[] { 1000, 2000 })
             c.Bench($"barrières pneus : cadence chargée {hz} Hz", () => RealtimeBench.TireBarrierCadence(c.LoadSpecs(c.PorscheConfigPath), hz));
         c.Run("pilote Sebring : rejeu à 60 et 144 images/s", () => TracksidePilotScenarios.Replay(c.LoadSpecs(c.PorscheConfigPath), c.Sebring()));

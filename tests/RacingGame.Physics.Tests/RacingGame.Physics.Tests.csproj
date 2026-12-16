@@ -9,9 +9,12 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\RacingGame.Physics\RacingGame.Physics.csproj" />
+    <ProjectReference Include="..\..\src\RacingGame.Harness\RacingGame.Harness.csproj" />
+    <ProjectReference Include="..\..\src\RacingGame.HeaderGenerator\RacingGame.HeaderGenerator.csproj" />
     <ProjectReference Include="..\RacingGame.Tests.Support\RacingGame.Tests.Support.csproj" />
   </ItemGroup>
   <ItemGroup>
     <Content Include="xunit.runner.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\content\surfaces\surfaces.json" Link="surfaces\surfaces.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

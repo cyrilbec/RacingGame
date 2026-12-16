@@ -1,29 +1,11 @@
 # Suite gelée par le plan 125 : un contrôle ajouté exige sa ligne ici et une justification dans le commit ;
 # les nouveaux tests vont dans tests/ dès le plan 2.
-ABS et antipatinage comparés à la même voiture sans aides (Porsche 992)
 Cadence physique à 400 Hz : fenêtre stable entre deux lectures
-Caractérisation des composants au bit près : awd-embrayage
-Caractérisation des composants au bit près : awd-visqueux
-Caractérisation des composants au bit près : essieu-rigide
-Caractérisation des composants au bit près : frein-sans-thermique
-Caractérisation des composants au bit près : fwd-embrayage
-Caractérisation des composants au bit près : rwd-sans-rampe
-Caractérisation des composants au bit près : sans-cinematique
 Dégâts : aéro, refroidissement et moteur (appui, eau sur 60 s, surrégime, casse, moteur serré, VisualOnly)
 Dégâts : calibration Mercedes-AMG GT3 (tour propre de Sebring mesuré sans verdict, à recalibrer ; frontal 60 km/h entre 0,20 et 0,45 m)
 Dégâts : calibration Porsche (tour propre de Sebring mesuré sans verdict, à recalibrer ; atterrissage, écrasement frontal à 60 km/h)
-Dégâts : choc frontal à 5, 30, 60 et 100 km/h (écrasement par zone, énergie dissipée bornée)
-Dégâts : deux chocs frontaux successifs à 30 km/h (géométrie de collision écrasée, second contact plus tard)
-Dégâts : déclenchement des fuites indépendant de la cadence (400, 1 000, 2 000 Hz, pic d'un pas)
-Dégâts : fuite de pneu en pression relative (baisse linéaire, 0 à plat, raideurs à plat, gaz parfaits absolus)
-Dégâts : glissade le long d'un mur et choc de coin avant gauche
-Dégâts : manifeste sans section (Damage == null)
 Dégâts : mode dans le rejeu v3, version 2 refusée, mode transmis au solveur
-Dégâts : modes Off, VisualOnly et Full (trajectoire au bit près), reset, zéro allocation
-Dégâts : roues faussées, direction, rupture et fuite de pneu
-Dégâts : section Porsche (valeurs et zones des 16 sphères)
 Dégâts : tableau de bord damageWarning, force audio et réglage du mode
-Dégâts : zone automatique d'une sphère sans champ
 Empreinte du mode nouveau au bit près : 2024_porsche_992_gt3_r, 400 et 1 000 Hz, dix manœuvres
 Empreinte du mode nouveau au bit près : indycar_2026_road, 400 et 1 000 Hz, dix manœuvres
 Empreinte du mode nouveau au bit près : mercedes_amg_gt3, 400 et 1 000 Hz, dix manœuvres
@@ -101,7 +83,6 @@ adversaires parallèles : défaillance au plus petit indice (adversaires 7 et 3 
 adversaires parallèles : identiques au bit à la série (30 adversaires IA, circuit, gomme et eau sous pluie, 2 000 Hz, 3 s)
 adversaires parallèles : identiques au bit à la série (31 adversaires IA dont un hors route, série forcée, mêmes conditions)
 aide clavier selon la surface et fronts du volant
-aquaplanage gradué : λ croît entre 0,5, 1,0 et 2,5 mm d'eau (saturation)
 assemblage partagé de la piste et de la pose de départ
 audio FMOD : DLL préchargées d’un autre dossier (hôte sous Unreal), une seule copie utilisée
 audio FMOD Studio : bornes des paramètres, rupteur, rapport unique, glissement, bascule de caméra, manifeste Porsche
@@ -171,7 +152,6 @@ bord de piste : PanneauCasseRapide
 bord de piste : PanneauIntactLent
 bord de piste : PlotPercuteParRoue
 bord de piste : ReglageAbsentActif
-bordpiste : mobiles racines à clé replace résoluble
 bordpiste : table de liaison (rang, parent, famille, clip, liaisons)
 bosses : balayage de mesure (Porsche 992)
 boucle pilote : retard des axes par l'image
@@ -186,11 +166,8 @@ brosse discrétisée : marche arrière
 brosse discrétisée : ondulation de Mz
 brosse discrétisée : zéro allocation
 brosse parasite : pas d'alternance de Fx et Mz au-delà du pic (rampe et départs à froid)
-butée de torsion : vitesse relative annulée par impulsions égales et opposées (poutre et pont rigide)
 calage moteur : rapport engagé, frein tenu, embrayage relâché, sans gaz (Porsche 992)
 calibrage : bandes bloquantes (rapport strict, toutes les voitures)
-calibrage Mercedes-AMG GT3 : ABS et antipatinage comparés à la même voiture sans aides
-calibrage Mercedes-AMG GT3 : accélération, freinage 200-0, vitesse atteinte et points de passage des rapports
 calibrage groupe motopropulseur : 2024_porsche_992_gt3_r : bancs G1-G6, H, B1-B3, D1 (sortie résumée, mesures finies)
 calibrage groupe motopropulseur : indycar_2026_road : bancs G1-G6, H, B1-B3, D1 (sortie résumée, mesures finies)
 calibrage groupe motopropulseur : mercedes_amg_gt3 : bancs G1-G6, H, B1-B3, D1 (sortie résumée, mesures finies)
@@ -209,7 +186,6 @@ ciel : nuit (lune, phase, étoiles, émissifs, rotation céleste, règle des pha
 ciel : saisons (feuillage, couleurs d'automne, floraison, décalage en latitude, herbe)
 ciel : éclairage (disque, transmittance, ciel diffus, décalage d'exposition)
 ciel : éphéméride (temps sidéral, soleil, lune, phase, culminations, directions monde)
-cinématique de suspension : double triangle (parallélogramme, angles statiques, Ackermann, braquage induit, centre de roulis, leviers), dérivées, tables, zéro allocation
 client de référence : API seule et besoins couverts (parties sec, pluie et rejeu : aucun fichier, symbole ou jeton interdit, exports appelés ou exemptés, aucun besoin absent ni manque)
 client de référence : couverture des vues (chaque feuille de la vue, de la session, du visuel, chaque export et événement classé)
 client de référence : liaison C (ctypes depuis les en-têtes seuls, tailles et offsets des static_assert, rg_frame_view_size)
@@ -242,7 +218,6 @@ composé de pneu par essieu : profils migrés à l’identique, compound arrièr
 conditionnement audio, surfaces, file d’événements et resets
 consommation de carburant et voyant de réserve
 constantes physiques des pneus dans le manifeste : défauts à l’identique, surcharges, valeurs refusées
-contacts de caisse : roues dans l'enveloppe des sphères face à un mur, tous les véhicules
 contrat d'hôte : 0 octet par Tick (session de la fabrique, client factice sur le contrat seul)
 contrat d'hôte : composition (racine chargée par nom, même identité de type, session ouverte par IHostFactory)
 contrat d'hôte : constantes de scène (copies du contrat égales aux valeurs du cœur)
@@ -272,11 +247,8 @@ coût du pas par voiture : moyenne et 99e centile, porsche_992_gt3_cup, 1000 Hz
 coût du pas par voiture : moyenne et 99e centile, porsche_992_gt3_cup, 2000 Hz
 crissement des pneus : silence en appui tenu, crissement en sortie large, composés (Mercedes-AMG GT3)
 crissement des pneus : silence en appui tenu, crissement en sortie large, composés, mappage, bloc squeal refusé (Porsche 992 GT3 R)
-dalles : allocation (0 octet sur 10 000 requêtes)
 dalles : allocation du pas (0 octet par pas)
 dalles : charge (raie 6,9 Hz, amplitude, charge jamais nulle)
-dalles : lecture (bornes refusées)
-dalles : profil (valeurs de référence du contrat)
 dalles : sans fichier (état identique au bit)
 dalles : sebring (paquet chargé, chaque joint répond)
 dalles : stabilité (volant droit 3 s)
@@ -286,8 +258,6 @@ dents : allocation (0 octet par pas)
 dents : daytona (champ chargé, contact, couverture, pas, hauteur et coude)
 dents : fréquence (pic à 74 Hz, amplitude, charge jamais nulle)
 dents : long beach (champ chargé, contact, couverture, pas, hauteur et coude)
-dents : profil, valeurs de référence, bornes, allocation et coude
-dents : revue (continuité à 22 mm, signe de la pente, cap en travers, cap dégénéré)
 dents : road atlanta (champ chargé, contact, couverture, pas, hauteur et coude)
 dents : sans fichier (état identique au bit)
 dents : sebring (champ chargé, contact et couverture aux milieux de bande)
@@ -347,9 +317,7 @@ fonctionnalités : désactivées (adversaires, eau, saisons, billes, oiseaux, au
 fonctionnalités complètes (chaque entrée de HostFeatures.All : données, lecture Godot ou dérogation motivée, scénario et ancre de documentation existants ; registre incomplet refusé)
 franchissements chronométrés et reset de la spéciale
 freins : thermique, B1 bilan de chaleur du disque
-freins : thermique, B2 couple selon la température
 freins : thermique, B4 refroidissement par le vent, jamais sous l'ambiante
-freins : thermique, manifeste du bloc brakes.thermal
 frontend : caméra (cycle des vues, poursuite, convergence du lissage, FOV, zéro allocation)
 frontend : catalogues (véhicules et spéciales via DirectoryContentStore, identifiants et ordre)
 frontend : météo et gomme (extrêmes sec et pluie maximale, lissage monotone, bande droite de 100 m)
@@ -414,12 +382,6 @@ habitacle sombre : visual.cabinLighting (Porsche lue, absente = pas de sonde, d�
 host : frameview (tailles, absence de référence, cas Unreal, ordre des roues, version, zéro allocation)
 host : gamehost (Create, Start, 120 Tick, zéro allocation, Dispose sans thread, empreinte au bit contre SessionComposer)
 host : gamehost, peluche (volumes de contact renvoyés à chaque image : même état qu'après un envoi unique)
-hybride : H1 déploiement à 11000 tr/min
-hybride : H2 récupération à 6000 tr/min
-hybride : H3 borne basse de l'énergie
-hybride : H4 batterie pleine, aucune récupération
-hybride : H5 bilan d'énergie d'un cycle de 20 s
-hybride : manifeste du bloc hybrid
 hôte : adversaires IA roulent (GameHost avec 2 adversaires et la capacité de conduite : plus de 30 m depuis la grille en 5 s, 0 octet par Tick)
 hôte : coût par module (séquence de référence, p99 et part du Tick par module ; AVERT au-delà du budget de HostFeatureEntry)
 hôte : vue rejouée identique (session de pluie, deux adversaires, oiseaux, 600 images, changement d'essai à l'image 300 ; empreinte de chaque champ de FrameView égale à testdata/hote-reference.txt hors masque)
@@ -453,23 +415,17 @@ mobiles bord de piste : rupture et réinitialisation
 mobiles bord de piste : sommeil réveil et snapshot
 mobiles bord de piste : état commun et impulsions
 mode photo : optique et état
-modèle obligatoire : manifeste sans physicsModel refusé, VehicleSpecs sans modèle refusé par le solveur
 moteur : frottements, M1 FMEP et couple de frottement (4,194 L, 2000 et 9000 tr/min)
 moteur : frottements, M2 pompage à gaz fermés (26,700 N·m)
 moteur : frottements, M4 combustion coupée (-124,817 N·m)
-moteur : frottements, manifeste du bloc friction
 moteur : push-to-pass, P1 quota après 10 s actives
 moteur : push-to-pass, P2 activation refusée sans quota
 moteur : push-to-pass, P3 délai de réactivation
-moteur : push-to-pass, manifeste du bloc pushToPass
-moteur : wastegate, T1 cibles de pression selon le régime et le push-to-pass
 moteur : wastegate, T2 fraction d'un pas (0,0016653)
-moteur : wastegate, manifeste du bloc turbo
 mouvement caméra : calcul (repos, directions, choc, intensité, cadence, zéro allocation)
 mouvement caméra : hôte (décalage de pose par vue, intensité 0 au bit, habitacle stable sur terrain plat)
 mouvement de caisse : repos, accélération et validité
 mouvements de la tête du pilote : repos, freinage, virage, choc, bornes
-météo : échelle d'intensité, interpolation, préréglages, Random, validation, zéro allocation
 météo et rejeu : averse x20 enregistrée puis rejouée (solveur et eau), replay sec sans champ, composé inconnu refusé
 natif : API C (exports par pointeurs de fonctions : cycle, erreurs -1, -2, -3, journal)
 natif : ancrages de caméra (rg_host_set_anchors = HostCommands.SetAnchors, vue intérieure atteinte par un client natif)
@@ -482,7 +438,6 @@ natif : description de scène (rg_content_describe_stage et _vehicle : JSON de S
 natif : description du véhicule : pneus déformés et porte-clés (keychain, tireDeformation et marqueur Keychain, chaque voiture)
 natif : dossier et verrou (dossier Unreal, commandes copiées, owns_user_data)
 natif : empreinte du solveur (Porsche 992 Cup, Sebring, 20 000 pas ; appel direct et export identiques, répétable)
-natif : en-tête à jour (rg_frame_view.h régénéré en mémoire et comparé au fichier versionné)
 natif : géométrie des pneus (rg_host_set_tire_points, enabled et rim_radius_meters)
 natif : informations de session (rg_host_session_info, égalités au bit près)
 natif : lien (link_name, hello unreal, pause_state 3, resume)
@@ -539,28 +494,12 @@ options : écriture du profil (groupes car, view, controls, ffb)
 options : équivalence magasins (valeur relue par le magasin source)
 parc : IndyCar embrayage : recolle pédale relâchée après un patinage à pleine charge
 parc : compliance des silentblocs : pincement établi 0,014 rad, 63,2 % à 20 ms, saturation à 0,05 rad
-parc : liés Panhard incliné : centre de roulis 0,31 m, déplacement latéral 2,5 mm par ±50 mm
-parc : liés compatibilité du débattement : |q_G − q_D| plafonné à 25 mm par impulsion
-parc : liés poutre torsion : 200 N par roue en sens opposés, 0 N à débattements égaux
 parc : monte diagonaux : carcasse plus souple (σ × 1/0,6), poussée de carrossage plus forte
-parc : surfaces aquaplanage : v_on 27,27 m/s, h_eff 0,8 mm (pluie) et 2,0 mm (slick), facteurs 0,575 et 0,6
-parc : surfaces catalogue : herbe, terre, gravier, sable, neige et glace distincts (neige et glace dépendantes de la température)
-parc : surfaces neige et glace : coefficient dans les bornes de la littérature, croissant vers le froid
-parc : surfaces pluie à film variable : h_eff croissant, résultat égal au sec à film nul
-parc : surfaces sol meuble : Janosi 46,87 kPa, Bekker 83,7 mm, traînée de compactage 1 195 N
-parc : trains MacPherson : rapport de levier cos 12° et raideur à la roue 143,5 kN/m
-parc : trains amortisseur asymétrique basse/haute vitesse : 330 N en compression et 660 N en détente à 0,2 m/s
-parc : trains anti-cabrage : 29,5 % en traction arrière à 3°
-parc : trains effort de levage : 300 N pour 6 000 N de poussée et 80 mm de centre de roulis
 parc : trains multibras (K&C paramétrique) : centre de roulis 0,1167 m
-parc : trains pushrod/pullrod : rapport de levier 0,68 et raideur à la roue 36 992 N/m
 parc : états jante : G_j entre carcasse et jante, Σ C T conservé, jante vers l'air τ = C/G
 parc : états phase de sous-cadence : indice de grille mod N, intégration à 4 ms, Reset, joueur identique au bit
-parc : états plat périodique : 2,0 mm à 0,2 MJ, 3,0 mm à 0,5 MJ, somme intégrée = somme des pas
-parc : états pression à chaud : 2,376 bar à 80 °C, 1,944 bar à 35 °C ambiants
 parc : états sorties visuelles et audio : lecture sans effet sur le solveur (identique au bit)
 parc : états thermique conservatif : système isolé à 30 °C, Σ C T constant
-parc : états thermique à un nœud : τ 20 s, ΔT(20 s) 9,482 °C, identique sous-cadence
 pare-brise : eau poussée par les balais (charge, dépôt, traces, remplissage)
 pare-brise : glissement des gouttes (vitesse, vent, mouvements de la caisse)
 pare-brise mouillé : couverture, essuyage, décrochage par le vent, frottement des balais sur vitre mouillée, séchage
@@ -590,30 +529,8 @@ peluche capybara : visual.keychain et visual.nodes du vehicle.json (Mercedes-AMG
 physique : H2 rejeu d'avant le bloc : signature absente lue legacy, verdict Exact, format 4
 physique : H3 signatures croisées (m<révision>|opp=550 contre legacy et inverse) : refus nommant les deux
 physique : H6 OptimalTrajectory sans ModelSignature : ignorée avec AVERT
-physique : K1 anti-plongée, frein outboard : 24,4 %
-physique : K1b réaction à l'appui, frein inboard : somme des réactions = couple appliqué, pas de double comptage
-physique : T1 arrêt sous la limite statique : roues bloquées sur 6,72 %, e = 0,875 mm, dérive ≤ 10 mm sur 10 s
-physique : T10 raideurs dérivées : a = 0,0852 m, C_α = 99,98 kN/rad, t_0 = 28,40 mm
 physique : T12 post-pic continu : l'effort ne chute pas de 30 % en passant u = 1, il descend avec la vitesse de glissement en excès
-physique : T2 relaxation à vitesse de roulement : σ = 0,4 m, τ = 19,90 ms (400, 1 000, 2 000 Hz)
-physique : T2b relaxation à l'arrêt : ressort, e = 0,988 mm
-physique : T3 plan incliné : retenue à 0,9 μ, glissement à 1,1 μ au-dessus de la limite statique
-physique : T4 compliance de direction : gain établi 0,7407 C_α, états δ et e séparés
-physique : T5 freinage et braquage combinés : angle de la force 48,01° puis 53,13°, miroir gauche/droite
-physique : T6 poussée de carrossage : 397,5 N vers l'intérieur du virage
-physique : T7 couple colonne par travail virtuel : 15,28 puis 35,65 N·m, une contribution par effort, miroir
-physique : T8 assistance de direction : T_bt = 10,067 N·m en au plus 2 itérations, sans assistance T_bt = T_col
-physique : T9 torsion à l'arrêt : M_ψ sature à 127,2 N·m
-physique : V1 coin à l'équilibre : compression du pneu et du ressort (400, 1 000, 2 000 Hz)
 physique : V2 coin sans amortissement : périodes propres 346,43 et 55,05 ms (400, 1 000, 2 000 Hz)
-physique : V3 énergie passive : (1 + (ω dt)²)^-10 à 1 000 et 2 000 Hz, jamais croissante
-physique : V4 rebond et perte de contact : chute, impact, durée de contact, Fz ≥ 0, énergie non croissante
-physique : V5 pompage et roulis : K_h = 175 kN/m, K_r = 226,8 kN/m
-physique : V6 butée progressive : 1 625 N à 5 mm
-physique : V7 appui aéro statique : 6 615 N, compression avant 8,505 mm
-physique : V8 échelon de vitesse : l'effort aéro du pas n ne dépend pas de la pose du pas n
-physique : banc pneu historique : E1 courbes Fy(α) et X(κ) de la brosse, pente, pic, miroir, forces combinées
-physique : banc pneu nouveau : E1 brosse à carcasse, échelon de dérive à 10 et 30 m/s, carrossage, charge ; E7 torsion
 pilote Sebring 1000 Hz chargé
 pilote Sebring 1000 Hz référence
 pilote Sebring 2000 Hz chargé
@@ -628,7 +545,6 @@ plats de pneu : valeurs livrées de la Porsche (blocage de 0,5 s et de 1,5 s)
 plats de pneu : zéro allocation par pas à 4 000 Hz (Porsche 992)
 plats de pneu : état, formation, absence de motif au roulement, lecture et validation
 pluie : son (silence au sec, niveau croissant, toit, déterminisme, gerbe des pneus, crissement mouillé, balais sans broutement, runtime, allocation)
-pneus pluie : composés par nom, fenêtre de température après 120 s d'appui (Porsche)
 pneus pluie : composés par nom, grip sous I 50 et sur le sec, aquaplanage à 1,5 mm (Mercedes-AMG GT3)
 pneus pluie : composés par nom, grip sous I 50 et sur le sec, aquaplanage à 1,5 mm (Porsche)
 point de passage optimal selon la courbe de couple
@@ -660,11 +576,8 @@ retour de force : volant lâché sans vibration entretenue à l'arrêt et à 100
 retour de force : volant lâché stable à haute vitesse (0, 100, 150 et 200 km/h, filtre 0/10/25 Hz, indycar_2026_road)
 road_atlanta : franchissements chronométrés et rejeu de la spéciale
 rotors : 0 octet alloué par pas (roues et moteur en rotation)
-rotors : précession des roues sous lacet imposé (Σ I·ω·Ω) et pivot de direction
-rotors : réaction du moteur au point mort (−I_e·α_e, premier pas)
 roulement : décélération en roue libre = Crr·g (point mort, sans aéro)
 roulement : rayon de roulement effectif R − δ/3 en roulement libre
-rugosité de la route : profil de hauteur par le pneu et la suspension, sans énergie injectée, même réponse à 400 et 2 000 Hz
 runtime DirectInput : cadence configurée, statut et arrêt du travailleur
 réglages audio : défauts, bornes, fichier absent ou invalide, aller-retour
 réglages utilisateur par véhicule : FOV, siège, magasin et migration
@@ -678,13 +591,11 @@ sebring : franchissements chronométrés et rejeu de la spéciale
 session : pas léger identique au bit (joueur, 5 adversaires, essuie-glaces, 400, 1 000 et 2 000 Hz)
 sol meuble : arrêt, enfoncement, échouage et glisse (Porsche 992)
 sol meuble : texture et chasse du retour de force (Porsche 992)
-sondes de caisse au repos : aucune au contact (Porsche 992 et Mercedes-AMG GT3)
 support de caméra capot : réponse, signes, bras de levier, moyenne d'image, robustesse
 support de caméra capot : vibreur de Sebring
 surfaces : catalogue, bornes et matériaux
 surfaces : contamination et bilan de dépôt
 surfaces : requête de sol à plusieurs niveaux (pont) et vibreur posé sur l'asphalte
-suspension guidée : réponse de la caisse et de la roue identique à 400, 1 000 et 2 000 Hz
 synthèse des chocs : déterminisme, niveaux, matières, vue, voix, allocations
 tableau de bord : LED du package Porsche
 tableau de bord : logique des LED, config invalide et config fictive
@@ -704,10 +615,6 @@ température de couleur : le cœur seul convertit K en couleur, contrat et JSON 
 température, pression, usure spatiale et allocations du modèle de pneu
 températures moteur et alarme
 terrain : requête par emprise identique au bit et majorant des hauteurs (sondes de caisse)
-texture FFB : 2024_porsche_992_gt3_r : allègement, ripage et volant lâché (rapport)
-texture FFB : indycar_2026_road : allègement, ripage et volant lâché (rapport)
-texture FFB : mercedes_amg_gt3 : allègement, ripage et volant lâché (rapport)
-texture FFB : porsche_992_gt3_cup : allègement, ripage et volant lâché (rapport)
 thermique pneu : chauffe sur Sebring (départ à froid, 3 tours d'échauffement)
 thermique pneu : couvertures (départ à 80 °C, pression 1,893928 bar)
 thermique pneu : couvertures en session (80 °C au départ, 25 °C sans)
@@ -742,8 +649,6 @@ vocabulaire : tous les clients (chaque valeur traitée par chaque client du regi
 vocabulaire : équivalence (anciennes valeurs retrouvées dans StageLook ; sebring, sebring, road_atlanta, daytona, long_beach)
 vue du ciel : blocs FrameView.Sky et FrameView.Season (mode Actuel, Road Atlanta à 13 h 30 en juin, saisons de janvier et d'octobre, site absent, zéro allocation)
 végétation : aucune couronne ne traverse un mur (long_beach)
-véhicule IndyCar : banc des trois montes Firestone
-véhicule IndyCar : charge et cohérence des unités et de la géométrie des roues
 échantillons de choc : manifeste, paliers, variantes, fichiers absents
 échauffement de la bande au freinage et en virage (Porsche 992)
 échelle de temps de la boucle : cadence proportionnelle, états identiques au pas près (Porsche 992)

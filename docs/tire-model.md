@@ -107,7 +107,7 @@ Mesures (valeurs initiales à calibrer) :
 | `slick` | 1 | 0,68 | 65–100 °C | `hotGripLoss` 0,28, `wearRate` 0,002 | 0 / 0 mm |
 | `wet` (pneu pluie) | 0,80 | 0,99 (× 1,45) | 40–75 °C | `hotGripLoss` 0,45, `wearRate` 0,006, `heatCapacityJPerC` 6 500 | 3 mm, évacue 0,4 mm |
 
-Les valeurs du pneu pluie sont des estimations de simulation (pas de donnée du manufacturier) ; l'AMG et la Cup ont les mêmes sculptures, fenêtre, surchauffe, usure et capacité thermique, avec leurs propres coefficients de grip. Le scénario exige que le pneu pluie neuf ait un λ inférieur à 0,5 à 200 km/h sous 1,5 mm d'eau (le slick au moins 0,5) et qu'usé à 70 % son aquaplanage commence au moins 5 % plus bas. La capacité thermique réduite (6 500 J/°C contre 9 500 à 10 300) fait dépasser 75 °C à la bande du pneu pluie après 120 s d'appui sur le sec, le slick restant dans sa fenêtre. Scénario : `pneus pluie` ([`WetTireScenarios`](../src/RacingGame.Physics.Headless/WetTireScenarios.cs)).
+Les valeurs du pneu pluie sont des estimations de simulation (pas de donnée du manufacturier) ; l'AMG et la Cup ont les mêmes sculptures, fenêtre, surchauffe, usure et capacité thermique, avec leurs propres coefficients de grip. Le scénario exige que le pneu pluie neuf ait un λ inférieur à 0,5 à 200 km/h sous 1,5 mm d'eau (le slick au moins 0,5) et qu'usé à 70 % son aquaplanage commence au moins 5 % plus bas. La capacité thermique réduite (6 500 J/°C contre 9 500 à 10 300) fait dépasser 75 °C à la bande du pneu pluie après 120 s d'appui sur le sec, le slick restant dans sa fenêtre. Scénario : `pneus pluie` ([`WetTireScenarios`](../src/RacingGame.Harness/WetTireScenarios.cs)).
 
 ### Patch de pneu sur un dévers
 

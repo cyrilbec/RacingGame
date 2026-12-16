@@ -124,7 +124,7 @@ Le module [`RacingGame.AI`](../src/RacingGame.AI/README.md) reprend la méthode 
 
 ## Cibles du pneu pluie
 
-Le pneu pluie (`compounds[wet]`) se cale sur des cibles relatives au slick de la même voiture, mesurées par le scénario `pneus pluie` ([`WetTireScenarios`](../src/RacingGame.Physics.Headless/WetTireScenarios.cs)) :
+Le pneu pluie (`compounds[wet]`) se cale sur des cibles relatives au slick de la même voiture, mesurées par le scénario `pneus pluie` ([`WetTireScenarios`](../src/RacingGame.Harness/WetTireScenarios.cs)) :
 
 - sous intensité 50 à l'équilibre (virage R 30 m, pic d'accélération latérale) : au moins + 20 % sur le slick (Porsche : + 35 % ; μ latéral mouillé × 1,4) ;
 - sur le sec : entre − 10 % et − 25 % (Porsche : − 18 %, adhérence × 0,80) ;

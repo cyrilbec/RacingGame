@@ -168,7 +168,7 @@ Les mesures du sous-virage, du survirage, du blocage, de la stabilité et de la 
 
 ## Référence physique seule
 
-Mesure headless : [`PhysicsOnlyReferenceReport`](../src/RacingGame.Physics.Headless/FfbReferenceScenarios.cs), Porsche 992 GT3 R, 400 Hz, poids 0,19, force globale 100 % sans rampe. Le rapport (sans assertion) compare la chaîne livrée, avec la mécanique de direction du véhicule (`physics.steering.system`), au couple de colonne physique seul, mécanique à zéro. Bande haute : signal au-dessus de 8 Hz.
+Mesure headless : [`PhysicsOnlyReferenceReport`](../src/RacingGame.Harness/FfbReferenceScenarios.cs), Porsche 992 GT3 R, 400 Hz, poids 0,19, force globale 100 % sans rampe. Le rapport (sans assertion) compare la chaîne livrée, avec la mécanique de direction du véhicule (`physics.steering.system`), au couple de colonne physique seul, mécanique à zéro. Bande haute : signal au-dessus de 8 Hz.
 
 | Manoeuvre | Grandeur | Physique seule | Unité |
 | --- | --- | --- | --- |
@@ -188,7 +188,7 @@ Lecture : le couple physique garde l'essentiel de son maximum à la limite avant
 
 ### Allègement avant par la physique
 
-Aucun signal ajouté : le pneu avant de la Porsche suit une courbe Mz(α) de slick, et le scénario [`AlignmentTorqueAB`](../src/RacingGame.Physics.Headless/FfbPhysicalScenarios.cs) en tire ses seuils.
+Aucun signal ajouté : le pneu avant de la Porsche suit une courbe Mz(α) de slick, et le scénario [`AlignmentTorqueAB`](../src/RacingGame.Harness/FfbPhysicalScenarios.cs) en tire ses seuils.
 
 - `peakSlipAngleLoadExponent` à 0,3 sur sec (l'angle de saturation croît avec la charge : la roue extérieure, plus chargée, sature plus tard que l'intérieure) ; la chasse émerge de la brosse discrétisée (la forme de chasse calée est retirée, plan 123). Le mouillé garde un exposant de charge 0.
 - Les rampes jusqu'à la limite (scénarios de rayon constant, d'anticipation du sous-virage, A/B Mz(α), garde de pureté) s'arrêtent sur la **saturation de l'axe** (utilisation des deux roues avant pondérée par leur charge verticale), non sur la première roue : la roue intérieure atteint 98,5 % avant l'extérieure, et la rampe s'arrêterait à 4,2° au lieu de 7,0°.
@@ -218,7 +218,7 @@ Le scénario `IA mouillée` ([`WetAiScenarios`](../src/RacingGame.Physics.Headle
 
 Vérification, sans nouveau signal et sans gain du manifeste : blocage, ABS, patinage et antipatinage passent par le moment des efforts longitudinaux autour du pivot (`LongitudinalForcePivotMomentNm` × rapport, `LongitudinalNm`), le plat de pneu par le moment de la charge verticale (`VerticalNm`).
 
-- Scénario [`LongitudinalPhysicalFelt`](../src/RacingGame.Physics.Headless/FfbLongitudinalScenarios.cs), 400 et 4 000 Hz, colonne avant le poids 0,19, au-dessus de 8 Hz. Blocage (sans ABS, 32 m/s) : RMS 0,44 / 0,49 N·m, pic à 19 / 21 Hz. ABS niveau 8 (160 km/h) : RMS 0,61 / 0,49 N·m, pic à 19 / 20 Hz, pour 17,7 / 20,3 cycles par seconde et par roue du modulateur : le pic suit la fréquence des cycles. Soit environ 0,1 N·m au volant à 0,19, comme la mesure de la physique seule.
+- Scénario [`LongitudinalPhysicalFelt`](../src/RacingGame.Harness/FfbLongitudinalScenarios.cs), 400 et 4 000 Hz, colonne avant le poids 0,19, au-dessus de 8 Hz. Blocage (sans ABS, 32 m/s) : RMS 0,44 / 0,49 N·m, pic à 19 / 21 Hz. ABS niveau 8 (160 km/h) : RMS 0,61 / 0,49 N·m, pic à 19 / 20 Hz, pour 17,7 / 20,3 cycles par seconde et par roue du modulateur : le pic suit la fréquence des cycles. Soit environ 0,1 N·m au volant à 0,19, comme la mesure de la physique seule.
 - Plat de pneu : la route (hors gain de 56, absent du manifeste) vaut 0,0028 N·m au volant pour 1,35 mm à 19 Hz, soit 0,002 N·m/mm, contre 0,0006 sans plat.
 - Patinage et antipatinage : sur la Porsche (propulsion) ils ne mettent aucun effort longitudinal sur les pivots avant (0,0003 N·m RMS) ; ils se sentent par le décrochage arrière (composante latérale).
 - Cause de la faiblesse : le bras de levier de l'effort longitudinal et de la charge autour du pivot est le déport au sol (12 mm sur la Porsche, estimation). Aucune correction de physique n'est faite (changer le déport décalerait la fiche cible et la direction) ; le niveau se règle par les curseurs « Freinage et motricité » (0 à 3) et « Charge et route » (0 à 3). À fond, le plat de pneu reste à environ 0,02 N·m/mm en consigne : le ressenti du plat dépend de la base et des essais matériels.

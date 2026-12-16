@@ -23,9 +23,6 @@ internal static class TerrainWildlifeChecks
         c.Run("filtre RG_ONLY : plusieurs fragments, casse ignorée, aucun contrôle retenu = échec", CheckFilterScenarios.Verify);
         c.Run("preuve : mesure d'allocation exacte sous collectes forcées par un autre fil (GC concurrente désactivée)", ProofInvarianceScenarios.AllocationMeasureUnderCollections);
         c.Run("preuve : empreinte d'une sortie indépendante de la culture d'affichage", ProofInvarianceScenarios.FingerprintIgnoresDisplayCulture);
-        c.Run("météo : échelle d'intensité, interpolation, préréglages, Random, validation, zéro allocation", WeatherScenarios.Verify);
-        c.Run("dents : profil, valeurs de référence, bornes, allocation et coude", KerbTeethScenarios.Verify);
-        c.Run("dents : revue (continuité à 22 mm, signe de la pente, cap en travers, cap dégénéré)", KerbTeethReviewScenarios.Verify);
         c.Run("dents : fréquence (pic à 74 Hz, amplitude, charge jamais nulle)", () => KerbTeethSolverScenarios.Frequence(c.LoadSpecs(c.VehicleManifest(c.ReferenceVehicle))));
         c.Run("dents : volant (raie 74 Hz du moment de pivot)", () => KerbTeethSolverScenarios.Volant(c.LoadSpecs(c.VehicleManifest(c.ReferenceVehicle))));
         c.Run("dents : stabilité (volant droit 2 s)", () => KerbTeethSolverScenarios.Stabilite(c.LoadSpecs(c.VehicleManifest(c.ReferenceVehicle))));
@@ -35,9 +32,6 @@ internal static class TerrainWildlifeChecks
         c.Run("dents : long beach (champ chargé, contact, couverture, pas, hauteur et coude)", () => KerbTeethScenarios.LongBeach(c.StagesDirectory));
         c.Run("dents : road atlanta (champ chargé, contact, couverture, pas, hauteur et coude)", () => KerbTeethScenarios.RoadAtlanta(c.StagesDirectory));
         c.Run("dents : daytona (champ chargé, contact, couverture, pas, hauteur et coude)", () => KerbTeethScenarios.Daytona(c.StagesDirectory));
-        c.Run("dalles : profil (valeurs de référence du contrat)", SlabJointScenarios.Profil);
-        c.Run("dalles : lecture (bornes refusées)", SlabJointScenarios.Lecture);
-        c.Run("dalles : allocation (0 octet sur 10 000 requêtes)", SlabJointScenarios.Allocation);
         c.Run("dalles : sebring (paquet chargé, chaque joint répond)", () => SlabJointScenarios.Sebring(c.StagesDirectory));
         c.Run("dalles : charge (raie 6,9 Hz, amplitude, charge jamais nulle)", () => SlabJointSolverScenarios.Charge(c.LoadSpecs(c.VehicleManifest(c.ReferenceVehicle))));
         c.Run("dalles : stabilité (volant droit 3 s)", () => SlabJointSolverScenarios.Stabilite(c.LoadSpecs(c.VehicleManifest(c.ReferenceVehicle))));
@@ -69,9 +63,7 @@ internal static class TerrainWildlifeChecks
         c.Bench("hôte : coût par module (séquence de référence, p99 et part du Tick par module ; AVERT au-delà du budget de HostFeatureEntry)", HoteBudgetScenarios.Bench);
         c.Bench("oiseaux : coût par image (1 Step + 1 Evaluate, AVERT au-delà de 0,2 ms)", BirdBench.Cost);
         c.Run("pneus pluie : composés par nom, grip sous I 50 et sur le sec, aquaplanage à 1,5 mm (Porsche)", () => WetTireScenarios.Verify("Porsche", c.PorscheConfigPath));
-        c.Run("pneus pluie : composés par nom, fenêtre de température après 120 s d'appui (Porsche)", () => WetTireScenarios.VerifyThermal("Porsche", c.PorscheConfigPath));
         c.Run("pneus pluie : composés par nom, grip sous I 50 et sur le sec, aquaplanage à 1,5 mm (Mercedes-AMG GT3)", () => WetTireScenarios.Verify("Mercedes-AMG GT3", c.VehicleManifest(c.SecondVehicle)));
-        c.Run("aquaplanage gradué : λ croît entre 0,5, 1,0 et 2,5 mm d'eau (saturation)", AquaplaningDepthScenarios.Verify);
         c.Run("IA mouillée : Sebring I 50 (slick, pneus pluie), profil sec inchangé, couple au volant sous 2 mm d'eau", () => WetAiScenarios.Verify(c.Sebring(), c.PorscheConfigPath, c.ReferenceVehicle));
         c.Run("météo et rejeu : averse x20 enregistrée puis rejouée (solveur et eau), replay sec sans champ, composé inconnu refusé", () => WeatherReplayScenarios.Verify(c.PorscheConfigPath));
     }

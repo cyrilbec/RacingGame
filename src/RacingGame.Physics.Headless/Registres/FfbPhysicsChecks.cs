@@ -68,8 +68,5 @@ internal static class FfbPhysicsChecks
             c.Run("Porsche 992 GT3 R : référence « physique seule » du FFB, rapport des écarts par manœuvre (version actuelle contre physique seule)", () => porsche().PhysicsOnlyReferenceReport());
             c.Run("Porsche 992 GT3 R : composantes cohérentes entre 400 et 2 000 Hz",
                 () => FfbPhysicsScenarios.ComponentsAcrossRates(c.LoadSpecs(c.PorscheConfigPath), ffbTrace));
-            foreach (string textureVehicle in new[] { c.ReferenceVehicle, "porsche_992_gt3_cup", c.SecondVehicle, "indycar_2026_road" })
-                c.Run($"texture FFB : {textureVehicle} : allègement, ripage et volant lâché (rapport)",
-                    () => new FfbPhysicsScenarios(c.LoadSpecs(c.VehicleManifest(textureVehicle)), ffbTrace, 1000).TextureReport());
     }
 }

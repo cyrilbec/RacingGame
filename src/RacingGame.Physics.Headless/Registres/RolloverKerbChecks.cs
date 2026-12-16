@@ -20,8 +20,6 @@ internal static class RolloverKerbChecks
 {
     public static void Register(SuiteContext c)
     {
-        c.Run("ABS et antipatinage comparés à la même voiture sans aides (Porsche 992)", () =>
-            CalibrationScenarios.VerifyDriverAids("Porsche 992 GT3 R", c.LoadSpecs(c.PorscheConfigPath)));
         c.Run("glisse avant de se retourner : cercle de 35 m à vitesse croissante, inclinaison sous 12° (quatre voitures)", () =>
         {
             foreach (string id in new[] { "indycar_2026_road", "mercedes_amg_gt3", "porsche_992_gt3_cup", c.ReferenceVehicle })
@@ -32,19 +30,9 @@ internal static class RolloverKerbChecks
                 Path.Combine(Path.GetDirectoryName(SolverFingerprintScenarios.ReferenceFile())!, "..", "replays", "indycar-long-beach-virage6-retournement.rgreplay")));
         c.Run("virage à grand rayon avec appui aéro (Porsche 992)", () =>
             DynamicsScenarios.DownforceCornering("Porsche 992 GT3 R", c.LoadSpecs(c.PorscheConfigPath)));
-        c.Run("calibrage Mercedes-AMG GT3 : ABS et antipatinage comparés à la même voiture sans aides", () =>
-            CalibrationScenarios.VerifyDriverAids("Mercedes-AMG GT3", c.LoadSpecs(c.VehicleManifest(c.SecondVehicle))));
         // Bandes E1, E2, E4 : targets/mercedes_amg_gt3.json (groupe straight).
-        c.Run("calibrage Mercedes-AMG GT3 : accélération, freinage 200-0, vitesse atteinte et points de passage des rapports", () =>
-            CalibrationScenarios.VerifyPerformance("Mercedes-AMG GT3", c.LoadSpecs(c.VehicleManifest(c.SecondVehicle)),
-                CalibrationScenarios.PerformanceBands.From(c.SecondVehicle)));
         c.Run("virage à grand rayon avec appui aéro (Mercedes-AMG GT3)", () =>
             DynamicsScenarios.DownforceCornering("Mercedes-AMG GT3", c.LoadSpecs(c.VehicleManifest("mercedes_amg_gt3"))));
-        c.Run("sondes de caisse au repos : aucune au contact (Porsche 992 et Mercedes-AMG GT3)", () =>
-        {
-            DynamicsScenarios.RestingChassisClearance("Porsche 992 GT3 R", c.LoadSpecs(c.PorscheConfigPath));
-            DynamicsScenarios.RestingChassisClearance("Mercedes-AMG GT3", c.LoadSpecs(c.VehicleManifest("mercedes_amg_gt3")));
-        });
         c.Run("vibreurs : Porsche sur le premier vibreur en ligne droite de Sebring", () =>
         {
             StageSetup sebring = c.Sebring();

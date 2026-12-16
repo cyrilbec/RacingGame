@@ -172,17 +172,6 @@ internal static unsafe partial class NativeHostScenarios
         RequireBits(v->RearAxleOffsetM, e.Dynamics.RearAxleOffsetMeters, "rear_axle_offset_m");
     }
 
-    /// <summary>L'en-tête versionné est celui que produit le générateur.</summary>
-    public static void VerifyHeader()
-    {
-        string path = NativeHeaderWriter.HeaderPath();
-        Require(File.Exists(path), $"{path} absent : lancer RacingGame.HeaderGenerator -- --write");
-        string actual = File.ReadAllText(path).Replace("\r\n", "\n");
-        string expected = NativeHeaderWriter.Generate();
-        Require(actual == expected, "rg_frame_view.h différent du texte généré : relancer RacingGame.HeaderGenerator -- --write");
-        Console.WriteLine($"    en-tête natif : {expected.Length} caractères, à jour");
-    }
-
     /// <summary>Empreinte du solveur à 20 000 pas : appel direct, appel par l'export et répétition rendent la même valeur.</summary>
     public static void VerifySolverHash()
     {

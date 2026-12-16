@@ -2,7 +2,7 @@
   <!-- Graphe des projets de tests (plan 126), lu avec celui de src/ par Directory.Build.targets (RG0001). -->
   <ItemGroup>
     <RgProject Include="RacingGame.Tests.Support" Aot="false" Category="tests" References="RacingGame.Physics" Packages="xunit.v3.extensibility.core" />
-    <RgProject Include="RacingGame.Physics.Tests" Aot="false" Category="tests" References="RacingGame.Physics;RacingGame.Tests.Support" Packages="xunit.v3;xunit.runner.visualstudio;Microsoft.NET.Test.Sdk" />
+    <RgProject Include="RacingGame.Physics.Tests" Aot="false" Category="tests" References="RacingGame.Harness;RacingGame.HeaderGenerator;RacingGame.Physics;RacingGame.Tests.Support" Packages="xunit.v3;xunit.runner.visualstudio;Microsoft.NET.Test.Sdk" />
     <RgProject Include="RacingGame.Session.Tests" Aot="false" Category="tests" References="RacingGame.Session;RacingGame.Tests.Support" Packages="xunit.v3;xunit.runner.visualstudio;Microsoft.NET.Test.Sdk" />
     <RgProject Include="RacingGame.AI.Tests" Aot="false" Category="tests" References="RacingGame.AI;RacingGame.Tests.Support" Packages="xunit.v3;xunit.runner.visualstudio;Microsoft.NET.Test.Sdk" />
     <RgProject Include="RacingGame.ForceFeedback.Tests" Aot="false" Category="tests" References="RacingGame.ForceFeedback;RacingGame.Tests.Support" Packages="xunit.v3;xunit.runner.visualstudio;Microsoft.NET.Test.Sdk" />
