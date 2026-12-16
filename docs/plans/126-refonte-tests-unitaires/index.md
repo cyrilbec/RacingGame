@@ -52,6 +52,8 @@ emporte.
 - Prompt 11 : `Host.Tests` référence Harness et Composition ; restes de `FrontiereClientScenarios` côté Headless dans `FrontiereClientHote`.
 - Prompt 12 : 44 sites Host (47 libellés) portés dans `Host.Tests` (Options 30, ControlsCockpit 10, AiOptimalReplay 1, ImpactAudio 1 Theory, RecordingDamage 2) ; 0 Skip ajouté ; `RG_LIST` : 261 libellés restants.
 - Prompt 12 : `OptionsScenarios`, `PauseScenarios` et `ControlsHostScenarios` dans Harness ; `solver-m1.json` dans `src/RacingGame.Harness/fingerprints`.
+- Prompt 13 : 36 sites Host portés dans `Host.Tests` (terrain et faune 16, pneus 8, essuie-glaces et pare-brise 12) ; 0 Skip ajouté ; `RG_LIST` : 225 libellés restants ; plus aucun site unitaire à porter.
+- Prompt 13 : Harness gagne `InternalsVisibleTo RacingGame.Physics.Headless` pour `BirdBench`, resté côté Headless à cause de RG2009.
 '
 ancienne suite sont devenus `public`.
 
@@ -69,5 +71,5 @@ ancienne suite sont devenus `public`.
 - [Prompt 10 — Unitaires : Audio, Frontend](prompt-10.md) — Fait — dépend de 09
 - [Prompt 11 — Unitaires : Host, frontière, présentation et matériaux](prompt-11.md) — Fait — dépend de 10
 - [Prompt 12 — Unitaires : Host, options, cockpit et enregistrement](prompt-12.md) — Fait — dépend de 11
-- [Prompt 13 — Unitaires : Host, faune, pneus et essuie-glaces](prompt-13.md) — À faire — dépend de 12
+- [Prompt 13 — Unitaires : Host, faune, pneus et essuie-glaces](prompt-13.md) — Fait — dépend de 12
 - [Prompt 14 — Finalisation](prompt-14.md) — À faire — dépend de 06, 13
