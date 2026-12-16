@@ -1,3 +1,6 @@
+
+namespace RacingGame.Controls.Tests;
+
 using System.Diagnostics;
 using System.Numerics;
 using RacingGame.Physics;
@@ -7,8 +10,6 @@ using TransmissionMode = RacingGame.Session.Driving.TransmissionMode;
 using RacingGame.Physics.Contracts;
 using RacingGame.Session;
 using RacingGame.Session.Driving;
-
-namespace RacingGame.Physics.Headless;
 
 /// <summary>Canal rapide des axes : équivalence avec l'image et priorités ; les retards sont dans <see cref="PilotAxisDelayBench"/>.</summary>
 internal static class PilotLoopScenarios

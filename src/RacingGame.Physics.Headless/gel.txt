@@ -66,8 +66,6 @@ audio FMOD Studio : manifeste de la Mercedes-AMG GT3 (banque, vibration d’habi
 audio FMOD Studio : son moteur (accélérateur vu par la combustion, un son par rapport, cap de la voiture, pétarades, turbo, antipatinage)
 autobloquant à rampes : manifeste
 autobloquant à rampes : virage lent en traction
-axes rapides : priorités
-axes rapides : équivalence avec la résolution de l'image, canal sans allocation
 aérodynamique : sillage, 0 allocation par pas avec 32 voitures
 aérodynamique : sillage, coût de ComputeWakes avec 32 voitures (AVERT au-delà de 10 µs par pas)
 aérodynamique : vol, écoulement transversal (563,5 N, vitesse limite 47,573 m/s, symétrie 0°/180°)
@@ -127,9 +125,6 @@ cockpit : modulateur ABS à cycles (Mercedes-AMG GT3)
 cockpit : modulateur ABS à cycles (Porsche 992)
 cockpit : niveaux d’aides, répartition de freinage et signaux
 cockpit : signaux (Mercedes-AMG GT3)
-commandes hors client : commande de conduite
-commandes hors client : réglages du véhicule
-commandes normalisées et transmission séquentielle
 composition de session : pilote, injection, rejeu et fabrique
 composé de pneu par essieu : profils migrés à l’identique, compound arrière propre, valeurs refusées
 conditionnement audio, surfaces, file d’événements et resets
@@ -140,7 +135,6 @@ contrat d'hôte : composition (racine chargée par nom, même identité de type,
 contrat d'hôte : constantes de scène (copies du contrat égales aux valeurs du cœur)
 contrat des véhicules : chaque package se charge, se pose, accélère, freine, tourne, couple FFB borné
 contrat manifeste : visual.hoodCamera (bloc complet du contrat lu, défauts partiels, sans mount, bornes refusées dont mount.pitchHz 200)
-contrôles : banque d'échantillons sans allocation
 contrôles : calibration (volant en 3 points, réglage hors plage)
 contrôles : capture (mesure, Échap, périphérique débranché)
 contrôles : conflit (remplacer ou abandonner)
@@ -401,7 +395,6 @@ pilote Sebring 1000 Hz référence
 pilote Sebring 2000 Hz chargé
 pilote Sebring 2000 Hz référence
 pilote Sebring : rejeu à 60 et 144 images/s
-plage de rotation base et angle mécanique par véhicule
 plats de pneu : charge au roulement (Porsche 992)
 plats de pneu : coût par pas à 4 000 Hz (Porsche 992)
 plats de pneu : formation au blocage (Porsche 992)
@@ -430,8 +423,6 @@ road_atlanta : franchissements chronométrés et rejeu de la spéciale
 rotors : 0 octet alloué par pas (roues et moteur en rotation)
 runtime DirectInput : cadence configurée, statut et arrêt du travailleur
 réglages audio : défauts, bornes, fichier absent ou invalide, aller-retour
-réglages utilisateur par véhicule : FOV, siège, magasin et migration
-rétrogradage séquentiel jusqu’au neutre et à la marche arrière
 rétroviseur central : visual.centerMirrorMode (Mercedes-AMG GT3 = mirror)
 rétroviseur central : visual.centerMirrorMode (défaut mirror, camera lu, valeur invalide rejetée, Porsche = mirror)
 réverbération : modèle, lissage, réglages
@@ -458,7 +449,6 @@ terrain : requête par emprise identique au bit et majorant des hauteurs (sondes
 thermique pneu : chauffe sur Sebring (départ à froid, 3 tours d'échauffement)
 traces de glisse mode nouveau : voiture dont la saturation publiée est plafonnée à 1, mêmes règles (appui tenu sans trace, sortie large et roue bloquée marquent)
 trafic : contenu (joueur puis adversaires), nouvel essai et file pleine comptée
-transmission en H, diagnostic et reconnexion
 vent : IA par orage (tour complet de Sebring en Storm de travers, sans sortie ni abandon)
 vent : publié (axes Godot et Unreal pour 45°, Calm et sans Wind nuls, ActsOnCar faux publié, défilement figé en pause, 0 allocation)
 vent : souffle (8 voitures rapides les plus proches lues dans FrameView, compte nul à l'arrêt, ordre, 0 allocation)

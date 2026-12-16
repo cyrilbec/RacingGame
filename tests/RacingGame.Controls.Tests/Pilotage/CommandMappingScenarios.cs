@@ -1,4 +1,6 @@
-using RacingGame.Physics.Headless;
+
+namespace RacingGame.Controls.Tests;
+
 using RacingGame.Controls;
 using RacingGame.Physics.Contracts;
 using RacingGame.Physics.Presentation;

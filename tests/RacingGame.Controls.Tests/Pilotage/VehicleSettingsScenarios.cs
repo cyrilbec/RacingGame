@@ -1,5 +1,7 @@
+
+namespace RacingGame.Controls.Tests;
+
 using System.Text.Json.Nodes;
-using RacingGame.Physics.Headless;
 using RacingGame.Controls;
 
 /// <summary>Per-vehicle user settings: model, store guarantees, migration and independence from control profiles.</summary>

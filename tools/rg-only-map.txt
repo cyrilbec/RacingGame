@@ -33,7 +33,7 @@ src/RacingGame.Audio/**	conditionnement audio|pluie : son|essuie-glaces : son|cr
 src/RacingGame.Controls.DirectInput/**	runtime DirectInput|profils, affectations
 src/RacingGame.Controls/**	commandes|clavier|transmission|profils, affectations
 src/RacingGame.ForceFeedback/**	retour de force|FFB :
-src/RacingGame.Frontend/**	frontend :|réglages utilisateur
+src/RacingGame.Frontend/**	frontend :
 src/RacingGame.Host/Controls/**	contrôles :|frontière
 src/RacingGame.Host/Link/**	lien :|pause :|options :|frontière
 src/RacingGame.Host/Session/EngineSession*.cs	lien :|pause :|options :|frontière

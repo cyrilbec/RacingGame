@@ -54,17 +54,17 @@ ControlsCockpitChecks.cs	"traitement, rejeu et cycle de vie du retour de force"	
 ControlsCockpitChecks.cs	"FFB : processeur remplaçable (catalogue, repli, équivalence au bit)"	1	FfbProcessorCatalogScenarios	unitaire	ForceFeedback	non		migre	RacingGame.ForceFeedback.Tests.ControlsCockpitTests.FfbProcessorCatalogScenarios_Verify	
 ControlsCockpitChecks.cs	"FFB : processeur injecté (runtime simulé, profil, repli)"	1	FfbProcessorCatalogScenarios	reste	banc	oui		reste		marqueur HeadlessEnvironment.Until
 ControlsCockpitChecks.cs	"runtime DirectInput : cadence configurée, statut et arrêt du travailleur"	1	DirectInputRuntimeScenarios	reste	banc	oui		reste		marqueur HeadlessEnvironment.Until
-ControlsCockpitChecks.cs	"axes rapides : équivalence avec la résolution de l'image, canal sans allocation"	1	PilotLoopScenarios	unitaire	Controls	non		a-porter		
-ControlsCockpitChecks.cs	"axes rapides : priorités"	1	PilotLoopScenarios	unitaire	Controls	non		a-porter		
+ControlsCockpitChecks.cs	"axes rapides : équivalence avec la résolution de l'image, canal sans allocation"	1	PilotLoopScenarios	unitaire	Controls	non		migre	RacingGame.Controls.Tests.ControlsCockpitAllocationsTests.PilotLoopScenarios_FastAxesMatchImage	
+ControlsCockpitChecks.cs	"axes rapides : priorités"	1	PilotLoopScenarios	unitaire	Controls	non		migre	RacingGame.Controls.Tests.ControlsCockpitAllocationsTests.PilotLoopScenarios_FastAxisPriorities	
 ControlsCockpitChecks.cs	"temps réel : zéro allocation sur le thread de simulation (session complète)"	1	RealtimeAllocationScenarios	reste	simulation	oui		reste		marqueur ScriptedDriver
 ControlsCockpitChecks.cs	"temps réel : zéro allocation du worker FFB"	1	RealtimeAllocationScenarios	reste	banc	oui		reste		marqueur HeadlessEnvironment.Until
 ControlsCockpitChecks.cs	"temps réel : zéro allocation de la boucle sur la minuterie réelle"	1	RealtimeAllocationScenarios	reste	banc	oui		reste		marqueur RealtimePhysicsLoop
 ControlsCockpitChecks.cs	"temps réel : zéro allocation du support de caméra capot (session sans puis avec ConfigureHoodMount)"	1	RealtimeAllocationScenarios	unitaire	Session	oui		migre	RacingGame.Session.Tests.ControlsCockpitAllocationsTests.RealtimeAllocationScenarios_HoodMountSession	
 ControlsCockpitChecks.cs	"profils, affectations, calibration et reconnexion simulée"	1	ControlsScenarios	unitaire	Audio	oui		a-porter		palier commun Controls+Audio : Audio retenu (dernier de l’ordre du contrat)
-ControlsCockpitChecks.cs	"contrôles : banque d'échantillons sans allocation"	1	ControlsScenarios	unitaire	Controls	non		a-porter		
-ControlsCockpitChecks.cs	"réglages utilisateur par véhicule : FOV, siège, magasin et migration"	1	VehicleSettingsScenarios	unitaire	Controls	oui		a-porter		
-ControlsCockpitChecks.cs	"commandes hors client : réglages du véhicule"	1	CommandMappingScenarios	unitaire	Controls	oui		a-porter		
-ControlsCockpitChecks.cs	"commandes hors client : commande de conduite"	1	CommandMappingScenarios	unitaire	Controls	non		a-porter		
+ControlsCockpitChecks.cs	"contrôles : banque d'échantillons sans allocation"	1	ControlsScenarios	unitaire	Controls	non		migre	RacingGame.Controls.Tests.ControlsCockpitAllocationsTests.ControlsScenarios_VerifySampleBank	
+ControlsCockpitChecks.cs	"réglages utilisateur par véhicule : FOV, siège, magasin et migration"	1	VehicleSettingsScenarios	unitaire	Controls	oui		migre	RacingGame.Controls.Tests.ControlsCockpitTests.VehicleSettingsScenarios_Verify	
+ControlsCockpitChecks.cs	"commandes hors client : réglages du véhicule"	1	CommandMappingScenarios	unitaire	Controls	oui		migre	RacingGame.Controls.Tests.ControlsCockpitTests.CommandMappingScenarios_VehicleSettings	
+ControlsCockpitChecks.cs	"commandes hors client : commande de conduite"	1	CommandMappingScenarios	unitaire	Controls	non		migre	RacingGame.Controls.Tests.ControlsCockpitTests.CommandMappingScenarios_DrivingCommand	
 ControlsCockpitChecks.cs	"tableau de bord : logique des LED, config invalide et config fictive"	1	DashboardScenarios	unitaire	Host	non		a-porter		
 ControlsCockpitChecks.cs	"tableau de bord : LED du package Porsche"	1	DashboardScenarios	unitaire	Physics	non	B	migre	RacingGame.Physics.Tests.ControlsCockpitTests.DashboardScenarios_Packages	
 ControlsCockpitChecks.cs	"tableau de bord : écran amg, chrono et LED de la Mercedes-AMG GT3"	1	DashboardScenarios	unitaire	Host	oui		a-porter		
@@ -101,12 +101,12 @@ ControlsCockpitChecks.cs	"delta chrono par rapport à la meilleure spéciale"	1	
 DrivingSolverChecks.cs	"rampes clavier, marche arrière et délais au pas fixe"	1	DrivingScenarios	unitaire	Session	non		migre	RacingGame.Session.Tests.DrivingSolverTests.DrivingScenarios_KeyboardRampsAndReverse	
 DrivingSolverChecks.cs	"aide clavier selon la surface et fronts du volant"	1	DrivingScenarios	unitaire	Session	non		migre	RacingGame.Session.Tests.DrivingSolverTests.DrivingScenarios_KeyboardSurfaceAndWheelEdges	
 DrivingSolverChecks.cs	"direction clavier progressive à haute vitesse"	1	DrivingScenarios	unitaire	Session	non		migre	RacingGame.Session.Tests.DrivingSolverTests.DrivingScenarios_KeyboardSteeringIsProgressive	boucle de pas non évaluée : tick <= steps
-DrivingSolverChecks.cs	"plage de rotation base et angle mécanique par véhicule"	1	DrivingScenarios	unitaire	Controls	non		a-porter		
+DrivingSolverChecks.cs	"plage de rotation base et angle mécanique par véhicule"	1	DrivingScenarios	unitaire	Controls	non		migre	RacingGame.Controls.Tests.DrivingSolverTests.DrivingScenarios_WheelRotationRangeAdaptsPerVehicle	
 DrivingSolverChecks.cs	"calage moteur : rapport engagé, frein tenu, embrayage relâché, sans gaz (Porsche 992)"	1	EngineStallScenarios	unitaire	Physics	oui	B	migre	RacingGame.Physics.Tests.DrivingSolverTests.EngineStallScenarios_BrakedWithClutchReleased	
 DrivingSolverChecks.cs	"changement de rapport au volant avec convertisseur"	1	DrivingScenarios	unitaire	Session	non		migre	RacingGame.Session.Tests.DrivingSolverTests.DrivingScenarios_TorqueConverterShift	
-DrivingSolverChecks.cs	"commandes normalisées et transmission séquentielle"	1	DrivingScenarios	unitaire	Controls	non		a-porter		
-DrivingSolverChecks.cs	"rétrogradage séquentiel jusqu’au neutre et à la marche arrière"	1	DrivingScenarios	unitaire	Controls	non		a-porter		
-DrivingSolverChecks.cs	"transmission en H, diagnostic et reconnexion"	1	DrivingScenarios	unitaire	Controls	non		a-porter		
+DrivingSolverChecks.cs	"commandes normalisées et transmission séquentielle"	1	DrivingScenarios	unitaire	Controls	non		migre	RacingGame.Controls.Tests.DrivingSolverTests.DrivingScenarios_ConfiguredSequential	
+DrivingSolverChecks.cs	"rétrogradage séquentiel jusqu’au neutre et à la marche arrière"	1	DrivingScenarios	unitaire	Controls	non		migre	RacingGame.Controls.Tests.DrivingSolverTests.DrivingScenarios_SequentialDownshiftToReverse	
+DrivingSolverChecks.cs	"transmission en H, diagnostic et reconnexion"	1	DrivingScenarios	unitaire	Controls	non		migre	RacingGame.Controls.Tests.DrivingSolverTests.DrivingScenarios_ConfiguredHPattern	
 DrivingSolverChecks.cs	"contrat du solveur natif : mesures de roue et couple de direction"	1	SolverContractScenarios	unitaire	Session	oui		migre	RacingGame.Session.Tests.DrivingSolverTests.SolverContractScenarios_WheelAvailability	
 DrivingSolverChecks.cs	"composition de session : pilote, injection, rejeu et fabrique"	1	SessionCompositionScenarios	reste	simulation	oui		reste		marqueur c.Sebring
 DrivingSolverChecks.cs	"assemblage partagé de la piste et de la pose de départ"	1	StageSetupScenarios	reste	simulation	oui		reste		marqueur c.Sebring

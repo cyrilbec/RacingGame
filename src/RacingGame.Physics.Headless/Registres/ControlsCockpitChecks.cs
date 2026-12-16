@@ -23,9 +23,7 @@ internal static class ControlsCockpitChecks
         c.Run("FFB : processeur injecté (runtime simulé, profil, repli)", FfbProcessorCatalogScenarios.VerifyInjected);
         c.Run("runtime DirectInput : cadence configurée, statut et arrêt du travailleur", DirectInputRuntimeScenarios.VerifySimulatedLifecycle);
         c.Bench("boucle pilote : retard des axes par l'image", PilotAxisDelayBench.AxisDelayThroughImage);
-        c.Run("axes rapides : équivalence avec la résolution de l'image, canal sans allocation", PilotLoopScenarios.FastAxesMatchImage);
         c.Bench("boucle pilote : retard des axes rapides", PilotAxisDelayBench.AxisDelayThroughFastChannel);
-        c.Run("axes rapides : priorités", PilotLoopScenarios.FastAxisPriorities);
         c.Run("temps réel : zéro allocation sur le thread de simulation (session complète)", RealtimeAllocationScenarios.SimulationThread);
         c.Run("temps réel : zéro allocation du worker FFB", RealtimeAllocationScenarios.ForceFeedbackWorker);
         c.Run("temps réel : zéro allocation de la boucle sur la minuterie réelle", () => RealtimeAllocationScenarios.RealDeadlineWaiter(c.LoadSpecs(c.PorscheConfigPath)));
@@ -34,10 +32,6 @@ internal static class ControlsCockpitChecks
         c.Bench("Fréquences temps réel par défaut : physique 1 000 Hz et FFB 360 Hz", () => FfbRateBench.DefaultRealtimeRates(c.LoadSpecs(c.PorscheConfigPath)));
         c.Bench("Fréquence FFB temps réel : 2 000/1 000 Hz un envoi par lot, 400/360 Hz sans lot sauté", () => FfbRateBench.RealtimeFfbRate(c.LoadSpecs(c.PorscheConfigPath)));
         c.Run("profils, affectations, calibration et reconnexion simulée", ControlsScenarios.Verify);
-        c.Run("contrôles : banque d'échantillons sans allocation", ControlsScenarios.VerifySampleBank);
-        c.Run("réglages utilisateur par véhicule : FOV, siège, magasin et migration", VehicleSettingsScenarios.Verify);
-        c.Run("commandes hors client : réglages du véhicule", CommandMappingScenarios.VehicleSettings);
-        c.Run("commandes hors client : commande de conduite", CommandMappingScenarios.DrivingCommand);
         c.Run("tableau de bord : logique des LED, config invalide et config fictive", DashboardScenarios.Logic);
         c.Run("tableau de bord : écran amg, chrono et LED de la Mercedes-AMG GT3", () => DashboardScenarios.AmgPackage(c.VehicleManifest("mercedes_amg_gt3")));
         c.Run("tableau de bord : écran gt3 de la 992 Cup", () => DashboardScenarios.CupPackage(c.VehicleManifest("porsche_992_gt3_cup")));
