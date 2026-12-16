@@ -273,14 +273,6 @@ public partial class MinimalHud : CanvasLayer
 
     internal void Present(in FrameView view, string transmission, string? diagnostic)
     {
-        ref readonly TyresView tyres = ref view.Tyres;
-        ref readonly StageView stage = ref view.Stage;
-        // Absent data (presence bit at 0) reads as unavailable, like the null of the solver publication.
-        bool hasMeans = (tyres.Presence & 1) != 0, hasWear = (tyres.Presence & (1 << 2)) != 0;
-        bool hasCells = (tyres.Presence & (1 << 4)) != 0, hasFlatSpot = (tyres.Presence & (1 << 5)) != 0;
-        System.Numerics.Vector4 tireTemperaturesC = tyres.TemperatureC, tireWear01 = tyres.Wear01, optimalTemperatureC = tyres.OptimalTemperatureC,
-            tireFlatSpotDepthMm = tyres.FlatSpotDepthMm;
-
         if (_speed is null || _rpm is null || _gear is null || _status is null || _stageLine is null) return;
         ref readonly HudView hud = ref view.Hud;
         string speed = _speedText.Read(in hud.Speed), rpm = _rpmText.Read(in hud.Rpm), gear = _gearText.Read(in hud.Gear);
@@ -295,64 +287,8 @@ public partial class MinimalHud : CanvasLayer
             _stageClockMinutes = clockMinutes;
             _stageLine.Text = clockMinutes < 0 ? stageName : $"{stageName}  {LocalClock(in view.Sky)}";
         }
-        _status.Text = (stage.Flags & 4) == 0 ? "Physique inactive" : diagnostic ?? transmission;
-        if (_activeAero is not null)
-        {
-            _activeAero.Visible = tyres.AeroCount > 0;
-            if (tyres.AeroCount > 0)
-            {
-                string text = $"AÉRO  {tyres.AeroOpenings.X:P0}";
-                for (int index = 1; index < tyres.AeroCount; index++)
-                    text += $"  ·  {tyres.AeroOpenings[index]:P0}";
-                _activeAero.Text = text;
-            }
-        }
-        PresentPowertrain(in view.Powertrain);
-        System.Numerics.Vector4 windowValues = optimalTemperatureC;
-        bool frontWindowValid = hasCells && float.IsFinite(windowValues.X) &&
-            float.IsFinite(windowValues.Y) && windowValues.X < windowValues.Y;
-        bool rearWindowValid = hasCells && float.IsFinite(windowValues.Z) &&
-            float.IsFinite(windowValues.W) && windowValues.Z < windowValues.W;
-        for (int i = 0; i < _tireDrawings.Length; i++)
-        {
-            _tireDrawings[i].SetTireBands(in hud, i);
-            float mean = hasMeans ? tireTemperaturesC[i] : float.NaN;
-            bool validMean = float.IsFinite(mean);
-            Color meanColor = ToColor(hud.TireTiles[i]);
-            _tireTempLabels[i].Text = validMean ? $"{mean:0}°" : "—°";
-            _tireTempLabels[i].AddThemeColorOverride("font_color", meanColor);
-            float normalizedWear = hasWear && float.IsFinite(tireWear01[i]) ? Math.Clamp(tireWear01[i], 0f, 1f) : float.NaN;
-            // Plat au-delà de 0,1 mm : suffixe orange sur la ligne d'usure, rien sans donnée.
-            float flatMm = hasFlatSpot && float.IsFinite(tireFlatSpotDepthMm[i]) ? tireFlatSpotDepthMm[i] : float.NaN;
-            bool showFlat = flatMm > 0.1f;
-            string wearText = float.IsFinite(normalizedWear) ? $"{MathF.Round(normalizedWear * 100f):0}%" : "—%";
-            if (showFlat) wearText += string.Create(System.Globalization.CultureInfo.GetCultureInfo("fr-FR"), $" · plat {flatMm:0.0}");
-            _tireWearLabels[i].Text = wearText;
-            _tireWearLabels[i].AddThemeColorOverride("font_color", showFlat ? new Color(1f, 0.55f, 0.15f) : new Color(0.93f, 0.70f, 0.36f));
-        }
-        if (_tireOptimalLabel is not null)
-            _tireOptimalLabel.Text = $"AV {(frontWindowValid ? $"{windowValues.X:0}–{windowValues.Y:0}" : "—")} · " +
-                $"AR {(rearWindowValid ? $"{windowValues.Z:0}–{windowValues.W:0}" : "—")} °C";
-    }
-
-    /// <summary>Push-to-pass quota and hybrid charge published by the host (<see cref="PowertrainView"/>); hidden without either block.</summary>
-    private void PresentPowertrain(in PowertrainView powertrain)
-    {
-        if (_powertrain is null) return;
-        bool p2p = powertrain.PushToPassPresent != 0, hybrid = powertrain.HybridPresent != 0;
-        _powertrain.Visible = p2p || hybrid;
-        if (!_powertrain.Visible) return;
-        System.Globalization.CultureInfo fr = System.Globalization.CultureInfo.GetCultureInfo("fr-FR");
-        string text = "";
-        if (p2p)
-        {
-            string state = powertrain.PushToPassActive != 0 ? "ACTIF" : powertrain.PushToPassCooldownSeconds > 0f
-                ? string.Create(fr, $"attente {powertrain.PushToPassCooldownSeconds:0.0} s") : "prêt";
-            text = string.Create(fr, $"P2P  {powertrain.PushToPassRemainingSeconds:0.0} s · {state}");
-        }
-        if (hybrid)
-            text += (text.Length > 0 ? "   " : "") + string.Create(fr, $"CHARGE  {powertrain.HybridEnergy01 * 100f:0} % ({powertrain.HybridEnergyKj:0} kJ) · {powertrain.HybridPowerKw:+0;-0;0} kW");
-        _powertrain.Text = text;
+        PresentStatus(in view, transmission, diagnostic);
+        PresentTyreTexts(in view);
     }
 
     /// <summary>
