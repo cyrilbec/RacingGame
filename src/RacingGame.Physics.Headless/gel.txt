@@ -302,6 +302,7 @@ dents : sebring (champ chargé, contact et couverture aux milieux de bande)
 dents : stabilité (volant droit 2 s)
 dents : volant (raie 74 Hz du moment de pivot)
 direction : courbe d'assistance du manifeste
+différentiel IndyCar : blocage AR sous gaz et au lever de pied conforme à rF2
 direction IndyCar : rapport réel conforme au manifeste et poids du volant sans assistance
 direction clavier progressive à haute vitesse
 données du pneu : clés retirées refusées (radial à source unique, clés de composé sans effet)
