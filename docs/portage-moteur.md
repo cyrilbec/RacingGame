@@ -59,7 +59,7 @@ Le shader ne déclare aucun uniforme propre : il lit les six uniformes globaux `
 
 | Uniforme global | Type | Unité | Source | Rôle |
 |---|---|---|---|---|
-| `rg_road_rubber` | sampler2D (RGB8) | quantités par cellule (R gomme, G marbles, B débris) | `HostBuffers.RubberTexture` (état de gomme, `TrackRubberState` côté hôte), révision `FrameView.Ground.RubberRevision` | Dépôts de gomme par station et latérale |
+| `rg_road_rubber` | sampler2D (RGBA8 sous Godot, élargi hors du fil de scène depuis le RGB8 de l'hôte ; A inutilisé) | quantités par cellule (R gomme, G marbles, B débris) | `HostBuffers.RubberTexture` (état de gomme, `TrackRubberState` côté hôte), révision `FrameView.Ground.RubberRevision` | Dépôts de gomme par station et latérale |
 | `rg_road_water` | sampler2D (R8) | octet = 255 × √(h / 5 mm) | `HostBuffers.WaterTexture` (état d'eau, `WaterSnapshot`), révision `FrameView.Ground.WaterRevision` | Profondeur d'eau |
 | `rg_road_grid` | vec4 | cellules, cellules, texels, m | `SessionInfo.Stage.Rubber` (`RubberGridInfo.StationCells`, `LateralCells`), `SessionInfo.Stage.RubberTexture` (`Width`), `SessionInfo.Stage.RoadLengthMeters` | Cellules en station, cellules latérales, largeur de la texture de gomme, longueur de route (bouclage des stations) |
 | `rg_road_grid_b` | vec4 | m, cellules, cellules, texels | `RubberGridInfo.HalfWidthMeters`, `SessionInfo.Stage.Water` (`WaterGridInfo.StationCells`, `LateralCells`), `SessionInfo.Stage.WaterTexture` (`Width`) | Demi-largeur de la surcouche de gomme, cellules en station et latérales de l'eau, largeur de la texture d'eau |

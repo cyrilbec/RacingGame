@@ -138,6 +138,12 @@ internal static class RenderQualitySettings
     /// <summary>Côté (m) des secteurs qui groupent les arbres : 0 = un seul groupe par essence pour tout le circuit.</summary>
     internal static float VegetationSectorMeters => RenderSettingsApply.Effective(HostRenderSetting.GodotVegetationSector, [256, 256, 256, 256]);
 
+    /// <summary>Finesse du décor du GLB du circuit : biais de niveau de détail (1 = défaut de Godot ; plus bas, simplifié plus tôt).</summary>
+    internal static float SceneryLodBias => RenderSettingsApply.Effective(HostRenderSetting.GodotSceneryDetail, [100, 100, 100, 100]) / 100f;
+
+    /// <summary>Distance (m) au-delà de laquelle les petits objets du décor ne sont plus dessinés ; 0 = illimitée.</summary>
+    internal static float SceneryDistance => RenderSettingsApply.Effective(HostRenderSetting.GodotSceneryDistance, [0, 0, 0, 0]);
+
     /// <summary>Masquage des objets cachés derrière le décor (occulteurs de <see cref="Track.StageOccluders"/>).</summary>
     internal static bool OcclusionCulling => RenderSettingsApply.Effective(HostRenderSetting.GodotOcclusionCulling, [1, 1, 1, 1]) == 1;
 

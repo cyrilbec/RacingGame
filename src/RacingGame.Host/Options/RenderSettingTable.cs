@@ -128,6 +128,9 @@ internal static class RenderSettingTable
         (HostRenderSetting.UnrealDlssModel, new(Image, "Modèle DLSS", [new("0", "Choix de NVIDIA"), new("6", "F : ancien (CNN)"),
             new("10", "J : transformer"), new("11", "K : transformer"), new("12", "L : transformer 2, le plus net"),
             new("13", "M : transformer 2, plus léger")])),
+        (HostRenderSetting.GodotSceneryDetail, new(World, "Décor : finesse des modèles", Format("{0} %", 12, 25, 50, 100))),
+        (HostRenderSetting.GodotSceneryDistance, new(World, "Décor : distance des petits objets",
+            [new("0", "Illimitée"), .. Format("{0} m", 100, 200, 400, 800)])),
     ]);
 
     private static Dictionary<int, Row> Build(Row[] dense, (HostRenderSetting Setting, Row Row)[] sparse)
@@ -228,6 +231,8 @@ internal static class RenderSettingTable
             HostRenderSetting.GodotMirrorResolution => 100,
             HostRenderSetting.GodotMirrorDistance => 4000,
             HostRenderSetting.GodotDlss => 0,
+            HostRenderSetting.GodotSceneryDetail => 100,
+            HostRenderSetting.GodotSceneryDistance => 0,
             HostRenderSetting.GodotMirrorRefresh or HostRenderSetting.GodotMirrorSsao or HostRenderSetting.GodotMirrorSsil
                 or HostRenderSetting.GodotMirrorSsr or HostRenderSetting.GodotMirrorSdfgi or HostRenderSetting.GodotMirrorGlow
                 or HostRenderSetting.GodotMirrorVolumetricFog => 0,

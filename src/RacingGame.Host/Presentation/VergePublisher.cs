@@ -32,8 +32,15 @@ internal sealed class VergePublisher : IHostFeature, IResettableFeature, IDispos
 
     public void Dispose() => _worker.Dispose();
 
-    // Exécuté par le travailleur : la fenêtre se lit dans _triangles et _buildOrigin, déposés avant le lancement.
-    private void Build() => _built = VergeMap.Build(_triangles, _buildOrigin);
+    // Exécuté par le travailleur : la fenêtre se lit dans _triangles et _buildOrigin, déposés avant le lancement. Tampons réutilisés
+    // (1,3 Mo par fenêtre sinon) : relus seulement quand le travailleur est au repos.
+    private readonly float[] _distance = new float[VergeMap.Texels * VergeMap.Texels];
+    private readonly byte[] _buildMap = new byte[VergeMap.Texels * VergeMap.Texels];
+    private void Build()
+    {
+        VergeMap.BuildInto(_triangles, _buildOrigin, _distance, _buildMap);
+        _built = _buildMap;
+    }
 
     /// <summary>Distance codée sur un octet (R8, <see cref="VergeMap.Texels"/>²) ; vide tant qu'aucune fenêtre n'est prête.</summary>
     public ReadOnlySpan<byte> Map => _map;

@@ -61,6 +61,8 @@ public enum HostRenderSetting
     GodotDlss = 104, GodotReflex = 105, GodotFrameGeneration = 106,
     // 107 : accentuation du tonemapper (r.Tonemapper.Sharpen = valeur / 100) ; 108 : modèle du DLSS (r.NGX.DLSS.Preset).
     UnrealSharpness = 107, UnrealDlssModel = 108,
+    // 109 et 110 : décor du GLB du circuit sous Godot, finesse (% du détail, biais de niveau de détail) et distance des petits objets (m, 0 = illimitée).
+    GodotSceneryDetail = 109, GodotSceneryDistance = 110,
 }
 
 /// <summary>Valeurs communes des réglages graphiques fins.</summary>

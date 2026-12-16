@@ -409,7 +409,8 @@ internal sealed partial class GrassBlades : Node3D
                 high = MathF.Max(high, p.Y);
             }
             if (slot is null) continue;
-            slot.Node.MaterialOverride = _materials[material];
+            // Un pavé repris de la réserve garde souvent son matériau : le réaffecter refait l'état de rendu de l'instance.
+            if (slot.Node.MaterialOverride != _materials[material]) slot.Node.MaterialOverride = _materials[material];
             slot.Node.Multimesh.Buffer = _buffer;
             slot.Node.Multimesh.VisibleInstanceCount = slot.Shown = 0;
             slot.Node.CustomAabb = new Aabb(new Vector3(x0 - 0.3f, low - 0.1f, z0 - 0.3f),

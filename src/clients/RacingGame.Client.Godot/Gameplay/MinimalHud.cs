@@ -367,6 +367,12 @@ internal partial class TireUDisplay : Control
     // Layout of the tread map published by the host: 3 lateral lanes x 8 circumferential sectors per wheel.
     private const int Lanes = 3, Sectors = 8, CellsPerWheel = Lanes * Sectors, SidePointCount = 9, SectionPointCount = 9;
     private const float SideHalfAngleRad = 80f * MathF.PI / 180f;
+    // Forme retenue tant qu'aucune valeur ne bouge de plus de 0,1 mm (environ 0,01 px à l'échelle du HUD) : pas de redessin inutile.
+    private const float ShapeToleranceMeters = 1e-4f;
+    // Les 24 cellules en un seul appel au serveur de rendu : 4 sommets et 2 triangles par cellule.
+    private static readonly int[] CellIndices = BuildCellIndices();
+    private readonly Vector2[] _cellPoints = new Vector2[CellsPerWheel * 4];
+    private readonly Color[] _cellVertexColors = new Color[CellsPerWheel * 4];
     private readonly Color[] _cellColors = new Color[CellsPerWheel];
     private readonly Vector2[] _side = new Vector2[SidePointCount];
     private readonly Vector2[] _section = new Vector2[SectionPointCount];
@@ -379,18 +385,28 @@ internal partial class TireUDisplay : Control
     internal void SetTireBands(in HudView hud, int wheel)
     {
         if ((uint)wheel >= 4) return;
+        bool changed = false;
         for (int lane = 0; lane < Lanes; lane++)
         {
             Color bandColor = MinimalHud.ToColor(hud.TireBands[wheel * HudView.BandsPerTire + lane]);
+            if (_cellColors[lane * Sectors] == bandColor) continue;
+            changed = true;
             for (int sector = 0; sector < Sectors; sector++)
                 _cellColors[lane * Sectors + sector] = bandColor;
         }
-        QueueRedraw();
+        if (changed) QueueRedraw();
     }
 
-    /// <summary>Outlines, geometry and ground line of the tire, as computed by the host.</summary>
+    /// <summary>Outlines, geometry and ground line of the tire, as computed by the host; redrawn only when they move.</summary>
     internal void SetShape(in TireShapeView shape)
     {
+        bool changed = !Near(_outerRadius, shape.OuterRadiusMeters) || !Near(_halfWidth, shape.HalfWidthMeters)
+            || !Near(_groundDepthNegative, shape.GroundDepthNegativeMeters) || !Near(_groundDepthPositive, shape.GroundDepthPositiveMeters);
+        for (int i = 0; i < SidePointCount && !changed; i++)
+            changed = !Near(_side[i].X, shape.Side[i].X) || !Near(_side[i].Y, shape.Side[i].Y);
+        for (int i = 0; i < SectionPointCount && !changed; i++)
+            changed = !Near(_section[i].X, shape.Section[i].X) || !Near(_section[i].Y, shape.Section[i].Y);
+        if (!changed) return;
         for (int i = 0; i < SidePointCount; i++) _side[i] = new Vector2(shape.Side[i].X, shape.Side[i].Y);
         for (int i = 0; i < SectionPointCount; i++) _section[i] = new Vector2(shape.Section[i].X, shape.Section[i].Y);
         _outerRadius = shape.OuterRadiusMeters;
@@ -424,13 +440,17 @@ internal partial class TireUDisplay : Control
             {
                 float outer = halfWidth - lane * (2f * halfWidth / Lanes);
                 float inner = halfWidth - (lane + 1) * (2f * halfWidth / Lanes);
-                Vector2[] polygon =
-                [_sidePixels[sector] + normal * outer, _sidePixels[sector + 1] + normal * outer,
-                 _sidePixels[sector + 1] + normal * inner, _sidePixels[sector] + normal * inner];
+                int first = (sector * Lanes + lane) * 4;
+                _cellPoints[first] = _sidePixels[sector] + normal * outer;
+                _cellPoints[first + 1] = _sidePixels[sector + 1] + normal * outer;
+                _cellPoints[first + 2] = _sidePixels[sector + 1] + normal * inner;
+                _cellPoints[first + 3] = _sidePixels[sector] + normal * inner;
                 int contactAlignedSector = (sector + segments / 2) % segments;
-                DrawColoredPolygon(polygon, _cellColors[lane * segments + contactAlignedSector]);
+                Color color = _cellColors[lane * segments + contactAlignedSector];
+                for (int corner = 0; corner < 4; corner++) _cellVertexColors[first + corner] = color;
             }
         }
+        RenderingServer.CanvasItemAddTriangleArray(GetCanvasItem(), CellIndices, _cellPoints, _cellVertexColors);
         DrawPolyline(_sidePixels, new Color(.88f, .91f, .92f, .95f), 1.25f, true);
 
         // Rear section: a points toward the left of the car, so it goes to the left of the screen.
@@ -441,5 +461,23 @@ internal partial class TireUDisplay : Control
         DrawLine(new Vector2(sectionCenter + reach * scale, baseline + (_groundDepthNegative - R) * scale),
             new Vector2(sectionCenter - reach * scale, baseline + (_groundDepthPositive - R) * scale),
             new Color(.55f, .62f, .66f, .95f), 1f);
+    }
+
+    private static bool Near(float a, float b) => MathF.Abs(a - b) <= ShapeToleranceMeters;
+
+    private static int[] BuildCellIndices()
+    {
+        int[] indices = new int[CellsPerWheel * 6];
+        for (int cell = 0; cell < CellsPerWheel; cell++)
+        {
+            int first = cell * 4, at = cell * 6;
+            indices[at] = first;
+            indices[at + 1] = first + 1;
+            indices[at + 2] = first + 2;
+            indices[at + 3] = first;
+            indices[at + 4] = first + 2;
+            indices[at + 5] = first + 3;
+        }
+        return indices;
     }
 }

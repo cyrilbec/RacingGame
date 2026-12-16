@@ -447,6 +447,8 @@ public sealed partial class GameHost : IGameSession
         _audio?.Dispose();
         _audio = null;
         for (int i = _features.Length - 1; i >= 0; i--) (_features[i] as IDisposable)?.Dispose();
+        _rubberFolder.Dispose();
+        _waterFolder.Dispose();
         _link?.Send(new EndedMessage("quit"));
         _link?.Dispose();
         _link = null;

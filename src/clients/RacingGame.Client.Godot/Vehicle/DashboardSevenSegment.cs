@@ -4,7 +4,8 @@ namespace RacingGame.Client.Godot.Vehicle;
 
 /// <summary>
 /// Police <c>sevenSegment</c> des écrans de bord : chiffres italiques à sept segments dessinés en polygones (aucun fichier de police), segments
-/// éteints faiblement visibles. Primitive de dessin seulement : le texte vient de l'hôte.
+/// éteints faiblement visibles. Primitive de dessin seulement : le texte vient de l'hôte. Tous les segments d'un texte partent en un seul
+/// tableau de triangles (un appel au serveur de rendu au lieu d'un polygone par segment).
 /// </summary>
 internal static class DashboardSevenSegment
 {
@@ -14,6 +15,13 @@ internal static class DashboardSevenSegment
     private const float NarrowAdvance = 0.26f;  // pas de « : » et « . », × hauteur
     private const float Thickness = 0.11f;      // épaisseur d'un segment, × hauteur
     private const float GhostAlpha = 0.08f;     // segments éteints
+
+    // Triangles du texte en cours (fil principal seulement), envoyés d'un bloc à la fin de Draw.
+    private static readonly List<Vector2> Points = [];
+    private static readonly List<Color> Colors = [];
+    private static readonly List<int> Indices = [];
+    // Tableaux envoyés au serveur de rendu, gardés par taille (sommets, indices) : un texte de longueur fixe n'alloue plus rien.
+    private static readonly Dictionary<(int, int), (int[] Indices, Vector2[] Points, Color[] Colors)> Arrays = [];
 
     /// <summary>
     /// Dessine <paramref name="text"/> en chiffres de <paramref name="height"/> de haut à partir de <paramref name="top"/>, réduit pour tenir dans
@@ -38,6 +46,10 @@ internal static class DashboardSevenSegment
             _ => x
         };
         Color ghost = new(color, color.A * GhostAlpha);
+        Points.Clear();
+        Colors.Clear();
+        Indices.Clear();
+        Span<Vector2> polygon = stackalloc Vector2[6];
         foreach (char c in text)
         {
             if (IsNarrow(c))
@@ -45,19 +57,49 @@ internal static class DashboardSevenSegment
                 float dot = height * Thickness, dotX = x + (height * NarrowAdvance - dot) / 2f - height * 0.04f;
                 if (c == ':')
                 {
-                    Dot(canvas, dotX, top, height, height * 0.3f, dot, color);
-                    Dot(canvas, dotX, top, height, height * 0.7f, dot, color);
+                    Dot(dotX, top, height, height * 0.3f, dot, color);
+                    Dot(dotX, top, height, height * 0.7f, dot, color);
                 }
-                else Dot(canvas, dotX, top, height, height - dot / 2f, dot, color);
+                else Dot(dotX, top, height, height - dot / 2f, dot, color);
                 x += height * NarrowAdvance;
                 continue;
             }
             int mask = Mask(c);
             for (int segment = 0; segment < 7; segment++)
-                canvas.DrawColoredPolygon(Segment(segment, x, top, height), (mask & (1 << segment)) != 0 ? color : ghost);
+            {
+                Segment(polygon, segment, x, top, height);
+                AddConvex(polygon, (mask & (1 << segment)) != 0 ? color : ghost);
+            }
             if (c == '+')
-                canvas.DrawColoredPolygon(SegmentBar(x, top, height, height * CellWidth / 2f, height * 0.22f, height * 0.78f, vertical: true), color);
+            {
+                SegmentBar(polygon, x, top, height, height * CellWidth / 2f, height * 0.22f, height * 0.78f, vertical: true);
+                AddConvex(polygon, color);
+            }
             x += height * Advance;
+        }
+        if (Indices.Count == 0) return;
+        if (!Arrays.TryGetValue((Points.Count, Indices.Count), out var arrays))
+            Arrays[(Points.Count, Indices.Count)] = arrays = (new int[Indices.Count], new Vector2[Points.Count], new Color[Points.Count]);
+        Indices.CopyTo(arrays.Indices);
+        Points.CopyTo(arrays.Points);
+        Colors.CopyTo(arrays.Colors);
+        RenderingServer.CanvasItemAddTriangleArray(canvas.GetCanvasItem(), arrays.Indices, arrays.Points, arrays.Colors);
+    }
+
+    /// <summary>Polygone convexe en éventail depuis son premier sommet.</summary>
+    private static void AddConvex(ReadOnlySpan<Vector2> polygon, Color color)
+    {
+        int first = Points.Count;
+        foreach (Vector2 point in polygon)
+        {
+            Points.Add(point);
+            Colors.Add(color);
+        }
+        for (int i = 1; i < polygon.Length - 1; i++)
+        {
+            Indices.Add(first);
+            Indices.Add(first + i);
+            Indices.Add(first + i + 1);
         }
     }
 
@@ -72,41 +114,39 @@ internal static class DashboardSevenSegment
         _ => 0
     };
 
-    private static Vector2[] Segment(int segment, float x, float top, float height)
+    private static void Segment(Span<Vector2> into, int segment, float x, float top, float height)
     {
         float w = height * CellWidth, t = height * Thickness, gap = t * 0.15f, mid = height / 2f;
-        return segment switch
+        switch (segment)
         {
-            0 => SegmentBar(x, top, height, t / 2f, t / 2f + gap, w - t / 2f - gap, vertical: false),
-            1 => SegmentBar(x, top, height, w - t / 2f, t / 2f + gap, mid - gap, vertical: true),
-            2 => SegmentBar(x, top, height, w - t / 2f, mid + gap, height - t / 2f - gap, vertical: true),
-            3 => SegmentBar(x, top, height, height - t / 2f, t / 2f + gap, w - t / 2f - gap, vertical: false),
-            4 => SegmentBar(x, top, height, t / 2f, mid + gap, height - t / 2f - gap, vertical: true),
-            5 => SegmentBar(x, top, height, t / 2f, t / 2f + gap, mid - gap, vertical: true),
-            _ => SegmentBar(x, top, height, mid, t / 2f + gap, w - t / 2f - gap, vertical: false),
-        };
+            case 0: SegmentBar(into, x, top, height, t / 2f, t / 2f + gap, w - t / 2f - gap, vertical: false); break;
+            case 1: SegmentBar(into, x, top, height, w - t / 2f, t / 2f + gap, mid - gap, vertical: true); break;
+            case 2: SegmentBar(into, x, top, height, w - t / 2f, mid + gap, height - t / 2f - gap, vertical: true); break;
+            case 3: SegmentBar(into, x, top, height, height - t / 2f, t / 2f + gap, w - t / 2f - gap, vertical: false); break;
+            case 4: SegmentBar(into, x, top, height, t / 2f, mid + gap, height - t / 2f - gap, vertical: true); break;
+            case 5: SegmentBar(into, x, top, height, t / 2f, t / 2f + gap, mid - gap, vertical: true); break;
+            default: SegmentBar(into, x, top, height, mid, t / 2f + gap, w - t / 2f - gap, vertical: false); break;
+        }
     }
 
     /// <summary>Segment hexagonal centré sur <paramref name="axis"/>, de <paramref name="from"/> à <paramref name="to"/> dans la cellule, incliné.</summary>
-    private static Vector2[] SegmentBar(float x, float top, float height, float axis, float from, float to, bool vertical)
+    private static void SegmentBar(Span<Vector2> into, float x, float top, float height, float axis, float from, float to, bool vertical)
     {
         float h = height * Thickness / 2f;
         Span<Vector2> local = vertical
             ? [new(axis, from), new(axis + h, from + h), new(axis + h, to - h), new(axis, to), new(axis - h, to - h), new(axis - h, from + h)]
             : [new(from, axis), new(from + h, axis - h), new(to - h, axis - h), new(to, axis), new(to - h, axis + h), new(from + h, axis + h)];
-        var points = new Vector2[6];
-        for (int i = 0; i < 6; i++) points[i] = Sheared(x, top, height, local[i]);
-        return points;
+        for (int i = 0; i < 6; i++) into[i] = Sheared(x, top, height, local[i]);
     }
 
-    private static void Dot(CanvasItem canvas, float x, float top, float height, float centerY, float size, Color color)
+    private static void Dot(float x, float top, float height, float centerY, float size, Color color)
     {
-        Vector2[] square =
+        ReadOnlySpan<Vector2> square =
         [
             Sheared(x, top, height, new(0f, centerY - size / 2f)), Sheared(x, top, height, new(size, centerY - size / 2f)),
             Sheared(x, top, height, new(size, centerY + size / 2f)), Sheared(x, top, height, new(0f, centerY + size / 2f))
         ];
-        canvas.DrawColoredPolygon(square, color);
+        AddConvex(square, color);
     }
 
     private static Vector2 Sheared(float x, float top, float height, Vector2 local) =>

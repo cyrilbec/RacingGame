@@ -28,6 +28,10 @@ internal static class StageVisualLoader
             if (!shared)
             {
                 string package = GodotContentStore.ResPath(packageDirectory);
+                // Avant tout remplacement de matériau : le décor se reconnaît aux noms d'origine, hors route, sol et herbe.
+                HashSet<string> ground = [.. (description?.RoadMaterials ?? []).Select(m => m.Material), .. roles.Road,
+                    .. description?.SoilMaterials ?? [], .. description?.GrassMaterials ?? [], .. (description?.MultilayerMaterials ?? []).Select(m => m.Material)];
+                StageMaterials.ApplyScenery(visual, package, ground, RenderQualitySettings.SceneryLodBias, RenderQualitySettings.SceneryDistance);
                 StageMaterials.Apply(visual, package, values.Multilayer, description?.MultilayerMaterials ?? []);
                 StageMaterials.ApplyOverrides(visual, package, look.Materials);
                 StageMaterials.SurfaceLayers layers = StageMaterials.ReadLayers(look.Layers);

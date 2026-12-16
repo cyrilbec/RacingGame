@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using Godot;
 using RacingGame.Host;
 
@@ -20,6 +21,9 @@ internal sealed partial class DashboardScreen : Control
     private double _noticeUntil;
     private string _notice = "";
     private int _page;
+    private bool _noticeDrawn;
+    // Cases lues par chaque page (calques compris), la dernière entrée pour une page sans mise en page : seules elles décident d'un redessin.
+    private int[]?[]? _slots;
 
     /// <param name="lapTimer">Second écran : sa page est <c>LapTimerPage</c> au lieu de <c>Page</c>.</param>
     /// <param name="packageDirectory">Dossier du paquet du véhicule, base des chemins de police et d'images.</param>
@@ -71,14 +75,36 @@ internal sealed partial class DashboardScreen : Control
         _noticeUntil = clock + PresentationConstants.DashboardNoticeSeconds;
     }
 
-    /// <summary>Retient l'image publiée par l'hôte : page et valeurs des éléments.</summary>
+    /// <summary>
+    /// Retient l'image publiée par l'hôte : page et valeurs des éléments. Redessine seulement si la page ou une valeur lue par elle change,
+    /// ou tant qu'une notification est affichée (estompage), plus une fois pour l'effacer.
+    /// </summary>
     public void Present(in DashboardScreenView screen, double clock)
     {
+        int page = _lapTimer ? screen.LapTimerPage : screen.Page;
+        int shown = _info.Pages.Count > 0 ? Math.Min(page, _info.Pages.Count - 1) : _page;
+        bool redraw = shown != _page || _noticeDrawn || (_info.Notice is not null && clock < _noticeUntil) || !SameValues(in screen, shown);
         _screen = screen;
         _clock = clock;
-        int page = _lapTimer ? screen.LapTimerPage : screen.Page;
-        if (_info.Pages.Count > 0) _page = Math.Min(page, _info.Pages.Count - 1);
-        QueueRedraw();
+        _page = shown;
+        if (redraw) QueueRedraw();
+    }
+
+    private bool SameValues(in DashboardScreenView next, int page)
+    {
+        foreach (int slot in Slots(page))
+            if (!Bytes(in _screen.Elements[slot]).SequenceEqual(Bytes(in next.Elements[slot]))) return false;
+        return true;
+    }
+
+    private static ReadOnlySpan<byte> Bytes(in DashElementView element) => MemoryMarshal.AsBytes(new ReadOnlySpan<DashElementView>(in element));
+
+    private int[] Slots(int page)
+    {
+        int index = Math.Min(page, _info.PageLayouts.Count);
+        _slots ??= new int[]?[_info.PageLayouts.Count + 1];
+        return _slots[index] ??= [.. (index < _info.PageLayouts.Count ? _info.PageLayouts[index].Elements : Enumerable.Empty<DashboardElementInfo>())
+            .Concat(_info.Layers).Select(e => e.Slot).Where(slot => slot >= 0 && slot < DashElements.MaxElements).Distinct()];
     }
 
     public override void _Draw()
@@ -87,7 +113,8 @@ internal sealed partial class DashboardScreen : Control
         if (_page < _info.PageLayouts.Count)
             foreach (DashboardElementInfo element in _info.PageLayouts[_page].Elements) DrawElement(element);
         foreach (DashboardElementInfo element in _info.Layers) DrawElement(element);
-        if (_info.Notice is { } notice && _clock < _noticeUntil) DrawNotice(notice);
+        _noticeDrawn = _info.Notice is not null && _clock < _noticeUntil;
+        if (_noticeDrawn) DrawNotice(_info.Notice!);
     }
 
     // ---------------------------------------------------------------- primitives

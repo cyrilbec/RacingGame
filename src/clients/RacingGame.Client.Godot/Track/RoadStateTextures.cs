@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using Godot;
 using RacingGame.Host;
 
@@ -6,7 +7,8 @@ namespace RacingGame.Client.Godot.Track;
 /// <summary>
 /// État de la route (gomme, billes, débris, eau) publié en uniformes globaux <c>rg_road_*</c>, lus par
 /// <c>RoadState.gdshaderinc</c>. Cartes relues dans les tampons de l'hôte quand leur révision change, au plus toutes les 0,25 s.
-/// Les ressources Godot ne sont créées que sur le fil de scène.
+/// Les ressources Godot ne sont créées que sur le fil de scène. La gomme (6,9 Mo sur Sebring) est copiée au fil de scène, élargie en RGBA8
+/// sur un fil de fond (Godot convertissait le RGB8 à chaque envoi), puis envoyée à l'image où l'élargissement est fini.
 /// </summary>
 internal sealed class RoadStateTextures
 {
@@ -19,7 +21,10 @@ internal sealed class RoadStateTextures
     private double _elapsed = .25, _waterElapsed = .25;
     private Vector4 _grid, _gridB, _look, _flags;
     private float _wetness, _rainDensity;
-    private byte[] _rubberBytes = [];
+    private byte[] _rubberBytes = [], _rubberRgba = [], _waterBytes = [];
+    private Task? _rubberExpansion;
+    private (int StationCells, int LateralCells, float HalfWidthMeters, int Width, int Height, int Version) _rubberPending = (0, 0, 0, 0, 0, -1);
+    private readonly Action _expandRubber;
 
     /// <summary>Révision de la copie CPU : change à chaque mise à jour de la carte (-1 sans gomme affichée).</summary>
     internal int RubberRevision => _version;
@@ -33,6 +38,7 @@ internal sealed class RoadStateTextures
 
     public RoadStateTextures(StageInfo stage)
     {
+        _expandRubber = () => ExpandRgb(_rubberBytes, _rubberRgba);
         _stage = stage;
         _grid.W = stage.RoadLengthMeters;
         _look.Z = .00028f;
@@ -61,15 +67,26 @@ internal sealed class RoadStateTextures
         if (_stage is null) return;
         _elapsed += delta;
         _waterElapsed += delta;
+        if (_rubberExpansion is { IsCompleted: true } expansion)
+        {
+            _rubberExpansion = null;
+            var pending = _rubberPending;
+            if (expansion.IsCompletedSuccessfully && pending.Version >= 0 && view.Ground.RubberRevision != 0)
+                UploadExpandedRubber(pending.StationCells, pending.LateralCells, pending.HalfWidthMeters, pending.Width, pending.Height, pending.Version);
+        }
         if (_stage.RubberTexture is { } rubberInfo && view.Ground.RubberRevision != 0)
         {
-            if (_elapsed >= .25 && (int)view.Ground.RubberRevision != _version)
+            if (_rubberExpansion is null && _elapsed >= .25 && (int)view.Ground.RubberRevision != _version)
             {
                 _elapsed = 0;
                 ReadOnlySpan<byte> pixels = buffers.RubberTexture;
                 if (_stage.Rubber is { } grid && pixels.Length >= rubberInfo.Width * rubberInfo.Height * 3)
-                    UploadRubber(grid.StationCells, grid.LateralCells, grid.HalfWidthMeters, rubberInfo.Width, rubberInfo.Height, pixels,
+                {
+                    CopyRubber(rubberInfo.Width, rubberInfo.Height, pixels);
+                    _rubberPending = (grid.StationCells, grid.LateralCells, grid.HalfWidthMeters, rubberInfo.Width, rubberInfo.Height,
                         (int)view.Ground.RubberRevision);
+                    _rubberExpansion = Task.Run(_expandRubber);
+                }
             }
         }
         else if (RubberShown) { _flags.X = 0; Publish(FlagsParameter, _flags); RubberShown = false; _version = -1; }
@@ -86,12 +103,39 @@ internal sealed class RoadStateTextures
         else if (WaterShown) { _flags.Y = 0; Publish(FlagsParameter, _flags); WaterShown = false; _waterVersion = -1; }
     }
 
+    /// <summary>Envoi immédiat d'une carte RGB8 (outils de vérification) ; le jeu passe par <see cref="Present"/>, élargissement en tâche de fond.</summary>
     internal void UploadRubber(int stationCells, int lateralCells, float halfWidthMeters, int width, int height, ReadOnlySpan<byte> pixels, int version)
+    {
+        _rubberExpansion?.Wait();
+        _rubberExpansion = null;
+        CopyRubber(width, height, pixels);
+        ExpandRgb(_rubberBytes, _rubberRgba);
+        UploadExpandedRubber(stationCells, lateralCells, halfWidthMeters, width, height, version);
+    }
+
+    private void CopyRubber(int width, int height, ReadOnlySpan<byte> pixels)
     {
         int size = width * height * 3;
         if (_rubberBytes.Length != size) _rubberBytes = new byte[size];
+        if (_rubberRgba.Length != width * height * 4) _rubberRgba = new byte[width * height * 4];
         pixels[..size].CopyTo(_rubberBytes);
-        using Image image = Image.CreateFromData(width, height, false, Image.Format.Rgb8, _rubberBytes);
+    }
+
+    /// <summary>RGB8 vers RGBA8 opaque : la texture se lit par <c>texelFetch(...).rgb</c>, le canal alpha n'est pas lu.</summary>
+    private static void ExpandRgb(ReadOnlySpan<byte> rgb, Span<byte> rgba)
+    {
+        Span<uint> words = MemoryMarshal.Cast<byte, uint>(rgba);
+        if (BitConverter.IsLittleEndian)
+            for (int i = 0, j = 0; i < words.Length; i++, j += 3)
+                words[i] = rgb[j] | (uint)rgb[j + 1] << 8 | (uint)rgb[j + 2] << 16 | 0xFF000000u;
+        else
+            for (int i = 0, j = 0; i < words.Length; i++, j += 3)
+                (rgba[4 * i], rgba[4 * i + 1], rgba[4 * i + 2], rgba[4 * i + 3]) = (rgb[j], rgb[j + 1], rgb[j + 2], 255);
+    }
+
+    private void UploadExpandedRubber(int stationCells, int lateralCells, float halfWidthMeters, int width, int height, int version)
+    {
+        using Image image = Image.CreateFromData(width, height, false, Image.Format.Rgba8, _rubberRgba);
         if (_texture == null || _texture.GetWidth() != width || _texture.GetHeight() != height)
         {
             _texture = ImageTexture.CreateFromImage(image);
@@ -111,7 +155,9 @@ internal sealed class RoadStateTextures
     /// <summary>Carte R8 d'eau déjà repliée par l'hôte.</summary>
     internal void UploadWater(WaterGridInfo layout, int width, int height, ReadOnlySpan<byte> pixels, int version)
     {
-        using Image image = Image.CreateFromData(width, height, false, Image.Format.R8, pixels[..(width * height)].ToArray());
+        if (_waterBytes.Length != width * height) _waterBytes = new byte[width * height];
+        pixels[..(width * height)].CopyTo(_waterBytes);
+        using Image image = Image.CreateFromData(width, height, false, Image.Format.R8, _waterBytes);
         if (_waterTexture == null || _waterTexture.GetWidth() != width || _waterTexture.GetHeight() != height)
         {
             _waterTexture = ImageTexture.CreateFromImage(image);

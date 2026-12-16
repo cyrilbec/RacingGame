@@ -8,6 +8,8 @@ const Verify := preload("verify_vehicle.gd")
 # `--quality` est lu par le jeu au demarrage (RenderQualitySettings) ; `--baseline` s'arrete apres les deux mesures de reference ;
 # `--only` ne garde que les essais dont le libelle contient un des fragments.
 # `--mirror-reference` force tous les miroirs à chaque image, avec les effets de la vue principale (référence pour leurs ablations).
+# `--shadow-casters` remplace les essais par les projeteurs d'ombre : triangles des objets qui projettent une ombre, groupés par chemin
+# dans la scène (lignes OMBRE, puis les plus gros nœuds), puis ombres coupées d'un groupe à la fois en vue cockpit.
 # Une ligne PERF par mesure : duree d'image reelle (moyenne et 99e centile), temps GPU et CPU de rendu (fenetre + sous-viewports),
 # appels de dessin, primitives, temps de _Process, et gain par rapport a la reference cockpit. Ecrit <dossier>/<stage>-<etat>-<qualite>.txt.
 
@@ -18,6 +20,8 @@ const FRAMES := 150
 var _lines := PackedStringArray()
 var _per_frame := Callable()
 var _reference_ms := 0.0
+var _mesh_triangles := {}
+var _family_suffix := RegEx.create_from_string("(_SUB\\d+|_LOD\\d+|_\\d+)+$")
 
 func _initialize() -> void:
 	call_deferred("run")
@@ -52,6 +56,11 @@ func run() -> void:
 		options["render.set.godot_mirror_refresh"] = 1
 		for effect in ["ssao", "ssil", "ssr", "sdfgi", "glow", "volumetric_fog"]:
 			options["render.set.godot_mirror_" + effect] = 2
+	# `--set nom=valeur|nom=valeur` : réglages graphiques fins imposés (render.set.<nom>), par exemple godot_scenery_detail=25.
+	for pair in arg(raw, "--set", "").split("|", false):
+		var parts := pair.split("=")
+		if parts.size() == 2:
+			options["render.set." + parts[0].strip_edges()] = int(parts[1])
 	var birds := arg(raw, "--birds", "")
 	if birds != "":
 		options["wildlife.birds"] = birds
@@ -90,6 +99,8 @@ func run() -> void:
 		roundi(DisplayServer.screen_get_refresh_rate()), DisplayServer.window_get_vsync_mode(), Engine.max_fps])
 	log_birds(game)
 	log_line("INFO  rétroviseurs : " + ("référence, comme la vue principale et à chaque image" if mirror_reference else "défauts du launcher"))
+	if arg(raw, "--set", "") != "":
+		log_line("INFO  réglages imposés : " + arg(raw, "--set", ""))
 	log_line("INFO  chargement %d ms, mémoire textures %d Mio, mémoire vidéo %d Mio" % [load_ms,
 		int(Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED)) >> 20, int(Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED)) >> 20])
 	if not await select_view(cam, 0):
@@ -104,7 +115,13 @@ func run() -> void:
 	for line: String in base["viewports"]:
 		log_line("INFO    " + line)
 
-	if not raw.has("--baseline"):
+	var shadow_casters := raw.has("--shadow-casters")
+	var main_thread := raw.has("--main-thread")
+	if shadow_casters:
+		await measure_shadow_casters(game, cam, arg(raw, "--only", "").to_lower().split("|", false))
+	elif main_thread:
+		await measure_main_thread(float(arg(raw, "--seconds", "20")))
+	elif not raw.has("--baseline"):
 		var only := arg(raw, "--only", "").to_lower().split("|", false)
 		for test: Array in build_tests(game, cam, car, quality):
 			var kept := only.is_empty()
@@ -121,7 +138,7 @@ func run() -> void:
 		await measure("base vue cockpit (fin)", true)
 
 	log_line("PASS  Mesure des postes de rendu")
-	var suffix := "-miroirs-reference" if mirror_reference else ""
+	var suffix := ("-miroirs-reference" if mirror_reference else "") + ("-ombres" if shadow_casters else "") + ("-fil" if main_thread else "")
 	var file := FileAccess.open(output.path_join("%s-%s-%s%s.txt" % [stage, state, quality, suffix]), FileAccess.WRITE)
 	if file != null:
 		file.store_string("\n".join(_lines) + "\n")
@@ -261,7 +278,7 @@ func collect_subviewports(node: Node, into: Array[SubViewport]) -> void:
 		collect_subviewports(child, into)
 
 # Mesure FRAMES images après WARMUP : durée réelle, temps de rendu GPU et CPU (fenêtre, puis somme des sous-viewports actifs), moniteurs.
-func measure(label: String, compare: bool) -> Dictionary:
+func measure(label: String, compare: bool, quiet := false) -> Dictionary:
 	var subs: Array[SubViewport] = []
 	collect_subviewports(root, subs)
 	var main := root.get_viewport_rid()
@@ -310,6 +327,10 @@ func measure(label: String, compare: bool) -> Dictionary:
 	deltas.sort()
 	var p99 := deltas[mini(deltas.size() - 1, int(deltas.size() * 0.99))]
 	var gain := "  gain %+6.2f ms" % (_reference_ms - ms) if compare else ""
+	var result := {"ms": ms, "gpu": (gpu_main + gpu_sub) / FRAMES, "cpu": (cpu_main + cpu_sub) / FRAMES, "tri": primitives / FRAMES,
+		"draws": draws / FRAMES}
+	if quiet:
+		return result
 	log_line("PERF  %-36s %6.2f ms %6.1f i/s  p99 %6.2f  gpu %5.2f + %5.2f  cpu %5.2f + %5.2f  dessins %5d  tri %5d k  process %5.2f%s" % [
 		label, ms, 1000.0 / ms, p99, gpu_main / FRAMES, gpu_sub / FRAMES, cpu_main / FRAMES, cpu_sub / FRAMES,
 		roundi(draws / FRAMES), roundi(primitives / FRAMES / 1000.0), process / FRAMES * 1000.0, gain])
@@ -317,7 +338,176 @@ func measure(label: String, compare: bool) -> Dictionary:
 	for sub: SubViewport in per_sub:
 		if is_instance_valid(sub):
 			viewports.append("sous-viewport %s %s : gpu %.2f ms" % [sub.name, sub.size, float(per_sub[sub]) / FRAMES])
-	return {"ms": ms, "viewports": viewports}
+	result["viewports"] = viewports
+	return result
+
+# Projeteurs d'ombre : triangles par groupe (chemin sous la scène sur deux niveaux, trois pour le groupe le plus lourd), 15 plus gros
+# nœuds, puis ombres coupées par premier niveau de la scène et par famille d'au moins 2 % des triangles (10 au plus), enfin tout le
+# soleil en vue cockpit puis en vue de poursuite (sans rétroviseur). Seuls comptent les nœuds dont la portée de visibilité contient la
+# caméra. Chaque coupure est comparée à une référence mesurée juste avant : la dérive du GPU au fil du passage ne fausse pas l'écart.
+func measure_shadow_casters(game: Node, cam: Camera3D, only: PackedStringArray) -> void:
+	var all: Array = []
+	collect_shadow_casters(game, all)
+	var eye := cam.global_position
+	var casters := all.filter(func(g: GeometryInstance3D) -> bool: return in_visibility_range(g, eye))
+	var counts := {}
+	var total := 0
+	for geometry: GeometryInstance3D in casters:
+		counts[geometry] = triangle_count(geometry)
+		total += counts[geometry]
+	log_line("INFO  projeteurs d'ombre : %d nœuds à portée (%d hors portée de visibilité), %d k triangles (maillages complets, une fois par nœud, sans cascades)" % [
+		casters.size(), all.size() - casters.size(), total / 1000])
+	var tested: Array = []
+	var top := group_casters(game, casters, counts, func(path: PackedStringArray) -> String: return path[0])
+	for key: String in sorted_keys(top):
+		log_group(key, top[key], total)
+		if int(top[key]["triangles"]) * 50 >= total:
+			tested.append([key] + shadow_off(top[key]["nodes"]))
+	var families := group_casters(game, casters, counts, family_key)
+	var keys := sorted_keys(families)
+	for i in mini(25, keys.size()):
+		log_group("  " + keys[i], families[keys[i]], total)
+		if int(families[keys[i]]["triangles"]) * 50 >= total and i < 10:
+			tested.append([keys[i]] + shadow_off(families[keys[i]]["nodes"]))
+	var heaviest := casters.duplicate()
+	heaviest.sort_custom(func(a: Node, b: Node) -> bool: return int(counts[a]) > int(counts[b]))
+	for i in mini(15, heaviest.size()):
+		log_line("NOEUD %8d k tri  %s" % [int(counts[heaviest[i]]) / 1000, game.get_path_to(heaviest[i])])
+	# Matériaux (nom de ressource, clé des règles `shadows` de materials_look.json) : triangles des surfaces de MeshInstance3D.
+	var materials := material_casters(casters)
+	var names := sorted_keys(materials)
+	for i in mini(20, names.size()):
+		log_line("MATIERE %-54s %6d nœuds %8d k tri %5.1f %%" % [names[i], (materials[names[i]]["nodes"] as Array).size(),
+			int(materials[names[i]]["triangles"]) / 1000, 100.0 * int(materials[names[i]]["triangles"]) / maxi(total, 1)])
+		if int(materials[names[i]]["triangles"]) * 50 >= total and i < 6:
+			tested.append(["matériau " + names[i]] + shadow_off(materials[names[i]]["nodes"]))
+	var sun := game.find_child("Sun", true, false) as DirectionalLight3D
+	if sun != null:
+		tested.append(["toutes les ombres du soleil"] + toggle(sun, "shadow_enabled", false))
+	for entry: Array in tested:
+		if kept(entry[0], only):
+			await shadow_cut(entry)
+	if sun != null and kept("toutes les ombres du soleil (vue poursuite)", only) and await select_view(cam, 0):
+		await shadow_cut(["toutes les ombres du soleil (vue poursuite)"] + toggle(sun, "shadow_enabled", false))
+
+func kept(label: String, only: PackedStringArray) -> bool:
+	if only.is_empty():
+		return true
+	for fragment in only:
+		if label.to_lower().contains(fragment):
+			return true
+	return false
+
+# Projeteurs par matériau de surface : {nom: {nodes, triangles}} ; un nœud compte dans chacun de ses matériaux.
+func material_casters(casters: Array) -> Dictionary:
+	var materials := {}
+	for geometry: GeometryInstance3D in casters:
+		var instance := geometry as MeshInstance3D
+		if instance == null or not (instance.mesh is ArrayMesh):
+			continue
+		var mesh := instance.mesh as ArrayMesh
+		for s in mesh.get_surface_count():
+			var material := instance.get_active_material(s)
+			var name := material.resource_name if material != null and material.resource_name != "" else "(sans nom)"
+			if not materials.has(name):
+				materials[name] = {"nodes": [], "triangles": 0}
+			if not (materials[name]["nodes"] as Array).has(instance):
+				materials[name]["nodes"].append(instance)
+			var indices := mesh.surface_get_array_index_len(s)
+			materials[name]["triangles"] = int(materials[name]["triangles"]) + (indices if indices > 0 else mesh.surface_get_array_len(s)) / 3
+	return materials
+
+func shadow_cut(entry: Array) -> void:
+	var base := await measure("", false, true)
+	(entry[1] as Callable).call()
+	var cut := await measure("", false, true)
+	(entry[2] as Callable).call()
+	log_line("COUPE %-56s tri %+7d k  gpu %+6.2f ms  cpu %+6.2f ms  dessins %+5d  (référence %d k tri, gpu %.2f ms)" % [
+		entry[0], roundi((cut["tri"] - base["tri"]) / 1000.0), cut["gpu"] - base["gpu"], cut["cpu"] - base["cpu"],
+		roundi(cut["draws"] - base["draws"]), roundi(base["tri"] / 1000.0), base["gpu"]])
+
+# Portée de visibilité (distance de la caméra au centre de la boîte englobante) : un nœud hors portée n'est ni dessiné ni ombré.
+func in_visibility_range(geometry: GeometryInstance3D, eye: Vector3) -> bool:
+	var distance := eye.distance_to(geometry.global_transform * geometry.get_aabb().get_center())
+	if geometry.visibility_range_end > 0.0 and distance > geometry.visibility_range_end + geometry.visibility_range_end_margin:
+		return false
+	return distance >= geometry.visibility_range_begin - geometry.visibility_range_begin_margin
+
+# Famille d'un nœud : chemin parent sur deux niveaux, puis nom sans suffixes numériques (`SEBRING_6_0038` → `SEBRING`, `tyre_pile_5_3_LOD0` → `tyre_pile`).
+func family_key(path: PackedStringArray) -> String:
+	var parent := "/".join(path.slice(0, mini(2, path.size() - 1)))
+	return (parent + "/" if parent != "" else "") + _family_suffix.sub(path[path.size() - 1], "")
+
+func collect_shadow_casters(node: Node, into: Array) -> void:
+	for child in node.get_children():
+		var geometry := child as GeometryInstance3D
+		if geometry != null and geometry.is_visible_in_tree() and geometry.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:
+			into.append(geometry)
+		collect_shadow_casters(child, into)
+
+# Groupes de projeteurs par clé calculée sur leur chemin sous la scène : {clé: {nodes, triangles}}.
+func group_casters(game: Node, casters: Array, counts: Dictionary, key_of: Callable) -> Dictionary:
+	var groups := {}
+	for geometry: Node in casters:
+		var key: String = key_of.call(str(game.get_path_to(geometry)).split("/"))
+		if not groups.has(key):
+			groups[key] = {"nodes": [], "triangles": 0}
+		groups[key]["nodes"].append(geometry)
+		groups[key]["triangles"] = int(groups[key]["triangles"]) + int(counts[geometry])
+	return groups
+
+func sorted_keys(groups: Dictionary) -> Array:
+	var keys := groups.keys()
+	keys.sort_custom(func(a: String, b: String) -> bool: return int(groups[a]["triangles"]) > int(groups[b]["triangles"]))
+	return keys
+
+func log_group(label: String, group: Dictionary, total: int) -> void:
+	var triangles := int(group["triangles"])
+	log_line("OMBRE %-58s %6d nœuds %8d k tri %5.1f %%" % [label, (group["nodes"] as Array).size(), triangles / 1000,
+		100.0 * triangles / maxi(total, 1)])
+
+# Coupe puis rétablit les ombres d'un ensemble de nœuds : [appliquer, rétablir].
+func shadow_off(nodes: Array) -> Array:
+	var previous: Array = []
+	for node: GeometryInstance3D in nodes:
+		previous.append(node.cast_shadow)
+	var apply := func() -> void:
+		for node: Variant in nodes:
+			if is_instance_valid(node):
+				(node as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var restore := func() -> void:
+		for i in nodes.size():
+			if is_instance_valid(nodes[i]):
+				(nodes[i] as GeometryInstance3D).cast_shadow = previous[i]
+	return [apply, restore]
+
+# Triangles d'un nœud : maillage complet (index, sinon sommets), multiplié par les instances visibles d'un MultiMesh.
+func triangle_count(geometry: GeometryInstance3D) -> int:
+	if geometry is MeshInstance3D:
+		return mesh_triangles((geometry as MeshInstance3D).mesh)
+	if geometry is MultiMeshInstance3D:
+		var multimesh := (geometry as MultiMeshInstance3D).multimesh
+		if multimesh == null:
+			return 0
+		var instances := multimesh.visible_instance_count if multimesh.visible_instance_count >= 0 else multimesh.instance_count
+		return mesh_triangles(multimesh.mesh) * instances
+	return 0
+
+func mesh_triangles(mesh: Mesh) -> int:
+	if mesh == null:
+		return 0
+	if _mesh_triangles.has(mesh):
+		return _mesh_triangles[mesh]
+	var triangles := 0
+	if mesh is ArrayMesh:
+		var array_mesh := mesh as ArrayMesh
+		for s in array_mesh.get_surface_count():
+			var indices := array_mesh.surface_get_array_index_len(s)
+			triangles += (indices if indices > 0 else array_mesh.surface_get_array_len(s)) / 3
+	else:
+		triangles = mesh.get_faces().size() / 3
+	_mesh_triangles[mesh] = triangles
+	return triangles
 
 # Oiseaux (plan 64) : presence du champ, groupes et instances visibles (0 groupe et 0 noeud quand la densite est Aucun).
 func log_birds(game: Node) -> void:
@@ -329,6 +519,124 @@ func log_birds(game: Node) -> void:
 	for node in field.get_children():
 		visible_total += (node as MultiMeshInstance3D).multimesh.visible_instance_count
 	log_line("INFO  oiseaux : %d groupes, %d instances visibles" % [field.get_child_count(), visible_total])
+
+# Fil principal, en vue cockpit : chaque itération du moteur découpée par ses signaux. physique = du premier pas physique à
+# process_frame ; process = de process_frame au début du rendu (_Process des nœuds, dont RacingGameRoot) ; rendu = travail CPU du
+# serveur de rendu, attente du GPU comprise s'il est en retard ; reste = de la fin du rendu à l'itération suivante (présentation,
+# entrées, audio). Ligne « FIL   début » avec le PID, pour qu'un échantillonneur (dotnet-trace) s'attache pendant la fenêtre.
+var _mt_start := 0
+var _mt_process := 0
+var _mt_pre := 0
+var _mt_post := 0
+var _mt_steps := 0
+var _mt_open := false
+var _mt_rows: Array[PackedFloat64Array] = []
+
+func measure_main_thread(seconds: float) -> void:
+	var main := root.get_viewport_rid()
+	RenderingServer.viewport_set_measure_render_time(main, true)
+	var subs: Array[SubViewport] = []
+	collect_subviewports(root, subs)
+	for sub in subs:
+		RenderingServer.viewport_set_measure_render_time(sub.get_viewport_rid(), true)
+	physics_frame.connect(_on_mt_physics)
+	process_frame.connect(_on_mt_process)
+	RenderingServer.frame_pre_draw.connect(_on_mt_pre_draw)
+	RenderingServer.frame_post_draw.connect(_on_mt_post_draw)
+	log_line("FIL   début, pid %d, %.0f s" % [OS.get_process_id(), seconds])
+	var gpu := 0.0
+	var cpu := 0.0
+	var setup := 0.0
+	var samples := 0
+	var end := Time.get_ticks_msec() + int(seconds * 1000.0)
+	while Time.get_ticks_msec() < end:
+		await process_frame
+		setup += RenderingServer.get_frame_setup_time_cpu()
+		cpu += RenderingServer.viewport_get_measured_render_time_cpu(main)
+		gpu += RenderingServer.viewport_get_measured_render_time_gpu(main)
+		for sub in subs:
+			if is_instance_valid(sub) and sub.render_target_update_mode != SubViewport.UPDATE_DISABLED:
+				gpu += RenderingServer.viewport_get_measured_render_time_gpu(sub.get_viewport_rid())
+				cpu += RenderingServer.viewport_get_measured_render_time_cpu(sub.get_viewport_rid())
+		samples += 1
+	physics_frame.disconnect(_on_mt_physics)
+	process_frame.disconnect(_on_mt_process)
+	RenderingServer.frame_pre_draw.disconnect(_on_mt_pre_draw)
+	RenderingServer.frame_post_draw.disconnect(_on_mt_post_draw)
+	log_line("FIL   fin, %d images ; moyennes : gpu %.2f ms et cpu %.2f ms (fenêtre et sous-viewports), préparation de la scène %.2f ms" % [
+		_mt_rows.size(), gpu / maxi(samples, 1), cpu / maxi(samples, 1), setup / maxi(samples, 1)])
+	if _mt_rows.is_empty():
+		return
+	var names := ["physique", "process", "rendu", "reste", "image"]
+	var totals := PackedFloat64Array()
+	for row in _mt_rows:
+		totals.append(row[4])
+	var sorted := totals.duplicate()
+	sorted.sort()
+	var median := sorted[sorted.size() / 2]
+	for column in names.size():
+		var values := PackedFloat64Array()
+		for row in _mt_rows:
+			values.append(row[column] / 1000.0)
+		values.sort()
+		var sum := 0.0
+		for value in values:
+			sum += value
+		log_line("FIL   %-9s moyenne %6.2f ms  médiane %6.2f  p99 %6.2f  max %6.2f" % [names[column], sum / values.size(),
+			values[values.size() / 2], values[mini(values.size() - 1, int(values.size() * 0.99))], values[values.size() - 1]])
+	var steps := 0.0
+	for row in _mt_rows:
+		steps += row[5]
+	log_line("FIL   pas physiques par image %.2f" % (steps / _mt_rows.size()))
+	# Pics : images de plus de 1,5 fois la médiane, moyenne de chaque segment sur ces images et les 8 pires en détail.
+	var spikes: Array[PackedFloat64Array] = []
+	for row in _mt_rows:
+		if row[4] > median * 1.5:
+			spikes.append(row)
+	log_line("FIL   pics (> %.2f ms) : %d sur %d images" % [median * 1.5 / 1000.0, spikes.size(), _mt_rows.size()])
+	if spikes.is_empty():
+		return
+	var mean := PackedStringArray()
+	for column in names.size():
+		var sum := 0.0
+		for row in spikes:
+			sum += row[column]
+		mean.append("%s %.2f" % [names[column], sum / spikes.size() / 1000.0])
+	log_line("FIL   pics, moyenne : " + ", ".join(mean))
+	spikes.sort_custom(func(a: PackedFloat64Array, b: PackedFloat64Array) -> bool: return a[4] > b[4])
+	for row in spikes.slice(0, 8):
+		log_line("FIL   pic %6.2f ms : physique %5.2f (%d pas), process %5.2f, rendu %5.2f, reste %5.2f" % [row[4] / 1000.0,
+			row[0] / 1000.0, int(row[5]), row[1] / 1000.0, row[2] / 1000.0, row[3] / 1000.0])
+
+# Une itération commence au premier pas physique, ou à process_frame s'il n'y en a pas ; l'itération précédente est alors close.
+func mt_begin() -> void:
+	var now := Time.get_ticks_usec()
+	# La connexion se fait en cours d'itération : la première n'a pas de début, elle est ignorée.
+	if _mt_start > 0 and _mt_pre > 0 and _mt_post > 0:
+		_mt_rows.append(PackedFloat64Array([_mt_process - _mt_start, _mt_pre - _mt_process, _mt_post - _mt_pre, now - _mt_post,
+			now - _mt_start, _mt_steps]))
+	_mt_start = now
+	_mt_steps = 0
+	_mt_pre = 0
+	_mt_post = 0
+	_mt_open = true
+
+func _on_mt_physics() -> void:
+	if not _mt_open:
+		mt_begin()
+	_mt_steps += 1
+
+func _on_mt_process() -> void:
+	if not _mt_open:
+		mt_begin()
+	_mt_process = Time.get_ticks_usec()
+
+func _on_mt_pre_draw() -> void:
+	_mt_pre = Time.get_ticks_usec()
+
+func _on_mt_post_draw() -> void:
+	_mt_post = Time.get_ticks_usec()
+	_mt_open = false
 
 func log_line(line: String) -> void:
 	print(line)

@@ -10,9 +10,18 @@ public static class VergeMap
 
     public static byte[] Build(ReadOnlySpan<float> triangles, Vector2 origin)
     {
+        byte[] bytes = new byte[Texels * Texels];
+        BuildInto(triangles, origin, new float[Texels * Texels], bytes);
+        return bytes;
+    }
+
+    /// <summary>Comme <see cref="Build"/>, dans des tampons fournis (<see cref="Texels"/>² chacun) : aucune allocation.</summary>
+    public static void BuildInto(ReadOnlySpan<float> triangles, Vector2 origin, Span<float> distance, Span<byte> bytes)
+    {
         const float far = 1e6f, diagonal = 1.4142135f;
-        float[] distance = new float[Texels * Texels];
-        Array.Fill(distance, far);
+        distance = distance[..(Texels * Texels)];
+        bytes = bytes[..(Texels * Texels)];
+        distance.Fill(far);
         for (int t = 0; t + 5 < triangles.Length; t += 6)
         {
             float ax = (triangles[t] - origin.X) / TexelMeters, az = (triangles[t + 1] - origin.Y) / TexelMeters;
@@ -46,7 +55,6 @@ public static class VergeMap
             }
             distance[k] = d;
         }
-        byte[] bytes = new byte[Texels * Texels];
         for (int j = Texels - 1; j >= 0; j--)
         for (int i = Texels - 1; i >= 0; i--)
         {
@@ -64,6 +72,5 @@ public static class VergeMap
             float meters = d <= 0f ? 0f : MathF.Max(0f, d - 0.5f) * TexelMeters;
             bytes[k] = (byte)Math.Clamp((int)MathF.Round(meters / MaxMeters * 255f), 0, 255);
         }
-        return bytes;
     }
 }

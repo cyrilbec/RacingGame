@@ -4,10 +4,13 @@ using NVector3 = System.Numerics.Vector3;
 
 namespace RacingGame.Client.Godot.Track;
 
-/// <summary>Session-local, bounded skid ribbon meshes, updated on the scene thread.</summary>
+/// <summary>
+/// Session-local, bounded skid ribbon meshes, updated on the scene thread. A chunk that changed is rebuilt whole: small chunks
+/// (64 × 512 quads, same total as 16 × 2048) keep that rebuild and its allocations four times smaller while a ribbon grows.
+/// </summary>
 public partial class SkidMarkRenderer : Node3D
 {
-    public const int ChunkCount = 16, QuadsPerChunk = 2048;
+    public const int ChunkCount = 64, QuadsPerChunk = 512;
     private sealed class Chunk
     {
         public readonly List<Vector3> Vertices = [];
@@ -26,6 +29,7 @@ public partial class SkidMarkRenderer : Node3D
     private readonly SkidPointView?[] _previousPoints = new SkidPointView?[4];
     private readonly bool[] _previousStartsStrip = new bool[4];
     private int _current;
+    private readonly HashSet<Chunk> _dirty = [];
     public int QuadCount => _chunks.Sum(c => c.Count);
 
     public override void _Ready()
@@ -45,7 +49,8 @@ public partial class SkidMarkRenderer : Node3D
     /// </summary>
     public void Drain(ReadOnlySpan<SkidPointView> points)
     {
-        HashSet<Chunk> dirty = [];
+        HashSet<Chunk> dirty = _dirty;
+        dirty.Clear();
         foreach (SkidPointView point in points)
         {
             int wheel = (int)(point.RibbonId % 4u);
@@ -85,7 +90,12 @@ public partial class SkidMarkRenderer : Node3D
         int start = chunk.Vertices.Count;
         NVector3 heading = new(b.Position.X - a.Position.X, 0f, b.Position.Z - a.Position.Z);
         AddEnd(chunk, a, heading, 0, aStartsStrip); AddEnd(chunk, b, heading, 1, false);
-        chunk.Indices.AddRange([start, start + 2, start + 1, start + 1, start + 2, start + 3]);
+        chunk.Indices.Add(start);
+        chunk.Indices.Add(start + 2);
+        chunk.Indices.Add(start + 1);
+        chunk.Indices.Add(start + 1);
+        chunk.Indices.Add(start + 2);
+        chunk.Indices.Add(start + 3);
         return start;
     }
 

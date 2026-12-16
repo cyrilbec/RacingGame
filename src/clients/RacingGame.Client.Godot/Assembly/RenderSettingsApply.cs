@@ -126,6 +126,9 @@ internal static class RenderSettingsApply
                     break; // lus par la sonde de carrosserie (RenderQualitySettings.BodyProbe*)
                 case HostRenderSetting.GodotVegetationSector:
                     break; // lu à la pose des arbres (VegetationField)
+                case HostRenderSetting.GodotSceneryDetail:
+                case HostRenderSetting.GodotSceneryDistance:
+                    break; // lus au chargement du circuit (StageMaterials.ApplyScenery)
                 case HostRenderSetting.GodotOcclusionCulling:
                     viewport.UseOcclusionCulling = RenderQualitySettings.OcclusionCulling;
                     break;
