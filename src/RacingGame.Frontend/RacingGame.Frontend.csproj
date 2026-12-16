@@ -5,6 +5,7 @@
   </PropertyGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="RacingGame.Physics.Headless" />
+    <InternalsVisibleTo Include="RacingGame.Frontend.Tests" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\RacingGame.Controls\RacingGame.Controls.csproj" />
