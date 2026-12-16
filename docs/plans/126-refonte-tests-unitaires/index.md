@@ -40,6 +40,10 @@ emporte.
 - Prompt 06 : échec préexistant « matrices de couleur sur les matériaux multicouches » (regex CRLF, Skip) ; `doublons-formules.txt` dans `Data/`.
 - Prompt 07 : 86 sites (95 libellés) portés dans `Physics.Tests` (96 tests, 1 Skip préexistant « moteur : frottements, manifeste du bloc friction ») ; 0 registre supprimé ; `DamageScenarios` scindé (RG0008).
 - Prompt 07 : `CheckFilter` et `SuiteRunner.Fingerprint` restent `reste:banc` ; un fichier partagé avec un site restant part dans Harness ; `InternalsVisibleTo Harness` existe sur Physics et Session.
+- Prompt 08 : 90 sites (96 libellés) portés dans `Physics.Tests` (192 tests, 2 Skip préexistants : « fiche cible comportementale : g latéral » et « optimal : export identification ») ; 0 registre supprimé ; `gel` passé en `reste:banc`.
+- Prompt 08 : un test qui appelle `CalibrationQss` pose lui-même `CalibrationQss.LoadStage` ; les membres `internal` utilisés par l'
+'
+ancienne suite sont devenus `public`.
 
 ## Prompts
 
@@ -50,6 +54,6 @@ emporte.
 - [Prompt 05 — Tests d'architecture : projets, contrat d'hôte, état statique](prompt-05.md) — Fait — dépend de 04
 - [Prompt 06 — Tests d'architecture : frontière client et présentation](prompt-06.md) — Fait — dépend de 05
 - [Prompt 07 — Unitaires de Physics, lot A](prompt-07.md) — Fait — dépend de 02
-- [Prompt 08 — Unitaires de Physics, lot B](prompt-08.md) — À faire — dépend de 07
+- [Prompt 08 — Unitaires de Physics, lot B](prompt-08.md) — Fait — dépend de 07
 - [Prompt 09 — Unitaires des autres assemblages](prompt-09.md) — À faire — dépend de 08
 - [Prompt 10 — Finalisation](prompt-10.md) — À faire — dépend de 06, 09
