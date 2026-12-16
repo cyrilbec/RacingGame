@@ -27,6 +27,8 @@ Objectif : zéro collecte du ramasse-miettes sur 60 s de roulage Godot en régim
 - Prompt 03 : `BindingResolver.Resolve(profile, samples, reuse)` à 0 octet sur 2 000 appels, égal au bit à la référence (6 jeux, 3 profils) ; `DeviceMatcher.ResolveExact` dans le chemin par image ; le prompt 04 appelle la surcharge `reuse` avec une instance conservée dans `DrivingCommandMapper`. Palier complet non rejoué après le dernier correctif du 03 : rejoué au 04, vert (hors 7 `ImpactAudioTests`).
 - Prompt 04 : `DrivingCommandMapper.Map` à 0 octet sur 2 000 appels (profils A et B, 17,2 et 20,4 Mo avant) : tampons en champs, variantes de `CommandGates` en tampon, `ControlCatalog.IsAvailable(action, mode)` ; `GatePedals` alloue encore tant qu'une pédale n'est pas armée (voulu).
 - Prompt 04 : pièges à éviter : `Enum.HasFlag` boxe en Debug (masque) ; une fermeture capturée à l'entrée d'une méthode alloue même si le lambda n'est pas pris (sortir le lambda) ; prédicats créés une fois au constructeur.
+- Prompt 05 : `UpdateControls` + `Tick` à 0 octet sur 1 800 images (832 o/image avant) ; préremplissage du rejeu = clamp(ceil(300·Hz/1024), 16, 64 Mo/(1024·88)) = 293 blocs à 1 000 Hz (26,4 Mo), surcoût de `Compose` ≈ 6 ms ; `ReplayRecorder.ReserveCap` devient une propriété ; durée du palier inchangée (b409b855).
+- Prompt 05 : pièges : `GatePedals` copiait les échantillons tant qu'une pédale n'était pas armée (copie en réserve par appareil) ; comparer `ControlDevice` par valeur ; `VehicleSettingsLibrary.Get` copie le record à chaque appel (`VehicleSettingsSession.Selection` en cache).
 
 ## Prompts
 
@@ -34,7 +36,7 @@ Objectif : zéro collecte du ramasse-miettes sur 60 s de roulage Godot en régim
 - [Prompt 02 — Sondes Godot et mesure de base](prompt-02.md) — À faire — dépend de 01 — exclusif machine
 - [Prompt 03 — Résolution des liaisons sans allocation](prompt-03.md) — Fait — dépend de 01
 - [Prompt 04 — Portes de commande et mappeur sans allocation](prompt-04.md) — Fait — dépend de 03
-- [Prompt 05 — Hôte : enregistreur et image sans allocation](prompt-05.md) — À faire — dépend de 04
+- [Prompt 05 — Hôte : enregistreur et image sans allocation](prompt-05.md) — Fait — dépend de 04
 - [Prompt 06 — Godot : film d'eau, matériaux de carrosserie, traces de pneus](prompt-06.md) — À faire — dépend de 02
 - [Prompt 07 — Godot : textes UTF-8 en cache](prompt-07.md) — À faire — dépend de 06
 - [Prompt 08 — Godot : herbe étalée et sans allocation](prompt-08.md) — À faire — dépend de 07 — exclusif machine
