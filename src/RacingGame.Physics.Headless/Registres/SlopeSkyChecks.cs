@@ -49,8 +49,6 @@ internal static class SlopeSkyChecks
         c.Run("host : frameview (tailles, absence de référence, cas Unreal, ordre des roues, version, zéro allocation)", FrameViewScenarios.Verify);
         c.Run("host : gamehost (Create, Start, 120 Tick, zéro allocation, Dispose sans thread, empreinte au bit contre SessionComposer)", GameHostScenarios.Verify);
         c.Run("host : gamehost, peluche (volumes de contact renvoyés à chaque image : même état qu'après un envoi unique)", FrontiereClientScenarios.VerifyKeychainContactsResent);
-        c.Run("architecture : dépendances des projets", ArchitectureScenarios.Verify);
-        c.Run("architecture : composants (dossier = espace de noms)", ArchitectureScenarios.VerifyComponents);
         c.Run("garde-fous : builds négatifs de G1 à G7 et témoins conformes", GardeFousScenarios.Verify);
     }
 }

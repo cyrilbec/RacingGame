@@ -13,8 +13,7 @@ src/RacingGame.Physics.Headless/VirtualClock.cs	*
 tools/native/bench/rg_win_keys.h	natif :
 src/RacingGame.Host.Native/include/**	natif :|client de référence :
 tools/reference_client/**	client de référence :
-src/RacingGame.Host.Native/**	natif :|architecture
-src/RacingGame.Launcher/**	frontière : launcher|architecture
+src/RacingGame.Host.Native/**	natif :
 **/*.csproj	*
 src/RacingGame.Physics/VehicleSimulator.Tires.cs	pneu|émissions :|plats de pneu|déformations de pneus|dévers
 src/RacingGame.Physics.Headless/TireContactSlopeScenarios.cs	dévers
@@ -27,7 +26,7 @@ src/RacingGame.Physics/Track/**	drainage|eau sur la piste|sebring
 src/RacingGame.Physics/Presentation/**	mouvements de la tête|interpolation|instantané
 src/RacingGame.Physics/Dashboard/**	tableau de bord|cockpit
 src/RacingGame.Physics/Configuration/**	json|contrat des véhicules|manifeste
-src/RacingGame.Physics/Contracts/**	frontière|architecture|json
+src/RacingGame.Physics/Contracts/**	frontière|json
 src/RacingGame.Physics/Threading/**	cadence|temps réel|Fréquence FFB
 src/RacingGame.AI/**	IA :|Replay :|adversaires
 src/RacingGame.Audio.Fmod/**	audio FMOD Studio|conditionnement audio
@@ -36,18 +35,15 @@ src/RacingGame.Controls.DirectInput/**	runtime DirectInput|profils, affectations
 src/RacingGame.Controls/**	commandes|clavier|transmission|profils, affectations
 src/RacingGame.ForceFeedback/**	retour de force|FFB :
 src/RacingGame.Frontend/**	frontend :|réglages utilisateur
-src/RacingGame.Host/Controls/**	contrôles :|frontière|architecture
-src/RacingGame.Host/Link/**	lien :|pause :|options :|frontière|architecture
-src/RacingGame.Host/Session/EngineSession*.cs	lien :|pause :|options :|frontière|architecture
-src/RacingGame.Host/PauseArbiter.cs	pause :|frontière|architecture
-src/RacingGame.Host/InputRouter.cs	pause :|frontière|architecture
-src/RacingGame.Host/HostKeys.cs	pause :|frontière|architecture
-src/RacingGame.Host/Options/**	options :|frontière|architecture
-src/RacingGame.Host/Session/**	options :|frontière|architecture
-src/RacingGame.Host/**	host :|frontière|architecture
+src/RacingGame.Host/Controls/**	contrôles :|frontière
+src/RacingGame.Host/Link/**	lien :|pause :|options :|frontière
+src/RacingGame.Host/Session/EngineSession*.cs	lien :|pause :|options :|frontière
+src/RacingGame.Host/PauseArbiter.cs	pause :|frontière
+src/RacingGame.Host/InputRouter.cs	pause :|frontière
+src/RacingGame.Host/HostKeys.cs	pause :|frontière
+src/RacingGame.Host/Options/**	options :|frontière
+src/RacingGame.Host/Session/**	options :|frontière
+src/RacingGame.Host/**	host :|frontière
 src/RacingGame.Session/**	composition de session|adversaires|Replay :
-content/**	options : contenu|frontière|architecture|frontend :
-src/clients/RacingGame.Client.Godot/**	frontière|architecture|frontend :
-tests/godot/verify_*.gd	architecture
-tools/*.py	architecture
-tools/content/*.py	architecture
+content/**	options : contenu|frontière|frontend :
+src/clients/RacingGame.Client.Godot/**	frontière|frontend :

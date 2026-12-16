@@ -102,8 +102,6 @@ adversaires parallèles : identiques au bit à la série (30 adversaires IA, cir
 adversaires parallèles : identiques au bit à la série (31 adversaires IA dont un hors route, série forcée, mêmes conditions)
 aide clavier selon la surface et fronts du volant
 aquaplanage gradué : λ croît entre 0,5, 1,0 et 2,5 mm d'eau (saturation)
-architecture : composants (dossier = espace de noms)
-architecture : dépendances des projets
 assemblage partagé de la piste et de la pose de départ
 audio FMOD : DLL préchargées d’un autre dossier (hôte sous Unreal), une seule copie utilisée
 audio FMOD Studio : bornes des paramètres, rupteur, rapport unique, glissement, bascule de caméra, manifeste Porsche
@@ -246,14 +244,9 @@ consommation de carburant et voyant de réserve
 constantes physiques des pneus dans le manifeste : défauts à l’identique, surcharges, valeurs refusées
 contacts de caisse : roues dans l'enveloppe des sphères face à un mur, tous les véhicules
 contrat d'hôte : 0 octet par Tick (session de la fabrique, client factice sur le contrat seul)
-contrat d'hôte : adaptateur natif (contrat seul, 60 exports, racine NativeAOT)
-contrat d'hôte : assemblage de données (aucune référence, types de données et interfaces seulement)
 contrat d'hôte : aucune exception sans plan (ReadElsewhere et NotRead)
 contrat d'hôte : composition (racine chargée par nom, même identité de type, session ouverte par IHostFactory)
 contrat d'hôte : constantes de scène (copies du contrat égales aux valeurs du cœur)
-contrat d'hôte : interfaces implémentées (une seule implémentation sealed dans l'hôte)
-contrat d'hôte : jetons interdits (contrat, client Godot, client factice, adaptateur)
-contrat d'hôte : références des clients (fermeture des ProjectReference, interdits du csproj)
 contrat des véhicules : chaque package se charge, se pose, accélère, freine, tourne, couple FFB borné
 contrat du solveur natif : mesures de roue et couple de direction
 contrat manifeste : visual.hoodCamera (bloc complet du contrat lu, défauts partiels, sans mount, bornes refusées dont mount.pitchHz 200)
@@ -366,7 +359,6 @@ frontend : réglages (aller-retour JSON, fichier absent et JSON corrompu ramené
 frontière : Godot lit les réglages de vue par la vue (aucun jeton de lecture hors vue dans les sources de Godot)
 frontière : Godot ne lit pas materials_look.json (jetons hors liste justifiée, chaque propriété de Roles et Values lue par Godot)
 frontière : Unreal ne lit pas materials_look.json (tools/unreal/*.py)
-frontière : accès directs du client (aucun jeton interdit, comparaison pure)
 frontière : adversaires (GameHost avec 3 adversaires : OpponentCount, SessionInfo.Opponents, poses finies, roues, 0 octet par Tick)
 frontière : aucun client ne cite l'autre (aucune source Unreal ne nomme un fichier ou un type de Godot, aucune source Godot un fichier ou un type d'Unreal ; auto-test sur des citations fictives)
 frontière : aucune exception transitoire (aucune valeur de table ne contient « transitoire », aucune table PendingPlan*)
@@ -379,7 +371,6 @@ frontière : clavier de l'hôte (62 éléments, profil par défaut, HostOptions 
 frontière : client Godot sans fichier de contenu (aucun nom de content/ hors liste admise, JSON lu par les seuls fichiers admis ; src/clients/RacingGame.Client.Godot hors jonctions de contenu)
 frontière : client Unreal sans règle (aucun jeton supprimé, aucun fichier de contenu lu par un script, JSON lu par les seuls fichiers admis ; Unreal, tools/unreal, tools/reference_client)
 frontière : client factice (ProbeClient : RacingGame.Host seul, 10 s en pluie, collision, reset ; 0 octet par Tick et par lecture)
-frontière : client image seule (aucun réglage, FMOD ni catalogue)
 frontière : constantes de présentation (chaque constante lue par les deux clients, anciens noms absents)
 frontière : couverture du contrat (Godot) (chaque export de rg_host.h et chaque option de session utilisés, hors catégories fermées et dérogations)
 frontière : couverture du contrat (Unreal) (chaque export de rg_host.h et chaque option de session utilisés, hors catégories fermées et dérogations)
@@ -387,7 +378,6 @@ frontière : densité de l'herbe (table publiée = loi de référence à 0,01 pr
 frontière : dégâts des adversaires (non calculés par la session, documentés)
 frontière : dégâts lus par tous les clients (bloc Damage, décisions en attente)
 frontière : formules en double (aucun littéral numérique caractéristique commun aux deux clients ; auto-test sur l'ancienne loi de phase de la lune)
-frontière : launcher (aucun jeton de projet interdit, Host seule référence)
 frontière : matrices de couleur (cas de référence, bornes, clés absentes, quatre circuits)
 frontière : matrices de couleur sur les matériaux multicouches (calque RoadTone : shader Godot, maître et import Unreal)
 frontière : meteo publiee(nuages et température de WeatherView, interpolés à t = 50 s ; 0,2 et 20 sans chronologie)
@@ -395,11 +385,9 @@ frontière : particules (rendus des deux clients alimentés par ParticleSpawns s
 frontière : refus de rapport (motif publié dans FrameView.GearDiagnostic et HostBuffers)
 frontière : rejeu (Espace, PageUp, PageDown, Retour arrière)
 frontière : rejeu refusé au lancement (erreur rendue par la session, aucun processus démarré)
-frontière : références du client (ProjectReference contre la liste attendue)
 frontière : réglages d'image par moteur (look.render : quatre circuits, bornes, clés absentes)
 frontière : rôles de la description (listes égales aux anciennes expressions de Godot ; sebring, sebring, road_atlanta, daytona, long_beach)
 frontière : scène de véhicule : données de model.tscn pour Unreal (dimensions cibles, groupe de volant, transformations des nœuds ; valeurs en dur, chaque voiture)
-frontière : surface de l'hôte (réflexion : aucun type de Physics, Session, Frontend dans une signature publique)
 frontière : table de densité de l'herbe (taille du shader Godot et du matériau Unreal = SceneConstants.GrassDensitySamples)
 frontière : valeurs de la description (champs égaux aux valeurs de Godot ; sebring, sebring, road_atlanta, daytona, long_beach)
 frontière : écrivain unique (chaque champ de premier niveau de FrameView a un seul écrivain : table statique disjointe, octets modifiés par chaque Publish déclarés, table fictive à deux écrivains refusée)
@@ -511,7 +499,6 @@ mouvement caméra : calcul (repos, directions, choc, intensité, cadence, zéro 
 mouvement caméra : hôte (décalage de pose par vue, intensité 0 au bit, habitacle stable sur terrain plat)
 mouvement de caisse : repos, accélération et validité
 mouvements de la tête du pilote : repos, freinage, virage, choc, bornes
-murs : grille (altitude au pied des murs : cas du contrat, long_beach égal à l'ancien calcul de Godot, JSON décodé)
 météo : échelle d'intensité, interpolation, préréglages, Random, validation, zéro allocation
 météo et rejeu : averse x20 enregistrée puis rejouée (solveur et eau), replay sec sans champ, composé inconnu refusé
 natif : API C (exports par pointeurs de fonctions : cycle, erreurs -1, -2, -3, journal)

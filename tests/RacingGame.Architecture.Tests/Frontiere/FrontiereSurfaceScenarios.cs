@@ -1,7 +1,8 @@
 using System.Reflection;
 using RacingGame.Host;
+using RacingGame.Tests.Support;
 
-namespace RacingGame.Physics.Headless;
+namespace RacingGame.Architecture.Tests;
 
 /// <summary>
 /// Surface de l'hôte : par réflexion, aucun type public ni membre public ou protégé de <c>RacingGame.Host</c> ne porte,

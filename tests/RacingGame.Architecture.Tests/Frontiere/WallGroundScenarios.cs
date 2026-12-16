@@ -3,9 +3,10 @@ using System.Text.Json;
 using RacingGame.Frontend.Content;
 using RacingGame.Frontend.Scene;
 using RacingGame.Host;
+using RacingGame.Tests.Support;
 using RacingGame.Host.Native;
 
-namespace RacingGame.Physics.Headless;
+namespace RacingGame.Architecture.Tests;
 
 /// <summary>
 /// Plan 83, prompt 01 : grille d'altitude des murs calculée par le cœur (<see cref="WallGroundGrid"/>), publiée par la description
@@ -42,7 +43,7 @@ internal static class WallGroundScenarios
         Require(WallGroundGrid.Build([]) is null, "aucun repère : grille nulle attendue");
 
         // Cas 3 : long_beach, égal au bit à l'ancien algorithme de Godot.
-        IContentStore store = new DirectoryContentStore(GameHostScenarios.FindClientRoot());
+        IContentStore store = new DirectoryContentStore(TestPaths.Content);
         WallGroundGrid grid = WallGroundGrid.Read(store, "long_beach") ?? throw new InvalidOperationException("cas 3 : grille nulle");
         (float originX, float originZ, int width, int height, float[] altitude) = GodotReference(store);
         Require(grid.Width == width && grid.Height == height, $"cas 3 : {grid.Width} x {grid.Height}, ancien {width} x {height}");
@@ -51,7 +52,7 @@ internal static class WallGroundScenarios
             Require(BitConverter.SingleToInt32Bits(grid.AltitudesMeters[i]) == BitConverter.SingleToInt32Bits(altitude[i]), $"cas 3 : cellule {i} = {grid.AltitudesMeters[i]}, ancien {altitude[i]}");
 
         // JSON de rg_content_describe_stage : wallGround décodé = grille du contrat.
-        HostContent content = new DirectoryHostContent(GameHostScenarios.FindClientRoot(), Path.GetTempPath());
+        HostContent content = new DirectoryHostContent(TestPaths.Content, Path.GetTempPath());
         StageSceneInfo scene = HostSceneDescriptions.Stage(content, "long_beach");
         byte[] json = SceneDescriptionJson.Stage(scene, HostSceneDescriptions.FamilyName);
         using JsonDocument document = JsonDocument.Parse(json);

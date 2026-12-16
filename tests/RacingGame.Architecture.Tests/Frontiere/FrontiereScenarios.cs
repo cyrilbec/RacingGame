@@ -1,6 +1,8 @@
-using System.Runtime.CompilerServices;
 using System.Text.RegularExpressions;
 using System.Xml.Linq;
+using RacingGame.Tests.Support;
+
+namespace RacingGame.Architecture.Tests;
 
 /// <summary>
 /// Client boundary ratchet: the client only reaches the host
@@ -130,15 +132,7 @@ internal static class FrontiereScenarios
         return normalized.Contains("/obj/") || normalized.Contains("/bin/") || normalized.Contains("/.godot/");
     }
 
-    private static string SourceRoot([CallerFilePath] string source = "")
-    {
-        string beside = Path.GetFullPath(Path.Combine(Path.GetDirectoryName(source) ?? "", ".."));
-        if (File.Exists(Path.Combine(beside, "RacingGame.Physics", "RacingGame.Physics.csproj"))) return beside;
-        for (DirectoryInfo? dir = new(AppContext.BaseDirectory); dir is not null; dir = dir.Parent)
-            if (File.Exists(Path.Combine(dir.FullName, "src", "RacingGame.Physics", "RacingGame.Physics.csproj")))
-                return Path.Combine(dir.FullName, "src");
-        throw new InvalidOperationException("sources introuvables : le contrôle de frontière lit src/");
-    }
+    private static string SourceRoot() => TestPaths.Source;
 
     private static void Require(bool condition, string message)
     {

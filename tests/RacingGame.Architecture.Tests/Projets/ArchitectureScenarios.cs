@@ -1,7 +1,9 @@
 using System.Reflection;
-using System.Runtime.CompilerServices;
 using System.Text.RegularExpressions;
 using System.Xml.Linq;
+using RacingGame.Tests.Support;
+
+namespace RacingGame.Architecture.Tests;
 
 /// <summary>
 /// Architecture rules of docs/ARCHITECTURE.md (section « Règles ») checked on the sources and the built assemblies:
@@ -131,15 +133,7 @@ internal static class ArchitectureScenarios
         return normalized.Contains("/obj/") || normalized.Contains("/bin/") || normalized.Contains("/.godot/");
     }
 
-    private static string SourceRoot([CallerFilePath] string source = "")
-    {
-        string beside = Path.GetFullPath(Path.Combine(Path.GetDirectoryName(source) ?? "", ".."));
-        if (File.Exists(Path.Combine(beside, "RacingGame.Physics", "RacingGame.Physics.csproj"))) return beside;
-        for (DirectoryInfo? dir = new(AppContext.BaseDirectory); dir is not null; dir = dir.Parent)
-            if (File.Exists(Path.Combine(dir.FullName, "src", "RacingGame.Physics", "RacingGame.Physics.csproj")))
-                return Path.Combine(dir.FullName, "src");
-        throw new InvalidOperationException("sources introuvables : le contrôle d’architecture lit src/");
-    }
+    private static string SourceRoot() => TestPaths.Source;
 
     private static void Require(bool condition, string message)
     {

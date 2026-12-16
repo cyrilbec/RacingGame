@@ -9,10 +9,14 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\RacingGame.Host\RacingGame.Host.csproj" />
+    <ProjectReference Include="..\..\src\RacingGame.Frontend\RacingGame.Frontend.csproj" />
     <ProjectReference Include="..\..\src\RacingGame.Host.Contract\RacingGame.Host.Contract.csproj" />
+    <ProjectReference Include="..\..\src\RacingGame.Host.Contract.Launcher\RacingGame.Host.Contract.Launcher.csproj" />
+    <ProjectReference Include="..\..\src\RacingGame.Host.Native\RacingGame.Host.Native.csproj" />
     <ProjectReference Include="..\RacingGame.Tests.Support\RacingGame.Tests.Support.csproj" />
   </ItemGroup>
   <ItemGroup>
     <Content Include="xunit.runner.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="etat-statique.txt" />
   </ItemGroup>
 </Project>

@@ -9,6 +9,7 @@
   </PropertyGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="RacingGame.Physics.Headless" />
+    <InternalsVisibleTo Include="RacingGame.Architecture.Tests" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\RacingGame.Host.Contract\RacingGame.Host.Contract.csproj" />

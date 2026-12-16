@@ -20,21 +20,10 @@ internal static class FrontiereClientChecks
 {
     public static void Register(SuiteContext c)
     {
-        c.Run("frontière : accès directs du client (aucun jeton interdit, comparaison pure)", FrontiereScenarios.VerifyAccess);
-        c.Run("frontière : références du client (ProjectReference contre la liste attendue)", FrontiereScenarios.VerifyReferences);
-        c.Run("contrat d'hôte : assemblage de données (aucune référence, types de données et interfaces seulement)", ContratHoteScenarios.VerifyAssembly);
-        c.Run("contrat d'hôte : références des clients (fermeture des ProjectReference, interdits du csproj)", ContratHoteScenarios.VerifyReferences);
-        c.Run("contrat d'hôte : jetons interdits (contrat, client Godot, client factice, adaptateur)", ContratHoteScenarios.VerifyTokens);
-        c.Run("contrat d'hôte : interfaces implémentées (une seule implémentation sealed dans l'hôte)", ContratHoteScenarios.VerifyInterfaces);
         c.Run("contrat d'hôte : aucune exception sans plan (ReadElsewhere et NotRead)", ContratHoteScenarios.VerifyNoException);
         c.Run("contrat d'hôte : composition (racine chargée par nom, même identité de type, session ouverte par IHostFactory)", ContratHoteCompositionScenarios.VerifyComposition);
         c.Run("contrat d'hôte : 0 octet par Tick (session de la fabrique, client factice sur le contrat seul)", ContratHoteCompositionScenarios.VerifyZeroAllocation);
-        c.Run("contrat d'hôte : adaptateur natif (contrat seul, 60 exports, racine NativeAOT)", ContratHoteScenarios.VerifyNative);
         c.Run("contrat d'hôte : constantes de scène (copies du contrat égales aux valeurs du cœur)", ContratHoteScenarios.VerifyConstants);
-        c.Run("murs : grille (altitude au pied des murs : cas du contrat, long_beach égal à l'ancien calcul de Godot, JSON décodé)", WallGroundScenarios.Verify);
-        c.Run("frontière : launcher (aucun jeton de projet interdit, Host seule référence)", FrontiereScenarios.VerifyLauncher);
-        c.Run("frontière : client image seule (aucun réglage, FMOD ni catalogue)", FrontiereScenarios.VerifyImageOnly);
-        c.Run("frontière : surface de l'hôte (réflexion : aucun type de Physics, Session, Frontend dans une signature publique)", FrontiereSurfaceScenarios.Verify);
         c.Run("frontière : champs consommés : écrits par l'hôte (chaque champ feuille de FrameView, sessions factices)", FrontiereClientScenarios.VerifyWritten);
         foreach (ClientSource client in ClientRegistry.All)
             c.Run($"frontière : champs consommés ({client.Name}) (chaque champ feuille de FrameView lu par son chemin depuis le bloc, hors NotRead)", () => FrontiereClientScenarios.VerifyFields(client));
