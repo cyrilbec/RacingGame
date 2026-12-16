@@ -31,6 +31,7 @@ Objectif : plan 3 sur 3 de la [refonte des tests](../etudes/cadrage-refonte-test
 - Prompt 01 : 234 sites pour 265 libellés (80 course, 13 invariant, 48 porte Reference, 57 porte EndToEnd, 31 porte Bench, 1 sonde, 4 retire gel) ; 215 sites repris de l'archive 126 plus 19 `c.Bench`.
 - Prompt 01 : 18 courses (lot A 10, lot B 8), 715 s simulées sur 900 ; 52 correctifs candidats dans `correctifs.tsv`, `attendu` déduit du domaine.
 - Prompt 02 : projet `tests/RacingGame.Reference.Tests` (filtre `tests/reference.slnf`), 21 tests ; squelettes `src/RacingGame.Harness/References/` (`NotImplementedException`, `ReferenceCatalog.All` vide) ; 19 échecs attendus, 1 Skip (catalogue vide).
+- Prompt 09 : sensibilité 3/3 verts ; couverture 2 correctifs sur 12 (seuil abaissé à 2 par décision de l'utilisateur, contrat modifié) ; 10 exceptions listées dans `couverture.md`, dont 10 résultats de rejeu repris de logs antérieurs, à vérifier. Palier références ≈ 5 min par rejeu, au-delà du critère de 2 min. `Exceptions acceptées : non` : à passer à `oui` par l'utilisateur avant le prompt 10. Commit `1e9ca833`.
 - Prompt 08 : projet `tests/RacingGame.Bench` (`-Palier bench -Only`), 31 sites soit 53 libellés, 47 tests passés, 0 Skip, aucun `AVERT` relevé ni confirmé au repos. `ConcurrentGarbageCollection` à `false` (l'ancien banc forçait `true`) : à trancher. Banc complet et `RG_LIST` non lancés. Commit `97fc0ea6`.
 - Prompt 07 : projet `tests/RacingGame.EndToEnd.Tests` (`-Palier e2e`), 58 sites portés, 3 `Skip` préexistants (caméra libre, rôles et vocabulaire, couverture livrée). `GardeFousScenarios.Verify` ≈ 3 min. Pilotes Godot et Unreal non lancés. Commit `8d470b33`. Copie `HoteReferenceBench` dans `HoteBudgetScenarios.cs`, à retirer au prompt 08.
 - Prompt 06 : 8 courses lot B (445 s, 700 s avec le lot A), 26 sites `porte:Reference` portés, 10 tests lents dans `Lents/`. Double enregistrement vérifié pour les 8 courses. `InternalsVisibleTo Reference.Tests` ajouté à Host et Physics. Palier `architecture` non vérifié après ce changement (hors contrôles déclarés). Skip préexistant : « l'hôte calcule : équivalence ».
@@ -49,7 +50,7 @@ Objectif : plan 3 sur 3 de la [refonte des tests](../etudes/cadrage-refonte-test
 - [Prompt 06 — Courses de référence, lot B (circuits) et tests lents du palier unitaire](prompt-06.md) — Fait — dépend de 05
 - [Prompt 07 — Projet bout en bout](prompt-07.md) — Fait — dépend de 01
 - [Prompt 08 — Projet banc](prompt-08.md) — Fait — dépend de 07
-- [Prompt 09 — Preuve de couverture et sensibilité](prompt-09.md) — À faire — dépend de 06, 08
+- [Prompt 09 — Preuve de couverture et sensibilité](prompt-09.md) — Fait — dépend de 06, 08
 - [Prompt 10 — Retrait des simulations couvertes](prompt-10.md) — À faire — dépend de 09
 - [Prompt 11 — Suppression de l'ancienne suite](prompt-11.md) — À faire — dépend de 10
 - [Prompt 12 — Finalisation](prompt-12.md) — À faire — dépend de 11
