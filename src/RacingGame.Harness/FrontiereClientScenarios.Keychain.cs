@@ -1,9 +1,10 @@
+using RacingGame.Session;
 using System.Numerics;
 using RacingGame.Host;
 
-namespace RacingGame.Physics.Headless;
+namespace RacingGame.Harness;
 
-internal static partial class FrontiereClientScenarios
+public static partial class FrontiereClientScenarios
 {
     /// <summary>
     /// Godot renvoie les volumes de contact de la peluche avec les ancrages à chaque image : les mêmes valeurs ne remettent pas le pendule au
@@ -47,4 +48,10 @@ internal static partial class FrontiereClientScenarios
             }
         }
     }
+
+    public const double FrameSeconds = Frame;
+
+    /// <summary>Options de la session « fonctionnalités : désactivées » : celles du client factice, sans adversaire, sans eau (conditions sèches).</summary>
+    public static HostOptions PhysicalOptions(string clientRoot, string userData, SteppedHost pace, IDriverCommandSource driver) =>
+        Options(clientRoot, userData, pace, driver);
 }

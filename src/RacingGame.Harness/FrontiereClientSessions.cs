@@ -1,3 +1,4 @@
+using RacingGame.Physics;
 using RacingGame.Harness;
 using System.Numerics;
 using System.Runtime.CompilerServices;
@@ -10,26 +11,26 @@ using RacingGame.Physics.Track;
 using RacingGame.Session;
 using RacingGame.Session.Replay;
 
-namespace RacingGame.Physics.Headless;
+namespace RacingGame.Harness;
 
 /// <summary>
 /// Sessions factices de « frontière : champs consommés » : chacune est un <see cref="GameHost"/> propre, joué par <see cref="ProbeClient"/> ;
 /// un état se provoque par l'entrée du pilote, les commandes du client, les réglages ou un rejeu enregistré, jamais par une écriture
 /// dans l'hôte. Une session est jouée une fois par processus (cache par script).
 /// </summary>
-internal static partial class FrontiereClientScenarios
+public static partial class FrontiereClientScenarios
 {
     /// <summary>Sessions factices : le script de base (10 s sous la pluie), puis une session par état que le script de base ne provoque pas.</summary>
-    internal enum ProbeScript { Base, Replay, Lap, Crash, Heat, Fault, Camera, Hot, Controls, Rain, SeasonAutumn, SeasonSpring, Powertrain }
+    public enum ProbeScript { Base, Replay, Lap, Crash, Heat, Fault, Camera, Hot, Controls, Rain, SeasonAutumn, SeasonSpring, Powertrain }
 
-    private sealed record Played(ProbeScript Script, ProbeClient Client, byte[] Written, long TickAllocation, long ReadAllocation, float Settings, TimeSpan Elapsed);
+    public sealed record Played(ProbeScript Script, ProbeClient Client, byte[] Written, long TickAllocation, long ReadAllocation, float Settings, TimeSpan Elapsed);
 
-    private static readonly Dictionary<ProbeScript, Played> Sessions = [];
+    public static readonly Dictionary<ProbeScript, Played> Sessions = [];
 
     /// <summary>Une image : rend faux pour arrêter la session avant d'avoir joué toutes ses images.</summary>
-    private delegate bool FrameStep(GameHost host, int frame, in FrameView last);
+    public delegate bool FrameStep(GameHost host, int frame, in FrameView last);
 
-    private static Played Play(ProbeScript script)
+    public static Played Play(ProbeScript script)
     {
         if (Sessions.TryGetValue(script, out Played? known)) return known;
         string clientRoot = GameHostScenarios.FindClientRoot();
@@ -66,9 +67,9 @@ internal static partial class FrontiereClientScenarios
     }
 
     /// <summary>Véhicule de test : celui du dépôt avec un turbo à antiretard et un groupe d'aérodynamique active (<c>testdata/vehicules/</c>).</summary>
-    private const string TurboAeroId = "test_turbo_aero";
+    public const string TurboAeroId = "test_turbo_aero";
 
-    private static HostOptions Options(string clientRoot, string userData, SteppedHost? pace, IDriverCommandSource? driver, string vehicleId = VehicleId) => new()
+    public static HostOptions Options(string clientRoot, string userData, SteppedHost? pace, IDriverCommandSource? driver, string vehicleId = VehicleId) => new()
     {
         LoopOptions = pace?.LoopOptions,
         Content = new TestVehicleContent(clientRoot, userData),
@@ -81,7 +82,7 @@ internal static partial class FrontiereClientScenarios
     };
 
     /// <summary>Cumul des images d'une session : OU de tous les octets de <see cref="FrameView"/> et allocations de <c>Tick</c> et de la lecture.</summary>
-    private sealed class Recording
+    public sealed class Recording
     {
         public readonly byte[] Written = new byte[Unsafe.SizeOf<FrameView>()];
         public long TickBytes, ReadBytes;
@@ -111,7 +112,7 @@ internal static partial class FrontiereClientScenarios
     }
 
     /// <summary>Joue une session cadencée en temps virtuel : <paramref name="step"/> avant chaque image, <c>Tick</c>, lecture du client, avance du temps.</summary>
-    private static Played Drive(ProbeScript script, HostOptions options, SteppedHost pace, int frames, Action<GameHost>? setup, FrameStep? step,
+    public static Played Drive(ProbeScript script, HostOptions options, SteppedHost pace, int frames, Action<GameHost>? setup, FrameStep? step,
         Action<GameHost>? created = null)
     {
         using GameHost host = GameHost.Create(options);
@@ -134,7 +135,7 @@ internal static partial class FrontiereClientScenarios
 
     // ---- Base : 10 s sous la pluie, essuie-glaces, sortie de piste contre un obstacle, pause, reset -------------------------------------
 
-    private static Played RunBase(string clientRoot, string userData)
+    public static Played RunBase(string clientRoot, string userData)
     {
         SteppedHost pace = new();
         long keyStamp = 0;
@@ -146,7 +147,7 @@ internal static partial class FrontiereClientScenarios
     }
 
     // Options, préparation et commandes de la session de base, partagées avec « l'hôte calcule : équivalence » (contrat-champs.md, « Base+ »).
-    private static HostOptions BaseOptions(string clientRoot, string userData, SteppedHost pace) =>
+    public static HostOptions BaseOptions(string clientRoot, string userData, SteppedHost pace) =>
         Options(clientRoot, userData, pace, new ScriptedDriver(Script())) with
         {
             // Un adversaire qui roule et braque : la vue publie la pose, les roues et la surface des adversaires.
@@ -158,7 +159,7 @@ internal static partial class FrontiereClientScenarios
             HoodMountProvider = () => new Vector3(.6f, 0f, 1f),
         };
 
-    private static void BaseSetup(GameHost host)
+    public static void BaseSetup(GameHost host)
     {
         // Réglages de rétroviseurs de l'utilisateur : visée personnalisée publiée par View.Mirrors.
         host.Settings.SetMirror(HostMirror.Left, 4f, 2f); host.Settings.SetMirrorCustom(HostMirror.Left, true);
@@ -171,9 +172,9 @@ internal static partial class FrontiereClientScenarios
     }
 
     // Sommets d'un pneu aux dimensions données (repère de la roue), dans les axes pour que l'hôte les mesure au bit près.
-    internal static Vector3[] TirePoints(float outer, float rim, float half) => ScenarioFixtures.TirePoints(outer, rim, half);
+    public static Vector3[] TirePoints(float outer, float rim, float half) => ScenarioFixtures.TirePoints(outer, rim, half);
 
-    private static void BaseStep(GameHost host, int i, ref long keys)
+    public static void BaseStep(GameHost host, int i, ref long keys)
     {
         // Échap deux fois : pause (Paused) puis reprise par le décompte de 3 s (Resuming), par l'entrée clavier de l'hôte ; la simulation s'arrête
         // environ 200 images, d'où le reset plus tard et la session plus longue.
@@ -186,9 +187,9 @@ internal static partial class FrontiereClientScenarios
 
     // ---- Rejeu : la base du script enregistrée, puis rejouée avec ses caméras, en attente d'accord, pausée, terminée --------------------
 
-    private const int ReplaySteps = 4000;
+    public const int ReplaySteps = 4000;
 
-    private static Played RunReplay(string clientRoot, string userData)
+    public static Played RunReplay(string clientRoot, string userData)
     {
         string path = Path.Combine(userData, "essai.rgreplay");
         using (GameHost probe = GameHost.Create(Options(clientRoot, Path.Combine(userData, "enregistrement"), null, null)))
@@ -215,7 +216,7 @@ internal static partial class FrontiereClientScenarios
 
     // ---- Tour : l'IA boucle Sebring, puis un second essai montre l'écart au meilleur temps ----------------------------------------------
 
-    private sealed class LateDriver(Func<IDriverCommandSource> make) : IDriverCommandSource
+    public sealed class LateDriver(Func<IDriverCommandSource> make) : IDriverCommandSource
     {
         private IDriverCommandSource? _inner;
         private IDriverCommandSource Inner => _inner ??= make();
@@ -224,7 +225,7 @@ internal static partial class FrontiereClientScenarios
         public DriverInputs GetCommand(in DriverStep step, in DriverObservation observation) => Inner.GetCommand(in step, in observation);
     }
 
-    private static Played RunLap(string clientRoot, string userData)
+    public static Played RunLap(string clientRoot, string userData)
     {
         SteppedHost pace = new();
         GameHost? created = null;
@@ -250,9 +251,9 @@ internal static partial class FrontiereClientScenarios
 
     // ---- Choc : accélération, freinage bloqué, surrégime, chocs ---------------------------------------------------------------------------
 
-    private readonly record struct Seg(double Until, int Gear = 1, float Throttle = 0f, float Brake = 0f, float Steer = 0f, float Handbrake = 0f, bool AbsOff = false);
+    public readonly record struct Seg(double Until, int Gear = 1, float Throttle = 0f, float Brake = 0f, float Steer = 0f, float Handbrake = 0f, bool AbsOff = false);
 
-    private static DriverInputs[] Build(params Seg[] segments)
+    public static DriverInputs[] Build(params Seg[] segments)
     {
         DriverInputs[] commands = new DriverInputs[60_000];
         int segment = 0;
@@ -275,7 +276,7 @@ internal static partial class FrontiereClientScenarios
     /// puis freinage à l'arrêt. Essai suivant : l'IA lance la voiture, freinage sans ABS à 165 km/h (plat de pneu), puis plein gaz tout droit
     /// jusqu'au hors-piste (gomme jetée).
     /// </summary>
-    private sealed class CrashDriver(IDriverCommandSource ai) : IDriverCommandSource
+    public sealed class CrashDriver(IDriverCommandSource ai) : IDriverCommandSource
     {
         private const float BrakeMps = 46f;
         private const long LockedBrakeSteps = 1500;
@@ -303,7 +304,7 @@ internal static partial class FrontiereClientScenarios
         }
     }
 
-    private static Played RunCrash(string clientRoot, string userData)
+    public static Played RunCrash(string clientRoot, string userData)
     {
         SteppedHost pace = new();
         GameHost? created = null;
@@ -331,7 +332,7 @@ internal static partial class FrontiereClientScenarios
 
     // ---- Surchauffe : moteur tenu à plein gaz à l'arrêt, seuils d'eau et d'huile abaissés par le contenu de test, moteur serré -----------
 
-    private static Played RunHeat(string clientRoot, string userData)
+    public static Played RunHeat(string clientRoot, string userData)
     {
         SteppedHost pace = new();
         // Sans radiateur écrasé, il faut plus de 400 s de jeu pour serrer le moteur : le véhicule de test s'échauffe dès 40 °C.
@@ -355,7 +356,7 @@ internal static partial class FrontiereClientScenarios
 
     // ---- Défaut : une sortie non finie du solveur arrête la boucle -----------------------------------------------------------------------------
 
-    private static Played RunFault(string clientRoot, string userData)
+    public static Played RunFault(string clientRoot, string userData)
     {
         HostOptions options = Options(clientRoot, userData, null, new ScriptedDriver(Build(new Seg(60, 1, 1f)))) with
         {
@@ -383,7 +384,7 @@ internal static partial class FrontiereClientScenarios
 
     // ---- Caméra : regard arrière tenu par une touche, réglage de siège par le client ---------------------------------------------------------
 
-    private static Played RunCamera(string clientRoot, string userData)
+    public static Played RunCamera(string clientRoot, string userData)
     {
         SteppedHost pace = new();
         HashSet<int> held = [];

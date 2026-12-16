@@ -10,14 +10,14 @@ using RacingGame.Physics.Weather;
 using RacingGame.Session;
 using RacingGame.Session.Replay;
 
-namespace RacingGame.Physics.Headless;
+namespace RacingGame.Harness;
 
 // Sessions factices des états que ni la base ni les premières sessions ne provoquent : journée chaude, commandes du pilote, pluie derrière un adversaire.
-internal static partial class FrontiereClientScenarios
+public static partial class FrontiereClientScenarios
 {
     // ---- Chaud : rejeu d'une journée chaude et claire, voiture turbo à aéro active, relevé de pied à haut régime, freinage -------------
 
-    private static DriverInputs[] HotScript()
+    public static DriverInputs[] HotScript()
     {
         // Gaz et rapports montants jusqu'à haut régime, relevé de pied (postcombustion de l'antiretard), puis freinage avec embrayage et frein à main.
         DriverInputs[] commands = new DriverInputs[12_000];
@@ -37,7 +37,7 @@ internal static partial class FrontiereClientScenarios
         return commands;
     }
 
-    private static Played RunHot(string clientRoot, string userData)
+    public static Played RunHot(string clientRoot, string userData)
     {
         string path = Path.Combine(userData, "chaud.rgreplay");
         // Journée chaude et claire : aucune chronologie des préréglages ne dépasse 18 °C, la météo vient donc de l'en-tête du rejeu.
@@ -58,7 +58,7 @@ internal static partial class FrontiereClientScenarios
 
     // ---- Commandes : pédales, volant et frein à main tenus par le clavier, rapport refusé -----------------------------------------------
 
-    private static Played RunControls(string clientRoot, string userData)
+    public static Played RunControls(string clientRoot, string userData)
     {
         SteppedHost pace = new();
         HashSet<int> held = [];
@@ -88,7 +88,7 @@ internal static partial class FrontiereClientScenarios
     /// Pilote qui « calcule » 1,5 ms de temps virtuel tous les 50 pas (budget d'un lot : 1 ms) : durée de calcul, lots hors budget et
     /// retard de la boucle deviennent non nuls sans dépendre de la vitesse de la machine.
     /// </summary>
-    private sealed class CostlyDriver(IDriverCommandSource inner, VirtualClock clock) : IDriverCommandSource
+    public sealed class CostlyDriver(IDriverCommandSource inner, VirtualClock clock) : IDriverCommandSource
     {
         public bool ReadsSharedTrackState => inner.ReadsSharedTrackState;
         public void Reset() => inner.Reset();
@@ -102,10 +102,10 @@ internal static partial class FrontiereClientScenarios
 
     // ---- Groupe motopropulseur et écran animé : véhicule de test sous la pluie derrière un adversaire (push-to-pass, hybride, transformation, images, second écran, gerbe) ----------
 
-    private const string AnimatedDashId = "test_tableau_anime";
+    public const string AnimatedDashId = "test_tableau_anime";
 
     /// <summary>L'IA suit la route ; les commandes du groupe motopropulseur sont ajoutées par-dessus, à heure fixe.</summary>
-    private sealed class PowertrainDriver(IDriverCommandSource ai) : IDriverCommandSource
+    public sealed class PowertrainDriver(IDriverCommandSource ai) : IDriverCommandSource
     {
         public bool ReadsSharedTrackState => true;
         public void Reset() => ai.Reset();
@@ -123,7 +123,7 @@ internal static partial class FrontiereClientScenarios
         }
     }
 
-    private static Played RunPowertrain(string clientRoot, string userData)
+    public static Played RunPowertrain(string clientRoot, string userData)
     {
         SteppedHost pace = new();
         GameHost? created = null;
@@ -146,7 +146,7 @@ internal static partial class FrontiereClientScenarios
 
     // ---- Pluie : piste détrempée, départ en patinage, adversaire de l'IA qui double sous la pluie, balai au ressort affaibli -----------
 
-    private static Played RunRain(string clientRoot, string userData)
+    public static Played RunRain(string clientRoot, string userData)
     {
         // Heure choisie (mode date, site de Sebring) : seule session qui écrit FrameView.Sky en mode 1.
         SteppedHost pace = new();
@@ -155,7 +155,7 @@ internal static partial class FrontiereClientScenarios
     }
 
     /// <summary>Options de la session de pluie (écrit l'heure choisie dans <paramref name="userData"/>), partagées avec « hôte : vue rejouée identique ».</summary>
-    internal static HostOptions RainOptions(string clientRoot, string userData, SteppedHost pace, string[] opponents, HostBirdDensity? birds)
+    public static HostOptions RainOptions(string clientRoot, string userData, SteppedHost pace, string[] opponents, HostBirdDensity? birds)
     {
         new TimeSettingsFile { Mode = 1, DayNumber = new DateOnly(2026, 12, 24).DayNumber, LocalMinutes = 1230 }.Save(userData);   // 20 h 30 un soir de décembre (pleine lune) : nuit, soleil sous l'horizon, étoiles et éclairage des circuits, décalage d'exposition non nul
         DriverInputs[] commands = new DriverInputs[60_000];
@@ -186,7 +186,7 @@ internal static partial class FrontiereClientScenarios
         };
     }
 
-    internal static void RainSetup(GameHost host)
+    public static void RainSetup(GameHost host)
     {
         // Retour de force simulé : le travailleur envoie les couples, le délai de publication à l'envoi est mesuré.
         ControlProfile draft = host.Controls.ActiveProfile.Clone();
@@ -198,7 +198,7 @@ internal static partial class FrontiereClientScenarios
 
     // ---- Saisons : Sebring un jour d'automne (couleurs) et un jour de printemps (floraison et poussée), seules sessions qui écrivent Season.Autumn, Bloom et SpringFlush -----
 
-    private static Played RunSeason(ProbeScript script, string clientRoot, string userData, DateOnly date)
+    public static Played RunSeason(ProbeScript script, string clientRoot, string userData, DateOnly date)
     {
         new TimeSettingsFile { Mode = 1, DayNumber = date.DayNumber, LocalMinutes = 13 * 60 }.Save(userData);
         SteppedHost pace = new();

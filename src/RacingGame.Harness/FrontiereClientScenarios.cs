@@ -1,3 +1,4 @@
+using RacingGame.Physics;
 using System.Numerics;
 using System.Reflection;
 using System.Runtime.CompilerServices;
@@ -8,23 +9,23 @@ using RacingGame.Physics.Contracts;
 using RacingGame.Physics.Presentation;
 using RacingGame.Session;
 
-namespace RacingGame.Physics.Headless;
+namespace RacingGame.Harness;
 
 /// <summary>
 /// Client factice et champs consommés. Une session de 10 s pilotée par un script (pluie progressive, essuie-glaces,
 /// sortie de piste contre un obstacle, reset) est jouée par <see cref="ProbeClient"/>, qui ne connaît que <c>RacingGame.Host</c> ; chaque image
 /// est conservée pour que « champs consommés » établisse quels champs de <see cref="FrameView"/> l'hôte écrit.
 /// </summary>
-internal static partial class FrontiereClientScenarios
+public static partial class FrontiereClientScenarios
 {
-    private const string VehicleId = "2024_porsche_992_gt3_r";
-    private const string StageId = "sebring";
-    private const double Frame = 1d / 60d;
-    private const int Frames = 820, ResetFrame = 700;
+    public const string VehicleId = "2024_porsche_992_gt3_r";
+    public const string StageId = "sebring";
+    public const double Frame = 1d / 60d;
+    public const int Frames = 820, ResetFrame = 700;
 
-    private static string ProbeSource => Path.Combine(Path.GetDirectoryName(Path.GetFullPath(SourcePath()))!, "..", "clients", "RacingGame.Client.Probe", "ProbeClient.cs");
+    public static string ProbeSource => Path.Combine(Path.GetDirectoryName(Path.GetFullPath(SourcePath()))!, "..", "clients", "RacingGame.Client.Probe", "ProbeClient.cs");
 
-    private static string SourcePath([CallerFilePath] string source = "") => source;
+    public static string SourcePath([CallerFilePath] string source = "") => source;
 
     public static void VerifyDummy()
     {
@@ -187,9 +188,9 @@ internal static partial class FrontiereClientScenarios
         }
     }
 
-    private static bool IsFinite(Vector3 v) => float.IsFinite(v.X) && float.IsFinite(v.Y) && float.IsFinite(v.Z);
+    public static bool IsFinite(Vector3 v) => float.IsFinite(v.X) && float.IsFinite(v.Y) && float.IsFinite(v.Z);
 
-    private static DriverInputs[] Script()
+    public static DriverInputs[] Script()
     {
         // Gaz et rapports montants, puis braquage contre le bord de la piste ; essuie-glaces et feu de pluie dès le départ.
         DriverInputs[] commands = new DriverInputs[60_000];
@@ -241,13 +242,13 @@ internal static partial class FrontiereClientScenarios
     }
 
     /// <summary>Le champ est non nul dans au moins une image : octets du champ dans le OU de toutes les images d'une session.</summary>
-    private static bool NonZero(byte[] written, FrameViewLeaves.Leaf leaf)
+    public static bool NonZero(byte[] written, FrameViewLeaves.Leaf leaf)
     {
         foreach (byte b in written.AsSpan(leaf.Offset, leaf.Size)) if (b != 0) return true;
         return false;
     }
 
-    private static void Require(bool condition, string message)
+    public static void Require(bool condition, string message)
     {
         if (!condition) throw new InvalidOperationException(message);
     }

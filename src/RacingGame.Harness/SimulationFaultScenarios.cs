@@ -1,3 +1,4 @@
+using RacingGame.Physics;
 using System.Numerics;
 using RacingGame.ForceFeedback;
 using RacingGame.Host;
@@ -5,10 +6,10 @@ using RacingGame.Physics.Contracts;
 using RacingGame.Physics.Track;
 using RacingGame.Session;
 
-namespace RacingGame.Physics.Headless;
+namespace RacingGame.Harness;
 
 /// <summary>Défaut de simulation : une sortie non finie du solveur arrête la boucle sans rien publier de non fini.</summary>
-internal static class SimulationFaultScenarios
+public static class SimulationFaultScenarios
 {
     private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(10);
     private const int NanAfterCalls = 500;

@@ -128,12 +128,3 @@ internal static class FonctionnalitesDesactiveesScenarios
         return null;
     }
 }
-
-internal static partial class FrontiereClientScenarios
-{
-    internal const double FrameSeconds = Frame;
-
-    /// <summary>Options de la session « fonctionnalités : désactivées » : celles du client factice, sans adversaire, sans eau (conditions sèches).</summary>
-    internal static HostOptions PhysicalOptions(string clientRoot, string userData, SteppedHost pace, IDriverCommandSource driver) =>
-        Options(clientRoot, userData, pace, driver);
-}

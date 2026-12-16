@@ -97,9 +97,7 @@ cockpit : niveaux d’aides, répartition de freinage et signaux
 cockpit : signaux (Mercedes-AMG GT3)
 composition de session : pilote, injection, rejeu et fabrique
 consommation de carburant et voyant de réserve
-contrat d'hôte : 0 octet par Tick (session de la fabrique, client factice sur le contrat seul)
 contrat d'hôte : composition (racine chargée par nom, même identité de type, session ouverte par IHostFactory)
-contrat d'hôte : constantes de scène (copies du contrat égales aux valeurs du cœur)
 contrat des véhicules : chaque package se charge, se pose, accélère, freine, tourne, couple FFB borné
 contrôles : calibration (volant en 3 points, réglage hors plage)
 contrôles : capture (mesure, Échap, périphérique débranché)
@@ -156,7 +154,6 @@ franchissements chronométrés et reset de la spéciale
 frontend : caméra (cycle des vues, poursuite, convergence du lissage, FOV, zéro allocation)
 frontière : adversaires (GameHost avec 3 adversaires : OpponentCount, SessionInfo.Opponents, poses finies, roues, 0 octet par Tick)
 frontière : caméra libre (W, Tab, bouton secondaire)
-frontière : champs consommés : écrits par l'hôte (chaque champ feuille de FrameView, sessions factices)
 frontière : clavier de l'hôte (62 éléments, profil par défaut, HostOptions sans clavier)
 frontière : client factice (ProbeClient : RacingGame.Host seul, 10 s en pluie, collision, reset ; 0 octet par Tick et par lecture)
 frontière : densité de l'herbe (table publiée = loi de référence à 0,01 près, bornes et paliers, JSON de description)

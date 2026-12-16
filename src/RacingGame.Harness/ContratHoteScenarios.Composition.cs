@@ -1,13 +1,15 @@
+using RacingGame.Physics;
 using System.Reflection;
 using System.Runtime.Loader;
 using RacingGame.Host;
-using RacingGame.Physics.Headless;
+
+namespace RacingGame.Harness;
 
 /// <summary>
 /// Plan 77 prompt 09 : copie testable du chargeur de la racine de composition (le client Godot écrit la sienne au prompt 10) et scénario
 /// « contrat d'hôte : composition ». Le nom de l'assembly de la racine est une chaîne, jamais un type référencé par le client.
 /// </summary>
-internal static partial class ContratHoteCompositionScenarios
+public static partial class ContratHoteCompositionScenarios
 {
     internal const string CompositionAssembly = "RacingGame.Composition";
 

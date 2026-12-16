@@ -1,4 +1,5 @@
-using RacingGame.Physics.Headless;
+
+namespace RacingGame.Host.Tests;
 
 /// <summary>
 /// Plan 77 : contrôles du contrat d'hôte restés dans la suite headless (le reste est dans tests/RacingGame.Architecture.Tests, plan 126).
