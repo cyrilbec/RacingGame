@@ -7,6 +7,7 @@ public sealed partial class OptionCatalog
     /// <summary>Pourquoi le réglage ne peut pas avoir d'effet avec les autres choix actuels ; vide s'il en a un.</summary>
     private string NoEffectReason(HostRenderSetting setting)
     {
+        if (setting == HostRenderSetting.StaticShadows) return NoPrecomputedShadows;
         if (_content.Engine == HostEngine.Godot) return GodotNoEffectReason(setting);
         if (_content.Engine != HostEngine.Unreal) return "";
         return setting switch
@@ -46,8 +47,16 @@ public sealed partial class OptionCatalog
             "Sans effet : il faut couper la synchronisation verticale",
         HostRenderSetting.GodotReflex when Current(HostRenderSetting.GodotFrameGeneration) >= 2 =>
             "Toujours actif avec la génération d'images",
+        // Plan 130 retire la ligne si la coupure d'ombre par caméra est prouvée faisable.
+        HostRenderSetting.MirrorShadows => "Sans effet sous Godot : pas de coupure d'ombre par caméra",
+        // La priorité est décidée par l'hôte (EffectiveRenderSetting).
+        HostRenderSetting.SunShadowDistance when _settings.RenderSetting(HostRenderSetting.GodotShadowDistance) != HostRenderSettingValues.Auto =>
+            "Sans effet : « Distance des ombres » (Godot) est fixée",
         _ => "",
     };
+
+    // Plan 131 retire la ligne quand des ombres précalculées sont fournies.
+    private const string NoPrecomputedShadows = "Sans effet : aucun précalcul d'ombres fourni";
 
     /// <summary>Valeur appliquée : le choix enregistré, sinon celle de la qualité.</summary>
     private int Current(HostRenderSetting setting) =>

@@ -104,7 +104,8 @@ internal static class RenderSettingTable
         (HostRenderSetting.UnrealMirrorGlow, new(Mirrors, "Halo lumineux", MirrorEffects)),
         (HostRenderSetting.UnrealMirrorVolumetricFog, new(Mirrors, "Brouillard volumétrique", MirrorEffects)),
         (HostRenderSetting.GodotBodyReflectionRefresh, new(Light, "Reflet de la carrosserie : rafraîchissement",
-            [new("1", "À chaque image"), new("2", "Une image sur 2"), new("4", "Une image sur 4")])),
+            [new("0", "Figé après le premier rendu"), new("1", "À chaque image"), new("2", "Une image sur 2"), new("4", "Une image sur 4"),
+             new("6", "Une image sur 6")])),
         (HostRenderSetting.GodotBodyReflectionDistance, new(Light, "Reflet de la carrosserie : portée", Format("{0} m", 100, 150, 200, 300, 500))),
         (HostRenderSetting.GodotBodyReflectionDetail, new(Light, "Reflet de la carrosserie : géométrie",
             [new("1", "Fine"), new("2", "Légèrement simplifiée"), new("4", "Simplifiée"), new("8", "Très simplifiée")])),
@@ -131,6 +132,13 @@ internal static class RenderSettingTable
         (HostRenderSetting.GodotSceneryDetail, new(World, "Décor : finesse des modèles", Format("{0} %", 12, 25, 50, 100))),
         (HostRenderSetting.GodotSceneryDistance, new(World, "Décor : distance des petits objets",
             [new("0", "Illimitée"), .. Format("{0} m", 100, 200, 400, 800)])),
+        (HostRenderSetting.MirrorCadence, new(Mirrors, "Cadence des rétroviseurs",
+            [new("1", "À chaque image"), new("2", "Une image sur 2"), new("3", "Une image sur 3")])),
+        (HostRenderSetting.MirrorContent, new(Mirrors, "Contenu des rétroviseurs", [new("0", "Tout le décor"), new("1", "Piste, voitures et grands volumes")])),
+        (HostRenderSetting.MirrorShadows, new(Mirrors, "Ombres dans les rétroviseurs", Levels("Coupées", "Actives"))),
+        (HostRenderSetting.StaticShadows, new(Light, "Ombres des objets fixes", Levels("Temps réel", "Précalculées si fournies"))),
+        (HostRenderSetting.SunShadowCascades, new(Light, "Cascades des ombres du soleil", Format("{0}", 1, 2, 4))),
+        (HostRenderSetting.SunShadowDistance, new(Light, "Distance des ombres du soleil", Format("{0} m", 80, 150, 200, 325, 500))),
     ]);
 
     private static Dictionary<int, Row> Build(Row[] dense, (HostRenderSetting Setting, Row Row)[] sparse)
@@ -180,17 +188,37 @@ internal static class RenderSettingTable
     public static bool IsAllowed(HostRenderSetting setting, int value) =>
         Enum.IsDefined(setting) && Rows[(int)setting].Choices.Any(c => c.Id == value.ToString(CultureInfo.InvariantCulture));
 
+    /// <summary>L'hôte applique lui-même la valeur (planning ou publication) : aucun <c>case</c> dans les clients.</summary>
     public static bool AppliedByHost(HostRenderSetting setting) => setting is HostRenderSetting.ParticleDensity
         or HostRenderSetting.SprayRange or HostRenderSetting.EmitterCapacity or HostRenderSetting.ParticleLighting
-        or HostRenderSetting.OpponentLights;
+        or HostRenderSetting.OpponentLights or HostRenderSetting.MirrorCadence;
 
     /// <summary>
-    /// Le choix enregistré, sinon la valeur du préréglage pour les réglages appliqués par l'hôte ; les autres restent à
-    /// <see cref="HostRenderSettingValues.Auto"/> (préréglage tenu par le client).
+    /// L'hôte décide la valeur (préréglage de <see cref="Effective"/>) : ce qu'il applique lui-même et les réglages de la campagne
+    /// perf-affichage (plan 128) que les clients appliquent tels qu'il les publie (<c>rg_host_render_setting_effective</c>).
+    /// </summary>
+    public static bool IsDecidedByHost(HostRenderSetting setting) => AppliedByHost(setting) || setting is HostRenderSetting.ResolutionScale
+        or HostRenderSetting.GodotUpscaler or HostRenderSetting.FrameRateLimit or HostRenderSetting.GodotMirrorResolution
+        or HostRenderSetting.UnrealMirrorResolution or HostRenderSetting.GodotBodyReflectionRefresh or HostRenderSetting.MirrorContent
+        or HostRenderSetting.MirrorShadows or HostRenderSetting.StaticShadows or HostRenderSetting.SunShadowCascades
+        or HostRenderSetting.SunShadowDistance;
+
+    /// <summary>
+    /// Le choix enregistré, sinon la valeur du préréglage pour les réglages que l'hôte décide (<see cref="IsDecidedByHost"/>) ;
+    /// les autres restent à <see cref="HostRenderSettingValues.Auto"/> (préréglage tenu par le client). Un réglage propre à
+    /// l'autre moteur reste à <see cref="HostRenderSettingValues.Auto"/>.
     /// </summary>
     public static int Effective(HostRenderSetting setting, HostRenderQuality quality, int stored, HostEngine engine = HostEngine.Godot)
     {
         if (stored != HostRenderSettingValues.Auto) return stored;
+        return IsDecidedByHost(setting) && AppliesTo(setting, engine) ? Preset(setting, quality, engine) : HostRenderSettingValues.Auto;
+    }
+
+    /// <summary>Table unique des préréglages décidés par l'hôte (Bas, Moyen, Haut, Ultra), par moteur quand il diffère.</summary>
+    private static int Preset(HostRenderSetting setting, HostRenderQuality quality, HostEngine engine)
+    {
+        int level = (int)quality;
+        int From(int low, int medium, int high, int ultra) => level switch { 0 => low, 1 => medium, 2 => high, _ => ultra };
         return setting switch
         {
             HostRenderSetting.ParticleDensity => quality switch
@@ -202,6 +230,18 @@ internal static class RenderSettingTable
             HostRenderSetting.ParticleLighting => 1,
             // Valeurs de départ non mesurées (plan 89, revues au prompt 12).
             HostRenderSetting.OpponentLights => engine == HostEngine.Unreal ? 16 : 8,
+            // Valeurs de départ du plan 128 (contrat-reglages.md), revues par la dernière mesure de chaque plan.
+            HostRenderSetting.ResolutionScale => engine == HostEngine.Unreal ? From(50, 59, 67, 100) : From(50, 59, 67, 77),
+            HostRenderSetting.GodotUpscaler => From(1, 2, 2, 2),
+            HostRenderSetting.FrameRateLimit => From(60, 90, 120, 0),
+            HostRenderSetting.GodotMirrorResolution or HostRenderSetting.UnrealMirrorResolution => From(50, 75, 75, 100),
+            HostRenderSetting.GodotBodyReflectionRefresh => From(0, 6, 6, 2),
+            HostRenderSetting.MirrorCadence => From(3, 2, 2, 1),
+            HostRenderSetting.MirrorContent => From(1, 1, 1, 0),
+            HostRenderSetting.MirrorShadows => From(0, 0, 0, 1),
+            HostRenderSetting.StaticShadows => From(1, 1, 1, 0),
+            HostRenderSetting.SunShadowCascades => From(2, 2, 2, 4),
+            HostRenderSetting.SunShadowDistance => From(80, 150, 150, 325),
             _ => HostRenderSettingValues.Auto,
         };
     }
@@ -219,16 +259,14 @@ internal static class RenderSettingTable
 
     /// <summary>Valeur que « Auto » applique à cette qualité, <see cref="HostRenderSettingValues.Auto"/> si l'hôte ne la connaît pas.</summary>
     public static int PresetValue(HostRenderSetting setting, HostRenderQuality quality, HostEngine engine) =>
-        AppliedByHost(setting) ? Effective(setting, quality, HostRenderSettingValues.Auto, engine)
+        IsDecidedByHost(setting) ? Effective(setting, quality, HostRenderSettingValues.Auto, engine)
         : engine == HostEngine.Unreal ? UnrealPreset(setting, quality) : setting switch
         {
-            HostRenderSetting.GodotBodyReflectionRefresh => quality <= HostRenderQuality.Medium ? 4 : 2,
             HostRenderSetting.GodotBodyReflectionDistance => quality == HostRenderQuality.Ultra ? 200 : 150,
             HostRenderSetting.GodotBodyReflectionDetail => quality == HostRenderQuality.Ultra ? 2 : 4,
             HostRenderSetting.GodotVegetationSector => 256,
             HostRenderSetting.GodotOcclusionCulling or HostRenderSetting.GodotReflex or HostRenderSetting.GodotFrameGeneration => 1,
             HostRenderSetting.GodotShadowAtlasSize => quality == HostRenderQuality.Ultra ? 8192 : 4096,
-            HostRenderSetting.GodotMirrorResolution => 100,
             HostRenderSetting.GodotMirrorDistance => 4000,
             HostRenderSetting.GodotDlss => 0,
             HostRenderSetting.GodotSceneryDetail => 100,
@@ -245,7 +283,6 @@ internal static class RenderSettingTable
         int From(int low, int medium, int high, int ultra) => level switch { 0 => low, 1 => medium, 2 => high, _ => ultra };
         return setting switch
         {
-            HostRenderSetting.ResolutionScale => From(67, 67, 100, 100),
             // Scalabilité moteur : le niveau suit la qualité.
             HostRenderSetting.ShadowQuality or HostRenderSetting.GlobalIllumination or HostRenderSetting.ReflectionQuality
                 or HostRenderSetting.UnrealTextureQuality or HostRenderSetting.UnrealPostProcessQuality
@@ -255,7 +292,6 @@ internal static class RenderSettingTable
                 or HostRenderSetting.UnrealLandscapeQuality
                 or HostRenderSetting.UnrealMaterialQuality => level,
             HostRenderSetting.UnrealMirrorQuality => 4,
-            HostRenderSetting.UnrealMirrorResolution => 100,
             HostRenderSetting.UnrealMirrorDistance => 600,
             HostRenderSetting.UnrealMirrorRefresh or HostRenderSetting.UnrealMirrorSsao or HostRenderSetting.UnrealMirrorReflections
                 or HostRenderSetting.UnrealMirrorGlobalIllumination or HostRenderSetting.UnrealMirrorGlow
@@ -271,7 +307,7 @@ internal static class RenderSettingTable
             HostRenderSetting.UnrealRainDrops => From(4000, 8000, 16000, 32000),
             HostRenderSetting.UnrealMistPuffs => From(128, 256, 512, 512),
             HostRenderSetting.VegetationDistance or HostRenderSetting.GrassDensity => 100,
-            HostRenderSetting.FrameRateLimit or HostRenderSetting.PerfOverlay or HostRenderSetting.UnrealHdr => 0,
+            HostRenderSetting.PerfOverlay or HostRenderSetting.UnrealHdr => 0,
             HostRenderSetting.UnrealAntiAliasing => 4,
             HostRenderSetting.UnrealFrameGeneration or HostRenderSetting.UnrealDlss or HostRenderSetting.ColorLut
                 or HostRenderSetting.ParticleSoftFade or HostRenderSetting.HeadlightShadows or HostRenderSetting.TrackLights

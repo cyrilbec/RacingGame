@@ -16,9 +16,15 @@ internal static class FrontiereCouvertureScenarios
 
     private static IReadOnlyDictionary<string, string> Derogation(string client) => client == "Unreal" ? UnrealDerogation : GodotDerogation;
 
-    private static readonly Dictionary<string, string> GodotDerogation = new();
+    private static readonly Dictionary<string, string> GodotDerogation = new()
+    {
+        ["rg_host_render_setting_effective"] = "plan 128, prompt 05 : lu au chargement par Godot (retirer cette ligne alors)",
+    };
 
-    private static readonly Dictionary<string, string> UnrealDerogation = new();
+    private static readonly Dictionary<string, string> UnrealDerogation = new()
+    {
+        ["rg_host_render_setting_effective"] = "plan 128, prompt 06 : lu au chargement par Unreal (retirer cette ligne alors)",
+    };
 
     internal static IEnumerable<(string Table, IReadOnlyDictionary<string, string> Entries)> ExceptionTables() =>
         ClientRegistry.All.Select(c => ($"Derogation[{c.Name}]", Derogation(c.Name)));

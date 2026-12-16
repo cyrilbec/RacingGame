@@ -24,7 +24,7 @@ public sealed class FrontiereClientTests
     [Fact(DisplayName = "contrat d'hôte : interfaces implémentées (une seule implémentation sealed dans l'hôte)")]
     public void ContratHote_VerifyInterfaces() => ContratHoteScenarios.VerifyInterfaces();
 
-    [Fact(DisplayName = "contrat d'hôte : adaptateur natif (contrat seul, 60 exports, racine NativeAOT)")]
+    [Fact(DisplayName = "contrat d'hôte : adaptateur natif (contrat seul, 61 exports, racine NativeAOT)")]
     public void ContratHote_VerifyNative() => ContratHoteScenarios.VerifyNative();
 
     [Fact(DisplayName = "murs : grille (altitude au pied des murs : cas du contrat, long_beach égal à l'ancien calcul de Godot, JSON décodé)")]

@@ -30,6 +30,7 @@ Aucun type de `Physics`, `Session`, `Frontend`, `Controls`, `ForceFeedback` ou `
 | 23 | 18 | 64 | oiseaux : `rg_host_birds` (`rg_bird`, capacité 256), `FrameView.BirdCount` ; option « Oiseaux » (None, Few, Normal), `BirdPublisher` dans `Wildlife/` |
 | 22 | 15 | 82 | réglages graphiques fins : `rg_host_render_setting`, `RG_RENDER_AUTO`, constantes `RG_HOST_RENDER_SETTING_*` et `RG_HOST_RENDER_EFFECT_*`, champ `settings` de `RenderSettingsFile` |
 | 28 | 25 | — | livrée choisie : `rg_vehicle_visual_info.livery_id` (champ ajouté en fin de structure, 456 → 464 octets) ; catalogue dans la description de scène (`visual.liveries`) |
+| 29 | 25 | 128 | `rg_host_render_setting_effective` (valeur décidée par l'hôte : choix, sinon préréglage de la qualité pour le moteur ; `-1` si l'hôte ne décide pas, `-2` erreur), rangs 111 à 116 de `HostRenderSetting` |
 
 Réglages fins (API C 22) : `HostSettings.RenderSetting` et `SetRenderSetting` lisent et écrivent le champ `settings` de `RenderSettingsFile`. `rg_host_render_setting` renvoie `-1` pour le préréglage et `-2` en cas d'erreur ; `Auto` (`RG_RENDER_AUTO`) ne change rien.
 

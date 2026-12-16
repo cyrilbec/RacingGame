@@ -129,6 +129,14 @@ internal static class RenderSettingsApply
                 case HostRenderSetting.GodotSceneryDetail:
                 case HostRenderSetting.GodotSceneryDistance:
                     break; // lus au chargement du circuit (StageMaterials.ApplyScenery)
+                case HostRenderSetting.MirrorContent:
+                case HostRenderSetting.MirrorShadows:
+                    break; // lus par VehicleMirrors (plan 130)
+                case HostRenderSetting.StaticShadows:
+                    break; // lu par le chargement du décor (plan 131)
+                case HostRenderSetting.SunShadowCascades:
+                case HostRenderSetting.SunShadowDistance:
+                    break; // lus par l'application des ombres du soleil (plan 128, prompt 05)
                 case HostRenderSetting.GodotOcclusionCulling:
                     viewport.UseOcclusionCulling = RenderQualitySettings.OcclusionCulling;
                     break;

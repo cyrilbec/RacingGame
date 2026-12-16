@@ -51,7 +51,7 @@ public sealed partial class OptionCatalog : IOptionSource
 
     private readonly GameBinding? _game;
 
-    private HostSettings OpenSettings() => new(_content.UserDataDirectory, Controls.Cockpit);
+    private HostSettings OpenSettings() => new(_content.UserDataDirectory, Controls.Cockpit, _content.Engine);
 
     private void UpdateDescriptor(string id, Func<OptionDescriptor, OptionDescriptor> change)
     {
