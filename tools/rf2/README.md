@@ -67,3 +67,22 @@ Manœuvres, dans l'ordre, une dizaine de minutes en tout :
 Les deux CSV partagent l'horloge `t_s`. Les valeurs sont brutes, dans le repère de rF2 : x vers la gauche, y vers le haut, z vers l'arrière ; volant de -1 (gauche) à 1 (droite). Le signe du couple de colonne se déduit des données (corrélation avec l'accélération latérale). La télémétrie à 50 Hz suffit pour les courbes établies (couple selon l'accélération latérale, chute à la limite, angle de volant) ; les transitoires rapides ne s'en déduisent que par `ffb.csv`.
 
 Disposition mémoire reprise de `Include/rF2State.h` du plugin (alignement 4 octets, chaque tampon précédé de deux compteurs de version). La fin de la structure de télémétrie (batterie, moteur électrique) diffère entre versions du plugin ; elle est lue comme un bloc opaque de même taille, et le contrôle de vraisemblance porte sur les roues, situées après.
+
+## Rejouer un journal dans RacingGame
+
+Commandes (depuis la racine du dépôt) :
+
+```powershell
+dotnet run --project src/RacingGame.Physics.Headless -c Release -- --vehicles content/vehicles `
+  --rf2-replay <dossier_journal> --vehicle indycar_2026_road [--lap N] [--out fichier.csv] [--passes N] [--grip-margin 0.95]
+python tools/rf2/rf2_compare.py <dossier_journal> <replay.csv> [--lap N]
+```
+
+- Le mode `--rf2-replay` (`Rf2JournalReplay.cs`) choisit le tour complet le plus rapide (sauf `--lap`), en tire la trajectoire (x, z de rF2 vers le plan du jeu), la vitesse, le rapport et les pédales par abscisse curviligne `s` (pas 0,5 m), puis conduit la voiture à 1 000 Hz sur sol plat sec, pneus préchauffés (`TireStartConditions.Optimal`). Le tour commence au point le plus lent, après 250 m de ligne droite d'élan. Sortie par défaut : `artifacts/rf2-replay/<véhicule>-<dossier du journal>-tour<N>.csv` et un fichier `.reference.csv` voisin (trajectoire et vitesse tenable utilisées).
+- Trajectoire : X = x, Y = ±z, le signe étant choisi pour que le tour ne soit pas en miroir (le volant rF2 est positif à droite). Le raccord de la ligne d'arrivée, qui n'est pas au même endroit d'un tour à l'autre, est résorbé sur les 100 m qui précèdent.
+- Pilote : retour d'état sur l'écart latéral et le cap de la trajectoire (courbure en anticipation), intégrale sur la courbure réelle (apprend le sous-virage), contre-braquage au-delà de 8° de dérapage, gaz retirés quand les roues arrière patinent (la voiture n'a pas d'antipatinage). Vitesse : PI sur les gaz et frein proportionnel vers la vitesse tenable.
+- Vitesse tenable : vitesse rF2 bornée par l'enveloppe mesurée de la voiture (`CalibrationScenarios.MeasureEnvelope`, pneus préchauffés : adhérence latérale, freinage, accélération, avec ellipse de frottement), l'adhérence latérale multipliée par `--grip-margin` (0,95 par défaut). Si la voiture ne peut pas tenir la vitesse rF2, la cible baisse ; le compte rendu final donne la longueur du tour concernée et la durée des deux tours. En cas de tête-à-queue ou d'écart de plus de 3 m, la passe est refaite avec une cible abaissée (au plus `--passes`, 8 par défaut).
+- CSV de rejeu : `s_m, t_s, vitesse_kmh, cible_kmh, rapport, gaz, frein, angle_volant_deg, angle_roue_av_deg, couple_colonne_nm` (couple physique de colonne du solveur, positif à gauche), `ay_mps2, ax_mps2` (repère voiture, ay positif à gauche), `charge_av_n`, `derive_av_deg`, `ecart_lateral_m` (positif à gauche de la trajectoire), puis `pos_x_m, pos_y_m, lacet_rads`.
+- `rf2_compare.py` reconstruit la même trajectoire (même `s`, vérifiée contre le `.reference.csv`), détecte les virages de rF2 (|a_y| lissé sur 0,5 s au-dessus de 1 g), et imprime par virage : vitesse, |a_y| max, couple de colonne lissé max, couple au pic de a_y rapporté au max (L9), angle volant au pic, rapport de direction effectif (angle volant / pincement moyen avant pour rF2, angle volant / angle de roue pour le jeu) et couple au pivot (colonne × rapport effectif). La synthèse donne les médianes des rapports jeu / rF2, la corrélation et l'écart RMS du couple lissé sur le tour, et le retard du couple sur a_y de chaque côté.
+
+Limites : sol plat, sans bosses ni dévers ; pilote automatique (la voiture ne suit pas exactement la ligne ni la vitesse de rF2, d'où l'intérêt de l'écart de vitesse imprimé) ; l'accélération, le freinage et l'adhérence du jeu bornent la vitesse, donc les virages ne sont pas pris à la même vitesse ni au même |a_y| qu'en rF2 ; un seul tour, une seule voiture à la fois ; le couple de rF2 est lu tel qu'il est dans le journal (valeur brute du plugin).

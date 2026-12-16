@@ -1636,6 +1636,12 @@
           "type": "object",
           "description": "Settings adjustable from the cockpit; absent = fixed aids and maps.",
           "properties": {
+            "steeringWeight": {
+              "type": "number",
+              "description": "Default steering weight of the force feedback (0 to 1), used when the player has not set one for this car; absent = the control profile's own value.",
+              "minimum": 0,
+              "maximum": 1
+            },
             "abs": {
               "$ref": "#/$defs/aidLevel"
             },

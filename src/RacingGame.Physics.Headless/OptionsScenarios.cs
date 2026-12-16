@@ -421,6 +421,36 @@ internal static class OptionsScenarios
             && reopened.GetState("car.damage").Value.Choice == nameof(HostDamageMode.VisualOnly), "réouverture = même valeur (car, view, controls, ffb)");
     }
 
+    public static void PoidsDirectionParVoiture()
+    {
+        const string indy = "indycar_2026_road";
+        using Scope scope = new();
+        DirectoryHostContent content = scope.Content();
+        OptionCatalog catalog = OptionCatalog.Open(content);
+        float profileGain = catalog.Controls.ActiveProfile.Ffb.Settings.NominalGain;
+        float Fed() => catalog.Controls.Feedback.Settings.Settings.NominalGain;
+        static bool Near(double a, double b) => Math.Abs(a - b) < 1e-4;
+
+        catalog.Set("session.vehicle", OptionValue.Of(indy));
+        Require(Near(catalog.GetState("ffb.nominalGain").Value.Number, 0.46) && Near(Fed(), 0.46), "poids de la direction : IndyCar sans valeur stockée = 0,46 du manifeste, reçu par le processeur");
+        catalog.Set("session.vehicle", OptionValue.Of(ReferenceVehicle));
+        Require(Near(catalog.GetState("ffb.nominalGain").Value.Number, profileGain) && Near(Fed(), profileGain), "poids de la direction : Porsche sans défaut = NominalGain du profil");
+
+        catalog.Set("session.vehicle", OptionValue.Of(indy));
+        Require(catalog.Set("ffb.nominalGain", OptionValue.Of(0.3)).Status == OptionSetStatus.Applied && Near(Fed(), 0.3), "poids de la direction : écriture IndyCar appliquée au processeur");
+        catalog.Set("session.vehicle", OptionValue.Of(ReferenceVehicle));
+        Require(Near(catalog.GetState("ffb.nominalGain").Value.Number, profileGain) && Near(Fed(), profileGain)
+            && Near(catalog.Controls.ActiveProfile.Ffb.Settings.NominalGain, profileGain), "poids de la direction : la Porsche garde la valeur du profil, le profil n'est pas modifié");
+        catalog.Set("session.vehicle", OptionValue.Of(indy));
+        Require(Near(Fed(), 0.3), "poids de la direction : retour sur l'IndyCar, valeur stockée relue");
+
+        catalog.Flush();
+        catalog.Controls.Cockpit.Flush();
+        RacingGame.Controls.VehicleSettingsLibrary library = new RacingGame.Controls.VehicleSettingsStore(content.UserDataDirectory).Load().Library ?? throw new InvalidOperationException("réglages absents");
+        Require(library.Get(indy).SteeringWeight == 0.3f && library.Get(ReferenceVehicle).SteeringWeight is null, "poids de la direction : aller-retour JSON de vehicle-settings.json");
+        Require(Near(OptionCatalog.Open(content).Controls.ActiveProfile.Ffb.Settings.NominalGain, profileGain), "poids de la direction : profil enregistré inchangé");
+    }
+
     public static void Equivalence()
     {
         using Scope scope = new();
@@ -474,7 +504,7 @@ internal static class OptionsScenarios
         Drain();
         double after = host.Options.GetState("ffb.nominalGain").Value.Number;
         Require(Math.Abs(after - (before + 0.01)) < 1e-6, $"ffb.nominalGain {before} + 0,01 (obtenu {after})");
-        Require(lastNotice == "FFB · Poids de la direction : 0,20", $"notice « {lastNotice} »");
+        Require(lastNotice == "FFB · Poids de la direction (cette voiture) : 0,20", $"notice « {lastNotice} »");
         // Borne tenue : 150 pas vers le haut restent à 1.
         for (int i = 0; i < 150; i++) host.OnSideAction(RacingGame.Controls.ControlActionKind.FfbTuneIncrease);
         Require(host.Options.GetState("ffb.nominalGain").Value.Number == 1, "borne haute tenue");

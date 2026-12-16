@@ -125,6 +125,8 @@ Porsche 992 GT3 R : inertie 0,02 kg·m², frottement 0,5 N·m, amortissement 0,7
 | `MaxSampleAgeSeconds`, `GainRampSeconds` | Péremption d’un échantillon, rampe de la force globale | s | 0,035, 0,14 |
 | `Sign` | Sens de la sortie | ±1 | +1 |
 
+Le poids effectif suit cet ordre : valeur du joueur pour la voiture (réglages par véhicule), sinon défaut du manifeste (`physics.cockpit.steeringWeight`, 0 à 1 ; IndyCar 0,46 : 12 N·m de base pour 26 N·m de colonne), sinon `NominalGain` du profil actif, qui n'est jamais réécrit par la valeur par voiture.
+
 Les **gains par composante** et le poids se règlent dans la page **Retour de force** du launcher et sont enregistrés dans le profil actif, avec `directDriveRevision` (`ForceFeedbackSettings.CurrentRevision`, 2). `ProfileStore` migre à la lecture un profil de révision inférieure : sans révision (filtre, référence de 80 N·m), il ne garde que `Sign` et la force globale ; en révision 1, il garde `Sign`, `NominalGain` et la force globale ; les gains supprimés (saturation de l'avant, décrochage de l'arrière, ABS, inertie virtuelle, frottement, bande basse) sont oubliés.
 
 ### Composantes physiques
@@ -266,7 +268,7 @@ Ces options (groupe `ffb` du catalogue de l'hôte) sont enregistrées dans le pr
 | Test à faible force (`ffb.lowForceTest`) | Limite la conduite DirectInput à 5 % | oui / non | oui |
 | Sens (`ffb.sign`) | Normal conserve le signe physique, Inversé le change | — | Normal |
 | Couple de référence (`ffb.referenceTorque`) | Couple maximal de la base, correspondant à 100 % de consigne (12 N·m pour une Moza R12 V2) | 0,01 à 10 000 N·m | 12 |
-| Poids de la direction (`ffb.nominalGain`) | Gain linéaire du couple mélangé | 0 à 1 | 0,19 |
+| Poids de la direction (`ffb.nominalGain`) | Gain linéaire du couple mélangé ; réglage du joueur **par voiture** (fichier des réglages par véhicule, clé `steeringWeight`) | 0 à 1 | 0,19 (profil) ; IndyCar 0,46 |
 | Efforts latéraux (`ffb.lateral`) | Gain de `LateralNm` | 0 à 2 | 1 |
 | Charge et route (`ffb.vertical`) | Gain de `VerticalNm` | 0 à 3 | 1 |
 | Freinage et motricité (`ffb.longitudinal`) | Gain de `LongitudinalNm` | 0 à 3 | 1 |

@@ -249,10 +249,10 @@ internal static class CalibrationScenarios
     }
 
     /// <summary>Slow speed ramp on a circle; returns the highest lateral acceleration held on the radius.</summary>
-    private static (float G, float Speed) Circle(VehicleSpecs specs, float radius, float startSpeed, TrackWaterState? water = null, float depth = 0f)
+    private static (float G, float Speed) Circle(VehicleSpecs specs, float radius, float startSpeed, TrackWaterState? water = null, float depth = 0f, TireStartConditions? tires = null)
     {
         water?.Fill(0f);
-        VehicleSimulator sim = Create(specs, water: water);
+        VehicleSimulator sim = Create(specs, water: water, tires: tires);
         StraightDriver straight = new(sim, specs);
         straight.ReachSpeed(startSpeed);
         water?.Fill(depth);
@@ -386,14 +386,14 @@ internal static class CalibrationScenarios
     }
 
     /// <summary>Avec <paramref name="water"/> : route plate, hauteur <paramref name="depth"/> imposée après la mise en vitesse ; sans eau, résultat inchangé.</summary>
-    public static Envelope MeasureEnvelope(VehicleSpecs specs, TrackWaterState? water = null, float depth = 0f)
+    public static Envelope MeasureEnvelope(VehicleSpecs specs, TrackWaterState? water = null, float depth = 0f, TireStartConditions? tires = null)
     {
         specs.TarmacDryProfile = specs.TarmacDryProfile with { RoughnessLoadAmplitude = 0f };
         const int bins = 50;
         float[] accel = new float[bins], decel = new float[bins];
         int[] accelCount = new int[bins], decelCount = new int[bins];
 
-        VehicleSimulator sim = Create(specs, water: water);
+        VehicleSimulator sim = Create(specs, water: water, tires: tires);
         water?.Fill(depth);
         StraightDriver driver = new(sim, specs);
         // Sur l'eau, une voiture sans antipatinage ni ABS ne peut pas rouler pied à fond : le pilote dose les pédales.
@@ -414,7 +414,7 @@ internal static class CalibrationScenarios
         for (int i = 0; i < 2 * Hz; i++) driver.Step(0f, 1f, neutral: true);
         // Restart from top speed with full pedal; the ABS keeps the wheels at the slip peak.
         water?.Fill(0f);
-        VehicleSimulator brakeSim = Create(specs, water: water);
+        VehicleSimulator brakeSim = Create(specs, water: water, tires: tires);
         StraightDriver braking = new(brakeSim, specs);
         braking.ReachSpeed(maxSpeed - 1f, 120f);
         water?.Fill(depth);
@@ -430,8 +430,8 @@ internal static class CalibrationScenarios
         }
         Fill(accel, accelCount);
         Fill(decel, decelCount);
-        (float g40, float v40) = Circle(specs, 40f, 17f, water, depth);
-        (float g160, float v160) = Circle(specs, 160f, 38f, water, depth);
+        (float g40, float v40) = Circle(specs, 40f, 17f, water, depth, tires);
+        (float g160, float v160) = Circle(specs, 160f, 38f, water, depth, tires);
         float perSpeedSq = (g160 - g40) / (v160 * v160 - v40 * v40);
         return new Envelope(accel, decel, g40 - perSpeedSq * v40 * v40, perSpeedSq, maxSpeed);
 

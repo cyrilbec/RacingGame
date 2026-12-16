@@ -43,6 +43,10 @@ string[] workerArguments = args;
 if (args.FirstOrDefault() == "--ffb-replay")
     return FfbReplay.Run(args[1..]);
 
+// --rf2-replay : rejoue un tour du journal rFactor 2 avec une voiture du jeu (outil de comparaison du couple au volant).
+if (args.Contains("--rf2-replay", StringComparer.Ordinal))
+    return Rf2JournalReplay.Run(args);
+
 if (args.FirstOrDefault() == "--directinput-runtime")
 {
     try

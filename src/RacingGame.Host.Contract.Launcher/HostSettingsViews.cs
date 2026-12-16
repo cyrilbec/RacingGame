@@ -38,6 +38,8 @@ public sealed record UserSettingsView
     public float? BrakeBiasOffsetPercent { get; init; }
     public int? ThrottleLevel { get; init; }
     public int? EngineMap { get; init; }
+    /// <summary>Poids de la direction choisi pour ce véhicule (0 à 1) ; null = défaut du manifeste, puis valeur du profil.</summary>
+    public float? SteeringWeight { get; init; }
     public MirrorView MirrorLeft { get; init; }
     public MirrorView MirrorRight { get; init; }
     public MirrorView MirrorCenter { get; init; }

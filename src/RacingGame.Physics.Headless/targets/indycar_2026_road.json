@@ -156,21 +156,21 @@
    "id": "L8",
    "label": "a_y au max du couple / a_y max",
    "group": "limit",
-   "min": 0.65,
-   "max": 0.92,
+   "min": 0.8,
+   "max": 0.97,
    "unit": "-",
    "confidence": "estimate",
-   "source": "journal rF2 du 2026-12-15 (Dallara IR18, Long Beach, alternés, tools/rf2/rf2_journal.py), référence de simulation : médiane 0,775, quartiles 0,68 à 0,90 sur 100 virages au-delà de 1 g"
+   "source": "journal rF2 du 2026-12-15 (Dallara IR18, Long Beach, alternés, tools/rf2/rf2_journal.py), référence de simulation : a_y et couple lissés sur 0,5 s comme au banc, médiane 0,90, quartiles 0,82 à 0,97 sur 100 virages au-delà de 1 g (sans lissage, les pointes de compression donnaient 0,775)"
   },
   {
    "id": "L9",
    "label": "couple à a_y max / couple max",
    "group": "limit",
-   "min": 0.5,
-   "max": 0.85,
+   "min": 0.75,
+   "max": 0.97,
    "unit": "-",
    "confidence": "estimate",
-   "source": "journal rF2 du 2026-12-15 (Dallara IR18, Long Beach, alternés, tools/rf2/rf2_journal.py), référence de simulation : médiane 0,67, quartiles 0,52 à 0,81 sur 100 virages au-delà de 1 g"
+   "source": "journal rF2 du 2026-12-15 (Dallara IR18, Long Beach, alternés, tools/rf2/rf2_journal.py), référence de simulation : a_y et couple lissés sur 0,5 s comme au banc, médiane 0,84, quartiles 0,75 à 0,97 sur 100 virages au-delà de 1 g (sans lissage, les pointes de compression donnaient 0,67)"
   },
   {
    "id": "L10",

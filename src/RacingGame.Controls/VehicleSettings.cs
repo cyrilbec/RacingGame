@@ -60,6 +60,8 @@ public sealed record VehicleUserSettings
     public int? ThrottleLevel { get; init; }
     /// <summary>Zero-based engine map; null keeps the vehicle's default.</summary>
     public int? EngineMap { get; init; }
+    /// <summary>Steering weight (force feedback, 0 to 1) chosen for this vehicle; null keeps the manifest default, then the profile's value.</summary>
+    public float? SteeringWeight { get; init; }
     /// <summary>Left door mirror turn from its default aim (degrees of glass).</summary>
     public MirrorAdjustment MirrorLeft { get; init; }
     /// <summary>Right door mirror turn from its default aim (degrees of glass).</summary>
@@ -84,7 +86,7 @@ public sealed record VehicleUserSettings
     /// <summary>Every field back to its default and nothing to preserve: the entry need not be stored.</summary>
     [JsonIgnore]
     public bool IsDefault => InteriorFovDegrees == DefaultInteriorFovDegrees && HoodFovDegrees is null && Seat.IsZero && ViewMotionPercent == DefaultViewMotionPercent && Unknown is not { Count: > 0 } &&
-        DamageMode == DamageMode.Full && AbsLevel is null && TcLevel is null && ThrottleLevel is null && EngineMap is null && BrakeBiasOffsetPercent is null or 0f &&
+        DamageMode == DamageMode.Full && AbsLevel is null && TcLevel is null && ThrottleLevel is null && EngineMap is null && SteeringWeight is null && BrakeBiasOffsetPercent is null or 0f &&
         MirrorLeft.IsZero && MirrorRight.IsZero && MirrorCenter.IsZero &&
         MirrorLeftCustom is null or false && MirrorRightCustom is null or false && MirrorCenterCustom is null or false;
 
@@ -106,6 +108,7 @@ public sealed record VehicleUserSettings
             ? Math.Clamp(bias, -MaxBrakeBiasOffsetPercent, MaxBrakeBiasOffsetPercent) : null,
         ThrottleLevel = ThrottleLevel is { } throttle ? Math.Clamp(throttle, 0, MaxCockpitLevel) : null,
         EngineMap = EngineMap is { } map ? Math.Clamp(map, 0, MaxCockpitLevel) : null,
+        SteeringWeight = SteeringWeight is { } weight && float.IsFinite(weight) ? Math.Clamp(weight, 0f, 1f) : null,
         MirrorLeft = MirrorLeft.Clamped(),
         MirrorRight = MirrorRight.Clamped(),
         MirrorCenter = MirrorCenter.Clamped(),

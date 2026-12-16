@@ -103,8 +103,10 @@ public sealed record CockpitSpecs
     public EngineMapSpecs[]? EngineMaps { get; init; }
     /// <summary>Zero-based index of the map active at the start.</summary>
     public int DefaultEngineMap { get; init; }
+    /// <summary>Default steering weight (force feedback, 0 to 1) of the vehicle; null keeps the control profile's own value.</summary>
+    public float? SteeringWeight { get; init; }
 
-    internal bool IsValid => (Abs?.IsValid ?? true) && (TractionControl?.IsValid ?? true) && (BrakeBias?.IsValid ?? true) && (ThrottleShape?.IsValid ?? true) &&
+    internal bool IsValid => (SteeringWeight is null || (float.IsFinite(SteeringWeight.Value) && SteeringWeight is >= 0f and <= 1f)) && (Abs?.IsValid ?? true) && (TractionControl?.IsValid ?? true) && (BrakeBias?.IsValid ?? true) && (ThrottleShape?.IsValid ?? true) &&
         (EngineMaps is null || (EngineMaps.Length is >= 1 and <= 8 && EngineMaps.All(map => map is { IsValid: true }) &&
             DefaultEngineMap >= 0 && DefaultEngineMap < EngineMaps.Length));
 }

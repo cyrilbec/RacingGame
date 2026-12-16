@@ -279,6 +279,7 @@ public sealed partial class HostSettings : IHostSettings
         BrakeBiasOffsetPercent = s.BrakeBiasOffsetPercent,
         ThrottleLevel = s.ThrottleLevel,
         EngineMap = s.EngineMap,
+        SteeringWeight = s.SteeringWeight,
         MirrorLeft = ViewOf(s.MirrorLeft),
         MirrorRight = ViewOf(s.MirrorRight),
         MirrorCenter = ViewOf(s.MirrorCenter),

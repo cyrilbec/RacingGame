@@ -68,8 +68,15 @@ public sealed partial class OptionCatalog
         { Choices = () => SignChoices });
         AddFfb("ffb.referenceTorque", "Couple de référence", OptionKind.Real, 0.01, 10_000, 0.01, "N·m",
             s => s.ReferenceTorqueNm, (s, v) => s with { ReferenceTorqueNm = (float)v });
-        AddFfb("ffb.nominalGain", "Poids de la direction", OptionKind.Real, 0, 1, 0.01, "",
-            s => s.NominalGain, (s, v) => s with { NominalGain = (float)v });
+        // Réglage du joueur par voiture : valeur stockée, sinon défaut du manifeste, sinon valeur du profil ; sans voiture liée, le profil.
+        Add(new(new("ffb.nominalGain", "ffb", "Poids de la direction (cette voiture)", OptionKind.Real, OptionApply.Immediate, 0, 1, 0.01, ""),
+            () => OptionValue.Of(Math.Round(Controls.Cockpit.SteeringWeight ?? Ffb.NominalGain, 6)),
+            v =>
+            {
+                if (Controls.Cockpit.VehicleId.Length == 0) return WriteFfb(s => s with { NominalGain = (float)v.Number });
+                Controls.Cockpit.SetSteeringWeight((float)v.Number);
+                return true;
+            }));
         AddFfb("ffb.lateral", "Efforts latéraux", OptionKind.Real, 0, 2, 0.05, "",
             s => s.LateralGain, (s, v) => s with { LateralGain = (float)v }, mix: true);
         AddFfb("ffb.vertical", "Charge et route", OptionKind.Real, 0, 3, 0.05, "",

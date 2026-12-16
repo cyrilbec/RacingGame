@@ -28,6 +28,8 @@ public sealed class VehicleSettingsSession
     public event Action<string>? CameraFeedback;
     /// <summary>Raised when an ABS, TC, brake bias or engine map action changed a stored cockpit setting.</summary>
     public event Action<string>? CockpitChanged;
+    /// <summary>Raised when the effective steering weight may have changed: vehicle, cockpit, stored value or reload.</summary>
+    public event Action? SteeringWeightChanged;
 
     /// <summary>Package id of the loaded vehicle. Its user settings (FOV, seat) are stored under it.</summary>
     public string VehicleId
@@ -38,6 +40,7 @@ public sealed class VehicleSettingsSession
             if (value == _vehicleId) return;
             Flush();
             _vehicleId = value ?? "";
+            SteeringWeightChanged?.Invoke();
         }
     }
 
@@ -55,7 +58,11 @@ public sealed class VehicleSettingsSession
     {
         _cockpit = specs;
         _defaultFrontBrakePercent = defaultFrontBrakePercent;
+        SteeringWeightChanged?.Invoke();
     }
+
+    /// <summary>Effective steering weight: the player's value for this vehicle, else the manifest default; null = the profile's value applies.</summary>
+    public float? SteeringWeight => Current.SteeringWeight ?? _cockpit?.SteeringWeight;
 
     /// <summary>Selection sent to the solver: stored choices bounded by the vehicle's own limits.</summary>
     public CockpitSelection Selection => CockpitAdjustments.Selection(_cockpit, Current);
@@ -75,6 +82,7 @@ public sealed class VehicleSettingsSession
         Flush();
         Load(directory);
         CameraSettingsChanged?.Invoke();
+        SteeringWeightChanged?.Invoke();
     }
 
     /// <summary>Advances the delayed save; call once per frame.</summary>
@@ -171,6 +179,22 @@ public sealed class VehicleSettingsSession
         if (_vehicleId.Length == 0) return;
         var settings = (Current with { ViewMotionPercent = percent }).Normalized();
         Commit(settings, $"Mouvements de vue {settings.ViewMotionPercent:0} %");
+    }
+
+    public void SetSteeringWeight(float weight)
+    {
+        if (_vehicleId.Length == 0) return;
+        var settings = (Current with { SteeringWeight = weight }).Normalized();
+        Commit(settings, $"Poids de la direction {settings.SteeringWeight:0.00}");
+        SteeringWeightChanged?.Invoke();
+    }
+
+    /// <summary>Drops the player's value: the manifest default, then the profile's value, apply again.</summary>
+    public void ResetSteeringWeight()
+    {
+        if (_vehicleId.Length == 0) return;
+        Commit(Current with { SteeringWeight = null }, "Poids de la direction par défaut");
+        SteeringWeightChanged?.Invoke();
     }
 
     private static string MirrorLabel(MirrorId mirror) => mirror switch

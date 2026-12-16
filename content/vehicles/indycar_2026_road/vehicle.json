@@ -165,6 +165,7 @@
     "pitLimiter": { "speedLimitKph": 72.4, "fadeBandMps": 2, "releaseSeconds": 0.6 },
     "upshift": { "enabled": true },
     "cockpit": {
+      "steeringWeight": 0.46,
       "brakeBias": { "minimumOffsetPercent": -5, "maximumOffsetPercent": 5, "stepPercent": 0.5 },
       "engineMaps": [
         { "name": "COURSE", "torqueScale": 1, "throttleExponentScale": 1, "fuelFlowScale": 1 },

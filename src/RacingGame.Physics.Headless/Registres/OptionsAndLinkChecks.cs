@@ -23,6 +23,7 @@ internal static class OptionsAndLinkChecks
         c.Run("options : catalogue (ids, groupes, bornes, défauts)", OptionsScenarios.Catalogue);
         c.Run("options : écriture (groupes session, weather, render, simulation)", OptionsScenarios.Ecriture);
         c.Run("options : écriture du profil (groupes car, view, controls, ffb)", OptionsScenarios.EcritureProfil);
+        c.Run("poids de la direction par voiture : manifeste, réglage joueur, magasin et processeur", OptionsScenarios.PoidsDirectionParVoiture);
         c.Run("options : équivalence magasins (valeur relue par le magasin source)", OptionsScenarios.Equivalence);
         c.Run("options : réglages graphiques (magasin, préréglage, valeur périmée)", OptionsScenarios.ReglagesGraphiques);
         c.Run("options : application en partie (car.abs et ffb.gain sur l'hôte headless)", OptionsScenarios.EnPartie);

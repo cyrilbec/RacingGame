@@ -97,10 +97,15 @@ internal sealed partial class ControlsService : IDisposable
         SimulationRate = new(settings.FrequencyHz);
         ForceFeedbackRate = new(settings.ForceFeedbackHz);
         bool native = options.WindowHandle != 0 && OperatingSystem.IsWindows();
-        _feedback = new(ActiveProfile.Ffb, options.WindowHandle, native ? DirectInputWheelService.Create : null, _focused, SimulationRate, ForceFeedbackRate, options.Processors, _clock);
+        _feedback = new(EffectiveFfb(ActiveProfile.Ffb), options.WindowHandle, native ? DirectInputWheelService.Create : null, _focused, SimulationRate, ForceFeedbackRate, options.Processors, _clock);
+        Cockpit.SteeringWeightChanged += () => _feedback.Configure(EffectiveFfb(ActiveProfile.Ffb));
         foreach (IControlBackend backend in options.Backends) AddBackend(backend);
         RefreshSamples();
     }
+
+    /// <summary>Profile feedback with the steering weight of the current vehicle (player value, else manifest default) in place of the profile's own; the profile itself is never changed.</summary>
+    public ProfileFfb EffectiveFfb(ProfileFfb ffb) =>
+        Cockpit.SteeringWeight is { } weight ? ffb with { Settings = ffb.Settings with { NominalGain = weight } } : ffb;
 
     public SimulationRate SimulationRate { get; private set; }
     public ForceFeedbackRate ForceFeedbackRate { get; private set; }
@@ -330,7 +335,7 @@ internal sealed partial class ControlsService : IDisposable
         SuspensionHubVisible = saved.SuspensionHubEnabled;
         InputHud = new(0f, 0f, 0f, 0f, 0f, InputHudVisible);
         Cockpit.NotifyChanged();
-        _feedback.Configure(saved.Ffb);
+        _feedback.Configure(EffectiveFfb(saved.Ffb));
         if (previous.Id != saved.Id || previous.Transmission != saved.Transmission ||
             !previous.Bindings.SequenceEqual(saved.Bindings))
         {
@@ -351,7 +356,7 @@ internal sealed partial class ControlsService : IDisposable
         _gainBeforeChange ??= candidate.ActiveProfile.Ffb;
         candidate.ActiveProfile.Ffb = candidate.ActiveProfile.Ffb with { Gain = Math.Clamp(gain, OptionBounds.FfbGainMin, OptionBounds.FfbGainMax) };
         Library = candidate;
-        _feedback.Configure(ActiveProfile.Ffb);
+        _feedback.Configure(EffectiveFfb(ActiveProfile.Ffb));
         _gainSaveRemaining = 0.25;
     }
 
@@ -366,7 +371,7 @@ internal sealed partial class ControlsService : IDisposable
         _gainBeforeChange ??= candidate.ActiveProfile.Ffb;
         candidate.ActiveProfile.Ffb = candidate.ActiveProfile.Ffb with { Processor = id };
         Library = candidate;
-        _feedback.Configure(ActiveProfile.Ffb);
+        _feedback.Configure(EffectiveFfb(ActiveProfile.Ffb));
         _gainSaveRemaining = 0.25;
     }
 
@@ -383,7 +388,7 @@ internal sealed partial class ControlsService : IDisposable
         _gainBeforeChange ??= candidate.ActiveProfile.Ffb;
         candidate.ActiveProfile.Ffb = candidate.ActiveProfile.Ffb with { Settings = updated };
         Library = candidate;
-        _feedback.Configure(ActiveProfile.Ffb);
+        _feedback.Configure(EffectiveFfb(ActiveProfile.Ffb));
         _gainSaveRemaining = 0.25;
     }
 
@@ -423,7 +428,7 @@ internal sealed partial class ControlsService : IDisposable
             var previous = Library.Clone();
             previous.ActiveProfile.Ffb = lastFfb;
             Library = previous;
-            _feedback.Configure(ActiveProfile.Ffb);
+            _feedback.Configure(EffectiveFfb(ActiveProfile.Ffb));
             ProfileNotice = $"Réglage FFB non sauvegardé. {ex.Message}";
         }
     }

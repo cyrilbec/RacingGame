@@ -190,7 +190,7 @@ L'écart de virage n'était pas un défaut de pneu : le μ total au pic est le m
 
 Écarts restants :
 
-- L9 0,895 contre 0,67 dans rFactor 2 : l'allègement du volant à la limite reste trop faible ; un frottement de glisse plus bas ne l'améliore pas (0,907 à 0,85, 0,912 à 0,80). Piste : le couple d'auto-alignement (carrossage, carcasse).
-- L8 0,933 et L10 101° hors de leur bande estimée ; D5 125 m (121 m avant) hors de [65 ; 85] m, écart préexistant du banc de freinage sans modulation.
+- L8 0,933 et L9 0,895 sont dans les bandes de rFactor 2 (0,82 à 0,97 et 0,75 à 0,97) mesurées comme au banc, a_y et couple lissés sur 0,5 s. Les anciennes valeurs (0,775 et 0,67) prenaient des échantillons bruts, dont les pointes de compression. En virage stabilisé, le couple de colonne par newton d'effort latéral avant suit celui de rFactor 2 à charge égale : 2,0 vers 2° de dérive et 1,6 à saturation sous 4 kN sur l'essieu, contre 2,0 à 2,6 et 1,4 à 1,75. Sous 5 à 6,5 kN, il reste inférieur de 15 à 20 % aux faibles dérives (2,6 à 2,8 contre 3,1 à 3,2), et rFactor 2 porte environ 20 % d'appui avant de plus à 228 km/h (7,2 kN contre 6,5 kN).
+- L10 101° hors de sa bande estimée ; D5 125 m (121 m avant) hors de [65 ; 85] m, écart préexistant du banc de freinage sans modulation.
 
 Les empreintes IndyCar de `fingerprints/solver-m1.json` sont régénérées pour `PhysicsModelRevision` 13.
