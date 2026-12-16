@@ -24,7 +24,7 @@ internal static class AeroChecks
                 () => AeroScenarios.Loads(c.LoadSpecs(c.PorscheConfigPath)));
             c.Run("aérodynamique GT3 : rake, décrochage, roulis, braquage et saut",
                 () => AeroScenarios.GroundEffect(c.LoadSpecs(c.PorscheConfigPath)));
-            c.RunTuned("aérodynamique active : DRS, reset, convergence et allocations",
+            c.Run("aérodynamique active : DRS, reset, convergence et allocations",
                 () => AeroScenarios.ActiveAndRealtime(c.LoadSpecs(c.PorscheConfigPath)));
             // Plan 110, prompt 01 : écrits avant le code, ils échouent tant que l'API des prompts 02 à 06 manque (API absente : …).
             c.Run("aérodynamique : sillage, champ (tableau du contrat, combinaison, bornes x ≤ 0 et x > 150 m)", AeroWakeScenarios.Field);

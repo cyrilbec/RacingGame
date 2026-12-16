@@ -4,7 +4,7 @@ using RacingGame.Host;
 
 namespace RacingGame.Client.Godot.Wildlife;
 
-/// <summary>Jeu d'essai de tools/godot/verify_wildlife.gd : espèces et maillages simples injectés, aucun modèle de contenu.</summary>
+/// <summary>Jeu d'essai de tests/godot/verify_wildlife.gd : espèces et maillages simples injectés, aucun modèle de contenu.</summary>
 internal sealed partial class BirdFieldProbe : RefCounted
 {
     /// <summary>Vrai si une description sans espèce ne crée rien.</summary>

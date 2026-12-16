@@ -14,8 +14,6 @@ internal static class PauseScenarios
     private const string StageId = "sebring";
     private const double Dt = 1d / 60d;
 
-    public static void Verify() { Arbitre(); Echap(); Reprise(); Couple(); }
-
     /// <summary>Hôte de vérification, cadencé en temps virtuel : touche Maj pilotable, horodatage croissant, replay de 60 s optionnel.</summary>
     internal sealed class Rig : IDisposable
     {

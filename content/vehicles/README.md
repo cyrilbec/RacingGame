@@ -11,7 +11,7 @@ Liste de contrôle. Le détail de chaque étape suit dans ce document ; le sché
 5. **Sections facultatives**, chacune active une fonction et, absente, la désactive sans erreur : `visual.nodes`, `visual.rainLight`, `visual.wipers`, `visual.centerMirrorMode`, `visual.keychain`, `physics.fuel`, `physics.engineThermal`, `physics.pitLimiter`, `physics.upshift`, `physics.driverAids`, `physics.cockpit`, `physics.engine.turbo`, `physics.aerodynamics`, `physics.gearbox.clutch/converter/shiftSchedule`, `physics.steering`, `physics.suspension.front/rear`, `physics.tires.frontModel/rearModel`, `physics.surfaces`, `audio` (absent : silence), `dashboardLights`, `dashboardDisplay` et `lapTimerDisplay`. Leur rôle est décrit dans « Référence des champs » et « Audio véhicule ».
 
 6. **Banque Studio** (si la voiture a du son) : placer les `.bank` dans `<id>/audio/`, renseigner `audio` (section « Audio véhicule ») et, si les paramètres du projet Studio diffèrent de ceux de la Porsche, `audio.studioParameters`.
-7. **Contrôle** : `dotnet run --project src/RacingGame.Physics.Headless -c Release -- --check-vehicle <id>` charge et valide le paquet, puis liste les marqueurs et fonctions présents ou absents. Avec le paquet Python `jsonschema` : `python -I tools/content/validate_vehicle_schema.py` vérifie les clés et les bornes d'après le schéma. Validation complète : `./tools/verify.ps1` (voir « Valider le nouveau package »).
+7. **Contrôle** : `dotnet run --project src/RacingGame.DevTools -c Release -- --check-vehicle <id>` charge et valide le paquet, puis liste les marqueurs et fonctions présents ou absents. Avec le paquet Python `jsonschema` : `python -I tools/content/validate_vehicle_schema.py` vérifie les clés et les bornes d'après le schéma. Validation complète : `./tools/verify.ps1` (voir « Valider le nouveau package »).
 8. **`SPECIFICATIONS.md`** : mesures, sources et hypothèses du véhicule (modèle : « Fiche de spécifications à copier »).
 
 ### Valider le nouveau package
@@ -193,7 +193,7 @@ Deux enfants directs facultatifs de la racine de `model.tscn` activent l’habit
 
 - **`Axis`** (`Marker3D`, facultatif, **enfant du marqueur de pivot**) : son **+Y est l’axe de rotation du bras**. À poser quand le pivot est sur une partie bombée de la vitre, où l’axe du bras s’écarte de la normale du repère de vitre (balais latéraux d’un pare-brise enveloppant) : sans lui, le balai tourne autour de +Y du marqueur de pivot, et décolle de la vitre ou la traverse en bout de course. Seul +Y compte ; le repère du marqueur de pivot reste celui de la physique (vent, gravité).
   - La pose du bras à l’angle 0 (pose du modèle) est lue sur le maillage du balai (direction du barycentre de ses sommets autour de l’axe) : la zone essuyée sous la pluie et la charnière du soulèvement la suivent, même quand +Z du marqueur n’est pas le long du bras.
-  - Contrôle : `tools/godot/verify_wiper.gd` (écart du balai à la vitre sur le balayage, zone essuyée alignée sur le balai).
+  - Contrôle : `tests/godot/verify_wiper.gd` (écart du balai à la vitre sur le balayage, zone essuyée alignée sur le balai).
 
 La session physique fait tourner un `WiperSystem` (`RacingGame.Physics/Presentation`) et publie les angles dans `FrameView.Wipers` ; `VehicleWiper` (client) les lit, interpolés, et tourne chaque balai autour de son pivot (angle commandé + lacet passif autour de l’axe du bras, soulèvement autour de la charnière, perpendiculaire au bras dans la vitre). Un seul modèle, `WiperDynamics` (une instance par balai), fournit la portance, le lacet, le buffeting et la fraction de précharge qui presse encore le balai (`ContactLoadFraction`). Le détail (moteur, tringlerie, frottement) est dans [Physics](../../src/RacingGame.Physics/README.md#essuie-glaces--moteur-tringlerie-et-frottement).
 
@@ -201,7 +201,7 @@ La session physique fait tourner un `WiperSystem` (`RacingGame.Physics/Presentat
 - **Lacet passif** (±0,17 rad, jeu de l’engrenage) : le vent le ramène dans l’axe de l’écoulement (girouette), donc un dérapage le dévie du côté d’où vient l’air. Tant que le moteur entraîne le balai, il est réduit à `visual.wipers.drivenYawFactor` (0,2 par défaut, retour en 0,1 s à l’arrêt).
 - **Buffeting** : une excitation déterministe proportionnelle à la pression dynamique fait vibrer le bras à haute vitesse.
 
-Paramètres passifs de `WiperSettings` (valeurs par défaut dans le code) : longueur effective 0,6 m ; fréquence/amortissement du lacet 3,5 Hz / 0,3 ; du soulèvement 5 Hz / 0,2 ; précharge 220 rad/s² ; portance 0,015 rad/s² par Pa ; alignement 0,0125 rad/s² par Pa ; buffeting 2 rad/s² à 3 000 Pa. Contrôles : scénarios `Headless` « essuie-glace » (passif) et « essuie-glaces » (système, frottement, son, manifeste), `tools/godot/verify_wiper.gd`.
+Paramètres passifs de `WiperSettings` (valeurs par défaut dans le code) : longueur effective 0,6 m ; fréquence/amortissement du lacet 3,5 Hz / 0,3 ; du soulèvement 5 Hz / 0,2 ; précharge 220 rad/s² ; portance 0,015 rad/s² par Pa ; alignement 0,0125 rad/s² par Pa ; buffeting 2 rad/s² à 3 000 Pa. Contrôles : scénarios `Headless` « essuie-glace » (passif) et « essuie-glaces » (système, frottement, son, manifeste), `tests/godot/verify_wiper.gd`.
 
 #### Essuie-glaces (`visual.wipers`)
 
@@ -247,7 +247,7 @@ Loi de la tringlerie (A : `sweepAngleDeg`, p : `phaseDeg`, détail dans [Physics
   - La couleur, la texture, la rugosité et le métal du matériau d’origine sont repris.
   - Le déplacement vient de `DriverBodyDynamics` (`RacingGame.Host/Presentation`), le même modèle que la tête du pilote en vue intérieure : ressort amorti par axe (latéral 2 Hz, longitudinal 2,5 Hz, vertical 3,5 Hz, amortissement 0,45), 60 % du déplacement libre (`Compliance`), borné à 12 cm, tangage 1,2 rad/m et roulis 1 rad/m, buste = 60 % de la tête.
   - L’intensité réglée par l’utilisateur (0–200 %, `VehicleUserSettings.ViewMotionPercent`) multiplie la tête et le buste.
-  - Contrôles : scénario Headless « mouvements de la tête du pilote » et `tools/godot/verify_wiper.gd`.
+  - Contrôles : scénario Headless « mouvements de la tête du pilote » et `tests/godot/verify_wiper.gd`.
 - **Filet de vitre** (`visual.nodes.windowNet`, pas de marqueur) : active le filet de vitre dynamique. Le chemin, depuis la racine, du nœud qui contient le maillage du filet (Porsche : `Asset/CINTURE_ON_106/porsche_992_gt3_r_net_107`). Le shader de `VehicleWindowNet` garde les bords du maillage fixes (pondération en cloche sur la longueur et la hauteur) et déplace le centre du déplacement de `WindowNetDynamics` (`RacingGame.Host/Presentation`) : ressort libre par axe sur la force spécifique privée de la gravité (filet tendu : 4 / 5 / 6 Hz, amortissement 0,25, 30 % du déplacement libre, borné à 2 cm), plus une ondulation de 12 Hz excitée par la variation d’accélération (bornée à 6 mm). Réglages détaillés dans [Physics](../../src/RacingGame.Physics/README.md#essuie-glace-passif). Non modulé par `ViewMotionPercent`. Contrôles : scénario Headless « filet de vitre ».
 
 ##### Peluche
@@ -257,7 +257,7 @@ Loi de la tringlerie (A : `sweepAngleDeg`, p : `phaseDeg`, détail dans [Physics
 
 #### Feu de pluie (`visual.rainLight`)
 
-Section facultative : `node` (chemin relatif à la racine du modèle, sans `..`) désigne le nœud dont les maillages s'allument quand le pilote bascule le feu de pluie (action « Feu de pluie · basculer », signal `rainLight`) ; `mode` vaut `steady` (défaut) ou `blink` ; `frequencyHz` (0,5 à 10, défaut 2) ne sert qu'en `blink`. La vue duplique les matériaux du nœud et en règle l'émission rouge. Section ou nœud absent : aucun feu, sans erreur. Valeurs hors plage rejetées au chargement (`visual.rainLight.…`). Contrôlé par `tools/godot/verify_dashboard_display.gd` et le scénario « tableau de bord : signal rainLight ».
+Section facultative : `node` (chemin relatif à la racine du modèle, sans `..`) désigne le nœud dont les maillages s'allument quand le pilote bascule le feu de pluie (action « Feu de pluie · basculer », signal `rainLight`) ; `mode` vaut `steady` (défaut) ou `blink` ; `frequencyHz` (0,5 à 10, défaut 2) ne sert qu'en `blink`. La vue duplique les matériaux du nœud et en règle l'émission rouge. Section ou nœud absent : aucun feu, sans erreur. Valeurs hors plage rejetées au chargement (`visual.rainLight.…`). Contrôlé par `tests/godot/verify_dashboard_display.gd` et le scénario « tableau de bord : signal rainLight ».
 
 #### Configurer les feux arrière
 

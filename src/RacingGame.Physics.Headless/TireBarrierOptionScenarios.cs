@@ -1,3 +1,4 @@
+using RacingGame.Harness;
 using System.Numerics;
 using System.Text;
 using System.Text.Json.Nodes;
@@ -71,7 +72,7 @@ internal static class TireBarrierOptionScenarios
             gap = MathF.Min(gap, Vector3.Dot(c - barrier.FaceMeters, n) - r);
         }
         session.Reset(new(Pose(4f - (gap - .5f)), heading));
-        ChassisContactScenarios.LinearVelocity.SetValue(solver, V0 * -n);
+        ChassisContactFields.LinearVelocity.SetValue(solver, V0 * -n);
 
         using SolverFingerprintScenarios.BitHasher hasher = new();
         float previous = Vector3.Dot(solver.ReadSnapshot().LinearVelocityMps, n);

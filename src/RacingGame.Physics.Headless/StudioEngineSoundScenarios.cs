@@ -1,3 +1,4 @@
+using RacingGame.Harness;
 using System.Numerics;
 using RacingGame.Audio;
 using RacingGame.Physics.Configuration;
@@ -111,7 +112,7 @@ internal static class StudioEngineSoundScenarios
 
     private static void Manifests(string packagesDirectory)
     {
-        foreach (string folder in VehicleContractScenarios.PackageFolders(packagesDirectory))
+        foreach (string folder in VehiclePackages.PackageFolders(packagesDirectory))
         {
             string id = Path.GetFileName(folder);
             VehiclePackageDefinition package = VehicleConfigLoader.LoadPackage(Path.Combine(folder, "vehicle.json"));

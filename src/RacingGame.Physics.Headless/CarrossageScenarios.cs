@@ -1,3 +1,4 @@
+using RacingGame.Harness;
 using System.Globalization;
 using System.Numerics;
 using System.Text;
@@ -21,7 +22,7 @@ internal static class CarrossageScenarios
 
     public static void Verify(string packagesDirectory)
     {
-        foreach (string folder in VehicleContractScenarios.PackageFolders(packagesDirectory))
+        foreach (string folder in VehiclePackages.PackageFolders(packagesDirectory))
             Car(Path.Combine(folder, "vehicle.json"), Path.GetFileName(folder));
         Refused(Path.Combine(packagesDirectory, "2024_porsche_992_gt3_r", "vehicle.json"));
     }

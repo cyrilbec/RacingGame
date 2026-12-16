@@ -15,7 +15,7 @@ using RacingGame.Audio;
 
 namespace RacingGame.Physics.Headless.Registres;
 
-/// <summary>Contrôles des barrières pneus, des mobiles, du bord de piste et de l'étude bord de piste.</summary>
+/// <summary>Contrôles des barrières pneus, des mobiles, du bord de piste.</summary>
 internal static class TracksideChecks
 {
     public static void Register(SuiteContext c)
@@ -59,22 +59,5 @@ internal static class TracksideChecks
         foreach (bool loaded in new[] { false, true })
             c.Bench($"pilote Sebring {hz} Hz {(loaded ? "chargé" : "référence")}",
                 () => RealtimeBench.TracksidePilot(c.LoadSpecs(c.PorscheConfigPath), c.Sebring(), hz, loaded));
-
-        if (Environment.GetEnvironmentVariable("RG_TRACKSIDE_STUDY") is "1" or "reference")
-        {
-            foreach (float speed in new[] { 5f, 35f, 90f })
-                c.Run($"étude bord de piste choc frontal {speed} m/s", () => TracksideStudy.Frontal(c.LoadSpecs(c.PorscheConfigPath), c.Sebring(), speed));
-            c.Run("étude bord de piste réveil après repos", () => TracksideStudy.StrikeAgain(c.LoadSpecs(c.PorscheConfigPath), c.Sebring()));
-            c.Run("étude bord de piste deux voitures", () => TracksideStudy.TwoCars(c.LoadSpecs(c.PorscheConfigPath), c.Sebring()));
-            c.Run("étude bord de piste remise à zéro", () => TracksideStudy.ResetAttempt(c.LoadSpecs(c.PorscheConfigPath), c.Sebring()));
-            foreach (int hz in new[] { 1000, 2000 })
-            {
-                c.Bench($"étude bord de piste coût du choc {hz} Hz", () => TracksideBench.ImpactCost(c.LoadSpecs(c.PorscheConfigPath), c.Sebring(), hz));
-                foreach (bool prototype in new[] { false, true })
-                foreach (int count in new[] { 0, 1, 32 })
-                    c.Bench($"étude bord de piste {(prototype ? "prototype" : "référence")} {hz} Hz, {count} plots",
-                        () => TracksideBench.Benchmark(c.LoadSpecs(c.PorscheConfigPath), c.Sebring(), hz, count, prototype));
-            }
-        }
     }
 }

@@ -17,7 +17,7 @@ if (-not (Test-Path -LiteralPath $GodotPath -PathType Leaf)) { Write-Host "ERROR
 $console = $GodotPath -replace '(?<!_console)\.exe$', '_console.exe'
 if (Test-Path -LiteralPath $console -PathType Leaf) { $GodotPath = $console }
 $client = Join-Path $root 'src/clients/RacingGame.Client.Godot'
-$script = Join-Path $root 'tools\godot\verify_vegetation.gd'
+$script = Join-Path $root 'tests\godot\verify_vegetation.gd'
 $run = Join-Path ([IO.Path]::GetTempPath()) 'rg-vegetation\vegetation'
 $pattern = '^(VEGETATION|PASS|FAIL|ERROR)'
 

@@ -42,7 +42,7 @@ public partial class RacingGameRoot
         _rain.Present(position, in _view.WeatherFx, carFromWorld, center, half);
     }
 
-    /// <summary>Verification API for tools/godot/verify_rain_render.gd: imposes the rain intensity (0 to 1), or null to follow the weather.</summary>
+    /// <summary>Verification API for tests/godot/verify_rain_render.gd: imposes the rain intensity (0 to 1), or null to follow the weather.</summary>
     public void SetRainForVerification(float intensity01) => _host?.SetRainOverride(intensity01);
 
     private float _heatHazeOverride = -1f;
@@ -200,7 +200,7 @@ public partial class RacingGameRoot
         ["intensity"] = _rain?.Intensity01 ?? 0f, ["direction"] = _rain?.StreakDirection ?? Vector3.Zero
     };
 
-    /// <summary>Verification API for tools/godot/verify_tire_emissions.gd: mist instances drawn and bow/jet particles emitted by the spray view.</summary>
+    /// <summary>Verification API for tests/godot/verify_tire_emissions.gd: mist instances drawn and bow/jet particles emitted by the spray view.</summary>
     public global::Godot.Collections.Dictionary SprayState() => new()
     {
         ["exists"] = _spray is not null, ["visible_puffs"] = _spray?.VisiblePuffs ?? 0, ["emitted"] = _spray?.EmittedCount ?? 0

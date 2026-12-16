@@ -334,7 +334,7 @@ def main():
     stage = args.stage if args.stage.is_absolute() else ROOT / args.stage
     frames_path = args.frames or ROOT / "artifacts" / "road-uv" / lot["stage"] / "road_frames.json"
     if not frames_path.exists():
-        sys.exit(f"Repères absents : {frames_path} (dotnet run --project src/RacingGame.Physics.Headless -c Release -- --road-frames {lot['stage']} {frames_path})")
+        sys.exit(f"Repères absents : {frames_path} (dotnet run --project src/RacingGame.DevTools -c Release -- --road-frames {lot['stage']} {frames_path})")
     frames = RoadFrames.load(frames_path)
     glb = GlbGeometry(next(stage.glob("*.glb")), prepare=glb_edit.original_state)  # état d'origine, même GLB modifié
 

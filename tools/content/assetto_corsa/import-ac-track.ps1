@@ -80,6 +80,7 @@ if (-not $Track) { Write-Host 'Échec : -Track ou -Recipe est obligatoire.'; exi
 
 $script:etapes = [ordered]@{}
 $script:headlessDll = Join-Path $repository 'src/RacingGame.Physics.Headless/bin/Release/net10.0/RacingGame.Physics.Headless.dll'
+$script:devToolsDll = Join-Path $repository 'src/RacingGame.DevTools/bin/Release/net10.0/RacingGame.DevTools.dll'
 $script:vehicles = Join-Path $repository 'content/vehicles'
 $script:stages = Join-Path $repository 'content/stages'
 
@@ -121,6 +122,13 @@ function Invoke-Headless {
     param([string[]]$Options, [string]$Log)
 
     $arguments = @($script:headlessDll, '--vehicles', $script:vehicles, '--stages', $script:stages) + $Options
+    return Invoke-Journal 'dotnet' $arguments $Log
+}
+
+function Invoke-DevTools {
+    param([string[]]$Options, [string]$Log)
+
+    $arguments = @($script:devToolsDll, '--vehicles', $script:vehicles, '--stages', $script:stages) + $Options
     return Invoke-Journal 'dotnet' $arguments $Log
 }
 
@@ -191,6 +199,10 @@ Invoke-Etape 'headless' {
     if ((Invoke-Journal 'dotnet' @('build', 'src/RacingGame.Physics.Headless', '-c', 'Release', '-v', 'q', '-nologo') $log) -ne 0) {
         throw "compilation du banc headless (journal : $log)"
     }
+    $log = Join-Path $outDir 'build-devtools.log'
+    if ((Invoke-Journal 'dotnet' @('build', 'src/RacingGame.DevTools', '-c', 'Release', '-v', 'q', '-nologo') $log) -ne 0) {
+        throw "compilation des outils (journal : $log)"
+    }
 }
 
 if ($SkipMaps) { Write-Host 'cartes : ignorées (-SkipMaps)' }
@@ -198,7 +210,7 @@ else {
     Invoke-Etape 'cartes' {
         foreach ($carte in '--build-drainage-map', '--build-rubber-map') {
             $log = Join-Path $outDir "$($carte.TrimStart('-')).log"
-            if ((Invoke-Headless @($carte, '--stage', $Id) $log) -ne 0) {
+            if ((Invoke-DevTools @($carte, '--stage', $Id) $log) -ne 0) {
                 throw "$carte en échec (journal : $log). Relancer avec -SkipMaps pour importer sans cartes."
             }
         }
@@ -217,7 +229,7 @@ if ($trackside) {
     Invoke-Etape 'bord' {
         $frames = Join-Path $repository "artifacts/road-uv/$Id/road_frames.json"
         $log = Join-Path $outDir 'bord-frames.log'
-        if ((Invoke-Journal 'dotnet' @($headlessDll, '--vehicles', $vehicles, '--stages', $stages, '--road-frames', $Id, $frames) $log) -ne 0) { throw "--road-frames en échec (journal : $log)" }
+        if ((Invoke-Journal 'dotnet' @($devToolsDll, '--vehicles', $vehicles, '--stages', $stages, '--road-frames', $Id, $frames) $log) -ne 0) { throw "--road-frames en échec (journal : $log)" }
         $log = Join-Path $outDir 'bord-kerbs.log'
         if ((Invoke-Journal 'python' @('-I', 'tools/content/trackside/build_kerbs.py', '--stage', "content/stages/$Id", '--lot', $trackside, '--frames', $frames) $log) -ne 0) { throw "build_kerbs.py en échec (journal : $log)" }
         $log = Join-Path $outDir 'bord-trackside.log'

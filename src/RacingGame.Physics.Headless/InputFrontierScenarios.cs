@@ -19,8 +19,6 @@ internal static class InputFrontierScenarios
         ("Shift", 4194325), ("Ctrl", 4194326), ("Alt", 4194328), ("KpSubtract", 4194435), ("KpAdd", 4194437),
     ];
 
-    public static void Verify() { ClavierHote(); Rejeu(); CameraLibre(); }
-
     public static void ClavierHote()
     {
         // Constantes de HostKeys.

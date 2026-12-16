@@ -1,3 +1,4 @@
+using RacingGame.Harness;
 using System.Diagnostics;
 using System.Numerics;
 using System.Runtime.CompilerServices;
@@ -24,86 +25,6 @@ internal static class AeroScenarios
     internal static extern ref Quaternion Orientation(VehicleSimulator simulator);
     [UnsafeAccessor(UnsafeAccessorKind.Field, Name = "_wheelAngularSpeed")]
     private static extern ref float[] Wheels(VehicleSimulator simulator);
-
-    public static void Legacy(VehicleSpecs specs)
-    {
-        specs.Aerodynamics = null;
-        VehicleSimulator calm = new(new SimulationSetup(specs, Flat));
-        VehicleSimulator wind = new(new SimulationSetup(specs, Flat, Atmosphere: new(.8f, new(-16, 3, 2))));
-        VehicleSpawn spawn = Spawn(specs, height: 20f);
-        foreach (Vector3 velocity in new Vector3[] { default, new(.05f, 0, 0), new(.051f, 0, 0), new(-30, 5, -4) })
-        {
-            calm.Reset(spawn);
-            wind.Reset(spawn);
-            Velocity(calm) = Velocity(wind) = velocity;
-            VehicleFrame frame = calm.Step(Dt, default);
-            VehicleFrame disturbed = wind.Step(Dt, default, new AeroWake(.5f, .1f));
-            float speed = velocity.Length();
-            Vector3 drag = speed > .05f ? -velocity * ((specs.AerodynamicDragKgPerMeter ?? .62f) * speed) : default;
-            PhysicsTelemetry telemetry = calm.ReadTelemetry();
-            Require(telemetry.Aero is null && telemetry.TotalForceNewtons == drag + new Vector3(0, 0, -specs.MassKg * Gravity)
-                && disturbed.State == frame.State && disturbed.ForceFeedback == frame.ForceFeedback,
-                "la loi historique, son seuil et ses sorties doivent rester identiques avec et sans météo/sillage");
-        }
-    }
-
-    public static void TopSpeed(VehicleSpecs specs, StageSetup stage)
-    {
-        (float head, float still, float tail) = (Run(-7f), Run(0f), Run(7f));
-        Require(head + 2f < still && still + 2f < tail, "le vent relatif doit ordonner les trois vitesses de pointe");
-        Console.WriteLine($"  Vmax vent de face / calme / arrière : {head * 3.6f:F1} / {still * 3.6f:F1} / {tail * 3.6f:F1} km/h.");
-
-        float Run(float wind)
-        {
-            VehicleSimulator sim = new(new SimulationSetup(specs, stage.Terrain, stage.Terrain, new(1.225f, new(wind, 0, 0))));
-            VehicleSpawn spawn = stage.GetSpawn(specs, out _) with { InitialGear = 4 };
-            Seed(sim, specs, spawn, new Vector3(34, 0, 0));
-            DriverInputs command = new() { RequestedGear = 4, Throttle = 1f };
-            float distance = 0f;
-            for (int tick = 0; tick < 75 * 400 && distance < 2820f; tick++)
-                distance = sim.Step(Dt, command).State.PositionMeters.X;
-            Require(distance >= 2820f, $"la voiture a quitté le couloir ou n’a pas atteint 2 820 m avec un vent de {wind} m/s");
-            double forwardSpeed = 0, wheelPower = 0, dragPower = 0, rollingPower = 0, grossTractionPower = 0;
-            int chassisContacts = 0;
-            float firstSpeed = Velocity(sim).X;
-            const int meanSteps = 1600;
-            for (int i = 0; i < meanSteps; i++)
-            {
-                sim.Step(Dt, command);
-                PhysicsTelemetry telemetry = sim.ReadTelemetry();
-                ref float[] wheels = ref Wheels(sim);
-                float speed = Velocity(sim).X;
-                wheelPower += wheels[0] * telemetry.FrontLeft.DriveTorqueNm + wheels[1] * telemetry.FrontRight.DriveTorqueNm +
-                    wheels[2] * telemetry.RearLeft.DriveTorqueNm + wheels[3] * telemetry.RearRight.DriveTorqueNm;
-                float rolling = TotalLoad(telemetry) * specs.TarmacDryProfile.RollingResistance;
-                AeroTelemetry aero = telemetry.Aero!.Value;
-                dragPower -= speed * Vector3.Transform(aero.ForceNewtons, Orientation(sim)).X;
-                rollingPower += speed * rolling;
-                grossTractionPower += speed * (rolling + telemetry.FrontLeft.LongitudinalForceNewtons +
-                    telemetry.FrontRight.LongitudinalForceNewtons + telemetry.RearLeft.LongitudinalForceNewtons +
-                    telemetry.RearRight.LongitudinalForceNewtons);
-                chassisContacts += telemetry.ChassisContactCount;
-                forwardSpeed += speed;
-            }
-            float meanSpeed = (float)(forwardSpeed / meanSteps);
-            // The existing wheel solver subtracts rolling resistance inside the contact force.
-            // Wheel torque balances that net force. Restore the rolling term to compare gross tractive power.
-            double resistancePower = dragPower + rollingPower;
-            float lastSpeed = Velocity(sim).X;
-            double kineticEnergy = .5 * specs.MassKg * (lastSpeed * lastSpeed - firstSpeed * firstSpeed);
-            double kineticSum = kineticEnergy / Dt;
-            double error = Math.Abs(grossTractionPower - resistancePower - kineticSum) / resistancePower;
-            double slip = Math.Abs(wheelPower - dragPower - kineticSum) / dragPower;
-            Require(float.IsFinite(meanSpeed) && MathF.Abs(lastSpeed - firstSpeed) < .45f &&
-                error < .015 && slip < .08 && chassisContacts == 0,
-                $"équilibre à {wind:+0;-0;0} m/s : {meanSpeed * 3.6f:F1} km/h, Δv {Velocity(sim).X - firstSpeed:F2} m/s, " +
-                $"résidu d’énergie {error:P2}, écart des roues au contact {slip:P2}, contacts de caisse {chassisContacts}.");
-            Console.WriteLine($"  Vent X {wind:+0;-0;0} m/s : roues {wheelPower / meanSteps / 1000:F1} kW, " +
-                $"traction brute {grossTractionPower / meanSteps / 1000:F1} kW, traînée + roulement {resistancePower / meanSteps / 1000:F1} kW, " +
-                $"accélération résiduelle {kineticSum / meanSteps / 1000:F1} kW, écart {error:P2}.");
-            return meanSpeed;
-        }
-    }
 
     public static void Loads(VehicleSpecs specs)
     {

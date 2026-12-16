@@ -17,7 +17,7 @@ internal static class AcousticFieldScenarios
 
     internal static string Write(string version = "1", int sizeDelta = 0, Action<byte[]>? fill = null, float originX = 10f, float originY = -20f)
     {
-        string dir = Path.Combine(Path.GetTempPath(), $"acoustic-field-{Environment.ProcessId}-{++_counter}");
+        string dir = Path.Combine(Path.GetTempPath(), HeadlessEnvironment.UniqueName($"acoustic-field-{++_counter}-"));
         Directory.CreateDirectory(dir);
         File.WriteAllText(Path.Combine(dir, "acoustics.json"),
             $$"""{ "version": {{version}}, "cellSizeMeters": 2.0, "originX": {{originX.ToString(System.Globalization.CultureInfo.InvariantCulture)}}, "originY": {{originY.ToString(System.Globalization.CultureInfo.InvariantCulture)}}, "width": {{W}}, "height": {{H}}, "compression": "zlib", "layers": ["open","meanDist","meanHeight","cover","coverHeight","material"] }""");

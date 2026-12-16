@@ -11,7 +11,7 @@ Lorsque la session possède un état de gomme, une surcouche transparente est co
 ### Eau sur la bande de route
 
 - Le shader décode `h = 5 mm · (v/255)²`, interpole `h` entre les quatre cellules, calcule `w = 1 − exp(−h/H0)` puis assombrit (`1 − 0,35 w`), baisse la rugosité (0,05) et, au-delà de 1 mm, trace une eau stagnante (rugosité 0,02, ondulations dont la densité suit l'intensité). La gomme devient plus brillante avec `w`.
-- Sans état d'eau, rien n'est écrit. `tools/godot/verify_wet_track.gd` (banc `WetTrackVerifier`) produit les captures `artifacts/pluie/`. Carrosserie : aucun paramètre de vernis n'existe, rien n'est appliqué.
+- Sans état d'eau, rien n'est écrit. `tests/godot/verify_wet_track.gd` (banc `WetTrackVerifier`) produit les captures `artifacts/pluie/`. Carrosserie : aucun paramètre de vernis n'existe, rien n'est appliqué.
 
 ### Sols hors piste et surfaces en dur
 
@@ -39,11 +39,11 @@ Essais en jeu restants : scintillement, alignement des flaques, reflets (les sur
 - `WindscreenGlass.gdshader` est la surcouche matérielle du maillage `visual.nodes.windshield` (un nœud avec plusieurs maillages est accepté). La pente de la carte de hauteur réfracte l'écran (`refraction`), un assombrissement marque le bord des gouttes et le film flouté la scène (`film_full_um` = 40 µm, `film_blur`).
 - La surcouche est retirée et la carte de hauteur n'est plus dessinée quand la vitre est sèche. Pas de gouttes sur l'objectif en vue extérieure.
 
-Contrôle : `tools/godot/verify_rain_render.gd` (affichage requis, inscrit dans `tools/verify.ps1`) : vue intérieure sous I 60, nombre de particules proportionnel, aucune sans pluie, gouttes de la carte de hauteur égales aux gouttes simulées, secteurs balayés du modèle plus secs que la vitre hors zone une fois les balais rapides, surcoût GPU du calque d'au plus 1,0 ms ; captures dans `artifacts/pluie/`. Essais en jeu : lisibilité de la piste à travers la vitre, synchronisation du balai et de l'effacement, aspect des traînées, absence de gouttes dans l'habitacle en vue chase.
+Contrôle : `tests/godot/verify_rain_render.gd` (affichage requis, inscrit dans `tools/verify.ps1`) : vue intérieure sous I 60, nombre de particules proportionnel, aucune sans pluie, gouttes de la carte de hauteur égales aux gouttes simulées, secteurs balayés du modèle plus secs que la vitre hors zone une fois les balais rapides, surcoût GPU du calque d'au plus 1,0 ms ; captures dans `artifacts/pluie/`. Essais en jeu : lisibilité de la piste à travers la vitre, synchronisation du balai et de l'effacement, aspect des traînées, absence de gouttes dans l'habitacle en vue chase.
 
 ## Traces de glisse
 
-Les échantillons de session alimentent des rubans par roue, conservés dans 16 maillages recyclés de 2 048 segments. Le script `tools/godot/verify_skidmarks.gd` contrôle les rubans synthétiques sur Sebring et produit une capture. Essais en jeu restants : freinage roues bloquées, ABS, dérive et passage sur vibreur.
+Les échantillons de session alimentent des rubans par roue, conservés dans 16 maillages recyclés de 2 048 segments. Le script `tests/godot/verify_skidmarks.gd` contrôle les rubans synthétiques sur Sebring et produit une capture. Essais en jeu restants : freinage roues bloquées, ABS, dérive et passage sur vibreur.
 
 ## Sols meubles (sable, gravier, herbe)
 

@@ -50,12 +50,6 @@ internal static class OptionsScenarios
         ("ffb.detailCutoff", 500), ("ffb.maxSampleAge", 100), ("ffb.gainRamp", 5_000),
     ];
 
-    public static void Verify()
-    {
-        Dossier(); Copiees(); ContenuHorsMoteur(); Catalogue(); Ecriture(); EcritureProfil(); Equivalence(); EnPartie();
-        Requete(); Verrou(); LectureSeule(); LancementMoteur(); MoteurUnreal(); PartieLancee(); ReglageVolant(); ReglagesGraphiques();
-    }
-
     // ---- requête de session ----
 
     public static void Dossier()

@@ -1,3 +1,4 @@
+using RacingGame.Harness;
 using System.Numerics;
 using RacingGame.Physics.Configuration;
 using RacingGame.Physics.Contracts;
@@ -20,7 +21,7 @@ internal static class CouvertureRouesScenarios
 
     public static void Verify(string packagesDirectory)
     {
-        string[] folders = VehicleContractScenarios.PackageFolders(packagesDirectory);
+        string[] folders = VehiclePackages.PackageFolders(packagesDirectory);
         Require(folders.Length > 0, $"aucun package de véhicule sous {packagesDirectory}");
         List<string> failures = [];
         foreach (string folder in folders)

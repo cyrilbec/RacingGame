@@ -92,7 +92,7 @@ Avec un `TrackWaterState` (météo non sèche), la hauteur d'eau `h` sous l'empr
 
 L'aquaplanage par roue remplace la formule linéaire du profil mouillé. La formule de Horne `v_H = 1,76 √p` (p en kPa, pression instantanée) et la portance `λ` sont décrites dans le README du moteur physique ; la hauteur d'eau effective est `h_eff = max(0, h − evacuationMm · bande restante)` (0 pour un slick). Effets : adhérence × `(1 − 0,85 λ)` et empreinte de la brosse discrétisée tronquée à `ξ_W = 1 − 2λ` (étape « Charge ») ; le couple d'auto-alignement en découle sans facteur sur la chasse.
 
-Mesures (valeurs initiales à calibrer, scénario `WetGripScenarios`) :
+Mesures (valeurs initiales à calibrer) :
 
 - Un slick à 1,95 bar décolle à 66 km/h sous 3 mm (λ 0,98 à 95 km/h) et à 114 km/h sous 0,5 mm.
 - Sur la Porsche, `λ` publié par roue (`AquaplaningLift01`) à 82 km/h sous 3 mm : 0,66.
@@ -134,9 +134,9 @@ La carcasse règle la **réponse transitoire** du pneu, sans changer son régime
 | `longitudinalRelaxationLengthMeters` (m, 0 à 1, défaut 0 ; réel 0,05 à 0,3) | relaxation longitudinale | `κ_eff` suit le glissement `κ` par un filtre du 1er ordre en distance : pas `1 − e^(−V·dt/σx)`, `V = max(0,5 ; vitesse)`. Seule la force des brosses lit `κ_eff` ; le glissement publié et l’échauffement restent bruts. |
 | `carcassLateralDampingRatio` (ζ, 0 ou 0,2 à 3, défaut 0) | carcasse latérale en ressort-amortisseur | remplace le filtre du 1er ordre : `e'' + 2ζω e' + ω²(e − α) = 0`, `ω = V/σy`, `σy` = longueur de relaxation latérale du profil de surface (charge, saturation inchangées). Intégration exacte sur le pas. Dépassement `exp(−πζ/√(1−ζ²))` sous ζ = 1, aucun écart statique. |
 
-À l’arrêt, la carcasse n’écrit pas la déflexion statique : le mélange `staticBlend` reste seul maître de la force. Scénario : `TireCarcassScenarios`.
+À l’arrêt, la carcasse n’écrit pas la déflexion statique : le mélange `staticBlend` reste seul maître de la force.
 
-Non modélisés : effet du carrossage sur `Mz` et sur l’angle de glisse de crête, carrossage dynamique arrière (gain à la course). Scénario : `TireCamberScenarios` (voir le README de `RacingGame.Physics.Headless`).
+Non modélisés : effet du carrossage sur `Mz` et sur l’angle de glisse de crête, carrossage dynamique arrière (gain à la course). Scénario : `CarrossageScenarios` (voir le README de `RacingGame.Physics.Headless`).
 
 ## Brosse discrétisée
 

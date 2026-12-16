@@ -6,7 +6,7 @@ namespace RacingGame.Host.Presentation;
 /// Jumelle de <see cref="DashboardLightsConfiguration"/> à partir de la configuration lue du manifeste (<c>dashboardLights</c>) :
 /// le client reçoit le jumeau de l'hôte, jamais le type de <c>Physics</c>.
 /// </summary>
-internal static class DashboardLightsConversion
+public static class DashboardLightsConversion
 {
     public static DashboardLightsConfiguration? From(PhysicsDashboard.DashboardLightsConfiguration? source)
     {

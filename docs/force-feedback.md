@@ -297,11 +297,11 @@ Depuis la racine du dépôt, avec le SDK .NET 10. Les chemins CSV de sortie doiv
 ```powershell
 dotnet build RacingGame.sln
 dotnet run --project src/RacingGame.Physics.Headless -c Release
-dotnet run --project src/RacingGame.Physics.Headless -c Release -- --ffb-benchmark cpu
+dotnet run --project src/RacingGame.DevTools -c Release -- --ffb-benchmark cpu
 dotnet run --project src/RacingGame.Physics.Headless -c Release -- --ffb-trace direction.csv
-dotnet run --project src/RacingGame.Physics.Headless -c Release -- --ffb-replay direction.csv gain-25.csv --gain 25 --filter-hz 35 --gain-ramp-ms 0
-dotnet run --project src/RacingGame.Physics.Headless -c Release -- --ffb-replay direction.csv gain-100.csv --gain 100 --filter-hz 35 --gain-ramp-ms 0
-dotnet run --project src/RacingGame.Physics.Headless -c Release -- --ffb-replay direction.csv gain-0.csv --gain 0 --filter-hz 35 --gain-ramp-ms 0
+dotnet run --project src/RacingGame.DevTools -c Release -- --ffb-replay direction.csv gain-25.csv --gain 25 --filter-hz 35 --gain-ramp-ms 0
+dotnet run --project src/RacingGame.DevTools -c Release -- --ffb-replay direction.csv gain-100.csv --gain 100 --filter-hz 35 --gain-ramp-ms 0
+dotnet run --project src/RacingGame.DevTools -c Release -- --ffb-replay direction.csv gain-0.csv --gain 0 --filter-hz 35 --gain-ramp-ms 0
 ```
 
 La trace brute contient l’état de validité, les forces, les charges, les glissements, `Mz` et les moments de pivot. Le rejeu calcule le filtre, le couple avant et après plafond, la consigne simulée et la saturation à partir du temps de la trace. Les lignes des trois rejeux se comparent par tentative et pas. Pour mesurer le retard d’un transitoire, comparer le temps de montée et le temps du pic du couple brut et filtré, avec le même gain et un plafond suffisamment haut pour conserver la forme. Le compteur de pertes part de zéro à chaque essai. Dans un CSV complet, les intervalles restent ceux du solveur. Dans le jeu, les pas sautés, le délai du service et celui du pilote s’ajoutent au filtre. [Guide du banc headless](../src/RacingGame.Physics.Headless/README.md)
@@ -353,7 +353,7 @@ Les bosses de 5, 10 et 20 mm sur 10, 25 et 40 cm produisent toutes une variation
 
 Le lissage facultatif (`FilterHertz`) a une constante de temps de 1000 / (2π f) ms : 10,61 ms à 15 Hz, 4,55 ms à 35 Hz, 2,27 ms à 70 Hz. Il retarde et atténue d'autant les transitoires brefs comme les bosses ; à 0 (défaut), il n'ajoute aucun retard.
 
-Le banc `--ffb-benchmark realtime` de `RacingGame.Physics.Headless` mesure le thread physique à pas fixe en headless (cadence, retard de réveil, rattrapages, lots abandonnés, délai publication → envoi). Il dépend de l’ordonnanceur, ne mesure ni le pilote DirectInput ni la réponse de l’actionneur, et ne justifie aucun changement de cadence par défaut. La télémétrie F7 garde ses métriques de cadence, âge d’échantillon, pas FFB sautés et envois acceptés pour l’essai Windows.
+Le banc `--ffb-benchmark realtime` de `RacingGame.DevTools` mesure le thread physique à pas fixe en headless (cadence, retard de réveil, rattrapages, lots abandonnés, délai publication → envoi). Il dépend de l’ordonnanceur, ne mesure ni le pilote DirectInput ni la réponse de l’actionneur, et ne justifie aucun changement de cadence par défaut. La télémétrie F7 garde ses métriques de cadence, âge d’échantillon, pas FFB sautés et envois acceptés pour l’essai Windows.
 
 ### Comparaison rFactor 2 et validation matérielle
 

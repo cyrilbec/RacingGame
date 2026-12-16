@@ -4,7 +4,7 @@ Cuit les coordonnées de route (`TEXCOORD_1` : station, décalage) dans le GLB d
 
 - Commande unique : `./tools/content/bake-road-uv.ps1 -Stage <id> [-SkipGodot] [-Store]`. Elle compile le banc headless, exporte les repères dans `artifacts/road-uv/<id>/road_frames.json`, lance `bake_road_uv.py`, puis réimporte les ressources dans Godot (`-SkipGodot` saute cette étape). Avec `-Store`, le GLB cuit est aussi rangé dans le magasin de ressources, sans quoi `tools/content/sync-assets.ps1` le signale `DIFFERE`. `import-ac-track.ps1` l'appelle avant son rangement.
 - Export des repères (JSON : repères, `glbToIso`, 200 contrôles, graine 37) :
-  `dotnet run --project src/RacingGame.Physics.Headless -c Release -- --road-frames <id circuit> <sortie.json>`
+  `dotnet run --project src/RacingGame.DevTools -c Release -- --road-frames <id circuit> <sortie.json>`
 - `bake_road_uv.py` : `python -I tools/content/road_uv/bake_road_uv.py --glb <glb> --frames <road_frames.json> --materials <road_materials.json>`. Il ajoute `TEXCOORD_1` au GLB et écrit `road_materials.json` (matériaux `road` ou `kerb`, avec part sur la route et part de faces tournées vers le haut). Code de retour 0 en cas de réussite, 2 si un matériau utilise déjà `TEXCOORD_1`.
 - `road_projection.py` : `project(points_iso, frames)` (station, décalage, distance ; numpy, float32 comme `RoadAlignment.Project`) et `road_height`.
 - Fixture Sebring : `fixtures/sebring_road_frames.json` (~120 Ko), à régénérer par la commande d'export ci-dessus si la route change.
