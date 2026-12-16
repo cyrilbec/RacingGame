@@ -233,7 +233,7 @@ public sealed class AllocationsPilotageTests
         return allocated;
     }
 
-    [Fact(Skip = "rouge : corrigé au prompt 04", DisplayName = "mappeur de commandes : 0 octet sur 2 000 appels, volant et boîte en H (rouge)")]
+    [Fact(DisplayName = "mappeur de commandes : 0 octet sur 2 000 appels, volant et boîte en H")]
     public void Mappeur_sans_allocation()
     {
         long sequential = MapAllocation(SequentialProfile());
