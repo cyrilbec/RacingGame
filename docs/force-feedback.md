@@ -212,7 +212,7 @@ Aucun signal ajouté : sous un film d'eau, la portance `λ` de chaque roue multi
 
 ### Cohérence mouillé
 
-Le scénario `IA mouillée` ([`WetAiScenarios`](../src/RacingGame.Physics.Headless/WetAiScenarios.cs)) compare, sur un virage tenu (R 30 m, 12 m/s, Porsche slick), le couple de colonne établi sur `TarmacWet` à celui sous 2 mm d'eau uniforme sur asphalte sec : écart mesuré sous 0,1 % (16,87 N·m contre 16,86 N·m), seuil ± 5 %.
+Le scénario `IA mouillée` (`WetAiScenarios`, retiré au plan 127 : couvert par la course `a-pluie-essuie-glace-gt3r`) compare, sur un virage tenu (R 30 m, 12 m/s, Porsche slick), le couple de colonne établi sur `TarmacWet` à celui sous 2 mm d'eau uniforme sur asphalte sec : écart mesuré sous 0,1 % (16,87 N·m contre 16,86 N·m), seuil ± 5 %.
 
 ### Efforts longitudinaux et route par la physique
 

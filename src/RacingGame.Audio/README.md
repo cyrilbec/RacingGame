@@ -137,7 +137,7 @@ Contrôles : `tests/RacingGame.Audio.Tests/Son/WiperAudioScenarios.cs` et `Wiper
 - **Essuie-glaces** : le broutement disparaît avec le frottement mouillé ([Vitre mouillée](#vitre-mouillée)).
 - **Manifeste** : `audio.studioParameters.rainIntensity` (« rain_intensity ») et `tireSpray` (« tire_spray ») sont réservés aux événements d’une future banque Studio ; la couche synthétisée ne les lit pas.
 
-Contrôles : `RainAudioScenarios`. À écouter en jeu : niveau relatif pluie / moteur, impacts du toit en vue intérieure, souffle des pneus, tous les réglages de `RainAudioSpec`.
+Contrôles : course `a-pluie-essuie-glace-gt3r` (plan 127). À écouter en jeu : niveau relatif pluie / moteur, impacts du toit en vue intérieure, souffle des pneus, tous les réglages de `RainAudioSpec`.
 
 ## Crissement des pneus
 

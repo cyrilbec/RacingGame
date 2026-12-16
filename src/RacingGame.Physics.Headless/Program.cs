@@ -98,34 +98,9 @@ StageSetup Sebring() => sebringStage.Value;
 SuiteContext c = new(Run, Bench, stage => registry.Stage = stage, HarnessLoader.LoadSpecs, HarnessLoader.LoadConfiguration, VehicleManifest,
     LoadStage, Sebring, sebringStage, packagesDirectory, stagesDirectory, porscheConfigPath, ReferenceVehicle, SecondVehicle,
     updateFingerprints, () => registry.Checks);
-TracksideChecks.Register(c);
-
-if (options.FfbTracePath is { } ffbTracePath)
-{
-    using StreamWriter csv = new(new FileStream(ffbTracePath, FileMode.CreateNew));
-    FfbPhysicsChecks.Register(c, new FfbPhysicsTrace(csv, options.TraceDecimation));
-    return SuiteRunner.Run(new SuiteRunner.Request(registry.Checks, false, workerArguments, "trace FFB", InProcess: true));
-}
-RubberSurfaceChecks.Register(c);
-TerrainWildlifeChecks.Register(c);
-OptionsAndLinkChecks.Register(c);
-ImpactAudioChecks.Register(c);
 RecordingDamageChecks.Register(c);
-AeroChecks.Register(c);
 PowertrainChecks.Register(c);
-RolloverKerbChecks.Register(c);
-TireStateChecks.Register(c);
-VisualWiperChecks.Register(c);
-RealtimeAdversaireChecks.Register(c);
-FfbPhysicsChecks.Register(c, null);
-ControlsCockpitChecks.Register(c);
 
-// Contrôles propres à chaque circuit livré, dans la même suite (--stage <id> n'exécute que ceux d'un circuit).
-string[] stageIds = Directory.Exists(stagesDirectory)
-    ? Directory.GetDirectories(stagesDirectory).Where(directory => File.Exists(Path.Combine(directory, "stage.json")))
-        .Select(directory => Path.GetFileName(directory)).Order(StringComparer.Ordinal).ToArray()
-    : [];
-foreach (string stageId in stageIds) CircuitChecks.Register(c, stageId);
 registry.Stage = null;
 
 if (runCheck is { } checkName)

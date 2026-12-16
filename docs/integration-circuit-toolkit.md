@@ -87,7 +87,7 @@ Après la carte de gomme, générez la carte de drainage avec `dotnet run --proj
 
 ### Scénarios ciblés
 
-Réutilisez [SebringScenarios.cs](../src/RacingGame.Physics.Headless/SebringScenarios.cs) comme exemple de scénario à pas fixe et [StageReplayScenarios.cs](../src/RacingGame.Physics.Headless/StageReplayScenarios.cs) pour les assertions communes du chrono. Conservez les tests existants. Pour un nouveau stage, ajoutez les contrôles que le rejeu générique ne couvre pas.
+Prenez les courses `b-sebring-*` de `tests/RacingGame.Reference.Tests` (plan 127) comme exemple de scénario à pas fixe et de références chrono. Conservez les tests existants. Pour un nouveau stage, ajoutez les contrôles que le rejeu générique ne couvre pas.
 
 | Test | Assertion attendue |
 | --- | --- |

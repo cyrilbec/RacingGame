@@ -136,7 +136,7 @@ La carcasse règle la **réponse transitoire** du pneu, sans changer son régime
 
 À l’arrêt, la carcasse n’écrit pas la déflexion statique : le mélange `staticBlend` reste seul maître de la force.
 
-Non modélisés : effet du carrossage sur `Mz` et sur l’angle de glisse de crête, carrossage dynamique arrière (gain à la course). Scénario : `CarrossageScenarios` (voir le README de `RacingGame.Physics.Headless`).
+Non modélisés : effet du carrossage sur `Mz` et sur l’angle de glisse de crête, carrossage dynamique arrière (gain à la course). Scénario : course `a-cercle-35m-gt3r` (plan 127).
 
 ## Brosse discrétisée
 

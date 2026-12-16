@@ -22,27 +22,3 @@ internal static class CheckFilter
             ? $"RG_ONLY=\"{string.Join('|', fragments)}\" : aucun contrôle ne correspond (fragment mal orthographié ou contrôle renommé)"
             : null;
 }
-
-internal static class CheckFilterScenarios
-{
-    public static void Verify()
-    {
-        string[] fragments = CheckFilter.Parse(" pluie | Architecture |");
-        Expect(fragments is ["pluie", "Architecture"], $"découpage attendu [pluie, Architecture], obtenu [{string.Join(", ", fragments)}]");
-        Expect(CheckFilter.Parse(null).Length == 0 && CheckFilter.Parse("").Length == 0, "un filtre absent ou vide ne retient aucun fragment");
-        Expect(CheckFilter.Matches("architecture : dépendances", fragments), "un fragment doit suffire, sans tenir compte de la casse");
-        Expect(!CheckFilter.Matches("gomme : dépôt et rejeu", fragments), "un libellé sans fragment ne doit pas être retenu");
-        Expect(CheckFilter.Matches("gomme : dépôt et rejeu", []), "sans filtre, tous les contrôles sont retenus");
-        Expect(CheckFilter.NoMatchMessage(fragments, 0) is { } message && message.Contains("pluie|Architecture"),
-            "un filtre qui ne retient aucun contrôle doit échouer en nommant ses fragments");
-        Expect(CheckFilter.NoMatchMessage(fragments, 1) is null, "un filtre qui retient un contrôle ne doit pas échouer");
-        Expect(CheckFilter.NoMatchMessage([], 0) is null, "sans filtre, aucun échec de correspondance");
-        Expect(CheckFilter.Excluded("IA : chrono optimal de Sebring", CheckFilter.Parse("SEBRING|ovale")), "RG_SKIP : un fragment exclut, sans tenir compte de la casse");
-        Expect(!CheckFilter.Excluded("gomme : dépôt et rejeu", fragments) && !CheckFilter.Excluded("gomme", []), "RG_SKIP : rien n'est exclu sans fragment correspondant");
-    }
-
-    static void Expect(bool condition, string message)
-    {
-        if (!condition) throw new InvalidOperationException(message);
-    }
-}
