@@ -6,5 +6,7 @@
   <ItemGroup>
     <InternalsVisibleTo Include="RacingGame.Physics.Headless" />
     <InternalsVisibleTo Include="RacingGame.Harness" />
+    <InternalsVisibleTo Include="RacingGame.Physics.Tests" />
+    <InternalsVisibleTo Include="RacingGame.Audio.Tests" />
   </ItemGroup>
 </Project>

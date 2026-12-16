@@ -187,7 +187,7 @@ Trains, assiette, pompage (2,58 Hz, ζ 0,34 contre 2,55 Hz et 0,34 à l'origine,
 **Bloc `audio`.** `bank`, `studioMasterBanks` (strings puis Master), `studioEvents` (GUID de GUIDs.txt). `studioCabinVibrationGain` 6 et `cabinVibration` sont repris de la Porsche, **estimation non mesurée sur la Mercedes, à régler en jeu** (le V8 et la masse diffèrent). Les réglages communs (`minTireLoadNewtons`, `smoothingSeconds`, `minDistanceMeters`, `maxDistanceMeters`) ne sont pas déclarés : ce sont les défauts documentés, comme pour la Porsche. Crissement : bloc `squeal` de chaque composé (slick 1,15 à 2,5 de saturation, pluie 0,9 à 2,0), **estimation à régler à l'écoute** ; modèle dans [Crissement des pneus](../../../src/RacingGame.Audio/README.md#crissement-des-pneus).
 **Pas de turbo.** Le V8 atmosphérique n'a pas d'événement `turbo` ni de `physics.engine.turbo` ; les événements `tractioncontrol_*`, `gear_grind`, `horn`, `door`, `wheel` et `bodywork` ne sont pas branchés, comme pour la Porsche.
 
-**Vérification.** `RacingGame.Physics.Headless` : `StudioAudioScenarios` vérifie, pour chaque package qui déclare une banque, les deux Master banks, les 11 rôles et un fichier de banque réel (plus de 1 Mo). Essais restants en jeu : niveau du moteur et des vibrations, crissement, et vérification de la lecture réelle dans Godot (`tests/godot/verify_*` non exécutés ici).
+**Vérification.** `tests/RacingGame.Audio.Tests/Son/StudioAudioScenarios.cs` vérifie, pour chaque package qui déclare une banque, les deux Master banks, les 11 rôles et un fichier de banque réel (plus de 1 Mo). Essais restants en jeu : niveau du moteur et des vibrations, crissement, et vérification de la lecture réelle dans Godot (`tests/godot/verify_*` non exécutés ici).
 
 ## Calibrage réel (sec)
 

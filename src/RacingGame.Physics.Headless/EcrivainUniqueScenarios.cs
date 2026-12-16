@@ -1,3 +1,4 @@
+using static RacingGame.Harness.FrontiereClientScenarios;
 using System.Runtime.InteropServices;
 using RacingGame.Host;
 using RacingGame.Host.Features;
@@ -24,7 +25,7 @@ internal static class EcrivainUniqueScenarios
         // 2. Dynamique : les champs dont les octets changent pendant un Publish sont déclarés par ce module.
         Dictionary<string, HostFeatureEntry> entries = HostFeatures.All.ToDictionary(e => e.Name);
         WriteProbe probe = new(fields, entries);
-        FrontiereClientScenarios.PlayWithProbe(probe);
+        FrontiereClientHote.PlayWithProbe(probe);
         if (probe.Failures.Count > 0) throw new InvalidOperationException(string.Join("; ", probe.Failures.Take(5)));
         Console.WriteLine($"  écrivain unique : {HostFeatures.All.Length} modules, {probe.Publishes} publications observées, {probe.Changes} changements de champ, tous déclarés");
 
@@ -74,7 +75,7 @@ internal static class EcrivainUniqueScenarios
     }
 }
 
-internal static partial class FrontiereClientScenarios
+internal static partial class FrontiereClientHote
 {
     /// <summary>Séquence de référence du plan 118 (même session que <see cref="PlayHoteReference"/>), jouée avec un observateur des modules.</summary>
     internal static void PlayWithProbe(IFeatureProbe probe)

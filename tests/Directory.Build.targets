@@ -1,0 +1,5 @@
+<Project>
+  <!-- Graphe des projets de tests, puis garde-fous de src/ (qui importent le graphe de src/). -->
+  <Import Project="$(MSBuildThisFileDirectory)ProjectGraph.props" />
+  <Import Project="$(MSBuildThisFileDirectory)..\src\Directory.Build.targets" />
+</Project>

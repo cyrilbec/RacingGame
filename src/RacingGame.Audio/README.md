@@ -71,7 +71,7 @@ Le signal source est échantillonné à la fréquence physique, donc limité à 
 | `latencyMs` | Tampon de latence (hors durée du bloc) | ms, [1, 50] | 6 |
 | `fadeSeconds` | Fondu du gain de vue | s, [0,01, 2] | 0,15 |
 
-Contrôles : `CabinVibrationScenarios` (voir [Headless](../RacingGame.Physics.Headless/README.md#vibrations-des-roues-dans-lhabitacle)). Le rendu et le synchronisme avec le retour de force restent à écouter en jeu.
+Contrôles : `CabinVibrationScenarios` (voir [Headless](../RacingGame.Physics.Headless/README.md)). Le rendu et le synchronisme avec le retour de force restent à écouter en jeu.
 
 ## Essuie-glaces : moteur et frottement
 
@@ -124,7 +124,7 @@ Même principe que les vibreurs : **tout le son vient de la physique**, à pas f
 
 Les paramètres physiques (précharge, rayon, coefficients de frottement, couple) ne sont **jamais** redéclarés ici : ils sont dans `visual.wipers`. Les niveaux des véhicules livrés sont des **réglages de départ à valider à l’écoute** (sous le moteur thermique en vue intérieure).
 
-Contrôles : `WiperAudioScenarios` et `WiperSystemScenarios` (voir [Headless](../RacingGame.Physics.Headless/README.md#essuie-glaces-pare-brise-et-pluie)). Les niveaux, les timbres et l’équilibre avec le moteur thermique restent à écouter en jeu.
+Contrôles : `tests/RacingGame.Audio.Tests/Son/WiperAudioScenarios.cs` et `WiperSystemScenarios` (`src/RacingGame.Harness/`) (voir [Headless](../RacingGame.Physics.Headless/README.md)). Les niveaux, les timbres et l’équilibre avec le moteur thermique restent à écouter en jeu.
 
 ## Pluie
 
@@ -159,7 +159,7 @@ Les quatre seuils sont une caractéristique de la gomme : bloc `squeal` de chaqu
 
 Les défauts sont ceux d'un slick de course, dont la bande lisse et la gomme tendre ne crissent qu'une fois toute l'empreinte en glissement. Un pneu sculpté ou plus dur commence plus tôt : les pneus pluie livrés déclarent 0,9 et 2,0. Valeurs estimées, à régler à l'écoute.
 
-Mesure sur la Porsche 992 GT3 R en slicks, virage de 100 m de rayon : saturation maximale 0,81 à 94 % de la vitesse limite et 1,11 à 97,5 %, niveau nul dans les deux cas ; plein niveau quand la voiture sort large. Contrôles : `TireSquealScenarios` (appui tenu et sortie large sur la simulation, composés livrés, mappage, valeurs refusées).
+Mesure sur la Porsche 992 GT3 R en slicks, virage de 100 m de rayon : saturation maximale 0,81 à 94 % de la vitesse limite et 1,11 à 97,5 %, niveau nul dans les deux cas ; plein niveau quand la voiture sort large. Contrôles : `tests/RacingGame.Audio.Tests/Son/TireSquealScenarios.cs` (appui tenu et sortie large sur la simulation, composés livrés, mappage, valeurs refusées).
 
 ## Chocs, frottement et réverbération
 
@@ -208,4 +208,4 @@ Manifeste (`audio`, tous optionnels) : `bank` (chemin relatif au package, défau
 - noms `rpm` ("rpms"), `throttle` ("throttle"), `state` ("state"), `windSpeed` ("speed"), `drivetrainSpeed` ("drivetrain_speed"), `airPressure` ("air_pressure", fixé à 1), `decay` ("decay")
 
 - bornes `engineExtMaxRpm` (tr/min, 20000), `engineIntMaxRpm` (tr/min, 15000), `transmissionMaxKmh` (km/h, 350), `windMaxKmh` (km/h, 500)
-- `turboFullBoostBar` (bar, 1), `suspensionFullSpeedMps` (m/s, 0,5), `gearUpState` (1), `gearDownState` (0), `engineRpmScale` (facteur appliqué au régime simulé avant les bornes moteur, ]0, 2], défaut 1) ramène la plage de régime de la voiture dans celle où la banque a été enregistrée (au-delà, les boucles moteur d'une banque sont muettes). Noms non vides, bornes positives et finies, `engineRpmScale` dans ]0, 2], sinon `InvalidDataException`. Les noms et bornes sont résolus une fois à la construction du mapper (aucune allocation par image). Un rôle d'événement absent de `studioEvents` reste muet sans erreur. Scénario : `StudioAudioScenarios.ParametersFromManifest`. Inventaire de la banque Porsche : `tools/fmod_bank_inspect` (`artifacts/porsche-fmod-bank/inventory.json`). La licence de redistribution des binaires FMOD, y compris `fmodstudio.dll`, doit être confirmée avant toute distribution.
+- `turboFullBoostBar` (bar, 1), `suspensionFullSpeedMps` (m/s, 0,5), `gearUpState` (1), `gearDownState` (0), `engineRpmScale` (facteur appliqué au régime simulé avant les bornes moteur, ]0, 2], défaut 1) ramène la plage de régime de la voiture dans celle où la banque a été enregistrée (au-delà, les boucles moteur d'une banque sont muettes). Noms non vides, bornes positives et finies, `engineRpmScale` dans ]0, 2], sinon `InvalidDataException`. Les noms et bornes sont résolus une fois à la construction du mapper (aucune allocation par image). Un rôle d'événement absent de `studioEvents` reste muet sans erreur. Scénario : `tests/RacingGame.Audio.Tests/Son/StudioAudioScenarios.cs` (`tests/RacingGame.Audio.Tests/Son/`). Inventaire de la banque Porsche : `tools/fmod_bank_inspect` (`artifacts/porsche-fmod-bank/inventory.json`). La licence de redistribution des binaires FMOD, y compris `fmodstudio.dll`, doit être confirmée avant toute distribution.

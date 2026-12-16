@@ -1,0 +1,8 @@
+<Project>
+  <!-- Projets de tests (plan 126) : réglages communs de src/, puis ceux des tests. -->
+  <Import Project="..\src\Directory.Build.props" />
+  <PropertyGroup>
+    <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+</Project>

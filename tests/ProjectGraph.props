@@ -1,0 +1,16 @@
+<Project>
+  <!-- Graphe des projets de tests (plan 126), lu avec celui de src/ par Directory.Build.targets (RG0001). -->
+  <ItemGroup>
+    <RgProject Include="RacingGame.Tests.Support" Aot="false" Category="tests" References="RacingGame.Physics" Packages="xunit.v3.extensibility.core" />
+    <RgProject Include="RacingGame.Physics.Tests" Aot="false" Category="tests" References="RacingGame.Harness;RacingGame.HeaderGenerator;RacingGame.Physics;RacingGame.Tests.Support" Packages="xunit.v3;xunit.runner.visualstudio;Microsoft.NET.Test.Sdk" />
+    <RgProject Include="RacingGame.Session.Tests" Aot="false" Category="tests" References="RacingGame.Harness;RacingGame.Session;RacingGame.Tests.Support" Packages="xunit.v3;xunit.runner.visualstudio;Microsoft.NET.Test.Sdk" />
+    <RgProject Include="RacingGame.AI.Tests" Aot="false" Category="tests" References="RacingGame.AI;RacingGame.Harness;RacingGame.Tests.Support" Packages="xunit.v3;xunit.runner.visualstudio;Microsoft.NET.Test.Sdk" />
+    <RgProject Include="RacingGame.ForceFeedback.Tests" Aot="false" Category="tests" References="RacingGame.ForceFeedback;RacingGame.Harness;RacingGame.Tests.Support" Packages="xunit.v3;xunit.runner.visualstudio;Microsoft.NET.Test.Sdk" />
+    <RgProject Include="RacingGame.Controls.Tests" Aot="false" Category="tests" References="RacingGame.Controls;RacingGame.Harness;RacingGame.Tests.Support" Packages="xunit.v3;xunit.runner.visualstudio;Microsoft.NET.Test.Sdk" />
+    <RgProject Include="RacingGame.Audio.Tests" Aot="false" Category="tests" References="RacingGame.Audio;RacingGame.Harness;RacingGame.Tests.Support" Packages="xunit.v3;xunit.runner.visualstudio;Microsoft.NET.Test.Sdk" />
+    <RgProject Include="RacingGame.Frontend.Tests" Aot="false" Category="tests" References="RacingGame.Frontend;RacingGame.Harness;RacingGame.Tests.Support" Packages="xunit.v3;xunit.runner.visualstudio;Microsoft.NET.Test.Sdk" />
+    <RgProject Include="RacingGame.Host.Tests" Aot="false" Category="tests" References="RacingGame.Composition;RacingGame.Harness;RacingGame.Host;RacingGame.Tests.Support" Packages="xunit.v3;xunit.runner.visualstudio;Microsoft.NET.Test.Sdk" />
+    <RgProject Include="RacingGame.Analyzers.Tests" Aot="false" Category="tests" References="RacingGame.Analyzers;RacingGame.Tests.Support" Packages="xunit.v3;xunit.runner.visualstudio;Microsoft.NET.Test.Sdk;Microsoft.CodeAnalysis.CSharp.Analyzer.Testing;Microsoft.CodeAnalysis.CSharp;Microsoft.CodeAnalysis.CSharp.Workspaces;System.Security.Cryptography.Pkcs" />
+    <RgProject Include="RacingGame.Architecture.Tests" Aot="false" Category="tests" References="RacingGame.Frontend;RacingGame.Harness;RacingGame.HeaderGenerator;RacingGame.Host;RacingGame.Host.Contract;RacingGame.Host.Contract.Launcher;RacingGame.Host.Native;RacingGame.Tests.Support" Packages="xunit.v3;xunit.runner.visualstudio;Microsoft.NET.Test.Sdk" />
+  </ItemGroup>
+</Project>

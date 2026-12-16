@@ -34,3 +34,4 @@ RacingGame.Session;RacingGame.Session.PhysicsSession;production : session temps 
 RacingGame.Session;RacingGame.Session.Driving.ConfiguredDriver;production : TimeProvider.System par défaut, injectable
 RacingGame.AI;RacingGame.AI.OptimalLapSearch;production : budget en durée, horloge injectable
 RacingGame.DevTools;RacingGame.DevTools.MltpExportTool;outil hors suite : durée de l'export affichée (--export-mltp)
+RacingGame.Tests.Support;RacingGame.Tests.Support.SeededOrder;test : graine aléatoire tirée quand RG_TEST_SEED est absente, écrite pour rejouer l'ordre

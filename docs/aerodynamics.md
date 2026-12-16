@@ -41,7 +41,7 @@ Au-delà de 250 Hz, le calcul se fait tous les `fréquence / 250` pas (phase 0 s
 
 ## Calibrage du sillage
 
-Essai A5 (contrat de calibrage aéro) : `AeroWakeCalibration` suit une voiture identique à 10 et 20 m nez-queue (centre à centre : écart + 4,7 m) et mesure la perte d'appui totale et le gain de traînée (scénarios « aérodynamique : sillage, calibrage A5 <véhicule> »). `VirtualOriginFactor` reste à 4 : pour une monoplace, le rapport perte à 20 m / perte à 10 m (0,78) tombe dans celui des chiffres FIA 2019-2021 (35 % à 20 m, 44 à 47 % à 10 m ; sources divergentes, [Racecar Engineering](https://issuu.com/chelseamagazines/docs/rcef122/s/14260512), [The Race](https://www.the-race.com/formula-1/exclusive-new-data-f1-aero-losses-ruining-close-racing)).
+Essai A5 (contrat de calibrage aéro) : `tests/RacingGame.Physics.Tests/Aero/AeroWakeCalibration.cs` suit une voiture identique à 10 et 20 m nez-queue (centre à centre : écart + 4,7 m) et mesure la perte d'appui totale et le gain de traînée (scénarios « aérodynamique : sillage, calibrage A5 <véhicule> »). `VirtualOriginFactor` reste à 4 : pour une monoplace, le rapport perte à 20 m / perte à 10 m (0,78) tombe dans celui des chiffres FIA 2019-2021 (35 % à 20 m, 44 à 47 % à 10 m ; sources divergentes, [Racecar Engineering](https://issuu.com/chelseamagazines/docs/rcef122/s/14260512), [The Race](https://www.the-race.com/formula-1/exclusive-new-data-f1-aero-losses-ruining-close-racing)).
 
 | Voiture | `wakeSensitivityFront / Rear` | Perte d'appui 10 m / 20 m | Gain de traînée 10 m / 20 m | Confiance |
 | --- | --- | --- | --- | --- |

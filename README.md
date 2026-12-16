@@ -97,7 +97,7 @@ Le modèle physique, les règles de conduite et le chrono sont indépendants du 
 Le programme headless se lance aussi seul, avec le SDK .NET 10 ; `RG_ONLY` restreint la passe aux libellés qui contiennent un des fragments.
 
 ```powershell
-$env:RG_ONLY = "pneu|architecture"
+$env:RG_ONLY = "pneu|gel"
 dotnet run --project src/RacingGame.Physics.Headless -c Release -- --vehicles content/vehicles
 ```
 
