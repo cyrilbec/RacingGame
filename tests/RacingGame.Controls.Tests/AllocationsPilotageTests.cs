@@ -165,22 +165,47 @@ public sealed class AllocationsPilotageTests
         backend.SetInput(Shifter.InstanceId, InputKind.Button, 7, phase % 20 >= 15 ? 1f : 0f);
     }
 
-    [Fact(Skip = "rouge : corrigé au prompt 03", DisplayName = "résolution des liaisons : 0 octet sur l'API existante (rouge)")]
-    public void Resolution_sans_allocation_existante()
+    [Fact(DisplayName = "résolution des liaisons : 0 octet avec la surcharge reuse sur 2 000 appels")]
+    public void Resolution_sans_allocation()
     {
         using SimulatedControlBackend backend = NewBackend();
         ControlProfile profile = SequentialProfile();
-        for (int frame = 0; frame < 300; frame++) { Drive(backend, frame); BindingResolver.Resolve(profile, backend.ReadDevices()); }
+        ResolvedControls reuse = new();
+        for (int frame = 0; frame < 300; frame++) { Drive(backend, frame); BindingResolver.Resolve(profile, backend.ReadDevices(), reuse); }
         long allocated = 0;
         for (int frame = 300; frame < 2300; frame++)
         {
             Drive(backend, frame);
             IReadOnlyList<DeviceSample> samples = backend.ReadDevices();
             long before = GC.GetAllocatedBytesForCurrentThread();
-            BindingResolver.Resolve(profile, samples);
+            BindingResolver.Resolve(profile, samples, reuse);
             allocated += GC.GetAllocatedBytesForCurrentThread() - before;
         }
-        Assert.True(allocated == 0, $"Resolve a alloué {allocated} octets sur 2 000 appels (attendu 0)");
+        Assert.True(allocated == 0, $"Resolve(reuse) a alloué {allocated} octets sur 2 000 appels (attendu 0)");
+    }
+
+    [Fact(DisplayName = "résolution des liaisons : surcharge reuse identique à la référence, valeurs de l'image précédente effacées")]
+    public void Resolution_reutilisee_identique_a_la_reference()
+    {
+        ControlProfile[] profiles = [SequentialProfile(), HPatternProfile(), SequentialProfile()];
+        ResolvedControls reuse = new();
+        List<(string Name, IReadOnlyList<DeviceSample> Samples)> sets = SampleSets().ToList();
+        for (int round = 0; round < 2; round++)
+            foreach (ControlProfile profile in profiles)
+                foreach ((string name, IReadOnlyList<DeviceSample> samples) in sets)
+                {
+                    Dictionary<ControlAction, ResolvedAction> reference = ReferenceResolve(profile, samples);
+                    BindingResolver.Resolve(profile, samples, reuse);
+                    foreach (ActionBindings row in profile.Bindings)
+                    {
+                        ResolvedAction expected = reference[row.Action], actual = reuse.Get(row.Action);
+                        Assert.True(SameBits(expected.Axis, actual.Axis), $"{name}, {row.Action} : axe {actual.Axis} (attendu {expected.Axis})");
+                        Assert.True(SameSlot(expected.Primary, actual.Primary), $"{name}, {row.Action} : liaison principale différente");
+                        Assert.True(SameSlot(expected.Secondary, actual.Secondary), $"{name}, {row.Action} : liaison secondaire différente");
+                    }
+                    if (!ReferenceEquals(profile, profiles[1]))
+                        Assert.Equal(default, reuse.Get(ControlAction.ForGear(1))); // les actions du profil précédent sont retirées
+                }
     }
 
     private static long MapAllocation(ControlProfile profile)
