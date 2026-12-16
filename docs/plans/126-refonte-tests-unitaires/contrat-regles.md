@@ -1,4 +1,4 @@
-Validé : non
+﻿Validé : oui
 
 # Contrat — amendement des règles de validation
 
