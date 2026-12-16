@@ -29,11 +29,13 @@ Objectif : zéro collecte du ramasse-miettes sur 60 s de roulage Godot en régim
 - Prompt 04 : pièges à éviter : `Enum.HasFlag` boxe en Debug (masque) ; une fermeture capturée à l'entrée d'une méthode alloue même si le lambda n'est pas pris (sortir le lambda) ; prédicats créés une fois au constructeur.
 - Prompt 05 : `UpdateControls` + `Tick` à 0 octet sur 1 800 images (832 o/image avant) ; préremplissage du rejeu = clamp(ceil(300·Hz/1024), 16, 64 Mo/(1024·88)) = 293 blocs à 1 000 Hz (26,4 Mo), surcoût de `Compose` ≈ 6 ms ; `ReplayRecorder.ReserveCap` devient une propriété ; durée du palier inchangée (b409b855).
 - Prompt 05 : pièges : `GatePedals` copiait les échantillons tant qu'une pédale n'était pas armée (copie en réserve par appareil) ; comparer `ControlDevice` par valeur ; `VehicleSettingsLibrary.Get` copie le record à chaque appel (`VehicleSettingsSession.Selection` en cache).
+- Prompt 02 : sondes Godot (`FIL images > 16,7 ms`, `-GrassJump` → lignes HERBE ; `GrassBlades.ForgetCells/PendingCells/TakeWorstProcessMs`) (04b29589). Base (03-05 inclus, machine saturée 94-100 % : temps non comparables, allocations valides) : 1 collecte gen1 (pause 20 ms), 0,6 Mo/s au fil principal ; herbe au saut : pire `_Process` 73 ms en 1 image.
+- Prompt 02 : sites d'allocation à traiter (Ko/s) : `VehicleMirrors.Update` 88+43, `VehicleSurfaceMaterials.Update` 51+46+26, `RoadStateTextures.UploadExpandedRubber` 35+21, `VehicleSurfaceState.Present` 33+30+26, `MinimalHud.Present` 23+14+9 ; `WaterFilm` < 1 Ko/s (hypothèse écartée). Palier unit non terminé sous charge (prompt 06 le rejoue).
 
 ## Prompts
 
 - [Prompt 01 — Sondes C# : tests d'allocation et d'équivalence](prompt-01.md) — Fait
-- [Prompt 02 — Sondes Godot et mesure de base](prompt-02.md) — À faire — dépend de 01 — exclusif machine
+- [Prompt 02 — Sondes Godot et mesure de base](prompt-02.md) — Fait — dépend de 01 — exclusif machine
 - [Prompt 03 — Résolution des liaisons sans allocation](prompt-03.md) — Fait — dépend de 01
 - [Prompt 04 — Portes de commande et mappeur sans allocation](prompt-04.md) — Fait — dépend de 03
 - [Prompt 05 — Hôte : enregistreur et image sans allocation](prompt-05.md) — Fait — dépend de 04
