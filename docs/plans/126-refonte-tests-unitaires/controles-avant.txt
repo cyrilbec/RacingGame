@@ -1,0 +1,763 @@
+LIST  barrières pneus : contacts et butée
+LIST  barrières pneus : état partagé et reset
+LIST  barrières pneus : manifeste et repli
+LIST  barrières pneus : couverture dernier virage Sebring
+LIST  barrières pneus : aucun rejet au chargement
+LIST  choc pneus : ChocPneus
+LIST  barrières pneus : TireBarrierCullingFingerprint
+LIST  barrières pneus : TireBarrierOptionOff
+LIST  barrières pneus : empreinte sans configuration
+LIST  barrières pneus : cycle passif et jonction
+LIST  barrières pneus : TireBarrierHysteresisCases
+LIST  barrières pneus : TireBarrierHysteresisPassive
+LIST  barrières pneus : TireBarrierHysteresisLegacy
+LIST  mobiles bord de piste : état commun et impulsions
+LIST  mobiles bord de piste : sommeil réveil et snapshot
+LIST  mobiles bord de piste : balayage et contact entre objets
+LIST  mobiles bord de piste : rupture et réinitialisation
+LIST  mobiles bord de piste : empreinte sans configuration
+LIST  mobiles bord de piste : manifeste et repli
+LIST  mobiles bord de piste : GrilleIdentiqueBoucle
+LIST  mobiles bord de piste : PublicationTousCircuits
+LIST  mobiles bord de piste : PublicationTousCircuitsSansPlafond
+LIST  bord de piste : ConeProjete
+LIST  bord de piste : PlotPercuteParRoue
+LIST  bord de piste : ReglageAbsentActif
+LIST  bord de piste : PanneauIntactLent
+LIST  bord de piste : PanneauCasseRapide
+LIST  bord de piste : OptionCoupee
+LIST  bord de piste : DebrisCasse
+LIST  bord de piste : DebrisAbsentSansObjet
+LIST  bordpiste : table de liaison (rang, parent, famille, clip, liaisons)
+LIST  bordpiste : mobiles racines à clé replace résoluble
+LIST  pilote Sebring : rejeu à 60 et 144 images/s
+LIST  traces de glisse mode nouveau : voiture dont la saturation publiée est plafonnée à 1, mêmes règles (appui tenu sans trace, sortie large et roue bloquée marquent)
+LIST  gomme : dépôt et rejeu
+LIST  gomme : tour enregistré et rejoué
+LIST  gomme : format, interpolation, adhérence et publication
+LIST  surfaces : catalogue, bornes et matériaux
+LIST  surfaces : requête de sol à plusieurs niveaux (pont) et vibreur posé sur l'asphalte
+LIST  débris : retour sur piste et balayage
+LIST  débris : adhérence en virage
+LIST  débris : format et rejeu
+LIST  sol meuble : arrêt, enfoncement, échouage et glisse (Porsche 992)
+LIST  sol meuble : texture et chasse du retour de force (Porsche 992)
+LIST  surfaces : contamination et bilan de dépôt
+LIST  gomme : adhérence en virage établi
+LIST  gomme : déterminisme du solveur
+LIST  autobloquant à rampes : formule
+LIST  autobloquant à rampes : manifeste
+LIST  autobloquant à rampes : virage lent en traction
+LIST  transmission : différentiels (précharge, visco-coupleur)
+LIST  transmission : constantes de pilotage du manifeste
+LIST  transmission : rayon des roues motrices dans la boîte
+LIST  direction : courbe d'assistance du manifeste
+LIST  pont bloque : formule
+LIST  pont bloque : manifeste
+LIST  pont bloque : virage a rayon constant
+LIST  banc réel : 2024_porsche_992_gt3_r
+LIST  banc réel : mercedes_amg_gt3
+LIST  banc réel : porsche_992_gt3_cup
+LIST  banc de limite : 2024_porsche_992_gt3_r
+LIST  banc de limite : mercedes_amg_gt3
+LIST  banc de limite : porsche_992_gt3_cup
+LIST  calibrage groupe motopropulseur : 2024_porsche_992_gt3_r : bancs G1-G6, H, B1-B3, D1 (sortie résumée, mesures finies)
+LIST  calibrage groupe motopropulseur : mercedes_amg_gt3 : bancs G1-G6, H, B1-B3, D1 (sortie résumée, mesures finies)
+LIST  calibrage groupe motopropulseur : porsche_992_gt3_cup : bancs G1-G6, H, B1-B3, D1 (sortie résumée, mesures finies)
+LIST  calibrage groupe motopropulseur : indycar_2026_road : bancs G1-G6, H, B1-B3, D1 (sortie résumée, mesures finies)
+LIST  banc de limite : déterminisme, pneu synthétique, signes et mesures finies
+LIST  retour de force : ligne droite et arrêt sans vibration de la mécanique de direction (angle à ±1 pas de codeur, 2024_porsche_992_gt3_r)
+LIST  retour de force : ligne droite et arrêt sans vibration de la mécanique de direction (angle à ±1 pas de codeur, porsche_992_gt3_cup)
+LIST  retour de force : volant lâché sans vibration entretenue à l'arrêt et à 100 km/h (base simulée, codeur, retard d'envoi, filtre 0/10/25 Hz, 2024_porsche_992_gt3_r)
+LIST  retour de force : volant lâché sans vibration entretenue à l'arrêt et à 100 km/h (base simulée, codeur, retard d'envoi, filtre 0/10/25 Hz, mercedes_amg_gt3)
+LIST  retour de force : volant lâché sans vibration entretenue à l'arrêt et à 100 km/h (base simulée, codeur, retard d'envoi, filtre 0/10/25 Hz, porsche_992_gt3_cup)
+LIST  retour de force : volant lâché stable à haute vitesse (0, 100, 150 et 200 km/h, filtre 0/10/25 Hz, indycar_2026_road)
+LIST  direction IndyCar : rapport réel conforme au manifeste et poids du volant sans assistance
+LIST  cibles : fichiers valides, uniques, sourcés
+LIST  calibrage : bandes bloquantes (rapport strict, toutes les voitures)
+LIST  filtre RG_ONLY : plusieurs fragments, casse ignorée, aucun contrôle retenu = échec
+LIST  preuve : mesure d'allocation exacte sous collectes forcées par un autre fil (GC concurrente désactivée)
+LIST  preuve : empreinte d'une sortie indépendante de la culture d'affichage
+LIST  météo : échelle d'intensité, interpolation, préréglages, Random, validation, zéro allocation
+LIST  dents : profil, valeurs de référence, bornes, allocation et coude
+LIST  dents : revue (continuité à 22 mm, signe de la pente, cap en travers, cap dégénéré)
+LIST  dents : fréquence (pic à 74 Hz, amplitude, charge jamais nulle)
+LIST  dents : volant (raie 74 Hz du moment de pivot)
+LIST  dents : stabilité (volant droit 2 s)
+LIST  dents : sans fichier (état identique au bit)
+LIST  dents : allocation (0 octet par pas)
+LIST  dents : sebring (champ chargé, contact et couverture aux milieux de bande)
+LIST  dents : long beach (champ chargé, contact, couverture, pas, hauteur et coude)
+LIST  dents : road atlanta (champ chargé, contact, couverture, pas, hauteur et coude)
+LIST  dents : daytona (champ chargé, contact, couverture, pas, hauteur et coude)
+LIST  dalles : profil (valeurs de référence du contrat)
+LIST  dalles : lecture (bornes refusées)
+LIST  dalles : allocation (0 octet sur 10 000 requêtes)
+LIST  dalles : sebring (paquet chargé, chaque joint répond)
+LIST  dalles : charge (raie 6,9 Hz, amplitude, charge jamais nulle)
+LIST  dalles : stabilité (volant droit 3 s)
+LIST  dalles : sans fichier (état identique au bit)
+LIST  dalles : allocation du pas (0 octet par pas)
+LIST  drainage : format RWB1, cuvette synthétique, pentes et repli
+LIST  drainage : carte de Sebring (chargement, cuvettes, dévers)
+LIST  eau sur la piste : bilan de masse, équilibre, cuvette, séchage, trajectoire des roues, états initiaux, déterminisme
+LIST  eau sur la piste : température saisonnière (évaporation, chronologie)
+LIST  eau sur la piste : zéro allocation de Step et du passage des roues
+LIST  oiseaux : envol (voiture à 55 m/s, x entre -85 et -65 m, tous en vol après stagger + 0,2 s)
+LIST  oiseaux : passages à y = -100 (ni alerte ni envol) et y = -15 (alerte sans envol)
+LIST  oiseaux : fuite (1,5 s après l'envol, chaque oiseau au-delà de son point)
+LIST  oiseaux : vent (déplacement moyen selon x plus faible avec 8 m/s de vent)
+LIST  oiseaux : retour (Calm avant calmMax + 25 s, points à 0,05 m, avec et sans alternate)
+LIST  oiseaux : accoutumance (3 envols de 60 s d'intervalle, h entre 0,3 et 0,6)
+LIST  oiseaux : continuité (aucun saut > 0,4 m en 1/120 s, second passage à l'atterrissage compris)
+LIST  oiseaux : déterminisme (bit à bit ; Evaluate et point de vue sans effet)
+LIST  oiseaux : densité Few et pluie à 90 %
+LIST  oiseaux : vol plané (toujours en vol, rayon et altitude)
+LIST  oiseaux : allocation (20 groupes, 300 oiseaux, 32 voitures : 0 octet par Step + Evaluate)
+LIST  oiseaux : hôte (Sebring publie, Lod selon la distance, 0 allocation par Tick)
+LIST  oiseaux : désactivés (None : ni file, ni publieur, tampon 0, vue identique au bit)
+LIST  oiseaux : circuits (cinq circuits : espèces de la recette, modèles, publication)
+LIST  oiseaux : rejeu (30, 60 et 144 Hz : mêmes envols aux mêmes instants)
+LIST  oiseaux : vent (vent de la météo transmis à Step)
+LIST  pneus pluie : composés par nom, grip sous I 50 et sur le sec, aquaplanage à 1,5 mm (Porsche)
+LIST  pneus pluie : composés par nom, fenêtre de température après 120 s d'appui (Porsche)
+LIST  pneus pluie : composés par nom, grip sous I 50 et sur le sec, aquaplanage à 1,5 mm (Mercedes-AMG GT3)
+LIST  aquaplanage gradué : λ croît entre 0,5, 1,0 et 2,5 mm d'eau (saturation)
+LIST  IA mouillée : Sebring I 50 (slick, pneus pluie), profil sec inchangé, couple au volant sous 2 mm d'eau
+LIST  météo et rejeu : averse x20 enregistrée puis rejouée (solveur et eau), replay sec sans champ, composé inconnu refusé
+LIST  dévers : A, sans drapeau, 31° en travers (hauteurs de bande)
+LIST  dévers : B, avec drapeau, 31° en travers (patch dans le plan tangent)
+LIST  dévers : C1, sans drapeau, 31° en long (hauteurs de bande)
+LIST  dévers : C2, avec drapeau, 31° en long (patch dans le plan tangent)
+LIST  dévers : D, 5° avec et sans drapeau (inchangé)
+LIST  dévers : E, marche sur sol plat avec et sans drapeau (inchangé)
+LIST  json : configuration, empreintes des véhicules, des surfaces et des spéciales (identiques avant et après le JSON généré)
+LIST  frontend : repères moteur (Godot, Unreal, Unity) : positions, directions, rotations, bits Godot et aller-retour
+LIST  frontend : caméra (cycle des vues, poursuite, convergence du lissage, FOV, zéro allocation)
+LIST  replay tv : postes (droite, virage à gauche, droite courte, sol relevé, TryLift)
+LIST  replay tv : poses (hélicoptère, poste Tele et Ground, roue)
+LIST  replay tv : montage (droite à 30 m/s, voiture arrêtée, saut, déterminisme, 0 allocation)
+LIST  replay tv : hôte (droite de 600 m, plans 5, 1, 3, 1)
+LIST  mode photo : optique et état
+LIST  frontend : météo et gomme (extrêmes sec et pluie maximale, lissage monotone, bande droite de 100 m)
+LIST  ciel : éphéméride (temps sidéral, soleil, lune, phase, culminations, directions monde)
+LIST  ciel : horloge du site (heure locale vers UTC, trou et répétition d'heure d'été, site.json)
+LIST  ciel : éclairage (disque, transmittance, ciel diffus, décalage d'exposition)
+LIST  ciel : nuit (lune, phase, étoiles, émissifs, rotation céleste, règle des phares)
+LIST  température de couleur : le cœur seul convertit K en couleur, contrat et JSON de description (1900, 4000, 5600, 6500 K)
+LIST  ciel : climat (température du jour, interpolation mensuelle, préréglage proposé, brume, air chaud)
+LIST  ciel : saisons (feuillage, couleurs d'automne, floraison, décalage en latitude, herbe)
+LIST  ciel : horloge de séance (instant UTC accéléré, changement d'heure, pas de republication, rejeu)
+LIST  vue du ciel : blocs FrameView.Sky et FrameView.Season (mode Actuel, Road Atlanta à 13 h 30 en juin, saisons de janvier et d'octobre, site absent, zéro allocation)
+LIST  frontend : catalogues (véhicules et spéciales via DirectoryContentStore, identifiants et ordre)
+LIST  frontend : réglages (aller-retour JSON, fichier absent et JSON corrompu ramenés aux défauts, bornes)
+LIST  host : frameview (tailles, absence de référence, cas Unreal, ordre des roues, version, zéro allocation)
+LIST  host : gamehost (Create, Start, 120 Tick, zéro allocation, Dispose sans thread, empreinte au bit contre SessionComposer)
+LIST  host : gamehost, peluche (volumes de contact renvoyés à chaque image : même état qu'après un envoi unique)
+LIST  architecture : dépendances des projets
+LIST  architecture : composants (dossier = espace de noms)
+LIST  garde-fous : builds négatifs de G1 à G7 et témoins conformes
+LIST  options : catalogue (ids, groupes, bornes, défauts)
+LIST  options : écriture (groupes session, weather, render, simulation)
+LIST  options : écriture du profil (groupes car, view, controls, ffb)
+LIST  poids de la direction par voiture : manifeste, réglage joueur, magasin et processeur
+LIST  options : équivalence magasins (valeur relue par le magasin source)
+LIST  options : réglages graphiques (magasin, préréglage, valeur périmée)
+LIST  options : application en partie (car.abs et ffb.gain sur l'hôte headless)
+LIST  options : réglage au volant (FfbTune)
+LIST  options : dossier utilisateur (variable, dossiers par moteur, CopyMissing)
+LIST  options : commandes copiées (SeedControls)
+LIST  options : contenu hors moteur (DirectoryHostContent sur le client)
+LIST  options : requête de session (JSON, ApplyTo, version, LoadLast)
+LIST  options : livrée (choix, mémorisation, description de scène)
+LIST  options : livrée dans l'hôte (joueur, adversaires, rejeu)
+LIST  options : verrou (TryAcquire, IsHeld, OwnsUserData)
+LIST  options : lecture seule (verrou tiers)
+LIST  options : lancement moteur (substitution des arguments)
+LIST  options : moteur Unreal (FindUnrealEditor, arguments -session et -link)
+LIST  options : réglages du launcher ramenés au dépôt courant
+LIST  options : partie lancée (EngineSession simulée)
+LIST  options : oiseaux (défaut, persistance, trois choix, requête)
+LIST  pause : arbitre (raisons Editing, Replay, User dans tous les ordres)
+LIST  pause : échap (Running et Paused, Maj+Échap, jamais aux liaisons)
+LIST  pause : reprise (décompte de 3 s en conduite, immédiate en rejeu)
+LIST  pause : couple (nul en Paused et Resuming, gain repart de 0, 0 octet par Tick)
+LIST  lien : protocole (aller-retour JSON, ligne inconnue ignorée, version 2 refusée)
+LIST  lien : dialogue (hello, welcome, pid et poignées de fenêtre)
+LIST  lien : options à distance (state, Set distant, id inconnu, réglage au volant)
+LIST  lien : pause (Échap, FfbSettings, resume, couple nul, 0 octet par Tick)
+LIST  lien : recommencer et quitter (restart, quit, ended)
+LIST  lien : rupture (launcher détruit en PausedInLauncher)
+LIST  lien : autonome (sans lien)
+LIST  lien : session liée (EngineSession à démarreur simulé)
+LIST  frontière : clavier de l'hôte (62 éléments, profil par défaut, HostOptions sans clavier)
+LIST  frontière : rejeu (Espace, PageUp, PageDown, Retour arrière)
+LIST  frontière : caméra libre (W, Tab, bouton secondaire)
+LIST  contrôles : profils (duplication, nom pris, inconnu, lecture seule)
+LIST  contrôles : capture (mesure, Échap, périphérique débranché)
+LIST  contrôles : conflit (remplacer ou abandonner)
+LIST  contrôles : calibration (volant en 3 points, réglage hors plage)
+LIST  contrôles : équivalence écran (fichier égal à ControlsService.Apply)
+LIST  contrôles : suspension (verrou d'un autre moteur)
+LIST  contrôles : test d'effet (sortie simulée, arrêt, mode désactivé)
+LIST  contrôles : ffb par catalogue (ffb.gain suit le profil actif)
+LIST  contrôles : télémétrie FFB (points publiés seulement HUD actif, 0 octet par Tick)
+LIST  contrôles : présentation (Transmission, GearDiagnostic, cadences)
+LIST  frontière : refus de rapport (motif publié dans FrameView.GearDiagnostic et HostBuffers)
+LIST  gel : gel.txt égal au registre
+LIST  frontière : accès directs du client (aucun jeton interdit, comparaison pure)
+LIST  frontière : références du client (ProjectReference contre la liste attendue)
+LIST  contrat d'hôte : assemblage de données (aucune référence, types de données et interfaces seulement)
+LIST  contrat d'hôte : références des clients (fermeture des ProjectReference, interdits du csproj)
+LIST  contrat d'hôte : jetons interdits (contrat, client Godot, client factice, adaptateur)
+LIST  contrat d'hôte : interfaces implémentées (une seule implémentation sealed dans l'hôte)
+LIST  contrat d'hôte : aucune exception sans plan (ReadElsewhere et NotRead)
+LIST  contrat d'hôte : composition (racine chargée par nom, même identité de type, session ouverte par IHostFactory)
+LIST  contrat d'hôte : 0 octet par Tick (session de la fabrique, client factice sur le contrat seul)
+LIST  contrat d'hôte : adaptateur natif (contrat seul, 60 exports, racine NativeAOT)
+LIST  contrat d'hôte : constantes de scène (copies du contrat égales aux valeurs du cœur)
+LIST  murs : grille (altitude au pied des murs : cas du contrat, long_beach égal à l'ancien calcul de Godot, JSON décodé)
+LIST  frontière : launcher (aucun jeton de projet interdit, Host seule référence)
+LIST  frontière : client image seule (aucun réglage, FMOD ni catalogue)
+LIST  frontière : surface de l'hôte (réflexion : aucun type de Physics, Session, Frontend dans une signature publique)
+LIST  frontière : champs consommés : écrits par l'hôte (chaque champ feuille de FrameView, sessions factices)
+LIST  frontière : champs consommés (Godot) (chaque champ feuille de FrameView lu par son chemin depuis le bloc, hors NotRead)
+LIST  frontière : champs consommés (Unreal) (chaque champ feuille de FrameView lu par son chemin depuis le bloc, hors NotRead)
+LIST  frontière : couverture du contrat (Godot) (chaque export de rg_host.h et chaque option de session utilisés, hors catégories fermées et dérogations)
+LIST  frontière : couverture du contrat (Unreal) (chaque export de rg_host.h et chaque option de session utilisés, hors catégories fermées et dérogations)
+LIST  frontière : client Unreal sans règle (aucun jeton supprimé, aucun fichier de contenu lu par un script, JSON lu par les seuls fichiers admis ; Unreal, tools/unreal, tools/reference_client)
+LIST  frontière : client Godot sans fichier de contenu (aucun nom de content/ hors liste admise, JSON lu par les seuls fichiers admis ; src/clients/RacingGame.Client.Godot hors jonctions de contenu)
+LIST  frontière : aucun client ne cite l'autre (aucune source Unreal ne nomme un fichier ou un type de Godot, aucune source Godot un fichier ou un type d'Unreal ; auto-test sur des citations fictives)
+LIST  frontière : formules en double (aucun littéral numérique caractéristique commun aux deux clients ; auto-test sur l'ancienne loi de phase de la lune)
+LIST  frontière : table de densité de l'herbe (taille du shader Godot et du matériau Unreal = SceneConstants.GrassDensitySamples)
+LIST  frontière : particules (rendus des deux clients alimentés par ParticleSpawns seul ; témoin EjectionVelocity détecté)
+LIST  frontière : aucune exception transitoire (aucune valeur de table ne contient « transitoire », aucune table PendingPlan*)
+LIST  l'hôte calcule : équivalence (valeurs publiées = références du plan 79, session Base+ image 400 et commandes hors image)
+LIST  l'hôte calcule : Godot (aucune source ne cite un membre de IPresentationServices ni un service de menu)
+LIST  l'hôte calcule : Unreal sans port (pendule, pilote, filet, mesure de pneu, table de signaux, sillage, herbe)
+LIST  frontière : constantes de présentation (chaque constante lue par les deux clients, anciens noms absents)
+LIST  frontière : champs lus par les deux clients (aucune exception de lecture lue par Unreal hors [hôte] et [contrat])
+LIST  frontière : Godot lit les réglages de vue par la vue (aucun jeton de lecture hors vue dans les sources de Godot)
+LIST  défaut de simulation : NaN injecté (boucle temps réel, retour de force nul en moins de 35 ms, Porsche 992)
+LIST  défaut de simulation : publié par l'hôte (un événement SimulationFault, Health.Faulted = 1)
+LIST  frontière : client factice (ProbeClient : RacingGame.Host seul, 10 s en pluie, collision, reset ; 0 octet par Tick et par lecture)
+LIST  frontière : adversaires (GameHost avec 3 adversaires : OpponentCount, SessionInfo.Opponents, poses finies, roues, 0 octet par Tick)
+LIST  hôte : adversaires IA roulent (GameHost avec 2 adversaires et la capacité de conduite : plus de 30 m depuis la grille en 5 s, 0 octet par Tick)
+LIST  hôte : vue rejouée identique (session de pluie, deux adversaires, oiseaux, 600 images, changement d'essai à l'image 300 ; empreinte de chaque champ de FrameView égale à testdata/hote-reference.txt hors masque)
+LIST  frontière : écrivain unique (chaque champ de premier niveau de FrameView a un seul écrivain : table statique disjointe, octets modifiés par chaque Publish déclarés, table fictive à deux écrivains refusée)
+LIST  fonctionnalités : désactivées (adversaires, eau, saisons, billes, oiseaux, audio, traces, dégâts éteints : aucun module composé, 0 octet par Tick, blocs à default, solveur identique à la session aux modules de présentation allumés)
+LIST  fonctionnalités complètes (chaque entrée de HostFeatures.All : données, lecture Godot ou dérogation motivée, scénario et ancre de documentation existants ; registre incomplet refusé)
+LIST  frontière : équivalence chargement véhicule(VehicleInfo contre VehicleSpecs, zones de dégâts, pose de départ Godot, section visuelle)
+LIST  frontière : équivalence chargement piste (longueur, points de contrôle, grilles de gomme et d'eau, maillage de superposition, météo programmée, composé)
+LIST  frontière : équivalence caisse (vitesse angulaire et carrossage des roues, mouvement de caisse, drapeaux, hub, repli sans vitesse mesurée ; 600 images)
+LIST  frontière : équivalence pneus (six vecteurs, 96 cellules, masque de présence, formes et profils du HUD, émissions cumulées, aéro active ; 600 images)
+LIST  frontière : équivalence tableau de bord (29 signaux et masque, identifiants jumeaux par réflexion, chrono, entrées ; 600 images)
+LIST  frontière : équivalence dégâts et essuie-glaces (poids de zone, becquet et aileron, quatre lames ; 200 images)
+LIST  frontière : dégâts lus par tous les clients (bloc Damage, décisions en attente)
+LIST  frontière : dégâts des adversaires (non calculés par la session, documentés)
+LIST  frontière : équivalence configuration et tableau de bord (essuie-glaces, écrans, noms de pages ; Porsche et AMG)
+LIST  frontière : équivalence gomme et eau (textures publiées contre FoldRubber et FoldWater, taille et format, maillage prêt, Tick sans allocation)
+LIST  frontière : équivalence météo (aspect lissé, débit, tendance, état de piste en piste et hors piste, composé ; 3 chronologies, 20 s)
+LIST  vent : modèle (moyennes, direction, rafales bornées, calme, reproductibilité au bit, 0 allocation)
+LIST  vent : souffle (8 voitures rapides les plus proches lues dans FrameView, compte nul à l'arrêt, ordre, 0 allocation)
+LIST  vent : publié (axes Godot et Unreal pour 45°, Calm et sans Wind nuls, ActsOnCar faux publié, défilement figé en pause, 0 allocation)
+LIST  frontière : meteo publiee(nuages et température de WeatherView, interpolés à t = 50 s ; 0,2 et 20 sans chronologie)
+LIST  frontière : équivalence caméra et rejeu (vues, siège, regard arrière, caméra libre en orbite et en vol, statut du rejeu)
+LIST  frontière : équivalence entrées (actions, caméra libre, ancrages, pose affichée, vitesse, rejeu, file d'événements, jumelles par réflexion ; 0 octet par appel)
+LIST  frontière : équivalence réglages et menus (météo, gomme, simulation, importation, réglages du véhicule, conditions de session, jumelles par réflexion)
+LIST  frontière : équivalence simulations (corps du pilote, peluche, filet de vitre, eau du pare-brise, voyants ; hachés des bits, 1 200 pas)
+LIST  frontière : rejeu refusé au lancement (erreur rendue par la session, aucun processus démarré)
+LIST  frontière : équivalence rejeu et catalogues (véhicules, spéciales, scène visuelle, repère de Godot, verdicts de rejeu : exact, 2 avertissements, 2 refus, 5 erreurs)
+LIST  frontière : équivalence pilote et vue (torse, tête, angles et ViewMotionPercent à 0, 100 et 200 % contre DriverBodyDynamics)
+LIST  frontière : équivalence abri de pluie (caméra dedans, au bord et dehors d'un passage synthétique)
+LIST  frontière : équivalence surface (état de surface, disques, film d'eau : repos, 50 m/s, gravier, pluie, bitume mouillé, marche arrière, freinage, rayures, Reset)
+LIST  frontière : équivalence HUD (textes, essence, volant, pneus et bandes, météo, rejeu)
+LIST  frontière : équivalence écrans (créneaux de l'écran de bord : temps, écart, prédit, vitesse, rapport, essence)
+LIST  frontière : équivalence météo de présentation (mirage, pluie et vitesse de caméra, nuages, couverture lissée)
+LIST  frontière : équivalence émissions (compteurs en particules, plafonds, reliquat, styles de sol)
+LIST  particules : pneus (genres, nombres, enveloppes)
+LIST  particules : repères Godot et Unreal
+LIST  particules : gerbes (proue et jet, toutes voitures, portée)
+LIST  particules : déterminisme, capacité, reset, sans allocation
+LIST  particules : apparences (table de l'hôte)
+LIST  frontière : équivalence caméras (plan de rejeu, poursuite, cap lissé, embarquée)
+LIST  frontière : réglages d'image par moteur (look.render : quatre circuits, bornes, clés absentes)
+LIST  frontière : matrices de couleur (cas de référence, bornes, clés absentes, quatre circuits)
+LIST  frontière : matrices de couleur sur les matériaux multicouches (calque RoadTone : shader Godot, maître et import Unreal)
+LIST  frontière : équivalence scène de piste : matériaux et aspect (familles, look, passages couverts, rubans ; sebring, sebring, daytona)
+LIST  frontière : équivalence scène de piste : placement (hachages, herbe, plantes et bord de piste de Sebring)
+LIST  végétation : aucune couronne ne traverse un mur (long_beach)
+LIST  frontière : densité de l'herbe (table publiée = loi de référence à 0,01 près, bornes et paliers, JSON de description)
+LIST  frontière : équivalence scène de véhicule(œil du pilote, pivot du volant, nœuds de roue ; chaque voiture)
+LIST  frontière : Godot ne lit pas materials_look.json (jetons hors liste justifiée, chaque propriété de Roles et Values lue par Godot)
+LIST  frontière : rôles de la description (listes égales aux anciennes expressions de Godot ; sebring, sebring, road_atlanta, daytona, long_beach)
+LIST  frontière : valeurs de la description (champs égaux aux valeurs de Godot ; sebring, sebring, road_atlanta, daytona, long_beach)
+LIST  frontière : Unreal ne lit pas materials_look.json (tools/unreal/*.py)
+LIST  vocabulaire : équivalence (anciennes valeurs retrouvées dans StageLook ; sebring, sebring, road_atlanta, daytona, long_beach)
+LIST  vocabulaire : drapeaux au vent (chaque nœud animé est un seul drapeau, 10 m au plus)
+LIST  rendu : catalogue par moteur (groupes, render.set.*, render.fx.*, écriture de render-settings.json)
+LIST  rendu : réglages traités par les deux clients (case Godot, case Unreal, rg_frame_view.h)
+LIST  rendu : performances graphiques masquées par défaut, réglables (render.set.perf_overlay)
+LIST  rendu : particules réglées par l'hôte (densité, portée des gerbes, capacité, éclairage, Auto en Haut)
+LIST  vocabulaire : tous les clients (chaque valeur traitée par chaque client du registre, vocabulaire importé à jour)
+LIST  frontière : scène de véhicule : données de model.tscn pour Unreal (dimensions cibles, groupe de volant, transformations des nœuds ; valeurs en dur, chaque voiture)
+LIST  natif : télémétrie FFB (rg_host_copy_ffb_telemetry contre HostBuffers.FfbTelemetry)
+LIST  natif : particules (rg_host_particle_spawns et rg_host_particle_looks contre HostBuffers)
+LIST  natif : champs au sol (kinds 2 et 3 de rg_host_copy_road_texture contre HostBuffers)
+LIST  natif : télémétrie FFB complète (rg_ffb_sample de 56 octets contre HostFfbPoint)
+LIST  natif : géométrie des pneus (rg_host_set_tire_points, enabled et rim_radius_meters)
+LIST  natif : commandes du client (caméra, rejeu, vérifications et périphériques simulés : 16 exports)
+LIST  natif : longueur du porte-clés (keychain.length_meters contre SessionInfo.Keychain)
+LIST  natif : description du véhicule : pneus déformés et porte-clés (keychain, tireDeformation et marqueur Keychain, chaque voiture)
+LIST  natif : composition (NativeHost : Porsche 992 Cup sur Sebring, 240 images, double Dispose, échec de création sans thread résiduel)
+LIST  natif : API C (exports par pointeurs de fonctions : cycle, erreurs -1, -2, -3, journal)
+LIST  natif : touches (62 éléments clavier aux codes Godot 4, profil clavier par défaut)
+LIST  natif : informations de session (rg_host_session_info, égalités au bit près)
+LIST  natif : en-tête à jour (rg_frame_view.h régénéré en mémoire et comparé au fichier versionné)
+LIST  client de référence : liaison C (ctypes depuis les en-têtes seuls, tailles et offsets des static_assert, rg_frame_view_size)
+LIST  client de référence : couverture des vues (chaque feuille de la vue, de la session, du visuel, chaque export et événement classé)
+LIST  client de référence : API seule et besoins couverts (parties sec, pluie et rejeu : aucun fichier, symbole ou jeton interdit, exports appelés ou exemptés, aucun besoin absent ni manque)
+LIST  natif : empreinte du solveur (Porsche 992 Cup, Sebring, 20 000 pas ; appel direct et export identiques, répétable)
+LIST  natif : requête de session (session_path, dernière partie, identifiants seuls, rg_session_resolve)
+LIST  natif : dossier et verrou (dossier Unreal, commandes copiées, owns_user_data)
+LIST  natif : lien (link_name, hello unreal, pause_state 3, resume)
+LIST  natif : souris et affichage (rg_host_notify_pointer, qualité, mode)
+LIST  natif : repère de route (rg_host_road_frame = RoadFrameAt sur Sebring, arguments invalides refusés)
+LIST  natif : état de route (rg_host_road_overlay, textures, traces ; égalités au bit près)
+LIST  natif : visuel du véhicule (rg_host_vehicle_visual = VehicleVisualInfo, chaînes et nombres au bit près)
+LIST  natif : ancrages de caméra (rg_host_set_anchors = HostCommands.SetAnchors, vue intérieure atteinte par un client natif)
+LIST  natif : balais d'essuie-glace (rg_host_set_wiper_geometry avant le départ, blade_count et angle publiés pour chaque voiture, refus)
+LIST  natif : pare-brise (rg_host_set_windscreen, gouttes et film publiés sous la pluie, refus)
+LIST  natif : description de scène (rg_content_describe_stage et _vehicle : JSON de Sebring et de la Porsche 992 Cup égal aux descriptions du cœur, libération, erreurs, œil et pivot du bloc visuel)
+LIST  natif : rôles, valeurs et vocabulaire de la description (JSON de rg_content_describe_stage : sebring, sebring, road_atlanta, daytona, long_beach égaux aux listes et valeurs en dur, look égal au cœur, version 1, libération sans fuite)
+LIST  natif : constantes (rg_host.h = énumérations de Host)
+LIST  natif : positions physiques (rg_keys.h = HostKeys, codes de balayage de rg_win_keys.h)
+LIST  natif : rejeu à pas fixe (Porsche 992 Cup, Sebring, 20 s ; deux rejeux à 1/60 s par l'API C avec offline_step, 0 puis 50 ms de temps virtuel entre deux images)
+LIST  chocs de carrosserie : fenêtre, réfractaire, frottement, zones, 400 et 1000 Hz, allocations
+LIST  chocs de roue : butée, retombée, vibreur, réfractaire, 400 et 1000 Hz, allocations
+LIST  conditionnement audio, surfaces, file d’événements et resets
+LIST  réglages audio : défauts, bornes, fichier absent ou invalide, aller-retour
+LIST  audio FMOD : DLL préchargées d’un autre dossier (hôte sous Unreal), une seule copie utilisée
+LIST  audio FMOD Studio : bornes des paramètres, rupteur, rapport unique, glissement, bascule de caméra, manifeste Porsche
+LIST  audio FMOD Studio : son moteur (accélérateur vu par la combustion, un son par rapport, cap de la voiture, pétarades, turbo, antipatinage)
+LIST  audio FMOD Studio : manifeste de la Mercedes-AMG GT3 (banque, vibration d’habitacle, rôles, mappage sur son profil)
+LIST  composé de pneu par essieu : profils migrés à l’identique, compound arrière propre, valeurs refusées
+LIST  cinématique de suspension : double triangle (parallélogramme, angles statiques, Ackermann, braquage induit, centre de roulis, leviers), dérivées, tables, zéro allocation
+LIST  suspension guidée : réponse de la caisse et de la roue identique à 400, 1 000 et 2 000 Hz
+LIST  butée de torsion : vitesse relative annulée par impulsions égales et opposées (poutre et pont rigide)
+LIST  rugosité de la route : profil de hauteur par le pneu et la suspension, sans énergie injectée, même réponse à 400 et 2 000 Hz
+LIST  rayon par essieu : hauteur de roue au repos, roue libre à 30 m/s, valeur par défaut et refus (Porsche 992 GT3 R)
+LIST  rayon par essieu : frontière (SessionInfo avant 0,3175, vitesse angulaire publiée v/(R−δ/3) à 20 m/s, repli par essieu)
+LIST  constantes physiques des pneus dans le manifeste : défauts à l’identique, surcharges, valeurs refusées
+LIST  contrat des véhicules : chaque package se charge, se pose, accélère, freine, tourne, couple FFB borné
+LIST  contacts de caisse : roues dans l'enveloppe des sphères face à un mur, tous les véhicules
+LIST  véhicule IndyCar : charge et cohérence des unités et de la géométrie des roues
+LIST  véhicule IndyCar : banc des trois montes Firestone
+LIST  modèle obligatoire : manifeste sans physicsModel refusé, VehicleSpecs sans modèle refusé par le solveur
+LIST  données du pneu : clés retirées refusées (radial à source unique, clés de composé sans effet)
+LIST  carrossage : poussée active en mode physicsModel (quatre voitures, ΔFy avec et sans clés, anciennes clés refusées)
+LIST  Empreinte du mode nouveau au bit près : 2024_porsche_992_gt3_r, 400 et 1 000 Hz, dix manœuvres
+LIST  Empreinte du mode nouveau au bit près : indycar_2026_road, 400 et 1 000 Hz, dix manœuvres
+LIST  Empreinte du mode nouveau au bit près : mercedes_amg_gt3, 400 et 1 000 Hz, dix manœuvres
+LIST  Empreinte du mode nouveau au bit près : porsche_992_gt3_cup, 400 et 1 000 Hz, dix manœuvres
+LIST  Caractérisation des composants au bit près : awd-embrayage
+LIST  Caractérisation des composants au bit près : awd-visqueux
+LIST  Caractérisation des composants au bit près : fwd-embrayage
+LIST  Caractérisation des composants au bit près : rwd-sans-rampe
+LIST  Caractérisation des composants au bit près : sans-cinematique
+LIST  Caractérisation des composants au bit près : essieu-rigide
+LIST  Caractérisation des composants au bit près : frein-sans-thermique
+LIST  physique : H2 rejeu d'avant le bloc : signature absente lue legacy, verdict Exact, format 4
+LIST  physique : H3 signatures croisées (m<révision>|opp=550 contre legacy et inverse) : refus nommant les deux
+LIST  physique : H6 OptimalTrajectory sans ModelSignature : ignorée avec AVERT
+LIST  physique : V1 coin à l'équilibre : compression du pneu et du ressort (400, 1 000, 2 000 Hz)
+LIST  physique : V2 coin sans amortissement : périodes propres 346,43 et 55,05 ms (400, 1 000, 2 000 Hz)
+LIST  physique : V3 énergie passive : (1 + (ω dt)²)^-10 à 1 000 et 2 000 Hz, jamais croissante
+LIST  physique : V4 rebond et perte de contact : chute, impact, durée de contact, Fz ≥ 0, énergie non croissante
+LIST  physique : V5 pompage et roulis : K_h = 175 kN/m, K_r = 226,8 kN/m
+LIST  physique : V6 butée progressive : 1 625 N à 5 mm
+LIST  physique : V7 appui aéro statique : 6 615 N, compression avant 8,505 mm
+LIST  physique : V8 échelon de vitesse : l'effort aéro du pas n ne dépend pas de la pose du pas n
+LIST  physique : K1 anti-plongée, frein outboard : 24,4 %
+LIST  physique : K1b réaction à l'appui, frein inboard : somme des réactions = couple appliqué, pas de double comptage
+LIST  physique : T1 arrêt sous la limite statique : roues bloquées sur 6,72 %, e = 0,875 mm, dérive ≤ 10 mm sur 10 s
+LIST  physique : T2 relaxation à vitesse de roulement : σ = 0,4 m, τ = 19,90 ms (400, 1 000, 2 000 Hz)
+LIST  physique : T2b relaxation à l'arrêt : ressort, e = 0,988 mm
+LIST  physique : T3 plan incliné : retenue à 0,9 μ, glissement à 1,1 μ au-dessus de la limite statique
+LIST  physique : T4 compliance de direction : gain établi 0,7407 C_α, états δ et e séparés
+LIST  physique : T5 freinage et braquage combinés : angle de la force 48,01° puis 53,13°, miroir gauche/droite
+LIST  physique : T6 poussée de carrossage : 397,5 N vers l'intérieur du virage
+LIST  physique : T7 couple colonne par travail virtuel : 15,28 puis 35,65 N·m, une contribution par effort, miroir
+LIST  physique : T8 assistance de direction : T_bt = 10,067 N·m en au plus 2 itérations, sans assistance T_bt = T_col
+LIST  physique : T9 torsion à l'arrêt : M_ψ sature à 127,2 N·m
+LIST  physique : T10 raideurs dérivées : a = 0,0852 m, C_α = 99,98 kN/rad, t_0 = 28,40 mm
+LIST  physique : T12 post-pic continu : l'effort ne chute pas de 30 % en passant u = 1, il descend avec la vitesse de glissement en excès
+LIST  physique : banc pneu historique : E1 courbes Fy(α) et X(κ) de la brosse, pente, pic, miroir, forces combinées
+LIST  physique : banc pneu nouveau : E1 brosse à carcasse, échelon de dérive à 10 et 30 m/s, carrossage, charge ; E7 torsion
+LIST  parc : trains pushrod/pullrod : rapport de levier 0,68 et raideur à la roue 36 992 N/m
+LIST  parc : trains MacPherson : rapport de levier cos 12° et raideur à la roue 143,5 kN/m
+LIST  parc : trains multibras (K&C paramétrique) : centre de roulis 0,1167 m
+LIST  parc : trains anti-cabrage : 29,5 % en traction arrière à 3°
+LIST  parc : trains effort de levage : 300 N pour 6 000 N de poussée et 80 mm de centre de roulis
+LIST  parc : trains amortisseur asymétrique basse/haute vitesse : 330 N en compression et 660 N en détente à 0,2 m/s
+LIST  parc : liés poutre torsion : 200 N par roue en sens opposés, 0 N à débattements égaux
+LIST  parc : liés Panhard incliné : centre de roulis 0,31 m, déplacement latéral 2,5 mm par ±50 mm
+LIST  parc : liés compatibilité du débattement : |q_G − q_D| plafonné à 25 mm par impulsion
+LIST  parc : compliance des silentblocs : pincement établi 0,014 rad, 63,2 % à 20 ms, saturation à 0,05 rad
+LIST  parc : surfaces aquaplanage : v_on 27,27 m/s, h_eff 0,8 mm (pluie) et 2,0 mm (slick), facteurs 0,575 et 0,6
+LIST  parc : surfaces pluie à film variable : h_eff croissant, résultat égal au sec à film nul
+LIST  parc : surfaces sol meuble : Janosi 46,87 kPa, Bekker 83,7 mm, traînée de compactage 1 195 N
+LIST  parc : surfaces catalogue : herbe, terre, gravier, sable, neige et glace distincts (neige et glace dépendantes de la température)
+LIST  parc : surfaces neige et glace : coefficient dans les bornes de la littérature, croissant vers le froid
+LIST  parc : états thermique à un nœud : τ 20 s, ΔT(20 s) 9,482 °C, identique sous-cadence
+LIST  parc : états thermique conservatif : système isolé à 30 °C, Σ C T constant
+LIST  parc : états pression à chaud : 2,376 bar à 80 °C, 1,944 bar à 35 °C ambiants
+LIST  parc : états plat périodique : 2,0 mm à 0,2 MJ, 3,0 mm à 0,5 MJ, somme intégrée = somme des pas
+LIST  parc : états jante : G_j entre carcasse et jante, Σ C T conservé, jante vers l'air τ = C/G
+LIST  parc : états phase de sous-cadence : indice de grille mod N, intégration à 4 ms, Reset, joueur identique au bit
+LIST  parc : états sorties visuelles et audio : lecture sans effet sur le solveur (identique au bit)
+LIST  parc : monte diagonaux : carcasse plus souple (σ × 1/0,6), poussée de carrossage plus forte
+LIST  parc : IndyCar embrayage : recolle pédale relâchée après un patinage à pleine charge
+LIST  pas léger : identique au bit à Step (dix manœuvres de l'empreinte, 400 et 1 000 Hz)
+LIST  session : pas léger identique au bit (joueur, 5 adversaires, essuie-glaces, 400, 1 000 et 2 000 Hz)
+LIST  IA : couloir roulable (boucle, spéciale en ligne, matériaux autorisés)
+LIST  gomme : tour de référence le long d'un mur proche de l'axe
+LIST  IA : profil de vitesse, tours de l’ovale pour chaque véhicule, déterminisme, rythme, ligne décalée, spéciale en ligne
+LIST  IA : continuité du braquage (le volant ne fait pas d’à-coups au passage des nœuds de la ligne)
+LIST  IA : limites de piste (Strict, Curbs, Free, marge d’une demi-largeur de voiture) et coefficients de vitesse du profil
+LIST  IA : ligne au chrono (bornes du couloir, pente, boucle refermée, premier nœud d’une spéciale, déterminisme, plafond)
+LIST  IA : chrono optimal sur l’ovale (valide, jamais plus lent que le régulier, plus rapide, échauffement, rejeu exact)
+LIST  IA : chrono optimal sur la spéciale en ligne (valide, jamais plus lent que le régulier, plus rapide, rejeu exact)
+LIST  IA : chrono optimal, mêmes options et même tour (parallèle ou séquentiel, graine), budget et repli sur le tour régulier
+LIST  IA : chrono optimal en limites strictes (marge d’une demi-largeur de voiture, ligne et trajectoire dans le couloir)
+LIST  tour optimal : fichiers à jour (empreinte des .optimal.json hors Sebring)
+LIST  optimal : export piste (Sebring : nœuds du couloir Curbs, courbure intégrée 2π à 1 %, left > right)
+LIST  optimal : export identification (GT3 R : appui en v², skidpad avec maximum de Fy/Fz par essieu, g-g-v égal à MeasureEnvelope à 2 %)
+LIST  Replay : aller-retour d’écriture et de lecture, toutes les commandes au bit près
+LIST  Replay : taille bornée d’un flux de 160 000 pas qui varient à chaque pas
+LIST  Replay : le décorateur d’enregistrement est transparent, la source rejoue pas à pas (Porsche 992)
+LIST  Replay : un tour de l’ovale piloté par l’IA, écrit, relu et re-simulé à l’identique (Porsche 992)
+LIST  Replay : le décorateur d’enregistrement est transparent, la source rejoue pas à pas (Mercedes-AMG GT3)
+LIST  Replay : un tour de l’ovale piloté par l’IA, écrit, relu et re-simulé à l’identique (Mercedes-AMG GT3)
+LIST  Replay : fichiers tronqués, de signature ou de version fausse, altérés ou aux comptes incohérents refusés
+LIST  Replay : compatibilité (exact, avertissement, refus)
+LIST  enregistrement : tour du joueur rejoué à l'identique
+LIST  enregistrement : zéro allocation par pas
+LIST  enregistrement : réserve vide
+LIST  enregistrement : hôte (essai de plus de 0,5 s écrit sous replays/, rechargé avec un verdict Exact)
+LIST  Dégâts : section Porsche (valeurs et zones des 16 sphères)
+LIST  Dégâts : zone automatique d'une sphère sans champ
+LIST  Dégâts : manifeste sans section (Damage == null)
+LIST  Dégâts : mode dans le rejeu v3, version 2 refusée, mode transmis au solveur
+LIST  Dégâts : choc frontal à 5, 30, 60 et 100 km/h (écrasement par zone, énergie dissipée bornée)
+LIST  Dégâts : glissade le long d'un mur et choc de coin avant gauche
+LIST  Dégâts : modes Off, VisualOnly et Full (trajectoire au bit près), reset, zéro allocation
+LIST  Dégâts : roues faussées, direction, rupture et fuite de pneu
+LIST  Dégâts : fuite de pneu en pression relative (baisse linéaire, 0 à plat, raideurs à plat, gaz parfaits absolus)
+LIST  Dégâts : déclenchement des fuites indépendant de la cadence (400, 1 000, 2 000 Hz, pic d'un pas)
+LIST  Dégâts : calibration Porsche (tour propre de Sebring mesuré sans verdict, à recalibrer ; atterrissage, écrasement frontal à 60 km/h)
+LIST  Dégâts : calibration Mercedes-AMG GT3 (tour propre de Sebring mesuré sans verdict, à recalibrer ; frontal 60 km/h entre 0,20 et 0,45 m)
+LIST  Dégâts : deux chocs frontaux successifs à 30 km/h (géométrie de collision écrasée, second contact plus tard)
+LIST  Dégâts : aéro, refroidissement et moteur (appui, eau sur 60 s, surrégime, casse, moteur serré, VisualOnly)
+LIST  Dégâts : tableau de bord damageWarning, force audio et réglage du mode
+LIST  synthèse des chocs : déterminisme, niveaux, matières, vue, voix, allocations
+LIST  frottement contre un mur : silence, niveau, hauteur, déterminisme, allocations
+LIST  branchement des chocs : filtrage par réglage, matière, gain, frottement, Studio muet
+LIST  échantillons de choc : manifeste, paliers, variantes, fichiers absents
+LIST  champ acoustique : lecture, interpolation, matière, absences
+LIST  réverbération : modèle, lissage, réglages
+LIST  réverbération appliquée : écouteur, vue, interrupteur, tentative
+LIST  vibrations des roues dans l’habitacle : filtre, file, rééchantillonnage, stéréo, fondu, robustesse, configuration, Porsche
+LIST  vibrations des roues dans l’habitacle : configuration et réponse à la bosse de 30 mm (Mercedes-AMG GT3)
+LIST  aérodynamique GT3 : loi quadratique, masses non suspendues et grip
+LIST  aérodynamique GT3 : rake, décrochage, roulis, braquage et saut
+LIST  aérodynamique active : DRS, reset, convergence et allocations
+LIST  aérodynamique : sillage, champ (tableau du contrat, combinaison, bornes x ≤ 0 et x > 150 m)
+LIST  aérodynamique : sillage, facteur d'élément s_e = 4 (appui × 0,74022)
+LIST  aérodynamique : sillage, partage avant/arrière d'une carte
+LIST  aérodynamique : sillage, air libre identique au bit
+LIST  aérodynamique : sillage, grille de deux voitures identique en série et en parallèle
+LIST  aérodynamique : sillage, 0 allocation par pas avec 32 voitures
+LIST  aérodynamique : vol, écoulement transversal (563,5 N, vitesse limite 47,573 m/s, symétrie 0°/180°)
+LIST  aérodynamique : roue libre A1 sur véhicule de test à S·Cx connu
+LIST  aérodynamique : sillage, calibrage A5 2024_porsche_992_gt3_r
+LIST  aérodynamique : sillage, calibrage A5 mercedes_amg_gt3
+LIST  aérodynamique : sillage, calibrage A5 porsche_992_gt3_cup
+LIST  aérodynamique : sillage, calibrage A5 indycar_2026_road
+LIST  vent : advection par voiture (origine, 50 m en aval, calme)
+LIST  aérodynamique : carte, cubique monotone (pente non nulle aux nœuds, bornes des nœuds voisins)
+LIST  aérodynamique : polaire de lacet de la carte, cubique monotone
+LIST  rotors : précession des roues sous lacet imposé (Σ I·ω·Ω) et pivot de direction
+LIST  rotors : réaction du moteur au point mort (−I_e·α_e, premier pas)
+LIST  rotors : 0 octet alloué par pas (roues et moteur en rotation)
+LIST  moteur : frottements, M1 FMEP et couple de frottement (4,194 L, 2000 et 9000 tr/min)
+LIST  moteur : frottements, M2 pompage à gaz fermés (26,700 N·m)
+LIST  moteur : frottements, M4 combustion coupée (-124,817 N·m)
+LIST  moteur : frottements, manifeste du bloc friction
+LIST  moteur : wastegate, T1 cibles de pression selon le régime et le push-to-pass
+LIST  moteur : wastegate, T2 fraction d'un pas (0,0016653)
+LIST  moteur : wastegate, manifeste du bloc turbo
+LIST  moteur : push-to-pass, P1 quota après 10 s actives
+LIST  moteur : push-to-pass, P2 activation refusée sans quota
+LIST  moteur : push-to-pass, P3 délai de réactivation
+LIST  moteur : push-to-pass, manifeste du bloc pushToPass
+LIST  hybride : H1 déploiement à 11000 tr/min
+LIST  hybride : H2 récupération à 6000 tr/min
+LIST  hybride : H3 borne basse de l'énergie
+LIST  hybride : H4 batterie pleine, aucune récupération
+LIST  hybride : H5 bilan d'énergie d'un cycle de 20 s
+LIST  hybride : manifeste du bloc hybrid
+LIST  freins : thermique, B1 bilan de chaleur du disque
+LIST  freins : thermique, B2 couple selon la température
+LIST  freins : thermique, B4 refroidissement par le vent, jamais sous l'ambiante
+LIST  freins : thermique, manifeste du bloc brakes.thermal
+LIST  ABS et antipatinage comparés à la même voiture sans aides (Porsche 992)
+LIST  glisse avant de se retourner : cercle de 35 m à vitesse croissante, inclinaison sous 12° (quatre voitures)
+LIST  glisse avant de se retourner : replay du joueur, IndyCar au virage 6 de Long Beach (commandes rejouées, inclinaison sous 12°)
+LIST  virage à grand rayon avec appui aéro (Porsche 992)
+LIST  calibrage Mercedes-AMG GT3 : ABS et antipatinage comparés à la même voiture sans aides
+LIST  calibrage Mercedes-AMG GT3 : accélération, freinage 200-0, vitesse atteinte et points de passage des rapports
+LIST  virage à grand rayon avec appui aéro (Mercedes-AMG GT3)
+LIST  sondes de caisse au repos : aucune au contact (Porsche 992 et Mercedes-AMG GT3)
+LIST  vibreurs : Porsche sur le premier vibreur en ligne droite de Sebring
+LIST  bosses : balayage de mesure (Porsche 992)
+LIST  échauffement de la bande au freinage et en virage (Porsche 992)
+LIST  thermique pneu : hystérésis (cas de référence 2787,5 W)
+LIST  thermique pneu : pas à trois nœuds (cas de référence du contrat)
+LIST  thermique pneu : couvertures (départ à 80 °C, pression 1,893928 bar)
+LIST  thermique pneu : sans bloc identique (l'ancien chemin ignore l'hystérésis)
+LIST  thermique pneu : chauffe sur Sebring (départ à froid, 3 tours d'échauffement)
+LIST  thermique pneu : couvertures en session (80 °C au départ, 25 °C sans)
+LIST  courbes du modèle de pneu à brosses : Fy, Mz, glissement combiné (Porsche 992)
+LIST  température, pression, usure spatiale et allocations du modèle de pneu
+LIST  brosse discrétisée : adhérence stationnaire et chasse
+LIST  brosse discrétisée : cadences 400 à 4 000 Hz
+LIST  brosse discrétisée : marche arrière
+LIST  brosse discrétisée : cas de référence du prototype
+LIST  brosse discrétisée : finitude
+LIST  brosse discrétisée : ondulation de Mz
+LIST  brosse discrétisée : copie d'état au bit
+LIST  brosse discrétisée : zéro allocation
+LIST  brosse parasite : pas d'alternance de Fx et Mz au-delà du pic (rampe et départs à froid)
+LIST  roulement : décélération en roue libre = Crr·g (point mort, sans aéro)
+LIST  roulement : rayon de roulement effectif R − δ/3 en roulement libre
+LIST  pression : lois MF 6.1
+LIST  pression : couple de colonne et pression (Porsche 992 GT3 R)
+LIST  émissions : roulage sec, blocage et ABS (Porsche 992)
+LIST  émissions : burnout à l’arrêt (Porsche 992)
+LIST  émissions : mouillé, vapeur et gerbe (Porsche 992)
+LIST  émissions : patinage mouillé, vapeur (Porsche 992)
+LIST  émissions : gravier et terre (Porsche 992)
+LIST  émissions : roue en l’air, reset, déterminisme et zéro allocation (Porsche 992)
+LIST  émissions : publication des compteurs (Porsche 992)
+LIST  gerbe : répartition
+LIST  gerbe : bouffées et concentration
+LIST  gerbe : pare-brise
+LIST  gerbe : déterminisme et zéro allocation
+LIST  gerbe : publication des adversaires
+LIST  plats de pneu : état, formation, absence de motif au roulement, lecture et validation
+LIST  plats de pneu : formation au blocage (Porsche 992)
+LIST  plats de pneu : valeurs livrées de la Porsche (blocage de 0,5 s et de 1,5 s)
+LIST  plats de pneu : zéro allocation par pas à 4 000 Hz (Porsche 992)
+LIST  plats de pneu : charge au roulement (Porsche 992)
+LIST  plats de pneu : ressenti au volant et dans l’habitacle (Porsche 992)
+LIST  interpolation entre publications espacées
+LIST  rejeu en pause : l'horloge de présentation et la rotation des roues s'arrêtent
+LIST  mouvement de caisse : repos, accélération et validité
+LIST  transmission et interpolation de la déflexion des pneus
+LIST  transmission du plat de pneu à la présentation
+LIST  émissions : transmission à la présentation sans interpolation
+LIST  émissions : conversion des compteurs en particules (reste, plafond, remise de référence)
+LIST  transmission et interpolation des déformations de pneus (contrat)
+LIST  déformations de pneus : estimateur à brosses pur
+LIST  déformations de pneus : publication du solveur (Porsche 992)
+LIST  déformations de pneus : moteur visuel seul (géométrie, invariants, continuité, gains, bornes, lissage)
+LIST  déformations de pneus : visual.tireDeformation du vehicle.json (bloc complet, absent, clé inconnue, bornes)
+LIST  déformations de pneus : contours du HUD (même Displace que le pneu 3D, magnification, bornes)
+LIST  réinitialisation de l’interpolation au changement d’essai
+LIST  mouvements de la tête du pilote : repos, freinage, virage, choc, bornes
+LIST  filet de vitre : repos, virage, oscillation, ondulation, bornes
+LIST  mouvement caméra : calcul (repos, directions, choc, intensité, cadence, zéro allocation)
+LIST  mouvement caméra : hôte (décalage de pose par vue, intensité 0 au bit, habitacle stable sur terrain plat)
+LIST  peluche capybara : repos, virage, freinage, oscillation, fil détendu, vrille, contacts, reproductibilité
+LIST  déformations de pneus : visual.tireDeformation du vehicle.json (Mercedes-AMG GT3)
+LIST  rétroviseur central : visual.centerMirrorMode (défaut mirror, camera lu, valeur invalide rejetée, Porsche = mirror)
+LIST  habitacle sombre : visual.cabinLighting (Porsche lue, absente = pas de sonde, défauts, valeurs invalides rejetées)
+LIST  contrat manifeste : visual.hoodCamera (bloc complet du contrat lu, défauts partiels, sans mount, bornes refusées dont mount.pitchHz 200)
+LIST  peluche capybara : visual.keychain du vehicle.json (Porsche, absente, désactivée, surcharges invalides)
+LIST  rétroviseur central : visual.centerMirrorMode (Mercedes-AMG GT3 = mirror)
+LIST  habitacle sombre : visual.cabinLighting (Mercedes-AMG GT3)
+LIST  support de caméra capot : réponse, signes, bras de levier, moyenne d'image, robustesse
+LIST  peluche capybara : visual.keychain et visual.nodes du vehicle.json (Mercedes-AMG GT3)
+LIST  essuie-glace : repos, contact permanent sur la vitre, vent de travers, accélérations
+LIST  essuie-glaces : moteur, tringlerie, parking, intermittent, balayage, deux balais, Off = passif
+LIST  essuie-glaces : frottement (repos, vitesse, adhérence-glissement, décollage, indépendance, sans allocation)
+LIST  essuie-glaces : données du moteur (rotor, courant, événements)
+LIST  pare-brise mouillé : couverture, essuyage, décrochage par le vent, frottement des balais sur vitre mouillée, séchage
+LIST  pare-brise : glissement des gouttes (vitesse, vent, mouvements de la caisse)
+LIST  gerbe : pare-brise reçu
+LIST  pare-brise : eau poussée par les balais (charge, dépôt, traces, remplissage)
+LIST  pare-brise simulé : impacts
+LIST  pare-brise simulé : adhérence et gravité
+LIST  pare-brise simulé : traînée et écoulement
+LIST  pare-brise simulé : inertie et vibrations
+LIST  pare-brise simulé : coalescence
+LIST  pare-brise simulé : budget
+LIST  pare-brise simulé : film et sillages
+LIST  pare-brise simulé : balai
+LIST  essuie-glaces : session physique (mode de la commande, balais publiés, file audio, 400 et 2000 Hz, replay)
+LIST  essuie-glaces : son (silence, porte, tentative, borne, déterminisme, extérieur, sifflement, frottement, clac, allocation, audio.wipers, runtime)
+LIST  pluie : son (silence au sec, niveau croissant, toit, déterminisme, gerbe des pneus, crissement mouillé, balais sans broutement, runtime, allocation)
+LIST  crissement des pneus : silence en appui tenu, crissement en sortie large, composés, mappage, bloc squeal refusé (Porsche 992 GT3 R)
+LIST  crissement des pneus : silence en appui tenu, crissement en sortie large, composés (Mercedes-AMG GT3)
+LIST  essuie-glaces : audio.wipers du vehicle.json (Mercedes-AMG GT3, absente = silence, valeurs physiques exclues)
+LIST  essuie-glaces : visual.wipers du vehicle.json (Porsche, absente, 0 et 5 balais, champs inconnus, ancienne forme)
+LIST  essuie-glaces : visual.wipers du vehicle.json (Mercedes-AMG GT3 : deux balais, pivots WiperPivot et WiperPivot2)
+LIST  filtrage du reset et arrêt du thread temps réel
+LIST  pause du chrono et reprise du couple au pas suivant
+LIST  Rattrapage borné après un retard à 400 Hz
+LIST  Cadence physique à 400 Hz : fenêtre stable entre deux lectures
+LIST  Fréquence physique 2 000 Hz : lots de 2 pas, cadencement en temps virtuel, replays 2 000 et 400 Hz (Porsche 992)
+LIST  fréquences configurées 400/800/1000/2000 Hz, temps, reset et pause
+LIST  Fréquence FFB : ForceFeedbackRate, défaut, liste, rejets, fréquence effective et FollowsBatches
+LIST  Fréquence FFB : décimation à 360 Hz depuis 400 et 2 000 Hz (lots, moyenne, composante à 19 Hz)
+LIST  Fréquence FFB : débordement de la file, 36 lots sautés puis reprise
+LIST  Fréquence FFB : un lot par lecture, télémétrie identique au bit près
+LIST  échelle de temps de la boucle : cadence proportionnelle, états identiques au pas près (Porsche 992)
+LIST  franchissements chronométrés et reset de la spéciale
+LIST  corridor et ordre des points de passage
+LIST  instantané : écriture et lecture (StateWriter, StateReader, mode mesure, comparaison profonde)
+LIST  instantané : aller-retour au bit (Porsche 992, choc frontal, 1 000 pas après chargement)
+LIST  instantané : tous les champs (comparaison profonde du solveur chargé)
+LIST  instantané : piste et chrono (eau, gomme, StageTiming)
+LIST  instantané : zéro allocation (1 000 couples SaveState/LoadState)
+LIST  instantané : session avec deux adversaires (aller-retour au bit, taille)
+LIST  trafic : cadence 20 Hz à 400, 800, 1 000 et 2 000 Hz
+LIST  trafic : contenu (joueur puis adversaires), nouvel essai et file pleine comptée
+LIST  trafic : non configuré null, empreinte identique au bit et 0 octet par pas
+LIST  adversaires : solo identique (0 adversaire, liste vide, empreinte et état de la session)
+LIST  adversaires : l'eau n'est avancée que par le solveur du joueur (AdvancesTrackState)
+LIST  adversaires : coût par voiture (0, 1, 5 et 15 adversaires, µs par pas, sans seuil)
+LIST  adversaires : charge à 31 adversaires (1 000 et 2 000 Hz, % du budget, sans seuil)
+LIST  adversaires : charge sur circuit (31 adversaires, gomme et eau, 2 000 Hz, réparti, sans seuil)
+LIST  adversaires : charge sur circuit (31 adversaires, gomme et eau, 2 000 Hz, en peloton, sans seuil)
+LIST  adversaires : feu stop (frein 0,5 allume, frein 0 éteint, après 10 pas)
+LIST  grappes : règle de fusion (six cas numériques)
+LIST  gomme et eau : portée d'accès (aucune cellule modifiée au-delà de AccessReachMeters)
+LIST  adversaires parallèles : identiques au bit à la série (30 adversaires IA, circuit, gomme et eau sous pluie, 2 000 Hz, 3 s)
+LIST  adversaires parallèles : identiques au bit à la série (31 adversaires IA dont un hors route, série forcée, mêmes conditions)
+LIST  adversaires parallèles : 0 octet par lot (31 adversaires, 4 travailleurs)
+LIST  adversaires parallèles : défaillance au plus petit indice (adversaires 7 et 3 non finis, même message qu'en série)
+LIST  adversaires : grille IA (5 adversaires à AiDriver derrière le joueur, 60 s, états finis, 3 à plus de 450 m et toutes à plus de 300 m)
+LIST  collisions : choc frontal (10 m/s face à face, quantité de mouvement, séparation = e × approche, interpénétration)
+LIST  collisions : sans contact (à 200 m, identique au bit à voitures indépendantes)
+LIST  collisions : zéro allocation (5 voitures en contact)
+LIST  collisions : poussée de 5 s (interpénétration bornée par la tolérance de ChassisContactModel)
+LIST  collisions : énergie cinétique jamais augmentée par un contact (chocs obliques, restitution 1, contacts multiples)
+LIST  collisions : au-delà de huit contacts, les plus profonds sont gardés (ordre des sphères sans effet)
+LIST  rampes clavier, marche arrière et délais au pas fixe
+LIST  aide clavier selon la surface et fronts du volant
+LIST  direction clavier progressive à haute vitesse
+LIST  plage de rotation base et angle mécanique par véhicule
+LIST  calage moteur : rapport engagé, frein tenu, embrayage relâché, sans gaz (Porsche 992)
+LIST  changement de rapport au volant avec convertisseur
+LIST  commandes normalisées et transmission séquentielle
+LIST  rétrogradage séquentiel jusqu’au neutre et à la marche arrière
+LIST  transmission en H, diagnostic et reconnexion
+LIST  contrat du solveur natif : mesures de roue et couple de direction
+LIST  composition de session : pilote, injection, rejeu et fabrique
+LIST  assemblage partagé de la piste et de la pose de départ
+LIST  terrain : requête par emprise identique au bit et majorant des hauteurs (sondes de caisse)
+LIST  Porsche 992 GT3 R : couple FFB en virage lent sur asphalte sec à 400 Hz
+LIST  Porsche 992 GT3 R : couple FFB en virage lent sur asphalte mouillé à 400 Hz
+LIST  Porsche 992 GT3 R : écrêtage du couple FFB en virage rapide à 400 Hz
+LIST  Porsche 992 GT3 R : couple FFB au début de dérive du train arrière à 400 Hz
+LIST  Porsche 992 GT3 R : le couple physique de l’avant annonce le sous-virage sur sec
+LIST  Porsche 992 GT3 R : le couple physique de l’avant annonce le sous-virage sur mouillé
+LIST  Porsche 992 GT3 R : rappel du décrochage de l’arrière moins de 50 ms après +1° (gauche)
+LIST  Porsche 992 GT3 R : rappel du décrochage de l’arrière moins de 50 ms après +1° (droite)
+LIST  Porsche 992 GT3 R : composante longitudinale du freinage sans ABS nulle sans frein et active au-delà du glissement de saturation
+LIST  Porsche 992 GT3 R : composantes verticale et longitudinale immobiles voiture arrêtée
+LIST  Porsche 992 GT3 R : volant lâché sans oscillation entretenue à 50 km/h
+LIST  Porsche 992 GT3 R : volant lâché sans oscillation entretenue à 150 km/h
+LIST  Porsche 992 GT3 R : volant lâché sans oscillation entretenue à 250 km/h
+LIST  Porsche 992 GT3 R : volant lâché stable par la mécanique de direction seule (le processeur n’ajoute plus rien) à 50 km/h
+LIST  Porsche 992 GT3 R : volant lâché stable par la mécanique de direction seule (le processeur n’ajoute plus rien) à 150 km/h
+LIST  Porsche 992 GT3 R : volant lâché stable par la mécanique de direction seule (le processeur n’ajoute plus rien) à 250 km/h
+LIST  Porsche 992 GT3 R : mesure de la voie physique de l’ABS (niveaux 2, 8, 12 et 0, sec et mouillé)
+LIST  Porsche 992 GT3 R : ABS ressenti au volant (niveaux 2, 8, 12 et 0, arrêtée, 400, 800, 1 000 et 2 000 Hz)
+LIST  Porsche 992 GT3 R : FFB en physique pure, efforts longitudinaux (blocage, ABS, patinage) : contenu fréquentiel du couple physique à 400 Hz
+LIST  manifeste : la clé physics.steering.cues supprimée est refusée avec un renvoi à la spécification
+LIST  Porsche 992 GT3 R : FFB en physique pure, partition exacte du couple (latéral, vertical, longitudinal)
+LIST  Porsche 992 GT3 R : FFB en physique pure, alignement Mz(α) jusqu’à la limite avant
+LIST  Porsche 992 GT3 R : FFB en physique pure, contre-braquage spontané du décrochage arrière (gauche)
+LIST  Porsche 992 GT3 R : FFB en physique pure, contre-braquage spontané du décrochage arrière (droite)
+LIST  Porsche 992 GT3 R : garde de pureté du FFB, consigne = NominalGain × T + mécanique de direction
+LIST  Porsche 992 GT3 R : garde de pureté du FFB, linéarité des curseurs et consigne nulle à l’arrêt
+LIST  Porsche 992 GT3 R : référence « physique seule » du FFB, rapport des écarts par manœuvre (version actuelle contre physique seule)
+LIST  Porsche 992 GT3 R : composantes cohérentes entre 400 et 2 000 Hz
+LIST  texture FFB : 2024_porsche_992_gt3_r : allègement, ripage et volant lâché (rapport)
+LIST  texture FFB : porsche_992_gt3_cup : allègement, ripage et volant lâché (rapport)
+LIST  texture FFB : mercedes_amg_gt3 : allègement, ripage et volant lâché (rapport)
+LIST  texture FFB : indycar_2026_road : allègement, ripage et volant lâché (rapport)
+LIST  traitement, rejeu et cycle de vie du retour de force
+LIST  FFB : processeur remplaçable (catalogue, repli, équivalence au bit)
+LIST  FFB : processeur injecté (runtime simulé, profil, repli)
+LIST  runtime DirectInput : cadence configurée, statut et arrêt du travailleur
+LIST  axes rapides : équivalence avec la résolution de l'image, canal sans allocation
+LIST  axes rapides : priorités
+LIST  temps réel : zéro allocation sur le thread de simulation (session complète)
+LIST  temps réel : zéro allocation du worker FFB
+LIST  temps réel : zéro allocation de la boucle sur la minuterie réelle
+LIST  temps réel : zéro allocation du support de caméra capot (session sans puis avec ConfigureHoodMount)
+LIST  profils, affectations, calibration et reconnexion simulée
+LIST  contrôles : banque d'échantillons sans allocation
+LIST  réglages utilisateur par véhicule : FOV, siège, magasin et migration
+LIST  commandes hors client : réglages du véhicule
+LIST  commandes hors client : commande de conduite
+LIST  tableau de bord : logique des LED, config invalide et config fictive
+LIST  tableau de bord : LED du package Porsche
+LIST  tableau de bord : écran amg, chrono et LED de la Mercedes-AMG GT3
+LIST  tableau de bord : écran gt3 de la 992 Cup
+LIST  tableau de bord : signaux solveur, présentation et mémorisation ABS/TC
+LIST  point de passage optimal selon la courbe de couple
+LIST  tableau de bord : seuils de l'état de piste et tendance de pluie
+LIST  limiteur de vitesse de stand
+LIST  tableau de bord : signal rainLight
+LIST  cockpit : niveaux d’aides, répartition de freinage et signaux
+LIST  cockpit : 992 Cup sans ABS ni TC
+LIST  cockpit : section cockpit, écran et chrono de la Mercedes-AMG GT3
+LIST  cockpit : ABS et antipatinage réglables (Mercedes-AMG GT3)
+LIST  cockpit : modulateur ABS à cycles (Mercedes-AMG GT3)
+LIST  cockpit : répartition de freinage (Mercedes-AMG GT3)
+LIST  cockpit : cartographie de pédale (Mercedes-AMG GT3)
+LIST  cockpit : cartographies moteur (Mercedes-AMG GT3)
+LIST  cockpit : signaux (Mercedes-AMG GT3)
+LIST  tableau de bord : signaux, point de passage optimal, limiteur de stand, carburant et températures (Mercedes-AMG GT3)
+LIST  cockpit : ABS et antipatinage réglables (Porsche 992)
+LIST  cockpit : modulateur ABS à cycles (Porsche 992)
+LIST  cockpit : répartition de freinage (Porsche 992)
+LIST  cockpit : cartographie de pédale (Porsche 992)
+LIST  cockpit : cartographies moteur (Porsche 992)
+LIST  cockpit : commandes, réglages par véhicule et transmission au solveur
+LIST  consommation de carburant et voyant de réserve
+LIST  essence : charge par défaut au demi-plein
+LIST  essence : FuelTankSpecs.At cohérent avec Combine
+LIST  essence : charge variable, pilote combiné et refus
+LIST  essence : masses de la Porsche à vide et à plein
+LIST  essence : masses de la Mercedes-AMG GT3 à vide et à plein
+LIST  températures moteur et alarme
+LIST  delta chrono par rapport à la meilleure spéciale
+LIST  daytona : franchissements chronométrés et rejeu de la spéciale
+LIST  long_beach : franchissements chronométrés et rejeu de la spéciale
+LIST  road_atlanta : franchissements chronométrés et rejeu de la spéciale
+LIST  sebring : franchissements chronométrés et rejeu de la spéciale
+LIST  vent : IA par orage (tour complet de Sebring en Storm de travers, sans sortie ni abandon)
+LIST  gomme Sebring : carte de référence et distribution
+LIST  Sebring : chemins, vibreurs, stands et tour à 400 Hz
+LIST  IA : tour de Sebring piloté par le module d’IA
+LIST  IA : continuité du braquage à Sebring (vibreurs et bosses compris)
+LIST  fiche cible comportementale : g latéral établi, freinage 250 à 80 km/h (Porsche 992, bandes estimées)
+LIST  fiche cible comportementale : tour de Sebring (Porsche 992, bandes estimées)
+LIST  Sebring : vibrations de l’habitacle sur le premier vibreur en ligne droite
+LIST  support de caméra capot : vibreur de Sebring
