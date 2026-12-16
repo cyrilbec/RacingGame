@@ -126,9 +126,6 @@ internal static class RenderQualitySettings
     /// <summary>Dernier niveau (0 à 2) des arbres 3D qui projette une ombre.</summary>
     internal static int VegetationShadowLod => Current == RenderQuality.Ultra ? 2 : 1;
 
-    /// <summary>Images entre deux rendus du cube de reflet de la carrosserie (réglage, sinon 4 en Bas et Moyen, 2 au-delà).</summary>
-    internal static int BodyProbeInterval => Math.Max(1, RenderSettingsApply.Effective(HostRenderSetting.GodotBodyReflectionRefresh, [4, 4, 2, 2]));
-
     /// <summary>Portée (m) du cube de reflet de la carrosserie.</summary>
     internal static float BodyProbeDistance => RenderSettingsApply.Effective(HostRenderSetting.GodotBodyReflectionDistance, [150, 150, 150, 200]);
 

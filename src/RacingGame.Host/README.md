@@ -39,7 +39,7 @@ Sans changer ces versions (champs ajoutés en fin de structure, testés par `str
 ## Ajouter un champ à FrameView
 
 1. Ajouter le champ à la structure, l'écrire dans `FrameViewBuilder` ou le publisher concerné (`*Publisher`).
-2. Incrémenter `FrameView.CurrentVersion` (24 actuellement) si la disposition change.
+2. Incrémenter `FrameView.CurrentVersion` (26 actuellement) si la disposition change.
 3. Lire le champ dans un fichier du client, par `FrameView` seulement.
 4. Le scénario « frontière : champs consommés » échoue si un champ n'est jamais écrit (≠ 0 dans la session du client factice) ou jamais lu par le client ; il n'existe aucune exception d'écriture : des sessions factices (`FrontiereClientSessions*.cs`) provoquent chaque état, véhicule de test sous `testdata/vehicules/` compris ; les exceptions de lecture sont la table `ReadElsewhere` de `FrontiereClientScenarios.cs`. Une exception de lecture est `[hôte]` (lue par un publieur, fichier cité) ou `[contrat]` ; toute autre est transitoire, nomme le plan qui la supprime et fait échouer le scénario « frontière : aucune exception transitoire » (plan 73).
 5. Relancer `dotnet run --project src/RacingGame.HeaderGenerator -c Release -- --write` et versionner `rg_frame_view.h` (le build de `Host.Native` échoue sinon, `RG0004`).
@@ -119,7 +119,7 @@ Pendant une partie liée, la pause se règle dans le launcher. `GameHost` (`Game
 
 ## Racine native (Host.Native)
 
-`RacingGame.Host.Native` donne l'hôte à un client non .NET par une DLL NativeAOT (60 exports `rg_*`, `RG_API_VERSION` 28, `FrameView` version 25, dont `rg_host_settle_soft_parts` (pilote et filet stabilisés), `rg_host_rehearse_dashboard`, `rg_host_rehearse_wipers`, `rg_host_grass_chunk`, `rg_host_set_tire_points` (sommets des pneus envoyés par le client, mesurés par l'hôte), `rg_host_set_keychain_contacts` (volumes de contact de la peluche mesurés par le client), `rg_ffb_sample` de 56 octets (couple mesuré, âge, essai, échantillons manqués, saturation, statut), `rg_content_describe_stage`, `rg_content_describe_vehicle` et `rg_content_free` (description de scène en JSON), en-tête `src/RacingGame.Host.Native/include/rg_host.h`). `NativeHost.Create` ne fait que traduire les options en `HostOptions`. L'API C, les options, les erreurs, les constantes et les touches sont décrites dans [portage](../../docs/portage-moteur.md#3-intégration-unreal-état-réel) ; la construction de la DLL est dans [tools/native](../../tools/native/README.md).
+`RacingGame.Host.Native` donne l'hôte à un client non .NET par une DLL NativeAOT (60 exports `rg_*`, `RG_API_VERSION` 28, `FrameView` version 26, dont `rg_host_settle_soft_parts` (pilote et filet stabilisés), `rg_host_rehearse_dashboard`, `rg_host_rehearse_wipers`, `rg_host_grass_chunk`, `rg_host_set_tire_points` (sommets des pneus envoyés par le client, mesurés par l'hôte), `rg_host_set_keychain_contacts` (volumes de contact de la peluche mesurés par le client), `rg_ffb_sample` de 56 octets (couple mesuré, âge, essai, échantillons manqués, saturation, statut), `rg_content_describe_stage`, `rg_content_describe_vehicle` et `rg_content_free` (description de scène en JSON), en-tête `src/RacingGame.Host.Native/include/rg_host.h`). `NativeHost.Create` ne fait que traduire les options en `HostOptions`. L'API C, les options, les erreurs, les constantes et les touches sont décrites dans [portage](../../docs/portage-moteur.md#3-intégration-unreal-état-réel) ; la construction de la DLL est dans [tools/native](../../tools/native/README.md).
 
 ## Règle de dépendance
 

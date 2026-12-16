@@ -120,7 +120,6 @@ internal static class RenderSettingsApply
                 case HostRenderSetting.GodotMirrorGlow:
                 case HostRenderSetting.GodotMirrorVolumetricFog:
                     break; // lus à la création des rétroviseurs et de leur environnement
-                case HostRenderSetting.GodotBodyReflectionRefresh:
                 case HostRenderSetting.GodotBodyReflectionDistance:
                 case HostRenderSetting.GodotBodyReflectionDetail:
                     break; // lus par la sonde de carrosserie (RenderQualitySettings.BodyProbe*)

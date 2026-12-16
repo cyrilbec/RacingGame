@@ -138,6 +138,7 @@ _Static_assert(sizeof(rg_session_info) == 216, "rg_session_info");
 
 /* Constantes de la scene statique et des champs de sol (miroirs de SceneConstants et HostBufferLimits du contrat, comparees par Â« natif : constantes (rg_host.h = enumerations de Host) Â»). */
 #define RG_RIBBON_CELL_METERS    100   /* cote d'une cellule de regroupement des rubans (m) */
+#define RG_SMALL_SCENERY_METERS  10    /* plus long cote (m) d'un petit decor, coupe plus tot */
 #define RG_GROUND_FIELD_TEXELS   512   /* herbe ecrasee : texels par cote */
 #define RG_GRASS_TEXEL_MILLIMETERS 80  /* herbe ecrasee : cote d'un texel (mm) */
 #define RG_SOIL_RUT_TEXELS       1024  /* ornieres : texels par cote */

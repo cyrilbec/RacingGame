@@ -4,6 +4,7 @@
 #include "RacingHostSettings.h"
 #include "RacingKeyboard.h"
 #include "RacingRenderQuality.h"
+#include "RacingRenderSchedule.h"
 #include "RacingRenderSettings.h"
 #include "RacingReplayCameras.h"
 #include "RacingReplayRenderer.h"
@@ -297,6 +298,7 @@ const rg_frame_view* URacingHostSubsystem::TickHost(float Dt)
 	}
 	FlushLog();
 	bHasView = true;
+	RacingRender::PresentSchedule(View->render_schedule);
 	if (View->ground.skid_point_count > 0 && Api.SkidPoints)
 	{
 		const int32 Available = Api.SkidPoints(Host, nullptr, 0);

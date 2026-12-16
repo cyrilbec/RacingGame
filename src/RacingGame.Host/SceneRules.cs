@@ -16,6 +16,9 @@ public static class SceneRules
     public const float RibbonCellMeters = RibbonLayout.CellMeters, RibbonLiftMeters = RibbonLayout.LiftMeters,
         MinJointMeshMeters = RibbonLayout.MinJointMeshMeters;
 
+    /// <summary>Petit décor : plus long côté (m) en deçà duquel un objet de décor est coupé plus tôt (ombre comprise).</summary>
+    public const float SmallSceneryMeters = 10f;
+
     /// <summary>Bord de piste : cellule (m) de <see cref="TracksideInfo.Cell"/> et fins de LOD0 et de LOD1 par défaut (m).</summary>
     public const float TracksideCellMeters = TracksideLayout.CellMeters;
     public static float TracksideNearLodMeters => TracksideLayout.NearLodMeters;

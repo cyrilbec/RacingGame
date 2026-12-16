@@ -238,7 +238,7 @@ public static unsafe partial class NativeHostScenarios
         ("RG_API_VERSION", 29), ("RG_BIRD_CAPACITY", HostBufferLimits.BirdCapacity), ("RG_RENDER_AUTO", HostRenderSettingValues.Auto), ("RG_PARTICLE_KIND_COUNT", ParticleKinds.Count), ("RG_PARTICLE_SPAWN_CAPACITY", HostBufferLimits.ParticleSpawnCapacity),("RG_MAX_WIPER_BLADES", RgWiperGeometry.MaxBlades), ("RG_MAX_WINDSCREEN_DROPS", 4096),
         ("RG_ANCHOR_INTERIOR", (int)RgCameraAnchors.Interior), ("RG_ANCHOR_SIDE_MIRRORS", (int)RgCameraAnchors.SideMirrors),
         ("RG_ROAD_TEXTURE_RUBBER", 0), ("RG_ROAD_TEXTURE_WATER", 1),
-        ("RG_RIBBON_CELL_METERS", (int)SceneConstants.RibbonCellMeters), ("RG_GROUND_FIELD_TEXELS", HostBufferLimits.GroundFieldTexels),
+        ("RG_RIBBON_CELL_METERS", (int)SceneConstants.RibbonCellMeters), ("RG_SMALL_SCENERY_METERS", (int)SceneConstants.SmallSceneryMeters), ("RG_GROUND_FIELD_TEXELS", HostBufferLimits.GroundFieldTexels),
         ("RG_GRASS_TEXEL_MILLIMETERS", (int)MathF.Round(SceneConstants.GrassTexelMeters * 1000f)), ("RG_SOIL_RUT_TEXELS", HostBufferLimits.SoilRutTexels),
         ("RG_RUT_TEXEL_MILLIMETERS", (int)MathF.Round(SceneConstants.RutTexelMeters * 1000f)), ("RG_VERGE_TEXELS", SceneConstants.VergeTexels),
         ("RG_VERGE_WINDOW_METERS", (int)SceneConstants.VergeWindowMeters), ("RG_VERGE_MAX_METERS", (int)SceneConstants.VergeMaxMeters),

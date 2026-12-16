@@ -191,7 +191,7 @@ internal static class RenderSettingTable
     /// <summary>L'hôte applique lui-même la valeur (planning ou publication) : aucun <c>case</c> dans les clients.</summary>
     public static bool AppliedByHost(HostRenderSetting setting) => setting is HostRenderSetting.ParticleDensity
         or HostRenderSetting.SprayRange or HostRenderSetting.EmitterCapacity or HostRenderSetting.ParticleLighting
-        or HostRenderSetting.OpponentLights or HostRenderSetting.MirrorCadence;
+        or HostRenderSetting.OpponentLights or HostRenderSetting.MirrorCadence or HostRenderSetting.GodotBodyReflectionRefresh;
 
     /// <summary>
     /// L'hôte décide la valeur (préréglage de <see cref="Effective"/>) : ce qu'il applique lui-même et les réglages de la campagne
