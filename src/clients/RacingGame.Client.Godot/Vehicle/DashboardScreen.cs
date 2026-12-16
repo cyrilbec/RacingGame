@@ -49,7 +49,7 @@ internal sealed partial class DashboardScreen : Control
         if (_info.FontFile is null || _packageDirectory is null) return null;
         string path = _packageDirectory.PathJoin(_info.FontFile).SimplifyPath();
         FontFile font = new();
-        if (font.LoadDynamicFont(path) == Error.Ok) return font;
+        if (global::Godot.FileAccess.FileExists(path) && font.LoadDynamicFont(path) == Error.Ok) return font;
         GD.PushWarning($"Dashboard font not found, default font used: {path}");
         return null;
     }
