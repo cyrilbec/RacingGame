@@ -13,7 +13,8 @@ public sealed partial class OptionCatalog
         {
             HostRenderSetting.UnrealDlss when Current(HostRenderSetting.UnrealAntiAliasing) is 0 or 1 =>
                 "Sans effet : il faut l'anticrénelage TAA ou TSR",
-            HostRenderSetting.UnrealRayReconstruction when Current(HostRenderSetting.UnrealDlss) == 0 => "Sans effet : DLSS coupé",
+            HostRenderSetting.UnrealRayReconstruction or HostRenderSetting.UnrealDlssModel
+                when Current(HostRenderSetting.UnrealDlss) == 0 => "Sans effet : DLSS coupé",
             HostRenderSetting.UnrealReflectionLighting when _settings.RenderQuality == HostRenderQuality.Low => "Sans effet en qualité Bas",
             HostRenderSetting.UnrealReflectionLighting or HostRenderSetting.UnrealReflectionBounces
                 when Current(HostRenderSetting.UnrealHardwareRayTracing) == 0 => "Sans effet : lancer de rayons matériel coupé",

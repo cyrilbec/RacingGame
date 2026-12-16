@@ -130,6 +130,8 @@ namespace RacingRender
 			{ RG_HOST_RENDER_SETTING_UNREAL_TREE_WIND_DISTANCE, TEXT("UNREAL_TREE_WIND_DISTANCE") },
 			{ RG_HOST_RENDER_SETTING_UNREAL_TREE_SHADOW_WIND, TEXT("UNREAL_TREE_SHADOW_WIND") },
 			{ RG_HOST_RENDER_SETTING_UNREAL_INSTANCE_UPDATE, TEXT("UNREAL_INSTANCE_UPDATE") },
+			{ RG_HOST_RENDER_SETTING_UNREAL_SHARPNESS, TEXT("UNREAL_SHARPNESS") },
+			{ RG_HOST_RENDER_SETTING_UNREAL_DLSS_MODEL, TEXT("UNREAL_DLSS_MODEL") },
 		};
 		FString Journal;
 		for (const FApplied& Row : Applied)
@@ -217,6 +219,8 @@ namespace RacingRender
 				case RG_HOST_RENDER_SETTING_UNREAL_TREE_WIND_DISTANCE:
 				case RG_HOST_RENDER_SETTING_UNREAL_TREE_SHADOW_WIND: break;   // ARacingVegetation::ApplyWind
 				case RG_HOST_RENDER_SETTING_UNREAL_INSTANCE_UPDATE: break;   // RacingRender::PushInstanceChanges
+				case RG_HOST_RENDER_SETTING_UNREAL_SHARPNESS:
+				case RG_HOST_RENDER_SETTING_UNREAL_DLSS_MODEL: break;   // après la boucle (Auto compris)
 				default: break;
 				}
 			}
@@ -226,6 +230,9 @@ namespace RacingRender
 		if (!Has(Setting(RG_HOST_RENDER_SETTING_UNREAL_SCANNED_SURFACES))) ApplyGroundLook(RG_HOST_RENDER_SETTING_UNREAL_SCANNED_SURFACES, RG_RENDER_AUTO);   // Auto : préréglage
 		ApplyGrassVariation(Setting(RG_HOST_RENDER_SETTING_GRASS_VARIATION), Env ? Env->GetWorld() : nullptr);
 		ApplyScatter(RG_HOST_RENDER_SETTING_UNREAL_TRACKSIDE_SCATTER, Setting(RG_HOST_RENDER_SETTING_UNREAL_TRACKSIDE_SCATTER), Env ? Env->GetWorld() : nullptr);
+		// Auto : 0 (aucune accentuation, modèle choisi par NVIDIA), posé pour qu'un retour à Auto efface le choix précédent.
+		SetCVar(TEXT("r.Tonemapper.Sharpen"), float(PresetOrSetting(RG_HOST_RENDER_SETTING_UNREAL_SHARPNESS, 0)) / 100.f);
+		SetCVarOptional(TEXT("r.NGX.DLSS.Preset"), float(PresetOrSetting(RG_HOST_RENDER_SETTING_UNREAL_DLSS_MODEL, 0)));
 		UE_LOG(LogRacingRender, Log, TEXT("RG_RENDER_SETTINGS %s"), *Journal);
 		(void)Env;
 	}
