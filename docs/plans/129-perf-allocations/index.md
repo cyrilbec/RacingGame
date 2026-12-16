@@ -1,0 +1,38 @@
+# Chantier « perf-allocations » — index
+
+Orchestrateur : Haiku, thinking low
+
+Objectif : zéro collecte du ramasse-miettes sur 60 s de roulage Godot en régime établi (cockpit, Sebring) et pas de pointe à la création des pavés d'herbe, sans changer physique, FFB, contrat de frontière ni réglage.
+
+## Prompt de lancement (à coller dans une nouvelle session)
+
+> /launch-plan 129-perf-allocations
+
+## Règles communes
+
+- Branche `feature/perf-allocations`, base `campagne/perf-affichage`, worktree `RacingGame-slot5` ; aucun push. Prompts en série : un seul worktree, donc une compilation et un Godot à la fois.
+- Interdits : physique, FFB, pas de simulation (`ReplayRecorder.GetCommand` compris), `src/RacingGame.Host.Contract/`, en-têtes C, `RenderSettingTable`, `OptionHelp` (plan 128). Besoin d'un réglage ou d'une donnée de contrat : `Bloqué (information manquante)`.
+- Tout ce que le plan produit (tests, sorties de mesure) va sous `tests/` ou `artifacts/perf-allocations/` ; preuves : [contrat-preuves.md](contrat-preuves.md). Mesure Godot : `Modèle` inchangé mais `— exclusif machine` (`qwinsta` doit montrer `>console`, aucun autre Godot ouvert, ne jamais en fermer un).
+- Validation : exception à `AGENTS.md` sans effet ; ce plan : `./tools/test.ps1 -Palier unit,architecture` après tout C#, `-Only` pour cibler un test ; jamais `verify.ps1`, `verify-quick.ps1` ni la suite headless complète.
+
+## Contrats figés
+
+- [contrat-conception.md](contrat-conception.md) : API à créer, noms des tests, lignes de sonde, constantes et formules du plan.
+- [contrat-preuves.md](contrat-preuves.md) : critères, commandes, valeurs attendues, essai final.
+
+## Acquis
+
+- Aucun prompt fait pour l'instant.
+
+## Prompts
+
+- [Prompt 01 — Sondes C# : tests d'allocation et d'équivalence](prompt-01.md) — À faire
+- [Prompt 02 — Sondes Godot et mesure de base](prompt-02.md) — À faire — dépend de 01 — exclusif machine
+- [Prompt 03 — Résolution des liaisons sans allocation](prompt-03.md) — À faire — dépend de 01
+- [Prompt 04 — Portes de commande et mappeur sans allocation](prompt-04.md) — À faire — dépend de 03
+- [Prompt 05 — Hôte : enregistreur et image sans allocation](prompt-05.md) — À faire — dépend de 04
+- [Prompt 06 — Godot : film d'eau, matériaux de carrosserie, traces de pneus](prompt-06.md) — À faire — dépend de 02
+- [Prompt 07 — Godot : textes UTF-8 en cache](prompt-07.md) — À faire — dépend de 06
+- [Prompt 08 — Godot : herbe étalée et sans allocation](prompt-08.md) — À faire — dépend de 07 — exclusif machine
+- [Prompt 09 — Mesure finale et reliquat](prompt-09.md) — À faire — dépend de 05, 08 — exclusif machine
+- [Prompt 10 — Finalisation](prompt-10.md) — À faire — dépend de 09
