@@ -24,6 +24,7 @@ Objectif : les rétroviseurs et la sonde de carrosserie (Godot) se rafraîchisse
 ## Acquis
 
 - Prompt 01 : campagne fusionnée (ad3f2516, plan 128 intégré, sans conflit) ; build et palier verts hors 7 `ImpactAudioTests` préexistants. Noms réels : Godot `RenderScheduleState` (`MirrorsDue`, `ProbeDue`, alimentés depuis `RenderScheduleView`), `RenderSettingsApply.Decided(HostRenderSetting)` (statique, `Assembly/RenderSettingsApply.cs`) ; Unreal `MirrorsDue()` (`RacingRenderSchedule.h`), `int32 Decided(int32 Setting)` (`RacingRenderSettings.h`).
+- Prompt 02 : outil `perf-ablation.ps1 -Probe` (lignes `SONDE`, `VERDICT sonde`), essais « rétroviseurs coupés » et « sonde masquée » (45c8d53f). Avant (session RDP, temps relatifs, bruit ~2 ms) : rétroviseurs ≈ 2,9 ms, sonde ≈ 2,7 ms, image 14,0 ms moyenne / p99 27,9. **Verdict sonde : T1** (remesure à charge 26 % : T1 p2 9,66 / p99 16,88 ; T0 p2 12,87 / 22,82 ; libre 9,10) ; le premier passage (T0) avait T1 p2 faussé par une perte de focus. À reconfirmer sur console à la recette.
 
 ## Essai en jeu (une seule sollicitation finale)
 
@@ -32,7 +33,7 @@ Voir la fin de [contrat-preuves.md](contrat-preuves.md) : mesure Unreal, fluidit
 ## Prompts
 
 - [Prompt 01 — Synchro avec la base (plan 128 intégré)](prompt-01.md) — Fait
-- [Prompt 02 — Outil de mesure et référence avant](prompt-02.md) — À faire — dépend de 01 — exclusif machine
+- [Prompt 02 — Outil de mesure et référence avant](prompt-02.md) — Fait — dépend de 01 — exclusif machine
 - [Prompt 03 — Godot : rétroviseurs au rythme du planning](prompt-03.md) — À faire — dépend de 02
 - [Prompt 04 — Godot : sonde de carrosserie au rythme du planning](prompt-04.md) — À faire — dépend de 03
 - [Prompt 05 — Godot : contenu allégé et ombres des rétroviseurs](prompt-05.md) — À faire — dépend de 04 — exclusif machine
