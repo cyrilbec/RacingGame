@@ -1,3 +1,4 @@
+using RacingGame.Physics;
 using System.Numerics;
 using System.Text.Json;
 using RacingGame.Frontend.Content;
@@ -5,7 +6,7 @@ using RacingGame.Frontend.Scene;
 using RacingGame.Host;
 using RacingGame.Host.Native;
 
-namespace RacingGame.Physics.Headless;
+namespace RacingGame.Host.Tests;
 
 // Contrôle « température de couleur » : le cœur est seul à convertir K en couleur ; le contrat et le JSON de description publient cette couleur (RVB linéaire 0 à 1).
 internal static class ColorTemperatureScenarios

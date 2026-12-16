@@ -1,8 +1,9 @@
+using RacingGame.Physics;
 using System.Numerics;
 using RacingGame.Controls;
 using RacingGame.Frontend;
 
-namespace RacingGame.Physics.Headless;
+namespace RacingGame.Host.Tests;
 
 // CameraRig sans moteur : cycle des vues, poursuite, convergence du lissage, FOV, zéro allocation.
 internal static class CameraRigScenarios

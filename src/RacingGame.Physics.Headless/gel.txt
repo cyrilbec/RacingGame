@@ -151,7 +151,6 @@ filtre RG_ONLY : plusieurs fragments, casse ignorée, aucun contrôle retenu = �
 fonctionnalités : désactivées (adversaires, eau, saisons, billes, oiseaux, audio, traces, dégâts éteints : aucun module composé, 0 octet par Tick, blocs à default, solveur identique à la session aux modules de présentation allumés)
 fonctionnalités complètes (chaque entrée de HostFeatures.All : données, lecture Godot ou dérogation motivée, scénario et ancre de documentation existants ; registre incomplet refusé)
 franchissements chronométrés et reset de la spéciale
-frontend : caméra (cycle des vues, poursuite, convergence du lissage, FOV, zéro allocation)
 frontière : adversaires (GameHost avec 3 adversaires : OpponentCount, SessionInfo.Opponents, poses finies, roues, 0 octet par Tick)
 frontière : caméra libre (W, Tab, bouton secondaire)
 frontière : clavier de l'hôte (62 éléments, profil par défaut, HostOptions sans clavier)
@@ -198,7 +197,6 @@ glisse avant de se retourner : replay du joueur, IndyCar au virage 6 de Long Bea
 gomme : adhérence en virage établi
 gomme : tour enregistré et rejoué
 gomme Sebring : carte de référence et distribution
-host : frameview (tailles, absence de référence, cas Unreal, ordre des roues, version, zéro allocation)
 host : gamehost (Create, Start, 120 Tick, zéro allocation, Dispose sans thread, empreinte au bit contre SessionComposer)
 host : gamehost, peluche (volumes de contact renvoyés à chaque image : même état qu'après un envoi unique)
 hôte : adversaires IA roulent (GameHost avec 2 adversaires et la capacité de conduite : plus de 30 m depuis la grille en 5 s, 0 octet par Tick)
@@ -343,7 +341,6 @@ rendu : catalogue par moteur (groupes, render.set.*, render.fx.*, écriture de r
 rendu : particules réglées par l'hôte (densité, portée des gerbes, capacité, éclairage, Auto en Haut)
 rendu : performances graphiques masquées par défaut, réglables (render.set.perf_overlay)
 rendu : réglages traités par les deux clients (case Godot, case Unreal, rg_frame_view.h)
-replay tv : hôte (droite de 600 m, plans 5, 1, 3, 1)
 road_atlanta : franchissements chronométrés et rejeu de la spéciale
 runtime DirectInput : cadence configurée, statut et arrêt du travailleur
 sebring : franchissements chronométrés et rejeu de la spéciale
@@ -360,7 +357,6 @@ temps réel : pire cas du retard à 1 000 Hz
 temps réel : zéro allocation de la boucle sur la minuterie réelle
 temps réel : zéro allocation du worker FFB
 temps réel : zéro allocation sur le thread de simulation (session complète)
-température de couleur : le cœur seul convertit K en couleur, contrat et JSON de description (1900, 4000, 5600, 6500 K)
 température, pression, usure spatiale et allocations du modèle de pneu
 températures moteur et alarme
 terrain : requête par emprise identique au bit et majorant des hauteurs (sondes de caisse)
@@ -378,7 +374,6 @@ virage à grand rayon avec appui aéro (Porsche 992)
 vocabulaire : drapeaux au vent (chaque nœud animé est un seul drapeau, 10 m au plus)
 vocabulaire : tous les clients (chaque valeur traitée par chaque client du registre, vocabulaire importé à jour)
 vocabulaire : équivalence (anciennes valeurs retrouvées dans StageLook ; sebring, sebring, road_atlanta, daytona, long_beach)
-vue du ciel : blocs FrameView.Sky et FrameView.Season (mode Actuel, Road Atlanta à 13 h 30 en juin, saisons de janvier et d'octobre, site absent, zéro allocation)
 échelle de temps de la boucle : cadence proportionnelle, états identiques au pas près (Porsche 992)
 émissions : burnout à l’arrêt (Porsche 992)
 émissions : conversion des compteurs en particules (reste, plafond, remise de référence)

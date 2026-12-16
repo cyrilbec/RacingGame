@@ -1,3 +1,4 @@
+using RacingGame.Physics;
 using System.Numerics;
 using RacingGame.Frontend;
 using RacingGame.Frontend.Content;
@@ -5,7 +6,7 @@ using RacingGame.Frontend.Sky;
 using RacingGame.Host;
 using RacingGame.Session;
 
-namespace RacingGame.Physics.Headless;
+namespace RacingGame.Host.Tests;
 
 // Contrôle « vue du ciel » : bloc FrameView.Sky (version 18) publié par SkyPublisher, mode Actuel et mode Date (Road Atlanta, site absent).
 internal static class SkyViewScenarios

@@ -1,3 +1,4 @@
+using RacingGame.Physics;
 using System.Numerics;
 using System.Runtime.CompilerServices;
 using RacingGame.Frontend;
@@ -5,10 +6,10 @@ using RacingGame.Host;
 using RacingGame.Physics.Contracts;
 using RacingGame.Session;
 
-namespace RacingGame.Physics.Headless;
+namespace RacingGame.Harness;
 
 // FrameView : tailles, absence de référence, cas Unreal, ordre des roues, version, zéro allocation.
-internal static class FrameViewScenarios
+public static class FrameViewScenarios
 {
     public static void Verify()
     {
@@ -61,7 +62,7 @@ internal static class FrameViewScenarios
         VerifyNoAllocation();
     }
 
-    internal static VehicleFrame Frame(Vector3 position, Vector4? compression = null)
+    public static VehicleFrame Frame(Vector3 position, Vector4? compression = null)
     {
         VehiclePresentation presentation = new(CompressionMeters: compression)
         {
