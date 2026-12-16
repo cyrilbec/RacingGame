@@ -190,7 +190,42 @@ internal sealed partial class GrassBlades : Node3D
         }
     }
 
+    private int _pending;
+    private double _worstProcessMs;
+
+    /// <summary>Rend tous les pavés vivants à la réserve : le <c>_Process</c> suivant se comporte comme après un saut de caméra.</summary>
+    public void ForgetCells()
+    {
+        foreach (List<Slot> slots in _live.Values)
+            foreach (Slot slot in slots)
+            {
+                slot.Node.Visible = false;
+                _pool.Push(slot);
+            }
+        _live.Clear();
+        _lastAt = null;
+    }
+
+    /// <summary>Pavés encore manquants après le dernier <c>Build</c>.</summary>
+    public int PendingCells => _pending;
+
+    /// <summary>Pire durée de <c>_Process</c> depuis le dernier appel, remise à 0.</summary>
+    public double TakeWorstProcessMs()
+    {
+        double worst = _worstProcessMs;
+        _worstProcessMs = 0;
+        return worst;
+    }
+
     public override void _Process(double delta)
+    {
+        long begin = Stopwatch.GetTimestamp();
+        Process();
+        double ms = (Stopwatch.GetTimestamp() - begin) * 1000.0 / Stopwatch.Frequency;
+        if (ms > _worstProcessMs) _worstProcessMs = ms;
+    }
+
+    private void Process()
     {
         if (GetViewport()?.GetCamera3D() is not { } camera) return;
         Vector3 eye = camera.GlobalPosition;
@@ -234,11 +269,15 @@ internal sealed partial class GrassBlades : Node3D
             float distance = Distance(cell, at);
             if (distance <= RadiusMeters) _missing.Add((cell, distance));
         }
+        _pending = _missing.Count;
         if (_missing.Count == 0) return;
         _missing.Sort(static (a, b) => a.Distance.CompareTo(b.Distance));
         long start = Stopwatch.GetTimestamp();
         for (int i = 0; i < _missing.Count && (i == 0 || jump || Stopwatch.GetTimestamp() - start < _budgetTicks); i++)
+        {
             _live[_missing[i].Cell] = Fill(_missing[i].Cell);
+            _pending--;
+        }
     }
 
     private void Refresh(Vector2 at)
