@@ -31,6 +31,7 @@ Objectif : plan 3 sur 3 de la [refonte des tests](../etudes/cadrage-refonte-test
 - Prompt 01 : 234 sites pour 265 libellés (80 course, 13 invariant, 48 porte Reference, 57 porte EndToEnd, 31 porte Bench, 1 sonde, 4 retire gel) ; 215 sites repris de l'archive 126 plus 19 `c.Bench`.
 - Prompt 01 : 18 courses (lot A 10, lot B 8), 715 s simulées sur 900 ; 52 correctifs candidats dans `correctifs.tsv`, `attendu` déduit du domaine.
 - Prompt 02 : projet `tests/RacingGame.Reference.Tests` (filtre `tests/reference.slnf`), 21 tests ; squelettes `src/RacingGame.Harness/References/` (`NotImplementedException`, `ReferenceCatalog.All` vide) ; 19 échecs attendus, 1 Skip (catalogue vide).
+- Prompt 07 : projet `tests/RacingGame.EndToEnd.Tests` (`-Palier e2e`), 58 sites portés, 3 `Skip` préexistants (caméra libre, rôles et vocabulaire, couverture livrée). `GardeFousScenarios.Verify` ≈ 3 min. Pilotes Godot et Unreal non lancés. Commit `8d470b33`. Copie `HoteReferenceBench` dans `HoteBudgetScenarios.cs`, à retirer au prompt 08.
 - Prompt 06 : 8 courses lot B (445 s, 700 s avec le lot A), 26 sites `porte:Reference` portés, 10 tests lents dans `Lents/`. Double enregistrement vérifié pour les 8 courses. `InternalsVisibleTo Reference.Tests` ajouté à Host et Physics. Palier `architecture` non vérifié après ce changement (hors contrôles déclarés). Skip préexistant : « l'hôte calcule : équivalence ».
 - Prompt 05 : 10 courses lot A (255 s simulées), 22 sites `porte:Reference` portés, 39 tests verts. Écart : deux enregistrements identiques vérifiés seulement pour a-vibreurs, a-cercle et a-pluie, pas pour les 7 autres. `.gitattributes` : `*.rgref -text` ajouté.
 - Prompt 04 : 12 sites `invariant:` portés, 4 tests de déterminisme, 17 tests au total (contrat : sites + 5). Report : `invariant:vibration-habitacle-filtre` reste dans Headless (`SetPaused` interdit hors Session/Headless, RG2006) ; à porter plus tard ou exempter, décision de l'utilisateur. Exemption Harness non appliquée.
@@ -45,7 +46,7 @@ Objectif : plan 3 sur 3 de la [refonte des tests](../etudes/cadrage-refonte-test
 - [Prompt 04 — Invariants analytiques et déterminisme](prompt-04.md) — Fait — dépend de 03
 - [Prompt 05 — Courses de référence, lot A (solveur seul, piste plate)](prompt-05.md) — Fait — dépend de 04
 - [Prompt 06 — Courses de référence, lot B (circuits) et tests lents du palier unitaire](prompt-06.md) — Fait — dépend de 05
-- [Prompt 07 — Projet bout en bout](prompt-07.md) — À faire — dépend de 01
+- [Prompt 07 — Projet bout en bout](prompt-07.md) — Fait — dépend de 01
 - [Prompt 08 — Projet banc](prompt-08.md) — À faire — dépend de 07
 - [Prompt 09 — Preuve de couverture et sensibilité](prompt-09.md) — À faire — dépend de 06, 08
 - [Prompt 10 — Retrait des simulations couvertes](prompt-10.md) — À faire — dépend de 09
