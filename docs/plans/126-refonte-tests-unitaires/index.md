@@ -50,6 +50,8 @@ emporte.
 - Prompt 10 : `tools/content/assetto_corsa/register_stage.py` lance encore `RG_ONLY=json`, qui ne contient plus ce contrôle : à traiter au prompt 14.
 - Prompt 11 : 47 sites Host portés dans `Host.Tests` (FrontiereClient 3, SlopeSky 5, Trackside 1, MateriauxNative 10, FrontierePresentation 28) ; 3 Skip préexistants ; `RG_LIST` : 308 libellés restants.
 - Prompt 11 : `Host.Tests` référence Harness et Composition ; restes de `FrontiereClientScenarios` côté Headless dans `FrontiereClientHote`.
+- Prompt 12 : 44 sites Host (47 libellés) portés dans `Host.Tests` (Options 30, ControlsCockpit 10, AiOptimalReplay 1, ImpactAudio 1 Theory, RecordingDamage 2) ; 0 Skip ajouté ; `RG_LIST` : 261 libellés restants.
+- Prompt 12 : `OptionsScenarios`, `PauseScenarios` et `ControlsHostScenarios` dans Harness ; `solver-m1.json` dans `src/RacingGame.Harness/fingerprints`.
 '
 ancienne suite sont devenus `public`.
 
@@ -66,6 +68,6 @@ ancienne suite sont devenus `public`.
 - [Prompt 09 — Unitaires : AI, ForceFeedback, Controls](prompt-09.md) — Fait — dépend de 08
 - [Prompt 10 — Unitaires : Audio, Frontend](prompt-10.md) — Fait — dépend de 09
 - [Prompt 11 — Unitaires : Host, frontière, présentation et matériaux](prompt-11.md) — Fait — dépend de 10
-- [Prompt 12 — Unitaires : Host, options, cockpit et enregistrement](prompt-12.md) — À faire — dépend de 11
+- [Prompt 12 — Unitaires : Host, options, cockpit et enregistrement](prompt-12.md) — Fait — dépend de 11
 - [Prompt 13 — Unitaires : Host, faune, pneus et essuie-glaces](prompt-13.md) — À faire — dépend de 12
 - [Prompt 14 — Finalisation](prompt-14.md) — À faire — dépend de 06, 13
