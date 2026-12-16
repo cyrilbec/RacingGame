@@ -237,7 +237,7 @@ namespace RacingRender
 				case RG_HOST_RENDER_SETTING_UNREAL_SHARPNESS:
 				case RG_HOST_RENDER_SETTING_UNREAL_DLSS_MODEL: break;   // après la boucle (Auto compris)
 				case RG_HOST_RENDER_SETTING_MIRROR_CONTENT:
-				case RG_HOST_RENDER_SETTING_MIRROR_SHADOWS: break;   // lu par RacingMirrors, plan 130
+				case RG_HOST_RENDER_SETTING_MIRROR_SHADOWS: break;   // lu par RacingMirrors (plan 130)
 				case RG_HOST_RENDER_SETTING_STATIC_SHADOWS: break;   // cache d'ombres, plan 131
 				case RG_HOST_RENDER_SETTING_SUN_SHADOW_CASCADES:
 				case RG_HOST_RENDER_SETTING_SUN_SHADOW_DISTANCE: break;   // appliqués après la boucle (Auto compris), valeurs décidées
