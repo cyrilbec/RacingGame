@@ -268,13 +268,29 @@ internal sealed class VehicleSurfaceMaterials : IVehicleVisualExtension
         UniformDust = "brake_dust", UniformScratch = "scratch", UniformSpeed = "speed_mps", UniformGlow = "disc_glow",
         UniformWaterFilm = "water_film", UniformWaterFilmActive = "water_film_active", UniformBugs = "bugs", UniformRubber = "rubber_specks";
 
+    // Variants of the water film textures (it alternates two viewport textures): converting an object allocates a managed handle per call.
+    private readonly Texture2D?[] _filmTextures = new Texture2D?[2];
+    private readonly Variant[] _filmVariants = new Variant[2];
+    private int _filmNext;
+
+    private Variant FilmVariant(Texture2D texture)
+    {
+        for (int i = 0; i < _filmTextures.Length; i++)
+            if (ReferenceEquals(_filmTextures[i], texture)) return _filmVariants[i];
+        int slot = _filmNext;
+        _filmNext = (_filmNext + 1) % _filmTextures.Length;
+        _filmVariants[slot].Dispose();
+        _filmTextures[slot] = texture;
+        return _filmVariants[slot] = Variant.From(texture);
+    }
+
     /// <summary>Feeds the dirt, wetness, dust and scratches (no allocation). <paramref name="waterFilm"/> null: no water film on this car.</summary>
     internal void ApplySurfaceState(float spray, float front, float top, float wetness, float dust, Vector4 scratch, float speedMps, Texture2D? waterFilm,
         float bugs = 0f, float rubberSpecks = 0f)
     {
         // Each value is converted to a Variant once, then shared by every material.
         Variant vSpray = spray, vFront = front, vTop = top, vBugs = bugs, vRubber = rubberSpecks, vWet = wetness, vSpeed = speedMps;
-        Variant vFilm = waterFilm is null ? default : Variant.From(waterFilm), vActive = waterFilm is not null, vScratch = scratch;
+        Variant vFilm = waterFilm is null ? default : FilmVariant(waterFilm), vActive = waterFilm is not null, vScratch = scratch;
         for (int i = 0; i < _bodyMaterials.Count; i++)
         {
             ShaderMaterial material = _bodyMaterials[i];
@@ -289,7 +305,7 @@ internal sealed class VehicleSurfaceMaterials : IVehicleVisualExtension
             material.SetShaderParameter(UniformWaterFilmActive, vActive);
         }
         for (int i = 0; i < _scratchable.Count; i++) _scratchable[i].SetShaderParameter(UniformScratch, vScratch);
-        vFilm.Dispose(); vScratch.Dispose();
+        vScratch.Dispose();
         for (int i = 0; i < _rims.Count; i++)
         {
             _rims[i].SetShaderParameter(UniformDust, dust);

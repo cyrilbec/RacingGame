@@ -10,7 +10,7 @@ namespace RacingGame.Client.Godot;
 /// selon une marche vers le soleil dans le champ de hauteur du circuit (<see cref="FarHeightField"/>) (CloudShadow.glsl). Les paramètres sont
 /// poussés depuis le fil principal par <see cref="Present"/> ; aucune allocation par image.
 /// </summary>
-internal sealed partial class CloudShadowEffect : CompositorEffect
+internal sealed partial class CloudShadowEffect : RefCounted
 {
     private const string ShaderPath = "res://Gameplay/Post/CloudShadow.glsl";
     private const float MaxDarkening = 0.65f;
@@ -39,7 +39,6 @@ internal sealed partial class CloudShadowEffect : CompositorEffect
     private Rid _shader, _pipeline, _nearest, _linear, _linearClamp, _coverageTexture;
     private bool _ready;
     private RenderSceneBuffersRD? _buffers;
-    private RenderSceneDataRD? _sceneData;
 
     internal CloudShadowEffect(CloudField field, bool clouds, FarHeightField? far, int farSteps)
     {
@@ -48,7 +47,6 @@ internal sealed partial class CloudShadowEffect : CompositorEffect
         _far = far;
         _farSteps = far is null ? 0 : farSteps;
         _shared[7] = 325f; _shared[8] = 0.8f;
-        EffectCallbackType = EffectCallbackTypeEnum.PostTransparent;
         _uniforms.Add(_colorUniform);
         _uniforms.Add(_depthUniform);
         _uniforms.Add(_coverageUniform);
@@ -115,13 +113,12 @@ internal sealed partial class CloudShadowEffect : CompositorEffect
         _ready = _pipeline.IsValid;
     }
 
-    public override void _RenderCallback(int effectCallbackType, RenderData renderData)
+    /// <summary>Rappel de rendu transmis par <see cref="RenderCallbackRelay"/> (fil de rendu), sans objet natif propre à l'image.</summary>
+    public void Render(int effectCallbackType, RenderSceneBuffersRD? buffers, Rid sceneUniformBuffer, Projection projection, Transform3D cameraTransform)
     {
-        if (!_ready || _device is null || effectCallbackType != (int)EffectCallbackTypeEnum.PostTransparent) return;
-        if (renderData.GetRenderSceneBuffers() is not RenderSceneBuffersRD buffers || renderData.GetRenderSceneData() is not RenderSceneDataRD sceneData) return;
-        // Enveloppes gardées : tant que le moteur rend le même objet natif, le même objet géré est rendu sans en créer un par image.
+        if (!_ready || _device is null || effectCallbackType != (int)CompositorEffect.EffectCallbackTypeEnum.PostTransparent || buffers is null) return;
+        // Enveloppe gardée : les tampons de scène sont un objet natif persistant, rendu par le même objet géré d'une image à l'autre.
         _buffers = buffers;
-        _sceneData = sceneData;
         if (!_coverageTexture.IsValid)
         {
             if (_field.CoverageTexture is not { } texture) return;
@@ -169,7 +166,7 @@ internal sealed partial class CloudShadowEffect : CompositorEffect
             _coverageUniform.AddId(_linear);
             _coverageUniform.AddId(_coverageTexture);
             _sceneUniform.ClearIds();
-            _sceneUniform.AddId(sceneData.GetUniformBuffer());
+            _sceneUniform.AddId(sceneUniformBuffer);
             _farUniform.ClearIds();
             _farUniform.AddId(_linearClamp);
             _farUniform.AddId(farActive ? _farTexture : _coverageTexture);

@@ -229,7 +229,7 @@ public partial class MinimalHud : CanvasLayer
     {
         // The steering bar shows the angle applied to the car (PresentSteering), not the raw axis.
         if (_inputBars is not null) _inputBars.Visible = visible;
-        float[] values = [throttle, brake, clutch, handbrake];
+        ReadOnlySpan<float> values = [throttle, brake, clutch, handbrake];
         for (int i = 0; i < values.Length; i++)
         {
             _pedals[i].Value = Math.Clamp(values[i], 0f, 1f) * 100f;
@@ -260,6 +260,8 @@ public partial class MinimalHud : CanvasLayer
         return $"{minutes / 60:00}:{minutes % 60:00}";
     }
 
+    private Color? _fuelColor;
+
     /// <summary>Fuel line published by the host; hidden when empty, orange while the low-fuel signal is active.</summary>
     internal void PresentFuel(in HudView hud)
     {
@@ -268,7 +270,11 @@ public partial class MinimalHud : CanvasLayer
         _fuel.Visible = text.Length > 0;
         if (text.Length == 0) return;
         if (Utf8TextCache.Changed(ref _fuelShown, text)) _fuel.Text = text;
-        _fuel.AddThemeColorOverride("font_color", ToColor(hud.FuelColor));
+        // Nom en StringName conservé, couleur réécrite au changement seulement : aucune allocation par image.
+        Color color = ToColor(hud.FuelColor);
+        if (color == _fuelColor) return;
+        _fuelColor = color;
+        _fuel.AddThemeColorOverride(FontColor, color);
     }
 
     internal void Present(in FrameView view, string transmission, string? diagnostic)

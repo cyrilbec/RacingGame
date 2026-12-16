@@ -17,6 +17,7 @@ internal sealed class RoadStateTextures
 
     private readonly StageInfo? _stage;
     private ImageTexture? _texture, _waterTexture;
+    private Image? _rubberImage, _waterImage;
     private int _version = -1, _waterVersion = -1;
     private double _elapsed = .25, _waterElapsed = .25;
     private Vector4 _grid, _gridB, _look, _flags;
@@ -133,9 +134,17 @@ internal sealed class RoadStateTextures
                 (rgba[4 * i], rgba[4 * i + 1], rgba[4 * i + 2], rgba[4 * i + 3]) = (rgb[j], rgb[j + 1], rgb[j + 2], 255);
     }
 
+    private static Image Refill(ref Image? image, int width, int height, Image.Format format, byte[] data)
+    {
+        if (image is null) image = Image.CreateFromData(width, height, false, format, data);
+        else image.SetData(width, height, false, format, data);
+        return image;
+    }
+
     private void UploadExpandedRubber(int stationCells, int lateralCells, float halfWidthMeters, int width, int height, int version)
     {
-        using Image image = Image.CreateFromData(width, height, false, Image.Format.Rgba8, _rubberRgba);
+        // Image conservée et remplie en place : en créer une par envoi créerait aussi son enveloppe gérée.
+        Image image = Refill(ref _rubberImage, width, height, Image.Format.Rgba8, _rubberRgba);
         if (_texture == null || _texture.GetWidth() != width || _texture.GetHeight() != height)
         {
             _texture = ImageTexture.CreateFromImage(image);
@@ -157,7 +166,7 @@ internal sealed class RoadStateTextures
     {
         if (_waterBytes.Length != width * height) _waterBytes = new byte[width * height];
         pixels[..(width * height)].CopyTo(_waterBytes);
-        using Image image = Image.CreateFromData(width, height, false, Image.Format.R8, _waterBytes);
+        Image image = Refill(ref _waterImage, width, height, Image.Format.R8, _waterBytes);
         if (_waterTexture == null || _waterTexture.GetWidth() != width || _waterTexture.GetHeight() != height)
         {
             _waterTexture = ImageTexture.CreateFromImage(image);
