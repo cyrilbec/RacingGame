@@ -65,7 +65,27 @@ public sealed class VehicleSettingsSession
     public float? SteeringWeight => Current.SteeringWeight ?? _cockpit?.SteeringWeight;
 
     /// <summary>Selection sent to the solver: stored choices bounded by the vehicle's own limits.</summary>
-    public CockpitSelection Selection => CockpitAdjustments.Selection(_cockpit, Current);
+    /// <remarks>Appelée à chaque image : recalculée seulement quand l'entrée stockée ou les limites du véhicule changent (sans allocation sinon).</remarks>
+    public CockpitSelection Selection
+    {
+        get
+        {
+            VehicleUserSettings? stored = _library.Stored(_vehicleId);
+            if (!_selectionKnown || !ReferenceEquals(stored, _selectionSource) || !ReferenceEquals(_cockpit, _selectionCockpit))
+            {
+                _selection = CockpitAdjustments.Selection(_cockpit, Current);
+                _selectionSource = stored;
+                _selectionCockpit = _cockpit;
+                _selectionKnown = true;
+            }
+            return _selection;
+        }
+    }
+
+    private CockpitSelection _selection;
+    private VehicleUserSettings? _selectionSource;
+    private CockpitSpecs? _selectionCockpit;
+    private bool _selectionKnown;
 
     /// <summary>Reads the stored settings from <paramref name="directory"/>. Returns a warning, or null.</summary>
     public string? Load(string directory)

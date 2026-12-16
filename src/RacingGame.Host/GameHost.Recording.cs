@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using RacingGame.Physics.Configuration;
 using RacingGame.Physics.Contracts;
 using RacingGame.Session;
@@ -11,7 +12,9 @@ namespace RacingGame.Host;
 public sealed partial class GameHost
 {
     private const int MaxTimestampedReplays = 50;
-    private const int PrefilledBlocks = 16;
+    private const int PrefilledSeconds = 300;
+    private const int PrefillBudgetBytes = 64 * 1024 * 1024;
+    private const int MinimumPrefilledBlocks = 16;
     private const string ReplayExtension = ".rgreplay";
     private const string LastReplayName = "last" + ReplayExtension;
 
@@ -30,7 +33,21 @@ public sealed partial class GameHost
     /// <summary>Dossier des tours du joueur : <c>&lt;données utilisateur&gt;/replays</c>.</summary>
     internal string ReplayDirectory => Path.Combine(_options.Content.UserDataDirectory, "replays");
 
-    private void PrefillRecorder() => _composed?.Recorder?.Replenish(PrefilledBlocks);
+    /// <summary>Blocs préremplis : <see cref="PrefilledSeconds"/> de commandes à la fréquence de la session, bornés à 64 Mo (au moins 16).</summary>
+    internal static int PrefilledBlocksFor(int frequencyHz)
+    {
+        int maximum = PrefillBudgetBytes / (ReplayRecorder.BlockLength * Unsafe.SizeOf<DriverInputs>());
+        long wanted = ((long)PrefilledSeconds * frequencyHz + ReplayRecorder.BlockLength - 1) / ReplayRecorder.BlockLength;
+        return (int)Math.Clamp(wanted, MinimumPrefilledBlocks, Math.Max(MinimumPrefilledBlocks, maximum));
+    }
+
+    private void PrefillRecorder()
+    {
+        if (_composed is not { Recorder: { } recorder } composed) return;
+        int blocks = PrefilledBlocksFor(composed.Session.Rate.FrequencyHz);
+        recorder.ReserveCap = blocks;
+        recorder.Replenish(blocks);
+    }
 
     /// <summary>Appelé par <see cref="Tick"/> : réserve, essais finis, écriture des tours utiles. Sans allocation tant qu'aucun tour n'est écrit.</summary>
     private void ServiceRecorder(PublishedStep? newest)

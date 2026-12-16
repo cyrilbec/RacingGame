@@ -1,6 +1,8 @@
 using RacingGame.Controls;
 using RacingGame.Host;
+using RacingGame.Physics.Contracts;
 using RacingGame.Physics.Presentation;
+using RacingGame.Session.Replay;
 using RacingGame.Session;
 using RacingGame.Session.Hosting;
 using Xunit;
@@ -11,7 +13,7 @@ namespace RacingGame.Host.Tests;
 [Collection("Allocations")]
 public sealed class AllocationsHoteTests
 {
-    [Fact(Skip = "rouge : corrigé au prompt 05", DisplayName = "hôte réel : image sans allocation en régime établi (rouge)")]
+    [Fact(DisplayName = "hôte réel : image sans allocation en régime établi")]
     public void Image_sans_allocation_en_regime_etabli()
     {
         SteppedHost pace = new();
@@ -66,5 +68,18 @@ public sealed class AllocationsHoteTests
             catch (IOException) { }
             catch (UnauthorizedAccessException) { }
         }
+    }
+
+    [Fact(DisplayName = "enregistreur : préremplissage borné à 64 Mo, 300 s à la fréquence de la session")]
+    public void Prefill_borne_par_le_budget()
+    {
+        int blockBytes = ReplayRecorder.BlockLength * System.Runtime.CompilerServices.Unsafe.SizeOf<DriverInputs>();
+        int maximum = 64 * 1024 * 1024 / blockBytes;
+        Assert.Equal(293, GameHost.PrefilledBlocksFor(1000));
+        Assert.Equal(18, GameHost.PrefilledBlocksFor(60));
+        Assert.Equal(16, GameHost.PrefilledBlocksFor(10));
+        Assert.Equal(maximum, GameHost.PrefilledBlocksFor(1_000_000));
+        Assert.InRange(GameHost.PrefilledBlocksFor(1000) * blockBytes, 1, 64 * 1024 * 1024);
+        Console.Error.WriteLine($"PREFILL octets/bloc={blockBytes} max={maximum} blocs@1000Hz={GameHost.PrefilledBlocksFor(1000)}");
     }
 }

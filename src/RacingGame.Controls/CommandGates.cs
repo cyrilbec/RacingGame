@@ -46,10 +46,15 @@ public sealed class CommandGates
         slot is { IsAvailable: true, Device: { } device } && device.Identity == pressDevice &&
         slot.Binding.Code == pressInput.Code && slot.Binding.Kind == pressInput.Kind;
 
+    /// <summary>
+    /// Échantillons avec les pédales non armées tenues à leur point de repos. Sans allocation en régime établi, y compris tant qu'une
+    /// pédale n'est pas armée : la liste et les jeux de valeurs retournés sont des réserves valables jusqu'au prochain appel.
+    /// </summary>
     public IReadOnlyList<DeviceSample> GatePedals(ControlProfile profile, IReadOnlyList<DeviceSample> samples)
     {
         int frame = ++_pedalFrame, touched = 0;
-        Dictionary<DeviceIdentity, DeviceSample>? replaced = null;
+        bool anyGated = false;
+        Dictionary<DeviceIdentity, DeviceSample>? replaced = null; // repli : valeurs d'un type inattendu
         List<ActionBindings> rows = profile.Bindings;
         for (int i = 0; i < rows.Count; i++)
         {
@@ -66,7 +71,23 @@ public sealed class CommandGates
             if (!state.Armed && raw != state.Baseline) state = (state.Baseline, true);
             _pedalState[key] = state;
             if (state.Armed) continue;
-            // Pédale pas encore armée : le jeu d'échantillons est copié (cas transitoire, alloue).
+            // Pédale pas encore armée : le jeu d'échantillons est remplacé par une copie dont l'axe est au repos.
+            if (sample.Values is Dictionary<InputElementId, float> source)
+            {
+                if (!_gated.TryGetValue(sample.Device.Identity, out GatedDevice? gated)) _gated[sample.Device.Identity] = gated = new();
+                if (gated.Frame != frame)
+                {
+                    gated.Frame = frame;
+                    gated.Values.Clear();
+                    foreach (KeyValuePair<InputElementId, float> pair in source) gated.Values[pair.Key] = pair.Value;
+                    // La banque d'échantillons tourne sur trois jeux : la description est comparée par valeur, pas par référence.
+                    if (gated.Sample is null || !gated.Sample.Device.Equals(sample.Device))
+                        gated.Sample = new DeviceSample(sample.Device, gated.Values);
+                }
+                gated.Values[new InputElementId(InputKind.Axis, axis.Code)] = axis.Calibration.First;
+                anyGated = true;
+                continue;
+            }
             replaced ??= [];
             var values = replaced.TryGetValue(sample.Device.Identity, out var current)
                 ? new Dictionary<InputElementId, float>(current.Values) : new Dictionary<InputElementId, float>(sample.Values);
@@ -84,12 +105,35 @@ public sealed class CommandGates
                 _pedalStamp.Remove(_stalePedals[i]);
             }
         }
-        return replaced is null ? samples : Replace(samples, replaced);
+        if (replaced is not null) return anyGated ? Replace(samples, replaced, frame) : Replace(samples, replaced);
+        if (!anyGated) return samples;
+        _gatedList.Clear();
+        for (int i = 0; i < samples.Count; i++)
+        {
+            DeviceSample sample = samples[i];
+            _gatedList.Add(_gated.TryGetValue(sample.Device.Identity, out GatedDevice? gated) && gated.Frame == frame && gated.Sample is { } copy
+                ? copy : sample);
+        }
+        return _gatedList;
     }
+
+    private sealed class GatedDevice
+    {
+        public readonly Dictionary<InputElementId, float> Values = [];
+        public DeviceSample? Sample;
+        public int Frame;
+    }
+
+    private readonly Dictionary<DeviceIdentity, GatedDevice> _gated = [];
+    private readonly List<DeviceSample> _gatedList = [];
 
     // À part : une fermeture dans GatePedals allouerait sa classe d'environnement à chaque appel.
     private static DeviceSample[] Replace(IReadOnlyList<DeviceSample> samples, Dictionary<DeviceIdentity, DeviceSample> replaced) =>
         samples.Select(s => replaced.TryGetValue(s.Device.Identity, out var r) ? r : s).ToArray();
+
+    private DeviceSample[] Replace(IReadOnlyList<DeviceSample> samples, Dictionary<DeviceIdentity, DeviceSample> replaced, int frame) =>
+        samples.Select(s => replaced.TryGetValue(s.Device.Identity, out var r) ? r
+            : _gated.TryGetValue(s.Device.Identity, out GatedDevice? g) && g.Frame == frame && g.Sample is { } copy ? copy : s).ToArray();
 
     public static IEnumerable<ControlAction> HeldGateActions(ControlProfile profile) => profile.Bindings
         .Where(row => row.Action.Kind is ControlActionKind.Gear or ControlActionKind.Reverse &&
