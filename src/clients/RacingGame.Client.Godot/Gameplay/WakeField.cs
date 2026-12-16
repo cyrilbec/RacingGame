@@ -15,6 +15,8 @@ internal sealed class WakeField
 
     private readonly Image _image = Image.CreateEmpty(SceneConstants.WakeMaxCars, 2, false, Image.Format.Rgbaf);
     private readonly ImageTexture _texture;
+    private static readonly StringName CountName = CountParameter;
+    private int _publishedCount;
 
     internal WakeField()
     {
@@ -34,6 +36,8 @@ internal sealed class WakeField
             _image.SetPixel(i, 1, new Color(car.Direction.X, car.Direction.Y, car.Direction.Z, 0f));
         }
         if (count > 0) _texture.Update(_image);
-        RenderingServer.GlobalShaderParameterSet(CountParameter, count);
+        if (count == _publishedCount) return;
+        _publishedCount = count;
+        RenderingServer.GlobalShaderParameterSet(CountName, count);
     }
 }

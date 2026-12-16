@@ -38,6 +38,8 @@ internal sealed partial class CloudShadowEffect : CompositorEffect
     private RenderingDevice? _device;
     private Rid _shader, _pipeline, _nearest, _linear, _linearClamp, _coverageTexture;
     private bool _ready;
+    private RenderSceneBuffersRD? _buffers;
+    private RenderSceneDataRD? _sceneData;
 
     internal CloudShadowEffect(CloudField field, bool clouds, FarHeightField? far, int farSteps)
     {
@@ -117,6 +119,9 @@ internal sealed partial class CloudShadowEffect : CompositorEffect
     {
         if (!_ready || _device is null || effectCallbackType != (int)EffectCallbackTypeEnum.PostTransparent) return;
         if (renderData.GetRenderSceneBuffers() is not RenderSceneBuffersRD buffers || renderData.GetRenderSceneData() is not RenderSceneDataRD sceneData) return;
+        // Enveloppes gardées : tant que le moteur rend le même objet natif, le même objet géré est rendu sans en créer un par image.
+        _buffers = buffers;
+        _sceneData = sceneData;
         if (!_coverageTexture.IsValid)
         {
             if (_field.CoverageTexture is not { } texture) return;

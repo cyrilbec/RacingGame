@@ -23,6 +23,9 @@ internal sealed partial class HeatHazeEffect : CompositorEffect
     private const int PassHaze = 0, PassCopy = 1;
     private const int PushFloats = 12, PushInts = 4;
 
+    // Noms en StringName conservés : la conversion d'une chaîne à chaque image allouerait un objet par appel.
+    private static readonly StringName ContextName = Context, CopyTextureName = CopyName;
+
     private readonly float[] _push = new float[PushFloats];
     private readonly int[] _setup = new int[PushInts];
     private readonly byte[] _bytes = new byte[(PushFloats + PushInts) * sizeof(float)];
@@ -35,6 +38,8 @@ internal sealed partial class HeatHazeEffect : CompositorEffect
     private Rid _shader, _pipeline, _nearest;
     private volatile float _heat;
     private bool _ready;
+    private RenderSceneBuffersRD? _buffers;
+    private RenderSceneDataRD? _sceneData;
 
     internal HeatHazeEffect()
     {
@@ -77,6 +82,9 @@ internal sealed partial class HeatHazeEffect : CompositorEffect
         float heat = _heat;
         if (!_ready || _device is null || heat <= 0f || effectCallbackType != (int)EffectCallbackTypeEnum.PostTransparent) return;
         if (renderData.GetRenderSceneBuffers() is not RenderSceneBuffersRD buffers || renderData.GetRenderSceneData() is not RenderSceneDataRD sceneData) return;
+        // Enveloppes gardées : tant que le moteur rend le même objet natif, le même objet géré est rendu sans en créer un par image.
+        _buffers = buffers;
+        _sceneData = sceneData;
         Vector2I size = buffers.GetInternalSize();
         if (size.X <= 0 || size.Y <= 0) return;
 
@@ -92,12 +100,12 @@ internal sealed partial class HeatHazeEffect : CompositorEffect
         _push[8] = projection.Z.Z;
         _push[9] = projection.W.Z;
 
-        if (!buffers.HasTexture(Context, CopyName))
+        if (!buffers.HasTexture(ContextName, CopyTextureName))
         {
-            buffers.CreateTexture(Context, CopyName, RenderingDevice.DataFormat.R16G16B16A16Sfloat,
+            buffers.CreateTexture(ContextName, CopyTextureName, RenderingDevice.DataFormat.R16G16B16A16Sfloat,
                 (uint)RenderingDevice.TextureUsageBits.StorageBit, RenderingDevice.TextureSamples.Samples1, size, 1, 1, false, false);
         }
-        Rid copy = buffers.GetTexture(Context, CopyName);
+        Rid copy = buffers.GetTexture(ContextName, CopyTextureName);
 
         uint groupsX = (uint)((size.X + 7) / 8), groupsY = (uint)((size.Y + 7) / 8);
         uint views = buffers.GetViewCount();
