@@ -29,6 +29,9 @@ public partial class MinimalHud : CanvasLayer
     private Label? _notice;
     private double _noticeRemaining;
     private SuspensionHubView? _suspensionHub;
+    private Utf8TextCache _weatherText, _speedText, _rpmText, _gearText, _stageText, _fuelText, _steeringText, _roadWheelsText;
+    private string? _weatherShown, _speedShown, _rpmShown, _gearShown, _fuelShown, _stageSource, _steeringSource, _roadWheelsSource;
+    private int _stageClockMinutes = -1;
 
     /// <summary>Suspension hub drawing: shown only on request, and then fed with the pose published by the solver. Hidden, nothing is read.</summary>
     internal void PresentSuspensionHub(bool visible, in RacingGame.Host.FrameView view, double delta)
@@ -217,7 +220,9 @@ public partial class MinimalHud : CanvasLayer
     {
         if (_weather is null) return;
         _weather.Visible = hud.WeatherVisible != 0;
-        if (hud.WeatherVisible != 0) _weather.Text = hud.Weather.Text();
+        if (hud.WeatherVisible == 0) return;
+        string weather = _weatherText.Read(in hud.Weather);
+        if (Utf8TextCache.Changed(ref _weatherShown, weather)) _weather.Text = weather;
     }
 
     internal void PresentInputs(float steering, float throttle, float brake, float clutch, float handbrake, bool visible)
@@ -237,7 +242,11 @@ public partial class MinimalHud : CanvasLayer
         float fraction = hud.SteeringFraction * 100f;
         if (_steeringLeft is not null) _steeringLeft.Value = Math.Max(0f, fraction);
         if (_steeringRight is not null) _steeringRight.Value = Math.Max(0f, -fraction);
-        if (_steeringAngle is not null) _steeringAngle.Text = $"{hud.Steering.Text()} · {hud.RoadWheels.Text()}";
+        string steering = _steeringText.Read(in hud.Steering), roadWheels = _roadWheelsText.Read(in hud.RoadWheels);
+        if (_steeringAngle is null || (ReferenceEquals(steering, _steeringSource) && ReferenceEquals(roadWheels, _roadWheelsSource))) return;
+        _steeringSource = steering;
+        _roadWheelsSource = roadWheels;
+        _steeringAngle.Text = $"{steering} · {roadWheels}";
     }
 
     private static StyleBoxFlat Flat(Color color) => new() { BgColor = color, CornerRadiusTopLeft = 2, CornerRadiusTopRight = 2, CornerRadiusBottomLeft = 2, CornerRadiusBottomRight = 2 };
@@ -255,10 +264,10 @@ public partial class MinimalHud : CanvasLayer
     internal void PresentFuel(in HudView hud)
     {
         if (_fuel is null) return;
-        string text = hud.Fuel.Text();
+        string text = _fuelText.Read(in hud.Fuel);
         _fuel.Visible = text.Length > 0;
         if (text.Length == 0) return;
-        _fuel.Text = text;
+        if (Utf8TextCache.Changed(ref _fuelShown, text)) _fuel.Text = text;
         _fuel.AddThemeColorOverride("font_color", ToColor(hud.FuelColor));
     }
 
@@ -274,10 +283,18 @@ public partial class MinimalHud : CanvasLayer
 
         if (_speed is null || _rpm is null || _gear is null || _status is null || _stageLine is null) return;
         ref readonly HudView hud = ref view.Hud;
-        _speed.Text = hud.Speed.Text();
-        _rpm.Text = hud.Rpm.Text();
-        _gear.Text = hud.Gear.Text();
-        _stageLine.Text = view.Sky.Mode == 1 ? $"{hud.Stage.Text()}  {LocalClock(in view.Sky)}" : hud.Stage.Text();
+        string speed = _speedText.Read(in hud.Speed), rpm = _rpmText.Read(in hud.Rpm), gear = _gearText.Read(in hud.Gear);
+        if (Utf8TextCache.Changed(ref _speedShown, speed)) _speed.Text = speed;
+        if (Utf8TextCache.Changed(ref _rpmShown, rpm)) _rpm.Text = rpm;
+        if (Utf8TextCache.Changed(ref _gearShown, gear)) _gear.Text = gear;
+        string stageName = _stageText.Read(in hud.Stage);
+        int clockMinutes = view.Sky.Mode == 1 ? (int)MathF.Round(view.Sky.LocalMinutes) % 1440 : -1;
+        if (!ReferenceEquals(stageName, _stageSource) || clockMinutes != _stageClockMinutes)
+        {
+            _stageSource = stageName;
+            _stageClockMinutes = clockMinutes;
+            _stageLine.Text = clockMinutes < 0 ? stageName : $"{stageName}  {LocalClock(in view.Sky)}";
+        }
         _status.Text = (stage.Flags & 4) == 0 ? "Physique inactive" : diagnostic ?? transmission;
         if (_activeAero is not null)
         {
