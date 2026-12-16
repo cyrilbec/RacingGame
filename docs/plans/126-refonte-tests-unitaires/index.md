@@ -1,4 +1,4 @@
-# Chantier « refonte des tests : unitaire et architecture » — index
+﻿# Chantier « refonte des tests : unitaire et architecture » — index
 
 Orchestrateur : Haiku, thinking low
 
@@ -25,11 +25,17 @@ Objectif : plan 2 sur 3 de la [refonte des tests](../etudes/cadrage-refonte-test
 
 ## Acquis
 
-- Aucun prompt fait pour l'instant.
+- Prompt 01 : `inventaire.tsv` fait foi (731 sites, 763 libellés, 479 unitaires, 42 architecture, 210 reste) ; `controles-avant.txt` garde le préfixe `LIST  `.
+- Prompt 01 : « le plus haut » = le plus dépendant de la chaîne Physics < Session < AI/ForceFeedback < Controls/Audio/Frontend < Host ; à palier égal, le dernier de l'
+'
+ordre du contrat l'
+'
+emporte.
+- Prompt 01 : `inventaire.py` est relançable (`python -I`) et reconstruit le `.tsv` et le `.md` ; les cas tranchés à la lecture sont dans `TRANCHES`.
 
 ## Prompts
 
-- [Prompt 01 — Inventaire et classement des contrôles](prompt-01.md) — À faire
+- [Prompt 01 — Inventaire et classement des contrôles](prompt-01.md) — Fait
 - [Prompt 02 — Socle des projets de tests](prompt-02.md) — À faire — dépend de 01
 - [Prompt 03 — Tests des règles RG2001 à RG2009](prompt-03.md) — À faire — dépend de 02
 - [Prompt 04 — Tests des règles de contrat, de saisie et de parité](prompt-04.md) — À faire — dépend de 03
