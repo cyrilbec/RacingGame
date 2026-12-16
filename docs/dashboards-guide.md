@@ -43,7 +43,7 @@ Budget : les deux écrans ensemble ont au plus **160 éléments** (calques plus 
 ### 1.5 Valider
 
 1. Schéma : `python -I tools/content/validate_vehicle_schema.py content/vehicles/<id>/vehicle.json` (refuse les clés inconnues et les sources hors catalogue).
-2. Chargeur, qui fait foi sur les règles croisées (sources locales, pages citées, couleurs de la palette, modèles de texte, expressions) : `dotnet run --project src/RacingGame.Physics.Headless -- --check-vehicle <id>`. Les erreurs nomment le chemin JSON, par exemple « pages.race.text: source inconnue « rpmm » ».
+2. Chargeur, qui fait foi sur les règles croisées (sources locales, pages citées, couleurs de la palette, modèles de texte, expressions) : `dotnet run --project src/RacingGame.DevTools -- --check-vehicle <id>`. Les erreurs nomment le chemin JSON, par exemple « pages.race.text: source inconnue « rpmm » ».
 3. En jeu : position, lisibilité, chaque page, chaque calque (limiteur, carburant bas, etc.) et chaque animation.
 4. Mettre à jour `SPECIFICATIONS.md` du véhicule (nœud, UV, pages, sources de la disposition, hypothèses).
 

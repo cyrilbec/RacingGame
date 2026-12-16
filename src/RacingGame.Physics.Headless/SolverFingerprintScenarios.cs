@@ -1,3 +1,4 @@
+using RacingGame.Harness;
 using System.Buffers.Binary;
 using System.Numerics;
 using System.Runtime.CompilerServices;
@@ -160,13 +161,7 @@ internal static class SolverFingerprintScenarios
     }
 
     /// <summary>Gives the vehicle a body velocity and free-rolling wheels along <paramref name="forward"/> (reflection, as in ChassisContactScenarios).</summary>
-    internal static void Launch(VehicleSimulator solver, VehicleSpecs specs, Vector3 velocity, Vector3 forward)
-    {
-        ChassisContactScenarios.LinearVelocity.SetValue(solver, velocity);
-        float[] wheels = (float[])typeof(VehicleSimulator).GetField("_wheelAngularSpeed",
-            System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!.GetValue(solver)!;
-        Array.Fill(wheels, Vector3.Dot(velocity, forward) / specs.WheelRadiusMeters);
-    }
+    internal static void Launch(VehicleSimulator solver, VehicleSpecs specs, Vector3 velocity, Vector3 forward) => ChassisContactFields.Launch(solver, specs, velocity, forward);
 
     internal static Result Fingerprint(VehicleSpecs specs, Maneuver maneuver, int hz)
     {

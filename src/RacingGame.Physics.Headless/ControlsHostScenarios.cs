@@ -12,11 +12,6 @@ internal static class ControlsHostScenarios
 {
     private const string Pedals = "simulated:pedals", Base = "simulated:base", Rim = "simulated:rim";
 
-    public static void Verify()
-    {
-        Profils(); Capture(); Conflit(); Calibration(); EquivalenceEcran(); Suspension(); TestEffet(); FfbParCatalogue(); TelemetrieFfb(); Presentation();
-    }
-
     private sealed class Scope : IDisposable
     {
         private readonly string? _previous = Environment.GetEnvironmentVariable(HostPaths.UserDataVariable);

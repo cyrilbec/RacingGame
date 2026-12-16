@@ -1,3 +1,4 @@
+using RacingGame.Harness;
 using System.Numerics;
 using System.Text.Json;
 using RacingGame.Audio;
@@ -675,7 +676,7 @@ internal static class CabinVibrationScenarios
             session.ConfigureCabinVibration(shipped.HighPassHz);
             session.Reset(new VehicleSpawn(start with { Z = road.HeightMeters + specs.CenterOfMassHeightMeters }, orientation, 0));
             for (int i = 0; i < 300; i++) session.Advance();
-            ChassisContactScenarios.LinearVelocity.SetValue(solver, heading * speed);
+            ChassisContactFields.LinearVelocity.SetValue(solver, heading * speed);
             while (session.CabinVibration.TryRead(out _)) { }
             List<CabinVibrationSample> recorded = [];
             float peak = 0f, reached = speed;
@@ -716,7 +717,7 @@ internal static class CabinVibrationScenarios
             session.ConfigureHoodMount(new RacingGame.Physics.Presentation.HoodMountSettings(), new Vector3(1.5f, 0f, .5f));
             session.Reset(new VehicleSpawn(start with { Z = road.HeightMeters + specs.CenterOfMassHeightMeters }, orientation, 0));
             for (int i = 0; i < 300; i++) session.Advance();
-            ChassisContactScenarios.LinearVelocity.SetValue(solver, heading * speed);
+            ChassisContactFields.LinearVelocity.SetValue(solver, heading * speed);
             float pitchCrest = 0f, rollCrest = 0f;
             double pitchSquares = 0d;
             for (int i = 0; i < 400; i++)

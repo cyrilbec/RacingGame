@@ -21,7 +21,6 @@ internal static class TerrainWildlifeChecks
     public static void Register(SuiteContext c)
     {
         c.Run("filtre RG_ONLY : plusieurs fragments, casse ignorée, aucun contrôle retenu = échec", CheckFilterScenarios.Verify);
-        c.Run("mode chantier : RunTuned rapporte sans échouer, Run échoue", TunedCheck.Verify);
         c.Run("preuve : mesure d'allocation exacte sous collectes forcées par un autre fil (GC concurrente désactivée)", ProofInvarianceScenarios.AllocationMeasureUnderCollections);
         c.Run("preuve : empreinte d'une sortie indépendante de la culture d'affichage", ProofInvarianceScenarios.FingerprintIgnoresDisplayCulture);
         c.Run("météo : échelle d'intensité, interpolation, préréglages, Random, validation, zéro allocation", WeatherScenarios.Verify);
@@ -69,9 +68,9 @@ internal static class TerrainWildlifeChecks
         c.Bench("aérodynamique : sillage, coût de ComputeWakes avec 32 voitures (AVERT au-delà de 10 µs par pas)", () => AeroWakeCostBench.ComputeCost(c.LoadSpecs(c.PorscheConfigPath)));
         c.Bench("hôte : coût par module (séquence de référence, p99 et part du Tick par module ; AVERT au-delà du budget de HostFeatureEntry)", HoteBudgetScenarios.Bench);
         c.Bench("oiseaux : coût par image (1 Step + 1 Evaluate, AVERT au-delà de 0,2 ms)", BirdBench.Cost);
-        c.RunTuned("pneus pluie : composés par nom, grip sous I 50 et sur le sec, aquaplanage à 1,5 mm (Porsche)", () => WetTireScenarios.Verify("Porsche", c.PorscheConfigPath));
-        c.RunTuned("pneus pluie : composés par nom, fenêtre de température après 120 s d'appui (Porsche)", () => WetTireScenarios.VerifyThermal("Porsche", c.PorscheConfigPath));
-        c.RunTuned("pneus pluie : composés par nom, grip sous I 50 et sur le sec, aquaplanage à 1,5 mm (Mercedes-AMG GT3)", () => WetTireScenarios.Verify("Mercedes-AMG GT3", c.VehicleManifest(c.SecondVehicle)));
+        c.Run("pneus pluie : composés par nom, grip sous I 50 et sur le sec, aquaplanage à 1,5 mm (Porsche)", () => WetTireScenarios.Verify("Porsche", c.PorscheConfigPath));
+        c.Run("pneus pluie : composés par nom, fenêtre de température après 120 s d'appui (Porsche)", () => WetTireScenarios.VerifyThermal("Porsche", c.PorscheConfigPath));
+        c.Run("pneus pluie : composés par nom, grip sous I 50 et sur le sec, aquaplanage à 1,5 mm (Mercedes-AMG GT3)", () => WetTireScenarios.Verify("Mercedes-AMG GT3", c.VehicleManifest(c.SecondVehicle)));
         c.Run("aquaplanage gradué : λ croît entre 0,5, 1,0 et 2,5 mm d'eau (saturation)", AquaplaningDepthScenarios.Verify);
         c.Run("IA mouillée : Sebring I 50 (slick, pneus pluie), profil sec inchangé, couple au volant sous 2 mm d'eau", () => WetAiScenarios.Verify(c.Sebring(), c.PorscheConfigPath, c.ReferenceVehicle));
         c.Run("météo et rejeu : averse x20 enregistrée puis rejouée (solveur et eau), replay sec sans champ, composé inconnu refusé", () => WeatherReplayScenarios.Verify(c.PorscheConfigPath));

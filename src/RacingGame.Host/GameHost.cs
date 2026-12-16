@@ -231,7 +231,7 @@ public sealed partial class GameHost : IGameSession
     internal SkidMarkQueue? SkidMarks => _composed?.Session.SkidMarks;
 
     /// <summary>
-    /// Fixture de la scène tools/godot/verify_rubber_overlay.gd : peint la grille de gomme (gomme, billes, débris par décalage latéral en m),
+    /// Fixture de la scène tests/godot/verify_rubber_overlay.gd : peint la grille de gomme (gomme, billes, débris par décalage latéral en m),
     /// publie l'instantané et rend la texture repliée telle que la reçoit le client. Null sans état de gomme.
     /// </summary>
     public RubberFixture? PaintRubberFixture(Func<float, (float Rubber, float Marbles, float Debris)> byLateralOffset) =>
@@ -260,7 +260,7 @@ public sealed partial class GameHost : IGameSession
             snapshot.Debris8.Any(value => value > 0));
     }
     /// <summary>
-    /// Fixture de la scène tools/godot/verify_wet_track.gd : publie l'instantané d'eau à t = 0 et rend ses mesures et la texture repliée telle que la
+    /// Fixture de la scène tests/godot/verify_wet_track.gd : publie l'instantané d'eau à t = 0 et rend ses mesures et la texture repliée telle que la
     /// reçoit le client. Null sans état d'eau (piste sèche).
     /// </summary>
     public WaterFixture? PublishWaterFixture()

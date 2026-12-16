@@ -21,7 +21,7 @@ internal static class IndyCarSteeringScenarios
         }
         PhysicsTelemetry telemetry = sim.ReadTelemetry();
         float ratio = 2f / MathF.Abs(telemetry.FrontLeft.WheelToColumnRatio + telemetry.FrontRight.WheelToColumnRatio);
-        float torque = LimitBenchScenarios.Measure(configuration).Car.Torque1gNm;
+        float torque = LimitBenchMeasures.Measure(configuration).Car.Torque1gNm;
         Console.WriteLine(string.Create(CultureInfo.InvariantCulture,
             $"  rapport au point milieu {ratio:F2}:1 (manifeste {specs.SteeringRatio:F1}:1), couple de colonne à 1 g {torque:F1} N·m"));
         if (MathF.Abs(ratio / specs.SteeringRatio - 1f) > MaxRatioError || torque < MinTorque1gNm)

@@ -25,7 +25,7 @@ internal static class FrontierePresentationChecks
         c.Run("frontière : équivalence chargement véhicule(VehicleInfo contre VehicleSpecs, zones de dégâts, pose de départ Godot, section visuelle)", FrontiereChargementScenarios.Verify);
         c.Run("frontière : équivalence chargement piste (longueur, points de contrôle, grilles de gomme et d'eau, maillage de superposition, météo programmée, composé)", FrontiereChargementPisteScenarios.Verify);
         c.Run("frontière : équivalence caisse (vitesse angulaire et carrossage des roues, mouvement de caisse, drapeaux, hub, repli sans vitesse mesurée ; 600 images)", () => FrontiereCaisseScenarios.Verify(c.LoadSpecs(c.PorscheConfigPath)));
-        c.RunTuned("frontière : équivalence pneus (six vecteurs, 96 cellules, masque de présence, formes et profils du HUD, émissions cumulées, aéro active ; 600 images)", () => FrontierePneusScenarios.Verify(c.LoadSpecs(c.PorscheConfigPath)));
+        c.Run("frontière : équivalence pneus (six vecteurs, 96 cellules, masque de présence, formes et profils du HUD, émissions cumulées, aéro active ; 600 images)", () => FrontierePneusScenarios.Verify(c.LoadSpecs(c.PorscheConfigPath)));
         c.Run("frontière : équivalence tableau de bord (29 signaux et masque, identifiants jumeaux par réflexion, chrono, entrées ; 600 images)", () => FrontiereTableauScenarios.Verify(c.LoadSpecs(c.PorscheConfigPath)));
         c.Run("frontière : équivalence dégâts et essuie-glaces (poids de zone, becquet et aileron, quatre lames ; 200 images)", FrontiereDegatsScenarios.Verify);
         c.Run("frontière : dégâts lus par tous les clients (bloc Damage, décisions en attente)", FrontiereDegatsClientsScenarios.VerifyRead);

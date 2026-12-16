@@ -2,6 +2,7 @@ using System.Numerics;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using RacingGame.Audio;
+using RacingGame.Harness;
 using RacingGame.Physics.Configuration;
 using RacingGame.Physics.Contracts;
 using RacingGame.Physics.Dashboard;
@@ -12,33 +13,17 @@ namespace RacingGame.Physics.Headless;
 
 /// <summary>
 /// Vehicle contract: checks every vehicle package with generic thresholds (no figure specific to one car), and reports
-/// which features a package provides (<c>--check-vehicle</c>).
+/// (<c>--check-vehicle</c> est dans RacingGame.DevTools).
 /// </summary>
 internal static partial class VehicleContractScenarios
 {
     private const int Hz = 400;
     private const float Dt = 1f / Hz;
 
-    /// <summary>Node names the game looks for in <c>model.tscn</c> (see <c>vehicles/README.md</c>).</summary>
-    private static readonly string[] ModelMarkers =
-    [
-        "DriverEye", "SteeringWheel", "WiperPivot", "Keychain", "Exhaust", "HeadlightLeft", "HeadlightRight",
-        "BrakeLightLeft", "BrakeLightRight", "WheelFrontLeft", "WheelFrontRight", "WheelRearLeft", "WheelRearRight"
-    ];
-
-    [GeneratedRegex(@"\[node name=""(\w+)""")]
-    private static partial Regex NodeName();
-
-    /// <summary>Package folders (those holding a <c>vehicle.json</c>) of a packages directory, sorted by name.</summary>
-    public static string[] PackageFolders(string packagesDirectory) => Directory.Exists(packagesDirectory)
-        ? Directory.GetDirectories(packagesDirectory).Where(folder => File.Exists(Path.Combine(folder, "vehicle.json")))
-            .Order(StringComparer.Ordinal).ToArray()
-        : [];
-
     /// <summary>Runs the contract on every package folder; throws one error listing all the failing vehicles.</summary>
     public static void Verify(string packagesDirectory)
     {
-        string[] folders = PackageFolders(packagesDirectory);
+        string[] folders = VehiclePackages.PackageFolders(packagesDirectory);
         Require(folders.Length > 0, $"aucun package de véhicule sous {packagesDirectory}");
         List<string> failures = [];
         foreach (string folder in folders)
@@ -70,7 +55,7 @@ internal static partial class VehicleContractScenarios
         Require(specs.FrontTrackMeters > 2f * specs.FrontWheelRadiusMeters &&
                 specs.RearTrackMeters > 2f * specs.WheelRadiusMeters,
             "voies incohérentes avec le diamètre des roues");
-        PhysicsTelemetry telemetry = CalibrationScenarios.Create(specs).ReadTelemetry();
+        PhysicsTelemetry telemetry = CalibrationEnvelope.Create(specs).ReadTelemetry();
         Require(telemetry.FrontLeft.CamberAngleRadians < 0f && telemetry.FrontRight.CamberAngleRadians < 0f,
             "Les deux roues avant de l’IndyCar Road doivent être inclinées vers l’intérieur au repos.");
         Console.WriteLine($"  géométrie IndyCar : empattement {specs.WheelbaseMeters:F3} m, voies {specs.FrontTrackMeters:F3}/{specs.RearTrackMeters:F3} m, rayons {specs.FrontWheelRadiusMeters:F3}/{specs.WheelRadiusMeters:F3} m");
@@ -114,7 +99,7 @@ internal static partial class VehicleContractScenarios
         string id = Path.GetFileName(folder);
         VehiclePackageDefinition package = VehicleConfigLoader.LoadPackage(Path.Combine(folder, "vehicle.json"));
         VehicleSpecs specs = package.Physics.ToVehicleSpecs();
-        VerifyOptionalSections(folder, package);
+        VehiclePackages.VerifyOptionalSections(folder, package);
 
         // 2. Idle on flat asphalt: finite, resting.
         Trial idle = new(specs);
@@ -173,22 +158,6 @@ internal static partial class VehicleContractScenarios
         Console.WriteLine($"  contrat {id} : 1re {launch.ForwardSpeed:F1} m/s en 5 s ({peakRpm:F0} tr/min max), arrêt depuis 30 m/s, lacet {yaw:F2} rad/s, couple FFB max {torque:F1} N·m");
     }
 
-    /// <summary>Validates the optional sections that exist: dashboard screens, LEDs, cockpit, cabin vibration, Studio bank files.</summary>
-    private static void VerifyOptionalSections(string folder, VehiclePackageDefinition package)
-    {
-        // LoadPackage already validated displays, cockpit (inside Physics) and audio; build the LED engine to check the node map.
-        if (package.DashboardLights is { } lights) _ = new RacingGame.Host.Presentation.DashboardLightsEngine(RacingGame.Host.Presentation.DashboardLightsConversion.From(lights)!);
-        if (package.Audio is { } audio)
-        {
-            AudioProfile profile = AudioProfile.FromVehicle(audio);
-            if (audio.CabinVibration is { ValueKind: System.Text.Json.JsonValueKind.Object } section &&
-                !(section.TryGetProperty("enabled", out System.Text.Json.JsonElement enabled) && enabled.ValueKind == System.Text.Json.JsonValueKind.False))
-                Require(profile.CabinVibration is not null, "audio.cabinVibration ne se charge pas");
-            foreach (string file in (audio.Bank is { } bank ? [bank] : Array.Empty<string>()).Concat(audio.StudioMasterBanks ?? []))
-                Require(File.Exists(Path.Combine(folder, file)), $"fichier audio introuvable : {file}");
-        }
-    }
-
     /// <summary>Both door mirrors are declared and each one names a mesh node of the imported GLB (paths start at <c>Asset</c>).</summary>
     private static void VerifyDoorMirrorGlasses(string glb, IReadOnlyList<string>? sideMirrors)
     {
@@ -211,66 +180,6 @@ internal static partial class VehicleContractScenarios
             }
             Require(names[0] == "Asset" && found?["mesh"] is not null, $"glace de rétroviseur introuvable dans le GLB : {path}");
         }
-    }
-
-    /// <summary>
-    /// <c>--check-vehicle</c>: prints the package validation and the features present or absent. Returns 0 when the package loads and validates.
-    /// </summary>
-    public static int Check(string packagesDirectory, string id)
-    {
-        string folder = Path.Combine(packagesDirectory, id);
-        string manifest = Path.Combine(folder, "vehicle.json");
-        if (!File.Exists(manifest))
-        {
-            Console.Error.WriteLine($"FAIL  {id} : {manifest} introuvable.");
-            return 1;
-        }
-
-        VehiclePackageDefinition package;
-        try
-        {
-            package = VehicleConfigLoader.LoadPackage(manifest);
-            _ = package.Physics.ToVehicleSpecs();
-            VerifyOptionalSections(folder, package);
-        }
-        catch (Exception exception) when (exception is InvalidOperationException or InvalidDataException or IOException or System.Text.Json.JsonException or ArgumentException)
-        {
-            Console.WriteLine($"FAIL  {id} : package invalide : {exception.Message}");
-            return 1;
-        }
-
-        Console.WriteLine($"PASS  {id} ({package.DisplayName}) : manifeste valide");
-        Console.WriteLine("Données (vehicle.json) :");
-        Feature("carte aérodynamique", package.Physics.Aerodynamics?.AeroMap is not null);
-        Feature("cockpit (aides, répartition, cartographies)", package.Physics.Cockpit is not null);
-        Feature("écran de tableau de bord", package.DashboardDisplay is not null);
-        Feature("afficheur de chrono", package.LapTimerDisplay is not null);
-        Feature("LED du tableau de bord", package.DashboardLights is not null);
-        Feature("banque FMOD Studio", package.Audio?.Bank is not null);
-        Feature("vibrations des vibreurs", package.Audio?.CabinVibration is { ValueKind: System.Text.Json.JsonValueKind.Object });
-        Feature("porte-clés (visual.keychain)", package.Visual.KeychainEnabled);
-        Feature("essuie-glaces (visual.wipers) : " + (package.Visual.Wipers?.Blades.Count ?? 0) + " balai(s)", package.Visual.Wipers is not null);
-
-        Console.WriteLine("Nœuds du modèle (visual.nodes) :");
-        VehicleVisualNodes? declared = package.Visual.Nodes;
-        Feature("harnais : " + (declared?.Harness ?? "—"), declared?.Harness is not null);
-        Feature("filet de vitre : " + (declared?.WindowNet ?? "—"), declared?.WindowNet is not null);
-        Feature("rétroviseur central : " + (declared?.CenterMirror ?? "—"), declared?.CenterMirror is not null);
-        Feature("pare-brise : " + (declared?.Windshield ?? "—"), declared?.Windshield is not null);
-        Feature("rétroviseurs latéraux : " + (declared?.SideMirrors is { Count: > 0 } sides ? string.Join(", ", sides) : "—"), declared?.SideMirrors is { Count: > 0 });
-        Feature("peluche : " + (package.Visual.Keychain?.Model ?? "—"), package.Visual.KeychainEnabled);
-
-        Console.WriteLine("Modèle (" + package.Visual.Scene + ") :");
-        string scene = Path.Combine(folder, package.Visual.Scene);
-        if (!File.Exists(scene))
-        {
-            Console.WriteLine($"  absent  fichier de scène introuvable : {package.Visual.Scene}");
-            return 0;
-        }
-
-        HashSet<string> nodes = NodeName().Matches(File.ReadAllText(scene)).Select(match => match.Groups[1].Value).ToHashSet(StringComparer.Ordinal);
-        foreach (string marker in ModelMarkers) Feature(marker, nodes.Contains(marker));
-        return 0;
     }
 
     /// <summary><c>visual.centerMirrorMode</c>: "mirror" by default, "camera" is read, any other value is rejected, the reference vehicle declares "mirror".</summary>
@@ -427,8 +336,6 @@ internal static partial class VehicleContractScenarios
         using MemoryStream stream = new(System.Text.Encoding.UTF8.GetBytes(json));
         return VehicleConfigLoader.LoadPackage(stream);
     }
-
-    private static void Feature(string name, bool present) => Console.WriteLine($"  {(present ? "présent" : "absent ")}  {name}");
 
     private static void Require(bool condition, string message)
     {

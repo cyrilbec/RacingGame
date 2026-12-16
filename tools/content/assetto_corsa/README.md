@@ -35,4 +35,4 @@ Options, types de pistes (circuit fermé ou spéciale point à point), correspon
 
 Le mod source reste hors de `src/clients/RacingGame.Client.Godot/` (ou contient un `.gdignore`) : Godot importerait ses textures. Les droits de redistribution du mod restent à vérifier.
 
-Les shaders des sols multicouches (`materials.json` et `materials/`) sont décrits dans [Shaders Assetto Corsa](../../../content/stages/README.md#shaders-assetto-corsa-sols-multicouches) ; leur vérification est `tools/godot/verify_stage_materials.gd`.
+Les shaders des sols multicouches (`materials.json` et `materials/`) sont décrits dans [Shaders Assetto Corsa](../../../content/stages/README.md#shaders-assetto-corsa-sols-multicouches) ; leur vérification est `tests/godot/verify_stage_materials.gd`.

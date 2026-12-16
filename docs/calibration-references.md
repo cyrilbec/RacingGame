@@ -86,4 +86,4 @@ Valeur finale : 0,28 mm (défaut de `TrackWaterSettings`, [0,15 ; 2] mm autoris�
 - Pression MF-Tyre 6.1 (plan 123) : `p_fz1` 0,7, `p_cfx3` = `p_cfy3` 0,5, termes de μ à 0, sur les quatre voitures : `estimation`, sans source chiffrée ; à recaler au banc de pression.
 - T10 (vitesse mini Variante Bassa) : non mesurable avec le profil actuel (pas de minimum de vitesse à Bassa).
 
-Les valeurs mesurées de cette section sont celles de la dernière exécution du banc ; elles se confirment en relançant `--calibrate-real` et `--limit` (voir [le catalogue des scénarios](../src/RacingGame.Physics.Headless/README.md#cibles-de-calibrage-et-banc-de-limite)).
+Les valeurs mesurées de cette section sont celles de la dernière exécution du banc ; elles se confirment en relançant `--calibration-report` (`RacingGame.DevTools`, toutes les bandes), ou `--calibrate-real` et `--limit` (voir [le catalogue des scénarios](../src/RacingGame.Physics.Headless/README.md#cibles-de-calibrage-et-banc-de-limite)).

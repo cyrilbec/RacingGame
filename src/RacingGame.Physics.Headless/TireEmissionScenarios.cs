@@ -1,3 +1,4 @@
+using RacingGame.Harness;
 using System.Numerics;
 using System.Reflection;
 using RacingGame.Physics.Contracts;
@@ -147,8 +148,8 @@ internal static class TireEmissionScenarios
             for (int i = 0; i < Hz; i++)
             {
                 // The car is held in place: a real burnout creeps forward, which this test must not depend on.
-                Vector3 v = (Vector3)ChassisContactScenarios.LinearVelocity.GetValue(sim)!;
-                ChassisContactScenarios.LinearVelocity.SetValue(sim, new Vector3(0f, 0f, v.Z));
+                Vector3 v = (Vector3)ChassisContactFields.LinearVelocity.GetValue(sim)!;
+                ChassisContactFields.LinearVelocity.SetValue(sim, new Vector3(0f, 0f, v.Z));
                 sim.SetDriverInputs(command);
                 sim.Step(Dt);
                 seconds.Add(sim, (i + 1) * Dt);
@@ -218,8 +219,8 @@ internal static class TireEmissionScenarios
         Peaks burn = new();
         for (int i = 0; i < 2 * Hz; i++)
         {
-            Vector3 v = (Vector3)ChassisContactScenarios.LinearVelocity.GetValue(held)!;
-            ChassisContactScenarios.LinearVelocity.SetValue(held, new Vector3(0f, 0f, v.Z));
+            Vector3 v = (Vector3)ChassisContactFields.LinearVelocity.GetValue(held)!;
+            ChassisContactFields.LinearVelocity.SetValue(held, new Vector3(0f, 0f, v.Z));
             held.SetDriverInputs(rev with { Clutch = .05f });
             held.Step(Dt);
             burn.Add(held, (i + 1) * Dt);

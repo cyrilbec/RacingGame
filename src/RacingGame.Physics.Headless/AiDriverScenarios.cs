@@ -1,5 +1,6 @@
-using System.Numerics;
+﻿using System.Numerics;
 using RacingGame.AI;
+using RacingGame.Harness;
 using RacingGame.Physics.Contracts;
 using RacingGame.Physics.Track;
 using RacingGame.Session;
@@ -13,16 +14,8 @@ namespace RacingGame.Physics.Headless;
 /// </summary>
 internal static class AiDriverScenarios
 {
-    private static readonly Dictionary<string, DriverCapability> Capabilities = [];
-
-    /// <summary>Measures the vehicle on the solver once (a few seconds) and keeps the result for the other checks.</summary>
-    public static DriverCapability CapabilityOf(string id, in VehicleSpecs specs)
-    {
-        if (Capabilities.TryGetValue(id, out DriverCapability? known)) return known;
-        CalibrationScenarios.Envelope e = CalibrationScenarios.MeasureEnvelope(specs);
-        return Capabilities[id] = new DriverCapability(e.AccelerationMps2, e.DecelerationMps2, e.LateralBaseG,
-            e.LateralPerSpeedSqG, e.MaxSpeedMps);
-    }
+    /// <summary>Capacité mesurée du véhicule (partagée avec les outils : <see cref="AiCapabilities"/>).</summary>
+    public static DriverCapability CapabilityOf(string id, in VehicleSpecs specs) => AiCapabilities.CapabilityOf(id, in specs);
 
     public readonly record struct LapOutcome(bool Finished, double Seconds, int Checkpoints, float MaxOffLineMeters,
         int Steps, float QuasiSteadySeconds, float FlatSpotMm = 0f);

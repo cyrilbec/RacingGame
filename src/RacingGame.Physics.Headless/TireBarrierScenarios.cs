@@ -1,3 +1,4 @@
+using RacingGame.Harness;
 using System.Numerics;
 using System.Text;
 using System.Text.Json;
@@ -41,7 +42,7 @@ internal static class TireBarrierScenarios
         using PhysicsSession session = new(solver, new AdversairesScenarios.ConstantDriver(default), rate: new(hz));
         if (soft) session.ConfigureTireBarriers([definition]);
         session.Reset(new(start, Quaternion.Identity));
-        ChassisContactScenarios.LinearVelocity.SetValue(solver, speed * new Vector3(MathF.Cos(angle), MathF.Sin(angle), 0));
+        ChassisContactFields.LinearVelocity.SetValue(solver, speed * new Vector3(MathF.Cos(angle), MathF.Sin(angle), 0));
         float prior = speed * MathF.Cos(angle), peak = 0, rebound = 0, depth = 0, compression = 0;
         for (int i = 0; i < hz / 2; i++)
         {
@@ -70,8 +71,8 @@ internal static class TireBarrierScenarios
         session.ConfigureTireBarriers([Definition(start + .15f * Vector3.UnitX, "a"), Definition(start + .15f * Vector3.UnitX + 10 * Vector3.UnitY, "b")]);
         session.AddOpponent(b, new AdversairesScenarios.ConstantDriver(default), new(start + Vector3.UnitY, Quaternion.Identity));
         session.Reset(new(start, Quaternion.Identity));
-        ChassisContactScenarios.LinearVelocity.SetValue(a, 5 * Vector3.UnitX);
-        ChassisContactScenarios.LinearVelocity.SetValue(b, 5 * Vector3.UnitX);
+        ChassisContactFields.LinearVelocity.SetValue(a, 5 * Vector3.UnitX);
+        ChassisContactFields.LinearVelocity.SetValue(b, 5 * Vector3.UnitX);
         for (int i = 0; i < 100; i++) session.Advance();
         float compression = session.TireBarrierCompressions[0];
         Check(compression > 0 && session.TireBarrierCompressions[1] == 0, "état partagé et segment distant intact");

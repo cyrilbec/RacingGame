@@ -30,18 +30,18 @@ internal static class SuiteRunner
     private static readonly Regex SpacedPercent = new(@"(?<=\d)[ \u00A0\u202F]%", RegexOptions.CultureInvariant);
 
     /// <param name="InProcess">Tout dans ce processus, sans isolement (trace FFB : un seul fichier CSV partagé).</param>
-    internal sealed record Request(IReadOnlyList<Check> Checks, bool Bench, string[] WorkerArguments, bool TunedMode, string Title,
+    internal sealed record Request(IReadOnlyList<Check> Checks, bool Bench, string[] WorkerArguments, string Title,
         bool InProcess = false);
 
     private sealed record Outcome(Check Check, int Index, string Verdict, string? Message, double CheckSeconds, double ProcessSeconds,
         string Fingerprint, IReadOnlyList<string> Output);
 
     /// <summary>Processus de contrôle : exécute le contrôle, écrit sa sortie puis une ligne de verdict lue par le lanceur.</summary>
-    public static int RunWorker(Check check, bool tunedMode)
+    public static int RunWorker(Check check)
     {
         if (check.Kind == CheckKind.Bench && RelaunchWithGameGc() is { } relaunched) return relaunched;
         long start = Stopwatch.GetTimestamp();
-        (string verdict, string? message) = Execute(check, tunedMode);
+        (string verdict, string? message) = Execute(check);
         double seconds = Stopwatch.GetElapsedTime(start).TotalSeconds;
         Console.Out.Flush();
         Console.Error.Flush();
@@ -50,15 +50,8 @@ internal static class SuiteRunner
         return 0;
     }
 
-    private static (string Verdict, string? Message) Execute(Check check, bool tunedMode)
+    private static (string Verdict, string? Message) Execute(Check check)
     {
-        if (check.Kind == CheckKind.Tuned)
-            return TunedCheck.Decide(check.Body, tunedMode, out string? message) switch
-            {
-                TunedCheck.Outcome.Pass => ("PASS", null),
-                TunedCheck.Outcome.Gap => ("ECART", message),
-                _ => ("FAIL", message),
-            };
         try
         {
             check.Body();
@@ -99,17 +92,16 @@ internal static class SuiteRunner
         Console.WriteLine($"== {request.Title} : {queue.Count} contrôle(s), {(jobs == 0 ? "dans ce processus" : $"{jobs} processus à la fois")}, ordre {order}, culture {culture} ==");
 
         long start = Stopwatch.GetTimestamp();
-        List<Outcome> outcomes = jobs == 0 ? RunHere(queue, request.TunedMode) : RunProcesses(queue, request, jobs);
+        List<Outcome> outcomes = jobs == 0 ? RunHere(queue) : RunProcesses(queue, request, jobs);
         double wall = Stopwatch.GetElapsedTime(start).TotalSeconds;
 
-        int failures = outcomes.Count(o => o.Verdict == "FAIL"), gaps = outcomes.Count(o => o.Verdict == "ECART");
+        int failures = outcomes.Count(o => o.Verdict == "FAIL");
         string results = WriteResults(outcomes, request, jobs, order, culture);
         if (jobs > 0) WriteHints(outcomes);
         Console.WriteLine($"DUREE  [{wall.ToString("F1", Invariant)} s] {request.Title} : {outcomes.Count} contrôle(s), cumul {outcomes.Sum(o => o.ProcessSeconds).ToString("F0", Invariant)} s");
         Console.WriteLine($"Résultats : {results}");
         foreach (Outcome failed in outcomes.Where(o => o.Verdict == "FAIL").OrderBy(o => o.Index))
             Console.WriteLine($"FAIL  {failed.Check.Name}: {failed.Message}");
-        if (request.TunedMode) Console.WriteLine($"ECARTS : {gaps}");
         List<Outcome> warnings = outcomes.Where(o => o.Verdict == "AVERT").OrderBy(o => o.Index).ToList();
         foreach (Outcome warning in warnings)
             Console.WriteLine($"AVERT  {warning.Check.Name} : {warning.Message}");
@@ -160,13 +152,13 @@ internal static class SuiteRunner
             .ThenBy(item => item.Index).ToList(), hints.Count > 0 ? "les plus longs d'abord" : "de déclaration (aucune durée connue)");
     }
 
-    private static List<Outcome> RunHere(List<(Check Check, int Index)> queue, bool tunedMode)
+    private static List<Outcome> RunHere(List<(Check Check, int Index)> queue)
     {
         List<Outcome> outcomes = [];
         foreach ((Check check, int index) in queue)
         {
             long start = Stopwatch.GetTimestamp();
-            (string verdict, string? message) = Execute(check, tunedMode);
+            (string verdict, string? message) = Execute(check);
             double seconds = Stopwatch.GetElapsedTime(start).TotalSeconds;
             Outcome outcome = new(check, index, verdict, message, seconds, seconds, Fingerprint(verdict, message, []), []);
             Print(outcome);

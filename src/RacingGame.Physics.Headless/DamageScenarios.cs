@@ -1,3 +1,5 @@
+using RacingGame.Harness;
+using static RacingGame.Harness.DamageImpacts;
 using System.Numerics;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
@@ -124,44 +126,6 @@ internal static class DamageScenarios
     private const float Hz = 1000f;
     private static readonly DamageZone[] AllZones = Enum.GetValues<DamageZone>();
 
-    private sealed record Impact(float SpeedKph, float YawRad, float HeadingRad, Vector2 WallPoint, Vector2 WallNormal, float Seconds);
-
-    private sealed class FlatGround : ITrackQuery
-    {
-        public bool TryQuery(in Vector3 point, out TrackSurfaceSample sample)
-        {
-            sample = new TrackSurfaceSample { Normal = Vector3.UnitZ, GripScale = 1f, Surface = SurfaceType.TarmacDry, MaterialId = SurfaceMaterialId.Asphalt };
-            return true;
-        }
-    }
-
-    /// <summary>Barrière droite et infinie : le demi-espace libre est du côté de la normale.</summary>
-    private sealed class StraightBarrier(Vector2 point, Vector2 normal) : ITrackCollisionQuery
-    {
-        public bool TryQueryCollision(in Vector3 p, float radius, out TrackCollisionSample sample)
-        {
-            sample = new TrackCollisionSample
-            {
-                Normal = new Vector3(normal, 0f), PenetrationMeters = radius - Vector2.Dot(new Vector2(p.X, p.Y) - point, normal),
-                Friction = .5f, Restitution = .07f
-            };
-            return sample.PenetrationMeters > 0;
-        }
-    }
-
-    private static VehicleSimulator Launch(VehicleSpecs specs, DamageMode mode, Impact impact, out VehicleFrame frame)
-    {
-        VehicleSimulator solver = new(new SimulationSetup(specs, new FlatGround(), new StraightBarrier(impact.WallPoint, impact.WallNormal), Damage: mode));
-        float sag = float.Lerp(specs.EstimateStaticRideHeight(false).RideHeightLossMeters,
-            specs.EstimateStaticRideHeight(true).RideHeightLossMeters, specs.FrontWeightDistribution);
-        frame = solver.Reset(new VehicleSpawn(new Vector3(0f, 0f, specs.CenterOfMassHeightMeters - sag),
-            Quaternion.CreateFromAxisAngle(Vector3.UnitZ, impact.YawRad)));
-        float speed = impact.SpeedKph / 3.6f;
-        Vector3 velocity = new(MathF.Cos(impact.HeadingRad) * speed, MathF.Sin(impact.HeadingRad) * speed, 0f);
-        SolverFingerprintScenarios.Launch(solver, specs, velocity, new Vector3(MathF.Cos(impact.YawRad), MathF.Sin(impact.YawRad), 0f));
-        return solver;
-    }
-
     /// <summary>Un choc, du lancement à la fin de <see cref="Impact.Seconds"/> : état de dégâts final (null si non publié) et empreinte de la trajectoire.</summary>
     private static (DamageState? State, string Trajectory) Crash(VehicleSpecs specs, DamageMode mode, Impact impact)
     {
@@ -181,9 +145,6 @@ internal static class DamageScenarios
         return (frame.Presentation.Damage, Convert.ToHexString(hash.GetHashAndReset()));
     }
 
-    private static Impact Frontal(float kph) =>
-        new(kph, 0f, 0f, new Vector2(2.32f + .4f + .05f * kph / 3.6f, 0f), new Vector2(-1f, 0f), 2f);
-
     private static float Sum(in DamageZoneValues values)
     {
         float total = 0;
@@ -196,12 +157,6 @@ internal static class DamageScenarios
         int best = 0;
         for (int i = 1; i < DamageZoneValues.Length; i++) if (values[i] > values[best]) best = i;
         return (DamageZone)best;
-    }
-
-    private static string Describe(DamageState d)
-    {
-        string zones = string.Join(" ", AllZones.Where(z => d.CrushMeters[(int)z] > 0).Select(z => $"{z}={d.CrushMeters[(int)z] * 100:F1}cm"));
-        return $"{d.TotalAbsorbedEnergyJ:F0} J, {d.EventCount} événement(s), {(zones.Length == 0 ? "aucun écrasement" : zones)}";
     }
 
     public static void FrontalImpacts(VehicleSpecs specs)
@@ -521,88 +476,6 @@ internal static class DamageScenarios
 
     // ---- calibration -----------------------------------------------------------------------------------
 
-    internal sealed record LapPeaks(float[] ZoneEventEnergyJ, float MaxTireLoadN, int EventCount, float AbsorbedEnergyJ, bool Finished, float Seconds, bool WheelsIntact = true);
-
-    /// <summary>
-    /// Tour propre en Full piloté par le module d'IA (le <c>LapDriver</c> ne termine pas le tour de Sebring dans l'état actuel du
-    /// solveur, échec préexistant) : maxima par zone de l'énergie d'événement et charge normale maximale d'un pneu.
-    /// </summary>
-    public static LapPeaks MeasureLap(StageSetup stage, VehicleSpecs specs, string vehicleId, string label)
-    {
-        DriverCapability capability = AiDriverScenarios.CapabilityOf(vehicleId, in specs);
-        DrivableCorridor corridor = new(stage);
-        // À RECALIBRER : allure .85 ramenée à .7 sur Sebring, où elle provoque des événements de dégâts.
-        AiDriver driver = new(in specs, RacingLine.Constant(corridor, 0f), capability, .7f);
-        VehicleSimulator simulator = new(new SimulationSetup(specs, stage.Terrain, stage.Terrain, Damage: DamageMode.Full));
-        PhysicsSession session = new(simulator, driver, stage.Course, stage.Terrain);
-        session.Reset(stage.GetSpawn(in specs, out _));
-        float[] peak = new float[DamageZoneValues.Length];
-        float maxLoad = 0;
-        PublishedStep step = default;
-        int limit = (int)(600f * PhysicsSession.ReferenceFrequencyHz);
-        for (int i = 0; i < limit && !step.Stage.IsFinished; i++)
-        {
-            step = session.Advance();
-            PhysicsTelemetry t = simulator.ReadTelemetry();
-            maxLoad = MathF.Max(maxLoad, MathF.Max(MathF.Max(t.FrontLeft.NormalLoadNewtons, t.FrontRight.NormalLoadNewtons),
-                MathF.Max(t.RearLeft.NormalLoadNewtons, t.RearRight.NormalLoadNewtons)));
-            DamageState d = simulator.ReadSnapshot().Damage;
-            for (int z = 0; z < peak.Length; z++) peak[z] = MathF.Max(peak[z], d.LastEventEnergyJ[z]);
-        }
-        DamageState end = simulator.ReadSnapshot().Damage;
-        LapPeaks result = new(peak, maxLoad, end.EventCount, end.TotalAbsorbedEnergyJ, step.Stage.IsFinished, (float)step.Stage.ElapsedSeconds,
-            end.ToeOffsetRad == Vector4.Zero && end.CamberOffsetRad == Vector4.Zero && end.RackOffsetRad == 0f && end.BrokenWheelMask == 0 && end.TireLeakBarPerSecond == Vector4.Zero &&
-            end.EngineDamage01 == 0f && !end.EngineSeized && end.FrontDownforceScale == 1f && end.CoolantFraction01 == 1f);
-        string zones = string.Join(" ", AllZones.Select(z => $"{z}={peak[(int)z]:F0}"));
-        Console.WriteLine($"  Dégâts : {label} : tour propre {result.Seconds:F1} s (terminé : {result.Finished}), {result.EventCount} événement(s), énergie absorbée {result.AbsorbedEnergyJ:F0} J, " +
-            $"énergie max par zone (J) {zones}, charge normale max d'un pneu {maxLoad:F0} N");
-        return result;
-    }
-
-    /// <summary>Choc : énergie d'événement par zone, impulsion m·Δv (N·s) et charge normale maximale d'un pneu.</summary>
-    private static void ReportImpact(VehicleSpecs specs, string label, Impact impact)
-    {
-        VehicleSimulator solver = Launch(specs, DamageMode.Full, impact, out VehicleFrame frame);
-        Vector3 start = frame.State.LinearVelocityMps;
-        float maxLoad = 0, maxEnergy = 0, maxSpeedLoss = 0;
-        float[] peak = new float[DamageZoneValues.Length];
-        for (int i = 0; i < (int)(impact.Seconds * Hz); i++)
-        {
-            frame = solver.Step(1f / Hz, new DriverInputs());
-            PhysicsTelemetry t = solver.ReadTelemetry();
-            maxLoad = MathF.Max(maxLoad, MathF.Max(MathF.Max(t.FrontLeft.NormalLoadNewtons, t.FrontRight.NormalLoadNewtons),
-                MathF.Max(t.RearLeft.NormalLoadNewtons, t.RearRight.NormalLoadNewtons)));
-            maxSpeedLoss = MathF.Max(maxSpeedLoss, (start - frame.State.LinearVelocityMps).Length());
-            for (int z = 0; z < peak.Length; z++) peak[z] = MathF.Max(peak[z], frame.Presentation.Damage!.Value.LastEventEnergyJ[z]);
-        }
-        maxEnergy = peak.Max();
-        string zones = string.Join(" ", AllZones.Where(z => peak[(int)z] > 0).Select(z => $"{z}={peak[(int)z]:F0}"));
-        Console.WriteLine($"  Dégâts : {label} : énergie max par zone (J) {zones}, impulsion {specs.MassKg * maxSpeedLoss:F0} N·s, charge normale max d'un pneu {maxLoad:F0} N, écrasement {Describe(frame.Presentation.Damage!.Value)}");
-    }
-
-    /// <summary>Atterrissage d'un saut de vibreur : chute libre de 0,15 m sur sol plat, sans mur.</summary>
-    private static void ReportLanding(VehicleSpecs specs, float dropMeters)
-    {
-        Impact none = new(0f, 0f, 0f, new Vector2(1000f, 0f), new Vector2(-1f, 0f), 1f);
-        VehicleSimulator solver = new(new SimulationSetup(specs, new FlatGround(), new StraightBarrier(none.WallPoint, none.WallNormal), Damage: DamageMode.Full));
-        float sag = float.Lerp(specs.EstimateStaticRideHeight(false).RideHeightLossMeters,
-            specs.EstimateStaticRideHeight(true).RideHeightLossMeters, specs.FrontWeightDistribution);
-        VehicleFrame frame = solver.Reset(new VehicleSpawn(new Vector3(0f, 0f, specs.CenterOfMassHeightMeters - sag + dropMeters), Quaternion.Identity));
-        float maxLoad = 0;
-        float[] peak = new float[DamageZoneValues.Length];
-        for (int i = 0; i < (int)(1.5f * Hz); i++)
-        {
-            frame = solver.Step(1f / Hz, new DriverInputs());
-            PhysicsTelemetry t = solver.ReadTelemetry();
-            maxLoad = MathF.Max(maxLoad, MathF.Max(MathF.Max(t.FrontLeft.NormalLoadNewtons, t.FrontRight.NormalLoadNewtons),
-                MathF.Max(t.RearLeft.NormalLoadNewtons, t.RearRight.NormalLoadNewtons)));
-            for (int z = 0; z < peak.Length; z++) peak[z] = MathF.Max(peak[z], frame.Presentation.Damage!.Value.LastEventEnergyJ[z]);
-        }
-        string zones = string.Join(" ", AllZones.Where(z => peak[(int)z] > 0).Select(z => $"{z}={peak[(int)z]:F0}"));
-        Console.WriteLine($"  Dégâts : atterrissage après {dropMeters * 100:F0} cm de chute : énergie max par zone (J) {(zones.Length == 0 ? "aucune" : zones)}, " +
-            $"charge normale max d'un pneu {maxLoad:F0} N, {Describe(frame.Presentation.Damage!.Value)}");
-    }
-
     /// <summary>
     /// Calibration de la Porsche. Marge de 1,5 sur le maximum d'un tour propre de Sebring (vibreurs compris) : énergie d'événement
     /// de chaque zone sous son seuil élastique, charge normale des pneus sous <c>bendLoadN</c> ; atterrissage de 15 cm (borne haute
@@ -641,19 +514,6 @@ internal static class DamageScenarios
         float frontal = Sum(Crash(specs, DamageMode.Full, Frontal(60f)).State!.Value.CrushMeters);
         Console.WriteLine($"  Dégâts : écrasement frontal à 60 km/h {frontal * 100:F1} cm");
         Require(frontal is >= .20f and <= .45f, $"écrasement frontal à 60 km/h {frontal:F3} m hors de 0,20 à 0,45 m");
-    }
-
-    /// <summary>Outil <c>--damage-report</c> : tour propre par circuit livré et chocs de référence.</summary>
-    public static void Report(StageSetup stage, string stageName, string vehicleId, VehicleSpecs specs)
-    {
-        MeasureLap(stage, specs, vehicleId, stageName);
-        ReportImpact(specs, "choc frontal 30 km/h", Frontal(30f));
-        ReportImpact(specs, "choc frontal 60 km/h", Frontal(60f));
-        ReportImpact(specs, "choc frontal 100 km/h", Frontal(100f));
-        ReportImpact(specs, "choc latéral perpendiculaire 60 km/h", new(60f, 0f, MathF.PI / 2f, new Vector2(0f, 1.35f), new Vector2(0f, -1f), 2f));
-        ReportLanding(specs, .05f);
-        ReportLanding(specs, .10f);
-        ReportLanding(specs, .15f);
     }
 
     private static ReplayFile RoundTrip(ReplayFile file)
@@ -702,7 +562,7 @@ internal static class DamageScenarios
         for (int i = 0; i < (int)(seconds * Hz); i++)
         {
             frame = solver.Step(1f / Hz, in inputs);
-            if (hold) ChassisContactScenarios.LinearVelocity.SetValue(solver, velocity);
+            if (hold) ChassisContactFields.LinearVelocity.SetValue(solver, velocity);
         }
         PhysicsTelemetry t = solver.ReadTelemetry();
         return new CruiseResult(t.WaterTempC, t.Aero?.FrontDownforceNewtons ?? 0f, t.Aero?.DragNewtons ?? 0f,

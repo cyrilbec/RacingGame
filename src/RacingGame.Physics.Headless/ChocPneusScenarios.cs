@@ -1,3 +1,4 @@
+using RacingGame.Harness;
 using System.Numerics;
 using RacingGame.Frontend;
 using RacingGame.Physics.Configuration;
@@ -78,7 +79,7 @@ internal static class ChocPneusScenarios
             gap = MathF.Min(gap, Vector3.Dot(c - barrier.FaceMeters, n) - r);
         }
         session.Reset(new(Pose(4f - (gap - .5f)), heading));
-        ChassisContactScenarios.LinearVelocity.SetValue(solver, v0 * -n);
+        ChassisContactFields.LinearVelocity.SetValue(solver, v0 * -n);
 
         int barrierIndex = soft ? Array.FindIndex(stage.TireBarriers.OrderBy(x => x.Id, StringComparer.Ordinal).ToArray(), x => x.Id == BarrierId) : -1;
         float dt = 1f / Hz;
