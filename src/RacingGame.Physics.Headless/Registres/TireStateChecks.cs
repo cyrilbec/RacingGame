@@ -39,7 +39,6 @@ internal static class TireStateChecks
         c.Bench("plats de pneu : coût par pas à 4 000 Hz (Porsche 992)", () => CostBench.FlatSpot(c.LoadSpecs(c.PorscheConfigPath)));
         c.Run("plats de pneu : charge au roulement (Porsche 992)", () => TireFlatSpotScenarios.RollingLoad(c.LoadSpecs(c.PorscheConfigPath)));
         c.Run("plats de pneu : ressenti au volant et dans l’habitacle (Porsche 992)", () => TireFlatSpotScenarios.SteeringCue(c.LoadSpecs(c.PorscheConfigPath)));
-        c.Run("mouvement caméra : hôte (décalage de pose par vue, intensité 0 au bit, habitacle stable sur terrain plat)", CameraMotionScenarios.VerifyHost);
         c.Run("peluche capybara : repos, virage, freinage, oscillation, fil détendu, vrille, contacts, reproductibilité", () =>
         {
             KeychainScenarios.RestAndDirections();

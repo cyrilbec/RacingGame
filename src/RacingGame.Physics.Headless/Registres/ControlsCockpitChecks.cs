@@ -24,7 +24,6 @@ internal static class ControlsCockpitChecks
         c.Run("runtime DirectInput : cadence configurée, statut et arrêt du travailleur", DirectInputRuntimeScenarios.VerifySimulatedLifecycle);
         c.Bench("boucle pilote : retard des axes par l'image", PilotAxisDelayBench.AxisDelayThroughImage);
         c.Bench("boucle pilote : retard des axes rapides", PilotAxisDelayBench.AxisDelayThroughFastChannel);
-        c.Run("temps réel : zéro allocation sur le thread de simulation (session complète)", RealtimeAllocationScenarios.SimulationThread);
         c.Run("temps réel : zéro allocation du worker FFB", RealtimeAllocationScenarios.ForceFeedbackWorker);
         c.Run("temps réel : zéro allocation de la boucle sur la minuterie réelle", () => RealtimeAllocationScenarios.RealDeadlineWaiter(c.LoadSpecs(c.PorscheConfigPath)));
         c.Bench("temps réel : peloton de 31 adversaires, tous du mode nouveau, 1 000 Hz, sec puis pluie et gomme, série et 2 travailleurs", () => RealtimeBench.Peloton(c.PackagesDirectory, c.Sebring()));

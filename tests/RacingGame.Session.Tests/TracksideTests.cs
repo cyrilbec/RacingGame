@@ -41,12 +41,6 @@ public sealed class TracksideTests
         TireBarrierCullingScenarios.Fingerprint(Stages, HarnessLoader.LoadConfiguration(TestPaths.VehicleManifest(TestVehicles.ReferenceId)), TestVehicles.Specs(TestVehicles.ReferenceId));
     }
 
-    [Fact(DisplayName = "barrières pneus : TireBarrierOptionOff")]
-    public void TireBarrierOptionScenarios_Off()
-    {
-        TireBarrierOptionScenarios.Off(Path.Combine(Stages, "sebring"), HarnessLoader.LoadConfiguration(TestPaths.VehicleManifest(TestVehicles.ReferenceId)), TestVehicles.Specs(TestVehicles.ReferenceId));
-    }
-
     [Fact(DisplayName = "barrières pneus : cycle passif et jonction")]
     public void TireBarrierScenarios_CycleAndJunction()
     {

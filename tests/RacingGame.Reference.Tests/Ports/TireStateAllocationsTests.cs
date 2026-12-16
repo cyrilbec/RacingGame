@@ -24,4 +24,10 @@ public sealed class TireStateAllocationsTests
     {
         TireFlatSpotScenarios.StepAllocation(TestVehicles.Specs(TestVehicles.ReferenceId));
     }
+
+    [Fact(DisplayName = "mouvement caméra : hôte (décalage de pose par vue, intensité 0 au bit, habitacle stable sur terrain plat)")]
+    public void CameraMotionScenarios_VerifyHost()
+    {
+        CameraMotionScenarios.VerifyHost();
+    }
 }

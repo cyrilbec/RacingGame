@@ -3,7 +3,7 @@ using System.Numerics;
 using RacingGame.Frontend.Scene;
 using RacingGame.Host;
 
-namespace RacingGame.Physics.Headless;
+namespace RacingGame.Reference.Tests;
 
 /// <summary>
 /// Plan 79, « l'hôte calcule : équivalence » : chaque valeur publiée par l'hôte vaut la valeur de référence de

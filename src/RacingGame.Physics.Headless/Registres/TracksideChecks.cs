@@ -22,15 +22,12 @@ internal static class TracksideChecks
     {
         c.Run("barrières pneus : contacts et butée", () => TireBarrierScenarios.Contact(c.LoadSpecs(c.PorscheConfigPath), c.Sebring()));
         c.Run("barrières pneus : état partagé et reset", () => TireBarrierScenarios.SharedAndReset(c.LoadSpecs(c.PorscheConfigPath), c.Sebring()));
-        c.Run("barrières pneus : empreinte sans configuration", () => TireBarrierScenarios.UnconfiguredFingerprint(c.LoadSpecs(c.PorscheConfigPath), c.Sebring()));
-        c.Run("mobiles bord de piste : empreinte sans configuration", () => MobileObjectScenarios.UnconfiguredFingerprint(c.LoadSpecs(c.PorscheConfigPath), c.Sebring()));
         c.Run("bord de piste : ConeProjete", () => BordDePisteScenarios.ConeProjete(Path.Combine(c.StagesDirectory, "sebring")));
         c.Run("bord de piste : PlotPercuteParRoue", () => BordDePisteScenarios.PlotPercuteParRoue(Path.Combine(c.StagesDirectory, "sebring"), c.LoadSpecs(c.VehicleManifest("indycar_2026_road"))));
         c.Run("bord de piste : PanneauCasseRapide", () => BordDePisteScenarios.PanneauCasseRapide(Path.Combine(c.StagesDirectory, "sebring")));
         c.Run("bordpiste : table de liaison (rang, parent, famille, clip, liaisons)", TracksideBindingScenarios.Table);
         foreach (int hz in new[] { 1000, 2000 })
             c.Bench($"barrières pneus : cadence chargée {hz} Hz", () => RealtimeBench.TireBarrierCadence(c.LoadSpecs(c.PorscheConfigPath), hz));
-        c.Run("pilote Sebring : rejeu à 60 et 144 images/s", () => TracksidePilotScenarios.Replay(c.LoadSpecs(c.PorscheConfigPath), c.Sebring()));
         foreach (int hz in new[] { 1000, 2000 })
         foreach (bool loaded in new[] { false, true })
             c.Bench($"pilote Sebring {hz} Hz {(loaded ? "chargé" : "référence")}",

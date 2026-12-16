@@ -23,4 +23,10 @@ public sealed class TerrainWildlifeTests
     {
         TrackWaterScenarios.Verify();
     }
+
+    [Fact(DisplayName = "météo et rejeu : averse x20 enregistrée puis rejouée (solveur et eau), replay sec sans champ, composé inconnu refusé")]
+    public void WeatherReplayScenarios_Verify()
+    {
+        WeatherReplayScenarios.Verify(TestPaths.VehicleManifest(TestVehicles.ReferenceId));
+    }
 }

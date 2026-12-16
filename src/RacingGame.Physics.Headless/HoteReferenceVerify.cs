@@ -1,9 +1,6 @@
 using static RacingGame.Harness.FrontiereClientScenarios;
 using System.Diagnostics;
 using System.Globalization;
-using System.Reflection;
-using System.Runtime.CompilerServices;
-using System.Runtime.InteropServices;
 using System.Text;
 using RacingGame.Host;
 
@@ -14,10 +11,8 @@ namespace RacingGame.Physics.Headless;
 /// à l'image 300) dont l'empreinte de chaque champ de premier niveau de <see cref="FrameView"/>, image par image, égale le fichier de
 /// référence capturé sur l'hôte avant la modularisation. La référence, le masque et la séquence ne changent plus après le prompt 01.
 /// </summary>
-internal static class HoteReferenceScenarios
+internal static class HoteReferenceVerify
 {
-    internal const int Frames = 600, ResetFrame = 300;
-
     /// <summary>Champs écartés de la comparaison, constitués en jouant deux fois la séquence (chaque entrée avec sa raison).</summary>
     private static readonly Dictionary<string, string> Masked = new()
     {
@@ -25,13 +20,9 @@ internal static class HoteReferenceScenarios
         ["Scatter"] = "billes et débris de bord de piste : diffèrent entre deux passages à partir de l'image 463 (137 images ; cause non élucidée, sans doute un calcul asynchrone)",
     };
 
-    internal sealed record Field(string Name, int Offset, int Size);
-
-    internal sealed record Sequence(ulong[][] Hashes, string[] Names, double TickMeanMicros, double TickP99Micros, double TickBytesPerCall, double SamplesBytesPerCall);
-
     public static void Verify()
     {
-        Sequence run = FrontiereClientHote.PlayHoteReference();
+        HoteReferenceScenarios.Sequence run = FrontiereClientHote.PlayHoteReference();
         Console.WriteLine($"  hôte : Tick moyen {run.TickMeanMicros:F1} µs, p99 {run.TickP99Micros:F1} µs, {run.TickBytesPerCall:F1} octets par Tick ; ControlsService.Update (RefreshSamples) {run.SamplesBytesPerCall:F1} octets par appel");
         string path = ReferencePath();
         if (Environment.GetEnvironmentVariable("RG_HOTE_REFERENCE") == "write")
@@ -42,8 +33,8 @@ internal static class HoteReferenceScenarios
         }
         if (!File.Exists(path)) throw new InvalidOperationException($"fichier de référence absent : {path} (RG_HOTE_REFERENCE=write au prompt 01 seulement)");
         string[] lines = File.ReadAllLines(path);
-        if (lines.Length != Frames) throw new InvalidOperationException($"référence de {lines.Length} images, attendu {Frames}");
-        for (int frame = 0; frame < Frames; frame++)
+        if (lines.Length != HoteReferenceScenarios.Frames) throw new InvalidOperationException($"référence de {lines.Length} images, attendu {HoteReferenceScenarios.Frames}");
+        for (int frame = 0; frame < HoteReferenceScenarios.Frames; frame++)
         {
             string[] parts = lines[frame].Split(' ');
             if (parts[0] != frame.ToString(CultureInfo.InvariantCulture)) throw new InvalidOperationException($"référence : image {parts[0]} à la ligne {frame}");
@@ -61,7 +52,7 @@ internal static class HoteReferenceScenarios
 
     private static string ReferencePath() => Path.Combine(Path.GetDirectoryName(GameHostScenarios.FindClientRoot())!, "src", "RacingGame.Physics.Headless", "testdata", "hote-reference.txt");
 
-    private static void Write(string path, Sequence run)
+    private static void Write(string path, HoteReferenceScenarios.Sequence run)
     {
         string root = Path.GetDirectoryName(GameHostScenarios.FindClientRoot())!;
         ProcessStartInfo info = new("git", "status --porcelain -- src/RacingGame.Host") { WorkingDirectory = root, RedirectStandardOutput = true };
@@ -72,7 +63,7 @@ internal static class HoteReferenceScenarios
             if (changes.Trim().Length != 0) throw new InvalidOperationException("référence refusée : src/RacingGame.Host a des modifications non commitées");
         }
         StringBuilder text = new();
-        for (int frame = 0; frame < Frames; frame++)
+        for (int frame = 0; frame < HoteReferenceScenarios.Frames; frame++)
         {
             text.Append(frame.ToString(CultureInfo.InvariantCulture));
             for (int f = 0; f < run.Names.Length; f++) text.Append(' ').Append(run.Names[f]).Append('=').Append(run.Hashes[frame][f].ToString("x16", CultureInfo.InvariantCulture));
@@ -80,40 +71,6 @@ internal static class HoteReferenceScenarios
         }
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
         File.WriteAllText(path, text.ToString());
-    }
-
-    private static int SizeOf<T>() => Unsafe.SizeOf<T>();
-
-    internal static List<Field> FieldsOf()
-    {
-        MethodInfo size = typeof(HoteReferenceScenarios).GetMethod(nameof(SizeOf), BindingFlags.NonPublic | BindingFlags.Static)!;
-        List<Field> fields = [];
-        foreach (FieldInfo field in typeof(FrameView).GetFields(BindingFlags.Public | BindingFlags.Instance))
-            fields.Add(new(field.Name, (int)Marshal.OffsetOf<FrameView>(field.Name), (int)size.MakeGenericMethod(field.FieldType).Invoke(null, null)!));
-        return fields;
-    }
-
-    /// <summary>FNV-1a 64 bits des octets de chaque champ de premier niveau, dans l'ordre de déclaration.</summary>
-    internal static ulong[] Fingerprint(List<Field> fields, in FrameView view)
-    {
-        ReadOnlySpan<byte> bytes = MemoryMarshal.AsBytes(MemoryMarshal.CreateReadOnlySpan(in view, 1));
-        ulong[] hashes = new ulong[fields.Count];
-        for (int i = 0; i < fields.Count; i++)
-        {
-            ulong hash = 14695981039346656037UL;
-            foreach (byte b in bytes.Slice(fields[i].Offset, fields[i].Size)) hash = (hash ^ b) * 1099511628211UL;
-            hashes[i] = hash;
-        }
-        return hashes;
-    }
-
-    internal static Sequence Summarize(List<Field> fields, List<ulong[]> hashes, List<double> tickMicros, long tickBytes, long sampleBytes, int measured) =>
-        new([.. hashes], [.. fields.Select(f => f.Name)], tickMicros.Average(), Percentile99(tickMicros), tickBytes / (double)measured, sampleBytes / (double)measured);
-
-    private static double Percentile99(List<double> values)
-    {
-        double[] sorted = [.. values.Order()];
-        return sorted[(int)Math.Ceiling(sorted.Length * .99) - 1];
     }
 }
 

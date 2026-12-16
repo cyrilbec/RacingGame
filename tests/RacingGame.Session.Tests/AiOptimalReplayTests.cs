@@ -11,12 +11,6 @@ public sealed class AiOptimalReplayTests
 {
     private static readonly string Stages = Path.Combine(TestPaths.Content, "stages");
 
-    [Fact(DisplayName = "pas léger : identique au bit à Step (dix manœuvres de l'empreinte, 400 et 1 000 Hz)")]
-    public void PasLegerScenarios_Verify()
-    {
-        PasLegerScenarios.Verify(TestVehicles.Specs(TestVehicles.ReferenceId));
-    }
-
     [Fact(DisplayName = "session : pas léger identique au bit (joueur, 5 adversaires, essuie-glaces, 400, 1 000 et 2 000 Hz)")]
     public void PasLegerScenarios_VerifySession()
     {

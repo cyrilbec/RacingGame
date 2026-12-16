@@ -20,10 +20,7 @@ internal static class RecordingDamageChecks
 {
     public static void Register(SuiteContext c)
     {
-        c.Run("enregistrement : tour du joueur rejoué à l'identique", () => RecordingScenarios.ReplayedIdentically(c.LoadConfiguration(c.PorscheConfigPath), c.LoadSpecs(c.PorscheConfigPath)));
         c.Run("enregistrement : hôte (essai de plus de 0,5 s écrit sous replays/, rechargé avec un verdict Exact)", RecordingScenarios.HostWritesLap);
-        c.Run("Dégâts : mode dans le rejeu v3, version 2 refusée, mode transmis au solveur", () =>
-            DamageScenarios.ReplayMode(c.LoadConfiguration(c.PorscheConfigPath), c.LoadSpecs(c.PorscheConfigPath), c.Sebring()));
         c.Run("Dégâts : calibration Porsche (tour propre de Sebring mesuré sans verdict, à recalibrer ; atterrissage, écrasement frontal à 60 km/h)", () =>
             DamageScenarios.PorscheCalibration(c.Sebring(), c.ReferenceVehicle, c.LoadSpecs(c.PorscheConfigPath)));
         c.Run("Dégâts : calibration Mercedes-AMG GT3 (tour propre de Sebring mesuré sans verdict, à recalibrer ; frontal 60 km/h entre 0,20 et 0,45 m)", () =>

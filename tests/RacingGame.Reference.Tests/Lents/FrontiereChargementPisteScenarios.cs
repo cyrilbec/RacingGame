@@ -9,7 +9,7 @@ using RacingGame.Physics.Weather;
 using RacingGame.Session;
 using RacingGame.Session.Replay;
 
-namespace RacingGame.Host.Tests;
+namespace RacingGame.Reference.Tests;
 
 /// <summary>
 /// Équivalence du chargement de la piste : longueur du parcours, points de contrôle, grilles de gomme et d'eau,

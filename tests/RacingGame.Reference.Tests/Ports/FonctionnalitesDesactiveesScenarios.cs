@@ -7,7 +7,7 @@ using RacingGame.Host.Features;
 using RacingGame.Physics.Contracts;
 using RacingGame.Session;
 
-namespace RacingGame.Physics.Headless;
+namespace RacingGame.Reference.Tests;
 
 /// <summary>
 /// « fonctionnalités : désactivées » (plan 118) : session du client factice avec tout ce qui s'éteint éteint (adversaires, eau, saisons,

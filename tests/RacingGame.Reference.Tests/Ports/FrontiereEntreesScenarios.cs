@@ -9,7 +9,7 @@ using RacingGame.Physics.Contracts;
 using RacingGame.Session.Replay;
 using ReplayCommand = RacingGame.Host.ReplayCommand;
 
-namespace RacingGame.Physics.Headless;
+namespace RacingGame.Reference.Tests;
 
 /// <summary>
 /// Équivalence des entrées : <see cref="HostCommands"/> donne le même état d'hôte que les appels directs sur

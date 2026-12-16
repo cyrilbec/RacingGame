@@ -1,10 +1,11 @@
+using RacingGame.Physics;
 using System.Numerics;
 using RacingGame.Physics.Configuration;
 using RacingGame.Physics.Contracts;
 using RacingGame.Physics.Track;
 using RacingGame.Session;
 
-namespace RacingGame.Physics.Headless;
+namespace RacingGame.Reference.Tests;
 
 internal static class StageSetupScenarios
 {

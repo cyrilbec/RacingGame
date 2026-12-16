@@ -1,13 +1,14 @@
+using RacingGame.Physics;
 using System.Numerics;
 using RacingGame.Physics.Contracts;
 using RacingGame.Physics.Track;
 using RacingGame.Session;
 
-namespace RacingGame.Physics.Headless;
+namespace RacingGame.Harness;
 
-internal static class TracksidePilotScenarios
+public static class TracksidePilotScenarios
 {
-    internal static PhysicsSession Create(VehicleSpecs specs, StageSetup stage, int hz, bool loaded, out VehicleSpawn spawn, float throttle = .6f)
+    public static PhysicsSession Create(VehicleSpecs specs, StageSetup stage, int hz, bool loaded, out VehicleSpawn spawn, float throttle = .6f)
     {
         FlatTrack surface = new(SurfaceType.TarmacDry);
         SimulationSetup setup = new(specs, surface);
@@ -30,7 +31,7 @@ internal static class TracksidePilotScenarios
         return session;
     }
 
-    internal static void Replay(VehicleSpecs specs, StageSetup stage)
+    public static void Replay(VehicleSpecs specs, StageSetup stage)
     {
         const int hz = 1000;
         var slow = Sample(60);

@@ -86,12 +86,6 @@ public sealed class RubberSurfaceTests
         SpoolDifferentialScenarios.Manifest(TestPaths.VehicleManifest("2024_porsche_992_gt3_r"));
     }
 
-    [Fact(DisplayName = "banc de limite : déterminisme, pneu synthétique, signes et mesures finies")]
-    public void LimitBenchScenarios_Invariants()
-    {
-        LimitBenchScenarios.Invariants(HarnessLoader.LoadConfiguration(TestPaths.VehicleManifest(TestVehicles.ReferenceId)));
-    }
-
     [Fact(DisplayName = "direction IndyCar : rapport réel conforme au manifeste et poids du volant sans assistance")]
     public void IndyCarSteeringScenarios_Verify()
     {
@@ -109,15 +103,6 @@ public sealed class RubberSurfaceTests
     {
         CalibrationQss.LoadStage ??= () => HarnessLoader.LoadStage(Path.Combine(TestPaths.Content, "stages"), "sebring");
         CalibrationTargetScenarios.BlockingBands(TestPaths.Vehicles);
-    }
-
-    public static IEnumerable<object[]> LimitBenchScenarios_VerifyCas() => new[] { TestVehicles.ReferenceId, TestVehicles.SecondId, "porsche_992_gt3_cup" }.Select(id => new object[] { id });
-
-    [Theory(DisplayName = "banc de limite : {0}")]
-    [MemberData(nameof(LimitBenchScenarios_VerifyCas))]
-    public void LimitBenchScenarios_Verify(string limitId)
-    {
-        LimitBenchScenarios.Verify(limitId, HarnessLoader.LoadConfiguration(TestPaths.VehicleManifest(limitId)));
     }
 
     public static IEnumerable<object[]> LimitBenchScenarios_StraightNoiseCas() => new[] { TestVehicles.ReferenceId, "porsche_992_gt3_cup" }.Select(id => new object[] { id });

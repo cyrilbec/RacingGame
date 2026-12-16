@@ -3,7 +3,6 @@
 Cadence physique à 400 Hz : fenêtre stable entre deux lectures
 Dégâts : calibration Mercedes-AMG GT3 (tour propre de Sebring mesuré sans verdict, à recalibrer ; frontal 60 km/h entre 0,20 et 0,45 m)
 Dégâts : calibration Porsche (tour propre de Sebring mesuré sans verdict, à recalibrer ; atterrissage, écrasement frontal à 60 km/h)
-Dégâts : mode dans le rejeu v3, version 2 refusée, mode transmis au solveur
 FFB : processeur injecté (runtime simulé, profil, repli)
 Fréquence FFB temps réel : 2 000/1 000 Hz un envoi par lot, 400/360 Hz sans lot sauté
 Fréquence physique 2 000 Hz : lots de 2 pas, cadencement en temps virtuel, replays 2 000 et 400 Hz (Porsche 992)
@@ -22,19 +21,11 @@ Porsche 992 GT3 R : volant lâché stable par la mécanique de direction seule (
 Porsche 992 GT3 R : volant lâché stable par la mécanique de direction seule (le processeur n’ajoute plus rien) à 250 km/h
 Porsche 992 GT3 R : volant lâché stable par la mécanique de direction seule (le processeur n’ajoute plus rien) à 50 km/h
 Rattrapage borné après un retard à 400 Hz
-Replay : le décorateur d’enregistrement est transparent, la source rejoue pas à pas (Mercedes-AMG GT3)
-Replay : le décorateur d’enregistrement est transparent, la source rejoue pas à pas (Porsche 992)
-Replay : un tour de l’ovale piloté par l’IA, écrit, relu et re-simulé à l’identique (Mercedes-AMG GT3)
-Replay : un tour de l’ovale piloté par l’IA, écrit, relu et re-simulé à l’identique (Porsche 992)
 Sebring : chemins, vibreurs, stands et tour à 400 Hz
 Sebring : vibrations de l’habitacle sur le premier vibreur en ligne droite
 adversaires : charge sur circuit (31 adversaires, gomme et eau, 2 000 Hz, en peloton, sans seuil)
 adversaires : charge sur circuit (31 adversaires, gomme et eau, 2 000 Hz, réparti, sans seuil)
 adversaires : grille IA (5 adversaires à AiDriver derrière le joueur, 60 s, états finis, 3 à plus de 450 m et toutes à plus de 300 m)
-adversaires : solo identique (0 adversaire, liste vide, empreinte et état de la session)
-adversaires parallèles : identiques au bit à la série (30 adversaires IA, circuit, gomme et eau sous pluie, 2 000 Hz, 3 s)
-adversaires parallèles : identiques au bit à la série (31 adversaires IA dont un hors route, série forcée, mêmes conditions)
-assemblage partagé de la piste et de la pose de départ
 autobloquant à rampes : manifeste
 autobloquant à rampes : virage lent en traction
 aérodynamique : sillage, coût de ComputeWakes avec 32 voitures (AVERT au-delà de 10 µs par pas)
@@ -57,7 +48,6 @@ banc réel : porsche_992_gt3_cup
 barrières pneus : cadence chargée 1000 Hz
 barrières pneus : cadence chargée 2000 Hz
 barrières pneus : contacts et butée
-barrières pneus : empreinte sans configuration
 barrières pneus : état partagé et reset
 bord de piste : ConeProjete
 bord de piste : PanneauCasseRapide
@@ -101,7 +91,6 @@ débris : adhérence en virage
 débris : retour sur piste et balayage
 eau sur la piste : coût de Step et zéro allocation
 enregistrement : hôte (essai de plus de 0,5 s écrit sous replays/, rechargé avec un verdict Exact)
-enregistrement : tour du joueur rejoué à l'identique
 essuie-glaces : données du moteur (rotor, courant, événements)
 essuie-glaces : frottement (repos, vitesse, adhérence-glissement, décollage, indépendance, sans allocation)
 essuie-glaces : moteur, tringlerie, parking, intermittent, balayage, deux balais, Off = passif
@@ -109,7 +98,6 @@ essuie-glaces : session physique (mode de la commande, balais publiés, file aud
 fiche cible comportementale : tour de Sebring (Porsche 992, bandes estimées)
 filtrage du reset et arrêt du thread temps réel
 filtre RG_ONLY : plusieurs fragments, casse ignorée, aucun contrôle retenu = échec
-fonctionnalités : désactivées (adversaires, eau, saisons, billes, oiseaux, audio, traces, dégâts éteints : aucun module composé, 0 octet par Tick, blocs à default, solveur identique à la session aux modules de présentation allumés)
 franchissements chronométrés et reset de la spéciale
 frontière : adversaires (GameHost avec 3 adversaires : OpponentCount, SessionInfo.Opponents, poses finies, roues, 0 octet par Tick)
 frontière : caméra libre (W, Tab, bouton secondaire)
@@ -119,24 +107,16 @@ frontière : refus de rapport (motif publié dans FrameView.GearDiagnostic et Ho
 frontière : rejeu (Espace, PageUp, PageDown, Retour arrière)
 frontière : rejeu refusé au lancement (erreur rendue par la session, aucun processus démarré)
 frontière : écrivain unique (chaque champ de premier niveau de FrameView a un seul écrivain : table statique disjointe, octets modifiés par chaque Publish déclarés, table fictive à deux écrivains refusée)
-frontière : équivalence entrées (actions, caméra libre, ancrages, pose affichée, vitesse, rejeu, file d'événements, jumelles par réflexion ; 0 octet par appel)
-frontière : équivalence gomme et eau (textures publiées contre FoldRubber et FoldWater, taille et format, maillage prêt, Tick sans allocation)
-frontière : équivalence pilote et vue (torse, tête, angles et ViewMotionPercent à 0, 100 et 200 % contre DriverBodyDynamics)
-frontière : équivalence rejeu et catalogues (véhicules, spéciales, scène visuelle, repère de Godot, verdicts de rejeu : exact, 2 avertissements, 2 refus, 5 erreurs)
 fréquences configurées 400/800/1000/2000 Hz, temps, reset et pause
 garde-fous : builds négatifs de G1 à G7 et témoins conformes
 gel : gel.txt égal au registre
 glisse avant de se retourner : cercle de 35 m à vitesse croissante, inclinaison sous 12° (quatre voitures)
 glisse avant de se retourner : replay du joueur, IndyCar au virage 6 de Long Beach (commandes rejouées, inclinaison sous 12°)
 gomme : adhérence en virage établi
-gomme : tour enregistré et rejoué
 gomme Sebring : carte de référence et distribution
-host : gamehost (Create, Start, 120 Tick, zéro allocation, Dispose sans thread, empreinte au bit contre SessionComposer)
-host : gamehost, peluche (volumes de contact renvoyés à chaque image : même état qu'après un envoi unique)
 hôte : adversaires IA roulent (GameHost avec 2 adversaires et la capacité de conduite : plus de 30 m depuis la grille en 5 s, 0 octet par Tick)
 hôte : coût par module (séquence de référence, p99 et part du Tick par module ; AVERT au-delà du budget de HostFeatureEntry)
 hôte : vue rejouée identique (session de pluie, deux adversaires, oiseaux, 600 images, changement d'essai à l'image 300 ; empreinte de chaque champ de FrameView égale à testdata/hote-reference.txt hors masque)
-l'hôte calcule : équivalence (valeurs publiées = références du plan 79, session Base+ image 400 et commandes hors image)
 lien : autonome (sans lien)
 lien : dialogue (hello, welcome, pid et poignées de fenêtre)
 lien : options à distance (state, Set distant, id inconnu, réglage au volant)
@@ -147,10 +127,7 @@ lien : rupture (launcher détruit en PausedInLauncher)
 lien : session liée (EngineSession à démarreur simulé)
 limiteur de vitesse de stand
 long_beach : franchissements chronométrés et rejeu de la spéciale
-mobiles bord de piste : empreinte sans configuration
 mode photo : optique et état
-mouvement caméra : hôte (décalage de pose par vue, intensité 0 au bit, habitacle stable sur terrain plat)
-météo et rejeu : averse x20 enregistrée puis rejouée (solveur et eau), replay sec sans champ, composé inconnu refusé
 natif : API C (exports par pointeurs de fonctions : cycle, erreurs -1, -2, -3, journal)
 natif : ancrages de caméra (rg_host_set_anchors = HostCommands.SetAnchors, vue intérieure atteinte par un client natif)
 natif : balais d'essuie-glace (rg_host_set_wiper_geometry avant le départ, blade_count et angle publiés pour chaque voiture, refus)
@@ -188,7 +165,6 @@ pilote Sebring 1000 Hz chargé
 pilote Sebring 1000 Hz référence
 pilote Sebring 2000 Hz chargé
 pilote Sebring 2000 Hz référence
-pilote Sebring : rejeu à 60 et 144 images/s
 plats de pneu : charge au roulement (Porsche 992)
 plats de pneu : coût par pas à 4 000 Hz (Porsche 992)
 plats de pneu : formation au blocage (Porsche 992)
@@ -211,9 +187,7 @@ temps réel : peloton de 31 adversaires, tous du mode nouveau, 1 000 Hz, sec pui
 temps réel : pire cas du retard à 1 000 Hz
 temps réel : zéro allocation de la boucle sur la minuterie réelle
 temps réel : zéro allocation du worker FFB
-temps réel : zéro allocation sur le thread de simulation (session complète)
 températures moteur et alarme
-terrain : requête par emprise identique au bit et majorant des hauteurs (sondes de caisse)
 thermique pneu : chauffe sur Sebring (départ à froid, 3 tours d'échauffement)
 traces de glisse mode nouveau : voiture dont la saturation publiée est plafonnée à 1, mêmes règles (appui tenu sans trace, sortie large et roue bloquée marquent)
 vent : IA par orage (tour complet de Sebring en Storm de travers, sans sortie ni abandon)

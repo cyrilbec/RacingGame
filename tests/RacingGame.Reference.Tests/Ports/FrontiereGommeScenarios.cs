@@ -6,7 +6,7 @@ using RacingGame.Physics.Weather;
 using RacingGame.Session;
 using RacingGame.Session.Replay;
 
-namespace RacingGame.Physics.Headless;
+namespace RacingGame.Reference.Tests;
 
 /// <summary>
 /// Équivalence de la gomme et de l'eau : sur la spéciale par défaut, les octets de

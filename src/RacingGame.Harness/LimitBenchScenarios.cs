@@ -4,10 +4,10 @@ using RacingGame.Physics.Configuration;
 using RacingGame.Physics.Contracts;
 using RacingGame.Physics.Track;
 
-namespace RacingGame.Physics.Tests;
+namespace RacingGame.Harness;
 
 /// <summary>Banc de limite : contrôle des mesures L1-L12 et invariants du banc.</summary>
-internal static class LimitBenchScenarios
+public static class LimitBenchScenarios
 {
     private static readonly CultureInfo C = CultureInfo.InvariantCulture;
 

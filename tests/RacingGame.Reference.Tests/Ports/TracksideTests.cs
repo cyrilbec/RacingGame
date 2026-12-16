@@ -35,4 +35,22 @@ public sealed class TracksideTests
     {
         BordDePisteScenarios.DebrisAbsentSansObjet();
     }
+
+    [Fact(DisplayName = "barrières pneus : empreinte sans configuration")]
+    public void TireBarrierScenarios_UnconfiguredFingerprint()
+    {
+        TireBarrierScenarios.UnconfiguredFingerprint(TestVehicles.Specs(TestVehicles.ReferenceId), SebringFixture.Stage.Value);
+    }
+
+    [Fact(DisplayName = "mobiles bord de piste : empreinte sans configuration")]
+    public void MobileObjectScenarios_UnconfiguredFingerprint()
+    {
+        MobileObjectScenarios.UnconfiguredFingerprint(TestVehicles.Specs(TestVehicles.ReferenceId), SebringFixture.Stage.Value);
+    }
+
+    [Fact(DisplayName = "pilote Sebring : rejeu à 60 et 144 images/s")]
+    public void TracksidePilotScenarios_Replay()
+    {
+        TracksidePilotScenarios.Replay(TestVehicles.Specs(TestVehicles.ReferenceId), SebringFixture.Stage.Value);
+    }
 }

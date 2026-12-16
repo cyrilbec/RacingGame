@@ -129,7 +129,6 @@ FrontiereClientChecks.Register(c);
 FrontierePresentationChecks.Register(c);
 MateriauxNativeChecks.Register(c);
 ImpactAudioChecks.Register(c);
-AiOptimalReplayChecks.Register(c);
 RecordingDamageChecks.Register(c);
 AeroChecks.Register(c);
 PowertrainChecks.Register(c);

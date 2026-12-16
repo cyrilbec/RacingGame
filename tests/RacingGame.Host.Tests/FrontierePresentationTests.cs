@@ -20,12 +20,6 @@ public sealed class FrontierePresentationTests
         FrontiereChargementScenarios.Verify();
     }
 
-    [Fact(DisplayName = "frontière : équivalence chargement piste (longueur, points de contrôle, grilles de gomme et d'eau, maillage de superposition, météo programmée, composé)")]
-    public void FrontiereChargementPisteScenarios_Verify()
-    {
-        FrontiereChargementPisteScenarios.Verify();
-    }
-
     [Fact(DisplayName = "frontière : équivalence caisse (vitesse angulaire et carrossage des roues, mouvement de caisse, drapeaux, hub, repli sans vitesse mesurée ; 600 images)")]
     public void FrontiereCaisseScenarios_Verify()
     {

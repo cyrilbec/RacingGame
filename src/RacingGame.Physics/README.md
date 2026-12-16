@@ -417,7 +417,7 @@ En `DamageMode.Full`, `AdvanceChassis` et `FindChassisImpact` lisent une copie p
 
 | Changement | Code et scénario à vérifier |
 |---|---|
-| Déplacer une jonction ou libérer un passage | Le package contient les obstacles (`obstacles.json`). [Vérifications de piste](../RacingGame.Physics.Headless/StageSetupScenarios.cs) · [Outil de caisse](../RacingGame.DevTools/ChassisContactScenariosTool.cs) |
+| Déplacer une jonction ou libérer un passage | Le package contient les obstacles (`obstacles.json`). [Vérifications de piste](../../tests/RacingGame.Reference.Tests/Ports/StageSetupScenarios.cs) · [Outil de caisse](../RacingGame.DevTools/ChassisContactScenariosTool.cs) |
 | Modifier la détection continue | `StageCollisionQuery.SweepSolid` teste la géométrie et `ChassisSphereSweep` définit la trajectoire. Les essais `--chassis metrics` (frontal, angle à deux appuis, glissière, bord mince, frottement soutenu) contrôlent la pénétration, la translation, la rotation et le passage proche libre ; ils demandent une spéciale avec un mur et une glissière, absents d'Imola. [Balayage](Track/StageCollisionQuery.cs) · [Outil de caisse](../RacingGame.DevTools/ChassisContactScenariosTool.cs) |
 | Modifier la réponse ou la répartition des forces | `VehicleSimulator.Chassis.cs` contient le solveur. [Solveur](VehicleSimulator.Chassis.cs) · [Outil de caisse](../RacingGame.DevTools/ChassisContactScenariosTool.cs) |
 

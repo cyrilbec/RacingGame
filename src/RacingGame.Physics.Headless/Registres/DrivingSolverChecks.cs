@@ -21,8 +21,6 @@ internal static class DrivingSolverChecks
     public static void Register(SuiteContext c)
     {
         c.Run("composition de session : pilote, injection, rejeu et fabrique", () => SessionCompositionScenarios.Verify(c.LoadConfiguration(c.PorscheConfigPath), c.LoadSpecs(c.PorscheConfigPath), c.Sebring()));
-        c.Run("assemblage partagé de la piste et de la pose de départ", () => StageSetupScenarios.Verify(c.VehicleManifest, c.Sebring()));
-        c.Run("terrain : requête par emprise identique au bit et majorant des hauteurs (sondes de caisse)", () => TerrainRegionScenarios.Verify(c.Sebring()));
         // « rejeu de la spéciale indépendant de la cadence de lecture » (StageReplayScenarios sur Sebring) : couvert par « sebring : franchissements… ».
     }
 }

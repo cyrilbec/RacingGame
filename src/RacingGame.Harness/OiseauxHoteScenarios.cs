@@ -12,10 +12,10 @@ using RacingGame.Physics.Weather;
 using RacingGame.Session;
 using RacingGame.Session.Hosting;
 
-namespace RacingGame.Host.Tests;
+namespace RacingGame.Harness;
 
 /// <summary>Oiseaux dans l'hôte (plan 64, prompt 10) : publication, <c>Lod</c>, désactivation totale, rejeu à toute cadence, vent.</summary>
-internal static class OiseauxHoteScenarios
+public static class OiseauxHoteScenarios
 {
     private const string VehicleId = "2024_porsche_992_gt3_r";
     private const float Speed = 55f;

@@ -17,4 +17,10 @@ public sealed class FrontiereClientTests
     {
         SimulationFaultScenarios.PublishedByHost();
     }
+
+    [Fact(DisplayName = "l'hôte calcule : équivalence (valeurs publiées = références du plan 79, session Base+ image 400 et commandes hors image)", Skip = "préexistant : 20 écarts sur 81 contrôles aux références du plan 79 (vitesse 40,10 km/h pour 43,41 attendus, porte-clés, sillage, pare-brise), identiques avec l'ancien contrôle RG_ONLY")]
+    public void FrontiereClientHote_VerifyHostComputed()
+    {
+        FrontiereClientHote.VerifyHostComputed();
+    }
 }

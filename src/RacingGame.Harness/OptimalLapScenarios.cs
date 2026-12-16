@@ -4,14 +4,14 @@ using RacingGame.Physics.Contracts;
 using RacingGame.Physics.Track;
 using RacingGame.Session;
 
-namespace RacingGame.AI.Tests;
+namespace RacingGame.Harness;
 
 /// <summary>
 /// Checks of the optimal-lap mode of <c>RacingGame.AI</c>: track-limits rules, the speed coefficients of the profile, the
 /// line optimiser, and the search itself (<see cref="OptimalLapSearch"/>) on the synthetic oval and open stage, then on
 /// Sebring. The measured gains are printed; the thresholds sit well below what was measured.
 /// </summary>
-internal static class OptimalLapScenarios
+public static class OptimalLapScenarios
 {
     /// <summary>Options dont l'horloge est figée : la recherche ne s'arrête jamais sur la durée, seulement sur ses itérations ou sa convergence.</summary>
     private static OptimalLapOptions Timeless(OptimalLapOptions? options = null) => (options ?? new OptimalLapOptions()) with { Clock = new VirtualClock() };

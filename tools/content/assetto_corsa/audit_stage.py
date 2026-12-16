@@ -357,7 +357,7 @@ def check_delivery(audit, directory, stage, look):
 
 def check_registration(audit, root, stage_id):
     places = {
-        "src/RacingGame.Physics.Headless/FrontiereRejeuScenarios.cs": stage_id,
+        "src/RacingGame.Harness/FrontiereRejeuScenarios.cs": stage_id,
         "tests/RacingGame.Frontend.Tests/Donnees/JsonContextScenarios.cs": f'"stage:{stage_id}"',
         "content/stages/README.md": f"{stage_id}/",
     }

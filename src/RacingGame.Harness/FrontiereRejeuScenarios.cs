@@ -8,7 +8,7 @@ using RacingGame.Session.Replay;
 using HostStageCatalog = RacingGame.Frontend.Content.StageCatalog;
 using HostVehicleCatalog = RacingGame.Frontend.Content.VehicleCatalog;
 
-namespace RacingGame.Physics.Headless;
+namespace RacingGame.Harness;
 
 /// <summary>
 /// Équivalence du rejeu et des catalogues : <see cref="HostSettings.Vehicles"/>, <see cref="HostSettings.Stages"/>,
@@ -17,7 +17,7 @@ namespace RacingGame.Physics.Headless;
 /// de circuit, version du solveur, fréquence, véhicule absent, identifiant invalide, fichier absent ou illisible). Valeurs relevées
 /// avant migration puis figées en constantes.
 /// </summary>
-internal static class FrontiereRejeuScenarios
+public static class FrontiereRejeuScenarios
 {
     private const string VehicleId = "2024_porsche_992_gt3_r";
     private const string StageId = "sebring";

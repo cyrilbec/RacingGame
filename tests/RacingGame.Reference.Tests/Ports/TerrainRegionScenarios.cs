@@ -1,9 +1,10 @@
+using RacingGame.Physics;
 using System.Numerics;
 using System.Runtime.InteropServices;
 using RacingGame.Physics.Track;
 using RacingGame.Session;
 
-namespace RacingGame.Physics.Headless;
+namespace RacingGame.Reference.Tests;
 
 /// <summary>
 /// The chassis probes query the terrain through <see cref="ImportedTrack.GatherGeometryRegion"/> and
