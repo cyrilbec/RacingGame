@@ -46,6 +46,8 @@ emporte.
 - Prompt 09 : tests qui lisent les allocations (`GC.GetAllocatedBytesForCurrentThread`) en `*AllocationsTests`, collection `Allocations` ; restent AI 12, ForceFeedback 7, Controls 10, Audio 63, Frontend 18, Host 127 (237 sites) : prompt scindé en prompts 09 à 13 (14 nombre de prompts au-delà de 10 : justifié par la taille, chaque prompt porte au plus 81 sites).
 - Prompt 09 : 29 sites portés (AI 12, ForceFeedback 9 libellés pour 7 sites, Controls 10) dans `AI.Tests`, `ForceFeedback.Tests`, `Controls.Tests` ; 0 Skip, 0 registre supprimé ; `RG_LIST` : 327 libellés migrés retirés.
 - Prompt 09 : `ControlsScenarios` dans Harness et scindé (RG0008) ; `InternalsVisibleTo Controls.Tests` sur Session ; les tests AI sont lents (environ 90 s pour les tours optimaux).
+- Prompt 10 : 81 sites (Audio 63, Frontend 18) portés dans `Audio.Tests` (64 tests) et `Frontend.Tests` (19 tests) ; 3 sites en Skip préexistants (pneus manifeste, crissement AMG, empreinte json) ; `RG_LIST` : 355 libellés restants.
+- Prompt 10 : `tools/content/assetto_corsa/register_stage.py` lance encore `RG_ONLY=json`, qui ne contient plus ce contrôle : à traiter au prompt 14.
 '
 ancienne suite sont devenus `public`.
 
@@ -60,7 +62,7 @@ ancienne suite sont devenus `public`.
 - [Prompt 07 — Unitaires de Physics, lot A](prompt-07.md) — Fait — dépend de 02
 - [Prompt 08 — Unitaires de Physics, lot B](prompt-08.md) — Fait — dépend de 07
 - [Prompt 09 — Unitaires : AI, ForceFeedback, Controls](prompt-09.md) — Fait — dépend de 08
-- [Prompt 10 — Unitaires : Audio, Frontend](prompt-10.md) — À faire — dépend de 09
+- [Prompt 10 — Unitaires : Audio, Frontend](prompt-10.md) — Fait — dépend de 09
 - [Prompt 11 — Unitaires : Host, frontière, présentation et matériaux](prompt-11.md) — À faire — dépend de 10
 - [Prompt 12 — Unitaires : Host, options, cockpit et enregistrement](prompt-12.md) — À faire — dépend de 11
 - [Prompt 13 — Unitaires : Host, faune, pneus et essuie-glaces](prompt-13.md) — À faire — dépend de 12
