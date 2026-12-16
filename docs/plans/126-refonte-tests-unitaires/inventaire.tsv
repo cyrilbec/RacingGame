@@ -287,30 +287,30 @@ MateriauxNativeChecks.cs	"natif : rôles, valeurs et vocabulaire de la descripti
 MateriauxNativeChecks.cs	"natif : constantes (rg_host.h = énumérations de Host)"	1	NativeHostScenarios	unitaire	Host	non		migre	RacingGame.Host.Tests.MateriauxNativeTests.NativeHostScenarios_VerifyConstants	
 MateriauxNativeChecks.cs	"natif : positions physiques (rg_keys.h = HostKeys, codes de balayage de rg_win_keys.h)"	1	NativeHostScenarios	unitaire	Host	non		migre	RacingGame.Host.Tests.MateriauxNativeTests.NativeHostScenarios_VerifyPhysicalPositions	
 MateriauxNativeChecks.cs	"natif : rejeu à pas fixe (Porsche 992 Cup, Sebring, 20 s ; deux rejeux à 1/60 s par l'API C avec offline_step, 0 puis 50 ms de temps virtuel entre deux images)"	1	NativeHostScenarios	reste	simulation	oui		reste		marqueur .rgreplay
-OptionsAndLinkChecks.cs	"options : catalogue (ids, groupes, bornes, défauts)"	1	OptionsScenarios	unitaire	Host	non		a-porter		
-OptionsAndLinkChecks.cs	"options : écriture (groupes session, weather, render, simulation)"	1	OptionsScenarios	unitaire	Host	non		a-porter		
-OptionsAndLinkChecks.cs	"options : écriture du profil (groupes car, view, controls, ffb)"	1	OptionsScenarios	unitaire	Host	non		a-porter		
-OptionsAndLinkChecks.cs	"poids de la direction par voiture : manifeste, réglage joueur, magasin et processeur"	1	OptionsScenarios	unitaire	Host	non		a-porter		
-OptionsAndLinkChecks.cs	"options : équivalence magasins (valeur relue par le magasin source)"	1	OptionsScenarios	unitaire	Host	non		a-porter		
-OptionsAndLinkChecks.cs	"options : réglages graphiques (magasin, préréglage, valeur périmée)"	1	OptionsScenarios	unitaire	Host	non		a-porter		
-OptionsAndLinkChecks.cs	"options : application en partie (car.abs et ffb.gain sur l'hôte headless)"	1	OptionsScenarios	unitaire	Host	non		a-porter		
-OptionsAndLinkChecks.cs	"options : réglage au volant (FfbTune)"	1	OptionsScenarios	unitaire	Host	non		a-porter		
-OptionsAndLinkChecks.cs	"options : dossier utilisateur (variable, dossiers par moteur, CopyMissing)"	1	OptionsScenarios	unitaire	Host	non		a-porter		
-OptionsAndLinkChecks.cs	"options : commandes copiées (SeedControls)"	1	OptionsScenarios	unitaire	Host	non		a-porter		
-OptionsAndLinkChecks.cs	"options : contenu hors moteur (DirectoryHostContent sur le client)"	1	OptionsScenarios	unitaire	Host	non		a-porter		
-OptionsAndLinkChecks.cs	"options : requête de session (JSON, ApplyTo, version, LoadLast)"	1	OptionsScenarios	unitaire	Host	non		a-porter		
-OptionsAndLinkChecks.cs	"options : livrée (choix, mémorisation, description de scène)"	1	OptionsScenarios	unitaire	Host	non		a-porter		
+OptionsAndLinkChecks.cs	"options : catalogue (ids, groupes, bornes, défauts)"	1	OptionsScenarios	unitaire	Host	non		migre	RacingGame.Host.Tests.OptionsAndLinkTests.OptionsScenarios_Catalogue	
+OptionsAndLinkChecks.cs	"options : écriture (groupes session, weather, render, simulation)"	1	OptionsScenarios	unitaire	Host	non		migre	RacingGame.Host.Tests.OptionsAndLinkTests.OptionsScenarios_Ecriture	
+OptionsAndLinkChecks.cs	"options : écriture du profil (groupes car, view, controls, ffb)"	1	OptionsScenarios	unitaire	Host	non		migre	RacingGame.Host.Tests.OptionsAndLinkTests.OptionsScenarios_EcritureProfil	
+OptionsAndLinkChecks.cs	"poids de la direction par voiture : manifeste, réglage joueur, magasin et processeur"	1	OptionsScenarios	unitaire	Host	non		migre	RacingGame.Host.Tests.OptionsAndLinkTests.OptionsScenarios_PoidsDirectionParVoiture	
+OptionsAndLinkChecks.cs	"options : équivalence magasins (valeur relue par le magasin source)"	1	OptionsScenarios	unitaire	Host	non		migre	RacingGame.Host.Tests.OptionsAndLinkTests.OptionsScenarios_Equivalence	
+OptionsAndLinkChecks.cs	"options : réglages graphiques (magasin, préréglage, valeur périmée)"	1	OptionsScenarios	unitaire	Host	non		migre	RacingGame.Host.Tests.OptionsAndLinkTests.OptionsScenarios_ReglagesGraphiques	
+OptionsAndLinkChecks.cs	"options : application en partie (car.abs et ffb.gain sur l'hôte headless)"	1	OptionsScenarios	unitaire	Host	non		migre	RacingGame.Host.Tests.OptionsAndLinkTests.OptionsScenarios_EnPartie	
+OptionsAndLinkChecks.cs	"options : réglage au volant (FfbTune)"	1	OptionsScenarios	unitaire	Host	non		migre	RacingGame.Host.Tests.OptionsAndLinkTests.OptionsScenarios_ReglageVolant	
+OptionsAndLinkChecks.cs	"options : dossier utilisateur (variable, dossiers par moteur, CopyMissing)"	1	OptionsScenarios	unitaire	Host	non		migre	RacingGame.Host.Tests.OptionsAndLinkTests.OptionsScenarios_Dossier	
+OptionsAndLinkChecks.cs	"options : commandes copiées (SeedControls)"	1	OptionsScenarios	unitaire	Host	non		migre	RacingGame.Host.Tests.OptionsAndLinkTests.OptionsScenarios_Copiees	
+OptionsAndLinkChecks.cs	"options : contenu hors moteur (DirectoryHostContent sur le client)"	1	OptionsScenarios	unitaire	Host	non		migre	RacingGame.Host.Tests.OptionsAndLinkTests.OptionsScenarios_ContenuHorsMoteur	
+OptionsAndLinkChecks.cs	"options : requête de session (JSON, ApplyTo, version, LoadLast)"	1	OptionsScenarios	unitaire	Host	non		migre	RacingGame.Host.Tests.OptionsAndLinkTests.OptionsScenarios_Requete	
+OptionsAndLinkChecks.cs	"options : livrée (choix, mémorisation, description de scène)"	1	OptionsScenarios	unitaire	Host	non		migre	RacingGame.Host.Tests.OptionsAndLinkTests.OptionsScenarios_Livree	
 OptionsAndLinkChecks.cs	"options : livrée dans l'hôte (joueur, adversaires, rejeu)"	1	OptionsScenarios	reste	simulation	non		reste		marqueur .rgreplay
-OptionsAndLinkChecks.cs	"options : verrou (TryAcquire, IsHeld, OwnsUserData)"	1	OptionsScenarios	unitaire	Host	non		a-porter		
-OptionsAndLinkChecks.cs	"options : lecture seule (verrou tiers)"	1	OptionsScenarios	unitaire	Host	non		a-porter		
-OptionsAndLinkChecks.cs	"options : lancement moteur (substitution des arguments)"	1	OptionsScenarios	unitaire	Host	non		a-porter		
-OptionsAndLinkChecks.cs	"options : moteur Unreal (FindUnrealEditor, arguments -session et -link)"	1	OptionsScenarios	unitaire	Host	non		a-porter		
-OptionsAndLinkChecks.cs	"options : réglages du launcher ramenés au dépôt courant"	1	OptionsScenarios	unitaire	Host	non		a-porter		
-OptionsAndLinkChecks.cs	"options : partie lancée (EngineSession simulée)"	1	OptionsScenarios	unitaire	Host	non		a-porter		
-OptionsAndLinkChecks.cs	"options : oiseaux (défaut, persistance, trois choix, requête)"	1	OptionsScenarios	unitaire	Host	non		a-porter		
-OptionsAndLinkChecks.cs	"pause : arbitre (raisons Editing, Replay, User dans tous les ordres)"	1	PauseScenarios	unitaire	Host	non		a-porter		
-OptionsAndLinkChecks.cs	"pause : échap (Running et Paused, Maj+Échap, jamais aux liaisons)"	1	PauseScenarios	unitaire	Host	non		a-porter		
-OptionsAndLinkChecks.cs	"pause : reprise (décompte de 3 s en conduite, immédiate en rejeu)"	1	PauseScenarios	unitaire	Host	non		a-porter		
+OptionsAndLinkChecks.cs	"options : verrou (TryAcquire, IsHeld, OwnsUserData)"	1	OptionsScenarios	unitaire	Host	non		migre	RacingGame.Host.Tests.OptionsAndLinkTests.OptionsScenarios_Verrou	
+OptionsAndLinkChecks.cs	"options : lecture seule (verrou tiers)"	1	OptionsScenarios	unitaire	Host	non		migre	RacingGame.Host.Tests.OptionsAndLinkTests.OptionsScenarios_LectureSeule	
+OptionsAndLinkChecks.cs	"options : lancement moteur (substitution des arguments)"	1	OptionsScenarios	unitaire	Host	non		migre	RacingGame.Host.Tests.OptionsAndLinkTests.OptionsScenarios_LancementMoteur	
+OptionsAndLinkChecks.cs	"options : moteur Unreal (FindUnrealEditor, arguments -session et -link)"	1	OptionsScenarios	unitaire	Host	non		migre	RacingGame.Host.Tests.OptionsAndLinkTests.OptionsScenarios_MoteurUnreal	
+OptionsAndLinkChecks.cs	"options : réglages du launcher ramenés au dépôt courant"	1	OptionsScenarios	unitaire	Host	non		migre	RacingGame.Host.Tests.OptionsAndLinkTests.OptionsScenarios_ReglagesLauncher	
+OptionsAndLinkChecks.cs	"options : partie lancée (EngineSession simulée)"	1	OptionsScenarios	unitaire	Host	non		migre	RacingGame.Host.Tests.OptionsAndLinkTests.OptionsScenarios_PartieLancee	
+OptionsAndLinkChecks.cs	"options : oiseaux (défaut, persistance, trois choix, requête)"	1	OptionsScenarios	unitaire	Host	non		migre	RacingGame.Host.Tests.OptionsAndLinkTests.OptionsScenarios_Oiseaux	
+OptionsAndLinkChecks.cs	"pause : arbitre (raisons Editing, Replay, User dans tous les ordres)"	1	PauseScenarios	unitaire	Host	non		migre	RacingGame.Host.Tests.OptionsAndLinkTests.PauseScenarios_Arbitre	
+OptionsAndLinkChecks.cs	"pause : échap (Running et Paused, Maj+Échap, jamais aux liaisons)"	1	PauseScenarios	unitaire	Host	non		migre	RacingGame.Host.Tests.OptionsAndLinkTests.PauseScenarios_Echap	
+OptionsAndLinkChecks.cs	"pause : reprise (décompte de 3 s en conduite, immédiate en rejeu)"	1	PauseScenarios	unitaire	Host	non		migre	RacingGame.Host.Tests.OptionsAndLinkTests.PauseScenarios_Reprise	
 OptionsAndLinkChecks.cs	"pause : couple (nul en Paused et Resuming, gain repart de 0, 0 octet par Tick)"	1	PauseScenarios	reste	banc	oui		reste		marqueur HeadlessEnvironment.Until
 OptionsAndLinkChecks.cs	"lien : protocole (aller-retour JSON, ligne inconnue ignorée, version 2 refusée)"	1	LinkScenarios	reste	bout-en-bout	oui		reste		marqueur NamedPipeClientStream
 OptionsAndLinkChecks.cs	"lien : dialogue (hello, welcome, pid et poignées de fenêtre)"	1	LinkScenarios	reste	banc	oui		reste		marqueur HeadlessEnvironment.Until
@@ -323,14 +323,14 @@ OptionsAndLinkChecks.cs	"lien : session liée (EngineSession à démarreur simul
 OptionsAndLinkChecks.cs	"frontière : clavier de l'hôte (62 éléments, profil par défaut, HostOptions sans clavier)"	1	InputFrontierScenarios	reste	simulation	oui		reste		marqueur .rgreplay
 OptionsAndLinkChecks.cs	"frontière : rejeu (Espace, PageUp, PageDown, Retour arrière)"	1	InputFrontierScenarios	reste	simulation	oui		reste		marqueur .rgreplay
 OptionsAndLinkChecks.cs	"frontière : caméra libre (W, Tab, bouton secondaire)"	1	InputFrontierScenarios	reste	simulation	oui		reste		marqueur .rgreplay
-OptionsAndLinkChecks.cs	"contrôles : profils (duplication, nom pris, inconnu, lecture seule)"	1	ControlsHostScenarios	unitaire	Host	non		a-porter		
-OptionsAndLinkChecks.cs	"contrôles : capture (mesure, Échap, périphérique débranché)"	1	ControlsHostScenarios	unitaire	Host	non		a-porter		
-OptionsAndLinkChecks.cs	"contrôles : conflit (remplacer ou abandonner)"	1	ControlsHostScenarios	unitaire	Host	non		a-porter		
-OptionsAndLinkChecks.cs	"contrôles : calibration (volant en 3 points, réglage hors plage)"	1	ControlsHostScenarios	unitaire	Host	non		a-porter		
-OptionsAndLinkChecks.cs	"contrôles : équivalence écran (fichier égal à ControlsService.Apply)"	1	ControlsHostScenarios	unitaire	Host	non		a-porter		
-OptionsAndLinkChecks.cs	"contrôles : suspension (verrou d'un autre moteur)"	1	ControlsHostScenarios	unitaire	Host	non		a-porter		
+OptionsAndLinkChecks.cs	"contrôles : profils (duplication, nom pris, inconnu, lecture seule)"	1	ControlsHostScenarios	unitaire	Host	non		migre	RacingGame.Host.Tests.OptionsAndLinkTests.ControlsHostScenarios_Profils	
+OptionsAndLinkChecks.cs	"contrôles : capture (mesure, Échap, périphérique débranché)"	1	ControlsHostScenarios	unitaire	Host	non		migre	RacingGame.Host.Tests.OptionsAndLinkTests.ControlsHostScenarios_Capture	
+OptionsAndLinkChecks.cs	"contrôles : conflit (remplacer ou abandonner)"	1	ControlsHostScenarios	unitaire	Host	non		migre	RacingGame.Host.Tests.OptionsAndLinkTests.ControlsHostScenarios_Conflit	
+OptionsAndLinkChecks.cs	"contrôles : calibration (volant en 3 points, réglage hors plage)"	1	ControlsHostScenarios	unitaire	Host	non		migre	RacingGame.Host.Tests.OptionsAndLinkTests.ControlsHostScenarios_Calibration	
+OptionsAndLinkChecks.cs	"contrôles : équivalence écran (fichier égal à ControlsService.Apply)"	1	ControlsHostScenarios	unitaire	Host	non		migre	RacingGame.Host.Tests.OptionsAndLinkTests.ControlsHostScenarios_EquivalenceEcran	
+OptionsAndLinkChecks.cs	"contrôles : suspension (verrou d'un autre moteur)"	1	ControlsHostScenarios	unitaire	Host	non		migre	RacingGame.Host.Tests.OptionsAndLinkTests.ControlsHostScenarios_Suspension	
 OptionsAndLinkChecks.cs	"contrôles : test d'effet (sortie simulée, arrêt, mode désactivé)"	1	ControlsHostScenarios	reste	banc	oui		reste		marqueur HeadlessEnvironment.Until
-OptionsAndLinkChecks.cs	"contrôles : ffb par catalogue (ffb.gain suit le profil actif)"	1	ControlsHostScenarios	unitaire	Host	non		a-porter		
+OptionsAndLinkChecks.cs	"contrôles : ffb par catalogue (ffb.gain suit le profil actif)"	1	ControlsHostScenarios	unitaire	Host	non		migre	RacingGame.Host.Tests.OptionsAndLinkTests.ControlsHostScenarios_FfbParCatalogue	
 OptionsAndLinkChecks.cs	"contrôles : télémétrie FFB (points publiés seulement HUD actif, 0 octet par Tick)"	1	ControlsHostScenarios	reste	simulation	oui		reste		marqueur .rgreplay
 OptionsAndLinkChecks.cs	"contrôles : présentation (Transmission, GearDiagnostic, cadences)"	1	ControlsHostScenarios	reste	simulation	oui		reste		marqueur .rgreplay
 OptionsAndLinkChecks.cs	"frontière : refus de rapport (motif publié dans FrameView.GearDiagnostic et HostBuffers)"	1	ControlsHostScenarios	reste	simulation	oui		reste		marqueur .rgreplay

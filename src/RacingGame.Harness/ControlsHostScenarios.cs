@@ -2,13 +2,13 @@ using RacingGame.Controls;
 using RacingGame.Host;
 using ShiftRefusal = RacingGame.Session.Driving.ShiftRefusal;
 
-namespace RacingGame.Physics.Headless;
+namespace RacingGame.Harness;
 
 /// <summary>
 /// Scénarios « contrôles : ». Périphériques simulés (aucun matériel), dossiers temporaires
 /// (<c>RACINGGAME_USERDATA</c>), fenêtre nulle.
 /// </summary>
-internal static class ControlsHostScenarios
+public static class ControlsHostScenarios
 {
     private const string Pedals = "simulated:pedals", Base = "simulated:base", Rim = "simulated:rim";
 

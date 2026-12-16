@@ -98,16 +98,9 @@ composition de session : pilote, injection, rejeu et fabrique
 consommation de carburant et voyant de réserve
 contrat d'hôte : composition (racine chargée par nom, même identité de type, session ouverte par IHostFactory)
 contrat des véhicules : chaque package se charge, se pose, accélère, freine, tourne, couple FFB borné
-contrôles : calibration (volant en 3 points, réglage hors plage)
-contrôles : capture (mesure, Échap, périphérique débranché)
-contrôles : conflit (remplacer ou abandonner)
-contrôles : ffb par catalogue (ffb.gain suit le profil actif)
-contrôles : profils (duplication, nom pris, inconnu, lecture seule)
 contrôles : présentation (Transmission, GearDiagnostic, cadences)
-contrôles : suspension (verrou d'un autre moteur)
 contrôles : test d'effet (sortie simulée, arrêt, mode désactivé)
 contrôles : télémétrie FFB (points publiés seulement HUD actif, 0 octet par Tick)
-contrôles : équivalence écran (fichier égal à ControlsService.Apply)
 corridor et ordre des points de passage
 coût du pas par voiture : moyenne et 99e centile, 2024_porsche_992_gt3_r, 1000 Hz
 coût du pas par voiture : moyenne et 99e centile, 2024_porsche_992_gt3_r, 2000 Hz
@@ -242,24 +235,6 @@ oiseaux : vent (déplacement moyen selon x plus faible avec 8 m/s de vent)
 oiseaux : vent (vent de la météo transmis à Step)
 oiseaux : vol plané (toujours en vol, rayon et altitude)
 optimal : export piste (Sebring : nœuds du couloir Curbs, courbure intégrée 2π à 1 %, left > right)
-options : application en partie (car.abs et ffb.gain sur l'hôte headless)
-options : catalogue (ids, groupes, bornes, défauts)
-options : commandes copiées (SeedControls)
-options : contenu hors moteur (DirectoryHostContent sur le client)
-options : dossier utilisateur (variable, dossiers par moteur, CopyMissing)
-options : lancement moteur (substitution des arguments)
-options : lecture seule (verrou tiers)
-options : moteur Unreal (FindUnrealEditor, arguments -session et -link)
-options : oiseaux (défaut, persistance, trois choix, requête)
-options : partie lancée (EngineSession simulée)
-options : requête de session (JSON, ApplyTo, version, LoadLast)
-options : réglage au volant (FfbTune)
-options : réglages du launcher ramenés au dépôt courant
-options : réglages graphiques (magasin, préréglage, valeur périmée)
-options : verrou (TryAcquire, IsHeld, OwnsUserData)
-options : écriture (groupes session, weather, render, simulation)
-options : écriture du profil (groupes car, view, controls, ffb)
-options : équivalence magasins (valeur relue par le magasin source)
 parc : IndyCar embrayage : recolle pédale relâchée après un patinage à pleine charge
 parc : compliance des silentblocs : pincement établi 0,014 rad, 63,2 % à 20 ms, saturation à 0,05 rad
 parc : monte diagonaux : carcasse plus souple (σ × 1/0,6), poussée de carrossage plus forte
@@ -277,10 +252,7 @@ pare-brise simulé : film et sillages
 pare-brise simulé : impacts
 pare-brise simulé : inertie et vibrations
 pare-brise simulé : traînée et écoulement
-pause : arbitre (raisons Editing, Replay, User dans tous les ordres)
 pause : couple (nul en Paused et Resuming, gain repart de 0, 0 octet par Tick)
-pause : reprise (décompte de 3 s en conduite, immédiate en rejeu)
-pause : échap (Running et Paused, Maj+Échap, jamais aux liaisons)
 pause du chrono et reprise du couple au pas suivant
 peluche capybara : repos, virage, freinage, oscillation, fil détendu, vrille, contacts, reproductibilité
 peluche capybara : visual.keychain du vehicle.json (Porsche, absente, désactivée, surcharges invalides)
@@ -345,6 +317,4 @@ virage à grand rayon avec appui aéro (Porsche 992)
 émissions : publication des compteurs (Porsche 992)
 émissions : roue en l’air, reset, déterminisme et zéro allocation (Porsche 992)
 émissions : roulage sec, blocage et ABS (Porsche 992)
-options : livrée (choix, mémorisation, description de scène)
 options : livrée dans l'hôte (joueur, adversaires, rejeu)
-poids de la direction par voiture : manifeste, réglage joueur, magasin et processeur

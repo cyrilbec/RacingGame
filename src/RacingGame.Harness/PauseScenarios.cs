@@ -2,20 +2,20 @@ using RacingGame.Host;
 using RacingGame.Physics.Contracts;
 using RacingGame.Session.Replay;
 
-namespace RacingGame.Physics.Headless;
+namespace RacingGame.Harness;
 
 /// <summary>
 /// Scénarios « pause : ». Lisent <see cref="GameHost.PauseState"/> et
 /// <see cref="GameHost.ResumeCountdown"/>, jamais <see cref="FrameView"/>.
 /// </summary>
-internal static class PauseScenarios
+public static class PauseScenarios
 {
     private const string VehicleId = "2024_porsche_992_gt3_r";
     private const string StageId = "sebring";
     private const double Dt = 1d / 60d;
 
     /// <summary>Hôte de vérification, cadencé en temps virtuel : touche Maj pilotable, horodatage croissant, replay de 60 s optionnel.</summary>
-    internal sealed class Rig : IDisposable
+    public sealed class Rig : IDisposable
     {
         private readonly string _root;
         private readonly SteppedHost _pace = new();
@@ -70,7 +70,7 @@ internal static class PauseScenarios
     }
 
     /// <summary>Replay de 60 s (assez long pour ne pas finir pendant un scénario), produit par le harnais des scénarios d'entrées.</summary>
-    internal static string WriteReplay(string root)
+    public static string WriteReplay(string root)
     {
         using GameHost probe = GameHost.Create(new HostOptions
         {
