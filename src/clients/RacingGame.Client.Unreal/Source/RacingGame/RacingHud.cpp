@@ -966,6 +966,7 @@ void ARacingHud::DrawHUD()
 	const rg_frame_view* View = Host ? Host->GetLastView() : nullptr;
 	if (!View) return;
 	const rg_frame_view& V = *View;
+	if (V.pause_state == RG_PAUSE_RUNNING) RacingPerf::ForceCockpit(Host, V);   // -rgcockpit=1 (diagnostic)
 	if (V.pause_state == RG_PAUSE_RUNNING) RacingPerf::Sample(static_cast<float>(FApp::GetDeltaTime()));   // conduite seule
 
 	// Bandeau de pause (MinimalHud.PresentPause).

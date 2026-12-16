@@ -126,9 +126,6 @@ internal static class RenderQualitySettings
     /// <summary>Dernier niveau (0 à 2) des arbres 3D qui projette une ombre.</summary>
     internal static int VegetationShadowLod => Current == RenderQuality.Ultra ? 2 : 1;
 
-    /// <summary>Images entre deux rendus du cube de reflet de la carrosserie (réglage, sinon 4 en Bas et Moyen, 2 au-delà).</summary>
-    internal static int BodyProbeInterval => Math.Max(1, RenderSettingsApply.Effective(HostRenderSetting.GodotBodyReflectionRefresh, [4, 4, 2, 2]));
-
     /// <summary>Portée (m) du cube de reflet de la carrosserie.</summary>
     internal static float BodyProbeDistance => RenderSettingsApply.Effective(HostRenderSetting.GodotBodyReflectionDistance, [150, 150, 150, 200]);
 
@@ -152,14 +149,11 @@ internal static class RenderQualitySettings
     {
         RenderQuality q = Current;
         bool bas = q == RenderQuality.Bas;
-        viewport.Scaling3DMode = bas ? Viewport.Scaling3DModeEnum.Bilinear : Viewport.Scaling3DModeEnum.Fsr2;
-        viewport.Scaling3DScale = 1f;
         // Bas : FXAA, pas de MSAA (la cible MSAA refuse les images de stockage des effets du compositeur, PostChain).
         viewport.Msaa3D = Viewport.Msaa.Disabled;
         viewport.ScreenSpaceAA = bas ? Viewport.ScreenSpaceAAEnum.Fxaa : Viewport.ScreenSpaceAAEnum.Disabled;
 
         RenderingServer.DirectionalShadowAtlasSetSize(q == RenderQuality.Ultra ? 8192 : 4096, false); // défaut de GodotShadowAtlasSize (copié par RenderSettingTable)
-        look.Sun.DirectionalShadowMaxDistance = q switch { RenderQuality.Bas => 150f, RenderQuality.Moyen => 200f, RenderQuality.Ultra => 500f, _ => 325f };
 
         global::Godot.Environment env = look.Environment;
         env.SsaoEnabled = Has(RenderFeature.Ssao);

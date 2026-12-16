@@ -1308,7 +1308,8 @@
     "rg_host_render_quality",
     "rg_host_display_mode",
     "rg_host_render_effects",
-    "rg_host_render_setting"
+    "rg_host_render_setting",
+    "rg_host_render_setting_effective"
    ],
    "controle": "appel",
    "partie": "sec",

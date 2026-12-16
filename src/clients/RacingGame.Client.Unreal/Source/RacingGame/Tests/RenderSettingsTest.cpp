@@ -14,7 +14,16 @@ bool FRacingRenderSettingsTest::RunTest(const FString& Parameters)
 {
 	using namespace RacingRender;
 	const int32 Quality = CurrentQuality();
-	SetSetting(RG_HOST_RENDER_SETTING_RESOLUTION_SCALE, 77);
+	// SetDecided simule l'hôte : Haut = 67, plafond 120, 2 cascades, 150 m.
+	SetDecided(RG_HOST_RENDER_SETTING_RESOLUTION_SCALE, 67);
+	SetDecided(RG_HOST_RENDER_SETTING_FRAME_RATE_LIMIT, 120);
+	SetDecided(RG_HOST_RENDER_SETTING_SUN_SHADOW_CASCADES, 2);
+	SetDecided(RG_HOST_RENDER_SETTING_SUN_SHADOW_DISTANCE, 150);
+	ApplyQuality(2, nullptr);
+	TestEqual(TEXT("r.ScreenPercentage décidé (Haut)"), GetCVar(TEXT("r.ScreenPercentage"), -1.f), 67.f);
+	TestEqual(TEXT("t.MaxFPS décidé"), GetCVar(TEXT("t.MaxFPS"), -1.f), 120.f);
+	TestEqual(TEXT("r.Shadow.CSM.MaxCascades décidé"), GetCVar(TEXT("r.Shadow.CSM.MaxCascades"), -1.f), 2.f);
+	SetDecided(RG_HOST_RENDER_SETTING_RESOLUTION_SCALE, 77);
 	SetSetting(RG_HOST_RENDER_SETTING_UNREAL_ANTI_ALIASING, 2);
 	SetSetting(RG_HOST_RENDER_SETTING_SHADOW_QUALITY, 1);
 	ApplyQuality(2, nullptr);
@@ -36,7 +45,7 @@ bool FRacingRenderSettingsTest::RunTest(const FString& Parameters)
 
 	for (int32 Id = 0; Id <= RG_HOST_RENDER_SETTING_UNREAL_HDR; ++Id) SetSetting(Id, RG_RENDER_AUTO);
 	ApplyQuality(2, nullptr);
-	TestEqual(TEXT("r.ScreenPercentage du préréglage Haut"), GetCVar(TEXT("r.ScreenPercentage"), -1.f), 100.f);
+	TestEqual(TEXT("r.ScreenPercentage décidé conservé"), GetCVar(TEXT("r.ScreenPercentage"), -1.f), 77.f);
 	ApplyQuality(Quality, nullptr);
 	return true;
 }

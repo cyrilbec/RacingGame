@@ -103,7 +103,7 @@ internal sealed partial class VehicleMirrors : Node3D
 
     private readonly List<Mirror> _mirrors = [];
     private readonly bool _rotate = RenderSettingsApply.Value(HostRenderSetting.GodotMirrorRefresh) != 1;
-    private readonly int _resolutionPercent = RenderSettingsApply.Percent(HostRenderSetting.GodotMirrorResolution);
+    private readonly int _resolutionPercent = RenderSettingsApply.Decided(HostRenderSetting.GodotMirrorResolution);
 
     /// <summary>Number of mirrors found in the model.</summary>
     public int Count => _mirrors.Count;

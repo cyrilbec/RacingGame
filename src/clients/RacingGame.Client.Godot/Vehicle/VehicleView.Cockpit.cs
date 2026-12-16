@@ -1,4 +1,5 @@
 using Godot;
+using RacingGame.Client.Godot.Assembly;
 using RacingGame.Host;
 using NQuaternion = System.Numerics.Quaternion;
 using NVector3 = System.Numerics.Vector3;
@@ -344,24 +345,20 @@ public partial class VehicleView
         _bodyProbeCenter = bounds.GetCenter();
         AddChild(_bodyProbe);
         _bodyProbe.GlobalPosition = GlobalTransform * _bodyProbeCenter;
-        _bodyProbeFrame = 0;
     }
 
-    /// <summary>Images entre deux rendus du cube de reflet de la carrosserie.</summary>
-    private static int BodyProbeInterval => RenderQualitySettings.BodyProbeInterval;
     /// <summary>Marge (m) ajoutée au cube pour que la voiture y reste entre deux rendus (80 m/s sur quatre images à 60 i/s : 5 m).</summary>
     private const float BodyProbeLagMargin = 12f;
     private Vector3 _bodyProbeCenter;
-    private int _bodyProbeFrame;
 
     /// <summary>
-    /// Une image sur <see cref="BodyProbeInterval"/> : la sonde (hors de la voiture) suit la voiture et redessine son cube ; les autres, elle garde le dernier
+    /// Quand l'hôte le décide (<see cref="RenderScheduleState.ProbeDue"/>) : la sonde (hors de la voiture) suit la voiture et redessine son cube ; les autres, elle garde le dernier
     /// (mode Once, la position ne change pas). Le reflet est sans projection de boîte : le décalage de quelques mètres ne se voit pas.
     /// </summary>
     private void UpdateBodyProbe()
     {
         if (_bodyProbe is not { } probe) return;
-        if (_bodyProbeFrame++ % BodyProbeInterval == 0)
+        if (RenderScheduleState.ProbeDue)
         {
             probe.GlobalPosition = GlobalTransform * _bodyProbeCenter;
             probe.UpdateMode = ReflectionProbe.UpdateModeEnum.Always;

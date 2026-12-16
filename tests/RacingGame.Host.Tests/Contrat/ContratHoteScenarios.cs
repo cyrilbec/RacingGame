@@ -13,6 +13,7 @@ internal static class ContratHoteScenarios
         void Same<T>(string name, T contract, T core) where T : IEquatable<T> { if (!contract.Equals(core)) diffs.Add($"{name} : contrat {contract}, cœur {core}"); }
         Same("MaxUnderpasses", RacingGame.Host.SceneConstants.MaxUnderpasses, RacingGame.Host.SceneRules.MaxUnderpasses);
         Same("RibbonCellMeters", RacingGame.Host.SceneConstants.RibbonCellMeters, RacingGame.Host.SceneRules.RibbonCellMeters);
+        Same("SmallSceneryMeters", RacingGame.Host.SceneConstants.SmallSceneryMeters, RacingGame.Host.SceneRules.SmallSceneryMeters);
         Same("RibbonLiftMeters", RacingGame.Host.SceneConstants.RibbonLiftMeters, RacingGame.Host.SceneRules.RibbonLiftMeters);
         Same("MinJointMeshMeters", RacingGame.Host.SceneConstants.MinJointMeshMeters, RacingGame.Host.SceneRules.MinJointMeshMeters);
         Same("TracksideCellMeters", RacingGame.Host.SceneConstants.TracksideCellMeters, RacingGame.Host.SceneRules.TracksideCellMeters);

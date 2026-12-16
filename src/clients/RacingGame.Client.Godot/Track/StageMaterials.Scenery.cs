@@ -1,19 +1,17 @@
 using System.Globalization;
 using System.Linq;
 using Godot;
+using RacingGame.Host;
 
 namespace RacingGame.Client.Godot.Track;
 
 /// <summary>Finesse et distance du décor de <see cref="StageMaterials"/> (réglages GodotSceneryDetail et GodotSceneryDistance).</summary>
 internal static partial class StageMaterials
 {
-    /// <summary>Plus grande dimension (m) d'un petit objet du décor, seul concerné par la distance d'affichage.</summary>
-    internal const float SmallSceneryMeters = 10f;
-
     /// <summary>
     /// Décor du GLB du circuit : biais de niveau de détail <paramref name="lodBias"/> (1 = inchangé ; plus bas, les niveaux de
     /// détail de l'import arrivent plus tôt, ombres comprises) et, si <paramref name="distance"/> est positive, fin d'affichage à
-    /// cette distance des objets de moins de <see cref="SmallSceneryMeters"/> (ombre comprise). Restent intacts les maillages dont
+    /// cette distance des objets de moins de <see cref="SceneConstants.SmallSceneryMeters"/> (ombre comprise). Restent intacts les maillages dont
     /// un matériau est dans <paramref name="ground"/> (route, vibreurs, sol, herbe, multicouches) et ceux qui ont déjà une portée
     /// de visibilité ou un biais. À appeler avant tout remplacement de matériau (noms d'origine du GLB) ; <c>KeepFullDetail</c>
     /// (<see cref="ApplyNodeBehaviors"/>) passe ensuite et prime. Journal : <c>DECOR id finesse=… distance=… simplifies=n masques=n</c>.
@@ -35,7 +33,7 @@ internal static partial class StageMaterials
                     instance.LodBias = lodBias;
                     simplified++;
                 }
-                if (limit && LongestSide(visual, instance, mesh) <= SmallSceneryMeters)
+                if (limit && LongestSide(visual, instance, mesh) <= SceneConstants.SmallSceneryMeters)
                 {
                     instance.VisibilityRangeEnd = distance;
                     instance.VisibilityRangeFadeMode = GeometryInstance3D.VisibilityRangeFadeModeEnum.Disabled;
