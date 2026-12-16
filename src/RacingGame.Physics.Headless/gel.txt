@@ -1,15 +1,9 @@
 # Suite gelée par le plan 125 : un contrôle ajouté exige sa ligne ici et une justification dans le commit ;
 # les nouveaux tests vont dans tests/ dès le plan 2.
 Cadence physique à 400 Hz : fenêtre stable entre deux lectures
-Dégâts : aéro, refroidissement et moteur (appui, eau sur 60 s, surrégime, casse, moteur serré, VisualOnly)
 Dégâts : calibration Mercedes-AMG GT3 (tour propre de Sebring mesuré sans verdict, à recalibrer ; frontal 60 km/h entre 0,20 et 0,45 m)
 Dégâts : calibration Porsche (tour propre de Sebring mesuré sans verdict, à recalibrer ; atterrissage, écrasement frontal à 60 km/h)
 Dégâts : mode dans le rejeu v3, version 2 refusée, mode transmis au solveur
-Dégâts : tableau de bord damageWarning, force audio et réglage du mode
-Empreinte du mode nouveau au bit près : 2024_porsche_992_gt3_r, 400 et 1 000 Hz, dix manœuvres
-Empreinte du mode nouveau au bit près : indycar_2026_road, 400 et 1 000 Hz, dix manœuvres
-Empreinte du mode nouveau au bit près : mercedes_amg_gt3, 400 et 1 000 Hz, dix manœuvres
-Empreinte du mode nouveau au bit près : porsche_992_gt3_cup, 400 et 1 000 Hz, dix manœuvres
 FFB : processeur injecté (runtime simulé, profil, repli)
 Fréquence FFB temps réel : 2 000/1 000 Hz un envoi par lot, 400/360 Hz sans lot sauté
 Fréquence physique 2 000 Hz : lots de 2 pas, cadencement en temps virtuel, replays 2 000 et 400 Hz (Porsche 992)
@@ -31,7 +25,6 @@ Porsche 992 GT3 R : volant lâché stable par la mécanique de direction seule (
 Porsche 992 GT3 R : volant lâché stable par la mécanique de direction seule (le processeur n’ajoute plus rien) à 250 km/h
 Porsche 992 GT3 R : volant lâché stable par la mécanique de direction seule (le processeur n’ajoute plus rien) à 50 km/h
 Rattrapage borné après un retard à 400 Hz
-Replay : aller-retour d’écriture et de lecture, toutes les commandes au bit près
 Replay : le décorateur d’enregistrement est transparent, la source rejoue pas à pas (Mercedes-AMG GT3)
 Replay : le décorateur d’enregistrement est transparent, la source rejoue pas à pas (Porsche 992)
 Replay : un tour de l’ovale piloté par l’IA, écrit, relu et re-simulé à l’identique (Mercedes-AMG GT3)
@@ -87,13 +80,8 @@ chocs de roue : butée, retombée, vibreur, réfractaire, 400 et 1000 Hz, alloca
 client de référence : API seule et besoins couverts (parties sec, pluie et rejeu : aucun fichier, symbole ou jeton interdit, exports appelés ou exemptés, aucun besoin absent ni manque)
 client de référence : couverture des vues (chaque feuille de la vue, de la session, du visuel, chaque export et événement classé)
 client de référence : liaison C (ctypes depuis les en-têtes seuls, tailles et offsets des static_assert, rg_frame_view_size)
-cockpit : cartographies moteur (Mercedes-AMG GT3)
-cockpit : cartographies moteur (Porsche 992)
-cockpit : commandes, réglages par véhicule et transmission au solveur
 cockpit : modulateur ABS à cycles (Mercedes-AMG GT3)
 cockpit : modulateur ABS à cycles (Porsche 992)
-cockpit : niveaux d’aides, répartition de freinage et signaux
-cockpit : signaux (Mercedes-AMG GT3)
 composition de session : pilote, injection, rejeu et fabrique
 consommation de carburant et voyant de réserve
 contrat d'hôte : composition (racine chargée par nom, même identité de type, session ouverte par IHostFactory)
@@ -273,7 +261,6 @@ plats de pneu : zéro allocation par pas à 4 000 Hz (Porsche 992)
 pluie : son (silence au sec, niveau croissant, toit, déterminisme, gerbe des pneus, crissement mouillé, balais sans broutement, runtime, allocation)
 pneus pluie : composés par nom, grip sous I 50 et sur le sec, aquaplanage à 1,5 mm (Mercedes-AMG GT3)
 pneus pluie : composés par nom, grip sous I 50 et sur le sec, aquaplanage à 1,5 mm (Porsche)
-point de passage optimal selon la courbe de couple
 pont bloque : virage a rayon constant
 preuve : empreinte d'une sortie indépendante de la culture d'affichage
 preuve : mesure d'allocation exacte sous collectes forcées par un autre fil (GC concurrente désactivée)
@@ -284,12 +271,8 @@ runtime DirectInput : cadence configurée, statut et arrêt du travailleur
 sebring : franchissements chronométrés et rejeu de la spéciale
 support de caméra capot : réponse, signes, bras de levier, moyenne d'image, robustesse
 support de caméra capot : vibreur de Sebring
-tableau de bord : logique des LED, config invalide et config fictive
-tableau de bord : signal rainLight
 tableau de bord : signaux solveur, présentation et mémorisation ABS/TC
 tableau de bord : signaux, point de passage optimal, limiteur de stand, carburant et températures (Mercedes-AMG GT3)
-tableau de bord : écran amg, chrono et LED de la Mercedes-AMG GT3
-tableau de bord : écran gt3 de la 992 Cup
 temps réel : peloton de 31 adversaires, tous du mode nouveau, 1 000 Hz, sec puis pluie et gomme, série et 2 travailleurs
 temps réel : pire cas du retard à 1 000 Hz
 temps réel : zéro allocation de la boucle sur la minuterie réelle

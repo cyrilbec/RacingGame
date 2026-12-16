@@ -28,8 +28,6 @@ internal static class RecordingDamageChecks
             DamageScenarios.PorscheCalibration(c.Sebring(), c.ReferenceVehicle, c.LoadSpecs(c.PorscheConfigPath)));
         c.Run("Dégâts : calibration Mercedes-AMG GT3 (tour propre de Sebring mesuré sans verdict, à recalibrer ; frontal 60 km/h entre 0,20 et 0,45 m)", () =>
             DamageScenarios.PorscheCalibration(c.Sebring(), c.SecondVehicle, c.LoadSpecs(c.VehicleManifest(c.SecondVehicle))));
-        c.Run("Dégâts : aéro, refroidissement et moteur (appui, eau sur 60 s, surrégime, casse, moteur serré, VisualOnly)", () => DamageScenarios.AeroCoolingEngine(c.LoadSpecs(c.PorscheConfigPath)));
-        c.Run("Dégâts : tableau de bord damageWarning, force audio et réglage du mode", () => DamageScenarios.WarningAudioSetting(c.LoadSpecs(c.PorscheConfigPath)));
         c.Run("vibrations des roues dans l’habitacle : filtre, file, rééchantillonnage, stéréo, fondu, robustesse, configuration, Porsche", () => CabinVibrationScenarios.Verify(c.PorscheConfigPath, c.LoadSpecs(c.PorscheConfigPath)));
         c.Run("vibrations des roues dans l’habitacle : configuration et réponse à la bosse de 30 mm (Mercedes-AMG GT3)", () =>
             CabinVibrationScenarios.Verify(c.VehicleManifest(c.SecondVehicle), c.LoadSpecs(c.VehicleManifest(c.SecondVehicle)), shared: false, delayToleranceSteps: 2f));

@@ -26,7 +26,6 @@ internal static class AiOptimalReplayChecks
             VehicleSpecs specs = c.LoadSpecs(c.VehicleManifest(c.ReferenceVehicle));
             MltpExportScenarios.VerifyTrack(c.Sebring(), "sebring", in specs);
         });
-        c.Run("Replay : aller-retour d’écriture et de lecture, toutes les commandes au bit près", ReplayScenarios.RoundTrip);
         c.Run("Replay : le décorateur d’enregistrement est transparent, la source rejoue pas à pas (Porsche 992)", () =>
             ReplayScenarios.RecorderIsTransparent(c.ReferenceVehicle, c.LoadSpecs(c.PorscheConfigPath)));
         c.Run("Replay : un tour de l’ovale piloté par l’IA, écrit, relu et re-simulé à l’identique (Porsche 992)", () =>

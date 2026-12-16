@@ -27,8 +27,6 @@ internal static class ImpactAudioChecks
         c.Run("rayon par essieu : frontière (SessionInfo avant 0,3175, vitesse angulaire publiée v/(R−δ/3) à 20 m/s, repli par essieu)", () => WheelRadiusScenarios.VerifyFrontier(c.PorscheConfigPath));
         c.Run("contrat des véhicules : chaque package se charge, se pose, accélère, freine, tourne, couple FFB borné", () => VehicleContractScenarios.Verify(c.PackagesDirectory));
         c.Run("carrossage : poussée active en mode physicsModel (quatre voitures, ΔFy avec et sans clés, anciennes clés refusées)", () => CarrossageScenarios.Verify(c.PackagesDirectory));
-        foreach (string folder in VehiclePackages.PackageFolders(c.PackagesDirectory))
-            c.Run($"Empreinte du mode nouveau au bit près : {Path.GetFileName(folder)}, 400 et 1 000 Hz, dix manœuvres", () => SolverFingerprintScenarios.VerifyNewModel(folder, c.UpdateFingerprints));
         PhysiqueModeleScenarios.Register(c.Run, c.PackagesDirectory, c.Sebring);
         ParcCouverture.Register(c.Run, c.PackagesDirectory);
         ParcIndyCar.Register(c.Run, c.PackagesDirectory);

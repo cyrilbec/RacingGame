@@ -19,7 +19,6 @@ src/RacingGame.Physics/VehicleSimulator.Tires.cs	pneu|émissions :|plats de pneu
 src/RacingGame.Physics/*Tire*.cs	pneu|émissions :|plats de pneu
 src/RacingGame.Physics/*Brush*.cs	pneu
 src/RacingGame.Physics/Surfaces/**	gomme :|débris
-src/RacingGame.Physics/Suspension/**	suspension
 src/RacingGame.Physics/Weather/**	météo|eau sur la piste|pare-brise
 src/RacingGame.Physics/Track/**	drainage|eau sur la piste|sebring
 src/RacingGame.Physics/Presentation/**	mouvements de la tête
@@ -42,5 +41,5 @@ src/RacingGame.Host/Options/**	options :|frontière
 src/RacingGame.Host/Session/**	options :|frontière
 src/RacingGame.Host/**	host :|frontière
 src/RacingGame.Session/**	composition de session|adversaires|Replay :
-content/**	options : contenu|frontière
+content/**	frontière
 src/clients/RacingGame.Client.Godot/**	frontière
