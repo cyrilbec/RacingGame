@@ -23,7 +23,7 @@ Objectif : les rétroviseurs et la sonde de carrosserie (Godot) se rafraîchisse
 
 ## Acquis
 
-- Aucun prompt fait pour l'instant.
+- Prompt 01 : campagne fusionnée (ad3f2516, plan 128 intégré, sans conflit) ; build et palier verts hors 7 `ImpactAudioTests` préexistants. Noms réels : Godot `RenderScheduleState` (`MirrorsDue`, `ProbeDue`, alimentés depuis `RenderScheduleView`), `RenderSettingsApply.Decided(HostRenderSetting)` (statique, `Assembly/RenderSettingsApply.cs`) ; Unreal `MirrorsDue()` (`RacingRenderSchedule.h`), `int32 Decided(int32 Setting)` (`RacingRenderSettings.h`).
 
 ## Essai en jeu (une seule sollicitation finale)
 
@@ -31,7 +31,7 @@ Voir la fin de [contrat-preuves.md](contrat-preuves.md) : mesure Unreal, fluidit
 
 ## Prompts
 
-- [Prompt 01 — Synchro avec la base (plan 128 intégré)](prompt-01.md) — À faire
+- [Prompt 01 — Synchro avec la base (plan 128 intégré)](prompt-01.md) — Fait
 - [Prompt 02 — Outil de mesure et référence avant](prompt-02.md) — À faire — dépend de 01 — exclusif machine
 - [Prompt 03 — Godot : rétroviseurs au rythme du planning](prompt-03.md) — À faire — dépend de 02
 - [Prompt 04 — Godot : sonde de carrosserie au rythme du planning](prompt-04.md) — À faire — dépend de 03
