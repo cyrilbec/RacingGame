@@ -32,6 +32,8 @@ Objectif : l'hôte décide les préréglages de rendu de la campagne perf-affich
 - Prompt 03 : cases neutres Godot et Unreal pour `MirrorContent`, `MirrorShadows`, `StaticShadows`, `SunShadowCascades`, `SunShadowDistance` ; dérogations de couverture de l'export (`FrontiereCouvertureScenarios`) à retirer aux prompts 05 (Godot) et 06 (Unreal) ; exports natifs 61 ; `RoadApiTest.cpp` attend l'API 29 ; compilation Unreal non vérifiée (au 06).
 - Prompt 04 : `FrameView.RenderSchedule` (v26 : `MirrorsDue`, `ProbeDue`, `Frame`) publié par `RenderScheduleFeature` ; Godot lit `RenderScheduleState` (sonde sur `ProbeDue`, compteur local supprimé, `GodotBodyReflectionRefresh` dans `AppliedByHost`) ; Unreal `RacingRenderSchedule` (non compilé, au 06) ; `SmallSceneryMeters` = 10 publié (`SceneRules`, `RG_SMALL_SCENERY_METERS`) (5a9e75af).
 - Prompt 04 : `MirrorsDue` pas encore lu par les clients (plan 130) ; `Frame` non déterministe : exclu des comparaisons au bit près (déjà fait pour « oiseaux : désactivés ») ; taille `FrameView` = 36 616 octets.
+- Prompt 05 : Godot applique les valeurs décidées par l'hôte (`RenderSettingsApply.Decided`/`ApplyDecided`, enveloppe `RenderDecidedApply` pour GDScript) ; `GodotShadowDistance` et `GodotUpscaler` sans application propre ; `VehicleMirrors` lit `Decided(GodotMirrorResolution)` ; dérogation Godot de l'export retirée ; `verify_render_look.gd` 35 PASS (f7c8bc17).
+- Prompt 05 : `MirrorContent`, `MirrorShadows`, `StaticShadows` restent des `break` (plans 130/131) ; verdict final du palier unit non vu (seuls les 7 `ImpactAudioTests` en échec observés) → le 06 rejoue le palier complet.
 
 ## Essai en jeu (une seule sollicitation finale)
 
@@ -43,7 +45,7 @@ Voir la fin de [contrat-preuves.md](contrat-preuves.md) : netteté de FSR 2 et T
 - [Prompt 02 — Référence Godot avant](prompt-02.md) — Fait — dépend de 01 — exclusif machine
 - [Prompt 03 — Préréglages décidés par l'hôte et nouveaux réglages](prompt-03.md) — Fait — dépend de 02
 - [Prompt 04 — Planning de rafraîchissement et constante de petit décor](prompt-04.md) — Fait — dépend de 03
-- [Prompt 05 — Client Godot : valeurs décidées par l'hôte](prompt-05.md) — À faire — dépend de 04
+- [Prompt 05 — Client Godot : valeurs décidées par l'hôte](prompt-05.md) — Fait — dépend de 04
 - [Prompt 06 — Client Unreal : valeurs décidées par l'hôte](prompt-06.md) — À faire — dépend de 05
 - [Prompt 07 — Mesures après](prompt-07.md) — À faire — dépend de 06 — exclusif machine
 - [Prompt 08 — Finalisation](prompt-08.md) — À faire — dépend de 07
