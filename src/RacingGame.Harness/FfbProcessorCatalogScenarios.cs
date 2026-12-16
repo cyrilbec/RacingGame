@@ -1,12 +1,13 @@
+using RacingGame.Physics;
 using System.Diagnostics;
 using RacingGame.Controls;
 using RacingGame.ForceFeedback;
 using RacingGame.Physics.Contracts;
 using RacingGame.Session;
 
-namespace RacingGame.Physics.Headless;
+namespace RacingGame.Harness;
 
-internal static class FfbProcessorCatalogScenarios
+public static class FfbProcessorCatalogScenarios
 {
     private static readonly long Step = Stopwatch.Frequency / PhysicsSession.ReferenceFrequencyHz;
 

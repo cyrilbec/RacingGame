@@ -34,8 +34,5 @@ internal static class RubberSurfaceChecks
         c.Run("pont bloque : virage a rayon constant", () => SpoolDifferentialScenarios.ConstantRadiusCorner(c.LoadSpecs(c.VehicleManifest("2024_porsche_992_gt3_r"))));
         foreach (string benchVehicle in new[] { c.ReferenceVehicle, c.SecondVehicle, "porsche_992_gt3_cup" })
             c.Run($"banc réel : {benchVehicle}", () => HandlingBenchScenarios.Verify(c.LoadConfiguration(c.VehicleManifest(benchVehicle))));
-        foreach (string stickVehicle in new[] { c.ReferenceVehicle, c.SecondVehicle, "porsche_992_gt3_cup" })
-            c.Run($"retour de force : volant lâché sans vibration entretenue à l'arrêt et à 100 km/h (base simulée, codeur, retard d'envoi, filtre 0/10/25 Hz, {stickVehicle})", () => FfbStickSlipScenarios.Verify(c.LoadConfiguration(c.VehicleManifest(stickVehicle))));
-        c.Run("retour de force : volant lâché stable à haute vitesse (0, 100, 150 et 200 km/h, filtre 0/10/25 Hz, indycar_2026_road)", () => FfbStickSlipScenarios.Verify(c.LoadConfiguration(c.VehicleManifest("indycar_2026_road")), 0f, 100f, 150f, 200f));
     }
 }

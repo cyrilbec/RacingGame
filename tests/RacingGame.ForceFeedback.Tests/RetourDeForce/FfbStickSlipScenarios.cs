@@ -1,9 +1,10 @@
+using RacingGame.Physics;
 using System.Globalization;
 using RacingGame.ForceFeedback;
 using RacingGame.Physics.Configuration;
 using RacingGame.Physics.Contracts;
 
-namespace RacingGame.Physics.Headless;
+namespace RacingGame.ForceFeedback.Tests;
 
 /// <summary>
 /// Boucle fermée volant lâché, voiture arrêtée puis à 100 km/h en ligne droite (sol plat). La base tourne sous le couple demandé par la chaîne

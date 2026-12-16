@@ -20,8 +20,6 @@ internal static class ControlsCockpitChecks
 {
     public static void Register(SuiteContext c)
     {
-        c.Run("traitement, rejeu et cycle de vie du retour de force", FfbProcessingScenarios.Verify);
-        c.Run("FFB : processeur remplaçable (catalogue, repli, équivalence au bit)", FfbProcessorCatalogScenarios.Verify);
         c.Run("FFB : processeur injecté (runtime simulé, profil, repli)", FfbProcessorCatalogScenarios.VerifyInjected);
         c.Run("runtime DirectInput : cadence configurée, statut et arrêt du travailleur", DirectInputRuntimeScenarios.VerifySimulatedLifecycle);
         c.Bench("boucle pilote : retard des axes par l'image", PilotAxisDelayBench.AxisDelayThroughImage);

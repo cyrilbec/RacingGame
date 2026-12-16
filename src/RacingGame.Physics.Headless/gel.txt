@@ -11,10 +11,6 @@ Empreinte du mode nouveau au bit près : indycar_2026_road, 400 et 1 000 Hz, dix
 Empreinte du mode nouveau au bit près : mercedes_amg_gt3, 400 et 1 000 Hz, dix manœuvres
 Empreinte du mode nouveau au bit près : porsche_992_gt3_cup, 400 et 1 000 Hz, dix manœuvres
 FFB : processeur injecté (runtime simulé, profil, repli)
-FFB : processeur remplaçable (catalogue, repli, équivalence au bit)
-Fréquence FFB : débordement de la file, 36 lots sautés puis reprise
-Fréquence FFB : décimation à 360 Hz depuis 400 et 2 000 Hz (lots, moyenne, composante à 19 Hz)
-Fréquence FFB : un lot par lecture, télémétrie identique au bit près
 Fréquence FFB temps réel : 2 000/1 000 Hz un envoi par lot, 400/360 Hz sans lot sauté
 Fréquence physique 2 000 Hz : lots de 2 pas, cadencement en temps virtuel, replays 2 000 et 400 Hz (Porsche 992)
 Fréquence physique 2 000 Hz temps réel : 1 990 à 2 010 pas/s, aucun lot abandonné (Porsche 992)
@@ -430,10 +426,6 @@ replay tv : hôte (droite de 600 m, plans 5, 1, 3, 1)
 replay tv : montage (droite à 30 m/s, voiture arrêtée, saut, déterminisme, 0 allocation)
 replay tv : poses (hélicoptère, poste Tele et Ground, roue)
 replay tv : postes (droite, virage à gauche, droite courte, sol relevé, TryLift)
-retour de force : volant lâché sans vibration entretenue à l'arrêt et à 100 km/h (base simulée, codeur, retard d'envoi, filtre 0/10/25 Hz, 2024_porsche_992_gt3_r)
-retour de force : volant lâché sans vibration entretenue à l'arrêt et à 100 km/h (base simulée, codeur, retard d'envoi, filtre 0/10/25 Hz, mercedes_amg_gt3)
-retour de force : volant lâché sans vibration entretenue à l'arrêt et à 100 km/h (base simulée, codeur, retard d'envoi, filtre 0/10/25 Hz, porsche_992_gt3_cup)
-retour de force : volant lâché stable à haute vitesse (0, 100, 150 et 200 km/h, filtre 0/10/25 Hz, indycar_2026_road)
 road_atlanta : franchissements chronométrés et rejeu de la spéciale
 rotors : 0 octet alloué par pas (roues et moteur en rotation)
 runtime DirectInput : cadence configurée, statut et arrêt du travailleur
@@ -466,7 +458,6 @@ terrain : requête par emprise identique au bit et majorant des hauteurs (sondes
 thermique pneu : chauffe sur Sebring (départ à froid, 3 tours d'échauffement)
 traces de glisse mode nouveau : voiture dont la saturation publiée est plafonnée à 1, mêmes règles (appui tenu sans trace, sortie large et roue bloquée marquent)
 trafic : contenu (joueur puis adversaires), nouvel essai et file pleine comptée
-traitement, rejeu et cycle de vie du retour de force
 transmission en H, diagnostic et reconnexion
 vent : IA par orage (tour complet de Sebring en Storm de travers, sans sortie ni abandon)
 vent : publié (axes Godot et Unreal pour 45°, Calm et sans Wind nuls, ActsOnCar faux publié, défilement figé en pause, 0 allocation)

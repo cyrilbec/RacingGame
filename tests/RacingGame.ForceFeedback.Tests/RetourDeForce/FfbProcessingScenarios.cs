@@ -3,7 +3,7 @@ using RacingGame.ForceFeedback;
 using RacingGame.Physics.Contracts;
 using RacingGame.Session;
 
-namespace RacingGame.Physics.Headless;
+namespace RacingGame.ForceFeedback.Tests;
 
 internal static class FfbProcessingScenarios
 {
