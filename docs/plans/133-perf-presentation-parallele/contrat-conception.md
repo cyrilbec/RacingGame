@@ -29,8 +29,9 @@ Mesures, par module `m` Worker : `B(m)` = moyenne en µs du banc « hôte : coû
 - `enum FeaturePlacement { Main, Worker }` et paramètre final `FeaturePlacement Placement = FeaturePlacement.Main` de `HostFeatureEntry`.
 - `HostOptions.PresentationPipeline` : `bool?`, `internal init`. `null` : selon le réglage ; `true`/`false` : imposé. `OfflineStep` et `MeasureFeatures` forcent le mode synchrone.
 - `GameHost` : `internal long PipelineRuns` (Phases B exécutées par le travailleur), `internal int PipelineThreadId` (`Environment.CurrentManagedThreadId` du travailleur à sa dernière exécution, 0 sinon), `internal long PipelineWaitTicks` (ticks `Stopwatch` d'attente à la jointure). Valent 0 au squelette.
+- `GameHost.PipelineWorkerHook` : `internal Action<long>?`, appelé par le travailleur au début de chaque Phase B avec le numéro de l'exécution ; sert aux tests (retard aléatoire, blocage, exception). Jamais assigné en jeu ; non appelé au squelette.
 
-Tests (`tests/RacingGame.Host.Tests/PresentationParalleleTests.cs`, collection `Allocations`, préfixe de nom « présentation parallèle : », hôte réel Sebring comme `AllocationsHoteTests`, `SteppedHost`, 130 images de chauffe puis 300 images, vues copiées octet par octet) :
+Neuf tests (`tests/RacingGame.Host.Tests/PresentationParalleleTests.cs`, collection `Allocations`, préfixe de nom « présentation parallèle : », hôte réel Sebring comme `AllocationsHoteTests`, `SteppedHost`, 130 images de chauffe puis 300 images, vues copiées octet par octet) :
 
 | Test | Contenu | Au squelette |
 |---|---|---|
@@ -40,6 +41,9 @@ Tests (`tests/RacingGame.Host.Tests/PresentationParalleleTests.cs`, collection `
 | `Travaille_hors_du_fil_principal` | `PipelineRuns ≥ 290`, `PipelineThreadId` ≠ fil du test et ≠ 0 | rouge |
 | `Synchrone_hors_temps_reel` | avec `OfflineStep`, `PipelineRuns == 0` même si `PresentationPipeline = true` | vert |
 | `Registre_des_modules_worker` | `HostFeatures.All` avec `Placement == Worker` = liste `Writes` des modules Worker de `mesure.md` | rouge |
+| `Stress_travailleur_retarde` | au moins 5 000 images, pipeline imposé ; `PipelineWorkerHook` attend un délai pseudo-aléatoire (graine fixe, 0 à 2 ms, une exécution sur quatre) ; mêmes comparaisons d'octets que `Blocs_worker_en_retard_d_une_image` et `Reste_identique_au_synchrone` sur toutes les images, `PipelineWaitTicks > 0` | rouge |
+| `Echec_du_travailleur_repli_synchrone` | `PipelineWorkerHook` lève une exception à l'exécution 50 : aucune exception ne sort de `Tick`, exactement une entrée de journal de niveau Error (`HostOptions.Log`), `PipelineRuns` ne croît plus ensuite, et les blocs Worker des images suivantes sont identiques à la séquence synchrone (sans retard) | rouge |
+| `Dispose_pendant_le_travail_et_changement_d_essai` | (1) `PipelineWorkerHook` bloque le travailleur sur un verrou de test ; `Dispose` de l'hôte rend la main en moins de 1 s ; (2) sur un autre hôte, `Commands.Send(HostAction.ResetAttempt)` en cours de séquence : à la première image du nouvel `AttemptId` (`AttemptChanged`), les blocs Worker sont ceux du synchrone à cette même image (aucun bloc de l'ancien essai) | rouge |
 
 Les blocs Worker sont ceux de `artifacts/perf-presentation/mesure.md` (compte rendu du prompt 02, ligne `Modules Worker`) ; le test en écrit la liste en constante et un `switch` qui rend les octets de chaque bloc.
 
