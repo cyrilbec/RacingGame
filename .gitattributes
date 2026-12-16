@@ -63,3 +63,5 @@
 #*.PDF   diff=astextplain
 #*.rtf   diff=astextplain
 #*.RTF   diff=astextplain
+# Les references (.rgref) sont hachees octet pour octet (journal.tsv) : jamais de conversion de fin de ligne.
+*.rgref -text
