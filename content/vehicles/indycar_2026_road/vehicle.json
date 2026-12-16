@@ -364,7 +364,7 @@
     },
     "differentials": {
       "rear": {
-        "rampLsd": { "preloadNm": 75, "powerRampDeg": 68, "coastRampDeg": 78, "frictionFaces": 8, "frictionCoefficient": 0.10, "frictionRadiusMeters": 0.05, "rampRadiusMeters": 0.04 }
+        "rampLsd": { "preloadNm": 10, "powerRampDeg": 83.7, "coastRampDeg": 63.4, "frictionFaces": 8, "frictionCoefficient": 0.10, "frictionRadiusMeters": 0.05, "rampRadiusMeters": 0.04 }
       }
     },
     "suspension": {

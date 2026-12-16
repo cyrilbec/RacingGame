@@ -92,6 +92,12 @@ public sealed class RubberSurfaceTests
         LimitBenchScenarios.Invariants(HarnessLoader.LoadConfiguration(TestPaths.VehicleManifest(TestVehicles.ReferenceId)));
     }
 
+    [Fact(DisplayName = "différentiel IndyCar : blocage AR sous gaz et au lever de pied conforme à rF2")]
+    public void IndyCarDifferentialScenarios_Verify()
+    {
+        IndyCarDifferentialScenarios.Verify(HarnessLoader.LoadConfiguration(TestPaths.VehicleManifest("indycar_2026_road")));
+    }
+
     [Fact(DisplayName = "direction IndyCar : rapport réel conforme au manifeste et poids du volant sans assistance")]
     public void IndyCarSteeringScenarios_Verify()
     {
