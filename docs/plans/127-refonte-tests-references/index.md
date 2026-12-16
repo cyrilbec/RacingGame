@@ -30,11 +30,13 @@ Objectif : plan 3 sur 3 de la [refonte des tests](../etudes/cadrage-refonte-test
 
 - Prompt 01 : 234 sites pour 265 libellés (80 course, 13 invariant, 48 porte Reference, 57 porte EndToEnd, 31 porte Bench, 1 sonde, 4 retire gel) ; 215 sites repris de l'archive 126 plus 19 `c.Bench`.
 - Prompt 01 : 18 courses (lot A 10, lot B 8), 715 s simulées sur 900 ; 52 correctifs candidats dans `correctifs.tsv`, `attendu` déduit du domaine.
+- Prompt 02 : projet `tests/RacingGame.Reference.Tests` (filtre `tests/reference.slnf`), 21 tests ; squelettes `src/RacingGame.Harness/References/` (`NotImplementedException`, `ReferenceCatalog.All` vide) ; 19 échecs attendus, 1 Skip (catalogue vide).
+- Prompt 02 : `JournalCheck.Verify(dir)` renvoie les problèmes ; message « référence modifiée hors commande ». Tests sans `Guid.NewGuid` ni culture courante (RG2009) : `HeadlessEnvironment.UniqueName`, `Thread.CurrentThread.CurrentCulture`.
 
 ## Prompts
 
 - [Prompt 01 — Inventaire des restes, catalogue de courses et correctifs](prompt-01.md) — Fait
-- [Prompt 02 — Projet Reference.Tests et tests du comparateur](prompt-02.md) — À faire — dépend de 01
+- [Prompt 02 — Projet Reference.Tests et tests du comparateur](prompt-02.md) — Fait — dépend de 01
 - [Prompt 03 — Enregistrement et comparaison des courses de référence](prompt-03.md) — À faire — dépend de 02
 - [Prompt 04 — Invariants analytiques et déterminisme](prompt-04.md) — À faire — dépend de 03
 - [Prompt 05 — Courses de référence, lot A (solveur seul, piste plate)](prompt-05.md) — À faire — dépend de 04
