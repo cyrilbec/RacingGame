@@ -38,6 +38,7 @@ Objectif : zéro collecte du ramasse-miettes sur 60 s de roulage Godot en régim
 - Prompt 08 : herbe au saut : pire `_Process` 4,71 ms (73 ms avant), 13 images pour compléter, mesuré sous 59-79 % de charge (78799915) ; budget `JumpBudgetMs` = 4 ms (1 ms en roulage), réserve de pavés préchauffée ×1,5, listes recyclées, `StringName` « eye » en cache ; accesseurs de contrôle dans `GrassBlades.Verification.cs` (RG0008).
 - Prompt 09 (3 tentatives, 915000fd, 40fbbd46, 99f6f7c3, 8bcbcff0) : textes du HUD recomposés au changement (`MinimalHud.Tyres.cs`, essence) ; `StringName` et `Variant` d'objets conservés (nuages, vent, brume, film d'eau, traces, images de gomme) ; `render-settings.json` relu seulement si date ou taille changent ; rappels de compositeur relayés par `RenderCallbackRelay.gd` (enveloppes `RenderDataRD`/`RenderSceneDataRD` par image supprimées ; image à comparer par capture à la recette). Fil principal 0,6 → 0,1 Mo/s ; herbe au saut 4,70 ms / 14 images ; `verify_skidmarks` 75 quads.
 - Prompt 09 : critère 7 NON atteint (≈ 1 gen1 AllocSmall par minute, fil principal) ; restent `VehicleMirrors.Update` 29-47 Ko/s (plan 130), `Utf8Text.Read` 9-11, `VehicleSurfaceMaterials.Update` 4-7 (Variant de `Projection` ; 4 uniformes vec4 refusés, ~0,1 ms), `MinimalHud.PresentTyreTexts` 5. Décision du coordinateur : critère jugé à la recette de campagne après intégration du 130, seuil inchangé. Mesures en session RDP (allocations seules valides) ; gen2 `InducedLowMemory` dues à la RAM saturée par une autre session. « adversaires parallèles : 0 octet par lot » : instable (mesure GC sur tout le processus), non reproduit seul.
+- Prompt 10 : docs à jour (`tools/README.md`, `Track/README.md` dont `RenderCallbackRelay.gd`, README de l'hôte et des tests) (1c8f954b) ; check_docs et palier docs verts ; palier unit, architecture vert hors 7 `ImpactAudioTests` préexistants ; critère 5 vérifié. Preuve 4 sans sortie ciblée dans l'index et preuve 8 partielle → rejouées par la recette ; critère 7 reporté à la recette de campagne. Plan non archivé. Suite headless complète non lancée.
 
 ## Prompts
 
@@ -50,4 +51,4 @@ Objectif : zéro collecte du ramasse-miettes sur 60 s de roulage Godot en régim
 - [Prompt 07 — Godot : textes UTF-8 en cache](prompt-07.md) — Fait — dépend de 06
 - [Prompt 08 — Godot : herbe étalée et sans allocation](prompt-08.md) — Fait — dépend de 07 — exclusif machine
 - [Prompt 09 — Mesure finale et reliquat](prompt-09.md) — Fait — dépend de 05, 08 — exclusif machine
-- [Prompt 10 — Finalisation](prompt-10.md) — À faire — dépend de 09
+- [Prompt 10 — Finalisation](prompt-10.md) — Fait — dépend de 09
