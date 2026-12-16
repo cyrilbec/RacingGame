@@ -28,6 +28,8 @@ Objectif : l'hôte décide les préréglages de rendu de la campagne perf-affich
 - Prompt 01 : mesures Unreal **parquées** : Unreal plante au démarrage sur cette machine (EXCEPTION_ACCESS_VIOLATION D3D12RHI/Slate), reproduit sur la base sans changement. Les prompts suivants ne lancent pas Unreal en fenêtre ; preuves Unreal limitées à la compilation (`prepare.ps1`, `build.ps1`) et aux tests sans fenêtre ; mesures Unreal renvoyées à l'essai final.
 - Prompt 02 : référence Godot avant (Haut, sous charge 51 %) : GPU plein médiane 20,89 ms (p99 45,58, GPU 16,73, CPU 8,01 ; cockpit 43,4 i/s) ; GPU délesté médiane 16,28 ms (p99 28,21, GPU 8,40, CPU 6,80 ; cockpit 65,3 i/s). Limite 0 et synchro coupée confirmées.
 - Prompt 02 : le code de retour 1 de Godot vient des erreurs connues « Resource file not found: res://res: » à la fermeture (préexistantes) : il ne fait pas échouer une mesure dont les lignes PASS/FIL/PERF sont présentes.
+- Prompt 03 : rangs 111 à 116, table de préréglages unique `RenderSettingTable.Preset` (`IsDecidedByHost`, moteur porté par `HostSettings.Open(dossier, moteur)`), export `rg_host_render_setting_effective` (API C 29 ; `-1` si l'hôte ne décide pas ou réglage de l'autre moteur, `-2` en erreur), `MirrorCadence` appliqué par l'hôte (29c0fbf7).
+- Prompt 03 : cases neutres Godot et Unreal pour `MirrorContent`, `MirrorShadows`, `StaticShadows`, `SunShadowCascades`, `SunShadowDistance` ; dérogations de couverture de l'export (`FrontiereCouvertureScenarios`) à retirer aux prompts 05 (Godot) et 06 (Unreal) ; exports natifs 61 ; `RoadApiTest.cpp` attend l'API 29 ; compilation Unreal non vérifiée (au 06).
 
 ## Essai en jeu (une seule sollicitation finale)
 
@@ -37,7 +39,7 @@ Voir la fin de [contrat-preuves.md](contrat-preuves.md) : netteté de FSR 2 et T
 
 - [Prompt 01 — Outil de mesure Unreal et référence avant](prompt-01.md) — Fait — exclusif machine
 - [Prompt 02 — Référence Godot avant](prompt-02.md) — Fait — dépend de 01 — exclusif machine
-- [Prompt 03 — Préréglages décidés par l'hôte et nouveaux réglages](prompt-03.md) — À faire — dépend de 02
+- [Prompt 03 — Préréglages décidés par l'hôte et nouveaux réglages](prompt-03.md) — Fait — dépend de 02
 - [Prompt 04 — Planning de rafraîchissement et constante de petit décor](prompt-04.md) — À faire — dépend de 03
 - [Prompt 05 — Client Godot : valeurs décidées par l'hôte](prompt-05.md) — À faire — dépend de 04
 - [Prompt 06 — Client Unreal : valeurs décidées par l'hôte](prompt-06.md) — À faire — dépend de 05
