@@ -15,5 +15,6 @@
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="RacingGame.Physics.Headless" />
+    <InternalsVisibleTo Include="RacingGame.Bench" />
   </ItemGroup>
 </Project>

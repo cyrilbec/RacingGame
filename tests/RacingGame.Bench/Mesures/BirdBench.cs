@@ -2,7 +2,7 @@ using System.Diagnostics;
 using RacingGame.Host.Wildlife;
 using RacingGame.Session;
 
-namespace RacingGame.Physics.Headless;
+namespace RacingGame.Bench;
 
 /// <summary>Banc du coût des oiseaux (plan 64) : hors du type bloquant <see cref="BirdScenarios"/> car il lit l'horloge.</summary>
 internal static class BirdBench

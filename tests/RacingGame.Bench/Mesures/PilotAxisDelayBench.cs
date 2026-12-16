@@ -8,7 +8,7 @@ using RacingGame.Session;
 using RacingGame.Session.Driving;
 using TransmissionMode = RacingGame.Session.Driving.TransmissionMode;
 
-namespace RacingGame.Physics.Headless;
+namespace RacingGame.Bench;
 
 /// <summary>
 /// Banc : retard de l'axe de direction entre la lecture du volant et le pas du solveur, par l'image

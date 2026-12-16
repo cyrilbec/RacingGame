@@ -10,7 +10,7 @@ using RacingGame.Session;
 
 namespace RacingGame.Harness;
 
-/// <summary>Allocations des threads temps réel (bloquant, temps virtuel pour la boucle) ; le pire cas du retard est dans <see cref="RealtimeBench"/>.</summary>
+/// <summary>Allocations des threads temps réel (bloquant, temps virtuel pour la boucle) ; le pire cas du retard est dans <c>RealtimeBench</c>.</summary>
 public static class RealtimeAllocationScenarios
 {
     private const string VehicleId = "2024_porsche_992_gt3_r";

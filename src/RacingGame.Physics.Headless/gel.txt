@@ -1,13 +1,7 @@
 # Suite gelée par le plan 125 : un contrôle ajouté exige sa ligne ici et une justification dans le commit ;
 # les nouveaux tests vont dans tests/ dès le plan 2.
-Cadence physique à 400 Hz : fenêtre stable entre deux lectures
 Dégâts : calibration Mercedes-AMG GT3 (tour propre de Sebring mesuré sans verdict, à recalibrer ; frontal 60 km/h entre 0,20 et 0,45 m)
 Dégâts : calibration Porsche (tour propre de Sebring mesuré sans verdict, à recalibrer ; atterrissage, écrasement frontal à 60 km/h)
-FFB : processeur injecté (runtime simulé, profil, repli)
-Fréquence FFB temps réel : 2 000/1 000 Hz un envoi par lot, 400/360 Hz sans lot sauté
-Fréquence physique 2 000 Hz : lots de 2 pas, cadencement en temps virtuel, replays 2 000 et 400 Hz (Porsche 992)
-Fréquence physique 2 000 Hz temps réel : 1 990 à 2 010 pas/s, aucun lot abandonné (Porsche 992)
-Fréquences temps réel par défaut : physique 1 000 Hz et FFB 360 Hz
 IA : continuité du braquage à Sebring (vibreurs et bosses compris)
 IA : tour de Sebring piloté par le module d’IA
 IA mouillée : Sebring I 50 (slick, pneus pluie), profil sec inchangé, couple au volant sous 2 mm d'eau
@@ -20,40 +14,20 @@ Porsche 992 GT3 R : volant lâché sans oscillation entretenue à 50 km/h
 Porsche 992 GT3 R : volant lâché stable par la mécanique de direction seule (le processeur n’ajoute plus rien) à 150 km/h
 Porsche 992 GT3 R : volant lâché stable par la mécanique de direction seule (le processeur n’ajoute plus rien) à 250 km/h
 Porsche 992 GT3 R : volant lâché stable par la mécanique de direction seule (le processeur n’ajoute plus rien) à 50 km/h
-Rattrapage borné après un retard à 400 Hz
 Sebring : chemins, vibreurs, stands et tour à 400 Hz
 Sebring : vibrations de l’habitacle sur le premier vibreur en ligne droite
-adversaires : charge sur circuit (31 adversaires, gomme et eau, 2 000 Hz, en peloton, sans seuil)
-adversaires : charge sur circuit (31 adversaires, gomme et eau, 2 000 Hz, réparti, sans seuil)
 adversaires : grille IA (5 adversaires à AiDriver derrière le joueur, 60 s, états finis, 3 à plus de 450 m et toutes à plus de 300 m)
 autobloquant à rampes : virage lent en traction
-aérodynamique : sillage, coût de ComputeWakes avec 32 voitures (AVERT au-delà de 10 µs par pas)
 aérodynamique GT3 : rake, décrochage, roulis, braquage et saut
-banc barrières daytona 2 000 Hz : cadence et coût de AdvanceTireBarriers, à l'arrêt puis en roulant
-banc barrières long_beach 2 000 Hz : cadence et coût de AdvanceTireBarriers, à l'arrêt puis en roulant
-banc barrières road_atlanta 2 000 Hz : cadence et coût de AdvanceTireBarriers, à l'arrêt puis en roulant
-banc barrières sebring 2 000 Hz : cadence et coût de AdvanceTireBarriers, à l'arrêt puis en roulant
-banc bord de piste daytona 1000 Hz chargé
-banc bord de piste daytona 1000 Hz référence
-banc bord de piste long_beach 1000 Hz chargé
-banc bord de piste long_beach 1000 Hz référence
-banc bord de piste road_atlanta 1000 Hz chargé
-banc bord de piste road_atlanta 1000 Hz référence
-banc bord de piste sebring 1000 Hz chargé
-banc bord de piste sebring 1000 Hz référence
 banc réel : 2024_porsche_992_gt3_r
 banc réel : mercedes_amg_gt3
 banc réel : porsche_992_gt3_cup
-barrières pneus : cadence chargée 1000 Hz
-barrières pneus : cadence chargée 2000 Hz
 barrières pneus : contacts et butée
 barrières pneus : état partagé et reset
 bord de piste : ConeProjete
 bord de piste : PanneauCasseRapide
 bord de piste : PlotPercuteParRoue
 bosses : balayage de mesure (Porsche 992)
-boucle pilote : retard des axes par l'image
-boucle pilote : retard des axes rapides
 brosse parasite : pas d'alternance de Fx et Mz au-delà du pic (rampe et départs à froid)
 carrossage : poussée active en mode physicsModel (quatre voitures, ΔFy avec et sans clés, anciennes clés refusées)
 cockpit : modulateur ABS à cycles (Mercedes-AMG GT3)
@@ -61,14 +35,6 @@ cockpit : modulateur ABS à cycles (Porsche 992)
 consommation de carburant et voyant de réserve
 contrat des véhicules : chaque package se charge, se pose, accélère, freine, tourne, couple FFB borné
 corridor et ordre des points de passage
-coût du pas par voiture : moyenne et 99e centile, 2024_porsche_992_gt3_r, 1000 Hz
-coût du pas par voiture : moyenne et 99e centile, 2024_porsche_992_gt3_r, 2000 Hz
-coût du pas par voiture : moyenne et 99e centile, indycar_2026_road, 1000 Hz
-coût du pas par voiture : moyenne et 99e centile, indycar_2026_road, 2000 Hz
-coût du pas par voiture : moyenne et 99e centile, mercedes_amg_gt3, 1000 Hz
-coût du pas par voiture : moyenne et 99e centile, mercedes_amg_gt3, 2000 Hz
-coût du pas par voiture : moyenne et 99e centile, porsche_992_gt3_cup, 1000 Hz
-coût du pas par voiture : moyenne et 99e centile, porsche_992_gt3_cup, 2000 Hz
 dalles : charge (raie 6,9 Hz, amplitude, charge jamais nulle)
 dalles : stabilité (volant droit 3 s)
 daytona : franchissements chronométrés et rejeu de la spéciale
@@ -79,37 +45,25 @@ dents : volant (raie 74 Hz du moment de pivot)
 drainage : carte de Sebring (chargement, cuvettes, dévers)
 débris : adhérence en virage
 débris : retour sur piste et balayage
-eau sur la piste : coût de Step et zéro allocation
 essuie-glaces : données du moteur (rotor, courant, événements)
 essuie-glaces : frottement (repos, vitesse, adhérence-glissement, décollage, indépendance, sans allocation)
 essuie-glaces : moteur, tringlerie, parking, intermittent, balayage, deux balais, Off = passif
 essuie-glaces : session physique (mode de la commande, balais publiés, file audio, 400 et 2000 Hz, replay)
 fiche cible comportementale : tour de Sebring (Porsche 992, bandes estimées)
-filtrage du reset et arrêt du thread temps réel
 filtre RG_ONLY : plusieurs fragments, casse ignorée, aucun contrôle retenu = échec
 franchissements chronométrés et reset de la spéciale
-fréquences configurées 400/800/1000/2000 Hz, temps, reset et pause
 gel : gel.txt égal au registre
 glisse avant de se retourner : cercle de 35 m à vitesse croissante, inclinaison sous 12° (quatre voitures)
 glisse avant de se retourner : replay du joueur, IndyCar au virage 6 de Long Beach (commandes rejouées, inclinaison sous 12°)
 gomme : adhérence en virage établi
 gomme Sebring : carte de référence et distribution
-hôte : coût par module (séquence de référence, p99 et part du Tick par module ; AVERT au-delà du budget de HostFeatureEntry)
 limiteur de vitesse de stand
 long_beach : franchissements chronométrés et rejeu de la spéciale
-oiseaux : coût par image (1 Step + 1 Evaluate, AVERT au-delà de 0,2 ms)
 parc : IndyCar embrayage : recolle pédale relâchée après un patinage à pleine charge
 pare-brise : eau poussée par les balais (charge, dépôt, traces, remplissage)
 pare-brise mouillé : couverture, essuyage, décrochage par le vent, frottement des balais sur vitre mouillée, séchage
-pare-brise simulé : budget : durée
-pause du chrono et reprise du couple au pas suivant
 peluche capybara : repos, virage, freinage, oscillation, fil détendu, vrille, contacts, reproductibilité
-pilote Sebring 1000 Hz chargé
-pilote Sebring 1000 Hz référence
-pilote Sebring 2000 Hz chargé
-pilote Sebring 2000 Hz référence
 plats de pneu : charge au roulement (Porsche 992)
-plats de pneu : coût par pas à 4 000 Hz (Porsche 992)
 plats de pneu : formation au blocage (Porsche 992)
 plats de pneu : ressenti au volant et dans l’habitacle (Porsche 992)
 plats de pneu : valeurs livrées de la Porsche (blocage de 0,5 s et de 1,5 s)
@@ -120,16 +74,11 @@ pont bloque : virage a rayon constant
 preuve : empreinte d'une sortie indépendante de la culture d'affichage
 preuve : mesure d'allocation exacte sous collectes forcées par un autre fil (GC concurrente désactivée)
 road_atlanta : franchissements chronométrés et rejeu de la spéciale
-runtime DirectInput : cadence configurée, statut et arrêt du travailleur
 sebring : franchissements chronométrés et rejeu de la spéciale
 support de caméra capot : réponse, signes, bras de levier, moyenne d'image, robustesse
 support de caméra capot : vibreur de Sebring
 tableau de bord : signaux solveur, présentation et mémorisation ABS/TC
 tableau de bord : signaux, point de passage optimal, limiteur de stand, carburant et températures (Mercedes-AMG GT3)
-temps réel : peloton de 31 adversaires, tous du mode nouveau, 1 000 Hz, sec puis pluie et gomme, série et 2 travailleurs
-temps réel : pire cas du retard à 1 000 Hz
-temps réel : zéro allocation de la boucle sur la minuterie réelle
-temps réel : zéro allocation du worker FFB
 températures moteur et alarme
 thermique pneu : chauffe sur Sebring (départ à froid, 3 tours d'échauffement)
 traces de glisse mode nouveau : voiture dont la saturation publiée est plafonnée à 1, mêmes règles (appui tenu sans trace, sortie large et roue bloquée marquent)
@@ -139,9 +88,7 @@ vibrations des roues dans l’habitacle : filtre, file, rééchantillonnage, st�
 vibreurs : Porsche sur le premier vibreur en ligne droite de Sebring
 virage à grand rayon avec appui aéro (Mercedes-AMG GT3)
 virage à grand rayon avec appui aéro (Porsche 992)
-échelle de temps de la boucle : cadence proportionnelle, états identiques au pas près (Porsche 992)
 émissions : burnout à l’arrêt (Porsche 992)
-émissions : coût à 4 000 Hz (Porsche 992)
 émissions : gravier et terre (Porsche 992)
 émissions : mouillé, vapeur et gerbe (Porsche 992)
 émissions : patinage mouillé, vapeur (Porsche 992)

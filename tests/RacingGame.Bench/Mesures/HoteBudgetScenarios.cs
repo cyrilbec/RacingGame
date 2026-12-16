@@ -4,7 +4,7 @@ using System.Globalization;
 using RacingGame.Host;
 using RacingGame.Host.Features;
 
-namespace RacingGame.Physics.Headless;
+namespace RacingGame.Bench;
 
 /// <summary>
 /// Banc « hôte : coût par module » (plan 118) : séquence de « hôte : vue rejouée identique » avec <c>MeasureFeatures</c> ; moyenne et p99 de chaque

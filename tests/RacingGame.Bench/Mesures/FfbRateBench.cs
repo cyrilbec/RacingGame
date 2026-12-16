@@ -8,7 +8,7 @@ using RacingGame.Physics.Contracts;
 using RacingGame.Physics.Track;
 using RacingGame.Session;
 
-namespace RacingGame.Physics.Headless;
+namespace RacingGame.Bench;
 
 /// <summary>Banc : cadences physique et FFB réellement tenues ; verdict propre à la machine (--bench).</summary>
 internal static class FfbRateBench

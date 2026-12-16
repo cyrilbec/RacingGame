@@ -10,7 +10,7 @@ using RacingGame.Session;
 using RacingGame.Session.Hosting;
 using RacingGame.Session.Replay;
 
-namespace RacingGame.Physics.Headless;
+namespace RacingGame.Bench;
 
 /// <summary>
 /// Les quatre voitures livrées (bloc <c>physicsModel</c>) : signatures des fichiers de trajectoire optimale et grille du banc du peloton.

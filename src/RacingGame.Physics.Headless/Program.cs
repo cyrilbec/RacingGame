@@ -47,21 +47,6 @@ if (benchMode) args = args.Where(argument => argument != "--bench").ToArray();
 // Arguments qui reconstruisent le même registre dans chaque processus de contrôle.
 string[] workerArguments = args;
 
-if (args.FirstOrDefault() == "--directinput-runtime")
-{
-    try
-    {
-        DirectInputRuntimeScenarios.VerifySimulatedLifecycle();
-        Console.WriteLine("PASS runtime DirectInput : cadence configurée, statut et arrêt du travailleur");
-        return 0;
-    }
-    catch (Exception ex)
-    {
-        Console.Error.WriteLine($"FAIL runtime DirectInput : {ex.Message}");
-        return 1;
-    }
-}
-
 // --update-fingerprints: rewrites fingerprints/solver-m1.json instead of comparing (changes of behaviour wanted outside the architecture plan only).
 bool updateFingerprints = args.Contains("--update-fingerprints");
 if (updateFingerprints) args = args.Where(argument => argument != "--update-fingerprints").ToArray();

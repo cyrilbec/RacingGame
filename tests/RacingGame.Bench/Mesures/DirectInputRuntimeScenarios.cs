@@ -8,7 +8,7 @@ using RacingGame.Physics.Contracts;
 using RacingGame.Physics.Track;
 using RacingGame.Session;
 
-namespace RacingGame.Physics.Headless;
+namespace RacingGame.Bench;
 
 internal static class DirectInputRuntimeScenarios
 {

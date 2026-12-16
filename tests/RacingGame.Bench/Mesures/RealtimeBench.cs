@@ -4,7 +4,7 @@ using RacingGame.Physics.Track;
 using RacingGame.Session;
 using RacingGame.Session.Hosting;
 
-namespace RacingGame.Physics.Headless;
+namespace RacingGame.Bench;
 
 /// <summary>Banc : cadence et retard tenus par la boucle en temps réel ; verdict propre à la machine (--bench).</summary>
 internal static class RealtimeBench

@@ -29,10 +29,6 @@ internal static class TerrainWildlifeChecks
         c.Run("dalles : charge (raie 6,9 Hz, amplitude, charge jamais nulle)", () => SlabJointSolverScenarios.Charge(c.LoadSpecs(c.VehicleManifest(c.ReferenceVehicle))));
         c.Run("dalles : stabilité (volant droit 3 s)", () => SlabJointSolverScenarios.Stabilite(c.LoadSpecs(c.VehicleManifest(c.ReferenceVehicle))));
         c.Run("drainage : carte de Sebring (chargement, cuvettes, dévers)", () => DrainageScenarios.Sebring(c.Sebring()));
-        c.Bench("eau sur la piste : coût de Step et zéro allocation", CostBench.TrackWater);
-        c.Bench("aérodynamique : sillage, coût de ComputeWakes avec 32 voitures (AVERT au-delà de 10 µs par pas)", () => AeroWakeCostBench.ComputeCost(c.LoadSpecs(c.PorscheConfigPath)));
-        c.Bench("hôte : coût par module (séquence de référence, p99 et part du Tick par module ; AVERT au-delà du budget de HostFeatureEntry)", HoteBudgetScenarios.Bench);
-        c.Bench("oiseaux : coût par image (1 Step + 1 Evaluate, AVERT au-delà de 0,2 ms)", BirdBench.Cost);
         c.Run("pneus pluie : composés par nom, grip sous I 50 et sur le sec, aquaplanage à 1,5 mm (Porsche)", () => WetTireScenarios.Verify("Porsche", c.PorscheConfigPath));
         c.Run("pneus pluie : composés par nom, grip sous I 50 et sur le sec, aquaplanage à 1,5 mm (Mercedes-AMG GT3)", () => WetTireScenarios.Verify("Mercedes-AMG GT3", c.VehicleManifest(c.SecondVehicle)));
         c.Run("IA mouillée : Sebring I 50 (slick, pneus pluie), profil sec inchangé, couple au volant sous 2 mm d'eau", () => WetAiScenarios.Verify(c.Sebring(), c.PorscheConfigPath, c.ReferenceVehicle));

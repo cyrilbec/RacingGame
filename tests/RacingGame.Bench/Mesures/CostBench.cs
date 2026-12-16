@@ -8,7 +8,7 @@ using RacingGame.Physics.Components.Tires;
 using RacingGame.Physics.Track;
 using RacingGame.Physics.Weather;
 
-namespace RacingGame.Physics.Headless;
+namespace RacingGame.Bench;
 
 /// <summary>Banc : coût des modèles en temps réel ; verdict propre à la machine (--bench). La logique et les allocations restent bloquantes.</summary>
 internal static class CostBench

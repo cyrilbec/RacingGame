@@ -8,14 +8,15 @@ Les contrôles xUnit sont sous `tests/`. Lancement : `./tools/test.ps1 -Palier u
 - **`architecture`** : règles de frontière et d'architecture (`RacingGame.Architecture.Tests`) et règles Roslyn testées sur des sources d'essai (`RacingGame.Analyzers.Tests`).
 - **Ancienne suite headless** (`src/RacingGame.Physics.Headless`, gelée jusqu'au plan 3) : simulation, natif, bout en bout, banc et sondes de build. Lancée seulement par contrôle ciblé (`RG_ONLY`).
 - **`e2e`** : `RacingGame.EndToEnd.Tests` (`tests/e2e.slnf`) : hôte natif et API C, client de référence, lien, hôte rejoué, sonde des garde-fous (copie `src/` et relance `dotnet build`, plusieurs minutes). Tests non parallèles (collection `Processus`) ; noms de tubes et dossiers temporaires uniques. `PilotesClientsTests` lance les paliers `godot` et `unreal` seulement si `RG_E2E_CLIENTS=1` (sinon `Skip`) ; `-Palier tout` ne la pose pas. Toujours avec `-Only <fragment>` pendant le développement.
+- **`bench`** : `RacingGame.Bench` (`tests/bench.slnf`) : boucle temps réel, coût du pas, cadences physique et FFB, retard des axes, coût de l'hôte. Machine au repos, rien d'autre en parallèle : `xunit.runner.json` non parallèle, collections `Horloge` et `Allocations`. Les lignes `~` (valeur propre à la machine) et `AVERT` (seuil non tenu, sans échec) sont écrites sur la sortie du test ; un `AVERT` se confirme au repos. Lancement : `./tools/test.ps1 -Palier bench -Only <fragment>` (un fichier de banc à la fois) ; le palier `bench-si-diff` de `verify.ps1` le lance si le diff touche `tests/RacingGame.Bench/`.
 - **`godot`** : scripts `tests/godot/verify_*.gd`, lancés sur demande.
 
 ## Projets
 
 - `RacingGame.<Assemblage>.Tests` : `AI`, `Audio`, `Controls`, `ForceFeedback`, `Frontend`, `Host`, `Physics`, `Session`.
-- `RacingGame.Architecture.Tests`, `RacingGame.Analyzers.Tests`, `RacingGame.Reference.Tests`, `RacingGame.EndToEnd.Tests`.
+- `RacingGame.Architecture.Tests`, `RacingGame.Analyzers.Tests`, `RacingGame.Reference.Tests`, `RacingGame.EndToEnd.Tests`, `RacingGame.Bench`.
 - `RacingGame.Tests.Support` : utilitaires partagés : chemins d'essai, véhicules d'essai, ordre aléatoire rejouable, culture invariante.
-- Fichiers `unit.slnf`, `architecture.slnf`, `reference.slnf` et `e2e.slnf` : solutions des paliers.
+- Fichiers `unit.slnf`, `architecture.slnf`, `reference.slnf`, `e2e.slnf` et `bench.slnf` : solutions des paliers.
 - Scénarios réutilisés par plusieurs tests : `src/RacingGame.Harness`.
 
 ## Ordre et graine

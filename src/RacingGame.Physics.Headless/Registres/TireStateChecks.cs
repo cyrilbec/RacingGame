@@ -29,14 +29,9 @@ internal static class TireStateChecks
         c.Run("émissions : patinage mouillé, vapeur (Porsche 992)", () => TireEmissionScenarios.WetSpin(c.LoadSpecs(c.PorscheConfigPath)));
         c.Run("émissions : gravier et terre (Porsche 992)", () => TireEmissionScenarios.Soils(c.LoadSpecs(c.PorscheConfigPath)));
         c.Run("émissions : publication des compteurs (Porsche 992)", () => TireEmissionScenarios.Publication(c.LoadSpecs(c.PorscheConfigPath)));
-        foreach (string costVehicle in new[] { c.ReferenceVehicle, "porsche_992_gt3_cup", c.SecondVehicle, "indycar_2026_road" })
-            foreach (int costHz in new[] { 1000, 2000 })
-                c.Bench($"coût du pas par voiture : moyenne et 99e centile, {costVehicle}, {costHz} Hz", () => CostBench.StepCostPerCar(c.LoadSpecs(c.VehicleManifest(costVehicle)), costHz));
-        c.Bench("émissions : coût à 4 000 Hz (Porsche 992)", () => CostBench.Emissions(c.LoadSpecs(c.PorscheConfigPath)));
 
         c.Run("plats de pneu : formation au blocage (Porsche 992)", () => TireFlatSpotScenarios.Lockup(c.LoadSpecs(c.PorscheConfigPath)));
         c.Run("plats de pneu : valeurs livrées de la Porsche (blocage de 0,5 s et de 1,5 s)", () => TireFlatSpotScenarios.LockupShipped(c.LoadSpecs(c.PorscheConfigPath)));
-        c.Bench("plats de pneu : coût par pas à 4 000 Hz (Porsche 992)", () => CostBench.FlatSpot(c.LoadSpecs(c.PorscheConfigPath)));
         c.Run("plats de pneu : charge au roulement (Porsche 992)", () => TireFlatSpotScenarios.RollingLoad(c.LoadSpecs(c.PorscheConfigPath)));
         c.Run("plats de pneu : ressenti au volant et dans l’habitacle (Porsche 992)", () => TireFlatSpotScenarios.SteeringCue(c.LoadSpecs(c.PorscheConfigPath)));
         c.Run("peluche capybara : repos, virage, freinage, oscillation, fil détendu, vrille, contacts, reproductibilité", () =>

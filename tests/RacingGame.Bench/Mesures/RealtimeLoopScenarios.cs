@@ -5,7 +5,7 @@ using RacingGame.Physics.Track;
 using RacingGame.Session;
 using RacingGame.Session.Replay;
 
-namespace RacingGame.Physics.Headless;
+namespace RacingGame.Bench;
 
 internal static class RealtimeLoopScenarios
 {

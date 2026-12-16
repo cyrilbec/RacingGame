@@ -3,7 +3,7 @@ using System.Globalization;
 using RacingGame.Physics.Contracts;
 using RacingGame.Session;
 
-namespace RacingGame.Physics.Headless;
+namespace RacingGame.Bench;
 
 /// <summary>Banc du coût de ComputeWakes (plan 110) : hors des contrôles bloquants car il lit l'horloge.</summary>
 internal static class AeroWakeCostBench

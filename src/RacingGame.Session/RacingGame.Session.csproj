@@ -5,6 +5,7 @@
   </PropertyGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="RacingGame.Physics.Headless" />
+    <InternalsVisibleTo Include="RacingGame.Bench" />
     <InternalsVisibleTo Include="RacingGame.Harness" />
     <InternalsVisibleTo Include="RacingGame.Session.Tests" />
     <InternalsVisibleTo Include="RacingGame.Controls.Tests" />

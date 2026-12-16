@@ -6,7 +6,7 @@ Les sections ci-dessous donnent les seuils et leur raison, les scénarios de ré
 
 Scénarios ciblés :
 
-- `runtime DirectInput` (`DirectInputRuntimeScenarios.VerifySimulatedLifecycle`) : cadence 400 Hz du worker simulé, statut et arrêt du thread après `Dispose`, sans Godot ni périphérique. Lancement seul : `--directinput-runtime`.
+- `runtime DirectInput` ([`DirectInputRuntimeScenarios.VerifySimulatedLifecycle`](../../tests/RacingGame.Bench/Mesures/DirectInputRuntimeScenarios.cs), projet `tests/RacingGame.Bench`) : cadence 400 Hz du worker simulé, statut et arrêt du thread après `Dispose`, sans Godot ni périphérique.
 - `glisse avant de se retourner` ([`RolloverScenarios`](RolloverScenarios.cs)) : cercle de 35 m à vitesse croissante sur sol plat (quatre voitures) et replay du joueur où l'IndyCar se retournait au virage 6 de Long Beach (`replays/`, commandes rejouées) ; inclinaison de caisse sous 12°.
 - `composition de session` ([`SessionCompositionScenarios`](../../tests/RacingGame.EndToEnd.Tests/Session/SessionCompositionScenarios.cs)) : spawn, priorité des commandes, refus d’une fabrique sans solveur.
 - Scénarios « physique : » ([`PhysiqueModeleScenarios`](../RacingGame.Harness/PhysiqueModeleScenarios.cs), références analytiques dans [`PhysiqueAnalytique`](../RacingGame.Harness/PhysiqueAnalytique.cs)) : cas H, S, V, K et T des contrats C1 à C4 de `docs/plans/etudes/migration-physique/` pour le mode opt-in `physicsModel` (plan 108). Les cas H, V, K, T1 à T10, T12 et les bancs passent. Filtre : `RG_ONLY="physique : "`.

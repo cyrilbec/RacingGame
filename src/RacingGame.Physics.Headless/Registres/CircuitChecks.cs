@@ -28,10 +28,6 @@ internal static class CircuitChecks
                 Console.WriteLine($"  {stageId} : {setup.Course.Road.Length:F1} m, {setup.Terrain.Triangles.Count} triangles");
                 StageReplayScenarios.Verify(setup.Course);
             });
-            foreach (bool loaded in new[] { false, true })
-                c.Bench($"banc bord de piste {stageId} 1000 Hz {(loaded ? "chargé" : "référence")}",
-                    () => RealtimeBench.TracksidePilot(c.LoadSpecs(c.PorscheConfigPath), stage.Value, 1000, loaded, stageId));
-            c.Bench($"banc barrières {stageId} 2 000 Hz : cadence et coût de AdvanceTireBarriers, à l'arrêt puis en roulant", () => RealtimeBench.TireBarrierCost(c.LoadSpecs(c.PorscheConfigPath), stage.Value, stageId, 2000));
             if (stageId == "sebring")
                 c.Run("vent : IA par orage (tour complet de Sebring en Storm de travers, sans sortie ni abandon)",
                     () => WindScenarios.VerifyAiStorm(stage.Value, c.ReferenceVehicle, c.LoadSpecs(c.PorscheConfigPath)));

@@ -4,7 +4,7 @@ param(
     [Parameter(Mandatory)]
     [ValidateSet('unit', 'architecture', 'reference', 'e2e', 'docs', 'python', 'headless', 'bench', 'godot', 'unreal', 'tout', 'bench-si-diff')]
     [string[]]$Palier,
-    # Fragments de libelle (headless, bench : RG_ONLY), de nom de script (godot) ou de nom complet de test (unit, architecture, reference, e2e : --filter FullyQualifiedName~).
+    # Fragments de libelle (headless : RG_ONLY), de nom de script (godot) ou de nom complet de test (unit, architecture, reference, e2e, bench : --filter FullyQualifiedName~).
     [string[]]$Only = @(),
     [string]$GodotPath = $env:RACINGGAME_GODOT,
     [int]$GodotJobs = 0,
@@ -106,7 +106,7 @@ function Invoke-Headless {
 function Test-BenchDiff {
     $files = @(git diff --name-only 'main...HEAD') + @(git diff --name-only HEAD) + @(git ls-files --others --exclude-standard)
     $global:LASTEXITCODE = 0
-    $pattern = '^src/RacingGame\.(Physics|Session|ForceFeedback|Host)/|^src/RacingGame\.Controls[^/]*/|RealtimePhysicsLoop|Benchmark[^/]*\.cs$|^src/RacingGame\.Physics\.Headless/Bench/'
+    $pattern = '^src/RacingGame\.(Physics|Session|ForceFeedback|Host)/|^src/RacingGame\.Controls[^/]*/|RealtimePhysicsLoop|Benchmark[^/]*\.cs$|^src/RacingGame\.Physics\.Headless/Bench/|^tests/RacingGame\.Bench/'
     return [bool]@($files | Where-Object { $_ -match $pattern })
 }
 
@@ -278,7 +278,7 @@ $previousUserData = $env:RACINGGAME_USERDATA
 # RG_ONLY de l'appelant : ignore sans -Only (une passe complete resterait partielle sans le dire) ; avec -Only, il vient de -Only.
 $callerOnly = $env:RG_ONLY
 if ($callerOnly -and -not $filtered) { Write-Host "RG_ONLY=`"$callerOnly`" ignore (utiliser -Only)." }
-$env:RG_ONLY = if ($filtered -and ($runHeadless -or $runBench)) { $Only -join '|' } else { $null }
+$env:RG_ONLY = if ($filtered -and $runHeadless) { $Only -join '|' } else { $null }
 $env:RG_LIST = $null
 $totalWatch = [Diagnostics.Stopwatch]::StartNew()
 Push-Location $repository
@@ -317,7 +317,7 @@ try {
     }
 
     $needDevTools = $runGodot -and ((-not $filtered) -or (Test-GodotSelected 'verify_stage_replay.gd'))
-    $needBuild = $runHeadless -or $runBench -or $benchSiDiff
+    $needBuild = $runHeadless
     if ($needBuild -or $runGodot) {
         Write-Host 'Compilation'
         # Un seul restore de la solution, puis Debug du Client (Godot) et Release du banc en parallele.
@@ -362,7 +362,8 @@ try {
     }
     # Banc apres la suite, rien d'autre en parallele.
     if ($runBench -or ($benchSiDiff -and (Test-BenchDiff))) {
-        $null = Invoke-Step 'headless banc' { Invoke-Headless ($scenarios + '--bench') }
+        $benchFilter = @(if ($filtered) { '--filter'; ($Only | ForEach-Object { "FullyQualifiedName~$_" }) -join '|'; '--ignore-exit-code'; '8' })
+        $null = Invoke-Step 'banc' { Invoke-Checked dotnet (@('test', 'tests/bench.slnf', '-c', 'Release') + $buildOptions + $benchFilter) | Write-Host }
     }
 
     if ($runUnreal) {

@@ -182,7 +182,7 @@ public static class TireFlatSpotScenarios
     }
 
     /// <summary>Mean wall-clock time per step over 20 s at 4 000 Hz of alternating full braking and throttle, with and without flat spots.</summary>
-    /// <summary>Le pas ne doit pas allouer avec le plat de pneu ; son coût se mesure au banc (<see cref="CostBench.FlatSpot"/>).</summary>
+    /// <summary>Le pas ne doit pas allouer avec le plat de pneu ; son coût se mesure au banc (<c>CostBench.FlatSpot</c>).</summary>
     public static void StepAllocation(VehicleSpecs shipped)
     {
         long allocated = StepAllocatedBytes(shipped, 4000);

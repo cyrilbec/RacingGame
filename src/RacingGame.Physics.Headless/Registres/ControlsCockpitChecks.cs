@@ -20,16 +20,6 @@ internal static class ControlsCockpitChecks
 {
     public static void Register(SuiteContext c)
     {
-        c.Run("FFB : processeur injecté (runtime simulé, profil, repli)", FfbProcessorCatalogScenarios.VerifyInjected);
-        c.Run("runtime DirectInput : cadence configurée, statut et arrêt du travailleur", DirectInputRuntimeScenarios.VerifySimulatedLifecycle);
-        c.Bench("boucle pilote : retard des axes par l'image", PilotAxisDelayBench.AxisDelayThroughImage);
-        c.Bench("boucle pilote : retard des axes rapides", PilotAxisDelayBench.AxisDelayThroughFastChannel);
-        c.Run("temps réel : zéro allocation du worker FFB", RealtimeAllocationScenarios.ForceFeedbackWorker);
-        c.Run("temps réel : zéro allocation de la boucle sur la minuterie réelle", () => RealtimeAllocationScenarios.RealDeadlineWaiter(c.LoadSpecs(c.PorscheConfigPath)));
-        c.Bench("temps réel : peloton de 31 adversaires, tous du mode nouveau, 1 000 Hz, sec puis pluie et gomme, série et 2 travailleurs", () => RealtimeBench.Peloton(c.PackagesDirectory, c.Sebring()));
-        c.Bench("temps réel : pire cas du retard à 1 000 Hz", () => RealtimeBench.WorstCaseLateness(c.LoadSpecs(c.PorscheConfigPath)));
-        c.Bench("Fréquences temps réel par défaut : physique 1 000 Hz et FFB 360 Hz", () => FfbRateBench.DefaultRealtimeRates(c.LoadSpecs(c.PorscheConfigPath)));
-        c.Bench("Fréquence FFB temps réel : 2 000/1 000 Hz un envoi par lot, 400/360 Hz sans lot sauté", () => FfbRateBench.RealtimeFfbRate(c.LoadSpecs(c.PorscheConfigPath)));
         c.Run("tableau de bord : signaux solveur, présentation et mémorisation ABS/TC", () => DashboardScenarios.SignalPath(c.LoadSpecs(c.PorscheConfigPath)));
         c.Run("limiteur de vitesse de stand", () => DashboardScenarios.PitLimiter(c.LoadSpecs(c.PorscheConfigPath)));
         c.Run("cockpit : modulateur ABS à cycles (Mercedes-AMG GT3)", () => AbsModulatorScenarios.Verify(c.LoadSpecs(c.VehicleManifest(c.SecondVehicle)), c.VehicleManifest(c.SecondVehicle), cycleRateTolerance: .25f));

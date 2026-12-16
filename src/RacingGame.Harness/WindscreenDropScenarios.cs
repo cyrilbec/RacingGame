@@ -248,7 +248,7 @@ public static partial class WindscreenDropScenarios
         Near("conservation du volume au plafond", cap.VolumeOnGlass() + cap.DryingLostVolume, before, 1e-6);
     }
 
-    /// <summary>4 096 drops under rain, wind, vibrations and a blade: no allocation (the time per call is measured by <see cref="CostBench.Windscreen"/>).</summary>
+    /// <summary>4 096 drops under rain, wind, vibrations and a blade: no allocation (the time per call is measured by <c>CostBench.Windscreen</c>).</summary>
     public static void Budget()
     {
         (WindscreenDrops drops, Func<double> call) = BudgetRig();

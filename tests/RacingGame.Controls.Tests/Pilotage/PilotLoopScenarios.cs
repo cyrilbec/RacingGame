@@ -11,7 +11,7 @@ using RacingGame.Physics.Contracts;
 using RacingGame.Session;
 using RacingGame.Session.Driving;
 
-/// <summary>Canal rapide des axes : équivalence avec l'image et priorités ; les retards sont dans <see cref="PilotAxisDelayBench"/>.</summary>
+/// <summary>Canal rapide des axes : équivalence avec l'image et priorités ; les retards sont dans <c>PilotAxisDelayBench</c> (projet <c>RacingGame.Bench</c>).</summary>
 internal static class PilotLoopScenarios
 {
     private const float SteeringRatio = 12f;
