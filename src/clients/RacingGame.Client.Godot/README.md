@@ -16,6 +16,10 @@ Passés après `--` (`godot --path src/clients/RacingGame.Client.Godot -- …`) 
 - `--quality <Bas|Moyen|Haut|Ultra>` : préréglage de rendu, à la place de celui des réglages.
 - `--fx-off nom1,nom2` : coupe des effets pour un lancement (noms de `HostRenderEffect`, ex. `Ssr,Sdfgi`). Un effet est actif si son option `render.fx.*` l'est, quel que soit le préréglage, qui ne règle que l'intensité (planchers Bas/Moyen dans `RenderQualitySettings`). Sdfgi et les familles de surfaces sont désormais actifs dès Haut.
 
+## Réglages décidés par l'hôte
+
+Échelle, mode de mise à l'échelle, plafond d'images, résolution des rétroviseurs, cascades et distance des ombres du soleil sont lus tels que l'hôte les décide (`RenderSettingsApply.Decided`) ; le client ne porte aucun préréglage de ces valeurs.
+
 ## Bandeau de pause
 
 En pause dans le launcher (`HostPauseState.PausedInLauncher`), le HUD affiche « Pause — réglages dans le launcher » (`Gameplay/MinimalHud.Fault.cs`).

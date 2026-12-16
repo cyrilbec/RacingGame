@@ -22,6 +22,42 @@ internal static class RenderSettingsApply
         return Cache[index];
     }
 
+    private static readonly Dictionary<HostRenderSetting, int> DecidedCache = [];
+
+    /// <summary>Valeur décidée par l'hôte (choix du joueur ou préréglage), lue une fois ; repli neutre si l'hôte ne décide pas.</summary>
+    internal static int Decided(HostRenderSetting setting)
+    {
+        if (DecidedCache.TryGetValue(setting, out int cached)) return cached;
+        int v = ClientHost.Services.Render.EffectiveRenderSetting(setting);
+        if (v < 0) v = setting switch
+        {
+            HostRenderSetting.ResolutionScale => 100,
+            HostRenderSetting.GodotUpscaler => 2,
+            HostRenderSetting.SunShadowCascades => 4,
+            HostRenderSetting.SunShadowDistance => 325,
+            HostRenderSetting.GodotMirrorResolution => 100,
+            _ => 0,
+        };
+        DecidedCache[setting] = v;
+        return v;
+    }
+
+    /// <summary>Applique les valeurs décidées : échelle (pour cent), mode (0 bilinéaire, 1 FSR 1, 2 FSR 2), plafond, cascades (1, 2, 4) et distance des ombres du soleil.</summary>
+    internal static void ApplyDecided(Viewport viewport, DirectionalLight3D sun, int scale, int upscaler, int maxFps, int cascades, int distance, bool applyFrameLimit)
+    {
+        viewport.Scaling3DScale = scale / 100f;
+        viewport.Scaling3DMode = Pick(upscaler, [
+            Viewport.Scaling3DModeEnum.Bilinear, Viewport.Scaling3DModeEnum.Fsr, Viewport.Scaling3DModeEnum.Fsr2]);
+        if (applyFrameLimit) Engine.MaxFps = maxFps;
+        sun.DirectionalShadowMode = cascades switch
+        {
+            1 => DirectionalLight3D.ShadowMode.Orthogonal,
+            2 => DirectionalLight3D.ShadowMode.Parallel2Splits,
+            _ => DirectionalLight3D.ShadowMode.Parallel4Splits,
+        };
+        sun.DirectionalShadowMaxDistance = distance;
+    }
+
     /// <summary>Valeur en pour cent : `v`, ou 100 si `Auto`.</summary>
     internal static int Percent(HostRenderSetting setting)
     {
@@ -88,7 +124,9 @@ internal static class RenderSettingsApply
             switch (setting)
             {
                 case HostRenderSetting.ResolutionScale:
-                    if (!auto) viewport.Scaling3DScale = v / 100f;
+                    ApplyDecided(viewport, look.Sun, Decided(HostRenderSetting.ResolutionScale), Decided(HostRenderSetting.GodotUpscaler),
+                        Decided(HostRenderSetting.FrameRateLimit), Decided(HostRenderSetting.SunShadowCascades), Decided(HostRenderSetting.SunShadowDistance),
+                        DisplayServer.GetName() != "headless");
                     break;
                 case HostRenderSetting.ShadowQuality:
                     if (auto) break; // taille de l'atlas : GodotShadowAtlasSize
@@ -130,12 +168,12 @@ internal static class RenderSettingsApply
                     break; // lus au chargement du circuit (StageMaterials.ApplyScenery)
                 case HostRenderSetting.MirrorContent:
                 case HostRenderSetting.MirrorShadows:
-                    break; // lus par VehicleMirrors (plan 130)
+                    break; // lu par VehicleMirrors (plan 130 ou 131)
                 case HostRenderSetting.StaticShadows:
-                    break; // lu par le chargement du décor (plan 131)
+                    break; // lu par le chargement du décor (plan 130 ou 131)
                 case HostRenderSetting.SunShadowCascades:
                 case HostRenderSetting.SunShadowDistance:
-                    break; // lus par l'application des ombres du soleil (plan 128, prompt 05)
+                    break; // appliqués par ApplyDecided
                 case HostRenderSetting.GodotOcclusionCulling:
                     viewport.UseOcclusionCulling = RenderQualitySettings.OcclusionCulling;
                     break;
@@ -143,8 +181,7 @@ internal static class RenderSettingsApply
                 case HostRenderSetting.ParticleSoftFade:
                     break; // lus à la création des émetteurs (LandingResolution, SoftFade)
                 case HostRenderSetting.FrameRateLimit:
-                    if (!auto) Engine.MaxFps = v;
-                    break;
+                    break; // appliqué par ApplyDecided
                 case HostRenderSetting.VerticalSync:
                     if (!auto) DisplayServer.WindowSetVsyncMode(v == 1 ? DisplayServer.VSyncMode.Enabled : DisplayServer.VSyncMode.Disabled);
                     break;
@@ -152,12 +189,8 @@ internal static class RenderSettingsApply
                     if (!auto) RenderingServer.DirectionalShadowAtlasSetSize(v, false); // après StageLook : le choix du joueur prime
                     break;
                 case HostRenderSetting.GodotShadowDistance:
-                    if (!auto) look.Sun.DirectionalShadowMaxDistance = v;
-                    break;
                 case HostRenderSetting.GodotUpscaler:
-                    if (!auto) viewport.Scaling3DMode = Pick(v, [
-                        Viewport.Scaling3DModeEnum.Bilinear, Viewport.Scaling3DModeEnum.Fsr, Viewport.Scaling3DModeEnum.Fsr2]);
-                    break;
+                    break; // décidés par l'hôte, appliqués par ApplyDecided
                 case HostRenderSetting.GodotAntiAliasing:
                     if (auto) break;
                     viewport.Msaa3D = Viewport.Msaa.Disabled;

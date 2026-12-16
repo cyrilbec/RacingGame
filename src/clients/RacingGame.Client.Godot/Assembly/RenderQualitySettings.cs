@@ -149,14 +149,11 @@ internal static class RenderQualitySettings
     {
         RenderQuality q = Current;
         bool bas = q == RenderQuality.Bas;
-        viewport.Scaling3DMode = bas ? Viewport.Scaling3DModeEnum.Bilinear : Viewport.Scaling3DModeEnum.Fsr2;
-        viewport.Scaling3DScale = 1f;
         // Bas : FXAA, pas de MSAA (la cible MSAA refuse les images de stockage des effets du compositeur, PostChain).
         viewport.Msaa3D = Viewport.Msaa.Disabled;
         viewport.ScreenSpaceAA = bas ? Viewport.ScreenSpaceAAEnum.Fxaa : Viewport.ScreenSpaceAAEnum.Disabled;
 
         RenderingServer.DirectionalShadowAtlasSetSize(q == RenderQuality.Ultra ? 8192 : 4096, false); // défaut de GodotShadowAtlasSize (copié par RenderSettingTable)
-        look.Sun.DirectionalShadowMaxDistance = q switch { RenderQuality.Bas => 150f, RenderQuality.Moyen => 200f, RenderQuality.Ultra => 500f, _ => 325f };
 
         global::Godot.Environment env = look.Environment;
         env.SsaoEnabled = Has(RenderFeature.Ssao);
