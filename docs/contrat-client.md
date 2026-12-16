@@ -47,4 +47,4 @@ Chargement et pose des modèles (maillages, ancrages, balais, pare-brise : mesur
 
 ## Preuve
 
-Le client de référence (`tools/reference_client/`, Python et ctypes, construit des seuls en-têtes) joue Imola, une partie sous la pluie et un rejeu, sans fichier du jeu ni règle. Lancement : `./tools/reference_client/run.ps1` ; rapport `artifacts/reference-client/rapport.json` ; scénarios « client de référence : » de `RacingGame.Physics.Headless`. Les besoins d'un moteur sont dans `tools/reference_client/besoins.json`.
+Le client de référence (`tools/reference_client/`, Python et ctypes, construit des seuls en-têtes) joue Imola, une partie sous la pluie et un rejeu, sans fichier du jeu ni règle. Lancement : `./tools/reference_client/run.ps1` ; rapport `artifacts/reference-client/rapport.json` ; tests « client de référence : » de `tests/RacingGame.EndToEnd.Tests`. Les besoins d'un moteur sont dans `tools/reference_client/besoins.json`.

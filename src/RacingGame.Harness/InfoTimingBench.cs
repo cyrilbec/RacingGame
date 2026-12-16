@@ -4,7 +4,7 @@ namespace RacingGame.Harness;
 
 /// <summary>
 /// Durée murale mesurée dans un contrôle bloquant pour information seulement : à afficher sur une ligne « ~ », hors empreinte.
-/// Elle ne décide d'aucun verdict : une mesure avec seuil relève du banc (<see cref="CostBench"/>).
+/// Elle ne décide d'aucun verdict : une mesure avec seuil relève du banc (<c>CostBench</c>).
 /// </summary>
 public readonly struct InfoTimingBench
 {

@@ -20,27 +20,6 @@ namespace RacingGame.Harness;
 /// </summary>
 public static partial class PhysiqueModeleScenarios
 {
-    /// <summary>Libellés enregistrés, dans l'ordre ; RG_ONLY="physique : " les retient tous.</summary>
-    public static void Register(Action<string, Action> run, string packagesDirectory, Func<StageSetup> sebring)
-    {
-        // C1 : chargement, versions, rejeu et caches.
-
-        // C2 : cadence et planification.
-
-        // C3 : verticale, suspension, aéro.
-        run("physique : V2 coin sans amortissement : périodes propres 346,43 et 55,05 ms (400, 1 000, 2 000 Hz)",
-            () => { PhysiqueAnalytique.V2(); V2Mesure(); });
-
-        // C4 : tangent, carcasse, retour de force.
-        run("physique : T12 post-pic continu : l'effort ne chute pas de 30 % en passant u = 1, il descend avec la vitesse de glissement en excès",
-            T12PostPic);
-
-
-        // Prompt 06 : variante GT3 R (A/B reproductible, RG_PHYSICS_MODEL).
-
-        // C6 : bancs de séparation (RG_ONLY="physique : banc pneu" ou "physique : banc train").
-    }
-
     // ---- C1 --------------------------------------------------------------------------------------------------------
 
     /// <summary>Signature construite par la règle de C1 ; la comparaison de deux sessions est le refus de H3.</summary>

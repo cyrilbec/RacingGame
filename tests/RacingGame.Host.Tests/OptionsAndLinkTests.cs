@@ -131,12 +131,6 @@ public sealed class OptionsAndLinkTests
         PauseScenarios.Arbitre();
     }
 
-    [Fact(DisplayName = "pause : échap (Running et Paused, Maj+Échap, jamais aux liaisons)")]
-    public void PauseScenarios_Echap()
-    {
-        PauseScenarios.Echap();
-    }
-
     [Fact(DisplayName = "pause : reprise (décompte de 3 s en conduite, immédiate en rejeu)")]
     public void PauseScenarios_Reprise()
     {

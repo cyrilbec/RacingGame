@@ -295,7 +295,7 @@ Mesures `--limit 2024_porsche_992_gt3_r` (L1 à L7, bandes `estimate` guidant le
 
 Cibles, bandes et écarts communs aux trois voitures (L9, L10, F1, tour lancé du pilote, T10) : [Références de calibrage](../../../docs/calibration-references.md#écarts-connus).
 
-- Cibles de `src/RacingGame.Physics.Headless/targets/2024_porsche_992_gt3_r.json` : 59 cibles, 11 bloquantes (7 `sourced`, 4 `validated` : L1, L5, L6, L11), 48 `estimate` (D1-D10, P2, W1-W7, W12-W14, W16, E1-E5, T1-T10, F1-F3, L2-L4, L7-L10, L12), bandes non confirmées par une source de course.
+- Cibles de `src/RacingGame.Harness/targets/2024_porsche_992_gt3_r.json` : 59 cibles, 11 bloquantes (7 `sourced`, 4 `validated` : L1, L5, L6, L11), 48 `estimate` (D1-D10, P2, W1-W7, W12-W14, W16, E1-E5, T1-T10, F1-F3, L2-L4, L7-L10, L12), bandes non confirmées par une source de course.
 - L10 (angle de volant à 2·α_pic, [10-60] °) : 134 °, hors bande, cible contestée : 2·α_pic moins la dérive à 0,95·a_y max fait environ 11 ° de dérive d'essieu, soit plus de 100 ° de volant à 13:1 ; aucune source de course ne corrige la bande.
 - L9 (couple à a_y max / couple maximal) : 0,932 contre [0,40-0,90] : le bras de levier mécanique porte l'essentiel du couple de colonne, aucune valeur de la plage réelle (chasse de pivot 5 à 9,5 °, exposant de décroissance, fraction de chasse en glisse (paramètres retirés au plan 123)) ne l'amène dans la bande. Même cause que le volant qui s'allège peu avant la glisse avant (essai en jeu du 2026-12-02).
 - F1 (couple de colonne à 1 g, R 80 m) : 37,8 N·m contre [5-25] : aucune assistance de direction dans le manifeste ni le solveur.
@@ -318,7 +318,7 @@ Cibles, bandes et écarts communs aux trois voitures (L9, L10, F1, tour lancé d
 
 ## Groupe motopropulseur
 
-Sources : S1, S2, S8 à S12 (liste sources.md supprimée du dépôt, historique git : 0a6d8488). Aucune mesure exécutée au prompt 11 : valeurs sourcées ou estimées, non ajustées sur une voiture complète. Essais G1 à G6 et B1 à B3 à lancer par `RG_ONLY="calibrage|gt3|cup|empreinte"`.
+Sources : S1, S2, S8 à S12 (liste sources.md supprimée du dépôt, historique git : 0a6d8488). Aucune mesure exécutée au prompt 11 : valeurs sourcées ou estimées, non ajustées sur une voiture complète. Essais G1 à G6 et B1 à B3 à lancer par `./tools/test.ps1 -Palier unit -Only PowertrainBench` (banc de calibrage du groupe motopropulseur).
 
 | Paramètre | Valeur | Source | Incertitude / statut |
 |---|---|---|---|

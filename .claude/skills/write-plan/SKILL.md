@@ -63,7 +63,7 @@ La difficulté se retire ici, une fois, plutôt qu'à chaque tentative d'exécut
 | Invariant fin au cœur du prompt (égalité au bit, déterminisme, 0 allocation dans le pas), débogage numérique, revue du diff | Sonnet, thinking high (raison entre parenthèses) |
 | Choix d'architecture resté ouvert | Opus, avec justification sur la ligne |
 
-**Haiku si** le prompt a : fichiers de départ avec symboles, formules ou pseudo-code écrits, cas numériques attendus, scénarios `RG_ONLY` nommés, aucun choix laissé ouvert. Ce qui empêche Haiku se retire en complétant le contrat, pas en montant de modèle. Pour du code physique, Sonnet medium est le point de départ normal, sans justification. `check_plans.py` avertit pour tout Sonnet high ou plus sans raison entre parenthèses (`Modèle : Sonnet, thinking high (égalité au bit)`) ; Opus sans raison est une erreur.
+**Haiku si** le prompt a : fichiers de départ avec symboles, formules ou pseudo-code écrits, cas numériques attendus, tests ciblés (`-Only`) nommés, aucun choix laissé ouvert. Ce qui empêche Haiku se retire en complétant le contrat, pas en montant de modèle. Pour du code physique, Sonnet medium est le point de départ normal, sans justification. `check_plans.py` avertit pour tout Sonnet high ou plus sans raison entre parenthèses (`Modèle : Sonnet, thinking high (égalité au bit)`) ; Opus sans raison est une erreur.
 
 Partir du cran le plus bas plausible : l'escalade de `/launch-plan` rattrape l'erreur pour un cran d'effort. Un prompt Haiku qui échouerait à coup sûr coûte plus cher qu'un Sonnet direct : dans le doute entre les deux sur du calcul, Sonnet.
 

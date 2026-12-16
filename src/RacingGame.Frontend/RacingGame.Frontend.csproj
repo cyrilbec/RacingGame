@@ -4,7 +4,6 @@
     <WarningsAsErrors>$(WarningsAsErrors);IL2026;IL2046;IL2057;IL2067;IL2070;IL2072;IL2075;IL2087;IL2090;IL2091;IL3050;IL3051</WarningsAsErrors>
   </PropertyGroup>
   <ItemGroup>
-    <InternalsVisibleTo Include="RacingGame.Physics.Headless" />
     <InternalsVisibleTo Include="RacingGame.Frontend.Tests" />
     <InternalsVisibleTo Include="RacingGame.Architecture.Tests" />
   </ItemGroup>

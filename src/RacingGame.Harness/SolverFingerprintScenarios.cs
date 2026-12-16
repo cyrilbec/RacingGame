@@ -217,7 +217,7 @@ public static class SolverFingerprintScenarios
         if (File.Exists(beside) || Directory.Exists(Path.GetDirectoryName(beside))) return beside;
         for (DirectoryInfo? dir = new(AppContext.BaseDirectory); dir is not null; dir = dir.Parent)
         {
-            string candidate = Path.Combine(dir.FullName, "src", "RacingGame.Physics.Headless", relative);
+            string candidate = Path.Combine(dir.FullName, "src", "RacingGame.Harness", relative);
             if (Directory.Exists(Path.GetDirectoryName(candidate))) return candidate;
         }
         return beside;

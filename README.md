@@ -94,14 +94,13 @@ Le modèle physique, les règles de conduite et le chrono sont indépendants du 
 ./tools/verify-quick.ps1 -Client all      # ajoute les contrôles Unreal
 ```
 
-Le programme headless se lance aussi seul, avec le SDK .NET 10 ; `RG_ONLY` restreint la passe aux libellés qui contiennent un des fragments.
+Les contrôles se lancent aussi seuls, avec le SDK .NET 10 ; `-Only` restreint le palier aux tests dont le nom complet contient un des fragments.
 
 ```powershell
-$env:RG_ONLY = "pneu|gel"
-dotnet run --project src/RacingGame.Physics.Headless -c Release -- --vehicles content/vehicles
+./tools/test.ps1 -Palier reference -Only Invariants
 ```
 
-Chaque contrôle affiche `PASS` ou `FAIL` et le processus renvoie un code non nul en cas d’échec. Le [catalogue des contrôles](src/RacingGame.Physics.Headless/README.md) relie chaque libellé à sa méthode et décrit les modes de diagnostic (châssis, traces et bancs du retour de force, aérodynamique), le [calibrage](docs/vehicle-calibration.md) (`--calibrate`, `--calibration-report`, `--stage <circuit> --lap <véhicule>`, tous dans `RacingGame.DevTools`) et l’enregistrement d’un tour du pilote virtuel (`--ai-lap … --record`, dans `RacingGame.DevTools`, voir [replay](docs/replay.md)). `--stages <dossier> --stage <id>` valide un autre package de circuit. Écrire les sorties dans `artifacts/<nom-de-tâche>/`. [Essais et export de la télémétrie](src/RacingGame.Physics/README.md#essais-et-télémétrie)
+Chaque contrôle affiche `PASS` ou `FAIL` et le processus renvoie un code non nul en cas d’échec. Le [guide des tests](tests/README.md) décrit les modes de diagnostic (châssis, traces et bancs du retour de force, aérodynamique), le [calibrage](docs/vehicle-calibration.md) (`--calibrate`, `--calibration-report`, `--stage <circuit> --lap <véhicule>`, tous dans `RacingGame.DevTools`) et l’enregistrement d’un tour du pilote virtuel (`--ai-lap … --record`, dans `RacingGame.DevTools`, voir [replay](docs/replay.md)). `--stages <dossier> --stage <id>` valide un autre package de circuit. Écrire les sorties dans `artifacts/<nom-de-tâche>/`. [Essais et export de la télémétrie](src/RacingGame.Physics/README.md#essais-et-télémétrie)
 
 ## Organisation du dépôt
 
@@ -114,7 +113,7 @@ Chaque contrôle affiche `PASS` ou `FAIL` et le processus renvoie un code non nu
 | `src/RacingGame.Launcher/` | [Launcher](src/RacingGame.Launcher/README.md) Avalonia : partie, commandes, retour de force. |
 | `src/clients/RacingGame.Client.Godot/` | Client Godot : scène, chargement des ressources, caméra, HUD et rendu. |
 | `src/clients/RacingGame.Client.Unreal/` | [Client Unreal](src/clients/RacingGame.Client.Unreal/README.md), par l’API C. |
-| `src/RacingGame.Physics.Headless/` | Programme de validation sans moteur de rendu ([catalogue des contrôles](src/RacingGame.Physics.Headless/README.md)). |
+| `tests/` | Projets de tests xUnit sans moteur de rendu ([guide des tests](tests/README.md)). |
 | `tools/` | [Outils](tools/README.md) : validation (`verify.ps1`, `verify-quick.ps1`), scripts Godot (`tools/godot/`), données (`tools/content/` : Blender, GLB, Assetto Corsa, aérodynamique), natif et Unreal. |
 | `docs/` | [Vue d’ensemble](docs/ARCHITECTURE-GLOBALE.md), [architecture](docs/ARCHITECTURE.md), [physique](docs/PHYSICS.md), [pneus](docs/tire-model.md), [aérodynamique](docs/aerodynamics.md), [dégâts](docs/degats.md), [retour de force](docs/force-feedback.md), [calibrage d’un véhicule](docs/vehicle-calibration.md), [références de calibrage](docs/calibration-references.md), [replay](docs/replay.md), [intégration d’un circuit GLB](docs/integration-circuit-toolkit.md), [import Assetto Corsa](docs/import-circuit-assetto-corsa.md), [portage moteur](docs/portage-moteur.md), [contribution](docs/CONTRIBUTING.md), [plans](docs/plans/README.md). |
 | `fmod/`, `Godot_exe/` | Bindings C# de FMOD (versionnés) ; DLL FMOD et console Godot .NET hors de Git, copiées par `tools/content/sync-assets.ps1`. |

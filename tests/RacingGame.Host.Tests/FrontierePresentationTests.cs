@@ -8,7 +8,7 @@ public sealed class FrontierePresentationTests
 {
     private static readonly string Stages = Path.Combine(TestPaths.Content, "stages");
 
-    [Fact(DisplayName = "fonctionnalités complètes (chaque entrée de HostFeatures.All : données, lecture Godot ou dérogation motivée, scénario et ancre de documentation existants ; registre incomplet refusé)", Skip = "préexistant : scénarios migrés par les prompts 07 à 10, absents de Program.cs et des registres (gomme, météo, surfaces, replay tv)")]
+    [Fact(DisplayName = "fonctionnalités complètes (chaque entrée de HostFeatures.All : données, lecture Godot ou dérogation motivée, scénario et ancre de documentation existants ; registre incomplet refusé)")]
     public void FonctionnalitesRegistreScenarios_Verify()
     {
         FonctionnalitesRegistreScenarios.Verify();
@@ -18,12 +18,6 @@ public sealed class FrontierePresentationTests
     public void FrontiereChargementScenarios_Verify()
     {
         FrontiereChargementScenarios.Verify();
-    }
-
-    [Fact(DisplayName = "frontière : équivalence chargement piste (longueur, points de contrôle, grilles de gomme et d'eau, maillage de superposition, météo programmée, composé)")]
-    public void FrontiereChargementPisteScenarios_Verify()
-    {
-        FrontiereChargementPisteScenarios.Verify();
     }
 
     [Fact(DisplayName = "frontière : équivalence caisse (vitesse angulaire et carrossage des roues, mouvement de caisse, drapeaux, hub, repli sans vitesse mesurée ; 600 images)")]

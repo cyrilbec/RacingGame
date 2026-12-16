@@ -2,9 +2,9 @@
 .SYNOPSIS
   Pose ou retire le bloc physicsModel de la variante GT3 R (plan 108) dans le manifeste de la voiture, pour l'essai en jeu.
 .DESCRIPTION
-  -On insère le bloc de src/RacingGame.Physics.Headless/variants/<véhicule>.physicsmodel.json avant la clé "physics" du manifeste ;
+  -On insère le bloc de src/RacingGame.Harness/variants/<véhicule>.physicsmodel.json avant la clé "physics" du manifeste ;
   -Off le retire (retour au mode historique à la composition suivante). Texte brut : le reste du manifeste n'est pas reformaté.
-  Pour comparer sans modifier le manifeste, le headless lit la même variante par RG_PHYSICS_MODEL=<fichier>.
+  Pour comparer sans modifier le manifeste, les outils et les tests lisent la même variante par RG_PHYSICS_MODEL=<fichier>.
   Ne jamais commiter le manifeste avec le bloc posé : H1 (empreintes historiques) échoue.
 #>
 param(
@@ -15,7 +15,7 @@ param(
 )
 if ($On -eq $Off) { throw 'Indiquer -On ou -Off.' }
 $manifest = Join-Path $Root "content\vehicles\$Vehicle\vehicle.json"
-$variant = Join-Path $Root "src\RacingGame.Physics.Headless\variants\$Vehicle.physicsmodel.json"
+$variant = Join-Path $Root "src\RacingGame.Harness\variants\$Vehicle.physicsmodel.json"
 $text = [IO.File]::ReadAllText($manifest)
 $present = $text -match '(?m)^  "physicsModel":'
 if ($Off) {

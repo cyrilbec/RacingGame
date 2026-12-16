@@ -116,7 +116,7 @@ Cibles du convertisseur (m²) : `claFront` 0,6488, `claRear` 1,1303, `cdaBody` 0
 
 Cibles, bandes et écarts communs aux trois voitures (L9, L10, F1, tour lancé du pilote, T10) : [Références de calibrage](../../../docs/calibration-references.md#écarts-connus).
 
-- Cibles de `src/RacingGame.Physics.Headless/targets/porsche_992_gt3_cup.json` : 60 cibles, 6 bloquantes (`sourced`), 54 `estimate` (aucune du banc de limite n'est `validated`). P1 et C1 (QSS) sont `estimate` : bande non issue d'un calcul sourcé (meetings et séries différents de la GT3 R).
+- Cibles de `src/RacingGame.Harness/targets/porsche_992_gt3_cup.json` : 60 cibles, 6 bloquantes (`sourced`), 54 `estimate` (aucune du banc de limite n'est `validated`). P1 et C1 (QSS) sont `estimate` : bande non issue d'un calcul sourcé (meetings et séries différents de la GT3 R).
 - Pneu : modèle thermique de la GT3 R aux dimensions et inerties du mod ; adhérence calée sur D1 (`lateralGrip` 1,80 à l'avant, 1,89 à l'arrière : +5 % pour que le lever de pied en virage ne parte pas en tête-à-queue quand l'arrière chauffe), non issue d'AC ni d'une mesure du pneu réel (donnée directe introuvable).
 - Valeurs héritées du mod sans contrepartie réelle (moteur, rapports, différentiels, freins, traînée) : gardées, la mesure `--calibrate` est dans la cible (E1 à E5, D3 à D5).
 - `aeroMap` de la GT3 R mise à l'échelle, non mesurée en soufflerie.
@@ -180,7 +180,7 @@ Restent : L10 156° (cible contestée, voir « Limites connues »), W1 lat 0,942
 
 ## Groupe motopropulseur
 
-Sources : S1, S2, S8 à S12 (liste sources.md supprimée du dépôt, historique git : 0a6d8488). Aucune mesure exécutée au prompt 11 : valeurs sourcées ou estimées, non ajustées sur une voiture complète. Essais G1 à G6 et B1 à B3 à lancer par `RG_ONLY="calibrage|gt3|cup|empreinte"`.
+Sources : S1, S2, S8 à S12 (liste sources.md supprimée du dépôt, historique git : 0a6d8488). Aucune mesure exécutée au prompt 11 : valeurs sourcées ou estimées, non ajustées sur une voiture complète. Essais G1 à G6 et B1 à B3 à lancer par `./tools/test.ps1 -Palier unit -Only PowertrainBench` (banc de calibrage du groupe motopropulseur).
 
 | Paramètre | Valeur | Source | Incertitude / statut |
 |---|---|---|---|

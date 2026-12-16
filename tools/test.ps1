@@ -2,9 +2,9 @@
 param(
     # bench-si-diff : usage interne de tools/verify.ps1 (banc seulement si le diff touche ce qu'il mesure).
     [Parameter(Mandatory)]
-    [ValidateSet('unit', 'architecture', 'docs', 'python', 'headless', 'bench', 'godot', 'unreal', 'tout', 'bench-si-diff')]
+    [ValidateSet('unit', 'architecture', 'reference', 'e2e', 'docs', 'python', 'bench', 'godot', 'unreal', 'tout', 'bench-si-diff')]
     [string[]]$Palier,
-    # Fragments de libelle (headless, bench : RG_ONLY), de nom de script (godot) ou de nom complet de test (unit, architecture : --filter FullyQualifiedName~).
+    # Fragments de nom de script (godot) ou de nom complet de test (unit, architecture, reference, e2e, bench : --filter FullyQualifiedName~).
     [string[]]$Only = @(),
     [string]$GodotPath = $env:RACINGGAME_GODOT,
     [int]$GodotJobs = 0,
@@ -13,7 +13,7 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $repository = Split-Path -Parent $PSScriptRoot
-# Avant le premier Write-Host (l'encodage de la sortie est fige ensuite) : journal en UTF-8, comme la suite headless.
+# Avant le premier Write-Host (l'encodage de la sortie est fige ensuite) : journal en UTF-8, comme les paliers xUnit.
 [Console]::OutputEncoding = New-Object Text.UTF8Encoding $false
 
 function Invoke-Checked {
@@ -92,21 +92,12 @@ function Invoke-GodotTest {
     }
 }
 
-# Suite headless et banc par la dll : sortie affichee telle quelle (UTF-8, lue par verify-quick.ps1). Un seuil du banc non tenu
-# sort en lignes AVERT (dont leur nombre) avec le code 0 ; un code non nul est toujours un echec.
-function Invoke-Headless {
-    param([string[]]$Arguments)
-
-    & dotnet @Arguments | Write-Host
-    if ($LASTEXITCODE -ne 0) { throw "Echec ($LASTEXITCODE) : dotnet $($Arguments -join ' ')" }
-}
-
 # Le banc mesure le temps reel : lance sur demande (palier bench) ou si le diff avec main, les modifications non commitees ou les
 # fichiers non suivis touchent ce qu'il mesure (sur main, le diff avec main est vide : seul le travail non commite compte).
 function Test-BenchDiff {
     $files = @(git diff --name-only 'main...HEAD') + @(git diff --name-only HEAD) + @(git ls-files --others --exclude-standard)
     $global:LASTEXITCODE = 0
-    $pattern = '^src/RacingGame\.(Physics|Session|ForceFeedback|Host)/|^src/RacingGame\.Controls[^/]*/|RealtimePhysicsLoop|Benchmark[^/]*\.cs$|^src/RacingGame\.Physics\.Headless/Bench/'
+    $pattern = '^src/RacingGame\.(Physics|Session|ForceFeedback|Host)/|^src/RacingGame\.Controls[^/]*/|RealtimePhysicsLoop|Benchmark[^/]*\.cs$|^tests/RacingGame\.Bench/'
     return [bool]@($files | Where-Object { $_ -match $pattern })
 }
 
@@ -229,9 +220,10 @@ function Invoke-GodotPacket {
 $requested = @($Palier | ForEach-Object { $_ } | Select-Object -Unique)
 $runUnit = ($requested -contains 'tout') -or ($requested -contains 'unit')
 $runArchitecture = ($requested -contains 'tout') -or ($requested -contains 'architecture')
+$runReference = ($requested -contains 'tout') -or ($requested -contains 'reference')
+$runE2e = ($requested -contains 'tout') -or ($requested -contains 'e2e')
 $runDocs = ($requested -contains 'tout') -or ($requested -contains 'docs')
 $runPython = ($requested -contains 'tout') -or ($requested -contains 'python')
-$runHeadless = ($requested -contains 'tout') -or ($requested -contains 'headless')
 $runGodot = ($requested -contains 'tout') -or ($requested -contains 'godot')
 $runUnreal = ($requested -contains 'tout') -or ($requested -contains 'unreal')
 $benchSiDiff = ($requested -contains 'tout') -or ($requested -contains 'bench-si-diff')
@@ -240,8 +232,8 @@ if ($ImportAssets -and -not $runGodot) {
     throw '-ImportAssets requiert le palier godot.'
 }
 $filtered = [bool]$Only
-if ($Only -and -not ($runHeadless -or $runBench -or $runGodot -or $runUnit -or $runArchitecture)) {
-    throw '-Only ne s''applique qu''aux paliers unit, architecture, headless, bench et godot.'
+if ($Only -and -not ($runBench -or $runGodot -or $runUnit -or $runArchitecture -or $runReference -or $runE2e)) {
+    throw '-Only ne s''applique qu''aux paliers unit, architecture, reference, e2e, bench et godot.'
 }
 
 if ($runGodot) {
@@ -268,21 +260,15 @@ $referenceVehicle = '2024_porsche_992_gt3_r'
 $vehicleIds = @(Get-ChildItem -Directory -LiteralPath (Join-Path $contentRoot 'vehicles') |
     Where-Object { Test-Path -LiteralPath (Join-Path $_.FullName 'vehicle.json') -PathType Leaf } |
     Sort-Object { $_.Name -ne $referenceVehicle }, Name | ForEach-Object { $_.Name })
-$headlessProject = 'src/RacingGame.Physics.Headless'
 $devToolsProject = 'src/RacingGame.DevTools'
 $buildOptions = @('--nologo', '-p:UseSharedCompilation=false')
 $previousAppData = $env:APPDATA
 $previousUserData = $env:RACINGGAME_USERDATA
-# RG_ONLY de l'appelant : ignore sans -Only (une passe complete resterait partielle sans le dire) ; avec -Only, il vient de -Only.
-$callerOnly = $env:RG_ONLY
-if ($callerOnly -and -not $filtered) { Write-Host "RG_ONLY=`"$callerOnly`" ignore (utiliser -Only)." }
-$env:RG_ONLY = if ($filtered -and ($runHeadless -or $runBench)) { $Only -join '|' } else { $null }
-$env:RG_LIST = $null
 $totalWatch = [Diagnostics.Stopwatch]::StartNew()
 Push-Location $repository
 try {
     # Tests xUnit (plan 126) : en tete, en processus et en parallele ; ordre aleatoire rejouable par RG_TEST_SEED (affichee).
-    if ($runUnit -or $runArchitecture) {
+    if ($runUnit -or $runArchitecture -or $runReference -or $runE2e) {
         if (-not $env:RG_TEST_SEED) { $env:RG_TEST_SEED = [string](Get-Random -Maximum ([int]::MaxValue)) }
         Write-Host "Graine : $env:RG_TEST_SEED"
         $filterArguments = @(if ($filtered) { '--filter'; ($Only | ForEach-Object { "FullyQualifiedName~$_" }) -join '|'; '--ignore-exit-code'; '8' })
@@ -291,6 +277,12 @@ try {
         }
         if ($runArchitecture) {
             $null = Invoke-Step 'architecture' { Invoke-Checked dotnet (@('test', 'tests/architecture.slnf', '-c', 'Release') + $buildOptions + $filterArguments) | Write-Host }
+        }
+        if ($runReference) {
+            $null = Invoke-Step 'reference' { Invoke-Checked dotnet (@('test', 'tests/reference.slnf', '-c', 'Release') + $buildOptions + $filterArguments) | Write-Host }
+        }
+        if ($runE2e) {
+            $null = Invoke-Step 'e2e' { Invoke-Checked dotnet (@('test', 'tests/e2e.slnf', '-c', 'Release') + $buildOptions + $filterArguments) | Write-Host }
         }
     }
     if ($runDocs) {
@@ -309,8 +301,7 @@ try {
     }
 
     $needDevTools = $runGodot -and ((-not $filtered) -or (Test-GodotSelected 'verify_stage_replay.gd'))
-    $needBuild = $runHeadless -or $runBench -or $benchSiDiff
-    if ($needBuild -or $runGodot) {
+    if ($runGodot) {
         Write-Host 'Compilation'
         # Un seul restore de la solution, puis Debug du Client (Godot) et Release du banc en parallele.
         $debugProcess = $null
@@ -326,11 +317,10 @@ try {
         $releaseOptions = if ($runGodot) { $buildOptions + '--no-restore' } else { $buildOptions }
         $releaseFailure = $null
         try {
-            if ($needBuild -or $needDevTools) {
+            if ($needDevTools) {
                 Measure-Step 'build release' {
-                    if ($needBuild) { Invoke-Checked dotnet (@('build', $headlessProject, '-c', 'Release') + $releaseOptions) }
                     # Outils (plan 125) : --ai-lap des enregistrements Godot.
-                    if ($needDevTools) { Invoke-Checked dotnet (@('build', $devToolsProject, '-c', 'Release') + $releaseOptions) }
+                    Invoke-Checked dotnet (@('build', $devToolsProject, '-c', 'Release') + $releaseOptions)
                 }
             }
         } catch { $releaseFailure = $_ }
@@ -345,16 +335,10 @@ try {
         if ($releaseFailure) { throw $releaseFailure }
     }
 
-    $scenarios = @("$headlessProject/bin/Release/net10.0/RacingGame.Physics.Headless.dll",
-        '--vehicles', (Join-Path $contentRoot 'vehicles'))
-    if ($runHeadless) {
-        if (-not $filtered) { $null = Invoke-Step 'carte diff' { Invoke-Checked powershell @('-NoProfile', '-File', (Join-Path $PSScriptRoot 'rg-only-from-diff.ps1'), '-Check') } }
-        # Une commande : le lanceur parallelise (un processus par controle) et couvre tous les circuits. RG_SKIP de l'appelant transmis.
-        $null = Invoke-Step 'headless suite' { Invoke-Headless $scenarios }
-    }
-    # Banc apres la suite, rien d'autre en parallele.
+    # Banc : rien d'autre en parallele.
     if ($runBench -or ($benchSiDiff -and (Test-BenchDiff))) {
-        $null = Invoke-Step 'headless banc' { Invoke-Headless ($scenarios + '--bench') }
+        $benchFilter = @(if ($filtered) { '--filter'; ($Only | ForEach-Object { "FullyQualifiedName~$_" }) -join '|'; '--ignore-exit-code'; '8' })
+        $null = Invoke-Step 'banc' { Invoke-Checked dotnet (@('test', 'tests/bench.slnf', '-c', 'Release') + $buildOptions + $benchFilter) | Write-Host }
     }
 
     if ($runUnreal) {
@@ -526,7 +510,6 @@ catch {
 finally {
     $env:APPDATA = $previousAppData
     $env:RACINGGAME_USERDATA = $previousUserData
-    $env:RG_ONLY = $callerOnly
     # Godot de cette passe encore ouverts (fermeture bloquée apres PASS, vu sur rubber-overlay-test) : ils gardent la sortie de
     # l'appelant ouverte. Signales puis arretes ; a corriger a la source si la ligne AVERT revient.
     if ($runDirectory) {

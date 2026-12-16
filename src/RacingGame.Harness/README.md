@@ -1,6 +1,6 @@
 # RacingGame.Harness
 
-Bibliothèque partagée des scénarios de test, des bancs et des outils de calibrage (plan 125). Elle n'a pas de `Main` : elle est référencée par [`RacingGame.Physics.Headless`](../RacingGame.Physics.Headless/README.md) (suite de contrôles) et par [`RacingGame.DevTools`](../RacingGame.DevTools/README.md) (outils en ligne de commande).
+Bibliothèque partagée des scénarios de test, des bancs et des outils de calibrage (plan 125). Elle n'a pas de `Main` : elle est référencée par les projets de [`tests/`](../../tests/README.md) (contrôles) et par [`RacingGame.DevTools`](../RacingGame.DevTools/README.md) (outils en ligne de commande).
 
 Contenu : environnement headless (`HeadlessEnvironment`), chargement des packages et circuits (`HarnessLoader`, `VehiclePackages`), pilote scripté et pilote de tour (`ScriptedDriver`, `LapDriver`), piste plate (`FlatTrack`), bancs de limite et de manipulation (`HandlingBench*`), bancs de calibrage (`CalibrationBenchSetup`, `CalibrationScenarios`, `CalibrationReport`, `CalibrationTargets`), mesures de dégâts et de caisse, cartes de gomme et de drainage, export MLTP.
 

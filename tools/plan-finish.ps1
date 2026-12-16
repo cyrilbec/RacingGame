@@ -29,16 +29,11 @@ try {
         throw 'Le contrôle de structure des plans a échoué.'
     }
 
-    $savedSkip = $env:RG_SKIP
-    $env:RG_SKIP = $null
-    try {
-        $verification = @(& powershell -NoProfile -ExecutionPolicy Bypass -File tools/verify-quick.ps1 2>&1)
-        if ($LASTEXITCODE -ne 0) {
-            $verification | ForEach-Object { Write-Output $_ }
-            throw 'La validation complète a échoué ; consulter artifacts/verification/quick.log.'
-        }
+    $verification = @(& powershell -NoProfile -ExecutionPolicy Bypass -File tools/verify-quick.ps1 2>&1)
+    if ($LASTEXITCODE -ne 0) {
+        $verification | ForEach-Object { Write-Output $_ }
+        throw 'La validation complète a échoué ; consulter artifacts/verification/quick.log.'
     }
-    finally { $env:RG_SKIP = $savedSkip }
 }
 finally { Pop-Location }
 

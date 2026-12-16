@@ -1,0 +1,8 @@
+{
+  "solution": {
+    "path": "..\\RacingGame.sln",
+    "projects": [
+      "tests\\RacingGame.EndToEnd.Tests\\RacingGame.EndToEnd.Tests.csproj"
+    ]
+  }
+}

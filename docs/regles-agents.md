@@ -7,30 +7,38 @@ Lu à la demande depuis `AGENTS.md`. Lire uniquement la section utile.
 Après une modification, seuls les contrôles qui la concernent tournent :
 
 - Tout C# modifié : `./tools/test.ps1 -Palier unit,architecture`, sans ciblage.
-- `src/` ou `tools/` en C# : build des projets touchés, puis les scénarios headless visés par `RG_ONLY` ou `./tools/test.ps1 -Palier headless -Only "<fragment>"` (fragments donnés par `./tools/rg-only-from-diff.ps1`). S'il rend `complet`, choisir à la main les fragments liés à la modification ; `aucun` : pas de scénario.
+- Paliers de tests (`./tools/test.ps1 -Palier <palier>`) :
+
+| Palier | Quand |
+|---|---|
+| `unit`, `architecture` | toujours, après tout C# modifié |
+| `reference` | avant fusion (courses de référence, invariants, déterminisme) |
+| `e2e` | hôte natif, lien, client de référence touchés |
+| `bench` | boucle temps réel, FFB, DirectInput, coût du pas ; machine au repos |
+| `godot`, `unreal` | sur demande |
+
+- Doute sur un déterminisme : `./tools/test-passes.ps1 -Palier unit,reference -Passes 10 -Charge`.
 - Rendu ou interaction Godot : `./tools/test.ps1 -Palier godot -Only <fragment de script>`, ou une capture avant/après.
 - Client Unreal : compilation et tests du module touché.
 - Documentation ou plans seuls : `./tools/test.ps1 -Palier docs` (`check_docs.py` puis `check_plans.py`). Outils Python : `./tools/test.ps1 -Palier python`.
-- `tools/verify.ps1`, `tools/verify-quick.ps1`, les paliers de `tools/test.ps1` sans `-Only` (`headless`, `bench`, `godot`, `unreal`, `tout`) et la suite headless complète : uniquement sur demande explicite de l'utilisateur, jamais en fin de tâche, de prompt ou de plan (modifications comprises).
-
-- Suite headless complète (sur demande) : `dotnet run --project src/RacingGame.Physics.Headless -c Release -- --vehicles content/vehicles` (tous circuits, parallélisée par contrôle). Ciblage : `$env:RG_ONLY="<fragment>|<autre>"`; `./tools/rg-only-from-diff.ps1` produit `complet` ou `aucun` si la carte ne permet pas de choisir. Aucun contrôle retenu est un échec.
-- Banc : même suite avec `--bench`, un contrôle à la fois, machine au repos et aucune autre charge. Son verdict est propre à la machine ; un seuil non tenu donne `AVERT`, sans échec, mais un `FAIL` échoue. Pour les contrôles Godot, voir `tests/godot/verify_*.gd`.
-- La suite bloquante est déterministe à commit et SDK identiques ; preuve réduite dans `src/RacingGame.Physics.Headless/README.md`, « Déterminisme et preuve ». Les écarts d'instructions `isa` et empreintes solveur restent ouverts.
+- `tools/verify.ps1`, `tools/verify-quick.ps1` et `-Palier tout` : uniquement sur demande explicite de l'utilisateur, jamais en fin de tâche, de prompt ou de plan (modifications comprises).
+- Banc : projet `tests/RacingGame.Bench`, un fichier à la fois (`./tools/test.ps1 -Palier bench -Only <fragment>`), machine au repos et aucune autre charge. Son verdict est propre à la machine ; un seuil non tenu donne `AVERT`, sans échec, mais un `FAIL` échoue. Pour les contrôles Godot, voir `tests/godot/verify_*.gd`.
+- Les paliers sont déterministes à commit et SDK identiques (graines affichées, temps virtuel).
 - Paramètres et emplacement Godot : `tools/README.md` ; chemin par défaut `Godot_exe/Godot_v4.7.2-stable_mono_win64_console.exe`, sinon `RACINGGAME_GODOT` ou `-GodotPath`. Unreal absent donne une validation partielle (`AVERT`).
 
 ## Scénarios et seuils
 
-- Un comportement nouveau ou corrigé se prouve par un test xUnit sous `tests/` (unitaire ou d'architecture), jamais par un nouveau contrôle de la suite headless, qui reste gelée (`gel.txt`) jusqu'à sa suppression au plan 3. Un test n'est ajouté que pour un comportement non couvert.
-- Un test unitaire n'utilise ni circuit, ni processus, ni horloge, ni état statique mutable ; une mesure d'allocation va dans la collection `Allocations` (non parallèle).
-- `RacingGame.Physics.Headless` couvre règles de conduite, physique, chrono, profils, traitement du retour de force. Physique : pas fixe, entrées reproductibles, tolérances liées au comportement attendu.
+- Un comportement nouveau ou corrigé se prouve d'abord par une course de référence ou un invariant existant. Un test nouveau (xUnit sous `tests/`) n'est admis que pour un comportement non couvert.
+- Régénérer une référence : `./tools/references.ps1 -Record <id> -Justification <texte>`, après lecture de l'écart ; le message de commit cite l'écart et la justification.
+- Un correctif de bug se reproduit par un test qui échoue avant et réussit après.
+- Un test unitaire n'utilise ni circuit, ni processus, ni horloge, ni état statique mutable ; une mesure d'allocation ou de temps réel va dans `tests/RacingGame.Bench` ou la collection `Allocations`, jamais dans un test unitaire ou de référence.
 - Interactions Godot : scripts `tests/godot/verify_*.gd`.
-- Contrôles : tout `Run` est un invariant (déterminisme, contrats, architecture, formules) ; l'empreinte (`solver-m1.json`) est régénérée par le prompt qui change le comportement. Un réglage se compare à une bande de `targets/<véhicule>.json` (confiance `estimate` non bloquante) et se lit par `--calibration-report` de `RacingGame.DevTools` (`--strict` : code 1 si une bande bloquante est hors cible). Le contrôle transitoire « calibrage : bandes bloquantes » garde les bandes non `estimate` jusqu'au plan 3. Détails : `src/RacingGame.Physics.Headless/README.md`, section « Rapport de calibrage ».
+- Un réglage se compare à une bande de `targets/<véhicule>.json` (confiance `estimate` non bloquante) et se lit par `--calibration-report` de `RacingGame.DevTools` (`--strict` : code 1 si une bande bloquante est hors cible).
 - Conserver assertions et seuils existants. Changement volontaire d'un comportement vérifié : expliquer et ajuster le scénario.
 - Diagnostiquer tout nouvel échec avant de déclarer la validation réussie.
 - Un contrôle bloquant ne lit pas l'horloge murale, n'attend pas une durée et n'utilise ni aléa non semé ni culture implicite : temps virtuel (`VirtualClock`, `SteppingClock`), attente d'un état (`HeadlessEnvironment.Until`), graine explicite, `CultureInfo.InvariantCulture`. Le build le vérifie (erreur `RG2009`) ; un fichier ou dossier temporaire se nomme par `HeadlessEnvironment.UniqueName`. Une exception ne s'ajoute qu'à `src/determinisme-adaptateurs.txt` (`Assemblage;Type;raison`), type par type, avec sa raison.
 - Une valeur propre à la machine (durée, µs, cadence mesurée, nombre de fils) s'affiche sur une ligne commençant par `~` : elle n'entre pas dans l'empreinte du contrôle.
 - Mesure de temps : `Bench(...)`, corps dans un type de banc déclaré dans `src/determinisme-adaptateurs.txt` ; garder à côté un contrôle bloquant de la logique en temps virtuel.
-- Doute sur un déterminisme : `./tools/headless-proof.ps1 -Quick` ; écarts : `./tools/compare-headless.ps1`.
 
 ## Documentation
 

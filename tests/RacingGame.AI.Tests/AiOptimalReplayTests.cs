@@ -53,25 +53,11 @@ public sealed class AiOptimalReplayTests
         OptimalLapScenarios.VerifyLineOptimizer(TestVehicles.ReferenceId, in specs);
     }
 
-    [Fact(DisplayName = "IA : chrono optimal sur l’ovale (valide, jamais plus lent que le régulier, plus rapide, échauffement, rejeu exact)")]
-    public void OptimalLapScenarios_VerifyStageOval()
-    {
-        VehicleSpecs specs = TestVehicles.Specs(TestVehicles.ReferenceId);
-        OptimalLapScenarios.VerifyStage("ovale", SyntheticStage.Oval(), TestVehicles.ReferenceId, in specs, minimumGainFraction: .04, loops: 1);
-    }
-
     [Fact(DisplayName = "IA : chrono optimal sur la spéciale en ligne (valide, jamais plus lent que le régulier, plus rapide, rejeu exact)")]
     public void OptimalLapScenarios_VerifyStageChicane()
     {
         VehicleSpecs specs = TestVehicles.Specs(TestVehicles.ReferenceId);
         OptimalLapScenarios.VerifyStage("spéciale en ligne", SyntheticStage.Chicane(), TestVehicles.ReferenceId, in specs, minimumGainFraction: .02, loops: 0);
-    }
-
-    [Fact(DisplayName = "IA : chrono optimal, mêmes options et même tour (parallèle ou séquentiel, graine), budget et repli sur le tour régulier")]
-    public void OptimalLapScenarios_VerifyDeterminismAndBudget()
-    {
-        VehicleSpecs specs = TestVehicles.Specs(TestVehicles.ReferenceId);
-        OptimalLapScenarios.VerifyDeterminismAndBudget(TestVehicles.ReferenceId, in specs);
     }
 
     [Fact(DisplayName = "IA : chrono optimal en limites strictes (marge d’une demi-largeur de voiture, ligne et trajectoire dans le couloir)")]

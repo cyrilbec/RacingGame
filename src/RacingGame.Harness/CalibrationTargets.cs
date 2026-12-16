@@ -63,13 +63,13 @@ public static class CalibrationTargets
     {
         string relative = Path.Combine("targets", file);
         // Dossier courant : racine du dépôt (outils lancés depuis le dépôt).
-        string fromRoot = Path.Combine(Directory.GetCurrentDirectory(), "src", "RacingGame.Physics.Headless", relative);
+        string fromRoot = Path.Combine(Directory.GetCurrentDirectory(), "src", "RacingGame.Harness", relative);
         if (File.Exists(fromRoot)) return fromRoot;
         string beside = Path.Combine(Path.GetDirectoryName(source) ?? "", relative);
         if (File.Exists(beside) || Directory.Exists(Path.GetDirectoryName(beside))) return beside;
         for (DirectoryInfo? dir = new(AppContext.BaseDirectory); dir is not null; dir = dir.Parent)
         {
-            string candidate = Path.Combine(dir.FullName, "src", "RacingGame.Physics.Headless", relative);
+            string candidate = Path.Combine(dir.FullName, "src", "RacingGame.Harness", relative);
             if (Directory.Exists(Path.GetDirectoryName(candidate))) return candidate;
         }
         return beside;

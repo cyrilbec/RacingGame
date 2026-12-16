@@ -94,8 +94,8 @@ public static class PowertrainPhysicsScenarios
 
     private static VehicleSpecs LoadPatched(string packagesDirectory, string id, string prompt)
     {
-        string root = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "..", "src", "RacingGame.Physics.Headless", "testdata", "vehicules"));
-        if (!Directory.Exists(root)) root = Path.Combine(Directory.GetCurrentDirectory(), "src", "RacingGame.Physics.Headless", "testdata", "vehicules");
+        string root = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "..", "src", "RacingGame.Harness", "testdata", "vehicules"));
+        if (!Directory.Exists(root)) root = Path.Combine(Directory.GetCurrentDirectory(), "src", "RacingGame.Harness", "testdata", "vehicules");
         JsonNode manifest = JsonNode.Parse(File.ReadAllBytes(Path.Combine(packagesDirectory, TestVehicleContent.BaseVehicle, "vehicle.json")))!;
         JsonObject patch = JsonNode.Parse(File.ReadAllBytes(Path.Combine(root, id + ".patch.json")))!.AsObject();
         patch.Remove("_commentaire");

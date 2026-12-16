@@ -1,6 +1,6 @@
 # RacingGame.DevTools
 
-Exécutable des outils qui ne sont pas des contrôles : mesures, rapports, cartes, rejeux et calibrage. Il ne lance aucune suite ; chaque drapeau s'exécute seul et rend `0` (`2` pour un usage invalide). Il lit la bibliothèque [`RacingGame.Harness`](../RacingGame.Harness/README.md) et le solveur ; la suite de contrôles reste dans [`RacingGame.Physics.Headless`](../RacingGame.Physics.Headless/README.md).
+Exécutable des outils qui ne sont pas des contrôles : mesures, rapports, cartes, rejeux et calibrage. Il ne lance aucune suite ; chaque drapeau s'exécute seul et rend `0` (`2` pour un usage invalide). Il lit la bibliothèque [`RacingGame.Harness`](../RacingGame.Harness/README.md) et le solveur ; les contrôles vivent dans les projets de [`tests/`](../../tests/README.md).
 
 Lancement, depuis la racine du dépôt :
 
@@ -32,5 +32,6 @@ Drapeaux (`Usage` dans [`DevToolsOptions.cs`](DevToolsOptions.cs)) :
 - `--damage-report [--stage id]` : rapport des dégâts (`DamageScenariosTool`).
 - `--calibration-report [--vehicle id] [--strict] [--out fichier.tsv]` : rapport de calibrage (`CalibrationReportTool`).
 - `--write-session <véhicule|-> <spéciale|-> [--replay fichier] [--content racine] [--set option=valeur]` : écrit la requête de session du dossier utilisateur Godot (`SessionWriter`) ; la dernière ligne de sortie est le chemin écrit.
+- `--reference-record <id|all> --justification "<texte>" [--data dossier]` : réécrit les courses de référence (`tests/RacingGame.Reference.Tests/Data/<id>.rgref`) et ajoute une ligne à `journal.tsv` (date, id, SHA-256, justification) ; code 2 sans justification de 15 caractères au moins. Enveloppe : `tools/references.ps1 -Record <id|all> -Justification <texte>`.
 
 Règle de placement : un outil dont la sortie ne sert qu'à lire un résultat va ici ; un type partagé avec la suite va dans `RacingGame.Harness`.

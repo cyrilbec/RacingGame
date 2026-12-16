@@ -1,5 +1,6 @@
 using RacingGame.Physics;
 using System.Runtime.InteropServices;
+using System.Security.Cryptography;
 using RacingGame.Physics.Contracts;
 using RacingGame.Physics.Presentation;
 using RacingGame.Session;
@@ -126,6 +127,26 @@ public static class PasLegerScenarios
             if (batch == 0) failures.Add($"{hz} Hz : aucun lot comparé");
         }
         if (failures.Count > 0) throw new InvalidOperationException(string.Join(" ; ", failures));
+    }
+
+    /// <summary>
+    /// Empreinte SHA-256 d'une session à cinq adversaires sur trois secondes (chemin léger) : <see cref="PublishedStep.Vehicle"/> et
+    /// <see cref="OpponentBytes"/> de chaque lot. Deux exécutions identiques donnent la même empreinte.
+    /// </summary>
+    public static string SessionFingerprint(VehicleSpecs specs, int hz)
+    {
+        PhysicsSession session = BuildSession(specs, hz, fallback: false);
+        using IncrementalHash hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+        long lastTick = 0;
+        while (lastTick < SessionSeconds * hz)
+        {
+            PublishedStep step = session.AdvanceBatch(out _);
+            lastTick = step.Tick;
+            hash.AppendData(BitConverter.GetBytes(step.Tick));
+            hash.AppendData(System.Text.Encoding.ASCII.GetBytes(Hash(in step)));
+            hash.AppendData(OpponentBytes(in step));
+        }
+        return Convert.ToHexString(hash.GetHashAndReset()).ToLowerInvariant();
     }
 
     internal static byte[] OpponentBytes(in PublishedStep step)

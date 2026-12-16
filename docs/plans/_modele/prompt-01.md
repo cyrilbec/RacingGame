@@ -6,5 +6,5 @@ Contrats à lire : [contrat-<sujet>.md](contrat-<sujet>.md). <!-- supprimer la l
 
 - Objectif et périmètre : <…>.
 - Fichiers de départ : `<chemin>` (symboles `<Classe.Méthode>`, jamais de numéros de ligne). Le sous-agent ne cherche rien d'autre.
-- Scénarios d'itération : `RG_ONLY=<fragment>|<fragment>` (ou « aucun ») ; fin de prompt : headless complet (`AGENTS.md`).
+- Scénarios d'itération : `./tools/test.ps1 -Palier <palier> -Only <fragment>` ; fin de prompt : rien de plus (`AGENTS.md`).
 - Critère de sortie : <…>.

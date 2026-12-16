@@ -168,7 +168,7 @@ Ordre d'un pas : sous-pas `SubstepSeconds` avec angles de balai interpolés, pui
 | `WiperResidualMeters` | m | 2e-6 | film résiduel laissé par le passage d'un balai |
 | `BeadMobilitySeconds` | s | 0,01 | mobilité du bourrelet sous transport centrifuge |
 
-Scénarios `pare-brise simulé : …` (`src/RacingGame.Physics.Headless/WindscreenDropScenarios.cs`) : impacts, adhérence et gravité, traînée et écoulement, inertie et vibrations, coalescence, budget (mesure seulement), film et sillages, balai.
+Scénarios `pare-brise simulé : …` (`tests/`, `WindscreenDropScenarios`) : impacts, adhérence et gravité, traînée et écoulement, inertie et vibrations, coalescence, budget (mesure seulement), film et sillages, balai.
 ## Voir aussi
 
 - [Guide de portage moteur](../../docs/portage-moteur.md) : contrat de `FrameView` et cibles Unreal et Unity.

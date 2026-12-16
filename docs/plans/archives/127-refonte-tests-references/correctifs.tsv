@@ -1,0 +1,53 @@
+commit	parent	date	titre	fichiers_src	scenario_ancien	domaine	attendu	rejouable
+46c2be92	5dc2216c	2026-12-15	fix(suspension): roue en butée de détente sans terme implicite perdu	Physics/VehicleSimulator.Suspension.cs	adversaires : grille IA (5 adversaires à AiDriver derrière le joueur, 60 s, états finis, 3 à plus de 450 m et toutes à plus de 300 m)	suspension	a-vibreurs-bosses-dalles-gt3r	oui
+55338a72	e1a84ff3	2026-12-15	fix: échecs préexistants du banc headless (PhysicsModelRevision 11)	Physics/Components/Drivetrain/PowertrainModel.Drivetrain.cs;Physics/Contracts/PhysicsModelRevision.cs		transmission	a-depart-passages-gt3r	non:conflit
+7f1201f4	f0f411cf	2026-12-15	fix(pneu): équilibre de la carcasse par Newton, fin du régime parasite de la brosse discrétisée	Physics/Components/Tires/DiscreteBrushModel.cs	brosse parasite : pas d'alternance de Fx et Mz au-delà du pic (rampe et départs à froid)	pneus	a-cercle-35m-gt3r	oui
+dc910f17	17adf618	2026-12-13	fix(plan 114): chargement rapide des barrières de pneus	Session/TireBarrierManifest.cs		pneus	a-cercle-35m-gt3r	oui
+57ea6f37	7a855911	2026-12-13	fix cones daytona	Physics/Contracts/IExternalContactTarget.cs;Physics/VehicleSimulator.ExternalContact.cs;Session/MobileObjectWorld.Contacts.cs		hote	b-sebring-ia-gt3r	oui
+b6fc1fc2	28c43202	2026-12-13	fix(113): publication du bord de piste sans plafond de corps	Host/GameHost.Tick.cs;Session/PhysicsSession.TracksidePublication.cs;Session/PublishedStep.cs;Session/PublishedStepExchange.cs;Session/RealtimePhysicsLoop.cs		hote	b-sebring-ia-gt3r	oui
+28c43202	82ecf351	2026-12-13	fix(113): capacité de publication du bord de piste portée à 255 corps	Session/PhysicsSession.TracksidePublication.cs;Session/PublishedStep.cs		hote	b-sebring-ia-gt3r	oui
+71321fd5	3a80d765	2026-12-13	fix(113): débris sans éclairage, Lit = 0 comme les autres éclats solides (prompt 15, non testé)	Host/Presentation/ParticleLooks.cs		hote	b-sebring-ia-gt3r	oui
+ff33e457	4f2fd73e	2026-12-12	fix(plan 113): scenarios plot et panneau, contact sol sur les sommets, seuil de casse du panneau	Session/MobileObjectWorld.Ground.cs		eau	a-pluie-essuie-glace-gt3r	oui
+82e6c824	793950f7	2026-12-12	fix(plan 109): révision du modèle physique 2 et empreintes m1 des GT3	Physics/Contracts/PhysicsModelRevision.cs		autre	a-depart-passages-gt3r	oui
+be9f5150	54ec03a4	2026-12-12	fix(plan 110): revue aéro, vent par voiture dans le sillage, octets de remplissage de l'état FFB à zéro (prompt 08)	Physics/VehicleSimulator.State.cs;Session/PhysicsSession.Wake.cs;Session/PhysicsSession.cs		ffb	a-virage-limite-mercedes	oui
+caa03c17	329cb4e9	2026-12-11	fix(plan 108): prompt 07, post-pic continu du tangent et valeurs de référence du mode nouveau	Physics/Simulation/TangentDynamics.cs;Physics/VehicleSimulator.TangentForces.cs		ffb	a-virage-limite-mercedes	non:conflit
+6da2edbd	749701f0	2026-12-11	fix(physique): état de tampon du pneu non sauvegardé (instantané)	Physics/TireSpatialState.cs		pneus	a-cercle-35m-gt3r	oui
+7ffb65aa	96c771f3	2026-12-09	fix daytona flag	Host/Options/OptionCatalog.cs;Host/Options/RenderSettingTable.cs		hote	b-sebring-ia-gt3r	oui
+96c771f3	5dac105b	2026-12-09	fix particles	Host/Options/RenderSettingTable.cs		hote	b-sebring-ia-gt3r	oui
+f30df3eb	081c2b2f	2026-12-09	fix(plan 98): prompt 07, revue (couverture de rejeu bornée à 0 ou 40-100, espacement)	Physics/VehicleSimulator.TireForces.cs;Session/Replay/ReplayConditions.cs		ffb	a-virage-limite-mercedes	oui
+71e9de7b	0f2ddf02	2026-12-09	fixes	Host/HostConditionsExtensions.cs		hote	b-sebring-ia-gt3r	oui
+87e918db	b40b4d26	2026-12-08	fix(oiseaux): portées et niveaux de détail calculés depuis la caméra réellement affichée (pose d'écouteur), non la caméra de jeu	Host/GameHost.Compose.cs;Host/Wildlife/BirdPublisher.cs		eau	a-pluie-essuie-glace-gt3r	oui
+b40b4d26	fac01960	2026-12-08	fix(session): travailleurs d'adversaires démarrés et verrou de l'événement créé avant le premier lot (octets alloués sous charge)	Session/OpponentWorkers.cs		ia	b-sebring-ia-gt3r	oui
+9406b190	0d174d08	2026-12-07	fix(plan 78): régression FFB du prompt 04, base de temps de l'âge des points	Host/GameHost.Compose.cs		ffb	a-virage-limite-mercedes	oui
+0d174d08	49a739a2	2026-12-07	fix(plan 78): prompt 05, zéro octet par Tick (travailleur réutilisé pour gerbe et bas-côtés, pendule sans énumérateur)	Host/GameHost.Compose.cs;Host/GameHost.Presentation.cs;Host/GameHost.cs;Host/Presentation/BackgroundWorker.cs;Host/Presentation/KeychainPendulumDynamics.cs;Host/Presentation/ScatterPublisher.cs;Host/P		hote	b-sebring-ia-gt3r	oui
+eb78c30a	68f88588	2026-12-07	fix(plan 78): prompt 04, architecture et frontière	Session/PhysicsSession.cs;Session/PublishedStep.cs		hote	b-sebring-ia-gt3r	oui
+4b16240a	b9d26f81	2026-12-06	fix(plan 78): prompt 02, égalité explicite (SameAs) sur les types à tableau en ligne	Physics/Contracts/DamageState.cs;Physics/Contracts/IVehicleSimulation.cs;Physics/Contracts/IVehicleStepSource.cs;Physics/Contracts/SuspensionHubSnapshot.cs;Physics/Contracts/VehicleRenderSnapshot.cs;S		ia	b-sebring-ia-gt3r	oui
+38d775de	8f000143	2026-12-06	fix(ia): pilotage sous vent d'orage	AI/AiDriver.cs		ia	b-sebring-ia-gt3r	oui
+da8aaa74	24043e13	2026-12-06	fix(tests): verrou du lien remplacé par un sémaphore, scénarios options et habitacle alignés sur les données	Host/Link/LinkEndpoint.cs		hote	b-sebring-ia-gt3r	oui
+5014028f	b57f0660	2026-12-05	fix(unreal): motif de refus de rapport entier (API v11), finalisation et archivage (plan 54, prompt 05)	Host/ControlsService.Driving.cs;Host/FrameView.cs;Host/GameHost.Presentation.cs;Host/HostEvents.cs		hote	b-sebring-ia-gt3r	oui
+f56c62b0	49b61bb3	2026-12-05	fix(launcher): réglages enregistrés ramenés au dépôt d'où le launcher tourne	Host/Session/EngineSession.cs		transmission	a-depart-passages-gt3r	oui
+e14b83ea	47e596f2	2026-12-05	fix(launcher): réglages enregistrés ramenés au dépôt d'où le launcher tourne	Host/Session/EngineSession.cs		transmission	a-depart-passages-gt3r	oui
+874bf9f5	f4680c92	2026-12-04	fix(plan 47): prompt 09, revue	Physics/VehicleSimulator.State.cs		autre	a-depart-passages-gt3r	oui
+9d5d0ce0	da39056e	2026-12-04	fix(outils): chemins corriges apres le rangement (tools/godot, tools/content, src/clients)	Host/GameHost.cs		hote	b-sebring-ia-gt3r	oui
+732560f8	4e14bbb7	2026-12-04	fix(traces): traces de pneus pilotées par la saturation de la gomme	Session/SkidMarks.cs		pneus	a-cercle-35m-gt3r	oui
+87ae496b	fe3b26db	2026-12-04	fix(audio): crissement des pneus piloté par la saturation de la gomme	Host/GameHost.cs;Physics/Configuration/VehicleComponentConfigurations.cs;Physics/Configuration/VehicleConfigLoader.cs;Physics/Configuration/VehiclePackageDefinition.cs;Physics/Contracts/PhysicsTelemet		pneus	a-cercle-35m-gt3r	oui
+9b2843b6	722fa9d2	2026-12-04	fix(rendu): habitacle sombre, sonde limitée aux pièces de visual.nodes.cabin	Host/SessionInfo.cs;Host/SessionInfoBuilder.cs;Physics/Configuration/VehiclePackageDefinition.cs		hote	b-sebring-ia-gt3r	oui
+8407b0fd	206c7ca2	2026-12-04	fix(plan 25): corrections de finalisation (validation non relancée, décision de l'utilisateur)	Host/GameHost.Compose.cs		hote	b-sebring-ia-gt3r	oui
+ff2cd4b7	58399527	2026-12-04	fix(launcher): IsAnyHeld sans allocation par Update (revue du diff, prompt 22)	Host/Session/HostUserData.cs;Host/Session/UserDataLock.cs		transmission	a-depart-passages-gt3r	oui
+cfc9a075	69f4d7fc	2026-12-04	fix(plan 42): validation complète verte, plan archivé	Host/HostSettings.cs;Host/Presentation/HoodMountSampler.cs;Physics/Configuration/VehicleHoodCameraConfiguration.cs;Physics/Configuration/VehiclePackageDefinition.cs		hote	b-sebring-ia-gt3r	oui
+b195a915	e3d6060f	2026-12-04	fix(tests): suite headless et tests Godot de nouveau verts	Host/GameHost.cs;Physics/Track/TrackRubberState.cs		pneus	a-cercle-35m-gt3r	oui
+ebf8ce21	b5e02dbd	2026-12-04	fix(plan 42): using manquant dans GameHost.Compose (CameraRig)	Host/GameHost.Compose.cs		hote	b-sebring-ia-gt3r	oui
+0b8ca422	a8f13608	2026-12-03	fix(émissions): vapeur sous la pluie limitée au burnout à l'arrêt	Physics/Simulation/TireEmissionModel.cs		pneus	a-cercle-35m-gt3r	oui
+41165932	6e2dfa0e	2026-12-02	fix(plan 35): revue du prompt 08, VehicleSimulator.cs sous 500 lignes, roue déchargée hors empreinte	Physics/VehicleSimulator.Contract.cs;Physics/VehicleSimulator.ExternalContact.cs;Physics/VehicleSimulator.cs;Session/OpponentWorkers.cs		ia	b-sebring-ia-gt3r	oui
+b1ad3853	f06f82e3	2026-12-02	fix(gomme): tour de référence garde une marge au mur (Sebring)	AI/RacingLine.cs		pneus	a-cercle-35m-gt3r	non:conflit
+0bf6417d	6124990f	2026-12-02	fix: l'essuie-glace reste plaqué sur le pare-brise, ressort et lacet plus raides	Physics/Presentation/WiperDynamics.cs		eau	a-pluie-essuie-glace-gt3r	oui
+807f3a03	6124990f	2026-12-02	fix(audio): le son se tait en pause, en jeu et en rejeu	Host/GameHost.Tick.cs		hote	b-sebring-ia-gt3r	oui
+4aa51fd2	6124990f	2026-12-02	fix(rejeu): les roues s'arrêtent en pause et suivent la vitesse de lecture	Host/GameHost.Tick.cs;Session/VehiclePresentationInterpolator.cs		hote	b-sebring-ia-gt3r	oui
+6124990f	33b41b81	2026-12-02	fix replay file name	Host/GameHost.Recording.cs		hote	b-sebring-ia-gt3r	oui
+6653ecd5	7e2de410	2026-12-02	fix(ffb): direction AMG et vibrations Porsche	ForceFeedback/ForceFeedbackProcessor.cs		ffb	a-virage-limite-mercedes	oui
+6ab3c24a	0c3541e6	2026-11-30	fix(audio): régime Porsche ramené dans la plage du bank FMOD	Physics/Configuration/VehiclePackageDefinition.cs		autre	a-depart-passages-gt3r	oui
+0e4914ed	02a3e5ee	2026-11-29	fix(frontiere): revue du diff, migration des .cfg avant toute lecture, repère inverse dans EngineCoordinates (plan 19, prompt 15)	Host/GameHost.Compose.cs		transmission	a-depart-passages-gt3r	oui
+04f977ec	e45284be	2026-11-28	fix(plan 08): correctifs de validation	Physics/Contracts/SuspensionHubSnapshot.cs;Physics/VehicleSimulator.Kinematics.cs		suspension	a-vibreurs-bosses-dalles-gt3r	oui
+e26f1494	e5f13fe2	2026-11-28	fix mercedes mirrors	Physics/Configuration/VehiclePackageDefinition.cs		autre	a-depart-passages-gt3r	oui
+dabc1b34	81764230	2026-11-26	fix wipers command and add some prompts	Physics/Presentation/WindowNetDynamics.cs		eau	a-pluie-essuie-glace-gt3r	oui
+476bf358	811bfd84	2026-11-26	fix	Physics/Configuration/VehiclePackageDefinition.cs		autre	a-depart-passages-gt3r	oui

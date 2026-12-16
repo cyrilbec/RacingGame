@@ -65,7 +65,7 @@ Le spawn précède la porte de départ, qui déclenche le chrono. Les passages o
 
 Les données de `content/` (`vehicles`, `stages`, `surfaces`, `vegetation`) sont lues sur disque par l’hôte, et `ResourceLoader` charge les scènes visuelles importées. Dans le dépôt, `tools/content/link-content.ps1` relie `content/vehicles`, `content/stages`, `content/surfaces` et `content/vegetation` au projet Godot par des jonctions (`src/clients/RacingGame.Client.Godot/{vehicles,stages,surfaces,vegetation}`) : les chemins `res://stages/...` restent valides et les fichiers `.import` s’écrivent dans `content/`.
 
-`./tools/godot/export-godot.ps1 [-Output <dossier>] [-GodotPath <console Godot>]` exporte le preset Windows (sortie par défaut : `artifacts/export/godot`) puis copie les fichiers JSON et `.bin` de `content/`, et l’audio des véhicules, dans `<sortie>/content/` à côté de l’exécutable ; l’hôte lit ce dossier `content` (ou celui que désigne `RACINGGAME_CONTENT`). L’ajout d’un dossier dans `content/stages` est pris en compte au prochain lancement après import des ressources. Une version distribuée doit être réexportée pour embarquer le nouveau dossier. Le headless lit les données sur disque et peut vérifier le chrono par rejeu depuis le même manifeste. La vérification du rendu et de l’alignement des décors se fait dans le client. [export-godot.ps1](../../tools/godot/export-godot.ps1) · [HostPaths.cs](../../src/RacingGame.Host/Session/HostPaths.cs) · [export_presets.cfg](../../src/clients/RacingGame.Client.Godot/export_presets.cfg) · [Point d’entrée headless](../../src/RacingGame.Physics.Headless/Program.cs)
+`./tools/godot/export-godot.ps1 [-Output <dossier>] [-GodotPath <console Godot>]` exporte le preset Windows (sortie par défaut : `artifacts/export/godot`) puis copie les fichiers JSON et `.bin` de `content/`, et l’audio des véhicules, dans `<sortie>/content/` à côté de l’exécutable ; l’hôte lit ce dossier `content` (ou celui que désigne `RACINGGAME_CONTENT`). L’ajout d’un dossier dans `content/stages` est pris en compte au prochain lancement après import des ressources. Une version distribuée doit être réexportée pour embarquer le nouveau dossier. Le headless lit les données sur disque et peut vérifier le chrono par rejeu depuis le même manifeste. La vérification du rendu et de l’alignement des décors se fait dans le client. [export-godot.ps1](../../tools/godot/export-godot.ps1) · [HostPaths.cs](../../src/RacingGame.Host/Session/HostPaths.cs) · [export_presets.cfg](../../src/clients/RacingGame.Client.Godot/export_presets.cfg) · [Outils](../../src/RacingGame.DevTools/Program.cs)
 
 Le manifeste peut fixer `pitLimitKph` (km/h, facultatif) : cette consigne remplace celle du limiteur de stand du véhicule (`physics.pitLimiter.speedLimitKph`, 60 par défaut). Les stages existants ne la définissent pas.
 
@@ -256,7 +256,7 @@ Pour chaque matériau `ksMultilayer*`, l’import écrit materials.json à côt�
 
 Ajouts par rapport à AC : brouillage de la répétition (chaque couche est lue deux fois, à échelle et angle différents, mélangées par un bruit large). Le contrôle de rendu (sens de la normale, intensité du relief, teintes) reste à faire en jeu.
 
-Vérification : `dotnet run --project src/RacingGame.Physics.Headless -c Release -- --stages <dossier> --stage <id>` charge le package avec le chargeur du jeu (route, terrain, chrono, boîtes). L’alignement du visuel, la caméra et le chrono en jeu se contrôlent dans Godot après import des ressources.
+Vérification : `dotnet run --project src/RacingGame.DevTools -c Release -- --stages <dossier> --road-frames <id> <sortie.json>` charge le package avec le chargeur du jeu (route, terrain, chrono, boîtes). L’alignement du visuel, la caméra et le chrono en jeu se contrôlent dans Godot après import des ressources.
 
 ## Compléter le manifeste
 
@@ -277,7 +277,7 @@ Dans `stage.json`, le bloc `water` définit `halfWidthMeters` (demi-largeur de l
 ## Vérifier un package
 
 ```powershell
-dotnet run --project src/RacingGame.Physics.Headless -- --stages content/stages --stage ma_speciale
+dotnet run --project src/RacingGame.DevTools -c Release -- --stages content/stages --road-frames ma_speciale artifacts/ma_speciale-frames.json
 ```
 
 Cette commande valide les données physiques, puis vérifie un rejeu de franchissement des portes. Lancez ensuite la spéciale dans le jeu pour vérifier la circulation, le rendu et le dégagement des collisions.

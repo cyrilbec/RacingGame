@@ -20,7 +20,7 @@ public static class TrackWaterScenarios
         Determinism();
     }
 
-    /// <summary>Zéro allocation de <c>Step</c> et de <c>ApplyWheelPass</c> en régime permanent ; le coût se mesure au banc (<see cref="CostBench.TrackWater"/>).</summary>
+    /// <summary>Zéro allocation de <c>Step</c> et de <c>ApplyWheelPass</c> en régime permanent ; le coût se mesure au banc (<c>CostBench.TrackWater</c>).</summary>
     public static void Allocation()
     {
         const float length = 4900f, halfWidth = 12f;

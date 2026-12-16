@@ -9,7 +9,7 @@ namespace RacingGame.Harness;
 /// cas de la matrice vérifie d'abord sa référence analytique (<see cref="ParcAnalytique"/>, qui passe), puis la mesure du mode nouveau
 /// (<see cref="ParcOptIn"/>), qui échoue avec la cause attendue tant que le prompt cité ne l'a pas branchée. Les prompts 02 à 08
 /// remplacent seulement l'appel à <see cref="ParcOptIn.Require"/> par la mesure : références, valeurs et tolérances sont
-/// intouchables (une valeur ne se règle jamais sur la mesure courante). Itération : <c>RG_ONLY="parc : "</c> ; un lot :
+/// intouchables (une valeur ne se règle jamais sur la mesure courante). Itération : tests « parc : » ; un lot :
 /// <c>"parc : trains"</c>, <c>"parc : liés"</c>, <c>"parc : compliance"</c>, <c>"parc : états"</c>, <c>"parc : surfaces"</c>,
 /// <c>"parc : monte"</c>, <c>"parc : bascule"</c>, <c>"parc : identité"</c>.
 ///
@@ -38,29 +38,6 @@ namespace RacingGame.Harness;
 /// </summary>
 public static class ParcCouverture
 {
-    public static void Register(Action<string, Action> run, string packagesDirectory)
-    {
-        // Prompt 02 : trains indépendants.
-
-        // Prompt 11 : trains liés.
-
-        // Prompt 12 : compliance.
-        run("parc : compliance des silentblocs : pincement établi 0,014 rad, 63,2 % à 20 ms, saturation à 0,05 rad",
-            () => Reference(ParcAnalytique.K4, () => ParcCompliance.K4(packagesDirectory)));
-
-        // Prompt 03 : contact humide et meuble.
-
-        // Prompt 04 : états du pneu.
-        run("parc : états thermique conservatif : système isolé à 30 °C, Σ C T constant",
-            () => Reference(ParcAnalytique.P2, ParcEtats.P2));
-        run("parc : états jante : G_j entre carcasse et jante, Σ C T conservé, jante vers l'air τ = C/G",
-            ParcEtats.PS2);
-
-        // Prompts 05 à 07 : monte et bascule par voiture.
-        run("parc : monte diagonaux : carcasse plus souple (σ × 1/0,6), poussée de carrossage plus forte",
-            () => Reference(ParcAnalytique.MO1, () => ParcMontes.MO1(packagesDirectory)));
-    }
-
     /// <summary>Référence analytique figée puis mesure du code de production.</summary>
     public static void Reference(Action reference, Action measure)
     {

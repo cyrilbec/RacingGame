@@ -78,12 +78,6 @@ public sealed class TerrainWildlifeTests
         OiseauxHoteScenarios.Desactives();
     }
 
-    [Fact(DisplayName = "oiseaux : circuits (cinq circuits : espèces de la recette, modèles, publication)")]
-    public void OiseauxHoteScenarios_Circuits()
-    {
-        OiseauxHoteScenarios.Circuits();
-    }
-
     [Fact(DisplayName = "oiseaux : rejeu (30, 60 et 144 Hz : mêmes envols aux mêmes instants)")]
     public void OiseauxHoteScenarios_Rejeu()
     {

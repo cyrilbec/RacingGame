@@ -15,11 +15,11 @@ public sealed class SimpleRulesAnalyzerTests
     [Theory]
     [InlineData("RgIntrus")]
     [InlineData("RacingGame.Client.Godot")]
+    [InlineData("RacingGame.Physics.Headless")]
     public void RG2001_internals_ouverts_a_un_assemblage_non_autorise_casse(string ami) =>
         Verifier("RacingGame.Physics", [$"[assembly: System.Runtime.CompilerServices.InternalsVisibleTo(\"{ami}\")]"], ("RG2001", ami));
 
     [Theory]
-    [InlineData("RacingGame.Physics.Headless")]
     [InlineData("RacingGame.Harness")]
     [InlineData("RacingGame.Physics.Tests")]
     [InlineData("RacingGame.Physics.Tests, PublicKey=00")]
@@ -65,7 +65,6 @@ public sealed class SimpleRulesAnalyzerTests
 
     [Theory]
     [InlineData("RacingGame.Session")]
-    [InlineData("RacingGame.Physics.Headless")]
     public void RG2006_SetPaused_dans_un_assemblage_exempte_passe(string assemblage) =>
         Verifier(assemblage,
             [PausableLoop, "public static class RgPause { public static void M(RacingGame.Session.RealtimePhysicsLoop loop) => loop.SetPaused(true); }"]);

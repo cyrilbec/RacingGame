@@ -8,8 +8,8 @@ using RacingGame.Physics.Suspension;
 namespace RacingGame.Harness;
 
 /// <summary>
-/// Bancs de séparation du contrat C6 : banc pneu seul (<c>RG_ONLY="physique : banc pneu"</c>) et banc train seul
-/// (<c>RG_ONLY="physique : banc train"</c>). Chaque banc impose ses entrées, n'appelle que les primitives concernées (loi de brosse,
+/// Bancs de séparation du contrat C6 : banc pneu seul (test « physique : banc pneu ») et banc train seul
+/// (test « physique : banc train »). Chaque banc impose ses entrées, n'appelle que les primitives concernées (loi de brosse,
 /// <see cref="TangentDynamics"/>, <see cref="AxleKinematics"/>), sans solveur, et compare ses courbes à des valeurs analytiques écrites
 /// ici indépendamment du code testé. Mode historique et mode nouveau sont deux scénarios par banc. Hors périmètre faute de primitive :
 /// E9 (thermique), E10 (eau), E11 (usure, plat) du banc pneu, E3 (compliance du train) et la colonne de direction (T7, T8, prompt 05).

@@ -1,0 +1,44 @@
+using RacingGame.Tests.Support;
+using Xunit;
+
+namespace RacingGame.Bench;
+
+/// <summary>Sites porte:Bench portés de Registres/RealtimeAdversaireChecks.cs (plan 127).</summary>
+[Collection("Horloge")]
+public sealed class RealtimeAdversaireTests
+{
+    public static IEnumerable<TheoryDataRow<string>> Peintures() =>
+    [
+        new("réparti") { TestDisplayName = "adversaires : charge sur circuit (31 adversaires, gomme et eau, 2 000 Hz, réparti, sans seuil)" },
+        new("peloton") { TestDisplayName = "adversaires : charge sur circuit (31 adversaires, gomme et eau, 2 000 Hz, en peloton, sans seuil)" },
+    ];
+
+    [Fact(DisplayName = "filtrage du reset et arrêt du thread temps réel")]
+    public void RealtimeLoopScenarios_ResetAndStop() => Banc.Run(RealtimeLoopScenarios.ResetAndStop);
+
+    [Fact(DisplayName = "pause du chrono et reprise du couple au pas suivant")]
+    public void RealtimeLoopScenarios_PauseAndResume() => Banc.Run(RealtimeLoopScenarios.PauseAndResume);
+
+    [Fact(DisplayName = "Rattrapage borné après un retard à 400 Hz")]
+    public void RealtimeLoopScenarios_CatchUpAfterLongStall() => Banc.Run(RealtimeLoopScenarios.CatchUpAfterLongStall);
+
+    [Fact(DisplayName = "Cadence physique à 400 Hz : fenêtre stable entre deux lectures")]
+    public void RealtimeLoopScenarios_MetricsReadsKeepCompletedWindow() => Banc.Run(RealtimeLoopScenarios.MetricsReadsKeepCompletedWindow);
+
+    [Fact(DisplayName = "Fréquence physique 2 000 Hz : lots de 2 pas, cadencement en temps virtuel, replays 2 000 et 400 Hz (Porsche 992)")]
+    public void RealtimeLoopScenarios_Physics2000Hz() => Banc.Run(() => RealtimeLoopScenarios.Physics2000Hz(TestVehicles.Specs(TestVehicles.ReferenceId)));
+
+    [Fact(DisplayName = "Fréquence physique 2 000 Hz temps réel : 1 990 à 2 010 pas/s, aucun lot abandonné (Porsche 992)")]
+    public void RealtimeBench_Physics2000HzRealtime() => Banc.Run(() => RealtimeBench.Physics2000HzRealtime(TestVehicles.Specs(TestVehicles.ReferenceId)));
+
+    [Fact(DisplayName = "fréquences configurées 400/800/1000/2000 Hz, temps, reset et pause")]
+    public void RealtimeLoopScenarios_ConfiguredRates() => Banc.Run(RealtimeLoopScenarios.ConfiguredRates);
+
+    [Fact(DisplayName = "échelle de temps de la boucle : cadence proportionnelle, états identiques au pas près (Porsche 992)")]
+    public void RealtimeLoopScenarios_TimeScaleKeepsStepsAndResults() => Banc.Run(() => RealtimeLoopScenarios.TimeScaleKeepsStepsAndResults(TestVehicles.Specs(TestVehicles.ReferenceId)));
+
+    [Theory]
+    [MemberData(nameof(Peintures))]
+    public void AdversairesScenarios_CircuitLoad(string layout) => Banc.Run(() => AdversairesScenarios.CircuitLoad(
+        HarnessLoader.LoadConfiguration(TestPaths.VehicleManifest(TestVehicles.ReferenceId)), TestVehicles.ReferenceId, TestVehicles.Specs(TestVehicles.ReferenceId), SebringFixture.Stage.Value, layout));
+}

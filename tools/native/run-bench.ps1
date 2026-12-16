@@ -1,4 +1,4 @@
-# Compare l'empreinte du solveur JIT (scenario headless) et AOT (rg_bench --diag). Code 0 si egales.
+# Compare l'empreinte du solveur JIT (test e2e) et AOT (rg_bench --diag). Code 0 si egales.
 # -Drive : lance ensuite rg_bench --drive --seconds 30 (essai materiel au volant).
 param([switch]$Drive)
 $ErrorActionPreference = 'Stop'
@@ -13,11 +13,10 @@ if (-not (Test-Path (Join-Path $bin 'RacingGame.Host.Native.dll'))) {
 }
 & (Join-Path $PSScriptRoot 'build-bench.ps1'); if ($LASTEXITCODE -ne 0) { exit 1 }
 
-$env:RG_ONLY = 'natif : empreinte du solveur'
 $env:RG_NATIVE_HASH_OUT = $expected
-$null = dotnet run --project src/RacingGame.Physics.Headless -c Release -- --vehicles content/vehicles
-if ($LASTEXITCODE -ne 0) { [Console]::Error.WriteLine('Scenario headless en echec.'); exit 1 }
-Remove-Item Env:RG_ONLY, Env:RG_NATIVE_HASH_OUT -ErrorAction SilentlyContinue
+& (Join-Path $root 'tools\test.ps1') -Palier e2e -Only 'MateriauxNativeTests.NativeHostScenarios_VerifySolverHash'
+if ($LASTEXITCODE -ne 0) { [Console]::Error.WriteLine('Test d''empreinte du solveur en echec.'); exit 1 }
+Remove-Item Env:RG_NATIVE_HASH_OUT -ErrorAction SilentlyContinue
 $jit = (Get-Content -LiteralPath $expected -Raw).Trim()
 
 $line = & (Join-Path $bin 'rg_bench.exe') --diag --content $content

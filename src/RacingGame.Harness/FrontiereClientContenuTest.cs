@@ -23,7 +23,7 @@ public sealed class TestVehicleContent : HostContent
     public TestVehicleContent(string clientRoot, string userData)
     {
         _inner = new DirectoryHostContent(clientRoot, userData, HostEngine.Godot);
-        _testData = Path.Combine(Path.GetDirectoryName(clientRoot)!, "src", "RacingGame.Physics.Headless", "testdata", "vehicules");
+        _testData = Path.Combine(Path.GetDirectoryName(clientRoot)!, "src", "RacingGame.Harness", "testdata", "vehicules");
         _vehicles = [.. Directory.GetFiles(_testData, "*.patch.json").Select(f => Path.GetFileName(f)[..^".patch.json".Length]).Order(StringComparer.Ordinal)];
     }
 
