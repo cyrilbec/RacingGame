@@ -1,3 +1,4 @@
+using RacingGame.Physics;
 using System.Collections;
 using System.Numerics;
 using System.Runtime.CompilerServices;
@@ -6,14 +7,14 @@ using System.Text.RegularExpressions;
 using RacingGame.Frontend.Content;
 using RacingGame.Host;
 
-namespace RacingGame.Physics.Headless;
+namespace RacingGame.Harness;
 
 /// <summary>
 /// Plan 80 : vocabulaire générique de la description de spéciale (<c>StageSceneInfo.Look</c>). L'équivalence compare, matériau par
 /// matériau, ce vocabulaire aux anciennes valeurs de <see cref="FrontiereMateriauxAttendus"/> ; « tous les clients » exige que chaque valeur
 /// de chaque énumération soit traitée par chaque client du registre. Les types du vocabulaire sont lus par réflexion.
 /// </summary>
-internal static class VocabulaireScenarios
+public static class VocabulaireScenarios
 {
     private static readonly string[] Enums =
         ["GltfAlphaMode", "ShadowMode", "SurfaceLayerKind", "GroundStyle", "WaterKind", "NodeBehaviorKind", "TracksideBehaviorKind", "EmitterKind", "LightKind"];

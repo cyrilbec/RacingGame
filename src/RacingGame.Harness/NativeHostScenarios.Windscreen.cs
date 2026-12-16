@@ -1,10 +1,11 @@
+using RacingGame.Physics;
 using System.Runtime.InteropServices;
 using RacingGame.Host;
 using RacingGame.Host.Native;
 
-namespace RacingGame.Physics.Headless;
+namespace RacingGame.Harness;
 
-internal static unsafe partial class NativeHostScenarios
+public static unsafe partial class NativeHostScenarios
 {
     /// <summary>
     /// Pare-brise d'un client natif (API C version 7) : sans <c>rg_host_set_windscreen</c>, aucune eau ; avec (bloc écrit aux décalages de

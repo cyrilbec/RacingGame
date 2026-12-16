@@ -1,3 +1,4 @@
+using RacingGame.Physics;
 using System.Numerics;
 using System.Runtime.InteropServices;
 using RacingGame.Host;
@@ -6,14 +7,14 @@ using RacingGame.Physics.Contracts;
 using RacingGame.Session;
 using RacingGame.Session.Replay;
 
-namespace RacingGame.Physics.Headless;
+namespace RacingGame.Harness;
 
 /// <summary>
 /// Rejeu image par image par l'API C : le même replay est rejoué deux fois avec <c>rg_host_tick(1/60)</c> et <c>offline_step</c> = 1,
 /// l'horloge virtuelle de l'hôte figée puis avancée de 50 ms entre deux images (rendu hors ligne lent). Mêmes <c>body.position</c>
 /// exigées au bit près, image par image.
 /// </summary>
-internal static unsafe partial class NativeHostScenarios
+public static unsafe partial class NativeHostScenarios
 {
     private const int ReplayRecordSeconds = 20, ReplayImagesPerSecond = 60, ReplaySlowImageMilliseconds = 50;
 

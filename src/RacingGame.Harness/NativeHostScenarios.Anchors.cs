@@ -1,12 +1,13 @@
+using RacingGame.Physics;
 using System.Numerics;
 using System.Reflection;
 using System.Runtime.InteropServices;
 using RacingGame.Host;
 using RacingGame.Host.Native;
 
-namespace RacingGame.Physics.Headless;
+namespace RacingGame.Harness;
 
-internal static unsafe partial class NativeHostScenarios
+public static unsafe partial class NativeHostScenarios
 {
     /// <summary>
     /// Ancrages de caméra d'un client natif : sans eux, la vue intérieure n'est jamais atteinte (<c>CameraAnchors.Default</c>, état du

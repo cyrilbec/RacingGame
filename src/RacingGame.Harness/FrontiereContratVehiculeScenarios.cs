@@ -1,10 +1,11 @@
+using RacingGame.Physics;
 using System.Numerics;
 using System.Text.Json;
 using RacingGame.Frontend.Content;
 using RacingGame.Host;
 using RacingGame.Host.Native;
 
-namespace RacingGame.Physics.Headless;
+namespace RacingGame.Harness;
 
 /// <summary>
 /// Scénario « natif : » du prompt 14 du plan 71 : <c>rg_content_describe_vehicle</c> publie <c>keychain</c> (activé, modèle) et
@@ -12,7 +13,7 @@ namespace RacingGame.Physics.Headless;
 /// <c>nodes</c>. Valeurs écrites en dur, relevées dans les trois <c>vehicle.json</c> et <c>model.tscn</c>, jamais calculées par le code testé.
 /// Fichier distinct de <c>FrontiereContratNatifScenarios.cs</c> (intouchable après le prompt 11) ; description JSON v1, champs ajoutés.
 /// </summary>
-internal static unsafe partial class NativeHostScenarios
+public static unsafe partial class NativeHostScenarios
 {
     private sealed record VehicleAddons(string Model, string[] Tires, string KeychainPath, Vector3 KeychainOrigin);
 

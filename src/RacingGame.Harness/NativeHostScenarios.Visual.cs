@@ -1,10 +1,11 @@
+using RacingGame.Physics;
 using System.Runtime.InteropServices;
 using RacingGame.Host;
 using RacingGame.Host.Native;
 
-namespace RacingGame.Physics.Headless;
+namespace RacingGame.Harness;
 
-internal static unsafe partial class NativeHostScenarios
+public static unsafe partial class NativeHostScenarios
 {
     /// <summary>Visuel du véhicule : chaque champ du bloc égal à <c>Info.Vehicle.Visual</c> (chaînes, NULL, flottants au bit près, listes).</summary>
     public static void VerifyVehicleVisual()

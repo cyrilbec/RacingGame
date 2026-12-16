@@ -1,12 +1,13 @@
+using RacingGame.Physics;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 using RacingGame.Host;
 using RacingGame.Host.Native;
 
-namespace RacingGame.Physics.Headless;
+namespace RacingGame.Harness;
 
 /// <summary>Outils des scénarios « natif : » : hôtes sur temps virtuel, dossiers propres au processus, comptage des fils.</summary>
-internal static partial class NativeHostScenarios
+public static partial class NativeHostScenarios
 {
     /// <summary>
     /// Boucle pas à pas d'un hôte natif : créer sous <see cref="Inject"/>, démarrer, <see cref="Attach(NativeHost)"/>, puis

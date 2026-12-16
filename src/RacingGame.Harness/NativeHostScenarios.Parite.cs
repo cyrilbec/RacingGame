@@ -1,10 +1,11 @@
+using RacingGame.Physics;
 using RacingGame.Host;
 using RacingGame.Host.Native;
 
-namespace RacingGame.Physics.Headless;
+namespace RacingGame.Harness;
 
 /// <summary>Scénarios « natif : » du plan 71 : télémétrie FFB et champs au sol par les exports (API 16).</summary>
-internal static unsafe partial class NativeHostScenarios
+public static unsafe partial class NativeHostScenarios
 {
     private const double PariteFrame = 1d / 60d;
 

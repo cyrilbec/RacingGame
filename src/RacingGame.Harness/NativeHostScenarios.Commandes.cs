@@ -1,13 +1,14 @@
+using RacingGame.Physics;
 using System.Numerics;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using RacingGame.Host;
 using RacingGame.Host.Native;
 
-namespace RacingGame.Physics.Headless;
+namespace RacingGame.Harness;
 
 /// <summary>Scénario « natif : » des commandes et vérifications du client (plan 79, prompt 10) : chaque export agit sur la partie.</summary>
-internal static unsafe partial class NativeHostScenarios
+public static unsafe partial class NativeHostScenarios
 {
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
     private static void RubberProfile(float offset, float* rubber, float* marbles, float* debris, nint user)

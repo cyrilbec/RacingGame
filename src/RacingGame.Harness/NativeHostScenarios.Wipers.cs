@@ -1,3 +1,4 @@
+using RacingGame.Physics;
 using System.Numerics;
 using System.Reflection;
 using System.Runtime.InteropServices;
@@ -5,9 +6,9 @@ using RacingGame.Controls;
 using RacingGame.Host;
 using RacingGame.Host.Native;
 
-namespace RacingGame.Physics.Headless;
+namespace RacingGame.Harness;
 
-internal static unsafe partial class NativeHostScenarios
+public static unsafe partial class NativeHostScenarios
 {
     /// <summary>
     /// Balais d'essuie-glace d'un client natif : sans géométrie, l'hôte ne configure aucun balai (<c>blade_count</c> 0, état du client

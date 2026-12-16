@@ -1,8 +1,9 @@
+using RacingGame.Physics;
 using System.Text;
 using System.Text.RegularExpressions;
 using RacingGame.Host;
 
-namespace RacingGame.Physics.Headless;
+namespace RacingGame.Host.Tests;
 
 /// <summary>
 /// Plan 82 : garde-fou des réglages graphiques fins. Le catalogue publie chaque réglage et chaque effet selon le moteur ; chaque

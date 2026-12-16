@@ -1,3 +1,4 @@
+using RacingGame.Physics;
 using System.Numerics;
 using System.Text.Json;
 using RacingGame.Frontend;
@@ -6,9 +7,9 @@ using RacingGame.Frontend.Scene;
 using RacingGame.Host;
 using RacingGame.Host.Native;
 
-namespace RacingGame.Physics.Headless;
+namespace RacingGame.Harness;
 
-internal static unsafe partial class NativeHostScenarios
+public static unsafe partial class NativeHostScenarios
 {
     private static JsonDocument Describe(delegate* unmanaged[Cdecl]<byte*, byte*, Exports.RgBlob*, int> export, Utf8 s, string root, string id, out byte[] raw)
     {

@@ -1,3 +1,4 @@
+using RacingGame.Physics;
 using System.Collections;
 using System.Numerics;
 using System.Text.Json;
@@ -5,9 +6,9 @@ using RacingGame.Frontend.Content;
 using RacingGame.Host;
 using RacingGame.Host.Native;
 
-namespace RacingGame.Physics.Headless;
+namespace RacingGame.Harness;
 
-internal static unsafe partial class NativeHostScenarios
+public static unsafe partial class NativeHostScenarios
 {
     // Clés hors vocabulaire : les autres rôles et valeurs sont exigés sur l'objet look (VocabulaireScenarios.Differences).
     private static readonly string[] RoleKeys = ["road", "soilLook", "hiddenNodes"];
