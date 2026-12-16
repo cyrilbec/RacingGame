@@ -27,6 +27,7 @@ internal static class HostFeatures
         new("sky", CreateSky, [nameof(FrameView.Sky)], new("content/sky", "src/clients/RacingGame.Client.Godot/Assembly/WorldEnvironmentBuilder.cs", "vue du ciel : blocs FrameView.Sky et FrameView.Season", "src/RacingGame.Host/README.md#présentation-hostpresentation"), 35, 0.01),
         new("seasons", CreateSeasons, [nameof(FrameView.Season)], new("content/sky", "src/clients/RacingGame.Client.Godot/RacingGameRoot.cs", "vue du ciel : blocs FrameView.Sky et FrameView.Season", "src/RacingGame.Host/README.md#présentation-hostpresentation"), 5, 0.01),
         new("lamps", CreateLamps, [nameof(FrameView.Lamps)], new("aucune", "src/clients/RacingGame.Client.Godot/Vehicle/VehicleView.cs", "hôte : vue rejouée identique", "src/RacingGame.Host/README.md#présentation-hostpresentation"), 5, 0.01),
+        new("render-schedule", CreateRenderSchedule, [nameof(FrameView.RenderSchedule)], new("aucune", "src/clients/RacingGame.Client.Godot/Assembly/RenderScheduleState.cs", "planning de rafraîchissement : alternance des rétroviseurs et de la sonde", "src/RacingGame.Host/README.md#présentation-hostpresentation"), 5, 0.01),
         new("effects-textures", CreateEffectsTextures, [], new("aucune", "dérogation : sans bloc, textures déposées dans HostBuffers", "hôte : vue rejouée identique", "src/RacingGame.Host/README.md#présentation-hostpresentation"), 5, 0.01),
         new("particles", CreateParticles, [], new("aucune", "dérogation : sans bloc, particules publiées par HostBuffers (ParticleSpawns)", "hôte : vue rejouée identique", "src/RacingGame.Host/README.md#présentation-hostpresentation"), 10, 0.01),
         new("verge", CreateVerge, [], new("content/vegetation", "dérogation : sans bloc, bas-côtés publiés par HostBuffers", "hôte : vue rejouée identique", "src/RacingGame.Host/README.md#présentation-hostpresentation"), 5, 0.01),
@@ -206,4 +207,7 @@ internal static class HostFeatures
         lamps.Configure(context.Settings.Time.Headlights, context.EffectiveRender(HostRenderSetting.OpponentLights));
         return lamps;
     }
+
+    private static IHostFeature CreateRenderSchedule(HostFeatureContext context) =>
+        new RenderScheduleFeature(context.EffectiveRender(HostRenderSetting.MirrorCadence), context.EffectiveRender(HostRenderSetting.GodotBodyReflectionRefresh), context.Options.Content.Engine);
 }

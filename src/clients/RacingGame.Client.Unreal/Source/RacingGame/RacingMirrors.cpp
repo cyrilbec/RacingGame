@@ -148,7 +148,7 @@ int32 URacingMirrors::Build(const rg_vehicle_visual_info& Visual, TFunctionRef<U
 	Master->EnsureIsComplete();
 	if (GShaderCompilingManager) GShaderCompilingManager->FinishAllCompilation();
 	Quality = FMath::Clamp(RacingRender::PresetOrSetting(RG_HOST_RENDER_SETTING_UNREAL_MIRROR_QUALITY, FittedQuality), 0, FittedQuality);
-	ResolutionPercent = RacingRender::Percent(RG_HOST_RENDER_SETTING_UNREAL_MIRROR_RESOLUTION);
+	ResolutionPercent = FMath::Clamp(RacingRender::Decided(RG_HOST_RENDER_SETTING_UNREAL_MIRROR_RESOLUTION), 1, 100);   // -1 absent : 1 % visible plutôt qu'un repli copié
 	bRotate = RacingRender::Setting(RG_HOST_RENDER_SETTING_UNREAL_MIRROR_REFRESH) != 1;
 	NextMirror = 0;
 	bHidden = false;

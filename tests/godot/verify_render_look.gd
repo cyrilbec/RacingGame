@@ -85,6 +85,7 @@ func verify() -> void:
 	grade.call("Apply", genv, 2)
 	check(genv.adjustment_color_correction != first, "ColorLut 1 et 2 : tables differentes")
 
+	verify_decided()
 	verify_grass()
 	quit(1 if failures > 0 else 0)
 
@@ -103,3 +104,20 @@ func verify_grass() -> void:
 			check(is_equal_approx(float(material.get_shader_parameter("grass_varied")), choice), "GrassVariation : valeur %s relue" % choice)
 	var source := FileAccess.get_file_as_string("res://Look/GrassVariation.cs")
 	check(source.contains("grass_varied"), "GrassVariation : Look/GrassVariation.cs pose grass_varied")
+
+func verify_decided() -> void:
+	var applier: RefCounted = load("res://Assembly/RenderDecidedApply.cs").new()
+	var vp := SubViewport.new()
+	root.add_child(vp)
+	var sun := DirectionalLight3D.new()
+	root.add_child(sun)
+	Engine.max_fps = 0
+	applier.call("Apply", vp, sun, 67, 2, 120, 2, 150, true)
+	check(is_equal_approx(vp.scaling_3d_scale, 0.67) and vp.scaling_3d_mode == Viewport.SCALING_3D_MODE_FSR2 and Engine.max_fps == 120
+		and sun.directional_shadow_mode == DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS and is_equal_approx(sun.directional_shadow_max_distance, 150.0), "ApplyDecided 67, FSR 2, 120, 2 cascades, 150 m")
+	applier.call("Apply", vp, sun, 50, 1, 60, 1, 80, true)
+	check(is_equal_approx(vp.scaling_3d_scale, 0.5) and vp.scaling_3d_mode == Viewport.SCALING_3D_MODE_FSR and Engine.max_fps == 60
+		and sun.directional_shadow_mode == DirectionalLight3D.SHADOW_ORTHOGONAL and is_equal_approx(sun.directional_shadow_max_distance, 80.0), "ApplyDecided 50, FSR 1, 60, 1 cascade, 80 m")
+	applier.call("Apply", vp, sun, 50, 1, 30, 4, 80, false)
+	check(Engine.max_fps == 60, "ApplyDecided sans plafond : Engine.MaxFps inchange")
+	Engine.max_fps = 0

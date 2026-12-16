@@ -4,6 +4,7 @@
 #include "RacingHostSettings.h"
 #include "RacingKeyboard.h"
 #include "RacingRenderQuality.h"
+#include "RacingRenderSchedule.h"
 #include "RacingRenderSettings.h"
 #include "RacingReplayCameras.h"
 #include "RacingReplayRenderer.h"
@@ -297,6 +298,7 @@ const rg_frame_view* URacingHostSubsystem::TickHost(float Dt)
 	}
 	FlushLog();
 	bHasView = true;
+	RacingRender::PresentSchedule(View->render_schedule);
 	if (View->ground.skid_point_count > 0 && Api.SkidPoints)
 	{
 		const int32 Available = Api.SkidPoints(Host, nullptr, 0);
@@ -684,6 +686,15 @@ void URacingHostSubsystem::ApplyDisplaySettings()
 	if (Api.RenderSetting)
 		for (int32 Setting = RG_HOST_RENDER_SETTING_UNREAL_TREE_WIND_DISTANCE; Setting <= RG_HOST_RENDER_SETTING_UNREAL_INSTANCE_UPDATE; ++Setting)
 			RacingRender::SetSetting(Setting, Api.RenderSetting(Host, Setting));
+	// Valeurs décidées par l'hôte (rangs RESOLUTION_SCALE, FRAME_RATE_LIMIT, UNREAL_MIRROR_RESOLUTION, MIRROR_CONTENT à SUN_SHADOW_DISTANCE).
+	if (Api.RenderSettingEffective)
+	{
+		for (const int32 Setting : { (int32)RG_HOST_RENDER_SETTING_RESOLUTION_SCALE, (int32)RG_HOST_RENDER_SETTING_FRAME_RATE_LIMIT, (int32)RG_HOST_RENDER_SETTING_UNREAL_MIRROR_RESOLUTION })
+			RacingRender::SetDecided(Setting, Api.RenderSettingEffective(Host, Setting));
+		for (int32 Setting = RG_HOST_RENDER_SETTING_MIRROR_CONTENT; Setting <= RG_HOST_RENDER_SETTING_SUN_SHADOW_DISTANCE; ++Setting)
+			RacingRender::SetDecided(Setting, Api.RenderSettingEffective(Host, Setting));
+	}
+	else UE_LOG(LogRacingHost, Warning, TEXT("rg_host_render_setting_effective absent : valeurs decidees par l'hote indisponibles"));
 	RacingRender::ApplyQuality(Quality, nullptr);
 	UE_LOG(LogRacingHost, Log, TEXT("Affichage : mode %d, qualite %d, effets 0x%x"), Mode, Quality, RacingRender::EffectMask());
 }

@@ -30,6 +30,18 @@ public sealed class MateriauxNativeTests
         RenduReglagesScenarios.VerifyBothClients();
     }
 
+    [Fact(DisplayName = "réglages décidés par l'hôte : préréglage de chaque réglage migré par qualité et par moteur")]
+    public void RenduReglagesScenarios_VerifyDecidedPresets()
+    {
+        RenduReglagesScenarios.VerifyDecidedPresets();
+    }
+
+    [Fact(DisplayName = "rg_host_render_setting_effective : valeur décidée, choix prioritaire, erreurs")]
+    public void NativeHostScenarios_VerifyRenderSettingEffective()
+    {
+        NativeHostScenarios.VerifyRenderSettingEffective();
+    }
+
     [Fact(DisplayName = "rendu : performances graphiques masquées par défaut, réglables (render.set.perf_overlay)")]
     public void RenduReglagesScenarios_VerifyPerfOverlay()
     {

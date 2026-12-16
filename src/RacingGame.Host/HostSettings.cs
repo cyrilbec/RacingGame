@@ -23,6 +23,7 @@ public sealed record RubberSettingsView(IReadOnlyDictionary<string, float> Level
 public sealed partial class HostSettings : IHostSettings
 {
     private readonly string _directory;
+    private readonly HostEngine _engine;
     private int _vehicleRevision;
     private readonly VehicleSettingsSession? _cockpit;
     private WeatherSettings? _weather;
@@ -30,15 +31,19 @@ public sealed partial class HostSettings : IHostSettings
     private AudioSettings? _audio;
     private RubberLevelSettingsStore? _rubber;
 
-    internal HostSettings(string directory, VehicleSettingsSession? cockpit)
+    internal HostSettings(string directory, VehicleSettingsSession? cockpit, HostEngine engine = HostEngine.Godot)
     {
         _directory = directory;
+        _engine = engine;
         _cockpit = cockpit;
         if (cockpit is not null) cockpit.CameraSettingsChanged += () => _vehicleRevision++;
     }
 
-    /// <summary>Accès aux magasins JSON du dossier utilisateur ; les réglages du véhicule ne sont pas disponibles.</summary>
-    public static HostSettings Open(string userDataDirectory) => new(userDataDirectory, null);
+    /// <summary>
+    /// Accès aux magasins JSON du dossier utilisateur ; les réglages du véhicule ne sont pas disponibles. Le moteur décide les
+    /// préréglages de <see cref="EffectiveRenderSetting"/>.
+    /// </summary>
+    public static HostSettings Open(string userDataDirectory, HostEngine engine = HostEngine.Godot) => new(userDataDirectory, null, engine);
 
     // Météo et gomme du menu.
 
@@ -157,6 +162,18 @@ public sealed partial class HostSettings : IHostSettings
     public int RenderSetting(HostRenderSetting setting) =>
         RenderSettingsFile.Load(_directory).Settings is { } settings && settings.TryGetValue(setting.ToString(), out int value)
         && RenderSettingTable.IsAllowed(setting, value) ? value : HostRenderSettingValues.Auto;
+
+    /// <summary>
+    /// Valeur à appliquer, décidée par l'hôte (choix enregistré, sinon préréglage de la qualité pour le moteur) ; <see cref="HostRenderSettingValues.Auto"/>
+    /// si l'hôte ne décide pas ce réglage. Sous Godot, <see cref="HostRenderSetting.GodotShadowDistance"/> choisi prime sur <see cref="HostRenderSetting.SunShadowDistance"/>.
+    /// </summary>
+    public int EffectiveRenderSetting(HostRenderSetting setting)
+    {
+        if (setting == HostRenderSetting.SunShadowDistance && _engine == HostEngine.Godot
+            && RenderSetting(HostRenderSetting.GodotShadowDistance) is var fixedDistance && fixedDistance != HostRenderSettingValues.Auto)
+            return fixedDistance;
+        return RenderSettingTable.Effective(setting, RenderQuality, RenderSetting(setting), _engine);
+    }
 
     /// <summary><see cref="HostRenderSettingValues.Auto"/> retire le choix ; faux si la valeur est refusée ou le fichier non écrit.</summary>
     public bool SetRenderSetting(HostRenderSetting setting, int value)

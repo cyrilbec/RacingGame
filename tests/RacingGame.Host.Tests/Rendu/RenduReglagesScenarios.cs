@@ -130,6 +130,89 @@ internal static class RenduReglagesScenarios
         Require(errors.Count == 0, string.Join(" ; ", errors));
     }
 
+    // ---- préréglages décidés par l'hôte (plan 128) ----
+
+    /// <summary>Valeurs de contrat-reglages.md (Bas, Moyen, Haut, Ultra) ; Unreal reprend Godot sauf indication.</summary>
+    private static readonly (HostRenderSetting Setting, int[] Godot, int[]? Unreal)[] Decided =
+    [
+        (HostRenderSetting.ResolutionScale, [50, 59, 67, 77], [50, 59, 67, 100]),
+        (HostRenderSetting.GodotUpscaler, [1, 2, 2, 2], null),
+        (HostRenderSetting.FrameRateLimit, [60, 90, 120, 0], [60, 90, 120, 0]),
+        (HostRenderSetting.GodotMirrorResolution, [50, 75, 75, 100], null),
+        (HostRenderSetting.UnrealMirrorResolution, [50, 75, 75, 100], [50, 75, 75, 100]),
+        (HostRenderSetting.GodotBodyReflectionRefresh, [0, 6, 6, 2], null),
+        (HostRenderSetting.MirrorCadence, [3, 2, 2, 1], [3, 2, 2, 1]),
+        (HostRenderSetting.MirrorContent, [1, 1, 1, 0], [1, 1, 1, 0]),
+        (HostRenderSetting.MirrorShadows, [0, 0, 0, 1], [0, 0, 0, 1]),
+        (HostRenderSetting.StaticShadows, [1, 1, 1, 0], [1, 1, 1, 0]),
+        (HostRenderSetting.SunShadowCascades, [2, 2, 2, 4], [2, 2, 2, 4]),
+        (HostRenderSetting.SunShadowDistance, [80, 150, 150, 325], [80, 150, 150, 325]),
+    ];
+
+    /// <summary>Plan 128 : l'hôte décide le préréglage de chaque réglage migré, par qualité et par moteur ; un choix enregistré prime.</summary>
+    public static void VerifyDecidedPresets()
+    {
+        List<string> errors = [];
+        foreach ((HostRenderSetting setting, int[] godot, int[]? unreal) in Decided)
+        {
+            foreach (HostEngine engine in new[] { HostEngine.Godot, HostEngine.Unreal })
+            {
+                int[]? expected = engine == HostEngine.Godot ? (RenderSettingTable.AppliesTo(setting, engine) ? godot : null)
+                    : RenderSettingTable.AppliesTo(setting, engine) ? unreal ?? godot : null;
+                for (int q = 0; q < 4; q++)
+                {
+                    HostRenderQuality quality = (HostRenderQuality)q;
+                    int value = RenderSettingTable.Effective(setting, quality, HostRenderSettingValues.Auto, engine);
+                    int want = expected?[q] ?? HostRenderSettingValues.Auto;
+                    if (value != want) errors.Add($"{setting} {engine} {quality} : {value} (attendu {want})");
+                    if (RenderSettingTable.PresetValue(setting, quality, engine) != want) errors.Add($"{setting} {engine} {quality} : PresetValue différent d'Effective");
+                    if (expected is not null && value == HostRenderSettingValues.Auto) errors.Add($"{setting} {engine} {quality} : Auto rendu pour un réglage migré");
+                    if (expected is not null && !RenderSettingTable.IsAllowed(setting, value)) errors.Add($"{setting} {engine} {quality} : {value} absent des choix");
+                    if (RenderSettingTable.Effective(setting, quality, 85, engine) != 85) errors.Add($"{setting} {engine} {quality} : le choix enregistré ne prime pas");
+                }
+                if (expected is not null && !RenderSettingTable.IsDecidedByHost(setting))
+                    errors.Add($"{setting} : IsDecidedByHost faux");
+            }
+        }
+        // GodotBodyReflectionRefresh propose 0, 1, 2, 4, 6.
+        if (!RenderSettingTable.Choices(HostRenderSetting.GodotBodyReflectionRefresh).Select(c => c.Id).SequenceEqual(["0", "1", "2", "4", "6"]))
+            errors.Add("GodotBodyReflectionRefresh : choix attendus 0, 1, 2, 4, 6");
+
+        // EffectiveRenderSetting : même valeur par HostSettings ; sous Godot, GodotShadowDistance choisi prime sur SunShadowDistance.
+        string root = Path.Combine(Path.GetTempPath(), HeadlessEnvironment.UniqueName("rg-decide-"));
+        try
+        {
+            foreach (HostEngine engine in new[] { HostEngine.Godot, HostEngine.Unreal })
+            {
+                string dir = Directory.CreateDirectory(Path.Combine(root, engine.ToString())).FullName;
+                HostSettings settings = HostSettings.Open(dir, engine);
+                settings.SetRenderQuality(HostRenderQuality.High);
+                int scale = settings.EffectiveRenderSetting(HostRenderSetting.ResolutionScale);
+                if (scale != 67) errors.Add($"{engine} : ResolutionScale Haut {scale} (attendu 67)");
+                settings.SetRenderSetting(HostRenderSetting.ResolutionScale, 85);
+                if (settings.EffectiveRenderSetting(HostRenderSetting.ResolutionScale) != 85) errors.Add($"{engine} : choix 85 non rendu");
+                if (settings.EffectiveRenderSetting(HostRenderSetting.SunShadowDistance) != 150) errors.Add($"{engine} : SunShadowDistance Haut != 150");
+                settings.SetRenderSetting(HostRenderSetting.GodotShadowDistance, 500);
+                int distance = settings.EffectiveRenderSetting(HostRenderSetting.SunShadowDistance);
+                int wantDistance = engine == HostEngine.Godot ? 500 : 150;
+                if (distance != wantDistance) errors.Add($"{engine} : SunShadowDistance avec GodotShadowDistance 500 : {distance} (attendu {wantDistance})");
+                settings.SetRenderSetting(HostRenderSetting.SunShadowDistance, 200);
+                distance = settings.EffectiveRenderSetting(HostRenderSetting.SunShadowDistance);
+                wantDistance = engine == HostEngine.Godot ? 500 : 200;
+                if (distance != wantDistance) errors.Add($"{engine} : SunShadowDistance 200 et GodotShadowDistance 500 : {distance} (attendu {wantDistance})");
+                if (engine == HostEngine.Unreal && settings.EffectiveRenderSetting(HostRenderSetting.GodotUpscaler) != HostRenderSettingValues.Auto)
+                    errors.Add("Unreal : GodotUpscaler doit rester Auto (hors moteur)");
+            }
+        }
+        finally
+        {
+            try { Directory.Delete(root, recursive: true); }
+            catch (IOException) { }
+            catch (UnauthorizedAccessException) { }
+        }
+        Require(errors.Count == 0, string.Join(" ; ", errors));
+    }
+
     // ---- deux clients ----
 
     public static void VerifyBothClients()

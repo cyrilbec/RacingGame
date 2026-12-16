@@ -198,12 +198,47 @@ public static unsafe partial class NativeHostScenarios
         Console.WriteLine("    souris et affichage : kind 6 refusé, caméra libre identique, qualité 1 et fenêtre lues");
     }
 
+    /// <summary>Plan 128 : rg_host_render_setting_effective rend la valeur décidée par l'hôte, le choix enregistré prime, erreurs -2.</summary>
+    public static void VerifyRenderSettingEffective()
+    {
+        var effective = (delegate* unmanaged[Cdecl]<nint, int, int>)&Exports.RenderSettingEffective;
+        string clientRoot = GameHostScenarios.FindClientRoot();
+        using UserScope scope = new();
+        using Utf8 s = new();
+        string userData = scope.Sub("user");
+        Require(RenderSettingsFile.Load(userData).With(quality: HostRenderQuality.High, display: HostDisplayMode.Windowed).Save(userData),
+            "réglages de rendu non écrits");
+        RgHostOptions o = Make(s, clientRoot, userData, VehicleId, StageId, engine: (byte)HostEngine.Godot);
+        using NativePace pace = new();
+        int code;
+        nint handle;
+        using (pace.Inject()) code = CreateHost(&o, out handle);
+        try
+        {
+            Require(code == 0 && handle != 0, $"création : {code} {LastError()}");
+            const int Scale = (int)HostRenderSetting.ResolutionScale;
+            Require(effective(0, Scale) == -2, "rg_host_render_setting_effective : poignée nulle, -2 attendu");
+            Require(effective(handle, 999) == -2, "rg_host_render_setting_effective : rang 999, -2 attendu");
+            Require(effective(handle, Scale) == 67, $"rg_host_render_setting_effective sans choix (Haut, Godot) : {effective(handle, Scale)} (attendu 67)");
+            Require(effective(handle, (int)HostRenderSetting.GodotUpscaler) == 2, "GodotUpscaler Haut : 2 attendu");
+            Require(effective(handle, (int)HostRenderSetting.PerfOverlay) == -1, "réglage non décidé par l'hôte : -1 attendu");
+            Require(effective(handle, (int)HostRenderSetting.UnrealMirrorResolution) == -1, "réglage d'un autre moteur : -1 attendu");
+            Require(HostSettings.Open(userData).SetRenderSetting(HostRenderSetting.ResolutionScale, 85), "SetRenderSetting");
+            Require(effective(handle, Scale) == 85, $"rg_host_render_setting_effective avec le choix 85 : {effective(handle, Scale)} (attendu 85)");
+        }
+        finally
+        {
+            DestroyHost(handle);
+        }
+        Console.WriteLine("    rg_host_render_setting_effective : 67 décidé, 85 choisi, erreurs -2");
+    }
+
     private static readonly (string Name, int Value)[] HeaderConstants =
     [
-        ("RG_API_VERSION", 28), ("RG_BIRD_CAPACITY", HostBufferLimits.BirdCapacity), ("RG_RENDER_AUTO", HostRenderSettingValues.Auto), ("RG_PARTICLE_KIND_COUNT", ParticleKinds.Count), ("RG_PARTICLE_SPAWN_CAPACITY", HostBufferLimits.ParticleSpawnCapacity),("RG_MAX_WIPER_BLADES", RgWiperGeometry.MaxBlades), ("RG_MAX_WINDSCREEN_DROPS", 4096),
+        ("RG_API_VERSION", 29), ("RG_BIRD_CAPACITY", HostBufferLimits.BirdCapacity), ("RG_RENDER_AUTO", HostRenderSettingValues.Auto), ("RG_PARTICLE_KIND_COUNT", ParticleKinds.Count), ("RG_PARTICLE_SPAWN_CAPACITY", HostBufferLimits.ParticleSpawnCapacity),("RG_MAX_WIPER_BLADES", RgWiperGeometry.MaxBlades), ("RG_MAX_WINDSCREEN_DROPS", 4096),
         ("RG_ANCHOR_INTERIOR", (int)RgCameraAnchors.Interior), ("RG_ANCHOR_SIDE_MIRRORS", (int)RgCameraAnchors.SideMirrors),
         ("RG_ROAD_TEXTURE_RUBBER", 0), ("RG_ROAD_TEXTURE_WATER", 1),
-        ("RG_RIBBON_CELL_METERS", (int)SceneConstants.RibbonCellMeters), ("RG_GROUND_FIELD_TEXELS", HostBufferLimits.GroundFieldTexels),
+        ("RG_RIBBON_CELL_METERS", (int)SceneConstants.RibbonCellMeters), ("RG_SMALL_SCENERY_METERS", (int)SceneConstants.SmallSceneryMeters), ("RG_GROUND_FIELD_TEXELS", HostBufferLimits.GroundFieldTexels),
         ("RG_GRASS_TEXEL_MILLIMETERS", (int)MathF.Round(SceneConstants.GrassTexelMeters * 1000f)), ("RG_SOIL_RUT_TEXELS", HostBufferLimits.SoilRutTexels),
         ("RG_RUT_TEXEL_MILLIMETERS", (int)MathF.Round(SceneConstants.RutTexelMeters * 1000f)), ("RG_VERGE_TEXELS", SceneConstants.VergeTexels),
         ("RG_VERGE_WINDOW_METERS", (int)SceneConstants.VergeWindowMeters), ("RG_VERGE_MAX_METERS", (int)SceneConstants.VergeMaxMeters),

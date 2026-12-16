@@ -37,6 +37,23 @@ internal static unsafe partial class Exports
         }
     }
 
+    // Valeur décidée par l'hôte (choix, sinon préréglage) ; -1 si l'hôte ne décide pas ce réglage, donc toute erreur rend -2.
+    [UnmanagedCallersOnly(EntryPoint = "rg_host_render_setting_effective", CallConvs = [typeof(CallConvCdecl)])]
+    internal static int RenderSettingEffective(nint handle, int setting)
+    {
+        try
+        {
+            NativeHost host = Resolve(handle);
+            if (!Enum.IsDefined((HostRenderSetting)setting)) return ExportErrors.Fail(ExportErrors.State, "réglage de rendu inconnu.");
+            return host.Host.Render.EffectiveRenderSetting((HostRenderSetting)setting);
+        }
+        catch (Exception e)
+        {
+            ExportErrors.Fail(e);
+            return ExportErrors.State;
+        }
+    }
+
     [UnmanagedCallersOnly(EntryPoint = "rg_host_display_mode", CallConvs = [typeof(CallConvCdecl)])]
     internal static int DisplayMode(nint handle)
     {

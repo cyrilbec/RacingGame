@@ -149,7 +149,7 @@ Génération : [tools/content/blender/vegetation](../../../../tools/content/blen
 `StageMaterials.ApplyScenery` (`StageMaterials.Scenery.cs`) agit sur le décor du GLB du circuit dès son chargement, avant tout remplacement de matériau, selon deux réglages propres à Godot (groupe « Monde » du launcher) :
 
 - `GodotSceneryDetail` (« Décor : finesse des modèles », 12 à 100 %) : biais de niveau de détail des maillages (`LodBias` = valeur / 100). Les niveaux de détail et maillages d'ombre générés à l'import du GLB arrivent plus tôt, dans la vue, les ombres et les rétroviseurs.
-- `GodotSceneryDistance` (« Décor : distance des petits objets », illimitée ou 100 à 800 m) : fin d'affichage, ombre comprise, des maillages dont la plus grande dimension ne dépasse pas `SmallSceneryMeters` (10 m).
+- `GodotSceneryDistance` (« Décor : distance des petits objets », illimitée ou 100 à 800 m) : fin d'affichage, ombre comprise, des maillages dont la plus grande dimension ne dépasse pas `SceneConstants.SmallSceneryMeters` (10 m, publié par l'hôte).
 
 Préréglage : 100 % et illimitée à toutes les qualités, donc rien ne change par défaut. Restent intacts les maillages d'un matériau de route ou de vibreur publié, du rôle `road`, de sol, d'herbe ou multicouche, et ceux qui ont déjà une portée de visibilité ou un biais ; `KeepFullDetail` passe ensuite et prime. Le bord de piste, les arbres et l'herbe en brins, ajoutés après, ne sont pas concernés. Journal : `DECOR id finesse=… distance=… simplifies=n masques=n`. Mesure du coût : `tools/godot/perf-ablation.ps1 -ShadowCasters`.
 

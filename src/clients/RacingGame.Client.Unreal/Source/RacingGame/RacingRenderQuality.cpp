@@ -32,7 +32,6 @@ namespace RacingRender
 			int32 RayReconstruction;               // préréglage UnrealRayReconstruction
 			float SceneDetail, FinalGather, ReflectionQuality;
 			int32 FrontLayer;                      // préréglage UnrealTranslucentReflections
-			float ScreenPercentage;
 			float CloudView, CloudShadow;
 			float MotionBlur, Vignette, Grain;
 			float GrassDensity;
@@ -43,10 +42,10 @@ namespace RacingRender
 		};
 
 		const FQualityRow Rows[4] = {
-			{ 180, 0.f, 0, 1, 0, 1.f, 1.f, 1.f, 0, 67.f, 0.5f, 0.5f,   0.f,  0.f,  0.f,   0.f,  0, 0, 4000, 128 },
-			{ 120, 0.f, 0, 1, 0, 1.f, 1.f, 1.f, 0, 67.f, 0.75f, 0.75f, 0.f,  0.f,  0.f,   0.5f, 1, 0, 8000, 256 },
-			{  60, 1.f, 1, 2, 1, 1.f, 1.f, 1.f, 1, 100.f, 1.f, 1.f,    0.f, 0.25f, 0.f,   1.f, 1, 1, 16000, 512 },
-			{   0, 1.f, 1, 2, 1, 1.f, 1.f, 1.f, 1, 100.f, 1.f, 1.f,    0.2f, 0.25f, 0.f,   1.5f, 2, 1, 32000, 512 },
+			{ 180, 0.f, 0, 1, 0, 1.f, 1.f, 1.f, 0, 0.5f, 0.5f,   0.f,  0.f,  0.f,   0.f,  0, 0, 4000, 128 },
+			{ 120, 0.f, 0, 1, 0, 1.f, 1.f, 1.f, 0, 0.75f, 0.75f, 0.f,  0.f,  0.f,   0.5f, 1, 0, 8000, 256 },
+			{  60, 1.f, 1, 2, 1, 1.f, 1.f, 1.f, 1, 1.f, 1.f,    0.f, 0.25f, 0.f,   1.f, 1, 1, 16000, 512 },
+			{   0, 1.f, 1, 2, 1, 1.f, 1.f, 1.f, 1, 1.f, 1.f,    0.2f, 0.25f, 0.f,   1.5f, 2, 1, 32000, 512 },
 		};
 	}
 
@@ -95,7 +94,12 @@ namespace RacingRender
 		GQuality = FMath::Clamp(Quality, 0, 3);
 		const FQualityRow& R = Rows[GQuality];
 		SetCVar(TEXT("r.Lumen.HardwareRayTracing"), R.HardwareRT);
-		SetCVar(TEXT("r.ScreenPercentage"), R.ScreenPercentage);
+		// Échelle et plafond d'images décidés par l'hôte (-1 : absents, rien n'est posé) ; plafond levé hors ligne.
+		const int32 Scale = Decided(RG_HOST_RENDER_SETTING_RESOLUTION_SCALE);
+		if (Scale > 0) SetCVar(TEXT("r.ScreenPercentage"), float(Scale));
+		const int32 FpsCap = Decided(RG_HOST_RENDER_SETTING_FRAME_RATE_LIMIT);
+		if (RacingPerf::IsOffline()) SetCVar(TEXT("t.MaxFPS"), 0.f);
+		else if (FpsCap >= 0) SetCVar(TEXT("t.MaxFPS"), float(FpsCap));
 		// Bas : la scalabilité moteur met r.SSR.Quality à 0 (reflets des flaques, contrat-pluie.md).
 		if (GQuality == 0) SetCVarOptional(TEXT("r.SSR.Quality"), 2.f);
 		// DLSS (plugin facultatif) : Qualité = 67 %, DLAA = 100 % ; sans plugin, r.ScreenPercentage reste servi par TSR.
