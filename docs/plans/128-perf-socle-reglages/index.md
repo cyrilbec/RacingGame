@@ -34,6 +34,8 @@ Objectif : l'hôte décide les préréglages de rendu de la campagne perf-affich
 - Prompt 04 : `MirrorsDue` pas encore lu par les clients (plan 130) ; `Frame` non déterministe : exclu des comparaisons au bit près (déjà fait pour « oiseaux : désactivés ») ; taille `FrameView` = 36 616 octets.
 - Prompt 05 : Godot applique les valeurs décidées par l'hôte (`RenderSettingsApply.Decided`/`ApplyDecided`, enveloppe `RenderDecidedApply` pour GDScript) ; `GodotShadowDistance` et `GodotUpscaler` sans application propre ; `VehicleMirrors` lit `Decided(GodotMirrorResolution)` ; dérogation Godot de l'export retirée ; `verify_render_look.gd` 35 PASS (f7c8bc17).
 - Prompt 05 : `MirrorContent`, `MirrorShadows`, `StaticShadows` restent des `break` (plans 130/131) ; verdict final du palier unit non vu (seuls les 7 `ImpactAudioTests` en échec observés) → le 06 rejoue le palier complet.
+- Prompt 06 : Unreal applique les valeurs décidées par l'hôte (`SetDecided`/`Decided`) ; `ApiVersionValue` 28 → 29 corrigé (oubli du 03, l'hôte refusait la création) ; build OK (d1070f89).
+- Prompt 06 : 7 tests d'automation Unreal en échec (CameraAnchors, Wipers, Rubber, TireShape, Water, Cockpit, SimulatedControls), préexistants (mêmes échecs sur la base c9955b4d, 39 réussis) ; palier unit : 7 `ImpactAudioTests` préexistants, « oiseaux » instable sous charge.
 
 ## Essai en jeu (une seule sollicitation finale)
 
@@ -46,6 +48,6 @@ Voir la fin de [contrat-preuves.md](contrat-preuves.md) : netteté de FSR 2 et T
 - [Prompt 03 — Préréglages décidés par l'hôte et nouveaux réglages](prompt-03.md) — Fait — dépend de 02
 - [Prompt 04 — Planning de rafraîchissement et constante de petit décor](prompt-04.md) — Fait — dépend de 03
 - [Prompt 05 — Client Godot : valeurs décidées par l'hôte](prompt-05.md) — Fait — dépend de 04
-- [Prompt 06 — Client Unreal : valeurs décidées par l'hôte](prompt-06.md) — À faire — dépend de 05
+- [Prompt 06 — Client Unreal : valeurs décidées par l'hôte](prompt-06.md) — Fait — dépend de 05
 - [Prompt 07 — Mesures après](prompt-07.md) — À faire — dépend de 06 — exclusif machine
 - [Prompt 08 — Finalisation](prompt-08.md) — À faire — dépend de 07
