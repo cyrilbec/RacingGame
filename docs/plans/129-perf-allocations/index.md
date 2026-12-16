@@ -24,14 +24,16 @@ Objectif : zéro collecte du ramasse-miettes sur 60 s de roulage Godot en régim
 
 - Prompt 01 : 4 tests (AllocationsPilotageTests ×3, AllocationsHoteTests ×1) ; rouge : résolution 10,3 Mo/2 000 appels, mappeur 17,2 Mo (A) et 20,4 Mo (B)/2 000 appels, hôte 15,05 Mo/1 800 images (≈ 8,4 Ko/image) ; 3 tests sous Skip jusqu'aux prompts 03, 04, 05.
 - Prompt 01 : 7 échecs préexistants hors périmètre (Physics.Tests, `ImpactAudioTests` « Caractérisation des composants au bit près », reproduits sur `campagne/perf-affichage`) : à ignorer dans le palier unit, ne pas corriger.
-- Prompt 03 : `BindingResolver.Resolve(profile, samples, reuse)` à 0 octet sur 2 000 appels, égal au bit à la référence (6 jeux, 3 profils) ; `DeviceMatcher.ResolveExact` dans le chemin par image ; le prompt 04 appelle la surcharge `reuse` avec une instance conservée dans `DrivingCommandMapper`. Palier complet non rejoué après le dernier correctif du 03 : à rejouer au 04.
+- Prompt 03 : `BindingResolver.Resolve(profile, samples, reuse)` à 0 octet sur 2 000 appels, égal au bit à la référence (6 jeux, 3 profils) ; `DeviceMatcher.ResolveExact` dans le chemin par image ; le prompt 04 appelle la surcharge `reuse` avec une instance conservée dans `DrivingCommandMapper`. Palier complet non rejoué après le dernier correctif du 03 : rejoué au 04, vert (hors 7 `ImpactAudioTests`).
+- Prompt 04 : `DrivingCommandMapper.Map` à 0 octet sur 2 000 appels (profils A et B, 17,2 et 20,4 Mo avant) : tampons en champs, variantes de `CommandGates` en tampon, `ControlCatalog.IsAvailable(action, mode)` ; `GatePedals` alloue encore tant qu'une pédale n'est pas armée (voulu).
+- Prompt 04 : pièges à éviter : `Enum.HasFlag` boxe en Debug (masque) ; une fermeture capturée à l'entrée d'une méthode alloue même si le lambda n'est pas pris (sortir le lambda) ; prédicats créés une fois au constructeur.
 
 ## Prompts
 
 - [Prompt 01 — Sondes C# : tests d'allocation et d'équivalence](prompt-01.md) — Fait
 - [Prompt 02 — Sondes Godot et mesure de base](prompt-02.md) — À faire — dépend de 01 — exclusif machine
 - [Prompt 03 — Résolution des liaisons sans allocation](prompt-03.md) — Fait — dépend de 01
-- [Prompt 04 — Portes de commande et mappeur sans allocation](prompt-04.md) — À faire — dépend de 03
+- [Prompt 04 — Portes de commande et mappeur sans allocation](prompt-04.md) — Fait — dépend de 03
 - [Prompt 05 — Hôte : enregistreur et image sans allocation](prompt-05.md) — À faire — dépend de 04
 - [Prompt 06 — Godot : film d'eau, matériaux de carrosserie, traces de pneus](prompt-06.md) — À faire — dépend de 02
 - [Prompt 07 — Godot : textes UTF-8 en cache](prompt-07.md) — À faire — dépend de 06
