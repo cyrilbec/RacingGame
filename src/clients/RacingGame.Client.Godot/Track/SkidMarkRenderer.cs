@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using Godot;
 using RacingGame.Host;
 using NVector3 = System.Numerics.Vector3;
@@ -19,6 +20,13 @@ public partial class SkidMarkRenderer : Node3D
         public readonly List<Color> Colors = [];
         public readonly List<int> Indices = [];
         public MeshInstance3D Instance = null!;
+        public ArrayMesh Mesh = null!;
+        // Working arrays at full capacity, reused by every upload (surplus indices are degenerate).
+        public readonly Vector3[] WorkVertices = new Vector3[QuadsPerChunk * 4], WorkNormals = new Vector3[QuadsPerChunk * 4];
+        public readonly Vector2[] WorkUvs = new Vector2[QuadsPerChunk * 4];
+        public readonly Color[] WorkColors = new Color[QuadsPerChunk * 4];
+        public readonly int[] WorkIndices = new int[QuadsPerChunk * 6];
+        public readonly global::Godot.Collections.Array Arrays = [];
         public int Generation;
         public int Count => Indices.Count / 6;
         public void Clear() { Generation++; Vertices.Clear(); Normals.Clear(); Uvs.Clear(); Colors.Clear(); Indices.Clear(); }
@@ -37,7 +45,9 @@ public partial class SkidMarkRenderer : Node3D
         ShaderMaterial material = new() { Shader = GD.Load<Shader>("res://Track/SkidMark.gdshader") };
         foreach (Chunk chunk in _chunks)
         {
-            chunk.Instance = new MeshInstance3D { MaterialOverride = material };
+            chunk.Mesh = new ArrayMesh();
+            chunk.Arrays.Resize((int)Mesh.ArrayType.Max);
+            chunk.Instance = new MeshInstance3D { MaterialOverride = material, Mesh = chunk.Mesh };
             AddChild(chunk.Instance);
         }
     }
@@ -118,15 +128,29 @@ public partial class SkidMarkRenderer : Node3D
 
     private static void Upload(Chunk chunk)
     {
-        global::Godot.Collections.Array arrays = [];
-        arrays.Resize((int)Mesh.ArrayType.Max);
-        arrays[(int)Mesh.ArrayType.Vertex] = chunk.Vertices.ToArray();
-        arrays[(int)Mesh.ArrayType.Normal] = chunk.Normals.ToArray();
-        arrays[(int)Mesh.ArrayType.TexUV] = chunk.Uvs.ToArray();
-        arrays[(int)Mesh.ArrayType.Color] = chunk.Colors.ToArray();
-        arrays[(int)Mesh.ArrayType.Index] = chunk.Indices.ToArray();
-        ArrayMesh mesh = new();
-        mesh.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, arrays);
-        chunk.Instance.Mesh = mesh;
+        int count = chunk.Vertices.Count;
+        if (count == 0) return;
+        Fill(chunk.Vertices, chunk.WorkVertices, count);
+        Fill(chunk.Normals, chunk.WorkNormals, count);
+        Fill(chunk.Uvs, chunk.WorkUvs, count);
+        Fill(chunk.Colors, chunk.WorkColors, count);
+        Span<int> indices = chunk.WorkIndices;
+        CollectionsMarshal.AsSpan(chunk.Indices).CopyTo(indices);
+        indices[chunk.Indices.Count..].Clear(); // all equal to vertex 0: zero-area triangles
+        global::Godot.Collections.Array arrays = chunk.Arrays;
+        arrays[(int)Mesh.ArrayType.Vertex] = chunk.WorkVertices;
+        arrays[(int)Mesh.ArrayType.Normal] = chunk.WorkNormals;
+        arrays[(int)Mesh.ArrayType.TexUV] = chunk.WorkUvs;
+        arrays[(int)Mesh.ArrayType.Color] = chunk.WorkColors;
+        arrays[(int)Mesh.ArrayType.Index] = chunk.WorkIndices;
+        chunk.Mesh.ClearSurfaces();
+        chunk.Mesh.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, arrays);
+    }
+
+    /// <summary>Copies the list into the work array; the surplus repeats element 0 so the bounds are unchanged.</summary>
+    private static void Fill<T>(List<T> source, T[] work, int count)
+    {
+        CollectionsMarshal.AsSpan(source).CopyTo(work);
+        work.AsSpan(count).Fill(work[0]);
     }
 }

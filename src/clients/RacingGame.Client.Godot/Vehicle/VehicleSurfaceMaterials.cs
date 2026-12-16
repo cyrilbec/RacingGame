@@ -272,20 +272,24 @@ internal sealed class VehicleSurfaceMaterials : IVehicleVisualExtension
     internal void ApplySurfaceState(float spray, float front, float top, float wetness, float dust, Vector4 scratch, float speedMps, Texture2D? waterFilm,
         float bugs = 0f, float rubberSpecks = 0f)
     {
+        // Each value is converted to a Variant once, then shared by every material.
+        Variant vSpray = spray, vFront = front, vTop = top, vBugs = bugs, vRubber = rubberSpecks, vWet = wetness, vSpeed = speedMps;
+        Variant vFilm = waterFilm is null ? default : Variant.From(waterFilm), vActive = waterFilm is not null, vScratch = scratch;
         for (int i = 0; i < _bodyMaterials.Count; i++)
         {
             ShaderMaterial material = _bodyMaterials[i];
-            material.SetShaderParameter(UniformSpray, spray);
-            material.SetShaderParameter(UniformFront, front);
-            material.SetShaderParameter(UniformTop, top);
-            material.SetShaderParameter(UniformBugs, bugs);
-            material.SetShaderParameter(UniformRubber, rubberSpecks);
-            material.SetShaderParameter(UniformWet, wetness);
-            material.SetShaderParameter(UniformSpeed, speedMps);
-            material.SetShaderParameter(UniformWaterFilm, waterFilm!);
-            material.SetShaderParameter(UniformWaterFilmActive, waterFilm is not null);
+            material.SetShaderParameter(UniformSpray, vSpray);
+            material.SetShaderParameter(UniformFront, vFront);
+            material.SetShaderParameter(UniformTop, vTop);
+            material.SetShaderParameter(UniformBugs, vBugs);
+            material.SetShaderParameter(UniformRubber, vRubber);
+            material.SetShaderParameter(UniformWet, vWet);
+            material.SetShaderParameter(UniformSpeed, vSpeed);
+            material.SetShaderParameter(UniformWaterFilm, vFilm);
+            material.SetShaderParameter(UniformWaterFilmActive, vActive);
         }
-        for (int i = 0; i < _scratchable.Count; i++) _scratchable[i].SetShaderParameter(UniformScratch, scratch);
+        for (int i = 0; i < _scratchable.Count; i++) _scratchable[i].SetShaderParameter(UniformScratch, vScratch);
+        vFilm.Dispose(); vScratch.Dispose();
         for (int i = 0; i < _rims.Count; i++)
         {
             _rims[i].SetShaderParameter(UniformDust, dust);
@@ -304,7 +308,9 @@ internal sealed class VehicleSurfaceMaterials : IVehicleVisualExtension
     internal void Update()
     {
         if (!_model.IsInsideTree()) return;
-        Projection worldToLocal = new(_model.GlobalTransform.AffineInverse());
+        // Converted once: the Projection -> Variant conversion is the per-image cost, not the call per material.
+        Variant worldToLocal = new Projection(_model.GlobalTransform.AffineInverse());
         for (int i = 0; i < _materials.Count; i++) _materials[i].SetShaderParameter(UniformWorldToLocal, worldToLocal);
+        worldToLocal.Dispose();
     }
 }
