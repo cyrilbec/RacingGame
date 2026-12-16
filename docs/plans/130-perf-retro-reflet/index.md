@@ -25,6 +25,7 @@ Objectif : les rétroviseurs et la sonde de carrosserie (Godot) se rafraîchisse
 
 - Prompt 01 : campagne fusionnée (ad3f2516, plan 128 intégré, sans conflit) ; build et palier verts hors 7 `ImpactAudioTests` préexistants. Noms réels : Godot `RenderScheduleState` (`MirrorsDue`, `ProbeDue`, alimentés depuis `RenderScheduleView`), `RenderSettingsApply.Decided(HostRenderSetting)` (statique, `Assembly/RenderSettingsApply.cs`) ; Unreal `MirrorsDue()` (`RacingRenderSchedule.h`), `int32 Decided(int32 Setting)` (`RacingRenderSettings.h`).
 - Prompt 02 : outil `perf-ablation.ps1 -Probe` (lignes `SONDE`, `VERDICT sonde`), essais « rétroviseurs coupés » et « sonde masquée » (45c8d53f). Avant (session RDP, temps relatifs, bruit ~2 ms) : rétroviseurs ≈ 2,9 ms, sonde ≈ 2,7 ms, image 14,0 ms moyenne / p99 27,9. **Verdict sonde : T1** (remesure à charge 26 % : T1 p2 9,66 / p99 16,88 ; T0 p2 12,87 / 22,82 ; libre 9,10) ; le premier passage (T0) avait T1 p2 faussé par une perte de focus. À reconfirmer sur console à la recette.
+- Prompt 06 : Unreal `RacingMirrorPlan::ShouldCapture`/`IsSmallDecor` (inline, `RacingMirrors.h`), testés par `RacingGame.Render.MirrorPlan` (6 + 4 cas) ; ombres de capture via `Decided(MIRROR_SHADOWS)`, petit décor masqué si `Decided(MIRROR_CONTENT) == 1` (acteurs de la scène chargée seulement : aucun `AStaticMeshActor` créé par le code) ; journal `RG_MIRROR` émis une fois ; build OK, 7 échecs d'automation préexistants, « formules en double » vert (e9b6d62e).
 
 ## Essai en jeu (une seule sollicitation finale)
 
@@ -37,6 +38,6 @@ Voir la fin de [contrat-preuves.md](contrat-preuves.md) : mesure Unreal, fluidit
 - [Prompt 03 — Godot : rétroviseurs au rythme du planning](prompt-03.md) — À faire — dépend de 02
 - [Prompt 04 — Godot : sonde de carrosserie au rythme du planning](prompt-04.md) — À faire — dépend de 03
 - [Prompt 05 — Godot : contenu allégé et ombres des rétroviseurs](prompt-05.md) — À faire — dépend de 04 — exclusif machine
-- [Prompt 06 — Unreal : rétroviseurs, contenu et ombres](prompt-06.md) — À faire — dépend de 01
+- [Prompt 06 — Unreal : rétroviseurs, contenu et ombres](prompt-06.md) — Fait — dépend de 01
 - [Prompt 07 — Mesures après et allocations](prompt-07.md) — À faire — dépend de 05, 06 — exclusif machine
 - [Prompt 08 — Finalisation](prompt-08.md) — À faire — dépend de 07
