@@ -1,6 +1,6 @@
 commit	parent	date	titre	fichiers_src	scenario_ancien	domaine	attendu	rejouable
 46c2be92	5dc2216c	2026-12-15	fix(suspension): roue en butée de détente sans terme implicite perdu	Physics/VehicleSimulator.Suspension.cs	adversaires : grille IA (5 adversaires à AiDriver derrière le joueur, 60 s, états finis, 3 à plus de 450 m et toutes à plus de 300 m)	suspension	a-vibreurs-bosses-dalles-gt3r	oui
-55338a72	e1a84ff3	2026-12-15	fix: échecs préexistants du banc headless (PhysicsModelRevision 11)	Physics/Components/Drivetrain/PowertrainModel.Drivetrain.cs;Physics/Contracts/PhysicsModelRevision.cs		transmission	a-depart-passages-gt3r	oui
+55338a72	e1a84ff3	2026-12-15	fix: échecs préexistants du banc headless (PhysicsModelRevision 11)	Physics/Components/Drivetrain/PowertrainModel.Drivetrain.cs;Physics/Contracts/PhysicsModelRevision.cs		transmission	a-depart-passages-gt3r	non:conflit
 7f1201f4	f0f411cf	2026-12-15	fix(pneu): équilibre de la carcasse par Newton, fin du régime parasite de la brosse discrétisée	Physics/Components/Tires/DiscreteBrushModel.cs	brosse parasite : pas d'alternance de Fx et Mz au-delà du pic (rampe et départs à froid)	pneus	a-cercle-35m-gt3r	oui
 dc910f17	17adf618	2026-12-13	fix(plan 114): chargement rapide des barrières de pneus	Session/TireBarrierManifest.cs		pneus	a-cercle-35m-gt3r	oui
 57ea6f37	7a855911	2026-12-13	fix cones daytona	Physics/Contracts/IExternalContactTarget.cs;Physics/VehicleSimulator.ExternalContact.cs;Session/MobileObjectWorld.Contacts.cs		hote	b-sebring-ia-gt3r	oui
@@ -10,7 +10,7 @@ b6fc1fc2	28c43202	2026-12-13	fix(113): publication du bord de piste sans plafond
 ff33e457	4f2fd73e	2026-12-12	fix(plan 113): scenarios plot et panneau, contact sol sur les sommets, seuil de casse du panneau	Session/MobileObjectWorld.Ground.cs		eau	a-pluie-essuie-glace-gt3r	oui
 82e6c824	793950f7	2026-12-12	fix(plan 109): révision du modèle physique 2 et empreintes m1 des GT3	Physics/Contracts/PhysicsModelRevision.cs		autre	a-depart-passages-gt3r	oui
 be9f5150	54ec03a4	2026-12-12	fix(plan 110): revue aéro, vent par voiture dans le sillage, octets de remplissage de l'état FFB à zéro (prompt 08)	Physics/VehicleSimulator.State.cs;Session/PhysicsSession.Wake.cs;Session/PhysicsSession.cs		ffb	a-virage-limite-mercedes	oui
-caa03c17	329cb4e9	2026-12-11	fix(plan 108): prompt 07, post-pic continu du tangent et valeurs de référence du mode nouveau	Physics/Simulation/TangentDynamics.cs;Physics/VehicleSimulator.TangentForces.cs		ffb	a-virage-limite-mercedes	oui
+caa03c17	329cb4e9	2026-12-11	fix(plan 108): prompt 07, post-pic continu du tangent et valeurs de référence du mode nouveau	Physics/Simulation/TangentDynamics.cs;Physics/VehicleSimulator.TangentForces.cs		ffb	a-virage-limite-mercedes	non:conflit
 6da2edbd	749701f0	2026-12-11	fix(physique): état de tampon du pneu non sauvegardé (instantané)	Physics/TireSpatialState.cs		pneus	a-cercle-35m-gt3r	oui
 7ffb65aa	96c771f3	2026-12-09	fix daytona flag	Host/Options/OptionCatalog.cs;Host/Options/RenderSettingTable.cs		hote	b-sebring-ia-gt3r	oui
 96c771f3	5dac105b	2026-12-09	fix particles	Host/Options/RenderSettingTable.cs		hote	b-sebring-ia-gt3r	oui
@@ -39,7 +39,7 @@ b195a915	e3d6060f	2026-12-04	fix(tests): suite headless et tests Godot de nouvea
 ebf8ce21	b5e02dbd	2026-12-04	fix(plan 42): using manquant dans GameHost.Compose (CameraRig)	Host/GameHost.Compose.cs		hote	b-sebring-ia-gt3r	oui
 0b8ca422	a8f13608	2026-12-03	fix(émissions): vapeur sous la pluie limitée au burnout à l'arrêt	Physics/Simulation/TireEmissionModel.cs		pneus	a-cercle-35m-gt3r	oui
 41165932	6e2dfa0e	2026-12-02	fix(plan 35): revue du prompt 08, VehicleSimulator.cs sous 500 lignes, roue déchargée hors empreinte	Physics/VehicleSimulator.Contract.cs;Physics/VehicleSimulator.ExternalContact.cs;Physics/VehicleSimulator.cs;Session/OpponentWorkers.cs		ia	b-sebring-ia-gt3r	oui
-b1ad3853	f06f82e3	2026-12-02	fix(gomme): tour de référence garde une marge au mur (Sebring)	AI/RacingLine.cs		pneus	a-cercle-35m-gt3r	oui
+b1ad3853	f06f82e3	2026-12-02	fix(gomme): tour de référence garde une marge au mur (Sebring)	AI/RacingLine.cs		pneus	a-cercle-35m-gt3r	non:conflit
 0bf6417d	6124990f	2026-12-02	fix: l'essuie-glace reste plaqué sur le pare-brise, ressort et lacet plus raides	Physics/Presentation/WiperDynamics.cs		eau	a-pluie-essuie-glace-gt3r	oui
 807f3a03	6124990f	2026-12-02	fix(audio): le son se tait en pause, en jeu et en rejeu	Host/GameHost.Tick.cs		hote	b-sebring-ia-gt3r	oui
 4aa51fd2	6124990f	2026-12-02	fix(rejeu): les roues s'arrêtent en pause et suivent la vitesse de lecture	Host/GameHost.Tick.cs;Session/VehiclePresentationInterpolator.cs		hote	b-sebring-ia-gt3r	oui

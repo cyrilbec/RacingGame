@@ -13,7 +13,7 @@ Pour chaque ligne `rejouable=oui` de `correctifs.tsv`, dans l'ordre, jusqu'à 12
 3. Build Release de `tests/reference.slnf`, puis `./tools/test.ps1 -Palier reference` : les tests en échec sont relevés (au plus 3 noms, et la première ligne d'écart de `Format`). Si le palier passe, lancer aussi `-Palier unit` : un échec là est noté « unit seulement ».
 4. `./tools/worktree-remove.ps1 -Path <chemin>`.
 
-Résultat dans `couverture.md` : `commit | domaine | palier en échec | tests en échec | statut`. Statut : `couvert` (palier références en échec), `exception:<raison>` (aucun échec, ou « unit seulement », ou `non:` du rejeu). Au moins 10 lignes `couvert` sont exigées ; sinon `Bloqué (échec : couverture <n>/10)` après la liste des exceptions.
+Résultat dans `couverture.md` : `commit | domaine | palier en échec | tests en échec | statut`. Statut : `couvert` (palier références en échec), `exception:<raison>` (aucun échec, ou « unit seulement », ou `non:` du rejeu). Au moins 2 lignes `couvert` sont exigées (seuil abaissé par décision de l'utilisateur, plan 127 ; 10 initialement) ; sinon `Bloqué (échec : couverture <n>/2)` après la liste des exceptions.
 
 **Exception** : au plus un test ciblé ajouté par exception, dans `tests/RacingGame.Reference.Tests/Correctifs/<commit sur 8>Tests.cs`, qui échoue avec le correctif inversé et passe sans (même procédure, un seul `-Only`), au plus 4 au total. Statut `couvert-par-test`. Les exceptions restantes sont listées avec leur raison.
 
