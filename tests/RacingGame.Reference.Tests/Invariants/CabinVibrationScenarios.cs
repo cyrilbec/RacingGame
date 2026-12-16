@@ -1,3 +1,4 @@
+using RacingGame.Physics;
 using RacingGame.Harness;
 using System.Numerics;
 using System.Text.Json;
@@ -7,7 +8,7 @@ using RacingGame.Physics.Contracts;
 using RacingGame.Physics.Track;
 using RacingGame.Session;
 
-namespace RacingGame.Physics.Headless;
+namespace RacingGame.Reference.Tests;
 
 /// <summary>
 /// Cabin wheel-vibration layer: physics-side filter and queue, resampling, resonances, stereo, view fade, robustness,
@@ -146,14 +147,14 @@ internal static class CabinVibrationScenarios
                     expected = s.Step + 1; read++;
                 }
             }
-            // Pause avant de lever la limite : aucun lot de plus, le compte d'échantillons ne dépend pas de la machine.
-            loop.SetPaused(true);
-            clock.Release();
-            HeadlessEnvironment.Until(() => loop.IsParked, "la boucle doit attendre la reprise");
-            Require(loop.Stop(HeadlessEnvironment.Guard), "arrêt de la boucle");
+            // État stable : la boucle a fait exactement les lots dus à 0,6 s virtuelles et attend l'échéance suivante ;
+            // la file est lue ici, avant de lever la limite, donc le compte d'échantillons ne dépend pas de la machine.
             while (loop.CabinVibration.TryRead(out CabinVibrationSample s)) { if (expected >= 0 && s.Step != expected) contiguous = false; expected = s.Step + 1; read++; }
-            Console.WriteLine($"  file physique {hz} Hz : {read} échantillons, abandonnés {loop.CabinVibration.DroppedCount}");
-            Require(contiguous && loop.CabinVibration.DroppedCount == 0,
+            long dropped = loop.CabinVibration.DroppedCount;
+            clock.Release();
+            Require(loop.Stop(HeadlessEnvironment.Guard), "arrêt de la boucle");
+            Console.WriteLine($"  file physique {hz} Hz : {read} échantillons, abandonnés {dropped}");
+            Require(contiguous && dropped == 0,
                 $"{hz} Hz : un échantillon par pas physique, sans trou (sous-pas de lot compris)");
             Require(read > hz * .3, $"{hz} Hz : trop peu d'échantillons ({read})");
         }

@@ -1,7 +1,7 @@
 using System.Numerics;
 using RacingGame.Physics.Track;
 
-namespace RacingGame.Physics.Headless;
+namespace RacingGame.Reference.Tests;
 
 /// <summary>
 /// Premier vibreur franchissable en ligne droite du circuit : départ sur l'asphalte, cap qui coupe le vibreur en biais.

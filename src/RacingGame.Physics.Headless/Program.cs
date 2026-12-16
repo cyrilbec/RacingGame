@@ -98,7 +98,6 @@ StageSetup Sebring() => sebringStage.Value;
 SuiteContext c = new(Run, Bench, stage => registry.Stage = stage, HarnessLoader.LoadSpecs, HarnessLoader.LoadConfiguration, VehicleManifest,
     LoadStage, Sebring, sebringStage, packagesDirectory, stagesDirectory, porscheConfigPath, ReferenceVehicle, SecondVehicle,
     updateFingerprints, () => registry.Checks);
-RecordingDamageChecks.Register(c);
 PowertrainChecks.Register(c);
 
 registry.Stage = null;
