@@ -125,4 +125,4 @@ Provisoire : à confirmer après décision de l'utilisateur sur le seuil de couv
 - `course:` VisualWiperChecks.cs : pluie : son (silence au sec, niveau croissant, toit, déterminisme, gerbe des pneus, crissement mouillé, balais sans broutement, runtime, allocation) -> a-pluie-essuie-glace-gt3r
 - `course:` ImpactAudioChecks.cs : parc : IndyCar embrayage : recolle pédale relâchée après un patinage à pleine charge -> a-limiteur-stand-indycar
 
-Exceptions acceptées : non
+Exceptions acceptées : oui
