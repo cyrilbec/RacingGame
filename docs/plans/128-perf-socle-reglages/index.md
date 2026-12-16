@@ -24,7 +24,8 @@ Objectif : l'hôte décide les préréglages de rendu de la campagne perf-affich
 
 ## Acquis
 
-- Aucun prompt fait pour l'instant.
+- Prompt 01 : `tools/unreal/perf-unreal.ps1`, option de diagnostic `-rgcockpit=1` (`RacingPerf::ForceCockpit`) et champs `cpu_jeu_ms`/`cpu_rendu_ms`/`cpu_rhi_ms` de `RG_PERF` livrés (aed6fff0), non exécutés.
+- Prompt 01 : mesures Unreal **parquées** : Unreal plante au démarrage sur cette machine (EXCEPTION_ACCESS_VIOLATION D3D12RHI/Slate), reproduit sur la base sans changement. Les prompts suivants ne lancent pas Unreal en fenêtre ; preuves Unreal limitées à la compilation (`prepare.ps1`, `build.ps1`) et aux tests sans fenêtre ; mesures Unreal renvoyées à l'essai final.
 
 ## Essai en jeu (une seule sollicitation finale)
 
@@ -32,7 +33,7 @@ Voir la fin de [contrat-preuves.md](contrat-preuves.md) : netteté de FSR 2 et T
 
 ## Prompts
 
-- [Prompt 01 — Outil de mesure Unreal et référence avant](prompt-01.md) — À faire — exclusif machine
+- [Prompt 01 — Outil de mesure Unreal et référence avant](prompt-01.md) — Fait — exclusif machine
 - [Prompt 02 — Référence Godot avant](prompt-02.md) — À faire — dépend de 01 — exclusif machine
 - [Prompt 03 — Préréglages décidés par l'hôte et nouveaux réglages](prompt-03.md) — À faire — dépend de 02
 - [Prompt 04 — Planning de rafraîchissement et constante de petit décor](prompt-04.md) — À faire — dépend de 03
