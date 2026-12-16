@@ -12,7 +12,7 @@ Objectif : plan 2 sur 3 de la [refonte des tests](../etudes/cadrage-refonte-test
 
 - **Aucun comportement du jeu ne change.** Les contrôles se déplacent, ils ne se réécrivent pas : aucune assertion, aucun seuil, aucune valeur attendue ne change. Un échec préexistant reçoit `Skip` avec sa raison ; il ne se corrige pas.
 - **Garde anti-régression** : `controles-avant.txt` (prompt 01) est comparé à `RG_LIST=1` à chaque prompt de portage ; l'écart est exactement la liste des libellés migrés ou retirés.
-- **Arrêt avant le prompt 10** : l'amendement des règles exige `Validé : oui` en tête de `contrat-regles.md` (écrit par l'utilisateur, à tout moment).
+- **Arrêt avant le prompt 14** : l'amendement des règles exige `Validé : oui` en tête de `contrat-regles.md` (écrit par l'utilisateur, à tout moment).
 - **Validation** : exception au règlement d'`AGENTS.md` ; ce plan lance seulement le projet de tests touché (`tools/test.ps1 -Palier unit|architecture -Only`), les contrôles ciblés de l'ancienne suite et `rg-only-from-diff.ps1 -Check`. Jamais la suite complète, `verify.ps1`, `verify-quick.ps1` ni une passe Godot ; un échec préexistant se démontre sur un worktree, jamais par `git stash`.
 
 ## Contrats figés
@@ -43,7 +43,7 @@ emporte.
 - Prompt 08 : 90 sites (96 libellés) portés dans `Physics.Tests` (192 tests, 2 Skip préexistants : « fiche cible comportementale : g latéral » et « optimal : export identification ») ; 0 registre supprimé ; `gel` passé en `reste:banc`.
 - Prompt 08 : un test qui appelle `CalibrationQss` pose lui-même `CalibrationQss.LoadStage` ; les membres `internal` utilisés par l'
 - Prompt 09 (partiel, Session) : 62 sites portés dans `Session.Tests` (63 tests) ; 18 classes de scénarios déplacées dans Harness ; `ScenarioFixtures` (`TirePoints`, `FixedDriverCommands`) ; « vent : IA par orage » passé en `reste:simulation`.
-- Prompt 09 : tests qui lisent les allocations (`GC.GetAllocatedBytesForCurrentThread`) en `*AllocationsTests`, collection `Allocations` ; restent AI 12, ForceFeedback 7, Controls 10, Audio 63, Frontend 18, Host 127 (237 sites) : prompt trop gros, à scinder.
+- Prompt 09 : tests qui lisent les allocations (`GC.GetAllocatedBytesForCurrentThread`) en `*AllocationsTests`, collection `Allocations` ; restent AI 12, ForceFeedback 7, Controls 10, Audio 63, Frontend 18, Host 127 (237 sites) : prompt scindé en prompts 09 à 13 (14 nombre de prompts au-delà de 10 : justifié par la taille, chaque prompt porte au plus 81 sites).
 '
 ancienne suite sont devenus `public`.
 
@@ -57,5 +57,9 @@ ancienne suite sont devenus `public`.
 - [Prompt 06 — Tests d'architecture : frontière client et présentation](prompt-06.md) — Fait — dépend de 05
 - [Prompt 07 — Unitaires de Physics, lot A](prompt-07.md) — Fait — dépend de 02
 - [Prompt 08 — Unitaires de Physics, lot B](prompt-08.md) — Fait — dépend de 07
-- [Prompt 09 — Unitaires des autres assemblages](prompt-09.md) — À faire — dépend de 08
-- [Prompt 10 — Finalisation](prompt-10.md) — À faire — dépend de 06, 09
+- [Prompt 09 — Unitaires : AI, ForceFeedback, Controls](prompt-09.md) — À faire — dépend de 08
+- [Prompt 10 — Unitaires : Audio, Frontend](prompt-10.md) — À faire — dépend de 09
+- [Prompt 11 — Unitaires : Host, frontière, présentation et matériaux](prompt-11.md) — À faire — dépend de 10
+- [Prompt 12 — Unitaires : Host, options, cockpit et enregistrement](prompt-12.md) — À faire — dépend de 11
+- [Prompt 13 — Unitaires : Host, faune, pneus et essuie-glaces](prompt-13.md) — À faire — dépend de 12
+- [Prompt 14 — Finalisation](prompt-14.md) — À faire — dépend de 06, 13

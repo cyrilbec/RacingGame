@@ -1,6 +1,6 @@
 # Contrat — classement des contrôles
 
-Lu par les prompts 01, 05, 06, 07, 08 et 09. Un prompt peut ajouter une colonne ou une valeur de `note`, pas renommer ni retirer.
+Lu par les prompts 01, 05, 06, 07, 08, 09, 10, 11, 12 et 13. Un prompt peut ajouter une colonne ou une valeur de `note`, pas renommer ni retirer.
 
 ## Fichiers du plan
 

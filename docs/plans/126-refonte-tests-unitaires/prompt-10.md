@@ -1,23 +1,13 @@
-# Prompt 10 — Finalisation
+# Prompt 10 — Unitaires : Audio, Frontend
 
-Modèle : Haiku, thinking low
+Modèle : Sonnet, thinking low
 
-Contrats à lire : [contrat-regles.md](contrat-regles.md).
+Contrats à lire : [contrat-portage.md](contrat-portage.md), [contrat-classement.md](contrat-classement.md).
 
-- **Porte de validation** : si la première ligne de `contrat-regles.md` n'est pas `Validé : oui`, rendre `Bloqué (attente de validation des règles par l'utilisateur)` sans rien modifier.
-- **Règles** : appliquer les sections 1 à 3 de `contrat-regles.md` à `AGENTS.md`, `docs/regles-agents.md` et `docs/plans/README.md`.
-- **Documentation** :
-  - créer `tests/README.md` : paliers (`unit`, `architecture`, et ce qui reste dans l'ancienne suite), projets, `Support`, ordre aléatoire et graine `RG_TEST_SEED`, collection `Allocations`, règle « pas de circuit, pas de processus, pas d'horloge », emplacement des scripts Godot ;
-  - `src/RacingGame.Physics.Headless/README.md` : retirer ce qui a migré, indiquer ce qui reste (simulation, natif, bout en bout, banc, sondes de build) et le renvoi au plan 3 ;
-  - `docs/ARCHITECTURE.md`, section « Règles » : citer les deux projets de tests d'architecture à la place du scénario headless « architecture » ;
-  - `grep -rn "RG_ONLY\|scénario headless" docs README.md tools/README.md` : corriger toute citation d'un contrôle migré (voir `inventaire.tsv`, colonne `statut`).
-- **Contrôles** (une seule fois chacun) :
-  - build Release de `tests/unit.slnf`, `tests/architecture.slnf` et de Headless ;
-  - `./tools/test.ps1 -Palier unit,architecture` avec deux graines différentes : tout passe ; relever la ligne `DUREE` de chaque palier, la graine et le nombre de tests ;
-  - `RG_LIST=1` de la suite : l'écart à `controles-avant.txt` est exactement l'ensemble des libellés `migre` ou `retire` de l'inventaire ;
-  - `RG_ONLY=gel` ; `./tools/rg-only-from-diff.ps1 -Check` ; `python -I tools/check_plans.py` ; `./tools/test.ps1 -Palier docs`.
-  - Ne pas lancer la suite complète, `verify.ps1` ni `verify-quick.ps1`.
-- **Mesure à reporter** dans les Acquis : durée de chaque palier hors build, les dix tests les plus longs du palier unitaire (journal détaillé de `dotnet test`), nombre de tests `Skip`. Une durée du palier unitaire supérieure à 10 s se signale, sans correction ici.
-- **Fin de plan** : tous les prompts `Fait`, `git mv docs/plans/126-refonte-tests-unitaires docs/plans/archives/`, liens corrigés, commit `docs(plan 126): clôture`. L'index de la fiche `cadrage-refonte-tests.md` reçoit, sous « Découpage en trois plans », la mention « Plan 2 terminé (plan 126), archivé dans `docs/plans/archives/126-refonte-tests-unitaires/` ».
-- **Critère de sortie** : commit `docs(plan 126): règles de validation, documentation et clôture`.
-- **Compte rendu** : ce qui reste à vérifier par l'utilisateur (durée du palier unitaire sur machine au repos, 10 passes à ordre aléatoire au plan 3, tests `Skip` à examiner).
+- **Objectif** : porter dans leurs projets de tests les 81 sites `unitaire` de `inventaire.tsv` au statut `a-porter` de cible `Audio` (63) et `Frontend` (18). Jamais un site d'une autre cible.
+- Fichiers de départ : `FfbPhysicsChecks`, `ImpactAudioChecks`, `PowertrainChecks`, `RecordingDamageChecks`, `VisualWiperChecks`, `SlopeSkyChecks`, `TireStateChecks`, `TracksideChecks` (registres cités par l'inventaire), les classes `FfbPhysicsScenarios`, `PowertrainPhysicsScenarios`, `AudioScenarios`, `StudioAudioScenarios`, `ReverbScenarios`, `ClimateScenarios`, `ReplayTvScenarios`, `SkyLightScenarios`, `tests/ProjectGraph.props`.
+- **Portage** : contrat de portage, Audio puis Frontend, un commit par assemblage (`test(plan 126): unitaires de <Assemblage>`). Beaucoup de sites Audio sont des appels de `FfbPhysicsScenarios` et `PowertrainPhysicsScenarios` : les regrouper en fichiers par classe de scénarios. un site dont le corps utilise des types de deux assemblages va dans le plus haut (contrat de classement) ; le projet de tests reçoit l'`InternalsVisibleTo` de l'assemblage atteint par réflexion ou par `internal`.
+- **Garde** : `RG_LIST` comparé à `controles-avant.txt` après chaque commit ; aucun registre, aucun `Skip`, aucune assertion ni aucun seuil ne change sans raison ; un échec préexistant reçoit `Skip` avec sa raison, sans correction (contrat de portage).
+- **Reprise** : si le sous-agent n'a pas fini, il commite les parties terminées, laisse les autres en `a-porter` et rend `Bloqué (reste : <parties>)` avec les Acquis de ce qui est fait ; le prompt est relancé tel quel.
+- **Contrôles** : ceux du contrat de portage, à chaque assemblage terminé (projet touché) ; une seule fois en fin de prompt : `./tools/test.ps1 -Palier unit -Only <fragment du projet>` et `RG_LIST=1` (écart à `controles-avant.txt` = libellés migrés ou retirés). Jamais `./tools/test.ps1 -Palier unit` entier.
+- **Critère de sortie** : les sites de ce prompt ont le statut `migre`. Acquis : sites et libellés portés par assemblage, tests `Skip`, registres supprimés.

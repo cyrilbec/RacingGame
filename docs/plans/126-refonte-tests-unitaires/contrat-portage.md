@@ -1,6 +1,6 @@
 # Contrat — portage d'un site de contrôle vers xUnit
 
-Lu par les prompts 05, 06, 07, 08 et 09. Les sites à porter sont les lignes `a-porter` de `inventaire.tsv` pour la catégorie et la cible du prompt.
+Lu par les prompts 05, 06, 07, 08, 09, 10, 11, 12 et 13. Les sites à porter sont les lignes `a-porter` de `inventaire.tsv` pour la catégorie et la cible du prompt.
 
 ## Pour chaque site
 

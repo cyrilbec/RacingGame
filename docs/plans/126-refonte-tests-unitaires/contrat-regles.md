@@ -2,7 +2,7 @@
 
 # Contrat — amendement des règles de validation
 
-Lu par le prompt 10. **Le prompt 10 n'applique rien tant que la première ligne de ce fichier n'est pas `Validé : oui`** (écrite par l'utilisateur, après relecture des textes ci-dessous). Sans elle : `Bloqué (attente de validation des règles par l'utilisateur)`, aucun commit.
+Lu par le prompt 14. **Le prompt 14 n'applique rien tant que la première ligne de ce fichier n'est pas `Validé : oui`** (écrite par l'utilisateur, après relecture des textes ci-dessous). Sans elle : `Bloqué (attente de validation des règles par l'utilisateur)`, aucun commit.
 
 Le texte actuel est celui du dépôt à la création du plan ; le prompt remplace ou ajoute, ne réécrit pas le reste du fichier.
 
