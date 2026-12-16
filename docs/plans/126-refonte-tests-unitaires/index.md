@@ -42,6 +42,8 @@ emporte.
 - Prompt 07 : `CheckFilter` et `SuiteRunner.Fingerprint` restent `reste:banc` ; un fichier partagé avec un site restant part dans Harness ; `InternalsVisibleTo Harness` existe sur Physics et Session.
 - Prompt 08 : 90 sites (96 libellés) portés dans `Physics.Tests` (192 tests, 2 Skip préexistants : « fiche cible comportementale : g latéral » et « optimal : export identification ») ; 0 registre supprimé ; `gel` passé en `reste:banc`.
 - Prompt 08 : un test qui appelle `CalibrationQss` pose lui-même `CalibrationQss.LoadStage` ; les membres `internal` utilisés par l'
+- Prompt 09 (partiel, Session) : 62 sites portés dans `Session.Tests` (63 tests) ; 18 classes de scénarios déplacées dans Harness ; `ScenarioFixtures` (`TirePoints`, `FixedDriverCommands`) ; « vent : IA par orage » passé en `reste:simulation`.
+- Prompt 09 : tests qui lisent les allocations (`GC.GetAllocatedBytesForCurrentThread`) en `*AllocationsTests`, collection `Allocations` ; restent AI 12, ForceFeedback 7, Controls 10, Audio 63, Frontend 18, Host 127 (237 sites) : prompt trop gros, à scinder.
 '
 ancienne suite sont devenus `public`.
 
