@@ -30,11 +30,16 @@ BRUSH_KEYS = ("brushStiffnessLongitudinalNPerM2", "brushStiffnessLateralNPerM2",
               "pressureCarcassLongitudinalFactor", "pressureCarcassLateralFactor")
 
 
-def compound_values(sheet):
-    """Fragment physics.tires.compound.<essieu> (le même aux deux essieux)."""
+def lateral_scale(sheet, axle):
+    """Facteur de grip latéral propre à l'essieu (`axles.<essieu>.lateralGripScale`, 1 par défaut)."""
+    return sheet["axles"][axle].get("lateralGripScale", 1.0)
+
+
+def compound_values(sheet, axle="front"):
+    """Fragment physics.tires.compound.<essieu> (le même aux deux essieux, au facteur `lateralGripScale` près)."""
     lateral, longitudinal, mu = sheet["lateral"], sheet["longitudinal"], sheet["mu"]
     return {
-        "longitudinalGrip": mu["longitudinal"], "lateralGrip": mu["lateral"],
+        "longitudinalGrip": mu["longitudinal"], "lateralGrip": round(mu["lateral"] * lateral_scale(sheet, axle), 6),
         "peakSlipAngleDegrees": lateral["peakSlipAngleDegrees"],
         "lateralSlidingGripFraction": lateral["slidingGripFraction"],
         "lateralRelaxationLengthMeters": lateral["relaxationLengthMeters"],
@@ -66,12 +71,13 @@ def manifest_axle(vehicle, axle):
 def wheel(sheet, axle, rel):
     """Roue de l'oracle pour une charge relative : μ selon la sensibilité à la charge du jeu, frottement du composé."""
     a, mu = sheet["axles"][axle], sheet["mu"]
-    mu_y = mu["lateral"] * max(rel, 0.05) ** (-mu["loadSensitivity"])
+    lateral_mu = mu["lateral"] * lateral_scale(sheet, axle)
+    mu_y = lateral_mu * max(rel, 0.05) ** (-mu["loadSensitivity"])
     kappa = sheet["lateral"]["slidingGripFraction"]
     return replace(brush.Wheel(), name=f"{sheet['name']}:{axle}", radius=a["radiusMeters"], tire_rate=a["tireRateNPerMeter"],
                    cpx=a["brushStiffnessLongitudinalNPerM2"], cpy=a["brushStiffnessLateralNPerM2"],
                    ccx=a["carcassLongitudinalStiffnessNPerM"], ccy=a["carcassLateralStiffnessNPerM"],
-                   k_psi=a["carcassTorsionalStiffnessNmPerRad"], mu=mu_y, mu_x_ratio=mu["longitudinal"] / mu["lateral"],
+                   k_psi=a["carcassTorsionalStiffnessNmPerRad"], mu=mu_y, mu_x_ratio=mu["longitudinal"] / lateral_mu,
                    kappa_x=kappa, kappa_y=kappa, v_ref=sheet["slidingVelocityScaleMps"],
                    nominal_bar=a.get("nominalPressureBar", 1.95), pfz1=a.get("pressureRadialStiffnessFactor", 0.0),
                    pcfx3=a.get("pressureCarcassLongitudinalFactor", 0.0), pcfy3=a.get("pressureCarcassLateralFactor", 0.0))
@@ -129,8 +135,8 @@ def check(sheet, vehicle, axle, compound_name):
             if abs(expected - got) > 1e-6: differences.append(f"{prefix}: fiche={expected}, manifeste={got}")
         elif expected != got: differences.append(f"{prefix}: fiche={expected}, manifeste={got}")
 
-    compare("", compound_values(sheet), actual)
-    compare(f"axles.{axle}", sheet["axles"][axle], manifest_axle(vehicle, axle))
+    compare("", compound_values(sheet, axle), actual)
+    compare(f"axles.{axle}", {k: v for k, v in sheet["axles"][axle].items() if k != "lateralGripScale"}, manifest_axle(vehicle, axle))
     return differences
 
 

@@ -413,30 +413,30 @@
       "contactPatchHalfWidthMeters": 0.085,
       "frontModel": {
         "widthMeters": 0.270, "massKg": 9, "inertiaKgM2": 1.05,
-        "carcassStiffnessNPerM": 225000, "heatCapacityJPerC": 8200, "carcassTimeSeconds": 17,
+        "carcassStiffnessNPerM": 225000, "heatCapacityJPerC": 11500, "carcassTimeSeconds": 17,
         "nominalPressureBar": 1.65, "nominalLoadNewtons": 1950,
         "optimalMinC": 65, "optimalMaxC": 100, "coldGripFloor": 0.90,
-        "hotGripLoss": 0.25, "wearRate": 0.002, "wearGripLoss": 0.25,
+        "hotGripLoss": 0.12, "wearRate": 0.002, "wearGripLoss": 0.25,
         "longitudinalRelaxationLengthMeters": 0.13,
         "flatSpotDepthMmPerMJ": 4.5, "flatSpotMaxDepthMm": 3,
         "camberLoadShiftPerRad": 4,
         "offTrackGrip": { "grass": 0.85, "gravel": 1, "sand": 1, "dirt": 0.9, "curb": 1 },
-        "thermal": { "surfaceHeatCapacityJPerC": 650, "gasHeatCapacityJPerC": 35, "hysteresisLossFraction": 0.4, "surfaceToBulkWPerC": 400, "bulkToGasWPerC": 25,
+        "thermal": { "surfaceHeatCapacityJPerC": 650, "gasHeatCapacityJPerC": 35, "hysteresisLossFraction": 0.6, "surfaceToBulkWPerC": 400, "bulkToGasWPerC": 25,
           "gasToAirWPerC": 2.5, "surfaceAirWPerC": 8, "surfaceAirWPerCPerMps": 1, "bulkAirWPerC": 2.5, "bulkAirWPerCPerMps": 0.25, "roadWPerC": 30, "coldPressureBar": 1.40 }
       },
       "rearModel": {
         "widthMeters": 0.370, "massKg": 12, "inertiaKgM2": 1.46,
-        "carcassStiffnessNPerM": 260000, "heatCapacityJPerC": 10400, "carcassTimeSeconds": 20,
+        "carcassStiffnessNPerM": 260000, "heatCapacityJPerC": 14600, "carcassTimeSeconds": 20,
         "nominalPressureBar": 1.65, "nominalLoadNewtons": 2430,
         "optimalMinC": 65, "optimalMaxC": 100, "coldGripFloor": 0.90,
-        "hotGripLoss": 0.25, "wearRate": 0.002, "wearGripLoss": 0.25,
+        "hotGripLoss": 0.12, "wearRate": 0.002, "wearGripLoss": 0.25,
         "longitudinalRelaxationLengthMeters": 0.15,
         "staticCamberRadians": -0.026,
         "flatSpotDepthMmPerMJ": 4.5, "flatSpotMaxDepthMm": 3,
         "camberLoadShiftPerRad": 4,
         "offTrackGrip": { "grass": 0.85, "gravel": 1, "sand": 1, "dirt": 0.9, "curb": 1 },
         "thermal": { "surfaceHeatCapacityJPerC": 820, "gasHeatCapacityJPerC": 45, "hysteresisLossFraction": 0.4, "surfaceToBulkWPerC": 400, "bulkToGasWPerC": 25,
-          "gasToAirWPerC": 2.5, "surfaceAirWPerC": 8, "surfaceAirWPerCPerMps": 1, "bulkAirWPerC": 2.5, "bulkAirWPerCPerMps": 0.25, "roadWPerC": 30, "coldPressureBar": 1.40 }
+          "gasToAirWPerC": 2.5, "surfaceAirWPerC": 10.56, "surfaceAirWPerCPerMps": 1.32, "bulkAirWPerC": 3.3, "bulkAirWPerCPerMps": 0.33, "roadWPerC": 39.6, "coldPressureBar": 1.40 }
       },
       "compounds": {
         "default": "slick",
@@ -452,7 +452,7 @@
                 "tractionSlip": { "peakSlipRatio": 0.06, "spinningGripFraction": 0.95 }
               },
               "rear": {
-                "longitudinalGrip": 1.62, "lateralGrip": 1.59, "peakSlipAngleDegrees": 4.5, "rollingResistance": 0.014,
+                "longitudinalGrip": 1.62, "lateralGrip": 1.6218, "peakSlipAngleDegrees": 4.5, "rollingResistance": 0.014,
                 "loadSensitivity": 0.08, "lateralRelaxationLengthMeters": 0.27, "lateralSlidingGripFraction": 0.95, "slidingVelocityScaleMps": 8,
                 "brakeSlip": { "peakSlipRatio": 0.06, "lockedGripFraction": 0.93 },
                 "tractionSlip": { "peakSlipRatio": 0.06, "spinningGripFraction": 0.95 }

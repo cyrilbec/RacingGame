@@ -803,3 +803,7 @@ véhicule IndyCar : charge et cohérence des unités et de la géométrie des ro
 options : livrée (choix, mémorisation, description de scène)
 options : livrée dans l'hôte (joueur, adversaires, rejeu)
 poids de la direction par voiture : manifeste, réglage joueur, magasin et processeur
+lever de pied : virage stabilisé, 2024_porsche_992_gt3_r
+lever de pied : virage stabilisé, porsche_992_gt3_cup
+lever de pied : virage stabilisé, mercedes_amg_gt3
+lever de pied : virage stabilisé, indycar_2026_road

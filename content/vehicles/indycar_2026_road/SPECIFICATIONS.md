@@ -44,7 +44,7 @@ Honda Racing publie des diamètres gonflés de 635–660,4 mm à l’avant et de
 
 | Monte | Paramètres distinctifs au manifeste |
 |---|---|
-| Primaire (`slick`, défaut) | Grip latéral AV/AR 1,58/1,59 et longitudinal 1,49/1,62 sur asphalte sec, fenêtre 65–100 °C, taux d’usure 0,002. |
+| Primaire (`slick`, défaut) | Grip latéral AV/AR 1,58/1,62 et longitudinal 1,49/1,62 sur asphalte sec, fenêtre 65–100 °C, taux d’usure 0,002. |
 | Alterné (`alternate`) | Grip latéral AV/AR 1,66/1,67 et longitudinal 1,55/1,69 sur asphalte sec, fenêtre 60–94 °C, taux d’usure 0,0032. |
 | Pluie (`wet`) | Sculptures 3 mm et évacuation 0,45 mm, fenêtre 40–75 °C, taux d’usure 0,005, sensibilité à la charge 0,14 (0,15 avant le 12 décembre 2026 : avec l’appui recalé, le rapport de pic au primaire sortait de la tolérance du grip déclaré). Profil mouillé plus adhérent que le slick et profil sec moins adhérent. |
 

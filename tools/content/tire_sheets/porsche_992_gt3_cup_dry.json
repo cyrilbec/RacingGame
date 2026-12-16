@@ -35,6 +35,7 @@
       "pressureCarcassLateralFactor": 0.5
     },
     "rear": {
+      "lateralGripScale": 1.05,
       "radiusMeters": 0.355,
       "nominalLoadNewtons": 4400.0,
       "nominalPressureBar": 1.95,

@@ -117,7 +117,7 @@ Cibles du convertisseur (m²) : `claFront` 0,6488, `claRear` 1,1303, `cdaBody` 0
 Cibles, bandes et écarts communs aux trois voitures (L9, L10, F1, tour lancé du pilote, T10) : [Références de calibrage](../../../docs/calibration-references.md#écarts-connus).
 
 - Cibles de `src/RacingGame.Physics.Headless/targets/porsche_992_gt3_cup.json` : 60 cibles, 6 bloquantes (`sourced`), 54 `estimate` (aucune du banc de limite n'est `validated`). P1 et C1 (QSS) sont `estimate` : bande non issue d'un calcul sourcé (meetings et séries différents de la GT3 R).
-- Pneu : modèle thermique de la GT3 R aux dimensions et inerties du mod ; adhérence calée sur D1 (`lateralGrip` 1,80), non issue d'AC ni d'une mesure du pneu réel (donnée directe introuvable).
+- Pneu : modèle thermique de la GT3 R aux dimensions et inerties du mod ; adhérence calée sur D1 (`lateralGrip` 1,80 à l'avant, 1,89 à l'arrière : +5 % pour que le lever de pied en virage ne parte pas en tête-à-queue quand l'arrière chauffe), non issue d'AC ni d'une mesure du pneu réel (donnée directe introuvable).
 - Valeurs héritées du mod sans contrepartie réelle (moteur, rapports, différentiels, freins, traînée) : gardées, la mesure `--calibrate` est dans la cible (E1 à E5, D3 à D5).
 - `aeroMap` de la GT3 R mise à l'échelle, non mesurée en soufflerie.
 - Voies : la GLB mesure 1,587 m (avant) et 1,551 m (arrière) entre centres de roue, contre 1,671 et 1,599 m dans les données du mod. Le manifeste garde les valeurs du mod (la cinématique du double triangle en dépend) ; l'écart visuel est de 4 à 2,4 cm par roue, et le contrôle de voie du contrat modèle (±0,03 m) n'est pas tenu à l'avant.
@@ -168,6 +168,7 @@ Mesures `--calibrate porsche_992_gt3_cup` et `--limit porsche_992_gt3_cup`. E1 �
 | `compound.front.lateralSlidingGripFraction` | 0,80 | L2 0,890 | un slick garde 85 à 95 % de son effort latéral à 2·α_pic (Pacejka, chap. 3), valeur des deux GT3 |
 | `compound.front.tractionSlip.peakSlipRatio` | 0,13 | L6 0,130 ; L7 0,897 | pic longitudinal d'un slick de course à 8-13 % |
 | `compound.front.lateralGrip` | 1,800 | D1 1,54 g ; D2 1,58 g | adhérence du slick monotype sous la GT3 ; D1 [1,25-1,55] |
+| `compound.rear.lateralGrip` | 1,890 | lever de pied (`lever de pied : virage stabilisé`) | avant × 1,05 (`lateralGripScale` de la fiche) ; le train avant limite toujours, D1 inchangé |
 
 Restent : L10 156° (cible contestée, voir « Limites connues »), W1 lat 0,942 et W12, W13 (voir « Calibrage réel (mouillé) »).
 

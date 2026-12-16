@@ -37,6 +37,9 @@ internal static class TireWarmupScenarios
         Require(Min4(third) >= 50f, $"fin tour 3 : les quatre pneus doivent atteindre 50 °C ({Fmt(third)})");
         // Plafond porté de 100 à 115 °C avec le frein moteur et les pertes du plan 112 (arrière mesuré à 108 °C).
         Require(Min4(fourth) >= 50f && Max4(fourth) <= 115f, $"fin tour 4 : les quatre pneus dans [50, 115] °C ({Fmt(fourth)})");
+        // Train arrière chauffé par la traction : l'écart moyen avant/arrière restait de 38 °C au tour 4 (61/54 contre 98/93) et l'arrière dépassait sa fenêtre.
+        float frontMean = (fourth.X + fourth.Y) / 2f, rearMean = (fourth.Z + fourth.W) / 2f;
+        Require(MathF.Abs(rearMean - frontMean) <= 25f, $"fin tour 4 : écart moyen avant/arrière de {rearMean - frontMean:F1} °C (25 au plus, {Fmt(fourth)})");
         Vector4 pressure = Lap(4).TirePressureBar;
         // À RECALIBRER : tolérance d'origine (±0,15 bar) portée à ±0,2 bar sur Sebring (pneus plus froids, pression avant mesurée à 1,80 bar),
         // puis à ±0,3 bar avec le plan 112 (arrière plus chaud : 2,2 bar).

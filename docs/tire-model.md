@@ -16,7 +16,7 @@ Source : dimensions et masses des manifestes. Les valeurs chiffrées des section
 
 ### Fiche de pneu
 
-La fiche compacte `tools/content/tire_sheets/porsche_992_gt3r_dry.json` (la Cup a la sienne) décrit les paramètres du composé et leurs sources. Elle porte aussi, par essieu (`axles`), le rayon, la charge et la pression nominales, la raideur radiale et les paramètres de la brosse discrétisée (`physicsModel.<essieu>`). `python -I tools/content/tire_sheet.py <fiche.json>` produit le fragment de composé du manifeste, les courbes Fy/Mz de chaque essieu en CSV (`artifacts/tire-sheet/`) et leurs chiffres (Cα, chasse au petit glissement, pics, MzRatio), calculés par l'oracle `tools/pneu/brosse_discretisee.py` en balayage stationnaire, roue seule à la pression nominale ; `--check <vehicle.json>` compare la fiche au manifeste (`--axle`, `--compound`).
+La fiche compacte `tools/content/tire_sheets/porsche_992_gt3r_dry.json` (la Cup a la sienne) décrit les paramètres du composé et leurs sources. Elle porte aussi, par essieu (`axles`), le rayon, la charge et la pression nominales, la raideur radiale et les paramètres de la brosse discrétisée (`physicsModel.<essieu>`). `python -I tools/content/tire_sheet.py <fiche.json>` produit le fragment de composé du manifeste, les courbes Fy/Mz de chaque essieu en CSV (`artifacts/tire-sheet/`) et leurs chiffres (Cα, chasse au petit glissement, pics, MzRatio), calculés par l'oracle `tools/pneu/brosse_discretisee.py` en balayage stationnaire, roue seule à la pression nominale ; `--check <vehicle.json>` compare la fiche au manifeste (`--axle`, `--compound`). Une fiche peut porter `axles.<essieu>.lateralGripScale` (1 par défaut) : facteur du grip latéral de cet essieu (la Cup : 1,05 à l'arrière).
 
 Pour la fiche Porsche actuelle (charge nominale avant, 3 100 N, `peakSlipAngleLoadExponent` 0,3), à charge relative 1 puis 2, l’outil donne respectivement une raideur Cα de 2 540,9 et 3 707,4 N/°, un pic de Fy à 8,0° et 9,8°, un pic de Mz à 3,3° et 4,0°.
 
@@ -34,7 +34,7 @@ Les réglages thermiques et d’adhérence sont des valeurs de calibration du je
 
 | Véhicule | Masse / inertie pneu | Carcasse et refroidissement | Pression / fenêtre | Usure |
 |---|---|---|---|---|
-| Porsche 911 GT3 R | AV 300 mm, 13 kg / 1.55; AR 310 mm, 14 kg / 1.75 kg·m² | AV 250 kN/m, 9.5 kJ/°C, 18 s; AR 265 kN/m, 10.3 kJ/°C, 20 s | 1.95 bar; 65–100 °C; froid .95 | taux .002; perte max 30% |
+| Porsche 911 GT3 R | AV 300 mm, 13 kg / 1.55; AR 310 mm, 14 kg / 1.75 kg·m² | AV 250 kN/m, 13.3 kJ/°C, 18 s; AR 265 kN/m, 14.4 kJ/°C, 20 s | 1.95 bar; 65–100 °C; froid .95 | taux .002; perte max 30% |
 
 ### Résolution thermique et coût
 
@@ -98,16 +98,24 @@ Mesures (valeurs initiales à calibrer) :
 - Sur la Porsche, `λ` publié par roue (`AquaplaningLift01`) à 82 km/h sous 3 mm : 0,66.
 - Le couple d'auto-alignement avant tombe alors de 91 % et la chasse de 80 % par rapport à un film de 0,05 mm à la même vitesse.
 
+### Lever de pied en virage
+
+Le contrôle `lever de pied : virage stabilisé` (`LiftOffScenarios`) tient un cercle de 90 m à 80, 90 et 95 % de la vitesse limite, coupe les gaz en gardant le volant et mesure le dérapage de la caisse ; il tourne aussi avec l'arrière à 100 °C et l'avant à 70 °C, état atteint après quelques tours. Il exige moins de 8° de dérapage à 95 % sur les quatre voitures. Réglages qui le tiennent : `hotGripLoss` 0,12 (perte à chaud douce, sinon l'arrière chaud perd son adhérence, glisse, chauffe davantage et part), capacité thermique ×1,4, grip latéral arrière +5 % sur la Cup (1,89) et +2 % sur l'IndyCar (1,62). Le train avant limite toujours en régime établi : la limite de virage ne change pas.
+
+### Écart de température avant/arrière
+
+L'arrière, chauffé par la traction (glissement longitudinal 3,6 MJ contre 1,5 à 1,9 MJ en latéral sur un essai de Sebring), finissait 40 °C au-dessus de l'avant, qui restait sous sa fenêtre (tour 5 : avant 59/55 °C, arrière 98/96 °C). Réglage par essieu, commun aux quatre voitures : `hysteresisLossFraction` avant à 0,6 (maximum admis) et refroidissement de la surface et de la masse arrière ×1,2 (`surfaceAirWPerC` 10,56, `bulkAirWPerC` 3,3, `roadWPerC` 39,6 sur la Porsche). Même essai : avant 78/68 °C, arrière 89/83 °C au tour 5, pression 2,0 bar, fenêtre atteinte en trois tours. Le contrôle `thermique pneu : chauffe sur Sebring` exige un écart moyen de 25 °C au plus au tour 4.
+
 ### Composés : slick et pneu pluie
 
 `physics.tires.compounds` déclare plusieurs composés par voiture (`default`, `list`) ; le composé est choisi à la création de la simulation (`ToVehicleSpecs(tireCompound:)`, `StageSetup.TireCompound`) et ne change pas en cours de session. Chaque entrée porte son `compound` (caoutchouc par essieu), ses `surfaces` (`tarmacDry`, `tarmacWet`), `treadDepthMm`, `evacuationMm` (hauteur d'eau évacuée par les sculptures à bande pleine, au plus `treadDepthMm`) et `modelOverrides` : seuls les champs cités remplacent ceux de `frontModel` et `rearModel` (les deux essieux). Sans bloc `compounds`, `compound` et `surfaces` forment un composé unique `slick`, identique au bit près ; avec le bloc, ces deux clés de premier niveau sont refusées, comme un nom de composé inconnu. Les specs portent `TireCompoundName`, `EvacuationMeters` et `TreadDepthMeters` ; l'aquaplanage par roue lit `EvacuationMeters`. Une entrée peut aussi porter `squeal`, les seuils de crissement de la gomme ([Crissement des pneus](../src/RacingGame.Audio/README.md#crissement-des-pneus)).
 
 | Composé | Sec (× slick) | Mouillé (μ latéral) | Fenêtre | Surchauffe, usure | Sculptures |
 |---|---|---|---|---|---|
-| `slick` | 1 | 0,68 | 65–100 °C | `hotGripLoss` 0,28, `wearRate` 0,002 | 0 / 0 mm |
+| `slick` | 1 | 0,68 | 65–100 °C | `hotGripLoss` 0,12, `wearRate` 0,002 | 0 / 0 mm |
 | `wet` (pneu pluie) | 0,80 | 0,99 (× 1,45) | 40–75 °C | `hotGripLoss` 0,45, `wearRate` 0,006, `heatCapacityJPerC` 6 500 | 3 mm, évacue 0,4 mm |
 
-Les valeurs du pneu pluie sont des estimations de simulation (pas de donnée du manufacturier) ; l'AMG et la Cup ont les mêmes sculptures, fenêtre, surchauffe, usure et capacité thermique, avec leurs propres coefficients de grip. Le scénario exige que le pneu pluie neuf ait un λ inférieur à 0,5 à 200 km/h sous 1,5 mm d'eau (le slick au moins 0,5) et qu'usé à 70 % son aquaplanage commence au moins 5 % plus bas. La capacité thermique réduite (6 500 J/°C contre 9 500 à 10 300) fait dépasser 75 °C à la bande du pneu pluie après 120 s d'appui sur le sec, le slick restant dans sa fenêtre. Scénario : `pneus pluie` ([`WetTireScenarios`](../src/RacingGame.Physics.Headless/WetTireScenarios.cs)).
+Les valeurs du pneu pluie sont des estimations de simulation (pas de donnée du manufacturier) ; l'AMG et la Cup ont les mêmes sculptures, fenêtre, surchauffe, usure et capacité thermique, avec leurs propres coefficients de grip. Le scénario exige que le pneu pluie neuf ait un λ inférieur à 0,5 à 200 km/h sous 1,5 mm d'eau (le slick au moins 0,5) et qu'usé à 70 % son aquaplanage commence au moins 5 % plus bas. La capacité thermique réduite (6 500 J/°C contre 13 300 à 14 400) fait dépasser 75 °C à la bande du pneu pluie après 120 s d'appui sur le sec, le slick restant dans sa fenêtre. Scénario : `pneus pluie` ([`WetTireScenarios`](../src/RacingGame.Physics.Headless/WetTireScenarios.cs)).
 
 ### Patch de pneu sur un dévers
 
