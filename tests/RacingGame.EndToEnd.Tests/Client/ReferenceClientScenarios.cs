@@ -1,7 +1,7 @@
 using System.Diagnostics;
 using System.Text.Json;
 
-namespace RacingGame.Physics.Headless;
+namespace RacingGame.EndToEnd.Tests;
 
 /// <summary>
 /// Client de référence (Python, ctypes, en-têtes seuls) : lanceur et scénarios « client de référence : ».

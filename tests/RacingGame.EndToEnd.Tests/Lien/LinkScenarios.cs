@@ -4,7 +4,7 @@ using RacingGame.Controls;
 using RacingGame.Controls.DirectInput;
 using RacingGame.Host;
 
-namespace RacingGame.Physics.Headless;
+namespace RacingGame.EndToEnd.Tests;
 
 /// <summary>
 /// Scénarios « lien : » : lien, pause liée et <see cref="EngineSession"/>.

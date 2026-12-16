@@ -123,11 +123,7 @@ if (options.FfbTracePath is { } ffbTracePath)
 }
 RubberSurfaceChecks.Register(c);
 TerrainWildlifeChecks.Register(c);
-SlopeSkyChecks.Register(c);
 OptionsAndLinkChecks.Register(c);
-FrontiereClientChecks.Register(c);
-FrontierePresentationChecks.Register(c);
-MateriauxNativeChecks.Register(c);
 ImpactAudioChecks.Register(c);
 RecordingDamageChecks.Register(c);
 AeroChecks.Register(c);
@@ -136,7 +132,6 @@ RolloverKerbChecks.Register(c);
 TireStateChecks.Register(c);
 VisualWiperChecks.Register(c);
 RealtimeAdversaireChecks.Register(c);
-DrivingSolverChecks.Register(c);
 FfbPhysicsChecks.Register(c, null);
 ControlsCockpitChecks.Register(c);
 

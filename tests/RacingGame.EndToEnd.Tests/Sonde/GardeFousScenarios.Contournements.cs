@@ -1,6 +1,6 @@
 using System.Xml.Linq;
 
-namespace RacingGame.Physics.Headless;
+namespace RacingGame.EndToEnd.Tests;
 
 /// <summary>Preuves de RG0002 (contournement des garde-fous, src/GardeFous.targets, contrat-msbuild.md).</summary>
 internal static partial class GardeFousScenarios

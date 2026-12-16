@@ -1,7 +1,7 @@
 using RacingGame.Frontend;
 using RacingGame.Host;
 
-namespace RacingGame.Physics.Headless;
+namespace RacingGame.EndToEnd.Tests;
 
 // Mode photo : optique (FOV, netteté) et état (réglages, crans, capture).
 internal static class PhotoModeScenarios

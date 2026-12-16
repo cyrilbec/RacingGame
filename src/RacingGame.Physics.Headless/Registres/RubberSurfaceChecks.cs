@@ -27,7 +27,6 @@ internal static class RubberSurfaceChecks
         // très au-delà de la limite, où l'issue (maintien ou tête-à-queue) dépend du moindre réglage de la voiture ; le second règle le carrossage par le modèle de pneu.
         // Ils tournent donc sur la Porsche à roue coulissante (LegacyPorsche), la voiture livrée est couverte par les autres contrôles.
         c.Run("gomme : adhérence en virage établi", () => RubberScenarios.Cornering(c.LoadSpecs(c.PorscheConfigPath)));
-        c.Run("autobloquant à rampes : manifeste", () => RampLsdScenarios.Manifest(c.PorscheConfigPath));
         c.Run("autobloquant à rampes : virage lent en traction", () => RampLsdScenarios.SlowCornerUnderPower(c.PorscheConfigPath));
         c.Run("pont bloque : virage a rayon constant", () => SpoolDifferentialScenarios.ConstantRadiusCorner(c.LoadSpecs(c.VehicleManifest("2024_porsche_992_gt3_r"))));
         foreach (string benchVehicle in new[] { c.ReferenceVehicle, c.SecondVehicle, "porsche_992_gt3_cup" })

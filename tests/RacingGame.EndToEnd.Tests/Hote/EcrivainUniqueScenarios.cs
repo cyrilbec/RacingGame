@@ -3,7 +3,7 @@ using System.Runtime.InteropServices;
 using RacingGame.Host;
 using RacingGame.Host.Features;
 
-namespace RacingGame.Physics.Headless;
+namespace RacingGame.EndToEnd.Tests;
 
 /// <summary>
 /// « frontière : écrivain unique » (plan 118) : chaque champ de premier niveau de <see cref="FrameView"/> a un seul écrivain, module de

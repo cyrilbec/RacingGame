@@ -4,7 +4,7 @@ using System.Globalization;
 using System.Text;
 using RacingGame.Host;
 
-namespace RacingGame.Physics.Headless;
+namespace RacingGame.EndToEnd.Tests;
 
 /// <summary>
 /// « hôte : vue rejouée identique » (plan 118) : une session factice rejouée (Sebring, deux adversaires, pluie, oiseaux, changement d'essai
@@ -50,7 +50,7 @@ internal static class HoteReferenceVerify
         }
     }
 
-    private static string ReferencePath() => Path.Combine(Path.GetDirectoryName(GameHostScenarios.FindClientRoot())!, "src", "RacingGame.Physics.Headless", "testdata", "hote-reference.txt");
+    private static string ReferencePath() => Path.Combine(Path.GetDirectoryName(GameHostScenarios.FindClientRoot())!, "tests", "RacingGame.EndToEnd.Tests", "Data", "hote-reference.txt");
 
     private static void Write(string path, HoteReferenceScenarios.Sequence run)
     {

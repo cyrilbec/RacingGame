@@ -7,7 +7,7 @@ using RacingGame.Session;
 using RacingGame.Session.Hosting;
 using RacingGame.Session.Replay;
 
-namespace RacingGame.Physics.Headless;
+namespace RacingGame.EndToEnd.Tests;
 
 internal static class SessionCompositionScenarios
 {

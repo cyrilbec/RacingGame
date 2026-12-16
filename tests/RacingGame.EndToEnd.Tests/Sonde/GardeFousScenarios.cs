@@ -1,9 +1,10 @@
+using RacingGame.Tests.Support;
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
 using System.Text.RegularExpressions;
 using System.Xml.Linq;
 
-namespace RacingGame.Physics.Headless;
+namespace RacingGame.EndToEnd.Tests;
 
 /// <summary>
 /// Preuves des garde-fous de compilation (plan 78, contrat-gardes.md) : chaque cas copie les projets de src/ dans un dossier
@@ -357,7 +358,7 @@ internal static partial class GardeFousScenarios
 
     private static string RepositoryRoot([CallerFilePath] string source = "")
     {
-        string root = Path.GetFullPath(Path.Combine(Path.GetDirectoryName(source)!, "..", ".."));
+        string root = TestPaths.Repository;
         Require(File.Exists(Path.Combine(root, "src", "Directory.Build.props")), "sources introuvables : le scénario copie src/");
         return root;
     }

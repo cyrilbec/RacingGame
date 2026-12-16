@@ -1,4 +1,4 @@
-namespace RacingGame.Physics.Headless;
+namespace RacingGame.EndToEnd.Tests;
 
 /// <summary>Témoins et preuves des deux ajouts RS0030 (analyseur, plan 115) ; les cas RG2007, RG2008, RG2010 et RG2011 sont des tests de RacingGame.Analyzers.Tests (plan 126).</summary>
 internal static partial class GardeFousScenarios

@@ -2,7 +2,7 @@ using System.Reflection;
 using RacingGame.Controls;
 using RacingGame.Host;
 
-namespace RacingGame.Physics.Headless;
+namespace RacingGame.EndToEnd.Tests;
 
 /// <summary>
 /// Scénarios « frontière : clavier de l'hôte », « frontière : rejeu » et « frontière : caméra libre ».

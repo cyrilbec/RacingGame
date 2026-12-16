@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using static RacingGame.Harness.FrontiereClientScenarios;
 using System.Globalization;
 using RacingGame.Host;
@@ -99,4 +100,11 @@ internal static partial class FrontiereClientHote
             catch (UnauthorizedAccessException) { }
         }
     }
+}
+
+internal static class HoteReferenceBench
+{
+    public static long Now() => Stopwatch.GetTimestamp();
+
+    public static double Micros(long from, long to) => (to - from) * 1e6 / Stopwatch.Frequency;
 }

@@ -3,7 +3,7 @@ using System.Text;
 using System.Text.Json;
 using RacingGame.Host.Native;
 
-namespace RacingGame.Physics.Headless;
+namespace RacingGame.EndToEnd.Tests;
 
 /// <summary>Scénarios « bordpiste : table de liaison » : export rg_host_trackside_bindings (rang, parent, famille, clip, liaisons).</summary>
 internal static class TracksideBindingScenarios

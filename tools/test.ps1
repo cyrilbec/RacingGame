@@ -2,9 +2,9 @@
 param(
     # bench-si-diff : usage interne de tools/verify.ps1 (banc seulement si le diff touche ce qu'il mesure).
     [Parameter(Mandatory)]
-    [ValidateSet('unit', 'architecture', 'reference', 'docs', 'python', 'headless', 'bench', 'godot', 'unreal', 'tout', 'bench-si-diff')]
+    [ValidateSet('unit', 'architecture', 'reference', 'e2e', 'docs', 'python', 'headless', 'bench', 'godot', 'unreal', 'tout', 'bench-si-diff')]
     [string[]]$Palier,
-    # Fragments de libelle (headless, bench : RG_ONLY), de nom de script (godot) ou de nom complet de test (unit, architecture : --filter FullyQualifiedName~).
+    # Fragments de libelle (headless, bench : RG_ONLY), de nom de script (godot) ou de nom complet de test (unit, architecture, reference, e2e : --filter FullyQualifiedName~).
     [string[]]$Only = @(),
     [string]$GodotPath = $env:RACINGGAME_GODOT,
     [int]$GodotJobs = 0,
@@ -230,6 +230,7 @@ $requested = @($Palier | ForEach-Object { $_ } | Select-Object -Unique)
 $runUnit = ($requested -contains 'tout') -or ($requested -contains 'unit')
 $runArchitecture = ($requested -contains 'tout') -or ($requested -contains 'architecture')
 $runReference = ($requested -contains 'tout') -or ($requested -contains 'reference')
+$runE2e = ($requested -contains 'tout') -or ($requested -contains 'e2e')
 $runDocs = ($requested -contains 'tout') -or ($requested -contains 'docs')
 $runPython = ($requested -contains 'tout') -or ($requested -contains 'python')
 $runHeadless = ($requested -contains 'tout') -or ($requested -contains 'headless')
@@ -241,8 +242,8 @@ if ($ImportAssets -and -not $runGodot) {
     throw '-ImportAssets requiert le palier godot.'
 }
 $filtered = [bool]$Only
-if ($Only -and -not ($runHeadless -or $runBench -or $runGodot -or $runUnit -or $runArchitecture -or $runReference)) {
-    throw '-Only ne s''applique qu''aux paliers unit, architecture, headless, bench et godot.'
+if ($Only -and -not ($runHeadless -or $runBench -or $runGodot -or $runUnit -or $runArchitecture -or $runReference -or $runE2e)) {
+    throw '-Only ne s''applique qu''aux paliers unit, architecture, reference, e2e, headless, bench et godot.'
 }
 
 if ($runGodot) {
@@ -283,7 +284,7 @@ $totalWatch = [Diagnostics.Stopwatch]::StartNew()
 Push-Location $repository
 try {
     # Tests xUnit (plan 126) : en tete, en processus et en parallele ; ordre aleatoire rejouable par RG_TEST_SEED (affichee).
-    if ($runUnit -or $runArchitecture -or $runReference) {
+    if ($runUnit -or $runArchitecture -or $runReference -or $runE2e) {
         if (-not $env:RG_TEST_SEED) { $env:RG_TEST_SEED = [string](Get-Random -Maximum ([int]::MaxValue)) }
         Write-Host "Graine : $env:RG_TEST_SEED"
         $filterArguments = @(if ($filtered) { '--filter'; ($Only | ForEach-Object { "FullyQualifiedName~$_" }) -join '|'; '--ignore-exit-code'; '8' })
@@ -295,6 +296,9 @@ try {
         }
         if ($runReference) {
             $null = Invoke-Step 'reference' { Invoke-Checked dotnet (@('test', 'tests/reference.slnf', '-c', 'Release') + $buildOptions + $filterArguments) | Write-Host }
+        }
+        if ($runE2e) {
+            $null = Invoke-Step 'e2e' { Invoke-Checked dotnet (@('test', 'tests/e2e.slnf', '-c', 'Release') + $buildOptions + $filterArguments) | Write-Host }
         }
     }
     if ($runDocs) {

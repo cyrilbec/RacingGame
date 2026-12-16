@@ -20,7 +20,6 @@ internal static class RecordingDamageChecks
 {
     public static void Register(SuiteContext c)
     {
-        c.Run("enregistrement : hôte (essai de plus de 0,5 s écrit sous replays/, rechargé avec un verdict Exact)", RecordingScenarios.HostWritesLap);
         c.Run("Dégâts : calibration Porsche (tour propre de Sebring mesuré sans verdict, à recalibrer ; atterrissage, écrasement frontal à 60 km/h)", () =>
             DamageScenarios.PorscheCalibration(c.Sebring(), c.ReferenceVehicle, c.LoadSpecs(c.PorscheConfigPath)));
         c.Run("Dégâts : calibration Mercedes-AMG GT3 (tour propre de Sebring mesuré sans verdict, à recalibrer ; frontal 60 km/h entre 0,20 et 0,45 m)", () =>
