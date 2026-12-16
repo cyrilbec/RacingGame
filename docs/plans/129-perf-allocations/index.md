@@ -35,6 +35,7 @@ Objectif : zéro collecte du ramasse-miettes sur 60 s de roulage Godot en régim
 - Prompt 06 : non vérifiés sans Godot : `verify_skidmarks.gd` et les allocations Godot → au 09 ; restent à traiter au 09 : `RoadStateTextures.UploadExpandedRubber`, `MinimalHud.Present` (si le 07 ne le couvre pas) ; `VehicleMirrors.Update` relève du plan 130.
 - Prompt 07 : `Utf8TextCache` (`Utf8Text32`/`Utf8Text64`, `Changed`) ; libellés réaffectés seulement si la chaîne change dans `DashboardScreen`, `MinimalHud` (vitesse, régime, rapport, carburant, météo, braquage, chrono) et `ReplayController` (73635b46). `MinimalHud.cs` à 500 lignes (limite RG0008).
 - Prompt 07 : restent au 09 les textes composés de `MinimalHud.Present` (températures et usure des pneus, AÉRO, fenêtres optimales, P2P/charge) ; allocations Godot non mesurées.
+- Prompt 08 : herbe au saut : pire `_Process` 4,71 ms (73 ms avant), 13 images pour compléter, mesuré sous 59-79 % de charge (78799915) ; budget `JumpBudgetMs` = 4 ms (1 ms en roulage), réserve de pavés préchauffée ×1,5, listes recyclées, `StringName` « eye » en cache ; accesseurs de contrôle dans `GrassBlades.Verification.cs` (RG0008).
 
 ## Prompts
 
@@ -45,6 +46,6 @@ Objectif : zéro collecte du ramasse-miettes sur 60 s de roulage Godot en régim
 - [Prompt 05 — Hôte : enregistreur et image sans allocation](prompt-05.md) — Fait — dépend de 04
 - [Prompt 06 — Godot : film d'eau, matériaux de carrosserie, traces de pneus](prompt-06.md) — Fait — dépend de 02
 - [Prompt 07 — Godot : textes UTF-8 en cache](prompt-07.md) — Fait — dépend de 06
-- [Prompt 08 — Godot : herbe étalée et sans allocation](prompt-08.md) — À faire — dépend de 07 — exclusif machine
+- [Prompt 08 — Godot : herbe étalée et sans allocation](prompt-08.md) — Fait — dépend de 07 — exclusif machine
 - [Prompt 09 — Mesure finale et reliquat](prompt-09.md) — À faire — dépend de 05, 08 — exclusif machine
 - [Prompt 10 — Finalisation](prompt-10.md) — À faire — dépend de 09
