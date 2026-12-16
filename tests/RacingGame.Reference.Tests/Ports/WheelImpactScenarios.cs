@@ -2,7 +2,7 @@ using RacingGame.Physics.Contracts;
 using RacingGame.Physics.Track;
 using RacingGame.Session;
 
-namespace RacingGame.Physics.Headless;
+namespace RacingGame.Reference.Tests;
 
 /// <summary>The five reference cases of the wheel impact detector, on synthetic suspension telemetry, at 400 and 1 000 Hz.</summary>
 internal static class WheelImpactScenarios

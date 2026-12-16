@@ -26,17 +26,10 @@ internal static class TerrainWildlifeChecks
         c.Run("dents : fréquence (pic à 74 Hz, amplitude, charge jamais nulle)", () => KerbTeethSolverScenarios.Frequence(c.LoadSpecs(c.VehicleManifest(c.ReferenceVehicle))));
         c.Run("dents : volant (raie 74 Hz du moment de pivot)", () => KerbTeethSolverScenarios.Volant(c.LoadSpecs(c.VehicleManifest(c.ReferenceVehicle))));
         c.Run("dents : stabilité (volant droit 2 s)", () => KerbTeethSolverScenarios.Stabilite(c.LoadSpecs(c.VehicleManifest(c.ReferenceVehicle))));
-        c.Run("dents : sans fichier (état identique au bit)", () => KerbTeethSolverScenarios.SansFichier(c.LoadSpecs(c.VehicleManifest(c.ReferenceVehicle))));
-        c.Run("dents : allocation (0 octet par pas)", () => KerbTeethSolverScenarios.Allocation(c.LoadSpecs(c.VehicleManifest(c.ReferenceVehicle))));
         c.Run("dalles : charge (raie 6,9 Hz, amplitude, charge jamais nulle)", () => SlabJointSolverScenarios.Charge(c.LoadSpecs(c.VehicleManifest(c.ReferenceVehicle))));
         c.Run("dalles : stabilité (volant droit 3 s)", () => SlabJointSolverScenarios.Stabilite(c.LoadSpecs(c.VehicleManifest(c.ReferenceVehicle))));
-        c.Run("dalles : sans fichier (état identique au bit)", () => SlabJointSolverScenarios.SansFichier(c.LoadSpecs(c.VehicleManifest(c.ReferenceVehicle))));
-        c.Run("dalles : allocation du pas (0 octet par pas)", () => SlabJointSolverScenarios.Allocation(c.LoadSpecs(c.VehicleManifest(c.ReferenceVehicle))));
         c.Run("drainage : carte de Sebring (chargement, cuvettes, dévers)", () => DrainageScenarios.Sebring(c.Sebring()));
-        c.Run("eau sur la piste : bilan de masse, équilibre, cuvette, séchage, trajectoire des roues, états initiaux, déterminisme", TrackWaterScenarios.Verify);
-        c.Run("eau sur la piste : zéro allocation de Step et du passage des roues", TrackWaterScenarios.Allocation);
         c.Bench("eau sur la piste : coût de Step et zéro allocation", CostBench.TrackWater);
-        c.Run("oiseaux : allocation (20 groupes, 300 oiseaux, 32 voitures : 0 octet par Step + Evaluate)", BirdScenarios.Allocation);
         c.Bench("aérodynamique : sillage, coût de ComputeWakes avec 32 voitures (AVERT au-delà de 10 µs par pas)", () => AeroWakeCostBench.ComputeCost(c.LoadSpecs(c.PorscheConfigPath)));
         c.Bench("hôte : coût par module (séquence de référence, p99 et part du Tick par module ; AVERT au-delà du budget de HostFeatureEntry)", HoteBudgetScenarios.Bench);
         c.Bench("oiseaux : coût par image (1 Step + 1 Evaluate, AVERT au-delà de 0,2 ms)", BirdBench.Cost);

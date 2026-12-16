@@ -1,3 +1,4 @@
+using RacingGame.Harness.References.Courses;
 using RacingGame.Physics.Contracts;
 
 namespace RacingGame.Harness.References;
@@ -12,8 +13,13 @@ public interface IReferenceCourse
 
 public static class ReferenceCatalog
 {
-    /// <summary>Vide jusqu'au prompt 05.</summary>
-    public static IReadOnlyList<IReferenceCourse> All { get; } = [];
+    /// <summary>Courses du lot A (solveur seul, piste plate), prompt 05.</summary>
+    public static IReadOnlyList<IReferenceCourse> All { get; } =
+    [
+        new ADepartPassagesGt3r(), new AFreinageAbsGt3r(), new AVirageLimiteMercedes(), new AAeroHauteVitesseMercedes(),
+        new ATractionVirageCup(), new ALimiteurStandIndycar(), new ACarburantTemperaturesMercedes(), new ACercle35mGt3r(),
+        new APluieEssuieGlaceGt3r(), new AVibreursBossesDallesGt3r()
+    ];
 
     public static IReferenceCourse Get(string id) => All.FirstOrDefault(c => c.Id == id) ?? throw new ArgumentException($"Course de référence inconnue : {id}.");
 }

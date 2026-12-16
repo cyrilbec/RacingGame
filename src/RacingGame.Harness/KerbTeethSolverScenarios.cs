@@ -3,10 +3,10 @@ using RacingGame.Physics;
 using RacingGame.Physics.Contracts;
 using RacingGame.Physics.Track;
 
-namespace RacingGame.Physics.Headless;
+namespace RacingGame.Harness;
 
 /// <summary>Dents de vibreur appliquées au contact du pneu : fréquence, volant, stabilité, absence de fichier, allocation.</summary>
-internal static class KerbTeethSolverScenarios
+public static class KerbTeethSolverScenarios
 {
     private const int Frequency = 1000;
     private const float Dt = 1f / Frequency;

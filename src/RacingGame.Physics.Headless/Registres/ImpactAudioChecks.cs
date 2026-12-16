@@ -21,8 +21,6 @@ internal static class ImpactAudioChecks
 {
     public static void Register(SuiteContext c)
     {
-        c.Run("chocs de carrosserie : fenêtre, réfractaire, frottement, zones, 400 et 1000 Hz, allocations", ChassisImpactScenarios.Verify);
-        c.Run("chocs de roue : butée, retombée, vibreur, réfractaire, 400 et 1000 Hz, allocations", WheelImpactScenarios.Verify);
         c.Run("contrat des véhicules : chaque package se charge, se pose, accélère, freine, tourne, couple FFB borné", () => VehicleContractScenarios.Verify(c.PackagesDirectory));
         c.Run("carrossage : poussée active en mode physicsModel (quatre voitures, ΔFy avec et sans clés, anciennes clés refusées)", () => CarrossageScenarios.Verify(c.PackagesDirectory));
         ParcIndyCar.Register(c.Run, c.PackagesDirectory);

@@ -22,7 +22,5 @@ internal static class AeroChecks
     {
             c.Run("aérodynamique GT3 : rake, décrochage, roulis, braquage et saut",
                 () => AeroScenarios.GroundEffect(c.LoadSpecs(c.PorscheConfigPath)));
-            c.Run("aérodynamique active : DRS, reset, convergence et allocations",
-                () => AeroScenarios.ActiveAndRealtime(c.LoadSpecs(c.PorscheConfigPath)));
     }
 }

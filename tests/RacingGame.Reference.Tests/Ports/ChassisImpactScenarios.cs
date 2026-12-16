@@ -2,7 +2,7 @@ using System.Numerics;
 using RacingGame.Physics.Contracts;
 using RacingGame.Session;
 
-namespace RacingGame.Physics.Headless;
+namespace RacingGame.Reference.Tests;
 
 /// <summary>The eight reference cases of the chassis impact detector, on synthetic impulses, at 400 and 1 000 Hz.</summary>
 internal static class ChassisImpactScenarios

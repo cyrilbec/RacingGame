@@ -3,10 +3,10 @@ using RacingGame.Physics;
 using RacingGame.Physics.Contracts;
 using RacingGame.Physics.Track;
 
-namespace RacingGame.Physics.Headless;
+namespace RacingGame.Harness;
 
 /// <summary>Joints de dalles appliqués au contact du pneu : charge, stabilité, absence de fichier, allocation.</summary>
-internal static class SlabJointSolverScenarios
+public static class SlabJointSolverScenarios
 {
     private const int Frequency = 1000;
     private const float Dt = 1f / Frequency;

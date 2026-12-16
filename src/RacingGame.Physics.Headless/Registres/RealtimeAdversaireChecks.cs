@@ -30,7 +30,6 @@ internal static class RealtimeAdversaireChecks
         c.Run("échelle de temps de la boucle : cadence proportionnelle, états identiques au pas près (Porsche 992)", () => RealtimeLoopScenarios.TimeScaleKeepsStepsAndResults(c.LoadSpecs(c.PorscheConfigPath)));
         c.Run("franchissements chronométrés et reset de la spéciale", () => new StageScenarios(c.Sebring().Course).CrossingsAndReset());
         c.Run("corridor et ordre des points de passage", () => new StageScenarios(c.Sebring().Course).CorridorAndCheckpointOrder());
-        c.Run("trafic : contenu (joueur puis adversaires), nouvel essai et file pleine comptée", () => WildlifeTrafficScenarios.ContentAndRetry(c.LoadSpecs(c.PorscheConfigPath)));
         c.Run("adversaires : solo identique (0 adversaire, liste vide, empreinte et état de la session)", () => AdversairesScenarios.SoloIdentical(c.LoadConfiguration(c.PorscheConfigPath), c.LoadSpecs(c.PorscheConfigPath), c.Sebring()));
         foreach ((string layout, string wording) in new[] { ("réparti", "réparti"), ("peloton", "en peloton") })
             c.Run($"adversaires : charge sur circuit (31 adversaires, gomme et eau, 2 000 Hz, {wording}, sans seuil)", () => AdversairesScenarios.CircuitLoad(c.LoadConfiguration(c.PorscheConfigPath), c.ReferenceVehicle, c.LoadSpecs(c.PorscheConfigPath), c.Sebring(), layout));

@@ -1,3 +1,4 @@
+using RacingGame.Physics;
 using RacingGame.Harness;
 using System.Numerics;
 using System.Reflection;
@@ -5,10 +6,10 @@ using RacingGame.Physics.Contracts;
 using RacingGame.Physics.Components.Tires;
 using RacingGame.Physics.Track;
 
-namespace RacingGame.Physics.Headless;
+namespace RacingGame.Harness;
 
 /// <summary>Emission model (smoke, steam, spray, dust, debris): rates per surface and slip, totals, no effect on the solver.</summary>
-internal static class TireEmissionScenarios
+public static class TireEmissionScenarios
 {
     private const int Hz = 400;
     private const float Dt = 1f / Hz, WaterDensity = 1000f, FlatDensity = 1150f;
